@@ -5,6 +5,12 @@
 <title>Hexfront – Irak 2003</title>
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="/tablet.css">
+<link rel="stylesheet" href="/tablet-head.css">
+<link rel="stylesheet" href="/tablet-lobby.css">
+<link rel="stylesheet" href="/tablet-battle.css">
+<link rel="stylesheet" href="/tablet-context.css">
+<link rel="stylesheet" href="/tablet-system.css">
 <style>
 :root{--bg:#f3f4f6;--fg:#111827;--card:#fff;--bd:#d1d5db;--ac:#2563eb;box-sizing:border-box}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f172a;--fg:#e5e7eb;--card:#1e293b;--bd:#334155;--ac:#60a5fa}}
@@ -23,42 +29,6 @@ button:disabled{opacity:.45;cursor:default}
 button.sel{outline:2px solid var(--ac)}
 #center{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
 #center[hidden]{display:none}
-/* ---- tablet: the player's control surface in front of the holo table ---- */
-#bottom{display:flex;justify-content:center;width:100%;pointer-events:none;min-height:0}
-#tablet{box-sizing:border-box;pointer-events:auto;width:520px;height:300px;display:flex;flex-direction:column;gap:5px;padding:7px 11px 8px;color:#4fe6ff;font-family:'Courier New',ui-monospace,monospace;background:repeating-linear-gradient(0deg,rgba(79,230,255,.07) 0 1px,transparent 1px 3px),rgba(2,12,18,.94);border:2px solid #2cc4e6;border-radius:6px;box-shadow:inset 0 0 26px rgba(60,220,255,.18)}
-#tablet.flat{width:min(520px,100%);height:auto;padding:10px 16px 12px;border-radius:14px;box-shadow:0 0 22px rgba(60,220,255,.45),inset 0 0 26px rgba(60,220,255,.14);transform:perspective(1100px) rotateX(13deg)!important;transform-origin:50% 100%}
-#css3d,#css3d *{pointer-events:none}
-#css3d #tablet,#css3d #tablet *{pointer-events:auto}
-#dock{display:flex;flex-wrap:wrap;gap:4px 2px;border-bottom:2px solid #2cc4e6;padding:0 4px}
-#dock button{font:700 13px/1 'Courier New',ui-monospace,monospace;letter-spacing:0;text-transform:uppercase;color:#2a9fb8;background:none;border:2px solid transparent;border-bottom:0;border-radius:0;padding:5px 4px 6px;cursor:pointer}
-#dock button:hover{color:#7ff3ff}
-#dock button.on{color:#9ff6ff;text-shadow:0 0 8px #3fe0ff;border-color:#2cc4e6;background:rgba(60,220,255,.12)}
-#tbody{display:flex;flex-direction:column;gap:6px;min-height:0;flex:1;overflow:auto;padding:2px 4px}
-#tablet.flat #tbody{flex:none;max-height:32vh}
-#msg{font:12px 'Courier New',ui-monospace,monospace;color:#bff3ff;background:none;border:0;padding:0}
-#msg:empty{display:none}
-#shop{display:none;pointer-events:auto;min-height:0}
-#shop.open{display:grid;grid-template-columns:1fr 1fr;gap:2px 22px}
-.ph{grid-column:1/-1;font:700 11px 'Courier New',ui-monospace,monospace;color:#2a9fb8;letter-spacing:.14em;text-transform:uppercase}
-#shop>small{grid-column:1/-1;color:#2a9fb8}
-.card{display:flex;flex-direction:column;gap:0}
-.card small{color:#2a9fb8;font:11px 'Courier New',ui-monospace,monospace;padding:0 8px 4px 11px}
-.card button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;font:700 15px/1.2 'Courier New',ui-monospace,monospace;letter-spacing:.03em;color:#2a9fb8;background:none;border:0;border-left:3px solid transparent;border-radius:0;padding:3px 8px;text-align:left;cursor:pointer}
-.card button:hover:not(:disabled){color:#9ff6ff;text-shadow:0 0 8px #3fe0ff;border-left-color:#7ff3ff}
-.card button.sel{color:#9ff6ff;text-shadow:0 0 8px #3fe0ff;border-left-color:#7ff3ff;background:rgba(60,220,255,.14);outline:0}
-.card button:disabled{opacity:.38;cursor:default}
-.card .nm{font-weight:700}
-.card .pr{font-weight:700;font-size:13px;color:#bff3ff;border:1px solid #2cc4e6;padding:1px 8px;background:rgba(60,220,255,.1)}
-.row{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;padding:2px 4px;font-size:13px}
-.row b{min-width:8em}
-.veh{grid-column:1/-1;border-top:1px solid rgba(44,196,230,.4);padding-top:2px}
-#shop .row button{font:700 13px/1.1 'Courier New',ui-monospace,monospace;color:#4fe6ff;background:none;border:1px solid #2a9fb8;border-radius:0;padding:5px 8px}
-#shop .row button.sel{background:rgba(60,220,255,.25);color:#bff3ff;outline:0}
-#controls{display:flex;flex-wrap:wrap;gap:5px;align-items:center;border-top:2px solid #2cc4e6;padding:6px 4px 0}
-#controls button{font:700 11px/1 'Courier New',ui-monospace,monospace;color:#4fe6ff;background:none;border:1px solid #2a9fb8;border-radius:0;padding:4px 7px;cursor:pointer}
-#controls button:hover:not(:disabled){background:rgba(60,220,255,.16);color:#bff3ff}
-#controls button:disabled{opacity:.35;cursor:default}
-#controls button[hidden]{display:none}
 #go{pointer-events:auto;font:700 22px/1 'Courier New',ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;min-width:230px;padding:14px 34px;background:var(--ac);color:#fff;border:1px solid var(--ac);border-right:4px solid #1e3a8a;border-bottom:4px solid #1e3a8a;border-radius:0}
 #go:hover:not(:disabled){filter:brightness(1.12)}
 #go:active:not(:disabled){border-right-width:1px;border-bottom-width:1px;transform:translate(3px,3px)}
@@ -141,10 +111,10 @@ button.sel{outline:2px solid var(--ac)}
 <div id="center"><button id="go">Bereit</button><div id="opp" class="wait"></div></div>
 <button id="helpBtn" title="Hilfe">?</button>
 <div id="bottom">
-<div id="tablet">
-<div id="dock"><button id="bRes">Research</button><button id="bUni">Units</button><button id="bBld">Buildings</button><button id="bFac">Factory</button><button id="bSet">Settings</button></div>
-<div id="tbody"><div id="msg"></div><div id="shop"></div></div>
-<div id="controls"><button id="undo" disabled>Rückgängig</button> <button id="redo" disabled>Wiederherstellen</button> <button id="skip" hidden>Überspringen</button> <button id="rep" hidden>Kampf wiederholen</button> <button id="inv">Einladungslink kopieren</button> <button id="find" hidden>Gegner suchen</button> <button id="sp">Tempo ×1</button> <button id="nw">Neues Spiel</button> <button id="sn">Ton: an</button></div>
+<div id="tablet" data-region="tablet">
+<div id="dock" data-region="tabs"><button id="bRes">Research</button><button id="bUni">Units</button><button id="bBld">Buildings</button><button id="bFac">Factory</button><button id="bSet">Settings</button></div>
+<div id="tbody" data-region="content"><div id="msg"></div><div id="shop"></div></div>
+<div id="controls" data-region="foot"><button id="undo" disabled>Rückgängig</button> <button id="redo" disabled>Wiederherstellen</button> <button id="skip" hidden>Überspringen</button> <button id="rep" hidden>Kampf wiederholen</button> <button id="inv">Einladungslink kopieren</button> <button id="find" hidden>Gegner suchen</button> <button id="sp">Tempo ×1</button> <button id="nw">Neues Spiel</button> <button id="sn">Ton: an</button></div>
 </div>
 </div>
 </div>
@@ -154,6 +124,7 @@ button.sel{outline:2px solid var(--ac)}
 <div id="mod" hidden></div>
 <div id="bn" aria-live="polite"></div>
 <div id="fin" hidden><div class="box" role="dialog" aria-live="assertive"><div class="ft" id="finT"></div><div class="fs" id="finS"></div><div class="fb"><button id="finAgain"></button><button id="finX"></button></div></div></div>
+<script type="module" src="/tablet.js"></script>
 <script type="module" src="/game.js"></script>
 </body>
 </html>

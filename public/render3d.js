@@ -14,6 +14,7 @@ import { WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } f
 const PAD = 90, OX = -BASE_DEPTH, OY = -PAD, GW = W + 2 * BASE_DEPTH, GH = H + 2 * PAD; // room for the building modules behind both bases // margin around the field (field units), ground texture size
 const HX = (GW / 2) * 0.01, HZ = (GH / 2) * 0.01; // island half sizes in world units (WS = 0.01)
 const RC = Math.min(HX, HZ) * 0.14; // corner radius
+let render3dLast = 0;
 function outline(sx = 1, n = 12) { // closed outline of the island as [x, z] points, counter-clockwise from above
   const o = [], x = HX * sx, z = HZ * sx, c = RC * sx;
   for (const [cx, cz, a0] of [[x - c, z - c, 0], [-x + c, z - c, 0.5], [-x + c, -z + c, 1], [x - c, -z + c, 1.5]])
@@ -624,11 +625,13 @@ export function createRenderer(cv) {
     camera.position.x += (Math.random() - 0.5) * shake * 0.6 * WS; camera.position.z += (Math.random() - 0.5) * shake * 0.6 * WS;
     camera.lookAt(camTgt);
     const on = look.on && mode === 'wide';
-    cam.zs += (cam.zoom - cam.zs) * 0.1; if (Math.abs(cam.zoom - cam.zs) < 0.0005) cam.zs = cam.zoom; // soft zoom
-    aim.x += (aim.tx - aim.x) * 0.1; aim.y += (aim.ty - aim.y) * 0.1;
-    look.t += ((mode === 'wide' ? look.w : 0) - look.t) * 0.08; // soft move-in; the closer the cursor is to the tablet screen, the further it goes
+    const tNow = performance.now(), fdt = Math.min(0.5, (tNow - (render3dLast || tNow)) / 1000); render3dLast = tNow;
+    const ez = (f) => 1 - Math.pow(1 - f, fdt * 60); // frame-rate independent easing: a slow frame rate must not stall the camera
+    cam.zs += (cam.zoom - cam.zs) * ez(0.1); if (Math.abs(cam.zoom - cam.zs) < 0.0005) cam.zs = cam.zoom; // soft zoom
+    aim.x += (aim.tx - aim.x) * ez(0.1); aim.y += (aim.ty - aim.y) * ez(0.1);
+    look.t += ((mode === 'wide' ? look.w : 0) - look.t) * ez(0.08); // soft move-in; the closer the cursor is to the tablet screen, the further it goes
     const zE = cam.zs * (1 + 0.25 * look.t), lk = 1 / zE; // 25 % more than the current zoom; the head look is calmer while zoomed in
-    look.x += ((on ? look.mx : 0) - look.x) * 0.08; look.y += ((on ? look.my : 0) - look.y) * 0.08;
+    look.x += ((on ? look.mx : 0) - look.x) * ez(0.08); look.y += ((on ? look.my : 0) - look.y) * ez(0.08);
     { // turn the head: the pivot lies a little in front of the eyes (looking up lifts the head over the tablet, the tablet sinks); the tablet is much nearer than the big far table, so it moves against it
       const neck = camera.position.clone().sub(camTgt).multiplyScalar(0.88).add(camTgt), rt = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
       const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -look.x * 0.05 * lk - aim.x).multiply(new THREE.Quaternion().setFromAxisAngle(rt, -look.y * 0.05 * lk - aim.y)); // right/up = look right/up
