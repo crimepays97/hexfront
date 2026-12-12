@@ -19,11 +19,11 @@ export const START_MONEY = 1_000_000;
 export const income = (rnd: number) => 750_000 + 250_000 * (rnd - 1);
 /** Workers earn money every round. */
 export const WORKER_COST = 100_000;
-export const WORKER_PAY = 30_000;
+export const WORKER_PAY = 50_000;
 export const MAX_WORKERS = 50;
 /** Economy building (skill trees) and the air strike power-up. */
 export const ECO_COST = 500_000;
-export const STRIKE_COST = 500_000;
+export const STRIKE_COST = 1_500_000;
 export const START_HP = 100;
 /** Unit limits; they also keep the server-side battle simulation within its CPU budget. */
 export const MAX_SOLDIERS = 60;

@@ -70,6 +70,9 @@ Stand: 12.12.2026. Spiel „Hexfront“ (Auto-Battler für zwei Spieler), Cloudf
 - [x] Arbeiter stehen hinter der Fabrik und hacken Steine.
 - [x] Fahrzeuge und Geschütze gibt es nur mit genug freien Soldaten, die sofort einsteigen.
 - [x] Bis zu 50 Arbeiter; die des Gegners sind jederzeit sichtbar.
+- [x] Arbeiter bringen 50.000 USD je Runde.
+- [x] Luftschlag: kleinerer Zielkreis, stärker gegen Gepanzertes, 1,5 Mio. USD.
+- [x] Kampfpanzer: ein Direkttreffer tötet Soldaten, 20 % Splash im kleinen Radius.
 
 ## Offen
 
