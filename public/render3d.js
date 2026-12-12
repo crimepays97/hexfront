@@ -490,7 +490,16 @@ export function createRenderer(cv) {
   }
   // head look: the camera turns a few degrees towards the mouse (position stays, like a player turning the head)
   const look = { mx: 0, my: 0, x: 0, y: 0, on: !(typeof localStorage !== 'undefined' && localStorage.getItem('wf_look') === '0') };
-  window.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; look.mx = (e.clientX / Math.max(1, innerWidth)) * 2 - 1; look.my = (e.clientY / Math.max(1, innerHeight)) * 2 - 1; });
+  let lx = 0, ly = 0;
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    const nx = (e.clientX / Math.max(1, innerWidth)) * 2 - 1, ny = (e.clientY / Math.max(1, innerHeight)) * 2 - 1;
+    if (e.buttons & 3) { lx = nx; ly = ny; return; } // left or right button held (turning or moving the hologram): the view stays locked
+    if (e.target.closest && e.target.closest('#tablet')) { // over the tablet the view is stiffer: only a quarter of the movement counts
+      look.mx = Math.max(-1, Math.min(1, look.mx + (nx - lx) * 0.25)); look.my = Math.max(-1, Math.min(1, look.my + (ny - ly) * 0.25));
+    } else { look.mx = nx; look.my = ny; }
+    lx = nx; ly = ny;
+  });
   function place() {
     HG.rotation.y = SEATYAW - cam.yaw; HG.scale.setScalar(K);
     ZG.scale.setScalar(cam.zoom); ZG.position.set(zoomOff.x, 0, zoomOff.y);
