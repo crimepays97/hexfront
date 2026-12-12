@@ -49,6 +49,11 @@ button.sel{outline:2px solid var(--ac)}
 .card button:disabled{opacity:.38;cursor:default}
 .card .nm{font-weight:700}
 .card .pr{font-weight:700;font-size:13px;color:#bff3ff;border:1px solid #2cc4e6;padding:1px 8px;background:rgba(60,220,255,.1)}
+.row{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;padding:2px 4px;font-size:13px}
+.row b{min-width:8em}
+.veh{grid-column:1/-1;border-top:1px solid rgba(44,196,230,.4);padding-top:2px}
+#shop .row button{font:700 13px/1.1 'Courier New',ui-monospace,monospace;color:#4fe6ff;background:none;border:1px solid #2a9fb8;border-radius:0;padding:5px 8px}
+#shop .row button.sel{background:rgba(60,220,255,.25);color:#bff3ff;outline:0}
 #controls{display:flex;flex-wrap:wrap;gap:5px;align-items:center;border-top:2px solid #2cc4e6;padding:6px 4px 0}
 #controls button{font:700 11px/1 'Courier New',ui-monospace,monospace;color:#4fe6ff;background:none;border:1px solid #2a9fb8;border-radius:0;padding:4px 7px;cursor:pointer}
 #controls button:hover:not(:disabled){background:rgba(60,220,255,.16);color:#bff3ff}
@@ -83,7 +88,11 @@ button.sel{outline:2px solid var(--ac)}
 #info table{border-collapse:collapse;margin-top:2px}
 #info td{padding:0 0 0 10px}
 #info td:first-child{padding:0;opacity:.75}
-#info button{margin-top:5px;width:100%;padding:3px 8px;background:#7f1d1d;border-color:#b91c1c;color:#fff}
+#info .row{padding:4px 0 0;max-width:320px;gap:4px;white-space:normal}
+#info .row span{margin:0}
+#info button{padding:3px 7px;background:#1e293b;border-color:#475569;color:#fff}
+#info button.sel{background:#2563eb;outline:0}
+#info button.sell{background:#7f1d1d;border-color:#b91c1c}
 #bn{position:fixed;left:0;right:0;top:34%;z-index:7;overflow:hidden;pointer-events:none}
 #bn .band{--ac:#e7d9b8;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px 10px;background:rgba(20,26,40,.9);border-top:1px solid #6f80a8;border-bottom:3px solid var(--ac);transform:translateX(-105%);animation:bn-run var(--d,1.5s) linear both}
 #bn .band.win{--ac:#3b82f6}

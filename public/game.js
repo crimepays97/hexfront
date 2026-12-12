@@ -3,7 +3,8 @@
 // The server also computes every battle; the browsers animate the same deterministic
 // simulation (sim.js) from the same seed and report when they are done watching.
 import{createRenderer}from'./render3d.js';
-import{UNITS,W,H,DT,Q,ART_FA,ART_EL,TANK_G,createBattle,stepBattle,runBattle,survivors}from'./sim.js';
+import{UNITS,W,H,DT,ART_FA,createBattle,stepBattle,runBattle,outcome,statsOf}from'./sim.js';
+import{TEXT,money,infantryTab,fleetTab,unitInfo}from'./base.js';
 
 const I18N={
 de:{title:'Hexfront – Irak 2003',res:'Forschung',uni:'Einheiten',bld:'Gebäude',set:'Einstellungen',sp:'Tempo',nw:'Neues Spiel',sn:'Ton',on:'an',off:'aus',rv:'Ansicht zurücksetzen',yl:'Drehen (Q)',yr:'Drehen (E)',tu:'Neigung +',td:'Neigung −',tuT:'Neigung erhöhen (R)',tdT:'Neigung verringern (F)',
@@ -42,6 +43,7 @@ Object.assign(I18N.zh,{undo:'↶ 撤销',redo:'↷ 重做',full:'全屏',helpBtn
 I18N.de.help='Einheit wählen → in deine (blaue) Hälfte klicken. Eine Einheit anklicken zeigt ihre Werte, dort kannst du eigene auch verkaufen. Strg+Z / Strg+Y = rückgängig / wiederherstellen. Sobald ihr beide auf „Bereit“ klickt, startet der Kampf. Neue Einheiten des Gegners siehst du erst im Kampf. Überlebende bleiben stehen.<br>Kamera: Rechte Maustaste ziehen = Hologramm drehen (oder Q/E, Pfeiltasten). Du sitzt fest vor dem Tisch.';
 I18N.en.help='Select a unit → click in your (blue) half. Click any unit to see its stats; you can sell your own there. Ctrl+Z / Ctrl+Y = undo / redo. The battle starts once you both click “Ready”. You only see the enemy’s new units in battle. Survivors stay.<br>Camera: drag with right mouse button = turn the hologram (or Q/E, arrow keys). You sit at a fixed place in front of the table.';
 I18N.zh.help='选择单位 → 点击你的（蓝色）半场进行部署。点击任意单位查看属性，己方单位可在此出售。Ctrl+Z / Ctrl+Y = 撤销 / 重做。双方都点击“准备”后开始战斗。敌方新部署的单位要到战斗时才能看到。存活的单位会保留。<br>镜头：按住右键拖动 = 旋转全息图（或 Q/E、方向键）。你固定坐在桌前。';
+for(const l of Object.keys(TEXT))Object.assign(I18N[l],TEXT[l],{u:TEXT[l].u});
 const LANGS=[['de','Deutsch'],['en','English'],['zh','中文（普通话）']];
 let LANG=(()=>{try{const v=localStorage.getItem('wf_lang');if(I18N[v])return v}catch(e){}const n=(navigator.language||'').toLowerCase();return n.startsWith('de')?'de':n.startsWith('zh')?'zh':'en'})();
 const tr=k=>I18N[LANG][k],un=k=>I18N[LANG].u[k][0],ud=k=>I18N[LANG].u[k][1];
@@ -64,7 +66,7 @@ function nextBanner(){const b=BQ.shift(),el=$('bn');if(!b){BON=false;el.textCont
 el.innerHTML=`<div class="band ${b.cls}${b.small?' small':''}" style="--d:${b.ms}ms"><div class="bt">${esc(b.title)}</div><div class="bs">${esc(b.sub||'')}</div></div>`;setTimeout(nextBanner,b.ms)}
 function roundBanners(v){const w=v.last.win;
 if(SEAT!==null){if(w===null)banner('draw','',tr('bDraw'),'',1500);else if(w===ME)banner('win','win',tr('bWin'),tr('bFoeHit')(v.last.n),1700);else banner('loss','loss',tr('bLoss'),tr('bMeHit')(v.last.n),1700)}
-banner('round','',tr('round')(v.rnd),tr('bSup')(v.last.inc),1500)}
+banner('round','',tr('round')(v.rnd),tr('bSup')(money(v.last.inc,LANG)),1500)}
 function finUi(){const on=SEAT!==null&&S.ph==='over'&&!FINX,el=$('fin');el.hidden=!on;if(!on)return;
 const won=!!SV&&SV.winner===ME,o=nameOf(OPP());el.firstElementChild.className='box '+(won?'win':'loss');
 $('finT').textContent=tr(won?'bWon':'bLost');$('finS').textContent=(o?tr('bVs')(o):tr('bSame'))+' · '+tr('bRounds')(Math.max(1,S.rnd-1));
@@ -78,7 +80,7 @@ const baseLv=()=>Object.fromEntries(KEYS.map(k=>[k,1]));
 let SEAT=null,ME=0,SV=null,WS=null,GAME=null,B=null,BRND=0,BDONE=0,REPLAY=false,SHOWN=null,LASTPH=null,PN=null,TEND=null;
 const OPP=()=>1-ME;
 let S={hp:[20,20],sup:0,rnd:1,lv:[baseLv(),baseLv()],ros:[[],[]],ready:[false,false],ph:'lobby',sel:null,info:null,bat:[],fx:[],sh:[],bu:[],spd:1,mx:-1,my:-1};
-const upC=k=>120*S.lv[ME][k];
+const upC=k=>500000*S.lv[ME][k];
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const nameOf=t=>(SV&&SV.names&&SV.names[t])||'';
@@ -109,11 +111,11 @@ if(v.phase==='bat'&&v.rnd!==BDONE){S.hp=v.hp;startBattle(v);LASTPH='bat';ui();re
 S.rnd=v.rnd;S.hp=v.hp;S.sup=v.sup??0;S.ready=v.ready;S.lv=[v.lv[0]||baseLv(),v.lv[1]||baseLv()];
 if(v.phase==='bat'){S.ph='wait';LASTPH='bat';ui();return} // our battle is done, waiting for the server
 S.ros=v.ros;S.ph=v.phase;
-if(S.sel&&S.sup<U[S.sel].c)S.sel=null;
+if(S.sel){const yard=(v.base||[]).filter(u=>u.at==='base');if(!yard.some(u=>S.sel.w?u.t==='sol'&&u.w===S.sel.w:u.id===S.sel.id))S.sel=null}
 if(v.phase!==LASTPH||(v.phase==='dep'&&v.last&&v.last.rnd!==SHOWN)){
  if(v.phase==='lobby')msg(SEAT===null?'spect':'lobby');
  else if(v.phase==='over')msg(SEAT===null?'overS':v.winner===ME?'won':'lost');
- else if(v.phase==='dep'){if(v.last&&v.last.rnd===v.rnd-1&&v.last.rnd!==SHOWN){SHOWN=v.last.rnd;const w=v.last.win;msg('next',w===null?'draw':w===ME?'win':'loss',v.last.n,v.rnd,v.last.inc);roundBanners(v)}else{msg(SEAT===null?'spect':'start');if(v.rnd===1)banner('round1','',tr('round')(1),tr('bDeploy'),1500)}}}
+ else if(v.phase==='dep'){if(v.last&&v.last.rnd===v.rnd-1&&v.last.rnd!==SHOWN){SHOWN=v.last.rnd;const w=v.last.win;msg('next',w===null?'draw':w===ME?'win':'loss',v.last.n,v.rnd,money(v.last.inc,LANG));roundBanners(v)}else{msg(SEAT===null?'spect':'start');if(v.rnd===1)banner('round1','',tr('round')(1),tr('bDeploy'),1500)}}}
 LASTPH=v.phase;ui()}
 
 function startBattle(v){BRND=v.rnd;S.rnd=v.rnd;S.ros=v.ros;S.lv=[v.lv[0]||baseLv(),v.lv[1]||baseLv()];S.sel=null;S.fx=[];PN=null;
@@ -122,22 +124,26 @@ B=createBattle(v.ros,S.lv,v.seed);S.bat=B.units;S.sh=B.shells;S.bu=B.bullets;S.p
 function endBattleView(){WR.length=0;CR.length=0;CP.length=0;PT.length=0;B=null;S.bu=[];S.bat=[];S.fx=[];S.sh=[];REPLAY=false;S.ph='wait'}
 
 function finishBattle(){if(REPLAY){endBattleView();if(SV){LASTPH=SV.phase;applyView(SV)}return}
-const alive=survivors(B);
+const left=outcome(B);
 if(SEAT!==null)act({type:'done',rnd:BRND});
-S.ros=S.ros.map((r,t)=>r.filter(u=>alive[t].includes(u.id)));
+S.ros=S.ros.map((r,t)=>r.filter(u=>left[t].some(s=>s.id===u.id&&s.field)));
 endBattleView();BDONE=BRND;msg('battleWait');
 if(SV)applyView(SV);ui()}
 
 function replay(){const r=SV&&SV.replay;if(!r||(S.ph!=='dep'&&S.ph!=='over'))return;REPLAY=true;startBattle(r);ui()}
 function skip(){if(S.ph!=='bat')return;runBattle(B);finishBattle()}
 
+const wreck=u=>({x:u.x,y:u.y,fire:u.burn!==undefined});
+// fire and now and then a puff of black smoke above a burning vehicle
+const flame=(x,y)=>{const smoke=Math.random()<.25;return{x:x+(Math.random()-.5)*22,y:y+(Math.random()-.5)*16,vx:(Math.random()-.5)*12,vy:-6-Math.random()*10,h:smoke?30:16,vh:smoke?26:55,l:smoke?1.6:.6,m:smoke?1.6:.6,s:smoke?10:15,k:smoke?0:1,burn:!smoke}};
 // Turns the simulation's events into sound, particles and wrecks.
 function effect(e){const u=e.u;
-if(e.k==='fire')sfx(u.t,u.x,u.y);
+if(e.k==='fire')sfx(u.t==='mg'?'sol':u.t,u.x,u.y);
 else if(e.k==='mortar'){PT.push({x:e.x,y:e.y,vx:0,vy:0,l:.22,m:.22,s:13,k:1});for(let i=0;i<10;i++)PT.push({x:e.x,y:e.y,vx:Math.cos(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,vy:Math.sin(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,l:1.4,m:1.4,s:7,k:0});SHK=Math.min(14,SHK+2);sfx('whi',e.x1,e.y1,e.T)}
 else if(e.k==='muzzle')S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,l:e.big?.1:.06,c:e.team});
 else if(e.k==='zap')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,l:.1,c:e.team});
-else if(e.k==='death'){if(u.t==='sol'){CP.push(mkCp(u));sfx('die',u.x,u.y)}else{WR.push({x:u.x,y:u.y});sfx('boom',u.x,u.y,u.t==='kol'?1.3:u.t==='dro'?.85:1)}}
+else if(e.k==='death'){if(u.t==='sol'){CP.push(mkCp(u));sfx('die',u.x,u.y)}else{WR.push(wreck(u));if(!u.abandoned)sfx('boom',u.x,u.y,u.t==='kol'?1.3:u.t==='dro'?.85:1)}}
+else if(e.k==='burn')sfx('tex',u.x,u.y);
 else if(e.k==='impact'){sfx('imp',e.x,e.y);SHK=Math.min(14,SHK+8);CR.push({x:e.x,y:e.y,r:12+Math.random()*5});if(CR.length>60)CR.shift();S.fx.push({x:e.x,y:e.y,sp:U.mor.sp,l:.3});S.fx.push({x:e.x,y:e.y,spl:U.mor.spl,l:.6,m:.6})}
 else if(e.k==='ground')explode(e.x,e.y);
 else if(e.k==='hit'){if(e.big)explode(e.x,e.y);else S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,l:.05,c:e.team})}}
@@ -145,7 +151,8 @@ function explode(x,y){sfx('tex',x,y);SHK=Math.min(14,SHK+3);CR.push({x,y,r:8+Mat
 for(let i=0;i<8;i++)PT.push({x:x+(Math.random()-.5)*30,y:y+(Math.random()-.5)*20,vx:(Math.random()-.5)*30,vy:-14-Math.random()*22,l:2.4,m:2.4,s:12,k:0});for(let i=0;i<14;i++)PT.push({x,y,vx:(Math.random()-.5)*170,vy:(Math.random()-.5)*170-30,l:1,m:1,s:30,k:1})}
 
 function step(quiet){const ev=[];stepBattle(B,ev);S.sh=B.shells;S.bu=B.bullets;
-if(!quiet)ev.forEach(effect);else for(const e of ev)if(e.k==='death'){if(e.u.t==='sol')CP.push(mkCp(e.u));else WR.push({x:e.u.x,y:e.u.y})}
+if(!quiet)ev.forEach(effect);else for(const e of ev)if(e.k==='death'){if(e.u.t==='sol')CP.push(mkCp(e.u));else WR.push(wreck(e.u))}
+if(!quiet)for(const u of B.units)if(u.burn!==undefined&&!u.dead&&Math.random()<.45)PT.push(flame(u.x,u.y));
 S.fx.forEach(f=>f.l-=DT);S.fx=S.fx.filter(f=>f.l>0);
 if(B.over)finishBattle()}
 
@@ -162,45 +169,41 @@ function ui(){const dep=S.ph==='dep'&&SEAT!==null&&!S.ready[ME];
 const off=SEAT!==null&&S.ph!=='lobby'&&SV&&SV.online&&!SV.online[OPP()];
 const opp=off?tr('offline'):S.ph==='lobby'?tr('lobbyS'):S.ph==='dep'?(S.ready[OPP()]?tr('oppR'):tr('oppP')):'';
 const who=t=>nameOf(t)?` (${esc(nameOf(t))})`:'';
-$('top').innerHTML=`<span>${tr('round')(S.rnd)}</span><span style="color:#3b82f6">${tr('myBase')}${who(ME)}: ${S.hp[ME]}</span><span style="color:#ef4444">${tr('enBase')}${who(OPP())}: ${S.hp[OPP()]}</span>${SEAT===null?'':`<span>${tr('supply')}: ${S.sup}</span>`}<span id="timer"></span>`;
+$('top').innerHTML=`<span>${tr('round')(S.rnd)}</span><span style="color:#3b82f6">${tr('myBase')}${who(ME)}: ${S.hp[ME]}</span><span style="color:#ef4444">${tr('enBase')}${who(OPP())}: ${S.hp[OPP()]}</span>${SEAT===null?'':`<span>${tr('supply')}: ${money(S.sup,LANG)}</span>`}<span id="timer"></span>`;
 const oe=$('opp');oe.className=off?'off':S.ph==='dep'&&S.ready[OPP()]?'rdy':'wait';oe.textContent=opp;$('center').hidden=!(S.ph==='dep'||S.ph==='lobby');
 timer();
 const sh=$('shop');sh.className=PN?'open':'';
-sh.innerHTML=!PN?'':PN==='set'?`<div class="ph">${tr('set')}</div><small>${tr('lang')}</small>`+LANGS.map(([c,nm])=>`<div class="card"><button data-l="${c}" class="${LANG===c?'sel':''}"><span class="nm">${nm}</span><span class="pr">${c.toUpperCase()}</span></button></div>`).join(''):`<div class="ph">${tr(PN)}</div>`+(PN==='res'?KEYS:KEYS.filter(k=>!!U[k].bld===(PN==='bld'))).map(k=>{const u=U[k],b=`<button data-b="${k}" class="${S.sel===k?'sel':''}" ${dep&&S.sup>=u.c?'':'disabled'}><span class="nm">${un(k)}</span><span class="pr">${u.c}</span></button>`,g=`<button data-u="${k}" ${dep&&S.sup>=upC(k)?'':'disabled'}><span class="nm">${un(k)}<br><span style="font-weight:400;font-size:12px">${tr('lvl')} ${S.lv[ME][k]} → ${S.lv[ME][k]+1}</span></span><span class="pr">${upC(k)}</span></button>`;return `<div class="card">${PN==='res'?g:b}<small>${ud(k)}</small></div>`}).join('');
-for(const [b,p] of [['bUni','uni'],['bRes','res'],['bBld','bld'],['bSet','set']])$(b).classList.toggle('on',PN===p);
+const html=!PN?'':PN==='set'?`<div class="ph">${tr('set')}</div><small>${tr('lang')}</small>`+LANGS.map(([c,nm])=>`<div class="card"><button data-l="${c}" class="${LANG===c?'sel':''}"><span class="nm">${nm}</span><span class="pr">${c.toUpperCase()}</span></button></div>`).join(''):PN==='uni'?infantryTab(ctx(dep)):PN==='bld'?fleetTab(ctx(dep)):`<div class="ph">${tr('res')}</div>`+KEYS.map(k=>`<div class="card"><button data-a='${JSON.stringify({type:'upgrade',t:k})}' ${dep&&S.sup>=upC(k)?'':'disabled'}><span class="nm">${un(k)}<br><span style="font-weight:400;font-size:12px">${tr('lvl')} ${S.lv[ME][k]} → ${S.lv[ME][k]+1}</span></span><span class="pr">${money(upC(k),LANG)}</span></button><small>${ud(k)}</small></div>`).join('');
+if(sh.dataset.html!==html){sh.innerHTML=html;sh.dataset.html=html}for(const [b,p] of [['bUni','uni'],['bRes','res'],['bBld','bld'],['bSet','set']])$(b).classList.toggle('on',PN===p);
 const go=$('go');go.textContent=S.ready[ME]&&S.ph==='dep'?tr('unrdy'):tr('rdy');go.disabled=SEAT===null||S.ph!=='dep'||(!S.ready[ME]&&!S.ros[ME].length);
 $('nw').disabled=SEAT===null||S.ph!=='over';$('sp').textContent=tr('sp')+' ×'+S.spd;
 const can=S.ph==='dep'&&SEAT!==null&&!S.ready[ME];$('undo').disabled=!(can&&SV&&SV.canUndo);$('redo').disabled=!(can&&SV&&SV.canRedo);info();
 $('skip').hidden=S.ph!=='bat';$('rep').hidden=!((S.ph==='dep'||S.ph==='over')&&SV&&SV.replay);
 $('find').hidden=!(S.ph==='lobby'||S.ph==='over'||SEAT===null);finUi()}
 function timer(){const el=$('timer');if(!el)return;const s=TEND===null||S.ph!=='dep'?null:Math.max(0,Math.ceil((TEND-performance.now())/1000));el.textContent=s===null?'':'⏱ '+s+' s'}
-$('shop').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.l)return setLang(b.dataset.l);if(!b||S.ph!=='dep')return;
-if(b.dataset.b){S.sel=S.sel===b.dataset.b?null:b.dataset.b;if(S.sel)PN=null}
-if(b.dataset.u)act({type:'upgrade',t:b.dataset.u});ui()};
+$('shop').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l)return setLang(b.dataset.l);if(S.ph!=='dep')return;
+if(b.dataset.s){const s=JSON.parse(b.dataset.s);S.sel=S.sel?.key===s.key?null:s;if(S.sel)PN=null}
+if(b.dataset.a)act(JSON.parse(b.dataset.a));ui()};
+const ctx=dep=>({L:I18N[LANG],lang:LANG,base:SV?.base||[],field:S.ros[ME]||[],sup:S.sup,dep,sel:S.sel});
 cv.onmousemove=e=>{[S.mx,S.my]=pos(e)};
-const units=()=>S.ph==='bat'?S.bat.filter(u=>!u.dead):[...S.ros[0],...S.ros[1]];
+const units=()=>S.ph==='bat'?S.bat.filter(u=>!u.dead&&!u.home):[...S.ros[0],...S.ros[1]];
 function unitAt(e){let best=null,bd=1;
 for(const u of units())for(const z of U[u.t].air?[32,0]:[7]){ // aircraft: body or shadow
 const p=R.projC(u.x,u.y,z),d=Math.hypot(p[0]-e.clientX,p[1]-e.clientY)/Math.max(S.sel&&S.ph==='dep'?5:12,(U[u.t].rad+5)*R.pxPerUnit(u.x,u.y,z));if(d<bd){bd=d;best=u}}return best}
-// A click or tap on the battlefield: show a unit's stats, or place the selected unit.
+// A click or tap on the battlefield: show a unit's stats, or deploy the selection from the base.
 function tap(e){const u=unitAt(e);if(u){S.info=u.id;return info()}
 S.info=null;info();
-if(!S.sel||S.ph!=='dep'||SEAT===null||S.ready[ME])return;const[x,y]=pos(e),er=placeErr(x,y);if(er)return msg(er);if(S.sup<U[S.sel].c)return msg('money');if(S.ros[ME].some(r=>Math.hypot(r.x-x,r.y-y)<18))return;act({type:'place',t:S.sel,x:Math.round(x),y:Math.round(y)})}
+if(!S.sel||S.ph!=='dep'||SEAT===null||S.ready[ME])return;const[x,y]=pos(e),er=placeErr(x,y);if(er)return msg(er);const at={type:'place',x:Math.round(x),y:Math.round(y)};act(S.sel.w?{...at,w:S.sel.w,n:S.sel.n}:{...at,id:S.sel.id})}
 cv.onclick=e=>{if(performance.now()>=NOCLICK)tap(e)};
-const num=v=>v.toLocaleString(LANG,{maximumFractionDigits:2});
 function info(){const el=$('info'),u=S.info===null?null:units().find(u=>u.id===S.info);if(!u){S.info=null;el.hidden=true;return}
-const d=U[u.t],own=SEAT!==null&&u.team===ME;
+const own=SEAT!==null&&u.team===ME;
 // The enemy's research stays secret until a battle: show what the last one revealed.
-const lv=S.ph==='bat'||own?S.lv:(SV&&SV.replay&&SV.replay.lv)||null,l=lv?lv[u.team][u.t]:1,f=1+.35*(l-1);
-const rows=[[tr('hp'),S.ph==='bat'?num(Math.ceil(Math.max(0,u.hp)))+' / '+num(Math.round(u.mh)):num(Math.round(d.hp*f))],[tr('atk'),num(d.d*f)],[tr('rate'),num(1/d.cd)+' /s'],
-[tr('splash'),d.sp?`${d.sp} (100 %) · ${d.spl} (${d.splF*100} %)`:tr('none')],[tr('tg'),d.aa?tr('air'):d.noAir?tr('ground'):tr('ground')+' + '+tr('air')]];
-const sell=own&&S.ph==='dep'&&!S.ready[ME];
-const html=`<b>${un(u.t)}</b> <span>${tr('lvl')} ${l}</span><table>${rows.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>`+(sell?`<button data-sell="${u.id}">${tr('sell')} (+${d.c})</button>`:'');
+const lv=S.ph==='bat'||own?S.lv:(SV&&SV.replay&&SV.replay.lv)||null;
+const html=unitInfo(ctx(true),u,{lv:lv?lv[u.team][u.t]:1,battle:S.ph==='bat',own:own&&S.ph==='dep'&&!S.ready[ME]});
 if(el.dataset.html!==html){el.innerHTML=html;el.dataset.html=html}el.hidden=false;place(el,u)}
 function place(el,u){const p=R.projC(u.x,u.y,U[u.t].air?44:22),w=el.offsetWidth,h=el.offsetHeight,vw=cv.clientWidth,vh=cv.clientHeight;
 el.style.left=Math.max(4,Math.min(vw-w-4,p[0]-w/2))+'px';el.style.top=Math.max(4,Math.min(vh-h-4,p[1]-h-10))+'px'}
-$('info').onclick=e=>{const b=e.target.closest('button');if(b){act({type:'sell',id:+b.dataset.sell});S.info=null;info()}};
-
+$('info').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=JSON.parse(b.dataset.a);act(a);if(a.type==='sell'||a.type==='recall'){S.info=null;info()}};
 $('undo').onclick=()=>act({type:'undo'});
 $('redo').onclick=()=>act({type:'redo'});
 $('helpBtn').onclick=()=>{$('help').hidden=!$('help').hidden};
@@ -284,4 +287,4 @@ setInterval(()=>{if(document.hidden)advance();timer()},500);
 window.hexfront={get banners(){return BLOG},get state(){return S},get view(){return SV},get seat(){return SEAT},screen(x,y){return R.projC(x,y)},camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py})};
 let LT=performance.now();
 (function loop(){advance();const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;try{const Lu=units(),iu=S.info===null?null:Lu.find(u=>u.id===S.info),show=S.ph==='dep'&&S.sel&&SEAT!==null&&!S.ready[ME]&&ownHalf(S.mx)&&S.my>=0&&S.my<=H;
-R.frame({S,ME,L:Lu,CR,WR,CP,PT,dt,shk:SHK,ring:iu?{x:iu.x,y:iu.y,r:U[iu.t].r}:null,ghost:show?{t:S.sel,x:S.mx,y:S.my,team:ME}:null});bars(Lu);if(S.info!==null)info()}catch(err){console.error(err)}SHK=SHK>.2?SHK*.86:0;requestAnimationFrame(loop)})();
+R.frame({S,ME,L:Lu,CR,WR,CP,PT,dt,shk:SHK,ring:iu?{x:iu.x,y:iu.y,r:statsOf(iu.t,iu.w).r}:null,ghost:show?{t:S.sel.t,w:S.sel.w,x:S.mx,y:S.my,team:ME}:null});bars(Lu);if(S.info!==null)info()}catch(err){console.error(err)}SHK=SHK>.2?SHK*.86:0;requestAnimationFrame(loop)})();

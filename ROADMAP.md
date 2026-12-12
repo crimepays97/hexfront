@@ -29,25 +29,20 @@ Stand: 12.12.2026. Spiel „Hexfront“ (Auto-Battler für zwei Spieler), Cloudf
 - [x] Werte-Kasten beim Klick auf eine Einheit, Verkaufen über den Knopf darin
 - [x] Rückgängig/Wiederherstellen in der Aufstellung (Knöpfe, Strg+Z, Strg+Y)
 - [x] Unit-Tests (15) und End-to-End-Test mit zwei Browsern (`npm run test:e2e`, lokal mit Chrome)
+- [x] **Währung in USD**: Startkapital 10 Mio., je Runde +2 Mio. Soldat 10.000, Panzer 500.000, Hubschrauber 1.000.000.
+- [x] **Basis mit Rekrutierung** vor jeder Runde (auch vor der ersten): Soldaten kommen in den Hof, Geräte in den Fuhrpark.
+- [x] **Bewaffnung** über die Basis: AK-47 oder M-16. Bewaffnete Soldaten gehen aufs Feld oder in ein Fahrzeug.
+- [x] **Besatzungen**: Panzer 3, Hubschrauber 2, Flugabwehr 2, Artillerie 3, MG-Nest 2.
+- [x] **Brennende Fahrzeuge**: Unter 10 % HP brennen sie und stehen still; die Besatzung steigt aus. Bewaffnet kämpft sie weiter, unbewaffnet flieht sie zur Basis.
+- [x] **Rückzug**: Je Einheit einstellbar, ab welcher Gesundheit sie zur Basis zurückzieht. In der Basis ist sie unverwundbar und nimmt nicht mehr teil.
+- [x] **Reparatur**: Schäden bleiben erhalten und kosten anteilig zum Kaufpreis Geld.
+- [x] **Basisschaden** zählt nur Einheiten, die am Ende im Feld stehen.
+- [x] **MG-Nest**: stark gegen Infanterie, schwach gegen gepanzerte Ziele.
+- [x] **Balance**: Hubschrauber dreifache HP und mehr Reichweite, Flugabwehr mehr Reichweite.
 
 ## Offen
 
-### Ausbaustufe „Basis und Besatzungen“
-
-- [ ] **Währung in USD**: Startkapital 10 Mio., je Runde +2 Mio. Soldat 10.000, Panzer 500.000, Hubschrauber 1.000.000.
-- [ ] **Basis mit Rekrutierung** vor jeder Runde (auch vor der ersten): Soldaten kommen in den Hof, Geräte in den Fuhrpark.
-- [ ] **Bewaffnung** über die Basis: AK-47 oder M-16. Bewaffnete Soldaten gehen aufs Feld oder in ein Fahrzeug.
-- [ ] **Besatzungen**: Panzer 3, Hubschrauber 2, Flugabwehr 2, Artillerie 3, MG-Nest 2.
-- [ ] **Brennende Fahrzeuge**: Unter 10 % HP brennen sie und stehen still; die Besatzung steigt aus. Bewaffnet kämpft sie weiter, unbewaffnet flieht sie zur Basis.
-- [ ] **Rückzug**: Je Einheit einstellbar, ab welcher Gesundheit sie zur Basis zurückzieht. In der Basis ist sie unverwundbar und nimmt nicht mehr teil.
-- [ ] **Reparatur**: Schäden bleiben erhalten und kosten anteilig zum Kaufpreis Geld.
-- [ ] **Basisschaden** zählt nur Einheiten, die am Ende im Feld stehen.
-- [ ] **MG-Nest**: stark gegen Infanterie, schwach gegen gepanzerte Ziele.
-- [ ] **Balance**: Hubschrauber dreifache HP und mehr Reichweite, Flugabwehr mehr Reichweite.
-
-### Sonstiges
-
 - [ ] **Live-Version prüfen**: Nach dem Deploy auf workers.dev mit zwei Geräten spielen, auch auf einem echten Touch-Gerät. Dabei die CPU-Zeit der Kämpfe in den Worker-Logs ansehen.
 - [ ] **Preview Builds** im Cloudflare-Dashboard aus lassen (Worker mit Durable Objects haben keine Vorschau-URLs).
-- [ ] **Balancing** der Einheiten und Upgrade-Kosten mit echten Partien.
+- [ ] **Balancing** der Einheiten und Upgrade-Kosten mit echten Partien. Bekannt: Infanterie ist im Verhältnis zum Preis viel stärker als Panzer (30 Soldaten für 330.000 USD schlagen einen Panzer für 500.000 USD).
 - [ ] Firefox und Safari von Hand testen (der End-to-End-Test lief nur mit Chrome).

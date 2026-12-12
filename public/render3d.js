@@ -7,7 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { UNITS as U, W, H, Q, ART_FA } from './sim.js';
+import { UNITS as U, statsOf, W, H, Q, ART_FA } from './sim.js';
 import { WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO } from './models3d.js';
 
 const GR = 1040; // radius of the round island in field units (the field corners and both bases fit inside)
@@ -233,7 +233,7 @@ export function createRenderer(cv) {
     for (const c of CP) {
       let e = corpses.get(c);
       if (!e) {
-        const g = new THREE.Group(), pivot = new THREE.Group(), body = buildUnit('sol', c.team !== ME);
+        const g = new THREE.Group(), pivot = new THREE.Group(), body = buildUnit('sol', c.team !== ME, false, true);
         pivot.add(body.group); g.add(pivot);
         const shape = new THREE.Shape(), br = c.br;
         for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; const p = [Math.cos(an) * br[i], Math.sin(an) * br[i]]; i ? shape.lineTo(p[0], p[1]) : shape.moveTo(p[0], p[1]); }
@@ -365,6 +365,7 @@ export function createRenderer(cv) {
         e.g.scale.setScalar((1 + (5 * f.l) / 0.1) * 2.2 * WS * 1.6);
       }
     }
+    if (S.ph === 'bat') for (const w of WR) if (w.fire && Math.random() < 0.4) PT.push({ x: w.x + (Math.random() - 0.5) * 20, y: w.y + (Math.random() - 0.5) * 14, vx: (Math.random() - 0.5) * 10, vy: -8 - Math.random() * 8, h: 12, vh: 50, l: 0.6, m: 0.6, s: 13, k: 1, burn: 1 });
     if (S.ph === 'bat') for (const w of WR) if (Math.random() < 0.12) PT.push({ x: w.x + (Math.random() - 0.5) * 6, y: w.y, vx: 6 + (Math.random() - 0.5) * 8, vy: -14 - Math.random() * 10, l: 2.2, m: 2.2, s: 4, k: 0 });
     // particles: smoke (dark, rises) and fire (additive); positions in field units, one per sprite
     const kd = Math.pow(0.93, dt * 60);
@@ -382,7 +383,8 @@ export function createRenderer(cv) {
       const t = p.l / p.m, m = s.material;
       s.visible = true; s.position.copy(f2w(p.x, p.y, p.h));
       s.scale.setScalar(Math.max(0, p.s * (p.k ? t : 1 + (1 - t) * 2.5)) * 2 * WS);
-      if (p.k) { m.blending = THREE.AdditiveBlending; m.color.setRGB(1, 0.55, 0.16); m.opacity = t * 0.8; }
+      if (p.burn) { m.blending = THREE.NormalBlending; m.color.setRGB(1, 0.12 + 0.38 * t, 0.01); m.opacity = 0.45 + 0.5 * t; } // flames must show on the light floor
+      else if (p.k) { m.blending = THREE.AdditiveBlending; m.color.setRGB(1, 0.55, 0.16); m.opacity = t * 0.8; }
       else { m.blending = THREE.NormalBlending; if (p.c) { m.color.copy(rgb(p.c)); m.opacity = t * 0.45; } else { m.color.setRGB(0.06, 0.06, 0.06); m.opacity = t * 0.4; } }
     }
   }
@@ -523,21 +525,24 @@ export function createRenderer(cv) {
       for (const u of L) {
         const en = u.team !== ME;
         let e = unitMap.get(u);
-        if (!e || e.en !== en || e.k !== u.t) { if (e) dyn.remove(e.group); e = buildUnit(u.t, en); e.en = en; e.k = u.t; dyn.add(e.group); unitMap.set(u, e); }
+        const kind = u.t + (u.w || '');
+        if (!e || e.en !== en || e.k !== kind) { if (e) dyn.remove(e.group); e = buildUnit(u.t, en, false, u.t !== 'sol' || !!u.w); e.en = en; e.k = kind; dyn.add(e.group); unitMap.set(u, e); }
         seen.add(u);
         u.ang = u.a !== undefined ? u.a : u.team === 1 ? Math.PI : 0;
         e.group.position.copy(f2w(u.x, u.y)); e.group.rotation.y = -u.ang;
         poseUnit(e, u, t);
+        // a burning helicopter comes down
+        if (u.burn !== undefined && U[u.t].air) e.group.position.y = -Math.min(1, u.burn / 1.5) * 24 * Q * WS;
       }
       for (const [u, e] of unitMap) if (!seen.has(u)) { dyn.remove(e.group); unitMap.delete(u); }
       // placement preview
       if (ghost) {
-        const key = ghost.t + (ghost.team !== ME ? 'e' : 'm');
+        const key = ghost.t + (ghost.w || '') + (ghost.team !== ME ? 'e' : 'm');
         if (key !== ghostKey) { if (ghostE) dyn.remove(ghostE.group); ghostE = buildUnit(ghost.t, ghost.team !== ME, true); ghostKey = key; dyn.add(ghostE.group); }
         const ang = ghost.team === 1 ? Math.PI : 0;
         ghostE.group.visible = true; ghostE.group.position.copy(f2w(ghost.x, ghost.y)); ghostE.group.rotation.y = -ang;
         poseUnit(ghostE, { ang }, t);
-        setRing(ringGhost, ghost.x, ghost.y, U[ghost.t].r);
+        setRing(ringGhost, ghost.x, ghost.y, statsOf(ghost.t, ghost.w).r);
       } else { if (ghostE) ghostE.group.visible = false; ringGhost.visible = false; }
       if (ring) setRing(ringInfo, ring.x, ring.y, ring.r); else ringInfo.visible = false;
       syncDecals(CR, WR); syncCorpses(CP, ME, now);

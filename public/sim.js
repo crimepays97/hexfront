@@ -12,14 +12,35 @@ export const ART_EL = (78 * Math.PI) / 180;
 export const TANK_G = 300;
 const ASS = 237.5;
 
+// c = price in USD; crew = soldiers needed to operate; armor = small arms do little damage;
+// bld = never advances; rs = speed when retreating (only needed where s is 0).
 export const UNITS = {
-  sol: { c: 100, hp: 100, d: 12, r: 280, s: 55, cd: 0.7, rad: 8 },
-  kol: { c: 250, hp: 700, d: 60, r: 600, s: 30, cd: 2.4, rad: 14, noAir: 1 },
-  mor: { c: 300, hp: 450, d: 90, r: 1000, s: 0, cd: 3.2, rad: 13, sp: 55, spl: 125, splF: 0.25, noAir: 1, bld: 1 },
-  dro: { c: 150, hp: 70, d: 10, r: 150, s: 110, cd: 0.5, rad: 7, air: 1 },
-  flak: { c: 180, hp: 120, d: 22, r: 200, s: 30, cd: 0.8, rad: 9, aa: 1 },
+  sol: { c: 10000, hp: 100, d: 12, r: 280, s: 55, cd: 0.7, rad: 8 },
+  kol: { c: 500000, hp: 700, d: 60, r: 600, s: 30, cd: 2.4, rad: 14, noAir: 1, armor: 1, crew: 3 },
+  mor: { c: 400000, hp: 450, d: 90, r: 1000, s: 0, rs: 18, cd: 3.2, rad: 13, sp: 55, spl: 125, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
+  dro: { c: 1000000, hp: 210, d: 10, r: 320, s: 110, cd: 0.5, rad: 7, air: 1, crew: 2 },
+  flak: { c: 300000, hp: 120, d: 22, r: 400, s: 30, cd: 0.8, rad: 9, aa: 1, armor: 1, crew: 2 },
+  mg: { c: 50000, hp: 500, d: 14, r: 380, s: 0, rs: 18, cd: 0.12, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
 };
 
+/** Infantry weapons; they replace damage, range and reload time of "sol". */
+export const WEAPONS = {
+  ak: { c: 1000, d: 13, r: 260, cd: 0.7, spread: 0.085 },
+  m16: { c: 2000, d: 11, r: 320, cd: 0.65, spread: 0.05 },
+};
+
+/** Damage factor against armored targets. */
+export const AP = { sol: 0.1, mg: 0.05 };
+/** Below this share of its HP a vehicle catches fire. */
+export const BURN_AT = 0.1;
+/** Seconds a crew needs to get out of a burning vehicle. */
+export const BAIL_SECONDS = 1.5;
+
+/** Attack values of a unit, taking an infantry weapon into account (undefined = unarmed). */
+export function statsOf(t, w) {
+  if (t !== "sol") return UNITS[t];
+  return w ? { ...UNITS.sol, ...WEAPONS[w] } : { ...UNITS.sol, d: 0, r: 0 };
+}
 const PI = Math.PI;
 const TAU = 2 * PI;
 
@@ -64,19 +85,42 @@ export function mulberry32(a) {
 
 const mul = (b, team, k) => 1 + 0.35 * (b.lv[team][k] - 1);
 
-/** ros: [team0 units, team1 units], lv: [team0 levels, team1 levels]. */
+/**
+ * ros: [team0 units, team1 units], lv: [team0 levels, team1 levels].
+ * A unit is { id, t, team, x, y, w?, hp? (share 0..1), ret? (retreat at this share), crew?: [{ id, w?, hp? }] }.
+ */
 export function createBattle(ros, lv, seed) {
   const b = { lv, rng: mulberry32(seed), t: 0, over: false, units: [], shells: [], bullets: [] };
-  b.units = [...ros[0], ...ros[1]].map((r) => {
-    const hp = UNITS[r.t].hp * mul(b, r.team, r.t);
-    return { id: r.id, t: r.t, team: r.team, x: r.x, y: r.y, hp, mh: hp, cd: b.rng() * 0.5, dead: false };
-  });
+  b.units = [...ros[0], ...ros[1]].map((r) => simUnit(b, r, b.rng() * 0.5));
   checkEnd(b);
   return b;
 }
 
-export function survivors(b) {
-  return [0, 1].map((t) => b.units.filter((u) => !u.dead && u.team === t).map((u) => u.id));
+function simUnit(b, r, cd) {
+  const mh = UNITS[r.t].hp * mul(b, r.team, r.t);
+  return {
+    id: r.id, t: r.t, team: r.team, x: r.x, y: r.y, w: r.w, hp: mh * (r.hp ?? 1), mh, cd,
+    ret: r.ret || 0, crew: r.crew ? r.crew.map((c) => ({ ...c })) : [], dead: false, home: false, flee: false,
+  };
+}
+
+/** Still standing and fighting: not dead, not in the base and not on the way there or burning. */
+const holds = (u) => !u.dead && !u.home && !u.flee && u.burn === undefined;
+
+/**
+ * Who is left after the battle, per team: { id, hp: share 0..1, field: holds the field }.
+ * Crews of intact vehicles are not listed (they stay aboard); crews of burning ones are.
+ */
+export function outcome(b) {
+  return [0, 1].map((team) => {
+    const list = [];
+    for (const u of b.units) {
+      if (u.team !== team || u.dead) continue;
+      if (u.burn === undefined) list.push({ id: u.id, hp: u.hp / u.mh, field: holds(u) });
+      else for (const c of u.crew) list.push({ id: c.id, hp: c.hp ?? 1, field: false });
+    }
+    return list;
+  });
 }
 
 /** Runs the battle to its end (no rendering). */
@@ -92,7 +136,8 @@ export function runBattle(b) {
 function checkEnd(b) {
   let a = false;
   let c = false;
-  for (const u of b.units) if (!u.dead) u.team === 0 ? (a = true) : (c = true);
+  // Retreating units keep the battle going until they reach their base: they can still be caught.
+  for (const u of b.units) if (!u.dead && !u.home) u.team === 0 ? (a = true) : (c = true);
   b.over = !a || !c || b.t > MAX_SECONDS;
 }
 
@@ -101,7 +146,7 @@ function target(b, u) {
   let best = null;
   let bd = 1e18;
   for (const e of b.units) {
-    if (e.team === u.team || e.dead) continue;
+    if (e.team === u.team || e.dead || e.home) continue;
     const air = UNITS[e.t].air;
     if (a.aa && !air) continue;
     if (a.noAir && air) continue;
@@ -115,7 +160,6 @@ function target(b, u) {
   }
   return best;
 }
-
 function aim(u, e, dt) {
   u.ax = e.x;
   u.ay = e.y;
@@ -129,7 +173,7 @@ function aim(u, e, dt) {
 }
 
 function fire(b, u, e, dist, ev) {
-  const d = UNITS[u.t];
+  const d = statsOf(u.t, u.w);
   u.cd = d.cd;
   ev.push({ k: "fire", u });
   const dm = d.d * mul(b, u.team, u.t);
@@ -149,7 +193,7 @@ function fire(b, u, e, dist, ev) {
     u.rc = 1;
     b.shells.push({ x0: mx, y0: my, z0: (8 + Lb * dsin(ART_EL)) * Q, x1: tx, y1: ty, t: 0, T, dm, team: u.team });
     ev.push({ k: "mortar", u, x: mx, y: my, x1: tx, y1: ty, T });
-  } else if (u.t === "sol" || u.t === "kol") {
+  } else if (u.t === "sol" || u.t === "kol" || u.t === "mg") {
     const tk = u.t === "kol";
     const BS = tk ? 1000 : 1406;
     let ft = dist / BS;
@@ -160,20 +204,48 @@ function fire(b, u, e, dist, ev) {
       ty = e.y + (e.vy || 0) * ft;
       ft = len(tx - u.x, ty - u.y) / BS;
     }
-    const an = datan2(ty - u.y, tx - u.x) + (b.rng() - 0.5) * (tk ? 0.03 : 0.07);
+    const an = datan2(ty - u.y, tx - u.x) + (b.rng() - 0.5) * (tk ? 0.03 : d.spread || 0.1);
     const ml = Math.min(tk ? 40 : 10, dist * 0.5);
     const mx = u.x + dcos(an) * ml;
     const my = u.y + dsin(an) * ml;
     b.bullets.push({
       x: mx, y: my, px: mx, py: my, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, dm,
       l: (d.r * 1.25) / BS, z: tk ? 11 : 7, vz: tk ? (6 - 11) / ft + (TANK_G * ft) / 2 : 0,
-      big: tk, ng: tk, tl: (tk ? 22 : 12.6) / BS,
+      big: tk, ng: !!d.noAir, ap: AP[u.t] ?? 1, tl: (tk ? 22 : 12.6) / BS,
     });
     ev.push({ k: "muzzle", x: mx, y: my, big: tk, team: u.team });
   } else {
-    e.hp -= dm;
+    hurt(e, dm, 1);
     e.lh = { x: u.x, y: u.y };
     ev.push({ k: "zap", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team });
+  }
+}
+
+function hurt(o, dm, ap) {
+  o.hp -= UNITS[o.t].armor ? dm * ap : dm;
+}
+
+/** A burning vehicle's crew gets out next to it; the vehicle is lost. */
+function bail(b, u, ev) {
+  const back = u.team === 0 ? -1 : 1;
+  u.crew.forEach((c, i) => {
+    const s = simUnit(b, { ...c, t: "sol", team: u.team, x: u.x + back * (UNITS[u.t].rad + 8), y: u.y + (i - (u.crew.length - 1) / 2) * 18, ret: u.ret }, 0.5);
+    b.units.push(s);
+    ev.push({ k: "bail", u: s });
+  });
+  u.crew = [];
+  u.abandoned = true;
+  u.hp = 0;
+}
+
+function walkHome(u, speed, dt, ev) {
+  u.a = u.team === 0 ? PI : 0;
+  u.vx = u.team === 0 ? -speed : speed;
+  u.x += u.vx * dt;
+  if (u.team === 0 ? u.x <= 30 : u.x >= W - 30) {
+    u.home = true;
+    u.vx = 0;
+    ev.push({ k: "home", u });
   }
 }
 
@@ -183,12 +255,32 @@ export function stepBattle(b, ev) {
   const dt = DT;
   b.t += dt;
   for (const u of b.units) {
-    if (u.dead) continue;
-    const d = UNITS[u.t];
+    if (u.dead || u.home) continue;
+    const d = statsOf(u.t, u.w);
     u.cd -= dt;
     if (u.rc) u.rc = Math.max(0, u.rc - dt * 5);
     u.vx = 0;
     u.vy = 0;
+    if (u.hp <= 0) continue;
+    if (u.t !== "sol") {
+      if (u.burn === undefined && u.hp < BURN_AT * u.mh) {
+        u.burn = 0;
+        ev.push({ k: "burn", u });
+      }
+      if (u.burn !== undefined) {
+        u.burn += dt;
+        if (u.burn >= BAIL_SECONDS) bail(b, u, ev);
+        continue;
+      }
+    }
+    if (!u.flee && ((u.t === "sol" && !u.w) || (u.ret > 0 && u.hp <= u.ret * u.mh))) {
+      u.flee = true;
+      ev.push({ k: "flee", u });
+    }
+    if (u.flee) {
+      walkHome(u, d.s || d.rs, dt, ev);
+      continue;
+    }
     const e = target(b, u);
     if (!e) continue;
     const dx = e.x - u.x;
@@ -207,6 +299,7 @@ export function stepBattle(b, ev) {
   }
   separate(b);
   for (const u of b.units) {
+    if (u.home) continue;
     u.x = Math.max(28, Math.min(W - 28, u.x));
     u.y = Math.max(5, Math.min(H - 5, u.y));
     if (u.hp <= 0 && !u.dead) {
@@ -218,9 +311,8 @@ export function stepBattle(b, ev) {
   moveBullets(b, dt, ev);
   checkEnd(b);
 }
-
 function separate(b) {
-  const g = b.units.filter((u) => !u.dead && !UNITS[u.t].air);
+  const g = b.units.filter((u) => !u.dead && u.hp > 0 && !u.home && !UNITS[u.t].air);
   for (let i = 0; i < g.length; i++)
     for (let j = i + 1; j < g.length; j++) {
       const a = g[i];
@@ -250,7 +342,7 @@ function moveShells(b, dt, ev) {
     s.done = 1;
     ev.push({ k: "impact", x: s.x1, y: s.y1 });
     for (const o of b.units) {
-      if (o.team === s.team || o.dead || UNITS[o.t].air) continue;
+      if (o.team === s.team || o.dead || o.home || UNITS[o.t].air) continue;
       const dd = len(o.x - s.x1, o.y - s.y1) - UNITS[o.t].rad * 0.5;
       if (dd > mor.spl) continue;
       o.hp -= dd <= mor.sp ? s.dm : s.dm * mor.splF;
@@ -280,14 +372,14 @@ function moveBullets(b, dt, ev) {
     const sy = s.y - s.py;
     const L2 = sx * sx + sy * sy || 1;
     for (const o of b.units) {
-      if (o.dead || o.team === s.team || o.hp <= 0 || (s.ng && UNITS[o.t].air)) continue;
+      if (o.dead || o.home || o.team === s.team || o.hp <= 0 || (s.ng && UNITS[o.t].air)) continue;
       const rr = UNITS[o.t].rad + 1.5;
       let q = ((o.x - s.px) * sx + (o.y - s.py) * sy) / L2;
       q = q < 0 ? 0 : q > 1 ? 1 : q;
       const hx = s.px + sx * q;
       const hy = s.py + sy * q;
       if ((o.x - hx) * (o.x - hx) + (o.y - hy) * (o.y - hy) > rr * rr) continue;
-      o.hp -= s.dm;
+      hurt(o, s.dm, s.ap);
       o.lh = { x: o.x - s.vx, y: o.y - s.vy };
       s.l = -1;
       ev.push({ k: "hit", x: hx, y: hy, big: s.big, team: s.team });
