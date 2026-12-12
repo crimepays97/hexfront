@@ -252,7 +252,7 @@ try {
   for (let i = 1; i <= 8; i++) await touch("touchMove", fingers(30 + i * 8, i * 0.06));
   await touch("touchEnd", []);
   const pinched = await cam();
-  assert.ok(pinched.zoom > 1.5, `zoom ${pinched.zoom}`);
+  assert.equal(pinched.zoom, 1, "kein Zoom");
   assert.ok(Math.abs(pinched.yaw - start.yaw) > 0.2, "rotated");
   await touch("touchStart", [{ id: 0, ...mid }]);
   for (let i = 1; i <= 5; i++) await touch("touchMove", [{ id: 0, x: mid.x + i * 12, y: mid.y }]);

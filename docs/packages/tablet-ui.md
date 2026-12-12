@@ -20,3 +20,29 @@
 - [x] Platzieren, Anklicken, Lebensleisten bei jeder Drehung korrekt
 - [x] Tablet mit Reitern und Liste, Holo-Stil
 - [x] e2e gruen, Screenshots Desktop und Handy
+
+---
+
+# Ausbau 2: Tablet als echtes Geraet am Holotisch (12.12.2026)
+
+## PIG
+- **Problem:** Das Tablet ist eine Bildschirm-Flaeche ueber dem Spiel; seine Groesse haengt vom Inhalt ab, und die Kamera zoomt.
+- **Intent:** Man sitzt dem Holotisch gegenueber; das Tablet ist ein Bildschirm, der am Tisch angebaut ist und in der Spielwelt steht. Keine Zoom-Bedienung mehr.
+- **Goal:** Feste Kamera ohne Zoom. Tisch, Hologramm mit Spielflaeche und Tablet sind bei jeder Fenstergroesse vollstaendig im Bild (Kamera passt sich an). Tablet hat feste Groesse, echter 3D-Koerper am Tisch, Inhalt bleibt bedienbares HTML. Auf kleinen Bildschirmen (Handy hochkant) bleibt die flache Tablet-Leiste unten.
+
+## Plan
+1. `CSS3DRenderer`: das vorhandene Tablet-HTML (feste Groesse 800 x 500) wird als `CSS3DObject` in die Szene gelegt, gleiche Kamera wie WebGL, Klicks gehen nativ durch.
+2. 3D-Koerper: Konsole am Tisch, Tablet-Rahmen mit Streben, Cyan-Kante.
+3. Kamera-Einpassung: Rand von Insel, Tisch und Tablet werden fuer die Fenstergroesse so projiziert, dass alles sichtbar ist; Zoom entfaellt.
+4. Kleine Bildschirme: Fallback auf flache Leiste, Kamera nur auf die Insel.
+5. Pruefen: e2e (Touch-Test ohne Zoom), Screenshots Desktop und Handy, Platzieren und Tablet-Klicks.
+
+## Stand
+- 12.12.2026: Gebaut und geprueft (e2e 19 Schritte, Screenshots 1600x900, 1024x768, 800x600). CSS3DRenderer legt das HTML-Tablet (560x350) als 3D-Bildschirm an den Tisch; feste Kamera ohne Zoom, Einpassung per fitWide; Tisch breiter als Insel (r 8,4), Hologramm und Tisch mit K=0,72 relativ zum Tablet; Handy und kleine Fenster nutzen die flache Leiste. Beim Bau gefunden: Anklick-Radius 12 px fing Platzier-Klicks ab, beim Platzieren jetzt 5 px. Verworfen: flachere Blickrichtung mit steilem Tablet (Tablet riesig, Feld kleiner). Offen: Einheiten wirken auf 16:9 klein.
+
+## DoD
+- [ ] Kein Zoom, Kamera fest, passt sich dem Fenster an
+- [ ] Tablet als 3D-Geraet am Tisch, feste Groesse, bedienbar per Klick
+- [ ] Hologramm, Tisch, Tablet vollstaendig sichtbar (Desktop 16:9, 4:3)
+- [ ] Handy: Fallback funktioniert
+- [ ] e2e gruen

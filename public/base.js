@@ -10,7 +10,7 @@ export const TEXT = {
     recruit: 'Rekrutierung', soldier: 'Soldat', armoury: 'Waffenkammer', yard: 'Hof der Basis', noGun: 'Unbewaffnet', deploy: 'Aufs Feld', squad: '5er-Trupp', dismiss: '1 entlassen', sellOne: '1 verkaufen',
     buy: 'Kaufen', pool: 'In der Basis', empty: 'Noch nichts gekauft.', man: 'Besetzen', unman: 'Aussteigen', repair: 'Reparieren', repairAll: 'Alles reparieren', retreat: 'Rückzug ab', retreatAll: 'Rückzug für alle ab', off: 'Aus', recall: 'Zurück in die Basis',
     weapon: 'Waffe', crewL: 'Besatzung', range: 'Reichweite', armorL: 'Panzerung', armored: 'gepanzert',
-    help: 'Basis: Im Reiter „Infanterie“ Soldaten anwerben und bewaffnen, im „Fuhrpark“ Geräte kaufen und besetzen (Panzer 3, Hubschrauber 2, Flugabwehr 2, Artillerie 3, MG-Nest 2). Dann „Aufs Feld“ wählen und in deine blaue Hälfte klicken. Eine Einheit anklicken zeigt Werte, Rückzug, Reparatur und Verkauf. Unter 10 % HP brennt ein Fahrzeug und die Besatzung steigt aus. Wer die Basis erreicht, ist sicher. Schäden bleiben, bis du reparierst. Strg+Z / Strg+Y = rückgängig / wiederherstellen.<br>Kamera: Mausrad = Zoom · rechte Maustaste waagerecht ziehen oder Q/E = Hologramm drehen.',
+    help: 'Basis: Im Reiter „Infanterie“ Soldaten anwerben und bewaffnen, im „Fuhrpark“ Geräte kaufen und besetzen (Panzer 3, Hubschrauber 2, Flugabwehr 2, Artillerie 3, MG-Nest 2). Dann „Aufs Feld“ wählen und in deine blaue Hälfte klicken. Eine Einheit anklicken zeigt Werte, Rückzug, Reparatur und Verkauf. Unter 10 % HP brennt ein Fahrzeug und die Besatzung steigt aus. Wer die Basis erreicht, ist sicher. Schäden bleiben, bis du reparierst. Strg+Z / Strg+Y = rückgängig / wiederherstellen.<br>Kamera: rechte Maustaste waagerecht ziehen oder Q/E = Hologramm drehen.',
     u: { sol: ['Soldat', 'Braucht eine Waffe oder besetzt ein Gerät'], kol: ['Kampfpanzer', '3 Mann · gepanzert, nur Boden'], mor: ['Artillerie', '3 Mann · sehr weit, Flächenschaden'], dro: ['Hubschrauber', '2 Mann · fliegt, schnell'], flak: ['Flugabwehr', '2 Mann · nur Luftziele, gepanzert'], mg: ['MG-Nest', '2 Mann · gegen Infanterie, schwach gegen Panzerung'] },
   },
   en: {
@@ -20,7 +20,7 @@ export const TEXT = {
     recruit: 'Recruiting', soldier: 'Soldier', armoury: 'Armoury', yard: 'Base yard', noGun: 'Unarmed', deploy: 'Deploy', squad: 'Squad of 5', dismiss: 'Dismiss 1', sellOne: 'Sell 1',
     buy: 'Buy', pool: 'In the base', empty: 'Nothing bought yet.', man: 'Man', unman: 'Disembark', repair: 'Repair', repairAll: 'Repair all', retreat: 'Retreat at', retreatAll: 'All retreat at', off: 'Off', recall: 'Back to base',
     weapon: 'Weapon', crewL: 'Crew', range: 'Range', armorL: 'Armor', armored: 'armored',
-    help: 'Base: recruit and arm soldiers in the “Infantry” tab, buy and crew machines in the “Motor pool” (tank 3, helicopter 2, anti-air 2, artillery 3, MG nest 2). Then choose “Deploy” and click in your blue half. Click a unit for stats, retreat, repair and selling. Below 10 % HP a vehicle burns and its crew gets out. Whoever reaches the base is safe. Damage stays until you repair it. Ctrl+Z / Ctrl+Y = undo / redo.<br>Camera: mouse wheel = zoom · drag sideways with the right button or Q/E = turn the hologram.',
+    help: 'Base: recruit and arm soldiers in the “Infantry” tab, buy and crew machines in the “Motor pool” (tank 3, helicopter 2, anti-air 2, artillery 3, MG nest 2). Then choose “Deploy” and click in your blue half. Click a unit for stats, retreat, repair and selling. Below 10 % HP a vehicle burns and its crew gets out. Whoever reaches the base is safe. Damage stays until you repair it. Ctrl+Z / Ctrl+Y = undo / redo.<br>Camera: drag sideways with the right button or Q/E = turn the hologram.',
     u: { sol: ['Soldier', 'Needs a weapon or crews a machine'], kol: ['Battle tank', 'Crew 3 · armored, ground only'], mor: ['Artillery', 'Crew 3 · very long range, area damage'], dro: ['Helicopter', 'Crew 2 · flies, fast'], flak: ['Anti-air gun', 'Crew 2 · air only, armored'], mg: ['MG nest', 'Crew 2 · against infantry, weak against armor'] },
   },
   zh: {
@@ -30,7 +30,7 @@ export const TEXT = {
     recruit: '招募', soldier: '士兵', armoury: '军械库', yard: '基地院子', noGun: '无武器', deploy: '部署', squad: '5人小队', dismiss: '遣散1人', sellOne: '出售1人',
     buy: '购买', pool: '基地内', empty: '尚未购买。', man: '登车', unman: '下车', repair: '修理', repairAll: '全部修理', retreat: '撤退阈值', retreatAll: '全体撤退阈值', off: '关', recall: '返回基地',
     weapon: '武器', crewL: '乘员', range: '射程', armorL: '装甲', armored: '有装甲',
-    help: '基地：在“步兵”页招募并武装士兵，在“车场”购买装备并配备乘员（坦克3、直升机2、防空炮2、火炮3、机枪阵地2）。然后选择“部署”并点击你的蓝色半场。点击单位查看属性、撤退、修理和出售。生命低于10%的车辆会起火，乘员下车。到达基地即安全。损伤需付费修理。Ctrl+Z / Ctrl+Y = 撤销 / 重做。<br>镜头：滚轮缩放 · 按住右键左右拖动或 Q/E 旋转全息图。',
+    help: '基地：在“步兵”页招募并武装士兵，在“车场”购买装备并配备乘员（坦克3、直升机2、防空炮2、火炮3、机枪阵地2）。然后选择“部署”并点击你的蓝色半场。点击单位查看属性、撤退、修理和出售。生命低于10%的车辆会起火，乘员下车。到达基地即安全。损伤需付费修理。Ctrl+Z / Ctrl+Y = 撤销 / 重做。<br>镜头：按住右键左右拖动或 Q/E 旋转全息图。',
     u: { sol: ['士兵', '需要武器或担任乘员'], kol: ['主战坦克', '3人 · 有装甲，只打地面'], mor: ['火炮', '3人 · 射程极远，范围伤害'], dro: ['直升机', '2人 · 飞行，速度快'], flak: ['防空炮', '2人 · 只打空中，有装甲'], mg: ['机枪阵地', '2人 · 克制步兵，打装甲很弱'] },
   },
 };
