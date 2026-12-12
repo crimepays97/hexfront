@@ -236,7 +236,7 @@ const ov=document.createElement('canvas');ov.style.cssText='position:fixed;inset
 // HP bars over the units (a flat overlay, always readable)
 function bars(L){const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio||1,2);
 if(ov.width!==Math.round(w*d)||ov.height!==Math.round(h*d)){ov.width=Math.round(w*d);ov.height=Math.round(h*d)}
-ox.setTransform(d,0,0,d,0,0);ox.clearRect(0,0,w,h);if(S.ph!=='bat')return;const z=Math.min(R.cam.zoom,2);
+ox.setTransform(d,0,0,d,0,0);ox.clearRect(0,0,w,h);if(S.ph!=='bat')return;const z=Math.min(R.cam.zoom,2)*R.unitScale/.6;
 for(const u of L){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?44:22),f=Math.max(0,u.hp/u.mh);ox.fillStyle='#111';ox.fillRect(p[0]-14*z,p[1],28*z,5*z);ox.fillStyle=u.team===ME?'#3b82f6':'#ef4444';ox.fillRect(p[0]-14*z,p[1],28*z*f,5*z)}}
 function pos(e){return R.pick(e.clientX,e.clientY)||[-1,-1]}
 addEventListener('resize',R.resize);
