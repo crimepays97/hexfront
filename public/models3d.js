@@ -143,7 +143,8 @@ export function poseUnit(m, u, t) {
 
 // ---------- bases ----------
 // Both bases, the ground fence and posts. Static parts are merged per material.
-export function buildBases(ME) {
+// factories: level of each team's weapons factory, 0 = none
+export function buildBases(ME, factories = [0, 0]) {
   const root = new THREE.Group();
   const SAND = '#dfe6ec', SD = '#b9c4cd', CON = '#cfd8df', DK = '#4a5864', SL = '#93a1ad', WN = '#22313d', ACC = ['#2f78ff', '#ff3b3b'], CC = ['#c7d1d9', '#b4c0ca', '#d6dee4', '#a9b6c1', '#bec9d2'];
   for (const tm of [0, 1]) {
@@ -156,15 +157,16 @@ export function buildBases(ME) {
       fn(kit(g, false), g);
     };
     for (let j = -7; j <= 7; j++) { if (!j) continue; add(16, j * 52, (k) => { k.box(0, 0, 14, 40, 0, 7, SAND); k.box(0, 0, 12, 38, 7, 2, SD); }); }
-    for (const s of [-1, 1]) add(14, s * 24, (k) => { k.box(0, 0, 8, 8, 0, 14, CON); k.box(0, 0, 10, 10, 14, 2, DK); });
-    for (const ly of [-372, -236, -112, 112, 236, 372]) add(14, ly, (k) => { for (const a of [-5, 5]) for (const b of [-5, 5]) k.box(a, b, 2.5, 2.5, 0, 26, DK); k.box(0, 0, 14, 14, 26, 9, SAND); k.box(0, 0, 14.6, 14.6, 29, 3, WN); k.box(0, 0, 18, 18, 35, 2, A); });
-    add(-30, 0, (k) => { k.box(0, 0, 32, 38, 0, 10, CON); k.box(0, 0, 34, 40, 10, 2, SD); k.box(16.4, 0, 1.2, 10, 0, 7, DK); k.box(-6, 8, 2.5, 2.5, 12, 40, SL); k.box(6, -8, 1.5, 1.5, 12, 24, SL); const rd = k.box(-6, 8, 16, 2, 52, 2.5, '#e6eef3'); rd.userData.dyn = true; rd.userData.rate = 1 / 500; });
-    for (const s of [-1, 1]) add(-42, s * 75, (k) => { k.box(0, 0, 20, 56, 0, 13, SAND); k.box(0, 0, 22, 58, 13, 2.5, A); k.box(10.3, 0, 1, 6, 0, 8, DK); k.box(10.3, -17, 0.8, 7, 5, 4, WN); k.box(10.3, 17, 0.8, 7, 5, 4, WN); });
-    for (const s of [-1, 1]) add(-58, s * 165, (k) => { k.box(0, 0, 36, 70, 0, 22, '#d3dce3'); k.box(0, 0, 38, 72, 22, 3, '#8ea0ad'); k.box(0, 0, 38.4, 72.4, 18, 2, A); k.box(18.3, 0, 1, 44, 0, 16, '#2b3944'); });
-    for (let k2 = -2; k2 <= 2; k2++) add(-80, k2 * 22, (k) => { k.box(0, 0, 22, 10, 0, 8, CC[(k2 + 2) % 5]); if (k2 % 2) k.box(0, 0, 22, 10, 8, 8, CC[(k2 + 4) % 5]); });
-    for (const s of [-1, 1]) add(-82, s * 105, (k) => { k.cyl(0, 0, 12, 0, 20, '#aab7c2'); });
-    for (const s of [-1, 1]) add(-14, s * 48, (k) => { k.box(0, 0, 2, 2, 0, 30, SL); k.box(0, 0, 7, 9, 30, 3, '#bff3ff'); });
-    add(-4, 36, (k) => { k.box(0, 0, 2, 2, 0, 56, SL); k.box(0, -9, 1, 16, 44, 10, A); });
+    // the only building every base has: one barracks
+    add(-48, -62, (k) => { k.box(0, 0, 24, 62, 0, 14, SAND); k.box(0, 0, 26, 64, 14, 2.5, A); k.box(12.3, 0, 1, 7, 0, 9, DK); for (const s of [-19, 19]) k.box(12.3, s, 0.8, 8, 5, 4, WN); });
+    // bought buildings join the base
+    if (factories[tm]) add(-50, 66, (k) => {
+      k.box(0, 0, 36, 68, 0, 18, '#d3dce3');
+      for (let i = 0; i < 3; i++) { k.box(0, -22 + i * 22, 36, 11, 18, 6, '#8ea0ad'); k.box(0, -22 + i * 22 + 4, 36, 3, 24, 3, WN); } // saw-tooth roof
+      k.box(0, 0, 36.4, 68.4, 13, 2, A);
+      k.box(18.3, -12, 1, 22, 0, 12, '#2b3944');
+      for (let i = 0; i < factories[tm]; i++) { k.cyl(-24, -27 + i * 16, 5, 0, 40, CON); k.cyl(-24, -27 + i * 16, 5.6, 36, 4, DK); } // one chimney per level
+    });
     // ground fence: posts and two wires (groundBase)
     const HL = H / 2 / Q;
     for (let ly = -HL + 2; ly <= HL - 2; ly += 26) add(-100, ly, (k) => { k.box(0, 0, 2, 2, 0, 11, '#7c8a96'); });

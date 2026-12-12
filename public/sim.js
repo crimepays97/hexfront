@@ -23,12 +23,38 @@ export const UNITS = {
   mg: { c: 50000, hp: 500, d: 14, r: 380, s: 0, rs: 18, cd: 0.12, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
 };
 
-/** Infantry weapons; they replace damage, range and reload time of "sol". */
+/** Infantry weapons; they replace damage, range and reload time of "sol".
+ *  c = price in the shop, make = cost of producing one in the own factory. */
 export const WEAPONS = {
-  ak: { c: 1000, d: 13, r: 260, cd: 0.7, spread: 0.085 },
-  m16: { c: 4000, d: 12.1, r: 320, cd: 0.65, spread: 0.05 },
+  ak: { c: 50000, make: 10000, d: 13, r: 260, cd: 0.7, spread: 0.085 },
+  m16: { c: 200000, make: 40000, d: 12.1, r: 320, cd: 0.65, spread: 0.05 },
 };
+/** Upgrades that can be ordered for factory weapons; c is added to the production cost of each one. */
+export const MODS = { scope: { c: 5000 }, rapid: { c: 5000 }, ap: { c: 10000 } };
 
+/** A kit names a weapon with its upgrades, e.g. "m16+scope+ap" (upgrades in the order of MODS). */
+export const kitOf = (base, mods) => [base, ...Object.keys(MODS).filter((m) => mods.includes(m))].join("+");
+export function parseKit(kit) {
+  if (typeof kit !== "string") return null;
+  const [base, ...mods] = kit.split("+");
+  return WEAPONS[base] && kit === kitOf(base, mods) ? { base, mods } : null;
+}
+export const makeCost = (kit) => {
+  const k = parseKit(kit);
+  return WEAPONS[k.base].make + k.mods.reduce((sum, m) => sum + MODS[m].c, 0);
+};
+function weaponStats(kit) {
+  const k = parseKit(kit);
+  if (!k) return null;
+  const w = { ...WEAPONS[k.base] };
+  if (k.mods.includes("scope")) {
+    w.r *= 1.25;
+    w.spread *= 0.6;
+  }
+  if (k.mods.includes("rapid")) w.cd *= 0.75;
+  if (k.mods.includes("ap")) w.ap = 0.5;
+  return w;
+}
 /** Damage factor against armored targets. */
 export const AP = { sol: 0.1, mg: 0.05 };
 /** Below this share of its HP a vehicle catches fire. */
@@ -41,7 +67,8 @@ export const RETREAT_BOOST = 1.2;
 /** Attack values of a unit, taking an infantry weapon into account (undefined = unarmed). */
 export function statsOf(t, w) {
   if (t !== "sol") return UNITS[t];
-  return w ? { ...UNITS.sol, ...WEAPONS[w] } : { ...UNITS.sol, d: 0, r: 0 };
+  const gun = weaponStats(w);
+  return gun ? { ...UNITS.sol, ...gun } : { ...UNITS.sol, d: 0, r: 0 };
 }
 const PI = Math.PI;
 const TAU = 2 * PI;
@@ -217,7 +244,7 @@ function fire(b, u, e, dist, ev) {
     b.bullets.push({
       x: mx, y: my, px: mx, py: my, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, dm,
       l: (d.r * 1.25) / BS, z: tk ? 11 : 7, vz: tk ? (6 - 11) / ft + (TANK_G * ft) / 2 : 0,
-      big: tk, ng: !!d.noAir, ap: AP[u.t] ?? 1, tl: (tk ? 22 : 12.6) / BS,
+      big: tk, ng: !!d.noAir, ap: d.ap ?? AP[u.t] ?? 1, tl: (tk ? 22 : 12.6) / BS,
     });
     ev.push({ k: "muzzle", x: mx, y: my, big: tk, team: u.team });
   } else {

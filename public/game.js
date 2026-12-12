@@ -4,7 +4,7 @@
 // simulation (sim.js) from the same seed and report when they are done watching.
 import{createRenderer}from'./render3d.js';
 import{UNITS,W,H,DT,ART_FA,createBattle,stepBattle,runBattle,outcome,statsOf}from'./sim.js';
-import{TEXT,money,infantryTab,fleetTab,unitInfo}from'./base.js';
+import{TEXT,money,infantryTab,fleetTab,factoryTab,unitInfo}from'./base.js';
 
 const I18N={
 de:{title:'Hexfront – Irak 2003',res:'Forschung',uni:'Einheiten',bld:'Gebäude',set:'Einstellungen',sp:'Tempo',nw:'Neues Spiel',sn:'Ton',on:'an',off:'aus',rv:'Ansicht zurücksetzen',yl:'Drehen (Q)',yr:'Drehen (E)',tu:'Neigung +',td:'Neigung −',tuT:'Neigung erhöhen (R)',tdT:'Neigung verringern (F)',
@@ -51,7 +51,7 @@ const $=id=>document.getElementById(id);
 let MK=null;
 function msgK(){if(!MK)return '';const L=I18N[LANG];if(MK[0]==='next')return L[MK[1]](MK[2])+' '+L.next(MK[3],MK[4]);const v=L[MK[0]];return typeof v==='string'?v:L.bad}
 function applyLang(){document.documentElement.lang=LANG==='zh'?'zh-CN':LANG;document.title=tr('title');$('ttl').textContent=tr('title');
-$('bRes').textContent=tr('res');$('bUni').textContent=tr('uni');$('bBld').textContent=tr('bld');$('bSet').textContent=tr('set');$('nw').textContent=tr('nw');$('inv').textContent=tr('inv');
+$('bRes').textContent=tr('res');$('bUni').textContent=tr('uni');$('bBld').textContent=tr('bld');$('bSet').textContent=tr('set');$('bFac').textContent=tr('fac');$('nw').textContent=tr('nw');$('inv').textContent=tr('inv');
 $('help').innerHTML=tr('help')+'<br>'+tr('touch');
 for(const k of ['skip','rep','find','undo','redo'])$(k).textContent=tr(k);$('helpBtn').title=tr('helpBtn');$('nm').placeholder=tr('name');$('gateT').textContent=tr('gateT');$('gateGo').textContent=tr('gateGo');
 $('sn').textContent=tr('sn')+': '+(MUTE?tr('off'):tr('on'));$('msg').textContent=msgK();ui()}
@@ -104,7 +104,7 @@ function act(action){send({type:'action',action})}
 const baseYaw=()=>ME?Math.PI:0;
 addEventListener('hashchange',()=>location.reload());
 
-function applyView(v){SV=v;if(v.phase!=='over')FINX=false;if(v.phase==='over'||v.phase==='lobby')SHOWN=null;TEND=v.timeLeft===null||v.phase!=='dep'?null:performance.now()+v.timeLeft;
+function applyView(v){SV=v;R.setBuildings(v.buildings||[0,0]);if(v.phase!=='over')FINX=false;if(v.phase==='over'||v.phase==='lobby')SHOWN=null;TEND=v.timeLeft===null||v.phase!=='dep'?null:performance.now()+v.timeLeft;
 if(S.ph==='bat'){if(!(REPLAY&&v.phase==='bat')){if(v.phase==='bat'&&v.rnd===BRND)orders(v.cmds);ui();return} // finish the running battle first, then apply
  endBattleView()} // a new battle interrupts the replay
 if(v.phase==='bat'&&v.rnd!==BDONE){S.hp=v.hp;startBattle(v);LASTPH='bat';ui();return}
@@ -180,8 +180,8 @@ $('top').innerHTML=`<span>${tr('round')(S.rnd)}</span><span style="color:#3b82f6
 const oe=$('opp');oe.className=off?'off':S.ph==='dep'&&S.ready[OPP()]?'rdy':'wait';oe.textContent=opp;$('center').hidden=!(S.ph==='dep'||S.ph==='lobby');
 timer();
 const sh=$('shop');sh.className=PN?'open':'';
-const html=!PN?'':PN==='set'?`<div class="ph">${tr('set')}</div><small>${tr('lang')}</small>`+LANGS.map(([c,nm])=>`<div class="card"><button data-l="${c}" class="${LANG===c?'sel':''}"><span class="nm">${nm}</span><span class="pr">${c.toUpperCase()}</span></button></div>`).join(''):PN==='uni'?infantryTab(ctx(dep)):PN==='bld'?fleetTab(ctx(dep)):`<div class="ph">${tr('res')}</div>`+KEYS.map(k=>`<div class="card"><button data-a='${JSON.stringify({type:'upgrade',t:k})}' ${dep&&S.sup>=upC(k)?'':'disabled'}><span class="nm">${un(k)}<br><span style="font-weight:400;font-size:12px">${tr('lvl')} ${S.lv[ME][k]} → ${S.lv[ME][k]+1}</span></span><span class="pr">${money(upC(k),LANG)}</span></button><small>${ud(k)}</small></div>`).join('');
-if(sh.dataset.html!==html){sh.innerHTML=html;sh.dataset.html=html}for(const [b,p] of [['bUni','uni'],['bRes','res'],['bBld','bld'],['bSet','set']])$(b).classList.toggle('on',PN===p);
+const html=!PN?'':PN==='set'?`<div class="ph">${tr('set')}</div><small>${tr('lang')}</small>`+LANGS.map(([c,nm])=>`<div class="card"><button data-l="${c}" class="${LANG===c?'sel':''}"><span class="nm">${nm}</span><span class="pr">${c.toUpperCase()}</span></button></div>`).join(''):PN==='uni'?infantryTab(ctx(dep)):PN==='bld'?fleetTab(ctx(dep)):PN==='fac'?factoryTab(ctx(dep)):`<div class="ph">${tr('res')}</div>`+KEYS.map(k=>`<div class="card"><button data-a='${JSON.stringify({type:'upgrade',t:k})}' ${dep&&S.sup>=upC(k)?'':'disabled'}><span class="nm">${un(k)}<br><span style="font-weight:400;font-size:12px">${tr('lvl')} ${S.lv[ME][k]} → ${S.lv[ME][k]+1}</span></span><span class="pr">${money(upC(k),LANG)}</span></button><small>${ud(k)}</small></div>`).join('');
+if(sh.dataset.html!==html){sh.innerHTML=html;sh.dataset.html=html}for(const [b,p] of [['bUni','uni'],['bRes','res'],['bBld','bld'],['bSet','set'],['bFac','fac']])$(b).classList.toggle('on',PN===p);
 const go=$('go');go.textContent=S.ready[ME]&&S.ph==='dep'?tr('unrdy'):tr('rdy');go.disabled=SEAT===null||S.ph!=='dep'||(!S.ready[ME]&&!S.ros[ME].length);
 $('nw').disabled=SEAT===null||S.ph!=='over';$('sp').textContent=tr('sp')+' ×'+(LIVE?1:S.spd);$('sp').disabled=!!LIVE;
 const can=S.ph==='dep'&&SEAT!==null&&!S.ready[ME];$('undo').disabled=!(can&&SV&&SV.canUndo);$('redo').disabled=!(can&&SV&&SV.canRedo);info();
@@ -190,8 +190,10 @@ $('find').hidden=!(S.ph==='lobby'||S.ph==='over'||SEAT===null);finUi()}
 function timer(){const el=$('timer');if(!el)return;const s=TEND===null||S.ph!=='dep'?null:Math.max(0,Math.ceil((TEND-performance.now())/1000));el.textContent=s===null?'':'⏱ '+s+' s'}
 $('shop').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l)return setLang(b.dataset.l);if(S.ph!=='dep')return;
 if(b.dataset.s){const s=JSON.parse(b.dataset.s);S.sel=S.sel?.key===s.key?null:s;if(S.sel)PN=null}
+if(b.dataset.m){const m=JSON.parse(b.dataset.m);MODSEL=MODSEL.includes(m)?MODSEL.filter(x=>x!==m):[...MODSEL,m]}
 if(b.dataset.a)act(JSON.parse(b.dataset.a));ui()};
-const ctx=dep=>({L:I18N[LANG],lang:LANG,base:SV?.base||[],field:S.ros[ME]||[],sup:S.sup,dep,sel:S.sel});
+const ctx=dep=>({L:I18N[LANG],lang:LANG,base:SV?.base||[],field:S.ros[ME]||[],sup:S.sup,dep,sel:S.sel,factory:SV?.factory||null,stock:SV?.stock||{},mods:MODSEL});
+let MODSEL=[]; // weapon upgrades chosen for the next production
 cv.onmousemove=e=>{[S.mx,S.my]=pos(e)};
 const units=()=>S.ph==='bat'?S.bat.filter(u=>!u.dead&&!u.home):[...S.ros[0],...S.ros[1]];
 // vehicles left behind stay on the field as empty hulks
@@ -292,7 +294,7 @@ function mkCp(u){const lh=u.lh,fd=(lh?Math.atan2(u.y-lh.y,u.x-lh.x):Math.random(
 // ---------- start ----------
 // the renderer sizes itself on creation
 const tgP=m=>{PN=PN===m?null:m;ui()};
-$('bUni').onclick=()=>tgP('uni');$('bSet').onclick=()=>tgP('set');$('bBld').onclick=()=>tgP('bld');$('bRes').onclick=()=>tgP('res');
+$('bUni').onclick=()=>tgP('uni');$('bSet').onclick=()=>tgP('set');$('bBld').onclick=()=>tgP('bld');$('bRes').onclick=()=>tgP('res');$('bFac').onclick=()=>tgP('fac');
 applyLang();
 boot().catch(err=>{console.error(err);msg('disc')});
 setInterval(()=>{if(document.hidden)advance();timer()},500);

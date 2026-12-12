@@ -2,14 +2,15 @@
 // The server owns money, armies, upgrades, rounds and base HP and computes every
 // battle itself (public/sim.js); the browsers replay the same simulation.
 
-import { createBattle, H, outcome, runBattle, UNITS, W, WEAPONS } from "../../public/sim.js";
+import { createBattle, H, makeCost, outcome, parseKit, runBattle, UNITS, W, WEAPONS } from "../../public/sim.js";
 import type { Command, SimInput, Survivor } from "../../public/sim.js";
 
 export { H, W };
 
 export const KINDS = ["sol", "kol", "mor", "dro", "flak", "mg"] as const;
 export type Kind = (typeof KINDS)[number];
-export type Weapon = "ak" | "m16";
+/** A weapon with its upgrades, see parseKit in sim.js. */
+export type Weapon = string;
 export const price = (t: Kind): number => UNITS[t].c;
 export const crewSize = (t: Kind): number => UNITS[t].crew ?? 0;
 
@@ -22,6 +23,22 @@ export const MAX_VEHICLES = 20;
 /** Retreat thresholds a player can choose (share of HP, 0 = never). */
 export const RETREAT = [0, 0.25, 0.5, 0.75];
 export const upgradeCost = (level: number) => 500_000 * level;
+
+/** Weapons factory: price, price of each further level, and weapons it can build per round. */
+export const FACTORY_COST = 5_000_000;
+export const FACTORY_UPGRADE = 2_000_000;
+export const FACTORY_MAX = 4;
+export const capacity = (level: number) => 10 * level;
+
+export interface Factory {
+  level: number;
+  /** Weapons built this round. */
+  made: number;
+  /** Round in which it was bought (hidden from the enemy until that round's battle). */
+  since: number;
+}
+/** Weapons lying in the armoury, per kit. */
+export type Stock = Record<string, number>;
 
 export type Team = 0 | 1;
 export type Phase = "lobby" | "dep" | "bat" | "over";
@@ -73,6 +90,8 @@ export interface Snapshot {
   sup: number;
   lv: Levels;
   army: Unit[];
+  factory: Factory | null;
+  stock: Stock;
 }
 
 export interface History {
@@ -84,7 +103,7 @@ const MAX_HISTORY = 40;
 const noHistory = (): [History, History] => [{ undo: [], redo: [] }, { undo: [], redo: [] }];
 
 /** Version of the stored game; games of older versions start over. */
-export const VERSION = 3;
+export const VERSION = 4;
 /** An order takes effect this many ticks after it arrives, so that both browsers get it in time. */
 export const COMMAND_DELAY = 30;
 const TICKS = 60;
@@ -99,6 +118,8 @@ export interface Game {
   sup: [number, number];
   lv: [Levels, Levels];
   army: [Unit[], Unit[]];
+  factory: [Factory | null, Factory | null];
+  stock: [Stock, Stock];
   ready: [boolean, boolean];
   seed: number | null;
   nextId: number;
@@ -119,8 +140,12 @@ export interface Game {
 
 export type Action =
   | { type: "recruit"; n: number }
-  /** Arms n unarmed soldiers in the yard. Crews stay unarmed. */
-  | { type: "arm"; w: Weapon; n: number }
+  /** Arms n unarmed soldiers in the yard, from the shop or from the own stock. Crews stay unarmed. */
+  | { type: "arm"; w: Weapon; n: number; stock?: boolean }
+  /** Builds the weapons factory, or raises its level. */
+  | { type: "factory" }
+  /** Builds n weapons into the stock. */
+  | { type: "produce"; w: Weapon; n: number }
   /** Order to a unit while the battle runs. */
   | { type: "command"; id: number; c: "retreat" | "evac" }
   | { type: "buy"; t: Kind }
@@ -165,6 +190,8 @@ function freshMatch(): Omit<Game, "players" | "phase"> {
     sup: [START_MONEY, START_MONEY],
     lv: [baseLevels(), baseLevels()],
     army: [[], []],
+    factory: [null, null],
+    stock: [{}, {}],
     ready: [false, false],
     seed: null,
     nextId: 1,
@@ -198,7 +225,7 @@ function isNum(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
 }
 
-const isWeapon = (w: unknown): w is Weapon => w === "ak" || w === "m16";
+const isWeapon = (w: unknown): w is Weapon => parseKit(w) !== null;
 
 const crewOf = (army: Unit[], id: number) => army.filter((u) => u.at === "crew" && u.veh === id);
 
@@ -242,6 +269,8 @@ export function applyAction(prev: Game, seat: Team, a: Action, now = Date.now())
       g.sup[seat] = snap.sup;
       g.lv[seat] = snap.lv;
       g.army[seat] = snap.army;
+      g.factory[seat] = snap.factory;
+      g.stock[seat] = snap.stock;
       break;
     }
     case "ready": {
@@ -282,7 +311,7 @@ export function applyAction(prev: Game, seat: Team, a: Action, now = Date.now())
 }
 
 function snapshot(g: Game, seat: Team): Snapshot {
-  return structuredClone({ sup: g.sup[seat], lv: g.lv[seat], army: g.army[seat] });
+  return structuredClone({ sup: g.sup[seat], lv: g.lv[seat], army: g.army[seat], factory: g.factory[seat], stock: g.stock[seat] });
 }
 
 /** Adds an order to the running battle and computes its result anew. */
@@ -330,8 +359,37 @@ function change(g: Game, seat: Team, a: Action): void {
       if (!isWeapon(a.w) || !Number.isInteger(a.n) || a.n < 1) throw new RuleError("bad");
       const who = yard().filter((u) => !u.w).slice(0, a.n);
       if (!who.length) throw new RuleError("noRecruit");
-      pay(who.length * WEAPONS[a.w].c);
+      if (a.stock) {
+        const have = g.stock[seat][a.w] ?? 0;
+        if (have < who.length) throw new RuleError("noStock");
+        g.stock[seat][a.w] = have - who.length;
+      } else {
+        // The shop only sells plain weapons; upgraded ones come from the factory.
+        if (!(a.w in WEAPONS)) throw new RuleError("bad");
+        pay(who.length * WEAPONS[a.w as keyof typeof WEAPONS].c);
+      }
       for (const u of who) u.w = a.w;
+      break;
+    }
+    case "factory": {
+      const f = g.factory[seat];
+      if (!f) {
+        pay(FACTORY_COST);
+        g.factory[seat] = { level: 1, made: 0, since: g.rnd };
+      } else {
+        if (f.level >= FACTORY_MAX) throw new RuleError("full");
+        pay(FACTORY_UPGRADE);
+        f.level++;
+      }
+      break;
+    }
+    case "produce": {
+      const f = g.factory[seat];
+      if (!f || !isWeapon(a.w) || !Number.isInteger(a.n) || a.n < 1) throw new RuleError("bad");
+      if (f.made + a.n > capacity(f.level)) throw new RuleError("capacity");
+      pay(a.n * makeCost(a.w));
+      f.made += a.n;
+      g.stock[seat][a.w] = (g.stock[seat][a.w] ?? 0) + a.n;
       break;
     }
     case "buy": {
@@ -400,7 +458,9 @@ function change(g: Game, seat: Team, a: Action): void {
     case "sell": {
       const u = own(a.id);
       if (u.at === "crew") throw new RuleError("bad");
-      g.sup[seat] += Math.round(u.hp * price(u.t)) + (u.w ? WEAPONS[u.w].c : 0);
+      g.sup[seat] += Math.round(u.hp * price(u.t));
+      // The weapon stays: it goes back into the armoury (no money, or factory weapons could be traded).
+      if (u.w) g.stock[seat][u.w] = (g.stock[seat][u.w] ?? 0) + 1;
       for (const s of crewOf(army, u.id)) {
         s.at = "base";
         delete s.veh;
@@ -513,6 +573,7 @@ function endBattle(g: Game): void {
     n = 1 + b;
   }
   g.rnd++;
+  for (const f of g.factory) if (f) f.made = 0;
   g.sup[0] += INCOME;
   g.sup[1] += INCOME;
   g.last = { rnd: g.rnd - 1, win, n, inc: INCOME };
@@ -542,6 +603,10 @@ export function view(g: Game, seat: Team | null, now = Date.now()) {
     ros: [0, 1].map((t) => roster(g, t as Team).filter((u) => visible(t as Team) || u.r < g.rnd)),
     // Own yard, motor pool and crews. The enemy's stay secret.
     base: seat === null ? [] : g.army[seat].filter((u) => u.at !== "field"),
+    // Own factory and armoury; of the enemy only the building shows, from its first battle on.
+    factory: seat === null ? null : g.factory[seat],
+    stock: seat === null ? {} : g.stock[seat],
+    buildings: g.factory.map((f, t) => (f && (t === seat || !hideNew || f.since < g.rnd) ? f.level : 0)),
     ready: g.ready,
     canUndo: seat !== null && g.hist[seat].undo.length > 0,
     canRedo: seat !== null && g.hist[seat].redo.length > 0,

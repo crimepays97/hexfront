@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createBattle, datan2, dcos, dsin, outcome, runBattle, stepBattle, UNITS } from "../public/sim.js";
+import { createBattle, datan2, dcos, dsin, outcome, runBattle, statsOf, stepBattle, UNITS } from "../public/sim.js";
 import {
   Action, applyAction, cleanName, createGame, Game, INCOME, RuleError, START_HP, START_MONEY, startIfFull, Team, timeUp, view,
 } from "../src/game/rules";
@@ -49,7 +49,7 @@ describe("rules", () => {
     expect(err(() => run(g, 0, { type: "place", w: "ak", x: 600, y: 300 }))).toBe("noRecruit");
     expect(err(() => run(g, 0, { type: "place", id: g.army[0][0].id, x: 600, y: 300 }))).toBe("unarmed");
     g = run(g, 0, { type: "arm", w: "m16", n: 1 }, { type: "arm", w: "ak", n: 1 });
-    expect(g.sup[0]).toBe(START_MONEY - 25_000);
+    expect(g.sup[0]).toBe(START_MONEY - 270_000);
     g = run(g, 0, { type: "place", w: "m16", x: 600, y: 300 });
     expect(field(g, 0)).toHaveLength(1);
   });
@@ -74,6 +74,34 @@ describe("rules", () => {
     expect(err(() => run(g, 0, { type: "place", w: "ak", x: 530, y: 330 }))).toBe("overlap");
     g = run(g, 0, { type: "place", w: "ak", x: 550, y: 300 });
     expect(field(g, 0)).toHaveLength(2);
+  });
+
+  it("builds weapons in the factory, within its capacity", () => {
+    let g = run(started(), 0, { type: "factory" }, { type: "produce", w: "m16+scope+ap", n: 10 });
+    expect(g.sup[0]).toBe(START_MONEY - 5_000_000 - 10 * 55_000);
+    expect(err(() => run(g, 0, { type: "produce", w: "ak", n: 1 }))).toBe("capacity");
+    expect(err(() => run(g, 0, { type: "produce", w: "ak+laser", n: 1 }))).toBe("bad");
+    g = run(g, 0, { type: "factory" }, { type: "produce", w: "ak", n: 10 }, { type: "recruit", n: 2 }, { type: "arm", w: "m16+scope+ap", n: 2, stock: true });
+    expect(g.stock[0]).toEqual({ "m16+scope+ap": 8, ak: 10 });
+    expect(err(() => run(g, 0, { type: "arm", w: "m16+ap", n: 1 }))).toBe("noRecruit");
+    // selling an armed soldier returns the weapon to the stock instead of paying for it
+    const sup = g.sup[0];
+    g = run(g, 0, { type: "sell", id: g.army[0][0].id });
+    expect([g.sup[0] - sup, g.stock[0]["m16+scope+ap"]]).toEqual([10_000, 9]);
+  });
+
+  it("shows the enemy's factory only after its first battle", () => {
+    let g = run(started(), 1, { type: "factory" });
+    expect(view(g, 0).buildings).toEqual([0, 0]);
+    expect(view(g, 1).buildings).toEqual([0, 1]);
+    g = run(run(ready(deploy(deploy(g, 0, 1), 1, 1)), 0, { type: "done", rnd: 1 }), 1, { type: "done", rnd: 1 });
+    expect(view(g, 0).buildings).toEqual([0, 1]);
+    expect(view(g, 0).factory).toBeNull();
+    expect(g.factory[1]!.made).toBe(0);
+  });
+
+  it("gives upgraded weapons their effect", () => {
+    expect([statsOf("sol", "ak+scope").r, statsOf("sol", "ak+rapid").cd, statsOf("sol", "ak+ap").ap]).toEqual([325, 0.7 * 0.75, 0.5]);
   });
 
   it("needs a full crew before a vehicle can be deployed", () => {
@@ -144,7 +172,7 @@ describe("rules", () => {
     expect(g.rnd).toBe(2);
     expect(g.last?.win).toBe(0);
     expect(g.hp[1]).toBe(START_HP - 1 - field(g, 0).length);
-    expect(g.sup[0]).toBe(START_MONEY - 5 * 11_000 + INCOME);
+    expect(g.sup[0]).toBe(START_MONEY - 5 * 60_000 + INCOME);
     expect(run(g, 0, { type: "done", rnd: 1 })).toBe(g);
     // survivors from earlier rounds are visible to the enemy
     expect(view(g, 1).ros[0]).toHaveLength(field(g, 0).length);

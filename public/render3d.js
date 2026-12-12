@@ -188,10 +188,16 @@ export function createRenderer(cv) {
   // ----- the two bases and ruins -----
   let basesG = null, baseSpins = [];
   let seat = 0;
+  let factories = [0, 0];
+  function setBuildings(levels) {
+    if (levels.join() === factories.join()) return;
+    factories = [...levels];
+    setSeat(seat);
+  }
   function setSeat(me) {
     seat = me;
     if (basesG) ZG.remove(basesG);
-    const b = buildBases(me);
+    const b = buildBases(me, factories);
     basesG = b.root; baseSpins = b.spins;
     ZG.add(basesG);
     paintGround(gctx, bgInfo.canvas, me);
@@ -539,6 +545,7 @@ export function createRenderer(cv) {
   const R = {
     cam, unitScale: USC, ZMIN, ZMAX, pick, projC,
     setSeat,
+    setBuildings,
     pxPerUnit(x, y, z = 0) { const a = projC(x, y, z), b = projC(x + 1, y, z); return Math.hypot(a[0] - b[0], a[1] - b[1]); },
     panPx(dx, dy, cx, cy) { // drag the content inside the hologram by a pixel distance (no effect when not zoomed)
       if (cam.zoom <= 1.001) return;

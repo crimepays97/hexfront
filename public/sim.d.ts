@@ -10,7 +10,12 @@ export interface UnitType {
   crew?: number;
 }
 export const UNITS: Record<string, UnitType>;
-export const WEAPONS: Record<"ak" | "m16", { c: number; d: number; r: number; cd: number }>;
+export const WEAPONS: Record<"ak" | "m16", { c: number; make: number; d: number; r: number; cd: number }>;
+export const MODS: Record<string, { c: number }>;
+export function kitOf(base: string, mods: string[]): string;
+export function parseKit(kit: unknown): { base: "ak" | "m16"; mods: string[] } | null;
+export function makeCost(kit: string): number;
+export function statsOf(t: string, w?: string): UnitType & { spread?: number; ap?: number };
 export interface SimCrew {
   id: number;
   w?: string;
