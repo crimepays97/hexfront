@@ -141,32 +141,39 @@ function earthTexture() {
   for (let i = 0; i < 70; i++) { x.fillStyle = 'rgba(255,255,255,' + (0.1 + rnd() * 0.22) + ')'; x.beginPath(); x.ellipse(rnd() * 512, 20 + rnd() * 216, 18 + rnd() * 46, 3 + rnd() * 7, rnd() * 0.5 - 0.25, 0, 7); x.fill(); } // clouds
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+function softDot() { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.18, 'rgba(255,255,255,0.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
 function addSpace(scene) {
-  const rnd = seeded(2026), N = 2600, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), R = 700;
-  for (let i = 0; i < N; i++) {
-    const u = rnd() * 2 - 1, a = rnd() * 6.283, s = Math.sqrt(1 - u * u);
-    pos.set([Math.cos(a) * s * R, u * R, Math.sin(a) * s * R], i * 3);
-    const b = 0.35 + Math.pow(rnd(), 3) * 0.55, tint = rnd();
-    col.set(tint < 0.2 ? [b * 0.8, b * 0.9, b] : tint < 0.35 ? [b, b * 0.92, b * 0.75] : [b, b, b], i * 3);
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const stars = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.7, sizeAttenuation: false, vertexColors: true, fog: false, depthWrite: false, transparent: true }));
-  stars.renderOrder = -10; scene.add(stars);
+  const dot = softDot(), R = 700, rnd = seeded(2026);
+  const layer = (n, size, bright, pick, tintFn) => { // a cloud of points on a huge sphere
+    const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const [px, py, pz] = pick(); pos.set([px * R, py * R, pz * R], i * 3); const b = bright(), t = tintFn(); col.set([b * t[0], b * t[1], b * t[2]], i * 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ size, map: dot, sizeAttenuation: false, vertexColors: true, fog: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending }));
+    p.renderOrder = -10; scene.add(p);
+  };
+  const any = () => { const u = rnd() * 2 - 1, a = rnd() * 6.283, s = Math.sqrt(1 - u * u); return [Math.cos(a) * s, u, Math.sin(a) * s]; };
+  const band = () => { const a = rnd() * 6.283, off = (rnd() + rnd() + rnd() - 1.5) * 0.22, y = off, s = Math.sqrt(1 - y * y); return [Math.cos(a) * s * 0.94 + y * 0.34, y * 0.94 - Math.cos(a) * s * 0.34 * 0.3, Math.sin(a) * s]; }; // a faint milky band
+  const tints = [[1, 1, 1], [0.8, 0.9, 1], [1, 0.93, 0.78]], tint = () => tints[rnd() < 0.6 ? 0 : rnd() < 0.6 ? 1 : 2];
+  layer(6500, 1.6, () => 0.12 + Math.pow(rnd(), 3) * 0.5, any, tint); // many small stars
+  layer(3200, 1.3, () => 0.05 + rnd() * 0.1, band, () => [0.7, 0.85, 1]); // dim band of dust
+  layer(420, 9, () => 0.07 + rnd() * 0.12, any, tint); // soft glow around the brighter ones
+  layer(420, 2.6, () => 0.5 + rnd() * 0.35, any, tint);
   const L = new THREE.Vector3(0.7, 0.35, 0.6).normalize();
-  const planet = (tex, rad, dist, az, el, atm) => {
+  const planet = (tex, rad, dist, az, el, fade, atm) => { // far away and faded
     const grp = new THREE.Group(), d = new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)).multiplyScalar(dist);
-    const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, L: { value: L } }, fog: false,
+    const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, L: { value: L }, fade: { value: fade } }, fog: false,
       vertexShader: 'varying vec2 vUv; varying vec3 vN; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform sampler2D map; uniform vec3 L; varying vec2 vUv; varying vec3 vN; void main(){ float d = clamp(dot(normalize(vN), L), 0.0, 1.0); vec3 c = texture2D(map, vUv).rgb * (0.07 + 0.93 * smoothstep(0.0, 0.55, d)); gl_FragColor = vec4(c, 1.0); }' });
-    const m = new THREE.Mesh(new THREE.SphereGeometry(rad, 64, 40), mat); grp.add(m);
-    if (atm) { const am = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide, fog: false, uniforms: { L: { value: L } },
+      fragmentShader: 'uniform sampler2D map; uniform vec3 L; uniform float fade; varying vec2 vUv; varying vec3 vN; void main(){ float d = clamp(dot(normalize(vN), L), 0.0, 1.0); vec3 c = texture2D(map, vUv).rgb * (0.04 + 0.96 * smoothstep(0.0, 0.6, d)) * fade; gl_FragColor = vec4(c, 1.0); }' });
+    grp.add(new THREE.Mesh(new THREE.SphereGeometry(rad, 64, 40), mat));
+    if (atm) { const am = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide, fog: false, uniforms: { L: { value: L }, fade: { value: fade } },
       vertexShader: 'varying vec3 vN; void main(){ vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform vec3 L; varying vec3 vN; void main(){ float k = pow(clamp(0.75 - abs(dot(vN, normalize(cameraPosition))) * 0.0, 0.0, 1.0), 1.0) * (0.25 + 0.75 * clamp(dot(vN, L) + 0.35, 0.0, 1.0)); gl_FragColor = vec4(0.25, 0.55, 1.0, 0.0) + vec4(0.0, 0.0, 0.0, k * 0.28); }' });
-      grp.add(new THREE.Mesh(new THREE.SphereGeometry(rad * 1.045, 48, 32), am)); }
+      fragmentShader: 'uniform vec3 L; uniform float fade; varying vec3 vN; void main(){ float k = (0.2 + 0.8 * clamp(dot(vN, L) + 0.4, 0.0, 1.0)) * 0.22 * fade; gl_FragColor = vec4(0.25 * k, 0.55 * k, 1.0 * k, k); }' });
+      grp.add(new THREE.Mesh(new THREE.SphereGeometry(rad * 1.05, 48, 32), am)); }
     grp.position.copy(d); grp.renderOrder = -9; scene.add(grp); return grp;
   };
-  planet(earthTexture(), 19, 560, -0.3, -0.385, true); // the Earth, far away to the front left
-  planet(moonTexture(), 6.5, 320, 0.4, -0.29, false); // the moon, closer, front right
+  planet(earthTexture(), 15, 950, 0.3, -0.385, 0.3, true); // the Earth, tiny and pale, front right
+  planet(moonTexture(), 2.4, 700, 0.235, -0.37, 0.38, false); // the moon in front of it, even smaller
 }
 
 export function createRenderer(cv) {
@@ -176,9 +183,9 @@ export function createRenderer(cv) {
   cv.addEventListener('webglcontextrestored', () => location.reload());
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.setClearColor(0x03060a);
+  renderer.setClearColor(0x010204);
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x03060a, 70, 150);
+  scene.fog = new THREE.Fog(0x010204, 70, 150);
   addSpace(scene);
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 1500);
   const holo = []; // holo materials that need the clock
@@ -253,13 +260,25 @@ export function createRenderer(cv) {
     const under = CT - 0.6;
     arm(new THREE.Vector3(0, HY, 3.2), new THREE.Vector3(0, under, PZ + 1.8)); // arm to my tablet
     arm(new THREE.Vector3(0, HY, -3.2), new THREE.Vector3(0, under, -(PZ + 1.8))); // arm to the opponent's tablet
-    { // round platform floating in space: wide enough to stand beside the controls
-      const PR = 23, plM = new THREE.MeshStandardMaterial({ color: 0x1a232b, metalness: 0.7, roughness: 0.45 }), lineM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.16, 0.5, 0.66) });
-      const top = new THREE.Mesh(new THREE.CylinderGeometry(PR, PR, 0.9, 96), plM); top.position.y = FL - 0.45; T.add(top);
-      const under = new THREE.Mesh(new THREE.CylinderGeometry(PR, PR * 0.35, 3.2, 96, 1, true), plM); under.position.y = FL - 0.9 - 1.6; T.add(under);
-      const cap = new THREE.Mesh(new THREE.CircleGeometry(PR * 0.35, 48), plM); cap.rotation.x = Math.PI / 2; cap.position.y = FL - 0.9 - 3.2; T.add(cap);
-      const ring = (rad, tube, y) => { const t = new THREE.Mesh(new THREE.TorusGeometry(rad, tube, 6, 160), lineM); t.rotation.x = Math.PI / 2; t.position.y = y; T.add(t); };
-      ring(PR - 0.05, 0.05, FL + 0.01); ring(PZ + 5, 0.02, FL + 0.01); // glowing edge and one thin guide ring
+    { // round platform floating in space: wide enough to stand beside the controls; the top looks like paved ground
+      const PR = 23, tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+      const groundTex = tex(1024, 1024, (x, w, h) => { // plates with seams and a little wear
+        const rnd = seeded(77); x.fillStyle = '#56606a'; x.fillRect(0, 0, w, h);
+        for (let i = 0; i < 9000; i++) { const v = 70 + (rnd() * 40 | 0); x.fillStyle = 'rgba(' + v + ',' + (v + 8) + ',' + (v + 14) + ',0.35)'; x.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 5, 2 + rnd() * 5); }
+        x.strokeStyle = 'rgba(25,32,40,0.9)'; x.lineWidth = 3; const cx = w / 2, cy = h / 2, ur = w / 2;
+        for (const rad of [0.30, 0.52, 0.74, 0.93]) { x.beginPath(); x.arc(cx, cy, ur * rad, 0, 7); x.stroke(); }
+        for (let k = 0; k < 28; k++) { const an = (k / 28) * 6.283; x.beginPath(); x.moveTo(cx + Math.cos(an) * ur * 0.30, cy + Math.sin(an) * ur * 0.30); x.lineTo(cx + Math.cos(an) * ur * 0.93, cy + Math.sin(an) * ur * 0.93); x.stroke(); }
+        x.fillStyle = 'rgba(190,200,210,0.35)'; for (let k = 0; k < 56; k++) { const an = ((k + 0.5) / 56) * 6.283; x.beginPath(); x.arc(cx + Math.cos(an) * ur * 0.97, cy + Math.sin(an) * ur * 0.97, 3, 0, 7); x.fill(); }
+        x.strokeStyle = 'rgba(255,205,70,0.75)'; x.lineWidth = 9; x.beginPath(); x.arc(cx, cy, ur * 0.985, 0, 7); x.stroke(); // yellow edge line
+      });
+      const sideTex = tex(1024, 64, (x, w, h) => { x.fillStyle = '#2b333b'; x.fillRect(0, 0, w, h); x.fillStyle = '#e0b22e'; for (let k = -2; k < 70; k++) { x.beginPath(); x.moveTo(k * 18, h); x.lineTo(k * 18 + 18, h); x.lineTo(k * 18 + 36, 0); x.lineTo(k * 18 + 18, 0); x.fill(); } x.fillStyle = '#20272e'; x.fillRect(0, 0, w, 10); x.fillRect(0, h - 10, w, 10); }); // hazard stripes on the rim
+      sideTex.wrapS = THREE.RepeatWrapping; sideTex.repeat.set(2, 1);
+      const topM = new THREE.MeshStandardMaterial({ map: groundTex, metalness: 0.15, roughness: 0.85 }), sideM = new THREE.MeshStandardMaterial({ map: sideTex, metalness: 0.4, roughness: 0.6 }), botM = new THREE.MeshStandardMaterial({ color: 0x1b2229, metalness: 0.6, roughness: 0.6 });
+      const slab = new THREE.Mesh(new THREE.CylinderGeometry(PR, PR, 1.4, 96), [sideM, topM, botM]); slab.position.y = FL - 0.7; T.add(slab);
+      const hull = new THREE.Mesh(new THREE.CylinderGeometry(PR * 0.97, PR * 0.4, 3.6, 96, 1, true), botM); hull.position.y = FL - 1.4 - 1.8; T.add(hull);
+      const keel = new THREE.Mesh(new THREE.CircleGeometry(PR * 0.4, 48), botM); keel.rotation.x = Math.PI / 2; keel.position.y = FL - 1.4 - 3.6; T.add(keel);
+      const lampM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.85, 0.95) });
+      for (let k = 0; k < 24; k++) { const an = (k / 24) * 6.283, lp = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.1, 0.2), lampM); lp.position.set(Math.cos(an) * (PR - 0.9), FL + 0.06, Math.sin(an) * (PR - 0.9)); T.add(lp); } // small edge lights
     }
   }
 
