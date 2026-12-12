@@ -117,6 +117,31 @@ describe("rules", () => {
     expect(g.army[0].filter((u) => u.at === "crew").every((u) => !u.w)).toBe(true);
   });
 
+  it("counts speed votes per seat, only in the battle, and resets for the next one", () => {
+    let g = ready(deploy(deploy(started(), 0, 1), 1, 1));
+    expect(g.phase).toBe("bat");
+    expect(view(g, 0)).toMatchObject({ speedVotes: 0, speed: 1 });
+    g = applyAction(g, 0, { type: "speed" });
+    expect(view(g, 1)).toMatchObject({ speedVotes: 1, speed: 1 });
+    expect(applyAction(g, 0, { type: "speed" })).toBe(g); // double vote counts once
+    expect(view(applyAction(g, 0, { type: "speed" }), 0).speedVotes).toBe(1);
+    expect(err(() => applyAction(g, null as unknown as Team, { type: "speed" }))).toBe("spect");
+    g = applyAction(g, 1, { type: "speed" });
+    expect(view(g, 0)).toMatchObject({ speedVotes: 2, speed: 2 });
+    expect(view(g, null)).toMatchObject({ speedVotes: 2, speed: 2 });
+    g = run(g, 0, { type: "done", rnd: 1 }, { type: "done", rnd: 1 });
+    g = run(g, 1, { type: "done", rnd: 1 });
+    expect(g.phase).toBe("dep");
+    expect(view(g, 0)).toMatchObject({ speedVotes: 0, speed: 1 });
+    g = ready(deploy(deploy(g, 0, 1), 1, 1));
+    expect(view(g, 0)).toMatchObject({ speedVotes: 0, speed: 1 }); // next battle starts at 0
+  });
+
+  it("rejects a speed vote outside the battle", () => {
+    const g = started();
+    expect(err(() => applyAction(g, 0, { type: "speed" }))).toBe("phase");
+  });
+
   it("takes orders during the battle and ends it when both have watched", () => {
     let g = run(started(), 0, { type: "recruit", n: 3 }, { type: "buy", t: "kol" });
     const id = g.army[0].at(-1)!.id;

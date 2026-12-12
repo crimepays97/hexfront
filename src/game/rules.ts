@@ -133,6 +133,8 @@ export interface Game {
   startAt: number;
   /** Who has finished watching the running battle. */
   seen: [boolean, boolean];
+  /** Who voted for double battle speed (this battle only; not undoable). */
+  speed: [boolean, boolean];
   replay: BattleSetup | null;
   /** End of the deployment or battle time limit (epoch ms), set by the GameRoom. */
   deadline: number | null;
@@ -163,6 +165,8 @@ export type Action =
   | { type: "ready"; on: boolean }
   /** The player has watched (or skipped) the battle of this round. */
   | { type: "done"; rnd: number }
+  /** Vote for double speed of the running battle; it runs at 2x once both seats voted. */
+  | { type: "speed" }
   | { type: "restart" };
 
 /** Error with a short code the client translates (see public/base.js and public/game.js). */
@@ -201,6 +205,7 @@ function freshMatch(): Omit<Game, "players" | "phase"> {
     battleSecs: 0,
     startAt: 0,
     seen: [false, false],
+    speed: [false, false],
     replay: null,
     deadline: null,
     hist: noHistory(),
@@ -286,6 +291,15 @@ export function applyAction(prev: Game, seat: Team, a: Action, now = Date.now())
       if (g.phase !== "bat" || a.rnd !== g.rnd || g.seen[seat]) return prev;
       g.seen[seat] = true;
       if ((g.seen[0] && g.seen[1]) || now - g.startAt >= (g.battleSecs - 1) * 1000) endBattle(g);
+      break;
+    }
+    case "speed": {
+      if (seat !== 0 && seat !== 1) throw new RuleError("spect");
+      if (g.phase !== "bat") throw new RuleError("phase");
+      const votes = g.speed ?? [false, false];
+      if (votes[seat]) return prev; // a second vote counts once
+      votes[seat] = true;
+      g.speed = votes;
       break;
     }
     case "command": {
@@ -519,6 +533,7 @@ function startBattle(g: Game, now: number): void {
   g.phase = "bat";
   g.startAt = now;
   g.seen = [false, false];
+  g.speed = [false, false];
   g.hist = noHistory();
   g.ready = [false, false];
   g.deadline = null;
@@ -578,6 +593,7 @@ function endBattle(g: Game): void {
   g.sup[1] += INCOME;
   g.last = { rnd: g.rnd - 1, win, n, inc: INCOME };
   g.seed = null;
+  g.speed = [false, false];
   g.pending = null;
   g.deadline = null;
   if (g.hp[0] <= 0 || g.hp[1] <= 0) {
@@ -614,6 +630,9 @@ export function view(g: Game, seat: Team | null, now = Date.now()) {
     // Orders given so far and how long the battle has been running, to follow it live.
     cmds: g.phase === "bat" ? (g.replay?.cmds ?? []) : [],
     elapsed: g.phase === "bat" ? now - g.startAt : 0,
+    // Votes for double battle speed (0..2); `speed` is 2 only when both seats voted.
+    speedVotes: g.phase === "bat" ? (g.speed ?? [false, false]).filter(Boolean).length : 0,
+    speed: g.phase === "bat" && (g.speed ?? []).filter(Boolean).length === 2 ? 2 : 1,
     winner: g.winner,
     last: g.last,
     names: g.players.map((p) => p?.name ?? null),
