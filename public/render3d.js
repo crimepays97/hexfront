@@ -121,6 +121,54 @@ const VERT = 'varying vec3 vN; varying vec3 vV; varying float vY; void main(){ v
 const FRAG = 'uniform float uTime; uniform vec3 uColor; uniform float uAlpha; varying vec3 vN; varying vec3 vV; varying float vY; void main(){ float fres = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0); float scan = 0.62 + 0.38 * sin(vY * 9.0 - uTime * 3.0); float a = (0.12 + fres * 0.7) * scan * uAlpha; gl_FragColor = vec4(uColor * (0.5 + fres), a); }';
 const holoMat = (color, alpha) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(color) }, uAlpha: { value: alpha } } });
 
+// ---------- space around the platform: stars, a moon and the Earth far away ----------
+function seeded(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+function moonTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'), rnd = seeded(11);
+  x.fillStyle = '#8c8e93'; x.fillRect(0, 0, 512, 256);
+  for (let i = 0; i < 26; i++) { x.fillStyle = 'rgba(70,72,80,' + (0.1 + rnd() * 0.16) + ')'; x.beginPath(); x.arc(rnd() * 512, 30 + rnd() * 196, 14 + rnd() * 42, 0, 7); x.fill(); } // dark maria
+  for (let i = 0; i < 260; i++) { const px = rnd() * 512, py = rnd() * 256, rad = 1.5 + Math.pow(rnd(), 2.4) * 15;
+    x.fillStyle = 'rgba(55,57,64,0.45)'; x.beginPath(); x.arc(px, py, rad, 0, 7); x.fill();
+    x.strokeStyle = 'rgba(190,192,198,0.5)'; x.lineWidth = 1; x.beginPath(); x.arc(px - rad * 0.12, py - rad * 0.12, rad, 0, 7); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function earthTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'), rnd = seeded(5);
+  x.fillStyle = '#1d4f8f'; x.fillRect(0, 0, 512, 256);
+  for (let i = 0; i < 16; i++) { const cx = rnd() * 512, cy = 40 + rnd() * 176, n = 7 + (rnd() * 6 | 0); x.fillStyle = rnd() < 0.3 ? '#7d6c42' : '#2c5f33'; x.beginPath();
+    for (let k = 0; k < n; k++) { const a = (k / n) * 6.283, rad = 14 + rnd() * 34; k ? x.lineTo(cx + Math.cos(a) * rad * 1.6, cy + Math.sin(a) * rad) : x.moveTo(cx + Math.cos(a) * rad * 1.6, cy + Math.sin(a) * rad); } x.closePath(); x.fill(); }
+  x.fillStyle = '#e8f0f6'; x.fillRect(0, 0, 512, 12); x.fillRect(0, 244, 512, 12);
+  for (let i = 0; i < 70; i++) { x.fillStyle = 'rgba(255,255,255,' + (0.1 + rnd() * 0.22) + ')'; x.beginPath(); x.ellipse(rnd() * 512, 20 + rnd() * 216, 18 + rnd() * 46, 3 + rnd() * 7, rnd() * 0.5 - 0.25, 0, 7); x.fill(); } // clouds
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function addSpace(scene) {
+  const rnd = seeded(2026), N = 2600, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), R = 700;
+  for (let i = 0; i < N; i++) {
+    const u = rnd() * 2 - 1, a = rnd() * 6.283, s = Math.sqrt(1 - u * u);
+    pos.set([Math.cos(a) * s * R, u * R, Math.sin(a) * s * R], i * 3);
+    const b = 0.35 + Math.pow(rnd(), 3) * 0.55, tint = rnd();
+    col.set(tint < 0.2 ? [b * 0.8, b * 0.9, b] : tint < 0.35 ? [b, b * 0.92, b * 0.75] : [b, b, b], i * 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const stars = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.7, sizeAttenuation: false, vertexColors: true, fog: false, depthWrite: false, transparent: true }));
+  stars.renderOrder = -10; scene.add(stars);
+  const L = new THREE.Vector3(0.7, 0.35, 0.6).normalize();
+  const planet = (tex, rad, dist, az, el, atm) => {
+    const grp = new THREE.Group(), d = new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)).multiplyScalar(dist);
+    const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, L: { value: L } }, fog: false,
+      vertexShader: 'varying vec2 vUv; varying vec3 vN; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform sampler2D map; uniform vec3 L; varying vec2 vUv; varying vec3 vN; void main(){ float d = clamp(dot(normalize(vN), L), 0.0, 1.0); vec3 c = texture2D(map, vUv).rgb * (0.07 + 0.93 * smoothstep(0.0, 0.55, d)); gl_FragColor = vec4(c, 1.0); }' });
+    const m = new THREE.Mesh(new THREE.SphereGeometry(rad, 64, 40), mat); grp.add(m);
+    if (atm) { const am = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide, fog: false, uniforms: { L: { value: L } },
+      vertexShader: 'varying vec3 vN; void main(){ vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform vec3 L; varying vec3 vN; void main(){ float k = pow(clamp(0.75 - abs(dot(vN, normalize(cameraPosition))) * 0.0, 0.0, 1.0), 1.0) * (0.25 + 0.75 * clamp(dot(vN, L) + 0.35, 0.0, 1.0)); gl_FragColor = vec4(0.25, 0.55, 1.0, 0.0) + vec4(0.0, 0.0, 0.0, k * 0.28); }' });
+      grp.add(new THREE.Mesh(new THREE.SphereGeometry(rad * 1.045, 48, 32), am)); }
+    grp.position.copy(d); grp.renderOrder = -9; scene.add(grp); return grp;
+  };
+  planet(earthTexture(), 19, 560, -0.3, -0.385, true); // the Earth, far away to the front left
+  planet(moonTexture(), 6.5, 320, 0.4, -0.29, false); // the moon, closer, front right
+}
+
 export function createRenderer(cv) {
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
@@ -131,7 +179,8 @@ export function createRenderer(cv) {
   renderer.setClearColor(0x03060a);
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x03060a, 70, 150);
-  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 400);
+  addSpace(scene);
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 1500);
   const holo = []; // holo materials that need the clock
   const HG = new THREE.Group(); // everything that belongs to the hologram turns as one; table, room and light stay fixed
   scene.add(HG);
@@ -204,15 +253,13 @@ export function createRenderer(cv) {
     const under = CT - 0.6;
     arm(new THREE.Vector3(0, HY, 3.2), new THREE.Vector3(0, under, PZ + 1.8)); // arm to my tablet
     arm(new THREE.Vector3(0, HY, -3.2), new THREE.Vector3(0, under, -(PZ + 1.8))); // arm to the opponent's tablet
-    const chairM = new THREE.MeshStandardMaterial({ color: 0x2a3640, metalness: 0.55, roughness: 0.5 });
-    for (const sg of [1, -1]) { // the two seats (the near one is behind the camera)
-      const G = new THREE.Group(); G.position.set(0, 0, sg * CZ); T.add(G);
-      const part = (w, h, d, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), chairM); o.position.set(x, y, z); G.add(o); return o; };
-      const sy = CT - 2.5; // seat top
-      part(3.8, 0.5, 3.8, 0, sy - 0.25, 0);
-      const back = part(3.8, 4.6, 0.5, 0, sy + 2.3, sg * 1.9); // backrest on the far side from the hologram
-      part(0.7, sy - 0.5 - FL, 0.7, 0, (sy - 0.5 + FL) / 2, 0);
-      const ft = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 0.25, 24), chairM); ft.position.set(0, FL + 0.12, 0); G.add(ft);
+    { // round platform floating in space: wide enough to stand beside the controls
+      const PR = 23, plM = new THREE.MeshStandardMaterial({ color: 0x1a232b, metalness: 0.7, roughness: 0.45 }), lineM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.16, 0.5, 0.66) });
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(PR, PR, 0.9, 96), plM); top.position.y = FL - 0.45; T.add(top);
+      const under = new THREE.Mesh(new THREE.CylinderGeometry(PR, PR * 0.35, 3.2, 96, 1, true), plM); under.position.y = FL - 0.9 - 1.6; T.add(under);
+      const cap = new THREE.Mesh(new THREE.CircleGeometry(PR * 0.35, 48), plM); cap.rotation.x = Math.PI / 2; cap.position.y = FL - 0.9 - 3.2; T.add(cap);
+      const ring = (rad, tube, y) => { const t = new THREE.Mesh(new THREE.TorusGeometry(rad, tube, 6, 160), lineM); t.rotation.x = Math.PI / 2; t.position.y = y; T.add(t); };
+      ring(PR - 0.05, 0.05, FL + 0.01); ring(PZ + 5, 0.02, FL + 0.01); // glowing edge and one thin guide ring
     }
   }
 
