@@ -39,14 +39,7 @@ async function order(page, tabId, action) {
 async function twin(page, sel) { await page.locator(sel).evaluate((el) => el.click()); }
 async function clickField(page, x, y) {
   const before = await inField(page);
-  await page.mouse.move(3, 450); // cursor off the tablet: the hover zoom of the camera eases back before the position is measured
-  // wait until the camera has settled (two equal reads of a field point 120 ms apart), at most 1.5 s
-  for (let i = 0, last = ""; i < 12; i++) { const cur = JSON.stringify(await page.evaluate(([a, b]) => window.hexfront.screen(a, b), [x, y])); if (cur === last) break; last = cur; await page.waitForTimeout(120); }
-  let cx = 0, cy = 0;
-  for (const dy of [0, 200, 400, 600, 800, -100]) { // the tablet may lie over the near edge of the field: take the first point that is free
-    [cx, cy] = await page.evaluate(([a, b]) => window.hexfront.screen(a, b), [x, y + dy]);
-    if (!(await page.evaluate(([a, b]) => !!document.elementFromPoint(a, b)?.closest("#tablet"), [cx, cy]))) break;
-  }
+  const [cx, cy] = await page.evaluate(([a, b]) => window.hexfront.screen(a, b), [x, y]);
   await page.mouse.click(cx, cy);
   try {
     await page.waitForFunction((n) => window.hexfront.view.ros[window.hexfront.seat].length > n, before, { timeout: 15_000 });
@@ -273,7 +266,7 @@ try {
   for (let i = 1; i <= 8; i++) await touch("touchMove", fingers(30 + i * 8, i * 0.06));
   await touch("touchEnd", []);
   const pinched = await cam();
-  assert.ok(pinched.zoom > 1 && pinched.zoom <= 3, "Zoom im Hologramm");
+  assert.ok(pinched.zoom > 1 && pinched.zoom <= 5, "Zoom im Hologramm " + pinched.zoom);
   assert.ok(Math.abs(pinched.yaw - start.yaw) > 0.2, "rotated");
   await touch("touchStart", [{ id: 0, ...mid }]);
   for (let i = 1; i <= 5; i++) await touch("touchMove", [{ id: 0, x: mid.x + i * 12, y: mid.y }]);
