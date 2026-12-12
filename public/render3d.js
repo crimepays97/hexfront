@@ -29,7 +29,7 @@ function loft(pts, levels, jitter = 0, seed = 7) { // open band around the outli
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 const USC = 1; // scale of the unit bodies against the field (1 = real size; the field itself grew 1.5x in the rules, W and H in sim.js)
-const ZMIN = 1, ZMAX = 5, FOV = 28, SEATYAW = 0, TILT = 0.5; // CT: height of the table top / console top // K: size of island and table relative to the tablet // no zoom: the player sits at one fixed place
+const ZMIN = 0.5, ZMAX = 3, FOV = 28, SEATYAW = 0, TILT = 0.5; // CT: height of the table top / console top // K: size of island and table relative to the tablet // no zoom: the player sits at one fixed place
 // Fixed room: the table, the tablets and the camera never depend on the field. Only the hologram follows W / H and is scaled to fit the footprint.
 const FX = 8.85, FZ = 6.23; // half sizes of the hologram footprint on the table (world units)
 const K = Math.min(FX / HX, FZ / HZ); // hologram scale
@@ -281,7 +281,7 @@ export function createRenderer(cv) {
     for (let i = 0; i < NA; i++) { const a = (i / NA) * TAU, x = Math.cos(a) * RO, z = Math.sin(a) * RO; edge.push([x, yTop(x, z), z]); }
     const YB = yMin - EDGE_H;
     edge.forEach(([x, y, z]) => { ep.push(x, y, z, x, YB, z); });
-    for (let i = 0; i < NA; i++) { const a = i * 2, b = ((i + 1) % NA) * 2; eg.push(a, a + 1, b, b, a + 1, b + 1); }
+    for (let i = 0; i < NA; i++) { const a = i * 2, b = ((i + 1) % NA) * 2; if (Math.abs(ep[a * 3]) < PW + 0.3 && Math.abs(ep[b * 3]) < PW + 0.3) continue; eg.push(a, a + 1, b, b, a + 1, b + 1); } // no wall where a podium sits
     const wallG = new THREE.BufferGeometry(); wallG.setAttribute('position', new THREE.Float32BufferAttribute(ep, 3)); wallG.setIndex(eg); wallG.computeVertexNormals();
     T.add(new THREE.Mesh(wallG, steel));
     // no underside: the table is only seen from above, and a plate at the height of the rim would cut through the seat podiums
@@ -563,7 +563,7 @@ export function createRenderer(cv) {
   const aim = { x: 0, y: 0, tx: 0, ty: 0 }; // lens aim in radians (right / down positive): the zoomed view is steered like binoculars
   const zoomOff = new THREE.Vector2(); // shift of the content inside the hologram (island-local world units)
   let clipped = false;
-  function clampAim() { const l = (cam.zoom - 1) * 0.4; aim.tx = Math.max(-l, Math.min(l, aim.tx)); aim.ty = Math.max(-l, Math.min(l, aim.ty)); }
+  function clampAim() { const l = Math.max(0, (cam.zoom - 1) * 0.4); aim.tx = Math.max(-l, Math.min(l, aim.tx)); aim.ty = Math.max(-l, Math.min(l, aim.ty)); }
   function clampOff() { // keep the field covering the hologram: no empty space, no drifting away
     const lx = (cam.zoom - 1) * (W * WS / 2) * 0.9, lz = (cam.zoom - 1) * (H * WS / 2) * 0.9;
     zoomOff.set(Math.max(-lx, Math.min(lx, zoomOff.x)), Math.max(-lz, Math.min(lz, zoomOff.y)));
@@ -576,25 +576,15 @@ export function createRenderer(cv) {
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const slopeW = (x, y, zs) => TG.localToWorld(V3(x, y, zs)); // point in the slope frame of the own seat -> world
   const STRIP_PTS = [-1, 1].flatMap((sx) => [S_STR0, S_STR1].map((zs) => [sx * PANEL_W * IS / 2, 0.15, zs])); // corners of the instrument panel in the slope frame
-  function fitWide() { // the player stands at his rim: the trough spans most of the window width, the table runs on beyond the picture at the sides; depends only on constants of the room
+  function fitWide() { // the player sits at his rim: the eye is low and close above his own podium, the view runs flat over the hologram to the opponent (strong perspective); the wheel zooms out to the whole trough
     camera.fov = FOV; camera.updateProjectionMatrix();
-    TG.updateMatrixWorld(true); TG2.updateMatrixWorld(true);
-    const ptsX = [V3(-RI, 0, 0), V3(RI, 0, 0)], ptsY = [];
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) ptsY.push(V3(sx * FX * 1.05, HGY + 0.4, sy * FZ * 1.05)); // hologram footprint
-    for (const sx of [-1, 1]) ptsY.push(V3(sx * PW, -LS * SSA - 0.5, RF + LS * CSA)); // front and foot of the own podium stay in the picture
-    const asp = camera.aspect, tl = Math.max(TILT, Math.min(0.95, TILT + (1.78 - asp) * 0.45)); // squarer or taller windows: steeper and further away, so the own podium always stays in the picture
-    const ce = Math.cos(tl), se = Math.sin(tl), tgt = new THREE.Vector3(0, -1.0, 3), cyT = (BAND_TOP + BAND_BOTTOM) / 2, WX = 1.78;
-    let d = 60;
-    for (let it = 0; it < 30; it++) {
-      camera.position.set(tgt.x, tgt.y + d * se, tgt.z + d * ce); camera.lookAt(tgt); camera.updateMatrixWorld(true);
-      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-      for (const p of ptsX) { _p.copy(p).project(camera); x0 = Math.min(x0, _p.x); x1 = Math.max(x1, _p.x); }
-      for (const p of ptsY) { _p.copy(p).project(camera); y0 = Math.min(y0, _p.y); y1 = Math.max(y1, _p.y); }
-      d *= Math.max((x1 - x0) / WX, (y1 - y0) / (BAND_TOP - BAND_BOTTOM));
-      const halfH = d * Math.tan((FOV * Math.PI) / 360), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-      tgt.x += cx * halfH * camera.aspect; tgt.y += (cy - cyT) * halfH * ce; tgt.z += -(cy - cyT) * halfH * se;
-    }
-    camTgt.copy(tgt); camPos.set(tgt.x, tgt.y + d * se, tgt.z + d * ce);
+    TG.updateMatrixWorld(true);
+    const asp = camera.aspect, deg = Math.PI / 180, nar = Math.max(1, 1.78 / asp); // narrower windows: further away and steeper, the podium stays in the picture
+    const tp = TG.localToWorld(V3(0, 0, S_SCR + TL / 2)); // centre of the own tablet screen
+    const D = 8.2 * Math.pow(nar, 0.9), el = (23 + Math.max(0, 1.78 - asp) * 10) * deg; // distance eye - tablet, elevation of the eye above the tablet
+    const ndcT = -0.42 - Math.min(0.22, (nar - 1) * 0.3), tl = el - Math.atan(-ndcT * Math.tan((FOV * deg) / 2)); // downward tilt of the view: the tablet sits in the lower third
+    camPos.set(tp.x, tp.y + D * Math.sin(el), tp.z + D * Math.cos(el));
+    camTgt.set(camPos.x, camPos.y - 30 * Math.sin(tl), camPos.z - 30 * Math.cos(tl));
     camera.position.copy(camPos); camera.lookAt(camTgt); camera.updateMatrixWorld(true);
     const px = (w) => { const v = w.clone().project(camera), r = cv.getBoundingClientRect(); return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height]; };
     const l = px(slopeW(-TW * TSC / 2, 0, S_SCR + TL / 2)), rg = px(slopeW(TW * TSC / 2, 0, S_SCR + TL / 2));
