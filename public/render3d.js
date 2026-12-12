@@ -8,7 +8,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { UNITS as U, statsOf, W, H, Q, ART_FA } from './sim.js';
-import { WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } from './models3d.js';
+import { buildWorker, WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } from './models3d.js';
 
 // The island has the shape of the field: a rounded rectangle, field plus a margin. Change W / H in sim.js and the island follows.
 const PAD = 90, OX = -BASE_DEPTH, OY = -PAD, GW = W + 2 * BASE_DEPTH, GH = H + 2 * PAD; // room for the building modules behind both bases // margin around the field (field units), ground texture size
@@ -316,6 +316,20 @@ export function createRenderer(cv) {
   const dyn = new THREE.Group();
   ZG.add(dyn);
   const unitMap = new Map();
+  // own workers: they stand in two lines behind the factory and hack at rocks
+  const crewGroup = new THREE.Group();
+  dyn.add(crewGroup);
+  function syncWorkers(n, me, t) {
+    while (crewGroup.children.length > n) crewGroup.remove(crewGroup.children[crewGroup.children.length - 1]);
+    while (crewGroup.children.length < n) crewGroup.add(buildWorker());
+    crewGroup.children.forEach((w, i) => {
+      const dist = 412 + (i % 2) * 48, off = 100 + Math.floor(i / 2) * 33; // behind the factory
+      w.scale.setScalar(USC * 3);
+      w.position.copy(f2w(me ? W + dist : -dist, H / 2 + (me ? -off : off)));
+      w.rotation.y = me ? 0 : -Math.PI; // facing away from the field
+      w.userData.arm.rotation.z = 0.35 + 0.95 * Math.abs(Math.sin(t / 260 + i * 1.7));
+    });
+  }
   let ghostE = null, ghostKey = '';
   const ringCache = new Map();
   const mkRing = (col) => {
@@ -686,13 +700,14 @@ export function createRenderer(cv) {
       place();
     },
     frame(st) {
-      const { S, ME, L, ghost, ring, CR, WR, CP, PT, dt } = st, now = performance.now(), t = now;
+      const { S, ME, L, ghost, ring, CR, WR, CP, PT, dt, workers = 0 } = st, now = performance.now(), t = now;
       shake = st.shk;
       cam.yaw += (cam.yawT - cam.yaw) * 0.2;
       place();
       HOLO.uTime.value = now / 1000;
       for (const m of holo) m.uniforms.uTime.value = now / 1000;
       for (const o of baseSpins) o.rotation.y = -now * o.userData.rate;
+      syncWorkers(workers, ME, t);
       // units
       const seen = new Set();
       for (const u of L) {

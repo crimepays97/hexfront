@@ -15,24 +15,24 @@ const ASS = 237.5;
 // c = price in USD; crew = soldiers needed to operate; armor = small arms do little damage;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 export const UNITS = {
-  sol: { c: 10000, hp: 100, d: 12, r: 280, s: 55, cd: 0.7, rad: 8 },
+  sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
   kol: { c: 500000, hp: 700, d: 60, vsTank: 2.5, r: 600, s: 30, cd: 2.4, rad: 14, noAir: 1, armor: 1, crew: 3 },
   mor: { c: 400000, hp: 450, d: 90, r: 1000, s: 0, rs: 18, cd: 4, rad: 13, sp: 55, spl: 125, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   dro: { c: 1000000, hp: 210, d: 10, r: 320, s: 110, cd: 0.5, rad: 7, air: 1, crew: 2 },
   flak: { c: 300000, hp: 120, d: 22, r: 400, s: 30, cd: 0.8, rad: 9, aa: 1, armor: 1, light: 1, crew: 2 },
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
-  mini: { c: 400000, hp: 300, d: 5, r: 320, s: 75, cd: 0.08, spread: 0.07, rad: 12, noAir: 1, armor: 1, light: 1, ap: 0.03, apLight: 0.8, crew: 2 },
-  mg: { c: 50000, hp: 500, d: 14, r: 380, s: 0, rs: 18, cd: 0.12, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
+  mini: { c: 400000, hp: 420, d: 5, r: 320, s: 75, cd: 0.08, spread: 0.07, rad: 12, noAir: 1, armor: 1, light: 1, ap: 0.03, apLight: 0.8, crew: 2 },
+  mg: { c: 50000, hp: 500, d: 14, r: 380, s: 0, immobile: 1, cd: 0.12, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
 };
 
 /** Infantry weapons; they replace damage, range and reload time of "sol".
  *  c = price in the shop, make = cost of producing one in the own factory. */
 export const WEAPONS = {
   // AK: cheap and hard hitting, but scatters at long range. M-16: dearer, accurate and further.
-  ak: { c: 50000, make: 15000, d: 15, r: 300, cd: 0.7, spread: 0.09 },
-  m16: { c: 100000, make: 30000, d: 11, r: 340, cd: 0.65, spread: 0.05 },
+  ak: { c: 50000, make: 15000, d: 15, r: 255, cd: 0.7, spread: 0.09 },
+  m16: { c: 100000, make: 30000, d: 11, r: 289, cd: 0.65, spread: 0.05 },
   // Shotgun: its carrier runs faster and has less HP; up close one hit kills any soldier.
-  sg: { c: 60000, make: 18000, d: 25, r: 90, cd: 1.2, spread: 0, s: 88, hp: 65, lethal: 1 },
+  sg: { c: 60000, make: 18000, d: 25, r: 77, cd: 1.2, spread: 0, s: 88, hp: 65, lethal: 1 },
 };
 /** Upgrades that can be ordered for factory weapons; c is added to the production cost of each one. */
 export const MODS = { scope: { c: 5000 }, rapid: { c: 5000 }, ap: { c: 10000 } };
@@ -63,7 +63,7 @@ function weaponStats(kit) {
 /** Air strike: bombs spread over a circle, a few seconds after the battle starts. */
 export const STRIKE = { r: 200, splash: 90, dmg: 300, bombs: 16, from: 1, to: 2, armor: 0.1, light: 0.3 };
 /** Damage factor against armored targets. */
-export const AP = { sol: 0.1, mg: 0.05 };
+export const AP = { sol: 0.2, mg: 0.05 };
 /** Below this share of its HP a vehicle catches fire. */
 export const BURN_AT = 0.1;
 /** Seconds a crew needs to get out of a burning vehicle. */
@@ -160,7 +160,7 @@ function simUnit(b, r, cd) {
   const mh = statsOf(r.t, r.w).hp * mul(b, r.team, r.t);
   return {
     id: r.id, t: r.t, team: r.team, x: r.x, y: r.y, w: r.w, hp: mh * (r.hp ?? 1), mh, cd,
-    ret: r.ret || 0, crew: r.crew ? r.crew.map((c) => ({ ...c })) : [], dead: false, home: false, flee: false,
+    ret: r.ret || 0, crew: r.crew ? r.crew.map((c) => ({ ...c })) : [], empty: !!r.empty, dead: false, home: false, flee: false,
   };
 }
 
@@ -178,8 +178,11 @@ export function outcome(b) {
     const list = [];
     for (const u of b.units) {
       if (u.team !== team || u.dead) continue;
-      if (!leaving(u)) list.push({ id: u.id, hp: u.hp / u.mh, field: holds(u) });
-      else for (const c of u.crew) list.push({ id: c.id, hp: c.hp ?? 1, field: false });
+      // Unmanned machines stay on the field; a burning one is lost.
+      const empty = u.empty || (u.evac !== undefined && u.burn === undefined);
+      if (empty) list.push({ id: u.id, hp: u.hp / u.mh, field: true, empty: true });
+      else if (!leaving(u)) list.push({ id: u.id, hp: u.hp / u.mh, field: holds(u) });
+      if (leaving(u)) for (const c of u.crew) list.push({ id: c.id, hp: c.hp ?? 1, field: false });
     }
     return list;
   });
@@ -199,7 +202,7 @@ function checkEnd(b) {
   let a = false;
   let c = false;
   // Retreating units keep the battle going until they reach their base: they can still be caught.
-  for (const u of b.units) if (!u.dead && !u.home) u.team === 0 ? (a = true) : (c = true);
+  for (const u of b.units) if (!u.dead && !u.home && !u.empty) u.team === 0 ? (a = true) : (c = true);
   b.over = !a || !c || b.t > MAX_SECONDS;
 }
 
@@ -214,7 +217,7 @@ function target(b, u) {
     if (a.noAir && air) continue;
     const dx = e.x - u.x;
     const dy = e.y - u.y;
-    const d = dx * dx + dy * dy;
+    const d = (dx * dx + dy * dy) * (e.empty ? 4 : 1); // an empty machine counts as twice as far
     if (d < bd) {
       bd = d;
       best = e;
@@ -290,17 +293,17 @@ function hurt(o, dm, ap) {
 /** A player's order; ignored if the unit can no longer follow it. */
 function command(b, c, ev) {
   const u = b.units.find((o) => o.id === c.id && o.team === c.team);
-  if (!u || u.dead || u.home || leaving(u)) return;
+  if (!u || u.dead || u.home || u.empty || leaving(u)) return;
   if (c.c === "evac" && u.t !== "sol") {
     u.evac = 0;
     ev.push({ k: "evac", u });
-  } else if (c.c === "retreat" && !u.flee) {
+  } else if (c.c === "retreat" && !u.flee && !UNITS[u.t].immobile) {
     u.flee = true;
     ev.push({ k: "flee", u });
   }
 }
 
-/** The crew gets out next to its vehicle; the vehicle is left behind and lost. */
+/** The crew gets out next to its vehicle. A burning one is lost; an evacuated one stays where it is. */
 function bail(b, u, ev) {
   const back = u.team === 0 ? -1 : 1;
   u.crew.forEach((c, i) => {
@@ -309,8 +312,13 @@ function bail(b, u, ev) {
     ev.push({ k: "bail", u: s });
   });
   u.crew = [];
-  u.abandoned = true;
-  u.hp = 0;
+  if (u.burn === undefined) {
+    u.empty = true;
+    delete u.evac;
+  } else {
+    u.abandoned = true;
+    u.hp = 0;
+  }
 }
 
 function walkHome(u, speed, dt, ev) {
@@ -340,7 +348,7 @@ export function stepBattle(b, ev) {
     if (u.rc) u.rc = Math.max(0, u.rc - dt * 5);
     u.vx = 0;
     u.vy = 0;
-    if (u.hp <= 0) continue;
+    if (u.hp <= 0 || u.empty) continue;
     if (u.t !== "sol") {
       if (u.burn === undefined && u.hp < BURN_AT * u.mh) {
         u.burn = 0;
@@ -353,7 +361,7 @@ export function stepBattle(b, ev) {
         continue;
       }
     }
-    if (!u.flee && ((u.t === "sol" && !u.w) || (u.ret > 0 && u.hp <= u.ret * u.mh))) {
+    if (!u.flee && !UNITS[u.t].immobile && ((u.t === "sol" && !u.w) || (u.ret > 0 && u.hp <= u.ret * u.mh))) {
       u.flee = true;
       ev.push({ k: "flee", u });
     }

@@ -65,6 +65,10 @@ Stand: 12.12.2026. Spiel „Hexfront“ (Auto-Battler für zwei Spieler), Cloudf
 - [x] Artillerie: 20 % niedrigere Feuerrate.
 - [x] Powerup Luftschlag: 500.000 USD in der Kaserne, Zielbereich auf der Gegnerseite, schlägt in den ersten 5 Sekunden ein, verheerend gegen Ungepanzertes.
 - [x] Wirtschaftsgebäude mit Skill-Trees (Geld, Produktion, Taktik), zunächst als Platzhalter mit Beispielideen.
+- [x] Evakuierte Fahrzeuge und MG-Nester bleiben stehen und können neu besetzt werden; das MG-Nest kann sich nicht zurückziehen.
+- [x] Minigun-Panzer 40 % mehr HP; Infanterie 15 % weniger Reichweite, ohne Panzerbrechend 20 % Schaden an Panzerung.
+- [x] Arbeiter stehen hinter der Fabrik und hacken Steine.
+- [x] Fahrzeuge und Geschütze gibt es nur mit genug freien Soldaten, die sofort einsteigen.
 
 ## Offen
 
