@@ -417,19 +417,11 @@ export function createRenderer(cv) {
     cam, ZMIN, ZMAX, pick, projC,
     setSeat,
     pxPerUnit(x, y, z = 0) { const a = projC(x, y, z), b = projC(x + 1, y, z); return Math.hypot(a[0] - b[0], a[1] - b[1]); },
-    zoomAt(cx, cy, k) { // zoom so the ground point under the cursor stays put
-      const p0 = pick(cx, cy);
+    zoomAt(cx, cy, k) { // the camera always looks at the board centre: zoom only, no panning
       cam.zoom = Math.max(ZMIN, Math.min(ZMAX, cam.zoom * k)); place();
-      const p1 = pick(cx, cy);
-      if (p0 && p1) { cam.px += p0[0] - p1[0]; cam.py += p0[1] - p1[1]; }
-      clampPan(); place();
     },
     zoomTo(cx, cy, z) { R.zoomAt(cx, cy, z / cam.zoom); },
-    panPx(dx, dy) { // drag the picture by dx, dy screen pixels
-      const r = cv.getBoundingClientRect(), mx = r.left + r.width / 2, my = r.top + r.height / 2, a = pick(mx, my), b = pick(mx - dx, my - dy);
-      if (a && b) { cam.px += b[0] - a[0]; cam.py += b[1] - a[1]; }
-      clampPan(); place();
-    },
+    panPx() {}, // panning is disabled on purpose: the pivot stays the board centre
     orbit(yaw, tilt) { cam.yawT = yaw; cam.tiltT = Math.max(0.45, Math.min(1.35, tilt)); },
     reset(yaw) { cam.zoom = 1; cam.px = cam.py = 0; cam.yawT = yaw; cam.tiltT = Math.asin(0.5); },
     snapYaw(y) { cam.yaw = cam.yawT = y; },

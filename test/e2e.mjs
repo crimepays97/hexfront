@@ -230,8 +230,10 @@ try {
   await touch("touchStart", [{ id: 0, ...mid }]);
   for (let i = 1; i <= 5; i++) await touch("touchMove", [{ id: 0, x: mid.x + i * 12, y: mid.y }]);
   await touch("touchEnd", []);
-  assert.notEqual((await cam()).px, pinched.px);
-  step("Touch: Zoomen, Drehen, Verschieben");
+  const dragged = await cam();
+  assert.equal(dragged.px, 0, "kein Verschieben");
+  assert.notEqual(dragged.yaw, pinched.yaw, "ein Finger dreht");
+  step("Touch: Zoomen und Drehen, kein Verschieben");
 
   assert.deepEqual(errors, []);
   step("Keine Konsolenfehler");
