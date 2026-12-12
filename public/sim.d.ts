@@ -1,4 +1,7 @@
 // Types for sim.js (not served, see .assetsignore).
+export const W: number;
+export const H: number;
+export const UNITS: Record<string, { d: number; cd: number }>;
 export interface SimUnit {
   id: number;
   t: string;

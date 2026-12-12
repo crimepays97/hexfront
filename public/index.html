@@ -6,19 +6,25 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#f3f4f6;--fg:#111827;--card:#fff;--bd:#d1d5db;--ac:#2563eb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#f3f4f6;--fg:#111827;--card:#fff;--bd:#d1d5db;--ac:#2563eb;box-sizing:border-box}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f172a;--fg:#e5e7eb;--card:#1e293b;--bd:#334155;--ac:#60a5fa}}
 :root[data-theme="dark"]{--bg:#0f172a;--fg:#e5e7eb;--card:#1e293b;--bd:#334155;--ac:#60a5fa}
-html,body{margin:0;background:var(--bg);color:var(--fg);font:15px system-ui,Arial,sans-serif}
-#app{max-width:980px;margin:0 auto;padding:10px}
-h1{font-size:18px;margin:4px 0 8px}
-#top{display:flex;gap:16px;flex-wrap:wrap;font-weight:600;margin-bottom:6px}
-canvas{width:100%;max-width:100%;image-rendering:pixelated;border:1px solid var(--bd);border-radius:8px;display:block;touch-action:none}
-#shop{display:none;position:absolute;left:10px;bottom:62px;z-index:6;flex-direction:column;gap:8px;width:min(300px,70%);max-height:calc(100% - 84px);overflow:auto;padding:8px;background:rgba(20,26,40,.9);border:1px solid #6f80a8;border-right:3px solid #3b4456;border-bottom:3px solid #3b4456}
+*,*::before,*::after{box-sizing:inherit}
+html,body{margin:0;height:100%;overflow:hidden;background:#b08850;color:var(--fg);font:15px system-ui,Arial,sans-serif}
+[hidden]{display:none!important}
+canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;display:block;touch-action:none}
+/* The HUD lies above the battlefield; only its boxes catch the pointer. */
+#hud{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:6px;pointer-events:none;padding:calc(env(safe-area-inset-top,0px) + 8px) 8px calc(env(safe-area-inset-bottom,0px) + 8px)}
+.panel{pointer-events:auto;max-width:100%;background:color-mix(in srgb,var(--bg) 82%,transparent);border:1px solid var(--bd);border-radius:8px;padding:6px 10px}
+h1{font-size:14px;margin:0 0 2px}
+#top{display:flex;gap:4px 16px;flex-wrap:wrap;font-weight:600}
+#bottom{display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:100%;min-height:0}
+#shop{display:none;pointer-events:auto;flex-direction:column;gap:8px;width:300px;max-width:100%;min-height:0;overflow:auto;padding:8px;background:rgba(20,26,40,.9);border:1px solid #6f80a8;border-right:3px solid #3b4456;border-bottom:3px solid #3b4456}
 #shop.open{display:flex}
 #shop .card{background:none;border:0;padding:0;flex:none}
 #shop small{color:#c7d0e4;opacity:1}
 .ph{font:700 13px 'Courier New',ui-monospace,monospace;color:#e7d9b8;letter-spacing:.08em;text-transform:uppercase}
+#dock{display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto}
 #dock button.on{background:#97a8cc;border-right-width:1px;border-bottom-width:1px;transform:translate(2px,2px)}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:6px;flex:1 1 150px;display:flex;flex-direction:column;gap:4px}
 .card small{opacity:.75}
@@ -34,17 +40,22 @@ button.sel{outline:2px solid var(--ac)}
 .card .nm{font-weight:700;font-size:14px}
 .card .pr{font-weight:700;font-size:19px;line-height:1.1;color:#ffe9a8;background:#1d2433;border:1px solid #0e121b;padding:2px 7px;letter-spacing:.02em;text-shadow:0 1px 0 rgba(0,0,0,.6)}
 #go{background:var(--ac);color:#fff;border-color:var(--ac)}
-#msg{min-height:1.4em;margin:6px 0}
-#stage{position:relative}
-#dock{position:absolute;left:10px;bottom:10px;display:flex;gap:6px;z-index:5}
+#msg:empty{display:none}
+#help{display:block;max-width:640px;overflow:auto;min-height:0}
 #dock button{font:15px/1 'Courier New',ui-monospace,monospace;color:#1d2433;background:#a8b8d8;border:1px solid #8c9cc0;border-right:3px solid #4a5468;border-bottom:3px solid #4a5468;border-radius:0;padding:9px 14px;letter-spacing:.02em;cursor:pointer}
 #dock button:hover{background:#b8c6e4}
 #dock button:active{background:#97a8cc;border-right-width:1px;border-bottom-width:1px;transform:translate(2px,2px)}
 #opp{font-weight:400;opacity:.8}
 #opp.off{color:#f59e0b;opacity:1;font-weight:600}
-#controls{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;align-items:center}
-#nm{font:inherit;width:11em;border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:6px;padding:5px 8px}
-#bn{position:absolute;left:0;right:0;top:34%;z-index:7;overflow:hidden;pointer-events:none}
+#controls{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#nm{font:inherit;width:9em;border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:6px;padding:5px 8px}
+#info{position:fixed;z-index:3;background:rgba(0,0,0,.68);color:#fff;border-radius:6px;padding:7px 9px;font-size:13px;line-height:1.35;white-space:nowrap}
+#info span{opacity:.75;margin-left:6px}
+#info table{border-collapse:collapse;margin-top:2px}
+#info td{padding:0 0 0 10px}
+#info td:first-child{padding:0;opacity:.75}
+#info button{margin-top:5px;width:100%;padding:3px 8px;background:#7f1d1d;border-color:#b91c1c;color:#fff}
+#bn{position:fixed;left:0;right:0;top:34%;z-index:7;overflow:hidden;pointer-events:none}
 #bn .band{--ac:#e7d9b8;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px 10px;background:rgba(20,26,40,.9);border-top:1px solid #6f80a8;border-bottom:3px solid var(--ac);transform:translateX(-105%);animation:bn-run var(--d,1.5s) linear both}
 #bn .band.win{--ac:#3b82f6}
 #bn .band.loss{--ac:#ef4444}
@@ -56,8 +67,7 @@ button.sel{outline:2px solid var(--ac)}
 #bn .band.loss .bt{color:#ffc4be}
 @keyframes bn-run{0%{transform:translateX(-105%);animation-timing-function:steps(6,end)}14%,84%{transform:translateX(0);animation-timing-function:steps(5,start)}100%{transform:translateX(105%)}}
 @keyframes bn-track{0%{letter-spacing:.7em;opacity:0}14%{letter-spacing:.7em;opacity:1;animation-timing-function:steps(6,end)}30%,100%{letter-spacing:.12em;opacity:1}}
-#fin{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(10,14,24,.55)}
-#fin[hidden]{display:none}
+#fin{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(10,14,24,.55)}
 #fin .box{--ac:#e7d9b8;min-width:min(380px,86%);display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 26px 18px;background:rgba(20,26,40,.94);border:1px solid #6f80a8;border-right:3px solid var(--ac);border-bottom:3px solid var(--ac);animation:fin-in .5s steps(5,end) both}
 #fin .box.win{--ac:#3b82f6}
 #fin .box.loss{--ac:#ef4444}
@@ -72,21 +82,24 @@ button.sel{outline:2px solid var(--ac)}
 @keyframes fin-in{from{opacity:0;transform:translateY(-24px)}to{opacity:1;transform:none}}
 @keyframes fin-stamp{from{opacity:0;transform:scale(1.7)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#bn .band,#bn .bt{transform:none;letter-spacing:.12em;animation:bn-fade var(--d,1.5s) linear both}#fin .box,#fin .ft{animation:none}@keyframes bn-fade{0%,100%{opacity:0}12%,85%{opacity:1}}}
-@media (max-width:640px){#shop{position:static;width:auto;max-height:none;margin-top:6px}#dock{position:static;margin-top:6px;flex-wrap:wrap}}
+@media (max-width:640px){#hud{font-size:13px}h1{display:none}button{padding:4px 7px}#dock button{padding:7px 8px;font-size:13px}}
 </style>
 </head>
-<body><div id="app">
-<h1 id="ttl">Hexfront – Irak 2003</h1>
-<div id="top"></div>
-<div id="stage"><canvas id="cv" width="525" height="300"></canvas>
-<div id="dock"><button id="bRes">Research</button><button id="bUni">Units</button><button id="bBld">Buildings</button><button id="bSet">Settings</button></div>
+<body>
+<canvas id="cv" width="525" height="300"></canvas>
+<div id="hud">
+<div class="panel"><h1 id="ttl">Hexfront – Irak 2003</h1><div id="top"></div></div>
+<div id="bottom">
+<small id="help" class="panel" hidden></small>
 <div id="shop"></div>
-<div id="bn" aria-live="polite"></div>
-<div id="fin" hidden><div class="box" role="dialog" aria-live="assertive"><div class="ft" id="finT"></div><div class="fs" id="finS"></div><div class="fb"><button id="finAgain"></button><button id="finX"></button></div></div></div></div>
-<div id="controls"><button id="go">Bereit</button> <button id="skip" hidden>Überspringen</button> <button id="rep" hidden>Kampf wiederholen</button> <button id="inv">Einladungslink kopieren</button> <button id="find" hidden>Gegner suchen</button> <button id="sp">Tempo ×1</button> <button id="nw">Neues Spiel</button> <button id="sn">Ton: an</button> <button id="rv">Ansicht zurücksetzen</button> <button id="yl" title="Drehen (Q)">↺</button> <button id="yr" title="Drehen (E)">↻</button> <button id="tu" title="Neigung erhöhen (R)">Neigung +</button> <button id="td" title="Neigung verringern (F)">Neigung −</button> <label><span id="nmL">Name</span> <input id="nm" maxlength="24" autocomplete="nickname"></label></div>
-<div id="msg"></div>
-<small id="help"></small>
+<div id="msg" class="panel"></div>
+<div id="dock"><button id="bRes">Research</button><button id="bUni">Units</button><button id="bBld">Buildings</button><button id="bSet">Settings</button></div>
+<div id="controls" class="panel"><button id="go">Bereit</button> <button id="undo" disabled>Rückgängig</button> <button id="redo" disabled>Wiederherstellen</button> <button id="skip" hidden>Überspringen</button> <button id="rep" hidden>Kampf wiederholen</button> <button id="inv">Einladungslink kopieren</button> <button id="find" hidden>Gegner suchen</button> <button id="sp">Tempo ×1</button> <button id="nw">Neues Spiel</button> <button id="sn">Ton: an</button> <button id="rv">Ansicht zurücksetzen</button> <button id="yl" title="Drehen (Q)">↺</button> <button id="yr" title="Drehen (E)">↻</button> <button id="tu" title="Neigung erhöhen (R)">Neigung +</button> <button id="td" title="Neigung verringern (F)">Neigung −</button> <button id="full">Vollbild</button> <button id="helpBtn">Hilfe</button> <label><span id="nmL">Name</span> <input id="nm" maxlength="24" autocomplete="nickname"></label></div>
 </div>
+</div>
+<div id="info" hidden></div>
+<div id="bn" aria-live="polite"></div>
+<div id="fin" hidden><div class="box" role="dialog" aria-live="assertive"><div class="ft" id="finT"></div><div class="fs" id="finS"></div><div class="fb"><button id="finAgain"></button><button id="finX"></button></div></div></div>
 <script type="module" src="/game.js"></script>
 </body>
 </html>

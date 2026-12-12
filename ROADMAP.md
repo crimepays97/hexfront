@@ -22,7 +22,13 @@ Stand: 12.12.2026. Spiel „Hexfront“ (Auto-Battler für zwei Spieler), Cloudf
 - [x] Zeitlimit von 120 s für die Aufstellung (pausiert, solange ein Spieler offline ist)
 - [x] Matchmaking „Gegner suchen“ über das Durable Object `Lobby`
 - [x] Kampf-Wiederholung und „Überspringen“-Taste
-- [x] Unit-Tests (12) und End-to-End-Test mit zwei Browsern (`npm run test:e2e`, lokal mit Chrome)
+- [x] Spielfeld 50 % breiter (900 statt 600 quer zur Kampfrichtung)
+- [x] Panzer: Nachladezeit 2,4 s, Schaden 60, Explosion mit Ton, Feuerball, Rauch und Krater (kein Flächenschaden)
+- [x] Fensterfüllendes Spielfeld mit Vollbild-Knopf; größere Fenster zeigen mehr Gelände
+- [x] Reichweitenkreis beim Platzieren (Touch: solange der Finger ruhig liegt)
+- [x] Werte-Kasten beim Klick auf eine Einheit, Verkaufen über den Knopf darin
+- [x] Rückgängig/Wiederherstellen in der Aufstellung (Knöpfe, Strg+Z, Strg+Y)
+- [x] Unit-Tests (15) und End-to-End-Test mit zwei Browsern (`npm run test:e2e`, lokal mit Chrome)
 
 ## Offen
 

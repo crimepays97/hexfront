@@ -64,6 +64,33 @@ try {
   assert.equal((await state(a)).ros[1].length, 0, "enemy units must be hidden");
   step("Platzieren per Klick, Gegner verborgen");
 
+  const screen = (page, x, y) => page.evaluate(([x, y]) => window.hexfront.screen(x, y), [x, y]);
+  const sup = (page, n) => until(page, (s) => window.hexfront.view.sup === s, n);
+  await a.mouse.click(...(await screen(a, 450, 300))); // the helicopter
+  assert.match(await text(a, "#info"), /Hubschrauber[\s\S]*HP\s+70[\s\S]*Angriff\s+10[\s\S]*Feuerrate\s+2 \/s[\s\S]*keiner[\s\S]*Boden \+ Luft/);
+  await a.click("#info button");
+  await sup(a, 200);
+  assert.equal(await a.locator("#info").isHidden(), true);
+  await a.click("#undo");
+  await sup(a, 50);
+  await a.click("#redo");
+  await sup(a, 200);
+  await a.keyboard.press("Control+z");
+  await sup(a, 50);
+  step("Werte-Kasten, Verkaufen, Rückgängig/Wiederherstellen");
+
+  const size = await a.locator("#cv").boundingBox();
+  assert.deepEqual([size.width, size.height], [1100, 900]);
+  await a.setViewportSize({ width: 1600, height: 900 });
+  await until(a, () => document.querySelector("#cv").width === Math.round(1600 * 0.55));
+  await a.setViewportSize({ width: 1100, height: 900 });
+  await until(a, () => document.querySelector("#cv").width === Math.round(1100 * 0.55));
+  await a.click("#full");
+  await until(a, () => !!document.fullscreenElement);
+  await a.click("#full");
+  await until(a, () => !document.fullscreenElement);
+  step("Spielfeld füllt das Fenster, Vollbild");
+
   await a.click("#go");
   await b.click("#go");
   await phase(a, "bat");

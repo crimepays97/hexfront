@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createBattle, datan2, dcos, dsin, runBattle, survivors } from "../public/sim.js";
+import { createBattle, datan2, dcos, dsin, runBattle, survivors, UNITS } from "../public/sim.js";
 import { applyAction, cleanName, createGame, Game, RuleError, startIfFull, timeUp, view } from "../src/game/rules";
 
 function started(): Game {
@@ -124,6 +124,38 @@ describe("rules", () => {
     expect(g.hp).toEqual([20, 20]);
     expect(g.replay).toBeNull();
     expect(g.players[1]?.name).toBe("Bob");
+  });
+
+  it("undoes and redoes purchases, sales and research", () => {
+    let g = started();
+    g = applyAction(g, 0, { type: "place", t: "sol", x: 200, y: 800 });
+    g = applyAction(g, 0, { type: "upgrade", t: "sol" });
+    g = applyAction(g, 0, { type: "sell", id: g.ros[0][0].id });
+    const done = { ros: g.ros[0], sup: g.sup[0], lv: g.lv[0] };
+    for (let i = 0; i < 3; i++) g = applyAction(g, 0, { type: "undo" });
+    expect([g.ros[0], g.sup[0], g.lv[0].sol]).toEqual([[], 400, 1]);
+    expect(view(g, 0).canUndo).toBe(false);
+    expect(view(g, 1).canRedo).toBe(false);
+    for (let i = 0; i < 3; i++) g = applyAction(g, 0, { type: "redo" });
+    expect({ ros: g.ros[0], sup: g.sup[0], lv: g.lv[0] }).toEqual(done);
+  });
+
+  it("drops the redo steps after a new action and the history at battle start", () => {
+    let g = started();
+    g = applyAction(g, 0, { type: "place", t: "sol", x: 200, y: 200 });
+    g = applyAction(g, 0, { type: "undo" });
+    g = applyAction(g, 0, { type: "place", t: "sol", x: 200, y: 300 });
+    expect(view(g, 0).canRedo).toBe(false);
+    g = battle(g, 0, 1);
+    expect(view(g, 0).canUndo).toBe(false);
+    expect(err(() => applyAction(g, 0, { type: "undo" }))).toBe("phase");
+  });
+
+  it("uses the wider field and the slower, stronger tank", () => {
+    const g = started();
+    expect(applyAction(g, 0, { type: "place", t: "sol", x: 200, y: 880 }).ros[0]).toHaveLength(1);
+    expect(err(() => applyAction(g, 0, { type: "place", t: "sol", x: 200, y: 895 }))).toBe("field");
+    expect([UNITS.kol.d, UNITS.kol.cd]).toEqual([60, 2.4]);
   });
 
   it("cleans player names", () => {
