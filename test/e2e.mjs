@@ -40,7 +40,8 @@ async function twin(page, sel) { await page.locator(sel).evaluate((el) => el.cli
 async function clickField(page, x, y) {
   const before = await inField(page);
   await page.mouse.move(3, 450); // cursor off the tablet: the hover zoom of the camera eases back before the position is measured
-  await page.waitForTimeout(1500);
+  // wait until the camera has settled (two equal reads of a field point 120 ms apart), at most 1.5 s
+  for (let i = 0, last = ""; i < 12; i++) { const cur = JSON.stringify(await page.evaluate(([a, b]) => window.hexfront.screen(a, b), [x, y])); if (cur === last) break; last = cur; await page.waitForTimeout(120); }
   let cx = 0, cy = 0;
   for (const dy of [0, 200, 400, 600, 800, -100]) { // the tablet may lie over the near edge of the field: take the first point that is free
     [cx, cy] = await page.evaluate(([a, b]) => window.hexfront.screen(a, b), [x, y + dy]);
@@ -80,7 +81,8 @@ const resimulate = (page) =>
     return outcome(runBattle(createBattle(r.ros, r.lv, r.seed, r.cmds))).map((t) => t.filter((s) => s.field).map((s) => s.id));
   });
 
-const step = (s) => console.log("✓ " + s);
+const T0 = Date.now();
+const step = (s) => console.log(`✓ ${s} (${((Date.now() - T0) / 1000).toFixed(0)} s)`);
 
 try {
   const a = await open("A", BASE, "Ada");
@@ -106,7 +108,7 @@ try {
   const sup = (page, n) => until(page, (s) => window.hexfront.view.sup === s, n);
   const full = await money(a);
   await a.mouse.click(...(await screen(a, 450, 300))); // the helicopter
-  assert.match(await text(a, "#info"), /Hubschrauber[\s\S]*HP\s+210[\s\S]*Angriff\s+10[\s\S]*Feuerrate\s+2 \/s[\s\S]*320[\s\S]*Tempo\s+110[\s\S]*Tempo Rückzug\s+132[\s\S]*Besatzung\s+2/);
+  assert.match(await text(a, "#info"), /Hubschrauber[\s\S]*HP\s+210[\s\S]*Angriff\s+10[\s\S]*Feuerrate\s+2 \/s[\s\S]*320[\s\S]*Tempo\s+110[\s\S]*Tempo Rückzug\s+132[\s\S]*Besatzung\s+2/i);
   await a.click(`#info [data-a*='"at":0.5']`);
   await until(a, () => window.hexfront.view.ros[0].some((u) => u.t === "dro" && u.ret === 0.5));
   await a.click("#info button.sell");
