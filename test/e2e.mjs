@@ -44,6 +44,15 @@ async function clickField(page, x, y) {
     [cx, cy] = await page.evaluate(([a, b]) => window.hexfront.screen(a, b), [x, y + dy]);
     if (!(await page.evaluate(([a, b]) => !!document.elementFromPoint(a, b)?.closest("#tablet"), [cx, cy]))) break;
   }
+  // near the tablet the view moves in: go there, let it settle and measure again
+  for (let i = 0; i < 4; i++) {
+    await page.mouse.move(cx, cy);
+    await page.waitForTimeout(700);
+    for (const dy of [0, 200, 400, 600, 800, -100, -200, 1000, 1200]) {
+      [cx, cy] = await page.evaluate(([a, b]) => window.hexfront.screen(a, b), [x, y + dy]);
+      if (!(await page.evaluate(([a, b]) => !!document.elementFromPoint(a, b)?.closest("#tablet"), [cx, cy]))) break;
+    }
+  }
   await page.mouse.click(cx, cy);
   try {
     await page.waitForFunction((n) => window.hexfront.view.ros[window.hexfront.seat].length > n, before, { timeout: 15_000 });
