@@ -32,10 +32,14 @@ const USC = 1; // scale of the unit bodies against the field (1 = real size; the
 const ZMIN = 1, ZMAX = 3, FOV = 28, SEATYAW = 0, TILT = 0.68; // CT: height of the table top / console top // K: size of island and table relative to the tablet // no zoom: the player sits at one fixed place
 // Fixed room: the table, the tablets and the camera never depend on the field. Only the hologram follows W / H and is scaled to fit the footprint.
 const FX = 9.3, FZ = 5.5; // half sizes of the hologram footprint on the table (world units)
-const K = Math.min(FX / HX, FZ / HZ), CT = -1.2; // hologram scale; height of the tablet bases (the hologram floats at the height of the tablets)
-const TSC = 0.96, PZ = 7.8; // fixed scale of the tablet units, z of the near and far tablet
-const RT = 14.8, RTB = 13.3, PLATE = 11.3; // table: outer radius of the toothed rim, radius of the painted top, radius of the glowing plate (field corners lie at 10.8)
-const STRIP_Z = 12.75, STRIP_TILT = (19 * Math.PI) / 180; // rim instruments: centre z and slope of the panel in front of the own tablet
+const K = Math.min(FX / HX, FZ / HZ), CT = -1.6, CTP = CT - 0.45; // hologram scale; height of the rim top and of the sunken holo plate (the hologram floats at y = 0)
+const TW = 9.1, TH = 5.25, TAL = (26 * Math.PI) / 180, TSC = 1.0; // screen size at scale 1, incline from horizontal (towards the player), scale of the tablet units
+const TOPZ = 7.0, TZC = TOPZ + (TH * TSC * Math.cos(TAL)) / 2, BOTY = CT - 0.3, TYC = BOTY + (TH * TSC * Math.sin(TAL)) / 2, HGY = BOTY + TH * TSC * Math.sin(TAL); // the screen's lower edge lies a hand below the rim top, its upper edge at z = TOPZ reaches exactly the height HGY of the hologram; TYC: centre of the screen
+const RT = 15.4, PLATE = 10.9; // table: outer radius of the rim, radius of the sunken holo plate (field corners lie at 10.8)
+const POCKET_W = 5.15, POCKET_Z1 = 12.2; // half width and outer end (z) of the tablet pockets
+const STRIP_Z = 13.15, STRIP_TILT = (19 * Math.PI) / 180; // rim instruments: centre z and slope of the panel in front of the own tablet
+const tabC = new THREE.Vector3(0, 0, 0), tabN = new THREE.Vector3(0, Math.cos(TAL), Math.sin(TAL)), tabU = new THREE.Vector3(0, Math.sin(TAL), -Math.cos(TAL)); // screen centre, normal (to the player), up-slope direction
+const tabRotX = -(Math.PI / 2 - TAL);
 const HL = H / 2 / Q, BACK = (BASE_DEPTH - 30) / Q; // BACK: back line of a base
 
 
@@ -193,7 +197,7 @@ export function createRenderer(cv) {
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 1500);
   const holo = []; // holo materials that need the clock
   const HG = new THREE.Group(); // everything that belongs to the hologram turns as one; table, room and light stay fixed
-  scene.add(HG);
+  scene.add(HG); HG.position.y = HGY; // the hologram floats at the height of the upper edges of the tablets
   const ZG = new THREE.Group(); // field content (ground, bases, units): zooms and shifts INSIDE the round island, clipped to it
   HG.add(ZG);
   renderer.localClippingEnabled = true;
@@ -233,7 +237,7 @@ export function createRenderer(cv) {
   skirt.position.y = 0.3; holo.push(skirt.material);
   HG.add(skirt);
   { // glow below the island: the field's outline narrows towards the module in the middle and fades out; it is part of HG, so it turns with the hologram
-    const DG = (-(CT + 0.04)) / K, N = 6; // depth down to the emitter in hologram units
+    const DG = (HGY - CTP - 0.04) / K, N = 6; // depth down to the emitter in hologram units
     for (let i = 0; i < N; i++) {
       const a = i / N, b = (i + 1) / N, sc = (u) => 1 - 0.88 * u, yy = (u) => -0.3 - (DG - 0.3) * u;
       const m = new THREE.Mesh(loft(outline(1, 10), [{ y: yy(a), s: sc(a) }, { y: yy(b), s: sc(b) }]), holoMat(0x35c9ff, 0.5 * Math.pow(1 - a, 1.4) + 0.05));
@@ -242,69 +246,81 @@ export function createRenderer(cv) {
     const em = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(outline(0.12, 10).map(([x, z]) => new THREE.Vector2(x, z)))), holoMat(0x7fe3ff, 0.3));
     em.rotation.x = -Math.PI / 2; em.position.y = -DG; holo.push(em.material); HG.add(em);
   }
-  // ----- the round holo table: dark metal drum, concentric rings, toothed outer edge, a blue glowing plate under the floating field;
-  // both tablets sit in pockets of the rim (own seat near, opponent far); the own rim carries the money display and the four keys -----
+  // ----- the round holo table (flat disc): wide brushed-steel rim in bevelled plates, a sunken dark-framed holo trough in the middle (the field floats above it),
+  // a narrower dark socket below. Both tablets lie as inclined panels in pockets of the rim (own seat near, opponent far); the own rim carries a recessed panel with money and keys -----
   const instr = createInstruments();
   {
     const T = new THREE.Group(); scene.add(T);
     const mk = (n) => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
-    const N = 2048, cc = N / 2, pxr = cc / RTB; // top texture: centre and pixels per world unit
-    const colC = mk(N), emiC = mk(N), g = colC.getContext('2d'), e = emiC.getContext('2d');
-    const P = (r) => r * pxr; // radius in px
-    const ring = (x, r0, r1, style) => { x.fillStyle = style; x.beginPath(); x.arc(cc, cc, P(r1), 0, 7); x.arc(cc, cc, P(r0), 0, 7, true); x.fill(); };
-    const circ = (x, r, w, style) => { x.strokeStyle = style; x.lineWidth = Math.max(1, P(w)); x.beginPath(); x.arc(cc, cc, P(r), 0, 7); x.stroke(); };
-    g.fillStyle = '#0d1419'; g.fillRect(0, 0, N, N); e.fillStyle = '#000'; e.fillRect(0, 0, N, N);
-    // plate under the field: deep blue glow with a fine grid
-    ring(g, 0, PLATE, '#0a1b27');
-    { const gr = e.createRadialGradient(cc, cc, 0, cc, cc, P(PLATE)); gr.addColorStop(0, 'rgba(18,110,176,.62)'); gr.addColorStop(0.7, 'rgba(14,92,150,.55)'); gr.addColorStop(1, 'rgba(10,72,120,.7)'); e.fillStyle = gr; e.beginPath(); e.arc(cc, cc, P(PLATE), 0, 7); e.fill(); }
-    e.save(); e.beginPath(); e.arc(cc, cc, P(PLATE - 0.15), 0, 7); e.clip(); e.strokeStyle = 'rgba(70,190,255,.30)'; e.lineWidth = 2;
-    for (let v = -PLATE; v <= PLATE; v += 1.2) { e.beginPath(); e.moveTo(cc + P(v), 0); e.lineTo(cc + P(v), N); e.moveTo(0, cc + P(v)); e.lineTo(N, cc + P(v)); e.stroke(); }
-    e.restore();
-    for (const r of [3.0, 6.0, 9.0]) circ(e, r, 0.05, 'rgba(90,205,255,.32)');
-    // ring A: bright double line around the plate
-    circ(e, PLATE, 0.13, '#3aa8e8'); circ(e, PLATE + 0.5, 0.05, '#2b86bd');
-    // ring B: dark panel ring with fine grooves and small light fields
-    ring(g, PLATE + 0.55, 12.95, '#161f27');
-    g.strokeStyle = '#080c10'; g.lineWidth = 2.2;
-    for (let k = 0; k < 288; k++) { const a = (k / 288) * 6.2832; g.beginPath(); g.moveTo(cc + Math.cos(a) * P(PLATE + 0.7), cc + Math.sin(a) * P(PLATE + 0.7)); g.lineTo(cc + Math.cos(a) * P(12.8), cc + Math.sin(a) * P(12.8)); g.stroke(); }
-    ring(g, 12.2, 12.32, '#0a0f13');
-    for (let k = 0; k < 24; k++) {
-      const a = (k / 24) * 6.2832 + 0.13, orange = k % 6 === 0; e.save(); e.translate(cc + Math.cos(a) * P(12.55), cc + Math.sin(a) * P(12.55)); e.rotate(a);
-      e.fillStyle = orange ? '#d9822c' : '#1fb6e6'; e.fillRect(-P(0.17), -P(0.11), P(0.34), P(0.22)); e.restore();
-      g.save(); g.translate(cc + Math.cos(a) * P(12.55), cc + Math.sin(a) * P(12.55)); g.rotate(a); g.fillStyle = '#05080b'; g.fillRect(-P(0.24), -P(0.17), P(0.48), P(0.34)); g.restore();
+    const tex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+    const rnd = seeded(77), PW = POCKET_W, PZ1 = POCKET_Z1;
+    // --- rim top texture: plates, seams, bevels (colour) and a few lights (emissive) ---
+    const N = 2048, cc = N / 2, P = (r) => (r * cc) / RT;
+    const rcv = mk(N), rem = mk(N), g = rcv.getContext('2d'), e = rem.getContext('2d');
+    g.fillStyle = '#10161b'; g.fillRect(0, 0, N, N); e.fillStyle = '#000'; e.fillRect(0, 0, N, N);
+    const sector = (x, r0, r1, a0, a1, fill) => { x.fillStyle = fill; x.beginPath(); x.arc(cc, cc, P(r1), a0, a1); x.arc(cc, cc, P(r0), a1, a0, true); x.closePath(); x.fill(); };
+    const R0 = PLATE + 0.75, R1 = RT - 0.45, NP = 28, TAU = Math.PI * 2;
+    for (let k = 0; k < NP; k++) { // plates with a lit top edge and a shaded lower edge (bevel), dark seams between them
+      const a0 = (k / NP) * TAU + 0.004, a1 = ((k + 1) / NP) * TAU - 0.004, sh = 66 + ((k * 37) % 9) * 2;
+      sector(g, R0, R1, a0, a1, `rgb(${sh},${sh + 10},${sh + 20})`);
+      sector(g, R0, R0 + 0.28, a0, a1, '#2a323a'); sector(g, R1 - 0.28, R1, a0, a1, '#8c99a5'); // inner edge in shade, outer edge catches the light
+      g.strokeStyle = 'rgba(150,165,180,.55)'; g.lineWidth = 3; g.beginPath(); g.arc(cc, cc, P(R1 - 0.3), a0 + 0.01, a1 - 0.01); g.stroke();
     }
-    circ(e, 12.2, 0.04, '#1b6e94'); circ(e, 12.97, 0.1, '#2a98d0');
-    // pockets for the two tablets
-    for (const s of [1, -1]) {
-      const z0 = s > 0 ? PZ - 1.7 : -(PZ + 4.5), z1 = s > 0 ? PZ + 4.5 : -(PZ - 1.7);
-      g.fillStyle = '#04070a'; g.fillRect(cc - P(4.95), cc + P(z0), P(9.9), P(z1 - z0));
-      e.strokeStyle = '#1b7aa3'; e.lineWidth = P(0.07); e.strokeRect(cc - P(4.95), cc + P(z0), P(9.9), P(z1 - z0));
+    g.lineWidth = 1; // brushed look: fine circular scratches
+    for (let i = 0; i < 900; i++) { const r = R0 + rnd() * (R1 - R0), a = rnd() * TAU, l = 0.1 + rnd() * 0.5; g.strokeStyle = `rgba(${rnd() < 0.5 ? '210,225,240' : '10,14,18'},${0.05 + rnd() * 0.07})`; g.beginPath(); g.arc(cc, cc, P(r), a, a + l); g.stroke(); }
+    sector(g, R1, RT, 0, TAU, '#5a6672'); sector(g, RT - 0.12, RT, 0, TAU, '#9aa7b3'); // chamfer around the outer edge
+    sector(g, PLATE, R0, 0, TAU, '#0b1015'); // dark frame of the trough
+    e.strokeStyle = '#2b9fe0'; e.lineWidth = P(0.07); e.beginPath(); e.arc(cc, cc, P(PLATE + 0.08), 0, TAU); e.stroke(); e.strokeStyle = '#1d6a93'; e.lineWidth = P(0.04); e.beginPath(); e.arc(cc, cc, P(R0 - 0.08), 0, TAU); e.stroke();
+    for (let k = 0; k < 16; k++) { const a = (k / 16) * TAU + 0.2; e.save(); e.translate(cc + Math.cos(a) * P(RT - 0.9), cc + Math.sin(a) * P(RT - 0.9)); e.rotate(a); e.fillStyle = k % 4 === 0 ? '#d9822c' : '#1fb6e6'; e.fillRect(-P(0.13), -P(0.08), P(0.26), P(0.16)); e.restore(); }
+    g.fillStyle = '#04070a'; g.fillRect(cc - P(5.95), cc + P(12.4), P(11.9), P(1.95)); // recess of the instrument panel
+    e.strokeStyle = '#1b7aa3'; e.lineWidth = P(0.05); e.strokeRect(cc - P(5.95), cc + P(12.4), P(11.9), P(1.95));
+    // geometry: annulus with the pockets cut in (the trough hole and the pocket holes are one outline)
+    const sh = new THREE.Shape(); sh.absarc(0, 0, RT, 0, TAU, false);
+    const hp = [], sq = Math.sqrt(PLATE * PLATE - PW * PW), SN = 240; let inside = false;
+    for (let i = 0; i < SN; i++) {
+      const a = (i / SN) * TAU, x = Math.cos(a) * PLATE, y = Math.sin(a) * PLATE, near = Math.abs(x) < PW && y < 0, far = Math.abs(x) < PW && y > 0;
+      if (near || far) {
+        if (!inside) { inside = true; if (near) hp.push([-PW, -sq], [-PW, -PZ1], [PW, -PZ1], [PW, -sq]); else hp.push([PW, sq], [PW, PZ1], [-PW, PZ1], [-PW, sq]); }
+      } else { inside = false; hp.push([x, y]); }
     }
-    const colT = new THREE.CanvasTexture(colC), emiT = new THREE.CanvasTexture(emiC);
-    colT.colorSpace = emiT.colorSpace = THREE.SRGBColorSpace; colT.anisotropy = emiT.anisotropy = 8;
-    const topM = new THREE.MeshStandardMaterial({ map: colT, emissiveMap: emiT, emissive: 0xffffff, emissiveIntensity: 1, metalness: 0.25, roughness: 0.6 });
-    const top = new THREE.Mesh(new THREE.CircleGeometry(RTB, 128), topM); top.rotation.x = -Math.PI / 2; top.position.y = CT - 0.06; top.receiveShadow = true; T.add(top);
-    // toothed outer ring: raised bezel around the top
-    const sh = new THREE.Shape(), TN = 84, stp = (Math.PI * 2) / TN, vr = RT - 0.55, at = (r, a) => [Math.cos(a) * r, Math.sin(a) * r];
-    for (let i = 0; i < TN; i++) {
-      const a = i * stp, pp = [at(vr, a), at(RT, a + stp * 0.16), at(RT, a + stp * 0.56), at(vr, a + stp * 0.72)];
-      pp.forEach((p, j) => (i === 0 && j === 0 ? sh.moveTo(p[0], p[1]) : sh.lineTo(p[0], p[1])));
-    }
-    sh.closePath(); const hole = new THREE.Path(); hole.absarc(0, 0, RTB - 0.02, 0, Math.PI * 2, true); sh.holes.push(hole);
-    const metalM = new THREE.MeshStandardMaterial({ color: 0x232e37, metalness: 0.45, roughness: 0.5 }), darkM = new THREE.MeshStandardMaterial({ color: 0x0f161c, metalness: 0.5, roughness: 0.55 });
-    const teeth = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.62, bevelEnabled: false, curveSegments: 4 }), metalM); teeth.rotation.x = -Math.PI / 2; teeth.position.y = CT - 0.57; T.add(teeth);
+    const hole = new THREE.Path(hp.map((p) => new THREE.Vector2(p[0], p[1])));
+    sh.holes.push(hole);
+    const rg = new THREE.ShapeGeometry(sh, 96), uv = rg.attributes.uv, ps = rg.attributes.position;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (ps.getX(i) / RT + 1) / 2, (ps.getY(i) / RT + 1) / 2);
+    const rimM = new THREE.MeshStandardMaterial({ map: tex(rcv), emissiveMap: tex(rem), emissive: 0xffffff, metalness: 0.4, roughness: 0.5 });
+    const rim = new THREE.Mesh(rg, rimM); rim.rotation.x = -Math.PI / 2; rim.position.y = CT; T.add(rim);
+    const steel = new THREE.MeshStandardMaterial({ color: 0x4a5560, metalness: 0.5, roughness: 0.45 }), dark = new THREE.MeshStandardMaterial({ color: 0x0f161c, metalness: 0.5, roughness: 0.55 });
     const glowC = new THREE.Color(0.2, 0.62, 0.85);
     const tor = (r, y, w, c) => { const t = new THREE.Mesh(new THREE.TorusGeometry(r, w, 5, 160), new THREE.MeshBasicMaterial({ color: c })); t.rotation.x = Math.PI / 2; t.position.y = y; T.add(t); return t; };
-    tor(RTB + 0.08, CT + 0.06, 0.035, glowC); tor(RT - 0.28, CT + 0.06, 0.03, new THREE.Color(0.14, 0.42, 0.58));
-    // drum below the rim, a glowing seam and the column that carries the table in empty space
-    const drum = new THREE.Mesh(new THREE.CylinderGeometry(RT - 0.2, RT - 1.6, 1.5, 96, 1, true), metalM); drum.position.y = CT - 1.3; T.add(drum);
-    const under = new THREE.Mesh(new THREE.CircleGeometry(RT - 1.6, 64), darkM); under.rotation.x = Math.PI / 2; under.position.y = CT - 2.05; T.add(under);
-    tor(RT - 1.55, CT - 2.04, 0.07, glowC);
-    for (let k = 0; k < 4; k++) { const rr = RT - 2.6 - k * 2.6, r2 = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr - 0.9, 0.5, 64), k % 2 ? metalM : darkM); r2.position.y = CT - 2.3 - k * 0.5; T.add(r2); }
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.0, 9, 24), darkM); col.position.y = CT - 6.6; T.add(col);
-    tor(2.8, CT - 4.4, 0.05, glowC);
-    // the rim instruments of the own seat
+    // rim body and underside
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(RT, RT - 0.55, 1.3, 128, 1, true), steel); drum.position.y = CT - 0.65; T.add(drum);
+    const under = new THREE.Mesh(new THREE.CircleGeometry(RT - 0.55, 96), dark); under.rotation.x = Math.PI / 2; under.position.y = CT - 1.3; T.add(under);
+    tor(RT - 0.6, CT - 1.28, 0.06, glowC);
+    // narrower dark socket
+    const sock = new THREE.Mesh(new THREE.CylinderGeometry(RT * 0.42, RT * 0.5, 3.0, 64), dark); sock.position.y = CT - 2.8; T.add(sock);
+    tor(RT * 0.5, CT - 1.45, 0.05, glowC);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(RT * 0.6, RT * 0.66, 0.5, 64), steel); foot.position.y = CT - 4.55; T.add(foot);
+    // trough: dark wall and the glowing plate (blue look), left open where the tablets lie
+    const hw = Math.asin(PW / PLATE);
+    for (const t0 of [hw, Math.PI + hw]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(PLATE, PLATE, CT - CTP, 64, 1, true, t0, Math.PI - 2 * hw), new THREE.MeshStandardMaterial({ color: 0x0c1217, metalness: 0.5, roughness: 0.5, side: THREE.DoubleSide })); w.position.y = (CT + CTP) / 2; T.add(w); }
+    const pc = mk(1024), pe = mk(1024), pg = pc.getContext('2d'), pex = pe.getContext('2d'), pc0 = 512, pp = (r) => (r * pc0) / PLATE;
+    pg.fillStyle = '#0a1b27'; pg.fillRect(0, 0, 1024, 1024); pex.fillStyle = '#000'; pex.fillRect(0, 0, 1024, 1024);
+    { const gr = pex.createRadialGradient(pc0, pc0, 0, pc0, pc0, pc0); gr.addColorStop(0, 'rgba(18,110,176,.62)'); gr.addColorStop(0.7, 'rgba(14,92,150,.55)'); gr.addColorStop(1, 'rgba(10,72,120,.7)'); pex.fillStyle = gr; pex.fillRect(0, 0, 1024, 1024); }
+    pex.strokeStyle = 'rgba(70,190,255,.30)'; pex.lineWidth = 2;
+    for (let v = -PLATE; v <= PLATE; v += 1.2) { pex.beginPath(); pex.moveTo(pc0 + pp(v), 0); pex.lineTo(pc0 + pp(v), 1024); pex.moveTo(0, pc0 + pp(v)); pex.lineTo(1024, pc0 + pp(v)); pex.stroke(); }
+    for (const r of [3.0, 6.0, 9.0]) { pex.strokeStyle = 'rgba(90,205,255,.32)'; pex.lineWidth = 2; pex.beginPath(); pex.arc(pc0, pc0, pp(r), 0, TAU); pex.stroke(); }
+    const plate = new THREE.Mesh(new THREE.CircleGeometry(PLATE, 96), new THREE.MeshStandardMaterial({ map: tex(pc), emissiveMap: tex(pe), emissive: 0xffffff, metalness: 0.2, roughness: 0.7 })); plate.rotation.x = -Math.PI / 2; plate.position.y = CTP; T.add(plate);
+    // pockets of the tablets: dark floor and walls (the rim top has the holes)
+    for (const s of [1, -1]) {
+      const zc = s * (9.4 + PZ1) / 2, zl = PZ1 - 9.4;
+      const fl = new THREE.Mesh(new THREE.BoxGeometry(2 * PW, 0.1, zl), dark); fl.position.set(0, CT - 1.15, zc); T.add(fl);
+      for (const sx of [-1, 1]) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.1, zl), dark); w.position.set(sx * PW, CT - 0.55, zc); T.add(w); }
+      const fw = new THREE.Mesh(new THREE.BoxGeometry(2 * PW + 0.12, 1.1, 0.12), dark); fw.position.set(0, CT - 0.55, s * PZ1); T.add(fw);
+      const lipL = new THREE.Mesh(new THREE.BoxGeometry(2 * PW + 0.3, 0.05, 0.08), new THREE.MeshBasicMaterial({ color: glowC })); lipL.position.set(0, CT + 0.03, s * (PZ1 + 0.12)); T.add(lipL);
+    }
+    // the rim instruments of the own seat: sloped panel in the recess, steel lip in front
     const slope = new THREE.Group(); slope.position.set(0, CT + 0.33, STRIP_Z); slope.rotation.x = STRIP_TILT; slope.add(instr.group); T.add(slope);
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(PANEL_W + 0.5, 0.16, 0.22), steel); lip.position.set(0, CT + 0.06, 14.12); T.add(lip);
   }
 
   // ----- the two bases and ruins -----
@@ -526,34 +542,19 @@ export function createRenderer(cv) {
   // ----- tablet: a real screen built onto the near edge of the table, facing the player -----
   // The tablet lives in the group TG (origin = table edge, level with the table top). The camera is fitted to the
   // hologram and table first; then TG is scaled so the tablet fills exactly the lower third of the picture.
-  const TW = 9.1, TH = 5.25, TAL = (26 * Math.PI) / 180; // screen size at scale 1, incline from horizontal
-  const SB = 3.6; // z of the screen's lower edge inside the tablet unit
-  const tabTop = { y: 0.05 + TH * Math.sin(TAL), z: SB - TH * Math.cos(TAL) };
-  const tabC = new THREE.Vector3(0, (0.05 + tabTop.y) / 2, (SB + tabTop.z) / 2);
-  const tabN = new THREE.Vector3(0, Math.cos(TAL), Math.sin(TAL)); // screen normal, points at the player
-  const tabRotX = -(Math.PI / 2 - TAL);
   const dark = new THREE.MeshStandardMaterial({ color: 0x151c22, metalness: 0.7, roughness: 0.45 }), grey = new THREE.MeshStandardMaterial({ color: 0x26323b, metalness: 0.6, roughness: 0.5 });
-  function makeTablet(accent, body = dark) { // one control tablet with its console, built onto the table; the same body is used for both seats
-    const g = new THREE.Group(), glow = new THREE.MeshBasicMaterial({ color: accent });
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(TW + 1.2, 1.0, 4.4), body); // console that grows out of the table
-    wing.position.set(0, -0.5, 1.6); g.add(wing);
-    const lip = new THREE.Mesh(new THREE.BoxGeometry(TW + 1.2, 0.06, 0.1), glow); lip.position.set(0, 0.02, 3.77); g.add(lip);
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(TW + 0.7, TH + 0.7, 0.35), body);
-    slab.position.copy(tabC).addScaledVector(tabN, -0.24); slab.rotation.x = tabRotX; g.add(slab);
-    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(TW + 0.7, TH + 0.7, 0.35)), new THREE.LineBasicMaterial({ color: accent }));
-    edge.position.copy(slab.position); edge.rotation.x = tabRotX; g.add(edge);
-    for (const s of [-1, 1]) { // struts from the console to the back of the screen
-      const sh = tabTop.y + 0.2, strut = new THREE.Mesh(new THREE.BoxGeometry(0.5, sh, 0.5), body);
-      strut.position.set(s * (TW / 2 + 0.15), -0.1 + sh / 2, tabTop.z - 0.5); g.add(strut);
-    }
+  function makeTablet(accent, body = dark) { // one control panel: a slab inclined towards the player; it lies in a pocket of the rim (the upper edge reaches the height of the hologram)
+    const g = new THREE.Group(), geo = new THREE.BoxGeometry(TW + 0.7, TH + 0.7, 0.35);
+    const slab = new THREE.Mesh(geo, body); slab.position.copy(tabC).addScaledVector(tabN, -0.24); slab.rotation.x = tabRotX; g.add(slab);
+    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: accent })); edge.position.copy(slab.position); edge.rotation.x = tabRotX; g.add(edge);
     g.scale.setScalar(TSC);
     return g;
   }
   const TG = makeTablet(new THREE.Color(0.3, 0.85, 1.0)); // my seat (near)
-  TG.position.set(0, CT, PZ);
+  TG.position.set(0, TYC, TZC);
   scene.add(TG);
   const TG2 = makeTablet(new THREE.Color(1.0, 0.35, 0.3), dark); // the opponent's seat (far): we look at the back of it
-  TG2.rotation.y = Math.PI; TG2.position.set(0, CT, -PZ);
+  TG2.rotation.y = Math.PI; TG2.position.set(0, TYC, -TZC);
   scene.add(TG2);
   const css = new CSS3DRenderer();
   css.domElement.id = 'css3d';
@@ -583,7 +584,7 @@ export function createRenderer(cv) {
   }
   let vw = 1, vh = 1, shake = 0;
   const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3(), _p = new THREE.Vector3();
-  const rc = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _v = new THREE.Vector3();
+  const rc = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -HGY), _v = new THREE.Vector3();
   const BAND_TOP = 0.86, BAND_BOTTOM = -0.96; // NDC heights the fixed room must fill
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const STRIP_PTS = [-1, 1].flatMap((sx) => [-1, 1].map((sd) => [sx * PANEL_W / 2, 0.33 - sd * (PANEL_D / 2) * Math.sin(STRIP_TILT), STRIP_Z + sd * (PANEL_D / 2) * Math.cos(STRIP_TILT)])); // corners of the instrument panel: x, height above the table top, z
@@ -591,10 +592,10 @@ export function createRenderer(cv) {
     camera.fov = FOV; camera.updateProjectionMatrix(); // fit at rest; place() applies the lens and head look per frame
     TG.updateMatrixWorld(true); TG2.updateMatrixWorld(true);
     const pts = [], sw = FX * 1.12, sz = Math.sqrt(RT * RT - sw * sw); // the table is round; at narrow windows its sides leave the picture, the part above the hologram width always stays
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) pts.push(V3(sx * FX * 1.05, 0.4, sy * FZ * 1.05)); // hologram footprint
-    for (const sy of [-1, 1]) { pts.push(V3(0, CT, sy * RT), V3(0, CT - 1.5, sy * RT), V3(sw, CT, sy * sz), V3(-sw, CT, sy * sz)); }
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) pts.push(V3(sx * FX * 1.05, HGY + 0.4, sy * FZ * 1.05)); // hologram footprint
+    for (const sy of [-1, 1]) { pts.push(V3(0, CT, sy * RT), V3(0, CT - 1.4, sy * RT), V3(sw, CT, sy * sz), V3(-sw, CT, sy * sz)); }
     for (const [x, y, z] of STRIP_PTS) pts.push(V3(x, CT + y, z));
-    for (const [x, y, z] of [[-TW / 2, tabTop.y + 0.4, tabTop.z], [TW / 2, tabTop.y + 0.4, tabTop.z]]) { pts.push(TG.localToWorld(V3(x, y, z)), TG2.localToWorld(V3(x, y, z))); } // tops of both screens
+    for (const sx of [-1, 1]) for (const k of [-1, 1]) { const lp = V3(sx * TW / 2, 0, 0).addScaledVector(tabU, k * TH / 2); pts.push(TG.localToWorld(lp.clone()), TG2.localToWorld(lp.clone())); } // corners of both screens
     const ce = Math.cos(TILT), se = Math.sin(TILT), tgt = new THREE.Vector3(0, -1.5, 2), cyT = (BAND_TOP + BAND_BOTTOM) / 2;
     let d = 60;
     for (let it = 0; it < 24; it++) {
@@ -608,9 +609,9 @@ export function createRenderer(cv) {
     camTgt.copy(tgt); camPos.set(tgt.x, tgt.y + d * se, tgt.z + d * ce);
     camera.position.copy(camPos); camera.lookAt(camTgt); camera.updateMatrixWorld(true);
     const px = (w) => { const v = w.clone().project(camera), r = cv.getBoundingClientRect(); return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height]; };
-    const l = px(TG.localToWorld(V3(-TW / 2, tabC.y, tabC.z))), rg = px(TG.localToWorld(V3(TW / 2, tabC.y, tabC.z)));
+    const l = px(TG.localToWorld(V3(-TW / 2, 0, 0))), rg = px(TG.localToWorld(V3(TW / 2, 0, 0)));
     { // resting rectangle of tablet and instrument panel in client pixels: the hover zoom reacts to the pointer being on or near it (independent of the current zoom)
-      const q = [V3(-TW / 2, 0.05, SB), V3(TW / 2, 0.05, SB), V3(-TW / 2, tabTop.y, tabTop.z), V3(TW / 2, tabTop.y, tabTop.z)].map((p) => px(TG.localToWorld(p))).concat(STRIP_PTS.map(([x, y, z]) => px(V3(x, CT + y + 0.3, z))));
+      const q = [-1, 1].flatMap((sx) => [-1, 1].map((k) => px(TG.localToWorld(V3(sx * TW / 2, 0, 0).addScaledVector(tabU, k * TH / 2))))).concat(STRIP_PTS.map(([x, y, z]) => px(V3(x, CT + y + 0.3, z))));
       look.rest = { L: Math.min(...q.map((p) => p[0])), R: Math.max(...q.map((p) => p[0])), T: Math.min(...q.map((p) => p[1])), B: Math.max(...q.map((p) => p[1])) };
     }
     return rg[0] - l[0]; // tablet width on screen in px
