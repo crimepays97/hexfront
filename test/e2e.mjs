@@ -282,6 +282,12 @@ try {
   await rp.waitForTimeout(400);
   const zc = await rp.evaluate(() => window.hexfront.camera());
   assert.ok(zc.zoom > 1.5 && zc.tilt === tilt0, "gezoomt, Kamera fest");
+  const n0 = await inField(rp), s0 = await rp.evaluate(() => window.hexfront.screen(560, 450));
+  await rp.mouse.move(zx, zy); await rp.mouse.down(); await rp.mouse.move(zx + 120, zy + 30, { steps: 6 }); await rp.mouse.up();
+  await rp.waitForTimeout(300);
+  const s1 = await rp.evaluate(() => window.hexfront.screen(560, 450));
+  assert.ok(Math.abs(s1[0] - s0[0] - 120) < 25 && s1[1] > s0[1] + 5, `verschoben um ${s1[0] - s0[0]},${s1[1] - s0[1]}`);
+  assert.equal(await inField(rp), n0, "Ziehen platziert nichts");
   await place(rp, 560, 450);
   const pz = await rp.evaluate(() => window.hexfront.view.ros[window.hexfront.seat].slice(-1)[0]);
   assert.ok(Math.abs(pz.x - 560) < 12 && Math.abs(pz.y - 450) < 12, `gezoomt platziert bei ${pz.x},${pz.y}`);

@@ -449,6 +449,11 @@ export function createRenderer(cv) {
   const cam = { yaw: 0, yawT: 0, tilt: TILT, tiltT: TILT, zoom: 1, px: 0, py: 0 };
   const zoomOff = new THREE.Vector2(); // shift of the content inside the hologram (island-local world units)
   let clipped = false;
+  function clampOff() { // keep the field covering the hologram: no empty space, no drifting away
+    const lx = (cam.zoom - 1) * 8 * 0.9, lz = (cam.zoom - 1) * 4.5 * 0.9;
+    zoomOff.set(Math.max(-lx, Math.min(lx, zoomOff.x)), Math.max(-lz, Math.min(lz, zoomOff.y)));
+    if (cam.zoom <= 1.001) zoomOff.set(0, 0);
+  }
   let vw = 1, vh = 1, shake = 0;
   const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3(), _p = new THREE.Vector3();
   const rc = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _v = new THREE.Vector3();
@@ -495,7 +500,13 @@ export function createRenderer(cv) {
     camera.lookAt(camTgt);
     const on = look.on && mode === 'wide';
     look.x += ((on ? look.mx : 0) - look.x) * 0.08; look.y += ((on ? look.my : 0) - look.y) * 0.08;
-    camera.rotateY(-look.x * 0.035); camera.rotateX(-look.y * 0.03); // right/up = look right/up
+    if (Math.abs(look.x) + Math.abs(look.y) > 1e-4) { // turn the head about the neck (a point behind the eyes): near things (tablet) move against far ones (table)
+      const neck = camera.position.clone().sub(camTgt).multiplyScalar(0.9).add(camTgt), up = new THREE.Vector3(0, 1, 0), rt = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+      const q = new THREE.Quaternion().setFromAxisAngle(up, -look.x * 0.035).multiply(new THREE.Quaternion().setFromAxisAngle(rt, -look.y * 0.04)); // right/up = look right/up
+      camera.position.sub(neck).applyQuaternion(q).add(neck);
+      camera.quaternion.premultiply(q);
+      camera.position.y += look.y * 1.3; camera.position.x += look.x * 0.6; // the head also moves: lower when looking up, higher when looking down
+    }
     camera.updateMatrixWorld(true);
   }
   function pick(cx, cy) { // client coordinates -> field x, y (or null when the ray misses the ground)
@@ -515,6 +526,17 @@ export function createRenderer(cv) {
     cam, ZMIN, ZMAX, pick, projC,
     setSeat,
     pxPerUnit(x, y, z = 0) { const a = projC(x, y, z), b = projC(x + 1, y, z); return Math.hypot(a[0] - b[0], a[1] - b[1]); },
+    panPx(dx, dy, cx, cy) { // drag the content inside the hologram by a pixel distance (no effect when not zoomed)
+      if (cam.zoom <= 1.001) return;
+      const r = cv.getBoundingClientRect(), a = new THREE.Vector3(), b = new THREE.Vector3();
+      for (const [v, ox, oy] of [[a, 0, 0], [b, dx, dy]]) {
+        rc.setFromCamera({ x: ((cx + ox - r.left) / r.width) * 2 - 1, y: -(((cy + oy - r.top) / r.height) * 2 - 1) }, camera);
+        if (!rc.ray.intersectPlane(plane, v)) return;
+        HG.worldToLocal(v);
+      }
+      zoomOff.x += b.x - a.x; zoomOff.y += b.z - a.z;
+      clampOff();
+    },
     zoomAt(cx, cy, f) { // zoom the content inside the hologram towards the cursor; table, tablet and camera stay
       const z0 = cam.zoom, z1 = Math.min(ZMAX, Math.max(ZMIN, z0 * f));
       if (z1 === z0) return;
@@ -526,13 +548,11 @@ export function createRenderer(cv) {
       if (Math.hypot(q.x, q.z) > Rw) q.multiplyScalar(Rw / Math.hypot(q.x, q.z));
       const px = (q.x - zoomOff.x) / z0, pz = (q.y === undefined ? 0 : (q.z - zoomOff.y) / z0); // content point under the cursor
       cam.zoom = z1;
-      const lx = (z1 - 1) * 8 * 0.9, lz = (z1 - 1) * 4.5 * 0.9; // keep the field covering the hologram
-      zoomOff.set(Math.max(-lx, Math.min(lx, q.x - px * z1)), Math.max(-lz, Math.min(lz, q.z - pz * z1)));
-      if (z1 === 1) zoomOff.set(0, 0);
+      zoomOff.set(q.x - px * z1, q.z - pz * z1);
+      clampOff();
     },
     zoomTo(z) { R.zoomAt(innerWidth / 2, innerHeight / 3, z / cam.zoom); },
     inHolo(x, y, z = 0) { const v = f2w(x, y, z); v.x = v.x * cam.zoom + zoomOff.x; v.z = v.z * cam.zoom + zoomOff.y; return Math.hypot(v.x, v.z) <= Rw * 0.985; },
-    panPx() {}, // panning is disabled on purpose: the pivot stays the board centre
     orbit(yaw) { cam.yawT = yaw; }, // only the hologram turns; the tilt of the view stays fixed
     reset(yaw) { cam.yawT = yaw; },
     snapYaw(y) { cam.yaw = cam.yawT = y; },
