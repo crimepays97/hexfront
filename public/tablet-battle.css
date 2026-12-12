@@ -37,6 +37,8 @@
 #bn .band{--ac:#e7d9b8;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 8px 6px;background:rgba(4,22,32,.96);border-top:1px solid #2cc4e6;border-bottom:3px solid var(--ac);transform:translateX(-105%);animation:bn-run var(--d,1.5s) linear both}
 #bn .band.win{--ac:#3b82f6}
 #bn .band.loss{--ac:#ef4444}
+#bn .band.bonus{--ac:#f5c542;background:rgba(48,36,4,.96);border-top-color:#f5c542}
+#bn .band.bonus .bt{color:#ffe28a;text-shadow:0 0 10px rgba(245,197,66,.7)}
 #bn .bt{font:700 24px/1 'Courier New',ui-monospace,monospace;color:#ffe9a8;text-transform:uppercase;text-shadow:0 2px 0 #000;animation:bn-track var(--d,1.5s) linear both}
 #bn .band.small .bt{font-size:18px}
 #bn .bs{font:12px 'Courier New',ui-monospace,monospace;color:#bff3ff;min-height:1.2em}

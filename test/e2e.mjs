@@ -160,7 +160,9 @@ try {
   await phase(b, "dep");
   await until(b, () => window.hexfront.view.rnd === 2);
   const [va, vb] = [await state(a), await state(b)];
-  assert.deepEqual(va.last, vb.last);
+  // only the winner is told about the victory bonus
+  assert.deepEqual({ ...va.last, bonus: null }, { ...vb.last, bonus: null });
+  assert.equal([va.last.bonus, vb.last.bonus].filter(Boolean).length, va.last.win === null ? 0 : 1);
   assert.deepEqual(va.hp, vb.hp);
   assert.deepEqual(va.ros, vb.ros);
   const survivorsServer = va.ros.map((r) => r.map((u) => u.id));
@@ -256,7 +258,14 @@ try {
   };
 
   await playRound();
-  assert.deepEqual(await banners(w), ["round1", "fight", "win", "round"].slice(0, (await w.evaluate(() => window.hexfront.view.phase)) === "over" ? 3 : 4));
+  if ((await w.evaluate(() => window.hexfront.view.phase)) !== "over") {
+    assert.deepEqual(await banners(w), ["round1", "fight", "win", "bonus", "round"]);
+    await w.waitForFunction(() => document.querySelector("#bn .band.bonus"), null, { timeout: 10_000 });
+    assert.match(await text(w, "#bn"), /Siegbonus \+12\.000 \$/i);
+    await w.waitForTimeout(1100); // it slides in first
+    await w.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/bonus.png" : "test-results/bonus.png" });
+    assert.equal((await state(l)).last.bonus, null);
+  }
   assert.deepEqual((await banners(l)).slice(0, 3), ["round1", "fight", "loss"]);
   step("Einblendungen: Kampf, Sieg (Gewinner), Niederlage (Verlierer), Runde");
 

@@ -80,6 +80,7 @@ function nextBanner(){const b=BQ.shift(),el=$('bn');if(!b){BON=false;el.textCont
 el.innerHTML=`<div class="band ${b.cls}${b.small?' small':''}" style="--d:${b.ms}ms"><div class="bt">${esc(b.title)}</div><div class="bs">${esc(b.sub||'')}</div></div>`;setTimeout(nextBanner,b.ms)}
 function roundBanners(v){const w=v.last.win;
 if(SEAT!==null){if(w===null)banner('draw','',tr('bDraw'),'',1500);else if(w===ME)banner('win','win',tr('bWin'),tr('bFoeHit')(v.last.n),1700);else banner('loss','loss',tr('bLoss'),tr('bMeHit')(v.last.n),1700)}
+if(v.last.bonus&&v.last.bonus.money>0)banner('bonus','bonus',tr('bonus')(money(v.last.bonus.money,LANG)),tr('bonusSub')(v.last.bonus.lost),2600);
 banner('round','',tr('round')(v.rnd),tr('bSup')(money(v.last.inc,LANG)),1500)}
 function finUi(){const on=SEAT!==null&&S.ph==='over'&&!FINX,el=$('fin');el.hidden=!on;if(!on)return;
 const won=!!SV&&SV.winner===ME,o=nameOf(OPP());el.firstElementChild.className='box '+(won?'win':'loss');

@@ -217,6 +217,17 @@ describe("rules", () => {
     expect(g.army[0].find((u) => u.id === id)!.empty).toBe(false);
   });
 
+  it("counts destroyed machines and their crews for the victory bonus", () => {
+    let g = run(rich(), 1, { type: "recruit", n: 2 }, { type: "buy", t: "mg" });
+    g = run(g, 1, { type: "place", id: g.army[1].at(-1)!.id, x: 1400, y: 300 });
+    g = ready(deploy(g, 0, 10));
+    g = run(run(g, 0, { type: "done", rnd: 1 }), 1, { type: "done", rnd: 1 });
+    expect(g.last?.win).toBe(0);
+    // the nest (50,000) and whichever of its two men did not make it (10,000 each)
+    const dead = 3 - g.army[1].length;
+    expect(g.last?.bonus).toEqual({ money: 0.2 * (50_000 + 10_000 * (dead - 1)), lost: dead });
+  });
+
   it("sells, repairs and limits the army", () => {
     let g = run(rich(), 0, { type: "recruit", n: 2 }, { type: "buy", t: "dro" });
     const id = g.army[0].at(-1)!.id;
@@ -257,7 +268,10 @@ describe("rules", () => {
     expect(g.rnd).toBe(2);
     expect(g.last?.win).toBe(0);
     expect(g.hp[1]).toBe(START_HP - 1 - field(g, 0).length);
-    expect(g.sup[0]).toBe(START_MONEY - 5 * 60_000 + income(1));
+    // the winner also gets a fifth of what the enemy lost: one soldier with an AK-47
+    expect(g.last?.bonus).toEqual({ money: 12_000, lost: 1 });
+    expect(view(g, 1).last?.bonus).toBeNull();
+    expect(g.sup[0]).toBe(START_MONEY - 5 * 60_000 + income(1) + 12_000);
     expect(run(g, 0, { type: "done", rnd: 1 })).toBe(g);
     // survivors from earlier rounds are visible to the enemy
     expect(view(g, 1).ros[0]).toHaveLength(field(g, 0).length);

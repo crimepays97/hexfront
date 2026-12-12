@@ -66,6 +66,12 @@ const MORE = {
   },
 };
 MORE.de.abandonedL = 'Verlassen';
+TEXT.de.bonus = (v) => `Siegbonus +${v}`;
+TEXT.de.bonusSub = (n) => `20 % vom Wert der gegnerischen Verluste (${n} ${n === 1 ? 'Einheit' : 'Einheiten'})`;
+TEXT.en.bonus = (v) => `Victory bonus +${v}`;
+TEXT.en.bonusSub = (n) => `20 % of the value of the enemy's losses (${n} ${n === 1 ? 'unit' : 'units'})`;
+TEXT.zh.bonus = (v) => `胜利奖励 +${v}`;
+TEXT.zh.bonusSub = (n) => `敌方损失价值的20%（${n}个单位）`;
 TEXT.de.needMen = (n) => `braucht ${n} unbewaffnete Soldaten`;
 TEXT.en.needMen = (n) => `needs ${n} unarmed soldiers`;
 TEXT.zh.needMen = (n) => `需要 ${n} 名无武器士兵`;

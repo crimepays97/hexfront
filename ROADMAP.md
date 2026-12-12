@@ -75,6 +75,7 @@ Stand: 12.12.2026. Spiel „Hexfront“ (Auto-Battler für zwei Spieler), Cloudf
 - [x] Kampfpanzer: ein Direkttreffer tötet Soldaten, 20 % Splash im kleinen Radius.
 - [x] Soundtrack (Entwurf 1) läuft in Schleife; Lautstärke für Musik und Effekte.
 - [x] Grafikoptionen für schwache GPUs: Auflösung 100/75/50 %, Schatten an/aus.
+- [x] Siegbonus: 20 % vom Wert aller gegnerischen Verluste, mit goldener Einblendung.
 
 ## Offen
 

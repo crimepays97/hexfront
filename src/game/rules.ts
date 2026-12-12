@@ -24,6 +24,8 @@ export const MAX_WORKERS = 50;
 /** Economy building (skill trees) and the air strike power-up. */
 export const ECO_COST = 500_000;
 export const STRIKE_COST = 1_500_000;
+/** The winner of a round gets this share of the value of everything the enemy lost in it. */
+export const WIN_BONUS = 0.2;
 export const START_HP = 100;
 /** Unit limits; they also keep the server-side battle simulation within its CPU budget. */
 export const MAX_SOLDIERS = 60;
@@ -101,6 +103,8 @@ export interface LastResult {
   n: number;
   /** Net income of each team. */
   inc: [number, number];
+  /** What the winner got for the enemy's losses, and how many units those were. */
+  bonus: { money: number; lost: number };
 }
 
 /** Everything a browser needs to animate a battle. */
@@ -702,12 +706,18 @@ function settle(army: Unit[], left: Survivor[]): Unit[] {
   });
 }
 
+/** Shop price of the weapon a soldier carried. */
+const weaponPrice = (kit?: string) => (kit ? WEAPONS[parseKit(kit)!.base].c : 0);
+
 function endBattle(g: Game): void {
   if (!g.pending) simulate(g);
   const left = g.pending!;
   const a = left[0].filter((s) => s.field && !s.empty).length;
   const b = left[1].filter((s) => s.field && !s.empty).length;
+  const before = g.army;
   g.army = [settle(g.army[0], left[0]), settle(g.army[1], left[1])];
+  // Whatever is missing after the battle was destroyed in it: soldiers, crews, machines, MG nests.
+  const lost = before.map((army, t) => army.filter((u) => !g.army[t].includes(u)));
   let win: Team | null = null;
   let n = 0;
   if (a && !b) {
@@ -720,11 +730,18 @@ function endBattle(g: Game): void {
     n = 1 + b;
   }
   const inc: [number, number] = [earnings(g, 0, g.rnd), earnings(g, 1, g.rnd)];
+  const bonus = { money: 0, lost: 0 };
+  if (win !== null) {
+    const dead = lost[1 - win];
+    bonus.lost = dead.length;
+    bonus.money = Math.round(WIN_BONUS * dead.reduce((sum, u) => sum + price(u.t) + weaponPrice(u.w), 0));
+    g.sup[win] += bonus.money;
+  }
   g.rnd++;
   for (const f of g.factory) if (f) f.made = 0;
   g.sup[0] += inc[0];
   g.sup[1] += inc[1];
-  g.last = { rnd: g.rnd - 1, win, n, inc };
+  g.last = { rnd: g.rnd - 1, win, n, inc, bonus };
   g.seed = null;
   g.speed = [false, false];
   g.pending = null;
@@ -769,7 +786,12 @@ export function view(g: Game, seat: Team | null, now = Date.now()) {
     speedVotes: g.phase === "bat" ? (g.speed ?? [false, false]).filter(Boolean).length : 0,
     speed: g.phase === "bat" && (g.speed ?? []).filter(Boolean).length === 2 ? 2 : 1,
     winner: g.winner,
-    last: g.last && { ...g.last, inc: seat === null ? income(g.last.rnd) : g.last.inc[seat] },
+    last: g.last && {
+      ...g.last,
+      inc: seat === null ? income(g.last.rnd) : g.last.inc[seat],
+      // shown to the winner only
+      bonus: seat === g.last.win ? g.last.bonus : null,
+    },
     // Both teams' workers: how the enemy's economy grows is no secret.
     workers: g.workers,
     eco: seat === null ? null : g.eco[seat],
