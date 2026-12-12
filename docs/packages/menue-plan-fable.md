@@ -70,6 +70,8 @@ Schwere: **A** = Spieler kauft falsch, verliert Geld oder kommt nicht weiter · 
 
 ## 2. Soll-Aufbau
 
+> Hinweis 12.12.2026: Diese Regel gilt nicht mehr, siehe `rekruten-modell-plan.md` (kein Kauf bucht Rekruten mit). Ursprünglicher Text:
+
 Eine Regel für alle Karten: **Vorhandenes wird benutzt, Fehlendes wird mitgekauft, der Preis auf der Karte ist die Summe.** Sie gilt heute schon für Besatzung und für Waffen aus dem Lager; mit E2 gilt sie auch für Soldaten ohne Waffe.
 
 Zahl oben rechts auf einer Karte heißt überall dasselbe: "davon habe ich so viele" (Kämpfer mit dieser Waffe, Rekruten, Arbeiter, Fahrzeuge dieser Art inklusive Feld).
@@ -173,8 +175,8 @@ Regeln für jedes Paket:
 | M12 | Das Tablet ist nie kleiner als lesbar. | `console.js`, `game.js` (nur `isFlat`), `tab-tech.css`, `tab-research.js` | M11 (E4 entschieden: Ja) |
 | M13 | Abnahme-Test: Preis = Abbuchung für jede Karte, Verlust-Liste. | `test/e2e.mjs` | M1 bis M11 |
 | M14 | (freigegeben, Ben 12.12.2026) Klick auf Hof-Soldat oder Parkplatz-Fahrzeug öffnet den passenden Reiter. | `game.js` | M10 |
-| M15 | (E2 entschieden: Ja, freigegeben) Rekruten zuerst benutzen, fehlende Soldaten am Lager-Chip mitkaufen. | `price.js`, `tab-personal.js`, `game.js`, `test/price.test.ts` | M5 |
-| M16 | (E3 entschieden: Ja, freigegeben) Ein Klick = ein Rückgängig-Schritt. | `src/game/rules.ts`, `test/rules.test.ts`, `price.js`, `game.js` | M15 |
+| M15 | **ersetzt durch rekruten-modell-plan.md (12.12.2026: kein Mitkaufen mehr)** (E2 entschieden: Ja, freigegeben) Rekruten zuerst benutzen, fehlende Soldaten am Lager-Chip mitkaufen. | `price.js`, `tab-personal.js`, `game.js`, `test/price.test.ts` | M5 |
+| M16 | **`crew:true` ersetzt durch rekruten-modell-plan.md, `kit` bleibt liegen, `buy` ohne Mitkaufen** (E3 entschieden: Ja, freigegeben) Ein Klick = ein Rückgängig-Schritt. | `src/game/rules.ts`, `test/rules.test.ts`, `price.js`, `game.js` | M15 |
 
 Reihenfolge: **M1 → M2, M3, M4, M8 (verschiedene Dateien, parallel möglich) → M5 → M6 · M7 · M9 → M10 → M11 → M12 → M13.** M15 ist freigegeben (E2: Ja) und folgt direkt auf M5, vor M6. M16 ist freigegeben (E3: Ja) und folgt auf M15; M14 ist freigegeben und folgt auf M11 (gleiche Datei `game.js`, darum nacheinander). M13 (Abnahme) läuft als letztes, nach M12, M14 und M16.
 

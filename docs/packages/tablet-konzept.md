@@ -48,7 +48,7 @@ Klicks ab Ruhezustand Aufstellung (Weitmodus, erster Reiter offen); **T** = Tabl
 | # | Funktion | Ist: Ort, Klickweg | Kosten | Neu: Ort, Klickweg |
 |---|---|---|---|---|
 | 1 | Soldat kaufen 1/5/10 | Rekrutieren > Soldaten, 1 T | nur Stück | PERSONAL, Karte "Soldat", Menge sticky, 1 T (+1 Menge) |
-| 2 | Soldat mit Waffe kaufen | 4 T über 2 Reiter | nein | PERSONAL, Karten "Soldat + AK/M-16/Schrot", 1 T |
+| 2 | Soldat mit Waffe kaufen | 4 T über 2 Reiter | nein | (seit 12.12.2026, Rekruten-Modell) PERSONAL: Rekrut kaufen, Waffenkarte kauft ins Lager, LAGER-Chip "→ Rekrut" gibt aus; Fahrzeuge nehmen ihre Besatzung aus freien Rekruten, nichts wird mitgekauft (`rekruten-modell-plan.md`) |
 | 3 | Unbewaffneten Soldaten verkaufen | Rekrutieren>Soldaten "Verk." / Waffen>Hof, 1 T | kein Erlös | PERSONAL, Hof-Chip "unbewaffnet", Knopf "-" mit Erlös, 1 T |
 | 4 | Arbeiter anwerben 1/5 | Rekrutieren > Arbeiter, 2 T | Stück | PERSONAL, Karte "Arbeiter", 1 T; Einkommen/Rest/Limit auf Karte |
 | 5 | Einnahmen nächste Runde sehen | Arbeiter-Pane, Kaserne-Menü | ja | PERSONAL-Kopfzeile "Nächste Einnahmen" (immer) |

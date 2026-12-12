@@ -55,7 +55,7 @@ async function order(page, tabId, action) {
   if (tabId === "bFac" && action.type === "eco" && !(await page.locator('[data-cat="fac:eco"].on').count())) await page.click('[data-cat="fac:eco"]');
   if (action.n > 1 && (await page.locator(`[data-qty="${action.n}"]`).count())) await page.click(`[data-qty="${action.n}"]`); // quantity picker x1/x5/x10: the buttons send n = quantity
   const before = JSON.stringify(await state(page));
-  // Buying weapons straight into the stock has no button any more (the cards buy a ready soldier); the server action stays.
+  // Weapons: the card also buys straight into the stock; the action is sent directly so the helper does not depend on the card layout.
   if (action.type === "weapons") await page.evaluate((a) => window.hexfront.send(a), action);
   else await page.click(`#shop [data-a='${JSON.stringify(action)}']`);
   await until(page, (s) => JSON.stringify(window.hexfront.view, (k, v) => (k === "ang" ? undefined : v)) !== s, before);
@@ -160,7 +160,8 @@ try {
   await a.fill(`#uholo input[data-name="${picked}"]`, "Kowalski");
   await a.press(`#uholo input[data-name="${picked}"]`, "Enter");
   await until(a, (id) => window.hexfront.view.callsigns[id] === "Kowalski", picked);
-  await a.click(`#uholo [data-a='${JSON.stringify({ type: "arm", w: "m16", id: picked })}']`);
+  assert.equal(await a.locator(`#uholo [data-a*='"type":"arm"']`).count(), 0, "Hologramm: kein Waffentausch mehr, bewaffnet wird im LAGER");
+  await order(a, "bUni", { type: "arm", w: "m16", n: 1 }); // the one way to arm: the stock chip hands the weapon to the free recruit
   await until(a, (id) => window.hexfront.state.sel?.id === id, picked);
   await clickField(a, 500, 700);
   assert.ok((await state(a)).ros[0].some((u) => u.id === picked && u.w === "m16"));
@@ -475,6 +476,12 @@ try {
     return /Mio|M$/.test(t) ? Math.round(parseFloat(t.replace(/Mio|M/, "").replace(".", "").replace(",", ".")) * 1e6) : parseInt(t.replace(/\./g, ""), 10);
   };
   const undoAll = async (p, want) => { for (let i = 0; i < 4 && (await money(p)) !== want; i++) { if (await p.locator("#kUndo[aria-disabled='true']").count()) break; const m0 = await money(p); await twin(p, "#kUndo"); await p.waitForTimeout(300); if ((await money(p)) === m0) await p.waitForTimeout(500); } };
+  // R6: without recruits every vehicle card is locked and names the missing recruits; nothing is bought along
+  await tab(ma, "bBld");
+  const veh0 = await ma.locator("#shop .kcard[data-veh]").evaluateAll((els) => els.map((e) => ({ off: e.disabled, t: e.innerText })));
+  assert.ok(veh0.length >= 6 && veh0.every((v) => v.off && /Rekr/.test(v.t)), "ohne Rekruten sind alle Fahrzeugkarten gesperrt: " + JSON.stringify(veh0));
+  await order(ma, "bUni", { type: "recruit", n: 10 });
+  const money0 = await money(ma);
   const priced = [];
   for (const tabId of ["bUni", "bBld"]) {
     await tab(ma, tabId);
@@ -506,12 +513,15 @@ try {
   assert.ok((await ma.locator("#incCv").count()) === 1, "Einnahmen stehen in der Konsole");
   // M10: Platzier-Streifen mit Abbrechen
   await tab(ma, "bUni");
-  await ma.locator("#shop [data-kit]").first().click();
+  await ma.locator("#shop .kcard[data-a*='\"type\":\"weapons\"']").first().click(); // a weapon card buys into the stock only
+  await until(ma, (m) => window.hexfront.view.sup < m, money0);
+  assert.equal(await ma.locator("#shop .p-lager [data-a*='\"type\":\"arm\"']").count() >= 1, true, "LAGER zeigt die Waffe zum Ausgeben");
+  await ma.locator("#shop .p-lager [data-a*='\"type\":\"arm\"']").first().click(); // issuing: the weapon goes to a free recruit, he hangs on the cursor
   await until(ma, () => !!window.hexfront.state.sel);
   assert.ok(await ma.locator("#place").isVisible(), "Platzier-Streifen sichtbar");
   await ma.locator("#place button").first().click();
   await until(ma, () => window.hexfront.state.sel === null);
-  await undoAll(ma, 1_000_000);
+  await undoAll(ma, money0);
   // B1: Fahrzeug-Zaehler zaehlt Parkplatz und Feld (2 MG-Nester -> 2/20)
   await tab(ma, "bBld");
   for (let i = 0; i < 2; i++) await ma.locator("#shop [data-a*='\"t\":\"mg\"']").first().click();

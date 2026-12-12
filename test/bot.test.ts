@@ -72,6 +72,14 @@ describe("easy bot", () => {
     return g;
   }
 
+  it("never buys a vehicle without its full crew and re-arms soldiers that fell back (R6: no refusal crew/noRecruit over whole matches)", () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const { g, stats } = playMatch(seed);
+      expect(g.phase).toBe("over");
+      expect(stats.rejectedBy.crew ?? 0).toBe(0);
+      expect(stats.rejectedBy.noRecruit ?? 0).toBe(0);
+    }
+  }, 180_000);
   it("is deterministic with a fixed seed", () => {
     const one = (s: number) => {
       const g = humanMatch(s, 1, () => {});
