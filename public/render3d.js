@@ -8,12 +8,14 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { UNITS as U, statsOf, W, H, Q, ART_FA } from './sim.js';
+import { createInstruments, PANEL_W, PANEL_D } from './instruments3d.js';
 import { buildWorker, WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } from './models3d.js';
 
 // The island has the shape of the field: a rounded rectangle, field plus a margin. Change W / H in sim.js and the island follows.
 const PAD = 90, OX = -BASE_DEPTH, OY = -PAD, GW = W + 2 * BASE_DEPTH, GH = H + 2 * PAD; // room for the building modules behind both bases // margin around the field (field units), ground texture size
 const HX = (GW / 2) * 0.01, HZ = (GH / 2) * 0.01; // island half sizes in world units (WS = 0.01)
 const RC = Math.min(HX, HZ) * 0.14; // corner radius
+let render3dLast = 0;
 function outline(sx = 1, n = 12) { // closed outline of the island as [x, z] points, counter-clockwise from above
   const o = [], x = HX * sx, z = HZ * sx, c = RC * sx;
   for (const [cx, cz, a0] of [[x - c, z - c, 0], [-x + c, z - c, 0.5], [-x + c, -z + c, 1], [x - c, -z + c, 1.5]])
@@ -27,12 +29,18 @@ function loft(pts, levels, jitter = 0, seed = 7) { // open band around the outli
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 const USC = 1; // scale of the unit bodies against the field (1 = real size; the field itself grew 1.5x in the rules, W and H in sim.js)
-const ZMIN = 1, ZMAX = 3, FOV = 28, SEATYAW = 0, TILT = 0.55; // CT: height of the table top / console top // K: size of island and table relative to the tablet // no zoom: the player sits at one fixed place
+const ZMIN = 0.5, ZMAX = 3, FOV = 28, SEATYAW = 0, TILT = 0.5; // CT: height of the table top / console top // K: size of island and table relative to the tablet // no zoom: the player sits at one fixed place
 // Fixed room: the table, the tablets and the camera never depend on the field. Only the hologram follows W / H and is scaled to fit the footprint.
-const FX = 9.3, FZ = 5.5; // half sizes of the hologram footprint on the table (world units)
-const K = Math.min(FX / HX, FZ / HZ), CT = -1.2; // hologram scale; height of the tablet bases (the hologram floats at the height of the tablets)
-const TSC = 0.9, PZ = 9.6; // fixed scale of the tablet units, z of the near and far tablet
-const CZ = PZ + 8.0; // z of the two seats
+const FX = 8.85, FZ = 6.23; // half sizes of the hologram footprint on the table (world units)
+const K = Math.min(FX / HX, FZ / HZ); // hologram scale
+// Table model (see the table block): y = 0 is the top of the frame and the height at which the hologram floats.
+const HGY = 0, FLOOR_Y = -2.2, EDGE_H = 0.35; // hologram height, floor of the trough, height of the vertical outer edge
+const SA = (27 * Math.PI) / 180, TANS = Math.tan(SA), CSA = Math.cos(SA), SSA = Math.sin(SA); // fall of the outer rim (the slope)
+const RI = 11.0, RF = RI + 0.2, RO = RI / 0.88; // proportions after Ben: trough 0.88 R, frame ring 0.06 R wide all around (R = RO), the flat part first, then a very flat bevel
+const SB = (4 * Math.PI) / 180, TANB = Math.tan(SB); // bevel of the ring (a few degrees only)
+const TW = 9.1, TH = 5.25, TSC = 0.205, TL = TH * TSC, IS = 0.192, FQ = 0.205; // table of 5 m = 12.5 units: screen 0.14 R wide and 0.08 R tall (about 35 x 20 cm), keys below it; FQ scales the frame details // screen size at scale 1, scale on the table, length of the screen down the slope
+const S_SCR = 2 * FQ * 0.4, S_STR0 = S_SCR + TL + 0.5 * FQ * 1.2, S_STR1 = S_STR0 + PANEL_D * IS, LS = S_STR1 + 0.45 * FQ * 1.2; // positions along the slope: screen, instrument panel, end of the slope
+const PW = (PANEL_W * IS) / 2 + 0.55 * FQ * 1.2; // half width of the podium at a seat (only the seats bulge out of the narrow ring)
 const HL = H / 2 / Q, BACK = (BASE_DEPTH - 30) / Q; // BACK: back line of a base
 
 
@@ -187,10 +195,10 @@ export function createRenderer(cv) {
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x010204, 70, 150);
   addSpace(scene);
-  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 1500);
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 1500);
   const holo = []; // holo materials that need the clock
   const HG = new THREE.Group(); // everything that belongs to the hologram turns as one; table, room and light stay fixed
-  scene.add(HG);
+  scene.add(HG); HG.position.y = HGY; // the hologram floats at the height of the upper edges of the tablets
   const ZG = new THREE.Group(); // field content (ground, bases, units): zooms and shifts INSIDE the round island, clipped to it
   HG.add(ZG);
   renderer.localClippingEnabled = true;
@@ -230,7 +238,7 @@ export function createRenderer(cv) {
   skirt.position.y = 0.3; holo.push(skirt.material);
   HG.add(skirt);
   { // glow below the island: the field's outline narrows towards the module in the middle and fades out; it is part of HG, so it turns with the hologram
-    const DG = (-(CT - 4.4 + 0.75)) / K, N = 6; // depth down to the emitter in hologram units
+    const DG = (HGY - FLOOR_Y - 0.04) / K, N = 6; // depth down to the emitter in hologram units
     for (let i = 0; i < N; i++) {
       const a = i / N, b = (i + 1) / N, sc = (u) => 1 - 0.88 * u, yy = (u) => -0.3 - (DG - 0.3) * u;
       const m = new THREE.Mesh(loft(outline(1, 10), [{ y: yy(a), s: sc(a) }, { y: yy(b), s: sc(b) }]), holoMat(0x35c9ff, 0.5 * Math.pow(1 - a, 1.4) + 0.05));
@@ -239,55 +247,82 @@ export function createRenderer(cv) {
     const em = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(outline(0.12, 10).map(([x, z]) => new THREE.Vector2(x, z)))), holoMat(0x7fe3ff, 0.3));
     em.rotation.x = -Math.PI / 2; em.position.y = -DG; holo.push(em.material); HG.add(em);
   }
-  { // no table: a hologram module low in the middle, three arms carry the tablets, the hologram floats above at tablet height
+  // ----- the holo table as a real model -----
+  // Profile (radius r, height y; y = 0 is the top of the frame, the height at which the field floats):
+  // sunken trough (floor at FLOOR_Y, dark wall) -> narrow flat ring at y = 0 -> wide outer rim that falls away outwards at SA (the slope) -> short vertical edge -> dark underside -> narrower socket.
+  // On the slope, at both seats, the surface is a true plane (a flat facet blended into the cone); the tablet screen and the instrument panel lie flush in that plane.
+  const instr = createInstruments();
+  const seatGroup = (far) => { // frame of the slope plane at a seat: local x across, y = normal of the slope, z down the slope (outwards); origin where the slope starts
+    const o = new THREE.Group(), g = new THREE.Group(); o.add(g); g.rotation.x = SA; o.position.set(0, 0, far ? -RF : RF); if (far) o.rotation.y = Math.PI; return { o, g };
+  };
+  const SEAT = seatGroup(false), SEAT2 = seatGroup(true);
+  const dark = new THREE.MeshStandardMaterial({ color: 0x151c22, metalness: 0.7, roughness: 0.45 }); // body of the tablets (also used below)
+  {
     const T = new THREE.Group(); scene.add(T);
-    const metalM = new THREE.MeshStandardMaterial({ color: 0x1b252d, metalness: 0.65, roughness: 0.42 }), darkM = new THREE.MeshStandardMaterial({ color: 0x0f161c, metalness: 0.6, roughness: 0.5 });
-    const edgeC = new THREE.LineBasicMaterial({ color: new THREE.Color(0.16, 0.5, 0.66) });
-    const FL = CT - 6.6, HY = CT - 4.4, HT = 1.5; // floor, height of the module head, its thickness
-    const cyl = (r0, r1, h, y, m, seg = 8) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg), m); o.rotation.y = Math.PI / 8; o.position.y = y; T.add(o); return o; };
-    cyl(3.4, 3.8, 0.4, FL + 0.2, darkM); // foot
-    cyl(0.9, 1.3, HY - HT / 2 - FL - 0.4, (HY - HT / 2 + FL + 0.4) / 2, darkM); // column
-    const head = cyl(4.2, 3.7, HT, HY, metalM); // module head
-    const hl = new THREE.LineSegments(new THREE.EdgesGeometry(head.geometry), edgeC); hl.rotation.y = head.rotation.y; hl.position.copy(head.position); T.add(hl);
-    const topY = HY + HT / 2; // emitter on top: ring and a dark glass disc
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.04, 6, 64), new THREE.MeshBasicMaterial({ color: lineC })); ring.rotation.x = Math.PI / 2; ring.position.y = topY + 0.02; T.add(ring);
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(2.55, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.01, 0.06, 0.09) })); disc.rotation.x = -Math.PI / 2; disc.position.y = topY + 0.015; T.add(disc);
-    const arm = (a, b, w = 1.5, h = 0.7) => { // a bar from a to b
-      const d = new THREE.Vector3().subVectors(b, a), o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d.length()), metalM);
-      o.position.copy(a).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.clone().normalize()); T.add(o);
-      const l = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry), edgeC); l.position.copy(o.position); l.quaternion.copy(o.quaternion); T.add(l);
+    const mk = (n) => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
+    const tex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+    const rnd = seeded(77), TAU = Math.PI * 2, sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    // height of the top surface: the narrow ring bevels off by a few degrees; at the seats (|x| < PW) the plane of the slope cuts through it (podium)
+    const yTop = (x, z) => { const r = Math.hypot(x, z), az = Math.abs(z), w = 1 - sstep(PW, PW + 0.3, Math.abs(x)); return -TANB * Math.max(0, r - RF) * (1 - w) - TANS * Math.max(0, az - RF) * w - 0.06 * w; }; // the sheet lies below the podium top, which is drawn separately
+    // --- geometry of the top surface (ring + slope) as one sheet, planar uv ---
+    const NA = 384, NS = 8, rs = [RI, (RI + RF) / 2, RF];
+    for (let j = 1; j <= NS; j++) rs.push(RF + ((RO - RF) * j) / NS);
+    const pos = [], uv = [], idx = [], edge = [];
+    rs.forEach((r) => { for (let i = 0; i < NA; i++) { const a = (i / NA) * TAU, x = Math.cos(a) * r, z = Math.sin(a) * r, y = yTop(x, z); pos.push(x, y, z); uv.push((x / RO + 1) / 2, (-z / RO + 1) / 2); } });
+    for (let j = 0; j < rs.length - 1; j++) for (let i = 0; i < NA; i++) { const a = j * NA + i, b = j * NA + ((i + 1) % NA), c = a + NA, d = b + NA; idx.push(a, b, c, b, d, c); }
+    const topG = new THREE.BufferGeometry(); topG.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); topG.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); topG.setIndex(idx); topG.computeVertexNormals();
+        const rimM = new THREE.MeshStandardMaterial({ color: 0x77828d, metalness: 0.45, roughness: 0.5, side: THREE.DoubleSide }); // one plain steel grey, no pattern
+    T.add(new THREE.Mesh(topG, rimM));
+    const steel = new THREE.MeshStandardMaterial({ color: 0x4a5560, metalness: 0.5, roughness: 0.45, side: THREE.DoubleSide }), darkM = new THREE.MeshStandardMaterial({ color: 0x0f161c, metalness: 0.5, roughness: 0.55, side: THREE.DoubleSide });
+    const glowC = new THREE.Color(0.2, 0.62, 0.85);
+    const tor = (r, y, w, c) => { const t = new THREE.Mesh(new THREE.TorusGeometry(r, w, 5, 160), new THREE.MeshBasicMaterial({ color: c })); t.rotation.x = Math.PI / 2; t.position.y = y; T.add(t); return t; };
+    // vertical outer edge (follows the facet heights), underside, socket
+    const yMin = -TANB * (RO - RF); const eg = [], ep = [];
+    for (let i = 0; i < NA; i++) { const a = (i / NA) * TAU, x = Math.cos(a) * RO, z = Math.sin(a) * RO; edge.push([x, yTop(x, z), z]); }
+    const YB = yMin - EDGE_H;
+    edge.forEach(([x, y, z]) => { ep.push(x, y, z, x, YB, z); });
+    for (let i = 0; i < NA; i++) { const a = i * 2, b = ((i + 1) % NA) * 2; if (Math.abs(ep[a * 3]) < PW + 0.3 && Math.abs(ep[b * 3]) < PW + 0.3) continue; eg.push(a, a + 1, b, b, a + 1, b + 1); } // no wall where a podium sits
+    const wallG = new THREE.BufferGeometry(); wallG.setAttribute('position', new THREE.Float32BufferAttribute(ep, 3)); wallG.setIndex(eg); wallG.computeVertexNormals();
+    T.add(new THREE.Mesh(wallG, steel));
+    // no underside: the table is only seen from above, and a plate at the height of the rim would cut through the seat podiums
+    const sock = new THREE.Mesh(new THREE.CylinderGeometry(RO * 0.38, RO * 0.46, 3.0, 64), steel); sock.position.y = FLOOR_Y - 1.5; T.add(sock);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(RO * 0.55, RO * 0.6, 0.5, 64), steel); foot.position.y = FLOOR_Y - 3.25; T.add(foot);
+    // podium at a seat: wedge in the plane of the slope, tablet and keys lie flush on it
+    const podium = (far) => {
+      const ze = RF + LS * CSA, ye = -LS * SSA, sh = new THREE.Shape();
+      sh.moveTo(RF, -0.04); sh.lineTo(ze, ye - 0.04); sh.lineTo(ze, ye - 0.5); sh.lineTo(RF, YB); sh.lineTo(RF - 0.6, YB); sh.lineTo(RF - 0.6, -0.04); sh.closePath();
+      const pm = steel.clone(); pm.color.set(0x77828d); 
+      const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 2 * PW, bevelEnabled: false }), pm);
+      m.rotation.y = -Math.PI / 2; m.position.x = PW; if (far) { const gr = new THREE.Group(); gr.add(m); gr.rotation.y = Math.PI; T.add(gr); } else T.add(m);
     };
-    const under = CT - 0.6;
-    arm(new THREE.Vector3(0, HY, 3.2), new THREE.Vector3(0, under, PZ + 1.8)); // arm to my tablet
-    arm(new THREE.Vector3(0, HY, -3.2), new THREE.Vector3(0, under, -(PZ + 1.8))); // arm to the opponent's tablet
-    { // round landing platform floating in space (Republic landing-pad look): cream duracrete panels, blue ring, orange accents; wide enough to stand beside the controls
-      const PR = 23, tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-      const groundTex = tex(1024, 1024, (x, w, h) => {
-        const cx = w / 2, cy = h / 2, ur = w / 2, rnd = seeded(41), ring = (r0, r1, col) => { x.fillStyle = col; x.beginPath(); x.arc(cx, cy, ur * r1, 0, 7); x.arc(cx, cy, ur * r0, 0, 7, true); x.fill(); };
-        x.fillStyle = '#b4ae9c'; x.fillRect(0, 0, w, h);
-        ring(0, 0.50, '#aaa592'); ring(0.50, 0.58, '#7c8794'); // inner plates, a grey band
-        ring(0.58, 0.64, '#c4bea9'); ring(0.64, 0.80, '#b4ae9c'); // cream rings
-        ring(0.80, 0.805, '#e0792f'); ring(0.805, 0.93, '#34496a'); ring(0.93, 0.935, '#e0792f'); // orange lines around a Republic-blue ring
-        ring(0.935, 1.0, '#c9c3ae');
-        x.strokeStyle = 'rgba(60,62,60,0.55)'; x.lineWidth = 2.5; // panel seams
-        for (let k = 0; k < 16; k++) { const an = (k / 16) * 6.283; x.beginPath(); x.moveTo(cx + Math.cos(an) * ur * 0.58, cy + Math.sin(an) * ur * 0.58); x.lineTo(cx + Math.cos(an) * ur * 0.80, cy + Math.sin(an) * ur * 0.80); x.stroke(); }
-        for (let k = 0; k < 8; k++) { const an = (k / 8) * 6.283; x.beginPath(); x.moveTo(cx + Math.cos(an) * ur * 0.2, cy + Math.sin(an) * ur * 0.2); x.lineTo(cx + Math.cos(an) * ur * 0.58, cy + Math.sin(an) * ur * 0.58); x.stroke(); }
-        for (const rad of [0.2, 0.58]) { x.beginPath(); x.arc(cx, cy, ur * rad, 0, 7); x.stroke(); }
-        x.fillStyle = 'rgba(235,240,245,0.9)'; // white chevrons on the blue ring
-        for (let k = 0; k < 24; k++) { const an = (k / 24) * 6.283, rr = ur * 0.868; x.save(); x.translate(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr); x.rotate(an); x.beginPath(); x.moveTo(-9, -14); x.lineTo(9, 0); x.lineTo(-9, 14); x.lineTo(-3, 0); x.closePath(); x.fill(); x.restore(); }
-        for (let i = 0; i < 2600; i++) { x.fillStyle = 'rgba(70,64,50,' + (0.03 + rnd() * 0.05) + ')'; x.fillRect(rnd() * w, rnd() * h, 3 + rnd() * 9, 2 + rnd() * 5); } // a little wear
-      });
-      const sideTex = tex(1024, 96, (x, w, h) => { x.fillStyle = '#c9c3ae'; x.fillRect(0, 0, w, h); x.fillStyle = '#34496a'; x.fillRect(0, 30, w, 34); x.fillStyle = '#e0792f'; x.fillRect(0, 26, w, 4); x.fillRect(0, 64, w, 4); x.fillStyle = '#767a80'; x.fillRect(0, 78, w, 18); x.fillStyle = 'rgba(40,40,40,0.5)'; for (let k = 0; k < 32; k++) x.fillRect(k * 32, 0, 3, h); });
-      const topM = new THREE.MeshStandardMaterial({ map: groundTex, color: 0x6c6c72, metalness: 0.05, roughness: 0.9 }), sideM = new THREE.MeshStandardMaterial({ map: sideTex, color: 0x6c6c72, metalness: 0.1, roughness: 0.8 }); // darkened to sit in the night setting
-      const hullM = new THREE.MeshStandardMaterial({ color: 0x252d38, metalness: 0.5, roughness: 0.6 }), bluGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 0.7, 0.95) }), orGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.5, 0.2) });
-      const slab = new THREE.Mesh(new THREE.CylinderGeometry(PR, PR, 1.5, 96), [sideM, topM, hullM]); slab.position.y = FL - 0.75; T.add(slab);
-      let yy = FL - 1.5; // stepped hull with thrusters beneath
-      for (const [r0, r1, hh] of [[PR * 0.92, PR * 0.7, 1.2], [PR * 0.7, PR * 0.5, 1.4], [PR * 0.5, PR * 0.3, 1.6]]) { const st = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, hh, 64), hullM); st.position.y = yy - hh / 2; T.add(st); const gl = new THREE.Mesh(new THREE.TorusGeometry(r0, 0.07, 6, 120), bluGlow); gl.rotation.x = Math.PI / 2; gl.position.y = yy - 0.06; T.add(gl); yy -= hh; }
-      for (let k = 0; k < 4; k++) { const an = (k / 4) * 6.283 + 0.785, nz = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 1.6, 20), hullM); nz.position.set(Math.cos(an) * PR * 0.62, FL - 1.5 - 0.2 - 0.8, Math.sin(an) * PR * 0.62); T.add(nz);
-        const fl = new THREE.Mesh(new THREE.CircleGeometry(0.95, 24), bluGlow); fl.rotation.x = Math.PI / 2; fl.position.set(nz.position.x, nz.position.y - 0.81, nz.position.z); T.add(fl); }
-      for (let k = 0; k < 8; k++) { const an = (k / 8) * 6.283 + 0.39, py = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.9, 1.0), sideM); py.position.set(Math.cos(an) * (PR - 0.2), FL + 0.45, Math.sin(an) * (PR - 0.2)); py.rotation.y = -an; T.add(py);
-        const lt = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.4), orGlow); lt.position.set(Math.cos(an) * (PR - 0.2), FL + 0.93, Math.sin(an) * (PR - 0.2)); lt.rotation.y = -an; T.add(lt); } // eight pylons with orange lights on the rim
-    }
+    podium(false); podium(true);
+    // trough: dark wall and floor with the glowing plate
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(RI, RI, -FLOOR_Y, 128, 1, true), new THREE.MeshStandardMaterial({ color: 0x0c1217, metalness: 0.5, roughness: 0.5, side: THREE.DoubleSide })); wall.position.y = FLOOR_Y / 2; T.add(wall);
+    const pc = mk(1024), pe = mk(1024), pg = pc.getContext('2d'), pex = pe.getContext('2d'), pc0 = 512, pp = (r) => (r * pc0) / RI;
+    pg.fillStyle = '#0a1b27'; pg.fillRect(0, 0, 1024, 1024); pex.fillStyle = '#000'; pex.fillRect(0, 0, 1024, 1024);
+    { const gr = pex.createRadialGradient(pc0, pc0, 0, pc0, pc0, pc0); gr.addColorStop(0, 'rgba(18,110,176,.62)'); gr.addColorStop(0.7, 'rgba(14,92,150,.55)'); gr.addColorStop(1, 'rgba(10,72,120,.7)'); pex.fillStyle = gr; pex.fillRect(0, 0, 1024, 1024); }
+    pex.strokeStyle = 'rgba(70,190,255,.30)'; pex.lineWidth = 2;
+    for (let v = -RI; v <= RI; v += 1.2) { pex.beginPath(); pex.moveTo(pc0 + pp(v), 0); pex.lineTo(pc0 + pp(v), 1024); pex.moveTo(0, pc0 + pp(v)); pex.lineTo(1024, pc0 + pp(v)); pex.stroke(); }
+    for (const r of [3.0, 6.0, 9.0]) { pex.strokeStyle = 'rgba(90,205,255,.32)'; pex.beginPath(); pex.arc(pc0, pc0, pp(r), 0, TAU); pex.stroke(); }
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(RI, 96), new THREE.MeshStandardMaterial({ map: tex(pc), emissiveMap: tex(pe), emissive: 0xffffff, metalness: 0.2, roughness: 0.7 })); floor.rotation.x = -Math.PI / 2; floor.position.y = FLOOR_Y; T.add(floor);
+    // ----- seats: everything lies in the plane of the slope -----
+    const frameM = new THREE.MeshStandardMaterial({ color: 0x2a343d, metalness: 0.6, roughness: 0.4 }), SW = TW * TSC;
+    const seatParts = (g2, accent, withStrip) => {
+      const sc = S_SCR + TL / 2, ac = new THREE.MeshBasicMaterial({ color: accent }), m = 0.25 * FQ, fw = 0.28 * FQ; // m: margin of the bed around the screen, fw: frame width
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(SW + 2 * m, TL + 2 * m), new THREE.MeshStandardMaterial({ color: 0x05090c, metalness: 0.3, roughness: 0.7 })); back.rotation.x = -Math.PI / 2; back.position.set(0, 0.012 * FQ, sc); g2.add(back); // dark bed of the screen
+      const fb = (w, d, x, z, y = 0.05 * FQ, h = 0.1 * FQ, mt = frameM) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mt); o.position.set(x, y, z); g2.add(o); return o; };
+      fb(SW + 2 * m + 2 * fw, fw, 0, S_SCR - m - fw / 2); fb(SW + 2 * m + 2 * fw, fw, 0, S_SCR + TL + m + fw / 2); fb(fw, TL + 2 * m, -(SW / 2 + m + fw / 2), sc); fb(fw, TL + 2 * m, SW / 2 + m + fw / 2, sc);
+      const line = (w, d, x, z) => fb(w, d, x, z, 0.108 * FQ, 0.012 * FQ, ac), lw = 0.05 * FQ;
+      line(SW + 2 * m, lw, 0, S_SCR - m); line(SW + 2 * m, lw, 0, S_SCR + TL + m); line(lw, TL + 2 * m, -(SW / 2 + m), sc); line(lw, TL + 2 * m, SW / 2 + m, sc);
+      if (withStrip) { // frame around the instrument panel
+        const pz = (S_STR0 + S_STR1) / 2, pw = (PANEL_W * IS) / 2 + 0.2 * FQ, PD = PANEL_D * IS, t = 0.2 * FQ;
+        fb(2 * pw + 2 * t, t, 0, S_STR0 - t); fb(2 * pw + 2 * t, t, 0, S_STR1 + t); fb(t, PD + 2 * t, -(pw + t / 2), pz); fb(t, PD + 2 * t, pw + t / 2, pz);
+      }
+    };
+    seatParts(SEAT.g, new THREE.Color(0.3, 0.85, 1.0), true); seatParts(SEAT2.g, new THREE.Color(1.0, 0.35, 0.3), false);
+    SEAT.g.add(instr.group); instr.group.position.set(0, 0, (S_STR0 + S_STR1) / 2); instr.group.scale.setScalar(IS);
+    scene.add(SEAT.o, SEAT2.o);
+    T.userData.R = { YB };
   }
 
   // ----- the two bases and ruins -----
@@ -523,46 +558,16 @@ export function createRenderer(cv) {
     }
   }
 
-  // ----- tablet: a real screen built onto the near edge of the table, facing the player -----
-  // The tablet lives in the group TG (origin = table edge, level with the table top). The camera is fitted to the
-  // hologram and table first; then TG is scaled so the tablet fills exactly the lower third of the picture.
-  const TW = 9.1, TH = 5.25, TAL = (26 * Math.PI) / 180; // screen size at scale 1, incline from horizontal
-  const SB = 3.6; // z of the screen's lower edge inside the tablet unit
-  const tabTop = { y: 0.05 + TH * Math.sin(TAL), z: SB - TH * Math.cos(TAL) };
-  const tabC = new THREE.Vector3(0, (0.05 + tabTop.y) / 2, (SB + tabTop.z) / 2);
-  const tabN = new THREE.Vector3(0, Math.cos(TAL), Math.sin(TAL)); // screen normal, points at the player
-  const tabRotX = -(Math.PI / 2 - TAL);
-  const dark = new THREE.MeshStandardMaterial({ color: 0x151c22, metalness: 0.7, roughness: 0.45 }), grey = new THREE.MeshStandardMaterial({ color: 0x26323b, metalness: 0.6, roughness: 0.5 });
-  function makeTablet(accent, body = dark) { // one control tablet with its console, built onto the table; the same body is used for both seats
-    const g = new THREE.Group(), glow = new THREE.MeshBasicMaterial({ color: accent });
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(TW + 1.2, 1.0, 5.2), body); // console that grows out of the table
-    wing.position.set(0, -0.5, 2.0); g.add(wing);
-    const lip = new THREE.Mesh(new THREE.BoxGeometry(TW + 1.2, 0.06, 0.1), glow); lip.position.set(0, 0.02, 4.55); g.add(lip);
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(TW + 0.7, TH + 0.7, 0.35), body);
-    slab.position.copy(tabC).addScaledVector(tabN, -0.24); slab.rotation.x = tabRotX; g.add(slab);
-    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(TW + 0.7, TH + 0.7, 0.35)), new THREE.LineBasicMaterial({ color: accent }));
-    edge.position.copy(slab.position); edge.rotation.x = tabRotX; g.add(edge);
-    for (const s of [-1, 1]) { // struts from the console to the back of the screen
-      const sh = tabTop.y + 0.2, strut = new THREE.Mesh(new THREE.BoxGeometry(0.5, sh, 0.5), body);
-      strut.position.set(s * (TW / 2 + 0.15), -0.1 + sh / 2, tabTop.z - 0.5); g.add(strut);
-    }
-    g.scale.setScalar(TSC);
-    return g;
-  }
-  const TG = makeTablet(new THREE.Color(0.3, 0.85, 1.0)); // my seat (near)
-  TG.position.set(0, CT, PZ);
-  scene.add(TG);
-  const TG2 = makeTablet(new THREE.Color(1.0, 0.35, 0.3), dark); // the opponent's seat (far): we look at the back of it
-  TG2.rotation.y = Math.PI; TG2.position.set(0, CT, -PZ);
-  scene.add(TG2);
+  // ----- tablet: a real screen lying flush in the plane of the slope at the seat; TG / TG2 are the inclined seat frames (x across, y = slope normal, z down the slope) -----
+  const TG = SEAT.g, TG2 = SEAT2.g;
   const css = new CSS3DRenderer();
   css.domElement.id = 'css3d';
   css.domElement.style.cssText = 'position:fixed;inset:0;overflow:hidden;pointer-events:none';
   cv.parentNode.insertBefore(css.domElement, cv.nextSibling);
   const tabletEl = document.getElementById('tablet');
   const tabletObj = new CSS3DObject(tabletEl);
-  tabletObj.scale.setScalar(TW / 520); // the tablet is 520 css px wide by design (TG itself is scaled by TSC)
-  tabletObj.position.copy(tabC).addScaledVector(tabN, 0.02); tabletObj.rotation.x = tabRotX;
+  tabletObj.scale.setScalar((TW * TSC) / 520); // the tablet is 520 css px wide by design
+  tabletObj.position.set(0, 0.03 * FQ, S_SCR + TL / 2); tabletObj.rotation.x = -Math.PI / 2; // lies in the slope plane, its top edge towards the field
   let mode = 'none';
   function setMode(m) {
     if (m === mode) return;
@@ -575,7 +580,7 @@ export function createRenderer(cv) {
   const aim = { x: 0, y: 0, tx: 0, ty: 0 }; // lens aim in radians (right / down positive): the zoomed view is steered like binoculars
   const zoomOff = new THREE.Vector2(); // shift of the content inside the hologram (island-local world units)
   let clipped = false;
-  function clampAim() { const l = (cam.zoom - 1) * 0.2; aim.tx = Math.max(-l, Math.min(l, aim.tx)); aim.ty = Math.max(-l, Math.min(l, aim.ty)); }
+  function clampAim() { const l = Math.max(0, (cam.zoom - 1) * 0.4); aim.tx = Math.max(-l, Math.min(l, aim.tx)); aim.ty = Math.max(-l, Math.min(l, aim.ty)); }
   function clampOff() { // keep the field covering the hologram: no empty space, no drifting away
     const lx = (cam.zoom - 1) * (W * WS / 2) * 0.9, lz = (cam.zoom - 1) * (H * WS / 2) * 0.9;
     zoomOff.set(Math.max(-lx, Math.min(lx, zoomOff.x)), Math.max(-lz, Math.min(lz, zoomOff.y)));
@@ -583,53 +588,86 @@ export function createRenderer(cv) {
   }
   let vw = 1, vh = 1, shake = 0;
   const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3(), _p = new THREE.Vector3();
-  const rc = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _v = new THREE.Vector3();
-  const BAND_TOP = 0.92, BAND_BOTTOM = -0.96; // NDC heights the fixed room must fill
-  function fitWide() { // depends only on constants of the room, never on the field size
-    camera.fov = FOV; camera.updateProjectionMatrix(); // fit at rest; place() applies the lens and head look per frame
-    TG.updateMatrixWorld(true); TG2.updateMatrixWorld(true);
+  const rc = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -HGY), _v = new THREE.Vector3();
+  const BAND_TOP = 0.93, BAND_BOTTOM = -0.88; // NDC heights the fixed room must fill
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const slopeW = (x, y, zs) => TG.localToWorld(V3(x, y, zs)); // point in the slope frame of the own seat -> world
+  const STRIP_PTS = [-1, 1].flatMap((sx) => [S_STR0, S_STR1].map((zs) => [sx * PANEL_W * IS / 2, 0.15, zs])); // corners of the instrument panel in the slope frame
+  function fitWide() { // the player sits at his rim: the eye is low and close above his own podium, the view runs flat over the hologram to the opponent (strong perspective); the wheel zooms out to the whole trough
+    camera.fov = FOV; camera.updateProjectionMatrix();
+    TG.updateMatrixWorld(true);
+    const asp = camera.aspect, deg = Math.PI / 180, nar = Math.max(1, 1.78 / asp); // narrower windows: further away and steeper, the podium stays in the picture
+    const tp = TG.localToWorld(V3(0, 0, S_SCR + TL / 2)); // centre of the own tablet screen
+    let D = 9.6 * Math.pow(nar, 0.9), el = (28 + Math.max(0, 1.78 - asp) * 10) * deg; // distance eye - tablet, elevation of the eye above the tablet
+    const ndcT = -0.52 - Math.min(0.22, (nar - 1) * 0.3), dn = Math.atan(-ndcT * Math.tan((FOV * deg) / 2)); // the tablet sits in the lower third
+    const corners = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => V3(sx * HX * K * 0.99, HGY + 0.7, sz * H * WS * K / 2))); // the four corners of the field incl. the height of the bases
+    const setCam = () => {
+      const tl = el - dn; // downward tilt of the view
+      camPos.set(tp.x, tp.y + D * Math.sin(el), tp.z + D * Math.cos(el));
+      camTgt.set(camPos.x, camPos.y - 30 * Math.sin(tl), camPos.z - 30 * Math.cos(tl));
+      camera.position.copy(camPos); camera.lookAt(camTgt); camera.updateMatrixWorld(true);
+    };
+    setCam();
+    for (let it = 0; it < 80; it++) { // the whole field must lie in the picture at rest (2 % margin): move away and up until all four corners fit
+      if (corners.every((c) => { _p.copy(c).project(camera); return Math.abs(_p.x) <= 0.98 && _p.y <= 0.98 && _p.y >= -0.98; })) break;
+      D *= 1.025; el = Math.min(el + 0.25 * deg, 62 * deg); setCam();
+    }
+    const px = (w) => { const v = w.clone().project(camera), r = cv.getBoundingClientRect(); return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height]; };
+    const l = px(slopeW(-TW * TSC / 2, 0, S_SCR + TL / 2)), rg = px(slopeW(TW * TSC / 2, 0, S_SCR + TL / 2));
+    { // resting rectangle of the control area (tablet + keys + money, plus a margin) in client px and the lens target of the hover glide
+      const q = [-1, 1].flatMap((sx) => [S_SCR - 0.1, S_STR1 + 0.1].map((zs) => px(slopeW(sx * Math.max(PANEL_W * IS / 2, TW * TSC / 2), 0.05, zs)))), M = 50, r = cv.getBoundingClientRect();
+      const L0 = Math.min(...q.map((p) => p[0])) - M, R0 = Math.max(...q.map((p) => p[0])) + M, T0 = Math.min(...q.map((p) => p[1])) - M, B0 = Math.max(...q.map((p) => p[1])) + M;
+      look.rest = { L: L0, R: R0, T: T0, B: B0, nx: (((L0 + R0) / 2 - r.left) / r.width) * 2 - 1, ny: (((T0 + B0) / 2 - r.top) / r.height) * 2 - 1 };
+      look.zh = Math.max(1.05, Math.min(2.2, 500 * (r.width / 1600) / Math.max(1, rg[0] - l[0]))); // the same section every time: the tablet about 500 px wide at 1600 px window width
+    }
+    return rg[0] - l[0]; // tablet width on screen in px
+  }
+  function fitFlat() { // narrow or tall windows: the tablet sits in the page below the picture; fit field and the far part of the table into the space above it
+    camera.fov = FOV; camera.updateProjectionMatrix();
+    const tb = document.getElementById('tablet'), top = tb && tb.offsetParent !== null ? tb.getBoundingClientRect().top : vh * 0.62;
+    const yTop = 1 - (2 * 64) / vh, yBot = Math.max(-0.5, 1 - (2 * Math.min(top, vh * 0.8)) / vh + 0.06); // below the HUD, above the tablet
     const pts = [];
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) pts.push(new THREE.Vector3(sx * FX * 1.05, 0.4, sz * FZ * 1.05)); // hologram footprint
-    for (const [x, y, z] of [[-TW / 2 - 0.6, -1, 4.7], [TW / 2 + 0.6, -1, 4.7], [-TW / 2, tabTop.y + 0.4, tabTop.z], [TW / 2, tabTop.y + 0.4, tabTop.z]]) pts.push(TG.localToWorld(new THREE.Vector3(x, y, z))); // near tablet
-    pts.push(new THREE.Vector3(-3, CT + 2.4, -(CZ + 2.4)), new THREE.Vector3(3, CT + 2.4, -(CZ + 2.4)), new THREE.Vector3(0, CT - 5.5, 4.2)); // far seat, the module head
-    const ce = Math.cos(TILT), se = Math.sin(TILT), tgt = new THREE.Vector3(0, -1.5, 2), cyT = (BAND_TOP + BAND_BOTTOM) / 2;
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) pts.push(V3(sx * FX * 1.08, HGY + 0.3, sy * FZ * 1.12));
+    pts.push(V3(0, 0, -RO * 0.98), V3(0, 0, FZ * 1.5)); // the far rim shows above the field, a bit of the near rim below it
+    const ce = Math.cos(TILT), se = Math.sin(TILT), tgt = new THREE.Vector3(0, HGY, 0), cyT = (yTop + yBot) / 2;
     let d = 60;
     for (let it = 0; it < 24; it++) {
       camera.position.set(tgt.x, tgt.y + d * se, tgt.z + d * ce); camera.lookAt(tgt); camera.updateMatrixWorld(true);
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
       for (const p of pts) { _p.copy(p).project(camera); x0 = Math.min(x0, _p.x); x1 = Math.max(x1, _p.x); y0 = Math.min(y0, _p.y); y1 = Math.max(y1, _p.y); }
-      d *= Math.max((x1 - x0) / 1.94, (y1 - y0) / (BAND_TOP - BAND_BOTTOM));
+      d *= Math.max((x1 - x0) / 1.94, (y1 - y0) / Math.max(0.3, yTop - yBot));
       const halfH = d * Math.tan((FOV * Math.PI) / 360), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
       tgt.x += cx * halfH * camera.aspect; tgt.y += (cy - cyT) * halfH * ce; tgt.z += -(cy - cyT) * halfH * se;
     }
     camTgt.copy(tgt); camPos.set(tgt.x, tgt.y + d * se, tgt.z + d * ce);
-    camera.position.copy(camPos); camera.lookAt(camTgt); camera.updateMatrixWorld(true);
-    const l = new THREE.Vector3(-260, 0, 0).applyMatrix4(tabletObj.matrixWorld).project(camera), rg = new THREE.Vector3(260, 0, 0).applyMatrix4(tabletObj.matrixWorld).project(camera);
-    return ((rg.x - l.x) / 2) * vw; // tablet width on screen in px
-  }
-  function fitFlat() {
-    const th = Math.tan((FOV * Math.PI) / 360), d = Math.max((2 * FX * 1.08) / (2 * th * camera.aspect), (2 * FZ * 1.08 * 1.1) / (2 * th)), t = Math.asin(0.5);
-    camTgt.set(0, 0, 0); camPos.set(0, d * Math.sin(t), d * Math.cos(t));
   }
   // head look: the camera turns a few degrees towards the mouse (position stays, like a player turning the head)
-  const look = { mx: 0, my: 0, x: 0, y: 0, w: 0, t: 0, on: !(typeof localStorage !== 'undefined' && localStorage.getItem('wf_look') === '0') };
+  const look = { mx: 0, my: 0, x: 0, y: 0, t: 0, wT: 0, rest: null, zh: 1.2, px: 0, py: 0, down: false, fz: false, until: 0, on: !(typeof localStorage !== 'undefined' && localStorage.getItem('wf_look') === '0') };
   let lx = 0, ly = 0;
+  function hoverW(cx, cy, onDom) { // 1 on the control area (tablet, keys, money), falling off to 0 over 120 px outside of a generous rectangle around it; measured in the UNZOOMED resting view, so the weight never depends on the current zoom
+    const q = look.rest; if (!q || mode !== 'wide') return 0;
+    if (onDom) return 1;
+    const d = Math.hypot(Math.max(q.L - cx, 0, cx - q.R), Math.max(q.T - cy, 0, cy - q.B)), t = Math.max(0, 1 - d / 120);
+    return t * t * (3 - 2 * t);
+  }
+  const onTab = (e) => !!(e.target && e.target.closest && e.target.closest('#tablet'));
+  window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') return; look.down = true; const w = hoverW(e.clientX, e.clientY, onTab(e)); look.fz = w > 0.05; if (!look.fz) look.wT = 0; }, true); // pressed on the control area: the view holds still (the click lands where it was aimed); pressed elsewhere (turning, moving the field): the glide goes back
+  const release = (e) => { if (e.pointerType === 'touch') return; if (look.down && look.fz) look.until = performance.now() + 450; look.down = false; };
+  window.addEventListener('pointerup', release, true); window.addEventListener('pointercancel', release, true);
+  window.addEventListener('blur', () => { look.down = false; });
   window.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
-    { // gliding weight: 1 on the tablet screen, falling to 0 over 220 px outside of it, so the view moves in gradually while the cursor approaches
-      const tbl = document.getElementById('tablet'), live = tbl ? tbl.getBoundingClientRect() : null; let w = 0;
-      if (live && live.width > 100) { // the resting rectangle is the live one with the hover zoom taken out again (nothing is stored, so it cannot go stale)
-        const qe = 1 + 0.25 * look.t, mx = innerWidth / 2, my = innerHeight / 2, L = mx + (live.left - mx) / qe, R = mx + (live.right - mx) / qe, T = my + (live.top - my) / qe, B = my + (live.bottom - my) / qe;
-        const ins = 24, dx = Math.max(L + ins - e.clientX, 0, e.clientX - (R - ins)), dy = Math.max(T + ins - e.clientY, 0, e.clientY - (B - ins)), t = Math.max(0, 1 - Math.hypot(dx, dy) / 220); w = t * t * (3 - 2 * t); }
-      look.w = w; }
+    if (look.down && !e.buttons) look.down = false; // a release outside the window was never seen
     const nx = (e.clientX / Math.max(1, innerWidth)) * 2 - 1, ny = (e.clientY / Math.max(1, innerHeight)) * 2 - 1;
+    if (!look.down) look.wT = hoverW(e.clientX, e.clientY, onTab(e));
+    if (look.down || performance.now() < look.until) { lx = nx; ly = ny; return; }
     if (e.buttons & 3) { lx = nx; ly = ny; return; } // left or right button held (turning or moving the hologram): the view stays locked
-    if (e.target.closest && e.target.closest('#tablet')) { // over the tablet the view is stiffer: only a quarter of the movement counts
+    if (onTab(e)) { // over the tablet the view is stiffer: only a quarter of the movement counts
       look.mx = Math.max(-1, Math.min(1, look.mx + (nx - lx) * 0.25)); look.my = Math.max(-1, Math.min(1, look.my + (ny - ly) * 0.25));
     } else { look.mx = nx; look.my = ny; }
     lx = nx; ly = ny;
   });
-  document.documentElement.addEventListener('mouseleave', () => { look.w = 0; });
+  document.documentElement.addEventListener('mouseleave', () => { look.wT = 0; });
   function place() {
     HG.rotation.y = SEATYAW - cam.yaw; HG.scale.setScalar(K);
     HG.updateMatrixWorld(true);
@@ -641,17 +679,29 @@ export function createRenderer(cv) {
     camera.position.x += (Math.random() - 0.5) * shake * 0.6 * WS; camera.position.z += (Math.random() - 0.5) * shake * 0.6 * WS;
     camera.lookAt(camTgt);
     const on = look.on && mode === 'wide';
-    cam.zs += (cam.zoom - cam.zs) * 0.1; if (Math.abs(cam.zoom - cam.zs) < 0.0005) cam.zs = cam.zoom; // soft zoom
-    aim.x += (aim.tx - aim.x) * 0.1; aim.y += (aim.ty - aim.y) * 0.1;
-    look.t += ((mode === 'wide' ? look.w : 0) - look.t) * 0.08; // soft move-in; the closer the cursor is to the tablet screen, the further it goes
-    const zE = cam.zs * (1 + 0.25 * look.t), lk = 1 / zE; // 25 % more than the current zoom; the head look is calmer while zoomed in
-    look.x += ((on ? look.mx : 0) - look.x) * 0.08; look.y += ((on ? look.my : 0) - look.y) * 0.08;
+    const tNow = performance.now(), fdt = Math.min(0.5, (tNow - (render3dLast || tNow)) / 1000); render3dLast = tNow;
+    const ez = (f) => 1 - Math.pow(1 - f, fdt * 60); // frame-rate independent easing: a slow frame rate must not stall the camera
+    cam.zs += (cam.zoom - cam.zs) * ez(0.1); if (Math.abs(cam.zoom - cam.zs) < 0.0005) cam.zs = cam.zoom; // soft zoom
+    aim.x += (aim.tx - aim.x) * ez(0.1); aim.y += (aim.ty - aim.y) * ez(0.1);
+    const frozen = (look.down && look.fz) || tNow < look.until; // pressed on the control area: nothing of the glide moves
+    if (!frozen) {
+      look.t += ((mode === 'wide' ? look.wT : 0) - look.t) * ez(0.07); // soft glide in and back
+      look.x += ((on ? look.mx : 0) - look.x) * ez(0.08); look.y += ((on ? look.my : 0) - look.y) * ez(0.08);
+    }
+    const t = look.t < 0.001 ? 0 : look.t, hk = 1 - t;
+    const zE = Math.pow(cam.zs, 1 - t) * Math.pow(look.zh, t), lk = 1 / zE; // absolute target: the lens goes to a fixed zoom whatever the player has zoomed (mix by weight)
+    const fvNH = FOV * (1 - look.y * 0.07 * lk * hk);
+    let ax = aim.x * (1 - t), ay = aim.y * (1 - t);
+    if (t > 0 && look.rest) { // fixed target: turn so that the control area sits in the lower middle of the picture
+      const th = Math.tan((FOV * Math.PI) / 360), asp = camera.aspect, tgtDown = 0.2;
+      ax += (look.rest.nx * th * asp - 0) * t; ay += (look.rest.ny * th - tgtDown * th / zE) * t; // (rest.ny is down-positive in client space)
+    }
     { // turn the head: the pivot lies a little in front of the eyes (looking up lifts the head over the tablet, the tablet sinks); the tablet is much nearer than the big far table, so it moves against it
       const neck = camera.position.clone().sub(camTgt).multiplyScalar(0.88).add(camTgt), rt = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
-      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -look.x * 0.05 * lk - aim.x).multiply(new THREE.Quaternion().setFromAxisAngle(rt, -look.y * 0.05 * lk - aim.y)); // right/up = look right/up
+      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -look.x * 0.05 * lk * hk - ax).multiply(new THREE.Quaternion().setFromAxisAngle(rt, -look.y * 0.05 * lk * hk - ay)); // right/up = look right/up
       camera.position.sub(neck).applyQuaternion(q).add(neck); camera.quaternion.premultiply(q);
     }
-    const fv = ((2 * Math.atan(Math.tan(((FOV * (1 - look.y * 0.14 * lk)) * Math.PI) / 360) / zE)) * 180) / Math.PI; // looking down: closer (tablet bigger), looking up: wider; the lens zoom narrows the field of view
+    const fv = ((2 * Math.atan(Math.tan((fvNH * Math.PI) / 360) / zE)) * 180) / Math.PI; // looking down: closer (tablet bigger), looking up: wider; the lens zoom narrows the field of view
     if (Math.abs(camera.fov - fv) > 0.01) { camera.fov = fv; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld(true);
   }
@@ -680,11 +730,27 @@ export function createRenderer(cv) {
       const z0 = cam.zoom, z1 = Math.min(ZMAX, Math.max(ZMIN, z0 * f));
       if (z1 === z0) return;
       const r = cv.getBoundingClientRect(), th = Math.tan((camera.fov * Math.PI) / 360), s = 1 - z0 / z1;
-      aim.tx += (((cx - r.left) / r.width) * 2 - 1) * th * camera.aspect * s * 0.8; aim.ty += (((cy - r.top) / r.height) * 2 - 1) * th * s * 0.8;
+      aim.tx += (((cx - r.left) / r.width) * 2 - 1) * th * camera.aspect * s; aim.ty += (((cy - r.top) / r.height) * 2 - 1) * th * s;
       cam.zoom = z1; clampAim();
     },
     zoomTo(z) { R.zoomAt(innerWidth / 2, innerHeight / 3, z / cam.zoom); },
     inHolo() { return true; },
+    mode() { return mode; },
+    setInstruments(o) { instr.set(o); }, // { money (null = spectator), keys: { ready, speed, undo, new } as state names of instruments.js, speedLabel, lang }
+    keyHover(name) { instr.hover(name || null); },
+    keyPress(name) { instr.press(name || null); },
+    pickKey(cx, cy) { // client pixel -> 'ready' | 'speed' | 'undo' | 'new' | null (ray against the key areas, 1.35 times the visible cap)
+      if (mode !== 'wide') return null;
+      const r = cv.getBoundingClientRect();
+      rc.setFromCamera({ x: ((cx - r.left) / r.width) * 2 - 1, y: -(((cy - r.top) / r.height) * 2 - 1) }, camera);
+      return instr.pick(rc.ray);
+    },
+    keyScreen(name) { // visible cap of a key as { x, y, w, h } in client pixels (for tests and for pointing at it)
+      if (mode !== 'wide' || !name) return null;
+      const r = cv.getBoundingClientRect(), pts = instr.keyCorners(name).map((p) => { const v = instr.group.localToWorld(V3(p[0], p[1], p[2])).project(camera); return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height]; });
+      const x0 = Math.min(...pts.map((p) => p[0])), x1 = Math.max(...pts.map((p) => p[0])), y0 = Math.min(...pts.map((p) => p[1])), y1 = Math.max(...pts.map((p) => p[1]));
+      return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    },
     orbit(yaw) { cam.yawT = yaw; }, // only the hologram turns; the tilt of the view stays fixed
     reset(yaw) { cam.yawT = yaw; },
     snapYaw(y) { cam.yaw = cam.yawT = y; },
@@ -696,8 +762,8 @@ export function createRenderer(cv) {
       renderer.setSize(vw, vh, false); composer.setSize(vw, vh); bloom.setSize(vw, vh);
       camera.aspect = vw / vh; camera.updateProjectionMatrix();
       css.setSize(vw, vh);
-      const tabPx = fitWide(); // a tablet narrower than this is too small to read
-      if (vw >= 700 && tabPx >= 360) setMode('wide'); else { setMode('flat'); fitFlat(); }
+      fitWide(); // the mode depends on the window shape only: the tablet is small at rest on purpose, the wheel zooms in
+      if (vw >= 700) setMode('wide'); else { setMode('flat'); fitFlat(); }
       place();
     },
     frame(st) {
@@ -705,7 +771,7 @@ export function createRenderer(cv) {
       shake = st.shk;
       cam.yaw += (cam.yawT - cam.yaw) * 0.2;
       place();
-      HOLO.uTime.value = now / 1000;
+      HOLO.uTime.value = now / 1000; instr.tick(now);
       for (const m of holo) m.uniforms.uTime.value = now / 1000;
       for (const o of baseSpins) o.rotation.y = -now * o.userData.rate;
       syncWorkers(0, workers[0], t);
@@ -757,6 +823,7 @@ export function createRenderer(cv) {
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.5, 0.92);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
+  document.addEventListener('wheel', (e) => { if (mode === 'wide' && e.target.closest && e.target.closest('#tablet')) { e.preventDefault(); R.zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.12 : 1 / 1.12); } }, { passive: false }); // the wheel over the CSS3D tablet changes the own zoom as well (it takes effect once the pointer leaves the tablet)
   R.resize();
   return R;
 }

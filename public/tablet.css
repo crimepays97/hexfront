@@ -1,0 +1,60 @@
+/* tablet.css - Tablet-Oberflaeche. Regionen: Kopf (#thead) / Reiter (#dock) / Inhalt (#tbody) / Fuss (#tfoot, nur im Modus flat sichtbar).
+   Bildschirme je Phase liegen in #tbody und werden ueber #tablet[data-screen] geschaltet (gate, lobby, spect, dep, battle, wait, over, ctx).
+   Wird vor dem <style> der Seite geladen. */
+/* ---- tablet: the player's control surface in front of the holo table ---- */
+#bottom{display:flex;justify-content:center;width:100%;pointer-events:none;min-height:0;margin-top:auto}
+#tablet{box-sizing:border-box;pointer-events:auto;width:520px;height:300px;display:flex;flex-direction:column;gap:5px;padding:7px 11px 8px;color:#4fe6ff;font-family:'Courier New',ui-monospace,monospace;background:repeating-linear-gradient(0deg,rgba(79,230,255,.07) 0 1px,transparent 1px 3px),rgba(2,12,18,.94);border:2px solid #2cc4e6;border-radius:6px;box-shadow:inset 0 0 26px rgba(60,220,255,.18)}
+#tablet.flat{width:min(520px,100%);height:auto;padding:10px 16px 12px;border-radius:14px;box-shadow:0 0 22px rgba(60,220,255,.45),inset 0 0 26px rgba(60,220,255,.14);transform:perspective(1100px) rotateX(13deg)!important;transform-origin:50% 100%}
+#css3d,#css3d *{pointer-events:none}
+#css3d #tablet,#css3d #tablet *{pointer-events:auto}
+/* tabs */
+#dock{display:flex;align-items:flex-end;gap:2px;flex:none;border-bottom:2px solid #2cc4e6;padding:0 4px}
+#dock button{font:700 12px/1 'Courier New',ui-monospace,monospace;letter-spacing:0;text-transform:uppercase;color:#2a9fb8;background:none;border:2px solid transparent;border-bottom:0;border-radius:0;padding:5px 6px 6px;cursor:pointer;white-space:nowrap}
+#dock button:hover:not(:disabled){color:#7ff3ff}
+#dock button:disabled{opacity:.35;cursor:default}
+#dock button.on{color:#9ff6ff;text-shadow:0 0 8px #3fe0ff;border-color:#2cc4e6;background:rgba(60,220,255,.12)}
+#dact{margin-left:auto;display:flex;gap:4px;align-items:center;padding-bottom:3px}
+#dact button{font:700 11px/1 'Courier New',ui-monospace,monospace;color:#4fe6ff;background:none;border:1px solid #2a9fb8;border-radius:0;padding:3px 7px;cursor:pointer;white-space:nowrap}
+#dact button:hover:not(:disabled){background:rgba(60,220,255,.16);color:#bff3ff}
+#dact button[hidden]{display:none}
+/* content: one screen at a time, nothing scrolls on the 520x300 screen */
+#tbody{position:relative;display:flex;flex-direction:column;gap:6px;min-height:0;flex:1;overflow:hidden;padding:2px 4px}
+#tablet.flat #tbody{flex:none;max-height:32vh;overflow:auto}
+#tbody>.scr{display:none;flex:1;min-height:0}
+#tablet[data-screen="lobby"] #scrLobby,#tablet[data-screen="spect"] #scrSpect,#tablet[data-screen="battle"] #scrBattle,#tablet[data-screen="wait"] #scrWait,#tablet[data-screen="over"] #scrOver,#tablet[data-screen="ctx"] #ctx,#tbody>#gate.open{display:flex}
+#tablet[data-screen="gate"] #thead,#tablet[data-screen="gate"] #dock{visibility:hidden}
+#shop{display:none;pointer-events:auto;min-height:0}
+#tablet:not([data-screen="dep"]) #shop{display:none!important}
+#tablet[data-screen="dep"] #shop.open{display:grid;grid-template-columns:1fr 1fr;gap:2px 22px}
+.ph{grid-column:1/-1;font:700 11px 'Courier New',ui-monospace,monospace;color:#2a9fb8;letter-spacing:.14em;text-transform:uppercase}
+#shop>small{grid-column:1/-1;color:#2a9fb8}
+.card{display:flex;flex-direction:column;gap:0}
+.card small{color:#2a9fb8;font:11px 'Courier New',ui-monospace,monospace;padding:0 8px 4px 11px}
+.card button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;font:700 15px/1.2 'Courier New',ui-monospace,monospace;letter-spacing:.03em;color:#2a9fb8;background:none;border:0;border-left:3px solid transparent;border-radius:0;padding:3px 8px;text-align:left;cursor:pointer}
+.card button:hover:not(:disabled){color:#9ff6ff;text-shadow:0 0 8px #3fe0ff;border-left-color:#7ff3ff}
+.card button.sel{color:#9ff6ff;text-shadow:0 0 8px #3fe0ff;border-left-color:#7ff3ff;background:rgba(60,220,255,.14);outline:0}
+.card button:disabled{opacity:.38;cursor:default}
+.card .nm{font-weight:700}
+.card .pr{font-weight:700;font-size:13px;color:#bff3ff;border:1px solid #2cc4e6;padding:1px 8px;background:rgba(60,220,255,.1)}
+.row{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;padding:2px 4px;font-size:13px}
+.row b{min-width:8em}
+.veh{grid-column:1/-1;border-top:1px solid rgba(44,196,230,.4);padding-top:2px}
+#shop .row button{font:700 13px/1.1 'Courier New',ui-monospace,monospace;color:#4fe6ff;background:none;border:1px solid #2a9fb8;border-radius:0;padding:5px 8px}
+#shop .row button.sel{background:rgba(60,220,255,.25);color:#bff3ff;outline:0}
+/* foot: the four desk keys and the money display. In wide mode they are the invisible, keyboard-reachable twins of the 3D keys; in flat mode they are the real keys. */
+#tfoot{display:flex;flex-direction:column;gap:6px;flex:none}
+#tablet:not(.flat) #tfoot{position:absolute;left:0;bottom:0;width:1px;height:1px;overflow:hidden;opacity:0;margin:0;padding:0;border:0}
+#tablet.flat #tfoot{border-top:2px solid #2cc4e6;padding:6px 4px 0}
+#moneyRow{display:flex;align-items:center;gap:8px}
+#moneyCv{position:static;inset:auto;display:block;width:150px;height:36px;flex:none;background:rgba(2,12,18,.7);border:1px solid #2a9fb8}
+#moneyLbl{font:11px 'Courier New',ui-monospace,monospace;color:#2a9fb8;text-transform:uppercase;letter-spacing:.1em}
+#keys{display:flex;gap:6px}
+#tfoot .key{flex:1;min-height:44px;min-width:44px;font:700 12px/1.15 'Courier New',ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase;color:#4fe6ff;background:rgba(2,12,18,.6);border:2px solid #2a9fb8;border-radius:4px;padding:4px;cursor:pointer}
+#tfoot #go{flex:1.5}
+#tfoot .key[data-state="locked"]{opacity:.4;cursor:default}
+#tfoot .key[data-state="armed"]{border-color:#f5b83a;color:#ffe9a8;animation:key-breathe 2.4s ease-in-out infinite}
+#tfoot .key[data-state="down"],#tfoot .key[data-state="both"],#tfoot .key[data-state="pressed"],#tfoot .key[data-state="active"]{border-color:#3ddc84;color:#bbf7d0;background:rgba(61,220,132,.16)}
+#tfoot .key[data-state="waiting"]{border-color:#3ddc84;color:#ffe9a8;background:rgba(245,184,58,.12)}
+@keyframes key-breathe{50%{box-shadow:0 0 10px rgba(245,184,58,.55)}}
+@media (prefers-reduced-motion:reduce){#tfoot .key[data-state="armed"]{animation:none}}
+@media (max-width:640px){#tablet.flat{padding:8px 10px 10px;transform:perspective(900px) rotateX(10deg)!important}#shop.open{grid-template-columns:1fr}#dock button{padding:6px 8px;font-size:13px}#tablet.flat #tbody{max-height:26vh}}

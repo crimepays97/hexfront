@@ -1,0 +1,11 @@
+/* tablet-system.css - Werkzeugleiste #tools oben rechts links neben dem "?". */
+#tools{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:50px;z-index:5;display:flex;gap:6px;align-items:center;pointer-events:none;font-family:'Courier New',ui-monospace,monospace}
+#tools>button,#langBtn{pointer-events:auto;height:34px;padding:0 10px;font:700 13px/1 'Courier New',ui-monospace,monospace;color:#e7d9b8;background:rgba(20,26,40,.88);border:1px solid #6f80a8;border-radius:0;white-space:nowrap}
+#tools>button:hover,#langBtn:hover{background:#2a3350}
+#langBox{position:relative;pointer-events:auto}
+#langMenu{position:absolute;right:0;top:100%;margin-top:4px;display:flex;flex-direction:column;min-width:140px;background:rgba(20,26,40,.97);border:1px solid #6f80a8}
+#langMenu button{font:700 13px/1 'Courier New',ui-monospace,monospace;text-align:left;color:#e7d9b8;background:none;border:0;border-radius:0;padding:10px 12px;min-height:40px;white-space:nowrap}
+#langMenu button:hover{background:#2a3350}
+#langMenu button.sel{color:#9ff6ff;background:rgba(60,220,255,.14)}
+#tools [hidden]{display:none}
+@media (max-width:640px){#tools{gap:4px}#tools>button,#langBtn{padding:0 7px;font-size:12px}}

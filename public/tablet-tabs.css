@@ -1,0 +1,93 @@
+/* tablet-tabs.css - Reiter-Inhalte (A4): links kurze Kategorieliste, rechts nur die Eintraege der gewaehlten Kategorie.
+   Nichts scrollt: #tbody hat feste Hoehe, jeder Zustand passt hinein. Schriftstufen 15/13/12 px, Rollenfarben als Variablen (Cyan-Optik bleibt). */
+#tablet{
+  --t-tx:#4fe6ff;            /* Text, Knopfschrift */
+  --t-dim:#2a9fb8;           /* gedaempfter Text, Beschriftungen */
+  --t-hi:#bff3ff;            /* hervorgehoben, Preise */
+  --t-glow:#9ff6ff;          /* gewaehlt */
+  --t-line:#2cc4e6;          /* Akzentlinie */
+  --t-line-dim:rgba(44,196,230,.4); /* Trennlinie */
+  --t-sel:rgba(60,220,255,.14);     /* gewaehlter Hintergrund */
+  --t-pill:rgba(60,220,255,.1);     /* Preis-Kapsel */
+  --fs-1:15px; --fs-2:13px; --fs-3:12px;
+  --t-btn-h:26px;            /* kleinste Knopfhoehe im Reiter */
+  --rail:124px;
+}
+/* feste Hoehe in jedem Reiter (kein Springen) */
+#tablet #tbody{overflow:hidden;gap:4px;padding:2px 4px}
+#tablet.flat #tbody{flex:none;height:244px;max-height:none}
+#tablet #shop.open{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:min-content;align-content:start;gap:4px 12px;flex:1 1 0;min-height:0}
+#tablet #shop.open>.tab2,#tablet #shop.open>.solo{grid-column:1/-1}
+#tablet #shop .ph{font:700 var(--fs-3)/1.2 'Courier New',ui-monospace,monospace;color:var(--t-dim);letter-spacing:.14em;text-transform:uppercase;grid-column:1/-1}
+#tablet #shop>small{font-size:var(--fs-3)}
+
+/* Zwei-Spalten-Muster */
+#tablet .tab2{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);gap:0 8px;height:100%;min-height:0}
+#tablet .rail{display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--t-line-dim);padding-right:6px;min-height:0}
+#tablet .rail .cat{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:var(--t-btn-h);width:100%;font:700 var(--fs-2)/1.1 'Courier New',ui-monospace,monospace;color:var(--t-dim);background:none;border:0;border-left:3px solid transparent;border-radius:0;padding:3px 4px 3px 6px;text-align:left;cursor:pointer}
+#tablet .rail .cat span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tablet .rail .cat i{font:var(--fs-3)/1 'Courier New',ui-monospace,monospace;font-style:normal;color:var(--t-hi);border:1px solid var(--t-line);background:var(--t-pill);padding:1px 4px;flex:none}
+#tablet .rail .cat:hover:not(:disabled){color:var(--t-glow);border-left-color:var(--t-hi)}
+#tablet .rail .cat.on{color:var(--t-glow);text-shadow:0 0 8px #3fe0ff;border-left-color:var(--t-hi);background:var(--t-sel)}
+#tablet .rail .cat:disabled{opacity:.45;cursor:default}
+#tablet .rail .dim{font:var(--fs-3)/1.25 'Courier New',ui-monospace,monospace;color:var(--t-dim);padding:2px 4px}
+#tablet .pane{display:flex;flex-direction:column;gap:3px;min-width:0;min-height:0}
+#tablet .solo{display:flex;flex-direction:column;gap:6px}
+#tablet .solo .pane{display:flex}
+#tablet .info{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1px solid var(--t-line-dim);padding-bottom:3px}
+#tablet .info b{font:700 var(--fs-1)/1.2 'Courier New',ui-monospace,monospace;color:var(--t-hi)}
+#tablet .info span{font:var(--fs-3)/1.2 'Courier New',ui-monospace,monospace;color:var(--t-dim)}
+#tablet .hint{font:var(--fs-3)/1.3 'Courier New',ui-monospace,monospace;color:var(--t-dim)}
+
+/* Listenzeile: Name, Kurztext, Preis in einer Zeile */
+#tablet .li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;min-height:var(--t-btn-h);font:700 var(--fs-1)/1.2 'Courier New',ui-monospace,monospace;color:var(--t-dim);background:none;border:0;border-left:3px solid transparent;border-radius:0;padding:2px 6px;text-align:left;cursor:pointer}
+#tablet .li:hover:not(:disabled){color:var(--t-glow);text-shadow:0 0 8px #3fe0ff;border-left-color:var(--t-hi)}
+#tablet .li:disabled{opacity:.45;cursor:default}
+#tablet .li .ds{font:400 var(--fs-3)/1.2 'Courier New',ui-monospace,monospace;color:var(--t-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tablet .li .pr{font:700 var(--fs-2)/1.2 'Courier New',ui-monospace,monospace;color:var(--t-hi);border:1px solid var(--t-line);background:var(--t-pill);padding:1px 8px}
+
+/* Infanterie Aufstellen: je Zeile Name+Preis | Kaufen | Hof (Anzahl, aufs Feld, Trupp, verkaufen) */
+#tablet .tr{display:grid;grid-template-columns:90px 136px minmax(0,1fr);gap:6px;align-items:center;border-bottom:1px solid var(--t-line-dim);padding:2px 0 3px;min-height:36px;gap:4px 4px}
+#tablet .tr.th{min-height:0;border-bottom:0;padding:0}
+#tablet #shop .tr.th .ph{grid-column:auto}
+#tablet .nmc{display:flex;flex-direction:column;min-width:0}
+#tablet .nmc b{font:700 var(--fs-2)/1.2 'Courier New',ui-monospace,monospace;color:var(--t-hi)}
+#tablet .nmc small{font:var(--fs-3)/1.2 'Courier New',ui-monospace,monospace;color:var(--t-dim)}
+#tablet .ln{display:flex;gap:4px;align-items:center;min-width:0}
+#tablet .ln button{flex:1 1 0}
+#tablet .ln.yd{flex-wrap:wrap}
+#tablet .ln .cnt{font:700 var(--fs-3)/1.2 'Courier New',ui-monospace,monospace;color:var(--t-hi);flex:none;min-width:1.2em}
+#tablet .ln.yd button,#tablet .ln button{padding-left:4px;padding-right:4px}
+#tablet .ln.yd button{flex:0 1 auto}
+
+/* Knoepfe und Zeilen im Reiter (ueberschreibt tablet.css) */
+#tablet #shop .pane .row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:0;font-size:var(--fs-2)}
+#tablet #shop .pane .row b{flex:1 1 7em;min-width:0;font-size:var(--fs-2);color:var(--t-hi)}
+#tablet #shop .pane .row span{font-size:var(--fs-3);color:var(--t-dim)}
+#tablet #shop .pane button:not(.li),#tablet #shop .buy button{min-height:var(--t-btn-h);font:700 var(--fs-2)/1.1 'Courier New',ui-monospace,monospace;color:var(--t-tx);background:none;border:1px solid var(--t-dim);border-radius:0;padding:3px 7px;cursor:pointer}
+#tablet #shop .pane button:not(.li):hover:not(:disabled){background:var(--t-sel);color:var(--t-hi)}
+#tablet #shop .pane button:not(.li).sel{background:rgba(60,220,255,.25);color:var(--t-hi);outline:0}
+#tablet #shop .pane button:not(.li):disabled{opacity:.45;cursor:default}
+
+#tablet #shop.open>.ph{display:none}
+/* Forschung (wird in game.js erzeugt): kompakte Karten in zwei Spalten, Beschreibung eine Zeile */
+#tablet #shop.open>.card button{font-size:var(--fs-2);line-height:1.15;padding:2px 8px;min-height:var(--t-btn-h)}
+#tablet #shop.open>.card .pr{font-size:var(--fs-2)}
+#tablet #shop.open>.card small{font-size:var(--fs-3);line-height:1.2;padding:0 8px 0 11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Handy (flat): Kategorieliste liegt oben als Leiste */
+#tablet.flat .tab2{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:4px}
+#tablet.flat .rail{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--t-line-dim);padding:0 0 4px;gap:2px 4px}
+#tablet.flat .rail .cat{width:auto;min-height:28px;padding:3px 8px}
+#tablet.flat .tr{grid-template-columns:104px minmax(0,1fr);min-height:0}
+#tablet.flat .tr.th span:first-child{display:none}
+#tablet.flat .nmc{grid-column:1/-1;flex-direction:row;align-items:baseline;gap:8px}
+#tablet.flat .nmc small{font-size:var(--fs-3)}
+#tablet.flat .rail .dim{align-self:center}
+
+/* Forschung: Karten schrumpfen mit der Spalte (sonst schiebt der Kurztext die zweite Spalte aus dem Bild) */
+#tablet #shop.open>.card{min-width:0;overflow:hidden}
+#tablet #shop.open>.card button{min-width:0}
+#tablet #shop.open>.card .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tablet .nmc b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tablet #shop.open>.card .pr{white-space:nowrap;flex:none}

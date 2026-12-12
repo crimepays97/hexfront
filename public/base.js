@@ -111,121 +111,201 @@ const repairCost = (units) =>
 const recruitRow = (c) =>
   row([1, 5, 10].map((n) => btn('data-a', { type: 'recruit', n }, `${n}× ${c.L.soldier} · ${money(n * UNITS.sol.c, c.lang)}`, c.dep && c.sup >= n * UNITS.sol.c)).join(''));
 
-const workerRow = (c) =>
-  row([1, 5].map((n) => btn('data-a', { type: 'hire', n }, `${n}× ${c.L.worker} · ${money(n * WORKER.cost, c.lang)}`, c.dep && c.sup >= n * WORKER.cost && c.workers + n <= WORKER.max)).join(''));
+// ---- Tablet tabs: left a short list of categories, right only the entries of the chosen one (no scrolling). ----
+Object.assign(TEXT.de, { catSold: 'Soldaten', catAll: 'Alle', catBuy: 'Kaufen', catStock: 'Lager', catYard: 'Hof', allL: 'Alle Einheiten', noStock: 'Nichts im Lager.', noneYard: 'Nichts im Hof.', pageL: 'Mehr', facNone: 'Noch keine Fabrik.', fieldS: 'Feld', squadS: '5er', sellS: 'Verk.', ecoNone: 'Noch kein Wirtschaftsgebäude.', haveL: 'Lager' });
+Object.assign(TEXT.en, { catSold: 'Soldiers', catAll: 'All', catBuy: 'Buy', catStock: 'Stock', catYard: 'Yard', allL: 'All units', noStock: 'Nothing in stock.', noneYard: 'Nothing in the yard.', pageL: 'More', facNone: 'No factory yet.', fieldS: 'Field', squadS: 'x5', sellS: 'Sell', ecoNone: 'No economy building yet.', haveL: 'Stock' });
+Object.assign(TEXT.zh, { catSold: '士兵', catAll: '全体', catBuy: '购买', catStock: '库存', catYard: '院子', allL: '全部单位', noStock: '库存为空。', noneYard: '院中无人。', pageL: '更多', facNone: '尚无兵工厂。', fieldS: '上场', squadS: '5人', sellS: '售', ecoNone: '尚无经济大楼。', haveL: '库存' });
 
-const workerInfo = (c) =>
-  row(`<span>${c.L.workers}: ${c.workers} / ${WORKER.max} · ${c.L.perWorker(money(WORKER.pay, c.lang))}</span>`) +
-  row(`<span>${c.L.nextIncome}: +${money(c.nextIncome, c.lang)}</span>`);
+/** Which category each tab shows. Reset to the default when another tab was shown in between. */
+const DEFAULT_CAT = { uni: 'sol', arm: 'buy', bld: 'buy' };
+const CAT = { ...DEFAULT_CAT };
+const PAGE = { n: null }; // page of the vehicle list; null = the page of the chosen vehicle
+const CTX = {};
+let LAST = null;
+const SLOTS = 4; // vehicles per page in the list
+const enter = (tab, c) => {
+  if (LAST !== tab) { LAST = tab; if (DEFAULT_CAT[tab]) CAT[tab] = DEFAULT_CAT[tab]; PAGE.n = null; }
+  CTX[tab] = c;
+};
+const attr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const rail = (tab, items, cur, tail = '') =>
+  `<nav class="rail">${items.map(([id, label, badge, on = true]) => `<button data-cat="${tab}:${id}" class="cat${id === cur ? ' on' : ''}" ${on ? '' : 'disabled'}><span>${label}</span>${badge ? `<i>${badge}</i>` : ''}</button>`).join('')}${tail}</nav>`;
+const tab2 = (tab, items, cur, pane, tail) => `<div class="tab2">${rail(tab, items, cur, tail)}<div class="pane">${pane}</div></div>`;
+/** One list line: the whole line is the button; name, short text, price. */
+const li = (data, nm, ds, pr, on) => `<button data-a='${JSON.stringify(data)}' class="li" title="${attr(ds)}" ${on ? '' : 'disabled'}><span class="nm">${nm}</span><span class="ds">${ds}</span><span class="pr">${pr}</span></button>`;
+const qty = (mk, ns, ok) => ns.map((n) => mk(n, ok(n))).join('');
+/** A table line: name with price | buy buttons | a third cell (stock, yard ...). */
+const tr = (nm, pr, buy, third) => `<div class="tr"><div class="nmc"><b>${nm}</b><small>${pr}</small></div><div class="ln">${buy}</div><div class="ln yd">${third}</div></div>`;
+const withTitle = (html, t) => html.replace('<button ', `<button title="${attr(t)}" `);
+const trHead = (a, b) => `<div class="tr th"><span></span><span class="ph">${a}</span><span class="ph">${b}</span></div>`;
 
-/** The "Recruit" tab: soldiers and workers. */
+/** The "Recruit" tab: soldiers, workers, and the all-units commands. c = { L, lang, base, field, sup, dep, workers, nextIncome } */
 export function recruitTab(c) {
-  const { L, base } = c;
-  const unarmed = base.filter((u) => u.t === 'sol' && u.at === 'base' && !u.w).length;
-  return `<div class="ph">${L.recruit}</div>` + recruitRow(c) + row(`<span>${L.yardCount}: ${unarmed}</span>`) +
-    `<div class="ph">${L.workers}</div>` + workerRow(c) + workerInfo(c);
+  enter('uni', c);
+  const { L, base, dep, sup } = c;
+  const unarmed = base.filter((u) => u.t === 'sol' && u.at === 'base' && !u.w);
+  const items = [['sol', L.catSold], ['wrk', L.workers, c.workers || ''], ['all', L.catAll]];
+  const cur = items.some(([id]) => id === CAT.uni) ? CAT.uni : 'sol';
+  let pane = '';
+  if (cur === 'sol') {
+    pane = trHead(L.buy, L.noGun) +
+      tr(L.soldier, money(UNITS.sol.c, c.lang), qty((n, ok) => btn('data-a', { type: 'recruit', n }, `${n}×`, ok), [1, 5, 10], (n) => dep && sup >= n * UNITS.sol.c),
+        `<span class="cnt">${unarmed.length}</span>` + withTitle(btn('data-a', { type: 'sell', id: unarmed[0]?.id }, L.sellS, dep && unarmed.length > 0), L.sellOne));
+  } else if (cur === 'wrk') {
+    pane = trHead(L.buy, L.workers) +
+      tr(L.worker, money(WORKER.cost, c.lang), qty((n, ok) => btn('data-a', { type: 'hire', n }, `${n}×`, ok), [1, 5], (n) => dep && sup >= n * WORKER.cost && c.workers + n <= WORKER.max),
+        `<span class="cnt">${c.workers} / ${WORKER.max}</span>`) +
+      `<div class="hint">${L.perWorker(money(WORKER.pay, c.lang))}</div><div class="hint">${L.nextIncome}: +${money(c.nextIncome || 0, c.lang)}</div>`;
+  } else {
+    const cost = repairCost([...base, ...c.field]);
+    pane = `<div class="ph">${L.allL}</div>` + row(retreatRow(c, null, null, L.retreatAll)) +
+      row(btn('data-a', { type: 'repair', id: null }, `${L.repairAll}${cost ? ` · ${money(cost, c.lang)}` : ''}`, dep && cost > 0 && sup >= cost));
+  }
+  return tab2('uni', items, cur, pane);
 }
 
-/** The "Armoury" tab: buying weapons, handing them out, and the armed men in the yard. c = { L, lang, base, field, sup, dep, sel } */
+/** The "Armoury" tab: buying weapons, the stock, and the armed men in the yard. c = { L, lang, base, field, sup, dep, sel, stock } */
 export function armouryTab(c) {
+  enter('arm', c);
   const { L, base, dep, sup } = c;
   const yard = base.filter((u) => u.t === 'sol' && u.at === 'base');
   const unarmed = yard.filter((u) => !u.w);
-  let h = `<div class="ph">${L.armoury}</div>`;
-  h += row(Object.keys(WEAPONS).flatMap((w) => [1, 5].map((n) =>
-    btn('data-a', { type: 'weapons', w, n }, `${nameOfGun(L, w)} ×${n} ${L.buyW} · ${money(n * WEAPONS[w].c, c.lang)}`, dep && sup >= n * WEAPONS[w].c))).join(''));
   const stored = Object.entries(c.stock).filter(([, n]) => n > 0);
-  h += row(btn('data-a', { type: 'armAll' }, L.armAll, dep && stored.length > 0 && unarmed.length > 0));
-  for (const [w, n] of stored) {
-    h += row(`<b>${L.stockL} ${gunName(L, w)}: ${n}</b>` + [1, 5].map((k) => btn('data-a', { type: 'arm', w, n: k }, `${L.give} ${k}`, dep && n >= k && unarmed.length >= k)).join(''));
+  const kits = [...new Set(yard.map((u) => u.w).filter(Boolean))];
+  const items = [['buy', L.catBuy], ['stock', L.catStock, stored.reduce((s, [, n]) => s + n, 0) || ''], ['yard', L.catYard, yard.length || '']];
+  const cur = items.some(([id]) => id === CAT.arm) ? CAT.arm : 'buy';
+  let pane = '';
+  if (cur === 'buy') {
+    pane = trHead(L.buy, L.catStock) + Object.keys(WEAPONS).map((w) =>
+      tr(nameOfGun(L, w), money(WEAPONS[w].c, c.lang), qty((n, ok) => btn('data-a', { type: 'weapons', w, n }, `${n}×`, ok), [1, 5], (n) => dep && sup >= n * WEAPONS[w].c),
+        `<span class="cnt">${c.stock[w] || 0}</span>`)).join('');
+  } else if (cur === 'stock') {
+    pane = row(btn('data-a', { type: 'armAll' }, L.armAll, dep && stored.length > 0 && unarmed.length > 0) + `<span>${L.noGun}: ${unarmed.length}</span>`) +
+      stored.map(([w, n]) => row(`<b>${gunName(L, w)}: ${n}</b>` + [1, 5].map((k) => btn('data-a', { type: 'arm', w, n: k }, `${L.give} ${k}`, dep && n >= k && unarmed.length >= k)).join(''))).join('');
+    if (!stored.length) pane += `<div class="hint">${L.noStock}</div>`;
+  } else {
+    pane = row(`<b>${L.noGun}: ${unarmed.length}</b>` + withTitle(btn('data-a', { type: 'sell', id: unarmed[0]?.id }, L.sellS, dep && unarmed.length > 0), L.sellOne)) +
+      kits.map((w) => {
+        const men = yard.filter((u) => u.w === w);
+        const pick = (n) => ({ key: `${w}x${n}`, t: 'sol', w, n });
+        return row(`<b>${gunName(L, w)}: ${men.length}</b>` +
+          btn('data-s', pick(1), L.deploy, dep && men.length > 0, c.sel?.key === `${w}x1` ? 'sel' : '') +
+          btn('data-s', pick(5), L.squad, dep && men.length > 1, c.sel?.key === `${w}x5` ? 'sel' : '') +
+          withTitle(btn('data-a', { type: 'sell', id: men[0]?.id }, L.sellS, dep && men.length > 0), L.sellOne));
+      }).join('');
+    if (!yard.length) pane += `<div class="hint">${L.noneYard}</div>`;
   }
-  if (!stored.length) h += row(`<span>${L.noWeapons}</span>`);
-  h += `<div class="ph">${L.yard}</div>`;
-  h += row(`<b>${L.noGun}: ${unarmed.length}</b>` + (unarmed.length ? btn('data-a', { type: 'sell', id: unarmed[0].id }, L.sellOne, dep) : ''));
-  for (const w of new Set(yard.map((u) => u.w).filter(Boolean))) {
-    const men = yard.filter((u) => u.w === w);
-    const pick = (n) => ({ key: `${w}x${n}`, t: 'sol', w, n });
-    h += row(`<b>${gunName(L, w)}: ${men.length}</b>` +
-      btn('data-s', pick(5), L.squad, dep && men.length > 1, c.sel?.key === `${w}x5` ? 'sel' : '') +
-      btn('data-a', { type: 'sell', id: men[0].id }, L.sellOne, dep));
-  }
-  const all = [...base, ...c.field];
-  h += row(retreatRow(c, null, null, L.retreatAll));
-  const cost = repairCost(all);
-  if (cost) h += row(btn('data-a', { type: 'repair', id: null }, `${L.repairAll} · ${money(cost, c.lang)}`, dep && sup >= cost));
-  return h;
+  return tab2('arm', items, cur, pane);
 }
 
-/** The "Motor pool" tab: buying, crewing and deploying machines. */
+/** The "Motor pool" tab: left the list (Buy, then every own machine), right the chosen entry. */
 export function fleetTab(c) {
+  enter('bld', c);
   const { L, base, dep, sup } = c;
-  const freeMen = base.filter((u) => u.t === 'sol' && u.at === 'base' && !u.w).length;
-  let shop = `<div class="ph">${L.buy}</div>` + row(`<span>${L.yardCount}: ${freeMen}</span>`);
-  shop += Object.keys(UNITS).filter((t) => t !== 'sol').map((t) =>
-    card(btn('data-a', { type: 'buy', t }, priced(L.u[t][0], money(UNITS[t].c, c.lang)), dep && sup >= UNITS[t].c && freeMen >= UNITS[t].crew),
-      freeMen >= UNITS[t].crew ? L.u[t][1] : `${L.u[t][1]} · ${L.needMen(UNITS[t].crew)}`)).join('');
-  // Own machines first, so their buttons are visible without scrolling.
-  let h = `<div class="ph">${L.pool}</div>`;
   const pool = base.filter((u) => u.t !== 'sol');
-  if (!pool.length) return shop + h + row(`<span>${L.empty}</span>`);
-  for (const v of pool) {
+  let cur = CAT.bld;
+  if (cur === 'last') cur = pool.length ? `v${pool.at(-1).id}` : 'buy';
+  if (cur !== 'buy' && !pool.some((v) => `v${v.id}` === cur)) cur = 'buy';
+  const idx = pool.findIndex((v) => `v${v.id}` === cur);
+  const pages = Math.max(1, Math.ceil(pool.length / SLOTS));
+  const page = Math.min(PAGE.n ?? Math.max(0, Math.floor(idx / SLOTS)), pages - 1);
+  const items = [['buy', L.buy], ...pool.slice(page * SLOTS, page * SLOTS + SLOTS).map((v) => { const k = pool.filter((w) => w.t === v.t).findIndex((w) => w.id === v.id) + 1; return [`v${v.id}`, `${L.u[v.t][0]}${k > 1 ? ' ' + k : ''}`, v.hp < 0.995 ? `${Math.round(v.hp * 100)}%` : '']; })];
+  const tail = pages > 1 ? `<button data-cat="bld:page" class="cat pg"><span>${L.pageL}</span><i>${page + 1}/${pages}</i></button>` : (pool.length ? '' : `<small class="dim">${L.empty}</small>`);
+  const freeMen = base.filter((u) => u.t === 'sol' && u.at === 'base' && !u.w).length;
+  let pane;
+  if (cur === 'buy') {
+    pane = `<div class="hint">${L.yardCount}: ${freeMen}</div>` + Object.keys(UNITS).filter((t) => t !== 'sol').map((t) => li({ type: 'buy', t }, L.u[t][0], freeMen >= UNITS[t].crew ? L.u[t][1] : L.needMen(UNITS[t].crew), money(UNITS[t].c, c.lang), dep && sup >= UNITS[t].c && freeMen >= UNITS[t].crew)).join('');
+  } else {
+    const v = pool[idx];
     const crew = base.filter((u) => u.at === 'crew' && u.veh === v.id);
     const size = UNITS[v.t].crew;
     const cost = repairCost([v, ...crew]);
-    h += `<div class="veh">` +
-      row(`<b>${L.u[v.t][0]}</b><span>${Math.round(v.hp * 100)} % · ${L.crewL} ${crew.length}/${size}</span>`) +
-      (crew.length >= size ? row(`<span>${L.ready2} · ${L.parked}</span>`) : '') +
-      row((cost ? btn('data-a', { type: 'repair', id: v.id }, `${L.repair} · ${money(cost, c.lang)}`, dep && sup >= cost) : '') +
-        btn('data-a', { type: 'sell', id: v.id }, `${L.sell} +${money(Math.round(v.hp * UNITS[v.t].c), c.lang)}`, dep)) +
-      (UNITS[v.t].immobile ? '' : row(retreatRow(c, v.id, v.ret, L.retreat))) + `</div>`;
+    pane = `<div class="info"><b>${L.u[v.t][0]}</b><span>${Math.round(v.hp * 100)} % · ${L.crewL} ${crew.length}/${size}</span></div>` +
+      row(btn('data-s', { key: `v${v.id}`, t: v.t, id: v.id }, L.deploy, dep && crew.length >= size, c.sel?.id === v.id ? 'sel' : '') +
+        (crew.length < size ? btn('data-a', { type: 'man', id: v.id }, L.man, dep && freeMen >= size - crew.length) : btn('data-a', { type: 'unman', id: v.id }, L.unman, dep)) +
+        btn('data-a', { type: 'repair', id: v.id }, `${L.repair}${cost ? ` · ${money(cost, c.lang)}` : ''}`, dep && cost > 0 && sup >= cost)) +
+      row(btn('data-a', { type: 'sell', id: v.id }, `${L.sell} +${money(Math.round(v.hp * UNITS[v.t].c), c.lang)}`, dep)) +
+      (UNITS[v.t].immobile ? '' : row(retreatRow(c, v.id, v.ret, L.retreat)));
   }
-  return h + shop;
+  return tab2('bld', items, cur, pane, tail);
 }
 
 /** The "Buildings" tab only builds; a built factory is run by clicking on it. */
 export function factoryTab(c) {
+  enter('fac', c);
   const { L, dep, sup, factory: f } = c;
-  const eco = `<div class="ph">${L.eco}</div>` + (c.eco ? row(`<span>${L.clickEco}</span>`)
-    : card(btn('data-a', { type: 'eco' }, priced(`${L.eco} ${L.build.toLowerCase()}`, money(ECO_COST, c.lang)), dep && sup >= ECO_COST), L.ecoNote));
-  const h = `<div class="ph">${L.factory}${f ? ` · ${L.level} ${f.level}` : ''}</div>`;
-  if (f) return h + row(`<span>${L.clickFactory}</span>`) + eco;
-  return h + card(btn('data-a', { type: 'factory' }, priced(`${L.factory} ${L.build.toLowerCase()}`, money(FACTORY.cost, c.lang)), dep && sup >= FACTORY.cost), `${L.factoryNote} ${FACTORY.capacity(1)} ${L.perRound}. ${L.upkeep(money(FACTORY.upkeep, c.lang))}`) + eco;
+  const head = `<div class="info"><b>${L.factory}</b><span>${f ? `${L.level} ${f.level}` : L.facNone}</span></div>`;
+  const fac = f ? `<div class="hint">${L.clickFactory}</div>`
+    : `<div class="pane">${li({ type: 'factory' }, `${L.factory} ${L.build.toLowerCase()}`, '', money(FACTORY.cost, c.lang), dep && sup >= FACTORY.cost)}</div><div class="hint">${L.factoryNote} ${FACTORY.capacity(1)} ${L.perRound}. ${L.upkeep(money(FACTORY.upkeep, c.lang))}</div>`;
+  const ehead = `<div class="info"><b>${L.eco}</b><span>${c.eco ? '' : L.ecoNone}</span></div>`;
+  const eco = c.eco ? `<div class="hint">${L.clickEco}</div>`
+    : `<div class="pane">${li({ type: 'eco' }, `${L.eco} ${L.build.toLowerCase()}`, '', money(ECO_COST, c.lang), dep && sup >= ECO_COST)}</div><div class="hint">${L.ecoNote}</div>`;
+  return `<div class="solo">${head}${fac}${ehead}${eco}</div>`;
 }
 
-/** The menu over the barracks: recruiting. */
+const TABS = { uni: recruitTab, arm: armouryTab, bld: fleetTab };
+// Category clicks only change which part is shown; they are handled here so game.js needs no change.
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest?.('#shop button');
+    if (!b) return;
+    let redo = null;
+    if (b.dataset.cat) {
+      const [tab, id] = b.dataset.cat.split(':');
+      if (tab === 'bld' && id === 'page') {
+        const pool = (CTX.bld?.base || []).filter((u) => u.t !== 'sol');
+        const pages = Math.max(1, Math.ceil(pool.length / SLOTS));
+        const cur = CAT.bld === 'last' ? pool.length - 1 : pool.findIndex((v) => `v${v.id}` === CAT.bld);
+        const next = ((PAGE.n ?? Math.max(0, Math.floor(cur / SLOTS))) + 1) % pages;
+        PAGE.n = next;
+        CAT.bld = pool[next * SLOTS] ? `v${pool[next * SLOTS].id}` : 'buy';
+      } else CAT[tab] = id;
+      redo = tab;
+    } else if (b.dataset.a) {
+      try { if (JSON.parse(b.dataset.a).type === 'buy') { CAT.bld = 'last'; PAGE.n = null; } } catch { /* not ours */ }
+    }
+    const sh = document.getElementById('shop');
+    if (redo && TABS[redo] && CTX[redo] && sh) { const html = TABS[redo](CTX[redo]); sh.innerHTML = html; sh.dataset.html = html; }
+  }, true);
+}
+
+/** The menu over the barracks: recruiting soldiers and workers, and the air strike. */
 export function barracksMenu(c) {
   const { L, dep, sup, strike } = c;
+  const unarmed = c.base.filter((u) => u.t === 'sol' && u.at === 'base' && !u.w).length;
   const power = strike
     ? row(btn('data-t', 1, strike.x === undefined ? L.target : L.retarget, dep) + (strike.x === undefined ? '' : `<span>${L.aimed}</span>`))
-    : card(btn('data-a', { type: 'strike' }, priced(L.strike, money(STRIKE_COST, c.lang)), dep && sup >= STRIKE_COST), L.strikeNote);
-  return `<div class="ph">${L.barracks}</div>` + recruitTab(c) + `<div class="ph">${L.powerups}</div>` + power;
+    : row(btn('data-a', { type: 'strike' }, `${L.strike} · ${money(STRIKE_COST, c.lang)}`, dep && sup >= STRIKE_COST) + `<span>${L.strikeNote}</span>`);
+  return `<div class="ph">${L.barracks} · ${L.recruit}</div>` +
+    tr(L.soldier, money(UNITS.sol.c, c.lang), qty((n, ok) => btn('data-a', { type: 'recruit', n }, `${n}×`, ok), [1, 5, 10], (n) => dep && sup >= n * UNITS.sol.c), `<span class="cnt">${L.noGun}: ${unarmed}</span>`) +
+    tr(L.worker, money(WORKER.cost, c.lang), qty((n, ok) => btn('data-a', { type: 'hire', n }, `${n}×`, ok), [1, 5], (n) => dep && sup >= n * WORKER.cost && c.workers + n <= WORKER.max), `<span class="cnt">${c.workers} / ${WORKER.max}</span>`) +
+    row(`<span>${L.nextIncome}: +${money(c.nextIncome || 0, c.lang)}</span>`) +
+    `<div class="ph">${L.powerups}</div>` + power;
 }
 
-/** The menu over the economy building: the skill trees (placeholders so far). */
+/** The menu over the economy building: the skill trees (placeholders so far), three columns. */
 export function ecoMenu(c) {
   const { L } = c;
-  return `<div class="ph">${L.eco}</div>` + row(`<span>${L.soon}</span>`) +
-    L.trees.map(([title, skills]) => `<div class="ph">${title}</div>` +
-      skills.map((s, i) => { const [name, note] = s.split('|'); return card(`<button disabled>${priced(name, ['I', 'II', 'III'][i])}</button>`, note); }).join('')).join('');
+  return `<div class="ph">${L.eco} · ${L.soon}</div><div class="eco3">` +
+    L.trees.map(([title, skills]) => `<div class="col"><div class="ph">${title}</div>` +
+      skills.map((s, i) => { const [name, note] = s.split('|'); return `<div class="sk"><b>${name} ${['I', 'II', 'III'][i]}</b><small>${note}</small></div>`; }).join('') + '</div>').join('') + '</div>';
 }
 
-/** The menu over the factory: production and expansion. c.mods = upgrades chosen for the next production. */
+/** The menu over the factory: production and expansion. c.mods = upgrades chosen for the next production. Compact: a head line, one row of upgrades, one row per weapon. */
 export function factoryMenu(c) {
   const { L, dep, sup, factory: f } = c;
   if (!f) return '';
-  let h = `<div class="ph">${L.factory} · ${L.level} ${f.level}</div>`;
   const free = FACTORY.capacity(f.level) - f.made;
-  h += row(`<b>${L.capacity}: ${free} / ${FACTORY.capacity(f.level)}</b>` +
+  const k = (v) => `${Math.round(v / 1000)}k`;
+  let h = row(`<b>${L.factory} · ${L.level} ${f.level}</b>` +
     (f.level < FACTORY.max ? btn('data-a', { type: 'factory' }, `${L.grow} · ${money(FACTORY.upgrade, c.lang)}`, dep && sup >= FACTORY.upgrade) : ''));
-  h += row(`<span>${L.upkeep(money(FACTORY.upkeep, c.lang))}</span>`);
-  h += `<div class="ph">${L.modsL}</div>`;
-  h += Object.keys(MODS).map((m) => card(btn('data-m', m, priced(L.mod[m][0], `+${money(MODS[m].c, c.lang)}`), dep, c.mods.includes(m) ? 'sel' : ''), L.mod[m][1])).join('');
-  h += `<div class="ph">${L.produce}</div>`;
+  h += row(`<span>${L.capacity}: ${free} / ${FACTORY.capacity(f.level)} · ${L.upkeep(money(FACTORY.upkeep, c.lang))}</span>`);
+  h += row(Object.keys(MODS).map((m) => withTitle(btn('data-m', m, `${L.mod[m][0]} +${k(MODS[m].c)}`, dep, c.mods.includes(m) ? 'sel' : ''), L.mod[m][1])).join(''));
   for (const base of Object.keys(WEAPONS)) {
     const w = kitOf(base, c.mods);
     const one = makeCost(w);
-    h += row(`<b>${gunName(L, w)}</b><span>${money(one, c.lang)} (${L.buy}: ${money(WEAPONS[base].c, c.lang)})</span>` +
-      [1, 5, 10, 30].map((n) => btn('data-a', { type: 'produce', w, n }, `+${n}`, dep && free >= n && sup >= n * one)).join(''));
+    h += `<div class="tr f2"><div class="nmc"><b>${gunName(L, w)}</b><small>${money(one, c.lang)} (${L.buy}: ${money(WEAPONS[base].c, c.lang)})</small></div><div class="ln">` +
+      [1, 5, 10, 30].map((n) => btn('data-a', { type: 'produce', w, n }, `+${n}`, dep && free >= n && sup >= n * one)).join('') + '</div></div>';
   }
   return h;
 }
