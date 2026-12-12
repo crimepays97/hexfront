@@ -54,3 +54,4 @@
 - Zweites Tablet (Rueckseite) und Stuhl des Gegners gegenueber; Kamera passt sich dem Tablet an (Tablet ca. 1/3 des Bildes).
 - Zoom ist jetzt eine Kamera-Linse (Fernglas): Kamera bleibt am Platz, weicher Zoom bis 1,8x, Ziehen lenkt den Blick; das Hologramm selbst zoomt nicht mehr.
 - Offen: einfache Gegner-Figur auf dem Stuhl (Ben: erstmal weglassen); staerkeres Hochschauen mit Tablet teils aus dem Bild.
+- 12.12.2026: Hologramm-Insel ist ein abgerundetes Rechteck in Feldform (Feld + 90 Einheiten Rand), abgeleitet aus W/H in sim.js; aendert Bene Form oder Groesse, folgt die Insel. Tablet-Position und -Groesse loest die Kamera-Anpassung pro Fenster (oberer Rand knapp unter dem Inselrand, Tablet ca. ein Drittel).

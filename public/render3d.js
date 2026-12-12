@@ -10,8 +10,22 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { UNITS as U, statsOf, W, H, Q, ART_FA } from './sim.js';
 import { WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO } from './models3d.js';
 
-const GR = 1040 * (W / 1600); // radius of the round island in field units (the field corners and both bases fit inside)
-const OX = W / 2 - GR, OY = H / 2 - GR, GSZ = GR * 2;
+// The island has the shape of the field: a rounded rectangle, field plus a margin. Change W / H in sim.js and the island follows.
+const PAD = 90, OX = -PAD, OY = -PAD, GW = W + 2 * PAD, GH = H + 2 * PAD; // margin around the field (field units), ground texture size
+const HX = (GW / 2) * 0.01, HZ = (GH / 2) * 0.01; // island half sizes in world units (WS = 0.01)
+const RC = Math.min(HX, HZ) * 0.14; // corner radius
+function outline(sx = 1, n = 12) { // closed outline of the island as [x, z] points, counter-clockwise from above
+  const o = [], x = HX * sx, z = HZ * sx, c = RC * sx;
+  for (const [cx, cz, a0] of [[x - c, z - c, 0], [-x + c, z - c, 0.5], [-x + c, -z + c, 1], [x - c, -z + c, 1.5]])
+    for (let i = 0; i <= n; i++) { const a = (a0 + (i / n) * 0.5) * Math.PI; o.push([cx + Math.cos(a) * c, cz + Math.sin(a) * c]); }
+  return o;
+}
+function loft(pts, levels, jitter = 0, seed = 7) { // open band around the outline; levels = [{ y, s }] (s scales the outline); jitter roughens all but the first level
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pos = [], idx = [], N = pts.length;
+  levels.forEach((lv, j) => pts.forEach(([x, z]) => { const k = j && jitter ? 1 + (rnd() - 0.5) * jitter : 1; pos.push(x * lv.s * k, lv.y + (j && jitter ? (rnd() - 0.5) * 0.55 : 0), z * lv.s * k); }));
+  for (let j = 0; j < levels.length - 1; j++) for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + (i + 1) % N, c = a + N, d = b + N; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
 const FS = W / 1600, TS = 2.33 * FS, TR = 3.6 * TS; // field growth, table scale, table radius (table and tablets grow with the field)
 const USC = 1; // scale of the unit bodies against the field (1 = real size; the field itself grew 1.5x in the rules, W and H in sim.js)
 const ZMIN = 1, ZMAX = 3, FOV = 28, SEATYAW = 0, TILT = 0.7, K = 0.72, CT = -3.3 * FS; // CT: height of the table top / console top // K: size of island and table relative to the tablet // no zoom: the player sits at one fixed place
@@ -20,9 +34,9 @@ const HL = H / 2 / Q;
 // ---------- ground texture: smooth plain light-grey floor ----------
 function mkbg() {
   const B = document.createElement('canvas');
-  B.width = B.height = GSZ;
+  B.width = GW; B.height = GH;
   const c = B.getContext('2d');
-  c.fillStyle = '#d4d8dc'; c.fillRect(0, 0, GSZ, GSZ);
+  c.fillStyle = '#d4d8dc'; c.fillRect(0, 0, GW, GH);
   return { canvas: B };
 }
 
@@ -124,37 +138,34 @@ export function createRenderer(cv) {
   sun.position.set(-9, 16, -7); // shadows fall to the lower right, like the old blobs
   sun.castShadow = true;
   sun.shadow.mapSize.set(4096, 4096);
-  const sc = sun.shadow.camera, ext = GR * WS * 1.05;
+  const sc = sun.shadow.camera, ext = Math.hypot(HX, HZ) * 1.05;
   sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.near = 1; sc.far = 60;
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   scene.add(sun); scene.add(sun.target);
 
   // ----- island and table -----
-  const Rw = GR * WS;
+  const Rw = Math.max(HX, HZ);
   const bgInfo = mkbg();
   const gcv = document.createElement('canvas');
-  gcv.width = gcv.height = GSZ;
+  gcv.width = GW; gcv.height = GH;
   const gctx = gcv.getContext('2d');
   const gtex = new THREE.CanvasTexture(gcv);
   gtex.colorSpace = THREE.SRGBColorSpace; gtex.anisotropy = 8;
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(Rw, 160), holoize(new THREE.MeshLambertMaterial({ map: gtex }), 0.1, 0.35));
+  const shape = new THREE.Shape(outline(1, 14).map(([x, z]) => new THREE.Vector2(x, z))), gg = new THREE.ShapeGeometry(shape), gu = gg.attributes.uv, gp = gg.attributes.position;
+  for (let i = 0; i < gu.count; i++) gu.setXY(i, (gp.getX(i) + HX) / (2 * HX), (gp.getY(i) + HZ) / (2 * HZ));
+  const ground = new THREE.Mesh(gg, holoize(new THREE.MeshLambertMaterial({ map: gtex }), 0.1, 0.35));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
   ZG.add(ground);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(Rw, 0.09, 12, 160), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 1.3, 1.9) }));
-  rim.rotation.x = Math.PI / 2; rim.position.y = 0.01;
+  const rim = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(outline(1, 10).map(([x, z]) => new THREE.Vector3(x, 0, z)), true), 400, 0.09, 10, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 1.3, 1.9) }));
+  rim.position.y = 0.01;
   HG.add(rim);
-  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(Rw, Rw, 0.7, 160, 1, true), holoMat(0x35c9ff, 0.35));
+  const skirt = new THREE.Mesh(loft(outline(1, 10), [{ y: -0.35, s: 1 }, { y: 0.35, s: 1 }]), holoMat(0x35c9ff, 0.35)); skirt.material.side = THREE.DoubleSide;
   skirt.position.y = 0.35; holo.push(skirt.material);
   HG.add(skirt);
   { // rocky underside
-    const geo = new THREE.CylinderGeometry(Rw, 1.4, 3.6, 36, 4, true);
-    const p = geo.attributes.position;
-    let seed = 7;
-    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > 1.75) continue; const k = 1 + (rnd() - 0.5) * 0.4; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); p.setY(i, y + (rnd() - 0.5) * 0.55); }
-    geo.computeVertexNormals();
+    const geo = loft(outline(1, 5), [1.8, 0.9, 0, -0.9, -1.8].map((y, j) => ({ y, s: 1 - j * 0.22 })), 0.4);
     const rock = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x1d6f95, emissive: 0x07303f, flatShading: true }));
-    rock.position.y = -1.8;
+    rock.position.y = -1.8; rock.material.side = THREE.DoubleSide;
     HG.add(rock);
   }
   { // holo table (fixed, solid), centred below the island; the beam rises from its projector
@@ -179,7 +190,7 @@ export function createRenderer(cv) {
     T.scale.setScalar(TS);
     T.position.y = CT - 0.49 * TS; // plates end 0.49 above the origin
     scene.add(T);
-    const cone = new THREE.Mesh(new THREE.CylinderGeometry(Rw * 0.8, 2.4, 4.3, 56, 1, true), holoMat(0x35c9ff, 0.22));
+    const cone = new THREE.Mesh(loft(outline(0.8, 6), [{ y: 2.15, s: 1 }, { y: -2.15, s: 0.1 }]), holoMat(0x35c9ff, 0.22)); cone.material.side = THREE.DoubleSide;
     cone.scale.setScalar(K); cone.position.y = -2.15 * K;
     holo.push(cone.material);
     scene.add(cone);
@@ -404,7 +415,8 @@ export function createRenderer(cv) {
   // ----- tablet: a real screen built onto the near edge of the table, facing the player -----
   // The tablet lives in the group TG (origin = table edge, level with the table top). The camera is fitted to the
   // hologram and table first; then TG is scaled so the tablet fills exactly the lower third of the picture.
-  const TW = 9.1, TH = 5.25, TAL = (26 * Math.PI) / 180, PZ = 0.82 * TR; // screen size at scale 1, incline from horizontal, z of the console origin on the table
+  const TW = 9.1, TH = 5.25, TAL = (26 * Math.PI) / 180; // screen size at scale 1, incline from horizontal
+  let PZ = HZ * K - 0.9; // z of the console origin on the table: the fit moves it so the tablet sits in the lower third of the picture (both tablets mirror each other)
   const SB = 3.6; // z of the screen's lower edge inside the tablet unit
   const tabTop = { y: 0.05 + TH * Math.sin(TAL), z: SB - TH * Math.cos(TAL) };
   const tabC = new THREE.Vector3(0, (0.05 + tabTop.y) / 2, (SB + tabTop.z) / 2);
@@ -460,10 +472,10 @@ export function createRenderer(cv) {
   }
   // points the hologram part of the picture must show: island rim and the sides and back of the table
   const fitPts = [];
+  for (const [x, z] of outline(1, 4)) fitPts.push(new THREE.Vector3(x * K * 1.03, 0.4, z * K * 1.03)); // the island rim
   for (let i = 0; i < 24; i++) {
     const an = (i / 24) * Math.PI * 2;
-    fitPts.push(new THREE.Vector3(Math.cos(an) * Rw * K * 1.03, 0.4, Math.sin(an) * Rw * K * 1.03));
-    if (Math.sin(an) < 0.3) fitPts.push(new THREE.Vector3(Math.cos(an) * TR, CT - 0.3, Math.sin(an) * TR));
+    if (Math.sin(an) < -0.5) fitPts.push(new THREE.Vector3(Math.cos(an) * TR, CT - 0.3, Math.sin(an) * TR));
   }
 
   // ----- camera: fixed seat, no zoom; hologram + table take the upper two thirds, the tablet the lower third -----
@@ -487,7 +499,7 @@ export function createRenderer(cv) {
     const ce = Math.cos(TILT), se = Math.sin(TILT), tgt = new THREE.Vector3(0, -1.5, 2), cyT = (BAND_TOP + BAND_SPLIT) / 2;
     let d = 60 * FS, lo = 1;
     for (let pass = 0; pass < 2; pass++) { // pass 0: hologram and table; pass 1: the far tablet (at the size found in pass 0) must fit, too
-      TG2.scale.setScalar(lo); TG2.updateMatrixWorld(true);
+      TG2.scale.setScalar(lo); TG2.position.z = -PZ; TG2.updateMatrixWorld(true);
       const pts = fitPts.slice();
       if (pass === 1) for (const [x, y, z] of [[-TW / 2, tabTop.y + 0.4, tabTop.z], [TW / 2, tabTop.y + 0.4, tabTop.z]]) pts.push(TG2.localToWorld(new THREE.Vector3(x, y, z)));
       for (let it = 0; it < 18; it++) {
@@ -501,11 +513,14 @@ export function createRenderer(cv) {
       camTgt.copy(tgt); camPos.set(tgt.x, tgt.y + d * se, tgt.z + d * ce);
       camera.position.copy(camPos); camera.lookAt(camTgt); camera.updateMatrixWorld(true);
       // the tablet unit fixed on the table is scaled so it fills the lower third (front edge at the bottom, top edge below the hologram)
-      const ok = (s) => ndcY(0, CT - 1 * s, PZ + 4.6 * s) >= BAND_BOTTOM && ndcY(0, CT + (tabTop.y + 0.4) * s, PZ + tabTop.z * s) <= -0.12;
-      let a = 0.05, b = 12;
-      for (let i = 0; i < 26; i++) { const m = (a + b) / 2; if (ok(m)) a = m; else b = m; }
-      lo = a;
+      const TOPN = -0.2; // the top edge of the screen sits just below the near rim of the hologram
+      const zFor = (s) => { let a = -14, b = 30; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (ndcY(0, CT + (tabTop.y + 0.4) * s, m + tabTop.z * s) > TOPN) a = m; else b = m; } return (a + b) / 2; };
+      const ok = (s) => ndcY(0, CT - 1 * s, zFor(s) + 4.6 * s) >= BAND_BOTTOM;
+      let a = 0.05, b = 0.9 * FS; // the tablet has a real size on the table: at most this scale, smaller when the lower third is too short
+      for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (ok(m)) a = m; else b = m; }
+      lo = ok(b) ? b : a; PZ = zFor(lo);
     }
+    TG.position.z = PZ; TG2.position.z = -PZ;
     TG.scale.setScalar(lo); TG2.scale.setScalar(lo); TG.updateMatrixWorld(true); TG2.updateMatrixWorld(true); // identical twins, both fixed to the table
     const l = new THREE.Vector3(-260, 0, 0).applyMatrix4(tabletObj.matrixWorld).project(camera), rg = new THREE.Vector3(260, 0, 0).applyMatrix4(tabletObj.matrixWorld).project(camera);
     return ((rg.x - l.x) / 2) * vw; // tablet width on screen in px
