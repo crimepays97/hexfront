@@ -572,7 +572,7 @@ export function createRenderer(cv) {
   let vw = 1, vh = 1, shake = 0;
   const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3(), _p = new THREE.Vector3();
   const rc = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -HGY), _v = new THREE.Vector3();
-  const BAND_TOP = 0.93, BAND_BOTTOM = -0.97; // NDC heights the fixed room must fill
+  const BAND_TOP = 0.93, BAND_BOTTOM = -0.88; // NDC heights the fixed room must fill
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const slopeW = (x, y, zs) => TG.localToWorld(V3(x, y, zs)); // point in the slope frame of the own seat -> world
   const STRIP_PTS = [-1, 1].flatMap((sx) => [S_STR0, S_STR1].map((zs) => [sx * PANEL_W * IS / 2, 0.15, zs])); // corners of the instrument panel in the slope frame
@@ -581,8 +581,9 @@ export function createRenderer(cv) {
     TG.updateMatrixWorld(true); TG2.updateMatrixWorld(true);
     const ptsX = [V3(-RI, 0, 0), V3(RI, 0, 0)], ptsY = [];
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) ptsY.push(V3(sx * FX * 1.05, HGY + 0.4, sy * FZ * 1.05)); // hologram footprint
-    for (const sx of [-1, 1]) ptsY.push(TG.localToWorld(V3(sx * PW, -0.2, LS))); // front of the own podium stays in the picture
-    const ce = Math.cos(TILT), se = Math.sin(TILT), tgt = new THREE.Vector3(0, -1.0, 3), cyT = (BAND_TOP + BAND_BOTTOM) / 2, WX = 1.78;
+    for (const sx of [-1, 1]) ptsY.push(V3(sx * PW, -LS * SSA - 0.5, RF + LS * CSA)); // front and foot of the own podium stay in the picture
+    const asp = camera.aspect, tl = Math.max(TILT, Math.min(0.95, TILT + (1.78 - asp) * 0.45)); // squarer or taller windows: steeper and further away, so the own podium always stays in the picture
+    const ce = Math.cos(tl), se = Math.sin(tl), tgt = new THREE.Vector3(0, -1.0, 3), cyT = (BAND_TOP + BAND_BOTTOM) / 2, WX = 1.78;
     let d = 60;
     for (let it = 0; it < 30; it++) {
       camera.position.set(tgt.x, tgt.y + d * se, tgt.z + d * ce); camera.lookAt(tgt); camera.updateMatrixWorld(true);
@@ -715,7 +716,7 @@ export function createRenderer(cv) {
       camera.aspect = vw / vh; camera.updateProjectionMatrix();
       css.setSize(vw, vh);
       fitWide(); // the mode depends on the window shape only: the tablet is small at rest on purpose, the wheel zooms in
-      if (vw >= 700 && vw >= vh * 1.1) setMode('wide'); else { setMode('flat'); fitFlat(); }
+      if (vw >= 700) setMode('wide'); else { setMode('flat'); fitFlat(); }
       place();
     },
     frame(st) {
