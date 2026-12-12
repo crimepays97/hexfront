@@ -441,11 +441,25 @@ Reihenfolge: **U2 → U1 → U3 → U4 → U5 → U6 → U7 → U8 → U9 → U1
 
 - 13.12.2026: Plan geschrieben. Kein Code geändert, nichts committet. Bilder unter `docs/packages/img/menue-neu-*.jpg` (28 Dateien, 3,7 MB, `du -sh docs/packages/img`).
 - 13.12.2026: E1 bis E9 entschieden (alle Option A): Tablet 640 × 372; Bestandsleiste im Tablet; Hof / Waffenlager / Stellplätze; Reiter SOLDATEN und FAHRZEUGE; Arbeiter nach GEBÄUDE → Wirtschaft; Luftschlag im Abschnitt UNTERSTÜTZUNG; Segment „Kaserne →"; kein Knopf „Alle zurückziehen"; schmales Fenster wird umgebaut (U11).
+- 13.12.2026: Merge von Benes `0413b3f` (siehe Nachträge). Zusatzwunsch Ben: Kamera mit W A S D bewegen, Q/E drehen — gebaut als `public/camera-keys.js`, Commit `4f6d57f`, vitest 135/135, im Browser gemessen (E: Drehung +0,75 rad in 0,4 s, D: Verschiebung).
+- 13.12.2026 **U2 bestanden:** `public/army-status.js` (`armyStatus`, `nextStep`, `STEP_TEXT`), `test/army-status.test.ts` 4/4, vitest gesamt grün, tsc nur der bekannte Fehler. Kein Bild-Beleg nötig (laut Plan).
 - Nicht geprüft: Verhalten auf einem echten Touch-Gerät; Kontrastwerte; der Entwurf für das schmale Fenster ist nicht gemessen, nur mit Ziel versehen.
 
 ## Nachträge (Neues von Bene nach einem Merge)
 
-– noch keine –
+**Merge 13.12.2026 (Bene, Commit `0413b3f` „Panzerfaust, Panzerabwehr, Sperrzonen, Kampfhubschrauber, neues Platzieren, Luftschlag-Jet, Matchstatistik“; Merge `313f958`, sauber, vitest 131/131). Analyse nach 7.3, Befehl: `git diff 725dcee..HEAD -- src/game/rules.ts public/sim.js public/base.js public/game.js public/tab-*.js`:**
+
+| Neu von Bene | Wo im Code | Ort im neuen Menü | Nachzuziehen |
+|---|---|---|---|
+| Einheit mit Besatzung `pak` (Panzerabwehr, steht fest, Besatzung 2, 250.000) | `UNITS.pak`, `KINDS`; Symbol `atgun`, Kurzname „PaK“/„Anti-tank“ hat Bene schon in `tab-tech.js`, `PICON` in `game.js` | FAHRZEUGE ① Karte, ② Stellplatz-Chip, FORSCHUNG Karte (entstehen aus `Object.keys(UNITS)`) | Es sind jetzt **sieben** Karten statt sechs: U7 muss sieben in einer Zeile unterbringen (Karte 84 statt 92 px; zwei Zeilen passen nicht in die Höhe 269, Messung in U7) |
+| Neue Waffe `pzf` (Panzerfaust); **M-16 ist entfallen** | `WEAPONS`; `GUN`, `GUNICON`, `baseName`, `shortGun` hat Bene schon angepasst | SOLDATEN ① Waffenkarte, ② Lager-Chip, Fabrik-Zeile | N13: `baseName` als Tabelle je Waffe (U5); Beispiele mit „M-16“ in diesem Plan gelten sinngemäß für „Panzerfaust“ |
+| Fehlercode `zone` (Sperrzone vor der Mittellinie, `NO_GO` = Feld/10) | `rules.ts`, `game.js` `placeErr`, `PLK`, Texte de/en in `game.js` | Platzierleiste `#place` (Platzierfehler) | nichts; Text steht, `PLK` enthält `zone` |
+| Befehl im Kampf für mehrere Einheiten (`command` mit `ids`, Auswahlrahmen, Leiste `#orders` am Feld) | `rules.ts`, `game.js` `ordersBar`, `placing.js` `inFrame` | Hologramm/Feld (Objekt-Bedienung); Hinweiszeile im Kampf-Tablet | U9: Hinweis „Einheit anklicken oder Rahmen aufziehen: Rückzug oder Aussteigen“ |
+| Neues Platzieren (Warteschlange, Einheit auf dem Feld wieder aufnehmen, nachkaufen, Auswahlrahmen im Hof, `Esc` bricht ab, Knopf „Alle n in die Basis“) | `placing.js`, `game.js`, `#place` | Platzierleiste `#place` | **U10 verkleinert sich:** `Esc` bricht schon ab (Bene); es bleibt der Klick auf die Zahl der Bestandsleiste |
+| Matchstatistik im Endfenster (`view().stats`, `stats.js`, `#finStats`) | `game.js` `finStats`, `stats.js`, `stats.css` | Endfenster (bleibt, Plan 5.2) | nichts am Tablet; Endfenster wird höher, Knöpfe bleiben darunter |
+| Preise und Werte (Hubschrauber 600.000, MG-Nest 200.000, Flugabwehr Schaden/Reichweite) | `UNITS` | keine Menü-Änderung | Preise kommen aus `UNITS`; die Beispiele „MG-Nest 50.000“ im Plan sind überholt |
+
+Keine Entscheidung für Ben nötig: Jede Zeile passt in genau eine Zeile der Tabelle 7.3.
 
 ## Definition of Done
 
