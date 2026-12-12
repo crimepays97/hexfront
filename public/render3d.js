@@ -616,9 +616,24 @@ export function createRenderer(cv) {
     }
     return rg[0] - l[0]; // tablet width on screen in px
   }
-  function fitFlat() {
-    const th = Math.tan((FOV * Math.PI) / 360), d = Math.max((2 * FX * 1.08) / (2 * th * camera.aspect), (2 * FZ * 1.08 * 1.1) / (2 * th)), t = Math.asin(0.5);
-    camTgt.set(0, 0, 0); camPos.set(0, d * Math.sin(t), d * Math.cos(t));
+  function fitFlat() { // narrow or tall windows: the tablet sits in the page below the picture; fit field and the far part of the table into the space above it
+    camera.fov = FOV; camera.updateProjectionMatrix();
+    const tb = document.getElementById('tablet'), top = tb && tb.offsetParent !== null ? tb.getBoundingClientRect().top : vh * 0.62;
+    const yTop = 1 - (2 * 64) / vh, yBot = Math.max(-0.5, 1 - (2 * Math.min(top, vh * 0.8)) / vh + 0.06); // below the HUD, above the tablet
+    const pts = [];
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) pts.push(V3(sx * FX * 1.08, HGY + 0.3, sy * FZ * 1.12));
+    pts.push(V3(0, CT, -RT * 0.96), V3(0, CT, FZ * 1.5)); // the far rim shows above the field, a bit of the near rim below it
+    const ce = Math.cos(TILT), se = Math.sin(TILT), tgt = new THREE.Vector3(0, HGY, 0), cyT = (yTop + yBot) / 2;
+    let d = 60;
+    for (let it = 0; it < 24; it++) {
+      camera.position.set(tgt.x, tgt.y + d * se, tgt.z + d * ce); camera.lookAt(tgt); camera.updateMatrixWorld(true);
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (const p of pts) { _p.copy(p).project(camera); x0 = Math.min(x0, _p.x); x1 = Math.max(x1, _p.x); y0 = Math.min(y0, _p.y); y1 = Math.max(y1, _p.y); }
+      d *= Math.max((x1 - x0) / 1.94, (y1 - y0) / Math.max(0.3, yTop - yBot));
+      const halfH = d * Math.tan((FOV * Math.PI) / 360), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      tgt.x += cx * halfH * camera.aspect; tgt.y += (cy - cyT) * halfH * ce; tgt.z += -(cy - cyT) * halfH * se;
+    }
+    camTgt.copy(tgt); camPos.set(tgt.x, tgt.y + d * se, tgt.z + d * ce);
   }
   // head look: the camera turns a few degrees towards the mouse (position stays, like a player turning the head)
   const look = { mx: 0, my: 0, x: 0, y: 0, w: 0, t: 0, ax: 0, ay: 0, px: 0, py: 0, rest: null, down: false, until: 0, on: !(typeof localStorage !== 'undefined' && localStorage.getItem('wf_look') === '0') };
