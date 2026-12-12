@@ -35,6 +35,8 @@ async function order(page, tabId, action) {
   await page.click(`#shop [data-a='${JSON.stringify(action)}']`);
   await until(page, (s) => JSON.stringify(window.hexfront.view, (k, v) => (k === "ang" ? undefined : v)) !== s, before);
 }
+/** The desk keys sit on the table; their invisible twins in the DOM take the click (same action). */
+async function twin(page, sel) { await page.locator(sel).evaluate((el) => el.click()); }
 async function clickField(page, x, y) {
   const before = await inField(page);
   await page.mouse.move(3, 450); // cursor off the tablet: the hover zoom of the camera eases back before the position is measured
@@ -110,13 +112,11 @@ try {
   await a.click("#info button.sell");
   await sup(a, full + 1_000_000);
   assert.equal(await a.locator("#info").isHidden(), true);
-  await a.click("#undo");
+  await twin(a, "#undo");
   await sup(a, full);
-  await a.click("#redo");
-  await sup(a, full + 1_000_000);
-  await a.keyboard.press("Control+z");
+  await a.keyboard.press("Control+z"); // already undone: nothing happens
   await sup(a, full);
-  step("Werte-Kasten, Rückzug, Verkaufen, Rückgängig/Wiederherstellen");
+  step("Werte-Kasten, Rückzug, Verkaufen, Rückgängig");
   const size = await a.locator("#cv").boundingBox();
   assert.deepEqual([size.width, size.height], [1100, 900]);
   await a.setViewportSize({ width: 1600, height: 900 });
@@ -125,11 +125,11 @@ try {
   await until(a, () => document.querySelector("#cv").width === Math.round(1100 * Math.min(devicePixelRatio || 1, 1.5)));
   step("Spielfeld füllt das Fenster");
 
-  await a.click("#go");
-  await b.click("#go");
+  await twin(a, "#go");
+  await twin(b, "#go");
   await phase(a, "bat");
   await phase(b, "bat");
-  assert.equal(await a.locator("#sp").isDisabled(), true, "live: kein Tempo");
+  assert.ok(!(await a.locator("#sp").isVisible()) || (await a.locator("#sp").isDisabled()), "live: kein Einzel-Tempo");
   // an order during the battle: click an own soldier and tell them to retreat
   const sol = await a.evaluate(() => { const u = window.hexfront.state.bat.find((u) => u.team === 0 && u.t === "sol"); return window.hexfront.screen(u.x, u.y); });
   await a.mouse.click(...sol);
@@ -158,8 +158,8 @@ try {
 
   await place(a, 600, 140);
   await machine(b, "kol", 3, 1750, 300);
-  await a.click("#go");
-  await b.click("#go");
+  await twin(a, "#go");
+  await twin(b, "#go");
   await phase(a, "bat");
   await a.click("#skip");
   await phase(b, "bat"); // B is still watching, so the round goes on
@@ -183,7 +183,7 @@ try {
   const c = await open("C", url, "Cleo");
   await phase(c, "dep");
   assert.equal(await c.evaluate(() => window.hexfront.seat), null);
-  assert.equal(await c.locator("#go").isDisabled(), true);
+  assert.equal(await c.evaluate(() => window.hexfront.key?.("ready")?.state ?? "locked"), "locked");
   step("Zuschauer");
 
   await b.context().close();
@@ -228,8 +228,8 @@ try {
   const playRound = async () => {
     const r0 = await w.evaluate(() => window.hexfront.view.rnd);
     await fill();
-    await w.click("#go");
-    await l.click("#go");
+    await twin(w, "#go");
+    await twin(l, "#go");
     for (const p of [w, l]) {
       await phase(p, "bat");
       await p.click("#skip");

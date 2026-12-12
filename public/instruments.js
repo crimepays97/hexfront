@@ -83,13 +83,21 @@ export function drawSegments(ctx, w, h, value, opts = {}) {
   ctx.fill();
   const unitW = w * 0.17;
   const areaW = w - unitW - w * 0.08 - h * 0.8 * SLANT;
-  const cw = areaW / 6.3;
+  const cw = areaW / 7.2; // one extra cell on the left for the dollar sign
   const gap = cw * 0.12;
   const dh = h * 0.72;
   const y = (h - dh) / 2;
   let x = w * 0.04;
   ctx.save();
   ctx.translate(0, y + dh); ctx.transform(1, 0, -SLANT, 1, 0, 0); ctx.translate(0, -(y + dh)); // lean the digits
+  { // dollar sign in LED style: an S of segments with a bar through it
+    const lw = cw - gap, t = Math.max(2, lw * 0.12);
+    drawChar(ctx, '5', x, y, lw, dh, isOff ? off : on, off);
+    ctx.fillStyle = isOff ? off : on;
+    ctx.shadowColor = on; ctx.shadowBlur = isOff ? 0 : Math.max(3, lw * 0.25);
+    ctx.fillRect(x + lw / 2 - t / 2, y - dh * 0.07, t, dh * 1.14);
+    x += cw * 1.05;
+  }
   const chars = isOff ? ['', '', '', '', '', ''] : digits.replace('.', '').split('');
   chars.forEach((c, i) => {
     drawChar(ctx, c, x, y, cw - gap, dh, on, off);
