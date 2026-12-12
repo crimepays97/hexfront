@@ -121,6 +121,61 @@ const VERT = 'varying vec3 vN; varying vec3 vV; varying float vY; void main(){ v
 const FRAG = 'uniform float uTime; uniform vec3 uColor; uniform float uAlpha; varying vec3 vN; varying vec3 vV; varying float vY; void main(){ float fres = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0); float scan = 0.62 + 0.38 * sin(vY * 9.0 - uTime * 3.0); float a = (0.12 + fres * 0.7) * scan * uAlpha; gl_FragColor = vec4(uColor * (0.5 + fres), a); }';
 const holoMat = (color, alpha) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(color) }, uAlpha: { value: alpha } } });
 
+// ---------- space around the platform: stars, a moon and the Earth far away ----------
+function seeded(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+function moonTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'), rnd = seeded(11);
+  x.fillStyle = '#8c8e93'; x.fillRect(0, 0, 512, 256);
+  for (let i = 0; i < 26; i++) { x.fillStyle = 'rgba(70,72,80,' + (0.1 + rnd() * 0.16) + ')'; x.beginPath(); x.arc(rnd() * 512, 30 + rnd() * 196, 14 + rnd() * 42, 0, 7); x.fill(); } // dark maria
+  for (let i = 0; i < 260; i++) { const px = rnd() * 512, py = rnd() * 256, rad = 1.5 + Math.pow(rnd(), 2.4) * 15;
+    x.fillStyle = 'rgba(55,57,64,0.45)'; x.beginPath(); x.arc(px, py, rad, 0, 7); x.fill();
+    x.strokeStyle = 'rgba(190,192,198,0.5)'; x.lineWidth = 1; x.beginPath(); x.arc(px - rad * 0.12, py - rad * 0.12, rad, 0, 7); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function earthTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'), rnd = seeded(5);
+  x.fillStyle = '#1d4f8f'; x.fillRect(0, 0, 512, 256);
+  for (let i = 0; i < 16; i++) { const cx = rnd() * 512, cy = 40 + rnd() * 176, n = 7 + (rnd() * 6 | 0); x.fillStyle = rnd() < 0.3 ? '#7d6c42' : '#2c5f33'; x.beginPath();
+    for (let k = 0; k < n; k++) { const a = (k / n) * 6.283, rad = 14 + rnd() * 34; k ? x.lineTo(cx + Math.cos(a) * rad * 1.6, cy + Math.sin(a) * rad) : x.moveTo(cx + Math.cos(a) * rad * 1.6, cy + Math.sin(a) * rad); } x.closePath(); x.fill(); }
+  x.fillStyle = '#e8f0f6'; x.fillRect(0, 0, 512, 12); x.fillRect(0, 244, 512, 12);
+  for (let i = 0; i < 70; i++) { x.fillStyle = 'rgba(255,255,255,' + (0.1 + rnd() * 0.22) + ')'; x.beginPath(); x.ellipse(rnd() * 512, 20 + rnd() * 216, 18 + rnd() * 46, 3 + rnd() * 7, rnd() * 0.5 - 0.25, 0, 7); x.fill(); } // clouds
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function softDot() { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.18, 'rgba(255,255,255,0.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
+function addSpace(scene) {
+  const dot = softDot(), R = 700, rnd = seeded(2026);
+  const layer = (n, size, bright, pick, tintFn) => { // a cloud of points on a huge sphere
+    const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const [px, py, pz] = pick(); pos.set([px * R, py * R, pz * R], i * 3); const b = bright(), t = tintFn(); col.set([b * t[0], b * t[1], b * t[2]], i * 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ size, map: dot, sizeAttenuation: false, vertexColors: true, fog: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending }));
+    p.renderOrder = -10; scene.add(p);
+  };
+  const any = () => { const u = rnd() * 2 - 1, a = rnd() * 6.283, s = Math.sqrt(1 - u * u); return [Math.cos(a) * s, u, Math.sin(a) * s]; };
+  const band = () => { const a = rnd() * 6.283, off = (rnd() + rnd() + rnd() - 1.5) * 0.22, y = off, s = Math.sqrt(1 - y * y); return [Math.cos(a) * s * 0.94 + y * 0.34, y * 0.94 - Math.cos(a) * s * 0.34 * 0.3, Math.sin(a) * s]; }; // a faint milky band
+  const tints = [[1, 1, 1], [0.8, 0.9, 1], [1, 0.93, 0.78]], tint = () => tints[rnd() < 0.6 ? 0 : rnd() < 0.6 ? 1 : 2];
+  layer(6500, 1.6, () => 0.12 + Math.pow(rnd(), 3) * 0.5, any, tint); // many small stars
+  layer(3200, 1.3, () => 0.05 + rnd() * 0.1, band, () => [0.7, 0.85, 1]); // dim band of dust
+  layer(420, 9, () => 0.07 + rnd() * 0.12, any, tint); // soft glow around the brighter ones
+  layer(420, 2.6, () => 0.5 + rnd() * 0.35, any, tint);
+  const L = new THREE.Vector3(0.7, 0.35, 0.6).normalize();
+  const planet = (tex, rad, dist, az, el, fade, atm) => { // far away and faded
+    const grp = new THREE.Group(), d = new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)).multiplyScalar(dist);
+    const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, L: { value: L }, fade: { value: fade } }, fog: false,
+      vertexShader: 'varying vec2 vUv; varying vec3 vN; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform sampler2D map; uniform vec3 L; uniform float fade; varying vec2 vUv; varying vec3 vN; void main(){ float d = clamp(dot(normalize(vN), L), 0.0, 1.0); vec3 c = texture2D(map, vUv).rgb * (0.04 + 0.96 * smoothstep(0.0, 0.6, d)) * fade; gl_FragColor = vec4(c, 1.0); }' });
+    grp.add(new THREE.Mesh(new THREE.SphereGeometry(rad, 64, 40), mat));
+    if (atm) { const am = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide, fog: false, uniforms: { L: { value: L }, fade: { value: fade } },
+      vertexShader: 'varying vec3 vN; void main(){ vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform vec3 L; uniform float fade; varying vec3 vN; void main(){ float k = (0.2 + 0.8 * clamp(dot(vN, L) + 0.4, 0.0, 1.0)) * 0.22 * fade; gl_FragColor = vec4(0.25 * k, 0.55 * k, 1.0 * k, k); }' });
+      grp.add(new THREE.Mesh(new THREE.SphereGeometry(rad * 1.05, 48, 32), am)); }
+    grp.position.copy(d); grp.renderOrder = -9; scene.add(grp); return grp;
+  };
+  planet(earthTexture(), 15, 950, 0.3, -0.385, 0.3, true); // the Earth, tiny and pale, front right
+  planet(moonTexture(), 2.4, 700, 0.235, -0.37, 0.38, false); // the moon in front of it, even smaller
+}
+
 export function createRenderer(cv) {
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
@@ -128,10 +183,11 @@ export function createRenderer(cv) {
   cv.addEventListener('webglcontextrestored', () => location.reload());
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.setClearColor(0x03060a);
+  renderer.setClearColor(0x010204);
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x03060a, 70, 150);
-  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 400);
+  scene.fog = new THREE.Fog(0x010204, 70, 150);
+  addSpace(scene);
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 1500);
   const holo = []; // holo materials that need the clock
   const HG = new THREE.Group(); // everything that belongs to the hologram turns as one; table, room and light stay fixed
   scene.add(HG);
@@ -204,15 +260,33 @@ export function createRenderer(cv) {
     const under = CT - 0.6;
     arm(new THREE.Vector3(0, HY, 3.2), new THREE.Vector3(0, under, PZ + 1.8)); // arm to my tablet
     arm(new THREE.Vector3(0, HY, -3.2), new THREE.Vector3(0, under, -(PZ + 1.8))); // arm to the opponent's tablet
-    const chairM = new THREE.MeshStandardMaterial({ color: 0x2a3640, metalness: 0.55, roughness: 0.5 });
-    for (const sg of [1, -1]) { // the two seats (the near one is behind the camera)
-      const G = new THREE.Group(); G.position.set(0, 0, sg * CZ); T.add(G);
-      const part = (w, h, d, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), chairM); o.position.set(x, y, z); G.add(o); return o; };
-      const sy = CT - 2.5; // seat top
-      part(3.8, 0.5, 3.8, 0, sy - 0.25, 0);
-      const back = part(3.8, 4.6, 0.5, 0, sy + 2.3, sg * 1.9); // backrest on the far side from the hologram
-      part(0.7, sy - 0.5 - FL, 0.7, 0, (sy - 0.5 + FL) / 2, 0);
-      const ft = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 0.25, 24), chairM); ft.position.set(0, FL + 0.12, 0); G.add(ft);
+    { // round landing platform floating in space (Republic landing-pad look): cream duracrete panels, blue ring, orange accents; wide enough to stand beside the controls
+      const PR = 23, tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+      const groundTex = tex(1024, 1024, (x, w, h) => {
+        const cx = w / 2, cy = h / 2, ur = w / 2, rnd = seeded(41), ring = (r0, r1, col) => { x.fillStyle = col; x.beginPath(); x.arc(cx, cy, ur * r1, 0, 7); x.arc(cx, cy, ur * r0, 0, 7, true); x.fill(); };
+        x.fillStyle = '#b4ae9c'; x.fillRect(0, 0, w, h);
+        ring(0, 0.50, '#aaa592'); ring(0.50, 0.58, '#7c8794'); // inner plates, a grey band
+        ring(0.58, 0.64, '#c4bea9'); ring(0.64, 0.80, '#b4ae9c'); // cream rings
+        ring(0.80, 0.805, '#e0792f'); ring(0.805, 0.93, '#34496a'); ring(0.93, 0.935, '#e0792f'); // orange lines around a Republic-blue ring
+        ring(0.935, 1.0, '#c9c3ae');
+        x.strokeStyle = 'rgba(60,62,60,0.55)'; x.lineWidth = 2.5; // panel seams
+        for (let k = 0; k < 16; k++) { const an = (k / 16) * 6.283; x.beginPath(); x.moveTo(cx + Math.cos(an) * ur * 0.58, cy + Math.sin(an) * ur * 0.58); x.lineTo(cx + Math.cos(an) * ur * 0.80, cy + Math.sin(an) * ur * 0.80); x.stroke(); }
+        for (let k = 0; k < 8; k++) { const an = (k / 8) * 6.283; x.beginPath(); x.moveTo(cx + Math.cos(an) * ur * 0.2, cy + Math.sin(an) * ur * 0.2); x.lineTo(cx + Math.cos(an) * ur * 0.58, cy + Math.sin(an) * ur * 0.58); x.stroke(); }
+        for (const rad of [0.2, 0.58]) { x.beginPath(); x.arc(cx, cy, ur * rad, 0, 7); x.stroke(); }
+        x.fillStyle = 'rgba(235,240,245,0.9)'; // white chevrons on the blue ring
+        for (let k = 0; k < 24; k++) { const an = (k / 24) * 6.283, rr = ur * 0.868; x.save(); x.translate(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr); x.rotate(an); x.beginPath(); x.moveTo(-9, -14); x.lineTo(9, 0); x.lineTo(-9, 14); x.lineTo(-3, 0); x.closePath(); x.fill(); x.restore(); }
+        for (let i = 0; i < 2600; i++) { x.fillStyle = 'rgba(70,64,50,' + (0.03 + rnd() * 0.05) + ')'; x.fillRect(rnd() * w, rnd() * h, 3 + rnd() * 9, 2 + rnd() * 5); } // a little wear
+      });
+      const sideTex = tex(1024, 96, (x, w, h) => { x.fillStyle = '#c9c3ae'; x.fillRect(0, 0, w, h); x.fillStyle = '#34496a'; x.fillRect(0, 30, w, 34); x.fillStyle = '#e0792f'; x.fillRect(0, 26, w, 4); x.fillRect(0, 64, w, 4); x.fillStyle = '#767a80'; x.fillRect(0, 78, w, 18); x.fillStyle = 'rgba(40,40,40,0.5)'; for (let k = 0; k < 32; k++) x.fillRect(k * 32, 0, 3, h); });
+      const topM = new THREE.MeshStandardMaterial({ map: groundTex, color: 0x6c6c72, metalness: 0.05, roughness: 0.9 }), sideM = new THREE.MeshStandardMaterial({ map: sideTex, color: 0x6c6c72, metalness: 0.1, roughness: 0.8 }); // darkened to sit in the night setting
+      const hullM = new THREE.MeshStandardMaterial({ color: 0x252d38, metalness: 0.5, roughness: 0.6 }), bluGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 0.7, 0.95) }), orGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.5, 0.2) });
+      const slab = new THREE.Mesh(new THREE.CylinderGeometry(PR, PR, 1.5, 96), [sideM, topM, hullM]); slab.position.y = FL - 0.75; T.add(slab);
+      let yy = FL - 1.5; // stepped hull with thrusters beneath
+      for (const [r0, r1, hh] of [[PR * 0.92, PR * 0.7, 1.2], [PR * 0.7, PR * 0.5, 1.4], [PR * 0.5, PR * 0.3, 1.6]]) { const st = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, hh, 64), hullM); st.position.y = yy - hh / 2; T.add(st); const gl = new THREE.Mesh(new THREE.TorusGeometry(r0, 0.07, 6, 120), bluGlow); gl.rotation.x = Math.PI / 2; gl.position.y = yy - 0.06; T.add(gl); yy -= hh; }
+      for (let k = 0; k < 4; k++) { const an = (k / 4) * 6.283 + 0.785, nz = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 1.6, 20), hullM); nz.position.set(Math.cos(an) * PR * 0.62, FL - 1.5 - 0.2 - 0.8, Math.sin(an) * PR * 0.62); T.add(nz);
+        const fl = new THREE.Mesh(new THREE.CircleGeometry(0.95, 24), bluGlow); fl.rotation.x = Math.PI / 2; fl.position.set(nz.position.x, nz.position.y - 0.81, nz.position.z); T.add(fl); }
+      for (let k = 0; k < 8; k++) { const an = (k / 8) * 6.283 + 0.39, py = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.9, 1.0), sideM); py.position.set(Math.cos(an) * (PR - 0.2), FL + 0.45, Math.sin(an) * (PR - 0.2)); py.rotation.y = -an; T.add(py);
+        const lt = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.4), orGlow); lt.position.set(Math.cos(an) * (PR - 0.2), FL + 0.93, Math.sin(an) * (PR - 0.2)); lt.rotation.y = -an; T.add(lt); } // eight pylons with orange lights on the rim
     }
   }
 
@@ -521,13 +595,16 @@ export function createRenderer(cv) {
     camTgt.set(0, 0, 0); camPos.set(0, d * Math.sin(t), d * Math.cos(t));
   }
   // head look: the camera turns a few degrees towards the mouse (position stays, like a player turning the head)
-  const look = { mx: 0, my: 0, x: 0, y: 0, over: false, t: 0, on: !(typeof localStorage !== 'undefined' && localStorage.getItem('wf_look') === '0') };
+  const look = { mx: 0, my: 0, x: 0, y: 0, w: 0, t: 0, on: !(typeof localStorage !== 'undefined' && localStorage.getItem('wf_look') === '0') };
   let lx = 0, ly = 0;
   window.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
-    if (look.t < 0.05) { const tb = document.getElementById('tablet'); if (tb) look.rect = tb.getBoundingClientRect(); } // resting rectangle, because the zoomed tablet would grow under the cursor
-    const rc = look.rect; look.over = !!(rc && e.clientX >= rc.left && e.clientX <= rc.right && e.clientY >= rc.top && e.clientY <= rc.bottom && e.target.closest && e.target.closest('#tablet')); // over the tablet the view moves in a little
-    if (!look.over && look.t >= 0.05 && rc && e.clientX >= rc.left && e.clientX <= rc.right && e.clientY >= rc.top && e.clientY <= rc.bottom && !(e.target.closest && e.target.closest('#tablet'))) look.over = false;
+    { // gliding weight: 1 on the tablet screen, falling to 0 over 220 px outside of it, so the view moves in gradually while the cursor approaches
+      const tbl = document.getElementById('tablet'), live = tbl ? tbl.getBoundingClientRect() : null; let w = 0;
+      if (live && live.width > 100) { // the resting rectangle is the live one with the hover zoom taken out again (nothing is stored, so it cannot go stale)
+        const qe = 1 + 0.25 * look.t, mx = innerWidth / 2, my = innerHeight / 2, L = mx + (live.left - mx) / qe, R = mx + (live.right - mx) / qe, T = my + (live.top - my) / qe, B = my + (live.bottom - my) / qe;
+        const ins = 24, dx = Math.max(L + ins - e.clientX, 0, e.clientX - (R - ins)), dy = Math.max(T + ins - e.clientY, 0, e.clientY - (B - ins)), t = Math.max(0, 1 - Math.hypot(dx, dy) / 220); w = t * t * (3 - 2 * t); }
+      look.w = w; }
     const nx = (e.clientX / Math.max(1, innerWidth)) * 2 - 1, ny = (e.clientY / Math.max(1, innerHeight)) * 2 - 1;
     if (e.buttons & 3) { lx = nx; ly = ny; return; } // left or right button held (turning or moving the hologram): the view stays locked
     if (e.target.closest && e.target.closest('#tablet')) { // over the tablet the view is stiffer: only a quarter of the movement counts
@@ -535,7 +612,7 @@ export function createRenderer(cv) {
     } else { look.mx = nx; look.my = ny; }
     lx = nx; ly = ny;
   });
-  document.documentElement.addEventListener('mouseleave', () => { look.over = false; });
+  document.documentElement.addEventListener('mouseleave', () => { look.w = 0; });
   function place() {
     HG.rotation.y = SEATYAW - cam.yaw; HG.scale.setScalar(K);
     HG.updateMatrixWorld(true);
@@ -549,13 +626,12 @@ export function createRenderer(cv) {
     const on = look.on && mode === 'wide';
     cam.zs += (cam.zoom - cam.zs) * 0.1; if (Math.abs(cam.zoom - cam.zs) < 0.0005) cam.zs = cam.zoom; // soft zoom
     aim.x += (aim.tx - aim.x) * 0.1; aim.y += (aim.ty - aim.y) * 0.1;
-    look.t += ((look.over && mode === 'wide' ? 1 : 0) - look.t) * 0.07; // soft move-in while the cursor is on the tablet
+    look.t += ((mode === 'wide' ? look.w : 0) - look.t) * 0.08; // soft move-in; the closer the cursor is to the tablet screen, the further it goes
     const zE = cam.zs * (1 + 0.25 * look.t), lk = 1 / zE; // 25 % more than the current zoom; the head look is calmer while zoomed in
-    const tabDown = look.t * 0.8 * Math.tan((FOV * Math.PI) / 360 / cam.zs) * (1 - 1 / 1.25) * 0.9; // keeps the tablet in the picture while moving in
     look.x += ((on ? look.mx : 0) - look.x) * 0.08; look.y += ((on ? look.my : 0) - look.y) * 0.08;
     { // turn the head: the pivot lies a little in front of the eyes (looking up lifts the head over the tablet, the tablet sinks); the tablet is much nearer than the big far table, so it moves against it
       const neck = camera.position.clone().sub(camTgt).multiplyScalar(0.88).add(camTgt), rt = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
-      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -look.x * 0.05 * lk - aim.x).multiply(new THREE.Quaternion().setFromAxisAngle(rt, -look.y * 0.05 * lk - aim.y - tabDown)); // right/up = look right/up
+      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -look.x * 0.05 * lk - aim.x).multiply(new THREE.Quaternion().setFromAxisAngle(rt, -look.y * 0.05 * lk - aim.y)); // right/up = look right/up
       camera.position.sub(neck).applyQuaternion(q).add(neck); camera.quaternion.premultiply(q);
     }
     const fv = ((2 * Math.atan(Math.tan(((FOV * (1 - look.y * 0.14 * lk)) * Math.PI) / 360) / zE)) * 180) / Math.PI; // looking down: closer (tablet bigger), looking up: wider; the lens zoom narrows the field of view
