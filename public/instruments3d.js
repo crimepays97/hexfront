@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { drawSegments } from './instruments.js';
 
 export const PANEL_W = 11.4, PANEL_D = 1.65;
-const KEY_H = 0.26; // height of a raised key cap
+const KEY_H = 0.14; // height of a raised key cap
 const HIT = 1.35; // pick area against the visible cap
 
 // key layout: centre x, centre z, size (panel units)
@@ -77,7 +77,7 @@ export function createInstruments() {
   const baseM = new THREE.MeshStandardMaterial({ color: 0x141b21, metalness: 0.5, roughness: 0.55 });
   const trimM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.16, 0.5, 0.66) });
   // panel body
-  const body = new THREE.Mesh(new THREE.BoxGeometry(PANEL_W, 0.9, PANEL_D), baseM); body.position.y = -0.45; // thick: the slope sinks into the table group.add(body);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(PANEL_W, 0.35, PANEL_D), baseM); body.position.y = -0.175; // thin: the panel lies flush in the slope group.add(body);
   const trim = new THREE.LineSegments(new THREE.EdgesGeometry(body.geometry), new THREE.LineBasicMaterial({ color: trimM.color })); trim.position.copy(body.position); group.add(trim);
 
   // money display: dark glass behind, digits on top
@@ -93,13 +93,13 @@ export function createInstruments() {
   const keys = {};
   for (const name of KEY_NAMES) {
     const L = LAYOUT[name], g = new THREE.Group(); g.position.set(L.x, 0, L.z); group.add(g);
-    const well = new THREE.Mesh(new THREE.BoxGeometry(L.w + 0.16, 0.06, L.d + 0.16), new THREE.MeshStandardMaterial({ color: 0x080c0f, metalness: 0.4, roughness: 0.7 })); well.position.y = 0.03; g.add(well);
+    const well = new THREE.Mesh(new THREE.BoxGeometry(L.w + 0.16, 0.04, L.d + 0.16), new THREE.MeshStandardMaterial({ color: 0x080c0f, metalness: 0.4, roughness: 0.7 })); well.position.y = 0.02; g.add(well);
     const tx = canvasTex(name === 'ready' ? 512 : 320, name === 'ready' ? 300 : 280);
     const sideM = new THREE.MeshStandardMaterial({ color: 0x1d252c, metalness: 0.5, roughness: 0.5 });
     const topM = new THREE.MeshBasicMaterial({ map: tx.t, transparent: true });
     const cap = new THREE.Group(); g.add(cap);
-    const block = new THREE.Mesh(new THREE.BoxGeometry(L.w, KEY_H, L.d), sideM); block.position.y = KEY_H / 2 + 0.06; cap.add(block);
-    const top = new THREE.Mesh(new THREE.PlaneGeometry(L.w * 0.98, L.d * 0.98), topM); top.rotation.x = -Math.PI / 2; top.position.y = KEY_H + 0.062; cap.add(top);
+    const block = new THREE.Mesh(new THREE.BoxGeometry(L.w, KEY_H, L.d), sideM); block.position.y = KEY_H / 2 + 0.03; cap.add(block);
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(L.w * 0.98, L.d * 0.98), topM); top.rotation.x = -Math.PI / 2; top.position.y = KEY_H + 0.032; cap.add(top);
     keys[name] = { name, g, cap, tx, topM, st: 'locked', extra: '', hover: false, press: false, drawn: '' };
   }
 
@@ -152,7 +152,7 @@ export function createInstruments() {
     return best;
   }
   function keyCorners(k) { // four corners of the cap top in panel space
-    const L = lay(k), y = KEY_H + 0.06, hx = L.w / 2, hz = L.d / 2;
+    const L = lay(k), y = KEY_H + 0.03, hx = L.w / 2, hz = L.d / 2;
     return [[L.x - hx, y, L.z - hz], [L.x + hx, y, L.z - hz], [L.x + hx, y, L.z + hz], [L.x - hx, y, L.z + hz]];
   }
   return {
