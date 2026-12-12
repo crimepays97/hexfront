@@ -238,12 +238,14 @@ try {
 
   const d = await open("D", BASE, "Dora");
   await phase(d, "lobby");
-  await d.click("#find");
+  await d.waitForSelector("#msg", { state: "attached" });
+  await d.evaluate(() => document.getElementById("find").click()); // the button is not shown any more (start screen and lobby card offer it); the handler stays
   await until(d, () => document.querySelector("#msg").textContent.length > 0);
   await d.waitForTimeout(500);
   const e = await open("E", BASE, "Emil");
   await phase(e, "lobby");
-  await e.click("#find");
+  await e.waitForSelector("#msg", { state: "attached" });
+  await e.evaluate(() => document.getElementById("find").click());
   await phase(e, "dep");
   await phase(d, "dep");
   assert.equal(new URL(e.url()).hash, new URL(d.url()).hash);

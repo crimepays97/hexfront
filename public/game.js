@@ -232,7 +232,6 @@ const SPD=speedKeyState({seat:SEAT,ph:REPLAY?'wait':S.ph,votes:SV?SV.speedVotes|
 KEYST={ready:readyKeyState({seat:SEAT,ph:S.ph,ready:!!S.ready[ME],oppReady:!!S.ready[OPP()],oppOnline:oppOn,units:(S.ros[ME]||[]).filter(u=>!u.empty).length}),speed:SPD.state,undo:undoKeyState({seat:SEAT,ph:S.ph,canUndo:!!(SV&&SV.canUndo),ready:!!S.ready[ME]}),new:newGameKeyState({seat:SEAT,ph:S.ph})};
 $('sp').hidden=!REPLAY;$('sp').textContent=tr('sp')+' ×'+(LIVE?1:S.spd);$('sp').disabled=!!LIVE;
 $('skip').hidden=S.ph!=='bat';$('rep').hidden=!((S.ph==='dep'||S.ph==='over')&&SV&&SV.replay);
-$('find').hidden=!(S.ph==='lobby'||S.ph==='over'||SEAT===null);
 const alive=t=>S.bat.filter(u=>u.team===t&&!u.dead&&!u.home).length;
 tabUpdate({lang:LANG,screen:screenId(),ph:S.ph,seat:SEAT,me:ME,spect:SEAT===null&&!!SV,names:[nameOf(0),nameOf(1)],hp:S.hp,workers:SV?.workers||[0,0],nextIncome:SV?.nextIncome||0,nextUpkeep:SV?.nextUpkeep||0,rnd:S.rnd,off:!!off,ready:!!S.ready[ME],oppReady:!!S.ready[OPP()],won:!!SV&&SV.winner===ME,flat:isFlat(),money:SEAT===null?null:S.sup,mute:MUTE,inviteUrl:location.href,keys:KEYST,speedLabel:SPD.label,speedVotes:SPD.votes,speedOn:SPD.state==='active',replay:REPLAY,finClosed:FINX,bat:{t:B?B.t:0,max:MAX_SECONDS,alive:[alive(0),alive(1)]}});
 finUi()}
