@@ -44,9 +44,9 @@ export function mat(col, ghost) {
   return m;
 }
 
-function kit(parent, ghost, dyn) {
+function kit(parent, ghost, dyn, force) {
   const put = (geo, x, y, z, sx, sy, sz, col) => {
-    const m = new THREE.Mesh(geo, mat(col, ghost));
+    const m = new THREE.Mesh(geo, mat(force || col, ghost));
     m.scale.set(sx * S, sz * S, sy * S);
     m.position.set(x * S, 0, y * S);
     m.castShadow = !ghost;
@@ -77,7 +77,8 @@ function kit(parent, ghost, dyn) {
 export function buildUnit(k, en, ghost = false) {
   const r = UNITS[k].rad;
   const g = new THREE.Group();
-  const { box } = kit(g, ghost);
+  const C = en ? '#ff3b3b' : '#2f78ff'; // every part in the team colour: blue = mine, red = enemy
+  const { box } = kit(g, ghost, false, C);
   const T = en ? '#93483d' : '#4f6f96', D = en ? '#6a2f28' : '#34506f', G = '#2a2822', M = '#161616', TK = '#2b2a26';
   const dyn = {};
   if (k === 'sol') {
@@ -92,12 +93,12 @@ export function buildUnit(k, en, ghost = false) {
     const tg = new THREE.Group(); // the turret turns with u.ta, one field unit behind the centre
     tg.position.set(-S, 0, 0);
     g.add(tg);
-    const kt = kit(tg, ghost);
+    const kt = kit(tg, ghost, false, C);
     const Lb = r + 16, b0 = r * 0.5 + 1, ec = Math.cos(ART_EL), es = Math.sin(ART_EL);
     kt.box(0, 0, r * 1.3, r * 1.2, 6, 5, T); kt.box(b0 - 1, 0, 6, 7, 9, 3, G);
     const bg = new THREE.Group(); // barrel and muzzle brake slide back on recoil
     tg.add(bg);
-    const kb = kit(bg, ghost);
+    const kb = kit(bg, ghost, false, C);
     for (let i = 0; i < 8; i++) { const o = ((i + 0.5) * Lb) / 8; kb.box(b0 + o * ec, 0, (Lb / 8) * ec + 3.5, 4, 8 + o * es - (Lb / 16) * es, (Lb / 8) * es + 1, M); }
     kb.box(b0 + Lb * ec, 0, 5, 6, 8 + Lb * es - 2, 4, '#0a0a0a');
     Object.assign(dyn, { tg, bg, ec, es });
@@ -108,7 +109,7 @@ export function buildUnit(k, en, ghost = false) {
     const R = r + 15, rg = new THREE.Group();
     rg.position.y = (Z + 10) * S;
     g.add(rg);
-    const kr = kit(rg, ghost);
+    const kr = kit(rg, ghost, false, C);
     for (let j = 0; j < 2; j++) { const b = kr.box(0, 0, 2 * R, 1.4, 0, 0.4, '#0a0a0a', (j * Math.PI) / 2); b.castShadow = false; }
     const disc = new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.MeshBasicMaterial({ color: '#141414', transparent: true, opacity: ghost ? 0.06 : 0.12, depthWrite: false, side: THREE.DoubleSide }));
     disc.rotation.x = -Math.PI / 2; disc.scale.setScalar(R * S);
@@ -139,7 +140,7 @@ export function poseUnit(m, u, t) {
 // Both bases, the ground fence and posts. Static parts are merged per material.
 export function buildBases(ME) {
   const root = new THREE.Group();
-  const SAND = '#a39373', SD = '#85785c', CON = '#8d8a7c', DK = '#2e2c27', SL = '#6d7378', WN = '#1c2730', ACC = ['#4f6f96', '#93483d'], CC = ['#6e4b3a', '#4d5b40', '#56626e', '#7a6a45', '#5e3f3a'];
+  const SAND = '#dfe6ec', SD = '#b9c4cd', CON = '#cfd8df', DK = '#4a5864', SL = '#93a1ad', WN = '#22313d', ACC = ['#2f78ff', '#ff3b3b'], CC = ['#c7d1d9', '#b4c0ca', '#d6dee4', '#a9b6c1', '#bec9d2'];
   for (const tm of [0, 1]) {
     const ang = tm ? Math.PI : 0, ca = Math.cos(ang), sa = Math.sin(ang), ax = tm ? W : 0, ay = H / 2, A = ACC[tm === ME ? 0 : 1];
     const add = (lx, ly, fn) => {
@@ -152,61 +153,24 @@ export function buildBases(ME) {
     for (let j = -7; j <= 7; j++) { if (!j) continue; add(16, j * 52, (k) => { k.box(0, 0, 14, 40, 0, 7, SAND); k.box(0, 0, 12, 38, 7, 2, SD); }); }
     for (const s of [-1, 1]) add(14, s * 24, (k) => { k.box(0, 0, 8, 8, 0, 14, CON); k.box(0, 0, 10, 10, 14, 2, DK); });
     for (const ly of [-372, -236, -112, 112, 236, 372]) add(14, ly, (k) => { for (const a of [-5, 5]) for (const b of [-5, 5]) k.box(a, b, 2.5, 2.5, 0, 26, DK); k.box(0, 0, 14, 14, 26, 9, SAND); k.box(0, 0, 14.6, 14.6, 29, 3, WN); k.box(0, 0, 18, 18, 35, 2, A); });
-    add(-30, 0, (k) => { k.box(0, 0, 32, 38, 0, 10, CON); k.box(0, 0, 34, 40, 10, 2, SD); k.box(16.4, 0, 1.2, 10, 0, 7, DK); k.box(-6, 8, 2.5, 2.5, 12, 40, SL); k.box(6, -8, 1.5, 1.5, 12, 24, SL); const rd = k.box(-6, 8, 16, 2, 52, 2.5, '#9aa0a3'); rd.userData.dyn = true; rd.userData.rate = 1 / 500; });
+    add(-30, 0, (k) => { k.box(0, 0, 32, 38, 0, 10, CON); k.box(0, 0, 34, 40, 10, 2, SD); k.box(16.4, 0, 1.2, 10, 0, 7, DK); k.box(-6, 8, 2.5, 2.5, 12, 40, SL); k.box(6, -8, 1.5, 1.5, 12, 24, SL); const rd = k.box(-6, 8, 16, 2, 52, 2.5, '#e6eef3'); rd.userData.dyn = true; rd.userData.rate = 1 / 500; });
     for (const s of [-1, 1]) add(-42, s * 75, (k) => { k.box(0, 0, 20, 56, 0, 13, SAND); k.box(0, 0, 22, 58, 13, 2.5, A); k.box(10.3, 0, 1, 6, 0, 8, DK); k.box(10.3, -17, 0.8, 7, 5, 4, WN); k.box(10.3, 17, 0.8, 7, 5, 4, WN); });
-    for (const s of [-1, 1]) add(-58, s * 165, (k) => { k.box(0, 0, 36, 70, 0, 22, '#8e8668'); k.box(0, 0, 38, 72, 22, 3, '#5c6150'); k.box(0, 0, 38.4, 72.4, 18, 2, A); k.box(18.3, 0, 1, 44, 0, 16, '#23221e'); });
+    for (const s of [-1, 1]) add(-58, s * 165, (k) => { k.box(0, 0, 36, 70, 0, 22, '#d3dce3'); k.box(0, 0, 38, 72, 22, 3, '#8ea0ad'); k.box(0, 0, 38.4, 72.4, 18, 2, A); k.box(18.3, 0, 1, 44, 0, 16, '#2b3944'); });
     for (let k2 = -2; k2 <= 2; k2++) add(-80, k2 * 22, (k) => { k.box(0, 0, 22, 10, 0, 8, CC[(k2 + 2) % 5]); if (k2 % 2) k.box(0, 0, 22, 10, 8, 8, CC[(k2 + 4) % 5]); });
-    for (const s of [-1, 1]) add(-82, s * 105, (k) => { k.cyl(0, 0, 12, 0, 20, '#6c7176'); });
-    for (const s of [-1, 1]) add(-14, s * 48, (k) => { k.box(0, 0, 2, 2, 0, 30, SL); k.box(0, 0, 7, 9, 30, 3, '#d6cf9c'); });
+    for (const s of [-1, 1]) add(-82, s * 105, (k) => { k.cyl(0, 0, 12, 0, 20, '#aab7c2'); });
+    for (const s of [-1, 1]) add(-14, s * 48, (k) => { k.box(0, 0, 2, 2, 0, 30, SL); k.box(0, 0, 7, 9, 30, 3, '#bff3ff'); });
     add(-4, 36, (k) => { k.box(0, 0, 2, 2, 0, 56, SL); k.box(0, -9, 1, 16, 44, 10, A); });
     // ground fence: posts and two wires (groundBase)
     const HL = H / 2 / Q;
-    for (let ly = -HL + 2; ly <= HL - 2; ly += 26) add(-100, ly, (k) => { k.box(0, 0, 2, 2, 0, 11, '#5a574d'); });
+    for (let ly = -HL + 2; ly <= HL - 2; ly += 26) add(-100, ly, (k) => { k.box(0, 0, 2, 2, 0, 11, '#7c8a96'); });
     const w = (lx, ly) => [ax + (lx * ca - ly * sa) * Q, ay + (lx * sa + ly * ca) * Q];
     const pts = [];
     for (const z of [6 * Q, 10 * Q]) { const a = w(-100, -HL), b = w(-100, HL); pts.push(f2w(a[0], a[1], z), f2w(b[0], b[1], z)); }
-    root.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#1e1c18', transparent: true, opacity: 0.6 })));
+    root.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#5f7a8c', transparent: true, opacity: 0.7 })));
   }
   const out = bake(root), spins = [];
   out.traverse((o) => { if (o.userData.rate) spins.push(o); });
   return { root: out, spins };
-}
-
-// Buildings scattered over the field (same footprints as always). Three kinds, so they read as
-// deliberate places: flat-roofed houses, walled compounds with a house, and half-collapsed ruins.
-export function buildRuins(list) {
-  const root = new THREE.Group();
-  const WALL = ['#cdb78f', '#c2aa80', '#d3bf98', '#b9a078'], ROOF = '#9d8a68', DOOR = '#3a2d20', GLASS = '#2a2f33', RUBBLE = '#a8946c';
-  const house = (k, w, h, ht, sg, wall) => {
-    k.box(0, 0, w, h, 0, ht, wall);
-    k.box(0, 0, w + 3, h + 3, ht, 2.2, ROOF); // flat roof slab with a lip
-    k.box(sg * (w / 2 + 0.4), 0, 1.2, Math.min(7, h * 0.35), 0, Math.min(9, ht * 0.65), DOOR);
-    for (const sy of [-1, 1]) for (const f of [-0.27, 0.27]) k.box(f * w, sy * (h / 2 + 0.4), Math.min(6, w * 0.18), 1.2, ht * 0.45, Math.min(5, ht * 0.3), GLASS);
-    k.box(-sg * w * 0.22, h * 0.18, w * 0.24, h * 0.28, ht + 2.2, 4, wall); // stairwell on the roof
-  };
-  list.forEach((b, i) => {
-    const wall = WALL[i % 4], g = new THREE.Group(), sg = b.x + b.w / 2 < W / 2 ? 1 : -1, w = b.w, h = b.h;
-    g.position.copy(f2w(b.x + w / 2, b.y + h / 2));
-    root.add(g);
-    const k = kit(g, false), kind = i % 3, ht = 12 + (i % 4) * 2;
-    if (kind === 0) house(k, w, h, ht, sg, wall);
-    else if (kind === 1) { // compound: low wall with a gate gap on the door side, small house at the back
-      const T = 2, wh = 5.5;
-      k.box(0, -h / 2 + T / 2, w, T, 0, wh, wall); k.box(0, h / 2 - T / 2, w, T, 0, wh, wall); k.box(-sg * (w / 2 - T / 2), 0, T, h - 2 * T, 0, wh, wall);
-      for (const sy of [-1, 1]) k.box(sg * (w / 2 - T / 2), sy * (h / 2 - T - (h * 0.22) / 2 - T / 2 + 1), T, h * 0.22, 0, wh, wall);
-      const hw = w * 0.5, hh = h * 0.55;
-      const sub = new THREE.Group(); sub.position.set(-sg * w * 0.18 * WS, 0, 0); g.add(sub);
-      house(kit(sub, false), hw, hh, ht - 2, sg, wall);
-    } else { // ruin: a tall back wall, broken sides, rubble inside
-      const T = 2.6;
-      k.box(-sg * (w / 2 - T / 2), 0, T, h, 0, ht, wall);
-      k.box(0, -h / 2 + T / 2, w - T, T, 0, ht * 0.55, wall);
-      k.box(w * 0.12, h / 2 - T / 2, w * 0.5, T, 0, ht * 0.3, wall);
-      k.box(sg * (w / 2 - T / 2), -h * 0.2, T, h * 0.4, 0, ht * 0.4, wall);
-      for (let j = 0; j < 5; j++) { const r = ((i * 7 + j * 13) % 10) / 10; k.box((r - 0.5) * w * 0.6, (((j * 37 + i) % 10) / 10 - 0.5) * h * 0.6, 3 + r * 3, 3 + r * 2, 0, 2 + r * 2.5, RUBBLE, r * 3); }
-    }
-  });
-  return bake(root);
 }
 
 // Merge every static mesh per material to keep the draw calls low (meshes marked dyn stay apart).

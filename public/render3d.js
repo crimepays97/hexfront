@@ -7,37 +7,31 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { UNITS as U, W, H, Q, ART_FA } from './sim.js';
-import { WS, f2w, buildUnit, poseUnit, buildBases, buildRuins, holoize, HOLO } from './models3d.js';
+import { WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO } from './models3d.js';
 
 const GR = 1040; // radius of the round island in field units (the field corners and both bases fit inside)
 const OX = W / 2 - GR, OY = H / 2 - GR, GSZ = GR * 2;
 const ZMIN = 0.7, ZMAX = 6, FOV = 28;
 const HL = H / 2 / Q;
 
-// ---------- ground texture (the former desert painting, now on the island) ----------
+// ---------- ground texture: lab floor of white tiles with grout, aligned to the field ----------
+const TILE = 50; // field units; the field is exactly 32 x 18 tiles
 function mkbg() {
-  const M = 1300, BW = W + 2 * M, BH = H + 2 * M; // the old canvas covered the field plus this margin; kept so the random layout stays identical
   const B = document.createElement('canvas');
   B.width = B.height = GSZ;
   const c = B.getContext('2d');
-  let s = 23;
+  c.translate(-OX, -OY); // field coordinates
+  c.fillStyle = '#7f98a8'; c.fillRect(OX, OY, GSZ, GSZ); // grout
+  let s = 11;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const lw = Math.ceil(BW / 6), lh = Math.ceil(BH / 6), t = document.createElement('canvas');
-  t.width = lw; t.height = lh;
-  const q = t.getContext('2d');
-  for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) { const n = rnd(); q.fillStyle = n < 0.12 ? '#b0823f' : n < 0.3 ? '#d0a863' : n < 0.7 ? '#c89b57' : n < 0.9 ? '#dab474' : '#a97a3c'; q.fillRect(x, y, 1, 1); }
-  for (let i = 0; i < 800; i++) { q.fillStyle = 'rgba(150,100,45,' + (0.18 + rnd() * 0.2) + ')'; q.fillRect(rnd() * lw, rnd() * lh, 6 + rnd() * 16, 3 + rnd() * 7); }
-  q.fillStyle = 'rgba(235,205,150,.5)'; q.fillRect(0, lh / 2 - 5, lw, 10);
-  c.imageSmoothingEnabled = true;
-  c.drawImage(t, -M - OX, -M - OY, BW, BH);
-  c.translate(-OX, -OY); // from here on: field coordinates
-  c.fillStyle = '#8c6637'; c.fillRect(W / 2 - 20, -M, 40, H + 2 * M);
-  for (let i = 0; i < 640; i++) { c.fillStyle = rnd() < 0.5 ? '#a58251' : '#6e4f28'; c.fillRect(W / 2 - 20 + rnd() * 38, -M + rnd() * (H + 2 * M), 3 + rnd() * 5, 2 + rnd() * 3); }
-  c.fillStyle = 'rgba(225,195,140,.85)'; c.fillRect(W / 2 - 22, H / 2 - 16, 44, 32);
-  for (let i = 0; i < 1700; i++) { c.fillStyle = rnd() < 0.5 ? '#7d7a45' : '#938a50'; c.fillRect(-M + rnd() * BW, -M + rnd() * BH, 3 + rnd() * 4, 2 + rnd() * 3); }
-  const BL = [];
-  for (let i = 0; i < 42; i++) { const x = 120 + rnd() * (W - 240), y = 30 + rnd() * (H - 60), w = 24 + rnd() * 22, h = 20 + rnd() * 16; if (Math.abs(y - H / 2) < 44 || Math.abs(x - W / 2) < 50) continue; BL.push({ x, y, w, h }); c.fillStyle = '#86663f'; c.fillRect(x, y, w, h); }
-  return { canvas: B, BL };
+  for (let x = Math.floor(OX / TILE) * TILE; x < OX + GSZ; x += TILE) for (let y = Math.floor(OY / TILE) * TILE; y < OY + GSZ; y += TILE) {
+    const v = 214 + Math.floor(rnd() * 12);
+    c.fillStyle = 'rgb(' + (v - 4) + ',' + (v + 2) + ',' + (v + 6) + ')';
+    c.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+    c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(x + 2, y + 2, TILE - 4, 1.5); c.fillRect(x + 2, y + 2, 1.5, TILE - 4); // lit edge
+    c.fillStyle = 'rgba(70,95,115,.18)'; c.fillRect(x + 2, y + TILE - 4.5, TILE - 4, 2.5); c.fillRect(x + TILE - 4.5, y + 2, 2.5, TILE - 4); // shaded edge
+  }
+  return { canvas: B };
 }
 
 function mkzone(col, x0, x1) {
@@ -63,14 +57,13 @@ function paintGround(ctx, bg, ME) {
   const blue = 'rgba(70,120,210,.16)', red = 'rgba(210,70,50,.16)';
   ctx.drawImage(mkzone(ME === 0 ? blue : red, 0, W / 2 + 10), 0, 0);
   ctx.drawImage(mkzone(ME === 0 ? red : blue, W / 2 - 10, W), 0, 0);
-  ctx.fillStyle = 'rgba(40,28,14,.26)'; ctx.beginPath(); ctx.rect(-1600, -1600, W + 3200, H + 3200); ctx.rect(0, 0, W, H); ctx.fill('evenodd');
+  ctx.fillStyle = 'rgba(20,50,75,.30)'; ctx.beginPath(); ctx.rect(-1600, -1600, W + 3200, H + 3200); ctx.rect(0, 0, W, H); ctx.fill('evenodd');
   ctx.lineJoin = 'round';
   ctx.strokeStyle = 'rgba(30,20,8,.10)'; ctx.lineWidth = 14; ctx.strokeRect(-4, -4, W + 8, H + 8);
   ctx.strokeStyle = 'rgba(30,20,8,.18)'; ctx.lineWidth = 6; ctx.strokeRect(-1, -1, W + 2, H + 2);
   ctx.strokeStyle = 'rgba(238,218,168,.42)'; ctx.lineWidth = 1.6; ctx.strokeRect(0, 0, W, H);
-  ctx.strokeStyle = 'rgba(90,225,255,.3)'; ctx.lineWidth = 1.6; // holo grid over the field
-  for (let x = 100; x < W; x += 100) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-  for (let y = 100; y < H; y += 100) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(90,225,255,.55)'; ctx.lineWidth = 3; // centre line between the two halves
+  ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
   ctx.strokeStyle = 'rgba(110,235,255,.85)'; ctx.lineWidth = 3; ctx.strokeRect(0, 0, W, H);
   ctx.strokeStyle = 'rgba(110,235,255,.25)'; ctx.lineWidth = 12; ctx.strokeRect(0, 0, W, H);
   for (const tm of [0, 1]) { // ground pads of the bases (groundBase)
@@ -78,11 +71,11 @@ function paintGround(ctx, bg, ME) {
     const w = (lx, ly) => [ox + (lx * ca - ly * sa) * Q, oy + (lx * sa + ly * ca) * Q];
     const path = (pts) => { ctx.beginPath(); pts.forEach((p, i) => { const q = w(p[0], p[1]); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); };
     const ln = (a, b) => { const p = w(a[0], a[1]), q = w(b[0], b[1]); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); };
-    ctx.fillStyle = 'rgba(95,72,40,.45)'; path([[22, -HL], [22, HL], [-106, HL], [-106, -HL]]); ctx.fill();
-    ctx.fillStyle = 'rgba(95,72,40,.35)'; path([[22, -14], [130, -14], [130, 14], [22, 14]]); ctx.fill();
+    ctx.fillStyle = 'rgba(60,150,190,.22)'; path([[22, -HL], [22, HL], [-106, HL], [-106, -HL]]); ctx.fill();
+    ctx.fillStyle = 'rgba(60,150,190,.16)'; path([[22, -14], [130, -14], [130, 14], [22, 14]]); ctx.fill();
     const pad = [[-47, 212], [-47, 258], [-93, 258], [-93, 212]];
-    ctx.fillStyle = '#4a4a44'; path(pad); ctx.fill(); ctx.strokeStyle = '#c9b95a'; ctx.lineWidth = 1.5; path(pad); ctx.stroke();
-    ctx.strokeStyle = '#e8e4d0'; ctx.lineWidth = 2.2; ln([-60, 227], [-80, 227]); ln([-60, 243], [-80, 243]); ln([-70, 227], [-70, 243]);
+    ctx.fillStyle = '#9fb2be'; path(pad); ctx.fill(); ctx.strokeStyle = '#3fb8e0'; ctx.lineWidth = 1.5; path(pad); ctx.stroke();
+    ctx.strokeStyle = '#2a8fb8'; ctx.lineWidth = 2.2; ln([-60, 227], [-80, 227]); ln([-60, 243], [-80, 243]); ln([-70, 227], [-70, 243]);
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
@@ -143,7 +136,7 @@ export function createRenderer(cv) {
   const gctx = gcv.getContext('2d');
   const gtex = new THREE.CanvasTexture(gcv);
   gtex.colorSpace = THREE.SRGBColorSpace; gtex.anisotropy = 8;
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(Rw, 160), holoize(new THREE.MeshLambertMaterial({ map: gtex }), 0.62, 0.5));
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(Rw, 160), holoize(new THREE.MeshLambertMaterial({ map: gtex }), 0.38, 0.45));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
   scene.add(ground);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(Rw, 0.09, 12, 160), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 1.3, 1.9) }));
@@ -193,8 +186,6 @@ export function createRenderer(cv) {
 
   // ----- the two bases and ruins -----
   let basesG = null, baseSpins = [];
-  const ruins = buildRuins(bgInfo.BL);
-  scene.add(ruins);
   let seat = 0;
   function setSeat(me) {
     seat = me;
