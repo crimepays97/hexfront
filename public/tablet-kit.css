@@ -26,6 +26,7 @@
 .kcard.k-short{opacity:.55}
 .kcard.k-short .k-price{color:var(--k-bad);box-shadow:inset 0 0 0 1px var(--k-bad)}
 .kcard.k-short .k-sub{color:var(--k-bad)}
+.kcard .k-sub.k-sub-lock{color:var(--k-bad);font-size:11px;letter-spacing:-.03em}
 .kcard.k-locked{opacity:.4}
 .kcard.k-locked .k-lockp,.kcard.k-max .k-maxp{justify-content:flex-end;color:var(--k-dim)}
 .kcard.k-max .k-maxp{color:var(--k-ok)}

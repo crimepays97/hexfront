@@ -31,8 +31,8 @@ const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 
 // Neue Kurztexte (Konzept 3.11); bis A sie in die TEXT-Tabellen hebt, hier lokal. zh = en.
 const T = {
-  de: { dmg: 'Schaden', hp: 'Leben', range: 'Reichweite', speed: 'Tempo', fixed: 'fest', aimNew: 'Ziel setzen', aimMove: 'Ziel ändern', short: (n) => `fehlt ${n}`, park: 'Parkplatz', empty: 'leer', ready: 'bereit', bought: 'gekauft', place: 'Aufs Feld', crewMiss: (n) => `${n} ${n === 1 ? 'Rekrut fehlt' : 'Rekruten fehlen'}`, crewFree: 'Soldaten ohne Waffe im Hof = mögliche Besatzung', aimOpen: 'kein Ziel', aimSet: 'Ziel steht', noCrew: 'Besatzung fehlt', total: 'Gesamtpreis', vehicles: 'Fahrzeuge', bombs: 'Bomben × Schaden', radius: 'Radius', man: 'besetzen', recruits: 'Rekruten frei', vehTitle: 'Fahrzeuge insgesamt (Parkplatz + Feld), höchstens 20', hpL: 'Leben' },
-  en: { dmg: 'Damage', hp: 'HP', range: 'Range', speed: 'Speed', fixed: 'fix', aimNew: 'Set target', aimMove: 'Move target', short: (n) => `short ${n}`, park: 'Parking', empty: 'empty', ready: 'ready', bought: 'bought', place: 'Deploy', crewMiss: (n) => `${n} ${n === 1 ? 'recruit missing' : 'recruits missing'}`, crewFree: 'Unarmed soldiers in the yard = possible crew', aimOpen: 'no target', aimSet: 'target set', noCrew: 'Crew missing', total: 'Total price', vehicles: 'Vehicles', bombs: 'Bombs × damage', radius: 'Radius', man: 'man', recruits: 'Recruits free', vehTitle: 'All vehicles (parking + field), max 20', hpL: 'HP' },
+  de: { dmg: 'Schaden', hp: 'Leben', range: 'Reichweite', speed: 'Tempo', fixed: 'fest', aimNew: 'Ziel setzen', aimMove: 'Ziel ändern', short: (n) => `fehlt ${n}`, park: 'Parkplatz', empty: 'leer', ready: 'bereit', bought: 'gekauft', place: 'Aufs Feld', crewMiss: (n) => `${n} ${n === 1 ? 'Rekrut fehlt' : 'Rekruten fehlen'}`, crewMissS: (n) => `${n} Rekr. ${n === 1 ? 'fehlt' : 'fehlen'}`, crewFree: 'Soldaten ohne Waffe im Hof = mögliche Besatzung', aimOpen: 'kein Ziel', aimSet: 'Ziel steht', noCrew: 'Besatzung fehlt', total: 'Gesamtpreis', vehicles: 'Fahrzeuge', bombs: 'Bomben × Schaden', radius: 'Radius', man: 'besetzen', recruits: 'Rekruten frei', vehTitle: 'Fahrzeuge insgesamt (Parkplatz + Feld), höchstens 20', hpL: 'Leben' },
+  en: { dmg: 'Damage', hp: 'HP', range: 'Range', speed: 'Speed', fixed: 'fix', aimNew: 'Set target', aimMove: 'Move target', short: (n) => `short ${n}`, park: 'Parking', empty: 'empty', ready: 'ready', bought: 'bought', place: 'Deploy', crewMiss: (n) => `${n} ${n === 1 ? 'recruit missing' : 'recruits missing'}`, crewMissS: (n) => `need ${n} recr.`, crewFree: 'Unarmed soldiers in the yard = possible crew', aimOpen: 'no target', aimSet: 'target set', noCrew: 'Crew missing', total: 'Total price', vehicles: 'Vehicles', bombs: 'Bombs × damage', radius: 'Radius', man: 'man', recruits: 'Recruits free', vehTitle: 'All vehicles (parking + field), max 20', hpL: 'HP' },
 };
 // Kurznamen gegen Abschneiden (Karte 92 px); nur wo der volle Name nicht passt.
 const SHORT = { de: { mini: 'Minigun', dro: 'Hubschr.' }, en: { mini: 'Minigun', flak: 'Anti-air' } };
@@ -62,9 +62,9 @@ export function techTab(c) {
   const vehicleCard = (t) => {
     const p = totalPrice({ kind: 'vehicle', t }, 1, st);
     let state = cardState(p, sup);
-    let lock;
+    let lock, lockSub;
     if (p.blocked === 'vehicleLimit') lock = `${n}/${MAX_VEHICLES}`;
-    else if (p.blocked === 'noRecruit') lock = tx.crewMiss(p.recruitsMissing);
+    else if (p.blocked === 'noRecruit') { lock = fmt(p.total, lang); lockSub = tx.crewMissS(p.recruitsMissing); }
     else if (!dep) { state = 'locked'; lock = tx.ready; }
     if (!dep && state !== 'locked') { state = 'locked'; lock = tx.ready; }
     const size = UNITS[t].crew;
@@ -76,7 +76,7 @@ export function techTab(c) {
     const a = { 'data-a': { type: 'buy', t }, 'data-kit': 'vehicle', 'data-veh': t };
     const own = [...pool, ...st.field.filter((u) => u.t !== 'sol')].filter((v) => v.t === t).length;
     const html = card({
-      icon: ICON[t], name: nameOf(t), price: fmt(p.total, lang), short: tx.short(kfmt(affordability(p.total, sup).missing, lang)), extra: '', both: true, owned: own || null, state, lock,
+      icon: ICON[t], name: nameOf(t), price: fmt(p.total, lang), short: tx.short(kfmt(affordability(p.total, sup).missing, lang)), extra: '', both: true, owned: own || null, state, lock, lockSub,
       stats: facts(statFacts(t), { labels, fixed: tx.fixed, lang }),
       title: `${L.u[t][0]} · ${tx.total} ${money(p.total, lang)}\n${L.u[t][1]}${miss ? `\n${tx.crewMiss(miss)}: ${miss} × ${money(UNITS.sol.c, lang)}` : ''}`,
       attrs: a,

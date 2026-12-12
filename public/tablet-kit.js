@@ -58,6 +58,7 @@ export function facts(f, opts = {}) {
  *   stats  HTML from bars()
  *   state  affordable | short | locked | selected | max
  *   lock   text beside the lock icon for state 'locked' (e.g. '60/60')
+ *   lockSub  small line under it for state 'locked' (e.g. '3 Rekr. fehlen'; the long text goes into the title)
  *   qty    quantity picked, shown as 'x5' before the name when > 1
  *   attrs  extra attributes, e.g. { 'data-a': { type: 'recruit', n: 5 }, 'data-kit': 'soldier' }
  */
@@ -65,7 +66,7 @@ export function card(o) {
   const state = CARD_STATES.includes(o.state) ? o.state : 'affordable';
   const ico = String(o.icon || '').startsWith('<') ? o.icon : icon(o.icon || 'soldier', { size: 22 });
   // o.both: in state 'short' show the extra line AND the shortfall (two lines), e.g. 'Rekrut-Hinweis' and 'fehlt 210.000'
-  const sub = state === 'short' ? o.short : state === 'locked' ? '' : o.extra;
+  const sub = state === 'short' ? o.short : state === 'locked' ? (o.lockSub ?? '') : o.extra;
   const subExtra = state === 'short' && o.both && o.extra ? `<span class="k-sub k-sub-x">${esc(o.extra)}</span>` : '';
   const own = o.owned != null && o.owned !== '' ? `<span class="k-own">${esc(o.owned)}</span>` : '';
   const price = state === 'max'
@@ -78,7 +79,7 @@ export function card(o) {
   return `<button class="kcard k-${state}" title="${esc(title)}"${state === 'selected' ? ' aria-pressed="true"' : ''}${OFF.has(state) ? ' disabled' : ''}${attrs(o.attrs)}>` +
     `<span class="k-top"><span class="k-img">${ico}</span>${q}${own}</span>` +
     `<span class="k-name">${esc(o.name)}</span>` + price +
-    subExtra + (sub ? `<span class="k-sub">${esc(sub)}</span>` : '') +
+    subExtra + (sub ? `<span class="k-sub${state === 'locked' ? ' k-sub-lock' : ''}">${esc(sub)}</span>` : '') +
     (o.stats || '') + `</button>`;
 }
 
