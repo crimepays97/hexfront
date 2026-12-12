@@ -11,7 +11,7 @@ import { WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO } from './model
 
 const GR = 1040; // radius of the round island in field units (the field corners and both bases fit inside)
 const OX = W / 2 - GR, OY = H / 2 - GR, GSZ = GR * 2;
-const ZMIN = 0.7, ZMAX = 6, FOV = 28;
+const ZMIN = 0.35, ZMAX = 6, FOV = 28;
 const HL = H / 2 / Q;
 
 // ---------- ground texture: lab floor of white tiles with grout, aligned to the field ----------
