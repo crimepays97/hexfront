@@ -38,7 +38,7 @@ async function order(page, tabId, action) {
   await page.click(`#shop [data-a='${JSON.stringify(action)}']`);
   await until(page, (s) => JSON.stringify(window.hexfront.view, (k, v) => (k === "ang" ? undefined : v)) !== s, before);
 }
-/** The desk keys sit on the table; their invisible twins in the DOM take the click (same action). */
+/** The desk keys are real buttons in the console (bottom left): #kReady #kSpeed #kUndo #kNew. A DOM click, independent of what lies over them. */
 async function twin(page, sel) { await page.locator(sel).evaluate((el) => el.click()); }
 /** Moves the cursor off the tablet and waits until the camera has eased back and rests. */
 async function settle(page) {
@@ -114,7 +114,7 @@ try {
   await a.click("#uholo button.sell");
   await sup(a, full + 300_000);
   assert.equal(await a.locator("#uholo").isHidden(), true);
-  await twin(a, "#undo");
+  await twin(a, "#kUndo");
   await sup(a, full);
   await a.keyboard.press("Control+z"); // already undone: nothing happens
   await sup(a, full);
@@ -144,8 +144,8 @@ try {
   assert.ok((await state(a)).ros[0].some((u) => u.id === picked && u.w === "m16"));
   step("Hof: Soldat anklicken, benennen, ausrüsten, platzieren");
 
-  await twin(a, "#go");
-  await twin(b, "#go");
+  await twin(a, "#kReady");
+  await twin(b, "#kReady");
   await phase(a, "bat");
   await phase(b, "bat");
   assert.ok(!(await a.locator("#sp").isVisible()) || (await a.locator("#sp").isDisabled()), "live: kein Einzel-Tempo");
@@ -177,8 +177,8 @@ try {
 
   await place(a, 600, 140);
   await machine(b, "kol", 3, 1750, 300);
-  await twin(a, "#go");
-  await twin(b, "#go");
+  await twin(a, "#kReady");
+  await twin(b, "#kReady");
   await phase(a, "bat");
   await a.click("#skip");
   await phase(b, "bat"); // B is still watching, so the round goes on
@@ -241,13 +241,13 @@ try {
       await order(w, "bArm", { type: "arm", w: "ak", n: 5 });
       await clickField(w, xw + ((spot % 3) - 1) * 130, 120 + Math.floor(spot++ / 3) * 160);
     }
-    if (!(await inField(l))) await place(l, 2400 - xw, 300); // #go braucht eine Einheit
+    if (!(await inField(l))) await place(l, 2400 - xw, 300); // #kReady braucht eine Einheit
   };
   const playRound = async () => {
     const r0 = await w.evaluate(() => window.hexfront.view.rnd);
     await fill();
-    await twin(w, "#go");
-    await twin(l, "#go");
+    await twin(w, "#kReady");
+    await twin(l, "#kReady");
     for (const p of [w, l]) {
       await phase(p, "bat");
       await p.click("#skip");
@@ -280,7 +280,7 @@ try {
   await phase(t, "lobby");
   const cdp = await t.context().newCDPSession(t);
   const box = await t.locator("#cv").boundingBox();
-  const mid = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const mid = { x: box.x + box.width / 2, y: box.y + box.height * 0.2 }; // flat mode: tablet and console cover the lower half, the free field lies above
   const touch = (type, points) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
   const fingers = (r, turn) => [0, Math.PI].map((o, id) => ({ id, x: mid.x + r * Math.cos(o + turn), y: mid.y + r * Math.sin(o + turn) }));
   const cam = () => t.evaluate(() => window.hexfront.camera());
@@ -295,9 +295,9 @@ try {
   for (let i = 1; i <= 5; i++) await touch("touchMove", [{ id: 0, x: mid.x + i * 12, y: mid.y }]);
   await touch("touchEnd", []);
   const dragged = await cam();
-  assert.equal(dragged.px, 0, "kein Verschieben");
+  assert.equal(dragged.px, pinched.px, "ein Finger verschiebt nicht");
   assert.notEqual(dragged.yaw, pinched.yaw, "ein Finger dreht");
-  step("Touch: Zoomen und Drehen, kein Verschieben");
+  step("Touch: Zoomen und Drehen, ein Finger verschiebt nicht");
 
   // Namensabfrage: ohne gespeicherten Namen verbindet das Spiel erst nach der Eingabe
   // Hologramm gedreht: Platzieren trifft trotzdem den angeklickten Feldpunkt, die Kamera bleibt fest
@@ -378,8 +378,8 @@ try {
   await sb.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/eco.png" : "test-results/eco.png" });
   await sb.keyboard.press("Escape");
   await clickField(sa, 500, 1200);
-  await sa.click("#go");
-  await sb.click("#go");
+  await sa.click("#kReady");
+  await sb.click("#kReady");
   await phase(sa, "bat");
   await phase(sb, "bat");
   await until(sa, () => window.hexfront.view.rnd === 2);

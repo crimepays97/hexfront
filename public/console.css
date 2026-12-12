@@ -1,0 +1,52 @@
+/* console.css - Tasten-/Geld-Konsole links unten am Bildschirmrand (DOM, nicht 3D). Spiegelbild des Tablets: gleiche Fassung, gespiegelte Neigung.
+   Entwurfsgroesse 440 px Breite; console.js setzt --cs (Skalierung) aus der Fensterbreite: Breite = clamp(300px, 30vw, 520px).
+   Flat (Fenster < 700 px, Klasse .flat): ueber dem Tablet, ohne Neigung und Skalierung. Gesichter der Tasten und des Geldes zeichnet console.js auf Canvas. */
+#console{position:fixed;left:calc(12px + 8px * var(--cs,1));bottom:calc(12px + 8px * var(--cs,1));transform-origin:0 100%;transform:perspective(1400px) rotateY(9deg) rotateX(3deg) scale(var(--cs,1));
+  box-sizing:border-box;width:440px;display:flex;flex-direction:column;gap:9px;padding:11px 10px 12px;pointer-events:auto;
+  background:linear-gradient(180deg,#1c262e,#10171c 60%,#0d1317);border:1px solid #2cc4e6;border-radius:5px;
+  box-shadow:inset 0 1px 0 rgba(159,246,255,.16),inset 0 0 22px rgba(60,220,255,.08),0 0 0 5px #19222a,0 0 0 6px #0a1015,0 0 0 7px #2cc4e6,0 16px 30px rgba(0,0,0,.65)}
+#console canvas{position:static;inset:auto;max-width:none}
+/* status strip: round, time, status lamp, base HP of both sides (ids #top #hRnd #timer #hMe #hFoe #opp are written by console.js and game.js) */
+#cStat{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:3px 10px;align-items:center;padding:4px 8px 5px;font:13px/1.2 ShareTechMono,'Courier New',ui-monospace,monospace;color:#4fe6ff;background:#021019;border:1px solid rgba(44,196,230,.5);white-space:nowrap}
+#top{display:contents}
+#hRnd{color:#9ff6ff;font-weight:700}
+#timer{color:#bff3ff;min-width:3.4em}
+#opp{grid-column:3;grid-row:1;min-width:0;text-align:right;color:#ffe9a8;overflow:hidden;text-overflow:ellipsis}
+#opp::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#f59e0b;margin-right:6px;vertical-align:0;animation:opp-blink 1s steps(2,end) infinite}
+#opp:empty::before{display:none}
+#opp.rdy{color:#bbf7d0}#opp.rdy::before{background:#22c55e;animation:none}
+#opp.off{color:#fecaca}#opp.off::before{background:#ef4444;animation:none}
+/* life bars: one full-width row per side, same scale (fill = life / 100), track shows the empty rest */
+#top .hp{position:relative;grid-column:1/-1;min-width:0;overflow:hidden;text-overflow:ellipsis;padding-bottom:7px}
+#top .hp::before{content:'';position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(255,255,255,.1);border-radius:1px}
+#top .hp::after{content:'';position:absolute;left:0;bottom:0;height:5px;width:calc(var(--f,1) * 100%);background:currentColor;border-radius:1px;transition:width .3s}
+#hMe{grid-row:2;color:#5aa9ff}
+#hFoe{grid-row:3;color:#ff6f66}
+@keyframes opp-blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){#opp::before{animation:none}}
+#cMoney{display:block}
+#moneyCv{display:block;width:100%;aspect-ratio:680/150;height:auto}
+#cKeys{display:flex;gap:8px;align-items:stretch}
+.ckey{position:relative;flex:1 1 0;min-width:0;height:80px;padding:0;margin:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  transition:transform .08s ease-out,filter .12s}
+#kReady{flex:1.76 1 0}
+.ckey canvas{display:block;width:100%;height:100%;pointer-events:none}
+.ckey:hover:not([aria-disabled="true"]){filter:brightness(1.18)}
+.ckey:active:not([aria-disabled="true"]),.ckey[data-state="down"],.ckey[data-state="pressed"],.ckey[data-state="waiting"],.ckey[data-state="both"]{transform:translateY(2px) scale(.975)}
+.ckey:active:not([aria-disabled="true"]){filter:brightness(1.4)}
+.ckey[aria-disabled="true"]{cursor:default}
+.ckey:focus-visible{outline:2px solid #9ff6ff;outline-offset:3px}
+.ckey[data-state="armed"]{animation:ckey-breathe 2.4s ease-in-out infinite}
+.ckey[data-state="active"]{animation:ckey-pulse 1.6s ease-in-out infinite}
+@keyframes ckey-breathe{50%{filter:brightness(.8)}}
+@keyframes ckey-pulse{50%{filter:brightness(1.2)}}
+@media (prefers-reduced-motion:reduce){.ckey[data-state="armed"],.ckey[data-state="active"]{animation:none}.ckey{transition:none}}
+/* flat: console above the tablet, full width, money row centred, taller keys so the faces stay readable */
+#console.flat{position:relative;left:auto;bottom:auto;transform:none;width:min(520px,100%);gap:7px;padding:8px 8px 9px;border-radius:12px;
+  box-shadow:inset 0 1px 0 rgba(159,246,255,.16),0 0 0 1px #0a1015,0 0 0 2px #2cc4e6,0 8px 18px rgba(0,0,0,.6)}
+#console.flat::before,#console.flat::after{display:none}
+#console.flat #cStat{font-size:12px}
+#console.flat #cMoney{display:flex;justify-content:center}
+#console.flat #moneyCv{width:auto;height:52px}
+#console.flat .ckey{height:66px}
+@media (max-height:700px){#console.flat #moneyCv{height:44px}#console.flat .ckey{height:56px}}

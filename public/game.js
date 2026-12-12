@@ -9,7 +9,7 @@ import{mountHolo,placeHolo}from'./unit-holo.js';
 import{moduleAt}from'./models3d.js';
 import*as BASE from'./base.js';
 import{update as tabUpdate}from'./tablet.js';
-import{drawSegments,readyKeyState,speedKeyState,undoKeyState,newGameKeyState}from'./instruments.js';
+import{readyKeyState,speedKeyState,undoKeyState,newGameKeyState}from'./instruments.js';
 import{createYard}from'./yard.js';
 const YARD=createYard(),ROMAN=['','I','II','III'];
 let PEND=null; // an arm or man order on its way: its unit goes onto the cursor
@@ -54,7 +54,7 @@ I18N.zh.help='选择单位 → 点击你的（蓝色）半场进行部署。点�
 for(const l of Object.keys(TEXT))Object.assign(I18N[l],TEXT[l],{u:TEXT[l].u});
 // Redo is gone (E6): the help texts no longer mention Ctrl+Y.
 for(const[l,re,to]of[['de',/Strg\+Z \/ Strg\+Y = rückgängig \/ wiederherstellen\./,'Strg+Z = rückgängig.'],['en',/Ctrl\+Z \/ Ctrl\+Y = undo \/ redo\./,'Ctrl+Z = undo.'],['zh',/Ctrl\+Z \/ Ctrl\+Y = 撤销 \/ 重做。/,'Ctrl+Z = 撤销。']])I18N[l].help=I18N[l].help.replace(re,to);
-const isFlat=()=>$('tablet').classList.contains('flat');
+const isFlat=()=>innerWidth<700; // mode by window width only (flat: console above the tablet at the bottom edge; else corner layout, see console.js)
 let LANG=(()=>{try{const v=localStorage.getItem('wf_lang');if(I18N[v])return v}catch(e){}const n=(navigator.language||'').toLowerCase();return n.startsWith('de')?'de':n.startsWith('zh')?'zh':'en'})();
 const tr=k=>I18N[LANG][k],un=k=>I18N[LANG].u[k][0],ud=k=>I18N[LANG].u[k][1];
 const $=id=>document.getElementById(id);
@@ -216,25 +216,20 @@ const html=!PN?'':PN==='uni'?recruitTab(ctx(dep)):PN==='arm'?armouryTab(ctx(dep)
 if(sh.dataset.html!==html){sh.innerHTML=html;sh.dataset.html=html}
 info();modMenu();const cx=!$('mod').hidden;
 for(const [b,p] of [['bUni','uni'],['bRes','res'],['bBld','bld'],['bFac','fac'],['bArm','arm']]){$(b).classList.toggle('on',PN===p&&!cx);$(b).disabled=S.ph!=='dep'||SEAT===null}
-// the four desk keys: states from instruments.js, shown on the table (R.setInstruments) and, in flat mode, in the foot of the tablet
+// the four desk keys: states from instruments.js, shown by the console at the bottom left (console.js)
 const oppOn=!(SV&&SV.online&&SV.online[OPP()]===false);
 const SPD=speedKeyState({seat:SEAT,ph:REPLAY?'wait':S.ph,votes:SV?SV.speedVotes||0:0,mine:MYSPD});
 KEYST={ready:readyKeyState({seat:SEAT,ph:S.ph,ready:!!S.ready[ME],oppReady:!!S.ready[OPP()],oppOnline:oppOn,units:(S.ros[ME]||[]).filter(u=>!u.empty).length}),speed:SPD.state,undo:undoKeyState({seat:SEAT,ph:S.ph,canUndo:!!(SV&&SV.canUndo),ready:!!S.ready[ME]}),new:newGameKeyState({seat:SEAT,ph:S.ph})};
-if(R.setInstruments)R.setInstruments({money:SEAT===null?null:S.sup,keys:{...KEYST},speedLabel:SPD.label,lang:LANG});
 $('sp').hidden=!REPLAY;$('sp').textContent=tr('sp')+' ×'+(LIVE?1:S.spd);$('sp').disabled=!!LIVE;
 $('skip').hidden=S.ph!=='bat';$('rep').hidden=!((S.ph==='dep'||S.ph==='over')&&SV&&SV.replay);
 $('find').hidden=!(S.ph==='lobby'||S.ph==='over'||SEAT===null);
 const alive=t=>S.bat.filter(u=>u.team===t&&!u.dead&&!u.home).length;
-tabUpdate({lang:LANG,screen:screenId(),ph:S.ph,seat:SEAT,me:ME,spect:SEAT===null&&!!SV,names:[nameOf(0),nameOf(1)],hp:S.hp,workers:SV?.workers||[0,0],rnd:S.rnd,off:!!off,ready:!!S.ready[ME],oppReady:!!S.ready[OPP()],won:!!SV&&SV.winner===ME,flat:isFlat(),mute:MUTE,inviteUrl:location.href,keys:KEYST,speedLabel:SPD.label,speedVotes:SPD.votes,speedOn:SPD.state==='active',replay:REPLAY,finClosed:FINX,bat:{t:B?B.t:0,max:MAX_SECONDS,alive:[alive(0),alive(1)]}});
-moneyCv();finUi()}
+tabUpdate({lang:LANG,screen:screenId(),ph:S.ph,seat:SEAT,me:ME,spect:SEAT===null&&!!SV,names:[nameOf(0),nameOf(1)],hp:S.hp,workers:SV?.workers||[0,0],rnd:S.rnd,off:!!off,ready:!!S.ready[ME],oppReady:!!S.ready[OPP()],won:!!SV&&SV.winner===ME,flat:isFlat(),money:SEAT===null?null:S.sup,mute:MUTE,inviteUrl:location.href,keys:KEYST,speedLabel:SPD.label,speedVotes:SPD.votes,speedOn:SPD.state==='active',replay:REPLAY,finClosed:FINX,bat:{t:B?B.t:0,max:MAX_SECONDS,alive:[alive(0),alive(1)]}});
+finUi()}
 // which screen the tablet shows: the name prompt first, then a context view if one is open, else the phase decides
 function screenId(){if(GATE)return'gate';if(!$('mod').hidden)return'ctx';if(!SV)return'lobby';if(SEAT===null)return'spect';return{lobby:'lobby',dep:'dep',bat:'battle',wait:'wait',over:'over'}[S.ph]||'dep'}
 function setScreen(){const t=$('tablet'),s=screenId();if(t.dataset.screen!==s)t.dataset.screen=s}
-// money in seven segments, only in flat mode (in wide mode the table shows it)
-function moneyCv(){const c=$('moneyCv');if(!c||!isFlat())return;const d=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;if(!w)return;
-if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
-const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);drawSegments(g,w,h,SEAT===null?null:S.sup)}
-// a desk key was pressed (on the table, or its twin in the foot of the tablet)
+// a desk key was pressed (button in the console)
 function keyAct(k){if(KEYST[k]==='locked'){if(k==='ready'&&S.ph==='dep'&&SEAT!==null&&!S.ros[ME].length)msg('noUnits');return}
 if(k==='ready'){S.sel=null;act({type:'ready',on:!S.ready[ME]})}
 else if(k==='undo')act({type:'undo'});
@@ -267,11 +262,7 @@ if(b.dataset.m){const m=JSON.parse(b.dataset.m);MODSEL=MODSEL.includes(m)?MODSEL
 if(b.dataset.a)act(JSON.parse(b.dataset.a));ui()};
 const ctx=dep=>({L:I18N[LANG],lang:LANG,base:SV?.base||[],field:S.ros[ME]||[],sup:S.sup,dep,sel:S.sel,factory:SV?.factory||null,stock:SV?.stock||{},mods:MODSEL,workers:SV?.workers?.[ME]||0,nextIncome:SV?.nextIncome||0,eco:SV?.eco||null,strike:SV?.strike||null});
 let MODSEL=[]; // weapon upgrades chosen for the next production
-// the desk keys on the table: hover, press and click go through the renderer's key picking (R.pickKey, built by the 3D table)
-const keyAt=e=>R.pickKey?R.pickKey(e.clientX,e.clientY):null;
-cv.onmousemove=e=>{[S.mx,S.my]=pos(e);if(R.pickKey){const k=keyAt(e);if(R.keyHover)R.keyHover(k);cv.style.cursor=k&&KEYST[k]!=='locked'?'pointer':''}};
-cv.addEventListener('mousedown',e=>{if(e.button===0&&R.keyPress)R.keyPress(keyAt(e))});
-addEventListener('mouseup',()=>{if(R.keyPress)R.keyPress(null)});
+cv.onmousemove=e=>{[S.mx,S.my]=pos(e)}; // a click on the canvas is only a field click
 const fieldUnits=()=>S.ph==='bat'?S.bat.filter(u=>!u.dead&&!u.home):[...S.ros[0],...S.ros[1]];
 const yardUnits=()=>SEAT===null?[]:YARD.list();
 const units=()=>S.ph==='dep'?[...fieldUnits(),...yardUnits()]:fieldUnits();
@@ -281,7 +272,7 @@ function unitAt(e){let best=null,bd=1;
 for(const u of units())for(const z of U[u.t].air?[32,0]:[7]){ // aircraft: body or shadow
 const p=R.projC(u.x,u.y,z),d=Math.hypot(p[0]-e.clientX,p[1]-e.clientY)/Math.max(S.sel&&S.ph==='dep'?5:12,(U[u.t].rad+5)*R.pxPerUnit(u.x,u.y,z));if(d<bd){bd=d;best=u}}return best}
 // A click or tap on the battlefield: show a unit's stats, or deploy the selection from the base.
-function tap(e){const k=keyAt(e);if(k)return keyAct(k); // a key on the table takes the click
+function tap(e){ // a click or tap on the canvas is only a field click (the keys are buttons in the console)
 if(S.sel&&S.sel.key==='strike'&&S.ph==='dep'&&SEAT!==null&&!S.ready[ME]){const[x,y]=pos(e);if(x>=0&&x<=W&&y>=0&&y<=H){if(!enemyHalf(x))return msg('enemyHalf');S.sel=null;act({type:'target',x:Math.round(x),y:Math.round(y)});msg('aimed');return ui()}}
 const u=unitAt(e);if(u){MOD=null;modMenu();S.info=u.id;
 // an armed soldier or a crewed machine in the base can be placed right away
@@ -309,7 +300,7 @@ $('helpBtn').onclick=()=>{$('help').hidden=!$('help').hidden};
 // Redo is gone (no button, no Ctrl+Y); Ctrl+Z undoes one step. Esc leaves the context view.
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(k==='escape'){S.info=null;MOD=null;$('langMenu').hidden=true;ui();return}
 if(!(e.ctrlKey||e.metaKey)||S.ph!=='dep')return;if(k==='z'&&!e.shiftKey)keyAct('undo');else return;e.preventDefault()});
-$('go').onclick=()=>keyAct('ready');$('undo').onclick=()=>keyAct('undo');$('nw').onclick=()=>keyAct('new');$('spdKey').onclick=()=>keyAct('speed');
+$('kReady').onclick=()=>keyAct('ready');$('kUndo').onclick=()=>keyAct('undo');$('kNew').onclick=()=>keyAct('new');$('kSpeed').onclick=()=>keyAct('speed');
 // language menu (tools, top right)
 $('langBtn').onclick=e=>{e.stopPropagation();$('langMenu').hidden=!$('langMenu').hidden};
 $('langMenu').onclick=e=>{const b=e.target.closest('button');if(b){$('langMenu').hidden=true;setLang(b.dataset.l)}};
@@ -402,8 +393,8 @@ boot().catch(err=>{console.error(err);msg('disc')});
 setInterval(()=>{if(document.hidden)advance();timer();if(S.ph==='bat')ui()},500); // the battle screen shows the running time and unit counts
 // For the browser test (test/e2e.mjs).
 window.hexfront={get lead(){return LIVE?LIVE.lead||0:0},get yard(){return yardUnits()},get banners(){return BLOG},get state(){return S},get view(){return SV},get seat(){return SEAT},screen(x,y){return R.projC(x,y)},camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py}),
-// a desk key: its state (locked|armed|down|waiting|both|pressed|active) and, in the 3D table, its screen rectangle (R.keyScreen)
-key:(name='ready')=>({state:KEYST[name],screen:R.keyScreen?R.keyScreen(name):null,flat:isFlat()}),keys:()=>({...KEYST})};
+// a desk key: its state (locked|armed|down|waiting|both|pressed|active) and the client rectangle of its button
+key:(name='ready')=>{const b=$({ready:'kReady',speed:'kSpeed',undo:'kUndo',new:'kNew'}[name]),r=b&&b.getBoundingClientRect();return{state:KEYST[name],screen:r?{x:r.left,y:r.top,w:r.width,h:r.height}:null,flat:isFlat()}},keys:()=>({...KEYST})};
 let LT=performance.now();
 (function loop(){advance();const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;try{const Lu=units(),iu=S.info===null?null:Lu.find(u=>u.id===S.info),show=S.ph==='dep'&&S.sel&&S.sel.key!=='strike'&&SEAT!==null&&!S.ready[ME]&&ownHalf(S.mx)&&S.my>=0&&S.my<=H;
 YARD.step(dt,now);R.frame({S,ME,workers:SV?.workers||[0,0],L:[...fieldUnits(),...yardUnits(),...hulks()],CR,WR,CP,PT,dt,shk:SHK,ring:iu&&!iu.yard?{x:iu.x,y:iu.y,r:statsOf(iu.t,iu.w).r}:null,ghost:show?{t:S.sel.t,w:S.sel.w,x:S.mx,y:S.my,team:ME}:null});bars(fieldUnits());if(S.info!==null)info()}catch(err){console.error(err)}SHK=SHK>.2?SHK*.86:0;requestAnimationFrame(loop)})();

@@ -1,12 +1,27 @@
-/* tablet.css - Tablet-Oberflaeche. Regionen: Kopf (#thead) / Reiter (#dock) / Inhalt (#tbody) / Fuss (#tfoot, nur im Modus flat sichtbar).
+/* tablet.css - Tablet-Oberflaeche. Regionen: Kopf (#thead) / Reiter (#dock) / Inhalt (#tbody) / Fuss entfaellt (Tasten und Geld: console.js).
    Bildschirme je Phase liegen in #tbody und werden ueber #tablet[data-screen] geschaltet (gate, lobby, spect, dep, battle, wait, over, ctx).
    Wird vor dem <style> der Seite geladen. */
-/* ---- tablet: the player's control surface in front of the holo table ---- */
-#bottom{display:flex;justify-content:center;width:100%;pointer-events:none;min-height:0;margin-top:auto}
-#tablet{box-sizing:border-box;pointer-events:auto;width:520px;height:300px;display:flex;flex-direction:column;gap:5px;padding:7px 11px 8px;color:#4fe6ff;font-family:'Courier New',ui-monospace,monospace;background:repeating-linear-gradient(0deg,rgba(79,230,255,.07) 0 1px,transparent 1px 3px),rgba(2,12,18,.94);border:2px solid #2cc4e6;border-radius:6px;box-shadow:inset 0 0 26px rgba(60,220,255,.18)}
-#tablet.flat{width:min(520px,100%);height:auto;padding:10px 16px 12px;border-radius:14px;box-shadow:0 0 22px rgba(60,220,255,.45),inset 0 0 26px rgba(60,220,255,.14);transform:perspective(1100px) rotateX(13deg)!important;transform-origin:50% 100%}
-#css3d,#css3d *{pointer-events:none}
-#css3d #tablet,#css3d #tablet *{pointer-events:auto}
+/* ---- tablet: the player's control surface, fixed to the screen (no longer part of the 3D table) ----
+   Corner layout (window >= 700 px): tablet bottom right, tilted towards the middle; console (console.css) bottom left, mirrored.
+   The 520x300 design size is kept; console.js sets --ts (scale) from the window width: width = clamp(360px, 34vw, 620px).
+   Flat layout (window < 700 px, class .flat set by console.js): console above tablet at the bottom edge, no tilt, no scale. */
+#bottom{position:fixed;inset:0;pointer-events:none;z-index:3}
+#bottom:has(#tablet.flat){inset:auto 0 0 0;display:flex;flex-direction:column;align-items:center;gap:9px;padding:0 8px calc(env(safe-area-inset-bottom,0px) + 8px)}
+#tablet{position:fixed;right:calc(12px + 8px * var(--ts,1));bottom:calc(12px + 8px * var(--ts,1));transform-origin:100% 100%;transform:perspective(1400px) rotateY(-9deg) rotateX(3deg) scale(var(--ts,1));
+  box-sizing:border-box;pointer-events:auto;width:520px;height:300px;display:flex;flex-direction:column;gap:5px;padding:7px 11px 8px;color:#4fe6ff;font-family:'Courier New',ui-monospace,monospace;
+  background:repeating-linear-gradient(0deg,rgba(79,230,255,.07) 0 1px,transparent 1px 3px),rgba(2,12,18,.94);border:2px solid #2cc4e6;border-radius:6px;
+  box-shadow:inset 0 0 26px rgba(60,220,255,.18),0 0 0 5px #19222a,0 0 0 6px #0a1015,0 0 0 7px #2cc4e6,0 16px 30px rgba(0,0,0,.65)}
+/* bezel details shared by tablet and console: corner marks (::before) and a small status lamp on the lower bezel (::after) */
+#tablet::before,#console::before{content:'';position:absolute;inset:-9px;pointer-events:none;z-index:2;
+  background:linear-gradient(#4fe6ff,#4fe6ff) 0 0/16px 2px no-repeat,linear-gradient(#4fe6ff,#4fe6ff) 0 0/2px 16px no-repeat,
+  linear-gradient(#4fe6ff,#4fe6ff) 100% 0/16px 2px no-repeat,linear-gradient(#4fe6ff,#4fe6ff) 100% 0/2px 16px no-repeat,
+  linear-gradient(#4fe6ff,#4fe6ff) 0 100%/16px 2px no-repeat,linear-gradient(#4fe6ff,#4fe6ff) 0 100%/2px 16px no-repeat,
+  linear-gradient(#4fe6ff,#4fe6ff) 100% 100%/16px 2px no-repeat,linear-gradient(#4fe6ff,#4fe6ff) 100% 100%/2px 16px no-repeat}
+#tablet::after,#console::after{content:'';position:absolute;left:50%;bottom:-5px;width:6px;height:6px;margin-left:-3px;border-radius:50%;pointer-events:none;background:#4fe6ff;box-shadow:0 0 7px #4fe6ff}
+#tablet[data-screen="battle"]::after{background:#ff8f88;box-shadow:0 0 7px #ff8f88}
+#tablet[data-screen="dep"]::after{background:#3dff9a;box-shadow:0 0 7px #3dff9a}
+#tablet.flat{position:relative;right:auto;bottom:auto;width:min(520px,100%);height:auto;padding:10px 16px 12px;border-radius:12px;transform:none;box-shadow:inset 0 0 26px rgba(60,220,255,.14),0 0 0 1px #0a1015,0 0 0 2px #2cc4e6,0 8px 18px rgba(0,0,0,.6)}
+#tablet.flat::before,#tablet.flat::after{display:none}
 /* tabs */
 #dock{display:flex;align-items:flex-end;gap:2px;flex:none;border-bottom:2px solid #2cc4e6;padding:0 4px}
 #dock button{font:700 12px/1 'Courier New',ui-monospace,monospace;letter-spacing:0;text-transform:uppercase;color:#2a9fb8;background:none;border:2px solid transparent;border-bottom:0;border-radius:0;padding:5px 6px 6px;cursor:pointer;white-space:nowrap}
@@ -41,20 +56,4 @@
 .veh{grid-column:1/-1;border-top:1px solid rgba(44,196,230,.4);padding-top:2px}
 #shop .row button{font:700 13px/1.1 'Courier New',ui-monospace,monospace;color:#4fe6ff;background:none;border:1px solid #2a9fb8;border-radius:0;padding:5px 8px}
 #shop .row button.sel{background:rgba(60,220,255,.25);color:#bff3ff;outline:0}
-/* foot: the four desk keys and the money display. In wide mode they are the invisible, keyboard-reachable twins of the 3D keys; in flat mode they are the real keys. */
-#tfoot{display:flex;flex-direction:column;gap:6px;flex:none}
-#tablet:not(.flat) #tfoot{position:absolute;left:0;bottom:0;width:1px;height:1px;overflow:hidden;opacity:0;margin:0;padding:0;border:0}
-#tablet.flat #tfoot{border-top:2px solid #2cc4e6;padding:6px 4px 0}
-#moneyRow{display:flex;align-items:center;gap:8px}
-#moneyCv{position:static;inset:auto;display:block;width:150px;height:36px;flex:none;background:rgba(2,12,18,.7);border:1px solid #2a9fb8}
-#moneyLbl{font:11px 'Courier New',ui-monospace,monospace;color:#2a9fb8;text-transform:uppercase;letter-spacing:.1em}
-#keys{display:flex;gap:6px}
-#tfoot .key{flex:1;min-height:44px;min-width:44px;font:700 12px/1.15 'Courier New',ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase;color:#4fe6ff;background:rgba(2,12,18,.6);border:2px solid #2a9fb8;border-radius:4px;padding:4px;cursor:pointer}
-#tfoot #go{flex:1.5}
-#tfoot .key[data-state="locked"]{opacity:.4;cursor:default}
-#tfoot .key[data-state="armed"]{border-color:#f5b83a;color:#ffe9a8;animation:key-breathe 2.4s ease-in-out infinite}
-#tfoot .key[data-state="down"],#tfoot .key[data-state="both"],#tfoot .key[data-state="pressed"],#tfoot .key[data-state="active"]{border-color:#3ddc84;color:#bbf7d0;background:rgba(61,220,132,.16)}
-#tfoot .key[data-state="waiting"]{border-color:#3ddc84;color:#ffe9a8;background:rgba(245,184,58,.12)}
-@keyframes key-breathe{50%{box-shadow:0 0 10px rgba(245,184,58,.55)}}
-@media (prefers-reduced-motion:reduce){#tfoot .key[data-state="armed"]{animation:none}}
-@media (max-width:640px){#tablet.flat{padding:8px 10px 10px;transform:perspective(900px) rotateX(10deg)!important}#shop.open{grid-template-columns:1fr}#dock button{padding:6px 8px;font-size:13px}#tablet.flat #tbody{max-height:26vh}}
+@media (max-width:640px){#tablet.flat{padding:8px 10px 10px}#shop.open{grid-template-columns:1fr}#dock button{padding:6px 8px;font-size:13px}#tablet.flat #tbody{max-height:26vh}}
