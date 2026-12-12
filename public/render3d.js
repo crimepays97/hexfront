@@ -31,7 +31,7 @@ const ZMIN = 1, ZMAX = 3, FOV = 28, SEATYAW = 0, TILT = 0.55; // CT: height of t
 // Fixed room: the table, the tablets and the camera never depend on the field. Only the hologram follows W / H and is scaled to fit the footprint.
 const FX = 9.3, FZ = 5.5; // half sizes of the hologram footprint on the table (world units)
 const K = Math.min(FX / HX, FZ / HZ), CT = -1.2; // hologram scale; height of the tablet bases (the hologram floats at the height of the tablets)
-const TSC = 0.9, PZ = 9.6, PXO = 12.6; // fixed scale of the tablet units, z of the near and far tablet, x of the side tablet
+const TSC = 0.9, PZ = 9.6; // fixed scale of the tablet units, z of the near and far tablet
 const CZ = PZ + 8.0; // z of the two seats
 const HL = H / 2 / Q, BACK = (BASE_DEPTH - 30) / Q; // BACK: back line of a base
 
@@ -204,7 +204,6 @@ export function createRenderer(cv) {
     const under = CT - 0.6;
     arm(new THREE.Vector3(0, HY, 3.2), new THREE.Vector3(0, under, PZ + 1.8)); // arm to my tablet
     arm(new THREE.Vector3(0, HY, -3.2), new THREE.Vector3(0, under, -(PZ + 1.8))); // arm to the opponent's tablet
-    arm(new THREE.Vector3(3.2, HY, 0), new THREE.Vector3(PXO + 1.1, under, 0)); // third arm, to the side tablet
     const chairM = new THREE.MeshStandardMaterial({ color: 0x2a3640, metalness: 0.55, roughness: 0.5 });
     for (const sg of [1, -1]) { // the two seats (the near one is behind the camera)
       const G = new THREE.Group(); G.position.set(0, 0, sg * CZ); T.add(G);
@@ -212,7 +211,6 @@ export function createRenderer(cv) {
       const sy = CT - 2.5; // seat top
       part(3.8, 0.5, 3.8, 0, sy - 0.25, 0);
       const back = part(3.8, 4.6, 0.5, 0, sy + 2.3, sg * 1.9); // backrest on the far side from the hologram
-      const bl = new THREE.LineSegments(new THREE.EdgesGeometry(back.geometry), new THREE.LineBasicMaterial({ color: sg < 0 ? new THREE.Color(0.85, 0.3, 0.28) : lineC })); bl.position.copy(back.position); G.add(bl);
       part(0.7, sy - 0.5 - FL, 0.7, 0, (sy - 0.5 + FL) / 2, 0);
       const ft = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 0.25, 24), chairM); ft.position.set(0, FL + 0.12, 0); G.add(ft);
     }
@@ -457,12 +455,6 @@ export function createRenderer(cv) {
       const sh = tabTop.y + 0.2, strut = new THREE.Mesh(new THREE.BoxGeometry(0.5, sh, 0.5), body);
       strut.position.set(s * (TW / 2 + 0.15), -0.1 + sh / 2, tabTop.z - 0.5); g.add(strut);
     }
-    const BTN = [0x4fd8ff, 0xffd34a, 0xff5a4a, 0x62ffa8];
-    for (const s of [-1, 1]) { // control blocks beside the tablet: buttons and a slider
-      const blk = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.45, 3.4), body); blk.position.set(s * (TW / 2 + 3.4), 0.1, 2.2); g.add(blk);
-      for (let j = 0; j < 4; j++) { const bt = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, 0.35), new THREE.MeshBasicMaterial({ color: BTN[(j + (s > 0 ? 2 : 0)) % 4] })); bt.position.set(s * (TW / 2 + 3.4) - 0.95 + j * 0.63, 0.35, 3.2); g.add(bt); }
-      const sl = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.08, 0.16), glow); sl.position.set(s * (TW / 2 + 3.4), 0.34, 1.7); g.add(sl);
-    }
     g.scale.setScalar(TSC);
     return g;
   }
@@ -472,9 +464,6 @@ export function createRenderer(cv) {
   const TG2 = makeTablet(new THREE.Color(1.0, 0.35, 0.3), dark); // the opponent's seat (far): we look at the back of it
   TG2.rotation.y = Math.PI; TG2.position.set(0, CT, -PZ);
   scene.add(TG2);
-  const TG3 = makeTablet(new THREE.Color(0.35, 0.9, 0.55), dark); // third station, to the side
-  TG3.rotation.y = Math.PI / 2; TG3.position.set(PXO, CT, 0); TG3.scale.setScalar(TSC * 0.6); // small side station
-  scene.add(TG3);
   const css = new CSS3DRenderer();
   css.domElement.id = 'css3d';
   css.domElement.style.cssText = 'position:fixed;inset:0;overflow:hidden;pointer-events:none';
@@ -487,8 +476,8 @@ export function createRenderer(cv) {
   function setMode(m) {
     if (m === mode) return;
     mode = m;
-    if (m === 'wide') { tabletEl.classList.remove('flat'); tabletEl.style.position = 'absolute'; TG.add(tabletObj); css.domElement.style.display = 'block'; TG.visible = TG2.visible = TG3.visible = true; }
-    else { TG.remove(tabletObj); tabletEl.classList.add('flat'); tabletEl.style.transform = ''; tabletEl.style.position = 'relative'; document.getElementById('bottom').appendChild(tabletEl); css.domElement.style.display = 'none'; TG.visible = TG2.visible = TG3.visible = false; }
+    if (m === 'wide') { tabletEl.classList.remove('flat'); tabletEl.style.position = 'absolute'; TG.add(tabletObj); css.domElement.style.display = 'block'; TG.visible = TG2.visible = true; }
+    else { TG.remove(tabletObj); tabletEl.classList.add('flat'); tabletEl.style.transform = ''; tabletEl.style.position = 'relative'; document.getElementById('bottom').appendChild(tabletEl); css.domElement.style.display = 'none'; TG.visible = TG2.visible = false; }
   }
   // ----- camera: fixed seat, no zoom; the camera is fitted once to the fixed room (footprint, table, both tablets, far seat) -----
   const cam = { yaw: 0, yawT: 0, tilt: TILT, tiltT: TILT, zoom: 1, zs: 1, px: 0, py: 0 }; // zoom = target of the lens, zs = its smoothed value
