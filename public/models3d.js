@@ -74,7 +74,7 @@ function kit(parent, ghost, dyn, force) {
 
 // ---------- units ----------
 // Returns {group, dyn}; group origin is the unit's ground point, group.rotation.y = -heading.
-export function buildUnit(k, en, ghost = false) {
+export function buildUnit(k, en, ghost = false, armed = true) {
   const r = UNITS[k].rad;
   const g = new THREE.Group();
   const C = en ? '#ff3b3b' : '#2f78ff'; // every part in the team colour: blue = mine, red = enemy
@@ -82,7 +82,12 @@ export function buildUnit(k, en, ghost = false) {
   const T = en ? '#93483d' : '#4f6f96', D = en ? '#6a2f28' : '#34506f', G = '#2a2822', M = '#161616', TK = '#2b2a26';
   const dyn = {};
   if (k === 'sol') {
-    box(-3, 0, 3, 7, 1, 5, G); box(0, 0, 5, 9, 0, 7, D); box(0, 0, 4.5, 4.5, 7, 3, '#4a4f30'); box(6, 2.5, 10, 1.6, 4, 1.6, M);
+    box(-3, 0, 3, 7, 1, 5, G); box(0, 0, 5, 9, 0, 7, D); box(0, 0, 4.5, 4.5, 7, 3, '#4a4f30');
+    if (armed) box(6, 2.5, 10, 1.6, 4, 1.6, M);
+  } else if (k === 'mg') { // sandbag ring with a machine gun on a tripod
+    for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; if (i !== 0) box(Math.cos(an) * r, Math.sin(an) * r, 5, 7, 0, 6, i % 2 ? '#a39373' : '#958668', an); }
+    box(0, 0, 3, 3, 0, 8, G); box(3, 0, 8, 3.5, 8, 3, M); box(12, 0, 12, 1.5, 9, 1.5, M); box(1, 5, 4, 4, 7, 3, G);
+    box(-6, -5, 4, 5, 0, 6, D); box(-6, 5, 4, 5, 0, 6, D);
   } else if (k === 'kol') {
     box(0, -(r - 3), 2 * r + 8, 6, 0, 5, TK); box(0, r - 3, 2 * r + 8, 6, 0, 5, TK); box(0, 0, 2 * r + 6, 2 * r - 8, 2, 5, D);
     box(-1, 0, r * 1.3, r, 7, 4.5, T); box(r * 0.65 + (r + 12) / 2, 0, r + 12, 3, 8.5, 2.6, M); box(-r * 0.3, -r * 0.25, 3, 3, 11.5, 1.5, G);

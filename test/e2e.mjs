@@ -23,23 +23,48 @@ const phase = (page, ph) => until(page, (p) => window.hexfront?.state.ph === p, 
 const state = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.hexfront.view, (k, v) => (k === "ang" ? undefined : v))));
 const text = (page, sel) => page.locator(sel).innerText();
 
-async function place(page, unit, x, y) {
-  const before = await page.evaluate(() => window.hexfront.view.sup);
-  if ((await page.evaluate(() => window.hexfront.state.sel)) !== unit) {
-    await page.click("#bUni");
-    await page.click(`[data-b="${unit}"]`);
-  }
+const tab = async (page, id) => {
+  if (!(await page.locator(`#${id}.on`).count())) await page.click(`#${id}`);
+};
+const money = (page) => page.evaluate(() => window.hexfront.view.sup);
+const inField = (page) => page.evaluate(() => window.hexfront.view.ros[window.hexfront.seat].length);
+/** Clicks a button that sends an action and waits for the answer. */
+async function order(page, tabId, action) {
+  await tab(page, tabId);
+  const before = JSON.stringify(await state(page));
+  await page.click(`#shop [data-a='${JSON.stringify(action)}']`);
+  await until(page, (s) => JSON.stringify(window.hexfront.view, (k, v) => (k === "ang" ? undefined : v)) !== s, before);
+}
+async function clickField(page, x, y) {
+  const before = await inField(page);
   const [cx, cy] = await page.evaluate(([a, b]) => window.hexfront.screen(a, b), [x, y]);
   await page.mouse.click(cx, cy);
-  await until(page, (s) => window.hexfront.view.sup < s, before);
+  await until(page, (n) => window.hexfront.view.ros[window.hexfront.seat].length > n, before);
 }
-
+/** Recruits a soldier, gives them an AK-47 and sends them to (x, y). */
+async function place(page, x, y) {
+  await order(page, "bUni", { type: "recruit", n: 1 });
+  await order(page, "bUni", { type: "arm", w: "ak", n: 1 });
+  await tab(page, "bUni");
+  await page.click(`#shop [data-s='${JSON.stringify({ key: "akx1", t: "sol", w: "ak", n: 1 })}']`);
+  await clickField(page, x, y);
+}
+/** Buys a machine, mans it with fresh recruits and sends it to (x, y). */
+async function machine(page, t, crew, x, y) {
+  for (let i = 0; i < crew; i++) await order(page, "bUni", { type: "recruit", n: 1 });
+  await order(page, "bBld", { type: "buy", t });
+  const id = await page.evaluate(() => window.hexfront.view.base.filter((u) => u.t !== "sol").at(-1).id);
+  await order(page, "bBld", { type: "man", id });
+  await tab(page, "bBld");
+  await page.click(`#shop [data-s='${JSON.stringify({ key: `v${id}`, t, id })}']`);
+  await clickField(page, x, y);
+}
 /** Survivors the browser's own simulation computes for the last battle. */
 const resimulate = (page) =>
   page.evaluate(async () => {
-    const { createBattle, runBattle, survivors } = await import("/sim.js");
+    const { createBattle, runBattle, outcome } = await import("/sim.js");
     const r = window.hexfront.view.replay;
-    return survivors(runBattle(createBattle(r.ros, r.lv, r.seed)));
+    return outcome(runBattle(createBattle(r.ros, r.lv, r.seed))).map((t) => t.filter((s) => s.field).map((s) => s.id));
   });
 
 const step = (s) => console.log("✓ " + s);
@@ -57,28 +82,30 @@ try {
   assert.match(await text(a, "#timer"), /\d+ s/);
   step("Lobby, Namen, Zeitlimit-Anzeige");
 
-  await place(a, "sol", 600, 260);
-  await place(a, "sol", 600, 340);
-  await place(a, "dro", 450, 300);
-  await place(b, "sol", 1000, 300);
+  await place(a, 600, 260);
+  await place(a, 600, 340);
+  await machine(a, "dro", 2, 450, 300);
+  await place(b, 1000, 300);
   assert.equal((await state(a)).ros[1].length, 0, "enemy units must be hidden");
-  step("Platzieren per Klick, Gegner verborgen");
+  step("Rekrutieren, Bewaffnen, Besetzen, Platzieren; Gegner verborgen");
 
   const screen = (page, x, y) => page.evaluate(([x, y]) => window.hexfront.screen(x, y), [x, y]);
   const sup = (page, n) => until(page, (s) => window.hexfront.view.sup === s, n);
+  const full = await money(a);
   await a.mouse.click(...(await screen(a, 450, 300))); // the helicopter
-  assert.match(await text(a, "#info"), /Hubschrauber[\s\S]*HP\s+70[\s\S]*Angriff\s+10[\s\S]*Feuerrate\s+2 \/s[\s\S]*keiner[\s\S]*Boden \+ Luft/);
-  await a.click("#info button");
-  await sup(a, 200);
+  assert.match(await text(a, "#info"), /Hubschrauber[\s\S]*HP\s+210[\s\S]*Angriff\s+10[\s\S]*Feuerrate\s+2 \/s[\s\S]*320[\s\S]*Besatzung\s+2× Unbewaffnet/);
+  await a.click(`#info [data-a*='"at":0.5']`);
+  await until(a, () => window.hexfront.view.ros[0].some((u) => u.t === "dro" && u.ret === 0.5));
+  await a.click("#info button.sell");
+  await sup(a, full + 1_000_000);
   assert.equal(await a.locator("#info").isHidden(), true);
   await a.click("#undo");
-  await sup(a, 50);
+  await sup(a, full);
   await a.click("#redo");
-  await sup(a, 200);
+  await sup(a, full + 1_000_000);
   await a.keyboard.press("Control+z");
-  await sup(a, 50);
-  step("Werte-Kasten, Verkaufen, Rückgängig/Wiederherstellen");
-
+  await sup(a, full);
+  step("Werte-Kasten, Rückzug, Verkaufen, Rückgängig/Wiederherstellen");
   const size = await a.locator("#cv").boundingBox();
   assert.deepEqual([size.width, size.height], [1100, 900]);
   await a.setViewportSize({ width: 1600, height: 900 });
@@ -111,8 +138,8 @@ try {
   assert.equal((await state(b)).rnd, 2);
   step("Wiederholen und Überspringen");
 
-  await place(a, "sol", 600, 140);
-  await place(b, "kol", 1150, 300);
+  await place(a, 600, 140);
+  await machine(b, "kol", 3, 1150, 300);
   await a.click("#go");
   await b.click("#go");
   await phase(a, "bat");
@@ -123,8 +150,7 @@ try {
   await b.click("#skip");
   await phase(b, "dep");
   assert.deepEqual((await state(a)).ros, (await state(b)).ros);
-  step("Runde 2");
-
+  step("Runde 2 mit Panzer");
   const before = await state(a);
   await a.reload();
   await phase(a, "dep");
@@ -132,6 +158,7 @@ try {
   assert.equal(await a.evaluate(() => window.hexfront.seat), 0);
   assert.deepEqual(after.ros, before.ros);
   assert.equal(after.sup, before.sup);
+  assert.deepEqual(after.base, before.base);
   step("Reload behält den Platz");
 
   const c = await open("C", url, "Cleo");
@@ -162,7 +189,7 @@ try {
   // --- Einblendungen, Endbildschirm, Revanche (Spiel D/E aus dem Matchmaking) ---
   const banners = (p) => p.evaluate(() => [...window.hexfront.banners]);
   const seatD = await d.evaluate(() => window.hexfront.seat);
-  const [w, l] = seatD === 0 ? [d, e] : [e, d]; // w setzt vier Soldaten, l nur einen und verliert
+  const [w, l] = seatD === 0 ? [d, e] : [e, d]; // w schickt je Runde Fünfer-Trupps, l nur einen Soldaten
   const xw = seatD === 0 ? 600 : 1000;
   assert.deepEqual(await banners(d), ["round1"]);
   assert.deepEqual(await banners(e), ["round1"]);
@@ -170,9 +197,14 @@ try {
 
   let spot = 0; // jeder Platz nur einmal: Überlebende bleiben stehen
   const fill = async () => {
-    let n = 0;
-    while ((await w.evaluate(() => window.hexfront.view.sup)) >= 100 && n < 4) await place(w, "sol", xw + (spot % 4) * 30, 60 + Math.floor(spot++ / 4) * 40), n++;
-    if (!(await l.evaluate(() => window.hexfront.view.ros[window.hexfront.seat].length))) await place(l, "sol", 1600 - xw, 300); // #go braucht eine Einheit
+    for (let k = 0; k < 3 && (await inField(w)) < 25; k++) {
+      await order(w, "bUni", { type: "recruit", n: 5 });
+      await order(w, "bUni", { type: "arm", w: "ak", n: 5 });
+      await tab(w, "bUni");
+      await w.click(`#shop [data-s='${JSON.stringify({ key: "akx5", t: "sol", w: "ak", n: 5 })}']`);
+      await clickField(w, xw + (spot % 2) * 90 - 40, 100 + Math.floor(spot++ / 2) * 90);
+    }
+    if (!(await inField(l))) await place(l, 1600 - xw, 300); // #go braucht eine Einheit
   };
   const playRound = async () => {
     const r0 = await w.evaluate(() => window.hexfront.view.rnd);
@@ -198,7 +230,6 @@ try {
   assert.match(await text(w, "#finT"), /gewonnen/i);
   assert.match(await text(l, "#finT"), /verloren/i);
   step("Spielende: Endbildschirm Gewonnen / Verloren");
-
   const nBan = [(await banners(w)).length, (await banners(l)).length];
   await l.click("#finAgain");
   for (const p of [w, l]) {
@@ -240,7 +271,7 @@ try {
   const tilt0 = (await rp.evaluate(() => window.hexfront.camera())).tilt;
   for (let i = 0; i < 5; i++) await rp.keyboard.press("e");
   await rp.waitForTimeout(1500);
-  await place(rp, "sol", 480, 410);
+  await place(rp, 480, 410);
   const pu = await rp.evaluate(() => window.hexfront.view.ros[window.hexfront.seat][0]);
   assert.ok(Math.abs(pu.x - 480) < 12 && Math.abs(pu.y - 410) < 12, `platziert bei ${pu.x},${pu.y}`);
   assert.equal((await rp.evaluate(() => window.hexfront.camera())).tilt, tilt0, "Neigung bleibt fest");

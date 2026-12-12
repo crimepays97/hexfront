@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { Action, applyAction, cleanName, createGame, Game, RuleError, startIfFull, Team, timeUp, view } from "./game/rules";
+import { Action, applyAction, cleanName, createGame, Game, RuleError, startIfFull, Team, timeUp, VERSION, view } from "./game/rules";
 
 interface Attachment {
   seat: Team | null;
@@ -10,7 +10,7 @@ type ClientMessage =
   | { type: "name"; name: string }
   | { type: "action"; action: Action };
 
-export const DEPLOY_MS = 120_000;
+export const DEPLOY_MS = 180_000;
 /** Extra time after the battle's own length before the server ends it without a player. */
 const BATTLE_GRACE_MS = 10_000;
 /** Matches without activity and without connections are deleted after this time. */
@@ -148,7 +148,11 @@ export class GameRoom extends DurableObject<Env> {
   private async load(): Promise<Game> {
     if (!this.game) {
       const stored = await this.ctx.storage.get<Game>("game");
-      this.game = { ...createGame(), ...stored };
+      if (stored && stored.v !== VERSION) {
+        // Stored by an older version of the rules: same players, new match.
+        this.game = { ...createGame(), players: stored.players };
+        startIfFull(this.game);
+      } else this.game = { ...createGame(), ...stored };
     }
     return this.game;
   }

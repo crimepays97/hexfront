@@ -1,29 +1,49 @@
 // Authoritative game rules for "Hexfront". Pure functions, no Cloudflare APIs.
-// The server owns money, rosters, upgrades, rounds and base HP and computes every
+// The server owns money, armies, upgrades, rounds and base HP and computes every
 // battle itself (public/sim.js); the browsers replay the same simulation.
 
-import { createBattle, H, runBattle, survivors, W } from "../../public/sim.js";
+import { createBattle, H, outcome, runBattle, UNITS, W, WEAPONS } from "../../public/sim.js";
+import type { SimInput, Survivor } from "../../public/sim.js";
 
 export { H, W };
 
-export const KINDS = ["sol", "kol", "mor", "dro", "flak"] as const;
+export const KINDS = ["sol", "kol", "mor", "dro", "flak", "mg"] as const;
 export type Kind = (typeof KINDS)[number];
-export const COST: Record<Kind, number> = { sol: 100, kol: 250, mor: 300, dro: 150, flak: 180 };
-/** Keeps the server-side battle simulation within its CPU budget. */
-export const MAX_UNITS = 100;
+export type Weapon = "ak" | "m16";
+export const price = (t: Kind): number => UNITS[t].c;
+export const crewSize = (t: Kind): number => UNITS[t].crew ?? 0;
+
+export const START_MONEY = 10_000_000;
+export const INCOME = 2_000_000;
+export const START_HP = 100;
+/** Unit limits; they also keep the server-side battle simulation within its CPU budget. */
+export const MAX_SOLDIERS = 60;
+export const MAX_VEHICLES = 20;
+/** Retreat thresholds a player can choose (share of HP, 0 = never). */
+export const RETREAT = [0, 0.25, 0.5, 0.75];
+export const upgradeCost = (level: number) => 500_000 * level;
 
 export type Team = 0 | 1;
 export type Phase = "lobby" | "dep" | "bat" | "over";
 export type Levels = Record<Kind, number>;
 
-export interface RosterUnit {
+export interface Unit {
   id: number;
   t: Kind;
+  team: Team;
+  /** base = in the yard or motor pool, field = deployed, crew = soldier aboard a vehicle. */
+  at: "base" | "field" | "crew";
   x: number;
   y: number;
-  team: Team;
-  /** Round in which the unit was placed (new units stay hidden from the enemy until the battle). */
+  /** Share of full HP (damage stays until repaired). */
+  hp: number;
+  w?: Weapon;
+  /** Retreat to the base when HP falls to this share. */
+  ret: number;
+  /** Round in which the unit was deployed (new units stay hidden from the enemy until the battle). */
   r: number;
+  /** Vehicle a crew soldier belongs to. */
+  veh?: number;
 }
 
 export interface Player {
@@ -42,25 +62,30 @@ export interface LastResult {
 export interface BattleSetup {
   rnd: number;
   seed: number;
-  ros: [RosterUnit[], RosterUnit[]];
+  ros: [SimInput[], SimInput[]];
   lv: [Levels, Levels];
 }
 
-/** One undoable step of the current deployment. */
-export type Op =
-  | { k: "place"; unit: RosterUnit }
-  | { k: "sell"; unit: RosterUnit; index: number }
-  | { k: "upgrade"; t: Kind };
-
-export interface History {
-  undo: Op[];
-  redo: Op[];
+/** One player's part of the game before a change, for undo and redo. */
+export interface Snapshot {
+  sup: number;
+  lv: Levels;
+  army: Unit[];
 }
 
-const MAX_HISTORY = 200;
+export interface History {
+  undo: Snapshot[];
+  redo: Snapshot[];
+}
+
+const MAX_HISTORY = 40;
 const noHistory = (): [History, History] => [{ undo: [], redo: [] }, { undo: [], redo: [] }];
 
+/** Version of the stored game; games of older versions start over. */
+export const VERSION = 2;
+
 export interface Game {
+  v: number;
   hist: [History, History];
   players: (Player | null)[];
   phase: Phase;
@@ -68,14 +93,14 @@ export interface Game {
   hp: [number, number];
   sup: [number, number];
   lv: [Levels, Levels];
-  ros: [RosterUnit[], RosterUnit[]];
+  army: [Unit[], Unit[]];
   ready: [boolean, boolean];
   seed: number | null;
   nextId: number;
   winner: Team | null;
   last: LastResult | null;
-  /** Survivors of the running battle, applied once a player has watched it. */
-  pending: [number[], number[]] | null;
+  /** Result of the running battle, applied once a player has watched it. */
+  pending: [Survivor[], Survivor[]] | null;
   /** Length of the running battle in simulated seconds. */
   battleSecs: number;
   replay: BattleSetup | null;
@@ -84,8 +109,18 @@ export interface Game {
 }
 
 export type Action =
-  | { type: "place"; t: Kind; x: number; y: number }
+  | { type: "recruit"; n: number }
+  /** Arms n unarmed soldiers in the yard, or all unarmed crew of the vehicle `veh`. */
+  | { type: "arm"; w: Weapon; n?: number; veh?: number }
+  | { type: "buy"; t: Kind }
+  | { type: "man"; id: number }
+  | { type: "unman"; id: number }
+  /** Deploys the vehicle `id`, or up to n soldiers carrying `w` from the yard. */
+  | { type: "place"; x: number; y: number; id?: number; w?: Weapon; n?: number }
+  | { type: "recall"; id: number }
   | { type: "sell"; id: number }
+  | { type: "repair"; id: number | null }
+  | { type: "retreat"; id: number | null; at: number }
   | { type: "upgrade"; t: Kind }
   | { type: "undo" }
   | { type: "redo" }
@@ -94,19 +129,14 @@ export type Action =
   | { type: "done"; rnd: number }
   | { type: "restart" };
 
-/** Error with a short code the client translates (see I18N in public/game.js). */
+/** Error with a short code the client translates (see public/base.js and public/game.js). */
 export class RuleError extends Error {
   constructor(public code: string) {
     super(code);
   }
 }
 
-const START_HP = 20;
-const START_SUPPLY = 400;
-
-const baseLevels = (): Levels => ({ sol: 1, kol: 1, mor: 1, dro: 1, flak: 1 });
-
-export const upgradeCost = (level: number) => 120 * level;
+const baseLevels = (): Levels => ({ sol: 1, kol: 1, mor: 1, dro: 1, flak: 1, mg: 1 });
 
 export function createGame(): Game {
   return {
@@ -118,11 +148,12 @@ export function createGame(): Game {
 
 function freshMatch(): Omit<Game, "players" | "phase"> {
   return {
+    v: VERSION,
     rnd: 1,
     hp: [START_HP, START_HP],
-    sup: [START_SUPPLY, START_SUPPLY],
+    sup: [START_MONEY, START_MONEY],
     lv: [baseLevels(), baseLevels()],
-    ros: [[], []],
+    army: [[], []],
     ready: [false, false],
     seed: null,
     nextId: 1,
@@ -154,17 +185,27 @@ function isNum(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
 }
 
-/** Throws a RuleError if (x, y) is not a legal placement for the team. */
-export function checkPlacement(team: Team, x: number, y: number): void {
+const isWeapon = (w: unknown): w is Weapon => w === "ak" || w === "m16";
+
+const crewOf = (army: Unit[], id: number) => army.filter((u) => u.at === "crew" && u.veh === id);
+
+/** Why (x, y) is not a legal placement for the team, or null. */
+function placementError(team: Team, x: number, y: number): string | null {
   if (team === 0) {
-    if (x > W / 2 - 20) throw new RuleError("half");
-    if (x < 28) throw new RuleError("near");
+    if (x > W / 2 - 20) return "half";
+    if (x < 28) return "near";
   } else {
-    if (x < W / 2 + 20) throw new RuleError("half");
-    if (x > W - 28) throw new RuleError("near");
+    if (x < W / 2 + 20) return "half";
+    if (x > W - 28) return "near";
   }
-  if (y < 8 || y > H - 8) throw new RuleError("field");
+  return y < 8 || y > H - 8 ? "field" : null;
 }
+
+/** Price of repairing one unit (without its crew). */
+const repairCost = (u: Unit) => Math.round((1 - u.hp) * price(u.t));
+
+/** Where the soldiers of a squad stand, relative to the clicked point. */
+const SQUAD = [[0, 0], [0, 24], [0, -24], [-24, 0], [24, 0]];
 
 /** Applies an action of the player in `seat` and returns the new game. Input is not mutated. */
 export function applyAction(prev: Game, seat: Team, a: Action): Game {
@@ -175,50 +216,22 @@ export function applyAction(prev: Game, seat: Team, a: Action): Game {
   };
 
   switch (a?.type) {
-    case "place": {
-      deploying();
-      if (!isKind(a.t) || !isNum(a.x) || !isNum(a.y)) throw new RuleError("bad");
-      checkPlacement(seat, a.x, a.y);
-      if (g.sup[seat] < COST[a.t]) throw new RuleError("money");
-      if (g.ros[seat].length >= MAX_UNITS) throw new RuleError("full");
-      if (g.ros[seat].some((u) => Math.hypot(u.x - a.x, u.y - a.y) < 18)) throw new RuleError("overlap");
-      record(g, seat, { k: "place", unit: { id: g.nextId++, t: a.t, x: a.x, y: a.y, team: seat, r: g.rnd } });
-      break;
-    }
-    case "sell": {
-      deploying();
-      const i = g.ros[seat].findIndex((u) => u.id === a.id);
-      if (i < 0) throw new RuleError("bad");
-      record(g, seat, { k: "sell", unit: g.ros[seat][i], index: i });
-      break;
-    }
-    case "upgrade": {
-      deploying();
-      if (!isKind(a.t)) throw new RuleError("bad");
-      const cost = upgradeCost(g.lv[seat][a.t]);
-      if (g.sup[seat] < cost) throw new RuleError("money");
-      record(g, seat, { k: "upgrade", t: a.t });
-      break;
-    }
-    case "undo": {
-      deploying();
-      const op = g.hist[seat].undo.pop();
-      if (!op) return prev;
-      revert(g, seat, op);
-      g.hist[seat].redo.push(op);
-      break;
-    }
+    case "undo":
     case "redo": {
       deploying();
-      const op = g.hist[seat].redo.pop();
-      if (!op) return prev;
-      perform(g, seat, op);
-      g.hist[seat].undo.push(op);
+      const h = g.hist[seat];
+      const [from, to] = a.type === "undo" ? [h.undo, h.redo] : [h.redo, h.undo];
+      const snap = from.pop();
+      if (!snap) return prev;
+      to.push(snapshot(g, seat));
+      g.sup[seat] = snap.sup;
+      g.lv[seat] = snap.lv;
+      g.army[seat] = snap.army;
       break;
     }
     case "ready": {
       if (g.phase !== "dep") throw new RuleError("phase");
-      if (a.on && !g.ros[seat].length) throw new RuleError("noUnits");
+      if (a.on && !g.army[seat].some((u) => u.at === "field")) throw new RuleError("noUnits");
       g.ready[seat] = !!a.on;
       if (g.ready[0] && g.ready[1]) startBattle(g);
       break;
@@ -234,44 +247,163 @@ export function applyAction(prev: Game, seat: Team, a: Action): Game {
       Object.assign(g, freshMatch(), { phase: "dep" });
       break;
     }
-    default:
-      throw new RuleError("bad");
+    default: {
+      deploying();
+      const before = snapshot(g, seat);
+      change(g, seat, a);
+      const h = g.hist[seat];
+      h.undo.push(before);
+      if (h.undo.length > MAX_HISTORY) h.undo.shift();
+      h.redo = [];
+    }
   }
   return g;
 }
 
-function record(g: Game, seat: Team, op: Op): void {
-  perform(g, seat, op);
-  const h = g.hist[seat];
-  h.undo.push(op);
-  if (h.undo.length > MAX_HISTORY) h.undo.shift();
-  h.redo = [];
+function snapshot(g: Game, seat: Team): Snapshot {
+  return structuredClone({ sup: g.sup[seat], lv: g.lv[seat], army: g.army[seat] });
 }
 
-function perform(g: Game, seat: Team, op: Op): void {
-  if (op.k === "place") {
-    g.sup[seat] -= COST[op.unit.t];
-    g.ros[seat].push(op.unit);
-  } else if (op.k === "sell") {
-    g.sup[seat] += COST[op.unit.t];
-    g.ros[seat] = g.ros[seat].filter((u) => u.id !== op.unit.id);
-  } else {
-    g.sup[seat] -= upgradeCost(g.lv[seat][op.t]);
-    g.lv[seat][op.t]++;
-  }
-}
+/** The undoable changes of the deployment. Mutates g; on a RuleError the caller drops g. */
+function change(g: Game, seat: Team, a: Action): void {
+  const army = g.army[seat];
+  const pay = (cost: number) => {
+    if (g.sup[seat] < cost) throw new RuleError("money");
+    g.sup[seat] -= cost;
+  };
+  const own = (id: unknown) => {
+    const u = army.find((o) => o.id === id);
+    if (!u) throw new RuleError("bad");
+    return u;
+  };
+  const vehicle = (id: unknown) => {
+    const u = own(id);
+    if (u.t === "sol") throw new RuleError("bad");
+    return u;
+  };
+  const add = (t: Kind) => army.push({ id: g.nextId++, t, team: seat, at: "base", x: 0, y: 0, hp: 1, ret: 0, r: g.rnd });
+  const yard = () => army.filter((u) => u.t === "sol" && u.at === "base");
 
-/** Inverse of perform. Only valid for the most recent step, which the stack guarantees. */
-function revert(g: Game, seat: Team, op: Op): void {
-  if (op.k === "place") {
-    g.sup[seat] += COST[op.unit.t];
-    g.ros[seat] = g.ros[seat].filter((u) => u.id !== op.unit.id);
-  } else if (op.k === "sell") {
-    g.sup[seat] -= COST[op.unit.t];
-    g.ros[seat].splice(op.index, 0, op.unit);
-  } else {
-    g.lv[seat][op.t]--;
-    g.sup[seat] += upgradeCost(g.lv[seat][op.t]);
+  switch (a.type) {
+    case "recruit": {
+      if (!Number.isInteger(a.n) || a.n < 1 || a.n > 10) throw new RuleError("bad");
+      if (army.filter((u) => u.t === "sol").length + a.n > MAX_SOLDIERS) throw new RuleError("full");
+      pay(a.n * price("sol"));
+      for (let i = 0; i < a.n; i++) add("sol");
+      break;
+    }
+    case "arm": {
+      if (!isWeapon(a.w)) throw new RuleError("bad");
+      let who: Unit[];
+      if (a.veh !== undefined) who = crewOf(army, vehicle(a.veh).id).filter((u) => !u.w);
+      else {
+        if (!Number.isInteger(a.n) || a.n! < 1) throw new RuleError("bad");
+        who = yard().filter((u) => !u.w).slice(0, a.n);
+      }
+      if (!who.length) throw new RuleError("noRecruit");
+      pay(who.length * WEAPONS[a.w].c);
+      for (const u of who) u.w = a.w;
+      break;
+    }
+    case "buy": {
+      if (!isKind(a.t) || a.t === "sol") throw new RuleError("bad");
+      if (army.filter((u) => u.t !== "sol").length >= MAX_VEHICLES) throw new RuleError("full");
+      pay(price(a.t));
+      add(a.t);
+      break;
+    }
+    case "man": {
+      const v = vehicle(a.id);
+      const need = crewSize(v.t) - crewOf(army, v.id).length;
+      // Unarmed soldiers first, so that armed ones stay free for the field.
+      const free = yard().sort((x, y) => Number(!!x.w) - Number(!!y.w));
+      if (need <= 0) throw new RuleError("bad");
+      if (free.length < need) throw new RuleError("crew");
+      for (const s of free.slice(0, need)) Object.assign(s, { at: "crew", veh: v.id });
+      break;
+    }
+    case "unman": {
+      const v = vehicle(a.id);
+      if (v.at !== "base") throw new RuleError("bad");
+      for (const s of crewOf(army, v.id)) {
+        s.at = "base";
+        delete s.veh;
+      }
+      break;
+    }
+    case "place": {
+      if (!isNum(a.x) || !isNum(a.y)) throw new RuleError("bad");
+      const err = placementError(seat, a.x, a.y);
+      if (err) throw new RuleError(err);
+      const free = (x: number, y: number) => !army.some((u) => u.at === "field" && Math.hypot(u.x - x, u.y - y) < 18);
+      const deploy = (u: Unit, x: number, y: number) => Object.assign(u, { at: "field", x, y, r: g.rnd });
+      if (a.id !== undefined) {
+        const u = own(a.id);
+        if (u.at !== "base") throw new RuleError("bad");
+        if (u.t === "sol" && !u.w) throw new RuleError("unarmed");
+        if (crewOf(army, u.id).length < crewSize(u.t)) throw new RuleError("crew");
+        if (!free(a.x, a.y)) throw new RuleError("overlap");
+        deploy(u, a.x, a.y);
+      } else {
+        if (!isWeapon(a.w)) throw new RuleError("bad");
+        const n = a.n ?? 1;
+        if (!Number.isInteger(n) || n < 1 || n > SQUAD.length) throw new RuleError("bad");
+        const squad = yard().filter((u) => u.w === a.w).slice(0, n);
+        if (!squad.length) throw new RuleError("noRecruit");
+        let placed = 0;
+        for (const [dx, dy] of SQUAD) {
+          if (placed >= squad.length) break;
+          const x = a.x + dx;
+          const y = a.y + dy;
+          if (placementError(seat, x, y) || !free(x, y)) continue;
+          deploy(squad[placed++], x, y);
+        }
+        if (!placed) throw new RuleError("overlap");
+      }
+      break;
+    }
+    case "recall": {
+      const u = own(a.id);
+      if (u.at !== "field") throw new RuleError("bad");
+      u.at = "base";
+      break;
+    }
+    case "sell": {
+      const u = own(a.id);
+      if (u.at === "crew") throw new RuleError("bad");
+      g.sup[seat] += Math.round(u.hp * price(u.t)) + (u.w ? WEAPONS[u.w].c : 0);
+      for (const s of crewOf(army, u.id)) {
+        s.at = "base";
+        delete s.veh;
+      }
+      g.army[seat] = g.army[seat].filter((o) => o.id !== u.id);
+      break;
+    }
+    case "repair": {
+      let who = army;
+      if (a.id !== null) {
+        const u = own(a.id);
+        who = [u, ...crewOf(army, u.id)];
+      }
+      const cost = who.reduce((sum, u) => sum + repairCost(u), 0);
+      if (!cost) throw new RuleError("bad");
+      pay(cost);
+      for (const u of who) u.hp = 1;
+      break;
+    }
+    case "retreat": {
+      if (!RETREAT.includes(a.at)) throw new RuleError("bad");
+      for (const u of a.id === null ? army : [own(a.id)]) u.ret = a.at;
+      break;
+    }
+    case "upgrade": {
+      if (!isKind(a.t)) throw new RuleError("bad");
+      pay(upgradeCost(g.lv[seat][a.t]));
+      g.lv[seat][a.t]++;
+      break;
+    }
+    default:
+      throw new RuleError("bad");
   }
 }
 
@@ -279,9 +411,19 @@ function revert(g: Game, seat: Team, op: Op): void {
 export function timeUp(prev: Game): Game {
   const g: Game = structuredClone(prev);
   if (g.phase === "bat") endBattle(g);
-  else if (g.phase === "dep" && (g.ros[0].length || g.ros[1].length)) startBattle(g);
+  else if (g.phase === "dep" && g.army.some((a) => a.some((u) => u.at === "field"))) startBattle(g);
   else return prev;
   return g;
+}
+
+/** The deployed units of a team as the simulation takes them. */
+function roster(g: Game, t: Team): (SimInput & { r: number })[] {
+  return g.army[t]
+    .filter((u) => u.at === "field")
+    .map(({ id, t: kind, team, x, y, hp, w, ret, r }) => ({
+      id, t: kind, team, x, y, hp, w, ret, r,
+      crew: crewOf(g.army[team], id).map((c) => ({ id: c.id, w: c.w, hp: c.hp })),
+    }));
 }
 
 function startBattle(g: Game): void {
@@ -290,22 +432,44 @@ function startBattle(g: Game): void {
   g.ready = [false, false];
   g.deadline = null;
   g.seed = crypto.getRandomValues(new Uint32Array(1))[0];
-  g.replay = structuredClone({ rnd: g.rnd, seed: g.seed, ros: g.ros, lv: g.lv });
+  g.replay = structuredClone({ rnd: g.rnd, seed: g.seed, ros: [roster(g, 0), roster(g, 1)], lv: g.lv });
   simulate(g);
 }
 
 function simulate(g: Game): void {
-  const battle = runBattle(createBattle(g.ros, g.lv, g.seed!));
-  g.pending = survivors(battle);
+  const battle = runBattle(createBattle(g.replay!.ros, g.replay!.lv, g.replay!.seed));
+  g.pending = outcome(battle);
   g.battleSecs = battle.t;
 }
 
+/** Applies the battle result to one army: the dead are gone, the retreated are back in the base. */
+function settle(army: Unit[], left: Survivor[]): Unit[] {
+  const res = new Map(left.map((s) => [s.id, s]));
+  const fought = new Set(army.filter((u) => u.at === "field").map((u) => u.id));
+  return army.filter((u) => {
+    const s = res.get(u.id);
+    if (u.at === "base") return true;
+    if (u.at === "crew") {
+      if (!fought.has(u.veh!) || res.has(u.veh!)) return true; // the vehicle is fine, so is its crew
+      if (!s) return false;
+      u.at = "base"; // bailed out and survived
+      u.hp = s.hp;
+      delete u.veh;
+      return true;
+    }
+    if (!s) return false;
+    u.hp = s.hp;
+    if (!s.field) u.at = "base";
+    return true;
+  });
+}
+
 function endBattle(g: Game): void {
-  if (!g.pending) simulate(g); // battle stored by an older version of the server
-  const alive = g.pending!.map((ids) => new Set(ids));
-  g.ros = [g.ros[0].filter((u) => alive[0].has(u.id)), g.ros[1].filter((u) => alive[1].has(u.id))];
-  const a = g.ros[0].length;
-  const b = g.ros[1].length;
+  if (!g.pending) simulate(g);
+  const left = g.pending!;
+  const a = left[0].filter((s) => s.field).length;
+  const b = left[1].filter((s) => s.field).length;
+  g.army = [settle(g.army[0], left[0]), settle(g.army[1], left[1])];
   let win: Team | null = null;
   let n = 0;
   if (a && !b) {
@@ -318,10 +482,9 @@ function endBattle(g: Game): void {
     n = 1 + b;
   }
   g.rnd++;
-  const inc = 200 * g.rnd + 200;
-  g.sup[0] += inc;
-  g.sup[1] += inc;
-  g.last = { rnd: g.rnd - 1, win, n, inc };
+  g.sup[0] += INCOME;
+  g.sup[1] += INCOME;
+  g.last = { rnd: g.rnd - 1, win, n, inc: INCOME };
   g.seed = null;
   g.pending = null;
   g.deadline = null;
@@ -344,7 +507,10 @@ export function view(g: Game, seat: Team | null) {
     hp: g.hp,
     sup: seat === null ? null : g.sup[seat],
     lv: [0, 1].map((t) => (visible(t as Team) ? g.lv[t] : null)),
-    ros: [0, 1].map((t) => (visible(t as Team) ? g.ros[t] : g.ros[t].filter((u) => u.r < g.rnd))),
+    // Deployed units; the enemy's new ones stay hidden until the battle.
+    ros: [0, 1].map((t) => roster(g, t as Team).filter((u) => visible(t as Team) || u.r < g.rnd)),
+    // Own yard, motor pool and crews. The enemy's stay secret.
+    base: seat === null ? [] : g.army[seat].filter((u) => u.at !== "field"),
     ready: g.ready,
     canUndo: seat !== null && g.hist[seat].undo.length > 0,
     canRedo: seat !== null && g.hist[seat].redo.length > 0,
