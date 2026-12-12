@@ -1,20 +1,20 @@
 /* tablet-battle.css - KAMPF, WARTEN, ERGEBNIS und das Rundenband auf dem Tablet-Bildschirm. */
 #scrBattle{flex-direction:column;gap:7px;justify-content:center;font-family:'Courier New',ui-monospace,monospace}
 #scrBattle .btitle{display:flex;justify-content:space-between;align-items:baseline;font:700 16px/1.2 'Courier New',ui-monospace,monospace;color:#ffe9a8;text-transform:uppercase;letter-spacing:.06em}
-#batTime{font-size:12px;font-weight:400;color:#bff3ff;letter-spacing:0;text-transform:none}
-#scrBattle .bar{height:6px;background:rgba(68,221,255,.12);border:1px solid rgba(44,196,230,.5)}
-#batBar{display:block;height:100%;width:0;background:#4fe6ff}
-#scrBattle .counts{display:flex;gap:18px;font-size:14px;color:#bff3ff}
-#scrBattle .counts .me b{color:#7db8ff}
-#scrBattle .counts .foe b{color:#ff8f88}
-#tempoBox{display:flex;align-items:center;gap:12px;font-size:13px;color:#bff3ff;border:1px solid rgba(44,196,230,.45);padding:5px 9px;background:rgba(60,220,255,.06)}
+#batTime{font-size:12px;font-weight:400;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 87.45%);letter-spacing:0;text-transform:none}
+#scrBattle .bar{height:6px;background:hsl(calc(190.9 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 63.33% / .12);border:1px solid hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73% / .5)}
+#batBar{display:block;height:100%;width:0;background:hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%)}
+#scrBattle .counts{display:flex;gap:18px;font-size:14px;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 87.45%)}
+#scrBattle .counts .me b{color:var(--tx-own,#7db8ff)}
+#scrBattle .counts .foe b{color:var(--tx-foe,#ff8f88)}
+#tempoBox{display:flex;align-items:center;gap:12px;font-size:13px;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 87.45%);border:1px solid hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73% / .45);padding:5px 9px;background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .06)}
 #tempoBox.on{border-color:#3ddc84;color:#bbf7d0;background:rgba(61,220,132,.14)}
 #tempoOn{font-weight:700;color:#bbf7d0;text-transform:uppercase;letter-spacing:.05em}
 #scrBattle .bact{display:flex;gap:8px;margin-top:2px}
-#skip,#sp{font:700 13px 'Courier New',ui-monospace,monospace;color:#4fe6ff;background:none;border:1px solid #2a9fb8;border-radius:0;padding:0 14px;min-height:34px;cursor:pointer}
-#skip:hover:not(:disabled),#sp:hover:not(:disabled){background:rgba(60,220,255,.16);color:#bff3ff}
+#skip,#sp{font:700 13px 'Courier New',ui-monospace,monospace;color:hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%);background:none;border:1px solid hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31%);border-radius:0;padding:0 14px;min-height:34px;cursor:pointer}
+#skip:hover:not(:disabled),#sp:hover:not(:disabled){background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .16);color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 87.45%)}
 #sp:disabled{opacity:.35;cursor:default}
-#scrWait{align-items:center;justify-content:center;text-align:center;font:15px 'Courier New',ui-monospace,monospace;color:#bff3ff}
+#scrWait{align-items:center;justify-content:center;text-align:center;font:15px 'Courier New',ui-monospace,monospace;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 87.45%)}
 #scrOver{align-items:center;justify-content:center;font-family:'Courier New',ui-monospace,monospace}
 #finClosed{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 #finClosed[hidden]{display:none}

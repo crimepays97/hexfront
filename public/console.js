@@ -4,6 +4,7 @@
 // Sprach-, Groessen- oder Schriftaenderung. Zustaende kommen aus instruments.js (game.js rechnet sie und reicht sie in update(m) durch).
 // Dieses Modul setzt auch das Layout beider Bedienelemente: Eck-Layout ab 780 px Fensterbreite, sonst flat (untereinander am unteren Rand).
 import * as INS from './instruments3d.js';
+import { uiKey, onChange } from './colors.js';
 import { statusOf, T as HEAD_T } from './tablet-head.js';
 
 export const FLAT_BELOW = 780; // window width below which tablet and console lie flat at the bottom edge (tablet never smaller than 440 px wide)
@@ -45,7 +46,7 @@ function paint(canvas, lw, lh, fn) {
 function drawKey(name, state, extra) {
   const btn = document.getElementById(IDS[name]), cv = btn.firstElementChild;
   if (!btn.offsetWidth) return;
-  const s = [state, extra, lang, btn.offsetWidth, btn.offsetHeight, scale, window.devicePixelRatio, hasFaces()].join('|');
+  const s = [state, extra, lang, btn.offsetWidth, btn.offsetHeight, scale, window.devicePixelRatio, hasFaces(), uiKey()].join('|');
   if (sig.get(cv) === s) return; sig.set(cv, s);
   const lw = LOGICAL_H * btn.offsetWidth / btn.offsetHeight;
   paint(cv, lw, LOGICAL_H, (g, w, h) => (hasFaces() ? INS.drawKeyFace : fallbackKey)(g, w, h, name, state, extra, lang));
@@ -53,7 +54,7 @@ function drawKey(name, state, extra) {
 function drawMoney(value) {
   const cv = document.getElementById('moneyCv');
   if (!cv.offsetWidth) return;
-  const s = [value, lang, cv.offsetWidth, scale, window.devicePixelRatio, hasFaces()].join('|');
+  const s = [value, lang, cv.offsetWidth, scale, window.devicePixelRatio, hasFaces(), uiKey()].join('|');
   if (sig.get(cv) === s) return; sig.set(cv, s);
   paint(cv, MONEY_W, MONEY_H, (g, w, h) => (hasFaces() ? INS.drawMoneyFace : fallbackMoney)(g, w, h, value, lang));
 }
@@ -62,7 +63,7 @@ const GREEN = { on: '#3dff5e', off: 'rgba(61,255,94,0.07)' }, REDC = { on: '#ff5
 function drawSub(id, value, col) {
   const cv = document.getElementById(id);
   if (!cv || !cv.offsetWidth) return;
-  const s = [value, lang, cv.offsetWidth, scale, window.devicePixelRatio, hasFaces()].join('|');
+  const s = [value, lang, cv.offsetWidth, scale, window.devicePixelRatio, hasFaces(), uiKey()].join('|');
   if (sig.get(cv) === s) return; sig.set(cv, s);
   paint(cv, MONEY_W, MONEY_H, (g, w, h) => hasFaces() && INS.drawMoneyFace(g, w, h, value, lang, col));
 }
@@ -74,6 +75,8 @@ function redraw() {
   drawSub('incCv', spect ? null : last.income || 0, GREEN);
   for (const n of NAMES) drawKey(n, last.keys[n] || 'locked', n === 'speed' ? last.speedLabel || '' : '');
 }
+
+onChange((k) => { if (k === 'ui') redraw(); });
 
 /** Layout of both controls from the window size: corner layout >= 780 px, else flat. Sets --ts (tablet) and --cs (console) on :root. */
 export function layout() {

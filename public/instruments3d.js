@@ -4,6 +4,7 @@
 //   drawMoneyFace(ctx, w, h, value, lang)                       - money display (value = null shows the off state)
 //   KEY_NAMES, KEY_KEYS (recommended canvas size per key), loadInstrumentFont() (Share Tech Mono, then redraw)
 import { drawSegments } from './instruments.js';
+import { ui } from './colors.js';
 
 export const KEY_NAMES = ['undo', 'new', 'speed', 'ready'];
 export const KEY_SIZE = { undo: [320, 280], new: [320, 280], speed: [320, 280], ready: [512, 300] }; // recommended canvas size in px
@@ -30,7 +31,7 @@ const STYLE = {
 function look(name, state) {
   const k = state === 'pressed' ? 'pressedS' : state;
   const s = STYLE[k] || STYLE.locked;
-  return { ...s, pressed: !!s.pressed, lit: !!s.lit, breathe: !!s.breathe, locked: !STYLE[k] || k === 'locked' };
+  return { ...s, face: ui(s.face), edge: ui(s.edge), ink: ui(s.ink), pressed: !!s.pressed, lit: !!s.lit, breathe: !!s.breathe, locked: !STYLE[k] || k === 'locked' };
 }
 
 function bevelPath(g, x, y, w, h, ct, cb) { // rectangle with chamfered corners (top ct, bottom cb)
@@ -61,7 +62,7 @@ export function drawKeyFace(g, w, h, name, st, extra = '', lang = 'de', press = 
   bevelPath(g, bx, by, bw, bh, ct, cb);
   const grad = g.createLinearGradient(0, by, 0, by + bh); grad.addColorStop(0, L.face); grad.addColorStop(1, L.face);
   g.fillStyle = L.face; g.fill();
-  g.save(); g.clip(); g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(0, 0, w, h * 0.4); g.fillStyle = 'rgba(79,230,255,.06)'; for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1); g.restore();
+  g.save(); g.clip(); g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(0, 0, w, h * 0.4); g.fillStyle = ui('#4fe6ff') + '0f'; for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1); g.restore();
   const blur = L.glow ? L.glow + (press ? 4 : 0) : 0;
   g.strokeStyle = L.edge; g.lineJoin = 'miter'; g.lineCap = 'round';
   g.save(); if (blur) { g.shadowColor = L.edge; g.shadowBlur = blur; }
@@ -97,11 +98,11 @@ export function drawMoneyFace(ctx, cw, ch, value, lang = 'de', opts = {}) {
   const off = moneyOff;
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch); g.restore();
   g.save(); g.scale(cw / w, ch / h);
-  bevelPath(g, 3, 3, w - 6, h - 6, 14, 8); g.fillStyle = '#021019'; g.fill();
+  bevelPath(g, 3, 3, w - 6, h - 6, 14, 8); g.fillStyle = ui('#021019'); g.fill();
   g.save(); g.clip(); g.fillStyle = 'rgba(79,230,255,.06)'; for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
   drawSegments(off.g, MW, MH, value, opts); g.globalCompositeOperation = 'lighten'; g.drawImage(off.c, 0, 0); g.restore();
-  g.strokeStyle = '#2cc4e6'; g.lineWidth = 3; g.lineJoin = 'miter'; g.lineCap = 'round';
-  g.save(); g.shadowColor = '#2cc4e6'; g.shadowBlur = 8; bevelPath(g, 3, 3, w - 6, h - 6, 14, 8); g.stroke(); g.restore();
+  g.strokeStyle = ui('#2cc4e6'); g.lineWidth = 3; g.lineJoin = 'miter'; g.lineCap = 'round';
+  g.save(); g.shadowColor = ui('#2cc4e6'); g.shadowBlur = 8; bevelPath(g, 3, 3, w - 6, h - 6, 14, 8); g.stroke(); g.restore();
   g.lineWidth = 2; cornerMarks(g, 0, 0, w, h, 16);
   g.restore();
 }

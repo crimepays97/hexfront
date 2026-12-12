@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { UNITS, W, H, Q, ART_EL } from './sim.js';
+import { current, teamShades } from './colors.js';
 
 export const WS = 0.01; // three.js units per field unit
 const S = Q * WS; // model parts are scaled by Q, like bx() did
@@ -77,9 +78,10 @@ function kit(parent, ghost, dyn, force) {
 export function buildUnit(k, en, ghost = false, armed = true) {
   const r = UNITS[k].rad;
   const g = new THREE.Group();
-  const C = en ? '#ff3b3b' : '#2f78ff'; // every part in the team colour: blue = mine, red = enemy
+  const sh = teamShades(en ? current.enemy : current.own); // every part in the team colour (default: blue = mine, red = enemy)
+  const C = sh.C;
   const { box } = kit(g, ghost, false, C);
-  const T = en ? '#93483d' : '#4f6f96', D = en ? '#6a2f28' : '#34506f', G = '#2a2822', M = '#161616', TK = '#2b2a26';
+  const T = sh.T, D = sh.D, G = '#2a2822', M = '#161616', TK = '#2b2a26';
   const dyn = {};
   if (k === 'sol') {
     box(-3, 0, 3, 7, 1, 5, G); box(0, 0, 5, 9, 0, 7, D); box(0, 0, 4.5, 4.5, 7, 3, '#4a4f30');
@@ -179,7 +181,7 @@ export const moduleAt = (name, team) => {
 // factories: level of each team's weapons factory, 0 = none; ecos: who has an economy building
 export function buildBases(ME, factories = [0, 0], ecos = [false, false]) {
   const root = new THREE.Group();
-  const SAND = '#dfe6ec', SD = '#b9c4cd', CON = '#cfd8df', DK = '#4a5864', SL = '#93a1ad', WN = '#22313d', ACC = ['#2f78ff', '#ff3b3b'], CC = ['#c7d1d9', '#b4c0ca', '#d6dee4', '#a9b6c1', '#bec9d2'];
+  const SAND = '#dfe6ec', SD = '#b9c4cd', CON = '#cfd8df', DK = '#4a5864', SL = '#93a1ad', WN = '#22313d', ACC = [current.own, current.enemy], CC = ['#c7d1d9', '#b4c0ca', '#d6dee4', '#a9b6c1', '#bec9d2'];
   for (const tm of [0, 1]) {
     const ang = tm ? Math.PI : 0, ca = Math.cos(ang), sa = Math.sin(ang), ax = tm ? W : 0, ay = H / 2, A = ACC[tm === ME ? 0 : 1];
     const add = (lx, ly, fn) => {

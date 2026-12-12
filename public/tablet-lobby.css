@@ -1,34 +1,34 @@
 /* tablet-lobby.css - Namens-Abfrage, LOBBY, ZUSCHAUER auf dem Tablet-Bildschirm. */
 #gate{display:none}
 #gate.open{display:flex}
-#gate .box{margin:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px 22px;border:1px solid #2cc4e6;background:rgba(4,28,38,.7)}
+#gate .box{margin:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px 22px;border:1px solid hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%);background:hsl(calc(197.6 + var(--ui-dh,0)) calc(80.95% * var(--ui-sat,1)) 8.24% / .7)}
 #gate .ft{font:700 20px/1 'Courier New',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#ffe9a8}
-#gate input{font:16px 'Courier New',ui-monospace,monospace;width:240px;max-width:100%;padding:7px 10px;border:1px solid #2cc4e6;background:#041620;color:#e8fbff;text-align:center;border-radius:0}
-#gate button{font:700 14px 'Courier New',ui-monospace,monospace;color:#041620;background:#4fe6ff;border:0;border-radius:0;padding:9px 22px;min-height:40px;cursor:pointer}
-#gate button:hover{background:#9ff6ff}
+#gate input{font:16px 'Courier New',ui-monospace,monospace;width:240px;max-width:100%;padding:7px 10px;border:1px solid hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%);background:hsl(calc(201.4 + var(--ui-dh,0)) calc(77.78% * var(--ui-sat,1)) 7.06%);color:hsl(calc(190.4 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 95.49%);text-align:center;border-radius:0}
+#gate button{font:700 14px 'Courier New',ui-monospace,monospace;color:hsl(calc(201.4 + var(--ui-dh,0)) calc(77.78% * var(--ui-sat,1)) 7.06%);background:hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%);border:0;border-radius:0;padding:9px 22px;min-height:40px;cursor:pointer}
+#gate button:hover{background:hsl(calc(185.6 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 81.18%)}
 /* fallback: the tablet is not visible, so the gate fills the window */
-#gate.full{position:fixed;inset:0;z-index:9;background:rgba(3,6,10,.92);align-items:center;justify-content:center;font-family:'Courier New',ui-monospace,monospace}
+#gate.full{position:fixed;inset:0;z-index:9;background:hsl(calc(214.3 + var(--ui-dh,0)) calc(53.85% * var(--ui-sat,1)) 2.55% / .92);align-items:center;justify-content:center;font-family:'Courier New',ui-monospace,monospace}
 #gate.full .box{padding:26px 30px;gap:14px}
 #gate.full .ft{font-size:clamp(22px,5vw,34px)}
 #gate.full input{font-size:18px;width:min(300px,70vw)}
 #scrLobby{flex-direction:column;justify-content:center;gap:14px}
 #scrLobby .seats{display:flex;flex-direction:column;gap:6px}
-#scrLobby .seat{display:flex;align-items:center;gap:10px;font:15px/1.2 'Courier New',ui-monospace,monospace;color:#bff3ff;border:1px solid rgba(44,196,230,.45);padding:7px 10px;background:rgba(60,220,255,.06)}
-#scrLobby .seat b{min-width:5.5em;color:#2a9fb8;text-transform:uppercase;letter-spacing:.08em;font-size:12px}
-#scrLobby .lamp{width:10px;height:10px;border-radius:50%;background:#2a9fb8;flex:none}
+#scrLobby .seat{display:flex;align-items:center;gap:10px;font:15px/1.2 'Courier New',ui-monospace,monospace;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 87.45%);border:1px solid hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73% / .45);padding:7px 10px;background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .06)}
+#scrLobby .seat b{min-width:5.5em;color:hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31%);text-transform:uppercase;letter-spacing:.08em;font-size:12px}
+#scrLobby .lamp{width:10px;height:10px;border-radius:50%;background:hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31%);flex:none}
 #scrLobby .seat.here .lamp{background:#22c55e}
 #scrLobby .seat.wait{color:#ffe9a8}
 #scrLobby .seat.wait .lamp{background:#f59e0b;animation:opp-blink 1s steps(2,end) infinite}
 #scrLobby .seat.off{color:#fecaca}
 #scrLobby .seat.off .lamp{background:#ef4444}
 #scrLobby .inv{display:flex;flex-direction:column;gap:4px}
-#scrLobby label{font:700 11px 'Courier New',ui-monospace,monospace;color:#2a9fb8;letter-spacing:.14em;text-transform:uppercase}
+#scrLobby label{font:700 11px 'Courier New',ui-monospace,monospace;color:hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31%);letter-spacing:.14em;text-transform:uppercase}
 #scrLobby .invrow{display:flex;gap:6px}
-#inviteUrl{flex:1;min-width:0;font:13px 'Courier New',ui-monospace,monospace;color:#e8fbff;background:#041620;border:1px solid #2cc4e6;padding:7px 8px;border-radius:0}
-#invCopy{flex:none;font:700 13px 'Courier New',ui-monospace,monospace;color:#041620;background:#4fe6ff;border:0;border-radius:0;padding:0 16px;min-height:36px;cursor:pointer}
-#invCopy:hover{background:#9ff6ff}
-#scrLobby small{font:11px 'Courier New',ui-monospace,monospace;color:#2a9fb8}
+#inviteUrl{flex:1;min-width:0;font:13px 'Courier New',ui-monospace,monospace;color:hsl(calc(190.4 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 95.49%);background:hsl(calc(201.4 + var(--ui-dh,0)) calc(77.78% * var(--ui-sat,1)) 7.06%);border:1px solid hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%);padding:7px 8px;border-radius:0}
+#invCopy{flex:none;font:700 13px 'Courier New',ui-monospace,monospace;color:hsl(calc(201.4 + var(--ui-dh,0)) calc(77.78% * var(--ui-sat,1)) 7.06%);background:hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%);border:0;border-radius:0;padding:0 16px;min-height:36px;cursor:pointer}
+#invCopy:hover{background:hsl(calc(185.6 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 81.18%)}
+#scrLobby small{font:11px 'Courier New',ui-monospace,monospace;color:hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31%)}
 #scrSpect{flex-direction:column;justify-content:center;align-items:center;gap:8px;text-align:center;font-family:'Courier New',ui-monospace,monospace}
 #scrSpect .ft{font:700 20px/1.1 'Courier New',ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#ffe9a8}
-#specVs{font-size:15px;color:#bff3ff}
-#scrSpect small{color:#2a9fb8;font-size:12px}
+#specVs{font-size:15px;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 87.45%)}
+#scrSpect small{color:hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31%);font-size:12px}

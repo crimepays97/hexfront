@@ -6,7 +6,7 @@
 #langMenu{position:absolute;right:0;top:100%;margin-top:4px;display:flex;flex-direction:column;min-width:140px;background:rgba(20,26,40,.97);border:1px solid #6f80a8}
 #langMenu button{font:700 13px/1 'Courier New',ui-monospace,monospace;text-align:left;color:#e7d9b8;background:none;border:0;border-radius:0;padding:10px 12px;min-height:40px;white-space:nowrap}
 #langMenu button:hover{background:#2a3350}
-#langMenu button.sel{color:#9ff6ff;background:rgba(60,220,255,.14)}
+#langMenu button.sel{color:hsl(calc(185.6 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 81.18%);background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .14)}
 #tools [hidden]{display:none}
 @media (max-width:640px){#tools{gap:4px}#tools>button,#langBtn{padding:0 7px;font-size:12px}}
 #tools>button,#langBtn,#optBtn{pointer-events:auto;height:34px;padding:0 10px;font:700 13px/1 'Courier New',ui-monospace,monospace;color:#e7d9b8;background:rgba(20,26,40,.88);border:1px solid #6f80a8;border-radius:0;white-space:nowrap}
@@ -17,3 +17,12 @@
 #optMenu input[type=range]{width:130px}
 #optMenu input[type=checkbox]{width:18px;height:18px}
 #optMenu select{font:inherit;color:#e7d9b8;background:#141a28;border:1px solid #6f80a8;padding:4px}
+/* colour choice: a swatch per colour, the wheel opens under the rows (color-picker.js) */
+#optMenu .colRow{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:36px}
+#optMenu .sw{width:44px;height:26px;padding:0;border:2px solid #e7d9b8;border-radius:0;cursor:pointer}
+#optMenu .sw.on{outline:2px solid #fff;outline-offset:2px}
+#colPop{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0 4px;border-top:1px solid #3b476a;margin-top:4px}
+#colWheel{position:static;inset:auto;display:block;width:132px;height:132px;cursor:crosshair;touch-action:none}
+#colPop label{width:100%}
+#colReset{min-height:26px;padding:0 12px;font:700 13px/1 'Courier New',ui-monospace,monospace;color:#e7d9b8;background:#141a28;border:1px solid #6f80a8;border-radius:0;cursor:pointer}
+#colReset:hover{background:#2a3350}

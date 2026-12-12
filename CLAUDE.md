@@ -28,6 +28,7 @@ Zwei Leute entwickeln hier gemeinsam: Bene (Repo-Besitzer) und Ben (Mitarbeiter)
 - Sprachen: nur Deutsch und Englisch. Kein Chinesisch, keine Sprachen auf Vorrat.
 - Preis auf einer Karte muss der Abbuchung des Servers entsprechen. Das prüft die Abnahme im Test (`test/e2e.mjs`, Schritt „Abnahme Menue") und `test/price.test.ts`.
 - Jede Information steht genau einmal (Geld, Einnahmen, Runde, Leben nur in der Konsole). Menü-Konzept und Befunde: `docs/packages/menue-plan-fable.md`, `docs/packages/tablet-konzept.md`.
+- Farben (seit 13.12.2026, `public/colors.js`, Zahnrad-Menü): UI-, Eigen- und Gegnerfarbe sind wählbar. Neue Cyan-Farben im CSS nie als Hex schreiben, sondern als `hsl(calc(<Farbton> + var(--ui-dh,0)) calc(<Sättigung>% * var(--ui-sat,1)) <Helligkeit>%)`, Zeichnungen auf Canvas mit `ui('#hex')`; Team-Farben nie fest `#2f78ff`/`#ff3b3b`, sondern aus `current.own`/`current.enemy`.
 - Server-Nutzlasten der Knöpfe (`data-a`) und die Ids `bUni bBld bFac bRes #shop #msg #place` nicht ohne Not ändern, Tests hängen daran.
 
 ## Tests

@@ -3,6 +3,8 @@
 // The server also computes every battle; the browsers animate the same deterministic
 // simulation (sim.js) from the same seed and report when they are done watching.
 import{createRenderer}from'./render3d.js';
+import{current as COL,loadColors,barColor}from'./colors.js';
+import{mountColorPickers}from'./color-picker.js';
 import{UNITS,W,H,DT,ART_FA,MAX_SECONDS,createBattle,stepBattle,runBattle,outcome,statsOf,STRIKE}from'./sim.js';
 import{TEXT,money,repairCost,unitInfo}from'./base.js';
 import{mountHolo,placeHolo}from'./unit-holo.js';
@@ -41,6 +43,7 @@ money:'Not enough supply.',overlap:'Too close to another unit.',phase:'Not possi
 u:{sol:['Infantry','All-rounder, cheap'],kol:['Main battle tank','Heavy armor, ground targets only'],mor:['Artillery emplacement','Static, very long range, heavy area damage – hits mostly stationary targets'],dro:['Helicopter','Flies, fast'],flak:['Anti-air gun','Air targets only']}}};
 Object.assign(I18N.de,{offline:'⚠ Gegner ist offline',skip:'Überspringen',rep:'Kampf wiederholen',find:'Gegner suchen',searching:'Warte auf den nächsten Spieler, der einen Gegner sucht …',name:'Name',full:'Maximale Anzahl an Einheiten erreicht.',touch:'Touch: 1 Finger ziehen = Hologramm drehen · 2 Finger = drehen.'});
 Object.assign(I18N.en,{offline:'⚠ Opponent is offline',skip:'Skip',rep:'Replay battle',find:'Find opponent',searching:'Waiting for the next player looking for an opponent …',name:'Name',full:'Unit limit reached.',touch:'Touch: drag with 1 finger = turn the hologram · 2 fingers = turn.'});
+Object.assign(I18N.de,{bMenu:'Hauptmenü'});Object.assign(I18N.en,{bMenu:'Main menu'});
 Object.assign(I18N.de,{bWin:'Sieg',bLoss:'Niederlage',bDraw:'Unentschieden',bFight:'Kampf',bDeploy:'Aufstellung',bFoeHit:n=>`Gegner-Basis verliert ${n}`,bMeHit:n=>`Deine Basis verliert ${n}`,bSup:i=>`+${i} Vorrat`,bWon:'Gewonnen',bLost:'Verloren',bVs:n=>`Gegen ${n}`,bSame:'Gleicher Gegner',bRounds:n=>`${n} Runden`,bAgain:'Nochmal spielen',bClose:'Schließen'});
 Object.assign(I18N.en,{bWin:'Victory',bLoss:'Defeat',bDraw:'Draw',bFight:'Battle',bDeploy:'Deployment',bFoeHit:n=>`Enemy base loses ${n}`,bMeHit:n=>`Your base loses ${n}`,bSup:i=>`+${i} supply`,bWon:'You won',bLost:'You lost',bVs:n=>`Against ${n}`,bSame:'Same opponent',bRounds:n=>`${n} rounds`,bAgain:'Play again',bClose:'Close'});
 Object.assign(I18N.de,{undo:'↶ Rückgängig',redo:'↷ Wiederherstellen',full:'Vollbild',helpBtn:'Hilfe',gateT:'Wie heißt du?',gateGo:'Los geht’s',hp:'HP',atk:'Angriff',rate:'Feuerrate',splash:'Flächenschaden',tg:'Ziele',ground:'Boden',air:'Luft',none:'keiner',sell:'Verkaufen'});
@@ -87,7 +90,7 @@ if(SEAT!==null&&v.last.parts)showIncome({parts:v.last.parts,bonus:v.last.bonus,l
 function finUi(){const on=SEAT!==null&&S.ph==='over'&&!FINX,el=$('fin');el.hidden=!on;if(!on)return;
 const won=!!SV&&SV.winner===ME,o=nameOf(OPP());el.firstElementChild.className='box '+(won?'win':'loss');
 $('finT').textContent=tr(won?'bWon':'bLost');$('finS').textContent=(o?tr('bVs')(o):tr('bSame'))+' · '+tr('bRounds')(Math.max(1,S.rnd-1));
-$('finAgain').textContent=tr('bAgain');$('finX').textContent=tr('bClose')}
+$('finAgain').textContent=tr('bAgain');$('finMenu').textContent=tr('bMenu');$('finX').textContent=tr('bClose')}
 const cv=$('cv');
 const U=UNITS;
 const KEYS=Object.keys(U);
@@ -99,6 +102,7 @@ const OPP=()=>1-ME;
 let S={hp:[100,100],sup:0,rnd:1,lv:[baseLv(),baseLv()],ros:[[],[]],ready:[false,false],ph:'lobby',sel:null,info:null,bat:[],fx:[],sh:[],bu:[],spd:1,mx:-1,my:-1};
 const upC=k=>500000*S.lv[ME][k];
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+loadColors(store); // own, enemy and UI colour from the last visit (before the first render)
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const nameOf=t=>(SV&&SV.names&&SV.names[t])||'';
 
@@ -328,6 +332,7 @@ $('langBtn').onclick=e=>{e.stopPropagation();$('optMenu').hidden=true;$('langMen
 $('langMenu').onclick=e=>{const b=e.target.closest('button');if(b){$('langMenu').hidden=true;setLang(b.dataset.l)}};
 addEventListener('click',e=>{if(!e.target.closest('#langBox'))$('langMenu').hidden=true});
 $('finAgain').onclick=()=>{if(S.ph==='over')act({type:'restart'})};
+$('finMenu').onclick=()=>{location.assign(location.pathname+location.search)}; // no #room in the address = the start screen (main menu)
 $('finX').onclick=()=>{FINX=true;ui()};$('finShow').onclick=()=>{FINX=false;ui()};
 $('inv').onclick=()=>{const url=location.href;const fb=()=>window.prompt(tr('inv'),url);if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>msg('copied'),fb);else fb()};
 $('sp').onclick=()=>{S.spd=S.spd===1?2:S.spd===2?4:1;ui()};
@@ -347,7 +352,7 @@ if(ov.width!==Math.round(w*d)||ov.height!==Math.round(h*d)){ov.width=Math.round(
 ox.setTransform(d,0,0,d,0,0);ox.clearRect(0,0,w,h);if(S.ph!=='bat'&&S.ph!=='dep')return;
 if(S.ph==='dep'&&SEAT!==null){const set=SV?.strike;if(set&&set.x!==undefined)strikeRing(set.x,set.y);if(S.sel&&S.sel.key==='strike'&&enemyHalf(S.mx)&&S.mx<=W&&S.my>=0&&S.my<=H)strikeRing(S.mx,S.my)}const z=.42*R.cam.zs*R.unitScale;
 ox.font=`bold ${Math.max(9,Math.round(20*z))}px 'Courier New',monospace`;ox.textBaseline='middle'; // small life bars, they grow a little with the lens zoom
-for(const u of L){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?44:22),f=Math.max(0,S.ph==='bat'?u.hp/u.mh:u.hp??1);ox.fillStyle='#111';ox.fillRect(p[0]-14*z,p[1],28*z,5*z);ox.fillStyle=u.empty?'#9ca3af':u.team===ME?'#3b82f6':'#ef4444';ox.fillRect(p[0]-14*z,p[1],28*z*f,5*z);
+for(const u of L){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?44:22),f=Math.max(0,S.ph==='bat'?u.hp/u.mh:u.hp??1);ox.fillStyle='#111';ox.fillRect(p[0]-14*z,p[1],28*z,5*z);ox.fillStyle=u.empty?'#9ca3af':u.team===ME?barColor(COL.own,true):barColor(COL.enemy,false);ox.fillRect(p[0]-14*z,p[1],28*z*f,5*z);
 // research level I-III; the enemy's is only known from battles
 const lv=S.ph==='bat'||u.team===ME?S.lv:SV?.replay?.lv;if(lv&&lv[u.team]){const t=ROMAN[Math.min(3,lv[u.team][u.t])],x=p[0]+14*z+2;ox.lineWidth=3;ox.strokeStyle='#000';ox.strokeText(t,x,p[1]+2.5*z);ox.fillStyle='#fff';ox.fillText(t,x,p[1]+2.5*z)}}}
 function pos(e){return R.pick(e.clientX,e.clientY)||[-1,-1]}
@@ -415,7 +420,7 @@ $('gfxRes').onchange=e=>{OPT.res=Number(e.target.value);store.set('wf_res',OPT.r
 $('gfxShadows').onchange=e=>{OPT.shadows=e.target.checked;store.set('wf_shadows',OPT.shadows?'1':'0');gfx()};
 $('optBtn').onclick=e=>{e.stopPropagation();$('langMenu').hidden=true;$('optMenu').hidden=!$('optMenu').hidden};
 addEventListener('click',e=>{if(!e.target.closest('#optBox'))$('optMenu').hidden=true});
-mix();gfx()}
+mountColorPickers(store);mix();gfx()}
 
 // ---------- corpses ----------
 const CP=[];

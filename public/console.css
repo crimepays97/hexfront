@@ -3,14 +3,14 @@
    Flat (Fenster < 780 px, Klasse .flat): ueber dem Tablet, ohne Neigung und Skalierung. Gesichter der Tasten und des Geldes zeichnet console.js auf Canvas. */
 #console{position:fixed;left:calc(12px + 8px * var(--cs,1));bottom:calc(12px + 8px * var(--cs,1));transform-origin:0 100%;transform:perspective(1400px) rotateY(9deg) rotateX(3deg) scale(var(--cs,1));
   box-sizing:border-box;width:440px;display:flex;flex-direction:column;gap:9px;padding:11px 10px 12px;pointer-events:auto;
-  background:linear-gradient(180deg,#1c262e,#10171c 60%,#0d1317);border:1px solid #2cc4e6;border-radius:5px;
-  box-shadow:inset 0 1px 0 rgba(159,246,255,.16),inset 0 0 22px rgba(60,220,255,.08),0 0 0 5px #19222a,0 0 0 6px #0a1015,0 0 0 7px #2cc4e6,0 16px 30px rgba(0,0,0,.65)}
+  background:linear-gradient(180deg,#1c262e,hsl(calc(205.0 + var(--ui-dh,0)) calc(27.27% * var(--ui-sat,1)) 8.63%) 60%,hsl(calc(204.0 + var(--ui-dh,0)) calc(27.78% * var(--ui-sat,1)) 7.06%));border:1px solid hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%);border-radius:5px;
+  box-shadow:inset 0 1px 0 hsl(calc(185.6 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 81.18% / .16),inset 0 0 22px hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .08),0 0 0 5px hsl(calc(208.2 + var(--ui-dh,0)) calc(25.37% * var(--ui-sat,1)) 13.14%),0 0 0 6px hsl(calc(207.3 + var(--ui-dh,0)) calc(35.48% * var(--ui-sat,1)) 6.08%),0 0 0 7px hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%),0 16px 30px rgba(0,0,0,.65)}
 #console canvas{position:static;inset:auto;max-width:none}
 /* status strip: round, time, status lamp, base HP of both sides (ids #top #hRnd #timer #hMe #hFoe #opp are written by console.js and game.js) */
-#cStat{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:3px 10px;align-items:center;padding:4px 8px 5px;font:15px/1.2 ShareTechMono,'Courier New',ui-monospace,monospace;color:#4fe6ff;background:#021019;border:1px solid rgba(44,196,230,.5);white-space:nowrap}
+#cStat{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:3px 10px;align-items:center;padding:4px 8px 5px;font:15px/1.2 ShareTechMono,'Courier New',ui-monospace,monospace;color:hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%);background:hsl(calc(203.5 + var(--ui-dh,0)) calc(85.19% * var(--ui-sat,1)) 5.29%);border:1px solid hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73% / .5);white-space:nowrap}
 #top{display:contents}
-#hRnd{color:#9ff6ff;font-weight:700}
-#timer{color:#bff3ff;min-width:3.4em}
+#hRnd{color:hsl(calc(185.6 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 81.18%);font-weight:700}
+#timer{color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 87.45%);min-width:3.4em}
 #opp{grid-column:3;grid-row:1;min-width:0;text-align:right;color:#ffe9a8;overflow:hidden;text-overflow:ellipsis}
 #opp::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#f59e0b;margin-right:6px;vertical-align:0;animation:opp-blink 1s steps(2,end) infinite}
 #opp:empty::before{display:none}
@@ -20,8 +20,8 @@
 #top .hp{position:relative;grid-column:1/-1;min-width:0;overflow:hidden;text-overflow:ellipsis;padding-bottom:7px}
 #top .hp::before{content:'';position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(255,255,255,.1);border-radius:1px}
 #top .hp::after{content:'';position:absolute;left:0;bottom:0;height:5px;width:calc(var(--f,1) * 100%);background:currentColor;border-radius:1px;transition:width .3s}
-#hMe{grid-row:2;color:#5aa9ff}
-#hFoe{grid-row:3;color:#ff6f66}
+#hMe{grid-row:2;color:var(--tx-own,#5aa9ff)}
+#hFoe{grid-row:3;color:var(--tx-foe,#ff6f66)}
 @keyframes opp-blink{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){#opp::before{animation:none}}
 #cMoney{display:block}
@@ -37,7 +37,7 @@
 .ckey:active:not([aria-disabled="true"]),.ckey[data-state="down"],.ckey[data-state="pressed"],.ckey[data-state="waiting"],.ckey[data-state="both"]{transform:translateY(2px) scale(.975)}
 .ckey:active:not([aria-disabled="true"]){filter:brightness(1.4)}
 .ckey[aria-disabled="true"]{cursor:default}
-.ckey:focus-visible{outline:2px solid #9ff6ff;outline-offset:3px}
+.ckey:focus-visible{outline:2px solid hsl(calc(185.6 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 81.18%);outline-offset:3px}
 .ckey[data-state="armed"]{animation:ckey-breathe 2.4s ease-in-out infinite}
 .ckey[data-state="active"]{animation:ckey-pulse 1.6s ease-in-out infinite}
 @keyframes ckey-breathe{50%{filter:brightness(.8)}}
@@ -45,7 +45,7 @@
 @media (prefers-reduced-motion:reduce){.ckey[data-state="armed"],.ckey[data-state="active"]{animation:none}.ckey{transition:none}}
 /* flat: console above the tablet, full width, money row centred, taller keys so the faces stay readable */
 #console.flat{position:relative;left:auto;bottom:auto;transform:none;width:min(520px,100%);gap:7px;padding:8px 8px 9px;border-radius:12px;
-  box-shadow:inset 0 1px 0 rgba(159,246,255,.16),0 0 0 1px #0a1015,0 0 0 2px #2cc4e6,0 8px 18px rgba(0,0,0,.6)}
+  box-shadow:inset 0 1px 0 hsl(calc(185.6 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 81.18% / .16),0 0 0 1px hsl(calc(207.3 + var(--ui-dh,0)) calc(35.48% * var(--ui-sat,1)) 6.08%),0 0 0 2px hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%),0 8px 18px rgba(0,0,0,.6)}
 #console.flat::before,#console.flat::after{display:none}
 #console.flat #cStat{font-size:12px}
 #console.flat #cMoney{display:flex;flex-direction:column;align-items:center}

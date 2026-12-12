@@ -20,7 +20,7 @@ const mk = (id) => { const d = document.createElement('div'); d.id = id; return 
 const bn = mk('bn'); bn.setAttribute('aria-live', 'polite');
 const inc = mk('inc'); inc.hidden = true;
 const fin = mk('fin'); fin.hidden = true;
-fin.innerHTML = '<div class="box" role="dialog" aria-live="assertive"><i class="l1"></i><i class="l2"></i><b class="c c1"></b><b class="c c2"></b><b class="c c3"></b><b class="c c4"></b><span class="fi" aria-hidden="true"><span class="fw">' + ic('star') + '</span><span class="fl">' + XS + '</span></span><div class="ft" id="finT"></div><div class="fs" id="finS"></div><div class="fb"><button id="finAgain"></button><button id="finX"></button></div></div>';
+fin.innerHTML = '<div class="box" role="dialog" aria-live="assertive"><i class="l1"></i><i class="l2"></i><b class="c c1"></b><b class="c c2"></b><b class="c c3"></b><b class="c c4"></b><span class="fi" aria-hidden="true"><span class="fw">' + ic('star') + '</span><span class="fl">' + XS + '</span></span><div class="ft" id="finT"></div><div class="fs" id="finS"></div><div class="fb"><button id="finAgain"></button><button id="finMenu"></button><button id="finX"></button></div></div>';
 document.body.append(bn, inc, fin);
 
 const CORNERS = '<b class="c c1"></b><b class="c c2"></b><b class="c c3"></b><b class="c c4"></b>';

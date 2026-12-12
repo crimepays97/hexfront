@@ -7,6 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { UNITS as U, statsOf, W, H, Q, ART_FA } from './sim.js';
+import { current, onChange, zoneTint } from './colors.js';
 import { buildWorker, WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } from './models3d.js';
 
 // The island has the shape of the field: a rounded rectangle, field plus a margin. Change W / H in sim.js and the island follows.
@@ -69,9 +70,9 @@ function paintGround(ctx, bg, ME) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(bg, 0, 0);
   ctx.translate(-OX, -OY);
-  const blue = 'rgba(70,120,210,.16)', red = 'rgba(210,70,50,.16)';
-  ctx.drawImage(mkzone(ME === 0 ? blue : red, 0, W / 2 + 10), 0, 0);
-  ctx.drawImage(mkzone(ME === 0 ? red : blue, W / 2 - 10, W), 0, 0);
+  const own = zoneTint(current.own), foe = zoneTint(current.enemy);
+  ctx.drawImage(mkzone(ME === 0 ? own : foe, 0, W / 2 + 10), 0, 0);
+  ctx.drawImage(mkzone(ME === 0 ? foe : own, W / 2 - 10, W), 0, 0);
   ctx.fillStyle = 'rgba(20,50,75,.30)'; ctx.beginPath(); ctx.rect(-1600, -1600, W + 3200, H + 3200); ctx.rect(0, 0, W, H); ctx.fill('evenodd');
   ctx.lineJoin = 'round';
   ctx.strokeStyle = 'rgba(30,20,8,.10)'; ctx.lineWidth = 14; ctx.strokeRect(-4, -4, W + 8, H + 8);
@@ -290,6 +291,8 @@ export function createRenderer(cv) {
     gtex.needsUpdate = true;
   }
   setSeat(0);
+  let cver = 0; // bumps when a team colour changes: units and the placement ghost are rebuilt in the new colour
+  onChange((k) => { if (k === 'own' || k === 'enemy') { cver++; ghostKey = ''; setSeat(seat); } });
 
   // ----- dynamic content -----
   const dyn = new THREE.Group();
@@ -647,7 +650,7 @@ export function createRenderer(cv) {
         const en = u.team !== ME;
         let e = unitMap.get(u);
         const kind = u.t + (u.w || '');
-        if (!e || e.en !== en || e.k !== kind) { if (e) dyn.remove(e.group); e = buildUnit(u.t, en, false, u.t !== 'sol' || !!u.w); e.en = en; e.k = kind; dyn.add(e.group); e.group.scale.setScalar(USC); unitMap.set(u, e); }
+        if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { if (e) dyn.remove(e.group); e = buildUnit(u.t, en, false, u.t !== 'sol' || !!u.w); e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(USC); unitMap.set(u, e); }
         seen.add(u);
         u.ang = u.a !== undefined ? u.a : u.team === 1 ? Math.PI : 0;
         e.group.scale.setScalar(u.yard ? USC * (u.t === 'sol' ? 2.4 : 1.6) : USC); // the base is drawn larger, to see and click who is there

@@ -442,6 +442,22 @@ try {
   const q = await op.evaluate(() => window.hexfront.quality);
   assert.deepEqual([q.scale, q.shadows], [0.5, false]);
   assert.ok(q.pixelRatio <= 0.75, `pixelRatio ${q.pixelRatio}`);
+  // colours: a swatch per colour opens the wheel; the UI colour shifts the theme, the team colours are saved and reset to the defaults
+  const dh = () => op.evaluate(() => document.documentElement.style.getPropertyValue("--ui-dh"));
+  assert.ok(["", "0"].includes(await dh()), "UI-Farbe zu Beginn Standard");
+  for (const [k, key] of [["ui", "wf_col_ui"], ["own", "wf_col_own"], ["enemy", "wf_col_enemy"]]) {
+    await op.click(`#optMenu .sw[data-k="${k}"]`);
+    const bb = await op.locator("#colWheel").boundingBox();
+    await op.mouse.click(bb.x + bb.width * 0.3, bb.y + bb.height * 0.75); // lower left of the wheel = green
+    await until(op, (kk) => !!localStorage.getItem(kk), key);
+    assert.match(await op.evaluate((kk) => localStorage.getItem(kk), key), /^#[0-9a-f]{6}$/);
+    if (k === "ui") assert.notEqual(await dh(), "0", "UI-Farbe verschiebt die Oberfläche");
+    if (k !== "ui") assert.ok(await op.locator("#colVal").isVisible(), "Helligkeit nur für Team-Farben");
+    await op.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + `/colors-${k}.png` : `test-results/colors-${k}.png` });
+    await op.click("#colReset");
+    assert.equal(await op.evaluate((kk) => localStorage.getItem(kk), key), { ui: "#2cc4e6", own: "#2f78ff", enemy: "#ff3b3b" }[k]);
+  }
+  assert.ok(["", "0"].includes(await dh()), "nach Zurücksetzen wieder Standard");
   await op.waitForTimeout(500);
   await op.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/options.png" : "test-results/options.png" });
   await op.reload();
