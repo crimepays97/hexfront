@@ -82,9 +82,8 @@ const BLOG=[];let FINX=false;
 function banner(id,cls,title,sub,ms){BLOG.push(id);showBanner({kind:id==='fight'?'fight':id==='draw'?'draw':cls||'round',title,sub,ms})}
 function roundBanners(v){const w=v.last.win;
 if(SEAT!==null){if(w===null)banner('draw','',tr('bDraw'),'',1500);else if(w===ME)banner('win','win',tr('bWon'),tr('bFoeHit')(v.last.n),1700);else banner('loss','loss',tr('bLost'),tr('bMeHit')(v.last.n),1700)}
-if(v.last.bonus&&v.last.bonus.money>0)banner('bonus','bonus',tr('bonus')(money(v.last.bonus.money,LANG)),tr('bonusSub')(v.last.bonus.lost),2600);
 banner('round','',tr('round')(v.rnd),'',1500);
-if(SEAT!==null&&v.last.parts)showIncome({parts:v.last.parts,lang:LANG,rnd:v.rnd},()=>ui())}
+if(SEAT!==null&&v.last.parts)showIncome({parts:v.last.parts,bonus:v.last.bonus,lang:LANG,rnd:v.rnd},()=>ui())}
 function finUi(){const on=SEAT!==null&&S.ph==='over'&&!FINX,el=$('fin');el.hidden=!on;if(!on)return;
 const won=!!SV&&SV.winner===ME,o=nameOf(OPP());el.firstElementChild.className='box '+(won?'win':'loss');
 $('finT').textContent=tr(won?'bWon':'bLost');$('finS').textContent=(o?tr('bVs')(o):tr('bSame'))+' · '+tr('bRounds')(Math.max(1,S.rnd-1));

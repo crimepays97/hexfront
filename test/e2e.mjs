@@ -24,6 +24,9 @@ async function dismissIncome(page) {
   try {
     await page.waitForFunction(() => !window.hexfront?.income || !window.hexfront.income.pending || window.hexfront.income.open, null, { timeout: 15_000 });
     if (await page.evaluate(() => !!window.hexfront?.income?.open)) {
+      page.lastIncome = await page.evaluate(() => ({ text: document.querySelector("#inc").innerText, pos: document.querySelectorAll("#inc .ir.pos").length })); // for the victory-bonus check
+      if (page.lastIncome.pos) await page.waitForTimeout(1200); // the card slides in
+      if (page.lastIncome.pos) await page.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/bonus.png" : "test-results/bonus.png" });
       await page.click("#incOk");
       await page.waitForFunction(() => !window.hexfront.income.pending, null, { timeout: 5_000 });
     }
@@ -278,10 +281,16 @@ try {
 
   await playRound();
   if ((await w.evaluate(() => window.hexfront.view.phase)) !== "over") {
-    assert.deepEqual(await banners(w), ["round1", "fight", "win", "bonus", "round"]);
-    // the income card (it must be clicked away) follows the band, so the band itself is gone by now: the server value and the banner order prove it
-    assert.ok((await state(w)).last.bonus.money > 0, "the winner gets a victory bonus");
-    assert.equal((await state(l)).last.bonus, null);
+    assert.deepEqual(await banners(w), ["round1", "fight", "win", "round"]);
+    // the victory bonus is a row of the income card (no band of its own): the winner sees it, the sum includes it, the loser sees no such row
+    const bonus = (await state(w)).last.bonus.money;
+    assert.ok(bonus > 0, "the winner gets a victory bonus");
+    // the income card was read when `until` clicked it away
+    assert.match(w.lastIncome.text, /Siegbonus/);
+    assert.equal(w.lastIncome.pos, 1);
+    const fmtNum = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    assert.ok(w.lastIncome.text.includes(fmtNum(bonus)), "bonus row shows the amount");
+    assert.equal(l.lastIncome?.pos ?? 0, 0, "the loser has no bonus row");
   }
   assert.deepEqual((await banners(l)).slice(0, 3), ["round1", "fight", "loss"]);
   step("Einblendungen: Kampf, Sieg (Gewinner), Niederlage (Verlierer), Runde");

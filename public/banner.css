@@ -38,6 +38,7 @@
 #inc .il{flex:1;min-width:0;color:#8fdcec}
 #inc .ia{color:#d8fbff}
 #inc .ir.neg .ia,#inc .ir.neg .ii{color:#ff8f88}
+#inc .ir.pos .ia,#inc .ir.pos .ii{color:#ffe28a}
 #inc .isum{display:flex;align-items:baseline;gap:10px;padding-top:12px;border-top:1px solid rgba(44,196,230,.5)}
 #inc .isum span{color:var(--ac);font-size:20px}
 #inc .isum b{flex:1;text-align:right;font-weight:400;font-size:clamp(28px,8vw,40px);line-height:1;color:#3dff9a;text-shadow:0 0 14px rgba(61,255,154,.45)}

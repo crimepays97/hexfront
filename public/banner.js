@@ -3,8 +3,8 @@
 import { icon, ICON_NAMES } from './tablet-icons.js';
 
 const T = {
-  de: { inc: (r) => `Einkommen · Runde ${r}`, base: 'Grundeinkommen', workers: 'Arbeiter', upkeep: 'Unterhalt', ok: 'Weiter' },
-  en: { inc: (r) => `Income · Round ${r}`, base: 'Base income', workers: 'Workers', upkeep: 'Upkeep', ok: 'Continue' },
+  de: { inc: (r) => `Einkommen · Runde ${r}`, base: 'Grundeinkommen', workers: 'Arbeiter', upkeep: 'Unterhalt', bonus: (n) => `Siegbonus · ${n} ${n === 1 ? 'Verlust' : 'Verluste'} des Gegners`, ok: 'Weiter' },
+  en: { inc: (r) => `Income · Round ${r}`, base: 'Base income', workers: 'Workers', upkeep: 'Upkeep', bonus: (n) => `Victory bonus · ${n} enemy ${n === 1 ? 'loss' : 'losses'}`, ok: 'Continue' },
 };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const ic = (n) => (ICON_NAMES.includes(n) ? icon(n) : '');
@@ -59,7 +59,9 @@ function showNow(p) {
   h += row(ic('flag'), t.base, f(q.base, true));
   if (q.workers.n > 0) h += row(ic('worker'), `${t.workers} ${q.workers.n} × ${f(q.workers.pay)}`, f(q.workers.n * q.workers.pay, true));
   if (q.upkeep > 0) h += row(ic('factory'), t.upkeep, f(-q.upkeep, true), 'neg');
-  h += `</div><div class="isum"><span>=</span><b id="incSum">${f(q.total, true)}</b></div><button id="incOk" type="button">${esc(t.ok)} ${ic('arrow_right')}</button></div>`;
+  const bo = p.bonus && p.bonus.money > 0 ? p.bonus : null;
+  if (bo) h += row(ic('flag'), t.bonus(bo.lost), f(bo.money, true), 'pos');
+  h += `</div><div class="isum"><span>=</span><b id="incSum">${f(q.total + (bo ? bo.money : 0), true)}</b></div><button id="incOk" type="button">${esc(t.ok)} ${ic('arrow_right')}</button></div>`;
   inc.innerHTML = h;
   inc.hidden = false; open = true;
   inc.querySelector('#incOk').onclick = () => hideIncome(false);
