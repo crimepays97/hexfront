@@ -2,17 +2,17 @@
 // Pure functions, no DOM; drawSegments only touches the 2D context it is given.
 // Cap and thresholds must match src/game/rules.ts (START_MONEY 10_000_000, cheapest item 10_000).
 
-export const MONEY_CAP = 999_990_000; // 999.99 MIO
+export const MONEY_CAP = 999_999_999; // 999.999 MIO
 export const LOW_MONEY = 10_000; // below the cheapest item: shown red
 export const SPEED_NEEDED = 2;
 
-/** Splits a money value into 5 digits (3 before, 2 after the point) and a unit. null -> display off. */
+/** Splits a money value into 6 digits (3 before, 3 after the point) and a unit. TSD shows single dollars, MIO shows thousands. null -> display off. */
 export function splitMoney(value) {
   if (value === null || value === undefined || Number.isNaN(value)) return { digits: 'aus', unit: null };
   const v = Math.min(Math.max(Math.floor(value), 0), MONEY_CAP);
   const mio = v >= 1_000_000;
-  const n = mio ? Math.floor(v / 10_000) : Math.floor(v / 10); // hundredths of the unit, truncated
-  const s = String(n).padStart(5, '0');
+  const n = mio ? Math.floor(v / 1_000) : v; // thousandths of the unit, truncated
+  const s = String(n).padStart(6, '0');
   return { digits: `${s.slice(0, 3)}.${s.slice(3)}`, unit: mio ? 'MIO' : 'TSD' };
 }
 
@@ -68,7 +68,7 @@ function drawChar(ctx, ch, x, y, w, h, on, off) {
   }
 }
 
-/** Draws 5 seven-segment digits with decimal point and two small unit fields TSD / MIO. */
+/** Draws 6 seven-segment digits with decimal point and two small unit fields TSD / MIO. */
 export function drawSegments(ctx, w, h, value, opts = {}) {
   const { digits, unit } = splitMoney(value);
   const isOff = unit === null;
@@ -83,14 +83,14 @@ export function drawSegments(ctx, w, h, value, opts = {}) {
   ctx.fill();
   const unitW = w * 0.17;
   const areaW = w - unitW - w * 0.08 - h * 0.8 * SLANT;
-  const cw = areaW / 5.6;
+  const cw = areaW / 6.3;
   const gap = cw * 0.12;
   const dh = h * 0.72;
   const y = (h - dh) / 2;
   let x = w * 0.04;
   ctx.save();
   ctx.translate(0, y + dh); ctx.transform(1, 0, -SLANT, 1, 0, 0); ctx.translate(0, -(y + dh)); // lean the digits
-  const chars = isOff ? ['', '', '', '', ''] : digits.replace('.', '').split('');
+  const chars = isOff ? ['', '', '', '', '', ''] : digits.replace('.', '').split('');
   chars.forEach((c, i) => {
     drawChar(ctx, c, x, y, cw - gap, dh, on, off);
     x += cw;
