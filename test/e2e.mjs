@@ -232,6 +232,20 @@ try {
   step("Touch: Zoomen und Drehen, kein Verschieben");
 
   // Namensabfrage: ohne gespeicherten Namen verbindet das Spiel erst nach der Eingabe
+  // Hologramm gedreht: Platzieren trifft trotzdem den angeklickten Feldpunkt, die Kamera bleibt fest
+  const rp = await open("R", BASE, "Rita");
+  await until(rp, () => location.hash.length > 6);
+  const rq = await open("Q", rp.url(), "Quin");
+  await phase(rp, "dep");
+  const tilt0 = (await rp.evaluate(() => window.hexfront.camera())).tilt;
+  for (let i = 0; i < 5; i++) await rp.keyboard.press("e");
+  await rp.waitForTimeout(1500);
+  await place(rp, "sol", 480, 410);
+  const pu = await rp.evaluate(() => window.hexfront.view.ros[window.hexfront.seat][0]);
+  assert.ok(Math.abs(pu.x - 480) < 12 && Math.abs(pu.y - 410) < 12, `platziert bei ${pu.x},${pu.y}`);
+  assert.equal((await rp.evaluate(() => window.hexfront.camera())).tilt, tilt0, "Neigung bleibt fest");
+  await rq.context().close();
+  step("Hologramm gedreht: Platzieren trifft, Neigung fest");
   const gp = await open("G", BASE, null);
   await until(gp, () => document.querySelector("#gate").classList.contains("open"));
   assert.equal(await gp.evaluate(() => window.hexfront.seat), null, "vor der Eingabe nicht verbunden");

@@ -11,7 +11,7 @@ import { WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO } from './model
 
 const GR = 1040; // radius of the round island in field units (the field corners and both bases fit inside)
 const OX = W / 2 - GR, OY = H / 2 - GR, GSZ = GR * 2;
-const ZMIN = 0.35, ZMAX = 6, FOV = 28;
+const ZMIN = 0.35, ZMAX = 6, FOV = 28, SEATYAW = 0.4;
 const HL = H / 2 / Q;
 
 // ---------- ground texture: smooth plain light-grey floor ----------
@@ -107,6 +107,8 @@ export function createRenderer(cv) {
   scene.fog = new THREE.Fog(0x03060a, 70, 150);
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 400);
   const holo = []; // holo materials that need the clock
+  const HG = new THREE.Group(); // everything that belongs to the hologram turns as one; table, room and light stay fixed
+  scene.add(HG);
 
   // light: warm sun with shadows, cool sky
   scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x6b5a3c, 1.55));
@@ -129,13 +131,13 @@ export function createRenderer(cv) {
   gtex.colorSpace = THREE.SRGBColorSpace; gtex.anisotropy = 8;
   const ground = new THREE.Mesh(new THREE.CircleGeometry(Rw, 160), holoize(new THREE.MeshLambertMaterial({ map: gtex }), 0.1, 0.35));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
-  scene.add(ground);
+  HG.add(ground);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(Rw, 0.09, 12, 160), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 1.3, 1.9) }));
   rim.rotation.x = Math.PI / 2; rim.position.y = 0.01;
-  scene.add(rim);
+  HG.add(rim);
   const skirt = new THREE.Mesh(new THREE.CylinderGeometry(Rw, Rw, 0.7, 160, 1, true), holoMat(0x35c9ff, 0.35));
   skirt.position.y = 0.35; holo.push(skirt.material);
-  scene.add(skirt);
+  HG.add(skirt);
   { // rocky underside
     const geo = new THREE.CylinderGeometry(Rw, 1.4, 3.6, 36, 4, true);
     const p = geo.attributes.position;
@@ -145,7 +147,7 @@ export function createRenderer(cv) {
     geo.computeVertexNormals();
     const rock = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x1d6f95, emissive: 0x07303f, flatShading: true }));
     rock.position.y = -1.8;
-    scene.add(rock);
+    HG.add(rock);
   }
   { // holo table (fixed, solid), centred below the island; the beam rises from its projector
     const T = new THREE.Group();
@@ -180,10 +182,10 @@ export function createRenderer(cv) {
   let seat = 0;
   function setSeat(me) {
     seat = me;
-    if (basesG) scene.remove(basesG);
+    if (basesG) HG.remove(basesG);
     const b = buildBases(me);
     basesG = b.root; baseSpins = b.spins;
-    scene.add(basesG);
+    HG.add(basesG);
     paintGround(gctx, bgInfo.canvas, me);
     gtex.needsUpdate = true;
   }
@@ -191,7 +193,7 @@ export function createRenderer(cv) {
 
   // ----- dynamic content -----
   const dyn = new THREE.Group();
-  scene.add(dyn);
+  HG.add(dyn);
   const unitMap = new Map();
   let ghostE = null, ghostKey = '';
   const ringCache = new Map();
@@ -389,7 +391,8 @@ export function createRenderer(cv) {
   const rc = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _v = new THREE.Vector3();
   function place() {
     const d = fit / cam.zoom, ce = Math.cos(cam.tilt), tx = cam.px * WS, tz = cam.py * WS;
-    camera.position.set(tx + d * ce * Math.sin(cam.yaw), d * Math.sin(cam.tilt), tz + d * ce * Math.cos(cam.yaw));
+    camera.position.set(tx + d * ce * Math.sin(SEATYAW), d * Math.sin(cam.tilt), tz + d * ce * Math.cos(SEATYAW)); // the player sits at one fixed place
+    HG.rotation.y = SEATYAW - cam.yaw; HG.updateMatrixWorld(true);
     camera.position.x += (Math.random() - 0.5) * shake * 0.6 * WS; camera.position.z += (Math.random() - 0.5) * shake * 0.6 * WS;
     camera.lookAt(tx, 0, tz);
     camera.updateMatrixWorld(true);
@@ -398,10 +401,12 @@ export function createRenderer(cv) {
   function pick(cx, cy) { // client coordinates -> field x, y (or null when the ray misses the ground)
     const r = cv.getBoundingClientRect();
     rc.setFromCamera({ x: ((cx - r.left) / r.width) * 2 - 1, y: -(((cy - r.top) / r.height) * 2 - 1) }, camera);
-    return rc.ray.intersectPlane(plane, _v) ? [_v.x / WS + W / 2, _v.z / WS + H / 2] : null;
+    if (!rc.ray.intersectPlane(plane, _v)) return null;
+    HG.worldToLocal(_v); // undo the hologram turn
+    return [_v.x / WS + W / 2, _v.z / WS + H / 2];
   }
   function projC(x, y, z = 0) { // field point -> client pixel
-    const r = cv.getBoundingClientRect(), v = f2w(x, y, z).project(camera);
+    const r = cv.getBoundingClientRect(), v = f2w(x, y, z).applyMatrix4(HG.matrixWorld).project(camera);
     return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height];
   }
   const R = {
@@ -413,7 +418,7 @@ export function createRenderer(cv) {
     },
     zoomTo(cx, cy, z) { R.zoomAt(cx, cy, z / cam.zoom); },
     panPx() {}, // panning is disabled on purpose: the pivot stays the board centre
-    orbit(yaw, tilt) { cam.yawT = yaw; cam.tiltT = Math.max(0.45, Math.min(1.35, tilt)); },
+    orbit(yaw) { cam.yawT = yaw; }, // only the hologram turns; the tilt of the view stays fixed
     reset(yaw) { cam.zoom = 1; cam.px = cam.py = 0; cam.yawT = yaw; cam.tiltT = Math.asin(0.5); },
     snapYaw(y) { cam.yaw = cam.yawT = y; },
     resize() {
