@@ -12,6 +12,7 @@ import { WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO } from './model
 
 const GR = 1040; // radius of the round island in field units (the field corners and both bases fit inside)
 const OX = W / 2 - GR, OY = H / 2 - GR, GSZ = GR * 2;
+const USC = 0.6; // unit bodies are drawn at 60 %: the table is a big one (about 2 m), the field grows with it, the units keep their real size
 const ZMIN = 1, ZMAX = 3, FOV = 28, SEATYAW = 0, TILT = 0.7, K = 0.72, CT = -3.3; // CT: height of the table top / console top // K: size of island and table relative to the tablet // no zoom: the player sits at one fixed place
 const HL = H / 2 / Q;
 
@@ -478,7 +479,7 @@ export function createRenderer(cv) {
     let lo = 0.1, hi = 4;
     for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (ok(m)) lo = m; else hi = m; }
     // bring the whole tablet unit nearer to the viewer: scaled about the camera it looks exactly the same, but the depth gap to the table grows
-    const A = new THREE.Vector3(0, CT, PZ), NEAR = 0.45;
+    const A = new THREE.Vector3(0, CT, PZ), NEAR = 0.7; // the table is big and far (like sitting opposite a 2-3 m table), the tablet right in front of the viewer
     A.addScaledVector(camera.position.clone().sub(A), NEAR);
     TG.position.copy(A); TG.scale.setScalar(lo * (1 - NEAR)); TG.updateMatrixWorld(true);
     const l = new THREE.Vector3(-260, 0, 0).applyMatrix4(tabletObj.matrixWorld).project(camera), rg = new THREE.Vector3(260, 0, 0).applyMatrix4(tabletObj.matrixWorld).project(camera);
@@ -513,7 +514,11 @@ export function createRenderer(cv) {
     camera.lookAt(camTgt);
     const on = look.on && mode === 'wide';
     look.x += ((on ? look.mx : 0) - look.x) * 0.08; look.y += ((on ? look.my : 0) - look.y) * 0.08;
-    camera.rotateY(-look.x * 0.05); camera.rotateX(-look.y * 0.05); // turns on the spot like a head: right/up = look right/up, the camera never moves
+    { // turn the head: the pivot lies a little in front of the eyes (looking up lifts the head over the tablet, the tablet sinks); the tablet is much nearer than the big far table, so it moves against it
+      const neck = camera.position.clone().sub(camTgt).multiplyScalar(0.88).add(camTgt), rt = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -look.x * 0.05).multiply(new THREE.Quaternion().setFromAxisAngle(rt, -look.y * 0.05)); // right/up = look right/up
+      camera.position.sub(neck).applyQuaternion(q).add(neck); camera.quaternion.premultiply(q);
+    }
     const fv = FOV * (1 - look.y * 0.14); // looking down: closer (tablet bigger); looking up: wider (more of the board)
     if (Math.abs(camera.fov - fv) > 0.01) { camera.fov = fv; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld(true);
@@ -532,7 +537,7 @@ export function createRenderer(cv) {
     return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height];
   }
   const R = {
-    cam, ZMIN, ZMAX, pick, projC,
+    cam, unitScale: USC, ZMIN, ZMAX, pick, projC,
     setSeat,
     pxPerUnit(x, y, z = 0) { const a = projC(x, y, z), b = projC(x + 1, y, z); return Math.hypot(a[0] - b[0], a[1] - b[1]); },
     panPx(dx, dy, cx, cy) { // drag the content inside the hologram by a pixel distance (no effect when not zoomed)
@@ -591,7 +596,7 @@ export function createRenderer(cv) {
         const en = u.team !== ME;
         let e = unitMap.get(u);
         const kind = u.t + (u.w || '');
-        if (!e || e.en !== en || e.k !== kind) { if (e) dyn.remove(e.group); e = buildUnit(u.t, en, false, u.t !== 'sol' || !!u.w); e.en = en; e.k = kind; dyn.add(e.group); unitMap.set(u, e); }
+        if (!e || e.en !== en || e.k !== kind) { if (e) dyn.remove(e.group); e = buildUnit(u.t, en, false, u.t !== 'sol' || !!u.w); e.en = en; e.k = kind; dyn.add(e.group); e.group.scale.setScalar(USC); unitMap.set(u, e); }
         seen.add(u);
         u.ang = u.a !== undefined ? u.a : u.team === 1 ? Math.PI : 0;
         e.group.position.copy(f2w(u.x, u.y)); e.group.rotation.y = -u.ang;
@@ -603,7 +608,7 @@ export function createRenderer(cv) {
       // placement preview
       if (ghost) {
         const key = ghost.t + (ghost.w || '') + (ghost.team !== ME ? 'e' : 'm');
-        if (key !== ghostKey) { if (ghostE) dyn.remove(ghostE.group); ghostE = buildUnit(ghost.t, ghost.team !== ME, true); ghostKey = key; dyn.add(ghostE.group); }
+        if (key !== ghostKey) { if (ghostE) dyn.remove(ghostE.group); ghostE = buildUnit(ghost.t, ghost.team !== ME, true); ghostKey = key; dyn.add(ghostE.group); ghostE.group.scale.setScalar(USC); }
         const ang = ghost.team === 1 ? Math.PI : 0;
         ghostE.group.visible = true; ghostE.group.position.copy(f2w(ghost.x, ghost.y)); ghostE.group.rotation.y = -ang;
         poseUnit(ghostE, { ang }, t);
