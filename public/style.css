@@ -1,0 +1,47 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+body {
+  margin: 0;
+  display: flex;
+  justify-content: center;
+}
+main {
+  width: min(640px, 100vw - 32px);
+  padding: 16px;
+}
+.bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+#status {
+  flex: 1;
+  font-weight: 600;
+}
+canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  touch-action: manipulation;
+}
+button {
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.error {
+  color: #c0392b;
+  min-height: 1.2em;
+}
+.hint {
+  opacity: 0.7;
+}
+#log {
+  font-size: 0.9em;
+  opacity: 0.8;
+  max-height: 200px;
+  overflow: auto;
+}

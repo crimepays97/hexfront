@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hexfront</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Hexfront</h1>
+
+      <section id="lobby">
+        <label>Dein Name <input id="name" maxlength="24" placeholder="Spieler" /></label>
+        <button id="create">Neues Spiel</button>
+        <p class="hint">Oder öffne einen Einladungslink, um einem Spiel beizutreten.</p>
+      </section>
+
+      <section id="game" hidden>
+        <div class="bar">
+          <span id="status"></span>
+          <button id="copy">Einladungslink kopieren</button>
+          <button id="end-turn">Zug beenden</button>
+        </div>
+        <canvas id="board" width="600" height="600"></canvas>
+        <p id="error" class="error"></p>
+        <ol id="log"></ol>
+      </section>
+    </main>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
