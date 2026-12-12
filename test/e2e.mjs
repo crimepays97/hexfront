@@ -40,7 +40,7 @@ async function clickField(page, x, y) {
   await page.mouse.move(3, 450); // cursor off the tablet: the hover zoom of the camera eases back before the position is measured
   await page.waitForTimeout(1500);
   let cx = 0, cy = 0;
-  for (const dy of [0, 200, 400, 600, 800, -100]) { // the tablet may lie over the near edge of the field: take the first point that is free
+  for (const dy of [0, 200, 400, 600, 800, -100, -200, 1000, 1200]) { // the tablet may lie over the near edge of the field: take the first point that is free
     [cx, cy] = await page.evaluate(([a, b]) => window.hexfront.screen(a, b), [x, y + dy]);
     if (!(await page.evaluate(([a, b]) => !!document.elementFromPoint(a, b)?.closest("#tablet"), [cx, cy]))) break;
   }
@@ -48,17 +48,16 @@ async function clickField(page, x, y) {
   try {
     await page.waitForFunction((n) => window.hexfront.view.ros[window.hexfront.seat].length > n, before, { timeout: 15_000 });
   } catch (e) {
-    const why = await page.evaluate(([a, b]) => ({ on: document.elementFromPoint(a, b)?.id || document.elementFromPoint(a, b)?.tagName, msg: document.querySelector("#msg").textContent, info: document.querySelector("#info").hidden ? "" : document.querySelector("#info").textContent.slice(0, 40), sel: window.hexfront.state.sel, money: window.hexfront.view.sup, round: window.hexfront.view.rnd }), [cx, cy]);
+    const why = await page.evaluate(([a, b]) => ({ on: (() => { const c = []; for (let e = document.elementFromPoint(a, b); e && e !== document.body; e = e.parentElement) c.push(e.tagName + (e.id ? "#" + e.id : "") + (e.className ? "." + e.className : "")); return c.join("<") + " " + document.elementFromPoint(a, b)?.textContent.slice(0, 40); })(), msg: document.querySelector("#msg").textContent, info: document.querySelector("#info").hidden ? "" : document.querySelector("#info").textContent.slice(0, 40), sel: window.hexfront.state.sel, money: window.hexfront.view.sup, round: window.hexfront.view.rnd }), [cx, cy]);
     throw new Error(`Platzieren bei ${x},${y} (${cx | 0},${cy | 0}) ging nicht: ${JSON.stringify(why)}`);
   }
 }
 /** Recruits a soldier, gives them an AK-47 and sends them to (x, y). */
 async function place(page, x, y) {
   await order(page, "bUni", { type: "recruit", n: 1 });
+  await order(page, "bUni", { type: "weapons", w: "ak", n: 1 });
   await order(page, "bUni", { type: "arm", w: "ak", n: 1 });
-  await tab(page, "bUni");
-  await page.click(`#shop [data-s='${JSON.stringify({ key: "akx1", t: "sol", w: "ak", n: 1 })}']`);
-  await clickField(page, x, y);
+  await clickField(page, x, y); // arming puts the soldier on the cursor
 }
 /** Buys a machine, mans it with fresh recruits and sends it to (x, y). */
 async function machine(page, t, crew, x, y) {
@@ -66,9 +65,7 @@ async function machine(page, t, crew, x, y) {
   await order(page, "bBld", { type: "buy", t });
   const id = await page.evaluate(() => window.hexfront.view.base.filter((u) => u.t !== "sol").at(-1).id);
   await order(page, "bBld", { type: "man", id });
-  await tab(page, "bBld");
-  await page.click(`#shop [data-s='${JSON.stringify({ key: `v${id}`, t, id })}']`);
-  await clickField(page, x, y);
+  await clickField(page, x, y); // manning puts the machine on the cursor
 }
 /** Survivors the browser's own simulation computes for the last battle. */
 const resimulate = (page) =>
@@ -124,6 +121,22 @@ try {
   await a.setViewportSize({ width: 1100, height: 900 });
   await until(a, () => document.querySelector("#cv").width === Math.round(1100 * Math.min(devicePixelRatio || 1, 1.5)));
   step("Spielfeld füllt das Fenster");
+
+  // a soldier marches into the yard, gets a name and a weapon there, and is placed
+  await order(a, "bUni", { type: "recruit", n: 1 });
+  await order(a, "bUni", { type: "weapons", w: "m16", n: 1 });
+  const rookie = await a.evaluate(() => window.hexfront.view.base.filter((u) => u.t === "sol" && u.at === "base" && !u.w).at(-1).id);
+  await until(a, (id) => { const u = window.hexfront.yard.find((u) => u.id === id); return u && !u.path.length; }, rookie);
+  await a.mouse.click(...(await a.evaluate((id) => { const u = window.hexfront.yard.find((u) => u.id === id); return window.hexfront.screen(u.x, u.y); }, rookie)));
+  const picked = await a.evaluate(() => window.hexfront.state.info);
+  await a.fill(`#info input[data-name="${picked}"]`, "Kowalski");
+  await a.press(`#info input[data-name="${picked}"]`, "Enter");
+  await until(a, (id) => window.hexfront.view.callsigns[id] === "Kowalski", picked);
+  await a.click(`#info [data-a='${JSON.stringify({ type: "arm", w: "m16", id: picked })}']`);
+  await until(a, (id) => window.hexfront.state.sel?.id === id, picked);
+  await clickField(a, 500, 700);
+  assert.ok((await state(a)).ros[0].some((u) => u.id === picked && u.w === "m16"));
+  step("Hof: Soldat anklicken, benennen, ausrüsten, platzieren");
 
   await a.click("#go");
   await b.click("#go");
@@ -218,9 +231,8 @@ try {
   const fill = async () => {
     for (let k = 0; k < 3 && (await inField(w)) < 25; k++) {
       await order(w, "bUni", { type: "recruit", n: 5 });
+      await order(w, "bUni", { type: "weapons", w: "ak", n: 5 });
       await order(w, "bUni", { type: "arm", w: "ak", n: 5 });
-      await tab(w, "bUni");
-      if ((await w.evaluate(() => window.hexfront.state.sel?.key)) !== "akx5") await w.click(`#shop [data-s='${JSON.stringify({ key: "akx5", t: "sol", w: "ak", n: 5 })}']`);
       await clickField(w, xw + ((spot % 3) - 1) * 130, 120 + Math.floor(spot++ / 3) * 160);
     }
     if (!(await inField(l))) await place(l, 2400 - xw, 300); // #go braucht eine Einheit

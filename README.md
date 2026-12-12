@@ -4,7 +4,7 @@ Rundenbasierter Taktik-Auto-Battler für **zwei Spieler** im Browser, gebaut auf
 
 Beide Spieler werben gleichzeitig in ihrer Basis Soldaten an, bewaffnen sie, kaufen und bemannen Geräte, stellen alles in ihrer Hälfte auf und klicken auf „Bereit“. Dann kämpfen die Einheiten automatisch. Die Aufstellung dauert höchstens 180 Sekunden. Ein Klick auf eine Einheit zeigt ihre Werte; Käufe, Verkäufe und Forschung lassen sich bis zum Kampf rückgängig machen (Strg+Z / Strg+Y). Einen Mitspieler findest du über den Einladungslink oder über „Gegner suchen“. Wer verliert, dessen Basis nimmt Schaden. Wer die gegnerische Basis auf 0 bringt, gewinnt.
 
-Gebäude stehen als Module hinter der Basis: Ein Klick auf die Kaserne rekrutiert, ein Klick auf die gebaute Waffenfabrik öffnet die Produktion. Die Waffenfabrik baut Waffen für ein Fünftel des Ladenpreises, auf Wunsch mit Zielfernrohr, Schnellfeuer oder panzerbrechender Munition. Während des Kampfes lassen sich eigene Einheiten per Klick zurückziehen oder evakuieren.
+Gebäude stehen als Module hinter der Basis: Ein Klick auf die Kaserne rekrutiert, ein Klick auf die gebaute Waffenfabrik öffnet die Produktion. Gekaufte und produzierte Waffen liegen in einem gemeinsamen Lager; neue Soldaten marschieren in den Hof, wo du sie anklicken, benennen und ausrüsten kannst. Die Waffenfabrik baut Waffen für ein Fünftel des Ladenpreises, auf Wunsch mit Zielfernrohr, Schnellfeuer oder panzerbrechender Munition. Während des Kampfes lassen sich eigene Einheiten per Klick zurückziehen oder evakuieren.
 
 ## So funktioniert es
 
@@ -24,6 +24,7 @@ public/
   index.html        Oberfläche
   game.js           Bedienung, Netzwerk, Effekte
   base.js           Basis: Rekrutierung, Fuhrpark, Werte-Kasten
+  yard.js           Hof und Parkplatz hinter der Basis
   sim.js            Kampfsimulation (Server und Browser)
 test/rules.test.ts  Regel- und Simulationstests
 test/e2e.mjs        Zwei-Browser-Test

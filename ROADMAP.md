@@ -49,6 +49,10 @@ Stand: 12.12.2026. Spiel „Hexfront“ (Auto-Battler für zwei Spieler), Cloudf
 - [x] Basis aufgeräumt: nur eine Kaserne, gekaufte Gebäude kommen dazu.
 - [x] Frontlinie 25 % breiter (Feld 2400 × 1688).
 - [x] Gebäude als große Module hinter der Basis; Kaserne und Waffenfabrik werden per Klick bedient.
+- [x] Panzergranaten treffen Panzer 2,5-fach; Forschung endet bei Stufe III, Stufe neben der Lebensleiste.
+- [x] Soldaten marschieren aus der Kaserne in den Hof, lassen sich anklicken, benennen und einzeln ausrüsten; Bewaffnen/Besetzen führt direkt zum Platzieren.
+- [x] Ein Waffenlager für gekaufte und produzierte Waffen; Trompete bzw. Trommelwirbel beim Rekrutieren.
+- [x] Balance: AK-47 50.000 USD (Fabrik 15.000), M-16 100.000 USD (Fabrik 30.000), Fabrik 30 Waffen je Stufe, höchstens Stufe 3.
 
 ## Offen
 

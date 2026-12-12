@@ -16,7 +16,7 @@ const ASS = 237.5;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 280, s: 55, cd: 0.7, rad: 8 },
-  kol: { c: 500000, hp: 700, d: 60, r: 600, s: 30, cd: 2.4, rad: 14, noAir: 1, armor: 1, crew: 3 },
+  kol: { c: 500000, hp: 700, d: 60, vsTank: 2.5, r: 600, s: 30, cd: 2.4, rad: 14, noAir: 1, armor: 1, crew: 3 },
   mor: { c: 400000, hp: 450, d: 90, r: 1000, s: 0, rs: 18, cd: 3.2, rad: 13, sp: 55, spl: 125, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   dro: { c: 1000000, hp: 210, d: 10, r: 320, s: 110, cd: 0.5, rad: 7, air: 1, crew: 2 },
   flak: { c: 300000, hp: 120, d: 22, r: 400, s: 30, cd: 0.8, rad: 9, aa: 1, armor: 1, crew: 2 },
@@ -26,8 +26,9 @@ export const UNITS = {
 /** Infantry weapons; they replace damage, range and reload time of "sol".
  *  c = price in the shop, make = cost of producing one in the own factory. */
 export const WEAPONS = {
-  ak: { c: 50000, make: 10000, d: 13, r: 260, cd: 0.7, spread: 0.085 },
-  m16: { c: 200000, make: 40000, d: 12.1, r: 320, cd: 0.65, spread: 0.05 },
+  // AK: cheap and hard hitting, but scatters at long range. M-16: dearer, accurate and further.
+  ak: { c: 50000, make: 15000, d: 15, r: 300, cd: 0.7, spread: 0.09 },
+  m16: { c: 100000, make: 30000, d: 11, r: 340, cd: 0.65, spread: 0.05 },
 };
 /** Upgrades that can be ordered for factory weapons; c is added to the production cost of each one. */
 export const MODS = { scope: { c: 5000 }, rapid: { c: 5000 }, ap: { c: 10000 } };
@@ -244,7 +245,7 @@ function fire(b, u, e, dist, ev) {
     b.bullets.push({
       x: mx, y: my, px: mx, py: my, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, dm,
       l: (d.r * 1.25) / BS, z: tk ? 11 : 7, vz: tk ? (6 - 11) / ft + (TANK_G * ft) / 2 : 0,
-      big: tk, ng: !!d.noAir, ap: d.ap ?? AP[u.t] ?? 1, tl: (tk ? 22 : 12.6) / BS,
+      big: tk, vt: d.vsTank, ng: !!d.noAir, ap: d.ap ?? AP[u.t] ?? 1, tl: (tk ? 22 : 12.6) / BS,
     });
     ev.push({ k: "muzzle", x: mx, y: my, big: tk, team: u.team });
   } else {
@@ -429,7 +430,7 @@ function moveBullets(b, dt, ev) {
       const hx = s.px + sx * q;
       const hy = s.py + sy * q;
       if ((o.x - hx) * (o.x - hx) + (o.y - hy) * (o.y - hy) > rr * rr) continue;
-      hurt(o, s.dm, s.ap);
+      hurt(o, o.t === "kol" ? s.dm * (s.vt ?? 1) : s.dm, s.ap); // tank shells are made to kill tanks
       o.lh = { x: o.x - s.vx, y: o.y - s.vy };
       s.l = -1;
       ev.push({ k: "hit", x: hx, y: hy, big: s.big, team: s.team });

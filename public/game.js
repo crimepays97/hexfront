@@ -6,6 +6,9 @@ import{createRenderer}from'./render3d.js';
 import{UNITS,W,H,DT,ART_FA,createBattle,stepBattle,runBattle,outcome,statsOf}from'./sim.js';
 import{TEXT,money,infantryTab,fleetTab,factoryTab,factoryMenu,barracksMenu,unitInfo}from'./base.js';
 import{moduleAt}from'./models3d.js';
+import{createYard}from'./yard.js';
+const YARD=createYard(),ROMAN=['','I','II','III'];
+let PEND=null; // an arm or man order on its way: its unit goes onto the cursor
 
 const I18N={
 de:{title:'Hexfront – Irak 2003',res:'Forschung',uni:'Einheiten',bld:'Gebäude',set:'Einstellungen',sp:'Tempo',nw:'Neues Spiel',sn:'Ton',on:'an',off:'aus',rv:'Ansicht zurücksetzen',yl:'Drehen (Q)',yr:'Drehen (E)',tu:'Neigung +',td:'Neigung −',tuT:'Neigung erhöhen (R)',tdT:'Neigung verringern (F)',
@@ -101,18 +104,27 @@ else if(m.type==='state')applyView(m.state);
 else if(m.type==='error')msg(m.code)};
 WS.onclose=()=>{msg('disc');setTimeout(connect,2000)}}
 function send(m){if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}
-function act(action){send({type:'action',action})}
+function act(action){
+if(action.type==='recruit'){au();action.n===1?fanfare():drumroll()}
+if(action.type==='arm'||action.type==='man')PEND={a:action,before:new Set((SV?.base||[]).filter(u=>action.type==='man'?u.t==='sol'||u.id!==action.id:!u.w).map(u=>u.id))};
+send({type:'action',action})}
+// Arming soldiers or crewing a machine skips straight to placing the unit.
+function autoSelect(v){const p=PEND;if(!p)return;const base=v.base||[];
+if(p.a.type==='man'){const veh=base.find(u=>u.id===p.a.id);if(!veh||veh.at!=='base'||!base.some(u=>u.at==='crew'&&u.veh===veh.id))return;PEND=null;S.sel={key:'v'+veh.id,t:veh.t,id:veh.id};S.info=null;return}
+const armed=base.filter(u=>u.at==='base'&&u.t==='sol'&&u.w===p.a.w&&(p.a.id!==undefined?u.id===p.a.id:p.before.has(u.id)));if(!armed.length)return;PEND=null;S.info=null; // the box would be in the way of placing
+S.sel=armed.length===1?{key:'s'+armed[0].id,t:'sol',w:p.a.w,id:armed[0].id}:{key:p.a.w+'x'+Math.min(5,armed.length),t:'sol',w:p.a.w,n:Math.min(5,armed.length)}}
 const baseYaw=()=>ME?Math.PI:0;
 addEventListener('hashchange',()=>location.reload());
 
-function applyView(v){SV=v;R.setBuildings(v.buildings||[0,0]);if(v.phase!=='over')FINX=false;if(v.phase==='over'||v.phase==='lobby')SHOWN=null;TEND=v.timeLeft===null||v.phase!=='dep'?null:performance.now()+v.timeLeft;
+function applyView(v){SV=v;if(SEAT!==null)YARD.sync(v.base||[],ME,performance.now());R.setBuildings(v.buildings||[0,0]);if(v.phase!=='over')FINX=false;if(v.phase==='over'||v.phase==='lobby')SHOWN=null;TEND=v.timeLeft===null||v.phase!=='dep'?null:performance.now()+v.timeLeft;
 if(S.ph==='bat'){if(!(REPLAY&&v.phase==='bat')){if(v.phase==='bat'&&v.rnd===BRND)orders(v.cmds);ui();return} // finish the running battle first, then apply
  endBattleView()} // a new battle interrupts the replay
 if(v.phase==='bat'&&v.rnd!==BDONE){S.hp=v.hp;startBattle(v);LASTPH='bat';ui();return}
 S.rnd=v.rnd;S.hp=v.hp;S.sup=v.sup??0;S.ready=v.ready;S.lv=[v.lv[0]||baseLv(),v.lv[1]||baseLv()];
 if(v.phase==='bat'){S.ph='wait';LASTPH='bat';ui();return} // our battle is done, waiting for the server
 S.ros=v.ros;S.ph=v.phase;
-if(S.sel){const yard=(v.base||[]).filter(u=>u.at==='base');if(!yard.some(u=>S.sel.w?u.t==='sol'&&u.w===S.sel.w:u.id===S.sel.id))S.sel=null}
+if(v.phase==='dep')autoSelect(v);else PEND=null;
+if(S.sel){const yard=(v.base||[]).filter(u=>u.at==='base');if(!yard.some(u=>S.sel.id!==undefined?u.id===S.sel.id&&(u.t!=='sol'||u.w===S.sel.w):u.t==='sol'&&u.w===S.sel.w))S.sel=null}
 if(v.phase!==LASTPH||(v.phase==='dep'&&v.last&&v.last.rnd!==SHOWN)){
  if(v.phase==='lobby')msg(SEAT===null?'spect':'lobby');
  else if(v.phase==='over')msg(SEAT===null?'overS':v.winner===ME?'won':'lost');
@@ -181,7 +193,7 @@ $('top').innerHTML=`<span>${tr('round')(S.rnd)}</span><span style="color:#3b82f6
 const oe=$('opp');oe.className=off?'off':S.ph==='dep'&&S.ready[OPP()]?'rdy':'wait';oe.textContent=opp;$('center').hidden=!(S.ph==='dep'||S.ph==='lobby');
 timer();
 const sh=$('shop');sh.className=PN?'open':'';
-const html=!PN?'':PN==='set'?`<div class="ph">${tr('set')}</div><small>${tr('lang')}</small>`+LANGS.map(([c,nm])=>`<div class="card"><button data-l="${c}" class="${LANG===c?'sel':''}"><span class="nm">${nm}</span><span class="pr">${c.toUpperCase()}</span></button></div>`).join(''):PN==='uni'?infantryTab(ctx(dep)):PN==='bld'?fleetTab(ctx(dep)):PN==='fac'?factoryTab(ctx(dep)):`<div class="ph">${tr('res')}</div>`+KEYS.map(k=>`<div class="card"><button data-a='${JSON.stringify({type:'upgrade',t:k})}' ${dep&&S.sup>=upC(k)?'':'disabled'}><span class="nm">${un(k)}<br><span style="font-weight:400;font-size:12px">${tr('lvl')} ${S.lv[ME][k]} → ${S.lv[ME][k]+1}</span></span><span class="pr">${money(upC(k),LANG)}</span></button><small>${ud(k)}</small></div>`).join('');
+const html=!PN?'':PN==='set'?`<div class="ph">${tr('set')}</div><small>${tr('lang')}</small>`+LANGS.map(([c,nm])=>`<div class="card"><button data-l="${c}" class="${LANG===c?'sel':''}"><span class="nm">${nm}</span><span class="pr">${c.toUpperCase()}</span></button></div>`).join(''):PN==='uni'?infantryTab(ctx(dep)):PN==='bld'?fleetTab(ctx(dep)):PN==='fac'?factoryTab(ctx(dep)):`<div class="ph">${tr('res')}</div>`+KEYS.map(k=>`<div class="card"><button data-a='${JSON.stringify({type:'upgrade',t:k})}' ${dep&&S.sup>=upC(k)&&S.lv[ME][k]<3?'':'disabled'}><span class="nm">${un(k)}<br><span style="font-weight:400;font-size:12px">${tr('lvl')} ${ROMAN[Math.min(3,S.lv[ME][k])]}${S.lv[ME][k]<3?' → '+ROMAN[S.lv[ME][k]+1]:''}</span></span><span class="pr">${S.lv[ME][k]<3?money(upC(k),LANG):'max'}</span></button><small>${ud(k)}</small></div>`).join('');
 if(sh.dataset.html!==html){sh.innerHTML=html;sh.dataset.html=html}for(const [b,p] of [['bUni','uni'],['bRes','res'],['bBld','bld'],['bSet','set'],['bFac','fac']])$(b).classList.toggle('on',PN===p);
 const go=$('go');go.textContent=S.ready[ME]&&S.ph==='dep'?tr('unrdy'):tr('rdy');go.disabled=SEAT===null||S.ph!=='dep'||(!S.ready[ME]&&!S.ros[ME].length);
 $('nw').disabled=SEAT===null||S.ph!=='over';$('sp').textContent=tr('sp')+' ×'+(LIVE?1:S.spd);$('sp').disabled=!!LIVE;
@@ -212,30 +224,36 @@ if(b.dataset.a)act(JSON.parse(b.dataset.a));ui()};
 const ctx=dep=>({L:I18N[LANG],lang:LANG,base:SV?.base||[],field:S.ros[ME]||[],sup:S.sup,dep,sel:S.sel,factory:SV?.factory||null,stock:SV?.stock||{},mods:MODSEL});
 let MODSEL=[]; // weapon upgrades chosen for the next production
 cv.onmousemove=e=>{[S.mx,S.my]=pos(e)};
-const units=()=>S.ph==='bat'?S.bat.filter(u=>!u.dead&&!u.home):[...S.ros[0],...S.ros[1]];
+const fieldUnits=()=>S.ph==='bat'?S.bat.filter(u=>!u.dead&&!u.home):[...S.ros[0],...S.ros[1]];
+const yardUnits=()=>SEAT===null?[]:YARD.list();
+const units=()=>S.ph==='dep'?[...fieldUnits(),...yardUnits()]:fieldUnits();
 // vehicles left behind stay on the field as empty hulks
 const hulks=()=>S.ph==='bat'?S.bat.filter(u=>u.abandoned):[];
 function unitAt(e){let best=null,bd=1;
 for(const u of units())for(const z of U[u.t].air?[32,0]:[7]){ // aircraft: body or shadow
 const p=R.projC(u.x,u.y,z),d=Math.hypot(p[0]-e.clientX,p[1]-e.clientY)/Math.max(S.sel&&S.ph==='dep'?5:12,(U[u.t].rad+5)*R.pxPerUnit(u.x,u.y,z));if(d<bd){bd=d;best=u}}return best}
 // A click or tap on the battlefield: show a unit's stats, or deploy the selection from the base.
-function tap(e){const u=unitAt(e);if(u){MOD=null;modMenu();S.info=u.id;return info()}
+function tap(e){const u=unitAt(e);if(u){MOD=null;modMenu();S.info=u.id;
+// an armed soldier or a crewed machine in the base can be placed right away
+if(u.yard&&!S.ready[ME]){const ok=u.t==='sol'?!!u.w:u.crew.length>=U[u.t].crew;S.sel=ok?{key:(u.t==='sol'?'s':'v')+u.id,t:u.t,w:u.w,id:u.id}:null}return info()}
 const hit=S.ph==='dep'?moduleHit(e):null;if(hit)return openMod(hit);if(MOD){MOD=null;modMenu()}
 S.info=null;info();
-if(!S.sel||S.ph!=='dep'||SEAT===null||S.ready[ME])return;const[x,y]=pos(e),er=placeErr(x,y);if(er)return msg(er);const at={type:'place',x:Math.round(x),y:Math.round(y)};act(S.sel.w?{...at,w:S.sel.w,n:S.sel.n}:{...at,id:S.sel.id})}
+if(!S.sel||S.ph!=='dep'||SEAT===null||S.ready[ME])return;const[x,y]=pos(e),er=placeErr(x,y);if(er)return msg(er);const at={type:'place',x:Math.round(x),y:Math.round(y)};act(S.sel.id!==undefined?{...at,id:S.sel.id}:{...at,w:S.sel.w,n:S.sel.n})}
 cv.onclick=e=>{if(performance.now()>=NOCLICK)tap(e)};
 function info(){const el=$('info'),u=S.info===null?null:units().find(u=>u.id===S.info);if(!u){S.info=null;el.hidden=true;return}
 const own=SEAT!==null&&u.team===ME;
 // The enemy's research stays secret until a battle: show what the last one revealed.
 const lv=S.ph==='bat'||own?S.lv:(SV&&SV.replay&&SV.replay.lv)||null;
-const parts=unitInfo(ctx(true),u,{lv:lv?lv[u.team][u.t]:1,battle:S.ph==='bat',own:own&&S.ph==='dep'&&!S.ready[ME],order:own&&S.ph==='bat'&&!REPLAY});
+const parts=unitInfo(ctx(!S.ready[ME]),u,{lv:lv?lv[u.team][u.t]:1,battle:S.ph==='bat',yard:!!u.yard,name:own?SV?.callsigns?.[u.id]:'',own:own&&S.ph==='dep'&&!S.ready[ME],order:own&&S.ph==='bat'&&!REPLAY});
 if(el.children.length!==2)el.innerHTML='<div></div><div></div>';
 parts.forEach((html,i)=>{const c=el.children[i];if(c.dataset.html!==html){c.innerHTML=html;c.dataset.html=html}});el.hidden=false;
-// in battle the box stays where it opened: buttons that walk along with the unit are hard to hit
-const at=S.ph==='bat'?String(u.id):'';if(!at||el.dataset.at!==at)place(el,u);el.dataset.at=at}
+// the box stays where it opened: buttons that move along with the unit or the view are hard to hit
+const at=S.ph+u.id;if(el.dataset.at!==at){place(el,u);el.dataset.at=at}}
 function place(el,u){const p=R.projC(u.x,u.y,U[u.t].air?44:22),w=el.offsetWidth,h=el.offsetHeight,vw=cv.clientWidth,vh=cv.clientHeight;
 el.style.left=Math.max(4,Math.min(vw-w-4,p[0]-w/2))+'px';el.style.top=Math.max(4,Math.min(vh-h-4,p[1]-h-10))+'px'}
-$('info').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=JSON.parse(b.dataset.a);act(a);if(a.type==='sell'||a.type==='recall'){S.info=null;info()}};
+const rename=id=>{const i=$('info').querySelector(`input[data-name="${id}"]`);if(i)act({type:'name',id,name:i.value})};
+$('info').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.n)return rename(JSON.parse(b.dataset.n));const a=JSON.parse(b.dataset.a);act(a);if(a.type==='sell'||a.type==='recall'){S.info=null;info()}};
+$('info').onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.name)rename(Number(e.target.dataset.name))};
 $('undo').onclick=()=>act({type:'undo'});
 $('redo').onclick=()=>act({type:'redo'});
 $('helpBtn').onclick=()=>{$('help').hidden=!$('help').hidden};
@@ -258,8 +276,11 @@ const ov=document.createElement('canvas');ov.style.cssText='position:fixed;inset
 // HP bars over the units (a flat overlay, always readable)
 function bars(L){const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio||1,2);
 if(ov.width!==Math.round(w*d)||ov.height!==Math.round(h*d)){ov.width=Math.round(w*d);ov.height=Math.round(h*d)}
-ox.setTransform(d,0,0,d,0,0);ox.clearRect(0,0,w,h);if(S.ph!=='bat')return;const z=.42*R.cam.zs*R.unitScale; // small life bars, they grow a little with the lens zoom
-for(const u of L){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?44:22),f=Math.max(0,u.hp/u.mh);ox.fillStyle='#111';ox.fillRect(p[0]-14*z,p[1],28*z,5*z);ox.fillStyle=u.team===ME?'#3b82f6':'#ef4444';ox.fillRect(p[0]-14*z,p[1],28*z*f,5*z)}}
+ox.setTransform(d,0,0,d,0,0);ox.clearRect(0,0,w,h);if(S.ph!=='bat'&&S.ph!=='dep')return;const z=.42*R.cam.zs*R.unitScale;
+ox.font=`bold ${Math.max(9,Math.round(20*z))}px 'Courier New',monospace`;ox.textBaseline='middle'; // small life bars, they grow a little with the lens zoom
+for(const u of L){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?44:22),f=Math.max(0,S.ph==='bat'?u.hp/u.mh:u.hp??1);ox.fillStyle='#111';ox.fillRect(p[0]-14*z,p[1],28*z,5*z);ox.fillStyle=u.team===ME?'#3b82f6':'#ef4444';ox.fillRect(p[0]-14*z,p[1],28*z*f,5*z);
+// research level I-III; the enemy's is only known from battles
+const lv=S.ph==='bat'||u.team===ME?S.lv:SV?.replay?.lv;if(lv&&lv[u.team]){const t=ROMAN[Math.min(3,lv[u.team][u.t])],x=p[0]+14*z+2;ox.lineWidth=3;ox.strokeStyle='#000';ox.strokeText(t,x,p[1]+2.5*z);ox.fillStyle='#fff';ox.fillText(t,x,p[1]+2.5*z)}}}
 function pos(e){return R.pick(e.clientX,e.clientY)||[-1,-1]}
 addEventListener('resize',R.resize);
 cv.addEventListener('wheel',e=>{e.preventDefault();R.zoomAt(e.clientX,e.clientY,e.deltaY<0?1.12:1/1.12)},{passive:false});
@@ -303,6 +324,10 @@ else if(k==='tex'){nz(o,t,.08,'highpass',1300,.35);nz(o,t,.55,'lowpass',800,.75)
 else if(k==='boom'){const m=T||1;nz(o,t,.1,'highpass',1500,.4);nz(o,t,1.2*m,'lowpass',700,.9*m);tn(o,t,1*m,60,18,.85*m);nz(o,t+.08,.5,'lowpass',1800,.35);nz(o,t+.35,.45,'lowpass',500,.45);tn(o,t+.35,.15,600,200,.1,'square');for(let i=0;i<6;i++)nz(o,t+.2+Math.random()*.7,.06,'bandpass',2200+Math.random()*1500,.09,1)}
 else if(k==='die'){const f=1+(Math.random()-.5)*.3;nz(o,t,.14,'bandpass',1000,.16,1.5);const os=AC.createOscillator();os.type='sawtooth';os.frequency.setValueAtTime(210*f,t+.06);os.frequency.exponentialRampToValueAtTime(115*f,t+.72);const ga=AC.createGain();ga.gain.setValueAtTime(.0008,t+.06);ga.gain.linearRampToValueAtTime(.7,t+.14);ga.gain.exponentialRampToValueAtTime(.0008,t+.75);const f1=AC.createBiquadFilter();f1.type='bandpass';f1.frequency.value=730;f1.Q.value=5;const f2=AC.createBiquadFilter();f2.type='bandpass';f2.frequency.value=1090;f2.Q.value=6;const g2=AC.createGain();g2.gain.value=.6;os.connect(f1);os.connect(f2);f1.connect(ga);f2.connect(g2);g2.connect(ga);ga.connect(o);os.start(t+.06);os.stop(t+.78);nz(o,t+.45,.22,'lowpass',320,.4);tn(o,t+.45,.2,90,38,.4)}
 else if(k==='whi'){const Tt=T||1,ts=t+Tt*ART_FA,d=Math.max(.3,Tt*(1-ART_FA)),te=ts+d;const s=AC.createOscillator();s.type='sine';s.frequency.setValueAtTime(1900,ts);s.frequency.exponentialRampToValueAtTime(650,te);const vb=AC.createOscillator(),vgn=AC.createGain();vb.frequency.value=7;vgn.gain.value=18;vb.connect(vgn);vgn.connect(s.frequency);const ga=AC.createGain();ga.gain.setValueAtTime(.0005,ts);ga.gain.exponentialRampToValueAtTime(.32,te-.02);ga.gain.linearRampToValueAtTime(.0005,te);s.connect(ga);ga.connect(o);const ns=AC.createBufferSource();ns.buffer=NB;ns.loop=true;const nf=AC.createBiquadFilter();nf.type='bandpass';nf.Q.value=3;nf.frequency.setValueAtTime(3200,ts);nf.frequency.exponentialRampToValueAtTime(1100,te);const ng=AC.createGain();ng.gain.setValueAtTime(.0005,ts);ng.gain.exponentialRampToValueAtTime(.16,te-.02);ng.gain.linearRampToValueAtTime(.0005,te);ns.connect(nf);nf.connect(ng);ng.connect(o);s.start(ts);vb.start(ts);ns.start(ts);s.stop(te+.02);vb.stop(te+.02);ns.stop(te+.02)}}
+function fanfare(){if(MUTE||!AC||!MG)return;const t=AC.currentTime+.01,lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;lp.connect(MG);
+for(const[at,f,d]of[[0,523,.11],[.13,659,.11],[.26,784,.34]]){for(const[m,v]of[[1,.2],[2,.07]]){const o=AC.createOscillator(),ga=AC.createGain();o.type='sawtooth';o.frequency.value=f*m;ga.gain.setValueAtTime(.0008,t+at);ga.gain.linearRampToValueAtTime(v,t+at+.02);ga.gain.setValueAtTime(v,t+at+d*.75);ga.gain.exponentialRampToValueAtTime(.0008,t+at+d);o.connect(ga);ga.connect(lp);o.start(t+at);o.stop(t+at+d+.02)}}}
+function drumroll(){if(MUTE||!AC||!MG)return;const t=AC.currentTime+.01;for(let i=0;i<20;i++){const at=t+i*.032;nz(MG,at,.05,'highpass',1800,.1+i*.011);tn(MG,at,.03,230,170,.05)}
+nz(MG,t+.68,.22,'highpass',1400,.6);tn(MG,t+.68,.16,240,120,.3)}
 addEventListener('pointerdown',()=>{if(!MUTE)au()});
 $('sn').onclick=()=>{MUTE=!MUTE;$('sn').textContent=tr('sn')+': '+(MUTE?tr('off'):tr('on'));if(!MUTE)au()};
 
@@ -319,7 +344,7 @@ applyLang();
 boot().catch(err=>{console.error(err);msg('disc')});
 setInterval(()=>{if(document.hidden)advance();timer()},500);
 // For the browser test (test/e2e.mjs).
-window.hexfront={get banners(){return BLOG},get state(){return S},get view(){return SV},get seat(){return SEAT},screen(x,y){return R.projC(x,y)},camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py})};
+window.hexfront={get yard(){return yardUnits()},get banners(){return BLOG},get state(){return S},get view(){return SV},get seat(){return SEAT},screen(x,y){return R.projC(x,y)},camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py})};
 let LT=performance.now();
 (function loop(){advance();const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;try{const Lu=units(),iu=S.info===null?null:Lu.find(u=>u.id===S.info),show=S.ph==='dep'&&S.sel&&SEAT!==null&&!S.ready[ME]&&ownHalf(S.mx)&&S.my>=0&&S.my<=H;
-R.frame({S,ME,L:[...Lu,...hulks()],CR,WR,CP,PT,dt,shk:SHK,ring:iu?{x:iu.x,y:iu.y,r:statsOf(iu.t,iu.w).r}:null,ghost:show?{t:S.sel.t,w:S.sel.w,x:S.mx,y:S.my,team:ME}:null});bars(Lu);if(S.info!==null)info()}catch(err){console.error(err)}SHK=SHK>.2?SHK*.86:0;requestAnimationFrame(loop)})();
+YARD.step(dt,now);R.frame({S,ME,L:[...fieldUnits(),...yardUnits(),...hulks()],CR,WR,CP,PT,dt,shk:SHK,ring:iu&&!iu.yard?{x:iu.x,y:iu.y,r:statsOf(iu.t,iu.w).r}:null,ghost:show?{t:S.sel.t,w:S.sel.w,x:S.mx,y:S.my,team:ME}:null});bars(fieldUnits());if(S.info!==null)info()}catch(err){console.error(err)}SHK=SHK>.2?SHK*.86:0;requestAnimationFrame(loop)})();
