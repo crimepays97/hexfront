@@ -2,7 +2,7 @@
 
 Rundenbasierter Taktik-Auto-Battler für **zwei Spieler** im Browser, gebaut auf **Cloudflare Workers** und **Durable Objects**.
 
-Beide Spieler kaufen gleichzeitig Einheiten, stellen sie in ihrer Hälfte auf und klicken auf „Bereit“. Dann kämpfen die Einheiten automatisch. Die Aufstellung dauert höchstens 120 Sekunden. Einen Mitspieler findest du über den Einladungslink oder über „Gegner suchen“. Wer verliert, dessen Basis nimmt Schaden. Wer die gegnerische Basis auf 0 bringt, gewinnt.
+Beide Spieler kaufen gleichzeitig Einheiten, stellen sie in ihrer Hälfte auf und klicken auf „Bereit“. Dann kämpfen die Einheiten automatisch. Die Aufstellung dauert höchstens 120 Sekunden. Ein Klick auf eine Einheit zeigt ihre Werte; Käufe, Verkäufe und Forschung lassen sich bis zum Kampf rückgängig machen (Strg+Z / Strg+Y). Einen Mitspieler findest du über den Einladungslink oder über „Gegner suchen“. Wer verliert, dessen Basis nimmt Schaden. Wer die gegnerische Basis auf 0 bringt, gewinnt.
 
 ## So funktioniert es
 

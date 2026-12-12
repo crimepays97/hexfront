@@ -2,10 +2,9 @@
 // The server owns money, rosters, upgrades, rounds and base HP and computes every
 // battle itself (public/sim.js); the browsers replay the same simulation.
 
-import { createBattle, runBattle, survivors } from "../../public/sim.js";
+import { createBattle, H, runBattle, survivors, W } from "../../public/sim.js";
 
-export const W = 1600;
-export const H = 600;
+export { H, W };
 
 export const KINDS = ["sol", "kol", "mor", "dro", "flak"] as const;
 export type Kind = (typeof KINDS)[number];
@@ -47,7 +46,22 @@ export interface BattleSetup {
   lv: [Levels, Levels];
 }
 
+/** One undoable step of the current deployment. */
+export type Op =
+  | { k: "place"; unit: RosterUnit }
+  | { k: "sell"; unit: RosterUnit; index: number }
+  | { k: "upgrade"; t: Kind };
+
+export interface History {
+  undo: Op[];
+  redo: Op[];
+}
+
+const MAX_HISTORY = 200;
+const noHistory = (): [History, History] => [{ undo: [], redo: [] }, { undo: [], redo: [] }];
+
 export interface Game {
+  hist: [History, History];
   players: (Player | null)[];
   phase: Phase;
   rnd: number;
@@ -73,6 +87,8 @@ export type Action =
   | { type: "place"; t: Kind; x: number; y: number }
   | { type: "sell"; id: number }
   | { type: "upgrade"; t: Kind }
+  | { type: "undo" }
+  | { type: "redo" }
   | { type: "ready"; on: boolean }
   /** The player has watched (or skipped) the battle of this round. */
   | { type: "done"; rnd: number }
@@ -116,6 +132,7 @@ function freshMatch(): Omit<Game, "players" | "phase"> {
     battleSecs: 0,
     replay: null,
     deadline: null,
+    hist: noHistory(),
   };
 }
 
@@ -165,16 +182,14 @@ export function applyAction(prev: Game, seat: Team, a: Action): Game {
       if (g.sup[seat] < COST[a.t]) throw new RuleError("money");
       if (g.ros[seat].length >= MAX_UNITS) throw new RuleError("full");
       if (g.ros[seat].some((u) => Math.hypot(u.x - a.x, u.y - a.y) < 18)) throw new RuleError("overlap");
-      g.sup[seat] -= COST[a.t];
-      g.ros[seat].push({ id: g.nextId++, t: a.t, x: a.x, y: a.y, team: seat, r: g.rnd });
+      record(g, seat, { k: "place", unit: { id: g.nextId++, t: a.t, x: a.x, y: a.y, team: seat, r: g.rnd } });
       break;
     }
     case "sell": {
       deploying();
       const i = g.ros[seat].findIndex((u) => u.id === a.id);
       if (i < 0) throw new RuleError("bad");
-      g.sup[seat] += COST[g.ros[seat][i].t];
-      g.ros[seat].splice(i, 1);
+      record(g, seat, { k: "sell", unit: g.ros[seat][i], index: i });
       break;
     }
     case "upgrade": {
@@ -182,8 +197,23 @@ export function applyAction(prev: Game, seat: Team, a: Action): Game {
       if (!isKind(a.t)) throw new RuleError("bad");
       const cost = upgradeCost(g.lv[seat][a.t]);
       if (g.sup[seat] < cost) throw new RuleError("money");
-      g.sup[seat] -= cost;
-      g.lv[seat][a.t]++;
+      record(g, seat, { k: "upgrade", t: a.t });
+      break;
+    }
+    case "undo": {
+      deploying();
+      const op = g.hist[seat].undo.pop();
+      if (!op) return prev;
+      revert(g, seat, op);
+      g.hist[seat].redo.push(op);
+      break;
+    }
+    case "redo": {
+      deploying();
+      const op = g.hist[seat].redo.pop();
+      if (!op) return prev;
+      perform(g, seat, op);
+      g.hist[seat].undo.push(op);
       break;
     }
     case "ready": {
@@ -210,6 +240,41 @@ export function applyAction(prev: Game, seat: Team, a: Action): Game {
   return g;
 }
 
+function record(g: Game, seat: Team, op: Op): void {
+  perform(g, seat, op);
+  const h = g.hist[seat];
+  h.undo.push(op);
+  if (h.undo.length > MAX_HISTORY) h.undo.shift();
+  h.redo = [];
+}
+
+function perform(g: Game, seat: Team, op: Op): void {
+  if (op.k === "place") {
+    g.sup[seat] -= COST[op.unit.t];
+    g.ros[seat].push(op.unit);
+  } else if (op.k === "sell") {
+    g.sup[seat] += COST[op.unit.t];
+    g.ros[seat] = g.ros[seat].filter((u) => u.id !== op.unit.id);
+  } else {
+    g.sup[seat] -= upgradeCost(g.lv[seat][op.t]);
+    g.lv[seat][op.t]++;
+  }
+}
+
+/** Inverse of perform. Only valid for the most recent step, which the stack guarantees. */
+function revert(g: Game, seat: Team, op: Op): void {
+  if (op.k === "place") {
+    g.sup[seat] += COST[op.unit.t];
+    g.ros[seat] = g.ros[seat].filter((u) => u.id !== op.unit.id);
+  } else if (op.k === "sell") {
+    g.sup[seat] -= COST[op.unit.t];
+    g.ros[seat].splice(op.index, 0, op.unit);
+  } else {
+    g.lv[seat][op.t]--;
+    g.sup[seat] += upgradeCost(g.lv[seat][op.t]);
+  }
+}
+
 /** The time limit of the current phase has passed. Input is not mutated. */
 export function timeUp(prev: Game): Game {
   const g: Game = structuredClone(prev);
@@ -221,6 +286,7 @@ export function timeUp(prev: Game): Game {
 
 function startBattle(g: Game): void {
   g.phase = "bat";
+  g.hist = noHistory();
   g.ready = [false, false];
   g.deadline = null;
   g.seed = crypto.getRandomValues(new Uint32Array(1))[0];
@@ -280,6 +346,8 @@ export function view(g: Game, seat: Team | null) {
     lv: [0, 1].map((t) => (visible(t as Team) ? g.lv[t] : null)),
     ros: [0, 1].map((t) => (visible(t as Team) ? g.ros[t] : g.ros[t].filter((u) => u.r < g.rnd))),
     ready: g.ready,
+    canUndo: seat !== null && g.hist[seat].undo.length > 0,
+    canRedo: seat !== null && g.hist[seat].redo.length > 0,
     seed: g.phase === "bat" ? g.seed : null,
     winner: g.winner,
     last: g.last,

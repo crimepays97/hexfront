@@ -3,7 +3,7 @@
 // Math.sin/cos/atan2/hypot may differ between JavaScript engines.
 
 export const W = 1600;
-export const H = 600;
+export const H = 900;
 export const DT = 1 / 60;
 export const MAX_SECONDS = 60;
 export const Q = 1.15;
@@ -14,7 +14,7 @@ const ASS = 237.5;
 
 export const UNITS = {
   sol: { c: 100, hp: 100, d: 12, r: 280, s: 55, cd: 0.7, rad: 8 },
-  kol: { c: 250, hp: 700, d: 30, r: 600, s: 30, cd: 1.2, rad: 14, noAir: 1 },
+  kol: { c: 250, hp: 700, d: 60, r: 600, s: 30, cd: 2.4, rad: 14, noAir: 1 },
   mor: { c: 300, hp: 450, d: 90, r: 1000, s: 0, cd: 3.2, rad: 13, sp: 55, spl: 125, splF: 0.25, noAir: 1, bld: 1 },
   dro: { c: 150, hp: 70, d: 10, r: 150, s: 110, cd: 0.5, rad: 7, air: 1 },
   flak: { c: 180, hp: 120, d: 22, r: 200, s: 30, cd: 0.8, rad: 9, aa: 1 },
