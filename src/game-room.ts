@@ -1,17 +1,19 @@
 import { DurableObject } from "cloudflare:workers";
-import { applyAction, createGame, RuleError, toPublic } from "./game/logic";
-import type { ClientMessage, GameState, PlayerId, ServerMessage } from "./game/types";
+import { Action, applyAction, createGame, Game, RuleError, startIfFull, Team, view } from "./game/rules";
 
 interface Attachment {
-  seat: PlayerId | null;
+  seat: Team | null;
 }
 
+type ClientMessage = { type: "join"; name?: string; token?: string } | { type: "action"; action: Action };
+
 /**
- * One Durable Object instance per match. It owns the authoritative game state,
- * persists it in its storage and talks to both players over hibernatable WebSockets.
+ * One Durable Object per match. It owns the authoritative game state, stores it
+ * in Durable Object storage and sends each connection the view it may see,
+ * over hibernatable WebSockets.
  */
 export class GameRoom extends DurableObject<Env> {
-  private state: GameState | null = null;
+  private game: Game | null = null;
 
   async fetch(request: Request): Promise<Response> {
     if (request.headers.get("Upgrade") !== "websocket") {
@@ -29,28 +31,28 @@ export class GameRoom extends DurableObject<Env> {
     try {
       msg = JSON.parse(typeof raw === "string" ? raw : new TextDecoder().decode(raw));
     } catch {
-      return send(ws, { type: "error", message: "Ungültige Nachricht." });
+      return send(ws, { type: "error", code: "bad" });
     }
-
     const game = await this.load();
-    const att = ws.deserializeAttachment() as Attachment;
 
     if (msg.type === "join") {
-      const seat = this.join(game, msg.name, msg.token);
+      const seat = this.join(game, msg.name ?? "", msg.token);
       ws.serializeAttachment({ seat } satisfies Attachment);
       send(ws, { type: "joined", seat, token: seat === null ? undefined : game.players[seat]!.token });
+      startIfFull(game);
       await this.save(game);
       return;
     }
 
     if (msg.type === "action") {
-      if (att.seat === null) return send(ws, { type: "error", message: "Du schaust nur zu." });
+      const { seat } = ws.deserializeAttachment() as Attachment;
+      if (seat === null) return send(ws, { type: "error", code: "spect" });
       try {
-        const next = applyAction(game, att.seat, msg.action);
-        await this.save(next);
+        const next = applyAction(game, seat, msg.action);
+        if (next !== game) await this.save(next);
       } catch (err) {
-        const message = err instanceof RuleError ? err.message : "Interner Fehler.";
-        send(ws, { type: "error", message });
+        if (!(err instanceof RuleError)) console.error(err);
+        send(ws, { type: "error", code: err instanceof RuleError ? err.code : "bad" });
       }
     }
   }
@@ -65,34 +67,30 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /** Returns the seat for this player, reusing it if the token matches. */
-  private join(game: GameState, name: string, token?: string): PlayerId | null {
+  private join(game: Game, name: string, token?: string): Team | null {
     const existing = game.players.findIndex((p) => p && token && p.token === token);
-    if (existing !== -1) return existing as PlayerId;
-
+    if (existing !== -1) return existing as Team;
     const free = game.players.findIndex((p) => p === null);
     if (free === -1) return null; // spectator
     game.players[free] = {
       name: (name || `Spieler ${free + 1}`).slice(0, 24),
       token: crypto.randomUUID(),
     };
-    if (game.players.every((p) => p !== null)) game.status = "playing";
-    return free as PlayerId;
+    return free as Team;
   }
 
-  private async load(): Promise<GameState> {
-    if (!this.state) {
-      this.state = (await this.ctx.storage.get<GameState>("game")) ?? createGame();
-    }
-    return this.state;
+  private async load(): Promise<Game> {
+    if (!this.game) this.game = (await this.ctx.storage.get<Game>("game")) ?? createGame();
+    return this.game;
   }
 
-  private async save(game: GameState): Promise<void> {
-    this.state = game;
+  private async save(game: Game): Promise<void> {
+    this.game = game;
     await this.ctx.storage.put("game", game);
-    const payload = JSON.stringify({ type: "state", state: toPublic(game) } satisfies ServerMessage);
     for (const socket of this.ctx.getWebSockets()) {
+      const { seat } = socket.deserializeAttachment() as Attachment;
       try {
-        socket.send(payload);
+        send(socket, { type: "state", state: view(game, seat) });
       } catch {
         // socket already gone
       }
@@ -100,6 +98,6 @@ export class GameRoom extends DurableObject<Env> {
   }
 }
 
-function send(ws: WebSocket, msg: ServerMessage): void {
+function send(ws: WebSocket, msg: unknown): void {
   ws.send(JSON.stringify(msg));
 }

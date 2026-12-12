@@ -1,32 +1,57 @@
 <!doctype html>
 <html lang="de">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Hexfront</title>
-    <link rel="stylesheet" href="/style.css" />
-  </head>
-  <body>
-    <main>
-      <h1>Hexfront</h1>
-
-      <section id="lobby">
-        <label>Dein Name <input id="name" maxlength="24" placeholder="Spieler" /></label>
-        <button id="create">Neues Spiel</button>
-        <p class="hint">Oder öffne einen Einladungslink, um einem Spiel beizutreten.</p>
-      </section>
-
-      <section id="game" hidden>
-        <div class="bar">
-          <span id="status"></span>
-          <button id="copy">Einladungslink kopieren</button>
-          <button id="end-turn">Zug beenden</button>
-        </div>
-        <canvas id="board" width="600" height="600"></canvas>
-        <p id="error" class="error"></p>
-        <ol id="log"></ol>
-      </section>
-    </main>
-    <script type="module" src="/app.js"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<title>Wüstenfront – Irak 2003</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f3f4f6;--fg:#111827;--card:#fff;--bd:#d1d5db;--ac:#2563eb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f172a;--fg:#e5e7eb;--card:#1e293b;--bd:#334155;--ac:#60a5fa}}
+:root[data-theme="dark"]{--bg:#0f172a;--fg:#e5e7eb;--card:#1e293b;--bd:#334155;--ac:#60a5fa}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:15px system-ui,Arial,sans-serif}
+#app{max-width:980px;margin:0 auto;padding:10px}
+h1{font-size:18px;margin:4px 0 8px}
+#top{display:flex;gap:16px;flex-wrap:wrap;font-weight:600;margin-bottom:6px}
+canvas{width:100%;max-width:100%;image-rendering:pixelated;border:1px solid var(--bd);border-radius:8px;display:block;touch-action:manipulation}
+#shop{display:none;position:absolute;left:10px;bottom:62px;z-index:6;flex-direction:column;gap:8px;width:min(300px,70%);max-height:calc(100% - 84px);overflow:auto;padding:8px;background:rgba(20,26,40,.9);border:1px solid #6f80a8;border-right:3px solid #3b4456;border-bottom:3px solid #3b4456}
+#shop.open{display:flex}
+#shop .card{background:none;border:0;padding:0;flex:none}
+#shop small{color:#c7d0e4;opacity:1}
+.ph{font:700 13px 'Courier New',ui-monospace,monospace;color:#e7d9b8;letter-spacing:.08em;text-transform:uppercase}
+#dock button.on{background:#97a8cc;border-right-width:1px;border-bottom-width:1px;transform:translate(2px,2px)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:6px;flex:1 1 150px;display:flex;flex-direction:column;gap:4px}
+.card small{opacity:.75}
+button{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:6px;padding:6px 10px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button.sel{outline:2px solid var(--ac)}
+.card button{font:14px/1.2 'Courier New',ui-monospace,monospace;color:#141a28;background:#8798bf;border:1px solid #6f80a8;border-right:3px solid #3b4456;border-bottom:3px solid #3b4456;border-radius:0;padding:8px 10px;text-align:left;letter-spacing:.02em}
+.card button:hover:not(:disabled){background:#97a8cc}
+.card button:active:not(:disabled){background:#7c8db4;border-right-width:1px;border-bottom-width:1px;transform:translate(2px,2px)}
+.card button.sel{background:#7c8db4;outline:2px solid #e7d9b8;outline-offset:1px}
+.card button:disabled{opacity:.55;filter:saturate(.6)}
+.card button{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card .nm{font-weight:700;font-size:14px}
+.card .pr{font-weight:700;font-size:19px;line-height:1.1;color:#ffe9a8;background:#1d2433;border:1px solid #0e121b;padding:2px 7px;letter-spacing:.02em;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+#go{background:var(--ac);color:#fff;border-color:var(--ac)}
+#msg{min-height:1.4em;margin:6px 0}
+#stage{position:relative}
+#dock{position:absolute;left:10px;bottom:10px;display:flex;gap:6px;z-index:5}
+#dock button{font:15px/1 'Courier New',ui-monospace,monospace;color:#1d2433;background:#a8b8d8;border:1px solid #8c9cc0;border-right:3px solid #4a5468;border-bottom:3px solid #4a5468;border-radius:0;padding:9px 14px;letter-spacing:.02em;cursor:pointer}
+#dock button:hover{background:#b8c6e4}
+#dock button:active{background:#97a8cc;border-right-width:1px;border-bottom-width:1px;transform:translate(2px,2px)}
+#opp{font-weight:400;opacity:.8}
+</style>
+</head>
+<body><div id="app">
+<h1 id="ttl">Wüstenfront – Irak 2003</h1>
+<div id="top"></div>
+<div id="stage"><canvas id="cv" width="525" height="300"></canvas>
+<div id="dock"><button id="bRes">Research</button><button id="bUni">Units</button><button id="bBld">Buildings</button><button id="bSet">Settings</button></div>
+<div id="shop"></div></div>
+<div><button id="go">Bereit</button> <button id="inv">Einladungslink kopieren</button> <button id="sp">Tempo ×1</button> <button id="nw">Neues Spiel</button> <button id="sn">Ton: an</button> <button id="rv">Ansicht zurücksetzen</button> <button id="yl" title="Drehen (Q)">↺</button> <button id="yr" title="Drehen (E)">↻</button> <button id="tu" title="Neigung erhöhen (R)">Neigung +</button> <button id="td" title="Neigung verringern (F)">Neigung −</button></div>
+<div id="msg"></div>
+<small id="help"></small>
+</div>
+<script src="/game.js"></script>
+</body>
 </html>
