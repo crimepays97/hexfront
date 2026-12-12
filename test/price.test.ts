@@ -48,7 +48,7 @@ describe("price: constants mirror rules.ts", () => {
   });
   it("uses the real unit and weapon prices", () => {
     expect(price(started(), { kind: "weapon", w: "ak" })).toBe(WEAPONS.ak.c);
-    expect(price(started(), { kind: "weapon", w: "m16" })).toBe(100_000);
+    expect(price(started(), { kind: "weapon", w: "pzf" })).toBe(100_000);
     expect(price(started(), { kind: "weapon", w: "sg" })).toBe(60_000);
     expect(UNITS.kol.c).toBe(500_000);
   });
@@ -63,7 +63,7 @@ describe("price: card price equals the money the server takes", () => {
     }
   });
   it("weapon x1/x5/x10 for every weapon", () => {
-    for (const w of Object.keys(WEAPONS) as ("ak" | "m16" | "sg")[])
+    for (const w of Object.keys(WEAPONS) as ("ak" | "pzf" | "sg")[])
       for (const n of [1, 5, 10]) {
         const g = started();
         expect(price(g, { kind: "weapon", w }, n)).toBe(spent(g, { type: "weapons", w, n }));
@@ -178,10 +178,10 @@ describe("price: stat bars", () => {
     expect(P.statSegments("sol", "ak")).toMatchObject({ dmg: 2, hp: 2, range: 3, speed: 4 });
     expect(P.statSegments("kol")).toMatchObject({ dmg: 2, hp: 5, range: 4, speed: 3 });
     const mg = P.statSegments("mg");
-    expect(mg).toMatchObject({ dmg: 5, hp: 4, range: 3, speed: null });
+    expect(mg).toMatchObject({ dmg: 5, hp: 4, range: 4, speed: null });
     expect(P.statSegments("sol")).toMatchObject({ dmg: 0, needsWeapon: true });
     expect(P.statSegments("mor").speed).toBe(null);
-    for (const t of Object.keys(UNITS)) for (const v of Object.values(P.statSegments(t, t === "sol" ? "m16" : undefined))) if (typeof v === "number") expect(v).toBeLessThanOrEqual(5);
+    for (const t of Object.keys(UNITS)) for (const v of Object.values(P.statSegments(t, t === "sol" ? "pzf" : undefined))) if (typeof v === "number") expect(v).toBeLessThanOrEqual(5);
   });
   it("short money / payback", () => {
     expect(P.shortMoney(10_000, "de")).toBe("10.000");
@@ -222,7 +222,7 @@ describe("personal tab (M4, M5)", () => {
     for (const grp of ["Rekrut", "Waffen → ins Lager", "Arbeiter"]) expect(html).toContain(`>${grp}<`);
     expect(html.indexOf('data-a=\'{"type":"recruit"')).toBeLessThan(html.indexOf('data-a=\'{"type":"weapons"'));
     expect(html.indexOf('data-a=\'{"type":"weapons"')).toBeLessThan(html.indexOf('data-a=\'{"type":"hire"'));
-    for (const n of ["AK-47", "M-16", "Schrot"]) expect(html).toContain(`k-name">${n}<`);
+    for (const n of ["AK-47", "Panzerfaust", "Schrot"]) expect(html).toContain(`k-name">${n}<`);
     expect(html).not.toContain("data-kit='{");
     expect(html).not.toContain("Soldat+");
     expect(html).toContain("frei 3");
@@ -234,13 +234,13 @@ describe("personal tab (M4, M5)", () => {
   it("R2: a weapon card shows the stock of that weapon", async () => {
     const { personalTab } = await import("../public/tab-personal.js");
     const count = (h: string, name: string) => Number(new RegExp(`k-own">(\\d+)</span></span><span class="k-name">${name}<`).exec(h)?.[1]);
-    const h = personalTab(ctx({ stock: { ak: 4, m16: 1 } }));
+    const h = personalTab(ctx({ stock: { ak: 4, pzf: 1 } }));
     expect(count(h, "AK-47")).toBe(4);
-    expect(count(h, "M-16")).toBe(1);
+    expect(count(h, "Panzerfaust")).toBe(1);
   });
   it("R2: LAGER stands above BASIS; one arm chip per kit, armAll; no arm button in BASIS; empty hint without stock", async () => {
     const { personalTab } = await import("../public/tab-personal.js");
-    const html = personalTab(ctx({ base: [sol(1), sol(2), sol(3)], stock: { ak: 2, m16: 1 } }));
+    const html = personalTab(ctx({ base: [sol(1), sol(2), sol(3)], stock: { ak: 2, pzf: 1 } }));
     const [pre, rest] = html.split('class="p-row p-lager"');
     const [lager, basis] = rest.split('class="p-row p-hof"');
     expect(pre).not.toContain('"type":"arm"');
@@ -270,7 +270,7 @@ describe("personal tab (M4, M5)", () => {
 
 describe("issuePlan and the cards equal the server (R1)", () => {
   it("weapon x qty x every weapon: card total = booking of weapons", () => {
-    for (const w of Object.keys(WEAPONS) as ("ak" | "m16" | "sg")[])
+    for (const w of Object.keys(WEAPONS) as ("ak" | "pzf" | "sg")[])
       for (const n of [1, 5, 10]) {
         const g = started();
         expect(P.totalPrice({ kind: "weapon", w }, n, stateOf(g)).total).toBe(spent(g, { type: "weapons", w, n }));
@@ -298,7 +298,7 @@ describe("issuePlan and the cards equal the server (R1)", () => {
   it("a variant in stock is issued like any weapon; without stock nothing is issued", () => {
     const st = { base: [{ t: "sol", at: "base", id: 1 }, { t: "sol", at: "base", id: 2 }], field: [], stock: { "ak+scope": 2 }, workers: 0 } as never;
     expect(P.issuePlan("ak+scope", 5, st)).toEqual({ n: 2, recruitsMissing: 0, blocked: null });
-    expect(P.issuePlan("m16", 1, st).blocked).toBe("noStock");
+    expect(P.issuePlan("pzf", 1, st).blocked).toBe("noStock");
   });
 });
 
@@ -322,7 +322,7 @@ describe("price: every card equals the money the server takes (R1, all states)",
     ["2 recruits", () => run(started(), { type: "recruit", n: 2 })],
     ["5 recruits", () => run(started(), { type: "recruit", n: 5 })],
     ["stock ak 3", () => run(started(), { type: "weapons", w: "ak", n: 3 })],
-    ["stock m16 2 + 1 recruit", () => run(started(), { type: "weapons", w: "m16", n: 2 }, { type: "recruit", n: 1 })],
+    ["stock pzf 2 + 1 recruit", () => run(started(), { type: "weapons", w: "pzf", n: 2 }, { type: "recruit", n: 1 })],
     ["stock sg 10 + 10 recruits", () => run(started(), { type: "weapons", w: "sg", n: 10 }, { type: "recruit", n: 10 })],
     ["armed soldiers only", () => run(started(), { type: "recruit", n: 3 }, { type: "weapons", w: "ak", n: 3 }, { type: "arm", w: "ak", n: 3 })],
   ];

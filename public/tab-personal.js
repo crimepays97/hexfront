@@ -48,7 +48,7 @@ const PT = {
     kitTip: (g) => `Soldier + ${g}`, hofTip: 'Soldiers in the base, not on the field yet', stockTip: 'Weapons without a carrier', qtyTip: 'Quantity for buy, issue and deploy (deploy at most 5)',
     useBoth: (r, s) => `Yard + stock (${r} recruit${r > 1 ? 's' : ''}, ${s} weapon${s > 1 ? 's' : ''})`, useStock: 'Weapons from stock', useYard: 'Recruits from the yard', xStock: (s) => `${s} from stock`, xYard: (r) => `${r} from yard`, bothShort: 'Yard + stock', yardShort: 'Recruit: yard', buyRec: (n) => `buys ${n} recruit${n > 1 ? 's' : ''}` },
 };
-const GUNICON = { ak: 'ak47', m16: 'm16', sg: 'shotgun' };
+const GUNICON = { ak: 'ak47', pzf: 'pzf', sg: 'shotgun' };
 const MODICON = { scope: 'scope', rapid: 'rapid', ap: 'pierce' };
 const SEGS = ['hof', 'lager'];
 
@@ -56,7 +56,7 @@ const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 const T = (c) => (c.lang === 'de' ? PT.de : PT.en);
 const full = (v, lang) => `${Math.round(v).toLocaleString(lang === 'de' ? 'de' : 'en')} $`;
 const gunBase = (kit) => (parseKit(kit) || { base: kit, mods: [] });
-const baseName = (t, base) => (base === 'ak' ? 'AK-47' : base === 'm16' ? 'M-16' : t.sg);
+const baseName = (t, base) => (base === 'ak' ? 'AK-47' : base === 'pzf' ? 'Panzerfaust' : t.sg);
 /** Full gun name incl. upgrades, e.g. "M-16 + Scope". */
 const gunName = (t, kit) => { const { base, mods } = gunBase(kit); return [baseName(t, base), ...mods.map((m) => t.mod[m])].join(' + '); };
 
@@ -134,7 +134,7 @@ export function personalTab(c) {
       stats: def.stats, title: `${def.title} · ${full(p.total, lang)}`, attrs: def.attrs,
     });
   };
-  const shortGun = (base) => (base === 'ak' ? 'AK' : base === 'm16' ? 'M-16' : t.sgShort);
+  const shortGun = (base) => (base === 'ak' ? 'AK' : base === 'pzf' ? 'PzF' : t.sgShort);
   // A weapon card buys into the stock (no recruit needed); the LAGER row hands the weapons out to free recruits.
   const gunCards = Object.keys(WEAPONS).map((w) => make({
     card: { kind: 'weapon', w }, icon: icon(GUNICON[w], { size: 24 }), name: baseName(t, w) === t.sg ? t.sgShort : baseName(t, w),

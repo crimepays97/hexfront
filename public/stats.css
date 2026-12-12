@@ -1,0 +1,30 @@
+/* The match sheet inside the game-over screen (#fin). */
+#fin .box.sheet{width:min(720px,96vw);max-height:94vh}
+#fin .box.sheet .ft{font-size:clamp(28px,6vw,44px)}
+/* only the sheet scrolls; headline, buttons and the frame of the box stay put */
+#finStats{width:100%;min-height:0;overflow-y:auto;padding-right:6px;text-align:left;font-size:13px;line-height:1.45;color:hsl(calc(194 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 92%)}
+#finStats h3{margin:16px 0 6px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ac);border-bottom:1px solid var(--ln)}
+#finStats .st-head{text-align:center;letter-spacing:.1em;text-transform:uppercase}
+#finStats table{width:100%;border-collapse:collapse}
+#finStats th,#finStats td{padding:3px 6px;text-align:right;border-bottom:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(79% * var(--ui-sat,1)) 54% / .18)}
+#finStats th{font-weight:400;color:hsl(calc(192 + var(--ui-dh,0)) calc(75% * var(--ui-sat,1)) 75%)}
+#finStats th:first-child,#finStats td:first-child{text-align:left}
+#finStats svg{width:100%;height:auto}
+#finStats svg text{fill:hsl(calc(192 + var(--ui-dh,0)) calc(75% * var(--ui-sat,1)) 75%);font-size:10px}
+#finStats .st-grid{stroke:hsl(calc(191 + var(--ui-dh,0)) calc(79% * var(--ui-sat,1)) 54% / .22)}
+#finStats .st-legend{display:flex;gap:14px;justify-content:center}
+#finStats .st-legend i{display:inline-block;width:10px;height:10px;margin-right:5px}
+#finStats dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}
+#finStats dt{color:#ffd56a}
+#finStats dd{margin:0}
+#finStats ol,#finStats ul{margin:0;padding-left:0;list-style:none}
+#finStats li{padding:2px 0}
+#finStats li.own b{color:var(--tx-own,#6aa8ff)}
+#finStats li.foe b{color:var(--tx-foe,#ff8f88)}
+#finStats ul li::before{content:'▸ ';color:var(--ac)}
+#finStats .st-bar{display:grid;grid-template-columns:130px 1fr 150px;gap:8px;align-items:center;padding:2px 0}
+#finStats .st-bar div{height:9px;background:hsl(calc(191 + var(--ui-dh,0)) calc(79% * var(--ui-sat,1)) 54% / .12)}
+#finStats .st-bar i{display:block;height:100%;background:var(--tx-own,#4f8ff7)}
+#finStats .st-bar b{text-align:right;font-weight:400}
+#finStats .st-bar small{color:var(--tx-foe,#ff9d96)}
+@media (max-width:480px){#finStats .st-bar{grid-template-columns:100px 1fr 110px}#finStats table{font-size:11px}}

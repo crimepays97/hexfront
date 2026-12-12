@@ -6,8 +6,9 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { UNITS as U, statsOf, W, H, Q, ART_FA } from './sim.js';
+import { UNITS as U, statsOf, W, H, Q, ART_FA, NO_GO } from './sim.js';
 import { current, onChange, zoneTint } from './colors.js';
+import { createStrikeFx } from './strike-fx.js';
 import { buildWorker, WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } from './models3d.js';
 
 // The island has the shape of the field: a rounded rectangle, field plus a margin. Change W / H in sim.js and the island follows.
@@ -78,6 +79,15 @@ function paintGround(ctx, bg, ME) {
   ctx.strokeStyle = 'rgba(30,20,8,.10)'; ctx.lineWidth = 14; ctx.strokeRect(-4, -4, W + 8, H + 8);
   ctx.strokeStyle = 'rgba(30,20,8,.18)'; ctx.lineWidth = 6; ctx.strokeRect(-1, -1, W + 2, H + 2);
   ctx.strokeStyle = 'rgba(238,218,168,.42)'; ctx.lineWidth = 1.6; ctx.strokeRect(0, 0, W, H);
+  // no-go zone: a hatched strip on both sides of the centre line, nobody deploys there
+  ctx.save(); ctx.beginPath(); ctx.rect(W / 2 - NO_GO, 0, 2 * NO_GO, H); ctx.clip();
+  ctx.fillStyle = 'rgba(20,16,8,.20)'; ctx.fillRect(W / 2 - NO_GO, 0, 2 * NO_GO, H);
+  ctx.strokeStyle = 'rgba(255,190,60,.20)'; ctx.lineWidth = 9;
+  for (let y = -2 * NO_GO; y < H; y += 56) { ctx.beginPath(); ctx.moveTo(W / 2 - NO_GO, y + 2 * NO_GO); ctx.lineTo(W / 2 + NO_GO, y); ctx.stroke(); }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(255,190,60,.55)'; ctx.lineWidth = 3; ctx.setLineDash([18, 12]);
+  for (const x of [W / 2 - NO_GO, W / 2 + NO_GO]) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  ctx.setLineDash([]);
   ctx.strokeStyle = 'rgba(90,225,255,.55)'; ctx.lineWidth = 3; // centre line between the two halves
   ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
   ctx.strokeStyle = 'rgba(110,235,255,.85)'; ctx.lineWidth = 3; ctx.strokeRect(0, 0, W, H);
@@ -394,6 +404,7 @@ export function createRenderer(cv) {
   const blastTex = gradTex([[0, 'rgba(255,200,90,1)'], [1, 'rgba(255,90,20,0)']]);
   const ringMat = () => new THREE.MeshBasicMaterial({ color: 0xffebbe, transparent: true, depthWrite: false, side: THREE.DoubleSide });
   const shells = new Map();
+  const strikeFx = createStrikeFx(dyn);
   const SHELL_N = 18;
   const shellBody = new THREE.SphereGeometry(1, 10, 8);
 
@@ -650,7 +661,7 @@ export function createRenderer(cv) {
         const en = u.team !== ME;
         let e = unitMap.get(u);
         const kind = u.t + (u.w || '');
-        if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { if (e) dyn.remove(e.group); e = buildUnit(u.t, en, false, u.t !== 'sol' || !!u.w); e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(USC); unitMap.set(u, e); }
+        if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { if (e) dyn.remove(e.group); e = buildUnit(u.t, en, false, u.t !== 'sol' || !!u.w, u.w); e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(USC); unitMap.set(u, e); }
         seen.add(u);
         u.ang = u.a !== undefined ? u.a : u.team === 1 ? Math.PI : 0;
         e.group.scale.setScalar(u.yard ? USC * (u.t === 'sol' ? 2.4 : 1.6) : USC); // the base is drawn larger, to see and click who is there
@@ -663,8 +674,8 @@ export function createRenderer(cv) {
       for (const [u, e] of unitMap) if (!seen.has(u)) { dyn.remove(e.group); unitMap.delete(u); }
       // placement preview
       if (ghost) {
-        const key = ghost.t + (ghost.w || '') + (ghost.team !== ME ? 'e' : 'm');
-        if (key !== ghostKey) { if (ghostE) dyn.remove(ghostE.group); ghostE = buildUnit(ghost.t, ghost.team !== ME, true); ghostKey = key; dyn.add(ghostE.group); ghostE.group.scale.setScalar(USC); }
+        const key = ghost.t + (ghost.w || '') + (ghost.team !== ME ? 'e' : 'm'); 
+        if (key !== ghostKey) { if (ghostE) dyn.remove(ghostE.group); ghostE = buildUnit(ghost.t, ghost.team !== ME, true, true, ghost.w); ghostKey = key; dyn.add(ghostE.group); ghostE.group.scale.setScalar(USC); }
         const ang = ghost.team === 1 ? Math.PI : 0;
         ghostE.group.visible = true; ghostE.group.position.copy(f2w(ghost.x, ghost.y)); ghostE.group.rotation.y = -ang;
         poseUnit(ghostE, { ang }, t);
@@ -675,9 +686,10 @@ export function createRenderer(cv) {
       glowBeams.count = coreBeams.count = 0;
       syncFx(S, ME, PT, CR, WR, dt);
       syncShells(S.sh || [], S.ph === 'bat');
+      strikeFx(S.ph === 'bat' ? st.air : null, ME, (a, c) => { beam(glowBeams, a, c, 9 * WS, rgb('255,140,40')); beam(coreBeams, a, c, 3.5 * WS); });
       if (S.ph === 'bat' && S.bu) for (const b of S.bu) {
         const a = f2w(b.x - b.vx * b.tl, b.y - b.vy * b.tl, b.z - (b.vz || 0) * b.tl), c = f2w(b.x, b.y, b.z);
-        beam(glowBeams, a, c, (b.big ? 6 : 3.2) * WS * 1.3, rgb('255,170,60')); beam(coreBeams, a, c, (b.big ? 2.6 : 1.5) * WS * 1.3);
+        beam(glowBeams, a, c, (b.big || b.rk ? 6 : 3.2) * WS * 1.3, rgb(b.rk ? '255,110,30' : '255,170,60')); beam(coreBeams, a, c, (b.big || b.rk ? 2.6 : 1.5) * WS * 1.3);
       }
       for (const m of [glowBeams, coreBeams]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
       composer.render();

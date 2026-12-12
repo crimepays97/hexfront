@@ -70,7 +70,7 @@ describe("hologram and texts (R4, R5)", () => {
     const { unitInfo } = await load();
     const sol = { id: 1, t: "sol", at: "base", w: "ak", hp: 1 };
     const veh = { id: 2, t: "kol", at: "base", hp: 1, crew: [] };
-    const c = ctx({ base: [sol, veh, { id: 3, t: "sol", at: "base", hp: 1 }], stock: { m16: 2 } });
+    const c = ctx({ base: [sol, veh, { id: 3, t: "sol", at: "base", hp: 1 }], stock: { pzf: 2 } });
     const o = { lv: 1, yard: true, name: "" };
     const [, a1] = unitInfo(c, sol, o);
     expect(a1).not.toContain('"type":"arm"');

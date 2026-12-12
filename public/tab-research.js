@@ -17,8 +17,8 @@ const TX = {
   de: { head: 'Forschung', short: (n) => `fehlt ${n}`, lvl: 'Stufe', max: 'MAX', note: 'gilt für alle Einheiten der Art', dmg: 'Schaden', hp: 'Leben', next: 'Nächste Stufe' },
   en: { head: 'Research', short: (n) => `short ${n}`, lvl: 'Level', max: 'MAX', note: 'applies to all units of the type', dmg: 'Damage', hp: 'HP', next: 'Next level' },
 };
-const SHORT = { de: { kol: 'Panzer', dro: 'Hubschr.', mini: 'Minigun' }, en: { mini: 'Minigun' } };
-const ICON = { sol: 'soldier', kol: 'tank', mor: 'artillery', dro: 'helicopter', flak: 'antiair', mg: 'mgnest', mini: 'minigun_tank' };
+const SHORT = { de: { kol: 'Panzer', dro: 'Hubschr.', mini: 'Minigun', pak: 'PaK' }, en: { mini: 'Minigun', pak: 'Anti-tank' } };
+const ICON = { sol: 'soldier', kol: 'tank', mor: 'artillery', dro: 'helicopter', flak: 'antiair', mg: 'mgnest', mini: 'minigun_tank', pak: 'atgun' };
 const ROMAN = ['', 'I', 'II', 'III'];
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 

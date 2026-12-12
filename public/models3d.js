@@ -75,7 +75,7 @@ function kit(parent, ghost, dyn, force) {
 
 // ---------- units ----------
 // Returns {group, dyn}; group origin is the unit's ground point, group.rotation.y = -heading.
-export function buildUnit(k, en, ghost = false, armed = true) {
+export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   const r = UNITS[k].rad;
   const g = new THREE.Group();
   const sh = teamShades(en ? current.enemy : current.own); // every part in the team colour (default: blue = mine, red = enemy)
@@ -85,11 +85,17 @@ export function buildUnit(k, en, ghost = false, armed = true) {
   const dyn = {};
   if (k === 'sol') {
     box(-3, 0, 3, 7, 1, 5, G); box(0, 0, 5, 9, 0, 7, D); box(0, 0, 4.5, 4.5, 7, 3, '#4a4f30');
-    if (armed) box(6, 2.5, 10, 1.6, 4, 1.6, M);
+    if (armed && weapon.startsWith('pzf')) { box(2, 3.2, 17, 2.4, 9, 2.4, '#4a5238'); box(12, 3.2, 5, 4, 8.4, 4, '#39401f'); } // tube on the shoulder
+    else if (armed) box(6, 2.5, 10, 1.6, 4, 1.6, M);
   } else if (k === 'mg') { // sandbag ring with a machine gun on a tripod
     for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; if (i !== 0) box(Math.cos(an) * r, Math.sin(an) * r, 5, 7, 0, 6, i % 2 ? '#a39373' : '#958668', an); }
     box(0, 0, 3, 3, 0, 8, G); box(3, 0, 8, 3.5, 8, 3, M); box(12, 0, 12, 1.5, 9, 1.5, M); box(1, 5, 4, 4, 7, 3, G);
     box(-6, -5, 4, 5, 0, 6, D); box(-6, 5, 4, 5, 0, 6, D);
+  } else if (k === 'pak') { // sandbag half ring, two rocket tubes on a mount with a shield
+    for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; if (i > 3 && i < 9) continue; box(Math.cos(an) * r, Math.sin(an) * r, 5, 7, 0, 6, i % 2 ? '#a39373' : '#958668', an); }
+    box(0, 0, 4, 4, 0, 7, G); box(2, 0, 3, r * 1.7, 5, 7, D);
+    for (const s of [-1, 1]) { box(4, s * 4, 22, 3.4, 9, 3.4, T); box(16, s * 4, 5, 4.6, 8.4, 4.6, '#39401f'); box(-8, s * 4, 2, 4, 8.6, 4, M); }
+    box(-9, 8, 5, 4, 0, 5, D); box(-9, -8, 5, 4, 0, 5, D);
   } else if (k === 'mini') { // wheeled hull with a rotary gun
     for (const s of [-1, 1]) for (const a of [-1, 0, 1]) box(a * (r * 0.75), s * (r - 2), 7, 4, 0, 6, TK);
     box(0, 0, 2 * r + 4, 2 * r - 8, 3, 5, D); box(r * 0.55, 0, r * 0.7, r * 1.2, 8, 3, T);

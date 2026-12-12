@@ -12,3 +12,10 @@
 #place button{flex:none;width:22px;height:22px;padding:0;font:700 14px/1 'Courier New',ui-monospace,monospace;color:inherit;background:none;border:1px solid currentColor;border-radius:0;cursor:pointer}
 #place button:hover{background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .22)}
 #tablet.placing:not(.flat){height:329px}
+#place button.pl-back{width:auto;padding:0 6px;font-size:11px}
+/* orders for the units framed in battle */
+#orders{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;font:14px 'ShareTechMono','Courier New',monospace;color:hsl(calc(190 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 95%);background:hsl(calc(203 + var(--ui-dh,0)) calc(85% * var(--ui-sat,1)) 5% / .9);border:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(79% * var(--ui-sat,1)) 54%);box-shadow:0 0 14px hsl(calc(191 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 62% / .35)}
+#orders[hidden]{display:none}
+#orders button{min-height:36px;padding:0 12px;font:inherit;color:hsl(calc(201 + var(--ui-dh,0)) calc(78% * var(--ui-sat,1)) 7%);background:hsl(calc(189 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 65%);border:0;border-radius:0;cursor:pointer}
+#orders button:disabled{opacity:.4;cursor:default}
+#orders button[data-c=""]{color:hsl(calc(190 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 95%);background:none;border:1px solid currentColor}

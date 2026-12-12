@@ -1,4 +1,5 @@
 // Types for sim.js (not served, see .assetsignore).
+export const NO_GO: number;
 export const W: number;
 export const H: number;
 export interface UnitType {
@@ -58,6 +59,8 @@ export interface Battle {
   tick: number;
   over: boolean;
   units: SimUnit[];
+  /** Damage and kills per attacker (unit id, "strike0", "strike1"). */
+  stat: Record<string, { dmg: number; kills: number }>;
 }
 export interface Survivor {
   id: number;

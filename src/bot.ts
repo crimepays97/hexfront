@@ -4,7 +4,7 @@
 // the server runs its actions through the same applyAction as a human's (see bot-run.ts).
 import type { Action, Kind, Team, view } from "./game/rules";
 import { crewSize, H, MAX_LEVEL, MAX_SOLDIERS, MAX_VEHICLES, MAX_WORKERS, MIN_GAP, price, upgradeCost, W, WORKER_COST } from "./game/rules";
-import { WEAPONS } from "../public/sim.js";
+import { WEAPONS, NO_GO } from "../public/sim.js";
 
 export type View = ReturnType<typeof view>;
 export type Rng = () => number;
@@ -56,11 +56,11 @@ export const SPEND_MAX = 0.9;
 /** More actions than this in one round means something is wrong. */
 const MAX_STEPS = 300;
 
-const VEHICLES: Kind[] = ["kol", "mor", "dro", "flak", "mini", "mg"];
+const VEHICLES: Kind[] = ["kol", "mor", "dro", "flak", "mini", "mg", "pak"];
 
 function pickWeapon(rng: Rng): string {
   const r = rng();
-  return r < 0.5 ? "ak" : r < 0.8 ? "m16" : "sg";
+  return r < 0.6 ? "ak" : r < 0.8 ? "pzf" : "sg";
 }
 
 /** Called by the runner when an action was refused: stop repeating that kind of thing. */
@@ -80,8 +80,8 @@ export function onRejected(m: BotMemo, a: Action): void {
 
 /** A free spot in the own half, not too close to a deployed unit; null if none was found. */
 function spot(seat: Team, taken: { x: number; y: number }[], rng: Rng): { x: number; y: number } | null {
-  const x0 = seat === 0 ? 40 : W / 2 + 30;
-  const x1 = seat === 0 ? W / 2 - 30 : W - 40;
+  const x0 = seat === 0 ? 40 : W / 2 + NO_GO + 10;
+  const x1 = seat === 0 ? W / 2 - NO_GO - 10 : W - 40;
   for (let i = 0; i < 40; i++) {
     const x = Math.round(x0 + rng() * (x1 - x0));
     const y = Math.round(40 + rng() * (H - 80));
