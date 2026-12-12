@@ -1,0 +1,31 @@
+# CLAUDE.md — Hexfront
+
+Zwei Leute entwickeln hier gemeinsam: Bene (Repo-Besitzer) und Ben (Mitarbeiter). Jeder arbeitet mit eigenem Claude. Diese Datei sorgt dafür, dass sich niemand gegenseitig überschreibt, ohne dass jemand etwas Besonderes tun muss.
+
+## Vor jeder Arbeit und vor jedem Push (verbindlich)
+
+1. `git fetch origin` und `git log --oneline HEAD..origin/main`. Steht dort etwas, erst `git merge origin/main` (oder `git pull`), Konflikte lösen, Tests laufen lassen, dann weiterarbeiten.
+2. **Nie `git push --force` oder `--force-with-lease` auf `main`.** Ist ein Push abgelehnt, heißt das: erst mergen, nicht erzwingen.
+3. **Konflikte nie pauschal für die eigene Seite lösen** (kein `-X ours`/`theirs`, kein „meine Version übernehmen"). Beide Änderungen lesen und beide behalten. Beispiel: ändert die eine Seite Preise oder Regeln in `src/game/rules.ts` und die andere die Anzeige in `public/`, müssen beide Teile am Ende zusammenpassen.
+4. Jeder Push auf `main` baut die Live-Seite (`hexfront.benedict-moebius.workers.dev`, Cloudflare Workers Builds). Pushe nur, wenn `npx vitest run` grün ist.
+5. Löschst oder ersetzt du eine Funktion, die der andere gebaut hat, frage vorher den Menschen, mit dem du arbeitest.
+
+## Aufbau in drei Sätzen
+
+- Server (`src/`, Cloudflare Worker + Durable Object `game-room.ts`) besitzt alle Spielregeln. `src/game/rules.ts` und `public/sim.js` sind die gemeinsame Wahrheit für Server und Client; Preise und Werte stehen dort, nicht in der Oberfläche.
+- Client (`public/`, three.js): `game.js` ist die Verdrahtung, `render3d.js` das Hologramm-Feld, `console.js` die Konsole links (Geld, Einnahmen, Kosten, Tasten), das Tablet rechts besteht aus den vier Reitern `tab-personal.js`, `tab-tech.js`, `tab-build.js`, `tab-research.js` (Hilfen: `price.js`, `tablet-kit.js`, `tablet-icons.js`).
+- Bot und Startbildschirm: `src/bot.ts`, `src/bot-run.ts`, `public/start.js`; der Bot sieht nur `view(game, seat)` und handelt nur über `applyAction`. Details in `docs/packages/bots.md`.
+
+## Regeln für die Oberfläche
+
+- Sprachen: nur Deutsch und Englisch. Kein Chinesisch, keine Sprachen auf Vorrat.
+- Preis auf einer Karte muss der Abbuchung des Servers entsprechen. Das prüft die Abnahme im Test (`test/e2e.mjs`, Schritt „Abnahme Menue") und `test/price.test.ts`.
+- Jede Information steht genau einmal (Geld, Einnahmen, Runde, Leben nur in der Konsole). Menü-Konzept und Befunde: `docs/packages/menue-plan-fable.md`, `docs/packages/tablet-konzept.md`.
+- Server-Nutzlasten der Knöpfe (`data-a`) und die Ids `bUni bBld bFac bRes #shop #msg #place` nicht ohne Not ändern, Tests hängen daran.
+
+## Tests
+
+- `npx vitest run` — Regeln, Preise, Bot, Tab-Rendern (schnell, vor jedem Push).
+- `npx tsc --noEmit` — ein alter Fehler in `test/instruments.test.ts` ist bekannt.
+- `npm run test:e2e` — zwei Browser gegen den laufenden Dev-Server (`npm run dev`). **Wrangler lädt neu und trennt alle Verbindungen, sobald sich eine Datei unter `src/` oder `public/` ändert; den Lauf darum gegen eine Kopie des Repos ohne laufende Bearbeitung fahren**, sonst scheitern Klicks scheinbar zufällig. Der Schritt „Befehl im Kampf kommt bei beiden an" hing bei Ben im Lauf auf einer Kopie; Bene prüft, ob er bei ihm läuft.
+- Bei Änderungen an der Oberfläche: echter Screenshot im Browser ansehen (1600x900), nicht nur den Text lesen.
