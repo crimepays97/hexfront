@@ -19,7 +19,7 @@ const run = (g: Game, seat: Team, ...actions: Action[]) => actions.reduce((s, a)
 /** Recruits n soldiers with `w` and deploys them in a column. */
 function deploy(g: Game, seat: Team, n: number, w: "ak" | "m16" = "ak"): Game {
   g = run(g, seat, { type: "recruit", n }, { type: "arm", w, n });
-  for (let i = 0; i < n; i++) g = run(g, seat, { type: "place", w, x: seat ? 1000 : 600, y: 200 + 40 * i });
+  for (let i = 0; i < n; i++) g = run(g, seat, { type: "place", w, x: seat ? 1800 : 600, y: 200 + 40 * i });
   return g;
 }
 
@@ -57,10 +57,10 @@ describe("rules", () => {
   it("only allows placing in the own half", () => {
     const g = run(started(), 0, { type: "recruit", n: 1 }, { type: "arm", w: "ak", n: 1 });
     const at = (x: number, y: number) => err(() => run(g, 0, { type: "place", w: "ak", x, y }));
-    expect(at(1000, 300)).toBe("half");
+    expect(at(1300, 300)).toBe("half");
     expect(at(10, 300)).toBe("near");
-    expect(at(200, 895)).toBe("field");
-    expect(at(200, 880)).toBeNull();
+    expect(at(200, 1345)).toBe("field");
+    expect(at(200, 1330)).toBeNull();
   });
 
   it("deploys a squad with one click", () => {

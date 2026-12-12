@@ -46,3 +46,11 @@
 - [ ] Hologramm, Tisch, Tablet vollstaendig sichtbar (Desktop 16:9, 4:3)
 - [ ] Handy: Fallback funktioniert
 - [ ] e2e gruen
+
+## Stand 12.12.2026 (Ausbau 3)
+
+- Feld 2400x1350 (vorher 1600x900), Kampfdauer 90 s; Einheiten behalten ihre Groesse (Ben: "Regeln anpassen").
+- Tisch, Tablets und Konsolen wachsen mit dem Feld (`FS = W/1600`); beide Tablets sitzen fest auf dem Tisch (kein Verschieben mehr).
+- Zweites Tablet (Rueckseite) und Stuhl des Gegners gegenueber; Kamera passt sich dem Tablet an (Tablet ca. 1/3 des Bildes).
+- Zoom ist jetzt eine Kamera-Linse (Fernglas): Kamera bleibt am Platz, weicher Zoom bis 1,8x, Ziehen lenkt den Blick; das Hologramm selbst zoomt nicht mehr.
+- Offen: einfache Gegner-Figur auf dem Stuhl (Ben: erstmal weglassen); staerkeres Hochschauen mit Tablet teils aus dem Bild.
