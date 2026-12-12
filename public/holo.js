@@ -67,6 +67,24 @@ const holoMat = (color, alpha = 1) => new THREE.ShaderMaterial({
   blending: THREE.AdditiveBlending,
   uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(color) }, uFlash: { value: 0 }, uAlpha: { value: alpha }, uPhase: { value: Math.random() * 6 } },
 });
+const SOLID_FRAG = `
+uniform float uTime; uniform vec3 uColor; uniform float uFlash; uniform float uAlpha; uniform float uPhase;
+varying vec3 vN; varying vec3 vV; varying float vY; varying vec2 vUv;
+void main(){
+  vec3 n = normalize(vN);
+  float diff = 0.32 + 0.68 * max(dot(n, normalize(vec3(0.45, 0.85, 0.35))), 0.0);
+  float fres = pow(1.0 - abs(dot(n, normalize(vV))), 2.5);
+  float scan = 0.93 + 0.07 * sin(vY * 90.0 - uTime * 3.0);
+  float flick = 0.97 + 0.03 * sin(uTime * 37.0 + uPhase);
+  vec3 col = (uColor * diff * 0.8 + uColor * fres * 0.7) * scan * flick + vec3(uFlash * 0.6);
+  gl_FragColor = vec4(col, uAlpha);
+}`;
+// Massiver Körper mit Holo-Anleihen (Randleuchten, Scanlinien): undurchsichtig, damit man nichts durchsieht.
+const solidMat = (color, alpha = 1) => new THREE.ShaderMaterial({
+  vertexShader: VERT, fragmentShader: SOLID_FRAG, transparent: true, depthWrite: true, side: THREE.FrontSide,
+  polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+  uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(color) }, uFlash: { value: 0 }, uAlpha: { value: alpha }, uPhase: { value: Math.random() * 6 } },
+});
 const lineMat = (color, op = 0.75) => new THREE.LineBasicMaterial({ color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false });
 const allHolo = []; // alle Materialien, die die Zeit brauchen
 const track = (m) => { allHolo.push(m); return m; };
@@ -178,7 +196,7 @@ const projMat = new THREE.MeshBasicMaterial({ color: 0xffffff, blending: THREE.A
 
 function makeUnit(kind, team, x, z, yaw, scale = 1) {
   const g = new THREE.Group();
-  const mat = track(holoMat(TEAM[team], 0.75)), lm = lineMat(TEAM[team], 0.7);
+  const mat = track(solidMat(TEAM[team])), lm = lineMat(TEAM_HI[team], 0.55);
   const info = UNIT_BUILDERS[kind](makeKit(g, mat, lm, US));
   const ring = new THREE.Mesh(new THREE.TorusGeometry(UNITS[kind].rad * US * 1.5, 0.025, 8, 36), mat);
   ring.rotation.x = Math.PI / 2; ring.position.y = 0.03;
@@ -204,8 +222,8 @@ function addBase(team, x, yaw, fx, fy, fz, compact, offsetZ = 0, parent = conten
   g.position.set(x, 0.02, offsetZ);
   g.rotation.y = yaw;
   parent.add(g);
-  const main = track(holoMat(TEAM[team], 0.4)), acc = track(holoMat(TEAM_HI[team], 0.55));
-  const r = buildBase(g, main, lineMat(TEAM[team], 0.7), acc, lineMat(TEAM_HI[team], 0.9), fx, fy, fz, compact);
+  const main = track(solidMat(TEAM[team])), acc = track(solidMat(TEAM_HI[team]));
+  const r = buildBase(g, main, lineMat(TEAM_HI[team], 0.5), acc, lineMat(0xffffff, 0.6), fx, fy, fz, compact);
   for (const s of r.spin) spins.push(s);
   return g;
 }
@@ -217,8 +235,8 @@ function modeKampf() {
   addBase(0, -3.85, Math.PI / 2, 0.0105, 0.0072, 0.0105, true);
   addBase(1, 3.85, -Math.PI / 2, 0.0105, 0.0072, 0.0105, true);
   for (const [k, x, z] of SLOTS) {
-    makeUnit(k, 0, x, z, Math.PI / 2, 0.68);
-    makeUnit(k, 1, -x, -z, -Math.PI / 2, 0.68);
+    makeUnit(k, 0, x, z, Math.PI / 2, 0.46);
+    makeUnit(k, 1, -x, -z, -Math.PI / 2, 0.46);
   }
   status();
 }
@@ -239,7 +257,7 @@ function shoot(a, b) {
 function updateCombat(dt) {
   for (const u of units) {
     u.mat.uniforms.uFlash.value = Math.max(0, u.mat.uniforms.uFlash.value - dt * 3);
-    u.lm.opacity = 0.7 * u.mat.uniforms.uAlpha.value;
+    u.lm.opacity = 0.55 * u.mat.uniforms.uAlpha.value;
     if (u.hp <= 0) {
       u.mat.uniforms.uAlpha.value = Math.max(0, u.mat.uniforms.uAlpha.value - dt * 1.3);
       u.g.position.y += dt * 0.5;
