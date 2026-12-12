@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="/tablet-battle.css">
 <link rel="stylesheet" href="/tablet-context.css">
 <link rel="stylesheet" href="/tablet-system.css">
+<link rel="stylesheet" href="/tablet-tabs.css">
 <style>
 :root{--bg:#f3f4f6;--fg:#111827;--card:#fff;--bd:#d1d5db;--ac:#2563eb;box-sizing:border-box}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f172a;--fg:#e5e7eb;--card:#1e293b;--bd:#334155;--ac:#60a5fa}}
@@ -22,108 +23,32 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 /* The HUD lies above the battlefield; only its boxes catch the pointer. */
 #hud{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:6px;pointer-events:none;padding:calc(env(safe-area-inset-top,0px) + 8px) 8px calc(env(safe-area-inset-bottom,0px) + 8px)}
 .panel{pointer-events:auto;max-width:100%;background:color-mix(in srgb,var(--bg) 82%,transparent);border:1px solid var(--bd);border-radius:8px;padding:6px 10px}
-h1{font-size:14px;margin:0 0 2px}
-#top{display:flex;gap:4px 16px;flex-wrap:wrap;font-weight:600}
 button{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:6px;padding:6px 10px;cursor:pointer}
 button:disabled{opacity:.45;cursor:default}
 button.sel{outline:2px solid var(--ac)}
-#center{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
-#center[hidden]{display:none}
-#go{pointer-events:auto;font:700 22px/1 'Courier New',ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;min-width:230px;padding:14px 34px;background:var(--ac);color:#fff;border:1px solid var(--ac);border-right:4px solid #1e3a8a;border-bottom:4px solid #1e3a8a;border-radius:0}
-#go:hover:not(:disabled){filter:brightness(1.12)}
-#go:active:not(:disabled){border-right-width:1px;border-bottom-width:1px;transform:translate(3px,3px)}
-#opp{pointer-events:none;font:700 15px 'Courier New',ui-monospace,monospace;padding:5px 14px;background:rgba(20,26,40,.88);border:1px solid #6f80a8;color:#ffe9a8;white-space:nowrap}
-#opp::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:#f59e0b;margin-right:8px;vertical-align:-1px;animation:opp-blink 1s steps(2,end) infinite}
-#opp.rdy{color:#bbf7d0;border-color:#22c55e}
-#opp.rdy::before{background:#22c55e;animation:none}
-#opp.off{color:#fecaca;border-color:#ef4444}
-#opp.off::before{background:#ef4444}
-@keyframes opp-blink{50%{opacity:.25}}
 #helpBtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;z-index:5;width:34px;height:34px;padding:0;border-radius:50%;font:700 18px/1 'Courier New',ui-monospace,monospace;background:rgba(20,26,40,.88);color:#e7d9b8;border:1px solid #6f80a8}
 #helpBtn:hover{background:#2a3350}
-#topP{max-width:calc(50% - 140px)}
-#gate{position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;background:rgba(3,6,10,.92)}
-#gate.open{display:flex}
-#gate .box{display:flex;flex-direction:column;align-items:center;gap:14px;padding:26px 30px;background:rgba(20,26,40,.96);border:1px solid #6f80a8;border-right:3px solid #3b4456;border-bottom:3px solid #3b4456}
-#gate .ft{font:700 clamp(22px,5vw,34px)/1 'Courier New',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#ffe9a8}
-#gate input{font:18px 'Courier New',ui-monospace,monospace;width:min(300px,70vw);padding:10px 12px;border:1px solid #6f80a8;background:#0e121b;color:#fff;text-align:center}
-#gate button{font:700 16px 'Courier New',ui-monospace,monospace;color:#141a28;background:#8798bf;border:1px solid #6f80a8;border-right:3px solid #3b4456;border-bottom:3px solid #3b4456;border-radius:0;padding:10px 22px}
-#gate button:hover:not(:disabled){background:#97a8cc}
 #help{display:block;position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 50px);z-index:4;max-width:min(560px,calc(100% - 16px));max-height:70vh;overflow:auto}
-#opp{font-weight:400;opacity:.8}
-#opp.off{color:#f59e0b;opacity:1;font-weight:600}
-#nm{font:inherit;width:9em;border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:6px;padding:5px 8px}
-#info{position:fixed;z-index:3;background:rgba(0,0,0,.68);color:#fff;border-radius:6px;padding:7px 9px;font-size:13px;line-height:1.35;white-space:nowrap}
-#info span{opacity:.75;margin-left:6px}
-#mod{position:fixed;z-index:4;width:min(430px,92vw);max-height:62vh;overflow:auto;box-sizing:border-box;background:rgba(3,14,22,.94);color:#9ff6ff;border:2px solid #2cc4e6;border-radius:6px;padding:8px 10px;font:13px/1.35 'Courier New',ui-monospace,monospace}
-#mod .row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:4px 0}
-#mod .ph{font-weight:700;text-transform:uppercase;padding:2px 24px 2px 0}
-#mod button{font:700 13px 'Courier New',ui-monospace,monospace;background:#0b2a38;border:1px solid #2cc4e6;color:#9ff6ff;padding:4px 8px;cursor:pointer}
-#mod button:disabled{opacity:.4;cursor:default}
-#mod button.sel{background:#2563eb}
-#mod button.x{position:absolute;top:4px;right:4px;padding:1px 7px}
-#mod .card button{display:flex;justify-content:space-between;width:100%;gap:8px}
-#mod small{display:block;opacity:.75;padding:1px 0 4px}
-#info table{border-collapse:collapse;margin-top:2px}
-#info td{padding:0 0 0 10px}
-#info td:first-child{padding:0;opacity:.75}
-#info button:disabled{opacity:.4}
-#info .row{padding:4px 0 0;max-width:320px;gap:4px;white-space:normal}
-#info .row span{margin:0}
-#info button{padding:3px 7px;background:#1e293b;border-color:#475569;color:#fff}
-#info button.sel{background:#2563eb;outline:0}
-#info button.sell{background:#7f1d1d;border-color:#b91c1c}
-#bn{position:fixed;left:0;right:0;top:34%;z-index:7;overflow:hidden;pointer-events:none}
-#bn .band{--ac:#e7d9b8;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px 10px;background:rgba(20,26,40,.9);border-top:1px solid #6f80a8;border-bottom:3px solid var(--ac);transform:translateX(-105%);animation:bn-run var(--d,1.5s) linear both}
-#bn .band.win{--ac:#3b82f6}
-#bn .band.loss{--ac:#ef4444}
-#bn .band.small{padding:7px 8px 6px}
-#bn .bt{font:700 clamp(26px,6vw,46px)/1 'Courier New',ui-monospace,monospace;color:#ffe9a8;text-transform:uppercase;text-shadow:0 3px 0 #000;animation:bn-track var(--d,1.5s) linear both}
-#bn .band.small .bt{font-size:clamp(18px,3.6vw,26px)}
-#bn .bs{font:14px 'Courier New',ui-monospace,monospace;color:#c7d0e4;min-height:1.2em}
-#bn .band.win .bt{color:#bcd6ff}
-#bn .band.loss .bt{color:#ffc4be}
-@keyframes bn-run{0%{transform:translateX(-105%);animation-timing-function:steps(6,end)}14%,84%{transform:translateX(0);animation-timing-function:steps(5,start)}100%{transform:translateX(105%)}}
-@keyframes bn-track{0%{letter-spacing:.7em;opacity:0}14%{letter-spacing:.7em;opacity:1;animation-timing-function:steps(6,end)}30%,100%{letter-spacing:.12em;opacity:1}}
-#fin{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(10,14,24,.55)}
-#fin .box{--ac:#e7d9b8;min-width:min(380px,86%);display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 26px 18px;background:rgba(20,26,40,.94);border:1px solid #6f80a8;border-right:3px solid var(--ac);border-bottom:3px solid var(--ac);animation:fin-in .5s steps(5,end) both}
-#fin .box.win{--ac:#3b82f6}
-#fin .box.loss{--ac:#ef4444}
-#fin .ft{font:700 clamp(30px,8vw,56px)/1 'Courier New',ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#ffe9a8;text-shadow:0 4px 0 #000;animation:fin-stamp .5s steps(4,end) .25s both}
-#fin .box.win .ft{color:#bcd6ff}
-#fin .box.loss .ft{color:#ffc4be}
-#fin .fs{font:14px 'Courier New',ui-monospace,monospace;color:#c7d0e4;text-align:center}
-#fin .fb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px}
-#fin .fb button{font:14px/1.2 'Courier New',ui-monospace,monospace;font-weight:700;color:#141a28;background:#8798bf;border:1px solid #6f80a8;border-right:3px solid #3b4456;border-bottom:3px solid #3b4456;border-radius:0;padding:9px 14px}
-#fin .fb button:hover{background:#97a8cc}
-#fin .fb button:active{background:#7c8db4;border-right-width:1px;border-bottom-width:1px;transform:translate(2px,2px)}
-@keyframes fin-in{from{opacity:0;transform:translateY(-24px)}to{opacity:1;transform:none}}
-@keyframes fin-stamp{from{opacity:0;transform:scale(1.7)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){#bn .band,#bn .bt{transform:none;letter-spacing:.12em;animation:bn-fade var(--d,1.5s) linear both}#fin .box,#fin .ft{animation:none}@keyframes bn-fade{0%,100%{opacity:0}12%,85%{opacity:1}}}
-@media (max-width:640px){#hud{font-size:13px}h1{display:none}#topP{max-width:calc(100% - 50px)}#center{top:calc(env(safe-area-inset-top,0px) + 66px)}#go{min-width:180px;font-size:18px;padding:11px 22px}button{padding:4px 7px}#tablet.flat{padding:8px 10px 10px;transform:perspective(900px) rotateX(10deg)!important}#shop.open{grid-template-columns:1fr}#dock button{padding:6px 8px;font-size:13px}#tbody{max-height:26vh}}
+/* Tablet screens (head, lobby, battle, context, system) carry their own styles in tablet-*.css. */
+@media (max-width:640px){#hud{font-size:13px}button{padding:4px 7px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
 <canvas id="cv" width="525" height="300"></canvas>
 <div id="hud">
-<div class="panel" id="topP"><h1 id="ttl">Hexfront – Irak 2003</h1><div id="top"></div></div>
-<div id="center"><button id="go">Bereit</button><div id="opp" class="wait"></div></div>
+<div id="tools" data-region="tools"></div>
 <button id="helpBtn" title="Hilfe">?</button>
 <div id="bottom">
-<div id="tablet" data-region="tablet">
-<div id="dock" data-region="tabs"><button id="bRes">Research</button><button id="bUni">Units</button><button id="bBld">Buildings</button><button id="bFac">Factory</button><button id="bSet">Settings</button></div>
-<div id="tbody" data-region="content"><div id="msg"></div><div id="shop"></div></div>
-<div id="controls" data-region="foot"><button id="undo" disabled>Rückgängig</button> <button id="redo" disabled>Wiederherstellen</button> <button id="skip" hidden>Überspringen</button> <button id="rep" hidden>Kampf wiederholen</button> <button id="inv">Einladungslink kopieren</button> <button id="find" hidden>Gegner suchen</button> <button id="sp">Tempo ×1</button> <button id="nw">Neues Spiel</button> <button id="sn">Ton: an</button></div>
+<div id="tablet" data-region="tablet" data-screen="lobby">
+<div id="thead" data-region="head"></div>
+<div id="dock" data-region="tabs"><button id="bUni">Units</button><button id="bBld">Motor pool</button><button id="bFac">Buildings</button><button id="bRes">Research</button><span id="dact"></span></div>
+<div id="tbody" data-region="content"><div id="shop"></div></div>
+<div id="tfoot" data-region="foot"></div>
 </div>
 </div>
 </div>
 <small id="help" class="panel" hidden></small>
-<div id="gate"><div class="box"><div class="ft" id="gateT">Wie heißt du?</div><input id="nm" maxlength="24" autocomplete="nickname" placeholder="Name"><button id="gateGo">Los geht’s</button></div></div>
-<div id="info" hidden></div>
-<div id="mod" hidden></div>
-<div id="bn" aria-live="polite"></div>
-<div id="fin" hidden><div class="box" role="dialog" aria-live="assertive"><div class="ft" id="finT"></div><div class="fs" id="finS"></div><div class="fb"><button id="finAgain"></button><button id="finX"></button></div></div></div>
 <script type="module" src="/tablet.js"></script>
 <script type="module" src="/game.js"></script>
 </body>
