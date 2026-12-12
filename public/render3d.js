@@ -316,17 +316,18 @@ export function createRenderer(cv) {
   const dyn = new THREE.Group();
   ZG.add(dyn);
   const unitMap = new Map();
-  // own workers: they stand in two lines behind the factory and hack at rocks
-  const crewGroup = new THREE.Group();
-  dyn.add(crewGroup);
-  function syncWorkers(n, me, t) {
-    while (crewGroup.children.length > n) crewGroup.remove(crewGroup.children[crewGroup.children.length - 1]);
-    while (crewGroup.children.length < n) crewGroup.add(buildWorker());
-    crewGroup.children.forEach((w, i) => {
-      const dist = 412 + (i % 2) * 48, off = 100 + Math.floor(i / 2) * 33; // behind the factory
-      w.scale.setScalar(USC * 3);
-      w.position.copy(f2w(me ? W + dist : -dist, H / 2 + (me ? -off : off)));
-      w.rotation.y = me ? 0 : -Math.PI; // facing away from the field
+  // workers of both teams: they stand in three lines behind the factory and hack at rocks
+  const crews = [new THREE.Group(), new THREE.Group()];
+  dyn.add(...crews);
+  function syncWorkers(team, n, t) {
+    const list = crews[team].children;
+    while (list.length > n) crews[team].remove(list[list.length - 1]);
+    while (list.length < n) crews[team].add(buildWorker());
+    list.forEach((w, i) => {
+      const dist = 404 + (i % 3) * 34, off = 100 + Math.floor(i / 3) * 32; // behind the factory
+      w.scale.setScalar(USC * 2.6);
+      w.position.copy(f2w(team ? W + dist : -dist, H / 2 + (team ? -off : off)));
+      w.rotation.y = team ? 0 : -Math.PI; // facing away from the field
       w.userData.arm.rotation.z = 0.35 + 0.95 * Math.abs(Math.sin(t / 260 + i * 1.7));
     });
   }
@@ -700,14 +701,15 @@ export function createRenderer(cv) {
       place();
     },
     frame(st) {
-      const { S, ME, L, ghost, ring, CR, WR, CP, PT, dt, workers = 0 } = st, now = performance.now(), t = now;
+      const { S, ME, L, ghost, ring, CR, WR, CP, PT, dt, workers = [0, 0] } = st, now = performance.now(), t = now;
       shake = st.shk;
       cam.yaw += (cam.yawT - cam.yaw) * 0.2;
       place();
       HOLO.uTime.value = now / 1000;
       for (const m of holo) m.uniforms.uTime.value = now / 1000;
       for (const o of baseSpins) o.rotation.y = -now * o.userData.rate;
-      syncWorkers(workers, ME, t);
+      syncWorkers(0, workers[0], t);
+      syncWorkers(1, workers[1], t);
       // units
       const seen = new Set();
       for (const u of L) {

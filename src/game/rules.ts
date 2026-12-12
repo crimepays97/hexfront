@@ -20,7 +20,7 @@ export const income = (rnd: number) => 750_000 + 250_000 * (rnd - 1);
 /** Workers earn money every round. */
 export const WORKER_COST = 100_000;
 export const WORKER_PAY = 30_000;
-export const MAX_WORKERS = 30;
+export const MAX_WORKERS = 50;
 /** Economy building (skill trees) and the air strike power-up. */
 export const ECO_COST = 500_000;
 export const STRIKE_COST = 500_000;
@@ -751,7 +751,8 @@ export function view(g: Game, seat: Team | null, now = Date.now()) {
     elapsed: g.phase === "bat" ? now - g.startAt : 0,
     winner: g.winner,
     last: g.last && { ...g.last, inc: seat === null ? income(g.last.rnd) : g.last.inc[seat] },
-    workers: seat === null ? 0 : g.workers[seat],
+    // Both teams' workers: how the enemy's economy grows is no secret.
+    workers: g.workers,
     eco: seat === null ? null : g.eco[seat],
     strike: seat === null ? null : g.strike[seat],
     nextIncome: seat === null ? 0 : earnings(g, seat, g.rnd),

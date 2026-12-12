@@ -69,6 +69,7 @@ Stand: 12.12.2026. Spiel „Hexfront“ (Auto-Battler für zwei Spieler), Cloudf
 - [x] Minigun-Panzer 40 % mehr HP; Infanterie 15 % weniger Reichweite, ohne Panzerbrechend 20 % Schaden an Panzerung.
 - [x] Arbeiter stehen hinter der Fabrik und hacken Steine.
 - [x] Fahrzeuge und Geschütze gibt es nur mit genug freien Soldaten, die sofort einsteigen.
+- [x] Bis zu 50 Arbeiter; die des Gegners sind jederzeit sichtbar.
 
 ## Offen
 
