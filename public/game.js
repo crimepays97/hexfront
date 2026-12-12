@@ -230,7 +230,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();R.zoomAt(e.clientX,e.clientY,
 cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const s=40;if(e.key==='ArrowLeft')R.orbit(R.cam.yawT-Math.PI/12,R.cam.tiltT);else if(e.key==='ArrowRight')R.orbit(R.cam.yawT+Math.PI/12,R.cam.tiltT);else if(e.key==='ArrowUp')R.orbit(R.cam.yawT,R.cam.tiltT+.1);else if(e.key==='ArrowDown')R.orbit(R.cam.yawT,R.cam.tiltT-.1);else return;e.preventDefault()});
 let ob=null,omv=0;cv.addEventListener('mousedown',e=>{if(e.button===2){ob={x:e.clientX,y:e.clientY,yw:R.cam.yawT,tl:R.cam.tiltT};omv=0}});
-addEventListener('mousemove',e=>{if(!ob)return;const dx=e.clientX-ob.x,dy=e.clientY-ob.y;if(Math.abs(dx)+Math.abs(dy)>4)omv=1;if(omv)R.orbit(ob.yw+dx*.008,ob.tl-dy*.006)});
+addEventListener('mousemove',e=>{if(!ob)return;const dx=e.clientX-ob.x,dy=e.clientY-ob.y;if(Math.abs(dx)+Math.abs(dy)>4)omv=1;if(omv)R.orbit(ob.yw-dx*.008,ob.tl+dy*.006)});
 addEventListener('mouseup',()=>{ob=null});
 cv.oncontextmenu=e=>{e.preventDefault();if(!omv&&!TP.size){S.sel=null;S.info=null;ui()}};
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.ctrlKey||e.metaKey)return;const k=e.key.toLowerCase();if(k==='q')R.orbit(R.cam.yawT-Math.PI/12,R.cam.tiltT);else if(k==='e')R.orbit(R.cam.yawT+Math.PI/12,R.cam.tiltT);else if(k==='r')R.orbit(R.cam.yawT,R.cam.tiltT+.1);else if(k==='f')R.orbit(R.cam.yawT,R.cam.tiltT-.1)});
@@ -245,7 +245,7 @@ function gesture(){const p=[...TP.values()];return p.length<2?{n:1,x:p[0].x,y:p[
 cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;cv.setPointerCapture(e.pointerId);TP.set(e.pointerId,canvasPt(e));TG={...gesture(),moved:TP.size>1};[S.mx,S.my]=TP.size===1?pos(e):[-1,-1]});
 cv.addEventListener('pointermove',e=>{if(!TP.has(e.pointerId))return;TP.set(e.pointerId,canvasPt(e));const g=gesture(),dx=g.x-TG.x,dy=g.y-TG.y;
 if(!TG.moved&&Math.hypot(dx,dy)<12)return;S.mx=S.my=-1;
-if(g.n===1){R.orbit(R.cam.yawT+dx*.008,R.cam.tiltT-dy*.006)}else if(TG.n===2){R.zoomAt(g.x,g.y,g.d/TG.d);let da=g.a-TG.a;da=Math.atan2(Math.sin(da),Math.cos(da));R.cam.yawT+=da;R.cam.yaw+=da;R.orbit(R.cam.yawT,R.cam.tiltT-dy*.006)}
+if(g.n===1){R.orbit(R.cam.yawT-dx*.008,R.cam.tiltT+dy*.006)}else if(TG.n===2){R.zoomAt(g.x,g.y,g.d/TG.d);let da=g.a-TG.a;da=Math.atan2(Math.sin(da),Math.cos(da));R.cam.yawT+=da;R.cam.yaw+=da;R.orbit(R.cam.yawT,R.cam.tiltT+dy*.006)}
 TG={...g,moved:true}});
 function touchEnd(e){if(!TP.delete(e.pointerId))return;if(!TG.moved&&e.type==='pointerup')tap(e);NOCLICK=performance.now()+600;S.mx=S.my=-1;if(TP.size)TG={...gesture(),moved:true}}
 cv.addEventListener('pointerup',touchEnd);cv.addEventListener('pointercancel',touchEnd);
