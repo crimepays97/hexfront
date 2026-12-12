@@ -67,13 +67,11 @@ async function place(page, x, y) {
   await order(page, "bArm", { type: "arm", w: "ak", n: 1 });
   await clickField(page, x, y); // arming puts the soldier on the cursor
 }
-/** Buys a machine, mans it with fresh recruits and sends it to (x, y). */
+/** Buys a machine for fresh recruits and sends it to (x, y). */
 async function machine(page, t, crew, x, y) {
   for (let i = 0; i < crew; i++) await order(page, "bUni", { type: "recruit", n: 1 });
-  await order(page, "bBld", { type: "buy", t });
-  const id = await page.evaluate(() => window.hexfront.view.base.filter((u) => u.t !== "sol").at(-1).id);
-  await order(page, "bBld", { type: "man", id });
-  await clickField(page, x, y); // manning puts the machine on the cursor
+  await order(page, "bBld", { type: "buy", t }); // the recruits board at once
+  await clickField(page, x, y); // and the machine is on the cursor
 }
 /** Survivors the browser's own simulation computes for the last battle. */
 const resimulate = (page) =>
@@ -357,7 +355,13 @@ try {
   await sa.click(`#mod [data-a='${JSON.stringify({ type: "strike" })}']`);
   await until(sa, () => window.hexfront.state.sel?.key === "strike");
   await clickAt(sa, 1800, 400);
-  await until(sa, () => window.hexfront.view.strike?.x > 0);
+  try {
+    await sa.waitForFunction(() => window.hexfront.view.strike?.x > 0, null, { timeout: 15_000 });
+  } catch (e) {
+    console.log(errors, await sa.evaluate(() => ({ sel: window.hexfront.state.sel, strike: window.hexfront.view.strike, msg: document.querySelector('#msg').textContent, mod: document.querySelector('#mod').hidden, at: window.hexfront.screen(1800, 400), sc: [...document.querySelectorAll('*')].filter((e) => e.scrollTop || e.scrollLeft).map((e) => [e.tagName, e.id, e.className, e.scrollTop, e.scrollLeft]), win: scrollY, tab: (() => { const r = document.querySelector('#tablet').getBoundingClientRect(); return [r.top, r.bottom, r.height]; })() })));
+    await sa.screenshot({ path: 'test-results/fail.png' });
+    throw e;
+  }
   assert.equal((await state(sb)).strike, null, "the strike stays secret");
   await order(sa, "bUni", { type: "recruit", n: 1 });
   await order(sa, "bArm", { type: "weapons", w: "sg", n: 1 });

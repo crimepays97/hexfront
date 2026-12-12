@@ -119,12 +119,14 @@ function send(m){if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}
 function act(action){
 if(action.type==='recruit'){au();action.n===1?fanfare():drumroll()}
 if(action.type==='strike')PEND={a:action};
+if(action.type==='buy')PEND={a:action,before:new Set((SV?.base||[]).map(u=>u.id))};
 if(action.type==='arm'||action.type==='man'||action.type==='armAll')PEND={a:action,before:new Set((SV?.base||[]).filter(u=>action.type==='man'?u.t==='sol'||u.id!==action.id:!u.w).map(u=>u.id))};
 send({type:'action',action})}
 // Arming soldiers or crewing a machine skips straight to placing the unit.
 function autoSelect(v){const p=PEND;if(!p)return;const base=v.base||[];
 if(p.a.type==='strike'){if(v.strike){PEND=null;aim()}return}
-if(p.a.type==='man'){const veh=base.find(u=>u.id===p.a.id);if(!veh||veh.at!=='base'||!base.some(u=>u.at==='crew'&&u.veh===veh.id))return;PEND=null;S.sel={key:'v'+veh.id,t:veh.t,id:veh.id};S.info=null;return}
+if(p.a.type==='buy'){const veh=base.find(u=>u.t===p.a.t&&u.at==='base'&&!p.before.has(u.id));if(!veh)return;PEND=null;S.sel={key:'v'+veh.id,t:veh.t,id:veh.id};S.info=null;return}
+if(p.a.type==='man'){const veh=base.find(u=>u.id===p.a.id);if(veh&&veh.at!=='base'){PEND=null;return}if(!veh||!base.some(u=>u.at==='crew'&&u.veh===veh.id))return;PEND=null;S.sel={key:'v'+veh.id,t:veh.t,id:veh.id};S.info=null;return}
 let armed=base.filter(u=>u.at==='base'&&u.t==='sol'&&u.w&&(p.a.w===undefined||u.w===p.a.w)&&(p.a.id!==undefined?u.id===p.a.id:p.before.has(u.id)));if(!armed.length)return;PEND=null;const w=armed[0].w;armed=armed.filter(u=>u.w===w); // "arm everyone" may hand out several kinds
 S.info=null; // the box would be in the way of placing
 S.sel=armed.length===1?{key:'s'+armed[0].id,t:'sol',w,id:armed[0].id}:{key:w+'x'+Math.min(5,armed.length),t:'sol',w,n:Math.min(5,armed.length)}}
@@ -216,7 +218,7 @@ for(const [b,p] of [['bUni','uni'],['bRes','res'],['bBld','bld'],['bFac','fac'],
 // the four desk keys: states from instruments.js, shown on the table (R.setInstruments) and, in flat mode, in the foot of the tablet
 const oppOn=!(SV&&SV.online&&SV.online[OPP()]===false);
 const SPD=speedKeyState({seat:SEAT,ph:REPLAY?'wait':S.ph,votes:SV?SV.speedVotes||0:0,mine:MYSPD});
-KEYST={ready:readyKeyState({seat:SEAT,ph:S.ph,ready:!!S.ready[ME],oppReady:!!S.ready[OPP()],oppOnline:oppOn,units:(S.ros[ME]||[]).length}),speed:SPD.state,undo:undoKeyState({seat:SEAT,ph:S.ph,canUndo:!!(SV&&SV.canUndo),ready:!!S.ready[ME]}),new:newGameKeyState({seat:SEAT,ph:S.ph})};
+KEYST={ready:readyKeyState({seat:SEAT,ph:S.ph,ready:!!S.ready[ME],oppReady:!!S.ready[OPP()],oppOnline:oppOn,units:(S.ros[ME]||[]).filter(u=>!u.empty).length}),speed:SPD.state,undo:undoKeyState({seat:SEAT,ph:S.ph,canUndo:!!(SV&&SV.canUndo),ready:!!S.ready[ME]}),new:newGameKeyState({seat:SEAT,ph:S.ph})};
 if(R.setInstruments)R.setInstruments({money:SEAT===null?null:S.sup,keys:{...KEYST},speedLabel:SPD.label,lang:LANG});
 $('sp').hidden=!REPLAY;$('sp').textContent=tr('sp')+' ×'+(LIVE?1:S.spd);$('sp').disabled=!!LIVE;
 $('skip').hidden=S.ph!=='bat';$('rep').hidden=!((S.ph==='dep'||S.ph==='over')&&SV&&SV.replay);
@@ -326,7 +328,7 @@ if(ov.width!==Math.round(w*d)||ov.height!==Math.round(h*d)){ov.width=Math.round(
 ox.setTransform(d,0,0,d,0,0);ox.clearRect(0,0,w,h);if(S.ph!=='bat'&&S.ph!=='dep')return;
 if(S.ph==='dep'&&SEAT!==null){const set=SV?.strike;if(set&&set.x!==undefined)strikeRing(set.x,set.y);if(S.sel&&S.sel.key==='strike'&&enemyHalf(S.mx)&&S.mx<=W&&S.my>=0&&S.my<=H)strikeRing(S.mx,S.my)}const z=.42*R.cam.zs*R.unitScale;
 ox.font=`bold ${Math.max(9,Math.round(20*z))}px 'Courier New',monospace`;ox.textBaseline='middle'; // small life bars, they grow a little with the lens zoom
-for(const u of L){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?44:22),f=Math.max(0,S.ph==='bat'?u.hp/u.mh:u.hp??1);ox.fillStyle='#111';ox.fillRect(p[0]-14*z,p[1],28*z,5*z);ox.fillStyle=u.team===ME?'#3b82f6':'#ef4444';ox.fillRect(p[0]-14*z,p[1],28*z*f,5*z);
+for(const u of L){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?44:22),f=Math.max(0,S.ph==='bat'?u.hp/u.mh:u.hp??1);ox.fillStyle='#111';ox.fillRect(p[0]-14*z,p[1],28*z,5*z);ox.fillStyle=u.empty?'#9ca3af':u.team===ME?'#3b82f6':'#ef4444';ox.fillRect(p[0]-14*z,p[1],28*z*f,5*z);
 // research level I-III; the enemy's is only known from battles
 const lv=S.ph==='bat'||u.team===ME?S.lv:SV?.replay?.lv;if(lv&&lv[u.team]){const t=ROMAN[Math.min(3,lv[u.team][u.t])],x=p[0]+14*z+2;ox.lineWidth=3;ox.strokeStyle='#000';ox.strokeText(t,x,p[1]+2.5*z);ox.fillStyle='#fff';ox.fillText(t,x,p[1]+2.5*z)}}}
 function pos(e){return R.pick(e.clientX,e.clientY)||[-1,-1]}
@@ -398,4 +400,4 @@ window.hexfront={get yard(){return yardUnits()},get banners(){return BLOG},get s
 key:(name='ready')=>({state:KEYST[name],screen:R.keyScreen?R.keyScreen(name):null,flat:isFlat()}),keys:()=>({...KEYST})};
 let LT=performance.now();
 (function loop(){advance();const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;try{const Lu=units(),iu=S.info===null?null:Lu.find(u=>u.id===S.info),show=S.ph==='dep'&&S.sel&&S.sel.key!=='strike'&&SEAT!==null&&!S.ready[ME]&&ownHalf(S.mx)&&S.my>=0&&S.my<=H;
-YARD.step(dt,now);R.frame({S,ME,L:[...fieldUnits(),...yardUnits(),...hulks()],CR,WR,CP,PT,dt,shk:SHK,ring:iu&&!iu.yard?{x:iu.x,y:iu.y,r:statsOf(iu.t,iu.w).r}:null,ghost:show?{t:S.sel.t,w:S.sel.w,x:S.mx,y:S.my,team:ME}:null});bars(fieldUnits());if(S.info!==null)info()}catch(err){console.error(err)}SHK=SHK>.2?SHK*.86:0;requestAnimationFrame(loop)})();
+YARD.step(dt,now);R.frame({S,ME,workers:SEAT===null?0:SV?.workers||0,L:[...fieldUnits(),...yardUnits(),...hulks()],CR,WR,CP,PT,dt,shk:SHK,ring:iu&&!iu.yard?{x:iu.x,y:iu.y,r:statsOf(iu.t,iu.w).r}:null,ghost:show?{t:S.sel.t,w:S.sel.w,x:S.mx,y:S.my,team:ME}:null});bars(fieldUnits());if(S.info!==null)info()}catch(err){console.error(err)}SHK=SHK>.2?SHK*.86:0;requestAnimationFrame(loop)})();

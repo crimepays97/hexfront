@@ -10,7 +10,7 @@ export const TEXT = {
     recruit: 'Rekrutierung', soldier: 'Soldat', armoury: 'Waffenkammer', yard: 'Hof der Basis', noGun: 'Unbewaffnet', deploy: 'Aufs Feld', squad: '5er-Trupp', dismiss: '1 entlassen', sellOne: '1 verkaufen',
     buy: 'Kaufen', pool: 'In der Basis', empty: 'Noch nichts gekauft.', man: 'Besetzen', unman: 'Aussteigen', repair: 'Reparieren', repairAll: 'Alles reparieren', retreat: 'Rückzug ab', retreatAll: 'Rückzug für alle ab', off: 'Aus', recall: 'Zurück in die Basis',
     weapon: 'Waffe', crewL: 'Besatzung', range: 'Reichweite', armorL: 'Panzerung', armored: 'gepanzert',
-    help: 'Basis: Unter „Rekrutieren“ Soldaten und Arbeiter anwerben, unter „Waffen“ bewaffnen, im „Fuhrpark“ Geräte kaufen und besetzen (Panzer 3, Hubschrauber 2, Flugabwehr 2, Artillerie 3, MG-Nest 2, Minigun-Panzer 2). Ein Luftschlag wird in der Kaserne gekauft und in der gegnerischen Hälfte gesetzt. Besatzungen sind unbewaffnet. Im Kampf kannst du eine angeklickte Einheit zurückziehen (mit Fahrzeug) oder evakuieren (Fahrzeug bleibt zurück). Wer bewaffnet oder ein Gerät besetzt, hat die Einheit gleich am Mauszeiger: in deine blaue Hälfte klicken. Soldaten im Hof und Geräte auf dem Parkplatz kannst du anklicken, benennen, ausrüsten und platzieren. Unter 10 % HP brennt ein Fahrzeug und die Besatzung steigt aus. Wer die Basis erreicht, ist sicher. Schäden bleiben, bis du reparierst. Strg+Z / Strg+Y = rückgängig / wiederherstellen.<br>Kamera: rechte Maustaste waagerecht ziehen oder Q/E = Hologramm drehen.',
+    help: 'Basis: Unter „Rekrutieren“ Soldaten und Arbeiter anwerben, unter „Waffen“ bewaffnen, im „Fuhrpark“ Geräte kaufen; nötig sind genug unbewaffnete Soldaten, die sofort einsteigen (Panzer 3, Hubschrauber 2, Flugabwehr 2, Artillerie 3, MG-Nest 2, Minigun-Panzer 2). Ein Luftschlag wird in der Kaserne gekauft und in der gegnerischen Hälfte gesetzt. Besatzungen sind unbewaffnet. Im Kampf kannst du eine angeklickte Einheit zurückziehen (mit Fahrzeug) oder evakuieren (das Gerät bleibt stehen und kann in der nächsten Runde neu besetzt werden, wenn es nicht zerstört wird; das MG-Nest kann nur evakuiert werden). Wer bewaffnet oder ein Gerät besetzt, hat die Einheit gleich am Mauszeiger: in deine blaue Hälfte klicken. Soldaten im Hof und Geräte auf dem Parkplatz kannst du anklicken, benennen, ausrüsten und platzieren. Unter 10 % HP brennt ein Fahrzeug und die Besatzung steigt aus. Wer die Basis erreicht, ist sicher. Schäden bleiben, bis du reparierst. Strg+Z / Strg+Y = rückgängig / wiederherstellen.<br>Kamera: rechte Maustaste waagerecht ziehen oder Q/E = Hologramm drehen.',
     u: { sol: ['Soldat', 'Braucht eine Waffe oder besetzt ein Gerät'], kol: ['Kampfpanzer', '3 Mann · gepanzert, nur Boden'], mor: ['Artillerie', '3 Mann · sehr weit, Flächenschaden'], dro: ['Hubschrauber', '2 Mann · fliegt, schnell'], flak: ['Flugabwehr', '2 Mann · nur Luftziele, gepanzert'], mg: ['MG-Nest', '2 Mann · gegen Infanterie, schwach gegen Panzerung'] },
   },
   en: {
@@ -20,7 +20,7 @@ export const TEXT = {
     recruit: 'Recruiting', soldier: 'Soldier', armoury: 'Armoury', yard: 'Base yard', noGun: 'Unarmed', deploy: 'Deploy', squad: 'Squad of 5', dismiss: 'Dismiss 1', sellOne: 'Sell 1',
     buy: 'Buy', pool: 'In the base', empty: 'Nothing bought yet.', man: 'Man', unman: 'Disembark', repair: 'Repair', repairAll: 'Repair all', retreat: 'Retreat at', retreatAll: 'All retreat at', off: 'Off', recall: 'Back to base',
     weapon: 'Weapon', crewL: 'Crew', range: 'Range', armorL: 'Armor', armored: 'armored',
-    help: 'Base: recruit soldiers and workers under “Recruit”, arm them under “Armoury”, buy and crew machines in the “Motor pool” (tank 3, helicopter 2, anti-air 2, artillery 3, MG nest 2, minigun tank 2). An air strike is bought at the barracks and aimed at the enemy half. Crews are unarmed. During battle, click a unit to retreat it (with its machine) or evacuate it (the machine is left behind). Arming soldiers or crewing a machine puts the unit on your cursor: click in your blue half. Click soldiers in the yard and machines in the parking area to name, equip and place them. Below 10 % HP a vehicle burns and its crew gets out. Whoever reaches the base is safe. Damage stays until you repair it. Ctrl+Z / Ctrl+Y = undo / redo.<br>Camera: drag sideways with the right button or Q/E = turn the hologram.',
+    help: 'Base: recruit soldiers and workers under “Recruit”, arm them under “Armoury”, buy machines in the “Motor pool” (you need enough unarmed soldiers, they board at once) (tank 3, helicopter 2, anti-air 2, artillery 3, MG nest 2, minigun tank 2). An air strike is bought at the barracks and aimed at the enemy half. Crews are unarmed. During battle, click a unit to retreat it (with its machine) or evacuate it (the machine stays where it is and can be crewed again next round unless destroyed; the MG nest can only be evacuated). Arming soldiers or crewing a machine puts the unit on your cursor: click in your blue half. Click soldiers in the yard and machines in the parking area to name, equip and place them. Below 10 % HP a vehicle burns and its crew gets out. Whoever reaches the base is safe. Damage stays until you repair it. Ctrl+Z / Ctrl+Y = undo / redo.<br>Camera: drag sideways with the right button or Q/E = turn the hologram.',
     u: { sol: ['Soldier', 'Needs a weapon or crews a machine'], kol: ['Battle tank', 'Crew 3 · armored, ground only'], mor: ['Artillery', 'Crew 3 · very long range, area damage'], dro: ['Helicopter', 'Crew 2 · flies, fast'], flak: ['Anti-air gun', 'Crew 2 · air only, armored'], mg: ['MG nest', 'Crew 2 · against infantry, weak against armor'] },
   },
   zh: {
@@ -30,7 +30,7 @@ export const TEXT = {
     recruit: '招募', soldier: '士兵', armoury: '军械库', yard: '基地院子', noGun: '无武器', deploy: '部署', squad: '5人小队', dismiss: '遣散1人', sellOne: '出售1人',
     buy: '购买', pool: '基地内', empty: '尚未购买。', man: '登车', unman: '下车', repair: '修理', repairAll: '全部修理', retreat: '撤退阈值', retreatAll: '全体撤退阈值', off: '关', recall: '返回基地',
     weapon: '武器', crewL: '乘员', range: '射程', armorL: '装甲', armored: '有装甲',
-    help: '基地：在“招募”页招募士兵和工人，在“军械库”页武装士兵，在“车场”购买装备并配备乘员（坦克3、直升机2、防空炮2、火炮3、机枪阵地2）。乘员没有武器。战斗中点击单位可让其撤退（连同车辆）或弃车（车辆留下）。发放武器或配备乘员后，单位会直接跟随鼠标：点击你的蓝色半场即可部署。点击院子里的士兵和停车场的装备可以命名、装备和部署。生命低于10%的车辆会起火，乘员下车。到达基地即安全。损伤需付费修理。Ctrl+Z / Ctrl+Y = 撤销 / 重做。<br>镜头：按住右键左右拖动或 Q/E 旋转全息图。',
+    help: '基地：在“招募”页招募士兵和工人，在“军械库”页武装士兵，在“车场”购买装备（需要足够的无武器士兵，他们立即登车）（坦克3、直升机2、防空炮2、火炮3、机枪阵地2）。乘员没有武器。战斗中点击单位可让其撤退（连同车辆）或弃车（车辆留在原地，若未被摧毁，下回合可重新配员；机枪阵地只能弃置）。发放武器或配备乘员后，单位会直接跟随鼠标：点击你的蓝色半场即可部署。点击院子里的士兵和停车场的装备可以命名、装备和部署。生命低于10%的车辆会起火，乘员下车。到达基地即安全。损伤需付费修理。Ctrl+Z / Ctrl+Y = 撤销 / 重做。<br>镜头：按住右键左右拖动或 Q/E 旋转全息图。',
     u: { sol: ['士兵', '需要武器或担任乘员'], kol: ['主战坦克', '3人 · 有装甲，只打地面'], mor: ['火炮', '3人 · 射程极远，范围伤害'], dro: ['直升机', '2人 · 飞行，速度快'], flak: ['防空炮', '2人 · 只打空中，有装甲'], mg: ['机枪阵地', '2人 · 克制步兵，打装甲很弱'] },
   },
 };
@@ -65,6 +65,12 @@ const MORE = {
     trees: [['资金', ['战争债券|收入+10%', '油井|工人收入更高', '黑市|出售价格更高']], ['生产', ['流水线|兵工厂产能+50%', '精益生产|运营费减半', '坦克厂|车辆更便宜']], ['战术', ['侦察|查看敌方基地', '军医|战后治疗士兵', '双重打击|第二次空袭']]],
   },
 };
+MORE.de.abandonedL = 'Verlassen';
+TEXT.de.needMen = (n) => `braucht ${n} unbewaffnete Soldaten`;
+TEXT.en.needMen = (n) => `needs ${n} unarmed soldiers`;
+TEXT.zh.needMen = (n) => `需要 ${n} 名无武器士兵`;
+MORE.en.abandonedL = 'Abandoned';
+MORE.zh.abandonedL = '已弃置';
 for (const l of Object.keys(TEXT)) {
   const { mini, ...rest } = MORE[l];
   Object.assign(TEXT[l], rest);
@@ -205,21 +211,21 @@ export function fleetTab(c) {
   const page = Math.min(PAGE.n ?? Math.max(0, Math.floor(idx / SLOTS)), pages - 1);
   const items = [['buy', L.buy], ...pool.slice(page * SLOTS, page * SLOTS + SLOTS).map((v) => { const k = pool.filter((w) => w.t === v.t).findIndex((w) => w.id === v.id) + 1; return [`v${v.id}`, `${L.u[v.t][0]}${k > 1 ? ' ' + k : ''}`, v.hp < 0.995 ? `${Math.round(v.hp * 100)}%` : '']; })];
   const tail = pages > 1 ? `<button data-cat="bld:page" class="cat pg"><span>${L.pageL}</span><i>${page + 1}/${pages}</i></button>` : (pool.length ? '' : `<small class="dim">${L.empty}</small>`);
+  const freeMen = base.filter((u) => u.t === 'sol' && u.at === 'base' && !u.w).length;
   let pane;
   if (cur === 'buy') {
-    pane = Object.keys(UNITS).filter((t) => t !== 'sol').map((t) => li({ type: 'buy', t }, L.u[t][0], L.u[t][1], money(UNITS[t].c, c.lang), dep && sup >= UNITS[t].c)).join('');
+    pane = `<div class="hint">${L.yardCount}: ${freeMen}</div>` + Object.keys(UNITS).filter((t) => t !== 'sol').map((t) => li({ type: 'buy', t }, L.u[t][0], freeMen >= UNITS[t].crew ? L.u[t][1] : L.needMen(UNITS[t].crew), money(UNITS[t].c, c.lang), dep && sup >= UNITS[t].c && freeMen >= UNITS[t].crew)).join('');
   } else {
     const v = pool[idx];
     const crew = base.filter((u) => u.at === 'crew' && u.veh === v.id);
     const size = UNITS[v.t].crew;
     const cost = repairCost([v, ...crew]);
-    const freeMen = base.filter((u) => u.t === 'sol' && u.at === 'base' && !u.w).length;
     pane = `<div class="info"><b>${L.u[v.t][0]}</b><span>${Math.round(v.hp * 100)} % · ${L.crewL} ${crew.length}/${size}</span></div>` +
       row(btn('data-s', { key: `v${v.id}`, t: v.t, id: v.id }, L.deploy, dep && crew.length >= size, c.sel?.id === v.id ? 'sel' : '') +
         (crew.length < size ? btn('data-a', { type: 'man', id: v.id }, L.man, dep && freeMen >= size - crew.length) : btn('data-a', { type: 'unman', id: v.id }, L.unman, dep)) +
         btn('data-a', { type: 'repair', id: v.id }, `${L.repair}${cost ? ` · ${money(cost, c.lang)}` : ''}`, dep && cost > 0 && sup >= cost)) +
       row(btn('data-a', { type: 'sell', id: v.id }, `${L.sell} +${money(Math.round(v.hp * UNITS[v.t].c), c.lang)}`, dep)) +
-      row(retreatRow(c, v.id, v.ret, L.retreat));
+      (UNITS[v.t].immobile ? '' : row(retreatRow(c, v.id, v.ret, L.retreat)));
   }
   return tab2('bld', items, cur, pane, tail);
 }
@@ -318,10 +324,9 @@ function yardActions(c, u, o) {
     if (u.w) h += row(btn('data-a', { type: 'disarm', id: u.id }, L.disarm, dep) + `<span>${L.placeHint}</span>`);
   } else {
     const size = UNITS[u.t].crew;
-    const free = base.filter((s) => s.t === 'sol' && s.at === 'base' && !s.w).length;
     const have = u.crew.length;
-    h += row(`<span>${L.crewL} ${have}/${size}</span>` + (have < size ? btn('data-a', { type: 'man', id: u.id }, L.man, dep && free >= size - have) : btn('data-a', { type: 'unman', id: u.id }, L.unman, dep)));
-    h += row(retreatRow(c, u.id, u.ret || 0, L.retreat));
+    h += row(`<span>${L.crewL} ${have}/${size}</span>`);
+    if (!UNITS[u.t].immobile) h += row(retreatRow(c, u.id, u.ret || 0, L.retreat));
     if (have >= size) h += row(`<span>${L.placeHint}</span>`);
   }
   return h + row((cost ? btn('data-a', { type: 'repair', id: u.id }, `${L.repair} · ${money(cost, c.lang)}`, dep && sup >= cost) : '') +
@@ -345,10 +350,11 @@ export function unitInfo(c, u, o) {
   if (u.t === 'sol') rows.push([L.weapon, u.w ? gunName(L, u.w) : L.noGun]);
   if (d.d) rows.push([L.atk, num(d.d * f)], [L.rate, `${num(1 / d.cd)} /s`], [L.range, num(d.r)]);
   if (d.sp) rows.push([L.splash, `${d.sp} (100 %) · ${d.spl} (${d.splF * 100} %)`]);
+  if (u.empty) rows.unshift([L.crewL, L.abandonedL]);
   if (d.d) rows.push([L.tg, d.aa ? L.air : d.noAir ? L.ground : `${L.ground} + ${L.air}`]);
   if (d.armor) rows.push([L.armorL, L.armored]);
   const [speed, retreating] = speeds(d);
-  rows.push([L.speed, num(speed)], [L.rspeed, num(retreating)]);
+  if (!d.immobile) rows.push([L.speed, num(speed)], [L.rspeed, num(retreating)]);
   if (u.crew?.length) rows.push([L.crewL, num(u.crew.length)]);
   const html = `<b>${o.name ? `${esc(o.name)} · ` : ''}${L.u[u.t][0]}</b> <span>${L.lvl} ${o.lv}</span><table>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>`;
   let actions = '';
@@ -356,12 +362,19 @@ export function unitInfo(c, u, o) {
     actions = yardActions(c, u, o);
   } else if (o.order) {
     const out = u.burn !== undefined || u.evac !== undefined;
-    actions = row(btn('data-a', { type: 'command', id: u.id, c: 'retreat' }, L.pull, !u.flee && !out) +
+    actions = u.empty ? '' : row((d.immobile ? '' : btn('data-a', { type: 'command', id: u.id, c: 'retreat' }, L.pull, !u.flee && !out)) +
       (u.t === 'sol' ? '' : btn('data-a', { type: 'command', id: u.id, c: 'evac' }, L.evac, !out, 'sell')));
+  } else if (o.own && u.empty) {
+    // left behind: fresh men get it going again, where it stands
+    const size = UNITS[u.t].crew;
+    const free = c.base.filter((s) => s.t === 'sol' && s.at === 'base' && !s.w).length;
+    const cost = repairCost([u]);
+    actions = row(btn('data-a', { type: 'man', id: u.id }, `${L.man} (${size})`, free >= size) +
+      (cost ? btn('data-a', { type: 'repair', id: u.id }, `${L.repair} · ${money(cost, c.lang)}`, c.sup >= cost) : ''));
   } else if (o.own) {
     const cost = repairCost([u]);
     const value = Math.round((u.hp ?? 1) * UNITS[u.t].c);
-    actions = row(retreatRow(c, u.id, u.ret || 0, L.retreat)) +
+    actions = (d.immobile ? '' : row(retreatRow(c, u.id, u.ret || 0, L.retreat))) +
       row(btn('data-a', { type: 'recall', id: u.id }, L.recall) +
         (cost ? btn('data-a', { type: 'repair', id: u.id }, `${L.repair} · ${money(cost, c.lang)}`, c.sup >= cost) : '') +
         btn('data-a', { type: 'sell', id: u.id }, `${L.sell} +${money(value, c.lang)}`, true, 'sell'));

@@ -8,6 +8,7 @@ export interface UnitType {
   cd: number;
   r: number;
   crew?: number;
+  immobile?: number;
 }
 export const UNITS: Record<string, UnitType>;
 export const WEAPONS: Record<string, { c: number; make: number; d: number; r: number; cd: number }>;
@@ -34,8 +35,10 @@ export interface SimInput extends SimCrew {
   y: number;
   ret?: number;
   crew?: SimCrew[];
+  empty?: boolean;
 }
 export interface SimUnit {
+  empty: boolean;
   id: number;
   t: string;
   team: number;
@@ -60,6 +63,7 @@ export interface Survivor {
   id: number;
   hp: number;
   field: boolean;
+  empty?: boolean;
 }
 export interface Command {
   tick: number;

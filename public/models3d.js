@@ -135,6 +135,20 @@ export function buildUnit(k, en, ghost = false, armed = true) {
   return { group: g, dyn };
 }
 
+// A worker with a yellow helmet, the rock in front of them and a pickaxe that swings (arm.rotation.z).
+export function buildWorker() {
+  const g = new THREE.Group(), arm = new THREE.Group();
+  const k = kit(g, false, false);
+  k.box(-2, 0, 4, 7, 0, 5, '#2a2822'); k.box(-1, 0, 5, 8, 5, 7, '#d97b28'); k.box(-0.5, 0, 4.5, 4.5, 12, 3, '#c99a76'); k.box(-0.5, 0, 6, 6, 15, 2, '#f2c521');
+  k.box(12, 0, 8, 10, 0, 5, '#8b8780', 0.4); k.box(15, 4, 5, 5, 0, 3, '#76726c', 0.9); k.box(10, -5, 4, 4, 0, 3, '#9a958d', 0.2);
+  arm.position.set(0, 10 * S, 0);
+  g.add(arm);
+  const a = kit(arm, false, false);
+  a.box(5, 0, 10, 1.4, -0.7, 1.4, '#6b4a2a'); a.box(10, 0, 2, 2, -5, 9, '#4b4f55');
+  g.userData.arm = arm;
+  return g;
+}
+
 // Per-frame pose of a unit model: u = game unit, t = performance.now().
 export function poseUnit(m, u, t) {
   const d = m.dyn;

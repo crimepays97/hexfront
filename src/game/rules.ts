@@ -73,6 +73,8 @@ export interface Unit {
   team: Team;
   /** base = in the yard or motor pool, field = deployed, crew = soldier aboard a vehicle. */
   at: "base" | "field" | "crew";
+  /** An evacuated machine left on the field. */
+  empty?: boolean;
   x: number;
   y: number;
   /** Share of full HP (damage stays until repaired). */
@@ -134,7 +136,7 @@ const MAX_HISTORY = 40;
 const noHistory = (): [History, History] => [{ undo: [], redo: [] }, { undo: [], redo: [] }];
 
 /** Version of the stored game; games of older versions start over. */
-export const VERSION = 6;
+export const VERSION = 7;
 /** An order takes effect this many ticks after it arrives, so that both browsers get it in time. */
 export const COMMAND_DELAY = 30;
 const TICKS = 60;
@@ -198,7 +200,6 @@ export type Action =
   | { type: "command"; id: number; c: "retreat" | "evac" }
   | { type: "buy"; t: Kind }
   | { type: "man"; id: number }
-  | { type: "unman"; id: number }
   /** Deploys the vehicle `id`, or up to n soldiers carrying `w` from the yard. */
   | { type: "place"; x: number; y: number; id?: number; w?: Weapon; n?: number }
   | { type: "recall"; id: number }
@@ -281,6 +282,9 @@ function isNum(v: unknown): v is number {
 
 const isWeapon = (w: unknown): w is Weapon => parseKit(w) !== null;
 
+/** Deployed and able to fight. */
+const fights = (u: Unit) => u.at === "field" && !u.empty;
+
 const crewOf = (army: Unit[], id: number) => army.filter((u) => u.at === "crew" && u.veh === id);
 
 /** Why (x, y) is not a legal placement for the team, or null. */
@@ -332,7 +336,7 @@ export function applyAction(prev: Game, seat: Team, a: Action, now = Date.now())
     }
     case "ready": {
       if (g.phase !== "dep") throw new RuleError("phase");
-      if (a.on && !g.army[seat].some((u) => u.at === "field")) throw new RuleError("noUnits");
+      if (a.on && !g.army[seat].some(fights)) throw new RuleError("noUnits");
       g.ready[seat] = !!a.on;
       if (g.ready[0] && g.ready[1]) startBattle(g, now);
       break;
@@ -381,10 +385,13 @@ function snapshot(g: Game, seat: Team): Snapshot {
 }
 
 /** Adds an order to the running battle and computes its result anew. */
+const immobile = (t: string) => !!UNITS[t].immobile;
+
 function command(g: Game, seat: Team, id: number, c: "retreat" | "evac", now: number): void {
   if (g.phase !== "bat" || !g.replay) throw new RuleError("phase");
   const known = g.replay.ros[seat].some((u) => u.id === id || (c === "retreat" && u.crew?.some((s) => s.id === id)));
   if (!known || (c !== "retreat" && c !== "evac")) throw new RuleError("bad");
+  if (c === "retreat" && g.replay.ros[seat].some((u) => u.id === id && immobile(u.t))) throw new RuleError("bad");
   if (g.replay.cmds.some((o) => o.id === id && o.c === c)) throw new RuleError("bad");
   const tick = Math.floor(((now - g.startAt) / 1000) * TICKS) + COMMAND_DELAY;
   if (tick >= g.battleSecs * TICKS) throw new RuleError("late");
@@ -525,8 +532,12 @@ function change(g: Game, seat: Team, a: Action): void {
     case "buy": {
       if (!isKind(a.t) || a.t === "sol") throw new RuleError("bad");
       if (army.filter((u) => u.t !== "sol").length >= MAX_VEHICLES) throw new RuleError("full");
+      // A machine is only sold to whoever has the men for it: they board at once.
+      const men = yard().filter((u) => !u.w).slice(0, crewSize(a.t));
+      if (men.length < crewSize(a.t)) throw new RuleError("crew");
       pay(price(a.t));
       add(a.t);
+      for (const s of men) Object.assign(s, { at: "crew", veh: army[army.length - 1].id });
       break;
     }
     case "man": {
@@ -537,15 +548,8 @@ function change(g: Game, seat: Team, a: Action): void {
       if (need <= 0) throw new RuleError("bad");
       if (free.length < need) throw new RuleError("crew");
       for (const s of free.slice(0, need)) Object.assign(s, { at: "crew", veh: v.id });
-      break;
-    }
-    case "unman": {
-      const v = vehicle(a.id);
-      if (v.at !== "base") throw new RuleError("bad");
-      for (const s of crewOf(army, v.id)) {
-        s.at = "base";
-        delete s.veh;
-      }
+      // An abandoned machine is ready again where it stands.
+      if (v.empty) Object.assign(v, { empty: false, r: g.rnd });
       break;
     }
     case "place": {
@@ -581,13 +585,13 @@ function change(g: Game, seat: Team, a: Action): void {
     }
     case "recall": {
       const u = own(a.id);
-      if (u.at !== "field") throw new RuleError("bad");
+      if (!fights(u)) throw new RuleError("bad"); // without a crew it cannot drive home
       u.at = "base";
       break;
     }
     case "sell": {
       const u = own(a.id);
-      if (u.at === "crew") throw new RuleError("bad");
+      if (u.at === "crew" || u.empty) throw new RuleError("bad");
       g.sup[seat] += Math.round(u.hp * price(u.t));
       // The weapon stays: it goes back into the armoury (no money, or factory weapons could be traded).
       if (u.w) g.stock[seat][u.w] = (g.stock[seat][u.w] ?? 0) + 1;
@@ -612,7 +616,8 @@ function change(g: Game, seat: Team, a: Action): void {
     }
     case "retreat": {
       if (!RETREAT.includes(a.at)) throw new RuleError("bad");
-      for (const u of a.id === null ? army : [own(a.id)]) u.ret = a.at;
+      if (a.id !== null && immobile(own(a.id).t)) throw new RuleError("bad");
+      for (const u of a.id === null ? army : [own(a.id)]) if (!immobile(u.t)) u.ret = a.at;
       break;
     }
     case "upgrade": {
@@ -631,7 +636,7 @@ function change(g: Game, seat: Team, a: Action): void {
 export function timeUp(prev: Game, now = Date.now()): Game {
   const g: Game = structuredClone(prev);
   if (g.phase === "bat") endBattle(g);
-  else if (g.phase === "dep" && g.army.some((a) => a.some((u) => u.at === "field"))) startBattle(g, now);
+  else if (g.phase === "dep" && g.army.some((a) => a.some(fights))) startBattle(g, now);
   else return prev;
   return g;
 }
@@ -640,8 +645,8 @@ export function timeUp(prev: Game, now = Date.now()): Game {
 function roster(g: Game, t: Team): (SimInput & { r: number })[] {
   return g.army[t]
     .filter((u) => u.at === "field")
-    .map(({ id, t: kind, team, x, y, hp, w, ret, r }) => ({
-      id, t: kind, team, x, y, hp, w, ret, r,
+    .map(({ id, t: kind, team, x, y, hp, w, ret, r, empty }) => ({
+      id, t: kind, team, x, y, hp, w, ret, r, empty,
       crew: crewOf(g.army[team], id).map((c) => ({ id: c.id, hp: c.hp })),
     }));
 }
@@ -681,7 +686,8 @@ function settle(army: Unit[], left: Survivor[]): Unit[] {
     const s = res.get(u.id);
     if (u.at === "base") return true;
     if (u.at === "crew") {
-      if (!fought.has(u.veh!) || res.has(u.veh!)) return true; // the vehicle is fine, so is its crew
+      const veh = res.get(u.veh!);
+      if (!fought.has(u.veh!) || (veh && !veh.empty)) return true; // the vehicle is fine, so is its crew
       if (!s) return false;
       u.at = "base"; // bailed out and survived
       u.hp = s.hp;
@@ -690,6 +696,7 @@ function settle(army: Unit[], left: Survivor[]): Unit[] {
     }
     if (!s) return false;
     u.hp = s.hp;
+    u.empty = s.empty;
     if (!s.field) u.at = "base";
     return true;
   });
@@ -698,8 +705,8 @@ function settle(army: Unit[], left: Survivor[]): Unit[] {
 function endBattle(g: Game): void {
   if (!g.pending) simulate(g);
   const left = g.pending!;
-  const a = left[0].filter((s) => s.field).length;
-  const b = left[1].filter((s) => s.field).length;
+  const a = left[0].filter((s) => s.field && !s.empty).length;
+  const b = left[1].filter((s) => s.field && !s.empty).length;
   g.army = [settle(g.army[0], left[0]), settle(g.army[1], left[1])];
   let win: Team | null = null;
   let n = 0;
