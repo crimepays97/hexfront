@@ -278,8 +278,8 @@ export function createRenderer(cv) {
         for (let i = 0; i < 2600; i++) { x.fillStyle = 'rgba(70,64,50,' + (0.03 + rnd() * 0.05) + ')'; x.fillRect(rnd() * w, rnd() * h, 3 + rnd() * 9, 2 + rnd() * 5); } // a little wear
       });
       const sideTex = tex(1024, 96, (x, w, h) => { x.fillStyle = '#c9c3ae'; x.fillRect(0, 0, w, h); x.fillStyle = '#34496a'; x.fillRect(0, 30, w, 34); x.fillStyle = '#e0792f'; x.fillRect(0, 26, w, 4); x.fillRect(0, 64, w, 4); x.fillStyle = '#767a80'; x.fillRect(0, 78, w, 18); x.fillStyle = 'rgba(40,40,40,0.5)'; for (let k = 0; k < 32; k++) x.fillRect(k * 32, 0, 3, h); });
-      const topM = new THREE.MeshStandardMaterial({ map: groundTex, metalness: 0.05, roughness: 0.9 }), sideM = new THREE.MeshStandardMaterial({ map: sideTex, metalness: 0.1, roughness: 0.8 });
-      const hullM = new THREE.MeshStandardMaterial({ color: 0x3c4756, metalness: 0.5, roughness: 0.6 }), bluGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 0.7, 0.95) }), orGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.5, 0.2) });
+      const topM = new THREE.MeshStandardMaterial({ map: groundTex, color: 0x6c6c72, metalness: 0.05, roughness: 0.9 }), sideM = new THREE.MeshStandardMaterial({ map: sideTex, color: 0x6c6c72, metalness: 0.1, roughness: 0.8 }); // darkened to sit in the night setting
+      const hullM = new THREE.MeshStandardMaterial({ color: 0x252d38, metalness: 0.5, roughness: 0.6 }), bluGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 0.7, 0.95) }), orGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.5, 0.2) });
       const slab = new THREE.Mesh(new THREE.CylinderGeometry(PR, PR, 1.5, 96), [sideM, topM, hullM]); slab.position.y = FL - 0.75; T.add(slab);
       let yy = FL - 1.5; // stepped hull with thrusters beneath
       for (const [r0, r1, hh] of [[PR * 0.92, PR * 0.7, 1.2], [PR * 0.7, PR * 0.5, 1.4], [PR * 0.5, PR * 0.3, 1.6]]) { const st = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, hh, 64), hullM); st.position.y = yy - hh / 2; T.add(st); const gl = new THREE.Mesh(new THREE.TorusGeometry(r0, 0.07, 6, 120), bluGlow); gl.rotation.x = Math.PI / 2; gl.position.y = yy - 0.06; T.add(gl); yy -= hh; }
@@ -595,13 +595,15 @@ export function createRenderer(cv) {
     camTgt.set(0, 0, 0); camPos.set(0, d * Math.sin(t), d * Math.cos(t));
   }
   // head look: the camera turns a few degrees towards the mouse (position stays, like a player turning the head)
-  const look = { mx: 0, my: 0, x: 0, y: 0, w: 0, rect: null, t: 0, on: !(typeof localStorage !== 'undefined' && localStorage.getItem('wf_look') === '0') };
+  const look = { mx: 0, my: 0, x: 0, y: 0, w: 0, t: 0, on: !(typeof localStorage !== 'undefined' && localStorage.getItem('wf_look') === '0') };
   let lx = 0, ly = 0;
   window.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
-    if (look.t < 0.05) { const tb = document.getElementById('tablet'); if (tb) look.rect = tb.getBoundingClientRect(); } // resting rectangle of the tablet screen: the zoomed tablet would otherwise grow under the cursor
-    { const rc = look.rect; let w = 0; // gliding weight: 1 on the screen, falling to 0 over HOVER_M pixels outside of it, so the view moves in gradually while the cursor approaches
-      if (rc) { const ins = 24, dx = Math.max(rc.left + ins - e.clientX, 0, e.clientX - (rc.right - ins)), dy = Math.max(rc.top + ins - e.clientY, 0, e.clientY - (rc.bottom - ins)), t = Math.max(0, 1 - Math.hypot(dx, dy) / 220); w = t * t * (3 - 2 * t); }
+    { // gliding weight: 1 on the tablet screen, falling to 0 over 220 px outside of it, so the view moves in gradually while the cursor approaches
+      const tbl = document.getElementById('tablet'), live = tbl ? tbl.getBoundingClientRect() : null; let w = 0;
+      if (live && live.width > 100) { // the resting rectangle is the live one with the hover zoom taken out again (nothing is stored, so it cannot go stale)
+        const qe = 1 + 0.25 * look.t, mx = innerWidth / 2, my = innerHeight / 2, L = mx + (live.left - mx) / qe, R = mx + (live.right - mx) / qe, T = my + (live.top - my) / qe, B = my + (live.bottom - my) / qe;
+        const ins = 24, dx = Math.max(L + ins - e.clientX, 0, e.clientX - (R - ins)), dy = Math.max(T + ins - e.clientY, 0, e.clientY - (B - ins)), t = Math.max(0, 1 - Math.hypot(dx, dy) / 220); w = t * t * (3 - 2 * t); }
       look.w = w; }
     const nx = (e.clientX / Math.max(1, innerWidth)) * 2 - 1, ny = (e.clientY / Math.max(1, innerHeight)) * 2 - 1;
     if (e.buttons & 3) { lx = nx; ly = ny; return; } // left or right button held (turning or moving the hologram): the view stays locked
