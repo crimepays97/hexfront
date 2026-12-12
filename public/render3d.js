@@ -169,15 +169,19 @@ export function createRenderer(cv) {
   const rim = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(outline(1, 10).map(([x, z]) => new THREE.Vector3(x, 0, z)), true), 400, 0.016, 6, true), new THREE.MeshBasicMaterial({ color: lineC }));
   rim.position.y = 0.01;
   HG.add(rim);
-  { const bm = new THREE.MeshBasicMaterial({ color: brC }), L = 2.4;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      const bx = new THREE.Mesh(new THREE.BoxGeometry(L, 0.05, 0.06), bm); bx.position.set(sx * (HX - RC - L / 2), 0.02, sz * HZ); HG.add(bx);
-      const bz = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, L), bm); bz.position.set(sx * HX, 0.02, sz * (HZ - RC - L / 2)); HG.add(bz);
-    }
-  }
   const skirt = new THREE.Mesh(loft(outline(1, 10), [{ y: -0.3, s: 1 }, { y: 0.3, s: 1 }]), holoMat(0x35c9ff, 0.1)); skirt.material.side = THREE.DoubleSide;
   skirt.position.y = 0.3; holo.push(skirt.material);
   HG.add(skirt);
+  { // glow below the island: the field's outline narrows towards the module in the middle and fades out; it is part of HG, so it turns with the hologram
+    const DG = (-(CT - 4.4 + 0.75)) / K, N = 6; // depth down to the emitter in hologram units
+    for (let i = 0; i < N; i++) {
+      const a = i / N, b = (i + 1) / N, sc = (u) => 1 - 0.88 * u, yy = (u) => -0.3 - (DG - 0.3) * u;
+      const m = new THREE.Mesh(loft(outline(1, 10), [{ y: yy(a), s: sc(a) }, { y: yy(b), s: sc(b) }]), holoMat(0x35c9ff, 0.5 * Math.pow(1 - a, 1.4) + 0.05));
+      holo.push(m.material); HG.add(m);
+    }
+    const em = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(outline(0.12, 10).map(([x, z]) => new THREE.Vector2(x, z)))), holoMat(0x7fe3ff, 0.3));
+    em.rotation.x = -Math.PI / 2; em.position.y = -DG; holo.push(em.material); HG.add(em);
+  }
   { // no table: a hologram module low in the middle, three arms carry the tablets, the hologram floats above at tablet height
     const T = new THREE.Group(); scene.add(T);
     const metalM = new THREE.MeshStandardMaterial({ color: 0x1b252d, metalness: 0.65, roughness: 0.42 }), darkM = new THREE.MeshStandardMaterial({ color: 0x0f161c, metalness: 0.6, roughness: 0.5 });
@@ -200,9 +204,6 @@ export function createRenderer(cv) {
     arm(new THREE.Vector3(0, HY, 3.2), new THREE.Vector3(0, under, PZ + 1.8)); // arm to my tablet
     arm(new THREE.Vector3(0, HY, -3.2), new THREE.Vector3(0, under, -(PZ + 1.8))); // arm to the opponent's tablet
     arm(new THREE.Vector3(3.2, HY, 0), new THREE.Vector3(PXO + 1.1, under, 0)); // third arm, to the side tablet
-    const bp = []; for (const sx of [-1, 1]) for (const sz of [-1, 1]) bp.push(sx * 1.9, topY + 0.03, sz * 1.9, sx * (HX - RC * 0.3) * K, 0, sz * (HZ - RC * 0.3) * K);
-    const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3)); // four hairline beams from the emitter up to the hologram corners
-    T.add(new THREE.LineSegments(bg, new THREE.LineBasicMaterial({ color: lineC, transparent: true, opacity: 0.6 })));
     const chairM = new THREE.MeshStandardMaterial({ color: 0x2a3640, metalness: 0.55, roughness: 0.5 });
     for (const sg of [1, -1]) { // the two seats (the near one is behind the camera)
       const G = new THREE.Group(); G.position.set(0, 0, sg * CZ); T.add(G);
@@ -534,7 +535,9 @@ export function createRenderer(cv) {
   let lx = 0, ly = 0;
   window.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
-    look.over = !!(e.target.closest && e.target.closest('#tablet')); // over the tablet the view moves in a little
+    if (look.t < 0.05) { const tb = document.getElementById('tablet'); if (tb) look.rect = tb.getBoundingClientRect(); } // resting rectangle, because the zoomed tablet would grow under the cursor
+    const rc = look.rect; look.over = !!(rc && e.clientX >= rc.left && e.clientX <= rc.right && e.clientY >= rc.top && e.clientY <= rc.bottom && e.target.closest && e.target.closest('#tablet')); // over the tablet the view moves in a little
+    if (!look.over && look.t >= 0.05 && rc && e.clientX >= rc.left && e.clientX <= rc.right && e.clientY >= rc.top && e.clientY <= rc.bottom && !(e.target.closest && e.target.closest('#tablet'))) look.over = false;
     const nx = (e.clientX / Math.max(1, innerWidth)) * 2 - 1, ny = (e.clientY / Math.max(1, innerHeight)) * 2 - 1;
     if (e.buttons & 3) { lx = nx; ly = ny; return; } // left or right button held (turning or moving the hologram): the view stays locked
     if (e.target.closest && e.target.closest('#tablet')) { // over the tablet the view is stiffer: only a quarter of the movement counts

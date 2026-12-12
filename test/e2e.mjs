@@ -37,7 +37,13 @@ async function order(page, tabId, action) {
 }
 async function clickField(page, x, y) {
   const before = await inField(page);
-  const [cx, cy] = await page.evaluate(([a, b]) => window.hexfront.screen(a, b), [x, y]);
+  await page.mouse.move(3, 450); // cursor off the tablet: the hover zoom of the camera eases back before the position is measured
+  await page.waitForTimeout(1500);
+  let cx = 0, cy = 0;
+  for (const dy of [0, 200, 400, 600, 800, -100]) { // the tablet may lie over the near edge of the field: take the first point that is free
+    [cx, cy] = await page.evaluate(([a, b]) => window.hexfront.screen(a, b), [x, y + dy]);
+    if (!(await page.evaluate(([a, b]) => !!document.elementFromPoint(a, b)?.closest("#tablet"), [cx, cy]))) break;
+  }
   await page.mouse.click(cx, cy);
   try {
     await page.waitForFunction((n) => window.hexfront.view.ros[window.hexfront.seat].length > n, before, { timeout: 15_000 });
