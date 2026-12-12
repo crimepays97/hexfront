@@ -476,7 +476,10 @@ export function createRenderer(cv) {
     const ok = (s) => ndcY(0, CT - 1 * s, PZ + 4.6 * s) >= BAND_BOTTOM && ndcY(0, CT + (tabTop.y + 0.4) * s, PZ + tabTop.z * s) <= -0.12;
     let lo = 0.1, hi = 4;
     for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (ok(m)) lo = m; else hi = m; }
-    TG.scale.setScalar(lo); TG.updateMatrixWorld(true);
+    // bring the whole tablet unit nearer to the viewer: scaled about the camera it looks exactly the same, but the depth gap to the table grows
+    const A = new THREE.Vector3(0, CT, PZ), NEAR = 0.45;
+    A.addScaledVector(camera.position.clone().sub(A), NEAR);
+    TG.position.copy(A); TG.scale.setScalar(lo * (1 - NEAR)); TG.updateMatrixWorld(true);
     const l = new THREE.Vector3(-260, 0, 0).applyMatrix4(tabletObj.matrixWorld).project(camera), rg = new THREE.Vector3(260, 0, 0).applyMatrix4(tabletObj.matrixWorld).project(camera);
     return ((rg.x - l.x) / 2) * vw; // tablet width on screen in px
   }
@@ -500,13 +503,8 @@ export function createRenderer(cv) {
     camera.lookAt(camTgt);
     const on = look.on && mode === 'wide';
     look.x += ((on ? look.mx : 0) - look.x) * 0.08; look.y += ((on ? look.my : 0) - look.y) * 0.08;
-    if (Math.abs(look.x) + Math.abs(look.y) > 1e-4) { // turn the head about the neck (a point behind the eyes): near things (tablet) move against far ones (table)
-      const neck = camera.position.clone().sub(camTgt).multiplyScalar(0.9).add(camTgt), up = new THREE.Vector3(0, 1, 0), rt = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
-      const q = new THREE.Quaternion().setFromAxisAngle(up, -look.x * 0.035).multiply(new THREE.Quaternion().setFromAxisAngle(rt, -look.y * 0.04)); // right/up = look right/up
-      camera.position.sub(neck).applyQuaternion(q).add(neck);
-      camera.quaternion.premultiply(q);
-      camera.position.y += look.y * 1.3; camera.position.x += look.x * 0.6; // the head also moves: lower when looking up, higher when looking down
-    }
+    camera.rotateY(-look.x * 0.035); camera.rotateX(-look.y * 0.03); // right/up = look right/up (turning on the spot: the table does not swing)
+    camera.position.x += look.x * 0.4; camera.position.y += look.y * 0.5; // a little head sway: the tablet, nearer to the viewer, moves against the table
     camera.updateMatrixWorld(true);
   }
   function pick(cx, cy) { // client coordinates -> field x, y (or null when the ray misses the ground)
