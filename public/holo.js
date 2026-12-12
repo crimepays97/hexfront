@@ -10,7 +10,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { UNITS } from "/sim.js";
 import { makeKit, UNIT_BUILDERS, buildBase } from "./holo-models.js";
 
-const ISL_Y = 2.7; // Höhe der Insel über dem Tisch
+const ISL_Y = 3.5; // Höhe der Insel über dem Tisch
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 document.body.appendChild(renderer.domElement);
@@ -60,7 +60,7 @@ void main(){
   float scan = 0.7 + 0.3 * sin(vUv.y * 420.0 - uTime * 3.0);
   float flick = 0.94 + 0.06 * sin(uTime * 29.0);
   float lum = dot(t.rgb, vec3(0.33));
-  gl_FragColor = vec4(t.rgb * 1.0, (0.14 + lum * 0.9) * scan * flick);
+  gl_FragColor = vec4(t.rgb * scan * flick, 1.0);
 }`;
 const holoMat = (color, alpha = 1) => new THREE.ShaderMaterial({
   vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -134,11 +134,11 @@ function islandTexture() {
   const S = 1024, c = document.createElement("canvas");
   c.width = c.height = S;
   const g = c.getContext("2d"), m = S / 2, sectors = 12, rings = [0.22, 0.46, 0.72, 1];
-  g.fillStyle = "#04080c"; g.fillRect(0, 0, S, S);
+  g.fillStyle = "#0d2a3a"; g.fillRect(0, 0, S, S);
   for (let r = rings.length - 1; r >= 0; r--) for (let s = 0; s < sectors; s++) {
     g.beginPath(); g.moveTo(m, m);
     g.arc(m, m, rings[r] * m, (s / sectors) * Math.PI * 2, ((s + 1) / sectors) * Math.PI * 2);
-    g.closePath(); g.fillStyle = (s + r) % 2 ? "#0a1a26" : "#12303f"; g.fill();
+    g.closePath(); g.fillStyle = (s + r) % 2 ? "#0d2a3a" : "#1b4a62"; g.fill();
   }
   g.strokeStyle = "#5fe0ff"; g.lineWidth = 3; g.shadowColor = "#35c9ff"; g.shadowBlur = 14;
   for (const r of rings) { g.beginPath(); g.arc(m, m, r * m - 2, 0, 7); g.stroke(); }
@@ -155,8 +155,8 @@ const island = new THREE.Group();
 island.position.y = ISL_Y;
 scene.add(island);
 const topMat = new THREE.ShaderMaterial({
-  vertexShader: VERT, fragmentShader: TOP_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-  blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 }, uMap: { value: islandTexture() } },
+  vertexShader: VERT, fragmentShader: TOP_FRAG, transparent: false, depthWrite: true, side: THREE.DoubleSide,
+  uniforms: { uTime: { value: 0 }, uMap: { value: islandTexture() } },
 });
 allHolo.push(topMat);
 const top = new THREE.Mesh(new THREE.CircleGeometry(5, 72), topMat);
@@ -174,7 +174,7 @@ island.add(top);
     p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); p.setY(i, y + (rnd() - 0.5) * 0.28);
   }
   geo.computeVertexNormals();
-  const rock = new THREE.Mesh(geo, track(holoMat(0x2fb8e8, 0.85)));
+  const rock = new THREE.Mesh(geo, track(solidMat(0x1f7fa6)));
   rock.position.y = -0.85;
   rock.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 12), lineMat(0x6fe6ff, 0.55)));
   island.add(rock);
@@ -329,7 +329,7 @@ function modeBasis() {
 
 // ---------- Umschalten ----------
 let mode = "kampf";
-const CAMS = { kampf: [0, 8.2, 11.2, 0, 2.2, 0], katalog: [0, 5.6, 13.2, 0, 3.1, 0], basis: [0, 6.8, 9.2, 0, 2.6, 0] };
+const CAMS = { kampf: [0, 6.2, 14.5, 0, 2.3, 0], katalog: [0, 5.8, 14.5, 0, 3.6, 0], basis: [0, 7.2, 11.5, 0, 3.3, 0] };
 function setMode(m) {
   mode = m;
   const c = CAMS[m];
