@@ -5,13 +5,14 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { UNITS as U, W, H, Q, ART_FA } from './sim.js';
 import { WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO } from './models3d.js';
 
 const GR = 1040; // radius of the round island in field units (the field corners and both bases fit inside)
 const OX = W / 2 - GR, OY = H / 2 - GR, GSZ = GR * 2;
-const ZMIN = 0.35, ZMAX = 6, FOV = 28, SEATYAW = 0.4;
+const ZMIN = 1, ZMAX = 1, FOV = 28, SEATYAW = 0, TILT = 0.7, K = 0.72, CT = -3.3; // CT: height of the table top / console top // K: size of island and table relative to the tablet // no zoom: the player sits at one fixed place
 const HL = H / 2 / Q;
 
 // ---------- ground texture: smooth plain light-grey floor ----------
@@ -168,11 +169,12 @@ export function createRenderer(cv) {
       const bar = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.04, 0.12), new THREE.MeshBasicMaterial({ color: i % 2 ? 0x2c9fd0 : 0x62ffa8 })); bar.position.set(0, 0.32, -0.2); g.add(bar);
       T.add(g);
     }
-    T.scale.setScalar(2.08);
-    T.position.y = -2.7 * 2.08;
+    const TS = 2.33; // table radius 3.6 * TS = 8.4: wider than the island (7.5)
+    T.scale.setScalar(TS);
+    T.position.y = CT - 0.49 * TS; // plates end 0.49 above the origin
     scene.add(T);
     const cone = new THREE.Mesh(new THREE.CylinderGeometry(Rw * 0.8, 2.4, 4.3, 56, 1, true), holoMat(0x35c9ff, 0.22));
-    cone.position.y = -2.15;
+    cone.scale.setScalar(K); cone.position.y = -2.15 * K;
     holo.push(cone.material);
     scene.add(cone);
   }
@@ -385,19 +387,83 @@ export function createRenderer(cv) {
     }
   }
 
-  // ----- camera: yaw/tilt/zoom/pan like before; pan (px,py) in field units from the field centre -----
-  const cam = { yaw: 0.4, yawT: 0.4, tilt: Math.asin(0.5), tiltT: Math.asin(0.5), zoom: 1, px: 0, py: 0 };
-  let fit = 22, vw = 1, vh = 1, shake = 0;
+  // ----- tablet: a real screen built onto the near side of the table, facing the player -----
+  const TW = 9, TH = 5.6, TAL = (26 * Math.PI) / 180, ZB = 12.4; // CT: top of the console, ZB: z of the screen's lower edge // screen size in world units, incline from horizontal
+  const TG = new THREE.Group();
+  scene.add(TG);
+  const tabBot = { y: CT + 0.05, z: ZB }, tabTop = { y: CT + 0.05 + TH * Math.sin(TAL), z: ZB - TH * Math.cos(TAL) };
+  const tabC = new THREE.Vector3(0, (tabBot.y + tabTop.y) / 2, (tabBot.z + tabTop.z) / 2);
+  const tabN = new THREE.Vector3(0, Math.cos(TAL), Math.sin(TAL)); // screen normal, points at the player
+  const tabRotX = -(Math.PI / 2 - TAL);
+  {
+    const dark = new THREE.MeshStandardMaterial({ color: 0x151c22, metalness: 0.7, roughness: 0.45 });
+    const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 1.3, 1.9) });
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(TW + 1.6, 1.0, 6.0), dark); // console that grows out of the table
+    wing.position.set(0, CT - 0.5, 10.4); TG.add(wing);
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(TW + 1.6, 0.08, 0.12), glow); lip.position.set(0, CT + 0.02, ZB + 0.95); TG.add(lip);
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(TW + 0.9, TH + 0.9, 0.4), dark);
+    slab.position.copy(tabC).addScaledVector(tabN, -0.26); slab.rotation.x = tabRotX; TG.add(slab);
+    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(TW + 0.9, TH + 0.9, 0.4)), new THREE.LineBasicMaterial({ color: new THREE.Color(0.35, 1.3, 1.9) }));
+    edge.position.copy(slab.position); edge.rotation.x = tabRotX; TG.add(edge);
+    for (const s of [-1, 1]) { // struts from the console to the back of the screen
+      const sh = tabTop.y - CT + 0.2, strut = new THREE.Mesh(new THREE.BoxGeometry(0.6, sh, 0.6), dark);
+      strut.position.set(s * (TW / 2 + 0.2), CT - 0.1 + sh / 2, tabTop.z - 0.6); TG.add(strut);
+    }
+    for (let i = 0; i < 5; i++) { const led = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.16), new THREE.MeshBasicMaterial({ color: [0x4fd8ff, 0xffd34a, 0x62ffa8, 0xff5a4a, 0x4fd8ff][i] })); led.position.set(-1 + i * 0.5, CT + 0.02, ZB + 0.7); TG.add(led); }
+  }
+  const css = new CSS3DRenderer();
+  css.domElement.id = 'css3d';
+  css.domElement.style.cssText = 'position:fixed;inset:0;overflow:hidden;pointer-events:none';
+  cv.parentNode.insertBefore(css.domElement, cv.nextSibling);
+  const tabletEl = document.getElementById('tablet');
+  const tabletObj = new CSS3DObject(tabletEl);
+  tabletObj.scale.setScalar(TW / 560); // the tablet is 560 css px wide by design
+  tabletObj.position.copy(tabC).addScaledVector(tabN, 0.02); tabletObj.rotation.x = tabRotX;
+  let mode = 'none';
+  function setMode(m) {
+    if (m === mode) return;
+    mode = m;
+    if (m === 'wide') { tabletEl.classList.remove('flat'); tabletEl.style.position = 'absolute'; scene.add(tabletObj); css.domElement.style.display = 'block'; TG.visible = true; }
+    else { scene.remove(tabletObj); tabletEl.classList.add('flat'); tabletEl.style.transform = ''; tabletEl.style.position = 'relative'; document.getElementById('bottom').appendChild(tabletEl); css.domElement.style.display = 'none'; TG.visible = false; }
+  }
+  // points that must stay in view: island rim, table and the tablet
+  const fitPts = [];
+  for (let i = 0; i < 24; i++) { const an = (i / 24) * Math.PI * 2; fitPts.push(new THREE.Vector3(Math.cos(an) * Rw * K * 1.03, 0.4, Math.sin(an) * Rw * K * 1.03), new THREE.Vector3(Math.cos(an) * 8.4, CT - 0.3, Math.sin(an) * 8.4)); }
+  for (const sx of [-1, 1]) { fitPts.push(new THREE.Vector3(sx * (TW / 2 + 1.4), CT - 1, ZB + 1), new THREE.Vector3(sx * (TW / 2 + 0.5), tabTop.y + 0.5, tabTop.z)); }
+
+  // ----- camera: fixed seat, no zoom; the view is fitted so hologram, table and tablet are always fully visible -----
+  const cam = { yaw: 0, yawT: 0, tilt: TILT, tiltT: TILT, zoom: 1, px: 0, py: 0 };
+  let vw = 1, vh = 1, shake = 0;
+  const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3(), _p = new THREE.Vector3();
   const rc = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _v = new THREE.Vector3();
+  function fitWide() {
+    const ce = Math.cos(TILT), se = Math.sin(TILT), tgt = new THREE.Vector3(0, -1.5, 3), yHi = 0.82, yLo = -0.97, cyT = (yHi + yLo) / 2;
+    let d = 40;
+    for (let it = 0; it < 16; it++) {
+      camera.position.set(tgt.x, tgt.y + d * se, tgt.z + d * ce); camera.lookAt(tgt); camera.updateMatrixWorld(true);
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (const p of fitPts) { _p.copy(p).project(camera); x0 = Math.min(x0, _p.x); x1 = Math.max(x1, _p.x); y0 = Math.min(y0, _p.y); y1 = Math.max(y1, _p.y); }
+      d *= Math.max((x1 - x0) / 1.94, (y1 - y0) / (yHi - yLo));
+      const halfH = d * Math.tan((FOV * Math.PI) / 360), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      tgt.x += cx * halfH * camera.aspect; tgt.y += (cy - cyT) * halfH * ce; tgt.z += -(cy - cyT) * halfH * se;
+    }
+    camTgt.copy(tgt); camPos.set(tgt.x, tgt.y + d * se, tgt.z + d * ce);
+    // how wide does the tablet come out on screen? too small to read -> use the flat bar instead
+    camera.position.copy(camPos); camera.lookAt(camTgt); camera.updateMatrixWorld(true);
+    const l = new THREE.Vector3(-TW / 2, tabC.y, tabC.z).project(camera), rg = new THREE.Vector3(TW / 2, tabC.y, tabC.z).project(camera);
+    return ((rg.x - l.x) / 2) * vw;
+  }
+  function fitFlat() {
+    const th = Math.tan((FOV * Math.PI) / 360), d = K * Math.max((1950 * WS) / (2 * th * camera.aspect), (780 * WS) / (2 * th)), t = Math.asin(0.5);
+    camTgt.set(0, 0, 0); camPos.set(0, d * Math.sin(t), d * Math.cos(t));
+  }
   function place() {
-    const d = fit / cam.zoom, ce = Math.cos(cam.tilt), tx = cam.px * WS, tz = cam.py * WS;
-    camera.position.set(tx + d * ce * Math.sin(SEATYAW), d * Math.sin(cam.tilt), tz + d * ce * Math.cos(SEATYAW)); // the player sits at one fixed place
-    HG.rotation.y = SEATYAW - cam.yaw; HG.updateMatrixWorld(true);
+    HG.rotation.y = SEATYAW - cam.yaw; HG.scale.setScalar(K); HG.updateMatrixWorld(true);
+    camera.position.copy(camPos);
     camera.position.x += (Math.random() - 0.5) * shake * 0.6 * WS; camera.position.z += (Math.random() - 0.5) * shake * 0.6 * WS;
-    camera.lookAt(tx, 0, tz);
+    camera.lookAt(camTgt);
     camera.updateMatrixWorld(true);
   }
-  const clampPan = () => { cam.px = Math.max(-W / 2, Math.min(W / 2, cam.px)); cam.py = Math.max(-H / 2, Math.min(H / 2, cam.py)); };
   function pick(cx, cy) { // client coordinates -> field x, y (or null when the ray misses the ground)
     const r = cv.getBoundingClientRect();
     rc.setFromCamera({ x: ((cx - r.left) / r.width) * 2 - 1, y: -(((cy - r.top) / r.height) * 2 - 1) }, camera);
@@ -413,13 +479,11 @@ export function createRenderer(cv) {
     cam, ZMIN, ZMAX, pick, projC,
     setSeat,
     pxPerUnit(x, y, z = 0) { const a = projC(x, y, z), b = projC(x + 1, y, z); return Math.hypot(a[0] - b[0], a[1] - b[1]); },
-    zoomAt(cx, cy, k) { // the camera always looks at the board centre: zoom only, no panning
-      cam.zoom = Math.max(ZMIN, Math.min(ZMAX, cam.zoom * k)); place();
-    },
-    zoomTo(cx, cy, z) { R.zoomAt(cx, cy, z / cam.zoom); },
+    zoomAt() {}, // no zoom: the seat is fixed
+    zoomTo() {},
     panPx() {}, // panning is disabled on purpose: the pivot stays the board centre
     orbit(yaw) { cam.yawT = yaw; }, // only the hologram turns; the tilt of the view stays fixed
-    reset(yaw) { cam.zoom = 1; cam.px = cam.py = 0; cam.yawT = yaw; cam.tiltT = Math.asin(0.5); },
+    reset(yaw) { cam.yawT = yaw; },
     snapYaw(y) { cam.yaw = cam.yawT = y; },
     resize() {
       vw = cv.clientWidth || 1050; vh = cv.clientHeight || 600;
@@ -428,14 +492,15 @@ export function createRenderer(cv) {
       renderer.setPixelRatio(pr); composer.setPixelRatio(pr);
       renderer.setSize(vw, vh, false); composer.setSize(vw, vh); bloom.setSize(vw, vh);
       camera.aspect = vw / vh; camera.updateProjectionMatrix();
-      const th = Math.tan((FOV * Math.PI) / 360);
-      fit = Math.max((1950 * WS) / (2 * th * camera.aspect), (780 * WS) / (2 * th));
+      css.setSize(vw, vh);
+      const tabPx = fitWide(); // a tablet narrower than this is too small to read
+      if (vw >= 700 && tabPx >= 380) setMode('wide'); else { setMode('flat'); fitFlat(); }
       place();
     },
     frame(st) {
       const { S, ME, L, ghost, ring, CR, WR, CP, PT, dt } = st, now = performance.now(), t = now;
       shake = st.shk;
-      cam.yaw += (cam.yawT - cam.yaw) * 0.2; cam.tilt += (cam.tiltT - cam.tilt) * 0.2;
+      cam.yaw += (cam.yawT - cam.yaw) * 0.2;
       place();
       HOLO.uTime.value = now / 1000;
       for (const m of holo) m.uniforms.uTime.value = now / 1000;
@@ -472,6 +537,7 @@ export function createRenderer(cv) {
       }
       for (const m of [glowBeams, coreBeams]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
       composer.render();
+      if (mode === 'wide') css.render(scene, camera);
     },
   };
 
