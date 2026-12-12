@@ -85,11 +85,7 @@ try {
   await until(a, () => document.querySelector("#cv").width === Math.round(1600 * Math.min(devicePixelRatio || 1, 1.5)));
   await a.setViewportSize({ width: 1100, height: 900 });
   await until(a, () => document.querySelector("#cv").width === Math.round(1100 * Math.min(devicePixelRatio || 1, 1.5)));
-  await a.click("#full");
-  await until(a, () => !!document.fullscreenElement);
-  await a.click("#full");
-  await until(a, () => !document.fullscreenElement);
-  step("Spielfeld füllt das Fenster, Vollbild");
+  step("Spielfeld füllt das Fenster");
 
   await a.click("#go");
   await b.click("#go");
@@ -138,7 +134,7 @@ try {
   assert.equal(after.sup, before.sup);
   step("Reload behält den Platz");
 
-  const c = await open("C", url);
+  const c = await open("C", url, "Cleo");
   await phase(c, "dep");
   assert.equal(await c.evaluate(() => window.hexfront.seat), null);
   assert.equal(await c.locator("#go").isDisabled(), true);
@@ -150,12 +146,12 @@ try {
   assert.equal((await state(a)).timeLeft, null);
   step("Gegner offline angezeigt, Uhr angehalten");
 
-  const d = await open("D", BASE);
+  const d = await open("D", BASE, "Dora");
   await phase(d, "lobby");
   await d.click("#find");
   await until(d, () => document.querySelector("#msg").textContent.length > 0);
   await d.waitForTimeout(500);
-  const e = await open("E", BASE);
+  const e = await open("E", BASE, "Emil");
   await phase(e, "lobby");
   await e.click("#find");
   await phase(e, "dep");
@@ -212,7 +208,7 @@ try {
   for (const p of [w, l]) assert.ok((await banners(p)).slice(nBan[p === w ? 0 : 1]).includes("round1"), "round1 nach Revanche");
   step("Revanche: Runde 1 bei beiden, Endbildschirm weg, neue Einblendung");
 
-  const t = await open("T", BASE, "", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const t = await open("T", BASE, "Tom", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await phase(t, "lobby");
   const cdp = await t.context().newCDPSession(t);
   const box = await t.locator("#cv").boundingBox();
@@ -234,6 +230,20 @@ try {
   assert.equal(dragged.px, 0, "kein Verschieben");
   assert.notEqual(dragged.yaw, pinched.yaw, "ein Finger dreht");
   step("Touch: Zoomen und Drehen, kein Verschieben");
+
+  // Namensabfrage: ohne gespeicherten Namen verbindet das Spiel erst nach der Eingabe
+  const gp = await open("G", BASE, null);
+  await until(gp, () => document.querySelector("#gate").classList.contains("open"));
+  assert.equal(await gp.evaluate(() => window.hexfront.seat), null, "vor der Eingabe nicht verbunden");
+  assert.equal((await gp.evaluate(() => window.hexfront.state.ph)), "lobby");
+  await gp.click("#gateGo"); // leer: bleibt offen
+  assert.equal(await gp.evaluate(() => document.querySelector("#gate").classList.contains("open")), true);
+  await gp.fill("#nm", "Gina");
+  await gp.click("#gateGo");
+  await until(gp, () => window.hexfront.seat === 0);
+  assert.match(await text(gp, "#top"), /Gina/);
+  assert.equal(await gp.evaluate(() => localStorage.getItem("wf_name")), "Gina");
+  step("Namensabfrage vor dem Spiel");
 
   assert.deepEqual(errors, []);
   step("Keine Konsolenfehler");

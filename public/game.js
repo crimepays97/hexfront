@@ -36,9 +36,9 @@ Object.assign(I18N.zh,{offline:'⚠ 对手已离线',skip:'跳过',rep:'回放�
 Object.assign(I18N.de,{bWin:'Sieg',bLoss:'Niederlage',bDraw:'Unentschieden',bFight:'Kampf',bDeploy:'Aufstellung',bFoeHit:n=>`Gegner-Basis verliert ${n}`,bMeHit:n=>`Deine Basis verliert ${n}`,bSup:i=>`+${i} Vorrat`,bWon:'Gewonnen',bLost:'Verloren',bVs:n=>`Gegen ${n}`,bSame:'Gleicher Gegner',bRounds:n=>`${n} Runden`,bAgain:'Nochmal spielen',bClose:'Schließen'});
 Object.assign(I18N.en,{bWin:'Victory',bLoss:'Defeat',bDraw:'Draw',bFight:'Battle',bDeploy:'Deployment',bFoeHit:n=>`Enemy base loses ${n}`,bMeHit:n=>`Your base loses ${n}`,bSup:i=>`+${i} supply`,bWon:'You won',bLost:'You lost',bVs:n=>`Against ${n}`,bSame:'Same opponent',bRounds:n=>`${n} rounds`,bAgain:'Play again',bClose:'Close'});
 Object.assign(I18N.zh,{bWin:'胜利',bLoss:'失败',bDraw:'平局',bFight:'战斗',bDeploy:'部署',bFoeHit:n=>`敌方基地损失 ${n} 点`,bMeHit:n=>`我方基地损失 ${n} 点`,bSup:i=>`补给 +${i}`,bWon:'你赢了',bLost:'你输了',bVs:n=>`对手：${n}`,bSame:'同一位对手',bRounds:n=>`${n} 回合`,bAgain:'再来一局',bClose:'关闭'});
-Object.assign(I18N.de,{undo:'↶ Rückgängig',redo:'↷ Wiederherstellen',full:'Vollbild',helpBtn:'Hilfe',hp:'HP',atk:'Angriff',rate:'Feuerrate',splash:'Flächenschaden',tg:'Ziele',ground:'Boden',air:'Luft',none:'keiner',sell:'Verkaufen'});
-Object.assign(I18N.en,{undo:'↶ Undo',redo:'↷ Redo',full:'Fullscreen',helpBtn:'Help',hp:'HP',atk:'Attack',rate:'Fire rate',splash:'Splash damage',tg:'Targets',ground:'ground',air:'air',none:'none',sell:'Sell'});
-Object.assign(I18N.zh,{undo:'↶ 撤销',redo:'↷ 重做',full:'全屏',helpBtn:'帮助',hp:'生命',atk:'攻击',rate:'射速',splash:'范围伤害',tg:'目标',ground:'地面',air:'空中',none:'无',sell:'出售'});
+Object.assign(I18N.de,{undo:'↶ Rückgängig',redo:'↷ Wiederherstellen',full:'Vollbild',helpBtn:'Hilfe',gateT:'Wie heißt du?',gateGo:'Los geht’s',hp:'HP',atk:'Angriff',rate:'Feuerrate',splash:'Flächenschaden',tg:'Ziele',ground:'Boden',air:'Luft',none:'keiner',sell:'Verkaufen'});
+Object.assign(I18N.en,{undo:'↶ Undo',redo:'↷ Redo',full:'Fullscreen',helpBtn:'Help',gateT:'What is your name?',gateGo:'Start',hp:'HP',atk:'Attack',rate:'Fire rate',splash:'Splash damage',tg:'Targets',ground:'ground',air:'air',none:'none',sell:'Sell'});
+Object.assign(I18N.zh,{undo:'↶ 撤销',redo:'↷ 重做',full:'全屏',helpBtn:'帮助',gateT:'你叫什么名字？',gateGo:'开始',hp:'生命',atk:'攻击',rate:'射速',splash:'范围伤害',tg:'目标',ground:'地面',air:'空中',none:'无',sell:'出售'});
 I18N.de.help='Einheit wählen → in deine (blaue) Hälfte klicken. Eine Einheit anklicken zeigt ihre Werte, dort kannst du eigene auch verkaufen. Strg+Z / Strg+Y = rückgängig / wiederherstellen. Sobald ihr beide auf „Bereit“ klickt, startet der Kampf. Neue Einheiten des Gegners siehst du erst im Kampf. Überlebende bleiben stehen.<br>Kamera: Mausrad = Zoom · Rechte Maustaste ziehen = Drehen/Neigen (oder Q/E und R/F) · Pfeiltasten = Drehen/Neigen. Die Kamera zeigt immer auf die Mitte des Spielbretts.';
 I18N.en.help='Select a unit → click in your (blue) half. Click any unit to see its stats; you can sell your own there. Ctrl+Z / Ctrl+Y = undo / redo. The battle starts once you both click “Ready”. You only see the enemy’s new units in battle. Survivors stay.<br>Camera: mouse wheel = zoom · drag with right mouse button = rotate/tilt (or Q/E and R/F) · arrow keys = rotate/tilt. The camera always looks at the centre of the board.';
 I18N.zh.help='选择单位 → 点击你的（蓝色）半场进行部署。点击任意单位查看属性，己方单位可在此出售。Ctrl+Z / Ctrl+Y = 撤销 / 重做。双方都点击“准备”后开始战斗。敌方新部署的单位要到战斗时才能看到。存活的单位会保留。<br>镜头：鼠标滚轮 = 缩放 · 按住右键拖动 = 旋转/俯仰（或 Q/E 和 R/F）· 鼠标中键或方向键 = 平移。';
@@ -49,9 +49,9 @@ const $=id=>document.getElementById(id);
 let MK=null;
 function msgK(){if(!MK)return '';const L=I18N[LANG];if(MK[0]==='next')return L[MK[1]](MK[2])+' '+L.next(MK[3],MK[4]);const v=L[MK[0]];return typeof v==='string'?v:L.bad}
 function applyLang(){document.documentElement.lang=LANG==='zh'?'zh-CN':LANG;document.title=tr('title');$('ttl').textContent=tr('title');
-$('bRes').textContent=tr('res');$('bUni').textContent=tr('uni');$('bBld').textContent=tr('bld');$('bSet').textContent=tr('set');$('nw').textContent=tr('nw');$('rv').textContent=tr('rv');$('inv').textContent=tr('inv');
-$('yl').title=tr('yl');$('yr').title=tr('yr');$('tu').textContent=tr('tu');$('td').textContent=tr('td');$('tu').title=tr('tuT');$('td').title=tr('tdT');$('help').innerHTML=tr('help')+'<br>'+tr('touch');
-for(const k of ['skip','rep','find','undo','redo','full','helpBtn'])$(k).textContent=tr(k);$('nmL').textContent=tr('name');
+$('bRes').textContent=tr('res');$('bUni').textContent=tr('uni');$('bBld').textContent=tr('bld');$('bSet').textContent=tr('set');$('nw').textContent=tr('nw');$('inv').textContent=tr('inv');
+$('help').innerHTML=tr('help')+'<br>'+tr('touch');
+for(const k of ['skip','rep','find','undo','redo'])$(k).textContent=tr(k);$('helpBtn').title=tr('helpBtn');$('nm').placeholder=tr('name');$('gateT').textContent=tr('gateT');$('gateGo').textContent=tr('gateGo');
 $('sn').textContent=tr('sn')+': '+(MUTE?tr('off'):tr('on'));$('msg').textContent=msgK();ui()}
 function setLang(l){if(!I18N[l])return;LANG=l;try{localStorage.setItem('wf_lang',l)}catch(e){}applyLang()}
 function msg(...a){MK=a;$('msg').textContent=msgK()}
@@ -85,7 +85,11 @@ const nameOf=t=>(SV&&SV.names&&SV.names[t])||'';
 
 async function boot(){let id=location.hash.slice(1).toLowerCase();
 if(!/^[a-z0-9]{6,32}$/.test(id)){const r=await fetch('/api/games',{method:'POST'});id=(await r.json()).id;history.replaceState(null,'','#'+id)}
-GAME=id;connect()}
+GAME=id;
+if(store.get('wf_name')){connect();return}
+const gate=$('gate'),inp=$('nm'),ok=$('gateGo');gate.classList.add('open');inp.focus();
+const fin=()=>{const n=inp.value.trim().slice(0,24);if(!n){inp.focus();return}store.set('wf_name',n);gate.classList.remove('open');connect()};
+ok.onclick=fin;inp.onkeydown=e=>{if(e.key==='Enter')fin()}}
 function connect(){const proto=location.protocol==='https:'?'wss':'ws';WS=new WebSocket(`${proto}://${location.host}/api/games/${GAME}/ws`);
 WS.onopen=()=>WS.send(JSON.stringify({type:'join',name:store.get('wf_name')||'',token:store.get('wf_token:'+GAME)||undefined}));
 WS.onmessage=e=>{const m=JSON.parse(e.data);
@@ -158,7 +162,8 @@ function ui(){const dep=S.ph==='dep'&&SEAT!==null&&!S.ready[ME];
 const off=SEAT!==null&&S.ph!=='lobby'&&SV&&SV.online&&!SV.online[OPP()];
 const opp=off?tr('offline'):S.ph==='lobby'?tr('lobbyS'):S.ph==='dep'?(S.ready[OPP()]?tr('oppR'):tr('oppP')):'';
 const who=t=>nameOf(t)?` (${esc(nameOf(t))})`:'';
-$('top').innerHTML=`<span>${tr('round')(S.rnd)}</span><span style="color:#3b82f6">${tr('myBase')}${who(ME)}: ${S.hp[ME]}</span><span style="color:#ef4444">${tr('enBase')}${who(OPP())}: ${S.hp[OPP()]}</span>${SEAT===null?'':`<span>${tr('supply')}: ${S.sup}</span>`}<span id="timer"></span><span id="opp" class="${off?'off':''}">${opp}</span>`;
+$('top').innerHTML=`<span>${tr('round')(S.rnd)}</span><span style="color:#3b82f6">${tr('myBase')}${who(ME)}: ${S.hp[ME]}</span><span style="color:#ef4444">${tr('enBase')}${who(OPP())}: ${S.hp[OPP()]}</span>${SEAT===null?'':`<span>${tr('supply')}: ${S.sup}</span>`}<span id="timer"></span>`;
+const oe=$('opp');oe.className=off?'off':S.ph==='dep'&&S.ready[OPP()]?'rdy':'wait';oe.textContent=opp;$('center').hidden=!(S.ph==='dep'||S.ph==='lobby');
 timer();
 const sh=$('shop');sh.className=PN?'open':'';
 sh.innerHTML=!PN?'':PN==='set'?`<div class="ph">${tr('set')}</div><small>${tr('lang')}</small>`+LANGS.map(([c,nm])=>`<div class="card"><button data-l="${c}" class="${LANG===c?'sel':''}"><span class="nm">${nm}</span><span class="pr">${c.toUpperCase()}</span></button></div>`).join(''):`<div class="ph">${tr(PN)}</div>`+(PN==='res'?KEYS:KEYS.filter(k=>!!U[k].bld===(PN==='bld'))).map(k=>{const u=U[k],b=`<button data-b="${k}" class="${S.sel===k?'sel':''}" ${dep&&S.sup>=u.c?'':'disabled'}><span class="nm">${un(k)}</span><span class="pr">${u.c}</span></button>`,g=`<button data-u="${k}" ${dep&&S.sup>=upC(k)?'':'disabled'}><span class="nm">${un(k)}<br><span style="font-weight:400;font-size:12px">${tr('lvl')} ${S.lv[ME][k]} → ${S.lv[ME][k]+1}</span></span><span class="pr">${upC(k)}</span></button>`;return `<div class="card">${PN==='res'?g:b}<small>${ud(k)}</small></div>`}).join('');
@@ -198,8 +203,6 @@ $('info').onclick=e=>{const b=e.target.closest('button');if(b){act({type:'sell',
 
 $('undo').onclick=()=>act({type:'undo'});
 $('redo').onclick=()=>act({type:'redo'});
-$('full').hidden=!document.fullscreenEnabled;
-$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})};
 $('helpBtn').onclick=()=>{$('help').hidden=!$('help').hidden};
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(k==='escape'){S.info=null;info();return}
 if(!(e.ctrlKey||e.metaKey)||S.ph!=='dep')return;if(k==='z'&&!e.shiftKey)act({type:'undo'});else if(k==='y'||k==='z')act({type:'redo'});else return;e.preventDefault()});
@@ -212,8 +215,6 @@ $('sp').onclick=()=>{S.spd=S.spd===1?2:S.spd===2?4:1;ui()};
 $('skip').onclick=()=>{skip();ui()};
 $('rep').onclick=replay;
 $('find').onclick=async()=>{try{const own=S.ph==='lobby'&&SEAT!==null?'?own='+GAME:'';const r=await fetch('/api/match'+own,{method:'POST'});const{id}=await r.json();if(id===GAME)msg('searching');else location.hash=id}catch(e){msg('disc')}};
-$('nm').value=store.get('wf_name')||'';
-$('nm').onchange=()=>{const n=$('nm').value.trim().slice(0,24);store.set('wf_name',n);if(SEAT!==null)send({type:'name',name:n})};
 
 // ---------- rendering (three.js; the scene lives in render3d.js) ----------
 const WR=[],CR=[],PT=[];let SHK=0,NOCLICK=0;
@@ -234,9 +235,6 @@ addEventListener('mousemove',e=>{if(!ob)return;const dx=e.clientX-ob.x,dy=e.clie
 addEventListener('mouseup',()=>{ob=null});
 cv.oncontextmenu=e=>{e.preventDefault();if(!omv&&!TP.size){S.sel=null;S.info=null;ui()}};
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.ctrlKey||e.metaKey)return;const k=e.key.toLowerCase();if(k==='q')R.orbit(R.cam.yawT-Math.PI/12,R.cam.tiltT);else if(k==='e')R.orbit(R.cam.yawT+Math.PI/12,R.cam.tiltT);else if(k==='r')R.orbit(R.cam.yawT,R.cam.tiltT+.1);else if(k==='f')R.orbit(R.cam.yawT,R.cam.tiltT-.1)});
-$('yl').onclick=()=>R.orbit(R.cam.yawT-Math.PI/12,R.cam.tiltT);$('yr').onclick=()=>R.orbit(R.cam.yawT+Math.PI/12,R.cam.tiltT);
-$('tu').onclick=()=>R.orbit(R.cam.yawT,R.cam.tiltT+.1);$('td').onclick=()=>R.orbit(R.cam.yawT,R.cam.tiltT-.1);
-$('rv').onclick=()=>R.reset(baseYaw());
 
 // ---------- touch camera ----------
 const TP=new Map();let TG=null;
