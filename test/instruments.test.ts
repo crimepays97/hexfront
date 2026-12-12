@@ -32,13 +32,13 @@ describe("drawSegments", () => {
     });
     return { ctx, fills };
   };
-  it("is cyan normally, red below 10000, dark when off", () => {
+  it("is green normally, red below 10000, dark when off", () => {
     let r = rec(); drawSegments(r.ctx, 600, 100, 9940000);
-    expect(r.fills).toContain("#4df");
+    expect(r.fills).toContain("#3dff5e");
     r = rec(); drawSegments(r.ctx, 600, 100, 9000);
-    expect(r.fills).toContain("#f55"); expect(r.fills).not.toContain("#4df");
+    expect(r.fills).toContain("#f55"); expect(r.fills).not.toContain("#3dff5e");
     r = rec(); drawSegments(r.ctx, 600, 100, null);
-    expect(r.fills).not.toContain("#4df");
+    expect(r.fills).not.toContain("#3dff5e");
   });
 });
 

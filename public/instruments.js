@@ -21,8 +21,10 @@ export const SEGMENTS = {
   0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg',
 };
 
-const ON = '#4df';
-const OFF = 'rgba(68,221,255,0.10)';
+const ON = '#3dff5e'; // LED clock look: bright green on a dark green panel
+const OFF = 'rgba(61,255,94,0.07)';
+const PANEL = '#04160a';
+const SLANT = 0.16; // italic lean of the digits
 const RED_ON = '#f55';
 const RED_OFF = 'rgba(255,85,85,0.10)';
 
@@ -56,10 +58,12 @@ function segPath(ctx, seg, x, y, w, h, t) {
 }
 
 function drawChar(ctx, ch, x, y, w, h, on, off) {
-  const t = Math.max(2, w * 0.1);
+  const t = Math.max(2, w * 0.12);
   const lit = SEGMENTS[ch] || '';
   for (const s of 'abcdefg') {
-    ctx.fillStyle = lit.includes(s) ? on : off;
+    const isLit = lit.includes(s);
+    ctx.fillStyle = isLit ? on : off;
+    ctx.shadowColor = on; ctx.shadowBlur = isLit ? Math.max(3, w * 0.25) : 0;
     segPath(ctx, s, x, y, w, h, t);
   }
 }
@@ -72,13 +76,20 @@ export function drawSegments(ctx, w, h, value, opts = {}) {
   const on = opts.on || (red ? RED_ON : ON);
   const off = opts.off || (red ? RED_OFF : OFF);
   ctx.clearRect(0, 0, w, h);
-  const unitW = w * 0.2;
-  const areaW = w - unitW - w * 0.04;
+  ctx.fillStyle = PANEL; // dark panel like an LED clock
+  const pr = Math.min(h * 0.12, 14);
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(0, 0, w, h, pr); else ctx.rect(0, 0, w, h);
+  ctx.fill();
+  const unitW = w * 0.17;
+  const areaW = w - unitW - w * 0.08 - h * 0.8 * SLANT;
   const cw = areaW / 5.6;
   const gap = cw * 0.12;
-  const dh = h * 0.8;
+  const dh = h * 0.72;
   const y = (h - dh) / 2;
-  let x = w * 0.02;
+  let x = w * 0.04;
+  ctx.save();
+  ctx.translate(0, y + dh); ctx.transform(1, 0, -SLANT, 1, 0, 0); ctx.translate(0, -(y + dh)); // lean the digits
   const chars = isOff ? ['', '', '', '', ''] : digits.replace('.', '').split('');
   chars.forEach((c, i) => {
     drawChar(ctx, c, x, y, cw - gap, dh, on, off);
@@ -88,9 +99,11 @@ export function drawSegments(ctx, w, h, value, opts = {}) {
       ctx.beginPath();
       ctx.arc(x - gap * 0.2, y + dh - cw * 0.08, Math.max(2, cw * 0.08), 0, Math.PI * 2);
       ctx.fill();
-      x += cw * 0.6;
+      x += cw * 0.3;
     }
   });
+  ctx.restore();
+  ctx.shadowBlur = 0;
   const ux = w - unitW;
   const uh = h * 0.3;
   ['TSD', 'MIO'].forEach((u, i) => {
