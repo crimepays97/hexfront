@@ -19,7 +19,7 @@ const run = (g: Game, seat: Team, ...actions: Action[]) => actions.reduce((s, a)
 /** Recruits n soldiers with `w` and deploys them in a column. */
 function deploy(g: Game, seat: Team, n: number, w: "ak" | "m16" = "ak"): Game {
   g = run(g, seat, { type: "recruit", n }, { type: "arm", w, n });
-  for (let i = 0; i < n; i++) g = run(g, seat, { type: "place", w, x: seat ? 1000 : 600, y: 200 + 40 * i });
+  for (let i = 0; i < n; i++) g = run(g, seat, { type: "place", w, x: seat ? 1000 : 600, y: 200 + 60 * i });
   return g;
 }
 
@@ -49,7 +49,7 @@ describe("rules", () => {
     expect(err(() => run(g, 0, { type: "place", w: "ak", x: 600, y: 300 }))).toBe("noRecruit");
     expect(err(() => run(g, 0, { type: "place", id: g.army[0][0].id, x: 600, y: 300 }))).toBe("unarmed");
     g = run(g, 0, { type: "arm", w: "m16", n: 1 }, { type: "arm", w: "ak", n: 1 });
-    expect(g.sup[0]).toBe(START_MONEY - 23_000);
+    expect(g.sup[0]).toBe(START_MONEY - 25_000);
     g = run(g, 0, { type: "place", w: "m16", x: 600, y: 300 });
     expect(field(g, 0)).toHaveLength(1);
   });
@@ -69,17 +69,40 @@ describe("rules", () => {
     expect(field(g, 0)).toHaveLength(5);
   });
 
+  it("keeps a minimum distance between deployed units", () => {
+    let g = run(started(), 0, { type: "recruit", n: 3 }, { type: "arm", w: "ak", n: 3 }, { type: "place", w: "ak", x: 500, y: 300 });
+    expect(err(() => run(g, 0, { type: "place", w: "ak", x: 530, y: 330 }))).toBe("overlap");
+    g = run(g, 0, { type: "place", w: "ak", x: 550, y: 300 });
+    expect(field(g, 0)).toHaveLength(2);
+  });
+
   it("needs a full crew before a vehicle can be deployed", () => {
     let g = run(started(), 0, { type: "buy", t: "kol" });
     const id = g.army[0][0].id;
     expect(g.sup[0]).toBe(START_MONEY - 500_000);
     expect(err(() => run(g, 0, { type: "man", id }))).toBe("crew");
     expect(err(() => run(g, 0, { type: "place", id, x: 300, y: 300 }))).toBe("crew");
-    g = run(g, 0, { type: "recruit", n: 4 }, { type: "arm", w: "ak", n: 1 }, { type: "man", id });
-    // unarmed soldiers board first
+    g = run(g, 0, { type: "recruit", n: 3 }, { type: "arm", w: "ak", n: 1 });
+    expect(err(() => run(g, 0, { type: "man", id }))).toBe("crew"); // armed soldiers do not board
+    g = run(g, 0, { type: "recruit", n: 1 }, { type: "man", id }, { type: "place", id, x: 300, y: 300 });
+    expect(view(g, 0).ros[0][0].crew).toHaveLength(3);
     expect(g.army[0].filter((u) => u.at === "crew").every((u) => !u.w)).toBe(true);
-    g = run(g, 0, { type: "arm", w: "m16", veh: id }, { type: "place", id, x: 300, y: 300 });
-    expect(view(g, 0).ros[0][0].crew!.map((c) => c.w)).toEqual(["m16", "m16", "m16"]);
+  });
+
+  it("takes orders during the battle and ends it when both have watched", () => {
+    let g = run(started(), 0, { type: "recruit", n: 3 }, { type: "buy", t: "kol" });
+    const id = g.army[0].at(-1)!.id;
+    g = run(g, 0, { type: "man", id }, { type: "place", id, x: 300, y: 300 });
+    g = ready(deploy(g, 1, 1));
+    const t0 = g.startAt;
+    expect(err(() => applyAction(g, 1, { type: "command", id, c: "evac" }, t0))).toBe("bad"); // not the enemy's
+    g = applyAction(g, 0, { type: "command", id, c: "retreat" }, t0 + 1000);
+    expect(view(g, 1, t0 + 1500).cmds).toEqual([{ tick: 90, team: 0, id, c: "retreat" }]);
+    expect(view(g, 1, t0 + 1500).elapsed).toBe(1500);
+    expect(applyAction(g, 1, { type: "done", rnd: 1 }, t0 + 2000).phase).toBe("bat");
+    g = applyAction(applyAction(g, 1, { type: "done", rnd: 1 }, t0 + 2000), 0, { type: "done", rnd: 1 }, t0 + 2000);
+    expect(g.phase).toBe("dep");
+    expect(g.army[0].find((u) => u.id === id)!.at).toBe("base"); // the tank made it home
   });
 
   it("sells, repairs and limits the army", () => {
@@ -116,7 +139,7 @@ describe("rules", () => {
 
   it("computes the result itself and applies it once", () => {
     let g = battle(started(), 5, 1);
-    g = run(g, 1, { type: "done", rnd: 1 });
+    g = run(run(g, 1, { type: "done", rnd: 1 }), 0, { type: "done", rnd: 1 });
     expect(g.phase).toBe("dep");
     expect(g.rnd).toBe(2);
     expect(g.last?.win).toBe(0);
@@ -144,7 +167,7 @@ describe("rules", () => {
   it("ends the match and allows a rematch", () => {
     let g = started();
     g.hp[1] = 2;
-    g = run(battle(g, 3, 1), 0, { type: "done", rnd: 1 });
+    g = run(run(battle(g, 3, 1), 0, { type: "done", rnd: 1 }), 1, { type: "done", rnd: 1 });
     expect(g.phase).toBe("over");
     expect(g.winner).toBe(0);
     g = run(g, 1, { type: "restart" });
@@ -176,8 +199,8 @@ describe("rules", () => {
 
 describe("sim", () => {
   const lv = () => Object.fromEntries(Object.keys(UNITS).map((k) => [k, 1]));
-  const crew = (w?: string) => [1, 2, 3].map((i) => ({ id: 100 + i, w }));
-  const tank = (hp: number, w?: string) => ({ id: 1, t: "kol", team: 0, x: 500, y: 450, hp, crew: crew(w) });
+  const crew = () => [1, 2, 3].map((i) => ({ id: 100 + i }));
+  const tank = (hp: number) => ({ id: 1, t: "kol", team: 0, x: 500, y: 450, hp, crew: crew() });
   const enemy = { id: 2, t: "sol", w: "ak", team: 1, x: 1500, y: 450 };
   const fight = (ros: Parameters<typeof createBattle>[0], secs: number) => {
     const b = createBattle(ros, [lv(), lv()], 7);
@@ -185,13 +208,24 @@ describe("sim", () => {
     return b;
   };
 
-  it("sets a badly damaged vehicle on fire and lets the crew get out", () => {
-    const b = fight([[tank(0.05, "ak")], [enemy]], 3);
+  it("sets a badly damaged vehicle on fire and makes the crew flee", () => {
+    const b = fight([[tank(0.05)], [enemy]], 3);
     const t = b.units.find((u) => u.id === 1)!;
-    expect([t.dead, t.x]).toEqual([true, 500]);
+    expect(t.dead).toBe(true);
     const men = b.units.filter((u) => u.id > 100);
     expect(men).toHaveLength(3);
-    expect(men.every((u) => !u.flee && u.x > 450)).toBe(true); // armed: they fight on
+    expect(men.every((u) => u.flee && !u.w)).toBe(true);
+  });
+  it("leaves a vehicle behind on the order to evacuate, the crew runs 20 % faster", () => {
+    const b = createBattle([[tank(1)], [enemy]], [lv(), lv()], 7, [{ tick: 1, team: 0, id: 1, c: "evac" }]);
+    for (let i = 0; i < 3 * 60; i++) stepBattle(b, []);
+    const t = b.units.find((u) => u.id === 1)!;
+    expect([t.dead, t.burn]).toEqual([true, undefined]);
+    const man = b.units.find((u) => u.id === 101)!;
+    expect(man.flee).toBe(true);
+    const x = man.x;
+    stepBattle(b, []);
+    expect(x - man.x).toBeCloseTo((55 * 1.2) / 60, 5);
   });
 
   it("sends an unarmed crew back to the base, where it is safe", () => {

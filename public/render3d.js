@@ -596,8 +596,9 @@ export function createRenderer(cv) {
         u.ang = u.a !== undefined ? u.a : u.team === 1 ? Math.PI : 0;
         e.group.position.copy(f2w(u.x, u.y)); e.group.rotation.y = -u.ang;
         poseUnit(e, u, t);
-        // a burning helicopter comes down
-        if (u.burn !== undefined && U[u.t].air) e.group.position.y = -Math.min(1, u.burn / 1.5) * 24 * Q * WS;
+        // a helicopter comes down when its crew has to get out
+        const down = u.burn ?? u.evac;
+        if (down !== undefined && U[u.t].air) e.group.position.y = -Math.min(1, down / 1.5) * 24 * Q * WS;
       }
       for (const [u, e] of unitMap) if (!seen.has(u)) { dyn.remove(e.group); unitMap.delete(u); }
       // placement preview

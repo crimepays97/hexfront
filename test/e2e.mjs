@@ -39,7 +39,12 @@ async function clickField(page, x, y) {
   const before = await inField(page);
   const [cx, cy] = await page.evaluate(([a, b]) => window.hexfront.screen(a, b), [x, y]);
   await page.mouse.click(cx, cy);
-  await until(page, (n) => window.hexfront.view.ros[window.hexfront.seat].length > n, before);
+  try {
+    await page.waitForFunction((n) => window.hexfront.view.ros[window.hexfront.seat].length > n, before, { timeout: 15_000 });
+  } catch (e) {
+    const why = await page.evaluate(([a, b]) => ({ on: document.elementFromPoint(a, b)?.id || document.elementFromPoint(a, b)?.tagName, msg: document.querySelector("#msg").textContent, info: document.querySelector("#info").hidden ? "" : document.querySelector("#info").textContent.slice(0, 40), sel: window.hexfront.state.sel, money: window.hexfront.view.sup, round: window.hexfront.view.rnd }), [cx, cy]);
+    throw new Error(`Platzieren bei ${x},${y} (${cx | 0},${cy | 0}) ging nicht: ${JSON.stringify(why)}`);
+  }
 }
 /** Recruits a soldier, gives them an AK-47 and sends them to (x, y). */
 async function place(page, x, y) {
@@ -64,7 +69,7 @@ const resimulate = (page) =>
   page.evaluate(async () => {
     const { createBattle, runBattle, outcome } = await import("/sim.js");
     const r = window.hexfront.view.replay;
-    return outcome(runBattle(createBattle(r.ros, r.lv, r.seed))).map((t) => t.filter((s) => s.field).map((s) => s.id));
+    return outcome(runBattle(createBattle(r.ros, r.lv, r.seed, r.cmds))).map((t) => t.filter((s) => s.field).map((s) => s.id));
   });
 
 const step = (s) => console.log("✓ " + s);
@@ -93,7 +98,7 @@ try {
   const sup = (page, n) => until(page, (s) => window.hexfront.view.sup === s, n);
   const full = await money(a);
   await a.mouse.click(...(await screen(a, 450, 300))); // the helicopter
-  assert.match(await text(a, "#info"), /Hubschrauber[\s\S]*HP\s+210[\s\S]*Angriff\s+10[\s\S]*Feuerrate\s+2 \/s[\s\S]*320[\s\S]*Besatzung\s+2× Unbewaffnet/);
+  assert.match(await text(a, "#info"), /Hubschrauber[\s\S]*HP\s+210[\s\S]*Angriff\s+10[\s\S]*Feuerrate\s+2 \/s[\s\S]*320[\s\S]*Tempo\s+110[\s\S]*Tempo Rückzug\s+132[\s\S]*Besatzung\s+2/);
   await a.click(`#info [data-a*='"at":0.5']`);
   await until(a, () => window.hexfront.view.ros[0].some((u) => u.t === "dro" && u.ret === 0.5));
   await a.click("#info button.sell");
@@ -118,7 +123,14 @@ try {
   await b.click("#go");
   await phase(a, "bat");
   await phase(b, "bat");
-  await a.click("#sp"); // ×2
+  assert.equal(await a.locator("#sp").isDisabled(), true, "live: kein Tempo");
+  // an order during the battle: click an own soldier and tell them to retreat
+  const sol = await a.evaluate(() => { const u = window.hexfront.state.bat.find((u) => u.team === 0 && u.t === "sol"); return window.hexfront.screen(u.x, u.y); });
+  await a.mouse.click(...sol);
+  await a.click(`#info [data-a*='"c":"retreat"']`);
+  await until(a, () => window.hexfront.view.cmds.length === 1);
+  await until(b, () => window.hexfront.view.cmds.length === 1);
+  step("Befehl im Kampf kommt bei beiden an");
   await phase(a, "dep");
   await phase(b, "dep");
   await until(b, () => window.hexfront.view.rnd === 2);
@@ -144,10 +156,11 @@ try {
   await b.click("#go");
   await phase(a, "bat");
   await a.click("#skip");
+  await phase(b, "bat"); // B is still watching, so the round goes on
+  assert.equal(await a.evaluate(() => window.hexfront.view.rnd), 2);
+  await b.click("#skip");
   await until(a, () => window.hexfront.view.rnd === 3);
   await until(b, () => window.hexfront.view.rnd === 3);
-  await phase(b, "bat"); // B is still watching
-  await b.click("#skip");
   await phase(b, "dep");
   assert.deepEqual((await state(a)).ros, (await state(b)).ros);
   step("Runde 2 mit Panzer");
@@ -201,8 +214,8 @@ try {
       await order(w, "bUni", { type: "recruit", n: 5 });
       await order(w, "bUni", { type: "arm", w: "ak", n: 5 });
       await tab(w, "bUni");
-      await w.click(`#shop [data-s='${JSON.stringify({ key: "akx5", t: "sol", w: "ak", n: 5 })}']`);
-      await clickField(w, xw + (spot % 2) * 90 - 40, 100 + Math.floor(spot++ / 2) * 90);
+      if ((await w.evaluate(() => window.hexfront.state.sel?.key)) !== "akx5") await w.click(`#shop [data-s='${JSON.stringify({ key: "akx5", t: "sol", w: "ak", n: 5 })}']`);
+      await clickField(w, xw + ((spot % 3) - 1) * 130, 120 + Math.floor(spot++ / 3) * 160);
     }
     if (!(await inField(l))) await place(l, 1600 - xw, 300); // #go braucht eine Einheit
   };
