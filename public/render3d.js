@@ -8,10 +8,10 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { UNITS as U, statsOf, W, H, Q, ART_FA } from './sim.js';
-import { WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO } from './models3d.js';
+import { WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } from './models3d.js';
 
 // The island has the shape of the field: a rounded rectangle, field plus a margin. Change W / H in sim.js and the island follows.
-const PAD = 90, OX = -PAD, OY = -PAD, GW = W + 2 * PAD, GH = H + 2 * PAD; // margin around the field (field units), ground texture size
+const PAD = 90, OX = -BASE_DEPTH, OY = -PAD, GW = W + 2 * BASE_DEPTH, GH = H + 2 * PAD; // room for the building modules behind both bases // margin around the field (field units), ground texture size
 const HX = (GW / 2) * 0.01, HZ = (GH / 2) * 0.01; // island half sizes in world units (WS = 0.01)
 const RC = Math.min(HX, HZ) * 0.14; // corner radius
 function outline(sx = 1, n = 12) { // closed outline of the island as [x, z] points, counter-clockwise from above
@@ -33,7 +33,8 @@ const FX = 9.3, FZ = 5.5; // half sizes of the hologram footprint on the table (
 const K = Math.min(FX / HX, FZ / HZ), CT = -1.2; // hologram scale; height of the tablet bases (the hologram floats at the height of the tablets)
 const TSC = 0.9, PZ = 9.6, PXO = 12.6; // fixed scale of the tablet units, z of the near and far tablet, x of the side tablet
 const CZ = PZ + 8.0; // z of the two seats
-const HL = H / 2 / Q;
+const HL = H / 2 / Q, BACK = (BASE_DEPTH - 30) / Q; // BACK: back line of a base
+
 
 // ---------- ground texture: smooth plain light-grey floor ----------
 function mkbg() {
@@ -85,7 +86,7 @@ function paintGround(ctx, bg, ME) {
     const w = (lx, ly) => [ox + (lx * ca - ly * sa) * Q, oy + (lx * sa + ly * ca) * Q];
     const path = (pts) => { ctx.beginPath(); pts.forEach((p, i) => { const q = w(p[0], p[1]); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); };
     const ln = (a, b) => { const p = w(a[0], a[1]), q = w(b[0], b[1]); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); };
-    ctx.fillStyle = 'rgba(60,150,190,.22)'; path([[22, -HL], [22, HL], [-106, HL], [-106, -HL]]); ctx.fill();
+    ctx.fillStyle = 'rgba(60,150,190,.22)'; path([[22, -HL], [22, HL], [-BACK, HL], [-BACK, -HL]]); ctx.fill();
     ctx.fillStyle = 'rgba(60,150,190,.16)'; path([[22, -14], [130, -14], [130, 14], [22, 14]]); ctx.fill();
     const pad = [[-47, 212], [-47, 258], [-93, 258], [-93, 212]];
     ctx.fillStyle = '#9fb2be'; path(pad); ctx.fill(); ctx.strokeStyle = '#3fb8e0'; ctx.lineWidth = 1.5; path(pad); ctx.stroke();
