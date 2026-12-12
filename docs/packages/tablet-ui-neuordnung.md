@@ -384,3 +384,12 @@ Alles, was „Gerät“ ist, sitzt am Körper unterhalb des Bildschirms, nichts 
 - **Welle 2:** A2 ‖ A3 ‖ A5 ‖ A6 ‖ A8 ‖ A12 ‖ A13 (A7 wie bisher).
 - **Welle 3:** A9. **Welle 4:** A10, dann A11 (Abnahme mit `machdesignbesser` und Screenshots).
 - Zwischen den Wellen: je ein **unabhängiger Prüfer-Subagent**, der nur Diff, Tests und Screenshots der Welle gegen die Abnahmekriterien liest und Befunde meldet, bevor die nächste Welle startet.
+
+### 9.7 Antworten auf 9.5 (Ben, 12.12.2026: „Ja, alle vier“, also jeweils die Empfehlung)
+
+1. Strg+Y entfällt ganz.
+2. Replay behält ein Einzel-Tempo nur für den Spieler, als kleine Umschaltung im Kampf-Bildschirm des Tablets.
+3. „Überspringen“ bleibt im Tablet, keine fünfte Pult-Taste.
+4. Das Geld-Feld zeigt zwei Einheiten (TSD und MIO), die aktive leuchtet.
+
+Welle 0 (D0 und S1) startet damit am 12.12.2026.
