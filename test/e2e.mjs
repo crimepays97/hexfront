@@ -136,6 +136,55 @@ try {
   assert.equal(new URL(e.url()).hash, new URL(d.url()).hash);
   step("Matchmaking");
 
+  // --- Einblendungen, Endbildschirm, Revanche (Spiel D/E aus dem Matchmaking) ---
+  const banners = (p) => p.evaluate(() => [...window.hexfront.banners]);
+  const seatD = await d.evaluate(() => window.hexfront.seat);
+  const [w, l] = seatD === 0 ? [d, e] : [e, d]; // w setzt vier Soldaten, l nur einen und verliert
+  const xw = seatD === 0 ? 600 : 1000;
+  assert.deepEqual(await banners(d), ["round1"]);
+  assert.deepEqual(await banners(e), ["round1"]);
+  step("Einblendung: Runde 1 bei beiden");
+
+  let spot = 0; // jeder Platz nur einmal: Überlebende bleiben stehen
+  const fill = async () => {
+    let n = 0;
+    while ((await w.evaluate(() => window.hexfront.view.sup)) >= 100 && n < 4) await place(w, "sol", xw + (spot % 4) * 30, 60 + Math.floor(spot++ / 4) * 40), n++;
+    if (!(await l.evaluate(() => window.hexfront.view.ros[window.hexfront.seat].length))) await place(l, "sol", 1600 - xw, 300); // #go braucht eine Einheit
+  };
+  const playRound = async () => {
+    const r0 = await w.evaluate(() => window.hexfront.view.rnd);
+    await fill();
+    await w.click("#go");
+    await l.click("#go");
+    for (const p of [w, l]) {
+      await phase(p, "bat");
+      await p.click("#skip");
+    }
+    for (const p of [w, l]) await until(p, (r) => window.hexfront.view.phase === "over" || (window.hexfront.view.rnd > r && window.hexfront.state.ph === "dep"), r0);
+  };
+
+  await playRound();
+  assert.deepEqual(await banners(w), ["round1", "fight", "win", "round"].slice(0, (await w.evaluate(() => window.hexfront.view.phase)) === "over" ? 3 : 4));
+  assert.deepEqual((await banners(l)).slice(0, 3), ["round1", "fight", "loss"]);
+  step("Einblendungen: Kampf, Sieg (Gewinner), Niederlage (Verlierer), Runde");
+
+  for (let i = 0; i < 30 && (await w.evaluate(() => window.hexfront.view.phase)) !== "over"; i++) await playRound();
+  await until(w, () => !document.querySelector("#fin").hidden);
+  await until(l, () => !document.querySelector("#fin").hidden);
+  assert.equal(await w.evaluate(() => window.hexfront.state.ph), "over");
+  assert.match(await text(w, "#finT"), /gewonnen/i);
+  assert.match(await text(l, "#finT"), /verloren/i);
+  step("Spielende: Endbildschirm Gewonnen / Verloren");
+
+  const nBan = [(await banners(w)).length, (await banners(l)).length];
+  await l.click("#finAgain");
+  for (const p of [w, l]) {
+    await phase(p, "dep");
+    await until(p, () => window.hexfront.view.rnd === 1 && document.querySelector("#fin").hidden);
+  }
+  for (const p of [w, l]) assert.ok((await banners(p)).slice(nBan[p === w ? 0 : 1]).includes("round1"), "round1 nach Revanche");
+  step("Revanche: Runde 1 bei beiden, Endbildschirm weg, neue Einblendung");
+
   const t = await open("T", BASE, "", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await phase(t, "lobby");
   const cdp = await t.context().newCDPSession(t);

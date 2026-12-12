@@ -32,6 +32,9 @@ u:{sol:['步兵','全能型，便宜'],kol:['主战坦克','重装甲，只能�
 Object.assign(I18N.de,{offline:'⚠ Gegner ist offline',skip:'Überspringen',rep:'Kampf wiederholen',find:'Gegner suchen',searching:'Warte auf den nächsten Spieler, der einen Gegner sucht …',name:'Name',full:'Maximale Anzahl an Einheiten erreicht.',touch:'Touch: 1 Finger ziehen = verschieben · 2 Finger = zoomen, drehen, neigen.'});
 Object.assign(I18N.en,{offline:'⚠ Opponent is offline',skip:'Skip',rep:'Replay battle',find:'Find opponent',searching:'Waiting for the next player looking for an opponent …',name:'Name',full:'Unit limit reached.',touch:'Touch: drag with 1 finger = pan · 2 fingers = zoom, rotate, tilt.'});
 Object.assign(I18N.zh,{offline:'⚠ 对手已离线',skip:'跳过',rep:'回放战斗',find:'寻找对手',searching:'正在等待下一位寻找对手的玩家……',name:'名字',full:'单位数量已达上限。',touch:'触屏：单指拖动 = 平移 · 双指 = 缩放、旋转、俯仰。'});
+Object.assign(I18N.de,{bWin:'Sieg',bLoss:'Niederlage',bDraw:'Unentschieden',bFight:'Kampf',bDeploy:'Aufstellung',bFoeHit:n=>`Gegner-Basis verliert ${n}`,bMeHit:n=>`Deine Basis verliert ${n}`,bSup:i=>`+${i} Vorrat`,bWon:'Gewonnen',bLost:'Verloren',bVs:n=>`Gegen ${n}`,bSame:'Gleicher Gegner',bRounds:n=>`${n} Runden`,bAgain:'Nochmal spielen',bClose:'Schließen'});
+Object.assign(I18N.en,{bWin:'Victory',bLoss:'Defeat',bDraw:'Draw',bFight:'Battle',bDeploy:'Deployment',bFoeHit:n=>`Enemy base loses ${n}`,bMeHit:n=>`Your base loses ${n}`,bSup:i=>`+${i} supply`,bWon:'You won',bLost:'You lost',bVs:n=>`Against ${n}`,bSame:'Same opponent',bRounds:n=>`${n} rounds`,bAgain:'Play again',bClose:'Close'});
+Object.assign(I18N.zh,{bWin:'胜利',bLoss:'失败',bDraw:'平局',bFight:'战斗',bDeploy:'部署',bFoeHit:n=>`敌方基地损失 ${n} 点`,bMeHit:n=>`我方基地损失 ${n} 点`,bSup:i=>`补给 +${i}`,bWon:'你赢了',bLost:'你输了',bVs:n=>`对手：${n}`,bSame:'同一位对手',bRounds:n=>`${n} 回合`,bAgain:'再来一局',bClose:'关闭'});
 const LANGS=[['de','Deutsch'],['en','English'],['zh','中文（普通话）']];
 let LANG=(()=>{try{const v=localStorage.getItem('wf_lang');if(I18N[v])return v}catch(e){}const n=(navigator.language||'').toLowerCase();return n.startsWith('de')?'de':n.startsWith('zh')?'zh':'en'})();
 const tr=k=>I18N[LANG][k],un=k=>I18N[LANG].u[k][0],ud=k=>I18N[LANG].u[k][1];
@@ -45,6 +48,20 @@ for(const k of ['skip','rep','find'])$(k).textContent=tr(k);$('nmL').textContent
 $('sn').textContent=tr('sn')+': '+(MUTE?tr('off'):tr('on'));$('msg').textContent=msgK();ui()}
 function setLang(l){if(!I18N[l])return;LANG=l;try{localStorage.setItem('wf_lang',l)}catch(e){}applyLang()}
 function msg(...a){MK=a;$('msg').textContent=msgK()}
+
+// ---------- banners between and before the rounds ----------
+// Short bands slide over the field (queued, never blocking input); the game-over screen stays until closed.
+const BLOG=[];let BQ=[],BON=false,FINX=false;
+function banner(id,cls,title,sub,ms,small){BQ.push({cls,title,sub,ms:ms||1500,small});if(BQ.length>4)BQ.shift();BLOG.push(id);if(!BON)nextBanner()}
+function nextBanner(){const b=BQ.shift(),el=$('bn');if(!b){BON=false;el.textContent='';return}BON=true;
+el.innerHTML=`<div class="band ${b.cls}${b.small?' small':''}" style="--d:${b.ms}ms"><div class="bt">${esc(b.title)}</div><div class="bs">${esc(b.sub||'')}</div></div>`;setTimeout(nextBanner,b.ms)}
+function roundBanners(v){const w=v.last.win;
+if(SEAT!==null){if(w===null)banner('draw','',tr('bDraw'),'',1500);else if(w===ME)banner('win','win',tr('bWin'),tr('bFoeHit')(v.last.n),1700);else banner('loss','loss',tr('bLoss'),tr('bMeHit')(v.last.n),1700)}
+banner('round','',tr('round')(v.rnd),tr('bSup')(v.last.inc),1500)}
+function finUi(){const on=SEAT!==null&&S.ph==='over'&&!FINX,el=$('fin');el.hidden=!on;if(!on)return;
+const won=!!SV&&SV.winner===ME,o=nameOf(OPP());el.firstElementChild.className='box '+(won?'win':'loss');
+$('finT').textContent=tr(won?'bWon':'bLost');$('finS').textContent=(o?tr('bVs')(o):tr('bSame'))+' · '+tr('bRounds')(Math.max(1,S.rnd-1));
+$('finAgain').textContent=tr('bAgain');$('finX').textContent=tr('bClose')}
 
 const W=1600,H=600,cv=$('cv'),cx=cv.getContext('2d');
 const U=UNITS;
@@ -75,7 +92,7 @@ function act(action){send({type:'action',action})}
 const baseYaw=()=>.4+(ME?Math.PI:0);
 addEventListener('hashchange',()=>location.reload());
 
-function applyView(v){SV=v;TEND=v.timeLeft===null||v.phase!=='dep'?null:performance.now()+v.timeLeft;
+function applyView(v){SV=v;if(v.phase!=='over')FINX=false;if(v.phase==='over'||v.phase==='lobby')SHOWN=null;TEND=v.timeLeft===null||v.phase!=='dep'?null:performance.now()+v.timeLeft;
 if(S.ph==='bat'){if(!(REPLAY&&v.phase==='bat')){ui();return} // finish the running battle first, then apply
  endBattleView()} // a new battle interrupts the replay
 if(v.phase==='bat'&&v.rnd!==BDONE){S.hp=v.hp;startBattle(v);LASTPH='bat';ui();return}
@@ -86,11 +103,11 @@ if(S.sel&&S.sup<U[S.sel].c)S.sel=null;
 if(v.phase!==LASTPH||(v.phase==='dep'&&v.last&&v.last.rnd!==SHOWN)){
  if(v.phase==='lobby')msg(SEAT===null?'spect':'lobby');
  else if(v.phase==='over')msg(SEAT===null?'overS':v.winner===ME?'won':'lost');
- else if(v.phase==='dep'){if(v.last&&v.last.rnd===v.rnd-1&&v.last.rnd!==SHOWN){SHOWN=v.last.rnd;const w=v.last.win;msg('next',w===null?'draw':w===ME?'win':'loss',v.last.n,v.rnd,v.last.inc)}else msg(SEAT===null?'spect':'start')}}
+ else if(v.phase==='dep'){if(v.last&&v.last.rnd===v.rnd-1&&v.last.rnd!==SHOWN){SHOWN=v.last.rnd;const w=v.last.win;msg('next',w===null?'draw':w===ME?'win':'loss',v.last.n,v.rnd,v.last.inc);roundBanners(v)}else{msg(SEAT===null?'spect':'start');if(v.rnd===1)banner('round1','',tr('round')(1),tr('bDeploy'),1500)}}}
 LASTPH=v.phase;ui()}
 
 function startBattle(v){BRND=v.rnd;S.rnd=v.rnd;S.ros=v.ros;S.lv=[v.lv[0]||baseLv(),v.lv[1]||baseLv()];S.sel=null;S.fx=[];PN=null;
-B=createBattle(v.ros,S.lv,v.seed);S.bat=B.units;S.sh=B.shells;S.bu=B.bullets;S.ph='bat';ACC=0;CLOCK=performance.now();if(!REPLAY)msg('fight')}
+B=createBattle(v.ros,S.lv,v.seed);S.bat=B.units;S.sh=B.shells;S.bu=B.bullets;S.ph='bat';ACC=0;CLOCK=performance.now();if(!REPLAY){msg('fight');banner('fight','',tr('bFight'),tr('round')(v.rnd),1100,true)}}
 
 function endBattleView(){WR=[];CR=[];CP.length=0;PT=[];B=null;S.bu=[];S.bat=[];S.fx=[];S.sh=[];REPLAY=false;S.ph='wait'}
 
@@ -141,7 +158,7 @@ for(const [b,p] of [['bUni','uni'],['bRes','res'],['bBld','bld'],['bSet','set']]
 const go=$('go');go.textContent=S.ready[ME]&&S.ph==='dep'?tr('unrdy'):tr('rdy');go.disabled=SEAT===null||S.ph!=='dep'||(!S.ready[ME]&&!S.ros[ME].length);
 $('nw').disabled=SEAT===null||S.ph!=='over';$('sp').textContent=tr('sp')+' ×'+S.spd;
 $('skip').hidden=S.ph!=='bat';$('rep').hidden=!((S.ph==='dep'||S.ph==='over')&&SV&&SV.replay);
-$('find').hidden=!(S.ph==='lobby'||S.ph==='over'||SEAT===null)}
+$('find').hidden=!(S.ph==='lobby'||S.ph==='over'||SEAT===null);finUi()}
 function timer(){const el=$('timer');if(!el)return;const s=TEND===null||S.ph!=='dep'?null:Math.max(0,Math.ceil((TEND-performance.now())/1000));el.textContent=s===null?'':'⏱ '+s+' s'}
 $('shop').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.l)return setLang(b.dataset.l);if(!b||S.ph!=='dep')return;
 if(b.dataset.b){S.sel=S.sel===b.dataset.b?null:b.dataset.b;if(S.sel)PN=null}
@@ -152,6 +169,8 @@ if(S.sel){const er=placeErr(x,y);if(er)return msg(er);if(S.sup<U[S.sel].c)return
 else{const r=S.ros[ME].find(r=>Math.hypot(r.x-x,r.y-y)<14);if(r)act({type:'sell',id:r.id})}};
 $('go').onclick=()=>{if(S.ph==='dep'){S.sel=null;act({type:'ready',on:!S.ready[ME]})}};
 $('nw').onclick=()=>{if(S.ph==='over')act({type:'restart'})};
+$('finAgain').onclick=()=>{if(S.ph==='over')act({type:'restart'})};
+$('finX').onclick=()=>{FINX=true;ui()};
 $('inv').onclick=()=>{const url=location.href;const fb=()=>window.prompt(tr('inv'),url);if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>msg('copied'),fb);else fb()};
 $('sp').onclick=()=>{S.spd=S.spd===1?2:S.spd===2?4:1;ui()};
 $('skip').onclick=()=>{skip();ui()};
@@ -333,5 +352,5 @@ applyLang();
 boot().catch(err=>{console.error(err);msg('disc')});
 setInterval(()=>{if(document.hidden)advance();timer()},500);
 // For the browser test (test/e2e.mjs).
-window.hexfront={get state(){return S},get view(){return SV},get seat(){return SEAT},screen(x,y){const p=P(x,y),r=cv.getBoundingClientRect();return[r.left+(p[0]*ZM+PX)*r.width/CW,r.top+(p[1]*ZM+PY)*r.height/CH]},camera:()=>({zoom:ZM,yaw:YT,tilt:TT,px:PX,py:PY})};
+window.hexfront={get banners(){return BLOG},get state(){return S},get view(){return SV},get seat(){return SEAT},screen(x,y){const p=P(x,y),r=cv.getBoundingClientRect();return[r.left+(p[0]*ZM+PX)*r.width/CW,r.top+(p[1]*ZM+PY)*r.height/CH]},camera:()=>({zoom:ZM,yaw:YT,tilt:TT,px:PX,py:PY})};
 (function loop(){advance();const kx=(Math.random()-.5)*SHK,ky=(Math.random()-.5)*SHK;PX+=kx;PY+=ky;try{draw();postFx()}catch(err){console.error(err);cx.setTransform(1,0,0,1,0,0)}PX-=kx;PY-=ky;SHK=SHK>.2?SHK*.86:0;requestAnimationFrame(loop)})();
