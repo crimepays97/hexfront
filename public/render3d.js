@@ -14,23 +14,12 @@ const OX = W / 2 - GR, OY = H / 2 - GR, GSZ = GR * 2;
 const ZMIN = 0.35, ZMAX = 6, FOV = 28;
 const HL = H / 2 / Q;
 
-// ---------- ground texture: lab floor of white tiles with grout, aligned to the field ----------
-const TILE = 150; // field units (3 x 3 of the former 50 tiles); grout lines run through the field centre
+// ---------- ground texture: smooth plain light-grey floor ----------
 function mkbg() {
   const B = document.createElement('canvas');
   B.width = B.height = GSZ;
   const c = B.getContext('2d');
-  c.translate(-OX, -OY); // field coordinates
-  c.fillStyle = '#7f98a8'; c.fillRect(OX, OY, GSZ, GSZ); // grout
-  let s = 11;
-  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let x = Math.floor((OX - (W / 2) % TILE) / TILE) * TILE + (W / 2) % TILE; x < OX + GSZ; x += TILE) for (let y = Math.floor((OY - (H / 2) % TILE) / TILE) * TILE + (H / 2) % TILE; y < OY + GSZ; y += TILE) {
-    const v = 214 + Math.floor(rnd() * 12);
-    c.fillStyle = 'rgb(' + (v - 4) + ',' + (v + 2) + ',' + (v + 6) + ')';
-    c.fillRect(x + 3, y + 3, TILE - 6, TILE - 6);
-    c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(x + 3, y + 3, TILE - 6, 2); c.fillRect(x + 3, y + 3, 2, TILE - 6); // lit edge
-    c.fillStyle = 'rgba(70,95,115,.18)'; c.fillRect(x + 3, y + TILE - 6, TILE - 6, 3); c.fillRect(x + TILE - 6, y + 3, 3, TILE - 6); // shaded edge
-  }
+  c.fillStyle = '#d4d8dc'; c.fillRect(0, 0, GSZ, GSZ);
   return { canvas: B };
 }
 
@@ -138,7 +127,7 @@ export function createRenderer(cv) {
   const gctx = gcv.getContext('2d');
   const gtex = new THREE.CanvasTexture(gcv);
   gtex.colorSpace = THREE.SRGBColorSpace; gtex.anisotropy = 8;
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(Rw, 160), holoize(new THREE.MeshLambertMaterial({ map: gtex }), 0.38, 0.45));
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(Rw, 160), holoize(new THREE.MeshLambertMaterial({ map: gtex }), 0.1, 0.35));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
   scene.add(ground);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(Rw, 0.09, 12, 160), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 1.3, 1.9) }));
