@@ -82,9 +82,9 @@ try {
   const size = await a.locator("#cv").boundingBox();
   assert.deepEqual([size.width, size.height], [1100, 900]);
   await a.setViewportSize({ width: 1600, height: 900 });
-  await until(a, () => document.querySelector("#cv").width === Math.round(1600 * 0.55));
+  await until(a, () => document.querySelector("#cv").width === Math.round(1600 * Math.min(devicePixelRatio || 1, 1.5)));
   await a.setViewportSize({ width: 1100, height: 900 });
-  await until(a, () => document.querySelector("#cv").width === Math.round(1100 * 0.55));
+  await until(a, () => document.querySelector("#cv").width === Math.round(1100 * Math.min(devicePixelRatio || 1, 1.5)));
   await a.click("#full");
   await until(a, () => !!document.fullscreenElement);
   await a.click("#full");
