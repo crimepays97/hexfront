@@ -3,7 +3,7 @@
 // Math.sin/cos/atan2/hypot may differ between JavaScript engines.
 
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
-export const H = 1350;
+export const H = 1688; // 25 % longer front line than 1350
 export const DT = 1 / 60;
 export const MAX_SECONDS = 90; // longer ways need longer battles
 export const Q = 1.15;

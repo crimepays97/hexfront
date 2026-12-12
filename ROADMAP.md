@@ -47,6 +47,8 @@ Stand: 12.12.2026. Spiel „Hexfront“ (Auto-Battler für zwei Spieler), Cloudf
 - [x] **Waffenfabrik** (5 Mio. USD, Ausbau 2 Mio. USD bis Stufe 4): 10 Waffen je Stufe und Runde, zu einem Fünftel des Ladenpreises; Upgrades Zielfernrohr, Schnellfeuer, Panzerbrechend.
 - [x] Ladenpreise AK-47 50.000 USD, M-16 200.000 USD, damit sich die Fabrik lohnt.
 - [x] Basis aufgeräumt: nur eine Kaserne, gekaufte Gebäude kommen dazu.
+- [x] Frontlinie 25 % breiter (Feld 2400 × 1688).
+- [x] Gebäude als große Module hinter der Basis; Kaserne und Waffenfabrik werden per Klick bedient.
 
 ## Offen
 

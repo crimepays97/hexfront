@@ -8,10 +8,10 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { UNITS as U, statsOf, W, H, Q, ART_FA } from './sim.js';
-import { WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO } from './models3d.js';
+import { WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } from './models3d.js';
 
 // The island has the shape of the field: a rounded rectangle, field plus a margin. Change W / H in sim.js and the island follows.
-const PAD = 90, OX = -PAD, OY = -PAD, GW = W + 2 * PAD, GH = H + 2 * PAD; // margin around the field (field units), ground texture size
+const PAD = 90, OX = -BASE_DEPTH, OY = -PAD, GW = W + 2 * BASE_DEPTH, GH = H + 2 * PAD; // room for the building modules behind both bases // margin around the field (field units), ground texture size
 const HX = (GW / 2) * 0.01, HZ = (GH / 2) * 0.01; // island half sizes in world units (WS = 0.01)
 const RC = Math.min(HX, HZ) * 0.14; // corner radius
 function outline(sx = 1, n = 12) { // closed outline of the island as [x, z] points, counter-clockwise from above
@@ -29,7 +29,7 @@ function loft(pts, levels, jitter = 0, seed = 7) { // open band around the outli
 const FS = W / 1600, TS = 2.33 * FS, TR = 3.6 * TS; // field growth, table scale, table radius (table and tablets grow with the field)
 const USC = 1; // scale of the unit bodies against the field (1 = real size; the field itself grew 1.5x in the rules, W and H in sim.js)
 const ZMIN = 1, ZMAX = 3, FOV = 28, SEATYAW = 0, TILT = 0.7, K = 0.72, CT = -3.3 * FS; // CT: height of the table top / console top // K: size of island and table relative to the tablet // no zoom: the player sits at one fixed place
-const HL = H / 2 / Q;
+const HL = H / 2 / Q, BACK = (BASE_DEPTH - 30) / Q; // back line of a base
 
 // ---------- ground texture: smooth plain light-grey floor ----------
 function mkbg() {
@@ -77,7 +77,7 @@ function paintGround(ctx, bg, ME) {
     const w = (lx, ly) => [ox + (lx * ca - ly * sa) * Q, oy + (lx * sa + ly * ca) * Q];
     const path = (pts) => { ctx.beginPath(); pts.forEach((p, i) => { const q = w(p[0], p[1]); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); };
     const ln = (a, b) => { const p = w(a[0], a[1]), q = w(b[0], b[1]); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); };
-    ctx.fillStyle = 'rgba(60,150,190,.22)'; path([[22, -HL], [22, HL], [-106, HL], [-106, -HL]]); ctx.fill();
+    ctx.fillStyle = 'rgba(60,150,190,.22)'; path([[22, -HL], [22, HL], [-BACK, HL], [-BACK, -HL]]); ctx.fill();
     ctx.fillStyle = 'rgba(60,150,190,.16)'; path([[22, -14], [130, -14], [130, 14], [22, 14]]); ctx.fill();
     const pad = [[-47, 212], [-47, 258], [-93, 258], [-93, 212]];
     ctx.fillStyle = '#9fb2be'; path(pad); ctx.fill(); ctx.strokeStyle = '#3fb8e0'; ctx.lineWidth = 1.5; path(pad); ctx.stroke();
@@ -526,7 +526,7 @@ export function createRenderer(cv) {
     return ((rg.x - l.x) / 2) * vw; // tablet width on screen in px
   }
   function fitFlat() {
-    const th = Math.tan((FOV * Math.PI) / 360), d = K * Math.max((1950 * (W / 1600) * WS) / (2 * th * camera.aspect), (780 * (W / 1600) * WS) / (2 * th)), t = Math.asin(0.5);
+    const th = Math.tan((FOV * Math.PI) / 360), d = K * Math.max((1950 * (W / 1600) * (GW / (W + 2 * PAD)) * WS) / (2 * th * camera.aspect), (780 * (W / 1600) * WS) / (2 * th)), t = Math.asin(0.5);
     camTgt.set(0, 0, 0); camPos.set(0, d * Math.sin(t), d * Math.cos(t));
   }
   // head look: the camera turns a few degrees towards the mouse (position stays, like a player turning the head)

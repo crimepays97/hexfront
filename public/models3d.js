@@ -142,6 +142,18 @@ export function poseUnit(m, u, t) {
 }
 
 // ---------- bases ----------
+// Room behind each field edge, and the building modules docked to the base there (field units):
+// x = distance of the centre behind the edge, y = offset from the middle, w x d = footprint, h = height.
+export const BASE_DEPTH = 480;
+export const MODULES = {
+  barracks: { x: 260, y: -390, w: 230, d: 380, h: 105 },
+  factory: { x: 260, y: 330, w: 260, d: 470, h: 170 },
+};
+/** Field position of a team's module (team 1 is rotated by 180 degrees). */
+export const moduleAt = (name, team) => {
+  const m = MODULES[name];
+  return { ...m, fx: team ? W + m.x : -m.x, fy: H / 2 + (team ? -m.y : m.y) };
+};
 // Both bases, the ground fence and posts. Static parts are merged per material.
 // factories: level of each team's weapons factory, 0 = none
 export function buildBases(ME, factories = [0, 0]) {
@@ -156,23 +168,43 @@ export function buildBases(ME, factories = [0, 0]) {
       root.add(g);
       fn(kit(g, false), g);
     };
-    for (let j = -7; j <= 7; j++) { if (!j) continue; add(16, j * 52, (k) => { k.box(0, 0, 14, 40, 0, 7, SAND); k.box(0, 0, 12, 38, 7, 2, SD); }); }
+    for (let j = -13; j <= 13; j++) { if (!j) continue; add(16, j * 52, (k) => { k.box(0, 0, 14, 40, 0, 7, SAND); k.box(0, 0, 12, 38, 7, 2, SD); }); }
+    // A module: a platform with a corridor to the base line; the building stands on it. Sizes in kit units.
+    const dock = (name, build) => {
+      const m = MODULES[name], w = m.w / Q, d = m.d / Q, h = m.h / Q;
+      add(-m.x / Q, m.y / Q, (k) => {
+        k.box(0, 0, w + 16, d + 16, 0, 4, SD);
+        k.box(0, 0, w + 18, d + 18, 0, 1.5, A);
+        const gap = m.x / Q - w / 2 - 8; // corridor from the platform to the field edge
+        k.box(w / 2 + 8 + gap / 2, 0, gap, 34, 0, 3, CON);
+        k.box(w / 2 + 8 + gap / 2, 0, gap, 4, 3, 1, A);
+        build(k, w, d, h);
+      });
+    };
     // the only building every base has: one barracks
-    add(-48, -62, (k) => { k.box(0, 0, 24, 62, 0, 14, SAND); k.box(0, 0, 26, 64, 14, 2.5, A); k.box(12.3, 0, 1, 7, 0, 9, DK); for (const s of [-19, 19]) k.box(12.3, s, 0.8, 8, 5, 4, WN); });
+    dock('barracks', (k, w, d, h) => {
+      k.box(0, 0, w, d, 4, h * 0.65, SAND);
+      k.box(0, 0, w + 6, d + 6, 4 + h * 0.65, 6, A);
+      k.box(0, 0, w * 0.55, d - 20, 10 + h * 0.65, h * 0.2, '#d3dce3'); // roof storey
+      k.box(w / 2, 0, 1.5, 34, 4, h * 0.42, DK); // gate
+      for (const s of [-2, -1, 1, 2]) k.box(w / 2, s * d * 0.18, 1.2, 26, h * 0.3, h * 0.2, WN);
+      k.box(-w * 0.3, -d * 0.4, 3, 3, h * 0.85, 40, SL); k.box(-w * 0.3, -d * 0.4 + 12, 2, 22, h * 0.85 + 28, 12, A); // flag
+    });
     // bought buildings join the base
-    if (factories[tm]) add(-50, 66, (k) => {
-      k.box(0, 0, 36, 68, 0, 18, '#d3dce3');
-      for (let i = 0; i < 3; i++) { k.box(0, -22 + i * 22, 36, 11, 18, 6, '#8ea0ad'); k.box(0, -22 + i * 22 + 4, 36, 3, 24, 3, WN); } // saw-tooth roof
-      k.box(0, 0, 36.4, 68.4, 13, 2, A);
-      k.box(18.3, -12, 1, 22, 0, 12, '#2b3944');
-      for (let i = 0; i < factories[tm]; i++) { k.cyl(-24, -27 + i * 16, 5, 0, 40, CON); k.cyl(-24, -27 + i * 16, 5.6, 36, 4, DK); } // one chimney per level
+    if (factories[tm]) dock('factory', (k, w, d, h) => {
+      const wall = h * 0.45;
+      k.box(0, 0, w, d, 4, wall, '#d3dce3');
+      for (let i = 0; i < 4; i++) { const y = -d * 0.375 + i * d * 0.25; k.box(0, y, w, d * 0.15, 4 + wall, h * 0.14, '#8ea0ad'); k.box(0, y + d * 0.085, w, 4, 4 + wall, h * 0.18, WN); } // saw-tooth roof
+      k.box(0, 0, w + 1, d + 1, wall * 0.8, 6, A);
+      k.box(w / 2 + 0.5, -d * 0.18, 1.5, d * 0.3, 4, wall * 0.7, '#2b3944'); // loading gate
+      for (let i = 0; i < factories[tm]; i++) { const y = -d * 0.36 + i * d * 0.24; k.cyl(-w * 0.34, y, 14, 4, h, CON); k.cyl(-w * 0.34, y, 15.5, h - 8, 12, DK); } // one chimney per level
     });
     // ground fence: posts and two wires (groundBase)
-    const HL = H / 2 / Q;
-    for (let ly = -HL + 2; ly <= HL - 2; ly += 26) add(-100, ly, (k) => { k.box(0, 0, 2, 2, 0, 11, '#7c8a96'); });
+    const HL = H / 2 / Q, back = (BASE_DEPTH - 30) / Q;
+    for (let ly = -HL + 2; ly <= HL - 2; ly += 26) add(-back, ly, (k) => { k.box(0, 0, 2, 2, 0, 11, '#7c8a96'); });
     const w = (lx, ly) => [ax + (lx * ca - ly * sa) * Q, ay + (lx * sa + ly * ca) * Q];
     const pts = [];
-    for (const z of [6 * Q, 10 * Q]) { const a = w(-100, -HL), b = w(-100, HL); pts.push(f2w(a[0], a[1], z), f2w(b[0], b[1], z)); }
+    for (const z of [6 * Q, 10 * Q]) { const a = w(-back, -HL), b = w(-back, HL); pts.push(f2w(a[0], a[1], z), f2w(b[0], b[1], z)); }
     root.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#5f7a8c', transparent: true, opacity: 0.7 })));
   }
   const out = bake(root), spins = [];

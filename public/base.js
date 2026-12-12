@@ -4,7 +4,7 @@ import { kitOf, makeCost, MODS, parseKit, RETREAT_BOOST, statsOf, UNITS, WEAPONS
 
 export const TEXT = {
   de: {
-    uni: 'Infanterie', bld: 'Fuhrpark', fac: 'Gebäude', capacity: 'Kapazität diese Runde', noStock: 'Nicht genug Waffen im Lager.', stockL: 'Lager', give: 'Ausgeben', factory: 'Waffenfabrik', build: 'Bauen', grow: 'Ausbauen', level: 'Stufe', modsL: 'Upgrades für die Produktion', produce: 'Produzieren', perRound: 'Waffen je Runde', factoryNote: 'Produziert Waffen für einen Bruchteil des Ladenpreises. Ausbau erhöht die Menge.', mod: { scope: ['Zielfernrohr', 'Reichweite +25 %, genauer'], rapid: ['Schnellfeuer', 'schießt ein Drittel öfter'], ap: ['Panzerbrechend', '50 % statt 10 % Schaden an Panzerung'] }, supply: 'Budget', next: (r, i) => `Runde ${r}: +${i}.`, bSup: (i) => `+${i}`,
+    uni: 'Infanterie', bld: 'Fuhrpark', fac: 'Gebäude', barracks: 'Kaserne', yardCount: 'Unbewaffnet im Hof', clickFactory: 'Klick auf die Fabrik in deiner Basis, um Waffen zu produzieren oder sie auszubauen.', capacity: 'Kapazität diese Runde', noStock: 'Nicht genug Waffen im Lager.', stockL: 'Lager', give: 'Ausgeben', factory: 'Waffenfabrik', build: 'Bauen', grow: 'Ausbauen', level: 'Stufe', modsL: 'Upgrades für die Produktion', produce: 'Produzieren', perRound: 'Waffen je Runde', factoryNote: 'Produziert Waffen für einen Bruchteil des Ladenpreises. Ausbau erhöht die Menge.', mod: { scope: ['Zielfernrohr', 'Reichweite +25 %, genauer'], rapid: ['Schnellfeuer', 'schießt ein Drittel öfter'], ap: ['Panzerbrechend', '50 % statt 10 % Schaden an Panzerung'] }, supply: 'Budget', next: (r, i) => `Runde ${r}: +${i}.`, bSup: (i) => `+${i}`,
     start: 'Runde 1: Soldaten anwerben, bewaffnen und aufs Feld schicken, dann „Bereit“.',
     money: 'Nicht genug Geld.', full: 'Maximale Anzahl erreicht.', crew: 'Für die Besatzung fehlen unbewaffnete Soldaten im Hof.', late: 'Der Kampf ist schon vorbei.', speed: 'Tempo', rspeed: 'Tempo Rückzug', pull: 'Rückzug', evac: 'Evakuieren', unarmed: 'Unbewaffnete Soldaten bleiben im Hof.', noRecruit: 'Kein passender Soldat im Hof.',
     recruit: 'Rekrutierung', soldier: 'Soldat', armoury: 'Waffenkammer', yard: 'Hof der Basis', noGun: 'Unbewaffnet', deploy: 'Aufs Feld', squad: '5er-Trupp', dismiss: '1 entlassen', sellOne: '1 verkaufen',
@@ -14,7 +14,7 @@ export const TEXT = {
     u: { sol: ['Soldat', 'Braucht eine Waffe oder besetzt ein Gerät'], kol: ['Kampfpanzer', '3 Mann · gepanzert, nur Boden'], mor: ['Artillerie', '3 Mann · sehr weit, Flächenschaden'], dro: ['Hubschrauber', '2 Mann · fliegt, schnell'], flak: ['Flugabwehr', '2 Mann · nur Luftziele, gepanzert'], mg: ['MG-Nest', '2 Mann · gegen Infanterie, schwach gegen Panzerung'] },
   },
   en: {
-    uni: 'Infantry', bld: 'Motor pool', fac: 'Buildings', capacity: 'Capacity this round', noStock: 'Not enough weapons in stock.', stockL: 'Stock', give: 'Issue', factory: 'Weapons factory', build: 'Build', grow: 'Expand', level: 'Level', modsL: 'Upgrades for production', produce: 'Produce', perRound: 'weapons per round', factoryNote: 'Builds weapons for a fraction of the shop price. Expanding raises the output.', mod: { scope: ['Scope', 'range +25 %, more accurate'], rapid: ['Rapid fire', 'fires a third more often'], ap: ['Armor piercing', '50 % instead of 10 % damage to armor'] }, supply: 'Budget', next: (r, i) => `Round ${r}: +${i}.`, bSup: (i) => `+${i}`,
+    uni: 'Infantry', bld: 'Motor pool', fac: 'Buildings', barracks: 'Barracks', yardCount: 'Unarmed in the yard', clickFactory: 'Click the factory in your base to produce weapons or expand it.', capacity: 'Capacity this round', noStock: 'Not enough weapons in stock.', stockL: 'Stock', give: 'Issue', factory: 'Weapons factory', build: 'Build', grow: 'Expand', level: 'Level', modsL: 'Upgrades for production', produce: 'Produce', perRound: 'weapons per round', factoryNote: 'Builds weapons for a fraction of the shop price. Expanding raises the output.', mod: { scope: ['Scope', 'range +25 %, more accurate'], rapid: ['Rapid fire', 'fires a third more often'], ap: ['Armor piercing', '50 % instead of 10 % damage to armor'] }, supply: 'Budget', next: (r, i) => `Round ${r}: +${i}.`, bSup: (i) => `+${i}`,
     start: 'Round 1: recruit soldiers, arm them and send them out, then click “Ready”.',
     money: 'Not enough money.', full: 'Limit reached.', crew: 'Not enough unarmed soldiers in the yard for the crew.', late: 'The battle is already over.', speed: 'Speed', rspeed: 'Retreat speed', pull: 'Retreat', evac: 'Evacuate', unarmed: 'Unarmed soldiers stay in the yard.', noRecruit: 'No suitable soldier in the yard.',
     recruit: 'Recruiting', soldier: 'Soldier', armoury: 'Armoury', yard: 'Base yard', noGun: 'Unarmed', deploy: 'Deploy', squad: 'Squad of 5', dismiss: 'Dismiss 1', sellOne: 'Sell 1',
@@ -24,7 +24,7 @@ export const TEXT = {
     u: { sol: ['Soldier', 'Needs a weapon or crews a machine'], kol: ['Battle tank', 'Crew 3 · armored, ground only'], mor: ['Artillery', 'Crew 3 · very long range, area damage'], dro: ['Helicopter', 'Crew 2 · flies, fast'], flak: ['Anti-air gun', 'Crew 2 · air only, armored'], mg: ['MG nest', 'Crew 2 · against infantry, weak against armor'] },
   },
   zh: {
-    uni: '步兵', bld: '车场', fac: '建筑', capacity: '本回合产能', noStock: '库存武器不足。', stockL: '库存', give: '发放', factory: '兵工厂', build: '建造', grow: '扩建', level: '等级', modsL: '生产升级', produce: '生产', perRound: '件武器/回合', factoryNote: '以远低于商店的价格生产武器。扩建可提高产量。', mod: { scope: ['瞄准镜', '射程+25%，更精准'], rapid: ['速射', '射击频率提高三分之一'], ap: ['穿甲弹', '对装甲伤害由10%提高到50%'] }, supply: '预算', next: (r, i) => `第 ${r} 回合：+${i}。`, bSup: (i) => `+${i}`,
+    uni: '步兵', bld: '车场', fac: '建筑', barracks: '兵营', yardCount: '院中无武器士兵', clickFactory: '点击基地中的兵工厂即可生产武器或扩建。', capacity: '本回合产能', noStock: '库存武器不足。', stockL: '库存', give: '发放', factory: '兵工厂', build: '建造', grow: '扩建', level: '等级', modsL: '生产升级', produce: '生产', perRound: '件武器/回合', factoryNote: '以远低于商店的价格生产武器。扩建可提高产量。', mod: { scope: ['瞄准镜', '射程+25%，更精准'], rapid: ['速射', '射击频率提高三分之一'], ap: ['穿甲弹', '对装甲伤害由10%提高到50%'] }, supply: '预算', next: (r, i) => `第 ${r} 回合：+${i}。`, bSup: (i) => `+${i}`,
     start: '第 1 回合：招募士兵、发放武器并派上战场，然后点击“准备”。',
     money: '资金不足。', full: '数量已达上限。', crew: '院子里没有足够的无武器士兵。', late: '战斗已经结束。', speed: '速度', rspeed: '撤退速度', pull: '撤退', evac: '弃车', unarmed: '没有武器的士兵留在院子里。', noRecruit: '院子里没有合适的士兵。',
     recruit: '招募', soldier: '士兵', armoury: '军械库', yard: '基地院子', noGun: '无武器', deploy: '部署', squad: '5人小队', dismiss: '遣散1人', sellOne: '出售1人',
@@ -62,13 +62,16 @@ const retreatRow = (c, id, cur, label) =>
 const repairCost = (units) =>
   units.reduce((sum, u) => sum + Math.round((1 - (u.hp ?? 1)) * UNITS[u.t || 'sol'].c) + (u.crew ? repairCost(u.crew) : 0), 0);
 
+const recruitRow = (c) =>
+  row([1, 5, 10].map((n) => btn('data-a', { type: 'recruit', n }, `${n}× ${c.L.soldier} · ${money(n * UNITS.sol.c, c.lang)}`, c.dep && c.sup >= n * UNITS.sol.c)).join(''));
+
 /** The "Infantry" tab: recruiting, armoury and yard. c = { L, lang, base, field, sup, dep, sel } */
 export function infantryTab(c) {
   const { L, base, dep, sup } = c;
   const yard = base.filter((u) => u.t === 'sol' && u.at === 'base');
   const unarmed = yard.filter((u) => !u.w);
   let h = `<div class="ph">${L.recruit}</div>`;
-  h += row([1, 5, 10].map((n) => btn('data-a', { type: 'recruit', n }, `${n}× ${L.soldier} · ${money(n * UNITS.sol.c, c.lang)}`, dep && sup >= n * UNITS.sol.c)).join(''));
+  h += recruitRow(c);
   h += `<div class="ph">${L.armoury}</div>`;
   h += row(Object.keys(WEAPONS).flatMap((w) => [1, 5].map((n) => {
     const k = Math.min(n, Math.max(1, unarmed.length));
@@ -122,13 +125,26 @@ export function fleetTab(c) {
   return h + shop;
 }
 
-/** The "Buildings" tab: the weapons factory. c.mods = upgrades chosen for the next production. */
+/** The "Buildings" tab only builds; a built factory is run by clicking on it. */
 export function factoryTab(c) {
   const { L, dep, sup, factory: f } = c;
-  let h = `<div class="ph">${L.factory}${f ? ` · ${L.level} ${f.level}` : ''}</div>`;
-  if (!f) {
-    return h + card(btn('data-a', { type: 'factory' }, priced(`${L.factory} ${L.build.toLowerCase()}`, money(FACTORY.cost, c.lang)), dep && sup >= FACTORY.cost), `${L.factoryNote} ${FACTORY.capacity(1)} ${L.perRound}.`);
-  }
+  const h = `<div class="ph">${L.factory}${f ? ` · ${L.level} ${f.level}` : ''}</div>`;
+  if (f) return h + row(`<span>${L.clickFactory}</span>`);
+  return h + card(btn('data-a', { type: 'factory' }, priced(`${L.factory} ${L.build.toLowerCase()}`, money(FACTORY.cost, c.lang)), dep && sup >= FACTORY.cost), `${L.factoryNote} ${FACTORY.capacity(1)} ${L.perRound}.`);
+}
+
+/** The menu over the barracks: recruiting. */
+export function barracksMenu(c) {
+  const { L, base, dep, sup } = c;
+  const unarmed = base.filter((u) => u.t === 'sol' && u.at === 'base' && !u.w).length;
+  return `<div class="ph">${L.barracks} · ${L.recruit}</div>` + recruitRow(c) + row(`<span>${L.yardCount}: ${unarmed}</span>`);
+}
+
+/** The menu over the factory: production and expansion. c.mods = upgrades chosen for the next production. */
+export function factoryMenu(c) {
+  const { L, dep, sup, factory: f } = c;
+  if (!f) return '';
+  let h = `<div class="ph">${L.factory} · ${L.level} ${f.level}</div>`;
   const free = FACTORY.capacity(f.level) - f.made;
   h += row(`<b>${L.capacity}: ${free} / ${FACTORY.capacity(f.level)}</b>` +
     (f.level < FACTORY.max ? btn('data-a', { type: 'factory' }, `${L.grow} · ${money(FACTORY.upgrade, c.lang)}`, dep && sup >= FACTORY.upgrade) : ''));

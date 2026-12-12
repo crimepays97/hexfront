@@ -4,7 +4,8 @@
 // simulation (sim.js) from the same seed and report when they are done watching.
 import{createRenderer}from'./render3d.js';
 import{UNITS,W,H,DT,ART_FA,createBattle,stepBattle,runBattle,outcome,statsOf}from'./sim.js';
-import{TEXT,money,infantryTab,fleetTab,factoryTab,unitInfo}from'./base.js';
+import{TEXT,money,infantryTab,fleetTab,factoryTab,factoryMenu,barracksMenu,unitInfo}from'./base.js';
+import{moduleAt}from'./models3d.js';
 
 const I18N={
 de:{title:'Hexfront – Irak 2003',res:'Forschung',uni:'Einheiten',bld:'Gebäude',set:'Einstellungen',sp:'Tempo',nw:'Neues Spiel',sn:'Ton',on:'an',off:'aus',rv:'Ansicht zurücksetzen',yl:'Drehen (Q)',yr:'Drehen (E)',tu:'Neigung +',td:'Neigung −',tuT:'Neigung erhöhen (R)',tdT:'Neigung verringern (F)',
@@ -185,9 +186,25 @@ if(sh.dataset.html!==html){sh.innerHTML=html;sh.dataset.html=html}for(const [b,p
 const go=$('go');go.textContent=S.ready[ME]&&S.ph==='dep'?tr('unrdy'):tr('rdy');go.disabled=SEAT===null||S.ph!=='dep'||(!S.ready[ME]&&!S.ros[ME].length);
 $('nw').disabled=SEAT===null||S.ph!=='over';$('sp').textContent=tr('sp')+' ×'+(LIVE?1:S.spd);$('sp').disabled=!!LIVE;
 const can=S.ph==='dep'&&SEAT!==null&&!S.ready[ME];$('undo').disabled=!(can&&SV&&SV.canUndo);$('redo').disabled=!(can&&SV&&SV.canRedo);info();
-$('skip').hidden=S.ph!=='bat';$('rep').hidden=!((S.ph==='dep'||S.ph==='over')&&SV&&SV.replay);
+modMenu();$('skip').hidden=S.ph!=='bat';$('rep').hidden=!((S.ph==='dep'||S.ph==='over')&&SV&&SV.replay);
 $('find').hidden=!(S.ph==='lobby'||S.ph==='over'||SEAT===null);finUi()}
 function timer(){const el=$('timer');if(!el)return;const s=TEND===null||S.ph!=='dep'?null:Math.max(0,Math.ceil((TEND-performance.now())/1000));el.textContent=s===null?'':'⏱ '+s+' s'}
+// ---------- building menus: click on the own barracks or factory ----------
+let MOD=null;
+function moduleHit(e){if(SEAT===null||!SV)return null;
+for(const name of['barracks','factory']){if(name==='factory'&&!SV.factory)continue;
+const m=moduleAt(name,ME),p=[];for(const dx of[-.5,.5])for(const dy of[-.5,.5])for(const z of[0,m.h])p.push(R.projC(m.fx+dx*m.w,m.fy+dy*m.d,z));
+const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);
+if(e.clientX>=Math.min(...xs)&&e.clientX<=Math.max(...xs)&&e.clientY>=Math.min(...ys)&&e.clientY<=Math.max(...ys))return name}return null}
+function openMod(name){MOD=name;S.info=null;S.sel=null;const el=$('mod');el.dataset.html='';ui();if(!MOD)return;
+const m=moduleAt(MOD,ME),p=R.projC(m.fx,m.fy,m.h),w=el.offsetWidth,h=el.offsetHeight;
+el.style.left=Math.max(4,Math.min(innerWidth-w-4,p[0]-w/2))+'px';el.style.top=Math.max(4,Math.min(innerHeight-h-4,p[1]-h/2))+'px'}
+function modMenu(){const el=$('mod');if(S.ph!=='dep'||SEAT===null)MOD=null;if(!MOD){el.hidden=true;return}
+const c=ctx(!S.ready[ME]),html='<button class="x" data-x="1">×</button>'+(MOD==='factory'?factoryMenu(c):barracksMenu(c));
+if(el.dataset.html!==html){el.innerHTML=html;el.dataset.html=html}el.hidden=false}
+$('mod').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x){MOD=null;return ui()}
+if(b.dataset.m){const m=JSON.parse(b.dataset.m);MODSEL=MODSEL.includes(m)?MODSEL.filter(x=>x!==m):[...MODSEL,m]}
+if(b.dataset.a)act(JSON.parse(b.dataset.a));ui()};
 $('shop').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l)return setLang(b.dataset.l);if(S.ph!=='dep')return;
 if(b.dataset.s){const s=JSON.parse(b.dataset.s);S.sel=S.sel?.key===s.key?null:s;if(S.sel)PN=null}
 if(b.dataset.m){const m=JSON.parse(b.dataset.m);MODSEL=MODSEL.includes(m)?MODSEL.filter(x=>x!==m):[...MODSEL,m]}
@@ -202,7 +219,8 @@ function unitAt(e){let best=null,bd=1;
 for(const u of units())for(const z of U[u.t].air?[32,0]:[7]){ // aircraft: body or shadow
 const p=R.projC(u.x,u.y,z),d=Math.hypot(p[0]-e.clientX,p[1]-e.clientY)/Math.max(S.sel&&S.ph==='dep'?5:12,(U[u.t].rad+5)*R.pxPerUnit(u.x,u.y,z));if(d<bd){bd=d;best=u}}return best}
 // A click or tap on the battlefield: show a unit's stats, or deploy the selection from the base.
-function tap(e){const u=unitAt(e);if(u){S.info=u.id;return info()}
+function tap(e){const u=unitAt(e);if(u){MOD=null;modMenu();S.info=u.id;return info()}
+const hit=S.ph==='dep'?moduleHit(e):null;if(hit)return openMod(hit);if(MOD){MOD=null;modMenu()}
 S.info=null;info();
 if(!S.sel||S.ph!=='dep'||SEAT===null||S.ready[ME])return;const[x,y]=pos(e),er=placeErr(x,y);if(er)return msg(er);const at={type:'place',x:Math.round(x),y:Math.round(y)};act(S.sel.w?{...at,w:S.sel.w,n:S.sel.n}:{...at,id:S.sel.id})}
 cv.onclick=e=>{if(performance.now()>=NOCLICK)tap(e)};
@@ -212,14 +230,16 @@ const own=SEAT!==null&&u.team===ME;
 const lv=S.ph==='bat'||own?S.lv:(SV&&SV.replay&&SV.replay.lv)||null;
 const parts=unitInfo(ctx(true),u,{lv:lv?lv[u.team][u.t]:1,battle:S.ph==='bat',own:own&&S.ph==='dep'&&!S.ready[ME],order:own&&S.ph==='bat'&&!REPLAY});
 if(el.children.length!==2)el.innerHTML='<div></div><div></div>';
-parts.forEach((html,i)=>{const c=el.children[i];if(c.dataset.html!==html){c.innerHTML=html;c.dataset.html=html}});el.hidden=false;place(el,u)}
+parts.forEach((html,i)=>{const c=el.children[i];if(c.dataset.html!==html){c.innerHTML=html;c.dataset.html=html}});el.hidden=false;
+// in battle the box stays where it opened: buttons that walk along with the unit are hard to hit
+const at=S.ph==='bat'?String(u.id):'';if(!at||el.dataset.at!==at)place(el,u);el.dataset.at=at}
 function place(el,u){const p=R.projC(u.x,u.y,U[u.t].air?44:22),w=el.offsetWidth,h=el.offsetHeight,vw=cv.clientWidth,vh=cv.clientHeight;
 el.style.left=Math.max(4,Math.min(vw-w-4,p[0]-w/2))+'px';el.style.top=Math.max(4,Math.min(vh-h-4,p[1]-h-10))+'px'}
 $('info').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=JSON.parse(b.dataset.a);act(a);if(a.type==='sell'||a.type==='recall'){S.info=null;info()}};
 $('undo').onclick=()=>act({type:'undo'});
 $('redo').onclick=()=>act({type:'redo'});
 $('helpBtn').onclick=()=>{$('help').hidden=!$('help').hidden};
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(k==='escape'){S.info=null;info();return}
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(k==='escape'){S.info=null;MOD=null;info();modMenu();return}
 if(!(e.ctrlKey||e.metaKey)||S.ph!=='dep')return;if(k==='z'&&!e.shiftKey)act({type:'undo'});else if(k==='y'||k==='z')act({type:'redo'});else return;e.preventDefault()});
 $('go').onclick=()=>{if(S.ph==='dep'){S.sel=null;act({type:'ready',on:!S.ready[ME]})}};
 $('nw').onclick=()=>{if(S.ph==='over')act({type:'restart'})};
@@ -251,7 +271,7 @@ addEventListener('mousemove',e=>{if(!ob)return;const dx=e.clientX-ob.x,dy=e.clie
 let pd=null;cv.addEventListener('mousedown',e=>{if(e.button===0||e.button===1)pd={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,mv:e.button===1}});
 addEventListener('mousemove',e=>{if(!pd||R.cam.zoom<=1.001)return;if(!pd.mv&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)<6)return;pd.mv=true;R.panPx(e.clientX-pd.lx,e.clientY-pd.ly,pd.lx,pd.ly);pd.lx=e.clientX;pd.ly=e.clientY;NOCLICK=performance.now()+400});
 addEventListener('mouseup',()=>{if(pd&&pd.mv)NOCLICK=performance.now()+300;pd=null;ob=null});
-cv.oncontextmenu=e=>{e.preventDefault();if(!omv&&!TP.size){S.sel=null;S.info=null;ui()}};
+cv.oncontextmenu=e=>{e.preventDefault();if(!omv&&!TP.size){S.sel=null;S.info=null;MOD=null;ui()}};
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.ctrlKey||e.metaKey)return;const k=e.key.toLowerCase();if(k==='q')R.orbit(R.cam.yawT-Math.PI/12,R.cam.tiltT);else if(k==='e')R.orbit(R.cam.yawT+Math.PI/12,R.cam.tiltT);else if(k==='r')R.orbit(R.cam.yawT,R.cam.tiltT+.1);else if(k==='f')R.orbit(R.cam.yawT,R.cam.tiltT-.1)});
 
 // ---------- touch camera ----------

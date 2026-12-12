@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createBattle, datan2, dcos, dsin, outcome, runBattle, statsOf, stepBattle, UNITS } from "../public/sim.js";
+import { createBattle, H, datan2, dcos, dsin, outcome, runBattle, statsOf, stepBattle, UNITS } from "../public/sim.js";
 import {
   Action, applyAction, cleanName, createGame, Game, INCOME, RuleError, START_HP, START_MONEY, startIfFull, Team, timeUp, view,
 } from "../src/game/rules";
@@ -59,8 +59,8 @@ describe("rules", () => {
     const at = (x: number, y: number) => err(() => run(g, 0, { type: "place", w: "ak", x, y }));
     expect(at(1300, 300)).toBe("half");
     expect(at(10, 300)).toBe("near");
-    expect(at(200, 1345)).toBe("field");
-    expect(at(200, 1330)).toBeNull();
+    expect(at(200, H - 5)).toBe("field");
+    expect(at(200, H - 20)).toBeNull();
   });
 
   it("deploys a squad with one click", () => {
