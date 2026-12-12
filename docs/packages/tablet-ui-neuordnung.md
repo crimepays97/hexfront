@@ -310,3 +310,77 @@ Wenn `mode==='flat'` (`render3d.js:606-607`: `vw < 700` oder Tablet-Breite < 360
 4. **Namens-Abfrage: weiter Vollbild vor dem Spiel oder als erster Bildschirm im Tablet?**
    *Empfehlung:* zunächst Vollbild lassen (Eingabefelder in 3D-Elementen sind auf Touch-Geräten unerprobt); Namen später ändern kannst du in ⚙. Bei Bedarf in einem Folgepaket aufs Tablet holen.
    *Beispiel:* Du öffnest den Einladungslink auf dem Handy: Das Namensfeld erscheint heute sofort groß und die Tastatur klappt auf; im Tablet könnte die Tastatur den Bildschirm verschieben.
+
+---
+
+## 9. Entscheidungen von Ben (12.12.2026) und was sich dadurch im Plan ändert
+
+**Dieser Abschnitt hat Vorrang vor den Abschnitten 4 bis 8, wo er ihnen widerspricht.** Offen gebliebene Annahmen stehen ausdrücklich als solche da.
+
+### 9.1 Entscheidungen
+
+| # | Entscheidung | Wirkung auf den Plan |
+|---|---|---|
+| E1 | **Rundenband und Ergebnis auf den Tablet-Bildschirm.** | wie Frage 1 mit Empfehlung (Streifen im Inhalt, Ergebnis als Bildschirm, kein Vollbild-Dimmer). Paket A6 bleibt. |
+| E2 | **Reiter dürfen zusammengefasst werden, aber: nie scrollen, alles auf einem Bildschirm, sauber voneinander abgegrenzt, gut verständlich. Optik passt, bleibt.** Skill `machdesignbesser` soll zum Strukturieren genutzt werden. | Abschnitt 4.2 („scrollt innen“) **entfällt**. Neues Paket **D0** (Messlauf mit `machdesignbesser`) **vor** A4. Jeder Reiter-Inhalt muss ohne Scrollbalken in den Bildschirm passen (Messung: `scrollHeight <= clientHeight` je Reiter, je Zustand). Wo etwas nicht passt, wird zusammengefasst oder in eine Unteransicht gelegt, nicht gescrollt. |
+| E3 | **Geld als Sieben-Segment-Anzeige, nicht als Strichband.** Fünf Stellen: drei vor dem Komma, zwei dahinter. Rechts daneben ein kleines Digitalfeld, das die Einheit zeigt (TAUSEND oder MILLIONEN). Keine Skala, kein Zeiger. | Abschnitt 5.2 **entfällt**. `drawGauge` und `GAUGE` aus A1 werden durch `drawSegments` und `splitMoney(value)` ersetzt (reine Funktionen). Beispiel: 9.940.000 $ zeigt `9.94` und `MIO`; 650.000 $ zeigt `650.00` und `TSD`. Unter 1.000 $ zeigt es `0.00`… (Annahme: Einheit dann `TSD`, Wert z. B. `0.05` für 50 $; entscheidet A1 am Test). Ab 1.000 Mio (Annahme: praktisch nie erreicht) bleibt die Anzeige bei `999.99` MIO. |
+| E4 | **Namens-Abfrage als erster Bildschirm im Tablet.** | Abschnitt 8, Frage 4 ist entschieden **gegen** meine Empfehlung. Neues Paket **A12** (Namens-Bildschirm im Tablet). Risiko 4 aus Abschnitt 7 (Eingabefeld im CSS3D-Objekt auf Touch) wird zur **Pflicht-Prüfung**: Test mit Edge-Emulation 390×844 Touch; Rückfall: auf kleinen Fenstern (`flat`) liegt das Tablet ohnehin im normalen Seitenlayout, dort ist das Eingabefeld unkritisch. |
+| E5 | **Einstellungen (Sprache), Ton, „Gegner suchen“ und „Einladungslink kopieren“ wandern aus dem Tablet nach oben rechts, neben das „?“.** | Reiter ⚙ **entfällt**. Neue Leiste `#tools` oben rechts (DOM, kein 3D), Paket **A8** wird umgeschrieben (siehe 9.3). Fußzeile des Tablets verliert diese Knöpfe. Einladungslink bleibt sichtbar in der Lobby (A5). |
+| E6 | **Wiederherstellen entfällt.** „Rückgängig“ (ein Schritt) wird ein **richtiger, physischer Knopf** am Tablet-Körper. **„Neues Spiel“ ebenfalls ein physischer Knopf** (zunächst). | Fußzeile des Tablets entfällt ganz (Hinweis/Toast wandert in den Kopf). `#redo` wird entfernt (Annahme: auch das Tastenkürzel Strg+Y, damit kein Verwirrspiel; **Rückfrage in 9.5**). Zwei weitere Tasten am Pult. |
+| E7 | **Beschleunigungs-Knopf** unten am Tablet, im Stil der Bereit-Taste: Beschriftung „TEMPO“ mit Zähler `0 von 2`, `1 von 2`, `2 von 2`. **Grau und nicht klickbar**, bis der Kampf läuft; dann farbig und klickbar. Erst bei **2 von 2** läuft **dieser Kampf** mit **doppelter Geschwindigkeit**. **Nicht zurücknehmbar**, **nur dieser Kampf** (in der nächsten Runde wieder `0 von 2`). Der Server gleicht die beiden Stimmen ab. | Neues Paket **S1** (Server) und **A13** (Taste und Anzeige). Eingriff in `src/game/rules.ts` und die Nachrichten ist von Ben ausdrücklich erlaubt (E7); Regel in Abschnitt 7, Risiko 9 („Regeln nicht anfassen“) gilt dafür **nicht mehr**, bleibt aber für alles andere. Die Kampfberechnung selbst (`public/sim.js`, deterministisch) bleibt unverändert, nur das gemeinsame Abspieltempo ändert sich. Bene ist zu informieren. |
+
+### 9.2 Neue Belegung des Tablet-Körpers (ersetzt 5.1)
+
+Alles, was „Gerät“ ist, sitzt am Körper unterhalb des Bildschirms, nichts davon auf dem Bildschirm:
+
+```
++--------------------------------------------------------------------------+
+| [ 0 0 9 . 9 4 ]  [MIO]     (RÜCKGÄNGIG)  (NEUES SPIEL)  (TEMPO 0/2)  (BEREIT) |
+|  Sieben-Segment-Geld        Tasten, jede mit eigenem Zustand           |
++--------------------------------------------------------------------------+
+```
+
+- **Tasten:** BEREIT, TEMPO, RÜCKGÄNGIG, NEUES SPIEL. Jede mit eigenem Zustandsautomaten (siehe 9.4), eigener Trefferfläche und eigener Beschriftungstextur.
+- **Reihenfolge Vorschlag (Annahme, Ben kann sie ändern):** links Geld; rechts davon RÜCKGÄNGIG, NEUES SPIEL, TEMPO, BEREIT; BEREIT am weitesten rechts und am größten, weil es der Hauptknopf ist.
+- **Platz (offen):** Die Pultschräge von 5.1 hat 10,3 Einheiten Breite. Vier Tasten plus Geld-Anzeige brauchen zusammen etwa 9 Einheiten (Annahme). A2 prüft das am Screenshot; wenn es nicht passt, wird die Schräge zweireihig (Geld oben, Tasten unten) oder das Pult wird tiefer.
+
+### 9.3 Geänderte und neue Pakete
+
+| Paket | Änderung gegenüber Abschnitt 6 |
+|---|---|
+| **D0 Design-Messlauf (neu, zuerst)** | Skill `machdesignbesser` auf jeden Tablet-Zustand (Lobby, Namen, vier Reiter, Kontext-Ansicht, Kampf, Ergebnis) bei 1600×900 und 390×844. Ergebnis: Messliste (Überlauf, zu kleine Knöpfe, Kontrast, Dichte) und je Befund eine Maßnahme; **Ben wählt die Maßnahmen**, bevor A4 startet. Keine Codeänderung. |
+| **A1 Instrument-Logik** | statt `drawGauge`: `splitMoney(value) → {digits, unit}` und `drawSegments(ctx, …)`; plus Zustandsfunktionen für **vier** Tasten (`readyKeyState`, `speedKeyState`, `undoKeyState`, `newGameKeyState`). vitest für alle Zustände und für `splitMoney` (0, 50, 9.940.000, 650.000, 20.000.000, 999.990.000, `null`). |
+| **A2 3D-Pult** | Sieben-Segment-Anzeige mit Einheitsfeld, **vier** Tasten mit Lampen/Zähler, Trefferflächen, `R.pickKey` liefert `'ready' | 'speed' | 'undo' | 'new' | null`; Breite der Pultschräge prüfen (9.2). |
+| **A4 Reiter-Inhalte** | **ohne Scrollen**; Grundlage ist die Maßnahmenwahl aus D0. Reiter ggf. zusammengefasst. Reiter ⚙ entfällt. |
+| **A5 Lobby** | Lobby-Bildschirm zeigt Plätze und Status; Einladungslink-Feld bleibt sichtbar (Kopieren auch in `#tools`); Gegner suchen in `#tools`. |
+| **A6 Kampf/Ergebnis** | Kampf-Bildschirm zeigt zusätzlich den Tempo-Stand (`0/2 … 2/2`) und „Doppelte Geschwindigkeit“ solange aktiv; Ergebnis auf dem Tablet. „Überspringen“ und „Kampf wiederholen“ bleiben im Tablet (Annahme, im Kampf-Bildschirm, nicht als Tasten am Pult). |
+| **A8 Werkzeugleiste (umgeschrieben)** | `#tools` oben rechts neben `#helpBtn`: Sprache (kleines Menü mit DE/EN/ZH), Ton an/aus, Gegner suchen, Einladungslink kopieren. Nur diese vier; Hilfe bleibt `?`. Name ändern entfällt dort (kommt über den Namens-Bildschirm, 9.1 E4). |
+| **A9 Verdrahtung** | wie 6, aber für vier Tasten und Segmentanzeige; `#redo` entfernen; `#sp` ersetzt durch die Tempo-Taste. |
+| **A10 Aufräumen** | zusätzlich: `#redo`, `#sn`, `#find`, `#inv`, `#nw`, `#sp` aus dem Tablet entfernen bzw. in die neuen Orte überführen. e2e-Anpassungen (Abschnitt 7) auch für diese Ids. |
+| **A12 Namens-Bildschirm (neu)** | Erster Bildschirm im Tablet statt `#gate` (E4); Touch-Prüfung, Rückfall `flat`. |
+| **A13 Tempo-Taste (neu)** | Beschriftung `TEMPO`, Zähler `n von 2`, Zustände `locked` (grau, außerhalb Kampf) · `armed` (farbig, Kampf läuft, noch nicht gedrückt) · `pressed` (gedrückt, wartet) · `active` (2 von 2, läuft doppelt). |
+| **S1 Server: gemeinsames Tempo (neu)** | Neue Client-Nachricht (z. B. `{t:'speed'}`), Zustand `speedVotes` je Sitz pro Kampf, im View an beide; `speed === 2` erst bei beiden Stimmen; Zurücksetzen beim nächsten Kampf. Nur im Zustand Kampf (Phase `bat`) gültig, sonst Fehlercode (wie `phase`). Test in `test/rules.test.ts` (Stimmen zählen, Reset, falsche Phase, Doppelstimme desselben Spielers zählt einmal). Der Client lässt `ACC += el * S.spd` mit `S.spd = 2` genau dann laufen, wenn der Server `2 von 2` meldet (`game.js:170`). Kein Eingriff in `battleSecs` oder `sim.js`. |
+
+### 9.4 Zustände der Tasten (Ergänzung zu 5.3)
+
+| Taste | locked | armed | gedrückt/aktiv |
+|---|---|---|---|
+| BEREIT | kein Sitz oder Phase ≠ `dep` oder keine Einheit | `dep`, nicht bereit, ≥ 1 Einheit | bereit (grün), erneut drücken nimmt zurück (wie heute) |
+| TEMPO | grau, bis Phase `bat` | farbig, Zähler `0 von 2` | `1 von 2` (meine Stimme zählt, Taste bleibt unten, **nicht zurücknehmbar**) → `2 von 2`: Taste leuchtet, Kampf läuft doppelt schnell, Ende mit dem Kampf |
+| RÜCKGÄNGIG | nichts zurückzunehmen oder Phase ≠ `dep` oder bereit | `SV.canUndo` | Klick macht **einen** Schritt rückgängig, Taste springt zurück |
+| NEUES SPIEL | Phase ≠ `over` | Phase `over` | Klick startet ein neues Spiel wie `#nw` heute |
+
+### 9.5 Rückfragen, die jetzt noch offen sind (nicht raten)
+
+1. **Strg+Y / Wiederherstellen:** Wiederherstellen entfällt als Knopf. Soll auch das Tastenkürzel Strg+Y entfallen? *Empfehlung: ja, ganz entfernen, damit nichts Verstecktes bleibt.*
+2. **Replay-Tempo:** „Kampf wiederholen“ läuft heute lokal mit Tempo ×1/×2/×4. Soll dort weiterhin ein Einzel-Tempo bleiben (nur für dich, ohne Abstimmung)? *Empfehlung: ja, als kleine Umschaltung im Kampf-Bildschirm des Tablets, nicht als Pult-Taste.*
+3. **Reihenfolge und Größe der Tasten am Pult** (9.2) und ob es dort für „Überspringen“ eine eigene Taste geben soll. *Empfehlung: Überspringen bleibt im Tablet.*
+4. **Einheit im Geld-Feld:** Soll es zwei Felder zeigen (`TSD` und `MIO`, das aktive leuchtet) oder ein Feld mit wechselnder Aufschrift? *Empfehlung: zwei kleine Felder, das aktive leuchtet; so sieht man beide Möglichkeiten und der Wechsel fällt auf.*
+
+### 9.6 Wellen (ersetzt den Absatz „Wellen“ in Abschnitt 6)
+
+- **Welle 0:** D0 (Design-Messlauf, nur Lesen und Messen) ‖ S1 (Server-Tempo, nur `src/` und `test/rules.test.ts`).
+- **Welle 1:** A0 ‖ A1 ‖ (A4 erst nach Bens Wahl aus D0).
+- **Welle 2:** A2 ‖ A3 ‖ A5 ‖ A6 ‖ A8 ‖ A12 ‖ A13 (A7 wie bisher).
+- **Welle 3:** A9. **Welle 4:** A10, dann A11 (Abnahme mit `machdesignbesser` und Screenshots).
+- Zwischen den Wellen: je ein **unabhängiger Prüfer-Subagent**, der nur Diff, Tests und Screenshots der Welle gegen die Abnahmekriterien liest und Befunde meldet, bevor die nächste Welle startet.
