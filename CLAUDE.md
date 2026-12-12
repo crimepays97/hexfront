@@ -16,6 +16,13 @@ Zwei Leute entwickeln hier gemeinsam: Bene (Repo-Besitzer) und Ben (Mitarbeiter)
 - Client (`public/`, three.js): `game.js` ist die Verdrahtung, `render3d.js` das Hologramm-Feld, `console.js` die Konsole links (Geld, Einnahmen, Kosten, Tasten), das Tablet rechts besteht aus den vier Reitern `tab-personal.js`, `tab-tech.js`, `tab-build.js`, `tab-research.js` (Hilfen: `price.js`, `tablet-kit.js`, `tablet-icons.js`).
 - Bot und Startbildschirm: `src/bot.ts`, `src/bot-run.ts`, `public/start.js`; der Bot sieht nur `view(game, seat)` und handelt nur über `applyAction`. Details in `docs/packages/bots.md`.
 
+## Rekruten-Modell (seit 12.12.2026, Plan: `docs/packages/rekruten-modell-plan.md`)
+
+- Ein Soldat entsteht nur als Rekrut (`recruit`). Waffen werden ins Lager gekauft (`weapons`) und im LAGER an freie Rekruten ausgegeben (`arm`, gesperrt wenn Rekruten fehlen). Fahrzeuge nehmen ihre Besatzung aus freien Rekruten (`buy`), **kein Kauf bucht Rekruten mit**.
+- Nach dem Kampf: Ein zurückgezogener Soldat ist wieder Rekrut, seine Waffe liegt im Lager (`settle` in `rules.ts`). Ein zurückgezogenes Fahrzeug behält seine Besatzung.
+- Die Server-Aktion `kit` liegt unbenutzt in `rules.ts` (kein Entfernen ohne Absprache); `buy` kennt kein `crew:true` mehr.
+- Im Hologramm gibt es keinen Waffentausch und kein "besetzen" für geparkte Fahrzeuge; das geht über LAGER und den Parkplatz-Chip.
+
 ## Regeln für die Oberfläche
 
 - Sprachen: nur Deutsch und Englisch. Kein Chinesisch, keine Sprachen auf Vorrat.
