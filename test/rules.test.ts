@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createBattle, H, datan2, dcos, dsin, outcome, runBattle, statsOf, stepBattle, UNITS } from "../public/sim.js";
 import {
-  Action, applyAction, cleanName, createGame, Game, INCOME, RuleError, START_HP, START_MONEY, startIfFull, Team, timeUp, view,
+  Action, applyAction, cleanName, createGame, Game, income, RuleError, START_HP, START_MONEY, startIfFull, Team, timeUp, view,
 } from "../src/game/rules";
 
 function started(): Game {
@@ -11,6 +11,13 @@ function started(): Game {
     { name: "Bob", token: "b" },
   ];
   startIfFull(g);
+  return g;
+}
+
+/** A game with money for the expensive things. */
+function rich(money = 10_000_000): Game {
+  const g = started();
+  g.sup = [money, money];
   return g;
 }
 
@@ -79,8 +86,8 @@ describe("rules", () => {
   });
 
   it("builds weapons in the factory, within its capacity", () => {
-    let g = run(started(), 0, { type: "factory" }, { type: "produce", w: "m16+scope+ap", n: 30 });
-    expect(g.sup[0]).toBe(START_MONEY - 5_000_000 - 30 * 45_000);
+    let g = run(rich(), 0, { type: "factory" }, { type: "produce", w: "m16+scope+ap", n: 30 });
+    expect(g.sup[0]).toBe(10_000_000 - 1_500_000 - 30 * 45_000);
     expect(err(() => run(g, 0, { type: "produce", w: "ak", n: 1 }))).toBe("capacity");
     expect(err(() => run(g, 0, { type: "produce", w: "ak+laser", n: 1 }))).toBe("bad");
     g = run(g, 0, { type: "factory" }, { type: "produce", w: "ak", n: 10 }, { type: "recruit", n: 2 }, { type: "arm", w: "m16+scope+ap", n: 2 });
@@ -93,7 +100,7 @@ describe("rules", () => {
   });
 
   it("keeps bought and produced weapons in one stock and hands them to single soldiers", () => {
-    let g = run(started(), 0, { type: "factory" }, { type: "produce", w: "ak", n: 2 }, { type: "weapons", w: "ak", n: 1 }, { type: "weapons", w: "m16", n: 1 });
+    let g = run(rich(), 0, { type: "factory" }, { type: "produce", w: "ak", n: 2 }, { type: "weapons", w: "ak", n: 1 }, { type: "weapons", w: "m16", n: 1 });
     expect(g.stock[0]).toEqual({ ak: 3, m16: 1 });
     expect(err(() => run(g, 0, { type: "weapons", w: "ak+ap", n: 1 }))).toBe("bad");
     g = run(g, 0, { type: "recruit", n: 1 });
@@ -114,19 +121,19 @@ describe("rules", () => {
   });
 
   it("stops research at level III", () => {
-    const g = run(started(), 0, { type: "upgrade", t: "kol" }, { type: "upgrade", t: "kol" });
+    const g = run(rich(), 0, { type: "upgrade", t: "kol" }, { type: "upgrade", t: "kol" });
     expect(err(() => run(g, 0, { type: "upgrade", t: "kol" }))).toBe("full");
   });
 
   it("lets tanks hit tanks much harder than anything else", () => {
     const tank = (id: number, team: number) => ({ id, t: "kol", team, x: team ? 1000 : 600, y: 400, crew: [] });
-    const lv = { sol: 1, kol: 1, mor: 1, dro: 1, flak: 1, mg: 1 };
+    const lv = { sol: 1, kol: 1, mor: 1, dro: 1, flak: 1, mg: 1, mini: 1 };
     const b = createBattle([[tank(1, 0)], [tank(2, 1)]], [lv, lv], 1);
     for (let i = 0; i < 90; i++) stepBattle(b, []);
     expect(b.units[0].mh - b.units[0].hp).toBe(150);
   });
   it("shows the enemy's factory only after its first battle", () => {
-    let g = run(started(), 1, { type: "factory" });
+    let g = run(rich(), 1, { type: "factory" });
     expect(view(g, 0).buildings).toEqual([0, 0]);
     expect(view(g, 1).buildings).toEqual([0, 1]);
     g = run(run(ready(deploy(deploy(g, 0, 1), 1, 1)), 0, { type: "done", rnd: 1 }), 1, { type: "done", rnd: 1 });
@@ -169,13 +176,13 @@ describe("rules", () => {
   });
 
   it("sells, repairs and limits the army", () => {
-    let g = run(started(), 0, { type: "buy", t: "dro" });
+    let g = run(rich(), 0, { type: "buy", t: "dro" });
     const id = g.army[0][0].id;
     g.army[0][0].hp = 0.5;
     g = run(g, 0, { type: "repair", id });
-    expect(g.sup[0]).toBe(START_MONEY - 1_500_000);
+    expect(g.sup[0]).toBe(8_500_000);
     g = run(g, 0, { type: "sell", id });
-    expect(g.sup[0]).toBe(START_MONEY - 500_000);
+    expect(g.sup[0]).toBe(9_500_000);
     for (let i = 0; i < 6; i++) g = run(g, 0, { type: "recruit", n: 10 });
     expect(err(() => run(g, 0, { type: "recruit", n: 1 }))).toBe("full");
   });
@@ -207,7 +214,7 @@ describe("rules", () => {
     expect(g.rnd).toBe(2);
     expect(g.last?.win).toBe(0);
     expect(g.hp[1]).toBe(START_HP - 1 - field(g, 0).length);
-    expect(g.sup[0]).toBe(START_MONEY - 5 * 60_000 + INCOME);
+    expect(g.sup[0]).toBe(START_MONEY - 5 * 60_000 + income(1));
     expect(run(g, 0, { type: "done", rnd: 1 })).toBe(g);
     // survivors from earlier rounds are visible to the enemy
     expect(view(g, 1).ros[0]).toHaveLength(field(g, 0).length);
@@ -251,6 +258,40 @@ describe("rules", () => {
     expect({ army: g.army[0], sup: g.sup[0], lv: g.lv[0] }).toEqual(done);
     g = run(g, 0, { type: "undo" }, { type: "recruit", n: 1 });
     expect(view(g, 0).canRedo).toBe(false);
+  });
+
+  it("pays a growing income, wages of workers and the running costs of the factory", () => {
+    let g = run(rich(), 0, { type: "hire", n: 2 }, { type: "factory" });
+    expect([g.sup[0], g.workers[0]]).toEqual([10_000_000 - 200_000 - 1_500_000, 2]);
+    g = run(run(ready(deploy(deploy(g, 0, 1), 1, 1)), 0, { type: "done", rnd: 1 }), 1, { type: "done", rnd: 1 });
+    expect(g.last?.inc).toEqual([income(1) + 60_000 - 25_000, income(1)]);
+    expect([income(1), income(2)]).toEqual([750_000, 1_000_000]);
+  });
+
+  it("arms everyone from the stock, the better weapons first", () => {
+    let g = run(started(), 0, { type: "recruit", n: 3 }, { type: "weapons", w: "ak", n: 5 }, { type: "weapons", w: "m16", n: 1 }, { type: "armAll" });
+    expect(g.army[0].map((u) => u.w).sort()).toEqual(["ak", "ak", "m16"]);
+    expect(g.stock[0]).toEqual({ ak: 3, m16: 0 });
+    expect(err(() => run(g, 0, { type: "armAll" }))).toBe("noRecruit");
+  });
+
+  it("sends an air strike into the enemy half, once", () => {
+    let g = run(started(), 0, { type: "strike" });
+    expect(err(() => run(g, 0, { type: "target", x: 600, y: 300 }))).toBe("enemyHalf");
+    g = run(g, 0, { type: "target", x: 1800, y: 260 });
+    expect(view(g, 1).strike).toBeNull();
+    g = ready(deploy(deploy(g, 0, 1), 1, 5));
+    expect(view(g, 1).strikes).toEqual([{ team: 0, x: 1800, y: 260 }]);
+    expect(g.strike[0]).toBeNull();
+    const r = g.replay!;
+    const b = createBattle(r.ros, r.lv, r.seed, [], r.strikes);
+    for (let i = 0; i < 5 * 60; i++) stepBattle(b, []);
+    expect(b.units.filter((u) => u.team === 1 && !u.dead)).toHaveLength(0);
+  });
+
+  it("keeps a strike without a target for later", () => {
+    const g = ready(deploy(deploy(run(started(), 0, { type: "strike" }), 0, 1), 1, 1));
+    expect(g.strike[0]).toEqual({});
   });
 
   it("cleans player names", () => {
@@ -314,6 +355,23 @@ describe("sim", () => {
 
   it("has the new helicopter and anti-air values", () => {
     expect([UNITS.dro.hp, UNITS.dro.r, UNITS.flak.r]).toEqual([210, 320, 400]);
+  });
+
+  it("makes shotgun carriers fast, fragile and deadly up close", () => {
+    const s = statsOf("sol", "sg");
+    expect([s.hp, s.s, s.r]).toEqual([65, 88, 90]);
+    const b = fight([[{ id: 1, t: "sol", w: "sg", team: 0, x: 1000, y: 450 }], [{ id: 2, t: "sol", w: "ak", team: 1, x: 1060, y: 450, hp: 1 }]], 1);
+    expect(b.units[1].dead).toBe(true);
+  });
+
+  it("makes the minigun tank strong against infantry and weak against battle tanks", () => {
+    const dmg = (t: string) => {
+      const b = fight([[{ id: 1, t: "mini", team: 0, x: 600, y: 450 }], [{ id: 2, t, team: 1, x: 880, y: 450, w: "ak" }]], 1);
+      return b.units[1].mh - b.units[1].hp;
+    };
+    expect(dmg("sol")).toBeGreaterThan(30);
+    expect(dmg("flak")).toBeGreaterThan(30);
+    expect(dmg("kol")).toBeLessThan(5);
   });
 
   it("has trigonometry matching Math", () => {

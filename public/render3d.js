@@ -294,15 +294,17 @@ export function createRenderer(cv) {
   let basesG = null, baseSpins = [];
   let seat = 0;
   let factories = [0, 0];
-  function setBuildings(levels) {
-    if (levels.join() === factories.join()) return;
+  let ecos = [false, false];
+  function setBuildings(levels, eco) {
+    if (levels.join() === factories.join() && eco.join() === ecos.join()) return;
     factories = [...levels];
+    ecos = [...eco];
     setSeat(seat);
   }
   function setSeat(me) {
     seat = me;
     if (basesG) ZG.remove(basesG);
-    const b = buildBases(me, factories);
+    const b = buildBases(me, factories, ecos);
     basesG = b.root; baseSpins = b.spins;
     ZG.add(basesG);
     paintGround(gctx, bgInfo.canvas, me);

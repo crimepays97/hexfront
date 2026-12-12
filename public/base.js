@@ -10,7 +10,7 @@ export const TEXT = {
     recruit: 'Rekrutierung', soldier: 'Soldat', armoury: 'Waffenkammer', yard: 'Hof der Basis', noGun: 'Unbewaffnet', deploy: 'Aufs Feld', squad: '5er-Trupp', dismiss: '1 entlassen', sellOne: '1 verkaufen',
     buy: 'Kaufen', pool: 'In der Basis', empty: 'Noch nichts gekauft.', man: 'Besetzen', unman: 'Aussteigen', repair: 'Reparieren', repairAll: 'Alles reparieren', retreat: 'Rückzug ab', retreatAll: 'Rückzug für alle ab', off: 'Aus', recall: 'Zurück in die Basis',
     weapon: 'Waffe', crewL: 'Besatzung', range: 'Reichweite', armorL: 'Panzerung', armored: 'gepanzert',
-    help: 'Basis: Im Reiter „Infanterie“ Soldaten anwerben und bewaffnen, im „Fuhrpark“ Geräte kaufen und besetzen (Panzer 3, Hubschrauber 2, Flugabwehr 2, Artillerie 3, MG-Nest 2). Besatzungen sind unbewaffnet. Im Kampf kannst du eine angeklickte Einheit zurückziehen (mit Fahrzeug) oder evakuieren (Fahrzeug bleibt zurück). Wer bewaffnet oder ein Gerät besetzt, hat die Einheit gleich am Mauszeiger: in deine blaue Hälfte klicken. Soldaten im Hof und Geräte auf dem Parkplatz kannst du anklicken, benennen, ausrüsten und platzieren. Unter 10 % HP brennt ein Fahrzeug und die Besatzung steigt aus. Wer die Basis erreicht, ist sicher. Schäden bleiben, bis du reparierst. Strg+Z / Strg+Y = rückgängig / wiederherstellen.<br>Kamera: rechte Maustaste waagerecht ziehen oder Q/E = Hologramm drehen.',
+    help: 'Basis: Unter „Rekrutieren“ Soldaten und Arbeiter anwerben, unter „Waffen“ bewaffnen, im „Fuhrpark“ Geräte kaufen und besetzen (Panzer 3, Hubschrauber 2, Flugabwehr 2, Artillerie 3, MG-Nest 2, Minigun-Panzer 2). Ein Luftschlag wird in der Kaserne gekauft und in der gegnerischen Hälfte gesetzt. Besatzungen sind unbewaffnet. Im Kampf kannst du eine angeklickte Einheit zurückziehen (mit Fahrzeug) oder evakuieren (Fahrzeug bleibt zurück). Wer bewaffnet oder ein Gerät besetzt, hat die Einheit gleich am Mauszeiger: in deine blaue Hälfte klicken. Soldaten im Hof und Geräte auf dem Parkplatz kannst du anklicken, benennen, ausrüsten und platzieren. Unter 10 % HP brennt ein Fahrzeug und die Besatzung steigt aus. Wer die Basis erreicht, ist sicher. Schäden bleiben, bis du reparierst. Strg+Z / Strg+Y = rückgängig / wiederherstellen.<br>Kamera: rechte Maustaste waagerecht ziehen oder Q/E = Hologramm drehen.',
     u: { sol: ['Soldat', 'Braucht eine Waffe oder besetzt ein Gerät'], kol: ['Kampfpanzer', '3 Mann · gepanzert, nur Boden'], mor: ['Artillerie', '3 Mann · sehr weit, Flächenschaden'], dro: ['Hubschrauber', '2 Mann · fliegt, schnell'], flak: ['Flugabwehr', '2 Mann · nur Luftziele, gepanzert'], mg: ['MG-Nest', '2 Mann · gegen Infanterie, schwach gegen Panzerung'] },
   },
   en: {
@@ -20,7 +20,7 @@ export const TEXT = {
     recruit: 'Recruiting', soldier: 'Soldier', armoury: 'Armoury', yard: 'Base yard', noGun: 'Unarmed', deploy: 'Deploy', squad: 'Squad of 5', dismiss: 'Dismiss 1', sellOne: 'Sell 1',
     buy: 'Buy', pool: 'In the base', empty: 'Nothing bought yet.', man: 'Man', unman: 'Disembark', repair: 'Repair', repairAll: 'Repair all', retreat: 'Retreat at', retreatAll: 'All retreat at', off: 'Off', recall: 'Back to base',
     weapon: 'Weapon', crewL: 'Crew', range: 'Range', armorL: 'Armor', armored: 'armored',
-    help: 'Base: recruit and arm soldiers in the “Infantry” tab, buy and crew machines in the “Motor pool” (tank 3, helicopter 2, anti-air 2, artillery 3, MG nest 2). Crews are unarmed. During battle, click a unit to retreat it (with its machine) or evacuate it (the machine is left behind). Arming soldiers or crewing a machine puts the unit on your cursor: click in your blue half. Click soldiers in the yard and machines in the parking area to name, equip and place them. Below 10 % HP a vehicle burns and its crew gets out. Whoever reaches the base is safe. Damage stays until you repair it. Ctrl+Z / Ctrl+Y = undo / redo.<br>Camera: drag sideways with the right button or Q/E = turn the hologram.',
+    help: 'Base: recruit soldiers and workers under “Recruit”, arm them under “Armoury”, buy and crew machines in the “Motor pool” (tank 3, helicopter 2, anti-air 2, artillery 3, MG nest 2, minigun tank 2). An air strike is bought at the barracks and aimed at the enemy half. Crews are unarmed. During battle, click a unit to retreat it (with its machine) or evacuate it (the machine is left behind). Arming soldiers or crewing a machine puts the unit on your cursor: click in your blue half. Click soldiers in the yard and machines in the parking area to name, equip and place them. Below 10 % HP a vehicle burns and its crew gets out. Whoever reaches the base is safe. Damage stays until you repair it. Ctrl+Z / Ctrl+Y = undo / redo.<br>Camera: drag sideways with the right button or Q/E = turn the hologram.',
     u: { sol: ['Soldier', 'Needs a weapon or crews a machine'], kol: ['Battle tank', 'Crew 3 · armored, ground only'], mor: ['Artillery', 'Crew 3 · very long range, area damage'], dro: ['Helicopter', 'Crew 2 · flies, fast'], flak: ['Anti-air gun', 'Crew 2 · air only, armored'], mg: ['MG nest', 'Crew 2 · against infantry, weak against armor'] },
   },
   zh: {
@@ -30,17 +30,57 @@ export const TEXT = {
     recruit: '招募', soldier: '士兵', armoury: '军械库', yard: '基地院子', noGun: '无武器', deploy: '部署', squad: '5人小队', dismiss: '遣散1人', sellOne: '出售1人',
     buy: '购买', pool: '基地内', empty: '尚未购买。', man: '登车', unman: '下车', repair: '修理', repairAll: '全部修理', retreat: '撤退阈值', retreatAll: '全体撤退阈值', off: '关', recall: '返回基地',
     weapon: '武器', crewL: '乘员', range: '射程', armorL: '装甲', armored: '有装甲',
-    help: '基地：在“步兵”页招募并武装士兵，在“车场”购买装备并配备乘员（坦克3、直升机2、防空炮2、火炮3、机枪阵地2）。乘员没有武器。战斗中点击单位可让其撤退（连同车辆）或弃车（车辆留下）。发放武器或配备乘员后，单位会直接跟随鼠标：点击你的蓝色半场即可部署。点击院子里的士兵和停车场的装备可以命名、装备和部署。生命低于10%的车辆会起火，乘员下车。到达基地即安全。损伤需付费修理。Ctrl+Z / Ctrl+Y = 撤销 / 重做。<br>镜头：按住右键左右拖动或 Q/E 旋转全息图。',
+    help: '基地：在“招募”页招募士兵和工人，在“军械库”页武装士兵，在“车场”购买装备并配备乘员（坦克3、直升机2、防空炮2、火炮3、机枪阵地2）。乘员没有武器。战斗中点击单位可让其撤退（连同车辆）或弃车（车辆留下）。发放武器或配备乘员后，单位会直接跟随鼠标：点击你的蓝色半场即可部署。点击院子里的士兵和停车场的装备可以命名、装备和部署。生命低于10%的车辆会起火，乘员下车。到达基地即安全。损伤需付费修理。Ctrl+Z / Ctrl+Y = 撤销 / 重做。<br>镜头：按住右键左右拖动或 Q/E 旋转全息图。',
     u: { sol: ['士兵', '需要武器或担任乘员'], kol: ['主战坦克', '3人 · 有装甲，只打地面'], mor: ['火炮', '3人 · 射程极远，范围伤害'], dro: ['直升机', '2人 · 飞行，速度快'], flak: ['防空炮', '2人 · 只打空中，有装甲'], mg: ['机枪阵地', '2人 · 克制步兵，打装甲很弱'] },
   },
 };
 
+// Economy, armoury and tactics (added to the texts above).
+const MORE = {
+  de: {
+    uni: 'Rekrutieren', arm: 'Waffen', sg: 'Schrotflinte', mini: ['Minigun-Panzer', '2 Mann · schnell, gegen Infanterie und leichte Fahrzeuge'],
+    workers: 'Arbeiter', worker: 'Arbeiter', perWorker: (p) => `Jeder Arbeiter bringt ${p} je Runde.`, nextIncome: 'Nächste Einnahmen',
+    armAll: 'Alle bewaffnen', upkeep: (c) => `Betriebskosten ${c} je Runde.`,
+    powerups: 'Powerups', strike: 'Luftschlag', strikeNote: 'Schlägt kurz nach Kampfbeginn im gewählten Bereich beim Gegner ein. Verheerend gegen Ungepanzertes.',
+    target: 'Ziel wählen', retarget: 'Ziel ändern', aimed: 'Ziel steht: Schlag beim nächsten Kampf.', aim: 'Klick in die gegnerische Hälfte, um das Ziel zu setzen.', enemyHalf: 'Das Ziel muss in der gegnerischen Hälfte liegen.',
+    eco: 'Wirtschaftsgebäude', ecoNote: 'Forschung in Geld, Produktion und Taktik.', clickEco: 'Klick auf das Wirtschaftsgebäude in deiner Basis.', soon: 'Platzhalter: noch ohne Wirkung.',
+    trees: [['Geld', ['Kriegsanleihen|+10 % Einnahmen', 'Ölförderung|Arbeiter bringen mehr', 'Schwarzmarkt|Verkaufen bringt mehr']], ['Produktion', ['Fließband|+50 % Fabrikkapazität', 'Sparfertigung|halbe Betriebskosten', 'Panzerwerk|Fahrzeuge günstiger']], ['Taktik', ['Aufklärung|gegnerische Basis sehen', 'Sanitäter|Soldaten heilen nach dem Kampf', 'Doppelschlag|zweiter Luftschlag']]],
+  },
+  en: {
+    uni: 'Recruit', arm: 'Armoury', sg: 'Shotgun', mini: ['Minigun tank', 'Crew 2 · fast, against infantry and light vehicles'],
+    workers: 'Workers', worker: 'Worker', perWorker: (p) => `Each worker earns ${p} per round.`, nextIncome: 'Next income',
+    armAll: 'Arm everyone', upkeep: (c) => `Running costs ${c} per round.`,
+    powerups: 'Power-ups', strike: 'Air strike', strikeNote: 'Hits the chosen area on the enemy side shortly after the battle starts. Devastating against unarmored targets.',
+    target: 'Choose target', retarget: 'Change target', aimed: 'Target set: strikes in the next battle.', aim: 'Click in the enemy half to set the target.', enemyHalf: 'The target must be in the enemy half.',
+    eco: 'Economy building', ecoNote: 'Research in money, production and tactics.', clickEco: 'Click the economy building in your base.', soon: 'Placeholder: no effect yet.',
+    trees: [['Money', ['War bonds|+10 % income', 'Oil wells|workers earn more', 'Black market|selling pays more']], ['Production', ['Assembly line|+50 % factory capacity', 'Lean plant|half running costs', 'Tank works|cheaper vehicles']], ['Tactics', ['Recon|see the enemy base', 'Medics|soldiers heal after battle', 'Double tap|a second air strike']]],
+  },
+  zh: {
+    uni: '招募', arm: '军械库', sg: '霰弹枪', mini: ['机炮坦克', '2人 · 速度快，克制步兵和轻型车辆'],
+    workers: '工人', worker: '工人', perWorker: (p) => `每名工人每回合赚取 ${p}。`, nextIncome: '下回合收入',
+    armAll: '全员武装', upkeep: (c) => `每回合运营费 ${c}。`,
+    powerups: '强化道具', strike: '空袭', strikeNote: '开战后不久打击敌方半场的指定区域。对无装甲目标威力极大。',
+    target: '选择目标', retarget: '更改目标', aimed: '目标已定：下一场战斗打击。', aim: '点击敌方半场设定目标。', enemyHalf: '目标必须在敌方半场。',
+    eco: '经济大楼', ecoNote: '研究资金、生产和战术。', clickEco: '点击基地中的经济大楼。', soon: '占位内容：暂无效果。',
+    trees: [['资金', ['战争债券|收入+10%', '油井|工人收入更高', '黑市|出售价格更高']], ['生产', ['流水线|兵工厂产能+50%', '精益生产|运营费减半', '坦克厂|车辆更便宜']], ['战术', ['侦察|查看敌方基地', '军医|战后治疗士兵', '双重打击|第二次空袭']]],
+  },
+};
+for (const l of Object.keys(TEXT)) {
+  const { mini, ...rest } = MORE[l];
+  Object.assign(TEXT[l], rest);
+  TEXT[l].u.mini = mini;
+}
+
 const GUN = { ak: 'AK-47', m16: 'M-16' };
 // must match src/game/rules.ts (the server decides; these only label the buttons)
-const FACTORY = { cost: 5_000_000, upgrade: 2_000_000, max: 3, capacity: (level) => 30 * level };
+const FACTORY = { cost: 1_500_000, upgrade: 750_000, max: 3, capacity: (level) => 30 * level, upkeep: 25_000 };
+const WORKER = { cost: 100_000, pay: 30_000, max: 30 };
+const ECO_COST = 500_000;
+const STRIKE_COST = 500_000;
+const nameOfGun = (L, base) => GUN[base] || L[base];
 const gunName = (L, kit) => {
   const { base, mods } = parseKit(kit);
-  return [GUN[base], ...mods.map((m) => L.mod[m][0])].join(' + ');
+  return [nameOfGun(L, base), ...mods.map((m) => L.mod[m][0])].join(' + ');
 };
 /** Field units per second, normal and retreating. */
 const speeds = (d) => [d.s, Math.round((d.s || d.rs) * RETREAT_BOOST * 10) / 10];
@@ -65,17 +105,31 @@ const repairCost = (units) =>
 const recruitRow = (c) =>
   row([1, 5, 10].map((n) => btn('data-a', { type: 'recruit', n }, `${n}× ${c.L.soldier} · ${money(n * UNITS.sol.c, c.lang)}`, c.dep && c.sup >= n * UNITS.sol.c)).join(''));
 
-/** The "Infantry" tab: recruiting, armoury and yard. c = { L, lang, base, field, sup, dep, sel } */
-export function infantryTab(c) {
+const workerRow = (c) =>
+  row([1, 5].map((n) => btn('data-a', { type: 'hire', n }, `${n}× ${c.L.worker} · ${money(n * WORKER.cost, c.lang)}`, c.dep && c.sup >= n * WORKER.cost && c.workers + n <= WORKER.max)).join(''));
+
+const workerInfo = (c) =>
+  row(`<span>${c.L.workers}: ${c.workers} / ${WORKER.max} · ${c.L.perWorker(money(WORKER.pay, c.lang))}</span>`) +
+  row(`<span>${c.L.nextIncome}: +${money(c.nextIncome, c.lang)}</span>`);
+
+/** The "Recruit" tab: soldiers and workers. */
+export function recruitTab(c) {
+  const { L, base } = c;
+  const unarmed = base.filter((u) => u.t === 'sol' && u.at === 'base' && !u.w).length;
+  return `<div class="ph">${L.recruit}</div>` + recruitRow(c) + row(`<span>${L.yardCount}: ${unarmed}</span>`) +
+    `<div class="ph">${L.workers}</div>` + workerRow(c) + workerInfo(c);
+}
+
+/** The "Armoury" tab: buying weapons, handing them out, and the armed men in the yard. c = { L, lang, base, field, sup, dep, sel } */
+export function armouryTab(c) {
   const { L, base, dep, sup } = c;
   const yard = base.filter((u) => u.t === 'sol' && u.at === 'base');
   const unarmed = yard.filter((u) => !u.w);
-  let h = `<div class="ph">${L.recruit}</div>`;
-  h += recruitRow(c);
-  h += `<div class="ph">${L.armoury}</div>`;
+  let h = `<div class="ph">${L.armoury}</div>`;
   h += row(Object.keys(WEAPONS).flatMap((w) => [1, 5].map((n) =>
-    btn('data-a', { type: 'weapons', w, n }, `${GUN[w]} ×${n} ${L.buyW} · ${money(n * WEAPONS[w].c, c.lang)}`, dep && sup >= n * WEAPONS[w].c))).join(''));
+    btn('data-a', { type: 'weapons', w, n }, `${nameOfGun(L, w)} ×${n} ${L.buyW} · ${money(n * WEAPONS[w].c, c.lang)}`, dep && sup >= n * WEAPONS[w].c))).join(''));
   const stored = Object.entries(c.stock).filter(([, n]) => n > 0);
+  h += row(btn('data-a', { type: 'armAll' }, L.armAll, dep && stored.length > 0 && unarmed.length > 0));
   for (const [w, n] of stored) {
     h += row(`<b>${L.stockL} ${gunName(L, w)}: ${n}</b>` + [1, 5].map((k) => btn('data-a', { type: 'arm', w, n: k }, `${L.give} ${k}`, dep && n >= k && unarmed.length >= k)).join(''));
   }
@@ -125,16 +179,28 @@ export function fleetTab(c) {
 /** The "Buildings" tab only builds; a built factory is run by clicking on it. */
 export function factoryTab(c) {
   const { L, dep, sup, factory: f } = c;
+  const eco = `<div class="ph">${L.eco}</div>` + (c.eco ? row(`<span>${L.clickEco}</span>`)
+    : card(btn('data-a', { type: 'eco' }, priced(`${L.eco} ${L.build.toLowerCase()}`, money(ECO_COST, c.lang)), dep && sup >= ECO_COST), L.ecoNote));
   const h = `<div class="ph">${L.factory}${f ? ` · ${L.level} ${f.level}` : ''}</div>`;
-  if (f) return h + row(`<span>${L.clickFactory}</span>`);
-  return h + card(btn('data-a', { type: 'factory' }, priced(`${L.factory} ${L.build.toLowerCase()}`, money(FACTORY.cost, c.lang)), dep && sup >= FACTORY.cost), `${L.factoryNote} ${FACTORY.capacity(1)} ${L.perRound}.`);
+  if (f) return h + row(`<span>${L.clickFactory}</span>`) + eco;
+  return h + card(btn('data-a', { type: 'factory' }, priced(`${L.factory} ${L.build.toLowerCase()}`, money(FACTORY.cost, c.lang)), dep && sup >= FACTORY.cost), `${L.factoryNote} ${FACTORY.capacity(1)} ${L.perRound}. ${L.upkeep(money(FACTORY.upkeep, c.lang))}`) + eco;
 }
 
 /** The menu over the barracks: recruiting. */
 export function barracksMenu(c) {
-  const { L, base, dep, sup } = c;
-  const unarmed = base.filter((u) => u.t === 'sol' && u.at === 'base' && !u.w).length;
-  return `<div class="ph">${L.barracks} · ${L.recruit}</div>` + recruitRow(c) + row(`<span>${L.yardCount}: ${unarmed}</span>`);
+  const { L, dep, sup, strike } = c;
+  const power = strike
+    ? row(btn('data-t', 1, strike.x === undefined ? L.target : L.retarget, dep) + (strike.x === undefined ? '' : `<span>${L.aimed}</span>`))
+    : card(btn('data-a', { type: 'strike' }, priced(L.strike, money(STRIKE_COST, c.lang)), dep && sup >= STRIKE_COST), L.strikeNote);
+  return `<div class="ph">${L.barracks}</div>` + recruitTab(c) + `<div class="ph">${L.powerups}</div>` + power;
+}
+
+/** The menu over the economy building: the skill trees (placeholders so far). */
+export function ecoMenu(c) {
+  const { L } = c;
+  return `<div class="ph">${L.eco}</div>` + row(`<span>${L.soon}</span>`) +
+    L.trees.map(([title, skills]) => `<div class="ph">${title}</div>` +
+      skills.map((s, i) => { const [name, note] = s.split('|'); return card(`<button disabled>${priced(name, ['I', 'II', 'III'][i])}</button>`, note); }).join('')).join('');
 }
 
 /** The menu over the factory: production and expansion. c.mods = upgrades chosen for the next production. */
@@ -145,6 +211,7 @@ export function factoryMenu(c) {
   const free = FACTORY.capacity(f.level) - f.made;
   h += row(`<b>${L.capacity}: ${free} / ${FACTORY.capacity(f.level)}</b>` +
     (f.level < FACTORY.max ? btn('data-a', { type: 'factory' }, `${L.grow} · ${money(FACTORY.upgrade, c.lang)}`, dep && sup >= FACTORY.upgrade) : ''));
+  h += row(`<span>${L.upkeep(money(FACTORY.upkeep, c.lang))}</span>`);
   h += `<div class="ph">${L.modsL}</div>`;
   h += Object.keys(MODS).map((m) => card(btn('data-m', m, priced(L.mod[m][0], `+${money(MODS[m].c, c.lang)}`), dep, c.mods.includes(m) ? 'sel' : ''), L.mod[m][1])).join('');
   h += `<div class="ph">${L.produce}</div>`;
@@ -192,7 +259,7 @@ export function unitInfo(c, u, o) {
   const d = statsOf(u.t, u.w);
   const f = 1 + 0.35 * (o.lv - 1);
   const num = (v) => v.toLocaleString(c.lang, { maximumFractionDigits: 2 });
-  const mh = o.battle ? u.mh : UNITS[u.t].hp * f;
+  const mh = o.battle ? u.mh : d.hp * f;
   const hp = o.battle ? u.hp : mh * (u.hp ?? 1);
   const rows = [[L.hp, `${num(Math.ceil(Math.max(0, hp)))} / ${num(Math.round(mh))}`]];
   if (u.t === 'sol') rows.push([L.weapon, u.w ? gunName(L, u.w) : L.noGun]);

@@ -64,8 +64,8 @@ async function clickField(page, x, y) {
 /** Recruits a soldier, gives them an AK-47 and sends them to (x, y). */
 async function place(page, x, y) {
   await order(page, "bUni", { type: "recruit", n: 1 });
-  await order(page, "bUni", { type: "weapons", w: "ak", n: 1 });
-  await order(page, "bUni", { type: "arm", w: "ak", n: 1 });
+  await order(page, "bArm", { type: "weapons", w: "ak", n: 1 });
+  await order(page, "bArm", { type: "arm", w: "ak", n: 1 });
   await clickField(page, x, y); // arming puts the soldier on the cursor
 }
 /** Buys a machine, mans it with fresh recruits and sends it to (x, y). */
@@ -81,7 +81,7 @@ const resimulate = (page) =>
   page.evaluate(async () => {
     const { createBattle, runBattle, outcome } = await import("/sim.js");
     const r = window.hexfront.view.replay;
-    return outcome(runBattle(createBattle(r.ros, r.lv, r.seed, r.cmds))).map((t) => t.filter((s) => s.field).map((s) => s.id));
+    return outcome(runBattle(createBattle(r.ros, r.lv, r.seed, r.cmds, r.strikes))).map((t) => t.filter((s) => s.field).map((s) => s.id));
   });
 
 const step = (s) => console.log("✓ " + s);
@@ -101,7 +101,7 @@ try {
 
   await place(a, 600, 260);
   await place(a, 600, 340);
-  await machine(a, "dro", 2, 450, 300);
+  await machine(a, "flak", 2, 450, 300);
   await place(b, 1800, 300);
   assert.equal((await state(a)).ros[1].length, 0, "enemy units must be hidden");
   step("Rekrutieren, Bewaffnen, Besetzen, Platzieren; Gegner verborgen");
@@ -109,17 +109,17 @@ try {
   const screen = (page, x, y) => page.evaluate(([x, y]) => window.hexfront.screen(x, y), [x, y]);
   const sup = (page, n) => until(page, (s) => window.hexfront.view.sup === s, n);
   const full = await money(a);
-  await a.mouse.click(...(await screen(a, 450, 300))); // the helicopter
-  assert.match(await text(a, "#info"), /Hubschrauber[\s\S]*HP\s+210[\s\S]*Angriff\s+10[\s\S]*Feuerrate\s+2 \/s[\s\S]*320[\s\S]*Tempo\s+110[\s\S]*Tempo Rückzug\s+132[\s\S]*Besatzung\s+2/);
+  await a.mouse.click(...(await screen(a, 450, 300))); // the anti-air gun
+  assert.match(await text(a, "#info"), /Flugabwehr[\s\S]*HP\s+120[\s\S]*Angriff\s+22[\s\S]*Feuerrate\s+1,25 \/s[\s\S]*400[\s\S]*Tempo\s+30[\s\S]*Tempo Rückzug\s+36[\s\S]*Besatzung\s+2/);
   await a.click(`#info [data-a*='"at":0.5']`);
-  await until(a, () => window.hexfront.view.ros[0].some((u) => u.t === "dro" && u.ret === 0.5));
+  await until(a, () => window.hexfront.view.ros[0].some((u) => u.t === "flak" && u.ret === 0.5));
   await a.click("#info button.sell");
-  await sup(a, full + 1_000_000);
+  await sup(a, full + 300_000);
   assert.equal(await a.locator("#info").isHidden(), true);
   await a.click("#undo");
   await sup(a, full);
   await a.click("#redo");
-  await sup(a, full + 1_000_000);
+  await sup(a, full + 300_000);
   await a.keyboard.press("Control+z");
   await sup(a, full);
   step("Werte-Kasten, Rückzug, Verkaufen, Rückgängig/Wiederherstellen");
@@ -133,7 +133,7 @@ try {
 
   // a soldier marches into the yard, gets a name and a weapon there, and is placed
   await order(a, "bUni", { type: "recruit", n: 1 });
-  await order(a, "bUni", { type: "weapons", w: "m16", n: 1 });
+  await order(a, "bArm", { type: "weapons", w: "m16", n: 1 });
   const rookie = await a.evaluate(() => window.hexfront.view.base.filter((u) => u.t === "sol" && u.at === "base" && !u.w).at(-1).id);
   await until(a, (id) => { const u = window.hexfront.yard.find((u) => u.id === id); return u && !u.path.length; }, rookie);
   await a.mouse.click(...(await a.evaluate((id) => { const u = window.hexfront.yard.find((u) => u.id === id); return window.hexfront.screen(u.x, u.y); }, rookie)));
@@ -238,10 +238,10 @@ try {
 
   let spot = 0; // jeder Platz nur einmal: Überlebende bleiben stehen
   const fill = async () => {
-    for (let k = 0; k < 3 && (await inField(w)) < 25; k++) {
+    for (let k = 0; k < 3 && (await inField(w)) < 25 && (await money(w)) >= 300_000; k++) {
       await order(w, "bUni", { type: "recruit", n: 5 });
-      await order(w, "bUni", { type: "weapons", w: "ak", n: 5 });
-      await order(w, "bUni", { type: "arm", w: "ak", n: 5 });
+      await order(w, "bArm", { type: "weapons", w: "ak", n: 5 });
+      await order(w, "bArm", { type: "arm", w: "ak", n: 5 });
       await clickField(w, xw + ((spot % 3) - 1) * 130, 120 + Math.floor(spot++ / 3) * 160);
     }
     if (!(await inField(l))) await place(l, 2400 - xw, 300); // #go braucht eine Einheit
@@ -337,6 +337,52 @@ try {
   assert.equal((await rp.evaluate(() => window.hexfront.camera())).zoom, 1, "zurueck auf 1");
   await rq.context().close();
   step("Hologramm gedreht: Platzieren trifft, Neigung fest");
+  // workers, "arm everyone", the air strike from the barracks and the economy building
+  const sa = await open("S", BASE, "Sam");
+  await until(sa, () => location.hash.length > 6);
+  const sb = await open("U", sa.url(), "Uma");
+  await phase(sa, "dep");
+  await phase(sb, "dep");
+  await order(sa, "bUni", { type: "hire", n: 1 });
+  await place(sb, 1800, 400);
+  const clickAt = async (page, x, y) => {
+    await page.mouse.move(3, 450);
+    await page.waitForTimeout(1200);
+    for (let i = 0; i < 3; i++) {
+      await page.mouse.move(...(await page.evaluate(([a, b]) => window.hexfront.screen(a, b), [x, y])));
+      await page.waitForTimeout(600);
+    }
+    await page.mouse.click(...(await page.evaluate(([a, b]) => window.hexfront.screen(a, b), [x, y])));
+  };
+  await clickAt(sa, -260, 454); // the own barracks
+  await sa.click(`#mod [data-a='${JSON.stringify({ type: "strike" })}']`);
+  await until(sa, () => window.hexfront.state.sel?.key === "strike");
+  await clickAt(sa, 1800, 400);
+  await until(sa, () => window.hexfront.view.strike?.x > 0);
+  assert.equal((await state(sb)).strike, null, "the strike stays secret");
+  await order(sa, "bUni", { type: "recruit", n: 1 });
+  await order(sa, "bArm", { type: "weapons", w: "sg", n: 1 });
+  await order(sa, "bArm", { type: "armAll" });
+  assert.equal((await state(sa)).base.filter((u) => u.w === "sg").length, 1);
+  assert.equal((await state(sa)).workers, 1);
+  await sa.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/strike.png" : "test-results/strike.png" });
+  await order(sb, "bFac", { type: "eco" });
+  await clickAt(sb, 2400 + 260, 844 - 700); // the own economy building, seat 1
+  await sb.waitForFunction(() => !document.querySelector("#mod").hidden);
+  assert.match(await text(sb, "#mod"), /Geld[\s\S]*Produktion[\s\S]*Taktik/i);
+  await sb.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/eco.png" : "test-results/eco.png" });
+  await sb.keyboard.press("Escape");
+  await clickField(sa, 500, 1200);
+  await sa.click("#go");
+  await sb.click("#go");
+  await phase(sa, "bat");
+  await phase(sb, "bat");
+  await until(sa, () => window.hexfront.view.rnd === 2);
+  const after2 = await state(sa);
+  assert.equal(after2.last.win, 0, "the strike killed the only enemy");
+  assert.deepEqual(await resimulate(sa), after2.ros.map((r) => r.map((u) => u.id)));
+  step("Arbeiter, alle bewaffnen, Luftschlag, Wirtschaftsgebäude");
+
   const gp = await open("G", BASE, null);
   await until(gp, () => document.querySelector("#gate").classList.contains("open"));
   assert.equal(await gp.evaluate(() => window.hexfront.seat), null, "vor der Eingabe nicht verbunden");

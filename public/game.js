@@ -3,8 +3,8 @@
 // The server also computes every battle; the browsers animate the same deterministic
 // simulation (sim.js) from the same seed and report when they are done watching.
 import{createRenderer}from'./render3d.js';
-import{UNITS,W,H,DT,ART_FA,createBattle,stepBattle,runBattle,outcome,statsOf}from'./sim.js';
-import{TEXT,money,infantryTab,fleetTab,factoryTab,factoryMenu,barracksMenu,unitInfo}from'./base.js';
+import{UNITS,W,H,DT,ART_FA,createBattle,stepBattle,runBattle,outcome,statsOf,STRIKE}from'./sim.js';
+import{TEXT,money,recruitTab, armouryTab, ecoMenu,fleetTab,factoryTab,factoryMenu,barracksMenu,unitInfo}from'./base.js';
 import{moduleAt}from'./models3d.js';
 import{createYard}from'./yard.js';
 const YARD=createYard(),ROMAN=['','I','II','III'];
@@ -55,7 +55,7 @@ const $=id=>document.getElementById(id);
 let MK=null;
 function msgK(){if(!MK)return '';const L=I18N[LANG];if(MK[0]==='next')return L[MK[1]](MK[2])+' '+L.next(MK[3],MK[4]);const v=L[MK[0]];return typeof v==='string'?v:L.bad}
 function applyLang(){document.documentElement.lang=LANG==='zh'?'zh-CN':LANG;document.title=tr('title');$('ttl').textContent=tr('title');
-$('bRes').textContent=tr('res');$('bUni').textContent=tr('uni');$('bBld').textContent=tr('bld');$('bSet').textContent=tr('set');$('bFac').textContent=tr('fac');$('nw').textContent=tr('nw');$('inv').textContent=tr('inv');
+$('bRes').textContent=tr('res');$('bUni').textContent=tr('uni');$('bBld').textContent=tr('bld');$('bSet').textContent=tr('set');$('bFac').textContent=tr('fac');$('bArm').textContent=tr('arm');$('nw').textContent=tr('nw');$('inv').textContent=tr('inv');
 $('help').innerHTML=tr('help')+'<br>'+tr('touch');
 for(const k of ['skip','rep','find','undo','redo'])$(k).textContent=tr(k);$('helpBtn').title=tr('helpBtn');$('nm').placeholder=tr('name');$('gateT').textContent=tr('gateT');$('gateGo').textContent=tr('gateGo');
 $('sn').textContent=tr('sn')+': '+(MUTE?tr('off'):tr('on'));$('msg').textContent=msgK();ui()}
@@ -106,17 +106,23 @@ WS.onclose=()=>{msg('disc');setTimeout(connect,2000)}}
 function send(m){if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}
 function act(action){
 if(action.type==='recruit'){au();action.n===1?fanfare():drumroll()}
-if(action.type==='arm'||action.type==='man')PEND={a:action,before:new Set((SV?.base||[]).filter(u=>action.type==='man'?u.t==='sol'||u.id!==action.id:!u.w).map(u=>u.id))};
+if(action.type==='strike')PEND={a:action};
+if(action.type==='arm'||action.type==='man'||action.type==='armAll')PEND={a:action,before:new Set((SV?.base||[]).filter(u=>action.type==='man'?u.t==='sol'||u.id!==action.id:!u.w).map(u=>u.id))};
 send({type:'action',action})}
 // Arming soldiers or crewing a machine skips straight to placing the unit.
 function autoSelect(v){const p=PEND;if(!p)return;const base=v.base||[];
+if(p.a.type==='strike'){if(v.strike){PEND=null;aim()}return}
 if(p.a.type==='man'){const veh=base.find(u=>u.id===p.a.id);if(!veh||veh.at!=='base'||!base.some(u=>u.at==='crew'&&u.veh===veh.id))return;PEND=null;S.sel={key:'v'+veh.id,t:veh.t,id:veh.id};S.info=null;return}
-const armed=base.filter(u=>u.at==='base'&&u.t==='sol'&&u.w===p.a.w&&(p.a.id!==undefined?u.id===p.a.id:p.before.has(u.id)));if(!armed.length)return;PEND=null;S.info=null; // the box would be in the way of placing
-S.sel=armed.length===1?{key:'s'+armed[0].id,t:'sol',w:p.a.w,id:armed[0].id}:{key:p.a.w+'x'+Math.min(5,armed.length),t:'sol',w:p.a.w,n:Math.min(5,armed.length)}}
+let armed=base.filter(u=>u.at==='base'&&u.t==='sol'&&u.w&&(p.a.w===undefined||u.w===p.a.w)&&(p.a.id!==undefined?u.id===p.a.id:p.before.has(u.id)));if(!armed.length)return;PEND=null;const w=armed[0].w;armed=armed.filter(u=>u.w===w); // "arm everyone" may hand out several kinds
+S.info=null; // the box would be in the way of placing
+S.sel=armed.length===1?{key:'s'+armed[0].id,t:'sol',w,id:armed[0].id}:{key:w+'x'+Math.min(5,armed.length),t:'sol',w,n:Math.min(5,armed.length)}}
+// The target of an air strike is chosen like a place for a unit, but in the enemy half.
+function aim(){S.sel={key:'strike',t:'strike'};S.info=null;MOD=null;PN=null;msg('aim')}
+const enemyHalf=x=>ME===0?x>W/2:x<W/2;
 const baseYaw=()=>ME?Math.PI:0;
 addEventListener('hashchange',()=>location.reload());
 
-function applyView(v){SV=v;if(SEAT!==null)YARD.sync(v.base||[],ME,performance.now());R.setBuildings(v.buildings||[0,0]);if(v.phase!=='over')FINX=false;if(v.phase==='over'||v.phase==='lobby')SHOWN=null;TEND=v.timeLeft===null||v.phase!=='dep'?null:performance.now()+v.timeLeft;
+function applyView(v){SV=v;if(SEAT!==null)YARD.sync(v.base||[],ME,performance.now());R.setBuildings(v.buildings||[0,0],v.ecos||[false,false]);if(v.phase!=='over')FINX=false;if(v.phase==='over'||v.phase==='lobby')SHOWN=null;TEND=v.timeLeft===null||v.phase!=='dep'?null:performance.now()+v.timeLeft;
 if(S.ph==='bat'){if(!(REPLAY&&v.phase==='bat')){if(v.phase==='bat'&&v.rnd===BRND)orders(v.cmds);ui();return} // finish the running battle first, then apply
  endBattleView()} // a new battle interrupts the replay
 if(v.phase==='bat'&&v.rnd!==BDONE){S.hp=v.hp;startBattle(v);LASTPH='bat';ui();return}
@@ -124,7 +130,7 @@ S.rnd=v.rnd;S.hp=v.hp;S.sup=v.sup??0;S.ready=v.ready;S.lv=[v.lv[0]||baseLv(),v.l
 if(v.phase==='bat'){S.ph='wait';LASTPH='bat';ui();return} // our battle is done, waiting for the server
 S.ros=v.ros;S.ph=v.phase;
 if(v.phase==='dep')autoSelect(v);else PEND=null;
-if(S.sel){const yard=(v.base||[]).filter(u=>u.at==='base');if(!yard.some(u=>S.sel.id!==undefined?u.id===S.sel.id&&(u.t!=='sol'||u.w===S.sel.w):u.t==='sol'&&u.w===S.sel.w))S.sel=null}
+if(S.sel&&S.sel.key==='strike'){if(!v.strike)S.sel=null}else if(S.sel){const yard=(v.base||[]).filter(u=>u.at==='base');if(!yard.some(u=>S.sel.id!==undefined?u.id===S.sel.id&&(u.t!=='sol'||u.w===S.sel.w):u.t==='sol'&&u.w===S.sel.w))S.sel=null}
 if(v.phase!==LASTPH||(v.phase==='dep'&&v.last&&v.last.rnd!==SHOWN)){
  if(v.phase==='lobby')msg(SEAT===null?'spect':'lobby');
  else if(v.phase==='over')msg(SEAT===null?'overS':v.winner===ME?'won':'lost');
@@ -132,13 +138,13 @@ if(v.phase!==LASTPH||(v.phase==='dep'&&v.last&&v.last.rnd!==SHOWN)){
 LASTPH=v.phase;ui()}
 
 function startBattle(v){BRND=v.rnd;S.rnd=v.rnd;S.ros=v.ros;S.lv=[v.lv[0]||baseLv(),v.lv[1]||baseLv()];S.sel=null;S.fx=[];PN=null;
-B=createBattle(v.ros,S.lv,v.seed,v.cmds);S.bat=B.units;S.sh=B.shells;S.bu=B.bullets;S.ph='bat';ACC=0;CLOCK=performance.now();
+B=createBattle(v.ros,S.lv,v.seed,v.cmds,v.strikes);S.bat=B.units;S.sh=B.shells;S.bu=B.bullets;S.ph='bat';ACC=0;CLOCK=performance.now();
 // a running battle is followed live, at the server's pace; only replays can be sped up
 LIVE=REPLAY?null:{v,from:CLOCK-(v.elapsed||0)};if(!REPLAY){msg('fight');banner('fight','',tr('bFight'),tr('round')(v.rnd),1100,true)}}
 // New orders from the server. If this browser is already past one, it recomputes the battle.
 function orders(cmds){const add=cmds.slice(B.cmds.length);if(!add.length)return;
 if(add.every(c=>c.tick>B.tick)){B.cmds.push(...add);return}
-const to=B.tick,v=LIVE.v;B=createBattle(v.ros,S.lv,v.seed,cmds);WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fx=[];S.bat=B.units;S.sh=B.shells;S.bu=B.bullets;while(B.tick<to&&!B.over)step(true)}
+const to=B.tick,v=LIVE.v;B=createBattle(v.ros,S.lv,v.seed,cmds,v.strikes);WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fx=[];S.bat=B.units;S.sh=B.shells;S.bu=B.bullets;while(B.tick<to&&!B.over)step(true)}
 
 function endBattleView(){LIVE=null;WR.length=0;CR.length=0;CP.length=0;PT.length=0;B=null;S.bu=[];S.bat=[];S.fx=[];S.sh=[];REPLAY=false;S.ph='wait'}
 
@@ -157,7 +163,7 @@ const wreck=u=>({x:u.x,y:u.y,fire:u.burn!==undefined});
 const flame=(x,y)=>{const smoke=Math.random()<.25;return{x:x+(Math.random()-.5)*22,y:y+(Math.random()-.5)*16,vx:(Math.random()-.5)*12,vy:-6-Math.random()*10,h:smoke?30:16,vh:smoke?26:55,l:smoke?1.6:.6,m:smoke?1.6:.6,s:smoke?10:15,k:smoke?0:1,burn:!smoke}};
 // Turns the simulation's events into sound, particles and wrecks.
 function effect(e){const u=e.u;
-if(e.k==='fire')sfx(u.t==='mg'?'sol':u.t,u.x,u.y);
+if(e.k==='fire')sfx(u.t==='mg'?'sol':u.t==='mini'?'dro':u.t,u.x,u.y);
 else if(e.k==='mortar'){PT.push({x:e.x,y:e.y,vx:0,vy:0,l:.22,m:.22,s:13,k:1});for(let i=0;i<10;i++)PT.push({x:e.x,y:e.y,vx:Math.cos(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,vy:Math.sin(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,l:1.4,m:1.4,s:7,k:0});SHK=Math.min(14,SHK+2);sfx('whi',e.x1,e.y1,e.T)}
 else if(e.k==='muzzle')S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,l:e.big?.1:.06,c:e.team});
 else if(e.k==='zap')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,l:.1,c:e.team});
@@ -193,8 +199,8 @@ $('top').innerHTML=`<span>${tr('round')(S.rnd)}</span><span style="color:#3b82f6
 const oe=$('opp');oe.className=off?'off':S.ph==='dep'&&S.ready[OPP()]?'rdy':'wait';oe.textContent=opp;$('center').hidden=!(S.ph==='dep'||S.ph==='lobby');
 timer();
 const sh=$('shop');sh.className=PN?'open':'';
-const html=!PN?'':PN==='set'?`<div class="ph">${tr('set')}</div><small>${tr('lang')}</small>`+LANGS.map(([c,nm])=>`<div class="card"><button data-l="${c}" class="${LANG===c?'sel':''}"><span class="nm">${nm}</span><span class="pr">${c.toUpperCase()}</span></button></div>`).join(''):PN==='uni'?infantryTab(ctx(dep)):PN==='bld'?fleetTab(ctx(dep)):PN==='fac'?factoryTab(ctx(dep)):`<div class="ph">${tr('res')}</div>`+KEYS.map(k=>`<div class="card"><button data-a='${JSON.stringify({type:'upgrade',t:k})}' ${dep&&S.sup>=upC(k)&&S.lv[ME][k]<3?'':'disabled'}><span class="nm">${un(k)}<br><span style="font-weight:400;font-size:12px">${tr('lvl')} ${ROMAN[Math.min(3,S.lv[ME][k])]}${S.lv[ME][k]<3?' → '+ROMAN[S.lv[ME][k]+1]:''}</span></span><span class="pr">${S.lv[ME][k]<3?money(upC(k),LANG):'max'}</span></button><small>${ud(k)}</small></div>`).join('');
-if(sh.dataset.html!==html){sh.innerHTML=html;sh.dataset.html=html}for(const [b,p] of [['bUni','uni'],['bRes','res'],['bBld','bld'],['bSet','set'],['bFac','fac']])$(b).classList.toggle('on',PN===p);
+const html=!PN?'':PN==='set'?`<div class="ph">${tr('set')}</div><small>${tr('lang')}</small>`+LANGS.map(([c,nm])=>`<div class="card"><button data-l="${c}" class="${LANG===c?'sel':''}"><span class="nm">${nm}</span><span class="pr">${c.toUpperCase()}</span></button></div>`).join(''):PN==='uni'?recruitTab(ctx(dep)):PN==='arm'?armouryTab(ctx(dep)):PN==='bld'?fleetTab(ctx(dep)):PN==='fac'?factoryTab(ctx(dep)):`<div class="ph">${tr('res')}</div>`+KEYS.map(k=>`<div class="card"><button data-a='${JSON.stringify({type:'upgrade',t:k})}' ${dep&&S.sup>=upC(k)&&S.lv[ME][k]<3?'':'disabled'}><span class="nm">${un(k)}<br><span style="font-weight:400;font-size:12px">${tr('lvl')} ${ROMAN[Math.min(3,S.lv[ME][k])]}${S.lv[ME][k]<3?' → '+ROMAN[S.lv[ME][k]+1]:''}</span></span><span class="pr">${S.lv[ME][k]<3?money(upC(k),LANG):'max'}</span></button><small>${ud(k)}</small></div>`).join('');
+if(sh.dataset.html!==html){sh.innerHTML=html;sh.dataset.html=html}for(const [b,p] of [['bUni','uni'],['bRes','res'],['bBld','bld'],['bSet','set'],['bFac','fac'],['bArm','arm']])$(b).classList.toggle('on',PN===p);
 const go=$('go');go.textContent=S.ready[ME]&&S.ph==='dep'?tr('unrdy'):tr('rdy');go.disabled=SEAT===null||S.ph!=='dep'||(!S.ready[ME]&&!S.ros[ME].length);
 $('nw').disabled=SEAT===null||S.ph!=='over';$('sp').textContent=tr('sp')+' ×'+(LIVE?1:S.spd);$('sp').disabled=!!LIVE;
 const can=S.ph==='dep'&&SEAT!==null&&!S.ready[ME];$('undo').disabled=!(can&&SV&&SV.canUndo);$('redo').disabled=!(can&&SV&&SV.canRedo);info();
@@ -204,7 +210,7 @@ function timer(){const el=$('timer');if(!el)return;const s=TEND===null||S.ph!=='
 // ---------- building menus: click on the own barracks or factory ----------
 let MOD=null;
 function moduleHit(e){if(SEAT===null||!SV)return null;
-for(const name of['barracks','factory']){if(name==='factory'&&!SV.factory)continue;
+for(const name of['barracks','factory','eco']){if((name==='factory'&&!SV.factory)||(name==='eco'&&!SV.eco))continue;
 const m=moduleAt(name,ME),p=[];for(const dx of[-.5,.5])for(const dy of[-.5,.5])for(const z of[0,m.h])p.push(R.projC(m.fx+dx*m.w,m.fy+dy*m.d,z));
 const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);
 if(e.clientX>=Math.min(...xs)&&e.clientX<=Math.max(...xs)&&e.clientY>=Math.min(...ys)&&e.clientY<=Math.max(...ys))return name}return null}
@@ -212,16 +218,17 @@ function openMod(name){MOD=name;S.info=null;S.sel=null;const el=$('mod');el.data
 const m=moduleAt(MOD,ME),p=R.projC(m.fx,m.fy,m.h),w=el.offsetWidth,h=el.offsetHeight;
 el.style.left=Math.max(4,Math.min(innerWidth-w-4,p[0]-w/2))+'px';el.style.top=Math.max(4,Math.min(innerHeight-h-4,p[1]-h/2))+'px'}
 function modMenu(){const el=$('mod');if(S.ph!=='dep'||SEAT===null)MOD=null;if(!MOD){el.hidden=true;return}
-const c=ctx(!S.ready[ME]),html='<button class="x" data-x="1">×</button>'+(MOD==='factory'?factoryMenu(c):barracksMenu(c));
+const c=ctx(!S.ready[ME]),html='<button class="x" data-x="1">×</button>'+(MOD==='factory'?factoryMenu(c):MOD==='eco'?ecoMenu(c):barracksMenu(c));
 if(el.dataset.html!==html){el.innerHTML=html;el.dataset.html=html}el.hidden=false}
 $('mod').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x){MOD=null;return ui()}
+if(b.dataset.t){aim();return ui()}
 if(b.dataset.m){const m=JSON.parse(b.dataset.m);MODSEL=MODSEL.includes(m)?MODSEL.filter(x=>x!==m):[...MODSEL,m]}
 if(b.dataset.a)act(JSON.parse(b.dataset.a));ui()};
 $('shop').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l)return setLang(b.dataset.l);if(S.ph!=='dep')return;
 if(b.dataset.s){const s=JSON.parse(b.dataset.s);S.sel=S.sel?.key===s.key?null:s;if(S.sel)PN=null}
 if(b.dataset.m){const m=JSON.parse(b.dataset.m);MODSEL=MODSEL.includes(m)?MODSEL.filter(x=>x!==m):[...MODSEL,m]}
 if(b.dataset.a)act(JSON.parse(b.dataset.a));ui()};
-const ctx=dep=>({L:I18N[LANG],lang:LANG,base:SV?.base||[],field:S.ros[ME]||[],sup:S.sup,dep,sel:S.sel,factory:SV?.factory||null,stock:SV?.stock||{},mods:MODSEL});
+const ctx=dep=>({L:I18N[LANG],lang:LANG,base:SV?.base||[],field:S.ros[ME]||[],sup:S.sup,dep,sel:S.sel,factory:SV?.factory||null,stock:SV?.stock||{},mods:MODSEL,workers:SV?.workers||0,nextIncome:SV?.nextIncome||0,eco:SV?.eco||null,strike:SV?.strike||null});
 let MODSEL=[]; // weapon upgrades chosen for the next production
 cv.onmousemove=e=>{[S.mx,S.my]=pos(e)};
 const fieldUnits=()=>S.ph==='bat'?S.bat.filter(u=>!u.dead&&!u.home):[...S.ros[0],...S.ros[1]];
@@ -233,7 +240,9 @@ function unitAt(e){let best=null,bd=1;
 for(const u of units())for(const z of U[u.t].air?[32,0]:[7]){ // aircraft: body or shadow
 const p=R.projC(u.x,u.y,z),d=Math.hypot(p[0]-e.clientX,p[1]-e.clientY)/Math.max(S.sel&&S.ph==='dep'?5:12,(U[u.t].rad+5)*R.pxPerUnit(u.x,u.y,z));if(d<bd){bd=d;best=u}}return best}
 // A click or tap on the battlefield: show a unit's stats, or deploy the selection from the base.
-function tap(e){const u=unitAt(e);if(u){MOD=null;modMenu();S.info=u.id;
+function tap(e){
+if(S.sel&&S.sel.key==='strike'&&S.ph==='dep'&&SEAT!==null&&!S.ready[ME]){const[x,y]=pos(e);if(x>=0&&x<=W&&y>=0&&y<=H){if(!enemyHalf(x))return msg('enemyHalf');S.sel=null;act({type:'target',x:Math.round(x),y:Math.round(y)});msg('aimed');return ui()}}
+const u=unitAt(e);if(u){MOD=null;modMenu();S.info=u.id;
 // an armed soldier or a crewed machine in the base can be placed right away
 if(u.yard&&!S.ready[ME]){const ok=u.t==='sol'?!!u.w:u.crew.length>=U[u.t].crew;S.sel=ok?{key:(u.t==='sol'?'s':'v')+u.id,t:u.t,w:u.w,id:u.id}:null}return info()}
 const hit=S.ph==='dep'?moduleHit(e):null;if(hit)return openMod(hit);if(MOD){MOD=null;modMenu()}
@@ -273,10 +282,13 @@ $('find').onclick=async()=>{try{const own=S.ph==='lobby'&&SEAT!==null?'?own='+GA
 const WR=[],CR=[],PT=[];let SHK=0,NOCLICK=0;
 const R=createRenderer(cv);
 const ov=document.createElement('canvas');ov.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none';cv.after(ov);const ox=ov.getContext('2d');
+// The target area of the own air strike, drawn onto the field.
+function strikeRing(x,y){ox.beginPath();for(let i=0;i<=40;i++){const a=i/40*6.2832,p=R.projC(x+Math.cos(a)*STRIKE.r,y+Math.sin(a)*STRIKE.r,4);i?ox.lineTo(p[0],p[1]):ox.moveTo(p[0],p[1])}ox.fillStyle='rgba(255,80,40,.18)';ox.fill();ox.strokeStyle='#ff5028';ox.lineWidth=2;ox.stroke()}
 // HP bars over the units (a flat overlay, always readable)
 function bars(L){const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio||1,2);
 if(ov.width!==Math.round(w*d)||ov.height!==Math.round(h*d)){ov.width=Math.round(w*d);ov.height=Math.round(h*d)}
-ox.setTransform(d,0,0,d,0,0);ox.clearRect(0,0,w,h);if(S.ph!=='bat'&&S.ph!=='dep')return;const z=.42*R.cam.zs*R.unitScale;
+ox.setTransform(d,0,0,d,0,0);ox.clearRect(0,0,w,h);if(S.ph!=='bat'&&S.ph!=='dep')return;
+if(S.ph==='dep'&&SEAT!==null){const set=SV?.strike;if(set&&set.x!==undefined)strikeRing(set.x,set.y);if(S.sel&&S.sel.key==='strike'&&enemyHalf(S.mx)&&S.mx<=W&&S.my>=0&&S.my<=H)strikeRing(S.mx,S.my)}const z=.42*R.cam.zs*R.unitScale;
 ox.font=`bold ${Math.max(9,Math.round(20*z))}px 'Courier New',monospace`;ox.textBaseline='middle'; // small life bars, they grow a little with the lens zoom
 for(const u of L){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?44:22),f=Math.max(0,S.ph==='bat'?u.hp/u.mh:u.hp??1);ox.fillStyle='#111';ox.fillRect(p[0]-14*z,p[1],28*z,5*z);ox.fillStyle=u.team===ME?'#3b82f6':'#ef4444';ox.fillRect(p[0]-14*z,p[1],28*z*f,5*z);
 // research level I-III; the enemy's is only known from battles
@@ -339,12 +351,12 @@ function mkCp(u){const lh=u.lh,fd=(lh?Math.atan2(u.y-lh.y,u.x-lh.x):Math.random(
 // ---------- start ----------
 // the renderer sizes itself on creation
 const tgP=m=>{PN=PN===m?null:m;ui()};
-$('bUni').onclick=()=>tgP('uni');$('bSet').onclick=()=>tgP('set');$('bBld').onclick=()=>tgP('bld');$('bRes').onclick=()=>tgP('res');$('bFac').onclick=()=>tgP('fac');
+$('bUni').onclick=()=>tgP('uni');$('bArm').onclick=()=>tgP('arm');$('bSet').onclick=()=>tgP('set');$('bBld').onclick=()=>tgP('bld');$('bRes').onclick=()=>tgP('res');$('bFac').onclick=()=>tgP('fac');
 applyLang();
 boot().catch(err=>{console.error(err);msg('disc')});
 setInterval(()=>{if(document.hidden)advance();timer()},500);
 // For the browser test (test/e2e.mjs).
 window.hexfront={get yard(){return yardUnits()},get banners(){return BLOG},get state(){return S},get view(){return SV},get seat(){return SEAT},screen(x,y){return R.projC(x,y)},camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py})};
 let LT=performance.now();
-(function loop(){advance();const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;try{const Lu=units(),iu=S.info===null?null:Lu.find(u=>u.id===S.info),show=S.ph==='dep'&&S.sel&&SEAT!==null&&!S.ready[ME]&&ownHalf(S.mx)&&S.my>=0&&S.my<=H;
+(function loop(){advance();const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;try{const Lu=units(),iu=S.info===null?null:Lu.find(u=>u.id===S.info),show=S.ph==='dep'&&S.sel&&S.sel.key!=='strike'&&SEAT!==null&&!S.ready[ME]&&ownHalf(S.mx)&&S.my>=0&&S.my<=H;
 YARD.step(dt,now);R.frame({S,ME,L:[...fieldUnits(),...yardUnits(),...hulks()],CR,WR,CP,PT,dt,shk:SHK,ring:iu&&!iu.yard?{x:iu.x,y:iu.y,r:statsOf(iu.t,iu.w).r}:null,ghost:show?{t:S.sel.t,w:S.sel.w,x:S.mx,y:S.my,team:ME}:null});bars(fieldUnits());if(S.info!==null)info()}catch(err){console.error(err)}SHK=SHK>.2?SHK*.86:0;requestAnimationFrame(loop)})();

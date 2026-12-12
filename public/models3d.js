@@ -88,6 +88,12 @@ export function buildUnit(k, en, ghost = false, armed = true) {
     for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; if (i !== 0) box(Math.cos(an) * r, Math.sin(an) * r, 5, 7, 0, 6, i % 2 ? '#a39373' : '#958668', an); }
     box(0, 0, 3, 3, 0, 8, G); box(3, 0, 8, 3.5, 8, 3, M); box(12, 0, 12, 1.5, 9, 1.5, M); box(1, 5, 4, 4, 7, 3, G);
     box(-6, -5, 4, 5, 0, 6, D); box(-6, 5, 4, 5, 0, 6, D);
+  } else if (k === 'mini') { // wheeled hull with a rotary gun
+    for (const s of [-1, 1]) for (const a of [-1, 0, 1]) box(a * (r * 0.75), s * (r - 2), 7, 4, 0, 6, TK);
+    box(0, 0, 2 * r + 4, 2 * r - 8, 3, 5, D); box(r * 0.55, 0, r * 0.7, r * 1.2, 8, 3, T);
+    box(-r * 0.25, 0, r, r * 0.9, 8, 5, T);
+    for (const [y, z] of [[-1.6, 10], [1.6, 10], [0, 12]]) box(r * 0.25 + (r + 6) / 2, y, r + 6, 1.1, z, 1.1, M);
+    box(-r * 0.25, 0, 4, 6, 13, 3, G);
   } else if (k === 'kol') {
     box(0, -(r - 3), 2 * r + 8, 6, 0, 5, TK); box(0, r - 3, 2 * r + 8, 6, 0, 5, TK); box(0, 0, 2 * r + 6, 2 * r - 8, 2, 5, D);
     box(-1, 0, r * 1.3, r, 7, 4.5, T); box(r * 0.65 + (r + 12) / 2, 0, r + 12, 3, 8.5, 2.6, M); box(-r * 0.3, -r * 0.25, 3, 3, 11.5, 1.5, G);
@@ -148,6 +154,7 @@ export const BASE_DEPTH = 480;
 export const MODULES = {
   barracks: { x: 260, y: -390, w: 230, d: 380, h: 105 },
   factory: { x: 260, y: 330, w: 260, d: 470, h: 170 },
+  eco: { x: 260, y: 700, w: 230, d: 230, h: 150 },
 };
 /** Field position of a team's module (team 1 is rotated by 180 degrees). */
 export const moduleAt = (name, team) => {
@@ -155,8 +162,8 @@ export const moduleAt = (name, team) => {
   return { ...m, fx: team ? W + m.x : -m.x, fy: H / 2 + (team ? -m.y : m.y) };
 };
 // Both bases, the ground fence and posts. Static parts are merged per material.
-// factories: level of each team's weapons factory, 0 = none
-export function buildBases(ME, factories = [0, 0]) {
+// factories: level of each team's weapons factory, 0 = none; ecos: who has an economy building
+export function buildBases(ME, factories = [0, 0], ecos = [false, false]) {
   const root = new THREE.Group();
   const SAND = '#dfe6ec', SD = '#b9c4cd', CON = '#cfd8df', DK = '#4a5864', SL = '#93a1ad', WN = '#22313d', ACC = ['#2f78ff', '#ff3b3b'], CC = ['#c7d1d9', '#b4c0ca', '#d6dee4', '#a9b6c1', '#bec9d2'];
   for (const tm of [0, 1]) {
@@ -198,6 +205,14 @@ export function buildBases(ME, factories = [0, 0]) {
       k.box(0, 0, w + 1, d + 1, wall * 0.8, 6, A);
       k.box(w / 2 + 0.5, -d * 0.18, 1.5, d * 0.3, 4, wall * 0.7, '#2b3944'); // loading gate
       for (let i = 0; i < factories[tm]; i++) { const y = -d * 0.36 + i * d * 0.24; k.cyl(-w * 0.34, y, 14, 4, h, CON); k.cyl(-w * 0.34, y, 15.5, h - 8, 12, DK); } // one chimney per level
+    });
+    if (ecos[tm]) dock('eco', (k, w, d, h) => { // a stepped office tower with a dish
+      k.box(0, 0, w, d, 4, h * 0.35, SAND);
+      k.box(0, 0, w * 0.7, d * 0.7, 4 + h * 0.35, h * 0.3, '#d3dce3');
+      k.box(0, 0, w * 0.45, d * 0.45, 4 + h * 0.65, h * 0.3, SD);
+      for (const z of [0.2, 0.5, 0.8]) k.box(0, 0, (w * (1.02 - z * 0.6)), (d * (1.02 - z * 0.6)), 4 + h * z, 5, WN);
+      k.box(0, 0, w * 0.47, d * 0.47, 4 + h * 0.95, 5, A);
+      k.cyl(0, 0, 3, h, 26, SL); k.cyl(0, 0, 22, h + 26, 4, CON);
     });
     // ground fence: posts and two wires (groundBase)
     const HL = H / 2 / Q, back = (BASE_DEPTH - 30) / Q;
