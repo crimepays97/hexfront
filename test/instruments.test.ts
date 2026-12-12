@@ -5,21 +5,20 @@ import {
 
 describe("splitMoney", () => {
   it.each([
-    [0, "000.000", "TSD"],
-    [50, "000.050", "TSD"],
-    [650000, "650.000", "TSD"],
-    [999999, "999.999", "TSD"],
-    [1000000, "001.000", "MIO"],
-    [9940000, "009.940", "MIO"],
-    [20000000, "020.000", "MIO"],
-    [999990000, "999.990", "MIO"],
-    [5000000000, "999.999", "MIO"],
-  ])("%d -> %s %s", (v, digits, unit) => {
-    expect(splitMoney(v)).toEqual({ digits, unit });
+    [0, "00.000.000"],
+    [50, "00.000.050"],
+    [650000, "00.650.000"],
+    [10000000, "10.000.000"],
+    [99999999, "99.999.999"],
+    [5000000000, "99.999.999"],
+    [-5, "00.000.000"],
+    [1234.9, "00.001.234"],
+  ])("%d -> %s", (v, digits) => {
+    expect(splitMoney(v)).toEqual({ digits, off: false });
   });
   it("null and undefined switch the display off", () => {
-    expect(splitMoney(null)).toEqual({ digits: "aus", unit: null });
-    expect(splitMoney(undefined)).toEqual({ digits: "aus", unit: null });
+    expect(splitMoney(null)).toEqual({ digits: "aus", off: true });
+    expect(splitMoney(undefined)).toEqual({ digits: "aus", off: true });
   });
 });
 

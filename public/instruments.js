@@ -2,18 +2,16 @@
 // Pure functions, no DOM; drawSegments only touches the 2D context it is given.
 // Cap and thresholds must match src/game/rules.ts (START_MONEY 10_000_000, cheapest item 10_000).
 
-export const MONEY_CAP = 999_999_999; // 999.999 MIO
+export const MONEY_CAP = 99_999_999; // eight digits, no cents
 export const LOW_MONEY = 10_000; // below the cheapest item: shown red
 export const SPEED_NEEDED = 2;
 
-/** Splits a money value into 6 digits (3 before, 3 after the point) and a unit. TSD shows single dollars, MIO shows thousands. null -> display off. */
+/** Eight digits, whole dollars, up to 99.999.999; the dots are grouping marks only. null -> display off. */
 export function splitMoney(value) {
-  if (value === null || value === undefined || Number.isNaN(value)) return { digits: 'aus', unit: null };
+  if (value === null || value === undefined || Number.isNaN(value)) return { digits: 'aus', off: true };
   const v = Math.min(Math.max(Math.floor(value), 0), MONEY_CAP);
-  const mio = v >= 1_000_000;
-  const n = mio ? Math.floor(v / 1_000) : v; // thousandths of the unit, truncated
-  const s = String(n).padStart(6, '0');
-  return { digits: `${s.slice(0, 3)}.${s.slice(3)}`, unit: mio ? 'MIO' : 'TSD' };
+  const s = String(v).padStart(8, '0');
+  return { digits: `${s.slice(0, 2)}.${s.slice(2, 5)}.${s.slice(5)}`, off: false };
 }
 
 // Segments a-g as in the usual layout: a top, b top right, c bottom right, d bottom, e bottom left, f top left, g middle.
@@ -68,10 +66,9 @@ function drawChar(ctx, ch, x, y, w, h, on, off) {
   }
 }
 
-/** Draws 6 seven-segment digits with decimal point and two small unit fields TSD / MIO. */
+/** Draws 8 seven-segment digits (whole dollars) behind a LED dollar sign; small dots group them by thousands. */
 export function drawSegments(ctx, w, h, value, opts = {}) {
-  const { digits, unit } = splitMoney(value);
-  const isOff = unit === null;
+  const { digits, off: isOff } = splitMoney(value);
   const red = !isOff && value < LOW_MONEY;
   const on = opts.on || (red ? RED_ON : ON);
   const off = opts.off || (red ? RED_OFF : OFF);
@@ -81,13 +78,12 @@ export function drawSegments(ctx, w, h, value, opts = {}) {
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(0, 0, w, h, pr); else ctx.rect(0, 0, w, h);
   ctx.fill();
-  const unitW = w * 0.17;
-  const areaW = w - unitW - w * 0.08 - h * 0.8 * SLANT;
-  const cw = areaW / 7.2; // one extra cell on the left for the dollar sign
+  const areaW = w * 0.94 - h * 0.8 * SLANT;
+  const cw = areaW / 9.6; // 8 digits + the dollar sign + room for the two grouping dots
   const gap = cw * 0.12;
   const dh = h * 0.72;
   const y = (h - dh) / 2;
-  let x = w * 0.04;
+  let x = w * 0.03;
   ctx.save();
   ctx.translate(0, y + dh); ctx.transform(1, 0, -SLANT, 1, 0, 0); ctx.translate(0, -(y + dh)); // lean the digits
   { // dollar sign in LED style: an S of segments with a bar through it
@@ -96,13 +92,13 @@ export function drawSegments(ctx, w, h, value, opts = {}) {
     ctx.fillStyle = isOff ? off : on;
     ctx.shadowColor = on; ctx.shadowBlur = isOff ? 0 : Math.max(3, lw * 0.25);
     ctx.fillRect(x + lw / 2 - t / 2, y - dh * 0.07, t, dh * 1.14);
-    x += cw * 1.05;
+    x += cw * 1.15;
   }
-  const chars = isOff ? ['', '', '', '', '', ''] : digits.replace('.', '').split('');
+  const chars = isOff ? ['', '', '', '', '', '', '', ''] : digits.replace(/\./g, '').split('');
   chars.forEach((c, i) => {
     drawChar(ctx, c, x, y, cw - gap, dh, on, off);
     x += cw;
-    if (i === 2) {
+    if (i === 1 || i === 4) { // grouping dot after the millions and after the thousands
       ctx.fillStyle = isOff ? off : on;
       ctx.beginPath();
       ctx.arc(x - gap * 0.2, y + dh - cw * 0.08, Math.max(2, cw * 0.08), 0, Math.PI * 2);
@@ -112,15 +108,6 @@ export function drawSegments(ctx, w, h, value, opts = {}) {
   });
   ctx.restore();
   ctx.shadowBlur = 0;
-  const ux = w - unitW;
-  const uh = h * 0.3;
-  ['TSD', 'MIO'].forEach((u, i) => {
-    const lit = unit === u;
-    ctx.fillStyle = lit ? on : off;
-    ctx.font = `bold ${Math.floor(uh * 0.7)}px monospace`;
-    ctx.textBaseline = 'middle';
-    ctx.fillText(u, ux, h * (i ? 0.68 : 0.32));
-  });
 }
 
 /** BEREIT key: locked | armed | down | waiting | both. */
