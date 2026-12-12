@@ -1,6 +1,5 @@
-// tablet-context.js - Kontext-Ansicht auf dem Tablet statt der losen Fenster #info (Einheit/Fahrzeug) und #mod (Kaserne/Fabrik).
-// #info behaelt die Struktur aus zwei Kindern (Werte, Knoepfe) und die data-a-Attribute; den Inhalt liefern unitInfo,
-// barracksMenu und factoryMenu aus base.js (von game.js aufgerufen). Zurueck: Knopf #ctxBack, Esc, Rechtsklick im Feld.
+// tablet-context.js - Kontext-Ansicht auf dem Tablet fuer #mod (Kaserne/Fabrik/Wirtschaft). Die Einheiten-Info ist seit 12.12.2026 ein
+// Hologramm-Panel ueber der Einheit (#uholo, unit-holo.js). Inhalt liefern barracksMenu, factoryMenu, ecoMenu aus base.js.
 const T = {
   de: { back: '‹ Zurück', gone: 'Einheit ist nicht mehr im Kampf.' },
   en: { back: '‹ Back', gone: 'The unit is no longer in the battle.' },
@@ -14,7 +13,7 @@ export default {
     const d = document.createElement('div');
     d.id = 'ctx';
     d.className = 'scr';
-    d.innerHTML = '<div id="ctxBar"><button id="ctxBack"></button></div><div id="ctxBody"><div id="info" hidden></div><div id="mod" hidden></div></div>';
+    d.innerHTML = '<div id="ctxBar"><button id="ctxBack"></button></div><div id="ctxBody"><div id="mod" hidden></div></div>';
     $('tbody').appendChild(d);
   },
   update(m) {

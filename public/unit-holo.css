@@ -1,0 +1,27 @@
+/* unit-holo.css - Hologramm-Panel der Einheiten-Info (#uholo), HTML-Overlay ueber der Einheit. */
+@font-face{font-family:'ShareTechMono';src:url(/fonts/ShareTechMono-Regular.ttf)}
+#uholo{--tx:50%;position:fixed;z-index:6;box-sizing:border-box;max-width:260px;padding:8px 10px 8px;pointer-events:auto;font:12px/1.25 'ShareTechMono','Courier New',monospace;color:#bff3ff;background:linear-gradient(180deg,rgba(8,60,78,.62),rgba(4,30,44,.72));border:1px solid #4fe6ff;box-shadow:0 0 14px rgba(60,220,255,.45),inset 0 0 18px rgba(60,220,255,.18);backdrop-filter:blur(2px)}
+#uholo[hidden]{display:none}
+#uholo::before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(120,240,255,.07) 0 1px,transparent 1px 3px)}
+/* Eckenmarken */
+#uholo::after{content:'';position:absolute;inset:-3px;pointer-events:none;border:2px solid #9ff6ff;clip-path:polygon(0 0,12px 0,12px 2px,2px 2px,2px 12px,0 12px,0 0,100% 0,100% 12px,calc(100% - 2px) 12px,calc(100% - 2px) 2px,calc(100% - 12px) 2px,calc(100% - 12px) 0,100% 0,100% 100%,calc(100% - 12px) 100%,calc(100% - 12px) calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) calc(100% - 12px),100% calc(100% - 12px),100% 100%,0 100%,0 calc(100% - 12px),2px calc(100% - 12px),2px calc(100% - 2px),12px calc(100% - 2px),12px 100%,0 100%)}
+#uholo .uh-tail{position:absolute;left:var(--tx);bottom:-9px;width:0;height:0;margin-left:-7px;border:7px solid transparent;border-top:9px solid #4fe6ff;border-bottom:0;filter:drop-shadow(0 0 4px #4fe6ff)}
+#uholo.below .uh-tail{bottom:auto;top:-9px;border-top:0;border-bottom:9px solid #4fe6ff}
+#uholo .uh-x{position:absolute;top:2px;right:2px;width:20px;height:20px;padding:0;font:700 15px/1 'ShareTechMono','Courier New',monospace;color:#4fe6ff;background:none;border:1px solid #2a9fb8;border-radius:0;cursor:pointer;z-index:1}
+#uholo .uh-x:hover{background:rgba(60,220,255,.2);color:#fff}
+#uholo .uh-body{display:flex;flex-direction:column;gap:4px;position:relative}
+#uholo .uh-body>div:first-child{padding-right:22px}
+#uholo .uh-body>div:first-child b{font-size:14px;color:#ffe9a8;text-transform:uppercase}
+#uholo .uh-body>div:first-child span{margin-left:8px;color:#4fc3da}
+#uholo table{border-collapse:collapse;margin-top:3px;width:100%}
+#uholo td{padding:0 0 0 8px;text-align:right}
+#uholo td:first-child{padding:0;text-align:left;color:#4fc3da}
+#uholo .row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:2px 0;font-size:12px}
+#uholo .row b{min-width:0}
+#uholo .row span{margin:0}
+#uholo button:not(.uh-x){font:700 12px/1.1 'ShareTechMono','Courier New',monospace;color:#4fe6ff;background:rgba(2,20,30,.5);border:1px solid #2a9fb8;border-radius:0;padding:5px 8px;min-height:26px;cursor:pointer}
+#uholo button:not(.uh-x):hover:not(:disabled){background:rgba(60,220,255,.2);color:#e6fcff}
+#uholo button:disabled{opacity:.38;cursor:default}
+#uholo button.sel{background:rgba(60,220,255,.28);color:#e6fcff}
+#uholo button.sell{color:#ffc4be;border-color:#b91c1c;background:rgba(127,29,29,.4)}
+#uholo input{font:12px 'ShareTechMono','Courier New',monospace;max-width:100%;box-sizing:border-box}

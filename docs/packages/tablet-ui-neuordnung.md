@@ -138,6 +138,8 @@ Platzier-Modus ist **kein** Reiterzustand: ein Streifen am oberen Inhaltsrand (�
 
 ### 4.4 Klick auf Einheit oder Gebäude: Kontext-Ansicht statt loser Fenster
 
+> **Änderung 12.12.2026:** Die Einheiten-Info (Werte + Befehle) ist keine Tablet-Kontext-Ansicht mehr, sondern ein Hologramm-Panel `#uholo` über der Einheit (`public/unit-holo.js/.css`, Aufruf `info()` in `game.js`; folgt der Einheit per `R.projC`, klemmt an den Rändern, klappt nach unten um; schließt per X, Esc, Klick ins Leere, Einheit weg oder Phasenwechsel). Knöpfe behalten `data-a`. Auf dem Tablet bleibt die Kontext-Ansicht nur für Gebäude-Menüs (`#mod`). Die Abschnitte „Position fest“ und „Kampf“ unten gelten dafür nicht mehr.
+
 ```
 +--------------------------------------------------------------+
 | ‹ ZURÜCK     SOLDAT · AK-47 · Stufe 1                        |

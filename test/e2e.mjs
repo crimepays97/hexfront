@@ -56,7 +56,7 @@ async function clickField(page, x, y) {
   try {
     await page.waitForFunction((n) => window.hexfront.view.ros[window.hexfront.seat].length > n, before, { timeout: 15_000 });
   } catch (e) {
-    const why = await page.evaluate(([a, b]) => ({ on: (() => { const c = []; for (let e = document.elementFromPoint(a, b); e && e !== document.body; e = e.parentElement) c.push(e.tagName + (e.id ? "#" + e.id : "") + (e.className ? "." + e.className : "")); return c.join("<") + " " + document.elementFromPoint(a, b)?.textContent.slice(0, 40); })(), msg: document.querySelector("#msg").textContent, info: document.querySelector("#info").hidden ? "" : document.querySelector("#info").textContent.slice(0, 40), sel: window.hexfront.state.sel, money: window.hexfront.view.sup, round: window.hexfront.view.rnd }), [cx, cy]);
+    const why = await page.evaluate(([a, b]) => ({ on: (() => { const c = []; for (let e = document.elementFromPoint(a, b); e && e !== document.body; e = e.parentElement) c.push(e.tagName + (e.id ? "#" + e.id : "") + (e.className ? "." + e.className : "")); return c.join("<") + " " + document.elementFromPoint(a, b)?.textContent.slice(0, 40); })(), msg: document.querySelector("#msg").textContent, info: document.querySelector("#uholo").hidden ? "" : document.querySelector("#uholo").textContent.slice(0, 40), sel: window.hexfront.state.sel, money: window.hexfront.view.sup, round: window.hexfront.view.rnd }), [cx, cy]);
     throw new Error(`Platzieren bei ${x},${y} (${cx | 0},${cy | 0}) ging nicht: ${JSON.stringify(why)}`);
   }
 }
@@ -108,12 +108,12 @@ try {
   const sup = (page, n) => until(page, (s) => window.hexfront.view.sup === s, n);
   const full = await money(a);
   await a.mouse.click(...(await screen(a, 450, 300))); // the anti-air gun
-  assert.match(await text(a, "#info"), /Flugabwehr[\s\S]*HP\s+120[\s\S]*Angriff\s+22[\s\S]*Feuerrate\s+1,25 \/s[\s\S]*400[\s\S]*Tempo\s+30[\s\S]*Tempo Rückzug\s+36[\s\S]*Besatzung\s+2/i);
-  await a.click(`#info [data-a*='"at":0.5']`);
+  assert.match(await text(a, "#uholo"), /Flugabwehr[\s\S]*HP\s+120[\s\S]*Angriff\s+22[\s\S]*Feuerrate\s+1,25 \/s[\s\S]*400[\s\S]*Tempo\s+30[\s\S]*Tempo Rückzug\s+36[\s\S]*Besatzung\s+2/i);
+  await a.click(`#uholo [data-a*='"at":0.5']`);
   await until(a, () => window.hexfront.view.ros[0].some((u) => u.t === "flak" && u.ret === 0.5));
-  await a.click("#info button.sell");
+  await a.click("#uholo button.sell");
   await sup(a, full + 300_000);
-  assert.equal(await a.locator("#info").isHidden(), true);
+  assert.equal(await a.locator("#uholo").isHidden(), true);
   await twin(a, "#undo");
   await sup(a, full);
   await a.keyboard.press("Control+z"); // already undone: nothing happens
@@ -135,10 +135,10 @@ try {
   await settle(a);
   await a.mouse.click(...(await a.evaluate((id) => { const u = window.hexfront.yard.find((u) => u.id === id); return window.hexfront.screen(u.x, u.y); }, rookie)));
   const picked = await a.evaluate(() => window.hexfront.state.info);
-  await a.fill(`#info input[data-name="${picked}"]`, "Kowalski");
-  await a.press(`#info input[data-name="${picked}"]`, "Enter");
+  await a.fill(`#uholo input[data-name="${picked}"]`, "Kowalski");
+  await a.press(`#uholo input[data-name="${picked}"]`, "Enter");
   await until(a, (id) => window.hexfront.view.callsigns[id] === "Kowalski", picked);
-  await a.click(`#info [data-a='${JSON.stringify({ type: "arm", w: "m16", id: picked })}']`);
+  await a.click(`#uholo [data-a='${JSON.stringify({ type: "arm", w: "m16", id: picked })}']`);
   await until(a, (id) => window.hexfront.state.sel?.id === id, picked);
   await clickField(a, 500, 700);
   assert.ok((await state(a)).ros[0].some((u) => u.id === picked && u.w === "m16"));
@@ -152,7 +152,7 @@ try {
   // an order during the battle: click an own soldier and tell them to retreat
   const sol = await a.evaluate(() => { const u = window.hexfront.state.bat.find((u) => u.team === 0 && u.t === "sol"); return window.hexfront.screen(u.x, u.y); });
   await a.mouse.click(...sol);
-  await a.click(`#info [data-a*='"c":"retreat"']`);
+  await a.click(`#uholo [data-a*='"c":"retreat"']`);
   await until(a, () => window.hexfront.view.cmds.length === 1);
   await until(b, () => window.hexfront.view.cmds.length === 1);
   step("Befehl im Kampf kommt bei beiden an");

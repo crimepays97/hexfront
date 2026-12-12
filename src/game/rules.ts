@@ -139,6 +139,8 @@ const noHistory = (): [History, History] => [{ undo: [], redo: [] }, { undo: [],
 export const VERSION = 7;
 /** An order takes effect this many ticks after it arrives, so that both browsers get it in time. */
 export const COMMAND_DELAY = 30;
+/** Lead-in before the battle clock starts (ms): camera can focus, units stand still on their start positions. `startAt = now + BATTLE_LEAD_MS`; battleSecs counts from startAt. */
+export const BATTLE_LEAD_MS = 2000;
 const TICKS = 60;
 
 export interface Game {
@@ -393,7 +395,8 @@ function command(g: Game, seat: Team, id: number, c: "retreat" | "evac", now: nu
   if (!known || (c !== "retreat" && c !== "evac")) throw new RuleError("bad");
   if (c === "retreat" && g.replay.ros[seat].some((u) => u.id === id && immobile(u.t))) throw new RuleError("bad");
   if (g.replay.cmds.some((o) => o.id === id && o.c === c)) throw new RuleError("bad");
-  const tick = Math.floor(((now - g.startAt) / 1000) * TICKS) + COMMAND_DELAY;
+  // During the lead-in (now < startAt) the clock still stands at tick 0, so never negative.
+  const tick = Math.max(0, Math.floor(((now - g.startAt) / 1000) * TICKS)) + COMMAND_DELAY;
   if (tick >= g.battleSecs * TICKS) throw new RuleError("late");
   g.replay.cmds.push({ tick, team: seat, id, c });
   g.seen[seat] = false;
@@ -659,7 +662,8 @@ const earnings = (g: Game, t: Team, rnd: number) => income(rnd) + g.workers[t] *
 
 function startBattle(g: Game, now: number): void {
   g.phase = "bat";
-  g.startAt = now;
+  // The battle clock starts BATTLE_LEAD_MS after the phase begins (lead-in so nobody misses the start).
+  g.startAt = now + BATTLE_LEAD_MS;
   g.seen = [false, false];
   g.speed = [false, false];
   g.hist = noHistory();
@@ -764,7 +768,9 @@ export function view(g: Game, seat: Team | null, now = Date.now()) {
     // Orders given so far and how long the battle has been running, to follow it live.
     cmds: g.phase === "bat" ? (g.replay?.cmds ?? []) : [],
     strikes: g.phase === "bat" ? (g.replay?.strikes ?? []) : [],
+    // Negative during the lead-in (-ms until the battle clock starts); `lead` is the same as a plain countdown, 0 afterwards.
     elapsed: g.phase === "bat" ? now - g.startAt : 0,
+    lead: g.phase === "bat" ? Math.max(0, g.startAt - now) : 0,
     // Votes for double battle speed (0..2); `speed` is 2 only when both seats voted.
     speedVotes: g.phase === "bat" ? (g.speed ?? [false, false]).filter(Boolean).length : 0,
     speed: g.phase === "bat" && (g.speed ?? []).filter(Boolean).length === 2 ? 2 : 1,

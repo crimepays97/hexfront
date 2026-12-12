@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createBattle, H, datan2, dcos, dsin, outcome, runBattle, statsOf, stepBattle, UNITS } from "../public/sim.js";
 import {
-  Action, applyAction, cleanName, createGame, Game, income, RuleError, START_HP, START_MONEY, startIfFull, Team, timeUp, view,
+  Action, applyAction, BATTLE_LEAD_MS, cleanName, COMMAND_DELAY, createGame, Game, income, RuleError, START_HP, START_MONEY, startIfFull, Team, timeUp, view,
 } from "../src/game/rules";
 
 function started(): Game {
@@ -195,6 +195,36 @@ describe("rules", () => {
     g = applyAction(applyAction(g, 1, { type: "done", rnd: 1 }, t0 + 2000), 0, { type: "done", rnd: 1 }, t0 + 2000);
     expect(g.phase).toBe("dep");
     expect(g.army[0].find((u) => u.id === id)!.at).toBe("base"); // the tank made it home
+  });
+
+  it("starts the battle clock after a lead-in: negative elapsed, orders at tick >= COMMAND_DELAY, speed votes allowed", () => {
+    let g = run(started(), 0, { type: "recruit", n: 3 }, { type: "buy", t: "kol" });
+    const id = g.army[0].at(-1)!.id;
+    g = run(g, 0, { type: "place", id, x: 300, y: 300 });
+    const t1 = 1_000_000;
+    g = applyAction(deploy(g, 1, 1), 0, { type: "ready", on: true }, t1);
+    g = applyAction(g, 1, { type: "ready", on: true }, t1);
+    expect(g.phase).toBe("bat");
+    expect(g.startAt).toBe(t1 + BATTLE_LEAD_MS);
+    expect(BATTLE_LEAD_MS).toBe(2000);
+    expect(view(g, 0, t1)).toMatchObject({ elapsed: -BATTLE_LEAD_MS, lead: BATTLE_LEAD_MS });
+    expect(view(g, 0, t1 + 500)).toMatchObject({ elapsed: -1500, lead: 1500 });
+    expect(view(g, 0, g.startAt)).toMatchObject({ elapsed: 0, lead: 0 });
+    expect(view(g, 0, g.startAt + 1500)).toMatchObject({ elapsed: 1500, lead: 0 });
+    // an order during the lead-in is never in the past of the battle clock
+    const early = applyAction(g, 0, { type: "command", id, c: "retreat" }, t1 + 100);
+    expect(early.replay!.cmds[0].tick).toBe(COMMAND_DELAY);
+    // and one right after the start follows the normal formula
+    const late = applyAction(g, 0, { type: "command", id, c: "retreat" }, g.startAt + 1000);
+    expect(late.replay!.cmds[0].tick).toBe(90);
+    // double speed can be voted during the lead-in
+    g = applyAction(applyAction(g, 0, { type: "speed" }, t1 + 100), 1, { type: "speed" }, t1 + 200);
+    expect(view(g, 0, t1 + 300).speed).toBe(2);
+    // the battle length counts from startAt: "done" too early does not end it, at (battleSecs-1)s after startAt it does
+    const secs = g.battleSecs;
+    const one = applyAction(structuredClone(g), 0, { type: "done", rnd: 1 }, g.startAt + Math.ceil((secs - 1) * 1000) - 2);
+    expect(one.phase).toBe("bat");
+    expect(applyAction(g, 0, { type: "done", rnd: 1 }, g.startAt + Math.ceil((secs - 1) * 1000)).phase).toBe("dep");
   });
 
   it("keeps an evacuated machine where it stood, to be crewed again", () => {

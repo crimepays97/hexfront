@@ -5,6 +5,7 @@
 import{createRenderer}from'./render3d.js';
 import{UNITS,W,H,DT,ART_FA,MAX_SECONDS,createBattle,stepBattle,runBattle,outcome,statsOf,STRIKE}from'./sim.js';
 import{TEXT,money,recruitTab,armouryTab,ecoMenu,fleetTab,factoryTab,factoryMenu,barracksMenu,unitInfo}from'./base.js';
+import{mountHolo,placeHolo}from'./unit-holo.js';
 import{moduleAt}from'./models3d.js';
 import*as BASE from'./base.js';
 import{update as tabUpdate}from'./tablet.js';
@@ -155,7 +156,7 @@ LASTPH=v.phase;ui()}
 function startBattle(v){BRND=v.rnd;S.rnd=v.rnd;S.ros=v.ros;S.lv=[v.lv[0]||baseLv(),v.lv[1]||baseLv()];S.sel=null;S.fx=[];PN=null;
 B=createBattle(v.ros,S.lv,v.seed,v.cmds,v.strikes);S.bat=B.units;S.sh=B.shells;S.bu=B.bullets;S.ph='bat';ACC=0;CLOCK=performance.now();
 // a running battle is followed live, at the server's pace; only replays can be sped up
-LIVE=REPLAY?null:{v,t:(v.elapsed||0)/1000};if(!REPLAY){MYSPD=false;msg('fight');banner('fight','',tr('bFight'),tr('round')(v.rnd),1100,true)}}
+LIVE=REPLAY?null:{v,t:(v.elapsed||0)/1000,lead:Math.max(0,-(v.elapsed||0))};if(!REPLAY){MYSPD=false;msg('fight');banner('fight','',tr('bFight'),tr('round')(v.rnd),1100,true)}}
 // New orders from the server. If this browser is already past one, it recomputes the battle.
 function orders(cmds){const add=cmds.slice(B.cmds.length);if(!add.length)return;
 if(add.every(c=>c.tick>B.tick)){B.cmds.push(...add);return}
@@ -200,7 +201,7 @@ if(B.over)finishBattle()}
 let CLOCK=performance.now(),ACC=0;
 function advance(){const now=performance.now(),el=(now-CLOCK)/1000;CLOCK=now;if(S.ph!=='bat'){ACC=0;return}
 // the live battle runs at double speed exactly when the server reports both votes (view.speed === 2)
-if(LIVE){LIVE.t+=el*(SV&&SV.phase==='bat'&&SV.speed===2?2:1);const to=Math.floor(LIVE.t/DT);while(S.ph==='bat'&&B.tick<to)step(to-B.tick>30);return}
+if(LIVE){/* lead-in: LIVE.t starts negative (view.elapsed<0), no steps until it passes 0; real-time pace while it is negative */LIVE.t+=el*(LIVE.t>=0&&SV&&SV.phase==='bat'&&SV.speed===2?2:1);LIVE.lead=Math.max(0,-LIVE.t*1000);const to=Math.floor(LIVE.t/DT);while(S.ph==='bat'&&B.tick<to)step(to-B.tick>30);return}
 ACC+=el*S.spd;while(ACC>=DT&&S.ph==='bat'){ACC-=DT;step(ACC>.5)}}
 
 function ownHalf(x){return ME===0?x>=28&&x<=W/2-20:x>=W/2+20&&x<=W-28}
@@ -213,7 +214,7 @@ timer();
 const sh=$('shop');sh.className=PN?'open':'';
 const html=!PN?'':PN==='uni'?recruitTab(ctx(dep)):PN==='arm'?armouryTab(ctx(dep)):PN==='bld'?fleetTab(ctx(dep)):PN==='fac'?factoryTab(ctx(dep)):`<div class="ph">${tr('res')}</div>`+KEYS.map(k=>`<div class="card"><button data-a='${JSON.stringify({type:'upgrade',t:k})}' ${dep&&S.sup>=upC(k)&&S.lv[ME][k]<3?'':'disabled'}><span class="nm">${un(k)}<br><span style="font-weight:400;font-size:12px">${tr('lvl')} ${ROMAN[Math.min(3,S.lv[ME][k])]}${S.lv[ME][k]<3?' → '+ROMAN[S.lv[ME][k]+1]:''}</span></span><span class="pr">${S.lv[ME][k]<3?money(upC(k),LANG):'max'}</span></button><small>${ud(k)}</small></div>`).join('');
 if(sh.dataset.html!==html){sh.innerHTML=html;sh.dataset.html=html}
-info();modMenu();const cx=!$('info').hidden||!$('mod').hidden;
+info();modMenu();const cx=!$('mod').hidden;
 for(const [b,p] of [['bUni','uni'],['bRes','res'],['bBld','bld'],['bFac','fac'],['bArm','arm']]){$(b).classList.toggle('on',PN===p&&!cx);$(b).disabled=S.ph!=='dep'||SEAT===null}
 // the four desk keys: states from instruments.js, shown on the table (R.setInstruments) and, in flat mode, in the foot of the tablet
 const oppOn=!(SV&&SV.online&&SV.online[OPP()]===false);
@@ -227,7 +228,7 @@ const alive=t=>S.bat.filter(u=>u.team===t&&!u.dead&&!u.home).length;
 tabUpdate({lang:LANG,screen:screenId(),ph:S.ph,seat:SEAT,me:ME,spect:SEAT===null&&!!SV,names:[nameOf(0),nameOf(1)],hp:S.hp,workers:SV?.workers||[0,0],rnd:S.rnd,off:!!off,ready:!!S.ready[ME],oppReady:!!S.ready[OPP()],won:!!SV&&SV.winner===ME,flat:isFlat(),mute:MUTE,inviteUrl:location.href,keys:KEYST,speedLabel:SPD.label,speedVotes:SPD.votes,speedOn:SPD.state==='active',replay:REPLAY,finClosed:FINX,bat:{t:B?B.t:0,max:MAX_SECONDS,alive:[alive(0),alive(1)]}});
 moneyCv();finUi()}
 // which screen the tablet shows: the name prompt first, then a context view if one is open, else the phase decides
-function screenId(){if(GATE)return'gate';if(!$('info').hidden||!$('mod').hidden)return'ctx';if(!SV)return'lobby';if(SEAT===null)return'spect';return{lobby:'lobby',dep:'dep',bat:'battle',wait:'wait',over:'over'}[S.ph]||'dep'}
+function screenId(){if(GATE)return'gate';if(!$('mod').hidden)return'ctx';if(!SV)return'lobby';if(SEAT===null)return'spect';return{lobby:'lobby',dep:'dep',bat:'battle',wait:'wait',over:'over'}[S.ph]||'dep'}
 function setScreen(){const t=$('tablet'),s=screenId();if(t.dataset.screen!==s)t.dataset.screen=s}
 // money in seven segments, only in flat mode (in wide mode the table shows it)
 function moneyCv(){const c=$('moneyCv');if(!c||!isFlat())return;const d=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;if(!w)return;
@@ -289,16 +290,21 @@ const hit=S.ph==='dep'?moduleHit(e):null;if(hit)return openMod(hit);if(MOD){MOD=
 S.info=null;ui();
 if(!S.sel||S.ph!=='dep'||SEAT===null||S.ready[ME])return;const[x,y]=pos(e),er=placeErr(x,y);if(er)return msg(er);const at={type:'place',x:Math.round(x),y:Math.round(y)};act(S.sel.id!==undefined?{...at,id:S.sel.id}:{...at,w:S.sel.w,n:S.sel.n})}
 cv.onclick=e=>{if(performance.now()>=NOCLICK)tap(e)};
-function info(){const el=$('info'),u=S.info===null?null:units().find(u=>u.id===S.info);if(!u){S.info=null;el.hidden=true;setScreen();return}
+// The unit view is a hologram panel over the unit (unit-holo.js), not a tablet view any more.
+let IID=null,IPH=null;
+function info(){const el=$('uholo');if(S.info!==IID){IID=S.info;IPH=S.ph}else if(S.info!==null&&S.ph!==IPH)S.info=null; // a new phase closes it
+const u=S.info===null?null:units().find(u=>u.id===S.info);if(!u){S.info=null;el.hidden=true;setScreen();return}
 const own=SEAT!==null&&u.team===ME;
 // The enemy's research stays secret until a battle: show what the last one revealed.
 const lv=S.ph==='bat'||own?S.lv:(SV&&SV.replay&&SV.replay.lv)||null;
 const parts=unitInfo(ctx(!S.ready[ME]),u,{lv:lv?lv[u.team][u.t]:1,battle:S.ph==='bat',yard:!!u.yard,name:own?SV?.callsigns?.[u.id]:'',own:own&&S.ph==='dep'&&!S.ready[ME],order:own&&S.ph==='bat'&&!REPLAY});
-if(el.children.length!==2)el.innerHTML='<div></div><div></div>';
-parts.forEach((html,i)=>{const c=el.children[i];if(c.dataset.html!==html){c.innerHTML=html;c.dataset.html=html}});el.hidden=false;setScreen()}
-const rename=id=>{const i=$('info').querySelector(`input[data-name="${id}"]`);if(i)act({type:'name',id,name:i.value})};
-$('info').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.n)return rename(JSON.parse(b.dataset.n));const a=JSON.parse(b.dataset.a);act(a);if(a.type==='sell'||a.type==='recall'){S.info=null;info()}};
-$('info').onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.name)rename(Number(e.target.dataset.name))};
+const body=el.querySelector('.uh-body');
+parts.forEach((html,i)=>{const c=body.children[i];if(c.dataset.html!==html){c.innerHTML=html;c.dataset.html=html}});el.hidden=false;
+placeHolo(el,R.projC(u.x,u.y,U[u.t].air?52:30),innerWidth,innerHeight);setScreen()}
+const rename=id=>{const i=$('uholo').querySelector(`input[data-name="${id}"]`);if(i)act({type:'name',id,name:i.value})};
+mountHolo(()=>{S.info=null;ui()});
+$('uholo').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.n)return rename(JSON.parse(b.dataset.n));const a=JSON.parse(b.dataset.a);act(a);if(a.type==='sell'||a.type==='recall'){S.info=null;info()}};
+$('uholo').onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.name)rename(Number(e.target.dataset.name))};
 $('helpBtn').onclick=()=>{$('help').hidden=!$('help').hidden};
 // Redo is gone (no button, no Ctrl+Y); Ctrl+Z undoes one step. Esc leaves the context view.
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(k==='escape'){S.info=null;MOD=null;$('langMenu').hidden=true;ui();return}
@@ -395,7 +401,7 @@ applyLang();
 boot().catch(err=>{console.error(err);msg('disc')});
 setInterval(()=>{if(document.hidden)advance();timer();if(S.ph==='bat')ui()},500); // the battle screen shows the running time and unit counts
 // For the browser test (test/e2e.mjs).
-window.hexfront={get yard(){return yardUnits()},get banners(){return BLOG},get state(){return S},get view(){return SV},get seat(){return SEAT},screen(x,y){return R.projC(x,y)},camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py}),
+window.hexfront={get lead(){return LIVE?LIVE.lead||0:0},get yard(){return yardUnits()},get banners(){return BLOG},get state(){return S},get view(){return SV},get seat(){return SEAT},screen(x,y){return R.projC(x,y)},camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py}),
 // a desk key: its state (locked|armed|down|waiting|both|pressed|active) and, in the 3D table, its screen rectangle (R.keyScreen)
 key:(name='ready')=>({state:KEYST[name],screen:R.keyScreen?R.keyScreen(name):null,flat:isFlat()}),keys:()=>({...KEYST})};
 let LT=performance.now();
