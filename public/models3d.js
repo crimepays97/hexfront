@@ -172,20 +172,39 @@ export function buildBases(ME) {
   return { root: out, spins };
 }
 
-// Ruins (the buildings scattered over the field): four low walls around the old footprint.
+// Buildings scattered over the field (same footprints as always). Three kinds, so they read as
+// deliberate places: flat-roofed houses, walled compounds with a house, and half-collapsed ruins.
 export function buildRuins(list) {
   const root = new THREE.Group();
-  const cols = ['#a3825a', '#9a7850', '#ad8c62', '#8f6e48'];
+  const WALL = ['#cdb78f', '#c2aa80', '#d3bf98', '#b9a078'], ROOF = '#9d8a68', DOOR = '#3a2d20', GLASS = '#2a2f33', RUBBLE = '#a8946c';
+  const house = (k, w, h, ht, sg, wall) => {
+    k.box(0, 0, w, h, 0, ht, wall);
+    k.box(0, 0, w + 3, h + 3, ht, 2.2, ROOF); // flat roof slab with a lip
+    k.box(sg * (w / 2 + 0.4), 0, 1.2, Math.min(7, h * 0.35), 0, Math.min(9, ht * 0.65), DOOR);
+    for (const sy of [-1, 1]) for (const f of [-0.27, 0.27]) k.box(f * w, sy * (h / 2 + 0.4), Math.min(6, w * 0.18), 1.2, ht * 0.45, Math.min(5, ht * 0.3), GLASS);
+    k.box(-sg * w * 0.22, h * 0.18, w * 0.24, h * 0.28, ht + 2.2, 4, wall); // stairwell on the roof
+  };
   list.forEach((b, i) => {
-    const col = cols[i % 4], T = 2.6, h = 9;
-    const g = new THREE.Group();
-    g.position.copy(f2w(b.x + b.w / 2, b.y + b.h / 2));
+    const wall = WALL[i % 4], g = new THREE.Group(), sg = b.x + b.w / 2 < W / 2 ? 1 : -1, w = b.w, h = b.h;
+    g.position.copy(f2w(b.x + w / 2, b.y + h / 2));
     root.add(g);
-    const k = kit(g, false);
-    k.box(0, -b.h / 2 + T / 2, b.w, T, 0, h + 4, col);
-    k.box(0, b.h / 2 - T / 2, b.w, T, 0, h - 3, col);
-    k.box(-b.w / 2 + T / 2, 0, T, b.h - 2 * T, 0, h + 4, col);
-    k.box(b.w / 2 - T / 2, 0, T, b.h - 2 * T, 0, h - 3, col);
+    const k = kit(g, false), kind = i % 3, ht = 12 + (i % 4) * 2;
+    if (kind === 0) house(k, w, h, ht, sg, wall);
+    else if (kind === 1) { // compound: low wall with a gate gap on the door side, small house at the back
+      const T = 2, wh = 5.5;
+      k.box(0, -h / 2 + T / 2, w, T, 0, wh, wall); k.box(0, h / 2 - T / 2, w, T, 0, wh, wall); k.box(-sg * (w / 2 - T / 2), 0, T, h - 2 * T, 0, wh, wall);
+      for (const sy of [-1, 1]) k.box(sg * (w / 2 - T / 2), sy * (h / 2 - T - (h * 0.22) / 2 - T / 2 + 1), T, h * 0.22, 0, wh, wall);
+      const hw = w * 0.5, hh = h * 0.55;
+      const sub = new THREE.Group(); sub.position.set(-sg * w * 0.18 * WS, 0, 0); g.add(sub);
+      house(kit(sub, false), hw, hh, ht - 2, sg, wall);
+    } else { // ruin: a tall back wall, broken sides, rubble inside
+      const T = 2.6;
+      k.box(-sg * (w / 2 - T / 2), 0, T, h, 0, ht, wall);
+      k.box(0, -h / 2 + T / 2, w - T, T, 0, ht * 0.55, wall);
+      k.box(w * 0.12, h / 2 - T / 2, w * 0.5, T, 0, ht * 0.3, wall);
+      k.box(sg * (w / 2 - T / 2), -h * 0.2, T, h * 0.4, 0, ht * 0.4, wall);
+      for (let j = 0; j < 5; j++) { const r = ((i * 7 + j * 13) % 10) / 10; k.box((r - 0.5) * w * 0.6, (((j * 37 + i) % 10) / 10 - 0.5) * h * 0.6, 3 + r * 3, 3 + r * 2, 0, 2 + r * 2.5, RUBBLE, r * 3); }
+    }
   });
   return bake(root);
 }
