@@ -444,6 +444,13 @@ try {
   const q = await op.evaluate(() => window.hexfront.quality);
   assert.deepEqual([q.scale, q.shadows], [0.5, false]);
   assert.ok(q.pixelRatio <= 0.75, `pixelRatio ${q.pixelRatio}`);
+  // camera keys: E turns the view, D moves it, both smoothly while held
+  const c0 = await op.evaluate(() => window.hexfront.cam);
+  await op.keyboard.down("e"); await op.waitForTimeout(400); await op.keyboard.up("e");
+  await op.keyboard.down("d"); await op.waitForTimeout(400); await op.keyboard.up("d");
+  const c1 = await op.evaluate(() => window.hexfront.cam);
+  assert.ok(c1.yaw > c0.yaw + 0.3, `Q/E dreht: ${c0.yaw} -> ${c1.yaw}`);
+  assert.ok(Math.hypot(c1.px - c0.px, c1.py - c0.py) > 1, `W/A/S/D verschiebt: ${JSON.stringify([c0, c1])}`);
   // colours: a swatch per colour opens the wheel; the UI colour shifts the theme, the team colours are saved and reset to the defaults
   const dh = () => op.evaluate(() => document.documentElement.style.getPropertyValue("--ui-dh"));
   assert.ok(["", "0"].includes(await dh()), "UI-Farbe zu Beginn Standard");

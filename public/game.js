@@ -5,6 +5,7 @@
 import{createRenderer}from'./render3d.js';
 import{current as COL,loadColors,barColor,ui as uiCol}from'./colors.js';
 import{mountColorPickers}from'./color-picker.js';
+import{mountCameraKeys}from'./camera-keys.js';
 import{UNITS,W,H,DT,ART_FA,MAX_SECONDS,createBattle,stepBattle,runBattle,outcome,statsOf,STRIKE,WEAPONS,NO_GO}from'./sim.js';
 import{TEXT,money,repairCost,unitInfo}from'./base.js';
 import{mountHolo,placeHolo}from'./unit-holo.js';
@@ -374,7 +375,7 @@ $('find').onclick=async()=>{try{const own=S.ph==='lobby'&&SEAT!==null?'?own='+GA
 
 // ---------- rendering (three.js; the scene lives in render3d.js) ----------
 const WR=[],CR=[],PT=[];let SHK=0,NOCLICK=0;
-const R=createRenderer(cv);
+const R=createRenderer(cv);mountCameraKeys(R); // W A S D move, Q E turn the view (R F tilt, arrows and Home as before)
 const ov=document.createElement('canvas');ov.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none';cv.after(ov);const ox=ov.getContext('2d');
 // The target area of the own air strike, drawn onto the field.
 function strikeRing(x,y){ox.beginPath();for(let i=0;i<=40;i++){const a=i/40*6.2832,p=R.projC(x+Math.cos(a)*STRIKE.r,y+Math.sin(a)*STRIKE.r,4);i?ox.lineTo(p[0],p[1]):ox.moveTo(p[0],p[1])}ox.fillStyle='rgba(255,80,40,.18)';ox.fill();ox.strokeStyle='#ff5028';ox.lineWidth=2;ox.stroke()}
@@ -408,7 +409,7 @@ const ids=inFrame(f,yardUnits(),S.ros[ME]||[],(x,y,z)=>R.projC(x,y,z),ME);if(!id
 addEventListener('mousemove',e=>{if(!pd)return;if(!pd.mv&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)<6)return;pd.mv=true;R.panPx(e.clientX-pd.lx,e.clientY-pd.ly,pd.lx,pd.ly);pd.lx=e.clientX;pd.ly=e.clientY;NOCLICK=performance.now()+400});
 addEventListener('mouseup',()=>{if(pd&&pd.mv)NOCLICK=performance.now()+300;pd=null;ob=null});
 cv.oncontextmenu=e=>{e.preventDefault();if(!omv&&!TP.size){GRP.clear();cancelPlacing();S.info=null;ui()}};
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.ctrlKey||e.metaKey)return;const k=e.key.toLowerCase();if(k==='q')R.orbit(R.cam.yawT-Math.PI/12,R.cam.tiltT);else if(k==='e')R.orbit(R.cam.yawT+Math.PI/12,R.cam.tiltT);else if(k==='r')R.orbit(R.cam.yawT,R.cam.tiltT+.1);else if(k==='f')R.orbit(R.cam.yawT,R.cam.tiltT-.1)});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.ctrlKey||e.metaKey)return;const k=e.key.toLowerCase();if(k==='r')R.orbit(R.cam.yawT,R.cam.tiltT+.1);else if(k==='f')R.orbit(R.cam.yawT,R.cam.tiltT-.1)});
 
 // ---------- touch camera ----------
 const TP=new Map();let TG=null;
@@ -479,7 +480,7 @@ applyLang();
 boot().catch(err=>{console.error(err);msg('disc')});
 setInterval(()=>{if(document.hidden)advance();timer();if(S.ph==='bat')ui()},500); // the battle screen shows the running time and unit counts
 // For the browser test (test/e2e.mjs).
-window.hexfront={send:(a)=>act(a),get music(){return MUSIC.playing},get quality(){return R.quality()},get lead(){return LIVE?LIVE.lead||0:0},get yard(){return yardUnits()},get banners(){return BLOG},get income(){return incomeState},get state(){return S},get view(){return SV},get seat(){return SEAT},screen(x,y){return R.projC(x,y)},camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py}),
+window.hexfront={send:(a)=>act(a),get cam(){return{yaw:R.cam.yawT,px:R.cam.px,py:R.cam.py}},get music(){return MUSIC.playing},get quality(){return R.quality()},get lead(){return LIVE?LIVE.lead||0:0},get yard(){return yardUnits()},get banners(){return BLOG},get income(){return incomeState},get state(){return S},get view(){return SV},get seat(){return SEAT},screen(x,y){return R.projC(x,y)},camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py}),
 // a desk key: its state (locked|armed|down|waiting|both|pressed|active) and the client rectangle of its button
 key:(name='ready')=>{const b=$({ready:'kReady',speed:'kSpeed',undo:'kUndo',new:'kNew'}[name]),r=b&&b.getBoundingClientRect();return{state:KEYST[name],screen:r?{x:r.left,y:r.top,w:r.width,h:r.height}:null,flat:isFlat()}},keys:()=>({...KEYST})};
 let LT=performance.now();
