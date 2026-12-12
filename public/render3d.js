@@ -12,7 +12,7 @@ import { WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO } from './model
 
 const GR = 1040; // radius of the round island in field units (the field corners and both bases fit inside)
 const OX = W / 2 - GR, OY = H / 2 - GR, GSZ = GR * 2;
-const ZMIN = 1, ZMAX = 1, FOV = 28, SEATYAW = 0, TILT = 0.7, K = 0.72, CT = -3.3; // CT: height of the table top / console top // K: size of island and table relative to the tablet // no zoom: the player sits at one fixed place
+const ZMIN = 1, ZMAX = 3, FOV = 28, SEATYAW = 0, TILT = 0.7, K = 0.72, CT = -3.3; // CT: height of the table top / console top // K: size of island and table relative to the tablet // no zoom: the player sits at one fixed place
 const HL = H / 2 / Q;
 
 // ---------- ground texture: smooth plain light-grey floor ----------
@@ -110,6 +110,11 @@ export function createRenderer(cv) {
   const holo = []; // holo materials that need the clock
   const HG = new THREE.Group(); // everything that belongs to the hologram turns as one; table, room and light stay fixed
   scene.add(HG);
+  const ZG = new THREE.Group(); // field content (ground, bases, units): zooms and shifts INSIDE the round island, clipped to it
+  HG.add(ZG);
+  renderer.localClippingEnabled = true;
+  const CLIP = [];
+  for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; CLIP.push(new THREE.Plane(new THREE.Vector3(-Math.cos(a), 0, -Math.sin(a)), 0)); }
 
   // light: warm sun with shadows, cool sky
   scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x6b5a3c, 1.55));
@@ -132,7 +137,7 @@ export function createRenderer(cv) {
   gtex.colorSpace = THREE.SRGBColorSpace; gtex.anisotropy = 8;
   const ground = new THREE.Mesh(new THREE.CircleGeometry(Rw, 160), holoize(new THREE.MeshLambertMaterial({ map: gtex }), 0.1, 0.35));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
-  HG.add(ground);
+  ZG.add(ground);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(Rw, 0.09, 12, 160), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 1.3, 1.9) }));
   rim.rotation.x = Math.PI / 2; rim.position.y = 0.01;
   HG.add(rim);
@@ -184,10 +189,10 @@ export function createRenderer(cv) {
   let seat = 0;
   function setSeat(me) {
     seat = me;
-    if (basesG) HG.remove(basesG);
+    if (basesG) ZG.remove(basesG);
     const b = buildBases(me);
     basesG = b.root; baseSpins = b.spins;
-    HG.add(basesG);
+    ZG.add(basesG);
     paintGround(gctx, bgInfo.canvas, me);
     gtex.needsUpdate = true;
   }
@@ -195,7 +200,7 @@ export function createRenderer(cv) {
 
   // ----- dynamic content -----
   const dyn = new THREE.Group();
-  HG.add(dyn);
+  ZG.add(dyn);
   const unitMap = new Map();
   let ghostE = null, ghostKey = '';
   const ringCache = new Map();
@@ -442,6 +447,8 @@ export function createRenderer(cv) {
 
   // ----- camera: fixed seat, no zoom; hologram + table take the upper two thirds, the tablet the lower third -----
   const cam = { yaw: 0, yawT: 0, tilt: TILT, tiltT: TILT, zoom: 1, px: 0, py: 0 };
+  const zoomOff = new THREE.Vector2(); // shift of the content inside the hologram (island-local world units)
+  let clipped = false;
   let vw = 1, vh = 1, shake = 0;
   const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3(), _p = new THREE.Vector3();
   const rc = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _v = new THREE.Vector3();
@@ -476,7 +483,13 @@ export function createRenderer(cv) {
   const look = { mx: 0, my: 0, x: 0, y: 0, on: !(typeof localStorage !== 'undefined' && localStorage.getItem('wf_look') === '0') };
   window.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; look.mx = (e.clientX / Math.max(1, innerWidth)) * 2 - 1; look.my = (e.clientY / Math.max(1, innerHeight)) * 2 - 1; });
   function place() {
-    HG.rotation.y = SEATYAW - cam.yaw; HG.scale.setScalar(K); HG.updateMatrixWorld(true);
+    HG.rotation.y = SEATYAW - cam.yaw; HG.scale.setScalar(K);
+    ZG.scale.setScalar(cam.zoom); ZG.position.set(zoomOff.x, 0, zoomOff.y);
+    HG.updateMatrixWorld(true);
+    const Rc = Rw * K * 0.985; // clip circle in world space (the island radius)
+    for (let i = 0; i < CLIP.length; i++) CLIP[i].constant = Rc;
+    const want = cam.zoom > 1.001;
+    if (want || clipped) { ZG.traverse((o) => { if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (!m.isShaderMaterial) m.clippingPlanes = want ? CLIP : null; }); clipped = want; }
     camera.position.copy(camPos);
     camera.position.x += (Math.random() - 0.5) * shake * 0.6 * WS; camera.position.z += (Math.random() - 0.5) * shake * 0.6 * WS;
     camera.lookAt(camTgt);
@@ -490,18 +503,35 @@ export function createRenderer(cv) {
     rc.setFromCamera({ x: ((cx - r.left) / r.width) * 2 - 1, y: -(((cy - r.top) / r.height) * 2 - 1) }, camera);
     if (!rc.ray.intersectPlane(plane, _v)) return null;
     HG.worldToLocal(_v); // undo the hologram turn
+    if (cam.zoom > 1.001 && Math.hypot(_v.x, _v.z) > Rw * 0.985) return null; // outside the round hologram
+    _v.x = (_v.x - zoomOff.x) / cam.zoom; _v.z = (_v.z - zoomOff.y) / cam.zoom; // undo the zoom inside it
     return [_v.x / WS + W / 2, _v.z / WS + H / 2];
   }
   function projC(x, y, z = 0) { // field point -> client pixel
-    const r = cv.getBoundingClientRect(), v = f2w(x, y, z).applyMatrix4(HG.matrixWorld).project(camera);
+    const r = cv.getBoundingClientRect(), v = f2w(x, y, z).applyMatrix4(ZG.matrixWorld).project(camera);
     return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height];
   }
   const R = {
     cam, ZMIN, ZMAX, pick, projC,
     setSeat,
     pxPerUnit(x, y, z = 0) { const a = projC(x, y, z), b = projC(x + 1, y, z); return Math.hypot(a[0] - b[0], a[1] - b[1]); },
-    zoomAt() {}, // no zoom: the seat is fixed
-    zoomTo() {},
+    zoomAt(cx, cy, f) { // zoom the content inside the hologram towards the cursor; table, tablet and camera stay
+      const z0 = cam.zoom, z1 = Math.min(ZMAX, Math.max(ZMIN, z0 * f));
+      if (z1 === z0) return;
+      const r = cv.getBoundingClientRect();
+      rc.setFromCamera({ x: ((cx - r.left) / r.width) * 2 - 1, y: -(((cy - r.top) / r.height) * 2 - 1) }, camera);
+      const q = new THREE.Vector3();
+      if (!rc.ray.intersectPlane(plane, q)) q.set(0, 0, 0);
+      HG.worldToLocal(q);
+      if (Math.hypot(q.x, q.z) > Rw) q.multiplyScalar(Rw / Math.hypot(q.x, q.z));
+      const px = (q.x - zoomOff.x) / z0, pz = (q.y === undefined ? 0 : (q.z - zoomOff.y) / z0); // content point under the cursor
+      cam.zoom = z1;
+      const lx = (z1 - 1) * 8 * 0.9, lz = (z1 - 1) * 4.5 * 0.9; // keep the field covering the hologram
+      zoomOff.set(Math.max(-lx, Math.min(lx, q.x - px * z1)), Math.max(-lz, Math.min(lz, q.z - pz * z1)));
+      if (z1 === 1) zoomOff.set(0, 0);
+    },
+    zoomTo(z) { R.zoomAt(innerWidth / 2, innerHeight / 3, z / cam.zoom); },
+    inHolo(x, y, z = 0) { const v = f2w(x, y, z); v.x = v.x * cam.zoom + zoomOff.x; v.z = v.z * cam.zoom + zoomOff.y; return Math.hypot(v.x, v.z) <= Rw * 0.985; },
     panPx() {}, // panning is disabled on purpose: the pivot stays the board centre
     orbit(yaw) { cam.yawT = yaw; }, // only the hologram turns; the tilt of the view stays fixed
     reset(yaw) { cam.yawT = yaw; },

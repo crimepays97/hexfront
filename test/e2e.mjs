@@ -252,7 +252,7 @@ try {
   for (let i = 1; i <= 8; i++) await touch("touchMove", fingers(30 + i * 8, i * 0.06));
   await touch("touchEnd", []);
   const pinched = await cam();
-  assert.equal(pinched.zoom, 1, "kein Zoom");
+  assert.ok(pinched.zoom > 1 && pinched.zoom <= 3, "Zoom im Hologramm");
   assert.ok(Math.abs(pinched.yaw - start.yaw) > 0.2, "rotated");
   await touch("touchStart", [{ id: 0, ...mid }]);
   for (let i = 1; i <= 5; i++) await touch("touchMove", [{ id: 0, x: mid.x + i * 12, y: mid.y }]);
@@ -275,6 +275,18 @@ try {
   const pu = await rp.evaluate(() => window.hexfront.view.ros[window.hexfront.seat][0]);
   assert.ok(Math.abs(pu.x - 480) < 12 && Math.abs(pu.y - 410) < 12, `platziert bei ${pu.x},${pu.y}`);
   assert.equal((await rp.evaluate(() => window.hexfront.camera())).tilt, tilt0, "Neigung bleibt fest");
+  // Zoom im Hologramm: Mausrad vergroessert den Inhalt, Kamera und Tablet bleiben, Platzieren trifft weiter
+  const [zx, zy] = await rp.evaluate(() => window.hexfront.screen(560, 450));
+  await rp.mouse.move(zx, zy);
+  for (let i = 0; i < 4; i++) { await rp.mouse.wheel(0, -120); await rp.waitForTimeout(60); }
+  await rp.waitForTimeout(400);
+  const zc = await rp.evaluate(() => window.hexfront.camera());
+  assert.ok(zc.zoom > 1.5 && zc.tilt === tilt0, "gezoomt, Kamera fest");
+  await place(rp, 560, 450);
+  const pz = await rp.evaluate(() => window.hexfront.view.ros[window.hexfront.seat].slice(-1)[0]);
+  assert.ok(Math.abs(pz.x - 560) < 12 && Math.abs(pz.y - 450) < 12, `gezoomt platziert bei ${pz.x},${pz.y}`);
+  for (let i = 0; i < 12; i++) { await rp.mouse.wheel(0, 120); await rp.waitForTimeout(40); }
+  assert.equal((await rp.evaluate(() => window.hexfront.camera())).zoom, 1, "zurueck auf 1");
   await rq.context().close();
   step("Hologramm gedreht: Platzieren trifft, Neigung fest");
   const gp = await open("G", BASE, null);
