@@ -35,8 +35,8 @@ const T = {
   en: { dmg: 'Damage', hp: 'HP', range: 'Range', speed: 'Speed', fixed: 'fix', aimNew: 'Set target', aimMove: 'Move target', short: (n) => `short ${n}`, park: 'Parking', empty: 'empty', ready: 'ready', bought: 'bought', place: 'Deploy', crewMiss: (n) => `${n} ${n === 1 ? 'recruit missing' : 'recruits missing'}`, crewMissS: (n) => `need ${n} recr.`, crewFree: 'Unarmed soldiers in the yard = possible crew', aimOpen: 'no target', aimSet: 'target set', noCrew: 'Crew missing', total: 'Total price', vehicles: 'Vehicles', bombs: 'Bombs × damage', radius: 'Radius', man: 'man', recruits: 'Recruits free', vehTitle: 'All vehicles (parking + field), max 20', hpL: 'HP' },
 };
 // Kurznamen gegen Abschneiden (Karte 92 px); nur wo der volle Name nicht passt.
-const SHORT = { de: { mini: 'Minigun', dro: 'Hubschr.' }, en: { mini: 'Minigun', flak: 'Anti-air' } };
-const ICON = { kol: 'tank', mor: 'artillery', dro: 'helicopter', flak: 'antiair', mini: 'minigun_tank', mg: 'mgnest' };
+const SHORT = { de: { mini: 'Minigun', dro: 'Hubschr.', pak: 'PaK' }, en: { mini: 'Minigun', flak: 'Anti-air', pak: 'Anti-tank' } };
+const ICON = { kol: 'tank', mor: 'artillery', dro: 'helicopter', flak: 'antiair', mini: 'minigun_tank', mg: 'mgnest', pak: 'atgun' };
 /** Properties as small marks (Konzept 3.6), most telling first; at most two. */
 const marks = (t) => {
   const u = UNITS[t];

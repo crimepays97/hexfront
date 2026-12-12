@@ -18,7 +18,7 @@
 // Hooks, die A verdrahten muss (data-*-Nutzlasten der Server-Aktionen UNVERAENDERT):
 //   data-a='{"type":"factory"}'          Fabrik bauen / ausbauen (Server unterscheidet selbst)
 //   data-a='{"type":"eco"}'              Wirtschaftsgebaeude bauen
-//   data-a='{"type":"produce","w":kit,"n":qty}'   Waffen herstellen (kit = z. B. "m16+scope")
+//   data-a='{"type":"produce","w":kit,"n":qty}'   Waffen herstellen (kit = z. B. "ak+scope")
 //   data-m='"scope"' (JSON-String)       Upgrade umschalten -> game.js: MODSEL toggeln (wie heute #mod/#shop onclick, JSON.parse)
 //   data-qty="1|5|10|30"                 Mengen-Wahl -> A speichert und reicht als c.qty zurueck
 //   data-cat="fac:factory|fac:eco|fac:wpN"  Segment / Waffen-Seite -> A ruft selectBuildCat(b.dataset.cat) und rendert neu
@@ -36,9 +36,9 @@ const TX = {
 };
 const tx = (lang) => TX[lang] || TX.en;
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-const GUNICON = { ak: 'ak47', m16: 'm16', sg: 'shotgun' };
+const GUNICON = { ak: 'ak47', pzf: 'pzf', sg: 'shotgun' };
 const MODICON = { scope: 'scope', rapid: 'rapid', ap: 'pierce' };
-const GUN = { ak: 'AK-47', m16: 'M-16' };
+const GUN = { ak: 'AK-47', pzf: 'Panzerfaust' };
 const QTYS = [1, 5, 10, 30];
 const PAGE_SIZE = 4; // weapon rows per page (side chips when there are more weapon kinds)
 

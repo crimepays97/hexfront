@@ -130,7 +130,7 @@ try {
   const sup = (page, n) => until(page, (s) => window.hexfront.view.sup === s, n);
   const full = await money(a);
   await a.mouse.click(...(await screen(a, 450, 300))); // the anti-air gun
-  assert.match(await text(a, "#uholo"), /Flugabwehr[\s\S]*HP\s+120[\s\S]*Angriff\s+22[\s\S]*Feuerrate\s+1,25 \/s[\s\S]*400[\s\S]*Tempo\s+30[\s\S]*Tempo Rückzug\s+36[\s\S]*Besatzung\s+2/i);
+  assert.match(await text(a, "#uholo"), /Flugabwehr[\s\S]*HP\s+120[\s\S]*Angriff\s+60[\s\S]*Feuerrate\s+1,25 \/s[\s\S]*450[\s\S]*Tempo\s+30[\s\S]*Tempo Rückzug\s+36[\s\S]*Besatzung\s+2/i);
   await a.click(`#uholo [data-a*='"at":0.5']`);
   await until(a, () => window.hexfront.view.ros[0].some((u) => u.t === "flak" && u.ret === 0.5));
   await a.click("#uholo button.sell");
@@ -151,7 +151,7 @@ try {
 
   // a soldier marches into the yard, gets a name and a weapon there, and is placed
   await order(a, "bUni", { type: "recruit", n: 1 });
-  await order(a, "bUni", { type: "weapons", w: "m16", n: 1 });
+  await order(a, "bUni", { type: "weapons", w: "pzf", n: 1 });
   const rookie = await a.evaluate(() => window.hexfront.view.base.filter((u) => u.t === "sol" && u.at === "base" && !u.w).at(-1).id);
   await until(a, (id) => { const u = window.hexfront.yard.find((u) => u.id === id); return u && !u.path.length; }, rookie);
   await settle(a);
@@ -161,10 +161,10 @@ try {
   await a.press(`#uholo input[data-name="${picked}"]`, "Enter");
   await until(a, (id) => window.hexfront.view.callsigns[id] === "Kowalski", picked);
   assert.equal(await a.locator(`#uholo [data-a*='"type":"arm"']`).count(), 0, "Hologramm: kein Waffentausch mehr, bewaffnet wird im LAGER");
-  await order(a, "bUni", { type: "arm", w: "m16", n: 1 }); // the one way to arm: the stock chip hands the weapon to the free recruit
+  await order(a, "bUni", { type: "arm", w: "pzf", n: 1 }); // the one way to arm: the stock chip hands the weapon to the free recruit
   await until(a, (id) => window.hexfront.state.sel?.id === id, picked);
   await clickField(a, 500, 700);
-  assert.ok((await state(a)).ros[0].some((u) => u.id === picked && u.w === "m16"));
+  assert.ok((await state(a)).ros[0].some((u) => u.id === picked && u.w === "pzf"));
   step("Hof: Soldat anklicken, benennen, ausrüsten, platzieren");
 
   await twin(a, "#kReady");
@@ -356,7 +356,7 @@ try {
   const zc = await rp.evaluate(() => window.hexfront.camera());
   assert.ok(zc.zoom > 1.5 && zc.tilt === tilt0, "gezoomt, Kamera fest");
   const n0 = await inField(rp), s0 = await rp.evaluate(() => window.hexfront.screen(560, 450));
-  await rp.mouse.move(zx, zy); await rp.mouse.down(); await rp.mouse.move(zx + 120, zy + 30, { steps: 6 }); await rp.mouse.up();
+  await rp.mouse.move(zx, zy); await rp.mouse.down({ button: "middle" }); await rp.mouse.move(zx + 120, zy + 30, { steps: 6 }); await rp.mouse.up({ button: "middle" }); // the left button draws the selection frame here
   await rp.waitForTimeout(1800); // the lens follows softly
   const s1 = await rp.evaluate(() => window.hexfront.screen(560, 450));
   assert.ok(s1[0] - s0[0] > 40 && s1[1] > s0[1] + 5, `verschoben um ${s1[0] - s0[0]},${s1[1] - s0[1]}`);

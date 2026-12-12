@@ -10,6 +10,8 @@ export const Q = 1.15;
 export const ART_FA = 0.22;
 export const ART_EL = (78 * Math.PI) / 180;
 export const TANK_G = 300;
+/** Nobody may deploy this close to the middle line (a fifth of each half): the no-go zone. */
+export const NO_GO = W / 10;
 const ASS = 237.5;
 
 // c = price in USD; crew = soldiers needed to operate; armor = small arms do little damage;
@@ -18,26 +20,31 @@ export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
   kol: { c: 500000, hp: 700, d: 60, vsTank: 2.5, r: 600, s: 30, cd: 2.4, rad: 14, noAir: 1, armor: 1, crew: 3 },
   mor: { c: 400000, hp: 450, d: 90, r: 1000, s: 0, rs: 18, cd: 4, rad: 13, sp: 55, spl: 125, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
-  dro: { c: 1000000, hp: 210, d: 10, r: 320, s: 110, cd: 0.5, rad: 7, air: 1, crew: 2 },
-  flak: { c: 300000, hp: 120, d: 22, r: 400, s: 30, cd: 0.8, rad: 9, aa: 1, armor: 1, light: 1, crew: 2 },
+  // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
+  dro: { c: 600000, hp: 350, d: 25, r: 320, s: 110, cd: 0.5, rocket: 120, rocketCd: 2, burst: 45, rad: 7, air: 1, crew: 2 },
+  flak: { c: 300000, hp: 120, d: 60, r: 450, s: 30, cd: 0.8, rad: 9, aa: 1, armor: 1, light: 1, crew: 2 },
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
   mini: { c: 400000, hp: 420, d: 5, r: 320, s: 75, cd: 0.08, spread: 0.07, rad: 12, noAir: 1, armor: 1, light: 1, ap: 0.03, apLight: 0.8, crew: 2 },
-  mg: { c: 50000, hp: 500, d: 14, r: 380, s: 0, immobile: 1, cd: 0.12, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
+  mg: { c: 200000, hp: 500, d: 14, r: 570, s: 0, immobile: 1, cd: 0.12, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
+  // Anti-tank emplacement: rockets (see pzf below for `rocketShot`, `ap`, `apLight`, `soft`).
+  pak: { c: 250000, hp: 450, d: 110, r: 650, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, noAir: 1, bld: 1, crew: 2, rocketShot: 1, ap: 0.7, apLight: 1.5, soft: 0.2 },
 };
 
 /** Infantry weapons; they replace damage, range and reload time of "sol".
  *  c = price in the shop, make = cost of producing one in the own factory. */
 export const WEAPONS = {
-  // AK: cheap and hard hitting, but scatters at long range. M-16: dearer, accurate and further.
+  // AK: cheap and hard hitting, but scatters at long range.
+  // Panzerfaust: a slow rocket a little further than a tank gun. `ap` = share against heavy armor, `apLight` against light
+  // armor, `soft` against everything without armor. No use against aircraft; aims at armor first.
   ak: { c: 50000, make: 15000, d: 15, r: 255, cd: 0.7, spread: 0.09 },
-  m16: { c: 100000, make: 30000, d: 11, r: 289, cd: 0.65, spread: 0.05 },
+  pzf: { c: 100000, make: 30000, d: 100, r: 650, cd: 4, spread: 0.02, rocketShot: 1, noAir: 1, ap: 0.7, apLight: 1.5, soft: 0.2 },
   // Shotgun: its carrier runs faster and has less HP; up close one hit kills any soldier.
   sg: { c: 60000, make: 18000, d: 25, r: 77, cd: 1.2, spread: 0, s: 88, hp: 65, lethal: 1 },
 };
 /** Upgrades that can be ordered for factory weapons; c is added to the production cost of each one. */
 export const MODS = { scope: { c: 5000 }, rapid: { c: 5000 }, ap: { c: 10000 } };
 
-/** A kit names a weapon with its upgrades, e.g. "m16+scope+ap" (upgrades in the order of MODS). */
+/** A kit names a weapon with its upgrades, e.g. "ak+scope+ap" (upgrades in the order of MODS). */
 export const kitOf = (base, mods) => [base, ...Object.keys(MODS).filter((m) => mods.includes(m))].join("+");
 export function parseKit(kit) {
   if (typeof kit !== "string") return null;
@@ -57,7 +64,7 @@ function weaponStats(kit) {
     w.spread *= 0.6;
   }
   if (k.mods.includes("rapid")) w.cd *= 0.75;
-  if (k.mods.includes("ap")) w.ap = 0.5;
+  if (k.mods.includes("ap")) w.ap = w.rocketShot ? 0.9 : 0.5;
   return w;
 }
 /** Air strike: bombs spread over a circle, a few seconds after the battle starts. */
@@ -131,7 +138,8 @@ const mul = (b, team, k) => 1 + 0.35 * (b.lv[team][k] - 1);
  * Crews are always unarmed: once out of their machine they only run for the base.
  */
 export function createBattle(ros, lv, seed, cmds = [], strikes = []) {
-  const b = { lv, rng: mulberry32(seed), t: 0, tick: 0, cmds: [...cmds], next: 0, over: false, units: [], shells: [], bullets: [] };
+  // stat: damage and kills per attacker (unit id, or "strike0"/"strike1"); only counted, never read by the fight.
+  const b = { lv, stat: {}, rng: mulberry32(seed), t: 0, tick: 0, cmds: [...cmds], next: 0, over: false, units: [], shells: [], bullets: [] };
   b.units = [...ros[0], ...ros[1]].map((r) => simUnit(b, r, b.rng() * 0.5));
   // The bombs of an air strike fall in a spiral that covers the whole target circle.
   b.bombs = strikes.flatMap((s) =>
@@ -154,7 +162,7 @@ function explodeBomb(b, s, ev) {
   for (const o of b.units) {
     if (o.team === s.team || o.dead || o.home || len(o.x - s.x, o.y - s.y) > STRIKE.splash) continue;
     const t = UNITS[o.t];
-    o.hp -= STRIKE.dmg * (t.armor ? (t.light ? STRIKE.light : STRIKE.armor) : 1);
+    damage(b, o, STRIKE.dmg * (t.armor ? (t.light ? STRIKE.light : STRIKE.armor) : 1), "strike" + s.team);
     o.lh = { x: s.x, y: s.y };
   }
 }
@@ -210,7 +218,7 @@ function checkEnd(b) {
 }
 
 function target(b, u) {
-  const a = UNITS[u.t];
+  const a = statsOf(u.t, u.w);
   let best = null;
   let bd = 1e18;
   for (const e of b.units) {
@@ -220,7 +228,8 @@ function target(b, u) {
     if (a.noAir && air) continue;
     const dx = e.x - u.x;
     const dy = e.y - u.y;
-    const d = (dx * dx + dy * dy) * (e.empty ? 4 : 1); // an empty machine counts as twice as far
+    // an empty machine counts as twice as far; for rockets so does everything without armor
+    const d = (dx * dx + dy * dy) * (e.empty ? 4 : 1) * (a.rocketShot && !UNITS[e.t].armor ? 4 : 1);
     if (d < bd) {
       bd = d;
       best = e;
@@ -259,11 +268,12 @@ function fire(b, u, e, dist, ev) {
     const ty = u.ay + dsin(sa) * sr;
     const T = len(tx - mx, ty - my) / ASS;
     u.rc = 1;
-    b.shells.push({ x0: mx, y0: my, z0: (8 + Lb * dsin(ART_EL)) * Q, x1: tx, y1: ty, t: 0, T, dm, team: u.team });
+    b.shells.push({ x0: mx, y0: my, z0: (8 + Lb * dsin(ART_EL)) * Q, x1: tx, y1: ty, t: 0, T, dm, team: u.team, src: u.id });
     ev.push({ k: "mortar", u, x: mx, y: my, x1: tx, y1: ty, T });
-  } else if (u.t === "sol" || u.t === "kol" || u.t === "mg" || u.t === "mini") {
+  } else if (u.t === "sol" || u.t === "kol" || u.t === "mg" || u.t === "mini" || u.t === "pak") {
     const tk = u.t === "kol";
-    const BS = tk ? 1000 : 1406;
+    const rk = !!d.rocketShot;
+    const BS = tk ? 1000 : rk ? 700 : 1406;
     let ft = dist / BS;
     let tx = e.x;
     let ty = e.y;
@@ -277,20 +287,36 @@ function fire(b, u, e, dist, ev) {
     const mx = u.x + dcos(an) * ml;
     const my = u.y + dsin(an) * ml;
     b.bullets.push({
-      x: mx, y: my, px: mx, py: my, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, dm,
+      x: mx, y: my, px: mx, py: my, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm,
       l: (d.r * 1.25) / BS, z: tk ? 11 : 7, vz: tk ? (6 - 11) / ft + (TANK_G * ft) / 2 : 0,
-      big: tk, vt: d.vsTank, la: d.apLight, kill: d.lethal, ng: !!d.noAir, ap: d.ap ?? AP[u.t] ?? 1, tl: (tk ? 22 : 12.6) / BS,
+      big: tk, rk, soft: d.soft, vt: d.vsTank, la: d.apLight, kill: d.lethal, ng: !!d.noAir, ap: d.ap ?? AP[u.t] ?? 1, tl: (tk ? 22 : rk ? 30 : 12.6) / BS,
     });
     ev.push({ k: "muzzle", x: mx, y: my, big: tk, team: u.team });
   } else {
-    hurt(e, dm, 1);
+    if (d.rocket && e.t !== "sol") {
+      u.cd = d.rocketCd;
+      damage(b, e, d.rocket * mul(b, u.team, u.t), u.id);
+      ev.push({ k: "ground", x: e.x, y: e.y });
+    } else if (d.burst) {
+      for (const o of b.units)
+        if (o.team !== u.team && !o.dead && !o.home && o.t === "sol" && len(o.x - e.x, o.y - e.y) <= d.burst) damage(b, o, dm, u.id);
+    } else damage(b, e, dm, u.id);
     e.lh = { x: u.x, y: u.y };
     ev.push({ k: "zap", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team });
   }
 }
 
-function hurt(o, dm, ap) {
-  o.hp -= UNITS[o.t].armor ? dm * ap : dm;
+/** Takes HP and notes who dealt it; overkill does not count. */
+function damage(b, o, amount, src) {
+  if (o.hp <= 0) return;
+  const s = (b.stat[src] ??= { dmg: 0, kills: 0 });
+  s.dmg += Math.min(o.hp, amount);
+  o.hp -= amount;
+  if (o.hp <= 0) s.kills++;
+}
+
+function hurt(b, o, dm, ap, src) {
+  damage(b, o, UNITS[o.t].armor ? dm * ap : dm, src);
 }
 
 /** A player's order; ignored if the unit can no longer follow it. */
@@ -436,7 +462,7 @@ function moveShells(b, dt, ev) {
       if (o.team === s.team || o.dead || o.home || UNITS[o.t].air) continue;
       const dd = len(o.x - s.x1, o.y - s.y1) - UNITS[o.t].rad * 0.5;
       if (dd > mor.spl) continue;
-      o.hp -= dd <= mor.sp ? s.dm : s.dm * mor.splF;
+      damage(b, o, dd <= mor.sp ? s.dm : s.dm * mor.splF, s.src);
       o.lh = { x: s.x1, y: s.y1 };
     }
   }
@@ -447,7 +473,7 @@ function moveShells(b, dt, ev) {
 function splash(b, s, x, y, hit) {
   for (const o of b.units) {
     if (o === hit || o.team === s.team || o.dead || o.home || UNITS[o.t].air || len(o.x - x, o.y - y) > TANK_SPLASH.r) continue;
-    o.hp -= s.dm * TANK_SPLASH.share;
+    damage(b, o, s.dm * TANK_SPLASH.share, s.src);
     o.lh = { x, y };
   }
 }
@@ -480,12 +506,12 @@ function moveBullets(b, dt, ev) {
       const hx = s.px + sx * q;
       const hy = s.py + sy * q;
       if ((o.x - hx) * (o.x - hx) + (o.y - hy) * (o.y - hy) > rr * rr) continue;
-      if ((s.kill || s.big) && o.t === "sol") o.hp = 0; // a shotgun up close, or a tank shell
-      else hurt(o, o.t === "kol" ? s.dm * (s.vt ?? 1) : s.dm, (UNITS[o.t].light && s.la) || s.ap); // tank shells are made to kill tanks
+      if ((s.kill || s.big) && o.t === "sol") damage(b, o, o.hp, s.src); // a shotgun up close, or a tank shell
+      else hurt(b, o, o.t === "kol" ? s.dm * (s.vt ?? 1) : s.soft && !UNITS[o.t].armor ? s.dm * s.soft : s.dm, (UNITS[o.t].light && s.la) || s.ap, s.src); // tank shells are made to kill tanks
       o.lh = { x: o.x - s.vx, y: o.y - s.vy };
       if (s.big) splash(b, s, hx, hy, o);
       s.l = -1;
-      ev.push({ k: "hit", x: hx, y: hy, big: s.big, team: s.team });
+      ev.push({ k: "hit", x: hx, y: hy, big: s.big || s.rk, team: s.team });
       break;
     }
   }
