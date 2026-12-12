@@ -31,12 +31,12 @@ Zuschauer sehen nur die Rundeneinblendungen, keine Sieg-/Niederlage-Texte.
 
 ## Stand
 
-- 12.12.2026: Plan angelegt, Code in Arbeit.
+- 12.12.2026: Gebaut, mit `origin/main` (Spitze `0ddc875`, Vollbild-Layout) zusammengeführt, Konflikte in `game.js` und `index.html` gelöst. Lokal committet, nicht gepusht.
 
 ## DoD
 
-- [ ] `npm test` grün, `npm run typecheck` grün
-- [ ] Zwei Browser spielen Runde 1, 2 und bis zum Ende: Einblendungen in der richtigen Reihenfolge
-- [ ] „Nochmal spielen“ startet bei beiden Spielern Runde 1
-- [ ] Screenshot der Einblendung und des Endbildschirms geprüft
-- [ ] Gegen `origin/main` abgeglichen, kein Konflikt
+- [x] `npm test` grün, `npm run typecheck` grün
+- [x] Zwei Browser spielen Runde 1, 2 und bis zum Ende: Einblendungen in der richtigen Reihenfolge
+- [x] „Nochmal spielen“ startet bei beiden Spielern Runde 1
+- [x] Screenshot der Einblendung und des Endbildschirms geprüft
+- [x] Gegen `origin/main` abgeglichen (zwei Konflikte gelöst, danach alle Prüfungen erneut grün)
