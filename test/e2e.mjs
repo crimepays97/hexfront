@@ -393,6 +393,25 @@ try {
   assert.deepEqual(await resimulate(sa), after3.ros.map((r) => r.map((u) => u.id)));
   step("Arbeiter, alle bewaffnen, Luftschlag, Wirtschaftsgebäude");
 
+  // options: music loops, volume and graphics settings work and are remembered
+  const op = await open("O", BASE, "Olli");
+  await phase(op, "lobby");
+  await op.click("#optBtn");
+  await until(op, () => window.hexfront.music);
+  await op.fill("#volMusic", "30");
+  await op.selectOption("#gfxRes", "0.5");
+  await op.uncheck("#gfxShadows");
+  const q = await op.evaluate(() => window.hexfront.quality);
+  assert.deepEqual([q.scale, q.shadows], [0.5, false]);
+  assert.ok(q.pixelRatio <= 0.75, `pixelRatio ${q.pixelRatio}`);
+  await op.waitForTimeout(500);
+  await op.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/options.png" : "test-results/options.png" });
+  await op.reload();
+  await phase(op, "lobby");
+  assert.deepEqual(await op.evaluate(() => [localStorage.getItem("wf_vol_music"), window.hexfront.quality.scale, window.hexfront.quality.shadows]), ["0.3", 0.5, false]);
+  await op.context().close();
+  step("Optionen: Musik läuft, Auflösung und Schatten einstellbar und gemerkt");
+
   const gp = await open("G", BASE, null);
   await until(gp, () => document.querySelector("#gate").classList.contains("open"));
   assert.equal(await gp.evaluate(() => window.hexfront.seat), null, "vor der Eingabe nicht verbunden");

@@ -716,7 +716,17 @@ export function createRenderer(cv) {
     const r = cv.getBoundingClientRect(), v = f2w(x, y, z).applyMatrix4(ZG.matrixWorld).project(camera);
     return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height];
   }
+  // low end GPUs: a smaller picture (without multisampling) and no shadows
+  let resScale = 1;
   const R = {
+    setQuality({ scale = 1, shadows = true }) {
+      resScale = scale;
+      sun.castShadow = shadows;
+      const samples = scale < 1 ? 0 : 2;
+      for (const t of [composer.renderTarget1, composer.renderTarget2]) if (t.samples !== samples) { t.samples = samples; t.dispose(); }
+      R.resize();
+    },
+    quality: () => ({ scale: resScale, shadows: sun.castShadow, pixelRatio: renderer.getPixelRatio() }),
     cam, unitScale: USC, ZMIN, ZMAX, pick, projC,
     setSeat,
     setBuildings,
@@ -757,7 +767,7 @@ export function createRenderer(cv) {
     resize() {
       vw = cv.clientWidth || 1050; vh = cv.clientHeight || 600;
       // keep the GPU buffers within a budget: big windows / browser zoom must not exhaust video memory (black patches)
-      const pr = Math.max(0.5, Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(2400000 / (vw * vh))));
+      const pr = Math.max(0.5, Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(2400000 / (vw * vh)))) * resScale;
       renderer.setPixelRatio(pr); composer.setPixelRatio(pr);
       renderer.setSize(vw, vh, false); composer.setSize(vw, vh); bloom.setSize(vw, vh);
       camera.aspect = vw / vh; camera.updateProjectionMatrix();

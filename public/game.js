@@ -10,6 +10,7 @@ import*as BASE from'./base.js';
 import{update as tabUpdate}from'./tablet.js';
 import{drawSegments,readyKeyState,speedKeyState,undoKeyState,newGameKeyState}from'./instruments.js';
 import{createYard}from'./yard.js';
+import{createMusic}from'./music.js';
 const YARD=createYard(),ROMAN=['','I','II','III'];
 let PEND=null; // an arm or man order on its way: its unit goes onto the cursor
 
@@ -301,11 +302,11 @@ $('info').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.datas
 $('info').onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.name)rename(Number(e.target.dataset.name))};
 $('helpBtn').onclick=()=>{$('help').hidden=!$('help').hidden};
 // Redo is gone (no button, no Ctrl+Y); Ctrl+Z undoes one step. Esc leaves the context view.
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(k==='escape'){S.info=null;MOD=null;$('langMenu').hidden=true;ui();return}
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(k==='escape'){S.info=null;MOD=null;$('langMenu').hidden=true;$('optMenu').hidden=true;ui();return}
 if(!(e.ctrlKey||e.metaKey)||S.ph!=='dep')return;if(k==='z'&&!e.shiftKey)keyAct('undo');else return;e.preventDefault()});
 $('go').onclick=()=>keyAct('ready');$('undo').onclick=()=>keyAct('undo');$('nw').onclick=()=>keyAct('new');$('spdKey').onclick=()=>keyAct('speed');
 // language menu (tools, top right)
-$('langBtn').onclick=e=>{e.stopPropagation();$('langMenu').hidden=!$('langMenu').hidden};
+$('langBtn').onclick=e=>{e.stopPropagation();$('optMenu').hidden=true;$('langMenu').hidden=!$('langMenu').hidden};
 $('langMenu').onclick=e=>{const b=e.target.closest('button');if(b){$('langMenu').hidden=true;setLang(b.dataset.l)}};
 addEventListener('click',e=>{if(!e.target.closest('#langBox'))$('langMenu').hidden=true});
 $('finAgain').onclick=()=>{if(S.ph==='over')act({type:'restart'})};
@@ -359,7 +360,7 @@ cv.addEventListener('pointerup',touchEnd);cv.addEventListener('pointercancel',to
 
 // ---------- audio ----------
 let AC=null,NB=null,MG=null,MUTE=false;const LS={},NT={sol:45,flak:80,dro:90,kol:70,mor:110,imp:45,tex:60,whi:180,die:50,boom:60};
-function au(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate,b=AC.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;NB=b;MG=AC.createGain();MG.gain.value=.5;const cp=AC.createDynamicsCompressor();MG.connect(cp);cp.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function au(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate,b=AC.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;NB=b;MG=AC.createGain();MG.gain.value=.5;const cp=AC.createDynamicsCompressor();MG.connect(cp);cp.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();if(AC){MG.gain.value=.5*OPT.fx;MUSIC.start(AC)}return AC}
 function nz(o,t0,dur,type,f,g,q){const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(fl);fl.connect(ga);ga.connect(o);s.start(t0,Math.random()*.5);s.stop(t0+dur+.02)}
 function tn(o,t0,dur,f0,f1,g,type){const s=AC.createOscillator();s.type=type||'sine';s.frequency.setValueAtTime(f0,t0);s.frequency.exponentialRampToValueAtTime(f1,t0+dur);const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(ga);ga.connect(o);s.start(t0);s.stop(t0+dur+.02)}
 function sfx(k,x,y,T){if(MUTE||!AC||!MG)return;const now=AC.currentTime;if(now-(LS[k]||-9)<NT[k]/1000)return;LS[k]=now;
@@ -379,7 +380,24 @@ for(const[at,f,d]of[[0,523,.11],[.13,659,.11],[.26,784,.34]]){for(const[m,v]of[[
 function drumroll(){if(MUTE||!AC||!MG)return;const t=AC.currentTime+.01;for(let i=0;i<20;i++){const at=t+i*.032;nz(MG,at,.05,'highpass',1800,.1+i*.011);tn(MG,at,.03,230,170,.05)}
 nz(MG,t+.68,.22,'highpass',1400,.6);tn(MG,t+.68,.16,240,120,.3)}
 addEventListener('pointerdown',()=>{if(!MUTE)au()});
-$('sn').onclick=()=>{MUTE=!MUTE;ui();if(!MUTE)au()};
+$('sn').onclick=()=>{MUTE=!MUTE;mix();ui();if(!MUTE)au()};
+addEventListener('keydown',()=>{if(!MUTE)au()});
+
+// ---------- options: volume and graphics, remembered in this browser ----------
+const MUSIC=createMusic();
+const num=(k,d)=>{const v=parseFloat(store.get(k));return v>=0&&v<=1?v:d};
+const OPT={music:num('wf_vol_music',.6),fx:num('wf_vol_fx',1),res:num('wf_res',1)||1,shadows:store.get('wf_shadows')!=='0'};
+function mix(){MUSIC.volume(MUTE?0:OPT.music);if(MG)MG.gain.value=.5*OPT.fx}
+function gfx(){R.setQuality({scale:OPT.res,shadows:OPT.shadows})}
+function initOptions(){
+$('volMusic').value=Math.round(OPT.music*100);$('volFx').value=Math.round(OPT.fx*100);$('gfxRes').value=String(OPT.res);$('gfxShadows').checked=OPT.shadows;
+$('volMusic').oninput=e=>{OPT.music=e.target.value/100;store.set('wf_vol_music',OPT.music);mix()};
+$('volFx').oninput=e=>{OPT.fx=e.target.value/100;store.set('wf_vol_fx',OPT.fx);mix()};
+$('gfxRes').onchange=e=>{OPT.res=Number(e.target.value);store.set('wf_res',OPT.res);gfx()};
+$('gfxShadows').onchange=e=>{OPT.shadows=e.target.checked;store.set('wf_shadows',OPT.shadows?'1':'0');gfx()};
+$('optBtn').onclick=e=>{e.stopPropagation();$('langMenu').hidden=true;$('optMenu').hidden=!$('optMenu').hidden};
+addEventListener('click',e=>{if(!e.target.closest('#optBox'))$('optMenu').hidden=true});
+mix();gfx()}
 
 // ---------- corpses ----------
 const CP=[];
@@ -391,11 +409,12 @@ function mkCp(u){const lh=u.lh,fd=(lh?Math.atan2(u.y-lh.y,u.x-lh.x):Math.random(
 // wide: a tab stays open (only another tab replaces it); flat: tapping the open tab folds it away to free the field. A tab click also leaves the context view.
 const tgP=m=>{S.info=null;MOD=null;PN=isFlat()&&PN===m?null:m;ui()};
 $('bUni').onclick=()=>tgP('uni');$('bArm').onclick=()=>tgP('arm');$('bBld').onclick=()=>tgP('bld');$('bRes').onclick=()=>tgP('res');$('bFac').onclick=()=>tgP('fac');
+initOptions();
 applyLang();
 boot().catch(err=>{console.error(err);msg('disc')});
 setInterval(()=>{if(document.hidden)advance();timer();if(S.ph==='bat')ui()},500); // the battle screen shows the running time and unit counts
 // For the browser test (test/e2e.mjs).
-window.hexfront={get yard(){return yardUnits()},get banners(){return BLOG},get state(){return S},get view(){return SV},get seat(){return SEAT},screen(x,y){return R.projC(x,y)},camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py}),
+window.hexfront={get music(){return MUSIC.playing},get quality(){return R.quality()},get yard(){return yardUnits()},get banners(){return BLOG},get state(){return S},get view(){return SV},get seat(){return SEAT},screen(x,y){return R.projC(x,y)},camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py}),
 // a desk key: its state (locked|armed|down|waiting|both|pressed|active) and, in the 3D table, its screen rectangle (R.keyScreen)
 key:(name='ready')=>({state:KEYST[name],screen:R.keyScreen?R.keyScreen(name):null,flat:isFlat()}),keys:()=>({...KEYST})};
 let LT=performance.now();

@@ -9,3 +9,11 @@
 #langMenu button.sel{color:#9ff6ff;background:rgba(60,220,255,.14)}
 #tools [hidden]{display:none}
 @media (max-width:640px){#tools{gap:4px}#tools>button,#langBtn{padding:0 7px;font-size:12px}}
+#tools>button,#langBtn,#optBtn{pointer-events:auto;height:34px;padding:0 10px;font:700 13px/1 'Courier New',ui-monospace,monospace;color:#e7d9b8;background:rgba(20,26,40,.88);border:1px solid #6f80a8;border-radius:0;white-space:nowrap}
+#optBtn:hover{background:#2a3350}
+#optBox{position:relative;pointer-events:auto}
+#optMenu{position:absolute;right:0;top:100%;margin-top:4px;display:flex;flex-direction:column;gap:2px;width:250px;padding:6px 12px;background:rgba(20,26,40,.97);border:1px solid #6f80a8;color:#e7d9b8;font:700 13px/1 'Courier New',ui-monospace,monospace}
+#optMenu label{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:36px}
+#optMenu input[type=range]{width:130px}
+#optMenu input[type=checkbox]{width:18px;height:18px}
+#optMenu select{font:inherit;color:#e7d9b8;background:#141a28;border:1px solid #6f80a8;padding:4px}

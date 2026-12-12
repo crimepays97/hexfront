@@ -73,6 +73,8 @@ Stand: 12.12.2026. Spiel „Hexfront“ (Auto-Battler für zwei Spieler), Cloudf
 - [x] Arbeiter bringen 50.000 USD je Runde.
 - [x] Luftschlag: kleinerer Zielkreis, stärker gegen Gepanzertes, 1,5 Mio. USD.
 - [x] Kampfpanzer: ein Direkttreffer tötet Soldaten, 20 % Splash im kleinen Radius.
+- [x] Soundtrack (Entwurf 1) läuft in Schleife; Lautstärke für Musik und Effekte.
+- [x] Grafikoptionen für schwache GPUs: Auflösung 100/75/50 %, Schatten an/aus.
 
 ## Offen
 
