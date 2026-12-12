@@ -14,7 +14,7 @@ const GR = 1040 * (W / 1600); // radius of the round island in field units (the 
 const OX = W / 2 - GR, OY = H / 2 - GR, GSZ = GR * 2;
 const FS = W / 1600, TS = 2.33 * FS, TR = 3.6 * TS; // field growth, table scale, table radius (table and tablets grow with the field)
 const USC = 1; // scale of the unit bodies against the field (1 = real size; the field itself grew 1.5x in the rules, W and H in sim.js)
-const ZMIN = 1, ZMAX = 1.8, FOV = 28, SEATYAW = 0, TILT = 0.7, K = 0.72, CT = -3.3 * FS; // CT: height of the table top / console top // K: size of island and table relative to the tablet // no zoom: the player sits at one fixed place
+const ZMIN = 1, ZMAX = 3, FOV = 28, SEATYAW = 0, TILT = 0.7, K = 0.72, CT = -3.3 * FS; // CT: height of the table top / console top // K: size of island and table relative to the tablet // no zoom: the player sits at one fixed place
 const HL = H / 2 / Q;
 
 // ---------- ground texture: smooth plain light-grey floor ----------
