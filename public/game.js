@@ -3,12 +3,15 @@
 // The server also computes every battle; the browsers animate the same deterministic
 // simulation (sim.js) from the same seed and report when they are done watching.
 import{createRenderer}from'./render3d.js';
-import{UNITS,W,H,DT,ART_FA,MAX_SECONDS,createBattle,stepBattle,runBattle,outcome,statsOf}from'./sim.js';
-import{TEXT,money,infantryTab,fleetTab,factoryTab,factoryMenu,barracksMenu,unitInfo}from'./base.js';
+import{UNITS,W,H,DT,ART_FA,MAX_SECONDS,createBattle,stepBattle,runBattle,outcome,statsOf,STRIKE}from'./sim.js';
+import{TEXT,money,recruitTab,armouryTab,ecoMenu,fleetTab,factoryTab,factoryMenu,barracksMenu,unitInfo}from'./base.js';
 import{moduleAt}from'./models3d.js';
 import*as BASE from'./base.js';
 import{update as tabUpdate}from'./tablet.js';
 import{drawSegments,readyKeyState,speedKeyState,undoKeyState,newGameKeyState}from'./instruments.js';
+import{createYard}from'./yard.js';
+const YARD=createYard(),ROMAN=['','I','II','III'];
+let PEND=null; // an arm or man order on its way: its unit goes onto the cursor
 
 const I18N={
 de:{title:'Hexfront – Irak 2003',res:'Forschung',uni:'Einheiten',bld:'Gebäude',set:'Einstellungen',sp:'Tempo',nw:'Neues Spiel',sn:'Ton',on:'an',off:'aus',rv:'Ansicht zurücksetzen',yl:'Drehen (Q)',yr:'Drehen (E)',tu:'Neigung +',td:'Neigung −',tuT:'Neigung erhöhen (R)',tdT:'Neigung verringern (F)',
@@ -57,7 +60,7 @@ const $=id=>document.getElementById(id);
 let MK=null;
 function msgK(){if(!MK)return '';const L=I18N[LANG];if(MK[0]==='next')return L[MK[1]](MK[2])+' '+L.next(MK[3],MK[4]);const v=L[MK[0]];return typeof v==='string'?v:L.bad}
 function applyLang(){document.documentElement.lang=LANG==='zh'?'zh-CN':LANG;document.title=tr('title');
-$('bRes').textContent=tr('res');$('bUni').textContent=tr('uni');$('bBld').textContent=tr('bld');$('bFac').textContent=tr('fac');
+$('bRes').textContent=tr('res');$('bUni').textContent=tr('uni');$('bBld').textContent=tr('bld');$('bFac').textContent=tr('fac');$('bArm').textContent=tr('arm');
 $('help').innerHTML=tr('help')+'<br>'+tr('touch');
 for(const k of ['skip'])$(k).textContent=tr(k);$('helpBtn').title=tr('helpBtn');
 $('msg').textContent=MK&&QUIET.includes(MK[0])?'':msgK();ui()}
@@ -113,11 +116,25 @@ else if(m.type==='state')applyView(m.state);
 else if(m.type==='error')msg(m.code)};
 WS.onclose=()=>{msg('disc');setTimeout(connect,2000)}}
 function send(m){if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}
-function act(action){send({type:'action',action})}
+function act(action){
+if(action.type==='recruit'){au();action.n===1?fanfare():drumroll()}
+if(action.type==='strike')PEND={a:action};
+if(action.type==='arm'||action.type==='man'||action.type==='armAll')PEND={a:action,before:new Set((SV?.base||[]).filter(u=>action.type==='man'?u.t==='sol'||u.id!==action.id:!u.w).map(u=>u.id))};
+send({type:'action',action})}
+// Arming soldiers or crewing a machine skips straight to placing the unit.
+function autoSelect(v){const p=PEND;if(!p)return;const base=v.base||[];
+if(p.a.type==='strike'){if(v.strike){PEND=null;aim()}return}
+if(p.a.type==='man'){const veh=base.find(u=>u.id===p.a.id);if(!veh||veh.at!=='base'||!base.some(u=>u.at==='crew'&&u.veh===veh.id))return;PEND=null;S.sel={key:'v'+veh.id,t:veh.t,id:veh.id};S.info=null;return}
+let armed=base.filter(u=>u.at==='base'&&u.t==='sol'&&u.w&&(p.a.w===undefined||u.w===p.a.w)&&(p.a.id!==undefined?u.id===p.a.id:p.before.has(u.id)));if(!armed.length)return;PEND=null;const w=armed[0].w;armed=armed.filter(u=>u.w===w); // "arm everyone" may hand out several kinds
+S.info=null; // the box would be in the way of placing
+S.sel=armed.length===1?{key:'s'+armed[0].id,t:'sol',w,id:armed[0].id}:{key:w+'x'+Math.min(5,armed.length),t:'sol',w,n:Math.min(5,armed.length)}}
+// The target of an air strike is chosen like a place for a unit, but in the enemy half.
+function aim(){S.sel={key:'strike',t:'strike'};S.info=null;MOD=null;PN=null;msg('aim')}
+const enemyHalf=x=>ME===0?x>W/2:x<W/2;
 const baseYaw=()=>ME?Math.PI:0;
 addEventListener('hashchange',()=>location.reload());
 
-function applyView(v){SV=v;R.setBuildings(v.buildings||[0,0]);if(v.phase!=='over')FINX=false;if(v.phase==='over'||v.phase==='lobby')SHOWN=null;TEND=v.timeLeft===null||v.phase!=='dep'?null:performance.now()+v.timeLeft;
+function applyView(v){SV=v;if(SEAT!==null)YARD.sync(v.base||[],ME,performance.now());R.setBuildings(v.buildings||[0,0],v.ecos||[false,false]);if(v.phase!=='over')FINX=false;if(v.phase==='over'||v.phase==='lobby')SHOWN=null;TEND=v.timeLeft===null||v.phase!=='dep'?null:performance.now()+v.timeLeft;
 if(S.ph==='bat'){if(!(REPLAY&&v.phase==='bat')){if(v.phase==='bat'&&v.rnd===BRND)orders(v.cmds);ui();return} // finish the running battle first, then apply
  endBattleView()} // a new battle interrupts the replay
 if(v.phase==='bat'&&v.rnd!==BDONE){S.hp=v.hp;startBattle(v);LASTPH='bat';ui();return}
@@ -125,7 +142,8 @@ S.rnd=v.rnd;S.hp=v.hp;S.sup=v.sup??0;S.ready=v.ready;S.lv=[v.lv[0]||baseLv(),v.l
 if(v.phase==='bat'){S.ph='wait';LASTPH='bat';ui();return} // our battle is done, waiting for the server
 S.ros=v.ros;S.ph=v.phase;
 if(S.ph==='dep'&&SEAT!==null&&!PN&&!isFlat()&&!S.sel)PN='uni'; // wide: the first tab is always open (flat folds it away to leave the field free)
-if(S.sel){const yard=(v.base||[]).filter(u=>u.at==='base');if(!yard.some(u=>S.sel.w?u.t==='sol'&&u.w===S.sel.w:u.id===S.sel.id))S.sel=null}
+if(v.phase==='dep')autoSelect(v);else PEND=null;
+if(S.sel&&S.sel.key==='strike'){if(!v.strike)S.sel=null}else if(S.sel){const yard=(v.base||[]).filter(u=>u.at==='base');if(!yard.some(u=>S.sel.id!==undefined?u.id===S.sel.id&&(u.t!=='sol'||u.w===S.sel.w):u.t==='sol'&&u.w===S.sel.w))S.sel=null}
 if(v.phase!==LASTPH||(v.phase==='dep'&&v.last&&v.last.rnd!==SHOWN)){
  if(v.phase==='lobby')msg(SEAT===null?'spect':'lobby');
  else if(v.phase==='over')msg(SEAT===null?'overS':v.winner===ME?'won':'lost');
@@ -133,13 +151,13 @@ if(v.phase!==LASTPH||(v.phase==='dep'&&v.last&&v.last.rnd!==SHOWN)){
 LASTPH=v.phase;ui()}
 
 function startBattle(v){BRND=v.rnd;S.rnd=v.rnd;S.ros=v.ros;S.lv=[v.lv[0]||baseLv(),v.lv[1]||baseLv()];S.sel=null;S.fx=[];PN=null;
-B=createBattle(v.ros,S.lv,v.seed,v.cmds);S.bat=B.units;S.sh=B.shells;S.bu=B.bullets;S.ph='bat';ACC=0;CLOCK=performance.now();
+B=createBattle(v.ros,S.lv,v.seed,v.cmds,v.strikes);S.bat=B.units;S.sh=B.shells;S.bu=B.bullets;S.ph='bat';ACC=0;CLOCK=performance.now();
 // a running battle is followed live, at the server's pace; only replays can be sped up
 LIVE=REPLAY?null:{v,t:(v.elapsed||0)/1000};if(!REPLAY){MYSPD=false;msg('fight');banner('fight','',tr('bFight'),tr('round')(v.rnd),1100,true)}}
 // New orders from the server. If this browser is already past one, it recomputes the battle.
 function orders(cmds){const add=cmds.slice(B.cmds.length);if(!add.length)return;
 if(add.every(c=>c.tick>B.tick)){B.cmds.push(...add);return}
-const to=B.tick,v=LIVE.v;B=createBattle(v.ros,S.lv,v.seed,cmds);WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fx=[];S.bat=B.units;S.sh=B.shells;S.bu=B.bullets;while(B.tick<to&&!B.over)step(true)}
+const to=B.tick,v=LIVE.v;B=createBattle(v.ros,S.lv,v.seed,cmds,v.strikes);WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fx=[];S.bat=B.units;S.sh=B.shells;S.bu=B.bullets;while(B.tick<to&&!B.over)step(true)}
 
 function endBattleView(){LIVE=null;WR.length=0;CR.length=0;CP.length=0;PT.length=0;B=null;S.bu=[];S.bat=[];S.fx=[];S.sh=[];REPLAY=false;S.ph='wait'}
 
@@ -158,7 +176,7 @@ const wreck=u=>({x:u.x,y:u.y,fire:u.burn!==undefined});
 const flame=(x,y)=>{const smoke=Math.random()<.25;return{x:x+(Math.random()-.5)*22,y:y+(Math.random()-.5)*16,vx:(Math.random()-.5)*12,vy:-6-Math.random()*10,h:smoke?30:16,vh:smoke?26:55,l:smoke?1.6:.6,m:smoke?1.6:.6,s:smoke?10:15,k:smoke?0:1,burn:!smoke}};
 // Turns the simulation's events into sound, particles and wrecks.
 function effect(e){const u=e.u;
-if(e.k==='fire')sfx(u.t==='mg'?'sol':u.t,u.x,u.y);
+if(e.k==='fire')sfx(u.t==='mg'?'sol':u.t==='mini'?'dro':u.t,u.x,u.y);
 else if(e.k==='mortar'){PT.push({x:e.x,y:e.y,vx:0,vy:0,l:.22,m:.22,s:13,k:1});for(let i=0;i<10;i++)PT.push({x:e.x,y:e.y,vx:Math.cos(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,vy:Math.sin(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,l:1.4,m:1.4,s:7,k:0});SHK=Math.min(14,SHK+2);sfx('whi',e.x1,e.y1,e.T)}
 else if(e.k==='muzzle')S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,l:e.big?.1:.06,c:e.team});
 else if(e.k==='zap')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,l:.1,c:e.team});
@@ -191,10 +209,10 @@ function ui(){const dep=S.ph==='dep'&&SEAT!==null&&!S.ready[ME];
 const off=SEAT!==null&&S.ph!=='lobby'&&SV&&SV.online&&!SV.online[OPP()];
 timer();
 const sh=$('shop');sh.className=PN?'open':'';
-const html=!PN?'':PN==='uni'?infantryTab(ctx(dep)):PN==='bld'?fleetTab(ctx(dep)):PN==='fac'?factoryTab(ctx(dep)):`<div class="ph">${tr('res')}</div>`+KEYS.map(k=>`<div class="card"><button data-a='${JSON.stringify({type:'upgrade',t:k})}' ${dep&&S.sup>=upC(k)?'':'disabled'}><span class="nm">${un(k)}<br><span style="font-weight:400;font-size:12px">${tr('lvl')} ${S.lv[ME][k]} → ${S.lv[ME][k]+1}</span></span><span class="pr">${money(upC(k),LANG)}</span></button><small>${ud(k)}</small></div>`).join('');
+const html=!PN?'':PN==='uni'?recruitTab(ctx(dep)):PN==='arm'?armouryTab(ctx(dep)):PN==='bld'?fleetTab(ctx(dep)):PN==='fac'?factoryTab(ctx(dep)):`<div class="ph">${tr('res')}</div>`+KEYS.map(k=>`<div class="card"><button data-a='${JSON.stringify({type:'upgrade',t:k})}' ${dep&&S.sup>=upC(k)&&S.lv[ME][k]<3?'':'disabled'}><span class="nm">${un(k)}<br><span style="font-weight:400;font-size:12px">${tr('lvl')} ${ROMAN[Math.min(3,S.lv[ME][k])]}${S.lv[ME][k]<3?' → '+ROMAN[S.lv[ME][k]+1]:''}</span></span><span class="pr">${S.lv[ME][k]<3?money(upC(k),LANG):'max'}</span></button><small>${ud(k)}</small></div>`).join('');
 if(sh.dataset.html!==html){sh.innerHTML=html;sh.dataset.html=html}
 info();modMenu();const cx=!$('info').hidden||!$('mod').hidden;
-for(const [b,p] of [['bUni','uni'],['bRes','res'],['bBld','bld'],['bFac','fac']]){$(b).classList.toggle('on',PN===p&&!cx);$(b).disabled=S.ph!=='dep'||SEAT===null}
+for(const [b,p] of [['bUni','uni'],['bRes','res'],['bBld','bld'],['bFac','fac'],['bArm','arm']]){$(b).classList.toggle('on',PN===p&&!cx);$(b).disabled=S.ph!=='dep'||SEAT===null}
 // the four desk keys: states from instruments.js, shown on the table (R.setInstruments) and, in flat mode, in the foot of the tablet
 const oppOn=!(SV&&SV.online&&SV.online[OPP()]===false);
 const SPD=speedKeyState({seat:SEAT,ph:REPLAY?'wait':S.ph,votes:SV?SV.speedVotes||0:0,mine:MYSPD});
@@ -223,17 +241,18 @@ function timer(){const el=$('timer');if(!el)return;const s=TEND===null||S.ph!=='
 // ---------- building menus: click on the own barracks or factory ----------
 let MOD=null;
 function moduleHit(e){if(SEAT===null||!SV)return null;
-for(const name of['barracks','factory']){if(name==='factory'&&!SV.factory)continue;
+for(const name of['barracks','factory','eco']){if((name==='factory'&&!SV.factory)||(name==='eco'&&!SV.eco))continue;
 const m=moduleAt(name,ME),p=[];for(const dx of[-.5,.5])for(const dy of[-.5,.5])for(const z of[0,m.h])p.push(R.projC(m.fx+dx*m.w,m.fy+dy*m.d,z));
 const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);
 if(e.clientX>=Math.min(...xs)&&e.clientX<=Math.max(...xs)&&e.clientY>=Math.min(...ys)&&e.clientY<=Math.max(...ys))return name}return null}
 // The building menus and the unit view are the context view of the tablet (fixed place, no longer a window over the field).
 function openMod(name){MOD=name;S.info=null;S.sel=null;$('mod').dataset.html='';ui()}
 function modMenu(){const el=$('mod');if(S.ph!=='dep'||SEAT===null)MOD=null;if(!MOD){el.hidden=true;setScreen();return}
-const c=ctx(!S.ready[ME]),html=MOD==='factory'?factoryMenu(c):barracksMenu(c);
+const c=ctx(!S.ready[ME]),html=MOD==='factory'?factoryMenu(c):MOD==='eco'?ecoMenu(c):barracksMenu(c);
 if(el.dataset.html!==html){el.innerHTML=html;el.dataset.html=html}el.hidden=false;setScreen()}
 $('ctxBack').onclick=()=>{S.info=null;MOD=null;ui()};
 $('mod').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.t){aim();return ui()}
 if(b.dataset.m){const m=JSON.parse(b.dataset.m);MODSEL=MODSEL.includes(m)?MODSEL.filter(x=>x!==m):[...MODSEL,m]}
 if(b.dataset.a)act(JSON.parse(b.dataset.a));ui()};
 // A tab entry may open the context view: data-u="<unit id>" (vehicle, soldier) or data-mod="barracks|factory".
@@ -243,14 +262,16 @@ if(!b||!(b.dataset.a||b.dataset.s||b.dataset.m)){const o=e.target.closest('[data
 if(b.dataset.s){const s=JSON.parse(b.dataset.s);S.sel=S.sel?.key===s.key?null:s;if(S.sel&&isFlat())PN=null}
 if(b.dataset.m){const m=JSON.parse(b.dataset.m);MODSEL=MODSEL.includes(m)?MODSEL.filter(x=>x!==m):[...MODSEL,m]}
 if(b.dataset.a)act(JSON.parse(b.dataset.a));ui()};
-const ctx=dep=>({L:I18N[LANG],lang:LANG,base:SV?.base||[],field:S.ros[ME]||[],sup:S.sup,dep,sel:S.sel,factory:SV?.factory||null,stock:SV?.stock||{},mods:MODSEL});
+const ctx=dep=>({L:I18N[LANG],lang:LANG,base:SV?.base||[],field:S.ros[ME]||[],sup:S.sup,dep,sel:S.sel,factory:SV?.factory||null,stock:SV?.stock||{},mods:MODSEL,workers:SV?.workers||0,nextIncome:SV?.nextIncome||0,eco:SV?.eco||null,strike:SV?.strike||null});
 let MODSEL=[]; // weapon upgrades chosen for the next production
 // the desk keys on the table: hover, press and click go through the renderer's key picking (R.pickKey, built by the 3D table)
 const keyAt=e=>R.pickKey?R.pickKey(e.clientX,e.clientY):null;
 cv.onmousemove=e=>{[S.mx,S.my]=pos(e);if(R.pickKey){const k=keyAt(e);if(R.keyHover)R.keyHover(k);cv.style.cursor=k&&KEYST[k]!=='locked'?'pointer':''}};
 cv.addEventListener('mousedown',e=>{if(e.button===0&&R.keyPress)R.keyPress(keyAt(e))});
 addEventListener('mouseup',()=>{if(R.keyPress)R.keyPress(null)});
-const units=()=>S.ph==='bat'?S.bat.filter(u=>!u.dead&&!u.home):[...S.ros[0],...S.ros[1]];
+const fieldUnits=()=>S.ph==='bat'?S.bat.filter(u=>!u.dead&&!u.home):[...S.ros[0],...S.ros[1]];
+const yardUnits=()=>SEAT===null?[]:YARD.list();
+const units=()=>S.ph==='dep'?[...fieldUnits(),...yardUnits()]:fieldUnits();
 // vehicles left behind stay on the field as empty hulks
 const hulks=()=>S.ph==='bat'?S.bat.filter(u=>u.abandoned):[];
 function unitAt(e){let best=null,bd=1;
@@ -258,19 +279,24 @@ for(const u of units())for(const z of U[u.t].air?[32,0]:[7]){ // aircraft: body 
 const p=R.projC(u.x,u.y,z),d=Math.hypot(p[0]-e.clientX,p[1]-e.clientY)/Math.max(S.sel&&S.ph==='dep'?5:12,(U[u.t].rad+5)*R.pxPerUnit(u.x,u.y,z));if(d<bd){bd=d;best=u}}return best}
 // A click or tap on the battlefield: show a unit's stats, or deploy the selection from the base.
 function tap(e){const k=keyAt(e);if(k)return keyAct(k); // a key on the table takes the click
-const u=unitAt(e);if(u){MOD=null;modMenu();S.info=u.id;return info()}
+if(S.sel&&S.sel.key==='strike'&&S.ph==='dep'&&SEAT!==null&&!S.ready[ME]){const[x,y]=pos(e);if(x>=0&&x<=W&&y>=0&&y<=H){if(!enemyHalf(x))return msg('enemyHalf');S.sel=null;act({type:'target',x:Math.round(x),y:Math.round(y)});msg('aimed');return ui()}}
+const u=unitAt(e);if(u){MOD=null;modMenu();S.info=u.id;
+// an armed soldier or a crewed machine in the base can be placed right away
+if(u.yard&&!S.ready[ME]){const ok=u.t==='sol'?!!u.w:u.crew.length>=U[u.t].crew;S.sel=ok?{key:(u.t==='sol'?'s':'v')+u.id,t:u.t,w:u.w,id:u.id}:null}return ui()}
 const hit=S.ph==='dep'?moduleHit(e):null;if(hit)return openMod(hit);if(MOD){MOD=null;modMenu()}
-S.info=null;info();
-if(!S.sel||S.ph!=='dep'||SEAT===null||S.ready[ME])return;const[x,y]=pos(e),er=placeErr(x,y);if(er)return msg(er);const at={type:'place',x:Math.round(x),y:Math.round(y)};act(S.sel.w?{...at,w:S.sel.w,n:S.sel.n}:{...at,id:S.sel.id})}
+S.info=null;ui();
+if(!S.sel||S.ph!=='dep'||SEAT===null||S.ready[ME])return;const[x,y]=pos(e),er=placeErr(x,y);if(er)return msg(er);const at={type:'place',x:Math.round(x),y:Math.round(y)};act(S.sel.id!==undefined?{...at,id:S.sel.id}:{...at,w:S.sel.w,n:S.sel.n})}
 cv.onclick=e=>{if(performance.now()>=NOCLICK)tap(e)};
 function info(){const el=$('info'),u=S.info===null?null:units().find(u=>u.id===S.info);if(!u){S.info=null;el.hidden=true;setScreen();return}
 const own=SEAT!==null&&u.team===ME;
 // The enemy's research stays secret until a battle: show what the last one revealed.
 const lv=S.ph==='bat'||own?S.lv:(SV&&SV.replay&&SV.replay.lv)||null;
-const parts=unitInfo(ctx(true),u,{lv:lv?lv[u.team][u.t]:1,battle:S.ph==='bat',own:own&&S.ph==='dep'&&!S.ready[ME],order:own&&S.ph==='bat'&&!REPLAY});
+const parts=unitInfo(ctx(!S.ready[ME]),u,{lv:lv?lv[u.team][u.t]:1,battle:S.ph==='bat',yard:!!u.yard,name:own?SV?.callsigns?.[u.id]:'',own:own&&S.ph==='dep'&&!S.ready[ME],order:own&&S.ph==='bat'&&!REPLAY});
 if(el.children.length!==2)el.innerHTML='<div></div><div></div>';
 parts.forEach((html,i)=>{const c=el.children[i];if(c.dataset.html!==html){c.innerHTML=html;c.dataset.html=html}});el.hidden=false;setScreen()}
-$('info').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=JSON.parse(b.dataset.a);act(a);if(a.type==='sell'||a.type==='recall'){S.info=null;info()}};
+const rename=id=>{const i=$('info').querySelector(`input[data-name="${id}"]`);if(i)act({type:'name',id,name:i.value})};
+$('info').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.n)return rename(JSON.parse(b.dataset.n));const a=JSON.parse(b.dataset.a);act(a);if(a.type==='sell'||a.type==='recall'){S.info=null;info()}};
+$('info').onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.name)rename(Number(e.target.dataset.name))};
 $('helpBtn').onclick=()=>{$('help').hidden=!$('help').hidden};
 // Redo is gone (no button, no Ctrl+Y); Ctrl+Z undoes one step. Esc leaves the context view.
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(k==='escape'){S.info=null;MOD=null;$('langMenu').hidden=true;ui();return}
@@ -292,11 +318,17 @@ $('find').onclick=async()=>{try{const own=S.ph==='lobby'&&SEAT!==null?'?own='+GA
 const WR=[],CR=[],PT=[];let SHK=0,NOCLICK=0;
 const R=createRenderer(cv);
 const ov=document.createElement('canvas');ov.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none';cv.after(ov);const ox=ov.getContext('2d');
+// The target area of the own air strike, drawn onto the field.
+function strikeRing(x,y){ox.beginPath();for(let i=0;i<=40;i++){const a=i/40*6.2832,p=R.projC(x+Math.cos(a)*STRIKE.r,y+Math.sin(a)*STRIKE.r,4);i?ox.lineTo(p[0],p[1]):ox.moveTo(p[0],p[1])}ox.fillStyle='rgba(255,80,40,.18)';ox.fill();ox.strokeStyle='#ff5028';ox.lineWidth=2;ox.stroke()}
 // HP bars over the units (a flat overlay, always readable)
 function bars(L){const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio||1,2);
 if(ov.width!==Math.round(w*d)||ov.height!==Math.round(h*d)){ov.width=Math.round(w*d);ov.height=Math.round(h*d)}
-ox.setTransform(d,0,0,d,0,0);ox.clearRect(0,0,w,h);if(S.ph!=='bat')return;const z=.42*R.cam.zs*R.unitScale; // small life bars, they grow a little with the lens zoom
-for(const u of L){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?44:22),f=Math.max(0,u.hp/u.mh);ox.fillStyle='#111';ox.fillRect(p[0]-14*z,p[1],28*z,5*z);ox.fillStyle=u.team===ME?'#3b82f6':'#ef4444';ox.fillRect(p[0]-14*z,p[1],28*z*f,5*z)}}
+ox.setTransform(d,0,0,d,0,0);ox.clearRect(0,0,w,h);if(S.ph!=='bat'&&S.ph!=='dep')return;
+if(S.ph==='dep'&&SEAT!==null){const set=SV?.strike;if(set&&set.x!==undefined)strikeRing(set.x,set.y);if(S.sel&&S.sel.key==='strike'&&enemyHalf(S.mx)&&S.mx<=W&&S.my>=0&&S.my<=H)strikeRing(S.mx,S.my)}const z=.42*R.cam.zs*R.unitScale;
+ox.font=`bold ${Math.max(9,Math.round(20*z))}px 'Courier New',monospace`;ox.textBaseline='middle'; // small life bars, they grow a little with the lens zoom
+for(const u of L){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?44:22),f=Math.max(0,S.ph==='bat'?u.hp/u.mh:u.hp??1);ox.fillStyle='#111';ox.fillRect(p[0]-14*z,p[1],28*z,5*z);ox.fillStyle=u.team===ME?'#3b82f6':'#ef4444';ox.fillRect(p[0]-14*z,p[1],28*z*f,5*z);
+// research level I-III; the enemy's is only known from battles
+const lv=S.ph==='bat'||u.team===ME?S.lv:SV?.replay?.lv;if(lv&&lv[u.team]){const t=ROMAN[Math.min(3,lv[u.team][u.t])],x=p[0]+14*z+2;ox.lineWidth=3;ox.strokeStyle='#000';ox.strokeText(t,x,p[1]+2.5*z);ox.fillStyle='#fff';ox.fillText(t,x,p[1]+2.5*z)}}}
 function pos(e){return R.pick(e.clientX,e.clientY)||[-1,-1]}
 addEventListener('resize',R.resize);
 cv.addEventListener('wheel',e=>{e.preventDefault();R.zoomAt(e.clientX,e.clientY,e.deltaY<0?1.12:1/1.12)},{passive:false});
@@ -340,6 +372,10 @@ else if(k==='tex'){nz(o,t,.08,'highpass',1300,.35);nz(o,t,.55,'lowpass',800,.75)
 else if(k==='boom'){const m=T||1;nz(o,t,.1,'highpass',1500,.4);nz(o,t,1.2*m,'lowpass',700,.9*m);tn(o,t,1*m,60,18,.85*m);nz(o,t+.08,.5,'lowpass',1800,.35);nz(o,t+.35,.45,'lowpass',500,.45);tn(o,t+.35,.15,600,200,.1,'square');for(let i=0;i<6;i++)nz(o,t+.2+Math.random()*.7,.06,'bandpass',2200+Math.random()*1500,.09,1)}
 else if(k==='die'){const f=1+(Math.random()-.5)*.3;nz(o,t,.14,'bandpass',1000,.16,1.5);const os=AC.createOscillator();os.type='sawtooth';os.frequency.setValueAtTime(210*f,t+.06);os.frequency.exponentialRampToValueAtTime(115*f,t+.72);const ga=AC.createGain();ga.gain.setValueAtTime(.0008,t+.06);ga.gain.linearRampToValueAtTime(.7,t+.14);ga.gain.exponentialRampToValueAtTime(.0008,t+.75);const f1=AC.createBiquadFilter();f1.type='bandpass';f1.frequency.value=730;f1.Q.value=5;const f2=AC.createBiquadFilter();f2.type='bandpass';f2.frequency.value=1090;f2.Q.value=6;const g2=AC.createGain();g2.gain.value=.6;os.connect(f1);os.connect(f2);f1.connect(ga);f2.connect(g2);g2.connect(ga);ga.connect(o);os.start(t+.06);os.stop(t+.78);nz(o,t+.45,.22,'lowpass',320,.4);tn(o,t+.45,.2,90,38,.4)}
 else if(k==='whi'){const Tt=T||1,ts=t+Tt*ART_FA,d=Math.max(.3,Tt*(1-ART_FA)),te=ts+d;const s=AC.createOscillator();s.type='sine';s.frequency.setValueAtTime(1900,ts);s.frequency.exponentialRampToValueAtTime(650,te);const vb=AC.createOscillator(),vgn=AC.createGain();vb.frequency.value=7;vgn.gain.value=18;vb.connect(vgn);vgn.connect(s.frequency);const ga=AC.createGain();ga.gain.setValueAtTime(.0005,ts);ga.gain.exponentialRampToValueAtTime(.32,te-.02);ga.gain.linearRampToValueAtTime(.0005,te);s.connect(ga);ga.connect(o);const ns=AC.createBufferSource();ns.buffer=NB;ns.loop=true;const nf=AC.createBiquadFilter();nf.type='bandpass';nf.Q.value=3;nf.frequency.setValueAtTime(3200,ts);nf.frequency.exponentialRampToValueAtTime(1100,te);const ng=AC.createGain();ng.gain.setValueAtTime(.0005,ts);ng.gain.exponentialRampToValueAtTime(.16,te-.02);ng.gain.linearRampToValueAtTime(.0005,te);ns.connect(nf);nf.connect(ng);ng.connect(o);s.start(ts);vb.start(ts);ns.start(ts);s.stop(te+.02);vb.stop(te+.02);ns.stop(te+.02)}}
+function fanfare(){if(MUTE||!AC||!MG)return;const t=AC.currentTime+.01,lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;lp.connect(MG);
+for(const[at,f,d]of[[0,523,.11],[.13,659,.11],[.26,784,.34]]){for(const[m,v]of[[1,.2],[2,.07]]){const o=AC.createOscillator(),ga=AC.createGain();o.type='sawtooth';o.frequency.value=f*m;ga.gain.setValueAtTime(.0008,t+at);ga.gain.linearRampToValueAtTime(v,t+at+.02);ga.gain.setValueAtTime(v,t+at+d*.75);ga.gain.exponentialRampToValueAtTime(.0008,t+at+d);o.connect(ga);ga.connect(lp);o.start(t+at);o.stop(t+at+d+.02)}}}
+function drumroll(){if(MUTE||!AC||!MG)return;const t=AC.currentTime+.01;for(let i=0;i<20;i++){const at=t+i*.032;nz(MG,at,.05,'highpass',1800,.1+i*.011);tn(MG,at,.03,230,170,.05)}
+nz(MG,t+.68,.22,'highpass',1400,.6);tn(MG,t+.68,.16,240,120,.3)}
 addEventListener('pointerdown',()=>{if(!MUTE)au()});
 $('sn').onclick=()=>{MUTE=!MUTE;ui();if(!MUTE)au()};
 
@@ -352,14 +388,14 @@ function mkCp(u){const lh=u.lh,fd=(lh?Math.atan2(u.y-lh.y,u.x-lh.x):Math.random(
 // the renderer sizes itself on creation
 // wide: a tab stays open (only another tab replaces it); flat: tapping the open tab folds it away to free the field. A tab click also leaves the context view.
 const tgP=m=>{S.info=null;MOD=null;PN=isFlat()&&PN===m?null:m;ui()};
-$('bUni').onclick=()=>tgP('uni');$('bBld').onclick=()=>tgP('bld');$('bRes').onclick=()=>tgP('res');$('bFac').onclick=()=>tgP('fac');
+$('bUni').onclick=()=>tgP('uni');$('bArm').onclick=()=>tgP('arm');$('bBld').onclick=()=>tgP('bld');$('bRes').onclick=()=>tgP('res');$('bFac').onclick=()=>tgP('fac');
 applyLang();
 boot().catch(err=>{console.error(err);msg('disc')});
 setInterval(()=>{if(document.hidden)advance();timer();if(S.ph==='bat')ui()},500); // the battle screen shows the running time and unit counts
 // For the browser test (test/e2e.mjs).
-window.hexfront={get banners(){return BLOG},get state(){return S},get view(){return SV},get seat(){return SEAT},screen(x,y){return R.projC(x,y)},camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py}),
+window.hexfront={get yard(){return yardUnits()},get banners(){return BLOG},get state(){return S},get view(){return SV},get seat(){return SEAT},screen(x,y){return R.projC(x,y)},camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py}),
 // a desk key: its state (locked|armed|down|waiting|both|pressed|active) and, in the 3D table, its screen rectangle (R.keyScreen)
 key:(name='ready')=>({state:KEYST[name],screen:R.keyScreen?R.keyScreen(name):null,flat:isFlat()}),keys:()=>({...KEYST})};
 let LT=performance.now();
-(function loop(){advance();const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;try{const Lu=units(),iu=S.info===null?null:Lu.find(u=>u.id===S.info),show=S.ph==='dep'&&S.sel&&SEAT!==null&&!S.ready[ME]&&ownHalf(S.mx)&&S.my>=0&&S.my<=H;
-R.frame({S,ME,L:[...Lu,...hulks()],CR,WR,CP,PT,dt,shk:SHK,ring:iu?{x:iu.x,y:iu.y,r:statsOf(iu.t,iu.w).r}:null,ghost:show?{t:S.sel.t,w:S.sel.w,x:S.mx,y:S.my,team:ME}:null});bars(Lu);if(S.info!==null)info()}catch(err){console.error(err)}SHK=SHK>.2?SHK*.86:0;requestAnimationFrame(loop)})();
+(function loop(){advance();const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;try{const Lu=units(),iu=S.info===null?null:Lu.find(u=>u.id===S.info),show=S.ph==='dep'&&S.sel&&S.sel.key!=='strike'&&SEAT!==null&&!S.ready[ME]&&ownHalf(S.mx)&&S.my>=0&&S.my<=H;
+YARD.step(dt,now);R.frame({S,ME,L:[...fieldUnits(),...yardUnits(),...hulks()],CR,WR,CP,PT,dt,shk:SHK,ring:iu&&!iu.yard?{x:iu.x,y:iu.y,r:statsOf(iu.t,iu.w).r}:null,ghost:show?{t:S.sel.t,w:S.sel.w,x:S.mx,y:S.my,team:ME}:null});bars(fieldUnits());if(S.info!==null)info()}catch(err){console.error(err)}SHK=SHK>.2?SHK*.86:0;requestAnimationFrame(loop)})();

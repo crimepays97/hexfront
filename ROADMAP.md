@@ -49,6 +49,22 @@ Stand: 12.12.2026. Spiel „Hexfront“ (Auto-Battler für zwei Spieler), Cloudf
 - [x] Basis aufgeräumt: nur eine Kaserne, gekaufte Gebäude kommen dazu.
 - [x] Frontlinie 25 % breiter (Feld 2400 × 1688).
 - [x] Gebäude als große Module hinter der Basis; Kaserne und Waffenfabrik werden per Klick bedient.
+- [x] Panzergranaten treffen Panzer 2,5-fach; Forschung endet bei Stufe III, Stufe neben der Lebensleiste.
+- [x] Soldaten marschieren aus der Kaserne in den Hof, lassen sich anklicken, benennen und einzeln ausrüsten; Bewaffnen/Besetzen führt direkt zum Platzieren.
+- [x] Ein Waffenlager für gekaufte und produzierte Waffen; Trompete bzw. Trommelwirbel beim Rekrutieren.
+- [x] Balance: AK-47 50.000 USD (Fabrik 15.000), M-16 100.000 USD (Fabrik 30.000), Fabrik 30 Waffen je Stufe, höchstens Stufe 3.
+
+## Ausbaustufe Wirtschaft und Taktik
+
+- [x] Knappere Wirtschaft: 1 Mio. USD Start; Einkommen 750.000 USD, jede Runde 250.000 USD mehr; Waffenfabrik 1,5 Mio. USD.
+- [x] Arbeiter: im Menü „Rekrutieren“ (früher „Infanterie“) anwerben, bringen jede Runde Geld. Dort gibt es nur Arbeiter und Soldaten.
+- [x] Waffenfabrik kostet 25.000 USD Betriebskosten pro Runde.
+- [x] Knopf „Alle bewaffnen“: verteilt die Waffen aus dem Lager auf unbewaffnete Soldaten.
+- [x] Schrotflinte: ihr Träger läuft schneller, hat weniger HP und tötet Soldaten auf kurze Distanz sofort.
+- [x] Minigun-Panzer: schnell, stark gegen Infanterie und schwach gepanzerte Fahrzeuge, schwach gegen Panzerung.
+- [x] Artillerie: 20 % niedrigere Feuerrate.
+- [x] Powerup Luftschlag: 500.000 USD in der Kaserne, Zielbereich auf der Gegnerseite, schlägt in den ersten 5 Sekunden ein, verheerend gegen Ungepanzertes.
+- [x] Wirtschaftsgebäude mit Skill-Trees (Geld, Produktion, Taktik), zunächst als Platzhalter mit Beispielideen.
 
 ## Offen
 

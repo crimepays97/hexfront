@@ -94,12 +94,14 @@ export function drawSegments(ctx, w, h, value, opts = {}) {
     ctx.fillRect(x + lw / 2 - t / 2, y - dh * 0.07, t, dh * 1.14);
     x += cw * 1.15;
   }
-  const chars = isOff ? ['', '', '', '', '', '', '', ''] : digits.replace(/\./g, '').split('');
+  const all = isOff ? [] : digits.replace(/\./g, '').split('');
+  const lead = isOff ? 8 : Math.min(7, all.findIndex((d) => d !== '0')); // leading zeros stay dark: only the unlit segment grid hints at them
+  const chars = isOff ? ['', '', '', '', '', '', '', ''] : all.map((d, i) => (i < lead ? '' : d));
   chars.forEach((c, i) => {
     drawChar(ctx, c, x, y, cw - gap, dh, on, off);
     x += cw;
-    if (i === 1 || i === 4) { // grouping dot after the millions and after the thousands
-      ctx.fillStyle = isOff ? off : on;
+    if (i === 1 || i === 4) { // grouping dot after the millions and after the thousands, dark while the digits before it are blank
+      ctx.fillStyle = isOff || i < lead ? off : on;
       ctx.beginPath();
       ctx.arc(x - gap * 0.2, y + dh - cw * 0.08, Math.max(2, cw * 0.08), 0, Math.PI * 2);
       ctx.fill();

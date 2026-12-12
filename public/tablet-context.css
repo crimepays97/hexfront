@@ -27,3 +27,21 @@
 #mod .card button{border:0;border-left:3px solid transparent;min-height:0}
 #mod button:disabled{opacity:.38;cursor:default}
 #mod button.sel{background:rgba(60,220,255,.25);color:#bff3ff}
+
+/* Wirtschaftsgebaeude: drei Spalten Faehigkeiten (noch Platzhalter, ohne Wirkung) */
+#mod .eco3{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px}
+#mod .eco3 .col{display:flex;flex-direction:column;gap:4px;min-width:0}
+#mod .eco3 .sk{display:flex;flex-direction:column;gap:1px;border-left:3px solid #2a9fb8;padding:1px 6px;opacity:.7}
+#mod .eco3 .sk b{font:700 13px/1.2 'Courier New',ui-monospace,monospace;color:#bff3ff}
+#mod .eco3 .sk small{font:11px/1.2 'Courier New',ui-monospace,monospace;color:#2a9fb8}
+#mod .tr{grid-column:1/-1}
+#mod .tr .ln button{padding:3px 4px}
+#mod .tr .nmc b{font-size:13px;color:#bff3ff}
+#mod .tr .nmc small{font-size:11px;color:#2a9fb8}
+#mod .tr{min-height:30px;padding:1px 0 2px}
+#mod .tr.f2{grid-template-columns:minmax(0,1fr) auto}
+#mod .tr.f2 .ln button{flex:none;min-width:38px}
+#mod .row b{flex:1 1 auto}
+#mod .tr{min-height:26px;padding:0 0 1px}
+#mod .row button,#mod .tr button{min-height:24px;padding-top:2px;padding-bottom:2px}
+#mod .tr.f2{min-height:24px}

@@ -16,18 +16,23 @@ const ASS = 237.5;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 280, s: 55, cd: 0.7, rad: 8 },
-  kol: { c: 500000, hp: 700, d: 60, r: 600, s: 30, cd: 2.4, rad: 14, noAir: 1, armor: 1, crew: 3 },
-  mor: { c: 400000, hp: 450, d: 90, r: 1000, s: 0, rs: 18, cd: 3.2, rad: 13, sp: 55, spl: 125, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
+  kol: { c: 500000, hp: 700, d: 60, vsTank: 2.5, r: 600, s: 30, cd: 2.4, rad: 14, noAir: 1, armor: 1, crew: 3 },
+  mor: { c: 400000, hp: 450, d: 90, r: 1000, s: 0, rs: 18, cd: 4, rad: 13, sp: 55, spl: 125, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   dro: { c: 1000000, hp: 210, d: 10, r: 320, s: 110, cd: 0.5, rad: 7, air: 1, crew: 2 },
-  flak: { c: 300000, hp: 120, d: 22, r: 400, s: 30, cd: 0.8, rad: 9, aa: 1, armor: 1, crew: 2 },
+  flak: { c: 300000, hp: 120, d: 22, r: 400, s: 30, cd: 0.8, rad: 9, aa: 1, armor: 1, light: 1, crew: 2 },
+  // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
+  mini: { c: 400000, hp: 300, d: 5, r: 320, s: 75, cd: 0.08, spread: 0.07, rad: 12, noAir: 1, armor: 1, light: 1, ap: 0.03, apLight: 0.8, crew: 2 },
   mg: { c: 50000, hp: 500, d: 14, r: 380, s: 0, rs: 18, cd: 0.12, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
 };
 
 /** Infantry weapons; they replace damage, range and reload time of "sol".
  *  c = price in the shop, make = cost of producing one in the own factory. */
 export const WEAPONS = {
-  ak: { c: 50000, make: 10000, d: 13, r: 260, cd: 0.7, spread: 0.085 },
-  m16: { c: 200000, make: 40000, d: 12.1, r: 320, cd: 0.65, spread: 0.05 },
+  // AK: cheap and hard hitting, but scatters at long range. M-16: dearer, accurate and further.
+  ak: { c: 50000, make: 15000, d: 15, r: 300, cd: 0.7, spread: 0.09 },
+  m16: { c: 100000, make: 30000, d: 11, r: 340, cd: 0.65, spread: 0.05 },
+  // Shotgun: its carrier runs faster and has less HP; up close one hit kills any soldier.
+  sg: { c: 60000, make: 18000, d: 25, r: 90, cd: 1.2, spread: 0, s: 88, hp: 65, lethal: 1 },
 };
 /** Upgrades that can be ordered for factory weapons; c is added to the production cost of each one. */
 export const MODS = { scope: { c: 5000 }, rapid: { c: 5000 }, ap: { c: 10000 } };
@@ -55,6 +60,8 @@ function weaponStats(kit) {
   if (k.mods.includes("ap")) w.ap = 0.5;
   return w;
 }
+/** Air strike: bombs spread over a circle, a few seconds after the battle starts. */
+export const STRIKE = { r: 200, splash: 90, dmg: 300, bombs: 16, from: 1, to: 2, armor: 0.1, light: 0.3 };
 /** Damage factor against armored targets. */
 export const AP = { sol: 0.1, mg: 0.05 };
 /** Below this share of its HP a vehicle catches fire. */
@@ -120,15 +127,37 @@ const mul = (b, team, k) => 1 + 0.35 * (b.lv[team][k] - 1);
  * cmds: players' orders during the battle, [{ tick, team, id, c: "retreat" | "evac" }] sorted by tick.
  * Crews are always unarmed: once out of their machine they only run for the base.
  */
-export function createBattle(ros, lv, seed, cmds = []) {
+export function createBattle(ros, lv, seed, cmds = [], strikes = []) {
   const b = { lv, rng: mulberry32(seed), t: 0, tick: 0, cmds: [...cmds], next: 0, over: false, units: [], shells: [], bullets: [] };
   b.units = [...ros[0], ...ros[1]].map((r) => simUnit(b, r, b.rng() * 0.5));
+  // The bombs of an air strike fall in a spiral that covers the whole target circle.
+  b.bombs = strikes.flatMap((s) =>
+    Array.from({ length: STRIKE.bombs }, (_, i) => {
+      const rr = STRIKE.r * Math.sqrt((i + 0.5) / STRIKE.bombs);
+      return {
+        tick: Math.round((STRIKE.from + ((STRIKE.to - STRIKE.from) * i) / STRIKE.bombs) / DT),
+        team: s.team, x: s.x + dcos(i * 2.4) * rr, y: s.y + dsin(i * 2.4) * rr,
+      };
+    }),
+  ).sort((p, q) => p.tick - q.tick);
+  b.bomb = 0;
   checkEnd(b);
   return b;
 }
 
+/** One bomb of an air strike: devastating for everything without armor. */
+function explodeBomb(b, s, ev) {
+  ev.push({ k: "impact", x: s.x, y: s.y, air: 1 });
+  for (const o of b.units) {
+    if (o.team === s.team || o.dead || o.home || len(o.x - s.x, o.y - s.y) > STRIKE.splash) continue;
+    const t = UNITS[o.t];
+    o.hp -= STRIKE.dmg * (t.armor ? (t.light ? STRIKE.light : STRIKE.armor) : 1);
+    o.lh = { x: s.x, y: s.y };
+  }
+}
+
 function simUnit(b, r, cd) {
-  const mh = UNITS[r.t].hp * mul(b, r.team, r.t);
+  const mh = statsOf(r.t, r.w).hp * mul(b, r.team, r.t);
   return {
     id: r.id, t: r.t, team: r.team, x: r.x, y: r.y, w: r.w, hp: mh * (r.hp ?? 1), mh, cd,
     ret: r.ret || 0, crew: r.crew ? r.crew.map((c) => ({ ...c })) : [], dead: false, home: false, flee: false,
@@ -226,7 +255,7 @@ function fire(b, u, e, dist, ev) {
     u.rc = 1;
     b.shells.push({ x0: mx, y0: my, z0: (8 + Lb * dsin(ART_EL)) * Q, x1: tx, y1: ty, t: 0, T, dm, team: u.team });
     ev.push({ k: "mortar", u, x: mx, y: my, x1: tx, y1: ty, T });
-  } else if (u.t === "sol" || u.t === "kol" || u.t === "mg") {
+  } else if (u.t === "sol" || u.t === "kol" || u.t === "mg" || u.t === "mini") {
     const tk = u.t === "kol";
     const BS = tk ? 1000 : 1406;
     let ft = dist / BS;
@@ -237,14 +266,14 @@ function fire(b, u, e, dist, ev) {
       ty = e.y + (e.vy || 0) * ft;
       ft = len(tx - u.x, ty - u.y) / BS;
     }
-    const an = datan2(ty - u.y, tx - u.x) + (b.rng() - 0.5) * (tk ? 0.03 : d.spread || 0.1);
+    const an = datan2(ty - u.y, tx - u.x) + (b.rng() - 0.5) * (tk ? 0.03 : (d.spread ?? 0.1));
     const ml = Math.min(tk ? 40 : 10, dist * 0.5);
     const mx = u.x + dcos(an) * ml;
     const my = u.y + dsin(an) * ml;
     b.bullets.push({
       x: mx, y: my, px: mx, py: my, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, dm,
       l: (d.r * 1.25) / BS, z: tk ? 11 : 7, vz: tk ? (6 - 11) / ft + (TANK_G * ft) / 2 : 0,
-      big: tk, ng: !!d.noAir, ap: d.ap ?? AP[u.t] ?? 1, tl: (tk ? 22 : 12.6) / BS,
+      big: tk, vt: d.vsTank, la: d.apLight, kill: d.lethal, ng: !!d.noAir, ap: d.ap ?? AP[u.t] ?? 1, tl: (tk ? 22 : 12.6) / BS,
     });
     ev.push({ k: "muzzle", x: mx, y: my, big: tk, team: u.team });
   } else {
@@ -303,6 +332,7 @@ export function stepBattle(b, ev) {
   b.t += dt;
   b.tick++;
   while (b.next < b.cmds.length && b.cmds[b.next].tick <= b.tick) command(b, b.cmds[b.next++], ev);
+  while (b.bomb < b.bombs.length && b.bombs[b.bomb].tick <= b.tick) explodeBomb(b, b.bombs[b.bomb++], ev);
   for (const u of b.units) {
     if (u.dead || u.home) continue;
     const d = statsOf(u.t, u.w);
@@ -429,7 +459,8 @@ function moveBullets(b, dt, ev) {
       const hx = s.px + sx * q;
       const hy = s.py + sy * q;
       if ((o.x - hx) * (o.x - hx) + (o.y - hy) * (o.y - hy) > rr * rr) continue;
-      hurt(o, s.dm, s.ap);
+      if (s.kill && o.t === "sol") o.hp = 0; // a shotgun up close
+      else hurt(o, o.t === "kol" ? s.dm * (s.vt ?? 1) : s.dm, (UNITS[o.t].light && s.la) || s.ap); // tank shells are made to kill tanks
       o.lh = { x: o.x - s.vx, y: o.y - s.vy };
       s.l = -1;
       ev.push({ k: "hit", x: hx, y: hy, big: s.big, team: s.team });

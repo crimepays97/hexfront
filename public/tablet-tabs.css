@@ -47,7 +47,7 @@
 #tablet .li .pr{font:700 var(--fs-2)/1.2 'Courier New',ui-monospace,monospace;color:var(--t-hi);border:1px solid var(--t-line);background:var(--t-pill);padding:1px 8px}
 
 /* Infanterie Aufstellen: je Zeile Name+Preis | Kaufen | Hof (Anzahl, aufs Feld, Trupp, verkaufen) */
-#tablet .tr{display:grid;grid-template-columns:70px 104px minmax(0,1fr);gap:6px;align-items:center;border-bottom:1px solid var(--t-line-dim);padding:2px 0 3px;min-height:36px;gap:4px 4px}
+#tablet .tr{display:grid;grid-template-columns:90px 136px minmax(0,1fr);gap:6px;align-items:center;border-bottom:1px solid var(--t-line-dim);padding:2px 0 3px;min-height:36px;gap:4px 4px}
 #tablet .tr.th{min-height:0;border-bottom:0;padding:0}
 #tablet #shop .tr.th .ph{grid-column:auto}
 #tablet .nmc{display:flex;flex-direction:column;min-width:0}
@@ -84,3 +84,10 @@
 #tablet.flat .nmc{grid-column:1/-1;flex-direction:row;align-items:baseline;gap:8px}
 #tablet.flat .nmc small{font-size:var(--fs-3)}
 #tablet.flat .rail .dim{align-self:center}
+
+/* Forschung: Karten schrumpfen mit der Spalte (sonst schiebt der Kurztext die zweite Spalte aus dem Bild) */
+#tablet #shop.open>.card{min-width:0;overflow:hidden}
+#tablet #shop.open>.card button{min-width:0}
+#tablet #shop.open>.card .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tablet .nmc b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tablet #shop.open>.card .pr{white-space:nowrap;flex:none}

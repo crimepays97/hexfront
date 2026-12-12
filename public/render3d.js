@@ -329,15 +329,17 @@ export function createRenderer(cv) {
   let basesG = null, baseSpins = [];
   let seat = 0;
   let factories = [0, 0];
-  function setBuildings(levels) {
-    if (levels.join() === factories.join()) return;
+  let ecos = [false, false];
+  function setBuildings(levels, eco) {
+    if (levels.join() === factories.join() && eco.join() === ecos.join()) return;
     factories = [...levels];
+    ecos = [...eco];
     setSeat(seat);
   }
   function setSeat(me) {
     seat = me;
     if (basesG) ZG.remove(basesG);
-    const b = buildBases(me, factories);
+    const b = buildBases(me, factories, ecos);
     basesG = b.root; baseSpins = b.spins;
     ZG.add(basesG);
     paintGround(gctx, bgInfo.canvas, me);
@@ -766,6 +768,7 @@ export function createRenderer(cv) {
         if (!e || e.en !== en || e.k !== kind) { if (e) dyn.remove(e.group); e = buildUnit(u.t, en, false, u.t !== 'sol' || !!u.w); e.en = en; e.k = kind; dyn.add(e.group); e.group.scale.setScalar(USC); unitMap.set(u, e); }
         seen.add(u);
         u.ang = u.a !== undefined ? u.a : u.team === 1 ? Math.PI : 0;
+        e.group.scale.setScalar(u.yard ? USC * (u.t === 'sol' ? 2.4 : 1.6) : USC); // the base is drawn larger, to see and click who is there
         e.group.position.copy(f2w(u.x, u.y)); e.group.rotation.y = -u.ang;
         poseUnit(e, u, t);
         // a helicopter comes down when its crew has to get out
