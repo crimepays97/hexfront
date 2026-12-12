@@ -224,7 +224,7 @@ $('sp').hidden=!REPLAY;$('sp').textContent=tr('sp')+' ×'+(LIVE?1:S.spd);$('sp')
 $('skip').hidden=S.ph!=='bat';$('rep').hidden=!((S.ph==='dep'||S.ph==='over')&&SV&&SV.replay);
 $('find').hidden=!(S.ph==='lobby'||S.ph==='over'||SEAT===null);
 const alive=t=>S.bat.filter(u=>u.team===t&&!u.dead&&!u.home).length;
-tabUpdate({lang:LANG,screen:screenId(),ph:S.ph,seat:SEAT,me:ME,spect:SEAT===null&&!!SV,names:[nameOf(0),nameOf(1)],hp:S.hp,rnd:S.rnd,off:!!off,ready:!!S.ready[ME],oppReady:!!S.ready[OPP()],won:!!SV&&SV.winner===ME,flat:isFlat(),mute:MUTE,inviteUrl:location.href,keys:KEYST,speedLabel:SPD.label,speedVotes:SPD.votes,speedOn:SPD.state==='active',replay:REPLAY,finClosed:FINX,bat:{t:B?B.t:0,max:MAX_SECONDS,alive:[alive(0),alive(1)]}});
+tabUpdate({lang:LANG,screen:screenId(),ph:S.ph,seat:SEAT,me:ME,spect:SEAT===null&&!!SV,names:[nameOf(0),nameOf(1)],hp:S.hp,workers:SV?.workers||[0,0],rnd:S.rnd,off:!!off,ready:!!S.ready[ME],oppReady:!!S.ready[OPP()],won:!!SV&&SV.winner===ME,flat:isFlat(),mute:MUTE,inviteUrl:location.href,keys:KEYST,speedLabel:SPD.label,speedVotes:SPD.votes,speedOn:SPD.state==='active',replay:REPLAY,finClosed:FINX,bat:{t:B?B.t:0,max:MAX_SECONDS,alive:[alive(0),alive(1)]}});
 moneyCv();finUi()}
 // which screen the tablet shows: the name prompt first, then a context view if one is open, else the phase decides
 function screenId(){if(GATE)return'gate';if(!$('info').hidden||!$('mod').hidden)return'ctx';if(!SV)return'lobby';if(SEAT===null)return'spect';return{lobby:'lobby',dep:'dep',bat:'battle',wait:'wait',over:'over'}[S.ph]||'dep'}
@@ -264,7 +264,7 @@ if(!b||!(b.dataset.a||b.dataset.s||b.dataset.m)){const o=e.target.closest('[data
 if(b.dataset.s){const s=JSON.parse(b.dataset.s);S.sel=S.sel?.key===s.key?null:s;if(S.sel&&isFlat())PN=null}
 if(b.dataset.m){const m=JSON.parse(b.dataset.m);MODSEL=MODSEL.includes(m)?MODSEL.filter(x=>x!==m):[...MODSEL,m]}
 if(b.dataset.a)act(JSON.parse(b.dataset.a));ui()};
-const ctx=dep=>({L:I18N[LANG],lang:LANG,base:SV?.base||[],field:S.ros[ME]||[],sup:S.sup,dep,sel:S.sel,factory:SV?.factory||null,stock:SV?.stock||{},mods:MODSEL,workers:SV?.workers||0,nextIncome:SV?.nextIncome||0,eco:SV?.eco||null,strike:SV?.strike||null});
+const ctx=dep=>({L:I18N[LANG],lang:LANG,base:SV?.base||[],field:S.ros[ME]||[],sup:S.sup,dep,sel:S.sel,factory:SV?.factory||null,stock:SV?.stock||{},mods:MODSEL,workers:SV?.workers?.[ME]||0,nextIncome:SV?.nextIncome||0,eco:SV?.eco||null,strike:SV?.strike||null});
 let MODSEL=[]; // weapon upgrades chosen for the next production
 // the desk keys on the table: hover, press and click go through the renderer's key picking (R.pickKey, built by the 3D table)
 const keyAt=e=>R.pickKey?R.pickKey(e.clientX,e.clientY):null;
@@ -400,4 +400,4 @@ window.hexfront={get yard(){return yardUnits()},get banners(){return BLOG},get s
 key:(name='ready')=>({state:KEYST[name],screen:R.keyScreen?R.keyScreen(name):null,flat:isFlat()}),keys:()=>({...KEYST})};
 let LT=performance.now();
 (function loop(){advance();const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;try{const Lu=units(),iu=S.info===null?null:Lu.find(u=>u.id===S.info),show=S.ph==='dep'&&S.sel&&S.sel.key!=='strike'&&SEAT!==null&&!S.ready[ME]&&ownHalf(S.mx)&&S.my>=0&&S.my<=H;
-YARD.step(dt,now);R.frame({S,ME,workers:SEAT===null?0:SV?.workers||0,L:[...fieldUnits(),...yardUnits(),...hulks()],CR,WR,CP,PT,dt,shk:SHK,ring:iu&&!iu.yard?{x:iu.x,y:iu.y,r:statsOf(iu.t,iu.w).r}:null,ghost:show?{t:S.sel.t,w:S.sel.w,x:S.mx,y:S.my,team:ME}:null});bars(fieldUnits());if(S.info!==null)info()}catch(err){console.error(err)}SHK=SHK>.2?SHK*.86:0;requestAnimationFrame(loop)})();
+YARD.step(dt,now);R.frame({S,ME,workers:SV?.workers||[0,0],L:[...fieldUnits(),...yardUnits(),...hulks()],CR,WR,CP,PT,dt,shk:SHK,ring:iu&&!iu.yard?{x:iu.x,y:iu.y,r:statsOf(iu.t,iu.w).r}:null,ghost:show?{t:S.sel.t,w:S.sel.w,x:S.mx,y:S.my,team:ME}:null});bars(fieldUnits());if(S.info!==null)info()}catch(err){console.error(err)}SHK=SHK>.2?SHK*.86:0;requestAnimationFrame(loop)})();

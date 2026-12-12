@@ -80,7 +80,7 @@ for (const l of Object.keys(TEXT)) {
 const GUN = { ak: 'AK-47', m16: 'M-16' };
 // must match src/game/rules.ts (the server decides; these only label the buttons)
 const FACTORY = { cost: 1_500_000, upgrade: 750_000, max: 3, capacity: (level) => 30 * level, upkeep: 25_000 };
-const WORKER = { cost: 100_000, pay: 30_000, max: 30 };
+const WORKER = { cost: 100_000, pay: 30_000, max: 50 };
 const ECO_COST = 500_000;
 const STRIKE_COST = 500_000;
 const nameOfGun = (L, base) => GUN[base] || L[base];

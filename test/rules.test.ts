@@ -306,6 +306,9 @@ describe("rules", () => {
   it("pays a growing income, wages of workers and the running costs of the factory", () => {
     let g = run(rich(), 0, { type: "hire", n: 2 }, { type: "factory" });
     expect([g.sup[0], g.workers[0]]).toEqual([10_000_000 - 200_000 - 1_500_000, 2]);
+    expect(view(g, 1).workers).toEqual([2, 0]); // the enemy sees them at once
+    const full = run(rich(), 0, ...Array<Action>(5).fill({ type: "hire", n: 10 }));
+    expect(err(() => run(full, 0, { type: "hire", n: 1 }))).toBe("full");
     g = run(run(ready(deploy(deploy(g, 0, 1), 1, 1)), 0, { type: "done", rnd: 1 }), 1, { type: "done", rnd: 1 });
     expect(g.last?.inc).toEqual([income(1) + 60_000 - 25_000, income(1)]);
     expect([income(1), income(2)]).toEqual([750_000, 1_000_000]);

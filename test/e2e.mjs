@@ -367,7 +367,9 @@ try {
   await order(sa, "bArm", { type: "weapons", w: "sg", n: 1 });
   await order(sa, "bArm", { type: "armAll" });
   assert.equal((await state(sa)).base.filter((u) => u.w === "sg").length, 1);
-  assert.equal((await state(sa)).workers, 1);
+  assert.equal((await state(sa)).workers[0], 1);
+  await until(sb, () => window.hexfront.view.workers[0] === 1);
+  assert.match(await text(sb, "#top"), /Arbeiter 1/);
   await sa.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/strike.png" : "test-results/strike.png" });
   await order(sb, "bFac", { type: "eco" });
   await clickAt(sb, 2400 + 260, 844 - 700); // the own economy building, seat 1
