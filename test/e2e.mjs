@@ -10,6 +10,8 @@ const errors = [];
 async function open(label, url, name, options = {}) {
   const context = await browser.newContext({ locale: "de-DE", viewport: { width: 1100, height: 900 }, ...options });
   if (name) await context.addInitScript((n) => { localStorage.setItem("wf_name", n); localStorage.setItem("wf_look", "0"); }, name);
+  // `wrangler dev` reloads (and drops every WebSocket, close 1006) whenever a file under src/ or public/ changes: count the drops to name that cause.
+  await context.addInitScript(() => { window.__wsDrops = 0; const W = window.WebSocket; window.WebSocket = function (u, p) { const w = new W(u, p); w.addEventListener("close", () => window.__wsDrops++); return w; }; Object.assign(window.WebSocket, W); window.WebSocket.prototype = W.prototype; });
   const page = await context.newPage();
   page.on("console", (m) => m.type() === "error" && errors.push(`${label}: ${m.text()}`));
   page.on("pageerror", (e) => errors.push(`${label}: ${e.message}`));
@@ -17,7 +19,23 @@ async function open(label, url, name, options = {}) {
   return page;
 }
 
-const until = (page, fn, arg) => page.waitForFunction(fn, arg, { timeout: 90_000 });
+// From round 2 on, the income overview appears after the round band and must be clicked away before anything else is clicked.
+async function dismissIncome(page) {
+  try {
+    await page.waitForFunction(() => !window.hexfront?.income || !window.hexfront.income.pending || window.hexfront.income.open, null, { timeout: 15_000 });
+    if (await page.evaluate(() => !!window.hexfront?.income?.open)) {
+      await page.click("#incOk");
+      await page.waitForFunction(() => !window.hexfront.income.pending, null, { timeout: 5_000 });
+    }
+  } catch (e) {
+    if (!/closed|Target/.test(String(e))) throw e;
+  }
+}
+const until = async (page, fn, arg) => {
+  const r = await page.waitForFunction(fn, arg, { timeout: 90_000 });
+  await dismissIncome(page);
+  return r;
+};
 const phase = (page, ph) => until(page, (p) => window.hexfront?.state.ph === p, ph);
 // The renderer adds the facing `ang` to units; it is not part of the server state.
 const state = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.hexfront.view, (k, v) => (k === "ang" ? undefined : v))));
@@ -29,13 +47,14 @@ const tab = async (page, id) => {
 const money = (page) => page.evaluate(() => window.hexfront.view.sup);
 const inField = (page) => page.evaluate(() => window.hexfront.view.ros[window.hexfront.seat].length);
 /** Clicks a button that sends an action and waits for the answer. */
-const CATS = { recruit: "uni:sol", hire: "uni:wrk", weapons: "arm:buy", arm: "arm:stock", armAll: "arm:stock" }; // the category (left list) that shows the button
 async function order(page, tabId, action) {
   await tab(page, tabId);
-  const cat = CATS[action.type];
-  if (cat && !(await page.locator(`[data-cat="${cat}"].on`).count())) await page.click(`[data-cat="${cat}"]`);
+  if (tabId === "bFac" && action.type === "eco" && !(await page.locator('[data-cat="fac:eco"].on').count())) await page.click('[data-cat="fac:eco"]');
+  if (action.n > 1 && (await page.locator(`[data-qty="${action.n}"]`).count())) await page.click(`[data-qty="${action.n}"]`); // quantity picker x1/x5/x10: the buttons send n = quantity
   const before = JSON.stringify(await state(page));
-  await page.click(`#shop [data-a='${JSON.stringify(action)}']`);
+  // Buying weapons straight into the stock has no button any more (the cards buy a ready soldier); the server action stays.
+  if (action.type === "weapons") await page.evaluate((a) => window.hexfront.send(a), action);
+  else await page.click(`#shop [data-a='${JSON.stringify(action)}']`);
   await until(page, (s) => JSON.stringify(window.hexfront.view, (k, v) => (k === "ang" ? undefined : v)) !== s, before);
 }
 /** The desk keys are real buttons in the console (bottom left): #kReady #kSpeed #kUndo #kNew. A DOM click, independent of what lies over them. */
@@ -56,15 +75,15 @@ async function clickField(page, x, y) {
   try {
     await page.waitForFunction((n) => window.hexfront.view.ros[window.hexfront.seat].length > n, before, { timeout: 15_000 });
   } catch (e) {
-    const why = await page.evaluate(([a, b]) => ({ on: (() => { const c = []; for (let e = document.elementFromPoint(a, b); e && e !== document.body; e = e.parentElement) c.push(e.tagName + (e.id ? "#" + e.id : "") + (e.className ? "." + e.className : "")); return c.join("<") + " " + document.elementFromPoint(a, b)?.textContent.slice(0, 40); })(), msg: document.querySelector("#msg").textContent, info: document.querySelector("#uholo").hidden ? "" : document.querySelector("#uholo").textContent.slice(0, 40), sel: window.hexfront.state.sel, money: window.hexfront.view.sup, round: window.hexfront.view.rnd }), [cx, cy]);
+    const why = await page.evaluate(([a, b]) => ({ on: (() => { const c = []; for (let e = document.elementFromPoint(a, b); e && e !== document.body; e = e.parentElement) c.push(e.tagName + (e.id ? "#" + e.id : "") + (e.className ? "." + e.className : "")); return c.join("<") + " " + document.elementFromPoint(a, b)?.textContent.slice(0, 40); })(), wsDrops: window.__wsDrops, msg: document.querySelector("#msg").textContent, info: document.querySelector("#uholo").hidden ? "" : document.querySelector("#uholo").textContent.slice(0, 40), sel: window.hexfront.state.sel, money: window.hexfront.view.sup, round: window.hexfront.view.rnd }), [cx, cy]);
     throw new Error(`Platzieren bei ${x},${y} (${cx | 0},${cy | 0}) ging nicht: ${JSON.stringify(why)}`);
   }
 }
 /** Recruits a soldier, gives them an AK-47 and sends them to (x, y). */
 async function place(page, x, y) {
   await order(page, "bUni", { type: "recruit", n: 1 });
-  await order(page, "bArm", { type: "weapons", w: "ak", n: 1 });
-  await order(page, "bArm", { type: "arm", w: "ak", n: 1 });
+  await order(page, "bUni", { type: "weapons", w: "ak", n: 1 });
+  await order(page, "bUni", { type: "arm", w: "ak", n: 1 });
   await clickField(page, x, y); // arming puts the soldier on the cursor
 }
 /** Buys a machine for fresh recruits and sends it to (x, y). */
@@ -129,7 +148,7 @@ try {
 
   // a soldier marches into the yard, gets a name and a weapon there, and is placed
   await order(a, "bUni", { type: "recruit", n: 1 });
-  await order(a, "bArm", { type: "weapons", w: "m16", n: 1 });
+  await order(a, "bUni", { type: "weapons", w: "m16", n: 1 });
   const rookie = await a.evaluate(() => window.hexfront.view.base.filter((u) => u.t === "sol" && u.at === "base" && !u.w).at(-1).id);
   await until(a, (id) => { const u = window.hexfront.yard.find((u) => u.id === id); return u && !u.path.length; }, rookie);
   await settle(a);
@@ -237,8 +256,8 @@ try {
   const fill = async () => {
     for (let k = 0; k < 3 && (await inField(w)) < 25 && (await money(w)) >= 300_000; k++) {
       await order(w, "bUni", { type: "recruit", n: 5 });
-      await order(w, "bArm", { type: "weapons", w: "ak", n: 5 });
-      await order(w, "bArm", { type: "arm", w: "ak", n: 5 });
+      await order(w, "bUni", { type: "weapons", w: "ak", n: 5 });
+      await order(w, "bUni", { type: "arm", w: "ak", n: 5 });
       await clickField(w, xw + ((spot % 3) - 1) * 130, 120 + Math.floor(spot++ / 3) * 160);
     }
     if (!(await inField(l))) await place(l, 2400 - xw, 300); // #kReady braucht eine Einheit
@@ -352,29 +371,31 @@ try {
     await page.mouse.click(...(await page.evaluate(([a, b]) => window.hexfront.screen(a, b), [x, y])));
   };
   await clickAt(sa, -260, 454); // the own barracks
-  await sa.click(`#mod [data-a='${JSON.stringify({ type: "strike" })}']`);
+  await tab(sa, "bBld"); // the air strike lives in TECHNIK now
+  await sa.click(`#shop [data-a='${JSON.stringify({ type: "strike" })}']`);
   await until(sa, () => window.hexfront.state.sel?.key === "strike");
   await clickAt(sa, 1800, 400);
   try {
     await sa.waitForFunction(() => window.hexfront.view.strike?.x > 0, null, { timeout: 15_000 });
   } catch (e) {
-    console.log(errors, await sa.evaluate(() => ({ sel: window.hexfront.state.sel, strike: window.hexfront.view.strike, msg: document.querySelector('#msg').textContent, mod: document.querySelector('#mod').hidden, at: window.hexfront.screen(1800, 400), sc: [...document.querySelectorAll('*')].filter((e) => e.scrollTop || e.scrollLeft).map((e) => [e.tagName, e.id, e.className, e.scrollTop, e.scrollLeft]), win: scrollY, tab: (() => { const r = document.querySelector('#tablet').getBoundingClientRect(); return [r.top, r.bottom, r.height]; })() })));
+    console.log(errors, await sa.evaluate(() => ({ sel: window.hexfront.state.sel, strike: window.hexfront.view.strike, msg: document.querySelector('#msg').textContent, at: window.hexfront.screen(1800, 400), sc: [...document.querySelectorAll('*')].filter((e) => e.scrollTop || e.scrollLeft).map((e) => [e.tagName, e.id, e.className, e.scrollTop, e.scrollLeft]), win: scrollY, tab: (() => { const r = document.querySelector('#tablet').getBoundingClientRect(); return [r.top, r.bottom, r.height]; })() })));
     await sa.screenshot({ path: 'test-results/fail.png' });
     throw e;
   }
   assert.equal((await state(sb)).strike, null, "the strike stays secret");
   await order(sa, "bUni", { type: "recruit", n: 1 });
-  await order(sa, "bArm", { type: "weapons", w: "sg", n: 1 });
-  await order(sa, "bArm", { type: "armAll" });
+  await order(sa, "bUni", { type: "weapons", w: "sg", n: 1 });
+  await order(sa, "bUni", { type: "armAll" });
   assert.equal((await state(sa)).base.filter((u) => u.w === "sg").length, 1);
   assert.equal((await state(sa)).workers[0], 1);
-  await until(sb, () => window.hexfront.view.workers[0] === 1);
-  assert.match(await text(sb, "#top"), /Arbeiter 1/);
+  assert.deepEqual((await state(sb)).workers, [0, 0], "the enemy's workers stay hidden while placing");
+  assert.doesNotMatch(await text(sb, "#top"), /Arbeiter/);
+  assert.match(await text(sa, "#top"), /Arbeiter 1/);
   await sa.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/strike.png" : "test-results/strike.png" });
   await order(sb, "bFac", { type: "eco" });
   await clickAt(sb, 2400 + 260, 844 - 700); // the own economy building, seat 1
-  await sb.waitForFunction(() => !document.querySelector("#mod").hidden);
-  assert.match(await text(sb, "#mod"), /Geld[\s\S]*Produktion[\s\S]*Taktik/i);
+  await sb.waitForFunction(() => document.querySelector("#bFac.on") && document.querySelector('[data-cat="fac:eco"].on')); // the click on the building jumps to the tab
+  assert.match(await text(sb, "#shop"), /Wirtschaft|Ausbau/i);
   await sb.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/eco.png" : "test-results/eco.png" });
   await sb.keyboard.press("Escape");
   await clickField(sa, 500, 1200);
@@ -400,6 +421,63 @@ try {
   assert.match(await text(gp, "#top"), /Gina/);
   assert.equal(await gp.evaluate(() => localStorage.getItem("wf_name")), "Gina");
   step("Namensabfrage vor dem Spiel");
+
+  // ---- Abnahme Menue (M13): Preis auf der Karte == Abbuchung, Verlust-Liste, Zaehler, Streifen ----
+  const ma = await open("MA", BASE, "Mia");
+  await phase(ma, "lobby");
+  await until(ma, () => location.hash.length > 6);
+  const mb = await open("MB", ma.url(), "Max");
+  await phase(ma, "dep");
+  await phase(mb, "dep");
+  await ma.waitForTimeout(500);
+  const parsePrice = (s) => { // "60.000" -> 60000, "1,05 Mio" -> 1050000, "1 Mio" -> 1000000
+    const t = s.replace(/\s/g, "");
+    return /Mio|M$/.test(t) ? Math.round(parseFloat(t.replace(/Mio|M/, "").replace(".", "").replace(",", ".")) * 1e6) : parseInt(t.replace(/\./g, ""), 10);
+  };
+  const undoAll = async (p, want) => { for (let i = 0; i < 4 && (await money(p)) !== want; i++) { if (await p.locator("#kUndo[aria-disabled='true']").count()) break; const m0 = await money(p); await twin(p, "#kUndo"); await p.waitForTimeout(300); if ((await money(p)) === m0) await p.waitForTimeout(500); } };
+  const priced = [];
+  for (const tabId of ["bUni", "bBld"]) {
+    await tab(ma, tabId);
+    const cards = await ma.locator("#shop .kcard:not([disabled])").count();
+    for (let i = 0; i < cards; i++) {
+      await tab(ma, tabId);
+      const card = ma.locator("#shop .kcard:not([disabled])").nth(i);
+      const txt = (await card.locator(".k-price b").count()) ? await card.locator(".k-price b").first().innerText() : "";
+      if (!txt) continue;
+      const want = parsePrice(txt), before = await money(ma);
+      if (before < want) continue;
+      const name = (await card.locator(".k-name").innerText()).replace(/\s+/g, " ");
+      await card.click();
+      await until(ma, (m) => window.hexfront.view.sup !== m, before);
+      assert.equal(before - (await money(ma)), want, `Karte "${name}" (${tabId}): Preis ${want} != Abbuchung ${before - (await money(ma))}`);
+      priced.push(`${name}=${want}`);
+      await ma.keyboard.press("Escape");
+      await undoAll(ma, before);
+      assert.equal(await money(ma), before, `Rueckgaengig stellt das Geld nach "${name}" nicht her`);
+    }
+  }
+  assert.ok(priced.length >= 5, "mindestens fuenf Karten geprueft: " + priced.join(", "));
+  // B7: Bewaffnen steht nur noch im Lager, nie in der Zeile BASIS
+  await tab(ma, "bUni");
+  assert.equal(await ma.locator("#shop .p-hof [data-a*='\"arm\"']").count(), 0, "kein Bewaffnen-Knopf in BASIS");
+  // B12: keine Einnahmen im Tablet, die Konsole zeigt sie
+  await tab(ma, "bFac");
+  assert.equal(await ma.locator("#shop .b-inc").count(), 0, "keine Einnahmen in GEBAEUDE");
+  assert.ok((await ma.locator("#incCv").count()) === 1, "Einnahmen stehen in der Konsole");
+  // M10: Platzier-Streifen mit Abbrechen
+  await tab(ma, "bUni");
+  await ma.locator("#shop [data-kit]").first().click();
+  await until(ma, () => !!window.hexfront.state.sel);
+  assert.ok(await ma.locator("#place").isVisible(), "Platzier-Streifen sichtbar");
+  await ma.locator("#place button").first().click();
+  await until(ma, () => window.hexfront.state.sel === null);
+  await undoAll(ma, 1_000_000);
+  // B1: Fahrzeug-Zaehler zaehlt Parkplatz und Feld (2 MG-Nester -> 2/20)
+  await tab(ma, "bBld");
+  for (let i = 0; i < 2; i++) await ma.locator("#shop [data-a*='\"t\":\"mg\"']").first().click();
+  await until(ma, () => window.hexfront.view.base.filter((u) => u.t === "mg").length === 2);
+  assert.match(await text(ma, "#shop"), /2\s*\/\s*20/, "Fahrzeug-Zaehler 2/20");
+  step(`Abnahme Menue: ${priced.length} Karten Preis = Abbuchung und Rueckgaengig (${priced.join(", ")}), BASIS ohne Bewaffnen, keine Einnahmen im Tablet, Platzier-Streifen, Zaehler`);
 
   assert.deepEqual(errors, []);
   step("Keine Konsolenfehler");

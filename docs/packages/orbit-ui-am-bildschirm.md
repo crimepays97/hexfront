@@ -12,6 +12,9 @@
 4. Anzeige mit Geld und Tasten fest links unten, ebenfalls angeschrägt, im bisherigen Design (Share Tech Mono, Cyan, 8-stelliges LED-Geld).
 5. Hologramm-Panel über Einheiten (`#uholo`) und 2-s-Vorlauf bleiben.
 
+## Entscheidung 2 (Ben, 12.12.2026)
+- Der runde Tisch entfaellt. Stattdessen ein kleines Hologramm-Modul (Emitter), das das Spielfeld nach oben projiziert; keine runde Form mehr, das Feld darf etwas groesser erscheinen. Orbit nur ueber der Emitter-Ebene (Neigung 5..88 Grad), Sternenhimmel bleibt.
+
 ## Annahmen (nicht von Ben, jederzeit änderbar)
 - Steuerung: Rechte Maustaste ziehen = Orbit (Gieren und Neigung), Mausrad = Zoom zum Zeiger, mittlere Taste oder Umschalt+Rechts ziehen = Verschieben; Touch: ein Finger Orbit, zwei Finger Zoom und Verschieben. Linke Maustaste bleibt Platzieren und Auswählen.
 - Unter 700 px Fensterbreite bleibt der bisherige flache Modus (Tablet unter dem Bild).
@@ -28,3 +31,8 @@
 
 ## DoD
 - Screenshots 1600x900, 1100x900, 880x843 mit Orbit-Ansichten; keine Kamerabewegung bei Zeigerbewegung (Messung); Tasten klickbar; vitest und e2e grün; nichts gepusht.
+
+## Nebenauftrag Bot und Startbildschirm (Ben, 12.12.2026, aus einer Nebensitzung; BITTE vor dem Push abarbeiten)
+- Auftrag: Startbildschirm ohne Einladungs-Hash (Gegner suchen / Einladungslink / Gegen Bot; Bot-Stufen mittel und schwer ausgegraut "bald", nur leicht aktiv). Bot "leicht" laeuft serverseitig, sieht nur `view(game, seat)` wie ein Mensch, handelt nur ueber `applyAction`, ist mit der Aufstellung sofort fertig und bereit; nach jeder Kampfrunde `BOTLOG`-Zeile als Datenquelle fuer spaetere Bots. Plan und Stand: `docs/packages/bots.md`.
+- Baut ein Agent der Nebensitzung (neue Dateien `src/bot.ts`, `test/bot.test.ts`, `public/start.js/.css`; geaendert `src/game-room.ts`, `src/index.ts`, `src/lobby.ts`; in `public/game.js` nur kleine Edits). Konfliktgefahr: `game.js` nie neu schreiben.
+- Zu tun in der Hauptsitzung: (1) beim Gesamt-e2e pruefen, dass der Startbildschirm Hash-URLs (Einladungslink) nicht abfaengt und die e2e-Tests weiter durchlaufen, (2) `npx vitest run` inkl. `test/bot.test.ts` gruen, (3) vor dem Push Ben sagen: Bene braucht `git pull`, weil sich `game-room.ts` aendert.

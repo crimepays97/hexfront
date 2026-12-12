@@ -93,6 +93,8 @@ export interface Unit {
 export interface Player {
   name: string;
   token: string;
+  /** Set for a computer opponent: its difficulty (the server plays its seat, see src/bot.ts). */
+  bot?: "easy";
 }
 
 export interface LastResult {
@@ -101,6 +103,16 @@ export interface LastResult {
   n: number;
   /** Net income of each team. */
   inc: [number, number];
+  /** The items of `inc`, per team (only shown, never used for the calculation). Absent in games saved before it existed. */
+  parts?: [IncomeParts, IncomeParts];
+}
+
+/** What a team's income of one round is made of: base + workers x wage - factory upkeep = total. */
+export interface IncomeParts {
+  base: number;
+  workers: { n: number; pay: number };
+  upkeep: number;
+  total: number;
 }
 
 /** Everything a browser needs to animate a battle. */
@@ -200,7 +212,10 @@ export type Action =
   | { type: "produce"; w: Weapon; n: number }
   /** Order to a unit while the battle runs. */
   | { type: "command"; id: number; c: "retreat" | "evac" }
-  | { type: "buy"; t: Kind }
+  /** Buys a vehicle; with `crew` the missing crew is bought too (one undo step). */
+  | { type: "buy"; t: Kind; crew?: boolean }
+  /** n armed soldiers of kit w in one go: yard recruits, stock weapons first, the rest bought. */
+  | { type: "kit"; w: Weapon; n: number }
   | { type: "man"; id: number }
   /** Deploys the vehicle `id`, or up to n soldiers carrying `w` from the yard. */
   | { type: "place"; x: number; y: number; id?: number; w?: Weapon; n?: number }
@@ -357,6 +372,8 @@ export function applyAction(prev: Game, seat: Team, a: Action, now = Date.now())
       const votes = g.speed ?? [false, false];
       if (votes[seat]) return prev; // a second vote counts once
       votes[seat] = true;
+      // A bot always agrees to double speed, so a single human vote speeds the battle up.
+      for (const t of [0, 1] as const) if (g.players[t]?.bot) votes[t] = true;
       g.speed = votes;
       break;
     }
@@ -532,13 +549,34 @@ function change(g: Game, seat: Team, a: Action): void {
       g.stock[seat][a.w] = (g.stock[seat][a.w] ?? 0) + a.n;
       break;
     }
+    case "kit": {
+      // One click, one undo step: free recruits first, missing soldiers and (base) weapons bought on top, then armed.
+      if (!isWeapon(a.w)) throw new RuleError("bad");
+      if (!Number.isInteger(a.n) || a.n < 1 || a.n > 10) throw new RuleError("bad");
+      const freeMen = yard().filter((u) => !u.w).length;
+      const missingMen = Math.max(0, a.n - freeMen);
+      if (army.filter((u) => u.t === "sol").length + missingMen > MAX_SOLDIERS) throw new RuleError("full");
+      const missingGuns = Math.max(0, a.n - (g.stock[seat][a.w] ?? 0));
+      if (missingGuns > 0 && !(a.w in WEAPONS)) throw new RuleError("noStock");
+      pay(missingMen * price("sol") + (missingGuns > 0 ? missingGuns * WEAPONS[a.w].c : 0));
+      for (let i = 0; i < missingMen; i++) add("sol");
+      g.stock[seat][a.w] = (g.stock[seat][a.w] ?? 0) + missingGuns;
+      const who = yard().filter((u) => !u.w).slice(0, a.n);
+      g.stock[seat][a.w] -= who.length;
+      for (const u of who) u.w = a.w;
+      break;
+    }
     case "buy": {
       if (!isKind(a.t) || a.t === "sol") throw new RuleError("bad");
       if (army.filter((u) => u.t !== "sol").length >= MAX_VEHICLES) throw new RuleError("full");
-      // A machine is only sold to whoever has the men for it: they board at once.
+      // A machine is only sold to whoever has the men for it: they board at once. With `crew` the missing men are bought too.
+      const free = yard().filter((u) => !u.w).length;
+      const missing = a.crew ? Math.max(0, crewSize(a.t) - free) : 0;
+      if (missing > 0 && army.filter((u) => u.t === "sol").length + missing > MAX_SOLDIERS) throw new RuleError("full");
+      if (free + missing < crewSize(a.t)) throw new RuleError("crew");
+      pay(price(a.t) + missing * price("sol"));
+      for (let i = 0; i < missing; i++) add("sol");
       const men = yard().filter((u) => !u.w).slice(0, crewSize(a.t));
-      if (men.length < crewSize(a.t)) throw new RuleError("crew");
-      pay(price(a.t));
       add(a.t);
       for (const s of men) Object.assign(s, { at: "crew", veh: army[army.length - 1].id });
       break;
@@ -660,6 +698,14 @@ const strikes = (g: Game): Strike[] =>
 /** What a team gets for the round that just ended. */
 const earnings = (g: Game, t: Team, rnd: number) => income(rnd) + g.workers[t] * WORKER_PAY - (g.factory[t] ? FACTORY_UPKEEP : 0);
 
+/** The same sum, itemised for the income overview. */
+export const incomeParts = (g: Game, t: Team, rnd: number): IncomeParts => ({
+  base: income(rnd),
+  workers: { n: g.workers[t], pay: WORKER_PAY },
+  upkeep: g.factory[t] ? FACTORY_UPKEEP : 0,
+  total: earnings(g, t, rnd),
+});
+
 function startBattle(g: Game, now: number): void {
   g.phase = "bat";
   // The battle clock starts BATTLE_LEAD_MS after the phase begins (lead-in so nobody misses the start).
@@ -724,11 +770,12 @@ function endBattle(g: Game): void {
     n = 1 + b;
   }
   const inc: [number, number] = [earnings(g, 0, g.rnd), earnings(g, 1, g.rnd)];
+  const parts: [IncomeParts, IncomeParts] = [incomeParts(g, 0, g.rnd), incomeParts(g, 1, g.rnd)];
   g.rnd++;
   for (const f of g.factory) if (f) f.made = 0;
   g.sup[0] += inc[0];
   g.sup[1] += inc[1];
-  g.last = { rnd: g.rnd - 1, win, n, inc };
+  g.last = { rnd: g.rnd - 1, win, n, inc, parts };
   g.seed = null;
   g.speed = [false, false];
   g.pending = null;
@@ -775,12 +822,19 @@ export function view(g: Game, seat: Team | null, now = Date.now()) {
     speedVotes: g.phase === "bat" ? (g.speed ?? [false, false]).filter(Boolean).length : 0,
     speed: g.phase === "bat" && (g.speed ?? []).filter(Boolean).length === 2 ? 2 : 1,
     winner: g.winner,
-    last: g.last && { ...g.last, inc: seat === null ? income(g.last.rnd) : g.last.inc[seat] },
-    // Both teams' workers: how the enemy's economy grows is no secret.
-    workers: g.workers,
+    last: g.last && {
+      ...g.last,
+      inc: seat === null ? income(g.last.rnd) : g.last.inc[seat],
+      // Spectators see only the round's base income; players see their own items.
+      parts: seat === null ? { base: income(g.last.rnd), workers: { n: 0, pay: WORKER_PAY }, upkeep: 0, total: income(g.last.rnd) } : g.last.parts?.[seat],
+    },
+    // Workers: your own always; the enemy's stay hidden while the placement phase runs and show from the battle on (like new units).
+    workers: g.phase === "dep" ? ([0, 1] as const).map((t) => (t === seat ? g.workers[t] : 0)) as [number, number] : g.workers,
     eco: seat === null ? null : g.eco[seat],
     strike: seat === null ? null : g.strike[seat],
     nextIncome: seat === null ? 0 : earnings(g, seat, g.rnd),
+    // Running costs of your factory per round (already included in nextIncome); shown apart in the console.
+    nextUpkeep: seat === null || !g.factory[seat] ? 0 : FACTORY_UPKEEP,
     ecos: g.eco.map((e, t) => !!e && (t === seat || !hideNew || e.since < g.rnd)),
     names: g.players.map((p) => p?.name ?? null),
     // The last finished battle, for replaying it.

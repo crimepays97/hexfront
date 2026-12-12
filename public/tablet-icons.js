@@ -1,0 +1,69 @@
+// Tablet-Symbolleiste (Teilpaket I). Reine Inline-SVG-Strings, 24x24, Linie 1,6, currentColor.
+// d = Linienpfad (fill none), f = optionaler Flaechenpfad (fill currentColor). Je Symbol < 400 Zeichen d.
+const I = {
+  // Einheiten
+  soldier: { d: 'M8 8a4 4 0 0 1 8 0z M7 8h10 M7 21v-7a5 5 0 0 1 10 0v7 M9 18l10-5 M19 13l2-1' },
+  worker: { d: 'M7.5 8a4.5 4.5 0 0 1 9 0z M5.5 8h13 M7 21v-6a5 5 0 0 1 10 0v6 M12 15v6 M9.5 11.5h5' },
+  tank: { d: 'M4 15h16a2.5 2.5 0 0 1 0 5H4a2.5 2.5 0 0 1 0-5z M7.5 15v-4h8v4 M15.5 13H23' },
+  minigun_tank: { d: 'M3 16h15a2.5 2.5 0 0 1 0 5H3a2.5 2.5 0 0 1 0-5z M6 16v-5h7v5 M13 9h5v6h-5z M18 10.5h4 M18 12h4 M18 13.5h4' },
+  artillery: { d: 'M5 12l11-7 2.5 3.5-11 7z M9.5 19a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0 M3 21.5h18' },
+  helicopter: { d: 'M3 5h18 M12 5v3 M4 14a5 5 0 0 1 5-6h5a5 5 0 0 1 5 5v1H4z M19 12h3l1-3 M6 20h11 M9 15v5 M15 15v5' },
+  antiair: { d: 'M4 21h16 M8 21v-4h8v4 M10 17L7 4 M14 17l3-13 M12 17V8' },
+  mgnest: { d: 'M3 20h18 M4 20c0-4 3-6 7-6h3c4 0 6 2 6 6 M13 13h9 M13 11h3v4h-3z M8 17h8' },
+  airstrike: { d: 'M12 8c3 0 4.5 2.5 4.5 5.5S14.5 21 12 21s-4.5-4.5-4.5-7.5S9 8 12 8z M10 8L8.5 3h7L14 8 M10 13v4' },
+  truck: { d: 'M2 7h12v10H2z M14 10h4l4 3v4h-8z M4 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M15 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0' },
+  // Waffen
+  ak47: { d: 'M2 9h20 M5 9v4l-3 1 M5 13h10V9 M9 13c0 3 1 5 4 6 M7 13l-1 4' },
+  m16: { d: 'M2 11h20 M3 9v5h5l1-3 M9 8h7v3 M11 11v7h3v-7 M5 14l-1 4' },
+  shotgun: { d: 'M2 10l4-1 16 0 M6 12h16 M2 10v5l5 1 M7 12l-1 4 M13 13v3h5v-3' },
+  sniper: { d: 'M1 13h22 M7 8h9v3H7z M9 11v2 M14 11v2 M5 13v4l-3 0 M17 13l-2 6 M17 13l2 6' },
+  mg: { d: 'M3 8h8v4H3z M11 10h12 M15 8v4 M19 8v4 M4 17.5a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M16 12l-2 8 M16 12l4 8' },
+  rocket: { d: 'M3 10h13v5H3z M16 10l6 2.5-6 2.5 M3 10l-2-2 M3 15l-2 2 M8 15l-1 5 M9 7h4' },
+  minigun: { d: 'M2 9h6v7H2z M8 9h14 M8 12.5h14 M8 16h14 M12 8v9 M18 8v9 M4 16v5' },
+  // Werte
+  damage: { d: 'M6 12a6 6 0 1 0 12 0 6 6 0 1 0-12 0 M12 2v5 M12 17v5 M2 12h5 M17 12h5', f: 'M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0z' },
+  heart: { d: 'M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z' },
+  range: { d: 'M3 12h18 M17 8l4 4-4 4 M3 8v8 M8 10v4 M13 10v4' },
+  speed: { d: 'M5 6l6 6-6 6 M13 6l6 6-6 6' },
+  // Eigenschaften
+  armored: { d: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z M9 11h6' },
+  air_only: { d: 'M12 3c1 0 1.5 1 1.5 3v4l8 4v2l-8-2v4l2 2v1l-3.5-1L8.5 21v-1l2-2v-4l-8 2v-2l8-4V6c0-2 .5-3 1.5-3z' },
+  ground_only: { d: 'M3 21h18 M12 3v13 M6 11l6 6 6-6' },
+  area: { d: 'M12 3a9 9 0 0 1 6.4 2.6 M21 12a9 9 0 0 1-2.6 6.4 M12 21a9 9 0 0 1-6.4-2.6 M3 12a9 9 0 0 1 2.6-6.4', f: 'M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0z' },
+  crew: { d: 'M5 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0 M3 20v-3a4 4 0 0 1 4-4h1a4 4 0 0 1 4 4v3 M18 7h.01 M18 12h.01 M18 17h.01' },
+  // Aktionen
+  coin: { d: 'M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0 M14.5 9.5C14 8.5 13 8 12 8c-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5 M12 6v2 M12 16v2' },
+  wrench: { d: 'M4 20l8.5-8.5 M12 11.5A4.5 4.5 0 0 1 18.5 5.5l-3 3 .5 2.5 2.5.5 3-3A4.5 4.5 0 0 1 14.5 12' },
+  flag: { d: 'M6 21V4 M6 5h12l-3 4 3 4H6' },
+  retreat: { d: 'M20 8H10a5 5 0 0 0 0 10h5 M14 4l-4 4 4 4' },
+  sell: { d: 'M3 15a6 6 0 1 0 12 0 6 6 0 1 0-12 0 M14 6h7 M18 3l3 3-3 3', f: 'M7.5 15a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0z' },
+  pin: { d: 'M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z M10 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0' },
+  lock: { d: 'M6 11h12v9H6z M8 11V8a4 4 0 0 1 8 0v3 M12 15v2' },
+  check: { d: 'M4 12l5 5L20 6' },
+  repeat: { d: 'M4 12a8 8 0 0 1 14-5.3 M18 3v4h-4 M20 12a8 8 0 0 1-14 5.3 M6 21v-4h4' },
+  factory: { d: 'M3 21h18 M4 21V11l5 3v-3l5 3V6h5v15 M7 18h2 M12 18h2' },
+  economy: { d: 'M3 9l9-5 9 5z M5 11v7 M9 11v7 M15 11v7 M19 11v7 M3 21h18' },
+  research: { d: 'M9 3h6 M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3 M7.5 15h9' },
+  barracks: { d: 'M3 20h18 M4 20V9h3V7h2v2h6V7h2v2h3v11 M10 20v-5h4v5' },
+  storage: { d: 'M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10' },
+  scope: { d: 'M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0 M12 5v14 M5 12h14' },
+  rapid: { d: 'M13 3L5 14h6l-1 7 8-11h-6z' },
+  pierce: { d: 'M2 12h17 M15 8l4 4-4 4 M9 5v14 M12 5v14' },
+  // Allgemein
+  warn: { d: 'M12 3l10 18H2z M12 10v5 M12 18h.01' },
+  plus: { d: 'M12 5v14 M5 12h14' },
+  minus: { d: 'M5 12h14' },
+  back: { d: 'M9 6L4 11l5 5 M4 11h10a6 6 0 0 1 6 6v1' },
+  arrow_left: { d: 'M19 12H5 M11 6l-6 6 6 6' },
+  arrow_right: { d: 'M5 12h14 M13 6l6 6-6 6' },
+  star: { d: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z' },
+};
+
+export const ICON_NAMES = Object.keys(I);
+
+export function icon(name, opts = {}) {
+  const g = I[name] || I.warn;
+  const s = opts.size ? ` width="${opts.size}" height="${opts.size}"` : ' width="1em" height="1em"';
+  const c = opts.cls ? ` class="ti ${opts.cls}"` : ' class="ti"';
+  return `<svg${c}${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-i="${name}"><path d="${g.d}"/>${g.f ? `<path d="${g.f}" fill="currentColor" stroke="none"/>` : ''}</svg>`;
+}

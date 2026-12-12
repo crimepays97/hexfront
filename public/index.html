@@ -10,10 +10,15 @@
 <link rel="stylesheet" href="/tablet-head.css">
 <link rel="stylesheet" href="/tablet-lobby.css">
 <link rel="stylesheet" href="/tablet-battle.css">
-<link rel="stylesheet" href="/tablet-context.css">
 <link rel="stylesheet" href="/tablet-system.css">
-<link rel="stylesheet" href="/tablet-tabs.css">
+<link rel="stylesheet" href="/tablet-kit.css">
+<link rel="stylesheet" href="/tab-personal.css">
+<link rel="stylesheet" href="/tab-tech.css">
+<link rel="stylesheet" href="/tab-build.css">
+<link rel="stylesheet" href="/tab-research.css">
 <link rel="stylesheet" href="/unit-holo.css">
+<link rel="stylesheet" href="/banner.css">
+<link rel="stylesheet" href="/start.css">
 <style>
 :root{--bg:#f3f4f6;--fg:#111827;--card:#fff;--bd:#d1d5db;--ac:#2563eb;box-sizing:border-box}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f172a;--fg:#e5e7eb;--card:#1e293b;--bd:#334155;--ac:#60a5fa}}
@@ -31,7 +36,7 @@ button.sel{outline:2px solid var(--ac)}
 #helpBtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;z-index:5;width:34px;height:34px;padding:0;border-radius:50%;font:700 18px/1 'Courier New',ui-monospace,monospace;background:rgba(20,26,40,.88);color:#e7d9b8;border:1px solid #6f80a8}
 #helpBtn:hover{background:#2a3350}
 #help{display:block;position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 50px);z-index:4;max-width:min(560px,calc(100% - 16px));max-height:70vh;overflow:auto}
-/* Tablet screens (head, lobby, battle, context, system) carry their own styles in tablet-*.css. */
+/* Tablet screens (head, lobby, battle, system) carry their own styles in tablet-*.css. */
 @media (max-width:640px){#hud{font-size:13px}button{padding:4px 7px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script>
@@ -45,13 +50,16 @@ button.sel{outline:2px solid var(--ac)}
 <div id="console" data-region="console"></div>
 <div id="tablet" data-region="tablet" data-screen="lobby">
 <div id="thead" data-region="head"></div>
-<div id="dock" data-region="tabs"><button id="bUni">Units</button><button id="bArm">Armoury</button><button id="bBld">Motor pool</button><button id="bFac">Buildings</button><button id="bRes">Research</button><span id="dact"></span></div>
+<!-- four tabs by intent; ids stay stable for the e2e test: bUni = PERSONAL, bBld = TECHNIK (tech), bFac = GEBAEUDE (buildings), bRes = FORSCHUNG -->
+<div id="dock" data-region="tabs"><button id="bUni">Personnel</button><button id="bBld">Tech</button><button id="bFac">Buildings</button><button id="bRes">Research</button><span id="dact"><button id="cRepair" class="chip" hidden></button><button id="cRetreat" class="chip" hidden></button></span></div>
+<div id="place" role="status" hidden></div>
 <div id="tbody" data-region="content"><div id="shop"></div></div>
 </div>
 </div>
 </div>
 <small id="help" class="panel" hidden></small>
 <script type="module" src="/tablet.js"></script>
+<script type="module" src="/start.js"></script>
 <script type="module" src="/game.js"></script>
 </body>
 </html>

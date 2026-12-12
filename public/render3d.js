@@ -1,5 +1,5 @@
-// Hexfront three.js renderer: a round hologram island above a holo table. The rectangular battlefield
-// (W x H field units, exactly as before) sits on the island. Game logic stays in game.js; this file only
+// Hexfront three.js renderer: a floating hologram island projected upwards by a small emitter module in open space.
+// The rectangular battlefield (W x H field units, exactly as before) sits on the island. Game logic stays in game.js; this file only
 // draws the state it is handed and answers questions about the camera (picking, projection).
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -28,12 +28,11 @@ function loft(pts, levels, jitter = 0, seed = 7) { // open band around the outli
 }
 const USC = 1; // scale of the unit bodies against the field (1 = real size; the field itself grew 1.5x in the rules, W and H in sim.js)
 const ZMIN = 0.5, ZMAX = 4, FOV = 28, TILT = 0.5; // zoom range (distance factor of the orbit camera), field of view, elevation of the flat (narrow window) view
-// Fixed room: the table and the camera never depend on the field. Only the hologram follows W / H and is scaled to fit the footprint.
-const FX = 8.85, FZ = 6.23; // half sizes of the hologram footprint on the table (world units)
+// Fixed room: the emitter and the camera never depend on the field. Only the hologram follows W / H and is scaled to fit the footprint.
+const FX = 8.85, FZ = 6.23; // half sizes of the hologram footprint (world units)
 const K = Math.min(FX / HX, FZ / HZ); // hologram scale
-// Table model (see the table block): round disc, y = 0 is the top of the table and the height at which the hologram floats.
-const HGY = 0, FLOOR_Y = -2.2, EDGE_H = 0.35; // hologram height, floor of the trough, height of the vertical outer edge
-const RI = 11.0, RO = RI / 0.88; // radius of the trough, outer radius of the table
+const HGY = 0, EMY = -3.4; // hologram height (y = 0 is the plane of the field), height of the emitter lens below it
+const EMR = 0.3 * HX * K; // radius of the emitter: its diameter is about 30 % of the island width
 const HL = H / 2 / Q, BACK = (BASE_DEPTH - 30) / Q; // BACK: back line of a base
 
 
@@ -119,7 +118,7 @@ const FLAT = new THREE.CircleGeometry(1, 40);
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 
 const VERT = 'varying vec3 vN; varying vec3 vV; varying float vY; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); vY = w.y; gl_Position = projectionMatrix * viewMatrix * w; }';
-const FRAG = 'uniform float uTime; uniform vec3 uColor; uniform float uAlpha; varying vec3 vN; varying vec3 vV; varying float vY; void main(){ float fres = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0); float scan = 0.9 + 0.1 * sin(vY * 9.0 - uTime * 0.6); float a = (0.12 + fres * 0.7) * scan * uAlpha; gl_FragColor = vec4(uColor * (0.5 + fres), a); }';
+const FRAG = 'uniform float uTime; uniform vec3 uColor; uniform float uAlpha; varying vec3 vN; varying vec3 vV; varying float vY; void main(){ float fres = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0); float scan = 0.9 + 0.1 * sin(vY * 9.0); float a = (0.12 + fres * 0.7) * scan * uAlpha; gl_FragColor = vec4(uColor * (0.5 + fres), a); }';
 const holoMat = (color, alpha) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(color) }, uAlpha: { value: alpha } } });
 
 // ---------- space around the platform: stars, a moon and the Earth far away ----------
@@ -189,10 +188,9 @@ export function createRenderer(cv) {
   scene.fog = new THREE.Fog(0x010204, 70, 150);
   addSpace(scene);
   const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 1500);
-  const holo = []; // holo materials that need the clock
-  const HG = new THREE.Group(); // everything that belongs to the hologram turns as one; table, room and light stay fixed
-  scene.add(HG); HG.position.y = HGY; // the hologram floats at the height of the upper edges of the tablets
-  const ZG = new THREE.Group(); // field content (ground, bases, units): fixed on the table; the camera orbits around it
+  const HG = new THREE.Group(); // everything that belongs to the hologram turns as one; emitter, room and light stay fixed
+  scene.add(HG); HG.position.y = HGY; // the hologram floats above the emitter
+  const ZG = new THREE.Group(); // field content (ground, bases, units): fixed in the hologram; the camera orbits around it
   HG.add(ZG);
 
   // light: warm sun with shadows, cool sky
@@ -206,7 +204,7 @@ export function createRenderer(cv) {
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   scene.add(sun); scene.add(sun.target);
 
-  // ----- island and table -----
+  // ----- island and light cone -----
   const bgInfo = mkbg();
   const gcv = document.createElement('canvas');
   gcv.width = GW; gcv.height = GH;
@@ -224,53 +222,51 @@ export function createRenderer(cv) {
   rim.position.y = 0.01;
   HG.add(rim);
   const skirt = new THREE.Mesh(loft(outline(1, 10), [{ y: -0.3, s: 1 }, { y: 0.3, s: 1 }]), holoMat(0x35c9ff, 0.1)); skirt.material.side = THREE.DoubleSide;
-  skirt.position.y = 0.3; holo.push(skirt.material);
+  skirt.position.y = 0.3;
   HG.add(skirt);
-  { // glow below the island: the field's outline narrows towards the module in the middle and fades out; it is part of HG, so it turns with the hologram
-    const DG = (HGY - FLOOR_Y - 0.04) / K, N = 6; // depth down to the emitter in hologram units
+  { // light cone below the island: the field's outline narrows towards the lens of the emitter and fades out (static); part of HG
+    const DG = (HGY - EMY - 0.04) / K, N = 6, LS = (EMR * 0.4) / (HX * K); // depth down to the lens in hologram units, outline scale at the lens
     for (let i = 0; i < N; i++) {
-      const a = i / N, b = (i + 1) / N, sc = (u) => 1 - 0.88 * u, yy = (u) => -0.3 - (DG - 0.3) * u;
-      const m = new THREE.Mesh(loft(outline(1, 10), [{ y: yy(a), s: sc(a) }, { y: yy(b), s: sc(b) }]), holoMat(0x35c9ff, 0.5 * Math.pow(1 - a, 1.4) + 0.05));
-      holo.push(m.material); HG.add(m);
+      const a = i / N, b = (i + 1) / N, sc = (u) => 1 - (1 - LS) * u, yy = (u) => -0.3 - (DG - 0.3) * u;
+      const m = new THREE.Mesh(loft(outline(1, 10), [{ y: yy(a), s: sc(a) }, { y: yy(b), s: sc(b) }]), holoMat(0x35c9ff, 0.42 * Math.pow(1 - a, 1.4) + 0.05));
+      HG.add(m);
     }
-    const em = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(outline(0.12, 10).map(([x, z]) => new THREE.Vector2(x, z)))), holoMat(0x7fe3ff, 0.3));
-    em.rotation.x = -Math.PI / 2; em.position.y = -DG; holo.push(em.material); HG.add(em);
   }
-  // ----- the holo table: a plain round disc -----
-  // y = 0 is the top of the table and the height at which the field floats. Round trough (floor at FLOOR_Y, dark wall), flat ring out to RO with a slight bevel,
-  // short vertical edge, flat underside, a plain cylinder as the socket. No seats, no podiums: the controls live on the screen, not on the table.
+  // ----- the emitter: a small technical module under the middle of the field, part of the scene (does not turn with HG) -----
+  // Local y = 0 is the plane of the lens. Dark steel plate with a bevel, a recessed top with a ring and a glowing lens, thin static rays upwards,
+  // a very faint glimmer on nothing below it. All glow colours stay below the bloom threshold; nothing pulses.
   {
-    const T = new THREE.Group(); scene.add(T);
-    const mk = (n) => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
-    const tex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+    const E = new THREE.Group(); E.position.y = EMY; scene.add(E);
     const TAU = Math.PI * 2, rnd = seeded(77);
-    const BV = 0.4, BH = 0.1, YB = -BH - EDGE_H; // width and drop of the bevel, underside of the edge
-    // simple steel texture: dark grey, faint turning rings, a little grain
-    const sc = mk(1024), sg = sc.getContext('2d');
-    sg.fillStyle = '#4b555e'; sg.fillRect(0, 0, 1024, 1024);
-    sg.lineWidth = 1;
-    for (let i = 0; i < 260; i++) { const r = 150 + rnd() * 362; sg.strokeStyle = `rgba(${rnd() < 0.5 ? '255,255,255' : '0,0,0'},${0.015 + rnd() * 0.03})`; sg.beginPath(); sg.arc(512, 512, r, 0, TAU); sg.stroke(); }
-    for (let i = 0; i < 5000; i++) { sg.fillStyle = `rgba(255,255,255,${rnd() * 0.04})`; sg.fillRect(rnd() * 1024, rnd() * 1024, 1.5, 1.5); }
-    const steelTex = tex(sc);
-    const topM = new THREE.MeshStandardMaterial({ color: 0xffffff, map: steelTex, metalness: 0.45, roughness: 0.5 });
-    const steel = new THREE.MeshStandardMaterial({ color: 0x4a5560, metalness: 0.5, roughness: 0.45, side: THREE.DoubleSide });
-    const top = new THREE.Mesh(new THREE.RingGeometry(RI, RO - BV, 192, 1), topM); top.rotation.x = -Math.PI / 2; T.add(top);
-    const bev = new THREE.Mesh(new THREE.CylinderGeometry(RO - BV, RO, BH, 192, 1, true), new THREE.MeshStandardMaterial({ color: 0x6b7782, metalness: 0.45, roughness: 0.45, side: THREE.DoubleSide })); bev.position.y = -BH / 2; T.add(bev);
-    const wallO = new THREE.Mesh(new THREE.CylinderGeometry(RO, RO, EDGE_H, 192, 1, true), steel); wallO.position.y = -BH - EDGE_H / 2; T.add(wallO);
-    const under = new THREE.Mesh(new THREE.RingGeometry(RO * 0.46, RO, 96, 1), steel); under.rotation.x = Math.PI / 2; under.position.y = YB; T.add(under);
-    const sock = new THREE.Mesh(new THREE.CylinderGeometry(RO * 0.38, RO * 0.46, 3.0, 64), steel); sock.position.y = FLOOR_Y - 1.5; T.add(sock);
-    const foot = new THREE.Mesh(new THREE.CylinderGeometry(RO * 0.55, RO * 0.6, 0.5, 64), steel); foot.position.y = FLOOR_Y - 3.25; T.add(foot);
-    // edge line of the trough (colour stays below the bloom threshold)
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(RI, 0.03, 5, 192), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 0.62, 0.85) })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.012; T.add(ring);
-    // trough: dark wall and floor with the glowing blue grid
-    const wall = new THREE.Mesh(new THREE.CylinderGeometry(RI, RI, -FLOOR_Y, 128, 1, true), new THREE.MeshStandardMaterial({ color: 0x0c1217, metalness: 0.5, roughness: 0.5, side: THREE.DoubleSide })); wall.position.y = FLOOR_Y / 2; T.add(wall);
-    const pc = mk(1024), pe = mk(1024), pg = pc.getContext('2d'), pex = pe.getContext('2d'), pc0 = 512, pp = (r) => (r * pc0) / RI;
-    pg.fillStyle = '#0a1b27'; pg.fillRect(0, 0, 1024, 1024); pex.fillStyle = '#000'; pex.fillRect(0, 0, 1024, 1024);
-    { const gr = pex.createRadialGradient(pc0, pc0, 0, pc0, pc0, pc0); gr.addColorStop(0, 'rgba(18,110,176,.62)'); gr.addColorStop(0.7, 'rgba(14,92,150,.55)'); gr.addColorStop(1, 'rgba(10,72,120,.7)'); pex.fillStyle = gr; pex.fillRect(0, 0, 1024, 1024); }
-    pex.strokeStyle = 'rgba(70,190,255,.30)'; pex.lineWidth = 2;
-    for (let v = -RI; v <= RI; v += 1.2) { pex.beginPath(); pex.moveTo(pc0 + pp(v), 0); pex.lineTo(pc0 + pp(v), 1024); pex.moveTo(0, pc0 + pp(v)); pex.lineTo(1024, pc0 + pp(v)); pex.stroke(); }
-    for (const r of [3.0, 6.0, 9.0]) { pex.strokeStyle = 'rgba(90,205,255,.32)'; pex.beginPath(); pex.arc(pc0, pc0, pp(r), 0, TAU); pex.stroke(); }
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(RI, 96), new THREE.MeshStandardMaterial({ map: tex(pc), emissiveMap: tex(pe), emissive: 0xffffff, metalness: 0.2, roughness: 0.7 })); floor.rotation.x = -Math.PI / 2; floor.position.y = FLOOR_Y; T.add(floor);
+    const sc = document.createElement('canvas'); sc.width = sc.height = 512; const sg = sc.getContext('2d'); // brushed dark steel with faint turning rings
+    sg.fillStyle = '#4a545d'; sg.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 140; i++) { sg.strokeStyle = `rgba(${rnd() < 0.5 ? '255,255,255' : '0,0,0'},${0.02 + rnd() * 0.04})`; sg.beginPath(); sg.arc(256, 256, 20 + rnd() * 236, 0, TAU); sg.stroke(); }
+    const steelTex = new THREE.CanvasTexture(sc); steelTex.colorSpace = THREE.SRGBColorSpace; steelTex.anisotropy = 8;
+    const steel = new THREE.MeshStandardMaterial({ color: 0x56616b, map: steelTex, metalness: 0.35, roughness: 0.55 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x1b2229, metalness: 0.4, roughness: 0.6 });
+    const part = (geo, mat, y) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; E.add(m); return m; };
+    const LR = EMR * 0.4; // radius of the lens
+    part(new THREE.CylinderGeometry(EMR * 0.88, EMR, 0.32, 96, 1), steel, -0.16); // plate with a bevelled rim
+    part(new THREE.CylinderGeometry(EMR * 0.5, EMR * 0.64, 0.42, 64, 1), dark, -0.53); // neck
+    part(new THREE.CylinderGeometry(EMR * 0.8, EMR * 0.84, 0.16, 64, 1), steel, -0.82); // foot
+    const well = part(new THREE.RingGeometry(LR * 1.35, EMR * 0.78, 96, 1), dark, 0.004); well.rotation.x = -Math.PI / 2; // recessed dark top
+    for (const [r, w] of [[LR * 1.35, 0.03], [EMR * 0.78, 0.03]]) { const m = part(new THREE.TorusGeometry(r, w, 6, 128), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.14, 0.42, 0.56) }), 0.01); m.rotation.x = Math.PI / 2; }
+    const lring = part(new THREE.TorusGeometry(LR * 1.12, 0.07, 8, 128), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 0.82, 0.95) }), 0.03); lring.rotation.x = Math.PI / 2; // glowing ring
+    const lc = document.createElement('canvas'); lc.width = lc.height = 128; const lg = lc.getContext('2d'), gr = lg.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgb(150,225,250)'); gr.addColorStop(0.6, 'rgb(70,170,215)'); gr.addColorStop(1, 'rgb(30,100,150)'); lg.fillStyle = gr; lg.fillRect(0, 0, 128, 128);
+    const lt = new THREE.CanvasTexture(lc); lt.colorSpace = THREE.SRGBColorSpace;
+    const lens = part(new THREE.CircleGeometry(LR, 64), new THREE.MeshBasicMaterial({ map: lt, color: new THREE.Color(0.8, 0.8, 0.8) }), 0.025); lens.rotation.x = -Math.PI / 2;
+    for (let i = 0; i < 8; i++) { // eight small status lights on the rim of the plate
+      const a = (i / 8) * TAU + TAU / 16, m = part(new THREE.BoxGeometry(0.2, 0.04, 0.07), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.38, 0.5) }), 0.012);
+      m.position.x = Math.cos(a) * EMR * 0.9; m.position.z = -Math.sin(a) * EMR * 0.9; m.rotation.y = a;
+    }
+    { // rays: thin lines from the ring of the lens up to the field, fading out (static)
+      const pos = [], col = [], n = 28, top = -EMY, ex = HX * K * 0.86, ez = HZ * K * 0.86;
+      for (let i = 0; i < n; i++) { const a = (i / n) * TAU, c = Math.cos(a), s2 = Math.sin(a); pos.push(c * LR * 1.12, 0.04, s2 * LR * 1.12, c * ex, top - 0.05, s2 * ez); col.push(0.14, 0.5, 0.66, 0, 0, 0); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      E.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
+    }
+    const glim = part(new THREE.CircleGeometry(EMR * 1.7, 64), new THREE.MeshBasicMaterial({ map: softTex, color: new THREE.Color(0.1, 0.3, 0.4), transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }), -0.92); glim.rotation.x = -Math.PI / 2; // faint glimmer below
   }
 
   // ----- the two bases and ruins -----
@@ -506,18 +502,18 @@ export function createRenderer(cv) {
     }
   }
 
-  // ----- camera: free orbit over the round table. Position on a sphere around the table centre (target), the pointer never moves it -----
-  const PMIN = (5 * Math.PI) / 180, PMAX = (88 * Math.PI) / 180, TILT0 = (35 * Math.PI) / 180, RPAN = RO; // pitch limits (never below the table), default elevation, pan limit = table radius
-  // yaw: free turn (no stop); tilt/pitch: elevation over the table; zoom: distance factor (distance = D / zoom); px/py: target shift in the table plane (world units).
+  // ----- camera: free orbit over the emitter plane. Position on a sphere around the middle of the field (target), the pointer never moves it -----
+  const PMIN = (5 * Math.PI) / 180, PMAX = (88 * Math.PI) / 180, TILT0 = (35 * Math.PI) / 180, PANX = HX * K + 1, PANZ = HZ * K + 1; // pitch limits (never below the field plane), default elevation, pan limit = extent of the island plus a margin (world units)
+  // yaw: free turn (no stop); tilt/pitch: elevation over the field plane; zoom: distance factor (distance = D / zoom); px/py: target shift in the field plane (world units).
   // yawT/tiltT/zoom/px/py are the wanted values, yaw/tilt/zs/(smoothed pan) follow softly.
   const cam = { yaw: 0, yawT: 0, tilt: TILT0, tiltT: TILT0, zoom: 1, zs: 1, px: 0, py: 0 };
   Object.defineProperty(cam, 'pitch', { get: () => cam.tilt, set: (v) => { cam.tilt = v; } });
   Object.defineProperty(cam, 'pitchT', { get: () => cam.tiltT, set: (v) => { cam.tiltT = v; } });
   const sp = { x: 0, z: 0 }; // smoothed target shift
-  const def = { D: 22, pitch: TILT0, shift: 0 }; // default view: distance at zoom 1, elevation, shift of the picture (NDC y, positive = up) so that the table centre sits above the screen UI
+  const def = { D: 22, pitch: TILT0, shift: 0 }; // default view: distance at zoom 1, elevation, shift of the picture (NDC y, positive = up) so that the middle of the field sits above the screen UI
   let lastPh = null, mode = 'none';
   const clampPitch = (p) => Math.max(PMIN, Math.min(PMAX, p));
-  const clampPan = () => { const r = Math.hypot(cam.px, cam.py); if (r > RPAN) { cam.px *= RPAN / r; cam.py *= RPAN / r; } };
+  const clampPan = () => { cam.px = Math.max(-PANX, Math.min(PANX, cam.px)); cam.py = Math.max(-PANZ, Math.min(PANZ, cam.py)); };
   let vw = 1, vh = 1, shake = 0;
   const camPos = new THREE.Vector3(), _p = new THREE.Vector3();
   const rc = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -HGY), _v = new THREE.Vector3();
@@ -531,19 +527,18 @@ export function createRenderer(cv) {
   const ndc = (cx, cy) => { const r = cv.getBoundingClientRect(); return { x: ((cx - r.left) / r.width) * 2 - 1, y: -(((cy - r.top) / r.height) * 2 - 1) }; };
   function wantedPose() { poseCam(tcam, cam.yawT, cam.tiltT, cam.zoom, cam.px, cam.py); tcam.projectionMatrix.copy(camera.projectionMatrix); tcam.projectionMatrixInverse.copy(camera.projectionMatrixInverse); }
   function groundAt(c, n) { rc.setFromCamera(n, c); return rc.ray.intersectPlane(plane, _v) ? _v.clone() : null; }
-  function fit(flat) { // default view: all four field corners in the window at any aspect ratio; wide: the field sits in the upper/middle part (screen UI below), flat: above the tablet in the page
+  function fit(flat) { // default view: all four field corners in the window at any aspect ratio with a thin margin; wide: the field sits in the upper/middle part (screen UI below), flat: above the tablet in the page
     camera.fov = FOV; camera.clearViewOffset(); camera.updateProjectionMatrix();
     const pitch = flat ? TILT : TILT0;
     let pts, maxW, top, bot;
     if (!flat) {
       pts = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => V3(sx * HX * K * 0.99, HGY + 0.7, sz * H * WS * K / 2)));
-      maxW = 0.985; top = 0.93; bot = -0.62; // the island incl. the base modules fills the width; the playable field itself is then about 70 %
+      maxW = 0.98; top = 0.95; bot = -0.62; // the island incl. the base modules fills the width (2 % margin)
     } else {
       const tb = document.getElementById('tablet'), tt = tb && tb.offsetParent !== null ? tb.getBoundingClientRect().top : vh * 0.62;
       top = 1 - (2 * 64) / vh; bot = Math.max(-0.5, 1 - (2 * Math.min(tt, vh * 0.8)) / vh + 0.06); maxW = 0.97;
       pts = [];
       for (const sx of [-1, 1]) for (const sy of [-1, 1]) pts.push(V3(sx * FX * 1.08, HGY + 0.3, sy * FZ * 1.12));
-      pts.push(V3(0, 0, -RO * 0.98), V3(0, 0, FZ * 1.5)); // the far rim shows above the field, a bit of the near rim below it
     }
     let d = 40, x0 = 0, x1 = 0, y0 = 0, y1 = 0;
     for (let it = 0; it < 40; it++) {
@@ -556,7 +551,7 @@ export function createRenderer(cv) {
     }
     const h = y1 - y0, cyT = flat ? (top + bot) / 2 : Math.min(0.2, top - h / 2);
     def.D = d; def.pitch = pitch; def.shift = cyT - (y0 + y1) / 2;
-    camera.setViewOffset(vw, vh, 0, (def.shift * vh) / 2, vw, vh); // shifts the whole picture up (positive) without turning the camera: orbit stays around the table centre
+    camera.setViewOffset(vw, vh, 0, (def.shift * vh) / 2, vw, vh); // shifts the whole picture up (positive) without turning the camera: orbit stays around the middle of the field
   }
   const wrapYaw = (y, ref) => y + Math.PI * 2 * Math.round((ref - y) / (Math.PI * 2));
   function place() {
@@ -589,25 +584,25 @@ export function createRenderer(cv) {
     setSeat,
     setBuildings,
     pxPerUnit(x, y, z = 0) { const a = projC(x, y, z), b = projC(x + 1, y, z); return Math.hypot(a[0] - b[0], a[1] - b[1]); },
-    panPx(dx, dy, x, y) { // grab-drag: the table point under (x, y) follows the pointer by (dx, dy); (x, y) defaults to the picture centre
+    panPx(dx, dy, x, y) { // grab-drag: the ground point under (x, y) follows the pointer by (dx, dy); (x, y) defaults to the picture centre
       const r = cv.getBoundingClientRect(), ax = x === undefined ? r.left + r.width / 2 : x, ay = y === undefined ? r.top + r.height / 2 : y;
       wantedPose();
       const p1 = groundAt(tcam, ndc(ax, ay)), p2 = groundAt(tcam, ndc(ax + dx, ay + dy));
       if (!p1 || !p2) return;
       cam.px += p1.x - p2.x; cam.py += p1.z - p2.z; clampPan();
     },
-    zoomAt(cx, cy, f) { // zoom towards the cursor: the table point under it stays under it
+    zoomAt(cx, cy, f) { // zoom towards the cursor: the ground point under it stays under it
       const z0 = cam.zoom, z1 = Math.min(ZMAX, Math.max(ZMIN, z0 * f));
       if (z1 === z0) return;
       const n = ndc(cx, cy);
       wantedPose(); const P = groundAt(tcam, n);
       cam.zoom = z1;
       if (P) { for (let i = 0; i < 3; i++) { wantedPose(); const P2 = groundAt(tcam, n); if (!P2) break; cam.px += P.x - P2.x; cam.py += P.z - P2.z; clampPan(); } }
-      if (f < 1 && z1 < 1) { const k0 = (Math.min(z0, 1) - ZMIN) / (1 - ZMIN), k1 = (z1 - ZMIN) / (1 - ZMIN); if (k0 > 0) { cam.px *= k1 / k0; cam.py *= k1 / k0; } } // zooming out below 1 draws the table back to the centre of the picture
+      if (f < 1 && z1 < 1) { const k0 = (Math.min(z0, 1) - ZMIN) / (1 - ZMIN), k1 = (z1 - ZMIN) / (1 - ZMIN); if (k0 > 0) { cam.px *= k1 / k0; cam.py *= k1 / k0; } } // zooming out below 1 draws the view back to the centre of the picture
     },
     zoomTo(z) { R.zoomAt(innerWidth / 2, innerHeight / 3, z / cam.zoom); },
     inHolo() { return true; },
-    mode() { return mode; }, // 'wide' (orbit over the table, UI on the screen) | 'flat' (window narrower than 700 px: flat view of the trough, tablet below)
+    mode() { return mode; }, // 'wide' (orbit over the emitter, UI on the screen) | 'flat' (window narrower than 700 px: flat view of the field, tablet below)
     // thin stand-ins for the former 3D instruments (the keys and the money are DOM now); game.js may still call them until it is rewired
     setInstruments: NOOP, keyHover: NOOP, keyPress: NOOP, pickKey() { return null; }, keyScreen() { return null; },
     orbit(yaw, tilt) { if (yaw !== undefined) cam.yawT = yaw; if (tilt !== undefined) cam.tiltT = clampPitch(tilt); }, // yaw: endless; tilt: elevation, clamped to 5..88 degrees
@@ -630,10 +625,9 @@ export function createRenderer(cv) {
     frame(st) {
       const { S, ME, L, ghost, ring, CR, WR, CP, PT, dt, workers = [0, 0] } = st, now = performance.now(), t = now;
       shake = st.shk;
-      if (S.ph !== lastPh) { if (S.ph === 'bat') { cam.zoom = 1; cam.px = cam.py = 0; } lastPh = S.ph; } // at the start of a battle the camera glides back to zoom 1 and the table centre; the viewing direction stays
+      if (S.ph !== lastPh) { if (S.ph === 'bat') { cam.zoom = 1; cam.px = cam.py = 0; } lastPh = S.ph; } // at the start of a battle the camera glides back to zoom 1 and the middle of the field; the viewing direction stays
       place();
       HOLO.uTime.value = now / 1000;
-      for (const m of holo) m.uniforms.uTime.value = now / 1000;
       for (const o of baseSpins) o.rotation.y = -now * o.userData.rate;
       syncWorkers(0, workers[0], t);
       syncWorkers(1, workers[1], t);

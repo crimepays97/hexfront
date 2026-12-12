@@ -1,0 +1,58 @@
+/* tab-tech.css - Reiter TECHNIK (Teilpaket T). Baut auf tablet-kit.css (Karte, Balken, Chip). Alles unter .tt gescoped.
+   Layout: links 4x2 Karten (92 px) mit Legende, rechts Parkplatz-Spalte. Kein Scrollen; kleinste Schrift 12 px; Klickziele >= 26 px. */
+.tt{display:grid;grid-template-columns:380px minmax(0,1fr);column-gap:4px;align-items:start;box-sizing:border-box;width:100%;
+  --k-tx:var(--t-tx,#4fe6ff);--k-dim:var(--t-dim,#2a9fb8);--k-hi:var(--t-hi,#bff3ff);--k-glow:var(--t-glow,#9ff6ff);--k-line:var(--t-line,#2cc4e6);--k-line-dim:var(--t-line-dim,rgba(44,196,230,.4));--k-sel:var(--t-sel,rgba(60,220,255,.14));
+  font-family:'ShareTechMono','Courier New',ui-monospace,monospace;font-size:12px;color:var(--k-tx)}
+.tt-main{width:380px;min-width:0}
+.tt-leg{display:flex;gap:6px;align-items:center;height:20px;color:var(--k-dim);white-space:nowrap;overflow:hidden}
+.tt-leg span{display:inline-flex;align-items:center;gap:2px}
+.tt-grid{display:grid;grid-template-columns:repeat(4,92px);gap:4px}
+
+/* Zeile unter dem Preis: Besatzungspunkte, Zusatz-Soldaten, Eigenschaften */
+.tt .tt-sub{display:flex;align-items:center;gap:3px;height:14px;font-size:12px;color:var(--k-dim);white-space:nowrap;overflow:hidden}
+.tt .tt-sub svg{flex:none}
+.tt .tt-sub b{color:var(--k-hi);font-weight:700}
+.tt .k-top{gap:4px}
+.tt .k-top .k-img{order:0}
+.tt .k-top .tt-dots{order:1;display:inline-flex;gap:2px;margin-top:4px}
+.tt .k-top .k-own{order:2}
+.tt-dots{display:inline-flex;gap:2px}
+.tt-dots i{display:block;width:7px;height:7px;box-sizing:border-box;border-radius:50%;border:1px solid var(--k-dim)}
+.tt-dots i.on{background:var(--k-tx);border-color:var(--k-tx)}
+.tt-marks{display:inline-flex;gap:2px;margin-left:auto}
+.tt .kcard.k-short .tt-sub,.tt .kcard.k-locked .tt-sub{opacity:.9}
+
+/* Ziel-Karte */
+.tt .tt-aim .k-name{color:var(--k-hi)}
+.tt .tt-aim.tt-done{border-color:var(--k-line)}
+.tt .tt-aim:not(.tt-done) .tt-sub{color:var(--k-bad,#ff8f88)}
+.tt .tt-aim{justify-content:flex-start}
+
+/* Parkplatz-Spalte */
+.tt-park{display:flex;flex-direction:column;gap:3px;min-width:0}
+.tt-ph{letter-spacing:0;gap:2px;min-height:20px}
+.tt-ph .tt-full{color:var(--k-bad,#ff8f88)}
+.tt-free{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 6px;box-sizing:border-box;border:1px dashed var(--k-line-dim);color:var(--k-dim)}
+.tt-free b{color:var(--k-hi)}
+.tt-none{color:var(--k-dim);padding:4px 2px}
+.tt-pair{display:flex;min-width:0}
+.tt-pair .kchip{min-width:26px}
+.tt-pair .tt-pk{flex:1;min-width:0;gap:3px;padding:0 4px;justify-content:flex-start}
+.tt-pair .tt-pk.k-warn svg:last-child{color:var(--k-bad,#ff8f88)}
+.tt-pair .tt-mini{border-left:0}
+.tt-hp{display:inline-block;position:relative;flex:none;width:20px;height:6px;box-sizing:border-box;border:1px solid var(--k-line-dim)}
+.tt-hp u{position:absolute;left:0;top:0;bottom:0;background:var(--k-tx)}
+.tt-hp.tt-low u{background:var(--k-bad,#ff8f88)}
+
+/* M7: Zusatzzeile bleibt im Zustand "fehlt" sichtbar; Namen und Wort "besetzen" in Parkplatz-Chips; Luftschlag-Werte */
+.tt .kcard.k-short .k-sub.k-sub-x{color:var(--k-dim)}
+.tt-pair .tt-pn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tt-pair .tt-man{flex:none;font-style:normal;color:var(--k-bad,#ff8f88)}
+.tt-free span{white-space:nowrap}
+.tt .k-stats.tt-strike{margin-top:2px;grid-template-columns:auto;justify-content:start;gap:1px}
+.tt .tt-strike .k-bar{white-space:nowrap}
+
+/* Flat-Modus (Fenster < 780 px): Raster mit 3 Spalten und Umbruch, Parkplatz darunter, kein seitliches Scrollen */
+#tablet.flat .tt{grid-template-columns:minmax(0,1fr);row-gap:4px}
+#tablet.flat .tt-main{width:auto}
+#tablet.flat .tt-grid{grid-template-columns:repeat(3,minmax(0,1fr))}

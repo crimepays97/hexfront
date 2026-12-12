@@ -1,4 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
+import { botLogLine } from "./bot-log";
+import { mulberry32 } from "./bot";
+import { runBots } from "./bot-run";
 import { Action, applyAction, cleanName, createGame, Game, RuleError, startIfFull, Team, timeUp, VERSION, view } from "./game/rules";
 
 interface Attachment {
@@ -8,6 +11,8 @@ interface Attachment {
 type ClientMessage =
   | { type: "join"; name?: string; token?: string }
   | { type: "name"; name: string }
+  /** Play against the computer: it takes the free seat (lobby only). */
+  | { type: "bot"; level?: string; lang?: string }
   | { type: "action"; action: Action };
 
 export const DEPLOY_MS = 180_000;
@@ -70,6 +75,16 @@ export class GameRoom extends DurableObject<Env> {
       return;
     }
 
+    if (msg?.type === "bot") {
+      const free = game.players.findIndex((p) => p === null);
+      // Only while waiting in the lobby, with a seat free, and only the easy bot exists so far.
+      if (game.phase !== "lobby" || free === -1 || msg.level !== "easy") return send(ws, { type: "error", code: "bad" });
+      game.players[free] = { name: msg.lang === "en" ? "Bot (easy)" : "Bot (leicht)", token: crypto.randomUUID(), bot: "easy" };
+      startIfFull(game);
+      await this.save(game);
+      return;
+    }
+
     if (msg?.type === "action") {
       try {
         const next = applyAction(game, seat, msg.action);
@@ -122,8 +137,9 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /** Which seats have at least one open connection. */
-  private online(gone?: WebSocket): [boolean, boolean] {
-    const on: [boolean, boolean] = [false, false];
+  private online(gone?: WebSocket, game: Game | null = this.game): [boolean, boolean] {
+    // A computer opponent is always there.
+    const on: [boolean, boolean] = [!!game?.players[0]?.bot, !!game?.players[1]?.bot];
     for (const socket of this.ctx.getWebSockets()) {
       if (socket === gone || socket.readyState !== WebSocket.READY_STATE_OPEN) continue;
       const { seat } = socket.deserializeAttachment() as Attachment;
@@ -158,7 +174,14 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   private async save(game: Game, gone?: WebSocket): Promise<void> {
-    const online = this.online(gone);
+    // Log a battle that just ended (game with a bot), then let the bots play their part.
+    const logEnd = (before: Game, after: Game) => {
+      const line = botLogLine(before, after);
+      if (line) console.log(line);
+    };
+    if (this.game && this.game !== game) logEnd(this.game, game);
+    game = runBots(game, mulberry32(crypto.getRandomValues(new Uint32Array(1))[0]), { onBattleEnd: logEnd });
+    const online = this.online(gone, game);
     const now = Date.now();
     if (game.phase === "dep") {
       // The deployment clock only runs while both players are connected.

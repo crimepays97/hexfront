@@ -1,12 +1,11 @@
 // tablet-system.js - Werkzeugleiste #tools oben rechts links neben dem "?" (DOM, nicht 3D):
-// Sprache (kleines Menue DE/EN/ZH), Ton (#sn), Gegner suchen (#find), Einladungslink kopieren (#inv).
+// Sprache (kleines Menue DE/EN), Ton (#sn), Gegner suchen (#find), Einladungslink kopieren (#inv).
 // Die Handler haengt game.js an die Ids; hier steht nur das DOM und die kurzen Beschriftungen (mit Tooltip).
 const T = {
   de: { lang: 'Sprache', sn: 'Ton', find: 'Gegner suchen', inv: 'Einladungslink kopieren', findS: 'Suchen', invS: 'Link', on: 'an', off: 'aus' },
   en: { lang: 'Language', sn: 'Sound', find: 'Find opponent', inv: 'Copy invite link', findS: 'Find', invS: 'Link', on: 'on', off: 'off' },
-  zh: { lang: '语言', sn: '声音', find: '寻找对手', inv: '复制邀请链接', findS: '寻找', invS: '链接', on: '开', off: '关' },
 };
-export const LANGS = [['de', 'Deutsch'], ['en', 'English'], ['zh', '中文（普通话）']];
+export const LANGS = [['de', 'Deutsch'], ['en', 'English']];
 const $ = (id) => document.getElementById(id);
 
 export default {

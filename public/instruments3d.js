@@ -12,7 +12,6 @@ export const MONEY_SIZE = [680, 150]; // recommended canvas size of the money fa
 const LABELS = {
   de: { undo: ['RÜCK-', 'GÄNGIG'], new: ['NEUES', 'SPIEL'], speed: ['TEMPO'], ready: ['BEREIT'] },
   en: { undo: ['UNDO'], new: ['NEW', 'GAME'], speed: ['SPEED'], ready: ['READY'] },
-  zh: { undo: ['撤销'], new: ['新游戏'], speed: ['加速'], ready: ['准备'] },
 };
 
 // One font chain for keys and money label: the same as the tablet (no font file is loaded)
@@ -89,24 +88,21 @@ export function drawKeyFace(g, w, h, name, st, extra = '', lang = 'de', press = 
   g.letterSpacing = '0px';
 }
 
-// money face: steel frame line in cyan, label, scanlines; the LED digits come from drawSegments (drawn offscreen, blended in)
-const MW = 680, MH = 150, MSTRIP = 40;
-const MLABEL = { de: 'GELD', en: 'CASH', zh: '资金' };
+// money face: steel frame line in cyan, scanlines (no label: the unit sign in the digits says it is money); the LED digits come from drawSegments (drawn offscreen, blended in)
+const MW = 680, MH = 150;
 let moneyOff = null;
-export function drawMoneyFace(ctx, cw, ch, value, lang = 'de') {
+export function drawMoneyFace(ctx, cw, ch, value, lang = 'de', opts = {}) {
   const g = ctx, w = MW, h = MH;
-  if (!moneyOff && typeof document !== 'undefined') { const c = document.createElement('canvas'); c.width = MW; c.height = MH - MSTRIP; moneyOff = { c, g: c.getContext('2d') }; }
+  if (!moneyOff && typeof document !== 'undefined') { const c = document.createElement('canvas'); c.width = MW; c.height = MH; moneyOff = { c, g: c.getContext('2d') }; }
   const off = moneyOff;
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch); g.restore();
   g.save(); g.scale(cw / w, ch / h);
   bevelPath(g, 3, 3, w - 6, h - 6, 14, 8); g.fillStyle = '#021019'; g.fill();
   g.save(); g.clip(); g.fillStyle = 'rgba(79,230,255,.06)'; for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
-  drawSegments(off.g, MW, MH - MSTRIP, value); g.globalCompositeOperation = 'lighten'; g.drawImage(off.c, 0, MSTRIP); g.restore();
+  drawSegments(off.g, MW, MH, value, opts); g.globalCompositeOperation = 'lighten'; g.drawImage(off.c, 0, 0); g.restore();
   g.strokeStyle = '#2cc4e6'; g.lineWidth = 3; g.lineJoin = 'miter'; g.lineCap = 'round';
   g.save(); g.shadowColor = '#2cc4e6'; g.shadowBlur = 8; bevelPath(g, 3, 3, w - 6, h - 6, 14, 8); g.stroke(); g.restore();
   g.lineWidth = 2; cornerMarks(g, 0, 0, w, h, 16);
-  g.strokeStyle = '#2a9fb8'; g.lineWidth = 2.5; g.beginPath(); g.arc(30, 22, 8, 0, Math.PI * 2); g.moveTo(30, 16); g.lineTo(30, 28); g.stroke(); // coin
-  g.fillStyle = '#2a9fb8'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `26px ${FONT}`; g.letterSpacing = '2px'; g.fillText(MLABEL[lang] || MLABEL.de, 48, 23); g.letterSpacing = '0px';
   g.restore();
 }
 

@@ -336,12 +336,27 @@ describe("rules", () => {
   it("pays a growing income, wages of workers and the running costs of the factory", () => {
     let g = run(rich(), 0, { type: "hire", n: 2 }, { type: "factory" });
     expect([g.sup[0], g.workers[0]]).toEqual([10_000_000 - 200_000 - 1_500_000, 2]);
-    expect(view(g, 1).workers).toEqual([2, 0]); // the enemy sees them at once
+    expect(view(g, 1).workers).toEqual([0, 0]); // the enemy's workers stay hidden during placement ...
+    expect(view(g, 0).workers).toEqual([2, 0]); // ... your own show
+    expect(view({ ...g, phase: "bat" }, 1).workers).toEqual([2, 0]); // ... and everyone sees them from the battle on
     const full = run(rich(), 0, ...Array<Action>(5).fill({ type: "hire", n: 10 }));
     expect(err(() => run(full, 0, { type: "hire", n: 1 }))).toBe("full");
     g = run(run(ready(deploy(deploy(g, 0, 1), 1, 1)), 0, { type: "done", rnd: 1 }), 1, { type: "done", rnd: 1 });
     expect(g.last?.inc).toEqual([income(1) + 60_000 - 25_000, income(1)]);
     expect([income(1), income(2)]).toEqual([750_000, 1_000_000]);
+  });
+
+  it("itemises the income of the last round: base, workers, upkeep add up to the paid sum", () => {
+    let g = run(rich(), 0, { type: "hire", n: 2 }, { type: "factory" });
+    g = run(run(ready(deploy(deploy(g, 0, 1), 1, 1)), 0, { type: "done", rnd: 1 }), 1, { type: "done", rnd: 1 });
+    const p0 = view(g, 0).last!.parts!;
+    expect(p0).toEqual({ base: 750_000, workers: { n: 2, pay: 30_000 }, upkeep: 25_000, total: 785_000 });
+    expect(p0.base + p0.workers.n * p0.workers.pay - p0.upkeep).toBe(p0.total);
+    expect(p0.total).toBe(view(g, 0).last!.inc);
+    const p1 = view(g, 1).last!.parts!;
+    expect(p1.base + p1.workers.n * p1.workers.pay - p1.upkeep).toBe(view(g, 1).last!.inc);
+    expect(p1.workers.n).toBe(0);
+    expect(view(g, null).last!.parts!.total).toBe(income(1));
   });
 
   it("arms everyone from the stock, the better weapons first", () => {
@@ -477,5 +492,99 @@ describe("sim", () => {
     const a = go();
     expect(a.over).toBe(true);
     expect(outcome(go())).toEqual(outcome(a));
+  });
+});
+
+describe("rules: kit and buy with crew are one undo step (M16)", () => {
+  const mine = (g: Game) => ({ sup: g.sup[0], army: g.army[0], stock: g.stock[0] });
+  const kit = (w: string, n: number): Action => ({ type: "kit", w, n }) as Action;
+
+  it("kit without yard and stock: buys soldiers and weapons, one undo restores everything", () => {
+    const g = started();
+    const after = run(g, 0, kit("ak", 3));
+    expect(g.sup[0] - after.sup[0]).toBe(3 * 10_000 + 3 * 50_000);
+    expect(after.army[0].filter((u) => u.t === "sol" && u.at === "base" && u.w === "ak").length).toBe(3);
+    expect(after.stock[0].ak ?? 0).toBe(0);
+    expect(mine(run(after, 0, { type: "undo" }))).toEqual(mine(g));
+  });
+
+  it("kit takes free recruits from the yard first", () => {
+    const g = run(started(), 0, { type: "recruit", n: 2 });
+    const after = run(g, 0, kit("ak", 3));
+    expect(g.sup[0] - after.sup[0]).toBe(1 * 10_000 + 3 * 50_000);
+    expect(after.army[0].filter((u) => u.t === "sol").length).toBe(3);
+    expect(mine(run(after, 0, { type: "undo" }))).toEqual(mine(g));
+  });
+
+  it("kit uses the stock first, also for upgrade variants", () => {
+    let g = run(started(), 0, { type: "weapons", w: "ak", n: 2 }, { type: "recruit", n: 1 });
+    let after = run(g, 0, kit("ak", 2));
+    expect(g.sup[0] - after.sup[0]).toBe(10_000); // one soldier missing, both guns from stock
+    expect(after.stock[0].ak ?? 0).toBe(0);
+    expect(mine(run(after, 0, { type: "undo" }))).toEqual(mine(g));
+    g = started();
+    g.stock[0] = { "ak+scope": 2 };
+    after = run(g, 0, kit("ak+scope", 2));
+    expect(g.sup[0] - after.sup[0]).toBe(20_000);
+    expect(after.army[0].filter((u) => u.w === "ak+scope").length).toBe(2);
+    expect(after.stock[0]["ak+scope"]).toBe(0);
+    expect(mine(run(after, 0, { type: "undo" }))).toEqual(mine(g));
+  });
+
+  it("variant without enough stock: noStock, state unchanged", () => {
+    const g = started();
+    g.stock[0] = { "ak+scope": 1 };
+    expect(err(() => run(g, 0, kit("ak+scope", 2)))).toBe("noStock");
+    expect(err(() => run(g, 0, kit("ak+scope", 1)))).toBe(null);
+  });
+
+  it("not enough money: money error and nothing changes (no partial state)", () => {
+    const g = started();
+    g.sup = [10_000 + 50_000 - 1, 0];
+    const before = structuredClone(g);
+    expect(err(() => run(g, 0, kit("ak", 1)))).toBe("money");
+    expect(g).toEqual(before);
+    g.sup = [60_000, 0];
+    expect(run(g, 0, kit("ak", 1)).sup[0]).toBe(0);
+  });
+
+  it("soldier limit 60: full, no change; recruits from the yard do not count against it", () => {
+    let g = rich(100_000_000);
+    for (let i = 0; i < 6; i++) g = run(g, 0, { type: "recruit", n: 10 });
+    expect(g.army[0].length).toBe(60);
+    // 60 unarmed recruits in the yard: a kit needs no new soldier, so it works
+    expect(run(g, 0, kit("ak", 10)).army[0].filter((u) => u.w === "ak").length).toBe(10);
+    for (const u of g.army[0]) u.w = "ak"; // all armed: a further kit would need a 61st soldier
+    expect(err(() => run(g, 0, kit("ak", 1)))).toBe("full");
+    expect(g.army[0].length).toBe(60);
+  });
+
+  it("bad input", () => {
+    expect(err(() => run(started(), 0, kit("ak", 0)))).toBe("bad");
+    expect(err(() => run(started(), 0, kit("ak", 11)))).toBe("bad");
+    expect(err(() => run(started(), 0, kit("nope", 1)))).toBe("bad");
+  });
+
+  it("buy with crew: buys the missing crew, one undo restores everything", () => {
+    for (const have of [0, 1, 3]) {
+      const g = have ? run(started(), 0, { type: "recruit", n: have }) : started();
+      const after = run(g, 0, { type: "buy", t: "kol", crew: true });
+      const miss = Math.max(0, (UNITS.kol.crew ?? 0) - have);
+      expect(g.sup[0] - after.sup[0]).toBe(UNITS.kol.c + miss * 10_000);
+      expect(after.army[0].filter((u) => u.at === "crew").length).toBe((UNITS.kol.crew ?? 0));
+      expect(mine(run(after, 0, { type: "undo" }))).toEqual(mine(g));
+    }
+  });
+
+  it("buy with crew: money and limit errors change nothing; without crew the old error stays", () => {
+    const g = started();
+    expect(err(() => run(g, 0, { type: "buy", t: "kol" }))).toBe("crew");
+    g.sup = [UNITS.kol.c + (UNITS.kol.crew ?? 0) * 10_000 - 1, 0];
+    expect(err(() => run(g, 0, { type: "buy", t: "kol", crew: true }))).toBe("money");
+    expect(g.army[0].length).toBe(0);
+    let f = rich(100_000_000);
+    for (let i = 0; i < 6; i++) f = run(f, 0, { type: "recruit", n: 10 });
+    for (const u of f.army[0]) u.w = "ak";
+    expect(err(() => run(f, 0, { type: "buy", t: "kol", crew: true }))).toBe("full");
   });
 });

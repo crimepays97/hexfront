@@ -3,7 +3,6 @@
 const T = {
   de: { gateT: 'Wie heißt du?', gateGo: 'Los geht’s', name: 'Name', you: 'Du', foe: 'Gegner', here: 'ist da', waiting: 'wartet …', offline: 'offline', link: 'Einladungslink', copy: 'Kopieren', copied: 'Kopiert ✓', hint: 'Schick den Link deinem Mitspieler – er sitzt dann dir gegenüber.', specT: 'Du schaust nur zu', specS: 'Beide Plätze sind belegt.', vs: (a, b) => `${a} gegen ${b}` },
   en: { gateT: 'What is your name?', gateGo: 'Start', name: 'Name', you: 'You', foe: 'Enemy', here: 'is here', waiting: 'waiting …', offline: 'offline', link: 'Invite link', copy: 'Copy', copied: 'Copied ✓', hint: 'Send the link to your opponent – they take the seat opposite you.', specT: 'You are only watching', specS: 'Both seats are taken.', vs: (a, b) => `${a} vs ${b}` },
-  zh: { gateT: '你叫什么名字？', gateGo: '开始', name: '名字', you: '我方', foe: '敌方', here: '已就位', waiting: '等待中……', offline: '离线', link: '邀请链接', copy: '复制', copied: '已复制 ✓', hint: '把链接发给你的对手——他会坐在你对面。', specT: '你正在观战', specS: '两个席位都已占用。', vs: (a, b) => `${a} 对 ${b}` },
 };
 
 const $ = (id) => document.getElementById(id);

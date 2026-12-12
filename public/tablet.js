@@ -6,10 +6,9 @@
 import head from './tablet-head.js';
 import lobby from './tablet-lobby.js';
 import battle from './tablet-battle.js';
-import context from './tablet-context.js';
 import system from './tablet-system.js';
 import * as konsole from './console.js';
-export const screens = { head, lobby, battle, context, system };
+export const screens = { head, lobby, battle, system };
 export const region = (name) => document.querySelector('[data-region="' + name + '"]');
 globalThis.__tabletScreens = screens;
 

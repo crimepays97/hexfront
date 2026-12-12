@@ -2,17 +2,16 @@
 // Vier echte <button> (#kUndo #kNew #kSpeed #kReady) und ein Geld-<canvas> (#moneyCv). Die Gesichter zeichnen drawKeyFace und
 // drawMoneyFace aus instruments3d.js (2D-Zeichenfunktionen) hochaufgeloest auf je ein Canvas; neu gezeichnet wird nur bei Zustands-,
 // Sprach-, Groessen- oder Schriftaenderung. Zustaende kommen aus instruments.js (game.js rechnet sie und reicht sie in update(m) durch).
-// Dieses Modul setzt auch das Layout beider Bedienelemente: Eck-Layout ab 700 px Fensterbreite, sonst flat (untereinander am unteren Rand).
+// Dieses Modul setzt auch das Layout beider Bedienelemente: Eck-Layout ab 780 px Fensterbreite, sonst flat (untereinander am unteren Rand).
 import * as INS from './instruments3d.js';
 import { statusOf, T as HEAD_T } from './tablet-head.js';
 
-export const FLAT_BELOW = 700;
+export const FLAT_BELOW = 780; // window width below which tablet and console lie flat at the bottom edge (tablet never smaller than 440 px wide)
 export const NAMES = ['undo', 'new', 'speed', 'ready'];
 export const IDS = { undo: 'kUndo', new: 'kNew', speed: 'kSpeed', ready: 'kReady' };
 const LABELS = {
   de: { undo: 'Rückgängig', new: 'Neues Spiel', speed: 'Tempo', ready: 'Bereit', money: 'Geld' },
   en: { undo: 'Undo', new: 'New game', speed: 'Speed', ready: 'Ready', money: 'Cash' },
-  zh: { undo: '撤销', new: '新游戏', speed: '加速', ready: '准备', money: '资金' },
 };
 const clamp = (lo, v, hi) => Math.min(hi, Math.max(lo, v));
 const LOGICAL_H = 320, MONEY_W = 680, MONEY_H = 150; // logical drawing sizes: the faces are drawn as designed, then scaled onto the canvas
@@ -58,16 +57,28 @@ function drawMoney(value) {
   if (sig.get(cv) === s) return; sig.set(cv, s);
   paint(cv, MONEY_W, MONEY_H, (g, w, h) => (hasFaces() ? INS.drawMoneyFace : fallbackMoney)(g, w, h, value, lang));
 }
+const GREEN = { on: '#3dff5e', off: 'rgba(61,255,94,0.07)' }, REDC = { on: '#ff5555', off: 'rgba(255,85,85,0.10)' };
+/** The two small faces under the money: running costs (red, left half) and income (green, right half), half the size of the money face. */
+function drawSub(id, value, col) {
+  const cv = document.getElementById(id);
+  if (!cv || !cv.offsetWidth) return;
+  const s = [value, lang, cv.offsetWidth, scale, window.devicePixelRatio, hasFaces()].join('|');
+  if (sig.get(cv) === s) return; sig.set(cv, s);
+  paint(cv, MONEY_W, MONEY_H, (g, w, h) => hasFaces() && INS.drawMoneyFace(g, w, h, value, lang, col));
+}
 function redraw() {
   if (!last) return;
   drawMoney(last.money);
+  const spect = last.money === null;
+  drawSub('upCv', spect || !last.upkeep ? null : last.upkeep, REDC); // no running costs: the red face stays dark
+  drawSub('incCv', spect ? null : last.income || 0, GREEN);
   for (const n of NAMES) drawKey(n, last.keys[n] || 'locked', n === 'speed' ? last.speedLabel || '' : '');
 }
 
-/** Layout of both controls from the window size: corner layout >= 700 px, else flat. Sets --ts (tablet) and --cs (console) on :root. */
+/** Layout of both controls from the window size: corner layout >= 780 px, else flat. Sets --ts (tablet) and --cs (console) on :root. */
 export function layout() {
   const vw = window.innerWidth, flat = vw < FLAT_BELOW;
-  const ts = flat ? 1 : clamp(360, 0.34 * vw, 620) / 520, cs = flat ? 1 : clamp(300, 0.30 * vw, 520) / 440;
+  const ts = flat ? 1 : clamp(440, 0.34 * vw, 620) / 520, cs = flat ? 1 : clamp(300, 0.30 * vw, 520) / 440;
   const st = document.documentElement.style;
   st.setProperty('--ts', String(ts)); st.setProperty('--cs', String(cs));
   for (const id of ['tablet', 'console']) { const el = document.getElementById(id); if (el) el.classList.toggle('flat', flat); }
@@ -78,7 +89,7 @@ export function layout() {
 
 export function mount() {
   const c = document.getElementById('console');
-  c.innerHTML = '<div id="cStat"><div id="top"><span id="hRnd"></span><span id="timer"></span><span class="hp me" id="hMe"></span><span class="hp foe" id="hFoe"></span></div><div id="opp" class="wait"></div></div><div id="cMoney"><canvas id="moneyCv" role="img"></canvas></div><div id="cKeys">' +
+  c.innerHTML = '<div id="cStat"><div id="top"><span id="hRnd"></span><span id="timer"></span><span class="hp me" id="hMe"></span><span class="hp foe" id="hFoe"></span></div><div id="opp" class="wait"></div></div><div id="cMoney"><canvas id="moneyCv" role="img"></canvas><div id="cSub"><canvas id="upCv" role="img"></canvas><canvas id="incCv" role="img"></canvas></div></div><div id="cKeys">' +
     NAMES.map((n) => `<button type="button" id="${IDS[n]}" class="ckey" data-key="${n}" data-state="locked" aria-disabled="true"><canvas></canvas></button>`).join('') + '</div>';
   window.addEventListener('resize', layout);
   window.addEventListener('orientationchange', layout);
@@ -111,7 +122,7 @@ function status(m) {
 /** m: { lang, keys: {undo,new,speed,ready}, speedLabel, money (null = spectator) } */
 export function update(m) {
   lang = LABELS[m.lang] ? m.lang : 'de';
-  last = { keys: m.keys || {}, speedLabel: m.speedLabel || '', money: m.money === undefined ? null : m.money };
+  last = { keys: m.keys || {}, speedLabel: m.speedLabel || '', money: m.money === undefined ? null : m.money, income: Math.max(0, (m.nextIncome || 0) + (m.nextUpkeep || 0)), upkeep: m.nextUpkeep || 0 };
   const t = LABELS[lang];
   for (const n of NAMES) {
     const b = document.getElementById(IDS[n]), st = last.keys[n] || 'locked';
@@ -121,6 +132,8 @@ export function update(m) {
     if (b.getAttribute('aria-label') !== al) b.setAttribute('aria-label', al);
   }
   status(m);
+  const sa = (id, label, v) => { const e = document.getElementById(id); const a = label + ' ' + v; if (e && e.getAttribute('aria-label') !== a) e.setAttribute('aria-label', a); };
+  sa('upCv', lang === 'de' ? 'Kosten pro Runde' : 'Costs per round', last.upkeep); sa('incCv', lang === 'de' ? 'Einnahmen pro Runde' : 'Income per round', last.income);
   const mc = document.getElementById('moneyCv'), ma = t.money + ' ' + (last.money === null ? '-' : Math.floor(last.money));
   if (mc.getAttribute('aria-label') !== ma) mc.setAttribute('aria-label', ma);
   redraw();

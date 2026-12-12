@@ -4,11 +4,18 @@
 // simulation (sim.js) from the same seed and report when they are done watching.
 import{createRenderer}from'./render3d.js';
 import{UNITS,W,H,DT,ART_FA,MAX_SECONDS,createBattle,stepBattle,runBattle,outcome,statsOf,STRIKE}from'./sim.js';
-import{TEXT,money,recruitTab,armouryTab,ecoMenu,fleetTab,factoryTab,factoryMenu,barracksMenu,unitInfo}from'./base.js';
+import{TEXT,money,repairCost,unitInfo}from'./base.js';
 import{mountHolo,placeHolo}from'./unit-holo.js';
 import{moduleAt}from'./models3d.js';
-import*as BASE from'./base.js';
+import{personalTab,personalDefaults,personalClick,personalKitPlan}from'./tab-personal.js';
+import{techTab}from'./tab-tech.js';
+import{buildTab,selectBuildCat}from'./tab-build.js';
+import{researchTab}from'./tab-research.js';
+import{icon}from'./tablet-icons.js';
+import{shortMoney}from'./price.js';
 import{update as tabUpdate}from'./tablet.js';
+import{FLAT_BELOW}from'./console.js';
+import{showBanner,showIncome,dropIncome,incomeState}from'./banner.js';
 import{readyKeyState,speedKeyState,undoKeyState,newGameKeyState}from'./instruments.js';
 import{createYard}from'./yard.js';
 const YARD=createYard(),ROMAN=['','I','II','III'];
@@ -16,7 +23,7 @@ let PEND=null; // an arm or man order on its way: its unit goes onto the cursor
 
 const I18N={
 de:{title:'Hexfront – Irak 2003',res:'Forschung',uni:'Einheiten',bld:'Gebäude',set:'Einstellungen',sp:'Tempo',nw:'Neues Spiel',sn:'Ton',on:'an',off:'aus',rv:'Ansicht zurücksetzen',yl:'Drehen (Q)',yr:'Drehen (E)',tu:'Neigung +',td:'Neigung −',tuT:'Neigung erhöhen (R)',tdT:'Neigung verringern (F)',
-help:'Einheit wählen → in deine (blaue) Hälfte klicken. Eigene Einheit anklicken (ohne Auswahl) = verkaufen. Sobald ihr beide auf „Bereit“ klickt, startet der Kampf. Neue Einheiten des Gegners siehst du erst im Kampf. Überlebende bleiben für die nächste Runde stehen.<br>Kamera: Rechte Maustaste ziehen = Hologramm drehen (oder Q/E, Pfeiltasten). Du sitzt fest vor dem Tisch.',
+help:'Einheit wählen → in deine (blaue) Hälfte klicken. Eigene Einheit anklicken (ohne Auswahl) = verkaufen. Sobald ihr beide auf „Bereit“ klickt, startet der Kampf. Neue Einheiten des Gegners siehst du erst im Kampf. Überlebende bleiben für die nächste Runde stehen.<br>Kamera: Rechte Maustaste ziehen = Hologramm drehen (oder Q/E, Pfeiltasten), linke Maustaste ziehen = Drehpunkt verschieben.',
 round:r=>`Runde ${r}`,myBase:'Deine Basis',enBase:'Gegner-Basis',supply:'Vorrat',lvl:'Stufe',lang:'Sprache',me:'Du',enemy:'Gegner',
 start:'Runde 1: Kaufe und platziere Einheiten, dann klicke „Bereit“.',half:'Platziere nur in deiner blauen Hälfte.',near:'Zu nah an der Basis.',field:'Platziere innerhalb des Spielfelds.',fight:'Kampf läuft …',
 won:'Du hast gewonnen! 🎉 Klicke „Neues Spiel“ für eine Revanche.',lost:'Du hast verloren. Klicke „Neues Spiel“ für eine Revanche.',overS:'Das Spiel ist vorbei.',win:n=>`Sieg! Gegner-Basis verliert ${n}.`,loss:n=>`Niederlage! Deine Basis verliert ${n}.`,draw:()=>'Unentschieden.',next:(r,i)=>`Runde ${r}: +${i} Vorrat.`,
@@ -24,63 +31,58 @@ rdy:'Bereit',unrdy:'Bereit ✓ (zurücknehmen)',inv:'Einladungslink kopieren',co
 money:'Nicht genug Vorrat.',overlap:'Zu nah an einer anderen Einheit.',phase:'Das geht gerade nicht.',isReady:'Du bist bereit – nimm „Bereit“ zurück, um etwas zu ändern.',noUnits:'Platziere zuerst mindestens eine Einheit.',bad:'Ungültige Aktion.',
 u:{sol:['Infanterie','Allrounder, günstig'],kol:['Kampfpanzer','Schwere Panzerung, nur Boden'],mor:['Artillerie-Stellung','Statisch, sehr hohe Reichweite, hoher Flächenschaden – trifft fast nur stehende Ziele'],dro:['Hubschrauber','Fliegt, schnell'],flak:['Flugabwehr','Nur Luftziele']}},
 en:{title:'Hexfront – Iraq 2003',res:'Research',uni:'Units',bld:'Buildings',set:'Settings',sp:'Speed',nw:'New game',sn:'Sound',on:'on',off:'off',rv:'Reset view',yl:'Rotate (Q)',yr:'Rotate (E)',tu:'Tilt +',td:'Tilt −',tuT:'Increase tilt (R)',tdT:'Decrease tilt (F)',
-help:'Select a unit → click in your (blue) half. Click one of your units (with nothing selected) = sell it. The battle starts once you both click “Ready”. You only see the enemy’s new units in battle. Survivors stay for the next round.<br>Camera: drag with right mouse button = turn the hologram (or Q/E, arrow keys). You sit at a fixed place in front of the table.',
+help:'Select a unit → click in your (blue) half. Click one of your units (with nothing selected) = sell it. The battle starts once you both click “Ready”. You only see the enemy’s new units in battle. Survivors stay for the next round.<br>Camera: drag with right mouse button = turn the hologram (or Q/E, arrow keys), left button = move the pivot point. You sit at a fixed place in front of the table.',
 round:r=>`Round ${r}`,myBase:'Your base',enBase:'Enemy base',supply:'Supply',lvl:'Level',lang:'Language',me:'You',enemy:'Enemy',
 start:'Round 1: Buy and place units, then click “Ready”.',half:'Only place units in your blue half.',near:'Too close to the base.',field:'Place units inside the battlefield.',fight:'Battle in progress …',
 won:'You won! 🎉 Click “New game” for a rematch.',lost:'You lost. Click “New game” for a rematch.',overS:'The game is over.',win:n=>`Victory! Enemy base loses ${n}.`,loss:n=>`Defeat! Your base loses ${n}.`,draw:()=>'Draw.',next:(r,i)=>`Round ${r}: +${i} supply.`,
 rdy:'Ready',unrdy:'Ready ✓ (undo)',inv:'Copy invite link',copied:'Invite link copied – send it to your opponent.',lobby:'Waiting for an opponent – send them the invite link.',lobbyS:'waiting for opponent',oppR:'Opponent is ready',oppP:'Opponent is deploying …',battleWait:'Battle over – waiting for the result …',spect:'You are spectating (both seats are taken).',disc:'Disconnected – reconnecting …',
 money:'Not enough supply.',overlap:'Too close to another unit.',phase:'Not possible right now.',isReady:'You are ready – undo “Ready” to change something.',noUnits:'Place at least one unit first.',bad:'Invalid action.',
-u:{sol:['Infantry','All-rounder, cheap'],kol:['Main battle tank','Heavy armor, ground targets only'],mor:['Artillery emplacement','Static, very long range, heavy area damage – hits mostly stationary targets'],dro:['Helicopter','Flies, fast'],flak:['Anti-air gun','Air targets only']}},
-zh:{title:'Hexfront – 伊拉克 2003',res:'研究',uni:'单位',bld:'建筑',set:'设置',sp:'速度',nw:'新游戏',sn:'声音',on:'开',off:'关',rv:'重置视角',yl:'旋转 (Q)',yr:'旋转 (E)',tu:'俯角 +',td:'俯角 −',tuT:'增大俯角 (R)',tdT:'减小俯角 (F)',
-help:'选择单位 → 点击你的（蓝色）半场进行部署。未选择单位时点击己方单位 = 出售。双方都点击“准备”后开始战斗。敌方新部署的单位要到战斗时才能看到。存活的单位会保留到下一回合。<br>镜头：按住右键拖动 = 旋转全息图（或 Q/E、方向键）。你固定坐在桌前。',
-round:r=>`第 ${r} 回合`,myBase:'我方基地',enBase:'敌方基地',supply:'补给',lvl:'等级',lang:'语言',me:'我方',enemy:'敌方',
-start:'第 1 回合：购买并部署单位，然后点击“准备”。',half:'只能在你的蓝色半场部署。',near:'离基地太近。',field:'请在战场范围内部署。',fight:'战斗进行中……',
-won:'你赢了！🎉 点击“新游戏”再来一局。',lost:'你输了。点击“新游戏”再来一局。',overS:'游戏结束。',win:n=>`胜利！敌方基地损失 ${n} 点。`,loss:n=>`失败！我方基地损失 ${n} 点。`,draw:()=>'平局。',next:(r,i)=>`第 ${r} 回合：补给 +${i}。`,
-rdy:'准备',unrdy:'已准备 ✓（取消）',inv:'复制邀请链接',copied:'邀请链接已复制——发给你的对手吧。',lobby:'等待对手加入——把邀请链接发给他。',lobbyS:'等待对手',oppR:'对手已准备',oppP:'对手正在部署……',battleWait:'战斗结束——等待结果……',spect:'你正在观战（两个席位都已占用）。',disc:'连接已断开——正在重连……',
-money:'补给不足。',overlap:'离其他单位太近。',phase:'现在无法这样做。',isReady:'你已准备——取消“准备”后才能修改。',noUnits:'请先至少部署一个单位。',bad:'无效操作。',
-u:{sol:['步兵','全能型，便宜'],kol:['主战坦克','重装甲，只能攻击地面目标'],mor:['炮兵阵地','固定不动，射程极远，范围伤害高——几乎只能命中静止目标'],dro:['直升机','飞行，速度快'],flak:['防空炮','只能攻击空中目标']}}};
+u:{sol:['Infantry','All-rounder, cheap'],kol:['Main battle tank','Heavy armor, ground targets only'],mor:['Artillery emplacement','Static, very long range, heavy area damage – hits mostly stationary targets'],dro:['Helicopter','Flies, fast'],flak:['Anti-air gun','Air targets only']}}};
 Object.assign(I18N.de,{offline:'⚠ Gegner ist offline',skip:'Überspringen',rep:'Kampf wiederholen',find:'Gegner suchen',searching:'Warte auf den nächsten Spieler, der einen Gegner sucht …',name:'Name',full:'Maximale Anzahl an Einheiten erreicht.',touch:'Touch: 1 Finger ziehen = Hologramm drehen · 2 Finger = drehen.'});
 Object.assign(I18N.en,{offline:'⚠ Opponent is offline',skip:'Skip',rep:'Replay battle',find:'Find opponent',searching:'Waiting for the next player looking for an opponent …',name:'Name',full:'Unit limit reached.',touch:'Touch: drag with 1 finger = turn the hologram · 2 fingers = turn.'});
-Object.assign(I18N.zh,{offline:'⚠ 对手已离线',skip:'跳过',rep:'回放战斗',find:'寻找对手',searching:'正在等待下一位寻找对手的玩家……',name:'名字',full:'单位数量已达上限。',touch:'触屏：单指拖动 = 旋转全息图 · 双指 = 旋转。'});
 Object.assign(I18N.de,{bWin:'Sieg',bLoss:'Niederlage',bDraw:'Unentschieden',bFight:'Kampf',bDeploy:'Aufstellung',bFoeHit:n=>`Gegner-Basis verliert ${n}`,bMeHit:n=>`Deine Basis verliert ${n}`,bSup:i=>`+${i} Vorrat`,bWon:'Gewonnen',bLost:'Verloren',bVs:n=>`Gegen ${n}`,bSame:'Gleicher Gegner',bRounds:n=>`${n} Runden`,bAgain:'Nochmal spielen',bClose:'Schließen'});
 Object.assign(I18N.en,{bWin:'Victory',bLoss:'Defeat',bDraw:'Draw',bFight:'Battle',bDeploy:'Deployment',bFoeHit:n=>`Enemy base loses ${n}`,bMeHit:n=>`Your base loses ${n}`,bSup:i=>`+${i} supply`,bWon:'You won',bLost:'You lost',bVs:n=>`Against ${n}`,bSame:'Same opponent',bRounds:n=>`${n} rounds`,bAgain:'Play again',bClose:'Close'});
-Object.assign(I18N.zh,{bWin:'胜利',bLoss:'失败',bDraw:'平局',bFight:'战斗',bDeploy:'部署',bFoeHit:n=>`敌方基地损失 ${n} 点`,bMeHit:n=>`我方基地损失 ${n} 点`,bSup:i=>`补给 +${i}`,bWon:'你赢了',bLost:'你输了',bVs:n=>`对手：${n}`,bSame:'同一位对手',bRounds:n=>`${n} 回合`,bAgain:'再来一局',bClose:'关闭'});
 Object.assign(I18N.de,{undo:'↶ Rückgängig',redo:'↷ Wiederherstellen',full:'Vollbild',helpBtn:'Hilfe',gateT:'Wie heißt du?',gateGo:'Los geht’s',hp:'HP',atk:'Angriff',rate:'Feuerrate',splash:'Flächenschaden',tg:'Ziele',ground:'Boden',air:'Luft',none:'keiner',sell:'Verkaufen'});
 Object.assign(I18N.en,{undo:'↶ Undo',redo:'↷ Redo',full:'Fullscreen',helpBtn:'Help',gateT:'What is your name?',gateGo:'Start',hp:'HP',atk:'Attack',rate:'Fire rate',splash:'Splash damage',tg:'Targets',ground:'ground',air:'air',none:'none',sell:'Sell'});
-Object.assign(I18N.zh,{undo:'↶ 撤销',redo:'↷ 重做',full:'全屏',helpBtn:'帮助',gateT:'你叫什么名字？',gateGo:'开始',hp:'生命',atk:'攻击',rate:'射速',splash:'范围伤害',tg:'目标',ground:'地面',air:'空中',none:'无',sell:'出售'});
-I18N.de.help='Einheit wählen → in deine (blaue) Hälfte klicken. Eine Einheit anklicken zeigt ihre Werte, dort kannst du eigene auch verkaufen. Strg+Z / Strg+Y = rückgängig / wiederherstellen. Sobald ihr beide auf „Bereit“ klickt, startet der Kampf. Neue Einheiten des Gegners siehst du erst im Kampf. Überlebende bleiben stehen.<br>Kamera: Rechte Maustaste ziehen = Hologramm drehen (oder Q/E, Pfeiltasten). Du sitzt fest vor dem Tisch.';
-I18N.en.help='Select a unit → click in your (blue) half. Click any unit to see its stats; you can sell your own there. Ctrl+Z / Ctrl+Y = undo / redo. The battle starts once you both click “Ready”. You only see the enemy’s new units in battle. Survivors stay.<br>Camera: drag with right mouse button = turn the hologram (or Q/E, arrow keys). You sit at a fixed place in front of the table.';
-I18N.zh.help='选择单位 → 点击你的（蓝色）半场进行部署。点击任意单位查看属性，己方单位可在此出售。Ctrl+Z / Ctrl+Y = 撤销 / 重做。双方都点击“准备”后开始战斗。敌方新部署的单位要到战斗时才能看到。存活的单位会保留。<br>镜头：按住右键拖动 = 旋转全息图（或 Q/E、方向键）。你固定坐在桌前。';
+I18N.de.help='Einheit wählen → in deine (blaue) Hälfte klicken. Eine Einheit anklicken zeigt ihre Werte, dort kannst du eigene auch verkaufen. Strg+Z / Strg+Y = rückgängig / wiederherstellen. Sobald ihr beide auf „Bereit“ klickt, startet der Kampf. Neue Einheiten des Gegners siehst du erst im Kampf. Überlebende bleiben stehen.<br>Kamera: Rechte Maustaste ziehen = Hologramm drehen (oder Q/E, Pfeiltasten), linke Maustaste ziehen = Drehpunkt verschieben.';
+I18N.en.help='Select a unit → click in your (blue) half. Click any unit to see its stats; you can sell your own there. Ctrl+Z / Ctrl+Y = undo / redo. The battle starts once you both click “Ready”. You only see the enemy’s new units in battle. Survivors stay.<br>Camera: drag with right mouse button = turn the hologram (or Q/E, arrow keys), left button = move the pivot point. You sit at a fixed place in front of the table.';
 for(const l of Object.keys(TEXT))Object.assign(I18N[l],TEXT[l],{u:TEXT[l].u});
+// four tabs by intent (tablet-konzept.md 3.2), short placement and error hints, chip titles
+Object.assign(I18N.de,{tPers:'PERSONAL',tTech:'TECHNIK',tBldg:'GEBÄUDE',tRes:'FORSCHUNG',half:'Falsche Hälfte.',near:'Zu nah an der Basis.',field:'Außerhalb des Felds.',overlap:'Zu nah an einer Einheit.',money:'Zu wenig Geld.',full:'Limit erreicht.',chRepair:'Alles reparieren',chRepW:'Reparatur',chRetW:'Rückzug',chRetreatOff:'Rückzug für alle: aus (Klick schaltet weiter)',chRetreat:x=>`Rückzug für alle bei ${x} Leben (Klick schaltet weiter)`,chRetreatMix:'Rückzug: Einheiten verschieden (Klick setzt für alle)'});
+Object.assign(I18N.en,{tPers:'PERSONNEL',tTech:'TECH',tBldg:'BUILDINGS',tRes:'RESEARCH',half:'Wrong half.',near:'Too close to the base.',field:'Outside the field.',overlap:'Too close to a unit.',money:'Not enough money.',full:'Limit reached.',chRepair:'Repair all',chRepW:'Repair',chRetW:'Retreat',chRetreatOff:'Retreat for all: off (click to cycle)',chRetreat:x=>`All retreat at ${x} HP (click to cycle)`,chRetreatMix:'Retreat: units differ (click sets all)'});
+Object.assign(I18N.de,{plOwn:'Ins eigene Feld klicken',plEnemy:'In die gegnerische Hälfte klicken',plCancel:'Abbrechen'});
+Object.assign(I18N.en,{plOwn:'Click in your own half',plEnemy:'Click in the enemy half',plCancel:'Cancel'});
+const TABS=[['bUni','soldier','tPers'],['bBld','tank','tTech'],['bFac','factory','tBldg'],['bRes','research','tRes']];
+function tabLabels(){for(const[id,ic,k]of TABS){const t=tr(k),b=$(id);if(b.dataset.l!==LANG){b.dataset.l=LANG;b.title=t;b.innerHTML=icon(ic,{size:16})+'<span>'+t+'</span>'}}}
 // Redo is gone (E6): the help texts no longer mention Ctrl+Y.
-for(const[l,re,to]of[['de',/Strg\+Z \/ Strg\+Y = rückgängig \/ wiederherstellen\./,'Strg+Z = rückgängig.'],['en',/Ctrl\+Z \/ Ctrl\+Y = undo \/ redo\./,'Ctrl+Z = undo.'],['zh',/Ctrl\+Z \/ Ctrl\+Y = 撤销 \/ 重做。/,'Ctrl+Z = 撤销。']])I18N[l].help=I18N[l].help.replace(re,to);
-const isFlat=()=>innerWidth<700; // mode by window width only (flat: console above the tablet at the bottom edge; else corner layout, see console.js)
-let LANG=(()=>{try{const v=localStorage.getItem('wf_lang');if(I18N[v])return v}catch(e){}const n=(navigator.language||'').toLowerCase();return n.startsWith('de')?'de':n.startsWith('zh')?'zh':'en'})();
+for(const[l,re,to]of[['de',/Strg\+Z \/ Strg\+Y = rückgängig \/ wiederherstellen\./,'Strg+Z = rückgängig.'],['en',/Ctrl\+Z \/ Ctrl\+Y = undo \/ redo\./,'Ctrl+Z = undo.']])I18N[l].help=I18N[l].help.replace(re,to);
+const isFlat=()=>innerWidth<FLAT_BELOW; // mode by window width only (flat: console above the tablet at the bottom edge; else corner layout, see console.js)
+let LANG=(()=>{try{const v=localStorage.getItem('wf_lang');if(I18N[v])return v}catch(e){}const n=(navigator.language||'').toLowerCase();return n.startsWith('de')?'de':'en'})();
 const tr=k=>I18N[LANG][k],un=k=>I18N[LANG].u[k][0],ud=k=>I18N[LANG].u[k][1];
 const $=id=>document.getElementById(id);
 let MK=null;
 function msgK(){if(!MK)return '';const L=I18N[LANG];if(MK[0]==='next')return L[MK[1]](MK[2])+' '+L.next(MK[3],MK[4]);const v=L[MK[0]];return typeof v==='string'?v:L.bad}
-function applyLang(){document.documentElement.lang=LANG==='zh'?'zh-CN':LANG;document.title=tr('title');
-$('bRes').textContent=tr('res');$('bUni').textContent=tr('uni');$('bBld').textContent=tr('bld');$('bFac').textContent=tr('fac');$('bArm').textContent=tr('arm');
+function applyLang(){document.documentElement.lang=LANG;document.title=tr('title');
+tabLabels();
 $('help').innerHTML=tr('help')+'<br>'+tr('touch');
 for(const k of ['skip'])$(k).textContent=tr(k);$('helpBtn').title=tr('helpBtn');
 $('msg').textContent=MK&&QUIET.includes(MK[0])?'':msgK();ui()}
 function setLang(l){if(!I18N[l])return;LANG=l;try{localStorage.setItem('wf_lang',l)}catch(e){}applyLang()}
 // Messages are toasts in the tablet head: they fade after about 3 s (the lost-connection notice stays until we are back).
 // States that the status lamp and the screens already show are not toasted.
-const QUIET=['lobby','start','spect','fight','battleWait','won','lost','overS'];
-let MSGT=0;
-function msg(...a){MK=a;$('msg').textContent=QUIET.includes(a[0])?'':msgK();clearTimeout(MSGT);if(a[0]!=='disc')MSGT=setTimeout(()=>{if(MK===a){MK=null;$('msg').textContent=''}},3000)}
+const QUIET=['lobby','start','spect','fight','battleWait','won','lost','overS','next','aimed'];
+let MSGT=0,PLE=null,PLT=0;const PLK=['half','near','field','overlap','enemyHalf'];
+function msg(...a){if(PLK.includes(a[0])&&S.sel&&S.ph==='dep'){PLE=a[0];clearTimeout(PLT);PLT=setTimeout(()=>{PLE=null;ui()},2500);return ui()} // placing errors appear in the strip #place, not as a toast
+MK=a;$('msg').textContent=QUIET.includes(a[0])?'':msgK();clearTimeout(MSGT);if(a[0]!=='disc')MSGT=setTimeout(()=>{if(MK===a){MK=null;$('msg').textContent=''}},3000)}
 
 // ---------- banners between and before the rounds ----------
 // Short bands slide over the field (queued, never blocking input); the game-over screen stays until closed.
-const BLOG=[];let BQ=[],BON=false,FINX=false;
-function banner(id,cls,title,sub,ms,small){BQ.push({cls,title,sub,ms:ms||1500,small});if(BQ.length>4)BQ.shift();BLOG.push(id);if(!BON)nextBanner()}
-function nextBanner(){const b=BQ.shift(),el=$('bn');if(!b){BON=false;el.textContent='';return}BON=true;
-el.innerHTML=`<div class="band ${b.cls}${b.small?' small':''}" style="--d:${b.ms}ms"><div class="bt">${esc(b.title)}</div><div class="bs">${esc(b.sub||'')}</div></div>`;setTimeout(nextBanner,b.ms)}
+const BLOG=[];let FINX=false;
+function banner(id,cls,title,sub,ms){BLOG.push(id);showBanner({kind:id==='fight'?'fight':id==='draw'?'draw':cls||'round',title,sub,ms})}
 function roundBanners(v){const w=v.last.win;
-if(SEAT!==null){if(w===null)banner('draw','',tr('bDraw'),'',1500);else if(w===ME)banner('win','win',tr('bWin'),tr('bFoeHit')(v.last.n),1700);else banner('loss','loss',tr('bLoss'),tr('bMeHit')(v.last.n),1700)}
-banner('round','',tr('round')(v.rnd),tr('bSup')(money(v.last.inc,LANG)),1500)}
+if(SEAT!==null){if(w===null)banner('draw','',tr('bDraw'),'',1500);else if(w===ME)banner('win','win',tr('bWon'),tr('bFoeHit')(v.last.n),1700);else banner('loss','loss',tr('bLost'),tr('bMeHit')(v.last.n),1700)}
+banner('round','',tr('round')(v.rnd),'',1500);
+if(SEAT!==null&&v.last.parts)showIncome({parts:v.last.parts,lang:LANG,rnd:v.rnd},()=>ui())}
 function finUi(){const on=SEAT!==null&&S.ph==='over'&&!FINX,el=$('fin');el.hidden=!on;if(!on)return;
 const won=!!SV&&SV.winner===ME,o=nameOf(OPP());el.firstElementChild.className='box '+(won?'win':'loss');
 $('finT').textContent=tr(won?'bWon':'bLost');$('finS').textContent=(o?tr('bVs')(o):tr('bSame'))+' · '+tr('bRounds')(Math.max(1,S.rnd-1));
@@ -93,14 +95,16 @@ const baseLv=()=>Object.fromEntries(KEYS.map(k=>[k,1]));
 // ---------- multiplayer state ----------
 let LIVE=null,SEAT=null,ME=0,SV=null,WS=null,GAME=null,B=null,BRND=0,BDONE=0,REPLAY=false,SHOWN=null,LASTPH=null,PN=null,TEND=null,GATE=false,MYSPD=false,KEYST={ready:'locked',speed:'locked',undo:'locked',new:'locked'};
 const OPP=()=>1-ME;
-let S={hp:[20,20],sup:0,rnd:1,lv:[baseLv(),baseLv()],ros:[[],[]],ready:[false,false],ph:'lobby',sel:null,info:null,bat:[],fx:[],sh:[],bu:[],spd:1,mx:-1,my:-1};
+let S={hp:[100,100],sup:0,rnd:1,lv:[baseLv(),baseLv()],ros:[[],[]],ready:[false,false],ph:'lobby',sel:null,info:null,bat:[],fx:[],sh:[],bu:[],spd:1,mx:-1,my:-1};
 const upC=k=>500000*S.lv[ME][k];
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const nameOf=t=>(SV&&SV.names&&SV.names[t])||'';
 
+let BOTREQ=null; // difficulty of the bot to ask for after joining (start screen)
 async function boot(){let id=location.hash.slice(1).toLowerCase();
-if(!/^[a-z0-9]{6,32}$/.test(id)){const r=await fetch('/api/games',{method:'POST'});id=(await r.json()).id;history.replaceState(null,'','#'+id)}
+if(!/^[a-z0-9]{6,32}$/.test(id)){const ch=window.HFStart?await window.HFStart():{mode:'invite'}; // start screen (start.js): find opponent / invite link / vs bot
+const r=await fetch(ch.mode==='match'?'/api/match':'/api/games',{method:'POST'});id=(await r.json()).id;if(ch.mode==='bot')BOTREQ=ch.level;history.replaceState(null,'','#'+id)}
 GAME=id;
 if(store.get('wf_name')){connect();return}
 // The name prompt is the first screen of the tablet; if the tablet is not visible (tiny window, no 3D), it fills the window instead.
@@ -112,7 +116,7 @@ ok.onclick=fin;inp.onkeydown=e=>{if(e.key==='Enter')fin()}}
 function connect(){const proto=location.protocol==='https:'?'wss':'ws';WS=new WebSocket(`${proto}://${location.host}/api/games/${GAME}/ws`);
 WS.onopen=()=>WS.send(JSON.stringify({type:'join',name:store.get('wf_name')||'',token:store.get('wf_token:'+GAME)||undefined}));
 WS.onmessage=e=>{const m=JSON.parse(e.data);
-if(m.type==='joined'){if(m.token)store.set('wf_token:'+GAME,m.token);const first=SEAT===null&&LASTPH===null;SEAT=m.seat;ME=SEAT===null?0:SEAT;if(first)R.snapYaw(baseYaw());R.setSeat(ME);if(MK&&MK[0]==='disc'){MK=null;$('msg').textContent='';LASTPH=null}}
+if(m.type==='joined'){if(BOTREQ&&m.seat!==null){send({type:'bot',level:BOTREQ,lang:LANG});BOTREQ=null}if(m.token)store.set('wf_token:'+GAME,m.token);const first=SEAT===null&&LASTPH===null;SEAT=m.seat;ME=SEAT===null?0:SEAT;if(first)R.snapYaw(baseYaw());R.setSeat(ME);if(MK&&MK[0]==='disc'){MK=null;$('msg').textContent='';LASTPH=null}}
 else if(m.type==='state')applyView(m.state);
 else if(m.type==='error')msg(m.code)};
 WS.onclose=()=>{msg('disc');setTimeout(connect,2000)}}
@@ -128,16 +132,16 @@ function autoSelect(v){const p=PEND;if(!p)return;const base=v.base||[];
 if(p.a.type==='strike'){if(v.strike){PEND=null;aim()}return}
 if(p.a.type==='buy'){const veh=base.find(u=>u.t===p.a.t&&u.at==='base'&&!p.before.has(u.id));if(!veh)return;PEND=null;S.sel={key:'v'+veh.id,t:veh.t,id:veh.id};S.info=null;return}
 if(p.a.type==='man'){const veh=base.find(u=>u.id===p.a.id);if(veh&&veh.at!=='base'){PEND=null;return}if(!veh||!base.some(u=>u.at==='crew'&&u.veh===veh.id))return;PEND=null;S.sel={key:'v'+veh.id,t:veh.t,id:veh.id};S.info=null;return}
-let armed=base.filter(u=>u.at==='base'&&u.t==='sol'&&u.w&&(p.a.w===undefined||u.w===p.a.w)&&(p.a.id!==undefined?u.id===p.a.id:p.before.has(u.id)));if(!armed.length)return;PEND=null;const w=armed[0].w;armed=armed.filter(u=>u.w===w); // "arm everyone" may hand out several kinds
+let armed=base.filter(u=>u.at==='base'&&u.t==='sol'&&u.w&&(p.a.w===undefined||u.w===p.a.w)&&(p.a.id!==undefined?u.id===p.a.id:p.kit?!p.before.has(u.id):p.before.has(u.id)));if(!armed.length)return;PEND=null;const w=armed[0].w;armed=armed.filter(u=>u.w===w); // "arm everyone" may hand out several kinds
 S.info=null; // the box would be in the way of placing
 S.sel=armed.length===1?{key:'s'+armed[0].id,t:'sol',w,id:armed[0].id}:{key:w+'x'+Math.min(5,armed.length),t:'sol',w,n:Math.min(5,armed.length)}}
 // The target of an air strike is chosen like a place for a unit, but in the enemy half.
-function aim(){S.sel={key:'strike',t:'strike'};S.info=null;MOD=null;PN=null;msg('aim')}
+function aim(){S.sel={key:'strike',t:'strike'};S.info=null;if(isFlat())PN=null}
 const enemyHalf=x=>ME===0?x>W/2:x<W/2;
 const baseYaw=()=>ME?Math.PI:0;
 addEventListener('hashchange',()=>location.reload());
 
-function applyView(v){SV=v;if(SEAT!==null)YARD.sync(v.base||[],ME,performance.now());R.setBuildings(v.buildings||[0,0],v.ecos||[false,false]);if(v.phase!=='over')FINX=false;if(v.phase==='over'||v.phase==='lobby')SHOWN=null;TEND=v.timeLeft===null||v.phase!=='dep'?null:performance.now()+v.timeLeft;
+function applyView(v){SV=v;if(v.phase!=='dep')dropIncome();if(SEAT!==null)YARD.sync(v.base||[],ME,performance.now());R.setBuildings(v.buildings||[0,0],v.ecos||[false,false]);if(v.phase!=='over')FINX=false;if(v.phase==='over'||v.phase==='lobby')SHOWN=null;TEND=v.timeLeft===null||v.phase!=='dep'?null:performance.now()+v.timeLeft;
 if(S.ph==='bat'){if(!(REPLAY&&v.phase==='bat')){if(v.phase==='bat'&&v.rnd===BRND)orders(v.cmds);ui();return} // finish the running battle first, then apply
  endBattleView()} // a new battle interrupts the replay
 if(v.phase==='bat'&&v.rnd!==BDONE){S.hp=v.hp;startBattle(v);LASTPH='bat';ui();return}
@@ -212,10 +216,11 @@ function ui(){const dep=S.ph==='dep'&&SEAT!==null&&!S.ready[ME];
 const off=SEAT!==null&&S.ph!=='lobby'&&SV&&SV.online&&!SV.online[OPP()];
 timer();
 const sh=$('shop');sh.className=PN?'open':'';
-const html=!PN?'':PN==='uni'?recruitTab(ctx(dep)):PN==='arm'?armouryTab(ctx(dep)):PN==='bld'?fleetTab(ctx(dep)):PN==='fac'?factoryTab(ctx(dep)):`<div class="ph">${tr('res')}</div>`+KEYS.map(k=>`<div class="card"><button data-a='${JSON.stringify({type:'upgrade',t:k})}' ${dep&&S.sup>=upC(k)&&S.lv[ME][k]<3?'':'disabled'}><span class="nm">${un(k)}<br><span style="font-weight:400;font-size:12px">${tr('lvl')} ${ROMAN[Math.min(3,S.lv[ME][k])]}${S.lv[ME][k]<3?' → '+ROMAN[S.lv[ME][k]+1]:''}</span></span><span class="pr">${S.lv[ME][k]<3?money(upC(k),LANG):'max'}</span></button><small>${ud(k)}</small></div>`).join('');
+const html=!PN?'':PN==='uni'?personalTab(pctx(dep)):PN==='bld'?techTab(ctx(dep)):PN==='fac'?buildTab({...ctx(dep),qty:FQ}):researchTab(ctx(dep));
 if(sh.dataset.html!==html){sh.innerHTML=html;sh.dataset.html=html}
-info();modMenu();const cx=!$('mod').hidden;
-for(const [b,p] of [['bUni','uni'],['bRes','res'],['bBld','bld'],['bFac','fac'],['bArm','arm']]){$(b).classList.toggle('on',PN===p&&!cx);$(b).disabled=S.ph!=='dep'||SEAT===null}
+info();
+for(const [b,p] of [['bUni','uni'],['bBld','bld'],['bFac','fac'],['bRes','res']]){$(b).classList.toggle('on',PN===p);$(b).disabled=S.ph!=='dep'||SEAT===null}
+chips(dep);placeBar();
 // the four desk keys: states from instruments.js, shown by the console at the bottom left (console.js)
 const oppOn=!(SV&&SV.online&&SV.online[OPP()]===false);
 const SPD=speedKeyState({seat:SEAT,ph:REPLAY?'wait':S.ph,votes:SV?SV.speedVotes||0:0,mine:MYSPD});
@@ -224,10 +229,10 @@ $('sp').hidden=!REPLAY;$('sp').textContent=tr('sp')+' ×'+(LIVE?1:S.spd);$('sp')
 $('skip').hidden=S.ph!=='bat';$('rep').hidden=!((S.ph==='dep'||S.ph==='over')&&SV&&SV.replay);
 $('find').hidden=!(S.ph==='lobby'||S.ph==='over'||SEAT===null);
 const alive=t=>S.bat.filter(u=>u.team===t&&!u.dead&&!u.home).length;
-tabUpdate({lang:LANG,screen:screenId(),ph:S.ph,seat:SEAT,me:ME,spect:SEAT===null&&!!SV,names:[nameOf(0),nameOf(1)],hp:S.hp,workers:SV?.workers||[0,0],rnd:S.rnd,off:!!off,ready:!!S.ready[ME],oppReady:!!S.ready[OPP()],won:!!SV&&SV.winner===ME,flat:isFlat(),money:SEAT===null?null:S.sup,mute:MUTE,inviteUrl:location.href,keys:KEYST,speedLabel:SPD.label,speedVotes:SPD.votes,speedOn:SPD.state==='active',replay:REPLAY,finClosed:FINX,bat:{t:B?B.t:0,max:MAX_SECONDS,alive:[alive(0),alive(1)]}});
+tabUpdate({lang:LANG,screen:screenId(),ph:S.ph,seat:SEAT,me:ME,spect:SEAT===null&&!!SV,names:[nameOf(0),nameOf(1)],hp:S.hp,workers:SV?.workers||[0,0],nextIncome:SV?.nextIncome||0,nextUpkeep:SV?.nextUpkeep||0,rnd:S.rnd,off:!!off,ready:!!S.ready[ME],oppReady:!!S.ready[OPP()],won:!!SV&&SV.winner===ME,flat:isFlat(),money:SEAT===null?null:S.sup,mute:MUTE,inviteUrl:location.href,keys:KEYST,speedLabel:SPD.label,speedVotes:SPD.votes,speedOn:SPD.state==='active',replay:REPLAY,finClosed:FINX,bat:{t:B?B.t:0,max:MAX_SECONDS,alive:[alive(0),alive(1)]}});
 finUi()}
 // which screen the tablet shows: the name prompt first, then a context view if one is open, else the phase decides
-function screenId(){if(GATE)return'gate';if(!$('mod').hidden)return'ctx';if(!SV)return'lobby';if(SEAT===null)return'spect';return{lobby:'lobby',dep:'dep',bat:'battle',wait:'wait',over:'over'}[S.ph]||'dep'}
+function screenId(){if(GATE)return'gate';if(!SV)return'lobby';if(SEAT===null)return'spect';return{lobby:'lobby',dep:'dep',bat:'battle',wait:'wait',over:'over'}[S.ph]||'dep'}
 function setScreen(){const t=$('tablet'),s=screenId();if(t.dataset.screen!==s)t.dataset.screen=s}
 // a desk key was pressed (button in the console)
 function keyAct(k){if(KEYST[k]==='locked'){if(k==='ready'&&S.ph==='dep'&&SEAT!==null&&!S.ros[ME].length)msg('noUnits');return}
@@ -237,30 +242,49 @@ else if(k==='new')act({type:'restart'});
 else if(k==='speed'&&!MYSPD){MYSPD=true;act({type:'speed'});ui()}}
 function timer(){const el=$('timer');if(!el)return;const s=TEND===null||S.ph!=='dep'?null:Math.max(0,Math.ceil((TEND-performance.now())/1000));el.textContent=s===null?'':'⏱ '+s+' s'}
 // ---------- building menus: click on the own barracks or factory ----------
-let MOD=null;
 function moduleHit(e){if(SEAT===null||!SV)return null;
 for(const name of['barracks','factory','eco']){if((name==='factory'&&!SV.factory)||(name==='eco'&&!SV.eco))continue;
 const m=moduleAt(name,ME),p=[];for(const dx of[-.5,.5])for(const dy of[-.5,.5])for(const z of[0,m.h])p.push(R.projC(m.fx+dx*m.w,m.fy+dy*m.d,z));
 const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);
 if(e.clientX>=Math.min(...xs)&&e.clientX<=Math.max(...xs)&&e.clientY>=Math.min(...ys)&&e.clientY<=Math.max(...ys))return name}return null}
-// The building menus and the unit view are the context view of the tablet (fixed place, no longer a window over the field).
-function openMod(name){MOD=name;S.info=null;S.sel=null;$('mod').dataset.html='';ui()}
-function modMenu(){const el=$('mod');if(S.ph!=='dep'||SEAT===null)MOD=null;if(!MOD){el.hidden=true;setScreen();return}
-const c=ctx(!S.ready[ME]),html=MOD==='factory'?factoryMenu(c):MOD==='eco'?ecoMenu(c):barracksMenu(c);
-if(el.dataset.html!==html){el.innerHTML=html;el.dataset.html=html}el.hidden=false;setScreen()}
-$('ctxBack').onclick=()=>{S.info=null;MOD=null;ui()};
-$('mod').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-if(b.dataset.t){aim();return ui()}
-if(b.dataset.m){const m=JSON.parse(b.dataset.m);MODSEL=MODSEL.includes(m)?MODSEL.filter(x=>x!==m):[...MODSEL,m]}
-if(b.dataset.a)act(JSON.parse(b.dataset.a));ui()};
-// A tab entry may open the context view: data-u="<unit id>" (vehicle, soldier) or data-mod="barracks|factory".
-$('shop').onclick=e=>{const b=e.target.closest('button');if(S.ph!=='dep')return;
-if(b&&b.dataset.cat){if(BASE.selectCat)BASE.selectCat(b.dataset.cat);return ui()} // a category button of a tab (base.js owns the choice)
-if(!b||!(b.dataset.a||b.dataset.s||b.dataset.m)){const o=e.target.closest('[data-u],[data-mod]');if(!o)return;if(o.dataset.mod)return openMod(o.dataset.mod);MOD=null;S.sel=null;S.info=+o.dataset.u;return ui()}
-if(b.dataset.s){const s=JSON.parse(b.dataset.s);S.sel=S.sel?.key===s.key?null:s;if(S.sel&&isFlat())PN=null}
-if(b.dataset.m){const m=JSON.parse(b.dataset.m);MODSEL=MODSEL.includes(m)?MODSEL.filter(x=>x!==m):[...MODSEL,m]}
-if(b.dataset.a)act(JSON.parse(b.dataset.a));ui()};
-const ctx=dep=>({L:I18N[LANG],lang:LANG,base:SV?.base||[],field:S.ros[ME]||[],sup:S.sup,dep,sel:S.sel,factory:SV?.factory||null,stock:SV?.stock||{},mods:MODSEL,workers:SV?.workers?.[ME]||0,nextIncome:SV?.nextIncome||0,eco:SV?.eco||null,strike:SV?.strike||null});
+// A click on the own barracks, factory or economy building in the field jumps to the tab that runs it
+// (PERSONAL | BUILDINGS > factory | BUILDINGS > economy); there is no separate context view any more.
+function gotoMod(name){S.info=null;S.sel=null;if(name!=='barracks')selectBuildCat('fac:'+(name==='eco'?'eco':'factory'));openTab(name==='barracks'?'uni':'fac')}
+function openTab(p){if(PN!==p){PC.qty=1;FQ=1}PN=p;ui()}
+// A kit purchase ("soldier + weapon") is ONE server action (kit = one undo step; price.js kitPlan only checks limits and money); the new armed soldiers then go onto the cursor.
+function kitBuy(p){const plan=personalKitPlan(pctx(true),p);if(!plan.ok)return msg(plan.reason==='money'?'money':'full');
+const had=new Set((SV?.base||[]).filter(u=>u.t==='sol'&&u.at==='base'&&u.w===p.w).map(u=>u.id));
+const rec=plan.actions.find(a=>a.type==='recruit');if(rec){au();rec.n===1?fanfare():drumroll()}
+send({type:'action',action:{type:'kit',w:p.w,n:p.n}});PEND={a:{type:'arm',w:p.w},kit:true,before:had}}
+// Placing strip #place above the tab content: shows what hangs on the cursor, placing errors and a cancel button.
+const PICON={sol:'soldier',kol:'tank',mor:'artillery',dro:'helicopter',flak:'antiair',mg:'mgnest',mini:'minigun_tank',strike:'airstrike'};
+function placeBar(){const el=$('place'),sel=S.sel,on=S.ph==='dep'&&SEAT!==null&&!S.ready[ME]&&!!sel;$('tablet').classList.toggle('placing',on);el.hidden=!on;if(!on){PLE=null;return}
+const txt=PLE?tr(PLE):tr(sel.key==='strike'?'plEnemy':'plOwn'),h=icon(PICON[sel.t]||'soldier',{size:16})+'<span class="pl-t">'+txt+'</span><button type="button" title="'+tr('plCancel')+'" aria-label="'+tr('plCancel')+'">×</button>';
+el.classList.toggle('err',!!PLE);if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}}
+$('place').onclick=e=>{if(e.target.closest('button')){S.sel=null;PLE=null;ui()}};
+// Sum commands in the tab bar: repair everything (cost shown) and the retreat stage for all units (cycles Off > 25 > 50 > 75).
+const RETS=[0,.25,.5,.75];
+function retNow(){const c=ctx(true),us=[...c.base.filter(u=>u.at!=='crew'),...c.field].filter(u=>!U[u.t].immobile);if(!us.length)return RET;const v=new Set(us.map(u=>u.ret||0));return v.size===1?[...v][0]:null}
+function chips(dep){const show=S.ph==='dep'&&SEAT!==null;$('cRepair').hidden=$('cRetreat').hidden=!show;if(!show)return;
+const c=ctx(dep),cost=repairCost([...c.base,...c.field]),ok=dep&&cost>0&&S.sup>=cost,r=$('cRepair'),h1=icon('wrench',{size:16})+'<span class="cw">'+tr('chRepW')+'</span><b>'+(cost?shortMoney(cost,LANG):'0')+'</b>';
+if(r.dataset.h!==h1){r.dataset.h=h1;r.innerHTML=h1}r.disabled=!ok;r.classList.toggle('short',dep&&cost>0&&S.sup<cost);r.title=tr('chRepair')+(cost?' · '+money(cost,LANG):'');
+const cur=retNow(),x=cur===null?'~':cur?Math.round(cur*100)+'%':tr('off'),h2=icon('flag',{size:16})+'<span class="cw">'+tr('chRetW')+'</span><b>'+x+'</b>',t=$('cRetreat');
+if(t.dataset.h!==h2){t.dataset.h=h2;t.innerHTML=h2}t.disabled=!dep;t.title=cur===null?tr('chRetreatMix'):cur?tr('chRetreat')(x):tr('chRetreatOff');fitDock()}
+// The words on the chips need room: first the icons go (tab and chip), then the chip words (they stay in the tooltip). Layout width, not scale: the design size is fixed.
+function fitDock(){const d=$('dock');d.classList.remove('noico','noword');if(d.scrollWidth<=d.clientWidth)return;d.classList.add('noico');if(d.scrollWidth<=d.clientWidth)return;d.classList.remove('noico');d.classList.add('noword')}
+$('cRepair').onclick=()=>{if(S.ph==='dep')act({type:'repair',id:null});ui()};
+$('cRetreat').onclick=()=>{if(S.ph!=='dep')return;const cur=retNow();RET=RETS[(RETS.indexOf(cur===null?RET:cur)+1)%RETS.length];act({type:'retreat',id:null,at:RET});ui()};
+$('shop').onclick=e=>{const b=e.target.closest('button');if(!b||S.ph!=='dep')return;const d=b.dataset;
+if(d.qty!==undefined){if(PN==='uni'){if(!personalClick(PC,b))return}else if(PN==='fac'){const n=+d.qty;if(![1,5,10,30].includes(n)||n===FQ)return;FQ=n}return ui()}
+if(d.seg!==undefined){personalClick(PC,b);return ui()}
+if(d.cat){selectBuildCat(d.cat);return ui()} // segment / weapon page of the buildings tab
+if(d.t){aim();return ui()}
+if(d.kit&&d.kit[0]==='{'){kitBuy(JSON.parse(d.kit));return ui()}
+if(d.s){const s=JSON.parse(d.s);S.sel=S.sel?.key===s.key?null:s;if(S.sel&&isFlat())PN=null}
+if(d.m){const m=JSON.parse(d.m);MODSEL=MODSEL.includes(m)?MODSEL.filter(x=>x!==m):[...MODSEL,m]}
+if(d.a)act(JSON.parse(d.a));ui()};
+const ctx=dep=>({L:I18N[LANG],lang:LANG,base:SV?.base||[],field:S.ros[ME]||[],sup:S.sup,dep,sel:S.sel,factory:SV?.factory||null,stock:SV?.stock||{},mods:MODSEL,workers:SV?.workers?.[ME]||0,nextIncome:SV?.nextIncome||0,eco:SV?.eco||null,strike:SV?.strike||null,lv:S.lv[ME]});
+const PC=personalDefaults();let FQ=1,RET=0;const pctx=dep=>Object.assign(PC,ctx(dep)); // tab state: qty/page of PERSONAL, qty of the factory, last retreat stage
 let MODSEL=[]; // weapon upgrades chosen for the next production
 cv.onmousemove=e=>{[S.mx,S.my]=pos(e)}; // a click on the canvas is only a field click
 const fieldUnits=()=>S.ph==='bat'?S.bat.filter(u=>!u.dead&&!u.home):[...S.ros[0],...S.ros[1]];
@@ -274,10 +298,12 @@ const p=R.projC(u.x,u.y,z),d=Math.hypot(p[0]-e.clientX,p[1]-e.clientY)/Math.max(
 // A click or tap on the battlefield: show a unit's stats, or deploy the selection from the base.
 function tap(e){ // a click or tap on the canvas is only a field click (the keys are buttons in the console)
 if(S.sel&&S.sel.key==='strike'&&S.ph==='dep'&&SEAT!==null&&!S.ready[ME]){const[x,y]=pos(e);if(x>=0&&x<=W&&y>=0&&y<=H){if(!enemyHalf(x))return msg('enemyHalf');S.sel=null;act({type:'target',x:Math.round(x),y:Math.round(y)});msg('aimed');return ui()}}
-const u=unitAt(e);if(u){MOD=null;modMenu();S.info=u.id;
+const u=unitAt(e);if(u){S.info=u.id;
 // an armed soldier or a crewed machine in the base can be placed right away
-if(u.yard&&!S.ready[ME]){const ok=u.t==='sol'?!!u.w:u.crew.length>=U[u.t].crew;S.sel=ok?{key:(u.t==='sol'?'s':'v')+u.id,t:u.t,w:u.w,id:u.id}:null}return ui()}
-const hit=S.ph==='dep'?moduleHit(e):null;if(hit)return openMod(hit);if(MOD){MOD=null;modMenu()}
+if(u.yard&&!S.ready[ME]){const ok=u.t==='sol'?!!u.w:u.crew.length>=U[u.t].crew;S.sel=ok?{key:(u.t==='sol'?'s':'v')+u.id,t:u.t,w:u.w,id:u.id}:null}
+if(u.yard&&S.ph==='dep'&&!isFlat()){const p=u.t==='sol'?'uni':'bld';if(PN!==p){PC.qty=1;FQ=1}PN=p} // M14: a click on a yard unit opens its tab (the unit box stays); on the field and in flat mode nothing changes
+return ui()}
+const hit=S.ph==='dep'?moduleHit(e):null;if(hit)return gotoMod(hit);
 S.info=null;ui();
 if(!S.sel||S.ph!=='dep'||SEAT===null||S.ready[ME])return;const[x,y]=pos(e),er=placeErr(x,y);if(er)return msg(er);const at={type:'place',x:Math.round(x),y:Math.round(y)};act(S.sel.id!==undefined?{...at,id:S.sel.id}:{...at,w:S.sel.w,n:S.sel.n})}
 cv.onclick=e=>{if(performance.now()>=NOCLICK)tap(e)};
@@ -291,14 +317,15 @@ const lv=S.ph==='bat'||own?S.lv:(SV&&SV.replay&&SV.replay.lv)||null;
 const parts=unitInfo(ctx(!S.ready[ME]),u,{lv:lv?lv[u.team][u.t]:1,battle:S.ph==='bat',yard:!!u.yard,name:own?SV?.callsigns?.[u.id]:'',own:own&&S.ph==='dep'&&!S.ready[ME],order:own&&S.ph==='bat'&&!REPLAY});
 const body=el.querySelector('.uh-body');
 parts.forEach((html,i)=>{const c=body.children[i];if(c.dataset.html!==html){c.innerHTML=html;c.dataset.html=html}});el.hidden=false;
-placeHolo(el,R.projC(u.x,u.y,U[u.t].air?52:30),innerWidth,innerHeight);setScreen()}
+placeHolo(el,R.projC(u.x,u.y,U[u.t].air?52:30),innerWidth,innerHeight,S.info);setScreen()}
 const rename=id=>{const i=$('uholo').querySelector(`input[data-name="${id}"]`);if(i)act({type:'name',id,name:i.value})};
 mountHolo(()=>{S.info=null;ui()});
-$('uholo').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.n)return rename(JSON.parse(b.dataset.n));const a=JSON.parse(b.dataset.a);act(a);if(a.type==='sell'||a.type==='recall'){S.info=null;info()}};
+$('uholo').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.n)return rename(JSON.parse(b.dataset.n));if(b.dataset.p){const v=yardUnits().find(x=>x.id===JSON.parse(b.dataset.p).id);if(v&&!S.ready[ME]&&(v.t==='sol'?!!v.w:v.crew.length>=U[v.t].crew)){S.sel={key:(v.t==='sol'?'s':'v')+v.id,t:v.t,w:v.w,id:v.id};S.info=null;info();ui()}return}const a=JSON.parse(b.dataset.a);act(a);if(a.type==='man')PEND=null; // the box stays open: its crew symbols fill up, Place follows
+if(a.type==='sell'||a.type==='recall'){S.info=null;info()}};
 $('uholo').onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.name)rename(Number(e.target.dataset.name))};
 $('helpBtn').onclick=()=>{$('help').hidden=!$('help').hidden};
 // Redo is gone (no button, no Ctrl+Y); Ctrl+Z undoes one step. Esc leaves the context view.
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(k==='escape'){S.info=null;MOD=null;$('langMenu').hidden=true;ui();return}
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(k==='escape'){S.info=null;$('langMenu').hidden=true;ui();return}
 if(!(e.ctrlKey||e.metaKey)||S.ph!=='dep')return;if(k==='z'&&!e.shiftKey)keyAct('undo');else return;e.preventDefault()});
 $('kReady').onclick=()=>keyAct('ready');$('kUndo').onclick=()=>keyAct('undo');$('kNew').onclick=()=>keyAct('new');$('kSpeed').onclick=()=>keyAct('speed');
 // language menu (tools, top right)
@@ -335,11 +362,11 @@ cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const s=40;if(e.key==='ArrowLeft')R.orbit(R.cam.yawT-Math.PI/12,R.cam.tiltT);else if(e.key==='ArrowRight')R.orbit(R.cam.yawT+Math.PI/12,R.cam.tiltT);else if(e.key==='ArrowUp')R.orbit(R.cam.yawT,R.cam.tiltT+.1);else if(e.key==='ArrowDown')R.orbit(R.cam.yawT,R.cam.tiltT-.1);else return;e.preventDefault()});
 let ob=null,omv=0;cv.addEventListener('mousedown',e=>{if(e.button===2){ob={x:e.clientX,y:e.clientY,yw:R.cam.yawT,tl:R.cam.tiltT};omv=0}});
 addEventListener('mousemove',e=>{if(!ob)return;const dx=e.clientX-ob.x,dy=e.clientY-ob.y;if(Math.abs(dx)+Math.abs(dy)>4)omv=1;if(omv)R.orbit(ob.yw-dx*.008,ob.tl+dy*.006)});
-// zoomed in: dragging with the left or middle button moves the field inside the hologram
+// dragging with the left (after 6 px, a short click still places or selects) or middle button moves the pivot point on the hologram plane, at any zoom
 let pd=null;cv.addEventListener('mousedown',e=>{if(e.button===0||e.button===1)pd={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,mv:e.button===1}});
-addEventListener('mousemove',e=>{if(!pd||R.cam.zoom<=1.001)return;if(!pd.mv&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)<6)return;pd.mv=true;R.panPx(e.clientX-pd.lx,e.clientY-pd.ly,pd.lx,pd.ly);pd.lx=e.clientX;pd.ly=e.clientY;NOCLICK=performance.now()+400});
+addEventListener('mousemove',e=>{if(!pd)return;if(!pd.mv&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)<6)return;pd.mv=true;R.panPx(e.clientX-pd.lx,e.clientY-pd.ly,pd.lx,pd.ly);pd.lx=e.clientX;pd.ly=e.clientY;NOCLICK=performance.now()+400});
 addEventListener('mouseup',()=>{if(pd&&pd.mv)NOCLICK=performance.now()+300;pd=null;ob=null});
-cv.oncontextmenu=e=>{e.preventDefault();if(!omv&&!TP.size){S.sel=null;S.info=null;MOD=null;ui()}};
+cv.oncontextmenu=e=>{e.preventDefault();if(!omv&&!TP.size){S.sel=null;S.info=null;ui()}};
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.ctrlKey||e.metaKey)return;const k=e.key.toLowerCase();if(k==='q')R.orbit(R.cam.yawT-Math.PI/12,R.cam.tiltT);else if(k==='e')R.orbit(R.cam.yawT+Math.PI/12,R.cam.tiltT);else if(k==='r')R.orbit(R.cam.yawT,R.cam.tiltT+.1);else if(k==='f')R.orbit(R.cam.yawT,R.cam.tiltT-.1)});
 
 // ---------- touch camera ----------
@@ -386,13 +413,13 @@ function mkCp(u){const lh=u.lh,fd=(lh?Math.atan2(u.y-lh.y,u.x-lh.x):Math.random(
 // ---------- start ----------
 // the renderer sizes itself on creation
 // wide: a tab stays open (only another tab replaces it); flat: tapping the open tab folds it away to free the field. A tab click also leaves the context view.
-const tgP=m=>{S.info=null;MOD=null;PN=isFlat()&&PN===m?null:m;ui()};
-$('bUni').onclick=()=>tgP('uni');$('bArm').onclick=()=>tgP('arm');$('bBld').onclick=()=>tgP('bld');$('bRes').onclick=()=>tgP('res');$('bFac').onclick=()=>tgP('fac');
+const tgP=m=>{S.info=null;if(PN!==m){PC.qty=1;FQ=1}PN=isFlat()&&PN===m?null:m;ui()};
+$('bUni').onclick=()=>tgP('uni');$('bBld').onclick=()=>tgP('bld');$('bRes').onclick=()=>tgP('res');$('bFac').onclick=()=>tgP('fac');
 applyLang();
 boot().catch(err=>{console.error(err);msg('disc')});
 setInterval(()=>{if(document.hidden)advance();timer();if(S.ph==='bat')ui()},500); // the battle screen shows the running time and unit counts
 // For the browser test (test/e2e.mjs).
-window.hexfront={get lead(){return LIVE?LIVE.lead||0:0},get yard(){return yardUnits()},get banners(){return BLOG},get state(){return S},get view(){return SV},get seat(){return SEAT},screen(x,y){return R.projC(x,y)},camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py}),
+window.hexfront={send:(a)=>act(a),get lead(){return LIVE?LIVE.lead||0:0},get yard(){return yardUnits()},get banners(){return BLOG},get income(){return incomeState},get state(){return S},get view(){return SV},get seat(){return SEAT},screen(x,y){return R.projC(x,y)},camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py}),
 // a desk key: its state (locked|armed|down|waiting|both|pressed|active) and the client rectangle of its button
 key:(name='ready')=>{const b=$({ready:'kReady',speed:'kSpeed',undo:'kUndo',new:'kNew'}[name]),r=b&&b.getBoundingClientRect();return{state:KEYST[name],screen:r?{x:r.left,y:r.top,w:r.width,h:r.height}:null,flat:isFlat()}},keys:()=>({...KEYST})};
 let LT=performance.now();
