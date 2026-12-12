@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Hexfront – Holo-Prototyp</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#03060a;font:14px 'Courier New',ui-monospace,monospace;color:#9fe8ff}
+canvas{display:block}
+#hud{position:fixed;left:12px;top:10px;pointer-events:none;text-shadow:0 0 8px #1ab8ff;line-height:1.5}
+#hud b{font-size:16px;letter-spacing:.12em;text-transform:uppercase}
+#hud small{display:block;opacity:.7}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="hud"><b>Hexfront · Holo-Prototyp</b><small>three.js · Maus: drehen und zoomen · Leertaste: Kampf neu starten</small><small id="st"></small></div>
+<script type="module" src="/holo.js"></script>
+</body>
+</html>
