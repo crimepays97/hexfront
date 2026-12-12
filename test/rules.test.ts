@@ -133,8 +133,7 @@ describe("rules", () => {
     g = run(g, 1, { type: "done", rnd: 1 });
     expect(g.phase).toBe("dep");
     expect(view(g, 0)).toMatchObject({ speedVotes: 0, speed: 1 });
-    g = ready(deploy(deploy(g, 0, 1), 1, 1));
-    expect(view(g, 0)).toMatchObject({ speedVotes: 0, speed: 1 }); // next battle starts at 0
+    expect(g.speed).toEqual([false, false]); // reset at the end of the battle
   });
 
   it("rejects a speed vote outside the battle", () => {

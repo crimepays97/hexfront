@@ -1,0 +1,131 @@
+// Tablet instruments: seven-segment money display and the state machines of the four desk keys.
+// Pure functions, no DOM; drawSegments only touches the 2D context it is given.
+// Cap and thresholds must match src/game/rules.ts (START_MONEY 10_000_000, cheapest item 10_000).
+
+export const MONEY_CAP = 999_990_000; // 999.99 MIO
+export const LOW_MONEY = 10_000; // below the cheapest item: shown red
+export const SPEED_NEEDED = 2;
+
+/** Splits a money value into 5 digits (3 before, 2 after the point) and a unit. null -> display off. */
+export function splitMoney(value) {
+  if (value === null || value === undefined || Number.isNaN(value)) return { digits: 'aus', unit: null };
+  const v = Math.min(Math.max(Math.floor(value), 0), MONEY_CAP);
+  const mio = v >= 1_000_000;
+  const n = mio ? Math.floor(v / 10_000) : Math.floor(v / 10); // hundredths of the unit, truncated
+  const s = String(n).padStart(5, '0');
+  return { digits: `${s.slice(0, 3)}.${s.slice(3)}`, unit: mio ? 'MIO' : 'TSD' };
+}
+
+// Segments a-g as in the usual layout: a top, b top right, c bottom right, d bottom, e bottom left, f top left, g middle.
+export const SEGMENTS = {
+  0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg',
+};
+
+const ON = '#4df';
+const OFF = 'rgba(68,221,255,0.10)';
+const RED_ON = '#f55';
+const RED_OFF = 'rgba(255,85,85,0.10)';
+
+function segPath(ctx, seg, x, y, w, h, t) {
+  const m = h / 2;
+  const hz = (yy) => { ctx.moveTo(x + t, yy); ctx.lineTo(x + w - t, yy); };
+  const g = t * 0.6;
+  ctx.beginPath();
+  const bar = (x0, y0, x1, y1) => {
+    // thin hexagon-ish bar
+    const horiz = y0 === y1;
+    if (horiz) {
+      ctx.moveTo(x0, y0); ctx.lineTo(x0 + g, y0 - g); ctx.lineTo(x1 - g, y0 - g);
+      ctx.lineTo(x1, y0); ctx.lineTo(x1 - g, y0 + g); ctx.lineTo(x0 + g, y0 + g);
+    } else {
+      ctx.moveTo(x0, y0); ctx.lineTo(x0 + g, y0 + g); ctx.lineTo(x0 + g, y1 - g);
+      ctx.lineTo(x0, y1); ctx.lineTo(x0 - g, y1 - g); ctx.lineTo(x0 - g, y0 + g);
+    }
+    ctx.closePath();
+  };
+  void hz;
+  const l = x + t, r = x + w - t, top = y + t, mid = y + m, bot = y + h - t;
+  if (seg === 'a') bar(l + g, top, r - g, top);
+  if (seg === 'g') bar(l + g, mid, r - g, mid);
+  if (seg === 'd') bar(l + g, bot, r - g, bot);
+  if (seg === 'f') bar(l, top + g, l, mid - g);
+  if (seg === 'b') bar(r, top + g, r, mid - g);
+  if (seg === 'e') bar(l, mid + g, l, bot - g);
+  if (seg === 'c') bar(r, mid + g, r, bot - g);
+  ctx.fill();
+}
+
+function drawChar(ctx, ch, x, y, w, h, on, off) {
+  const t = Math.max(2, w * 0.1);
+  const lit = SEGMENTS[ch] || '';
+  for (const s of 'abcdefg') {
+    ctx.fillStyle = lit.includes(s) ? on : off;
+    segPath(ctx, s, x, y, w, h, t);
+  }
+}
+
+/** Draws 5 seven-segment digits with decimal point and two small unit fields TSD / MIO. */
+export function drawSegments(ctx, w, h, value, opts = {}) {
+  const { digits, unit } = splitMoney(value);
+  const isOff = unit === null;
+  const red = !isOff && value < LOW_MONEY;
+  const on = opts.on || (red ? RED_ON : ON);
+  const off = opts.off || (red ? RED_OFF : OFF);
+  ctx.clearRect(0, 0, w, h);
+  const unitW = w * 0.2;
+  const areaW = w - unitW - w * 0.04;
+  const cw = areaW / 5.6;
+  const gap = cw * 0.12;
+  const dh = h * 0.8;
+  const y = (h - dh) / 2;
+  let x = w * 0.02;
+  const chars = isOff ? ['', '', '', '', ''] : digits.replace('.', '').split('');
+  chars.forEach((c, i) => {
+    drawChar(ctx, c, x, y, cw - gap, dh, on, off);
+    x += cw;
+    if (i === 2) {
+      ctx.fillStyle = isOff ? off : on;
+      ctx.beginPath();
+      ctx.arc(x - gap * 0.2, y + dh - cw * 0.08, Math.max(2, cw * 0.08), 0, Math.PI * 2);
+      ctx.fill();
+      x += cw * 0.6;
+    }
+  });
+  const ux = w - unitW;
+  const uh = h * 0.3;
+  ['TSD', 'MIO'].forEach((u, i) => {
+    const lit = unit === u;
+    ctx.fillStyle = lit ? on : off;
+    ctx.font = `bold ${Math.floor(uh * 0.7)}px monospace`;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(u, ux, h * (i ? 0.68 : 0.32));
+  });
+}
+
+/** BEREIT key: locked | armed | down | waiting | both. */
+export function readyKeyState({ seat, ph, ready, oppReady, oppOnline, units }) {
+  if (seat === null || seat === undefined || ph !== 'dep') return 'locked';
+  if (!ready) return units >= 1 ? 'armed' : 'locked';
+  if (oppReady) return 'both';
+  return oppOnline ? 'down' : 'waiting';
+}
+
+/** TEMPO key: state locked | armed | pressed | active, counter text 'n von 2'. */
+export function speedKeyState({ seat, ph, votes, mine }) {
+  const n = Math.min(Math.max(votes || 0, 0), SPEED_NEEDED);
+  const label = `${n} von ${SPEED_NEEDED}`;
+  if (seat === null || seat === undefined || ph !== 'bat') return { state: 'locked', votes: n, label };
+  if (n >= SPEED_NEEDED) return { state: 'active', votes: n, label };
+  return { state: mine ? 'pressed' : 'armed', votes: n, label };
+}
+
+/** RUECKGAENGIG key: locked | armed. */
+export function undoKeyState({ seat, ph, canUndo, ready }) {
+  if (seat === null || seat === undefined || ph !== 'dep' || ready || !canUndo) return 'locked';
+  return 'armed';
+}
+
+/** NEUES SPIEL key: locked | armed. */
+export function newGameKeyState({ seat, ph }) {
+  return seat !== null && seat !== undefined && ph === 'over' ? 'armed' : 'locked';
+}
