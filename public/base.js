@@ -54,6 +54,12 @@ TEXT.de.placeS = 'Platzieren';
 TEXT.de.recallS = 'Basis';
 TEXT.en.recallS = 'Base';
 TEXT.en.placeS = 'Place';
+TEXT.de.bonus = (v) => `Siegbonus +${v}`;
+TEXT.de.bonusSub = (n) => `20 % vom Wert der gegnerischen Verluste (${n} ${n === 1 ? 'Einheit' : 'Einheiten'})`;
+TEXT.en.bonus = (v) => `Victory bonus +${v}`;
+TEXT.en.bonusSub = (n) => `20 % of the value of the enemy's losses (${n} ${n === 1 ? 'unit' : 'units'})`;
+TEXT.de.needMen = (n) => `braucht ${n} unbewaffnete Soldaten`;
+TEXT.en.needMen = (n) => `needs ${n} unarmed soldiers`;
 MORE.en.abandonedL = 'Abandoned';
 for (const l of Object.keys(TEXT)) {
   const { mini, ...rest } = MORE[l];
@@ -63,6 +69,10 @@ for (const l of Object.keys(TEXT)) {
 
 const GUN = { ak: 'AK-47', m16: 'M-16' };
 // must match src/game/rules.ts (the server decides; these only label the buttons)
+const FACTORY = { cost: 1_500_000, upgrade: 750_000, max: 3, capacity: (level) => 30 * level, upkeep: 25_000 };
+const WORKER = { cost: 100_000, pay: 50_000, max: 50 };
+const ECO_COST = 500_000;
+const STRIKE_COST = 1_500_000;
 const nameOfGun = (L, base) => GUN[base] || L[base];
 const gunName = (L, kit) => {
   const { base, mods } = parseKit(kit);

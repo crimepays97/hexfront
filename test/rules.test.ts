@@ -247,6 +247,17 @@ describe("rules", () => {
     expect(g.army[0].find((u) => u.id === id)!.empty).toBe(false);
   });
 
+  it("counts destroyed machines and their crews for the victory bonus", () => {
+    let g = run(rich(), 1, { type: "recruit", n: 2 }, { type: "buy", t: "mg" });
+    g = run(g, 1, { type: "place", id: g.army[1].at(-1)!.id, x: 1400, y: 300 });
+    g = ready(deploy(g, 0, 10));
+    g = run(run(g, 0, { type: "done", rnd: 1 }), 1, { type: "done", rnd: 1 });
+    expect(g.last?.win).toBe(0);
+    // the nest (50,000) and whichever of its two men did not make it (10,000 each)
+    const dead = 3 - g.army[1].length;
+    expect(g.last?.bonus).toEqual({ money: 0.2 * (50_000 + 10_000 * (dead - 1)), lost: dead });
+  });
+
   it("sells, repairs and limits the army", () => {
     let g = run(rich(), 0, { type: "recruit", n: 2 }, { type: "buy", t: "dro" });
     const id = g.army[0].at(-1)!.id;
@@ -287,7 +298,10 @@ describe("rules", () => {
     expect(g.rnd).toBe(2);
     expect(g.last?.win).toBe(0);
     expect(g.hp[1]).toBe(START_HP - 1 - field(g, 0).length);
-    expect(g.sup[0]).toBe(START_MONEY - 5 * 60_000 + income(1));
+    // the winner also gets a fifth of what the enemy lost: one soldier with an AK-47
+    expect(g.last?.bonus).toEqual({ money: 12_000, lost: 1 });
+    expect(view(g, 1).last?.bonus).toBeNull();
+    expect(g.sup[0]).toBe(START_MONEY - 5 * 60_000 + income(1) + 12_000);
     expect(run(g, 0, { type: "done", rnd: 1 })).toBe(g);
     // survivors from earlier rounds are visible to the enemy
     expect(view(g, 1).ros[0]).toHaveLength(field(g, 0).length);
@@ -342,7 +356,7 @@ describe("rules", () => {
     const full = run(rich(), 0, ...Array<Action>(5).fill({ type: "hire", n: 10 }));
     expect(err(() => run(full, 0, { type: "hire", n: 1 }))).toBe("full");
     g = run(run(ready(deploy(deploy(g, 0, 1), 1, 1)), 0, { type: "done", rnd: 1 }), 1, { type: "done", rnd: 1 });
-    expect(g.last?.inc).toEqual([income(1) + 60_000 - 25_000, income(1)]);
+    expect(g.last?.inc).toEqual([income(1) + 100_000 - 25_000, income(1)]);
     expect([income(1), income(2)]).toEqual([750_000, 1_000_000]);
   });
 
@@ -350,7 +364,7 @@ describe("rules", () => {
     let g = run(rich(), 0, { type: "hire", n: 2 }, { type: "factory" });
     g = run(run(ready(deploy(deploy(g, 0, 1), 1, 1)), 0, { type: "done", rnd: 1 }), 1, { type: "done", rnd: 1 });
     const p0 = view(g, 0).last!.parts!;
-    expect(p0).toEqual({ base: 750_000, workers: { n: 2, pay: 30_000 }, upkeep: 25_000, total: 785_000 });
+    expect(p0).toEqual({ base: 750_000, workers: { n: 2, pay: 50_000 }, upkeep: 25_000, total: 825_000 });
     expect(p0.base + p0.workers.n * p0.workers.pay - p0.upkeep).toBe(p0.total);
     expect(p0.total).toBe(view(g, 0).last!.inc);
     const p1 = view(g, 1).last!.parts!;
@@ -367,12 +381,12 @@ describe("rules", () => {
   });
 
   it("sends an air strike into the enemy half, once", () => {
-    let g = run(started(), 0, { type: "strike" });
+    let g = run(rich(), 0, { type: "strike" });
     expect(err(() => run(g, 0, { type: "target", x: 600, y: 300 }))).toBe("enemyHalf");
-    g = run(g, 0, { type: "target", x: 1800, y: 260 });
+    g = run(g, 0, { type: "target", x: 1780, y: 230 });
     expect(view(g, 1).strike).toBeNull();
-    g = ready(deploy(deploy(g, 0, 1), 1, 5));
-    expect(view(g, 1).strikes).toEqual([{ team: 0, x: 1800, y: 260 }]);
+    g = ready(deploy(deploy(g, 0, 1), 1, 2));
+    expect(view(g, 1).strikes).toEqual([{ team: 0, x: 1780, y: 230 }]);
     expect(g.strike[0]).toBeNull();
     const r = g.replay!;
     const b = createBattle(r.ros, r.lv, r.seed, [], r.strikes);
@@ -380,8 +394,19 @@ describe("rules", () => {
     expect(b.units.filter((u) => u.team === 1 && !u.dead)).toHaveLength(0);
   });
 
+  it("hits a small circle, and armor a fifth as hard", () => {
+    const lv = Object.fromEntries(Object.keys(UNITS).map((k) => [k, 1]));
+    const at = (id: number, t: string, x: number) => ({ id, t, team: 1, x, y: 800, crew: [] });
+    const b = createBattle([[at(9, "sol", 300)].map((u) => ({ ...u, team: 0 })), [at(1, "kol", 1800), at(2, "mg", 1960)]], [lv, lv], 1, [], [{ team: 0, x: 1800, y: 800 }]);
+    for (let i = 0; i < 3 * 60; i++) stepBattle(b, []);
+    const lost = (id: number) => { const u = b.units.find((o) => o.id === id)!; return u.mh - u.hp; };
+    expect(lost(1)).toBeGreaterThan(250); // the tank under it survives, badly hurt
+    expect(lost(1)).toBeLessThan(700);
+    expect(lost(2)).toBe(0); // 160 away: outside the circle
+  });
+
   it("keeps a strike without a target for later", () => {
-    const g = ready(deploy(deploy(run(started(), 0, { type: "strike" }), 0, 1), 1, 1));
+    const g = ready(deploy(deploy(run(rich(), 0, { type: "strike" }), 0, 1), 1, 1));
     expect(g.strike[0]).toEqual({});
   });
 
@@ -473,6 +498,16 @@ describe("sim", () => {
     const lost = hit.units[1].mh - hit.units[1].hp;
     expect(lost % 3).toBeCloseTo(0, 6); // 20 % of 15
     expect(lost).toBeGreaterThan(0);
+  });
+
+  it("lets a tank shell kill the soldier it hits and hurt the men next to them", () => {
+    const man = (id: number, y: number) => ({ id, t: "sol", w: "ak", team: 1, x: 900, y });
+    const b = createBattle([[tank(1)], [man(2, 450), man(3, 490), man(4, 600)]], [lv(), lv()], 7);
+    for (let i = 0; i < 60 && !b.units[1].dead; i++) stepBattle(b, []);
+    const [, hit, near, far] = b.units;
+    expect(hit.dead).toBe(true);
+    expect(near.mh - near.hp).toBeCloseTo(12, 6); // 20 % of 60
+    expect(far.hp).toBe(far.mh);
   });
 
   it("has trigonometry matching Math", () => {

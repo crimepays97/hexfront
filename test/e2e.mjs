@@ -179,7 +179,9 @@ try {
   await phase(b, "dep");
   await until(b, () => window.hexfront.view.rnd === 2);
   const [va, vb] = [await state(a), await state(b)];
-  assert.deepEqual(va.last, vb.last);
+  // only the winner is told about the victory bonus
+  assert.deepEqual({ ...va.last, bonus: null }, { ...vb.last, bonus: null });
+  assert.equal([va.last.bonus, vb.last.bonus].filter(Boolean).length, va.last.win === null ? 0 : 1);
   assert.deepEqual(va.hp, vb.hp);
   assert.deepEqual(va.ros, vb.ros);
   const survivorsServer = va.ros.map((r) => r.map((u) => u.id));
@@ -275,7 +277,14 @@ try {
   };
 
   await playRound();
-  assert.deepEqual(await banners(w), ["round1", "fight", "win", "round"].slice(0, (await w.evaluate(() => window.hexfront.view.phase)) === "over" ? 3 : 4));
+  if ((await w.evaluate(() => window.hexfront.view.phase)) !== "over") {
+    assert.deepEqual(await banners(w), ["round1", "fight", "win", "bonus", "round"]);
+    await w.waitForFunction(() => document.querySelector("#bn .band.bonus"), null, { timeout: 10_000 });
+    assert.match(await text(w, "#bn"), /Siegbonus \+12\.000 \$/i);
+    await w.waitForTimeout(1100); // it slides in first
+    await w.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/bonus.png" : "test-results/bonus.png" });
+    assert.equal((await state(l)).last.bonus, null);
+  }
   assert.deepEqual((await banners(l)).slice(0, 3), ["round1", "fight", "loss"]);
   step("Einblendungen: Kampf, Sieg (Gewinner), Niederlage (Verlierer), Runde");
 
@@ -370,19 +379,6 @@ try {
     }
     await page.mouse.click(...(await page.evaluate(([a, b]) => window.hexfront.screen(a, b), [x, y])));
   };
-  await clickAt(sa, -260, 454); // the own barracks
-  await tab(sa, "bBld"); // the air strike lives in TECHNIK now
-  await sa.click(`#shop [data-a='${JSON.stringify({ type: "strike" })}']`);
-  await until(sa, () => window.hexfront.state.sel?.key === "strike");
-  await clickAt(sa, 1800, 400);
-  try {
-    await sa.waitForFunction(() => window.hexfront.view.strike?.x > 0, null, { timeout: 15_000 });
-  } catch (e) {
-    console.log(errors, await sa.evaluate(() => ({ sel: window.hexfront.state.sel, strike: window.hexfront.view.strike, msg: document.querySelector('#msg').textContent, at: window.hexfront.screen(1800, 400), sc: [...document.querySelectorAll('*')].filter((e) => e.scrollTop || e.scrollLeft).map((e) => [e.tagName, e.id, e.className, e.scrollTop, e.scrollLeft]), win: scrollY, tab: (() => { const r = document.querySelector('#tablet').getBoundingClientRect(); return [r.top, r.bottom, r.height]; })() })));
-    await sa.screenshot({ path: 'test-results/fail.png' });
-    throw e;
-  }
-  assert.equal((await state(sb)).strike, null, "the strike stays secret");
   await order(sa, "bUni", { type: "recruit", n: 1 });
   await order(sa, "bUni", { type: "weapons", w: "sg", n: 1 });
   await order(sa, "bUni", { type: "armAll" });
@@ -391,23 +387,60 @@ try {
   assert.deepEqual((await state(sb)).workers, [0, 0], "the enemy's workers stay hidden while placing");
   assert.doesNotMatch(await text(sb, "#top"), /Arbeiter/);
   assert.match(await text(sa, "#top"), /Arbeiter 1/);
-  await sa.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/strike.png" : "test-results/strike.png" });
   await order(sb, "bFac", { type: "eco" });
   await clickAt(sb, 2400 + 260, 844 - 700); // the own economy building, seat 1
   await sb.waitForFunction(() => document.querySelector("#bFac.on") && document.querySelector('[data-cat="fac:eco"].on')); // the click on the building jumps to the tab
   assert.match(await text(sb, "#shop"), /Wirtschaft|Ausbau/i);
   await sb.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/eco.png" : "test-results/eco.png" });
   await sb.keyboard.press("Escape");
+  // round 1 earns the money for the strike
   await clickField(sa, 500, 1200);
   await sa.click("#kReady");
   await sb.click("#kReady");
-  await phase(sa, "bat");
-  await phase(sb, "bat");
-  await until(sa, () => window.hexfront.view.rnd === 2);
-  const after2 = await state(sa);
-  assert.equal(after2.last.win, 0, "the strike killed the only enemy");
-  assert.deepEqual(await resimulate(sa), after2.ros.map((r) => r.map((u) => u.id)));
+  for (const q of [sa, sb]) {
+    await phase(q, "bat");
+    await q.click("#skip");
+  }
+  for (const q of [sa, sb]) await until(q, () => window.hexfront.view.rnd === 2 && window.hexfront.state.ph === "dep");
+  const foe = (await state(sa)).ros[1][0] ?? { x: 1800, y: 600 };
+  await clickAt(sa, -260, 454); // the own barracks
+  await tab(sa, "bBld"); // the air strike lives in TECHNIK now
+  await sa.click(`#shop [data-a='${JSON.stringify({ type: "strike" })}']`);
+  await until(sa, () => window.hexfront.state.sel?.key === "strike");
+  await clickAt(sa, foe.x, foe.y);
+  await until(sa, () => window.hexfront.view.strike?.x > 0);
+  assert.equal((await state(sb)).strike, null, "the strike stays secret");
+  await sa.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/strike.png" : "test-results/strike.png" });
+  if (!(await inField(sa))) await place(sa, 500, 1400);
+  if (!(await inField(sb))) await place(sb, 1800, 600);
+  await sa.click("#kReady");
+  await sb.click("#kReady");
+  for (const q of [sa, sb]) await phase(q, "bat");
+  for (const q of [sa, sb]) await q.click("#skip").catch(() => {});
+  await until(sa, () => window.hexfront.view.rnd === 3);
+  const after3 = await state(sa);
+  assert.equal(after3.strike, null, "the strike is used up");
+  assert.deepEqual(await resimulate(sa), after3.ros.map((r) => r.map((u) => u.id)));
   step("Arbeiter, alle bewaffnen, Luftschlag, Wirtschaftsgebäude");
+
+  // options: music loops, volume and graphics settings work and are remembered
+  const op = await open("O", BASE, "Olli");
+  await phase(op, "lobby");
+  await op.click("#optBtn");
+  await until(op, () => window.hexfront.music);
+  await op.fill("#volMusic", "30");
+  await op.selectOption("#gfxRes", "0.5");
+  await op.uncheck("#gfxShadows");
+  const q = await op.evaluate(() => window.hexfront.quality);
+  assert.deepEqual([q.scale, q.shadows], [0.5, false]);
+  assert.ok(q.pixelRatio <= 0.75, `pixelRatio ${q.pixelRatio}`);
+  await op.waitForTimeout(500);
+  await op.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/options.png" : "test-results/options.png" });
+  await op.reload();
+  await phase(op, "lobby");
+  assert.deepEqual(await op.evaluate(() => [localStorage.getItem("wf_vol_music"), window.hexfront.quality.scale, window.hexfront.quality.shadows]), ["0.3", 0.5, false]);
+  await op.context().close();
+  step("Optionen: Musik läuft, Auflösung und Schatten einstellbar und gemerkt");
 
   const gp = await open("G", BASE, null);
   await until(gp, () => document.querySelector("#gate").classList.contains("open"));

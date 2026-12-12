@@ -215,7 +215,7 @@ describe("price: stat bars", () => {
     expect(P.shortMoney(110_000, "de")).toBe("110.000");
     expect(P.shortMoney(1_200_000, "de")).toBe("1,2 Mio");
     expect(P.shortMoney(1_000_000, "en")).toBe("1M");
-    expect(P.workerPayback()).toBe(4);
+    expect(P.workerPayback()).toBe(2);
   });
   it("short money is never rounded: reading the text back gives the exact amount (M1)", () => {
     const back = (s: string) => (s.includes("Mio") ? Math.round(Number(s.replace(" Mio", "").replace(",", ".")) * 1_000_000) : Number(s.replace(/\./g, "")));

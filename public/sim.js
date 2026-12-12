@@ -61,7 +61,10 @@ function weaponStats(kit) {
   return w;
 }
 /** Air strike: bombs spread over a circle, a few seconds after the battle starts. */
-export const STRIKE = { r: 200, splash: 90, dmg: 300, bombs: 16, from: 1, to: 2, armor: 0.1, light: 0.3 };
+// r is the whole area that gets hit: the bombs fall close enough to the middle for their blast to stay inside.
+export const STRIKE = { r: 130, splash: 55, dmg: 300, bombs: 12, from: 1, to: 2, armor: 0.2, light: 0.5 };
+/** A tank shell kills the soldier it hits; whoever stands close by takes this share of its damage. */
+export const TANK_SPLASH = { r: 55, share: 0.2 };
 /** Damage factor against armored targets. */
 export const AP = { sol: 0.2, mg: 0.05 };
 /** Below this share of its HP a vehicle catches fire. */
@@ -133,7 +136,7 @@ export function createBattle(ros, lv, seed, cmds = [], strikes = []) {
   // The bombs of an air strike fall in a spiral that covers the whole target circle.
   b.bombs = strikes.flatMap((s) =>
     Array.from({ length: STRIKE.bombs }, (_, i) => {
-      const rr = STRIKE.r * Math.sqrt((i + 0.5) / STRIKE.bombs);
+      const rr = (STRIKE.r - STRIKE.splash) * Math.sqrt((i + 0.5) / STRIKE.bombs);
       return {
         tick: Math.round((STRIKE.from + ((STRIKE.to - STRIKE.from) * i) / STRIKE.bombs) / DT),
         team: s.team, x: s.x + dcos(i * 2.4) * rr, y: s.y + dsin(i * 2.4) * rr,
@@ -440,6 +443,15 @@ function moveShells(b, dt, ev) {
   b.shells = b.shells.filter((s) => !s.done);
 }
 
+/** Blast of a tank shell around the point where it burst; `hit` already took the full shell. */
+function splash(b, s, x, y, hit) {
+  for (const o of b.units) {
+    if (o === hit || o.team === s.team || o.dead || o.home || UNITS[o.t].air || len(o.x - x, o.y - y) > TANK_SPLASH.r) continue;
+    o.hp -= s.dm * TANK_SPLASH.share;
+    o.lh = { x, y };
+  }
+}
+
 function moveBullets(b, dt, ev) {
   for (const s of b.bullets) {
     s.px = s.x;
@@ -453,6 +465,7 @@ function moveBullets(b, dt, ev) {
       if (s.z <= 0) {
         s.l = -1;
         ev.push({ k: "ground", x: s.x, y: s.y });
+        splash(b, s, s.x, s.y, null);
         continue;
       }
     }
@@ -467,9 +480,10 @@ function moveBullets(b, dt, ev) {
       const hx = s.px + sx * q;
       const hy = s.py + sy * q;
       if ((o.x - hx) * (o.x - hx) + (o.y - hy) * (o.y - hy) > rr * rr) continue;
-      if (s.kill && o.t === "sol") o.hp = 0; // a shotgun up close
+      if ((s.kill || s.big) && o.t === "sol") o.hp = 0; // a shotgun up close, or a tank shell
       else hurt(o, o.t === "kol" ? s.dm * (s.vt ?? 1) : s.dm, (UNITS[o.t].light && s.la) || s.ap); // tank shells are made to kill tanks
       o.lh = { x: o.x - s.vx, y: o.y - s.vy };
+      if (s.big) splash(b, s, hx, hy, o);
       s.l = -1;
       ev.push({ k: "hit", x: hx, y: hy, big: s.big, team: s.team });
       break;

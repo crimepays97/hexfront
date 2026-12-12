@@ -17,8 +17,8 @@ describe("menu tabs (M7, M8, M9)", () => {
     expect(kol).toContain("+3 Sold.");
     expect(kol).toContain("fehlt");
     const strike = h.split("<button").find((b: string) => b.includes('data-kit="strike"')) as string;
-    expect(strike).toContain("16 × 300");
-    expect(strike).toContain("Radius 200");
+    expect(strike).toContain("12 × 300");
+    expect(strike).toContain("Radius 130");
   });
   it("TECHNIK: parking chip carries the name, open crew says 'besetzen' (M7)", () => {
     const h = techTab(ctx({ base: [{ t: "mg", at: "base", id: 5, hp: 1 }] }));

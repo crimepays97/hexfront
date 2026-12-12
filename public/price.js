@@ -4,10 +4,10 @@
 import { statsOf, UNITS, WEAPONS } from './sim.js';
 
 export const SOLDIER_COST = UNITS.sol.c;
-export const WORKER = { cost: 100_000, pay: 30_000, max: 50 };
+export const WORKER = { cost: 100_000, pay: 50_000, max: 50 };
 export const FACTORY = { cost: 1_500_000, upgrade: 750_000, max: 3, capacity: (level) => 30 * level, upkeep: 25_000 };
 export const ECO_COST = 500_000;
-export const STRIKE_COST = 500_000;
+export const STRIKE_COST = 1_500_000;
 export const MAX_SOLDIERS = 60;
 export const MAX_VEHICLES = 20;
 export const MAX_LEVEL = 3;

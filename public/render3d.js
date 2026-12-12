@@ -579,7 +579,17 @@ export function createRenderer(cv) {
   function homeView() { cam.yawT = wrapYaw(homeYaw, cam.yawT); cam.tiltT = def.pitch; cam.zoom = 1; cam.px = cam.py = 0; }
   window.addEventListener('keydown', (e) => { if (e.key === 'Home' && !e.ctrlKey && !e.metaKey && !(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) { homeView(); e.preventDefault(); } });
   const NOOP = () => {};
+  // low end GPUs: a smaller picture (without multisampling) and no shadows
+  let resScale = 1;
   const R = {
+    setQuality({ scale = 1, shadows = true }) {
+      resScale = scale;
+      sun.castShadow = shadows;
+      const samples = scale < 1 ? 0 : 2;
+      for (const t of [composer.renderTarget1, composer.renderTarget2]) if (t.samples !== samples) { t.samples = samples; t.dispose(); }
+      R.resize();
+    },
+    quality: () => ({ scale: resScale, shadows: sun.castShadow, pixelRatio: renderer.getPixelRatio() }),
     cam, unitScale: USC, ZMIN, ZMAX, pick, projC,
     setSeat,
     setBuildings,
@@ -612,7 +622,7 @@ export function createRenderer(cv) {
     resize() {
       vw = cv.clientWidth || 1050; vh = cv.clientHeight || 600;
       // keep the GPU buffers within a budget: big windows / browser zoom must not exhaust video memory (black patches)
-      const pr = Math.max(0.5, Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(2400000 / (vw * vh))));
+      const pr = Math.max(0.5, Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(2400000 / (vw * vh)))) * resScale;
       renderer.setPixelRatio(pr); composer.setPixelRatio(pr);
       renderer.setSize(vw, vh, false); composer.setSize(vw, vh); bloom.setSize(vw, vh);
       camera.aspect = vw / vh; camera.updateProjectionMatrix();

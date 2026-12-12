@@ -8,6 +8,7 @@
 .band{position:relative;width:100%;min-height:clamp(96px,17vh,160px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:14px 12px;background:var(--glass);backdrop-filter:blur(3px);box-shadow:0 0 40px rgba(44,196,230,.18),inset 0 0 60px rgba(44,196,230,.06);animation:bn-open var(--d,1.5s) cubic-bezier(.2,.8,.2,1) both}
 .band.win{--ac:#6aa8ff;--ln:#3b82f6}
 .band.loss{--ac:#ff8f88;--ln:#ef4444}
+.band.bonus{--ac:#ffe28a;--ln:#f5c542}
 .band.fight{--ac:#ffc45a;--ln:#f59e0b}
 .band.draw{--ac:#9fc4cc;--ln:#6f9aa4}
 .band .l1,.band .l2,#inc .l1,#inc .l2,#fin .l1,#fin .l2{position:absolute;left:0;right:0;height:2px;background:var(--ln);box-shadow:0 0 10px var(--ln);transform-origin:center;pointer-events:none}
