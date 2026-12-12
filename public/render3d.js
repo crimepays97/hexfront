@@ -109,6 +109,8 @@ const holoMat = (color, alpha) => new THREE.ShaderMaterial({ vertexShader: VERT,
 export function createRenderer(cv) {
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); }); // let the browser restore the context instead of leaving a dead canvas
+  cv.addEventListener('webglcontextrestored', () => location.reload());
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.setClearColor(0x03060a);
@@ -427,6 +429,9 @@ export function createRenderer(cv) {
     snapYaw(y) { cam.yaw = cam.yawT = y; },
     resize() {
       vw = cv.clientWidth || 1050; vh = cv.clientHeight || 600;
+      // keep the GPU buffers within a budget: big windows / browser zoom must not exhaust video memory (black patches)
+      const pr = Math.max(0.5, Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(2400000 / (vw * vh))));
+      renderer.setPixelRatio(pr); composer.setPixelRatio(pr);
       renderer.setSize(vw, vh, false); composer.setSize(vw, vh); bloom.setSize(vw, vh);
       camera.aspect = vw / vh; camera.updateProjectionMatrix();
       const th = Math.tan((FOV * Math.PI) / 360);
@@ -477,7 +482,7 @@ export function createRenderer(cv) {
   };
 
   // post: bloom only on really bright things (rim, projector, sparks)
-  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2 }));
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.5, 0.92);
   composer.addPass(bloom);
