@@ -216,9 +216,9 @@ export type Action =
   | { type: "produce"; w: Weapon; n: number }
   /** Order to a unit while the battle runs. */
   | { type: "command"; id: number; c: "retreat" | "evac" }
-  /** Buys a vehicle; with `crew` the missing crew is bought too (one undo step). */
-  | { type: "buy"; t: Kind; crew?: boolean }
-  /** n armed soldiers of kit w in one go: yard recruits, stock weapons first, the rest bought. */
+  /** Buys a vehicle; its crew is taken from the free recruits (nothing is bought along). */
+  | { type: "buy"; t: Kind }
+  /** Not used by the UI any more (Rekruten-Modell): n armed soldiers of kit w in one go, buying what is missing. */
   | { type: "kit"; w: Weapon; n: number }
   | { type: "man"; id: number }
   /** Deploys the vehicle `id`, or up to n soldiers carrying `w` from the yard. */
@@ -573,13 +573,10 @@ function change(g: Game, seat: Team, a: Action): void {
     case "buy": {
       if (!isKind(a.t) || a.t === "sol") throw new RuleError("bad");
       if (army.filter((u) => u.t !== "sol").length >= MAX_VEHICLES) throw new RuleError("full");
-      // A machine is only sold to whoever has the men for it: they board at once. With `crew` the missing men are bought too.
+      // A machine is only sold to whoever has the free recruits for it: they board at once. Nothing is bought along.
       const free = yard().filter((u) => !u.w).length;
-      const missing = a.crew ? Math.max(0, crewSize(a.t) - free) : 0;
-      if (missing > 0 && army.filter((u) => u.t === "sol").length + missing > MAX_SOLDIERS) throw new RuleError("full");
-      if (free + missing < crewSize(a.t)) throw new RuleError("crew");
-      pay(price(a.t) + missing * price("sol"));
-      for (let i = 0; i < missing; i++) add("sol");
+      if (free < crewSize(a.t)) throw new RuleError("crew");
+      pay(price(a.t));
       const men = yard().filter((u) => !u.w).slice(0, crewSize(a.t));
       add(a.t);
       for (const s of men) Object.assign(s, { at: "crew", veh: army[army.length - 1].id });
@@ -732,8 +729,8 @@ function simulate(g: Game): void {
   g.battleSecs = battle.t;
 }
 
-/** Applies the battle result to one army: the dead are gone, the retreated are back in the base. */
-function settle(army: Unit[], left: Survivor[]): Unit[] {
+/** Applies the battle result to one army: the dead are gone, the retreated are back in the base; a retreated soldier puts his weapon into the stock and is a free recruit again. */
+function settle(army: Unit[], left: Survivor[], stock: Record<string, number>): Unit[] {
   const res = new Map(left.map((s) => [s.id, s]));
   const fought = new Set(army.filter((u) => u.at === "field").map((u) => u.id));
   return army.filter((u) => {
@@ -751,7 +748,13 @@ function settle(army: Unit[], left: Survivor[]): Unit[] {
     if (!s) return false;
     u.hp = s.hp;
     u.empty = s.empty;
-    if (!s.field) u.at = "base";
+    if (!s.field) {
+      u.at = "base";
+      if (u.t === "sol" && u.w) {
+        stock[u.w] = (stock[u.w] ?? 0) + 1;
+        delete u.w;
+      }
+    }
     return true;
   });
 }
@@ -765,7 +768,7 @@ function endBattle(g: Game): void {
   const a = left[0].filter((s) => s.field && !s.empty).length;
   const b = left[1].filter((s) => s.field && !s.empty).length;
   const before = g.army;
-  g.army = [settle(g.army[0], left[0]), settle(g.army[1], left[1])];
+  g.army = [settle(g.army[0], left[0], g.stock[0]), settle(g.army[1], left[1], g.stock[1])];
   // Whatever is missing after the battle was destroyed in it: soldiers, crews, machines, MG nests.
   const lost = before.map((army, t) => army.filter((u) => !g.army[t].includes(u)));
   let win: Team | null = null;

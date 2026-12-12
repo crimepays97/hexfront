@@ -7,7 +7,7 @@ import{UNITS,W,H,DT,ART_FA,MAX_SECONDS,createBattle,stepBattle,runBattle,outcome
 import{TEXT,money,repairCost,unitInfo}from'./base.js';
 import{mountHolo,placeHolo}from'./unit-holo.js';
 import{moduleAt}from'./models3d.js';
-import{personalTab,personalDefaults,personalClick,personalKitPlan}from'./tab-personal.js';
+import{personalTab,personalDefaults,personalClick}from'./tab-personal.js';
 import{techTab}from'./tab-tech.js';
 import{buildTab,selectBuildCat}from'./tab-build.js';
 import{researchTab}from'./tab-research.js';
@@ -252,11 +252,6 @@ if(e.clientX>=Math.min(...xs)&&e.clientX<=Math.max(...xs)&&e.clientY>=Math.min(.
 // (PERSONAL | BUILDINGS > factory | BUILDINGS > economy); there is no separate context view any more.
 function gotoMod(name){S.info=null;S.sel=null;if(name!=='barracks')selectBuildCat('fac:'+(name==='eco'?'eco':'factory'));openTab(name==='barracks'?'uni':'fac')}
 function openTab(p){if(PN!==p){PC.qty=1;FQ=1}PN=p;ui()}
-// A kit purchase ("soldier + weapon") is ONE server action (kit = one undo step; price.js kitPlan only checks limits and money); the new armed soldiers then go onto the cursor.
-function kitBuy(p){const plan=personalKitPlan(pctx(true),p);if(!plan.ok)return msg(plan.reason==='money'?'money':'full');
-const had=new Set((SV?.base||[]).filter(u=>u.t==='sol'&&u.at==='base'&&u.w===p.w).map(u=>u.id));
-const rec=plan.actions.find(a=>a.type==='recruit');if(rec){au();rec.n===1?fanfare():drumroll()}
-send({type:'action',action:{type:'kit',w:p.w,n:p.n}});PEND={a:{type:'arm',w:p.w},kit:true,before:had}}
 // Placing strip #place above the tab content: shows what hangs on the cursor, placing errors and a cancel button.
 const PICON={sol:'soldier',kol:'tank',mor:'artillery',dro:'helicopter',flak:'antiair',mg:'mgnest',mini:'minigun_tank',strike:'airstrike'};
 function placeBar(){const el=$('place'),sel=S.sel,on=S.ph==='dep'&&SEAT!==null&&!S.ready[ME]&&!!sel;$('tablet').classList.toggle('placing',on);el.hidden=!on;if(!on){PLE=null;return}
@@ -280,7 +275,6 @@ if(d.qty!==undefined){if(PN==='uni'){if(!personalClick(PC,b))return}else if(PN==
 if(d.seg!==undefined){personalClick(PC,b);return ui()}
 if(d.cat){selectBuildCat(d.cat);return ui()} // segment / weapon page of the buildings tab
 if(d.t){aim();return ui()}
-if(d.kit&&d.kit[0]==='{'){kitBuy(JSON.parse(d.kit));return ui()}
 if(d.s){const s=JSON.parse(d.s);S.sel=S.sel?.key===s.key?null:s;if(S.sel&&isFlat())PN=null}
 if(d.m){const m=JSON.parse(d.m);MODSEL=MODSEL.includes(m)?MODSEL.filter(x=>x!==m):[...MODSEL,m]}
 if(d.a)act(JSON.parse(d.a));ui()};

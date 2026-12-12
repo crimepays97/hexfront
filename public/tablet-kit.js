@@ -64,7 +64,7 @@ export function facts(f, opts = {}) {
 export function card(o) {
   const state = CARD_STATES.includes(o.state) ? o.state : 'affordable';
   const ico = String(o.icon || '').startsWith('<') ? o.icon : icon(o.icon || 'soldier', { size: 22 });
-  // o.both: in state 'short' show the extra line AND the shortfall (two lines), e.g. '+3 Sold.' and 'fehlt 210.000'
+  // o.both: in state 'short' show the extra line AND the shortfall (two lines), e.g. 'Rekrut-Hinweis' and 'fehlt 210.000'
   const sub = state === 'short' ? o.short : state === 'locked' ? '' : o.extra;
   const subExtra = state === 'short' && o.both && o.extra ? `<span class="k-sub k-sub-x">${esc(o.extra)}</span>` : '';
   const own = o.owned != null && o.owned !== '' ? `<span class="k-own">${esc(o.owned)}</span>` : '';

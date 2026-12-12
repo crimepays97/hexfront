@@ -12,14 +12,14 @@ export interface PriceState {
 }
 export type PriceCard =
   | { kind: "soldier" }
-  | { kind: "kit"; w: string }
   | { kind: "weapon"; w: string }
   | { kind: "worker" }
   | { kind: "vehicle"; t: string }
   | { kind: "building"; b: "factory" | "eco" }
   | { kind: "research"; t: string }
   | { kind: "strike" };
-export interface Price { total: number; soldiers: number; weapons: number; blocked: string | null }
+export interface Price { total: number; soldiers: number; weapons: number; blocked: string | null; recruitsMissing?: number }
+export interface IssuePlan { n: number; recruitsMissing: number; blocked: "noStock" | "noRecruit" | null }
 export interface Plan { ok: boolean; reason: string | null; total: number; actions: { type: string; [k: string]: unknown }[] }
 export const SOLDIER_COST: number;
 export const WORKER: { cost: number; pay: number; max: number };
@@ -40,8 +40,7 @@ export function stockOf(s: PriceState, w: string): number;
 export function totalPrice(card: PriceCard, qty: number, state: PriceState): Price;
 export function affordability(total: number, money: number): { ok: boolean; missing: number };
 export function cardState(price: Price, money: number): "affordable" | "short" | "locked" | "max";
-export function kitPlan(w: string, qty: number, state: PriceState, money?: number): Plan;
-export function vehiclePlan(t: string, state: PriceState, money?: number): Plan;
+export function issuePlan(w: string, qty: number, state: PriceState): IssuePlan;
 export function statSegments(t: string, w?: string): { dmg: number; hp: number; range: number; speed: number | null; needsWeapon: boolean };
 export function levelBonusPercent(): number;
 export function levelFacts(t: string, lv: number): { hp: [number, number | null]; dmg: [number, number | null] | null };

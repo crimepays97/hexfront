@@ -73,34 +73,12 @@ describe("price: card price equals the money the server takes", () => {
     const g = started();
     expect(price(g, { kind: "worker" }, 5)).toBe(spent(g, { type: "hire", n: 5 }));
   });
-  it("kit without stock: soldier + weapon", () => {
+  it("weapon card buys into the stock only: no recruit is bought or needed", () => {
     const g = started();
-    const plan = P.kitPlan("ak", 5, stateOf(g));
-    expect(plan.ok).toBe(true);
-    expect(plan.actions).toEqual([{ type: "recruit", n: 5 }, { type: "weapons", w: "ak", n: 5 }, { type: "arm", w: "ak", n: 5 }]);
-    const after = run(g, ...(plan.actions as Action[]));
-    expect(g.sup[0] - after.sup[0]).toBe(plan.total);
-    expect(plan.total).toBe(5 * 10_000 + 5 * 50_000);
-    // all five are armed and in the yard
-    expect(after.army[0].filter((u) => u.w === "ak").length).toBe(5);
-    expect(after.stock[0].ak ?? 0).toBe(0);
-  });
-  it("kit with stock: the stock is deducted", () => {
-    let g = run(started(), { type: "weapons", w: "m16", n: 3 });
-    let plan = P.kitPlan("m16", 3, stateOf(g));
-    expect(plan.actions.map((a) => a.type)).toEqual(["recruit", "arm"]); // no weapons action
-    expect(plan.total).toBe(30_000);
-    expect(g.sup[0] - run(g, ...(plan.actions as Action[])).sup[0]).toBe(30_000);
-    plan = P.kitPlan("m16", 5, stateOf(g));
-    expect(plan.actions).toEqual([{ type: "recruit", n: 5 }, { type: "weapons", w: "m16", n: 2 }, { type: "arm", w: "m16", n: 5 }]);
-    expect(plan.total).toBe(5 * 10_000 + 2 * 100_000);
-    expect(g.sup[0] - run(g, ...(plan.actions as Action[])).sup[0]).toBe(plan.total);
-    // existing unarmed soldiers in the yard do not break the kit
-    g = run(g, { type: "recruit", n: 2 });
-    plan = P.kitPlan("m16", 3, stateOf(g));
-    const after = run(g, ...(plan.actions as Action[]));
-    expect(g.sup[0] - after.sup[0]).toBe(plan.total);
-    expect(after.army[0].filter((u) => u.w === "m16").length).toBe(3);
+    const after = run(g, { type: "weapons", w: "ak", n: 5 });
+    expect(g.sup[0] - after.sup[0]).toBe(5 * 50_000);
+    expect(after.stock[0].ak).toBe(5);
+    expect(after.army[0].filter((u) => u.t === "sol").length).toBe(0);
   });
   it("vehicle with full crew: price = vehicle", () => {
     for (const t of ["kol", "mor", "dro", "flak", "mini", "mg"] as const) {
@@ -109,24 +87,30 @@ describe("price: card price equals the money the server takes", () => {
       expect(spent(g, { type: "buy", t })).toBe(UNITS[t].c);
     }
   });
-  it("vehicle with missing crew: vehicle + missing soldiers x 10.000", () => {
-    for (const [t, have] of [["kol", 0], ["kol", 1], ["dro", 0], ["flak", 1], ["mini", 0]] as const) {
-      const g = have ? run(started(), { type: "recruit", n: have }) : started();
-      const plan = P.vehiclePlan(t, stateOf(g));
-      const miss = (UNITS[t].crew ?? 0) - have;
-      expect(plan.total).toBe(UNITS[t].c + miss * 10_000);
-      expect(P.totalPrice({ kind: "vehicle", t }, 1, stateOf(g)).soldiers).toBe(miss);
-      const after = run(g, ...(plan.actions as Action[]));
-      expect(g.sup[0] - after.sup[0]).toBe(plan.total);
-      expect(after.army[0].filter((u) => u.t === t).length).toBe(1);
-    }
+  it("vehicle with missing crew: blocked 'noRecruit', the server throws crew; nothing is bought along (R1)", () => {
+    for (const t of ["kol", "mor", "dro", "flak", "mini", "mg"] as const)
+      for (const have of [0, 1, 3]) {
+        const g = have ? run(started(), { type: "recruit", n: have }) : started();
+        const p = P.totalPrice({ kind: "vehicle", t }, 1, stateOf(g));
+        const crew = UNITS[t].crew ?? 0;
+        if (have < crew) {
+          expect(p.blocked).toBe("noRecruit");
+          expect(p.recruitsMissing).toBe(crew - have);
+          expect(() => run(g, { type: "buy", t })).toThrow(/crew/);
+          expect(() => run(g, { type: "buy", t, crew: true } as unknown as Action)).toThrow(/crew/); // a stray crew flag buys nothing either
+        } else {
+          expect(p.blocked).toBe(null);
+          expect(p.total).toBe(UNITS[t].c);
+          expect(spent(g, { type: "buy", t })).toBe(p.total);
+        }
+      }
   });
   it("armed soldiers do not count as crew", () => {
     const g = run(started(), { type: "recruit", n: 3 }, { type: "weapons", w: "ak", n: 3 }, { type: "arm", w: "ak", n: 3 });
     expect(P.freeMen(stateOf(g))).toBe(0);
-    expect(price(g, { kind: "vehicle", t: "kol" })).toBe(500_000 + 30_000);
-    const plan = P.vehiclePlan("kol", stateOf(g));
-    expect(g.sup[0] - run(g, ...(plan.actions as Action[])).sup[0]).toBe(plan.total);
+    const p = P.totalPrice({ kind: "vehicle", t: "kol" }, 1, stateOf(g));
+    expect(p).toMatchObject({ blocked: "noRecruit", recruitsMissing: 3, total: 500_000 });
+    expect(() => run(g, { type: "buy", t: "kol" })).toThrow(/crew/);
   });
   it("research level 1 -> 2 -> 3, then max", () => {
     let g = started();
@@ -158,26 +142,14 @@ describe("price: limits and affordability", () => {
     expect(P.affordability(60_000, 100_000)).toEqual({ ok: true, missing: 0 });
     expect(P.affordability(60_000, 48_000)).toEqual({ ok: false, missing: 12_000 });
   });
-  it("kitPlan refuses without money and does not act", () => {
-    const g = started(200_000);
-    const s = stateOf(g);
-    const plan = P.kitPlan("ak", 10, s);
-    expect(plan).toMatchObject({ ok: false, reason: "money", actions: [] });
-    expect(plan.total).toBe(600_000);
-    expect(P.affordability(plan.total, g.sup[0]).missing).toBe(400_000);
-  });
-  it("soldier limit 60: kit and vehicle crew are blocked before the server says full", () => {
+  it("soldier limit 60: recruits are blocked at the limit; a vehicle uses free recruits and stays buyable", () => {
     let g = started(100_000_000);
     for (let i = 0; i < 6; i++) g = run(g, { type: "recruit", n: 10 });
     expect(P.soldierCount(stateOf(g))).toBe(60);
-    // M15: free recruits are used first, so a kit still works at 60 recruits; at 60 armed soldiers it is blocked
-    expect(P.kitPlan("ak", 1, stateOf(g)).ok).toBe(true);
-    let armed = g;
-    for (let i = 0; i < 6; i++) armed = run(armed, { type: "weapons", w: "ak", n: 10 }, { type: "arm", w: "ak", n: 10 });
-    expect(P.kitPlan("ak", 1, stateOf(armed)).reason).toBe("soldierLimit");
     expect(() => run(g, { type: "recruit", n: 1 })).toThrow();
-    // 60 soldiers, none armed: crew is there, so the vehicle is still buyable
-    expect(P.vehiclePlan("kol", stateOf(g)).ok).toBe(true);
+    // 60 soldiers, none armed: the crew is there, so the vehicle is buyable
+    expect(P.totalPrice({ kind: "vehicle", t: "kol" }, 1, stateOf(g)).blocked).toBe(null);
+    expect(spent(g, { type: "buy", t: "kol" })).toBe(UNITS.kol.c);
     // 5 below the limit: 6 would break it
     const g2 = started(100_000_000);
     const g3 = run(g2, ...Array.from({ length: 5 }, () => ({ type: "recruit", n: 10 }) as Action), { type: "recruit", n: 5 });
@@ -194,7 +166,9 @@ describe("price: limits and affordability", () => {
   it("cardState", () => {
     const s = stateOf(started(100_000));
     expect(P.cardState(P.totalPrice({ kind: "soldier" }, 1, s), 100_000)).toBe("affordable");
-    expect(P.cardState(P.totalPrice({ kind: "vehicle", t: "kol" }, 1, s), 100_000)).toBe("short");
+    expect(P.cardState(P.totalPrice({ kind: "vehicle", t: "kol" }, 1, s), 100_000)).toBe("locked"); // no recruits for the crew
+    const crewed = stateOf(run(started(), { type: "recruit", n: 3 }));
+    expect(P.cardState(P.totalPrice({ kind: "vehicle", t: "kol" }, 1, crewed), 100_000)).toBe("short");
     expect(P.cardState(P.totalPrice({ kind: "soldier" }, 11, s), 1e9)).toBe("locked");
   });
 });
@@ -229,7 +203,8 @@ describe("price: stat bars", () => {
     expect(P.levelFacts("sol", 1)).toEqual({ hp: [100, 135], dmg: null });
   });
   it("vehicle counter counts yard and field (M2)", () => {
-    const st = (base: unknown[], field: unknown[]) => ({ base, field, stock: {}, lv: {}, workers: 0 }) as never;
+    const crew = [1, 2, 3].map((i) => ({ t: "sol", at: "base", id: 900 + i }));
+    const st = (base: unknown[], field: unknown[]) => ({ base: [...base, ...crew], field, stock: {}, lv: {}, workers: 0 }) as never;
     const veh = (i: number) => ({ t: "mg", at: "base", id: i, hp: 1 });
     expect(P.vehicleCount(st([veh(1)], [veh(2)]))).toBe(2);
     const many = (n: number, k: number) => Array.from({ length: n }, (_, i) => veh(i + k));
@@ -241,72 +216,89 @@ describe("price: stat bars", () => {
 describe("personal tab (M4, M5)", () => {
   const sol = (id: number, w?: string) => ({ id, t: "sol", at: "base", ...(w ? { w } : {}) });
   const ctx = (over: Record<string, unknown>) => ({ lang: "de", base: [], field: [], sup: 10_000_000, dep: true, sel: null, stock: {}, workers: 0, qty: 1, page: { hof: 0, lager: 0 }, ...over }) as Record<string, unknown>;
-  it("M4: names, groups, stock line; price = booking (stock 2 AK, x10)", async () => {
+  it("R2: Rekrut first, then weapons named after the weapon, then workers; weapon cards buy into the stock", async () => {
     const { personalTab } = await import("../public/tab-personal.js");
-    const html = personalTab(ctx({ stock: { ak: 2 }, qty: 10 }));
-    expect(html).toContain("Soldat+AK");
-    expect(html).toContain("Rekrut");
-    for (const grp of ["Kämpfer", "Rekrut", "Arbeiter"]) expect(html).toContain(`>${grp}<`);
-    expect(html).toContain("2 aus Lager");
-    expect(html).not.toContain("Waffe nötig");
-    const g = run(started(), { type: "weapons", w: "ak", n: 2 });
-    const plan = P.kitPlan("ak", 10, stateOf(g));
-    expect(plan.total).toBe(500_000);
-    expect(g.sup[0] - run(g, ...(plan.actions as Action[])).sup[0]).toBe(500_000);
-    expect(html).toContain("500.000");
+    const html = personalTab(ctx({ base: [sol(1), sol(2), sol(3)], stock: { ak: 2 }, qty: 10 }));
+    for (const grp of ["Rekrut", "Waffen → ins Lager", "Arbeiter"]) expect(html).toContain(`>${grp}<`);
+    expect(html.indexOf('data-a=\'{"type":"recruit"')).toBeLessThan(html.indexOf('data-a=\'{"type":"weapons"'));
+    expect(html.indexOf('data-a=\'{"type":"weapons"')).toBeLessThan(html.indexOf('data-a=\'{"type":"hire"'));
+    for (const n of ["AK-47", "M-16", "Schrot"]) expect(html).toContain(`k-name">${n}<`);
+    expect(html).not.toContain("data-kit='{");
+    expect(html).not.toContain("Soldat+");
+    expect(html).toContain("frei 3");
+    expect(html).toContain('"type":"weapons","w":"ak","n":10');
+    expect(html).toContain("500.000"); // 10 x 50.000, nothing more
+    const g = run(started(), { type: "weapons", w: "ak", n: 10 });
+    expect(started().sup[0] - g.sup[0]).toBe(500_000);
   });
-  it("M4: the number on a weapon card counts yard and field carriers of any upgrade", async () => {
+  it("R2: a weapon card shows the stock of that weapon", async () => {
     const { personalTab } = await import("../public/tab-personal.js");
     const count = (h: string, name: string) => Number(new RegExp(`k-own">(\\d+)</span></span><span class="k-name">${name}<`).exec(h)?.[1]);
-    const c0 = ctx({ base: [sol(1, "ak"), sol(2, "ak+scope")], field: [{ id: 3, t: "sol", w: "ak" }] });
-    expect(count(personalTab(c0), "Soldat\\+AK")).toBe(3);
-    expect(count(personalTab({ ...c0, base: [...(c0.base as object[]), sol(4, "ak")] }), "Soldat\\+AK")).toBe(4);
+    const h = personalTab(ctx({ stock: { ak: 4, m16: 1 } }));
+    expect(count(h, "AK-47")).toBe(4);
+    expect(count(h, "M-16")).toBe(1);
   });
-  it("M5: stock row only with stock; one arm button per kit, armAll; no arm button in BASIS", async () => {
+  it("R2: LAGER stands above BASIS; one arm chip per kit, armAll; no arm button in BASIS; empty hint without stock", async () => {
     const { personalTab } = await import("../public/tab-personal.js");
     const html = personalTab(ctx({ base: [sol(1), sol(2), sol(3)], stock: { ak: 2, m16: 1 } }));
-    const [pre, lager] = html.split('class="p-row p-lager"');
-    const basis = pre.split('class="p-row p-hof"')[1];
+    const [pre, rest] = html.split('class="p-row p-lager"');
+    const [lager, basis] = rest.split('class="p-row p-hof"');
+    expect(pre).not.toContain('"type":"arm"');
     expect(basis).not.toContain('"type":"arm"');
     expect(lager.match(/data-a='\{"type":"arm"/g)?.length).toBe(2);
     expect(lager.match(/"type":"armAll"/g)?.length).toBe(1);
-    expect(personalTab(ctx({ base: [sol(1)], stock: {} }))).not.toContain("p-lager");
+    const empty = personalTab(ctx({ base: [sol(1)], stock: {} }));
+    expect(empty).toContain("p-lager");
+    expect(empty).toContain("leer – Waffen oben kaufen");
+    expect(empty).not.toContain('"type":"armAll"');
     expect(basis).toContain("+10.000"); // sell shows the proceeds as text
+  });
+  it("R2: LAGER chip counts free recruits: blocked with 'n Rekruten fehlen', else n = min(qty, stock)", async () => {
+    const { personalTab } = await import("../public/tab-personal.js");
+    const chip = (h: string) => h.split('class="p-row p-lager"')[1].split('class="p-row p-hof"')[0];
+    const one = chip(personalTab(ctx({ base: [sol(1), sol(2), sol(3)], stock: { ak: 5 }, qty: 1 })));
+    expect(one).toContain('"type":"arm","w":"ak","n":1');
+    expect(one).toContain("AK 5 → Rekrut ×1");
+    const five = chip(personalTab(ctx({ base: [sol(1), sol(2), sol(3)], stock: { ak: 5 }, qty: 5 })));
+    expect(five).toContain("2 Rekruten fehlen");
+    expect(five).toMatch(/<button class="kchip p-poor"[^>]*disabled/);
+    const ten = chip(personalTab(ctx({ base: Array.from({ length: 10 }, (_, i) => sol(i + 1)), stock: { ak: 2 }, qty: 10 })));
+    expect(ten).toContain('"type":"arm","w":"ak","n":2');
+    expect(ten.match(/"type":"armAll"/g)?.length).toBe(1);
   });
 });
 
-describe("price: free recruits are used first (M15)", () => {
-  it("2 recruits, empty stock, AK x1 -> 50.000, actions weapons + arm, booking equal", () => {
-    const g = run(started(), { type: "recruit", n: 2 });
-    const plan = P.kitPlan("ak", 1, stateOf(g));
-    expect(plan.total).toBe(50_000);
-    expect(plan.actions).toEqual([{ type: "weapons", w: "ak", n: 1 }, { type: "arm", w: "ak", n: 1 }]);
-    expect(g.sup[0] - run(g, ...(plan.actions as Action[])).sup[0]).toBe(50_000);
+describe("issuePlan and the cards equal the server (R1)", () => {
+  it("weapon x qty x every weapon: card total = booking of weapons", () => {
+    for (const w of Object.keys(WEAPONS) as ("ak" | "m16" | "sg")[])
+      for (const n of [1, 5, 10]) {
+        const g = started();
+        expect(P.totalPrice({ kind: "weapon", w }, n, stateOf(g)).total).toBe(spent(g, { type: "weapons", w, n }));
+      }
   });
-  it("price = booking for mixed states (recruits x stock x qty)", () => {
-    for (const [rec, stock, n] of [[0, 0, 1], [1, 0, 3], [3, 0, 3], [2, 1, 5], [5, 5, 5], [4, 2, 2], [0, 4, 10], [7, 0, 10]] as const) {
-      let g = started();
-      if (rec) g = run(g, { type: "recruit", n: rec });
-      if (stock) g = run(g, { type: "weapons", w: "m16", n: stock });
-      const s = stateOf(g);
-      const plan = P.kitPlan("m16", n, s);
-      expect(plan.ok).toBe(true);
-      expect(plan.total).toBe(Math.max(0, n - rec) * 10_000 + Math.max(0, n - stock) * 100_000);
-      const after = run(g, ...(plan.actions as Action[]));
-      expect(g.sup[0] - after.sup[0]).toBe(plan.total);
-      expect(after.army[0].filter((u) => u.t === "sol" && u.w === "m16").length).toBe(n);
-    }
+  it("issuePlan for recruits 0/2/10 x stock 0/2/10 x qty 1/5/10: blocked exactly when the server would arm fewer", () => {
+    for (const rec of [0, 2, 10])
+      for (const stock of [0, 2, 10])
+        for (const qty of [1, 5, 10]) {
+          let g = started();
+          if (rec) g = run(g, { type: "recruit", n: rec });
+          if (stock) g = run(g, { type: "weapons", w: "ak", n: stock });
+          const plan = P.issuePlan("ak", qty, stateOf(g));
+          if (plan.blocked) {
+            expect(plan.n === 0 ? "noStock" : "noRecruit").toBe(plan.blocked);
+            expect(plan.blocked === "noStock" ? stock : Math.min(qty, stock) - rec).toBe(plan.blocked === "noStock" ? 0 : plan.recruitsMissing);
+          } else {
+            const after = run(g, { type: "arm", w: "ak", n: plan.n });
+            expect(after.army[0].filter((u) => u.w === "ak").length).toBe(plan.n);
+            expect(after.sup[0]).toBe(g.sup[0]); // issuing is free
+            expect(plan.n).toBe(Math.min(qty, stock));
+          }
+        }
   });
-  it("stock chip: a variant in stock needs recruits only; without stock it cannot be bought", async () => {
-    const st = { base: [], field: [], stock: { "ak+scope": 2 }, workers: 0 } as never;
-    const one = P.totalPrice({ kind: "kit", w: "ak+scope" }, 2, st);
-    expect(one).toMatchObject({ total: 20_000, soldiers: 2, weapons: 0, blocked: null });
-    expect(P.totalPrice({ kind: "kit", w: "ak+scope" }, 3, st).blocked).toBe("noStock");
-    const { personalTab } = await import("../public/tab-personal.js");
-    const html = personalTab({ lang: "de", base: [], field: [], sup: 1_000_000, dep: true, sel: null, stock: { ak: 2 }, workers: 0, qty: 1, page: { hof: 0, lager: 0 } });
-    const lager = html.split('class="p-row p-lager"')[1];
-    expect(lager).toContain("data-kit='{\"w\":\"ak\"");
-    expect(lager).toContain("10.000"); // missing recruit is shown as price on the chip
+  it("a variant in stock is issued like any weapon; without stock nothing is issued", () => {
+    const st = { base: [{ t: "sol", at: "base", id: 1 }, { t: "sol", at: "base", id: 2 }], field: [], stock: { "ak+scope": 2 }, workers: 0 } as never;
+    expect(P.issuePlan("ak+scope", 5, st)).toEqual({ n: 2, recruitsMissing: 0, blocked: null });
+    expect(P.issuePlan("m16", 1, st).blocked).toBe("noStock");
   });
 });
 
@@ -324,7 +316,7 @@ describe("personal tab: aufs Feld shows its number (M6)", () => {
   });
 });
 
-describe("price: kit and vehicle cards equal the money of the single M16 actions", () => {
+describe("price: every card equals the money the server takes (R1, all states)", () => {
   const states: [string, () => Game][] = [
     ["empty", () => started()],
     ["2 recruits", () => run(started(), { type: "recruit", n: 2 })],
@@ -333,24 +325,14 @@ describe("price: kit and vehicle cards equal the money of the single M16 actions
     ["stock m16 2 + 1 recruit", () => run(started(), { type: "weapons", w: "m16", n: 2 }, { type: "recruit", n: 1 })],
     ["stock sg 10 + 10 recruits", () => run(started(), { type: "weapons", w: "sg", n: 10 }, { type: "recruit", n: 10 })],
     ["armed soldiers only", () => run(started(), { type: "recruit", n: 3 }, { type: "weapons", w: "ak", n: 3 }, { type: "arm", w: "ak", n: 3 })],
-    ["variant stock", () => { const g = started(); g.stock[0] = { "ak+scope": 3 }; return run(g, { type: "recruit", n: 1 }); }],
   ];
-  it("kit", () => {
-    for (const [, mk] of states)
-      for (const [w, n] of [["ak", 1], ["ak", 4], ["m16", 3], ["sg", 10], ["ak+scope", 2]] as const) {
-        const g = mk();
-        const p = P.totalPrice({ kind: "kit", w }, n, stateOf(g));
-        if (p.blocked) continue;
-        expect(spent(g, { type: "kit", w, n } as Action)).toBe(p.total);
-      }
-  });
-  it("vehicle with crew:true", () => {
+  it("vehicle: blocked noRecruit and the server throws crew, or total = booking", () => {
     for (const [, mk] of states)
       for (const t of ["kol", "mor", "dro", "flak", "mini", "mg"] as const) {
         const g = mk();
         const p = P.totalPrice({ kind: "vehicle", t }, 1, stateOf(g));
-        if (p.blocked) continue;
-        expect(spent(g, { type: "buy", t, crew: true })).toBe(p.total);
+        if (p.blocked === "noRecruit") expect(() => run(g, { type: "buy", t })).toThrow(/crew/);
+        else expect(spent(g, { type: "buy", t })).toBe(p.total);
       }
   });
 });

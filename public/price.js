@@ -20,10 +20,10 @@ export const LEVEL_BONUS = 0.35;
 /*
  * state = { base: Unit[] (own yard/motor pool/crews, like view().base), field?: Unit[] (own deployed units), stock: {kit: n},
  *           lv: {kind: level}, workers: n, factory?: {level, made}|null, eco?: obj|null, strike?: obj|null }
- * card  = { kind: 'soldier' } | { kind: 'kit', w } | { kind: 'weapon', w } | { kind: 'worker' } | { kind: 'vehicle', t }
+ * card  = { kind: 'soldier' } | { kind: 'weapon', w } | { kind: 'worker' } | { kind: 'vehicle', t }
  *       | { kind: 'building', b: 'factory'|'eco' } | { kind: 'research', t } | { kind: 'strike' }
- * Result of totalPrice: { total, soldiers (soldiers bought with it), weapons (guns bought), blocked: null | reason }.
- * Reasons: 'qty', 'soldierLimit', 'vehicleLimit', 'workerLimit', 'max', 'owned'.
+ * Result of totalPrice: { total, soldiers (soldiers bought: only a soldier card buys any), weapons (guns bought), blocked: null | reason }; a vehicle also has recruitsMissing.
+ * Reasons: 'qty', 'soldierLimit', 'vehicleLimit', 'noRecruit', 'workerLimit', 'max', 'owned'.
  */
 
 const inYard = (state) => (state.base || []).filter((u) => u.t === 'sol' && u.at === 'base');
@@ -43,19 +43,13 @@ export function totalPrice(card, qty, state) {
       return r(n * SOLDIER_COST, n, 0, !validQty(n) ? 'qty' : soldierCount(state) + n > MAX_SOLDIERS ? 'soldierLimit' : null);
     case 'weapon':
       return r(n * WEAPONS[card.w].c, 0, n, validQty(n) ? null : 'qty');
-    case 'kit': {
-      // Free recruits in the yard are used first; only the missing soldiers are bought (M15). Upgrade variants (stock only) cannot be bought.
-      const soldiers = Math.max(0, n - freeMen(state));
-      const buy = Math.max(0, n - stockOf(state, card.w));
-      const gun = WEAPONS[card.w];
-      return r(soldiers * SOLDIER_COST + (gun ? buy * gun.c : 0), soldiers, buy, !validQty(n) ? 'qty' : soldierCount(state) + soldiers > MAX_SOLDIERS ? 'soldierLimit' : !gun && buy > 0 ? 'noStock' : null);
-    }
     case 'worker':
       return r(n * WORKER.cost, 0, 0, !validQty(n) ? 'qty' : (state.workers || 0) + n > WORKER.max ? 'workerLimit' : null);
     case 'vehicle': {
-      const miss = Math.max(0, UNITS[card.t].crew - freeMen(state));
-      const blocked = vehicleCount(state) >= MAX_VEHICLES ? 'vehicleLimit' : soldierCount(state) + miss > MAX_SOLDIERS ? 'soldierLimit' : null;
-      return r(UNITS[card.t].c + miss * SOLDIER_COST, miss, 0, blocked);
+      // The crew comes from the free recruits; nothing is bought along (Rekruten-Modell).
+      const missing = Math.max(0, UNITS[card.t].crew - freeMen(state));
+      const blocked = vehicleCount(state) >= MAX_VEHICLES ? 'vehicleLimit' : missing > 0 ? 'noRecruit' : null;
+      return { ...r(UNITS[card.t].c, 0, 0, blocked), recruitsMissing: missing };
     }
     case 'building': {
       if (card.b === 'eco') return r(ECO_COST, 0, 0, state.eco ? 'owned' : null);
@@ -87,27 +81,13 @@ export function cardState(price, money) {
   return affordability(price.total, money).ok ? 'affordable' : 'short';
 }
 
-/** Server actions for "n soldiers with weapon w": recruit n, weapons w k (only if k > 0), arm w n. Checks limits and money before. */
-export function kitPlan(w, qty, state, money = state.sup) {
-  const price = totalPrice({ kind: 'kit', w }, qty, state);
-  if (price.blocked) return { ok: false, reason: price.blocked, total: price.total, actions: [] };
-  if (!affordability(price.total, money).ok) return { ok: false, reason: 'money', total: price.total, actions: [] };
-  const actions = [];
-  if (price.soldiers > 0) actions.push({ type: 'recruit', n: price.soldiers });
-  if (price.weapons > 0) actions.push({ type: 'weapons', w, n: price.weapons });
-  actions.push({ type: 'arm', w, n: qty });
-  return { ok: true, reason: null, total: price.total, actions };
-}
-
-/** Server actions for a vehicle: recruit the missing crew (if any), then buy. */
-export function vehiclePlan(t, state, money = state.sup) {
-  const price = totalPrice({ kind: 'vehicle', t }, 1, state);
-  if (price.blocked) return { ok: false, reason: price.blocked, total: price.total, actions: [] };
-  if (!affordability(price.total, money).ok) return { ok: false, reason: 'money', total: price.total, actions: [] };
-  const actions = [];
-  if (price.soldiers > 0) actions.push({ type: 'recruit', n: price.soldiers });
-  actions.push({ type: 'buy', t });
-  return { ok: true, reason: null, total: price.total, actions };
+/** What one click on a LAGER chip issues: n = min(qty, stock); blocked: 'noStock' (nothing there) | 'noRecruit' (fewer free recruits than n).
+ *  Server action: { type: 'arm', w, n }. Issuing costs nothing. */
+export function issuePlan(w, qty, state) {
+  const have = stockOf(state, w);
+  const n = Math.min(qty ?? 1, have);
+  const recruitsMissing = Math.max(0, n - freeMen(state));
+  return { n, recruitsMissing, blocked: n < 1 ? 'noStock' : recruitsMissing > 0 ? 'noRecruit' : null };
 }
 
 // ---- Werte-Balken (Konzept 3.6): 5 Segmente auf gemeinsamer Skala ----

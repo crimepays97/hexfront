@@ -530,7 +530,7 @@ describe("sim", () => {
   });
 });
 
-describe("rules: kit and buy with crew are one undo step (M16)", () => {
+describe("rules: kit and buy are one undo step (M16, crew flag removed in R1)", () => {
   const mine = (g: Game) => ({ sup: g.sup[0], army: g.army[0], stock: g.stock[0] });
   const kit = (w: string, n: number): Action => ({ type: "kit", w, n }) as Action;
 
@@ -600,26 +600,44 @@ describe("rules: kit and buy with crew are one undo step (M16)", () => {
     expect(err(() => run(started(), 0, kit("nope", 1)))).toBe("bad");
   });
 
-  it("buy with crew: buys the missing crew, one undo restores everything", () => {
-    for (const have of [0, 1, 3]) {
+  it("buy takes the crew from the free recruits, nothing is bought along; one undo restores everything (R1)", () => {
+    const need = UNITS.kol.crew ?? 0;
+    for (const have of [0, 1, need - 1]) {
       const g = have ? run(started(), 0, { type: "recruit", n: have }) : started();
-      const after = run(g, 0, { type: "buy", t: "kol", crew: true });
-      const miss = Math.max(0, (UNITS.kol.crew ?? 0) - have);
-      expect(g.sup[0] - after.sup[0]).toBe(UNITS.kol.c + miss * 10_000);
-      expect(after.army[0].filter((u) => u.at === "crew").length).toBe((UNITS.kol.crew ?? 0));
-      expect(mine(run(after, 0, { type: "undo" }))).toEqual(mine(g));
+      expect(err(() => run(g, 0, { type: "buy", t: "kol" }))).toBe("crew");
+      expect(err(() => run(g, 0, { type: "buy", t: "kol", crew: true } as unknown as Action))).toBe("crew"); // a stray flag buys no men
     }
+    const g = run(started(), 0, { type: "recruit", n: need });
+    const after = run(g, 0, { type: "buy", t: "kol" });
+    expect(g.sup[0] - after.sup[0]).toBe(UNITS.kol.c);
+    expect(after.army[0].filter((u) => u.at === "crew").length).toBe(need);
+    expect(mine(run(after, 0, { type: "undo" }))).toEqual(mine(g));
   });
 
-  it("buy with crew: money and limit errors change nothing; without crew the old error stays", () => {
-    const g = started();
-    expect(err(() => run(g, 0, { type: "buy", t: "kol" }))).toBe("crew");
-    g.sup = [UNITS.kol.c + (UNITS.kol.crew ?? 0) * 10_000 - 1, 0];
-    expect(err(() => run(g, 0, { type: "buy", t: "kol", crew: true }))).toBe("money");
-    expect(g.army[0].length).toBe(0);
-    let f = rich(100_000_000);
-    for (let i = 0; i < 6; i++) f = run(f, 0, { type: "recruit", n: 10 });
-    for (const u of f.army[0]) u.w = "ak";
-    expect(err(() => run(f, 0, { type: "buy", t: "kol", crew: true }))).toBe("full");
+  it("buy: money and limit errors change nothing", () => {
+    const need = UNITS.kol.crew ?? 0;
+    const g = run(started(), 0, { type: "recruit", n: need });
+    g.sup = [UNITS.kol.c - 1, 0];
+    expect(err(() => run(g, 0, { type: "buy", t: "kol" }))).toBe("money");
+    expect(g.army[0].length).toBe(need);
   });
+
+  it("a soldier who retreated puts his weapon into the stock and is a free recruit again; an unused armed soldier keeps it (R1)", () => {
+    let g = deploy(deploy(started(), 0, 5), 1, 1);
+    g = run(g, 0, { type: "recruit", n: 1 }, ...armed("ak", 1)); // stays in the yard, never fights
+    g = ready(g);
+    // the result is computed at the start of the battle; two of the five soldiers fell back instead of fighting on (what a retreat order produces)
+    const fought = field(g, 0).map((u) => u.id);
+    g.pending![0] = g.pending![0].map((r) => (fought.slice(0, 2).includes(r.id) ? { ...r, field: false } : r));
+    const fellBack = g.pending![0].filter((r) => !r.field).length;
+    const stockBefore = g.stock[0].ak ?? 0;
+    g = run(run(g, 1, { type: "done", rnd: 1 }), 0, { type: "done", rnd: 1 });
+    const back = g.army[0].filter((u) => u.t === "sol" && u.at === "base");
+    const bare = back.filter((u) => !u.w);
+    expect(bare.length).toBe(fellBack);
+    expect(fellBack).toBeGreaterThan(0);
+    expect(back.filter((u) => u.w === "ak").length).toBe(1); // the yard soldier kept his rifle
+    expect(g.stock[0].ak ?? 0).toBe(stockBefore + bare.length);
+  });
+
 });

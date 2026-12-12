@@ -9,7 +9,8 @@
 .pers .p-cards{display:grid;grid-template-columns:repeat(5,92px);grid-template-rows:14px 104px;gap:2px 5px}
 .pers .p-cards .kcard{height:104px}
 .pers .p-gh{grid-row:1;font-size:12px;line-height:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;overflow:hidden;color:var(--t-dim,#2a9fb8)}
-.pers .p-gh.p-g-fight{grid-column:1/4}
+.pers .p-gh.p-g-fight{grid-column:2/5}
+.pers .p-empty{font-size:12px;line-height:22px;color:var(--t-dim,#2a9fb8)}
 .pers .p-gh.p-work,.pers .p-cards>.kcard:last-child{margin-left:4px}
 .pers .p-cards>.kcard .k-name,.pers .p-cards>.kcard .k-sub{letter-spacing:-.02em}
 .pers .p-pay{display:flex;align-items:center;gap:2px;margin-top:auto;padding-top:2px;font-size:12px;color:var(--t-dim,#2a9fb8)}
