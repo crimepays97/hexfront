@@ -460,6 +460,7 @@ export function createRenderer(cv) {
   const BAND_TOP = 0.82, BAND_SPLIT = -0.3, BAND_BOTTOM = -0.96; // NDC heights: hologram part [split, top], tablet part [bottom, split]
   const ndcY = (x, y, z) => _p.set(x, y, z).project(camera).y;
   function fitWide() {
+    camera.fov = FOV; camera.updateProjectionMatrix(); // fit at rest; place() applies the head-look zoom per frame
     const ce = Math.cos(TILT), se = Math.sin(TILT), tgt = new THREE.Vector3(0, -1.5, 2), cyT = (BAND_TOP + BAND_SPLIT) / 2;
     let d = 40;
     for (let it = 0; it < 18; it++) {
@@ -503,8 +504,9 @@ export function createRenderer(cv) {
     camera.lookAt(camTgt);
     const on = look.on && mode === 'wide';
     look.x += ((on ? look.mx : 0) - look.x) * 0.08; look.y += ((on ? look.my : 0) - look.y) * 0.08;
-    camera.rotateY(-look.x * 0.035); camera.rotateX(-look.y * 0.03); // right/up = look right/up (turning on the spot: the table does not swing)
-    camera.position.x += look.x * 0.4; camera.position.y += look.y * 0.5; // a little head sway: the tablet, nearer to the viewer, moves against the table
+    camera.rotateY(-look.x * 0.05); camera.rotateX(-look.y * 0.05); // turns on the spot like a head: right/up = look right/up, the camera never moves
+    const fv = FOV * (1 - look.y * 0.14); // looking down: closer (tablet bigger); looking up: wider (more of the board)
+    if (Math.abs(camera.fov - fv) > 0.01) { camera.fov = fv; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld(true);
   }
   function pick(cx, cy) { // client coordinates -> field x, y (or null when the ray misses the ground)
