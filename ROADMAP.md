@@ -54,6 +54,18 @@ Stand: 12.12.2026. Spiel „Hexfront“ (Auto-Battler für zwei Spieler), Cloudf
 - [x] Ein Waffenlager für gekaufte und produzierte Waffen; Trompete bzw. Trommelwirbel beim Rekrutieren.
 - [x] Balance: AK-47 50.000 USD (Fabrik 15.000), M-16 100.000 USD (Fabrik 30.000), Fabrik 30 Waffen je Stufe, höchstens Stufe 3.
 
+## Ausbaustufe Wirtschaft und Taktik
+
+- [ ] Knappere Wirtschaft: 1 Mio. USD Start; Einkommen 750.000 USD, jede Runde 250.000 USD mehr; Waffenfabrik 1,5 Mio. USD.
+- [ ] Arbeiter: im Menü „Rekrutieren“ (früher „Infanterie“) anwerben, bringen jede Runde Geld. Dort gibt es nur Arbeiter und Soldaten.
+- [ ] Waffenfabrik kostet 25.000 USD Betriebskosten pro Runde.
+- [ ] Knopf „Alle bewaffnen“: verteilt die Waffen aus dem Lager auf unbewaffnete Soldaten.
+- [ ] Schrotflinte: ihr Träger läuft schneller, hat weniger HP und tötet Soldaten auf kurze Distanz sofort.
+- [ ] Minigun-Panzer: schnell, stark gegen Infanterie und schwach gepanzerte Fahrzeuge, schwach gegen Panzerung.
+- [ ] Artillerie: 20 % niedrigere Feuerrate.
+- [ ] Powerup Luftschlag: 500.000 USD in der Kaserne, Zielbereich auf der Gegnerseite, schlägt in den ersten 5 Sekunden ein, verheerend gegen Ungepanzertes.
+- [ ] Wirtschaftsgebäude mit Skill-Trees (Geld, Produktion, Taktik), zunächst als Platzhalter mit Beispielideen.
+
 ## Offen
 
 - [ ] **Live-Version prüfen**: Nach dem Deploy auf workers.dev mit zwei Geräten spielen, auch auf einem echten Touch-Gerät. Dabei die CPU-Zeit der Kämpfe in den Worker-Logs ansehen.
