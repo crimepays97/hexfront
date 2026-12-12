@@ -10,7 +10,12 @@ export interface UnitType {
   crew?: number;
 }
 export const UNITS: Record<string, UnitType>;
-export const WEAPONS: Record<"ak" | "m16", { c: number; d: number; r: number; cd: number }>;
+export const WEAPONS: Record<"ak" | "m16", { c: number; make: number; d: number; r: number; cd: number }>;
+export const MODS: Record<string, { c: number }>;
+export function kitOf(base: string, mods: string[]): string;
+export function parseKit(kit: unknown): { base: "ak" | "m16"; mods: string[] } | null;
+export function makeCost(kit: string): number;
+export function statsOf(t: string, w?: string): UnitType & { spread?: number; ap?: number };
 export interface SimCrew {
   id: number;
   w?: string;
@@ -37,9 +42,11 @@ export interface SimUnit {
   home: boolean;
   flee: boolean;
   burn?: number;
+  evac?: number;
 }
 export interface Battle {
   t: number;
+  tick: number;
   over: boolean;
   units: SimUnit[];
 }
@@ -48,7 +55,13 @@ export interface Survivor {
   hp: number;
   field: boolean;
 }
-export function createBattle(ros: SimInput[][], lv: Record<string, number>[], seed: number): Battle;
+export interface Command {
+  tick: number;
+  team: number;
+  id: number;
+  c: "retreat" | "evac";
+}
+export function createBattle(ros: SimInput[][], lv: Record<string, number>[], seed: number, cmds?: Command[]): Battle;
 export function runBattle(b: Battle): Battle;
 export function stepBattle(b: Battle, events: unknown[]): void;
 export function outcome(b: Battle): [Survivor[], Survivor[]];

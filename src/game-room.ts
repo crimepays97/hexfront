@@ -165,7 +165,8 @@ export class GameRoom extends DurableObject<Env> {
       if (!online[0] || !online[1]) game.deadline = null;
       else game.deadline ??= now + DEPLOY_MS;
     } else if (game.phase === "bat") {
-      game.deadline ??= now + game.battleSecs * 1000 + BATTLE_GRACE_MS;
+      // Orders during the battle change its length.
+      game.deadline = game.startAt + game.battleSecs * 1000 + BATTLE_GRACE_MS;
     } else {
       game.deadline = null;
     }

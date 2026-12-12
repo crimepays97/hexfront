@@ -23,23 +23,52 @@ export const UNITS = {
   mg: { c: 50000, hp: 500, d: 14, r: 380, s: 0, rs: 18, cd: 0.12, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
 };
 
-/** Infantry weapons; they replace damage, range and reload time of "sol". */
+/** Infantry weapons; they replace damage, range and reload time of "sol".
+ *  c = price in the shop, make = cost of producing one in the own factory. */
 export const WEAPONS = {
-  ak: { c: 1000, d: 13, r: 260, cd: 0.7, spread: 0.085 },
-  m16: { c: 2000, d: 11, r: 320, cd: 0.65, spread: 0.05 },
+  ak: { c: 50000, make: 10000, d: 13, r: 260, cd: 0.7, spread: 0.085 },
+  m16: { c: 200000, make: 40000, d: 12.1, r: 320, cd: 0.65, spread: 0.05 },
 };
+/** Upgrades that can be ordered for factory weapons; c is added to the production cost of each one. */
+export const MODS = { scope: { c: 5000 }, rapid: { c: 5000 }, ap: { c: 10000 } };
 
+/** A kit names a weapon with its upgrades, e.g. "m16+scope+ap" (upgrades in the order of MODS). */
+export const kitOf = (base, mods) => [base, ...Object.keys(MODS).filter((m) => mods.includes(m))].join("+");
+export function parseKit(kit) {
+  if (typeof kit !== "string") return null;
+  const [base, ...mods] = kit.split("+");
+  return WEAPONS[base] && kit === kitOf(base, mods) ? { base, mods } : null;
+}
+export const makeCost = (kit) => {
+  const k = parseKit(kit);
+  return WEAPONS[k.base].make + k.mods.reduce((sum, m) => sum + MODS[m].c, 0);
+};
+function weaponStats(kit) {
+  const k = parseKit(kit);
+  if (!k) return null;
+  const w = { ...WEAPONS[k.base] };
+  if (k.mods.includes("scope")) {
+    w.r *= 1.25;
+    w.spread *= 0.6;
+  }
+  if (k.mods.includes("rapid")) w.cd *= 0.75;
+  if (k.mods.includes("ap")) w.ap = 0.5;
+  return w;
+}
 /** Damage factor against armored targets. */
 export const AP = { sol: 0.1, mg: 0.05 };
 /** Below this share of its HP a vehicle catches fire. */
 export const BURN_AT = 0.1;
 /** Seconds a crew needs to get out of a burning vehicle. */
 export const BAIL_SECONDS = 1.5;
+/** Retreating and evacuating units move this much faster. */
+export const RETREAT_BOOST = 1.2;
 
 /** Attack values of a unit, taking an infantry weapon into account (undefined = unarmed). */
 export function statsOf(t, w) {
   if (t !== "sol") return UNITS[t];
-  return w ? { ...UNITS.sol, ...WEAPONS[w] } : { ...UNITS.sol, d: 0, r: 0 };
+  const gun = weaponStats(w);
+  return gun ? { ...UNITS.sol, ...gun } : { ...UNITS.sol, d: 0, r: 0 };
 }
 const PI = Math.PI;
 const TAU = 2 * PI;
@@ -87,10 +116,12 @@ const mul = (b, team, k) => 1 + 0.35 * (b.lv[team][k] - 1);
 
 /**
  * ros: [team0 units, team1 units], lv: [team0 levels, team1 levels].
- * A unit is { id, t, team, x, y, w?, hp? (share 0..1), ret? (retreat at this share), crew?: [{ id, w?, hp? }] }.
+ * A unit is { id, t, team, x, y, w?, hp? (share 0..1), ret? (retreat at this share), crew?: [{ id, hp? }] }.
+ * cmds: players' orders during the battle, [{ tick, team, id, c: "retreat" | "evac" }] sorted by tick.
+ * Crews are always unarmed: once out of their machine they only run for the base.
  */
-export function createBattle(ros, lv, seed) {
-  const b = { lv, rng: mulberry32(seed), t: 0, over: false, units: [], shells: [], bullets: [] };
+export function createBattle(ros, lv, seed, cmds = []) {
+  const b = { lv, rng: mulberry32(seed), t: 0, tick: 0, cmds: [...cmds], next: 0, over: false, units: [], shells: [], bullets: [] };
   b.units = [...ros[0], ...ros[1]].map((r) => simUnit(b, r, b.rng() * 0.5));
   checkEnd(b);
   return b;
@@ -105,7 +136,9 @@ function simUnit(b, r, cd) {
 }
 
 /** Still standing and fighting: not dead, not in the base and not on the way there or burning. */
-const holds = (u) => !u.dead && !u.home && !u.flee && u.burn === undefined;
+const holds = (u) => !u.dead && !u.home && !u.flee && !leaving(u);
+/** The crew is getting out, because the vehicle burns or on order. */
+const leaving = (u) => u.burn !== undefined || u.evac !== undefined;
 
 /**
  * Who is left after the battle, per team: { id, hp: share 0..1, field: holds the field }.
@@ -116,7 +149,7 @@ export function outcome(b) {
     const list = [];
     for (const u of b.units) {
       if (u.team !== team || u.dead) continue;
-      if (u.burn === undefined) list.push({ id: u.id, hp: u.hp / u.mh, field: holds(u) });
+      if (!leaving(u)) list.push({ id: u.id, hp: u.hp / u.mh, field: holds(u) });
       else for (const c of u.crew) list.push({ id: c.id, hp: c.hp ?? 1, field: false });
     }
     return list;
@@ -211,7 +244,7 @@ function fire(b, u, e, dist, ev) {
     b.bullets.push({
       x: mx, y: my, px: mx, py: my, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, dm,
       l: (d.r * 1.25) / BS, z: tk ? 11 : 7, vz: tk ? (6 - 11) / ft + (TANK_G * ft) / 2 : 0,
-      big: tk, ng: !!d.noAir, ap: AP[u.t] ?? 1, tl: (tk ? 22 : 12.6) / BS,
+      big: tk, ng: !!d.noAir, ap: d.ap ?? AP[u.t] ?? 1, tl: (tk ? 22 : 12.6) / BS,
     });
     ev.push({ k: "muzzle", x: mx, y: my, big: tk, team: u.team });
   } else {
@@ -225,11 +258,24 @@ function hurt(o, dm, ap) {
   o.hp -= UNITS[o.t].armor ? dm * ap : dm;
 }
 
-/** A burning vehicle's crew gets out next to it; the vehicle is lost. */
+/** A player's order; ignored if the unit can no longer follow it. */
+function command(b, c, ev) {
+  const u = b.units.find((o) => o.id === c.id && o.team === c.team);
+  if (!u || u.dead || u.home || leaving(u)) return;
+  if (c.c === "evac" && u.t !== "sol") {
+    u.evac = 0;
+    ev.push({ k: "evac", u });
+  } else if (c.c === "retreat" && !u.flee) {
+    u.flee = true;
+    ev.push({ k: "flee", u });
+  }
+}
+
+/** The crew gets out next to its vehicle; the vehicle is left behind and lost. */
 function bail(b, u, ev) {
   const back = u.team === 0 ? -1 : 1;
   u.crew.forEach((c, i) => {
-    const s = simUnit(b, { ...c, t: "sol", team: u.team, x: u.x + back * (UNITS[u.t].rad + 8), y: u.y + (i - (u.crew.length - 1) / 2) * 18, ret: u.ret }, 0.5);
+    const s = simUnit(b, { id: c.id, hp: c.hp, t: "sol", team: u.team, x: u.x + back * (UNITS[u.t].rad + 8), y: u.y + (i - (u.crew.length - 1) / 2) * 18, ret: u.ret }, 0.5);
     b.units.push(s);
     ev.push({ k: "bail", u: s });
   });
@@ -239,6 +285,7 @@ function bail(b, u, ev) {
 }
 
 function walkHome(u, speed, dt, ev) {
+  speed *= RETREAT_BOOST;
   u.a = u.team === 0 ? PI : 0;
   u.vx = u.team === 0 ? -speed : speed;
   u.x += u.vx * dt;
@@ -254,6 +301,8 @@ export function stepBattle(b, ev) {
   if (b.over) return;
   const dt = DT;
   b.t += dt;
+  b.tick++;
+  while (b.next < b.cmds.length && b.cmds[b.next].tick <= b.tick) command(b, b.cmds[b.next++], ev);
   for (const u of b.units) {
     if (u.dead || u.home) continue;
     const d = statsOf(u.t, u.w);
@@ -267,9 +316,10 @@ export function stepBattle(b, ev) {
         u.burn = 0;
         ev.push({ k: "burn", u });
       }
-      if (u.burn !== undefined) {
-        u.burn += dt;
-        if (u.burn >= BAIL_SECONDS) bail(b, u, ev);
+      if (leaving(u)) {
+        if (u.burn !== undefined) u.burn += dt;
+        if (u.evac !== undefined) u.evac += dt;
+        if ((u.burn ?? 0) >= BAIL_SECONDS || (u.evac ?? 0) >= BAIL_SECONDS) bail(b, u, ev);
         continue;
       }
     }

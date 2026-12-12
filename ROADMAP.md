@@ -39,6 +39,14 @@ Stand: 12.12.2026. Spiel „Hexfront“ (Auto-Battler für zwei Spieler), Cloudf
 - [x] **Basisschaden** zählt nur Einheiten, die am Ende im Feld stehen.
 - [x] **MG-Nest**: stark gegen Infanterie, schwach gegen gepanzerte Ziele.
 - [x] **Balance**: Hubschrauber dreifache HP und mehr Reichweite, Flugabwehr mehr Reichweite.
+- [x] **Besatzungen unbewaffnet**: Sie steigen aus und laufen zur Basis, sie kämpfen nicht weiter.
+- [x] **Befehle im Kampf**: Angeklickte Einheit zurückziehen (mit Fahrzeug) oder evakuieren (Fahrzeug bleibt liegen). Kämpfe laufen dafür live bei Tempo ×1.
+- [x] Tempo in den Einheiten-Werten; auf dem Rückzug 20 % schneller.
+- [x] M-16 doppelt so teuer (4.000 USD) und 10 % mehr Schaden.
+- [x] Mindestabstand beim Aufstellen (50 Feldeinheiten).
+- [x] **Waffenfabrik** (5 Mio. USD, Ausbau 2 Mio. USD bis Stufe 4): 10 Waffen je Stufe und Runde, zu einem Fünftel des Ladenpreises; Upgrades Zielfernrohr, Schnellfeuer, Panzerbrechend.
+- [x] Ladenpreise AK-47 50.000 USD, M-16 200.000 USD, damit sich die Fabrik lohnt.
+- [x] Basis aufgeräumt: nur eine Kaserne, gekaufte Gebäude kommen dazu.
 
 ## Offen
 

@@ -188,10 +188,16 @@ export function createRenderer(cv) {
   // ----- the two bases and ruins -----
   let basesG = null, baseSpins = [];
   let seat = 0;
+  let factories = [0, 0];
+  function setBuildings(levels) {
+    if (levels.join() === factories.join()) return;
+    factories = [...levels];
+    setSeat(seat);
+  }
   function setSeat(me) {
     seat = me;
     if (basesG) ZG.remove(basesG);
-    const b = buildBases(me);
+    const b = buildBases(me, factories);
     basesG = b.root; baseSpins = b.spins;
     ZG.add(basesG);
     paintGround(gctx, bgInfo.canvas, me);
@@ -558,6 +564,7 @@ export function createRenderer(cv) {
   const R = {
     cam, unitScale: USC, ZMIN, ZMAX, pick, projC,
     setSeat,
+    setBuildings,
     pxPerUnit(x, y, z = 0) { const a = projC(x, y, z), b = projC(x + 1, y, z); return Math.hypot(a[0] - b[0], a[1] - b[1]); },
     panPx(dx, dy) { // drag: the zoomed view turns (binoculars); no effect when not zoomed
       if (cam.zoom <= 1.001) return;
@@ -607,8 +614,9 @@ export function createRenderer(cv) {
         u.ang = u.a !== undefined ? u.a : u.team === 1 ? Math.PI : 0;
         e.group.position.copy(f2w(u.x, u.y)); e.group.rotation.y = -u.ang;
         poseUnit(e, u, t);
-        // a burning helicopter comes down
-        if (u.burn !== undefined && U[u.t].air) e.group.position.y = -Math.min(1, u.burn / 1.5) * 24 * Q * WS;
+        // a helicopter comes down when its crew has to get out
+        const down = u.burn ?? u.evac;
+        if (down !== undefined && U[u.t].air) e.group.position.y = -Math.min(1, down / 1.5) * 24 * Q * WS;
       }
       for (const [u, e] of unitMap) if (!seen.has(u)) { dyn.remove(e.group); unitMap.delete(u); }
       // placement preview

@@ -4,7 +4,7 @@
 // simulation (sim.js) from the same seed and report when they are done watching.
 import{createRenderer}from'./render3d.js';
 import{UNITS,W,H,DT,ART_FA,createBattle,stepBattle,runBattle,outcome,statsOf}from'./sim.js';
-import{TEXT,money,infantryTab,fleetTab,unitInfo}from'./base.js';
+import{TEXT,money,infantryTab,fleetTab,factoryTab,unitInfo}from'./base.js';
 
 const I18N={
 de:{title:'Hexfront – Irak 2003',res:'Forschung',uni:'Einheiten',bld:'Gebäude',set:'Einstellungen',sp:'Tempo',nw:'Neues Spiel',sn:'Ton',on:'an',off:'aus',rv:'Ansicht zurücksetzen',yl:'Drehen (Q)',yr:'Drehen (E)',tu:'Neigung +',td:'Neigung −',tuT:'Neigung erhöhen (R)',tdT:'Neigung verringern (F)',
@@ -13,7 +13,7 @@ round:r=>`Runde ${r}`,myBase:'Deine Basis',enBase:'Gegner-Basis',supply:'Vorrat'
 start:'Runde 1: Kaufe und platziere Einheiten, dann klicke „Bereit“.',half:'Platziere nur in deiner blauen Hälfte.',near:'Zu nah an der Basis.',field:'Platziere innerhalb des Spielfelds.',fight:'Kampf läuft …',
 won:'Du hast gewonnen! 🎉 Klicke „Neues Spiel“ für eine Revanche.',lost:'Du hast verloren. Klicke „Neues Spiel“ für eine Revanche.',overS:'Das Spiel ist vorbei.',win:n=>`Sieg! Gegner-Basis verliert ${n}.`,loss:n=>`Niederlage! Deine Basis verliert ${n}.`,draw:()=>'Unentschieden.',next:(r,i)=>`Runde ${r}: +${i} Vorrat.`,
 rdy:'Bereit',unrdy:'Bereit ✓ (zurücknehmen)',inv:'Einladungslink kopieren',copied:'Einladungslink kopiert – schick ihn deinem Mitspieler.',lobby:'Warte auf Mitspieler – schick ihm den Einladungslink.',lobbyS:'wartet auf Mitspieler',oppR:'Gegner ist bereit',oppP:'Gegner platziert …',battleWait:'Kampf vorbei – warte auf das Ergebnis …',spect:'Du schaust nur zu (beide Plätze sind belegt).',disc:'Verbindung getrennt – verbinde neu …',
-money:'Nicht genug Vorrat.',overlap:'Dort steht schon eine Einheit.',phase:'Das geht gerade nicht.',isReady:'Du bist bereit – nimm „Bereit“ zurück, um etwas zu ändern.',noUnits:'Platziere zuerst mindestens eine Einheit.',bad:'Ungültige Aktion.',
+money:'Nicht genug Vorrat.',overlap:'Zu nah an einer anderen Einheit.',phase:'Das geht gerade nicht.',isReady:'Du bist bereit – nimm „Bereit“ zurück, um etwas zu ändern.',noUnits:'Platziere zuerst mindestens eine Einheit.',bad:'Ungültige Aktion.',
 u:{sol:['Infanterie','Allrounder, günstig'],kol:['Kampfpanzer','Schwere Panzerung, nur Boden'],mor:['Artillerie-Stellung','Statisch, sehr hohe Reichweite, hoher Flächenschaden – trifft fast nur stehende Ziele'],dro:['Hubschrauber','Fliegt, schnell'],flak:['Flugabwehr','Nur Luftziele']}},
 en:{title:'Hexfront – Iraq 2003',res:'Research',uni:'Units',bld:'Buildings',set:'Settings',sp:'Speed',nw:'New game',sn:'Sound',on:'on',off:'off',rv:'Reset view',yl:'Rotate (Q)',yr:'Rotate (E)',tu:'Tilt +',td:'Tilt −',tuT:'Increase tilt (R)',tdT:'Decrease tilt (F)',
 help:'Select a unit → click in your (blue) half. Click one of your units (with nothing selected) = sell it. The battle starts once you both click “Ready”. You only see the enemy’s new units in battle. Survivors stay for the next round.<br>Camera: drag with right mouse button = turn the hologram (or Q/E, arrow keys). You sit at a fixed place in front of the table.',
@@ -21,7 +21,7 @@ round:r=>`Round ${r}`,myBase:'Your base',enBase:'Enemy base',supply:'Supply',lvl
 start:'Round 1: Buy and place units, then click “Ready”.',half:'Only place units in your blue half.',near:'Too close to the base.',field:'Place units inside the battlefield.',fight:'Battle in progress …',
 won:'You won! 🎉 Click “New game” for a rematch.',lost:'You lost. Click “New game” for a rematch.',overS:'The game is over.',win:n=>`Victory! Enemy base loses ${n}.`,loss:n=>`Defeat! Your base loses ${n}.`,draw:()=>'Draw.',next:(r,i)=>`Round ${r}: +${i} supply.`,
 rdy:'Ready',unrdy:'Ready ✓ (undo)',inv:'Copy invite link',copied:'Invite link copied – send it to your opponent.',lobby:'Waiting for an opponent – send them the invite link.',lobbyS:'waiting for opponent',oppR:'Opponent is ready',oppP:'Opponent is deploying …',battleWait:'Battle over – waiting for the result …',spect:'You are spectating (both seats are taken).',disc:'Disconnected – reconnecting …',
-money:'Not enough supply.',overlap:'There is already a unit there.',phase:'Not possible right now.',isReady:'You are ready – undo “Ready” to change something.',noUnits:'Place at least one unit first.',bad:'Invalid action.',
+money:'Not enough supply.',overlap:'Too close to another unit.',phase:'Not possible right now.',isReady:'You are ready – undo “Ready” to change something.',noUnits:'Place at least one unit first.',bad:'Invalid action.',
 u:{sol:['Infantry','All-rounder, cheap'],kol:['Main battle tank','Heavy armor, ground targets only'],mor:['Artillery emplacement','Static, very long range, heavy area damage – hits mostly stationary targets'],dro:['Helicopter','Flies, fast'],flak:['Anti-air gun','Air targets only']}},
 zh:{title:'Hexfront – 伊拉克 2003',res:'研究',uni:'单位',bld:'建筑',set:'设置',sp:'速度',nw:'新游戏',sn:'声音',on:'开',off:'关',rv:'重置视角',yl:'旋转 (Q)',yr:'旋转 (E)',tu:'俯角 +',td:'俯角 −',tuT:'增大俯角 (R)',tdT:'减小俯角 (F)',
 help:'选择单位 → 点击你的（蓝色）半场进行部署。未选择单位时点击己方单位 = 出售。双方都点击“准备”后开始战斗。敌方新部署的单位要到战斗时才能看到。存活的单位会保留到下一回合。<br>镜头：按住右键拖动 = 旋转全息图（或 Q/E、方向键）。你固定坐在桌前。',
@@ -29,7 +29,7 @@ round:r=>`第 ${r} 回合`,myBase:'我方基地',enBase:'敌方基地',supply:'�
 start:'第 1 回合：购买并部署单位，然后点击“准备”。',half:'只能在你的蓝色半场部署。',near:'离基地太近。',field:'请在战场范围内部署。',fight:'战斗进行中……',
 won:'你赢了！🎉 点击“新游戏”再来一局。',lost:'你输了。点击“新游戏”再来一局。',overS:'游戏结束。',win:n=>`胜利！敌方基地损失 ${n} 点。`,loss:n=>`失败！我方基地损失 ${n} 点。`,draw:()=>'平局。',next:(r,i)=>`第 ${r} 回合：补给 +${i}。`,
 rdy:'准备',unrdy:'已准备 ✓（取消）',inv:'复制邀请链接',copied:'邀请链接已复制——发给你的对手吧。',lobby:'等待对手加入——把邀请链接发给他。',lobbyS:'等待对手',oppR:'对手已准备',oppP:'对手正在部署……',battleWait:'战斗结束——等待结果……',spect:'你正在观战（两个席位都已占用）。',disc:'连接已断开——正在重连……',
-money:'补给不足。',overlap:'那里已经有单位了。',phase:'现在无法这样做。',isReady:'你已准备——取消“准备”后才能修改。',noUnits:'请先至少部署一个单位。',bad:'无效操作。',
+money:'补给不足。',overlap:'离其他单位太近。',phase:'现在无法这样做。',isReady:'你已准备——取消“准备”后才能修改。',noUnits:'请先至少部署一个单位。',bad:'无效操作。',
 u:{sol:['步兵','全能型，便宜'],kol:['主战坦克','重装甲，只能攻击地面目标'],mor:['炮兵阵地','固定不动，射程极远，范围伤害高——几乎只能命中静止目标'],dro:['直升机','飞行，速度快'],flak:['防空炮','只能攻击空中目标']}}};
 Object.assign(I18N.de,{offline:'⚠ Gegner ist offline',skip:'Überspringen',rep:'Kampf wiederholen',find:'Gegner suchen',searching:'Warte auf den nächsten Spieler, der einen Gegner sucht …',name:'Name',full:'Maximale Anzahl an Einheiten erreicht.',touch:'Touch: 1 Finger ziehen = Hologramm drehen · 2 Finger = drehen.'});
 Object.assign(I18N.en,{offline:'⚠ Opponent is offline',skip:'Skip',rep:'Replay battle',find:'Find opponent',searching:'Waiting for the next player looking for an opponent …',name:'Name',full:'Unit limit reached.',touch:'Touch: drag with 1 finger = turn the hologram · 2 fingers = turn.'});
@@ -51,7 +51,7 @@ const $=id=>document.getElementById(id);
 let MK=null;
 function msgK(){if(!MK)return '';const L=I18N[LANG];if(MK[0]==='next')return L[MK[1]](MK[2])+' '+L.next(MK[3],MK[4]);const v=L[MK[0]];return typeof v==='string'?v:L.bad}
 function applyLang(){document.documentElement.lang=LANG==='zh'?'zh-CN':LANG;document.title=tr('title');$('ttl').textContent=tr('title');
-$('bRes').textContent=tr('res');$('bUni').textContent=tr('uni');$('bBld').textContent=tr('bld');$('bSet').textContent=tr('set');$('nw').textContent=tr('nw');$('inv').textContent=tr('inv');
+$('bRes').textContent=tr('res');$('bUni').textContent=tr('uni');$('bBld').textContent=tr('bld');$('bSet').textContent=tr('set');$('bFac').textContent=tr('fac');$('nw').textContent=tr('nw');$('inv').textContent=tr('inv');
 $('help').innerHTML=tr('help')+'<br>'+tr('touch');
 for(const k of ['skip','rep','find','undo','redo'])$(k).textContent=tr(k);$('helpBtn').title=tr('helpBtn');$('nm').placeholder=tr('name');$('gateT').textContent=tr('gateT');$('gateGo').textContent=tr('gateGo');
 $('sn').textContent=tr('sn')+': '+(MUTE?tr('off'):tr('on'));$('msg').textContent=msgK();ui()}
@@ -77,7 +77,7 @@ const KEYS=Object.keys(U);
 const baseLv=()=>Object.fromEntries(KEYS.map(k=>[k,1]));
 
 // ---------- multiplayer state ----------
-let SEAT=null,ME=0,SV=null,WS=null,GAME=null,B=null,BRND=0,BDONE=0,REPLAY=false,SHOWN=null,LASTPH=null,PN=null,TEND=null;
+let LIVE=null,SEAT=null,ME=0,SV=null,WS=null,GAME=null,B=null,BRND=0,BDONE=0,REPLAY=false,SHOWN=null,LASTPH=null,PN=null,TEND=null;
 const OPP=()=>1-ME;
 let S={hp:[20,20],sup:0,rnd:1,lv:[baseLv(),baseLv()],ros:[[],[]],ready:[false,false],ph:'lobby',sel:null,info:null,bat:[],fx:[],sh:[],bu:[],spd:1,mx:-1,my:-1};
 const upC=k=>500000*S.lv[ME][k];
@@ -104,8 +104,8 @@ function act(action){send({type:'action',action})}
 const baseYaw=()=>ME?Math.PI:0;
 addEventListener('hashchange',()=>location.reload());
 
-function applyView(v){SV=v;if(v.phase!=='over')FINX=false;if(v.phase==='over'||v.phase==='lobby')SHOWN=null;TEND=v.timeLeft===null||v.phase!=='dep'?null:performance.now()+v.timeLeft;
-if(S.ph==='bat'){if(!(REPLAY&&v.phase==='bat')){ui();return} // finish the running battle first, then apply
+function applyView(v){SV=v;R.setBuildings(v.buildings||[0,0]);if(v.phase!=='over')FINX=false;if(v.phase==='over'||v.phase==='lobby')SHOWN=null;TEND=v.timeLeft===null||v.phase!=='dep'?null:performance.now()+v.timeLeft;
+if(S.ph==='bat'){if(!(REPLAY&&v.phase==='bat')){if(v.phase==='bat'&&v.rnd===BRND)orders(v.cmds);ui();return} // finish the running battle first, then apply
  endBattleView()} // a new battle interrupts the replay
 if(v.phase==='bat'&&v.rnd!==BDONE){S.hp=v.hp;startBattle(v);LASTPH='bat';ui();return}
 S.rnd=v.rnd;S.hp=v.hp;S.sup=v.sup??0;S.ready=v.ready;S.lv=[v.lv[0]||baseLv(),v.lv[1]||baseLv()];
@@ -119,9 +119,15 @@ if(v.phase!==LASTPH||(v.phase==='dep'&&v.last&&v.last.rnd!==SHOWN)){
 LASTPH=v.phase;ui()}
 
 function startBattle(v){BRND=v.rnd;S.rnd=v.rnd;S.ros=v.ros;S.lv=[v.lv[0]||baseLv(),v.lv[1]||baseLv()];S.sel=null;S.fx=[];PN=null;
-B=createBattle(v.ros,S.lv,v.seed);S.bat=B.units;S.sh=B.shells;S.bu=B.bullets;S.ph='bat';ACC=0;CLOCK=performance.now();if(!REPLAY){msg('fight');banner('fight','',tr('bFight'),tr('round')(v.rnd),1100,true)}}
+B=createBattle(v.ros,S.lv,v.seed,v.cmds);S.bat=B.units;S.sh=B.shells;S.bu=B.bullets;S.ph='bat';ACC=0;CLOCK=performance.now();
+// a running battle is followed live, at the server's pace; only replays can be sped up
+LIVE=REPLAY?null:{v,from:CLOCK-(v.elapsed||0)};if(!REPLAY){msg('fight');banner('fight','',tr('bFight'),tr('round')(v.rnd),1100,true)}}
+// New orders from the server. If this browser is already past one, it recomputes the battle.
+function orders(cmds){const add=cmds.slice(B.cmds.length);if(!add.length)return;
+if(add.every(c=>c.tick>B.tick)){B.cmds.push(...add);return}
+const to=B.tick,v=LIVE.v;B=createBattle(v.ros,S.lv,v.seed,cmds);WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fx=[];S.bat=B.units;S.sh=B.shells;S.bu=B.bullets;while(B.tick<to&&!B.over)step(true)}
 
-function endBattleView(){WR.length=0;CR.length=0;CP.length=0;PT.length=0;B=null;S.bu=[];S.bat=[];S.fx=[];S.sh=[];REPLAY=false;S.ph='wait'}
+function endBattleView(){LIVE=null;WR.length=0;CR.length=0;CP.length=0;PT.length=0;B=null;S.bu=[];S.bat=[];S.fx=[];S.sh=[];REPLAY=false;S.ph='wait'}
 
 function finishBattle(){if(REPLAY){endBattleView();if(SV){LASTPH=SV.phase;applyView(SV)}return}
 const left=outcome(B);
@@ -159,6 +165,7 @@ if(B.over)finishBattle()}
 // The battle follows the wall clock, so it catches up after the tab was in the background.
 let CLOCK=performance.now(),ACC=0;
 function advance(){const now=performance.now(),el=(now-CLOCK)/1000;CLOCK=now;if(S.ph!=='bat'){ACC=0;return}
+if(LIVE){const to=Math.floor((now-LIVE.from)/1000/DT);while(S.ph==='bat'&&B.tick<to)step(to-B.tick>30);return}
 ACC+=el*S.spd;while(ACC>=DT&&S.ph==='bat'){ACC-=DT;step(ACC>.5)}}
 
 function ownHalf(x){return ME===0?x>=28&&x<=W/2-20:x>=W/2+20&&x<=W-28}
@@ -173,20 +180,24 @@ $('top').innerHTML=`<span>${tr('round')(S.rnd)}</span><span style="color:#3b82f6
 const oe=$('opp');oe.className=off?'off':S.ph==='dep'&&S.ready[OPP()]?'rdy':'wait';oe.textContent=opp;$('center').hidden=!(S.ph==='dep'||S.ph==='lobby');
 timer();
 const sh=$('shop');sh.className=PN?'open':'';
-const html=!PN?'':PN==='set'?`<div class="ph">${tr('set')}</div><small>${tr('lang')}</small>`+LANGS.map(([c,nm])=>`<div class="card"><button data-l="${c}" class="${LANG===c?'sel':''}"><span class="nm">${nm}</span><span class="pr">${c.toUpperCase()}</span></button></div>`).join(''):PN==='uni'?infantryTab(ctx(dep)):PN==='bld'?fleetTab(ctx(dep)):`<div class="ph">${tr('res')}</div>`+KEYS.map(k=>`<div class="card"><button data-a='${JSON.stringify({type:'upgrade',t:k})}' ${dep&&S.sup>=upC(k)?'':'disabled'}><span class="nm">${un(k)}<br><span style="font-weight:400;font-size:12px">${tr('lvl')} ${S.lv[ME][k]} → ${S.lv[ME][k]+1}</span></span><span class="pr">${money(upC(k),LANG)}</span></button><small>${ud(k)}</small></div>`).join('');
-if(sh.dataset.html!==html){sh.innerHTML=html;sh.dataset.html=html}for(const [b,p] of [['bUni','uni'],['bRes','res'],['bBld','bld'],['bSet','set']])$(b).classList.toggle('on',PN===p);
+const html=!PN?'':PN==='set'?`<div class="ph">${tr('set')}</div><small>${tr('lang')}</small>`+LANGS.map(([c,nm])=>`<div class="card"><button data-l="${c}" class="${LANG===c?'sel':''}"><span class="nm">${nm}</span><span class="pr">${c.toUpperCase()}</span></button></div>`).join(''):PN==='uni'?infantryTab(ctx(dep)):PN==='bld'?fleetTab(ctx(dep)):PN==='fac'?factoryTab(ctx(dep)):`<div class="ph">${tr('res')}</div>`+KEYS.map(k=>`<div class="card"><button data-a='${JSON.stringify({type:'upgrade',t:k})}' ${dep&&S.sup>=upC(k)?'':'disabled'}><span class="nm">${un(k)}<br><span style="font-weight:400;font-size:12px">${tr('lvl')} ${S.lv[ME][k]} → ${S.lv[ME][k]+1}</span></span><span class="pr">${money(upC(k),LANG)}</span></button><small>${ud(k)}</small></div>`).join('');
+if(sh.dataset.html!==html){sh.innerHTML=html;sh.dataset.html=html}for(const [b,p] of [['bUni','uni'],['bRes','res'],['bBld','bld'],['bSet','set'],['bFac','fac']])$(b).classList.toggle('on',PN===p);
 const go=$('go');go.textContent=S.ready[ME]&&S.ph==='dep'?tr('unrdy'):tr('rdy');go.disabled=SEAT===null||S.ph!=='dep'||(!S.ready[ME]&&!S.ros[ME].length);
-$('nw').disabled=SEAT===null||S.ph!=='over';$('sp').textContent=tr('sp')+' ×'+S.spd;
+$('nw').disabled=SEAT===null||S.ph!=='over';$('sp').textContent=tr('sp')+' ×'+(LIVE?1:S.spd);$('sp').disabled=!!LIVE;
 const can=S.ph==='dep'&&SEAT!==null&&!S.ready[ME];$('undo').disabled=!(can&&SV&&SV.canUndo);$('redo').disabled=!(can&&SV&&SV.canRedo);info();
 $('skip').hidden=S.ph!=='bat';$('rep').hidden=!((S.ph==='dep'||S.ph==='over')&&SV&&SV.replay);
 $('find').hidden=!(S.ph==='lobby'||S.ph==='over'||SEAT===null);finUi()}
 function timer(){const el=$('timer');if(!el)return;const s=TEND===null||S.ph!=='dep'?null:Math.max(0,Math.ceil((TEND-performance.now())/1000));el.textContent=s===null?'':'⏱ '+s+' s'}
 $('shop').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l)return setLang(b.dataset.l);if(S.ph!=='dep')return;
 if(b.dataset.s){const s=JSON.parse(b.dataset.s);S.sel=S.sel?.key===s.key?null:s;if(S.sel)PN=null}
+if(b.dataset.m){const m=JSON.parse(b.dataset.m);MODSEL=MODSEL.includes(m)?MODSEL.filter(x=>x!==m):[...MODSEL,m]}
 if(b.dataset.a)act(JSON.parse(b.dataset.a));ui()};
-const ctx=dep=>({L:I18N[LANG],lang:LANG,base:SV?.base||[],field:S.ros[ME]||[],sup:S.sup,dep,sel:S.sel});
+const ctx=dep=>({L:I18N[LANG],lang:LANG,base:SV?.base||[],field:S.ros[ME]||[],sup:S.sup,dep,sel:S.sel,factory:SV?.factory||null,stock:SV?.stock||{},mods:MODSEL});
+let MODSEL=[]; // weapon upgrades chosen for the next production
 cv.onmousemove=e=>{[S.mx,S.my]=pos(e)};
 const units=()=>S.ph==='bat'?S.bat.filter(u=>!u.dead&&!u.home):[...S.ros[0],...S.ros[1]];
+// vehicles left behind stay on the field as empty hulks
+const hulks=()=>S.ph==='bat'?S.bat.filter(u=>u.abandoned):[];
 function unitAt(e){let best=null,bd=1;
 for(const u of units())for(const z of U[u.t].air?[32,0]:[7]){ // aircraft: body or shadow
 const p=R.projC(u.x,u.y,z),d=Math.hypot(p[0]-e.clientX,p[1]-e.clientY)/Math.max(S.sel&&S.ph==='dep'?5:12,(U[u.t].rad+5)*R.pxPerUnit(u.x,u.y,z));if(d<bd){bd=d;best=u}}return best}
@@ -199,8 +210,9 @@ function info(){const el=$('info'),u=S.info===null?null:units().find(u=>u.id===S
 const own=SEAT!==null&&u.team===ME;
 // The enemy's research stays secret until a battle: show what the last one revealed.
 const lv=S.ph==='bat'||own?S.lv:(SV&&SV.replay&&SV.replay.lv)||null;
-const html=unitInfo(ctx(true),u,{lv:lv?lv[u.team][u.t]:1,battle:S.ph==='bat',own:own&&S.ph==='dep'&&!S.ready[ME]});
-if(el.dataset.html!==html){el.innerHTML=html;el.dataset.html=html}el.hidden=false;place(el,u)}
+const parts=unitInfo(ctx(true),u,{lv:lv?lv[u.team][u.t]:1,battle:S.ph==='bat',own:own&&S.ph==='dep'&&!S.ready[ME],order:own&&S.ph==='bat'&&!REPLAY});
+if(el.children.length!==2)el.innerHTML='<div></div><div></div>';
+parts.forEach((html,i)=>{const c=el.children[i];if(c.dataset.html!==html){c.innerHTML=html;c.dataset.html=html}});el.hidden=false;place(el,u)}
 function place(el,u){const p=R.projC(u.x,u.y,U[u.t].air?44:22),w=el.offsetWidth,h=el.offsetHeight,vw=cv.clientWidth,vh=cv.clientHeight;
 el.style.left=Math.max(4,Math.min(vw-w-4,p[0]-w/2))+'px';el.style.top=Math.max(4,Math.min(vh-h-4,p[1]-h-10))+'px'}
 $('info').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=JSON.parse(b.dataset.a);act(a);if(a.type==='sell'||a.type==='recall'){S.info=null;info()}};
@@ -282,7 +294,7 @@ function mkCp(u){const lh=u.lh,fd=(lh?Math.atan2(u.y-lh.y,u.x-lh.x):Math.random(
 // ---------- start ----------
 // the renderer sizes itself on creation
 const tgP=m=>{PN=PN===m?null:m;ui()};
-$('bUni').onclick=()=>tgP('uni');$('bSet').onclick=()=>tgP('set');$('bBld').onclick=()=>tgP('bld');$('bRes').onclick=()=>tgP('res');
+$('bUni').onclick=()=>tgP('uni');$('bSet').onclick=()=>tgP('set');$('bBld').onclick=()=>tgP('bld');$('bRes').onclick=()=>tgP('res');$('bFac').onclick=()=>tgP('fac');
 applyLang();
 boot().catch(err=>{console.error(err);msg('disc')});
 setInterval(()=>{if(document.hidden)advance();timer()},500);
@@ -290,4 +302,4 @@ setInterval(()=>{if(document.hidden)advance();timer()},500);
 window.hexfront={get banners(){return BLOG},get state(){return S},get view(){return SV},get seat(){return SEAT},screen(x,y){return R.projC(x,y)},camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py})};
 let LT=performance.now();
 (function loop(){advance();const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;try{const Lu=units(),iu=S.info===null?null:Lu.find(u=>u.id===S.info),show=S.ph==='dep'&&S.sel&&SEAT!==null&&!S.ready[ME]&&ownHalf(S.mx)&&S.my>=0&&S.my<=H;
-R.frame({S,ME,L:Lu,CR,WR,CP,PT,dt,shk:SHK,ring:iu?{x:iu.x,y:iu.y,r:statsOf(iu.t,iu.w).r}:null,ghost:show?{t:S.sel.t,w:S.sel.w,x:S.mx,y:S.my,team:ME}:null});bars(Lu);if(S.info!==null)info()}catch(err){console.error(err)}SHK=SHK>.2?SHK*.86:0;requestAnimationFrame(loop)})();
+R.frame({S,ME,L:[...Lu,...hulks()],CR,WR,CP,PT,dt,shk:SHK,ring:iu?{x:iu.x,y:iu.y,r:statsOf(iu.t,iu.w).r}:null,ghost:show?{t:S.sel.t,w:S.sel.w,x:S.mx,y:S.my,team:ME}:null});bars(Lu);if(S.info!==null)info()}catch(err){console.error(err)}SHK=SHK>.2?SHK*.86:0;requestAnimationFrame(loop)})();

@@ -29,8 +29,8 @@ button.sel{outline:2px solid var(--ac)}
 #tablet.flat{width:min(520px,100%);height:auto;padding:10px 16px 12px;border-radius:14px;box-shadow:0 0 22px rgba(60,220,255,.45),inset 0 0 26px rgba(60,220,255,.14);transform:perspective(1100px) rotateX(13deg)!important;transform-origin:50% 100%}
 #css3d,#css3d *{pointer-events:none}
 #css3d #tablet,#css3d #tablet *{pointer-events:auto}
-#dock{display:flex;flex-wrap:wrap;gap:4px 8px;border-bottom:2px solid #2cc4e6;padding:0 4px}
-#dock button{font:700 14px/1 'Courier New',ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:#2a9fb8;background:none;border:2px solid transparent;border-bottom:0;border-radius:0;padding:5px 9px 6px;cursor:pointer}
+#dock{display:flex;flex-wrap:wrap;gap:4px 2px;border-bottom:2px solid #2cc4e6;padding:0 4px}
+#dock button{font:700 13px/1 'Courier New',ui-monospace,monospace;letter-spacing:0;text-transform:uppercase;color:#2a9fb8;background:none;border:2px solid transparent;border-bottom:0;border-radius:0;padding:5px 4px 6px;cursor:pointer}
 #dock button:hover{color:#7ff3ff}
 #dock button.on{color:#9ff6ff;text-shadow:0 0 8px #3fe0ff;border-color:#2cc4e6;background:rgba(60,220,255,.12)}
 #tbody{display:flex;flex-direction:column;gap:6px;min-height:0;flex:1;overflow:auto;padding:2px 4px}
@@ -88,6 +88,7 @@ button.sel{outline:2px solid var(--ac)}
 #info table{border-collapse:collapse;margin-top:2px}
 #info td{padding:0 0 0 10px}
 #info td:first-child{padding:0;opacity:.75}
+#info button:disabled{opacity:.4}
 #info .row{padding:4px 0 0;max-width:320px;gap:4px;white-space:normal}
 #info .row span{margin:0}
 #info button{padding:3px 7px;background:#1e293b;border-color:#475569;color:#fff}
@@ -132,7 +133,7 @@ button.sel{outline:2px solid var(--ac)}
 <button id="helpBtn" title="Hilfe">?</button>
 <div id="bottom">
 <div id="tablet">
-<div id="dock"><button id="bRes">Research</button><button id="bUni">Units</button><button id="bBld">Buildings</button><button id="bSet">Settings</button></div>
+<div id="dock"><button id="bRes">Research</button><button id="bUni">Units</button><button id="bBld">Buildings</button><button id="bFac">Factory</button><button id="bSet">Settings</button></div>
 <div id="tbody"><div id="msg"></div><div id="shop"></div></div>
 <div id="controls"><button id="undo" disabled>Rückgängig</button> <button id="redo" disabled>Wiederherstellen</button> <button id="skip" hidden>Überspringen</button> <button id="rep" hidden>Kampf wiederholen</button> <button id="inv">Einladungslink kopieren</button> <button id="find" hidden>Gegner suchen</button> <button id="sp">Tempo ×1</button> <button id="nw">Neues Spiel</button> <button id="sn">Ton: an</button></div>
 </div>
