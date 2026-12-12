@@ -260,25 +260,33 @@ export function createRenderer(cv) {
     const under = CT - 0.6;
     arm(new THREE.Vector3(0, HY, 3.2), new THREE.Vector3(0, under, PZ + 1.8)); // arm to my tablet
     arm(new THREE.Vector3(0, HY, -3.2), new THREE.Vector3(0, under, -(PZ + 1.8))); // arm to the opponent's tablet
-    { // round platform floating in space: wide enough to stand beside the controls; the top looks like paved ground
+    { // round landing platform floating in space (Republic landing-pad look): cream duracrete panels, blue ring, orange accents; wide enough to stand beside the controls
       const PR = 23, tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-      const groundTex = tex(1024, 1024, (x, w, h) => { // plates with seams and a little wear
-        const rnd = seeded(77); x.fillStyle = '#56606a'; x.fillRect(0, 0, w, h);
-        for (let i = 0; i < 9000; i++) { const v = 70 + (rnd() * 40 | 0); x.fillStyle = 'rgba(' + v + ',' + (v + 8) + ',' + (v + 14) + ',0.35)'; x.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 5, 2 + rnd() * 5); }
-        x.strokeStyle = 'rgba(25,32,40,0.9)'; x.lineWidth = 3; const cx = w / 2, cy = h / 2, ur = w / 2;
-        for (const rad of [0.30, 0.52, 0.74, 0.93]) { x.beginPath(); x.arc(cx, cy, ur * rad, 0, 7); x.stroke(); }
-        for (let k = 0; k < 28; k++) { const an = (k / 28) * 6.283; x.beginPath(); x.moveTo(cx + Math.cos(an) * ur * 0.30, cy + Math.sin(an) * ur * 0.30); x.lineTo(cx + Math.cos(an) * ur * 0.93, cy + Math.sin(an) * ur * 0.93); x.stroke(); }
-        x.fillStyle = 'rgba(190,200,210,0.35)'; for (let k = 0; k < 56; k++) { const an = ((k + 0.5) / 56) * 6.283; x.beginPath(); x.arc(cx + Math.cos(an) * ur * 0.97, cy + Math.sin(an) * ur * 0.97, 3, 0, 7); x.fill(); }
-        x.strokeStyle = 'rgba(255,205,70,0.75)'; x.lineWidth = 9; x.beginPath(); x.arc(cx, cy, ur * 0.985, 0, 7); x.stroke(); // yellow edge line
+      const groundTex = tex(1024, 1024, (x, w, h) => {
+        const cx = w / 2, cy = h / 2, ur = w / 2, rnd = seeded(41), ring = (r0, r1, col) => { x.fillStyle = col; x.beginPath(); x.arc(cx, cy, ur * r1, 0, 7); x.arc(cx, cy, ur * r0, 0, 7, true); x.fill(); };
+        x.fillStyle = '#b4ae9c'; x.fillRect(0, 0, w, h);
+        ring(0, 0.50, '#aaa592'); ring(0.50, 0.58, '#7c8794'); // inner plates, a grey band
+        ring(0.58, 0.64, '#c4bea9'); ring(0.64, 0.80, '#b4ae9c'); // cream rings
+        ring(0.80, 0.805, '#e0792f'); ring(0.805, 0.93, '#34496a'); ring(0.93, 0.935, '#e0792f'); // orange lines around a Republic-blue ring
+        ring(0.935, 1.0, '#c9c3ae');
+        x.strokeStyle = 'rgba(60,62,60,0.55)'; x.lineWidth = 2.5; // panel seams
+        for (let k = 0; k < 16; k++) { const an = (k / 16) * 6.283; x.beginPath(); x.moveTo(cx + Math.cos(an) * ur * 0.58, cy + Math.sin(an) * ur * 0.58); x.lineTo(cx + Math.cos(an) * ur * 0.80, cy + Math.sin(an) * ur * 0.80); x.stroke(); }
+        for (let k = 0; k < 8; k++) { const an = (k / 8) * 6.283; x.beginPath(); x.moveTo(cx + Math.cos(an) * ur * 0.2, cy + Math.sin(an) * ur * 0.2); x.lineTo(cx + Math.cos(an) * ur * 0.58, cy + Math.sin(an) * ur * 0.58); x.stroke(); }
+        for (const rad of [0.2, 0.58]) { x.beginPath(); x.arc(cx, cy, ur * rad, 0, 7); x.stroke(); }
+        x.fillStyle = 'rgba(235,240,245,0.9)'; // white chevrons on the blue ring
+        for (let k = 0; k < 24; k++) { const an = (k / 24) * 6.283, rr = ur * 0.868; x.save(); x.translate(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr); x.rotate(an); x.beginPath(); x.moveTo(-9, -14); x.lineTo(9, 0); x.lineTo(-9, 14); x.lineTo(-3, 0); x.closePath(); x.fill(); x.restore(); }
+        for (let i = 0; i < 2600; i++) { x.fillStyle = 'rgba(70,64,50,' + (0.03 + rnd() * 0.05) + ')'; x.fillRect(rnd() * w, rnd() * h, 3 + rnd() * 9, 2 + rnd() * 5); } // a little wear
       });
-      const sideTex = tex(1024, 64, (x, w, h) => { x.fillStyle = '#2b333b'; x.fillRect(0, 0, w, h); x.fillStyle = '#e0b22e'; for (let k = -2; k < 70; k++) { x.beginPath(); x.moveTo(k * 18, h); x.lineTo(k * 18 + 18, h); x.lineTo(k * 18 + 36, 0); x.lineTo(k * 18 + 18, 0); x.fill(); } x.fillStyle = '#20272e'; x.fillRect(0, 0, w, 10); x.fillRect(0, h - 10, w, 10); }); // hazard stripes on the rim
-      sideTex.wrapS = THREE.RepeatWrapping; sideTex.repeat.set(2, 1);
-      const topM = new THREE.MeshStandardMaterial({ map: groundTex, metalness: 0.15, roughness: 0.85 }), sideM = new THREE.MeshStandardMaterial({ map: sideTex, metalness: 0.4, roughness: 0.6 }), botM = new THREE.MeshStandardMaterial({ color: 0x1b2229, metalness: 0.6, roughness: 0.6 });
-      const slab = new THREE.Mesh(new THREE.CylinderGeometry(PR, PR, 1.4, 96), [sideM, topM, botM]); slab.position.y = FL - 0.7; T.add(slab);
-      const hull = new THREE.Mesh(new THREE.CylinderGeometry(PR * 0.97, PR * 0.4, 3.6, 96, 1, true), botM); hull.position.y = FL - 1.4 - 1.8; T.add(hull);
-      const keel = new THREE.Mesh(new THREE.CircleGeometry(PR * 0.4, 48), botM); keel.rotation.x = Math.PI / 2; keel.position.y = FL - 1.4 - 3.6; T.add(keel);
-      const lampM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.85, 0.95) });
-      for (let k = 0; k < 24; k++) { const an = (k / 24) * 6.283, lp = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.1, 0.2), lampM); lp.position.set(Math.cos(an) * (PR - 0.9), FL + 0.06, Math.sin(an) * (PR - 0.9)); T.add(lp); } // small edge lights
+      const sideTex = tex(1024, 96, (x, w, h) => { x.fillStyle = '#c9c3ae'; x.fillRect(0, 0, w, h); x.fillStyle = '#34496a'; x.fillRect(0, 30, w, 34); x.fillStyle = '#e0792f'; x.fillRect(0, 26, w, 4); x.fillRect(0, 64, w, 4); x.fillStyle = '#767a80'; x.fillRect(0, 78, w, 18); x.fillStyle = 'rgba(40,40,40,0.5)'; for (let k = 0; k < 32; k++) x.fillRect(k * 32, 0, 3, h); });
+      const topM = new THREE.MeshStandardMaterial({ map: groundTex, metalness: 0.05, roughness: 0.9 }), sideM = new THREE.MeshStandardMaterial({ map: sideTex, metalness: 0.1, roughness: 0.8 });
+      const hullM = new THREE.MeshStandardMaterial({ color: 0x3c4756, metalness: 0.5, roughness: 0.6 }), bluGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 0.7, 0.95) }), orGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.5, 0.2) });
+      const slab = new THREE.Mesh(new THREE.CylinderGeometry(PR, PR, 1.5, 96), [sideM, topM, hullM]); slab.position.y = FL - 0.75; T.add(slab);
+      let yy = FL - 1.5; // stepped hull with thrusters beneath
+      for (const [r0, r1, hh] of [[PR * 0.92, PR * 0.7, 1.2], [PR * 0.7, PR * 0.5, 1.4], [PR * 0.5, PR * 0.3, 1.6]]) { const st = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, hh, 64), hullM); st.position.y = yy - hh / 2; T.add(st); const gl = new THREE.Mesh(new THREE.TorusGeometry(r0, 0.07, 6, 120), bluGlow); gl.rotation.x = Math.PI / 2; gl.position.y = yy - 0.06; T.add(gl); yy -= hh; }
+      for (let k = 0; k < 4; k++) { const an = (k / 4) * 6.283 + 0.785, nz = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 1.6, 20), hullM); nz.position.set(Math.cos(an) * PR * 0.62, FL - 1.5 - 0.2 - 0.8, Math.sin(an) * PR * 0.62); T.add(nz);
+        const fl = new THREE.Mesh(new THREE.CircleGeometry(0.95, 24), bluGlow); fl.rotation.x = Math.PI / 2; fl.position.set(nz.position.x, nz.position.y - 0.81, nz.position.z); T.add(fl); }
+      for (let k = 0; k < 8; k++) { const an = (k / 8) * 6.283 + 0.39, py = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.9, 1.0), sideM); py.position.set(Math.cos(an) * (PR - 0.2), FL + 0.45, Math.sin(an) * (PR - 0.2)); py.rotation.y = -an; T.add(py);
+        const lt = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.4), orGlow); lt.position.set(Math.cos(an) * (PR - 0.2), FL + 0.93, Math.sin(an) * (PR - 0.2)); lt.rotation.y = -an; T.add(lt); } // eight pylons with orange lights on the rim
     }
   }
 
@@ -587,13 +595,14 @@ export function createRenderer(cv) {
     camTgt.set(0, 0, 0); camPos.set(0, d * Math.sin(t), d * Math.cos(t));
   }
   // head look: the camera turns a few degrees towards the mouse (position stays, like a player turning the head)
-  const look = { mx: 0, my: 0, x: 0, y: 0, over: false, t: 0, on: !(typeof localStorage !== 'undefined' && localStorage.getItem('wf_look') === '0') };
+  const look = { mx: 0, my: 0, x: 0, y: 0, w: 0, rect: null, t: 0, on: !(typeof localStorage !== 'undefined' && localStorage.getItem('wf_look') === '0') };
   let lx = 0, ly = 0;
   window.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
-    if (look.t < 0.05) { const tb = document.getElementById('tablet'); if (tb) look.rect = tb.getBoundingClientRect(); } // resting rectangle, because the zoomed tablet would grow under the cursor
-    const rc = look.rect; look.over = !!(rc && e.clientX >= rc.left && e.clientX <= rc.right && e.clientY >= rc.top && e.clientY <= rc.bottom && e.target.closest && e.target.closest('#tablet')); // over the tablet the view moves in a little
-    if (!look.over && look.t >= 0.05 && rc && e.clientX >= rc.left && e.clientX <= rc.right && e.clientY >= rc.top && e.clientY <= rc.bottom && !(e.target.closest && e.target.closest('#tablet'))) look.over = false;
+    if (look.t < 0.05) { const tb = document.getElementById('tablet'); if (tb) look.rect = tb.getBoundingClientRect(); } // resting rectangle of the tablet screen: the zoomed tablet would otherwise grow under the cursor
+    { const rc = look.rect; let w = 0; // gliding weight: 1 on the screen, falling to 0 over HOVER_M pixels outside of it, so the view moves in gradually while the cursor approaches
+      if (rc) { const ins = 24, dx = Math.max(rc.left + ins - e.clientX, 0, e.clientX - (rc.right - ins)), dy = Math.max(rc.top + ins - e.clientY, 0, e.clientY - (rc.bottom - ins)), t = Math.max(0, 1 - Math.hypot(dx, dy) / 220); w = t * t * (3 - 2 * t); }
+      look.w = w; }
     const nx = (e.clientX / Math.max(1, innerWidth)) * 2 - 1, ny = (e.clientY / Math.max(1, innerHeight)) * 2 - 1;
     if (e.buttons & 3) { lx = nx; ly = ny; return; } // left or right button held (turning or moving the hologram): the view stays locked
     if (e.target.closest && e.target.closest('#tablet')) { // over the tablet the view is stiffer: only a quarter of the movement counts
@@ -601,7 +610,7 @@ export function createRenderer(cv) {
     } else { look.mx = nx; look.my = ny; }
     lx = nx; ly = ny;
   });
-  document.documentElement.addEventListener('mouseleave', () => { look.over = false; });
+  document.documentElement.addEventListener('mouseleave', () => { look.w = 0; });
   function place() {
     HG.rotation.y = SEATYAW - cam.yaw; HG.scale.setScalar(K);
     HG.updateMatrixWorld(true);
@@ -615,13 +624,12 @@ export function createRenderer(cv) {
     const on = look.on && mode === 'wide';
     cam.zs += (cam.zoom - cam.zs) * 0.1; if (Math.abs(cam.zoom - cam.zs) < 0.0005) cam.zs = cam.zoom; // soft zoom
     aim.x += (aim.tx - aim.x) * 0.1; aim.y += (aim.ty - aim.y) * 0.1;
-    look.t += ((look.over && mode === 'wide' ? 1 : 0) - look.t) * 0.07; // soft move-in while the cursor is on the tablet
+    look.t += ((mode === 'wide' ? look.w : 0) - look.t) * 0.08; // soft move-in; the closer the cursor is to the tablet screen, the further it goes
     const zE = cam.zs * (1 + 0.25 * look.t), lk = 1 / zE; // 25 % more than the current zoom; the head look is calmer while zoomed in
-    const tabDown = look.t * 0.8 * Math.tan((FOV * Math.PI) / 360 / cam.zs) * (1 - 1 / 1.25) * 0.9; // keeps the tablet in the picture while moving in
     look.x += ((on ? look.mx : 0) - look.x) * 0.08; look.y += ((on ? look.my : 0) - look.y) * 0.08;
     { // turn the head: the pivot lies a little in front of the eyes (looking up lifts the head over the tablet, the tablet sinks); the tablet is much nearer than the big far table, so it moves against it
       const neck = camera.position.clone().sub(camTgt).multiplyScalar(0.88).add(camTgt), rt = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
-      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -look.x * 0.05 * lk - aim.x).multiply(new THREE.Quaternion().setFromAxisAngle(rt, -look.y * 0.05 * lk - aim.y - tabDown)); // right/up = look right/up
+      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -look.x * 0.05 * lk - aim.x).multiply(new THREE.Quaternion().setFromAxisAngle(rt, -look.y * 0.05 * lk - aim.y)); // right/up = look right/up
       camera.position.sub(neck).applyQuaternion(q).add(neck); camera.quaternion.premultiply(q);
     }
     const fv = ((2 * Math.atan(Math.tan(((FOV * (1 - look.y * 0.14 * lk)) * Math.PI) / 360) / zE)) * 180) / Math.PI; // looking down: closer (tablet bigger), looking up: wider; the lens zoom narrows the field of view
