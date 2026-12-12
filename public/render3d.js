@@ -15,7 +15,7 @@ const ZMIN = 0.7, ZMAX = 6, FOV = 28;
 const HL = H / 2 / Q;
 
 // ---------- ground texture: lab floor of white tiles with grout, aligned to the field ----------
-const TILE = 50; // field units; the field is exactly 32 x 18 tiles
+const TILE = 150; // field units (3 x 3 of the former 50 tiles); grout lines run through the field centre
 function mkbg() {
   const B = document.createElement('canvas');
   B.width = B.height = GSZ;
@@ -24,12 +24,12 @@ function mkbg() {
   c.fillStyle = '#7f98a8'; c.fillRect(OX, OY, GSZ, GSZ); // grout
   let s = 11;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let x = Math.floor(OX / TILE) * TILE; x < OX + GSZ; x += TILE) for (let y = Math.floor(OY / TILE) * TILE; y < OY + GSZ; y += TILE) {
+  for (let x = Math.floor((OX - (W / 2) % TILE) / TILE) * TILE + (W / 2) % TILE; x < OX + GSZ; x += TILE) for (let y = Math.floor((OY - (H / 2) % TILE) / TILE) * TILE + (H / 2) % TILE; y < OY + GSZ; y += TILE) {
     const v = 214 + Math.floor(rnd() * 12);
     c.fillStyle = 'rgb(' + (v - 4) + ',' + (v + 2) + ',' + (v + 6) + ')';
-    c.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
-    c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(x + 2, y + 2, TILE - 4, 1.5); c.fillRect(x + 2, y + 2, 1.5, TILE - 4); // lit edge
-    c.fillStyle = 'rgba(70,95,115,.18)'; c.fillRect(x + 2, y + TILE - 4.5, TILE - 4, 2.5); c.fillRect(x + TILE - 4.5, y + 2, 2.5, TILE - 4); // shaded edge
+    c.fillRect(x + 3, y + 3, TILE - 6, TILE - 6);
+    c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(x + 3, y + 3, TILE - 6, 2); c.fillRect(x + 3, y + 3, 2, TILE - 6); // lit edge
+    c.fillStyle = 'rgba(70,95,115,.18)'; c.fillRect(x + 3, y + TILE - 6, TILE - 6, 3); c.fillRect(x + TILE - 6, y + 3, 3, TILE - 6); // shaded edge
   }
   return { canvas: B };
 }
