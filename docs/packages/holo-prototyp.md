@@ -10,16 +10,16 @@ Branch: `proto/holo-three` (von `main`, Stand `0f064c7`). Nur lokal, nicht gepus
 
 ## Stand
 
-- 12.12.2026: Prototyp gebaut und im Browser angesehen. three.js 0.170.0 kommt per Import-Map von unpkg, nichts im Repo heruntergeladen.
-- Aufruf lokal: `npm run dev`, dann `http://localhost:8787/holo.html`.
+- 12.12.2026: Gebaut und im Browser angesehen. three.js 0.170.0 kommt per Import-Map von unpkg, nichts im Repo heruntergeladen.
+- Aufruf lokal: `npm run dev`, dann `http://localhost:8787/holo.html`. Tasten 1, 2, 3 oder die Knöpfe unten wechseln die Ansicht.
 
 ## Was der Prototyp zeigt
 
-1. Brett mit 12 Sektoren, 4 Ringen, leuchtendem Rand und LEDs.
-2. Vier Figurentypen aus Kugeln, Zylindern und Kegeln: Kämpfer, Spinne, Hoher, Blob. Ein Holo-Shader für alle (Rand-Leuchten, Scanlinien, Flackern).
-3. Zwei Teams: Blau und Bernstein, vier gegen vier.
-4. Demo-Kampf: Ein Angreifer stürmt vor, der Getroffene blitzt auf und verliert Trefferpunkte, bei null löst er sich auf. Leertaste startet neu.
-5. Bloom (Leuchtränder) als Nachbearbeitung, Kamera mit Maus drehen und zoomen.
+1. **Tisch:** Ein fester Hologramm-Tisch wie im Star-Wars-Bild: achteckig, dunkles Metall, acht Bedienblöcke mit bunten Tasten, in der Mitte ein leuchtender Projektor mit Kuppel. Von dort geht ein Lichtkegel nach oben.
+2. **Insel:** Das Schlachtfeld ist eine kleine schwebende Insel, komplett Hologramm (Rand-Leuchten, Scanlinien, Flackern), mit Ringen und Sektoren als Brettmuster und einer zackigen Fels-Unterseite. Sie schwebt leicht auf und ab.
+3. **Einheiten:** Die fünf Einheiten aus dem Spiel, aus Quadern und Zylindern nach den Maßen von `drawUnit` in `game.js`: Infanterie, Kampfpanzer, Artillerie-Stellung (Gebäude, steil geneigtes Rohr), Hubschrauber (schwebt, Rotor dreht), Flugabwehr (Radar dreht). Werte im Katalog stammen live aus `sim.js`.
+4. **Basis-Gebäude:** Alles aus `mkbase`: Sandsackwälle, Bunker, vier Wachtürme, Hauptgebäude mit drehendem Radar, zwei Unterkünfte, zwei Hangars, Container, Tanks, Laternen, Fahne. Im Kampf als kompakte Version an den Inselrändern, in der Basis-Ansicht groß.
+5. **Ansichten:** 1 Kampf (Demo mit Schüssen, Treffer-Blitz, Auflösen), 2 Einheiten (Katalog mit Kosten, HP, Schaden, Reichweite), 3 Basis (dreht sich langsam).
 
 ## Offen für eine echte Umsetzung
 
