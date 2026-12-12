@@ -9,7 +9,7 @@ const errors = [];
 
 async function open(label, url, name, options = {}) {
   const context = await browser.newContext({ locale: "de-DE", viewport: { width: 1100, height: 900 }, ...options });
-  if (name) await context.addInitScript((n) => localStorage.setItem("wf_name", n), name);
+  if (name) await context.addInitScript((n) => { localStorage.setItem("wf_name", n); localStorage.setItem("wf_look", "0"); }, name);
   const page = await context.newPage();
   page.on("console", (m) => m.type() === "error" && errors.push(`${label}: ${m.text()}`));
   page.on("pageerror", (e) => errors.push(`${label}: ${e.message}`));

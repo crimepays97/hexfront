@@ -472,11 +472,17 @@ export function createRenderer(cv) {
     const th = Math.tan((FOV * Math.PI) / 360), d = K * Math.max((1950 * WS) / (2 * th * camera.aspect), (780 * WS) / (2 * th)), t = Math.asin(0.5);
     camTgt.set(0, 0, 0); camPos.set(0, d * Math.sin(t), d * Math.cos(t));
   }
+  // head look: the camera turns a few degrees towards the mouse (position stays, like a player turning the head)
+  const look = { mx: 0, my: 0, x: 0, y: 0, on: !(typeof localStorage !== 'undefined' && localStorage.getItem('wf_look') === '0') };
+  window.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; look.mx = (e.clientX / Math.max(1, innerWidth)) * 2 - 1; look.my = (e.clientY / Math.max(1, innerHeight)) * 2 - 1; });
   function place() {
     HG.rotation.y = SEATYAW - cam.yaw; HG.scale.setScalar(K); HG.updateMatrixWorld(true);
     camera.position.copy(camPos);
     camera.position.x += (Math.random() - 0.5) * shake * 0.6 * WS; camera.position.z += (Math.random() - 0.5) * shake * 0.6 * WS;
     camera.lookAt(camTgt);
+    const on = look.on && mode === 'wide';
+    look.x += ((on ? look.mx : 0) - look.x) * 0.08; look.y += ((on ? look.my : 0) - look.y) * 0.08;
+    camera.rotateY(-look.x * 0.035); camera.rotateX(-look.y * 0.03); // right/up = look right/up
     camera.updateMatrixWorld(true);
   }
   function pick(cx, cy) { // client coordinates -> field x, y (or null when the ray misses the ground)
