@@ -1,11 +1,11 @@
-// Wüstenfront – two-player client.
+// Hexfront – two-player client.
 // The server (Durable Object) owns supply, rosters, upgrades, rounds and base HP.
-// Battles run in both browsers from the same seed, so both players see the same fight;
-// the first finished browser reports the survivors back to the server.
-'use strict';
+// The server also computes every battle; the browsers animate the same deterministic
+// simulation (sim.js) from the same seed and report when they are done watching.
+import{UNITS,DT,Q,ART_FA,ART_EL,TANK_G,createBattle,stepBattle,runBattle,survivors}from'./sim.js';
 
 const I18N={
-de:{title:'Wüstenfront – Irak 2003',res:'Forschung',uni:'Einheiten',bld:'Gebäude',set:'Einstellungen',sp:'Tempo',nw:'Neues Spiel',sn:'Ton',on:'an',off:'aus',rv:'Ansicht zurücksetzen',yl:'Drehen (Q)',yr:'Drehen (E)',tu:'Neigung +',td:'Neigung −',tuT:'Neigung erhöhen (R)',tdT:'Neigung verringern (F)',
+de:{title:'Hexfront – Irak 2003',res:'Forschung',uni:'Einheiten',bld:'Gebäude',set:'Einstellungen',sp:'Tempo',nw:'Neues Spiel',sn:'Ton',on:'an',off:'aus',rv:'Ansicht zurücksetzen',yl:'Drehen (Q)',yr:'Drehen (E)',tu:'Neigung +',td:'Neigung −',tuT:'Neigung erhöhen (R)',tdT:'Neigung verringern (F)',
 help:'Einheit wählen → in deine (blaue) Hälfte klicken. Eigene Einheit anklicken (ohne Auswahl) = verkaufen. Sobald ihr beide auf „Bereit“ klickt, startet der Kampf. Neue Einheiten des Gegners siehst du erst im Kampf. Überlebende bleiben für die nächste Runde stehen.<br>Kamera: Mausrad = Zoom · Rechte Maustaste ziehen = Drehen/Neigen (oder Q/E und R/F) · Mitteltaste oder Pfeiltasten = Verschieben.',
 round:r=>`Runde ${r}`,myBase:'Deine Basis',enBase:'Gegner-Basis',supply:'Vorrat',lvl:'Stufe',lang:'Sprache',me:'Du',enemy:'Gegner',
 start:'Runde 1: Kaufe und platziere Einheiten, dann klicke „Bereit“.',half:'Platziere nur in deiner blauen Hälfte.',near:'Zu nah an der Basis.',field:'Platziere innerhalb des Spielfelds.',fight:'Kampf läuft …',
@@ -13,7 +13,7 @@ won:'Du hast gewonnen! 🎉 Klicke „Neues Spiel“ für eine Revanche.',lost:'
 rdy:'Bereit',unrdy:'Bereit ✓ (zurücknehmen)',inv:'Einladungslink kopieren',copied:'Einladungslink kopiert – schick ihn deinem Mitspieler.',lobby:'Warte auf Mitspieler – schick ihm den Einladungslink.',lobbyS:'wartet auf Mitspieler',oppR:'Gegner ist bereit',oppP:'Gegner platziert …',battleWait:'Kampf vorbei – warte auf das Ergebnis …',spect:'Du schaust nur zu (beide Plätze sind belegt).',disc:'Verbindung getrennt – verbinde neu …',
 money:'Nicht genug Vorrat.',overlap:'Dort steht schon eine Einheit.',phase:'Das geht gerade nicht.',isReady:'Du bist bereit – nimm „Bereit“ zurück, um etwas zu ändern.',noUnits:'Platziere zuerst mindestens eine Einheit.',bad:'Ungültige Aktion.',
 u:{sol:['Infanterie','Allrounder, günstig'],kol:['Kampfpanzer','Schwere Panzerung, nur Boden'],mor:['Artillerie-Stellung','Statisch, sehr hohe Reichweite, hoher Flächenschaden – trifft fast nur stehende Ziele'],dro:['Hubschrauber','Fliegt, schnell'],flak:['Flugabwehr','Nur Luftziele']}},
-en:{title:'Desert Front – Iraq 2003',res:'Research',uni:'Units',bld:'Buildings',set:'Settings',sp:'Speed',nw:'New game',sn:'Sound',on:'on',off:'off',rv:'Reset view',yl:'Rotate (Q)',yr:'Rotate (E)',tu:'Tilt +',td:'Tilt −',tuT:'Increase tilt (R)',tdT:'Decrease tilt (F)',
+en:{title:'Hexfront – Iraq 2003',res:'Research',uni:'Units',bld:'Buildings',set:'Settings',sp:'Speed',nw:'New game',sn:'Sound',on:'on',off:'off',rv:'Reset view',yl:'Rotate (Q)',yr:'Rotate (E)',tu:'Tilt +',td:'Tilt −',tuT:'Increase tilt (R)',tdT:'Decrease tilt (F)',
 help:'Select a unit → click in your (blue) half. Click one of your units (with nothing selected) = sell it. The battle starts once you both click “Ready”. You only see the enemy’s new units in battle. Survivors stay for the next round.<br>Camera: mouse wheel = zoom · drag with right mouse button = rotate/tilt (or Q/E and R/F) · middle mouse button or arrow keys = pan.',
 round:r=>`Round ${r}`,myBase:'Your base',enBase:'Enemy base',supply:'Supply',lvl:'Level',lang:'Language',me:'You',enemy:'Enemy',
 start:'Round 1: Buy and place units, then click “Ready”.',half:'Only place units in your blue half.',near:'Too close to the base.',field:'Place units inside the battlefield.',fight:'Battle in progress …',
@@ -21,7 +21,7 @@ won:'You won! 🎉 Click “New game” for a rematch.',lost:'You lost. Click �
 rdy:'Ready',unrdy:'Ready ✓ (undo)',inv:'Copy invite link',copied:'Invite link copied – send it to your opponent.',lobby:'Waiting for an opponent – send them the invite link.',lobbyS:'waiting for opponent',oppR:'Opponent is ready',oppP:'Opponent is deploying …',battleWait:'Battle over – waiting for the result …',spect:'You are spectating (both seats are taken).',disc:'Disconnected – reconnecting …',
 money:'Not enough supply.',overlap:'There is already a unit there.',phase:'Not possible right now.',isReady:'You are ready – undo “Ready” to change something.',noUnits:'Place at least one unit first.',bad:'Invalid action.',
 u:{sol:['Infantry','All-rounder, cheap'],kol:['Main battle tank','Heavy armor, ground targets only'],mor:['Artillery emplacement','Static, very long range, heavy area damage – hits mostly stationary targets'],dro:['Helicopter','Flies, fast'],flak:['Anti-air gun','Air targets only']}},
-zh:{title:'沙漠前线 – 伊拉克 2003',res:'研究',uni:'单位',bld:'建筑',set:'设置',sp:'速度',nw:'新游戏',sn:'声音',on:'开',off:'关',rv:'重置视角',yl:'旋转 (Q)',yr:'旋转 (E)',tu:'俯角 +',td:'俯角 −',tuT:'增大俯角 (R)',tdT:'减小俯角 (F)',
+zh:{title:'Hexfront – 伊拉克 2003',res:'研究',uni:'单位',bld:'建筑',set:'设置',sp:'速度',nw:'新游戏',sn:'声音',on:'开',off:'关',rv:'重置视角',yl:'旋转 (Q)',yr:'旋转 (E)',tu:'俯角 +',td:'俯角 −',tuT:'增大俯角 (R)',tdT:'减小俯角 (F)',
 help:'选择单位 → 点击你的（蓝色）半场进行部署。未选择单位时点击己方单位 = 出售。双方都点击“准备”后开始战斗。敌方新部署的单位要到战斗时才能看到。存活的单位会保留到下一回合。<br>镜头：鼠标滚轮 = 缩放 · 按住右键拖动 = 旋转/俯仰（或 Q/E 和 R/F）· 鼠标中键或方向键 = 平移。',
 round:r=>`第 ${r} 回合`,myBase:'我方基地',enBase:'敌方基地',supply:'补给',lvl:'等级',lang:'语言',me:'我方',enemy:'敌方',
 start:'第 1 回合：购买并部署单位，然后点击“准备”。',half:'只能在你的蓝色半场部署。',near:'离基地太近。',field:'请在战场范围内部署。',fight:'战斗进行中……',
@@ -29,6 +29,9 @@ won:'你赢了！🎉 点击“新游戏”再来一局。',lost:'你输了。�
 rdy:'准备',unrdy:'已准备 ✓（取消）',inv:'复制邀请链接',copied:'邀请链接已复制——发给你的对手吧。',lobby:'等待对手加入——把邀请链接发给他。',lobbyS:'等待对手',oppR:'对手已准备',oppP:'对手正在部署……',battleWait:'战斗结束——等待结果……',spect:'你正在观战（两个席位都已占用）。',disc:'连接已断开——正在重连……',
 money:'补给不足。',overlap:'那里已经有单位了。',phase:'现在无法这样做。',isReady:'你已准备——取消“准备”后才能修改。',noUnits:'请先至少部署一个单位。',bad:'无效操作。',
 u:{sol:['步兵','全能型，便宜'],kol:['主战坦克','重装甲，只能攻击地面目标'],mor:['炮兵阵地','固定不动，射程极远，范围伤害高——几乎只能命中静止目标'],dro:['直升机','飞行，速度快'],flak:['防空炮','只能攻击空中目标']}}};
+Object.assign(I18N.de,{offline:'⚠ Gegner ist offline',skip:'Überspringen',rep:'Kampf wiederholen',find:'Gegner suchen',searching:'Warte auf den nächsten Spieler, der einen Gegner sucht …',name:'Name',full:'Maximale Anzahl an Einheiten erreicht.',touch:'Touch: 1 Finger ziehen = verschieben · 2 Finger = zoomen, drehen, neigen.'});
+Object.assign(I18N.en,{offline:'⚠ Opponent is offline',skip:'Skip',rep:'Replay battle',find:'Find opponent',searching:'Waiting for the next player looking for an opponent …',name:'Name',full:'Unit limit reached.',touch:'Touch: drag with 1 finger = pan · 2 fingers = zoom, rotate, tilt.'});
+Object.assign(I18N.zh,{offline:'⚠ 对手已离线',skip:'跳过',rep:'回放战斗',find:'寻找对手',searching:'正在等待下一位寻找对手的玩家……',name:'名字',full:'单位数量已达上限。',touch:'触屏：单指拖动 = 平移 · 双指 = 缩放、旋转、俯仰。'});
 const LANGS=[['de','Deutsch'],['en','English'],['zh','中文（普通话）']];
 let LANG=(()=>{try{const v=localStorage.getItem('wf_lang');if(I18N[v])return v}catch(e){}const n=(navigator.language||'').toLowerCase();return n.startsWith('de')?'de':n.startsWith('zh')?'zh':'en'})();
 const tr=k=>I18N[LANG][k],un=k=>I18N[LANG].u[k][0],ud=k=>I18N[LANG].u[k][1];
@@ -37,44 +40,44 @@ let MK=null;
 function msgK(){if(!MK)return '';const L=I18N[LANG];if(MK[0]==='next')return L[MK[1]](MK[2])+' '+L.next(MK[3],MK[4]);const v=L[MK[0]];return typeof v==='string'?v:L.bad}
 function applyLang(){document.documentElement.lang=LANG==='zh'?'zh-CN':LANG;document.title=tr('title');$('ttl').textContent=tr('title');
 $('bRes').textContent=tr('res');$('bUni').textContent=tr('uni');$('bBld').textContent=tr('bld');$('bSet').textContent=tr('set');$('nw').textContent=tr('nw');$('rv').textContent=tr('rv');$('inv').textContent=tr('inv');
-$('yl').title=tr('yl');$('yr').title=tr('yr');$('tu').textContent=tr('tu');$('td').textContent=tr('td');$('tu').title=tr('tuT');$('td').title=tr('tdT');$('help').innerHTML=tr('help');
+$('yl').title=tr('yl');$('yr').title=tr('yr');$('tu').textContent=tr('tu');$('td').textContent=tr('td');$('tu').title=tr('tuT');$('td').title=tr('tdT');$('help').innerHTML=tr('help')+'<br>'+tr('touch');
+for(const k of ['skip','rep','find'])$(k).textContent=tr(k);$('nmL').textContent=tr('name');
 $('sn').textContent=tr('sn')+': '+(MUTE?tr('off'):tr('on'));$('msg').textContent=msgK();ui()}
 function setLang(l){if(!I18N[l])return;LANG=l;try{localStorage.setItem('wf_lang',l)}catch(e){}applyLang()}
 function msg(...a){MK=a;$('msg').textContent=msgK()}
 
 const W=1600,H=600,cv=$('cv'),cx=cv.getContext('2d');
-const U={
-sol:{c:100,hp:100,d:12,r:280,s:55,cd:.7,rad:8},
-kol:{c:250,hp:700,d:30,r:600,s:30,cd:1.2,rad:14,noAir:1},
-mor:{c:300,hp:450,d:90,r:1000,s:0,cd:3.2,rad:13,sp:55,spl:125,splF:.25,noAir:1,bld:1},
-dro:{c:150,hp:70,d:10,r:150,s:110,cd:.5,rad:7,air:1},
-flak:{c:180,hp:120,d:22,r:200,s:30,cd:.8,rad:9,aa:1}};
+const U=UNITS;
 const KEYS=Object.keys(U);
 const baseLv=()=>Object.fromEntries(KEYS.map(k=>[k,1]));
 
 // ---------- multiplayer state ----------
-let SEAT=null,ME=0,SV=null,WS=null,GAME=null,RNG=Math.random,BRND=0,BDONE=0,SHOWN=null,LASTPH=null,PN=null;
+let SEAT=null,ME=0,SV=null,WS=null,GAME=null,B=null,BRND=0,BDONE=0,REPLAY=false,SHOWN=null,LASTPH=null,PN=null,TEND=null;
 const OPP=()=>1-ME;
-let S={hp:[20,20],sup:0,rnd:1,lv:[baseLv(),baseLv()],ros:[[],[]],ready:[false,false],ph:'lobby',sel:null,bat:[],fx:[],sh:[],bu:[],spd:1,t:0,mx:-1,my:-1};
-const mul=(tm,k)=>1+.35*((S.lv[tm]||baseLv())[k]-1),upC=k=>120*S.lv[ME][k];
-function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let S={hp:[20,20],sup:0,rnd:1,lv:[baseLv(),baseLv()],ros:[[],[]],ready:[false,false],ph:'lobby',sel:null,bat:[],fx:[],sh:[],bu:[],spd:1,mx:-1,my:-1};
+const upC=k=>120*S.lv[ME][k];
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const nameOf=t=>(SV&&SV.names&&SV.names[t])||'';
 
 async function boot(){let id=location.hash.slice(1).toLowerCase();
 if(!/^[a-z0-9]{6,32}$/.test(id)){const r=await fetch('/api/games',{method:'POST'});id=(await r.json()).id;history.replaceState(null,'','#'+id)}
 GAME=id;connect()}
 function connect(){const proto=location.protocol==='https:'?'wss':'ws';WS=new WebSocket(`${proto}://${location.host}/api/games/${GAME}/ws`);
-WS.onopen=()=>WS.send(JSON.stringify({type:'join',name:'',token:store.get('wf_token:'+GAME)||undefined}));
+WS.onopen=()=>WS.send(JSON.stringify({type:'join',name:store.get('wf_name')||'',token:store.get('wf_token:'+GAME)||undefined}));
 WS.onmessage=e=>{const m=JSON.parse(e.data);
-if(m.type==='joined'){if(m.token)store.set('wf_token:'+GAME,m.token);const first=SEAT===null&&LASTPH===null;SEAT=m.seat;ME=SEAT===null?0:SEAT;if(first){YW=YT=baseYaw()}ST.length=0;mkbase();mkzn()}
+if(m.type==='joined'){if(m.token)store.set('wf_token:'+GAME,m.token);const first=SEAT===null&&LASTPH===null;SEAT=m.seat;ME=SEAT===null?0:SEAT;if(first){YW=YT=baseYaw()}ST.length=0;mkbase();mkzn();if(MK&&MK[0]==='disc'){MK=null;$('msg').textContent='';LASTPH=null}}
 else if(m.type==='state')applyView(m.state);
 else if(m.type==='error')msg(m.code)};
 WS.onclose=()=>{msg('disc');setTimeout(connect,2000)}}
-function act(action){if(WS&&WS.readyState===1)WS.send(JSON.stringify({type:'action',action}))}
+function send(m){if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}
+function act(action){send({type:'action',action})}
 const baseYaw=()=>.4+(ME?Math.PI:0);
+addEventListener('hashchange',()=>location.reload());
 
-function applyView(v){SV=v;
-if(S.ph==='bat')return; // finish the running battle first, then apply
+function applyView(v){SV=v;TEND=v.timeLeft===null||v.phase!=='dep'?null:performance.now()+v.timeLeft;
+if(S.ph==='bat'){if(!(REPLAY&&v.phase==='bat')){ui();return} // finish the running battle first, then apply
+ endBattleView()} // a new battle interrupts the replay
 if(v.phase==='bat'&&v.rnd!==BDONE){S.hp=v.hp;startBattle(v);LASTPH='bat';ui();return}
 S.rnd=v.rnd;S.hp=v.hp;S.sup=v.sup??0;S.ready=v.ready;S.lv=[v.lv[0]||baseLv(),v.lv[1]||baseLv()];
 if(v.phase==='bat'){S.ph='wait';LASTPH='bat';ui();return} // our battle is done, waiting for the server
@@ -86,72 +89,79 @@ if(v.phase!==LASTPH||(v.phase==='dep'&&v.last&&v.last.rnd!==SHOWN)){
  else if(v.phase==='dep'){if(v.last&&v.last.rnd===v.rnd-1&&v.last.rnd!==SHOWN){SHOWN=v.last.rnd;const w=v.last.win;msg('next',w===null?'draw':w===ME?'win':'loss',v.last.n,v.rnd,v.last.inc)}else msg(SEAT===null?'spect':'start')}}
 LASTPH=v.phase;ui()}
 
-function startBattle(v){BRND=v.rnd;RNG=mulberry32(v.seed);S.rnd=v.rnd;S.ros=v.ros;S.lv=[v.lv[0]||baseLv(),v.lv[1]||baseLv()];S.sel=null;S.t=0;S.fx=[];PN=null;
-S.bat=[...v.ros[0],...v.ros[1]].map(r=>{const h=U[r.t].hp*mul(r.team,r.t);return{id:r.id,t:r.t,team:r.team,x:r.x,y:r.y,hp:h,mh:h,cd:RNG()*.5,dead:false}});
-S.sh=[];S.bu=[];S.ph='bat';msg('fight')}
+function startBattle(v){BRND=v.rnd;S.rnd=v.rnd;S.ros=v.ros;S.lv=[v.lv[0]||baseLv(),v.lv[1]||baseLv()];S.sel=null;S.fx=[];PN=null;
+B=createBattle(v.ros,S.lv,v.seed);S.bat=B.units;S.sh=B.shells;S.bu=B.bullets;S.ph='bat';ACC=0;CLOCK=performance.now();if(!REPLAY)msg('fight')}
 
-function finishBattle(){const alive=[0,1].map(t=>S.bat.filter(u=>!u.dead&&u.team===t).map(u=>u.id));
-if(SEAT!==null)act({type:'result',rnd:BRND,alive});
+function endBattleView(){WR=[];CR=[];CP.length=0;PT=[];B=null;S.bu=[];S.bat=[];S.fx=[];S.sh=[];REPLAY=false;S.ph='wait'}
+
+function finishBattle(){if(REPLAY){endBattleView();if(SV){LASTPH=SV.phase;applyView(SV)}return}
+const alive=survivors(B);
+if(SEAT!==null)act({type:'done',rnd:BRND});
 S.ros=S.ros.map((r,t)=>r.filter(u=>alive[t].includes(u.id)));
-WR=[];CR=[];CP.length=0;S.bu=[];S.bat=[];S.fx=[];S.sh=[];BDONE=BRND;S.ph='wait';msg('battleWait');
+endBattleView();BDONE=BRND;msg('battleWait');
 if(SV)applyView(SV);ui()}
+
+function replay(){const r=SV&&SV.replay;if(!r||(S.ph!=='dep'&&S.ph!=='over'))return;REPLAY=true;startBattle(r);ui()}
+function skip(){if(S.ph!=='bat')return;runBattle(B);finishBattle()}
+
+// Turns the simulation's events into sound, particles and wrecks.
+function effect(e){const u=e.u;
+if(e.k==='fire')sfx(u.t,u.x,u.y);
+else if(e.k==='mortar'){PT.push({x:e.x,y:e.y,vx:0,vy:0,l:.22,m:.22,s:13,k:1});for(let i=0;i<10;i++)PT.push({x:e.x,y:e.y,vx:Math.cos(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,vy:Math.sin(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,l:1.4,m:1.4,s:7,k:0});SHK=Math.min(14,SHK+2);sfx('whi',e.x1,e.y1,e.T)}
+else if(e.k==='muzzle')S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,l:e.big?.1:.06,c:e.team});
+else if(e.k==='zap')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,l:.1,c:e.team});
+else if(e.k==='death'){if(u.t==='sol'){CP.push(mkCp(u));sfx('die',u.x,u.y)}else{WR.push({x:u.x,y:u.y});sfx('boom',u.x,u.y,u.t==='kol'?1.3:u.t==='dro'?.85:1)}}
+else if(e.k==='impact'){sfx('imp',e.x,e.y);SHK=Math.min(14,SHK+8);CR.push({x:e.x,y:e.y,r:12+Math.random()*5});if(CR.length>60)CR.shift();S.fx.push({x:e.x,y:e.y,sp:U.mor.sp,l:.3});S.fx.push({x:e.x,y:e.y,spl:U.mor.spl,l:.6,m:.6})}
+else if(e.k==='ground')S.fx.push({x:e.x,y:e.y,sp:10,l:.25});
+else if(e.k==='hit'){S.fx.push(e.big?{x:e.x,y:e.y,sp:16,l:.3}:{x:e.x,y:e.y,x2:e.x,y2:e.y,l:.05,c:e.team});if(e.big)sfx('imp',e.x,e.y)}}
+
+function step(quiet){const ev=[];stepBattle(B,ev);S.sh=B.shells;S.bu=B.bullets;
+if(!quiet)ev.forEach(effect);else for(const e of ev)if(e.k==='death'){if(e.u.t==='sol')CP.push(mkCp(e.u));else WR.push({x:e.u.x,y:e.u.y})}
+S.fx.forEach(f=>f.l-=DT);S.fx=S.fx.filter(f=>f.l>0);
+if(B.over)finishBattle()}
+
+// The battle follows the wall clock, so it catches up after the tab was in the background.
+let CLOCK=performance.now(),ACC=0;
+function advance(){const now=performance.now(),el=(now-CLOCK)/1000;CLOCK=now;if(S.ph!=='bat'){ACC=0;return}
+ACC+=el*S.spd;while(ACC>=DT&&S.ph==='bat'){ACC-=DT;step(ACC>.5)}}
 
 function ownHalf(x){return ME===0?x>=28&&x<=W/2-20:x>=W/2+20&&x<=W-28}
 function placeErr(x,y){if(ME===0){if(x>W/2-20)return 'half';if(x<28)return 'near'}else{if(x<W/2+20)return 'half';if(x>W-28)return 'near'}if(y<8||y>H-8)return 'field';return null}
 
 // ---------- UI ----------
 function ui(){const dep=S.ph==='dep'&&SEAT!==null&&!S.ready[ME];
-const opp=S.ph==='lobby'?tr('lobbyS'):S.ph==='dep'?(S.ready[OPP()]?tr('oppR'):tr('oppP')):'';
-$('top').innerHTML=`<span>${tr('round')(S.rnd)}</span><span style="color:#3b82f6">${tr('myBase')}: ${S.hp[ME]}</span><span style="color:#ef4444">${tr('enBase')}: ${S.hp[OPP()]}</span>${SEAT===null?'':`<span>${tr('supply')}: ${S.sup}</span>`}<span id="opp">${opp}</span>`;
+const off=SEAT!==null&&S.ph!=='lobby'&&SV&&SV.online&&!SV.online[OPP()];
+const opp=off?tr('offline'):S.ph==='lobby'?tr('lobbyS'):S.ph==='dep'?(S.ready[OPP()]?tr('oppR'):tr('oppP')):'';
+const who=t=>nameOf(t)?` (${esc(nameOf(t))})`:'';
+$('top').innerHTML=`<span>${tr('round')(S.rnd)}</span><span style="color:#3b82f6">${tr('myBase')}${who(ME)}: ${S.hp[ME]}</span><span style="color:#ef4444">${tr('enBase')}${who(OPP())}: ${S.hp[OPP()]}</span>${SEAT===null?'':`<span>${tr('supply')}: ${S.sup}</span>`}<span id="timer"></span><span id="opp" class="${off?'off':''}">${opp}</span>`;
+timer();
 const sh=$('shop');sh.className=PN?'open':'';
 sh.innerHTML=!PN?'':PN==='set'?`<div class="ph">${tr('set')}</div><small>${tr('lang')}</small>`+LANGS.map(([c,nm])=>`<div class="card"><button data-l="${c}" class="${LANG===c?'sel':''}"><span class="nm">${nm}</span><span class="pr">${c.toUpperCase()}</span></button></div>`).join(''):`<div class="ph">${tr(PN)}</div>`+(PN==='res'?KEYS:KEYS.filter(k=>!!U[k].bld===(PN==='bld'))).map(k=>{const u=U[k],b=`<button data-b="${k}" class="${S.sel===k?'sel':''}" ${dep&&S.sup>=u.c?'':'disabled'}><span class="nm">${un(k)}</span><span class="pr">${u.c}</span></button>`,g=`<button data-u="${k}" ${dep&&S.sup>=upC(k)?'':'disabled'}><span class="nm">${un(k)}<br><span style="font-weight:400;font-size:12px">${tr('lvl')} ${S.lv[ME][k]} → ${S.lv[ME][k]+1}</span></span><span class="pr">${upC(k)}</span></button>`;return `<div class="card">${PN==='res'?g:b}<small>${ud(k)}</small></div>`}).join('');
 for(const [b,p] of [['bUni','uni'],['bRes','res'],['bBld','bld'],['bSet','set']])$(b).classList.toggle('on',PN===p);
 const go=$('go');go.textContent=S.ready[ME]&&S.ph==='dep'?tr('unrdy'):tr('rdy');go.disabled=SEAT===null||S.ph!=='dep'||(!S.ready[ME]&&!S.ros[ME].length);
-$('nw').disabled=SEAT===null||S.ph!=='over';$('sp').textContent=tr('sp')+' ×'+S.spd}
+$('nw').disabled=SEAT===null||S.ph!=='over';$('sp').textContent=tr('sp')+' ×'+S.spd;
+$('skip').hidden=S.ph!=='bat';$('rep').hidden=!((S.ph==='dep'||S.ph==='over')&&SV&&SV.replay);
+$('find').hidden=!(S.ph==='lobby'||S.ph==='over'||SEAT===null)}
+function timer(){const el=$('timer');if(!el)return;const s=TEND===null||S.ph!=='dep'?null:Math.max(0,Math.ceil((TEND-performance.now())/1000));el.textContent=s===null?'':'⏱ '+s+' s'}
 $('shop').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.l)return setLang(b.dataset.l);if(!b||S.ph!=='dep')return;
 if(b.dataset.b){S.sel=S.sel===b.dataset.b?null:b.dataset.b;if(S.sel)PN=null}
 if(b.dataset.u)act({type:'upgrade',t:b.dataset.u});ui()};
 cv.onmousemove=e=>{[S.mx,S.my]=pos(e)};
-cv.onclick=e=>{if(S.ph!=='dep'||SEAT===null||S.ready[ME])return;const[x,y]=pos(e);
+cv.onclick=e=>{if(performance.now()<NOCLICK)return;if(S.ph!=='dep'||SEAT===null||S.ready[ME])return;const[x,y]=pos(e);
 if(S.sel){const er=placeErr(x,y);if(er)return msg(er);if(S.sup<U[S.sel].c)return msg('money');if(S.ros[ME].some(r=>Math.hypot(r.x-x,r.y-y)<18))return;act({type:'place',t:S.sel,x:Math.round(x),y:Math.round(y)})}
 else{const r=S.ros[ME].find(r=>Math.hypot(r.x-x,r.y-y)<14);if(r)act({type:'sell',id:r.id})}};
 $('go').onclick=()=>{if(S.ph==='dep'){S.sel=null;act({type:'ready',on:!S.ready[ME]})}};
 $('nw').onclick=()=>{if(S.ph==='over')act({type:'restart'})};
 $('inv').onclick=()=>{const url=location.href;const fb=()=>window.prompt(tr('inv'),url);if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>msg('copied'),fb);else fb()};
 $('sp').onclick=()=>{S.spd=S.spd===1?2:S.spd===2?4:1;ui()};
-
-// ---------- battle simulation (deterministic: outcome-relevant randomness uses RNG) ----------
-function tgt(u){const a=U[u.t];let best=null,bd=1e9;for(const e of S.bat){if(e.team===u.team||e.dead)continue;const air=U[e.t].air;
-if(a.aa&&!air)continue;if(a.noAir&&air)continue;const d=Math.hypot(e.x-u.x,e.y-u.y);if(d<bd){bd=d;best=e}}return best}
-const ASS=237.5;
-function aim(u,e,dist,dt){const tx=e.x,ty=e.y;
-u.ax=tx;u.ay=ty;u.el=2.4;if(u.ta===undefined)u.ta=u.a!==undefined?u.a:(u.team===1?Math.PI:0);
-let df=Math.atan2(ty-u.y,tx-u.x)-u.ta;df=Math.atan2(Math.sin(df),Math.cos(df));const m=2.2*dt;u.ta+=Math.abs(df)<=m?df:Math.sign(df)*m;u.al=Math.abs(df)<.06}
-function step(dt){S.t+=dt;
-for(const u of S.bat){if(u.dead)continue;const d=U[u.t];u.cd-=dt;if(u.rc)u.rc=Math.max(0,u.rc-dt*5);u.vx=0;u.vy=0;const e=tgt(u);if(!e)continue;
-const dx=e.x-u.x,dy=e.y-u.y,dist=Math.hypot(dx,dy)||1;if(!d.sp)u.a=Math.atan2(dy,dx);else aim(u,e,dist,dt);
-if(dist<=d.r){if(u.cd<=0&&(!d.sp||u.al)){u.cd=d.cd;sfx(u.t,u.x,u.y);const dm=d.d*mul(u.team,u.t);
-if(d.sp){const ha=u.a!==undefined?u.a:(u.team===1?Math.PI:0),px=u.x-Math.cos(ha)*Q,py=u.y-Math.sin(ha)*Q,Lb=U.mor.rad+16,ml=(U.mor.rad*.5+1+Lb*Math.cos(ART_EL))*Q,mx=px+Math.cos(u.ta)*ml,my=py+Math.sin(u.ta)*ml,mz=(8+Lb*Math.sin(ART_EL))*Q;
-const sa=RNG()*6.283,sr=Math.sqrt(RNG())*(6+dist*.035),tx=u.ax+Math.cos(sa)*sr,ty=u.ay+Math.sin(sa)*sr,D=Math.hypot(tx-mx,ty-my);u.rc=1;
-PT.push({x:mx,y:my,vx:0,vy:0,l:.22,m:.22,s:13,k:1});for(let i=0;i<10;i++)PT.push({x:mx,y:my,vx:Math.cos(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,vy:Math.sin(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,l:1.4,m:1.4,s:7,k:0});SHK=Math.min(14,SHK+2);
-S.sh.push({x0:mx,y0:my,z0:mz,x1:tx,y1:ty,t:0,T:D/ASS,dm,team:u.team});sfx('whi',tx,ty,D/ASS)}
-else if(u.t==='sol'||u.t==='kol'){const tk=u.t==='kol',BS=tk?1000:1406;let ft=dist/BS,tx=e.x,ty=e.y;for(let i=0;i<3;i++){tx=e.x+(e.vx||0)*ft;ty=e.y+(e.vy||0)*ft;ft=Math.hypot(tx-u.x,ty-u.y)/BS}const an=Math.atan2(ty-u.y,tx-u.x)+(RNG()-.5)*(tk?.03:.07),ml=Math.min(tk?40:10,dist*.5),mx=u.x+Math.cos(an)*ml,my=u.y+Math.sin(an)*ml;S.bu.push({x:mx,y:my,px:mx,py:my,vx:Math.cos(an)*BS,vy:Math.sin(an)*BS,team:u.team,dm,l:d.r*1.25/BS,z:tk?11:7,vz:tk?(6-11)/ft+TANK_G*ft/2:0,big:tk,ng:tk,tl:(tk?22:12.6)/BS});S.fx.push({x:mx,y:my,x2:mx,y2:my,l:tk?.1:.06,c:u.team})}else{e.hp-=dm;e.lh={x:u.x,y:u.y}}if(!d.sp&&u.t!=='sol'&&u.t!=='kol')S.fx.push({x:u.x,y:u.y,x2:e.x,y2:e.y,l:.1,c:u.team})}}
-else if(!d.bld){u.vx=dx/dist*d.s;u.vy=dy/dist*d.s;u.x+=u.vx*dt;u.y+=u.vy*dt}}
-const g=S.bat.filter(u=>!u.dead&&!U[u.t].air);
-for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++){const a=g[i],b=g[j],m=U[a.t].rad+U[b.t].rad,dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01;
-if(d<m){const ba=U[a.t].bld,bb=U[b.t].bld,fa=ba?0:bb?2:1,fb=bb?0:ba?2:1,p=(m-d)/2/d;a.x-=dx*p*fa;a.y-=dy*p*fa;b.x+=dx*p*fb;b.y+=dy*p*fb}}
-for(const u of S.bat){u.x=Math.max(28,Math.min(W-28,u.x));u.y=Math.max(5,Math.min(H-5,u.y));if(u.hp<=0&&!u.dead){u.dead=true;if(u.t==='sol'){CP.push(mkCp(u));sfx('die',u.x,u.y)}else{WR.push({x:u.x,y:u.y});sfx('boom',u.x,u.y,u.t==='kol'?1.3:u.t==='dro'?.85:1)}}}
-for(const s of S.sh){s.t+=dt;if(s.t>=s.T){s.done=1;sfx('imp',s.x1,s.y1);SHK=Math.min(14,SHK+8);CR.push({x:s.x1,y:s.y1,r:12+Math.random()*5});if(CR.length>60)CR.shift();for(const o of S.bat){if(o.team===s.team||o.dead||U[o.t].air)continue;const dd=Math.hypot(o.x-s.x1,o.y-s.y1)-U[o.t].rad*.5;if(dd<=U.mor.sp){o.hp-=s.dm;o.lh={x:s.x1,y:s.y1}}else if(dd<=U.mor.spl){o.hp-=s.dm*U.mor.splF;o.lh={x:s.x1,y:s.y1}}}S.fx.push({x:s.x1,y:s.y1,sp:U.mor.sp,l:.3});S.fx.push({x:s.x1,y:s.y1,spl:U.mor.spl,l:.6,m:.6})}}S.sh=S.sh.filter(s=>!s.done);
-for(const b of S.bu){b.px=b.x;b.py=b.y;b.x+=b.vx*dt;b.y+=b.vy*dt;b.l-=dt;if(b.big){b.vz-=TANK_G*dt;b.z+=b.vz*dt;if(b.z<=0){b.l=-1;S.fx.push({x:b.x,y:b.y,sp:10,l:.25});continue}}const sx=b.x-b.px,sy=b.y-b.py,L2=sx*sx+sy*sy||1;
-for(const o of S.bat){if(o.dead||o.team===b.team||o.hp<=0||(b.ng&&U[o.t].air))continue;const rr=U[o.t].rad+1.5;let q=((o.x-b.px)*sx+(o.y-b.py)*sy)/L2;q=q<0?0:q>1?1:q;const hx=b.px+sx*q,hy=b.py+sy*q;
-if((o.x-hx)**2+(o.y-hy)**2<=rr*rr){o.hp-=b.dm;o.lh={x:o.x-b.vx,y:o.y-b.vy};b.l=-1;S.fx.push(b.big?{x:hx,y:hy,sp:16,l:.3}:{x:hx,y:hy,x2:hx,y2:hy,l:.05,c:b.team});if(b.big)sfx('imp',hx,hy);break}}}
-S.bu=S.bu.filter(b=>b.l>0);
-S.fx.forEach(f=>f.l-=dt);S.fx=S.fx.filter(f=>f.l>0);
-const a=S.bat.filter(u=>!u.dead&&u.team===0).length,b=S.bat.filter(u=>!u.dead&&u.team===1).length;
-if(!a||!b||S.t>60)finishBattle()}
+$('skip').onclick=()=>{skip();ui()};
+$('rep').onclick=replay;
+$('find').onclick=async()=>{try{const own=S.ph==='lobby'&&SEAT!==null?'?own='+GAME:'';const r=await fetch('/api/match'+own,{method:'POST'});const{id}=await r.json();if(id===GAME)msg('searching');else location.hash=id}catch(e){msg('disc')}};
+$('nm').value=store.get('wf_name')||'';
+$('nm').onchange=()=>{const n=$('nm').value.trim().slice(0,24);store.set('wf_name',n);if(SEAT!==null)send({type:'name',name:n})};
 
 // ---------- rendering ----------
-let WR=[],CR=[],SHK=0,BG;const TANK_G=300,ART_FA=.22,ART_EL=78*Math.PI/180;
+let WR=[],CR=[],SHK=0,BG,NOCLICK=0;
 let PT=[],VG;function vg(){VG=document.createElement('canvas');VG.width=W;VG.height=H;const c=VG.getContext('2d');const g=c.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,W*.62);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.15)');c.fillStyle=g;c.fillRect(0,0,W,H)}
 function postFx(){cx.save();cx.setTransform(ZM*RS,0,0,ZM*RS,PX*RS,PY*RS);cx.transform(...GT(-10));if(S.ph==='bat'){for(const w of WR)if(Math.random()<.12)PT.push({x:w.x+(Math.random()-.5)*6,y:w.y,vx:6+(Math.random()-.5)*8,vy:-14-Math.random()*10,l:2.2,m:2.2,s:4,k:0});
 for(const f of S.fx){if(f.sp){if(!f.p){f.p=1;const hv=f.sp>=U.mor.sp;for(let i=0;i<(hv?18:8);i++)PT.push({x:f.x,y:f.y,vx:(Math.random()-.5)*(hv?190:100),vy:(Math.random()-.5)*(hv?190:100),l:.9,m:.9,s:hv?9:6,k:1});for(let i=0;i<(hv?10:4);i++)PT.push({x:f.x+(Math.random()-.5)*(hv?30:0),y:f.y+(Math.random()-.5)*(hv?30:0),vx:(Math.random()-.5)*30,vy:-10-Math.random()*20,l:hv?3:2,m:hv?3:2,s:hv?12:7,k:0})}
@@ -159,7 +169,7 @@ const q=cx.createRadialGradient(f.x,f.y,0,f.x,f.y,f.sp*.8);q.addColorStop(0,'rgb
 else if(f.spl){const a=Math.max(0,f.l/f.m),e=1-a*a,R0=U.mor.sp,R=R0+(f.spl-R0)*e;if(!f.p){f.p=1;for(let i=0;i<28;i++){const an=i/28*6.283+Math.random()*.2,v=(f.spl-R0)/.7*(.85+Math.random()*.3);PT.push({x:f.x+Math.cos(an)*R0,y:f.y+Math.sin(an)*R0,vx:Math.cos(an)*v,vy:Math.sin(an)*v,l:.7,m:.7,s:7,k:0,c:'205,170,115'})}}const g=cx.createRadialGradient(f.x,f.y,R0,f.x,f.y,R);g.addColorStop(0,'rgba(255,170,80,0)');g.addColorStop(.8,'rgba(255,140,50,'+.35*a+')');g.addColorStop(1,'rgba(255,120,40,0)');cx.fillStyle=g;cx.beginPath();cx.arc(f.x,f.y,R,0,7);cx.fill();cx.strokeStyle='rgba(60,30,10,'+.5*a+')';cx.lineWidth=9;cx.beginPath();cx.arc(f.x,f.y,R,0,7);cx.stroke();cx.strokeStyle='rgba(255,235,190,'+a+')';cx.lineWidth=4;cx.beginPath();cx.arc(f.x,f.y,R,0,7);cx.stroke();cx.setLineDash([10,8]);cx.strokeStyle='rgba(255,120,40,'+.7*a+')';cx.lineWidth=2.5;cx.beginPath();cx.arc(f.x,f.y,f.spl,0,7);cx.stroke();cx.setLineDash([])}else if(f.x2!==undefined){cx.save();cx.globalCompositeOperation='lighter';cx.strokeStyle=f.c!==ME?'rgba(255,120,80,.5)':'rgba(120,180,255,.5)';cx.lineWidth=4;cx.beginPath();cx.moveTo(f.x,f.y);cx.lineTo(f.x2,f.y2);cx.stroke();cx.fillStyle='rgba(255,220,140,.85)';cx.beginPath();cx.arc(f.x,f.y,1+5*f.l/.1,0,7);cx.fill();cx.restore()}}}
 for(const p of PT){p.l-=1/60;p.x+=p.vx/60;p.y+=p.vy/60;if(p.k)p.vx*=.93,p.vy*=.93;const t=p.l/p.m;cx.save();if(p.k){cx.globalCompositeOperation='lighter';cx.fillStyle='rgba(255,140,40,'+t*.8+')'}else cx.fillStyle=p.c?'rgba('+p.c+','+t*.45+')':'rgba(15,15,15,'+t*.35+')';cx.beginPath();cx.arc(p.x,p.y,Math.max(0,p.s*(p.k?t:1+(1-t)*2.5)),0,7);cx.fill();cx.restore()}
 PT=PT.filter(p=>p.l>0).slice(-400);cx.restore();cx.setTransform(RS,0,0,RS,0,0);cx.drawImage(VG,0,0,CW,CH)}
-const RS=.5;let ZM=1,PX=0,PY=0;const CW=1050,CH=600,Q=1.15;
+const RS=.5;let ZM=1,PX=0,PY=0;const CW=1050,CH=600;
 const SC=.54;let YW=.4,TL=Math.asin(.5),YT=YW,TT=TL;const P=(x,y,z=0)=>{const dx=x-W/2,dy=y-H/2,c=Math.cos(YW),s=Math.sin(YW);return[CW/2+(dx*c-dy*s)*SC,316+(dx*s+dy*c)*SC*Math.sin(TL)-z*SC*Math.cos(TL)*1.08]};
 function hexc(h,f){const n=parseInt(h.slice(1),16);return 'rgb('+[n>>16&255,n>>8&255,n&255].map(v=>Math.min(255,v*f)|0).join(',')+')'}
 function pos(e){const r=cv.getBoundingClientRect(),sx=((e.clientX-r.left)*CW/r.width-PX)/ZM-CW/2,sy=((e.clientY-r.top)*CH/r.height-PY)/ZM-316,rx=sx/SC,ry=sy/(SC*Math.sin(TL)),c=Math.cos(YW),s=Math.sin(YW);return[rx*c+ry*s+W/2,-rx*s+ry*c+H/2]}
@@ -198,13 +208,13 @@ const h=pp(f),hb=pp(f-.006),an=Math.atan2(h[1]-hb[1],h[0]-hb[0]);cx.save();cx.gl
 cx.save();cx.translate(h[0],h[1]);cx.rotate(an);cx.fillStyle='#2b2822';cx.strokeStyle='#0a0a0a';cx.lineWidth=1;cx.beginPath();cx.ellipse(0,0,7,3.2,0,0,7);cx.fill();cx.stroke();cx.fillStyle='#8d8166';cx.beginPath();cx.ellipse(3.5,0,3,2.2,0,0,7);cx.fill();cx.fillStyle='rgba(255,255,255,.35)';cx.fillRect(-4,-2,7,1);cx.restore()}
 if(S.ph==='bat'&&S.bu){cx.lineCap='round';for(const b of S.bu){const a=P(b.x-b.vx*b.tl,b.y-b.vy*b.tl,b.z-(b.vz||0)*b.tl),c2=P(b.x,b.y,b.z);cx.strokeStyle='rgba(255,170,60,.55)';cx.lineWidth=b.big?6:3.2;cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(c2[0],c2[1]);cx.stroke();cx.strokeStyle='#fff2c0';cx.lineWidth=b.big?2.6:1.5;cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(c2[0],c2[1]);cx.stroke()}}
 if(S.ph==='bat')for(const u of L){const p=P(u.x,u.y,U[u.t].air?44:22),f=Math.max(0,u.hp/u.mh);cx.fillStyle='#111';cx.fillRect(p[0]-14,p[1],28,5);cx.fillStyle=f>.4?'#4ade80':'#f87171';cx.fillRect(p[0]-14,p[1],28*f,5)}
-cx.setTransform(RS,0,0,RS,0,0);cx.fillStyle='#fff3d0';cx.font='bold 22px monospace';cx.fillText(tr('me'),12,28);cx.textAlign='right';cx.fillText(tr('enemy'),CW-12,28);cx.textAlign='left'}
+cx.setTransform(RS,0,0,RS,0,0);cx.fillStyle='#fff3d0';cx.font='bold 22px monospace';cx.fillText(nameOf(ME)||tr('me'),12,28);cx.textAlign='right';cx.fillText(nameOf(OPP())||tr('enemy'),CW-12,28);cx.textAlign='left'}
 function clampV(){if(ZM<=1){ZM=1;PX=0;PY=0}else{PX=Math.min(0,Math.max(CW-CW*ZM,PX));PY=Math.min(0,Math.max(CH-CH*ZM,PY))}}
 cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=(e.clientX-r.left)*CW/r.width,my=(e.clientY-r.top)*CH/r.height,z=Math.max(1,Math.min(4,ZM*(e.deltaY<0?1.12:1/1.12)));PX=mx-(mx-PX)*z/ZM;PY=my-(my-PY)*z/ZM;ZM=z;clampV()},{passive:false});
 let dr=null;cv.addEventListener('mousedown',e=>{if(e.button===1){e.preventDefault();dr={x:e.clientX,y:e.clientY,px:PX,py:PY}}});
 addEventListener('mousemove',e=>{if(!dr)return;const r=cv.getBoundingClientRect();PX=dr.px+(e.clientX-dr.x)*CW/r.width;PY=dr.py+(e.clientY-dr.y)*CH/r.height;clampV()});
 addEventListener('mouseup',()=>{dr=null});
-addEventListener('keydown',e=>{const s=40;if(e.key==='ArrowLeft')PX+=s;else if(e.key==='ArrowRight')PX-=s;else if(e.key==='ArrowUp')PY+=s;else if(e.key==='ArrowDown')PY-=s;else return;e.preventDefault();clampV()});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const s=40;if(e.key==='ArrowLeft')PX+=s;else if(e.key==='ArrowRight')PX-=s;else if(e.key==='ArrowUp')PY+=s;else if(e.key==='ArrowDown')PY-=s;else return;e.preventDefault();clampV()});
 function mkbg(){const B=document.createElement('canvas');const M=1300,BW=W+2*M,BH=H+2*M,BS=.5;B.width=BW*BS;B.height=BH*BS;B.wx=-M;B.wy=-M;B.ww=BW;B.wh=BH;BG=B;const c=B.getContext('2d');let s=23;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
 const lw=Math.ceil(BW/6),lh=Math.ceil(BH/6),t=document.createElement('canvas');t.width=lw;t.height=lh;const q=t.getContext('2d');
 for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const n=rnd();q.fillStyle=n<.12?'#b0823f':n<.3?'#d0a863':n<.7?'#c89b57':n<.9?'#dab474':'#a97a3c';q.fillRect(x,y,1,1)}
@@ -227,7 +237,7 @@ let ob=null,omv=0;cv.addEventListener('mousedown',e=>{if(e.button===2){ob={x:e.c
 addEventListener('mousemove',e=>{if(!ob)return;const dx=e.clientX-ob.x,dy=e.clientY-ob.y;if(Math.abs(dx)+Math.abs(dy)>4)omv=1;if(omv){YT=ob.yw+dx*.008;TT=Math.max(.45,Math.min(1.35,ob.tl-dy*.006))}});
 addEventListener('mouseup',()=>{ob=null});
 cv.oncontextmenu=e=>{e.preventDefault();if(!omv){S.sel=null;ui()}};
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='q')YT-=Math.PI/12;else if(k==='e')YT+=Math.PI/12;else if(k==='r')TT=Math.min(1.35,TT+.1);else if(k==='f')TT=Math.max(.45,TT-.1)});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(k==='q')YT-=Math.PI/12;else if(k==='e')YT+=Math.PI/12;else if(k==='r')TT=Math.min(1.35,TT+.1);else if(k==='f')TT=Math.max(.45,TT-.1)});
 $('yl').onclick=()=>{YT-=Math.PI/12};$('yr').onclick=()=>{YT+=Math.PI/12};
 $('tu').onclick=()=>{TT=Math.min(1.35,TT+.1)};$('td').onclick=()=>{TT=Math.max(.45,TT-.1)};
 $('rv').onclick=()=>{ZM=1;PX=PY=0;YT=baseYaw();TT=Math.asin(.5)};
@@ -236,6 +246,18 @@ let ZB,ZR;function mkzn(){const mk=(col,x0,x1)=>{const z=document.createElement(
 let g=q.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.25,'#000');g.addColorStop(.75,'#000');g.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=g;q.fillRect(0,0,W,H);
 g=q.createLinearGradient(x0,0,x1,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.3,'#000');g.addColorStop(.7,'#000');g.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=g;q.fillRect(0,0,W,H);return z};
 const blue='rgba(70,120,210,.16)',red='rgba(210,70,50,.16)';ZB=mk(ME===0?blue:red,0,W/2+10);ZR=mk(ME===0?red:blue,W/2-10,W)}
+
+// ---------- touch camera ----------
+const TP=new Map();let TG=null;
+const canvasPt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*CW/r.width,y:(e.clientY-r.top)*CH/r.height}};
+function gesture(){const p=[...TP.values()];return p.length<2?{n:1,x:p[0].x,y:p[0].y}:{n:2,x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2,d:Math.hypot(p[1].x-p[0].x,p[1].y-p[0].y)||1,a:Math.atan2(p[1].y-p[0].y,p[1].x-p[0].x)}}
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;cv.setPointerCapture(e.pointerId);TP.set(e.pointerId,canvasPt(e));TG={...gesture(),moved:TP.size>1}});
+cv.addEventListener('pointermove',e=>{if(!TP.has(e.pointerId))return;TP.set(e.pointerId,canvasPt(e));const g=gesture(),dx=g.x-TG.x,dy=g.y-TG.y;
+if(!TG.moved&&Math.hypot(dx,dy)<12)return;
+if(g.n===1){PX+=dx;PY+=dy}else if(TG.n===2){const z=Math.max(1,Math.min(4,ZM*g.d/TG.d));PX=g.x-(TG.x-PX)*z/ZM;PY=g.y-(TG.y-PY)*z/ZM;ZM=z;let da=g.a-TG.a;da=Math.atan2(Math.sin(da),Math.cos(da));YT+=da;YW+=da;TT=Math.max(.45,Math.min(1.35,TT-dy*.006))}
+clampV();TG={...g,moved:true}});
+function touchEnd(e){if(!TP.delete(e.pointerId))return;if(TG.moved)NOCLICK=performance.now()+400;if(TP.size)TG={...gesture(),moved:true}}
+cv.addEventListener('pointerup',touchEnd);cv.addEventListener('pointercancel',touchEnd);
 
 // ---------- audio ----------
 let AC=null,NB=null,MG=null,MUTE=false;const LS={},NT={sol:45,flak:80,dro:90,kol:70,mor:110,imp:45,whi:180,die:50,boom:60};
@@ -309,4 +331,7 @@ const tgP=m=>{PN=PN===m?null:m;ui()};
 $('bUni').onclick=()=>tgP('uni');$('bSet').onclick=()=>tgP('set');$('bBld').onclick=()=>tgP('bld');$('bRes').onclick=()=>tgP('res');
 applyLang();
 boot().catch(err=>{console.error(err);msg('disc')});
-(function loop(){if(S.ph==='bat')for(let i=0;i<S.spd&&S.ph==='bat';i++)step(1/60);const kx=(Math.random()-.5)*SHK,ky=(Math.random()-.5)*SHK;PX+=kx;PY+=ky;try{draw();postFx()}catch(err){console.error(err);cx.setTransform(1,0,0,1,0,0)}PX-=kx;PY-=ky;SHK=SHK>.2?SHK*.86:0;requestAnimationFrame(loop)})();
+setInterval(()=>{if(document.hidden)advance();timer()},500);
+// For the browser test (test/e2e.mjs).
+window.hexfront={get state(){return S},get view(){return SV},get seat(){return SEAT},screen(x,y){const p=P(x,y),r=cv.getBoundingClientRect();return[r.left+(p[0]*ZM+PX)*r.width/CW,r.top+(p[1]*ZM+PY)*r.height/CH]},camera:()=>({zoom:ZM,yaw:YT,tilt:TT,px:PX,py:PY})};
+(function loop(){advance();const kx=(Math.random()-.5)*SHK,ky=(Math.random()-.5)*SHK;PX+=kx;PY+=ky;try{draw();postFx()}catch(err){console.error(err);cx.setTransform(1,0,0,1,0,0)}PX-=kx;PY-=ky;SHK=SHK>.2?SHK*.86:0;requestAnimationFrame(loop)})();

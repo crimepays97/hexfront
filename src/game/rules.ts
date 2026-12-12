@@ -1,6 +1,8 @@
-// Authoritative game rules for "Wüstenfront". Pure functions, no Cloudflare APIs.
-// The battle itself is simulated in both browsers from a shared seed; the server
-// owns money, rosters, upgrades, rounds and base HP.
+// Authoritative game rules for "Hexfront". Pure functions, no Cloudflare APIs.
+// The server owns money, rosters, upgrades, rounds and base HP and computes every
+// battle itself (public/sim.js); the browsers replay the same simulation.
+
+import { createBattle, runBattle, survivors } from "../../public/sim.js";
 
 export const W = 1600;
 export const H = 600;
@@ -8,6 +10,8 @@ export const H = 600;
 export const KINDS = ["sol", "kol", "mor", "dro", "flak"] as const;
 export type Kind = (typeof KINDS)[number];
 export const COST: Record<Kind, number> = { sol: 100, kol: 250, mor: 300, dro: 150, flak: 180 };
+/** Keeps the server-side battle simulation within its CPU budget. */
+export const MAX_UNITS = 100;
 
 export type Team = 0 | 1;
 export type Phase = "lobby" | "dep" | "bat" | "over";
@@ -35,6 +39,14 @@ export interface LastResult {
   inc: number;
 }
 
+/** Everything a browser needs to animate a battle. */
+export interface BattleSetup {
+  rnd: number;
+  seed: number;
+  ros: [RosterUnit[], RosterUnit[]];
+  lv: [Levels, Levels];
+}
+
 export interface Game {
   players: (Player | null)[];
   phase: Phase;
@@ -48,6 +60,13 @@ export interface Game {
   nextId: number;
   winner: Team | null;
   last: LastResult | null;
+  /** Survivors of the running battle, applied once a player has watched it. */
+  pending: [number[], number[]] | null;
+  /** Length of the running battle in simulated seconds. */
+  battleSecs: number;
+  replay: BattleSetup | null;
+  /** End of the deployment or battle time limit (epoch ms), set by the GameRoom. */
+  deadline: number | null;
 }
 
 export type Action =
@@ -55,7 +74,8 @@ export type Action =
   | { type: "sell"; id: number }
   | { type: "upgrade"; t: Kind }
   | { type: "ready"; on: boolean }
-  | { type: "result"; rnd: number; alive: [number[], number[]] }
+  /** The player has watched (or skipped) the battle of this round. */
+  | { type: "done"; rnd: number }
   | { type: "restart" };
 
 /** Error with a short code the client translates (see I18N in public/game.js). */
@@ -92,12 +112,21 @@ function freshMatch(): Omit<Game, "players" | "phase"> {
     nextId: 1,
     winner: null,
     last: null,
+    pending: null,
+    battleSecs: 0,
+    replay: null,
+    deadline: null,
   };
 }
 
 /** Called after a player took a seat: starts the match once both seats are filled. */
 export function startIfFull(g: Game): void {
   if (g.phase === "lobby" && g.players.every((p) => p !== null)) g.phase = "dep";
+}
+
+export function cleanName(name: unknown): string {
+  if (typeof name !== "string") return "";
+  return name.replace(/[\u0000-\u001f\u007f-\u009f‪-‮⁦-⁩]/g, "").trim().slice(0, 24);
 }
 
 function isKind(t: unknown): t is Kind {
@@ -134,6 +163,7 @@ export function applyAction(prev: Game, seat: Team, a: Action): Game {
       if (!isKind(a.t) || !isNum(a.x) || !isNum(a.y)) throw new RuleError("bad");
       checkPlacement(seat, a.x, a.y);
       if (g.sup[seat] < COST[a.t]) throw new RuleError("money");
+      if (g.ros[seat].length >= MAX_UNITS) throw new RuleError("full");
       if (g.ros[seat].some((u) => Math.hypot(u.x - a.x, u.y - a.y) < 18)) throw new RuleError("overlap");
       g.sup[seat] -= COST[a.t];
       g.ros[seat].push({ id: g.nextId++, t: a.t, x: a.x, y: a.y, team: seat, r: g.rnd });
@@ -160,18 +190,13 @@ export function applyAction(prev: Game, seat: Team, a: Action): Game {
       if (g.phase !== "dep") throw new RuleError("phase");
       if (a.on && !g.ros[seat].length) throw new RuleError("noUnits");
       g.ready[seat] = !!a.on;
-      if (g.ready[0] && g.ready[1]) {
-        g.phase = "bat";
-        g.ready = [false, false];
-        g.seed = crypto.getRandomValues(new Uint32Array(1))[0];
-      }
+      if (g.ready[0] && g.ready[1]) startBattle(g);
       break;
     }
-    case "result": {
-      // The first report for the current battle wins; later or stale ones are ignored.
+    case "done": {
+      // The first player to finish watching advances the round; stale reports are ignored.
       if (g.phase !== "bat" || a.rnd !== g.rnd) return prev;
-      if (!Array.isArray(a.alive) || a.alive.length !== 2) throw new RuleError("bad");
-      endBattle(g, [new Set(a.alive[0]), new Set(a.alive[1])]);
+      endBattle(g);
       break;
     }
     case "restart": {
@@ -185,7 +210,33 @@ export function applyAction(prev: Game, seat: Team, a: Action): Game {
   return g;
 }
 
-function endBattle(g: Game, alive: [Set<number>, Set<number>]): void {
+/** The time limit of the current phase has passed. Input is not mutated. */
+export function timeUp(prev: Game): Game {
+  const g: Game = structuredClone(prev);
+  if (g.phase === "bat") endBattle(g);
+  else if (g.phase === "dep" && (g.ros[0].length || g.ros[1].length)) startBattle(g);
+  else return prev;
+  return g;
+}
+
+function startBattle(g: Game): void {
+  g.phase = "bat";
+  g.ready = [false, false];
+  g.deadline = null;
+  g.seed = crypto.getRandomValues(new Uint32Array(1))[0];
+  g.replay = structuredClone({ rnd: g.rnd, seed: g.seed, ros: g.ros, lv: g.lv });
+  simulate(g);
+}
+
+function simulate(g: Game): void {
+  const battle = runBattle(createBattle(g.ros, g.lv, g.seed!));
+  g.pending = survivors(battle);
+  g.battleSecs = battle.t;
+}
+
+function endBattle(g: Game): void {
+  if (!g.pending) simulate(g); // battle stored by an older version of the server
+  const alive = g.pending!.map((ids) => new Set(ids));
   g.ros = [g.ros[0].filter((u) => alive[0].has(u.id)), g.ros[1].filter((u) => alive[1].has(u.id))];
   const a = g.ros[0].length;
   const b = g.ros[1].length;
@@ -206,6 +257,8 @@ function endBattle(g: Game, alive: [Set<number>, Set<number>]): void {
   g.sup[1] += inc;
   g.last = { rnd: g.rnd - 1, win, n, inc };
   g.seed = null;
+  g.pending = null;
+  g.deadline = null;
   if (g.hp[0] <= 0 || g.hp[1] <= 0) {
     g.phase = "over";
     g.winner = g.hp[1] <= 0 ? 0 : 1;
@@ -231,5 +284,7 @@ export function view(g: Game, seat: Team | null) {
     winner: g.winner,
     last: g.last,
     names: g.players.map((p) => p?.name ?? null),
+    // The last finished battle, for replaying it.
+    replay: g.phase === "dep" || g.phase === "over" ? g.replay : null,
   };
 }

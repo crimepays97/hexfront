@@ -1,4 +1,7 @@
+import { newGameId } from "./lobby";
+
 export { GameRoom } from "./game-room";
+export { Lobby } from "./lobby";
 
 const GAME_ID = /^[a-z0-9]{6,32}$/;
 
@@ -8,8 +11,15 @@ export default {
 
     // Create a new match and return its id.
     if (url.pathname === "/api/games" && request.method === "POST") {
-      const id = crypto.randomUUID().replaceAll("-", "").slice(0, 10);
-      return Response.json({ id });
+      return Response.json({ id: newGameId() });
+    }
+
+    // Quick match: join a waiting player or wait for one. ?own=<id> offers the caller's match.
+    if (url.pathname === "/api/match" && request.method === "POST") {
+      const own = url.searchParams.get("own");
+      if (own !== null && !GAME_ID.test(own)) return new Response("Invalid game id", { status: 400 });
+      const lobby = env.LOBBY.get(env.LOBBY.idFromName("main"));
+      return Response.json({ id: await lobby.match(own) });
     }
 
     // Connect to a match: /api/games/<id>/ws

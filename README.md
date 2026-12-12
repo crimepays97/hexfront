@@ -1,26 +1,29 @@
-# Hexfront – Wüstenfront
+# Hexfront
 
 Rundenbasierter Taktik-Auto-Battler für **zwei Spieler** im Browser, gebaut auf **Cloudflare Workers** und **Durable Objects**.
 
-Beide Spieler kaufen gleichzeitig Einheiten, stellen sie in ihrer Hälfte auf und klicken auf „Bereit“. Dann kämpfen die Einheiten automatisch. Wer verliert, dessen Basis nimmt Schaden. Wer die gegnerische Basis auf 0 bringt, gewinnt.
+Beide Spieler kaufen gleichzeitig Einheiten, stellen sie in ihrer Hälfte auf und klicken auf „Bereit“. Dann kämpfen die Einheiten automatisch. Die Aufstellung dauert höchstens 120 Sekunden. Einen Mitspieler findest du über den Einladungslink oder über „Gegner suchen“. Wer verliert, dessen Basis nimmt Schaden. Wer die gegnerische Basis auf 0 bringt, gewinnt.
 
 ## So funktioniert es
 
 - **Server** (`GameRoom`, ein Durable Object pro Partie) verwaltet Vorrat, Einheiten, Upgrades, Runden und Basis-HP und speichert alles im Durable-Object-Storage. Jeder Spieler bekommt nur seine eigene Sicht: Neue gegnerische Einheiten bleiben bis zum Kampf verborgen.
-- **Kampf**: Beide Browser simulieren ihn mit demselben Zufalls-Seed. Der zuerst fertige Browser meldet die Überlebenden, und der Server wertet die Runde aus.
+- **Kampf**: Der Server berechnet ihn selbst (`public/sim.js`). Beide Browser zeigen dieselbe deterministische Simulation mit demselben Zufalls-Seed; sobald ein Spieler sie gesehen oder übersprungen hat, beginnt die nächste Runde.
 - **Client** (`public/game.js`): 2,5D-Canvas-Grafik mit Kamera, Sound und den Sprachen Deutsch, Englisch und Chinesisch. Spieler 2 sieht das Feld gedreht, die eigene Seite ist immer links.
 
 ## Aufbau
 
 ```
 src/
-  index.ts          Worker: POST /api/games, WebSocket /api/games/:id/ws, statische Dateien
+  index.ts          Worker: POST /api/games und /api/match, WebSocket /api/games/:id/ws, statische Dateien
   game-room.ts      Durable Object: Spielstand, Persistenz, WebSockets
   game/rules.ts     Spielregeln (rein, testbar)
+  lobby.ts          Durable Object: Matchmaking
 public/
   index.html        Oberfläche
-  game.js           Grafik, Simulation, Netzwerk
-test/rules.test.ts  Regeltests
+  game.js           Grafik, Bedienung, Netzwerk
+  sim.js            Kampfsimulation (Server und Browser)
+test/rules.test.ts  Regel- und Simulationstests
+test/e2e.mjs        Zwei-Browser-Test
 ROADMAP.md          Erledigtes und offene Aufgaben
 ```
 
@@ -30,6 +33,7 @@ ROADMAP.md          Erledigtes und offene Aufgaben
 npm install
 npm run dev        # http://localhost:8787 – den Einladungslink in einem zweiten Fenster öffnen
 npm test
+npm run test:e2e   # bei laufendem npm run dev, nutzt das installierte Chrome
 npm run typecheck
 ```
 
