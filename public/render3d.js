@@ -31,16 +31,16 @@ function loft(pts, levels, jitter = 0, seed = 7) { // open band around the outli
 const USC = 1; // scale of the unit bodies against the field (1 = real size; the field itself grew 1.5x in the rules, W and H in sim.js)
 const ZMIN = 1, ZMAX = 3, FOV = 28, SEATYAW = 0, TILT = 0.6; // CT: height of the table top / console top // K: size of island and table relative to the tablet // no zoom: the player sits at one fixed place
 // Fixed room: the table, the tablets and the camera never depend on the field. Only the hologram follows W / H and is scaled to fit the footprint.
-const FX = 9.3, FZ = 5.5; // half sizes of the hologram footprint on the table (world units)
+const FX = 8.85, FZ = 6.23; // half sizes of the hologram footprint on the table (world units)
 const K = Math.min(FX / HX, FZ / HZ); // hologram scale
 // Table model (see the table block): y = 0 is the top of the frame and the height at which the hologram floats.
-const HGY = 0, FLOOR_Y = -2.2, EDGE_H = 0.6; // hologram height, floor of the trough, height of the vertical outer edge
+const HGY = 0, FLOOR_Y = -2.2, EDGE_H = 0.35; // hologram height, floor of the trough, height of the vertical outer edge
 const SA = (27 * Math.PI) / 180, TANS = Math.tan(SA), CSA = Math.cos(SA), SSA = Math.sin(SA); // fall of the outer rim (the slope)
-const RI = 11.0, RF = 11.8; // trough radius (the field corners lie at 10.8), end of the narrow flat ring = start of the slope
-const TW = 9.1, TH = 5.25, TSC = 1.2, TL = TH * TSC; // screen size at scale 1, scale on the table, length of the screen down the slope
-const S_SCR = 0.55, S_STR0 = S_SCR + TL + 0.75, S_STR1 = S_STR0 + PANEL_D, LS = S_STR1 + 0.55; // positions along the slope: screen, instrument panel, end of the slope
-const PW = 6.1; // half width of the flat facet on the slope
-const RO = Math.hypot(RF + LS * CSA + 0.3, PW); // outer radius of the table
+const RI = 11.0, RF = RI + 0.2, RO = RI / 0.88; // proportions after Ben: trough 0.88 R, frame ring 0.06 R wide all around (R = RO), the flat part first, then a very flat bevel
+const SB = (4 * Math.PI) / 180, TANB = Math.tan(SB); // bevel of the ring (a few degrees only)
+const TW = 9.1, TH = 5.25, TSC = 0.74, TL = TH * TSC, IS = 0.6; // screen size at scale 1, scale on the table, length of the screen down the slope
+const S_SCR = 0.4, S_STR0 = S_SCR + TL + 0.5, S_STR1 = S_STR0 + PANEL_D * IS, LS = S_STR1 + 0.45; // positions along the slope: screen, instrument panel, end of the slope
+const PW = 4.1; // half width of the podium at a seat (only the seats bulge out of the narrow ring)
 const HL = H / 2 / Q, BACK = (BASE_DEPTH - 30) / Q; // BACK: back line of a base
 
 
@@ -262,53 +262,40 @@ export function createRenderer(cv) {
     const mk = (n) => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
     const tex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
     const rnd = seeded(77), TAU = Math.PI * 2, sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    // height of the top surface: a cone, but with |x| < PW the plane through the slope start at the seat (so the tablet and the keys can lie flush)
-    const yTop = (x, z) => { const r = Math.hypot(x, z), az = Math.abs(z), w = 1 - sstep(PW, PW + 0.7, Math.abs(x)); return -TANS * Math.max(0, r + (az - r) * w - RF); };
-    // --- texture of the top: brushed steel plates in two rows, dark seams, lit chamfers ---
-    const N = 2048, cc = N / 2, P = (r) => (r * cc) / RO;
-    const rcv = mk(N), rem = mk(N), g = rcv.getContext('2d'), e = rem.getContext('2d');
-    g.fillStyle = '#10161b'; g.fillRect(0, 0, N, N); e.fillStyle = '#000'; e.fillRect(0, 0, N, N);
-    const sector = (x, r0, r1, a0, a1, fill) => { x.fillStyle = fill; x.beginPath(); x.arc(cc, cc, P(r1), a0, a1); x.arc(cc, cc, P(r0), a1, a0, true); x.closePath(); x.fill(); };
-    sector(g, RI, RF, 0, TAU, '#1a232b'); // the narrow flat ring: dark metal frame of the trough
-    const RA = RF + 0.15, RB = RO - 0.5, RM = (RA + RB) / 2, NP = 36, rows = [[RA, RM], [RM, RB]];
-    rows.forEach(([r0, r1], row) => {
-      for (let k = 0; k < NP; k++) {
-        const off = row ? 0.5 : 0, a0 = ((k + off) / NP) * TAU + 0.003, a1 = ((k + 1 + off) / NP) * TAU - 0.003, sh = 70 + ((k * 37 + row * 11) % 9) * 2;
-        sector(g, r0 + 0.04, r1 - 0.04, a0, a1, `rgb(${sh},${sh + 10},${sh + 20})`);
-        sector(g, r1 - 0.32, r1 - 0.04, a0, a1, '#7e8b97'); sector(g, r0 + 0.04, r0 + 0.2, a0, a1, '#2a323a'); // bevel: the outer edge of a plate catches the light, the inner one lies in shade
-      }
-    });
-    g.lineWidth = 1;
-    for (let i = 0; i < 1100; i++) { const r = RA + rnd() * (RB - RA), a = rnd() * TAU, l = 0.08 + rnd() * 0.4; g.strokeStyle = `rgba(${rnd() < 0.5 ? '210,225,240' : '10,14,18'},${0.05 + rnd() * 0.07})`; g.beginPath(); g.arc(cc, cc, P(r), a, a + l); g.stroke(); }
-    sector(g, RB, RO, 0, TAU, '#59656f'); sector(g, RO - 0.14, RO, 0, TAU, '#a4b0bb'); // outer chamfer
-    e.strokeStyle = '#2b9fe0'; e.lineWidth = P(0.07); e.beginPath(); e.arc(cc, cc, P(RI + 0.06), 0, TAU); e.stroke();
-    e.strokeStyle = '#1d6a93'; e.lineWidth = P(0.04); e.beginPath(); e.arc(cc, cc, P(RF - 0.06), 0, TAU); e.stroke();
-    for (let k = 0; k < 28; k++) { const a = (k / 28) * TAU + 0.11, x = Math.cos(a) * 15.5, z = Math.sin(a) * 15.5; if (Math.abs(x) < PW + 1.2) continue; e.save(); e.translate(cc + x * (cc / RO), cc + z * (cc / RO)); e.rotate(a); e.fillStyle = k % 4 === 0 ? '#d9822c' : '#1fb6e6'; e.fillRect(-P(0.16), -P(0.07), P(0.32), P(0.14)); e.restore(); }
+    // height of the top surface: the narrow ring bevels off by a few degrees; at the seats (|x| < PW) the plane of the slope cuts through it (podium)
+    const yTop = (x, z) => { const r = Math.hypot(x, z), az = Math.abs(z), w = 1 - sstep(PW, PW + 0.3, Math.abs(x)); return -TANB * Math.max(0, r - RF) * (1 - w) - TANS * Math.max(0, az - RF) * w; };
     // --- geometry of the top surface (ring + slope) as one sheet, planar uv ---
-    const NA = 384, NS = 30, rs = [RI, (RI + RF) / 2, RF];
+    const NA = 384, NS = 8, rs = [RI, (RI + RF) / 2, RF];
     for (let j = 1; j <= NS; j++) rs.push(RF + ((RO - RF) * j) / NS);
     const pos = [], uv = [], idx = [], edge = [];
     rs.forEach((r) => { for (let i = 0; i < NA; i++) { const a = (i / NA) * TAU, x = Math.cos(a) * r, z = Math.sin(a) * r, y = yTop(x, z); pos.push(x, y, z); uv.push((x / RO + 1) / 2, (-z / RO + 1) / 2); } });
     for (let j = 0; j < rs.length - 1; j++) for (let i = 0; i < NA; i++) { const a = j * NA + i, b = j * NA + ((i + 1) % NA), c = a + NA, d = b + NA; idx.push(a, b, c, b, d, c); }
     const topG = new THREE.BufferGeometry(); topG.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); topG.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); topG.setIndex(idx); topG.computeVertexNormals();
-    const rimM = new THREE.MeshStandardMaterial({ map: tex(rcv), emissiveMap: tex(rem), emissive: 0xffffff, metalness: 0.4, roughness: 0.5, side: THREE.DoubleSide });
+        const rimM = new THREE.MeshStandardMaterial({ color: 0x77828d, metalness: 0.45, roughness: 0.5, side: THREE.DoubleSide }); // one plain steel grey, no pattern
     T.add(new THREE.Mesh(topG, rimM));
     const steel = new THREE.MeshStandardMaterial({ color: 0x4a5560, metalness: 0.5, roughness: 0.45, side: THREE.DoubleSide }), darkM = new THREE.MeshStandardMaterial({ color: 0x0f161c, metalness: 0.5, roughness: 0.55, side: THREE.DoubleSide });
     const glowC = new THREE.Color(0.2, 0.62, 0.85);
     const tor = (r, y, w, c) => { const t = new THREE.Mesh(new THREE.TorusGeometry(r, w, 5, 160), new THREE.MeshBasicMaterial({ color: c })); t.rotation.x = Math.PI / 2; t.position.y = y; T.add(t); return t; };
     // vertical outer edge (follows the facet heights), underside, socket
-    let yMin = 0; const eg = [], ep = [];
-    for (let i = 0; i < NA; i++) { const a = (i / NA) * TAU, x = Math.cos(a) * RO, z = Math.sin(a) * RO; edge.push([x, yTop(x, z), z]); yMin = Math.min(yMin, yTop(x, z)); }
+    const yMin = -TANB * (RO - RF); const eg = [], ep = [];
+    for (let i = 0; i < NA; i++) { const a = (i / NA) * TAU, x = Math.cos(a) * RO, z = Math.sin(a) * RO; edge.push([x, -TANB * (RO - RF), z]); }
     const YB = yMin - EDGE_H;
     edge.forEach(([x, y, z]) => { ep.push(x, y, z, x, YB, z); });
     for (let i = 0; i < NA; i++) { const a = i * 2, b = ((i + 1) % NA) * 2; eg.push(a, a + 1, b, b, a + 1, b + 1); }
     const wallG = new THREE.BufferGeometry(); wallG.setAttribute('position', new THREE.Float32BufferAttribute(ep, 3)); wallG.setIndex(eg); wallG.computeVertexNormals();
     T.add(new THREE.Mesh(wallG, steel));
-    const under = new THREE.Mesh(new THREE.CircleGeometry(RO, 96), darkM); under.rotation.x = Math.PI / 2; under.position.y = YB; T.add(under);
-    tor(RO - 0.2, YB + 0.02, 0.07, glowC);
-    const sock = new THREE.Mesh(new THREE.CylinderGeometry(RO * 0.38, RO * 0.46, 3.0, 64), darkM); sock.position.y = YB - 1.5; T.add(sock);
-    const foot = new THREE.Mesh(new THREE.CylinderGeometry(RO * 0.55, RO * 0.6, 0.5, 64), steel); foot.position.y = YB - 3.25; T.add(foot);
-    tor(RO * 0.46, YB - 0.1, 0.05, glowC);
+    const under = new THREE.Mesh(new THREE.RingGeometry(RI - 0.02, RO, 128), steel); under.rotation.x = Math.PI / 2; under.position.y = YB; T.add(under);
+    const sock = new THREE.Mesh(new THREE.CylinderGeometry(RO * 0.38, RO * 0.46, 3.0, 64), steel); sock.position.y = FLOOR_Y - 1.5; T.add(sock);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(RO * 0.55, RO * 0.6, 0.5, 64), steel); foot.position.y = FLOOR_Y - 3.25; T.add(foot);
+    // podium at a seat: wedge in the plane of the slope, tablet and keys lie flush on it
+    const podium = (far) => {
+      const ze = RF + LS * CSA, ye = -LS * SSA, sh = new THREE.Shape();
+      sh.moveTo(RF, 0); sh.lineTo(ze, ye); sh.lineTo(ze, ye - 0.5); sh.lineTo(RF, YB); sh.lineTo(RF - 0.6, YB); sh.lineTo(RF - 0.6, 0); sh.closePath();
+      const pm = steel.clone(); pm.color.set(0x77828d); pm.polygonOffset = true; pm.polygonOffsetFactor = -2; pm.polygonOffsetUnits = -2;
+      const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 2 * PW, bevelEnabled: false }), pm);
+      m.rotation.y = -Math.PI / 2; m.position.x = PW; if (far) { const gr = new THREE.Group(); gr.add(m); gr.rotation.y = Math.PI; T.add(gr); } else T.add(m);
+    };
+    podium(false); podium(true);
     // trough: dark wall and floor with the glowing plate
     const wall = new THREE.Mesh(new THREE.CylinderGeometry(RI, RI, -FLOOR_Y, 128, 1, true), new THREE.MeshStandardMaterial({ color: 0x0c1217, metalness: 0.5, roughness: 0.5, side: THREE.DoubleSide })); wall.position.y = FLOOR_Y / 2; T.add(wall);
     const pc = mk(1024), pe = mk(1024), pg = pc.getContext('2d'), pex = pe.getContext('2d'), pc0 = 512, pp = (r) => (r * pc0) / RI;
@@ -329,12 +316,12 @@ export function createRenderer(cv) {
       const line = (w, d, x, z) => fb(w, d, x, z, 0.108, 0.012, ac);
       line(SW + 0.5, 0.05, 0, S_SCR - 0.25); line(SW + 0.5, 0.05, 0, S_SCR + TL + 0.25); line(0.05, TL + 0.5, -(SW / 2 + 0.25), sc); line(0.05, TL + 0.5, SW / 2 + 0.25, sc);
       if (withStrip) { // frame around the instrument panel
-        const pz = (S_STR0 + S_STR1) / 2, pw = PANEL_W / 2 + 0.2;
-        fb(2 * pw + 0.5, 0.2, 0, S_STR0 - 0.2); fb(2 * pw + 0.5, 0.2, 0, S_STR1 + 0.2); fb(0.25, PANEL_D + 0.4, -(pw + 0.12), pz); fb(0.25, PANEL_D + 0.4, pw + 0.12, pz);
+        const pz = (S_STR0 + S_STR1) / 2, pw = (PANEL_W * IS) / 2 + 0.2, PD = PANEL_D * IS;
+        fb(2 * pw + 0.5, 0.2, 0, S_STR0 - 0.2); fb(2 * pw + 0.5, 0.2, 0, S_STR1 + 0.2); fb(0.25, PD + 0.4, -(pw + 0.12), pz); fb(0.25, PD + 0.4, pw + 0.12, pz);
       }
     };
     seatParts(SEAT.g, new THREE.Color(0.3, 0.85, 1.0), true); seatParts(SEAT2.g, new THREE.Color(1.0, 0.35, 0.3), false);
-    SEAT.g.add(instr.group); instr.group.position.set(0, 0, (S_STR0 + S_STR1) / 2);
+    SEAT.g.add(instr.group); instr.group.position.set(0, 0, (S_STR0 + S_STR1) / 2); instr.group.scale.setScalar(IS);
     scene.add(SEAT.o, SEAT2.o);
     T.userData.R = { YB };
   }
@@ -589,13 +576,15 @@ export function createRenderer(cv) {
   const BAND_TOP = 0.93, BAND_BOTTOM = -0.97; // NDC heights the fixed room must fill
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const slopeW = (x, y, zs) => TG.localToWorld(V3(x, y, zs)); // point in the slope frame of the own seat -> world
-  const STRIP_PTS = [-1, 1].flatMap((sx) => [S_STR0, S_STR1].map((zs) => [sx * PANEL_W / 2, 0.15, zs])); // corners of the instrument panel in the slope frame
+  const STRIP_PTS = [-1, 1].flatMap((sx) => [S_STR0, S_STR1].map((zs) => [sx * PANEL_W * IS / 2, 0.15, zs])); // corners of the instrument panel in the slope frame
   function fitWide() { // depends only on constants of the room, never on the field size
     camera.fov = FOV; camera.updateProjectionMatrix(); // fit at rest; place() applies the lens and head look per frame
     TG.updateMatrixWorld(true); TG2.updateMatrixWorld(true);
     const pts = [], sw = FX * 1.12, sz = Math.sqrt(RO * RO - sw * sw), yb = FLOOR_Y - 3.0; // the table is round; at narrow windows its sides leave the picture, the part above the hologram width always stays
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) pts.push(V3(sx * FX * 1.05, HGY + 0.4, sy * FZ * 1.05)); // hologram footprint
-    for (const sy of [-1, 1]) { pts.push(V3(0, -(RO - RF) * TANS, sy * RO), V3(0, -(RO - RF) * TANS - EDGE_H, sy * RO), V3(sw, -(sz - RF) * TANS, sy * sz), V3(-sw, -(sz - RF) * TANS, sy * sz)); }
+    for (const sy of [-1, 1]) { pts.push(V3(0, -(RO - RF) * TANB, sy * RO), V3(sw, -(RO - RF) * TANB, sy * sz), V3(-sw, -(RO - RF) * TANB, sy * sz));
+    for (const g of [TG, TG2]) for (const sx of [-1, 1]) pts.push(g.localToWorld(V3(sx * PW, -0.5, LS))); // front corners of both podiums
+    }
     for (const [x, y, z] of STRIP_PTS) pts.push(slopeW(x, y, z));
     for (const sx of [-1, 1]) for (const k of [S_SCR, S_SCR + TL]) { const lp = V3(sx * TW * TSC / 2, 0.1, k); pts.push(TG.localToWorld(lp.clone()), TG2.localToWorld(lp.clone())); } // corners of both screens
     const ce = Math.cos(TILT), se = Math.sin(TILT), tgt = new THREE.Vector3(0, -1.5, 2), cyT = (BAND_TOP + BAND_BOTTOM) / 2;
@@ -613,7 +602,7 @@ export function createRenderer(cv) {
     const px = (w) => { const v = w.clone().project(camera), r = cv.getBoundingClientRect(); return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height]; };
     const l = px(slopeW(-TW * TSC / 2, 0, S_SCR + TL / 2)), rg = px(slopeW(TW * TSC / 2, 0, S_SCR + TL / 2));
     { // resting rectangle of tablet and instrument panel in client pixels: the hover zoom reacts to the pointer being on or near it (independent of the current zoom)
-      const q = [-1, 1].flatMap((sx) => [S_SCR - 0.3, S_STR1 + 0.3].map((zs) => px(slopeW(sx * PANEL_W / 2, 0.2, zs))));
+      const q = [-1, 1].flatMap((sx) => [S_SCR - 0.3, S_STR1 + 0.3].map((zs) => px(slopeW(sx * PANEL_W * IS / 2, 0.2, zs))));
       look.rest = { L: Math.min(...q.map((p) => p[0])), R: Math.max(...q.map((p) => p[0])), T: Math.min(...q.map((p) => p[1])), B: Math.max(...q.map((p) => p[1])) };
     }
     return rg[0] - l[0]; // tablet width on screen in px
@@ -624,7 +613,7 @@ export function createRenderer(cv) {
     const yTop = 1 - (2 * 64) / vh, yBot = Math.max(-0.5, 1 - (2 * Math.min(top, vh * 0.8)) / vh + 0.06); // below the HUD, above the tablet
     const pts = [];
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) pts.push(V3(sx * FX * 1.08, HGY + 0.3, sy * FZ * 1.12));
-    pts.push(V3(0, -(RO - RF) * TANS, -RO * 0.96), V3(0, 0, FZ * 1.5)); // the far rim shows above the field, a bit of the near rim below it
+    pts.push(V3(0, 0, -RO * 0.98), V3(0, 0, FZ * 1.5)); // the far rim shows above the field, a bit of the near rim below it
     const ce = Math.cos(TILT), se = Math.sin(TILT), tgt = new THREE.Vector3(0, HGY, 0), cyT = (yTop + yBot) / 2;
     let d = 60;
     for (let it = 0; it < 24; it++) {
@@ -764,7 +753,7 @@ export function createRenderer(cv) {
       camera.aspect = vw / vh; camera.updateProjectionMatrix();
       css.setSize(vw, vh);
       const tabPx = fitWide(); // a tablet narrower than this is too small to read
-      if (vw >= 700 && tabPx >= 360) setMode('wide'); else { setMode('flat'); fitFlat(); }
+      if (vw >= 700 && tabPx >= 300) setMode('wide'); else { setMode('flat'); fitFlat(); }
       place();
     },
     frame(st) {
