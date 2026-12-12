@@ -32,6 +32,21 @@ Stand: 12.12.2026. Spiel „Hexfront“ (Auto-Battler für zwei Spieler), Cloudf
 
 ## Offen
 
+### Ausbaustufe „Basis und Besatzungen“
+
+- [ ] **Währung in USD**: Startkapital 10 Mio., je Runde +2 Mio. Soldat 10.000, Panzer 500.000, Hubschrauber 1.000.000.
+- [ ] **Basis mit Rekrutierung** vor jeder Runde (auch vor der ersten): Soldaten kommen in den Hof, Geräte in den Fuhrpark.
+- [ ] **Bewaffnung** über die Basis: AK-47 oder M-16. Bewaffnete Soldaten gehen aufs Feld oder in ein Fahrzeug.
+- [ ] **Besatzungen**: Panzer 3, Hubschrauber 2, Flugabwehr 2, Artillerie 3, MG-Nest 2.
+- [ ] **Brennende Fahrzeuge**: Unter 10 % HP brennen sie und stehen still; die Besatzung steigt aus. Bewaffnet kämpft sie weiter, unbewaffnet flieht sie zur Basis.
+- [ ] **Rückzug**: Je Einheit einstellbar, ab welcher Gesundheit sie zur Basis zurückzieht. In der Basis ist sie unverwundbar und nimmt nicht mehr teil.
+- [ ] **Reparatur**: Schäden bleiben erhalten und kosten anteilig zum Kaufpreis Geld.
+- [ ] **Basisschaden** zählt nur Einheiten, die am Ende im Feld stehen.
+- [ ] **MG-Nest**: stark gegen Infanterie, schwach gegen gepanzerte Ziele.
+- [ ] **Balance**: Hubschrauber dreifache HP und mehr Reichweite, Flugabwehr mehr Reichweite.
+
+### Sonstiges
+
 - [ ] **Live-Version prüfen**: Nach dem Deploy auf workers.dev mit zwei Geräten spielen, auch auf einem echten Touch-Gerät. Dabei die CPU-Zeit der Kämpfe in den Worker-Logs ansehen.
 - [ ] **Preview Builds** im Cloudflare-Dashboard aus lassen (Worker mit Durable Objects haben keine Vorschau-URLs).
 - [ ] **Balancing** der Einheiten und Upgrade-Kosten mit echten Partien.
