@@ -39,6 +39,9 @@ async function order(page, tabId, action) {
 async function twin(page, sel) { await page.locator(sel).evaluate((el) => el.click()); }
 async function clickField(page, x, y) {
   const before = await inField(page);
+  await page.mouse.move(3, 450); // cursor away from the control area: the glide of the camera eases back before the position is measured
+  await page.waitForTimeout(800); // the hover glide waits 450 ms after a key press before it eases back
+  for (let i = 0, last = "", same = 0; i < 30 && same < 3; i++) { const cur = JSON.stringify(await page.evaluate(([a, b]) => window.hexfront.screen(a, b), [x, y])); same = cur === last ? same + 1 : 0; last = cur; await page.waitForTimeout(150); } // wait until the camera is calm (three equal reads)
   const [cx, cy] = await page.evaluate(([a, b]) => window.hexfront.screen(a, b), [x, y]);
   await page.mouse.click(cx, cy);
   try {

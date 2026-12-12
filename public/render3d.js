@@ -38,7 +38,7 @@ const HGY = 0, FLOOR_Y = -2.2, EDGE_H = 0.35; // hologram height, floor of the t
 const SA = (27 * Math.PI) / 180, TANS = Math.tan(SA), CSA = Math.cos(SA), SSA = Math.sin(SA); // fall of the outer rim (the slope)
 const RI = 11.0, RF = RI + 0.2, RO = RI / 0.88; // proportions after Ben: trough 0.88 R, frame ring 0.06 R wide all around (R = RO), the flat part first, then a very flat bevel
 const SB = (4 * Math.PI) / 180, TANB = Math.tan(SB); // bevel of the ring (a few degrees only)
-const TW = 9.1, TH = 5.25, TSC = 0.16, TL = TH * TSC, IS = 0.15, FQ = 0.16; // table of 5 m = 12.5 units: screen 0.14 R wide and 0.08 R tall (about 35 x 20 cm), keys below it; FQ scales the frame details // screen size at scale 1, scale on the table, length of the screen down the slope
+const TW = 9.1, TH = 5.25, TSC = 0.205, TL = TH * TSC, IS = 0.192, FQ = 0.205; // table of 5 m = 12.5 units: screen 0.14 R wide and 0.08 R tall (about 35 x 20 cm), keys below it; FQ scales the frame details // screen size at scale 1, scale on the table, length of the screen down the slope
 const S_SCR = 2 * FQ * 0.4, S_STR0 = S_SCR + TL + 0.5 * FQ * 1.2, S_STR1 = S_STR0 + PANEL_D * IS, LS = S_STR1 + 0.45 * FQ * 1.2; // positions along the slope: screen, instrument panel, end of the slope
 const PW = (PANEL_W * IS) / 2 + 0.55 * FQ * 1.2; // half width of the podium at a seat (only the seats bulge out of the narrow ring)
 const HL = H / 2 / Q, BACK = (BASE_DEPTH - 30) / Q; // BACK: back line of a base
@@ -581,13 +581,28 @@ export function createRenderer(cv) {
     TG.updateMatrixWorld(true);
     const asp = camera.aspect, deg = Math.PI / 180, nar = Math.max(1, 1.78 / asp); // narrower windows: further away and steeper, the podium stays in the picture
     const tp = TG.localToWorld(V3(0, 0, S_SCR + TL / 2)); // centre of the own tablet screen
-    const D = 8.2 * Math.pow(nar, 0.9), el = (23 + Math.max(0, 1.78 - asp) * 10) * deg; // distance eye - tablet, elevation of the eye above the tablet
-    const ndcT = -0.42 - Math.min(0.22, (nar - 1) * 0.3), tl = el - Math.atan(-ndcT * Math.tan((FOV * deg) / 2)); // downward tilt of the view: the tablet sits in the lower third
-    camPos.set(tp.x, tp.y + D * Math.sin(el), tp.z + D * Math.cos(el));
-    camTgt.set(camPos.x, camPos.y - 30 * Math.sin(tl), camPos.z - 30 * Math.cos(tl));
-    camera.position.copy(camPos); camera.lookAt(camTgt); camera.updateMatrixWorld(true);
+    let D = 9.6 * Math.pow(nar, 0.9), el = (28 + Math.max(0, 1.78 - asp) * 10) * deg; // distance eye - tablet, elevation of the eye above the tablet
+    const ndcT = -0.52 - Math.min(0.22, (nar - 1) * 0.3), dn = Math.atan(-ndcT * Math.tan((FOV * deg) / 2)); // the tablet sits in the lower third
+    const corners = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => V3(sx * HX * K * 0.99, HGY + 0.7, sz * H * WS * K / 2))); // the four corners of the field incl. the height of the bases
+    const setCam = () => {
+      const tl = el - dn; // downward tilt of the view
+      camPos.set(tp.x, tp.y + D * Math.sin(el), tp.z + D * Math.cos(el));
+      camTgt.set(camPos.x, camPos.y - 30 * Math.sin(tl), camPos.z - 30 * Math.cos(tl));
+      camera.position.copy(camPos); camera.lookAt(camTgt); camera.updateMatrixWorld(true);
+    };
+    setCam();
+    for (let it = 0; it < 80; it++) { // the whole field must lie in the picture at rest (2 % margin): move away and up until all four corners fit
+      if (corners.every((c) => { _p.copy(c).project(camera); return Math.abs(_p.x) <= 0.98 && _p.y <= 0.98 && _p.y >= -0.98; })) break;
+      D *= 1.025; el = Math.min(el + 0.25 * deg, 62 * deg); setCam();
+    }
     const px = (w) => { const v = w.clone().project(camera), r = cv.getBoundingClientRect(); return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height]; };
     const l = px(slopeW(-TW * TSC / 2, 0, S_SCR + TL / 2)), rg = px(slopeW(TW * TSC / 2, 0, S_SCR + TL / 2));
+    { // resting rectangle of the control area (tablet + keys + money, plus a margin) in client px and the lens target of the hover glide
+      const q = [-1, 1].flatMap((sx) => [S_SCR - 0.1, S_STR1 + 0.1].map((zs) => px(slopeW(sx * Math.max(PANEL_W * IS / 2, TW * TSC / 2), 0.05, zs)))), M = 50, r = cv.getBoundingClientRect();
+      const L0 = Math.min(...q.map((p) => p[0])) - M, R0 = Math.max(...q.map((p) => p[0])) + M, T0 = Math.min(...q.map((p) => p[1])) - M, B0 = Math.max(...q.map((p) => p[1])) + M;
+      look.rest = { L: L0, R: R0, T: T0, B: B0, nx: (((L0 + R0) / 2 - r.left) / r.width) * 2 - 1, ny: (((T0 + B0) / 2 - r.top) / r.height) * 2 - 1 };
+      look.zh = Math.max(1.05, Math.min(2.2, 500 * (r.width / 1600) / Math.max(1, rg[0] - l[0]))); // the same section every time: the tablet about 500 px wide at 1600 px window width
+    }
     return rg[0] - l[0]; // tablet width on screen in px
   }
   function fitFlat() { // narrow or tall windows: the tablet sits in the page below the picture; fit field and the far part of the table into the space above it
@@ -610,17 +625,32 @@ export function createRenderer(cv) {
     camTgt.copy(tgt); camPos.set(tgt.x, tgt.y + d * se, tgt.z + d * ce);
   }
   // head look: the camera turns a few degrees towards the mouse (position stays, like a player turning the head)
-  const look = { mx: 0, my: 0, x: 0, y: 0, on: !(typeof localStorage !== 'undefined' && localStorage.getItem('wf_look') === '0') };
+  const look = { mx: 0, my: 0, x: 0, y: 0, t: 0, wT: 0, rest: null, zh: 1.2, px: 0, py: 0, down: false, fz: false, until: 0, on: !(typeof localStorage !== 'undefined' && localStorage.getItem('wf_look') === '0') };
   let lx = 0, ly = 0;
+  function hoverW(cx, cy, onDom) { // 1 on the control area (tablet, keys, money), falling off to 0 over 120 px outside of a generous rectangle around it; measured in the UNZOOMED resting view, so the weight never depends on the current zoom
+    const q = look.rest; if (!q || mode !== 'wide') return 0;
+    if (onDom) return 1;
+    const d = Math.hypot(Math.max(q.L - cx, 0, cx - q.R), Math.max(q.T - cy, 0, cy - q.B)), t = Math.max(0, 1 - d / 120);
+    return t * t * (3 - 2 * t);
+  }
+  const onTab = (e) => !!(e.target && e.target.closest && e.target.closest('#tablet'));
+  window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') return; look.down = true; const w = hoverW(e.clientX, e.clientY, onTab(e)); look.fz = w > 0.05; if (!look.fz) look.wT = 0; }, true); // pressed on the control area: the view holds still (the click lands where it was aimed); pressed elsewhere (turning, moving the field): the glide goes back
+  const release = (e) => { if (e.pointerType === 'touch') return; if (look.down && look.fz) look.until = performance.now() + 450; look.down = false; };
+  window.addEventListener('pointerup', release, true); window.addEventListener('pointercancel', release, true);
+  window.addEventListener('blur', () => { look.down = false; });
   window.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
+    if (look.down && !e.buttons) look.down = false; // a release outside the window was never seen
     const nx = (e.clientX / Math.max(1, innerWidth)) * 2 - 1, ny = (e.clientY / Math.max(1, innerHeight)) * 2 - 1;
+    if (!look.down) look.wT = hoverW(e.clientX, e.clientY, onTab(e));
+    if (look.down || performance.now() < look.until) { lx = nx; ly = ny; return; }
     if (e.buttons & 3) { lx = nx; ly = ny; return; } // left or right button held (turning or moving the hologram): the view stays locked
-    if (e.target.closest && e.target.closest('#tablet')) { // over the tablet the view is stiffer: only a quarter of the movement counts
+    if (onTab(e)) { // over the tablet the view is stiffer: only a quarter of the movement counts
       look.mx = Math.max(-1, Math.min(1, look.mx + (nx - lx) * 0.25)); look.my = Math.max(-1, Math.min(1, look.my + (ny - ly) * 0.25));
     } else { look.mx = nx; look.my = ny; }
     lx = nx; ly = ny;
   });
+  document.documentElement.addEventListener('mouseleave', () => { look.wT = 0; });
   function place() {
     HG.rotation.y = SEATYAW - cam.yaw; HG.scale.setScalar(K);
     HG.updateMatrixWorld(true);
@@ -636,12 +666,22 @@ export function createRenderer(cv) {
     const ez = (f) => 1 - Math.pow(1 - f, fdt * 60); // frame-rate independent easing: a slow frame rate must not stall the camera
     cam.zs += (cam.zoom - cam.zs) * ez(0.1); if (Math.abs(cam.zoom - cam.zs) < 0.0005) cam.zs = cam.zoom; // soft zoom
     aim.x += (aim.tx - aim.x) * ez(0.1); aim.y += (aim.ty - aim.y) * ez(0.1);
-    look.x += ((on ? look.mx : 0) - look.x) * ez(0.08); look.y += ((on ? look.my : 0) - look.y) * ez(0.08);
-    const zE = cam.zs, lk = 1 / zE; // the head look is calmer while zoomed in
-    const fvNH = FOV * (1 - look.y * 0.07 * lk);
+    const frozen = (look.down && look.fz) || tNow < look.until; // pressed on the control area: nothing of the glide moves
+    if (!frozen) {
+      look.t += ((mode === 'wide' ? look.wT : 0) - look.t) * ez(0.07); // soft glide in and back
+      look.x += ((on ? look.mx : 0) - look.x) * ez(0.08); look.y += ((on ? look.my : 0) - look.y) * ez(0.08);
+    }
+    const t = look.t < 0.001 ? 0 : look.t, hk = 1 - t;
+    const zE = Math.pow(cam.zs, 1 - t) * Math.pow(look.zh, t), lk = 1 / zE; // absolute target: the lens goes to a fixed zoom whatever the player has zoomed (mix by weight)
+    const fvNH = FOV * (1 - look.y * 0.07 * lk * hk);
+    let ax = aim.x * (1 - t), ay = aim.y * (1 - t);
+    if (t > 0 && look.rest) { // fixed target: turn so that the control area sits in the lower middle of the picture
+      const th = Math.tan((FOV * Math.PI) / 360), asp = camera.aspect, tgtDown = 0.2;
+      ax += (look.rest.nx * th * asp - 0) * t; ay += (look.rest.ny * th - tgtDown * th / zE) * t; // (rest.ny is down-positive in client space)
+    }
     { // turn the head: the pivot lies a little in front of the eyes (looking up lifts the head over the tablet, the tablet sinks); the tablet is much nearer than the big far table, so it moves against it
-            const neck = camera.position.clone().sub(camTgt).multiplyScalar(0.88).add(camTgt), rt = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
-      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -look.x * 0.05 * lk - aim.x).multiply(new THREE.Quaternion().setFromAxisAngle(rt, -look.y * 0.05 * lk - aim.y)); // right/up = look right/up
+      const neck = camera.position.clone().sub(camTgt).multiplyScalar(0.88).add(camTgt), rt = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -look.x * 0.05 * lk * hk - ax).multiply(new THREE.Quaternion().setFromAxisAngle(rt, -look.y * 0.05 * lk * hk - ay)); // right/up = look right/up
       camera.position.sub(neck).applyQuaternion(q).add(neck); camera.quaternion.premultiply(q);
     }
     const fv = ((2 * Math.atan(Math.tan((fvNH * Math.PI) / 360) / zE)) * 180) / Math.PI; // looking down: closer (tablet bigger), looking up: wider; the lens zoom narrows the field of view
