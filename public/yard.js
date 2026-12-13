@@ -22,7 +22,7 @@ export function yardbar(ctx) {
   const t = yardText(ctx.lang), n = ctx.workers || 0, full = n >= RT.maxWorkers, cost = workerPrice(n);
   const off = !ctx.live || full || ctx.money < cost;
   const why = !ctx.live ? t.off : full ? t.full : ctx.money < cost ? t.need : t.hire(num(RT.workerPay, ctx.lang));
-  const worker = `<button type="button" class="hb-card${off ? ' hb-off' : ''}${n ? ' hb-on' : ''}" data-build="worker" aria-disabled="${off}" title="${esc(`${t.worker} · ${num(cost, ctx.lang)} $ · ${why}`)}">` +
+  const worker = `<button type="button" class="hb-card${off ? ' hb-off' : ''}${n ? ' hb-on' : ''}" data-build="worker" aria-disabled="${off}" aria-label="${esc(`${t.worker} · ${num(cost, ctx.lang)} $ · ${why}`)}">` +
     `<span class="hb-img">${icon('worker', { size: 26 })}</span><span class="hb-name">${esc(t.worker)}</span><span class="hb-price">${full ? '✓' : num(cost, ctx.lang)}</span>${n ? `<b class="hb-count">${n}</b>` : ''}</button>`;
   return `<div class="hb-tick"><span class="hb-tl">${esc(t.title)}</span></div><div class="hb-cards" role="group" aria-label="${esc(t.title)}">${worker}${yardCards(ctx)}</div>`;
 }
@@ -34,7 +34,7 @@ export function yardCards(ctx) {
     const has = built(ctx, key), off = !ctx.live || (!has && ctx.money < price(key));
     const under = has ? (key === 'oil' ? t.level(ctx.oilLv) : '✓') : num(price(key), ctx.lang);
     const why = !ctx.live ? t.off : has ? t.open : ctx.money < price(key) ? t.need : t.build;
-    return `<button type="button" class="hb-card${off ? ' hb-off' : ''}${has ? ' hb-on' : ''}" data-build="${key}" aria-disabled="${off}" title="${esc(`${t[key]} · ${under} · ${why}`)}">` +
+    return `<button type="button" class="hb-card${off ? ' hb-off' : ''}${has ? ' hb-on' : ''}" data-build="${key}" aria-disabled="${off}" aria-label="${esc(`${t[key]} · ${under} · ${why}`)}">` +
       `<span class="hb-img">${icon(ICONS[key], { size: 26 })}</span><span class="hb-name">${esc(t[key])}</span><span class="hb-price">${under}</span></button>`;
   }).join('');
 }
