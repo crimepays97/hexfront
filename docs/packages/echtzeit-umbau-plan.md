@@ -1,0 +1,73 @@
+# Echtzeit-Umbau — Plan
+
+Stand: 13.12.2026, Entwurf. Auftrag von Ben (Chat), Entscheidungen Ben am selben Tag. Gebaut wird direkt auf `main` (Ben, 13.12.2026), Push nur auf Bens Wort.
+
+## 1. Problem · Intent · Goal
+
+- **Problem:** Hexfront läuft in Runden mit getrennten Phasen (aufstellen, kämpfen). Soldaten entstehen erst als Rekrut, Waffen müssen gekauft und verteilt werden, Fahrzeuge werden bemannt und platziert. Das ist viel Verwaltung vor jedem Kampf.
+- **Intent:** Das Spiel soll in Echtzeit laufen. Der Spieler kauft fertige Einheiten mit einem Klick und sieht sofort, wie sie kämpfen.
+- **Goal (prüfbar):** Zwei Spieler spielen ohne Runden und ohne Phasen gegeneinander. Alle 20 Sekunden ein Tick: Die vorgemerkten Einheiten erscheinen an der eigenen Kaserne und laufen Richtung Gegner. Die erste Einheit im Gegnergelände entscheidet das Spiel.
+
+## 2. Entscheidungen von Ben (13.12.2026)
+
+1. **Zeit:** Echtzeit. Ein Tick alle **20 Sekunden** (Wert wird eine Konstante, später änderbar).
+2. **Einheiten:** Nur noch fertige Einheiten, keine Rekruten, keine Waffenproduktion, kein Bemannen, kein Platzieren. Preise bleiben **wie heute**.
+3. **Einheitenleiste unten**, Minecraft-artig, Karten nebeneinander. Ein Klick auf eine Karte erhöht deren Zähler (1, 2, 3 …). Bei jedem Tick entstehen an der Kaserne so viele Einheiten, wie der Zähler zeigt. **Der Zähler wird nicht zurückgesetzt**, er summiert sich.
+4. **Kaserne** steht hinten, möglichst in der Mitte (Annahme in Abschnitt 4). Die Einheiten laufen zur Mitte, treffen den Gegner, kämpfen und rücken vor, bis sie auf Gegner treffen.
+5. **Spielfeld** dreimal so lang, gleiche Breite.
+6. **Geld:** stetig pro Sekunde. Die Geldanzeige bleibt, die kleine Anzeige zeigt Einkommen pro Sekunde.
+7. **Mitte halten:** Wer mehr eigene Einheiten auf der Gegnerhälfte hat als der Gegner auf der eigenen, bekommt **+10 % Einkommen**.
+8. **Sieg:** Die erste Einheit, die ins Gelände des Gegners läuft, gewinnt das Spiel sofort.
+9. **Umfang:** Alle beweglichen Einheiten kommen als Karten (Schütze, Raketenwerfer, Panzer, Hubschrauber, Flugabwehr, Minigun-Panzer, Artillerie-Fahrzeug, soweit beweglich). **Befestigungen** (z. B. Artillerie) bekommen ein **zweites Menü im gleichen Stil rechts neben der Leiste**.
+
+## 3. Was wegfällt, was bleibt
+
+| Wegfall | Grund |
+|---|---|
+| Runden, Phasen `dep`/`bat`, Zeitlimit je Phase, Rundenwertung, Basisschaden | Echtzeit, Sieg durch erste Einheit |
+| Rekruten, Waffenlager, `weapons`, `arm`, `armAll`, `man`, Parkplatz, Hof, Stellplatz | Einheiten kommen fertig |
+| Reiter KAUFEN, AUSRÜSTEN (`tab-buy.js`, `tab-equip.js`), Platzier-Streifen, Platzieren per Klick | ersetzt durch die Leiste |
+| Fabrik, Arbeiter, Wirtschaftsgebäude, Reiter WIRTSCHAFT | Einkommen ist jetzt pro Sekunde; Rückkehr im nächsten Schritt möglich |
+| Rückzug, Reparieren, Evakuieren | keine Verwaltung mehr |
+
+Bleibt: Simulation (`stepBattle`), Einheiten- und Waffenwerte, Preise, Hologramm-Feld und Kamera, Lobby, Bot (neu geschrieben), Farben.
+
+## 4. Annahmen, die ich setze (Ben kann sie ändern)
+
+- **A1 Kaserne:** je eine pro Spieler am eigenen Ende des Felds, **mittig in der Breite**. Einheiten erscheinen dort.
+- **A2 Geld bei Klick:** Der Preis wird beim Klick abgebucht. Rechtsklick auf die Karte nimmt eine Einheit zurück und erstattet. Nach dem Tick ist nichts mehr erstattbar.
+- **A3 Gegnergelände:** der Streifen am Ende des Felds in der Breite `NO_GO` (heute W/10). Betritt eine Einheit ihn, ist das Spiel aus.
+- **A4 Mitte halten:** gezählt wird nach **Einheitenanzahl** auf der jeweils gegnerischen Hälfte, nicht nach Wert.
+- **A5 Feld:** `W` 2400 → 7200 (Laufrichtung), `H` bleibt 1688. Die Kamera zeigt zuerst das ganze Feld.
+- **A6 Befestigungen:** werden per Klick auf die Karte am Zeiger platziert, nur auf der eigenen Hälfte, sofort (kein Tick), mit höchstens 5 gleichzeitig wie heute.
+- **A7 Bot:** wird neu geschrieben: kauft in jedem Tick nach einfacher Regel Einheiten.
+
+## 5. Architektur (Server und Client)
+
+- Heute rechnet der Server einen Kampf nach der Aufstellung in einem Zug, die Browser spielen ihn aus Seed und Aufstellung nach. Die Simulation ist deterministisch (`dsin`, `datan2`, `mulberry32`).
+- **Neu:** Der Server (Durable Object `game-room.ts`) hält eine laufende Schlacht und rückt sie mit der Zeit vor (`stepBattle`, fester Schritt `DT`). Er rechnet bei jedem Ereignis und bei einem Alarm alle 250 ms bis zur aktuellen Zeit nach. Er schickt den Browsern **Ereignisse** (Spawn bei Tick N, Befestigung gesetzt, Kauf), die Browser rechnen mit derselben Simulation lokal mit und bekommen alle paar Sekunden einen Abgleich (Zustand oder Prüfsumme).
+- Offen für die Technik: Wie oft Abgleich, ob Teilzustand statt Prüfsumme. Das entscheide ich nach einem Messlauf (CPU der Simulation bei ca. 200 Einheiten).
+
+## 6. Pakete
+
+| Nr. | Paket | Ergebnis |
+|---|---|---|
+| E1 | Regeln und Simulation | Neues Spielmodell in `rules.ts`/`sim.js`: Tick, Spawn, Einkommen pro Sekunde, Mitte-Bonus, Sieg, Feld 7200 lang. Tests dafür. Kein Browser. |
+| E2 | Server | `game-room.ts` rückt die Schlacht vor, sendet Ereignisse, Alarm; Test mit zwei Verbindungen. |
+| E3 | Client Grundgerüst | Einheitenleiste unten, Zähler, Tick-Anzeige, Geldanzeige und Einkommen pro Sekunde, Hologramm mit langem Feld. Alte Reiter und Platzieren entfernen. |
+| E4 | Befestigungen | Zweites Menü rechts, Platzieren auf dem Feld. |
+| E5 | Bot | Neuer Bot für den Echtzeit-Modus. |
+| E6 | Aufräumen und Abnahme | Tote Module, Tests und Hilfetexte weg, Layout-Prüfung für die neue Leiste, e2e neu, `CLAUDE.md`. |
+
+Jedes Paket: Zieldefinition, Bau, Tests, Screenshot, Commit, Stand hier nachführen.
+
+## 7. Stand
+
+(noch nichts gebaut)
+
+## Definition of Done
+
+- [ ] `npx vitest run` grün
+- [ ] Zwei Browser spielen ein ganzes Spiel (Kauf, Tick, Spawn, Kampf, Sieg) im e2e
+- [ ] Layout-Prüfung 0 Treffer an den vier Fenstergrößen für die neue Leiste
+- [ ] `CLAUDE.md` nachgeführt
