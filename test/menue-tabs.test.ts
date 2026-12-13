@@ -45,10 +45,10 @@ describe("menu tabs (M7, M8, M9)", () => {
     expect(strike).toContain("12 × 300");
     expect(strike).toContain("Radius 130");
   });
-  it("TECHNIK: parking chip carries the name, open crew says 'besetzen' (M7)", () => {
+  it("TECHNIK: parking chip carries the name, open crew says 'bemannen' (M7)", () => {
     const h = techTab(ctx({ base: [{ t: "mg", at: "base", id: 5, hp: 1 }] }));
     expect(h).toContain("tt-pn");
-    expect(h).toContain("besetzen");
+    expect(h).toContain("bemannen");
     expect(h).toContain("Rekruten");
   });
   it("FORSCHUNG: real values and both prices (M8)", () => {

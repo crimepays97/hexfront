@@ -56,3 +56,30 @@
 #tablet.flat .tt{grid-template-columns:minmax(0,1fr);row-gap:4px}
 #tablet.flat .tt-main{width:auto}
 #tablet.flat .tt-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+/* menu plan U7: three sections one below the other: seven vehicle cards in one row, motor pool over the full width, support */
+.tt{display:flex;flex-direction:column;gap:3px;align-items:stretch}
+.tt-sec{display:flex;align-items:baseline;gap:8px;min-height:18px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--k-dim);white-space:nowrap}
+.tt-sec small{font-size:12px;font-weight:400;letter-spacing:0;text-transform:none}
+.tt .tt-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.tt .tt-grid .kcard{height:104px;min-width:0}
+.tt-pk-row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:28px}
+.tt-sup{display:grid;grid-template-columns:92px 92px;gap:4px;align-items:start}
+.tt-sup .kcard{height:96px}
+#tablet.flat .tt{display:flex}
+#tablet.flat .tt-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tt-sec{min-height:16px;line-height:16px}
+.tt .tt-grid .kcard{height:94px}
+.tt-pk-row{min-height:28px}
+.tt-sup .kcard{height:84px}
+/* support as one horizontal strip (strike and target), vehicle cards get their full height back */
+.tt .tt-grid .kcard{height:104px}
+.tt-sup{display:flex;gap:6px;align-items:stretch}
+.tt-sup .kcard{display:flex;flex-direction:row;align-items:center;gap:8px;width:auto;height:34px;min-height:34px;padding:0 8px;text-align:left}
+.tt-sup .kcard>*{flex:none;margin:0;width:auto}
+.tt-sup .k-top{display:inline-flex;align-items:center;gap:4px}
+.tt-sup .k-img svg{width:20px;height:20px}
+.tt-sup .k-price{display:inline-flex;align-items:center;gap:3px}
+.tt-sup .k-stats{display:inline-flex;flex-direction:row;gap:10px;margin:0}
+.tt-sup .k-stats .k-bar{white-space:nowrap}
+.tt-sup .tt-sub,.tt-sup .k-sub{display:inline-flex;align-items:center;gap:3px;height:auto}

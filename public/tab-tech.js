@@ -31,8 +31,8 @@ const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 
 // Neue Kurztexte (Konzept 3.11); bis A sie in die TEXT-Tabellen hebt, hier lokal. zh = en.
 const T = {
-  de: { dmg: 'Schaden', hp: 'Leben', range: 'Reichweite', speed: 'Tempo', fixed: 'fest', aimNew: 'Ziel setzen', aimMove: 'Ziel ändern', short: (n) => `fehlt ${n}`, park: 'Parkplatz', empty: 'leer', ready: 'bereit', bought: 'gekauft', place: 'Aufs Feld', crewMiss: (n) => `${n} ${n === 1 ? 'Rekrut fehlt' : 'Rekruten fehlen'}`, crewMissS: (n) => `${n} Rekr. ${n === 1 ? 'fehlt' : 'fehlen'}`, crewFree: 'Soldaten ohne Waffe im Hof = mögliche Besatzung', aimOpen: 'kein Ziel', aimSet: 'Ziel steht', noCrew: 'Besatzung fehlt', total: 'Gesamtpreis', vehicles: 'Fahrzeuge', bombs: 'Bomben × Schaden', radius: 'Radius', man: 'besetzen', recruits: 'Rekruten frei', vehTitle: 'Fahrzeuge insgesamt (Parkplatz + Feld), höchstens 20', hpL: 'Leben' },
-  en: { dmg: 'Damage', hp: 'HP', range: 'Range', speed: 'Speed', fixed: 'fix', aimNew: 'Set target', aimMove: 'Move target', short: (n) => `short ${n}`, park: 'Parking', empty: 'empty', ready: 'ready', bought: 'bought', place: 'Deploy', crewMiss: (n) => `${n} ${n === 1 ? 'recruit missing' : 'recruits missing'}`, crewMissS: (n) => `need ${n} recr.`, crewFree: 'Unarmed soldiers in the yard = possible crew', aimOpen: 'no target', aimSet: 'target set', noCrew: 'Crew missing', total: 'Total price', vehicles: 'Vehicles', bombs: 'Bombs × damage', radius: 'Radius', man: 'man', recruits: 'Recruits free', vehTitle: 'All vehicles (parking + field), max 20', hpL: 'HP' },
+  de: { dmg: 'Schaden', hp: 'Leben', range: 'Reichweite', speed: 'Tempo', fixed: 'fest', aimNew: 'Ziel setzen', aimMove: 'Ziel ändern', short: (n) => `fehlt ${n}`, park: 'Stellplätze', empty: 'leer', ready: 'bereit', bought: 'gekauft', place: 'Aufs Feld', crewMiss: (n) => `${n} ${n === 1 ? 'Rekrut fehlt' : 'Rekruten fehlen'}`, crewMissS: (n) => `${n} Rekr. ${n === 1 ? 'fehlt' : 'fehlen'}`, crewFree: 'Soldaten ohne Waffe im Hof = mögliche Besatzung', aimOpen: 'kein Ziel', aimSet: 'Ziel steht', noCrew: 'Besatzung fehlt', total: 'Gesamtpreis', vehicles: 'Fahrzeuge', bombs: 'Bomben × Schaden', radius: 'Radius', man: 'bemannen', sec1: '1 · KAUFEN', sec1h: 'Besatzung kommt aus freien Rekruten', sec2: '2 · STELLPLÄTZE → bemannen, aufs Feld', sec3: '3 · UNTERSTÜTZUNG', emptyBuy: 'leer – oben kaufen', recruits: 'Rekruten frei', vehTitle: 'Fahrzeuge insgesamt (Stellplatz + Feld), höchstens 20', hpL: 'Leben' },
+  en: { dmg: 'Damage', hp: 'HP', range: 'Range', speed: 'Speed', fixed: 'fix', aimNew: 'Set target', aimMove: 'Move target', short: (n) => `short ${n}`, park: 'Motor pool', empty: 'empty', ready: 'ready', bought: 'bought', place: 'Deploy', crewMiss: (n) => `${n} ${n === 1 ? 'recruit missing' : 'recruits missing'}`, crewMissS: (n) => `need ${n} recr.`, crewFree: 'Unarmed soldiers in the yard = possible crew', aimOpen: 'no target', aimSet: 'target set', noCrew: 'Crew missing', total: 'Total price', vehicles: 'Vehicles', bombs: 'Bombs × damage', radius: 'Radius', man: 'crew', sec1: '1 · BUY', sec1h: 'crew comes from free recruits', sec2: '2 · MOTOR POOL → crew, deploy', sec3: '3 · SUPPORT', emptyBuy: 'empty – buy above', recruits: 'Recruits free', vehTitle: 'All vehicles (motor pool + field), max 20', hpL: 'HP' },
 };
 // Kurznamen gegen Abschneiden (Karte 92 px); nur wo der volle Name nicht passt.
 const SHORT = { de: { mini: 'Minigun', dro: 'Hubschr.', pak: 'PaK' }, en: { mini: 'Minigun', flak: 'Anti-air', pak: 'Anti-tank' } };
@@ -126,11 +126,10 @@ export function techTab(c) {
   const chips = Object.keys(UNITS).filter((t) => t !== 'sol').map(parkChip).join('');
   const full = n >= MAX_VEHICLES;
 
-  const legend = [['damage', tx.dmg], ['heart', tx.hp], ['range', tx.range], ['speed', tx.speed]].map(([i, l]) => `<span>${icon(i, { size: 12 })}${esc(l)}</span>`).join('');
-  const cards = Object.keys(UNITS).filter((t) => t !== 'sol').map(vehicleCard).join('') + strikeCard + aimCard;
+  const vcards = Object.keys(UNITS).filter((t) => t !== 'sol').map(vehicleCard).join('');
+  const sec = (txt, hint = '') => `<div class="tt-sec"><span>${esc(txt)}</span>${hint ? `<small>${esc(hint)}</small>` : ''}</div>`;
   return `<div class="tt">` +
-    `<div class="tt-main"><div class="tt-leg">${legend}</div><div class="tt-grid">${cards}</div></div>` +
-    `<div class="tt-park"><div class="k-head tt-ph"><span>${esc(tx.vehicles)}</span></div>` +
-    `<div class="k-head tt-pk-h"><span>${esc(tx.park)}</span></div>` +
-    (chips || `<span class="tt-none">${esc(tx.empty)}</span>`) + `</div></div>`;
+    sec(tx.sec1, tx.sec1h) + `<div class="tt-grid">${vcards}</div>` +
+    sec(tx.sec2) + `<div class="tt-pk-row">${chips || `<span class="tt-none">${esc(tx.emptyBuy)}</span>`}</div>` +
+    sec(tx.sec3) + `<div class="tt-sup">${strikeCard}${aimCard}</div></div>`;
 }
