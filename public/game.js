@@ -21,11 +21,13 @@ import{createMusic}from'./music.js';
 
 const I18N={
 de:{title:'Hexfront',helpBtn:'Hilfe',
-help:'Klick auf eine Karte unten: Einheit bestellen (Preis sofort abgebucht), Rechtsklick nimmt eine zurück. Alle 20 Sekunden erscheinen die bestellten Einheiten an der Kaserne und laufen von selbst los. Befestigungen: Karte anklicken, dann auf die eigene Hälfte klicken (höchstens 5). Wer mit einer Einheit das Gelände des Gegners betritt, gewinnt. Wer die Mitte hält, bekommt 10 % mehr Einkommen. Fahr- und Flugzeuge verbrauchen Öl: Bohrturm im Baumenü rechts bauen, per Klick ausbauen oder Öl verkaufen. Der Pfeil am eigenen Ende legt fest, wo die nächste Welle herauskommt (ziehen).',
+help:'Klick auf eine Karte unten: Einheit bestellen (Preis sofort abgebucht), Rechtsklick nimmt eine zurück. Alle 20 Sekunden erscheinen die bestellten Einheiten an der Kaserne und laufen von selbst los. Befestigungen: Karte anklicken, dann auf die eigene Hälfte klicken (höchstens 5). Wer mit einer Bodeneinheit das Gelände des Gegners betritt, gewinnt. Nach 12 Minuten entscheidet: mehr Einheiten auf der Gegnerhälfte. Wer die Mitte hält, bekommt 10 % mehr Einkommen. Fahr- und Flugzeuge verbrauchen Öl: Bohrturm im Baumenü rechts bauen, per Klick ausbauen oder Öl verkaufen. Der Pfeil am eigenen Ende legt fest, wo die nächste Welle herauskommt (ziehen).',
+
 touch:'Kamera: ziehen = verschieben, Rechtsklick ziehen oder zwei Finger = drehen, Mausrad = zoomen, W A S D / Q E.',
 money:'Nicht genug Geld.',built:'Schon gebaut.',oil:'Nicht genug Öl.',dry:'Öl leer: Fahrzeuge stehen, Helikopter stürzen ab!',limit:'Höchstens 80 Einheiten gleichzeitig.',forts:'Höchstens 5 Befestigungen.',half:'Nur auf der eigenen Hälfte, nicht zu nah an Mitte und Rand.',bad:'Das geht nicht.',over:'Das Spiel ist vorbei.',spect:'Du schaust nur zu.',disc:'Verbindung verloren …',copied:'Link kopiert.',searching:'Suche Gegner …',inv:'Link zum Einladen',bWon:'Sieg!',bLost:'Niederlage',bStart:'Los!'},
 en:{title:'Hexfront',helpBtn:'Help',
-help:'Click a card at the bottom to order a unit (the price is charged at once), right click takes one back. Every 20 seconds the ordered units appear at the barracks and start walking on their own. Emplacements: click a card, then click your own half (at most 5). Whoever steps onto the enemy ground with a unit wins. Whoever holds the middle earns 10 % more income. Vehicles and aircraft burn oil: build the oil tower in the menu on the right, click it to upgrade or sell oil. The arrow on your end line sets where the next wave comes out (drag it).',
+help:'Click a card at the bottom to order a unit (the price is charged at once), right click takes one back. Every 20 seconds the ordered units appear at the barracks and start walking on their own. Emplacements: click a card, then click your own half (at most 5). Whoever steps onto the enemy ground with a ground unit wins. After 12 minutes, more units on the enemy half decide. Whoever holds the middle earns 10 % more income. Vehicles and aircraft burn oil: build the oil tower in the menu on the right, click it to upgrade or sell oil. The arrow on your end line sets where the next wave comes out (drag it).',
+
 touch:'Camera: drag = move, right drag or two fingers = turn, wheel = zoom, W A S D / Q E.',
 money:'Not enough money.',built:'Already built.',oil:'Not enough oil.',dry:'Out of oil: vehicles stop, helicopters crash!',limit:'At most 80 units at once.',forts:'At most 5 emplacements.',half:'Only on your own half, not too close to the middle or the edge.',bad:'That is not possible.',over:'The game is over.',spect:'You are only watching.',disc:'Connection lost …',copied:'Link copied.',searching:'Looking for an opponent …',inv:'Link to invite',bWon:'Victory!',bLost:'Defeat',bStart:'Go!'}};
 const $=id=>document.getElementById(id);
@@ -105,12 +107,18 @@ const fctx=()=>{const b=B();return{lang:LANG,money:view().money,live:live(),fort
 // window of a built building (upgrade, sell oil)
 const YP=document.createElement('div');YP.id='yardwin';YP.hidden=true;($('hud')||document.body).appendChild(YP);
 function renderYard(){const c=fctx(),show=!!YW&&S.ph==='bat'&&SEAT!==null&&(YW==='oil'?c.oilLv>0:c.chip);YP.hidden=!show;if(!show){YP.dataset.h='';YP.innerHTML='';return}
-const h=yardWindow(c,YW);if(YP.dataset.h!==h){YP.innerHTML=h;YP.dataset.h=h}}
+const h=yardWindow(c,YW);if(YP.dataset.h!==h){morph(YP,h);YP.dataset.h=h}}
 function sendOrder(a){send({type:'action',action:a})}
 YP.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=yardWindowClick(fctx(),el.dataset.act);if(!a)return;au();if(a.type==='close')YW=null;else sendOrder(a);renderYard()});
 function yardCard(key){const a=yardClick(fctx(),key);if(!a)return;au();PLACING=null;if(a.type==='open')YW=YW===key?null:key;else sendOrder(a);renderBars()}
-function renderBars(){renderYard();const show=S.ph==='bat'&&SEAT!==null;HB.hidden=FB.hidden=!show;if(!show){HB.innerHTML=FB.innerHTML='';return}
-const a=hotbar(hctx()),c=fortbar(fctx());if(HB.dataset.h!==a){HB.innerHTML=a;HB.dataset.h=a}if(FB.dataset.h!==c){FB.innerHTML=c;FB.dataset.h=c}}
+function renderBars(){renderYard();cv.style.cursor=PLACING?'crosshair':'';const show=S.ph==='bat'&&SEAT!==null;HB.hidden=FB.hidden=!show;if(!show){HB.innerHTML=FB.innerHTML='';return}
+const a=hotbar(hctx()),c=fortbar(fctx());if(HB.dataset.h!==a){morph(HB,a);HB.dataset.h=a}if(FB.dataset.h!==c){morph(FB,c);FB.dataset.h=c}}
+// Updates the bars in place (attributes, text, added or removed nodes) instead of replacing them: a card under the mouse keeps its hover and its click.
+function morphNode(o,n){if(o.nodeType!==n.nodeType||o.nodeName!==n.nodeName)return o.replaceWith(n.cloneNode(true));
+if(o.nodeType===3){if(o.data!==n.data)o.data=n.data;return}
+for(const at of[...o.attributes])if(!n.hasAttribute(at.name))o.removeAttribute(at.name);for(const at of[...n.attributes])if(o.getAttribute(at.name)!==at.value)o.setAttribute(at.name,at.value);
+const oc=[...o.childNodes],nc=[...n.childNodes];for(let i=0;i<nc.length;i++){if(i<oc.length)morphNode(oc[i],nc[i]);else o.appendChild(nc[i].cloneNode(true))}for(let i=oc.length-1;i>=nc.length;i--)oc[i].remove()}
+function morph(el,html){const t=document.createElement('div');t.innerHTML=html;const oc=[...el.childNodes],nc=[...t.childNodes];for(let i=0;i<nc.length;i++){if(i<oc.length)morphNode(oc[i],nc[i]);else el.appendChild(nc[i])}for(let i=oc.length-1;i>=nc.length;i--)oc[i].remove()}
 HB.addEventListener('click',e=>{const a=hotbarClick(hctx(),e.target,false);if(a){au();order(a)}});
 HB.addEventListener('contextmenu',e=>{e.preventDefault();const a=hotbarClick(hctx(),e.target,true);if(a)order(a)});
 FB.addEventListener('click',e=>{const yb=e.target.closest('[data-build]');if(yb)return yardCard(yb.dataset.build);const a=fortbarClick(fctx(),e.target);if(!a)return;au();PLACING=PLACING===a.key?null:a.key;renderBars()});

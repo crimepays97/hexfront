@@ -36,22 +36,23 @@ try {
   for (const p of [a, b]) await until(p, () => document.querySelectorAll("#hotbar .hb-card").length === 7 && document.querySelectorAll("#fortbar .hb-card").length === 5);
   await a.click('#hotbar [data-card="ak"]');
   await a.click('#hotbar [data-card="ak"]');
-  await a.click('#hotbar [data-card="kol"]');
+  await a.click('#hotbar [data-card="pzf"]');
   await until(a, () => document.querySelector('#hotbar [data-card="ak"] .hb-count')?.textContent === "2");
   await a.click('#hotbar [data-card="ak"]', { button: "right" });
   await until(a, () => document.querySelector('#hotbar [data-card="ak"] .hb-count')?.textContent === "1");
   step("Klick auf Karte zaehlt hoch, Rechtsklick nimmt zurueck");
 
   // the order reaches the other browser through the log, and money was charged once
-  await until(b, () => { const q = window.hexfront.session.b.queue[0]; return q.ak === 1 && q.kol === 1; });
+  await until(b, () => { const q = window.hexfront.session.b.queue[0]; return q.ak === 1 && q.pzf === 1; });
   const q = await b.evaluate(() => window.hexfront.session.b.queue[0]);
   assert.equal(q.ak, 1);
-  assert.equal(q.kol, 1);
+  assert.equal(q.pzf, 1);
   const money = await a.evaluate(() => Math.round(window.hexfront.session.b.money[0] / 1000));
-  assert.ok(money > 1000 - 60 - 530 - 20 && money < 1000 - 60 - 530 + 60, "geld: " + money);
+  assert.ok(money >= 400 - 60 - 110 && money < 400 - 60 - 110 + 30, "geld: " + money);
   step("Bestellung kommt beim Gegner-Browser an, Geld einmal abgebucht (" + money + " tsd)");
 
-  // emplacement: card, then a click on the own half
+  // emplacement: card, then a click on the own half (needs 220k: wait for the income)
+  await until(a, () => window.hexfront.session.b.money[0] >= 225_000, null, 30_000);
   await a.click('#fortbar [data-card="mg"]');
   assert.equal(await a.evaluate(() => window.hexfront.fortKey), "mg");
   const sp = await a.evaluate(() => window.hexfront.screen(1500, 800));
@@ -63,8 +64,8 @@ try {
   step("MG-Nest per Karte und Klick auf die eigene Haelfte gesetzt, in beiden Browsern da");
 
   // the next tick: the ordered units appear at the barracks, the counter resets, both browsers show the same field
-  await until(a, () => window.hexfront.session.b.units.some((u) => u.t === "kol" && u.team === 0), null, 40_000);
-  await until(b, () => window.hexfront.session.b.units.some((u) => u.t === "kol" && u.team === 0), null, 15_000);
+  await until(a, () => window.hexfront.session.b.units.some((u) => u.w === "pzf" && u.team === 0), null, 40_000);
+  await until(b, () => window.hexfront.session.b.units.some((u) => u.w === "pzf" && u.team === 0), null, 15_000);
   const field = (p) => p.evaluate(() => { const s = window.hexfront.session.b; return { tick: s.tick, n: s.units.filter((u) => u.team === 0).length, q: s.queue[0] }; });
   const fa = await field(a), fb = await field(b);
   assert.equal(fa.n, fb.n);

@@ -11,19 +11,20 @@ export const RT = {
   inset: 120, // distance of a barracks from its end of the field
   tickSecs: 20,
   ticks: Math.round(20 / DT),
-  income: 25_000, // money per second, +bonus while holding the middle
+  income: 1_500, // money per second, +bonus while holding the middle
   bonus: 0.1,
-  start: 1_000_000,
+  start: 400_000,
   maxForts: 5,
   maxUnits: 80, // alive mobile units plus queued ones per team (keeps the simulation within its CPU budget)
   rowSize: 7, // soldiers and machines leave the barracks in rows of this many
+  timeLimit: 12 * 60 * 60, // ticks (12 minutes): a stand-off is decided on points (see rtStep)
   fortMargin: 200, // fixed emplacements keep this far away from the middle line and from the ends
   // oil: motorized units burn UNITS[t].fuel per second from spawn until they are destroyed
   oilStart: 200,
   oilRate: [0, 4, 7, 11, 16], // oil per second by level of the oil tower (0 = none built)
-  oilCost: [300_000, 200_000, 350_000, 500_000], // build, then the three upgrades
-  oilPrice: 500, // money for one oil sold
-  chipCost: 400_000, // chip factory (what it does comes later)
+  oilCost: [120_000, 80_000, 120_000, 160_000], // build, then the three upgrades
+  oilPrice: 40, // money for one oil sold
+  chipCost: 150_000, // chip factory (what it does comes later)
   sellLot: 100,
 };
 
@@ -204,6 +205,15 @@ export function rtStep(b, ev = []) {
     if (!mobile(u) || UNITS[u.t].air) continue;
     const d = u.team === 0 ? u.x - (RT.w - RT.zone) : RT.zone - u.x;
     if (d > depth[u.team]) depth[u.team] = d;
+  }
+  // time limit: more units on the enemy half wins, then more units alive, then team 0
+  if (depth[0] <= 0 && depth[1] <= 0 && b.tick >= RT.timeLimit) {
+    const on = [0, 0], all = [0, 0];
+    for (const u of b.units) if (mobile(u)) { all[u.team]++; if (u.team === 0 ? u.x > RT.w / 2 : u.x < RT.w / 2) on[u.team]++; }
+    b.winner = on[0] !== on[1] ? (on[0] > on[1] ? 0 : 1) : all[0] >= all[1] ? 0 : 1;
+    b.over = true;
+    ev.push({ k: "win", team: b.winner, time: true });
+    return;
   }
   if (depth[0] > 0 || depth[1] > 0) {
     b.winner = depth[0] >= depth[1] ? 0 : 1;
