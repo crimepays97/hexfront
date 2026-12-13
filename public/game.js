@@ -11,8 +11,8 @@ import{UNITS,W,H,DT,ART_FA,MAX_SECONDS,createBattle,stepBattle,runBattle,outcome
 import{TEXT,money,repairCost,unitInfo}from'./base.js';
 import{mountHolo,placeHolo}from'./unit-holo.js';
 import{moduleAt}from'./models3d.js';
-import{personalTab,personalDefaults,personalClick}from'./tab-personal.js';
-import{techTab}from'./tab-tech.js';
+import{buyTab,buyDefaults,buyClick}from'./tab-buy.js';
+import{equipTab,equipDefaults,equipClick}from'./tab-equip.js';
 import{buildTab,selectBuildCat}from'./tab-build.js';
 import{icon}from'./tablet-icons.js';
 import{shortMoney}from'./price.js';
@@ -56,12 +56,13 @@ I18N.de.help='Einheit wählen → in deine (blaue) Hälfte klicken. Eine Einheit
 I18N.en.help='Select a unit → click in your (blue) half. Click any unit to see its stats; you can sell your own there. Ctrl+Z / Ctrl+Y = undo / redo. The battle starts once you both click “Ready”. You only see the enemy’s new units in battle. Survivors stay.<br>Camera: drag with right mouse button = turn the hologram (or Q/E, arrow keys), left button = move the pivot point. You sit at a fixed place in front of the table.';
 for(const l of Object.keys(TEXT))Object.assign(I18N[l],TEXT[l],{u:TEXT[l].u});
 // four tabs by intent (tablet-konzept.md 3.2), short placement and error hints, chip titles
-Object.assign(I18N.de,{tPers:'SOLDATEN',tTech:'FAHRZEUGE',tBldg:'WIRTSCHAFT',half:'Falsche Hälfte.',zone:'Sperrzone: weiter hinten aufstellen.',structures:'Höchstens 5 Gebäude gleichzeitig im Feld.',near:'Zu nah an der Basis.',field:'Außerhalb des Felds.',overlap:'Zu nah an einer Einheit.',money:'Zu wenig Geld.',full:'Limit erreicht.',chRepair:'Alles reparieren',chRepW:'Reparieren',cmdAll:'ALLE EINHEITEN:',chRetW:'Rückzug bei',chRetOffW:'Rückzug aus',chRetreatOff:'Rückzug für alle: aus (Klick schaltet weiter)',chRetreat:x=>`Rückzug für alle bei ${x} Leben (Klick schaltet weiter)`,chRetreatMix:'Rückzug: Einheiten verschieden (Klick setzt für alle)'});
-Object.assign(I18N.en,{tPers:'SOLDIERS',tTech:'VEHICLES',tBldg:'ECONOMY',half:'Wrong half.',zone:'No-go zone: deploy further back.',structures:'At most 5 buildings on the field at once.',near:'Too close to the base.',field:'Outside the field.',overlap:'Too close to a unit.',money:'Not enough money.',full:'Limit reached.',chRepair:'Repair all',chRepW:'Repair',cmdAll:'ALL UNITS:',chRetW:'Retreat at',chRetOffW:'No retreat',chRetreatOff:'Retreat for all: off (click to cycle)',chRetreat:x=>`All retreat at ${x} HP (click to cycle)`,chRetreatMix:'Retreat: units differ (click sets all)'});
+Object.assign(I18N.de,{tPers:'KAUFEN',tTech:'AUSRÜSTEN',tNext:'hier geht es weiter',tBldg:'WIRTSCHAFT',half:'Falsche Hälfte.',zone:'Sperrzone: weiter hinten aufstellen.',structures:'Höchstens 5 Gebäude gleichzeitig im Feld.',near:'Zu nah an der Basis.',field:'Außerhalb des Felds.',overlap:'Zu nah an einer Einheit.',money:'Zu wenig Geld.',full:'Limit erreicht.',chRepair:'Alles reparieren',chRepW:'Reparieren',cmdAll:'ALLE EINHEITEN:',chRetW:'Rückzug bei',chRetOffW:'Rückzug aus',chRetreatOff:'Rückzug für alle: aus (Klick schaltet weiter)',chRetreat:x=>`Rückzug für alle bei ${x} Leben (Klick schaltet weiter)`,chRetreatMix:'Rückzug: Einheiten verschieden (Klick setzt für alle)'});
+Object.assign(I18N.en,{tPers:'BUY',tTech:'DEPLOY',tNext:'next step here',tBldg:'ECONOMY',half:'Wrong half.',zone:'No-go zone: deploy further back.',structures:'At most 5 buildings on the field at once.',near:'Too close to the base.',field:'Outside the field.',overlap:'Too close to a unit.',money:'Not enough money.',full:'Limit reached.',chRepair:'Repair all',chRepW:'Repair',cmdAll:'ALL UNITS:',chRetW:'Retreat at',chRetOffW:'No retreat',chRetreatOff:'Retreat for all: off (click to cycle)',chRetreat:x=>`All retreat at ${x} HP (click to cycle)`,chRetreatMix:'Retreat: units differ (click sets all)'});
 Object.assign(I18N.de,{plOwn:'Ins eigene Feld klicken',plEnemy:'In die gegnerische Hälfte klicken',plBack:n=>'Alle '+n+' in die Basis',plBackT:'Markierte Einheiten vom Feld zurückholen',grp:n=>n+(n===1?' Einheit':' Einheiten'),grpRetreat:'Zurückziehen',grpEvac:'Evakuieren',plCancel:'Abbrechen',plOne:n=>`${n} platzieren · Rechtsklick beendet`,plMove:n=>`${n} umsetzen · Rechtsklick bricht ab`,plBuy:n=>`${n}: Klick kauft nach · Rechtsklick beendet`,plQueue:(i,n,u)=>`${i}/${n} ${u} · Rechtsklick bricht ab`});
 Object.assign(I18N.en,{plOwn:'Click in your own half',plEnemy:'Click in the enemy half',plBack:n=>'All '+n+' to base',plBackT:'Bring the selected units back from the field',grp:n=>n+(n===1?' unit':' units'),grpRetreat:'Retreat',grpEvac:'Evacuate',plCancel:'Cancel',plOne:n=>`Place ${n} · right click ends`,plMove:n=>`Move ${n} · right click cancels`,plBuy:n=>`${n}: click buys another · right click ends`,plQueue:(i,n,u)=>`${i}/${n} ${u} · right click cancels`});
-const TABS=[['bUni','soldier','tPers'],['bBld','tank','tTech'],['bFac','factory','tBldg']];
-function tabLabels(){for(const[id,ic,k]of TABS){const t=tr(k),b=$(id);if(b.dataset.l!==LANG){b.dataset.l=LANG;b.title=t;b.innerHTML=icon(ic,{size:16})+'<span>'+t+'</span>'}}}
+const TABS=[['bUni','coin','tPers'],['bBld','soldier','tTech'],['bFac','factory','tBldg']];
+// A dot on the tab where the next step waits (plan K13): buying (and the air strike target) in KAUFEN, issue / crew / deploy in AUSRÜSTEN.
+function tabLabels(){let st='';try{st=stepNow()}catch{} /* applyLang runs once before stepNow exists */ const on={bUni:st==='buy'||st==='aim',bBld:st==='issue'||st==='crew'||st==='deploy'};for(const[id,ic,k]of TABS){const t=tr(k),b=$(id),key=LANG+(on[id]?'*':'');if(b.dataset.l!==key){b.dataset.l=key;b.title=t;b.innerHTML=icon(ic,{size:16})+'<span>'+t+'</span>'+(on[id]?'<i class="dot" title="'+tr('tNext')+'" aria-label="'+tr('tNext')+'"></i>':'')}}}
 // Redo is gone (E6): the help texts no longer mention Ctrl+Y.
 for(const[l,re,to]of[['de',/Strg\+Z \/ Strg\+Y = rückgängig \/ wiederherstellen\./,'Strg+Z = rückgängig.'],['en',/Ctrl\+Z \/ Ctrl\+Y = undo \/ redo\./,'Ctrl+Z = undo.']])I18N[l].help=I18N[l].help.replace(re,to);
 const isFlat=()=>innerWidth<FLAT_BELOW; // mode by window width only (flat: console above the tablet at the bottom edge; else corner layout, see console.js)
@@ -236,9 +237,10 @@ function ui(){const dep=S.ph==='dep'&&SEAT!==null&&!S.ready[ME];
 const off=SEAT!==null&&S.ph!=='lobby'&&SV&&SV.online&&!SV.online[OPP()];
 timer();
 const sh=$('shop');sh.className=PN?'open':'';
-const html=!PN?'':PN==='uni'?personalTab(pctx(dep)):PN==='bld'?techTab(ctx(dep)):buildTab({...ctx(dep),qty:FQ});
+const html=!PN?'':PN==='uni'?buyTab(bctx(dep)):PN==='bld'?equipTab(ectx(dep)):buildTab({...ctx(dep),qty:FQ});
 if(sh.dataset.html!==html){sh.innerHTML=html;sh.dataset.html=html}
 info();
+tabLabels(); // the dot on the tab with the next step changes with the game state
 for(const [b,p] of [['bUni','uni'],['bBld','bld'],['bFac','fac']]){$(b).classList.toggle('on',PN===p);$(b).disabled=S.ph!=='dep'||SEAT===null}
 chips(dep);placeBar();armyBar();
 // the four desk keys: states from instruments.js, shown by the console at the bottom left (console.js)
@@ -268,8 +270,8 @@ const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);
 if(e.clientX>=Math.min(...xs)&&e.clientX<=Math.max(...xs)&&e.clientY>=Math.min(...ys)&&e.clientY<=Math.max(...ys))return name}return null}
 // A click on the own barracks, factory or economy building in the field jumps to the tab that runs it
 // (PERSONAL | BUILDINGS > factory | BUILDINGS > economy); there is no separate context view any more.
-function gotoMod(name){S.info=null;S.sel=null;if(name!=='barracks')selectBuildCat('fac:'+(name==='eco'?'eco':'factory'));openTab(name==='barracks'?'uni':'fac')}
-function openTab(p){if(PN!==p){PC.qty=1;FQ=1}PN=p;ui()}
+function gotoMod(name){S.info=null;S.sel=null;if(name!=='barracks')selectBuildCat('fac:'+(name==='eco'?'eco':'factory'));openTab(name==='barracks'?'bld':'fac')}
+function openTab(p){if(PN!==p){BC.qty=1;EC.qty=1;FQ=1}PN=p;ui()}
 document.addEventListener('hf:open-tab',e=>{if(S.ph=='dep'&&SEAT!==null)openTab(e.detail)}); // the income display in the console opens WIRTSCHAFT
 // Placing strip #place above the tab content: shows what hangs on the cursor, placing errors and a cancel button.
 const PICON={sol:'soldier',kol:'tank',mor:'artillery',dro:'helicopter',flak:'antiair',mg:'mgnest',mini:'minigun_tank',pak:'atgun',strike:'airstrike'};
@@ -305,8 +307,8 @@ $('cRepair').onclick=()=>{if(S.ph==='dep')act({type:'repair',id:null});ui()};
 $('cRetreat').onclick=()=>{if(S.ph!=='dep')return;const cur=retNow();RET=RETS[(RETS.indexOf(cur===null?RET:cur)+1)%RETS.length];act({type:'retreat',id:null,at:RET});ui()};
 $('shop').onclick=e=>{const b=e.target.closest('button');if(!b||S.ph!=='dep')return;const d=b.dataset;
 if(d.goto){openTab(d.goto);return}
-if(d.qty!==undefined){if(PN==='uni'){if(!personalClick(PC,b))return}else if(PN==='fac'){const n=+d.qty;if(![1,5,10,30].includes(n)||n===FQ)return;FQ=n}return ui()}
-if(d.seg!==undefined){personalClick(PC,b);return ui()}
+if(d.qty!==undefined){if(PN==='uni'){if(!buyClick(BC,b))return}else if(PN==='bld'){if(!equipClick(EC,b))return}else if(PN==='fac'){const n=+d.qty;if(![1,5,10,30].includes(n)||n===FQ)return;FQ=n}return ui()}
+if(d.seg!==undefined){equipClick(EC,b);return ui()}
 if(d.cat){selectBuildCat(d.cat);return ui()} // segment / weapon page of the buildings tab
 if(d.t){aim();return ui()}
 if(d.s){const s=JSON.parse(d.s);S.sel=S.sel?.key===s.key?null:s;if(S.sel&&isFlat())PN=null}
@@ -319,7 +321,7 @@ const stepNow=()=>S.ph==='dep'&&SEAT!==null?nextStep(armyState()):'';
 function armyBar(){const el=$('army'),h=S.ph==='dep'&&SEAT!==null?armyHtml(armyState(),LANG):'';if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}}
 $('army').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b&&PN!==b.dataset.tab)tgP(b.dataset.tab)};
 const ctx=dep=>({L:I18N[LANG],lang:LANG,base:SV?.base||[],field:S.ros[ME]||[],sup:S.sup,dep,sel:S.sel,factory:SV?.factory||null,stock:SV?.stock||{},mods:MODSEL,workers:SV?.workers?.[ME]||0,nextIncome:SV?.nextIncome||0,eco:SV?.eco||null,strike:SV?.strike||null,lv:S.lv[ME]});
-const PC=personalDefaults();let FQ=1,RET=0;const pctx=dep=>Object.assign(PC,ctx(dep)); // tab state: qty/page of PERSONAL, qty of the factory, last retreat stage
+const BC=buyDefaults(),EC=equipDefaults();let FQ=1,RET=0;const bctx=dep=>Object.assign(BC,ctx(dep)),ectx=dep=>Object.assign(EC,ctx(dep)); // tab state: qty of KAUFEN, qty/page of AUSRÜSTEN, qty of the factory, last retreat stage
 let MODSEL=[]; // weapon upgrades chosen for the next production
 cv.onmousemove=e=>{[S.mx,S.my]=pos(e)}; // a click on the canvas is only a field click
 const fieldUnits=()=>S.ph==='bat'?S.bat.filter(u=>!u.dead&&!u.home):[...S.ros[0],...S.ros[1]];
@@ -339,7 +341,7 @@ if(!u.yard&&S.info===u.id&&u.team===ME&&!u.empty&&S.ph==='dep'&&SEAT!==null&&!S.
 S.info=u.id;
 // an armed soldier or a crewed machine in the base can be placed right away
 if(u.yard&&!S.ready[ME]){S.sel=readyToPlace(u)?selFor(u):null}
-if(u.yard&&S.ph==='dep'&&!isFlat()){const p=u.t==='sol'?'uni':'bld';if(PN!==p){PC.qty=1;FQ=1}PN=p} // M14: a click on a yard unit opens its tab (the unit box stays); on the field and in flat mode nothing changes
+if(u.yard&&S.ph==='dep'&&!isFlat()){const p='bld';if(PN!==p){BC.qty=1;EC.qty=1;FQ=1}PN=p} // M14: a click on a yard unit opens its tab (the unit box stays); on the field and in flat mode nothing changes
 return ui()}
 const hit=S.ph==='dep'?moduleHit(e):null;if(hit)return gotoMod(hit);
 S.info=null;ui();
@@ -477,7 +479,7 @@ function mkCp(u){const lh=u.lh,fd=(lh?Math.atan2(u.y-lh.y,u.x-lh.x):Math.random(
 // ---------- start ----------
 // the renderer sizes itself on creation
 // wide: a tab stays open (only another tab replaces it); flat: tapping the open tab folds it away to free the field. A tab click also leaves the context view.
-const tgP=m=>{S.info=null;if(PN!==m){PC.qty=1;FQ=1}PN=isFlat()&&PN===m?null:m;ui()};
+const tgP=m=>{S.info=null;if(PN!==m){BC.qty=1;EC.qty=1;FQ=1}PN=isFlat()&&PN===m?null:m;ui()};
 $('bUni').onclick=()=>tgP('uni');$('bBld').onclick=()=>tgP('bld');$('bFac').onclick=()=>tgP('fac');
 initOptions();
 applyLang();

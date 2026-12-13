@@ -24,10 +24,10 @@ for (const [w, h] of sizes) {
   await send({ type: "arm", w: "ak", n: 2 }); await p.waitForTimeout(250);
   rep.armee = await vis("#army");
   await p.click("#bUni"); await p.waitForTimeout(300);
-  rep.soldaten = { waffenlager: await vis(".p-lager"), hof: await vis(".p-hof"), place: await vis("#place"), cmd: await vis("#cmd") };
+  rep.kaufen = { rekruten: await vis(".by-top"), fahrzeuge: await vis(".by-g .tt-grid"), place: await vis("#place"), cmd: await vis("#cmd") };
   await p.screenshot({ path: `${OUT}/acc-${w}x${h}-${lang}-uni.png` });
   await p.click("#bBld"); await p.waitForTimeout(300);
-  rep.fahrzeuge = { stell: await vis(".tt-pk-row"), kaufen: await vis(".tt-grid"), unterstuetzung: await vis(".tt-sup") };
+  rep.ausruesten = { waffen: await vis(".eq-rows"), fahrzeuge: await vis(".eq-veh") };
   await p.screenshot({ path: `${OUT}/acc-${w}x${h}-${lang}-fac.png` });
   // pick a card -> #place visible, Esc -> hidden
   await p.click("#bUni"); await p.waitForTimeout(200);

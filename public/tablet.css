@@ -80,3 +80,5 @@
 #tablet[data-screen="battle"]{height:auto;min-height:0}
 #tablet[data-screen="battle"] #tbody{flex:none;height:auto;max-height:none}
 #tablet.flat[data-screen="battle"]{height:auto}
+/* plan K13: dot on the tab where the next step waits (same colour as "next step" in #army) */
+#dock button .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ffb347;margin-left:2px;flex:none}

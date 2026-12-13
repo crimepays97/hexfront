@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-// @ts-ignore tab modules are plain JS without declarations
-import { techTab } from "../public/tab-tech.js";
 // @ts-ignore
 import { buildTab, selectBuildCat } from "../public/tab-build.js";
 // @ts-ignore
@@ -28,29 +26,6 @@ describe("workers in the tab WIRTSCHAFT (U6, K5)", () => {
 });
 
 describe("menu tabs (M7, M8, M9)", () => {
-  it("TECHNIK: a vehicle without free recruits is locked and says how many are missing; strike card shows its numbers (R3)", () => {
-    const h = techTab(ctx({ sup: 5_000_000 }));
-    const kol = h.split("<button").find((b: string) => b.includes('data-veh="kol"')) as string;
-    expect(kol).toContain("disabled");
-    expect(kol).toContain("3 Rekruten fehlen");
-    expect(kol).not.toContain("crew\":true");
-    expect(kol).not.toContain("+3 Sold.");
-    expect(kol).not.toContain("mitgekauft");
-    const crewed = techTab(ctx({ sup: 5_000_000, base: [1, 2, 3].map((i) => ({ t: "sol", at: "base", id: i })) }));
-    const ok = crewed.split("<button").find((b: string) => b.includes('data-veh="kol"')) as string;
-    expect(ok).not.toContain("disabled");
-    expect(ok).toContain("500.000");
-    expect(ok).toContain('"type":"buy","t":"kol"');
-    const strike = h.split("<button").find((b: string) => b.includes('data-kit="strike"')) as string;
-    expect(strike).toContain("12 × 300");
-    expect(strike).toContain("Radius 130");
-  });
-  it("TECHNIK: parking chip carries the name, open crew says 'bemannen' (M7)", () => {
-    const h = techTab(ctx({ base: [{ t: "mg", at: "base", id: 5, hp: 1 }] }));
-    expect(h).toContain("tt-pn");
-    expect(h).toContain("bemannen");
-    expect(h).toContain("Rekruten");
-  });
   it("GEBAEUDE: economy card is visible but locked with 'kommt später' (K5, E3); the server action stays", () => {
     selectBuildCat("fac:eco");
     const h = buildTab(ctx({ sup: 5_000_000, lang: "de" }));
@@ -92,7 +67,7 @@ describe("hologram and texts (R4, R5)", () => {
   });
   it("GEBÄUDE explains where finished weapons go; no old buy-along texts anywhere", () => {
     const h = buildTab(ctx({ sup: 5_000_000, factory: { level: 1, made: 0 } }));
-    expect(h).toContain("Ausgeben: SOLDATEN (2)");
+    expect(h).toContain("Ausgeben: AUSRÜSTEN");
     for (const t of [TEXT.de.help, TEXT.en.help, TEXT.de.crew, TEXT.en.crew]) expect(t).not.toMatch(/mitgekauft|bought with it|bought along/);
   });
 });

@@ -195,63 +195,6 @@ describe("price: stat bars", () => {
   });
 });
 
-describe("personal tab (M4, M5)", () => {
-  const sol = (id: number, w?: string) => ({ id, t: "sol", at: "base", ...(w ? { w } : {}) });
-  const ctx = (over: Record<string, unknown>) => ({ lang: "de", base: [], field: [], sup: 10_000_000, dep: true, sel: null, stock: {}, workers: 0, qty: 1, page: { hof: 0, lager: 0 }, ...over }) as Record<string, unknown>;
-  it("R2: Rekrut first, then weapons named after the weapon, then workers; weapon cards buy into the stock", async () => {
-    const { personalTab } = await import("../public/tab-personal.js");
-    const html = personalTab(ctx({ base: [sol(1), sol(2), sol(3)], stock: { ak: 2 }, qty: 10 }));
-    for (const grp of ["Rekruten", "Waffen (ins Waffenlager)"]) expect(html).toContain(`>${grp}<`);
-    expect(html.indexOf('data-a=\'{"type":"recruit"')).toBeLessThan(html.indexOf('data-a=\'{"type":"weapons"'));
-    expect(html).not.toContain('"type":"hire"'); // workers moved to BUILDINGS > Economy (menu plan U6)
-    for (const n of ["AK-47", "Panzerfaust", "Schrot"]) expect(html).toContain(`k-name">${n}<`);
-    expect(html).not.toContain("data-kit='{");
-    expect(html).not.toContain("Soldat+");
-    expect(html).not.toContain("frei 3"); // the count moved to the stock bar (army-status.js)
-    expect(html).toContain('"type":"weapons","w":"ak","n":10');
-    expect(html).toContain("500.000"); // 10 x 50.000, nothing more
-    const g = run(started(), { type: "weapons", w: "ak", n: 10 });
-    expect(started().sup[0] - g.sup[0]).toBe(500_000);
-  });
-  it("R2: a weapon card shows the stock of that weapon", async () => {
-    const { personalTab } = await import("../public/tab-personal.js");
-    const count = (h: string, name: string) => Number(new RegExp(`k-own">(\\d+)</span></span><span class="k-name">${name}<`).exec(h)?.[1]);
-    const h = personalTab(ctx({ stock: { ak: 4, pzf: 1 } }));
-    expect(count(h, "AK-47")).toBe(4);
-    expect(count(h, "Panzerfaust")).toBe(1);
-  });
-  it("R2: LAGER stands above BASIS; one arm chip per kit, armAll; no arm button in BASIS; empty hint without stock", async () => {
-    const { personalTab } = await import("../public/tab-personal.js");
-    const html = personalTab(ctx({ base: [sol(1), sol(2), sol(3)], stock: { ak: 2, pzf: 1 } }));
-    const [pre, rest] = html.split('class="p-row p-lager"');
-    const [lager, basis] = rest.split('class="p-row p-hof"');
-    expect(pre).not.toContain('"type":"arm"');
-    expect(basis).not.toContain('"type":"arm"');
-    expect(lager.match(/data-a='\{"type":"arm"/g)?.length).toBe(2);
-    expect(lager.match(/"type":"armAll"/g)?.length).toBe(1);
-    const empty = personalTab(ctx({ base: [sol(1)], stock: {} }));
-    expect(empty).toContain("p-lager");
-    expect(empty).toContain("leer – Waffen oben kaufen");
-    expect(empty).not.toContain('"type":"armAll"');
-    expect(basis).toContain("+10.000"); // sell shows the proceeds as text
-    expect(basis).toContain("verkaufen:"); // K4: the sell buttons carry the word
-    expect(basis).not.toMatch(/p-static/); // K4: no recruit counter chip in the yard row
-  });
-  it("R2: LAGER chip counts free recruits: blocked with 'n Rekruten fehlen', else n = min(qty, stock)", async () => {
-    const { personalTab } = await import("../public/tab-personal.js");
-    const chip = (h: string) => h.split('class="p-row p-lager"')[1].split('class="p-row p-hof"')[0];
-    const one = chip(personalTab(ctx({ base: [sol(1), sol(2), sol(3)], stock: { ak: 5 }, qty: 1 })));
-    expect(one).toContain('"type":"arm","w":"ak","n":1');
-    expect(one).toContain("AK 5 → Rekrut ×1");
-    const five = chip(personalTab(ctx({ base: [sol(1), sol(2), sol(3)], stock: { ak: 5 }, qty: 5 })));
-    expect(five).toContain("2 Rekruten fehlen");
-    expect(five).toMatch(/<button class="kchip p-poor"[^>]*disabled/);
-    const ten = chip(personalTab(ctx({ base: Array.from({ length: 10 }, (_, i) => sol(i + 1)), stock: { ak: 2 }, qty: 10 })));
-    expect(ten).toContain('"type":"arm","w":"ak","n":2');
-    expect(ten.match(/"type":"armAll"/g)?.length).toBe(1);
-  });
-});
-
 describe("issuePlan and the cards equal the server (R1)", () => {
   it("weapon x qty x every weapon: card total = booking of weapons", () => {
     for (const w of Object.keys(WEAPONS) as ("ak" | "pzf" | "sg")[])
@@ -283,20 +226,6 @@ describe("issuePlan and the cards equal the server (R1)", () => {
     const st = { base: [{ t: "sol", at: "base", id: 1 }, { t: "sol", at: "base", id: 2 }], field: [], stock: { "ak+scope": 2 }, workers: 0 } as never;
     expect(P.issuePlan("ak+scope", 5, st)).toEqual({ n: 2, recruitsMissing: 0, blocked: null });
     expect(P.issuePlan("pzf", 1, st).blocked).toBe("noStock");
-  });
-});
-
-describe("personal tab: aufs Feld shows its number (M6)", () => {
-  it("x10 with 7 AK carriers in the yard -> chip puts down 5; x1 -> 1; 3 carriers -> 3", async () => {
-    const { personalTab } = await import("../public/tab-personal.js");
-    const men = (n: number) => Array.from({ length: n }, (_, i) => ({ id: i + 1, t: "sol", at: "base", w: "ak" }));
-    const ctx = (qty: number, n: number) => ({ lang: "de", base: men(n), field: [], sup: 1e7, dep: true, sel: null, stock: {}, workers: 0, qty, page: { hof: 0, lager: 0 } });
-    const chip = (h: string) => /aufs Feld ×(\d)/.exec(h)?.[1];
-    expect(chip(personalTab(ctx(10, 7)))).toBe("5");
-    expect(chip(personalTab(ctx(1, 7)))).toBe("1");
-    expect(chip(personalTab(ctx(5, 3)))).toBe("3");
-    expect(personalTab(ctx(10, 7))).toContain('"n":5');
-    expect(personalTab(ctx(1, 7))).toContain("höchstens 5");
   });
 });
 

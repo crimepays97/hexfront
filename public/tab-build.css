@@ -76,7 +76,7 @@
 /* workers in the economy segment (menu plan U6) */
 .tab-build .b-sec{display:flex;align-items:center;gap:6px;min-height:22px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--k-dim)}
 .tab-build .b-wk{display:flex;gap:6px;align-items:flex-start}
-.tab-build .b-wk .kcard{width:92px;height:104px;flex:none}
+.tab-build .b-wk .kcard{width:104px;height:104px;flex:none} /* K13: 92 px cut "fehlt 70.000" (84 > 82) */
 .tab-build .b-goto{margin-left:4px}
 
 /* menu repair K5: overview = workers on top, factory and economy building side by side; the heights add up to about 250 of 275 design px */

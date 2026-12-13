@@ -25,10 +25,10 @@ export function armyStatus(state) {
   const hot = { issue: 'armoury', crew: 'recruits', deploy: 'yard' }[step] || null;
   return {
     recruits: { n: free, tab: 'uni' },
-    armoury: { n: armoury, tab: 'uni' },
-    yard: { n: armed, tab: 'uni' },
+    armoury: { n: armoury, tab: 'bld' },
+    yard: { n: armed, tab: 'bld' },
     soldiers: { n: soldiers, max: MAX_SOLDIERS, full: soldiers >= MAX_SOLDIERS, tab: 'uni' },
-    vehicles: { n: vehicles, max: MAX_VEHICLES, full: vehicles >= MAX_VEHICLES, tab: 'bld' },
+    vehicles: { n: vehicles, max: MAX_VEHICLES, full: vehicles >= MAX_VEHICLES, tab: 'uni' },
     field: { n: field, tab: null },
     hot,
   };
@@ -57,7 +57,7 @@ export const STEP_TEXT = {
 export const ARMY_TEXT = {
   de: {
     recruits: ['Rekruten frei', 'Rekruten ohne Waffe, im Hof: für Waffen und Besatzung'],
-    armoury: ['Waffenlager', 'Waffen ohne Träger: im Reiter SOLDATEN an Rekruten ausgeben'],
+    armoury: ['Waffenlager', 'Waffen ohne Träger: im Reiter AUSRÜSTEN an Rekruten ausgeben'],
     yard: ['Hof', 'Hof: bewaffnete Soldaten in der Basis, noch nicht auf dem Feld'],
     soldiers: ['Soldaten', 'Soldaten: alle zusammen (Hof, Besatzungen, Feld), höchstens 60'],
     vehicles: ['Fahrzeuge', 'Fahrzeuge: Stellplatz und Feld, höchstens 20'],
@@ -65,7 +65,7 @@ export const ARMY_TEXT = {
   },
   en: {
     recruits: ['Recruits free', 'Recruits without a weapon, in the yard: for weapons and crews'],
-    armoury: ['Armoury', 'Weapons without a carrier: issue them to recruits in the SOLDIERS tab'],
+    armoury: ['Armoury', 'Weapons without a carrier: issue them to recruits in the DEPLOY tab'],
     yard: ['Yard', 'Yard: armed soldiers in the base, not on the field yet'],
     soldiers: ['Soldiers', 'Soldiers: all together (yard, crews, field), max 60'],
     vehicles: ['Vehicles', 'Vehicles: motor pool and field, max 20'],

@@ -86,13 +86,13 @@ async function clickField(page, x, y) {
 async function place(page, x, y) {
   await order(page, "bUni", { type: "recruit", n: 1 });
   await order(page, "bUni", { type: "weapons", w: "ak", n: 1 });
-  await order(page, "bUni", { type: "arm", w: "ak", n: 1 });
+  await order(page, "bBld", { type: "arm", w: "ak", n: 1 });
   await clickField(page, x, y); // arming puts the soldier on the cursor
 }
 /** Buys a machine for fresh recruits and sends it to (x, y). */
 async function machine(page, t, crew, x, y) {
   for (let i = 0; i < crew; i++) await order(page, "bUni", { type: "recruit", n: 1 });
-  await order(page, "bBld", { type: "buy", t }); // the recruits board at once
+  await order(page, "bUni", { type: "buy", t }); // the recruits board at once
   await clickField(page, x, y); // and the machine is on the cursor
 }
 /** Survivors the browser's own simulation computes for the last battle. */
@@ -161,7 +161,7 @@ try {
   await a.press(`#uholo input[data-name="${picked}"]`, "Enter");
   await until(a, (id) => window.hexfront.view.callsigns[id] === "Kowalski", picked);
   assert.equal(await a.locator(`#uholo [data-a*='"type":"arm"']`).count(), 0, "Hologramm: kein Waffentausch mehr, bewaffnet wird im LAGER");
-  await order(a, "bUni", { type: "arm", w: "pzf", n: 1 }); // the one way to arm: the stock chip hands the weapon to the free recruit
+  await order(a, "bBld", { type: "arm", w: "pzf", n: 1 }); // the one way to arm: the stock chip hands the weapon to the free recruit
   await until(a, (id) => window.hexfront.state.sel?.id === id, picked);
   await clickField(a, 500, 700);
   assert.ok((await state(a)).ros[0].some((u) => u.id === picked && u.w === "pzf"));
@@ -264,7 +264,7 @@ try {
     for (let k = 0; k < 3 && (await inField(w)) < 25 && (await money(w)) >= 300_000; k++) {
       await order(w, "bUni", { type: "recruit", n: 5 });
       await order(w, "bUni", { type: "weapons", w: "ak", n: 5 });
-      await order(w, "bUni", { type: "arm", w: "ak", n: 5 });
+      await order(w, "bBld", { type: "arm", w: "ak", n: 5 });
       await clickField(w, xw + ((spot % 3) - 1) * 130, 120 + Math.floor(spot++ / 3) * 160);
     }
     if (!(await inField(l))) await place(l, 2400 - xw, 300); // #kReady braucht eine Einheit
@@ -385,7 +385,7 @@ try {
   };
   await order(sa, "bUni", { type: "recruit", n: 1 });
   await order(sa, "bUni", { type: "weapons", w: "sg", n: 1 });
-  await order(sa, "bUni", { type: "armAll" });
+  await order(sa, "bBld", { type: "armAll" });
   assert.equal((await state(sa)).base.filter((u) => u.w === "sg").length, 1);
   assert.equal((await state(sa)).workers[0], 1);
   assert.deepEqual((await state(sb)).workers, [0, 0], "the enemy's workers stay hidden while placing");
@@ -408,7 +408,7 @@ try {
   for (const q of [sa, sb]) await until(q, () => window.hexfront.view.rnd === 2 && window.hexfront.state.ph === "dep");
   const foe = (await state(sa)).ros[1][0] ?? { x: 1800, y: 600 };
   await clickAt(sa, -260, 454); // the own barracks
-  await tab(sa, "bBld"); // the air strike lives in TECHNIK now
+  await tab(sa, "bUni"); // the air strike (buy and target) lives in KAUFEN (plan K13)
   await sa.click(`#shop [data-a='${JSON.stringify({ type: "strike" })}']`);
   await until(sa, () => window.hexfront.state.sel?.key === "strike");
   await clickAt(sa, foe.x, foe.y);
@@ -496,13 +496,13 @@ try {
   };
   const undoAll = async (p, want) => { for (let i = 0; i < 4 && (await money(p)) !== want; i++) { if (await p.locator("#kUndo[aria-disabled='true']").count()) break; const m0 = await money(p); await twin(p, "#kUndo"); await p.waitForTimeout(300); if ((await money(p)) === m0) await p.waitForTimeout(500); } };
   // R6: without recruits every vehicle card is locked and names the missing recruits; nothing is bought along
-  await tab(ma, "bBld");
+  await tab(ma, "bUni");
   const veh0 = await ma.locator("#shop .kcard[data-veh]").evaluateAll((els) => els.map((e) => ({ off: e.disabled, t: e.innerText })));
   assert.ok(veh0.length >= 6 && veh0.every((v) => v.off && /Rekr/.test(v.t)), "ohne Rekruten sind alle Fahrzeugkarten gesperrt: " + JSON.stringify(veh0));
   await order(ma, "bUni", { type: "recruit", n: 10 });
   const money0 = await money(ma);
   const priced = [];
-  for (const tabId of ["bUni", "bBld"]) {
+  for (const tabId of ["bUni"]) { // all twelve cards are in KAUFEN (plan K13)
     await tab(ma, tabId);
     const cards = await ma.locator("#shop .kcard:not([disabled])").count();
     for (let i = 0; i < cards; i++) {
@@ -524,9 +524,11 @@ try {
     }
   }
   assert.ok(priced.length >= 5, "mindestens fuenf Karten geprueft: " + priced.join(", "));
-  // B7: Bewaffnen steht nur noch im Lager, nie in der Zeile BASIS
+  // B7 (plan K13): KAUFEN verteilt nie, AUSRUESTEN kauft nie
   await tab(ma, "bUni");
-  assert.equal(await ma.locator("#shop .p-hof [data-a*='\"arm\"']").count(), 0, "kein Bewaffnen-Knopf in BASIS");
+  assert.equal(await ma.locator("#shop [data-a*='\"arm\"']").count(), 0, "kein Ausgeben-Knopf in KAUFEN");
+  await tab(ma, "bBld");
+  assert.equal(await ma.locator("#shop .kcard").count(), 0, "keine Kaufkarte in AUSRUESTEN");
   // B12: keine Einnahmen im Tablet, die Konsole zeigt sie
   await tab(ma, "bFac");
   assert.equal(await ma.locator("#shop .b-inc").count(), 0, "keine Einnahmen in GEBAEUDE");
@@ -535,15 +537,16 @@ try {
   await tab(ma, "bUni");
   await ma.locator("#shop .kcard[data-a*='\"type\":\"weapons\"']").first().click(); // a weapon card buys into the stock only
   await until(ma, (m) => window.hexfront.view.sup < m, money0);
-  assert.equal(await ma.locator("#shop .p-lager [data-a*='\"type\":\"arm\"']").count() >= 1, true, "LAGER zeigt die Waffe zum Ausgeben");
-  await ma.locator("#shop .p-lager [data-a*='\"type\":\"arm\"']").first().click(); // issuing: the weapon goes to a free recruit, he hangs on the cursor
+  await tab(ma, "bBld");
+  assert.equal(await ma.locator("#shop .eq-row [data-a*='\"type\":\"arm\"']").count() >= 1, true, "AUSRUESTEN zeigt die Waffe zum Ausgeben");
+  await ma.locator("#shop .eq-row [data-a*='\"type\":\"arm\"']").first().click(); // issuing: the weapon goes to a free recruit, he hangs on the cursor
   await until(ma, () => !!window.hexfront.state.sel);
   assert.ok(await ma.locator("#place").isVisible(), "Platzier-Streifen sichtbar");
   await ma.locator("#place button").first().click();
   await until(ma, () => window.hexfront.state.sel === null);
   await undoAll(ma, money0);
   // B1: Fahrzeug-Zaehler zaehlt Parkplatz und Feld (2 MG-Nester -> 2/20)
-  await tab(ma, "bBld");
+  await tab(ma, "bUni");
   for (let i = 0; i < 2; i++) await ma.locator("#shop [data-a*='\"t\":\"mg\"']").first().click();
   await until(ma, () => window.hexfront.view.base.filter((u) => u.t === "mg").length === 2);
   assert.match(await text(ma, "#army"), /Fahrzeuge\s*2\s*\/\s*20/, "Fahrzeug-Zaehler 2/20 in der Bestandsleiste");
