@@ -1,3 +1,5 @@
+// @ts-ignore no type file
+import { createBattle, stepBattle } from "../public/sim.js";
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules
 import { createRt, middleHolder, RT, rtAdvance, rtApply, rtStep, tickIn } from "../public/rt.js";
@@ -58,7 +60,7 @@ describe("real-time match: orders, tick, money (E1)", () => {
     expect(b.queue[0].ak ?? 0).toBe(0);
   });
   it("prices as today: soldier 10.000 + weapon, vehicle + crew at 10.000 each", () => {
-    expect(cardPrice("ak")).toBe(60_000);
+    expect(cardPrice("ak")).toBe(30_000);
     expect(cardPrice("pzf")).toBe(110_000);
     expect(cardPrice("sg")).toBe(70_000);
     expect(cardPrice("kol")).toBe(530_000);
@@ -335,5 +337,30 @@ describe("air strike", () => {
     run(b, 2.5);
     expect(foe.dead).toBe(true);
     expect(own.dead).toBe(false);
+  });
+});
+
+describe("special infantry", () => {
+  const duel = (w: string, t: string, secs: number, dist = 500) => {
+    const b = createBattle([[{ id: 1, t: "sol", w, team: 0, x: 700, y: 800 }], [{ id: 2, t, team: 1, x: 700 + dist, y: 800, w: "ak" }]], [{}, {}], 3) as any;
+    b.units[1].cd = 999;
+    for (const u of b.units) u.empty = false;
+    for (let i = 0; i < secs * 60; i++) stepBattle(b, []);
+    return b.units[1].mh - b.units[1].hp;
+  };
+  it("the stinger only shoots at aircraft, grenade launcher and javelin only at ground targets", () => {
+    expect(duel("pzf", "kol", 3)).toBe(0);
+    expect(duel("pzf", "dro", 3)).toBeGreaterThan(0);
+    expect(duel("gl", "dro", 3)).toBe(0);
+    expect(duel("jav", "sol", 3)).toBe(0);
+  });
+  it("one javelin destroys a battle tank", () => {
+    expect(duel("jav", "kol", 4)).toBeGreaterThanOrEqual(700);
+  });
+  it("a grenade hits everyone close to where it bursts", () => {
+    const b = createBattle([[{ id: 1, t: "sol", w: "gl", team: 0, x: 700, y: 800 }], [0, 1, 2].map((i) => ({ id: 2 + i, t: "sol", w: "ak", team: 1, x: 1200 + i * 25, y: 800 }))], [{}, {}], 3) as any;
+    for (const u of b.units.slice(1)) u.cd = 999;
+    for (let i = 0; i < 200; i++) stepBattle(b, []);
+    expect(b.units.slice(1).filter((u: any) => u.hp < u.mh).length).toBeGreaterThanOrEqual(2);
   });
 });

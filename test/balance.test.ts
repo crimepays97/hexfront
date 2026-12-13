@@ -97,8 +97,8 @@ describe("battle: targeting and weapon bonuses", () => {
   const hpOf = (b: ReturnType<typeof createBattle>, id: number) => b.units.find((u) => u.id === id)!.hp;
 
   it("keeps shooting the first enemy in range until it is gone, even if another comes closer", () => {
-    // the Panzerfaust man has a rifleman in range and a tank further away: he fires at the rifleman
-    const b = createBattle([[pzf(1, 700, 800)], [{ id: 2, t: "sol", w: "ak", team: 1, x: 1250, y: 800 }, { id: 3, t: "kol", team: 1, x: 1330, y: 900 }]], lv, 1);
+    // the rifleman has an enemy rifleman in range and a tank further away: he fires at the rifleman
+    const b = createBattle([[{ id: 1, t: "sol", w: "ak", team: 0, x: 700, y: 800 }], [{ id: 2, t: "sol", w: "ak", team: 1, x: 1000, y: 800 }, { id: 3, t: "kol", team: 1, x: 1080, y: 900 }]], lv, 1);
     stepBattle(b, []);
     const me = b.units[0] as unknown as { tg: { id: number } };
     expect(me.tg.id).toBe(2);
@@ -111,21 +111,20 @@ describe("battle: targeting and weapon bonuses", () => {
     expect(me.tg.id).toBe(3);
   });
 
-  it("lets Panzerfaust and anti-tank emplacement hit helicopters", () => {
+  it("lets Stinger and anti-tank emplacement hit helicopters", () => {
     for (const shooter of [pzf(1, 700, 800), { id: 1, t: "pak", team: 0, x: 700, y: 800 }]) {
       const b = run(createBattle([[shooter], [{ id: 2, t: "dro", team: 1, x: 1200, y: 800 }]], lv, 1), 2);
       expect(hpOf(b, 2)).toBeLessThan(350 - 90);
     }
   });
 
-  it("gives the Panzerfaust 50 % more damage against MG nests and the tank against emplacements", () => {
+  it("gives the tank 50 % more damage against emplacements", () => {
     const first = (shooter: SimInput, t: string, x: number) => {
       const b = createBattle([[shooter], [{ id: 2, t, team: 1, x, y: 800 }]], lv, 1);
       const full = hpOf(b, 2);
       for (let i = 0; i < 600 && hpOf(b, 2) === full; i++) stepBattle(b, []);
       return full - hpOf(b, 2);
     };
-    expect(first(pzf(1, 700, 800), "mg", 1100)).toBeCloseTo(30); // 100 x 0.2 (unarmored) x 1.5
     expect(first({ id: 1, t: "kol", team: 0, x: 700, y: 800 }, "pak", 1100)).toBeCloseTo(90); // 60 x 1.5
     expect(first({ id: 1, t: "kol", team: 0, x: 700, y: 800 }, "flak", 1100)).toBeCloseTo(60);
   });

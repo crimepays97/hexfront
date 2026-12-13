@@ -89,11 +89,15 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   const dyn = {};
   if (k === 'sol') {
     box(-3, 0, 3, 7, 1, 5, G); box(0, 0, 5, 9, 0, 7, D); if (armed && weapon.startsWith('snp')) { box(0, 0, 4.4, 4.4, 7, 2.6, '#4a4f30'); box(0.2, 0, 5, 5, 9.4, 1.4, '#3c4128'); box(3.4, 0, 2.6, 3.6, 9.4, 0.8, '#3c4128'); } // camouflage cap with a peak instead of a helmet
+    else if (armed && weapon.startsWith('uzi')) { box(0, 0, 4.4, 4.4, 7, 3, '#b98a66'); box(0.3, 0, 4.9, 4.9, 7.2, 1.5, '#d32f2f'); box(2.8, 0, 1.4, 3, 5.8, 1.6, '#d32f2f'); box(-0.2, 0, 4.6, 4.6, 10, 0.8, '#1b1b1b'); } // bare head, red bandana over the face, dark hair
     else box(0, 0, 4.5, 4.5, 7, 3, '#4a4f30');
     if (armed && weapon.startsWith('snp')) { box(11, 2.5, 21, 1.1, 5.4, 1.1, M); box(22.5, 2.5, 3, 1.7, 5.1, 1.7, M); box(6.5, 2.5, 7, 1.8, 7, 1.8, '#0f1417'); box(2, 2.5, 6, 2, 3.8, 2.6, '#4a3a26'); } // long barrel, scope, stock
     if (armed && weapon.startsWith('flame')) { box(-6, -2.4, 4, 4, 8, 10, '#8a3a22'); box(-6, 2.4, 4, 4, 8, 10, '#8a3a22'); box(11, 3.2, 10, 2, 8.6, 2, '#2b2f33'); box(17, 3.2, 3, 3, 8.2, 3, '#ff9b3d'); } // two fuel tanks and the nozzle
-    if (armed && weapon.startsWith('pzf')) { box(2, 3.2, 17, 2.4, 9, 2.4, '#4a5238'); box(12, 3.2, 5, 4, 8.4, 4, '#39401f'); } // tube on the shoulder
-    else if (armed && !weapon.startsWith('snp')) box(6, 2.5, 10, 1.6, 4, 1.6, M);
+    if (armed && weapon.startsWith('pzf')) { box(3, 3.2, 22, 2.2, 10, 2.2, '#4a5238'); box(14, 3.2, 2, 3, 9.6, 3, '#c9c2ac'); box(-1, 4.6, 4, 2, 8, 3, M); } // Stinger: long thin tube with a seeker head and grip stock
+    else if (armed && weapon.startsWith('uzi')) { box(7, 2.8, 6, 2.2, 6, 2.4, M); box(11, 2.8, 2.4, 1.1, 6.5, 1.1, M); box(6, 2.8, 1.6, 1.6, 2.4, 3.8, M); } // stubby Uzi with the magazine in the grip
+    else if (armed && weapon.startsWith('gl')) { box(7, 2.8, 9, 3.6, 4.6, 3.6, '#2b2f33'); box(12.5, 2.8, 2, 4.4, 4.2, 4.4, M); box(3, 2.8, 5, 4.6, 2.4, 3, '#3a3f2a'); } // short fat barrel with a drum
+    else if (armed && weapon.startsWith('jav')) { box(2, 3.4, 16, 5, 8.6, 5, '#5a6240'); box(11, 3.4, 3, 6.4, 8, 6.4, '#39401f'); box(-7, 3.4, 3, 6.4, 8, 6.4, '#39401f'); box(3, 0.4, 5, 3, 9, 4, M); } // thick launch tube with sight box
+    else if (armed && !weapon.startsWith('snp') && !weapon.startsWith('gl') && !weapon.startsWith('jav') && !weapon.startsWith('pzf') && !weapon.startsWith('uzi')) box(6, 2.5, 10, 1.6, 4, 1.6, M);
   } else if (k === 'mg') { // sandbag ring with a machine gun on a tripod
     for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; if (i !== 0) box(Math.cos(an) * r, Math.sin(an) * r, 5, 7, 0, 6, i % 2 ? '#a39373' : '#958668', an); }
     box(0, 0, 3, 3, 0, 8, G); box(3, 0, 8, 3.5, 8, 3, M); box(12, 0, 12, 1.5, 9, 1.5, M); box(1, 5, 4, 4, 7, 3, G);

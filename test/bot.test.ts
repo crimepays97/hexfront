@@ -62,7 +62,7 @@ describe("easy bot", () => {
       h({ type: "recruit", n: 1 });
       h({ type: "weapons", w: "ak", n: 1 });
       h({ type: "arm", w: "ak", n: 1 });
-      h({ type: "place", x: 1800 + r, y: 400, w: "ak", n: 1 });
+      h({ type: "place", x: 1800 + r * 60, y: 100 + r * 120, w: "ak", n: 1 });
       h({ type: "ready", on: true });
       expect(g.phase).toBe("bat"); // the bot was ready before the human
       g = runBots(g, rng, { now: 0 });
