@@ -5,8 +5,8 @@ import { FORT_CARDS, CARD_ICON, cardName, cardPrice } from './rt-cards.js';
 import { esc, num } from './hotbar.js';
 
 const T = {
-  de: { title: 'Befestigung', full: 'Höchstzahl erreicht', need: 'zu teuer', off: 'nicht im Kampf', pick: 'Klick, dann auf die eigene Hälfte setzen', put: 'wird gesetzt' },
-  en: { title: 'Emplacements', full: 'limit reached', need: 'too expensive', off: 'not in battle', pick: 'Click, then place on your half', put: 'placing' },
+  de: { title: 'Befestigungen', full: 'Höchstzahl erreicht', need: 'zu teuer', off: 'nicht im Kampf', pick: 'Klick, dann auf die eigene Hälfte setzen', put: 'wird gesetzt' },
+  en: { title: 'Fortifications', full: 'limit reached', need: 'too expensive', off: 'not in battle', pick: 'Click, then place on your half', put: 'placing' },
 };
 const isFull = (c) => (Number(c.forts) || 0) >= (Number(c.maxForts) || 5);
 

@@ -78,7 +78,7 @@ describe("fortbar", () => {
     for (const k of FORT_CARDS) expect(h).toContain(`data-card="${k}"`);
     expect(h.match(/hb-sel/g)?.length).toBe(1);
     expect(h).toContain("2/5");
-    expect(fortbar(ctx({ lang: "en" }))).toContain("Emplacements");
+    expect(fortbar(ctx({ lang: "en" }))).toContain("Fortifications");
   });
   it("selects, deselects and locks at the maximum", () => {
     expect(fortbarClick(ctx(), el("mor"))).toEqual({ type: "fortSel", key: "mor" });

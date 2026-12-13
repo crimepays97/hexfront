@@ -24,7 +24,7 @@ help:'Klick auf eine Karte unten: Einheit bestellen (Preis sofort abgebucht), Re
 touch:'Kamera: ziehen = verschieben, Rechtsklick ziehen oder zwei Finger = drehen, Mausrad = zoomen, W A S D / Q E.',
 money:'Nicht genug Geld.',limit:'Höchstens 80 Einheiten gleichzeitig.',forts:'Höchstens 5 Befestigungen.',half:'Nur auf der eigenen Hälfte, nicht zu nah an Mitte und Rand.',bad:'Das geht nicht.',over:'Das Spiel ist vorbei.',spect:'Du schaust nur zu.',disc:'Verbindung verloren …',copied:'Link kopiert.',searching:'Suche Gegner …',inv:'Link zum Einladen',bWon:'Sieg!',bLost:'Niederlage',bStart:'Los!'},
 en:{title:'Hexfront',helpBtn:'Help',
-help:'Click a card at the bottom to order a unit (the price is charged at once), right click takes one back. Every 20 seconds the ordered units appear at the barracks and start walking on their own. Emplacements: click a card, then click your own half (at most 5). Whoever steps onto the enemy ground with a unit wins. After 12 minutes, more units on the enemy half decide. Whoever holds the middle earns 10 % more income.',
+help:'Click a card at the bottom to order a unit (the price is charged at once), right click takes one back. Every 20 seconds the ordered units appear at the barracks and start walking on their own. Fortifications (on the battlefield): click a card, then click your own half (at most 5). Whoever steps onto the enemy ground with a unit wins. After 12 minutes, more units on the enemy half decide. Whoever holds the middle earns 10 % more income.',
 touch:'Camera: drag = move, right drag or two fingers = turn, wheel = zoom, W A S D / Q E.',
 money:'Not enough money.',limit:'At most 80 units at once.',forts:'At most 5 emplacements.',half:'Only on your own half, not too close to the middle or the edge.',bad:'That is not possible.',over:'The game is over.',spect:'You are only watching.',disc:'Connection lost …',copied:'Link copied.',searching:'Looking for an opponent …',inv:'Link to invite',bWon:'Victory!',bLost:'Defeat',bStart:'Go!'}};
 const $=id=>document.getElementById(id);
@@ -81,10 +81,12 @@ function onAct(e){SESS.push(e);if(e.team===ME&&e.a.type==='queue'){for(let i=0;i
 
 // ---------- orders ----------
 const live=()=>S.ph==='bat'&&SEAT!==null&&!!B();
-// what the bars show: the match plus my clicks that the server has not stamped yet
-function view(){const b=B(),q={...(b?b.queue[ME]:{})};let money=b?b.money[ME]:0;for(const p of PEND){if(p.fort){money-=cardPrice(p.fort);continue}q[p.key]=(q[p.key]||0)+p.d;money-=p.d*cardPrice(p.key)}
+// what the bars show, at once: the match plus my orders that the match has not applied yet (still on their way, or logged for a tick that has not come)
+function view(){const b=B(),q={...(b?b.queue[ME]:{})};let money=b?b.money[ME]:0;
+if(b)for(let i=b.li;i<b.log.length;i++){const e=b.log[i];if(e.team!==ME)continue;const a=e.a;if(a.type==='queue'){const n=a.n||1;q[a.key]=(q[a.key]||0)+a.d*n;money-=a.d*n*cardPrice(a.key)}else if(a.type==='fort')money-=cardPrice(a.key)}
+for(const p of PEND){if(p.fort){money-=cardPrice(p.fort);continue}q[p.key]=(q[p.key]||0)+p.d;money-=p.d*cardPrice(p.key)}
 return{q,money}}
-const forts=()=>{const b=B();return b?b.units.filter(u=>u.team===ME&&!u.dead&&U[u.t].bld).length+PEND.filter(p=>p.fort).length:0};
+const forts=()=>{const b=B();return b?b.units.filter(u=>u.team===ME&&!u.dead&&U[u.t].bld).length+PEND.filter(p=>p.fort).length+b.log.slice(b.li).filter(e=>e.team===ME&&e.a.type==='fort').length:0};
 function order(a){if(!live())return;
 if(a.type==='queue'){const v=view();if(a.d===1&&v.money<cardPrice(a.key))return msg('money');if(a.d===-1&&!(v.q[a.key]>0))return;PEND.push({key:a.key,d:a.d});send({type:'action',action:a})}
 renderBars()}
