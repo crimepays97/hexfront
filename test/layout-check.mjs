@@ -1,0 +1,111 @@
+// layout check (menu repair K1): per window size, language, tab and fill level it measures what "does not scroll" misses:
+// overlapping buttons, cut-off text, text that sticks out of its area, text overlapping text inside one button, smallest font and smallest button.
+// Layout coordinates (offsetLeft/offsetTop), not screen rectangles, so the tilt of the corner layout does not distort the numbers.
+import { chromium } from "playwright-core";
+
+const BASE = process.env.BASE_URL ?? "http://localhost:8799";
+const OUT = process.env.SHOT_DIR ?? "test-results";
+const SIZES = (process.env.SIZES ?? "1600x900,1366x768,1024x768,760x900").split(",").map((s) => s.split("x").map(Number));
+const LANGS = (process.env.LANGS ?? "de,en").split(",");
+const FILLS = (process.env.FILLS ?? "leer,voll").split(",");
+const SHOTS = process.env.SHOTS === "1";
+const MIN_FONT = 10, MIN_BTN = 22;
+
+// runs inside the page: returns the list of findings for the current screen
+function measure([minFont, minBtn]) {
+  const root = document.documentElement, cs = (n) => parseFloat(getComputedStyle(root).getPropertyValue(n)) || 1;
+  const found = [];
+  const visible = (e) => e.offsetWidth > 0 && e.offsetHeight > 0 && !e.closest("[hidden]") && getComputedStyle(e).visibility !== "hidden";
+  const box = (e, top) => { let x = 0, y = 0, n = e; while (n && n !== top) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return n === top ? { x, y, w: e.offsetWidth, h: e.offsetHeight } : null; };
+  const ownText = (e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+  const label = (e) => (e.id ? "#" + e.id : "") + (e.className && typeof e.className === "string" ? "." + e.className.trim().split(/\s+/).slice(0, 2).join(".") : "") + ":" + (e.textContent || "").trim().replace(/\s+/g, " ").slice(0, 22);
+  for (const [rootId, scaleVar] of [["tablet", "--ts"], ["console", "--cs"]]) {
+    const top = document.getElementById(rootId); if (!top || !visible(top)) continue;
+    const sc = top.classList.contains("flat") ? 1 : cs(scaleVar);
+    const all = [...top.querySelectorAll("*")].filter(visible);
+    // 1 buttons overlapping (not nested)
+    const btns = all.filter((e) => e.matches("button,.kcard,[role=button]"));
+    for (let i = 0; i < btns.length; i++) for (let j = i + 1; j < btns.length; j++) {
+      const a = btns[i], b = btns[j]; if (a.contains(b) || b.contains(a)) continue;
+      const A = box(a, top), B = box(b, top); if (!A || !B) continue;
+      const ox = Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x), oy = Math.min(A.y + A.h, B.y + B.h) - Math.max(A.y, B.y);
+      if (ox > 2.5 && oy > 2.5) found.push(["KNOEPFE UEBERLAPPEN", `${label(a)} | ${label(b)} ${ox.toFixed(0)}x${oy.toFixed(0)}`]);
+    }
+    // 2 cut off, 3 sticks out of its area, 4 text over text inside one button, 5 font, 6 button size
+    const areas = ["shop", "army", "cmd", "dock", "place"].map((id) => document.getElementById(id)).filter((e) => e && visible(e));
+    const texts = all.filter(ownText);
+    for (const e of texts) {
+      const st = getComputedStyle(e);
+      if (e.scrollWidth > e.clientWidth + 1 && st.overflowX !== "visible" && e.clientWidth > 0) found.push(["ABGESCHNITTEN", `${label(e)} ${e.scrollWidth}>${e.clientWidth}`]);
+      const area = areas.find((a) => a.contains(e)), E = box(e, top);
+      if (area && E) { const A = box(area, top); if (A && (E.y + E.h > A.y + A.h + 3 || E.x + E.w > A.x + A.w + 3)) found.push(["RAGT RAUS", `${label(e)} in #${area.id}`]); }
+      if (E && area && area.id === "shop") { // hidden clipping parents: text below the visible part of its own scroll-clipped ancestor
+        for (let p = e.parentElement; p && p !== top; p = p.parentElement) { const ps = getComputedStyle(p); if (ps.overflowY !== "visible" && p.clientHeight > 0 && p.scrollHeight > p.clientHeight + 3) { found.push(["INHALT ABGESCHNITTEN", `${label(p)} ${p.scrollHeight}>${p.clientHeight}`]); break; } }
+      }
+      const fs = parseFloat(st.fontSize) * sc; if (fs < minFont - 0.05) found.push(["SCHRIFT", `${label(e)} ${fs.toFixed(1)}px`]);
+    }
+    for (const b of btns) { if (b.matches(".kcard")) continue; const s = Math.min(b.offsetWidth, b.offsetHeight) * sc; if (s < minBtn - 0.05) found.push(["KNOPF KLEIN", `${label(b)} ${s.toFixed(1)}px`]); }
+    for (const b of btns) {
+      const inner = [...b.querySelectorAll("*")].filter((e) => visible(e) && ownText(e));
+      for (let i = 0; i < inner.length; i++) for (let j = i + 1; j < inner.length; j++) {
+        const a = inner[i], c = inner[j]; if (a.contains(c) || c.contains(a)) continue;
+        const A = box(a, top), B = box(c, top); if (!A || !B) continue;
+        const ox = Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x), oy = Math.min(A.y + A.h, B.y + B.h) - Math.max(A.y, B.y);
+        if (ox > 2.5 && oy > 2.5) found.push(["TEXT UEBERLAPPT", `${label(a)} | ${label(c)} ${ox.toFixed(0)}x${oy.toFixed(0)}`]);
+      }
+    }
+  }
+  return found;
+}
+
+const browser = await chromium.launch({ channel: "msedge" });
+const total = {}, rows = [];
+for (const [w, h] of SIZES) for (const lang of LANGS) for (const fill of FILLS) {
+  const ctx = await browser.newContext({ locale: lang === "de" ? "de-DE" : "en-US", viewport: { width: w, height: h } });
+  await ctx.addInitScript((l) => { localStorage.setItem("wf_name", "Ben"); localStorage.setItem("wf_look", "0"); localStorage.setItem("wf_lang", l); }, lang);
+  await ctx.addInitScript(() => { const f = () => Promise.resolve({ mode: "bot", level: "easy" }); Object.defineProperty(window, "HFStart", { get: () => f, set: () => {} }); });
+  const p = await ctx.newPage();
+  await p.goto(BASE);
+  await p.waitForFunction(() => window.hexfront?.state?.ph === "dep", null, { timeout: 30000 });
+  await p.waitForTimeout(1200);
+  const send = async (a) => { await p.evaluate((x) => window.hexfront.send(x), a); await p.waitForTimeout(200); };
+  if (fill === "voll") {
+    await send({ type: "recruit", n: 10 }); await send({ type: "weapons", w: "ak", n: 4 }); await send({ type: "weapons", w: "pzf", n: 1 });
+    await send({ type: "buy", t: "mg" }); await send({ type: "buy", t: "pak" }); await send({ type: "arm", w: "ak", n: 2 });
+  }
+  const openTab = async (id) => { await p.click("#" + id); await p.waitForTimeout(250); if (!(await p.evaluate(() => document.getElementById("shop").classList.contains("open")))) { await p.click("#" + id); await p.waitForTimeout(250); } };
+  const views = [["soldaten", "bUni", null], ["fahrzeuge", "bBld", null], ["fabrik", "bFac", '[data-cat="fac:factory"]'], ["wirtschaft", "bFac", '[data-cat="fac:eco"]'], ["forschung", "bRes", null]];
+  const states = [];
+  for (const [name, tab, seg] of views) {
+    await openTab(tab);
+    if (seg && (await p.locator(seg).count())) { await p.click(seg); await p.waitForTimeout(250); }
+    states.push([name, null]);
+    const f = await p.evaluate(measure, [MIN_FONT, MIN_BTN]);
+    rows.push({ w, h, lang, fill, name, f });
+    if (SHOTS) await p.screenshot({ path: `${OUT}/lc-${w}x${h}-${lang}-${fill}-${name}.png` });
+  }
+  if (fill === "voll") { // placing and battle once per size and language
+    await openTab("bUni"); await p.locator("#shop .kcard").first().click(); await p.waitForTimeout(300);
+    rows.push({ w, h, lang, fill, name: "platzieren", f: await p.evaluate(measure, [MIN_FONT, MIN_BTN]) });
+    await p.keyboard.press("Escape"); await p.waitForTimeout(200);
+    const ids = await p.evaluate(() => window.hexfront.view.base.filter((u) => u.at === "base" && u.w).map((u) => u.id));
+    let y = 200; for (const id of ids) { await send({ type: "place", id, x: 150, y }); y += 60; }
+    await send({ type: "ready", on: true });
+    rows.push({ w, h, lang, fill, name: "bereit", f: await p.evaluate(measure, [MIN_FONT, MIN_BTN]) });
+    await p.waitForFunction(() => window.hexfront.state.ph === "bat", null, { timeout: 40000 }).catch(() => {});
+    await p.waitForTimeout(2500);
+    rows.push({ w, h, lang, fill, name: "kampf", f: await p.evaluate(measure, [MIN_FONT, MIN_BTN]) });
+    if (SHOTS) await p.screenshot({ path: `${OUT}/lc-${w}x${h}-${lang}-kampf.png` });
+  }
+  await ctx.close();
+}
+await browser.close();
+
+let bad = 0; const per = {};
+for (const r of rows) {
+  const key = `${r.w}x${r.h}`; per[key] ??= {}; for (const [k] of r.f) per[key][k] = (per[key][k] ?? 0) + 1;
+  if (r.f.length) { bad += r.f.length; const seen = new Set(); const first = r.f.filter(([k, d]) => !seen.has(k + d.split(" ")[0]) && seen.add(k + d.split(" ")[0])).slice(0, 4); console.log(`${key} ${r.lang} ${r.fill} ${r.name}: ${r.f.length}`); for (const [k, d] of first) console.log(`   ${k} ${d}`); }
+}
+console.log("ZAEHLER je Fenstergroesse:", JSON.stringify(per));
+console.log(bad === 0 ? "LAYOUT GRUEN: 0 Treffer" : `LAYOUT ROT: ${bad} Treffer`);
+process.exit(bad === 0 ? 0 : 1);
