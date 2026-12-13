@@ -1,0 +1,152 @@
+// Real-time match (plan docs/packages/echtzeit-umbau-plan.md). Shared by the server (authority) and the browsers (replay):
+// deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
+import { createBattle, DT, H, simUnit, stepBattle, UNITS } from "./sim.js";
+import { cardPrice, FORT_CARDS, UNIT_CARDS } from "./rt-cards.js";
+
+export const RT = {
+  w: 7200, // three times the old length (2400), same width
+  h: H,
+  zone: 240, // the enemy's end strip: the first unit to enter it wins
+  inset: 120, // distance of a barracks from its end of the field
+  tickSecs: 20,
+  ticks: Math.round(20 / DT),
+  income: 25_000, // money per second, +bonus while holding the middle
+  bonus: 0.1,
+  start: 1_000_000,
+  maxForts: 5,
+  maxUnits: 80, // alive mobile units plus queued ones per team (keeps the simulation within its CPU budget)
+  rowSize: 7, // soldiers and machines leave the barracks in rows of this many
+  fortMargin: 200, // fixed emplacements keep this far away from the middle line and from the ends
+};
+
+/** What a unit card spawns. */
+export const spawnOf = (key) => (key === "ak" || key === "pzf" || key === "sg" ? { t: "sol", w: key } : { t: key });
+
+export function createRt(seed) {
+  const b = createBattle([[], []], {}, seed);
+  b.rt = true;
+  b.over = false; // createBattle ended an empty old-style battle at once
+  b.w = RT.w;
+  b.nid = 1;
+  b.money = [RT.start, RT.start];
+  b.queue = [{}, {}];
+  b.bonusOf = [false, false];
+  b.winner = null;
+  b.log = [];
+  b.li = 0;
+  return b;
+}
+
+const mobile = (u) => !u.dead && !u.empty && !UNITS[u.t].bld && !UNITS[u.t].immobile;
+const aliveMobile = (b, team) => b.units.filter((u) => u.team === team && mobile(u)).length;
+const queuedCount = (b, team) => Object.values(b.queue[team]).reduce((a, n) => a + n, 0);
+const fortCount = (b, team) => b.units.filter((u) => u.team === team && !u.dead && UNITS[u.t].bld).length;
+
+/** Applies one player action now; returns an error code or null. Actions: { type: "queue", key, d } | { type: "fort", key, x, y }. */
+export function rtApply(b, team, a) {
+  if (b.over) return "over";
+  if (a?.type === "queue") {
+    if (!UNIT_CARDS.includes(a.key) || (a.d !== 1 && a.d !== -1)) return "bad";
+    const q = b.queue[team];
+    if (a.d === -1) {
+      if (!(q[a.key] > 0)) return "bad";
+      q[a.key]--;
+      b.money[team] += cardPrice(a.key);
+      return null;
+    }
+    if (aliveMobile(b, team) + queuedCount(b, team) >= RT.maxUnits) return "limit";
+    if (b.money[team] < cardPrice(a.key)) return "money";
+    b.money[team] -= cardPrice(a.key);
+    q[a.key] = (q[a.key] ?? 0) + 1;
+    return null;
+  }
+  if (a?.type === "fort") {
+    if (!FORT_CARDS.includes(a.key) || !Number.isFinite(a.x) || !Number.isFinite(a.y)) return "bad";
+    if (fortCount(b, team) >= RT.maxForts) return "forts";
+    // own half only, away from the middle line and the end strip
+    const lo = team === 0 ? RT.fortMargin : RT.w / 2 + RT.fortMargin;
+    const hi = team === 0 ? RT.w / 2 - RT.fortMargin : RT.w - RT.fortMargin;
+    if (a.x < lo || a.x > hi || a.y < 40 || a.y > RT.h - 40) return "half";
+    if (b.money[team] < cardPrice(a.key)) return "money";
+    b.money[team] -= cardPrice(a.key);
+    b.units.push(simUnit(b, { id: b.nid++, t: a.key, team, x: a.x, y: a.y }, b.rng() * 0.5));
+    return null;
+  }
+  return "bad";
+}
+
+/** Spawns what is queued at the barracks of a team (order of the cards, so it is the same everywhere) and empties the queue. */
+function spawnQueue(b, team, ev) {
+  let j = 0;
+  for (const key of UNIT_CARDS) {
+    for (let n = b.queue[team][key] ?? 0; n > 0; n--, j++) {
+      const row = Math.floor(j / RT.rowSize);
+      const col = j % RT.rowSize;
+      const fwd = team === 0 ? 1 : -1;
+      const x = (team === 0 ? RT.inset : RT.w - RT.inset) - fwd * row * 26;
+      const y = RT.h / 2 + (col - (RT.rowSize - 1) / 2) * 30;
+      const u = simUnit(b, { id: b.nid++, ...spawnOf(key), team, x, y }, b.rng() * 0.5);
+      b.units.push(u);
+      ev.push({ k: "spawn", u });
+    }
+    b.queue[team][key] = 0;
+  }
+}
+
+/** Who holds the middle: more own units on the enemy half than the enemy has on ours (by count). */
+export function middleHolder(b) {
+  const c = [0, 0];
+  for (const u of b.units) if (mobile(u) && (u.team === 0 ? u.x > RT.w / 2 : u.x < RT.w / 2)) c[u.team]++;
+  return c[0] > c[1] ? 0 : c[1] > c[0] ? 1 : null;
+}
+
+/** Income per second of a team now. */
+export const rate = (b, team) => RT.income * (b.bonusOf[team] ? 1 + RT.bonus : 1);
+
+/** One simulation tick (1/60 s): the sim, income, the 20-second spawn, the middle bonus and the win check. */
+export function rtStep(b, ev = []) {
+  if (b.over) return;
+  stepBattle(b, ev);
+  for (const team of [0, 1]) b.money[team] += rate(b, team) * DT;
+  if (b.tick % 15 === 0) {
+    const h = middleHolder(b);
+    b.bonusOf = [h === 0, h === 1];
+  }
+  if (b.tick % RT.ticks === 0) for (const team of [0, 1]) spawnQueue(b, team, ev);
+  // the first unit inside the enemy end strip wins; with both in the same tick the deeper one
+  const depth = [0, 0];
+  for (const u of b.units) {
+    if (!mobile(u)) continue;
+    const d = u.team === 0 ? u.x - (RT.w - RT.zone) : RT.zone - u.x;
+    if (d > depth[u.team]) depth[u.team] = d;
+  }
+  if (depth[0] > 0 || depth[1] > 0) {
+    b.winner = depth[0] >= depth[1] ? 0 : 1;
+    b.over = true;
+    ev.push({ k: "win", team: b.winner });
+  }
+}
+
+/** Runs the match up to `tick`, applying the logged actions (b.log: [{ tick, team, a }] sorted by tick) before the step of their tick. */
+export function rtAdvance(b, tick, ev = []) {
+  while (b.tick < tick && !b.over) {
+    while (b.li < b.log.length && b.log[b.li].tick <= b.tick) {
+      const e = b.log[b.li++];
+      rtApply(b, e.team, e.a);
+    }
+    rtStep(b, ev);
+  }
+}
+
+/** Seconds until the next spawn tick. */
+export const tickIn = (b) => (RT.ticks - (b.tick % RT.ticks)) * DT;
+
+/** Server side: applies an action at the current tick and, if it was legal, appends it to the log (the browsers replay it). */
+export function rtDo(b, team, a) {
+  const err = rtApply(b, team, a);
+  if (!err) {
+    b.log.push({ tick: b.tick, team, a });
+    b.li = b.log.length;
+  }
+  return err;
+}

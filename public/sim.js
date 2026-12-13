@@ -171,7 +171,7 @@ function explodeBomb(b, s, ev) {
   }
 }
 
-function simUnit(b, r, cd) {
+export function simUnit(b, r, cd) {
   const mh = statsOf(r.t, r.w).hp;
   return {
     id: r.id, t: r.t, team: r.team, x: r.x, y: r.y, w: r.w, hp: mh * (r.hp ?? 1), mh, cd,
@@ -214,6 +214,7 @@ export function runBattle(b) {
 }
 
 function checkEnd(b) {
+  if (b.rt) return; // real-time match (rt.js): it ends by a unit entering the enemy zone, never by the old rules
   const act = [false, false];
   const empty = [false, false];
   // Retreating units keep the battle going until they reach their base: they can still be caught.
@@ -411,7 +412,15 @@ export function stepBattle(b, ev) {
       continue;
     }
     const e = target(b, u);
-    if (!e) continue;
+    if (!e) {
+      // real-time match: nobody to fight, so advance along the field towards the enemy base
+      if (b.rt && !d.bld) {
+        u.a = u.team === 0 ? 0 : PI;
+        u.vx = (u.team === 0 ? 1 : -1) * d.s;
+        u.x += u.vx * dt;
+      }
+      continue;
+    }
     const dx = e.x - u.x;
     const dy = e.y - u.y;
     const dist = len(dx, dy) || 1;
@@ -429,7 +438,7 @@ export function stepBattle(b, ev) {
   separate(b);
   for (const u of b.units) {
     if (u.home) continue;
-    u.x = Math.max(28, Math.min(W - 28, u.x));
+    u.x = Math.max(28, Math.min((b.w ?? W) - 28, u.x));
     u.y = Math.max(5, Math.min(H - 5, u.y));
     if (u.hp <= 0 && !u.dead) {
       u.dead = true;
