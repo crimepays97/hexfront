@@ -20,10 +20,10 @@ export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
   kol: { fuel: 1, c: 500000, hp: 700, d: 60, vsTank: 2.5, vsBld: 1.5, r: 600, s: 30, cd: 2.4, rad: 14, noAir: 1, armor: 1, crew: 3 },
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
-  mor: { c: 400000, hp: 450, d: 90, r: 1000, s: 0, rs: 18, cd: 4, rad: 13, sp: 55, spl: 125, splF: 0.25, noAir: 1, bld: 1, crew: 3, strike: 2.5 },
+  mor: { c: 400000, hp: 450, d: 90, r: 1250, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 125, splF: 0.25, noAir: 1, bld: 1, crew: 3, strike: 2.5 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
-  dro: { fuel: 1.5, c: 600000, hp: 350, d: 20, r: 320, s: 110, cd: 0.5, rocket: 70, rocketCd: 2, burst: 30, rad: 7, air: 1, crew: 2 },
-  flak: { fuel: 0.6, c: 300000, hp: 120, d: 60, r: 540, s: 30, cd: 0.8, rad: 9, aa: 1, armor: 1, light: 1, crew: 2 },
+  dro: { fuel: 1.5, c: 600000, hp: 350, d: 20, r: 650, s: 110, cd: 0.5, rocket: 70, rocketCd: 2, burst: 30, rad: 7, air: 1, crew: 2 },
+  flak: { fuel: 0.6, c: 300000, hp: 120, d: 60, r: 700, s: 30, cd: 0.8, rad: 9, aa: 1, armor: 1, light: 1, crew: 2 },
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
   mini: { fuel: 0.6, c: 400000, hp: 420, d: 5, r: 650, s: 75, cd: 0.2, spread: 0.07, rad: 12, noAir: 1, armor: 1, light: 1, ap: 0.03, apLight: 0.8, crew: 2 },
   mg: { c: 200000, hp: 500, d: 14, r: 570, s: 0, immobile: 1, cd: 0.2, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
@@ -37,8 +37,12 @@ export const WEAPONS = {
   // AK: cheap and hard hitting, but scatters at long range.
   // Panzerfaust: a slow rocket a little further than a tank gun. `ap` = share against heavy armor, `apLight` against light
   // armor, `soft` against everything without armor. Hits helicopters with full damage, MG nests 50 % harder.
-  ak: { c: 50000, make: 15000, d: 15, r: 255, cd: 0.7, spread: 0.09 },
-  pzf: { c: 100000, make: 30000, d: 100, r: 650, cd: 4, spread: 0.02, rocketShot: 1, ap: 0.7, apLight: 1.5, soft: 0.2, vsMg: 1.5 },
+  ak: { c: 50000, make: 15000, d: 15, r: 350, cd: 0.7, spread: 0.09, s: 65 },
+  pzf: { c: 100000, make: 30000, d: 100, r: 650, cd: 5, spread: 0.02, rocketShot: 1, aa: 1 }, // Stinger: aircraft only
+  // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
+  gl: { c: 120000, make: 36000, d: 55, r: 600, cd: 3.5, nade: 1, core: 30, blast: 75, edge: 0.6, ap: 0.4, noAir: 1 },
+  // Javelin: fire-and-forget missile every 20 s, against vehicles and emplacements only; a hit destroys the target.
+  jav: { c: 190000, make: 57000, d: 1000, r: 900, cd: 20, s: 50, hp: 80, jav: 1, noAir: 1, armorOnly: 1 },
   // Shotgun: its carrier runs faster and has less HP; up close one hit kills any soldier.
   sg: { c: 60000, make: 18000, d: 25, r: 77, cd: 1.2, spread: 0, s: 88, hp: 65, lethal: 1 },
   // Sniper rifle: very long range, slow, one shot drops a soldier. Good against unarmored and lightly armored targets
@@ -149,7 +153,7 @@ export function mulberry32(a) {
  */
 export function createBattle(ros, lv, seed, cmds = [], strikes = []) {
   // stat: damage and kills per attacker (unit id, or "strike0"/"strike1"); only counted, never read by the fight.
-  const b = { lv, stat: {}, rng: mulberry32(seed), t: 0, tick: 0, cmds: [...cmds], next: 0, over: false, units: [], shells: [], bullets: [] };
+  const b = { lv, stat: {}, rng: mulberry32(seed), t: 0, tick: 0, cmds: [...cmds], next: 0, over: false, units: [], shells: [], bullets: [], nades: [], missiles: [] };
   b.units = [...ros[0], ...ros[1]].map((r) => simUnit(b, r, b.rng() * 0.5));
   b.bombs = strikes.flatMap(strikeBombs).sort((p, q) => p.tick - q.tick);
   b.bomb = 0;
@@ -257,6 +261,7 @@ function target(b, u) {
     const air = UNITS[e.t].air;
     if (a.aa && !air) continue;
     if (a.noAir && air) continue;
+    if (a.armorOnly && !UNITS[e.t].armor && !UNITS[e.t].bld) continue;
     // an empty machine counts as twice as far
     const d = dist2(e) * (e.empty ? 4 : 1);
     if (d < bd) {
@@ -302,6 +307,13 @@ function fire(b, u, e, dist, ev) {
     u.rc = 1;
     b.shells.push({ x0: mx, y0: my, z0: (8 + Lb * dsin(ART_EL)) * Q, x1: tx, y1: ty, t: 0, T, dm, team: u.team, src: u.id });
     ev.push({ k: "mortar", u, x: mx, y: my, x1: tx, y1: ty, T });
+  } else if (d.nade) {
+    const sa = b.rng() * 6.283, sr = Math.sqrt(b.rng()) * (8 + dist * 0.03);
+    const x1 = e.x + dcos(sa) * sr, y1 = e.y + dsin(sa) * sr;
+    b.nades.push({ x0: u.x, y0: u.y, x1, y1, t: 0, T: 0.35 + len(x1 - u.x, y1 - u.y) / NADE_SPEED, dm, core: d.core, blast: d.blast, edge: d.edge, ap: d.ap, team: u.team, src: u.id });
+  } else if (d.jav) {
+    b.missiles.push({ x: u.x, y: u.y, z: 14, t: 0, tg: e.id, dm, team: u.team, src: u.id });
+    ev.push({ k: "javfire", x: u.x, y: u.y });
   } else if (d.flame) {
     u.cd = d.cd - DT / 2; // exactly every 6th tick
     const hit = e.t === "sol" ? dm : dm * (UNITS[e.t].armor ? d.ap : d.soft);
@@ -332,7 +344,7 @@ function fire(b, u, e, dist, ev) {
     b.bullets.push({
       x: mx, y: my, px: mx, py: my, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm,
       l: (d.r * 1.25) / BS, z: tk ? 11 : 7, vz: tk ? (6 - 11) / ft + (TANK_G * ft) / 2 : 0,
-      big: tk, rk, soft: d.soft, vt: d.vsTank, vb: d.vsBld, vmg: d.vsMg, la: d.apLight, kill: d.lethal, ng: !!d.noAir, ap: d.ap ?? AP[u.t] ?? 1, tl: (tk ? 22 : rk ? 30 : 12.6) / BS,
+      big: tk, rk, air: !!d.aa, soft: d.soft, vt: d.vsTank, vb: d.vsBld, vmg: d.vsMg, la: d.apLight, kill: d.lethal, ng: !!d.noAir, ap: d.ap ?? AP[u.t] ?? 1, tl: (tk ? 22 : rk ? 30 : 12.6) / BS,
     });
     ev.push({ k: "muzzle", x: mx, y: my, big: tk, team: u.team });
   } else {
@@ -488,6 +500,8 @@ export function stepBattle(b, ev) {
   }
   moveShells(b, dt, ev);
   moveBullets(b, dt, ev);
+  moveNades(b, dt, ev);
+  moveMissiles(b, dt, ev);
   checkEnd(b);
 }
 /** Flies up and down in front of the enemy base. */
@@ -552,6 +566,62 @@ function moveShells(b, dt, ev) {
   b.shells = b.shells.filter((s) => !s.done);
 }
 
+export const NADE_SPEED = 420;
+/** A javelin climbs straight up, then dives onto its target. */
+export const JAV = { climb: 0.9, up: 520, speed: 650 };
+
+function moveNades(b, dt, ev) {
+  for (const s of b.nades) {
+    s.t += dt;
+    if (s.t < s.T) continue;
+    s.done = 1;
+    ev.push({ k: "nade", x: s.x1, y: s.y1 });
+    for (const o of b.units) {
+      if (o.team === s.team || o.dead || o.home || UNITS[o.t].air) continue;
+      const dd = len(o.x - s.x1, o.y - s.y1) - UNITS[o.t].rad * 0.5;
+      if (dd > s.blast) continue;
+      hurt(b, o, dd <= s.core ? s.dm : s.dm * s.edge, s.ap, s.src);
+      o.lh = { x: s.x1, y: s.y1 };
+    }
+  }
+  b.nades = b.nades.filter((s) => !s.done);
+}
+
+function moveMissiles(b, dt, ev) {
+  for (const m of b.missiles) {
+    m.t += dt;
+    if (m.t < JAV.climb) {
+      m.z += (JAV.up / JAV.climb) * dt;
+      continue;
+    }
+    let o = b.units.find((u) => u.id === m.tg && !u.dead);
+    if (!o) {
+      // the target is gone: take the nearest other vehicle, or burst where it is
+      let bd = 1e18;
+      for (const u of b.units) {
+        if (u.team === m.team || u.dead || UNITS[u.t].air || (!UNITS[u.t].armor && !UNITS[u.t].bld)) continue;
+        const dd = (u.x - m.x) * (u.x - m.x) + (u.y - m.y) * (u.y - m.y);
+        if (dd < bd) { bd = dd; o = u; }
+      }
+      if (o) m.tg = o.id;
+    }
+    const tx = o ? o.x : m.x, ty = o ? o.y : m.y, tz = 8;
+    const dx = tx - m.x, dy = ty - m.y, dz = tz - m.z;
+    const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    const step = JAV.speed * dt;
+    if (dist <= step) {
+      m.done = 1;
+      ev.push({ k: "javhit", x: tx, y: ty });
+      if (o) damage(b, o, m.dm, m.src);
+      continue;
+    }
+    m.x += (dx / dist) * step;
+    m.y += (dy / dist) * step;
+    m.z += (dz / dist) * step;
+  }
+  b.missiles = b.missiles.filter((m) => !m.done);
+}
+
 /** Extra damage of a projectile against emplacements (tank shells) or MG nests (Panzerfaust). */
 const versus = (s, o) => (UNITS[o.t].bld ? (s.vb ?? 1) : 1) * (o.t === "mg" ? (s.vmg ?? 1) : 1);
 
@@ -585,7 +655,7 @@ function moveBullets(b, dt, ev) {
     const sy = s.y - s.py;
     const L2 = sx * sx + sy * sy || 1;
     for (const o of b.units) {
-      if (o.dead || o.home || o.team === s.team || o.hp <= 0 || (s.ng && UNITS[o.t].air)) continue;
+      if (o.dead || o.home || o.team === s.team || o.hp <= 0 || (s.ng && UNITS[o.t].air) || (s.air && !UNITS[o.t].air)) continue;
       const rr = UNITS[o.t].rad + 1.5;
       let q = ((o.x - s.px) * sx + (o.y - s.py) * sy) / L2;
       q = q < 0 ? 0 : q > 1 ? 1 : q;

@@ -423,6 +423,28 @@ export function createRenderer(cv) {
   }
   const shellPos = (s, k) => { const w = wpShell(s, k); return f2w(w[0], w[1], w[2]); };
 
+  const nadeGeo = new THREE.SphereGeometry(1, 8, 6), nadeMat = new THREE.MeshBasicMaterial({ color: 0x55603a }), missileMat = new THREE.MeshBasicMaterial({ color: 0xd9d4c4 });
+  const lobbed = new Map();
+  function syncLobbed(nades, missiles, beams) {
+    const live = new Set([...nades, ...missiles]);
+    for (const [o, m] of lobbed) if (!live.has(o)) { dyn.remove(m); lobbed.delete(o); }
+    for (const o of live) {
+      let m = lobbed.get(o);
+      if (!m) { m = new THREE.Mesh(nadeGeo, o.T ? nadeMat : missileMat); m.scale.setScalar((o.T ? 4.5 : 6) * WS); dyn.add(m); lobbed.set(o, m); }
+      if (o.T) { // grenade: a flat lob
+        const k = Math.min(1, o.t / o.T), h = 14 + 0.22 * Math.hypot(o.x1 - o.x0, o.y1 - o.y0) * 4 * k * (1 - k) - 14 * k;
+        m.position.copy(f2w(o.x0 + (o.x1 - o.x0) * k, o.y0 + (o.y1 - o.y0) * k, h));
+      } else {
+        m.position.copy(f2w(o.x, o.y, o.z));
+        const last = o.trail?.[o.trail.length - 1];
+        o.trail ??= [];
+        if (!last || last.x !== o.x || last.y !== o.y || last.z !== o.z) o.trail.push({ x: o.x, y: o.y, z: o.z });
+        if (o.trail.length > 18) o.trail.shift();
+        for (let i = 1; i < o.trail.length; i++) { const a = o.trail[i - 1], c = o.trail[i]; beams(f2w(a.x, a.y, a.z), f2w(c.x, c.y, c.z), i / o.trail.length); }
+      }
+    }
+  }
+
   function syncShells(list, bat) {
     const live = new Set(bat ? list : []);
     for (const [s, e] of shells) if (!live.has(s)) { dyn.remove(e.g); shells.delete(s); }
@@ -692,6 +714,7 @@ export function createRenderer(cv) {
       glowBeams.count = coreBeams.count = 0;
       syncFx(S, ME, PT, CR, WR, dt);
       syncShells(S.sh || [], S.ph === 'bat');
+      syncLobbed(S.ph === 'bat' ? S.na || [] : [], S.ph === 'bat' ? S.mi || [] : [], (a, c, q) => { beam(glowBeams, a, c, 7 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 2.6 * q * WS); });
       strikeFx(S.ph === 'bat' ? st.air : null, ME, (a, c) => { beam(glowBeams, a, c, 9 * WS, rgb('255,140,40')); beam(coreBeams, a, c, 3.5 * WS); });
       if (S.ph === 'bat' && S.bu) for (const b of S.bu) {
         const a = f2w(b.x - b.vx * b.tl, b.y - b.vy * b.tl, b.z - (b.vz || 0) * b.tl), c = f2w(b.x, b.y, b.z);

@@ -50,6 +50,6 @@ describe("client session", () => {
     b.log = [{ tick: 0, team: 0, a: { type: "queue", key: "ak", d: 1, n: 4 } }] as any
     rtAdvance(b, 1)
     expect(b.queue[0].ak).toBe(4)
-    expect(b.money[0]).toBeCloseTo(RT.start - 240_000, -3)
+    expect(b.money[0]).toBeCloseTo(RT.start - 120_000, -3)
   })
 })

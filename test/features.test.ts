@@ -97,15 +97,6 @@ describe("no-go zone, anti-tank and orders for several units", () => {
     expect(() => run(g, 0, { type: "place", w: "pzf", x: 1000, y: 400 })).toThrow("zone");
     expect(run(g, 0, { type: "place", w: "pzf", x: 950, y: 400 }).army[0][0].at).toBe("field");
   });
-  it("lets panzerfausts in numbers beat a tank, but not a few", () => {
-    const lv = { sol: 1, kol: 1, mor: 1, dro: 1, flak: 1, mg: 1, mini: 1, pak: 1 };
-    const tankSurvives = (n: number) => {
-      const men = Array.from({ length: n }, (_, i) => ({ id: i + 1, t: "sol", w: "pzf", team: 0, x: 700, y: 844 + (i - n / 2) * 60 }));
-      const b = runBattle(createBattle([men, [{ id: 99, t: "kol", team: 1, x: 1600, y: 844 }]], [lv, lv], 1));
-      return outcome(b)[1].some((s) => s.field);
-    };
-    expect([tankSurvives(3), tankSurvives(8)]).toEqual([true, false]);
-  });
   it("retreats several framed units with one order", () => {
     let g = deploy(deploy(started(), 0, 3), 1, 3);
     g = run(run(g, 0, { type: "ready", on: true }), 1, { type: "ready", on: true });

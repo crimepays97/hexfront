@@ -33,7 +33,7 @@ try {
   step("zwei Spieler, Match laeuft in beiden Browsern (kein Runden- oder Aufstellungs-Bildschirm)");
 
   // the bars are there and the card counter follows the click
-  for (const p of [a, b]) await until(p, () => document.querySelectorAll("#hotbar .hb-card").length === 8 && document.querySelectorAll("#fortbar .hb-card").length === 4 && document.querySelectorAll("#yardbar .hb-card").length === 5);
+  for (const p of [a, b]) await until(p, () => document.querySelectorAll("#hotbar .hb-card").length === 10 && document.querySelectorAll("#fortbar .hb-card").length === 4 && document.querySelectorAll("#yardbar .hb-card").length === 5);
   await a.click('#hotbar [data-card="ak"]');
   await a.click('#hotbar [data-card="ak"]');
   await a.click('#hotbar [data-card="pzf"]');
@@ -48,7 +48,7 @@ try {
   assert.equal(q.ak, 1);
   assert.equal(q.pzf, 1);
   const money = await a.evaluate(() => Math.round(window.hexfront.session.b.money[0] / 1000));
-  assert.ok(money >= 400 - 60 - 110 && money < 400 - 60 - 110 + 30, "geld: " + money);
+  assert.ok(money >= 400 - 30 - 110 && money < 400 - 30 - 110 + 30, "geld: " + money);
   step("Bestellung kommt beim Gegner-Browser an, Geld einmal abgebucht (" + money + " tsd)");
 
   // the next tick: the ordered units appear at the barracks, the counter resets, both browsers show the same field
