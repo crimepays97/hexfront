@@ -5,7 +5,7 @@
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
 export const H = 3376; // front line (twice as wide as before)
 export const DT = 1 / 60;
-export const SIGHT = 2; // real-time match: a unit sees enemies up to this many times its range
+export const SIGHT = 4; // real-time match: a unit sees enemies up to this many times its range
 export const MAX_SECONDS = 90; // longer ways need longer battles
 export const Q = 1.15;
 export const ART_FA = 0.22;
@@ -269,7 +269,7 @@ function target(b, u) {
     }
   }
   const inRange = best && dist2(best) <= r2;
-  // real-time match: a unit only knows about enemies within its sight, twice its range; until then it marches on
+  // real-time match: a unit only knows about enemies within its sight (SIGHT times its range); until then it marches on
   const seen = (e) => !b.rt || dist2(e) <= SIGHT * SIGHT * r2;
   if (locked && !inRange && !UNITS[u.t].immobile && !a.bld && seen(locked)) return locked;
   u.tg = inRange && !best.empty ? best : null;

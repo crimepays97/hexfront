@@ -353,11 +353,11 @@ describe("sight", () => {
     for (let i = 0; i < 60; i++) stepBattle(b, []);
     return b.units[0];
   };
-  it("marches straight ahead until an enemy is within twice its range", () => {
-    const far = walk(600, 500); // 781 away, sight is 700
+  it("marches straight ahead until an enemy is within four times its range", () => {
+    const far = walk(1200, 900); // 1500 away, sight is 1400
     expect(far.y).toBe(800);
     expect(far.x).toBeGreaterThan(1000);
-    expect(walk(400, 400).y).toBeGreaterThan(810); // 566 away: turns towards it
+    expect(walk(800, 800).y).toBeGreaterThan(810); // 1131 away: turns towards it
   });
 });
 
