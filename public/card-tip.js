@@ -7,16 +7,16 @@ import { RT, workerPrice } from './rt.js';
 import { yardText } from './yard.js';
 
 const T = {
-  de: { dmg: 'Schaden pro Schuss', hp: 'Leben', cd: 'Angriffsintervall', targets: 'Ziele', ground: 'nur Bodeneinheiten', air: 'nur Luftziele', both: 'Boden und Luft', s: 's', rocket: (d, c, l) => `Zusätzlich Rakete: ${d} Schaden alle ${c} s` },
-  en: { dmg: 'Damage per shot', hp: 'Health', cd: 'Attack interval', targets: 'Targets', ground: 'ground units only', air: 'air targets only', both: 'ground and air', s: 's', rocket: (d, c) => `Plus rocket: ${d} damage every ${c} s` },
+  de: { dmg: 'Schaden pro Schuss', hp: 'Leben', cd: 'Angriffsintervall', range: 'Reichweite', targets: 'Ziele', ground: 'nur Bodeneinheiten', air: 'nur Luftziele', both: 'Boden und Luft', s: 's', rocket: (d, c, l) => `Zusätzlich Rakete: ${d} Schaden alle ${c} s` },
+  en: { dmg: 'Damage per shot', hp: 'Health', cd: 'Attack interval', range: 'Range', targets: 'Targets', ground: 'ground units only', air: 'air targets only', both: 'ground and air', s: 's', rocket: (d, c) => `Plus rocket: ${d} damage every ${c} s` },
 };
 
 /** Numbers of one card (unit or fortification). */
 export function cardStats(key) {
   const w = WEAPONS[key], u = UNITS[key];
-  if (w) return { dmg: w.d, hp: w.hp ?? UNITS.sol.hp, cd: w.cd, hits: w.noAir ? 'ground' : 'both' };
+  if (w) return { dmg: w.d, hp: w.hp ?? UNITS.sol.hp, cd: w.cd, range: w.r, hits: w.noAir ? 'ground' : 'both' };
   if (!u) return null;
-  return { dmg: u.d, hp: u.hp, cd: u.cd, hits: u.aa ? 'air' : u.noAir ? 'ground' : 'both', rocket: u.rocket ? { d: u.rocket, cd: u.rocketCd } : null };
+  return { dmg: u.d, hp: u.hp, cd: u.cd, range: u.r, hits: u.aa ? 'air' : u.noAir ? 'ground' : 'both', rocket: u.rocket ? { d: u.rocket, cd: u.rocketCd } : null };
 }
 
 const fmt = (v, lang) => (Math.round(v * 100) / 100).toLocaleString(lang === 'de' ? 'de' : 'en');
@@ -29,7 +29,7 @@ export function cardTip(key, lang) {
   const row = (k, v, cls = '') => `<div class="ct-row"><span>${esc(k)}</span><b${cls ? ` class="${cls}"` : ''}>${esc(v)}</b></div>`;
   return `<div class="ct-name">${esc(cardName(key, l))}</div>` +
     row(t.dmg, fmt(s.dmg, l)) + row(t.hp, fmt(s.hp, l)) + row(t.cd, `${fmt(s.cd, l)} ${t.s}`) +
-    row(t.targets, t[s.hits === 'ground' ? 'ground' : s.hits === 'air' ? 'air' : 'both'], 'ct-' + s.hits) +
+    row(t.range, fmt(s.range, l)) + row(t.targets, t[s.hits === 'ground' ? 'ground' : s.hits === 'air' ? 'air' : 'both'], 'ct-' + s.hits) +
     (s.rocket ? `<div class="ct-note">${esc(t.rocket(fmt(s.rocket.d, l), fmt(s.rocket.cd, l)))}</div>` : '');
 }
 
