@@ -29,6 +29,15 @@ export function collector(S, ox = 0) {
       g.translate((x - ox) * S, z * S, ((y0 + y1) / 2) * S);
       add(g, col);
     },
+    // a square bar from point p0 to point p1 (x, y, z), thickness t: arms and legs
+    limb(p0, p1, t, col) {
+      const A = new THREE.Vector3((p0[0] - ox) * S, p0[2] * S, p0[1] * S), B = new THREE.Vector3((p1[0] - ox) * S, p1[2] * S, p1[1] * S);
+      const d = B.clone().sub(A), len = d.length() || 1e-6;
+      const g = new THREE.BoxGeometry(len, t * S, t * S);
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), d.divideScalar(len)));
+      g.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2);
+      add(g, col);
+    },
     // upright cylinder: centre (x, y), radius r, from z up to z + h
     post(x, y, r, z, h, col) {
       const g = new THREE.CylinderGeometry(r * S, r * S, h * S, 14);

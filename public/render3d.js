@@ -331,13 +331,13 @@ export function createRenderer(cv) {
   }
   let ghostE = null, ghostKey = '';
   const ringCache = new Map();
-  const mkRing = (col) => {
-    const m = new THREE.LineLoop(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: col, dashSize: 8 * WS, gapSize: 6 * WS, transparent: true, opacity: 0.9 }));
+  const mkRing = (col, op = 0.9) => {
+    const m = new THREE.LineLoop(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: col, dashSize: 8 * WS, gapSize: 6 * WS, transparent: true, opacity: op }));
     m.visible = false; m.renderOrder = 5;
     dyn.add(m);
     return m;
   };
-  const ringInfo = mkRing(0xffffff), ringGhost = mkRing(0xfff0b4);
+  const ringInfo = mkRing(0xffffff), ringSight = mkRing(0xffffff, 0.4), ringGhost = mkRing(0xfff0b4);
   const setRing = (m, x, y, r) => {
     let g = ringCache.get(r);
     if (!g) { const pts = []; for (let i = 0; i < 72; i++) { const a = (i * Math.PI) / 36; pts.push(new THREE.Vector3(Math.cos(a) * r * WS, 0, Math.sin(a) * r * WS)); } g = new THREE.BufferGeometry().setFromPoints(pts); const l = new THREE.Line(g); l.computeLineDistances(); g.setAttribute('lineDistance', l.geometry.getAttribute('lineDistance')); ringCache.set(r, g); }
@@ -700,7 +700,7 @@ export function createRenderer(cv) {
       place();
     },
     frame(st) {
-      const { S, ME, L, ghost, ring, CR, WR, CP, PT, dt, workers = [0, 0] } = st, now = performance.now(), t = now;
+      const { S, ME, L, ghost, ring, ring2, CR, WR, CP, PT, dt, workers = [0, 0] } = st, now = performance.now(), t = now;
       shake = st.shk;
       if (S.ph !== lastPh) { if (S.ph === 'bat') { cam.zoom = 1; cam.px = cam.py = 0; } lastPh = S.ph; } // at the start of a battle the camera glides back to zoom 1 and the middle of the field; the viewing direction stays
       place();
@@ -735,6 +735,7 @@ export function createRenderer(cv) {
         setRing(ringGhost, ghost.x, ghost.y, statsOf(ghost.t, ghost.w).r);
       } else { if (ghostE) ghostE.group.visible = false; ringGhost.visible = false; }
       if (ring) setRing(ringInfo, ring.x, ring.y, ring.r); else ringInfo.visible = false;
+      if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
       syncDecals(CR, WR); syncCorpses(CP, ME, now);
       glowBeams.count = coreBeams.count = 0;
       syncFx(S, ME, PT, CR, WR, dt);

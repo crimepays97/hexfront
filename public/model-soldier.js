@@ -2,20 +2,14 @@
 // pouches, backpack, shoulder pads, neck, head with goggles and helmet, both arms with gloves) and, separately, one model per weapon in
 // his hands. Soldiers look the same; only the weapon differs. Units are field units: x forward, y sideways, z height (feet at 0).
 // Everything is merged per colour (a few draw calls per soldier).
+import * as THREE from 'three';
 import { collector } from './model-tank.js';
 
 const BLACK = '#17191a', DARK = '#2a2e30', STEEL = '#4a5257', OLIVE = '#4a5238', TAN = '#8a7a58', SKIN = '#c9a07e', GLASS = '#1d3a46', ORANGE = '#ff9b3d', RED = '#d32f2f';
 const HAND_R = [3.6, 2.4, 6.7], HAND_L = [8, 0.6, 6.7]; // where the hands hold a normal rifle (x, y, z)
 
-/** The body. u = uniform, v = vest, h = helmet (team shades). Returns nothing, writes into collector c. */
-function body(c, u, v, h, armed, shoulder) {
-  for (const s of [-1, 1]) {
-    c.box(0.8, s * 1.7, 3.8, 2.1, 0, 1.3, BLACK); // boots
-    c.box(-0.9, s * 1.7, 1.2, 2.1, 0.3, 1.8, BLACK); // heel
-    c.box(0, s * 1.7, 2.4, 2.1, 1.3, 3.4, u); // shin
-    c.box(0.5, s * 1.7, 0.6, 1.8, 2.2, 1.3, DARK); // knee pad
-    c.box(0, s * 1.7, 2.7, 2.3, 4.6, 3.2, u); // thigh
-  }
+/** Torso, backpack, head: everything above the hip (drawn in one group that is turned and leant). u = uniform, v = vest, h = helmet. */
+function torso(c, u, v, h) {
   c.box(0, 0, 3.4, 5.6, 5.6, 0.9, BLACK); // belt
   for (const s of [-1, 1]) c.box(2, s * 2.2, 1.3, 1.5, 5.4, 1.8, DARK); // belt pouches
   c.box(-2, 0, 1, 2.6, 4.9, 1.6, DARK); // rear pouch
@@ -26,22 +20,43 @@ function body(c, u, v, h, armed, shoulder) {
   c.box(-2.7, 0, 2.6, 5, 6.8, 3.8, DARK); // backpack
   c.box(-3.6, 0, 1, 4, 9.2, 0.9, OLIVE); // rolled mat on top
   for (const s of [-1, 1]) c.box(0, s * 3.2, 2.6, 1.8, 8.8, 1.5, v); // shoulder pads
-  c.box(0, 0, 1.6, 1.8, 10.2, 0.8, SKIN); // neck
-  c.box(0.3, 0, 3, 2.9, 10.8, 2.7, SKIN); // head
-  c.box(1.8, 0, 0.5, 2.6, 11.7, 0.9, GLASS); // goggles
-  c.box(0.1, 0, 3.7, 3.7, 12.3, 1.5, h); // helmet shell
-  c.box(0.1, 0, 3.2, 3.2, 13.7, 0.7, h);
-  c.box(1.9, 0, 0.8, 3.6, 13, 0.6, DARK); // helmet front edge
-  c.box(-1.7, 0, 0.7, 3.6, 12.2, 1.1, DARK); // helmet rear
-  // arms: upper arm down from the shoulder, forearm forward to the hands, gloves
-  const [rx, ry, rz] = shoulder || HAND_R, [lx, ly, lz] = shoulder ? [shoulder[0] + 3.4, 0.4, shoulder[2] - 0.4] : HAND_L;
-  c.box(0.6, 3.5, 1.7, 1.7, 6.2, 2.8, u); // right upper arm
-  c.box((0.6 + rx) / 2 + 0.4, (3.5 + ry) / 2 + 0.3, Math.max(1.8, rx - 0.6 + 1), 1.6, rz - 0.9, 1.6, u); // right forearm
-  c.box(rx + 0.2, ry, 1.9, 1.9, rz - 0.9, 1.8, BLACK); // right glove
-  c.box(0.8, -3.2, 1.7, 1.7, 6.3, 2.7, u); // left upper arm
-  c.box((0.8 + lx) / 2 + 0.2, (-3.2 + ly) / 2, Math.max(1.8, lx - 0.8 + 1), 1.6, lz - 0.9, 1.6, u); // left forearm
-  c.box(lx + 0.2, ly, 1.9, 1.9, lz - 0.9, 1.8, BLACK); // left glove
-  if (!armed) c.box(5, 0, 1, 1, 0, 0.1, u);
+  c.box(0.3, 0, 1.6, 1.8, 10.2, 0.8, SKIN); // neck
+  c.box(0.8, 0.5, 3, 2.9, 10.8, 2.7, SKIN); // head, pushed a little forward and towards the stock
+  c.box(2.3, 0.5, 0.5, 2.6, 11.7, 0.9, GLASS); // goggles
+  c.box(0.6, 0.5, 3.7, 3.7, 12.3, 1.5, h); // helmet shell
+  c.box(0.6, 0.5, 3.2, 3.2, 13.7, 0.7, h);
+  c.box(2.4, 0.5, 0.8, 3.6, 13, 0.6, DARK); // helmet front edge
+  c.box(-1.2, 0.5, 0.7, 3.6, 12.2, 1.1, DARK); // helmet rear
+}
+
+/** Legs in a fighting stance: front leg bent forward, back leg back and out. Feet on the ground (z = 0). */
+function legs(c, u) {
+  const L = [
+    { hip: [0.4, -1.7, 6.9], knee: [1.9, -2.2, 3.8], ank: [2.5, -2.3, 1.0], foot: [3.4, -2.3] }, // front (left) leg
+    { hip: [-0.3, 1.7, 6.9], knee: [0.2, 2.5, 3.8], ank: [-1.5, 2.9, 1.0], foot: [-0.7, 3.1] }, // back (right) leg
+  ];
+  for (const l of L) {
+    c.limb(l.hip, l.knee, 2.4, u); // thigh
+    c.limb(l.knee, l.ank, 2.1, u); // shin
+    c.box(l.knee[0] + 0.7, l.knee[1], 1.3, 2.1, l.knee[2] - 0.9, 1.8, DARK); // knee pad
+    c.box(l.foot[0], l.foot[1], 4, 2.2, 0, 1.5, BLACK); // boot
+    c.box(l.foot[0] - 1.8, l.foot[1], 1.2, 2.2, 0.2, 2, BLACK); // boot shaft
+  }
+}
+
+/** Two-bone arm: shoulder s to hand h, the elbow bends towards hint. Returns the hand (pulled in when out of reach). */
+function arm(c, sho, hand, hint, u) {
+  const L = 5.1, d0 = [hand[0] - sho[0], hand[1] - sho[1], hand[2] - sho[2]], d = Math.hypot(...d0);
+  const reach = 2 * L - 0.3, k = d > reach ? reach / d : 1, H = [sho[0] + d0[0] * k, sho[1] + d0[1] * k, sho[2] + d0[2] * k];
+  const dd = Math.min(d, reach), uu = d0.map((x) => x / d), a = dd / 2, hh = Math.sqrt(Math.max(0, L * L - a * a));
+  const dot = hint[0] * uu[0] + hint[1] * uu[1] + hint[2] * uu[2];
+  let hv = [hint[0] - uu[0] * dot, hint[1] - uu[1] * dot, hint[2] - uu[2] * dot];
+  const hl = Math.hypot(...hv) || 1; hv = hv.map((x) => x / hl);
+  const E = [sho[0] + uu[0] * a + hv[0] * hh, sho[1] + uu[1] * a + hv[1] * hh, sho[2] + uu[2] * a + hv[2] * hh];
+  c.limb(sho, E, 2.1, u); // upper arm
+  c.limb(E, H, 1.9, u); // forearm
+  c.box(E[0], E[1], 1.5, 1.5, E[2] - 0.75, 1.5, DARK); // elbow pad
+  c.box(H[0] + 0.5, H[1], 2.2, 2, H[2] - 0.9, 1.8, BLACK); // glove
 }
 
 /** Assault rifle (also the fallback): receiver, handguard, barrel with flash hider, curved magazine, stock, optic. */
@@ -92,8 +107,8 @@ function stinger(c) {
   c.tube(12, 13.5, 2.5, 8.7, 1.4, DARK); // front ring
   c.tube(13.5, 16.8, 2.5, 8.7, 0.85, STEEL); // seeker head
   c.box(15.8, 2.5, 1.2, 1.2, 8.1, 1.2, BLACK);
-  c.box(4.4, 1.6, 2.4, 1.6, 6.2, 2.1, DARK); // grip stock
-  c.box(2.8, 1.6, 1.2, 1.1, 4.8, 1.6, BLACK); // pistol grip
+  c.box(4.4, 2.5, 2.4, 1.6, 6.2, 2.1, DARK); // grip stock
+  c.box(2.8, 2.5, 1.2, 1.1, 4.8, 1.6, BLACK); // pistol grip
   c.box(6.6, 3.9, 2.4, 0.8, 8.9, 1.6, BLACK); // folded sight
   c.box(3.6, 3.6, 2.2, 1, 8.4, 1.4, STEEL); // battery unit
 }
@@ -118,25 +133,27 @@ function javelin(c) {
   c.box(4, 2.4, 5, 3, 5.4, 2.4, DARK); // command launch unit
   c.box(6.8, 2.4, 2.6, 2.4, 6.9, 1.7, BLACK); // thermal sight
   c.box(7.2, 2.4, 0.8, 1.9, 7.2, 1.2, GLASS);
-  c.box(2.2, 1.3, 1.4, 1.1, 4.6, 1.8, BLACK); // grip
+  c.box(2.2, 2.4, 1.4, 1.1, 4.6, 1.8, BLACK); // grip
   c.box(-2.4, 2.4, 3.4, 1.2, 10.4, 0.6, STEEL); // carry strap
 }
 
 /** Flamethrower: two fuel tanks on the back, a hose, the gun with a nozzle and the pilot flame. */
 function flame(c) {
-  for (const s of [-1, 1]) {
-    c.post(-4, s * 1.7, 1.5, 3, 7.2, '#8a3a22'); // tank
-    c.post(-4, s * 1.7, 1.7, 3, 0.7, STEEL); c.post(-4, s * 1.7, 1.7, 9.7, 0.7, STEEL); // bands
-  }
-  c.box(-4, 0, 1.4, 2.4, 9.8, 0.9, STEEL); // valve block
-  c.tube(0, 3, 3.6, 8.6, 0.3, BLACK); // hose
-  c.box(4, 3.4, 2, 0.6, 6.2, 2.5, BLACK); // hose down to the gun
   c.box(5.8, 1.3, 6.5, 1.5, 6.2, 1.8, DARK); // gun body
   c.tube(9, 16, 1.3, 7.1, 0.55, STEEL); // barrel
   c.tube(16, 17.4, 1.3, 7.1, 0.8, BLACK); // nozzle
   c.box(18, 1.3, 1.8, 1.8, 6.4, 1.8, ORANGE); // pilot flame
   c.box(18.8, 1.3, 1, 1.1, 6.8, 1, '#ffd36b');
   c.box(3.6, 1.3, 1.4, 1.1, 4.4, 1.8, BLACK); // grip
+}
+
+/** The flamethrower's two fuel tanks, worn on the back (drawn with the torso). */
+function flameTanks(c) {
+  for (const s of [-1, 1]) {
+    c.post(-4, s * 1.7, 1.5, 3, 7.2, '#8a3a22'); // tank
+    c.post(-4, s * 1.7, 1.7, 3, 0.7, STEEL); c.post(-4, s * 1.7, 1.7, 9.7, 0.7, STEEL); // bands
+  }
+  c.box(-4, 0, 1.4, 2.4, 9.8, 0.9, STEEL); // valve block
 }
 
 /** Pump shotgun (kept for old tests): barrel with tube magazine and pump. */
@@ -150,14 +167,53 @@ function shotgun(c) {
 }
 
 const GUNS = { ak: rifle, uzi: smg, snp: sniper, pzf: stinger, gl: launcher, jav: javelin, flame, sg: shotgun };
-const SHOULDER = new Set(['pzf', 'jav']); // carried on the shoulder: the right hand holds a lower grip, the left steadies
 
-/** Builds one soldier into group g. weapon = key of WEAPONS ('' = no weapon in the hands). */
+// How each weapon is held. shift = where the weapon model sits against the body (x forward, y right, z up); R and L = where the right
+// and the left hand grip it, in the weapon's own coordinates. Rifles are shouldered (stock in the shoulder pocket, cheek on the stock,
+// the sighting line at eye height), launchers rest on the right shoulder with the left hand steadying the front, the flamethrower
+// is carried low at the hip, the SMG tight against the chest.
+const POSE = {
+  ak: { shift: [1, 0.8, 2.2], R: [3.4, 1.3, 5.4], L: [8.8, 1.3, 6.1] },
+  uzi: { shift: [2.2, 0.6, 1.8], R: [3.1, 1.3, 5.3], L: [6.9, 1.3, 5.2] },
+  snp: { shift: [1.2, 0.8, 2.2], R: [5.6, 1.3, 5.3], L: [9.8, 1.3, 6.3] },
+  gl: { shift: [1.4, 0.8, 2.2], R: [3.2, 1.3, 5.2], L: [7.8, 1.3, 5.2] },
+  flame: { shift: [2.4, 0.2, 1.0], R: [3.6, 1.3, 5.2], L: [8, 1.3, 6.2] },
+  pzf: { shift: [-2.7, 0.2, 2.0], R: [3, 2.5, 5.2], L: [9.5, 2.5, 7.4] },
+  jav: { shift: [-2.4, 0.2, 2.0], R: [2.2, 2.4, 5.4], L: [7.6, 2.4, 6.3] },
+  sg: { shift: [1.2, 0.8, 2], R: [3.2, 1.3, 5.2], L: [11, 1.3, 5.7] },
+};
+const RISE = 1.8; // the upper body sits this much higher than its pivot (longer legs)
+const HIP = [0, 0, 5.2], YAW = -0.45, LEAN = -0.07; // the upper body turns about 26 degrees (left shoulder forward) and leans into the weapon
+
+/** Builds one soldier into group g. weapon = key of WEAPONS ('' = no weapon in the hands: arms hang relaxed). */
 export function buildSoldier({ g, mat, S, sh, armed, weapon }) {
   const key = weapon ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
-  const gun = armed && key ? GUNS[key] : null;
-  const c = collector(S);
-  body(c, sh.T, sh.C, sh.D, !!gun, gun && SHOULDER.has(key) ? [3.8, 3, 6.8] : null);
-  if (gun) gun(c);
-  c.flush(g, mat);
+  const gun = armed && key ? GUNS[key] : null, P = gun ? POSE[key] : null;
+  const rest = collector(S); // legs and arms, in field coordinates
+  legs(rest, sh.T);
+  // upper body: built around the hip, so one group can turn and lean it
+  const tc = collector(S);
+  torso(tc, sh.T, sh.C, sh.D);
+  if (key === 'flame' && gun) flameTanks(tc);
+  const outer = new THREE.Group(), inner = new THREE.Group();
+  outer.position.set(HIP[0] * S, (HIP[2] + RISE) * S, HIP[1] * S);
+  outer.rotation.set(0, YAW, LEAN, 'YZX');
+  inner.position.set(-HIP[0] * S, -HIP[2] * S, -HIP[1] * S);
+  tc.flush(inner, mat);
+  outer.add(inner); g.add(outer); outer.updateMatrix();
+  const tw = (p) => { const v = new THREE.Vector3((p[0] - HIP[0]) * S, (p[2] - HIP[2]) * S, (p[1] - HIP[1]) * S).applyMatrix4(outer.matrix); return [v.x / S, v.z / S, v.y / S]; };
+  const shoR = tw([0, 3, 8.7]), shoL = tw([0, -3, 8.7]);
+  if (P) {
+    const at = (p) => [p[0] + P.shift[0], p[1] + P.shift[1], p[2] + P.shift[2] + RISE];
+    arm(rest, shoR, at(P.R), [-0.4, 0.7, -1], sh.T);
+    arm(rest, shoL, at(P.L), [-0.2, -0.8, -1], sh.T);
+    const wc = collector(S); gun(wc);
+    const wg = new THREE.Group(); wg.position.set(P.shift[0] * S, (P.shift[2] + RISE) * S, P.shift[1] * S);
+    wc.flush(wg, mat); g.add(wg);
+    if (key === 'flame') rest.limb(tw([-3.4, 2, 9.7]), at([3.2, 1.8, 6.6]), 0.7, BLACK); // hose from the tanks to the gun
+  } else { // relaxed: hands hang beside the hips
+    arm(rest, shoR, [0.6, 3.9, 5.2 + RISE], [-1, 0.4, -0.3], sh.T);
+    arm(rest, shoL, [0.9, -3.9, 5.2 + RISE], [-1, -0.4, -0.3], sh.T);
+  }
+  rest.flush(g, mat);
 }
