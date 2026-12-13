@@ -7,6 +7,7 @@
 #scrBattle .counts{display:flex;gap:18px;font-size:14px;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 87.45%)}
 #scrBattle .counts .me b{color:var(--tx-own,#7db8ff)}
 #scrBattle .counts .foe b{color:var(--tx-foe,#ff8f88)}
+#batHint{font-size:13px;color:hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 54%)}
 #tempoBox{display:flex;align-items:center;gap:12px;font-size:13px;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 87.45%);border:1px solid hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73% / .45);padding:5px 9px;background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .06)}
 #tempoBox.on{border-color:#3ddc84;color:#bbf7d0;background:rgba(61,220,132,.14)}
 #tempoOn{font-weight:700;color:#bbf7d0;text-transform:uppercase;letter-spacing:.05em}
@@ -20,3 +21,4 @@
 #finClosed[hidden]{display:none}
 #overT{font:700 16px 'Courier New',ui-monospace,monospace;color:#ffe9a8;text-transform:uppercase;letter-spacing:.08em}
 /* round band: a strip across the top of the screen content, over whatever is shown */
+#scrBattle{justify-content:flex-start;padding-top:8px}

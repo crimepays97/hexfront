@@ -32,3 +32,8 @@
 #scrSpect .ft{font:700 20px/1.1 'Courier New',ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#ffe9a8}
 #specVs{font-size:15px;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 87.45%)}
 #scrSpect small{color:hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31%);font-size:13px}
+
+#scrLobby .scr-h{font:700 13px 'Courier New',ui-monospace,monospace;letter-spacing:.1em;color:hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 54%);margin-bottom:-8px}
+#scrLobby{justify-content:flex-start;padding-top:8px}
+#scrLobby #inviteL{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#scrLobby .scr-h{margin-bottom:0}

@@ -30,7 +30,7 @@
 #dock button:disabled{opacity:.35;cursor:default}
 #dock button.on{color:hsl(calc(185.6 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 81.18%);text-shadow:0 0 8px hsl(calc(189.7 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 62.35%);border-color:hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%);background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .12)}
 #cmd{flex:none;display:flex;align-items:center;gap:8px;min-height:30px;padding:0 4px;box-sizing:border-box;border-top:1px solid hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31% / .45)}
-#cmd:has(#cRepair[hidden]){display:none}
+#cmd:not(:has(button:not([hidden]))){display:none}
 #cmdL{font:700 13px/1 'Courier New',ui-monospace,monospace;letter-spacing:.08em;color:var(--t-dim,#2a9fb8);white-space:nowrap}
 #dact{display:flex;gap:6px;align-items:center}
 #dact button{display:inline-flex;align-items:center;gap:4px;font:700 13px/1 'Courier New',ui-monospace,monospace;color:hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%);background:none;border:1px solid hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31%);border-radius:0;padding:0 6px;min-height:28px;cursor:pointer;white-space:nowrap}
@@ -70,3 +70,6 @@
 #army .ar-c.hot{border-color:#ffb347;color:#ffcf8a}
 #army .ar-c.hot b{color:#ffb347}
 #army .ar-c.full b{color:#ff8f88}
+
+/* menu plan U9: outside the placement phase the tab bar gives way to the screen title (battle, waiting, end, lobby, spectator) */
+#tablet:not([data-screen="dep"]):not([data-screen="gate"]) #dock{display:none}
