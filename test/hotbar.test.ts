@@ -123,3 +123,19 @@ describe("card tip", () => {
     expect(cardTip("nope", "de")).toBe("");
   });
 });
+
+describe("building tip", () => {
+  it("shows the data of each building, with the current state", async () => {
+    // @ts-ignore no type file
+    const { buildTip } = await import("../public/card-tip.js");
+    const w = buildTip("worker", "de", { workers: 3 });
+    expect(w).toContain("+500 $/s");
+    expect(w).toContain("3/50");
+    expect(buildTip("oil", "de", { oilLv: 0 })).toContain("4 / 7 / 11 / 16");
+    expect(buildTip("oil", "de", { oilLv: 4 })).toContain("voll ausgebaut");
+    expect(buildTip("chip", "en", { chip: true })).toContain("150,000");
+    expect(buildTip("lab", "de", {})).toContain("folgt später");
+    expect(buildTip("sat", "de", {})).not.toBe("");
+    expect(buildTip("nope", "de", {})).toBe("");
+  });
+});
