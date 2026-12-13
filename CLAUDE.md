@@ -25,8 +25,8 @@ Zwei Leute entwickeln hier gemeinsam: Bene (Repo-Besitzer) und Ben (Mitarbeiter)
 
 ## Veteranen und Punkte (seit 13.12.2026)
 
-- Forschung gibt es nicht mehr (Reiter FORSCHUNG und Aktion `upgrade` entfernt). Jede Einheit, die einen Kampf überlebt, steigt eine Stufe auf (`lv` am Unit, I bis V, +25 % HP und Schaden je Stufe, `levelFactor` in `sim.js`). `g.lv` in `rules.ts` wird nicht mehr gelesen.
-- Kein Siegbonus mehr. Kopfgeld: Wer eine gegnerische Einheit über Stufe I zerstört, bekommt 15 % ihres Werts je Stufe über I (`bounty`).
+- Es gibt keine Stufen mehr: keine Forschung (Reiter FORSCHUNG und Aktion `upgrade` entfernt) und kein Level-up durch Überleben (am 13.12. getestet und wieder entfernt: ohne Level-up gewinnt der Führende nach Runde 1 nur noch 67 % statt 83 % der Partien). `g.lv` in `rules.ts` wird nicht mehr gelesen.
+- Kein Siegbonus und kein Kopfgeld.
 - Basisschaden = Manpower der Überlebenden des Siegers (Soldat 1, Fahrzeug = Besatzung) × Rundenfaktor 0,5 + 0,15 je Runde, mindestens 1 (`baseDamage`). Die Anzeige in der Bildmitte nutzt `last.mp` und `last.f`.
 - Höchstens 5 Gebäude (Artillerie, MG-Nest, PaK) gleichzeitig im Feld (`MAX_STRUCTURES`, Fehler `structures`).
 

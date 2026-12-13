@@ -21,7 +21,6 @@ export interface RoundRecord {
   /** After the round. */
   hp: [number, number];
   income: [number, number];
-  bonus: [number, number];
   /** Money left lying when the battle started. */
   unspent: [number, number];
   /** Units destroyed this round, by type, and what they had cost. */

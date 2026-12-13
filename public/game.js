@@ -24,9 +24,7 @@ import{createYard}from'./yard.js';
 import{createMusic}from'./music.js';
 import{statsSheet}from'./stats.js';
 import{MIN_GAP,selFor,readyToPlace,stillValid,arrived,fromQueue,after,restock,inFrame}from'./placing.js';
-const YARD=createYard(),ROMAN=['','I','II','III','IV','V'];
-// Veteran level next to the life bar: I white, II yellow, III orange, IV red, V black on red.
-const LVC=['','#ffffff','#ffd84a','#ff9a2e','#ff3b30','#000000'];
+const YARD=createYard();
 let PEND=null; // an arm or man order on its way: its unit goes onto the cursor
 let WAIT=null; // a place order on its way: once it arrives the next unit goes onto the cursor
 
@@ -92,7 +90,7 @@ function banner(id,cls,title,sub,ms,score){BLOG.push(id);showBanner({kind:id==='
 function roundBanners(v){const w=v.last.win;
 if(SEAT!==null){if(w===null)banner('draw','',tr('bDraw'),'',1500);else{const L=v.last,lose=1-w,to=v.hp[lose],sc={who:lose===ME?tr('bMine'):tr('bFoe'),from:to+L.n,to,calc:L.mp!=null?tr('bCalc')(L.mp,L.f,L.rnd,L.n):''};if(w===ME)banner('win','win',tr('bWon'),'',3600,sc);else banner('loss','loss',tr('bLost'),'',3600,sc)}}
 banner('round','',tr('round')(v.rnd),'',1500);
-if(SEAT!==null&&v.last.parts)showIncome({parts:v.last.parts,bonus:v.last.bonus,lang:LANG,rnd:v.rnd},()=>ui())}
+if(SEAT!==null&&v.last.parts)showIncome({parts:v.last.parts,lang:LANG,rnd:v.rnd},()=>ui())}
 // The match sheet sits under the headline; it is built once and only rebuilt for another language or match.
 function finStats(box){let d=$('finStats');if(!d){d=document.createElement('div');d.id='finStats';box.insertBefore(d,box.querySelector('.fb'))}
 const key=SV?.stats?LANG+':'+ME+':'+SV.stats.rounds.length+COL.own+COL.enemy:'';if(d.dataset.k===key)return;d.dataset.k=key;d.innerHTML=SV?.stats?statsSheet(SV.stats,{me:ME,lang:LANG,weapons:WEAPONS,own:barColor(COL.own,true),foe:barColor(COL.enemy,false)}):'';box.classList.toggle('sheet',!!d.innerHTML);box.scrollTop=0}
@@ -353,7 +351,7 @@ function info(){const el=$('uholo');if(S.info!==IID){IID=S.info;IPH=S.ph}else if
 const u=S.info===null?null:units().find(u=>u.id===S.info);if(!u){S.info=null;el.hidden=true;setScreen();return}
 const own=SEAT!==null&&u.team===ME;
 // The enemy's research stays secret until a battle: show what the last one revealed.
-const parts=unitInfo(ctx(!S.ready[ME]),u,{lv:Math.min(5,u.lv||1),battle:S.ph==='bat',yard:!!u.yard,name:own?SV?.callsigns?.[u.id]:'',own:own&&S.ph==='dep'&&!S.ready[ME],order:own&&S.ph==='bat'&&!REPLAY});
+const parts=unitInfo(ctx(!S.ready[ME]),u,{battle:S.ph==='bat',yard:!!u.yard,name:own?SV?.callsigns?.[u.id]:'',own:own&&S.ph==='dep'&&!S.ready[ME],order:own&&S.ph==='bat'&&!REPLAY});
 const body=el.querySelector('.uh-body');
 parts.forEach((html,i)=>{const c=body.children[i];if(c.dataset.html!==html){c.innerHTML=html;c.dataset.html=html}});el.hidden=false;
 placeHolo(el,R.projC(u.x,u.y,U[u.t].air?52:30),innerWidth,innerHeight,S.info);setScreen()}
@@ -393,9 +391,7 @@ ox.setTransform(d,0,0,d,0,0);ox.clearRect(0,0,w,h);if(S.ph!=='bat'&&S.ph!=='dep'
 if(S.ph==='bat')for(const u of grpUnits()){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?32:2),r=(U[u.t].rad+7)*R.pxPerUnit(u.x,u.y,0);ox.strokeStyle=uiCol('#7ee0ff');ox.lineWidth=2;ox.beginPath();ox.ellipse(p[0],p[1],r,r*.6,0,0,7);ox.stroke()}
 if(S.ph==='dep'&&SEAT!==null){const set=SV?.strike;if(set&&set.x!==undefined)strikeRing(set.x,set.y);if(S.sel&&S.sel.key==='strike'&&enemyHalf(S.mx)&&S.mx<=W&&S.my>=0&&S.my<=H)strikeRing(S.mx,S.my)}const z=.42*R.cam.zs*R.unitScale;
 ox.font=`bold ${Math.max(9,Math.round(20*z))}px 'Courier New',monospace`;ox.textBaseline='middle'; // small life bars, they grow a little with the lens zoom
-for(const u of L){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?44:22),f=Math.max(0,S.ph==='bat'?u.hp/u.mh:u.hp??1);ox.fillStyle='#111';ox.fillRect(p[0]-14*z,p[1],28*z,5*z);ox.fillStyle=u.empty?'#9ca3af':u.team===ME?barColor(COL.own,true):barColor(COL.enemy,false);ox.fillRect(p[0]-14*z,p[1],28*z*f,5*z);
-// veteran level I-V (one per battle survived)
-{const l=Math.min(5,u.lv||1),t=ROMAN[l],x=p[0]+14*z+2,y=p[1]+2.5*z;if(l===5){const w=ox.measureText(t).width,hh=Math.max(9,Math.round(20*z));ox.fillStyle='#ff2a1f';ox.fillRect(x-2,y-hh*.55,w+4,hh*1.1)}else{ox.lineWidth=3;ox.strokeStyle='#000';ox.strokeText(t,x,y)}ox.fillStyle=LVC[l];ox.fillText(t,x,y)}}}
+for(const u of L){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?44:22),f=Math.max(0,S.ph==='bat'?u.hp/u.mh:u.hp??1);ox.fillStyle='#111';ox.fillRect(p[0]-14*z,p[1],28*z,5*z);ox.fillStyle=u.empty?'#9ca3af':u.team===ME?barColor(COL.own,true):barColor(COL.enemy,false);ox.fillRect(p[0]-14*z,p[1],28*z*f,5*z);}}
 function pos(e){return R.pick(e.clientX,e.clientY)||[-1,-1]}
 addEventListener('resize',R.resize);
 cv.addEventListener('wheel',e=>{e.preventDefault();R.zoomAt(e.clientX,e.clientY,e.deltaY<0?1.12:1/1.12)},{passive:false});

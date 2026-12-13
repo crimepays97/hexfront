@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applyAction, baseDamage, bounty, createGame, manpower, MAX_STRUCTURES, stakes, START_HP, startIfFull, type Action, type Game, type Team } from "../src/game/rules";
-import { CLEANUP_SECONDS, createBattle, levelFactor, MAX_SECONDS, outcome, runBattle, type SimInput } from "../public/sim.js";
+import { applyAction, baseDamage, createGame, manpower, MAX_STRUCTURES, stakes, START_HP, startIfFull, type Action, type Game, type Team } from "../src/game/rules";
+import { CLEANUP_SECONDS, createBattle, MAX_SECONDS, outcome, runBattle, type SimInput } from "../public/sim.js";
 
 const one = { sol: 1, kol: 1, mor: 1, dro: 1, flak: 1, mg: 1, mini: 1, pak: 1 };
 const lv = [one, one];
@@ -48,14 +48,6 @@ describe("rules: stakes and timeouts", () => {
 
   it("counts manpower: a soldier 1, a machine its crew", () => {
     expect([manpower("sol"), manpower("kol"), manpower("mg"), manpower("dro")]).toEqual([1, 3, 2, 2]);
-  });
-
-  it("makes veterans stronger and pays more for them", () => {
-    expect([levelFactor(1), levelFactor(3), levelFactor(5), levelFactor(9)]).toEqual([1, 1.5, 2, 2]);
-    expect([bounty(500_000, 1), bounty(500_000, 2), bounty(500_000, 5)]).toEqual([0, 75_000, 300_000]);
-    const ros = [[{ id: 1, t: "kol", team: 0, x: 600, y: 800, lv: 5 }], [{ id: 2, t: "kol", team: 1, x: 1300, y: 800 }]];
-    const b = createBattle(ros, lv, 1);
-    expect(b.units.map((u) => u.mh)).toEqual([1400, 700]);
   });
 
   it("allows at most five buildings on the field", () => {

@@ -1,7 +1,7 @@
 // The base texts (TEXT) and the unit hologram content (unitInfo, yardActions). The four tablet tabs live in tab-*.js. Builds HTML only;
 // buttons carry the server action (data-a) or the placement selection (data-s) as JSON.
 import { icon } from './tablet-icons.js';
-import { AP, levelFactor, parseKit, REPAIR, RETREAT_BOOST, statsOf, UNITS } from './sim.js';
+import { AP, parseKit, REPAIR, RETREAT_BOOST, statsOf, UNITS } from './sim.js';
 // Armor-piercing shares for the tooltip of the factory upgrade: taken from the rules, not typed in (sim.js AP.sol, weaponStats ap).
 const AP_NOW = Math.round(statsOf('sol', 'ak+ap').ap * 100), AP_BASE = Math.round(AP.sol * 100);
 
@@ -135,13 +135,12 @@ function yardActions(c, u, o) {
 export function unitInfo(c, u, o) {
   const { L } = c;
   const d = statsOf(u.t, u.w);
-  const f = levelFactor(o.lv);
   const num = (v) => v.toLocaleString(c.lang, { maximumFractionDigits: 2 });
-  const mh = o.battle ? u.mh : d.hp * f;
+  const mh = o.battle ? u.mh : d.hp;
   const hp = o.battle ? u.hp : mh * (u.hp ?? 1);
   const rows = [[L.hp, `${num(Math.ceil(Math.max(0, hp)))} / ${num(Math.round(mh))}`, 'heart']];
   if (u.t === 'sol') rows.push([L.weapon, u.w ? gunName(L, u.w) : L.noGun]);
-  if (d.d) rows.push([L.atk, num(d.d * f), 'damage'], [L.rate, `${num(1 / d.cd)} /s`, 'rapid'], [L.range, num(d.r), 'range']);
+  if (d.d) rows.push([L.atk, num(d.d), 'damage'], [L.rate, `${num(1 / d.cd)} /s`, 'rapid'], [L.range, num(d.r), 'range']);
   if (d.sp) rows.push([L.splash, `${d.sp} (100 %) · ${d.spl} (${d.splF * 100} %)`, 'area']);
   if (u.empty) rows.unshift([L.crewL, L.abandonedL, 'crew']);
   if (d.d) rows.push([L.tg, d.aa ? L.air : d.noAir ? L.ground : `${L.ground} + ${L.air}`, 'scope']);
@@ -149,7 +148,7 @@ export function unitInfo(c, u, o) {
   const [speed, retreating] = speeds(d);
   if (!d.immobile) rows.push([L.speed, num(speed), 'speed'], [L.rspeed, num(retreating), 'retreat']);
   if (u.crew?.length) rows.push([L.crewL, num(u.crew.length), 'crew']);
-  const html = `<b>${o.name ? `${esc(o.name)} · ` : ''}${L.u[u.t][0]}</b> <span>${L.lvl} ${['', 'I', 'II', 'III', 'IV', 'V'][o.lv] || o.lv}</span><table>${rows.map(([a, b, ic]) => `<tr title="${esc(a)}"><td>${ic ? icon(ic, { size: 13 }) : ''}<span class="lb">${a}</span></td><td>${b}</td></tr>`).join('')}</table>`;
+  const html = `<b>${o.name ? `${esc(o.name)} · ` : ''}${L.u[u.t][0]}</b><table>${rows.map(([a, b, ic]) => `<tr title="${esc(a)}"><td>${ic ? icon(ic, { size: 13 }) : ''}<span class="lb">${a}</span></td><td>${b}</td></tr>`).join('')}</table>`;
   let actions = '';
   if (o.yard) {
     actions = yardActions(c, u, o);

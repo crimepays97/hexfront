@@ -183,9 +183,8 @@ try {
   await phase(b, "dep");
   await until(b, () => window.hexfront.view.rnd === 2);
   const [va, vb] = [await state(a), await state(b)];
-  // only the winner is told about the victory bonus
-  assert.deepEqual({ ...va.last, bonus: null }, { ...vb.last, bonus: null });
-  assert.equal([va.last.bonus, vb.last.bonus].filter(Boolean).length, va.last.win === null ? 0 : 1);
+  // both sides see the same result (there is no victory bonus any more)
+  assert.deepEqual(va.last, vb.last);
   assert.deepEqual(va.hp, vb.hp);
   assert.deepEqual(va.ros, vb.ros);
   const survivorsServer = va.ros.map((r) => r.map((u) => u.id));
@@ -285,10 +284,9 @@ try {
   await playRound();
   if ((await w.evaluate(() => window.hexfront.view.phase)) !== "over") {
     assert.deepEqual(await banners(w), ["round1", "fight", "win", "round"]);
-    // no victory bonus any more; a bounty only comes for units above level I, and in round 1 everyone is level I
-    assert.equal((await state(w)).last.bonus.money, 0, "no bounty for level-I units");
-    assert.equal(w.lastIncome?.pos ?? 0, 0, "the winner has no bounty row");
-    assert.equal(l.lastIncome?.pos ?? 0, 0, "the loser has no bounty row");
+    // no victory bonus: neither income card has a bonus row
+    assert.equal(w.lastIncome?.pos ?? 0, 0, "the winner has no bonus row");
+    assert.equal(l.lastIncome?.pos ?? 0, 0, "the loser has no bonus row");
   }
   assert.deepEqual((await banners(l)).slice(0, 3), ["round1", "fight", "loss"]);
   step("Einblendungen: Kampf, Sieg (Gewinner), Niederlage (Verlierer), Runde");

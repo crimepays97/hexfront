@@ -2,7 +2,7 @@
 // The server owns money, armies, upgrades, rounds and base HP and computes every
 // battle itself (public/sim.js); the browsers replay the same simulation.
 
-import { createBattle, H, makeCost, MAX_LEVEL, MAX_SECONDS, NO_GO, outcome, parseKit, REPAIR, runBattle, STRIKE, UNITS, W, WEAPONS } from "../../public/sim.js";
+import { createBattle, H, makeCost, MAX_SECONDS, NO_GO, outcome, parseKit, REPAIR, runBattle, STRIKE, UNITS, W, WEAPONS } from "../../public/sim.js";
 import { emptyStats, recordBattle, SPEND, type BattleStat, type MatchStats } from "./stats";
 import type { Command, SimInput, Strike, Survivor } from "../../public/sim.js";
 
@@ -25,10 +25,6 @@ export const MAX_WORKERS = 50;
 /** Economy building (skill trees) and the air strike power-up. */
 export const ECO_COST = 500_000;
 export const STRIKE_COST = 1_500_000;
-/** The winner of a round gets this share of the value of everything the enemy lost in it. */
-/** High-value targets: whoever destroys an enemy unit above level I gets this share of its value per level above I. */
-export const BOUNTY = 0.15;
-export const bounty = (value: number, lv = 1) => Math.round(BOUNTY * (Math.min(MAX_LEVEL, lv) - 1) * value);
 /** At most this many fixed emplacements (artillery, MG nest, PaK) stand on the field at once. */
 export const MAX_STRUCTURES = 5;
 export const START_HP = 100;
@@ -45,8 +41,6 @@ export const MAX_SOLDIERS = 60;
 export const MAX_VEHICLES = 20;
 /** Retreat thresholds a player can choose (share of HP, 0 = never). */
 export const RETREAT = [0, 0.25, 0.5, 0.75];
-/** Veteran levels: a unit gains one for every battle it survives, up to V (see sim.js). They cannot be bought. */
-export { MAX_LEVEL };
 /** Longest call sign of a unit. */
 export const NAME_LENGTH = 16;
 
@@ -102,8 +96,6 @@ export interface Unit {
   name?: string;
   /** Vehicle a crew soldier belongs to. */
   veh?: number;
-  /** Veteran level I..V (absent = I): one more for every battle survived. */
-  lv?: number;
 }
 
 export interface Player {
@@ -121,15 +113,9 @@ export interface LastResult {
   inc: [number, number];
   /** The items of `inc`, per team (only shown, never used for the calculation). Absent in games saved before it existed. */
   parts?: [IncomeParts, IncomeParts];
-  /** Bounty per team for destroyed enemy units above level I, and how many those were (view: only the own). */
-  bonus: [Bounty, Bounty];
   /** Manpower the winner had left and the stakes of the round: n = round(mp x f). Absent in older games. */
   mp?: number;
   f?: number;
-}
-export interface Bounty {
-  money: number;
-  lost: number;
 }
 
 /** What a team's income of one round is made of: base + workers x wage - factory upkeep = total. */
@@ -721,9 +707,9 @@ export function timeUp(prev: Game, now = Date.now()): Game {
 function roster(g: Game, t: Team): (SimInput & { r: number })[] {
   return g.army[t]
     .filter((u) => u.at === "field")
-    .map(({ id, t: kind, team, x, y, hp, w, ret, r, empty, lv }) => ({
-      id, t: kind, team, x, y, hp, w, ret, r, empty, lv: lv ?? 1,
-      crew: crewOf(g.army[team], id).map((c) => ({ id: c.id, hp: c.hp, lv: c.lv ?? 1 })),
+    .map(({ id, t: kind, team, x, y, hp, w, ret, r, empty }) => ({
+      id, t: kind, team, x, y, hp, w, ret, r, empty,
+      crew: crewOf(g.army[team], id).map((c) => ({ id: c.id, hp: c.hp })),
     }));
 }
 
@@ -803,11 +789,6 @@ function endBattle(g: Game): void {
   const a = left[0].filter((s) => s.field && !s.empty).length;
   const b = left[1].filter((s) => s.field && !s.empty).length;
   const before = g.army;
-  // Everyone who took part: deployed units and the crews of deployed machines.
-  const fought = new Set(before.flatMap((army) => {
-    const field = new Set(army.filter((u) => u.at === "field").map((u) => u.id));
-    return army.filter((u) => u.at === "field" || (u.at === "crew" && field.has(u.veh!))).map((u) => u.id);
-  }));
   g.army = [settle(g.army[0], left[0], g.stock[0]), settle(g.army[1], left[1], g.stock[1])];
   // Whatever is missing after the battle was destroyed in it: soldiers, crews, machines, MG nests.
   const lost = before.map((army, t) => army.filter((u) => !g.army[t].includes(u)));
@@ -832,29 +813,20 @@ function endBattle(g: Game): void {
     n = baseDamage(g.rnd, mp);
     g.hp[1 - win] -= n;
   }
-  // Survivors become veterans.
-  for (const army of g.army) for (const u of army) if (fought.has(u.id)) u.lv = Math.min(MAX_LEVEL, (u.lv ?? 1) + 1);
   const inc: [number, number] = [earnings(g, 0, g.rnd), earnings(g, 1, g.rnd)];
   const unspent: [number, number] = [g.sup[0], g.sup[1]];
   const parts: [IncomeParts, IncomeParts] = [incomeParts(g, 0, g.rnd), incomeParts(g, 1, g.rnd)];
-  // No victory bonus any more: each side gets a bounty for the enemy veterans it destroyed.
-  const bonus = [0, 1].map((t) => {
-    const hvt = lost[1 - t].filter((u) => (u.lv ?? 1) > 1);
-    const money = hvt.reduce((sum, u) => sum + bounty(price(u.t) + weaponPrice(u.w), u.lv), 0);
-    g.sup[t] += money;
-    return { money, lost: hvt.length };
-  }) as [Bounty, Bounty];
   g.rnd++;
   for (const f of g.factory) if (f) f.made = 0;
   g.sup[0] += inc[0];
   g.sup[1] += inc[1];
-  g.last = { rnd: g.rnd - 1, win, n, inc, parts, bonus, mp, f };
+  g.last = { rnd: g.rnd - 1, win, n, inc, parts, mp, f };
   recordBattle(g.stats, before.flatMap((army) => army.filter((u) => u.at === "field" && !u.empty)), g.battleStat);
   const byType = (units: Unit[]) => units.reduce<Record<string, number>>((m, u) => ((m[u.t] = (m[u.t] ?? 0) + 1), m), {});
   const worth = (units: Unit[]) => units.reduce((sum, u) => sum + price(u.t) + weaponPrice(u.w), 0);
   g.stats.rounds.push({
     rnd: g.rnd - 1, win, secs: Math.round(g.battleSecs), hp: [Math.max(0, g.hp[0]), Math.max(0, g.hp[1])], income: inc,
-    bonus: [bonus[0].money, bonus[1].money], unspent,
+    unspent,
     lost: [byType(lost[0]), byType(lost[1])], lostValue: [worth(lost[0]), worth(lost[1])],
   });
   g.seed = null;
@@ -910,8 +882,6 @@ export function view(g: Game, seat: Team | null, now = Date.now()) {
       inc: seat === null ? income(g.last.rnd) : g.last.inc[seat],
       // Spectators see only the round's base income; players see their own items.
       parts: seat === null ? { base: income(g.last.rnd), workers: { n: 0, pay: WORKER_PAY }, upkeep: 0, total: income(g.last.rnd) } : g.last.parts?.[seat],
-      // each side sees only its own bounty
-      bonus: seat === null ? null : (g.last.bonus?.[seat] ?? null),
     },
     // Workers: your own always; the enemy's stay hidden while the placement phase runs and show from the battle on (like new units).
     workers: g.phase === "dep" ? ([0, 1] as const).map((t) => (t === seat ? g.workers[t] : 0)) as [number, number] : g.workers,

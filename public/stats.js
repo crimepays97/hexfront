@@ -52,7 +52,7 @@ export function analyse(stats, weapons) {
     const destroyed = stats.rounds.reduce((a, rd) => a + rd.lostValue[1 - team], 0);
     return {
       units, types, lost, spent, destroyed,
-      earned: stats.rounds.reduce((a, rd) => a + rd.income[team] + rd.bonus[team], 0),
+      earned: stats.rounds.reduce((a, rd) => a + rd.income[team] + (rd.bonus?.[team] ?? 0), 0),
       dmg: units.reduce((a, r) => a + r.dmg, 0), kills: units.reduce((a, r) => a + r.kills, 0),
       lostUnits: sum(lost), lostValue: stats.rounds.reduce((a, rd) => a + rd.lostValue[team], 0),
       unspent: stats.rounds.length ? stats.rounds.reduce((a, rd) => a + rd.unspent[team], 0) / stats.rounds.length : 0,
