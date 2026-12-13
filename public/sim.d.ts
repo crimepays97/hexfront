@@ -1,5 +1,9 @@
 // Types for sim.js (not served, see .assetsignore).
 export const NO_GO: number;
+export const MAX_SECONDS: number;
+/** Share of the price that repairing the missing HP costs. */
+export const REPAIR: number;
+export const CLEANUP_SECONDS: number;
 export const W: number;
 export const H: number;
 export interface UnitType {
@@ -10,6 +14,10 @@ export interface UnitType {
   r: number;
   crew?: number;
   immobile?: number;
+  /** Fixed emplacement: never advances. */
+  bld?: number;
+  /** Damage factor of air-strike bombs against this unit. */
+  strike?: number;
 }
 export const UNITS: Record<string, UnitType>;
 export const WEAPONS: Record<string, { c: number; make: number; d: number; r: number; cd: number }>;
@@ -58,6 +66,8 @@ export interface Battle {
   t: number;
   tick: number;
   over: boolean;
+  /** Ended by the time limit while both sides still stood. */
+  timeout?: boolean;
   units: SimUnit[];
   /** Damage and kills per attacker (unit id, "strike0", "strike1"). */
   stat: Record<string, { dmg: number; kills: number }>;

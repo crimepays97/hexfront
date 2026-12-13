@@ -1,7 +1,7 @@
 // The base texts (TEXT) and the unit hologram content (unitInfo, yardActions). The four tablet tabs live in tab-*.js. Builds HTML only;
 // buttons carry the server action (data-a) or the placement selection (data-s) as JSON.
 import { icon } from './tablet-icons.js';
-import { AP, parseKit, RETREAT_BOOST, statsOf, UNITS } from './sim.js';
+import { AP, parseKit, REPAIR, RETREAT_BOOST, statsOf, UNITS } from './sim.js';
 // Armor-piercing shares for the tooltip of the factory upgrade: taken from the rules, not typed in (sim.js AP.sol, weaponStats ap).
 const AP_NOW = Math.round(statsOf('sol', 'ak+ap').ap * 100), AP_BASE = Math.round(AP.sol * 100);
 
@@ -94,7 +94,7 @@ const retreatRow = (c, id, cur, label) =>
 
 /** Money needed to repair the given units and their crews. */
 export const repairCost = (units) =>
-  units.reduce((sum, u) => sum + Math.round((1 - (u.hp ?? 1)) * UNITS[u.t || 'sol'].c) + (u.crew ? repairCost(u.crew) : 0), 0);
+  units.reduce((sum, u) => sum + Math.round((1 - (u.hp ?? 1)) * UNITS[u.t || 'sol'].c * REPAIR) + (u.crew ? repairCost(u.crew) : 0), 0);
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => '&#' + ch.charCodeAt(0) + ';');
 

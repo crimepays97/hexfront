@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createBattle, H, datan2, dcos, dsin, outcome, runBattle, statsOf, stepBattle, UNITS } from "../public/sim.js";
 import {
-  Action, applyAction, BATTLE_LEAD_MS, cleanName, COMMAND_DELAY, createGame, Game, income, RuleError, START_HP, START_MONEY, startIfFull, Team, timeUp, view,
+  Action, applyAction, baseDamage, BATTLE_LEAD_MS, cleanName, COMMAND_DELAY, createGame, Game, income, RuleError, START_HP, START_MONEY, startIfFull, Team, timeUp, view,
 } from "../src/game/rules";
 
 function started(): Game {
@@ -264,9 +264,9 @@ describe("rules", () => {
     const id = g.army[0].at(-1)!.id;
     g.army[0].at(-1)!.hp = 0.5;
     g = run(g, 0, { type: "repair", id });
-    expect(g.sup[0]).toBe(9_080_000);
+    expect(g.sup[0]).toBe(9_170_000); // repairing costs 70 % of the missing value
     g = run(g, 0, { type: "sell", id });
-    expect(g.sup[0]).toBe(9_680_000);
+    expect(g.sup[0]).toBe(9_770_000);
     for (let i = 0; i < 5; i++) g = run(g, 0, { type: "recruit", n: 10 });
     g = run(g, 0, { type: "recruit", n: 8 });
     expect(err(() => run(g, 0, { type: "recruit", n: 1 }))).toBe("full");
@@ -298,7 +298,7 @@ describe("rules", () => {
     expect(g.phase).toBe("dep");
     expect(g.rnd).toBe(2);
     expect(g.last?.win).toBe(0);
-    expect(g.hp[1]).toBe(START_HP - 1 - field(g, 0).length);
+    expect(g.hp[1]).toBe(START_HP - baseDamage(1, field(g, 0).length));
     // the winner also gets a fifth of what the enemy lost: one soldier with an AK-47
     expect(g.last?.bonus).toEqual({ money: 12_000, lost: 1 });
     expect(view(g, 1).last?.bonus).toBeNull();
@@ -319,7 +319,7 @@ describe("rules", () => {
     expect(g.phase).toBe("bat");
     g = timeUp(g);
     expect(g.phase).toBe("dep");
-    expect(g.hp).toEqual([START_HP, START_HP - 2]);
+    expect(g.hp).toEqual([START_HP, START_HP - baseDamage(1, 1)]);
   });
 
   it("ends the match and allows a rematch", () => {
@@ -472,7 +472,7 @@ describe("sim", () => {
   });
 
   it("has the new helicopter and anti-air values", () => {
-    expect([UNITS.dro.c, UNITS.dro.hp, UNITS.flak.r, UNITS.mg.c, UNITS.mg.r]).toEqual([600_000, 350, 450, 200_000, 570]);
+    expect([UNITS.dro.c, UNITS.dro.hp, UNITS.flak.r, UNITS.mg.c, UNITS.mg.r]).toEqual([600_000, 280, 540, 200_000, 570]);
   });
 
   it("makes shotgun carriers fast, fragile and deadly up close", () => {

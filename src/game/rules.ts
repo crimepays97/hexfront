@@ -2,7 +2,7 @@
 // The server owns money, armies, upgrades, rounds and base HP and computes every
 // battle itself (public/sim.js); the browsers replay the same simulation.
 
-import { createBattle, H, makeCost, NO_GO, outcome, parseKit, runBattle, STRIKE, UNITS, W, WEAPONS } from "../../public/sim.js";
+import { createBattle, H, makeCost, MAX_SECONDS, NO_GO, outcome, parseKit, REPAIR, runBattle, STRIKE, UNITS, W, WEAPONS } from "../../public/sim.js";
 import { emptyStats, recordBattle, SPEND, type BattleStat, type MatchStats } from "./stats";
 import type { Command, SimInput, Strike, Survivor } from "../../public/sim.js";
 
@@ -28,6 +28,12 @@ export const STRIKE_COST = 1_500_000;
 /** The winner of a round gets this share of the value of everything the enemy lost in it. */
 export const WIN_BONUS = 0.2;
 export const START_HP = 100;
+/** Base damage grows with the round: early rounds are for probing, late ones decide. Round 1: 0.5, round 5: 1.1, round 10: 1.85. */
+export const stakes = (rnd: number) => 0.5 + 0.15 * (rnd - 1);
+/** Base damage of a lost round: (1 + survivors of the winner) times the stakes of the round, at least 1. */
+export const baseDamage = (rnd: number, survivors: number) => Math.max(1, Math.round((1 + survivors) * stakes(rnd)));
+/** After a timeout the side with more value left on the field wins if it is ahead by this share; fixed emplacements count half. */
+export const TIMEOUT_LEAD = 0.1;
 /** Unit limits; they also keep the server-side battle simulation within its CPU budget. */
 export const MAX_SOLDIERS = 60;
 export const MAX_VEHICLES = 20;
@@ -331,7 +337,7 @@ function placementError(team: Team, x: number, y: number): string | null {
 }
 
 /** Price of repairing one unit (without its crew). */
-const repairCost = (u: Unit) => Math.round((1 - u.hp) * price(u.t));
+const repairCost = (u: Unit) => Math.round((1 - u.hp) * price(u.t) * REPAIR);
 
 /** Deployed units keep at least this distance, centre to centre. */
 export const MIN_GAP = 50;
@@ -795,14 +801,19 @@ function endBattle(g: Game): void {
   const lost = before.map((army, t) => army.filter((u) => !g.army[t].includes(u)));
   let win: Team | null = null;
   let n = 0;
-  if (a && !b) {
-    g.hp[1] -= 1 + a;
-    win = 0;
-    n = 1 + a;
-  } else if (b && !a) {
-    g.hp[0] -= 1 + b;
-    win = 1;
-    n = 1 + b;
+  if (a && !b) win = 0;
+  else if (b && !a) win = 1;
+  else if (a && b && g.battleSecs > MAX_SECONDS) {
+    // Time is up and both sides still stand: the one with clearly more left on the field wins, narrowly (half its survivors count).
+    const kept = g.army.map((army) => army.filter((u) => u.at === "field" && !u.empty)
+      .reduce((sum, u) => sum + u.hp * (price(u.t) + weaponPrice(u.w)) * (UNITS[u.t].bld ? 0.5 : 1), 0));
+    if (kept[0] > kept[1] * (1 + TIMEOUT_LEAD)) win = 0;
+    else if (kept[1] > kept[0] * (1 + TIMEOUT_LEAD)) win = 1;
+  }
+  if (win !== null) {
+    const alive = win === 0 ? a : b;
+    n = baseDamage(g.rnd, a && b ? Math.ceil(alive / 2) : alive);
+    g.hp[1 - win] -= n;
   }
   const inc: [number, number] = [earnings(g, 0, g.rnd), earnings(g, 1, g.rnd)];
   const unspent: [number, number] = [g.sup[0], g.sup[1]];

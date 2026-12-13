@@ -19,10 +19,11 @@ const ASS = 237.5;
 export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
   kol: { c: 500000, hp: 700, d: 60, vsTank: 2.5, r: 600, s: 30, cd: 2.4, rad: 14, noAir: 1, armor: 1, crew: 3 },
-  mor: { c: 400000, hp: 450, d: 90, r: 1000, s: 0, rs: 18, cd: 4, rad: 13, sp: 55, spl: 125, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
+  // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
+  mor: { c: 400000, hp: 450, d: 90, r: 1000, s: 0, rs: 18, cd: 4, rad: 13, sp: 55, spl: 125, splF: 0.25, noAir: 1, bld: 1, crew: 3, strike: 2.5 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
-  dro: { c: 600000, hp: 350, d: 25, r: 320, s: 110, cd: 0.5, rocket: 120, rocketCd: 2, burst: 45, rad: 7, air: 1, crew: 2 },
-  flak: { c: 300000, hp: 120, d: 60, r: 450, s: 30, cd: 0.8, rad: 9, aa: 1, armor: 1, light: 1, crew: 2 },
+  dro: { c: 600000, hp: 280, d: 20, r: 320, s: 110, cd: 0.5, rocket: 70, rocketCd: 2, burst: 30, rad: 7, air: 1, crew: 2 },
+  flak: { c: 300000, hp: 120, d: 60, r: 540, s: 30, cd: 0.8, rad: 9, aa: 1, armor: 1, light: 1, crew: 2 },
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
   mini: { c: 400000, hp: 420, d: 5, r: 320, s: 75, cd: 0.08, spread: 0.07, rad: 12, noAir: 1, armor: 1, light: 1, ap: 0.03, apLight: 0.8, crew: 2 },
   mg: { c: 200000, hp: 500, d: 14, r: 570, s: 0, immobile: 1, cd: 0.12, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
@@ -69,6 +70,10 @@ function weaponStats(kit) {
 }
 /** Air strike: bombs spread over a circle, a few seconds after the battle starts. */
 // r is the whole area that gets hit: the bombs fall close enough to the middle for their blast to stay inside.
+/** Repairing costs this share of the price for the HP that are missing (buying new costs the full price). */
+export const REPAIR = 0.7;
+/** When one side holds the field alone, it has this long to destroy the abandoned machines the other side left. */
+export const CLEANUP_SECONDS = 12;
 export const STRIKE = { r: 130, splash: 55, dmg: 300, bombs: 12, from: 1, to: 2, armor: 0.2, light: 0.5 };
 /** A tank shell kills the soldier it hits; whoever stands close by takes this share of its damage. */
 export const TANK_SPLASH = { r: 55, share: 0.2 };
@@ -162,7 +167,7 @@ function explodeBomb(b, s, ev) {
   for (const o of b.units) {
     if (o.team === s.team || o.dead || o.home || len(o.x - s.x, o.y - s.y) > STRIKE.splash) continue;
     const t = UNITS[o.t];
-    damage(b, o, STRIKE.dmg * (t.armor ? (t.light ? STRIKE.light : STRIKE.armor) : 1), "strike" + s.team);
+    damage(b, o, STRIKE.dmg * (t.armor ? (t.light ? STRIKE.light : STRIKE.armor) : 1) * (t.strike ?? 1), "strike" + s.team);
     o.lh = { x: s.x, y: s.y };
   }
 }
@@ -210,11 +215,19 @@ export function runBattle(b) {
 }
 
 function checkEnd(b) {
-  let a = false;
-  let c = false;
+  const act = [false, false];
+  const empty = [false, false];
   // Retreating units keep the battle going until they reach their base: they can still be caught.
-  for (const u of b.units) if (!u.dead && !u.home && !u.empty) u.team === 0 ? (a = true) : (c = true);
-  b.over = !a || !c || b.t > MAX_SECONDS;
+  for (const u of b.units) if (!u.dead && !u.home) (u.empty ? empty : act)[u.team] = true;
+  // timeout: both sides still stand when the time is up (the rules then decide by what is left).
+  if (b.t > MAX_SECONDS) return void Object.assign(b, { over: true, timeout: act[0] && act[1] });
+  if (act[0] && act[1]) return void (b.over = false);
+  // One side holds the field alone: it gets a few seconds to destroy the machines the other side abandoned.
+  if ((act[0] && empty[1]) || (act[1] && empty[0])) {
+    b.clean ??= b.t;
+    if (b.t - b.clean <= CLEANUP_SECONDS) return void (b.over = false);
+  }
+  b.over = true;
 }
 
 function target(b, u) {
@@ -312,7 +325,7 @@ function damage(b, o, amount, src) {
   const s = (b.stat[src] ??= { dmg: 0, kills: 0 });
   s.dmg += Math.min(o.hp, amount);
   o.hp -= amount;
-  if (o.hp <= 0) s.kills++;
+  if (o.hp <= 0) s.kills += 1 + (o.crew?.length ?? 0);
 }
 
 function hurt(b, o, dm, ap, src) {
