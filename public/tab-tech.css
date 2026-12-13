@@ -80,3 +80,4 @@
 .tt-sup .k-stats{display:inline-flex;flex-direction:row;gap:10px;margin:0;padding:0}
 .tt-sup .k-stats .k-bar{white-space:nowrap}
 .tt-sup .tt-sub,.tt-sup .k-sub{display:inline-flex;align-items:center;gap:3px;height:auto}
+.tt .tt-grid .kcard .k-name{font-size:12px}

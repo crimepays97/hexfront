@@ -17,3 +17,17 @@
 .tab-research .r-legend span{display:flex;align-items:center;justify-content:space-between;gap:5px;white-space:nowrap}
 .tab-research .r-legend b{font-size:13px;color:var(--k-hi)}
 .tab-research .r-legend small{font-size:13px;line-height:1.25;white-space:normal}
+
+/* menu repair K3: two rows of 100 px (was 120), values in one row, the legend is ONE line under the grid instead of a ninth card (the old third row lay 101 px below the visible area) */
+.tab-research .r-grid{grid-auto-rows:100px}
+.tab-research .kcard{display:grid;grid-template-columns:22px minmax(0,1fr) 34px;grid-template-rows:22px 21px 15px 15px 15px;column-gap:4px;row-gap:0;align-content:start;height:100px;padding:3px 5px 4px;overflow:hidden}
+.tab-research .kcard .k-top{display:contents}
+.tab-research .kcard .k-img{grid-area:1/1}
+.tab-research .kcard .k-name{grid-area:1/2/2/4;align-self:center;text-overflow:ellipsis}
+.tab-research .kcard .k-own{grid-area:1/3;justify-self:end;align-self:center}
+.tab-research .kcard .k-price{grid-area:2/1/3/3;justify-content:flex-start;justify-self:start}
+.tab-research .kcard .r-steps{grid-area:2/3/3/4;align-self:center;margin:0;width:34px}
+.tab-research .kcard .k-sub{grid-area:3/1/4/4}
+.tab-research .kcard .r-vals{grid-area:4/1/6/4;flex-direction:column;gap:0;margin:0}
+.tab-research .r-legend{flex-direction:row;justify-content:flex-start;gap:14px;padding:0 4px;border:0;height:18px;align-items:center;white-space:nowrap}
+.tab-research .r-legend b{margin-left:3px}

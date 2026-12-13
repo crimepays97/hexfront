@@ -49,7 +49,7 @@
 #tablet[data-screen="dep"] #shop.open{display:block;flex:1 1 0;min-height:0}
 /* colour roles for the tab contents (tablet-kit.css and tab-*.css read them with fallbacks) */
 #tablet{--t-tx:hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%);--t-dim:hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31%);--t-hi:hsl(calc(191.3 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 87.45%);--t-glow:hsl(calc(185.6 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 81.18%);--t-line:hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%);--t-line-dim:hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73% / .4);--t-sel:hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .14);--t-pill:hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .1);--t-btn-h:26px}
-#tablet.flat #tbody{flex:none;height:269px;max-height:none}
+#tablet.flat #tbody{flex:none;height:279px;max-height:none}
 #tablet.flat #dock{flex-wrap:wrap}
 @media (max-width:640px){#tablet.flat{padding:8px 10px 10px}#dock button{padding:6px 8px;font-size:13px}}
 /* Reiterleiste: passen die Woerter der Chips nicht, verschwinden erst die Symbole, dann die Chip-Woerter (game.js fitDock) */

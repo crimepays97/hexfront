@@ -46,6 +46,6 @@ export function researchTab(c) {
       attrs: { 'data-a': { type: 'upgrade', t } },
     });
   });
-  const legend = `<div class="r-legend"><small>${T.lvl}</small><span>II<b>${sh(upgradeCost(1))}</b></span><span>III<b>${sh(upgradeCost(2))}</b></span><small>${T.note}</small></div>`;
-  return `<div class="tab-research"><div class="r-grid">${cards.join('')}${legend}</div></div>`;
+  const legend = `<div class="r-legend"><span>${T.lvl} II <b>${sh(upgradeCost(1))}</b></span><span>III <b>${sh(upgradeCost(2))}</b></span><span class="r-note">${T.note}</span></div>`;
+  return `<div class="tab-research"><div class="r-grid">${cards.join('')}</div>${legend}</div>`;
 }
