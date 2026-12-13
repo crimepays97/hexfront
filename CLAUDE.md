@@ -13,7 +13,7 @@ Zwei Leute entwickeln hier gemeinsam: Bene (Repo-Besitzer) und Ben (Mitarbeiter)
 ## Aufbau in drei Sätzen
 
 - Server (`src/`, Cloudflare Worker + Durable Object `game-room.ts`) besitzt alle Spielregeln. `src/game/rules.ts` und `public/sim.js` sind die gemeinsame Wahrheit für Server und Client; Preise und Werte stehen dort, nicht in der Oberfläche.
-- Client (`public/`, three.js): `game.js` ist die Verdrahtung, `render3d.js` das Hologramm-Feld, `console.js` die Konsole links (Geld, Einnahmen, Kosten, Tasten), das Tablet rechts besteht aus den vier Reitern `tab-personal.js`, `tab-tech.js`, `tab-build.js`, `tab-research.js` (Hilfen: `price.js`, `tablet-kit.js`, `tablet-icons.js`).
+- Client (`public/`, three.js): `game.js` ist die Verdrahtung, `render3d.js` das Hologramm-Feld, `console.js` die Konsole links (Geld, Einnahmen, Kosten, Tasten), das Tablet rechts (640 × 405; Reiter SOLDATEN/FAHRZEUGE/GEBÄUDE/FORSCHUNG, darunter Bestandsleiste `#army` aus `army-status.js`, unten Befehlsleiste `#cmd` „Alle Einheiten“; Plan: `docs/packages/menue-neuplanung-plan.md`) besteht aus den vier Reitern `tab-personal.js`, `tab-tech.js`, `tab-build.js`, `tab-research.js` (Hilfen: `price.js`, `tablet-kit.js`, `tablet-icons.js`).
 - Bot und Startbildschirm: `src/bot.ts`, `src/bot-run.ts`, `public/start.js`; der Bot sieht nur `view(game, seat)` und handelt nur über `applyAction`. Details in `docs/packages/bots.md`.
 
 ## Rekruten-Modell (seit 12.12.2026, Plan: `docs/packages/rekruten-modell-plan.md`)

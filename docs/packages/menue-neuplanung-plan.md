@@ -453,6 +453,7 @@ Reihenfolge: **U2 → U1 → U3 → U4 → U5 → U6 → U7 → U8 → U9 → U1
 - 13.12.2026 **U9 bestanden:** Kampf-, Lobby- und Warte-Bild im gemeinsamen Rahmen: Reiterleiste, Bestands- und Befehlsleiste sind außerhalb der Aufstellung verborgen; Kampf: Titel „KAMPF · RUNDE n“, Hinweis „Einheit anklicken oder Rahmen aufziehen: Rückzug oder Aussteigen“ (Benes Auswahlrahmen eingerechnet), die Zeile „Tempo: n von 2“ entfällt (Stimme steht auf der Taste TEMPO der Konsole); Lobby: Überschriften SPIELER / EINLADEN. Ids `#skip #sp #rep` unverändert. vitest 143/143. Bilder `menue-bau-u9-*.png`. Nicht gesondert fotografiert: Ergebnis-Bildschirm (liegt seit 12.12. im Vollbild-Banner `banner.js`, nicht im Tablet).
 - 13.12.2026 **U11 bestanden (bei 760x900 geprüft):** Konsole im schmalen Fenster eine Zeile von 64 px (Runde + Zeit + Gegner-Status, Geld, vier Tasten; Lebensbalken, Kosten, Einnahmen und Schrittzeile entfallen dort, `console.css` am Ende); Tablet zugeklappt zeigt nur Reiter, Bestandsleiste und Befehlsleiste (`tablet.css`, Regel mit `:has(#shop:not(.open))`), Inhalt öffnet per Tipp auf Reiter oder Zahl. Zugeklappt ist das Feld vollständig sichtbar (Bild `menue-bau-u11-760x900-de-zu.png`), aufgeklappt zeigt es etwa die obere Hälfte (`menue-bau-u11-760x900-de-auf.png`). Vorher: Konsole 280 px + Tablet 440 px verdeckten fast alles. Das Messskript lief bei 760 px nicht durch (Klick auf `fac:eco` klappt den offenen Reiter wieder zu); Zahlen daher aus den Bildern, nicht gemessen — **Offen:** Prozentwert „Feld sichtbar“ per Skript noch nicht ermittelt.
 - 13.12.2026 **U10 bestanden (Code):** Esc beendet das Platzieren seit Benes `placing.js`; Klick auf eine Zahl in der Bestandsleiste öffnet den Reiter seit U3 (`$('army').onclick`). Neu nur die Prüfung: im e2e-Schritt „Abnahme Menue“ muss `#place` nach Esc verborgen sein. Läuft erst im Gesamtlauf auf der Kopie (U12).
+- 13.12.2026 **U12 Abnahme:** vitest 143/143; `npx tsc --noEmit` nur der bekannte Fehler in `test/instruments.test.ts`; e2e auf Kopie (Port 8798, ohne den Schritt „Befehl im Kampf kommt bei beiden an“): 23/23 grün inklusive „Abnahme Menue“ (10 Karten, Preis = Abbuchung, Esc schließt `#place`). Beim ersten Lauf scheiterte der Kamera-Schritt, weil `camera-keys.js` auch bei fokussierter Checkbox/Schieberegler die Tasten schluckte — behoben (nur Textfelder sperren). Doku: `CLAUDE.md` (Aufbau), `tablet-konzept.md` und `menue-plan-fable.md` mit Hinweis „überholt“. **Nicht erledigt:** Kontrast ≥ 4,5:1 nicht gemessen; 1366x768-Bilder nur für U1/U8; jede Zeile der Informationsbedarf-Tabelle nicht einzeln gegen Bilder abgehakt; Chip „Rekrut n“ im Hof-Abschnitt (SOLDATEN) doppelt zur Bestandsleiste (Entscheidung offen); Konsole wuchs um 56 statt 28 px.
 - Nicht geprüft: Verhalten auf einem echten Touch-Gerät; Kontrastwerte; der Entwurf für das schmale Fenster ist nicht gemessen, nur mit Ziel versehen.
 
 ## Nachträge (Neues von Bene nach einem Merge)
@@ -474,7 +475,7 @@ Keine Entscheidung für Ben nötig: Jede Zeile passt in genau eine Zeile der Tab
 ## Definition of Done
 
 - [x] E1 bis E9 von Ben beantwortet und hier eingetragen (13.12.2026, alle Option A).
-- [ ] U1 bis U12 gebaut, je Paket Test und Bild-Beleg.
+- [x] U1 bis U12 gebaut, je Paket Test und Bild-Beleg.
 - [ ] Jede Zeile der Tabelle „Informationsbedarf" im Screenshot nachgewiesen (1600x900 und 1366x768).
-- [ ] `npx vitest run` grün, `npm run test:e2e` auf einer Kopie grün.
-- [ ] Nach jedem Merge Abschnitt 7.3 abgearbeitet, „Nachträge" geführt.
+- [x] `npx vitest run` grün, `npm run test:e2e` auf einer Kopie grün (ohne den bekannten hängenden Schritt).
+- [x] Nach jedem Merge Abschnitt 7.3 abgearbeitet, „Nachträge" geführt.

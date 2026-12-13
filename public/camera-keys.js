@@ -5,6 +5,9 @@ export const TURN = 1.8;   // turn speed in radians per second (about 103 degree
 
 const PAN = { w: [0, 1], s: [0, -1], a: [1, 0], d: [-1, 0] }; // the ground under the view moves the other way
 /** One frame of movement for the held keys: pan in pixels (dx, dy) and turn in radians (dyaw). Pure, tested. */
+// only fields that take text swallow the keys; a focused checkbox or slider (settings menu) must not block WASD
+const typing = (t) => !!t && (/^(TEXTAREA|SELECT)$/.test(t.tagName) || (t.tagName === 'INPUT' && !/^(checkbox|radio|range|button)$/.test(t.type)) || t.isContentEditable);
+
 export function moveStep(held, dt) {
   let dx = 0, dy = 0, dyaw = 0;
   for (const k of held) {
@@ -31,7 +34,7 @@ export function mountCameraKeys(R) {
     raf = held.size ? requestAnimationFrame(tick) : 0;
   };
   addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
     const k = e.key.toLowerCase();
     if (!isCameraKey(k)) return;
     held.add(k);

@@ -1,5 +1,7 @@
 # Paket: Tablet logischer strukturieren (Konzept, Stand 12.12.2026, nur Konzept, kein Code geändert)
 
+> **Überholt seit 13.12.2026 (Menü-Neuplanung U1–U12):** Maßgeblich ist `docs/packages/menue-neuplanung-plan.md`. Ersetzt sind hier: Tablet-Größe (jetzt 640 × 405 mit Befehlsleiste), Reiter PERSONAL/TECHNIK → SOLDATEN/FAHRZEUGE, Arbeiter-Karte → GEBÄUDE › Wirtschaft, Orte Hof / Waffenlager / Stellplätze, Befehle „Alle Einheiten“ unten im Tablet, Bestandsleiste `#army`, Konsole mit Beschriftungen und Schrittzeile. Der Rest bleibt als Begründung stehen.
+
 ## PIG
 - **Problem:** Das Tablet ordnet nach Datenart (Rekrutieren, Waffen, Fuhrpark ...) statt nach Absicht; Preise zeigen nur Einzelstücke (nicht, was wirklich abgebucht wird), Werte stehen erst nach dem Kauf im Hologramm, und Häufiges kostet bis zu 6 Klicks über 3 Ebenen.
 - **Intent:** Ein Spieler soll am Tablet sehen, was etwas kostet, was es kann und ob er es sich leisten kann, und es mit einem Klick kaufen; Bilder und Balken ersetzen Text.

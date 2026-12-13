@@ -1,5 +1,7 @@
 # Paket: Tablet-Menü verständlich machen (Prüfung und Bauplan, Stand 12.12.2026, kein Code geändert)
 
+> **Überholt seit 13.12.2026 (Menü-Neuplanung U1–U12):** Maßgeblich ist `docs/packages/menue-neuplanung-plan.md`. Ersetzt sind hier: Tablet-Größe (jetzt 640 × 405 mit Befehlsleiste), Reiter PERSONAL/TECHNIK → SOLDATEN/FAHRZEUGE, Arbeiter-Karte → GEBÄUDE › Wirtschaft, Orte Hof / Waffenlager / Stellplätze, Befehle „Alle Einheiten“ unten im Tablet, Bestandsleiste `#army`, Konsole mit Beschriftungen und Schrittzeile. Der Rest bleibt als Begründung stehen.
+
 ## PIG
 - **Problem:** Ben versteht das Tablet-Menü (PERSONAL, TECHNIK, GEBÄUDE, FORSCHUNG) an mehreren Stellen nicht: welche Karte was kauft, was die Fabrik für gekaufte Waffen bedeutet, wo etwas doppelt steht, wo Wege zu lang sind.
 - **Intent:** Ein Menü, das ohne Erklärung verstanden wird: jede Funktion genau einmal, Preis auf der Karte = Abbuchung, Symbole statt Sätze, brauchbar auf großem Bildschirm und Tablet. Keine heutige Funktion geht verloren.
