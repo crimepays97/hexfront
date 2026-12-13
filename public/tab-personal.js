@@ -31,16 +31,16 @@ import { affordability, cardState, issuePlan, MAX_SOLDIERS, shortMoney, soldierC
 import { parseKit, UNITS, WEAPONS } from './sim.js';
 
 const PT = {
-  de: { qty: 'Menge', base: 'Basis', stock: 'Lager', noGun: 'ohne Waffe', fromStock: 'aus Lager', short: (n) => `fehlt ${n}`, wait: 'wartet', more: 'Weitere',
-    soldier: 'Soldat', worker: 'Arbeiter', recruit: 'Rekrut', forCrew: 'für Waffen und Besatzung', free: 'frei', grpFight: 'Waffen → ins Lager', grpRecruit: 'Rekrut', grpWork: 'Arbeiter', sg: 'Schrotflinte', sgShort: 'Schrot',
+  de: { qty: 'je Klick', secBuy: '1 · KAUFEN', secStock: '2 · WAFFENLAGER → an Rekruten ausgeben', secHof: '3 · HOF → aufs Feld', base: 'Hof', stock: 'Waffenlager', noGun: 'ohne Waffe', fromStock: 'aus Lager', short: (n) => `fehlt ${n}`, wait: 'wartet', more: 'Weitere',
+    soldier: 'Soldat', worker: 'Arbeiter', recruit: 'Rekrut', forCrew: 'für Waffen und Besatzung', free: 'frei', grpFight: 'Waffen (ins Waffenlager)', grpRecruit: 'Rekruten', grpWork: 'Arbeiter', sg: 'Schrotflinte', sgShort: 'Schrot',
     armAll: 'Alle bewaffnen', toField: 'aufs Feld', toRecruit: '→ Rekrut', needRecruit: 'Erst Rekrut kaufen',
     give: (g, n) => `Ausgeben: ${n}× ${g} an Rekruten`, field: (g, n) => `Aufs Feld: ${n}× ${g}`, sell: (p) => `Verkaufen +${p} (Waffe geht ins Lager)`, sellG: (p) => `1 Rekrut verkaufen +${p}`,
     recMissing: (n) => `${n} ${n === 1 ? 'Rekrut fehlt' : 'Rekruten fehlen'}`, stockEmpty: 'leer – Waffen oben kaufen oder in der Fabrik bauen', stockBuy: (g) => `${g} ins Lager kaufen`,
     soldiers: 'Soldaten', pays: (n) => `rechnet sich nach ${n} Rd.`, pay: 'Rd.', mod: { scope: 'Zielfernrohr', rapid: 'Schnellfeuer', ap: 'Panzerbrechend' },
-    kitTip: (g) => `Soldat + ${g}`, hofTip: 'Soldaten in der Basis, noch nicht auf dem Feld', stockTip: 'Waffen ohne Träger', qtyTip: 'Menge für Kaufen, Ausgeben und Aufstellen (Aufstellen höchstens 5)',
+    kitTip: (g) => `Soldat + ${g}`, hofTip: 'Soldaten in der Basis, noch nicht auf dem Feld', stockTip: 'Waffen ohne Träger', recTip: 'Rekrut: für Waffen und Besatzung', qtyTip: 'Menge für Kaufen, Ausgeben und Aufstellen (Aufstellen höchstens 5)',
     useBoth: (r, s) => `Hof + Lager (${r} Rekrut${r > 1 ? 'en' : ''}, ${s} Waffe${s > 1 ? 'n' : ''})`, useStock: 'Waffen aus dem Lager', useYard: 'Rekruten aus dem Hof', xStock: (s) => `${s} aus Lager`, xYard: (r) => `${r} aus Hof`, bothShort: 'Hof + Lager', yardShort: 'Rekr. aus Hof', buyRec: (n) => `+${n} Rekrut${n > 1 ? 'en' : ''} kaufen` },
-  en: { qty: 'Qty', base: 'Base', stock: 'Stock', noGun: 'no gun', fromStock: 'from stock', short: (n) => `short ${n}`, wait: 'waiting', more: 'More',
-    soldier: 'Soldier', worker: 'Worker', recruit: 'Recruit', forCrew: 'for weapons and crews', free: 'free', grpFight: 'Weapons → to stock', grpRecruit: 'Recruit', grpWork: 'Worker', sg: 'Shotgun', sgShort: 'Shotgun',
+  en: { qty: 'per click', secBuy: '1 · BUY', secStock: '2 · ARMOURY → issue to recruits', secHof: '3 · YARD → deploy', base: 'Yard', stock: 'Armoury', noGun: 'no gun', fromStock: 'from stock', short: (n) => `short ${n}`, wait: 'waiting', more: 'More',
+    soldier: 'Soldier', worker: 'Worker', recruit: 'Recruit', forCrew: 'for weapons and crews', free: 'free', grpFight: 'Weapons (to armoury)', grpRecruit: 'Recruits', grpWork: 'Worker', sg: 'Shotgun', sgShort: 'Shotgun',
     armAll: 'Arm everyone', toField: 'deploy', toRecruit: '→ Recruit', needRecruit: 'Buy a recruit first',
     give: (g, n) => `Issue ${n}× ${g} to recruits`, field: (g, n) => `Deploy ${n}× ${g}`, sell: (p) => `Sell +${p} (weapon goes to stock)`, sellG: (p) => `Sell 1 recruit +${p}`,
     recMissing: (n) => `${n} ${n === 1 ? 'recruit missing' : 'recruits missing'}`, stockEmpty: 'empty – buy weapons above or build them in the factory', stockBuy: (g) => `Buy ${g} into stock`,
@@ -118,7 +118,7 @@ export function personalTab(c) {
 
   // ---- Kopf: Menge links, Soldaten n/60 rechts (mit Wort) ----
   const stat = (ic, text, title, cls = '') => `<span class="p-stat${cls}" title="${esc(title)}">${icon(ic, { size: 16 })}<b>${esc(text)}</b></span>`;
-  const top = `<div class="p-top"><span title="${esc(t.qtyTip)}">${qtyPicker(qty, { label: t.qty })}</span></div>`; // the counts live in the stock bar #army
+  const top = `<div class="p-top"><span class="p-sec">${esc(t.secBuy)}</span><span title="${esc(t.qtyTip)}">${qtyPicker(qty, { label: t.qty })}</span></div>`; // the counts live in the stock bar #army
 
   // ---- Karten ----
   const lockText = (p) => (p.blocked === 'soldierLimit' ? `${nSold}/${MAX_SOLDIERS}` : p.blocked === 'workerLimit' ? `${c.workers || 0}/${WORKER.max}` : '');
@@ -199,9 +199,9 @@ export function personalTab(c) {
   const hofP = paginate(hofItems, lines(hofL, recW + GAPW), 52, c.page.hof);
   const hofHtml = (hofItems.length ? hofP.html : '') + (hofP.pages > 1 ? pageChip('hof', hofP.p, hofP.n, t) : '') + recHtml;
   const lagerP = paginate(lagerItems, lines(Math.max(1, lagL), armW), 52, c.page.lager);
-  const lagerHtml = `<div class="p-row p-lager"><span class="p-lbl" title="${esc(t.stockTip)}">${esc(t.stock)}</span><div class="p-chips">${lagerTotal > 0 ? `${lagerP.html}${armAllHtml}${lagerP.pages > 1 ? pageChip('lager', lagerP.p, lagerP.n, t) : ''}` : `<span class="p-empty">${esc(t.stockEmpty)}</span>`}</div></div>`;
+  const lagerHtml = `<div class="p-row p-lager"><div class="p-sec" title="${esc(t.stockTip)}">${esc(t.secStock)}</div><div class="p-chips">${lagerTotal > 0 ? `${lagerP.html}${armAllHtml}${lagerP.pages > 1 ? pageChip('lager', lagerP.p, lagerP.n, t) : ''}` : `<span class="p-empty">${esc(t.stockEmpty)}</span>`}</div></div>`;
 
   c.pages = { hof: hofP.pages, lager: lagerP.pages };
   return `<div class="pers">${top}<div class="p-cards">${heads}${cards.join('')}</div>` +
-    `${lagerHtml}<div class="p-row p-hof"><span class="p-lbl" title="${esc(t.hofTip)}">${esc(t.base)}</span><div class="p-chips">${hofHtml}</div></div></div>`;
+    `${lagerHtml}<div class="p-row p-hof"><div class="p-sec" title="${esc(t.hofTip)}">${esc(t.secHof)}</div><div class="p-chips">${hofHtml}</div></div></div>`;
 }

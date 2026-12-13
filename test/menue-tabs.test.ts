@@ -55,7 +55,7 @@ describe("menu tabs (M7, M8, M9)", () => {
     expect(h).toContain("+33 %");
     expect(h).toContain("50 % statt 20 %");
     expect(h).toContain("Stufe 2: 60 Waffen/Rd.");
-    expect(h).toContain("→ Lager");
+    expect(h).toContain("→ Waffenlager");
     expect(TEXT.de.mod.ap[1]).not.toContain("10 %");
   });
   it("GEBAEUDE: no income block (M3)", () => {
@@ -81,7 +81,7 @@ describe("hologram and texts (R4, R5)", () => {
   });
   it("GEBÄUDE explains where finished weapons go; no old buy-along texts anywhere", () => {
     const h = buildTab(ctx({ sup: 5_000_000, factory: { level: 1, made: 0 } }));
-    expect(h).toContain("Ausgeben: PERSONAL");
+    expect(h).toContain("Ausgeben: SOLDATEN (2)");
     for (const t of [TEXT.de.help, TEXT.en.help, TEXT.de.crew, TEXT.en.crew]) expect(t).not.toMatch(/mitgekauft|bought with it|bought along/);
   });
 });

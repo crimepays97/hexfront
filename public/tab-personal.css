@@ -26,3 +26,8 @@
 .pers .p-static b{color:var(--t-hi,hsl(calc(191.3 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 87.45%))}
 .pers .p-poor b,.pers .p-poor{color:#ff8f88}
 .pers .p-page{margin-left:auto}
+
+/* sections (menu plan U5): numbered heading lines instead of the label column */
+.pers .p-row{grid-template-columns:minmax(0,1fr);gap:1px 0}
+.pers .p-sec{display:block;font-size:13px;line-height:16px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--t-dim,hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31%));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pers .p-row+.p-row{border-top:1px solid hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31% / .35);padding-top:3px}
