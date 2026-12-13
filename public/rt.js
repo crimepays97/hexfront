@@ -142,6 +142,12 @@ export function rtApply(b, team, a) {
     else b[a.key][team] = true;
     return null;
   }
+  if (a?.type === "give") {
+    if ((a.res !== "money" && a.res !== "oil") || !Number.isInteger(a.amount) || a.amount < 1 || (a.to !== 0 && a.to !== 1)) return "bad";
+    if (a.res === "money") b.money[a.to] += a.amount;
+    else b.oil[a.to] += a.amount;
+    return null;
+  }
   if (a?.type === "worker") {
     if (b.workers[team] >= RT.maxWorkers) return "workers";
     const price = workerPrice(b.workers[team]);
@@ -269,6 +275,7 @@ export function rtValid(a) {
   if (a?.type === "build") return Object.hasOwn(YARD, a.key);
   if (a?.type === "upgrade" || a?.type === "worker") return true;
   if (a?.type === "sell") return Number.isInteger(a.n) && a.n >= 1 && a.n <= 1_000_000;
+  if (a?.type === "give") return (a.res === "money" || a.res === "oil") && Number.isInteger(a.amount) && a.amount >= 1 && a.amount <= 1_000_000_000 && (a.to === 0 || a.to === 1);
   if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   return false;
 }
@@ -284,6 +291,7 @@ export function rtEntry(tick, team, a) {
     worker: () => ({ type: "worker" }),
     sell: () => ({ type: "sell", n: a.n }),
     spawn: () => ({ type: "spawn", y: Math.round(a.y) }),
+    give: () => ({ type: "give", res: a.res, amount: a.amount, to: a.to }),
   }[a.type];
   return { tick, team, a: clean() };
 }

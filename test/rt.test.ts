@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules
-import { createRt, middleHolder, RT, rtAdvance, rtApply, rtStep, tickIn } from "../public/rt.js";
+import { createRt, middleHolder, RT, rtAdvance, rtApply, rtStep, rtValid, tickIn } from "../public/rt.js";
 // @ts-ignore
 import { cardPrice } from "../public/rt-cards.js";
 
@@ -270,5 +270,18 @@ describe("workers", () => {
     expect(b.money[0] - m).toBeCloseTo((RT.income + 3 * RT.workerPay) * 10, 0);
     b.money[0] = 0;
     expect(rtApply(b, 0, { type: "worker" })).toBe("money");
+  });
+});
+
+describe("give", () => {
+  it("gives money or oil to the named seat", () => {
+    const b = createRt(3);
+    const m = b.money[1], o = b.oil[0];
+    expect(rtApply(b, 0, { type: "give", res: "money", amount: 5000, to: 1 })).toBeNull();
+    expect(rtApply(b, 0, { type: "give", res: "oil", amount: 70, to: 0 })).toBeNull();
+    expect(b.money[1]).toBe(m + 5000);
+    expect(b.oil[0]).toBe(o + 70);
+    expect(rtApply(b, 0, { type: "give", res: "gold", amount: 1, to: 0 })).toBe("bad");
+    expect(rtValid({ type: "give", res: "oil", amount: 0, to: 0 })).toBe(false);
   });
 });
