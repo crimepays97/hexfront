@@ -72,7 +72,7 @@ function redraw() {
   if (!last) return;
   drawMoney(last.money);
   const spect = last.money === null;
-  drawSub('upCv', spect || !last.upkeep ? null : last.upkeep, REDC); // no running costs: the red face stays dark
+  drawSub('upCv', spect ? null : last.upkeep || 0, REDC); // no running costs: the red face shows 0 (K6), it does not stay dark like a broken display
   drawSub('incCv', spect ? null : last.income || 0, GREEN);
   for (const n of NAMES) drawKey(n, last.keys[n] || 'locked', n === 'speed' ? last.speedLabel || '' : '');
 }
