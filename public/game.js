@@ -2,8 +2,8 @@
 // The server (Durable Object) is only a relay: it keeps seed, start time and the log of orders. Both browsers run the same
 // deterministic simulation (rt.js, sim.js) from that, so the field needs no per-frame traffic. Orders: click a card (hotbar.js),
 // the units appear at the barracks every 20 s; emplacements (fortbar.js) are placed at once on the own half.
-import{createRenderer}from'./render3d.js';
-import{current as COL,loadColors,barColor,ui as uiCol}from'./colors.js';
+import{ASCEND_MS,createRenderer}from'./render3d.js';
+import{isDark,current as COL,loadColors,barColor,ui as uiCol}from'./colors.js';
 import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
 import{UNITS,WEAPONS,SIGHT,DT,ART_FA,STRIKE}from'./sim.js';
@@ -45,7 +45,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // ---------- state ----------
 const SESS=createSession();
 let WS=null,GAME=null,SEAT=null,ME=0,GATE=false,BOTREQ=null,PLACING=null,PEND=[],SENT_OVER=false,BOTP=-1,YW=null,SPAWN=null,AD=false,WASDRY=false,MK=null,MSGT=0,LASTSIG='';
-const S={ph:'lobby',fx:[],sh:[],bu:[],mx:-1,my:-1};
+const S={ph:'lobby',fx:[],sh:[],bu:[],up:[],mx:-1,my:-1};
 const B=()=>SESS.b;
 const nameOf=t=>SESS.names[t]||'';
 const baseYaw=()=>ME?Math.PI:0;
@@ -77,7 +77,7 @@ else if(m.type==='error'){PEND=[];SPAWN=null;msg(m.code)}};
 WS.onclose=()=>{PEND=[];SPAWN=null;msg('disc');setTimeout(connect,2000)}}
 function send(m){if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}
 
-function resetField(){WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fx=[];S.sh=[];S.bu=[];S.na=[];S.mi=[]}
+function resetField(){WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fx=[];S.sh=[];S.bu=[];S.na=[];S.mi=[];S.up=[]}
 function onState(st){const prev=S.ph;SESS.setState(st);S.ph=SESS.ph==='play'?'bat':SESS.ph;
 if(S.ph==='bat'&&prev!=='bat'){resetField();PEND=[];PLACING=null;YW=null;SPAWN=null;AD=false;SENT_OVER=false;BOTP=-1;showBanner({kind:'fight',title:tr('bStart'),sub:'',ms:1400});SHK=0;JSHK=0}
 if(S.ph==='over'&&prev!=='over'&&prev!=='lobby'&&SEAT!==null){const won=SESS.winner===ME;showBanner({kind:won?'win':'loss',title:tr(won?'bWon':'bLost'),sub:'',ms:3000});if(won)fanfare()}
@@ -162,6 +162,7 @@ else if(e.k==='muzzle')S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,l:e.big?.1:.06,c:e.t
 else if(e.k==='zap')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,l:.1,c:e.team});
 else if(e.k==='death'){if(u.t==='sol'){CP.push(u.blown?blownCp(mkCp(u),u):mkCp(u));sfx('die',u.x,u.y)}else{WR.push(wreck(u));if(!u.abandoned)sfx('boom',u.x,u.y,u.t==='kol'?1.3:u.t==='dro'?.85:1)}}
 else if(e.k==='burn')sfx('tex',u.x,u.y);
+else if(e.k==='expire')S.up.push({x:u.x,y:u.y,k:u.t,w:u.w,team:u.team,a:u.a??(u.team?Math.PI:0),t0:performance.now()});
 else if(e.k==='jet')sfx('jet',e.x,e.y);
 else if(e.k==='javfire'){sfx('jav',e.x,e.y);for(let i=0;i<8;i++)PT.push({x:e.x,y:e.y,vx:(Math.random()-.5)*60,vy:(Math.random()-.5)*60,h:6,vh:10+Math.random()*20,l:1.2,m:1.2,s:9,k:0})}
 else if(e.k==='nade'){sfx('nade',e.x,e.y);SHK=Math.min(14,SHK+2);CR.push({x:e.x,y:e.y,r:7+Math.random()*3});if(CR.length>60)CR.shift();S.fx.push({x:e.x,y:e.y,sp:40,l:.4});S.fx.push({x:e.x,y:e.y,wave:e.r,l:.5,m:.5})}
@@ -262,7 +263,7 @@ if(quiet){for(const e of ev)if(e.k==='death'){if(e.u.t==='sol')CP.push(mkCp(e.u)
 else{ev.forEach(effect);for(const u of b.units)if(u.burn!==undefined&&!u.dead&&Math.random()<.45*dt*60)PT.push(flame(u.x,u.y))}
 // corpses and wrecks (with their fires) go 30 s after death; the 3D view drops whatever leaves these lists
 for(const L of[CP,WR])while(L.length&&b.tick-L[0].t>RT.corpseTicks)L.shift();
-S.sh=b.shells;S.bu=b.bullets;S.na=b.nades;S.mi=b.missiles;S.fx.forEach(f=>f.l-=dt);S.fx=S.fx.filter(f=>f.l>0);
+S.sh=b.shells;S.bu=b.bullets;S.na=b.nades;S.mi=b.missiles;S.fx.forEach(f=>f.l-=dt);S.up=S.up.filter(a=>performance.now()-a.t0<ASCEND_MS);S.fx=S.fx.filter(f=>f.l>0);
 // whoever sees the first unit in the enemy strip reports it; the server takes the first report
 if(b.over&&S.ph==='bat'&&SEAT!==null&&!SENT_OVER){SENT_OVER=true;send({type:'over',winner:b.winner,tick:b.tick})}}
 const inZone=(x,y)=>{const b=B(),z=b&&fortZone(b,ME);return!!z&&x>=z[0]&&x<=z[1]&&y>=40&&y<=RT.h-40};
@@ -274,7 +275,8 @@ function bars(L){const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixel
 if(ov.width!==Math.round(w*d)||ov.height!==Math.round(h*d)){ov.width=Math.round(w*d);ov.height=Math.round(h*d)}
 ox.setTransform(d,0,0,d,0,0);ox.clearRect(0,0,w,h);if(S.ph!=='bat')return;
 const z=.42*R.cam.zs*R.unitScale;
-for(const u of L){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?100:64),f=Math.max(0,u.hp/u.mh);ox.fillStyle='#111';ox.fillRect(p[0]-9*z,p[1],18*z,2.2*z);ox.fillStyle=u.team===ME?barColor(COL.own,true):barColor(COL.enemy,false);ox.fillRect(p[0]-9*z,p[1],18*z*f,2.2*z)}}
+for(const u of L){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?100:64),f=Math.max(0,u.hp/u.mh);const col=u.team===ME?barColor(COL.own,true):barColor(COL.enemy,false),dark=isDark(col); // a black team colour gets its bar on white
+if(dark){ox.fillStyle='#fff';ox.fillRect(p[0]-9*z-1,p[1]-1,18*z+2,2.2*z+2)}else{ox.fillStyle='#111';ox.fillRect(p[0]-9*z,p[1],18*z,2.2*z)}ox.fillStyle=col;ox.fillRect(p[0]-9*z,p[1],18*z*f,2.2*z)}}
 
 // ---------- where the next wave comes out: an arrow on the own end line, dragged with the mouse ----------
 // SPAWN holds the dragged position until the match itself has it (the order applies half a second later)

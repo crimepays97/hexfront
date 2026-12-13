@@ -78,6 +78,12 @@ export function zoneTint(hex) {
   return `rgba(${r},${g},${b},.16)`;
 }
 /** Life bar colour: the old look for the defaults (#3b82f6 / #ef4444), else the chosen colour. */
+/** Too dark to be read on the usual dark bar background (black and near black). */
+export const isDark = (hex) => {
+  const n = parseInt(hex.slice(1), 16);
+  return 0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255) < 45;
+};
+
 export function barColor(hex, own) {
   const key = hex.toLowerCase();
   if (own && key === DEFAULTS.own) return '#3b82f6';

@@ -32,6 +32,7 @@ function loft(pts, levels, jitter = 0, seed = 7) { // open band around the outli
   for (let j = 0; j < levels.length - 1; j++) for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + (i + 1) % N, c = a + N, d = b + N; idx.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
+export const ASCEND_MS = 1600; // a unit whose time is up is pulled into the sky as a hologram
 const USC = 2; // scale of the unit bodies against the field (1 = real size; the field itself grew 1.5x in the rules, W and H in sim.js)
 const ZMIN = 0.5, ZMAX = 4, FOV = 28, TILT = 0.5; // zoom range (distance factor of the orbit camera), field of view, elevation of the flat (narrow window) view
 // Fixed room: the emitter and the camera never depend on the field. Only the hologram follows W / H and is scaled to fit the footprint.
@@ -457,6 +458,24 @@ export function createRenderer(cv) {
     }
   }
 
+  // units whose time is up: a see-through copy rises, gets thin and tall and is gone, inside a column of light
+  const ascending = new Map(), holoModels = new Map();
+  function syncAscend(list, ME, now, beam) {
+    const live = new Set(list);
+    for (const [a, g] of ascending) if (!live.has(a)) { dyn.remove(g); ascending.delete(a); }
+    for (const a of list) {
+      const q = Math.min(1, (now - a.t0) / ASCEND_MS), lift = 520 * q * q;
+      let g = ascending.get(a);
+      if (!g && ascending.size < 80) { // a whole wave leaves at once: one model per kind, copied
+        const en = a.team !== ME, key = a.k + (a.w || '') + en + cver;
+        if (!holoModels.has(key)) holoModels.set(key, buildUnit(a.k, en, true, a.k !== 'sol' || !!a.w, a.w).group);
+        g = holoModels.get(key).clone(); g.rotation.set(0, -a.a, 0); dyn.add(g); ascending.set(a, g);
+      }
+      if (g) { g.position.copy(f2w(a.x, a.y, lift)); g.scale.set(USC * (1 - 0.8 * q), USC * (1 + 1.6 * q), USC * (1 - 0.8 * q)); }
+      beam(f2w(a.x, a.y, 0), f2w(a.x, a.y, 60 + lift), 1 - q);
+    }
+  }
+
   function syncShells(list, bat) {
     const live = new Set(bat ? list : []);
     for (const [s, e] of shells) if (!live.has(s)) { dyn.remove(e.g); shells.delete(s); }
@@ -758,6 +777,7 @@ export function createRenderer(cv) {
       glowBeams.count = coreBeams.count = 0;
       syncFx(S, ME, PT, CR, WR, dt);
       syncShells(S.sh || [], S.ph === 'bat');
+      syncAscend(S.ph === 'bat' ? S.up || [] : [], ME, now, (a, c, q) => { beam(glowBeams, a, c, 9 * q * WS, rgb('120,230,255')); });
       syncLobbed(S.ph === 'bat' ? S.na || [] : [], S.ph === 'bat' ? S.mi || [] : [], (a, c, q) => { beam(glowBeams, a, c, 7 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 2.6 * q * WS); });
       strikeFx(S.ph === 'bat' ? st.air : null, ME, (a, c) => { beam(glowBeams, a, c, 9 * WS, rgb('255,140,40')); beam(coreBeams, a, c, 3.5 * WS); });
       if (S.ph === 'bat' && S.bu) for (const b of S.bu) {

@@ -5,6 +5,7 @@
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
 export const H = 3376; // front line (twice as wide as before)
 export const DT = 1 / 60;
+export const MARCH = 1.5; // real-time match: with no enemy in sight a unit moves this much faster
 export const SIGHT = 4; // real-time match: a unit sees enemies up to this many times its range
 export const MAX_SECONDS = 90; // longer ways need longer battles
 export const Q = 1.15;
@@ -388,6 +389,7 @@ function bail(b, u, ev) {
   const back = u.team === 0 ? -1 : 1;
   u.crew.forEach((c, i) => {
     const s = simUnit(b, { id: c.id, hp: c.hp, t: "sol", team: u.team, x: u.x + back * (UNITS[u.t].rad + 8), y: u.y + (i - (u.crew.length - 1) / 2) * 18, ret: u.ret }, 0.5);
+    if (u.born !== undefined) s.born = u.born; // the crew leaves together with its vehicle
     b.units.push(s);
     ev.push({ k: "bail", u: s });
   });
@@ -456,7 +458,7 @@ export function stepBattle(b, ev) {
     if (b.rt && d.air) {
       if (u.team === 0 ? u.x >= b.w - b.airLine : u.x <= b.airLine) u.pat = true;
       if (u.pat && (!e || len(e.x - u.x, e.y - u.y) > d.r)) {
-        if (!stuck) patrol(u, d.s, dt);
+        if (!stuck) patrol(u, e ? d.s : d.s * MARCH, dt);
         continue;
       }
     }
@@ -464,7 +466,7 @@ export function stepBattle(b, ev) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
       if (b.rt && !d.bld && !stuck) {
         u.a = u.team === 0 ? 0 : PI;
-        u.vx = (u.team === 0 ? 1 : -1) * d.s;
+        u.vx = (u.team === 0 ? 1 : -1) * d.s * MARCH;
         u.x += u.vx * dt;
       }
       continue;

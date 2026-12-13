@@ -40,6 +40,11 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Gangster (`uzi`): 15.000, 60 HP, 4 Schaden alle 0,2 s, Reichweite 300, Tempo 105, nur Boden.
 
+## Ablaufdatum (seit 14.12.2026)
+
+- Jede an der Kaserne erschienene Einheit verschwindet nach 5 Ticks = 100 s (`RT.lifeCycles`), als Hologramm in den Himmel. Befestigungen bleiben. Damit leben höchstens 5 Wellen je Dauerbestellung.
+- Ohne Feind in Sichtweite bewegen sich Einheiten 50 % schneller (`MARCH` in `sim.js`).
+
 ## Ein Schadenssystem (seit 13.12.2026)
 
 - Jede Einheit hat **einen** Schadenswert und **eine** HP-Zahl (`sim.js`). Keine Faktoren gegen gepanzerte, ungepanzerte oder befestigte Ziele, kein Sofort-Kill. Nicht wieder einführen. Was bleibt: wen eine Waffe anvisieren kann (nur Luft / nur Boden / nur Fahrzeuge) und Flächenschaden, der mit dem Abstand sinkt.

@@ -412,3 +412,28 @@ describe("start", () => {
     }
   });
 });
+
+describe("lifetime", () => {
+  it("a spawned unit leaves after five ticks without a corpse; emplacements stay; at most five waves are alive", () => {
+    const b = createMatch(7);
+    b.money[0] = 10_000_000;
+    b.queue[0] = { ak: 1 };
+    const rifles = () => b.units.filter((u: any) => u.w === "ak" && !u.dead);
+    rtAdvance(b, b.tick + RT.ticks * 5 + 10);
+    const first = rifles()[0];
+    expect(rifles().length).toBe(5);
+    const ev: any[] = [];
+    while (b.tick < RT.ticks * 6) rtStep(b, ev);
+    expect(ev.filter((e) => e.k === "expire").map((e) => e.u)).toEqual([first]);
+    expect(b.units.includes(first)).toBe(false);
+    expect(rifles().length).toBe(5);
+    expect(b.units.filter((u: any) => u.t === "mg").length).toBe(2);
+  });
+  it("marches half as fast again while no enemy is in sight", () => {
+    const c = createBattle([[{ id: 1, t: "sol", w: "ak", team: 0, x: 500, y: 800 }], []], [{}, {}], 3) as any;
+    c.rt = true; c.w = RT.w; c.airLine = 280; c.over = false;
+    c.units[0].empty = false;
+    for (let i = 0; i < 60; i++) stepBattle(c, []);
+    expect(c.units[0].x - 500).toBeCloseTo(65 * 1.5, 0);
+  });
+});

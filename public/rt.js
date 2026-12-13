@@ -18,6 +18,7 @@ export const RT = {
   maxForts: 5,
   maxPerFort: 2, // of each kind of emplacement
   corpseTicks: 30 * 60, // the dead, wrecks and their fires are cleared away after 30 s (saves work in long matches)
+  lifeCycles: 5, // every spawned unit leaves after this many ticks (emplacements stay)
   spawnHalf: 260, // half the width of a wave: the arrow keeps this distance to the sides, so nobody is pushed off the field
   rowSize: 7, // soldiers and machines leave the barracks in rows of this many
   timeLimit: 20 * 60 * 60, // ticks (20 minutes): a stand-off is decided on points (see rtStep)
@@ -205,6 +206,16 @@ function burnOil(b, team) {
   if (b.dry[team]) for (const u of b.units) if (u.team === team && !u.dead && UNITS[u.t].air && UNITS[u.t].fuel) u.hp = 0;
 }
 
+/** Units whose time is up are beamed away (no corpse, no wreck), before the next wave comes out. */
+function expire(b, ev) {
+  b.units = b.units.filter((u) => {
+    if (u.born === undefined || b.tick - u.born < RT.lifeCycles * RT.ticks) return true;
+    if (!u.dead && !u.home) ev.push({ k: "expire", u });
+    u.dead = true; // whoever still aims at it lets go
+    return false;
+  });
+}
+
 /** Spawns what is ordered at the barracks of a team (order of the cards, so it is the same everywhere). The order stands: the counters stay, every tick brings the same units again, and the spawn costs nothing (paid once when clicked). */
 function spawnQueue(b, team, ev) {
   let j = 0;
@@ -219,6 +230,7 @@ function spawnQueue(b, team, ev) {
       const inRow = Math.min(RT.rowSize, total - row * RT.rowSize);
       const y = b.spawnY[team] + (col - (inRow - 1) / 2) * 84;
       const u = simUnit(b, { id: b.nid++, ...spawnOf(key), team, x, y }, b.rng() * 0.5);
+      u.born = b.tick;
       b.units.push(u);
       ev.push({ k: "spawn", u });
     }
@@ -266,7 +278,10 @@ export function rtStep(b, ev = []) {
     const h = middleHolder(b);
     b.bonusOf = [h === 0, h === 1];
   }
-  if (b.tick % RT.ticks === 0) for (const team of [0, 1]) spawnQueue(b, team, ev);
+  if (b.tick % RT.ticks === 0) {
+    expire(b, ev);
+    for (const team of [0, 1]) spawnQueue(b, team, ev);
+  }
   // the first unit inside the enemy end strip wins; with both in the same tick the deeper one
   const depth = [0, 0];
   for (const u of b.units) {
