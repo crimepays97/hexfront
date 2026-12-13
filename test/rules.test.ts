@@ -120,11 +120,6 @@ describe("rules", () => {
     expect(err(() => run(g, 1, { type: "name", id, name: "x" }))).toBe("bad");
   });
 
-  it("stops research at level III", () => {
-    const g = run(rich(), 0, { type: "upgrade", t: "kol" }, { type: "upgrade", t: "kol" });
-    expect(err(() => run(g, 0, { type: "upgrade", t: "kol" }))).toBe("full");
-  });
-
   it("lets tanks hit tanks much harder than anything else", () => {
     const tank = (id: number, team: number) => ({ id, t: "kol", team, x: team ? 1000 : 600, y: 400, crew: [] });
     const lv = { sol: 1, kol: 1, mor: 1, dro: 1, flak: 1, mg: 1, mini: 1 };
@@ -247,16 +242,21 @@ describe("rules", () => {
     expect(g.army[0].find((u) => u.id === id)!.empty).toBe(false);
   });
 
-  it("counts destroyed machines and their crews for the victory bonus", () => {
+  it("pays a bounty for destroyed veterans, nothing for level I", () => {
     let g = run(rich(), 1, { type: "recruit", n: 2 }, { type: "buy", t: "mg" });
     g = run(g, 1, { type: "place", id: g.army[1].at(-1)!.id, x: 1500, y: 300 });
-    g.army[1].find((u) => u.t === "mg")!.hp = 0.15; // nearly destroyed, so that ten riflemen are enough
+    const nest = g.army[1].find((u) => u.t === "mg")!;
+    nest.hp = 0.15; // nearly destroyed, so that ten riflemen are enough
+    nest.lv = 3; // a veteran nest: 2 levels above I
     g = ready(deploy(g, 0, 10));
+    const before = g.sup[0];
     g = run(run(g, 0, { type: "done", rnd: 1 }), 1, { type: "done", rnd: 1 });
     expect(g.last?.win).toBe(0);
-    // the nest (200,000) and whichever of its two men did not make it (10,000 each)
-    const dead = 3 - g.army[1].length;
-    expect(g.last?.bonus).toEqual({ money: 0.2 * (200_000 + 10_000 * (dead - 1)), lost: dead });
+    expect(g.army[1].some((u) => u.t === "mg")).toBe(false);
+    // 15 % of the nest's 200,000 per level above I; its crew was level I and brings nothing
+    expect(g.last?.bonus[0]).toEqual({ money: 60_000, lost: 1 });
+    expect(view(g, 0).last?.bonus).toEqual({ money: 60_000, lost: 1 });
+    expect(g.sup[0]).toBe(before + 60_000 + income(1));
   });
 
   it("sells, repairs and limits the army", () => {
@@ -299,10 +299,11 @@ describe("rules", () => {
     expect(g.rnd).toBe(2);
     expect(g.last?.win).toBe(0);
     expect(g.hp[1]).toBe(START_HP - baseDamage(1, field(g, 0).length));
-    // the winner also gets a fifth of what the enemy lost: one soldier with an AK-47
-    expect(g.last?.bonus).toEqual({ money: 12_000, lost: 1 });
-    expect(view(g, 1).last?.bonus).toBeNull();
-    expect(g.sup[0]).toBe(START_MONEY - 5 * 60_000 + income(1) + 12_000);
+    // no victory bonus any more, and no bounty for units of level I
+    expect(view(g, 0).last?.bonus).toEqual({ money: 0, lost: 0 });
+    expect(g.sup[0]).toBe(START_MONEY - 5 * 60_000 + income(1));
+    // the survivors are veterans now
+    expect(field(g, 0).every((u) => u.lv === 2)).toBe(true);
     expect(run(g, 0, { type: "done", rnd: 1 })).toBe(g);
     // survivors from earlier rounds are visible to the enemy
     expect(view(g, 1).ros[0]).toHaveLength(field(g, 0).length);
@@ -336,10 +337,10 @@ describe("rules", () => {
   });
 
   it("undoes and redoes any step of the deployment", () => {
-    let g = run(started(), 0, { type: "recruit", n: 2 }, ...armed("ak", 2), { type: "upgrade", t: "sol" });
+    let g = run(started(), 0, { type: "recruit", n: 2 }, ...armed("ak", 2), { type: "hire", n: 1 });
     const done = { army: g.army[0], sup: g.sup[0], lv: g.lv[0] };
     for (let i = 0; i < 4; i++) g = run(g, 0, { type: "undo" });
-    expect([g.army[0], g.sup[0], g.lv[0].sol]).toEqual([[], START_MONEY, 1]);
+    expect([g.army[0], g.sup[0], g.workers[0]]).toEqual([[], START_MONEY, 0]);
     expect(view(g, 0).canUndo).toBe(false);
     expect(view(g, 1).canRedo).toBe(false);
     for (let i = 0; i < 4; i++) g = run(g, 0, { type: "redo" });

@@ -1,6 +1,10 @@
 // Types for sim.js (not served, see .assetsignore).
 export const NO_GO: number;
 export const MAX_SECONDS: number;
+/** Highest veteran level (V). */
+export const MAX_LEVEL: number;
+export const LEVEL_STEP: number;
+export function levelFactor(lv?: number): number;
 /** Share of the price that repairing the missing HP costs. */
 export const REPAIR: number;
 export const CLEANUP_SECONDS: number;
@@ -33,6 +37,8 @@ export function parseKit(kit: unknown): { base: string; mods: string[] } | null;
 export function makeCost(kit: string): number;
 export function statsOf(t: string, w?: string): UnitType & { spread?: number; ap?: number; s: number };
 export interface SimCrew {
+  /** Veteran level 1..5. */
+  lv?: number;
   id: number;
   w?: string;
   hp?: number;
@@ -54,6 +60,7 @@ export interface SimUnit {
   x: number;
   y: number;
   w?: string;
+  lv: number;
   hp: number;
   mh: number;
   dead: boolean;

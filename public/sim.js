@@ -134,11 +134,15 @@ export function mulberry32(a) {
   };
 }
 
-const mul = (b, team, k) => 1 + 0.35 * (b.lv[team][k] - 1);
+/** Veterans: a unit gains a level for every battle it survives (I to V); each level above I adds this share to HP and damage. */
+export const MAX_LEVEL = 5;
+export const LEVEL_STEP = 0.25;
+export const levelFactor = (lv) => 1 + LEVEL_STEP * (Math.min(MAX_LEVEL, lv || 1) - 1);
+const mul = (u) => levelFactor(u.lv);
 
 /**
- * ros: [team0 units, team1 units], lv: [team0 levels, team1 levels].
- * A unit is { id, t, team, x, y, w?, hp? (share 0..1), ret? (retreat at this share), crew?: [{ id, hp? }] }.
+ * ros: [team0 units, team1 units]; lv is no longer read (levels belong to the units, see lv below).
+ * A unit is { id, t, team, x, y, w?, lv? (1..5), hp? (share 0..1), ret? (retreat at this share), crew?: [{ id, hp? }] }.
  * cmds: players' orders during the battle, [{ tick, team, id, c: "retreat" | "evac" }] sorted by tick.
  * Crews are always unarmed: once out of their machine they only run for the base.
  */
@@ -173,9 +177,10 @@ function explodeBomb(b, s, ev) {
 }
 
 function simUnit(b, r, cd) {
-  const mh = statsOf(r.t, r.w).hp * mul(b, r.team, r.t);
+  const lv = Math.min(MAX_LEVEL, r.lv || 1);
+  const mh = statsOf(r.t, r.w).hp * levelFactor(lv);
   return {
-    id: r.id, t: r.t, team: r.team, x: r.x, y: r.y, w: r.w, hp: mh * (r.hp ?? 1), mh, cd,
+    id: r.id, t: r.t, team: r.team, x: r.x, y: r.y, w: r.w, lv, hp: mh * (r.hp ?? 1), mh, cd,
     ret: r.ret || 0, crew: r.crew ? r.crew.map((c) => ({ ...c })) : [], empty: !!r.empty, dead: false, home: false, flee: false,
   };
 }
@@ -266,7 +271,7 @@ function fire(b, u, e, dist, ev) {
   const d = statsOf(u.t, u.w);
   u.cd = d.cd;
   ev.push({ k: "fire", u });
-  const dm = d.d * mul(b, u.team, u.t);
+  const dm = d.d * mul(u);
   if (d.sp) {
     const ha = u.a !== undefined ? u.a : u.team === 1 ? PI : 0;
     const px = u.x - dcos(ha) * Q;
@@ -308,7 +313,7 @@ function fire(b, u, e, dist, ev) {
   } else {
     if (d.rocket && e.t !== "sol") {
       u.cd = d.rocketCd;
-      damage(b, e, d.rocket * mul(b, u.team, u.t), u.id);
+      damage(b, e, d.rocket * mul(u), u.id);
       ev.push({ k: "ground", x: e.x, y: e.y });
     } else if (d.burst) {
       for (const o of b.units)
@@ -349,7 +354,7 @@ function command(b, c, ev) {
 function bail(b, u, ev) {
   const back = u.team === 0 ? -1 : 1;
   u.crew.forEach((c, i) => {
-    const s = simUnit(b, { id: c.id, hp: c.hp, t: "sol", team: u.team, x: u.x + back * (UNITS[u.t].rad + 8), y: u.y + (i - (u.crew.length - 1) / 2) * 18, ret: u.ret }, 0.5);
+    const s = simUnit(b, { id: c.id, hp: c.hp, lv: c.lv, t: "sol", team: u.team, x: u.x + back * (UNITS[u.t].rad + 8), y: u.y + (i - (u.crew.length - 1) / 2) * 18, ret: u.ret }, 0.5);
     b.units.push(s);
     ev.push({ k: "bail", u: s });
   });

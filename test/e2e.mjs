@@ -285,15 +285,10 @@ try {
   await playRound();
   if ((await w.evaluate(() => window.hexfront.view.phase)) !== "over") {
     assert.deepEqual(await banners(w), ["round1", "fight", "win", "round"]);
-    // the victory bonus is a row of the income card (no band of its own): the winner sees it, the sum includes it, the loser sees no such row
-    const bonus = (await state(w)).last.bonus.money;
-    assert.ok(bonus > 0, "the winner gets a victory bonus");
-    // the income card was read when `until` clicked it away
-    assert.match(w.lastIncome.text, /Siegbonus/);
-    assert.equal(w.lastIncome.pos, 1);
-    const fmtNum = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-    assert.ok(w.lastIncome.text.includes(fmtNum(bonus)), "bonus row shows the amount");
-    assert.equal(l.lastIncome?.pos ?? 0, 0, "the loser has no bonus row");
+    // no victory bonus any more; a bounty only comes for units above level I, and in round 1 everyone is level I
+    assert.equal((await state(w)).last.bonus.money, 0, "no bounty for level-I units");
+    assert.equal(w.lastIncome?.pos ?? 0, 0, "the winner has no bounty row");
+    assert.equal(l.lastIncome?.pos ?? 0, 0, "the loser has no bounty row");
   }
   assert.deepEqual((await banners(l)).slice(0, 3), ["round1", "fight", "loss"]);
   step("Einblendungen: Kampf, Sieg (Gewinner), Niederlage (Verlierer), Runde");

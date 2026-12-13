@@ -10,18 +10,14 @@ export const ECO_COST = 500_000;
 export const STRIKE_COST = 1_500_000;
 export const MAX_SOLDIERS = 60;
 export const MAX_VEHICLES = 20;
-export const MAX_LEVEL = 3;
 /** Server limit for one recruit/weapons/hire action. */
 export const MAX_BATCH = 10;
-export const upgradeCost = (level) => 500_000 * level;
-/** Each research level adds this share of damage and HP (sim.js: mul). */
-export const LEVEL_BONUS = 0.35;
 
 /*
  * state = { base: Unit[] (own yard/motor pool/crews, like view().base), field?: Unit[] (own deployed units), stock: {kit: n},
- *           lv: {kind: level}, workers: n, factory?: {level, made}|null, eco?: obj|null, strike?: obj|null }
+ *           workers: n, factory?: {level, made}|null, eco?: obj|null, strike?: obj|null }
  * card  = { kind: 'soldier' } | { kind: 'weapon', w } | { kind: 'worker' } | { kind: 'vehicle', t }
- *       | { kind: 'building', b: 'factory'|'eco' } | { kind: 'research', t } | { kind: 'strike' }
+ *       | { kind: 'building', b: 'factory'|'eco' } | { kind: 'strike' }
  * Result of totalPrice: { total, soldiers (soldiers bought: only a soldier card buys any), weapons (guns bought), blocked: null | reason }; a vehicle also has recruitsMissing.
  * Reasons: 'qty', 'soldierLimit', 'vehicleLimit', 'noRecruit', 'workerLimit', 'max', 'owned'.
  */
@@ -56,10 +52,6 @@ export function totalPrice(card, qty, state) {
       const f = state.factory;
       if (!f) return r(FACTORY.cost);
       return r(FACTORY.upgrade, 0, 0, f.level >= FACTORY.max ? 'max' : null);
-    }
-    case 'research': {
-      const lv = (state.lv && state.lv[card.t]) || 1;
-      return r(lv >= MAX_LEVEL ? 0 : upgradeCost(lv), 0, 0, lv >= MAX_LEVEL ? 'max' : null);
     }
     case 'strike':
       return r(STRIKE_COST, 0, 0, state.strike ? 'owned' : null);
@@ -120,18 +112,6 @@ export function statFacts(t, w) {
     return f;
   }
   return { dmg: s.d, rate, hp: s.hp, range: s.r, speed: s.s > 0 ? s.s : null };
-}
-
-/** Gain of one research level, e.g. 35 (percent). */
-export const levelBonusPercent = () => Math.round(LEVEL_BONUS * 100);
-
-/** Real values of research level `lv` and the next one (sim.js mul = 1 + 0.35 * (level - 1)): { hp: [now, next], dmg: [now, next] }.
- *  next is null at the top level. A soldier's damage depends on the weapon, so for 'sol' dmg is null (cards show "+35 %"). */
-export function levelFacts(t, lv) {
-  const u = UNITS[t];
-  const at = (base, l) => Math.round(base * (1 + LEVEL_BONUS * (l - 1)));
-  const pair = (base) => [at(base, lv), lv >= MAX_LEVEL ? null : at(base, lv + 1)];
-  return { hp: pair(u.hp), dmg: t === 'sol' ? null : pair(u.d) };
 }
 
 /** Payback of a worker in rounds. */

@@ -1,7 +1,7 @@
 // The base texts (TEXT) and the unit hologram content (unitInfo, yardActions). The four tablet tabs live in tab-*.js. Builds HTML only;
 // buttons carry the server action (data-a) or the placement selection (data-s) as JSON.
 import { icon } from './tablet-icons.js';
-import { AP, parseKit, REPAIR, RETREAT_BOOST, statsOf, UNITS } from './sim.js';
+import { AP, levelFactor, parseKit, REPAIR, RETREAT_BOOST, statsOf, UNITS } from './sim.js';
 // Armor-piercing shares for the tooltip of the factory upgrade: taken from the rules, not typed in (sim.js AP.sol, weaponStats ap).
 const AP_NOW = Math.round(statsOf('sol', 'ak+ap').ap * 100), AP_BASE = Math.round(AP.sol * 100);
 
@@ -54,10 +54,6 @@ TEXT.de.placeS = 'Platzieren';
 TEXT.de.recallS = 'Basis';
 TEXT.en.recallS = 'Base';
 TEXT.en.placeS = 'Place';
-TEXT.de.bonus = (v) => `Siegbonus +${v}`;
-TEXT.de.bonusSub = (n) => `20 % vom Wert der gegnerischen Verluste (${n} ${n === 1 ? 'Einheit' : 'Einheiten'})`;
-TEXT.en.bonus = (v) => `Victory bonus +${v}`;
-TEXT.en.bonusSub = (n) => `20 % of the value of the enemy's losses (${n} ${n === 1 ? 'unit' : 'units'})`;
 TEXT.de.needMen = (n) => `braucht ${n} unbewaffnete Soldaten`;
 TEXT.en.needMen = (n) => `needs ${n} unarmed soldiers`;
 MORE.en.abandonedL = 'Abandoned';
@@ -139,7 +135,7 @@ function yardActions(c, u, o) {
 export function unitInfo(c, u, o) {
   const { L } = c;
   const d = statsOf(u.t, u.w);
-  const f = 1 + 0.35 * (o.lv - 1);
+  const f = levelFactor(o.lv);
   const num = (v) => v.toLocaleString(c.lang, { maximumFractionDigits: 2 });
   const mh = o.battle ? u.mh : d.hp * f;
   const hp = o.battle ? u.hp : mh * (u.hp ?? 1);
@@ -153,7 +149,7 @@ export function unitInfo(c, u, o) {
   const [speed, retreating] = speeds(d);
   if (!d.immobile) rows.push([L.speed, num(speed), 'speed'], [L.rspeed, num(retreating), 'retreat']);
   if (u.crew?.length) rows.push([L.crewL, num(u.crew.length), 'crew']);
-  const html = `<b>${o.name ? `${esc(o.name)} · ` : ''}${L.u[u.t][0]}</b> <span>${L.lvl} ${o.lv}</span><table>${rows.map(([a, b, ic]) => `<tr title="${esc(a)}"><td>${ic ? icon(ic, { size: 13 }) : ''}<span class="lb">${a}</span></td><td>${b}</td></tr>`).join('')}</table>`;
+  const html = `<b>${o.name ? `${esc(o.name)} · ` : ''}${L.u[u.t][0]}</b> <span>${L.lvl} ${['', 'I', 'II', 'III', 'IV', 'V'][o.lv] || o.lv}</span><table>${rows.map(([a, b, ic]) => `<tr title="${esc(a)}"><td>${ic ? icon(ic, { size: 13 }) : ''}<span class="lb">${a}</span></td><td>${b}</td></tr>`).join('')}</table>`;
   let actions = '';
   if (o.yard) {
     actions = yardActions(c, u, o);

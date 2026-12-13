@@ -1,8 +1,8 @@
 // start.js - Startbildschirm vor dem Spiel (nur ohne Einladungs-Hash; game.js boot() ruft window.HFStart()).
 // Antwort: {mode:'match'} | {mode:'invite'} | {mode:'bot', level:'easy'}. Nur Deutsch und Englisch.
 const TEXT = {
-  de: { sub: 'Irak 2003', find: 'Gegner suchen', findD: 'Zufälliger Spieler', inv: 'Einladungslink', invD: 'Link an Freunde schicken', bot: 'Gegen Bot', botD: 'Allein spielen und testen', easy: 'leicht', medium: 'mittel', hard: 'schwer', soon: 'bald' },
-  en: { sub: 'Iraq 2003', find: 'Find opponent', findD: 'Random player', inv: 'Invite link', invD: 'Send a link to a friend', bot: 'Versus bot', botD: 'Play alone and test', easy: 'easy', medium: 'medium', hard: 'hard', soon: 'soon' },
+  de: { pre: 'Winning Son Studios presents', find: 'Gegner suchen', findD: 'Zufälliger Spieler', inv: 'Einladungslink', invD: 'Link an Freunde schicken', bot: 'Gegen Bot', botD: 'Allein spielen und testen', easy: 'leicht', medium: 'mittel', hard: 'schwer', soon: 'bald' },
+  en: { pre: 'Winning Son Studios presents', find: 'Find opponent', findD: 'Random player', inv: 'Invite link', invD: 'Send a link to a friend', bot: 'Versus bot', botD: 'Play alone and test', easy: 'easy', medium: 'medium', hard: 'hard', soon: 'soon' },
 };
 const lang = () => {
   try { const v = localStorage.getItem('wf_lang'); if (v === 'de' || v === 'en') return v; } catch (e) {}
@@ -27,7 +27,7 @@ window.HFStart = function () {
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-label', 'Hexfront');
     el.innerHTML =
-      `<div class="st-h"><h1 class="st-t">Hexfront</h1><div class="st-s">${L.sub}</div></div>` +
+      `<div class="st-h"><div class="st-pre">${L.pre}</div><h1 class="st-t">Hexfront</h1></div>` +
       '<div class="st-g">' +
       `<button type="button" class="st-c" data-mode="match">${corners}${svg('find')}<span class="st-n">${L.find}</span><span class="st-d">${L.findD}</span></button>` +
       `<button type="button" class="st-c" data-mode="invite">${corners}${svg('inv')}<span class="st-n">${L.inv}</span><span class="st-d">${L.invD}</span></button>` +

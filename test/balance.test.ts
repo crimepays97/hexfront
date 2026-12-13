@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applyAction, baseDamage, createGame, stakes, START_HP, startIfFull, type Action, type Game, type Team } from "../src/game/rules";
-import { CLEANUP_SECONDS, createBattle, MAX_SECONDS, outcome, runBattle, type SimInput } from "../public/sim.js";
+import { applyAction, baseDamage, bounty, createGame, manpower, MAX_STRUCTURES, stakes, START_HP, startIfFull, type Action, type Game, type Team } from "../src/game/rules";
+import { CLEANUP_SECONDS, createBattle, levelFactor, MAX_SECONDS, outcome, runBattle, type SimInput } from "../public/sim.js";
 
 const one = { sol: 1, kol: 1, mor: 1, dro: 1, flak: 1, mg: 1, mini: 1, pak: 1 };
 const lv = [one, one];
@@ -42,8 +42,36 @@ describe("rules: stakes and timeouts", () => {
   it("lets late rounds cost more than early ones", () => {
     expect(stakes(1)).toBe(0.5);
     expect(baseDamage(1, 0)).toBe(1);
-    expect(baseDamage(2, 3)).toBe(3);
-    expect(baseDamage(10, 10)).toBe(20);
+    expect(baseDamage(2, 4)).toBe(3);
+    expect(baseDamage(10, 20)).toBe(37);
+  });
+
+  it("counts manpower: a soldier 1, a machine its crew", () => {
+    expect([manpower("sol"), manpower("kol"), manpower("mg"), manpower("dro")]).toEqual([1, 3, 2, 2]);
+  });
+
+  it("makes veterans stronger and pays more for them", () => {
+    expect([levelFactor(1), levelFactor(3), levelFactor(5), levelFactor(9)]).toEqual([1, 1.5, 2, 2]);
+    expect([bounty(500_000, 1), bounty(500_000, 2), bounty(500_000, 5)]).toEqual([0, 75_000, 300_000]);
+    const ros = [[{ id: 1, t: "kol", team: 0, x: 600, y: 800, lv: 5 }], [{ id: 2, t: "kol", team: 1, x: 1300, y: 800 }]];
+    const b = createBattle(ros, lv, 1);
+    expect(b.units.map((u) => u.mh)).toEqual([1400, 700]);
+  });
+
+  it("allows at most five buildings on the field", () => {
+    const g0 = createGame();
+    g0.players = [{ name: "a", token: "a" }, { name: "b", token: "b" }];
+    startIfFull(g0);
+    g0.sup = [20_000_000, 20_000_000];
+    const run = (g: Game, ...a: Action[]) => a.reduce((s, x) => applyAction(s, 0, x), g);
+    let g = run(g0, { type: "recruit", n: 10 }, { type: "recruit", n: 2 });
+    for (let i = 0; i < MAX_STRUCTURES + 1; i++) g = run(g, { type: "buy", t: "mg" });
+    const nests = g.army[0].filter((u) => u.t === "mg");
+    for (let i = 0; i < MAX_STRUCTURES; i++) g = run(g, { type: "place", id: nests[i].id, x: 300, y: 150 + 200 * i });
+    expect(() => run(g, { type: "place", id: nests[MAX_STRUCTURES].id, x: 500, y: 300 })).toThrow("structures");
+    // one already standing may still be moved
+    g = run(g, { type: "place", id: nests[0].id, x: 400, y: 150 });
+    expect(g.army[0].find((u) => u.id === nests[0].id)!.x).toBe(400);
   });
 
   it("decides a battle that runs out of time by what is left on the field", () => {
@@ -62,6 +90,8 @@ describe("rules: stakes and timeouts", () => {
     g = run(run(g, 0, { type: "done", rnd: 1 }), 1, { type: "done", rnd: 1 });
     expect(g.battleSecs).toBeGreaterThan(MAX_SECONDS);
     expect(g.last?.win).toBe(0);
-    expect(g.hp).toEqual([START_HP, START_HP - baseDamage(1, 1)]);
+    // two nests left = 4 manpower; after a timeout only half of it counts
+    expect(g.last?.mp).toBe(2);
+    expect(g.hp).toEqual([START_HP, START_HP - baseDamage(1, 2)]);
   });
 });

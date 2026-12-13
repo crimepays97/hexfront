@@ -3,8 +3,8 @@
 import { icon, ICON_NAMES } from './tablet-icons.js';
 
 const T = {
-  de: { inc: (r) => `Einkommen · Runde ${r}`, base: 'Grundeinkommen', workers: 'Arbeiter', upkeep: 'Unterhalt', bonus: (n) => `Siegbonus · ${n} ${n === 1 ? 'Verlust' : 'Verluste'} des Gegners`, ok: 'Weiter' },
-  en: { inc: (r) => `Income · Round ${r}`, base: 'Base income', workers: 'Workers', upkeep: 'Upkeep', bonus: (n) => `Victory bonus · ${n} enemy ${n === 1 ? 'loss' : 'losses'}`, ok: 'Continue' },
+  de: { inc: (r) => `Einkommen · Runde ${r}`, base: 'Grundeinkommen', workers: 'Arbeiter', upkeep: 'Unterhalt', bonus: (n) => `Kopfgeld · ${n} ${n === 1 ? 'Veteran' : 'Veteranen'} des Gegners zerstört`, ok: 'Weiter' },
+  en: { inc: (r) => `Income · Round ${r}`, base: 'Base income', workers: 'Workers', upkeep: 'Upkeep', bonus: (n) => `Bounty · ${n} enemy ${n === 1 ? 'veteran' : 'veterans'} destroyed`, ok: 'Continue' },
 };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const ic = (n) => (ICON_NAMES.includes(n) ? icon(n) : '');
@@ -31,14 +31,18 @@ function next() {
   if (!it) { busy = false; bn.textContent = ''; return; }
   busy = true;
   if (it.income) { bn.textContent = ''; showNow(it.income); return; }
-  bn.innerHTML = `<div class="band ${esc(it.kind)}" style="--d:${it.ms}ms"><i class="l1"></i><i class="l2"></i>${CORNERS}<div class="bt">${esc(it.title)}</div><div class="bs">${esc(it.sub || '')}</div></div>`;
+  const sc = it.score;
+  // Score change of a round: base points before -> after, the loss in big, and how it came about (manpower x stakes).
+  const score = sc ? `<div class="bsc"><span class="bwho">${esc(sc.who)}</span><span class="bfrom">${sc.from}</span><span class="barr">→</span><span class="bto">${sc.to}</span><span class="bd">−${sc.from - sc.to}</span></div><div class="bcalc">${esc(sc.calc)}</div>` : '';
+  bn.innerHTML = `<div class="band ${esc(it.kind)}${sc ? ' score' : ''}" style="--d:${it.ms}ms"><i class="l1"></i><i class="l2"></i>${CORNERS}<div class="bt">${esc(it.title)}</div>${score}<div class="bs">${esc(it.sub || '')}</div></div>`;
   clearTimeout(timer);
   timer = setTimeout(next, it.ms);
 }
 
-/** Kurzes Band in der Bildmitte. kind: round | fight | win | loss | draw. Reihenfolge bleibt, nichts blockiert Eingaben. */
-export function showBanner({ kind = 'round', title, sub = '', ms = 1500 }) {
-  Q.push({ kind, title, sub, ms });
+/** Kurzes Band in der Bildmitte. kind: round | fight | win | loss | draw. Reihenfolge bleibt, nichts blockiert Eingaben.
+ *  score (optional): { who, from, to, calc } = Punktestand einer Basis vorher/nachher und die Rechnung dazu. */
+export function showBanner({ kind = 'round', title, sub = '', ms = 1500, score = null }) {
+  Q.push({ kind, title, sub, ms, score });
   if (Q.length > 5) Q.shift();
   if (!busy) next();
 }
