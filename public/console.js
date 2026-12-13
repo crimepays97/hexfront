@@ -1,37 +1,24 @@
-// console.js - Tasten-/Geld-Konsole links unten am Bildschirm (#console, Stil: console.css).
-// Vier echte <button> (#kUndo #kNew #kSpeed #kReady) und ein Geld-<canvas> (#moneyCv). Die Gesichter zeichnen drawKeyFace und
-// drawMoneyFace aus instruments3d.js (2D-Zeichenfunktionen) hochaufgeloest auf je ein Canvas; neu gezeichnet wird nur bei Zustands-,
-// Sprach-, Groessen- oder Schriftaenderung. Zustaende kommen aus instruments.js (game.js rechnet sie und reicht sie in update(m) durch).
-// Dieses Modul setzt auch das Layout beider Bedienelemente: Eck-Layout ab 780 px Fensterbreite, sonst flat (untereinander am unteren Rand).
+// console.js - Geld-/Status-Konsole links unten am Bildschirm (#console, Stil: console.css), Echtzeit-Umbau.
+// Zeigt: Namen beider Spieler mit Online-Punkt, lebende Einheiten, Tick-Leiste ("Tick in 14 s" / "Start in 3"), Geld und Einnahmen/s (+10 %-Zeichen).
+// Keine Tasten mehr. Die Gesichter zeichnen drawMoneyFace aus instruments3d.js (2D) hochaufgeloest auf je ein Canvas; neu gezeichnet wird nur bei
+// Zustands-, Sprach-, Groessen- oder Schriftaenderung. Texte und Zahlen kommen aus console-view.js (rein, ohne DOM).
+// Dieses Modul setzt auch das Layout: Eck-Layout ab 780 px Fensterbreite, sonst flat (am unteren Rand, ueber dem Tablet).
 import * as INS from './instruments3d.js';
 import { uiKey, onChange } from './colors.js';
-import { statusOf, T as HEAD_T } from './tablet-head.js';
-import { STEP_TEXT } from './army-status.js';
+import { txt, playerRows, unitsModel, incomeModel, moneyValue, tickModel } from './console-view.js';
 
 export const FLAT_BELOW = 780; // window width below which tablet and console lie flat at the bottom edge (tablet never smaller than 440 px wide)
-export const NAMES = ['undo', 'new', 'speed', 'ready'];
-export const IDS = { undo: 'kUndo', new: 'kNew', speed: 'kSpeed', ready: 'kReady' };
-const LABELS = {
-  de: { undo: 'Rückgängig', new: 'Neues Spiel', speed: 'Tempo', ready: 'Bereit', money: 'Geld' },
-  en: { undo: 'Undo', new: 'New game', speed: 'Speed', ready: 'Ready', money: 'Cash' },
-};
 const clamp = (lo, v, hi) => Math.min(hi, Math.max(lo, v));
-const LOGICAL_H = 320, MONEY_W = 680, MONEY_H = 150; // logical drawing sizes: the faces are drawn as designed, then scaled onto the canvas
+const MONEY_W = 680, MONEY_H = 150; // logical drawing sizes: the faces are drawn as designed, then scaled onto the canvas
 let lang = 'de', scale = 1, last = null;
 const sig = new WeakMap();
 
-// Plain stand-in while instruments3d.js has no 2D draw functions yet (keeps the page usable)
-function fallbackKey(g, w, h, name, state, extra, lg) {
-  g.fillStyle = state === 'locked' ? '#0a1217' : '#06141b'; g.fillRect(0, 0, w, h);
-  g.strokeStyle = state === 'locked' ? '#1d3a44' : '#2cc4e6'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
-  g.fillStyle = '#4fe6ff'; g.font = `${h * 0.18}px monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(((LABELS[lg] || LABELS.de)[name] || name).toUpperCase() + (extra ? ' ' + extra : ''), w / 2, h / 2);
-}
+// Plain stand-in while instruments3d.js has no 2D draw function (keeps the page usable)
 function fallbackMoney(g, w, h, value) {
   g.fillStyle = '#021019'; g.fillRect(0, 0, w, h); g.fillStyle = '#3dff5e'; g.font = `${h * 0.5}px monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(value === null ? 'aus' : '$ ' + Math.floor(value), w / 2, h / 2);
 }
-export const hasFaces = () => typeof INS.drawKeyFace === 'function' && typeof INS.drawMoneyFace === 'function';
+export const hasFaces = () => typeof INS.drawMoneyFace === 'function';
 
 /** Draws onto a canvas whose CSS size is its layout size: backing store = CSS size * device pixel ratio * layout scale, logical size lw x lh. */
 function paint(canvas, lw, lh, fn) {
@@ -44,14 +31,6 @@ function paint(canvas, lw, lh, fn) {
   fn(g, lw, lh);
   return bw + 'x' + bh;
 }
-function drawKey(name, state, extra) {
-  const btn = document.getElementById(IDS[name]), cv = btn.firstElementChild;
-  if (!btn.offsetWidth) return;
-  const s = [state, extra, lang, btn.offsetWidth, btn.offsetHeight, scale, window.devicePixelRatio, hasFaces(), uiKey()].join('|');
-  if (sig.get(cv) === s) return; sig.set(cv, s);
-  const lw = LOGICAL_H * btn.offsetWidth / btn.offsetHeight;
-  paint(cv, lw, LOGICAL_H, (g, w, h) => (hasFaces() ? INS.drawKeyFace : fallbackKey)(g, w, h, name, state, extra, lang));
-}
 function drawMoney(value) {
   const cv = document.getElementById('moneyCv');
   if (!cv.offsetWidth) return;
@@ -59,22 +38,19 @@ function drawMoney(value) {
   if (sig.get(cv) === s) return; sig.set(cv, s);
   paint(cv, MONEY_W, MONEY_H, (g, w, h) => (hasFaces() ? INS.drawMoneyFace : fallbackMoney)(g, w, h, value, lang));
 }
-const GREEN = { on: '#3dff5e', off: 'rgba(61,255,94,0.07)' }, REDC = { on: '#ff5555', off: 'rgba(255,85,85,0.10)' };
-/** The two small faces under the money: running costs (red, left half) and income (green, right half), half the size of the money face. */
-function drawSub(id, value, col) {
-  const cv = document.getElementById(id);
+const GREEN = { on: '#3dff5e', off: 'rgba(61,255,94,0.07)' };
+/** The small green face under the money: income per second (half the size of the money face). null = dark (spectator). */
+function drawIncome(value) {
+  const cv = document.getElementById('incCv');
   if (!cv || !cv.offsetWidth) return;
   const s = [value, lang, cv.offsetWidth, scale, window.devicePixelRatio, hasFaces(), uiKey()].join('|');
   if (sig.get(cv) === s) return; sig.set(cv, s);
-  paint(cv, MONEY_W, MONEY_H, (g, w, h) => hasFaces() && INS.drawMoneyFace(g, w, h, value, lang, col));
+  paint(cv, MONEY_W, MONEY_H, (g, w, h) => hasFaces() && INS.drawMoneyFace(g, w, h, value, lang, GREEN));
 }
 function redraw() {
   if (!last) return;
   drawMoney(last.money);
-  const spect = last.money === null;
-  drawSub('upCv', spect ? null : last.upkeep || 0, REDC); // no running costs: the red face shows 0 (K6), it does not stay dark like a broken display
-  drawSub('incCv', spect ? null : last.income || 0, GREEN);
-  for (const n of NAMES) drawKey(n, last.keys[n] || 'locked', n === 'speed' ? last.speedLabel || '' : '');
+  drawIncome(last.income);
 }
 
 onChange((k) => { if (k === 'ui') redraw(); });
@@ -93,11 +69,9 @@ export function layout() {
 
 export function mount() {
   const c = document.getElementById('console');
-  c.innerHTML = '<div id="cStat"><div id="top"><span id="hRnd"></span><span id="timer"></span><span class="hp me" id="hMe"></span><span class="hp foe" id="hFoe"></span></div><div id="opp" class="wait"></div><div id="stp"></div></div><div id="cMoney"><span class="cl" id="lMoney"></span><canvas id="moneyCv" role="img"></canvas><div id="cSub"><div class="cs"><span class="cl" id="lUp"></span><canvas id="upCv" role="img"></canvas></div><div class="cs"><span class="cl" id="lInc"></span><canvas id="incCv" role="img"></canvas></div></div></div><div id="cKeys">' +
-    NAMES.map((n) => `<button type="button" id="${IDS[n]}" class="ckey" data-key="${n}" data-state="locked" aria-disabled="true"><canvas></canvas></button>`).join('') + '</div>';
-  // a click on the income display opens the tab that earns it (menu repair K5)
-  const incBox = document.getElementById('incCv')?.parentElement;
-  if (incBox) { incBox.style.cursor = 'pointer'; incBox.addEventListener('click', () => document.dispatchEvent(new CustomEvent('hf:open-tab', { detail: 'fac' }))); }
+  c.innerHTML = '<div id="cStat"><div id="players"></div><div id="uni"><span id="uniL"></span><span class="uv"><b class="me" id="uniMe"></b> : <b class="foe" id="uniFoe"></b></span></div>' +
+    '<div id="tick" data-mode="idle"><div id="tickT"></div><div id="tickBar"><i id="tickFill"></i></div></div></div>' +
+    '<div id="cMoney"><span class="cl" id="lMoney"></span><canvas id="moneyCv" role="img"></canvas><div id="cSub"><div class="cs"><span class="cl" id="lInc"></span><span id="incBonus" hidden></span><canvas id="incCv" role="img"></canvas></div></div></div>';
   window.addEventListener('resize', layout);
   window.addEventListener('orientationchange', layout);
   layout();
@@ -107,49 +81,53 @@ export function mount() {
   }
 }
 
-/** Status strip: round, base HP with names (and workers), status text with lamp. m comes from game.js ui(). */
-const START_HP = 100; // base life at round start; both bars use the same scale
-function status(m) {
-  const ht = HEAD_T[m.lang] || HEAD_T.de;
-  const set = (id, text) => { const el = document.getElementById(id); if (el.textContent !== text) el.textContent = text; };
-  set('hRnd', ht.round(m.rnd));
-  const side = (id, team, cls) => {
-    const el = document.getElementById(id), name = m.names[team] || (team === m.me ? ht.you : ht.foe), hp = m.hp[team];
-    const wk = m.workers && m.workers[team] ? ` · ${ht.workers || 'W'} ${m.workers[team]}` : '';
-    const text = `${name} ${hp}${wk}`;
-    if (el.textContent !== text) el.textContent = text;
-    el.style.setProperty('--f', String(Math.max(0, Math.min(1, hp / START_HP))));
-    el.className = 'hp ' + cls;
-  };
-  side('hMe', m.me, 'me'); side('hFoe', 1 - m.me, 'foe');
-  const stp = document.getElementById('stp'), stx = m.step ? (STEP_TEXT[m.lang] || STEP_TEXT.de)[m.step] : '';
-  if (stp.textContent !== stx) stp.textContent = stx;
-  stp.dataset.step = m.step || '';
-  const s = statusOf(m), o = document.getElementById('opp');
-  o.className = s.cls; if (o.textContent !== s.text) o.textContent = s.text;
+const setText = (id, text) => { const el = document.getElementById(id); if (el && el.textContent !== text) el.textContent = text; };
+let lastFrac = 0;
+
+/** Player rows: one <div class="pl me|foe"> per seat with online dot, name and the +10 % sign. Rebuilt only when the content changes. */
+function players(rt) {
+  const t = txt(rt.lang), rows = playerRows(rt), box = document.getElementById('players');
+  const key = JSON.stringify([rows, rt.lang]);
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  box.textContent = '';
+  for (const r of rows) {
+    const d = document.createElement('div'); d.className = 'pl ' + r.cls;
+    const dot = document.createElement('i'); dot.className = 'dot ' + (r.online ? 'on' : 'off'); dot.title = r.online ? t.online : t.offline; dot.setAttribute('role', 'img'); dot.setAttribute('aria-label', dot.title);
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.name; nm.title = r.name;
+    d.append(dot, nm);
+    if (r.bonus) { const b = document.createElement('span'); b.className = 'bonus'; b.textContent = t.bonus; b.title = t.bonusTip; d.append(b); }
+    box.append(d);
+  }
 }
 
-/** m: { lang, keys: {undo,new,speed,ready}, speedLabel, money (null = spectator) } */
-export function update(m) {
-  lang = LABELS[m.lang] ? m.lang : 'de';
-  last = { keys: m.keys || {}, speedLabel: m.speedLabel || '', money: m.money === undefined ? null : m.money, income: Math.max(0, (m.nextIncome || 0) + (m.nextUpkeep || 0)), upkeep: m.nextUpkeep || 0 };
-  const t = LABELS[lang];
-  for (const n of NAMES) {
-    const b = document.getElementById(IDS[n]), st = last.keys[n] || 'locked';
-    if (b.dataset.state !== st) b.dataset.state = st;
-    b.setAttribute('aria-disabled', st === 'locked' ? 'true' : 'false');
-    const al = t[n] + (n === 'speed' && last.speedLabel ? ' ' + last.speedLabel : '');
-    if (b.getAttribute('aria-label') !== al) b.setAttribute('aria-label', al);
-  }
-  status(m);
-  const sl = (id, text) => { const e = document.getElementById(id); if (e && e.textContent !== text) e.textContent = text; };
-  sl('lMoney', lang === 'de' ? 'GELD' : 'CASH'); sl('lUp', lang === 'de' ? 'KOSTEN/RD.' : 'COSTS/RD.'); sl('lInc', lang === 'de' ? 'EINNAHMEN/RD.' : 'INCOME/RD.');
-  const rb = document.getElementById(IDS.ready); // a locked Ready key says why in its tooltip
-  const why = last.keys.ready === 'locked' && m.step ? (STEP_TEXT[lang] || STEP_TEXT.de)[m.step] : '';
-  if (rb.title !== why) rb.title = why;
+/** Sets --hb-h on :root to the height the bottom bars take from the window bottom edge (stacked bars add up) while playing, 0 otherwise; console.css lifts the console by it. */
+function liftAboveBars(play) {
+  let h = 0;
+  if (play) for (const id of ['hotbar', 'fortbar']) { const e = document.getElementById(id); if (e && e.offsetHeight) h = Math.max(h, Math.round(window.innerHeight - e.getBoundingClientRect().top)); } // bars may stack when the window is narrow
+  const st = document.documentElement.style;
+  if (st.getPropertyValue('--hb-h') !== h + 'px') st.setProperty('--hb-h', h + 'px');
+}
+
+/** rt: the state object game.js hands to tabUpdate (see console-view.js). Spectators (seat null) get dark money and income faces. */
+export function update(rt) {
+  lang = rt.lang === 'en' ? 'en' : 'de';
+  const t = txt(lang), inc = incomeModel(rt);
+  const cn = document.getElementById('console'); if (cn.dataset.screen !== rt.screen) cn.dataset.screen = rt.screen;
+  liftAboveBars(rt.screen === 'play'); // in play the unit bar (hotbar.js, fixed at the bottom) must not cover the console
+  last = { money: moneyValue(rt), income: inc.value };
+  players(rt);
+  const u = unitsModel(rt);
+  setText('uniL', u.label); setText('uniMe', String(u.me)); setText('uniFoe', String(u.foe));
+  const tk = tickModel(rt), el = document.getElementById('tick'), fill = document.getElementById('tickFill');
+  if (el.dataset.mode !== tk.mode) el.dataset.mode = tk.mode;
+  setText('tickT', tk.text);
+  fill.style.transition = tk.frac < lastFrac - 0.4 ? 'none' : ''; // snap back to empty after a tick instead of sweeping backwards
+  lastFrac = tk.frac;
+  fill.style.width = (tk.frac * 100).toFixed(1) + '%';
+  setText('lMoney', t.money); setText('lInc', inc.label);
+  const b = document.getElementById('incBonus'); b.hidden = !inc.bonus; setText('incBonus', t.bonus); b.title = t.bonusTip;
   const sa = (id, label, v) => { const e = document.getElementById(id); const a = label + ' ' + v; if (e && e.getAttribute('aria-label') !== a) e.setAttribute('aria-label', a); };
-  sa('upCv', lang === 'de' ? 'Kosten pro Runde' : 'Costs per round', last.upkeep); sa('incCv', lang === 'de' ? 'Einnahmen pro Runde' : 'Income per round', last.income);
-  const mc = document.getElementById('moneyCv'), ma = t.money + ' ' + (last.money === null ? '-' : Math.floor(last.money));
-  if (mc.getAttribute('aria-label') !== ma) mc.setAttribute('aria-label', ma);
+  sa('moneyCv', t.moneyAria, last.money === null ? '-' : last.money); sa('incCv', t.incomeAria, last.income === null ? '-' : last.income + (inc.bonus ? ' (' + t.bonus + ')' : ''));
   redraw();
 }

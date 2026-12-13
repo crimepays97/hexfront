@@ -1,32 +1,14 @@
 // tablet-head.js - Kopf des Tablets: nur noch der Toast #msg (von game.js geschrieben, nach ca. 3 s geleert).
-// Runde, Restzeit, Basis-HP, Status mit Lampe liegen seit 12.12.2026 in der Konsole (console.js); statusOf() und die Texte T bleiben hier und werden dort genutzt.
+// Echtzeit-Umbau: Namen, Einheiten, Tick-Leiste und Status liegen in der Konsole (console.js, Texte console-view.js). statusOf() entfaellt; T (alte Rundentexte) bleibt nur, weil test/army-status.test.ts sie liest.
 export const T = {
   de: { workers: 'Arbeiter', round: (r) => `RUNDE ${r}`, lobby: 'wartet auf Mitspieler', placing: 'Gegner stellt auf', oppReady: 'Gegner ist bereit', meReady: 'du bist bereit', fight: 'Kampf läuft', wait: 'warte auf Ergebnis', offline: '⚠ Gegner ist offline', spect: 'Zuschauer', won: 'du hast gewonnen', lost: 'du hast verloren', over: 'Spiel vorbei', you: 'Du', foe: 'Gegner' },
   en: { workers: 'Workers', round: (r) => `ROUND ${r}`, lobby: 'waiting for opponent', placing: 'Opponent deploys', oppReady: 'Opponent is ready', meReady: 'you are ready', fight: 'Battle running', wait: 'waiting for result', offline: '⚠ Opponent is offline', spect: 'Spectating', won: 'you won', lost: 'you lost', over: 'Game over', you: 'You', foe: 'Enemy' },
 };
-
-/** Status text and lamp class from the model: wait (blinking amber), rdy (green), off (red). */
-export function statusOf(m) {
-  const t = T[m.lang] || T.de;
-  if (m.off) return { cls: 'off', text: t.offline };
-  if (m.spect) return { cls: 'wait', text: t.spect };
-  switch (m.ph) {
-    case 'lobby': return { cls: 'wait', text: t.lobby };
-    case 'dep':
-      if (m.ready && m.oppReady) return { cls: 'rdy', text: t.fight };
-      if (m.ready) return { cls: 'rdy', text: t.meReady };
-      return m.oppReady ? { cls: 'rdy', text: t.oppReady } : { cls: 'wait', text: t.placing };
-    case 'bat': return { cls: 'rdy', text: t.fight };
-    case 'wait': return { cls: 'wait', text: t.wait };
-    case 'over': return { cls: m.won ? 'rdy' : 'off', text: m.won ? t.won : t.lost };
-    default: return { cls: 'wait', text: '' };
-  }
-}
 
 export default {
   id: 'head',
   mount() {
     document.getElementById('thead').innerHTML = '<div id="msg" role="status"></div>';
   },
-  update() {}, // round, time, HP, status moved to the console (console.js); only the toast #msg stays here (game.js writes it)
+  update() {}, // only the toast #msg stays here (game.js writes it)
 };

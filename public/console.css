@@ -1,99 +1,73 @@
-/* console.css - Tasten-/Geld-Konsole links unten am Bildschirmrand (DOM, nicht 3D). Spiegelbild des Tablets: gleiche Fassung, gespiegelte Neigung.
+/* console.css - Geld-/Status-Konsole links unten am Bildschirmrand (DOM, nicht 3D), Echtzeit-Umbau. Spiegelbild des Tablets: gleiche Fassung, gespiegelte Neigung.
    Entwurfsgroesse 440 px Breite; console.js setzt --cs (Skalierung) aus der Fensterbreite: Breite = clamp(300px, 30vw, 520px).
-   Flat (Fenster < 780 px, Klasse .flat): ueber dem Tablet, ohne Neigung und Skalierung. Gesichter der Tasten und des Geldes zeichnet console.js auf Canvas. */
+   Inhalt: Namen mit Online-Punkt (#players), Einheiten (#uni), Tick-Leiste (#tick), Geld (#cMoney) und Einnahmen/s (#cSub). Keine Tasten mehr.
+   Flat (Fenster < 780 px, Klasse .flat): ueber dem Tablet, ohne Neigung und Skalierung. Das Geld zeichnet console.js auf Canvas. */
 #console{position:fixed;left:calc(12px + 8px * var(--cs,1));bottom:calc(12px + 8px * var(--cs,1));transform-origin:0 100%;transform:perspective(1400px) rotateY(9deg) rotateX(3deg) scale(var(--cs,1));
   box-sizing:border-box;width:440px;display:flex;flex-direction:column;gap:9px;padding:11px 10px 12px;pointer-events:auto;
   background:linear-gradient(180deg,#1c262e,hsl(calc(205.0 + var(--ui-dh,0)) calc(27.27% * var(--ui-sat,1)) 8.63%) 60%,hsl(calc(204.0 + var(--ui-dh,0)) calc(27.78% * var(--ui-sat,1)) 7.06%));border:1px solid hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%);border-radius:5px;
   box-shadow:inset 0 1px 0 hsl(calc(185.6 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 81.18% / .16),inset 0 0 22px hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .08),0 0 0 5px hsl(calc(208.2 + var(--ui-dh,0)) calc(25.37% * var(--ui-sat,1)) 13.14%),0 0 0 6px hsl(calc(207.3 + var(--ui-dh,0)) calc(35.48% * var(--ui-sat,1)) 6.08%),0 0 0 7px hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%),0 16px 30px rgba(0,0,0,.65)}
 #console canvas{position:static;inset:auto;max-width:none}
-/* status strip: round, time, status lamp, base HP of both sides (ids #top #hRnd #timer #hMe #hFoe #opp are written by console.js and game.js) */
-#cStat{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:3px 10px;align-items:center;padding:4px 8px 5px;font:15px/1.2 ShareTechMono,'Courier New',ui-monospace,monospace;color:hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%);background:hsl(calc(203.5 + var(--ui-dh,0)) calc(85.19% * var(--ui-sat,1)) 5.29%);border:1px solid hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73% / .5);white-space:nowrap}
-#top{display:contents}
-#hRnd{color:hsl(calc(185.6 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 81.18%);font-weight:700}
-#timer{color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 87.45%);min-width:3.4em}
-#opp{grid-column:3;grid-row:1;min-width:0;text-align:right;color:#ffe9a8;overflow:hidden;text-overflow:ellipsis}
-#opp::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#f59e0b;margin-right:6px;vertical-align:0;animation:opp-blink 1s steps(2,end) infinite}
-#opp:empty::before{display:none}
-#opp.rdy{color:#bbf7d0}#opp.rdy::before{background:#22c55e;animation:none}
-#opp.off{color:#fecaca}#opp.off::before{background:#ef4444;animation:none}
-/* life bars: one full-width row per side, same scale (fill = life / 100), track shows the empty rest */
-#top .hp{position:relative;grid-column:1/-1;min-width:0;overflow:hidden;text-overflow:ellipsis;padding-bottom:7px}
-#top .hp::before{content:'';position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(255,255,255,.1);border-radius:1px}
-#top .hp::after{content:'';position:absolute;left:0;bottom:0;height:5px;width:calc(var(--f,1) * 100%);background:currentColor;border-radius:1px;transition:width .3s}
-#hMe{grid-row:2;color:var(--tx-own,#5aa9ff)}
-#hFoe{grid-row:3;color:var(--tx-foe,#ff6f66)}
-@keyframes opp-blink{50%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){#opp::before{animation:none}}
-#cMoney{display:block}
-#cSub{display:flex;gap:4%;margin-top:4px}
-#cSub .cs{width:48%}
-#cSub canvas{display:block;width:100%;aspect-ratio:680/150;height:auto}
-/* small labels above the money faces and the line with the player's next step (menu plan U4) */
-.cl{display:block;font:12px/14px ShareTechMono,'Courier New',ui-monospace,monospace;letter-spacing:.08em;color:hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 54%);padding:0 2px 2px}
-#stp{grid-column:1/-1;grid-row:4;min-width:0;color:#ffcf8a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#stp:empty{display:none}
-#stp::before{content:'\25B6  ';color:#ffb347}
-#stp[data-step=ready]{color:#bbf7d0}#stp[data-step=ready]::before{color:#22c55e}
-#moneyCv{display:block;width:100%;aspect-ratio:680/150;height:auto}
-#cKeys{display:flex;gap:8px;align-items:stretch}
-.ckey{position:relative;flex:1 1 0;min-width:0;height:80px;padding:0;margin:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
-  transition:transform .08s ease-out,filter .12s}
-#kReady{flex:1.76 1 0}
-.ckey canvas{display:block;width:100%;height:100%;pointer-events:none}
-.ckey:hover:not([aria-disabled="true"]){filter:brightness(1.18)}
-.ckey:active:not([aria-disabled="true"]),.ckey[data-state="down"],.ckey[data-state="pressed"],.ckey[data-state="waiting"],.ckey[data-state="both"]{transform:translateY(2px) scale(.975)}
-.ckey:active:not([aria-disabled="true"]){filter:brightness(1.4)}
-.ckey[aria-disabled="true"]{cursor:default}
-.ckey:focus-visible{outline:2px solid hsl(calc(185.6 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 81.18%);outline-offset:3px}
-.ckey[data-state="armed"]{animation:ckey-breathe 2.4s ease-in-out infinite}
-.ckey[data-state="active"]{animation:ckey-pulse 1.6s ease-in-out infinite}
-@keyframes ckey-breathe{50%{filter:brightness(.8)}}
-@keyframes ckey-pulse{50%{filter:brightness(1.2)}}
-@media (prefers-reduced-motion:reduce){.ckey[data-state="armed"],.ckey[data-state="active"]{animation:none}.ckey{transition:none}}
-/* flat: console above the tablet, full width, money row centred, taller keys so the faces stay readable */
-#console.flat{position:relative;left:auto;bottom:auto;transform:none;width:min(520px,100%);gap:7px;padding:8px 8px 9px;border-radius:12px;
-  box-shadow:inset 0 1px 0 hsl(calc(185.6 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 81.18% / .16),0 0 0 1px hsl(calc(207.3 + var(--ui-dh,0)) calc(35.48% * var(--ui-sat,1)) 6.08%),0 0 0 2px hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%),0 8px 18px rgba(0,0,0,.6)}
-#console.flat::before,#console.flat::after{display:none}
-#console.flat #cStat{font-size:12px}
-#console.flat #cMoney{display:flex;flex-direction:column;align-items:center}
-#console.flat #cSub{margin-top:3px;gap:8px}
-#console.flat #cSub canvas{width:auto;height:26px}
-#console.flat #cSub .cs{width:auto}
-#console.flat #moneyCv{width:auto;height:52px}
-#console.flat .ckey{height:66px}
-@media (max-height:700px){#console.flat #moneyCv{height:44px}#console.flat .ckey{height:56px}}
-/* menu plan U11: narrow window, the console shrinks to ONE line (about 64 px): round and time, money, the four keys. Life bars, costs, income and step line stay in the tablet's stock bar / the wide layout. */
-#console.flat{flex-direction:row;align-items:center;gap:8px;padding:6px 8px;width:min(640px,100%)}
-#console.flat #cStat{flex:none;display:flex;flex-direction:column;gap:2px;padding:2px 6px;min-width:0}
-#console.flat #top{display:flex;gap:8px;align-items:baseline}
-#console.flat #top .hp,#console.flat #stp,#console.flat #cSub,#console.flat #lMoney{display:none}
-#console.flat #opp{grid-column:auto;text-align:left;font-size:12px;white-space:nowrap;max-width:9em}
-#console.flat #cMoney{flex:none}
-#console.flat #moneyCv{height:34px}
-#console.flat #cKeys{flex:1 1 0;min-width:0;gap:6px}
-#console.flat .ckey{height:46px}
-@media (max-height:700px){#console.flat #moneyCv{height:30px}#console.flat .ckey{height:42px}}
-/* menu repair K6: the labels sit in the frame of their display (like the legend of a fieldset) instead of a line of their own: 15 px, readable at 1024 px width (15 x 0.68 = 10.2 px) */
+/* play: lift the console above the unit bar (--hb-h is set by console.js from #hotbar / #fortbar) */
+#console:not(.flat){bottom:calc(12px + 8px * var(--cs,1) + var(--hb-h,0px))}
+#bottom:has(#console.flat){padding-bottom:calc(env(safe-area-inset-bottom,0px) + 8px + var(--hb-h,0px))}
+#console canvas{position:static;inset:auto;max-width:none}
+/* status strip: players with online dot, living units, tick bar */
+#cStat{display:flex;flex-direction:column;gap:6px;padding:7px 9px 8px;font:16px/1.25 ShareTechMono,'Courier New',ui-monospace,monospace;color:hsl(calc(188.5 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 65.49%);background:hsl(calc(203.5 + var(--ui-dh,0)) calc(85.19% * var(--ui-sat,1)) 5.29%);border:1px solid hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73% / .5);white-space:nowrap}
+#players{display:flex;flex-direction:column;gap:3px}
+.pl{display:flex;align-items:center;gap:8px;min-width:0}
+.pl .nm{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pl.me .nm{color:var(--tx-own,#5aa9ff)}
+.pl.foe .nm{color:var(--tx-foe,#ff6f66)}
+.pl .dot{flex:none;width:10px;height:10px;border-radius:50%;background:#6b7280}
+.pl .dot.on{background:#22c55e;box-shadow:0 0 6px #22c55e}
+.pl .dot.off{background:#ef4444}
+.bonus,#incBonus{flex:none;font:15px/1 ShareTechMono,'Courier New',ui-monospace,monospace;letter-spacing:.04em;padding:2px 5px;color:hsl(calc(185.6 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 81.18%);border:1px solid hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%);border-radius:2px;background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 61.76% / .12)}
+#uni{display:flex;justify-content:flex-start;align-items:baseline;gap:8px;color:hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 54%)}
+#uni .uv{color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 87.45%)}
+#uni b{font-weight:700}
+#uni .me{color:var(--tx-own,#5aa9ff)}
+#uni .foe{color:var(--tx-foe,#ff6f66)}
+#tick{display:flex;flex-direction:column;gap:4px;min-width:0}
+#tickT{min-width:0;overflow:hidden;text-overflow:ellipsis;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 87.45%)}
+#tickBar{height:8px;background:rgba(255,255,255,.1);border-radius:1px;overflow:hidden}
+#tickFill{display:block;height:100%;width:0;background:hsl(calc(188.5 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 65.49%);transition:width 1s linear}
+#tick[data-mode="countdown"] #tickT{color:#ffcf8a}
+#tick[data-mode="countdown"] #tickBar,#tick[data-mode="idle"] #tickBar{opacity:.35}
+#tick[data-mode="idle"] #tickT{color:#ffe9a8}
+@media (prefers-reduced-motion:reduce){#tickFill{transition:none}}
+/* money display, income below it (labels sit in the frame like the legend of a fieldset) */
 #cMoney,#cSub .cs{position:relative}
-.cl{position:absolute;left:12px;top:-9px;z-index:2;display:block;font-size:15px;line-height:15px;padding:0 5px;border-radius:2px;background:hsl(calc(200 + var(--ui-dh,0)) calc(40% * var(--ui-sat,1)) 7%)}
-#cMoney{margin-top:9px}
-#cSub{margin-top:12px}
-#console:not(.flat) .ckey{height:72px}
-/* menu repair K7: narrow window = two rows. Row 1 (about 64 px): round+time | money | four keys. Row 2 (about 22 px): step, costs, income, opponent. */
-#console.flat{flex-wrap:wrap;row-gap:4px}
-#console.flat #cStat{display:contents}
-#console.flat #top{order:1;flex:none;padding:2px 6px}
-#console.flat #cMoney{order:2}
-#console.flat #cKeys{order:3}
+#cMoney{display:block;margin-top:9px}
+#cSub{display:flex;margin-top:12px}
+#cSub .cs{width:62%}
+#cSub canvas{display:block;width:100%;aspect-ratio:680/150;height:auto}
+#moneyCv{display:block;width:100%;aspect-ratio:680/150;height:auto}
+.cl{position:absolute;left:12px;top:-9px;z-index:2;display:block;font:15px/15px ShareTechMono,'Courier New',ui-monospace,monospace;letter-spacing:.08em;color:hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 54%);padding:0 5px;border-radius:2px;background:hsl(calc(200 + var(--ui-dh,0)) calc(40% * var(--ui-sat,1)) 7%)}
+#incBonus{position:absolute;right:8px;top:-11px;z-index:2;background:hsl(calc(200 + var(--ui-dh,0)) calc(40% * var(--ui-sat,1)) 7%)}
+#incBonus[hidden]{display:none}
+/* flat: console above the tablet, full width. Row 1: money | income | players | units; row 2: tick bar. */
+#console.flat{position:relative;left:auto;bottom:auto;transform:none;width:min(640px,100%);flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 10px 9px;border-radius:12px;
+  box-shadow:inset 0 1px 0 hsl(calc(185.6 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 81.18% / .16),0 0 0 1px hsl(calc(207.3 + var(--ui-dh,0)) calc(35.48% * var(--ui-sat,1)) 6.08%),0 0 0 2px hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%),0 8px 18px rgba(0,0,0,.6)}
+#console.flat::before{display:none}
 #console.flat::after{display:block;content:'';order:4;flex:0 0 100%;height:0;position:static;width:auto;margin:0;background:none;box-shadow:none;border-radius:0}
-#console.flat #stp{display:block;order:5;flex:1 1 0;grid-column:auto;font-size:12px;min-width:0}
-#console.flat #cSub{display:flex;order:6;flex:none;margin:0;gap:10px;align-items:center}
-#console.flat #cSub .cs{display:flex;align-items:center;gap:4px}
-#console.flat #cSub .cl{position:static;display:inline;padding:0;background:none;font-size:12px;line-height:14px}
-#console.flat #cSub canvas{height:20px}
-#console.flat #opp{order:7;flex:none;max-width:none;font-size:12px}
-#console.flat #cMoney{margin-top:0}
-#console.flat #moneyCv{height:28px}
-#console.flat #top{padding:2px 2px;gap:5px}
-#console.flat #cKeys{flex:1 1 150px;gap:4px}
-#console.flat .ckey{height:46px;min-width:30px}
+#console.flat #cStat{display:contents;font-size:13px}
+#console.flat #cMoney{order:1;flex:none;margin:0}
+#console.flat #moneyCv{width:auto;height:34px}
+#console.flat #cSub{flex:none;margin:0}
+#console.flat #cSub .cs{width:auto}
+#console.flat #cSub canvas{width:auto;height:26px}
+#console.flat #players{order:3;flex:1 1 0;min-width:0;font-size:13px;gap:1px}
+#console.flat #uni{order:6;flex:none;font-size:13px;gap:6px}
+#console.flat #tick{order:5;flex:1 1 0;flex-direction:row;align-items:center;gap:10px;font-size:13px}
+#console.flat #tickT{flex:none;min-width:6em}
+#console.flat #tickBar{flex:1 1 0}
+#console.flat .cl{font-size:13px;line-height:13px;top:-8px}
+#console.flat .bonus,#console.flat #incBonus{font-size:13px}
+#console.flat #incBonus{top:-9px}
+#console.flat #cMoney{display:flex;flex-direction:row;align-items:center;gap:12px}
+#console:not([data-screen="play"]) #uni{display:none}
+#tick[data-mode="idle"] #tickBar{display:none}
+#console.flat #cSub .cs{display:flex;align-items:center;gap:6px}
+#console.flat #incBonus{position:static;order:2}
+#console.flat #cSub .cl{left:6px}
+#console.flat #cSub canvas{height:30px}

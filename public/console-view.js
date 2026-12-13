@@ -1,0 +1,92 @@
+// console-view.js - reine Anzeige-Modelle fuer Konsole und Tablet im Echtzeit-Spiel (kein DOM, kein Canvas, direkt testbar).
+// game.js reicht pro Aenderung ein Zustandsobjekt rt an tablet.js update(rt); dieses Modul macht daraus Texte und Zahlen:
+// rt = { lang, screen: gate|lobby|play|over|spect, seat, me, names[2], online[2], money, rate, bonus, foeBonus, tickIn, tickSecs,
+//        countdown, alive[2], won, winner, mute, inviteUrl, flat }
+export const TEXT = {
+  de: { money: 'GELD', income: 'EINNAHMEN/S.', bonus: '+10 %', units: 'Einheiten', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'Du', foe: 'Gegner',
+    lobby: 'wartet auf Mitspieler', spect: 'Zuschauer', won: 'du hast gewonnen', lost: 'du hast verloren', over: 'Spiel vorbei', online: 'online', offline: 'offline',
+    bonusTip: 'hält die Mitte: +10 % Einkommen', incomeAria: 'Einnahmen pro Sekunde', moneyAria: 'Geld',
+    ovWon: 'SIEG', ovLost: 'NIEDERLAGE', ovOver: 'SPIEL VORBEI', ovVs: (n) => `gegen ${n}`, again: 'Nochmal spielen', menu: 'Hauptmenü' },
+  en: { money: 'CASH', income: 'INCOME/S.', bonus: '+10 %', units: 'Units', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'You', foe: 'Enemy',
+    lobby: 'waiting for opponent', spect: 'Spectating', won: 'you won', lost: 'you lost', over: 'Game over', online: 'online', offline: 'offline',
+    bonusTip: 'holds the middle: +10 % income', incomeAria: 'Income per second', moneyAria: 'Cash',
+    ovWon: 'VICTORY', ovLost: 'DEFEAT', ovOver: 'GAME OVER', ovVs: (n) => `vs ${n}`, again: 'Play again', menu: 'Main menu' },
+};
+export const txt = (lang) => TEXT[lang] || TEXT.de;
+const clamp = (lo, v, hi) => Math.min(hi, Math.max(lo, v));
+const num = (v, d = 0) => (Number.isFinite(v) ? v : d);
+
+/** Name of a seat with fallback (empty name -> You/Enemy). */
+export function nameOf(rt, seat) {
+  const t = txt(rt.lang), n = (rt.names && rt.names[seat]) || '';
+  return n || (seat === rt.me ? t.you : t.foe);
+}
+
+/** The two player rows of the console: me first, then the opponent. online: dot lit; bonus: that side holds the middle. */
+export function playerRows(rt) {
+  const me = rt.me === 1 ? 1 : 0, foe = 1 - me, on = rt.online || [false, false];
+  return [
+    { cls: 'me', name: nameOf(rt, me), online: !!on[me], bonus: false }, // my +10 % shows once, at the income box
+    { cls: 'foe', name: nameOf(rt, foe), online: !!on[foe], bonus: !!rt.foeBonus },
+  ];
+}
+
+/** "Units 12 : 9" as parts: label, own count, enemy count (own first). */
+export function unitsModel(rt) {
+  const me = rt.me === 1 ? 1 : 0, a = rt.alive || [0, 0];
+  return { label: txt(rt.lang).units, me: num(a[me]), foe: num(a[1 - me]) };
+}
+
+/** Income box: integer per second and whether the +10 % sign shows. Spectators have no money, so no rate either (null). */
+export function incomeModel(rt) {
+  const t = txt(rt.lang);
+  if (rt.seat === null || rt.seat === undefined) return { value: null, label: t.income, bonus: false };
+  return { value: Math.max(0, Math.round(num(rt.rate))), label: t.income, bonus: !!rt.bonus };
+}
+
+/** Money face value: whole currency units, null for spectators (dark display). */
+export const moneyValue = (rt) => (rt.seat === null || rt.seat === undefined ? null : Math.max(0, Math.floor(num(rt.money))));
+
+/** Status line outside play (lobby wait, result, spectator). */
+export function statusText(rt) {
+  const t = txt(rt.lang);
+  switch (rt.screen) {
+    case 'lobby': return t.lobby;
+    case 'spect': return t.spect;
+    case 'over': return rt.winner === null || rt.winner === undefined ? t.over : rt.won ? t.won : t.lost;
+    default: return '';
+  }
+}
+
+/** Tick bar: mode countdown (before start), tick (play), idle (everything else, text = status). frac 0..1 fills the bar. */
+export function tickModel(rt) {
+  const t = txt(rt.lang);
+  if (rt.countdown !== null && rt.countdown !== undefined) {
+    const s = Math.max(0, Math.ceil(num(rt.countdown)));
+    return { mode: 'countdown', text: t.start(s), frac: 0, secs: s };
+  }
+  if (rt.screen === 'play') {
+    const total = num(rt.tickSecs, 20) || 20, left = clamp(0, num(rt.tickIn), total), s = Math.ceil(left);
+    return { mode: 'tick', text: t.tick(s), frac: clamp(0, 1 - left / total, 1), secs: s };
+  }
+  return { mode: 'idle', text: statusText(rt), frac: 0, secs: 0 };
+}
+
+/** Lobby seats: my row and the opponent row with lamp class (here | wait | off). */
+export function lobbyModel(rt) {
+  const t = txt(rt.lang), me = rt.me === 1 ? 1 : 0, foe = 1 - me, on = rt.online || [false, false];
+  const foeName = (rt.names && rt.names[foe]) || '', foeHere = !!foeName;
+  return {
+    meLabel: t.you, foeLabel: t.foe,
+    meName: ((rt.names && rt.names[me]) || '') + (rt.seat === null || rt.seat === undefined ? '' : ' ✓'),
+    foeName: foeHere ? (on[foe] ? `${foeName} ✓` : `${foeName} · ${t.offline}`) : '',
+    foeCls: foeHere ? (on[foe] ? 'here' : 'off') : 'wait',
+  };
+}
+
+/** End screen: kind won | lost | over, big title, opponent line. */
+export function overModel(rt) {
+  const t = txt(rt.lang), me = rt.me === 1 ? 1 : 0;
+  const kind = rt.winner === null || rt.winner === undefined ? 'over' : rt.won ? 'won' : 'lost';
+  return { kind, title: { won: t.ovWon, lost: t.ovLost, over: t.ovOver }[kind], foe: t.ovVs(nameOf(rt, 1 - me)), again: t.again, menu: t.menu };
+}

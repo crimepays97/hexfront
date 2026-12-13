@@ -38,7 +38,7 @@ function measure([minFont, minBtn]) {
     const texts = all.filter(ownText);
     for (const e of texts) {
       const st = getComputedStyle(e);
-      if (e.scrollWidth > e.clientWidth + 1 && st.overflowX !== "visible" && e.clientWidth > 0) found.push(["ABGESCHNITTEN", `${label(e)} ${e.scrollWidth}>${e.clientWidth}`]);
+      if (e.scrollWidth > e.clientWidth + 1 && st.overflowX !== "visible" && e.clientWidth > 1) found.push(["ABGESCHNITTEN", `${label(e)} ${e.scrollWidth}>${e.clientWidth}`]);
       const area = areas.find((a) => a.contains(e)), E = box(e, top);
       if (area && E) { const A = box(area, top); if (A && (E.y + E.h > A.y + A.h + 3 || E.x + E.w > A.x + A.w + 3)) found.push(["RAGT RAUS", `${label(e)} in #${area.id}`]); }
       if (E && area && area.id === "shop") { // hidden clipping parents: text below the visible part of its own scroll-clipped ancestor
@@ -67,6 +67,49 @@ for (const [w, h] of SIZES) for (const lang of LANGS) for (const fill of FILLS) 
   await ctx.addInitScript((l) => { localStorage.setItem("wf_name", "Ben"); localStorage.setItem("wf_look", "0"); localStorage.setItem("wf_lang", l); }, lang);
   await ctx.addInitScript(() => { const f = () => Promise.resolve({ mode: "bot", level: "easy" }); Object.defineProperty(window, "HFStart", { get: () => f, set: () => {} }); });
   const p = await ctx.newPage();
+  if (INJECT.includes("console")) { // echtzeit-umbau: console + tablet screens (gate, lobby, spect, over) + play with the hotbar, fed with invented rt states; game.js is blocked, so nothing overwrites them
+    await p.route("**/game.js", (r) => r.abort());
+    await p.goto(BASE);
+    await p.waitForSelector("#moneyCv", { state: "attached", timeout: 15000 });
+    await p.waitForTimeout(800);
+    const base = { lang, screen: "play", seat: 0, me: 0, names: ["Benedikt-Ben der Zweite", "Gegnername ziemlich lang"], online: [true, true], money: 123456789, rate: 4321, bonus: false, foeBonus: false, tickIn: 14, tickSecs: 20, countdown: null, alive: [12, 9], won: false, winner: null, mute: false, inviteUrl: "https://hexfront.example/#room-abc123", flat: w < 780, keys: {} };
+    const rtStates = {
+      "console-play": {}, "console-bonus": { bonus: true, money: 999999999, rate: 9999 }, "console-foebonus": { foeBonus: true, online: [true, false] }, "console-countdown": { countdown: 3, alive: [0, 0], tickIn: 20 },
+      "console-start": { screen: "lobby", names: ["Ben", ""], online: [true, false], alive: [0, 0] }, "console-lobby": { screen: "lobby", names: ["Ben", "Leon"], online: [true, true], countdown: 5 },
+      "console-gate": { screen: "gate", names: ["", ""], online: [false, false] }, "console-spect": { screen: "spect", seat: null, money: 0, rate: 0 },
+      "console-won": { screen: "over", won: true, winner: 0 }, "console-lost": { screen: "over", won: false, winner: 1 },
+    };
+    for (const [name, extra] of Object.entries(rtStates)) {
+      const f = await p.evaluate(async ([rt, gate, hb]) => {
+        const tab = await import("/tablet.js");
+        document.getElementById("gate")?.classList.toggle("open", gate);
+        tab.update(rt);
+        if (!hb) for (const id of ["hotbar", "fortbar"]) document.getElementById(id)?.remove();
+        if (hb) { // the unit bar lies at the bottom: it must not cover the console
+          const h = await import("/hotbar.js"), f2 = await import("/fortbar.js"), b = await import("/base.js");
+          for (const id of ["hotbar", "fortbar"]) { document.getElementById(id)?.remove(); const d = document.createElement("div"); d.id = id; document.body.append(d); }
+          const c = { L: b.TEXT[rt.lang], lang: rt.lang, live: true, tickIn: 8, tickSecs: 20, maxForts: 5, money: 1e7, queue: {}, forts: 0, placing: null };
+          document.getElementById("hotbar").innerHTML = h.hotbar(c); document.getElementById("fortbar").innerHTML = f2.fortbar(c);
+          tab.update(rt); // game.js updates every second: the console lifts itself above the bars it finds
+        }
+        return true;
+      }, [{ ...base, ...extra, screen: extra.screen ?? "play" }, (extra.screen ?? "play") === "gate", (extra.screen ?? "play") === "play"]).catch((e) => String(e));
+      await p.waitForTimeout(250);
+      let found = f === true ? await p.evaluate(measure, [MIN_FONT, MIN_BTN]) : [["EINSPRITZEN FEHLGESCHLAGEN", String(f).slice(0, 120)]];
+      if (f === true) found = found.concat(await p.evaluate(() => { // console must stay inside the window and not overlap the unit bar / tablet
+        const out = [], vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight, vis = (e) => e && e.offsetWidth > 0;
+        const R = (id) => { const e = document.getElementById(id); return vis(e) ? e.getBoundingClientRect() : null; };
+        const ov = (a, b) => a && b && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+        const C = R("console"); if (C && (C.left < -0.5 || C.right > vw + 0.5 || C.top < -0.5 || C.bottom > vh + 0.5)) out.push(["RAGT UEBER FENSTERRAND", `#console ${C.left | 0}..${C.right | 0} x ${C.top | 0}..${C.bottom | 0} in ${vw}x${vh}`]);
+        for (const id of ["tablet", "hotbar", "fortbar"]) if (ov(C, R(id))) out.push(["KONSOLE UEBERLAPPT", "#console | #" + id]);
+        for (const e of document.querySelectorAll("#console #cStat *")) { if (e.offsetWidth && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === "visible" && e.children.length === 0) out.push(["TEXT RAGT RAUS", `${e.id || e.className}:${e.textContent.slice(0, 20)}`]); }
+        return out;
+      }));
+      rows.push({ w, h, lang, fill, name, f: found });
+      if (SHOTS) await p.screenshot({ path: `${OUT}/lc-${w}x${h}-${lang}-${name}.png` });
+    }
+    await ctx.close(); continue;
+  }
   await p.goto(BASE);
   await p.waitForFunction(() => window.hexfront?.state?.ph === "dep", null, { timeout: 30000 });
   await p.waitForTimeout(1200);

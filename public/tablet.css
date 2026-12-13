@@ -82,3 +82,7 @@
 #tablet.flat[data-screen="battle"]{height:auto}
 /* plan K13: dot on the tab where the next step waits (same colour as "next step" in #army) */
 #dock button .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ffb347;margin-left:2px;flex:none}
+
+/* Echtzeit-Umbau: im Screen 'play' ist das Tablet ausgeblendet (die Spielleiste unten uebernimmt hotbar.js). Die alten Reiter-Bereiche sind nie mehr sichtbar (der Hauptagent entfernt sie aus index.html). */
+#tablet[data-screen="play"]{display:none}
+#dock,#army,#place,#cmd,#shop{display:none!important}

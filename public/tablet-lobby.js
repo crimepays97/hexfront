@@ -1,10 +1,11 @@
 // tablet-lobby.js - Eintrittsbildschirme des Tablets: Namens-Abfrage (#gate), LOBBY (Plaetze, Einladungslink) und ZUSCHAUER.
-// Die Logik (Verbinden, Kopieren) liegt in game.js; hier steht nur das DOM mit den festen Ids.
+// Die Logik (Verbinden, Kopieren) liegt in game.js; hier steht nur das DOM mit den festen Ids. Zustand: rt (console-view.js lobbyModel).
 const T = {
   de: { players: 'SPIELER', invite: 'EINLADEN', gateT: 'Wie heißt du?', gateGo: 'Los geht’s', name: 'Name', you: 'Du', foe: 'Gegner', here: 'ist da', waiting: 'wartet …', offline: 'offline', link: 'Einladungslink', copy: 'Kopieren', copied: 'Kopiert ✓', hint: 'Schick den Link deinem Mitspieler – er sitzt dann dir gegenüber.', specT: 'Du schaust nur zu', specS: 'Beide Plätze sind belegt.', vs: (a, b) => `${a} gegen ${b}` },
   en: { players: 'PLAYERS', invite: 'INVITE', gateT: 'What is your name?', gateGo: 'Start', name: 'Name', you: 'You', foe: 'Enemy', here: 'is here', waiting: 'waiting …', offline: 'offline', link: 'Invite link', copy: 'Copy', copied: 'Copied ✓', hint: 'Send the link to your opponent – they take the seat opposite you.', specT: 'You are only watching', specS: 'Both seats are taken.', vs: (a, b) => `${a} vs ${b}` },
 };
 
+import { lobbyModel } from './console-view.js';
 const $ = (id) => document.getElementById(id);
 const setText = (id, text) => { const el = $(id); if (el && el.textContent !== text) el.textContent = text; };
 let copiedUntil = 0, lang = 'de';
@@ -37,11 +38,11 @@ export default {
     setText('lobH1', t.players); setText('lobH2', t.invite);
     setText('seatMeL', t.you);
     setText('seatFoeL', t.foe);
-    setText('seatMeN', (m.names[m.me] || '') + (m.seat === null ? '' : ' ✓'));
-    const oppHere = !!m.names[1 - m.me];
-    setText('seatFoeN', oppHere ? (m.off ? `${m.names[1 - m.me]} · ${t.offline}` : `${m.names[1 - m.me]} ✓`) : t.waiting);
+    const lm = lobbyModel(m);
+    setText('seatMeN', lm.meName);
+    setText('seatFoeN', lm.foeName || t.waiting);
     $('seatMe').className = 'seat here';
-    $('seatFoe').className = 'seat ' + (oppHere ? (m.off ? 'off' : 'here') : 'wait');
+    $('seatFoe').className = 'seat ' + lm.foeCls;
     setText('inviteL', t.link);
     setText('inviteH', t.hint);
     if (performance.now() >= copiedUntil) setText('invCopy', t.copy);
