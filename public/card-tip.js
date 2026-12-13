@@ -1,6 +1,6 @@
 // card-tip.js - hologram pop above a card of the unit bar or the fortification bar: damage per shot, health, attack interval,
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
-import { UNITS, WEAPONS } from './sim.js';
+import { UNITS, WEAPONS, SIGHT } from './sim.js';
 import { cardName } from './rt-cards.js';
 import { esc, num } from './hotbar.js';
 import { RT, workerPrice } from './rt.js';
@@ -14,9 +14,9 @@ const T = {
 /** Numbers of one card (unit or fortification). */
 export function cardStats(key) {
   const w = WEAPONS[key], u = UNITS[key];
-  if (w) return { dmg: w.d, hp: w.hp ?? UNITS.sol.hp, cd: w.cd, range: w.r, speed: w.s ?? UNITS.sol.s, sight: w.sight ?? UNITS.sol.sight, hits: w.aa ? 'air' : w.armorOnly ? 'veh' : w.noAir ? 'ground' : 'both' };
+  if (w) return { dmg: w.d, hp: w.hp ?? UNITS.sol.hp, cd: w.cd, range: w.r, speed: w.s ?? UNITS.sol.s, sight: w.r * SIGHT, hits: w.aa ? 'air' : w.armorOnly ? 'veh' : w.noAir ? 'ground' : 'both' };
   if (!u) return null;
-  return { dmg: u.d, hp: u.hp, cd: u.cd, range: u.r, speed: u.s, sight: u.sight, hits: u.aa ? 'air' : u.noAir ? 'ground' : 'both' };
+  return { dmg: u.d, hp: u.hp, cd: u.cd, range: u.r, speed: u.s, sight: u.s ? u.r * SIGHT : undefined, hits: u.aa ? 'air' : u.noAir ? 'ground' : 'both' };
 }
 
 const fmt = (v, lang) => (Math.round(v * 100) / 100).toLocaleString(lang === 'de' ? 'de' : 'en');
