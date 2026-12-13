@@ -120,12 +120,12 @@ describe("rules", () => {
     expect(err(() => run(g, 1, { type: "name", id, name: "x" }))).toBe("bad");
   });
 
-  it("lets tanks hit tanks much harder than anything else", () => {
+  it("lets a tank shell hit a tank with its plain damage", () => {
     const tank = (id: number, team: number) => ({ id, t: "kol", team, x: team ? 1000 : 600, y: 400, crew: [] });
     const lv = { sol: 1, kol: 1, mor: 1, dro: 1, flak: 1, mg: 1, mini: 1 };
     const b = createBattle([[tank(1, 0)], [tank(2, 1)]], [lv, lv], 1);
     for (let i = 0; i < 90; i++) stepBattle(b, []);
-    expect(b.units[0].mh - b.units[0].hp).toBe(150);
+    expect(b.units[0].mh - b.units[0].hp).toBe(300);
   });
   it("shows the enemy's factory only after its first battle", () => {
     let g = run(rich(), 1, { type: "factory" });
@@ -138,7 +138,7 @@ describe("rules", () => {
   });
 
   it("gives upgraded weapons their effect", () => {
-    expect([statsOf("sol", "ak+scope").r, statsOf("sol", "ak+rapid").cd, statsOf("sol", "ak+ap").ap]).toEqual([437.5, 0.7 * 0.75, 0.5]);
+    expect([statsOf("sol", "ak+scope").r, statsOf("sol", "ak+rapid").cd, ]).toEqual([437.5, 0.7 * 0.75]);
   });
 
   it("sells a machine only to a player with the men for it, who board at once", () => {
@@ -376,14 +376,14 @@ describe("rules", () => {
     expect(b.units.filter((u) => u.team === 1 && !u.dead)).toHaveLength(0);
   });
 
-  it("hits a small circle, and armor a fifth as hard", () => {
+  it("hits a small circle", () => {
     const lv = Object.fromEntries(Object.keys(UNITS).map((k) => [k, 1]));
     const at = (id: number, t: string, x: number) => ({ id, t, team: 1, x, y: 800, crew: [] });
     const b = createBattle([[at(9, "sol", 300)].map((u) => ({ ...u, team: 0 })), [at(1, "kol", 1800), at(2, "mg", 1960)]], [lv, lv], 1, [], [{ team: 0, x: 1800, y: 800 }]);
     for (let i = 0; i < 3 * 60; i++) stepBattle(b, []);
     const lost = (id: number) => { const u = b.units.find((o) => o.id === id)!; return u.mh - u.hp; };
-    expect(lost(1)).toBeGreaterThan(250); // the tank under it survives, badly hurt
-    expect(lost(1)).toBeLessThan(700);
+    expect(lost(1)).toBeGreaterThan(600); // the tank under it survives, badly hurt
+    expect(lost(1)).toBeLessThan(1500);
     expect(lost(2)).toBe(0); // 160 away: outside the circle
   });
 
@@ -444,10 +444,10 @@ describe("sim", () => {
     expect(b.over).toBe(true);
   });
 
-  it("makes the MG nest weak against armor", () => {
+  it("makes the MG nest weak against armor, through hit points alone", () => {
     const dmg = (t: string) => {
       const b = fight([[{ id: 1, t: "mg", team: 0, x: 600, y: 450 }], [{ id: 2, t, team: 1, x: 850, y: 450, w: "ak" }]], 2);
-      return b.units[1].mh - b.units[1].hp;
+      return (b.units[1].mh - b.units[1].hp) / b.units[1].mh;
     };
     expect(dmg("kol")).toBeLessThan(dmg("sol") / 4);
   });
@@ -456,24 +456,23 @@ describe("sim", () => {
     expect([UNITS.dro.c, UNITS.dro.hp, UNITS.flak.r, UNITS.mg.c, UNITS.mg.r]).toEqual([600_000, 350, 700, 200_000, 570]);
   });
 
-  it("makes shotgun carriers fast, fragile and deadly up close", () => {
+  it("makes shotgun carriers fast and fragile", () => {
     const s = statsOf("sol", "sg");
     expect([s.hp, s.s, s.r]).toEqual([65, 88, 77]);
-    const b = fight([[{ id: 1, t: "sol", w: "sg", team: 0, x: 1000, y: 450 }], [{ id: 2, t: "sol", w: "ak", team: 1, x: 1060, y: 450, hp: 1 }]], 1);
+    const b = fight([[{ id: 1, t: "sol", w: "sg", team: 0, x: 1000, y: 450 }], [{ id: 2, t: "sol", w: "ak", team: 1, x: 1060, y: 450, hp: 0.2 }]], 1);
     expect(b.units[1].dead).toBe(true);
   });
 
   it("makes the minigun tank strong against infantry and weak against battle tanks", () => {
     const dmg = (t: string) => {
       const b = fight([[{ id: 1, t: "mini", team: 0, x: 600, y: 450 }], [{ id: 2, t, team: 1, x: 880, y: 450, w: "ak" }]], 1);
-      return b.units[1].mh - b.units[1].hp;
+      return (b.units[1].mh - b.units[1].hp) / b.units[1].mh;
     };
-    expect(dmg("sol")).toBeGreaterThan(15);
-    expect(dmg("flak")).toBeGreaterThan(15);
-    expect(dmg("kol")).toBeLessThan(5);
+    expect(dmg("sol")).toBeGreaterThan(0.15);
+    expect(dmg("kol")).toBeLessThan(dmg("sol") / 8);
   });
 
-  it("loses a burning machine for good and lets rifles hurt armor at a fifth", () => {
+  it("loses a burning machine for good and lets rifles hurt armor only a little", () => {
     const b = fight([[tank(0.05)], [enemy]], 3);
     expect(outcome(b)[0].some((s) => s.id === 1)).toBe(false);
     const hit = fight([[{ id: 1, t: "sol", w: "ak", team: 0, x: 900, y: 450 }], [{ ...tank(1), id: 2, team: 1, x: 1100, crew: [] }]], 1);
