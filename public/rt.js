@@ -30,7 +30,7 @@ export const RT = {
   // workers in the yard: paid once, each one adds to the income; every further one costs 10 % more
   workerCost: 20_000,
   workerStep: 1.1,
-  workerPay: 100, // money per second
+  workerPay: 500, // money per second
   maxWorkers: 50,
 };
 
