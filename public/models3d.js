@@ -185,7 +185,7 @@ export const moduleAt = (name, team) => {
 };
 // Both bases, the ground fence and posts. Static parts are merged per material.
 // factories: level of each team's weapons factory, 0 = none; ecos: who has an economy building
-export function buildBases(ME, oil = [0, 0], chip = [false, false]) {
+export function buildBases(ME, oil = [0, 0], chip = [false, false], lab = [false, false], sat = [false, false]) {
   const root = new THREE.Group();
   const SAND = '#dfe6ec', SD = '#b9c4cd', CON = '#cfd8df', DK = '#4a5864', SL = '#93a1ad', WN = '#22313d', ACC = [current.own, current.enemy], CC = ['#c7d1d9', '#b4c0ca', '#d6dee4', '#a9b6c1', '#bec9d2'];
   for (const tm of [0, 1]) {
@@ -222,7 +222,7 @@ export function buildBases(ME, oil = [0, 0], chip = [false, false]) {
       }
       for (const s of [-1, 1]) { k.box(-w * 0.3, s * d * 0.47, 3, 3, h * 0.85, 40, SL); k.box(-w * 0.3, s * d * 0.47 + 12, 2, 22, h * 0.85 + 28, 12, A); } // flags
     });
-    // the yard: two building sites, empty pads until bought
+    // the yard: four building sites, empty pads until bought
     const site = (key, build) => {
       const { back, side } = YARD[key];
       add(-back / Q, side / Q, (k) => {
@@ -250,6 +250,19 @@ export function buildBases(ME, oil = [0, 0], chip = [false, false]) {
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { k.box(i * 56, j * 56, 38, 38, 55, 8, WN); k.box(i * 56, j * 56, 18, 18, 63, 4, A); }
       k.box(96, 0, 2, 40, 4, 30, DK);
       for (const s of [-1, 1]) k.cyl(-80, s * 80, 6, 55, 40, SL);
+    } : null);
+    site('lab', lab[tm] ? (k) => { // research center: a main hall, a tower and a dome of stacked discs
+      k.box(20, 0, 110, 190, 4, 40, SAND); k.box(20, 0, 114, 194, 44, 5, A);
+      for (const s of [-2, -1, 0, 1, 2]) k.box(76, s * 34, 1.5, 18, 14, 18, WN);
+      k.box(-65, -55, 50, 50, 4, 110, '#d3dce3'); k.box(-65, -55, 54, 54, 114, 6, A); k.cyl(-65, -55, 3, 120, 40, SL);
+      for (let i = 0; i < 4; i++) k.cyl(-60, 55, 46 - i * 10, 4 + i * 16, 16, i % 2 ? '#d6dee4' : '#e8eef2');
+    } : null);
+    site('sat', sat[tm] ? (k) => { // satellite station: a large dish on a mast and a control hut
+      k.box(55, 60, 60, 70, 4, 34, SAND); k.box(55, 60, 64, 74, 38, 5, A);
+      k.cyl(-20, -10, 26, 4, 30, CON); k.cyl(-20, -10, 10, 34, 46, SL);
+      for (let i = 0; i < 4; i++) k.cyl(-20, -10, 30 + i * 18, 80 + i * 7, 7, i === 3 ? A : '#e8eef2'); // dish widening upwards
+      k.cyl(-20, -10, 3, 108, 42, DK); k.cyl(-20, -10, 9, 150, 8, A);
+      k.cyl(-80, 75, 3, 4, 80, SL); k.cyl(-80, 75, 20, 84, 4, CON);
     } : null);
     // ground fence: posts and two wires (groundBase)
     const HL = H / 2 / Q, back = (BASE_DEPTH - 30) / Q;

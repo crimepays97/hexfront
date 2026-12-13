@@ -287,11 +287,11 @@ export function createRenderer(cv) {
   let basesG = null, baseSpins = [];
   let seat = 0, homeYaw = 0;
   let oil = [0, 0];
-  let chip = [false, false];
+  let extra = [[false, false], [false, false], [false, false]]; // chip factory, research center, satellite station
   // yard buildings of both teams; rebuilt only when something was built or upgraded
-  function setBuildings(o, c) {
-    if (o[0] === oil[0] && o[1] === oil[1] && c[0] === chip[0] && c[1] === chip[1]) return;
-    oil = [...o]; chip = [...c];
+  function setBuildings(o, e = [[false, false], [false, false], [false, false]]) {
+    if (o[0] === oil[0] && o[1] === oil[1] && String(e) === String(extra)) return;
+    oil = [...o]; extra = e.map((x) => [...x]);
     rebuildBases();
   }
   function setSeat(me) {
@@ -302,7 +302,7 @@ export function createRenderer(cv) {
   }
   function rebuildBases() {
     if (basesG) { ZG.remove(basesG); basesG.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
-    const b = buildBases(seat, oil, chip);
+    const b = buildBases(seat, oil, ...extra);
     basesG = b.root; baseSpins = b.spins;
     ZG.add(basesG);
   }
@@ -322,7 +322,7 @@ export function createRenderer(cv) {
     while (list.length > n) crews[team].remove(list[list.length - 1]);
     while (list.length < n) crews[team].add(buildWorker());
     list.forEach((w, i) => {
-      const dist = 404 + (i % 3) * 34, off = 100 + Math.floor(i / 3) * 32; // behind the factory
+      const dist = 420 + (i % 5) * 70, off = -126 + Math.floor(i / 5) * 28; // in the middle of the yard, between the building sites
       w.scale.setScalar(USC * 2.6);
       w.position.copy(f2w(team ? W + dist : -dist, H / 2 + (team ? -off : off)));
       w.rotation.y = team ? 0 : -Math.PI; // facing away from the field
@@ -659,8 +659,8 @@ export function createRenderer(cv) {
       place();
       HOLO.uTime.value = now / 1000;
       for (const o of baseSpins) o.rotation.y = -now * o.userData.rate;
-      syncWorkers(0, 0, t);
-      syncWorkers(1, 0, t); // no workers in the real-time match
+      syncWorkers(0, st.workers[0], t);
+      syncWorkers(1, st.workers[1], t);
       // units
       const seen = new Set();
       for (const u of L) {

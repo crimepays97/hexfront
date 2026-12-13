@@ -1,41 +1,49 @@
 // yard.js - buildings in the yard behind the barracks: the two cards in the right menu and the window of a built building.
 // Pure HTML-string functions plus click functions, like hotbar.js. ctx = { lang, money, live, oil, oilLv, chip, rate, demand }.
 import { icon } from './tablet-icons.js';
-import { RT } from './rt.js';
+import { RT, workerPrice } from './rt.js';
 import { esc, num } from './hotbar.js';
 
 const T = {
-  de: { title: 'Gebäude', oil: 'Ölbohrturm', chip: 'Chipfabrik', level: (n) => `Stufe ${n}`, need: 'zu teuer', off: 'nicht im Kampf', build: 'Im Hof bauen', open: 'Öffnen',
-    out: (n) => `Förderung ${n} Öl/s`, use: (n) => `Verbrauch ${n} Öl/s`, up: (n) => `Ausbau auf Stufe ${n}`, max: 'Voll ausgebaut', sell: (n) => `${n} Öl verkaufen`, all: 'Alles verkaufen', close: 'Schließen', later: 'Mikrochips: die Funktion folgt.' },
-  en: { title: 'Buildings', oil: 'Oil tower', chip: 'Chip factory', level: (n) => `Level ${n}`, need: 'too expensive', off: 'not in battle', build: 'Build in the yard', open: 'Open',
-    out: (n) => `Output ${n} oil/s`, use: (n) => `Demand ${n} oil/s`, up: (n) => `Upgrade to level ${n}`, max: 'Fully upgraded', sell: (n) => `Sell ${n} oil`, all: 'Sell all', close: 'Close', later: 'Microchips: what they do comes later.' },
+  de: { title: 'Gebäude', lab: 'Forschungs\u00adzentrum', sat: 'Satelliten\u00adstation', worker: 'Arbeiter', hire: (n) => `Einstellen: +${n} $/s`, full: 'Höchstzahl erreicht', oil: 'Ölbohrturm', chip: 'Chipfabrik', level: (n) => `Stufe ${n}`, need: 'zu teuer', off: 'nicht im Kampf', build: 'Im Hof bauen', open: 'Öffnen',
+    out: (n) => `Förderung ${n} Öl/s`, use: (n) => `Verbrauch ${n} Öl/s`, up: (n) => `Ausbau auf Stufe ${n}`, max: 'Voll ausgebaut', sell: (n) => `${n} Öl verkaufen`, all: 'Alles verkaufen', close: 'Schließen', later: 'Die Funktion folgt.' },
+  en: { title: 'Buildings', lab: 'Research center', sat: 'Satellite station', worker: 'Worker', hire: (n) => `Hire: +${n} $/s`, full: 'limit reached', oil: 'Oil tower', chip: 'Chip factory', level: (n) => `Level ${n}`, need: 'too expensive', off: 'not in battle', build: 'Build in the yard', open: 'Open',
+    out: (n) => `Output ${n} oil/s`, use: (n) => `Demand ${n} oil/s`, up: (n) => `Upgrade to level ${n}`, max: 'Fully upgraded', sell: (n) => `Sell ${n} oil`, all: 'Sell all', close: 'Close', later: 'What it does comes later.' },
 };
 export const yardText = (lang) => (lang === 'de' ? T.de : T.en);
 const dec = (v, lang) => (Math.round(v * 10) / 10).toLocaleString(lang === 'de' ? 'de' : 'en');
-const built = (c, key) => (key === 'oil' ? c.oilLv > 0 : !!c.chip);
-const price = (key) => (key === 'oil' ? RT.oilCost[0] : RT.chipCost);
+export const BUILDINGS = ['oil', 'chip', 'lab', 'sat'];
+const ICONS = { oil: 'oil', chip: 'chip', lab: 'lab', sat: 'sat' };
+const built = (c, key) => (key === 'oil' ? c.oilLv > 0 : !!c[key]);
+const price = (key) => (key === 'oil' ? RT.oilCost[0] : RT.buildCost[key]);
+
+/** The building menu: the worker card and the two building cards. */
+export function yardbar(ctx) {
+  const t = yardText(ctx.lang), n = ctx.workers || 0, full = n >= RT.maxWorkers, cost = workerPrice(n);
+  const off = !ctx.live || full || ctx.money < cost;
+  const why = !ctx.live ? t.off : full ? t.full : ctx.money < cost ? t.need : t.hire(num(RT.workerPay, ctx.lang));
+  const worker = `<button type="button" class="hb-card${off ? ' hb-off' : ''}${n ? ' hb-on' : ''}" data-build="worker" aria-disabled="${off}" title="${esc(`${t.worker} · ${num(cost, ctx.lang)} $ · ${why}`)}">` +
+    `<span class="hb-img">${icon('worker', { size: 26 })}</span><span class="hb-name">${esc(t.worker)}</span><span class="hb-price">${full ? '✓' : num(cost, ctx.lang)}</span>${n ? `<b class="hb-count">${n}</b>` : ''}</button>`;
+  return `<div class="hb-tick"><span class="hb-tl">${esc(t.title)}</span></div><div class="hb-cards" role="group" aria-label="${esc(t.title)}">${worker}${yardCards(ctx)}</div>`;
+}
 
 /** The two building cards. Built ones open their window, the others are bought with one click. */
 export function yardCards(ctx) {
   const t = yardText(ctx.lang);
-  return ['oil', 'chip'].map((key) => {
+  return BUILDINGS.map((key) => {
     const has = built(ctx, key), off = !ctx.live || (!has && ctx.money < price(key));
     const under = has ? (key === 'oil' ? t.level(ctx.oilLv) : '✓') : num(price(key), ctx.lang);
     const why = !ctx.live ? t.off : has ? t.open : ctx.money < price(key) ? t.need : t.build;
     return `<button type="button" class="hb-card${off ? ' hb-off' : ''}${has ? ' hb-on' : ''}" data-build="${key}" aria-disabled="${off}" title="${esc(`${t[key]} · ${under} · ${why}`)}">` +
-      `<span class="hb-img">${icon(key === 'oil' ? 'oil' : 'chip', { size: 26 })}</span><span class="hb-name">${esc(t[key])}</span><span class="hb-price">${under}</span></button>`;
+      `<span class="hb-img">${icon(ICONS[key], { size: 26 })}</span><span class="hb-name">${esc(t[key])}</span><span class="hb-price">${under}</span></button>`;
   }).join('');
-}
-
-/** The third menu, next to the fortifications: buildings (the yard behind the barracks), not on the battlefield. */
-export function yardbar(ctx) {
-  const t = yardText(ctx.lang);
-  return `<div class="hb-tick hb-fort" title="${esc(t.title)}"><span class="hb-tl">${esc(t.title)}</span></div><div class="hb-cards" role="group" aria-label="${esc(t.title)}">${yardCards(ctx)}</div>`;
 }
 
 /** Click on a building card -> { type:'build', key } | { type:'open', key } | null. */
 export function yardClick(ctx, key) {
-  if (!ctx.live || (key !== 'oil' && key !== 'chip')) return null;
+  if (!ctx.live) return null;
+  if (key === 'worker') return (ctx.workers || 0) < RT.maxWorkers && ctx.money >= workerPrice(ctx.workers || 0) ? { type: 'worker' } : null;
+  if (!BUILDINGS.includes(key)) return null;
   if (built(ctx, key)) return { type: 'open', key };
   return ctx.money >= price(key) ? { type: 'build', key } : null;
 }
@@ -46,7 +54,7 @@ const button = (act, label, off) => `<button type="button" data-act="${act}"${of
 export function yardWindow(ctx, key) {
   const t = yardText(ctx.lang);
   const head = `<div class="yw-head"><b>${esc(t[key])}${key === 'oil' ? ` · ${esc(t.level(ctx.oilLv))}` : ''}</b>${button('close', '×', false)}</div>`;
-  if (key === 'chip') return `${head}<p>${esc(t.later)}</p>`;
+  if (key !== 'oil') return `${head}<p>${esc(t.later)}</p>`;
   const next = RT.oilCost[ctx.oilLv], have = Math.floor(ctx.oil);
   return `${head}<p>${esc(t.out(dec(RT.oilRate[ctx.oilLv], ctx.lang)))} · ${esc(t.use(dec(ctx.demand, ctx.lang)))}</p>` +
     (next === undefined ? `<p>${esc(t.max)}</p>` : button('upgrade', `${t.up(ctx.oilLv + 1)} (+${RT.oilRate[ctx.oilLv + 1] - RT.oilRate[ctx.oilLv]} Öl/s) · ${num(next, ctx.lang)} $`.replace('Öl', ctx.lang === 'de' ? 'Öl' : 'oil'), ctx.money < next)) +

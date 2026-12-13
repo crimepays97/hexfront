@@ -41,8 +41,8 @@ export function unitsModel(rt) {
 export function resourceModel(rt) {
   if (rt.seat === null || rt.seat === undefined || rt.screen === 'lobby') return null;
   const t = txt(rt.lang), balance = Math.round((num(rt.oilIn) - num(rt.oilOut)) * 10) / 10;
-  const b = balance ? ` (${balance > 0 ? '+' : '−'}${Math.abs(balance).toLocaleString(rt.lang === 'en' ? 'en' : 'de')}/s)` : '';
-  return { oil: `${t.oil} ${Math.floor(num(rt.oil))}${b}`, chips: `${t.chips} 0`, dry: !!rt.dry };
+  const b = balance ? `${balance > 0 ? '+' : '−'}${Math.abs(balance).toLocaleString(rt.lang === 'en' ? 'en' : 'de')}/s` : '';
+  return { label: t.oil, oil: String(Math.floor(num(rt.oil))), balance: b, chips: `${t.chips} 0`, dry: !!rt.dry };
 }
 
 /** Income box: integer per second and whether the +10 % sign shows. Spectators have no money, so no rate either (null). */

@@ -1,7 +1,7 @@
 /* hotbar.css - Einheitenleiste unten (Minecraft-Stil). Container #hotbar (position fixed unten, links der Fortbar); Inhalt kommt aus hotbar.js.
    Gemeinsame Karten-Klassen .hb-* gelten auch fuer #fortbar (fortbar.css setzt nur die Platzierung). Kleinste Schrift 12 px, Knopf >= 28 px.
    Farben: Cyan nur als hsl(Farbton + --ui-dh, Saettigung * --ui-sat); Teamfarben nie fest. Keine Animation ausser kurzem Hover. */
-#hotbar,#fortbar,#buildbar{
+#hotbar,#fortbar,#yardbar{
   --k-tx:hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%);--k-dim:hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31%);
   --k-hi:hsl(calc(191.3 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 87.45%);--k-glow:hsl(calc(185.6 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 81.18%);
   --k-line:hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%);--k-line-dim:hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73% / .4);
@@ -9,13 +9,13 @@
   --hb-bad:#ff8f88;
   position:fixed;bottom:8px;z-index:30;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;padding:4px 6px 6px;
   background:var(--hb-bg);border:1px solid var(--k-line-dim);font-family:'ShareTechMono','Courier New',ui-monospace,monospace;font-size:13px;line-height:1.15;color:var(--k-tx);user-select:none}
-#hotbar,#fortbar,#buildbar{pointer-events:auto}
-#bars{position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:30;display:flex;align-items:flex-end;gap:14px;max-width:calc(100% - 16px);pointer-events:none}
+#hotbar,#fortbar,#yardbar{pointer-events:auto}
+#bars{position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:30;display:flex;align-items:flex-end;gap:14px;width:max-content;max-width:calc(100% - 16px);flex-wrap:wrap;justify-content:center;pointer-events:none}
 #bars:empty{display:none}
-#bars #hotbar,#bars #fortbar,#bars #buildbar{position:static;left:auto;right:auto;bottom:auto;width:auto;flex:0 0 auto}
+#bars #hotbar,#bars #fortbar,#bars #yardbar{position:static;left:auto;right:auto;bottom:auto;width:auto;flex:0 0 auto}
 #bars .hb-card{flex:0 0 84px;max-width:none}
 #bars .hb-cards{justify-content:flex-start}
-#hotbar:empty,#fortbar:empty,#buildbar:empty{display:none}
+#hotbar:empty,#fortbar:empty,#yardbar:empty{display:none}
 .hb-tick{display:flex;align-items:center;gap:8px;height:18px;font-size:12px;color:var(--k-dim);white-space:nowrap}
 .hb-tick .hb-ts{min-width:34px;font-size:13px;color:var(--k-hi)}
 .hb-bar{flex:1;min-width:30px;height:4px;box-sizing:border-box;border:1px solid var(--k-line-dim)}

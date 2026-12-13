@@ -1,6 +1,6 @@
 // The computer opponent of the real-time match. It runs in the browser of the human player (the server only relays) and plays through
 // the same log of actions as a human: a few seconds before each spawn tick it orders cards for about 80 % of its money.
-import { oilDemand, oilNext, oilRate, RT, rtSchedule } from "./rt.js";
+import { oilDemand, oilNext, oilRate, RT, rtSchedule, workerPrice } from "./rt.js";
 import { UNITS } from "./sim.js";
 import { cardPrice } from "./rt-cards.js";
 
@@ -21,6 +21,12 @@ export function botPlan(b, team, rnd) {
   if (price !== null && price <= budget && (b.oilLv[team] ? oilDemand(b, team) > oilRate(b, team) : botPeriod(b) > 0)) {
     out.push(b.oilLv[team] ? { type: "upgrade" } : { type: "build", key: "oil" });
     budget -= price;
+  }
+  // one worker per wave in the first minutes, while he is cheap
+  const hire = workerPrice(b.workers[team]);
+  if (b.workers[team] < 8 && hire <= budget) {
+    out.push({ type: "worker" });
+    budget -= hire;
   }
   if (b.oil[team] > 500) out.push({ type: "sell", n: Math.floor(b.oil[team]) - 300 });
   out.push({ type: "spawn", y: Math.round(200 + rnd() * (RT.h - 400)) });
