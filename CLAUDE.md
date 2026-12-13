@@ -17,8 +17,8 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Ticker:** alle 20 s ein Tick. Die Karten der unteren Leiste (`hotbar.js`: Sturmgewehr, Raketenwerfer, Schrot, Kampfpanzer, Hubschrauber, Flugabwehr, Minigun-Panzer) bestellt man per Klick als **Dauerbestellung** (+1, Preis einmal sofort abgebucht, Rechtsklick −1 mit Rückerstattung). Bei jedem Tick erscheinen die bestellten Einheiten erneut an der Kaserne (am eigenen Ende, mittig), der Zähler bleibt stehen, das Spawnen kostet nichts. Der Tick-Countdown steht nur in der Konsole, nicht in der Leiste (die Leiste darf sich nicht sekündlich neu zeichnen, sonst gehen Klicks verloren). Preis einer Karte = Einheit (+ Besatzung zu je 10.000), siehe `rt-cards.js`.
 - **Befestigungen** (Artillerie, MG-Nest, PaK): zweites Menü rechts (`fortbar.js`), Karte anklicken, dann auf die eigene Hälfte klicken; höchstens 5, sofort gesetzt.
 - **Feld:** 7200 × 1688 (dreimal so lang wie früher, gleiche Breite). Einheiten laufen von selbst zum Gegner und kämpfen unterwegs.
-- **Geld:** stetig, 25.000/s, +10 % für den, der die Mitte hält (mehr eigene Einheiten auf der Gegnerhälfte als umgekehrt).
-- **Sieg:** die erste Einheit im Zielstreifen des Gegners (`RT.zone`) gewinnt sofort.
+- **Geld:** Start 400.000, danach stetig 1.500/s, +10 % für den, der die Mitte hält (mehr eigene Einheiten auf der Gegnerhälfte als umgekehrt).
+- **Sieg:** die erste Einheit im Zielstreifen des Gegners (`RT.zone`) gewinnt sofort. Nach 12 Minuten (`RT.timeLimit`) entscheidet: mehr Einheiten auf der Gegnerhälfte, dann mehr lebende Einheiten. Grund: Mit Dauerbestellung (einmal bezahlt) stehen sich gleich starke Seiten sonst endlos gegenüber (gemessen: 12 von 12 Bot-Spielen ohne Sieger nach 15 Minuten).
 - Alle Zahlen stehen in `public/rt.js` (`RT`), die Annahmen A8/A9 im Plan sind noch nicht ausbalanciert.
 
 ## Aufbau in vier Sätzen

@@ -1,7 +1,7 @@
 // Types for rt.js (not served, see .assetsignore).
 export const RT: {
   w: number; h: number; zone: number; inset: number; tickSecs: number; ticks: number; income: number; bonus: number;
-  start: number; maxForts: number; maxUnits: number; rowSize: number; fortMargin: number;
+  start: number; maxForts: number; maxUnits: number; rowSize: number; fortMargin: number; timeLimit: number;
 };
 export type RtAction = { type: "queue"; key: string; d: 1 | -1; n?: number } | { type: "fort"; key: string; x: number; y: number };
 export interface RtLogEntry { tick: number; team: 0 | 1; a: RtAction }

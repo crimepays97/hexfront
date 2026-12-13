@@ -20,11 +20,11 @@ import{createMusic}from'./music.js';
 
 const I18N={
 de:{title:'Hexfront',helpBtn:'Hilfe',
-help:'Klick auf eine Karte unten: Einheit bestellen (Preis sofort abgebucht), Rechtsklick nimmt eine zurück. Alle 20 Sekunden erscheinen die bestellten Einheiten an der Kaserne und laufen von selbst los. Befestigungen: Karte anklicken, dann auf die eigene Hälfte klicken (höchstens 5). Wer mit einer Einheit das Gelände des Gegners betritt, gewinnt. Wer die Mitte hält, bekommt 10 % mehr Einkommen.',
+help:'Klick auf eine Karte unten: Einheit bestellen (Preis sofort abgebucht), Rechtsklick nimmt eine zurück. Alle 20 Sekunden erscheinen die bestellten Einheiten an der Kaserne und laufen von selbst los. Befestigungen: Karte anklicken, dann auf die eigene Hälfte klicken (höchstens 5). Wer mit einer Einheit das Gelände des Gegners betritt, gewinnt. Nach 12 Minuten entscheidet: mehr Einheiten auf der Gegnerhälfte. Wer die Mitte hält, bekommt 10 % mehr Einkommen.',
 touch:'Kamera: ziehen = verschieben, Rechtsklick ziehen oder zwei Finger = drehen, Mausrad = zoomen, W A S D / Q E.',
 money:'Nicht genug Geld.',limit:'Höchstens 80 Einheiten gleichzeitig.',forts:'Höchstens 5 Befestigungen.',half:'Nur auf der eigenen Hälfte, nicht zu nah an Mitte und Rand.',bad:'Das geht nicht.',over:'Das Spiel ist vorbei.',spect:'Du schaust nur zu.',disc:'Verbindung verloren …',copied:'Link kopiert.',searching:'Suche Gegner …',inv:'Link zum Einladen',bWon:'Sieg!',bLost:'Niederlage',bStart:'Los!'},
 en:{title:'Hexfront',helpBtn:'Help',
-help:'Click a card at the bottom to order a unit (the price is charged at once), right click takes one back. Every 20 seconds the ordered units appear at the barracks and start walking on their own. Emplacements: click a card, then click your own half (at most 5). Whoever steps onto the enemy ground with a unit wins. Whoever holds the middle earns 10 % more income.',
+help:'Click a card at the bottom to order a unit (the price is charged at once), right click takes one back. Every 20 seconds the ordered units appear at the barracks and start walking on their own. Emplacements: click a card, then click your own half (at most 5). Whoever steps onto the enemy ground with a unit wins. After 12 minutes, more units on the enemy half decide. Whoever holds the middle earns 10 % more income.',
 touch:'Camera: drag = move, right drag or two fingers = turn, wheel = zoom, W A S D / Q E.',
 money:'Not enough money.',limit:'At most 80 units at once.',forts:'At most 5 emplacements.',half:'Only on your own half, not too close to the middle or the edge.',bad:'That is not possible.',over:'The game is over.',spect:'You are only watching.',disc:'Connection lost …',copied:'Link copied.',searching:'Looking for an opponent …',inv:'Link to invite',bWon:'Victory!',bLost:'Defeat',bStart:'Go!'}};
 const $=id=>document.getElementById(id);
@@ -101,8 +101,14 @@ const mkBar=id=>{let e=$(id);if(!e){e=document.createElement('div');e.id=id;($('
 const BARS=mkBar('bars'),HB=mkBar('hotbar'),FB=mkBar('fortbar');BARS.append(HB,FB); // one group at the bottom centre: unit bar, emplacement bar right next to it
 const hctx=()=>{const v=view(),b=B();return{lang:LANG,money:v.money,queue:v.q,live:live(),tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs}};
 const fctx=()=>({lang:LANG,money:view().money,live:live(),forts:forts(),maxForts:RT.maxForts,placing:PLACING});
-function renderBars(){const show=S.ph==='bat'&&SEAT!==null;HB.hidden=FB.hidden=!show;if(!show){HB.innerHTML=FB.innerHTML='';return}
-const a=hotbar(hctx()),c=fortbar(fctx());if(HB.dataset.h!==a){HB.innerHTML=a;HB.dataset.h=a}if(FB.dataset.h!==c){FB.innerHTML=c;FB.dataset.h=c}}
+function renderBars(){cv.style.cursor=PLACING?'crosshair':'';const show=S.ph==='bat'&&SEAT!==null;HB.hidden=FB.hidden=!show;if(!show){HB.innerHTML=FB.innerHTML='';return}
+const a=hotbar(hctx()),c=fortbar(fctx());if(HB.dataset.h!==a){morph(HB,a);HB.dataset.h=a}if(FB.dataset.h!==c){morph(FB,c);FB.dataset.h=c}}
+// Updates the bars in place (attributes, text, added or removed nodes) instead of replacing them: a card under the mouse keeps its hover and its click.
+function morphNode(o,n){if(o.nodeType!==n.nodeType||o.nodeName!==n.nodeName)return o.replaceWith(n.cloneNode(true));
+if(o.nodeType===3){if(o.data!==n.data)o.data=n.data;return}
+for(const at of[...o.attributes])if(!n.hasAttribute(at.name))o.removeAttribute(at.name);for(const at of[...n.attributes])if(o.getAttribute(at.name)!==at.value)o.setAttribute(at.name,at.value);
+const oc=[...o.childNodes],nc=[...n.childNodes];for(let i=0;i<nc.length;i++){if(i<oc.length)morphNode(oc[i],nc[i]);else o.appendChild(nc[i].cloneNode(true))}for(let i=oc.length-1;i>=nc.length;i--)oc[i].remove()}
+function morph(el,html){const t=document.createElement('div');t.innerHTML=html;const oc=[...el.childNodes],nc=[...t.childNodes];for(let i=0;i<nc.length;i++){if(i<oc.length)morphNode(oc[i],nc[i]);else el.appendChild(nc[i])}for(let i=oc.length-1;i>=nc.length;i--)oc[i].remove()}
 HB.addEventListener('click',e=>{const a=hotbarClick(hctx(),e.target,false);if(a){au();order(a)}});
 HB.addEventListener('contextmenu',e=>{e.preventDefault();const a=hotbarClick(hctx(),e.target,true);if(a)order(a)});
 FB.addEventListener('click',e=>{const a=fortbarClick(fctx(),e.target);if(!a)return;au();PLACING=PLACING===a.key?null:a.key;renderBars()});
