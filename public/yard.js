@@ -27,6 +27,12 @@ export function yardCards(ctx) {
   }).join('');
 }
 
+/** The third menu, next to the fortifications: buildings (the yard behind the barracks), not on the battlefield. */
+export function yardbar(ctx) {
+  const t = yardText(ctx.lang);
+  return `<div class="hb-tick hb-fort" title="${esc(t.title)}"><span class="hb-tl">${esc(t.title)}</span></div><div class="hb-cards" role="group" aria-label="${esc(t.title)}">${yardCards(ctx)}</div>`;
+}
+
 /** Click on a building card -> { type:'build', key } | { type:'open', key } | null. */
 export function yardClick(ctx, key) {
   if (!ctx.live || (key !== 'oil' && key !== 'chip')) return null;

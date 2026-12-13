@@ -8,7 +8,7 @@ import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
 import{UNITS,DT,ART_FA}from'./sim.js';
 import{RT,fortCheck,tickIn,rate,oilDemand,oilRate,sitePos,clampSpawnY}from'./rt.js';
-import{yardClick,yardWindow,yardWindowClick}from'./yard.js';
+import{yardClick,yardWindow,yardWindowClick,yardbar}from'./yard.js';
 import{cardPrice}from'./rt-cards.js';
 import{createSession}from'./rt-session.js';
 import{botDue,botPeriod,botPlan}from'./rt-bot.js';
@@ -102,7 +102,7 @@ if(!botDue(b)||botPeriod(b)===BOTP)return;BOTP=botPeriod(b);for(const a of botPl
 
 // ---------- bars (unit bar, emplacement bar) ----------
 const mkBar=id=>{let e=$(id);if(!e){e=document.createElement('div');e.id=id;($('hud')||document.body).appendChild(e)}return e};
-const BARS=mkBar('bars'),HB=mkBar('hotbar'),FB=mkBar('fortbar');BARS.append(HB,FB); // one group at the bottom centre: unit bar, emplacement bar right next to it
+const BARS=mkBar('bars'),HB=mkBar('hotbar'),FB=mkBar('fortbar'),BB=mkBar('buildbar');BARS.append(HB,FB,BB); // one group at the bottom centre: unit bar, emplacement bar right next to it
 const hctx=()=>{const v=view(),b=B();return{lang:LANG,money:v.money,queue:v.q,live:live(),tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs}};
 const fctx=()=>{const b=B();return{lang:LANG,money:view().money,live:live(),forts:forts(),maxForts:RT.maxForts,placing:PLACING,oil:b?b.oil[ME]:0,oilLv:b?b.oilLv[ME]:0,chip:!!b&&b.chip[ME],demand:b?oilDemand(b,ME):0}};
 // window of a built building (upgrade, sell oil)
@@ -112,8 +112,8 @@ const h=yardWindow(c,YW);if(YP.dataset.h!==h){morph(YP,h);YP.dataset.h=h}}
 function sendOrder(a){send({type:'action',action:a})}
 YP.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=yardWindowClick(fctx(),el.dataset.act);if(!a)return;au();if(a.type==='close')YW=null;else sendOrder(a);renderYard()});
 function yardCard(key){const a=yardClick(fctx(),key);if(!a)return;au();PLACING=null;if(a.type==='open')YW=YW===key?null:key;else sendOrder(a);renderBars()}
-function renderBars(){renderYard();cv.style.cursor=PLACING?'crosshair':'';const show=S.ph==='bat'&&SEAT!==null;HB.hidden=FB.hidden=!show;if(!show){HB.innerHTML=FB.innerHTML='';return}
-const a=hotbar(hctx()),c=fortbar(fctx());if(HB.dataset.h!==a){morph(HB,a);HB.dataset.h=a}if(FB.dataset.h!==c){morph(FB,c);FB.dataset.h=c}}
+function renderBars(){renderYard();cv.style.cursor=PLACING?'crosshair':'';const show=S.ph==='bat'&&SEAT!==null;HB.hidden=FB.hidden=BB.hidden=!show;if(!show){HB.innerHTML=FB.innerHTML=BB.innerHTML='';return}
+const a=hotbar(hctx()),c=fortbar(fctx()),d=yardbar(fctx());if(BB.dataset.h!==d){morph(BB,d);BB.dataset.h=d}if(HB.dataset.h!==a){morph(HB,a);HB.dataset.h=a}if(FB.dataset.h!==c){morph(FB,c);FB.dataset.h=c}}
 // Updates the bars in place (attributes, text, added or removed nodes) instead of replacing them: a card under the mouse keeps its hover and its click.
 function morphNode(o,n){if(o.nodeType!==n.nodeType||o.nodeName!==n.nodeName)return o.replaceWith(n.cloneNode(true));
 if(o.nodeType===3){if(o.data!==n.data)o.data=n.data;return}
@@ -122,7 +122,8 @@ const oc=[...o.childNodes],nc=[...n.childNodes];for(let i=0;i<nc.length;i++){if(
 function morph(el,html){const t=document.createElement('div');t.innerHTML=html;const oc=[...el.childNodes],nc=[...t.childNodes];for(let i=0;i<nc.length;i++){if(i<oc.length)morphNode(oc[i],nc[i]);else el.appendChild(nc[i])}for(let i=oc.length-1;i>=nc.length;i--)oc[i].remove()}
 HB.addEventListener('click',e=>{const a=hotbarClick(hctx(),e.target,false);if(a){au();order(a)}});
 HB.addEventListener('contextmenu',e=>{e.preventDefault();const a=hotbarClick(hctx(),e.target,true);if(a)order(a)});
-FB.addEventListener('click',e=>{const yb=e.target.closest('[data-build]');if(yb)return yardCard(yb.dataset.build);const a=fortbarClick(fctx(),e.target);if(!a)return;au();PLACING=PLACING===a.key?null:a.key;renderBars()});
+BB.addEventListener('click',e=>{const yb=e.target.closest('[data-build]');if(yb)yardCard(yb.dataset.build)});
+FB.addEventListener('click',e=>{const a=fortbarClick(fctx(),e.target);if(!a)return;au();PLACING=PLACING===a.key?null:a.key;renderBars()});
 FB.addEventListener('contextmenu',e=>{e.preventDefault();PLACING=null;renderBars()});
 
 // ---------- tablet and console ----------
