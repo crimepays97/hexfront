@@ -3,7 +3,7 @@ export const RT: {
   w: number; h: number; zone: number; inset: number; tickSecs: number; ticks: number; income: number; bonus: number;
   start: number; maxForts: number; maxUnits: number; rowSize: number; fortMargin: number;
 };
-export type RtAction = { type: "queue"; key: string; d: 1 | -1 } | { type: "fort"; key: string; x: number; y: number };
+export type RtAction = { type: "queue"; key: string; d: 1 | -1; n?: number } | { type: "fort"; key: string; x: number; y: number };
 export interface RtLogEntry { tick: number; team: 0 | 1; a: RtAction }
 export interface RtUnit { id: number; t: string; team: 0 | 1; x: number; y: number; hp: number; mh: number; w?: string; dead: boolean }
 export interface RtMatch {
@@ -12,6 +12,7 @@ export interface RtMatch {
   [k: string]: unknown;
 }
 export function createRt(seed: number): RtMatch;
+export function fortCheck(b: RtMatch, team: 0 | 1, a: { key: string; x: number; y: number }): string | null;
 export function rtApply(b: RtMatch, team: 0 | 1, a: unknown): string | null;
 export const LEAD: number;
 export function rtValid(a: unknown): boolean;

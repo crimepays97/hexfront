@@ -1,0 +1,10 @@
+// Types for rt-session.js (not served, see .assetsignore).
+import type { RtMatch, RtLogEntry } from "./rt.js";
+export const DELAY_TICKS: number;
+export const MAX_STEPS: number;
+export interface RtSession {
+  b: RtMatch | null; seed: number | null; startAt: number; off: number; ph: string; seat: 0 | 1 | null;
+  names: (string | null)[]; bots: boolean[]; online: boolean[]; winner: 0 | 1 | null; endTick: number; resyncs: number;
+  setState(st: any): void; push(e: RtLogEntry): void; rebuild(): void; target(): number; countdown(): number | null; advance(ev?: any[]): any[];
+}
+export function createSession(now?: () => number): RtSession;

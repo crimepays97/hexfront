@@ -42,9 +42,30 @@ const aliveMobile = (b, team) => b.units.filter((u) => u.team === team && mobile
 const queuedCount = (b, team) => Object.values(b.queue[team]).reduce((a, n) => a + n, 0);
 const fortCount = (b, team) => b.units.filter((u) => u.team === team && !u.dead && UNITS[u.t].bld).length;
 
+/** Would this emplacement be accepted? Error code or null (the client uses it to refuse a click before sending). */
+export function fortCheck(b, team, a) {
+  if (fortCount(b, team) >= RT.maxForts) return "forts";
+  // own half only, away from the middle line and the end strip
+  const lo = team === 0 ? RT.fortMargin : RT.w / 2 + RT.fortMargin;
+  const hi = team === 0 ? RT.w / 2 - RT.fortMargin : RT.w - RT.fortMargin;
+  if (a.x < lo || a.x > hi || a.y < 40 || a.y > RT.h - 40) return "half";
+  if (b.money[team] < cardPrice(a.key)) return "money";
+  return null;
+}
+
 /** Applies one player action now; returns an error code or null. Actions: { type: "queue", key, d } | { type: "fort", key, x, y }. */
 export function rtApply(b, team, a) {
   if (b.over) return "over";
+  if (a?.type === "queue" && a.n > 1) {
+    // one message for several clicks: applied one by one, stops at the first one that is refused
+    let err = "bad";
+    for (let i = 0; i < a.n; i++) {
+      const e = rtApply(b, team, { type: "queue", key: a.key, d: a.d });
+      if (e) return i === 0 ? e : null;
+      err = null;
+    }
+    return err;
+  }
   if (a?.type === "queue") {
     if (!UNIT_CARDS.includes(a.key) || (a.d !== 1 && a.d !== -1)) return "bad";
     const q = b.queue[team];
@@ -62,12 +83,8 @@ export function rtApply(b, team, a) {
   }
   if (a?.type === "fort") {
     if (!FORT_CARDS.includes(a.key) || !Number.isFinite(a.x) || !Number.isFinite(a.y)) return "bad";
-    if (fortCount(b, team) >= RT.maxForts) return "forts";
-    // own half only, away from the middle line and the end strip
-    const lo = team === 0 ? RT.fortMargin : RT.w / 2 + RT.fortMargin;
-    const hi = team === 0 ? RT.w / 2 - RT.fortMargin : RT.w - RT.fortMargin;
-    if (a.x < lo || a.x > hi || a.y < 40 || a.y > RT.h - 40) return "half";
-    if (b.money[team] < cardPrice(a.key)) return "money";
+    const err = fortCheck(b, team, a);
+    if (err) return err;
     b.money[team] -= cardPrice(a.key);
     b.units.push(simUnit(b, { id: b.nid++, t: a.key, team, x: a.x, y: a.y }, b.rng() * 0.5));
     return null;
@@ -146,7 +163,7 @@ export const LEAD = 30;
 
 /** Cheap shape check of an action (the rules check the rest when it is applied). */
 export function rtValid(a) {
-  if (a?.type === "queue") return UNIT_CARDS.includes(a.key) && (a.d === 1 || a.d === -1);
+  if (a?.type === "queue") return UNIT_CARDS.includes(a.key) && (a.d === 1 || a.d === -1) && (a.n === undefined || (Number.isInteger(a.n) && a.n >= 1 && a.n <= RT.maxUnits));
   if (a?.type === "fort") return FORT_CARDS.includes(a.key) && Number.isFinite(a.x) && Number.isFinite(a.y);
   return false;
 }
@@ -154,7 +171,7 @@ export function rtValid(a) {
 /** A log entry for an action, to be applied at `tick` (the server stamps it with its clock + LEAD); null if the action is malformed. */
 export function rtEntry(tick, team, a) {
   if (!rtValid(a) || (team !== 0 && team !== 1)) return null;
-  return { tick, team, a: a.type === "fort" ? { type: "fort", key: a.key, x: Math.round(a.x), y: Math.round(a.y) } : { type: "queue", key: a.key, d: a.d } };
+  return { tick, team, a: a.type === "fort" ? { type: "fort", key: a.key, x: Math.round(a.x), y: Math.round(a.y) } : { type: "queue", key: a.key, d: a.d, ...(a.n > 1 ? { n: a.n } : {}) } };
 }
 
 /** Logs an action for tick + lead on this match (used by the browser that plays the bot and by tests). */

@@ -14,16 +14,17 @@ export const botPeriod = (b) => Math.floor(b.tick / RT.ticks);
 /** Returns the actions the bot orders now (cards by weight, about 80 % of its money); `rnd` gives 0..1. */
 export function botPlan(b, team, rnd) {
   let budget = b.money[team] * 0.8;
-  const out = [];
+  const count = {};
   for (let guard = 0; guard < 60; guard++) {
     const affordable = WEIGHTS.filter(([k]) => cardPrice(k) <= budget);
     if (!affordable.length) break;
     let r = rnd() * affordable.reduce((a, [, w]) => a + w, 0);
     let pick = affordable[0][0];
     for (const [k, w] of affordable) if ((r -= w) < 0) { pick = k; break; }
-    out.push({ type: "queue", key: pick, d: 1 });
+    count[pick] = (count[pick] ?? 0) + 1;
     budget -= cardPrice(pick);
   }
-  return out;
+  // one action per card type (one message each), not one per unit
+  return Object.entries(count).map(([key, n]) => ({ type: "queue", key, d: 1, n }));
 }
 export { rtSchedule };

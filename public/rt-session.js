@@ -1,0 +1,54 @@
+// Client side of the real-time match: builds the match from the server's state (seed, start time, log), keeps the server clock,
+// and advances the same deterministic simulation (rt.js) the other browser runs. No network code here (game.js owns the socket).
+import { createRt, rtAdvance } from "./rt.js";
+
+/** The client plays this many ticks behind the server clock, so an action stamped by the server never arrives for a tick already played. */
+export const DELAY_TICKS = 6;
+/** At most this many ticks are simulated per call; the rest is caught up on the next calls (a tab in the background). */
+export const MAX_STEPS = 240;
+
+export function createSession(now = () => Date.now()) {
+  const s = {
+    b: null, seed: null, startAt: 0, off: 0, ph: "lobby", seat: null, names: [null, null], bots: [false, false], online: [false, false],
+    winner: null, endTick: 0, resyncs: 0,
+    /** Takes a `state` message of the server. */
+    setState(st) {
+      s.ph = st.ph; s.seat = st.seat; s.names = st.names; s.bots = st.bots; s.online = st.online; s.winner = st.winner; s.endTick = st.endTick;
+      s.off = st.now - now();
+      if (st.ph === "lobby") { s.b = null; s.seed = null; return; }
+      if (!s.b || s.seed !== st.seed || s.startAt !== st.startAt) {
+        s.seed = st.seed; s.startAt = st.startAt;
+        s.b = createRt(st.seed);
+        s.b.log = st.log.map((e) => ({ ...e }));
+      } else if (st.log.length > s.b.log.length) {
+        for (const e of st.log.slice(s.b.log.length)) s.push(e);
+      }
+    },
+    /** Takes an `act` message: one more logged action. If its tick was already played here, the match is rebuilt from the full log. */
+    push(entry) {
+      const b = s.b;
+      if (!b) return;
+      b.log.push({ ...entry });
+      if (entry.tick < b.tick) s.rebuild();
+    },
+    rebuild() {
+      const log = s.b.log, tick = s.b.tick;
+      s.b = createRt(s.seed);
+      s.b.log = log;
+      s.resyncs++;
+      rtAdvance(s.b, tick);
+    },
+    /** The tick the match should be at now (negative during the countdown). */
+    target() { return Math.floor(((now() + s.off - s.startAt) / 1000) * 60) - DELAY_TICKS; },
+    /** Seconds until tick 0, or null when it has begun. */
+    countdown() { const c = (s.startAt - (now() + s.off)) / 1000; return s.b && c > 0 ? c : null; },
+    /** Runs the match to the target tick; returns the events of the steps (spawns, shots, deaths, win). */
+    advance(ev = []) {
+      const b = s.b;
+      if (!b || s.ph !== "play") return ev;
+      rtAdvance(b, Math.min(s.target(), b.tick + MAX_STEPS), ev);
+      return ev;
+    },
+  };
+  return s;
+}
