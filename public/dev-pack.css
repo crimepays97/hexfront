@@ -1,4 +1,4 @@
-#devcon{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:60;width:min(560px,calc(100% - 24px));box-sizing:border-box;padding:8px 10px 10px;
+#devcon{pointer-events:auto;position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:60;width:min(560px,calc(100% - 24px));box-sizing:border-box;padding:8px 10px 10px;
   background:hsl(calc(202.5 + var(--ui-dh,0)) calc(80% * var(--ui-sat,1)) 3.9% / .92);border:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(78.8% * var(--ui-sat,1)) 53.7%);
   font-family:'ShareTechMono','Courier New',ui-monospace,monospace;font-size:14px;line-height:1.35;color:hsl(calc(188.5 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 65.5%)}
 #devcon[hidden]{display:none}
