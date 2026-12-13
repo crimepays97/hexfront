@@ -340,6 +340,23 @@ describe("air strike", () => {
   });
 });
 
+describe("sight", () => {
+  const walk = (dx: number, dy: number) => {
+    const b = createBattle([[{ id: 1, t: "sol", w: "ak", team: 0, x: 1000, y: 800 }], [{ id: 2, t: "mg", team: 1, x: 1000 + dx, y: 800 + dy }]], [{}, {}], 3) as any;
+    b.rt = true; b.w = 7200; b.airLine = 280; b.over = false;
+    b.units[1].cd = 999;
+    for (const u of b.units) u.empty = false;
+    for (let i = 0; i < 60; i++) stepBattle(b, []);
+    return b.units[0];
+  };
+  it("marches straight ahead until an enemy is within twice its range", () => {
+    const far = walk(600, 500); // 781 away, sight is 700
+    expect(far.y).toBe(800);
+    expect(far.x).toBeGreaterThan(1000);
+    expect(walk(400, 400).y).toBeGreaterThan(810); // 566 away: turns towards it
+  });
+});
+
 describe("special infantry", () => {
   const duel = (w: string, t: string, secs: number, dist = 500) => {
     const b = createBattle([[{ id: 1, t: "sol", w, team: 0, x: 700, y: 800 }], [{ id: 2, t, team: 1, x: 700 + dist, y: 800, w: "ak" }]], [{}, {}], 3) as any;
