@@ -52,6 +52,17 @@ Bleibt: Simulation (`stepBattle`), Einheiten- und Waffenwerte, Preise, Hologramm
 - **Annahme A9 (Einkommen):** 25.000 pro Sekunde (entspricht 500.000 je Tick), Startgeld 1.000.000. Abstimmung später mit Ben (Balance ist der nächste Schritt).
 - **Annahme A10:** Fahrzeuge haben keine Besatzung mehr in der Simulation (kein Aussteigen).
 
+## 5a. Architektur-Änderung wegen Cloudflare-Limits (13.12.2026, Ben: so wenige Abfragen wie möglich)
+
+Verworfen: Server rechnet die Simulation mit Alarm alle 250 ms (4 Anfragen/s je Spiel, Speicher geht beim Ruhen verloren, dann müsste die ganze Partie neu gerechnet werden).
+
+**Neu: Relais.** Der Raum (`game-room.ts`) rechnet **keine** Simulation und hat **keine** Alarmschleife im Spiel. Er speichert Startwert, Startzeit (Serveruhr) und das Log der Aktionen und verteilt es. Er stempelt jede Aktion mit `Serveruhr-Tick + LEAD` (LEAD = 30 Ticks = 0,5 s), damit alle Browser sie am selben Tick anwenden. Die Browser rechnen dieselbe deterministische Simulation (`rt.js`) aus Startwert und Log. Den Sieg erkennt jeder Browser selbst und meldet ihn (`over`); der Raum übernimmt die erste Meldung.
+
+- Kosten je Spiel: 1 eingehende Nachricht je Klick (WebSocket-Nachrichten zählen 20:1), 1 Speicherschreibvorgang je Aktion, kein Alarm außer der Aufräum-Frist nach 7 Tagen.
+- Der Bot läuft im Browser des Menschen (`public/rt-bot.js`) und sendet seine Bestellungen als Aktionen des Bot-Sitzes.
+- Wer sich spät verbindet, rechnet das Log bis jetzt nach (CPU im Browser, ca. 0,03 s je Spielsekunde).
+- Betrug: Ein veränderter Browser kann nur seine eigene Ansicht verbiegen; der andere rechnet aus dem Log. Für ein Spiel unter Freunden genügt das.
+
 ## 5. Architektur (Server und Client)
 
 - Heute rechnet der Server einen Kampf nach der Aufstellung in einem Zug, die Browser spielen ihn aus Seed und Aufstellung nach. Die Simulation ist deterministisch (`dsin`, `datan2`, `mulberry32`).

@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+// @ts-ignore plain JS modules without declarations
+import { UNIT_CARDS, FORT_CARDS, cardPrice, cardName } from "../public/rt-cards.js";
+// @ts-ignore
+import { hotbar, hotbarClick } from "../public/hotbar.js";
+// @ts-ignore
+import { fortbar, fortbarClick } from "../public/fortbar.js";
+// @ts-ignore
+import { TEXT } from "../public/base.js";
+
+const ctx = (o: Record<string, unknown> = {}) => ({ L: TEXT.de, lang: "de", money: 10_000_000, queue: {}, live: true, tickIn: 8, tickSecs: 20, forts: 0, maxForts: 5, placing: null, ...o });
+const el = (key: string) => ({ closest: () => ({ dataset: { card: key } }), dataset: { card: key } });
+
+describe("rt-cards", () => {
+  it("lists and prices (plan A8)", () => {
+    expect(UNIT_CARDS).toEqual(["ak", "pzf", "sg", "kol", "dro", "flak", "mini"]);
+    expect(FORT_CARDS).toEqual(["mor", "mg", "pak"]);
+    expect(cardPrice("ak")).toBe(60_000);
+    expect(cardPrice("pzf")).toBe(110_000);
+    expect(cardPrice("sg")).toBe(70_000);
+    expect(cardPrice("kol")).toBe(530_000);
+    expect(cardPrice("dro")).toBe(620_000);
+    expect(cardPrice("flak")).toBe(320_000);
+    expect(cardPrice("mini")).toBe(420_000);
+    expect(cardPrice("mor")).toBe(430_000);
+    expect(cardPrice("mg")).toBe(220_000);
+    expect(cardPrice("pak")).toBe(270_000);
+  });
+  it("names in de and en", () => {
+    expect(cardName("ak", "de")).toBe("Sturmgewehr");
+    expect(cardName("ak", "en")).toBe("Rifleman");
+    expect(cardName("pzf", "de")).toBe("Raketenwerfer");
+    expect(cardName("pzf", "en")).toBe("Rocket launcher");
+    expect(cardName("sg", "de")).toBe("Schrot");
+    expect(cardName("sg", "en")).toBe("Shotgun");
+    for (const k of [...UNIT_CARDS, ...FORT_CARDS]) for (const l of ["de", "en"]) expect(cardName(k, l).length).toBeGreaterThan(2);
+    expect(cardName("kol", "de")).toBe("Kampfpanzer");
+    expect(cardName("kol", "en")).toBe("Battle tank");
+  });
+});
+
+describe("hotbar", () => {
+  it("renders every card with texts in both languages", () => {
+    for (const lang of ["de", "en"]) {
+      const h = hotbar(ctx({ lang, L: TEXT[lang as "de"] }));
+      for (const k of UNIT_CARDS) { expect(h).toContain(`data-card="${k}"`); expect(h).toContain(cardName(k, lang)); }
+      expect(h).toContain(lang === "de" ? "Nächster Tick" : "Next tick");
+    }
+    expect(hotbar(ctx())).toContain("530.000");
+  });
+  it("shows the counter only above 0 and the tick bar", () => {
+    const h = hotbar(ctx({ queue: { ak: 3 }, tickIn: 5, tickSecs: 20 }));
+    expect(h).toContain('<b class="hb-count">3</b>');
+    expect(h.match(/hb-count/g)?.length).toBe(1);
+    expect(h).toContain("width:75%");
+    expect(h).toContain("5 s");
+  });
+  it("left +1, right -1, 0 and unaffordable and not live give null", () => {
+    expect(hotbarClick(ctx(), el("ak"), false)).toEqual({ type: "queue", key: "ak", d: 1 });
+    expect(hotbarClick(ctx({ queue: { ak: 2 } }), el("ak"), true)).toEqual({ type: "queue", key: "ak", d: -1 });
+    expect(hotbarClick(ctx(), el("ak"), true)).toBeNull();
+    expect(hotbarClick(ctx({ money: 500_000 }), el("kol"), false)).toBeNull();
+    expect(hotbarClick(ctx({ money: 530_000 }), el("kol"), false)).toEqual({ type: "queue", key: "kol", d: 1 });
+    expect(hotbarClick(ctx({ money: 0, queue: { kol: 1 } }), el("kol"), true)).toEqual({ type: "queue", key: "kol", d: -1 }); // refund always possible
+    expect(hotbarClick(ctx({ live: false, queue: { ak: 1 } }), el("ak"), false)).toBeNull();
+    expect(hotbarClick(ctx({ live: false, queue: { ak: 1 } }), el("ak"), true)).toBeNull();
+    expect(hotbarClick(ctx(), el("mor"), false)).toBeNull();
+  });
+  it("marks unaffordable and not-live cards as off", () => {
+    expect(hotbar(ctx({ money: 0 })).match(/hb-off/g)?.length).toBe(7);
+    expect(hotbar(ctx({ money: 100_000 })).match(/hb-off/g)?.length).toBe(5);
+    expect(hotbar(ctx({ live: false })).match(/hb-off/g)?.length).toBe(7);
+  });
+});
+
+describe("fortbar", () => {
+  it("renders the three cards and marks the chosen one", () => {
+    const h = fortbar(ctx({ placing: "mg", forts: 2 }));
+    for (const k of FORT_CARDS) expect(h).toContain(`data-card="${k}"`);
+    expect(h.match(/hb-sel/g)?.length).toBe(1);
+    expect(h).toContain("2/5");
+    expect(fortbar(ctx({ lang: "en" }))).toContain("Emplacements");
+  });
+  it("selects, deselects and locks at the maximum", () => {
+    expect(fortbarClick(ctx(), el("mor"))).toEqual({ type: "fortSel", key: "mor" });
+    expect(fortbarClick(ctx({ placing: "mor" }), el("mor"))).toEqual({ type: "fortSel", key: "mor" });
+    expect(fortbarClick(ctx({ forts: 5 }), el("mg"))).toBeNull();
+    expect(fortbar(ctx({ forts: 5 })).match(/hb-off/g)?.length).toBe(3);
+    expect(fortbar(ctx({ forts: 5 }))).toContain("5/5");
+    expect(fortbarClick(ctx({ money: 1000 }), el("mg"))).toBeNull();
+    expect(fortbarClick(ctx({ live: false }), el("mg"))).toBeNull();
+    expect(fortbarClick(ctx(), el("ak"))).toBeNull();
+  });
+});

@@ -120,6 +120,43 @@ for (const [w, h] of SIZES) for (const lang of LANGS) for (const fill of FILLS) 
       if (SHOTS) await p.screenshot({ path: `${OUT}/lc-${w}x${h}-${lang}-${fill}-${name}.png` });
     }
   }
+  if (INJECT.includes("hotbar")) { // echtzeit-umbau: #hotbar / #fortbar (rt-cards.js, hotbar.js, fortbar.js) into the DOM, own checks (the tablet measure only looks at #tablet/#console)
+    const hbStates = { "hotbar-leer": { money: 10000000, queue: {}, forts: 0, placing: null }, "hotbar-zaehler": { money: 10000000, queue: { ak: 12, pzf: 3, sg: 1, kol: 99, dro: 4, flak: 2, mini: 7 }, forts: 5, placing: "mg" }, "hotbar-ohne-geld": { money: 0, queue: { ak: 2 }, forts: 2, placing: null } };
+    for (const [name, extra] of Object.entries(hbStates)) {
+      const f = await p.evaluate(async ([extra, lang, minFont, minBtn]) => {
+        const hb = await import("/hotbar.js"), fb = await import("/fortbar.js"), base = await import("/base.js");
+        document.getElementById("shop")?.classList.remove("open");
+        for (const id of ["hotbar", "fortbar"]) { document.getElementById(id)?.remove(); const d = document.createElement("div"); d.id = id; document.body.append(d); }
+        const c = { L: base.TEXT[lang], lang, live: true, tickIn: 8, tickSecs: 20, maxForts: 5, ...extra };
+        document.getElementById("hotbar").innerHTML = hb.hotbar(c); document.getElementById("fortbar").innerHTML = fb.fortbar(c);
+        const out = [], vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+        const H = document.getElementById("hotbar").getBoundingClientRect(), F = document.getElementById("fortbar").getBoundingClientRect();
+        const ov = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+        if (ov(H, F)) out.push(["LEISTEN UEBERLAPPEN", `hotbar ${H.left | 0},${H.top | 0},${H.right | 0} fortbar ${F.left | 0},${F.top | 0},${F.right | 0}`]);
+        for (const [id, r] of [["hotbar", H], ["fortbar", F]]) if (r.left < -0.5 || r.right > vw + 0.5 || r.bottom > vh + 0.5 || r.top < 0) out.push(["RAGT UEBER FENSTERRAND", `#${id} ${r.left | 0}..${r.right | 0} x ${r.top | 0}..${r.bottom | 0} in ${vw}x${vh}`]);
+        const cards = [...document.querySelectorAll("#hotbar .hb-card, #fortbar .hb-card")];
+        for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length; j++) if (ov(cards[i].getBoundingClientRect(), cards[j].getBoundingClientRect())) out.push(["KNOEPFE UEBERLAPPEN", `${cards[i].dataset.card} | ${cards[j].dataset.card}`]);
+        for (const b of cards) { const r = b.getBoundingClientRect(); if (Math.min(r.width, r.height) < minBtn) out.push(["KNOPF KLEIN", `${b.dataset.card} ${r.width | 0}x${r.height | 0}`]); }
+        for (const e of document.querySelectorAll("#hotbar *, #fortbar *")) {
+          if (!e.offsetWidth) continue;
+          const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+          if (!own) continue;
+          const st = getComputedStyle(e), fs = parseFloat(st.fontSize);
+          if (fs < minFont + 1.95) out.push(["SCHRIFT", `${e.className}:${e.textContent.slice(0, 16)} ${fs}px`]); // plan: design size >= 12
+          if (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) out.push(["ABGESCHNITTEN", `${e.className}:${e.textContent.slice(0, 16)} ${e.scrollWidth}x${e.scrollHeight}>${e.clientWidth}x${e.clientHeight}`]);
+          const card = e.closest(".hb-card"); if (card) { const r = e.getBoundingClientRect(), cr = card.getBoundingClientRect(); if (r.right > cr.right + 1 || r.left < cr.left - 1 || r.bottom > cr.bottom + 1) out.push(["RAGT AUS KARTE", `${e.className}:${e.textContent.slice(0, 16)}`]); }
+        }
+        for (const card of cards) { // text over text inside one card (price vs counter)
+          const t = [...card.querySelectorAll("*")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+          for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) { const a = t[i].getBoundingClientRect(), b = t[j].getBoundingClientRect(); const rng = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); }; if (ov(rng(t[i]), rng(t[j]))) out.push(["TEXT UEBERLAPPT", `${card.dataset.card}: ${t[i].className} | ${t[j].className}`]); }
+        }
+        return out;
+      }, [extra, lang, MIN_FONT, 28]).catch((e) => [["EINSPRITZEN FEHLGESCHLAGEN", String(e).slice(0, 120)]]);
+      await p.waitForTimeout(150);
+      rows.push({ w, h, lang, fill, name, f });
+      if (SHOTS) await p.screenshot({ path: `${OUT}/lc-${w}x${h}-${lang}-${fill}-${name}.png` });
+    }
+  }
   if (fill === "voll") { // placing and battle once per size and language
     await openTab("bBld"); await p.locator("#shop [data-s]").first().click(); await p.waitForTimeout(300); // placing: first deploy button of the DEPLOY side (plan K10, point 3)
     if (!(await p.evaluate(() => { const e = document.getElementById("place"); return !!e && e.offsetHeight > 0; }))) rows.push({ w, h, lang, fill, name: "platzieren", f: [["PLATZIER-STREIFEN FEHLT", "#place nicht sichtbar"]] });
