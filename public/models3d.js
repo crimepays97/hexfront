@@ -153,14 +153,20 @@ export function poseUnit(m, u, t) {
     d.bg.position.set(-rc * d.ec * S, -rc * d.es * S, 0);
   }
   const mv = m.mv || 0, dist = m.dist || 0, gp = m.group, sc = gp.scale.x, mk = Math.min(1, mv / 8);
-  if (d.legs) poseSoldier(d, mv, dist, u.rc || 0, t); // walking soldier
-  if (d.wheels) for (const w of d.wheels) w.rotation.z = -dist / 4.2; // wheels roll with the ground
-  if ((u.t === 'kol' || u.t === 'mini') && mk > 0) { // tracked and wheeled vehicles: suspension bob, pitch and roll while driving
-    const p = dist * 0.32;
-    gp.position.y += mk * 0.35 * Math.abs(Math.sin(p * 1.3)) * S * sc;
-    gp.rotation.z += mk * 0.018 * Math.sin(p); gp.rotation.x += mk * 0.012 * Math.sin(p * 1.7);
+  if (d.legs) poseSoldier(d, mv, dist, u.rc || 0, t, m.s1 || 0, m.s2 || 0); // walking soldier
+  if (d.wheels) for (const w of d.wheels) w.rotation.z = -dist / 5; // wheels roll with the ground
+  // Vehicles move calmly and physically: the body dips when it brakes and rises when it speeds up (acc), leans out of a turn (yr), and
+  // rolls over the ground very slightly. Rotations are SET every frame (never added up).
+  const yr = m.yr || 0, acc = m.acc || 0, clamp = (v, lim) => Math.max(-lim, Math.min(lim, v));
+  if (u.t === 'kol' || u.t === 'mini' || u.t === 'flak') {
+    gp.rotation.z = clamp(acc * 0.0005, 0.045) + mk * 0.006 * Math.sin(dist * 0.06); // nose up when speeding up, down when braking; a slow swell over the ground
+    gp.rotation.x = clamp(yr * 0.04, 0.04); // leans out of a turn
   }
-  if (u.t === 'dro') { gp.rotation.z -= Math.min(0.22, mv / 110 * 0.22); gp.position.y += Math.sin(t / 520) * 0.5 * S * sc; } // nose down when flying, hovering bob
+  if (u.t === 'dro') { // helicopter: nose down in fast flight, banks into a turn, hovers with a slow, small bob
+    gp.rotation.z = -Math.min(0.2, mv / 110 * 0.2) + clamp(acc * 0.0006, 0.06);
+    gp.rotation.x = clamp(yr * 0.22, 0.3);
+    gp.position.y += Math.sin(t / 1100) * 0.35 * S * sc;
+  }
   if (d.rg) d.rg.rotation.y = -t / 35;
   if (d.tr) d.tr.rotation.z = t / 25;
   if (d.radar) d.radar.rotation.y = -t / 400;

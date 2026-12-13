@@ -51,19 +51,22 @@ function legRig(g, mat, S, u) {
 }
 
 const STANCE = { '-1': { hip: 0.45, knee: -0.24 }, '1': { hip: 0.16, knee: -0.7 } }; // joint angles at rest (hip forward +, knee bends back -)
-const CYCLE = 0.4; // gait phase (radians) per field unit walked: the feet keep up with the ground
+const CYCLE = 0.22; // gait phase (radians) per field unit walked: the feet keep up with the ground
 
 /** Poses a soldier from how fast and how far he has moved (mv = speed in field units/s, dist = walked distance), rc = weapon recoil. */
-export function poseSoldier(d, mv, dist, rc, t) {
-  const k = Math.min(1, mv / 14), ph = dist * CYCLE; // k: 0 = standing, 1 = walking or running
+export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0) { // s1, s2: this soldier's own random values (0..1): his step phase, cadence and stride differ from the others
+  const k = Math.min(1, mv / 14), ph = dist * CYCLE * (0.88 + 0.24 * s2) + s1 * 6.283, amp = 0.62 * (0.85 + 0.3 * s1); // k: 0 = standing, 1 = walking or running
   for (const l of d.legs) {
     const st = STANCE[l.side], p = ph + (l.side < 0 ? 0 : Math.PI);
-    const hip = st.hip + (0.62 * Math.sin(p) - st.hip) * k;
+    const hip = st.hip + (amp * Math.sin(p) - st.hip) * k;
     const knee = st.knee + (-(0.2 + 0.95 * Math.max(0, Math.cos(p))) - st.knee) * k; // the knee folds while the leg swings forward
     l.hip.rotation.z = hip; l.knee.rotation.z = knee; l.foot.rotation.z = -(hip + knee); // the boot stays flat
   }
-  d.up.position.y = (k * 0.5 * Math.abs(Math.sin(ph)) + (1 - k) * 0.1 * Math.sin(t / 430)) * d.S; // step bob, breathing at rest
-  d.up.rotation.y = 0.08 * Math.sin(ph) * k; // shoulders swing against the hips
+  d.up.position.y = (k * 0.5 * Math.abs(Math.sin(ph)) + (1 - k) * 0.1 * Math.sin(t / 430 + s1 * 6)) * d.S; // step bob, breathing at rest
+  d.up.position.z = 0.9 * Math.sin(ph) * k * d.S; // the body sways from one foot to the other
+  d.up.rotation.x = 0.07 * Math.sin(ph + 0.6) * k; // and rolls with it
+  d.up.rotation.z = -0.08 * k; // leans into the run
+  d.up.rotation.y = 0.1 * Math.sin(ph) * k; // shoulders swing against the hips
   if (d.wg) d.wg.position.x = d.wg0 - rc * 1.2 * d.S; // the weapon kicks back
 }
 

@@ -718,10 +718,23 @@ export function createRenderer(cv) {
         seen.add(u);
         u.ang = u.a !== undefined ? u.a : u.team === 1 ? Math.PI : 0;
         e.group.scale.setScalar(u.yard ? USC * (u.t === 'sol' ? 1.2 : 1.6) : USC); // the base is drawn larger, to see and click who is there
-        e.group.position.copy(f2w(u.x, u.y)); e.group.rotation.set(0, -u.ang, 0); // poseUnit adds pitch and roll on top, so start level every frame
-        if (e.lx === undefined) { e.lx = u.x; e.ly = u.y; e.mv = 0; e.dist = 0; } // how fast and how far this unit moves: drives the gait and the wheels
-        const md = Math.hypot(u.x - e.lx, u.y - e.ly); e.lx = u.x; e.ly = u.y;
-        if (md < 80) { e.dist += md; e.mv += ((dt > 0 ? md / dt : 0) - e.mv) * Math.min(1, dt * 10); }
+        e.group.position.copy(f2w(u.x, u.y)); e.group.rotation.set(0, -u.ang, 0); // start level every frame, poseUnit adds pitch and roll
+        if (e.lx === undefined) { e.lx = u.x; e.ly = u.y; e.vx = 0; e.vy = 0; e.mv = 0; e.dist = 0; } // how fast and how far this unit really advances: drives the gait and the wheels
+        { const ddx = u.x - e.lx, ddy = u.y - e.ly; e.lx = u.x; e.ly = u.y;
+          if (dt > 0 && Math.hypot(ddx, ddy) < 80) { const a = Math.min(1, dt * 5); e.vx += (ddx / dt - e.vx) * a; e.vy += (ddy / dt - e.vy) * a; } // smoothed velocity: jostling back and forth cancels out
+          e.mv = Math.hypot(e.vx, e.vy); if (e.mv < 4) e.mv = 0; e.dist += e.mv * dt; }
+        { // turn rate and acceleration (smoothed): vehicles lean and dip with them
+          if (e.la === undefined) { e.la = u.ang; e.yr = 0; e.lmv = 0; e.acc = 0; }
+          let da = u.ang - e.la; da = Math.atan2(Math.sin(da), Math.cos(da)); e.la = u.ang;
+          if (dt > 0) { const a2 = Math.min(1, dt * 4); e.yr += (Math.max(-3, Math.min(3, da / dt)) - e.yr) * a2; e.acc += ((e.mv - e.lmv) / dt - e.acc) * a2; }
+          e.lmv = e.mv;
+        }
+        if (e.s1 === undefined) { const h1 = Math.sin(u.id * 12.9898) * 43758.5453, h2 = Math.sin(u.id * 78.233 + 1.7) * 12345.678; e.s1 = h1 - Math.floor(h1); e.s2 = h2 - Math.floor(h2); } // two random values per unit (from its id)
+        if (u.t === 'sol' && !u.yard) { // every soldier stands a little off his slot and wanders from side to side while running
+          const k = Math.min(1, e.mv / 14);
+          e.group.translateX((e.s1 - 0.5) * 18 * WS);
+          e.group.translateZ(((e.s2 - 0.5) * 18 + Math.sin((t / 1000) * (0.6 + e.s1 * 0.5) + e.s2 * 6.28) * 5 * k) * WS);
+        }
         poseUnit(e, u, t);
         // a helicopter comes down when its crew has to get out
         const down = u.burn ?? u.evac;
