@@ -5,7 +5,7 @@
 // Dieses Modul setzt auch das Layout: Eck-Layout ab 780 px Fensterbreite, sonst flat (am unteren Rand, ueber dem Tablet).
 import * as INS from './instruments3d.js';
 import { uiKey, onChange } from './colors.js';
-import { txt, playerRows, resourceModel, unitsModel, incomeModel, moneyValue, tickModel } from './console-view.js';
+import { txt, playerRows, resourceModel, scoreModel, incomeModel, moneyValue, tickModel } from './console-view.js';
 
 export const FLAT_BELOW = 780; // window width below which tablet and console lie flat at the bottom edge (tablet never smaller than 440 px wide)
 const clamp = (lo, v, hi) => Math.min(hi, Math.max(lo, v));
@@ -69,9 +69,13 @@ export function layout() {
 
 export function mount() {
   const c = document.getElementById('console');
-  c.innerHTML = '<div id="cStat"><div id="players"></div><div id="uni"><span id="uniL"></span><span class="uv"><b class="me" id="uniMe"></b> : <b class="foe" id="uniFoe"></b></span></div>' +
+  c.innerHTML = '<div id="cStat"><div id="players"></div>' +
     '<div id="tick" data-mode="idle"><i id="wheel" aria-hidden="true"></i><div id="tickT"></div></div></div>' +
     '<div id="cMoney"><span class="cl" id="lMoney"></span><canvas id="moneyCv" role="img"></canvas><div id="cSub"><div class="cs"><span class="cl" id="lInc"></span><span id="incBonus" hidden></span><canvas id="incCv" role="img"></canvas></div></div></div>';
+  // time left and the balance of power sit at the top centre
+  const score = document.createElement('div'); score.id = 'scorebox'; score.hidden = true;
+  score.innerHTML = '<div id="scTime" role="timer"></div><div class="sc-row"><b class="me" id="scMe"></b><div id="scBar" role="img"><i id="scFill"></i></div><b class="foe" id="scFoe"></b></div><div class="sc-half"><span id="scHalfL"></span> <b class="me" id="scOnMe"></b> : <b class="foe" id="scOnFoe"></b></div>';
+  (document.getElementById('hud') || document.body).append(score);
   // oil (and microchips) have their own box at the top right
   const oil = document.createElement('div'); oil.id = 'oilbox'; oil.hidden = true;
   oil.innerHTML = '<svg viewBox="0 0 24 30" width="26" height="33" aria-hidden="true"><defs><radialGradient id="oilg" cx="36%" cy="58%" r="70%"><stop offset="0" stop-color="#5a6470"/><stop offset=".35" stop-color="#14181d"/><stop offset="1" stop-color="#000"/></radialGradient></defs><path d="M12 1C12 1 2.5 13 2.5 19.5a9.5 9.5 0 0 0 19 0C21.5 13 12 1 12 1z" fill="url(#oilg)" stroke="#9fdcec" stroke-width="1"/><path d="M6.5 19c0-3 1.6-5.6 3.6-8.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/><circle cx="7.4" cy="23" r="1.2" fill="#fff" opacity=".7"/></svg><div><div class="ob-line"><b id="resOil"></b><span id="resBal"></span></div><div id="resChip"></div></div>';
@@ -121,11 +125,15 @@ export function update(rt) {
   liftAboveBars(rt.screen === 'play'); // in play the unit bar (hotbar.js, fixed at the bottom) must not cover the console
   last = { money: moneyValue(rt), income: inc.value };
   players(rt);
-  const u = unitsModel(rt);
+  const sc = scoreModel(rt), sb = document.getElementById('scorebox');
+  sb.hidden = rt.screen !== 'play' && rt.screen !== 'spect'; sb.classList.toggle('urgent', sc.urgent);
+  setText('scTime', sc.time); document.getElementById('scTime').title = sc.timeAria;
+  setText('scMe', String(sc.me)); setText('scFoe', String(sc.foe)); setText('scHalfL', sc.half); setText('scOnMe', String(sc.onMe)); setText('scOnFoe', String(sc.onFoe));
+  document.getElementById('scFill').style.width = (sc.share * 100).toFixed(1) + '%';
+  const bar = document.getElementById('scBar'); bar.title = sc.units; bar.setAttribute('aria-label', `${sc.units} ${sc.me} : ${sc.foe}`);
   const res = resourceModel(rt), box = document.getElementById('oilbox');
   box.hidden = !res; box.classList.toggle('dry', !!res?.dry); box.title = res ? res.label : '';
   setText('resOil', res ? res.oil : ''); setText('resBal', res ? res.balance : ''); setText('resChip', res ? res.chips : '');
-  setText('uniL', u.label); setText('uniMe', String(u.me)); setText('uniFoe', String(u.foe));
   const tk = tickModel(rt), el = document.getElementById('tick'), wheel = document.getElementById('wheel');
   if (el.dataset.mode !== tk.mode) el.dataset.mode = tk.mode;
   setText('tickT', tk.mode === 'tick' ? tk.secs + ' s' : tk.text);

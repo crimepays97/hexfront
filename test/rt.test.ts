@@ -272,3 +272,13 @@ describe("workers", () => {
     expect(rtApply(b, 0, { type: "worker" })).toBe("money");
   });
 });
+
+describe("score bar", () => {
+  it("shows the time left, the balance of living units and who is on the enemy half", async () => {
+    // @ts-ignore console-view.js has no type file
+    const { scoreModel } = await import("../public/console-view.js");
+    const m = scoreModel({ lang: "de", me: 1, alive: [1, 3], onHalf: [0, 2], timeLeft: RT.timeLimit / 60 - 0.5 });
+    expect(m).toMatchObject({ time: "20:00", me: 3, foe: 1, share: 0.75, onMe: 2, onFoe: 0, urgent: false });
+    expect(scoreModel({ lang: "en", me: 0, alive: [0, 0], timeLeft: 59 })).toMatchObject({ time: "0:59", share: 0.5, urgent: true });
+  });
+});

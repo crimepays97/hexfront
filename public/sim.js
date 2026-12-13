@@ -22,7 +22,7 @@ export const UNITS = {
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
   mor: { c: 400000, hp: 450, d: 90, r: 1000, s: 0, rs: 18, cd: 4, rad: 13, sp: 55, spl: 125, splF: 0.25, noAir: 1, bld: 1, crew: 3, strike: 2.5 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
-  dro: { fuel: 1.5, c: 600000, hp: 280, d: 20, r: 320, s: 110, cd: 0.5, rocket: 70, rocketCd: 2, burst: 30, rad: 7, air: 1, crew: 2 },
+  dro: { fuel: 1.5, c: 600000, hp: 350, d: 20, r: 320, s: 110, cd: 0.5, rocket: 70, rocketCd: 2, burst: 30, rad: 7, air: 1, crew: 2 },
   flak: { fuel: 0.6, c: 300000, hp: 120, d: 60, r: 540, s: 30, cd: 0.8, rad: 9, aa: 1, armor: 1, light: 1, crew: 2 },
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
   mini: { fuel: 0.6, c: 400000, hp: 420, d: 5, r: 320, s: 75, cd: 0.08, spread: 0.07, rad: 12, noAir: 1, armor: 1, light: 1, ap: 0.03, apLight: 0.8, crew: 2 },

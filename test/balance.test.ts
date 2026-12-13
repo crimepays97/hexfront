@@ -114,7 +114,7 @@ describe("battle: targeting and weapon bonuses", () => {
   it("lets Panzerfaust and anti-tank emplacement hit helicopters", () => {
     for (const shooter of [pzf(1, 700, 800), { id: 1, t: "pak", team: 0, x: 700, y: 800 }]) {
       const b = run(createBattle([[shooter], [{ id: 2, t: "dro", team: 1, x: 1200, y: 800 }]], lv, 1), 2);
-      expect(hpOf(b, 2)).toBeLessThan(280 - 90);
+      expect(hpOf(b, 2)).toBeLessThan(350 - 90);
     }
   });
 

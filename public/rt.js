@@ -17,7 +17,7 @@ export const RT = {
   maxForts: 5,
   maxUnits: 80, // alive mobile units plus queued ones per team (keeps the simulation within its CPU budget)
   rowSize: 7, // soldiers and machines leave the barracks in rows of this many
-  timeLimit: 12 * 60 * 60, // ticks (12 minutes): a stand-off is decided on points (see rtStep)
+  timeLimit: 20 * 60 * 60, // ticks (20 minutes): a stand-off is decided on points (see rtStep)
   fortMargin: 200, // fixed emplacements keep this far away from the middle line and from the ends
   // oil: motorized units burn UNITS[t].fuel per second from spawn until they are destroyed
   oilStart: 200,
@@ -208,6 +208,13 @@ export function middleHolder(b) {
   return c[0] > c[1] ? 0 : c[1] > c[0] ? 1 : null;
 }
 
+/** The score that decides at the time limit: mobile units per team on the enemy half (`on`) and alive (`all`). */
+export function standing(b) {
+  const on = [0, 0], all = [0, 0];
+  for (const u of b.units) if (mobile(u)) { all[u.team]++; if (u.team === 0 ? u.x > RT.w / 2 : u.x < RT.w / 2) on[u.team]++; }
+  return { on, all };
+}
+
 /** Income per second of a team now. */
 export const rate = (b, team) => (RT.income + b.workers[team] * RT.workerPay) * (b.bonusOf[team] ? 1 + RT.bonus : 1);
 
@@ -231,8 +238,7 @@ export function rtStep(b, ev = []) {
   }
   // time limit: more units on the enemy half wins, then more units alive, then team 0
   if (depth[0] <= 0 && depth[1] <= 0 && b.tick >= RT.timeLimit) {
-    const on = [0, 0], all = [0, 0];
-    for (const u of b.units) if (mobile(u)) { all[u.team]++; if (u.team === 0 ? u.x > RT.w / 2 : u.x < RT.w / 2) on[u.team]++; }
+    const { on, all } = standing(b);
     b.winner = on[0] !== on[1] ? (on[0] > on[1] ? 0 : 1) : all[0] >= all[1] ? 0 : 1;
     b.over = true;
     ev.push({ k: "win", team: b.winner, time: true });

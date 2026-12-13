@@ -3,11 +3,11 @@
 // rt = { lang, screen: gate|lobby|play|over|spect, seat, me, names[2], online[2], money, rate, bonus, foeBonus, tickIn, tickSecs,
 //        countdown, alive[2], won, winner, mute, inviteUrl, flat }
 export const TEXT = {
-  de: { money: 'GELD', income: 'EINNAHMEN/S.', bonus: '+10 %', units: 'Einheiten', oil: 'Öl', chips: 'Chips', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'Du', foe: 'Gegner',
+  de: { money: 'GELD', income: 'EINNAHMEN/S.', bonus: '+10 %', units: 'Einheiten', half: 'Auf Gegnerhälfte', timeAria: 'Restzeit', oil: 'Öl', chips: 'Chips', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'Du', foe: 'Gegner',
     lobby: 'wartet auf Mitspieler', spect: 'Zuschauer', won: 'du hast gewonnen', lost: 'du hast verloren', over: 'Spiel vorbei', online: 'online', offline: 'offline',
     bonusTip: 'hält die Mitte: +10 % Einkommen', incomeAria: 'Einnahmen pro Sekunde', moneyAria: 'Geld',
     ovWon: 'SIEG', ovLost: 'NIEDERLAGE', ovOver: 'SPIEL VORBEI', ovVs: (n) => `gegen ${n}`, again: 'Nochmal spielen', menu: 'Hauptmenü' },
-  en: { money: 'CASH', income: 'INCOME/S.', bonus: '+10 %', units: 'Units', oil: 'Oil', chips: 'Chips', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'You', foe: 'Enemy',
+  en: { money: 'CASH', income: 'INCOME/S.', bonus: '+10 %', units: 'Units', half: 'On enemy half', timeAria: 'Time left', oil: 'Oil', chips: 'Chips', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'You', foe: 'Enemy',
     lobby: 'waiting for opponent', spect: 'Spectating', won: 'you won', lost: 'you lost', over: 'Game over', online: 'online', offline: 'offline',
     bonusTip: 'holds the middle: +10 % income', incomeAria: 'Income per second', moneyAria: 'Cash',
     ovWon: 'VICTORY', ovLost: 'DEFEAT', ovOver: 'GAME OVER', ovVs: (n) => `vs ${n}`, again: 'Play again', menu: 'Main menu' },
@@ -35,6 +35,16 @@ export function playerRows(rt) {
 export function unitsModel(rt) {
   const me = rt.me === 1 ? 1 : 0, a = rt.alive || [0, 0];
   return { label: txt(rt.lang).units, me: num(a[me]), foe: num(a[1 - me]) };
+}
+
+/** Top bar: time left, the balance of living units (my share 0..1) and the units on the enemy half that decide at 0:00. */
+export function scoreModel(rt) {
+  const t = txt(rt.lang), me = rt.me === 1 ? 1 : 0, u = unitsModel(rt), on = rt.onHalf || [0, 0];
+  const s = Math.max(0, Math.ceil(num(rt.timeLeft))), sum = u.me + u.foe;
+  return {
+    time: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, timeAria: t.timeAria, urgent: s <= 60,
+    units: u.label, me: u.me, foe: u.foe, share: sum ? u.me / sum : 0.5, half: t.half, onMe: num(on[me]), onFoe: num(on[1 - me]),
+  };
 }
 
 /** Oil (stock and balance per second) and microchips; null for spectators. */
