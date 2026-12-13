@@ -81,7 +81,7 @@ onChange((k) => { if (k === 'ui') redraw(); });
 /** Layout of both controls from the window size: corner layout >= 780 px, else flat. Sets --ts (tablet) and --cs (console) on :root. */
 export function layout() {
   const vw = window.innerWidth, flat = vw < FLAT_BELOW;
-  const ts = flat ? 1 : clamp(440, 0.34 * vw, 620) / 520, cs = flat ? 1 : clamp(300, 0.30 * vw, 520) / 440;
+  const ts = flat ? 1 : clamp(540, 0.42 * vw, 760) / 640, cs = flat ? 1 : clamp(300, 0.30 * vw, 520) / 440;
   const st = document.documentElement.style;
   st.setProperty('--ts', String(ts)); st.setProperty('--cs', String(cs));
   for (const id of ['tablet', 'console']) { const el = document.getElementById(id); if (el) el.classList.toggle('flat', flat); }

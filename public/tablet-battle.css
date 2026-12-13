@@ -1,7 +1,7 @@
 /* tablet-battle.css - KAMPF, WARTEN, ERGEBNIS und das Rundenband auf dem Tablet-Bildschirm. */
 #scrBattle{flex-direction:column;gap:7px;justify-content:center;font-family:'Courier New',ui-monospace,monospace}
 #scrBattle .btitle{display:flex;justify-content:space-between;align-items:baseline;font:700 16px/1.2 'Courier New',ui-monospace,monospace;color:#ffe9a8;text-transform:uppercase;letter-spacing:.06em}
-#batTime{font-size:12px;font-weight:400;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 87.45%);letter-spacing:0;text-transform:none}
+#batTime{font-size:13px;font-weight:400;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 87.45%);letter-spacing:0;text-transform:none}
 #scrBattle .bar{height:6px;background:hsl(calc(190.9 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 63.33% / .12);border:1px solid hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73% / .5)}
 #batBar{display:block;height:100%;width:0;background:hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%)}
 #scrBattle .counts{display:flex;gap:18px;font-size:14px;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 87.45%)}

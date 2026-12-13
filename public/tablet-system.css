@@ -8,7 +8,7 @@
 #langMenu button:hover{background:#2a3350}
 #langMenu button.sel{color:hsl(calc(185.6 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 81.18%);background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .14)}
 #tools [hidden]{display:none}
-@media (max-width:640px){#tools{gap:4px}#tools>button,#langBtn{padding:0 7px;font-size:12px}}
+@media (max-width:640px){#tools{gap:4px}#tools>button,#langBtn{padding:0 7px;font-size:13px}}
 #tools>button,#langBtn,#optBtn{pointer-events:auto;height:34px;padding:0 10px;font:700 13px/1 'Courier New',ui-monospace,monospace;color:#e7d9b8;background:rgba(20,26,40,.88);border:1px solid #6f80a8;border-radius:0;white-space:nowrap}
 #optBtn:hover{background:#2a3350}
 #optBox{position:relative;pointer-events:auto}
@@ -24,5 +24,5 @@
 #colPop{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0 4px;border-top:1px solid #3b476a;margin-top:4px}
 #colWheel{position:static;inset:auto;display:block;width:132px;height:132px;cursor:crosshair;touch-action:none}
 #colPop label{width:100%}
-#colReset{min-height:26px;padding:0 12px;font:700 13px/1 'Courier New',ui-monospace,monospace;color:#e7d9b8;background:#141a28;border:1px solid #6f80a8;border-radius:0;cursor:pointer}
+#colReset{min-height:28px;padding:0 12px;font:700 13px/1 'Courier New',ui-monospace,monospace;color:#e7d9b8;background:#141a28;border:1px solid #6f80a8;border-radius:0;cursor:pointer}
 #colReset:hover{background:#2a3350}

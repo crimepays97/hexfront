@@ -8,25 +8,25 @@
 
 /* ---- Karte ---- */
 .kcard{display:flex;flex-direction:column;align-items:stretch;gap:1px;box-sizing:border-box;width:92px;min-width:92px;min-height:88px;padding:3px 4px 4px;text-align:left;
-  font-size:12px;line-height:1.15;color:var(--k-tx);background:hsl(calc(202.5 + var(--ui-dh,0)) calc(80.00% * var(--ui-sat,1)) 3.92% / .6);border:1px solid var(--k-line-dim);border-radius:0;cursor:pointer;text-shadow:none;transition:border-color .1s,background-color .1s}
+  font-size:13px;line-height:1.15;color:var(--k-tx);background:hsl(calc(202.5 + var(--ui-dh,0)) calc(80.00% * var(--ui-sat,1)) 3.92% / .6);border:1px solid var(--k-line-dim);border-radius:0;cursor:pointer;text-shadow:none;transition:border-color .1s,background-color .1s}
 .kcard:hover:not(:disabled){border-color:var(--k-glow);background:var(--k-sel)}
 .kcard:focus-visible{outline:2px solid var(--k-glow);outline-offset:1px}
 .kcard .k-top{display:flex;align-items:flex-start;justify-content:space-between;height:22px}
 .kcard .k-img{display:inline-flex;width:22px;height:22px;color:var(--k-hi)}
 .kcard .k-img svg{width:22px;height:22px}
-.kcard .k-own{min-width:18px;height:18px;margin-left:auto;box-sizing:border-box;padding:0 4px;font-size:12px;line-height:16px;text-align:center;color:var(--k-hi);border:1px solid var(--k-line);background:var(--k-pill)}
-.kcard .k-name{display:block;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:clip;color:var(--k-tx)}
-.kcard .k-q{margin-left:4px;font-size:12px;line-height:16px;font-weight:700;color:var(--k-dim)}
+.kcard .k-own{min-width:18px;height:18px;margin-left:auto;box-sizing:border-box;padding:0 4px;font-size:13px;line-height:16px;text-align:center;color:var(--k-hi);border:1px solid var(--k-line);background:var(--k-pill)}
+.kcard .k-name{display:block;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:clip;color:var(--k-tx)}
+.kcard .k-q{margin-left:4px;font-size:13px;line-height:16px;font-weight:700;color:var(--k-dim)}
 .kcard .k-price{display:flex;align-items:center;justify-content:flex-end;gap:2px;font-size:15px;line-height:1.2;font-weight:700;color:var(--k-hi);white-space:nowrap}
 .kcard .k-price b{font-weight:700}
 .kcard .k-price svg{width:14px;height:14px;flex:none;color:var(--k-dim)}
-.kcard .k-sub{display:block;font-size:12px;line-height:13px;white-space:nowrap;overflow:hidden;color:var(--k-dim)}
+.kcard .k-sub{display:block;font-size:13px;line-height:13px;white-space:nowrap;overflow:hidden;color:var(--k-dim)}
 
 /* Zustaende (Reihenfolge der Pruefung: max/gesperrt > zu teuer > leistbar; gewaehlt vom Aufrufer) */
 .kcard.k-short{opacity:.55}
 .kcard.k-short .k-price{color:var(--k-bad);box-shadow:inset 0 0 0 1px var(--k-bad)}
 .kcard.k-short .k-sub{color:var(--k-bad)}
-.kcard .k-sub.k-sub-lock{color:var(--k-bad);font-size:11px;letter-spacing:-.03em}
+.kcard .k-sub.k-sub-lock{color:var(--k-bad);font-size:12px;letter-spacing:-.03em}
 .kcard.k-locked{opacity:.4}
 .kcard.k-locked .k-lockp,.kcard.k-max .k-maxp{justify-content:flex-end;color:var(--k-dim)}
 .kcard.k-max .k-maxp{color:var(--k-ok)}
@@ -41,18 +41,18 @@
 .k-bar b{display:flex;gap:1px;font-weight:400}
 .k-bar b i{display:block;width:4px;height:7px;background:hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49% / .16)}
 .k-bar b i.on{background:var(--k-tx)}
-.k-bar b.n{font-size:12px;line-height:12px;font-variant-numeric:tabular-nums;color:var(--k-tx);display:block}
-.k-bar .k-fix{font-style:normal;font-size:12px;line-height:12px;color:var(--k-dim)}
+.k-bar b.n{font-size:13px;line-height:12px;font-variant-numeric:tabular-nums;color:var(--k-tx);display:block}
+.k-bar .k-fix{font-style:normal;font-size:13px;line-height:12px;color:var(--k-dim)}
 
 /* ---- Mengen-Wahl ---- */
 .k-qty{display:inline-flex;align-items:center;gap:3px}
-.k-qty .k-lbl{font-size:12px;color:var(--k-dim);margin-right:2px;text-transform:uppercase;letter-spacing:.08em}
+.k-qty .k-lbl{font-size:13px;color:var(--k-dim);margin-right:2px;text-transform:uppercase;letter-spacing:.08em}
 .kq{min-width:30px;height:26px;padding:0 6px;font-size:13px;font-weight:700;color:var(--k-tx);background:none;border:1px solid var(--k-line-dim);border-radius:0;cursor:pointer;transition:border-color .1s,background-color .1s}
 .kq:hover{border-color:var(--k-glow);color:var(--k-glow)}
 .kq.on{color:var(--k-glow);border-color:var(--k-line);background:var(--k-sel)}
 
 /* ---- Chip (Hof/Lager/Parkplatz, Sammelbefehle) ---- */
-.kchip{display:inline-flex;align-items:center;gap:4px;min-height:26px;min-width:26px;padding:0 6px;box-sizing:border-box;font-size:12px;font-weight:700;color:var(--k-tx);background:none;border:1px solid var(--k-line-dim);border-radius:0;cursor:pointer;white-space:nowrap;transition:border-color .1s,background-color .1s}
+.kchip{display:inline-flex;align-items:center;gap:4px;min-height:28px;min-width:26px;padding:0 6px;box-sizing:border-box;font-size:13px;font-weight:700;color:var(--k-tx);background:none;border:1px solid var(--k-line-dim);border-radius:0;cursor:pointer;white-space:nowrap;transition:border-color .1s,background-color .1s}
 .kchip svg{width:16px;height:16px;flex:none}
 .kchip b{color:var(--k-hi);font-weight:700}
 .kchip:hover:not(:disabled){border-color:var(--k-glow);background:var(--k-sel)}
@@ -64,5 +64,5 @@
 .kchip.k-mini{padding:0 4px}
 
 /* ---- Abschnittskopf ---- */
-.k-head{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:14px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--k-dim)}
+.k-head{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:14px;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--k-dim)}
 .k-head b{color:var(--k-hi);letter-spacing:.04em;text-transform:none}
