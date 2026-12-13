@@ -7,6 +7,7 @@ import{current as COL,loadColors,barColor,ui as uiCol}from'./colors.js';
 import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
 import{UNITS,WEAPONS,DT,ART_FA,STRIKE}from'./sim.js';
+import{createCardModel}from'./card-model.js';
 import{RT,fortCheck,standing,rtApply,rtPreview,fortZone,tickIn,rate,oilDemand,oilRate,sitePos,clampSpawnY}from'./rt.js';
 import{cardTip,buildTip}from'./card-tip.js';
 import{cmdParse}from'./cmd.js';
@@ -109,9 +110,9 @@ const YP=document.createElement('div');YP.id='yardwin';YP.hidden=true;($('hud')|
 function renderYard(){const c=fctx(),show=!!YW&&S.ph==='bat'&&SEAT!==null&&(YW==='oil'?c.oilLv>0:c[YW]);YP.hidden=!show;if(!show){YP.dataset.h='';YP.innerHTML='';return}
 const h=yardWindow(c,YW);if(YP.dataset.h!==h){morph(YP,h);YP.dataset.h=h}}
 // hologram pop over a hovered card of the unit and fortification bars (damage per shot, health, interval, targets)
-const TIP=document.createElement('div');TIP.id='cardtip';TIP.hidden=true;($('hud')||document.body).appendChild(TIP);let TIPK=null;
-function tipShow(el){const bk=el.dataset.build,key=bk||el.dataset.card,h=bk?buildTip(bk,LANG,fctx()):cardTip(key,LANG);if(!h)return tipHide();if(TIPK!==h){TIP.innerHTML=h;TIPK=h}TIP.hidden=false;const r=el.getBoundingClientRect(),w=TIP.offsetWidth,hh=TIP.offsetHeight;TIP.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';TIP.style.top=Math.max(8,r.top-hh-10)+'px'}
-function tipHide(){TIP.hidden=true;TIPK=null}
+const TIP=document.createElement('div');TIP.id='cardtip';TIP.hidden=true;($('hud')||document.body).appendChild(TIP);let TIPK=null;const CM=createCardModel();
+function tipShow(el){const bk=el.dataset.build,key=bk||el.dataset.card,h=bk?buildTip(bk,LANG,fctx()):cardTip(key,LANG);if(!h)return tipHide();if(TIPK!==h){TIP.innerHTML=h;TIPK=h;if(!bk&&CM.show(key))TIP.prepend(CM.canvas);else CM.hide()}TIP.hidden=false;const r=el.getBoundingClientRect(),w=TIP.offsetWidth,hh=TIP.offsetHeight;TIP.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';TIP.style.top=Math.max(8,r.top-hh-10)+'px'}
+function tipHide(){TIP.hidden=true;TIPK=null;CM.hide()}
 for(const bar of[HB,FB,YB]){bar.addEventListener('mouseover',e=>{const c=e.target.closest('[data-card],[data-build]');c?tipShow(c):tipHide()});bar.addEventListener('mouseleave',tipHide)}
 const DC=document.createElement('div');DC.id='wq7';DC.hidden=true;DC.innerHTML='<button type="button" class="c-x" aria-label="×">×</button><div class="c-out"></div><input type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="">';($('hud')||document.body).appendChild(DC);
 const DCO=DC.querySelector('.c-out'),DCI=DC.querySelector('input');
