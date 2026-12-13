@@ -3,7 +3,7 @@
 // Math.sin/cos/atan2/hypot may differ between JavaScript engines.
 
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
-export const H = 1688; // 25 % longer front line than 1350
+export const H = 3376; // front line (twice as wide as before)
 export const DT = 1 / 60;
 export const MAX_SECONDS = 90; // longer ways need longer battles
 export const Q = 1.15;
@@ -507,16 +507,16 @@ export const SPACING = 22;
 /** Pushes units apart: ground units among each other, in the real-time match aircraft among each other as well. */
 function separate(b) {
   const alive = b.units.filter((u) => !u.dead && u.hp > 0 && !u.home);
-  spread(alive.filter((u) => !UNITS[u.t].air), b.rt ? SPACING : 0);
-  if (b.rt) spread(alive.filter((u) => UNITS[u.t].air), SPACING);
+  spread(alive.filter((u) => !UNITS[u.t].air), b.rt ? SPACING : 0, b.rt ? 2 : 1); // bodies are drawn twice as big in the real-time game
+  if (b.rt) spread(alive.filter((u) => UNITS[u.t].air), SPACING, 2);
 }
 
-function spread(g, gap) {
+function spread(g, gap, k = 1) {
   for (let i = 0; i < g.length; i++)
     for (let j = i + 1; j < g.length; j++) {
       const a = g[i];
       const c = g[j];
-      const m = UNITS[a.t].rad + UNITS[c.t].rad + gap;
+      const m = (UNITS[a.t].rad + UNITS[c.t].rad) * k + gap;
       let dx = c.x - a.x;
       const dy = c.y - a.y;
       if (!dx && !dy) dx = 0.01; // two on one spot: give them a direction to part in
