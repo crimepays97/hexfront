@@ -27,6 +27,10 @@
 #uni b{font-weight:700}
 #uni .me{color:var(--tx-own,#5aa9ff)}
 #uni .foe{color:var(--tx-foe,#ff6f66)}
+#res{display:flex;gap:14px;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 87.45%)}
+#res[hidden]{display:none}
+#res.dry #resOil{color:#ff8f88}
+#console.flat #res{order:5;flex:none;font-size:13px;gap:8px}
 #tick{display:flex;flex-direction:column;gap:4px;min-width:0}
 #tickT{min-width:0;overflow:hidden;text-overflow:ellipsis;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 87.45%)}
 #tickBar{height:8px;background:rgba(255,255,255,.1);border-radius:1px;overflow:hidden}

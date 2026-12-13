@@ -18,8 +18,15 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Befestigungen** (Artillerie, MG-Nest, PaK): zweites Menü rechts (`fortbar.js`), Karte anklicken, dann auf die eigene Hälfte klicken; höchstens 5, sofort gesetzt.
 - **Feld:** 7200 × 1688 (dreimal so lang wie früher, gleiche Breite). Einheiten laufen von selbst zum Gegner und kämpfen unterwegs.
 - **Geld:** stetig, 25.000/s, +10 % für den, der die Mitte hält (mehr eigene Einheiten auf der Gegnerhälfte als umgekehrt).
-- **Sieg:** die erste Einheit im Zielstreifen des Gegners (`RT.zone`) gewinnt sofort.
+- **Sieg:** die erste **Bodeneinheit** im Zielstreifen des Gegners (`RT.zone`) gewinnt sofort. Lufteinheiten dürfen nicht hinein: sie patrouillieren davor, bis ein Gegner in Reichweite ist.
 - Alle Zahlen stehen in `public/rt.js` (`RT`), die Annahmen A8/A9 im Plan sind noch nicht ausbalanciert.
+
+## Öl, Hof und Spawn-Pfeil (seit 13.12.2026, Zahlen in `public/rt.js`)
+
+- **Ressourcen:** Geld, Öl (Start 200), Mikrochips (Anzeige, noch ohne Funktion). Kampfpanzer 1, Hubschrauber 1,5, Flugabwehr und Minigun-Panzer 0,6 Öl/s (`fuel` in `sim.js`), ab dem Erscheinen bis zur Zerstörung.
+- **Ohne Öl** (Lager leer und Verbrauch über Förderung) stehen Fahrzeuge, kämpfen aber weiter; Hubschrauber stürzen ab.
+- **Hof** hinter der Kaserne, feste Bauplätze: Ölbohrturm 300.000 (4 Öl/s), Ausbauten 200.000 / 350.000 / 500.000 (7 / 11 / 16 Öl/s), Chipfabrik 400.000. Öl verkaufen: 500 je Einheit. Bedienung in `yard.js`.
+- **Spawn-Pfeil:** am eigenen Ende ziehen; Aktion `spawn {y}`, die Kaserne ist so breit wie das Feld.
 
 ## Aufbau in vier Sätzen
 

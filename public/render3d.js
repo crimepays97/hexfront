@@ -105,9 +105,6 @@ function paintGround(ctx, bg, ME) {
     const ln = (a, b) => { const p = w(a[0], a[1]), q = w(b[0], b[1]); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); };
     ctx.fillStyle = 'rgba(60,150,190,.22)'; path([[22, -HL], [22, HL], [-BACK, HL], [-BACK, -HL]]); ctx.fill();
     ctx.fillStyle = 'rgba(60,150,190,.16)'; path([[22, -14], [130, -14], [130, 14], [22, 14]]); ctx.fill();
-    const pad = [[-47, 212], [-47, 258], [-93, 258], [-93, 212]];
-    ctx.fillStyle = '#9fb2be'; path(pad); ctx.fill(); ctx.strokeStyle = '#3fb8e0'; ctx.lineWidth = 1.5; path(pad); ctx.stroke();
-    ctx.strokeStyle = '#2a8fb8'; ctx.lineWidth = 2.2; ln([-60, 227], [-80, 227]); ln([-60, 243], [-80, 243]); ln([-70, 227], [-70, 243]);
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
@@ -289,17 +286,25 @@ export function createRenderer(cv) {
   // ----- the two bases and ruins -----
   let basesG = null, baseSpins = [];
   let seat = 0, homeYaw = 0;
-  let factories = [0, 0];
-  let ecos = [false, false];
-  function setBuildings() {} // real-time match: only the barracks stands at each end (no factory, no economy building); kept for the old call
+  let oil = [0, 0];
+  let chip = [false, false];
+  // yard buildings of both teams; rebuilt only when something was built or upgraded
+  function setBuildings(o, c) {
+    if (o[0] === oil[0] && o[1] === oil[1] && c[0] === chip[0] && c[1] === chip[1]) return;
+    oil = [...o]; chip = [...c];
+    rebuildBases();
+  }
   function setSeat(me) {
     seat = me; homeYaw = me ? Math.PI : 0; // the standard view looks from the own side
-    if (basesG) ZG.remove(basesG);
-    const b = buildBases(me, factories, ecos);
-    basesG = b.root; baseSpins = b.spins;
-    ZG.add(basesG);
+    rebuildBases();
     paintGround(gctx, bgInfo.canvas, me);
     gtex.needsUpdate = true;
+  }
+  function rebuildBases() {
+    if (basesG) { ZG.remove(basesG); basesG.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
+    const b = buildBases(seat, oil, chip);
+    basesG = b.root; baseSpins = b.spins;
+    ZG.add(basesG);
   }
   const t0 = performance.now(); setSeat(0); window.__hfGroundMs = performance.now() - t0; window.__hfGroundPx = [TW, TH];
   let cver = 0; // bumps when a team colour changes: units and the placement ghost are rebuilt in the new colour
@@ -564,7 +569,7 @@ export function createRenderer(cv) {
       if (Math.abs(k - 1) < 0.0005) break;
       d *= k;
     }
-    const h = y1 - y0, cyT = flat ? (top + bot) / 2 : Math.min(0.2, top - h / 2);
+    const h = y1 - y0, cyT = flat ? (top + bot) / 2 : Math.min(0.52, top - h / 2); // high up: the console must not cover the own yard and the spawn arrow
     def.D = d; def.pitch = pitch; def.shift = cyT - (y0 + y1) / 2;
     camera.setViewOffset(vw, vh, 0, (def.shift * vh) / 2, vw, vh); // shifts the whole picture up (positive) without turning the camera: orbit stays around the middle of the field
   }

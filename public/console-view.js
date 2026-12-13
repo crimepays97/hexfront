@@ -3,11 +3,11 @@
 // rt = { lang, screen: gate|lobby|play|over|spect, seat, me, names[2], online[2], money, rate, bonus, foeBonus, tickIn, tickSecs,
 //        countdown, alive[2], won, winner, mute, inviteUrl, flat }
 export const TEXT = {
-  de: { money: 'GELD', income: 'EINNAHMEN/S.', bonus: '+10 %', units: 'Einheiten', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'Du', foe: 'Gegner',
+  de: { money: 'GELD', income: 'EINNAHMEN/S.', bonus: '+10 %', units: 'Einheiten', oil: 'Öl', chips: 'Chips', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'Du', foe: 'Gegner',
     lobby: 'wartet auf Mitspieler', spect: 'Zuschauer', won: 'du hast gewonnen', lost: 'du hast verloren', over: 'Spiel vorbei', online: 'online', offline: 'offline',
     bonusTip: 'hält die Mitte: +10 % Einkommen', incomeAria: 'Einnahmen pro Sekunde', moneyAria: 'Geld',
     ovWon: 'SIEG', ovLost: 'NIEDERLAGE', ovOver: 'SPIEL VORBEI', ovVs: (n) => `gegen ${n}`, again: 'Nochmal spielen', menu: 'Hauptmenü' },
-  en: { money: 'CASH', income: 'INCOME/S.', bonus: '+10 %', units: 'Units', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'You', foe: 'Enemy',
+  en: { money: 'CASH', income: 'INCOME/S.', bonus: '+10 %', units: 'Units', oil: 'Oil', chips: 'Chips', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'You', foe: 'Enemy',
     lobby: 'waiting for opponent', spect: 'Spectating', won: 'you won', lost: 'you lost', over: 'Game over', online: 'online', offline: 'offline',
     bonusTip: 'holds the middle: +10 % income', incomeAria: 'Income per second', moneyAria: 'Cash',
     ovWon: 'VICTORY', ovLost: 'DEFEAT', ovOver: 'GAME OVER', ovVs: (n) => `vs ${n}`, again: 'Play again', menu: 'Main menu' },
@@ -35,6 +35,14 @@ export function playerRows(rt) {
 export function unitsModel(rt) {
   const me = rt.me === 1 ? 1 : 0, a = rt.alive || [0, 0];
   return { label: txt(rt.lang).units, me: num(a[me]), foe: num(a[1 - me]) };
+}
+
+/** Oil (stock and balance per second) and microchips; null for spectators. */
+export function resourceModel(rt) {
+  if (rt.seat === null || rt.seat === undefined || rt.screen === 'lobby') return null;
+  const t = txt(rt.lang), balance = Math.round((num(rt.oilIn) - num(rt.oilOut)) * 10) / 10;
+  const b = balance ? ` (${balance > 0 ? '+' : '−'}${Math.abs(balance).toLocaleString(rt.lang === 'en' ? 'en' : 'de')}/s)` : '';
+  return { oil: `${t.oil} ${Math.floor(num(rt.oil))}${b}`, chips: `${t.chips} 0`, dry: !!rt.dry };
 }
 
 /** Income box: integer per second and whether the +10 % sign shows. Spectators have no money, so no rate either (null). */

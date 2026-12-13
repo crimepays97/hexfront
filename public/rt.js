@@ -6,7 +6,8 @@ import { cardPrice, FORT_CARDS, UNIT_CARDS } from "./rt-cards.js";
 export const RT = {
   w: 7200, // three times the old length (2400), same width
   h: H,
-  zone: 240, // the enemy's end strip: the first unit to enter it wins
+  zone: 240, // the enemy's end strip: the first ground unit to enter it wins
+  airGap: 40, // aircraft patrol this far in front of that strip
   inset: 120, // distance of a barracks from its end of the field
   tickSecs: 20,
   ticks: Math.round(20 / DT),
@@ -17,7 +18,27 @@ export const RT = {
   maxUnits: 80, // alive mobile units plus queued ones per team (keeps the simulation within its CPU budget)
   rowSize: 7, // soldiers and machines leave the barracks in rows of this many
   fortMargin: 200, // fixed emplacements keep this far away from the middle line and from the ends
+  // oil: motorized units burn UNITS[t].fuel per second from spawn until they are destroyed
+  oilStart: 200,
+  oilRate: [0, 4, 7, 11, 16], // oil per second by level of the oil tower (0 = none built)
+  oilCost: [300_000, 200_000, 350_000, 500_000], // build, then the three upgrades
+  oilPrice: 500, // money for one oil sold
+  chipCost: 400_000, // chip factory (what it does comes later)
+  sellLot: 100,
 };
+
+/** The fixed building sites in the yard behind the barracks: `back` behind the own end line, `side` seen from the own end. */
+export const YARD = { oil: { back: 560, side: -470 }, chip: { back: 560, side: 470 } };
+/** Field position of a building site of a team. */
+export const sitePos = (team, key) => ({ x: team === 0 ? -YARD[key].back : RT.w + YARD[key].back, y: RT.h / 2 + (team === 0 ? 1 : -1) * YARD[key].side });
+/** Where a wave can be centred (the whole row stays on the field). */
+export const clampSpawnY = (y) => Math.max(110, Math.min(RT.h - 110, y));
+
+export const oilRate = (b, team) => RT.oilRate[b.oilLv[team]];
+/** Oil per second the living motorized units of a team burn. */
+export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (u.team === team && !u.dead && !u.empty ? (UNITS[u.t].fuel ?? 0) : 0), 0);
+/** Price of the next level of the oil tower, or null at the highest one. */
+export const oilNext = (b, team) => RT.oilCost[b.oilLv[team]] ?? null;
 
 /** What a unit card spawns. */
 export const spawnOf = (key) => (key === "ak" || key === "pzf" || key === "sg" ? { t: "sol", w: key } : { t: key });
@@ -27,10 +48,16 @@ export function createRt(seed) {
   b.rt = true;
   b.over = false; // createBattle ended an empty old-style battle at once
   b.w = RT.w;
+  b.airLine = RT.zone + RT.airGap; // aircraft stay this far away from the enemy end
   b.nid = 1;
   b.money = [RT.start, RT.start];
   b.queue = [{}, {}];
   b.bonusOf = [false, false];
+  b.oil = [RT.oilStart, RT.oilStart];
+  b.oilLv = [0, 0];
+  b.chip = [false, false];
+  b.dry = [false, false];
+  b.spawnY = [RT.h / 2, RT.h / 2];
   b.winner = null;
   b.log = [];
   b.li = 0;
@@ -89,7 +116,47 @@ export function rtApply(b, team, a) {
     b.units.push(simUnit(b, { id: b.nid++, t: a.key, team, x: a.x, y: a.y }, b.rng() * 0.5));
     return null;
   }
+  if (a?.type === "build") {
+    if (a.key !== "oil" && a.key !== "chip") return "bad";
+    if (a.key === "oil" ? b.oilLv[team] > 0 : b.chip[team]) return "built";
+    const price = a.key === "oil" ? RT.oilCost[0] : RT.chipCost;
+    if (b.money[team] < price) return "money";
+    b.money[team] -= price;
+    if (a.key === "oil") b.oilLv[team] = 1;
+    else b.chip[team] = true;
+    return null;
+  }
+  if (a?.type === "upgrade") {
+    if (!b.oilLv[team]) return "bad";
+    const price = oilNext(b, team);
+    if (price === null) return "built";
+    if (b.money[team] < price) return "money";
+    b.money[team] -= price;
+    b.oilLv[team]++;
+    return null;
+  }
+  if (a?.type === "sell") {
+    const n = Math.min(Math.floor(b.oil[team]), a.n);
+    if (!(n >= 1)) return "oil";
+    b.oil[team] -= n;
+    b.money[team] += n * RT.oilPrice;
+    return null;
+  }
+  if (a?.type === "spawn") {
+    if (!Number.isFinite(a.y)) return "bad";
+    b.spawnY[team] = clampSpawnY(a.y);
+    return null;
+  }
   return "bad";
+}
+
+/** Burns oil for one tick. With an empty storage and more demand than production the team is dry: aircraft crash. */
+function burnOil(b, team) {
+  const need = oilDemand(b, team);
+  const have = b.oil[team] + (oilRate(b, team) - need) * DT;
+  b.oil[team] = Math.max(0, have);
+  b.dry[team] = have <= 0 && need > oilRate(b, team);
+  if (b.dry[team]) for (const u of b.units) if (u.team === team && !u.dead && UNITS[u.t].air && UNITS[u.t].fuel) u.hp = 0;
 }
 
 /** Spawns what is queued at the barracks of a team (order of the cards, so it is the same everywhere) and empties the queue. */
@@ -101,7 +168,7 @@ function spawnQueue(b, team, ev) {
       const col = j % RT.rowSize;
       const fwd = team === 0 ? 1 : -1;
       const x = (team === 0 ? RT.inset : RT.w - RT.inset) - fwd * row * 26;
-      const y = RT.h / 2 + (col - (RT.rowSize - 1) / 2) * 30;
+      const y = b.spawnY[team] + (col - (RT.rowSize - 1) / 2) * 30;
       const u = simUnit(b, { id: b.nid++, ...spawnOf(key), team, x, y }, b.rng() * 0.5);
       b.units.push(u);
       ev.push({ k: "spawn", u });
@@ -123,6 +190,7 @@ export const rate = (b, team) => RT.income * (b.bonusOf[team] ? 1 + RT.bonus : 1
 /** One simulation tick (1/60 s): the sim, income, the 20-second spawn, the middle bonus and the win check. */
 export function rtStep(b, ev = []) {
   if (b.over) return;
+  for (const team of [0, 1]) burnOil(b, team);
   stepBattle(b, ev);
   for (const team of [0, 1]) b.money[team] += rate(b, team) * DT;
   if (b.tick % 15 === 0) {
@@ -133,7 +201,7 @@ export function rtStep(b, ev = []) {
   // the first unit inside the enemy end strip wins; with both in the same tick the deeper one
   const depth = [0, 0];
   for (const u of b.units) {
-    if (!mobile(u)) continue;
+    if (!mobile(u) || UNITS[u.t].air) continue;
     const d = u.team === 0 ? u.x - (RT.w - RT.zone) : RT.zone - u.x;
     if (d > depth[u.team]) depth[u.team] = d;
   }
@@ -165,13 +233,25 @@ export const LEAD = 30;
 export function rtValid(a) {
   if (a?.type === "queue") return UNIT_CARDS.includes(a.key) && (a.d === 1 || a.d === -1) && (a.n === undefined || (Number.isInteger(a.n) && a.n >= 1 && a.n <= RT.maxUnits));
   if (a?.type === "fort") return FORT_CARDS.includes(a.key) && Number.isFinite(a.x) && Number.isFinite(a.y);
+  if (a?.type === "build") return a.key === "oil" || a.key === "chip";
+  if (a?.type === "upgrade") return true;
+  if (a?.type === "sell") return Number.isInteger(a.n) && a.n >= 1 && a.n <= 1_000_000;
+  if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   return false;
 }
 
 /** A log entry for an action, to be applied at `tick` (the server stamps it with its clock + LEAD); null if the action is malformed. */
 export function rtEntry(tick, team, a) {
   if (!rtValid(a) || (team !== 0 && team !== 1)) return null;
-  return { tick, team, a: a.type === "fort" ? { type: "fort", key: a.key, x: Math.round(a.x), y: Math.round(a.y) } : { type: "queue", key: a.key, d: a.d, ...(a.n > 1 ? { n: a.n } : {}) } };
+  const clean = {
+    fort: () => ({ type: "fort", key: a.key, x: Math.round(a.x), y: Math.round(a.y) }),
+    queue: () => ({ type: "queue", key: a.key, d: a.d, ...(a.n > 1 ? { n: a.n } : {}) }),
+    build: () => ({ type: "build", key: a.key }),
+    upgrade: () => ({ type: "upgrade" }),
+    sell: () => ({ type: "sell", n: a.n }),
+    spawn: () => ({ type: "spawn", y: Math.round(a.y) }),
+  }[a.type];
+  return { tick, team, a: clean() };
 }
 
 /** Logs an action for tick + lead on this match (used by the browser that plays the bot and by tests). */
