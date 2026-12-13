@@ -10,6 +10,7 @@ const LANGS = (process.env.LANGS ?? "de,en").split(",");
 const FILLS = (process.env.FILLS ?? "leer,voll").split(",");
 const SHOTS = process.env.SHOTS === "1";
 const MIN_FONT = 10, MIN_BTN = 22;
+const INJECT = (process.env.INJECT || "").split(",").filter(Boolean); // e.g. INJECT=kaufen,ausruesten: draw the new tab modules with an invented stock (plan K11/K12)
 
 // runs inside the page: returns the list of findings for the current screen
 function measure([minFont, minBtn]) {
@@ -85,6 +86,29 @@ for (const [w, h] of SIZES) for (const lang of LANGS) for (const fill of FILLS) 
     const f = await p.evaluate(measure, [MIN_FONT, MIN_BTN]);
     rows.push({ w, h, lang, fill, name, f });
     if (SHOTS) await p.screenshot({ path: `${OUT}/lc-${w}x${h}-${lang}-${fill}-${name}.png` });
+  }
+  if (INJECT) { // plan K11/K12: draw the new modules with an invented stock into #shop (they are not wired yet or must be tested with more than the bot game has)
+    const U = (id) => ({ id, t: "sol", at: "base" });
+    const mk = (t, id, crew = 0) => [{ id, t, at: "base", hp: 1 }, ...Array.from({ length: crew }, (_, i) => ({ id: id * 100 + i, t: "sol", at: "crew", veh: id }))];
+    const ALLV = ["kol", "mor", "dro", "flak", "mini", "mg", "pak"];
+    const states = {
+      "kaufen": ["/tab-buy.js", "buyTab", {}],
+      "kaufen-x10": ["/tab-buy.js", "buyTab", { qty: 10, sup: 30000 }],
+      "kaufen-ohne-rekrut": ["/tab-buy.js", "buyTab", { sup: 5000000 }],
+      "kaufen-voll": ["/tab-buy.js", "buyTab", { sup: 5000000, base: ALLV.flatMap((t, i) => mk(t, 900 + i, 3)), stock: { ak: 12, pzf: 12, sg: 12 }, strike: {} }],
+      "kaufen-ziel": ["/tab-buy.js", "buyTab", { sup: 5000000, strike: { x: 1500, y: 500 } }],
+    };
+    for (const [name, [mod, fn, extra]] of Object.entries(states)) {
+      if (!INJECT.includes(name.split("-")[0])) continue;
+      const ok = await p.evaluate(async ([mod, fn, extra, lang]) => {
+        const m = await import(mod), base = await import("/base.js");
+        const html = m[fn]({ L: base.TEXT[lang], lang, dep: true, sel: null, field: [], base: [], stock: {}, sup: 1000000, qty: 1, ...extra });
+        const sh = document.getElementById("shop"); sh.className = "open"; sh.innerHTML = html; sh.dataset.html = html; return true;
+      }, [mod, fn, extra, lang]).catch((e) => String(e));
+      await p.waitForTimeout(200);
+      rows.push({ w, h, lang, fill, name, f: ok === true ? await p.evaluate(measure, [MIN_FONT, MIN_BTN]) : [["EINSPRITZEN FEHLGESCHLAGEN", String(ok).slice(0, 120)]] });
+      if (SHOTS) await p.screenshot({ path: `${OUT}/lc-${w}x${h}-${lang}-${fill}-${name}.png` });
+    }
   }
   if (fill === "voll") { // placing and battle once per size and language
     await openTab("bBld"); await p.locator("#shop [data-s]").first().click(); await p.waitForTimeout(300); // placing: first deploy button of the DEPLOY side (plan K10, point 3)
