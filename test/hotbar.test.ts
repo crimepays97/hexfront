@@ -121,7 +121,7 @@ describe("card tip", () => {
     expect(cardTip("flak", "de")).toContain("nur Luftziele");
     expect(cardTip("mg", "en")).toContain("ground units only");
     expect(cardTip("pak", "en")).toContain("ground and air");
-    expect(cardTip("dro", "de")).toContain("Rakete");
+    expect(cardTip("dro", "de")).not.toContain("Rakete");
     expect(cardTip("nope", "de")).toBe("");
   });
 });

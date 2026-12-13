@@ -8,7 +8,7 @@ const sol = (id: number, team: number, x: number, y: number): SimInput => ({ id,
 
 describe("battle: abandoned machines and air strikes", () => {
   it("lets the side that holds the field destroy abandoned machines", () => {
-    const ros = [[sol(1, 0, 900, 800), sol(2, 0, 900, 860), sol(3, 0, 900, 920)], [{ id: 10, t: "mor", team: 1, x: 1300, y: 860, empty: true }]];
+    const ros = [[sol(1, 0, 900, 800), sol(2, 0, 900, 860), sol(3, 0, 900, 920)], [{ id: 10, t: "mor", team: 1, x: 1300, y: 860, empty: true, hp: 0.4 }]];
     const b = runBattle(createBattle(ros, lv, 1));
     expect(b.t).toBeLessThan(CLEANUP_SECONDS + 1);
     expect(outcome(b)[1]).toEqual([]);
@@ -118,20 +118,19 @@ describe("battle: targeting and weapon bonuses", () => {
     }
   });
 
-  it("gives the tank 50 % more damage against emplacements", () => {
+  it("deals the same damage to every target", () => {
     const first = (shooter: SimInput, t: string, x: number) => {
       const b = createBattle([[shooter], [{ id: 2, t, team: 1, x, y: 800 }]], lv, 1);
       const full = hpOf(b, 2);
       for (let i = 0; i < 600 && hpOf(b, 2) === full; i++) stepBattle(b, []);
       return full - hpOf(b, 2);
     };
-    expect(first({ id: 1, t: "kol", team: 0, x: 700, y: 800 }, "pak", 1100)).toBeCloseTo(90); // 60 x 1.5
-    expect(first({ id: 1, t: "kol", team: 0, x: 700, y: 800 }, "flak", 1100)).toBeCloseTo(60);
+    for (const t of ["pak", "flak", "mg"]) expect(first({ id: 1, t: "kol", team: 0, x: 700, y: 800 }, t, 1100)).toBeCloseTo(300);
   });
 });
 
 describe("flamethrower", () => {
-  it("burns the target and the soldiers around it every 0.1 s, but not armor much", () => {
+  it("burns the target and the units around it every 0.1 s, armor like anyone else", () => {
     const b = createBattle([[{ id: 1, t: "sol", w: "flame", team: 0, x: 700, y: 800 }], [{ id: 2, t: "sol", w: "ak", team: 1, x: 800, y: 800 }, { id: 3, t: "sol", w: "ak", team: 1, x: 840, y: 800 }]], lv, 1);
     for (let i = 0; i < 120 && b.units[1].hp === b.units[1].mh; i++) stepBattle(b, []);
     expect(b.units[0].mh).toBe(150);
@@ -140,6 +139,6 @@ describe("flamethrower", () => {
     const c = createBattle([[{ id: 1, t: "sol", w: "flame", team: 0, x: 700, y: 800 }], [{ id: 2, t: "kol", team: 1, x: 800, y: 800 }]], lv, 1);
     (c.units[1] as unknown as { cd: number }).cd = 60; // a tank shell would kill him outright
     for (let i = 0; i < 120 && c.units[1].hp === c.units[1].mh; i++) stepBattle(c, []);
-    expect(c.units[1].mh - c.units[1].hp).toBeCloseTo(0.9);
+    expect(c.units[1].mh - c.units[1].hp).toBeCloseTo(6);
   });
 });

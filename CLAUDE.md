@@ -23,18 +23,22 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Flammsoldat (seit 13.12.2026, `WEAPONS.flame`)
 
-- Karte 120.000, 150 HP, Reichweite 120. Alle 0,1 s 6 Schaden aufs Ziel und 50 % davon auf gegnerische Soldaten im Umkreis 60. Schwach gegen Panzerung (15 %) und Stellungen (40 %), trifft keine Lufteinheiten.
+- Karte 120.000, 150 HP, Reichweite 120. Alle 0,1 s 6 Schaden aufs Ziel und 50 % davon auf gegnerische Bodeneinheiten im Umkreis 60. Trifft keine Lufteinheiten.
 
 ## Scharfschütze (seit 13.12.2026, `WEAPONS.snp`)
 
-- Karte 120.000, 80 HP, Reichweite 480, ein Schuss (150 Schaden) alle 5,5 s. Leichte Panzerung 70 %, schwere 5 %, trifft keine Lufteinheiten. Tarnkappe und langes Gewehr mit Zielfernrohr.
+- Karte 120.000, 80 HP, Reichweite 480, ein Schuss (150 Schaden) alle 5,5 s. Trifft keine Lufteinheiten. Tarnkappe und langes Gewehr mit Zielfernrohr.
 
 ## Infanterie-Spezialwaffen (seit 13.12.2026, `WEAPONS`)
 
-- Sturmgewehr: 30.000, Reichweite 350, Tempo 65. Stinger (`pzf`): nur Luftziele, alle 5 s. Granatwerfer (`gl`): nur Boden, Reichweite 600, Flächenschaden, 130.000. Javelin (`jav`): nur Fahrzeuge und Stellungen, Reichweite 900, alle 20 s eine Rakete, ein Treffer zerstört, 200.000.
+- Sturmgewehr: 30.000, Reichweite 350, Tempo 65. Stinger (`pzf`): nur Luftziele, alle 5 s. Granatwerfer (`gl`): nur Boden, Reichweite 600, Flächenschaden, 130.000. Javelin (`jav`): nur Fahrzeuge und Stellungen, Reichweite 900, alle 20 s eine Rakete, 1500 Schaden (ein Treffer zerstört jedes Ziel, das sie anvisieren kann), 200.000.
 - Reichweiten: Artillerie 1250 (alle 5,33 s), Hubschrauber 650, Flugabwehr 700.
 
 - Gangster (`uzi`): 15.000, 60 HP, 4 Schaden alle 0,2 s, Reichweite 200, Tempo 105, nur Boden.
+
+## Ein Schadenssystem (seit 13.12.2026)
+
+- Jede Einheit hat **einen** Schadenswert und **eine** HP-Zahl (`sim.js`). Keine Faktoren gegen gepanzerte, ungepanzerte oder befestigte Ziele, kein Sofort-Kill. Nicht wieder einführen. Was bleibt: wen eine Waffe anvisieren kann (nur Luft / nur Boden / nur Fahrzeuge) und Flächenschaden, der mit dem Abstand sinkt.
 
 ## Bauzone, Luftschlag, kein Limit (seit 13.12.2026)
 
@@ -73,7 +77,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 ## Zielwahl im Kampf (seit 13.12.2026)
 
 - Jede Einheit greift den nächsten Gegner an und bleibt an dem ersten, der in Reichweite kommt, bis er ausgeschaltet ist (`target` in `sim.js`). Keine automatische Konter-Wahl, das ist Absicht: Der Spieler soll gut aufstellen. Läuft das Ziel aus der Reichweite, wechselt sie nur, wenn ein anderer Gegner in Reichweite ist.
-- Stinger (nur Luft) und Panzerabwehr treffen Hubschrauber. Kampfpanzer +50 % gegen Stellungen (`vsBld`).
+- Stinger (nur Luft) und Panzerabwehr treffen Hubschrauber. 
 
 ## Regeln für die Oberfläche
 
