@@ -13,15 +13,15 @@ Zwei Leute entwickeln hier gemeinsam: Bene (Repo-Besitzer) und Ben (Mitarbeiter)
 ## Aufbau in drei Sätzen
 
 - Server (`src/`, Cloudflare Worker + Durable Object `game-room.ts`) besitzt alle Spielregeln. `src/game/rules.ts` und `public/sim.js` sind die gemeinsame Wahrheit für Server und Client; Preise und Werte stehen dort, nicht in der Oberfläche.
-- Client (`public/`, three.js): `game.js` ist die Verdrahtung, `render3d.js` das Hologramm-Feld, `console.js` die Konsole links (Geld, Einnahmen, Kosten, Tasten), das Tablet rechts (640 × 405; Reiter SOLDATEN/FAHRZEUGE/WIRTSCHAFT, darunter Bestandsleiste `#army` aus `army-status.js`, unten Befehlsleiste `#cmd` „Alle Einheiten“; Plan: `docs/packages/menue-neuplanung-plan.md`) besteht aus den drei Reitern `tab-personal.js`, `tab-tech.js`, `tab-build.js` (Hilfen: `price.js`, `tablet-kit.js`, `tablet-icons.js`).
+- Client (`public/`, three.js): `game.js` ist die Verdrahtung, `render3d.js` das Hologramm-Feld, `console.js` die Konsole links (Geld, Einnahmen, Kosten, Tasten), das Tablet rechts (640 × 405; Reiter KAUFEN/AUSRÜSTEN/WIRTSCHAFT, darunter Bestandsleiste `#army` aus `army-status.js`, unten Befehlsleiste `#cmd` „Alle Einheiten“; Plan: `docs/packages/menue-neuplanung-plan.md`) besteht aus den drei Reitern `tab-buy.js` (KAUFEN: Rekruten, Waffen, Fahrzeuge, Stellungen, Luftschlag), `tab-equip.js` (AUSRÜSTEN: Waffen an Rekruten, Soldaten und Fahrzeuge aufs Feld, bemannen, verkaufen) und `tab-build.js` (WIRTSCHAFT; Plan: `docs/packages/menue-kaufen-ausruesten-plan.md`) (Hilfen: `price.js`, `tablet-kit.js`, `tablet-icons.js`).
 - Bot und Startbildschirm: `src/bot.ts`, `src/bot-run.ts`, `public/start.js`; der Bot sieht nur `view(game, seat)` und handelt nur über `applyAction`. Details in `docs/packages/bots.md`.
 
 ## Rekruten-Modell (seit 12.12.2026, Plan: `docs/packages/rekruten-modell-plan.md`)
 
-- Ein Soldat entsteht nur als Rekrut (`recruit`). Waffen werden ins Lager gekauft (`weapons`) und im LAGER an freie Rekruten ausgegeben (`arm`, gesperrt wenn Rekruten fehlen). Fahrzeuge nehmen ihre Besatzung aus freien Rekruten (`buy`), **kein Kauf bucht Rekruten mit**.
+- Ein Soldat entsteht nur als Rekrut (`recruit`). Waffen werden ins Lager gekauft (`weapons`) und im Reiter AUSRÜSTEN an freie Rekruten ausgegeben (`arm`, gesperrt wenn Rekruten fehlen). Fahrzeuge nehmen ihre Besatzung aus freien Rekruten (`buy`), **kein Kauf bucht Rekruten mit**.
 - Nach dem Kampf: Ein zurückgezogener Soldat ist wieder Rekrut, seine Waffe liegt im Lager (`settle` in `rules.ts`). Ein zurückgezogenes Fahrzeug behält seine Besatzung.
 - Die Server-Aktion `kit` liegt unbenutzt in `rules.ts` (kein Entfernen ohne Absprache); `buy` kennt kein `crew:true` mehr.
-- Im Hologramm gibt es keinen Waffentausch und kein "besetzen" für geparkte Fahrzeuge; das geht über LAGER und den Parkplatz-Chip.
+- Im Hologramm gibt es keinen Waffentausch und kein "besetzen" für geparkte Fahrzeuge; das geht über den Reiter AUSRÜSTEN (Waffenzeile, Fahrzeug-Zelle).
 
 ## Veteranen und Punkte (seit 13.12.2026)
 

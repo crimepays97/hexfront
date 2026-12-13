@@ -482,3 +482,5 @@ Keine Entscheidung für Ben nötig: Jede Zeile passt in genau eine Zeile der Tab
 - [x] Jede Zeile der Tabelle „Informationsbedarf" im Screenshot nachgewiesen (1600x900 und 1366x768).
 - [x] `npx vitest run` grün, `npm run test:e2e` auf einer Kopie grün (ohne den bekannten hängenden Schritt).
 - [x] Nach jedem Merge Abschnitt 7.3 abgearbeitet, „Nachträge" geführt.
+
+- 13.12.2026 **Reiter ersetzt:** SOLDATEN und FAHRZEUGE sind durch KAUFEN (`tab-buy.js`) und AUSRÜSTEN (`tab-equip.js`) ersetzt (Plan `menue-kaufen-ausruesten-plan.md`, K10–K14). Die Module `tab-personal.js` und `tab-tech.js` sind gelöscht. Ids `bUni` = KAUFEN, `bBld` = AUSRÜSTEN, `bFac` = WIRTSCHAFT bleiben.

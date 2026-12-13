@@ -532,16 +532,18 @@ Nicht gemessen: achter Fahrzeugtyp (A1), Anzeige des Gebäudelimits (A2), Rückh
 
 13.12.2026 — **K13 bestanden (verdrahtet):** `game.js` zeigt KAUFEN (`bUni`, Icon coin) und AUSRÜSTEN (`bBld`, Icon soldier), je eigener Zustand (`BC` Menge, `EC` Menge+Seite), Punkt ● auf dem Reiter mit dem nächsten Schritt (buy/aim → KAUFEN, issue/crew/deploy → AUSRÜSTEN; im echten Spiel gesehen), Kaserne-Klick und Hof-Einheit → AUSRÜSTEN, `army-status.js` Reiter je Zahl, Hilfetexte (`base.js`), WIRTSCHAFT-Text „Ausgeben: AUSRÜSTEN“/„Issue: DEPLOY“. Gelöscht: `tab-personal.js/.css/.d.ts`, `tab-tech.js/.css`; alte Tests dazu entfernt (abgedeckt durch tab-buy/tab-equip-Tests). `test/e2e.mjs`, `accept-menu.mjs`, `layout-check.mjs` auf die neuen Reiter umgestellt. Layout-Prüfung (mit INJECT=kaufen,ausruesten) **0 Treffer** bei allen 4 Größen, de+en; B1 behoben. **Abweichung:** Arbeiterkarte in WIRTSCHAFT 92→104 px breit („fehlt 70.000“ war 84 > 82 px). vitest 155/155. Bilder `menue-ka-k13-*.png`. e2e folgt in K14.
 
+13.12.2026 — **K14 bestanden (Abnahme):** Layout-Prüfung `INJECT=kaufen,ausruesten SHOTS=1`: **0 Treffer** bei 1600x900, 1366x768, 1024x768, 760x900, de+en (alle Zähler leer). Bilder 1600x900 de+en angesehen: KAUFEN (leer, voll, Platzieren-Streifen), AUSRÜSTEN (leer, voll, Punkt ●), Übereinstimmung mit Skizzen 2.2/2.3. vitest 155/155, tsc nur der bekannte Fehler. e2e auf Kopie **23/23 grün** inkl. „Abnahme Menue“ (10 Karten Preis = Abbuchung). **Test-Erwartung geändert:** `e2e.mjs` Flak-Reichweite 450 → 540, weil Benes Balance-Commit `b1dc4ba` sie auf 540 gesetzt hat (der Test auf `origin/main` war damit schon rot; nicht von den Reitern verursacht). Feldanteil `accept-menu.mjs` mit Reiter offen: 76 / 75 / 88 % (1600 / 1366 / 1024), K9-Stand gleich gemessen 76 / 74 / 88 % — nicht gesunken. **Annahmen:** A1 acht Fahrzeug-Karten in vier Spalten, 0 Treffer, Kurznamen reichen; A3 Punkt ● auf dem Reiter: 0 Treffer in allen Größen/Sprachen; A4 `coin` vorhanden; A6 „Tank“/„Anti-air“ ohne Treffer, Verständlichkeit entscheidet Ben; A2 Gebäudelimit: Text `structures` existiert und läuft über dieselbe Meldung wie andere Platzierfehler, **nicht einzeln im Spiel ausgelöst**; A5 entfällt (K10b nicht gebaut). `CLAUDE.md`, DoD abgehakt.
+
 ## Definition of Done
 
 Geprüft gegen (wird beim Bau erfüllt):
 
-- [ ] `npx vitest run` grün, darin `test/tab-buy.test.ts` und `test/tab-equip.test.ts`
-- [ ] `node test/layout-check.mjs`: 0 Treffer bei 1600x900, 1366x768, 1024x768, 760x900, Deutsch und Englisch, mit den Zuständen aus Abschnitt 6
-- [ ] e2e „Abnahme Menue“ auf einer Kopie grün (Preis = Abbuchung für alle Karten in KAUFEN)
-- [ ] Jede Funktion aus Abschnitt 3 steht genau einmal; KAUFEN enthält kein Verteilen, AUSRÜSTEN keinen Kauf
-- [ ] Screenshots 1600x900 Deutsch und Englisch angesehen und gegen 2.2 und 2.3 gehalten
-- [ ] `CLAUDE.md` nachgeführt
+- [x] `npx vitest run` grün, darin `test/tab-buy.test.ts` und `test/tab-equip.test.ts`
+- [x] `node test/layout-check.mjs`: 0 Treffer bei 1600x900, 1366x768, 1024x768, 760x900, Deutsch und Englisch, mit den Zuständen aus Abschnitt 6
+- [x] e2e „Abnahme Menue“ auf einer Kopie grün (Preis = Abbuchung für alle Karten in KAUFEN)
+- [x] Jede Funktion aus Abschnitt 3 steht genau einmal; KAUFEN enthält kein Verteilen, AUSRÜSTEN keinen Kauf
+- [x] Screenshots 1600x900 Deutsch und Englisch angesehen und gegen 2.2 und 2.3 gehalten
+- [x] `CLAUDE.md` nachgeführt
 
 Offen:
 
