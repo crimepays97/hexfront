@@ -42,11 +42,31 @@ Bleibt: Simulation (`stepBattle`), Einheiten- und Waffenwerte, Preise, Hologramm
 - **A6 Befestigungen:** werden per Klick auf die Karte am Zeiger platziert, nur auf der eigenen Hälfte, sofort (kein Tick), mit höchstens 5 gleichzeitig wie heute.
 - **A7 Bot:** wird neu geschrieben: kauft in jedem Tick nach einfacher Regel Einheiten.
 
+## 4b. Von Ben bestätigt (13.12.2026, zweite Fragerunde)
+
+- Kaserne am eigenen Ende, mittig in der Breite (A1).
+- Kauf: einmalige Bestellung. Klick bucht den Preis sofort, Rechtsklick nimmt eine Einheit zurück und erstattet. Der Zähler steht beim Tick auf null zurück, der Spawn kostet nichts (A2).
+- Mitte halten nach Anzahl der Einheiten (A4).
+- Befestigung: Klick auf die Karte, dann Klick auf die eigene Hälfte, sofort gesetzt, höchstens 5 (A6).
+- **Annahme A8 (Preise):** Preis einer Karte = Preis der Einheit + Besatzung zu je 10.000 (so viel zahlt man heute insgesamt). Schütze mit AK 60.000, mit Raketenwerfer 110.000, mit Schrot 70.000, Panzer 530.000.
+- **Annahme A9 (Einkommen):** 25.000 pro Sekunde (entspricht 500.000 je Tick), Startgeld 1.000.000. Abstimmung später mit Ben (Balance ist der nächste Schritt).
+- **Annahme A10:** Fahrzeuge haben keine Besatzung mehr in der Simulation (kein Aussteigen).
+
 ## 5. Architektur (Server und Client)
 
 - Heute rechnet der Server einen Kampf nach der Aufstellung in einem Zug, die Browser spielen ihn aus Seed und Aufstellung nach. Die Simulation ist deterministisch (`dsin`, `datan2`, `mulberry32`).
 - **Neu:** Der Server (Durable Object `game-room.ts`) hält eine laufende Schlacht und rückt sie mit der Zeit vor (`stepBattle`, fester Schritt `DT`). Er rechnet bei jedem Ereignis und bei einem Alarm alle 250 ms bis zur aktuellen Zeit nach. Er schickt den Browsern **Ereignisse** (Spawn bei Tick N, Befestigung gesetzt, Kauf), die Browser rechnen mit derselben Simulation lokal mit und bekommen alle paar Sekunden einen Abgleich (Zustand oder Prüfsumme).
 - Offen für die Technik: Wie oft Abgleich, ob Teilzustand statt Prüfsumme. Das entscheide ich nach einem Messlauf (CPU der Simulation bei ca. 200 Einheiten).
+
+### Schnittstelle der Oberfläche (damit Server und Oberfläche parallel entstehen)
+
+Reine Module wie `tab-buy.js`: Funktion liefert HTML, Klick-Funktion liefert eine Aktion. Karten stehen in `public/rt-cards.js` (`UNIT_CARDS`: ak, pzf, sg, kol, dro, flak, mini; `FORT_CARDS`: mor, mg, pak; `cardPrice(key)`).
+
+- `hotbar(ctx)` → HTML der Einheitenleiste unten. `ctx` = `{ L, lang, money, queue: {key: n}, live: boolean, tickIn: Sekunden bis zum Tick, tickSecs }`.
+- `hotbarClick(ctx, el, right)` → `{ type: "queue", key, d: 1 | -1 }` oder `null` (nicht bezahlbar, Rechtsklick bei 0, nicht live).
+- `fortbar(ctx)` → HTML des zweiten Menüs. `ctx` zusätzlich `{ forts: Anzahl gesetzt, maxForts: 5, placing: key | null }`.
+- `fortbarClick(ctx, el)` → `{ type: "fortSel", key }` (wählt/entwählt) oder `null`.
+- Server-Aktionen: `queue {key, d}` und `fort {key, x, y}`.
 
 ## 6. Pakete
 
