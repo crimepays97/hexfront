@@ -247,6 +247,74 @@ function checkEnd(b) {
  * until it is eliminated, so counters have to be placed by the player. A locked target that left the range is
  * given up only if another enemy is in range (emplacements always look again).
  */
+// ---------- spatial grid: everybody only looks at the cells around them, instead of at every other unit ----------
+/** `on: false` computes the old way, unit against unit (the tests compare both). */
+export const GRID = { on: true };
+const CELL = 200; // target search
+const SLACK = 8; // units move a little after the grid was built
+let foes = null; // per team, built at the start of a step of the real-time match
+
+function makeGrid(size, w) {
+  const cols = Math.ceil(w / size) + 1, rows = Math.ceil(H / size) + 1;
+  const col = (x) => Math.max(0, Math.min(cols - 1, Math.floor(x / size)));
+  const row = (y) => Math.max(0, Math.min(rows - 1, Math.floor(y / size)));
+  return { size, cols, rows, col, row, cells: new Array(cols * rows) };
+}
+const gridAdd = (g, x, y, v) => {
+  const k = g.col(x) * g.rows + g.row(y);
+  (g.cells[k] ?? (g.cells[k] = [])).push(v);
+};
+
+function addFoes(b) {
+  for (; foes.n < b.units.length; foes.n++) {
+    const e = b.units[foes.n];
+    if (e.dead || e.home) continue;
+    const t = foes[e.team];
+    e.gi = foes.n; // place in b.units: among equally near enemies the earlier one wins, as before
+    t.list.push(e);
+    gridAdd(t.grid, e.x, e.y, e);
+    if (e.x < t.x0) t.x0 = e.x;
+    if (e.x > t.x1) t.x1 = e.x;
+    if (e.y < t.y0) t.y0 = e.y;
+    if (e.y > t.y1) t.y1 = e.y;
+  }
+}
+function buildFoes(b) {
+  const side = () => ({ list: [], grid: makeGrid(CELL, b.w), x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 });
+  foes = [side(), side()];
+  foes.n = 0;
+  addFoes(b);
+}
+
+/** Calls `look` for every enemy that could be the nearest one within `reach`; `best2()` is the distance² found so far. */
+function scan(b, u, reach, look, best2) {
+  if (foes.n < b.units.length) addFoes(b); // a crew that has just bailed out
+  const t = foes[1 - u.team];
+  if (t.list.length <= 32) {
+    for (const e of t.list) look(e);
+    return;
+  }
+  const dx = Math.max(t.x0 - u.x, 0, u.x - t.x1), dy = Math.max(t.y0 - u.y, 0, u.y - t.y1);
+  if (dx * dx + dy * dy > (reach + SLACK) * (reach + SLACK)) return; // the whole enemy army is out of reach
+  const g = t.grid, cx = g.col(u.x), cy = g.row(u.y);
+  const cell = (x, y) => {
+    if (x < 0 || y < 0 || x >= g.cols || y >= g.rows) return;
+    const c = g.cells[x * g.rows + y];
+    if (c) for (const e of c) look(e);
+  };
+  const last = Math.max(g.cols, g.rows);
+  for (let k = 0; k < last; k++) {
+    if (!k) cell(cx, cy);
+    else {
+      for (let x = cx - k; x <= cx + k; x++) { cell(x, cy - k); cell(x, cy + k); }
+      for (let y = cy - k + 1; y < cy + k; y++) { cell(cx - k, y); cell(cx + k, y); }
+    }
+    // everything not yet looked at is at least this far away
+    const beyond = k * g.size - SLACK;
+    if (beyond > 0 && (beyond > reach || best2() < beyond * beyond)) return;
+  }
+}
+
 function target(b, u) {
   const a = statsOf(u.t, u.w);
   const r2 = a.r * a.r;
@@ -258,20 +326,25 @@ function target(b, u) {
   if (locked && dist2(locked) <= r2 && !near(locked)) return locked;
   let best = null;
   let bd = 1e18;
-  for (const e of b.units) {
-    if (e.team === u.team || e.dead || e.home) continue;
+  const look = (e) => {
+    if (e.team === u.team || e.dead || e.home) return;
     const air = UNITS[e.t].air;
-    if (a.aa && !air) continue;
-    if (a.noAir && air) continue;
-    if (a.armorOnly && !UNITS[e.t].armor && !UNITS[e.t].bld) continue;
-    if (near(e)) continue;
+    if (a.aa && !air) return;
+    if (a.noAir && air) return;
+    if (a.armorOnly && !UNITS[e.t].armor && !UNITS[e.t].bld) return;
+    if (near(e)) return;
     // an empty machine counts as twice as far
     const d = dist2(e) * (e.empty ? 4 : 1);
-    if (d < bd) {
+    if (d < bd || (d === bd && e.gi < best.gi)) {
       bd = d;
       best = e;
     }
-  }
+  };
+  if (b.rt && foes) {
+    // a unit on its way to a locked enemy only needs to know whether another one is already in range
+    const onTheWay = locked && !UNITS[u.t].immobile && !a.bld && dist2(locked) <= SIGHT * SIGHT * r2 && !near(locked);
+    scan(b, u, onTheWay ? a.r : SIGHT * a.r, look, () => bd);
+  } else for (const e of b.units) look(e);
   const inRange = best && dist2(best) <= r2;
   // real-time match: a unit only knows about enemies within its sight (SIGHT times its range); until then it marches on
   const seen = (e) => !b.rt || dist2(e) <= SIGHT * SIGHT * r2;
@@ -423,6 +496,8 @@ export function stepBattle(b, ev) {
   b.tick++;
   while (b.next < b.cmds.length && b.cmds[b.next].tick <= b.tick) command(b, b.cmds[b.next++], ev);
   while (b.bomb < b.bombs.length && b.bombs[b.bomb].tick <= b.tick) explodeBomb(b, b.bombs[b.bomb++], ev);
+  foes = null;
+  if (GRID.on && b.rt) buildFoes(b);
   for (const u of b.units) {
     if (u.dead || u.home) continue;
     const d = statsOf(u.t, u.w);
@@ -519,15 +594,30 @@ export const SPACING = 22;
 /** Pushes units apart: ground units among each other, in the real-time match aircraft among each other as well. */
 function separate(b) {
   const alive = b.units.filter((u) => !u.dead && u.hp > 0 && !u.home);
-  spread(alive.filter((u) => !UNITS[u.t].air), b.rt ? SPACING : 0, b.rt ? 2 : 1); // bodies are drawn twice as big in the real-time game
-  if (b.rt) spread(alive.filter((u) => UNITS[u.t].air), SPACING, 2);
+  spread(alive.filter((u) => !UNITS[u.t].air), b.rt ? SPACING : 0, b.rt ? 2 : 1, b.w ?? W); // bodies are drawn twice as big in the real-time game
+  if (b.rt) spread(alive.filter((u) => UNITS[u.t].air), SPACING, 2, b.w);
 }
 
-function spread(g, gap, k = 1) {
-  for (let i = 0; i < g.length; i++)
-    for (let j = i + 1; j < g.length; j++) {
+function spread(g, gap, k = 1, w = W) {
+  // real-time crowds: only neighbours can touch. The cell is wider than the widest pair, with room for the pushing.
+  let near = null, grid = null;
+  if (GRID.on && g.length > 48) {
+    grid = makeGrid(128, w);
+    for (let i = 0; i < g.length; i++) gridAdd(grid, g[i].x, g[i].y, i);
+    near = [];
+  }
+  for (let i = 0; i < g.length; i++) {
+    if (grid) {
+      near.length = 0;
+      const cx = grid.col(g[i].x), cy = grid.row(g[i].y);
+      for (let x = Math.max(0, cx - 1); x <= Math.min(grid.cols - 1, cx + 1); x++)
+        for (let y = Math.max(0, cy - 1); y <= Math.min(grid.rows - 1, cy + 1); y++)
+          for (const j of grid.cells[x * grid.rows + y] ?? []) if (j > i) near.push(j);
+      near.sort((p, q) => p - q); // the same order as before: it decides how a crowd settles
+    }
+    for (let n = 0, end = grid ? near.length : g.length - i - 1; n < end; n++) {
       const a = g[i];
-      const c = g[j];
+      const c = g[grid ? near[n] : i + 1 + n];
       const m = (UNITS[a.t].rad + UNITS[c.t].rad) * k + gap;
       let dx = c.x - a.x;
       const dy = c.y - a.y;
@@ -544,6 +634,7 @@ function spread(g, gap, k = 1) {
       c.x += dx * p * fb;
       c.y += dy * p * fb;
     }
+  }
 }
 
 function moveShells(b, dt, ev) {
@@ -632,6 +723,13 @@ function splash(b, s, x, y, hit) {
 }
 
 function moveBullets(b, dt, ev) {
+  // bullets fly only a few units per step: look at the cells along that way, not at everybody
+  let grid = null;
+  const near = [];
+  if (GRID.on && b.rt && b.bullets.length && b.units.length > 48) {
+    grid = makeGrid(100, b.w);
+    b.units.forEach((o, i) => { if (!o.dead && !o.home) gridAdd(grid, o.x, o.y, i); });
+  }
   for (const s of b.bullets) {
     s.px = s.x;
     s.py = s.y;
@@ -651,7 +749,16 @@ function moveBullets(b, dt, ev) {
     const sx = s.x - s.px;
     const sy = s.y - s.py;
     const L2 = sx * sx + sy * sy || 1;
-    for (const o of b.units) {
+    if (grid) {
+      near.length = 0;
+      const pad = 24; // wider than the widest unit
+      for (let x = grid.col(Math.min(s.px, s.x) - pad); x <= grid.col(Math.max(s.px, s.x) + pad); x++)
+        for (let y = grid.row(Math.min(s.py, s.y) - pad); y <= grid.row(Math.max(s.py, s.y) + pad); y++)
+          for (const i of grid.cells[x * grid.rows + y] ?? []) near.push(i);
+      near.sort((p, q) => p - q); // the first unit in the list takes the hit, as before
+    }
+    for (let n = 0, end = grid ? near.length : b.units.length; n < end; n++) {
+      const o = b.units[grid ? near[n] : n];
       if (o.dead || o.home || o.team === s.team || o.hp <= 0 || (s.ng && UNITS[o.t].air) || (s.air && !UNITS[o.t].air)) continue;
       const rr = UNITS[o.t].rad + 1.5;
       let q = ((o.x - s.px) * sx + (o.y - s.py) * sy) / L2;

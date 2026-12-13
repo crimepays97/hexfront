@@ -45,6 +45,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Jede an der Kaserne erschienene Einheit verschwindet nach 5 Ticks = 100 s (`RT.lifeCycles`), als Hologramm in den Himmel. Befestigungen bleiben. Damit leben höchstens 5 Wellen je Dauerbestellung.
 - Ohne Feind in Sichtweite bewegen sich Einheiten 50 % schneller (`MARCH` in `sim.js`).
 
+## Raster (seit 14.12.2026)
+
+- Zielsuche, Abstand und Geschosstreffer schauen nur in Nachbarzellen (`GRID` in `sim.js`). Das ist reine Beschleunigung: `test/grid.test.ts` verlangt exakt dieselbe Partie wie ohne Raster. Wer die Zielwahl ändert, ändert sie in `target` für beide Wege.
+
 ## Ein Schadenssystem (seit 13.12.2026)
 
 - Jede Einheit hat **einen** Schadenswert und **eine** HP-Zahl (`sim.js`). Keine Faktoren gegen gepanzerte, ungepanzerte oder befestigte Ziele, kein Sofort-Kill. Nicht wieder einführen. Was bleibt: wen eine Waffe anvisieren kann (nur Luft / nur Boden / nur Fahrzeuge) und Flächenschaden, der mit dem Abstand sinkt.
