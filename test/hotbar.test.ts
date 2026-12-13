@@ -91,3 +91,17 @@ describe("fortbar", () => {
     expect(fortbarClick(ctx(), el("ak"))).toBeNull();
   });
 });
+
+describe("menus are separate", () => {
+  it("the fortification menu holds no buildings, the building menu holds no fortifications", async () => {
+    // @ts-ignore yard.js has no type file
+    const { yardbar } = await import("../public/yard.js");
+    const f = fortbar(ctx());
+    const y = yardbar({ lang: "de", money: 1_000_000, live: true, oil: 0, oilLv: 0, chip: false, demand: 0 });
+    expect(f).not.toContain("data-build");
+    expect(f).not.toContain("Ölbohrturm");
+    expect(y).toContain("Gebäude");
+    expect(y).toContain('data-build="oil"');
+    expect(y).not.toContain("data-card");
+  });
+});
