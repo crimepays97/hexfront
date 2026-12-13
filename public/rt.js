@@ -252,6 +252,19 @@ export function rtStep(b, ev = []) {
 }
 
 /** Runs the match up to `tick`, applying the logged actions (b.log: [{ tick, team, a }] sorted by tick) before the step of their tick. */
+/** How the match of a team will look once its orders are through: those logged for a later tick and those still on their way to
+ *  the server (`pending`). Runs them through the real rules on a copy, so the bars show at once what was clicked and refuse
+ *  what the rules would refuse. The match itself is not touched. */
+export function rtPreview(b, team, pending = []) {
+  const p = {
+    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], chip: [...b.chip], lab: [...b.lab], sat: [...b.sat],
+    workers: [...b.workers], spawnY: [...b.spawnY], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
+  };
+  for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);
+  for (const a of pending) rtApply(p, team, a);
+  return p;
+}
+
 export function rtAdvance(b, tick, ev = []) {
   while (b.tick < tick && !b.over) {
     while (b.li < b.log.length && b.log[b.li].tick <= b.tick) {

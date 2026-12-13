@@ -7,7 +7,7 @@ import{current as COL,loadColors,barColor,ui as uiCol}from'./colors.js';
 import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
 import{UNITS,DT,ART_FA}from'./sim.js';
-import{RT,fortCheck,standing,tickIn,rate,oilDemand,oilRate,sitePos,clampSpawnY}from'./rt.js';
+import{RT,fortCheck,standing,rtApply,rtPreview,tickIn,rate,oilDemand,oilRate,sitePos,clampSpawnY}from'./rt.js';
 import{cardTip,buildTip}from'./card-tip.js';
 import{yardbar,yardClick,yardWindow,yardWindowClick}from'./yard.js';
 import{cardPrice}from'./rt-cards.js';
@@ -72,7 +72,7 @@ if(m.type==='joined'){if(BOTREQ&&m.seat!==null){send({type:'bot',level:BOTREQ,la
 else if(m.type==='state')onState(m.state);
 else if(m.type==='act')onAct(m.entry);
 else if(m.type==='error'){PEND=[];msg(m.code)}};
-WS.onclose=()=>{msg('disc');setTimeout(connect,2000)}}
+WS.onclose=()=>{PEND=[];msg('disc');setTimeout(connect,2000)}}
 function send(m){if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}
 
 function resetField(){WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fx=[];S.sh=[];S.bu=[]}
@@ -80,23 +80,20 @@ function onState(st){const prev=S.ph;SESS.setState(st);S.ph=SESS.ph==='play'?'ba
 if(S.ph==='bat'&&prev!=='bat'){resetField();PEND=[];PLACING=null;YW=null;SPAWN=null;AD=false;SENT_OVER=false;BOTP=-1;showBanner({kind:'fight',title:tr('bStart'),sub:'',ms:1400});SHK=0}
 if(S.ph==='over'&&prev!=='over'&&prev!=='lobby'&&SEAT!==null){const won=SESS.winner===ME;showBanner({kind:won?'win':'loss',title:tr(won?'bWon':'bLost'),sub:'',ms:3000});if(won)fanfare()}
 ui()}
-function onAct(e){SESS.push(e);if(e.team===ME&&e.a.type==='queue'){for(let i=0;i<(e.a.n||1);i++){const k=PEND.findIndex(p=>p.key===e.a.key&&p.d===e.a.d);if(k>=0)PEND.splice(k,1)}}else if(e.team===ME&&e.a.type==='fort')PEND=PEND.filter(p=>p.fort!==e.a.key);else if(e.team===ME&&e.a.type==='spawn'&&SPAWN===e.a.y)SPAWN=null}
+const unpend=a=>{const k=PEND.findIndex(p=>p.type===a.type&&p.key===a.key&&p.d===a.d);if(k>=0)PEND.splice(k,1)};
+function onAct(e){SESS.push(e);if(e.team===ME&&e.a.type==='queue'){for(let i=0;i<(e.a.n||1);i++)unpend(e.a)}else if(e.team===ME&&e.a.type!=='spawn')unpend(e.a);else if(e.team===ME&&e.a.type==='spawn'&&SPAWN===e.a.y)SPAWN=null}
 
 // ---------- orders ----------
 const live=()=>S.ph==='bat'&&SEAT!==null&&!!B();
-// what the bars show, at once: the match plus my orders that the match has not applied yet (still on their way, or logged for a tick that has not come)
-function view(){const b=B(),q={...(b?b.queue[ME]:{})};let money=b?b.money[ME]:0;
-if(b)for(let i=b.li;i<b.log.length;i++){const e=b.log[i];if(e.team!==ME)continue;const a=e.a;if(a.type==='queue'){const n=a.n||1;q[a.key]=(q[a.key]||0)+a.d*n;money-=a.d*n*cardPrice(a.key)}else if(a.type==='fort')money-=cardPrice(a.key)}
-for(const p of PEND){if(p.fort){money-=cardPrice(p.fort);continue}q[p.key]=(q[p.key]||0)+p.d;money-=p.d*cardPrice(p.key)}
-return{q,money}}
-const forts=()=>{const b=B();return b?b.units.filter(u=>u.team===ME&&!u.dead&&U[u.t].bld).length+PEND.filter(p=>p.fort).length+b.log.slice(b.li).filter(e=>e.team===ME&&e.a.type==='fort').length:0};
-function order(a){if(!live())return;
-if(a.type==='queue'){const v=view();if(a.d===1&&v.money<cardPrice(a.key))return msg('money');if(a.d===-1&&!(v.q[a.key]>0))return;PEND.push({key:a.key,d:a.d});send({type:'action',action:a})}
-renderBars()}
-function placeFort(x,y){const b=B();if(!b||!PLACING)return;const a={type:'fort',key:PLACING,x:Math.round(x),y:Math.round(y)};const v=view();
-if(forts()>=RT.maxForts)return msg('forts');if(v.money<cardPrice(a.key))return msg('money');
-const err=fortCheck({...b,money:[v.money,v.money],units:b.units},ME,a);if(err)return msg(err);
-PEND.push({fort:a.key,key:a.key,d:0});send({type:'action',action:a});PLACING=null;renderBars()}
+// what the bars show, at once: the match plus my orders that are still on their way or logged for a tick that has not come
+function view(){const b=B();if(!b)return{p:null,q:{},money:0};const p=rtPreview(b,ME,PEND);return{p,q:p.queue[ME],money:p.money[ME]}}
+const fortsOf=p=>p?p.units.filter(u=>u.team===ME&&!u.dead&&U[u.t].bld).length:0,forts=()=>fortsOf(view().p);
+// every click goes through here: the rules check it against that view, a refusal is said out loud instead of failing silently
+function order(a){if(!live())return false;
+if(!WS||WS.readyState!==1){msg('disc');return false}
+const err=rtApply(view().p,ME,a);if(err){if(err!=='bad')msg(err);return false}
+PEND.push(a);send({type:'action',action:a});renderBars();return true}
+function placeFort(x,y){if(!B()||!PLACING)return;if(order({type:'fort',key:PLACING,x:Math.round(x),y:Math.round(y)})){PLACING=null;renderBars()}}
 // the computer opponent runs here, in the browser of the human; it plays through the same orders (one message per card type)
 function botTurn(){const b=B();if(!b||S.ph!=='bat'||SEAT===null||SESS.bots[ME])return;const bot=SESS.bots[1-ME]?1-ME:-1;if(bot<0)return;
 if(!botDue(b)||botPeriod(b)===BOTP)return;BOTP=botPeriod(b);for(const a of botPlan(b,bot,Math.random))send({type:'action',action:a,as:bot})}
@@ -105,7 +102,7 @@ if(!botDue(b)||botPeriod(b)===BOTP)return;BOTP=botPeriod(b);for(const a of botPl
 const mkBar=id=>{let e=$(id);if(!e){e=document.createElement('div');e.id=id;($('hud')||document.body).appendChild(e)}return e};
 const BARS=mkBar('bars'),HB=mkBar('hotbar'),FB=mkBar('fortbar'),YB=mkBar('yardbar');BARS.append(HB,FB,YB); // one group at the bottom centre: unit bar, emplacement bar right next to it
 const hctx=()=>{const v=view(),b=B();return{lang:LANG,money:v.money,queue:v.q,live:live(),tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs}};
-const fctx=()=>{const b=B();return{lang:LANG,money:view().money,live:live(),forts:forts(),maxForts:RT.maxForts,placing:PLACING,oil:b?b.oil[ME]:0,oilLv:b?b.oilLv[ME]:0,chip:!!b&&b.chip[ME],lab:!!b&&b.lab[ME],sat:!!b&&b.sat[ME],workers:b?b.workers[ME]:0,demand:b?oilDemand(b,ME):0}};
+const fctx=()=>{const v=view(),b=v.p;return{lang:LANG,money:v.money,live:live(),forts:fortsOf(b),maxForts:RT.maxForts,placing:PLACING,oil:b?b.oil[ME]:0,oilLv:b?b.oilLv[ME]:0,chip:!!b&&b.chip[ME],lab:!!b&&b.lab[ME],sat:!!b&&b.sat[ME],workers:b?b.workers[ME]:0,demand:b?oilDemand(b,ME):0}};
 // window of a built building (upgrade, sell oil)
 const YP=document.createElement('div');YP.id='yardwin';YP.hidden=true;($('hud')||document.body).appendChild(YP);
 function renderYard(){const c=fctx(),show=!!YW&&S.ph==='bat'&&SEAT!==null&&(YW==='oil'?c.oilLv>0:c[YW]);YP.hidden=!show;if(!show){YP.dataset.h='';YP.innerHTML='';return}
@@ -115,9 +112,9 @@ const TIP=document.createElement('div');TIP.id='cardtip';TIP.hidden=true;($('hud
 function tipShow(el){const bk=el.dataset.build,key=bk||el.dataset.card,h=bk?buildTip(bk,LANG,fctx()):cardTip(key,LANG);if(!h)return tipHide();if(TIPK!==h){TIP.innerHTML=h;TIPK=h}TIP.hidden=false;const r=el.getBoundingClientRect(),w=TIP.offsetWidth,hh=TIP.offsetHeight;TIP.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';TIP.style.top=Math.max(8,r.top-hh-10)+'px'}
 function tipHide(){TIP.hidden=true;TIPK=null}
 for(const bar of[HB,FB,YB]){bar.addEventListener('mouseover',e=>{const c=e.target.closest('[data-card],[data-build]');c?tipShow(c):tipHide()});bar.addEventListener('mouseleave',tipHide)}
-function sendOrder(a){send({type:'action',action:a})}
-YP.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=yardWindowClick(fctx(),el.dataset.act);if(!a)return;au();if(a.type==='close')YW=null;else sendOrder(a);renderYard()});
-function yardCard(key){const a=yardClick(fctx(),key);if(!a)return;au();PLACING=null;if(a.type==='open')YW=YW===key?null:key;else sendOrder(a);renderBars()}
+const poor=()=>{if(live())msg('money')};
+YP.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=yardWindowClick(fctx(),el.dataset.act);if(!a)return;au();if(a.type==='close')YW=null;else order(a);renderYard()});
+function yardCard(key){const c=fctx(),a=yardClick(c,key);if(!a){if(live())msg(key==='worker'&&c.workers>=RT.maxWorkers?'workers':'money');return}au();PLACING=null;if(a.type==='open')YW=YW===key?null:key;else order(a);renderBars()}
 function renderBars(){renderYard();cv.style.cursor=PLACING?'crosshair':'';const show=S.ph==='bat'&&SEAT!==null;HB.hidden=FB.hidden=YB.hidden=!show;if(!show){HB.innerHTML=FB.innerHTML=YB.innerHTML='';HB.dataset.h=FB.dataset.h=YB.dataset.h='';return}
 const a=hotbar(hctx()),c=fortbar(fctx());if(HB.dataset.h!==a){morph(HB,a);HB.dataset.h=a}if(FB.dataset.h!==c){morph(FB,c);FB.dataset.h=c}const y=yardbar(fctx());if(YB.dataset.h!==y){morph(YB,y);YB.dataset.h=y}}
 // Updates the bars in place (attributes, text, added or removed nodes) instead of replacing them: a card under the mouse keeps its hover and its click.
@@ -126,10 +123,10 @@ if(o.nodeType===3){if(o.data!==n.data)o.data=n.data;return}
 for(const at of[...o.attributes])if(!n.hasAttribute(at.name))o.removeAttribute(at.name);for(const at of[...n.attributes])if(o.getAttribute(at.name)!==at.value)o.setAttribute(at.name,at.value);
 const oc=[...o.childNodes],nc=[...n.childNodes];for(let i=0;i<nc.length;i++){if(i<oc.length)morphNode(oc[i],nc[i]);else o.appendChild(nc[i].cloneNode(true))}for(let i=oc.length-1;i>=nc.length;i--)oc[i].remove()}
 function morph(el,html){const t=document.createElement('div');t.innerHTML=html;const oc=[...el.childNodes],nc=[...t.childNodes];for(let i=0;i<nc.length;i++){if(i<oc.length)morphNode(oc[i],nc[i]);else el.appendChild(nc[i])}for(let i=oc.length-1;i>=nc.length;i--)oc[i].remove()}
-HB.addEventListener('click',e=>{const a=hotbarClick(hctx(),e.target,false);if(a){au();order(a)}});
+HB.addEventListener('click',e=>{const a=hotbarClick(hctx(),e.target,false);if(a){au();order(a)}else if(e.target.closest('[data-card]'))poor()});
 HB.addEventListener('contextmenu',e=>{e.preventDefault();const a=hotbarClick(hctx(),e.target,true);if(a)order(a)});
 YB.addEventListener('click',e=>{const c=e.target.closest('[data-build]');if(c)yardCard(c.dataset.build)});
-FB.addEventListener('click',e=>{const a=fortbarClick(fctx(),e.target);if(!a)return;au();PLACING=PLACING===a.key?null:a.key;renderBars()});
+FB.addEventListener('click',e=>{const c=fctx(),a=fortbarClick(c,e.target);if(!a){if(live()&&e.target.closest('[data-card]'))msg(c.forts>=RT.maxForts?'forts':'money');return}au();PLACING=PLACING===a.key?null:a.key;renderBars()});
 FB.addEventListener('contextmenu',e=>{e.preventDefault();PLACING=null;renderBars()});
 
 // ---------- tablet and console ----------

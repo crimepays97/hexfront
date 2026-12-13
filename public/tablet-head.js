@@ -8,7 +8,9 @@ export const T = {
 export default {
   id: 'head',
   mount() {
-    document.getElementById('thead').innerHTML = '<div id="msg" role="status"></div>';
+    // not inside the tablet: that is hidden during the match, and with it every hint ("not enough money", "at most 80 units")
+    const el = document.createElement('div'); el.id = 'msg'; el.setAttribute('role', 'status');
+    (document.getElementById('hud') || document.body).append(el);
   },
   update() {}, // only the toast #msg stays here (game.js writes it)
 };

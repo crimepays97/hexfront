@@ -282,3 +282,17 @@ describe("score bar", () => {
     expect(scoreModel({ lang: "en", me: 0, alive: [0, 0], timeLeft: 59 })).toMatchObject({ time: "0:59", share: 0.5, urgent: true });
   });
 });
+
+describe("preview of clicked orders", () => {
+  it("shows orders at once without touching the match and refuses what the rules would refuse", async () => {
+    // @ts-ignore rt.js has no type file
+    const { rtPreview } = await import("../public/rt.js");
+    const b = rt(9);
+    b.money[0] = 10_000_000;
+    const p = rtPreview(b, 0, [{ type: "worker" }, { type: "build", key: "oil" }, { type: "queue", key: "ak", d: 1 }, { type: "fort", key: "mg", x: 500, y: 500 }]);
+    expect([p.workers[0], p.oilLv[0], p.queue[0].ak, p.units.length]).toEqual([1, 1, 1, 1]);
+    expect([b.workers[0], b.oilLv[0], b.queue[0].ak, b.units.length, b.money[0], b.nid]).toEqual([0, 0, undefined, 0, 10_000_000, 1]);
+    b.queue[0].ak = 80;
+    expect(rtApply(rtPreview(b, 0), 0, { type: "queue", key: "pzf", d: 1 })).toBe("limit");
+  });
+});
