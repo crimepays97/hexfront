@@ -79,3 +79,21 @@
 #cMoney{margin-top:9px}
 #cSub{margin-top:12px}
 #console:not(.flat) .ckey{height:72px}
+/* menu repair K7: narrow window = two rows. Row 1 (about 64 px): round+time | money | four keys. Row 2 (about 22 px): step, costs, income, opponent. */
+#console.flat{flex-wrap:wrap;row-gap:4px}
+#console.flat #cStat{display:contents}
+#console.flat #top{order:1;flex:none;padding:2px 6px}
+#console.flat #cMoney{order:2}
+#console.flat #cKeys{order:3}
+#console.flat::after{display:block;content:'';order:4;flex:0 0 100%;height:0;position:static;width:auto;margin:0;background:none;box-shadow:none;border-radius:0}
+#console.flat #stp{display:block;order:5;flex:1 1 0;grid-column:auto;font-size:12px;min-width:0}
+#console.flat #cSub{display:flex;order:6;flex:none;margin:0;gap:10px;align-items:center}
+#console.flat #cSub .cs{display:flex;align-items:center;gap:4px}
+#console.flat #cSub .cl{position:static;display:inline;padding:0;background:none;font-size:12px;line-height:14px}
+#console.flat #cSub canvas{height:20px}
+#console.flat #opp{order:7;flex:none;max-width:none;font-size:12px}
+#console.flat #cMoney{margin-top:0}
+#console.flat #moneyCv{height:28px}
+#console.flat #top{padding:2px 2px;gap:5px}
+#console.flat #cKeys{flex:1 1 150px;gap:4px}
+#console.flat .ckey{height:46px;min-width:30px}
