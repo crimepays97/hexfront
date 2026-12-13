@@ -52,7 +52,7 @@ const inField = (page) => page.evaluate(() => window.hexfront.view.ros[window.he
 /** Clicks a button that sends an action and waits for the answer. */
 async function order(page, tabId, action) {
   await tab(page, tabId);
-  if (tabId === "bFac" && action.type === "eco" && !(await page.locator('[data-cat="fac:eco"].on').count())) await page.click('[data-cat="fac:eco"]');
+  if (tabId === "bFac" && action.type === "eco") { await page.evaluate((a) => window.hexfront.send(a), action); await page.waitForTimeout(300); return; } // the economy building is locked in the menu (K5, E3): the server action is sent directly
   if (action.n > 1 && (await page.locator(`[data-qty="${action.n}"]`).count())) await page.click(`[data-qty="${action.n}"]`); // quantity picker x1/x5/x10: the buttons send n = quantity
   const before = JSON.stringify(await state(page));
   // Weapons: the card also buys straight into the stock; the action is sent directly so the helper does not depend on the card layout.
@@ -378,7 +378,7 @@ try {
   const sb = await open("U", sa.url(), "Uma");
   await phase(sa, "dep");
   await phase(sb, "dep");
-  await tab(sa, "bFac"); if (!(await sa.locator('[data-cat="fac:eco"].on').count())) await sa.click('[data-cat="fac:eco"]'); // workers live in BUILDINGS > Economy
+  await tab(sa, "bFac"); // workers live in the tab WIRTSCHAFT (overview, first view)
   await order(sa, "bFac", { type: "hire", n: 1 });
   await place(sb, 1800, 400);
   const clickAt = async (page, x, y) => {
@@ -400,7 +400,7 @@ try {
   assert.match(await text(sa, "#top"), /Arbeiter 1/);
   await order(sb, "bFac", { type: "eco" });
   await clickAt(sb, 2400 + 260, 844 - 700); // the own economy building, seat 1
-  await sb.waitForFunction(() => document.querySelector("#bFac.on") && document.querySelector('[data-cat="fac:eco"].on')); // the click on the building jumps to the tab
+  await sb.waitForFunction(() => document.querySelector("#bFac.on")); // the click on the building jumps to the tab
   assert.match(await text(sb, "#shop"), /Wirtschaft|Ausbau/i);
   await sb.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/eco.png" : "test-results/eco.png" });
   await sb.keyboard.press("Escape");

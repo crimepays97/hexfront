@@ -95,6 +95,9 @@ export function mount() {
   const c = document.getElementById('console');
   c.innerHTML = '<div id="cStat"><div id="top"><span id="hRnd"></span><span id="timer"></span><span class="hp me" id="hMe"></span><span class="hp foe" id="hFoe"></span></div><div id="opp" class="wait"></div><div id="stp"></div></div><div id="cMoney"><span class="cl" id="lMoney"></span><canvas id="moneyCv" role="img"></canvas><div id="cSub"><div class="cs"><span class="cl" id="lUp"></span><canvas id="upCv" role="img"></canvas></div><div class="cs"><span class="cl" id="lInc"></span><canvas id="incCv" role="img"></canvas></div></div></div><div id="cKeys">' +
     NAMES.map((n) => `<button type="button" id="${IDS[n]}" class="ckey" data-key="${n}" data-state="locked" aria-disabled="true"><canvas></canvas></button>`).join('') + '</div>';
+  // a click on the income display opens the tab that earns it (menu repair K5)
+  const incBox = document.getElementById('incCv')?.parentElement;
+  if (incBox) { incBox.style.cursor = 'pointer'; incBox.addEventListener('click', () => document.dispatchEvent(new CustomEvent('hf:open-tab', { detail: 'fac' }))); }
   window.addEventListener('resize', layout);
   window.addEventListener('orientationchange', layout);
   layout();

@@ -10,18 +10,19 @@ import { TEXT } from "../public/base.js";
 
 const ctx = (o: Record<string, unknown> = {}) => ({ L: TEXT.de, lang: "de", base: [], field: [], sup: 0, dep: true, sel: null, strike: null, lv: {}, mods: [], stock: {}, factory: null, eco: null, ...o });
 
-describe("workers in BUILDINGS > Economy (U6)", () => {
-  it("the worker card is in the economy segment with its own quantity, and the barracks segment opens SOLDIERS", () => {
+describe("workers in the tab WIRTSCHAFT (U6, K5)", () => {
+  it("the worker card is on the overview with its own quantity; no barracks jump any more (K5, E2)", () => {
     selectBuildCat("fac:eco");
     const h = buildTab(ctx({ sup: 5_000_000, lang: "de", workers: 2, qty: 5 }));
     selectBuildCat("fac:factory");
     expect(h).toContain('"type":"hire","n":5');
     expect(h).toContain("1 · ARBEITER");
-    expect(h).toContain("2 · WIRTSCHAFTSGEBÄUDE");
+    expect(h).toContain("2 · FABRIK");
+    expect(h).toContain("3 · WIRTSCHAFTSGEBÄUDE");
     expect(h).toContain("2/50");
     expect(h).toContain("500.000"); // 5 x 100.000, the server price
-    expect(h).toContain('data-goto="uni"');
-    expect(h).toContain("Kaserne →");
+    expect(h).not.toContain("data-goto");
+    expect(h).not.toContain("Kaserne");
     expect(h).toContain('data-qty="10"');
     expect(h).not.toContain('data-qty="30"');
   });
@@ -57,14 +58,14 @@ describe("menu tabs (M7, M8, M9)", () => {
     expect(h).toContain("60 → 81");
     expect(h).toContain("1 Mio");
   });
-  it("GEBAEUDE: economy card stays buyable with the red 'ohne Wirkung' hint (M9, E1)", () => {
+  it("GEBAEUDE: economy card is visible but locked with 'kommt später' (K5, E3); the server action stays", () => {
     selectBuildCat("fac:eco");
     const h = buildTab(ctx({ sup: 5_000_000, lang: "de" }));
     selectBuildCat("fac:factory");
     const card = h.split("<button").find((b: string) => b.includes('{"type":"eco"}')) as string;
+    expect(card).toContain("kommt später");
     expect(card).toContain("ohne Wirkung");
-    expect(card).toContain("b-nofx");
-    expect(card.split(">")[0]).not.toContain("disabled");
+    expect(card.split(">")[0]).toContain("disabled");
   });
   it("GEBAEUDE: factory built: effects from the rules, upgrade text, no old 10 % (M9)", () => {
     const h = buildTab(ctx({ sup: 5_000_000, factory: { level: 1, made: 0 } }));

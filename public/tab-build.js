@@ -34,8 +34,8 @@ const TX = {
   en: { fac: 'Factory', eco: 'Economy', stage: 'Level', cap: 'Capacity', capT: (f, c) => `${f} of ${c} weapons left this round`, upkeep: 'Running', per: 'rd.', grow: 'Expand', short: (n) => `short ${n}`, shortS: 'short', max: 'MAX', upg: 'Upgrades', qty: 'Qty', shop: 'Shop', saves: 'saves', stock: 'Stock', free: (n) => `free ${n}`,
     scope: 'Scope', rapid: 'Rapid fire', ap: 'AP', fxScope: (n) => `range +${n} %`, fxRapid: (n) => `+${n} %`, fxAp: (a, b) => `${a} % vs ${b} %`, weaponsRd: (n) => `${n} weapons/rd.`, upkeepRd: (n) => `Running -${n}/rd.`, cheaper: (n, a, b) => `${n} ${a} instead of ${b}`, toStock: '→ armoury', stockNote: 'Finished weapons go to the armoury. Issue them in SOLDIERS (2).', stockNoteS: 'Issue: SOLDIERS (2)', colShop: 'Shop', colHere: 'here', colStock: 'in stock', growT: (n, cap) => `Level ${n}: ${cap} weapons/rd.`, nofx: 'no effect', ecoTip: (m) => `Costs ${m} and does nothing yet`, build: 'Build', tree: 'Upgrade tree', soon: 'soon', ecoNone: 'Unlocks upgrade levels (no effect yet)', noEffect: 'no effect yet', page: 'Page' },
 };
-Object.assign(TX.de, { sec1: '1 · ARBEITER', sec2: '2 · WIRTSCHAFTSGEBÄUDE', barracks: 'Kaserne →', barracksT: 'Öffnet SOLDATEN', worker: 'Arbeiter', workerPays: (n) => `rechnet sich nach ${n} Rd.`, rd: 'Rd.' });
-Object.assign(TX.en, { sec1: '1 · WORKERS', sec2: '2 · ECONOMY BUILDING', barracks: 'Barracks →', barracksT: 'Opens SOLDIERS', worker: 'Worker', workerPays: (n) => `pays off in ${n} rd.`, rd: 'rd.' });
+Object.assign(TX.de, { sec1: '1 · ARBEITER', sec2: '2 · FABRIK', sec3: '3 · WIRTSCHAFTSGEBÄUDE', segEco: 'Arbeiter und Gebäude', openFac: 'Waffen bauen →', later: 'kommt später', worker: 'Arbeiter', workerPays: (n) => `rechnet sich nach ${n} Rd.`, rd: 'Rd.' });
+Object.assign(TX.en, { sec1: '1 · WORKERS', sec2: '2 · FACTORY', sec3: '3 · ECONOMY BUILDING', segEco: 'Workers and buildings', openFac: 'Build weapons →', later: 'coming later', worker: 'Worker', workerPays: (n) => `pays off in ${n} rd.`, rd: 'rd.' });
 const tx = (lang) => TX[lang] || TX.en;
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const GUNICON = { ak: 'ak47', pzf: 'pzf', sg: 'shotgun' };
@@ -45,7 +45,7 @@ const QTYS = [1, 5, 10, 30];
 const PAGE_SIZE = 4; // weapon rows per page (side chips when there are more weapon kinds)
 
 // Segment (Fabrik / Wirtschaft) and weapon page; they survive tab switches, like the categories in base.js.
-const STATE = { cat: 'factory', page: 0 };
+const STATE = { cat: 'eco', page: 0 }; // 'eco' = overview (workers, factory, economy building); 'factory' = the weapon production of a built factory
 /** Hook for data-cat="fac:factory" | "fac:eco" | "fac:wpN". */
 export function selectBuildCat(s) {
   const id = String(s).replace(/^fac:/, '');
@@ -60,19 +60,20 @@ const stat = (ico, txt, cls = '', title = '') => `<span class="b-stat ${cls}"${t
 const gunName = (L, w) => GUN[w] || L[w] || w;
 
 function head(c, T, f) {
-  return `<div class="b-head">${segBtn('factory', 'factory', T.fac, STATE.cat, f ? lvDots(f.level, FACTORY.max) : '')}${segBtn('eco', 'economy', T.eco, STATE.cat)}<button class="b-seg b-goto" data-goto="uni" title="${esc(T.barracksT)}"><span>${esc(T.barracks)}</span></button><span class="b-fill"></span>${f && STATE.cat === 'factory' ? `<span class="b-lbl">${T.qty}</span>${qtyPicker(QTYS.includes(c.qty) ? c.qty : 1, { sizes: QTYS })}` : ''}</div>`;
+  return `<div class="b-head">${segBtn('eco', 'economy', T.segEco, STATE.cat)}${segBtn('factory', 'factory', T.fac, STATE.cat, lvDots(f.level, FACTORY.max))}<span class="b-fill"></span>${STATE.cat === 'factory' ? `<span class="b-lbl">${T.qty}</span>${qtyPicker(QTYS.includes(c.qty) ? c.qty : 1, { sizes: QTYS })}` : ''}</div>`;
 }
 
 /** A wide build card on the left, the facts of the building on the right. */
 function buildCard(c, T, kind, facts) {
   const p = totalPrice({ kind: 'building', b: kind }, 1, { factory: null, eco: null });
-  const state = !c.dep ? 'locked' : cardState(p, c.sup);
+  const eco0 = kind === 'eco'; // the economy building has no effect yet: visible but locked in the menu (the server action stays)
+  const state = !c.dep || eco0 ? 'locked' : cardState(p, c.sup);
   const miss = Math.max(0, p.total - (c.sup ?? 0));
   const L = c.L;
   const name = kind === 'factory' ? L.factory : L.eco;
   const eco = kind === 'eco';
   let html = card({
-    icon: kind === 'factory' ? 'factory' : 'economy', name: T.build, price: shortMoney(p.total, c.lang), short: T.short(shortMoney(miss, c.lang)), state, lock: '',
+    icon: kind === 'factory' ? 'factory' : 'economy', name: T.build, price: shortMoney(p.total, c.lang), short: T.short(shortMoney(miss, c.lang)), state, lock: eco0 ? T.later : '', lockSub: eco0 ? T.nofx : undefined,
     extra: eco ? T.nofx : '', both: eco,
     title: eco ? `${name} · ${T.ecoTip(money(p.total, c.lang))}` : `${name} · ${T.build}`, attrs: { 'data-a': { type: kind } },
   });
@@ -165,18 +166,26 @@ function workerBlock(c, T) {
   return `<div class="b-sec"><span>${esc(T.sec1)}</span><span class="b-fill"></span>${qtyPicker(n, { sizes: [1, 5, 10] })}</div><div class="b-wk">${html}</div>`;
 }
 
-function ecoView(c, T) {
-  const L = c.L;
-  if (!c.eco) return `${workerBlock(c, T)}<div class="b-sec"><span>${esc(T.sec2)}</span></div>${buildCard(c, T, 'eco', stat('economy', T.ecoNone))}`;
-  const ico = ['coin', 'factory', 'flag'];
+function ecoTree(c, T) {
+  const L = c.L, ico = ['coin', 'factory', 'flag'];
   const cols = L.trees.map(([title, skills], i) => `<div class="b-col"><div class="b-ct">${icon(ico[i] || 'star', { size: 16 })}<span>${esc(title)}</span></div>` +
     skills.map((s, k) => { const [name, note] = s.split('|'); return `<div class="b-sk" title="${esc(`${name}: ${note} (${T.noEffect})`)}"><span>${esc(name)}</span><b>${['I', 'II', 'III'][k]}</b></div>`; }).join('') + '</div>').join('');
-  return `${workerBlock(c, T)}<div class="b-sec"><span>${esc(T.sec2)}</span></div>${sectionHead(T.tree, T.soon)}<div class="b-eco">${cols}</div>`;
+  return `<div class="b-eco">${cols}</div>`;
+}
+
+/** Overview (menu repair K5): workers on top, below side by side the factory and the economy building. */
+function overview(c, T, f) {
+  const fac = f
+    ? `<button class="b-seg b-open" data-cat="fac:factory">${icon('factory', { size: 16 })}<span>${esc(T.openFac)}</span>${lvDots(f.level, FACTORY.max)}</button>`
+    : factoryNew(c, T);
+  const eco = c.eco ? ecoTree(c, T) : buildCard(c, T, 'eco', stat('economy', T.ecoNone));
+  return `${workerBlock(c, T)}<div class="b-two"><div class="b-half"><div class="b-sec"><span>${esc(T.sec2)}</span></div>${fac}</div><div class="b-half"><div class="b-sec"><span>${esc(T.sec3)}</span></div>${eco}</div></div>`;
 }
 
 export function buildTab(c) {
   const T = tx(c.lang);
   const f = c.factory || null;
-  const body = STATE.cat === 'eco' ? ecoView(c, T) : f ? factoryBuilt(c, T, f) : factoryNew(c, T);
-  return `<div class="tab-build">${head(c, T, f)}${body}</div>`;
+  const showFactory = !!f && STATE.cat === 'factory';
+  const body = showFactory ? factoryBuilt(c, T, f) : overview(c, T, f);
+  return `<div class="tab-build">${f ? head(c, T, f) : ''}${body}</div>`;
 }

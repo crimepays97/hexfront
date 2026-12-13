@@ -78,3 +78,13 @@
 .tab-build .b-wk{display:flex;gap:6px;align-items:flex-start}
 .tab-build .b-wk .kcard{width:92px;height:104px;flex:none}
 .tab-build .b-goto{margin-left:4px}
+
+/* menu repair K5: overview = workers on top, factory and economy building side by side; the heights add up to about 250 of 275 design px */
+.tab-build .b-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.tab-build .b-half{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tab-build .b-half .b-new{padding-top:2px;gap:8px}
+.tab-build .b-half .b-new .kcard{width:114px;min-width:114px;min-height:88px;height:88px}
+.tab-build .b-half .b-facts{min-width:0;gap:0}
+.tab-build .b-half .b-stat{min-height:22px;white-space:normal;line-height:1.1}
+.tab-build .b-open{align-self:flex-start;min-height:34px}
+.tab-build .b-half .b-eco{grid-template-columns:repeat(3,minmax(0,1fr))}
