@@ -29,6 +29,12 @@ export function collector(S, ox = 0) {
       g.translate((x - ox) * S, z * S, ((y0 + y1) / 2) * S);
       add(g, col);
     },
+    // upright cylinder: centre (x, y), radius r, from z up to z + h
+    post(x, y, r, z, h, col) {
+      const g = new THREE.CylinderGeometry(r * S, r * S, h * S, 14);
+      g.translate((x - ox) * S, (z + h / 2) * S, y * S);
+      add(g, col);
+    },
     // tube along x: from x0 to x1, centre (y, z), radius r
     tube(x0, x1, y, z, r, col) {
       const g = new THREE.CylinderGeometry(r * S, r * S, (x1 - x0) * S, 12);
