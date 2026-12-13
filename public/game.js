@@ -8,7 +8,7 @@ import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
 import{UNITS,WEAPONS,SIGHT,DT,ART_FA,STRIKE}from'./sim.js';
 import{createCardModel}from'./card-model.js';
-import{RT,fortCheck,standing,rtApply,rtPreview,fortZone,tickIn,rate,oilDemand,oilRate,sitePos,clampSpawnY}from'./rt.js';
+import{refund,RT,fortCheck,standing,rtApply,rtPreview,fortZone,tickIn,rate,oilDemand,oilRate,sitePos,clampSpawnY}from'./rt.js';
 import{cardTip,buildTip}from'./card-tip.js';
 import{cmdParse}from'./cmd.js';
 import{yardbar,yardClick,yardWindow,yardWindowClick}from'./yard.js';
@@ -79,7 +79,7 @@ function send(m){if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}
 
 function resetField(){WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fx=[];S.sh=[];S.bu=[];S.na=[];S.mi=[]}
 function onState(st){const prev=S.ph;SESS.setState(st);S.ph=SESS.ph==='play'?'bat':SESS.ph;
-if(S.ph==='bat'&&prev!=='bat'){resetField();PEND=[];PLACING=null;YW=null;SPAWN=null;AD=false;SENT_OVER=false;BOTP=-1;showBanner({kind:'fight',title:tr('bStart'),sub:'',ms:1400});SHK=0}
+if(S.ph==='bat'&&prev!=='bat'){resetField();PEND=[];PLACING=null;YW=null;SPAWN=null;AD=false;SENT_OVER=false;BOTP=-1;showBanner({kind:'fight',title:tr('bStart'),sub:'',ms:1400});SHK=0;JSHK=0}
 if(S.ph==='over'&&prev!=='over'&&prev!=='lobby'&&SEAT!==null){const won=SESS.winner===ME;showBanner({kind:won?'win':'loss',title:tr(won?'bWon':'bLost'),sub:'',ms:3000});if(won)fanfare()}
 ui()}
 const unpend=a=>{const k=PEND.findIndex(p=>p.type===a.type&&p.key===a.key&&p.d===a.d);if(k>=0)PEND.splice(k,1)};
@@ -133,7 +133,10 @@ for(const at of[...o.attributes])if(!n.hasAttribute(at.name))o.removeAttribute(a
 const oc=[...o.childNodes],nc=[...n.childNodes];for(let i=0;i<nc.length;i++){if(i<oc.length)morphNode(oc[i],nc[i]);else o.appendChild(nc[i].cloneNode(true))}for(let i=oc.length-1;i>=nc.length;i--)oc[i].remove()}
 function morph(el,html){const t=document.createElement('div');t.innerHTML=html;const oc=[...el.childNodes],nc=[...t.childNodes];for(let i=0;i<nc.length;i++){if(i<oc.length)morphNode(oc[i],nc[i]);else el.appendChild(nc[i])}for(let i=oc.length-1;i>=nc.length;i--)oc[i].remove()}
 HB.addEventListener('click',e=>{const a=hotbarClick(hctx(),e.target,false);if(a){au();order(a)}else if(e.target.closest('[data-card]'))poor()});
-HB.addEventListener('contextmenu',e=>{e.preventDefault();const a=hotbarClick(hctx(),e.target,true);if(a)order(a)});
+HB.addEventListener('contextmenu',e=>{e.preventDefault();const a=hotbarClick(hctx(),e.target,true);if(a&&order(a))showRefund(a.key)});
+// what came back for taking a unit out of the order: shown briefly above its button
+function showRefund(key){const card=HB.querySelector('[data-card="'+key+'"]');if(!card)return;const r=card.getBoundingClientRect(),el=document.createElement('div');
+el.className='refund';el.textContent='+'+refund(key).toLocaleString(LANG==='de'?'de-DE':'en-US');el.style.left=r.left+r.width/2+'px';el.style.top=r.top+'px';document.body.append(el);setTimeout(()=>el.remove(),1200)}
 YB.addEventListener('click',e=>{const c=e.target.closest('[data-build]');if(c)yardCard(c.dataset.build)});
 FB.addEventListener('click',e=>{const c=fctx(),a=fortbarClick(c,e.target);if(!a){if(live()&&e.target.closest('[data-card]'))msg(c.forts>=RT.maxForts?'forts':c.kinds[e.target.closest('[data-card]').dataset.card]>=RT.maxPerFort?'kind':'money');return}au();PLACING=PLACING===a.key?null:a.key;renderBars()});
 FB.addEventListener('contextmenu',e=>{e.preventDefault();PLACING=null;renderBars()});
@@ -162,7 +165,7 @@ else if(e.k==='burn')sfx('tex',u.x,u.y);
 else if(e.k==='jet')sfx('jet',e.x,e.y);
 else if(e.k==='javfire'){sfx('jav',e.x,e.y);for(let i=0;i<8;i++)PT.push({x:e.x,y:e.y,vx:(Math.random()-.5)*60,vy:(Math.random()-.5)*60,h:6,vh:10+Math.random()*20,l:1.2,m:1.2,s:9,k:0})}
 else if(e.k==='nade'){sfx('nade',e.x,e.y);SHK=Math.min(14,SHK+2);CR.push({x:e.x,y:e.y,r:7+Math.random()*3});if(CR.length>60)CR.shift();S.fx.push({x:e.x,y:e.y,sp:40,l:.4});S.fx.push({x:e.x,y:e.y,wave:e.r,l:.5,m:.5})}
-else if(e.k==='javhit'){explode(e.x,e.y);sfx('boom',e.x,e.y,1.4);SHK=Math.min(14,SHK+7)}
+else if(e.k==='javhit'){explode(e.x,e.y);sfx('boom',e.x,e.y,2);JSHK=26;CR.push({x:e.x,y:e.y,r:17+Math.random()*4});if(CR.length>60)CR.shift();S.fx.push({x:e.x,y:e.y,sp:130,l:.3});S.fx.push({x:e.x,y:e.y,wave:120,l:.55,m:.55});for(let i=0;i<22;i++){const an=Math.random()*6.283,v=60+Math.random()*170;PT.push({x:e.x,y:e.y,vx:Math.cos(an)*v,vy:Math.sin(an)*v,h:8,vh:40+Math.random()*90,l:.8,m:.8,s:8,k:1})}}
 else if(e.k==='impact'){sfx('imp',e.x,e.y);SHK=Math.min(14,SHK+8);CR.push({x:e.x,y:e.y,r:12+Math.random()*5});if(CR.length>60)CR.shift();S.fx.push({x:e.x,y:e.y,sp:U.mor.sp,l:.3});S.fx.push({x:e.x,y:e.y,spl:U.mor.spl,l:.6,m:.6})}
 else if(e.k==='ground')explode(e.x,e.y);
 else if(e.k==='hit'){if(e.big)explode(e.x,e.y);else S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,l:.05,c:e.team})}}
@@ -170,7 +173,7 @@ function explode(x,y){sfx('tex',x,y);SHK=Math.min(14,SHK+3);CR.push({x,y,r:8+Mat
 for(let i=0;i<8;i++)PT.push({x:x+(Math.random()-.5)*30,y:y+(Math.random()-.5)*20,vx:(Math.random()-.5)*30,vy:-14-Math.random()*22,l:2.4,m:2.4,s:12,k:0});for(let i=0;i<14;i++)PT.push({x,y,vx:(Math.random()-.5)*170,vy:(Math.random()-.5)*170-30,l:1,m:1,s:30,k:1})}
 
 // ---------- rendering (three.js; the scene lives in render3d.js) ----------
-const WR=[],CR=[],PT=[];let SHK=0,NOCLICK=0;
+const WR=[],CR=[],PT=[];let SHK=0,JSHK=0,NOCLICK=0; // JSHK: the javelin shakes the table harder than anything else
 const R=createRenderer(cv);mountCameraKeys(R); // W A S D move, Q E turn the view (R F tilt, arrows and Home as before)
 const ov=document.createElement('canvas');ov.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none';cv.after(ov);const ox=ov.getContext('2d');
 function pos(e){return R.pick(e.clientX,e.clientY)||[-1,-1]}
@@ -326,7 +329,7 @@ window.hexfront={order,placeFort,get session(){return SESS},get state(){return S
 let LT=performance.now(),LUI=0;
 (function loop(){const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;
 try{frameStep(dt);const b=B(),L=b?b.units.filter(u=>!u.dead&&!u.home):[];
-R.frame({S,ME,workers:b?b.workers:[0,0],air:strikes(b),L,CR,WR,CP,PT,dt,shk:SHK,ring:target()||selRing(),ring2:target()?null:selSight(),ghost:ghost()});bars(L);drawArrow();
+R.frame({S,ME,workers:b?b.workers:[0,0],air:strikes(b),L,CR,WR,CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:target()?null:selSight(),ghost:ghost()});bars(L);drawArrow();
 R.setBuildings(b?b.oilLv:[0,0],b?[b.chip,b.lab,b.sat]:undefined);
 if(now-LUI>250){LUI=now;botTurn();ui()}}catch(err){console.error(err)}
-SHK=SHK>.2?SHK*.86:0;requestAnimationFrame(loop)})();
+SHK=SHK>.2?SHK*.86:0;JSHK=JSHK>.2?JSHK*.9:0;requestAnimationFrame(loop)})();

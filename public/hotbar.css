@@ -42,3 +42,5 @@
   #bars{flex-direction:column;align-items:stretch;gap:4px;left:8px;right:8px;transform:none}
   #bars .hb-card{flex:1 1 0;min-width:0}
 }
+.refund{position:fixed;z-index:40;pointer-events:none;transform:translate(-50%,-100%);font:700 16px/1 system-ui,sans-serif;color:#5dff8a;text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap;animation:refund 1.2s ease-out forwards}
+@keyframes refund{0%{opacity:0;margin-top:6px}15%{opacity:1;margin-top:-2px}70%{opacity:1}100%{opacity:0;margin-top:-26px}}

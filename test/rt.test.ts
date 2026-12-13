@@ -2,9 +2,12 @@
 import { createBattle, stepBattle } from "../public/sim.js";
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules
-import { createRt, middleHolder, RT, rtAdvance, rtApply, rtStep, tickIn } from "../public/rt.js";
+import { createRt as createMatch, middleHolder, refund, RT, rtAdvance, rtApply, rtStep, tickIn } from "../public/rt.js";
 // @ts-ignore
 import { cardPrice } from "../public/rt-cards.js";
+
+// these tests want an empty field; the starting MG nests have their own tests below
+const createRt = (seed: number) => { const b = createMatch(seed); b.units.length = 0; return b; };
 
 // logs an action at the current tick and applies it now (what a replica would do when the log reaches that tick)
 const rtDo = (b: any, team: 0 | 1, a: unknown) => {
@@ -26,7 +29,8 @@ describe("real-time match: orders, tick, money (E1)", () => {
     expect(b.money[0]).toBe(m0 - cardPrice("kol") - cardPrice("ak"));
     expect(rtApply(b, 0, { type: "queue", key: "ak", d: -1 })).toBeNull();
     expect(rtApply(b, 0, { type: "queue", key: "ak", d: -1 })).toBe("bad");
-    expect(b.money[0]).toBe(m0 - cardPrice("kol"));
+    expect(b.money[0]).toBe(m0 - cardPrice("kol") - cardPrice("ak") / 2); // only half comes back
+    expect(refund("ak")).toBe(cardPrice("ak") / 2);
     run(b, 19);
     expect(mine(b, 0).length).toBe(0);
   });
@@ -306,7 +310,7 @@ describe("preview of clicked orders", () => {
     b.units.push({ t: "sol", team: 0, x: 900, y: 500, dead: false, empty: false } as any);
     const p = rtPreview(b, 0, [{ type: "worker" }, { type: "build", key: "oil" }, { type: "queue", key: "ak", d: 1 }, { type: "fort", key: "mg", x: 500, y: 500 }]);
     expect([p.workers[0], p.oilLv[0], p.queue[0].ak, p.units.length]).toEqual([1, 1, 1, 2]);
-    expect([b.workers[0], b.oilLv[0], b.queue[0].ak, b.units.length, b.money[0], b.nid]).toEqual([0, 0, undefined, 1, b.money[0], 1]);
+    expect([b.workers[0], b.oilLv[0], b.queue[0].ak, b.units.length, b.money[0], b.nid]).toEqual([0, 0, undefined, 1, b.money[0], 3]); // 3: the two starting nests took ids 1 and 2
     b.queue[0].ak = 80;
     expect(rtApply(rtPreview(b, 0), 0, { type: "queue", key: "pzf", d: 1 })).toBeNull(); // no unit limit
   });
@@ -383,5 +387,28 @@ describe("special infantry", () => {
     for (const u of b.units.slice(1)) u.cd = 999;
     for (let i = 0; i < 200; i++) stepBattle(b, []);
     expect(b.units.slice(1).filter((u: any) => u.hp < u.mh).length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("start", () => {
+  it("250k and one MG nest each, in the middle, out of each other's reach", () => {
+    const b = createMatch(1);
+    expect(b.money).toEqual([250_000, 250_000]);
+    expect(b.units.map((u: any) => [u.t, u.team, u.x, u.y])).toEqual([["mg", 0, 2400, RT.h / 2], ["mg", 1, 4800, RT.h / 2]]);
+    rtAdvance(b, b.tick + 600);
+    expect(b.units.every((u: any) => u.hp === u.mh)).toBe(true);
+  });
+  it("artillery cannot shoot what is closer than 500, so riflemen and gangsters finish it off", () => {
+    for (const w of ["ak", "uzi"]) {
+      const b = createMatch(2);
+      b.units.length = 0;
+      const at = (id: number, t: string, team: number, x: number, extra = {}) => ({ id, t, team, x, y: 800, hp: 1, mh: 1, cd: 0.5, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, ...extra });
+      const c = createBattle([[{ id: 1, t: "mor", team: 0, x: 1000, y: 800 }], [0, 1, 2, 3, 4, 5].map((i) => ({ id: 2 + i, t: "sol", w, team: 1, x: 1450, y: 650 + i * 60 }))], [{}, {}], 4) as any;
+      c.rt = true; c.w = RT.w; c.airLine = 280; c.over = false;
+      for (const u of c.units) u.empty = false;
+      for (let i = 0; i < 40 * 60; i++) stepBattle(c, []);
+      expect(c.units.find((u: any) => u.id === 1).dead).toBe(true);
+      expect(c.units.filter((u: any) => u.team === 1 && u.hp < u.mh)).toEqual([]);
+    }
   });
 });

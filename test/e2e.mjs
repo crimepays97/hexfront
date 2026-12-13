@@ -48,7 +48,7 @@ try {
   assert.equal(q.ak, 1);
   assert.equal(q.pzf, 1);
   const money = await a.evaluate(() => Math.round(window.hexfront.session.b.money[0] / 1000));
-  assert.ok(money >= 400 - 30 - 110 && money < 400 - 30 - 110 + 30, "geld: " + money);
+  assert.ok(money >= 250 - 30 - 15 - 110 && money < 250 - 30 - 15 - 110 + 30, "geld: " + money);
   step("Bestellung kommt beim Gegner-Browser an, Geld einmal abgebucht (" + money + " tsd)");
 
   // the spawn arrow: drag it with the mouse, both browsers take over the new place
@@ -71,19 +71,19 @@ try {
   assert.equal(await a.evaluate(() => window.hexfront.session.resyncs), 0);
   step("Tick: bestellte Einheiten stehen an der Kaserne (" + fa.n + " eigene Einheiten), Zaehler zurueckgesetzt, gleiche Lage in beiden, keine Neu-Synchronisation");
 
-  const spawned = await a.evaluate(() => { const m = window.hexfront.session.b; const u = m.units.filter((x) => x.team === 0); return { at: m.spawnY[0], mid: u.reduce((n, x) => n + x.y, 0) / u.length }; });
+  const spawned = await a.evaluate(() => { const m = window.hexfront.session.b; const u = m.units.filter((x) => x.team === 0 && x.t === "sol"); return { at: m.spawnY[0], mid: u.reduce((n, x) => n + x.y, 0) / u.length }; });
   assert.ok(Math.abs(spawned.mid - spawned.at) < 80, "Einheiten bei y " + spawned.mid + ", Pfeil bei " + spawned.at);
   step("Einheiten erscheinen am Pfeil (y " + Math.round(spawned.mid) + ")");
 
   // emplacement: only up to the own front, so after the first units are out; card, then a click behind them (needs 220k: wait for the income)
-  await until(a, () => window.hexfront.session.b.money[0] >= 225_000 && window.hexfront.session.b.units.some((u) => u.team === 0 && u.x > 340), null, 30_000);
+  await until(a, () => window.hexfront.session.b.money[0] >= 225_000 && window.hexfront.session.b.units.some((u) => u.team === 0 && u.t === "sol" && u.x > 340), null, 150_000);
   await a.click('#fortbar [data-card="mg"]');
   assert.equal(await a.evaluate(() => window.hexfront.fortKey), "mg");
   const sp = await a.evaluate(() => window.hexfront.screen(300, 350));
   await a.mouse.move(sp[0], sp[1]);
   await a.mouse.click(sp[0], sp[1]);
-  await until(a, () => window.hexfront.session.b.units.some((u) => u.t === "mg" && u.team === 0));
-  await until(b, () => window.hexfront.session.b.units.some((u) => u.t === "mg" && u.team === 0));
+  await until(a, () => window.hexfront.session.b.units.filter((u) => u.t === "mg" && u.team === 0).length === 2);
+  await until(b, () => window.hexfront.session.b.units.filter((u) => u.t === "mg" && u.team === 0).length === 2);
   assert.equal(await a.evaluate(() => window.hexfront.fortKey), null);
   step("MG-Nest per Karte und Klick hinter die eigene Front gesetzt, in beiden Browsern da");
 

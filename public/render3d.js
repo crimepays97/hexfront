@@ -718,7 +718,7 @@ export function createRenderer(cv) {
         seen.add(u);
         u.ang = u.a !== undefined ? u.a : u.team === 1 ? Math.PI : 0;
         e.group.scale.setScalar(u.yard ? USC * (u.t === 'sol' ? 1.2 : 1.6) : USC); // the base is drawn larger, to see and click who is there
-        e.group.position.copy(f2w(u.x, u.y)); e.group.rotation.y = -u.ang;
+        e.group.position.copy(f2w(u.x, u.y)); e.group.rotation.set(0, -u.ang, 0); // poseUnit adds pitch and roll on top, so start level every frame
         if (e.lx === undefined) { e.lx = u.x; e.ly = u.y; e.mv = 0; e.dist = 0; } // how fast and how far this unit moves: drives the gait and the wheels
         const md = Math.hypot(u.x - e.lx, u.y - e.ly); e.lx = u.x; e.ly = u.y;
         if (md < 80) { e.dist += md; e.mv += ((dt > 0 ? md / dt : 0) - e.mv) * Math.min(1, dt * 10); }

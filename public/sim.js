@@ -21,7 +21,7 @@ export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
   kol: { fuel: 1, c: 500000, hp: 1500, d: 300, r: 600, s: 30, cd: 2.4, rad: 14, noAir: 1, armor: 1, crew: 3 },
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
-  mor: { c: 400000, hp: 750, d: 120, r: 1250, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 125, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
+  mor: { c: 400000, hp: 750, d: 120, r: 1250, min: 500, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 125, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
   dro: { fuel: 1.5, c: 600000, hp: 350, d: 20, r: 650, s: 110, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2 },
   flak: { fuel: 0.6, c: 300000, hp: 360, d: 60, r: 700, s: 30, cd: 0.8, rad: 9, aa: 1, armor: 1, crew: 2 },
@@ -38,7 +38,7 @@ export const WEAPONS = {
   // AK: cheap and hard hitting, but scatters at long range.
   // Panzerfaust: a slow rocket a little further than a tank gun. `ap` = share against heavy armor, `apLight` against light
   // armor, `soft` against everything without armor. Hits helicopters with full damage, MG nests 50 % harder.
-  ak: { c: 50000, make: 15000, d: 15, r: 350, cd: 0.7, spread: 0.09, s: 65 },
+  ak: { c: 50000, make: 15000, d: 15, r: 350, cd: 0.4, spread: 0.09, s: 65 },
   pzf: { c: 100000, make: 30000, d: 100, r: 650, cd: 5, spread: 0.02, rocketShot: 1, aa: 1 }, // Stinger: aircraft only
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
   uzi: { c: 5000, make: 1500, d: 4, r: 200, cd: 0.2, spread: 0.13, s: 105, hp: 60, noAir: 1 },
@@ -252,7 +252,9 @@ function target(b, u) {
   const dist2 = (e) => (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y);
   const t = u.tg;
   const locked = t && !t.dead && !t.home && !t.empty && t.hp > 0 ? t : null;
-  if (locked && dist2(locked) <= r2) return locked;
+  // real-time match: artillery cannot fire at anything closer than its minimum range
+  const near = (e) => b.rt && a.min && dist2(e) < a.min * a.min;
+  if (locked && dist2(locked) <= r2 && !near(locked)) return locked;
   let best = null;
   let bd = 1e18;
   for (const e of b.units) {
@@ -261,6 +263,7 @@ function target(b, u) {
     if (a.aa && !air) continue;
     if (a.noAir && air) continue;
     if (a.armorOnly && !UNITS[e.t].armor && !UNITS[e.t].bld) continue;
+    if (near(e)) continue;
     // an empty machine counts as twice as far
     const d = dist2(e) * (e.empty ? 4 : 1);
     if (d < bd) {
@@ -271,7 +274,7 @@ function target(b, u) {
   const inRange = best && dist2(best) <= r2;
   // real-time match: a unit only knows about enemies within its sight (SIGHT times its range); until then it marches on
   const seen = (e) => !b.rt || dist2(e) <= SIGHT * SIGHT * r2;
-  if (locked && !inRange && !UNITS[u.t].immobile && !a.bld && seen(locked)) return locked;
+  if (locked && !inRange && !UNITS[u.t].immobile && !a.bld && seen(locked) && !near(locked)) return locked;
   u.tg = inRange && !best.empty ? best : null;
   return best && seen(best) ? best : null;
 }
@@ -561,7 +564,7 @@ function moveShells(b, dt, ev) {
 
 export const NADE_SPEED = 525;
 /** A javelin climbs straight up, then dives onto its target. */
-export const JAV = { climb: 0.9, up: 520, speed: 650 };
+export const JAV = { climb: 0.9, up: 520, speed: 1200 };
 
 function moveNades(b, dt, ev) {
   for (const s of b.nades) {

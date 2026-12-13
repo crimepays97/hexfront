@@ -13,7 +13,8 @@ export const RT = {
   ticks: Math.round(20 / DT),
   income: 1_500, // money per second, +bonus while holding the middle
   bonus: 0.1,
-  start: 400_000,
+  start: 250_000,
+  nestX: 2400, // each side starts with an MG nest this far from its own end (rear edge of the front third of its half), in the middle
   maxForts: 5,
   maxPerFort: 2, // of each kind of emplacement
   corpseTicks: 30 * 60, // the dead, wrecks and their fires are cleared away after 30 s (saves work in long matches)
@@ -80,6 +81,8 @@ export function createRt(seed) {
   b.winner = null;
   b.log = [];
   b.li = 0;
+  // the starting MG nests: too far apart to reach each other
+  for (const team of [0, 1]) b.units.push(simUnit(b, { id: b.nid++, t: "mg", team, x: team ? RT.w - RT.nestX : RT.nestX, y: RT.h / 2 }, b.rng() * 0.5));
   return b;
 }
 
@@ -95,6 +98,9 @@ export function fortCheck(b, team, a) {
   if (b.money[team] < cardPrice(a.key)) return "money";
   return null;
 }
+
+/** Taking a unit out of the order gives back only half of its price. */
+export const refund = (key) => cardPrice(key) / 2;
 
 /** Applies one player action now; returns an error code or null. Actions: { type: "queue", key, d } | { type: "fort", key, x, y }. */
 export function rtApply(b, team, a) {
@@ -115,7 +121,7 @@ export function rtApply(b, team, a) {
     if (a.d === -1) {
       if (!(q[a.key] > 0)) return "bad";
       q[a.key]--;
-      b.money[team] += cardPrice(a.key);
+      b.money[team] += refund(a.key);
       return null;
     }
     if (b.money[team] < cardPrice(a.key)) return "money";

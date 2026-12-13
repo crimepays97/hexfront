@@ -7,8 +7,8 @@ import { RT, workerPrice } from './rt.js';
 import { yardText } from './yard.js';
 
 const T = {
-  de: { dmg: 'Schaden pro Schuss', hp: 'Leben', cd: 'Angriffsintervall', range: 'Reichweite', sight: 'Sichtweite', speed: 'Bewegungstempo', targets: 'Ziele', ground: 'nur Bodeneinheiten', air: 'nur Luftziele', veh: 'Fahrzeuge und Stellungen', kill: 'zerstört das Ziel', both: 'Boden und Luft', s: 's' },
-  en: { dmg: 'Damage per shot', hp: 'Health', cd: 'Attack interval', range: 'Range', sight: 'Sight range', speed: 'Move speed', targets: 'Targets', ground: 'ground units only', air: 'air targets only', veh: 'vehicles and emplacements', kill: 'destroys the target', both: 'ground and air', s: 's' },
+  de: { dmg: 'Schaden pro Schuss', hp: 'Leben', cd: 'Angriffsintervall', range: 'Reichweite', minr: 'Mindestreichweite', sight: 'Sichtweite', speed: 'Bewegungstempo', targets: 'Ziele', ground: 'nur Bodeneinheiten', air: 'nur Luftziele', veh: 'Fahrzeuge und Stellungen', kill: 'zerstört das Ziel', both: 'Boden und Luft', s: 's' },
+  en: { dmg: 'Damage per shot', hp: 'Health', cd: 'Attack interval', range: 'Range', minr: 'Minimum range', sight: 'Sight range', speed: 'Move speed', targets: 'Targets', ground: 'ground units only', air: 'air targets only', veh: 'vehicles and emplacements', kill: 'destroys the target', both: 'ground and air', s: 's' },
 };
 
 /** Numbers of one card (unit or fortification). */
@@ -16,7 +16,7 @@ export function cardStats(key) {
   const w = WEAPONS[key], u = UNITS[key];
   if (w) return { dmg: w.d, hp: w.hp ?? UNITS.sol.hp, cd: w.cd, range: w.r, speed: w.s ?? UNITS.sol.s, sight: w.r * SIGHT, hits: w.aa ? 'air' : w.armorOnly ? 'veh' : w.noAir ? 'ground' : 'both' };
   if (!u) return null;
-  return { dmg: u.d, hp: u.hp, cd: u.cd, range: u.r, speed: u.s, sight: u.s ? u.r * SIGHT : undefined, hits: u.aa ? 'air' : u.noAir ? 'ground' : 'both' };
+  return { dmg: u.d, hp: u.hp, cd: u.cd, range: u.r, min: u.min, speed: u.s, sight: u.s ? u.r * SIGHT : undefined, hits: u.aa ? 'air' : u.noAir ? 'ground' : 'both' };
 }
 
 const fmt = (v, lang) => (Math.round(v * 100) / 100).toLocaleString(lang === 'de' ? 'de' : 'en');
@@ -30,7 +30,7 @@ export function cardTip(key, lang) {
   const row = (k, v, cls = '') => `<div class="ct-row"><span>${esc(k)}</span><b${cls ? ` class="${cls}"` : ''}>${esc(v)}</b></div>`;
   return `<div class="ct-name">${esc(cardName(key, l))}</div>` +
     row(t.dmg, fmt(s.dmg, l)) + row(t.hp, fmt(s.hp, l)) + row(t.cd, `${fmt(s.cd, l)} ${t.s}`) +
-    row(t.range, fmt(s.range, l)) + (s.sight != null ? row(t.sight, fmt(s.sight, l)) : '') + (s.speed ? row(t.speed, fmt(s.speed, l)) : '') + row(t.targets, t[s.hits], 'ct-' + s.hits);
+    row(t.range, fmt(s.range, l)) + (s.min ? row(t.minr, fmt(s.min, l)) : '') + (s.sight != null ? row(t.sight, fmt(s.sight, l)) : '') + (s.speed ? row(t.speed, fmt(s.speed, l)) : '') + row(t.targets, t[s.hits], 'ct-' + s.hits);
 }
 
 const B = {
