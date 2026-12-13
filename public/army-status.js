@@ -24,11 +24,11 @@ export function armyStatus(state) {
   const step = nextStep(state);
   const hot = { issue: 'armoury', crew: 'recruits', deploy: 'yard' }[step] || null;
   return {
-    recruits: { n: free, tab: 'sol' },
-    armoury: { n: armoury, tab: 'sol' },
-    yard: { n: armed, tab: 'sol' },
-    soldiers: { n: soldiers, max: MAX_SOLDIERS, full: soldiers >= MAX_SOLDIERS, tab: 'sol' },
-    vehicles: { n: vehicles, max: MAX_VEHICLES, full: vehicles >= MAX_VEHICLES, tab: 'veh' },
+    recruits: { n: free, tab: 'uni' },
+    armoury: { n: armoury, tab: 'uni' },
+    yard: { n: armed, tab: 'uni' },
+    soldiers: { n: soldiers, max: MAX_SOLDIERS, full: soldiers >= MAX_SOLDIERS, tab: 'uni' },
+    vehicles: { n: vehicles, max: MAX_VEHICLES, full: vehicles >= MAX_VEHICLES, tab: 'bld' },
     field: { n: field, tab: null },
     hot,
   };
@@ -52,3 +52,40 @@ export const STEP_TEXT = {
   de: { ready: 'Du bist bereit', place: 'Aufs eigene Feld klicken', aim: 'Luftschlag: Ziel setzen', issue: 'Waffen ausgeben', crew: 'Fahrzeug bemannen', deploy: 'Einheiten aufstellen', buy: 'Rekruten und Waffen kaufen', press: 'Bereit drücken' },
   en: { ready: 'You are ready', place: 'Click in your half', aim: 'Air strike: set target', issue: 'Issue weapons', crew: 'Crew a vehicle', deploy: 'Deploy units', buy: 'Buy recruits and weapons', press: 'Press Ready' },
 };
+
+/** Labels and tooltips of the stock bar (plan section 6). */
+export const ARMY_TEXT = {
+  de: {
+    recruits: ['Rekruten frei', 'Rekruten ohne Waffe, im Hof: für Waffen und Besatzung'],
+    armoury: ['Waffenlager', 'Waffen ohne Träger: im Reiter SOLDATEN an Rekruten ausgeben'],
+    yard: ['Hof', 'Hof: bewaffnete Soldaten in der Basis, noch nicht auf dem Feld'],
+    soldiers: ['Soldaten', 'Soldaten: alle zusammen (Hof, Besatzungen, Feld), höchstens 60'],
+    vehicles: ['Fahrzeuge', 'Fahrzeuge: Stellplatz und Feld, höchstens 20'],
+    field: ['Feld', 'Feld: aufgestellte Einheiten'],
+  },
+  en: {
+    recruits: ['Recruits free', 'Recruits without a weapon, in the yard: for weapons and crews'],
+    armoury: ['Armoury', 'Weapons without a carrier: issue them to recruits in the SOLDIERS tab'],
+    yard: ['Yard', 'Yard: armed soldiers in the base, not on the field yet'],
+    soldiers: ['Soldiers', 'Soldiers: all together (yard, crews, field), max 60'],
+    vehicles: ['Vehicles', 'Vehicles: motor pool and field, max 20'],
+    field: ['Field', 'Field: deployed units'],
+  },
+};
+const ORDER = ['recruits', 'armoury', 'yard', 'soldiers', 'vehicles', 'field'];
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+/** HTML of the bar: one cell per number; a cell with a tab is a button that opens that tab. */
+export function armyHtml(state, lang = 'de') {
+  const st = armyStatus(state);
+  const T = ARMY_TEXT[lang] || ARMY_TEXT.de;
+  return ORDER.map((k) => {
+    const c = st[k], [label, tip] = T[k];
+    const cls = 'ar-c' + (st.hot === k ? ' hot' : '') + (c.full ? ' full' : '');
+    const val = c.max ? `${c.n}/${c.max}` : String(c.n);
+    const inner = `<span class="ar-l">${esc(label)}</span> <b>${val}</b>`;
+    return c.tab
+      ? `<button type="button" class="${cls}" data-tab="${c.tab}" data-k="${k}" title="${esc(tip)}">${inner}</button>`
+      : `<span class="${cls}" data-k="${k}" title="${esc(tip)}">${inner}</span>`;
+  }).join('');
+}

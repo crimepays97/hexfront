@@ -551,7 +551,7 @@ try {
   await tab(ma, "bBld");
   for (let i = 0; i < 2; i++) await ma.locator("#shop [data-a*='\"t\":\"mg\"']").first().click();
   await until(ma, () => window.hexfront.view.base.filter((u) => u.t === "mg").length === 2);
-  assert.match(await text(ma, "#shop"), /2\s*\/\s*20/, "Fahrzeug-Zaehler 2/20");
+  assert.match(await text(ma, "#army"), /Fahrzeuge\s*2\s*\/\s*20/, "Fahrzeug-Zaehler 2/20 in der Bestandsleiste");
   step(`Abnahme Menue: ${priced.length} Karten Preis = Abbuchung und Rueckgaengig (${priced.join(", ")}), BASIS ohne Bewaffnen, keine Einnahmen im Tablet, Platzier-Streifen, Zaehler`);
 
   assert.deepEqual(errors, []);

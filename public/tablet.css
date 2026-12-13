@@ -56,3 +56,14 @@
 /* Menge-Knoepfe: unter Perspektive und Skalierung 0,85 sollen sie noch >= 22 px messen */
 #tablet .kq{height:28px}
 #tablet .kchip{min-height:28px}
+
+/* stock bar #army (menu plan U3): six numbers between the tabs and the content; amber = carries the next step, red = at the limit */
+#army{flex:none;display:flex;align-items:center;gap:4px;min-height:28px;padding:0 4px;box-sizing:border-box;border-bottom:1px solid hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31% / .45);font:13px/1 'Courier New',ui-monospace,monospace}
+#army:empty,#tablet:not([data-screen="dep"]) #army{display:none}
+#army .ar-c{display:inline-flex;align-items:baseline;gap:4px;min-height:28px;padding:0 6px;box-sizing:border-box;align-items:center;white-space:nowrap;font:inherit;color:var(--t-dim,#2a9fb8);background:none;border:1px solid transparent;border-radius:0}
+#army .ar-c b{color:var(--t-tx,#5fe3ff);font-variant-numeric:tabular-nums}
+#army button.ar-c{cursor:pointer}
+#army button.ar-c:hover{border-color:hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31%)}
+#army .ar-c.hot{border-color:#ffb347;color:#ffcf8a}
+#army .ar-c.hot b{color:#ffb347}
+#army .ar-c.full b{color:#ff8f88}

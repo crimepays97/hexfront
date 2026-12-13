@@ -41,3 +41,21 @@ describe("army status (U2)", () => {
     for (const l of ["de", "en"] as const) expect(Object.keys(STEP_TEXT[l]).sort()).toEqual(["aim", "buy", "crew", "deploy", "issue", "place", "press", "ready"]);
   });
 });
+
+import { armyHtml } from "../public/army-status.js";
+describe("stock bar html (U3)", () => {
+  it("shows six cells with words, numbers, limits; buttons open the tab that handles it", () => {
+    const h = armyHtml({ base: [sol(1), sol(2), sol(3, "ak")], stock: { ak: 2 } }, "de");
+    for (const w of ["Rekruten frei", "Waffenlager", "Hof", "Soldaten", "Fahrzeuge", "Feld"]) expect(h).toContain(w);
+    expect(h).toContain("<b>3/60</b>");
+    expect(h).toContain("<b>0/20</b>");
+    expect(h).toMatch(/class="ar-c hot"[^>]*data-k="armoury"/);
+    expect(h).toContain('data-tab="uni"');
+    expect(h).toContain('data-tab="bld"');
+    expect(armyHtml({}, "en")).toContain("Recruits free");
+  });
+  it("marks a full limit", () => {
+    const many = Array.from({ length: MAX_SOLDIERS }, (_, i) => sol(i));
+    expect(armyHtml({ base: many }, "de")).toMatch(/class="ar-c full"[^>]*data-k="soldiers"/);
+  });
+});

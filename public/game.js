@@ -6,6 +6,7 @@ import{createRenderer}from'./render3d.js';
 import{current as COL,loadColors,barColor,ui as uiCol}from'./colors.js';
 import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
+import{armyHtml}from'./army-status.js';
 import{UNITS,W,H,DT,ART_FA,MAX_SECONDS,createBattle,stepBattle,runBattle,outcome,statsOf,STRIKE,WEAPONS,NO_GO}from'./sim.js';
 import{TEXT,money,repairCost,unitInfo}from'./base.js';
 import{mountHolo,placeHolo}from'./unit-holo.js';
@@ -241,7 +242,7 @@ const html=!PN?'':PN==='uni'?personalTab(pctx(dep)):PN==='bld'?techTab(ctx(dep))
 if(sh.dataset.html!==html){sh.innerHTML=html;sh.dataset.html=html}
 info();
 for(const [b,p] of [['bUni','uni'],['bBld','bld'],['bFac','fac'],['bRes','res']]){$(b).classList.toggle('on',PN===p);$(b).disabled=S.ph!=='dep'||SEAT===null}
-chips(dep);placeBar();
+chips(dep);placeBar();armyBar();
 // the four desk keys: states from instruments.js, shown by the console at the bottom left (console.js)
 const oppOn=!(SV&&SV.online&&SV.online[OPP()]===false);
 const SPD=speedKeyState({seat:SEAT,ph:REPLAY?'wait':S.ph,votes:SV?SV.speedVotes||0:0,mine:MYSPD});
@@ -311,6 +312,9 @@ if(d.t){aim();return ui()}
 if(d.s){const s=JSON.parse(d.s);S.sel=S.sel?.key===s.key?null:s;if(S.sel&&isFlat())PN=null}
 if(d.m){const m=JSON.parse(d.m);MODSEL=MODSEL.includes(m)?MODSEL.filter(x=>x!==m):[...MODSEL,m]}
 if(d.a)act(JSON.parse(d.a));ui()};
+// stock bar #army (army-status.js): six numbers, always the same, in every tab of the placement phase
+function armyBar(){const el=$('army'),h=S.ph==='dep'&&SEAT!==null?armyHtml({base:SV?.base||[],field:S.ros[ME]||[],stock:SV?.stock||{},strike:SV?.strike||null,ready:!!S.ready[ME],holding:!!S.sel},LANG):'';if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}}
+$('army').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b&&PN!==b.dataset.tab)tgP(b.dataset.tab)};
 const ctx=dep=>({L:I18N[LANG],lang:LANG,base:SV?.base||[],field:S.ros[ME]||[],sup:S.sup,dep,sel:S.sel,factory:SV?.factory||null,stock:SV?.stock||{},mods:MODSEL,workers:SV?.workers?.[ME]||0,nextIncome:SV?.nextIncome||0,eco:SV?.eco||null,strike:SV?.strike||null,lv:S.lv[ME]});
 const PC=personalDefaults();let FQ=1,RET=0;const pctx=dep=>Object.assign(PC,ctx(dep)); // tab state: qty/page of PERSONAL, qty of the factory, last retreat stage
 let MODSEL=[]; // weapon upgrades chosen for the next production

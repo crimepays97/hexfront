@@ -225,7 +225,7 @@ describe("personal tab (M4, M5)", () => {
     for (const n of ["AK-47", "Panzerfaust", "Schrot"]) expect(html).toContain(`k-name">${n}<`);
     expect(html).not.toContain("data-kit='{");
     expect(html).not.toContain("Soldat+");
-    expect(html).toContain("frei 3");
+    expect(html).not.toContain("frei 3"); // the count moved to the stock bar (army-status.js)
     expect(html).toContain('"type":"weapons","w":"ak","n":10');
     expect(html).toContain("500.000"); // 10 x 50.000, nothing more
     const g = run(started(), { type: "weapons", w: "ak", n: 10 });

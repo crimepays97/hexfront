@@ -130,8 +130,7 @@ export function techTab(c) {
   const cards = Object.keys(UNITS).filter((t) => t !== 'sol').map(vehicleCard).join('') + strikeCard + aimCard;
   return `<div class="tt">` +
     `<div class="tt-main"><div class="tt-leg">${legend}</div><div class="tt-grid">${cards}</div></div>` +
-    `<div class="tt-park"><div class="k-head tt-ph"><span>${esc(tx.vehicles)}</span><b class="${full ? 'tt-full' : ''}" title="${esc(tx.vehTitle)}">${n}/${MAX_VEHICLES}</b></div>` +
+    `<div class="tt-park"><div class="k-head tt-ph"><span>${esc(tx.vehicles)}</span></div>` +
     `<div class="k-head tt-pk-h"><span>${esc(tx.park)}</span></div>` +
-    `<span class="tt-free" title="${esc(tx.crewFree)}">${icon('crew', { size: 16 })}<span>${esc(tx.recruits)}</span><b>${free}</b></span>` +
     (chips || `<span class="tt-none">${esc(tx.empty)}</span>`) + `</div></div>`;
 }

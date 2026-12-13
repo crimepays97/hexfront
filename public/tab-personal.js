@@ -118,8 +118,7 @@ export function personalTab(c) {
 
   // ---- Kopf: Menge links, Soldaten n/60 rechts (mit Wort) ----
   const stat = (ic, text, title, cls = '') => `<span class="p-stat${cls}" title="${esc(title)}">${icon(ic, { size: 16 })}<b>${esc(text)}</b></span>`;
-  const top = `<div class="p-top"><span title="${esc(t.qtyTip)}">${qtyPicker(qty, { label: t.qty })}</span><span class="p-stats">` +
-    stat('soldier', `${t.soldiers} ${nSold}/${MAX_SOLDIERS}`, `${t.soldiers} ${nSold}/${MAX_SOLDIERS}`, nSold >= MAX_SOLDIERS ? ' k-warn' : '') + `</span></div>`;
+  const top = `<div class="p-top"><span title="${esc(t.qtyTip)}">${qtyPicker(qty, { label: t.qty })}</span></div>`; // the counts live in the stock bar #army
 
   // ---- Karten ----
   const lockText = (p) => (p.blocked === 'soldierLimit' ? `${nSold}/${MAX_SOLDIERS}` : p.blocked === 'workerLimit' ? `${c.workers || 0}/${WORKER.max}` : '');
@@ -142,7 +141,7 @@ export function personalTab(c) {
   }));
   const payback = workerPayback();
   const cards = [
-    make({ card: { kind: 'soldier' }, icon: 'soldier', name: t.recruit, title: `${t.recruit} (${t.forCrew})`, owned: null, extra: `${t.free} ${unarmed.length}`, stats: facts(statFacts('sol'), { labels, lang }), attrs: { 'data-a': { type: 'recruit', n: qty } } }),
+    make({ card: { kind: 'soldier' }, icon: 'soldier', name: t.recruit, title: `${t.recruit} (${t.forCrew})`, owned: null, extra: '', stats: facts(statFacts('sol'), { labels, lang }), attrs: { 'data-a': { type: 'recruit', n: qty } } }),
     ...gunCards,
     make({ card: { kind: 'worker' }, icon: 'worker', name: t.worker, title: `${t.worker} · ${t.pays(payback)}`, owned: `${c.workers || 0}/${WORKER.max}`, extra: `+${shortMoney(WORKER.pay, lang)}/${t.pay}`,
       stats: `<span class="p-pay" title="${esc(t.pays(payback))}">${icon('repeat', { size: 12 })}<b>${payback} ${t.pay}</b></span>`, attrs: { 'data-a': { type: 'hire', n: qty } } }),
