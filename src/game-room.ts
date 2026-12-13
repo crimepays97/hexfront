@@ -1,6 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { createRt, rate, RT, rtAdvance, rtDo, tickIn, type RtLogEntry, type RtMatch } from "../public/rt.js";
-import { botDue, botOrder, botPeriod } from "./rt-bot";
+import { LEAD, rtEntry, type RtLogEntry } from "../public/rt.js";
 
 type Team = 0 | 1;
 
@@ -11,9 +10,13 @@ interface Attachment {
 type ClientMessage =
   | { type: "join"; name?: string; token?: string }
   | { type: "name"; name: string }
-  /** Play against the computer: it takes the free seat (lobby only). */
+  /** Play against the computer: it takes the free seat (lobby only). The human's browser plays the bot. */
   | { type: "bot"; level?: string; lang?: string }
-  | { type: "action"; action: unknown };
+  /** `as`: the bot seat, only allowed for the one human of a bot match. */
+  | { type: "action"; action: unknown; as?: number }
+  /** A browser saw a unit enter the enemy strip; the first claim ends the match. */
+  | { type: "over"; winner: number; tick: number }
+  | { type: "restart" };
 
 interface Player {
   name: string;
@@ -21,7 +24,7 @@ interface Player {
   bot?: "easy";
 }
 
-/** What the Durable Object stores. The running match is rebuilt from seed and log (the simulation is deterministic). */
+/** What the Durable Object stores. */
 interface Stored {
   v: number;
   phase: "lobby" | "play" | "over";
@@ -31,7 +34,6 @@ interface Stored {
   startAt: number;
   log: RtLogEntry[];
   winner: Team | null;
-  /** Tick at which the match ended. */
   endTick: number;
 }
 
@@ -39,27 +41,23 @@ interface Stored {
 export const VERSION = 100;
 /** Countdown between "both players are here" and tick 0. */
 export const COUNTDOWN_MS = 3_000;
-/** The match is advanced and checked this often. */
-const LOOP_MS = 250;
-/** A match nobody is connected to for this long is ended (nobody can win it). */
-const ABANDON_MS = 60_000;
 /** Matches without activity and without connections are deleted after this time. */
 export const EXPIRE_MS = 7 * 24 * 60 * 60 * 1000;
 export const NAME_LENGTH = 16;
+/** More actions than this in one match are refused (keeps storage and the replay of a late joiner bounded). */
+const MAX_LOG = 4000;
 
 const cleanName = (n: unknown) => (typeof n === "string" ? n.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, NAME_LENGTH) : "");
 const fresh = (): Stored => ({ v: VERSION, phase: "lobby", players: [null, null], seed: 0, startAt: 0, log: [], winner: null, endTick: 0 });
 
 /**
- * One Durable Object per match. It owns the authoritative real-time match (public/rt.js, the same code the browsers
- * replay), advances it with a short alarm loop, and sends every connection the log of player actions plus the
- * server clock, so that the browsers can run the same simulation in step.
+ * One Durable Object per match, built to cost as little as possible: it is only a relay. It does NOT run the simulation and has no
+ * alarm loop. It keeps seed, start time and the log of player actions, stamps each action with the tick it applies at (server clock
+ * + LEAD) and forwards it. The browsers run the same deterministic simulation (public/rt.js) from seed and log.
+ * Requests per match: one incoming message per click; storage: one write per action.
  */
 export class GameRoom extends DurableObject<Env> {
   private g: Stored | null = null;
-  private b: RtMatch | null = null;
-  private lastSeen = Date.now();
-  private botTick = -1;
 
   async fetch(request: Request): Promise<Response> {
     if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected WebSocket", { status: 426 });
@@ -84,7 +82,6 @@ export class GameRoom extends DurableObject<Env> {
       return send(ws, { type: "error", code: "bad" });
     }
     const g = await this.load();
-    this.lastSeen = Date.now();
 
     if (msg?.type === "join") {
       const seat = this.join(g, cleanName(msg.name), msg.token);
@@ -118,11 +115,38 @@ export class GameRoom extends DurableObject<Env> {
     }
 
     if (msg?.type === "action") {
-      if (g.phase !== "play") return send(ws, { type: "error", code: "bad" });
-      const b = this.advance(g);
-      const err = rtDo(b, seat, msg.action);
-      if (err) return send(ws, { type: "error", code: err });
-      g.log = b.log;
+      if (g.phase !== "play" || g.log.length >= MAX_LOG) return send(ws, { type: "error", code: "bad" });
+      // a human plays his own seat; the one human of a bot match may also play the bot's seat
+      let team: Team = seat;
+      if (msg.as !== undefined && msg.as !== seat) {
+        const bot = msg.as as Team;
+        if ((bot !== 0 && bot !== 1) || !g.players[bot]?.bot || g.players[seat]?.bot) return send(ws, { type: "error", code: "bad" });
+        team = bot;
+      }
+      const last = g.log.length ? g.log[g.log.length - 1].tick : 0;
+      const tick = Math.max(last, Math.floor(((Date.now() - g.startAt) / 1000) * 60) + LEAD, LEAD);
+      const entry = rtEntry(tick, team, msg.action);
+      if (!entry) return send(ws, { type: "error", code: "bad" });
+      g.log.push(entry);
+      await this.persist(g);
+      this.sendAll({ type: "act", entry });
+      return;
+    }
+
+    if (msg?.type === "over") {
+      if (g.phase !== "play" || (msg.winner !== 0 && msg.winner !== 1) || !Number.isFinite(msg.tick)) return;
+      g.phase = "over";
+      g.winner = msg.winner;
+      g.endTick = Math.max(0, Math.round(msg.tick));
+      await this.persist(g);
+      this.broadcast();
+      return;
+    }
+
+    if (msg?.type === "restart") {
+      if (g.phase !== "over") return;
+      g.phase = "lobby";
+      this.startIfFull(g);
       await this.persist(g);
       this.broadcast();
     }
@@ -142,47 +166,18 @@ export class GameRoom extends DurableObject<Env> {
     this.broadcast(ws);
   }
 
-  /** The loop: advances the match to the server clock, lets the bot order, ends the match, cleans up abandoned ones. */
+  /** The only alarm: the clean-up of an abandoned match. */
   async alarm(): Promise<void> {
-    const g = await this.load();
-    const now = Date.now();
-    if (g.phase === "play") {
-      const b = this.advance(g);
-      let changed = false;
-      if (g.players.some((p) => p?.bot) && botDue(b) && this.botTick !== botPeriod(b)) {
-        this.botTick = botPeriod(b);
-        for (const t of [0, 1] as Team[]) if (g.players[t]?.bot) botOrder(b, t, Math.random);
-        g.log = b.log;
-        changed = true;
-      }
-      if (b.over) {
-        g.phase = "over";
-        g.winner = b.winner;
-        g.endTick = b.tick;
-        changed = true;
-      } else if (!this.online().some((o, i) => o && !g.players[i]?.bot) && now - this.lastSeen > ABANDON_MS) {
-        g.phase = "over";
-        g.winner = null;
-        g.endTick = b.tick;
-        changed = true;
-      }
-      if (changed) {
-        await this.persist(g);
-        this.broadcast();
-      } else this.broadcastSync();
-      if (g.phase === "play") return void (await this.ctx.storage.setAlarm(now + LOOP_MS));
-    }
     if (this.ctx.getWebSockets().length === 0) {
       const touched = (await this.ctx.storage.get<number>("touched")) ?? 0;
-      if (now >= touched + EXPIRE_MS) {
+      if (Date.now() >= touched + EXPIRE_MS) {
         this.g = null;
-        this.b = null;
         await this.ctx.storage.deleteAlarm();
         await this.ctx.storage.deleteAll();
         return;
       }
     }
-    await this.ctx.storage.setAlarm(now + EXPIRE_MS);
+    await this.ctx.storage.setAlarm(Date.now() + EXPIRE_MS);
   }
 
   /** Which seats have at least one open connection (a bot is always there). */
@@ -216,23 +211,7 @@ export class GameRoom extends DurableObject<Env> {
     g.startAt = Date.now() + COUNTDOWN_MS;
     g.log = [];
     g.winner = null;
-    this.b = null;
-    this.botTick = -1;
-  }
-
-  /** The tick the match is at, by the server clock (negative during the countdown). */
-  private tickNow(g: Stored): number {
-    return Math.floor(((Date.now() - g.startAt) / 1000) * 60);
-  }
-
-  /** The running match, rebuilt from seed and log if needed, advanced to now. */
-  private advance(g: Stored): RtMatch {
-    if (!this.b) {
-      this.b = createRt(g.seed);
-      this.b.log = [...g.log];
-    }
-    if (g.phase === "play") rtAdvance(this.b, Math.max(0, this.tickNow(g)));
-    return this.b;
+    g.endTick = 0;
   }
 
   private async load(): Promise<Stored> {
@@ -243,7 +222,6 @@ export class GameRoom extends DurableObject<Env> {
         this.g = { ...fresh(), players: stored.players };
         this.startIfFull(this.g);
       } else this.g = { ...fresh(), ...stored };
-      if (this.g.phase === "play") await this.ctx.storage.setAlarm(Date.now() + LOOP_MS);
     }
     return this.g;
   }
@@ -251,7 +229,7 @@ export class GameRoom extends DurableObject<Env> {
   private async persist(g: Stored): Promise<void> {
     this.g = g;
     await this.ctx.storage.put({ game: g, touched: Date.now() });
-    await this.ctx.storage.setAlarm(Date.now() + (g.phase === "play" ? LOOP_MS : EXPIRE_MS));
+    await this.ctx.storage.setAlarm(Date.now() + EXPIRE_MS);
   }
 
   /** Everything a browser needs to run the match itself: seed, start time, the log of actions, and the server clock. */
@@ -268,7 +246,7 @@ export class GameRoom extends DurableObject<Env> {
           state: {
             v: g.v, ph: g.phase, seat, seed: g.seed, startAt: g.startAt, now: Date.now(), log: g.log,
             names: g.players.map((p) => p?.name ?? null), bots: g.players.map((p) => !!p?.bot), online,
-            winner: g.winner, endTick: g.endTick, cfg: { tickSecs: RT.tickSecs },
+            winner: g.winner, endTick: g.endTick,
           },
         });
       } catch {
@@ -277,12 +255,7 @@ export class GameRoom extends DurableObject<Env> {
     }
   }
 
-  /** A light message with the server clock and the money of both sides, so the browsers can keep their clocks in step and notice drift. */
-  private broadcastSync(): void {
-    const b = this.b;
-    if (!b || !this.g) return;
-    if (b.tick % 60 >= 15) return; // about once a second
-    const msg = { type: "sync", now: Date.now(), tick: b.tick, money: b.money.map(Math.round), rate: [rate(b, 0), rate(b, 1)], tickIn: tickIn(b) };
+  private sendAll(msg: unknown): void {
     for (const socket of this.ctx.getWebSockets()) {
       try {
         send(socket, msg);

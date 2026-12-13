@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules
-import { createRt, middleHolder, RT, rtAdvance, rtApply, rtDo, rtStep, tickIn } from "../public/rt.js";
+import { createRt, middleHolder, RT, rtAdvance, rtApply, rtStep, tickIn } from "../public/rt.js";
 // @ts-ignore
 import { cardPrice } from "../public/rt-cards.js";
 
+// logs an action at the current tick and applies it now (what a replica would do when the log reaches that tick)
+const rtDo = (b: any, team: 0 | 1, a: unknown) => {
+  b.log.push({ tick: b.tick, team, a });
+  b.li = b.log.length;
+  return rtApply(b, team, a);
+};
 const run = (b: any, secs: number) => rtAdvance(b, b.tick + Math.round(secs * 60));
 const mine = (b: any, team: number) => b.units.filter((u: any) => u.team === team && !u.dead);
 

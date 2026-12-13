@@ -13,7 +13,10 @@ export interface RtMatch {
 }
 export function createRt(seed: number): RtMatch;
 export function rtApply(b: RtMatch, team: 0 | 1, a: unknown): string | null;
-export function rtDo(b: RtMatch, team: 0 | 1, a: unknown): string | null;
+export const LEAD: number;
+export function rtValid(a: unknown): boolean;
+export function rtEntry(tick: number, team: number, a: unknown): RtLogEntry | null;
+export function rtSchedule(b: RtMatch, team: 0 | 1, a: unknown, lead?: number): RtLogEntry | null;
 export function rtStep(b: RtMatch, ev?: unknown[]): void;
 export function rtAdvance(b: RtMatch, tick: number, ev?: unknown[]): void;
 export function middleHolder(b: RtMatch): 0 | 1 | null;

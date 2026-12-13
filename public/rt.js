@@ -141,12 +141,26 @@ export function rtAdvance(b, tick, ev = []) {
 /** Seconds until the next spawn tick. */
 export const tickIn = (b) => (RT.ticks - (b.tick % RT.ticks)) * DT;
 
-/** Server side: applies an action at the current tick and, if it was legal, appends it to the log (the browsers replay it). */
-export function rtDo(b, team, a) {
-  const err = rtApply(b, team, a);
-  if (!err) {
-    b.log.push({ tick: b.tick, team, a });
-    b.li = b.log.length;
-  }
-  return err;
+/** Actions are scheduled this many ticks ahead (0.5 s), so that every browser can apply them at the same tick without going back. */
+export const LEAD = 30;
+
+/** Cheap shape check of an action (the rules check the rest when it is applied). */
+export function rtValid(a) {
+  if (a?.type === "queue") return UNIT_CARDS.includes(a.key) && (a.d === 1 || a.d === -1);
+  if (a?.type === "fort") return FORT_CARDS.includes(a.key) && Number.isFinite(a.x) && Number.isFinite(a.y);
+  return false;
+}
+
+/** A log entry for an action, to be applied at `tick` (the server stamps it with its clock + LEAD); null if the action is malformed. */
+export function rtEntry(tick, team, a) {
+  if (!rtValid(a) || (team !== 0 && team !== 1)) return null;
+  return { tick, team, a: a.type === "fort" ? { type: "fort", key: a.key, x: Math.round(a.x), y: Math.round(a.y) } : { type: "queue", key: a.key, d: a.d } };
+}
+
+/** Logs an action for tick + lead on this match (used by the browser that plays the bot and by tests). */
+export function rtSchedule(b, team, a, lead = LEAD) {
+  if (b.over) return null;
+  const e = rtEntry(b.tick + lead, team, a);
+  if (e) b.log.push(e);
+  return e;
 }
