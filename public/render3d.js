@@ -196,8 +196,10 @@ export function createRenderer(cv) {
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); }); // let the browser restore the context instead of leaving a dead canvas
   cv.addEventListener('webglcontextrestored', () => location.reload());
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.setClearColor(0x010204);
+  let shadowTick = 0;
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x010204, 70, 150);
   addSpace(scene);
@@ -763,6 +765,7 @@ export function createRenderer(cv) {
         beam(glowBeams, a, c, (b.big || b.rk ? 6 : 3.2) * WS * 1.3, rgb(b.rk ? '255,110,30' : '255,170,60')); beam(coreBeams, a, c, (b.big || b.rk ? 2.6 : 1.5) * WS * 1.3);
       }
       for (const m of [glowBeams, coreBeams]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+      renderer.shadowMap.needsUpdate = (shadowTick++ & 1) === 0; // the shadow map is redrawn every second frame: half the shadow cost, nobody sees the lag
       composer.render();
     },
   };

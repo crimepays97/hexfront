@@ -43,7 +43,7 @@ export function mat(col, ghost) {
   const key = col + (ghost ? 'g' : '');
   let m = mats.get(key);
   if (!m) {
-    m = holoize(new THREE.MeshLambertMaterial({ color: col }));
+    m = holoize(new THREE.MeshLambertMaterial(col === 'vc' ? { vertexColors: true } : { color: col })); // 'vc': the colour comes from the vertices (merged parts)
     if (ghost) { m.transparent = true; m.opacity = 0.5; m.depthWrite = false; }
     mats.set(key, m);
   }
