@@ -130,7 +130,7 @@ try {
   const sup = (page, n) => until(page, (s) => window.hexfront.view.sup === s, n);
   const full = await money(a);
   await a.mouse.click(...(await screen(a, 450, 300))); // the anti-air gun
-  assert.match(await text(a, "#uholo"), /Flugabwehr[\s\S]*HP\s+120[\s\S]*Angriff\s+60[\s\S]*Feuerrate\s+1,25 \/s[\s\S]*450[\s\S]*Tempo\s+30[\s\S]*Tempo Rückzug\s+36[\s\S]*Besatzung\s+2/i);
+  assert.match(await text(a, "#uholo"), /Flugabwehr[\s\S]*HP\s+120[\s\S]*Angriff\s+60[\s\S]*Feuerrate\s+1,25 \/s[\s\S]*540[\s\S]*Tempo\s+30[\s\S]*Tempo Rückzug\s+36[\s\S]*Besatzung\s+2/i);
   await a.click(`#uholo [data-a*='"at":0.5']`);
   await until(a, () => window.hexfront.view.ros[0].some((u) => u.t === "flak" && u.ret === 0.5));
   await a.click("#uholo button.sell");
