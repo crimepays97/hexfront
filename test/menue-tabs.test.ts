@@ -4,7 +4,6 @@ import { techTab } from "../public/tab-tech.js";
 // @ts-ignore
 import { buildTab, selectBuildCat } from "../public/tab-build.js";
 // @ts-ignore
-import { researchTab } from "../public/tab-research.js";
 // @ts-ignore
 import { TEXT } from "../public/base.js";
 
@@ -51,12 +50,6 @@ describe("menu tabs (M7, M8, M9)", () => {
     expect(h).toContain("tt-pn");
     expect(h).toContain("bemannen");
     expect(h).toContain("Rekruten");
-  });
-  it("FORSCHUNG: real values and both prices (M8)", () => {
-    const h = researchTab(ctx({ sup: 5_000_000, lv: { kol: 1 } }));
-    expect(h).toContain("700 → 945");
-    expect(h).toContain("60 → 81");
-    expect(h).toContain("1 Mio");
   });
   it("GEBAEUDE: economy card is visible but locked with 'kommt später' (K5, E3); the server action stays", () => {
     selectBuildCat("fac:eco");

@@ -3,7 +3,7 @@
 // `Action`s. It never touches the Game object and never calls the rules (applyAction, view);
 // the server runs its actions through the same applyAction as a human's (see bot-run.ts).
 import type { Action, Kind, Team, view } from "./game/rules";
-import { crewSize, H, MAX_LEVEL, MAX_SOLDIERS, MAX_VEHICLES, MAX_WORKERS, MIN_GAP, price, upgradeCost, W, WORKER_COST } from "./game/rules";
+import { crewSize, H, MAX_SOLDIERS, MAX_VEHICLES, MAX_WORKERS, MIN_GAP, price, W, WORKER_COST } from "./game/rules";
 import { WEAPONS, NO_GO } from "../public/sim.js";
 
 export type View = ReturnType<typeof view>;
@@ -33,7 +33,6 @@ export interface BotMemo {
   veh: Kind | null;
   vehLeft: number;
   hireLeft: number;
-  researchLeft: number;
   doneRnd: number;
   steps: number;
   noRecruit: boolean;
@@ -46,7 +45,7 @@ export interface BotMemo {
 }
 
 export const newMemo = (): BotMemo => ({
-  planRnd: -1, floor: 0, w: "ak", veh: null, vehLeft: 0, hireLeft: 0, researchLeft: 0, doneRnd: -1, steps: 0,
+  planRnd: -1, floor: 0, w: "ak", veh: null, vehLeft: 0, hireLeft: 0, doneRnd: -1, steps: 0,
   noRecruit: false, noArm: false, noPlace: false, noReady: false, placeFails: 0, errors: 0,
 });
 
@@ -71,7 +70,6 @@ export function onRejected(m: BotMemo, a: Action): void {
     case "weapons": m.noRecruit = true; m.noArm = true; break;
     case "buy": m.veh = null; break;
     case "hire": m.hireLeft = 0; break;
-    case "upgrade": m.researchLeft = 0; break;
     case "armAll": m.noArm = true; break;
     case "place": if (++m.placeFails > 8) m.noPlace = true; break;
     case "ready": m.noReady = true; break;
@@ -111,7 +109,6 @@ export function nextBotAction(v: View, seat: Team, rng: Rng, m: BotMemo): Action
     m.floor = Math.floor(v.sup * (1 - frac));
     m.vehLeft = v.rnd >= 2 && rng() < 0.6 ? 1 + (rng() < 0.3 ? 1 : 0) : 0;
     m.hireLeft = rng() < 0.25 ? 1 + Math.floor(rng() * 3) : 0;
-    m.researchLeft = rng() < 0.15 ? 1 : 0;
   }
 
   const money = v.sup;
@@ -162,11 +159,6 @@ export function nextBotAction(v: View, seat: Team, rng: Rng, m: BotMemo): Action
   if (m.hireLeft > 0 && budget >= WORKER_COST && v.workers[seat] < MAX_WORKERS) {
     m.hireLeft--;
     return { type: "hire", n: 1 };
-  }
-  if (m.researchLeft > 0) {
-    m.researchLeft = 0;
-    const lv = v.lv[seat];
-    if (lv && lv.sol < MAX_LEVEL && budget >= upgradeCost(lv.sol)) return { type: "upgrade", t: "sol" };
   }
   if (!m.noRecruit) {
     m.w = pickWeapon(rng);

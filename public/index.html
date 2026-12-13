@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Hexfront – Irak 2003</title>
+<title>Hexfront</title>
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="/tablet.css">
@@ -15,7 +15,6 @@
 <link rel="stylesheet" href="/tab-personal.css">
 <link rel="stylesheet" href="/tab-tech.css">
 <link rel="stylesheet" href="/tab-build.css">
-<link rel="stylesheet" href="/tab-research.css">
 <link rel="stylesheet" href="/unit-holo.css">
 <link rel="stylesheet" href="/banner.css">
 <link rel="stylesheet" href="/start.css">
@@ -51,8 +50,8 @@ button.sel{outline:2px solid var(--ac)}
 <div id="console" data-region="console"></div>
 <div id="tablet" data-region="tablet" data-screen="lobby">
 <div id="thead" data-region="head"></div>
-<!-- four tabs by intent; ids stay stable for the e2e test: bUni = PERSONAL, bBld = TECHNIK (tech), bFac = GEBAEUDE (buildings), bRes = FORSCHUNG -->
-<div id="dock" data-region="tabs"><button id="bUni">Personnel</button><button id="bBld">Tech</button><button id="bFac">Buildings</button><button id="bRes">Research</button></div>
+<!-- three tabs by intent; ids stay stable for the e2e test: bUni = PERSONAL, bBld = TECHNIK (tech), bFac = GEBAEUDE (buildings) (research was removed: units level up by surviving battles) -->
+<div id="dock" data-region="tabs"><button id="bUni">Personnel</button><button id="bBld">Tech</button><button id="bFac">Buildings</button></div>
 <div id="army" data-region="stock" role="group"></div>
 <div id="place" role="status" hidden></div>
 <div id="tbody" data-region="content"><div id="shop"></div></div>

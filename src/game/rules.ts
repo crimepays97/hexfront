@@ -2,7 +2,7 @@
 // The server owns money, armies, upgrades, rounds and base HP and computes every
 // battle itself (public/sim.js); the browsers replay the same simulation.
 
-import { createBattle, H, makeCost, NO_GO, outcome, parseKit, runBattle, STRIKE, UNITS, W, WEAPONS } from "../../public/sim.js";
+import { createBattle, H, makeCost, MAX_SECONDS, NO_GO, outcome, parseKit, REPAIR, runBattle, STRIKE, UNITS, W, WEAPONS } from "../../public/sim.js";
 import { emptyStats, recordBattle, SPEND, type BattleStat, type MatchStats } from "./stats";
 import type { Command, SimInput, Strike, Survivor } from "../../public/sim.js";
 
@@ -25,17 +25,22 @@ export const MAX_WORKERS = 50;
 /** Economy building (skill trees) and the air strike power-up. */
 export const ECO_COST = 500_000;
 export const STRIKE_COST = 1_500_000;
-/** The winner of a round gets this share of the value of everything the enemy lost in it. */
-export const WIN_BONUS = 0.2;
+/** At most this many fixed emplacements (artillery, MG nest, PaK) stand on the field at once. */
+export const MAX_STRUCTURES = 5;
 export const START_HP = 100;
+/** Base damage grows with the round: early rounds are for probing, late ones decide. Round 1: 0.5, round 5: 1.1, round 10: 1.85. */
+export const stakes = (rnd: number) => 0.5 + 0.15 * (rnd - 1);
+/** Manpower of a unit: a soldier counts 1, a machine its crew (a tank 3). */
+export const manpower = (t: Kind): number => (t === "sol" ? 1 : crewSize(t) || 1);
+/** Base damage of a lost round: the manpower the winner has left times the stakes of the round, at least 1. */
+export const baseDamage = (rnd: number, mp: number) => Math.max(1, Math.round(mp * stakes(rnd)));
+/** After a timeout the side with more value left on the field wins if it is ahead by this share; fixed emplacements count half. */
+export const TIMEOUT_LEAD = 0.1;
 /** Unit limits; they also keep the server-side battle simulation within its CPU budget. */
 export const MAX_SOLDIERS = 60;
 export const MAX_VEHICLES = 20;
 /** Retreat thresholds a player can choose (share of HP, 0 = never). */
 export const RETREAT = [0, 0.25, 0.5, 0.75];
-export const upgradeCost = (level: number) => 500_000 * level;
-/** Research stops at level III. */
-export const MAX_LEVEL = 3;
 /** Longest call sign of a unit. */
 export const NAME_LENGTH = 16;
 
@@ -108,8 +113,9 @@ export interface LastResult {
   inc: [number, number];
   /** The items of `inc`, per team (only shown, never used for the calculation). Absent in games saved before it existed. */
   parts?: [IncomeParts, IncomeParts];
-  /** What the winner got for the enemy's losses, and how many units those were. */
-  bonus: { money: number; lost: number };
+  /** Manpower the winner had left and the stakes of the round: n = round(mp x f). Absent in older games. */
+  mp?: number;
+  f?: number;
 }
 
 /** What a team's income of one round is made of: base + workers x wage - factory upkeep = total. */
@@ -233,7 +239,6 @@ export type Action =
   | { type: "sell"; id: number }
   | { type: "repair"; id: number | null }
   | { type: "retreat"; id: number | null; at: number }
-  | { type: "upgrade"; t: Kind }
   | { type: "undo" }
   | { type: "redo" }
   | { type: "ready"; on: boolean }
@@ -331,7 +336,7 @@ function placementError(team: Team, x: number, y: number): string | null {
 }
 
 /** Price of repairing one unit (without its crew). */
-const repairCost = (u: Unit) => Math.round((1 - u.hp) * price(u.t));
+const repairCost = (u: Unit) => Math.round((1 - u.hp) * price(u.t) * REPAIR);
 
 /** Deployed units keep at least this distance, centre to centre. */
 export const MIN_GAP = 50;
@@ -627,6 +632,7 @@ function change(g: Game, seat: Team, a: Action): void {
         if (u.t === "sol" && !u.w) throw new RuleError("unarmed");
         if (crewOf(army, u.id).length < crewSize(u.t)) throw new RuleError("crew");
         if (army.some((o) => o !== u && o.at === "field" && Math.hypot(o.x - a.x, o.y - a.y) < MIN_GAP)) throw new RuleError("overlap");
+        if (UNITS[u.t].bld && u.at !== "field" && army.filter((o) => o.at === "field" && UNITS[o.t].bld).length >= MAX_STRUCTURES) throw new RuleError("structures");
         deploy(u, a.x, a.y);
       } else {
         if (!isWeapon(a.w)) throw new RuleError("bad");
@@ -681,13 +687,6 @@ function change(g: Game, seat: Team, a: Action): void {
       if (!RETREAT.includes(a.at)) throw new RuleError("bad");
       if (a.id !== null && immobile(own(a.id).t)) throw new RuleError("bad");
       for (const u of a.id === null ? army : [own(a.id)]) if (!immobile(u.t)) u.ret = a.at;
-      break;
-    }
-    case "upgrade": {
-      if (!isKind(a.t)) throw new RuleError("bad");
-      if (g.lv[seat][a.t] >= MAX_LEVEL) throw new RuleError("full");
-      pay(upgradeCost(g.lv[seat][a.t]));
-      g.lv[seat][a.t]++;
       break;
     }
     default:
@@ -795,36 +794,39 @@ function endBattle(g: Game): void {
   const lost = before.map((army, t) => army.filter((u) => !g.army[t].includes(u)));
   let win: Team | null = null;
   let n = 0;
-  if (a && !b) {
-    g.hp[1] -= 1 + a;
-    win = 0;
-    n = 1 + a;
-  } else if (b && !a) {
-    g.hp[0] -= 1 + b;
-    win = 1;
-    n = 1 + b;
+  if (a && !b) win = 0;
+  else if (b && !a) win = 1;
+  else if (a && b && g.battleSecs > MAX_SECONDS) {
+    // Time is up and both sides still stand: the one with clearly more left on the field wins, narrowly (half its survivors count).
+    const kept = g.army.map((army) => army.filter((u) => u.at === "field" && !u.empty)
+      .reduce((sum, u) => sum + u.hp * (price(u.t) + weaponPrice(u.w)) * (UNITS[u.t].bld ? 0.5 : 1), 0));
+    if (kept[0] > kept[1] * (1 + TIMEOUT_LEAD)) win = 0;
+    else if (kept[1] > kept[0] * (1 + TIMEOUT_LEAD)) win = 1;
+  }
+  let mp = 0;
+  const f = stakes(g.rnd);
+  if (win !== null) {
+    // The winner's manpower left on the field: a soldier 1, a machine its crew. After a timeout only half of it counts.
+    const ids = new Set(left[win].filter((s) => s.field && !s.empty).map((s) => s.id));
+    mp = g.army[win].filter((u) => ids.has(u.id)).reduce((sum, u) => sum + manpower(u.t), 0);
+    if (a && b) mp = Math.ceil(mp / 2);
+    n = baseDamage(g.rnd, mp);
+    g.hp[1 - win] -= n;
   }
   const inc: [number, number] = [earnings(g, 0, g.rnd), earnings(g, 1, g.rnd)];
   const unspent: [number, number] = [g.sup[0], g.sup[1]];
   const parts: [IncomeParts, IncomeParts] = [incomeParts(g, 0, g.rnd), incomeParts(g, 1, g.rnd)];
-  const bonus = { money: 0, lost: 0 };
-  if (win !== null) {
-    const dead = lost[1 - win];
-    bonus.lost = dead.length;
-    bonus.money = Math.round(WIN_BONUS * dead.reduce((sum, u) => sum + price(u.t) + weaponPrice(u.w), 0));
-    g.sup[win] += bonus.money;
-  }
   g.rnd++;
   for (const f of g.factory) if (f) f.made = 0;
   g.sup[0] += inc[0];
   g.sup[1] += inc[1];
-  g.last = { rnd: g.rnd - 1, win, n, inc, parts, bonus };
+  g.last = { rnd: g.rnd - 1, win, n, inc, parts, mp, f };
   recordBattle(g.stats, before.flatMap((army) => army.filter((u) => u.at === "field" && !u.empty)), g.battleStat);
   const byType = (units: Unit[]) => units.reduce<Record<string, number>>((m, u) => ((m[u.t] = (m[u.t] ?? 0) + 1), m), {});
   const worth = (units: Unit[]) => units.reduce((sum, u) => sum + price(u.t) + weaponPrice(u.w), 0);
   g.stats.rounds.push({
     rnd: g.rnd - 1, win, secs: Math.round(g.battleSecs), hp: [Math.max(0, g.hp[0]), Math.max(0, g.hp[1])], income: inc,
-    bonus: [win === 0 ? bonus.money : 0, win === 1 ? bonus.money : 0], unspent,
+    unspent,
     lost: [byType(lost[0]), byType(lost[1])], lostValue: [worth(lost[0]), worth(lost[1])],
   });
   g.seed = null;
@@ -880,8 +882,6 @@ export function view(g: Game, seat: Team | null, now = Date.now()) {
       inc: seat === null ? income(g.last.rnd) : g.last.inc[seat],
       // Spectators see only the round's base income; players see their own items.
       parts: seat === null ? { base: income(g.last.rnd), workers: { n: 0, pay: WORKER_PAY }, upkeep: 0, total: income(g.last.rnd) } : g.last.parts?.[seat],
-      // shown to the winner only
-      bonus: seat === g.last.win ? g.last.bonus : null,
     },
     // Workers: your own always; the enemy's stay hidden while the placement phase runs and show from the battle on (like new units).
     workers: g.phase === "dep" ? ([0, 1] as const).map((t) => (t === seat ? g.workers[t] : 0)) as [number, number] : g.workers,

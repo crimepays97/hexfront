@@ -21,7 +21,7 @@ for (const [w, h] of sizes) for (const lang of langs) {
   await send({ type: "weapons", w: "ak", n: 3 }); await p.waitForTimeout(250);
   await send({ type: "arm", w: "ak", n: 2 }); await p.waitForTimeout(250);
   const rows = [];
-  for (const id of ["bUni", "bBld", "bFac", "bFac-eco", "bRes"]) {
+  for (const id of ["bUni", "bBld", "bFac", "bFac-eco"]) {
     await p.click(`#${id.slice(0, 4)}`); if (id === "bFac-eco") await p.click('[data-cat="fac:eco"]'); await p.waitForTimeout(400);
     const m = await p.evaluate(() => {
       const sh = document.getElementById("shop"), t = document.getElementById("tablet");

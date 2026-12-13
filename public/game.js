@@ -14,7 +14,6 @@ import{moduleAt}from'./models3d.js';
 import{personalTab,personalDefaults,personalClick}from'./tab-personal.js';
 import{techTab}from'./tab-tech.js';
 import{buildTab,selectBuildCat}from'./tab-build.js';
-import{researchTab}from'./tab-research.js';
 import{icon}from'./tablet-icons.js';
 import{shortMoney}from'./price.js';
 import{update as tabUpdate}from'./tablet.js';
@@ -25,12 +24,12 @@ import{createYard}from'./yard.js';
 import{createMusic}from'./music.js';
 import{statsSheet}from'./stats.js';
 import{MIN_GAP,selFor,readyToPlace,stillValid,arrived,fromQueue,after,restock,inFrame}from'./placing.js';
-const YARD=createYard(),ROMAN=['','I','II','III'];
+const YARD=createYard();
 let PEND=null; // an arm or man order on its way: its unit goes onto the cursor
 let WAIT=null; // a place order on its way: once it arrives the next unit goes onto the cursor
 
 const I18N={
-de:{title:'Hexfront – Irak 2003',res:'Forschung',uni:'Einheiten',bld:'Gebäude',set:'Einstellungen',sp:'Tempo',nw:'Neues Spiel',sn:'Ton',on:'an',off:'aus',rv:'Ansicht zurücksetzen',yl:'Drehen (Q)',yr:'Drehen (E)',tu:'Neigung +',td:'Neigung −',tuT:'Neigung erhöhen (R)',tdT:'Neigung verringern (F)',
+de:{title:'Hexfront',res:'Forschung',uni:'Einheiten',bld:'Gebäude',set:'Einstellungen',sp:'Tempo',nw:'Neues Spiel',sn:'Ton',on:'an',off:'aus',rv:'Ansicht zurücksetzen',yl:'Drehen (Q)',yr:'Drehen (E)',tu:'Neigung +',td:'Neigung −',tuT:'Neigung erhöhen (R)',tdT:'Neigung verringern (F)',
 help:'Einheit wählen → in deine (blaue) Hälfte klicken. Eigene Einheit anklicken (ohne Auswahl) = verkaufen. Sobald ihr beide auf „Bereit“ klickt, startet der Kampf. Neue Einheiten des Gegners siehst du erst im Kampf. Überlebende bleiben für die nächste Runde stehen.<br>Kamera: Rechte Maustaste ziehen = Hologramm drehen (oder Q/E, Pfeiltasten), linke Maustaste ziehen = Drehpunkt verschieben.',
 round:r=>`Runde ${r}`,myBase:'Deine Basis',enBase:'Gegner-Basis',supply:'Vorrat',lvl:'Stufe',lang:'Sprache',me:'Du',enemy:'Gegner',
 start:'Runde 1: Kaufe und platziere Einheiten, dann klicke „Bereit“.',half:'Platziere nur in deiner blauen Hälfte.',zone:'Sperrzone vor der Mittellinie.',near:'Zu nah an der Basis.',field:'Platziere innerhalb des Spielfelds.',fight:'Kampf läuft …',
@@ -38,7 +37,7 @@ won:'Du hast gewonnen! 🎉 Klicke „Neues Spiel“ für eine Revanche.',lost:'
 rdy:'Bereit',unrdy:'Bereit ✓ (zurücknehmen)',inv:'Einladungslink kopieren',copied:'Einladungslink kopiert – schick ihn deinem Mitspieler.',lobby:'Warte auf Mitspieler – schick ihm den Einladungslink.',lobbyS:'wartet auf Mitspieler',oppR:'Gegner ist bereit',oppP:'Gegner platziert …',battleWait:'Kampf vorbei – warte auf das Ergebnis …',spect:'Du schaust nur zu (beide Plätze sind belegt).',disc:'Verbindung getrennt – verbinde neu …',
 money:'Nicht genug Vorrat.',overlap:'Zu nah an einer anderen Einheit.',phase:'Das geht gerade nicht.',isReady:'Du bist bereit – nimm „Bereit“ zurück, um etwas zu ändern.',noUnits:'Platziere zuerst mindestens eine Einheit.',bad:'Ungültige Aktion.',
 u:{sol:['Infanterie','Allrounder, günstig'],kol:['Kampfpanzer','Schwere Panzerung, nur Boden'],mor:['Artillerie-Stellung','Statisch, sehr hohe Reichweite, hoher Flächenschaden – trifft fast nur stehende Ziele'],dro:['Hubschrauber','Fliegt, schnell'],flak:['Flugabwehr','Nur Luftziele']}},
-en:{title:'Hexfront – Iraq 2003',res:'Research',uni:'Units',bld:'Buildings',set:'Settings',sp:'Speed',nw:'New game',sn:'Sound',on:'on',off:'off',rv:'Reset view',yl:'Rotate (Q)',yr:'Rotate (E)',tu:'Tilt +',td:'Tilt −',tuT:'Increase tilt (R)',tdT:'Decrease tilt (F)',
+en:{title:'Hexfront',res:'Research',uni:'Units',bld:'Buildings',set:'Settings',sp:'Speed',nw:'New game',sn:'Sound',on:'on',off:'off',rv:'Reset view',yl:'Rotate (Q)',yr:'Rotate (E)',tu:'Tilt +',td:'Tilt −',tuT:'Increase tilt (R)',tdT:'Decrease tilt (F)',
 help:'Select a unit → click in your (blue) half. Click one of your units (with nothing selected) = sell it. The battle starts once you both click “Ready”. You only see the enemy’s new units in battle. Survivors stay for the next round.<br>Camera: drag with right mouse button = turn the hologram (or Q/E, arrow keys), left button = move the pivot point. You sit at a fixed place in front of the table.',
 round:r=>`Round ${r}`,myBase:'Your base',enBase:'Enemy base',supply:'Supply',lvl:'Level',lang:'Language',me:'You',enemy:'Enemy',
 start:'Round 1: Buy and place units, then click “Ready”.',half:'Only place units in your blue half.',zone:'No-go zone before the middle line.',near:'Too close to the base.',field:'Place units inside the battlefield.',fight:'Battle in progress …',
@@ -49,19 +48,19 @@ u:{sol:['Infantry','All-rounder, cheap'],kol:['Main battle tank','Heavy armor, g
 Object.assign(I18N.de,{offline:'⚠ Gegner ist offline',skip:'Überspringen',rep:'Kampf wiederholen',find:'Gegner suchen',searching:'Warte auf den nächsten Spieler, der einen Gegner sucht …',name:'Name',full:'Maximale Anzahl an Einheiten erreicht.',touch:'Touch: 1 Finger ziehen = Hologramm drehen · 2 Finger = drehen.'});
 Object.assign(I18N.en,{offline:'⚠ Opponent is offline',skip:'Skip',rep:'Replay battle',find:'Find opponent',searching:'Waiting for the next player looking for an opponent …',name:'Name',full:'Unit limit reached.',touch:'Touch: drag with 1 finger = turn the hologram · 2 fingers = turn.'});
 Object.assign(I18N.de,{bMenu:'Hauptmenü'});Object.assign(I18N.en,{bMenu:'Main menu'});
-Object.assign(I18N.de,{bWin:'Sieg',bLoss:'Niederlage',bDraw:'Unentschieden',bFight:'Kampf',bDeploy:'Aufstellung',bFoeHit:n=>`Gegner-Basis verliert ${n}`,bMeHit:n=>`Deine Basis verliert ${n}`,bSup:i=>`+${i} Vorrat`,bWon:'Gewonnen',bLost:'Verloren',bVs:n=>`Gegen ${n}`,bSame:'Gleicher Gegner',bRounds:n=>`${n} Runden`,bAgain:'Nochmal spielen',bClose:'Schließen'});
-Object.assign(I18N.en,{bWin:'Victory',bLoss:'Defeat',bDraw:'Draw',bFight:'Battle',bDeploy:'Deployment',bFoeHit:n=>`Enemy base loses ${n}`,bMeHit:n=>`Your base loses ${n}`,bSup:i=>`+${i} supply`,bWon:'You won',bLost:'You lost',bVs:n=>`Against ${n}`,bSame:'Same opponent',bRounds:n=>`${n} rounds`,bAgain:'Play again',bClose:'Close'});
+Object.assign(I18N.de,{bWin:'Sieg',bLoss:'Niederlage',bDraw:'Unentschieden',bFight:'Kampf',bDeploy:'Aufstellung',bFoeHit:n=>`Gegner-Basis verliert ${n}`,bFoe:'Gegner-Basis',bMine:'Deine Basis',bCalc:(mp,f,r,n)=>`${mp} Manpower übrig × Rundenfaktor ${f.toLocaleString('de',{maximumFractionDigits:2})} (Runde ${r}) = ${n}`,bMeHit:n=>`Deine Basis verliert ${n}`,bSup:i=>`+${i} Vorrat`,bWon:'Gewonnen',bLost:'Verloren',bVs:n=>`Gegen ${n}`,bSame:'Gleicher Gegner',bRounds:n=>`${n} Runden`,bAgain:'Nochmal spielen',bClose:'Schließen'});
+Object.assign(I18N.en,{bWin:'Victory',bLoss:'Defeat',bDraw:'Draw',bFight:'Battle',bDeploy:'Deployment',bFoeHit:n=>`Enemy base loses ${n}`,bFoe:'Enemy base',bMine:'Your base',bCalc:(mp,f,r,n)=>`${mp} manpower left × round factor ${f.toLocaleString('en',{maximumFractionDigits:2})} (round ${r}) = ${n}`,bMeHit:n=>`Your base loses ${n}`,bSup:i=>`+${i} supply`,bWon:'You won',bLost:'You lost',bVs:n=>`Against ${n}`,bSame:'Same opponent',bRounds:n=>`${n} rounds`,bAgain:'Play again',bClose:'Close'});
 Object.assign(I18N.de,{undo:'↶ Rückgängig',redo:'↷ Wiederherstellen',full:'Vollbild',helpBtn:'Hilfe',gateT:'Wie heißt du?',gateGo:'Los geht’s',hp:'HP',atk:'Angriff',rate:'Feuerrate',splash:'Flächenschaden',tg:'Ziele',ground:'Boden',air:'Luft',none:'keiner',sell:'Verkaufen'});
 Object.assign(I18N.en,{undo:'↶ Undo',redo:'↷ Redo',full:'Fullscreen',helpBtn:'Help',gateT:'What is your name?',gateGo:'Start',hp:'HP',atk:'Attack',rate:'Fire rate',splash:'Splash damage',tg:'Targets',ground:'ground',air:'air',none:'none',sell:'Sell'});
 I18N.de.help='Einheit wählen → in deine (blaue) Hälfte klicken. Eine Einheit anklicken zeigt ihre Werte, dort kannst du eigene auch verkaufen. Strg+Z / Strg+Y = rückgängig / wiederherstellen. Sobald ihr beide auf „Bereit“ klickt, startet der Kampf. Neue Einheiten des Gegners siehst du erst im Kampf. Überlebende bleiben stehen.<br>Kamera: Rechte Maustaste ziehen = Hologramm drehen (oder Q/E, Pfeiltasten), linke Maustaste ziehen = Drehpunkt verschieben.';
 I18N.en.help='Select a unit → click in your (blue) half. Click any unit to see its stats; you can sell your own there. Ctrl+Z / Ctrl+Y = undo / redo. The battle starts once you both click “Ready”. You only see the enemy’s new units in battle. Survivors stay.<br>Camera: drag with right mouse button = turn the hologram (or Q/E, arrow keys), left button = move the pivot point. You sit at a fixed place in front of the table.';
 for(const l of Object.keys(TEXT))Object.assign(I18N[l],TEXT[l],{u:TEXT[l].u});
 // four tabs by intent (tablet-konzept.md 3.2), short placement and error hints, chip titles
-Object.assign(I18N.de,{tPers:'SOLDATEN',tTech:'FAHRZEUGE',tBldg:'WIRTSCHAFT',tRes:'FORSCHUNG',half:'Falsche Hälfte.',zone:'Sperrzone: weiter hinten aufstellen.',near:'Zu nah an der Basis.',field:'Außerhalb des Felds.',overlap:'Zu nah an einer Einheit.',money:'Zu wenig Geld.',full:'Limit erreicht.',chRepair:'Alles reparieren',chRepW:'Reparieren',cmdAll:'ALLE EINHEITEN:',chRetW:'Rückzug bei',chRetOffW:'Rückzug aus',chRetreatOff:'Rückzug für alle: aus (Klick schaltet weiter)',chRetreat:x=>`Rückzug für alle bei ${x} Leben (Klick schaltet weiter)`,chRetreatMix:'Rückzug: Einheiten verschieden (Klick setzt für alle)'});
-Object.assign(I18N.en,{tPers:'SOLDIERS',tTech:'VEHICLES',tBldg:'ECONOMY',tRes:'RESEARCH',half:'Wrong half.',zone:'No-go zone: deploy further back.',near:'Too close to the base.',field:'Outside the field.',overlap:'Too close to a unit.',money:'Not enough money.',full:'Limit reached.',chRepair:'Repair all',chRepW:'Repair',cmdAll:'ALL UNITS:',chRetW:'Retreat at',chRetOffW:'No retreat',chRetreatOff:'Retreat for all: off (click to cycle)',chRetreat:x=>`All retreat at ${x} HP (click to cycle)`,chRetreatMix:'Retreat: units differ (click sets all)'});
+Object.assign(I18N.de,{tPers:'SOLDATEN',tTech:'FAHRZEUGE',tBldg:'WIRTSCHAFT',half:'Falsche Hälfte.',zone:'Sperrzone: weiter hinten aufstellen.',structures:'Höchstens 5 Gebäude gleichzeitig im Feld.',near:'Zu nah an der Basis.',field:'Außerhalb des Felds.',overlap:'Zu nah an einer Einheit.',money:'Zu wenig Geld.',full:'Limit erreicht.',chRepair:'Alles reparieren',chRepW:'Reparieren',cmdAll:'ALLE EINHEITEN:',chRetW:'Rückzug bei',chRetOffW:'Rückzug aus',chRetreatOff:'Rückzug für alle: aus (Klick schaltet weiter)',chRetreat:x=>`Rückzug für alle bei ${x} Leben (Klick schaltet weiter)`,chRetreatMix:'Rückzug: Einheiten verschieden (Klick setzt für alle)'});
+Object.assign(I18N.en,{tPers:'SOLDIERS',tTech:'VEHICLES',tBldg:'ECONOMY',half:'Wrong half.',zone:'No-go zone: deploy further back.',structures:'At most 5 buildings on the field at once.',near:'Too close to the base.',field:'Outside the field.',overlap:'Too close to a unit.',money:'Not enough money.',full:'Limit reached.',chRepair:'Repair all',chRepW:'Repair',cmdAll:'ALL UNITS:',chRetW:'Retreat at',chRetOffW:'No retreat',chRetreatOff:'Retreat for all: off (click to cycle)',chRetreat:x=>`All retreat at ${x} HP (click to cycle)`,chRetreatMix:'Retreat: units differ (click sets all)'});
 Object.assign(I18N.de,{plOwn:'Ins eigene Feld klicken',plEnemy:'In die gegnerische Hälfte klicken',plBack:n=>'Alle '+n+' in die Basis',plBackT:'Markierte Einheiten vom Feld zurückholen',grp:n=>n+(n===1?' Einheit':' Einheiten'),grpRetreat:'Zurückziehen',grpEvac:'Evakuieren',plCancel:'Abbrechen',plOne:n=>`${n} platzieren · Rechtsklick beendet`,plMove:n=>`${n} umsetzen · Rechtsklick bricht ab`,plBuy:n=>`${n}: Klick kauft nach · Rechtsklick beendet`,plQueue:(i,n,u)=>`${i}/${n} ${u} · Rechtsklick bricht ab`});
 Object.assign(I18N.en,{plOwn:'Click in your own half',plEnemy:'Click in the enemy half',plBack:n=>'All '+n+' to base',plBackT:'Bring the selected units back from the field',grp:n=>n+(n===1?' unit':' units'),grpRetreat:'Retreat',grpEvac:'Evacuate',plCancel:'Cancel',plOne:n=>`Place ${n} · right click ends`,plMove:n=>`Move ${n} · right click cancels`,plBuy:n=>`${n}: click buys another · right click ends`,plQueue:(i,n,u)=>`${i}/${n} ${u} · right click cancels`});
-const TABS=[['bUni','soldier','tPers'],['bBld','tank','tTech'],['bFac','factory','tBldg'],['bRes','research','tRes']];
+const TABS=[['bUni','soldier','tPers'],['bBld','tank','tTech'],['bFac','factory','tBldg']];
 function tabLabels(){for(const[id,ic,k]of TABS){const t=tr(k),b=$(id);if(b.dataset.l!==LANG){b.dataset.l=LANG;b.title=t;b.innerHTML=icon(ic,{size:16})+'<span>'+t+'</span>'}}}
 // Redo is gone (E6): the help texts no longer mention Ctrl+Y.
 for(const[l,re,to]of[['de',/Strg\+Z \/ Strg\+Y = rückgängig \/ wiederherstellen\./,'Strg+Z = rückgängig.'],['en',/Ctrl\+Z \/ Ctrl\+Y = undo \/ redo\./,'Ctrl+Z = undo.']])I18N[l].help=I18N[l].help.replace(re,to);
@@ -87,11 +86,11 @@ MK=a;$('msg').textContent=QUIET.includes(a[0])?'':msgK();clearTimeout(MSGT);if(a
 // ---------- banners between and before the rounds ----------
 // Short bands slide over the field (queued, never blocking input); the game-over screen stays until closed.
 const BLOG=[];let FINX=false;
-function banner(id,cls,title,sub,ms){BLOG.push(id);showBanner({kind:id==='fight'?'fight':id==='draw'?'draw':cls||'round',title,sub,ms})}
+function banner(id,cls,title,sub,ms,score){BLOG.push(id);showBanner({kind:id==='fight'?'fight':id==='draw'?'draw':cls||'round',title,sub,ms,score})}
 function roundBanners(v){const w=v.last.win;
-if(SEAT!==null){if(w===null)banner('draw','',tr('bDraw'),'',1500);else if(w===ME)banner('win','win',tr('bWon'),tr('bFoeHit')(v.last.n),1700);else banner('loss','loss',tr('bLost'),tr('bMeHit')(v.last.n),1700)}
+if(SEAT!==null){if(w===null)banner('draw','',tr('bDraw'),'',1500);else{const L=v.last,lose=1-w,to=v.hp[lose],sc={who:lose===ME?tr('bMine'):tr('bFoe'),from:to+L.n,to,calc:L.mp!=null?tr('bCalc')(L.mp,L.f,L.rnd,L.n):''};if(w===ME)banner('win','win',tr('bWon'),'',3600,sc);else banner('loss','loss',tr('bLost'),'',3600,sc)}}
 banner('round','',tr('round')(v.rnd),'',1500);
-if(SEAT!==null&&v.last.parts)showIncome({parts:v.last.parts,bonus:v.last.bonus,lang:LANG,rnd:v.rnd},()=>ui())}
+if(SEAT!==null&&v.last.parts)showIncome({parts:v.last.parts,lang:LANG,rnd:v.rnd},()=>ui())}
 // The match sheet sits under the headline; it is built once and only rebuilt for another language or match.
 function finStats(box){let d=$('finStats');if(!d){d=document.createElement('div');d.id='finStats';box.insertBefore(d,box.querySelector('.fb'))}
 const key=SV?.stats?LANG+':'+ME+':'+SV.stats.rounds.length+COL.own+COL.enemy:'';if(d.dataset.k===key)return;d.dataset.k=key;d.innerHTML=SV?.stats?statsSheet(SV.stats,{me:ME,lang:LANG,weapons:WEAPONS,own:barColor(COL.own,true),foe:barColor(COL.enemy,false)}):'';box.classList.toggle('sheet',!!d.innerHTML);box.scrollTop=0}
@@ -108,7 +107,6 @@ const baseLv=()=>Object.fromEntries(KEYS.map(k=>[k,1]));
 let LIVE=null,SEAT=null,ME=0,SV=null,WS=null,GAME=null,B=null,BRND=0,BDONE=0,REPLAY=false,SHOWN=null,LASTPH=null,PN=null,TEND=null,GATE=false,MYSPD=false,KEYST={ready:'locked',speed:'locked',undo:'locked',new:'locked'};
 const OPP=()=>1-ME;
 let S={hp:[100,100],sup:0,rnd:1,lv:[baseLv(),baseLv()],ros:[[],[]],ready:[false,false],ph:'lobby',sel:null,info:null,bat:[],fx:[],sh:[],bu:[],spd:1,mx:-1,my:-1};
-const upC=k=>500000*S.lv[ME][k];
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 loadColors(store); // own, enemy and UI colour from the last visit (before the first render)
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -238,10 +236,10 @@ function ui(){const dep=S.ph==='dep'&&SEAT!==null&&!S.ready[ME];
 const off=SEAT!==null&&S.ph!=='lobby'&&SV&&SV.online&&!SV.online[OPP()];
 timer();
 const sh=$('shop');sh.className=PN?'open':'';
-const html=!PN?'':PN==='uni'?personalTab(pctx(dep)):PN==='bld'?techTab(ctx(dep)):PN==='fac'?buildTab({...ctx(dep),qty:FQ}):researchTab(ctx(dep));
+const html=!PN?'':PN==='uni'?personalTab(pctx(dep)):PN==='bld'?techTab(ctx(dep)):buildTab({...ctx(dep),qty:FQ});
 if(sh.dataset.html!==html){sh.innerHTML=html;sh.dataset.html=html}
 info();
-for(const [b,p] of [['bUni','uni'],['bBld','bld'],['bFac','fac'],['bRes','res']]){$(b).classList.toggle('on',PN===p);$(b).disabled=S.ph!=='dep'||SEAT===null}
+for(const [b,p] of [['bUni','uni'],['bBld','bld'],['bFac','fac']]){$(b).classList.toggle('on',PN===p);$(b).disabled=S.ph!=='dep'||SEAT===null}
 chips(dep);placeBar();armyBar();
 // the four desk keys: states from instruments.js, shown by the console at the bottom left (console.js)
 const oppOn=!(SV&&SV.online&&SV.online[OPP()]===false);
@@ -354,8 +352,7 @@ function info(){const el=$('uholo');if(S.info!==IID){IID=S.info;IPH=S.ph}else if
 const u=S.info===null?null:units().find(u=>u.id===S.info);if(!u){S.info=null;el.hidden=true;setScreen();return}
 const own=SEAT!==null&&u.team===ME;
 // The enemy's research stays secret until a battle: show what the last one revealed.
-const lv=S.ph==='bat'||own?S.lv:(SV&&SV.replay&&SV.replay.lv)||null;
-const parts=unitInfo(ctx(!S.ready[ME]),u,{lv:lv?lv[u.team][u.t]:1,battle:S.ph==='bat',yard:!!u.yard,name:own?SV?.callsigns?.[u.id]:'',own:own&&S.ph==='dep'&&!S.ready[ME],order:own&&S.ph==='bat'&&!REPLAY});
+const parts=unitInfo(ctx(!S.ready[ME]),u,{battle:S.ph==='bat',yard:!!u.yard,name:own?SV?.callsigns?.[u.id]:'',own:own&&S.ph==='dep'&&!S.ready[ME],order:own&&S.ph==='bat'&&!REPLAY});
 const body=el.querySelector('.uh-body');
 parts.forEach((html,i)=>{const c=body.children[i];if(c.dataset.html!==html){c.innerHTML=html;c.dataset.html=html}});el.hidden=false;
 placeHolo(el,R.projC(u.x,u.y,U[u.t].air?52:30),innerWidth,innerHeight,S.info);setScreen()}
@@ -395,9 +392,7 @@ ox.setTransform(d,0,0,d,0,0);ox.clearRect(0,0,w,h);if(S.ph!=='bat'&&S.ph!=='dep'
 if(S.ph==='bat')for(const u of grpUnits()){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?32:2),r=(U[u.t].rad+7)*R.pxPerUnit(u.x,u.y,0);ox.strokeStyle=uiCol('#7ee0ff');ox.lineWidth=2;ox.beginPath();ox.ellipse(p[0],p[1],r,r*.6,0,0,7);ox.stroke()}
 if(S.ph==='dep'&&SEAT!==null){const set=SV?.strike;if(set&&set.x!==undefined)strikeRing(set.x,set.y);if(S.sel&&S.sel.key==='strike'&&enemyHalf(S.mx)&&S.mx<=W&&S.my>=0&&S.my<=H)strikeRing(S.mx,S.my)}const z=.42*R.cam.zs*R.unitScale;
 ox.font=`bold ${Math.max(9,Math.round(20*z))}px 'Courier New',monospace`;ox.textBaseline='middle'; // small life bars, they grow a little with the lens zoom
-for(const u of L){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?44:22),f=Math.max(0,S.ph==='bat'?u.hp/u.mh:u.hp??1);ox.fillStyle='#111';ox.fillRect(p[0]-14*z,p[1],28*z,5*z);ox.fillStyle=u.empty?'#9ca3af':u.team===ME?barColor(COL.own,true):barColor(COL.enemy,false);ox.fillRect(p[0]-14*z,p[1],28*z*f,5*z);
-// research level I-III; the enemy's is only known from battles
-const lv=S.ph==='bat'||u.team===ME?S.lv:SV?.replay?.lv;if(lv&&lv[u.team]){const t=ROMAN[Math.min(3,lv[u.team][u.t])],x=p[0]+14*z+2;ox.lineWidth=3;ox.strokeStyle='#000';ox.strokeText(t,x,p[1]+2.5*z);ox.fillStyle='#fff';ox.fillText(t,x,p[1]+2.5*z)}}}
+for(const u of L){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?44:22),f=Math.max(0,S.ph==='bat'?u.hp/u.mh:u.hp??1);ox.fillStyle='#111';ox.fillRect(p[0]-14*z,p[1],28*z,5*z);ox.fillStyle=u.empty?'#9ca3af':u.team===ME?barColor(COL.own,true):barColor(COL.enemy,false);ox.fillRect(p[0]-14*z,p[1],28*z*f,5*z);}}
 function pos(e){return R.pick(e.clientX,e.clientY)||[-1,-1]}
 addEventListener('resize',R.resize);
 cv.addEventListener('wheel',e=>{e.preventDefault();R.zoomAt(e.clientX,e.clientY,e.deltaY<0?1.12:1/1.12)},{passive:false});
@@ -483,7 +478,7 @@ function mkCp(u){const lh=u.lh,fd=(lh?Math.atan2(u.y-lh.y,u.x-lh.x):Math.random(
 // the renderer sizes itself on creation
 // wide: a tab stays open (only another tab replaces it); flat: tapping the open tab folds it away to free the field. A tab click also leaves the context view.
 const tgP=m=>{S.info=null;if(PN!==m){PC.qty=1;FQ=1}PN=isFlat()&&PN===m?null:m;ui()};
-$('bUni').onclick=()=>tgP('uni');$('bBld').onclick=()=>tgP('bld');$('bRes').onclick=()=>tgP('res');$('bFac').onclick=()=>tgP('fac');
+$('bUni').onclick=()=>tgP('uni');$('bBld').onclick=()=>tgP('bld');$('bFac').onclick=()=>tgP('fac');
 initOptions();
 applyLang();
 boot().catch(err=>{console.error(err);msg('disc')});

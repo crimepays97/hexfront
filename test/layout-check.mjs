@@ -74,7 +74,8 @@ for (const [w, h] of SIZES) for (const lang of LANGS) for (const fill of FILLS) 
     await send({ type: "buy", t: "mg" }); await send({ type: "buy", t: "pak" }); await send({ type: "arm", w: "ak", n: 2 });
   }
   const openTab = async (id) => { await p.click("#" + id); await p.waitForTimeout(250); if (!(await p.evaluate(() => document.getElementById("shop").classList.contains("open")))) { await p.click("#" + id); await p.waitForTimeout(250); } };
-  const views = [["soldaten", "bUni", null], ["fahrzeuge", "bBld", null], ["fabrik", "bFac", '[data-cat="fac:factory"]'], ["wirtschaft", "bFac", '[data-cat="fac:eco"]'], ["forschung", "bRes", null]];
+  const views = [["soldaten", "bUni", null], ["fahrzeuge", "bBld", null], ["fabrik", "bFac", '[data-cat="fac:factory"]'], ["wirtschaft", "bFac", '[data-cat="fac:eco"]']];
+  if (await p.locator("#bRes").count()) views.push(["forschung", "bRes", null]); // research tab only while it exists
   const states = [];
   for (const [name, tab, seg] of views) {
     await openTab(tab);

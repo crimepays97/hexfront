@@ -43,8 +43,6 @@ describe("price: constants mirror rules.ts", () => {
     expect(P.STRIKE_COST).toBe(R.STRIKE_COST);
     expect(P.MAX_SOLDIERS).toBe(R.MAX_SOLDIERS);
     expect(P.MAX_VEHICLES).toBe(R.MAX_VEHICLES);
-    expect(P.MAX_LEVEL).toBe(R.MAX_LEVEL);
-    for (const l of [1, 2]) expect(P.upgradeCost(l)).toBe(R.upgradeCost(l));
   });
   it("uses the real unit and weapon prices", () => {
     expect(price(started(), { kind: "weapon", w: "ak" })).toBe(WEAPONS.ak.c);
@@ -111,17 +109,6 @@ describe("price: card price equals the money the server takes", () => {
     const p = P.totalPrice({ kind: "vehicle", t: "kol" }, 1, stateOf(g));
     expect(p).toMatchObject({ blocked: "noRecruit", recruitsMissing: 3, total: 500_000 });
     expect(() => run(g, { type: "buy", t: "kol" })).toThrow(/crew/);
-  });
-  it("research level 1 -> 2 -> 3, then max", () => {
-    let g = started();
-    expect(price(g, { kind: "research", t: "kol" })).toBe(spent(g, { type: "upgrade", t: "kol" }));
-    expect(price(g, { kind: "research", t: "kol" })).toBe(500_000);
-    g = run(g, { type: "upgrade", t: "kol" });
-    expect(price(g, { kind: "research", t: "kol" })).toBe(1_000_000);
-    expect(spent(g, { type: "upgrade", t: "kol" })).toBe(1_000_000);
-    g = run(g, { type: "upgrade", t: "kol" });
-    expect(P.totalPrice({ kind: "research", t: "kol" }, 1, stateOf(g)).blocked).toBe("max");
-    expect(P.levelBonusPercent()).toBe(35);
   });
   it("buildings and strike", () => {
     let g = started();
@@ -196,11 +183,6 @@ describe("price: stat bars", () => {
     for (const v of [1_050_000, 1_475_000, 1_020_000, 110_000, 60_000, 1_500_000, 1_000_000, 530_000, 2_100_000]) expect(back(P.shortMoney(v, "de"))).toBe(v);
     expect(P.shortMoney(1_050_000, "de")).toBe("1,05 Mio");
     expect(P.shortMoney(1_475_000, "de")).toBe("1,475 Mio");
-  });
-  it("levelFacts gives real values of the level and the next one (M8)", () => {
-    expect(P.levelFacts("kol", 1)).toEqual({ hp: [700, 945], dmg: [60, 81] });
-    expect(P.levelFacts("kol", 3).hp).toEqual([1190, null]);
-    expect(P.levelFacts("sol", 1)).toEqual({ hp: [100, 135], dmg: null });
   });
   it("vehicle counter counts yard and field (M2)", () => {
     const crew = [1, 2, 3].map((i) => ({ t: "sol", at: "base", id: 900 + i }));
