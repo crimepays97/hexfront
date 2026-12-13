@@ -6,13 +6,17 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { UNITS as U, statsOf, W, H, Q, ART_FA, NO_GO } from './sim.js';
+import { UNITS as U, statsOf, Q, ART_FA } from './sim.js';
+import { RT } from './rt.js';
+const W = RT.w, H = RT.h; // real-time field: 7200 x 1688 field units
 import { current, onChange, zoneTint } from './colors.js';
 import { createStrikeFx } from './strike-fx.js';
 import { buildWorker, WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } from './models3d.js';
 
 // The island has the shape of the field: a rounded rectangle, field plus a margin. Change W / H in sim.js and the island follows.
 const PAD = 90, OX = -BASE_DEPTH, OY = -PAD, GW = W + 2 * BASE_DEPTH, GH = H + 2 * PAD; // room for the building modules behind both bases // margin around the field (field units), ground texture size
+const TS = Math.min(0.5, 8000 / GW); // ground texture resolution: pixels per field unit (kept apart from field units; the floor must stay below 8192 px wide)
+const TW = Math.round(GW * TS), TH = Math.round(GH * TS);
 const HX = (GW / 2) * 0.01, HZ = (GH / 2) * 0.01; // island half sizes in world units (WS = 0.01)
 const RC = Math.min(HX, HZ) * 0.14; // corner radius
 let render3dLast = 0;
@@ -41,10 +45,11 @@ const HL = H / 2 / Q, BACK = (BASE_DEPTH - 30) / Q; // BACK: back line of a base
 // ---------- ground texture: smooth plain light-grey floor ----------
 function mkbg() {
   const B = document.createElement('canvas');
-  B.width = GW; B.height = GH;
+  B.width = TW; B.height = TH;
   const c = B.getContext('2d');
+  c.scale(TS, TS);
   c.fillStyle = '#d4d8dc'; c.fillRect(0, 0, GW, GH);
-  c.strokeStyle = 'rgba(30,110,150,0.16)'; c.lineWidth = 2; c.beginPath(); // fine hologram grid, one cell per 100 field units
+  c.strokeStyle = 'rgba(30,110,150,0.16)'; c.lineWidth = 2 / TS * 0.5; c.beginPath(); // fine hologram grid, one cell per 100 field units
   for (let x = 0; x <= W; x += 100) { c.moveTo(x - OX, 0); c.lineTo(x - OX, GH); }
   for (let y = 0; y <= H; y += 100) { c.moveTo(0, y - OY); c.lineTo(GW, y - OY); }
   c.stroke();
@@ -53,8 +58,9 @@ function mkbg() {
 
 function mkzone(col, x0, x1) {
   const z = document.createElement('canvas');
-  z.width = W; z.height = H;
+  z.width = Math.round(W * TS); z.height = Math.round(H * TS);
   const q = z.getContext('2d');
+  q.scale(TS, TS);
   q.fillStyle = col; q.fillRect(0, 0, W, H);
   q.globalCompositeOperation = 'destination-in';
   let g = q.createLinearGradient(0, 0, 0, H);
@@ -70,24 +76,24 @@ function mkzone(col, x0, x1) {
 function paintGround(ctx, bg, ME) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(bg, 0, 0);
+  ctx.scale(TS, TS);
   ctx.translate(-OX, -OY);
   const own = zoneTint(current.own), foe = zoneTint(current.enemy);
-  ctx.drawImage(mkzone(ME === 0 ? own : foe, 0, W / 2 + 10), 0, 0);
-  ctx.drawImage(mkzone(ME === 0 ? foe : own, W / 2 - 10, W), 0, 0);
+  ctx.drawImage(mkzone(ME === 0 ? own : foe, 0, W / 2 + 10), 0, 0, W, H);
+  ctx.drawImage(mkzone(ME === 0 ? foe : own, W / 2 - 10, W), 0, 0, W, H);
   ctx.fillStyle = 'rgba(20,50,75,.30)'; ctx.beginPath(); ctx.rect(-1600, -1600, W + 3200, H + 3200); ctx.rect(0, 0, W, H); ctx.fill('evenodd');
   ctx.lineJoin = 'round';
   ctx.strokeStyle = 'rgba(30,20,8,.10)'; ctx.lineWidth = 14; ctx.strokeRect(-4, -4, W + 8, H + 8);
   ctx.strokeStyle = 'rgba(30,20,8,.18)'; ctx.lineWidth = 6; ctx.strokeRect(-1, -1, W + 2, H + 2);
   ctx.strokeStyle = 'rgba(238,218,168,.42)'; ctx.lineWidth = 1.6; ctx.strokeRect(0, 0, W, H);
-  // no-go zone: a hatched strip on both sides of the centre line, nobody deploys there
-  ctx.save(); ctx.beginPath(); ctx.rect(W / 2 - NO_GO, 0, 2 * NO_GO, H); ctx.clip();
-  ctx.fillStyle = 'rgba(20,16,8,.20)'; ctx.fillRect(W / 2 - NO_GO, 0, 2 * NO_GO, H);
-  ctx.strokeStyle = 'rgba(255,190,60,.20)'; ctx.lineWidth = 9;
-  for (let y = -2 * NO_GO; y < H; y += 56) { ctx.beginPath(); ctx.moveTo(W / 2 - NO_GO, y + 2 * NO_GO); ctx.lineTo(W / 2 + NO_GO, y); ctx.stroke(); }
-  ctx.restore();
-  ctx.strokeStyle = 'rgba(255,190,60,.55)'; ctx.lineWidth = 3; ctx.setLineDash([18, 12]);
-  for (const x of [W / 2 - NO_GO, W / 2 + NO_GO]) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-  ctx.setLineDash([]);
+  // target zones: the end strip of each team (RT.zone wide, full width), tinted in the colour of its team; whoever enters the other one wins
+  for (const tm of [0, 1]) {
+    const x0 = tm ? W - RT.zone : 0, col = tm === ME ? own : foe, rgbs = col.replace(/,[^,]*\)$/, '');
+    const g = ctx.createLinearGradient(tm ? W : 0, 0, tm ? W - RT.zone : RT.zone, 0);
+    g.addColorStop(0, rgbs + ',.6)'); g.addColorStop(1, rgbs + ',.16)');
+    ctx.fillStyle = g; ctx.fillRect(x0, 0, RT.zone, H);
+    ctx.strokeStyle = rgbs + ',.75)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(tm ? W - RT.zone : RT.zone, 0); ctx.lineTo(tm ? W - RT.zone : RT.zone, H); ctx.stroke();
+  }
   ctx.strokeStyle = 'rgba(90,225,255,.55)'; ctx.lineWidth = 3; // centre line between the two halves
   ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
   ctx.strokeStyle = 'rgba(110,235,255,.85)'; ctx.lineWidth = 3; ctx.strokeRect(0, 0, W, H);
@@ -210,7 +216,7 @@ export function createRenderer(cv) {
   sun.position.set(-9, 16, -7); // shadows fall to the lower right, like the old blobs
   sun.castShadow = true;
   sun.shadow.mapSize.set(4096, 4096);
-  const sc = sun.shadow.camera, ext = Math.hypot(HX, HZ) * 1.05;
+  const sc = sun.shadow.camera, ext = Math.hypot(HX, HZ) * K * 1.05; // shadow box in world units (the hologram is scaled by K)
   sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.near = 1; sc.far = 60;
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   scene.add(sun); scene.add(sun.target);
@@ -218,7 +224,7 @@ export function createRenderer(cv) {
   // ----- island and light cone -----
   const bgInfo = mkbg();
   const gcv = document.createElement('canvas');
-  gcv.width = GW; gcv.height = GH;
+  gcv.width = TW; gcv.height = TH;
   const gctx = gcv.getContext('2d');
   const gtex = new THREE.CanvasTexture(gcv);
   gtex.colorSpace = THREE.SRGBColorSpace; gtex.anisotropy = 8;
@@ -285,12 +291,7 @@ export function createRenderer(cv) {
   let seat = 0, homeYaw = 0;
   let factories = [0, 0];
   let ecos = [false, false];
-  function setBuildings(levels, eco) {
-    if (levels.join() === factories.join() && eco.join() === ecos.join()) return;
-    factories = [...levels];
-    ecos = [...eco];
-    setSeat(seat);
-  }
+  function setBuildings() {} // real-time match: only the barracks stands at each end (no factory, no economy building); kept for the old call
   function setSeat(me) {
     seat = me; homeYaw = me ? Math.PI : 0; // the standard view looks from the own side
     if (basesG) ZG.remove(basesG);
@@ -300,7 +301,7 @@ export function createRenderer(cv) {
     paintGround(gctx, bgInfo.canvas, me);
     gtex.needsUpdate = true;
   }
-  setSeat(0);
+  const t0 = performance.now(); setSeat(0); window.__hfGroundMs = performance.now() - t0; window.__hfGroundPx = [TW, TH];
   let cver = 0; // bumps when a team colour changes: units and the placement ghost are rebuilt in the new colour
   onChange((k) => { if (k === 'own' || k === 'enemy') { cver++; ghostKey = ''; setSeat(seat); } });
 
@@ -653,8 +654,8 @@ export function createRenderer(cv) {
       place();
       HOLO.uTime.value = now / 1000;
       for (const o of baseSpins) o.rotation.y = -now * o.userData.rate;
-      syncWorkers(0, workers[0], t);
-      syncWorkers(1, workers[1], t);
+      syncWorkers(0, 0, t);
+      syncWorkers(1, 0, t); // no workers in the real-time match
       // units
       const seen = new Set();
       for (const u of L) {

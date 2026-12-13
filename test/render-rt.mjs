@@ -1,0 +1,21 @@
+// Visual check of the real-time field in the 3D renderer: opens public/rt-view.html, takes screenshots (whole field, zoomed to the middle, zoomed to an end).
+import { chromium } from "playwright-core";
+const BASE = process.env.BASE_URL ?? "http://localhost:8799", OUT = process.env.SHOT_DIR ?? "test-results";
+const browser = await chromium.launch({ channel: "msedge", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+const errors = [];
+page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
+page.on("console", (m) => { if (m.type() === "error") errors.push("console: " + m.text()); });
+await page.goto(BASE + "/rt-view.html");
+await page.waitForFunction(() => window.__ready, null, { timeout: 60000 });
+await page.waitForTimeout(2500);
+console.log("ground", await page.evaluate(() => ({ ms: window.__hfGroundMs, px: window.__hfGroundPx })));
+await page.screenshot({ path: `${OUT}/rt-1-whole.png` });
+await page.evaluate(() => { const R = window.__R; R.zoomAt(innerWidth / 2, innerHeight / 2, 3.5); });
+await page.waitForTimeout(2000);
+await page.screenshot({ path: `${OUT}/rt-2-middle.png` });
+await page.evaluate(() => { const R = window.__R; R.home(); R.zoomAt(100, innerHeight / 2, 3); R.panPx(0, 0); });
+await page.waitForTimeout(2000);
+await page.screenshot({ path: `${OUT}/rt-3-end.png` });
+console.log("errors", errors.length ? errors : "none");
+await browser.close();

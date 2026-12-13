@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>rt-view</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#cv{width:100vw;height:100vh;display:block}</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script>
+</head><body><canvas id="cv"></canvas>
+<script type="module">
+// Check page for the long real-time field: invented units, no server. Used by test/render-rt.mjs.
+import { createRenderer } from '/render3d.js';
+import { RT } from '/rt.js';
+const R = createRenderer(document.getElementById('cv'));
+window.__R = R;
+const L = []; let id = 1;
+const kinds = [['sol', 'ak'], ['sol', 'ak'], ['kol'], ['dro'], ['flak'], ['mini']];
+for (const team of [0, 1]) for (let i = 0; i < 20; i++) {
+  const k = kinds[i % kinds.length], row = i % 7, col = Math.floor(i / 7);
+  const x = RT.w / 2 + (team ? 260 : -260) + (team ? 1 : -1) * col * 90;
+  L.push({ id: id++, t: k[0], team, x, y: 480 + row * 120, w: k[1], hp: 50, mh: 50, a: team ? Math.PI : 0 });
+}
+R.setSeat(0);
+const S = { ph: 'bat', sh: [], bu: [], fx: [] };
+let last = performance.now();
+function loop(now) {
+  const dt = (now - last) / 1000; last = now;
+  R.frame({ S, ME: 0, workers: [0, 0], air: null, L, CR: [], WR: [], CP: [], PT: [], dt, shk: 0, ring: null, ghost: null });
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+window.__ready = true;
+</script></body></html>

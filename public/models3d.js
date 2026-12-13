@@ -3,7 +3,9 @@
 // units; local x points forward, local y sideways, z is the height (as in bx()).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { UNITS, W, H, Q, ART_EL } from './sim.js';
+import { UNITS, H, Q, ART_EL } from './sim.js';
+import { RT } from './rt.js';
+const W = RT.w; // the real-time field is three times as long as the old one (sim.js W)
 import { current, teamShades } from './colors.js';
 
 export const WS = 0.01; // three.js units per field unit
@@ -174,7 +176,7 @@ export function poseUnit(m, u, t) {
 // x = distance of the centre behind the edge, y = offset from the middle, w x d = footprint, h = height.
 export const BASE_DEPTH = 480;
 export const MODULES = {
-  barracks: { x: 260, y: -390, w: 230, d: 380, h: 105 },
+  barracks: { x: 260, y: 0, w: 230, d: 380, h: 105 },
   factory: { x: 260, y: 330, w: 260, d: 470, h: 170 },
   eco: { x: 260, y: 700, w: 230, d: 230, h: 150 },
 };
