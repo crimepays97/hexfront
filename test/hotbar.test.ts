@@ -105,3 +105,21 @@ describe("menus are separate", () => {
     expect(y).not.toContain("data-card");
   });
 });
+
+describe("card tip", () => {
+  it("shows damage, health, interval and targets from the unit data", async () => {
+    // @ts-ignore no type file
+    const { cardTip } = await import("../public/card-tip.js");
+    const ak = cardTip("ak", "de");
+    expect(ak).toContain("Schaden pro Schuss");
+    expect(ak).toContain("Leben");
+    expect(ak).toContain("Angriffsintervall");
+    expect(ak).toContain("Boden und Luft");
+    expect(cardTip("kol", "de")).toContain("nur Bodeneinheiten");
+    expect(cardTip("flak", "de")).toContain("nur Luftziele");
+    expect(cardTip("mg", "en")).toContain("ground units only");
+    expect(cardTip("pak", "en")).toContain("ground and air");
+    expect(cardTip("dro", "de")).toContain("Rakete");
+    expect(cardTip("nope", "de")).toBe("");
+  });
+});

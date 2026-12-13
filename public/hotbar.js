@@ -23,7 +23,7 @@ export function hotbar(ctx) {
     const off = !ctx.live || poor;
     const name = cardName(key, lang);
     const why = !ctx.live ? t.off : poor ? t.need : t.tip;
-    return `<button type="button" class="hb-card${off ? ' hb-off' : ''}${n > 0 ? ' hb-on' : ''}" data-card="${key}" aria-disabled="${off}" title="${esc(`${name} · ${num(price, lang)} $ · ${why}`)}">` +
+    return `<button type="button" class="hb-card${off ? ' hb-off' : ''}${n > 0 ? ' hb-on' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${name} · ${num(price, lang)} $ · ${why}`)}">` +
       `<span class="hb-img">${icon(CARD_ICON[key], { size: 26 })}</span>` +
       `<span class="hb-name">${esc(name)}</span>` +
       `<span class="hb-price">${num(price, lang)}</span>` +

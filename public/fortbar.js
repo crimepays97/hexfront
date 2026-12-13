@@ -19,7 +19,7 @@ export function fortbar(ctx) {
     const off = !ctx.live || full || (money < price && !sel);
     const name = cardName(key, lang);
     const why = !ctx.live ? t.off : full ? t.full : money < price ? t.need : sel ? t.put : t.pick;
-    return `<button type="button" class="hb-card${off ? ' hb-off' : ''}${sel ? ' hb-sel' : ''}" data-card="${key}" aria-disabled="${off}"${sel ? ' aria-pressed="true"' : ''} title="${esc(`${name} · ${num(price, lang)} $ · ${why}`)}">` +
+    return `<button type="button" class="hb-card${off ? ' hb-off' : ''}${sel ? ' hb-sel' : ''}" data-card="${key}" aria-disabled="${off}"${sel ? ' aria-pressed="true"' : ''} aria-label="${esc(`${name} · ${num(price, lang)} $ · ${why}`)}">` +
       `<span class="hb-img">${icon(CARD_ICON[key], { size: 26 })}</span><span class="hb-name">${esc(name)}</span><span class="hb-price">${num(price, lang)}</span></button>`;
   }).join('');
   return `<div class="hb-tick hb-fort${full ? ' hb-full' : ''}" title="${esc(full ? t.full : t.title)}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts">${n}/${max}</b></div>` +

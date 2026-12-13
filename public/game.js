@@ -8,6 +8,7 @@ import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
 import{UNITS,DT,ART_FA}from'./sim.js';
 import{RT,fortCheck,tickIn,rate,oilDemand,oilRate,sitePos,clampSpawnY}from'./rt.js';
+import{cardTip}from'./card-tip.js';
 import{yardbar,yardClick,yardWindow,yardWindowClick}from'./yard.js';
 import{cardPrice}from'./rt-cards.js';
 import{createSession}from'./rt-session.js';
@@ -109,6 +110,11 @@ const fctx=()=>{const b=B();return{lang:LANG,money:view().money,live:live(),fort
 const YP=document.createElement('div');YP.id='yardwin';YP.hidden=true;($('hud')||document.body).appendChild(YP);
 function renderYard(){const c=fctx(),show=!!YW&&S.ph==='bat'&&SEAT!==null&&(YW==='oil'?c.oilLv>0:c[YW]);YP.hidden=!show;if(!show){YP.dataset.h='';YP.innerHTML='';return}
 const h=yardWindow(c,YW);if(YP.dataset.h!==h){morph(YP,h);YP.dataset.h=h}}
+// hologram pop over a hovered card of the unit and fortification bars (damage per shot, health, interval, targets)
+const TIP=document.createElement('div');TIP.id='cardtip';TIP.hidden=true;($('hud')||document.body).appendChild(TIP);let TIPK=null;
+function tipShow(el){const key=el.dataset.card,h=cardTip(key,LANG);if(!h)return tipHide();if(TIPK!==key+LANG){TIP.innerHTML=h;TIPK=key+LANG}TIP.hidden=false;const r=el.getBoundingClientRect(),w=TIP.offsetWidth,hh=TIP.offsetHeight;TIP.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';TIP.style.top=Math.max(8,r.top-hh-10)+'px'}
+function tipHide(){TIP.hidden=true;TIPK=null}
+for(const bar of[HB,FB]){bar.addEventListener('mouseover',e=>{const c=e.target.closest('[data-card]');c?tipShow(c):tipHide()});bar.addEventListener('mouseleave',tipHide)}
 function sendOrder(a){send({type:'action',action:a})}
 YP.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=yardWindowClick(fctx(),el.dataset.act);if(!a)return;au();if(a.type==='close')YW=null;else sendOrder(a);renderYard()});
 function yardCard(key){const a=yardClick(fctx(),key);if(!a)return;au();PLACING=null;if(a.type==='open')YW=YW===key?null:key;else sendOrder(a);renderBars()}
