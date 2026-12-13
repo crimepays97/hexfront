@@ -191,7 +191,8 @@ describe("oil and the yard", () => {
     expect(rtApply(b, 0, { type: "sell", n: 500 })).toBeNull(); // only the 200 in storage
     expect(b.money[0] - m).toBe(200 * RT.oilPrice);
     expect(rtApply(b, 0, { type: "sell", n: 1 })).toBe("oil");
-    expect(rtApply(b, 0, { type: "build", key: "chip" })).toBeNull();
+    for (const key of ["chip", "lab", "sat"]) expect(rtApply(b, 0, { type: "build", key })).toBeNull();
+    expect(rtApply(b, 0, { type: "build", key: "lab" })).toBe("built");
   });
   it("the next wave comes out where the arrow stands, and stays on the field", () => {
     const b = createRt(14);
@@ -254,5 +255,20 @@ describe("spacing", () => {
       for (let i = 0; i < g.length; i++)
         for (let j = i + 1; j < g.length; j++) expect(Math.hypot(g[i].x - g[j].x, g[i].y - g[j].y)).toBeGreaterThan(min - 1);
     }
+  });
+});
+
+describe("workers", () => {
+  it("cost 10 % more each and raise the income", () => {
+    const b = createRt(41);
+    expect(rtApply(b, 0, { type: "worker" })).toBeNull();
+    expect(rtApply(b, 0, { type: "worker" })).toBeNull();
+    expect(rtApply(b, 0, { type: "worker" })).toBeNull();
+    expect(RT.start - b.money[0]).toBe(20_000 + 22_000 + 24_200);
+    const m = b.money[0];
+    run(b, 10);
+    expect(b.money[0] - m).toBeCloseTo((RT.income + 3 * RT.workerPay) * 10, 0);
+    b.money[0] = 0;
+    expect(rtApply(b, 0, { type: "worker" })).toBe("money");
   });
 });

@@ -27,18 +27,17 @@
 #uni b{font-weight:700}
 #uni .me{color:var(--tx-own,#5aa9ff)}
 #uni .foe{color:var(--tx-foe,#ff6f66)}
-#res{display:flex;gap:14px;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 87.45%)}
-#res[hidden]{display:none}
-#res.dry #resOil{color:#ff8f88}
-#console.flat #res{order:5;flex:none;font-size:13px;gap:8px}
-#tick{display:flex;flex-direction:column;gap:4px;min-width:0}
+#tick{display:flex;align-items:center;gap:10px;min-width:0}
+/* tick wheel: fills once per tick (--p 0..100) */
+@property --p{syntax:'<number>';inherits:false;initial-value:0}
+#wheel{flex:none;width:34px;height:34px;border-radius:50%;--p:0;transition:--p .28s linear;
+  background:conic-gradient(hsl(calc(188.5 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 65.49%) calc(var(--p) * 1%),rgba(255,255,255,.12) 0);
+  -webkit-mask:radial-gradient(closest-side,transparent 52%,#000 56%);mask:radial-gradient(closest-side,transparent 52%,#000 56%)}
+#tick[data-mode="countdown"] #wheel,#tick[data-mode="idle"] #wheel{opacity:.35}
+@media (prefers-reduced-motion:reduce){#wheel{transition:none}}
 #tickT{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:20px;font-weight:700;letter-spacing:.04em;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 87.45%)}
-#tickBar{display:none;height:8px;background:rgba(255,255,255,.1);border-radius:1px;overflow:hidden}
-#tickFill{display:block;height:100%;width:0;background:hsl(calc(188.5 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 65.49%);transition:width 1s linear}
 #tick[data-mode="countdown"] #tickT{color:#ffcf8a}
-#tick[data-mode="countdown"] #tickBar,#tick[data-mode="idle"] #tickBar{opacity:.35}
 #tick[data-mode="idle"] #tickT{color:#ffe9a8}
-@media (prefers-reduced-motion:reduce){#tickFill{transition:none}}
 /* money display, income below it (labels sit in the frame like the legend of a fieldset) */
 #cMoney,#cSub .cs{position:relative}
 #cMoney{display:block;margin-top:9px}
@@ -64,14 +63,22 @@
 #console.flat #uni{order:6;flex:none;font-size:13px;gap:6px}
 #console.flat #tick{order:5;flex:1 1 0;flex-direction:row;align-items:center;gap:10px;font-size:13px}
 #console.flat #tickT{flex:none;min-width:6em}
-#console.flat #tickBar{flex:1 1 0}
 #console.flat .cl{font-size:13px;line-height:13px;top:-8px}
 #console.flat .bonus,#console.flat #incBonus{font-size:13px}
 #console.flat #incBonus{top:-9px}
 #console.flat #cMoney{display:flex;flex-direction:row;align-items:center;gap:12px}
 #console:not([data-screen="play"]) #uni{display:none}
-#tick[data-mode="idle"] #tickBar{display:none}
 #console.flat #cSub .cs{display:flex;align-items:center;gap:6px}
 #console.flat #incBonus{position:static;order:2}
 #console.flat #cSub .cl{left:6px}
 #console.flat #cSub canvas{height:30px}
+
+/* oil box at the top right, under the tool buttons */
+#oilbox{position:fixed;top:52px;right:8px;z-index:25;display:flex;align-items:center;gap:10px;padding:7px 14px 7px 10px;pointer-events:auto;
+  background:hsl(calc(202.5 + var(--ui-dh,0)) calc(80% * var(--ui-sat,1)) 3.92% / .86);border:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73% / .6);
+  font:14px/1.2 ShareTechMono,'Courier New',ui-monospace,monospace;color:hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 60%)}
+#oilbox[hidden]{display:none}
+#oilbox svg{width:26px;height:33px;flex:none}
+#oilbox .ob-line{display:flex;align-items:baseline;gap:8px}
+#resOil{font-size:24px;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 87.45%)}
+#oilbox.dry #resOil,#oilbox.dry #resBal{color:#ff8f88}

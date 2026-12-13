@@ -70,9 +70,12 @@ export function layout() {
 export function mount() {
   const c = document.getElementById('console');
   c.innerHTML = '<div id="cStat"><div id="players"></div><div id="uni"><span id="uniL"></span><span class="uv"><b class="me" id="uniMe"></b> : <b class="foe" id="uniFoe"></b></span></div>' +
-    '<div id="res"><span id="resOil"></span><span id="resChip"></span></div>' +
-    '<div id="tick" data-mode="idle"><div id="tickT"></div><div id="tickBar"><i id="tickFill"></i></div></div></div>' +
+    '<div id="tick" data-mode="idle"><i id="wheel" aria-hidden="true"></i><div id="tickT"></div></div></div>' +
     '<div id="cMoney"><span class="cl" id="lMoney"></span><canvas id="moneyCv" role="img"></canvas><div id="cSub"><div class="cs"><span class="cl" id="lInc"></span><span id="incBonus" hidden></span><canvas id="incCv" role="img"></canvas></div></div></div>';
+  // oil (and microchips) have their own box at the top right
+  const oil = document.createElement('div'); oil.id = 'oilbox'; oil.hidden = true;
+  oil.innerHTML = '<svg viewBox="0 0 24 30" aria-hidden="true"><defs><radialGradient id="oilg" cx="36%" cy="58%" r="70%"><stop offset="0" stop-color="#5a6470"/><stop offset=".35" stop-color="#14181d"/><stop offset="1" stop-color="#000"/></radialGradient></defs><path d="M12 1C12 1 2.5 13 2.5 19.5a9.5 9.5 0 0 0 19 0C21.5 13 12 1 12 1z" fill="url(#oilg)" stroke="#9fdcec" stroke-width="1"/><path d="M6.5 19c0-3 1.6-5.6 3.6-8.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/><circle cx="7.4" cy="23" r="1.2" fill="#fff" opacity=".7"/></svg><div><div class="ob-line"><b id="resOil"></b><span id="resBal"></span></div><div id="resChip"></div></div>';
+  (document.getElementById('hud') || document.body).append(oil);
   window.addEventListener('resize', layout);
   window.addEventListener('orientationchange', layout);
   layout();
@@ -119,16 +122,17 @@ export function update(rt) {
   last = { money: moneyValue(rt), income: inc.value };
   players(rt);
   const u = unitsModel(rt);
-  const res = resourceModel(rt), box = document.getElementById('res');
-  box.hidden = !res; box.classList.toggle('dry', !!res?.dry);
-  setText('resOil', res ? res.oil : ''); setText('resChip', res ? res.chips : '');
+  const res = resourceModel(rt), box = document.getElementById('oilbox');
+  box.hidden = !res; box.classList.toggle('dry', !!res?.dry); box.title = res ? res.label : '';
+  setText('resOil', res ? res.oil : ''); setText('resBal', res ? res.balance : ''); setText('resChip', res ? res.chips : '');
   setText('uniL', u.label); setText('uniMe', String(u.me)); setText('uniFoe', String(u.foe));
-  const tk = tickModel(rt), el = document.getElementById('tick'), fill = document.getElementById('tickFill');
+  const tk = tickModel(rt), el = document.getElementById('tick'), wheel = document.getElementById('wheel');
   if (el.dataset.mode !== tk.mode) el.dataset.mode = tk.mode;
-  setText('tickT', tk.text);
-  fill.style.transition = tk.frac < lastFrac - 0.4 ? 'none' : ''; // snap back to empty after a tick instead of sweeping backwards
+  setText('tickT', tk.mode === 'tick' ? tk.secs + ' s' : tk.text);
+  el.title = tk.mode === 'tick' ? tk.text : '';
+  wheel.style.transition = tk.frac < lastFrac - 0.4 ? 'none' : ''; // snap back to empty after a tick instead of turning backwards
   lastFrac = tk.frac;
-  fill.style.width = (tk.frac * 100).toFixed(1) + '%';
+  wheel.style.setProperty('--p', (tk.frac * 100).toFixed(1));
   setText('lMoney', t.money); setText('lInc', inc.label);
   const b = document.getElementById('incBonus'); b.hidden = !inc.bonus; setText('incBonus', t.bonus); b.title = t.bonusTip;
   const sa = (id, label, v) => { const e = document.getElementById(id); const a = label + ' ' + v; if (e && e.getAttribute('aria-label') !== a) e.setAttribute('aria-label', a); };

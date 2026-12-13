@@ -24,17 +24,29 @@ export const RT = {
   oilRate: [0, 4, 7, 11, 16], // oil per second by level of the oil tower (0 = none built)
   oilCost: [120_000, 80_000, 120_000, 160_000], // build, then the three upgrades
   oilPrice: 40, // money for one oil sold
-  chipCost: 150_000, // chip factory (what it does comes later)
+  // buildings without a function yet (it comes later): chip factory, research center, satellite station
+  buildCost: { chip: 150_000, lab: 200_000, sat: 250_000 },
   sellLot: 100,
+  // workers in the yard: paid once, each one adds to the income; every further one costs 10 % more
+  workerCost: 20_000,
+  workerStep: 1.1,
+  workerPay: 100, // money per second
+  maxWorkers: 50,
 };
 
 /** The fixed building sites in the yard behind the barracks: `back` behind the own end line, `side` seen from the own end. */
-export const YARD = { oil: { back: 560, side: -470 }, chip: { back: 560, side: 470 } };
+export const YARD = { oil: { back: 560, side: -630 }, chip: { back: 560, side: -300 }, lab: { back: 560, side: 300 }, sat: { back: 560, side: 630 } };
 /** Field position of a building site of a team. */
 export const sitePos = (team, key) => ({ x: team === 0 ? -YARD[key].back : RT.w + YARD[key].back, y: RT.h / 2 + (team === 0 ? 1 : -1) * YARD[key].side });
 /** Where a wave can be centred (the whole row stays on the field). */
 export const clampSpawnY = (y) => Math.max(140, Math.min(RT.h - 140, y));
 
+/** Price of the next worker. */
+export const workerPrice = (n) => {
+  let p = RT.workerCost;
+  for (let i = 0; i < n; i++) p *= RT.workerStep; // no Math.pow: it may differ between engines
+  return Math.round(p);
+};
 export const oilRate = (b, team) => RT.oilRate[b.oilLv[team]];
 /** Oil per second the living motorized units of a team burn. */
 export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (u.team === team && !u.dead && !u.empty ? (UNITS[u.t].fuel ?? 0) : 0), 0);
@@ -57,6 +69,9 @@ export function createRt(seed) {
   b.oil = [RT.oilStart, RT.oilStart];
   b.oilLv = [0, 0];
   b.chip = [false, false];
+  b.lab = [false, false];
+  b.sat = [false, false];
+  b.workers = [0, 0];
   b.dry = [false, false];
   b.spawnY = [RT.h / 2, RT.h / 2];
   b.winner = null;
@@ -118,13 +133,21 @@ export function rtApply(b, team, a) {
     return null;
   }
   if (a?.type === "build") {
-    if (a.key !== "oil" && a.key !== "chip") return "bad";
-    if (a.key === "oil" ? b.oilLv[team] > 0 : b.chip[team]) return "built";
-    const price = a.key === "oil" ? RT.oilCost[0] : RT.chipCost;
+    if (!Object.hasOwn(YARD, a.key)) return "bad";
+    if (a.key === "oil" ? b.oilLv[team] > 0 : b[a.key][team]) return "built";
+    const price = a.key === "oil" ? RT.oilCost[0] : RT.buildCost[a.key];
     if (b.money[team] < price) return "money";
     b.money[team] -= price;
     if (a.key === "oil") b.oilLv[team] = 1;
-    else b.chip[team] = true;
+    else b[a.key][team] = true;
+    return null;
+  }
+  if (a?.type === "worker") {
+    if (b.workers[team] >= RT.maxWorkers) return "workers";
+    const price = workerPrice(b.workers[team]);
+    if (b.money[team] < price) return "money";
+    b.money[team] -= price;
+    b.workers[team]++;
     return null;
   }
   if (a?.type === "upgrade") {
@@ -186,7 +209,7 @@ export function middleHolder(b) {
 }
 
 /** Income per second of a team now. */
-export const rate = (b, team) => RT.income * (b.bonusOf[team] ? 1 + RT.bonus : 1);
+export const rate = (b, team) => (RT.income + b.workers[team] * RT.workerPay) * (b.bonusOf[team] ? 1 + RT.bonus : 1);
 
 /** One simulation tick (1/60 s): the sim, income, the 20-second spawn, the middle bonus and the win check. */
 export function rtStep(b, ev = []) {
@@ -243,8 +266,8 @@ export const LEAD = 30;
 export function rtValid(a) {
   if (a?.type === "queue") return UNIT_CARDS.includes(a.key) && (a.d === 1 || a.d === -1) && (a.n === undefined || (Number.isInteger(a.n) && a.n >= 1 && a.n <= RT.maxUnits));
   if (a?.type === "fort") return FORT_CARDS.includes(a.key) && Number.isFinite(a.x) && Number.isFinite(a.y);
-  if (a?.type === "build") return a.key === "oil" || a.key === "chip";
-  if (a?.type === "upgrade") return true;
+  if (a?.type === "build") return Object.hasOwn(YARD, a.key);
+  if (a?.type === "upgrade" || a?.type === "worker") return true;
   if (a?.type === "sell") return Number.isInteger(a.n) && a.n >= 1 && a.n <= 1_000_000;
   if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   return false;
@@ -258,6 +281,7 @@ export function rtEntry(tick, team, a) {
     queue: () => ({ type: "queue", key: a.key, d: a.d, ...(a.n > 1 ? { n: a.n } : {}) }),
     build: () => ({ type: "build", key: a.key }),
     upgrade: () => ({ type: "upgrade" }),
+    worker: () => ({ type: "worker" }),
     sell: () => ({ type: "sell", n: a.n }),
     spawn: () => ({ type: "spawn", y: Math.round(a.y) }),
   }[a.type];
