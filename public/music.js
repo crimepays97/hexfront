@@ -2,8 +2,8 @@
 // piece, so the window [LEAD, LEAD + LENGTH] repeats cleanly despite the encoder's padding.
 const URL_ = '/audio/soundtrack.m4a';
 const LEAD = 1;
-const LENGTH = 92.68966;
-const GAIN = 1.8; // the master is quiet (peaks at -10 dB)
+const LENGTH = 124.55175;
+const GAIN = 0.49; // the master peaks near 0 dB; this keeps the loudness of the old track
 
 export function createMusic() {
   let gain = null, started = false, level = 0;
