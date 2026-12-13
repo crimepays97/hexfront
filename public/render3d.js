@@ -357,6 +357,7 @@ export function createRenderer(cv) {
   }
 
   // corpses: a soldier falls over, a blood pool grows
+  const FLY = 0.7; // seconds in the air after a grenade
   const corpses = new Map();
   const mBlood1 = flatMat(0x5f0a0c, 0.82), mBlood2 = flatMat(0x3c0508, 0.75), mDrop = flatMat(0x6e0c0e, 0.8);
   function syncCorpses(CP, ME, now) {
@@ -378,7 +379,16 @@ export function createRenderer(cv) {
         e = { g, pivot, pool, pool2 };
         corpses.set(c, e);
       }
-      const a = (now - c.t0) / 1000, k = Math.min(1, a / 0.55), th = (k * k * Math.PI) / 2, gr = Math.min(1, Math.max(0, (a - 0.35) / 2.2));
+      let a = (now - c.t0) / 1000, k = Math.min(1, a / 0.55), th = (k * k * Math.PI) / 2;
+      const body = e.pivot.children[0];
+      if (c.fx !== undefined) { // blown away by a grenade: an arc with one somersault, turning around the middle of the body until it lands
+        const q = Math.min(1, a / FLY), mid = 14 * WS * (1 - q);
+        e.g.position.copy(f2w(c.fx + (c.x - c.fx) * q, c.fy + (c.y - c.fy) * q, 0));
+        e.pivot.position.y = 80 * 4 * q * (1 - q) * WS + mid; body.position.y = -mid;
+        th = q * (2 * Math.PI + Math.PI / 2);
+        a -= FLY; // the blood only starts where the body comes down
+      }
+      const gr = Math.min(1, Math.max(0, (a - 0.35) / 2.2));
       const dir = new THREE.Vector3(Math.cos(c.fd), 0, Math.sin(c.fd)), axis = new THREE.Vector3(0, 1, 0).cross(dir).normalize();
       e.pivot.quaternion.setFromAxisAngle(axis, th * 0.97);
       const R = c.R * Math.pow(gr, 0.6) * WS;
@@ -486,7 +496,22 @@ export function createRenderer(cv) {
     const live = new Set(S.fx);
     for (const [f, e] of fxMeshes) if (!live.has(f)) { dyn.remove(e.g); fxMeshes.delete(f); }
     for (const f of S.fx) {
-      if (f.sp) {
+      if (f.wave) { // pressure wave of a grenade: a ring racing out to the edge of the area damage
+        const a = Math.max(0, f.l / f.m), R = f.wave * (0.15 + 0.85 * (1 - a * a * a));
+        if (!f.p) {
+          f.p = 1;
+          for (let i = 0; i < 18; i++) { const an = (i / 18) * 6.283 + Math.random() * 0.3, v = f.wave * (2 + Math.random()); PT.push({ x: f.x, y: f.y, vx: Math.cos(an) * v, vy: Math.sin(an) * v, l: 0.45, m: 0.45, s: 6, k: 0, c: '190,160,120', flat: 1 }); }
+        }
+        let e = fxMeshes.get(f);
+        if (!e) {
+          const g = new THREE.Group(), mat = (color) => new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+          const fill = new THREE.Mesh(FLAT, mat(0xffa040)), ring = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 48), mat(0xfff0d0)), edge = new THREE.Mesh(new THREE.RingGeometry(1, 1.1, 48), mat(0x40240c));
+          for (const o of [fill, ring, edge]) o.rotation.x = -Math.PI / 2;
+          g.add(fill, ring, edge); g.position.copy(f2w(f.x, f.y, 2)); dyn.add(g); e = { g, fill, ring, edge }; fxMeshes.set(f, e);
+        }
+        for (const o of [e.fill, e.ring, e.edge]) o.scale.setScalar(R * WS);
+        e.fill.material.opacity = 0.25 * a; e.ring.material.opacity = a; e.edge.material.opacity = 0.6 * a;
+      } else if (f.sp) {
         if (!f.p) {
           f.p = 1;
           const hv = f.sp >= U.mor.sp;

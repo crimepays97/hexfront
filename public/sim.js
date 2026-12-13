@@ -311,7 +311,7 @@ function fire(b, u, e, dist, ev) {
   } else if (d.nade) {
     const sa = b.rng() * 6.283, sr = Math.sqrt(b.rng()) * (8 + dist * 0.03);
     const x1 = e.x + dcos(sa) * sr, y1 = e.y + dsin(sa) * sr;
-    b.nades.push({ x0: u.x, y0: u.y, x1, y1, t: 0, T: 0.35 + len(x1 - u.x, y1 - u.y) / NADE_SPEED, dm, core: d.core, blast: d.blast, edge: d.edge, team: u.team, src: u.id });
+    b.nades.push({ x0: u.x, y0: u.y, x1, y1, t: 0, T: 0.28 + len(x1 - u.x, y1 - u.y) / NADE_SPEED, dm, core: d.core, blast: d.blast, edge: d.edge, team: u.team, src: u.id });
   } else if (d.jav) {
     b.missiles.push({ x: u.x, y: u.y, z: 14, t: 0, tg: e.id, dm, team: u.team, src: u.id });
     ev.push({ k: "javfire", x: u.x, y: u.y });
@@ -559,7 +559,7 @@ function moveShells(b, dt, ev) {
   b.shells = b.shells.filter((s) => !s.done);
 }
 
-export const NADE_SPEED = 420;
+export const NADE_SPEED = 525;
 /** A javelin climbs straight up, then dives onto its target. */
 export const JAV = { climb: 0.9, up: 520, speed: 650 };
 
@@ -568,13 +568,15 @@ function moveNades(b, dt, ev) {
     s.t += dt;
     if (s.t < s.T) continue;
     s.done = 1;
-    ev.push({ k: "nade", x: s.x1, y: s.y1 });
+    ev.push({ k: "nade", x: s.x1, y: s.y1, r: s.blast });
     for (const o of b.units) {
       if (o.team === s.team || o.dead || o.home || UNITS[o.t].air) continue;
       const dd = len(o.x - s.x1, o.y - s.y1) - UNITS[o.t].rad * 0.5;
       if (dd > s.blast) continue;
       damage(b, o, dd <= s.core ? s.dm : s.dm * s.edge, s.src);
       o.lh = { x: s.x1, y: s.y1 };
+      // only for the picture: a soldier killed by the blast is thrown through the air (game.js)
+      if (o.t === "sol" && o.hp <= 0) o.blown = { x: s.x1, y: s.y1 };
     }
   }
   b.nades = b.nades.filter((s) => !s.done);
