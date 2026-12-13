@@ -6,8 +6,8 @@ import{createRenderer}from'./render3d.js';
 import{current as COL,loadColors,barColor,ui as uiCol}from'./colors.js';
 import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
-import{UNITS,DT,ART_FA}from'./sim.js';
-import{RT,fortCheck,standing,rtApply,rtPreview,tickIn,rate,oilDemand,oilRate,sitePos,clampSpawnY}from'./rt.js';
+import{UNITS,DT,ART_FA,STRIKE}from'./sim.js';
+import{RT,fortCheck,standing,rtApply,rtPreview,fortZone,tickIn,rate,oilDemand,oilRate,sitePos,clampSpawnY}from'./rt.js';
 import{cardTip,buildTip}from'./card-tip.js';
 import{yardbar,yardClick,yardWindow,yardWindowClick}from'./yard.js';
 import{cardPrice}from'./rt-cards.js';
@@ -22,14 +22,14 @@ import{createMusic}from'./music.js';
 
 const I18N={
 de:{title:'Hexfront',helpBtn:'Hilfe',
-help:'Klick auf eine Karte unten: Einheit bestellen (Preis sofort abgebucht), Rechtsklick nimmt eine zurück. Alle 20 Sekunden erscheinen die bestellten Einheiten an der Kaserne und laufen von selbst los. Befestigungen: Karte anklicken, dann auf die eigene Hälfte klicken (höchstens 5). Wer mit einer Bodeneinheit das Gelände des Gegners betritt, gewinnt. Nach 20 Minuten entscheidet: mehr Einheiten auf der Gegnerhälfte. Wer die Mitte hält, bekommt 10 % mehr Einkommen. Fahr- und Flugzeuge verbrauchen Öl: Bohrturm im Baumenü rechts bauen, per Klick ausbauen oder Öl verkaufen. Arbeiter im Hof erhöhen das Einkommen (jeder ist 10 % teurer). Der Pfeil am eigenen Ende legt fest, wo die nächste Welle herauskommt (ziehen).',
+help:'Klick auf eine Karte unten: Einheit bestellen (Preis sofort abgebucht), Rechtsklick nimmt eine zurück. Alle 20 Sekunden erscheinen die bestellten Einheiten an der Kaserne und laufen von selbst los. Befestigungen: Karte anklicken, dann irgendwo zwischen dem eigenen Ende und der vordersten eigenen Bodeneinheit bauen (höchstens 5, je Art 2). Luftschlag: Karte anklicken, dann das Ziel. Wer mit einer Bodeneinheit das Gelände des Gegners betritt, gewinnt. Nach 20 Minuten entscheidet: mehr Einheiten auf der Gegnerhälfte. Wer die Mitte hält, bekommt 10 % mehr Einkommen. Fahr- und Flugzeuge verbrauchen Öl: Bohrturm im Baumenü rechts bauen, per Klick ausbauen oder Öl verkaufen. Arbeiter im Hof erhöhen das Einkommen (jeder ist 10 % teurer). Der Pfeil am eigenen Ende legt fest, wo die nächste Welle herauskommt (ziehen).',
 
 touch:'Kamera: ziehen = verschieben, Rechtsklick ziehen oder zwei Finger = drehen, Mausrad = zoomen, W A S D / Q E.',
-money:'Nicht genug Geld.',workers:'Höchstens 50 Arbeiter.',built:'Schon gebaut.',oil:'Nicht genug Öl.',dry:'Öl leer: Fahrzeuge stehen, Helikopter stürzen ab!',limit:'Höchstens 80 Einheiten gleichzeitig.',forts:'Höchstens 5 Befestigungen.',half:'Nur auf der eigenen Hälfte, nicht zu nah an Mitte und Rand.',bad:'Das geht nicht.',over:'Das Spiel ist vorbei.',spect:'Du schaust nur zu.',disc:'Verbindung verloren …',copied:'Link kopiert.',searching:'Suche Gegner …',inv:'Link zum Einladen',bWon:'Sieg!',bLost:'Niederlage',bStart:'Los!'},
+money:'Nicht genug Geld.',workers:'Höchstens 50 Arbeiter.',built:'Schon gebaut.',oil:'Nicht genug Öl.',dry:'Öl leer: Fahrzeuge stehen, Helikopter stürzen ab!',forts:'Höchstens 5 Befestigungen.',kind:'Höchstens 2 Befestigungen je Art.',half:'Nur zwischen eigenem Ende und vorderster eigener Bodeneinheit.',bad:'Das geht nicht.',over:'Das Spiel ist vorbei.',spect:'Du schaust nur zu.',disc:'Verbindung verloren …',copied:'Link kopiert.',searching:'Suche Gegner …',inv:'Link zum Einladen',bWon:'Sieg!',bLost:'Niederlage',bStart:'Los!'},
 en:{title:'Hexfront',helpBtn:'Help',
-help:'Click a card at the bottom to order a unit (the price is charged at once), right click takes one back. Every 20 seconds the ordered units appear at the barracks and start walking on their own. Fortifications (on the battlefield): click a card, then click your own half (at most 5). Whoever steps onto the enemy ground with a ground unit wins. After 20 minutes, more units on the enemy half decide. Whoever holds the middle earns 10 % more income. Vehicles and aircraft burn oil: build the oil tower in the menu on the right, click it to upgrade or sell oil. Workers in the yard raise your income (each one costs 10 % more). The arrow on your end line sets where the next wave comes out (drag it).',
+help:'Click a card at the bottom to order a unit (the price is charged at once), right click takes one back. Every 20 seconds the ordered units appear at the barracks and start walking on their own. Fortifications (on the battlefield): click a card, then build anywhere between your end and your foremost ground unit (at most 5, 2 of a kind). Air strike: click the card, then the target. Whoever steps onto the enemy ground with a ground unit wins. After 20 minutes, more units on the enemy half decide. Whoever holds the middle earns 10 % more income. Vehicles and aircraft burn oil: build the oil tower in the menu on the right, click it to upgrade or sell oil. Workers in the yard raise your income (each one costs 10 % more). The arrow on your end line sets where the next wave comes out (drag it).',
 touch:'Camera: drag = move, right drag or two fingers = turn, wheel = zoom, W A S D / Q E.',
-money:'Not enough money.',workers:'At most 50 workers.',built:'Already built.',oil:'Not enough oil.',dry:'Out of oil: vehicles stop, helicopters crash!',limit:'At most 80 units at once.',forts:'At most 5 emplacements.',half:'Only on your own half, not too close to the middle or the edge.',bad:'That is not possible.',over:'The game is over.',spect:'You are only watching.',disc:'Connection lost …',copied:'Link copied.',searching:'Looking for an opponent …',inv:'Link to invite',bWon:'Victory!',bLost:'Defeat',bStart:'Go!'}};
+money:'Not enough money.',workers:'At most 50 workers.',built:'Already built.',oil:'Not enough oil.',dry:'Out of oil: vehicles stop, helicopters crash!',forts:'At most 5 emplacements.',kind:'At most 2 emplacements of a kind.',half:'Only between your end and your foremost ground unit.',bad:'That is not possible.',over:'The game is over.',spect:'You are only watching.',disc:'Connection lost …',copied:'Link copied.',searching:'Looking for an opponent …',inv:'Link to invite',bWon:'Victory!',bLost:'Defeat',bStart:'Go!'}};
 const $=id=>document.getElementById(id);
 const on=(id,ev,fn)=>{const e=$(id);if(e)e[ev]=fn};
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -93,7 +93,7 @@ function order(a){if(!live())return false;
 if(!WS||WS.readyState!==1){msg('disc');return false}
 const err=rtApply(view().p,ME,a);if(err){if(err!=='bad')msg(err);return false}
 PEND.push(a);send({type:'action',action:a});renderBars();return true}
-function placeFort(x,y){if(!B()||!PLACING)return;if(order({type:'fort',key:PLACING,x:Math.round(x),y:Math.round(y)})){PLACING=null;renderBars()}}
+function placeFort(x,y){if(!B()||!PLACING)return;if(order(PLACING==='strike'?{type:'strike',x:Math.round(x),y:Math.round(y)}:{type:'fort',key:PLACING,x:Math.round(x),y:Math.round(y)})){PLACING=null;renderBars()}}
 // the computer opponent runs here, in the browser of the human; it plays through the same orders (one message per card type)
 function botTurn(){const b=B();if(!b||S.ph!=='bat'||SEAT===null||SESS.bots[ME])return;const bot=SESS.bots[1-ME]?1-ME:-1;if(bot<0)return;
 if(!botDue(b)||botPeriod(b)===BOTP)return;BOTP=botPeriod(b);for(const a of botPlan(b,bot,Math.random))send({type:'action',action:a,as:bot})}
@@ -102,7 +102,7 @@ if(!botDue(b)||botPeriod(b)===BOTP)return;BOTP=botPeriod(b);for(const a of botPl
 const mkBar=id=>{let e=$(id);if(!e){e=document.createElement('div');e.id=id;($('hud')||document.body).appendChild(e)}return e};
 const BARS=mkBar('bars'),HB=mkBar('hotbar'),FB=mkBar('fortbar'),YB=mkBar('yardbar');BARS.append(HB,FB,YB); // one group at the bottom centre: unit bar, emplacement bar right next to it
 const hctx=()=>{const v=view(),b=B();return{lang:LANG,money:v.money,queue:v.q,live:live(),tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs}};
-const fctx=()=>{const v=view(),b=v.p;return{lang:LANG,money:v.money,live:live(),forts:fortsOf(b),maxForts:RT.maxForts,placing:PLACING,oil:b?b.oil[ME]:0,oilLv:b?b.oilLv[ME]:0,chip:!!b&&b.chip[ME],lab:!!b&&b.lab[ME],sat:!!b&&b.sat[ME],workers:b?b.workers[ME]:0,demand:b?oilDemand(b,ME):0}};
+const fctx=()=>{const v=view(),b=v.p;return{lang:LANG,money:v.money,live:live(),forts:fortsOf(b),kinds:b?b.units.reduce((k,u)=>{if(u.team===ME&&!u.dead&&U[u.t].bld)k[u.t]=(k[u.t]||0)+1;return k},{}):{},maxForts:RT.maxForts,placing:PLACING,oil:b?b.oil[ME]:0,oilLv:b?b.oilLv[ME]:0,chip:!!b&&b.chip[ME],lab:!!b&&b.lab[ME],sat:!!b&&b.sat[ME],workers:b?b.workers[ME]:0,demand:b?oilDemand(b,ME):0}};
 // window of a built building (upgrade, sell oil)
 const YP=document.createElement('div');YP.id='yardwin';YP.hidden=true;($('hud')||document.body).appendChild(YP);
 function renderYard(){const c=fctx(),show=!!YW&&S.ph==='bat'&&SEAT!==null&&(YW==='oil'?c.oilLv>0:c[YW]);YP.hidden=!show;if(!show){YP.dataset.h='';YP.innerHTML='';return}
@@ -126,7 +126,7 @@ function morph(el,html){const t=document.createElement('div');t.innerHTML=html;c
 HB.addEventListener('click',e=>{const a=hotbarClick(hctx(),e.target,false);if(a){au();order(a)}else if(e.target.closest('[data-card]'))poor()});
 HB.addEventListener('contextmenu',e=>{e.preventDefault();const a=hotbarClick(hctx(),e.target,true);if(a)order(a)});
 YB.addEventListener('click',e=>{const c=e.target.closest('[data-build]');if(c)yardCard(c.dataset.build)});
-FB.addEventListener('click',e=>{const c=fctx(),a=fortbarClick(c,e.target);if(!a){if(live()&&e.target.closest('[data-card]'))msg(c.forts>=RT.maxForts?'forts':'money');return}au();PLACING=PLACING===a.key?null:a.key;renderBars()});
+FB.addEventListener('click',e=>{const c=fctx(),a=fortbarClick(c,e.target);if(!a){if(live()&&e.target.closest('[data-card]'))msg(c.forts>=RT.maxForts?'forts':c.kinds[e.target.closest('[data-card]').dataset.card]>=RT.maxPerFort?'kind':'money');return}au();PLACING=PLACING===a.key?null:a.key;renderBars()});
 FB.addEventListener('contextmenu',e=>{e.preventDefault();PLACING=null;renderBars()});
 
 // ---------- tablet and console ----------
@@ -137,7 +137,7 @@ tabUpdate({lang:LANG,screen:screenId(),seat:SEAT,me:ME,spect:SEAT===null&&SESS.p
 renderBars()}
 
 // ---------- effects: the simulation's events become sound, particles and wrecks ----------
-const wreck=u=>({x:u.x,y:u.y,fire:u.burn!==undefined});
+const wreck=u=>({x:u.x,y:u.y,fire:u.burn!==undefined,t:B()?.tick??0});
 // fire and now and then a puff of black smoke above a burning vehicle
 const flame=(x,y)=>{const smoke=Math.random()<.25;return{x:x+(Math.random()-.5)*22,y:y+(Math.random()-.5)*16,vx:(Math.random()-.5)*12,vy:-6-Math.random()*10,h:smoke?30:16,vh:smoke?26:55,l:smoke?1.6:.6,m:smoke?1.6:.6,s:smoke?10:15,k:smoke?0:1,burn:!smoke}};
 // Turns the simulation's events into sound, particles and wrecks.
@@ -150,6 +150,7 @@ else if(e.k==='muzzle')S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,l:e.big?.1:.06,c:e.t
 else if(e.k==='zap')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,l:.1,c:e.team});
 else if(e.k==='death'){if(u.t==='sol'){CP.push(mkCp(u));sfx('die',u.x,u.y)}else{WR.push(wreck(u));if(!u.abandoned)sfx('boom',u.x,u.y,u.t==='kol'?1.3:u.t==='dro'?.85:1)}}
 else if(e.k==='burn')sfx('tex',u.x,u.y);
+else if(e.k==='jet')sfx('jet',e.x,e.y);
 else if(e.k==='impact'){sfx('imp',e.x,e.y);SHK=Math.min(14,SHK+8);CR.push({x:e.x,y:e.y,r:12+Math.random()*5});if(CR.length>60)CR.shift();S.fx.push({x:e.x,y:e.y,sp:U.mor.sp,l:.3});S.fx.push({x:e.x,y:e.y,spl:U.mor.spl,l:.6,m:.6})}
 else if(e.k==='ground')explode(e.x,e.y);
 else if(e.k==='hit'){if(e.big)explode(e.x,e.y);else S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,l:.05,c:e.team})}}
@@ -191,7 +192,7 @@ function tn(o,t0,dur,f0,f1,g,type){const s=AC.createOscillator();s.type=type||'s
 function sfx(k,x,y,T){if(MUTE||!AC||!MG)return;const now=AC.currentTime;if(now-(LS[k]||-9)<NT[k]/1000)return;LS[k]=now;
 const sp=R.projC(x,y),sx=sp[0],sy=sp[1],vw=cv.clientWidth,vh=cv.clientHeight,on=sx>=0&&sx<=vw&&sy>=0&&sy<=vh,o=AC.createGain();o.gain.value=on?1:.3;const pn=AC.createStereoPanner();pn.pan.value=Math.max(-1,Math.min(1,(sx-vw/2)/(vw/2)))*.7;o.connect(pn);pn.connect(MG);const t=now+.005;
 if(k==='flame'){nz(o,t,.2,'bandpass',600,.2,.7);nz(o,t,.18,'highpass',2600,.07)}
-else if(k==='snp'){nz(o,t,.05,'highpass',3200,.45);nz(o,t,.4,'lowpass',1300,.32);tn(o,t,.14,190,55,.18)}
+else if(k==='snp'){nz(o,t,.07,'highpass',2600,.7);nz(o,t,.9,'lowpass',750,.6);nz(o,t+.09,.6,'lowpass',420,.3);tn(o,t,.4,120,34,.45)}
 else if(k==='sol'){nz(o,t,.07,'highpass',2200,.25);nz(o,t,.12,'bandpass',1100,.18,1);tn(o,t,.08,240,70,.12)}
 else if(k==='dro'){for(let i=0;i<4;i++){const tt=t+i*.055;nz(o,tt,.04,'bandpass',1700,.16,2);tn(o,tt,.03,300,120,.06,'square')}}
 else if(k==='flak'){for(let i=0;i<3;i++){const tt=t+i*.07;nz(o,tt,.08,'bandpass',900,.22,1.2);tn(o,tt,.07,180,70,.15)}}
@@ -229,7 +230,7 @@ mountColorPickers(store);mix();gfx()}
 
 // ---------- corpses ----------
 const CP=[];
-function mkCp(u){const lh=u.lh,fd=(lh?Math.atan2(u.y-lh.y,u.x-lh.x):Math.random()*6.283)+(Math.random()-.5)*.7;if(CP.length>200)CP.shift();return{x:u.x,y:u.y,team:u.team,fd,t0:performance.now(),R:12+Math.random()*7,s:Array.from({length:8},()=>Math.random()),br:Array.from({length:12},()=>.72+Math.random()*.55)}}
+function mkCp(u){const lh=u.lh,fd=(lh?Math.atan2(u.y-lh.y,u.x-lh.x):Math.random()*6.283)+(Math.random()-.5)*.7;if(CP.length>200)CP.shift();return{t:B()?.tick??0,x:u.x,y:u.y,team:u.team,fd,t0:performance.now(),R:12+Math.random()*7,s:Array.from({length:8},()=>Math.random()),br:Array.from({length:12},()=>.72+Math.random()*.55)}}
 
 // ---------- the field: follows the server clock, effects from the simulation's events ----------
 function frameStep(dt){const b=B();if(!b)return;
@@ -237,11 +238,15 @@ if(SEAT!==null&&S.ph==='bat'&&b.dry[ME]&&!WASDRY)msg('dry');WASDRY=b.dry[ME];
 const lag=SESS.ph==='play'?SESS.target()-b.tick:0,quiet=lag>30,ev=SESS.advance();
 if(quiet){for(const e of ev)if(e.k==='death'){if(e.u.t==='sol')CP.push(mkCp(e.u));else WR.push(wreck(e.u))}}
 else{ev.forEach(effect);for(const u of b.units)if(u.burn!==undefined&&!u.dead&&Math.random()<.45*dt*60)PT.push(flame(u.x,u.y))}
+// corpses and wrecks (with their fires) go 30 s after death; the 3D view drops whatever leaves these lists
+for(const L of[CP,WR])while(L.length&&b.tick-L[0].t>RT.corpseTicks)L.shift();
 S.sh=b.shells;S.bu=b.bullets;S.fx.forEach(f=>f.l-=dt);S.fx=S.fx.filter(f=>f.l>0);
 // whoever sees the first unit in the enemy strip reports it; the server takes the first report
 if(b.over&&S.ph==='bat'&&SEAT!==null&&!SENT_OVER){SENT_OVER=true;send({type:'over',winner:b.winner,tick:b.tick})}}
-const ownHalf=(x,y)=>{const lo=ME===0?RT.fortMargin:RT.w/2+RT.fortMargin,hi=ME===0?RT.w/2-RT.fortMargin:RT.w-RT.fortMargin;return x>=lo&&x<=hi&&y>=40&&y<=RT.h-40};
-const ghost=()=>PLACING&&live()&&S.mx>=0&&ownHalf(S.mx,S.my)?{t:PLACING,x:S.mx,y:S.my,team:ME}:null;
+const inZone=(x,y)=>{const b=B(),z=b&&fortZone(b,ME);return!!z&&x>=z[0]&&x<=z[1]&&y>=40&&y<=RT.h-40};
+const target=()=>PLACING==='strike'&&live()&&S.mx>=0?{x:S.mx,y:S.my,r:STRIKE.r}:null;
+const strikes=b=>b?b.strikes.filter(s=>b.tick-s.tick<360).map(s=>({id:s.id,t:(b.tick-s.tick)/60,bombs:s.bombs})):null;
+const ghost=()=>PLACING&&PLACING!=='strike'&&live()&&S.mx>=0&&inZone(S.mx,S.my)?{t:PLACING,x:S.mx,y:S.my,team:ME}:null;
 // life bars over the units (a flat overlay, always readable)
 function bars(L){const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio||1,2);
 if(ov.width!==Math.round(w*d)||ov.height!==Math.round(h*d)){ov.width=Math.round(w*d);ov.height=Math.round(h*d)}
@@ -297,7 +302,7 @@ window.hexfront={order,placeFort,get session(){return SESS},get state(){return S
 let LT=performance.now(),LUI=0;
 (function loop(){const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;
 try{frameStep(dt);const b=B(),L=b?b.units.filter(u=>!u.dead&&!u.home):[];
-R.frame({S,ME,workers:b?b.workers:[0,0],air:null,L,CR,WR,CP,PT,dt,shk:SHK,ring:null,ghost:ghost()});bars(L);drawArrow();
+R.frame({S,ME,workers:b?b.workers:[0,0],air:strikes(b),L,CR,WR,CP,PT,dt,shk:SHK,ring:target(),ghost:ghost()});bars(L);drawArrow();
 R.setBuildings(b?b.oilLv:[0,0],b?[b.chip,b.lab,b.sat]:undefined);
 if(now-LUI>250){LUI=now;botTurn();ui()}}catch(err){console.error(err)}
 SHK=SHK>.2?SHK*.86:0;requestAnimationFrame(loop)})();

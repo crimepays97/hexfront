@@ -1,6 +1,6 @@
 // Real-time match (plan docs/packages/echtzeit-umbau-plan.md). Shared by the server (authority) and the browsers (replay):
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
-import { createBattle, DT, H, simUnit, stepBattle, UNITS, WEAPONS } from "./sim.js";
+import { createBattle, DT, H, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
 import { cardPrice, FORT_CARDS, UNIT_CARDS } from "./rt-cards.js";
 
 export const RT = {
@@ -15,7 +15,8 @@ export const RT = {
   bonus: 0.1,
   start: 400_000,
   maxForts: 5,
-  maxUnits: 80, // alive mobile units plus queued ones per team (keeps the simulation within its CPU budget)
+  maxPerFort: 2, // of each kind of emplacement
+  corpseTicks: 30 * 60, // the dead, wrecks and their fires are cleared away after 30 s (saves work in long matches)
   rowSize: 7, // soldiers and machines leave the barracks in rows of this many
   timeLimit: 20 * 60 * 60, // ticks (20 minutes): a stand-off is decided on points (see rtStep)
   fortMargin: 200, // fixed emplacements keep this far away from the middle line and from the ends
@@ -63,6 +64,7 @@ export function createRt(seed) {
   b.w = RT.w;
   b.airLine = RT.zone + RT.airGap; // aircraft stay this far away from the enemy end
   b.nid = 1;
+  b.strikes = [];
   b.money = [RT.start, RT.start];
   b.queue = [{}, {}];
   b.bonusOf = [false, false];
@@ -81,17 +83,14 @@ export function createRt(seed) {
 }
 
 const mobile = (u) => !u.dead && !u.empty && !UNITS[u.t].bld && !UNITS[u.t].immobile;
-const aliveMobile = (b, team) => b.units.filter((u) => u.team === team && mobile(u)).length;
-const queuedCount = (b, team) => Object.values(b.queue[team]).reduce((a, n) => a + n, 0);
 const fortCount = (b, team) => b.units.filter((u) => u.team === team && !u.dead && UNITS[u.t].bld).length;
 
 /** Would this emplacement be accepted? Error code or null (the client uses it to refuse a click before sending). */
 export function fortCheck(b, team, a) {
   if (fortCount(b, team) >= RT.maxForts) return "forts";
-  // own half only, away from the middle line and the end strip
-  const lo = team === 0 ? RT.fortMargin : RT.w / 2 + RT.fortMargin;
-  const hi = team === 0 ? RT.w / 2 - RT.fortMargin : RT.w - RT.fortMargin;
-  if (a.x < lo || a.x > hi || a.y < 40 || a.y > RT.h - 40) return "half";
+  if (b.units.filter((u) => u.team === team && !u.dead && u.t === a.key).length >= RT.maxPerFort) return "kind";
+  const zone = fortZone(b, team);
+  if (!zone || a.x < zone[0] || a.x > zone[1] || a.y < 40 || a.y > RT.h - 40) return "half";
   if (b.money[team] < cardPrice(a.key)) return "money";
   return null;
 }
@@ -118,7 +117,6 @@ export function rtApply(b, team, a) {
       b.money[team] += cardPrice(a.key);
       return null;
     }
-    if (aliveMobile(b, team) + queuedCount(b, team) >= RT.maxUnits) return "limit";
     if (b.money[team] < cardPrice(a.key)) return "money";
     b.money[team] -= cardPrice(a.key);
     q[a.key] = (q[a.key] ?? 0) + 1;
@@ -130,6 +128,17 @@ export function rtApply(b, team, a) {
     if (err) return err;
     b.money[team] -= cardPrice(a.key);
     b.units.push(simUnit(b, { id: b.nid++, t: a.key, team, x: a.x, y: a.y }, b.rng() * 0.5));
+    return null;
+  }
+  if (a?.type === "strike") {
+    if (!Number.isFinite(a.x) || !Number.isFinite(a.y)) return "bad";
+    if (b.money[team] < cardPrice("strike")) return "money";
+    b.money[team] -= cardPrice("strike");
+    // new arrays, never changed in place: rtPreview runs orders on a shallow copy
+    const bombs = strikeBombs({ team, x: a.x, y: a.y });
+    b.bombs = [...b.bombs.slice(b.bomb), ...bombs.map((o) => ({ ...o, tick: o.tick + b.tick }))].sort((p, q) => p.tick - q.tick);
+    b.bomb = 0;
+    b.strikes = [...b.strikes.filter((s) => b.tick - s.tick < 600), { id: b.nid++, team, x: a.x, y: a.y, tick: b.tick, bombs }];
     return null;
   }
   if (a?.type === "build") {
@@ -193,7 +202,6 @@ function spawnQueue(b, team, ev) {
       const fwd = team === 0 ? 1 : -1;
       const x = (team === 0 ? RT.inset : RT.w - RT.inset) - fwd * row * 40;
       const y = b.spawnY[team] + (col - (RT.rowSize - 1) / 2) * 42;
-      if (aliveMobile(b, team) >= RT.maxUnits) return;
       const u = simUnit(b, { id: b.nid++, ...spawnOf(key), team, x, y }, b.rng() * 0.5);
       b.units.push(u);
       ev.push({ k: "spawn", u });
@@ -215,6 +223,15 @@ export function standing(b) {
   return { on, all };
 }
 
+/** Where a team may build emplacements: from its own end up to its foremost ground unit, as [lo, hi]; null without one. */
+export function fortZone(b, team) {
+  let front = null;
+  for (const u of b.units) if (u.team === team && mobile(u) && !UNITS[u.t].air && (front === null || (team === 0 ? u.x > front : u.x < front))) front = u.x;
+  if (front === null) return null;
+  const [lo, hi] = team === 0 ? [RT.fortMargin, front] : [front, RT.w - RT.fortMargin];
+  return lo <= hi ? [lo, hi] : null;
+}
+
 /** Income per second of a team now. */
 export const rate = (b, team) => (RT.income + b.workers[team] * RT.workerPay) * (b.bonusOf[team] ? 1 + RT.bonus : 1);
 
@@ -222,7 +239,12 @@ export const rate = (b, team) => (RT.income + b.workers[team] * RT.workerPay) * 
 export function rtStep(b, ev = []) {
   if (b.over) return;
   for (const team of [0, 1]) burnOil(b, team);
+  for (const s of b.strikes) if (s.tick === b.tick) ev.push({ k: "jet", x: s.x, y: s.y, team: s.team });
   stepBattle(b, ev);
+  if (b.tick % 60 === 0) {
+    for (const u of b.units) if (u.dead && u.deadAt === undefined) u.deadAt = b.tick;
+    b.units = b.units.filter((u) => !u.dead || b.tick - u.deadAt < RT.corpseTicks);
+  }
   for (const team of [0, 1]) b.money[team] += rate(b, team) * DT;
   if (b.tick % 15 === 0) {
     const h = middleHolder(b);
@@ -258,7 +280,7 @@ export function rtStep(b, ev = []) {
 export function rtPreview(b, team, pending = []) {
   const p = {
     ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], chip: [...b.chip], lab: [...b.lab], sat: [...b.sat],
-    workers: [...b.workers], spawnY: [...b.spawnY], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
+    workers: [...b.workers], spawnY: [...b.spawnY], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
   };
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);
   for (const a of pending) rtApply(p, team, a);
@@ -283,9 +305,10 @@ export const LEAD = 30;
 
 /** Cheap shape check of an action (the rules check the rest when it is applied). */
 export function rtValid(a) {
-  if (a?.type === "queue") return UNIT_CARDS.includes(a.key) && (a.d === 1 || a.d === -1) && (a.n === undefined || (Number.isInteger(a.n) && a.n >= 1 && a.n <= RT.maxUnits));
+  if (a?.type === "queue") return UNIT_CARDS.includes(a.key) && (a.d === 1 || a.d === -1) && (a.n === undefined || (Number.isInteger(a.n) && a.n >= 1 && a.n <= 1000));
   if (a?.type === "fort") return FORT_CARDS.includes(a.key) && Number.isFinite(a.x) && Number.isFinite(a.y);
   if (a?.type === "build") return Object.hasOwn(YARD, a.key);
+  if (a?.type === "strike") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "upgrade" || a?.type === "worker") return true;
   if (a?.type === "sell") return Number.isInteger(a.n) && a.n >= 1 && a.n <= 1_000_000;
   if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
@@ -303,6 +326,7 @@ export function rtEntry(tick, team, a) {
     worker: () => ({ type: "worker" }),
     sell: () => ({ type: "sell", n: a.n }),
     spawn: () => ({ type: "spawn", y: Math.round(a.y) }),
+    strike: () => ({ type: "strike", x: Math.round(a.x), y: Math.round(a.y) }),
   }[a.type];
   return { tick, team, a: clean() };
 }

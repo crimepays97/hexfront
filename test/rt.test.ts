@@ -63,11 +63,12 @@ describe("real-time match: orders, tick, money (E1)", () => {
     expect(cardPrice("sg")).toBe(70_000);
     expect(cardPrice("kol")).toBe(530_000);
   });
-  it("the unit limit counts alive and queued units", () => {
+  it("has no unit limit", () => {
     const b = rt(4);
     b.money[0] = 1e9;
-    for (let i = 0; i < RT.maxUnits; i++) expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1 })).toBeNull();
-    expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1 })).toBe("limit");
+    for (let i = 0; i < 200; i++) expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1 })).toBeNull();
+    run(b, 20);
+    expect(mine(b, 0).length).toBe(200);
   });
   it("tickIn counts down to the next 20 s tick", () => {
     const b = rt(5);
@@ -132,15 +133,21 @@ describe("real-time match: movement, middle, victory (E1)", () => {
 });
 
 describe("real-time match: fortifications (E1)", () => {
-  it("placed at once on the own half, paid, at most five, never on the enemy half", () => {
+  it("only between the own end and the foremost own ground unit, paid, at most five", () => {
     const b = rt(9);
     b.money = [1e9, 1e9];
-    expect(rtApply(b, 0, { type: "fort", key: "mg", x: 900, y: 800 })).toBeNull();
-    expect(mine(b, 0).some((u: any) => u.t === "mg")).toBe(true);
+    expect(rtApply(b, 0, { type: "fort", key: "mg", x: 300, y: 800 })).toBe("half"); // no unit, nothing taken
+    rtApply(b, 0, { type: "queue", key: "ak", d: 1 });
+    run(b, 20);
+    const u = mine(b, 0).find((x: any) => x.t === "sol") as any;
+    u.x = RT.w - 1000; // far on the enemy half
+    expect(rtApply(b, 0, { type: "fort", key: "mg", x: RT.w - 1100, y: 800 })).toBeNull();
+    expect(mine(b, 0).some((o: any) => o.t === "mg")).toBe(true);
     expect(rtApply(b, 0, { type: "fort", key: "mg", x: RT.w - 900, y: 800 })).toBe("half");
-    expect(rtApply(b, 1, { type: "fort", key: "pak", x: 900, y: 800 })).toBe("half");
-    for (let i = 0; i < 4; i++) expect(rtApply(b, 0, { type: "fort", key: "pak", x: 900 + i * 40, y: 400 })).toBeNull();
-    expect(rtApply(b, 0, { type: "fort", key: "pak", x: 1500, y: 400 })).toBe("forts");
+    expect(rtApply(b, 0, { type: "fort", key: "mg", x: 900, y: 800 })).toBeNull();
+    expect(rtApply(b, 0, { type: "fort", key: "mg", x: 960, y: 800 })).toBe("kind");
+    for (const [i, key] of ["pak", "pak", "mor"].entries()) expect(rtApply(b, 0, { type: "fort", key, x: 900 + i * 40, y: 400 })).toBeNull();
+    expect(rtApply(b, 0, { type: "fort", key: "mor", x: 1500, y: 400 })).toBe("forts");
   });
 });
 
@@ -289,10 +296,44 @@ describe("preview of clicked orders", () => {
     const { rtPreview } = await import("../public/rt.js");
     const b = rt(9);
     b.money[0] = 10_000_000;
+    run(b, 0.1);
+    b.units.push({ t: "sol", team: 0, x: 900, y: 500, dead: false, empty: false } as any);
     const p = rtPreview(b, 0, [{ type: "worker" }, { type: "build", key: "oil" }, { type: "queue", key: "ak", d: 1 }, { type: "fort", key: "mg", x: 500, y: 500 }]);
-    expect([p.workers[0], p.oilLv[0], p.queue[0].ak, p.units.length]).toEqual([1, 1, 1, 1]);
-    expect([b.workers[0], b.oilLv[0], b.queue[0].ak, b.units.length, b.money[0], b.nid]).toEqual([0, 0, undefined, 0, 10_000_000, 1]);
+    expect([p.workers[0], p.oilLv[0], p.queue[0].ak, p.units.length]).toEqual([1, 1, 1, 2]);
+    expect([b.workers[0], b.oilLv[0], b.queue[0].ak, b.units.length, b.money[0], b.nid]).toEqual([0, 0, undefined, 1, b.money[0], 1]);
     b.queue[0].ak = 80;
-    expect(rtApply(rtPreview(b, 0), 0, { type: "queue", key: "pzf", d: 1 })).toBe("limit");
+    expect(rtApply(rtPreview(b, 0), 0, { type: "queue", key: "pzf", d: 1 })).toBeNull(); // no unit limit
+  });
+});
+
+describe("clean-up", () => {
+  it("removes the dead 30 s after their death", () => {
+    const b = rt(13);
+    rtApply(b, 0, { type: "queue", key: "ak", d: 1 });
+    run(b, 20);
+    const u = mine(b, 0)[0] as any;
+    u.hp = 0;
+    run(b, 25);
+    expect(b.units).toContain(u);
+    run(b, 8);
+    expect(b.units).not.toContain(u);
+  });
+});
+
+describe("air strike", () => {
+  it("costs money, hits only the enemy around the target after a second or two", () => {
+    const b = rt(12);
+    b.money = [2_000_000, 0];
+    rtApply(b, 0, { type: "queue", key: "ak", d: 1 });
+    b.money[1] = 60_000;
+    rtApply(b, 1, { type: "queue", key: "ak", d: 1 });
+    run(b, 20);
+    const own = mine(b, 0)[0] as any, foe = mine(b, 1)[0] as any;
+    own.x = foe.x = 3000; own.y = foe.y = 800; foe.cd = own.cd = 99;
+    expect(rtApply(b, 0, { type: "strike", x: 3000, y: 800 })).toBeNull();
+    expect(rtApply(b, 1, { type: "strike", x: 3000, y: 800 })).toBe("money");
+    run(b, 2.5);
+    expect(foe.dead).toBe(true);
+    expect(own.dead).toBe(false);
   });
 });

@@ -5,8 +5,8 @@ import { FORT_CARDS, CARD_ICON, cardName, cardPrice } from './rt-cards.js';
 import { esc, num } from './hotbar.js';
 
 const T = {
-  de: { title: 'Befestigungen', full: 'Höchstzahl erreicht', need: 'zu teuer', off: 'nicht im Kampf', pick: 'Klick, dann auf die eigene Hälfte setzen', put: 'wird gesetzt' },
-  en: { title: 'Fortifications', full: 'limit reached', need: 'too expensive', off: 'not in battle', pick: 'Click, then place on your half', put: 'placing' },
+  de: { title: 'Befestigungen', full: 'Höchstzahl erreicht', need: 'zu teuer', kind: 'höchstens 2 je Art', off: 'nicht im Kampf', pick: 'Klick, dann bis zur eigenen Front setzen', aim: 'Klick, dann das Ziel anklicken', put: 'wird gesetzt' },
+  en: { title: 'Fortifications', full: 'limit reached', need: 'too expensive', kind: 'at most 2 of a kind', off: 'not in battle', pick: 'Click, then place up to your front', aim: 'Click, then click the target', put: 'placing' },
 };
 const isFull = (c) => (Number(c.forts) || 0) >= (Number(c.maxForts) || 5);
 
@@ -16,22 +16,27 @@ export function fortbar(ctx) {
   const max = Number(ctx.maxForts) || 5, n = Number(ctx.forts) || 0, full = isFull(ctx), money = Number(ctx.money) || 0;
   const cards = FORT_CARDS.map((key) => {
     const price = cardPrice(key), sel = ctx.placing === key;
-    const off = !ctx.live || full || (money < price && !sel);
+    const many = (ctx.kinds?.[key] || 0) >= 2;
+    const off = !ctx.live || full || many || (money < price && !sel);
     const name = cardName(key, lang);
-    const why = !ctx.live ? t.off : full ? t.full : money < price ? t.need : sel ? t.put : t.pick;
+    const why = !ctx.live ? t.off : full ? t.full : many ? t.kind : money < price ? t.need : sel ? t.put : t.pick;
     return `<button type="button" class="hb-card${off ? ' hb-off' : ''}${sel ? ' hb-sel' : ''}" data-card="${key}" aria-disabled="${off}"${sel ? ' aria-pressed="true"' : ''} aria-label="${esc(`${name} · ${num(price, lang)} $ · ${why}`)}">` +
       `<span class="hb-img">${icon(CARD_ICON[key], { size: 26 })}</span><span class="hb-name">${esc(name)}</span><span class="hb-price">${num(price, lang)}</span></button>`;
   }).join('');
+  // the air strike sits in the same bar (click, then click the target) but is no emplacement: it never counts towards the maximum
+  const sp = cardPrice('strike'), ssel = ctx.placing === 'strike', soff = !ctx.live || (money < sp && !ssel), sname = cardName('strike', lang);
+  const strike = `<button type="button" class="hb-card${soff ? ' hb-off' : ''}${ssel ? ' hb-sel' : ''}" data-card="strike" aria-disabled="${soff}"${ssel ? ' aria-pressed="true"' : ''} aria-label="${esc(`${sname} · ${num(sp, lang)} $ · ${!ctx.live ? t.off : money < sp ? t.need : t.aim}`)}">` +
+    `<span class="hb-img">${icon(CARD_ICON.strike, { size: 26 })}</span><span class="hb-name">${esc(sname)}</span><span class="hb-price">${num(sp, lang)}</span></button>`;
   return `<div class="hb-tick hb-fort${full ? ' hb-full' : ''}" title="${esc(full ? t.full : t.title)}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts">${n}/${max}</b></div>` +
-    `<div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;
+    `<div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}${strike}</div>`;
 }
 
 /** Click: select/deselect a card. Locked -> null. */
 export function fortbarClick(ctx, el) {
   const card = el?.closest ? el.closest('[data-card]') : el;
   const key = card?.dataset?.card;
-  if (!ctx.live || !FORT_CARDS.includes(key)) return null;
+  if (!ctx.live || !(FORT_CARDS.includes(key) || key === 'strike')) return null;
   if (ctx.placing === key) return { type: 'fortSel', key };
-  if (isFull(ctx) || (Number(ctx.money) || 0) < cardPrice(key)) return null;
+  if ((key !== 'strike' && (isFull(ctx) || (ctx.kinds?.[key] || 0) >= 2)) || (Number(ctx.money) || 0) < cardPrice(key)) return null;
   return { type: 'fortSel', key };
 }

@@ -468,8 +468,8 @@ describe("sim", () => {
       const b = fight([[{ id: 1, t: "mini", team: 0, x: 600, y: 450 }], [{ id: 2, t, team: 1, x: 880, y: 450, w: "ak" }]], 1);
       return b.units[1].mh - b.units[1].hp;
     };
-    expect(dmg("sol")).toBeGreaterThan(30);
-    expect(dmg("flak")).toBeGreaterThan(30);
+    expect(dmg("sol")).toBeGreaterThan(15);
+    expect(dmg("flak")).toBeGreaterThan(15);
     expect(dmg("kol")).toBeLessThan(5);
   });
 

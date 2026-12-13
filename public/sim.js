@@ -25,8 +25,8 @@ export const UNITS = {
   dro: { fuel: 1.5, c: 600000, hp: 350, d: 20, r: 320, s: 110, cd: 0.5, rocket: 70, rocketCd: 2, burst: 30, rad: 7, air: 1, crew: 2 },
   flak: { fuel: 0.6, c: 300000, hp: 120, d: 60, r: 540, s: 30, cd: 0.8, rad: 9, aa: 1, armor: 1, light: 1, crew: 2 },
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
-  mini: { fuel: 0.6, c: 400000, hp: 420, d: 5, r: 650, s: 75, cd: 0.08, spread: 0.07, rad: 12, noAir: 1, armor: 1, light: 1, ap: 0.03, apLight: 0.8, crew: 2 },
-  mg: { c: 200000, hp: 500, d: 14, r: 570, s: 0, immobile: 1, cd: 0.12, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
+  mini: { fuel: 0.6, c: 400000, hp: 420, d: 5, r: 650, s: 75, cd: 0.2, spread: 0.07, rad: 12, noAir: 1, armor: 1, light: 1, ap: 0.03, apLight: 0.8, crew: 2 },
+  mg: { c: 200000, hp: 500, d: 14, r: 570, s: 0, immobile: 1, cd: 0.2, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
   // Anti-tank emplacement: rockets (see pzf below for `rocketShot`, `ap`, `apLight`, `soft`).
   pak: { c: 250000, hp: 450, d: 110, r: 650, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, bld: 1, crew: 2, rocketShot: 1, ap: 0.7, apLight: 1.5, soft: 0.2 },
 };
@@ -43,7 +43,7 @@ export const WEAPONS = {
   sg: { c: 60000, make: 18000, d: 25, r: 77, cd: 1.2, spread: 0, s: 88, hp: 65, lethal: 1 },
   // Sniper rifle: very long range, slow, one shot drops a soldier. Good against unarmored and lightly armored targets
   // (`apLight`), next to nothing against heavy armor (`ap`), cannot reach aircraft.
-  snp: { c: 110000, make: 33000, d: 150, r: 480, cd: 5.5, spread: 0.004, s: 45, hp: 80, apLight: 0.7, ap: 0.05, noAir: 1 },
+  snp: { c: 110000, make: 33000, d: 150, r: 960, cd: 5.5, spread: 0.004, s: 45, hp: 80, apLight: 0.7, ap: 0.05, noAir: 1 },
   // Flamethrower: short range, tough carrier. Every 0.1 s `d` damage on the target and `splash` x d on every enemy soldier
   // within `blast` of it. Weak against emplacements (`soft`) and armor (`ap`), cannot reach aircraft.
   flame: { c: 110000, make: 33000, d: 6, r: 120, cd: 0.1, s: 60, hp: 150, flame: 1, blast: 60, splash: 0.5, soft: 0.4, ap: 0.15, noAir: 1 },
@@ -151,19 +151,21 @@ export function createBattle(ros, lv, seed, cmds = [], strikes = []) {
   // stat: damage and kills per attacker (unit id, or "strike0"/"strike1"); only counted, never read by the fight.
   const b = { lv, stat: {}, rng: mulberry32(seed), t: 0, tick: 0, cmds: [...cmds], next: 0, over: false, units: [], shells: [], bullets: [] };
   b.units = [...ros[0], ...ros[1]].map((r) => simUnit(b, r, b.rng() * 0.5));
-  // The bombs of an air strike fall in a spiral that covers the whole target circle.
-  b.bombs = strikes.flatMap((s) =>
-    Array.from({ length: STRIKE.bombs }, (_, i) => {
-      const rr = (STRIKE.r - STRIKE.splash) * Math.sqrt((i + 0.5) / STRIKE.bombs);
-      return {
-        tick: Math.round((STRIKE.from + ((STRIKE.to - STRIKE.from) * i) / STRIKE.bombs) / DT),
-        team: s.team, x: s.x + dcos(i * 2.4) * rr, y: s.y + dsin(i * 2.4) * rr,
-      };
-    }),
-  ).sort((p, q) => p.tick - q.tick);
+  b.bombs = strikes.flatMap(strikeBombs).sort((p, q) => p.tick - q.tick);
   b.bomb = 0;
   checkEnd(b);
   return b;
+}
+
+/** The bombs of one air strike {team, x, y}: a spiral that covers the whole target circle; `tick` counts from the order. */
+export function strikeBombs(s) {
+  return Array.from({ length: STRIKE.bombs }, (_, i) => {
+    const rr = (STRIKE.r - STRIKE.splash) * Math.sqrt((i + 0.5) / STRIKE.bombs);
+    return {
+      tick: Math.round((STRIKE.from + ((STRIKE.to - STRIKE.from) * i) / STRIKE.bombs) / DT),
+      team: s.team, x: s.x + dcos(i * 2.4) * rr, y: s.y + dsin(i * 2.4) * rr,
+    };
+  });
 }
 
 /** One bomb of an air strike: devastating for everything without armor. */

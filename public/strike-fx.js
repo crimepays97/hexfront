@@ -56,25 +56,25 @@ function buildJet(color) {
   return g;
 }
 
-/** Returns update(air, me, beam): air = { t, bombs } while a battle runs, else null. */
+/** Returns update(air, me, beam): air = the running strikes [{ id, t (seconds since the order), bombs }], or null. */
 export function createStrikeFx(scene) {
-  const jets = new Map();
-  let bombsSeen = null, strikes = [];
+  const jets = new Map(); // strike id -> { jet, strike }
   return function update(air, me, beam) {
-    if (air?.bombs !== bombsSeen) {
-      for (const j of jets.values()) scene.remove(j);
-      jets.clear();
-      bombsSeen = air?.bombs;
-      strikes = air ? strikesOf(air.bombs) : [];
-    }
-    for (const s of strikes) {
-      let j = jets.get(s.team);
-      if (!j) { j = buildJet(teamShades(s.team === me ? current.own : current.enemy).T); j.rotation.y = s.dir > 0 ? 0 : Math.PI; jets.set(s.team, j); scene.add(j); }
-      j.visible = air.t < LEAVE;
-      const p = jetAt(s, air.t);
-      j.position.copy(f2w(p.x, p.y, p.z));
-      j.rotation.z = Math.max(0, air.t - 2) * 0.18; // nose up on the way out
-      for (const [a, b] of rocketsAt(s, air.t)) beam(f2w(a.x, a.y, a.z), f2w(b.x, b.y, b.z));
+    const list = air ?? [], ids = new Set(list.map((s) => s.id));
+    for (const [id, e] of jets) if (!ids.has(id)) { scene.remove(e.jet); jets.delete(id); }
+    for (const a of list) {
+      let e = jets.get(a.id);
+      if (!e) {
+        const strike = strikesOf(a.bombs)[0], jet = buildJet(teamShades(strike.team === me ? current.own : current.enemy).T);
+        jet.rotation.y = strike.dir > 0 ? 0 : Math.PI;
+        scene.add(jet);
+        jets.set(a.id, (e = { jet, strike }));
+      }
+      e.jet.visible = a.t < LEAVE;
+      const p = jetAt(e.strike, a.t);
+      e.jet.position.copy(f2w(p.x, p.y, p.z));
+      e.jet.rotation.z = Math.max(0, a.t - 2) * 0.18; // nose up on the way out
+      for (const [from, to] of rocketsAt(e.strike, a.t)) beam(f2w(from.x, from.y, from.z), f2w(to.x, to.y, to.z));
     }
   };
 }
