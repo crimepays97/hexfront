@@ -76,3 +76,7 @@
 /* menu plan U11: narrow window, tablet folded = tab bar + stock bar + command bar only; the content opens on a tap on a tab or a number */
 #tablet.flat[data-screen="dep"]:has(#shop:not(.open)) #tbody{display:none}
 #tablet.flat[data-screen="dep"]:has(#shop:not(.open)) #cmd{border-top:0}
+/* menu repair K8: in battle the tablet is a slim strip (about 120 px) so the field stays visible; it grows back when the placing phase starts */
+#tablet[data-screen="battle"]{height:auto;min-height:0}
+#tablet[data-screen="battle"] #tbody{flex:none;height:auto;max-height:none}
+#tablet.flat[data-screen="battle"]{height:auto}

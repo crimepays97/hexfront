@@ -22,3 +22,7 @@
 #overT{font:700 16px 'Courier New',ui-monospace,monospace;color:#ffe9a8;text-transform:uppercase;letter-spacing:.08em}
 /* round band: a strip across the top of the screen content, over whatever is shown */
 #scrBattle{justify-content:flex-start;padding-top:8px}
+/* menu repair K8: compact battle view: title+time, bar, counts and hint in one line, buttons below */
+#scrBattle{gap:5px;padding-top:2px;justify-content:flex-start}
+#scrBattle .counts{gap:14px;align-items:baseline;flex-wrap:wrap}
+#scrBattle .bact{margin-top:0}
