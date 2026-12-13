@@ -10,37 +10,34 @@ Zwei Leute entwickeln hier gemeinsam: Bene (Repo-Besitzer) und Ben (Mitarbeiter)
 4. Jeder Push auf `main` baut die Live-Seite (`hexfront.benedict-moebius.workers.dev`, Cloudflare Workers Builds). Pushe nur, wenn `npx vitest run` grün ist.
 5. Löschst oder ersetzt du eine Funktion, die der andere gebaut hat, frage vorher den Menschen, mit dem du arbeitest.
 
-## Aufbau in drei Sätzen
+## Echtzeit-Spiel (seit 13.12.2026, Plan: `docs/packages/echtzeit-umbau-plan.md`)
 
-- Server (`src/`, Cloudflare Worker + Durable Object `game-room.ts`) besitzt alle Spielregeln. `src/game/rules.ts` und `public/sim.js` sind die gemeinsame Wahrheit für Server und Client; Preise und Werte stehen dort, nicht in der Oberfläche.
-- Client (`public/`, three.js): `game.js` ist die Verdrahtung, `render3d.js` das Hologramm-Feld, `console.js` die Konsole links (Geld, Einnahmen, Kosten, Tasten), das Tablet rechts (640 × 405; Reiter KAUFEN/AUSRÜSTEN/WIRTSCHAFT, darunter Bestandsleiste `#army` aus `army-status.js`, unten Befehlsleiste `#cmd` „Alle Einheiten“; Plan: `docs/packages/menue-neuplanung-plan.md`) besteht aus den drei Reitern `tab-buy.js` (KAUFEN: Rekruten, Waffen, Fahrzeuge, Stellungen, Luftschlag), `tab-equip.js` (AUSRÜSTEN: Waffen an Rekruten, Soldaten und Fahrzeuge aufs Feld, bemannen, verkaufen) und `tab-build.js` (WIRTSCHAFT; Plan: `docs/packages/menue-kaufen-ausruesten-plan.md`) (Hilfen: `price.js`, `tablet-kit.js`, `tablet-icons.js`).
-- Bot und Startbildschirm: `src/bot.ts`, `src/bot-run.ts`, `public/start.js`; der Bot sieht nur `view(game, seat)` und handelt nur über `applyAction`. Details in `docs/packages/bots.md`.
+Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfphase; das Spiel läuft für beide Spieler in Echtzeit.
 
-## Rekruten-Modell (seit 12.12.2026, Plan: `docs/packages/rekruten-modell-plan.md`)
+- **Ticker:** alle 20 s ein Tick. Die Karten der unteren Leiste (`hotbar.js`: Sturmgewehr, Raketenwerfer, Schrot, Kampfpanzer, Hubschrauber, Flugabwehr, Minigun-Panzer) bestellt man per Klick (+1, Preis sofort abgebucht, Rechtsklick −1 mit Rückerstattung). Beim Tick erscheinen die bestellten Einheiten an der Kaserne (am eigenen Ende, mittig), der Zähler steht wieder auf 0, das Spawnen kostet nichts. Preis einer Karte = Einheit (+ Besatzung zu je 10.000), siehe `rt-cards.js`.
+- **Befestigungen** (Artillerie, MG-Nest, PaK): zweites Menü rechts (`fortbar.js`), Karte anklicken, dann auf die eigene Hälfte klicken; höchstens 5, sofort gesetzt.
+- **Feld:** 7200 × 1688 (dreimal so lang wie früher, gleiche Breite). Einheiten laufen von selbst zum Gegner und kämpfen unterwegs.
+- **Geld:** stetig, 25.000/s, +10 % für den, der die Mitte hält (mehr eigene Einheiten auf der Gegnerhälfte als umgekehrt).
+- **Sieg:** die erste Einheit im Zielstreifen des Gegners (`RT.zone`) gewinnt sofort.
+- Alle Zahlen stehen in `public/rt.js` (`RT`), die Annahmen A8/A9 im Plan sind noch nicht ausbalanciert.
 
-- Ein Soldat entsteht nur als Rekrut (`recruit`). Waffen werden ins Lager gekauft (`weapons`) und im Reiter AUSRÜSTEN an freie Rekruten ausgegeben (`arm`, gesperrt wenn Rekruten fehlen). Fahrzeuge nehmen ihre Besatzung aus freien Rekruten (`buy`), **kein Kauf bucht Rekruten mit**.
-- Nach dem Kampf: Ein zurückgezogener Soldat ist wieder Rekrut, seine Waffe liegt im Lager (`settle` in `rules.ts`). Ein zurückgezogenes Fahrzeug behält seine Besatzung.
-- Die Server-Aktion `kit` liegt unbenutzt in `rules.ts` (kein Entfernen ohne Absprache); `buy` kennt kein `crew:true` mehr.
-- Im Hologramm gibt es keinen Waffentausch und kein "besetzen" für geparkte Fahrzeuge; das geht über den Reiter AUSRÜSTEN (Waffenzeile, Fahrzeug-Zelle).
+## Aufbau in vier Sätzen
 
-## Veteranen und Punkte (seit 13.12.2026)
-
-- Es gibt keine Stufen mehr: keine Forschung (Reiter FORSCHUNG und Aktion `upgrade` entfernt) und kein Level-up durch Überleben (am 13.12. getestet und wieder entfernt: ohne Level-up gewinnt der Führende nach Runde 1 nur noch 67 % statt 83 % der Partien). `g.lv` in `rules.ts` wird nicht mehr gelesen.
-- Kein Siegbonus und kein Kopfgeld.
-- Basisschaden = Manpower der Überlebenden des Siegers (Soldat 1, Fahrzeug = Besatzung) × Rundenfaktor 0,5 + 0,15 je Runde, mindestens 1 (`baseDamage`). Die Anzeige in der Bildmitte nutzt `last.mp` und `last.f`.
-- Höchstens 5 Gebäude (Artillerie, MG-Nest, PaK) gleichzeitig im Feld (`MAX_STRUCTURES`, Fehler `structures`).
+- **Server ist nur Relais** (Cloudflare-Limits): `src/game-room.ts` (Durable Object) rechnet keine Simulation und hat keine Alarmschleife im Spiel. Er speichert Startwert, Startzeit und das Log der Bestellungen, stempelt jede mit Serveruhr-Tick + 30 und verteilt sie. Eine Bestellung = eine Nachricht + ein Speichervorgang; Klicks lassen sich mit `n` bündeln.
+- **Beide Browser rechnen dieselbe Simulation** aus Startwert und Log: `public/rt.js` (Regeln, deterministisch, auch im Test), `public/sim.js` (Kampf), `public/rt-session.js` (Uhr, Nachrechnen, Neuaufbau bei zu spät kommender Bestellung). Den Sieg meldet der Browser (`over`), der Raum übernimmt die erste Meldung.
+- **Bot** läuft im Browser des Menschen (`public/rt-bot.js`) und bestellt über dieselben Aktionen (`as`: Bot-Sitz). Client: `game.js` (Verdrahtung, Kamera, Ton), `render3d.js` (Hologramm-Feld), `console.js` (Geld, Einnahmen/s, Tick-Leiste), Tablet nur für Namensabfrage, Lobby, Zuschauer, Ende.
+- **Totes Erbe der Runden-Version** (nur noch von alten Tests genutzt, Bene entscheidet über Löschen): `src/game/rules.ts`, `src/game/stats.ts`, `src/bot*.ts`, `public/placing.js`, `public/stats.js`, `public/instruments.js`.
 
 ## Regeln für die Oberfläche
 
 - Sprachen: nur Deutsch und Englisch. Kein Chinesisch, keine Sprachen auf Vorrat.
-- Preis auf einer Karte muss der Abbuchung des Servers entsprechen. Das prüft die Abnahme im Test (`test/e2e.mjs`, Schritt „Abnahme Menue") und `test/price.test.ts`.
-- Jede Information steht genau einmal (Geld, Einnahmen, Runde, Leben nur in der Konsole). Menü-Konzept und Befunde: `docs/packages/menue-plan-fable.md`, `docs/packages/tablet-konzept.md`.
+- Preis auf einer Karte kommt aus `rt-cards.js` (`cardPrice`); `test/hotbar.test.ts` prüft die Preise.
+- Jede Information steht genau einmal (Geld, Einnahmen/s, Tick, Einheitenzahl nur in der Konsole; Kartenpreise nur auf den Karten).
 - Farben (seit 13.12.2026, `public/colors.js`, Zahnrad-Menü): UI-, Eigen- und Gegnerfarbe sind wählbar. Neue Cyan-Farben im CSS nie als Hex schreiben, sondern als `hsl(calc(<Farbton> + var(--ui-dh,0)) calc(<Sättigung>% * var(--ui-sat,1)) <Helligkeit>%)`, Zeichnungen auf Canvas mit `ui('#hex')`; Team-Farben nie fest `#2f78ff`/`#ff3b3b`, sondern aus `current.own`/`current.enemy`.
-- Server-Nutzlasten der Knöpfe (`data-a`) und die Ids `bUni bBld bFac #shop #msg #place` nicht ohne Not ändern, Tests hängen daran.
 
 ## Tests
 
-- `npx vitest run` — Regeln, Preise, Bot, Tab-Rendern (schnell, vor jedem Push).
+- `npx vitest run` — Echtzeit-Regeln, Sitzung, Leisten, Konsole, alte Regeltests (schnell, vor jedem Push).
 - `npx tsc --noEmit` — ein alter Fehler in `test/instruments.test.ts` ist bekannt.
-- `npm run test:e2e` — zwei Browser gegen den laufenden Dev-Server (`npm run dev`). **Wrangler lädt neu und trennt alle Verbindungen, sobald sich eine Datei unter `src/` oder `public/` ändert; den Lauf darum gegen eine Kopie des Repos ohne laufende Bearbeitung fahren**, sonst scheitern Klicks scheinbar zufällig. Der Schritt „Befehl im Kampf kommt bei beiden an" hing bei Ben im Lauf auf einer Kopie; Bene prüft, ob er bei ihm läuft.
+- `npm run test:e2e` — zwei Browser gegen den laufenden Dev-Server, ca. 45 s (ein 20-s-Tick). **Wrangler lädt neu und trennt alle Verbindungen, sobald sich eine Datei unter `src/` oder `public/` ändert; den Lauf darum gegen eine Kopie des Repos ohne laufende Bearbeitung fahren.** `node test/rt-room.mjs` prüft den Relais-Raum (Server) allein.
 - Bei Änderungen an der Oberfläche: echter Screenshot im Browser ansehen (1600x900), nicht nur den Text lesen.

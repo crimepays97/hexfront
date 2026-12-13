@@ -130,39 +130,6 @@ for (const [w, h] of SIZES) for (const lang of LANGS) for (const fill of FILLS) 
     rows.push({ w, h, lang, fill, name, f });
     if (SHOTS) await p.screenshot({ path: `${OUT}/lc-${w}x${h}-${lang}-${fill}-${name}.png` });
   }
-  if (INJECT) { // plan K11/K12: draw the new modules with an invented stock into #shop (they are not wired yet or must be tested with more than the bot game has)
-    const U = (id) => ({ id, t: "sol", at: "base" });
-    const mk = (t, id, crew = 0) => [{ id, t, at: "base", hp: 1 }, ...Array.from({ length: crew }, (_, i) => ({ id: id * 100 + i, t: "sol", at: "crew", veh: id }))];
-    let nid = 5000;
-    const recs = (n) => Array.from({ length: n }, () => ({ id: nid++, t: "sol", at: "base" }));
-    const men = (w, n) => Array.from({ length: n }, () => ({ id: nid++, t: "sol", at: "base", w }));
-    const fullBase = (freeRec) => [...recs(freeRec), ...men("ak", 3), ...men("pzf", 3), ...men("sg", 3), ...mk("kol", 70, 0), ...mk("mor", 71, 3), ...mk("dro", 72, 0), ...mk("flak", 73, 2), ...mk("mini", 74, 2), ...mk("mg", 75, 2), ...mk("pak", 76, 2), ...mk("kol", 77, 3)];
-    const ALLV = ["kol", "mor", "dro", "flak", "mini", "mg", "pak"];
-    const states = {
-      "kaufen": ["/tab-buy.js", "buyTab", {}],
-      "kaufen-x10": ["/tab-buy.js", "buyTab", { qty: 10, sup: 30000 }],
-      "kaufen-ohne-rekrut": ["/tab-buy.js", "buyTab", { sup: 5000000 }],
-      "kaufen-voll": ["/tab-buy.js", "buyTab", { sup: 5000000, base: ALLV.flatMap((t, i) => mk(t, 900 + i, 3)), stock: { ak: 12, pzf: 12, sg: 12 }, strike: {} }],
-      "kaufen-ziel": ["/tab-buy.js", "buyTab", { sup: 5000000, strike: { x: 1500, y: 500 } }],
-      "ausruesten": ["/tab-equip.js", "equipTab", { base: [...recs(3), ...men("ak", 2), ...mk("mg", 5, 2), ...mk("pak", 6, 0)], stock: { ak: 2, pzf: 1, sg: 2 } }],
-      "ausruesten-x5": ["/tab-equip.js", "equipTab", { qty: 5, base: [...recs(3), ...men("ak", 6)], stock: { ak: 5 } }],
-      "ausruesten-ohne-rekrut": ["/tab-equip.js", "equipTab", { base: [...mk("mg", 5, 0)], stock: { ak: 2, pzf: 1, sg: 2 } }],
-      "ausruesten-voll": ["/tab-equip.js", "equipTab", { base: fullBase(6), stock: { ak: 12, pzf: 12, sg: 12 } }],
-      "ausruesten-seiten": ["/tab-equip.js", "equipTab", { base: [...fullBase(0), ...mk("dro", 80, 2), ...mk("mg", 81, 0), ...mk("pak", 82, 0)], stock: { ak: 12, pzf: 12, sg: 12 } }],
-      "ausruesten-sorten6": ["/tab-equip.js", "equipTab", { base: [...fullBase(6), ...men("ak+scope", 1), ...men("sg+ap", 1)], stock: { ak: 12, pzf: 12, sg: 12, "ak+scope": 2, "sg+scope+rapid+ap": 2, "sg+ap": 2 } }],
-    };
-    for (const [name, [mod, fn, extra]] of Object.entries(states)) {
-      if (!INJECT.includes(name.split("-")[0])) continue;
-      const ok = await p.evaluate(async ([mod, fn, extra, lang]) => {
-        const m = await import(mod), base = await import("/base.js");
-        const html = m[fn]({ L: base.TEXT[lang], lang, dep: true, sel: null, field: [], base: [], stock: {}, sup: 1000000, qty: 1, ...extra });
-        const sh = document.getElementById("shop"); sh.className = "open"; sh.innerHTML = html; sh.dataset.html = html; return true;
-      }, [mod, fn, extra, lang]).catch((e) => String(e));
-      await p.waitForTimeout(200);
-      rows.push({ w, h, lang, fill, name, f: ok === true ? await p.evaluate(measure, [MIN_FONT, MIN_BTN]) : [["EINSPRITZEN FEHLGESCHLAGEN", String(ok).slice(0, 120)]] });
-      if (SHOTS) await p.screenshot({ path: `${OUT}/lc-${w}x${h}-${lang}-${fill}-${name}.png` });
-    }
-  }
   if (INJECT.includes("hotbar")) { // echtzeit-umbau: #hotbar / #fortbar (rt-cards.js, hotbar.js, fortbar.js) into the DOM, own checks (the tablet measure only looks at #tablet/#console)
     const hbStates = { "hotbar-leer": { money: 10000000, queue: {}, forts: 0, placing: null }, "hotbar-zaehler": { money: 10000000, queue: { ak: 12, pzf: 3, sg: 1, kol: 99, dro: 4, flak: 2, mini: 7 }, forts: 5, placing: "mg" }, "hotbar-ohne-geld": { money: 0, queue: { ak: 2 }, forts: 2, placing: null } };
     for (const [name, extra] of Object.entries(hbStates)) {

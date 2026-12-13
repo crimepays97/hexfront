@@ -12,15 +12,10 @@
 <link rel="stylesheet" href="/tablet-battle.css">
 <link rel="stylesheet" href="/tablet-system.css">
 <link rel="stylesheet" href="/tablet-kit.css">
-<link rel="stylesheet" href="/tab-build.css">
-<link rel="stylesheet" href="/tab-buy.css">
-<link rel="stylesheet" href="/tab-equip.css">
 <link rel="stylesheet" href="/hotbar.css">
 <link rel="stylesheet" href="/fortbar.css">
-<link rel="stylesheet" href="/unit-holo.css">
 <link rel="stylesheet" href="/banner.css">
 <link rel="stylesheet" href="/start.css">
-<link rel="stylesheet" href="/stats.css">
 <style>
 :root{--bg:#f3f4f6;--fg:#111827;--card:#fff;--bd:#d1d5db;--ac:#2563eb;box-sizing:border-box}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f172a;--fg:#e5e7eb;--card:#1e293b;--bd:#334155;--ac:#60a5fa}}
@@ -52,12 +47,7 @@ button.sel{outline:2px solid var(--ac)}
 <div id="console" data-region="console"></div>
 <div id="tablet" data-region="tablet" data-screen="lobby">
 <div id="thead" data-region="head"></div>
-<!-- three tabs by intent; ids stay stable for the e2e test: bUni = PERSONAL, bBld = TECHNIK (tech), bFac = GEBAEUDE (buildings) (research was removed: units level up by surviving battles) -->
-<div id="dock" data-region="tabs"><button id="bUni">Personnel</button><button id="bBld">Tech</button><button id="bFac">Buildings</button></div>
-<div id="army" data-region="stock" role="group"></div>
-<div id="place" role="status" hidden></div>
-<div id="tbody" data-region="content"><div id="shop"></div></div>
-<div id="cmd" data-region="orders"><span id="cmdL"></span><span id="dact"><button id="cRepair" class="chip" hidden></button><button id="cRetreat" class="chip" hidden></button></span></div>
+<div id="tbody" data-region="content"></div>
 </div>
 </div>
 </div>
