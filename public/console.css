@@ -26,7 +26,14 @@
 @media (prefers-reduced-motion:reduce){#opp::before{animation:none}}
 #cMoney{display:block}
 #cSub{display:flex;gap:4%;margin-top:4px}
-#cSub canvas{display:block;width:48%;aspect-ratio:680/150;height:auto}
+#cSub .cs{width:48%}
+#cSub canvas{display:block;width:100%;aspect-ratio:680/150;height:auto}
+/* small labels above the money faces and the line with the player's next step (menu plan U4) */
+.cl{display:block;font:12px/14px ShareTechMono,'Courier New',ui-monospace,monospace;letter-spacing:.08em;color:hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 54%);padding:0 2px 2px}
+#stp{grid-column:1/-1;grid-row:4;min-width:0;color:#ffcf8a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stp:empty{display:none}
+#stp::before{content:'\25B6  ';color:#ffb347}
+#stp[data-step=ready]{color:#bbf7d0}#stp[data-step=ready]::before{color:#22c55e}
 #moneyCv{display:block;width:100%;aspect-ratio:680/150;height:auto}
 #cKeys{display:flex;gap:8px;align-items:stretch}
 .ckey{position:relative;flex:1 1 0;min-width:0;height:80px;padding:0;margin:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
@@ -51,6 +58,7 @@
 #console.flat #cMoney{display:flex;flex-direction:column;align-items:center}
 #console.flat #cSub{margin-top:3px;gap:8px}
 #console.flat #cSub canvas{width:auto;height:26px}
+#console.flat #cSub .cs{width:auto}
 #console.flat #moneyCv{width:auto;height:52px}
 #console.flat .ckey{height:66px}
 @media (max-height:700px){#console.flat #moneyCv{height:44px}#console.flat .ckey{height:56px}}

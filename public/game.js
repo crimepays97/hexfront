@@ -6,7 +6,7 @@ import{createRenderer}from'./render3d.js';
 import{current as COL,loadColors,barColor,ui as uiCol}from'./colors.js';
 import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
-import{armyHtml}from'./army-status.js';
+import{armyHtml,nextStep}from'./army-status.js';
 import{UNITS,W,H,DT,ART_FA,MAX_SECONDS,createBattle,stepBattle,runBattle,outcome,statsOf,STRIKE,WEAPONS,NO_GO}from'./sim.js';
 import{TEXT,money,repairCost,unitInfo}from'./base.js';
 import{mountHolo,placeHolo}from'./unit-holo.js';
@@ -250,7 +250,7 @@ KEYST={ready:readyKeyState({seat:SEAT,ph:S.ph,ready:!!S.ready[ME],oppReady:!!S.r
 $('sp').hidden=!REPLAY;$('sp').textContent=tr('sp')+' ×'+(LIVE?1:S.spd);$('sp').disabled=!!LIVE;
 $('skip').hidden=S.ph!=='bat';$('rep').hidden=!((S.ph==='dep'||S.ph==='over')&&SV&&SV.replay);
 const alive=t=>S.bat.filter(u=>u.team===t&&!u.dead&&!u.home).length;
-tabUpdate({lang:LANG,screen:screenId(),ph:S.ph,seat:SEAT,me:ME,spect:SEAT===null&&!!SV,names:[nameOf(0),nameOf(1)],hp:S.hp,workers:SV?.workers||[0,0],nextIncome:SV?.nextIncome||0,nextUpkeep:SV?.nextUpkeep||0,rnd:S.rnd,off:!!off,ready:!!S.ready[ME],oppReady:!!S.ready[OPP()],won:!!SV&&SV.winner===ME,flat:isFlat(),money:SEAT===null?null:S.sup,mute:MUTE,inviteUrl:location.href,keys:KEYST,speedLabel:SPD.label,speedVotes:SPD.votes,speedOn:SPD.state==='active',replay:REPLAY,finClosed:FINX,bat:{t:B?B.t:0,max:MAX_SECONDS,alive:[alive(0),alive(1)]}});
+tabUpdate({step:stepNow(),lang:LANG,screen:screenId(),ph:S.ph,seat:SEAT,me:ME,spect:SEAT===null&&!!SV,names:[nameOf(0),nameOf(1)],hp:S.hp,workers:SV?.workers||[0,0],nextIncome:SV?.nextIncome||0,nextUpkeep:SV?.nextUpkeep||0,rnd:S.rnd,off:!!off,ready:!!S.ready[ME],oppReady:!!S.ready[OPP()],won:!!SV&&SV.winner===ME,flat:isFlat(),money:SEAT===null?null:S.sup,mute:MUTE,inviteUrl:location.href,keys:KEYST,speedLabel:SPD.label,speedVotes:SPD.votes,speedOn:SPD.state==='active',replay:REPLAY,finClosed:FINX,bat:{t:B?B.t:0,max:MAX_SECONDS,alive:[alive(0),alive(1)]}});
 finUi()}
 // which screen the tablet shows: the name prompt first, then a context view if one is open, else the phase decides
 function screenId(){if(GATE)return'gate';if(!SV)return'lobby';if(SEAT===null)return'spect';return{lobby:'lobby',dep:'dep',bat:'battle',wait:'wait',over:'over'}[S.ph]||'dep'}
@@ -313,7 +313,10 @@ if(d.s){const s=JSON.parse(d.s);S.sel=S.sel?.key===s.key?null:s;if(S.sel&&isFlat
 if(d.m){const m=JSON.parse(d.m);MODSEL=MODSEL.includes(m)?MODSEL.filter(x=>x!==m):[...MODSEL,m]}
 if(d.a)act(JSON.parse(d.a));ui()};
 // stock bar #army (army-status.js): six numbers, always the same, in every tab of the placement phase
-function armyBar(){const el=$('army'),h=S.ph==='dep'&&SEAT!==null?armyHtml({base:SV?.base||[],field:S.ros[ME]||[],stock:SV?.stock||{},strike:SV?.strike||null,ready:!!S.ready[ME],holding:!!S.sel},LANG):'';if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}}
+// the player's next step for the console status line ('' outside the placement phase)
+const armyState=()=>({base:SV?.base||[],field:S.ros[ME]||[],stock:SV?.stock||{},strike:SV?.strike||null,ready:!!S.ready[ME],holding:!!S.sel});
+const stepNow=()=>S.ph==='dep'&&SEAT!==null?nextStep(armyState()):'';
+function armyBar(){const el=$('army'),h=S.ph==='dep'&&SEAT!==null?armyHtml(armyState(),LANG):'';if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}}
 $('army').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b&&PN!==b.dataset.tab)tgP(b.dataset.tab)};
 const ctx=dep=>({L:I18N[LANG],lang:LANG,base:SV?.base||[],field:S.ros[ME]||[],sup:S.sup,dep,sel:S.sel,factory:SV?.factory||null,stock:SV?.stock||{},mods:MODSEL,workers:SV?.workers?.[ME]||0,nextIncome:SV?.nextIncome||0,eco:SV?.eco||null,strike:SV?.strike||null,lv:S.lv[ME]});
 const PC=personalDefaults();let FQ=1,RET=0;const pctx=dep=>Object.assign(PC,ctx(dep)); // tab state: qty/page of PERSONAL, qty of the factory, last retreat stage

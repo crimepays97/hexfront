@@ -59,3 +59,12 @@ describe("stock bar html (U3)", () => {
     expect(armyHtml({ base: many }, "de")).toMatch(/class="ar-c full"[^>]*data-k="soldiers"/);
   });
 });
+
+// @ts-ignore plain JS
+import { T as HEAD_T } from "../public/tablet-head.js";
+describe("console words (U4)", () => {
+  it("spells the round out", () => {
+    expect(HEAD_T.de.round(2)).toBe("RUNDE 2");
+    expect(HEAD_T.en.round(2)).toBe("ROUND 2");
+  });
+});

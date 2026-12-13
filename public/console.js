@@ -6,6 +6,7 @@
 import * as INS from './instruments3d.js';
 import { uiKey, onChange } from './colors.js';
 import { statusOf, T as HEAD_T } from './tablet-head.js';
+import { STEP_TEXT } from './army-status.js';
 
 export const FLAT_BELOW = 780; // window width below which tablet and console lie flat at the bottom edge (tablet never smaller than 440 px wide)
 export const NAMES = ['undo', 'new', 'speed', 'ready'];
@@ -92,7 +93,7 @@ export function layout() {
 
 export function mount() {
   const c = document.getElementById('console');
-  c.innerHTML = '<div id="cStat"><div id="top"><span id="hRnd"></span><span id="timer"></span><span class="hp me" id="hMe"></span><span class="hp foe" id="hFoe"></span></div><div id="opp" class="wait"></div></div><div id="cMoney"><canvas id="moneyCv" role="img"></canvas><div id="cSub"><canvas id="upCv" role="img"></canvas><canvas id="incCv" role="img"></canvas></div></div><div id="cKeys">' +
+  c.innerHTML = '<div id="cStat"><div id="top"><span id="hRnd"></span><span id="timer"></span><span class="hp me" id="hMe"></span><span class="hp foe" id="hFoe"></span></div><div id="opp" class="wait"></div><div id="stp"></div></div><div id="cMoney"><span class="cl" id="lMoney"></span><canvas id="moneyCv" role="img"></canvas><div id="cSub"><div class="cs"><span class="cl" id="lUp"></span><canvas id="upCv" role="img"></canvas></div><div class="cs"><span class="cl" id="lInc"></span><canvas id="incCv" role="img"></canvas></div></div></div><div id="cKeys">' +
     NAMES.map((n) => `<button type="button" id="${IDS[n]}" class="ckey" data-key="${n}" data-state="locked" aria-disabled="true"><canvas></canvas></button>`).join('') + '</div>';
   window.addEventListener('resize', layout);
   window.addEventListener('orientationchange', layout);
@@ -118,6 +119,9 @@ function status(m) {
     el.className = 'hp ' + cls;
   };
   side('hMe', m.me, 'me'); side('hFoe', 1 - m.me, 'foe');
+  const stp = document.getElementById('stp'), stx = m.step ? (STEP_TEXT[m.lang] || STEP_TEXT.de)[m.step] : '';
+  if (stp.textContent !== stx) stp.textContent = stx;
+  stp.dataset.step = m.step || '';
   const s = statusOf(m), o = document.getElementById('opp');
   o.className = s.cls; if (o.textContent !== s.text) o.textContent = s.text;
 }
@@ -135,6 +139,11 @@ export function update(m) {
     if (b.getAttribute('aria-label') !== al) b.setAttribute('aria-label', al);
   }
   status(m);
+  const sl = (id, text) => { const e = document.getElementById(id); if (e && e.textContent !== text) e.textContent = text; };
+  sl('lMoney', lang === 'de' ? 'GELD' : 'CASH'); sl('lUp', lang === 'de' ? 'KOSTEN/RD.' : 'COSTS/RD.'); sl('lInc', lang === 'de' ? 'EINNAHMEN/RD.' : 'INCOME/RD.');
+  const rb = document.getElementById(IDS.ready); // a locked Ready key says why in its tooltip
+  const why = last.keys.ready === 'locked' && m.step ? (STEP_TEXT[lang] || STEP_TEXT.de)[m.step] : '';
+  if (rb.title !== why) rb.title = why;
   const sa = (id, label, v) => { const e = document.getElementById(id); const a = label + ' ' + v; if (e && e.getAttribute('aria-label') !== a) e.setAttribute('aria-label', a); };
   sa('upCv', lang === 'de' ? 'Kosten pro Runde' : 'Costs per round', last.upkeep); sa('incCv', lang === 'de' ? 'Einnahmen pro Runde' : 'Income per round', last.income);
   const mc = document.getElementById('moneyCv'), ma = t.money + ' ' + (last.money === null ? '-' : Math.floor(last.money));
