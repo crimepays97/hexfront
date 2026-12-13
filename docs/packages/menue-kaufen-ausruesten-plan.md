@@ -524,6 +524,8 @@ const sh = document.getElementById('shop'); sh.className = 'open'; sh.innerHTML 
 Messung: 88 Zustände, 0 Treffer; kleinste Schrift 10,1 px und kleinster Knopf 23,6 px bei 1024x768.
 Nicht gemessen: achter Fahrzeugtyp (A1), Anzeige des Gebäudelimits (A2), Rückholen der Forschung (A5), echtes Klicken im Prototyp (er ist nur gezeichnet, nicht verdrahtet), Tastatur-Bedienung, Touch.
 
+13.12.2026 — **K10 bestanden:** `origin/main` (4 Commits von Bene) gemergt, Konflikte in `CLAUDE.md`, `game.js`, `menue-tabs.test.ts` beidseitig gelöst (WIRTSCHAFT, `hf:open-tab` und Benes Texte/Gebäudelimit behalten; Forschung entfernt wie Bene, Hilfetext in `base.js` auf drei Reiter). vitest 146/146. Prüfskript erweitert (drei Waffensorten, Escape nach Kauf, Platzieren über `bBld [data-s]`, neue Prüfung `INHALT ZU HOCH`); am Stand nach K10 **ROT wie gefordert**: 352 Treffer, darunter `INHALT ZU HOCH #shop 284>275` (B1) bei allen vier Fenstergrößen (je 2). Nachträge in `menue-neuplanung-plan.md` geführt (Abschnitt 7.3). K10b nicht gebaut (gesperrt bis Ben mit Bene gesprochen hat).
+
 ## Definition of Done
 
 Geprüft gegen (wird beim Bau erfüllt):

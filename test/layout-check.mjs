@@ -15,6 +15,7 @@ const MIN_FONT = 10, MIN_BTN = 22;
 function measure([minFont, minBtn]) {
   const root = document.documentElement, cs = (n) => parseFloat(getComputedStyle(root).getPropertyValue(n)) || 1;
   const found = [];
+  { const sh = document.getElementById("shop"); if (sh && sh.offsetHeight > 0 && sh.scrollHeight > sh.clientHeight + 1) found.push(["INHALT ZU HOCH", `#shop ${sh.scrollHeight}>${sh.clientHeight}`]); }
   const visible = (e) => e.offsetWidth > 0 && e.offsetHeight > 0 && !e.closest("[hidden]") && getComputedStyle(e).visibility !== "hidden";
   const box = (e, top) => { let x = 0, y = 0, n = e; while (n && n !== top) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return n === top ? { x, y, w: e.offsetWidth, h: e.offsetHeight } : null; };
   const ownText = (e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
@@ -70,8 +71,8 @@ for (const [w, h] of SIZES) for (const lang of LANGS) for (const fill of FILLS) 
   await p.waitForTimeout(1200);
   const send = async (a) => { await p.evaluate((x) => window.hexfront.send(x), a); await p.waitForTimeout(200); };
   if (fill === "voll") {
-    await send({ type: "recruit", n: 10 }); await send({ type: "weapons", w: "ak", n: 4 }); await send({ type: "weapons", w: "pzf", n: 1 });
-    await send({ type: "buy", t: "mg" }); await send({ type: "buy", t: "pak" }); await send({ type: "arm", w: "ak", n: 2 });
+    await send({ type: "recruit", n: 10 }); await send({ type: "weapons", w: "ak", n: 4 }); await send({ type: "weapons", w: "pzf", n: 1 }); await send({ type: "weapons", w: "sg", n: 2 }); // three weapon kinds in stock (plan K10, point 2)
+    await send({ type: "buy", t: "mg" }); await p.keyboard.press("Escape"); await send({ type: "buy", t: "pak" }); await p.keyboard.press("Escape"); await send({ type: "arm", w: "ak", n: 2 });
   }
   const openTab = async (id) => { await p.click("#" + id); await p.waitForTimeout(250); if (!(await p.evaluate(() => document.getElementById("shop").classList.contains("open")))) { await p.click("#" + id); await p.waitForTimeout(250); } };
   const views = [["soldaten", "bUni", null], ["fahrzeuge", "bBld", null], ["fabrik", "bFac", '[data-cat="fac:factory"]'], ["wirtschaft", "bFac", '[data-cat="fac:eco"]']];
@@ -86,7 +87,8 @@ for (const [w, h] of SIZES) for (const lang of LANGS) for (const fill of FILLS) 
     if (SHOTS) await p.screenshot({ path: `${OUT}/lc-${w}x${h}-${lang}-${fill}-${name}.png` });
   }
   if (fill === "voll") { // placing and battle once per size and language
-    await openTab("bUni"); await p.locator("#shop .kcard").first().click(); await p.waitForTimeout(300);
+    await openTab("bBld"); await p.locator("#shop [data-s]").first().click(); await p.waitForTimeout(300); // placing: first deploy button of the DEPLOY side (plan K10, point 3)
+    if (!(await p.evaluate(() => { const e = document.getElementById("place"); return !!e && e.offsetHeight > 0; }))) rows.push({ w, h, lang, fill, name: "platzieren", f: [["PLATZIER-STREIFEN FEHLT", "#place nicht sichtbar"]] });
     rows.push({ w, h, lang, fill, name: "platzieren", f: await p.evaluate(measure, [MIN_FONT, MIN_BTN]) });
     await p.keyboard.press("Escape"); await p.waitForTimeout(200);
     const ids = await p.evaluate(() => window.hexfront.view.base.filter((u) => u.at === "base" && u.w).map((u) => u.id));

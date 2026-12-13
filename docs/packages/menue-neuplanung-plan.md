@@ -473,6 +473,8 @@ Reihenfolge: **U2 → U1 → U3 → U4 → U5 → U6 → U7 → U8 → U9 → U1
 
 Keine Entscheidung für Ben nötig: Jede Zeile passt in genau eine Zeile der Tabelle 7.3.
 
+**Merge 13.12.2026 (K10 des Plans KAUFEN/AUSRÜSTEN; Bene `b1dc4ba`, `e4a9b5f`, `a224ddb`, `1e711f6`):** Forschung entfernt (Reiter FORSCHUNG, Aktion `upgrade`, `tab-research.*`) → Reiter weg, vorübergehend drei Reiter; Gebäudelimit 5 (Fehlertext `structures` im Platzier-Streifen, Anzeige im Menü nicht nötig, Annahme A2); Reparieren 70 %; Balance in `UNITS` (kommt über `price.js`); Level-up und Kopfgeld wieder entfernt. Hilfetext in `base.js` auf „Drei Reiter“ gekürzt. Reiternamen: WIRTSCHAFT bleibt für `bFac`.
+
 ## Definition of Done
 
 - [x] E1 bis E9 von Ben beantwortet und hier eingetragen (13.12.2026, alle Option A).
