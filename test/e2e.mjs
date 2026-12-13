@@ -51,6 +51,16 @@ try {
   assert.ok(money >= 400 - 30 - 110 && money < 400 - 30 - 110 + 30, "geld: " + money);
   step("Bestellung kommt beim Gegner-Browser an, Geld einmal abgebucht (" + money + " tsd)");
 
+  // the spawn arrow: drag it with the mouse, both browsers take over the new place
+  const from = await a.evaluate(() => window.hexfront.screen(0, window.hexfront.session.b.spawnY[0]));
+  const to = await a.evaluate(() => window.hexfront.screen(0, 900));
+  await a.mouse.move(from[0], from[1]);
+  await a.mouse.down();
+  await a.mouse.move(to[0], to[1], { steps: 8 });
+  await a.mouse.up();
+  for (const p of [a, b]) await until(p, () => Math.abs(window.hexfront.session.b.spawnY[0] - 900) < 60, null, 10_000);
+  step("Spawn-Pfeil gezogen, neue Stelle in beiden Browsern");
+
   // the next tick: the ordered units appear at the barracks, the counter resets, both browsers show the same field
   await until(a, () => window.hexfront.session.b.units.some((u) => u.w === "pzf" && u.team === 0), null, 40_000);
   await until(b, () => window.hexfront.session.b.units.some((u) => u.w === "pzf" && u.team === 0), null, 15_000);
@@ -60,6 +70,10 @@ try {
   assert.equal(fa.q.ak, 1); // the order stands
   assert.equal(await a.evaluate(() => window.hexfront.session.resyncs), 0);
   step("Tick: bestellte Einheiten stehen an der Kaserne (" + fa.n + " eigene Einheiten), Zaehler zurueckgesetzt, gleiche Lage in beiden, keine Neu-Synchronisation");
+
+  const spawned = await a.evaluate(() => { const m = window.hexfront.session.b; const u = m.units.filter((x) => x.team === 0); return { at: m.spawnY[0], mid: u.reduce((n, x) => n + x.y, 0) / u.length }; });
+  assert.ok(Math.abs(spawned.mid - spawned.at) < 80, "Einheiten bei y " + spawned.mid + ", Pfeil bei " + spawned.at);
+  step("Einheiten erscheinen am Pfeil (y " + Math.round(spawned.mid) + ")");
 
   // emplacement: only up to the own front, so after the first units are out; card, then a click behind them (needs 220k: wait for the income)
   await until(a, () => window.hexfront.session.b.money[0] >= 225_000 && window.hexfront.session.b.units.some((u) => u.team === 0 && u.x > 340), null, 30_000);

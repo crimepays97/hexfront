@@ -17,6 +17,7 @@ export const RT = {
   maxForts: 5,
   maxPerFort: 2, // of each kind of emplacement
   corpseTicks: 30 * 60, // the dead, wrecks and their fires are cleared away after 30 s (saves work in long matches)
+  spawnHalf: 260, // half the width of a wave: the arrow keeps this distance to the sides, so nobody is pushed off the field
   rowSize: 7, // soldiers and machines leave the barracks in rows of this many
   timeLimit: 20 * 60 * 60, // ticks (20 minutes): a stand-off is decided on points (see rtStep)
   fortMargin: 200, // fixed emplacements keep this far away from the middle line and from the ends
@@ -40,7 +41,7 @@ export const YARD = { oil: { back: 560, side: -630 }, chip: { back: 560, side: -
 /** Field position of a building site of a team. */
 export const sitePos = (team, key) => ({ x: team === 0 ? -YARD[key].back : RT.w + YARD[key].back, y: RT.h / 2 + (team === 0 ? 1 : -1) * YARD[key].side });
 /** Where a wave can be centred (the whole row stays on the field). */
-export const clampSpawnY = (y) => Math.max(140, Math.min(RT.h - 140, y));
+export const clampSpawnY = (y) => Math.max(RT.spawnHalf, Math.min(RT.h - RT.spawnHalf, y));
 
 /** Price of the next worker. */
 export const workerPrice = (n) => {
@@ -201,13 +202,16 @@ function burnOil(b, team) {
 /** Spawns what is ordered at the barracks of a team (order of the cards, so it is the same everywhere). The order stands: the counters stay, every tick brings the same units again, and the spawn costs nothing (paid once when clicked). */
 function spawnQueue(b, team, ev) {
   let j = 0;
+  const total = UNIT_CARDS.reduce((n, key) => n + (b.queue[team][key] ?? 0), 0);
   for (const key of UNIT_CARDS) {
     for (let n = b.queue[team][key] ?? 0; n > 0; n--, j++) {
       const row = Math.floor(j / RT.rowSize);
       const col = j % RT.rowSize;
       const fwd = team === 0 ? 1 : -1;
       const x = (team === 0 ? RT.inset : RT.w - RT.inset) - fwd * row * 80;
-      const y = b.spawnY[team] + (col - (RT.rowSize - 1) / 2) * 84;
+      // each row is centred on the arrow, also a row that is not full
+      const inRow = Math.min(RT.rowSize, total - row * RT.rowSize);
+      const y = b.spawnY[team] + (col - (inRow - 1) / 2) * 84;
       const u = simUnit(b, { id: b.nid++, ...spawnOf(key), team, x, y }, b.rng() * 0.5);
       b.units.push(u);
       ev.push({ k: "spawn", u });

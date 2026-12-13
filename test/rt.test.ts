@@ -210,8 +210,8 @@ describe("oil and the yard", () => {
     give(b, 0, "ak");
     give(b, 1, "ak");
     run(b, 20);
-    expect(Math.abs(mine(b, 0)[0].y - (400 - 3 * 84))).toBeLessThan(5);
-    expect(b.spawnY[1]).toBe(RT.h - 140);
+    expect(Math.abs(mine(b, 0)[0].y - 400)).toBeLessThan(5); // a single soldier stands right at the arrow
+    expect(b.spawnY[1]).toBe(RT.h - RT.spawnHalf);
   });
 });
 
@@ -226,9 +226,13 @@ describe("aircraft and the victory line", () => {
       const h = mine(b, team)[0];
       expect(b.over).toBe(false);
       expect(h.x).toBeCloseTo(team === 0 ? RT.w - RT.zone - RT.airGap : RT.zone + RT.airGap);
-      const y = h.y;
-      run(b, 2);
-      expect(Math.abs(h.y - y)).toBeGreaterThan(50);
+      let way = 0; // summed in short steps: it may turn around at the side of the field
+      for (let i = 0; i < 4; i++) {
+        const y = h.y;
+        run(b, 0.5);
+        way += Math.abs(h.y - y);
+      }
+      expect(way).toBeGreaterThan(150);
     }
   });
 });
