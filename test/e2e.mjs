@@ -378,7 +378,8 @@ try {
   const sb = await open("U", sa.url(), "Uma");
   await phase(sa, "dep");
   await phase(sb, "dep");
-  await order(sa, "bUni", { type: "hire", n: 1 });
+  await tab(sa, "bFac"); if (!(await sa.locator('[data-cat="fac:eco"].on').count())) await sa.click('[data-cat="fac:eco"]'); // workers live in BUILDINGS > Economy
+  await order(sa, "bFac", { type: "hire", n: 1 });
   await place(sb, 1800, 400);
   const clickAt = async (page, x, y) => {
     await page.mouse.move(3, 450);

@@ -143,10 +143,8 @@ export function personalTab(c) {
   const cards = [
     make({ card: { kind: 'soldier' }, icon: 'soldier', name: t.recruit, title: `${t.recruit} (${t.forCrew})`, owned: null, extra: '', stats: facts(statFacts('sol'), { labels, lang }), attrs: { 'data-a': { type: 'recruit', n: qty } } }),
     ...gunCards,
-    make({ card: { kind: 'worker' }, icon: 'worker', name: t.worker, title: `${t.worker} · ${t.pays(payback)}`, owned: `${c.workers || 0}/${WORKER.max}`, extra: `+${shortMoney(WORKER.pay, lang)}/${t.pay}`,
-      stats: `<span class="p-pay" title="${esc(t.pays(payback))}">${icon('repeat', { size: 12 })}<b>${payback} ${t.pay}</b></span>`, attrs: { 'data-a': { type: 'hire', n: qty } } }),
   ];
-  const heads = `<span class="p-gh">${esc(t.grpRecruit)}</span><span class="p-gh p-g-fight">${esc(t.grpFight)}</span><span class="p-gh p-work">${esc(t.grpWork)}</span>`;
+  const heads = `<span class="p-gh">${esc(t.grpRecruit)}</span><span class="p-gh p-g-fight">${esc(t.grpFight)}</span>`;
 
   // ---- Basis: Soldaten im Hof (aufs Feld, verkaufen), Rekruten ----
   const sellTxt = `+${shortMoney(UNITS.sol.c, lang)}`;

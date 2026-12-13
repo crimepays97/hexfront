@@ -72,3 +72,9 @@
 .tab-build .b-price .b-to{font-style:normal;font-size:13px;font-weight:400;color:var(--k-dim)}
 .tab-build .b-new .k-sub.b-nofx{display:flex;align-items:center;gap:3px;color:#ff8f88}
 .tab-build .b-new .k-sub.b-nofx svg{flex:none;color:#ff8f88}
+
+/* workers in the economy segment (menu plan U6) */
+.tab-build .b-sec{display:flex;align-items:center;gap:6px;min-height:22px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--k-dim)}
+.tab-build .b-wk{display:flex;gap:6px;align-items:flex-start}
+.tab-build .b-wk .kcard{width:92px;height:104px;flex:none}
+.tab-build .b-goto{margin-left:4px}

@@ -25,7 +25,7 @@
 //                                        (Deep-Link Feldklick: selectBuildCat('fac:factory') bzw. 'fac:eco' vor dem Reiterwechsel)
 import { icon } from './tablet-icons.js';
 import { attrs, card, qtyPicker, sectionHead } from './tablet-kit.js';
-import { cardState, ECO_COST, FACTORY, shortMoney, totalPrice } from './price.js';
+import { affordability, cardState, ECO_COST, FACTORY, shortMoney, totalPrice, WORKER, workerPayback } from './price.js';
 import { AP, kitOf, makeCost, MODS, statsOf, WEAPONS } from './sim.js';
 
 const TX = {
@@ -34,6 +34,8 @@ const TX = {
   en: { fac: 'Factory', eco: 'Economy', stage: 'Level', cap: 'Capacity', capT: (f, c) => `${f} of ${c} weapons left this round`, upkeep: 'Running', per: 'rd.', grow: 'Expand', short: (n) => `short ${n}`, shortS: 'short', max: 'MAX', upg: 'Upgrades', qty: 'Qty', shop: 'Shop', saves: 'saves', stock: 'Stock', free: (n) => `free ${n}`,
     scope: 'Scope', rapid: 'Rapid fire', ap: 'AP', fxScope: (n) => `range +${n} %`, fxRapid: (n) => `+${n} %`, fxAp: (a, b) => `${a} % vs ${b} %`, weaponsRd: (n) => `${n} weapons/rd.`, upkeepRd: (n) => `Running -${n}/rd.`, cheaper: (n, a, b) => `${n} ${a} instead of ${b}`, toStock: '→ armoury', stockNote: 'Finished weapons go to the armoury. Issue them in SOLDIERS (2).', stockNoteS: 'Issue: SOLDIERS (2)', colShop: 'Shop', colHere: 'here', colStock: 'in stock', growT: (n, cap) => `Level ${n}: ${cap} weapons/rd.`, nofx: 'no effect', ecoTip: (m) => `Costs ${m} and does nothing yet`, build: 'Build', tree: 'Upgrade tree', soon: 'soon', ecoNone: 'Unlocks upgrade levels (no effect yet)', noEffect: 'no effect yet', page: 'Page' },
 };
+Object.assign(TX.de, { sec1: '1 · ARBEITER', sec2: '2 · WIRTSCHAFTSGEBÄUDE', barracks: 'Kaserne →', barracksT: 'Öffnet SOLDATEN', worker: 'Arbeiter', workerPays: (n) => `rechnet sich nach ${n} Rd.`, rd: 'Rd.' });
+Object.assign(TX.en, { sec1: '1 · WORKERS', sec2: '2 · ECONOMY BUILDING', barracks: 'Barracks →', barracksT: 'Opens SOLDIERS', worker: 'Worker', workerPays: (n) => `pays off in ${n} rd.`, rd: 'rd.' });
 const tx = (lang) => TX[lang] || TX.en;
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const GUNICON = { ak: 'ak47', pzf: 'pzf', sg: 'shotgun' };
@@ -58,7 +60,7 @@ const stat = (ico, txt, cls = '', title = '') => `<span class="b-stat ${cls}"${t
 const gunName = (L, w) => GUN[w] || L[w] || w;
 
 function head(c, T, f) {
-  return `<div class="b-head">${segBtn('factory', 'factory', T.fac, STATE.cat, f ? lvDots(f.level, FACTORY.max) : '')}${segBtn('eco', 'economy', T.eco, STATE.cat)}<span class="b-fill"></span>${f && STATE.cat === 'factory' ? `<span class="b-lbl">${T.qty}</span>${qtyPicker(QTYS.includes(c.qty) ? c.qty : 1, { sizes: QTYS })}` : ''}</div>`;
+  return `<div class="b-head">${segBtn('factory', 'factory', T.fac, STATE.cat, f ? lvDots(f.level, FACTORY.max) : '')}${segBtn('eco', 'economy', T.eco, STATE.cat)}<button class="b-seg b-goto" data-goto="uni" title="${esc(T.barracksT)}"><span>${esc(T.barracks)}</span></button><span class="b-fill"></span>${f && STATE.cat === 'factory' ? `<span class="b-lbl">${T.qty}</span>${qtyPicker(QTYS.includes(c.qty) ? c.qty : 1, { sizes: QTYS })}` : ''}</div>`;
 }
 
 /** A wide build card on the left, the facts of the building on the right. */
@@ -146,13 +148,30 @@ function factoryNew(c, T) {
   return buildCard(c, T, 'factory', facts);
 }
 
+/** Workers: they pay money every round (moved here from SOLDATEN, menu plan U6); own quantity x1/x5/x10. */
+function workerBlock(c, T) {
+  const n = [1, 5, 10].includes(c.qty) ? c.qty : 1;
+  const st = { base: c.base || [], field: c.field || [], stock: c.stock || {}, workers: c.workers || 0 };
+  const p = totalPrice({ kind: 'worker' }, n, st);
+  const state = !c.dep ? 'locked' : cardState(p, c.sup);
+  const miss = affordability(p.total, c.sup).missing;
+  const pb = workerPayback();
+  const html = card({
+    icon: 'worker', name: T.worker, price: shortMoney(p.total, c.lang), short: T.short(shortMoney(miss, c.lang)), extra: `+${shortMoney(WORKER.pay, c.lang)}/${T.rd}`, owned: `${c.workers || 0}/${WORKER.max}`, qty: n, state,
+    lock: p.blocked === 'workerLimit' ? `${c.workers || 0}/${WORKER.max}` : '',
+    stats: `<span class="p-pay" title="${esc(T.workerPays(pb))}">${icon('repeat', { size: 12 })}<b>${pb} ${T.rd}</b></span>`,
+    title: `${T.worker} · ${T.workerPays(pb)} · ${money(p.total, c.lang)}`, attrs: { 'data-a': { type: 'hire', n } },
+  });
+  return `<div class="b-sec"><span>${esc(T.sec1)}</span><span class="b-fill"></span>${qtyPicker(n, { sizes: [1, 5, 10] })}</div><div class="b-wk">${html}</div>`;
+}
+
 function ecoView(c, T) {
   const L = c.L;
-  if (!c.eco) return buildCard(c, T, 'eco', stat('economy', T.ecoNone));
+  if (!c.eco) return `${workerBlock(c, T)}<div class="b-sec"><span>${esc(T.sec2)}</span></div>${buildCard(c, T, 'eco', stat('economy', T.ecoNone))}`;
   const ico = ['coin', 'factory', 'flag'];
   const cols = L.trees.map(([title, skills], i) => `<div class="b-col"><div class="b-ct">${icon(ico[i] || 'star', { size: 16 })}<span>${esc(title)}</span></div>` +
     skills.map((s, k) => { const [name, note] = s.split('|'); return `<div class="b-sk" title="${esc(`${name}: ${note} (${T.noEffect})`)}"><span>${esc(name)}</span><b>${['I', 'II', 'III'][k]}</b></div>`; }).join('') + '</div>').join('');
-  return `${sectionHead(T.tree, T.soon)}<div class="b-eco">${cols}</div>`;
+  return `${workerBlock(c, T)}<div class="b-sec"><span>${esc(T.sec2)}</span></div>${sectionHead(T.tree, T.soon)}<div class="b-eco">${cols}</div>`;
 }
 
 export function buildTab(c) {

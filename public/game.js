@@ -305,6 +305,7 @@ function fitDock(){const d=$('dock');d.classList.remove('noico','noword');if(d.s
 $('cRepair').onclick=()=>{if(S.ph==='dep')act({type:'repair',id:null});ui()};
 $('cRetreat').onclick=()=>{if(S.ph!=='dep')return;const cur=retNow();RET=RETS[(RETS.indexOf(cur===null?RET:cur)+1)%RETS.length];act({type:'retreat',id:null,at:RET});ui()};
 $('shop').onclick=e=>{const b=e.target.closest('button');if(!b||S.ph!=='dep')return;const d=b.dataset;
+if(d.goto){openTab(d.goto);return}
 if(d.qty!==undefined){if(PN==='uni'){if(!personalClick(PC,b))return}else if(PN==='fac'){const n=+d.qty;if(![1,5,10,30].includes(n)||n===FQ)return;FQ=n}return ui()}
 if(d.seg!==undefined){personalClick(PC,b);return ui()}
 if(d.cat){selectBuildCat(d.cat);return ui()} // segment / weapon page of the buildings tab

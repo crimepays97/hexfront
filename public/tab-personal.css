@@ -6,7 +6,7 @@
 .pers .p-stat{display:inline-flex;align-items:center;gap:3px;font-size:13px;color:var(--t-dim,hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31%))}
 .pers .p-stat b{color:var(--t-hi,hsl(calc(191.3 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 87.45%))}
 .pers .p-stat.k-warn b,.pers .p-stat.k-warn{color:#ff8f88}
-.pers .p-cards{display:grid;grid-template-columns:repeat(5,92px);grid-template-rows:14px 104px;gap:2px 5px}
+.pers .p-cards{display:grid;grid-template-columns:repeat(4,92px);grid-template-rows:14px 104px;gap:2px 5px}
 .pers .p-cards .kcard{height:104px}
 .pers .p-gh{grid-row:1;font-size:13px;line-height:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;overflow:hidden;color:var(--t-dim,hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31%))}
 .pers .p-gh.p-g-fight{grid-column:2/5}

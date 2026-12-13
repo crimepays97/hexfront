@@ -10,6 +10,23 @@ import { TEXT } from "../public/base.js";
 
 const ctx = (o: Record<string, unknown> = {}) => ({ L: TEXT.de, lang: "de", base: [], field: [], sup: 0, dep: true, sel: null, strike: null, lv: {}, mods: [], stock: {}, factory: null, eco: null, ...o });
 
+describe("workers in BUILDINGS > Economy (U6)", () => {
+  it("the worker card is in the economy segment with its own quantity, and the barracks segment opens SOLDIERS", () => {
+    selectBuildCat("fac:eco");
+    const h = buildTab(ctx({ sup: 5_000_000, lang: "de", workers: 2, qty: 5 }));
+    selectBuildCat("fac:factory");
+    expect(h).toContain('"type":"hire","n":5');
+    expect(h).toContain("1 · ARBEITER");
+    expect(h).toContain("2 · WIRTSCHAFTSGEBÄUDE");
+    expect(h).toContain("2/50");
+    expect(h).toContain("500.000"); // 5 x 100.000, the server price
+    expect(h).toContain('data-goto="uni"');
+    expect(h).toContain("Kaserne →");
+    expect(h).toContain('data-qty="10"');
+    expect(h).not.toContain('data-qty="30"');
+  });
+});
+
 describe("menu tabs (M7, M8, M9)", () => {
   it("TECHNIK: a vehicle without free recruits is locked and says how many are missing; strike card shows its numbers (R3)", () => {
     const h = techTab(ctx({ sup: 5_000_000 }));

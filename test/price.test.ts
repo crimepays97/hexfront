@@ -219,9 +219,9 @@ describe("personal tab (M4, M5)", () => {
   it("R2: Rekrut first, then weapons named after the weapon, then workers; weapon cards buy into the stock", async () => {
     const { personalTab } = await import("../public/tab-personal.js");
     const html = personalTab(ctx({ base: [sol(1), sol(2), sol(3)], stock: { ak: 2 }, qty: 10 }));
-    for (const grp of ["Rekruten", "Waffen (ins Waffenlager)", "Arbeiter"]) expect(html).toContain(`>${grp}<`);
+    for (const grp of ["Rekruten", "Waffen (ins Waffenlager)"]) expect(html).toContain(`>${grp}<`);
     expect(html.indexOf('data-a=\'{"type":"recruit"')).toBeLessThan(html.indexOf('data-a=\'{"type":"weapons"'));
-    expect(html.indexOf('data-a=\'{"type":"weapons"')).toBeLessThan(html.indexOf('data-a=\'{"type":"hire"'));
+    expect(html).not.toContain('"type":"hire"'); // workers moved to BUILDINGS > Economy (menu plan U6)
     for (const n of ["AK-47", "Panzerfaust", "Schrot"]) expect(html).toContain(`k-name">${n}<`);
     expect(html).not.toContain("data-kit='{");
     expect(html).not.toContain("Soldat+");
