@@ -76,6 +76,8 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Zielwahl im Kampf (seit 13.12.2026)
 
+- **Sichtweite** = doppelte Reichweite (`SIGHT` in `sim.js`). Ohne Feind in Sichtweite läuft eine Einheit geradeaus Richtung gegnerische Basis; erst dann dreht sie auf das Ziel ein.
+
 - Jede Einheit greift den nächsten Gegner an und bleibt an dem ersten, der in Reichweite kommt, bis er ausgeschaltet ist (`target` in `sim.js`). Keine automatische Konter-Wahl, das ist Absicht: Der Spieler soll gut aufstellen. Läuft das Ziel aus der Reichweite, wechselt sie nur, wenn ein anderer Gegner in Reichweite ist.
 - Stinger (nur Luft) und Panzerabwehr treffen Hubschrauber. 
 
