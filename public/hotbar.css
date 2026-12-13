@@ -9,6 +9,7 @@
   --hb-bad:#ff8f88;
   position:fixed;bottom:8px;z-index:30;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;padding:4px 6px 6px;
   background:var(--hb-bg);border:1px solid var(--k-line-dim);font-family:'ShareTechMono','Courier New',ui-monospace,monospace;font-size:13px;line-height:1.15;color:var(--k-tx);user-select:none}
+#hotbar,#fortbar{pointer-events:auto}
 #hotbar{left:8px;right:calc(var(--hb-fort-w,288px) + 16px)}
 #hotbar:empty,#fortbar:empty{display:none}
 .hb-tick{display:flex;align-items:center;gap:8px;height:18px;font-size:12px;color:var(--k-dim);white-space:nowrap}
