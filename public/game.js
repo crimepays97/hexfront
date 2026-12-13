@@ -114,7 +114,7 @@ function tipShow(el){const bk=el.dataset.build,key=bk||el.dataset.card,h=bk?buil
 function tipHide(){TIP.hidden=true;TIPK=null}
 for(const bar of[HB,FB,YB]){bar.addEventListener('mouseover',e=>{const c=e.target.closest('[data-card],[data-build]');c?tipShow(c):tipHide()});bar.addEventListener('mouseleave',tipHide)}
 // console window (key C)
-const DC=document.createElement('div');DC.id='devcon';DC.hidden=true;DC.innerHTML='<button type="button" class="dc-x" aria-label="×">×</button><div class="dc-out"></div><input type="text" autocomplete="off" spellcheck="false" placeholder="/give oil 500 Name">';($('hud')||document.body).appendChild(DC);
+const DC=document.createElement('div');DC.id='devcon';DC.hidden=true;DC.innerHTML='<button type="button" class="dc-x" aria-label="×">×</button><div class="dc-out"></div><input type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="console">';($('hud')||document.body).appendChild(DC);
 const DCO=DC.querySelector('.dc-out'),DCI=DC.querySelector('input');
 function dcSay(t,err){const d=document.createElement('div');if(err)d.className='dc-err';d.textContent=t;DCO.appendChild(d);DCO.scrollTop=DCO.scrollHeight}
 DC.querySelector('.dc-x').addEventListener('click',()=>dcToggle(false));
