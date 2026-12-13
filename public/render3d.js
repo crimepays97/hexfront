@@ -323,7 +323,7 @@ export function createRenderer(cv) {
     while (list.length < n) crews[team].add(buildWorker());
     list.forEach((w, i) => {
       const dist = 420 + (i % 5) * 70, off = -126 + Math.floor(i / 5) * 28; // in the middle of the yard, between the building sites
-      w.scale.setScalar(USC * 2.6);
+      w.scale.setScalar(USC * 1.3);
       w.position.copy(f2w(team ? W + dist : -dist, H / 2 + (team ? -off : off)));
       w.rotation.y = team ? 0 : -Math.PI; // facing away from the field
       w.userData.arm.rotation.z = 0.35 + 0.95 * Math.abs(Math.sin(t / 260 + i * 1.7));
@@ -692,7 +692,7 @@ export function createRenderer(cv) {
         if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { if (e) dyn.remove(e.group); e = buildUnit(u.t, en, false, u.t !== 'sol' || !!u.w, u.w); e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(USC); unitMap.set(u, e); }
         seen.add(u);
         u.ang = u.a !== undefined ? u.a : u.team === 1 ? Math.PI : 0;
-        e.group.scale.setScalar(u.yard ? USC * (u.t === 'sol' ? 2.4 : 1.6) : USC); // the base is drawn larger, to see and click who is there
+        e.group.scale.setScalar(u.yard ? USC * (u.t === 'sol' ? 1.2 : 1.6) : USC); // the base is drawn larger, to see and click who is there
         e.group.position.copy(f2w(u.x, u.y)); e.group.rotation.y = -u.ang;
         poseUnit(e, u, t);
         // a helicopter comes down when its crew has to get out
