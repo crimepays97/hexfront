@@ -81,7 +81,7 @@ describe("real-time match: movement, middle, victory (E1)", () => {
   it("units without an enemy advance towards the enemy end; the first unit in the enemy strip wins at once", () => {
     const b = rt(6);
     b.money[0] = 1e9;
-    rtDo(b, 0, { type: "queue", key: "dro", d: 1 }); // fast: 110/s
+    rtDo(b, 0, { type: "queue", key: "ak", d: 1 }); // on foot: aircraft cannot win
     run(b, 20.05);
     const start = mine(b, 0)[0].x;
     run(b, 10);
@@ -144,6 +144,85 @@ describe("real-time match: fortifications (E1)", () => {
   });
 });
 
+describe("oil and the yard", () => {
+  const give = (b: any, team: number, t: string, n = 1) => { for (let i = 0; i < n; i++) rtApply(b, team as 0, { type: "queue", key: t, d: 1 }); };
+
+  it("machines burn oil from their spawn on; an empty storage stops them", () => {
+    const b = createRt(11);
+    b.money[0] = 10_000_000;
+    give(b, 0, "kol", 2);
+    run(b, 20);
+    const before = b.oil[0];
+    run(b, 10);
+    expect(before - b.oil[0]).toBeCloseTo(20, 0);
+    b.oil[0] = 0;
+    const x = mine(b, 0).map((u: any) => u.x);
+    run(b, 5);
+    expect(b.dry[0]).toBe(true);
+    expect(mine(b, 0).map((u: any) => u.x)).toEqual(x); // standing, but alive
+  });
+  it("a helicopter without oil crashes; an oil tower keeps it flying", () => {
+    const b = createRt(12);
+    b.money[0] = 10_000_000;
+    give(b, 0, "dro");
+    run(b, 20);
+    b.oil[0] = 0;
+    run(b, 1);
+    expect(mine(b, 0).length).toBe(0);
+    const c = createRt(12);
+    c.money[0] = 10_000_000;
+    expect(rtApply(c, 0, { type: "build", key: "oil" })).toBeNull();
+    give(c, 0, "dro");
+    run(c, 20);
+    c.oil[0] = 0;
+    run(c, 3);
+    expect(mine(c, 0).length).toBe(1);
+  });
+  it("builds, upgrades, sells", () => {
+    const b = createRt(13);
+    b.money[0] = 10_000_000;
+    expect(rtApply(b, 0, { type: "upgrade" })).toBe("bad");
+    expect(rtApply(b, 0, { type: "build", key: "oil" })).toBeNull();
+    expect(rtApply(b, 0, { type: "build", key: "oil" })).toBe("built");
+    for (let i = 0; i < 3; i++) expect(rtApply(b, 0, { type: "upgrade" })).toBeNull();
+    expect(rtApply(b, 0, { type: "upgrade" })).toBe("built");
+    expect(10_000_000 - b.money[0]).toBe(480_000);
+    const m = b.money[0];
+    expect(rtApply(b, 0, { type: "sell", n: 500 })).toBeNull(); // only the 200 in storage
+    expect(b.money[0] - m).toBe(200 * RT.oilPrice);
+    expect(rtApply(b, 0, { type: "sell", n: 1 })).toBe("oil");
+    expect(rtApply(b, 0, { type: "build", key: "chip" })).toBeNull();
+  });
+  it("the next wave comes out where the arrow stands, and stays on the field", () => {
+    const b = createRt(14);
+    rtApply(b, 0, { type: "spawn", y: 400 });
+    rtApply(b, 1, { type: "spawn", y: 5000 });
+    give(b, 0, "ak");
+    give(b, 1, "ak");
+    run(b, 20);
+    expect(Math.abs(mine(b, 0)[0].y - 274)).toBeLessThan(5);
+    expect(b.spawnY[1]).toBe(RT.h - 140);
+  });
+});
+
+describe("aircraft and the victory line", () => {
+  it("a helicopter never wins: it stays in front of the enemy base and patrols there", () => {
+    for (const team of [0, 1] as const) {
+      const b = createRt(21);
+      b.money[team] = 10_000_000;
+      rtApply(b, team, { type: "build", key: "oil" });
+      rtApply(b, team, { type: "queue", key: "dro", d: 1 });
+      run(b, 20 + 75);
+      const h = mine(b, team)[0];
+      expect(b.over).toBe(false);
+      expect(h.x).toBeCloseTo(team === 0 ? RT.w - RT.zone - RT.airGap : RT.zone + RT.airGap);
+      const y = h.y;
+      run(b, 2);
+      expect(Math.abs(h.y - y)).toBeGreaterThan(50);
+    }
+  });
+});
+
 describe("time limit", () => {
   it("a stand-off ends at the time limit: more units on the enemy half wins", () => {
     const b = rt(5);
@@ -157,5 +236,23 @@ describe("time limit", () => {
     rtStep(b);
     expect(b.over).toBe(true);
     expect(b.winner).toBe(1);
+  });
+});
+
+describe("spacing", () => {
+  it("units do not stick together: ground units and aircraft keep a gap", () => {
+    const b = createRt(31);
+    b.money[0] = 10_000_000;
+    rtApply(b, 0, { type: "build", key: "oil" });
+    for (const key of ["ak", "ak", "ak", "dro", "dro"]) rtApply(b, 0, { type: "queue", key, d: 1 });
+    run(b, 20);
+    for (const u of mine(b, 0)) { u.x = 1000; u.y = 800; } // all on one spot
+    run(b, 3);
+    for (const air of ["sol", "dro"]) {
+      const g = mine(b, 0).filter((u: any) => u.t === air);
+      const min = air === "sol" ? 2 * 8 + 22 : 2 * 7 + 22;
+      for (let i = 0; i < g.length; i++)
+        for (let j = i + 1; j < g.length; j++) expect(Math.hypot(g[i].x - g[j].x, g[i].y - g[j].y)).toBeGreaterThan(min - 1);
+    }
   });
 });

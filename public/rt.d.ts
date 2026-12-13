@@ -1,17 +1,26 @@
 // Types for rt.js (not served, see .assetsignore).
 export const RT: {
-  w: number; h: number; zone: number; inset: number; tickSecs: number; ticks: number; income: number; bonus: number;
+  w: number; h: number; zone: number; airGap: number; inset: number; tickSecs: number; ticks: number; income: number; bonus: number;
   start: number; maxForts: number; maxUnits: number; rowSize: number; fortMargin: number; timeLimit: number;
+  oilStart: number; oilRate: number[]; oilCost: number[]; oilPrice: number; chipCost: number; sellLot: number;
 };
-export type RtAction = { type: "queue"; key: string; d: 1 | -1; n?: number } | { type: "fort"; key: string; x: number; y: number };
+export type RtAction =
+  | { type: "queue"; key: string; d: 1 | -1; n?: number } | { type: "fort"; key: string; x: number; y: number }
+  | { type: "build"; key: "oil" | "chip" } | { type: "upgrade" } | { type: "sell"; n: number } | { type: "spawn"; y: number };
 export interface RtLogEntry { tick: number; team: 0 | 1; a: RtAction }
 export interface RtUnit { id: number; t: string; team: 0 | 1; x: number; y: number; hp: number; mh: number; w?: string; dead: boolean }
 export interface RtMatch {
   rt: true; over: boolean; winner: 0 | 1 | null; tick: number; w: number; money: [number, number];
-  queue: [Record<string, number>, Record<string, number>]; bonusOf: [boolean, boolean]; units: RtUnit[]; log: RtLogEntry[]; li: number;
+  queue: [Record<string, number>, Record<string, number>]; oil: [number, number]; oilLv: [number, number]; chip: [boolean, boolean]; dry: [boolean, boolean]; spawnY: [number, number]; bonusOf: [boolean, boolean]; units: RtUnit[]; log: RtLogEntry[]; li: number;
   [k: string]: unknown;
 }
 export function createRt(seed: number): RtMatch;
+export const YARD: Record<"oil" | "chip", { back: number; side: number }>;
+export function sitePos(team: 0 | 1, key: "oil" | "chip"): { x: number; y: number };
+export function clampSpawnY(y: number): number;
+export function oilRate(b: RtMatch, team: 0 | 1): number;
+export function oilDemand(b: RtMatch, team: 0 | 1): number;
+export function oilNext(b: RtMatch, team: 0 | 1): number | null;
 export function fortCheck(b: RtMatch, team: 0 | 1, a: { key: string; x: number; y: number }): string | null;
 export function rtApply(b: RtMatch, team: 0 | 1, a: unknown): string | null;
 export const LEAD: number;

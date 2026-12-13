@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { UNITS, H, Q, ART_EL } from './sim.js';
-import { RT } from './rt.js';
+import { RT, YARD } from './rt.js';
 const W = RT.w; // the real-time field is three times as long as the old one (sim.js W)
 import { current, teamShades } from './colors.js';
 
@@ -174,11 +174,9 @@ export function poseUnit(m, u, t) {
 // ---------- bases ----------
 // Room behind each field edge, and the building modules docked to the base there (field units):
 // x = distance of the centre behind the edge, y = offset from the middle, w x d = footprint, h = height.
-export const BASE_DEPTH = 480;
+export const BASE_DEPTH = 900; // the yard behind the barracks
 export const MODULES = {
-  barracks: { x: 260, y: 0, w: 230, d: 380, h: 105 },
-  factory: { x: 260, y: 330, w: 260, d: 470, h: 170 },
-  eco: { x: 260, y: 700, w: 230, d: 230, h: 150 },
+  barracks: { x: 170, y: 0, w: 200, d: H - 80, h: 105 }, // spans the whole width of the field
 };
 /** Field position of a team's module (team 1 is rotated by 180 degrees). */
 export const moduleAt = (name, team) => {
@@ -187,7 +185,7 @@ export const moduleAt = (name, team) => {
 };
 // Both bases, the ground fence and posts. Static parts are merged per material.
 // factories: level of each team's weapons factory, 0 = none; ecos: who has an economy building
-export function buildBases(ME, factories = [0, 0], ecos = [false, false]) {
+export function buildBases(ME, oil = [0, 0], chip = [false, false]) {
   const root = new THREE.Group();
   const SAND = '#dfe6ec', SD = '#b9c4cd', CON = '#cfd8df', DK = '#4a5864', SL = '#93a1ad', WN = '#22313d', ACC = [current.own, current.enemy], CC = ['#c7d1d9', '#b4c0ca', '#d6dee4', '#a9b6c1', '#bec9d2'];
   for (const tm of [0, 1]) {
@@ -212,32 +210,47 @@ export function buildBases(ME, factories = [0, 0], ecos = [false, false]) {
         build(k, w, d, h);
       });
     };
-    // the only building every base has: one barracks
+    // the only building every base starts with: the barracks, as wide as the field
     dock('barracks', (k, w, d, h) => {
       k.box(0, 0, w, d, 4, h * 0.65, SAND);
       k.box(0, 0, w + 6, d + 6, 4 + h * 0.65, 6, A);
-      k.box(0, 0, w * 0.55, d - 20, 10 + h * 0.65, h * 0.2, '#d3dce3'); // roof storey
-      k.box(w / 2, 0, 1.5, 34, 4, h * 0.42, DK); // gate
-      for (const s of [-2, -1, 1, 2]) k.box(w / 2, s * d * 0.18, 1.2, 26, h * 0.3, h * 0.2, WN);
-      k.box(-w * 0.3, -d * 0.4, 3, 3, h * 0.85, 40, SL); k.box(-w * 0.3, -d * 0.4 + 12, 2, 22, h * 0.85 + 28, 12, A); // flag
+      k.box(0, 0, w * 0.55, d - 40, 10 + h * 0.65, h * 0.2, '#d3dce3'); // roof storey
+      for (let i = -4; i <= 4; i++) { // gates and windows along the whole front
+        const y = (i * d) / 9.5;
+        k.box(w / 2, y, 1.5, 34, 4, h * 0.42, DK);
+        k.box(w / 2, y + d / 19, 1.2, 26, h * 0.3, h * 0.2, WN);
+      }
+      for (const s of [-1, 1]) { k.box(-w * 0.3, s * d * 0.47, 3, 3, h * 0.85, 40, SL); k.box(-w * 0.3, s * d * 0.47 + 12, 2, 22, h * 0.85 + 28, 12, A); } // flags
     });
-    // bought buildings join the base
-    if (factories[tm]) dock('factory', (k, w, d, h) => {
-      const wall = h * 0.45;
-      k.box(0, 0, w, d, 4, wall, '#d3dce3');
-      for (let i = 0; i < 4; i++) { const y = -d * 0.375 + i * d * 0.25; k.box(0, y, w, d * 0.15, 4 + wall, h * 0.14, '#8ea0ad'); k.box(0, y + d * 0.085, w, 4, 4 + wall, h * 0.18, WN); } // saw-tooth roof
-      k.box(0, 0, w + 1, d + 1, wall * 0.8, 6, A);
-      k.box(w / 2 + 0.5, -d * 0.18, 1.5, d * 0.3, 4, wall * 0.7, '#2b3944'); // loading gate
-      for (let i = 0; i < factories[tm]; i++) { const y = -d * 0.36 + i * d * 0.24; k.cyl(-w * 0.34, y, 14, 4, h, CON); k.cyl(-w * 0.34, y, 15.5, h - 8, 12, DK); } // one chimney per level
-    });
-    if (ecos[tm]) dock('eco', (k, w, d, h) => { // a stepped office tower with a dish
-      k.box(0, 0, w, d, 4, h * 0.35, SAND);
-      k.box(0, 0, w * 0.7, d * 0.7, 4 + h * 0.35, h * 0.3, '#d3dce3');
-      k.box(0, 0, w * 0.45, d * 0.45, 4 + h * 0.65, h * 0.3, SD);
-      for (const z of [0.2, 0.5, 0.8]) k.box(0, 0, (w * (1.02 - z * 0.6)), (d * (1.02 - z * 0.6)), 4 + h * z, 5, WN);
-      k.box(0, 0, w * 0.47, d * 0.47, 4 + h * 0.95, 5, A);
-      k.cyl(0, 0, 3, h, 26, SL); k.cyl(0, 0, 22, h + 26, 4, CON);
-    });
+    // the yard: two building sites, empty pads until bought
+    const site = (key, build) => {
+      const { back, side } = YARD[key];
+      add(-back / Q, side / Q, (k) => {
+        k.box(0, 0, 250, 250, 0, 3, SD);
+        k.box(0, 0, 254, 254, 0, 1.2, A);
+        k.box(0, 0, 232, 232, 3, 0.6, build ? CON : '#8b9aa6');
+        k.box((back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / 2 + 62, 0, (back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q - 125, 30, 0, 2, CON); // road to the barracks
+        build?.(k);
+      });
+    };
+    const lv = oil[tm];
+    site('oil', lv ? (k) => {
+      // derrick: taller with every level
+      const top = 90 + lv * 28;
+      for (let i = 0; i < 6; i++) { const s = 70 - i * 9, z = 4 + (top / 6) * i; for (const [sx, sy] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) k.box((sx * s) / 2, (sy * s) / 2, 6, 6, z, top / 6, DK); k.box(0, 0, s + 6, 4, z, 3, SL); k.box(0, 0, 4, s + 6, z, 3, SL); }
+      k.box(0, 0, 22, 22, 4 + top, 10, A);
+      k.box(55, -40, 10, 10, 4, 34, SL); k.box(55, -40, 70, 8, 38, 8, A); k.box(92, -40, 14, 14, 22, 26, DK); // pump jack
+      if (lv >= 2) { k.cyl(-70, 58, 34, 4, 55, CON); k.cyl(-70, 58, 36, 40, 6, A); k.box(-35, 30, 70, 6, 10, 6, SL); } // storage tank
+      if (lv >= 3) { k.cyl(10, 72, 34, 4, 72, CON); k.cyl(10, 72, 36, 56, 6, A); k.box(55, 40, 10, 10, 4, 34, SL); k.box(55, 40, 70, 8, 38, 8, A); k.box(92, 40, 14, 14, 22, 26, DK); } // second tank and pump
+      if (lv >= 4) { k.cyl(-78, -66, 9, 4, 170, DK); k.cyl(-78, -66, 14, 174, 22, '#ff9b3d'); k.cyl(-78, -66, 7, 196, 18, '#ffd75a'); k.box(-30, -75, 60, 44, 4, 34, '#d3dce3'); k.box(-30, -75, 62, 46, 38, 5, A); } // flare and refinery block
+    } : null);
+    site('chip', chip[tm] ? (k) => {
+      k.box(0, 0, 190, 190, 4, 46, '#e8eef2');
+      k.box(0, 0, 194, 194, 50, 5, A);
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { k.box(i * 56, j * 56, 38, 38, 55, 8, WN); k.box(i * 56, j * 56, 18, 18, 63, 4, A); }
+      k.box(96, 0, 2, 40, 4, 30, DK);
+      for (const s of [-1, 1]) k.cyl(-80, s * 80, 6, 55, 40, SL);
+    } : null);
     // ground fence: posts and two wires (groundBase)
     const HL = H / 2 / Q, back = (BASE_DEPTH - 30) / Q;
     for (let ly = -HL + 2; ly <= HL - 2; ly += 26) add(-back, ly, (k) => { k.box(0, 0, 2, 2, 0, 11, '#7c8a96'); });

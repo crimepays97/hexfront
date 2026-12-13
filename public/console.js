@@ -5,7 +5,7 @@
 // Dieses Modul setzt auch das Layout: Eck-Layout ab 780 px Fensterbreite, sonst flat (am unteren Rand, ueber dem Tablet).
 import * as INS from './instruments3d.js';
 import { uiKey, onChange } from './colors.js';
-import { txt, playerRows, unitsModel, incomeModel, moneyValue, tickModel } from './console-view.js';
+import { txt, playerRows, resourceModel, unitsModel, incomeModel, moneyValue, tickModel } from './console-view.js';
 
 export const FLAT_BELOW = 780; // window width below which tablet and console lie flat at the bottom edge (tablet never smaller than 440 px wide)
 const clamp = (lo, v, hi) => Math.min(hi, Math.max(lo, v));
@@ -70,6 +70,7 @@ export function layout() {
 export function mount() {
   const c = document.getElementById('console');
   c.innerHTML = '<div id="cStat"><div id="players"></div><div id="uni"><span id="uniL"></span><span class="uv"><b class="me" id="uniMe"></b> : <b class="foe" id="uniFoe"></b></span></div>' +
+    '<div id="res"><span id="resOil"></span><span id="resChip"></span></div>' +
     '<div id="tick" data-mode="idle"><div id="tickT"></div><div id="tickBar"><i id="tickFill"></i></div></div></div>' +
     '<div id="cMoney"><span class="cl" id="lMoney"></span><canvas id="moneyCv" role="img"></canvas><div id="cSub"><div class="cs"><span class="cl" id="lInc"></span><span id="incBonus" hidden></span><canvas id="incCv" role="img"></canvas></div></div></div>';
   window.addEventListener('resize', layout);
@@ -118,6 +119,9 @@ export function update(rt) {
   last = { money: moneyValue(rt), income: inc.value };
   players(rt);
   const u = unitsModel(rt);
+  const res = resourceModel(rt), box = document.getElementById('res');
+  box.hidden = !res; box.classList.toggle('dry', !!res?.dry);
+  setText('resOil', res ? res.oil : ''); setText('resChip', res ? res.chips : '');
   setText('uniL', u.label); setText('uniMe', String(u.me)); setText('uniFoe', String(u.foe));
   const tk = tickModel(rt), el = document.getElementById('tick'), fill = document.getElementById('tickFill');
   if (el.dataset.mode !== tk.mode) el.dataset.mode = tk.mode;

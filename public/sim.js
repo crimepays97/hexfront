@@ -18,14 +18,14 @@ const ASS = 237.5;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
-  kol: { c: 500000, hp: 700, d: 60, vsTank: 2.5, vsBld: 1.5, r: 600, s: 30, cd: 2.4, rad: 14, noAir: 1, armor: 1, crew: 3 },
+  kol: { fuel: 1, c: 500000, hp: 700, d: 60, vsTank: 2.5, vsBld: 1.5, r: 600, s: 30, cd: 2.4, rad: 14, noAir: 1, armor: 1, crew: 3 },
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
   mor: { c: 400000, hp: 450, d: 90, r: 1000, s: 0, rs: 18, cd: 4, rad: 13, sp: 55, spl: 125, splF: 0.25, noAir: 1, bld: 1, crew: 3, strike: 2.5 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
-  dro: { c: 600000, hp: 280, d: 20, r: 320, s: 110, cd: 0.5, rocket: 70, rocketCd: 2, burst: 30, rad: 7, air: 1, crew: 2 },
-  flak: { c: 300000, hp: 120, d: 60, r: 540, s: 30, cd: 0.8, rad: 9, aa: 1, armor: 1, light: 1, crew: 2 },
+  dro: { fuel: 1.5, c: 600000, hp: 280, d: 20, r: 320, s: 110, cd: 0.5, rocket: 70, rocketCd: 2, burst: 30, rad: 7, air: 1, crew: 2 },
+  flak: { fuel: 0.6, c: 300000, hp: 120, d: 60, r: 540, s: 30, cd: 0.8, rad: 9, aa: 1, armor: 1, light: 1, crew: 2 },
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
-  mini: { c: 400000, hp: 420, d: 5, r: 320, s: 75, cd: 0.08, spread: 0.07, rad: 12, noAir: 1, armor: 1, light: 1, ap: 0.03, apLight: 0.8, crew: 2 },
+  mini: { fuel: 0.6, c: 400000, hp: 420, d: 5, r: 320, s: 75, cd: 0.08, spread: 0.07, rad: 12, noAir: 1, armor: 1, light: 1, ap: 0.03, apLight: 0.8, crew: 2 },
   mg: { c: 200000, hp: 500, d: 14, r: 570, s: 0, immobile: 1, cd: 0.12, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
   // Anti-tank emplacement: rockets (see pzf below for `rocketShot`, `ap`, `apLight`, `soft`).
   pak: { c: 250000, hp: 450, d: 110, r: 650, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, bld: 1, crew: 2, rocketShot: 1, ap: 0.7, apLight: 1.5, soft: 0.2 },
@@ -422,10 +422,20 @@ export function stepBattle(b, ev) {
       walkHome(u, d.s || d.rs, dt, ev);
       continue;
     }
+    // real-time match: an empty oil storage stops motorized units (they still fight)
+    const stuck = !!(d.fuel && b.dry?.[u.team]);
     const e = target(b, u);
+    // real-time match: aircraft cannot take the base; at the line in front of it they patrol until an enemy is in range
+    if (b.rt && d.air) {
+      if (u.team === 0 ? u.x >= b.w - b.airLine : u.x <= b.airLine) u.pat = true;
+      if (u.pat && (!e || len(e.x - u.x, e.y - u.y) > d.r)) {
+        if (!stuck) patrol(u, d.s, dt);
+        continue;
+      }
+    }
     if (!e) {
       // real-time match: nobody to fight, so advance along the field towards the enemy base
-      if (b.rt && !d.bld) {
+      if (b.rt && !d.bld && !stuck) {
         u.a = u.team === 0 ? 0 : PI;
         u.vx = (u.team === 0 ? 1 : -1) * d.s;
         u.x += u.vx * dt;
@@ -439,7 +449,7 @@ export function stepBattle(b, ev) {
     else aim(u, e, dt);
     if (dist <= d.r) {
       if (u.cd <= 0 && (!d.sp || u.al)) fire(b, u, e, dist, ev);
-    } else if (!d.bld) {
+    } else if (!d.bld && !stuck) {
       u.vx = (dx / dist) * d.s;
       u.vy = (dy / dist) * d.s;
       u.x += u.vx * dt;
@@ -450,6 +460,7 @@ export function stepBattle(b, ev) {
   for (const u of b.units) {
     if (u.home) continue;
     u.x = Math.max(28, Math.min((b.w ?? W) - 28, u.x));
+    if (b.rt && UNITS[u.t].air) u.x = u.team === 0 ? Math.min(u.x, b.w - b.airLine) : Math.max(u.x, b.airLine);
     u.y = Math.max(5, Math.min(H - 5, u.y));
     if (u.hp <= 0 && !u.dead) {
       u.dead = true;
@@ -460,16 +471,37 @@ export function stepBattle(b, ev) {
   moveBullets(b, dt, ev);
   checkEnd(b);
 }
+/** Flies up and down in front of the enemy base. */
+function patrol(u, speed, dt) {
+  u.pd ??= u.y < H / 2 ? 1 : -1;
+  if (u.y > H - PATROL_EDGE) u.pd = -1;
+  if (u.y < PATROL_EDGE) u.pd = 1;
+  u.a = (u.pd * PI) / 2;
+  u.vy = u.pd * speed;
+  u.y += u.vy * dt;
+}
+const PATROL_EDGE = 150;
+
+/** Room every unit keeps around itself in the real-time match, on top of its size, so that a wave does not stick together. */
+export const SPACING = 22;
+
+/** Pushes units apart: ground units among each other, in the real-time match aircraft among each other as well. */
 function separate(b) {
-  const g = b.units.filter((u) => !u.dead && u.hp > 0 && !u.home && !UNITS[u.t].air);
+  const alive = b.units.filter((u) => !u.dead && u.hp > 0 && !u.home);
+  spread(alive.filter((u) => !UNITS[u.t].air), b.rt ? SPACING : 0);
+  if (b.rt) spread(alive.filter((u) => UNITS[u.t].air), SPACING);
+}
+
+function spread(g, gap) {
   for (let i = 0; i < g.length; i++)
     for (let j = i + 1; j < g.length; j++) {
       const a = g[i];
       const c = g[j];
-      const m = UNITS[a.t].rad + UNITS[c.t].rad;
-      const dx = c.x - a.x;
+      const m = UNITS[a.t].rad + UNITS[c.t].rad + gap;
+      let dx = c.x - a.x;
       const dy = c.y - a.y;
-      const d = len(dx, dy) || 0.01;
+      if (!dx && !dy) dx = 0.01; // two on one spot: give them a direction to part in
+      const d = len(dx, dy);
       if (d >= m) continue;
       const ba = UNITS[a.t].bld;
       const bb = UNITS[c.t].bld;

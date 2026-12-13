@@ -1,0 +1,12 @@
+/* yard.css - window of a building in the yard (upgrade, sell oil), above the right menu. Variables like hotbar.css. */
+#yardwin{position:fixed;right:8px;bottom:calc(var(--hb-h,110px) + 8px);width:300px;z-index:31;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;padding:8px 10px 10px;
+  background:hsl(calc(202.5 + var(--ui-dh,0)) calc(80% * var(--ui-sat,1)) 3.92% / .94);border:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%);
+  font:13px/1.3 'ShareTechMono','Courier New',ui-monospace,monospace;color:hsl(calc(188.5 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 65.49%);pointer-events:auto;user-select:none}
+#yardwin[hidden]{display:none}
+#yardwin p{margin:0}
+#yardwin .yw-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#yardwin .yw-row{display:flex;gap:6px}
+#yardwin button{min-height:28px;padding:3px 8px;font:inherit;color:inherit;background:transparent;border:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73% / .5);cursor:pointer}
+#yardwin .yw-row button{flex:1}
+#yardwin button:hover:not(:disabled){background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 61.76% / .22)}
+#yardwin button:disabled{opacity:.45;cursor:not-allowed}
