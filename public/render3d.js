@@ -8,7 +8,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { UNITS as U, statsOf, Q, ART_FA } from './sim.js';
 import { RT } from './rt.js';
-const W = RT.w, H = RT.h; // real-time field: 7200 x 1688 field units
+const W = RT.w, H = RT.h; // real-time field (rt.js)
 import { current, onChange, zoneTint } from './colors.js';
 import { createStrikeFx } from './strike-fx.js';
 import { buildWorker, WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } from './models3d.js';

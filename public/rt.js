@@ -4,7 +4,7 @@ import { createBattle, DT, H, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS }
 import { cardPrice, FORT_CARDS, UNIT_CARDS } from "./rt-cards.js";
 
 export const RT = {
-  w: 7200, // three times the old length (2400), same width
+  w: 8640, // field length
   h: H,
   zone: 240, // the enemy's end strip: the first ground unit to enter it wins
   airGap: 40, // aircraft patrol this far in front of that strip
@@ -14,7 +14,7 @@ export const RT = {
   income: 1_500, // money per second, +bonus while holding the middle
   bonus: 0.1,
   start: 250_000,
-  nestX: 2400, // each side starts with an MG nest this far from its own end (rear edge of the front third of its half), in the middle
+  nestX: 2880, // each side starts with an MG nest this far from its own end (rear edge of the front third of its half), in the middle
   maxForts: 5,
   maxPerFort: 2, // of each kind of emplacement
   corpseTicks: 30 * 60, // the dead, wrecks and their fires are cleared away after 30 s (saves work in long matches)

@@ -358,7 +358,7 @@ describe("sight", () => {
     return b.units[0];
   };
   it("marches straight ahead until an enemy is within four times its range", () => {
-    const far = walk(1200, 900); // 1500 away, sight is 1400
+    const far = walk(1400, 1100); // 1781 away, sight is 1680
     expect(far.y).toBe(800);
     expect(far.x).toBeGreaterThan(1000);
     expect(walk(800, 800).y).toBeGreaterThan(810); // 1131 away: turns towards it
@@ -394,7 +394,7 @@ describe("start", () => {
   it("250k and one MG nest each, in the middle, out of each other's reach", () => {
     const b = createMatch(1);
     expect(b.money).toEqual([250_000, 250_000]);
-    expect(b.units.map((u: any) => [u.t, u.team, u.x, u.y])).toEqual([["mg", 0, 2400, RT.h / 2], ["mg", 1, 4800, RT.h / 2]]);
+    expect(b.units.map((u: any) => [u.t, u.team, u.x, u.y])).toEqual([["mg", 0, 2880, RT.h / 2], ["mg", 1, RT.w - 2880, RT.h / 2]]);
     rtAdvance(b, b.tick + 600);
     expect(b.units.every((u: any) => u.hp === u.mh)).toBe(true);
   });

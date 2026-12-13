@@ -27,7 +27,7 @@ export const UNITS = {
   flak: { fuel: 0.6, c: 300000, hp: 360, d: 60, r: 700, s: 30, cd: 0.8, rad: 9, aa: 1, armor: 1, crew: 2 },
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
   mini: { fuel: 0.6, c: 400000, hp: 900, d: 15, r: 750, s: 75, cd: 0.2, spread: 0.07, rad: 12, noAir: 1, armor: 1, crew: 2 },
-  mg: { c: 200000, hp: 750, d: 13, r: 570, s: 0, immobile: 1, cd: 0.2, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
+  mg: { c: 200000, hp: 600, d: 13, r: 570, s: 0, immobile: 1, cd: 0.2, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
   // Anti-tank emplacement: rockets (see pzf below for `rocketShot`, `ap`, `apLight`, `soft`).
   pak: { c: 250000, hp: 675, d: 200, r: 650, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, bld: 1, crew: 2, rocketShot: 1 },
 };
@@ -38,10 +38,10 @@ export const WEAPONS = {
   // AK: cheap and hard hitting, but scatters at long range.
   // Panzerfaust: a slow rocket a little further than a tank gun. `ap` = share against heavy armor, `apLight` against light
   // armor, `soft` against everything without armor. Hits helicopters with full damage, MG nests 50 % harder.
-  ak: { c: 50000, make: 15000, d: 15, r: 350, cd: 0.4, spread: 0.09, s: 65 },
+  ak: { c: 50000, make: 15000, d: 15, r: 420, cd: 0.5, spread: 0.09, s: 65 },
   pzf: { c: 100000, make: 30000, d: 100, r: 650, cd: 5, spread: 0.02, rocketShot: 1, aa: 1 }, // Stinger: aircraft only
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
-  uzi: { c: 5000, make: 1500, d: 4, r: 200, cd: 0.2, spread: 0.13, s: 105, hp: 60, noAir: 1 },
+  uzi: { c: 5000, make: 1500, d: 4, r: 300, cd: 0.2, spread: 0.13, s: 105, hp: 60, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
   gl: { c: 120000, make: 36000, d: 55, r: 600, cd: 3.5, nade: 1, core: 30, blast: 75, edge: 0.6, noAir: 1 },
   // Javelin: fire-and-forget missile every 20 s, against vehicles and emplacements only; a hit destroys the target.
@@ -53,7 +53,7 @@ export const WEAPONS = {
   snp: { c: 110000, make: 33000, d: 150, r: 960, cd: 5.5, spread: 0.004, s: 45, hp: 80, noAir: 1 },
   // Flamethrower: short range, tough carrier. Every 0.1 s `d` damage on the target and `splash` x d on every enemy soldier
   // within `blast` of it. Weak against emplacements (`soft`) and armor (`ap`), cannot reach aircraft.
-  flame: { c: 110000, make: 33000, d: 6, r: 120, cd: 0.1, s: 60, hp: 150, flame: 1, blast: 60, splash: 0.5, noAir: 1 },
+  flame: { c: 110000, make: 33000, d: 6, r: 250, cd: 0.1, s: 60, hp: 150, flame: 1, blast: 60, splash: 0.5, noAir: 1 },
 };
 /** Upgrades that can be ordered for factory weapons; c is added to the production cost of each one. */
 export const MODS = { scope: { c: 5000 }, rapid: { c: 5000 }, ap: { c: 10000 } };

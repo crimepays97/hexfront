@@ -88,7 +88,7 @@ try {
   step("MG-Nest per Karte und Klick hinter die eigene Front gesetzt, in beiden Browsern da");
 
   // one unit of A is put onto the enemy ground: the browser that sees it reports the win, the server takes the first report
-  await a.evaluate(() => { const m = window.hexfront.session.b; const u = m.units.find((x) => x.team === 0 && x.t === "sol"); u.x = 7200 - 100; });
+  await a.evaluate(() => { const m = window.hexfront.session.b; const u = m.units.find((x) => x.team === 0 && x.t === "sol"); u.x = 8640 - 100; });
   await until(a, () => window.hexfront.state.ph === "over", null, 20_000);
   await until(b, () => window.hexfront.state.ph === "over", null, 20_000);
   step("Einheit auf dem Gegnergelaende beendet das Spiel in beiden Browsern");

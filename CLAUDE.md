@@ -16,10 +16,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - **Ticker:** alle 20 s ein Tick. Die Karten der unteren Leiste (`hotbar.js`: Sturmgewehr, Gangster, Stinger, Granatwerfer, Javelin, Flammsoldat, Scharfschütze, Kampfpanzer, Hubschrauber, Flugabwehr, Schnellfeuerpanzer) bestellt man per Klick als **Dauerbestellung** (+1, Preis einmal sofort abgebucht, Rechtsklick −1 mit Rückerstattung). Bei jedem Tick erscheinen die bestellten Einheiten erneut an der Kaserne (am eigenen Ende, an der Stelle des Spawn-Pfeils), der Zähler bleibt stehen, das Spawnen kostet nichts. Der Tick-Countdown steht nur in der Konsole, nicht in der Leiste (die Leiste darf sich nicht sekündlich neu zeichnen, sonst gehen Klicks verloren). Preis einer Karte = Einheit (+ Besatzung zu je 10.000), siehe `rt-cards.js`.
 - **Befestigungen** (Artillerie, MG-Nest, PaK) stehen **auf dem Schlachtfeld**: zweites Menü rechts (`fortbar.js`), Karte anklicken, dann auf die eigene Hälfte klicken; höchstens 5, sofort gesetzt. **Gebäude** sind etwas anderes (stehen in den Hinterhöfen der Basis, Menü „Gebäude“) und werden nie in diesem Menü stehen.
-- **Feld:** 7200 × 1688 (dreimal so lang wie früher, gleiche Breite). Einheiten laufen von selbst zum Gegner und kämpfen unterwegs.
-- **Start:** jede Seite hat ein MG-Nest bei `RT.nestX` (2400 vom eigenen Ende), mittig. Es zählt als normales Nest (höchstens 2 je Art).
+- **Feld:** 8640 × 3376 (`RT.w` × `RT.h`). Einheiten laufen von selbst zum Gegner und kämpfen unterwegs.
+- **Start:** jede Seite hat ein MG-Nest bei `RT.nestX` (2880 vom eigenen Ende), mittig. Es zählt als normales Nest (höchstens 2 je Art).
 - **Abbestellen** gibt nur den halben Preis zurück (`refund` in `rt.js`).
-- Artillerie hat eine Mindestreichweite von 500 (`min` in `sim.js`). Sturmgewehr schießt alle 0,4 s.
+- Artillerie hat eine Mindestreichweite von 500 (`min` in `sim.js`). Sturmgewehr: Reichweite 420, ein Schuss alle 0,5 s. Gangster Reichweite 300, Flammsoldat 250, MG-Nest 600 HP.
 - Javelin: Sturzflug mit `JAV.speed` 1200, beim Einschlag Druckwelle und stärkeres Wackeln als bei allen anderen Waffen (`JSHK` in `game.js`).
 - **Geld:** Start 250.000, danach stetig 1.500/s, +10 % für den, der die Mitte hält (mehr eigene Einheiten auf der Gegnerhälfte als umgekehrt).
 - **Sieg:** die erste **Bodeneinheit** im Zielstreifen des Gegners (`RT.zone`) gewinnt sofort. Lufteinheiten dürfen nicht hinein: sie patrouillieren davor, bis ein Gegner in Reichweite ist. Nach 20 Minuten (`RT.timeLimit`) entscheidet: mehr Einheiten auf der Gegnerhälfte, dann mehr lebende Einheiten. Grund: Mit Dauerbestellung (einmal bezahlt) stehen sich gleich starke Seiten sonst endlos gegenüber (gemessen: 12 von 12 Bot-Spielen ohne Sieger nach 15 Minuten).
@@ -27,7 +27,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Flammsoldat (seit 13.12.2026, `WEAPONS.flame`)
 
-- Karte 120.000, 150 HP, Reichweite 120. Alle 0,1 s 6 Schaden aufs Ziel und 50 % davon auf gegnerische Bodeneinheiten im Umkreis 60. Trifft keine Lufteinheiten.
+- Karte 120.000, 150 HP, Reichweite 250. Alle 0,1 s 6 Schaden aufs Ziel und 50 % davon auf gegnerische Bodeneinheiten im Umkreis 60. Trifft keine Lufteinheiten.
 
 ## Scharfschütze (seit 13.12.2026, `WEAPONS.snp`)
 
@@ -35,10 +35,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Infanterie-Spezialwaffen (seit 13.12.2026, `WEAPONS`)
 
-- Sturmgewehr: 30.000, Reichweite 350, Tempo 65. Stinger (`pzf`): nur Luftziele, alle 5 s. Granatwerfer (`gl`): nur Boden, Reichweite 600, Flächenschaden, 130.000. Javelin (`jav`): nur Fahrzeuge und Stellungen, Reichweite 900, alle 20 s eine Rakete, 1500 Schaden (ein Treffer zerstört jedes Ziel, das sie anvisieren kann), 200.000.
+- Sturmgewehr: 30.000, Reichweite 420, Tempo 65. Stinger (`pzf`): nur Luftziele, alle 5 s. Granatwerfer (`gl`): nur Boden, Reichweite 600, Flächenschaden, 130.000. Javelin (`jav`): nur Fahrzeuge und Stellungen, Reichweite 900, alle 20 s eine Rakete, 1500 Schaden (ein Treffer zerstört jedes Ziel, das sie anvisieren kann), 200.000.
 - Reichweiten: Artillerie 1250 (alle 5,33 s), Hubschrauber 650, Flugabwehr 700, Schnellfeuerpanzer 750 (15 Schaden alle 0,2 s).
 
-- Gangster (`uzi`): 15.000, 60 HP, 4 Schaden alle 0,2 s, Reichweite 200, Tempo 105, nur Boden.
+- Gangster (`uzi`): 15.000, 60 HP, 4 Schaden alle 0,2 s, Reichweite 300, Tempo 105, nur Boden.
 
 ## Ein Schadenssystem (seit 13.12.2026)
 
