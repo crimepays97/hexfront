@@ -23,6 +23,7 @@ const fmt = (v, lang) => (Math.round(v * 100) / 100).toLocaleString(lang === 'de
 
 /** Inner HTML of the pop; '' for an unknown card. */
 export function cardTip(key, lang) {
+  if (key === 'strike') return `<div class="ct-name">${esc(cardName(key, lang === 'de' ? 'de' : 'en'))}</div><div class="ct-note">${lang === 'de' ? '12 Bomben auf das angeklickte Gebiet. Verheerend gegen Ungepanzertes.' : '12 bombs on the clicked area. Devastating against anything unarmored.'}</div>`;
   const s = cardStats(key);
   if (!s) return '';
   const t = T[lang === 'de' ? 'de' : 'en'], l = lang === 'de' ? 'de' : 'en';
