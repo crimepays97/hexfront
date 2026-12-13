@@ -99,7 +99,7 @@ if(!botDue(b)||botPeriod(b)===BOTP)return;BOTP=botPeriod(b);for(const a of botPl
 
 // ---------- bars (unit bar, emplacement bar) ----------
 const mkBar=id=>{let e=$(id);if(!e){e=document.createElement('div');e.id=id;($('hud')||document.body).appendChild(e)}return e};
-const HB=mkBar('hotbar'),FB=mkBar('fortbar');
+const BARS=mkBar('bars'),HB=mkBar('hotbar'),FB=mkBar('fortbar');BARS.append(HB,FB); // one group at the bottom centre: unit bar, emplacement bar right next to it
 const hctx=()=>{const v=view(),b=B();return{lang:LANG,money:v.money,queue:v.q,live:live(),tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs}};
 const fctx=()=>{const b=B();return{lang:LANG,money:view().money,live:live(),forts:forts(),maxForts:RT.maxForts,placing:PLACING,oil:b?b.oil[ME]:0,oilLv:b?b.oilLv[ME]:0,chip:!!b&&b.chip[ME],demand:b?oilDemand(b,ME):0}};
 // window of a built building (upgrade, sell oil)

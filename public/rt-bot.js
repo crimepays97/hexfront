@@ -25,7 +25,8 @@ export function botPlan(b, team, rnd) {
   if (b.oil[team] > 500) out.push({ type: "sell", n: Math.floor(b.oil[team]) - 300 });
   out.push({ type: "spawn", y: Math.round(200 + rnd() * (RT.h - 400)) });
   // only as many machines as the oil lasts for: production plus the storage spread over a minute
-  let fuel = oilRate(b, team) + b.oil[team] / 60 - oilDemand(b, team);
+  // standing orders spawn again at every tick, so what is already ordered counts as demand too
+  let fuel = oilRate(b, team) + b.oil[team] / 60 - oilDemand(b, team) - Object.entries(b.queue[team]).reduce((a, [k, n]) => a + (UNITS[k]?.fuel ?? 0) * n, 0);
   const count = {};
   for (let guard = 0; guard < 60; guard++) {
     const affordable = WEIGHTS.filter(([k]) => cardPrice(k) <= budget && (UNITS[k]?.fuel ?? 0) <= Math.max(0, fuel));

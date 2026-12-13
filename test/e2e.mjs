@@ -68,7 +68,7 @@ try {
   const field = (p) => p.evaluate(() => { const s = window.hexfront.session.b; return { tick: s.tick, n: s.units.filter((u) => u.team === 0).length, q: s.queue[0] }; });
   const fa = await field(a), fb = await field(b);
   assert.equal(fa.n, fb.n);
-  assert.equal(fa.q.ak, 0);
+  assert.equal(fa.q.ak, 1); // the order stands
   assert.equal(await a.evaluate(() => window.hexfront.session.resyncs), 0);
   step("Tick: bestellte Einheiten stehen an der Kaserne (" + fa.n + " eigene Einheiten), Zaehler zurueckgesetzt, gleiche Lage in beiden, keine Neu-Synchronisation");
 

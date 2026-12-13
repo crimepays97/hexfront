@@ -44,16 +44,15 @@ describe("hotbar", () => {
     for (const lang of ["de", "en"]) {
       const h = hotbar(ctx({ lang, L: TEXT[lang as "de"] }));
       for (const k of UNIT_CARDS) { expect(h).toContain(`data-card="${k}"`); expect(h).toContain(cardName(k, lang)); }
-      expect(h).toContain(lang === "de" ? "Nächster Tick" : "Next tick");
     }
     expect(hotbar(ctx())).toContain("530.000");
   });
-  it("shows the counter only above 0 and the tick bar", () => {
+  it("shows the counter only above 0 and no timer (the timer lives in the console)", () => {
     const h = hotbar(ctx({ queue: { ak: 3 }, tickIn: 5, tickSecs: 20 }));
     expect(h).toContain('<b class="hb-count">3</b>');
     expect(h.match(/hb-count/g)?.length).toBe(1);
-    expect(h).toContain("width:75%");
-    expect(h).toContain("5 s");
+    expect(h).not.toContain("hb-tick");
+    expect(h).toBe(hotbar(ctx({ queue: { ak: 3 }, tickIn: 17, tickSecs: 20 }))); // the bar does not change every second
   });
   it("left +1, right -1, 0 and unaffordable and not live give null", () => {
     expect(hotbarClick(ctx(), el("ak"), false)).toEqual({ type: "queue", key: "ak", d: 1 });

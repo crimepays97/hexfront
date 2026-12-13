@@ -1,11 +1,9 @@
 /* fortbar.css - zweites Menue (Befestigungen) rechts neben der Einheitenleiste. Karten-Optik und Variablen aus hotbar.css (.hb-*).
    Container #fortbar: position fixed unten rechts; --hb-fort-w (Breite, Standard 256 px) reserviert #hotbar links daneben.
    Unter 820 px Fensterbreite stapelt sich die Fortbar unter die Hotbar (volle Breite, Karten als Zeile: Icon, Name, Preis). */
-#fortbar{right:8px;width:var(--hb-fort-w,470px)}
 #fortbar .hb-card{max-width:none}
 .hb-sep{flex:none;width:1px;margin:0 2px;background:var(--k-line)}
 @media (max-width:820px){
-  #fortbar{left:8px;right:8px;width:auto}
   #fortbar .hb-card{flex-direction:row;justify-content:flex-start;gap:6px;height:36px;padding:2px 6px}
   #fortbar .hb-name{flex:1;width:auto;height:auto;justify-content:flex-start;text-align:left}
   #fortbar .hb-price{width:auto;flex:none}

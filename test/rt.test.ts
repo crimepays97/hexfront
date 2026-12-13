@@ -26,7 +26,7 @@ describe("real-time match: orders, tick, money (E1)", () => {
     run(b, 19);
     expect(mine(b, 0).length).toBe(0);
   });
-  it("at the 20 s tick the queue spawns at the own barracks, the counter starts again at 0 and the spawn costs nothing", () => {
+  it("at the 20 s tick the queue spawns at the own barracks, the order stands (counter stays, same units every tick) and the spawn costs nothing", () => {
     const b = createRt(2);
     rtDo(b, 0, { type: "queue", key: "ak", d: 1 });
     rtDo(b, 0, { type: "queue", key: "ak", d: 1 });
@@ -35,13 +35,19 @@ describe("real-time match: orders, tick, money (E1)", () => {
     run(b, 20.05);
     expect(mine(b, 0).filter((u: any) => u.t === "sol").length).toBe(2);
     expect(mine(b, 1).filter((u: any) => u.t === "kol").length).toBe(1);
-    expect(b.queue[0].ak).toBe(0);
+    expect(b.queue[0].ak).toBe(2);
     // money only grew by income during the 20 s
     expect(b.money[0] - m[0]).toBeGreaterThan(RT.income * 19);
     expect(b.money[0] - m[0]).toBeLessThan(RT.income * 1.11 * 21);
     const u = mine(b, 0)[0];
     expect(u.x).toBeLessThan(RT.inset + 200);
     expect(u.w).toBe("ak");
+    // the next tick brings the same units again, money still only grows by income
+    const m2 = b.money[0];
+    run(b, 20);
+    expect(mine(b, 0).filter((x: any) => x.t === "sol" && x.w === "ak").length + (b.units.filter((x: any) => x.team === 0 && x.dead).length)).toBeGreaterThanOrEqual(4);
+    expect(b.queue[0].ak).toBe(2);
+    expect(b.money[0] - m2).toBeGreaterThan(RT.income * 19);
   });
   it("without enough money a click is refused", () => {
     const b = createRt(3);
