@@ -210,7 +210,7 @@ describe("oil and the yard", () => {
     give(b, 0, "ak");
     give(b, 1, "ak");
     run(b, 20);
-    expect(Math.abs(mine(b, 0)[0].y - 274)).toBeLessThan(5);
+    expect(Math.abs(mine(b, 0)[0].y - (400 - 3 * 84))).toBeLessThan(5);
     expect(b.spawnY[1]).toBe(RT.h - 140);
   });
 });

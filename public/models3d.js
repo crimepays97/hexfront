@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { UNITS, H, Q, ART_EL } from './sim.js';
 import { RT, YARD } from './rt.js';
+import { buildTank, buildAmx } from './model-tank.js';
+import { buildApache } from './model-heli.js';
 const W = RT.w; // the real-time field is three times as long as the old one (sim.js W)
 import { current, teamShades } from './colors.js';
 
@@ -105,15 +107,10 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     box(0, 0, 4, 4, 0, 7, G); box(2, 0, 3, r * 1.7, 5, 7, D);
     for (const s of [-1, 1]) { box(4, s * 4, 22, 3.4, 9, 3.4, T); box(16, s * 4, 5, 4.6, 8.4, 4.6, '#39401f'); box(-8, s * 4, 2, 4, 8.6, 4, M); }
     box(-9, 8, 5, 4, 0, 5, D); box(-9, -8, 5, 4, 0, 5, D);
-  } else if (k === 'mini') { // wheeled hull with a rotary gun
-    for (const s of [-1, 1]) for (const a of [-1, 0, 1]) box(a * (r * 0.75), s * (r - 2), 7, 4, 0, 6, TK);
-    box(0, 0, 2 * r + 4, 2 * r - 8, 3, 5, D); box(r * 0.55, 0, r * 0.7, r * 1.2, 8, 3, T);
-    box(-r * 0.25, 0, r, r * 0.9, 8, 5, T);
-    for (const [y, z] of [[-1.6, 10], [1.6, 10], [0, 12]]) box(r * 0.25 + (r + 6) / 2, y, r + 6, 1.1, z, 1.1, M);
-    box(-r * 0.25, 0, 4, 6, 13, 3, G);
+  } else if (k === 'mini') {
+    Object.assign(dyn, buildAmx({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'kol') {
-    box(0, -(r - 3), 2 * r + 8, 6, 0, 5, TK); box(0, r - 3, 2 * r + 8, 6, 0, 5, TK); box(0, 0, 2 * r + 6, 2 * r - 8, 2, 5, D);
-    box(-1, 0, r * 1.3, r, 7, 4.5, T); box(r * 0.65 + (r + 12) / 2, 0, r + 12, 3, 8.5, 2.6, M); box(-r * 0.3, -r * 0.25, 3, 3, 11.5, 1.5, G);
+    Object.assign(dyn, buildTank({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'mor') {
     box(0, 0, 2 * r + 22, 2 * r + 22, 0, 2, '#7d776a'); box(0, 0, 2 * r + 4, 2 * r + 4, 2, 3, '#8d8a7c');
     for (let i = 0; i < 14; i++) { const an = (i * Math.PI) / 7; box(Math.cos(an) * (r + 8), Math.sin(an) * (r + 8), 5, 7.5, 2, 5.5, i % 2 ? '#a39373' : '#958668', an); }
@@ -131,18 +128,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     kb.box(b0 + Lb * ec, 0, 5, 6, 8 + Lb * es - 2, 4, '#0a0a0a');
     Object.assign(dyn, { tg, bg, ec, es });
   } else if (k === 'dro') {
-    const Z = 26;
-    box(-(r + 12), 0, 16, 2.8, Z + 3, 2.6, D); box(-(r + 19), 0, 2, 1.6, Z + 3, 7, D); box(0, 0, 5, 2 * r + 10, Z + 1, 2, M);
-    box(0, 0, 2 * r + 10, r * 1.2, Z, 7, T); box(r * 0.7, 0, r * 0.8, r * 0.9, Z + 1, 5, '#1c2a34'); box(0, 0, 2, 2, Z + 7, 3, M);
-    const R = r + 15, rg = new THREE.Group();
-    rg.position.y = (Z + 10) * S;
-    g.add(rg);
-    const kr = kit(rg, ghost, false, C);
-    for (let j = 0; j < 2; j++) { const b = kr.box(0, 0, 2 * R, 1.4, 0, 0.4, '#0a0a0a', (j * Math.PI) / 2); b.castShadow = false; }
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.MeshBasicMaterial({ color: '#141414', transparent: true, opacity: ghost ? 0.06 : 0.12, depthWrite: false, side: THREE.DoubleSide }));
-    disc.rotation.x = -Math.PI / 2; disc.scale.setScalar(R * S);
-    rg.add(disc);
-    dyn.rg = rg;
+    Object.assign(dyn, buildApache({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else { // flak
     box(0, -(r - 3), 2 * r + 6, 5, 0, 4, TK); box(0, r - 3, 2 * r + 6, 5, 0, 4, TK); box(0, 0, 2 * r + 4, 2 * r - 8, 2, 4, D);
     box(-r * 0.2, 0, r * 0.9, r * 1.1, 6, 4, T); box(r * 0.5 + (r + 10) / 2, -3, r + 10, 2, 8, 2, M); box(r * 0.5 + (r + 10) / 2, 3, r + 10, 2, 8, 2, M);
@@ -175,6 +161,7 @@ export function poseUnit(m, u, t) {
     d.bg.position.set(-rc * d.ec * S, -rc * d.es * S, 0);
   }
   if (d.rg) d.rg.rotation.y = -t / 35;
+  if (d.tr) d.tr.rotation.z = t / 25;
   if (d.radar) d.radar.rotation.y = -t / 400;
 }
 
@@ -204,7 +191,7 @@ export function buildBases(ME, oil = [0, 0], chip = [false, false], lab = [false
       root.add(g);
       fn(kit(g, false), g);
     };
-    for (let j = -13; j <= 13; j++) { if (!j) continue; add(16, j * 52, (k) => { k.box(0, 0, 14, 40, 0, 7, SAND); k.box(0, 0, 12, 38, 7, 2, SD); }); }
+    for (let j = -Math.floor((H / 2 - 168) / 52); j <= Math.floor((H / 2 - 168) / 52); j++) { if (!j) continue; add(16, j * 52, (k) => { k.box(0, 0, 14, 40, 0, 7, SAND); k.box(0, 0, 12, 38, 7, 2, SD); }); }
     // A module: a platform with a corridor to the base line; the building stands on it. Sizes in kit units.
     const dock = (name, build) => {
       const m = MODULES[name], w = m.w / Q, d = m.d / Q, h = m.h / Q;

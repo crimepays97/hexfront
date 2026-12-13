@@ -206,8 +206,8 @@ function spawnQueue(b, team, ev) {
       const row = Math.floor(j / RT.rowSize);
       const col = j % RT.rowSize;
       const fwd = team === 0 ? 1 : -1;
-      const x = (team === 0 ? RT.inset : RT.w - RT.inset) - fwd * row * 40;
-      const y = b.spawnY[team] + (col - (RT.rowSize - 1) / 2) * 42;
+      const x = (team === 0 ? RT.inset : RT.w - RT.inset) - fwd * row * 80;
+      const y = b.spawnY[team] + (col - (RT.rowSize - 1) / 2) * 84;
       const u = simUnit(b, { id: b.nid++, ...spawnOf(key), team, x, y }, b.rng() * 0.5);
       b.units.push(u);
       ev.push({ k: "spawn", u });
