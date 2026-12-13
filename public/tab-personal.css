@@ -31,3 +31,7 @@
 .pers .p-row{grid-template-columns:minmax(0,1fr);gap:1px 0}
 .pers .p-sec{display:block;font-size:13px;line-height:16px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--t-dim,hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31%));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pers .p-row+.p-row{border-top:1px solid hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31% / .35);padding-top:3px}
+
+/* menu repair K4: selling sits at the right (it wraps to its own line only when the place chips leave no room) with the word in front, away from the place chips */
+.pers .p-sellrow{flex:0 0 auto;margin-left:auto;display:flex;align-items:center;gap:4px}
+.pers .p-sellL{color:var(--k-dim,hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 54%));font-size:13px;margin-right:2px}

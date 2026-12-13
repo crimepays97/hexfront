@@ -252,6 +252,8 @@ describe("personal tab (M4, M5)", () => {
     expect(empty).toContain("leer – Waffen oben kaufen");
     expect(empty).not.toContain('"type":"armAll"');
     expect(basis).toContain("+10.000"); // sell shows the proceeds as text
+    expect(basis).toContain("verkaufen:"); // K4: the sell buttons carry the word
+    expect(basis).not.toMatch(/p-static/); // K4: no recruit counter chip in the yard row
   });
   it("R2: LAGER chip counts free recruits: blocked with 'n Rekruten fehlen', else n = min(qty, stock)", async () => {
     const { personalTab } = await import("../public/tab-personal.js");
