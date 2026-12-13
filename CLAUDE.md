@@ -23,7 +23,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Flammsoldat (seit 13.12.2026, `WEAPONS.flame`)
 
-- Karte 120.000, 200 HP, Reichweite 120. Alle 0,1 s 6 Schaden aufs Ziel und 50 % davon auf gegnerische Soldaten im Umkreis 60. Schwach gegen Panzerung (15 %) und Stellungen (40 %), trifft keine Lufteinheiten.
+- Karte 120.000, 150 HP, Reichweite 120. Alle 0,1 s 6 Schaden aufs Ziel und 50 % davon auf gegnerische Soldaten im Umkreis 60. Schwach gegen Panzerung (15 %) und Stellungen (40 %), trifft keine Lufteinheiten.
 
 ## Scharfschütze (seit 13.12.2026, `WEAPONS.snp`)
 
