@@ -61,8 +61,19 @@ export function collector(S, ox = 0) {
       add(g, col);
     },
     flush(parent, mat) {
+      // one mesh for all colours: every vertex carries its colour (one draw call per rigid part instead of one per colour)
+      const all = [], c = new THREE.Color();
       for (const [col, gs] of by) {
-        const m = new THREE.Mesh(mergeGeometries(gs, false), mat(col));
+        c.set(col);
+        for (const g of gs) {
+          const n = g.attributes.position.count, a = new Float32Array(n * 3);
+          for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+          g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+          all.push(g);
+        }
+      }
+      if (all.length) {
+        const m = new THREE.Mesh(mergeGeometries(all, false), mat('vc'));
         m.castShadow = m.receiveShadow = true;
         parent.add(m);
       }
