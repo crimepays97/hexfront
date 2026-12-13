@@ -28,6 +28,11 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Bot** läuft im Browser des Menschen (`public/rt-bot.js`) und bestellt über dieselben Aktionen (`as`: Bot-Sitz). Client: `game.js` (Verdrahtung, Kamera, Ton), `render3d.js` (Hologramm-Feld), `console.js` (Geld, Einnahmen/s, Tick-Leiste), Tablet nur für Namensabfrage, Lobby, Zuschauer, Ende.
 - **Totes Erbe der Runden-Version** (nur noch von alten Tests genutzt, Bene entscheidet über Löschen): `src/game/rules.ts`, `src/game/stats.ts`, `src/bot*.ts`, `public/placing.js`, `public/stats.js`, `public/instruments.js`.
 
+## Zielwahl im Kampf (seit 13.12.2026)
+
+- Jede Einheit greift den nächsten Gegner an und bleibt an dem ersten, der in Reichweite kommt, bis er ausgeschaltet ist (`target` in `sim.js`). Keine automatische Konter-Wahl, das ist Absicht: Der Spieler soll gut aufstellen. Läuft das Ziel aus der Reichweite, wechselt sie nur, wenn ein anderer Gegner in Reichweite ist.
+- Panzerfaust und Panzerabwehr treffen Hubschrauber. Panzerfaust +50 % gegen MG-Nest (`vsMg`), Kampfpanzer +50 % gegen Stellungen (`vsBld`).
+
 ## Regeln für die Oberfläche
 
 - Sprachen: nur Deutsch und Englisch. Kein Chinesisch, keine Sprachen auf Vorrat.

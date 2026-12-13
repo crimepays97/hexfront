@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyAction, baseDamage, createGame, manpower, MAX_STRUCTURES, stakes, START_HP, startIfFull, type Action, type Game, type Team } from "../src/game/rules";
-import { CLEANUP_SECONDS, createBattle, MAX_SECONDS, outcome, runBattle, type SimInput } from "../public/sim.js";
+import { CLEANUP_SECONDS, createBattle, MAX_SECONDS, outcome, runBattle, stepBattle, type SimInput } from "../public/sim.js";
 
 const one = { sol: 1, kol: 1, mor: 1, dro: 1, flak: 1, mg: 1, mini: 1, pak: 1 };
 const lv = [one, one];
@@ -85,5 +85,48 @@ describe("rules: stakes and timeouts", () => {
     // two nests left = 4 manpower; after a timeout only half of it counts
     expect(g.last?.mp).toBe(2);
     expect(g.hp).toEqual([START_HP, START_HP - baseDamage(1, 2)]);
+  });
+});
+
+describe("battle: targeting and weapon bonuses", () => {
+  const pzf = (id: number, x: number, y: number): SimInput => ({ id, t: "sol", w: "pzf", team: 0, x, y });
+  const run = (b: ReturnType<typeof createBattle>, secs: number) => {
+    for (let i = 0; i < secs * 60; i++) stepBattle(b, []);
+    return b;
+  };
+  const hpOf = (b: ReturnType<typeof createBattle>, id: number) => b.units.find((u) => u.id === id)!.hp;
+
+  it("keeps shooting the first enemy in range until it is gone, even if another comes closer", () => {
+    // the Panzerfaust man has a rifleman in range and a tank further away: he fires at the rifleman
+    const b = createBattle([[pzf(1, 700, 800)], [{ id: 2, t: "sol", w: "ak", team: 1, x: 1250, y: 800 }, { id: 3, t: "kol", team: 1, x: 1330, y: 900 }]], lv, 1);
+    stepBattle(b, []);
+    const me = b.units[0] as unknown as { tg: { id: number } };
+    expect(me.tg.id).toBe(2);
+    b.units[2].x = 800; // the tank is now much closer
+    b.units[2].y = 800;
+    stepBattle(b, []);
+    expect(me.tg.id).toBe(2);
+    b.units[1].dead = true;
+    stepBattle(b, []);
+    expect(me.tg.id).toBe(3);
+  });
+
+  it("lets Panzerfaust and anti-tank emplacement hit helicopters", () => {
+    for (const shooter of [pzf(1, 700, 800), { id: 1, t: "pak", team: 0, x: 700, y: 800 }]) {
+      const b = run(createBattle([[shooter], [{ id: 2, t: "dro", team: 1, x: 1200, y: 800 }]], lv, 1), 2);
+      expect(hpOf(b, 2)).toBeLessThan(280 - 90);
+    }
+  });
+
+  it("gives the Panzerfaust 50 % more damage against MG nests and the tank against emplacements", () => {
+    const first = (shooter: SimInput, t: string, x: number) => {
+      const b = createBattle([[shooter], [{ id: 2, t, team: 1, x, y: 800 }]], lv, 1);
+      const full = hpOf(b, 2);
+      for (let i = 0; i < 600 && hpOf(b, 2) === full; i++) stepBattle(b, []);
+      return full - hpOf(b, 2);
+    };
+    expect(first(pzf(1, 700, 800), "mg", 1100)).toBeCloseTo(30); // 100 x 0.2 (unarmored) x 1.5
+    expect(first({ id: 1, t: "kol", team: 0, x: 700, y: 800 }, "pak", 1100)).toBeCloseTo(90); // 60 x 1.5
+    expect(first({ id: 1, t: "kol", team: 0, x: 700, y: 800 }, "flak", 1100)).toBeCloseTo(60);
   });
 });
