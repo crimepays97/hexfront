@@ -7,6 +7,15 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const GREY = '#9aa1a6', LIGHT = '#cfd4d3', DARK = '#2a2e30', BLACK = '#17191a', ROLL = '#3b4144', HUB = '#6d767b', GOLD = '#d9b13a', LAMP = '#e8e1c0';
 
+/** A group that turns about a pivot: geometry is given in field coordinates and moves with it. rel = the pivot relative to the parent's pivot. */
+export function pivotGroup(parent, pivot, rel, S) {
+  const G = new THREE.Group(), I = new THREE.Group();
+  G.position.set(rel[0] * S, rel[2] * S, rel[1] * S);
+  I.position.set(-pivot[0] * S, -pivot[2] * S, -pivot[1] * S);
+  G.add(I); parent.add(G);
+  return { G, I };
+}
+
 /** Collects geometry per colour; flush() merges it into one mesh per colour. */
 export function collector(S, ox = 0) {
   const by = new Map();
@@ -154,6 +163,7 @@ export function buildTank({ g, mat, S, sh }) {
 /** The rapid-fire tank, modelled on the French AMX-10 RC: wheeled hull (three big wheels a side), sloped nose, low turret with a long gun. */
 export function buildAmx({ g, mat, S, sh }) {
   const pal = [sh.C, sh.T, sh.D];
+  const wheels = [];
   const h = collector(S);
   h.prism([[-17, 4.6], [-17, 10], [5, 10.6], [13.5, 8.8], [17.8, 6.4], [17.8, 4.6]], -9.6, 9.6, GREY); // hull body with the sloped nose
   h.prism([[13.5, 8.8], [17.8, 6.4], [17.8, 5.6], [14.2, 7.8]], -9.6, 9.6, LIGHT);
@@ -167,9 +177,12 @@ export function buildAmx({ g, mat, S, sh }) {
     camo(h, 61 + (s > 0 ? 17 : 0), pal, 'side', -17, 13, 5, 10, 0, s * 9.7);
     h.box(0, s * 10.6, 30, 2.4, 3.2, 1.0, ROLL); // side sill carrying the wheels
     for (const x of [-11, 0, 11]) {
-      h.wheel(x, 4.2, 4.2, s < 0 ? -13.2 : 9.8, s < 0 ? -9.8 : 13.2, BLACK); // tyre
-      h.wheel(x, 4.2, 2.9, s < 0 ? -13.5 : 13.2, s < 0 ? -13.2 : 13.5, DARK); // tread ring
-      h.wheel(x, 4.2, 1.4, s < 0 ? -13.8 : 13.5, s < 0 ? -13.5 : 13.8, HUB); // hub
+      const w = pivotGroup(g, [x, 0, 4.2], [x, 0, 4.2], S), wc = collector(S); // each wheel turns on its axle
+      wc.wheel(x, 4.2, 4.2, s < 0 ? -13.2 : 9.8, s < 0 ? -9.8 : 13.2, BLACK); // tyre
+      wc.wheel(x, 4.2, 2.9, s < 0 ? -13.5 : 13.2, s < 0 ? -13.2 : 13.5, DARK); // tread ring
+      wc.wheel(x, 4.2, 1.4, s < 0 ? -13.8 : 13.5, s < 0 ? -13.5 : 13.8, HUB); // hub
+      wc.box(x, s * 13.9, 5.4, 0.35, 4.0, 0.5, GREY); wc.box(x, s * 13.9, 0.5, 0.35, 1.5, 5.4, GREY); // spokes (they show the turning)
+      wc.flush(w.I, mat); wheels.push(w.G);
       h.box(x, s * 11.4, 8.6, 3.4, 8.55, 0.5, GREY); // mudguard over the wheel
     }
   }
@@ -201,5 +214,5 @@ export function buildAmx({ g, mat, S, sh }) {
   gn.tube(25, 26.8, 0, 12.8, 0.8, BLACK); // muzzle
   gn.tube(10, 21, 1.7, 12.4, 0.3, BLACK); // coaxial machine gun
   gn.flush(bg, mat);
-  return { tg, bg, ec: 1, es: 0 };
+  return { tg, bg, ec: 1, es: 0, wheels };
 }

@@ -7,7 +7,7 @@ import { UNITS, H, Q, ART_EL } from './sim.js';
 import { RT, YARD } from './rt.js';
 import { buildTank, buildAmx } from './model-tank.js';
 import { buildApache } from './model-heli.js';
-import { buildSoldier } from './model-soldier.js';
+import { buildSoldier, poseSoldier } from './model-soldier.js';
 const W = RT.w; // the real-time field is three times as long as the old one (sim.js W)
 import { current, teamShades } from './colors.js';
 
@@ -89,7 +89,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   const T = sh.T, D = sh.D, G = '#2a2822', M = '#161616', TK = '#2b2a26';
   const dyn = {};
   if (k === 'sol') {
-    buildSoldier({ g, mat: (col) => mat(col, ghost), S, sh, armed, weapon });
+    Object.assign(dyn, buildSoldier({ g, mat: (col) => mat(col, ghost), S, sh, armed, weapon }));
   } else if (k === 'mg') { // sandbag ring with a machine gun on a tripod
     for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; if (i !== 0) box(Math.cos(an) * r, Math.sin(an) * r, 5, 7, 0, 6, i % 2 ? '#a39373' : '#958668', an); }
     box(0, 0, 3, 3, 0, 8, G); box(3, 0, 8, 3.5, 8, 3, M); box(12, 0, 12, 1.5, 9, 1.5, M); box(1, 5, 4, 4, 7, 3, G);
@@ -152,6 +152,15 @@ export function poseUnit(m, u, t) {
     const rc = (u.rc || 0) * 3;
     d.bg.position.set(-rc * d.ec * S, -rc * d.es * S, 0);
   }
+  const mv = m.mv || 0, dist = m.dist || 0, gp = m.group, sc = gp.scale.x, mk = Math.min(1, mv / 8);
+  if (d.legs) poseSoldier(d, mv, dist, u.rc || 0, t); // walking soldier
+  if (d.wheels) for (const w of d.wheels) w.rotation.z = -dist / 4.2; // wheels roll with the ground
+  if ((u.t === 'kol' || u.t === 'mini') && mk > 0) { // tracked and wheeled vehicles: suspension bob, pitch and roll while driving
+    const p = dist * 0.32;
+    gp.position.y += mk * 0.35 * Math.abs(Math.sin(p * 1.3)) * S * sc;
+    gp.rotation.z += mk * 0.018 * Math.sin(p); gp.rotation.x += mk * 0.012 * Math.sin(p * 1.7);
+  }
+  if (u.t === 'dro') { gp.rotation.z -= Math.min(0.22, mv / 110 * 0.22); gp.position.y += Math.sin(t / 520) * 0.5 * S * sc; } // nose down when flying, hovering bob
   if (d.rg) d.rg.rotation.y = -t / 35;
   if (d.tr) d.tr.rotation.z = t / 25;
   if (d.radar) d.radar.rotation.y = -t / 400;

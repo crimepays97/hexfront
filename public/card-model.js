@@ -25,13 +25,14 @@ export function createCardModel() {
   const dl = new THREE.DirectionalLight('#ffffff', 2); dl.position.set(-3, 6, 4); sc.add(dl);
   const cam = new THREE.PerspectiveCamera(30, W / H, 0.01, 50);
   const cache = new Map();
-  let cur = null, raf = 0, t0 = 0, dist = 1, look = new THREE.Vector3();
+  let cur = null, curMoves = false, raf = 0, t0 = 0, dist = 1, look = new THREE.Vector3();
 
   const draw = (now) => {
     if (!cur) { raf = 0; return; }
     const a = ((now - t0) / 1000) * 0.7 + 0.6, e = 0.38;
     cam.position.set(look.x + Math.cos(a) * Math.cos(e) * dist, look.y + Math.sin(e) * dist, look.z + Math.sin(a) * Math.cos(e) * dist);
     cam.lookAt(look);
+    if (curMoves) { cur.mv = 30; cur.dist = ((now - t0) / 1000) * 30; } // the model walks on the spot
     poseUnit(cur, { ang: 0, ta: 0, rc: 0 }, now);
     r.render(sc, cam);
     raf = requestAnimationFrame(draw);
@@ -46,6 +47,7 @@ export function createCardModel() {
       cur = cache.get(key);
       if (!cur) { cur = buildUnit(m.k, false, false, true, m.w); cache.set(key, cur); }
       sc.add(cur.group);
+      curMoves = !!(UNITS[m.k] && UNITS[m.k].s > 0);
       const box = new THREE.Box3().setFromObject(cur.group), size = box.getSize(new THREE.Vector3());
       box.getCenter(look);
       dist = (size.length() / 2) * 0.78 / Math.sin((cam.fov * Math.PI) / 360);

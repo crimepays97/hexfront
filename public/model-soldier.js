@@ -3,7 +3,7 @@
 // his hands. Soldiers look the same; only the weapon differs. Units are field units: x forward, y sideways, z height (feet at 0).
 // Everything is merged per colour (a few draw calls per soldier).
 import * as THREE from 'three';
-import { collector } from './model-tank.js';
+import { collector, pivotGroup } from './model-tank.js';
 
 const BLACK = '#17191a', DARK = '#2a2e30', STEEL = '#4a5257', OLIVE = '#4a5238', TAN = '#8a7a58', SKIN = '#c9a07e', GLASS = '#1d3a46', ORANGE = '#ff9b3d', RED = '#d32f2f';
 const HAND_R = [3.6, 2.4, 6.7], HAND_L = [8, 0.6, 6.7]; // where the hands hold a normal rifle (x, y, z)
@@ -29,19 +29,42 @@ function torso(c, u, v, h) {
   c.box(-1.2, 0.5, 0.7, 3.6, 12.2, 1.1, DARK); // helmet rear
 }
 
-/** Legs in a fighting stance: front leg bent forward, back leg back and out. Feet on the ground (z = 0). */
-function legs(c, u) {
-  const L = [
-    { hip: [0.4, -1.7, 6.9], knee: [1.9, -2.2, 3.8], ank: [2.5, -2.3, 1.0], foot: [3.4, -2.3] }, // front (left) leg
-    { hip: [-0.3, 1.7, 6.9], knee: [0.2, 2.5, 3.8], ank: [-1.5, 2.9, 1.0], foot: [-0.7, 3.1] }, // back (right) leg
-  ];
-  for (const l of L) {
-    c.limb(l.hip, l.knee, 2.4, u); // thigh
-    c.limb(l.knee, l.ank, 2.1, u); // shin
-    c.box(l.knee[0] + 0.7, l.knee[1], 1.3, 2.1, l.knee[2] - 0.9, 1.8, DARK); // knee pad
-    c.box(l.foot[0], l.foot[1], 4, 2.2, 0, 1.5, BLACK); // boot
-    c.box(l.foot[0] - 1.8, l.foot[1], 1.2, 2.2, 0.2, 2, BLACK); // boot shaft
+/** Legs as hinged groups (hip, knee, ankle) hanging straight down; poseSoldier() bends them: fighting stance at rest, a gait when moving. */
+function legRig(g, mat, S, u) {
+  const out = [];
+  for (const side of [-1, 1]) { // -1 = left (front) leg, 1 = right (back) leg
+    const y = side * 1.8, hip = [0, y, 6.9], knee = [0, y, 3.8], ank = [0, y, 1.0];
+    const h = pivotGroup(g, hip, hip, S), c1 = collector(S);
+    c1.limb(hip, knee, 2.4, u); // thigh
+    c1.flush(h.I, mat);
+    const k = pivotGroup(h.G, knee, [0, 0, knee[2] - hip[2]], S), c2 = collector(S);
+    c2.limb(knee, ank, 2.1, u); // shin
+    c2.box(0.7, y, 1.3, 2.1, 2.9, 1.8, DARK); // knee pad
+    c2.flush(k.I, mat);
+    const f = pivotGroup(k.G, ank, [0, 0, ank[2] - knee[2]], S), c3 = collector(S);
+    c3.box(0.9, y, 4, 2.2, 0, 1.5, BLACK); // boot
+    c3.box(-0.9, y, 1.2, 2.2, 0.2, 2, BLACK); // boot shaft
+    c3.flush(f.I, mat);
+    out.push({ side, hip: h.G, knee: k.G, foot: f.G });
   }
+  return out;
+}
+
+const STANCE = { '-1': { hip: 0.45, knee: -0.24 }, '1': { hip: 0.16, knee: -0.7 } }; // joint angles at rest (hip forward +, knee bends back -)
+const CYCLE = 0.4; // gait phase (radians) per field unit walked: the feet keep up with the ground
+
+/** Poses a soldier from how fast and how far he has moved (mv = speed in field units/s, dist = walked distance), rc = weapon recoil. */
+export function poseSoldier(d, mv, dist, rc, t) {
+  const k = Math.min(1, mv / 14), ph = dist * CYCLE; // k: 0 = standing, 1 = walking or running
+  for (const l of d.legs) {
+    const st = STANCE[l.side], p = ph + (l.side < 0 ? 0 : Math.PI);
+    const hip = st.hip + (0.62 * Math.sin(p) - st.hip) * k;
+    const knee = st.knee + (-(0.2 + 0.95 * Math.max(0, Math.cos(p))) - st.knee) * k; // the knee folds while the leg swings forward
+    l.hip.rotation.z = hip; l.knee.rotation.z = knee; l.foot.rotation.z = -(hip + knee); // the boot stays flat
+  }
+  d.up.position.y = (k * 0.5 * Math.abs(Math.sin(ph)) + (1 - k) * 0.1 * Math.sin(t / 430)) * d.S; // step bob, breathing at rest
+  d.up.rotation.y = 0.08 * Math.sin(ph) * k; // shoulders swing against the hips
+  if (d.wg) d.wg.position.x = d.wg0 - rc * 1.2 * d.S; // the weapon kicks back
 }
 
 /** Two-bone arm: shoulder s to hand h, the elbow bends towards hint. Returns the hand (pulled in when out of reach). */
@@ -189,8 +212,9 @@ const HIP = [0, 0, 5.2], YAW = -0.45, LEAN = -0.07; // the upper body turns abou
 export function buildSoldier({ g, mat, S, sh, armed, weapon }) {
   const key = weapon ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
   const gun = armed && key ? GUNS[key] : null, P = gun ? POSE[key] : null;
-  const rest = collector(S); // legs and arms, in field coordinates
-  legs(rest, sh.T);
+  const rest = collector(S); // arms, in field coordinates
+  const legs = legRig(g, mat, S, sh.T);
+  const up = new THREE.Group(); g.add(up); // everything above the legs moves together (step bob, sway)
   // upper body: built around the hip, so one group can turn and lean it
   const tc = collector(S);
   torso(tc, sh.T, sh.C, sh.D);
@@ -200,20 +224,22 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon }) {
   outer.rotation.set(0, YAW, LEAN, 'YZX');
   inner.position.set(-HIP[0] * S, -HIP[2] * S, -HIP[1] * S);
   tc.flush(inner, mat);
-  outer.add(inner); g.add(outer); outer.updateMatrix();
+  outer.add(inner); up.add(outer); outer.updateMatrix();
   const tw = (p) => { const v = new THREE.Vector3((p[0] - HIP[0]) * S, (p[2] - HIP[2]) * S, (p[1] - HIP[1]) * S).applyMatrix4(outer.matrix); return [v.x / S, v.z / S, v.y / S]; };
   const shoR = tw([0, 3, 8.7]), shoL = tw([0, -3, 8.7]);
+  let wg = null, wg0 = 0;
   if (P) {
     const at = (p) => [p[0] + P.shift[0], p[1] + P.shift[1], p[2] + P.shift[2] + RISE];
     arm(rest, shoR, at(P.R), [-0.4, 0.7, -1], sh.T);
     arm(rest, shoL, at(P.L), [-0.2, -0.8, -1], sh.T);
     const wc = collector(S); gun(wc);
-    const wg = new THREE.Group(); wg.position.set(P.shift[0] * S, (P.shift[2] + RISE) * S, P.shift[1] * S);
-    wc.flush(wg, mat); g.add(wg);
+    wg = new THREE.Group(); wg.position.set(P.shift[0] * S, (P.shift[2] + RISE) * S, P.shift[1] * S);
+    wc.flush(wg, mat); up.add(wg); wg0 = wg.position.x;
     if (key === 'flame') rest.limb(tw([-3.4, 2, 9.7]), at([3.2, 1.8, 6.6]), 0.7, BLACK); // hose from the tanks to the gun
   } else { // relaxed: hands hang beside the hips
     arm(rest, shoR, [0.6, 3.9, 5.2 + RISE], [-1, 0.4, -0.3], sh.T);
     arm(rest, shoL, [0.9, -3.9, 5.2 + RISE], [-1, -0.4, -0.3], sh.T);
   }
-  rest.flush(g, mat);
+  rest.flush(up, mat);
+  return { legs, up, wg, wg0, S };
 }
