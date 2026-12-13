@@ -84,6 +84,7 @@ Jedes Paket: Zieldefinition, Bau, Tests, Screenshot, Commit, Stand hier nachfüh
 ## 7. Stand
 
 - 13.12.2026 **E1 bestanden (Regeln und Simulation):** `public/rt.js` (Bestellung, Tick-Spawn, Einkommen pro Sekunde, Mitte-Bonus, Sieg, Befestigungen, `rtAdvance` für Wiedergabe), kleine Haken in `public/sim.js` (`b.rt`: Vormarsch ohne Gegner, Feldbreite `b.w`, kein altes Kampfende, `simUnit` exportiert), `test/rt.test.ts` 10 Tests grün. Messung (`node rtperf.mjs`, je 80 Einheiten bestellt, 160 gespawnt): 60 s Spielzeit mit 79 lebenden Einheiten kosten 1,9 s Rechenzeit (ca. 3 % eines Kerns). Preise wie festgelegt (AK 60.000, Raketenwerfer 110.000, Schrot 70.000, Panzer 530.000).
+- 13.12.2026 **E2 bestanden (Server):** `src/game-room.ts` neu (Echtzeit-Raum: Match aus Startwert und Aktionslog nachbaubar, Alarm alle 250 ms rückt die Simulation vor, Sitz-/Token-Wiedererkennung, Bot-Sitz, Ende bei Sieg oder nach 60 s ohne Verbindung), `src/rt-bot.ts` (Bot bestellt 3 s vor jedem Tick für ca. 80 % des Geldes), Typen `public/rt.d.ts`. Nachricht `state` (Startwert, Startzeit, Serveruhr, Log, Namen, Sieger) und ca. einmal pro Sekunde `sync` (Tick, Geld, Einkommen, Sekunden bis zum Tick). `node test/rt-room.mjs` gegen den Dev-Server: 6 Schritte ok (zwei Spieler, Log bei beiden, Fehlercode, sync, Befestigung abgelehnt, Bot bestellt). **Bekannt (A11):** Das Log verrät dem Gegner die Bestellungen der letzten Sekunden vor dem Spawn. `rules.ts`, `bot.ts` bleiben bis E6 als toter Code.
 
 ## Definition of Done
 

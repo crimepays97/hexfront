@@ -100,7 +100,7 @@ describe("real-time match: movement, middle, victory (E1)", () => {
     };
     const a = mk();
     const log: any[] = [];
-    const act = (team: number, key: string) => {
+    const act = (team: 0 | 1, key: string) => {
       rtDo(a, team, { type: "queue", key, d: 1 });
       log.push(a.log[a.log.length - 1]);
     };
