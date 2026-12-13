@@ -30,6 +30,11 @@ Zwei Leute entwickeln hier gemeinsam: Bene (Repo-Besitzer) und Ben (Mitarbeiter)
 - Basisschaden = Manpower der Überlebenden des Siegers (Soldat 1, Fahrzeug = Besatzung) × Rundenfaktor 0,5 + 0,15 je Runde, mindestens 1 (`baseDamage`). Die Anzeige in der Bildmitte nutzt `last.mp` und `last.f`.
 - Höchstens 5 Gebäude (Artillerie, MG-Nest, PaK) gleichzeitig im Feld (`MAX_STRUCTURES`, Fehler `structures`).
 
+## Zielwahl im Kampf (seit 13.12.2026)
+
+- Jede Einheit greift den nächsten Gegner an und bleibt an dem ersten, der in Reichweite kommt, bis er ausgeschaltet ist (`target` in `sim.js`). Keine automatische Konter-Wahl, das ist Absicht: Der Spieler soll gut aufstellen. Läuft das Ziel aus der Reichweite, wechselt sie nur, wenn ein anderer Gegner in Reichweite ist.
+- Panzerfaust und Panzerabwehr treffen Hubschrauber. Panzerfaust +50 % gegen MG-Nest (`vsMg`), Kampfpanzer +50 % gegen Stellungen (`vsBld`).
+
 ## Regeln für die Oberfläche
 
 - Sprachen: nur Deutsch und Englisch. Kein Chinesisch, keine Sprachen auf Vorrat.

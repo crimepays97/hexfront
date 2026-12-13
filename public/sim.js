@@ -18,7 +18,7 @@ const ASS = 237.5;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
-  kol: { c: 500000, hp: 700, d: 60, vsTank: 2.5, r: 600, s: 30, cd: 2.4, rad: 14, noAir: 1, armor: 1, crew: 3 },
+  kol: { c: 500000, hp: 700, d: 60, vsTank: 2.5, vsBld: 1.5, r: 600, s: 30, cd: 2.4, rad: 14, noAir: 1, armor: 1, crew: 3 },
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
   mor: { c: 400000, hp: 450, d: 90, r: 1000, s: 0, rs: 18, cd: 4, rad: 13, sp: 55, spl: 125, splF: 0.25, noAir: 1, bld: 1, crew: 3, strike: 2.5 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
@@ -28,7 +28,7 @@ export const UNITS = {
   mini: { c: 400000, hp: 420, d: 5, r: 320, s: 75, cd: 0.08, spread: 0.07, rad: 12, noAir: 1, armor: 1, light: 1, ap: 0.03, apLight: 0.8, crew: 2 },
   mg: { c: 200000, hp: 500, d: 14, r: 570, s: 0, immobile: 1, cd: 0.12, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
   // Anti-tank emplacement: rockets (see pzf below for `rocketShot`, `ap`, `apLight`, `soft`).
-  pak: { c: 250000, hp: 450, d: 110, r: 650, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, noAir: 1, bld: 1, crew: 2, rocketShot: 1, ap: 0.7, apLight: 1.5, soft: 0.2 },
+  pak: { c: 250000, hp: 450, d: 110, r: 650, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, bld: 1, crew: 2, rocketShot: 1, ap: 0.7, apLight: 1.5, soft: 0.2 },
 };
 
 /** Infantry weapons; they replace damage, range and reload time of "sol".
@@ -36,9 +36,9 @@ export const UNITS = {
 export const WEAPONS = {
   // AK: cheap and hard hitting, but scatters at long range.
   // Panzerfaust: a slow rocket a little further than a tank gun. `ap` = share against heavy armor, `apLight` against light
-  // armor, `soft` against everything without armor. No use against aircraft; aims at armor first.
+  // armor, `soft` against everything without armor. Hits helicopters with full damage, MG nests 50 % harder.
   ak: { c: 50000, make: 15000, d: 15, r: 255, cd: 0.7, spread: 0.09 },
-  pzf: { c: 100000, make: 30000, d: 100, r: 650, cd: 4, spread: 0.02, rocketShot: 1, noAir: 1, ap: 0.7, apLight: 1.5, soft: 0.2 },
+  pzf: { c: 100000, make: 30000, d: 100, r: 650, cd: 4, spread: 0.02, rocketShot: 1, ap: 0.7, apLight: 1.5, soft: 0.2, vsMg: 1.5 },
   // Shotgun: its carrier runs faster and has less HP; up close one hit kills any soldier.
   sg: { c: 60000, make: 18000, d: 25, r: 77, cd: 1.2, spread: 0, s: 88, hp: 65, lethal: 1 },
 };
@@ -229,8 +229,18 @@ function checkEnd(b) {
   b.over = true;
 }
 
+/**
+ * Whom u attacks: the nearest enemy, no matter what it is. The first one that comes into range is locked in
+ * until it is eliminated, so counters have to be placed by the player. A locked target that left the range is
+ * given up only if another enemy is in range (emplacements always look again).
+ */
 function target(b, u) {
   const a = statsOf(u.t, u.w);
+  const r2 = a.r * a.r;
+  const dist2 = (e) => (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y);
+  const t = u.tg;
+  const locked = t && !t.dead && !t.home && !t.empty && t.hp > 0 ? t : null;
+  if (locked && dist2(locked) <= r2) return locked;
   let best = null;
   let bd = 1e18;
   for (const e of b.units) {
@@ -238,15 +248,16 @@ function target(b, u) {
     const air = UNITS[e.t].air;
     if (a.aa && !air) continue;
     if (a.noAir && air) continue;
-    const dx = e.x - u.x;
-    const dy = e.y - u.y;
-    // an empty machine counts as twice as far; for rockets so does everything without armor
-    const d = (dx * dx + dy * dy) * (e.empty ? 4 : 1) * (a.rocketShot && !UNITS[e.t].armor ? 4 : 1);
+    // an empty machine counts as twice as far
+    const d = dist2(e) * (e.empty ? 4 : 1);
     if (d < bd) {
       bd = d;
       best = e;
     }
   }
+  const inRange = best && dist2(best) <= r2;
+  if (locked && !inRange && !UNITS[u.t].immobile && !a.bld) return locked;
+  u.tg = inRange && !best.empty ? best : null;
   return best;
 }
 function aim(u, e, dt) {
@@ -301,7 +312,7 @@ function fire(b, u, e, dist, ev) {
     b.bullets.push({
       x: mx, y: my, px: mx, py: my, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm,
       l: (d.r * 1.25) / BS, z: tk ? 11 : 7, vz: tk ? (6 - 11) / ft + (TANK_G * ft) / 2 : 0,
-      big: tk, rk, soft: d.soft, vt: d.vsTank, la: d.apLight, kill: d.lethal, ng: !!d.noAir, ap: d.ap ?? AP[u.t] ?? 1, tl: (tk ? 22 : rk ? 30 : 12.6) / BS,
+      big: tk, rk, soft: d.soft, vt: d.vsTank, vb: d.vsBld, vmg: d.vsMg, la: d.apLight, kill: d.lethal, ng: !!d.noAir, ap: d.ap ?? AP[u.t] ?? 1, tl: (tk ? 22 : rk ? 30 : 12.6) / BS,
     });
     ev.push({ k: "muzzle", x: mx, y: my, big: tk, team: u.team });
   } else {
@@ -481,11 +492,14 @@ function moveShells(b, dt, ev) {
   b.shells = b.shells.filter((s) => !s.done);
 }
 
+/** Extra damage of a projectile against emplacements (tank shells) or MG nests (Panzerfaust). */
+const versus = (s, o) => (UNITS[o.t].bld ? (s.vb ?? 1) : 1) * (o.t === "mg" ? (s.vmg ?? 1) : 1);
+
 /** Blast of a tank shell around the point where it burst; `hit` already took the full shell. */
 function splash(b, s, x, y, hit) {
   for (const o of b.units) {
     if (o === hit || o.team === s.team || o.dead || o.home || UNITS[o.t].air || len(o.x - x, o.y - y) > TANK_SPLASH.r) continue;
-    damage(b, o, s.dm * TANK_SPLASH.share, s.src);
+    damage(b, o, s.dm * TANK_SPLASH.share * versus(s, o), s.src);
     o.lh = { x, y };
   }
 }
@@ -519,7 +533,7 @@ function moveBullets(b, dt, ev) {
       const hy = s.py + sy * q;
       if ((o.x - hx) * (o.x - hx) + (o.y - hy) * (o.y - hy) > rr * rr) continue;
       if ((s.kill || s.big) && o.t === "sol") damage(b, o, o.hp, s.src); // a shotgun up close, or a tank shell
-      else hurt(b, o, o.t === "kol" ? s.dm * (s.vt ?? 1) : s.soft && !UNITS[o.t].armor ? s.dm * s.soft : s.dm, (UNITS[o.t].light && s.la) || s.ap, s.src); // tank shells are made to kill tanks
+      else hurt(b, o, (o.t === "kol" ? s.dm * (s.vt ?? 1) : s.soft && !UNITS[o.t].armor && !UNITS[o.t].air ? s.dm * s.soft : s.dm) * versus(s, o), (UNITS[o.t].light && s.la) || s.ap, s.src); // tank shells are made to kill tanks
       o.lh = { x: o.x - s.vx, y: o.y - s.vy };
       if (s.big) splash(b, s, hx, hy, o);
       s.l = -1;
