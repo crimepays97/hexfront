@@ -9,8 +9,8 @@ export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '
 export const num = (v, lang) => Math.round(v).toLocaleString(lang === 'de' ? 'de' : 'en');
 
 const T = {
-  de: { tick: 'Nächster Tick', s: 's', title: 'Einheiten', tip: 'Klick: +1 bestellen · Rechtsklick: −1', need: 'zu teuer', off: 'nicht im Kampf' },
-  en: { tick: 'Next tick', s: 's', title: 'Units', tip: 'Click: +1 order · Right click: −1', need: 'too expensive', off: 'not in battle' },
+  de: { tick: 'Nächster Tick', s: 's', title: 'Einheiten', tip: 'Klick: +1 Dauerbestellung (einmal bezahlt, jeder Tick) · Rechtsklick: −1', need: 'zu teuer', off: 'nicht im Kampf' },
+  en: { tick: 'Next tick', s: 's', title: 'Units', tip: 'Click: +1 standing order (paid once, every tick) · Right click: −1', need: 'too expensive', off: 'not in battle' },
 };
 
 export function hotbar(ctx) {
@@ -18,9 +18,6 @@ export function hotbar(ctx) {
   const t = T[lang];
   const q = ctx.queue || {};
   const money = Number(ctx.money) || 0;
-  const secs = Math.max(0, Number(ctx.tickSecs) || 0);
-  const left = Math.min(secs, Math.max(0, Number(ctx.tickIn) || 0));
-  const pct = secs > 0 ? Math.round((1 - left / secs) * 100) : 0;
   const cards = UNIT_CARDS.map((key) => {
     const price = cardPrice(key), n = q[key] || 0, poor = money < price;
     const off = !ctx.live || poor;
@@ -32,8 +29,7 @@ export function hotbar(ctx) {
       `<span class="hb-price">${num(price, lang)}</span>` +
       (n > 0 ? `<b class="hb-count">${n}</b>` : '') + `</button>`;
   }).join('');
-  return `<div class="hb-tick" title="${esc(t.tick)}"><span class="hb-tl">${esc(t.tick)}</span><b class="hb-ts">${Math.ceil(left)} ${t.s}</b>` +
-    `<span class="hb-bar"><i style="width:${pct}%"></i></span></div><div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;
+  return `<div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;
 }
 
 /** Click on a card. right = contextmenu. Returns { type:'queue', key, d } or null. */

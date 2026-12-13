@@ -92,7 +92,7 @@ export function rtApply(b, team, a) {
   return "bad";
 }
 
-/** Spawns what is queued at the barracks of a team (order of the cards, so it is the same everywhere) and empties the queue. */
+/** Spawns what is ordered at the barracks of a team (order of the cards, so it is the same everywhere). The order stands: the counters stay, every tick brings the same units again, and the spawn costs nothing (paid once when clicked). */
 function spawnQueue(b, team, ev) {
   let j = 0;
   for (const key of UNIT_CARDS) {
@@ -102,11 +102,11 @@ function spawnQueue(b, team, ev) {
       const fwd = team === 0 ? 1 : -1;
       const x = (team === 0 ? RT.inset : RT.w - RT.inset) - fwd * row * 26;
       const y = RT.h / 2 + (col - (RT.rowSize - 1) / 2) * 30;
+      if (aliveMobile(b, team) >= RT.maxUnits) return;
       const u = simUnit(b, { id: b.nid++, ...spawnOf(key), team, x, y }, b.rng() * 0.5);
       b.units.push(u);
       ev.push({ k: "spawn", u });
     }
-    b.queue[team][key] = 0;
   }
 }
 

@@ -10,7 +10,11 @@
   position:fixed;bottom:8px;z-index:30;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;padding:4px 6px 6px;
   background:var(--hb-bg);border:1px solid var(--k-line-dim);font-family:'ShareTechMono','Courier New',ui-monospace,monospace;font-size:13px;line-height:1.15;color:var(--k-tx);user-select:none}
 #hotbar,#fortbar{pointer-events:auto}
-#hotbar{left:8px;right:calc(var(--hb-fort-w,288px) + 16px)}
+#bars{position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:30;display:flex;align-items:flex-end;gap:14px;max-width:calc(100% - 16px);pointer-events:none}
+#bars:empty{display:none}
+#bars #hotbar,#bars #fortbar{position:static;left:auto;right:auto;bottom:auto;width:auto;flex:0 0 auto}
+#bars .hb-card{flex:0 0 84px;max-width:none}
+#bars .hb-cards{justify-content:flex-start}
 #hotbar:empty,#fortbar:empty{display:none}
 .hb-tick{display:flex;align-items:center;gap:8px;height:18px;font-size:12px;color:var(--k-dim);white-space:nowrap}
 .hb-tick .hb-ts{min-width:34px;font-size:13px;color:var(--k-hi)}
@@ -34,6 +38,6 @@
 .hb-card.hb-off .hb-price{color:var(--hb-bad)}
 .hb-card.hb-off.hb-on{opacity:.75}
 @media (max-width:820px){
-  #hotbar{right:8px;bottom:8px}
-  #hotbar:has(~ #fortbar:not(:empty)){bottom:92px} /* fortbar stapelt sich unter die Leiste */
+  #bars{flex-direction:column;align-items:stretch;gap:4px;left:8px;right:8px;transform:none}
+  #bars .hb-card{flex:1 1 0;min-width:0}
 }

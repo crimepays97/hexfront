@@ -28,8 +28,8 @@
 #uni .me{color:var(--tx-own,#5aa9ff)}
 #uni .foe{color:var(--tx-foe,#ff6f66)}
 #tick{display:flex;flex-direction:column;gap:4px;min-width:0}
-#tickT{min-width:0;overflow:hidden;text-overflow:ellipsis;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 87.45%)}
-#tickBar{height:8px;background:rgba(255,255,255,.1);border-radius:1px;overflow:hidden}
+#tickT{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:20px;font-weight:700;letter-spacing:.04em;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 87.45%)}
+#tickBar{display:none;height:8px;background:rgba(255,255,255,.1);border-radius:1px;overflow:hidden}
 #tickFill{display:block;height:100%;width:0;background:hsl(calc(188.5 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 65.49%);transition:width 1s linear}
 #tick[data-mode="countdown"] #tickT{color:#ffcf8a}
 #tick[data-mode="countdown"] #tickBar,#tick[data-mode="idle"] #tickBar{opacity:.35}
