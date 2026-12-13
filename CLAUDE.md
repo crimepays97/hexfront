@@ -21,6 +21,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Sieg:** die erste **Bodeneinheit** im Zielstreifen des Gegners (`RT.zone`) gewinnt sofort. Lufteinheiten dürfen nicht hinein: sie patrouillieren davor, bis ein Gegner in Reichweite ist. Nach 12 Minuten (`RT.timeLimit`) entscheidet: mehr Einheiten auf der Gegnerhälfte, dann mehr lebende Einheiten. Grund: Mit Dauerbestellung (einmal bezahlt) stehen sich gleich starke Seiten sonst endlos gegenüber (gemessen: 12 von 12 Bot-Spielen ohne Sieger nach 15 Minuten).
 - Alle Zahlen stehen in `public/rt.js` (`RT`), die Annahmen A8/A9 im Plan sind noch nicht ausbalanciert.
 
+## Abstand (seit 13.12.2026)
+
+- Im Echtzeit-Spiel halten alle Einheiten zusätzlich zu ihrer Größe `SPACING` (22) Abstand (`separate` in `sim.js`), Lufteinheiten untereinander ebenso.
+
 ## Öl, Hof und Spawn-Pfeil (seit 13.12.2026, Zahlen in `public/rt.js`)
 
 - **Ressourcen:** Geld, Öl (Start 200), Mikrochips (Anzeige, noch ohne Funktion). Kampfpanzer 1, Hubschrauber 1,5, Flugabwehr und Minigun-Panzer 0,6 Öl/s (`fuel` in `sim.js`), ab dem Erscheinen bis zur Zerstörung.

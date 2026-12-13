@@ -482,16 +482,26 @@ function patrol(u, speed, dt) {
 }
 const PATROL_EDGE = 150;
 
+/** Room every unit keeps around itself in the real-time match, on top of its size, so that a wave does not stick together. */
+export const SPACING = 22;
+
+/** Pushes units apart: ground units among each other, in the real-time match aircraft among each other as well. */
 function separate(b) {
-  const g = b.units.filter((u) => !u.dead && u.hp > 0 && !u.home && !UNITS[u.t].air);
+  const alive = b.units.filter((u) => !u.dead && u.hp > 0 && !u.home);
+  spread(alive.filter((u) => !UNITS[u.t].air), b.rt ? SPACING : 0);
+  if (b.rt) spread(alive.filter((u) => UNITS[u.t].air), SPACING);
+}
+
+function spread(g, gap) {
   for (let i = 0; i < g.length; i++)
     for (let j = i + 1; j < g.length; j++) {
       const a = g[i];
       const c = g[j];
-      const m = UNITS[a.t].rad + UNITS[c.t].rad;
-      const dx = c.x - a.x;
+      const m = UNITS[a.t].rad + UNITS[c.t].rad + gap;
+      let dx = c.x - a.x;
       const dy = c.y - a.y;
-      const d = len(dx, dy) || 0.01;
+      if (!dx && !dy) dx = 0.01; // two on one spot: give them a direction to part in
+      const d = len(dx, dy);
       if (d >= m) continue;
       const ba = UNITS[a.t].bld;
       const bb = UNITS[c.t].bld;

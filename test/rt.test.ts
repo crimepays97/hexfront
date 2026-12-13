@@ -200,8 +200,8 @@ describe("oil and the yard", () => {
     give(b, 0, "ak");
     give(b, 1, "ak");
     run(b, 20);
-    expect(Math.abs(mine(b, 0)[0].y - 310)).toBeLessThan(5);
-    expect(b.spawnY[1]).toBe(RT.h - 110);
+    expect(Math.abs(mine(b, 0)[0].y - 274)).toBeLessThan(5);
+    expect(b.spawnY[1]).toBe(RT.h - 140);
   });
 });
 
@@ -236,5 +236,23 @@ describe("time limit", () => {
     rtStep(b);
     expect(b.over).toBe(true);
     expect(b.winner).toBe(1);
+  });
+});
+
+describe("spacing", () => {
+  it("units do not stick together: ground units and aircraft keep a gap", () => {
+    const b = createRt(31);
+    b.money[0] = 10_000_000;
+    rtApply(b, 0, { type: "build", key: "oil" });
+    for (const key of ["ak", "ak", "ak", "dro", "dro"]) rtApply(b, 0, { type: "queue", key, d: 1 });
+    run(b, 20);
+    for (const u of mine(b, 0)) { u.x = 1000; u.y = 800; } // all on one spot
+    run(b, 3);
+    for (const air of ["sol", "dro"]) {
+      const g = mine(b, 0).filter((u: any) => u.t === air);
+      const min = air === "sol" ? 2 * 8 + 22 : 2 * 7 + 22;
+      for (let i = 0; i < g.length; i++)
+        for (let j = i + 1; j < g.length; j++) expect(Math.hypot(g[i].x - g[j].x, g[i].y - g[j].y)).toBeGreaterThan(min - 1);
+    }
   });
 });

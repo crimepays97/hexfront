@@ -33,7 +33,7 @@ export const YARD = { oil: { back: 560, side: -470 }, chip: { back: 560, side: 4
 /** Field position of a building site of a team. */
 export const sitePos = (team, key) => ({ x: team === 0 ? -YARD[key].back : RT.w + YARD[key].back, y: RT.h / 2 + (team === 0 ? 1 : -1) * YARD[key].side });
 /** Where a wave can be centred (the whole row stays on the field). */
-export const clampSpawnY = (y) => Math.max(110, Math.min(RT.h - 110, y));
+export const clampSpawnY = (y) => Math.max(140, Math.min(RT.h - 140, y));
 
 export const oilRate = (b, team) => RT.oilRate[b.oilLv[team]];
 /** Oil per second the living motorized units of a team burn. */
@@ -168,8 +168,8 @@ function spawnQueue(b, team, ev) {
       const row = Math.floor(j / RT.rowSize);
       const col = j % RT.rowSize;
       const fwd = team === 0 ? 1 : -1;
-      const x = (team === 0 ? RT.inset : RT.w - RT.inset) - fwd * row * 26;
-      const y = b.spawnY[team] + (col - (RT.rowSize - 1) / 2) * 30;
+      const x = (team === 0 ? RT.inset : RT.w - RT.inset) - fwd * row * 40;
+      const y = b.spawnY[team] + (col - (RT.rowSize - 1) / 2) * 42;
       if (aliveMobile(b, team) >= RT.maxUnits) return;
       const u = simUnit(b, { id: b.nid++, ...spawnOf(key), team, x, y }, b.rng() * 0.5);
       b.units.push(u);

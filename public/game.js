@@ -249,7 +249,7 @@ function arrowDrop(){AD=false;NOCLICK=performance.now()+300;const b=B();if(!b||S
 function drawArrow(){if(!live())return;const{y,x,d,tail,tip}=arrowPts(),r=R.canvasRect?R.canvasRect():cv.getBoundingClientRect();
 const P=(p)=>[p[0]-r.left,p[1]-r.top],a=P(tail),b=P(tip),vx=b[0]-a[0],vy=b[1]-a[1],n=Math.hypot(vx,vy)||1,ux=vx/n,uy=vy/n,h=Math.max(10,Math.min(20,n*.45)),w=h*.62;
 // the width of the wave as a bar on the end line
-const l0=P(R.projC(x,y-100)),l1=P(R.projC(x,y+100));ox.save();ox.lineCap='round';
+const l0=P(R.projC(x,y-130)),l1=P(R.projC(x,y+130));ox.save();ox.lineCap='round';
 ox.strokeStyle=uiCol('#7ff0ff');ox.lineWidth=5;ox.globalAlpha=AD?.95:.7;ox.beginPath();ox.moveTo(l0[0],l0[1]);ox.lineTo(l1[0],l1[1]);ox.stroke();
 ox.globalAlpha=1;ox.beginPath();ox.moveTo(a[0]-uy*w*.4,a[1]+ux*w*.4);ox.lineTo(b[0]-ux*h-uy*w*.4,b[1]-uy*h+ux*w*.4);ox.lineTo(b[0]-ux*h-uy*w,b[1]-uy*h+ux*w);ox.lineTo(b[0],b[1]);
 ox.lineTo(b[0]-ux*h+uy*w,b[1]-uy*h-ux*w);ox.lineTo(b[0]-ux*h+uy*w*.4,b[1]-uy*h-ux*w*.4);ox.lineTo(a[0]+uy*w*.4,a[1]-ux*w*.4);ox.closePath();
