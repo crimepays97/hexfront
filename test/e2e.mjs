@@ -525,6 +525,7 @@ try {
       assert.equal(before - (await money(ma)), want, `Karte "${name}" (${tabId}): Preis ${want} != Abbuchung ${before - (await money(ma))}`);
       priced.push(`${name}=${want}`);
       await ma.keyboard.press("Escape");
+      assert.ok(!(await ma.locator("#place").isVisible()), `Esc schliesst die Platzierleiste nach "${name}" (U10)`);
       await undoAll(ma, before);
       assert.equal(await money(ma), before, `Rueckgaengig stellt das Geld nach "${name}" nicht her`);
     }

@@ -73,3 +73,6 @@
 
 /* menu plan U9: outside the placement phase the tab bar gives way to the screen title (battle, waiting, end, lobby, spectator) */
 #tablet:not([data-screen="dep"]):not([data-screen="gate"]) #dock{display:none}
+/* menu plan U11: narrow window, tablet folded = tab bar + stock bar + command bar only; the content opens on a tap on a tab or a number */
+#tablet.flat[data-screen="dep"]:has(#shop:not(.open)) #tbody{display:none}
+#tablet.flat[data-screen="dep"]:has(#shop:not(.open)) #cmd{border-top:0}

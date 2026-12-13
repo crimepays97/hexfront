@@ -62,3 +62,14 @@
 #console.flat #moneyCv{width:auto;height:52px}
 #console.flat .ckey{height:66px}
 @media (max-height:700px){#console.flat #moneyCv{height:44px}#console.flat .ckey{height:56px}}
+/* menu plan U11: narrow window, the console shrinks to ONE line (about 64 px): round and time, money, the four keys. Life bars, costs, income and step line stay in the tablet's stock bar / the wide layout. */
+#console.flat{flex-direction:row;align-items:center;gap:8px;padding:6px 8px;width:min(640px,100%)}
+#console.flat #cStat{flex:none;display:flex;flex-direction:column;gap:2px;padding:2px 6px;min-width:0}
+#console.flat #top{display:flex;gap:8px;align-items:baseline}
+#console.flat #top .hp,#console.flat #stp,#console.flat #cSub,#console.flat #lMoney{display:none}
+#console.flat #opp{grid-column:auto;text-align:left;font-size:12px;white-space:nowrap;max-width:9em}
+#console.flat #cMoney{flex:none}
+#console.flat #moneyCv{height:34px}
+#console.flat #cKeys{flex:1 1 0;min-width:0;gap:6px}
+#console.flat .ckey{height:46px}
+@media (max-height:700px){#console.flat #moneyCv{height:30px}#console.flat .ckey{height:42px}}
