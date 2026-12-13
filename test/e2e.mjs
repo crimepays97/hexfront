@@ -33,7 +33,7 @@ try {
   step("zwei Spieler, Match laeuft in beiden Browsern (kein Runden- oder Aufstellungs-Bildschirm)");
 
   // the bars are there and the card counter follows the click
-  for (const p of [a, b]) await until(p, () => document.querySelectorAll("#hotbar .hb-card").length === 10 && document.querySelectorAll("#fortbar .hb-card").length === 4 && document.querySelectorAll("#yardbar .hb-card").length === 5);
+  for (const p of [a, b]) await until(p, () => document.querySelectorAll("#hotbar .hb-card").length === 11 && document.querySelectorAll("#fortbar .hb-card").length === 4 && document.querySelectorAll("#yardbar .hb-card").length === 5);
   await a.click('#hotbar [data-card="ak"]');
   await a.click('#hotbar [data-card="ak"]');
   await a.click('#hotbar [data-card="pzf"]');

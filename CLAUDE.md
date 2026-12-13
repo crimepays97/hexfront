@@ -14,7 +14,7 @@ Zwei Leute entwickeln hier gemeinsam: Bene (Repo-Besitzer) und Ben (Mitarbeiter)
 
 Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfphase; das Spiel läuft für beide Spieler in Echtzeit.
 
-- **Ticker:** alle 20 s ein Tick. Die Karten der unteren Leiste (`hotbar.js`: Sturmgewehr, Stinger, Granatwerfer, Javelin, Flammsoldat, Scharfschütze, Kampfpanzer, Hubschrauber, Flugabwehr, Minigun-Panzer) bestellt man per Klick als **Dauerbestellung** (+1, Preis einmal sofort abgebucht, Rechtsklick −1 mit Rückerstattung). Bei jedem Tick erscheinen die bestellten Einheiten erneut an der Kaserne (am eigenen Ende, an der Stelle des Spawn-Pfeils), der Zähler bleibt stehen, das Spawnen kostet nichts. Der Tick-Countdown steht nur in der Konsole, nicht in der Leiste (die Leiste darf sich nicht sekündlich neu zeichnen, sonst gehen Klicks verloren). Preis einer Karte = Einheit (+ Besatzung zu je 10.000), siehe `rt-cards.js`.
+- **Ticker:** alle 20 s ein Tick. Die Karten der unteren Leiste (`hotbar.js`: Sturmgewehr, Gangster, Stinger, Granatwerfer, Javelin, Flammsoldat, Scharfschütze, Kampfpanzer, Hubschrauber, Flugabwehr, Minigun-Panzer) bestellt man per Klick als **Dauerbestellung** (+1, Preis einmal sofort abgebucht, Rechtsklick −1 mit Rückerstattung). Bei jedem Tick erscheinen die bestellten Einheiten erneut an der Kaserne (am eigenen Ende, an der Stelle des Spawn-Pfeils), der Zähler bleibt stehen, das Spawnen kostet nichts. Der Tick-Countdown steht nur in der Konsole, nicht in der Leiste (die Leiste darf sich nicht sekündlich neu zeichnen, sonst gehen Klicks verloren). Preis einer Karte = Einheit (+ Besatzung zu je 10.000), siehe `rt-cards.js`.
 - **Befestigungen** (Artillerie, MG-Nest, PaK) stehen **auf dem Schlachtfeld**: zweites Menü rechts (`fortbar.js`), Karte anklicken, dann auf die eigene Hälfte klicken; höchstens 5, sofort gesetzt. **Gebäude** sind etwas anderes (stehen in den Hinterhöfen der Basis, Menü „Gebäude“) und werden nie in diesem Menü stehen.
 - **Feld:** 7200 × 1688 (dreimal so lang wie früher, gleiche Breite). Einheiten laufen von selbst zum Gegner und kämpfen unterwegs.
 - **Geld:** Start 400.000, danach stetig 1.500/s, +10 % für den, der die Mitte hält (mehr eigene Einheiten auf der Gegnerhälfte als umgekehrt).
@@ -33,6 +33,8 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Sturmgewehr: 30.000, Reichweite 350, Tempo 65. Stinger (`pzf`): nur Luftziele, alle 5 s. Granatwerfer (`gl`): nur Boden, Reichweite 600, Flächenschaden, 130.000. Javelin (`jav`): nur Fahrzeuge und Stellungen, Reichweite 900, alle 20 s eine Rakete, ein Treffer zerstört, 200.000.
 - Reichweiten: Artillerie 1250 (alle 5,33 s), Hubschrauber 650, Flugabwehr 700.
+
+- Gangster (`uzi`): 15.000, 60 HP, 4 Schaden alle 0,2 s, Reichweite 200, Tempo 105, nur Boden.
 
 ## Bauzone, Luftschlag, kein Limit (seit 13.12.2026)
 

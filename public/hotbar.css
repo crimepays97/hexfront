@@ -13,8 +13,8 @@
 #bars{position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:30;display:flex;align-items:flex-end;gap:14px;width:max-content;max-width:calc(100% - 16px);flex-wrap:wrap;justify-content:center;pointer-events:none}
 #bars:empty{display:none}
 #bars #hotbar,#bars #fortbar,#bars #yardbar{position:static;left:auto;right:auto;bottom:auto;width:auto;flex:0 0 auto}
-#bars .hb-card{flex:0 0 76px;max-width:none}
-#bars .hb-name{letter-spacing:-.2px}
+#bars .hb-card{flex:0 0 72px;max-width:none}
+#bars .hb-name{letter-spacing:-.3px;font-size:11px}
 #bars .hb-cards{justify-content:flex-start}
 #hotbar:empty,#fortbar:empty,#yardbar:empty{display:none}
 .hb-tick{display:flex;align-items:center;gap:8px;height:18px;font-size:12px;color:var(--k-dim);white-space:nowrap}
