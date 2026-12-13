@@ -14,12 +14,20 @@ Zwei Leute entwickeln hier gemeinsam: Bene (Repo-Besitzer) und Ben (Mitarbeiter)
 
 Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfphase; das Spiel läuft für beide Spieler in Echtzeit.
 
-- **Ticker:** alle 20 s ein Tick. Die Karten der unteren Leiste (`hotbar.js`: Sturmgewehr, Raketenwerfer, Schrot, Kampfpanzer, Hubschrauber, Flugabwehr, Minigun-Panzer) bestellt man per Klick als **Dauerbestellung** (+1, Preis einmal sofort abgebucht, Rechtsklick −1 mit Rückerstattung). Bei jedem Tick erscheinen die bestellten Einheiten erneut an der Kaserne (am eigenen Ende, an der Stelle des Spawn-Pfeils), der Zähler bleibt stehen, das Spawnen kostet nichts. Der Tick-Countdown steht nur in der Konsole, nicht in der Leiste (die Leiste darf sich nicht sekündlich neu zeichnen, sonst gehen Klicks verloren). Preis einer Karte = Einheit (+ Besatzung zu je 10.000), siehe `rt-cards.js`.
+- **Ticker:** alle 20 s ein Tick. Die Karten der unteren Leiste (`hotbar.js`: Sturmgewehr, Raketenwerfer, Schrot, Flammsoldat, Scharfschütze, Kampfpanzer, Hubschrauber, Flugabwehr, Minigun-Panzer) bestellt man per Klick als **Dauerbestellung** (+1, Preis einmal sofort abgebucht, Rechtsklick −1 mit Rückerstattung). Bei jedem Tick erscheinen die bestellten Einheiten erneut an der Kaserne (am eigenen Ende, an der Stelle des Spawn-Pfeils), der Zähler bleibt stehen, das Spawnen kostet nichts. Der Tick-Countdown steht nur in der Konsole, nicht in der Leiste (die Leiste darf sich nicht sekündlich neu zeichnen, sonst gehen Klicks verloren). Preis einer Karte = Einheit (+ Besatzung zu je 10.000), siehe `rt-cards.js`.
 - **Befestigungen** (Artillerie, MG-Nest, PaK) stehen **auf dem Schlachtfeld**: zweites Menü rechts (`fortbar.js`), Karte anklicken, dann auf die eigene Hälfte klicken; höchstens 5, sofort gesetzt. **Gebäude** sind etwas anderes (stehen in den Hinterhöfen der Basis, Menü „Gebäude“) und werden nie in diesem Menü stehen.
 - **Feld:** 7200 × 1688 (dreimal so lang wie früher, gleiche Breite). Einheiten laufen von selbst zum Gegner und kämpfen unterwegs.
 - **Geld:** Start 400.000, danach stetig 1.500/s, +10 % für den, der die Mitte hält (mehr eigene Einheiten auf der Gegnerhälfte als umgekehrt).
 - **Sieg:** die erste **Bodeneinheit** im Zielstreifen des Gegners (`RT.zone`) gewinnt sofort. Lufteinheiten dürfen nicht hinein: sie patrouillieren davor, bis ein Gegner in Reichweite ist. Nach 12 Minuten (`RT.timeLimit`) entscheidet: mehr Einheiten auf der Gegnerhälfte, dann mehr lebende Einheiten. Grund: Mit Dauerbestellung (einmal bezahlt) stehen sich gleich starke Seiten sonst endlos gegenüber (gemessen: 12 von 12 Bot-Spielen ohne Sieger nach 15 Minuten).
 - Alle Zahlen stehen in `public/rt.js` (`RT`), die Annahmen A8/A9 im Plan sind noch nicht ausbalanciert.
+
+## Flammsoldat (seit 13.12.2026, `WEAPONS.flame`)
+
+- Karte 120.000, 200 HP, Reichweite 120. Alle 0,1 s 6 Schaden aufs Ziel und 50 % davon auf gegnerische Soldaten im Umkreis 60. Schwach gegen Panzerung (15 %) und Stellungen (40 %), trifft keine Lufteinheiten.
+
+## Scharfschütze (seit 13.12.2026, `WEAPONS.snp`)
+
+- Karte 120.000, 80 HP, Reichweite 480, ein Schuss (150 Schaden) alle 5,5 s. Leichte Panzerung 70 %, schwere 5 %, trifft keine Lufteinheiten. Tarnkappe und langes Gewehr mit Zielfernrohr.
 
 ## Abstand (seit 13.12.2026)
 

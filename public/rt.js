@@ -1,6 +1,6 @@
 // Real-time match (plan docs/packages/echtzeit-umbau-plan.md). Shared by the server (authority) and the browsers (replay):
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
-import { createBattle, DT, H, simUnit, stepBattle, UNITS } from "./sim.js";
+import { createBattle, DT, H, simUnit, stepBattle, UNITS, WEAPONS } from "./sim.js";
 import { cardPrice, FORT_CARDS, UNIT_CARDS } from "./rt-cards.js";
 
 export const RT = {
@@ -54,7 +54,7 @@ export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (u.team === t
 export const oilNext = (b, team) => RT.oilCost[b.oilLv[team]] ?? null;
 
 /** What a unit card spawns. */
-export const spawnOf = (key) => (key === "ak" || key === "pzf" || key === "sg" ? { t: "sol", w: key } : { t: key });
+export const spawnOf = (key) => (WEAPONS[key] ? { t: "sol", w: key } : { t: key });
 
 export function createRt(seed) {
   const b = createBattle([[], []], {}, seed);

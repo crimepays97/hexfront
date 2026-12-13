@@ -41,6 +41,12 @@ export const WEAPONS = {
   pzf: { c: 100000, make: 30000, d: 100, r: 650, cd: 4, spread: 0.02, rocketShot: 1, ap: 0.7, apLight: 1.5, soft: 0.2, vsMg: 1.5 },
   // Shotgun: its carrier runs faster and has less HP; up close one hit kills any soldier.
   sg: { c: 60000, make: 18000, d: 25, r: 77, cd: 1.2, spread: 0, s: 88, hp: 65, lethal: 1 },
+  // Sniper rifle: very long range, slow, one shot drops a soldier. Good against unarmored and lightly armored targets
+  // (`apLight`), next to nothing against heavy armor (`ap`), cannot reach aircraft.
+  snp: { c: 110000, make: 33000, d: 150, r: 480, cd: 5.5, spread: 0.004, s: 45, hp: 80, apLight: 0.7, ap: 0.05, noAir: 1 },
+  // Flamethrower: short range, tough carrier. Every 0.1 s `d` damage on the target and `splash` x d on every enemy soldier
+  // within `blast` of it. Weak against emplacements (`soft`) and armor (`ap`), cannot reach aircraft.
+  flame: { c: 110000, make: 33000, d: 6, r: 120, cd: 0.1, s: 60, hp: 200, flame: 1, blast: 60, splash: 0.5, soft: 0.4, ap: 0.15, noAir: 1 },
 };
 /** Upgrades that can be ordered for factory weapons; c is added to the production cost of each one. */
 export const MODS = { scope: { c: 5000 }, rapid: { c: 5000 }, ap: { c: 10000 } };
@@ -276,7 +282,7 @@ function aim(u, e, dt) {
 function fire(b, u, e, dist, ev) {
   const d = statsOf(u.t, u.w);
   u.cd = d.cd;
-  ev.push({ k: "fire", u });
+  if (!d.flame) ev.push({ k: "fire", u });
   const dm = d.d;
   if (d.sp) {
     const ha = u.a !== undefined ? u.a : u.team === 1 ? PI : 0;
@@ -294,6 +300,17 @@ function fire(b, u, e, dist, ev) {
     u.rc = 1;
     b.shells.push({ x0: mx, y0: my, z0: (8 + Lb * dsin(ART_EL)) * Q, x1: tx, y1: ty, t: 0, T, dm, team: u.team, src: u.id });
     ev.push({ k: "mortar", u, x: mx, y: my, x1: tx, y1: ty, T });
+  } else if (d.flame) {
+    u.cd = d.cd - DT / 2; // exactly every 6th tick
+    const hit = e.t === "sol" ? dm : dm * (UNITS[e.t].armor ? d.ap : d.soft);
+    for (const o of b.units)
+      if (o !== e && o.team !== u.team && !o.dead && !o.home && o.t === "sol" && len(o.x - e.x, o.y - e.y) <= d.blast) {
+        damage(b, o, dm * d.splash, u.id);
+        o.lh = { x: u.x, y: u.y };
+      }
+    damage(b, e, hit, u.id);
+    e.lh = { x: u.x, y: u.y };
+    ev.push({ k: "flame", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team });
   } else if (u.t === "sol" || u.t === "kol" || u.t === "mg" || u.t === "mini" || u.t === "pak") {
     const tk = u.t === "kol";
     const rk = !!d.rocketShot;

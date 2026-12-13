@@ -3,7 +3,7 @@
 import { UNITS, WEAPONS } from './sim.js';
 import { TEXT } from './base.js';
 
-export const UNIT_CARDS = ['ak', 'pzf', 'sg', 'kol', 'dro', 'flak', 'mini'];
+export const UNIT_CARDS = ['ak', 'pzf', 'sg', 'flame', 'snp', 'kol', 'dro', 'flak', 'mini'];
 export const FORT_CARDS = ['mor', 'mg', 'pak'];
 
 /** Price of one card: soldier + weapon for ak/pzf/sg; otherwise the machine plus its crew at the soldier price (A8). */
@@ -14,7 +14,7 @@ export function cardPrice(key) {
   return u.c + (u.crew ?? 0) * UNITS.sol.c;
 }
 
-const OWN = { de: { ak: 'Sturmgewehr', pzf: 'Raketenwerfer', sg: 'Schrot' }, en: { ak: 'Rifleman', pzf: 'Rocket launcher', sg: 'Shotgun' } };
+const OWN = { de: { ak: 'Sturmgewehr', pzf: 'Raketenwerfer', sg: 'Schrot', flame: 'Flamm\u00adsoldat', snp: 'Scharf\u00adschütze' }, en: { ak: 'Rifleman', pzf: 'Rocket launcher', sg: 'Shotgun', flame: 'Flame trooper', snp: 'Sniper' } };
 
 /** Display name (de/en only). */
 export function cardName(key, lang) {
@@ -26,4 +26,4 @@ export function cardName(key, lang) {
 }
 
 /** Card key -> icon name of tablet-icons.js. */
-export const CARD_ICON = { ak: 'ak47', pzf: 'pzf', sg: 'shotgun', kol: 'tank', dro: 'helicopter', flak: 'antiair', mini: 'minigun_tank', mor: 'artillery', mg: 'mgnest', pak: 'atgun' };
+export const CARD_ICON = { ak: 'ak47', pzf: 'pzf', sg: 'shotgun', flame: 'flame', snp: 'sniper', kol: 'tank', dro: 'helicopter', flak: 'antiair', mini: 'minigun_tank', mor: 'artillery', mg: 'mgnest', pak: 'atgun' };

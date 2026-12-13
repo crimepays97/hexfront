@@ -86,9 +86,12 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   const T = sh.T, D = sh.D, G = '#2a2822', M = '#161616', TK = '#2b2a26';
   const dyn = {};
   if (k === 'sol') {
-    box(-3, 0, 3, 7, 1, 5, G); box(0, 0, 5, 9, 0, 7, D); box(0, 0, 4.5, 4.5, 7, 3, '#4a4f30');
+    box(-3, 0, 3, 7, 1, 5, G); box(0, 0, 5, 9, 0, 7, D); if (armed && weapon.startsWith('snp')) { box(0, 0, 4.4, 4.4, 7, 2.6, '#4a4f30'); box(0.2, 0, 5, 5, 9.4, 1.4, '#3c4128'); box(3.4, 0, 2.6, 3.6, 9.4, 0.8, '#3c4128'); } // camouflage cap with a peak instead of a helmet
+    else box(0, 0, 4.5, 4.5, 7, 3, '#4a4f30');
+    if (armed && weapon.startsWith('snp')) { box(11, 2.5, 21, 1.1, 5.4, 1.1, M); box(22.5, 2.5, 3, 1.7, 5.1, 1.7, M); box(6.5, 2.5, 7, 1.8, 7, 1.8, '#0f1417'); box(2, 2.5, 6, 2, 3.8, 2.6, '#4a3a26'); } // long barrel, scope, stock
+    if (armed && weapon.startsWith('flame')) { box(-6, -2.4, 4, 4, 8, 10, '#8a3a22'); box(-6, 2.4, 4, 4, 8, 10, '#8a3a22'); box(11, 3.2, 10, 2, 8.6, 2, '#2b2f33'); box(17, 3.2, 3, 3, 8.2, 3, '#ff9b3d'); } // two fuel tanks and the nozzle
     if (armed && weapon.startsWith('pzf')) { box(2, 3.2, 17, 2.4, 9, 2.4, '#4a5238'); box(12, 3.2, 5, 4, 8.4, 4, '#39401f'); } // tube on the shoulder
-    else if (armed) box(6, 2.5, 10, 1.6, 4, 1.6, M);
+    else if (armed && !weapon.startsWith('snp')) box(6, 2.5, 10, 1.6, 4, 1.6, M);
   } else if (k === 'mg') { // sandbag ring with a machine gun on a tripod
     for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; if (i !== 0) box(Math.cos(an) * r, Math.sin(an) * r, 5, 7, 0, 6, i % 2 ? '#a39373' : '#958668', an); }
     box(0, 0, 3, 3, 0, 8, G); box(3, 0, 8, 3.5, 8, 3, M); box(12, 0, 12, 1.5, 9, 1.5, M); box(1, 5, 4, 4, 7, 3, G);

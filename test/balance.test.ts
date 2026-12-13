@@ -130,3 +130,17 @@ describe("battle: targeting and weapon bonuses", () => {
     expect(first({ id: 1, t: "kol", team: 0, x: 700, y: 800 }, "flak", 1100)).toBeCloseTo(60);
   });
 });
+
+describe("flamethrower", () => {
+  it("burns the target and the soldiers around it every 0.1 s, but not armor much", () => {
+    const b = createBattle([[{ id: 1, t: "sol", w: "flame", team: 0, x: 700, y: 800 }], [{ id: 2, t: "sol", w: "ak", team: 1, x: 800, y: 800 }, { id: 3, t: "sol", w: "ak", team: 1, x: 840, y: 800 }]], lv, 1);
+    for (let i = 0; i < 120 && b.units[1].hp === b.units[1].mh; i++) stepBattle(b, []);
+    expect(b.units[0].mh).toBe(200);
+    expect(b.units[1].mh - b.units[1].hp).toBeCloseTo(6);
+    expect(b.units[2].mh - b.units[2].hp).toBeCloseTo(3);
+    const c = createBattle([[{ id: 1, t: "sol", w: "flame", team: 0, x: 700, y: 800 }], [{ id: 2, t: "kol", team: 1, x: 800, y: 800 }]], lv, 1);
+    (c.units[1] as unknown as { cd: number }).cd = 60; // a tank shell would kill him outright
+    for (let i = 0; i < 120 && c.units[1].hp === c.units[1].mh; i++) stepBattle(c, []);
+    expect(c.units[1].mh - c.units[1].hp).toBeCloseTo(0.9);
+  });
+});

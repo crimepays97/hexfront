@@ -13,7 +13,7 @@ const el = (key: string) => ({ closest: () => ({ dataset: { card: key } }), data
 
 describe("rt-cards", () => {
   it("lists and prices (plan A8)", () => {
-    expect(UNIT_CARDS).toEqual(["ak", "pzf", "sg", "kol", "dro", "flak", "mini"]);
+    expect(UNIT_CARDS).toEqual(["ak", "pzf", "sg", "flame", "snp", "kol", "dro", "flak", "mini"]);
     expect(FORT_CARDS).toEqual(["mor", "mg", "pak"]);
     expect(cardPrice("ak")).toBe(60_000);
     expect(cardPrice("pzf")).toBe(110_000);
@@ -66,9 +66,9 @@ describe("hotbar", () => {
     expect(hotbarClick(ctx(), el("mor"), false)).toBeNull();
   });
   it("marks unaffordable and not-live cards as off", () => {
-    expect(hotbar(ctx({ money: 0 })).match(/hb-off/g)?.length).toBe(7);
-    expect(hotbar(ctx({ money: 100_000 })).match(/hb-off/g)?.length).toBe(5);
-    expect(hotbar(ctx({ live: false })).match(/hb-off/g)?.length).toBe(7);
+    expect(hotbar(ctx({ money: 0 })).match(/hb-off/g)?.length).toBe(9);
+    expect(hotbar(ctx({ money: 100_000 })).match(/hb-off/g)?.length).toBe(7);
+    expect(hotbar(ctx({ live: false })).match(/hb-off/g)?.length).toBe(9);
   });
 });
 
