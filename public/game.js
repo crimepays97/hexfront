@@ -9,7 +9,7 @@ import{mountCameraKeys}from'./camera-keys.js';
 import{UNITS,DT,ART_FA,STRIKE}from'./sim.js';
 import{RT,fortCheck,standing,rtApply,rtPreview,fortZone,tickIn,rate,oilDemand,oilRate,sitePos,clampSpawnY}from'./rt.js';
 import{cardTip,buildTip}from'./card-tip.js';
-import{devParse}from'./dev-pack.js';
+import{cmdParse}from'./cmd.js';
 import{yardbar,yardClick,yardWindow,yardWindowClick}from'./yard.js';
 import{cardPrice}from'./rt-cards.js';
 import{createSession}from'./rt-session.js';
@@ -113,13 +113,12 @@ const TIP=document.createElement('div');TIP.id='cardtip';TIP.hidden=true;($('hud
 function tipShow(el){const bk=el.dataset.build,key=bk||el.dataset.card,h=bk?buildTip(bk,LANG,fctx()):cardTip(key,LANG);if(!h)return tipHide();if(TIPK!==h){TIP.innerHTML=h;TIPK=h}TIP.hidden=false;const r=el.getBoundingClientRect(),w=TIP.offsetWidth,hh=TIP.offsetHeight;TIP.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';TIP.style.top=Math.max(8,r.top-hh-10)+'px'}
 function tipHide(){TIP.hidden=true;TIPK=null}
 for(const bar of[HB,FB,YB]){bar.addEventListener('mouseover',e=>{const c=e.target.closest('[data-card],[data-build]');c?tipShow(c):tipHide()});bar.addEventListener('mouseleave',tipHide)}
-// console window (key C)
-const DC=document.createElement('div');DC.id='devcon';DC.hidden=true;DC.innerHTML='<button type="button" class="dc-x" aria-label="×">×</button><div class="dc-out"></div><input type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="console">';($('hud')||document.body).appendChild(DC);
-const DCO=DC.querySelector('.dc-out'),DCI=DC.querySelector('input');
-function dcSay(t,err){const d=document.createElement('div');if(err)d.className='dc-err';d.textContent=t;DCO.appendChild(d);DCO.scrollTop=DCO.scrollHeight}
-DC.querySelector('.dc-x').addEventListener('click',()=>dcToggle(false));
+const DC=document.createElement('div');DC.id='wq7';DC.hidden=true;DC.innerHTML='<button type="button" class="c-x" aria-label="×">×</button><div class="c-out"></div><input type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="">';($('hud')||document.body).appendChild(DC);
+const DCO=DC.querySelector('.c-out'),DCI=DC.querySelector('input');
+function dcSay(t,err){const d=document.createElement('div');if(err)d.className='c-err';d.textContent=t;DCO.appendChild(d);DCO.scrollTop=DCO.scrollHeight}
+DC.querySelector('.c-x').addEventListener('click',()=>dcToggle(false));
 function dcToggle(on){DC.hidden=!on;if(on)DCI.focus();else DCI.blur()}
-DCI.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')return dcToggle(false);if(e.key!=='Enter')return;const line=DCI.value;DCI.value='';if(!line.trim())return;dcSay('> '+line);const r=devParse(line,[nameOf(0),nameOf(1)],LANG);if(r.error)dcSay(r.error,true);else{send({type:'action',action:r.action});dcSay(r.text)}});
+DCI.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')return dcToggle(false);if(e.key!=='Enter')return;const line=DCI.value;DCI.value='';if(!line.trim())return;dcSay('> '+line);const r=cmdParse(line,[nameOf(0),nameOf(1)],LANG);if(r.error)dcSay(r.error,true);else{send({type:'action',action:r.action});dcSay(r.text)}});
 addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='c'||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;if(S.ph!=='bat'||SEAT===null)return;e.preventDefault();dcToggle(DC.hidden)});
 const poor=()=>{if(live())msg('money')};
 YP.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=yardWindowClick(fctx(),el.dataset.act);if(!a)return;au();if(a.type==='close')YW=null;else order(a);renderYard()});
