@@ -72,8 +72,8 @@ WS.onmessage=e=>{const m=JSON.parse(e.data);
 if(m.type==='joined'){if(BOTREQ&&m.seat!==null){send({type:'bot',level:BOTREQ,lang:LANG});BOTREQ=null}if(m.token)store.set('wf_token:'+GAME,m.token);SEAT=m.seat;ME=SEAT===null?0:SEAT;R.snapYaw(baseYaw());R.setSeat(ME);if(MK==='disc'){MK=null;$('msg').textContent=''}}
 else if(m.type==='state')onState(m.state);
 else if(m.type==='act')onAct(m.entry);
-else if(m.type==='error'){PEND=[];msg(m.code)}};
-WS.onclose=()=>{PEND=[];msg('disc');setTimeout(connect,2000)}}
+else if(m.type==='error'){PEND=[];SPAWN=null;msg(m.code)}};
+WS.onclose=()=>{PEND=[];SPAWN=null;msg('disc');setTimeout(connect,2000)}}
 function send(m){if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}
 
 function resetField(){WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fx=[];S.sh=[];S.bu=[];S.na=[];S.mi=[]}
@@ -82,7 +82,7 @@ if(S.ph==='bat'&&prev!=='bat'){resetField();PEND=[];PLACING=null;YW=null;SPAWN=n
 if(S.ph==='over'&&prev!=='over'&&prev!=='lobby'&&SEAT!==null){const won=SESS.winner===ME;showBanner({kind:won?'win':'loss',title:tr(won?'bWon':'bLost'),sub:'',ms:3000});if(won)fanfare()}
 ui()}
 const unpend=a=>{const k=PEND.findIndex(p=>p.type===a.type&&p.key===a.key&&p.d===a.d);if(k>=0)PEND.splice(k,1)};
-function onAct(e){SESS.push(e);if(e.team===ME&&e.a.type==='queue'){for(let i=0;i<(e.a.n||1);i++)unpend(e.a)}else if(e.team===ME&&e.a.type!=='spawn')unpend(e.a);else if(e.team===ME&&e.a.type==='spawn'&&SPAWN===e.a.y)SPAWN=null}
+function onAct(e){SESS.push(e);if(e.team===ME&&e.a.type==='queue'){for(let i=0;i<(e.a.n||1);i++)unpend(e.a)}else if(e.team===ME)unpend(e.a)}
 
 // ---------- orders ----------
 const live=()=>S.ph==='bat'&&SEAT!==null&&!!B();
@@ -156,11 +156,11 @@ else if(e.k==='flame'){sfx('flame',e.x,e.y);const dx=e.x2-e.x,dy=e.y2-e.y;for(le
 if(Math.random()<.12)PT.push({x:e.x2,y:e.y2,vx:(Math.random()-.5)*14,vy:-8,h:16,vh:28,l:1,m:1,s:10,k:0})}
 else if(e.k==='muzzle')S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,l:e.big?.1:.06,c:e.team});
 else if(e.k==='zap')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,l:.1,c:e.team});
-else if(e.k==='death'){if(u.t==='sol'){CP.push(mkCp(u));sfx('die',u.x,u.y)}else{WR.push(wreck(u));if(!u.abandoned)sfx('boom',u.x,u.y,u.t==='kol'?1.3:u.t==='dro'?.85:1)}}
+else if(e.k==='death'){if(u.t==='sol'){CP.push(u.blown?blownCp(mkCp(u),u):mkCp(u));sfx('die',u.x,u.y)}else{WR.push(wreck(u));if(!u.abandoned)sfx('boom',u.x,u.y,u.t==='kol'?1.3:u.t==='dro'?.85:1)}}
 else if(e.k==='burn')sfx('tex',u.x,u.y);
 else if(e.k==='jet')sfx('jet',e.x,e.y);
 else if(e.k==='javfire'){sfx('jav',e.x,e.y);for(let i=0;i<8;i++)PT.push({x:e.x,y:e.y,vx:(Math.random()-.5)*60,vy:(Math.random()-.5)*60,h:6,vh:10+Math.random()*20,l:1.2,m:1.2,s:9,k:0})}
-else if(e.k==='nade'){sfx('nade',e.x,e.y);SHK=Math.min(14,SHK+2);CR.push({x:e.x,y:e.y,r:7+Math.random()*3});if(CR.length>60)CR.shift();S.fx.push({x:e.x,y:e.y,sp:40,l:.4})}
+else if(e.k==='nade'){sfx('nade',e.x,e.y);SHK=Math.min(14,SHK+2);CR.push({x:e.x,y:e.y,r:7+Math.random()*3});if(CR.length>60)CR.shift();S.fx.push({x:e.x,y:e.y,sp:40,l:.4});S.fx.push({x:e.x,y:e.y,wave:e.r,l:.5,m:.5})}
 else if(e.k==='javhit'){explode(e.x,e.y);sfx('boom',e.x,e.y,1.4);SHK=Math.min(14,SHK+7)}
 else if(e.k==='impact'){sfx('imp',e.x,e.y);SHK=Math.min(14,SHK+8);CR.push({x:e.x,y:e.y,r:12+Math.random()*5});if(CR.length>60)CR.shift();S.fx.push({x:e.x,y:e.y,sp:U.mor.sp,l:.3});S.fx.push({x:e.x,y:e.y,spl:U.mor.spl,l:.6,m:.6})}
 else if(e.k==='ground')explode(e.x,e.y);
@@ -246,6 +246,8 @@ mountColorPickers(store);mix();gfx()}
 
 // ---------- corpses ----------
 const CP=[];
+// killed by a grenade: thrown away from the blast, the closer the further; the body lies where it comes down
+function blownCp(c,u){const d=Math.hypot(u.x-u.blown.x,u.y-u.blown.y),far=45+60*Math.max(0,1-d/75);c.fx=c.x;c.fy=c.y;c.x=Math.max(30,Math.min(RT.w-30,c.x+Math.cos(c.fd)*far));c.y=Math.max(10,Math.min(RT.h-10,c.y+Math.sin(c.fd)*far));return c}
 function mkCp(u){const lh=u.lh,fd=(lh?Math.atan2(u.y-lh.y,u.x-lh.x):Math.random()*6.283)+(Math.random()-.5)*.7;if(CP.length>200)CP.shift();return{t:B()?.tick??0,x:u.x,y:u.y,team:u.team,fd,t0:performance.now(),R:12+Math.random()*7,s:Array.from({length:8},()=>Math.random()),br:Array.from({length:12},()=>.72+Math.random()*.55)}}
 
 // ---------- the field: follows the server clock, effects from the simulation's events ----------
@@ -271,15 +273,16 @@ const z=.42*R.cam.zs*R.unitScale;
 for(const u of L){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?100:64),f=Math.max(0,u.hp/u.mh);ox.fillStyle='#111';ox.fillRect(p[0]-9*z,p[1],18*z,2.2*z);ox.fillStyle=u.team===ME?barColor(COL.own,true):barColor(COL.enemy,false);ox.fillRect(p[0]-9*z,p[1],18*z*f,2.2*z)}}
 
 // ---------- where the next wave comes out: an arrow on the own end line, dragged with the mouse ----------
-const spawnY=()=>SPAWN??(B()?B().spawnY[ME]:RT.h/2);
+// SPAWN holds the dragged position until the match itself has it (the order applies half a second later)
+const spawnY=()=>{const b=B();if(!AD&&b&&SPAWN===b.spawnY[ME])SPAWN=null;return SPAWN??(b?b.spawnY[ME]:RT.h/2)};
 const arrowPts=()=>{const y=spawnY(),x=ME?RT.w:0,d=ME?-1:1;return{y,x,d,tail:R.projC(x-d*150,y),tip:R.projC(x+d*130,y)}};
 function arrowHit(e){if(!live())return false;const{tail,tip}=arrowPts(),dx=tip[0]-tail[0],dy=tip[1]-tail[1],t=Math.max(0,Math.min(1,((e.clientX-tail[0])*dx+(e.clientY-tail[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(e.clientX-tail[0]-dx*t,e.clientY-tail[1]-dy*t)<22}
 function arrowDrag(e){const p=R.pick(e.clientX,e.clientY);if(p)SPAWN=Math.round(clampSpawnY(p[1]))}
-function arrowDrop(){AD=false;NOCLICK=performance.now()+300;const b=B();if(!b||SPAWN===null)return;if(SPAWN!==b.spawnY[ME])sendOrder({type:'spawn',y:SPAWN});else SPAWN=null}
+function arrowDrop(){AD=false;NOCLICK=performance.now()+300;const b=B();if(!b||SPAWN===null)return;if(SPAWN===view().p.spawnY[ME]||!order({type:'spawn',y:SPAWN}))SPAWN=null}
 function drawArrow(){if(!live())return;const{y,x,d,tail,tip}=arrowPts(),r=R.canvasRect?R.canvasRect():cv.getBoundingClientRect();
 const P=(p)=>[p[0]-r.left,p[1]-r.top],a=P(tail),b=P(tip),vx=b[0]-a[0],vy=b[1]-a[1],n=Math.hypot(vx,vy)||1,ux=vx/n,uy=vy/n,h=Math.max(10,Math.min(20,n*.45)),w=h*.62;
 // the width of the wave as a bar on the end line
-const l0=P(R.projC(x,y-130)),l1=P(R.projC(x,y+130));ox.save();ox.lineCap='round';
+const l0=P(R.projC(x,y-RT.spawnHalf)),l1=P(R.projC(x,y+RT.spawnHalf));ox.save();ox.lineCap='round';
 ox.strokeStyle=uiCol('#7ff0ff');ox.lineWidth=5;ox.globalAlpha=AD?.95:.7;ox.beginPath();ox.moveTo(l0[0],l0[1]);ox.lineTo(l1[0],l1[1]);ox.stroke();
 ox.globalAlpha=1;ox.beginPath();ox.moveTo(a[0]-uy*w*.4,a[1]+ux*w*.4);ox.lineTo(b[0]-ux*h-uy*w*.4,b[1]-uy*h+ux*w*.4);ox.lineTo(b[0]-ux*h-uy*w,b[1]-uy*h+ux*w);ox.lineTo(b[0],b[1]);
 ox.lineTo(b[0]-ux*h+uy*w,b[1]-uy*h-ux*w);ox.lineTo(b[0]-ux*h+uy*w*.4,b[1]-uy*h-ux*w*.4);ox.lineTo(a[0]+uy*w*.4,a[1]-ux*w*.4);ox.closePath();
