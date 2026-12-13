@@ -8,7 +8,7 @@
 #bottom{position:fixed;inset:0;pointer-events:none;z-index:3}
 #bottom:has(#tablet.flat){inset:auto 0 0 0;display:flex;flex-direction:column;align-items:center;gap:9px;padding:0 8px calc(env(safe-area-inset-bottom,0px) + 8px)}
 #tablet{position:fixed;right:calc(12px + 8px * var(--ts,1));bottom:calc(12px + 8px * var(--ts,1));transform-origin:100% 100%;transform:perspective(1400px) rotateY(-9deg) rotateX(3deg) scale(var(--ts,1));
-  box-sizing:border-box;pointer-events:auto;width:640px;height:372px;display:flex;flex-direction:column;gap:5px;padding:7px 11px 8px;color:hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%);font-family:'Courier New',ui-monospace,monospace;
+  box-sizing:border-box;pointer-events:auto;width:640px;height:405px;display:flex;flex-direction:column;gap:5px;padding:7px 11px 8px;color:hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%);font-family:'Courier New',ui-monospace,monospace;
   background:repeating-linear-gradient(0deg,hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49% / .07) 0 1px,transparent 1px 3px),hsl(calc(202.5 + var(--ui-dh,0)) calc(80.00% * var(--ui-sat,1)) 3.92% / .94);border:2px solid hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%);border-radius:6px;
   box-shadow:inset 0 0 26px hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .18),0 0 0 5px hsl(calc(208.2 + var(--ui-dh,0)) calc(25.37% * var(--ui-sat,1)) 13.14%),0 0 0 6px hsl(calc(207.3 + var(--ui-dh,0)) calc(35.48% * var(--ui-sat,1)) 6.08%),0 0 0 7px hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%),0 16px 30px rgba(0,0,0,.65)}
 /* bezel details shared by tablet and console: corner marks (::before) and a small status lamp on the lower bezel (::after) */
@@ -29,7 +29,10 @@
 #dock button:hover:not(:disabled){color:hsl(calc(185.6 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 74.90%)}
 #dock button:disabled{opacity:.35;cursor:default}
 #dock button.on{color:hsl(calc(185.6 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 81.18%);text-shadow:0 0 8px hsl(calc(189.7 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 62.35%);border-color:hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%);background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .12)}
-#dact{margin-left:auto;display:flex;gap:4px;align-items:center;padding-bottom:3px}
+#cmd{flex:none;display:flex;align-items:center;gap:8px;min-height:30px;padding:0 4px;box-sizing:border-box;border-top:1px solid hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31% / .45)}
+#cmd:has(#cRepair[hidden]){display:none}
+#cmdL{font:700 13px/1 'Courier New',ui-monospace,monospace;letter-spacing:.08em;color:var(--t-dim,#2a9fb8);white-space:nowrap}
+#dact{display:flex;gap:6px;align-items:center}
 #dact button{display:inline-flex;align-items:center;gap:4px;font:700 13px/1 'Courier New',ui-monospace,monospace;color:hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%);background:none;border:1px solid hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31%);border-radius:0;padding:0 6px;min-height:28px;cursor:pointer;white-space:nowrap}
 #dact button svg{width:16px;height:16px;flex:none}
 #dact button.short:not(:disabled){color:#ff8f88;border-color:#ff8f88}
@@ -50,8 +53,8 @@
 #tablet.flat #dock{flex-wrap:wrap}
 @media (max-width:640px){#tablet.flat{padding:8px 10px 10px}#dock button{padding:6px 8px;font-size:13px}}
 /* Reiterleiste: passen die Woerter der Chips nicht, verschwinden erst die Symbole, dann die Chip-Woerter (game.js fitDock) */
-#dock.noico button svg{display:none}
-#dock.noword .cw{display:none}
+#cmd.noico button svg{display:none}
+#cmd.noword .cw{display:none}
 #dact .cw{font-weight:400}
 /* Menge-Knoepfe: unter Perspektive und Skalierung 0,85 sollen sie noch >= 22 px messen */
 #tablet .kq{height:28px}
