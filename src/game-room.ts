@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { clockTick, LEAD, rtEntry, SPEEDS, type RtLogEntry } from "../public/rt.js";
+import { canon, cleanFlat, type Flat } from "../public/match-stats.js";
 
 type Team = 0 | 1;
 
@@ -19,7 +20,7 @@ type ClientMessage =
   /** `as`: the bot seat, only allowed for the one human of a bot match. */
   | { type: "action"; action: unknown; as?: number }
   /** A browser saw a unit enter the enemy strip; the first claim ends the match. */
-  | { type: "over"; winner: number; tick: number }
+  | { type: "over"; winner: number; tick: number; stats?: unknown }
   | { type: "restart" }
   /** "I am ready": against a human the match starts when both seats sent it. */
   | { type: "ready" }
@@ -61,6 +62,8 @@ interface Stored {
   ready?: [boolean, boolean];
   /** The winner each seat reported at the end; the result counts for the statistics when both agree. */
   claims?: [number | null, number | null];
+  /** The statistics of both teams as each browser calculated them (cleaned): [seat 0's report, seat 1's report]. */
+  cstats?: [[Flat, Flat] | null, [Flat, Flat] | null];
   /** The result was counted (or disputed): never again. */
   counted?: boolean;
 }
@@ -220,7 +223,12 @@ export class GameRoom extends DurableObject<Env> {
       } else if (g.phase !== "over") return;
       // every browser reports what it saw; the result counts for the statistics only if both humans saw the same
       g.claims = [...(g.claims ?? [null, null])] as [number | null, number | null];
-      if (g.claims[seat] === null) g.claims[seat] = msg.winner;
+      if (g.claims[seat] === null) {
+        g.claims[seat] = msg.winner;
+        const st = msg.stats as unknown[] | undefined;
+        g.cstats = [...(g.cstats ?? [null, null])] as [[Flat, Flat] | null, [Flat, Flat] | null];
+        g.cstats[seat] = Array.isArray(st) ? [cleanFlat(st[0]), cleanFlat(st[1])] : null;
+      }
       await this.settle(g);
       await this.persist(g);
       this.broadcast();
@@ -332,6 +340,7 @@ export class GameRoom extends DurableObject<Env> {
     g.phase = "play";
     g.ready = [false, false];
     g.claims = [null, null];
+    g.cstats = [null, null];
     g.counted = false;
     g.seed = crypto.getRandomValues(new Uint32Array(1))[0];
     g.startAt = Date.now() + COUNTDOWN_MS;
@@ -354,8 +363,13 @@ export class GameRoom extends DurableObject<Env> {
     const uids = g.players.map((p) => p?.uid ?? null) as [string | null, string | null];
     if (!uids[0] && !uids[1]) return;
     try {
+      // statistics count only when every human browser reported the same numbers for both teams
+      const reports = humans.map((i) => g.cstats?.[i] ?? null);
+      const agree = reports.every((r) => r && canon(r[0]) === canon((reports[0] as [Flat, Flat])[0]) && canon(r[1]) === canon((reports[0] as [Flat, Flat])[1]));
+      const stats = agree ? (reports[0] as [Flat, Flat]) : null;
       await this.env.STATS.get(this.env.STATS.idFromName("main")).record({
-        id: `${this.ctx.id.toString()}:${g.seed}`, winner: g.winner, uids,
+        id: `${this.ctx.id.toString()}:${g.seed}`, winner: g.winner, uids, stats, dur: Math.round(g.endTick / 60),
+        oppUids: [g.players[1]?.uid ?? null, g.players[0]?.uid ?? null],
         names: [g.players[0]?.name ?? "", g.players[1]?.name ?? ""], kind: bot ? `bot:${bot.bot}` : "human",
       });
     } catch (e) {

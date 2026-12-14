@@ -23,6 +23,8 @@ import{fortbar,fortbarClick,tacbar}from'./fortbar.js';
 import{update as tabUpdate}from'./tablet.js';
 import{FLAT_BELOW}from'./console.js';
 import{showBanner}from'./banner.js';
+import{matchStats}from'./match-stats.js';
+import{showMatchEnd,hideMatchEnd}from'./stats-view.js';
 import{vsUpdate,endedShow,endedHide,endedOpen,replayHud}from'./flow.js';
 import{createMusic}from'./music.js';
 
@@ -82,14 +84,18 @@ WS.onclose=()=>{PEND=[];SPAWN=null;msg('disc');setTimeout(connect,2000)}}
 function send(m){if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}
 
 function resetField(){WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fx=[];S.sh=[];S.bu=[];S.na=[];S.mi=[];S.up=[]}
-let ENDSEEN=false,REPDONE=false;
+let ENDSEEN=false,REPDONE=false,ENDWAIT=0;
+function showEnd(){const b=B();if(!b||SEAT===null)return;const[s0,s1]=matchStats(b);
+showMatchEnd({lang:LANG,kind:SESS.winner===ME?'won':SESS.winner===null?'over':'lost',me:ME?s1:s0,foe:ME?s0:s1,meName:nameOf(ME),foeName:nameOf(1-ME),secs:b.tick/60,
+onAgain:()=>{if(S.ph==='over')send({type:'restart'})},onMenu:toMenu,onReplay:()=>{if(SESS.startReplay()){resetField();CDW=false}},onField:()=>{}})}
 const toMenu=()=>location.assign(location.pathname+location.search);
 const winnerName=()=>SESS.winner===0||SESS.winner===1?nameOf(SESS.winner):'';
 function showEnded(done){endedShow({lang:LANG,replayDone:done,winner:winnerName(),onMenu:toMenu,onReplay:()=>{REPDONE=false;if(SESS.startReplay()){resetField();CDW=false}}})}
 function onState(st){const prev=S.ph;SESS.setState(st);S.ph=SESS.ph==='play'?'bat':SESS.ph;
 // an old address of a finished game: ask first, nothing starts by itself
 if(S.ph==='over'&&prev==='lobby'&&!ENDSEEN){ENDSEEN=true;showEnded(false)}
-if(S.ph!=='over'){endedHide();ENDSEEN=true}
+if(S.ph!=='over'){endedHide();hideMatchEnd();ENDWAIT=0;ENDSEEN=true}
+if(S.ph==='over'&&prev==='bat'&&SEAT!==null)ENDWAIT=performance.now()+2600;
 if(S.ph==='bat'&&prev!=='bat'){resetField();PEND=[];PLACING=null;YW=null;SPAWN=null;AD=false;SENT_OVER=false;BOTP=-1;BOTMEMO={};BOTREACT=-1e9;CDW=SESS.countdown()!==null;if(!CDW)showBanner({kind:'fight',title:tr('bStart'),sub:'',ms:1400});SHK=0;JSHK=0}
 if(S.ph==='over'&&prev!=='over'&&prev!=='lobby'&&SEAT!==null){const won=SESS.winner===ME;showBanner({kind:won?'win':'loss',title:tr(won?'bWon':'bLost'),sub:'',ms:3000});if(won)fanfare()}
 ui()}
@@ -323,7 +329,8 @@ for(const L of[CP,WR])while(L.length&&b.tick-L[0].t>RT.corpseTicks)L.shift();
 S.sh=b.shells;S.bu=b.bullets;S.na=b.nades;S.mi=b.missiles;S.fx.forEach(f=>f.l-=dt);S.up=S.up.filter(a=>performance.now()-a.t0<ASCEND_MS);S.fx=S.fx.filter(f=>f.l>0);
 // whoever sees the first unit in the enemy strip reports it; the server takes the first report
 if(SESS.replaying&&b.over&&!REPDONE){REPDONE=true;SESS.replaying=false;showEnded(true)}
-if(b.over&&S.ph==='bat'&&SEAT!==null&&!SENT_OVER){SENT_OVER=true;send({type:'over',winner:b.winner,tick:b.tick})}}
+if(ENDWAIT&&b.over&&S.ph==='over'&&!SESS.replaying&&performance.now()>=ENDWAIT){ENDWAIT=0;showEnd()}
+if(b.over&&(S.ph==='bat'||S.ph==='over')&&!SESS.replaying&&SEAT!==null&&!SENT_OVER){SENT_OVER=true;send({type:'over',winner:b.winner,tick:b.tick,stats:matchStats(b)})}}
 const inZone=(x,y)=>{const b=B(),z=b&&fortZone(b,ME);return!!z&&x>=z[0]&&x<=z[1]&&y>=40&&y<=RT.h-40};
 const target=()=>PLACING==='strike'&&live()&&S.mx>=0?{x:S.mx,y:S.my,r:STRIKE.r}:null;
 const strikes=b=>b?b.strikes.filter(s=>b.tick-s.tick<360).map(s=>({id:s.id,t:(b.tick-s.tick)/60,bombs:s.bombs})):null;
@@ -392,6 +399,7 @@ on('langBtn','onclick',e=>{e.stopPropagation();const o=$('optMenu');if(o)o.hidde
 on('langMenu','onclick',e=>{const b=e.target.closest('button');if(b){$('langMenu').hidden=true;setLang(b.dataset.l)}});
 addEventListener('click',e=>{if(!e.target.closest('#langBox')){const m=$('langMenu');if(m)m.hidden=true}});
 on('finAgain','onclick',()=>{if(S.ph==='over')send({type:'restart'})});
+addEventListener('hf-end-stats',showEnd);
 on('finMenu','onclick',()=>{location.assign(location.pathname+location.search)});
 on('inv','onclick',()=>{const url=location.href;const fb=()=>window.prompt(tr('inv'),url);if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>msg('copied'),fb);else fb()});
 on('find','onclick',async()=>{try{const own=SESS.ph==='lobby'&&SEAT!==null?'?own='+GAME:'';const r=await fetch('/api/match'+own,{method:'POST'});const{id}=await r.json();if(id===GAME)msg('searching');else location.hash=id}catch(e){msg('disc')}});

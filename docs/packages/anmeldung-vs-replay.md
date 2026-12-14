@@ -31,3 +31,14 @@
 - Dazu: Karten zeigen Preise als „62,7 K“, die Anzahl sitzt oben links (`priceK` in `hotbar.js`, `.hb-count`).
 - Getestet: `npx vitest run` 200 grün, `node test/rt-room.mjs` 9 Schritte (mit Bereit), im Browser mit zwei Spielern (Bereit-Bildschirm, Sieg beider Browser zählt in der Statistik, Ende-Fenster, Replay).
 - Einrichtung Discord (DEINE HANDLUNG): Anwendung im Discord Developer Portal anlegen, Weiterleitung `https://hexfront.benedict-moebius.workers.dev/api/auth/discord/callback` (und `http://localhost:8801/api/auth/discord/callback`) eintragen, dann `wrangler secret put DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `SESSION_SECRET` (zufällige lange Zeichenfolge). Lokal: `.dev.vars` (gitignoriert) mit `DISCORD_FAKE=1` schaltet eine Test-Anmeldung frei; nie in Produktion setzen.
+
+## Erweiterung 14.12.2026: Statistikseiten
+
+- **Problem:** Die Statistik im Menü war ein kleiner Kasten (Siege, Niederlagen), das Matchende zeigte nur „SIEG gegen …“. Das Design-Umschalten stand unten im Menü.
+- **Intent:** Eigene Statistikseite zum Vergleichen unter Freunden; Matchende und Menü im selben Stil.
+- **Goal:** (1) Design-Auswahl oben mittig. (2) Statistikseite im Menü: Überblick, Wirtschaft (verdient, ausgegeben, Arbeiter, Öl gefördert/verkauft/verbraucht), Einheiten (meistgespielt, bestellt, erschienen, Abschüsse, Schaden, verloren), Gegner (Siege : Niederlagen je Spieler und Bot), Rekorde, Rangliste, letzte Spiele. (3) Matchende: Sieg/Niederlage, beide Seiten nebeneinander, Einheiten und beste Einheit, Knöpfe Nochmal, Replay, Spielfeld, Hauptmenü.
+- **Bau:** Zähler in `rt.js` (`b.st`, nur durch neue Objekte verändert, weil `rtPreview` Kopien rechnet), `public/match-stats.js` (flache Tabellen je Seite), `public/stats-view.js` und `.css` (beide Seiten), Server `src/stats.ts` (Tabellen `totals`, Spalten `opp_uid`, `dur`; `full()`, `board()`), Weg `/api/stats`.
+- **Prüfung der Zahlen:** Jeder Browser schickt mit `over` die Tabellen beider Seiten. Die Summen zählen nur, wenn alle menschlichen Browser dieselben Zahlen melden (`canon`); bei abweichenden Zahlen zählt nur das Ergebnis. Gegen den Bot reicht die Meldung des Menschen, die Zahlen sind dort nicht manipulationssicher (Spaßstatistik).
+- **Test-Anmeldung:** erscheint nur noch, wenn Discord nicht eingerichtet ist (vorher lief Ben versehentlich über die Test-Anmeldung).
+- **Getestet:** `npx vitest run` 206 grün (neu: `test/match-stats.test.ts`), `node test/rt-stats.mjs` (zwei angemeldete Spieler, übereinstimmende und abweichende Meldung), Browser: Bot-Match bis zum Ende, Endseite, Menü-Seite in Hologramm und Wüste.
+- **Nicht getestet:** Tablet und Fenster unter 760 px; Statistik über zwei echte Discord-Konten.

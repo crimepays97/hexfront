@@ -79,6 +79,14 @@ export async function handleAuth(request: Request, env: Env): Promise<Response |
     return Response.json({ user, stats: profile, discord: !!(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET && env.SESSION_SECRET), fake: env.DISCORD_FAKE === "1" && !!env.SESSION_SECRET }, { headers: { "Cache-Control": "no-store" } });
   }
 
+  // the statistics page: my numbers in full, and the board of everybody (for comparing among friends)
+  if (url.pathname === "/api/stats" && request.method === "GET") {
+    const user = await userOf(request, env);
+    if (!user) return Response.json({ error: "signed-out" }, { status: 401 });
+    const [me, board] = await Promise.all([stats().full(user.uid), stats().board()]);
+    return Response.json({ me, board, uid: user.uid }, { headers: { "Cache-Control": "no-store" } });
+  }
+
   if (url.pathname === "/api/auth/logout" && request.method === "POST") {
     return new Response(null, { status: 204, headers: { "Set-Cookie": setCookie(COOKIE, "", request, 0) } });
   }

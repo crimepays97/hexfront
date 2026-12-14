@@ -64,6 +64,31 @@ export const oilNext = (b, team) => RT.oilCost[b.oilLv[team]] ?? null;
 /** What a unit card spawns. */
 export const spawnOf = (key) => (WEAPONS[key] ? { t: "sol", w: key } : { t: key });
 
+/** Counters of the match (what the statistics page shows). Orders change them by building NEW objects (rtPreview runs orders on a shallow copy);
+ *  the step of the match, which only runs on the real match, may count in place. */
+const newStats = () => ({
+  bought: [{}, {}], spawned: [{}, {}], placed: [{}, {}], byCard: [{}, {}],
+  hired: [0, 0], income: [0, 0], oilSales: [0, 0], oilSold: [0, 0], oilMade: [0, 0], oilUsed: [0, 0], given: [0, 0], gnssPaid: [0, 0],
+});
+const bumpKey = (arr, team, key, n = 1) => arr.map((o, i) => (i === team ? { ...o, [key]: (o[key] ?? 0) + n } : o));
+const bumpNum = (arr, team, n) => arr.map((v, i) => (i === team ? v + n : v));
+/** Adds what a unit that leaves the match did (damage, kills, lost) to the totals of its card. */
+function foldUnit(st, u, lost) {
+  if (!u.card) return;
+  const c = ((st.byCard[u.team] ??= {})[u.card] ??= { dmg: 0, kills: 0, lost: 0 });
+  c.lost += lost ? 1 : 0;
+}
+
+/** Damage and kills of a unit that leaves the match go into the totals of its card. */
+function foldStat(b, u) {
+  if (!u.card) return;
+  const s = b.stat[u.id];
+  if (!s) return;
+  const c = ((b.st.byCard[u.team] ??= {})[u.card] ??= { dmg: 0, kills: 0, lost: 0 });
+  c.dmg += s.dmg;
+  c.kills += s.kills;
+}
+
 export function createRt(seed) {
   const b = createBattle([[], []], {}, seed);
   b.rt = true;
@@ -86,10 +111,15 @@ export function createRt(seed) {
   b.dry = [false, false];
   b.spawnY = [RT.h / 2, RT.h / 2];
   b.winner = null;
+  b.st = newStats();
   b.log = [];
   b.li = 0;
   // the starting MG nests: too far apart to reach each other
-  for (const team of [0, 1]) b.units.push(simUnit(b, { id: b.nid++, t: "mgx", team, x: team ? RT.w - RT.nestX : RT.nestX, y: RT.h / 2 }, b.rng() * 0.5));
+  for (const team of [0, 1]) {
+    const nest = simUnit(b, { id: b.nid++, t: "mgx", team, x: team ? RT.w - RT.nestX : RT.nestX, y: RT.h / 2 }, b.rng() * 0.5);
+    nest.card = "mgx";
+    b.units.push(nest);
+  }
   return b;
 }
 
@@ -128,12 +158,14 @@ export function rtApply(b, team, a) {
     if (a.d === -1) {
       if (!(q[a.key] > 0)) return "bad";
       q[a.key]--;
+      b.st = { ...b.st, bought: bumpKey(b.st.bought, team, a.key, -1) };
       b.money[team] += refund(a.key);
       return null;
     }
     if (b.money[team] < cardPrice(a.key)) return "money";
     b.money[team] -= cardPrice(a.key);
     q[a.key] = (q[a.key] ?? 0) + 1;
+    b.st = { ...b.st, bought: bumpKey(b.st.bought, team, a.key, 1) };
     return null;
   }
   if (a?.type === "fort") {
@@ -141,7 +173,10 @@ export function rtApply(b, team, a) {
     const err = fortCheck(b, team, a);
     if (err) return err;
     b.money[team] -= cardPrice(a.key);
-    b.units.push(simUnit(b, { id: b.nid++, t: a.key, team, x: a.x, y: a.y }, b.rng() * 0.5));
+    const fort = simUnit(b, { id: b.nid++, t: a.key, team, x: a.x, y: a.y }, b.rng() * 0.5);
+    fort.card = a.key;
+    b.units.push(fort);
+    b.st = { ...b.st, placed: bumpKey(b.st.placed, team, a.key, 1) };
     return null;
   }
   if (a?.type === "strike") {
@@ -150,6 +185,7 @@ export function rtApply(b, team, a) {
     if (b.money[team] < cardPrice("strike")) return "money";
     b.strikeAt = b.strikeAt.map((v, i) => (i === team ? b.tick : v)); // new array: rtPreview works on a shallow copy
     b.money[team] -= cardPrice("strike");
+    b.st = { ...b.st, placed: bumpKey(b.st.placed, team, "strike", 1) };
     // new arrays, never changed in place: rtPreview runs orders on a shallow copy
     const bombs = strikeBombs({ team, x: a.x, y: a.y });
     b.bombs = [...b.bombs.slice(b.bomb), ...bombs.map((o) => ({ ...o, tick: o.tick + b.tick }))].sort((p, q) => p.tick - q.tick);
@@ -165,11 +201,12 @@ export function rtApply(b, team, a) {
     b.money[team] -= price;
     if (a.key === "oil") b.oilLv[team] = 1;
     else b[a.key][team] = true;
+    b.st = { ...b.st, placed: bumpKey(b.st.placed, team, a.key, 1) };
     return null;
   }
   if (a?.type === "give") {
     if ((a.res !== "money" && a.res !== "oil") || !Number.isInteger(a.amount) || a.amount < 1 || (a.to !== 0 && a.to !== 1)) return "bad";
-    if (a.res === "money") b.money[a.to] += a.amount;
+    if (a.res === "money") { b.money[a.to] += a.amount; b.st = { ...b.st, given: bumpNum(b.st.given, a.to, a.amount) }; }
     else b.oil[a.to] += a.amount;
     return null;
   }
@@ -179,6 +216,7 @@ export function rtApply(b, team, a) {
     if (b.money[team] < price) return "money";
     b.money[team] -= price;
     b.workers[team]++;
+    b.st = { ...b.st, hired: bumpNum(b.st.hired, team, 1) };
     return null;
   }
   if (a?.type === "upgrade") {
@@ -195,6 +233,7 @@ export function rtApply(b, team, a) {
     if (!(n >= 1)) return "oil";
     b.oil[team] -= n;
     b.money[team] += n * RT.oilPrice;
+    b.st = { ...b.st, oilSold: bumpNum(b.st.oilSold, team, n), oilSales: bumpNum(b.st.oilSales, team, n * RT.oilPrice) };
     return null;
   }
   if (a?.type === "gnss") {
@@ -215,6 +254,8 @@ export function rtApply(b, team, a) {
 /** Burns oil for one tick. With an empty storage and more demand than production the team is dry: aircraft crash. */
 function burnOil(b, team) {
   const need = oilDemand(b, team);
+  b.st.oilMade[team] += oilRate(b, team) * DT;
+  b.st.oilUsed[team] += need * DT;
   const have = b.oil[team] + (oilRate(b, team) - need) * DT;
   b.oil[team] = Math.max(0, have);
   b.dry[team] = have <= 0 && need > oilRate(b, team);
@@ -226,6 +267,8 @@ function expire(b, ev) {
   b.units = b.units.filter((u) => {
     if (u.born === undefined || b.tick - u.born < RT.lifeCycles * RT.ticks) return true;
     if (!u.dead && !u.home) ev.push({ k: "expire", u });
+    foldUnit(b.st, u, u.dead && !u.home);
+    foldStat(b, u);
     u.dead = true; // whoever still aims at it lets go
     return false;
   });
@@ -246,6 +289,8 @@ function spawnQueue(b, team, ev) {
       const y = b.spawnY[team] + (col - (inRow - 1) / 2) * 84;
       const u = simUnit(b, { id: b.nid++, ...spawnOf(key), team, x, y }, b.rng() * 0.5);
       u.born = b.tick;
+      u.card = key;
+      b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
       b.units.push(u);
       ev.push({ k: "spawn", u });
     }
@@ -286,13 +331,18 @@ export function rtStep(b, ev = []) {
   stepBattle(b, ev);
   if (b.tick % 60 === 0) {
     for (const u of b.units) if (u.dead && u.deadAt === undefined) u.deadAt = b.tick;
-    b.units = b.units.filter((u) => !u.dead || b.tick - u.deadAt < RT.corpseTicks);
+    b.units = b.units.filter((u) => {
+      if (!u.dead || b.tick - u.deadAt < RT.corpseTicks) return true;
+      foldUnit(b.st, u, true);
+      foldStat(b, u);
+      return false;
+    });
   }
   if (b.tick % RT.payTicks === 0) { // money is booked in steps of 0.1 s: income in, the GNSS licence out
     const dt = RT.payTicks * DT;
-    for (const team of [0, 1]) b.money[team] += rate(b, team) * dt;
+    for (const team of [0, 1]) { b.money[team] += rate(b, team) * dt; b.st.income[team] += rate(b, team) * dt; }
     for (const team of [0, 1]) if (b.gnss[team]) { // the licence lapses when the money runs out
-      if (b.money[team] >= RT.gnssCost * dt) b.money[team] -= RT.gnssCost * dt;
+      if (b.money[team] >= RT.gnssCost * dt) { b.money[team] -= RT.gnssCost * dt; b.st.gnssPaid[team] += RT.gnssCost * dt; }
       else { b.gnss[team] = false; ev.push({ k: "gnssOff", team }); }
     }
   }

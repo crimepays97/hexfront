@@ -2,6 +2,7 @@
 // Antwort: {mode:'match'} | {mode:'invite'} | {mode:'bot', level:'easy'|'medium'|'hard'|'veryhard'}. Nur Deutsch und Englisch.
 import { skin, setSkin } from './skin.js';
 import { loadMe, login, fakeLogin, logout } from './account.js';
+import { openProfile } from './stats-view.js';
 const TEXT = {
   de: { pre: 'Winning Son Studios presents', find: 'Gegner suchen', findD: 'Zufälliger Spieler', inv: 'Einladungslink', invD: 'Link an Freunde schicken', bot: 'Gegen Bot', botD: 'Allein spielen und testen', easy: 'leicht', medium: 'mittel', hard: 'schwer', veryhard: 'sehr schwer', soon: 'bald', skin: 'Design', holo: 'Hologramm', desert: 'Wüste', name: 'Dein Name', nameH: 'Name eingeben, dann geht es los', discord: 'Mit Discord anmelden', as: 'Angemeldet als', out: 'Abmelden', stats: 'Statistik', wins: 'Siege', losses: 'Niederlagen', vsBot: 'gegen Bot', none: 'Noch keine Spiele. Angemeldet zählen deine Spiele hier.', won: 'Sieg', lost: 'Niederlage', test: 'Test-Anmeldung', recent: 'Letzte Spiele', guest: 'Ohne Anmeldung zählt nichts in der Statistik.' },
   en: { pre: 'Winning Son Studios presents', find: 'Find opponent', findD: 'Random player', inv: 'Invite link', invD: 'Send a link to a friend', bot: 'Versus bot', botD: 'Play alone and test', easy: 'easy', medium: 'medium', hard: 'hard', veryhard: 'very hard', soon: 'soon', skin: 'Design', holo: 'Hologram', desert: 'Desert', name: 'Your name', nameH: 'Enter a name to start', discord: 'Sign in with Discord', as: 'Signed in as', out: 'Sign out', stats: 'Statistics', wins: 'Wins', losses: 'Losses', vsBot: 'vs bot', none: 'No matches yet. When signed in, your matches count here.', won: 'Win', lost: 'Loss', test: 'Test sign-in', recent: 'Recent matches', guest: 'Without signing in nothing is counted.' },
@@ -29,8 +30,9 @@ window.HFStart = function () {
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-label', "No Man's Table");
     el.innerHTML =
+      `<div class="st-top" role="group" aria-label="${L.skin}"><span class="st-sl">${L.skin}</span><button type="button" class="st-b" data-skin="holo">${L.holo}</button><button type="button" class="st-b" data-skin="desert">${L.desert}</button></div>` +
       `<div class="st-h"><div class="st-pre">${L.pre}</div><h1 class="st-t">No Man's Table</h1></div>` +
-      `<div class="st-id"><input id="stName" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="${L.name}" aria-label="${L.name}"><span class="st-nh" id="stNh">${L.nameH}</span><div class="st-acc" id="stAcc"></div></div><div class="st-stats" id="stStats" hidden></div>` +
+      `<div class="st-id"><input id="stName" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="${L.name}" aria-label="${L.name}"><span class="st-nh" id="stNh">${L.nameH}</span><div class="st-acc" id="stAcc"></div></div>` +
       '<div class="st-g">' +
       `<button type="button" class="st-c" data-mode="match">${corners}${svg('find')}<span class="st-n">${L.find}</span><span class="st-d">${L.findD}</span></button>` +
       `<button type="button" class="st-c" data-mode="invite">${corners}${svg('inv')}<span class="st-n">${L.inv}</span><span class="st-d">${L.invD}</span></button>` +
@@ -39,8 +41,6 @@ window.HFStart = function () {
       `<button type="button" class="st-b" data-mode="bot" data-level="medium">${L.medium}</button>` +
       `<button type="button" class="st-b" data-mode="bot" data-level="hard">${L.hard}</button>` +
       `<button type="button" class="st-b" data-mode="bot" data-level="veryhard">${L.veryhard}</button></div></div>` +
-      `<div class="st-skin" role="group" aria-label="${L.skin}"><span class="st-sl">${L.skin}</span>` +
-      `<button type="button" class="st-b" data-skin="holo">${L.holo}</button><button type="button" class="st-b" data-skin="desert">${L.desert}</button></div>` +
       '</div>';
     document.body.appendChild(el);
     const paintSkin = () => el.querySelectorAll('[data-skin]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.skin === skin())));
@@ -54,18 +54,14 @@ window.HFStart = function () {
     gate();
     const keys = () => [...el.querySelectorAll('button:not(:disabled)')];
     (getName() ? keys()[0] : nm).focus();
-    const acc = el.querySelector('#stAcc'), st = el.querySelector('#stStats');
+    const acc = el.querySelector('#stAcc');
     const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const paintMe = (me) => {
       if (me.user) {
         if (!getName() || nm.dataset.auto === '1') { nm.value = me.user.name; nm.dataset.auto = '1'; gate(); }
         acc.innerHTML = `<span class="st-who">${me.user.avatar ? `<img src="${esc(me.user.avatar)}" alt="" width="22" height="22">` : ''}${L.as} <b>${esc(me.user.name)}</b></span><button type="button" class="st-b" data-acc="stats">${L.stats}</button><button type="button" class="st-b" data-acc="out">${L.out}</button>`;
-        const p = me.stats || { wins: 0, losses: 0, botWins: 0, botLosses: 0, recent: [] };
-        const rows = p.recent.map((m) => `<li class="${m.won ? 'w' : 'l'}"><b>${m.won ? L.won : L.lost}</b> ${esc(m.opp)}${m.kind.startsWith('bot') ? ' (' + L.vsBot + ')' : ''}</li>`).join('');
-        st.innerHTML = `<div class="st-num"><span><b>${p.wins}</b>${L.wins}</span><span><b>${p.losses}</b>${L.losses}</span><span class="st-bn"><b>${p.botWins}:${p.botLosses}</b>${L.vsBot}</span></div>${rows ? `<div class="st-rl">${L.recent}</div><ul>${rows}</ul>` : `<p>${L.none}</p>`}`;
       } else {
-        acc.innerHTML = (me.discord ? `<button type="button" class="st-b st-dc" data-acc="in">${L.discord}</button>` : '') + (me.fake ? `<button type="button" class="st-b" data-acc="fake">${L.test}</button>` : '') + (me.discord || me.fake ? '' : '') + `<span class="st-g0">${L.guest}</span>`;
-        st.hidden = true;
+        acc.innerHTML = (me.discord ? `<button type="button" class="st-b st-dc" data-acc="in">${L.discord}</button>` : '') + (me.fake && !me.discord ? `<button type="button" class="st-b" data-acc="fake">${L.test}</button>` : '') + (me.discord || me.fake ? '' : '') + `<span class="st-g0">${L.guest}</span>`;
       }
     };
     loadMe().then(paintMe);
@@ -84,7 +80,7 @@ window.HFStart = function () {
       if (b && b.dataset.acc === 'in') login();
       else if (b && b.dataset.acc === 'fake') fakeLogin(getName());
       else if (b && b.dataset.acc === 'out') logout().then(() => loadMe(true).then(paintMe));
-      else if (b && b.dataset.acc === 'stats') st.hidden = !st.hidden;
+      else if (b && b.dataset.acc === 'stats') openProfile(lang());
       else if (b && b.dataset.skin) { setSkin(b.dataset.skin); paintSkin(); }
       else if (b && b.dataset.mode) pick(b);
     });

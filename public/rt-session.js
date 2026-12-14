@@ -63,7 +63,10 @@ export function createSession(now = () => Date.now()) {
     /** Runs the match to the target tick; returns the events of the steps (spawns, shots, deaths, win). */
     advance(ev = []) {
       const b = s.b;
-      if (!b || (s.ph !== "play" && !s.replaying)) return ev;
+      // a browser that is a few ticks behind when the server says the match is over plays on to the end, so it sees the same final state
+      const toEnd = s.ph === "over" && !s.replaying && !!b && b.tick > 0 && b.tick < s.endTick && s.endTick - b.tick <= 120;
+      if (!b || (s.ph !== "play" && !s.replaying && !toEnd)) return ev;
+      if (toEnd) { rtAdvance(b, s.endTick + 1, ev); return ev; }
       rtAdvance(b, Math.min(s.target(), b.tick + MAX_STEPS), ev);
       return ev;
     },
