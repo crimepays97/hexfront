@@ -25,7 +25,7 @@ export const UNITS = {
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
   mor: { c: 400000, hp: 750, d: 120, r: 1250, min: 500, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 125, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
-  dro: { fuel: 1.5, c: 600000, hp: 350, d: 20, r: 650, s: 110, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2 },
+  dro: { fuel: 1.5, c: 600000, hp: 350, d: 20, r: 650, s: 110, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
   flak: { fuel: 0.6, c: 300000, hp: 360, d: 60, r: 700, s: 30, cd: 0.8, rad: 9, aa: 1, armor: 1, crew: 2 },
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
   mini: { fuel: 0.6, c: 400000, hp: 900, d: 15, r: 750, s: 75, cd: 0.2, spread: 0.07, rad: 12, noAir: 1, armor: 1, crew: 2 },
@@ -399,6 +399,7 @@ function aim(u, e, dt) {
 function fire(b, u, e, dist, ev) {
   const d = statsOf(u.t, u.w);
   u.cd = d.cd;
+  if (d.salvo) { u.sv = (u.sv || d.salvo) - 1; if (u.sv > 0) u.cd = d.gap; } // rounds of a salvo come quickly, the pause after the last
   u.rc = 1; // recoil, only drawn (decays in stepBattle)
   if (!d.flame) ev.push({ k: "fire", u });
   const dm = d.d;

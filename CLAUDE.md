@@ -36,6 +36,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 ## Infanterie-Spezialwaffen (seit 13.12.2026, `WEAPONS`)
 
 - Sturmgewehr: 30.000, Reichweite 500, Tempo 65. Stinger (`pzf`): nur Luftziele, Reichweite 800, 200 Schaden, alle 5 s. Granatwerfer (`gl`): nur Boden, Reichweite 600, Flächenschaden, 130.000. Javelin (`jav`): nur Fahrzeuge und Stellungen, Reichweite 900, alle 10 s eine Rakete, 1250 Schaden, 300.000.
+- Hubschrauber: Dreier-Salve, drei Schüsse zu je 20 im Abstand von 0,1 s (60 je Salve), danach 0,5 s Pause (`salvo`, `gap` in `UNITS.dro`).
 - Reichweiten: Artillerie 1250 (alle 5,33 s), Hubschrauber 650, Flugabwehr 700, MiG-Panzer 750 (15 Schaden alle 0,2 s).
 
 - Gangster (`uzi`): 15.000, 60 HP, 4 Schaden alle 0,2 s, Reichweite 300, Tempo 90, nur Boden.

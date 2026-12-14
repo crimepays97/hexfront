@@ -112,8 +112,9 @@ describe("battle: targeting and weapon bonuses", () => {
   });
 
   it("lets Stinger and anti-tank emplacement hit helicopters", () => {
-    for (const shooter of [pzf(1, 700, 800), { id: 1, t: "pak", team: 0, x: 700, y: 800 }]) {
-      const b = run(createBattle([[shooter], [{ id: 2, t: "dro", team: 1, x: 1200, y: 800 }]], lv, 1), 2);
+    // two Stinger soldiers: the helicopter's salvo (60) kills one before his rocket arrives, and an old battle ends with the last of a side
+    for (const own of [[pzf(1, 700, 800), pzf(3, 700, 850)], [{ id: 1, t: "pak", team: 0, x: 700, y: 800 }]] as SimInput[][]) {
+      const b = run(createBattle([own, [{ id: 2, t: "dro", team: 1, x: 1200, y: 800 }]], lv, 1), 2);
       expect(hpOf(b, 2)).toBeLessThan(350 - 90);
     }
   });

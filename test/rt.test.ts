@@ -585,3 +585,22 @@ describe("guns always hit", () => {
     }
   });
 });
+
+describe("helicopter salvo", () => {
+  it("fires three rounds of 20 close together, then pauses", () => {
+    const b = createMatch(6); b.units = [];
+    const base = { cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, hp: 1e6, mh: 1e6 };
+    b.units.push({ ...base, id: 1, t: "dro", team: 0, x: 4000, y: 1600 });
+    b.units.push({ ...base, id: 2, t: "kol", team: 1, x: 4400, y: 1600, a: Math.PI });
+    const fires: number[] = [];
+    for (let i = 0; i < 80; i++) {
+      const ev: { k: string; u?: { team: number } }[] = [];
+      b.units[1].cd = 1e9; rtStep(b, ev);
+      for (const e of ev) if (e.k === "fire" && e.u?.team === 0) fires.push(b.tick);
+    }
+    expect(fires.length).toBe(6); // two salvos
+    expect(fires[1] - fires[0]).toBeLessThan(10); // 0.1 s apart
+    expect(fires[3] - fires[2]).toBeGreaterThan(25); // the pause
+    expect(1e6 - b.units[1].hp).toBe(6 * 20);
+  });
+});
