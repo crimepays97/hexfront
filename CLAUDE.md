@@ -154,3 +154,6 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 ## Ölbohrturm und Satellitenstation
 
 Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Turm auf und ab. Die Satellitenschüssel schwenkt langsam hin und her, solange die GNSS-Lizenz aktiv ist (`buildBases` liefert `movers`, `animateBases` in `render3d.js`).
+- **MG-Nest (kaufbar, `mg`):** Sandsackwall und Munitionskisten stehen fest, Dreibein, wassergekühltes MG und sitzender Schütze drehen sich weich zum Ziel (`buildMgNest`, `d.nest` in `models3d.js`).
+- **Zerstörte Maschinen** explodieren (`blowUp` in `game.js`). Kampfpanzer und MiG-Panzer bleiben 30 s als ausgebrannte, zusammengefallene Karosserie liegen (`buildWreck`/`HAS_WRECK` in `models3d.js`); ein neues Bodenfahrzeug dort eintragen.
+- **MiG-Panzer-Minigun:** 20 Schuss/s mit je 3,75 Schaden (genau alle 3 Takte), dazu rein gezeichnete zusätzliche Leuchtspuren (`b.mini` in `render3d.js`).

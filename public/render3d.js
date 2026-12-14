@@ -14,7 +14,7 @@ import { skin, onSkin } from './skin.js';
 import { DESERT, mkbgDesert, paintGroundDesert, buildDesert, skyTexture } from './desert3d.js';
 import { createStrikeFx } from './strike-fx.js';
 import { GUN_LENGTH } from './model-heli.js';
-import { buildWorker, WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } from './models3d.js';
+import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } from './models3d.js';
 
 // The island has the shape of the field: a rounded rectangle, field plus a margin. Change W / H in sim.js and the island follows.
 const PAD = 90, OX = -BASE_DEPTH, OY = -PAD, GW = W + 2 * BASE_DEPTH, GH = H + 2 * PAD; // room for the building modules behind both bases // margin around the field (field units), ground texture size
@@ -543,7 +543,9 @@ export function createRenderer(cv) {
     const live = new Set([...CR, ...WR]);
     for (const [o, g] of decals) if (!live.has(o) && !o.cp) { dyn.remove(g); decals.delete(o); }
     for (const c of CR) if (!decals.has(c)) { const g = new THREE.Group(); g.add(flatDisc(mCr1, c.x, c.y, c.r, 0.15), flatDisc(mCr2, c.x, c.y, c.r * 0.55, 0.2)); dyn.add(g); decals.set(c, g); }
-    for (const w of WR) if (!decals.has(w)) { const g = new THREE.Group(); g.add(flatDisc(mWr, w.x, w.y, 8, 0.18)); dyn.add(g); decals.set(w, g); }
+    for (const w of WR) if (!decals.has(w)) { const g = new THREE.Group(); g.add(flatDisc(mWr, w.x, w.y, HAS_WRECK[w.kind] ? 24 : 8, 0.18));
+      if (HAS_WRECK[w.kind]) { const body = buildWreck(w.kind, ((w.x * 7.31 + w.y * 3.17) % 100) / 100); body.scale.setScalar(USC); body.position.copy(f2w(w.x, w.y)); body.rotation.y = -w.a; g.add(body); }
+      dyn.add(g); decals.set(w, g); }
   }
 
   // corpses: a soldier sags at the knees and falls over as a whole body (same size and weapon as alive), lies 30 s, a blood pool grows
@@ -588,7 +590,7 @@ export function createRenderer(cv) {
   }
 
   // ----- effects: tracers, flashes, particles, mortar shells -----
-  const BEAMS = 500;
+  const BEAMS = 1500;
   const mkBeam = (mat) => { const m = new THREE.InstancedMesh(BOX, mat, BEAMS); m.count = 0; m.frustumCulled = false; dyn.add(m); return m; };
   const glowBeams = mkBeam(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
   const coreBeams = mkBeam(new THREE.MeshBasicMaterial({ color: 0xfff2c0 }));
@@ -1122,6 +1124,15 @@ export function createRenderer(cv) {
       if (S.ph === 'bat' && S.bu) for (const b of S.bu) {
         const a = f2w(b.x - b.vx * b.tl, b.y - b.vy * b.tl, b.z - (b.vz || 0) * b.tl), c = f2w(b.x, b.y, b.z);
         beam(glowBeams, a, c, (b.big || b.rk ? 6 : 3.2) * WS * 1.3, rgb(b.rk ? '255,110,30' : '255,170,60')); beam(coreBeams, a, c, (b.big || b.rk ? 2.6 : 1.5) * WS * 1.3);
+        if (b.mini) { // the minigun: a whole swarm of tracers round every round (drawn only)
+          const v = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / v, uy = b.vy / v, gone = 1000 - b.l * v; // how far the round has flown
+          for (const [side, back] of [[15, 25], [-13, 55], [6, 85], [-19, 110], [21, 135], [-5, 20], [11, 65]]) {
+            if (gone < back) continue;
+            const wide = Math.min(1, (gone - back) / 150), x = b.x - ux * back - uy * side * wide, y = b.y - uy * back + ux * side * wide;
+            const p = f2w(x - ux * 30, y - uy * 30, b.z), q = f2w(x, y, b.z);
+            beam(glowBeams, p, q, 4.2 * WS * 1.3, rgb('255,150,40')); beam(rocketBeams, p, q, 2 * WS * 1.3, rgb('255,135,20'));
+          }
+        }
       }
       for (const m of [glowBeams, coreBeams, smokeBeams, rocketBeams]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
       renderer.shadowMap.needsUpdate = (shadowTick++ & 1) === 0; // the shadow map is redrawn every second frame: half the shadow cost, nobody sees the lag

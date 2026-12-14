@@ -79,6 +79,72 @@ function kit(parent, ghost, dyn, force) {
   };
 }
 
+// The buyable MG nest: the wall and the crates stay where they were built; tripod, gun and gunner turn together on the spot
+// towards whatever is aimed at (poseUnit). The gun sits just above the top row of bags.
+function buildMgNest({ g, ghost, sh }) {
+  const M = '#17181a', ST = '#3a3d40', BR = '#d0a548', P = 0.6;
+  const base = new THREE.Group(), tg = new THREE.Group(), gun = new THREE.Group();
+  g.add(base, tg);
+  tg.add(gun);
+  const at = (parent) => {
+    const k = kit(parent, ghost, false);
+    const mesh = (geo, col) => { const m = new THREE.Mesh(geo, mat(col, ghost)); m.castShadow = m.receiveShadow = !ghost; parent.add(m); return m; };
+    // a round bar from a to b, given as [x, y, height]
+    const bar = (a, b, r, col) => {
+      const d = new THREE.Vector3(b[0] - a[0], b[2] - a[2], b[1] - a[1]), m = mesh(CYL, col);
+      m.scale.set(r * S, d.length() * S, r * S);
+      m.position.set(((a[0] + b[0]) / 2) * S, ((a[2] + b[2]) / 2) * S, ((a[1] + b[1]) / 2) * S);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+      return m;
+    };
+    return { box: k.box, cyl: k.cyl, mesh, bar };
+  };
+  const B = at(base), T = at(tg), G = at(gun);
+  B.cyl(0, 0, 18, 0, P, '#8d8a7c'); // trodden ground
+  // the wall: three rows of bags in a bond round the front, the back stays open
+  for (let row = 0; row < 3; row++) {
+    const R = 16 - row * 0.6, n = 9 - (row % 2), span = 2.05 - row * 0.12;
+    for (let i = 0; i < n; i++) {
+      const an = -span + (2 * span * i) / (n - 1), m = B.mesh(BAG, (i + row) % 3 ? sh.C : sh.T);
+      m.scale.set(8.6 * S, 3.1 * S, 5 * S);
+      m.position.set(Math.cos(an) * R * S, (P + 1.25 + row * 2.2) * S, Math.sin(an) * R * S);
+      m.rotation.y = -(an + Math.PI / 2) + ((i * 5 + row * 3) % 4 - 1.5) * 0.05; // laid by hand, not by ruler
+    }
+  }
+  // a stack of ammunition chests with lids and iron bands, beside the open end
+  const chest = (x, y, z, l, w, h, da) => {
+    B.box(x, y, l, w, z, h, sh.D, da);
+    B.box(x, y, l + 0.5, w + 0.5, z + h - 1, 0.8, sh.T, da); // lid
+    for (const o of [-l * 0.3, l * 0.3]) B.box(x + o * Math.cos(da), y + o * Math.sin(da), 0.7, w + 0.8, z + 0.2, h, M, da); // bands
+  };
+  chest(-9, 16.5, P, 8, 5, 3.4, 0.15); chest(-17, 14, P, 6.5, 5, 3.4, -0.35); chest(-10, 16.3, P + 3.4, 7, 4.6, 3, 0.05);
+  chest(-12, -16, P, 7, 5, 3.4, -0.2);
+  // tripod: two long legs to the front, one to the back, and the cradle the gun rests in
+  for (const s of [-1, 1]) { T.bar([1.5, s * 1.2, 7.8], [8, s * 6, P], 0.55, M); T.box(8, s * 6, 2.2, 1.4, P, 0.8, ST, s * 0.6); }
+  T.bar([1, 0, 7.2], [-9, 0, P], 0.6, M); T.box(-9, 0, 2, 2.4, P, 0.8, ST);
+  T.cyl(1.5, 0, 1.5, 6.4, 2, ST);
+  // the gun: thick water jacket, thin muzzle, receiver with cover and spade grips
+  G.bar([4, 0, 10.2], [16.5, 0, 10.2], 1.55, M);
+  for (const x of [4.6, 9, 15.8]) G.bar([x, 0, 10.2], [x + 0.8, 0, 10.2], 1.8, ST); // collars
+  G.bar([16.5, 0, 10.2], [19.5, 0, 10.2], 0.6, ST); G.bar([19.3, 0, 10.2], [20.6, 0, 10.2], 1, M); // muzzle
+  G.bar([6, 0, 11.6], [6, 0, 12.6], 0.55, ST); // filler cap
+  G.box(0, 0, 8.4, 2.8, 8.8, 2.9, M); G.box(0.4, 0, 6.5, 2.2, 11.7, 0.5, ST);
+  for (const s of [-1, 1]) G.bar([-4.2, s * 0.9, 10], [-5.6, s * 1.5, 10], 0.45, ST); // spade grips
+  G.box(-5.6, 0, 0.7, 3.8, 9.4, 1.4, M);
+  // the belt: cartridge by cartridge out of the box beside the tripod up into the breech
+  for (let i = 0; i < 11; i++) { const f = i / 10; G.box(2.2 + Math.sin(f * 3) * 0.3, 1.8 + 2.6 * Math.sin((f * Math.PI) / 2), 0.55, 1.6, 9.8 - f * f * 6, 0.75, BR); }
+  T.box(2.2, 4.8, 4.2, 2.8, P, 3.3, sh.D); T.box(2.2, 4.8, 4.6, 3.2, P + 3.3, 0.5, sh.T);
+  // the gunner sits on a small chest behind the gun, legs stretched past the tripod, both hands on the grips
+  T.box(-9.6, 0, 4.4, 5, P, 2.6, sh.D);
+  const man = new THREE.Group(), drop = 2.2;
+  man.position.set(-9.4 * S, (P - drop) * S, 0);
+  tg.add(man);
+  const d = buildSoldier({ g: man, mat: (col) => mat(col, ghost), S, sh, armed: false, grip: [[4, 1.5, 10 + drop - P], [4, -1.5, 10 + drop - P]] });
+  poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false);
+  for (const l of d.legs) { l.hip.rotation.z = 1.4; l.knee.rotation.z = -0.55; l.foot.rotation.z = -0.85; l.hip.rotation.y = -0.28 * l.side; }
+  return { nest: { base, tg, gun } };
+}
+
 // ---------- units ----------
 // Returns {group, dyn}; group origin is the unit's ground point, group.rotation.y = -heading.
 export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
@@ -91,10 +157,8 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   const dyn = {};
   if (k === 'sol') {
     Object.assign(dyn, buildSoldier({ g, mat: (col) => mat(col, ghost), S, sh, armed, weapon }));
-  } else if (k === 'mg') { // sandbag ring with a machine gun on a tripod
-    for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; if (i !== 0) box(Math.cos(an) * r, Math.sin(an) * r, 5, 7, 0, 6, i % 2 ? '#a39373' : '#958668', an); }
-    box(0, 0, 3, 3, 0, 8, G); box(3, 0, 8, 3.5, 8, 3, M); box(12, 0, 12, 1.5, 9, 1.5, M); box(1, 5, 4, 4, 7, 3, G);
-    box(-6, -5, 4, 5, 0, 6, D); box(-6, 5, 4, 5, 0, 6, D);
+  } else if (k === 'mg') { // sandbag wall with a water-cooled machine gun on a tripod, a gunner sitting behind it
+    Object.assign(dyn, buildMgNest({ g, ghost, sh }));
   } else if (k === 'mgx') { // fortified nest: a round wall of sandbags (open at the back), crates, a heavy MG manned by a gunner, a second
     // soldier keeping watch, and a camouflage net sagging between four poles over all of it. Rounded shapes, not boxes, where it shows.
     const R = r + 4, mc = mat(C, ghost), P = 1;
@@ -169,6 +233,36 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   return { group: g, dyn };
 }
 
+// The burnt-out body of a destroyed ground vehicle: its own model, slumped and charred, the turret blown off its ring.
+// seed (0..1) makes every wreck lie a little differently.
+export const HAS_WRECK = { kol: 1, mini: 1 };
+const charred = ['#1d1a18', '#2b2522', '#3a2a20'].map((c) => new THREE.MeshLambertMaterial({ color: c }));
+export function buildWreck(kind, seed) {
+  const { group, dyn } = buildUnit(kind, false), s = seed < 0.5 ? -1 : 1;
+  let n = 0;
+  group.traverse((o) => { if (o.isMesh) { o.material = charred[n++ % charred.length]; o.castShadow = o.receiveShadow = true; } });
+  const body = new THREE.Group(), wreck = new THREE.Group();
+  body.add(...group.children);
+  body.scale.set(1, 0.62, 1.06); // caved in
+  body.rotation.set(0.07 * s, 0, -0.05 - 0.05 * seed);
+  wreck.add(body);
+  if (dyn.tg) { // the turret sits askew beside its ring, the gun hanging
+    dyn.tg.position.x += (seed * 6 - 5) * S;
+    dyn.tg.position.z += s * (4 + seed * 4) * S;
+    dyn.tg.position.y -= 1.5 * S;
+    dyn.tg.rotation.set(0.32 * s, s * (0.5 + seed), -0.2);
+  }
+  if (dyn.gun) dyn.gun.rotation.z = -0.25;
+  if (dyn.wheels) dyn.wheels.forEach((w, i) => { if ((i + Math.floor(seed * 6)) % 3 === 0) { w.rotation.x = (i < 3 ? -1 : 1) * 1.1; w.position.y *= 0.35; } }); // some wheels broken off
+  const k = kit(wreck, false, false, '#1d1a18');
+  for (let i = 0; i < 7; i++) { // torn plates lying around
+    const a = seed * 40 + i * 2.4, r = 17 + ((i * 7) % 9);
+    const m = k.box(Math.cos(a) * r, Math.sin(a) * r, 3 + (i % 3) * 2, 2 + (i % 2) * 2, 0, 0.8, '#1d1a18', a * 1.7);
+    m.material = charred[i % charred.length];
+  }
+  return wreck;
+}
+
 // A worker with a yellow helmet, the rock in front of them and a pickaxe that swings (arm.rotation.z).
 export function buildWorker() {
   const g = new THREE.Group(), arm = new THREE.Group();
@@ -191,6 +285,15 @@ export function poseUnit(m, u, t) {
     const rc = (u.rc || 0) * 3;
     d.bg.position.set(-rc * d.ec * S, -rc * d.es * S, 0);
   }
+  if (d.nest) { // the wall stays put, the gun and its gunner swing round smoothly to where the unit is aiming
+    const n = d.nest, home = u.team === undefined ? u.ang : u.team === 1 ? Math.PI : 0, dt = n.lt ? Math.min(0.1, (t - n.lt) / 1000) : 0;
+    n.lt = t;
+    n.aim ??= u.ang;
+    n.aim += Math.atan2(Math.sin(u.ang - n.aim), Math.cos(u.ang - n.aim)) * (1 - Math.exp(-dt * 12));
+    n.base.rotation.y = u.ang - home;
+    n.tg.rotation.y = u.ang - n.aim;
+    n.gun.position.x = -(u.rc || 0) * 0.9 * S; // only the gun kicks back
+  }
   const mv = m.mv || 0, dist = m.dist || 0, gp = m.group, sc = gp.scale.x, mk = Math.min(1, mv / 8);
   if (d.legs) poseSoldier(d, mv, m.gait ?? dist, u.rc || 0, t, m.s1 || 0, m.s2 || 0, !!u.tg || (u.rc || 0) > 0.05, m.gv || 0); // walking soldier, aiming while he has a target
   if (d.wheels) for (const w of d.wheels) w.rotation.z = -dist / 5; // wheels roll with the ground
@@ -208,7 +311,7 @@ export function poseUnit(m, u, t) {
     gp.position.y += Math.sin(t / (950 + 80 * ((m.gv || 0) % 5)) + (m.gv || 0)) * 0.35 * S * sc;
   }
   // every other unit rocks back a little on each shot: tanks and launchers hard, machine guns only a twitch
-  const kv = d.legs ? 0 : { kol: 1, mini: 0.45, dro: 0.4, mg: 0.2, mgx: 0.2, pak: 0.7, mor: 0.5 }[u.t] || 0;
+  const kv = d.legs ? 0 : { kol: 1, mini: 0.45, dro: 0.4, mgx: 0.2, pak: 0.7, mor: 0.5 }[u.t] || 0;
   if (kv && u.rc) { gp.rotation.z += 0.03 * kv * u.rc; gp.translateX(-1.4 * kv * u.rc * S * sc); }
   if (d.rg) d.rg.rotation.y = -t / 35;
   if (d.tr) d.tr.rotation.z = t / 25;

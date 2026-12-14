@@ -1,18 +1,18 @@
 // unit-stats.js - the small window next to a clicked unit: damage dealt, units destroyed, and a ring counting down its lifetime.
 const T = {
-  de: { dmg: 'Schaden', kills: 'Abschüsse', life: 'Lebenszeit', stays: 'bleibt stehen' },
-  en: { dmg: 'Damage dealt', kills: 'Kills', life: 'Time left', stays: 'stays' },
+  de: { hp: 'HP', range: 'Reichweite', dmg: 'Schaden', kills: 'Abschüsse', life: 'Lebenszeit', stays: 'bleibt stehen' },
+  en: { hp: 'HP', range: 'Range', dmg: 'Damage dealt', kills: 'Kills', life: 'Time left', stays: 'stays' },
 };
 let box = null, last = '';
 
-/** info: { name, dmg, kills, left, total (seconds; left null = never expires), x, y (screen point of the unit), lang } or null to close. */
+/** info: { name, hp, mh (health now and at most), range, min (minimum range, 0 = none), dmg, kills, left, total (seconds; left null = never expires), x, y (screen point of the unit), lang } or null to close. */
 export function unitStats(info) {
   if (!info) { if (box) box.hidden = true; last = ''; return; }
   if (!box) { box = document.createElement('div'); box.id = 'unitbox'; document.body.append(box); }
   const t = T[info.lang === 'de' ? 'de' : 'en'], num = (n) => Math.round(n).toLocaleString(info.lang === 'de' ? 'de-DE' : 'en-US');
   const timed = info.left != null, secs = timed ? Math.max(0, Math.ceil(info.left)) : 0, deg = timed ? Math.round(360 * Math.max(0, info.left / info.total)) : 360;
   const html = `<div class="ub-name">${info.name}</div><div class="ub-body"><div class="ub-ring" style="--deg:${deg}deg" role="img" aria-label="${t.life}: ${timed ? secs + ' s' : t.stays}"><b>${timed ? secs + ' s' : '∞'}</b></div>` +
-    `<div class="ub-rows"><div><span>${t.dmg}</span><b data-k="dmg">${num(info.dmg)}</b></div><div><span>${t.kills}</span><b data-k="kills">${num(info.kills)}</b></div></div></div>`;
+    `<div class="ub-rows"><div><span>${t.hp}</span><b data-k="hp">${num(Math.ceil(Math.max(0, info.hp)))} / ${num(info.mh)}</b></div><div><span>${t.range}</span><b data-k="range">${info.min ? `${num(info.min)}–` : ''}${num(info.range)}</b></div><div><span>${t.dmg}</span><b data-k="dmg">${num(info.dmg)}</b></div><div><span>${t.kills}</span><b data-k="kills">${num(info.kills)}</b></div></div></div>`;
   if (html !== last) { box.innerHTML = html; last = html; }
   box.hidden = false;
   const w = box.offsetWidth, h = box.offsetHeight;

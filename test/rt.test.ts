@@ -584,7 +584,7 @@ describe("infantry always hits", () => {
 
 describe("guns always hit", () => {
   it("MG nest, MiG tank, tank and anti-tank gun hit a moving target with every shot", () => {
-    for (const [t, tgt, dist, dm] of [["mg", "sol", 650, 13], ["mini", "sol", 700, 15], ["kol", "kol", 550, 300], ["pak", "kol", 600, 200]] as const) {
+    for (const [t, tgt, dist, dm] of [["mg", "sol", 650, 13], ["mini", "sol", 700, 3.75], ["kol", "kol", 550, 300], ["pak", "kol", 600, 200]] as const) {
       const b = createMatch(4); b.units = [];
       const base = { cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, hp: 1e7, mh: 1e7 };
       b.units.push({ ...base, id: 1, t, team: 0, x: 4000, y: 1600, a: 0, ta: 0 });
