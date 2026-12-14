@@ -27,8 +27,8 @@ export const UNITS = {
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
   dro: { fuel: 1.5, c: 600000, hp: 350, d: 20, r: 650, s: 110, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
-  mini: { fuel: 0.6, c: 400000, hp: 900, d: 15, r: 800, s: 75, cd: 0.2, bs: 2109, spread: 0.07, rad: 12, armor: 1, crew: 2 },
-  mg: { c: 200000, hp: 600, d: 13, r: 750, s: 0, immobile: 1, cd: 0.2, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
+  mini: { fuel: 0.6, c: 400000, hp: 900, d: 15, r: 800, s: 75, cd: 0.2, bs: 3164, spread: 0.07, rad: 12, armor: 1, crew: 2 },
+  mg: { c: 200000, hp: 600, d: 13, r: 900, s: 0, immobile: 1, cd: 0.2, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
   // Fortified MG nest: only the one every side starts with (it cannot be bought); 50 % more HP and 100 more range than the small nest.
   mgx: { c: 200000, hp: 900, d: 13, r: 1350, s: 0, immobile: 1, fixed: 1, cd: 0.2, spread: 0.035, rad: 16, noAir: 1, bld: 1, crew: 2 },
   // Anti-tank emplacement: rockets (see pzf below for `rocketShot`, `ap`, `apLight`, `soft`).
