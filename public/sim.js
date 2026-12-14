@@ -23,7 +23,7 @@ export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
   kol: { fuel: 1, c: 500000, hp: 1500, d: 300, r: 600, s: 30, cd: 2.4, rad: 14, noAir: 1, armor: 1, crew: 3 },
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
-  mor: { c: 400000, hp: 750, d: 120, r: 1500, min: 750, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 250, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
+  mor: { c: 400000, hp: 750, d: 120, r: 1750, min: 750, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 250, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
   dro: { fuel: 1.5, c: 600000, hp: 350, d: 20, r: 650, s: 110, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
   flak: { fuel: 0.6, c: 300000, hp: 360, d: 60, r: 700, s: 30, cd: 0.8, rad: 9, aa: 1, armor: 1, crew: 2 },
@@ -54,7 +54,7 @@ export const WEAPONS = {
   sg: { c: 60000, make: 18000, d: 25, r: 77, cd: 1.2, spread: 0, s: 88, hp: 65 },
   // Sniper rifle: very long range, slow, one shot drops a soldier. Good against unarmored and lightly armored targets
   // (`apLight`), next to nothing against heavy armor (`ap`), cannot reach aircraft.
-  snp: { c: 110000, make: 33000, d: 150, r: 1000, cd: 5.5, spread: 0.004, s: 50, hp: 80, noAir: 1 },
+  snp: { c: 110000, make: 33000, d: 150, r: 1250, cd: 5.5, spread: 0.004, s: 50, hp: 80, noAir: 1 },
   // Flamethrower: short range, tough carrier. Every 0.1 s `d` damage on the target and `splash` x d on every enemy soldier
   // within `blast` of it. Weak against emplacements (`soft`) and armor (`ap`), cannot reach aircraft.
   flame: { c: 40000, make: 33000, d: 6, r: 600, cd: 0.1, s: 60, hp: 180, flame: 1, blast: 60, splash: 0.5, noAir: 1 },

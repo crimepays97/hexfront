@@ -198,7 +198,7 @@ else if(e.k==='zap')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,l:.1,c:e.team});
 else if(e.k==='death'){if(u.t==='sol'){CP.push(u.blown?blownCp(mkCp(u),u):mkCp(u));sfx('die',u.x,u.y)}else{WR.push(wreck(u));if(!u.abandoned)sfx('boom',u.x,u.y,u.t==='kol'?1.3:u.t==='dro'?.85:1)}}
 else if(e.k==='burn')sfx('tex',u.x,u.y);
 else if(e.k==='expire')S.up.push({x:u.x,y:u.y,k:u.t,w:u.w,team:u.team,a:u.a??(u.team?Math.PI:0),t0:performance.now()});
-else if(e.k==='jet'){if(e.team===ME)sfx('jet',e.x,e.y);hiss(e.team,e.y)}
+else if(e.k==='jet'){sfx(e.team===ME||SEAT===null?'jet':'alarm',e.x,e.y);hiss(e.team,e.y)}
 else if(e.k==='javfire'){sfx('jav',e.x,e.y);for(let i=0;i<8;i++)PT.push({x:e.x,y:e.y,vx:(Math.random()-.5)*60,vy:(Math.random()-.5)*60,h:6,vh:10+Math.random()*20,l:1.2,m:1.2,s:9,k:0})}
 else if(e.k==='nade'){sfx('nade',e.x,e.y);SHK=Math.min(14,SHK+2);CR.push({x:e.x,y:e.y,r:7+Math.random()*3});if(CR.length>60)CR.shift();S.fx.push({x:e.x,y:e.y,sp:40,l:.4});S.fx.push({x:e.x,y:e.y,wave:e.r,l:.5,m:.5})}
 else if(e.k==='javhit'){explode(e.x,e.y);sfx('boom',e.x,e.y,2);JSHK=26;CR.push({x:e.x,y:e.y,r:17+Math.random()*4});if(CR.length>60)CR.shift();S.fx.push({x:e.x,y:e.y,sp:130,l:.3});S.fx.push({x:e.x,y:e.y,wave:120,l:.55,m:.55});for(let i=0;i<22;i++){const an=Math.random()*6.283,v=60+Math.random()*170;PT.push({x:e.x,y:e.y,vx:Math.cos(an)*v,vy:Math.sin(an)*v,h:8,vh:40+Math.random()*90,l:.8,m:.8,s:8,k:1})}}
@@ -237,7 +237,7 @@ function touchEnd(e){if(AD&&e.pointerType!=='mouse')return arrowDrop();if(!TP.de
 cv.addEventListener('pointerup',touchEnd);cv.addEventListener('pointercancel',touchEnd);
 
 // ---------- audio ----------
-let AC=null,NB=null,MG=null,MUTE=false;const LS={},NT={uzi:55,stg:200,gl:120,nade:90,jav:300,snp:200,flame:130,sol:45,flak:80,dro:90,heli:70,kol:70,mor:110,imp:45,tex:60,whi:180,die:50,boom:60,jet:500,ham:230,site:400,pick:90};
+let AC=null,NB=null,MG=null,MUTE=false;const LS={},NT={uzi:55,stg:200,gl:120,nade:90,jav:300,snp:200,flame:130,sol:45,flak:80,dro:90,heli:70,kol:70,mor:110,imp:45,tex:60,whi:180,die:50,boom:60,jet:500,alarm:500,ham:230,site:400,pick:90};
 function au(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate,b=AC.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;NB=b;MG=AC.createGain();MG.gain.value=.5;const cp=AC.createDynamicsCompressor();MG.connect(cp);cp.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();if(AC){MG.gain.value=.5*OPT.fx;MUSIC.start(AC)}return AC}
 function nz(o,t0,dur,type,f,g,q){const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(fl);fl.connect(ga);ga.connect(o);s.start(t0,Math.random()*.5);s.stop(t0+dur+.02)}
 function tn(o,t0,dur,f0,f1,g,type){const s=AC.createOscillator();s.type=type||'sine';s.frequency.setValueAtTime(f0,t0);s.frequency.exponentialRampToValueAtTime(f1,t0+dur);const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(ga);ga.connect(o);s.start(t0);s.stop(t0+dur+.02)}
@@ -258,6 +258,7 @@ else if(k==='heli'){nz(o,t,.05,'bandpass',1500,.2,2);tn(o,t,.04,260,110,.08,'squ
 else if(k==='dro'){for(let i=0;i<4;i++){const tt=t+i*.055;nz(o,tt,.04,'bandpass',1700,.16,2);tn(o,tt,.03,300,120,.06,'square')}}
 else if(k==='flak'){for(let i=0;i<3;i++){const tt=t+i*.07;nz(o,tt,.08,'bandpass',900,.22,1.2);tn(o,tt,.07,180,70,.15)}}
 else if(k==='kol'){nz(o,t,.05,'highpass',1500,.3);nz(o,t,.4,'lowpass',700,.55);tn(o,t,.45,95,32,.5)}
+else if(k==='alarm'){for(const d of[0,.075,.15])tn(o,t+d,.055,2450,2450,.2,'square')} // an enemy air strike: the same beep, higher and faster
 else if(k==='jet'){for(const[d,f,l]of[[0,1250,.07],[.11,1250,.07],[.22,1250,.07],[.34,1900,.28]])tn(o,t+d,l,f,f,.16,'square')} // target acquired: three short beeps and a long higher one
 else if(k==='mor'){nz(o,t,.06,'highpass',1200,.25);nz(o,t,.7,'lowpass',450,.7);tn(o,t,.65,70,24,.65);nz(o,t+.12,.5,'lowpass',250,.3)}
 else if(k==='imp'){nz(o,t,.9,'lowpass',900,.8);tn(o,t,.7,65,20,.7);nz(o,t,.12,'highpass',900,.3);for(let i=0;i<5;i++)nz(o,t+.1+Math.random()*.35,.07,'bandpass',2500,.1,1)}
@@ -358,6 +359,8 @@ if(ENDWAIT&&b.over&&S.ph==='over'&&!SESS.replaying&&performance.now()>=ENDWAIT){
 if(b.over&&(S.ph==='bat'||S.ph==='over')&&!SESS.replaying&&SEAT!==null&&!SENT_OVER){SENT_OVER=true;send({type:'over',winner:b.winner,tick:b.tick,stats:matchStats(b)})}}
 const inZone=(x,y)=>{const b=B(),z=b&&fortZone(b,ME);return!!z&&x>=z[0]&&x<=z[1]&&y>=40&&y<=RT.h-40};
 const target=()=>PLACING==='strike'&&live()&&S.mx>=0?{x:S.mx,y:S.my,r:STRIKE.r}:null;
+// where an enemy air strike is about to come down: shown from the order until the last round has hit
+const dangers=b=>b&&SEAT!==null?b.strikes.filter(s=>s.team!==ME&&(b.tick-s.tick)*DT<STRIKE.to+.1).map(s=>({x:s.x,y:s.y,r:STRIKE.r})):[];
 const strikes=b=>b?b.strikes.filter(s=>b.tick-s.tick<720).map(s=>({id:s.id,t:(b.tick-s.tick)/60,bombs:s.bombs})):null;
 const ghost=()=>PLACING&&PLACING!=='strike'&&live()&&S.mx>=0&&inZone(S.mx,S.my)?{t:PLACING,x:S.mx,y:S.my,team:ME}:null;
 // life bars over the units (a flat overlay, always readable)
@@ -464,7 +467,7 @@ window.hexfront={order,placeFort,get session(){return SESS},get state(){return S
 let LT=performance.now(),LUI=0;
 (function loop(){const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;
 try{frameStep(dt);S.sites=siteList();const b=B();fogUpdate(b);{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
-R.frame({S,ME,fog:FOG,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],air:strikes(b),L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);drawArrow();unitWindow();countdownUi();pauseUi();
+R.frame({S,ME,fog:FOG,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],air:strikes(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);drawArrow();unitWindow();countdownUi();pauseUi();
 pickSounds();R.setBuildings(b?fogMask(b.oilLv):[0,0],b?[b.chip,b.lab,b.sat].map(fogMask):undefined);
 if(now-LUI>250){LUI=now;botTurn();TUT.update();ui()}}catch(err){console.error(err)}
 SHK=SHK>.2?SHK*.86:0;JSHK=JSHK>.2?JSHK*.9:0;yardPos();requestAnimationFrame(loop)})();

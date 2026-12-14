@@ -235,7 +235,7 @@ export const moduleAt = (name, team) => {
 // Both bases, the ground fence and posts. Static parts are merged per material.
 // factories: level of each team's weapons factory, 0 = none; ecos: who has an economy building
 export function buildBases(ME, oil = [0, 0], chip = [false, false], lab = [false, false], sat = [false, false]) {
-  const root = new THREE.Group();
+  const root = new THREE.Group(), movers = []; // movers: the moving parts of the oil rigs (pump jacks, travelling block)
   const SAND = '#dfe6ec', SD = '#b9c4cd', CON = '#cfd8df', DK = '#4a5864', SL = '#93a1ad', WN = '#22313d', ACC = [current.own, current.enemy], CC = ['#c7d1d9', '#b4c0ca', '#d6dee4', '#a9b6c1', '#bec9d2'];
   for (const tm of [0, 1]) {
     const ang = tm ? Math.PI : 0, ca = Math.cos(ang), sa = Math.sin(ang), ax = tm ? W : 0, ay = H / 2, A = ACC[tm === ME ? 0 : 1];
@@ -283,14 +283,20 @@ export function buildBases(ME, oil = [0, 0], chip = [false, false], lab = [false
       });
     };
     const lv = oil[tm];
-    site('oil', lv ? (k) => {
+    const pumpJack = (k, g, x, y, phase) => { // static: two legs, motor and well head; the walking beam and its rod move (see below)
+      for (const s of [-7, 7]) k.box(x, y + s, 8, 4, 4, 40, SL);
+      k.box(x - 38, y, 22, 20, 4, 16, DK); k.box(x + 42, y, 14, 14, 4, 8, DK);
+      movers.push({ kind: 'pump', g, x, y, phase, col: A });
+    };
+    site('oil', lv ? (k, g) => {
       // derrick: taller with every level
       const top = 90 + lv * 28;
       for (let i = 0; i < 6; i++) { const s = 70 - i * 9, z = 4 + (top / 6) * i; for (const [sx, sy] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) k.box((sx * s) / 2, (sy * s) / 2, 6, 6, z, top / 6, DK); k.box(0, 0, s + 6, 4, z, 3, SL); k.box(0, 0, 4, s + 6, z, 3, SL); }
       k.box(0, 0, 22, 22, 4 + top, 10, A);
-      k.box(55, -40, 10, 10, 4, 34, SL); k.box(55, -40, 70, 8, 38, 8, A); k.box(92, -40, 14, 14, 22, 26, DK); // pump jack
+      pumpJack(k, g, 55, -40, tm);
+      movers.push({ kind: 'block', g, x: 0, y: 0, phase: tm * 2, top, col: A }); // the block running up and down inside the derrick
       if (lv >= 2) { k.cyl(-70, 58, 34, 4, 55, CON); k.cyl(-70, 58, 36, 40, 6, A); k.box(-35, 30, 70, 6, 10, 6, SL); } // storage tank
-      if (lv >= 3) { k.cyl(10, 72, 34, 4, 72, CON); k.cyl(10, 72, 36, 56, 6, A); k.box(55, 40, 10, 10, 4, 34, SL); k.box(55, 40, 70, 8, 38, 8, A); k.box(92, 40, 14, 14, 22, 26, DK); } // second tank and pump
+      if (lv >= 3) { k.cyl(10, 72, 34, 4, 72, CON); k.cyl(10, 72, 36, 56, 6, A); pumpJack(k, g, 55, 40, tm + 2.4); } // second tank and pump
       if (lv >= 4) { k.cyl(-78, -66, 9, 4, 170, DK); k.cyl(-78, -66, 14, 174, 22, '#ff9b3d'); k.cyl(-78, -66, 7, 196, 18, '#ffd75a'); k.box(-30, -75, 60, 44, 4, 34, '#d3dce3'); k.box(-30, -75, 62, 46, 38, 5, A); } // flare and refinery block
     } : null);
     site('chip', chip[tm] ? (k) => {
@@ -319,7 +325,8 @@ export function buildBases(ME, oil = [0, 0], chip = [false, false], lab = [false
       k.box(0, 0, 30, 30, 50, 6, WH); k.box(0, 0, 22, 22, 56, 54, WH); k.box(0, 0, 34, 34, 108, 5, A); // the column and its turntable
       for (let i = 0; i < 4; i++) beam(g, v(16, -12 + (i % 2) * 24, 58 + i * 12), v(16, 12 - (i % 2) * 24, 70 + i * 12), 2, SL); // zigzag stairs up the side
       for (const s2 of [-1, 1]) { k.box(-2, s2 * 20, 16, 6, 112, 40, WH); } // the yoke
-      const az = new THREE.Group(); az.position.copy(v(0, 0, 146)); az.rotation.y = 0.55; g.add(az); // turned a little to the side
+      const az = new THREE.Group(); az.position.copy(v(0, 0, 146)); az.rotation.y = 0.55; // turned a little to the side; it swings while the GNSS licence is on, so it is not baked
+      movers.push({ kind: 'dish', g, team: tm, x: 0, y: 0, az });
       const el = new THREE.Group(); el.rotation.z = 0.85; az.add(el); // tilted up towards the sky (dish opens along +y of el, leaning forward)
       el.rotation.order = 'YXZ';
       const R = 92, D = 32, pts = []; for (let i = 0; i <= 14; i++) { const r = (i / 14) * R; pts.push(new THREE.Vector2(Math.max(r, 0.5) * S, (D * (r / R) ** 2 + 12) * S)); }
@@ -342,7 +349,17 @@ export function buildBases(ME, oil = [0, 0], chip = [false, false], lab = [false
   }
   const out = bake(root), spins = [];
   out.traverse((o) => { if (o.userData.rate) spins.push(o); });
-  return { root: out, spins };
+  const pumps = movers.map((p) => { // added after baking, so they stay free to move
+    const at = new THREE.Group(), part = new THREE.Group();
+    at.position.copy(p.g.localToWorld(new THREE.Vector3(p.x * S, 0, p.y * S))); at.quaternion.copy(p.g.quaternion);
+    at.add(part); out.add(at);
+    if (p.kind === 'dish') { at.position.copy(p.g.position); p.az.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); part.add(p.az); return { ...p, part }; }
+    const k = kit(part, false), rod = kit(at, false).box(p.kind === 'pump' ? 42 : 0, 0, 3, 3, 0, 1, '#93a1ad');
+    if (p.kind === 'pump') { part.position.y = 46 * S; k.box(0, 0, 88, 8, -4, 8, p.col); k.box(44, 0, 12, 12, -14, 22, p.col); k.box(-44, 0, 18, 18, -14, 16, '#4a5864'); }
+    else { k.box(0, 0, 24, 24, -7, 14, p.col); k.box(0, 0, 10, 10, 7, 8, '#4a5864'); }
+    return { ...p, part, rod };
+  });
+  return { root: out, spins, pumps };
 }
 
 // Merge every static mesh per material to keep the draw calls low (meshes marked dyn stay apart).

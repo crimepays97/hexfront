@@ -92,7 +92,7 @@ export function mount() {
   (document.getElementById('hud') || document.body).append(score);
   // oil (and microchips): a small module of its own right under the money
   const oil = document.createElement('div'); oil.id = 'oilbox'; oil.className = 'cpanel'; oil.hidden = true;
-  oil.innerHTML = '<svg viewBox="0 0 24 30" width="26" height="33" aria-hidden="true"><defs><radialGradient id="oilg" cx="36%" cy="58%" r="70%"><stop offset="0" stop-color="#5a6470"/><stop offset=".35" stop-color="#14181d"/><stop offset="1" stop-color="#000"/></radialGradient></defs><path d="M12 1C12 1 2.5 13 2.5 19.5a9.5 9.5 0 0 0 19 0C21.5 13 12 1 12 1z" fill="url(#oilg)" stroke="#9fdcec" stroke-width="1"/><path d="M6.5 19c0-3 1.6-5.6 3.6-8.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/><circle cx="7.4" cy="23" r="1.2" fill="#fff" opacity=".7"/></svg><div><div class="ob-line"><b id="resOil"></b><span id="resBal"></span></div><div id="resChip"></div></div>';
+  oil.innerHTML = '<svg viewBox="0 0 24 30" width="26" height="33" aria-hidden="true"><defs><radialGradient id="oilg" cx="36%" cy="58%" r="70%"><stop offset="0" stop-color="#5a6470"/><stop offset=".35" stop-color="#14181d"/><stop offset="1" stop-color="#000"/></radialGradient></defs><path d="M12 1C12 1 2.5 13 2.5 19.5a9.5 9.5 0 0 0 19 0C21.5 13 12 1 12 1z" fill="url(#oilg)" stroke="#9fdcec" stroke-width="1"/><path d="M6.5 19c0-3 1.6-5.6 3.6-8.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/><circle cx="7.4" cy="23" r="1.2" fill="#fff" opacity=".7"/></svg><div><div class="ob-line"><b id="resOil"></b><span id="resBal"></span></div></div>';
   c.append(oil);
   window.addEventListener('resize', layout);
   window.addEventListener('orientationchange', layout);
@@ -161,7 +161,7 @@ export function update(rt) {
   const bar = document.getElementById('scBar'); bar.title = sc.units; bar.setAttribute('aria-label', `${sc.units} ${sc.me} : ${sc.foe}`);
   const res = resourceModel(rt), box = document.getElementById('oilbox');
   box.hidden = !res; box.classList.toggle('dry', !!res?.dry); box.title = res ? res.label : '';
-  setText('resOil', res ? res.oil : ''); setText('resBal', res ? res.balance : ''); setText('resChip', res ? res.chips : '');
+  setText('resOil', res ? res.oil : ''); setText('resBal', res ? res.balance : '');
   const tk = tickModel(rt), el = document.getElementById('tick'), wheel = document.getElementById('wheel');
   if (el.dataset.mode !== tk.mode) el.dataset.mode = tk.mode;
   setText('tickT', tk.mode === 'tick' ? tk.secs + ' s' : tk.text);

@@ -37,7 +37,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Sturmgewehr: 30.000, Reichweite 700, Tempo 65. Stinger (`pzf`): nur Luftziele, Reichweite 800, 200 Schaden, alle 5 s. Granatwerfer (`gl`): nur Boden, Reichweite 750, Flächenschaden, 130.000. Javelin (`jav`): nur Fahrzeuge und Stellungen, Reichweite 900, alle 10 s eine Rakete, 1250 Schaden, 300.000.
 - Hubschrauber: Dreier-Salve, drei Schüsse zu je 20 im Abstand von 0,1 s (60 je Salve), danach 0,5 s Pause (`salvo`, `gap` in `UNITS.dro`).
-- Reichweiten: Artillerie 1500 (alle 5,33 s, Geschosse 475 px/s, Flächenschaden-Radius 250 mit sichtbarer Druckwelle), Hubschrauber 650, Flugabwehr 700, MiG-Panzer 750 (15 Schaden alle 0,2 s).
+- Reichweiten: Artillerie 1750 (alle 5,33 s, Geschosse 475 px/s, Flächenschaden-Radius 250 mit sichtbarer Druckwelle), Hubschrauber 650, Flugabwehr 700, MiG-Panzer 750 (15 Schaden alle 0,2 s).
 
 - Gangster (`uzi`): 15.000, 60 HP, 4 Schaden alle 0,2 s, Reichweite 300, Tempo 90, nur Boden.
 
@@ -58,10 +58,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 ## Bauzone, Luftschlag, kein Limit (seit 13.12.2026)
 
 - Befestigungen: vom eigenen Ende bis zur vordersten eigenen Bodeneinheit (`fortZone`); ohne Einheit kein Bau. Höchstens 5, davon 2 je Art.
-- Luftschlag: Karte im Taktik-Menü (zählt nicht zu den 5 Befestigungen), 250.000, Zielkreis mit Radius 230, Ziel frei wählbar, 40 Geschosse (Beim Befehl ertönt die Zielerfassung, der Jet fliegt ab 2,2 s an, Abwurf 3,5 s nach dem Befehl, Einschläge 3,7 bis 4,5 s; er fliegt in gleichbleibendem Tempo vom Kartenrand durch und schießt im Anflug schräg in den Boden, mit kleinen Kratern und Staub), trifft nur Gegner (`STRIKE` in `sim.js`).
+- Luftschlag: Karte im Taktik-Menü (zählt nicht zu den 5 Befestigungen), 250.000, Zielkreis mit Radius 230, Ziel frei wählbar, 40 Geschosse (Beim Befehl ertönt die Zielerfassung (beim Gegner ein höherer, schnellerer Alarm, und das Zielgebiet schimmert für ihn rot bis zum letzten Einschlag), der Jet fliegt ab 2,2 s an, Abwurf 3,5 s nach dem Befehl, Einschläge 3,7 bis 4,5 s; er fliegt in gleichbleibendem Tempo vom Kartenrand durch und schießt im Anflug schräg in den Boden, mit kleinen Kratern und Staub), trifft nur Gegner (`STRIKE` in `sim.js`).
 - Kein Einheitenlimit mehr. Schrot ist aus der Leiste entfernt (die Waffe bleibt in `sim.js` für alte Tests).
 - Tote Einheiten, Wracks und deren Feuer werden 30 s nach dem Tod entfernt (`RT.corpseTicks`).
-- Scharfschütze Reichweite 1000; MG-Nest und MiG-Panzer ein Schuss alle 0,2 s.
+- Scharfschütze Reichweite 1250; MG-Nest und MiG-Panzer ein Schuss alle 0,2 s.
 
 ## Abstand (seit 13.12.2026)
 
@@ -150,3 +150,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - `npx tsc --noEmit` — ein alter Fehler in `test/instruments.test.ts` ist bekannt.
 - `npm run test:e2e` — zwei Browser gegen den laufenden Dev-Server, ca. 45 s (ein 20-s-Tick). **Wrangler lädt neu und trennt alle Verbindungen, sobald sich eine Datei unter `src/` oder `public/` ändert; den Lauf darum gegen eine Kopie des Repos ohne laufende Bearbeitung fahren.** `node test/rt-room.mjs` prüft den Relais-Raum (Server) allein.
 - Bei Änderungen an der Oberfläche: echter Screenshot im Browser ansehen (1600x900), nicht nur den Text lesen.
+
+## Ölbohrturm und Satellitenstation
+
+Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Turm auf und ab. Die Satellitenschüssel schwenkt langsam hin und her, solange die GNSS-Lizenz aktiv ist (`buildBases` liefert `movers`, `animateBases` in `render3d.js`).

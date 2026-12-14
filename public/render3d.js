@@ -290,7 +290,7 @@ export function createRenderer(cv) {
   }
 
   // ----- the two bases and ruins -----
-  let basesG = null, baseSpins = [];
+  let basesG = null, baseSpins = [], basePumps = [];
   let seat = 0, homeYaw = 0;
   let oil = [0, 0];
   let extra = [[false, false], [false, false], [false, false]]; // chip factory, research center, satellite station
@@ -330,7 +330,7 @@ export function createRenderer(cv) {
   function rebuildBases() {
     if (basesG) { ZG.remove(basesG); basesG.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     const b = buildBases(seat, oil, ...extra);
-    basesG = b.root; baseSpins = b.spins;
+    basesG = b.root; baseSpins = b.spins; basePumps = b.pumps;
     ZG.add(basesG);
   }
   const t0 = performance.now(); setSeat(0); window.__hfGroundMs = performance.now() - t0; window.__hfGroundPx = [TW, TH];
@@ -344,6 +344,23 @@ export function createRenderer(cv) {
   // workers of both teams: they stand in three lines behind the factory and hack at rocks
   const crews = [new THREE.Group(), new THREE.Group()];
   dyn.add(...crews);
+  const swing = [0, 0]; // how long each dish has been swinging
+  // the oil rigs at work: the walking beam nods and drags its polished rod, the block in the derrick runs up and down
+  function animateBases(list, t, gnss, dt) {
+    for (const p of list) {
+      if (p.kind === 'dish') { // swings slowly to and fro while the licence is on, stands still otherwise
+        if (gnss[p.team]) p.az.rotation.y = 0.55 + 0.9 * Math.sin((swing[p.team] += dt) * 0.45);
+        else p.az.rotation.y = 0.55 + 0.9 * Math.sin(swing[p.team] * 0.45);
+        continue;
+      }
+      const q = Math.sin(t * 2.6 + p.phase);
+      let lo, hi;
+      if (p.kind === 'pump') { p.part.rotation.z = 0.3 * q; lo = 12; hi = 46 + 44 * Math.sin(0.3 * q) - 12; } // rod: from the well head up to the horse head
+      else { const z = 30 + (p.top - 45) * (0.5 + 0.5 * Math.sin(t * 1.3 + p.phase)); p.part.position.y = z * p.rod.scale.x / 3; lo = z + 14; hi = p.top + 4; } // cable: from the block up to the crown
+      const S = p.rod.scale.x / 3; // one kit unit
+      p.rod.scale.y = Math.max(1, hi - lo) * S; p.rod.position.y = ((lo + hi) / 2) * S;
+    }
+  }
   const picks = []; // where a pickaxe just hit the rock: game.js plays the sound and empties the list
   function syncWorkers(team, n, t) {
     const list = crews[team].children;
@@ -391,6 +408,8 @@ export function createRenderer(cv) {
   // the same light in red: closer than this (the minimum range) the selected unit cannot fire
   const minGlow = new THREE.Mesh(rangeGlow.geometry, rangeGlow.material.clone());
   minGlow.material.uniforms.uC.value.set(1.0, 0.1, 0.07); minGlow.rotation.x = -Math.PI / 2; minGlow.visible = false; minGlow.renderOrder = 4; dyn.add(minGlow);
+  // and over the ground an enemy air strike is coming down on
+  const dangerGlows = [0, 1].map(() => { const m = new THREE.Mesh(rangeGlow.geometry, minGlow.material.clone()); m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 4; dyn.add(m); return m; });
   // the selected unit lights up in the same 0.75 s beat: every mesh of it gets an additive orange skin as a child
   const selMat = new THREE.MeshBasicMaterial({ color: 0xffad33, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthFunc: THREE.LessEqualDepth });
   let selE = null;
@@ -996,6 +1015,7 @@ export function createRenderer(cv) {
       place();
       HOLO.uTime.value = now / 1000;
       for (const o of baseSpins) o.rotation.y = -now * o.userData.rate;
+      animateBases(basePumps, now / 1000, st.gnss || [false, false], dt);
       syncWorkers(0, st.workers[0], t);
       syncWorkers(1, st.workers[1], t);
       // units
@@ -1046,6 +1066,11 @@ export function createRenderer(cv) {
       if (ring) setRing(ringInfo, ring.x, ring.y, ring.r); else ringInfo.visible = false;
       rangeGlow.visible = !!(ring && st.glow); // only for a selected unit, not for the strike target
       if (rangeGlow.visible) { rangeGlow.position.copy(f2w(ring.x, ring.y, 1.5)); rangeGlow.scale.setScalar(ring.r * WS); rangeGlow.material.uniforms.uT.value = now / 1000; rangeGlow.material.uniforms.uL.value = ring.r / 9; rangeGlow.material.uniforms.uIn.value = (ring.min || 0) / ring.r; }
+      dangerGlows.forEach((m, i) => {
+        const d = S.ph === 'bat' ? st.danger?.[i] : null;
+        m.visible = !!d;
+        if (d) { m.position.copy(f2w(d.x, d.y, 1.7)); m.scale.setScalar(d.r * WS); m.material.uniforms.uT.value = now / 1000; m.material.uniforms.uL.value = d.r / 9; }
+      });
       minGlow.visible = rangeGlow.visible && !!ring.min;
       if (minGlow.visible) { minGlow.position.copy(f2w(ring.x, ring.y, 1.6)); minGlow.scale.setScalar(ring.min * WS); minGlow.material.uniforms.uT.value = now / 1000; minGlow.material.uniforms.uL.value = ring.min / 9; }
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
