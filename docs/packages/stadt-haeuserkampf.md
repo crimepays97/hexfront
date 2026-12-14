@@ -1,0 +1,27 @@
+# Stadt in der Mitte und Grafik-Effekte (Entwurf, lokal)
+
+**Problem:** Das Feld ist in der Mitte leer; Einheiten laufen geradeaus, Reichweite entscheidet, Effekte (Staub, Spuren, Licht) fehlen.
+**Intent:** Eine Stadt in der Mitte erzwingt Häuserkampf am Anfang und macht Outranging schwer; die Effekte 1 bis 4 geben dem Feld Leben.
+**Goal:** Lokal sichtbarer Entwurf (nicht gepusht): Stadt aus Sandsteinhäusern, die einstürzen; Wege, Sichtlinie, Verhalten; Tilt-Shift, Staub/Spuren, Kampfspuren, Licht.
+
+## Stadt (`public/city.js`, `public/city3d.js`, Tests `test/city.test.ts`)
+- Reicht je Seite halb so weit zur MG-Stellung (`RT.nestX`) wie die Mitte von ihr entfernt ist (`CITY_REACH` 0,5): etwa x 3954 bis 6414.
+- Kein Raster: Gruppen aus Einzelhaus, L, U um einen Hinterhof, Paar mit Durchgang, zufällig gesetzt (fester Startwert, in jedem Spiel gleich, um 180° gedreht für die andere Seite). Mindestens 56 Abstand zwischen Gruppen (Gassen nur für Infanterie), Allee 170 breit (Panzer), Querstraße in der Mitte.
+- Größen wie in der Basis: Stockwerk 58, Tür 42 x 24, Fenster 13 x 22 (Kit-Einheiten, 1 = Q = 1,15 Feldeinheiten); Soldat 35. Meist ein oder zwei Stockwerke, selten drei.
+- Wege: Wegefeld je Richtung (Zellen 20), neu berechnet, wenn ein Haus fällt. In der Stadt kein MARCH-Sprint (Tempo `CITY_PACE` 1,0), Stop-and-Go je Soldat im eigenen Takt (`cityPace`).
+- Direktes Feuer geht nicht durch Häuser (`shut` in `sim.js`); Granaten, Artillerie, Javelin, Luftfahrzeuge schießen darüber.
+- Zerstörung: Artillerie, Granate, Luftschlag, Javelin, Panzergranate und überrollende Panzer (1200 Schaden/s) nehmen Haus-HP (500 + 300 je Stockwerk). Haus sinkt in 1,5 s ein, Staubwolke, Trümmer bleiben und blockieren nicht mehr.
+- Panzer und MiG-Panzer fahren durch Häuser (überrollen), Infanterie nicht; Befestigungen nicht in Häusern.
+- Alte Tests laufen ohne Stadt (`createRt(seed, { city: false })`).
+
+## Effekte (render3d.js, game.js)
+1. Staub hinter Einheiten, Reifenspuren hinter Panzern (verblassen in 26 s).
+2. Kampfspuren: Ruß, Krater und Bruchstücke bleiben (bis 160), verbrannte Stelle unter Wracks.
+3. Dynamisches Licht: Pool aus 5 Punktlichtern für Explosionen und Panzerschüsse.
+4. Tilt-Shift: Schärfeband in der Mitte, weich zu Ober- und Unterkante.
+
+## Offen
+- Leistung auf echter Grafikkarte messen (Browser-Fenster der Sitzung ist langsam; Lichter und 100 Häuser sind die Kandidaten).
+- Hologramm-Skin der Stadt nur im Code, nicht angesehen.
+- Lebensdauer 100 s (`RT.lifeCycles`): zu Fuß braucht man durch die Stadt etwa 60 s, Einheiten ohne Gegner kommen kaum noch bis zum Gegner. Balance liegt bei Bene.
+- Bot und Server laufen mit der Stadt (gleicher Code), `test/bot-match.mjs` nicht erneut gemessen.

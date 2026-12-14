@@ -7,10 +7,10 @@
 /** Share of the way from the middle to the machine-gun nest that the town covers (to each side). */
 export const CITY_REACH = 0.5;
 /** Infantry in the town moves at this fraction of its normal pace: no MARCH sprint between the houses. */
-export const CITY_PACE = 0.85;
+export const CITY_PACE = 1.0;
 
-const COLS = 6, ROWS = 8; // lots of the town: along the field and across it
-const PITCH_X = 380, PITCH_Y = 410; // lot size: house (up to 215 x 260) plus street
+const ALLEY = 56; // narrowest passage between two groups of houses (infantry only); the avenues are 170 wide (a tank passes)
+const AVE = 85; // half width of the avenues
 
 function lcg(seed) {
   let s = seed >>> 0;
@@ -20,30 +20,54 @@ function lcg(seed) {
   };
 }
 
-/** The houses of the town; the plan is the same in every match and turned by 180 degrees for the other side (fair for both). */
+/** The houses of the town. Not a grid: groups of one to three houses (single, L, U round a back yard, pair with a passage) are thrown
+ *  down at random with at least ALLEY between groups, an avenue along the field and one across the middle stay free. The plan is made
+ *  for the near half and turned by 180 degrees for the other (fair for both). Every house is one rectangle of the simulation;
+ *  `comp` tells which group it belongs to. The array also carries `yards` (back yards) and `avenues` for the picture. */
 export function makeCity(w, h, nestX) {
-  const reach = (w / 2 - nestX) * CITY_REACH;
-  const cx = w / 2, cy = h / 2;
-  const r = lcg(20261214);
-  const lots = [];
-  for (let c = 0; c < COLS; c++) {
-    for (let row = 0; row < ROWS; row++) {
-      const k = c * ROWS + row, mk = (COLS - 1 - c) * ROWS + (ROWS - 1 - row); // the lot that mirrors this one
-      if (mk < k) continue; // generated with its twin
-      const spec = { gap: r() < 0.2, hw: 82 + r() * 26, hh: 100 + r() * 30, fl: 2 + (r() < 0.4 ? 1 : 0), roof: Math.floor(r() * 3), seed: Math.floor(r() * 1e6) };
-      lots.push({ c, row, k, ...spec });
-      if (mk !== k) lots.push({ c: COLS - 1 - c, row: ROWS - 1 - row, k: mk, ...spec, seed: spec.seed + 1, mirror: true });
+  const reach = (w / 2 - nestX) * CITY_REACH, cx = w / 2, r = lcg(20261214);
+  const xMin = cx - reach - 90, xMax = cx - AVE - 10, yMin = 60, yMax = h - 60, aveY = Math.round(h * 0.3);
+  const wings = [], yards = [];
+  const near = (a, b, g) => Math.abs(a.x - b.x) - a.hw - b.hw < g && Math.abs(a.y - b.y) - a.hh - b.hh < g;
+  const ok = (ws) => ws.every((a) => a.x - a.hw >= xMin && a.x + a.hw <= xMax && a.y - a.hh >= yMin && a.y + a.hh <= yMax && Math.abs(a.y - aveY) - a.hh >= AVE) && ws.every((a) => wings.every((b) => !near(a, b, ALLEY)));
+  const sz = () => ({ hw: Math.round(45 + r() * 70), hh: Math.round(40 + r() * 65) });
+  const turn = (ws, ys, px, py, sw, sv) => { // local (u,v) to the field: optionally swapped and mirrored
+    const m = (o) => (sw ? { ...o, x: px + sv * o.y, y: py + o.x, hw: o.hh, hh: o.hw } : { ...o, x: px + o.x, y: py + sv * o.y });
+    return [ws.map(m), ys.map(m)];
+  };
+  let comps = 0;
+  for (let n = 0; n < 3000 && comps < 30; n++) {
+    const px = xMin + r() * (xMax - xMin), py = yMin + r() * (yMax - yMin), kind = r(), sw = r() < 0.5, sv = r() < 0.5 ? -1 : 1;
+    let ws = [], ys = [];
+    if (kind < 0.45) ws = [{ x: 0, y: 0, ...sz() }];
+    else if (kind < 0.68) { // L: a second house touches the side of the first and sticks out
+      const a = sz(), b = sz(), sx = r() < 0.5 ? -1 : 1, sy = r() < 0.5 ? -1 : 1;
+      ws = [{ x: 0, y: 0, ...a }, { x: sx * (a.hw + b.hw), y: Math.round(sy * (a.hh + b.hh) * (0.3 + r() * 0.4)), ...b }];
+    } else if (kind < 0.84) { // U: two arms round a back yard that is open on one side
+      const bw = Math.round(32 + r() * 16), bh = Math.round(55 + r() * 45), aw = 2 * bw + 40 + Math.round(r() * 30), ah = Math.round(34 + r() * 20);
+      ws = [{ x: 0, y: 0, hw: aw, hh: ah }, { x: -(aw - bw), y: ah + bh, hw: bw, hh: bh }, { x: aw - bw, y: ah + bh, hw: bw, hh: bh }];
+      ys = [{ x: 0, y: ah + bh, hw: aw - 2 * bw, hh: bh }];
+    } else { // two houses with a narrow passage between them
+      const a = sz(), b = sz(), gap = 52 + Math.round(r() * 14);
+      ws = [{ x: 0, y: 0, ...a }, { x: a.hw + gap + b.hw, y: Math.round((r() - 0.5) * 70), ...b }];
     }
+    [ws, ys] = turn(ws, ys, Math.round(px), Math.round(py), sw, sv);
+    ws.forEach((q) => { q.x = Math.round(q.x); q.y = Math.round(q.y); });
+    if (!ok(ws)) continue;
+    const comp = comps++;
+    for (const q of ws) wings.push({ ...q, comp });
+    for (const q of ys) yards.push({ x: Math.round(q.x), y: Math.round(q.y), hw: q.hw, hh: q.hh, comp });
   }
-  lots.sort((p, q) => p.k - q.k);
-  const city = [];
-  for (const l of lots) {
-    if (l.gap) continue;
-    const x = cx + (l.c - (COLS - 1) / 2) * PITCH_X, y = cy + (l.row - (ROWS - 1) / 2) * PITCH_Y;
-    if (Math.abs(x - cx) > reach + 120) continue;
-    city.push({ id: city.length, x: Math.round(x), y: Math.round(y), hw: Math.round(l.hw), hh: Math.round(l.hh), fl: l.fl, roof: l.roof, seed: l.seed, mirror: !!l.mirror,
-      mh: 700 + l.fl * 250, hp: 700 + l.fl * 250, dead: false, dieTick: -1 });
-  }
+  const city = [], mk = (q, mirror) => {
+    const x = mirror ? w - q.x : q.x, y = mirror ? h - q.y : q.y, k = r();
+    const fl = k < 0.35 ? 1 : k < 0.9 ? 2 : 3; // like the base: mostly one or two storeys, rarely three
+    return { x, y, hw: q.hw, hh: q.hh, fl, roof: Math.floor(r() * 5), seed: Math.floor(r() * 1e6), comp: q.comp + (mirror ? 100 : 0), mirror, mh: 500 + fl * 300, hp: 500 + fl * 300, dead: false, dieTick: -1 };
+  };
+  for (const q of wings) city.push(mk(q, false));
+  for (const q of wings) city.push(mk(q, true));
+  city.forEach((c, i) => { c.id = i; });
+  city.yards = [...yards.map((q) => ({ ...q })), ...yards.map((q) => ({ ...q, x: w - q.x, y: h - q.y, comp: q.comp + 100 }))];
+  city.avenues = [{ x: cx, y: h / 2, hw: AVE, hh: h / 2 }, { x: cx - reach / 2 - 45, y: aveY, hw: reach / 2 + 45, hh: AVE }, { x: cx + reach / 2 + 45, y: h - aveY, hw: reach / 2 + 45, hh: AVE }];
   return city;
 }
 
@@ -111,34 +135,39 @@ function hurt(b, c, dm, ev) {
   ev.push({ k: "bld", id: c.id, x: c.x, y: c.y, hw: c.hw, hh: c.hh });
 }
 
-/** Heavy machines roll over houses and flatten them (a tank crossing one takes about half its strength; two flatten it). */
+/** Heavy machines roll over houses and flatten them (a pass across a house takes most of its strength, two flatten it). */
 export function cityRoll(b, u, rad, dt, ev) {
   if (!b.city) return;
   for (const c of b.city) {
     if (c.dead || Math.abs(u.x - c.x) > c.hw + rad * 0.5 || Math.abs(u.y - c.y) > c.hh + rad * 0.5) continue;
-    hurt(b, c, 600 * dt, ev);
+    hurt(b, c, 1200 * dt, ev);
   }
 }
 
 // ---- paths: one distance field per direction over the cells of the town, found again whenever a house falls ----
-const CELL = 40, PAD = 24; // cell size; how far a unit keeps from a wall
+const CELL = 20, PAD = 16; // cell size; how far a unit keeps from a wall
 const navs = new WeakMap();
 
 function field(b, team) {
   const box = cityBox(b.city), X0 = Math.floor((box.x0 - 160) / CELL) * CELL, X1 = Math.ceil((box.x1 + 160) / CELL) * CELL;
   const cols = (X1 - X0) / CELL, rows = Math.ceil(b.ch / CELL);
   const blocked = new Uint8Array(cols * rows);
-  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
-    const x = X0 + (i + 0.5) * CELL, y = (j + 0.5) * CELL;
-    if (cityHit(b.city, x, y, PAD)) blocked[i * rows + j] = 1;
+  for (const c of b.city) { // every standing house, grown by PAD, marks its cells
+    if (c.dead) continue;
+    const i0 = Math.max(0, Math.floor((c.x - c.hw - PAD - X0) / CELL)), i1 = Math.min(cols - 1, Math.floor((c.x + c.hw + PAD - X0) / CELL));
+    const j0 = Math.max(0, Math.floor((c.y - c.hh - PAD) / CELL)), j1 = Math.min(rows - 1, Math.floor((c.y + c.hh + PAD) / CELL));
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const x = X0 + (i + 0.5) * CELL, y = (j + 0.5) * CELL;
+      if (Math.abs(x - c.x) < c.hw + PAD && Math.abs(y - c.y) < c.hh + PAD) blocked[i * rows + j] = 1;
+    }
   }
   const dist = new Int32Array(cols * rows).fill(1e9), heap = [];
-  const push = (d, i) => { heap.push(d * 100000 + i); let n = heap.length - 1; while (n) { const p = (n - 1) >> 1; if (heap[p] <= heap[n]) break; [heap[p], heap[n]] = [heap[n], heap[p]]; n = p; } };
+  const push = (d, i) => { heap.push(d * 1000000 + i); let n = heap.length - 1; while (n) { const p = (n - 1) >> 1; if (heap[p] <= heap[n]) break; [heap[p], heap[n]] = [heap[n], heap[p]]; n = p; } };
   const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let n = 0; for (;;) { const l = 2 * n + 1, r = l + 1; let m = n; if (l < heap.length && heap[l] < heap[m]) m = l; if (r < heap.length && heap[r] < heap[m]) m = r; if (m === n) break; [heap[m], heap[n]] = [heap[n], heap[m]]; n = m; } } return top; };
   const goal = team === 0 ? cols - 1 : 0;
   for (let j = 0; j < rows; j++) if (!blocked[goal * rows + j]) { dist[goal * rows + j] = 0; push(0, goal * rows + j); }
   while (heap.length) {
-    const top = pop(), d = Math.floor(top / 100000), id = top % 100000;
+    const top = pop(), d = Math.floor(top / 1000000), id = top % 1000000;
     if (d > dist[id]) continue;
     const ci = Math.floor(id / rows), cj = id % rows;
     for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
@@ -184,5 +213,5 @@ export function cityWay(b, u) {
 /** Pace of a soldier in the town: moves in bursts and holds in between, every man in his own rhythm (bounding from corner to corner). */
 export function cityPace(b, u) {
   const ph = (b.tick + u.id * 17) % 110;
-  return ph < 28 ? 0.3 : CITY_PACE;
+  return ph < 24 ? 0.35 : CITY_PACE;
 }

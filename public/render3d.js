@@ -6,6 +6,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { UNITS as U, statsOf, Q, ART_FA } from './sim.js';
 import { RT } from './rt.js';
@@ -572,15 +573,42 @@ export function createRenderer(cv) {
     if (cityG) cityG.update(tick || 0);
   }
 
+  // tank tracks: two dark strips per step that fade into the sand within about 25 s (one instanced mesh)
+  const TRK = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 700);
+  TRK.frustumCulled = false; TRK.count = 0; TRK.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(700 * 3), 3); ZG.add(TRK);
+  const _tm = new THREE.Matrix4(), _tq = new THREE.Quaternion(), _ts = new THREE.Vector3(), _tc = new THREE.Color(), TRK_DARK = new THREE.Color(0x2a1f14), TRK_SAND = new THREE.Color(0xcdb58c), _ax = new THREE.Vector3(0, 1, 0);
+  function syncTracks(TR, now) {
+    let n = 0;
+    for (const t of TR) {
+      const age = (now - t.t) / 1000; if (age > 26) continue;
+      _tq.setFromAxisAngle(_ax, -t.a); _ts.set(24 * WS, 1, 9 * WS); _tm.compose(f2w(t.x, t.y, 0.9), _tq, _ts); TRK.setMatrixAt(n, _tm);
+      _tc.copy(TRK_DARK).lerp(TRK_SAND, Math.min(1, age / 26)); TRK.setColorAt(n, _tc); n++;
+    }
+    TRK.count = n; TRK.instanceMatrix.needsUpdate = true; if (TRK.instanceColor) TRK.instanceColor.needsUpdate = true;
+  }
+
+  // light of explosions and gunfire: a small pool of point lights, always in the scene (so the shaders never change); intensity 0 when idle
+  const LIGHTS = Array.from({ length: 5 }, () => { const l = new THREE.PointLight(0xffaa55, 0, 10, 2); ZG.add(l); return { l, i: 0, t0: 0, d: 1 }; });
+  function flashLight(x, y, z, col, inten, dur) {
+    const now = performance.now(); let best = null, bv = 1e9;
+    for (const s of LIGHTS) { const cur = s.i * Math.max(0, 1 - (now - s.t0) / (s.d * 1000)); if (cur < bv) { bv = cur; best = s; } }
+    if (!best || bv >= inten) return;
+    best.i = inten; best.t0 = now; best.d = dur; best.l.color.set(col); best.l.position.copy(f2w(x, y, z));
+  }
+  function stepLights(now) { for (const s of LIGHTS) { const q = Math.max(0, 1 - (now - s.t0) / (s.d * 1000)); s.l.intensity = s.i * q * q; } }
+
   // decals: craters, wrecks, blood pools
   const decals = new Map();
   const flatMat = (col, op) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const mCr1 = flatMat(0x1e1208, 0.45), mCr2 = flatMat(0x0c0804, 0.5), mWr = flatMat(0x140f0a, 0.45);
+  const mCr1 = flatMat(0x1e1208, 0.45), mCr2 = flatMat(0x0c0804, 0.5), mWr = flatMat(0x140f0a, 0.45), mSoot = flatMat(0x120d08, 0.2), mDeb = flatMat(0x2a2016, 0.7);
   function flatDisc(m, x, y, r, lift) { const o = new THREE.Mesh(FLAT, m); o.rotation.x = -Math.PI / 2; o.scale.setScalar(r * WS); o.position.copy(f2w(x, y, lift)); return o; }
   function syncDecals(CR, WR) {
     const live = new Set([...CR, ...WR]);
     for (const [o, g] of decals) if (!live.has(o) && !o.cp) { dyn.remove(g); decals.delete(o); }
-    for (const c of CR) if (!decals.has(c)) { const g = new THREE.Group(); g.add(flatDisc(mCr1, c.x, c.y, c.r, 0.15), flatDisc(mCr2, c.x, c.y, c.r * 0.55, 0.2)); dyn.add(g); decals.set(c, g); }
+    for (const c of CR) if (!decals.has(c)) { // a scar stays: scorched ring, the crater itself and scattered bits (a burnt vehicle leaves only the scorch)
+      const g = new THREE.Group(), h = Math.abs(Math.sin(c.x * 12.9898 + c.y * 78.233)) * 43758.5453; g.add(flatDisc(mSoot, c.x, c.y, c.r * (c.soot ? 1.3 : 2.3), 0.1));
+      if (!c.soot) { g.add(flatDisc(mCr1, c.x, c.y, c.r, 0.15), flatDisc(mCr2, c.x, c.y, c.r * 0.55, 0.2)); for (let i = 0; i < 5; i++) { const a = ((h * (i + 1)) % 6.283), d = c.r * (1.1 + (((h * 7 + i * 13) % 10) / 10) * 1.3); g.add(flatDisc(mDeb, c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, 1 + (((h + i * 5) % 10) / 10) * 2.2, 0.22)); } }
+      dyn.add(g); decals.set(c, g); }
     for (const w of WR) if (!decals.has(w)) { const g = new THREE.Group(); g.add(flatDisc(mWr, w.x, w.y, HAS_WRECK[w.kind] ? 24 : 8, 0.18));
       if (HAS_WRECK[w.kind]) { const body = buildWreck(w.kind, ((w.x * 7.31 + w.y * 3.17) % 100) / 100); body.scale.setScalar(USC); body.position.copy(f2w(w.x, w.y)); body.rotation.y = -w.a; g.add(body); }
       dyn.add(g); decals.set(w, g); }
@@ -1115,6 +1143,7 @@ export function createRenderer(cv) {
       const pr = Math.max(0.5, Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(2400000 / (vw * vh)))) * resScale;
       renderer.setPixelRatio(pr); composer.setPixelRatio(pr);
       renderer.setSize(vw, vh, false); composer.setSize(vw, vh); bloom.setSize(vw, vh);
+      tilt.uniforms.uPx.value.set(1 / (vw * pr), 1 / (vh * pr)); tilt.uniforms.uAmt.value = 2.6 * pr * Math.max(0.6, vh / 800);
       camera.aspect = vw / vh; camera.updateProjectionMatrix();
       const m = vw >= 700 ? 'wide' : 'flat', changed = m !== mode;
       mode = m;
@@ -1198,7 +1227,7 @@ export function createRenderer(cv) {
       minGlow.visible = rangeGlow.visible && !!ring.min;
       if (minGlow.visible) { minGlow.position.copy(f2w(ring.x, ring.y, 1.6)); minGlow.scale.setScalar(ring.min * WS); minGlow.material.uniforms.uT.value = now / 1000; minGlow.material.uniforms.uL.value = ring.min / 9; }
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
-      syncCity(st.city, st.ctick);
+      syncCity(st.city, st.ctick); syncTracks(st.TR || [], now); stepLights(now);
       syncDecals(CR, WR); syncCorpses(CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); if (bootFog) fogShow(false);
       glowBeams.count = coreBeams.count = smokeBeams.count = rocketBeams.count = 0;
       syncFx(S, ME, PT, CR, WR, dt);
@@ -1253,8 +1282,13 @@ export function createRenderer(cv) {
       r.setRenderTarget(this.renderToScreen ? null : write); gq.render(r);
     },
   };
+  // tilt-shift: the picture is sharp in a band across the middle and softly blurred towards the top and bottom edge - the field looks like a model on a table
+  const tilt = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uPx: { value: new THREE.Vector2(1 / 1000, 1 / 600) }, uAmt: { value: 2.6 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform sampler2D tDiffuse; uniform vec2 uPx; uniform float uAmt; varying vec2 vUv; void main(){ float d = abs(vUv.y - 0.5); float r = smoothstep(0.17, 0.5, d) * uAmt; vec4 c = texture2D(tDiffuse, vUv); if (r < 0.08) { gl_FragColor = c; return; } float n = 1.0; for (int i = 0; i < 12; i++) { float a = float(i) * 0.5236; vec2 o = vec2(cos(a), sin(a)) * r * uPx; c += texture2D(tDiffuse, vUv + o); c += texture2D(tDiffuse, vUv + o * 0.5); n += 2.0; } gl_FragColor = c / n; }' });
+  composer.addPass(tilt);
   composer.addPass(new OutputPass());
   applySkin(); // the saved choice
+  R.flash = flashLight;
   window.__hf3d = { R, camera, cam, HG, K, HGY, ZG, def, tcam }; // measuring hook for tests and the camera tools
   R.resize();
   return R;

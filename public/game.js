@@ -81,7 +81,7 @@ else if(m.type==='error'){PEND=[];SPAWN=null;msg(m.code)}};
 WS.onclose=()=>{PEND=[];SPAWN=null;msg('disc');setTimeout(connect,2000)}}
 function send(m){if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}
 
-function resetField(){WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fl.clear();S.fx=[];S.sh=[];S.bu=[];S.na=[];S.mi=[];S.up=[]}
+function resetField(){TR.length=0;LASTTR.clear();WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fl.clear();S.fx=[];S.sh=[];S.bu=[];S.na=[];S.mi=[];S.up=[]}
 let ENDSEEN=false,REPDONE=false,ENDWAIT=0;
 function showEnd(){const b=B();if(!b||SEAT===null)return;if(TUT.active){TUT.finish(SESS.winner===ME);return}const[s0,s1]=matchStats(b);
 showMatchEnd({lang:LANG,kind:SESS.winner===ME?'won':SESS.winner===null?'over':'lost',me:ME?s1:s0,foe:ME?s0:s1,meName:nameOf(ME),foeName:nameOf(1-ME),secs:b.tick/60,
@@ -203,37 +203,41 @@ if(e.k==='fire'&&u.w==='jav');else if(e.k==='fire'&&u.t==='mini'&&B()?.tick%12>=
 else if(e.k==='mortar'){PT.push({x:e.x,y:e.y,vx:0,vy:0,l:.22,m:.22,s:13,k:1});for(let i=0;i<10;i++)PT.push({x:e.x,y:e.y,vx:Math.cos(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,vy:Math.sin(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,l:1.4,m:1.4,s:7,k:0});SHK=Math.min(14,SHK+2);sfx('whi',e.x1,e.y1,e.T)}
 else if(e.k==='flame'){sfx('flame',e.x,e.y);S.fl.set(e.id,Object.assign(S.fl.get(e.id)??{seed:e.id*1.7},{x:e.x,y:e.y,x2:e.x2,y2:e.y2,tg:e.tg,l:.25})); // the same jet goes on, so it keeps how far it has reached // one lasting jet per flame trooper, refreshed by every shot
 if(Math.random()<.22)PT.push(flame(e.x2,e.y2))}
-else if(e.k==='muzzle')S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,z:e.z,l:e.big?.1:.06,c:e.team});
+else if(e.k==='muzzle'){if(e.big)R.flash(e.x,e.y,e.z||18,'#ffd9a0',10,.09);S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,z:e.z,l:e.big?.1:.06,c:e.team});}
 else if(e.k==='zap'&&e.t==='dro')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,mg:1,src:e.src,tg:e.tg,l:.2,m:.2}); // the helicopter ('dro') fires small rounds from its gun, no beam
 else if(e.k==='zap')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,l:.1,c:e.team});
-else if(e.k==='death'){if(u.t==='sol'){CP.push(u.blown?blownCp(mkCp(u),u):mkCp(u));sfx('die',u.x,u.y)}else{WR.push(wreck(u));blowUp(u);if(!u.abandoned)sfx('boom',u.x,u.y,u.t==='kol'?1.3:u.t==='dro'?.85:1)}}
+else if(e.k==='death'){if(u.t==='sol'){CP.push(u.blown?blownCp(mkCp(u),u):mkCp(u));sfx('die',u.x,u.y)}else{WR.push(wreck(u));CR.push({x:u.x,y:u.y,r:u.t==='kol'?30:24,soot:1});blowUp(u);R.flash(u.x,u.y,40,'#ff9a45',26,.7);if(!u.abandoned)sfx('boom',u.x,u.y,u.t==='kol'?1.3:u.t==='dro'?.85:1)}}
 else if(e.k==='expire')S.up.push({x:u.x,y:u.y,k:u.t,w:u.w,team:u.team,a:u.a??(u.team?Math.PI:0),t0:performance.now()});
 else if(e.k==='jet'){sfx(e.team===ME||SEAT===null?'jet':'alarm',e.x,e.y);hiss(e.team,e.y)}
 else if(e.k==='stfire'){for(let i=0;i<7;i++)PT.push({x:e.x,y:e.y,vx:(Math.random()-.5)*45,vy:(Math.random()-.5)*45,h:8,vh:8+Math.random()*18,l:.9,m:.9,s:7,k:0,c:'205,205,200'})}
 else if(e.k==='airhit'){sfx('boom',e.x,e.y);for(let i=0;i<14;i++)PT.push({x:e.x,y:e.y,vx:(Math.random()-.5)*150,vy:(Math.random()-.5)*150,h:75,vh:(Math.random()-.4)*90,l:.55,m:.55,s:9,k:1});for(let i=0;i<8;i++)PT.push({x:e.x,y:e.y,vx:(Math.random()-.5)*50,vy:(Math.random()-.5)*50,h:75,vh:6+Math.random()*14,l:1.4,m:1.4,s:10,k:0})} // a burst up in the air
 else if(e.k==='javfire'){sfx('jav',e.x,e.y);for(let i=0;i<8;i++)PT.push({x:e.x,y:e.y,vx:(Math.random()-.5)*60,vy:(Math.random()-.5)*60,h:6,vh:10+Math.random()*20,l:1.2,m:1.2,s:9,k:0})}
-else if(e.k==='nade'){sfx('nade',e.x,e.y);SHK=Math.min(14,SHK+2);CR.push({x:e.x,y:e.y,r:7+Math.random()*3});if(CR.length>60)CR.shift();S.fx.push({x:e.x,y:e.y,sp:40,l:.4});S.fx.push({x:e.x,y:e.y,wave:e.r,l:.65,m:.65})}
-else if(e.k==='javhit'){explode(e.x,e.y);sfx('boom',e.x,e.y,2);JSHK=26;CR.push({x:e.x,y:e.y,r:17+Math.random()*4});if(CR.length>60)CR.shift();S.fx.push({x:e.x,y:e.y,sp:130,l:.3});S.fx.push({x:e.x,y:e.y,wave:120,l:.55,m:.55});for(let i=0;i<22;i++){const an=Math.random()*6.283,v=60+Math.random()*170;PT.push({x:e.x,y:e.y,vx:Math.cos(an)*v,vy:Math.sin(an)*v,h:8,vh:40+Math.random()*90,l:.8,m:.8,s:8,k:1})}}
-else if(e.k==='impact'){sfx('imp',e.x,e.y);SHK=Math.min(e.air?14:22,SHK+(e.air?3:16));CR.push({x:e.x,y:e.y,r:12+Math.random()*5});if(CR.length>100)CR.shift();if(e.air){const c=CR[CR.length-1];c.r=6+Math.random()*3;S.fx.push({x:e.x,y:e.y,sp:40,l:.3});S.fx.push({x:e.x,y:e.y,dust:1,l:.1})} // a round of the air strike: small blast, small crater, dust
+else if(e.k==='nade'){sfx('nade',e.x,e.y);SHK=Math.min(14,SHK+2);CR.push({x:e.x,y:e.y,r:7+Math.random()*3});if(CR.length>160)CR.shift();S.fx.push({x:e.x,y:e.y,sp:40,l:.4});S.fx.push({x:e.x,y:e.y,wave:e.r,l:.65,m:.65})}
+else if(e.k==='javhit'){explode(e.x,e.y);sfx('boom',e.x,e.y,2);JSHK=26;CR.push({x:e.x,y:e.y,r:17+Math.random()*4});if(CR.length>160)CR.shift();S.fx.push({x:e.x,y:e.y,sp:130,l:.3});S.fx.push({x:e.x,y:e.y,wave:120,l:.55,m:.55});for(let i=0;i<22;i++){const an=Math.random()*6.283,v=60+Math.random()*170;PT.push({x:e.x,y:e.y,vx:Math.cos(an)*v,vy:Math.sin(an)*v,h:8,vh:40+Math.random()*90,l:.8,m:.8,s:8,k:1})}}
+else if(e.k==='impact'){sfx('imp',e.x,e.y);SHK=Math.min(e.air?14:22,SHK+(e.air?3:16));CR.push({x:e.x,y:e.y,r:12+Math.random()*5});if(CR.length>160)CR.shift();if(e.air){const c=CR[CR.length-1];c.r=6+Math.random()*3;S.fx.push({x:e.x,y:e.y,sp:40,l:.3});S.fx.push({x:e.x,y:e.y,dust:1,l:.1})} // a round of the air strike: small blast, small crater, dust
 else{S.fx.push({x:e.x,y:e.y,sp:U.mor.sp,l:.3});S.fx.push({x:e.x,y:e.y,spl:U.mor.spl,l:.7,m:.7});S.fx.push({x:e.x,y:e.y,wave:U.mor.spl,l:.7,m:.7});CR[CR.length-1].r=19+Math.random()*5;for(let i=0;i<5;i++)S.fx.push({x:e.x+(Math.random()-.5)*70,y:e.y+(Math.random()-.5)*70,dust:1,l:.1})}} // artillery: a pressure wave out to the edge of the area damage, a big crater, a cloud of earth
-else if(e.k==='ground')explode(e.x,e.y);
-else if(e.k==='bld')houseFall(e); // a house of the town comes down
+else if(e.k==='ground'){explode(e.x,e.y);R.flash(e.x,e.y,30,'#ffa050',10,.3)}
+else if(e.k==='bld'){houseFall(e);R.flash(e.x,e.y,70,'#ffb066',34,.9)} // a house of the town comes down
 else if(e.k==='hit'){if(e.tank)shellHit(e.x,e.y);else if(e.big)explode(e.x,e.y);else S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,z:e.z,l:.05,c:e.team})}}
 // a house falls: a rumble, the walls sink in about 1.5 s (city3d.js), and a cloud of dust and splinters rolls out over its plot
-function houseFall(e){const R=Math.random;sfx('boom',e.x,e.y,1.6);SHK=Math.min(20,SHK+9);CR.push({x:e.x,y:e.y,r:Math.min(e.hw,e.hh)*.9});if(CR.length>100)CR.shift();
+function houseFall(e){const R=Math.random;sfx('boom',e.x,e.y,1.6);SHK=Math.min(20,SHK+9);CR.push({x:e.x,y:e.y,r:Math.min(e.hw,e.hh)*.9});if(CR.length>160)CR.shift();
 for(let w=0;w<7;w++)setTimeout(()=>{for(let i=0;i<10;i++){const x=e.x+(R()-.5)*e.hw*2,y=e.y+(R()-.5)*e.hh*2,a=Math.atan2(y-e.y,x-e.x);PT.push({x,y,vx:Math.cos(a)*(30+R()*70),vy:Math.sin(a)*(30+R()*70)*.8,h:20+R()*70,vh:10+R()*50,l:2.2+R()*2.2,m:4.4,s:50+R()*60,k:0})}
 for(let i=0;i<5;i++)PT.push({x:e.x+(R()-.5)*e.hw*2,y:e.y+(R()-.5)*e.hh*2,vx:(R()-.5)*160,vy:(R()-.5)*120,h:30+R()*60,vh:60+R()*120,l:.5+R()*.5,m:1,s:6+R()*8,k:1})},w*170);}
 // a tank shell going in: a hard flash and pressure wave, a fireball, splinters and earth, and the table jumps
-function shellHit(x,y){const R=Math.random;sfx('shell',x,y);SHK=Math.min(20,SHK+10);CR.push({x,y,r:15+R()*4});if(CR.length>60)CR.shift();S.fx.push({x,y,sp:150,l:.35});S.fx.push({x,y,wave:170,l:.5,m:.5});for(let i=0;i<3;i++)S.fx.push({x:x+(R()-.5)*50,y:y+(R()-.5)*50,dust:1,l:.1});
+function shellHit(x,y){const R=Math.random;sfx('shell',x,y);SHK=Math.min(20,SHK+10);CR.push({x,y,r:15+R()*4});if(CR.length>160)CR.shift();S.fx.push({x,y,sp:150,l:.35});S.fx.push({x,y,wave:170,l:.5,m:.5});for(let i=0;i<3;i++)S.fx.push({x:x+(R()-.5)*50,y:y+(R()-.5)*50,dust:1,l:.1});
 PT.push({x,y,vx:0,vy:0,h:55,vh:0,l:.22,m:.22,s:240,k:1});
 for(let i=0;i<26;i++){const a=R()*6.283,v=30+R()*130;PT.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8,h:35+R()*35,vh:60+R()*150,l:.35+R()*.4,m:.75,s:40+R()*34,k:1,burn:1})}
 for(let i=0;i<20;i++){const a=R()*6.283,v=150+R()*330;PT.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8,h:40,vh:80+R()*220,l:.4+R()*.5,m:.9,s:7+R()*7,k:1})}
 for(let i=0;i<9;i++)PT.push({x:x+(R()-.5)*30,y:y+(R()-.5)*22,vx:(R()-.5)*50,vy:(R()-.5)*30,h:55+R()*30,vh:50+R()*70,l:1.4+R(),m:2.4,s:36+R()*26,k:0})}
-function explode(x,y){sfx('tex',x,y);SHK=Math.min(14,SHK+3);CR.push({x,y,r:8+Math.random()*3});if(CR.length>60)CR.shift();S.fx.push({x,y,sp:50,l:.45});
+function explode(x,y){sfx('tex',x,y);SHK=Math.min(14,SHK+3);CR.push({x,y,r:8+Math.random()*3});if(CR.length>160)CR.shift();S.fx.push({x,y,sp:50,l:.45});
 for(let i=0;i<8;i++)PT.push({x:x+(Math.random()-.5)*30,y:y+(Math.random()-.5)*20,vx:(Math.random()-.5)*30,vy:-14-Math.random()*22,l:2.4,m:2.4,s:12,k:0});for(let i=0;i<14;i++)PT.push({x,y,vx:(Math.random()-.5)*170,vy:(Math.random()-.5)*170-30,l:1,m:1,s:30,k:1})}
 
 // ---------- rendering (three.js; the scene lives in render3d.js) ----------
-const WR=[],CR=[],PT=[];let SHK=0,JSHK=0,NOCLICK=0; // JSHK: the javelin shakes the table harder than anything else
+const WR=[],CR=[],PT=[],TR=[],LASTTR=new Map();
+// dust behind everything that moves on the ground, and tracks behind tanks (docs/packages/grafik-effekte.md)
+function dustOf(u,dt){if(u.dead||u.home||u.hp<=0||U[u.t].air)return;const sp=Math.hypot(u.vx||0,u.vy||0);if(sp<18)return;const big=!!U[u.t].armor,a=Math.atan2(u.vy,u.vx);
+if(PT.length<520&&Math.random()<dt*(big?16:5)*Math.min(1.5,sp/90))PT.push({x:u.x-Math.cos(a)*(big?30:6)+(Math.random()-.5)*(big?30:8),y:u.y-Math.sin(a)*(big?30:6)+(Math.random()-.5)*(big?26:8),vx:-u.vx*.15+(Math.random()-.5)*14,vy:-u.vy*.15+(Math.random()-.5)*14,h:3,vh:big?14:6,l:big?1.5:.8,m:big?1.5:.8,s:big?20:7,c:'201,176,135'});
+if(big){const l=LASTTR.get(u.id);if(!l||Math.hypot(u.x-l.x,u.y-l.y)>22){LASTTR.set(u.id,{x:u.x,y:u.y});const nx=-Math.sin(a),ny=Math.cos(a),w=u.t==='kol'?21:17;for(const s of[-1,1])TR.push({x:u.x+nx*w*s,y:u.y+ny*w*s,a,t:performance.now()});if(TR.length>700)TR.splice(0,TR.length-700)}}}let SHK=0,JSHK=0,NOCLICK=0; // JSHK: the javelin shakes the table harder than anything else
 const R=createRenderer(cv);mountCameraKeys(R); // W A S D move, Q E turn the view (R F tilt, arrows and Home as before)
 const ov=document.createElement('canvas');ov.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none';cv.after(ov);const ox=ov.getContext('2d');
 function pos(e){return R.pick(e.clientX,e.clientY)||[-1,-1]}
@@ -378,7 +382,7 @@ function frameStep(dt){const b=B();if(!b)return;
 if(SEAT!==null&&S.ph==='bat'&&b.dry[ME]&&!WASDRY)msg('dry');WASDRY=b.dry[ME];
 const lag=SESS.ph==='play'?SESS.target()-b.tick:0,quiet=lag>30,ev=SESS.advance();
 if(quiet){for(const e of ev)if(e.k==='death'){if(e.u.t==='sol')CP.push(mkCp(e.u));else WR.push(wreck(e.u))}}
-else{ev.forEach(effect);for(const u of b.units)if(u.t!=='sol'&&!u.dead&&!u.home&&!HID.has(u)&&u.hp<.4*u.mh)damaged(u,dt)}
+else{ev.forEach(effect);for(const u of b.units)dustOf(u,dt);for(const u of b.units)if(u.t!=='sol'&&!u.dead&&!u.home&&!HID.has(u)&&u.hp<.4*u.mh)damaged(u,dt)}
 if(S.fl.size){const at=new Map(b.units.map(u=>[u.id,u]));for(const[id,f]of S.fl){f.l-=dt;const s=at.get(id),t=at.get(f.tg);if(f.l<=0||!s||s.dead){S.fl.delete(id);continue}f.x=s.x;f.y=s.y;if(t&&!t.dead){f.x2=t.x;f.y2=t.y}f.hide=!!FOG&&s.team!==ME&&fogged(s.x,s.y)}}
 buildSounds();
 // corpses and wrecks (with their fires) go 30 s after death; the 3D view drops whatever leaves these lists
@@ -523,7 +527,7 @@ window.hexfront={order,placeFort,get session(){return SESS},get state(){return S
 let LT=performance.now(),LUI=0;
 (function loop(){const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;
 try{frameStep(dt);S.sites=siteList();const b=B();fogUpdate(b);{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
-R.frame({S,ME,city:b?b.city:null,ctick:b?b.tick:0,fog:FOG&&FOG.front===undefined?FOG:null,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],speed:SESS.speed||1,air:strikes(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);drawArrow();unitWindow();countdownUi();pauseUi();
+R.frame({TR,S,ME,city:b?b.city:null,ctick:b?b.tick:0,fog:FOG&&FOG.front===undefined?FOG:null,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],speed:SESS.speed||1,air:strikes(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);drawArrow();unitWindow();countdownUi();pauseUi();
 pickSounds();R.setBuildings(b?fogMask(b.oilLv):[0,0],b?[b.chip,b.lab,b.sat].map(fogMask):undefined);
 if(now-LUI>250){LUI=now;botTurn();TUT.update();ui()}}catch(err){console.error(err)}
 SHK=SHK>.2?SHK*.86:0;JSHK=JSHK>.2?JSHK*.9:0;yardPos();requestAnimationFrame(loop)})();

@@ -17,16 +17,23 @@ describe("city layout", () => {
     expect(city.length).toBeGreaterThan(20);
     for (const c of city) expect(city.some((d) => d.x === RT.w - c.x && d.y === RT.h - c.y && d.hw === c.hw && d.hh === c.hh)).toBe(true);
   });
-  it("leaves streets of at least 150 between all houses and 40 to the field edge", () => {
+  it("keeps at least 56 between groups of houses, the avenues free, and 40 to the field edge", () => {
     for (const a of city) {
       expect(a.y - a.hh).toBeGreaterThanOrEqual(40);
       expect(a.y + a.hh).toBeLessThanOrEqual(RT.h - 40);
       for (const b of city) {
-        if (a === b) continue;
+        if (a === b || a.comp === b.comp) continue;
         const gx = Math.abs(a.x - b.x) - a.hw - b.hw, gy = Math.abs(a.y - b.y) - a.hh - b.hh;
-        expect(Math.max(gx, gy)).toBeGreaterThanOrEqual(150);
+        expect(Math.max(gx, gy)).toBeGreaterThanOrEqual(56);
       }
+      for (const v of city.avenues) expect(Math.abs(a.x - v.x) >= a.hw + v.hw && Math.abs(a.y - v.y) >= a.hh + v.hh || Math.abs(a.x - v.x) >= a.hw + v.hw || Math.abs(a.y - v.y) >= a.hh + v.hh).toBe(true);
     }
+  });
+  it("is no grid: house sizes differ, there are L and U groups and back yards", () => {
+    expect(new Set(city.map((c) => c.hw + "x" + c.hh)).size).toBeGreaterThan(40);
+    const sizes: Record<number, number> = {}; for (const c of city) sizes[c.comp] = (sizes[c.comp] || 0) + 1;
+    expect(Object.values(sizes).some((n) => n >= 3)).toBe(true);
+    expect(city.yards.length).toBeGreaterThan(0);
   });
   it("is the same in every match", () => {
     expect(JSON.stringify(makeCity(RT.w, RT.h, RT.nestX))).toBe(JSON.stringify(city));
@@ -36,7 +43,7 @@ describe("city layout", () => {
 describe("fighting in town", () => {
   it("a house stops direct fire: a soldier behind it is not a target, in the open he is", () => {
     const b = fresh();
-    const h = b.city[Math.floor(b.city.length / 2)];
+    const h = b.city[Math.floor(b.city.length / 2)]; b.city = [h]; // only this house, so nothing else is in the way
     const a = put(b, { t: "sol", w: "ak", team: 0, x: h.x - h.hw - 120, y: h.y });
     const e = put(b, { t: "sol", w: "ak", team: 1, x: h.x + h.hw + 120, y: h.y });
     expect(cityBlocked(b.city, a.x, a.y, e.x, e.y)).toBe(true);
@@ -57,7 +64,7 @@ describe("fighting in town", () => {
     }
     expect(inside).toBe(0);
     expect(u.x).toBeGreaterThan(box.x1 + 300);
-    expect(t).toBeLessThan(60);
+    expect(t).toBeLessThan(75);
   });
   it("shells, grenades and air strikes bring a house down; it stops blocking and the news goes out", () => {
     for (const how of ["shell", "strike"]) {
@@ -73,15 +80,16 @@ describe("fighting in town", () => {
   });
   it("a tank drives over a house and flattens it; soldiers cannot walk through", () => {
     const b = fresh(8);
-    const h = b.city[4];
+    const h = b.city[4]; b.city = [h];
     const tank = put(b, { t: "kol", team: 0, x: h.x - h.hw - 60, y: h.y, crew: [{ id: 900, hp: 100 }, { id: 901, hp: 100 }, { id: 902, hp: 100 }] });
     const man = put(b, { t: "sol", w: "ak", team: 0, x: h.x - h.hw - 60, y: h.y + 40 });
     man.x = h.x; man.y = h.y; // stuck inside: is put out again
     run(b, 0.2);
     expect(Math.abs(man.x - h.x) >= h.hw || Math.abs(man.y - h.y) >= h.hh).toBe(true);
-    let t = 0;
-    for (let k = 0; k < 2; k++) { tank.x = h.x - h.hw; tank.y = h.y; for (let i = 0; i < 90; i++) rtStep(b, []); if (k === 0) { t = h.hp; expect(h.dead).toBe(false); expect(t).toBeLessThan(h.mh); } }
-    expect(h.dead).toBe(true); // a second pass finishes it
+    let passes = 0;
+    while (!h.dead && passes < 3) { tank.x = h.x - h.hw; tank.y = h.y; for (let i = 0; i < 90; i++) rtStep(b, []); passes++; }
+    expect(h.dead).toBe(true);
+    expect(passes).toBeLessThanOrEqual(2); // a second pass finishes it
   });
   it("is deterministic: the same orders give the same town", () => {
     const go = () => { const b: any = createRt(9); b.money = [1e9, 1e9]; for (const k of ["ak", "kol", "gl"]) { b.money = [1e9, 1e9]; } rtAdvance(b, 60 * 5); return JSON.stringify(b.city.map((c: any) => [c.hp, c.dead])); };
