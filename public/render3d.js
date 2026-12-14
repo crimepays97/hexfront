@@ -11,6 +11,7 @@ import { RT } from './rt.js';
 const W = RT.w, H = RT.h; // real-time field (rt.js)
 import { current, onChange, zoneTint } from './colors.js';
 import { skin, onSkin } from './skin.js';
+import { onBarracks } from './desert-barracks.js';
 import { DESERT, mkbgDesert, paintGroundDesert, buildDesert, skyTexture } from './desert3d.js';
 import { createStrikeFx } from './strike-fx.js';
 import { GUN_LENGTH } from './model-heli.js';
@@ -325,9 +326,11 @@ export function createRenderer(cv) {
     sun.color.set(d ? DESERT.sun : 0xfff0d6); sun.intensity = d ? 3.1 : 2.5; sun.position.set(d ? -13 : -9, d ? 11 : 16, d ? -6 : -7);
     bloom.strength = d ? 0.1 : 0.55;
     fogU.uCol.value.set(d ? 0xe0d6c2 : 0xcce0ee); // the fog takes the colour of the air: dusty in the desert, cool over the hologram
+    rebuildBases(); // the barracks looks different in the desert
     repaint();
   }
   onSkin(applySkin);
+  onBarracks(() => { if (skin() === 'desert') rebuildBases(); });
   function rebuildBases() {
     if (basesG) { ZG.remove(basesG); basesG.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     const b = buildBases(seat, oil, ...extra);

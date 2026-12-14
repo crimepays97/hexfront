@@ -10,6 +10,8 @@ import { buildApache } from './model-heli.js';
 import { buildSoldier, poseSoldier } from './model-soldier.js';
 const W = RT.w; // the real-time field is three times as long as the old one (sim.js W)
 import { current, teamShades } from './colors.js';
+import { skin } from './skin.js';
+import { desertBarracks } from './desert-barracks.js';
 
 export const WS = 0.01; // three.js units per field unit
 const S = Q * WS; // model parts are scaled by Q, like bx() did
@@ -354,6 +356,7 @@ export function buildBases(ME, oil = [0, 0], chip = [false, false], lab = [false
     const dock = (name, build) => {
       const m = MODULES[name], w = m.w / Q, d = m.d / Q, h = m.h / Q;
       add(-m.x / Q, m.y / Q, (k) => {
+        if (name === 'barracks' && skin() === 'desert') { desertBarracks(k, w, d, h, A, m.x / Q - w / 2 - 8); return; } // sand, adobe and tarp instead of the grey slab
         k.box(0, 0, w + 16, d + 16, 0, 4, SD);
         k.box(0, 0, w + 18, d + 18, 0, 1.5, A);
         const gap = m.x / Q - w / 2 - 8; // corridor from the platform to the field edge
@@ -378,10 +381,11 @@ export function buildBases(ME, oil = [0, 0], chip = [false, false], lab = [false
     const site = (key, build) => {
       const { back, side } = YARD[key];
       add(-back / Q, side / Q, (k, g) => {
-        k.box(0, 0, 250, 250, 0, 3, SD);
+        const ds = skin() === 'desert'; // packed earth instead of grey-blue slabs in the desert
+        k.box(0, 0, 250, 250, 0, 3, ds ? '#b59a6e' : SD);
         k.box(0, 0, 254, 254, 0, 1.2, A);
-        k.box(0, 0, 232, 232, 3, 0.6, build ? CON : '#8b9aa6');
-        k.box((back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / 2 + 62, 0, (back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q - 125, 30, 0, 2, CON); // road to the barracks
+        k.box(0, 0, 232, 232, 3, 0.6, ds ? (build ? '#c4ae85' : '#a8916a') : (build ? CON : '#8b9aa6'));
+        k.box((back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / 2 + 62, 0, (back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q - 125, 30, 0, 2, ds ? '#a98c60' : CON); // road to the barracks
         build?.(k, g);
       });
     };

@@ -6,6 +6,7 @@ import{ASCEND_MS,createRenderer}from'./render3d.js';
 import{unitStats}from'./unit-stats.js';
 import{cardName}from'./rt-cards.js';
 import{loadSkin}from'./skin.js';
+import{setBarracks,barracksLook}from'./desert-barracks.js';
 import{isDark,current as COL,loadColors,barColor,ui as uiCol}from'./colors.js';
 import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
@@ -235,6 +236,7 @@ let ob=null,omv=0;cv.addEventListener('mousedown',e=>{if(e.button===2){ob={x:e.c
 addEventListener('mousemove',e=>{if(!ob)return;const dx=e.clientX-ob.x,dy=e.clientY-ob.y;if(Math.abs(dx)+Math.abs(dy)>4)omv=1;if(omv)R.orbit(ob.yw-dx*.008,ob.tl+dy*.006)});
 addEventListener('mousemove',e=>{if(!pd)return;if(!pd.mv&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)<6)return;pd.mv=true;R.panPx(e.clientX-pd.lx,e.clientY-pd.ly,pd.lx,pd.ly);pd.lx=e.clientX;pd.ly=e.clientY;NOCLICK=performance.now()+400});
 addEventListener('mouseup',()=>{if(pd&&pd.mv)NOCLICK=performance.now()+300;pd=null;ob=null});
+addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||e.repeat||e.key.toLowerCase()!=='b')return;setBarracks(barracksLook()+1)});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.ctrlKey||e.metaKey)return;const k=e.key.toLowerCase();if(k==='r')R.orbit(R.cam.yawT,R.cam.tiltT+.1);else if(k==='f')R.orbit(R.cam.yawT,R.cam.tiltT-.1)});
 // ---------- touch camera ----------
 const TP=new Map();let TG=null;
