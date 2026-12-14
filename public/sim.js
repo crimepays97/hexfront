@@ -447,14 +447,16 @@ function fire(b, u, e, dist, ev) {
       ty = e.y + (e.vy || 0) * ft;
       ft = len(tx - u.x, ty - u.y) / BS;
     }
-    const an = datan2(ty - u.y, tx - u.x) + (b.rng() - 0.5) * (tk ? 0.03 : (d.spread ?? 0.1));
+    const inf = u.t === "sol"; // infantry fires straight at the unit itself: the bullet follows it and always hits (no spread, no lead)
+    if (inf) { tx = e.x; ty = e.y; }
+    const an = datan2(ty - u.y, tx - u.x) + (inf ? 0 : (b.rng() - 0.5) * (tk ? 0.03 : (d.spread ?? 0.1)));
     const ml = Math.min(tk ? 40 : 10, dist * 0.5);
     const mx = u.x + dcos(an) * ml;
     const my = u.y + dsin(an) * ml;
     b.bullets.push({
       x: mx, y: my, px: mx, py: my, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm,
       l: (d.r * 1.25) / BS, z: tk ? 11 : 7, vz: tk ? (6 - 11) / ft + (TANK_G * ft) / 2 : 0,
-      big: tk, rk, air: !!d.aa, ng: !!d.noAir, tl: (tk ? 22 : rk ? 30 : 12.6) / BS,
+      big: tk, rk, air: !!d.aa, ng: !!d.noAir, tl: (tk ? 22 : rk ? 30 : 12.6) / BS, ...(inf ? { tg: e.id } : {}),
     });
     ev.push({ k: "muzzle", x: mx, y: my, big: tk, team: u.team });
   } else {
@@ -768,7 +770,27 @@ function moveBullets(b, dt, ev) {
     grid = makeGrid(100, b.w);
     b.units.forEach((o, i) => { if (!o.dead && !o.home) gridAdd(grid, o.x, o.y, i); });
   }
+  let byId = null; // for the bullets of infantry, which follow their target
   for (const s of b.bullets) {
+    if (s.tg !== undefined) {
+      byId ??= new Map(b.units.map((o) => [o.id, o]));
+      const o = byId.get(s.tg);
+      if (!o || o.dead || o.home || o.hp <= 0) delete s.tg; // the target is gone: the bullet flies on straight and may hit someone else
+      else {
+        const dx = o.x - s.x, dy = o.y - s.y, dd = len(dx, dy), sp = len(s.vx, s.vy) || 1;
+        if (dd <= sp * dt + UNITS[o.t].rad) { // arrives this step: a sure hit
+          s.px = s.x; s.py = s.y; s.x = o.x; s.y = o.y; s.l = -1;
+          damage(b, o, s.dm, s.src);
+          o.lh = { x: o.x - s.vx, y: o.y - s.vy };
+          ev.push({ k: "hit", x: o.x, y: o.y, big: false, team: s.team });
+          continue;
+        }
+        s.vx = (dx / dd) * sp; s.vy = (dy / dd) * sp;
+        s.px = s.x; s.py = s.y; s.x += s.vx * dt; s.y += s.vy * dt;
+        s.l = Math.max(s.l - dt, dt); // flies until it arrives
+        continue;
+      }
+    }
     s.px = s.x;
     s.py = s.y;
     s.x += s.vx * dt;

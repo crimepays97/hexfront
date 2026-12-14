@@ -284,7 +284,7 @@ const fogged=(x,y)=>fogAt(x,y)>.75;
 // enemies come out of the fog softly: fully there only where it has cleared
 const unitAlpha=(x,y)=>1-sstep(.15,.75,fogAt(x,y));
 function fogUpdate(b){HID=new Set();FADE=new Map();FOG=null;if(!b||SEAT===null||S.ph!=='bat'||b.over||(b.gnss&&b.gnss[ME]))return;
-const holes=[];for(const u of b.units){if(u.team!==ME||u.dead||u.home)continue;const r=15*Math.min(1000,Math.max(250,(u.w&&WEAPONS[u.w]?WEAPONS[u.w].r:U[u.t].r)||0));/* own units see 15 times as far as they shoot */if(ME===0?u.x+r>RT.w/2:u.x-r<RT.w/2)holes.push([u.x,u.y,r])}
+const holes=[];for(const u of b.units){if(u.team!==ME||u.dead||u.home||u.t==='mgx')continue;/* the fortified nest of the start reveals nothing */const r=6*Math.min(1000,Math.max(250,(u.w&&WEAPONS[u.w]?WEAPONS[u.w].r:U[u.t].r)||0));/* own units see 6 times as far as they shoot */if(ME===0?u.x+r>RT.w/2:u.x-r<RT.w/2)holes.push([u.x,u.y,r])}
 FOG={side:ME,holes};FADE=new Map();for(const u of b.units){if(u.team===ME)continue;const a=unitAlpha(u.x,u.y);if(a<.02)HID.add(u);else if(a<.999)FADE.set(u,a)}}
 const fogMask=a=>FOG?a.map((v,i)=>i===ME?v:typeof v==='number'?0:false):a;
 // ---------- corpses ----------

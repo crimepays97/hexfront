@@ -543,3 +543,24 @@ describe("money in steps of 0.1 s", () => {
     expect(changes).toBe(60 / RT.payTicks); // ten bookings in one second
   });
 });
+
+describe("infantry always hits", () => {
+  it("every rifle and Hoodlum bullet hits a target standing at the edge of range", () => {
+    for (const [w, dist, dmg, cd] of [["ak", 480, 15, 0.5], ["uzi", 290, 4, 0.2]] as const) {
+      const b = createMatch(3); b.units = [];
+      const base = { cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, hp: 1e6, mh: 1e6 };
+      b.units.push({ ...base, id: 1, t: "sol", w, team: 0, x: 4000, y: 1600 });
+      b.units.push({ ...base, id: 2, t: "sol", w: "ak", team: 1, x: 4000 + dist, y: 1600 });
+      let shots = 0;
+      for (let i = 0; i < 600; i++) {
+        const ev: { k: string; u?: { team: number } }[] = [];
+        b.units[0].x = 4000; b.units[1].x = 4000 + dist; b.units[1].cd = 1e9;
+        rtStep(b, ev);
+        for (const e of ev) if (e.k === "fire" && e.u?.team === 0) shots++;
+      }
+      for (let i = 0; i < 60; i++) { b.units[0].cd = 1e9; b.units[1].cd = 1e9; rtStep(b); } // the last bullets arrive
+      expect(Math.round((1e6 - b.units[1].hp) / dmg)).toBe(shots);
+      expect(shots).toBeGreaterThan(9 / cd);
+    }
+  });
+});
