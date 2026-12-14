@@ -752,3 +752,19 @@ describe("queue", () => {
     expect(b.money[0]).toBe(RT.start - 3 * cardPrice("uzi") + 3 * refund("uzi"));
   });
 });
+
+describe("Stinger stays behind", () => {
+  const walk = (others: any[]) => {
+    const b: any = createRt(26);
+    const n: any = createBattle([[{ id: 9001, t: "sol", w: "pzf", team: 0, x: 1000, y: 1600 }, ...others], []] as any, [{}, {}], 1);
+    for (const u of n.units) b.units.push(u);
+    run(b, 20);
+    return n.units as any[];
+  };
+  it("waits without an escort and follows behind one", () => {
+    expect(walk([])[0].x).toBeCloseTo(1000, 0);
+    const [stinger, man] = walk([{ id: 9002, t: "sol", w: "ak", team: 0, x: 1400, y: 1600 }]);
+    expect(stinger.x).toBeGreaterThan(2000);
+    expect(man.x - stinger.x).toBeGreaterThan(140);
+  });
+});

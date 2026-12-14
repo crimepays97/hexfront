@@ -532,6 +532,18 @@ function walkHome(u, speed, dt, ev) {
   }
 }
 
+/** Real-time match: a Stinger cannot fight anything on the ground, so it keeps this far behind the team's foremost ground unit. */
+export const ESCORT_GAP = 150;
+/** Per team the x of the foremost walking ground unit that is not a Stinger itself (null: none). */
+function leads(b) {
+  const x = [null, null];
+  for (const u of b.units) {
+    if (u.dead || u.home || u.empty || u.flee || UNITS[u.t].air || UNITS[u.t].immobile || u.w === "pzf") continue;
+    if (x[u.team] === null || (u.team === 0 ? u.x > x[u.team] : u.x < x[u.team])) x[u.team] = u.x;
+  }
+  return x;
+}
+
 /** Advances the battle by one tick and appends what happened (for effects) to ev. */
 export function stepBattle(b, ev) {
   if (b.over) return;
@@ -543,6 +555,7 @@ export function stepBattle(b, ev) {
   foes = null;
   if (GRID.on && b.rt) buildFoes(b);
   blocks = b.rt ? b.units.filter((f) => !f.dead && !f.home && (UNITS[f.t].bld || UNITS[f.t].immobile || f.empty)) : [];
+  const lead = b.rt ? leads(b) : null;
   for (const u of b.units) {
     if (u.dead || u.home) continue;
     let d = statsFor(b, u);
@@ -572,6 +585,8 @@ export function stepBattle(b, ev) {
     // real-time match: with less than 1 oil in the storage motorized units stand (they still fight)
     const stuck = !!(d.fuel && b.dry?.[u.team]);
     const e = target(b, u);
+    // a Stinger waits until the others are ahead of it, marching as well as closing in on an aircraft
+    const hold = !!lead && u.w === "pzf" && (lead[u.team] === null || (u.team === 0 ? u.x >= lead[0] - ESCORT_GAP : u.x <= lead[1] + ESCORT_GAP));
     // real-time match: aircraft cannot take the base; at the line in front of it they patrol until an enemy is in range
     if (b.rt && d.air) {
       if (u.team === 0 ? u.x >= b.w - b.airLine : u.x <= b.airLine) u.pat = true;
@@ -582,7 +597,7 @@ export function stepBattle(b, ev) {
     }
     if (!e) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
-      if (b.rt && !d.bld && !stuck) {
+      if (b.rt && !d.bld && !stuck && !hold) {
         u.a = roll(u, ...steer(b, u, (u.team === 0 ? 1 : -1) * d.s * MARCH, 0, null), dt);
       }
       continue;
@@ -595,7 +610,7 @@ export function stepBattle(b, ev) {
     else if (dist <= d.r || d.bld || stuck) u.a = turn(u, datan2(dy, dx), dt); // standing: swings round to the target
     if (dist <= d.r) {
       if (u.cd <= 0 && (!d.sp || u.al) && !(jam && (d.sting || d.jav))) fire(b, u, e, dist, ev);
-    } else if (!d.bld && !stuck) {
+    } else if (!d.bld && !stuck && !hold) {
       const speed = b.rt && dist > d.r + MARCH_GAP ? d.s * MARCH : d.s;
       const h = roll(u, ...steer(b, u, (dx / dist) * speed, (dy / dist) * speed, e), dt);
       if (faces) u.a = h;
