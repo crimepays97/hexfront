@@ -18,6 +18,8 @@ const rtDo = (b: any, team: 0 | 1, a: unknown) => {
 // the start money of the game is small; these tests need a rich player
 const rt = (seed: number) => { const b = createRt(seed); b.money = [1_000_000, 1_000_000]; return b; };
 const run = (b: any, secs: number) => rtAdvance(b, b.tick + Math.round(secs * 60));
+// lets everything under construction finish, without the income and oil of those seconds
+const finish = (b: any) => { const m = [...b.money], o = [...b.oil]; run(b, RT.buildTicks / 60); b.money = m; b.oil = o; };
 const mine = (b: any, team: number) => b.units.filter((u: any) => u.team === team && !u.dead);
 
 describe("real-time match: orders, tick, money (E1)", () => {
@@ -196,7 +198,8 @@ describe("oil and the yard", () => {
     b.money[0] = 10_000_000;
     expect(rtApply(b, 0, { type: "upgrade" })).toBe("bad");
     expect(rtApply(b, 0, { type: "build", key: "oil" })).toBeNull();
-    expect(rtApply(b, 0, { type: "build", key: "oil" })).toBe("built");
+    expect(rtApply(b, 0, { type: "build", key: "oil" })).toBe("built"); // also while it is still going up
+    finish(b);
     for (let i = 0; i < 3; i++) expect(rtApply(b, 0, { type: "upgrade" })).toBeNull();
     expect(rtApply(b, 0, { type: "upgrade" })).toBe("built");
     expect(10_000_000 - b.money[0]).toBe(480_000);
@@ -309,7 +312,8 @@ describe("preview of clicked orders", () => {
     run(b, 0.1);
     b.units.push({ t: "sol", team: 0, x: 900, y: 500, dead: false, empty: false } as any);
     const p = rtPreview(b, 0, [{ type: "worker" }, { type: "build", key: "oil" }, { type: "queue", key: "ak", d: 1 }, { type: "fort", key: "mg", x: 500, y: 500 }]);
-    expect([p.workers[0], p.oilLv[0], p.queue[0].ak, p.units.length]).toEqual([1, 1, 1, 2]);
+    expect([p.workers[0], p.works[0].oil, p.queue[0].ak, p.units.length]).toEqual([1, RT.buildTicks, 1, 2]);
+    expect(b.works[0]).toEqual({});
     expect([b.workers[0], b.oilLv[0], b.queue[0].ak, b.units.length, b.money[0], b.nid]).toEqual([0, 0, undefined, 1, b.money[0], 3]); // 3: the two starting nests took ids 1 and 2
     b.queue[0].ak = 80;
     expect(rtApply(rtPreview(b, 0), 0, { type: "queue", key: "pzf", d: 1 })).toBeNull(); // no unit limit
@@ -499,6 +503,7 @@ describe("GNSS licence (fog of war)", () => {
     expect(rtApply(b, 0, { type: "gnss", on: true })).toBe("bad"); // no satellite station
     b.money[0] = 1_000_000;
     expect(rtApply(b, 0, { type: "build", key: "sat" })).toBeNull();
+    finish(b);
     expect(rtApply(b, 0, { type: "gnss", on: true })).toBeNull();
     const m0 = b.money[0], m1 = b.money[1];
     for (let i = 0; i < 60; i++) rtStep(b);
@@ -619,5 +624,26 @@ describe("a bullet only hits its own target", () => {
     for (let i = 0; i < 60; i++) rtStep(b);
     expect(b.bullets.length).toBe(0);
     expect(b.units.find((u) => u.id === 3)!.hp).toBe(hp[1]);
+  });
+});
+
+describe("construction time", () => {
+  it("lets an emplacement shoot and a building work only after 5 s", () => {
+    const b = createRt(21);
+    b.money = [10_000_000, 10_000_000];
+    const base = { cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, hp: 1e6, mh: 1e6 };
+    b.units.push({ ...base, id: 900, t: "sol", w: "ak", team: 0, x: 2000, y: 1600, cd: 1e9 });
+    expect(rtApply(b, 0, { type: "fort", key: "mg", x: 1500, y: 1600 })).toBeNull();
+    b.units.push({ ...base, id: 901, t: "sol", w: "ak", team: 1, x: 2100, y: 1600, cd: 1e9 });
+    expect(rtApply(b, 0, { type: "build", key: "lab" })).toBeNull();
+    const nest = b.units.find((u: any) => u.t === "mg");
+    for (let i = 0; i < RT.buildTicks - 1; i++) rtStep(b);
+    expect([nest.cons, b.lab[0], b.units.find((u: any) => u.id === 901).hp]).toEqual([1, false, 1e6]);
+    const ev: any[] = [];
+    rtStep(b, ev);
+    expect(ev.filter((e) => e.k === "built").length).toBe(2);
+    for (let i = 0; i < 60; i++) rtStep(b);
+    expect(b.lab[0]).toBe(true);
+    expect(b.units.find((u: any) => u.id === 901).hp).toBeLessThan(1e6);
   });
 });

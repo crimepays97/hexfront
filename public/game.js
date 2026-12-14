@@ -127,7 +127,7 @@ if(!botDue(b)||botPeriod(b)===BOTP)return;BOTP=botPeriod(b);for(const a of botPl
 const mkBar=id=>{let e=$(id);if(!e){e=document.createElement('div');e.id=id;($('hud')||document.body).appendChild(e)}return e};
 const BARS=mkBar('bars'),HB=mkBar('hotbar'),FB=mkBar('fortbar'),TB=mkBar('tacbar'),YB=mkBar('yardbar');BARS.append(HB,FB,TB,YB); // one group at the bottom centre: unit bar, emplacement bar right next to it
 const hctx=()=>{const v=view(),b=B();return{lang:LANG,money:v.money,queue:v.q,live:live(),tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs}};
-const fctx=()=>{const v=view(),b=v.p;return{lang:LANG,money:v.money,live:live(),forts:fortsOf(b),kinds:b?b.units.reduce((k,u)=>{if(u.team===ME&&!u.dead&&U[u.t].bld)k[u.t]=(k[u.t]||0)+1;return k},{}):{},maxForts:RT.maxForts,placing:PLACING,oil:b?b.oil[ME]:0,oilLv:b?b.oilLv[ME]:0,chip:!!b&&b.chip[ME],lab:!!b&&b.lab[ME],sat:!!b&&b.sat[ME],gnss:!!b&&!!b.gnss&&b.gnss[ME],strikeCd:b&&b.strikeAt?Math.max(0,Math.ceil((b.strikeAt[ME]+RT.strikeCool-b.tick)/60)):0,workers:b?b.workers[ME]:0,demand:b?oilDemand(b,ME):0}};
+const fctx=()=>{const v=view(),b=v.p;return{lang:LANG,money:v.money,live:live(),forts:fortsOf(b),kinds:b?b.units.reduce((k,u)=>{if(u.team===ME&&!u.dead&&U[u.t].bld)k[u.t]=(k[u.t]||0)+1;return k},{}):{},maxForts:RT.maxForts,placing:PLACING,oil:b?b.oil[ME]:0,oilLv:b?b.oilLv[ME]:0,chip:!!b&&b.chip[ME],lab:!!b&&b.lab[ME],sat:!!b&&b.sat[ME],gnss:!!b&&!!b.gnss&&b.gnss[ME],strikeCd:b&&b.strikeAt?Math.max(0,Math.ceil((b.strikeAt[ME]+RT.strikeCool-b.tick)/60)):0,workers:b?b.workers[ME]:0,works:b?b.works[ME]:{},demand:b?oilDemand(b,ME):0}};
 // window of a built building (upgrade, sell oil)
 const YP=document.createElement('div');YP.id='yardwin';YP.hidden=true;($('hud')||document.body).appendChild(YP);
 // the satellite station's window floats above the station (follows the camera); the others stay at the bottom right
@@ -149,7 +149,7 @@ DCI.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')retur
 addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='c'||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;if(S.ph!=='bat'||SEAT===null)return;e.preventDefault();dcToggle(DC.hidden)});
 const poor=()=>{if(live())msg('money')};
 YP.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=yardWindowClick(fctx(),el.dataset.act);if(!a)return;au();if(a.type==='close')YW=null;else order(a);renderYard()});
-function yardCard(key){const c=fctx(),a=yardClick(c,key);if(!a){if(live())msg(key==='worker'&&c.workers>=RT.maxWorkers?'workers':'money');return}au();PLACING=null;if(a.type==='open')YW=YW===key?null:key;else order(a);renderBars()}
+function yardCard(key){const c=fctx();if(c.works[key])return;const a=yardClick(c,key);if(!a){if(live())msg(key==='worker'&&c.workers>=RT.maxWorkers?'workers':'money');return}au();PLACING=null;if(a.type==='open')YW=YW===key?null:key;else order(a);renderBars()}
 function renderBars(){renderYard();cv.style.cursor=PLACING?'crosshair':'';const show=S.ph==='bat'&&SEAT!==null;HB.hidden=FB.hidden=TB.hidden=YB.hidden=!show;if(!show){HB.innerHTML=FB.innerHTML=TB.innerHTML=YB.innerHTML='';HB.dataset.h=FB.dataset.h=TB.dataset.h=YB.dataset.h='';return}
 const a=hotbar(hctx()),c=fortbar(fctx());if(HB.dataset.h!==a){morph(HB,a);HB.dataset.h=a}if(FB.dataset.h!==c){morph(FB,c);FB.dataset.h=c}const tb=tacbar(fctx());if(TB.dataset.h!==tb){morph(TB,tb);TB.dataset.h=tb}const y=yardbar(fctx());if(YB.dataset.h!==y){morph(YB,y);YB.dataset.h=y}}
 // Updates the bars in place (attributes, text, added or removed nodes) instead of replacing them: a card under the mouse keeps its hover and its click.
@@ -235,13 +235,18 @@ function touchEnd(e){if(AD&&e.pointerType!=='mouse')return arrowDrop();if(!TP.de
 cv.addEventListener('pointerup',touchEnd);cv.addEventListener('pointercancel',touchEnd);
 
 // ---------- audio ----------
-let AC=null,NB=null,MG=null,MUTE=false;const LS={},NT={uzi:55,stg:200,gl:120,nade:90,jav:300,snp:200,flame:130,sol:45,flak:80,dro:90,heli:70,kol:70,mor:110,imp:45,tex:60,whi:180,die:50,boom:60,jet:500};
+let AC=null,NB=null,MG=null,MUTE=false;const LS={},NT={uzi:55,stg:200,gl:120,nade:90,jav:300,snp:200,flame:130,sol:45,flak:80,dro:90,heli:70,kol:70,mor:110,imp:45,tex:60,whi:180,die:50,boom:60,jet:500,ham:230,site:620};
 function au(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate,b=AC.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;NB=b;MG=AC.createGain();MG.gain.value=.5;const cp=AC.createDynamicsCompressor();MG.connect(cp);cp.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();if(AC){MG.gain.value=.5*OPT.fx;MUSIC.start(AC)}return AC}
 function nz(o,t0,dur,type,f,g,q){const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(fl);fl.connect(ga);ga.connect(o);s.start(t0,Math.random()*.5);s.stop(t0+dur+.02)}
 function tn(o,t0,dur,f0,f1,g,type){const s=AC.createOscillator();s.type=type||'sine';s.frequency.setValueAtTime(f0,t0);s.frequency.exponentialRampToValueAtTime(f1,t0+dur);const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(ga);ga.connect(o);s.start(t0);s.stop(t0+dur+.02)}
 function sfx(k,x,y,T){if(MUTE||!AC||!MG)return;const now=AC.currentTime;if(now-(LS[k]||-9)<NT[k]/1000)return;LS[k]=now;
 const sp=R.projC(x,y),sx=sp[0],sy=sp[1],vw=cv.clientWidth,vh=cv.clientHeight,on=sx>=0&&sx<=vw&&sy>=0&&sy<=vh,o=AC.createGain();o.gain.value=on?1:.3;const pn=AC.createStereoPanner();pn.pan.value=Math.max(-1,Math.min(1,(sx-vw/2)/(vw/2)))*.7;o.connect(pn);pn.connect(MG);const t=now+.005;
-if(k==='flame'){nz(o,t,.2,'bandpass',600,.2,.7);nz(o,t,.18,'highpass',2600,.07)}
+if(k==='ham'){for(const at of[0,.11]){nz(o,t+at,.03,'highpass',2400,.3);tn(o,t+at,.07,480,190,.22,'square');nz(o,t+at,.06,'bandpass',900,.25,2)}}
+else if(k==='site'){o.gain.value*=1.6; // building site: sledgehammers on steel, a jackhammer, a saw and a diesel engine
+for(const at of[0,.21,.43]){nz(o,t+at,.05,'highpass',1800,.45);tn(o,t+at,.16,330,120,.35,'square');tn(o,t+at,.3,1850,1750,.07,'triangle')}
+for(let i=0;i<9;i++)nz(o,t+.28+i*.035,.028,'bandpass',750,.55,1.5);
+nz(o,t+.05,.55,'bandpass',3100,.13,7);tn(o,t,.65,62,55,.4,'sawtooth');nz(o,t,.65,'lowpass',220,.45)}
+else if(k==='flame'){nz(o,t,.2,'bandpass',600,.2,.7);nz(o,t,.18,'highpass',2600,.07)}
 else if(k==='snp'){nz(o,t,.07,'highpass',2600,.7);nz(o,t,.9,'lowpass',750,.6);nz(o,t+.09,.6,'lowpass',420,.3);tn(o,t,.4,120,34,.45)}
 else if(k==='gl'){tn(o,t,.16,210,70,.55);nz(o,t,.09,'bandpass',420,.5,1.2);tn(o,t+.02,.1,420,180,.15,'triangle')}
 else if(k==='nade'){nz(o,t,.04,'highpass',1800,.25);nz(o,t,.45,'lowpass',600,.55);tn(o,t,.3,110,40,.4)}
@@ -333,6 +338,7 @@ const lag=SESS.ph==='play'?SESS.target()-b.tick:0,quiet=lag>30,ev=SESS.advance()
 if(quiet){for(const e of ev)if(e.k==='death'){if(e.u.t==='sol')CP.push(mkCp(e.u));else WR.push(wreck(e.u))}}
 else{ev.forEach(effect);for(const u of b.units)if(u.burn!==undefined&&!u.dead&&Math.random()<.45*dt*60)PT.push(flame(u.x,u.y))}
 if(S.fl.size){const at=new Map(b.units.map(u=>[u.id,u]));for(const[id,f]of S.fl){f.l-=dt;const s=at.get(id),t=at.get(f.tg);if(f.l<=0||!s||s.dead){S.fl.delete(id);continue}f.x=s.x;f.y=s.y;if(t&&!t.dead){f.x2=t.x;f.y2=t.y}f.hide=!!FOG&&s.team!==ME&&fogged(s.x,s.y)}}
+buildSounds();
 // corpses and wrecks (with their fires) go 30 s after death; the 3D view drops whatever leaves these lists
 for(const L of[CP,WR])while(L.length&&b.tick-L[0].t>RT.corpseTicks)L.shift();
 S.sh=b.shells;S.bu=b.bullets;S.na=b.nades;S.mi=b.missiles;S.fx.forEach(f=>f.l-=dt);S.up=S.up.filter(a=>performance.now()-a.t0<ASCEND_MS);S.fx=S.fx.filter(f=>f.l>0);
@@ -350,7 +356,16 @@ if(ov.width!==Math.round(w*d)||ov.height!==Math.round(h*d)){ov.width=Math.round(
 ox.setTransform(d,0,0,d,0,0);ox.clearRect(0,0,w,h);if(S.ph!=='bat'&&!SESS.replaying)return;
 const z=.42*R.cam.zs*R.unitScale;
 for(const u of L){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?138:91),f=Math.max(0,u.hp/u.mh);const col=u.team===ME?barColor(COL.own,true):barColor(COL.enemy,false),dark=isDark(col); // a black team colour gets its bar on white
-if(dark){ox.fillStyle='#fff';ox.fillRect(p[0]-9*z-1,p[1]-1,18*z+2,2.2*z+2)}else{ox.fillStyle='#111';ox.fillRect(p[0]-9*z,p[1],18*z,2.2*z)}ox.fillStyle=col;ox.fillRect(p[0]-9*z,p[1],18*z*f,2.2*z)}}
+if(dark){ox.fillStyle='#fff';ox.fillRect(p[0]-9*z-1,p[1]-1,18*z+2,2.2*z+2)}else{ox.fillStyle='#111';ox.fillRect(p[0]-9*z,p[1],18*z,2.2*z)}ox.fillStyle=col;ox.fillRect(p[0]-9*z,p[1],18*z*f,2.2*z)}
+for(const s of siteList()){const p=R.projC(s.x,s.y,s.u?135:175),bw=30*z,bh=3.6*z,q=1-s.left/RT.buildTicks;ox.fillStyle='rgba(6,12,18,.85)';ox.fillRect(p[0]-bw/2-1.5,p[1]-1.5,bw+3,bh+3);ox.fillStyle='#ffc94a';ox.fillRect(p[0]-bw/2,p[1],bw*q,bh);ox.strokeStyle='rgba(255,201,74,.8)';ox.lineWidth=1;ox.strokeRect(p[0]-bw/2-1.5,p[1]-1.5,bw+3,bh+3)}}
+// what is going up right now and may be seen: emplacements (u) and yard buildings (key)
+function siteList(){const b=B();if(!b)return[];const out=[];
+for(const u of b.units)if(u.cons>0&&!u.dead&&!(FOG&&u.team!==ME&&fogged(u.x,u.y)))out.push({u,x:u.x,y:u.y,left:u.cons});
+for(const team of[0,1])if(!FOG||team===ME)for(const[key,left]of Object.entries(b.works?.[team]??{})){const p=sitePos(team,key);out.push({key,x:p.x,y:p.y,left})}
+return out}
+let BUILDTICK=-1;
+// hammering at an emplacement, a loud building site in the yard; silent while the match stands still
+function buildSounds(){const b=B();if(!b||b.tick===BUILDTICK||S.ph!=='bat')return;BUILDTICK=b.tick;for(const s of siteList())sfx(s.u?'ham':'site',s.x,s.y)}
 
 // ---------- where the next wave comes out: an arrow on the own end line, dragged with the mouse ----------
 // SPAWN holds the dragged position until the match itself has it (the order applies half a second later)
@@ -433,7 +448,7 @@ setInterval(()=>{if(document.hidden){frameStep(.5);botTurn();ui()}},500);
 window.hexfront={order,placeFort,get session(){return SESS},get state(){return S},get seat(){return SEAT},get pending(){return PEND},get fortKey(){return PLACING},select:k=>{PLACING=k;renderBars()},get music(){return MUSIC.playing},get quality(){return R.quality()},screen:(x,y)=>R.projC(x,y),camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py})};
 let LT=performance.now(),LUI=0;
 (function loop(){const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;
-try{frameStep(dt);const b=B();fogUpdate(b);{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
+try{frameStep(dt);S.sites=siteList();const b=B();fogUpdate(b);{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
 R.frame({S,ME,fog:FOG,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],air:strikes(b),L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);drawArrow();unitWindow();countdownUi();pauseUi();
 R.setBuildings(b?fogMask(b.oilLv):[0,0],b?[b.chip,b.lab,b.sat].map(fogMask):undefined);
 if(now-LUI>250){LUI=now;botTurn();TUT.update();ui()}}catch(err){console.error(err)}

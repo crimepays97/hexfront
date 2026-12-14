@@ -535,6 +535,7 @@ export function stepBattle(b, ev) {
     u.vx = 0;
     u.vy = 0;
     if (u.hp <= 0 || u.empty) continue;
+    if (u.cons > 0) continue; // still being built (real-time match)
     if (u.t !== "sol") {
       if (u.burn === undefined && u.hp < BURN_AT * u.mh) {
         u.burn = 0;

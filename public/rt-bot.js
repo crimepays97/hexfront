@@ -109,7 +109,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   // the oil tower comes with the first machines; upgrades when the machines burn more than it delivers
   const price = oilNext(b, team);
   const queuedFuel = Object.entries(b.queue[team]).reduce((a, [k, n]) => a + (UNITS[k]?.fuel ?? 0) * n, 0);
-  if (price !== null && price <= budget && (b.oilLv[team] ? oilDemand(b, team) + queuedFuel > oilRate(b, team) : queuedFuel > 0 || (L.spread && period > 0))) {
+  if (price !== null && price <= budget && !b.works?.[team]?.oil && (b.oilLv[team] ? oilDemand(b, team) + queuedFuel > oilRate(b, team) : queuedFuel > 0 || (L.spread && period > 0))) {
     out.push(b.oilLv[team] ? { type: "upgrade" } : { type: "build", key: "oil" });
     budget -= price;
   }

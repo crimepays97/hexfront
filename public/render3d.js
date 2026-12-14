@@ -737,6 +737,29 @@ export function createRenderer(cv) {
     for (let i = used; i < fire.length; i++) fire[i].visible = false;
   }
 
+  // building sites: a scaffold growing with the progress, dust and welding sparks around it
+  const scaffolds = [];
+  function syncSites(sites, PT, dt) {
+    let i = 0;
+    for (const s of sites || []) {
+      let g = scaffolds[i];
+      if (!g) {
+        g = new THREE.Group();
+        const box = new THREE.BoxGeometry(1, 1, 1);
+        g.add(new THREE.LineSegments(new THREE.EdgesGeometry(box), new THREE.LineBasicMaterial({ color: 0xffc94a, transparent: true, opacity: 0.95 })));
+        g.add(new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: 0xffb030, transparent: true, opacity: 0.14, depthWrite: false })));
+        for (let k = 1; k < 4; k++) { const floor = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(1, 1)), g.children[0].material); floor.rotation.x = -Math.PI / 2; floor.position.y = k / 4 - 0.5; g.add(floor); }
+        dyn.add(g); scaffolds.push(g);
+      }
+      i++;
+      const q = 1 - s.left / RT.buildTicks, size = s.u ? 120 : 200, high = (s.u ? 75 : 130) * (0.12 + 0.88 * q);
+      g.visible = true; g.position.copy(f2w(s.x, s.y, high / 2)); g.scale.set(size * WS, high * WS, size * WS);
+      if (Math.random() < dt * (s.u ? 8 : 22)) PT.push({ x: s.x + (Math.random() - 0.5) * size, y: s.y + (Math.random() - 0.5) * size, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, h: 4, vh: 22, l: 0.9, m: 0.9, s: s.u ? 6 : 11, k: 0, c: '190,170,135' });
+      if (Math.random() < dt * (s.u ? 5 : 14)) { const x = s.x + (Math.random() - 0.5) * size * 0.8, y = s.y + (Math.random() - 0.5) * size * 0.8; for (let k = 0; k < 4; k++) PT.push({ x, y, vx: (Math.random() - 0.5) * 120, vy: (Math.random() - 0.5) * 120, h: high, vh: 20 + Math.random() * 40, l: 0.3, m: 0.3, s: 4, k: 1 }); }
+    }
+    for (; i < scaffolds.length; i++) scaffolds[i].visible = false;
+  }
+
   function syncFx(S, ME, PT, CR, WR, dt) {
     const live = new Set(S.fx);
     for (const [f, e] of fxMeshes) if (!live.has(f)) { dyn.remove(e.g); fxMeshes.delete(f); }
@@ -963,6 +986,7 @@ export function createRenderer(cv) {
         seen.add(u);
         u.ang = u.a !== undefined ? u.a : u.team === 1 ? Math.PI : 0;
         e.group.scale.setScalar(u.yard ? USC * (u.t === 'sol' ? 1.2 : 1.6) : USC); // the base is drawn larger, to see and click who is there
+        if (u.cons > 0) e.group.scale.y *= 0.08 + 0.92 * (1 - u.cons / RT.buildTicks); // an emplacement under construction rises out of the ground
         e.group.position.copy(f2w(u.x, u.y)); e.group.rotation.set(0, -u.ang, 0); // start level every frame, poseUnit adds pitch and roll
         if (e.lx === undefined) { e.lx = u.x; e.ly = u.y; e.vx = 0; e.vy = 0; e.mv = 0; e.dist = 0; } // how fast and how far this unit really advances: drives the gait and the wheels
         { const ddx = u.x - e.lx, ddy = u.y - e.ly; e.lx = u.x; e.ly = u.y;
@@ -1005,6 +1029,7 @@ export function createRenderer(cv) {
       glowBeams.count = coreBeams.count = 0;
       syncFx(S, ME, PT, CR, WR, dt);
       syncFlames(S.ph === 'bat' ? S.fl : null);
+      syncSites(S.ph === 'bat' ? S.sites : null, PT, dt);
       syncShells(S.sh || [], S.ph === 'bat');
       syncAscend(S.ph === 'bat' ? S.up || [] : [], ME, now, (a, c, q) => { beam(glowBeams, a, c, 9 * q * WS, rgb('120,230,255')); });
       syncLobbed(S.ph === 'bat' ? S.na || [] : [], S.ph === 'bat' ? S.mi || [] : [], (a, c, q) => { beam(glowBeams, a, c, 7 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 2.6 * q * WS); });

@@ -106,6 +106,11 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Reichweitenschimmer dezenter; die ausgewählte Einheit leuchtet im selben 0,75-s-Takt orange auf (`selLit` in `render3d.js`). Die Sichtweite wird nicht mehr angezeigt (kein `ring2`), sie wirkt nur noch in der Simulation.
 - **Menü-Knopf (seit 14.12.2026):** `#menubtn` (in `game.js`) steht außerhalb des Startmenüs immer oben links, über allen Fenstern, auch beim Ansehen des Felds nach dem Spiel. In einem laufenden Match fragt der erste Klick „Match verlassen?“.
 
+## Bauzeit (seit 14.12.2026)
+
+- Stellungen und Gebäude brauchen 5 s (`RT.buildTicks`). Stellungen (`u.cons`) stehen sofort auf dem Feld und sind angreifbar, schießen aber erst fertig; Gebäude (`b.works`) wirken erst danach. Ausbaustufen des Bohrturms und Arbeiter haben keine Bauzeit. Das Start-Nest steht fertig da.
+- Darstellung: gelbe Fortschrittsleiste und wachsendes Gerüst mit Staub und Funken; Hammerschläge (`ham`) bei Stellungen, lauter Baustellenlärm (`site`) bei Gebäuden.
+
 ## Arbeiter und Gebäude-Menü (seit 13.12.2026)
 
 - Vier feste Bauplätze: Ölbohrturm, Chipfabrik 150.000, Forschungszentrum 200.000, Satellitenstation 500.000 (`RT.buildCost`); Chipfabrik und Forschungszentrum haben noch keine Funktion, die Satellitenstation verkauft die GNSS-Lizenz.

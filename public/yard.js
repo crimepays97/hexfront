@@ -33,8 +33,8 @@ export function yardbar(ctx) {
 export function yardCards(ctx) {
   const t = yardText(ctx.lang);
   return BUILDINGS.map((key) => {
-    const has = built(ctx, key), off = !ctx.live || (!has && ctx.money < price(key));
-    const under = has ? (key === 'oil' ? t.level(ctx.oilLv) : key === 'sat' && ctx.gnss ? 'GNSS' : '✓') : priceK(price(key), ctx.lang);
+    const has = built(ctx, key), left = ctx.works?.[key], off = !ctx.live || !!left || (!has && ctx.money < price(key));
+    const under = left ? `${Math.round(100 * (1 - left / RT.buildTicks))} %` : has ? (key === 'oil' ? t.level(ctx.oilLv) : key === 'sat' && ctx.gnss ? 'GNSS' : '✓') : priceK(price(key), ctx.lang);
     const why = !ctx.live ? t.off : has ? t.open : ctx.money < price(key) ? t.need : t.build;
     return `<button type="button" class="hb-card${off ? ' hb-off' : ''}${has ? ' hb-on' : ''}" data-build="${key}" aria-disabled="${off}" aria-label="${esc(`${t[key]} · ${under} · ${why}`)}">` +
       `<span class="hb-img">${icon(ICONS[key], { size: 26 })}</span><span class="hb-name">${esc(t[key])}</span><span class="hb-price">${under}</span></button>`;
@@ -45,7 +45,7 @@ export function yardCards(ctx) {
 export function yardClick(ctx, key) {
   if (!ctx.live) return null;
   if (key === 'worker') return (ctx.workers || 0) < RT.maxWorkers && ctx.money >= workerPrice(ctx.workers || 0) ? { type: 'worker' } : null;
-  if (!BUILDINGS.includes(key)) return null;
+  if (!BUILDINGS.includes(key) || ctx.works?.[key]) return null;
   if (built(ctx, key)) return { type: 'open', key };
   return ctx.money >= price(key) ? { type: 'build', key } : null;
 }

@@ -31,6 +31,7 @@ export const RT = {
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
   buildCost: { chip: 150_000, lab: 200_000, sat: 500_000 },
   strikeCool: 30 * 60,
+  buildTicks: 5 * 60, // emplacements and yard buildings take 5 s to go up
   /** Money is booked every this many ticks (0.1 s). */
   payTicks: 6, // ticks: after an air strike the next one of that team waits 30 s
   gnssCost: 5_000, // money per second for the GNSS satellite licence (satellite station): it lifts the fog over the enemy half
@@ -106,6 +107,7 @@ export function createRt(seed) {
   b.lab = [false, false];
   b.sat = [false, false];
   b.gnss = [false, false];
+  b.works = [{}, {}]; // yard buildings going up: key -> ticks left
   b.strikeAt = [-1e9, -1e9]; // tick of the last air strike per team (cooldown RT.strikeCool) // GNSS licence running (costs RT.gnssCost per second)
   b.workers = [0, 0];
   b.dry = [false, false];
@@ -175,6 +177,7 @@ export function rtApply(b, team, a) {
     b.money[team] -= cardPrice(a.key);
     const fort = simUnit(b, { id: b.nid++, t: a.key, team, x: a.x, y: a.y }, b.rng() * 0.5);
     fort.card = a.key;
+    fort.cons = RT.buildTicks; // ticks of construction left: it neither shoots nor turns until then
     b.units.push(fort);
     b.st = { ...b.st, placed: bumpKey(b.st.placed, team, a.key, 1) };
     return null;
@@ -195,12 +198,11 @@ export function rtApply(b, team, a) {
   }
   if (a?.type === "build") {
     if (!Object.hasOwn(YARD, a.key)) return "bad";
-    if (a.key === "oil" ? b.oilLv[team] > 0 : b[a.key][team]) return "built";
+    if (b.works[team][a.key] || (a.key === "oil" ? b.oilLv[team] > 0 : b[a.key][team])) return "built";
     const price = a.key === "oil" ? RT.oilCost[0] : RT.buildCost[a.key];
     if (b.money[team] < price) return "money";
     b.money[team] -= price;
-    if (a.key === "oil") b.oilLv[team] = 1;
-    else b[a.key][team] = true;
+    b.works = b.works.map((w, i) => (i === team ? { ...w, [a.key]: RT.buildTicks } : w)); // new objects: rtPreview works on a shallow copy
     b.st = { ...b.st, placed: bumpKey(b.st.placed, team, a.key, 1) };
     return null;
   }
@@ -323,9 +325,22 @@ export function fortZone(b, team) {
 /** Income per second of a team now. */
 export const rate = (b, team) => (RT.income + b.workers[team] * RT.workerPay) * (b.bonusOf[team] ? 1 + RT.bonus : 1);
 
+/** One tick of construction: emplacements become ready, finished yard buildings start to work. */
+function construct(b, ev) {
+  for (const u of b.units) if (u.cons > 0 && !u.dead && --u.cons === 0) ev.push({ k: "built", u });
+  for (const team of [0, 1]) for (const key of Object.keys(b.works[team])) {
+    if (--b.works[team][key] > 0) continue;
+    delete b.works[team][key];
+    if (key === "oil") b.oilLv[team] = 1;
+    else b[key][team] = true;
+    ev.push({ k: "built", team, key });
+  }
+}
+
 /** One simulation tick (1/60 s): the sim, income, the 20-second spawn, the middle bonus and the win check. */
 export function rtStep(b, ev = []) {
   if (b.over) return;
+  construct(b, ev);
   for (const team of [0, 1]) burnOil(b, team);
   for (const s of b.strikes) if (s.tick === b.tick) ev.push({ k: "jet", x: s.x, y: s.y, team: s.team });
   stepBattle(b, ev);
@@ -382,7 +397,7 @@ export function rtStep(b, ev = []) {
  *  what the rules would refuse. The match itself is not touched. */
 export function rtPreview(b, team, pending = []) {
   const p = {
-    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], chip: [...b.chip], lab: [...b.lab], sat: [...b.sat], gnss: [...b.gnss], strikeAt: [...b.strikeAt],
+    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], chip: [...b.chip], lab: [...b.lab], sat: [...b.sat], gnss: [...b.gnss], strikeAt: [...b.strikeAt], works: b.works.map((w) => ({ ...w })),
     workers: [...b.workers], spawnY: [...b.spawnY], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
   };
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);
