@@ -184,6 +184,151 @@ export const moduleAt = (name, team) => {
   const m = MODULES[name];
   return { ...m, fx: team ? W + m.x : -m.x, fy: H / 2 + (team ? -m.y : m.y) };
 };
+// ---------- the barracks ----------
+// After the blocks of Prora: a long bare six-storey slab with taller cross wings, a headquarters with a tower and a
+// portico in the middle, watch towers at the ends, and between the wings garages, concrete fins and balconies.
+// Kit units; +x faces the field, the platform reaches to w/2 (the yard in front of the wings ends near w/2 + 55).
+function buildBarracks(k, w, d, A) {
+  const PLASTER = '#e6d6b8', SHADE = '#c6b699', DARK = '#8a8070', ROOF = '#4f5054', GLASS = '#29313a', FRAME = '#e2dccd',
+    LIT = '#ffe39a', ASPHALT = '#5b636a', LINE = '#e8e4d8', GREEN = '#5f8a55', TRUNK = '#5a4a3c', OLIVE = '#6c7356', CANVAS = '#8a8a6a', RED = '#d9483b', SANDBAG = '#b7a67e', STEEL = '#8f9ba5', BLACK = '#232a30';
+  // the front of one side lies turned away from the sun: the concrete carries a little light of its own
+  for (const c of [PLASTER, SHADE]) mat(c).emissive.set(c).multiplyScalar(0.16);
+  const FL = 40, TOP = 4 + 6 * FL, slabW = w * 0.5, back = -w / 2 + slabW / 2, face = back + slabW / 2, front = w / 2;
+  const hash = (a, b, c) => Math.abs((a * 73856093) ^ (b * 19349663) ^ (c * 83492791)) % 97;
+  // one window: pale frame, dark or lit glass; side 0 faces the field, +-1 faces sideways
+  const win = (x, y, z, side = 0, seed = 1) => {
+    const h = hash(Math.round(x), Math.round(y), Math.round(z) + seed), glass = h < 7 ? LIT : GLASS;
+    if (side) { k.box(x, y, 12, 1.2, z - 2, 22, FRAME); k.box(x, y + side * 0.5, 8, 0.8, z, 18, glass); }
+    else { k.box(x, y, 1.2, 12, z - 2, 22, FRAME); k.box(x + 0.5, y, 0.8, 8, z, 18, glass); if (h > 80) k.box(x + 1.2, y, 0.6, 13, z + 13, 6, SHADE); } // some blinds half down
+  };
+  const roof = (x, y, L, W2, z) => { k.box(x, y, L + 6, W2 + 6, z, 5, ROOF); k.box(x, y, L - 8, W2 - 8, z + 5, 3, SHADE); };
+  const vents = (x, y, z, n) => { for (let i = 0; i < n; i++) { k.box(x, y + i * 16 - n * 8, 10, 9, z, 9, DARK); k.box(x, y + i * 16 - n * 8, 12, 11, z + 9, 2, ROOF); } };
+  const mast = (x, y, z, h) => { k.box(x, y, 2, 2, z, h, STEEL); k.box(x, y, 2, 16, z + h * 0.7, 2, STEEL); k.box(x, y, 2, 10, z + h * 0.85, 2, STEEL); k.box(x, y, 4, 4, z + h, 4, RED); };
+  const tree = (x, y, sc = 1) => { k.cyl(x, y, 2.5 * sc, 4, 10 * sc, TRUNK); for (let i = 0; i < 4; i++) k.cyl(x, y, (13 - i * 3) * sc, 4 + (8 + i * 9) * sc, 10 * sc, GREEN); };
+  const lamp = (x, y) => { k.box(x, y, 2.4, 2.4, 4, 62, STEEL); k.box(x - 7, y, 16, 2.4, 66, 2.4, STEEL); k.box(x - 15, y, 8, 5, 63, 3, LIT); };
+  const flag = (x, y, z, h) => { k.box(x, y, 3, 3, z, h, STEEL); k.box(x, y + 17, 2, 30, z + h - 20, 18, A); };
+  const truck = (x, y) => { // a parked lorry, nose to the field
+    for (const dx of [-20, 4, 22]) for (const s of [-1, 1]) k.box(x + dx, y + s * 13, 11, 5, 4, 11, BLACK);
+    k.box(x - 7, y, 40, 25, 13, 8, OLIVE); k.box(x - 9, y, 36, 27, 21, 22, CANVAS); k.box(x + 22, y, 18, 25, 13, 24, OLIVE); k.box(x + 31.5, y, 1.5, 21, 25, 9, GLASS);
+  };
+
+  // the yard in front reaches almost to the field edge: road, lamps and trees stand on it
+  k.box(front + 33, 0, 50, d + 16, 0, 4, SHADE);
+  k.box(front + 58.5, 0, 1.5, d + 18, 0, 4.4, A);
+  // ---- the long slab: windows, pilaster strips, cornice, roof clutter
+  k.box(back, 0, slabW, d, 4, TOP - 4, PLASTER);
+  k.box(back, 0, slabW + 3, d + 3, 4, 14, DARK); // plinth
+  k.box(face + 1, 0, 2, d, 4 + FL * 2, 4, SHADE); k.box(face + 2, 0, 4, d, TOP - 8, 8, SHADE); // string course and cornice
+  roof(back, 0, slabW, d, TOP);
+  const wings = 9, step = d / wings, wingW = 62, HQ = 215;
+  for (let j = 0; j <= wings; j++) { // the sections between the wings
+    const y0 = j ? -d / 2 + step * (j - 0.5) + wingW / 2 : -d / 2, y1 = j < wings ? -d / 2 + step * (j + 0.5) - wingW / 2 : d / 2;
+    const len = y1 - y0, mid = (y0 + y1) / 2, n = Math.floor(len / 21);
+    if (j === 4 || j === 5 || n < 1) continue; // the headquarters covers these
+    const kind = j === 2 || j === 7 ? 'garage' : j === 1 || j === 8 ? 'fins' : j === 3 || j === 6 ? 'balconies' : 'plain';
+    for (let c = 0; c < n; c++) for (let fl = 1; fl < 6; fl++) win(face, y0 + (len / n) * (c + 0.5), 4 + fl * FL + 13, 0, j);
+    if (kind === 'fins') for (let c = 0; c <= n; c += 2) k.box(face + 8, y0 + (len / n) * c, 15, 3.5, 4 + FL * 1.3, TOP - FL * 1.3 - 4, PLASTER);
+    if (kind === 'balconies') for (let fl = 2; fl < 6; fl++) { k.box(face + 9, mid, 18, len - 26, 4 + fl * FL + 2, 5, SHADE); k.box(face + 17, mid, 2.5, len - 26, 4 + fl * FL + 7, 8, DARK); }
+    vents(back - 20, mid - 40, TOP + 8, 4);
+    if (j % 2) mast(back - 30, mid + 60, TOP + 8, 58); else { k.box(back, mid + 50, 40, 46, TOP + 8, 22, PLASTER); roof(back, mid + 50, 40, 46, TOP + 30); }
+    if (kind === 'garage') { // vehicle hall with roll-up gates and lorries in front
+      k.box(face + 27, mid, 54, len - 6, 4, 62, SHADE); roof(face + 27, mid, 54, len - 6, 66);
+      for (let g = -2; g <= 2; g++) { const gy = mid + g * 48; k.box(face + 54.5, gy, 1.5, 38, 4, 46, DARK); for (let r = 0; r < 5; r++) k.box(face + 55.5, gy, 0.8, 36, 9 + r * 8, 1.4, STEEL); k.box(face + 55.5, gy, 1, 40, 52, 4, A); }
+      truck(front + 6, mid - 72); truck(front + 6, mid - 24); truck(front + 6, mid + 72);
+    } else { // ground floor in front, flat roof, doors with canopies
+      k.box(face + 16, mid, 32, len - 4, 4, FL * 1.1, SHADE); k.box(face + 16, mid, 36, len - 2, 4 + FL * 1.1, 4, ROOF);
+      for (let c = 0; c < n * 2; c++) win(face + 32, y0 + (len / (n * 2)) * (c + 0.5), 15, 0, j + 11);
+      k.box(face + 33.5, mid, 2, 20, 4, 30, BLACK); k.box(face + 40, mid, 16, 34, 36, 3, ROOF);
+      for (const s of [-1, 1]) { tree(front - 16, mid + s * 62, 1.15); tree(front - 40, mid + s * 92, 0.85); }
+      k.box(front - 14, mid, 40, 22, 4, 0.8, DARK); // path to the door
+    }
+  }
+
+  // ---- cross wings, and watch towers at the two ends
+  for (let i = 0; i < wings; i++) {
+    if (i === 4) continue;
+    const y = -d / 2 + step * (i + 0.5), end = i === 0 || i === wings - 1;
+    const wl = w - slabW, wx = face + wl / 2, high = end ? TOP + 66 : TOP + 26, tip = wx + wl / 2;
+    k.box(wx, y, wl, wingW, 4, high - 4, PLASTER);
+    k.box(wx, y, wl + 3, wingW + 3, 4, 14, DARK);
+    roof(wx, y, wl, wingW, high);
+    for (let fl = 0; fl < 6; fl++) {
+      const z = 4 + fl * FL + 13;
+      if (fl) for (const c of [-20, 20]) win(tip, y + c, z, 0, i);
+      for (const side of [-1, 1]) for (let n = 0; n < Math.floor(wl / 22); n++) win(wx - wl / 2 + 14 + n * 22, y + side * (wingW / 2), z, side, i);
+    }
+    k.box(tip, y, 1.4, 14, 40, high - 60, GLASS); // the tall stair window
+    for (let z = 58; z < high - 24; z += 20) k.box(tip + 0.4, y, 1, 14, z, 2.5, FRAME);
+    k.box(tip + 1, y, 2, 22, 4, 32, BLACK); k.box(tip + 10, y, 20, 36, 38, 4, ROOF); // door and canopy
+    k.box(tip + 14, y, 14, 34, 4, 3, SHADE); k.box(tip + 25, y, 10, 26, 4, 1.5, SHADE); // steps
+    for (const s of [-1, 1]) k.box(tip + 1.5, y + s * (wingW / 2 - 4), 2.5, 2.5, 4, high - 6, DARK); // drain pipes
+    if (end) { // watch tower: deck with parapet, searchlight, flag
+      k.box(wx, y, wl + 16, wingW + 16, high + 8, 6, SHADE);
+      for (const s of [-1, 1]) { k.box(wx, y + s * (wingW / 2 + 6), wl + 14, 3, high + 14, 12, DARK); k.box(wx + s * (wl / 2 + 6), y, 3, wingW + 14, high + 14, 12, DARK); }
+      k.box(wx - 8, y, 34, 34, high + 14, 30, PLASTER); k.box(wx + 9.5, y, 1.5, 28, high + 24, 14, GLASS); roof(wx - 8, y, 34, 34, high + 44);
+      k.cyl(wx + 30, y + 18, 3, high + 14, 14, STEEL); k.box(wx + 34, y + 18, 14, 14, high + 26, 12, BLACK); k.box(wx + 41.5, y + 18, 1.5, 10, high + 28, 8, LIT);
+      flag(wx - 8, y, high + 52, 70);
+    } else if (i % 2) { // water tank on legs
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) k.box(wx + sx * 14, y + sy * 14, 3, 3, high + 8, 18, DARK);
+      k.cyl(wx, y, 21, high + 26, 30, STEEL); k.cyl(wx, y, 23, high + 56, 4, ROOF);
+    } else {
+      vents(wx + 10, y, high + 8, 3); mast(wx - 26, y + 14, high + 8, 46);
+    }
+  }
+
+  // ---- headquarters in the middle
+  const hx = -w / 2 + 82, hf = hx + 82, HT = 4 + 8 * FL; // block, its front face, its eaves
+  k.box(hx, 0, 164, HQ * 2, 4, HT - 4, PLASTER);
+  k.box(hx, 0, 168, HQ * 2 + 4, 4, 16, DARK);
+  roof(hx, 0, 164, HQ * 2, HT);
+  k.box(hf + 3, 0, 6, HQ * 2 + 6, HT - 12, 12, SHADE); // heavy cornice
+  for (let c = 90; c <= HQ - 16; c += 22) for (const s of [-1, 1]) for (let fl = 3; fl < 8; fl++) win(hf, s * c, 4 + fl * FL + 8, 0, 40);
+  for (let c = 79; c <= HQ; c += 44) for (const s of [-1, 1]) k.box(hf + 5, s * c, 10, 5, 118, HT - 130, SHADE); // concrete ribs
+  for (const s of [-1, 1]) for (let fl = 2; fl < 8; fl++) for (let n = 0; n < 6; n++) win(hx - 60 + n * 24, s * HQ, 4 + fl * FL + 8, s, 41);
+  // tower: stepped, windowless concrete, a stair slit, fins, the clock and a turning radar
+  const tx = hf - 62, TT = HT + 138, tf = tx + 74;
+  k.box(tx, 0, 148, 124, 4, TT - 4, SHADE);
+  k.box(tx, 0, 160, 136, TT - 76, 76, PLASTER); // the overhanging head
+  roof(tx, 0, 160, 136, TT);
+  for (const s of [-1, 1]) { k.box(tf + 6, s * 42, 14, 12, 118, TT - 192, PLASTER); k.box(tf + 1, s * 22, 2, 8, 130, TT - 215, GLASS); }
+  k.box(tf + 1, 0, 2, 16, 130, TT - 215, GLASS);
+  for (let z = 146; z < TT - 90; z += 22) k.box(tf + 2, 0, 2, 54, z, 3, DARK);
+  const disc = (r, x, z, col) => { const m = k.cyl(x, 0, r, z - 2, 4, col); m.rotation.z = Math.PI / 2; m.position.y = z * S; };
+  disc(30, tx + 80, TT - 38, A); disc(25, tx + 81.5, TT - 38, FRAME);
+  k.box(tx + 84.5, 0, 1, 3, TT - 38, 19, BLACK); k.box(tx + 84.5, 7, 1, 15, TT - 39.5, 3, BLACK); // hands
+  for (let c = -48; c <= 48; c += 24) k.box(tx + 80.5, c, 1.5, 12, TT - 72, 6, GLASS);
+  k.box(tx - 30, 0, 54, 54, TT + 8, 26, DARK); roof(tx - 30, 0, 54, 54, TT + 34);
+  k.cyl(tx + 34, 0, 4, TT + 8, 30, STEEL);
+  const dish = k.box(tx + 34, 0, 9, 78, TT + 38, 16, STEEL); dish.userData.dyn = true; dish.userData.rate = 0.0011;
+  mast(tx - 30, 0, TT + 42, 108);
+  for (const s of [-1, 1]) mast(tx - 50, s * 44, TT + 8, 40);
+  // team banners beside the tower
+  for (const s of [-1, 1]) { k.box(hf + 11.5, s * 101, 2, 30, 138, HT - 170, A); k.box(hf + 12.5, s * 101, 1, 12, 170, 36, FRAME); k.box(hf + 11, s * 101, 3, 36, HT - 34, 5, STEEL); }
+  // portico: square concrete columns, a heavy slab, the gate behind, broad steps
+  const px = front + 8;
+  k.box(hf + 1, 0, 2, 92, 4, 80, BLACK);
+  for (const c of [-30, -10, 10, 30]) k.box(hf + 2.5, c, 1, 2, 4, 78, STEEL);
+  k.box(hf + 2, 0, 3, 108, 84, 8, FRAME);
+  for (let c = 66; c < HQ - 20; c += 22) for (const s of [-1, 1]) win(hf, s * c, 30, 0, 42);
+  for (let c = -189; c <= 189; c += 54) k.box(px, c, 13, 13, 4, 88, PLASTER);
+  k.box((hf + px + 12) / 2, 0, px + 12 - hf, HQ * 2 - 12, 92, 20, PLASTER);
+  k.box(px + 12.5, 0, 1.5, HQ * 2 - 12, 98, 6, A);
+  for (let i = 0; i < 3; i++) k.box(px + 14 + i * 9, 0, 9, 250 - i * 16, 4, 6 - i * 2, SHADE);
+  for (const s of [-1, 1]) {
+    flag(px + 26, s * 150, 4, 150);
+    k.box(px + 24, s * 72, 24, 24, 4, 30, PLASTER); k.box(px + 24, s * 72, 28, 28, 34, 4, ROOF); k.box(px + 36.5, s * 72, 1.5, 16, 18, 12, GLASS); // guard booth
+    for (let n = 0; n < 6; n++) k.box(px + 38, s * (22 + n * 7), 7, 6.5, 30, 4, n % 2 ? FRAME : RED); // barrier
+    for (let n = 0; n < 5; n++) { k.box(px + 36, s * (92 + n * 12), 9, 11, 4, 6, SANDBAG); if (n < 4) k.box(px + 36, s * (98 + n * 12), 9, 11, 10, 6, SANDBAG); }
+    for (let n = 0; n < 3; n++) k.box(front - 30, s * (240 + n * 17), 14, 14, 4, 13, OLIVE); // crates
+  }
+
+  // ---- the road along the front with its lamps
+  const road = front + 44;
+  k.box(road, 0, 24, d, 4, 1, ASPHALT);
+  for (let y = -d / 2 + 20; y < d / 2 - 10; y += 40) k.box(road, y, 2.5, 18, 5, 0.4, LINE);
+  for (let y = -d / 2 + 70; y < d / 2; y += 190) if (Math.abs(y) > 90) lamp(road - 15, y);
+}
+
 // Both bases, the ground fence and posts. Static parts are merged per material.
 // factories: level of each team's weapons factory, 0 = none; ecos: who has an economy building
 export function buildBases(ME, oil = [0, 0], chip = [false, false], lab = [false, false], sat = [false, false]) {
@@ -211,51 +356,8 @@ export function buildBases(ME, oil = [0, 0], chip = [false, false], lab = [false
         build(k, w, d, h);
       });
     };
-    // the only building every base starts with: the barracks, as wide as the field, after the blocks of Prora:
-    // a long bare six-storey slab and, at even steps, taller cross wings with blank end walls
-    dock('barracks', (k, w, d) => {
-      const PLASTER = '#a9a398', SHADE = '#8f897f', ROOF = '#55565a', GLASS = '#2b3238', FRAME = '#d9d6cd';
-      const FL = 40, FLOORS = 6, TOP = 4 + FLOORS * FL; // storey height, eaves
-      const slabW = w * 0.5, back = -w / 2 + slabW / 2; // the slab stands at the rear, the wings reach to the front
-      // one window: a pale frame with dark glass, set into the wall facing +x (turn 0) or +-y
-      const win = (x, y, z, side) => {
-        if (side) { k.box(x, y, 12, 1.2, z - 2, 22, FRAME); k.box(x, y + side * 0.5, 8, 0.8, z, 18, GLASS); }
-        else { k.box(x, y, 1.2, 12, z - 2, 22, FRAME); k.box(x + 0.5, y, 0.8, 8, z, 18, GLASS); }
-      };
-      const roof = (x, y, L, W2, z) => { k.box(x, y, L + 5, W2 + 5, z, 4, ROOF); k.box(x, y, L - 6, W2 - 6, z + 4, 3, SHADE); };
-      k.box(back, 0, slabW, d, 4, TOP - 4, PLASTER);
-      roof(back, 0, slabW, d, TOP);
-      const wings = 9, step = d / wings, wingW = 62;
-      for (let i = 0; i < wings; i++) {
-        const y = -d / 2 + step * (i + 0.5), wl = w - slabW, wx = back + slabW / 2 + wl / 2, high = TOP + 26;
-        k.box(wx, y, wl, wingW, 4, high - 4, PLASTER);
-        roof(wx, y, wl, wingW, high);
-        const face = wx + wl / 2;
-        for (let fl = 0; fl < FLOORS; fl++) {
-          const z = 4 + fl * FL + 13;
-          for (const c of [-19, 19]) win(face, y + c, z, 0);                       // end wall: two window rows
-          for (const side of [-1, 1]) for (let n = 0; n < Math.floor(wl / 22); n++) win(wx - wl / 2 + 14 + n * 22, y + side * (wingW / 2), z, side);
-        }
-        k.box(face, y, 1.4, 13, 14, high - 34, GLASS);                              // the tall stair window
-        for (let z = 36; z < high - 26; z += 20) k.box(face + 0.4, y, 1, 13, z, 2.5, FRAME);
-      }
-      // the slab between the wings: a dense grid of windows and a low flat-roofed ground floor in front of it
-      const face = back + slabW / 2;
-      for (let i = 0; i <= wings; i++) {
-        const y0 = i ? -d / 2 + step * (i - 0.5) + wingW / 2 : -d / 2, y1 = i < wings ? -d / 2 + step * (i + 0.5) - wingW / 2 : d / 2;
-        const len = y1 - y0, n = Math.floor(len / 21);
-        if (n < 1) continue;
-        for (let c = 0; c < n; c++) for (let fl = 1; fl < FLOORS; fl++) win(face, y0 + (len / n) * (c + 0.5), 4 + fl * FL + 13, 0);
-        const ax = face + 16, z = 4 + FL * 1.1;
-        k.box(ax, (y0 + y1) / 2, 32, len - 4, 4, FL * 1.1, SHADE);
-        k.box(ax, (y0 + y1) / 2, 35, len - 2, z, 3, ROOF);
-        for (let c = 0; c < n * 2; c++) win(face + 32, y0 + (len / (n * 2)) * (c + 0.5), 14, 0);
-      }
-      for (const s2 of [-1, 1]) { // blank end walls of the slab, and the team colour on the flags
-        k.box(back, s2 * (d / 2 + 3), slabW + 8, 8, 4, TOP + 14, SHADE);
-        k.box(back, s2 * (d / 2 - 30), 3, 3, TOP + 7, 60, DK); k.box(back, s2 * (d / 2 - 30) + 14, 2, 26, TOP + 50, 15, A);
-      }
-    });
+    // the only building every base starts with: the barracks, as wide as the field
+    dock('barracks', (k, w, d) => buildBarracks(k, w, d, A));
     // the yard: four building sites, empty pads until bought
     const site = (key, build) => {
       const { back, side } = YARD[key];
