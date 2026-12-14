@@ -27,14 +27,14 @@ export function mkbgDesert(k) {
       c.beginPath(); c.ellipse(x, y, r, r * R(0.5, 1), R(0, 3), 0, 7); c.fill();
     }
   c.lineCap = 'round';
-  for (let p = 0; p < 55; p++) { // dune ripples: groups of parallel wavy lines, the lee side darker
-    const cx = rnd() * k.GW, cy = rnd() * k.GH, ang = R(-0.35, 0.35) + (rnd() < 0.5 ? 0 : 1.1), len = R(500, 1500), rows = Math.floor(R(5, 14)), gap = R(55, 90);
+  for (let p = 0; p < 150; p++) { // dune ripples: groups of parallel wavy lines, the lee side darker
+    const cx = rnd() * k.GW, cy = rnd() * k.GH, ang = R(-0.35, 0.35) + (rnd() < 0.5 ? 0 : 1.1), len = R(90, 320), rows = Math.floor(R(3, 8)), gap = R(26, 44);
     c.save(); c.translate(cx, cy); c.rotate(ang);
     for (let r = 0; r < rows; r++) {
-      const y0 = (r - rows / 2) * gap, ph = rnd() * 6, amp = R(8, 26);
-      for (const [dy, col, w] of [[0, 'rgba(246,236,208,.20)', R(12, 20)], [16, 'rgba(110,86,54,.15)', R(12, 18)]]) {
+      const y0 = (r - rows / 2) * gap, ph = rnd() * 6, amp = R(3, 9);
+      for (const [dy, col, w] of [[0, 'rgba(246,236,208,.12)', R(3, 6)], [6, 'rgba(110,86,54,.09)', R(3, 5)]]) {
         c.strokeStyle = col; c.lineWidth = w; c.beginPath();
-        for (let x = -len / 2; x <= len / 2; x += 60) { const y = y0 + dy + Math.sin(x / 190 + ph) * amp; x === -len / 2 ? c.moveTo(x, y) : c.lineTo(x, y); }
+        for (let x = -len / 2; x <= len / 2; x += 24) { const y = y0 + dy + Math.sin(x / 70 + ph) * amp; x === -len / 2 ? c.moveTo(x, y) : c.lineTo(x, y); }
         c.stroke();
       }
     }
@@ -42,11 +42,11 @@ export function mkbgDesert(k) {
   }
   for (let p = 0; p < 16; p++) { // cracked dry ground: a random walk that splits
     const cx = rnd() * k.GW, cy = rnd() * k.GH;
-    c.strokeStyle = 'rgba(96,74,46,.22)'; c.lineWidth = 9;
+    c.strokeStyle = 'rgba(96,74,46,.10)'; c.lineWidth = 3;
     for (let i = 0; i < 26; i++) {
       let x = cx + R(-300, 300), y = cy + R(-200, 200), a = R(0, 6.3);
       c.beginPath(); c.moveTo(x, y);
-      for (let j = 0; j < 7; j++) { a += R(-0.7, 0.7); x += Math.cos(a) * R(25, 55); y += Math.sin(a) * R(25, 55); c.lineTo(x, y); }
+      for (let j = 0; j < 7; j++) { a += R(-0.7, 0.7); x += Math.cos(a) * R(10, 24); y += Math.sin(a) * R(10, 24); c.lineTo(x, y); }
       c.stroke();
     }
   }
@@ -60,7 +60,7 @@ export function mkbgDesert(k) {
     c.strokeStyle = rnd() < 0.5 ? 'rgba(112,102,58,.75)' : 'rgba(146,126,74,.75)'; c.lineWidth = 8;
     for (let j = 0; j < 6; j++) { const a = -1.57 + R(-0.8, 0.8), l = R(22, 48); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); }
   }
-  c.strokeStyle = 'rgba(88,66,40,.14)'; c.lineWidth = 22; // two pairs of tyre tracks along the field
+  c.strokeStyle = 'rgba(88,66,40,.12)'; c.lineWidth = 14; // two pairs of tyre tracks along the field
   for (const fy of [0.3, 0.72]) for (const off of [-34, 34]) {
     c.beginPath();
     for (let x = 0; x <= k.GW; x += 160) { const y = fy * k.H - k.OY + off + Math.sin(x / 700 + fy * 9) * 38; x ? c.lineTo(x, y) : c.moveTo(x, y); }
@@ -121,16 +121,14 @@ let detailTex = null;
 function makeDetail() {
   const N = 512, rnd = seeded(91), img = new Float32Array(N * N);
   const lattice = (p) => { const g = new Float32Array(p * p); for (let i = 0; i < g.length; i++) g[i] = rnd(); return (x, y) => { const fx = (x / N) * p, fy = (y / N) * p, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty), at = (a, b) => g[(b % p) * p + (a % p)]; return (at(ix, iy) * (1 - sx) + at(ix + 1, iy) * sx) * (1 - sy) + (at(ix, iy + 1) * (1 - sx) + at(ix + 1, iy + 1) * sx) * sy; }; };
-  const oct = [[4, 0.34], [8, 0.26], [16, 0.2], [32, 0.14], [64, 0.1], [128, 0.07]].map(([p, a]) => [lattice(p), a]);
+  const oct = [[24, 0.2], [48, 0.28], [96, 0.26], [192, 0.2]].map(([p, a]) => [lattice(p), a]);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let v = 0; for (const [f, a] of oct) v += (f(x, y) - 0.5) * a; img[y * N + x] = 0.5 + v * 0.9 + (rnd() - 0.5) * 0.16; }
   const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), id = g.createImageData(N, N);
   for (let i = 0; i < N * N; i++) { const v = Math.max(0, Math.min(255, img[i] * 255)); id.data[i * 4] = v; id.data[i * 4 + 1] = v * 0.985; id.data[i * 4 + 2] = v * 0.96; id.data[i * 4 + 3] = 255; }
   g.putImageData(id, 0, 0);
   const wrap = (fn) => { for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) fn(dx, dy); };
-  for (let i = 0; i < 520; i++) { const x = rnd() * N, y = rnd() * N, r = 1.2 + rnd() * rnd() * 4.5; // pebbles: a dark rim to the lower right, a light top left
-    wrap((dx, dy) => { g.fillStyle = 'rgba(40,40,40,.55)'; g.beginPath(); g.ellipse(x + dx + r * 0.35, y + dy + r * 0.35, r, r * 0.8, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(190,190,190,.6)'; g.beginPath(); g.ellipse(x + dx, y + dy, r * 0.9, r * 0.72, 0, 0, 7); g.fill(); }); }
-  for (let i = 0; i < 10; i++) { const x = rnd() * N, y = rnd() * N, ang = rnd() * 6, len = 40 + rnd() * 90; // a few hairline cracks
-    wrap((dx, dy) => { g.strokeStyle = 'rgba(40,40,40,.4)'; g.lineWidth = 1; g.beginPath(); let a = ang, px = x + dx, py = y + dy; g.moveTo(px, py); for (let j = 0; j < 8; j++) { a += (rnd() - 0.5) * 0.9; px += Math.cos(a) * len / 8; py += Math.sin(a) * len / 8; g.lineTo(px, py); } g.stroke(); }); }
+  for (let i = 0; i < 260; i++) { const x = rnd() * N, y = rnd() * N, r = 0.7 + rnd() * rnd() * 2.2; // pebbles: a dark rim to the lower right, a light top left
+    wrap((dx, dy) => { g.fillStyle = 'rgba(40,40,40,.32)'; g.beginPath(); g.ellipse(x + dx + r * 0.35, y + dy + r * 0.35, r, r * 0.8, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(176,176,176,.4)'; g.beginPath(); g.ellipse(x + dx, y + dy, r * 0.9, r * 0.72, 0, 0, 7); g.fill(); }); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
 }
 /** Lay the detail over a material (chained after anything already hooked in, e.g. the hologram tint). s1/s2: tiles per world unit; d1/d2: distance where each layer is gone. */
@@ -140,7 +138,7 @@ export function detailize(m, s1 = 0.5, s2 = 2.2, d1 = 60, d2 = 16, amt = 0.7) {
     if (prev) prev(sh, r);
     detailTex = detailTex || makeDetail();
     sh.uniforms.tDet = { value: detailTex }; sh.uniforms.uDetOn = DETAIL.on; sh.uniforms.uDetS = { value: new THREE.Vector4(s1, s2, d1, d2) }; sh.uniforms.uDetAmt = { value: amt };
-    sh.vertexShader = 'varying vec3 vDW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.vertexShader = 'varying vec3 vDW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n #ifdef USE_INSTANCING\n vDW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;\n#else\n vDW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif');
     sh.fragmentShader = 'uniform sampler2D tDet; uniform float uDetOn; uniform vec4 uDetS; uniform float uDetAmt; varying vec3 vDW;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       { float dd = length(vViewPosition);
         vec3 da = texture2D(tDet, vDW.xz * uDetS.x).rgb, db = texture2D(tDet, vDW.xz * uDetS.y + 0.37).rgb;
@@ -157,13 +155,9 @@ function sandTile() { // sand texture of the wide plain, repeated: grain, soft p
   const g = c.getContext('2d'), rnd = seeded(5), R = (a, b) => a + rnd() * (b - a);
   g.fillStyle = '#c9b087'; g.fillRect(0, 0, 512, 512);
   const wrap = (fn) => { for (const dx of [-512, 0, 512]) for (const dy of [-512, 0, 512]) fn(dx, dy); };
-  for (let i = 0; i < 150; i++) { const x = rnd() * 512, y = rnd() * 512, r = R(30, 110), col = rnd() < 0.5 ? 'rgba(238,224,190,.10)' : 'rgba(138,112,76,.10)';
+  for (let i = 0; i < 260; i++) { const x = rnd() * 512, y = rnd() * 512, r = R(6, 40), col = rnd() < 0.5 ? 'rgba(238,224,190,.045)' : 'rgba(138,112,76,.045)';
     wrap((dx, dy) => { g.fillStyle = col; g.beginPath(); g.arc(x + dx, y + dy, r, 0, 7); g.fill(); }); }
-  g.lineCap = 'round';
-  for (let i = 0; i < 26; i++) { const x = rnd() * 512, y = rnd() * 512, len = R(60, 170), ph = rnd() * 6;
-    wrap((dx, dy) => { for (const [oy, col] of [[0, 'rgba(246,236,208,.20)'], [3, 'rgba(110,86,54,.16)']]) { g.strokeStyle = col; g.lineWidth = 2; g.beginPath();
-      for (let t = 0; t <= len; t += 10) { const yy = y + dy + oy + Math.sin(t / 22 + ph) * 3; t ? g.lineTo(x + dx + t, yy) : g.moveTo(x + dx + t, yy); } g.stroke(); } }); }
-  for (let i = 0; i < 2400; i++) { const x = rnd() * 512, y = rnd() * 512; g.fillStyle = rnd() < 0.5 ? 'rgba(250,240,214,.30)' : 'rgba(96,76,48,.30)'; g.fillRect(x, y, 1.4, 1.4); } // grain
+  for (let i = 0; i < 9000; i++) { const x = rnd() * 512, y = rnd() * 512; g.fillStyle = rnd() < 0.5 ? 'rgba(250,240,214,.22)' : 'rgba(96,76,48,.22)'; g.fillRect(x, y, 1 + rnd() * 1.2, 1 + rnd() * 1.2); } // grain
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
   return t;
 }
@@ -229,6 +223,18 @@ export function buildDesert(k) {
     d.scale.set(60 + rnd() * 110, 8 + rnd() * 14, 40 + rnd() * 70); d.position.set(Math.cos(a) * r * 1.5, PY, Math.sin(a) * r); d.rotation.y = rnd() * 3;
     env.add(d);
   }
+  // small dunes and wind ridges close to the field: low sand mounds stretched along the wind, each a little different in size and tone
+  { const NSD = 110, sd = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 18, 9), detailize(new THREE.MeshLambertMaterial({ color: 0xffffff }), 0.4, 1.8, 70, 18), NSD);
+    const wind = 0.25;
+    for (let i = 0, n = 0; n < NSD && i < 4000; i++) {
+      const a2 = rnd() * 6.283, r = 16 + rnd() * rnd() * 140, x = Math.cos(a2) * r * 1.5, z = Math.sin(a2) * r;
+      if (inField(x, z)) continue;
+      const big = rnd() < 0.18, L = big ? 9 + rnd() * 12 : 3 + rnd() * 7, Wd = L * (0.2 + rnd() * 0.25), Hh = big ? 0.6 + rnd() * 0.5 : 0.16 + rnd() * 0.3;
+      q.setFromEuler(new THREE.Euler(0, wind + (rnd() - 0.5) * 0.5, 0)); m4.compose(v.set(x, PY - Hh * 0.45, z), q, sc.set(L, Hh * 1.9, Wd)); sc.set(1, 1, 1);
+      sd.setMatrixAt(n, m4); sd.setColorAt(n, new THREE.Color().setHSL(0.1 + (rnd() - 0.5) * 0.02, 0.36 + rnd() * 0.08, 0.52 + rnd() * 0.08)); n++;
+      if (n === NSD) sd.count = n;
+    }
+    sd.receiveShadow = true; sd.castShadow = true; env.add(sd); }
   // ---- scenery: far mesas in the haze, dry bushes, dead trees, props along the fence, dust drifting over the field
   // far rock formations: weathered crags with ledges, a waist and banded strata, boulders and a spire at their feet
   const cragMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });

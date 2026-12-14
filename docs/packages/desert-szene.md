@@ -50,3 +50,8 @@ Zweig `feature/desert-kaserne` (lokal, nicht gepusht). Vorstufe: drei Varianten 
 ## Stand 14.12.2026 (Bodentexturen)
 - Problem: Das grosse gemalte Bodenbild (max. 8192 px fuer das ganze Feld) und die weit gestreckte Sandkachel der Ebene (eine Kachel = ca. 30 Welteinheiten) wirkten aus der Naehe weich und flach.
 - Loesung: `detailize()` in `desert3d.js` legt im Shader eine feine, kachelnde Detail-Textur (Koernung, Weichwellen, Kiesel, Haarrisse) in Weltkoordinaten auf Feld, Ebene, Wall und Duenen, in zwei Massstaeben, mit Abklingen ueber die Entfernung. Nur im Wuesten-Look (`DETAIL.on`); das Hologramm bleibt unveraendert.
+
+## Stand 14.12.2026 (Boden, Korrektur nach Bens Bild)
+- Befund: Die Detail-Textur hatte grosse Wolken (Periode 4 bis 16), die sichtbar kachelten und ein Muster ergaben; die gemalten Riffel- und Risslinien (Breite 12 bis 20 px, Laenge 500 bis 1500) passten nicht zum Detailgrad.
+- Aenderung: Detail-Textur nur noch mit feinen Oktaven (24 bis 192), weniger und kleinere Kiesel, keine Risse. Sandkachel der Ebene ohne Riffellinien, kleine Flecken statt grosser, feines Korn. Gemalte Riffel auf dem Feld kurz (90 bis 320), duenn (3 bis 6 px) und blass; Risse duenn und blass.
+- Neu: etwa 110 kleine Duenen und Windruecken rund ums Feld (instanziert, windgerichtet, jede mit eigener Groesse und Toenung).
