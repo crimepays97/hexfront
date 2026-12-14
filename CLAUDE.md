@@ -61,7 +61,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Luftschlag: Karte im Taktik-Menü (zählt nicht zu den 5 Befestigungen), 250.000, Zielkreis mit Radius 230, Ziel frei wählbar, 40 Geschosse (Beim Befehl ertönt die Zielerfassung (beim Gegner ein höherer, schnellerer Alarm, und das Zielgebiet schimmert für ihn rot bis zum letzten Einschlag; beim Schützen blinkt es weiß), der Jet fliegt ab 2,2 s an, Abwurf 3,5 s nach dem Befehl, Einschläge 3,7 bis 4,5 s; er fliegt in gleichbleibendem Tempo vom Kartenrand durch und schießt im Anflug schräg in den Boden, mit kleinen Kratern und Staub), trifft nur Gegner (`STRIKE` in `sim.js`).
 - Kein Einheitenlimit mehr. Schrot ist aus der Leiste entfernt (die Waffe bleibt in `sim.js` für alte Tests).
 - Tote Einheiten, Wracks und deren Feuer werden 30 s nach dem Tod entfernt (`RT.corpseTicks`).
-- Scharfschütze Reichweite 1250; MG-Nest und MiG-Panzer ein Schuss alle 0,2 s.
+- Scharfschütze Reichweite 1250, Geschoss 2109 px/s (`bs`, sonst 1406); MG-Nest und MiG-Panzer ein Schuss alle 0,2 s.
 
 ## Abstand (seit 13.12.2026)
 

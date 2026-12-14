@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { collector } from './model-tank.js';
 
 const Z = 26; // flying height (the same as the former model)
+export const GUN_LENGTH = 10; // from the pivot of the gun to its muzzle
 const GLASS = '#16323f', DARK = '#23282b', BLACK = '#121415', METAL = '#4a5257';
 
 /** Builds the helicopter into group g. Returns { rg } (main rotor, turned every frame) and { tr } (tail rotor). */
@@ -20,7 +21,7 @@ export function buildApache({ g, mat, S, sh }) {
   // nose: sensor turret and night-vision sensor, chin cannon
   c.box(12.4, 0, 2.6, 2.8, z(3.4), 2.2, DARK); c.box(13.9, 0, 0.5, 1.6, z(4.0), 0.9, GLASS);
   c.box(9.6, 0, 2.2, 1.8, z(7.6), 1.6, DARK);
-  c.box(7.5, 0, 4, 1.6, z(0.2), 1.0, DARK); c.tube(8, 15, 0, z(0.8), 0.45, BLACK);
+  c.box(8, 0, 1.4, 1.2, z(-0.6), 1.8, DARK); // mount of the machine gun under the chin
   // engine pods with intakes and exhausts
   for (const s of [-1, 1]) {
     c.box(-3.2, s * 3.3, 9, 2.2, z(5.4), 2.6, B);
@@ -50,6 +51,13 @@ export function buildApache({ g, mat, S, sh }) {
   c.box(-1.6, 0, 1.8, 1.8, z(6.2), 5.2, DARK);
   c.flush(g, mat);
 
+  const gun = new THREE.Group(); // the small machine gun under the belly: turns to its target, barrel along +x
+  gun.position.set(8 * S, z(-1.4) * S, 0);
+  g.add(gun);
+  const mg = collector(S);
+  mg.box(0.4, 0, 3.6, 2.0, -0.9, 1.8, DARK); mg.tube(2, GUN_LENGTH, 0, 0, 0.55, BLACK);
+  mg.flush(gun, mat);
+
   const rg = new THREE.Group();
   rg.position.set(-1.6 * S, z(11.6) * S, 0);
   g.add(rg);
@@ -73,5 +81,5 @@ export function buildApache({ g, mat, S, sh }) {
   const t = collector(S);
   t.box(0, 0, 0.5, 0.3, -3.2, 6.4, BLACK); t.box(0, 0, 6.4, 0.3, -0.2, 0.4, BLACK);
   t.flush(tr, mat);
-  return { rg, tr };
+  return { rg, tr, gun };
 }

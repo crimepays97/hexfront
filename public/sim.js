@@ -54,7 +54,7 @@ export const WEAPONS = {
   sg: { c: 60000, make: 18000, d: 25, r: 77, cd: 1.2, spread: 0, s: 88, hp: 65 },
   // Sniper rifle: very long range, slow, one shot drops a soldier. Good against unarmored and lightly armored targets
   // (`apLight`), next to nothing against heavy armor (`ap`), cannot reach aircraft.
-  snp: { c: 110000, make: 33000, d: 150, r: 1250, cd: 5.5, spread: 0.004, s: 50, hp: 80, noAir: 1 },
+  snp: { c: 110000, make: 33000, d: 150, r: 1250, cd: 5.5, bs: 2109, spread: 0.004, s: 50, hp: 80, noAir: 1 },
   // Flamethrower: short range, tough carrier. Every 0.1 s `d` damage on the target and `splash` x d on every enemy soldier
   // within `blast` of it. Weak against emplacements (`soft`) and armor (`ap`), cannot reach aircraft.
   flame: { c: 40000, make: 33000, d: 6, r: 600, cd: 0.1, s: 60, hp: 180, flame: 1, blast: 60, splash: 0.5, noAir: 1 },
@@ -439,7 +439,7 @@ function fire(b, u, e, dist, ev) {
   } else if (u.t === "sol" || u.t === "kol" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "pak") {
     const tk = u.t === "kol";
     const rk = !!d.rocketShot;
-    const BS = tk ? 1000 : rk ? 700 : 1406;
+    const BS = tk ? 1000 : rk ? 700 : d.bs ?? 1406; // bs: a weapon with its own muzzle velocity
     // every gun fires straight at the unit itself: the bullet follows it (tg) and always hits, no spread, no lead
     const ft = dist / BS;
     const an = datan2(e.y - u.y, e.x - u.x);
@@ -459,7 +459,7 @@ function fire(b, u, e, dist, ev) {
       for (const o of b.units)
         if (o !== e && o.team !== u.team && !o.dead && !o.home && !UNITS[o.t].air && len(o.x - e.x, o.y - e.y) <= d.burst) damage(b, o, dm, u.id);
     e.lh = { x: u.x, y: u.y };
-    ev.push({ k: "zap", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team, t: u.t });
+    ev.push({ k: "zap", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team, t: u.t, src: u.id, tg: e.id });
   }
 }
 

@@ -13,6 +13,7 @@ import { current, onChange, zoneTint } from './colors.js';
 import { skin, onSkin } from './skin.js';
 import { DESERT, mkbgDesert, paintGroundDesert, buildDesert, skyTexture } from './desert3d.js';
 import { createStrikeFx } from './strike-fx.js';
+import { GUN_LENGTH } from './model-heli.js';
 import { buildWorker, WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } from './models3d.js';
 
 // The island has the shape of the field: a rounded rectangle, field plus a margin. Change W / H in sim.js and the island follows.
@@ -787,6 +788,20 @@ export function createRenderer(cv) {
     for (; i < scaffolds.length; i++) scaffolds[i].visible = false;
   }
 
+  // turns the gun of the shooting helicopter onto its target and remembers where the rounds start and end
+  function aimGun(f) {
+    let me = null, foe = null, air = false;
+    for (const [u, e] of unitMap) { if (u.id === f.src) me = e; if (u.id === f.tg) { foe = e; air = !!U[u.t].air; } }
+    f.to = foe ? foe.group.position.clone() : f2w(f.x2, f.y2, 0);
+    f.to.y += (air ? 26 : 5) * WS * USC; // the body of what is shot at
+    const gun = me?.dyn.gun;
+    if (!gun) { f.from = f2w(f.x, f.y, 70); return; }
+    me.group.updateMatrix();
+    const d = f.to.clone().applyMatrix4(me.group.matrix.clone().invert()).sub(gun.position);
+    gun.rotation.set(0, Math.atan2(-d.z, d.x), Math.atan2(d.y, Math.hypot(d.x, d.z)));
+    gun.updateMatrix();
+    f.from = new THREE.Vector3(GUN_LENGTH * WS, 0, 0).applyMatrix4(gun.matrix).applyMatrix4(me.group.matrix);
+  }
   function syncFx(S, ME, PT, CR, WR, dt) {
     const live = new Set(S.fx);
     for (const [f, e] of fxMeshes) if (!live.has(f)) { dyn.remove(e.g); fxMeshes.delete(f); }
@@ -837,14 +852,16 @@ export function createRenderer(cv) {
         }
         e.fill.scale.setScalar(R * WS); e.fill.material.opacity = 0.3 * a;
         e.ring.scale.setScalar(R * WS); e.ring.material.opacity = a; e.edge.scale.setScalar(R * WS * 1.05); e.edge.material.opacity = 0.5 * a; e.dash.material.opacity = 0.7 * a;
-      } else if (f.mg) { // a short burst of small rounds, one behind the other, from the flying gun down to the target
-        const done = (1 - f.l / f.m) * 1.6, at = (q) => f2w(f.x + (f.x2 - f.x) * q, f.y + (f.y2 - f.y) * q, 95 - 85 * q);
+      } else if (f.mg) { // a short burst of small rounds, one behind the other, out of the gun under the helicopter into its target
+        if (!f.from) aimGun(f);
+        const done = (1 - f.l / f.m) * 1.6, at = (q) => f.from.clone().lerp(f.to, q);
         for (let i = 0; i < 4; i++) {
           const q = done - i * 0.2;
           if (q <= 0 || q > 1) continue;
-          const a = at(Math.max(0, q - 0.035)), c = at(q);
+          const a = at(Math.max(0, q - 0.05)), c = at(q);
           beam(glowBeams, a, c, 3.2 * WS * 1.3, rgb('255,170,60')); beam(coreBeams, a, c, 1.5 * WS * 1.3); // looks like the other machine gun rounds
         }
+        if (done < 0.75) beam(glowBeams, f.from, at(0.025), 7 * WS, rgb('255,210,120')); // muzzle flash
       } else if (f.x2 !== undefined) {
         const col = f.c !== ME ? rgb('255,120,80') : rgb('120,180,255');
         beam(glowBeams, f2w(f.x, f.y, 10), f2w(f.x2, f.y2, 10), 4 * WS * 1.6, col);
