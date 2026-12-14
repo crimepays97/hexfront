@@ -42,10 +42,10 @@ export const WEAPONS = {
   // AK: cheap and hard hitting, but scatters at long range.
   // Panzerfaust: a slow rocket a little further than a tank gun. `ap` = share against heavy armor, `apLight` against light
   // armor, `soft` against everything without armor. Hits helicopters with full damage, MG nests 50 % harder.
-  ak: { c: 50000, make: 15000, d: 15, r: 500, cd: 0.5, spread: 0.09, s: 65 },
+  ak: { c: 50000, make: 15000, d: 15, r: 700, cd: 0.5, spread: 0.09, s: 65 },
   pzf: { c: 100000, make: 30000, d: 200, r: 800, cd: 5, spread: 0.02, rocketShot: 1, aa: 1 }, // Stinger: aircraft only
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
-  uzi: { c: 5000, make: 1500, d: 4, r: 300, cd: 0.2, spread: 0.13, s: 80, hp: 60, noAir: 1 },
+  uzi: { c: 5000, make: 1500, d: 4, r: 500, cd: 0.2, spread: 0.13, s: 80, hp: 60, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
   gl: { c: 120000, make: 36000, d: 55, r: 750, cd: 3.5, nade: 1, core: 30, blast: 75, edge: 0.6, noAir: 1 },
   // Javelin: fire-and-forget missile every 20 s, against vehicles and emplacements only; a hit destroys the target.
@@ -57,7 +57,7 @@ export const WEAPONS = {
   snp: { c: 110000, make: 33000, d: 150, r: 1000, cd: 5.5, spread: 0.004, s: 50, hp: 80, noAir: 1 },
   // Flamethrower: short range, tough carrier. Every 0.1 s `d` damage on the target and `splash` x d on every enemy soldier
   // within `blast` of it. Weak against emplacements (`soft`) and armor (`ap`), cannot reach aircraft.
-  flame: { c: 40000, make: 33000, d: 6, r: 400, cd: 0.1, s: 60, hp: 160, flame: 1, blast: 60, splash: 0.5, noAir: 1 },
+  flame: { c: 40000, make: 33000, d: 6, r: 450, cd: 0.1, s: 60, hp: 180, flame: 1, blast: 60, splash: 0.5, noAir: 1 },
 };
 /** Upgrades that can be ordered for factory weapons; c is added to the production cost of each one. */
 export const MODS = { scope: { c: 5000 }, rapid: { c: 5000 }, ap: { c: 10000 } };

@@ -138,7 +138,7 @@ describe("rules", () => {
   });
 
   it("gives upgraded weapons their effect", () => {
-    expect([statsOf("sol", "ak+scope").r, statsOf("sol", "ak+rapid").cd, ]).toEqual([625, 0.5 * 0.75]);
+    expect([statsOf("sol", "ak+scope").r, statsOf("sol", "ak+rapid").cd, ]).toEqual([875, 0.5 * 0.75]);
   });
 
   it("sells a machine only to a player with the men for it, who board at once", () => {

@@ -358,7 +358,7 @@ describe("sight", () => {
     return b.units[0];
   };
   it("marches straight ahead until an enemy is within four times its range", () => {
-    const far = walk(1700, 1300); // 2140 away, sight is 2000
+    const far = walk(2500, 1900); // 3140 away, sight is 2800
     expect(far.y).toBe(800);
     expect(far.x).toBeGreaterThan(1000);
     expect(walk(800, 800).y).toBeGreaterThan(810); // 1131 away: turns towards it
@@ -452,8 +452,8 @@ describe("march speed", () => {
       for (let i = 0; i < 30; i++) stepBattle(c, []);
       return (c.units[0].x - 500) * 2;
     };
-    expect(speed(1200)).toBeCloseTo(65 * MARCH, 0); // in sight, but further than 500 + 500
-    expect(speed(880)).toBeCloseTo(65, 0);
+    expect(speed(1400)).toBeCloseTo(65 * MARCH, 0); // in sight, but further than 700 + 500
+    expect(speed(1080)).toBeCloseTo(65, 0);
   });
 });
 
@@ -489,7 +489,7 @@ describe("patch 14.12.", () => {
     expect(c.units[0].a ?? 0).toBe(0); // still facing the enemy end
   });
   it("new numbers", () => {
-    expect([WEAPONS.snp.s, WEAPONS.flame.r, WEAPONS.flame.hp, WEAPONS.pzf.r, WEAPONS.pzf.d, WEAPONS.jav.cd, WEAPONS.jav.d]).toEqual([50, 400, 160, 800, 200, 10, 1250]);
+    expect([WEAPONS.snp.s, WEAPONS.flame.r, WEAPONS.flame.hp, WEAPONS.pzf.r, WEAPONS.pzf.d, WEAPONS.jav.cd, WEAPONS.jav.d]).toEqual([50, 450, 180, 800, 200, 10, 1250]);
   });
 });
 
