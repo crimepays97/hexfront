@@ -122,7 +122,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Treffer (seit 14.12.2026)
 
-- **Infanterie trifft immer:** Soldaten (`sol`, alle Waffen mit Geschoss) schießen ohne Streuung und Vorhalt direkt auf die Einheit; das Geschoss folgt ihr (`tg` am Geschoss, `moveBullets` in `sim.js`) und trifft sicher. Ist das Ziel weg, fliegt es gerade weiter. Vorher: Sturmgewehr auf 450 nur 55 %, Hoodlum auf 280 nur 60 % Treffer gegen ein stehendes Ziel. Seit dem zweiten Schritt gilt das für alle Geschosse: Panzer, MiG-Panzer, MG-Nester und Panzerabwehr treffen ebenso sicher (die Panzergranate platzt am Ziel mit Flächenschaden).
+- **Infanterie trifft immer:** Soldaten (`sol`, alle Waffen mit Geschoss) schießen ohne Streuung und Vorhalt direkt auf die Einheit; das Geschoss folgt ihr (`tg` am Geschoss, `moveBullets` in `sim.js`) und trifft sicher. Ein Geschoss kann nur sein eigenes Ziel treffen: Ist das Ziel weg (tot, abgezogen), verschwindet es, es fliegt nie in andere Einheiten weiter. Vorher: Sturmgewehr auf 450 nur 55 %, Hoodlum auf 280 nur 60 % Treffer gegen ein stehendes Ziel. Seit dem zweiten Schritt gilt das für alle Geschosse: Panzer, MiG-Panzer, MG-Nester und Panzerabwehr treffen ebenso sicher (die Panzergranate platzt am Ziel mit Flächenschaden).
 
 ## Zielwahl im Kampf (seit 13.12.2026)
 

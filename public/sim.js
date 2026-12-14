@@ -768,8 +768,8 @@ function moveBullets(b, dt, ev) {
     if (s.tg !== undefined) {
       byId ??= new Map(b.units.map((o) => [o.id, o]));
       const o = byId.get(s.tg);
-      if (!o || o.dead || o.home || o.hp <= 0) delete s.tg; // the target is gone: the bullet flies on straight and may hit someone else
-      else {
+      if (!o || o.dead || o.home || o.hp <= 0) { s.l = -1; continue; } // the target is gone: the bullet goes with it, it never hits anyone else
+      {
         const dx = o.x - s.x, dy = o.y - s.y, dd = len(dx, dy), sp = len(s.vx, s.vy) || 1;
         if (dd <= sp * dt + UNITS[o.t].rad) { // arrives this step: a sure hit
           s.px = s.x; s.py = s.y; s.x = o.x; s.y = o.y; s.l = -1;

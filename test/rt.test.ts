@@ -604,3 +604,20 @@ describe("helicopter salvo", () => {
     expect(1e6 - b.units[1].hp).toBe(6 * 20);
   });
 });
+
+describe("a bullet only hits its own target", () => {
+  it("vanishes when its target is gone, and never flies on into the unit behind", () => {
+    const b = createMatch(8); b.units = [];
+    const base = { cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, hp: 1e6, mh: 1e6 };
+    b.units.push({ ...base, id: 1, t: "sol", w: "ak", team: 0, x: 4000, y: 1600 });
+    b.units.push({ ...base, id: 2, t: "sol", w: "ak", team: 1, x: 4450, y: 1600, cd: 1e9 });
+    b.units.push({ ...base, id: 3, t: "sol", w: "ak", team: 1, x: 4470, y: 1600, cd: 1e9 });
+    while (!b.bullets.length) rtStep(b); // the first shot is in the air
+    b.units[0].cd = 1e9;
+    b.units[1].dead = true; b.units[1].hp = 0; // its target dies before it arrives
+    const hp = [b.units[1].hp, b.units[2].hp];
+    for (let i = 0; i < 60; i++) rtStep(b);
+    expect(b.bullets.length).toBe(0);
+    expect(b.units.find((u) => u.id === 3)!.hp).toBe(hp[1]);
+  });
+});
