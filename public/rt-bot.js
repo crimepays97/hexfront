@@ -24,7 +24,7 @@ export const BOT_TUNE = {
     counter: 0.3, // how strongly the mix follows the enemy army
     lane: false, // all waves from one lane
     forts: 0, strike: false, strikeF: 1, danger: 1800, exact: false, spread: true, // random spawn arrow like before
-    base: { ak: 6, uzi: 3, gl: 2, flame: 1, snp: 1, pzf: 1, jav: 1, kol: 1, mini: 0.5, flak: 0.5, dro: 0.5 },
+    base: { ak: 6, uzi: 3, gl: 2, flame: 1, snp: 1, pzf: 1, jav: 1, kol: 1, mini: 0.5, dro: 0.5 },
   },
   medium: {
     spend: 0.95, hire: 2, hireShare: 0.6, workers: 14, payback: 180, counter: 0.7, lane: true, forts: 2, strike: false, strikeF: 1, danger: 1800, exact: false, spread: false,
@@ -38,7 +38,7 @@ export const BOT_TUNE = {
   veryhard: {
     // Ergebnis des Trainings (docs/papers/, 6 Generationen): schlug die handgeschriebene Stufe in der Messung 10:0
     spend: 0.97, hire: 3, hireShare: 0.7, workers: 44, payback: 146, counter: 1.39, lane: true, forts: 5, strike: true, strikeF: 1.14, danger: 1833, exact: true, spread: false,
-    base: { ak: 5.45, uzi: 3.69, snp: 1.31, gl: 0.46, flame: 0.14, pzf: 0.67, jav: 1.26, kol: 1.66, mini: 0.56, flak: 1.01, dro: 0.59 },
+    base: { ak: 5.45, uzi: 3.69, snp: 1.31, gl: 0.46, flame: 0.14, pzf: 0.67, jav: 1.26, kol: 1.66, mini: 0.56, dro: 0.59 },
   },
 };
 

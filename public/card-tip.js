@@ -1,14 +1,14 @@
 // card-tip.js - hologram pop above a card of the unit bar or the fortification bar: damage per shot, health, attack interval,
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
-import { UNITS, WEAPONS } from './sim.js';
+import { STRIKE, TANK_SPLASH, UNITS, WEAPONS } from './sim.js';
 import { cardName } from './rt-cards.js';
 import { esc, num } from './hotbar.js';
 import { RT, workerPrice } from './rt.js';
 import { yardText } from './yard.js';
 
 const T = {
-  de: { dmg: 'Schaden pro Schuss', hp: 'Leben', cd: 'Angriffsintervall', range: 'Reichweite', minr: 'Mindestreichweite', speed: 'Bewegungstempo', targets: 'Ziele', ground: 'nur Bodeneinheiten', air: 'nur Luftziele', veh: 'Fahrzeuge und Stellungen', kill: 'zerstört das Ziel', both: 'Boden und Luft', s: 's' },
-  en: { dmg: 'Damage per shot', hp: 'Health', cd: 'Attack interval', range: 'Range', minr: 'Minimum range', speed: 'Move speed', targets: 'Targets', ground: 'ground units only', air: 'air targets only', veh: 'vehicles and emplacements', kill: 'destroys the target', both: 'ground and air', s: 's' },
+  de: { dmg: 'Schaden pro Schuss', hp: 'Leben', cd: 'Angriffsintervall', range: 'Reichweite', minr: 'Mindestreichweite', speed: 'Bewegungstempo', targets: 'Ziele', ground: 'nur Bodeneinheiten', air: 'nur Luftziele', veh: 'Fahrzeuge und Stellungen', kill: 'zerstört das Ziel', splash: 'Flächenschaden', radius: 'Radius', bomb: 'je Bombe', both: 'Boden und Luft', s: 's' },
+  en: { dmg: 'Damage per shot', hp: 'Health', cd: 'Attack interval', range: 'Range', minr: 'Minimum range', speed: 'Move speed', targets: 'Targets', ground: 'ground units only', air: 'air targets only', veh: 'vehicles and emplacements', kill: 'destroys the target', splash: 'Splash damage', radius: 'radius', bomb: 'per bomb', both: 'ground and air', s: 's' },
 };
 
 /** Numbers of one card (unit or fortification). */
@@ -17,6 +17,19 @@ export function cardStats(key) {
   if (w) return { dmg: w.d, hp: w.hp ?? UNITS.sol.hp, cd: w.cd, range: w.r, speed: w.s ?? UNITS.sol.s, hits: w.aa ? 'air' : w.armorOnly ? 'veh' : w.noAir ? 'ground' : 'both' };
   if (!u) return null;
   return { dmg: u.d, hp: u.hp, cd: u.cd, range: u.r, min: u.min, speed: u.s, hits: u.aa ? 'air' : u.noAir ? 'ground' : 'both' };
+}
+
+/** Splash of one card as [damage, radius] rings, inner first; null when it only hurts its target. */
+export function cardSplash(key) {
+  const w = WEAPONS[key], u = UNITS[key];
+  if (key === 'strike') return [[STRIKE.dmg, STRIKE.splash]];
+  if (w?.nade) return [[w.d, w.core], [w.d * w.edge, w.blast]];
+  if (w?.flame) return [[w.d * w.splash, w.blast]];
+  if (w) return null;
+  if (u?.spl) return [[u.d, u.sp], [u.d * u.splF, u.spl]];
+  if (u?.burst) return [[u.d, u.burst]];
+  if (key === 'kol') return [[u.d * TANK_SPLASH.share, TANK_SPLASH.r]];
+  return null;
 }
 
 /** Short intel on each card: what it is good at. */
@@ -31,8 +44,7 @@ const DESC = {
     snp: 'Größte Reichweite der Infanterie: erledigt Schützen, bevor sie feuern können.',
     kol: 'Schwere Panzerung, schwere Kanone: rollt durch Infanterie.',
     dro: 'Schnell und wendig aus der Luft, fliegt über jedes Hindernis.',
-    flak: 'Räumt den Luftraum: der Albtraum jedes Hubschraubers.',
-    mini: 'Dauerfeuer alle 0,2 s: mäht Infanterie nieder.',
+    mini: 'Minigun, Dauerfeuer alle 0,2 s: mäht Infanterie nieder und holt Hubschrauber herunter.',
     mor: 'Größte Reichweite im Spiel, Flächenschaden; braucht 750 Abstand zum Ziel.',
     mg: 'Hält eine Linie: schnelles Dauerfeuer aus fester Stellung.',
     pak: 'Feste Panzerabwehr: stoppt Fahrzeuge und trifft auch Hubschrauber.',
@@ -47,8 +59,7 @@ const DESC = {
     snp: 'Longest infantry range: picks off shooters before they can fire.',
     kol: 'Heavy armour, heavy gun: rolls through infantry.',
     dro: 'Fast and agile from the air, flies over every obstacle.',
-    flak: "Clears the sky: every helicopter's nightmare.",
-    mini: 'Constant fire every 0.2 s: mows infantry down.',
+    mini: 'Minigun, constant fire every 0.2 s: mows infantry down and shoots helicopters.',
     mor: 'Longest range in the game, area damage; needs 750 distance to its target.',
     mg: 'Holds a line: rapid fire from a fixed position.',
     pak: 'Fixed anti-tank gun: stops vehicles and also hits helicopters.',
@@ -59,13 +70,15 @@ const fmt = (v, lang) => (Math.round(v * 100) / 100).toLocaleString(lang === 'de
 
 /** Inner HTML of the pop; '' for an unknown card. */
 export function cardTip(key, lang) {
-  if (key === 'strike') return `<div class="ct-name">${esc(cardName(key, lang === 'de' ? 'de' : 'en'))}</div><div class="ct-note">${lang === 'de' ? '12 Bomben auf das angeklickte Gebiet. Verheerend gegen Ungepanzertes.' : '12 bombs on the clicked area. Devastating against anything unarmored.'}</div>`;
-  const s = cardStats(key);
-  if (!s) return '';
   const t = T[lang === 'de' ? 'de' : 'en'], l = lang === 'de' ? 'de' : 'en';
   const row = (k, v, cls = '') => `<div class="ct-row"><span>${esc(k)}</span><b${cls ? ` class="${cls}"` : ''}>${esc(v)}</b></div>`;
+  const rings = cardSplash(key);
+  const splash = rings ? row(t.splash, rings.map(([d, r]) => `${fmt(d, l)} (${t.radius} ${fmt(r, l)})`).join(' · ') + (key === 'strike' ? ` ${t.bomb}` : '')) : '';
+  if (key === 'strike') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `${STRIKE.bombs} Bomben auf das angeklickte Gebiet. Verheerend gegen Ungepanzertes.` : `${STRIKE.bombs} bombs on the clicked area. Devastating against anything unarmored.`}</div>` + splash;
+  const s = cardStats(key);
+  if (!s) return '';
   return `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(DESC[l][key])}</div>` : '') +
-    row(t.dmg, fmt(s.dmg, l)) + row(t.hp, fmt(s.hp, l)) + row(t.cd, `${fmt(s.cd, l)} ${t.s}`) +
+    row(t.dmg, fmt(s.dmg, l)) + splash + row(t.hp, fmt(s.hp, l)) + row(t.cd, `${fmt(s.cd, l)} ${t.s}`) +
     row(t.range, fmt(s.range, l)) + (s.min ? row(t.minr, fmt(s.min, l)) : '') + (s.speed ? row(t.speed, fmt(s.speed, l)) : '') + row(t.targets, t[s.hits], 'ct-' + s.hits);
 }
 

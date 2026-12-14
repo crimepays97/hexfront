@@ -219,11 +219,15 @@ export function buildAmx({ g, mat, S, sh }) {
 
   const bg = new THREE.Group();
   tg.add(bg);
+  // a six-barrel minigun on a trunnion at the mantlet: `gun` tips up at aircraft, `spin` turns the barrels while it fires
+  const at = [11, 0, 12.8], gun = pivotGroup(bg, at, at, S), spin = pivotGroup(gun.I, at, at, S);
   const gn = collector(S, -1);
-  gn.tube(10, 17, 0, 12.8, 1.1, ROLL); // cooling shroud
-  gn.tube(17, 25.5, 0, 12.8, 0.5, DARK); // short thin barrel of a rapid-fire gun
-  gn.tube(25, 26.8, 0, 12.8, 0.8, BLACK); // muzzle
-  gn.tube(10, 21, 1.7, 12.4, 0.3, BLACK); // coaxial machine gun
-  gn.flush(bg, mat);
-  return { tg, bg, ec: 1, es: 0, wheels };
+  gn.box(11, 0, 4, 5, 10.2, 5.2, DARK); // gun housing
+  gn.box(9, -3.6, 4.6, 2.6, 10.6, 3.8, ROLL); // ammunition drum
+  gn.flush(gun.I, mat);
+  const br = collector(S, -1);
+  for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; br.tube(12, 27, Math.cos(a) * 1.7, 12.8 + Math.sin(a) * 1.7, 0.45, BLACK); }
+  for (const x of [15.5, 25]) br.tube(x, x + 1.1, 0, 12.8, 2.5, ROLL); // the clamps that hold the barrels
+  br.flush(spin.I, mat);
+  return { tg, bg, ec: 1, es: 0, wheels, gun: gun.G, spin: spin.G };
 }

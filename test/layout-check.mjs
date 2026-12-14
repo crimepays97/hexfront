@@ -131,7 +131,7 @@ for (const [w, h] of SIZES) for (const lang of LANGS) for (const fill of FILLS) 
     if (SHOTS) await p.screenshot({ path: `${OUT}/lc-${w}x${h}-${lang}-${fill}-${name}.png` });
   }
   if (INJECT.includes("hotbar")) { // echtzeit-umbau: #hotbar / #fortbar (rt-cards.js, hotbar.js, fortbar.js) into the DOM, own checks (the tablet measure only looks at #tablet/#console)
-    const hbStates = { "hotbar-leer": { money: 10000000, queue: {}, forts: 0, placing: null }, "hotbar-zaehler": { money: 10000000, queue: { ak: 12, pzf: 3, sg: 1, kol: 99, dro: 4, flak: 2, mini: 7 }, forts: 5, placing: "mg" }, "hotbar-ohne-geld": { money: 0, queue: { ak: 2 }, forts: 2, placing: null } };
+    const hbStates = { "hotbar-leer": { money: 10000000, queue: {}, forts: 0, placing: null }, "hotbar-zaehler": { money: 10000000, queue: { ak: 12, pzf: 3, sg: 1, kol: 99, dro: 4, mini: 7 }, forts: 5, placing: "mg" }, "hotbar-ohne-geld": { money: 0, queue: { ak: 2 }, forts: 2, placing: null } };
     for (const [name, extra] of Object.entries(hbStates)) {
       const f = await p.evaluate(async ([extra, lang, minFont, minBtn]) => {
         const hb = await import("/hotbar.js"), fb = await import("/fortbar.js"), base = await import("/base.js");

@@ -2,8 +2,8 @@
 import { UNITS } from './sim.js';
 
 const NAMES = {
-  de: { sol: 'Infanterie', kol: 'Kampfpanzer', mor: 'Artillerie', dro: 'Hubschrauber', flak: 'Mobile AA', mg: 'MG-Nest', mini: 'Minigun-Panzer', pak: 'Panzerabwehr', strike: 'Luftschlag' },
-  en: { sol: 'Infantry', kol: 'Battle tank', mor: 'Artillery', dro: 'Helicopter', flak: 'Mobile AA', mg: 'MG nest', mini: 'Minigun tank', pak: 'Anti-tank post', strike: 'Air strike' },
+  de: { sol: 'Infanterie', kol: 'Kampfpanzer', mor: 'Artillerie', dro: 'Hubschrauber', mg: 'MG-Nest', mini: 'Minigun-Panzer', pak: 'Panzerabwehr', strike: 'Luftschlag' },
+  en: { sol: 'Infantry', kol: 'Battle tank', mor: 'Artillery', dro: 'Helicopter', mg: 'MG nest', mini: 'Minigun tank', pak: 'Anti-tank post', strike: 'Air strike' },
 };
 const CATS = {
   de: { men: 'Rekruten', weapons: 'Waffen', vehicles: 'Fahrzeuge & Nester', workers: 'Arbeiter', buildings: 'Gebäude', research: 'Forschung', repair: 'Reparatur', strike: 'Luftschläge' },
@@ -11,8 +11,8 @@ const CATS = {
 };
 // What helps against whatever hurt the most.
 const COUNTER = {
-  de: { sol: 'MG-Nester, Minigun-Panzer oder ein Kampfhubschrauber', kol: 'Panzerfäuste (in Masse), Panzerabwehr-Stellungen oder Artillerie', mor: 'Minigun-Panzer (schnell) oder Hubschrauber', dro: 'Flugabwehr', flak: 'alles am Boden', mg: 'Artillerie (schießt weiter)', mini: 'Kampfpanzer oder Panzerfäuste', pak: 'Infanterie oder Artillerie', strike: 'weiter auseinander aufstellen' },
-  en: { sol: 'MG nests, minigun tanks or a gunship', kol: 'panzerfausts in numbers, anti-tank posts or artillery', mor: 'minigun tanks (fast) or helicopters', dro: 'anti-air', flak: 'anything on the ground', mg: 'artillery (longer range)', mini: 'battle tanks or panzerfausts', pak: 'infantry or artillery', strike: 'spreading your units out' },
+  de: { sol: 'MG-Nester, Minigun-Panzer oder ein Kampfhubschrauber', kol: 'Panzerfäuste (in Masse), Panzerabwehr-Stellungen oder Artillerie', mor: 'Minigun-Panzer (schnell) oder Hubschrauber', dro: 'Stinger oder Minigun-Panzer', mg: 'Artillerie (schießt weiter)', mini: 'Kampfpanzer oder Panzerfäuste', pak: 'Infanterie oder Artillerie', strike: 'weiter auseinander aufstellen' },
+  en: { sol: 'MG nests, minigun tanks or a gunship', kol: 'panzerfausts in numbers, anti-tank posts or artillery', mor: 'minigun tanks (fast) or helicopters', dro: 'Stingers or minigun tanks', mg: 'artillery (longer range)', mini: 'battle tanks or panzerfausts', pak: 'infantry or artillery', strike: 'spreading your units out' },
 };
 const T = {
   de: {

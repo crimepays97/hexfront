@@ -26,9 +26,8 @@ export const UNITS = {
   mor: { c: 400000, hp: 750, d: 120, r: 1750, min: 750, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 250, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
   dro: { fuel: 1.5, c: 600000, hp: 350, d: 20, r: 650, s: 110, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
-  flak: { fuel: 0.6, c: 300000, hp: 360, d: 10, r: 800, s: 80, cd: 0.1, bs: 2109, rad: 9, aa: 1, armor: 1, crew: 2 },
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
-  mini: { fuel: 0.6, c: 400000, hp: 900, d: 15, r: 800, s: 75, cd: 0.2, bs: 2109, spread: 0.07, rad: 12, noAir: 1, armor: 1, crew: 2 },
+  mini: { fuel: 0.6, c: 400000, hp: 900, d: 15, r: 800, s: 75, cd: 0.2, bs: 2109, spread: 0.07, rad: 12, armor: 1, crew: 2 },
   mg: { c: 200000, hp: 600, d: 13, r: 750, s: 0, immobile: 1, cd: 0.2, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
   // Fortified MG nest: only the one every side starts with (it cannot be bought); 50 % more HP and 100 more range than the small nest.
   mgx: { c: 200000, hp: 900, d: 13, r: 900, s: 0, immobile: 1, fixed: 1, cd: 0.2, spread: 0.035, rad: 16, noAir: 1, bld: 1, crew: 2 },
@@ -47,7 +46,7 @@ export const WEAPONS = {
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
   uzi: { c: 5000, make: 1500, d: 4, r: 500, cd: 0.2, bs: 2109, spread: 0.13, s: 75, hp: 60, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
-  gl: { c: 120000, make: 36000, d: 55, r: 750, cd: 3.0, nade: 1, core: 30, blast: 75, edge: 0.6, noAir: 1 },
+  gl: { c: 120000, make: 36000, d: 55, r: 750, cd: 3.0, nade: 1, core: 60, blast: 150, edge: 0.6, noAir: 1 },
   // Javelin: fire-and-forget missile every 20 s, against vehicles and emplacements only; a hit destroys the target.
   jav: { c: 290000, make: 57000, d: 1250, r: 1000, cd: 10, s: 50, hp: 80, jav: 1, noAir: 1, armorOnly: 1 },
   // Shotgun: its carrier runs faster and has less HP; up close one hit kills any soldier.
@@ -57,7 +56,7 @@ export const WEAPONS = {
   snp: { c: 110000, make: 33000, d: 150, r: 1250, cd: 5.5, bs: 3164, spread: 0.004, s: 50, hp: 80, noAir: 1 },
   // Flamethrower: short range, tough carrier. Every 0.1 s `d` damage on the target and `splash` x d on every enemy soldier
   // within `blast` of it. Weak against emplacements (`soft`) and armor (`ap`), cannot reach aircraft.
-  flame: { c: 40000, make: 33000, d: 6, r: 600, cd: 0.1, s: 60, hp: 180, flame: 1, blast: 60, splash: 0.5, noAir: 1 },
+  flame: { c: 40000, make: 33000, d: 5, r: 600, cd: 0.1, s: 60, hp: 180, flame: 1, blast: 60, splash: 0.5, noAir: 1 },
 };
 /** Upgrades that can be ordered for factory weapons; c is added to the production cost of each one. */
 export const MODS = { scope: { c: 5000 }, rapid: { c: 5000 }, ap: { c: 10000 } };
@@ -422,7 +421,7 @@ function fire(b, u, e, dist, ev) {
   } else if (d.nade) {
     const sa = b.rng() * 6.283, sr = Math.sqrt(b.rng()) * (8 + dist * 0.03);
     const x1 = e.x + dcos(sa) * sr, y1 = e.y + dsin(sa) * sr;
-    b.nades.push({ x0: u.x, y0: u.y, x1, y1, t: 0, T: 0.28 + len(x1 - u.x, y1 - u.y) / NADE_SPEED, dm, core: d.core, blast: d.blast, edge: d.edge, team: u.team, src: u.id });
+    b.nades.push({ x0: u.x, y0: u.y, x1, y1, t: 0, T: NADE_RISE + len(x1 - u.x, y1 - u.y) / NADE_SPEED, dm, core: d.core, blast: d.blast, edge: d.edge, team: u.team, src: u.id });
   } else if (d.jav) {
     b.missiles.push({ x: u.x, y: u.y, z: 14, t: 0, tg: e.id, dm, team: u.team, src: u.id });
     ev.push({ k: "javfire", x: u.x, y: u.y });
@@ -439,23 +438,25 @@ function fire(b, u, e, dist, ev) {
     damage(b, e, dm, u.id);
     e.lh = { x: u.x, y: u.y };
     ev.push({ k: "flame", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team, id: u.id, tg: e.id });
-  } else if (u.t === "sol" || u.t === "kol" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "pak" || u.t === "flak") {
+  } else if (u.t === "sol" || u.t === "kol" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "pak") {
     const tk = u.t === "kol";
     const rk = !!d.rocketShot;
     const BS = tk ? 1000 : rk ? 700 : d.bs ?? 1406; // bs: a weapon with its own muzzle velocity
     // every gun fires straight at the unit itself: the bullet follows it (tg) and always hits, no spread, no lead
     const ft = dist / BS;
     const an = datan2(e.y - u.y, e.x - u.x);
-    const aa = u.t === "flak"; // the minigun sits high on the hull and fires up into the air
-    const ml = Math.min(tk ? 40 : aa ? 42 : 10, dist * 0.5);
+    const mt = u.t === "mini", up = mt && !!UNITS[e.t].air; // the MiG tank's minigun sits high on the turret and tips up at aircraft
+    if (mt) u.up = up;
+    const zm = tk ? 11 : up ? 48 : mt ? 37 : 7;
+    const ml = Math.min(tk ? 40 : mt ? 70 : 10, dist * 0.5);
     const mx = u.x + dcos(an) * ml;
     const my = u.y + dsin(an) * ml;
     b.bullets.push({
       x: mx, y: my, px: mx, py: my, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm,
-      l: (d.r * 1.25) / BS, z: tk ? 11 : aa ? 50 : 7, vz: tk ? (6 - 11) / ft + (TANK_G * ft) / 2 : 0,
+      l: (d.r * 1.25) / BS, z: zm, zt: mt ? (up ? STINGER.air : 10) : undefined, vz: tk ? (6 - 11) / ft + (TANK_G * ft) / 2 : 0,
       big: tk, rk, air: !!d.aa, ng: !!d.noAir, tl: (tk ? 22 : rk ? 30 : 12.6) / BS, tg: e.id,
     });
-    ev.push({ k: "muzzle", x: mx, y: my, z: aa ? 50 : 10, big: tk, team: u.team });
+    ev.push({ k: "muzzle", x: mx, y: my, z: mt ? zm : 10, big: tk, team: u.team });
   } else {
     damage(b, e, dm, u.id);
     // blast around the target: everything on the ground, whatever it is
@@ -711,7 +712,8 @@ function moveShells(b, dt, ev) {
   b.shells = b.shells.filter((s) => !s.done);
 }
 
-export const NADE_SPEED = 525;
+export const NADE_SPEED = 787.5;
+const NADE_RISE = 0.19; // seconds on top of the distance: the lob itself
 /** A javelin climbs straight up, then dives onto its target. */
 export const JAV = { climb: 0.9, up: 520, speed: 1200 };
 
@@ -820,11 +822,11 @@ function moveBullets(b, dt, ev) {
           damage(b, o, s.dm, s.src);
           o.lh = { x: o.x - s.vx, y: o.y - s.vy };
           if (s.big) splash(b, s, o.x, o.y, o); // a tank shell still bursts around the target
-          ev.push({ k: "hit", x: o.x, y: o.y, z: s.air ? STINGER.air : 10, big: s.big || s.rk, team: s.team });
+          ev.push({ k: "hit", x: o.x, y: o.y, z: s.zt ?? 10, big: s.big || s.rk, team: s.team });
           continue;
         }
         s.vx = (dx / dd) * sp; s.vy = (dy / dd) * sp;
-        if (s.air) { const dz = (STINGER.air - s.z) * Math.min(1, (sp * dt) / dd); s.z += dz; s.vz = dz / dt; } // climbs to the height of the aircraft
+        if (s.zt !== undefined) { const dz = (s.zt - s.z) * Math.min(1, (sp * dt) / dd); s.z += dz; s.vz = dz / dt; } // from the raised gun to the height of the target
         s.px = s.x; s.py = s.y; s.x += s.vx * dt; s.y += s.vy * dt;
         s.l = Math.max(s.l - dt, dt); // flies until it arrives
         continue;

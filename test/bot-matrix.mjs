@@ -5,7 +5,7 @@ import { runMatches, scoreOf } from "./match-pool.mjs";
 import { arch } from "./bot-pool.mjs";
 
 const [gpp = "6", maxMin = "8"] = process.argv.slice(2);
-const KINDS = ["ak", "uzi", "snp", "gl", "flame", "pzf", "jav", "kol", "mini", "flak", "dro"];
+const KINDS = ["ak", "uzi", "snp", "gl", "flame", "pzf", "jav", "kol", "mini", "dro"];
 const jobs = [], meta = [];
 for (let a = 0; a < KINDS.length; a++) for (let b = a + 1; b < KINDS.length; b++) for (let k = 0; k < +gpp; k++) {
   const swap = k % 2 === 1, A = { tune: arch({ [KINDS[a]]: 1 }) }, B = { tune: arch({ [KINDS[b]]: 1 }) };

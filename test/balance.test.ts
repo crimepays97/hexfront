@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { applyAction, baseDamage, createGame, manpower, MAX_STRUCTURES, stakes, START_HP, startIfFull, type Action, type Game, type Team } from "../src/game/rules";
 import { CLEANUP_SECONDS, createBattle, MAX_SECONDS, outcome, runBattle, stepBattle, type SimInput } from "../public/sim.js";
 
-const one = { sol: 1, kol: 1, mor: 1, dro: 1, flak: 1, mg: 1, mini: 1, pak: 1 };
+const one = { sol: 1, kol: 1, mor: 1, dro: 1, mg: 1, mini: 1, pak: 1 };
 const lv = [one, one];
 const sol = (id: number, team: number, x: number, y: number): SimInput => ({ id, t: "sol", w: "ak", team, x, y });
 
@@ -126,7 +126,7 @@ describe("battle: targeting and weapon bonuses", () => {
       for (let i = 0; i < 600 && hpOf(b, 2) === full; i++) stepBattle(b, []);
       return full - hpOf(b, 2);
     };
-    for (const t of ["pak", "flak", "mg"]) expect(first({ id: 1, t: "kol", team: 0, x: 700, y: 800 }, t, 1100)).toBeCloseTo(300);
+    for (const t of ["pak", "mg"]) expect(first({ id: 1, t: "kol", team: 0, x: 700, y: 800 }, t, 1100)).toBeCloseTo(300);
   });
 });
 
@@ -135,11 +135,11 @@ describe("flamethrower", () => {
     const b = createBattle([[{ id: 1, t: "sol", w: "flame", team: 0, x: 700, y: 800 }], [{ id: 2, t: "sol", w: "ak", team: 1, x: 800, y: 800 }, { id: 3, t: "sol", w: "ak", team: 1, x: 840, y: 800 }]], lv, 1);
     for (let i = 0; i < 120 && b.units[1].hp === b.units[1].mh; i++) stepBattle(b, []);
     expect(b.units[0].mh).toBe(180);
-    expect(b.units[1].mh - b.units[1].hp).toBeCloseTo(6);
-    expect(b.units[2].mh - b.units[2].hp).toBeCloseTo(3);
+    expect(b.units[1].mh - b.units[1].hp).toBeCloseTo(5);
+    expect(b.units[2].mh - b.units[2].hp).toBeCloseTo(2.5);
     const c = createBattle([[{ id: 1, t: "sol", w: "flame", team: 0, x: 700, y: 800 }], [{ id: 2, t: "kol", team: 1, x: 800, y: 800 }]], lv, 1);
     (c.units[1] as unknown as { cd: number }).cd = 60; // a tank shell would kill him outright
     for (let i = 0; i < 120 && c.units[1].hp === c.units[1].mh; i++) stepBattle(c, []);
-    expect(c.units[1].mh - c.units[1].hp).toBeCloseTo(6);
+    expect(c.units[1].mh - c.units[1].hp).toBeCloseTo(5);
   });
 });

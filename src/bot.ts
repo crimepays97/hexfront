@@ -55,7 +55,7 @@ export const SPEND_MAX = 0.9;
 /** More actions than this in one round means something is wrong. */
 const MAX_STEPS = 300;
 
-const VEHICLES: Kind[] = ["kol", "mor", "dro", "flak", "mini", "mg", "pak"];
+const VEHICLES: Kind[] = ["kol", "mor", "dro", "mini", "mg", "pak"];
 
 function pickWeapon(rng: Rng): string {
   const r = rng();

@@ -8,7 +8,7 @@ import type { Command, SimInput, Strike, Survivor } from "../../public/sim.js";
 
 export { H, W };
 
-export const KINDS = ["sol", "kol", "mor", "dro", "flak", "mg", "mini", "pak"] as const;
+export const KINDS = ["sol", "kol", "mor", "dro", "mg", "mini", "pak"] as const;
 export type Kind = (typeof KINDS)[number];
 /** A weapon with its upgrades, see parseKit in sim.js. */
 export type Weapon = string;
@@ -255,7 +255,7 @@ export class RuleError extends Error {
   }
 }
 
-const baseLevels = (): Levels => ({ sol: 1, kol: 1, mor: 1, dro: 1, flak: 1, mg: 1, mini: 1, pak: 1 });
+const baseLevels = (): Levels => ({ sol: 1, kol: 1, mor: 1, dro: 1, mg: 1, mini: 1, pak: 1 });
 
 export function createGame(): Game {
   return {

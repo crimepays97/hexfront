@@ -20,17 +20,17 @@ export const TRAIN_POOL = {
 /** Opponents the training never sees: it checks that the result is not just fitted to the pool. */
 export const HELD_OUT = {
   mixedEco: { tune: arch({ ak: 3, uzi: 2, gl: 1, flame: 1 }, { hire: 2, workers: 16, payback: 220, counter: 0.5 }) },
-  armored: { tune: arch({ kol: 2, mini: 2, ak: 2, flak: 1 }, { hire: 1, workers: 8, payback: 120 }) },
+  armored: { tune: arch({ kol: 2, mini: 2, ak: 2, pzf: 1 }, { hire: 1, workers: 8, payback: 120 }) },
   airAndAA: { tune: arch({ dro: 2, pzf: 2, ak: 3 }, { hire: 1, workers: 8, payback: 120 }) },
   forter: { tune: arch({ ak: 4, uzi: 2 }, { hire: 1, workers: 10, payback: 160, forts: 5, counter: 0.5 }) },
 };
 
 /** Knobs the training changes. [name, low, high, integer?]. Card weights come first. */
 export const GENES = [
-  ["ak", 0, 12], ["uzi", 0, 12], ["snp", 0, 12], ["gl", 0, 8], ["flame", 0, 8], ["pzf", 0, 8], ["jav", 0, 8], ["kol", 0, 8], ["mini", 0, 8], ["flak", 0, 8], ["dro", 0, 8],
+  ["ak", 0, 12], ["uzi", 0, 12], ["snp", 0, 12], ["gl", 0, 8], ["flame", 0, 8], ["pzf", 0, 8], ["jav", 0, 8], ["kol", 0, 8], ["mini", 0, 8], ["dro", 0, 8],
   ["counter", 0, 2.5], ["hire", 0, 6, true], ["hireShare", 0.1, 1], ["workers", 0, 50, true], ["payback", 30, 500], ["spend", 0.3, 1], ["danger", 500, 3500], ["forts", 0, 5, true], ["strikeF", 0.5, 4],
 ];
-const CARDS = new Set(["ak", "uzi", "snp", "gl", "flame", "pzf", "jav", "kol", "mini", "flak", "dro"]);
+const CARDS = new Set(["ak", "uzi", "snp", "gl", "flame", "pzf", "jav", "kol", "mini", "dro"]);
 
 /** Genome (each gene scaled to 0..1) -> bot tune. */
 export function decode(z) {

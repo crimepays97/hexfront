@@ -122,7 +122,7 @@ describe("rules", () => {
 
   it("lets a tank shell hit a tank with its plain damage", () => {
     const tank = (id: number, team: number) => ({ id, t: "kol", team, x: team ? 1000 : 600, y: 400, crew: [] });
-    const lv = { sol: 1, kol: 1, mor: 1, dro: 1, flak: 1, mg: 1, mini: 1 };
+    const lv = { sol: 1, kol: 1, mor: 1, dro: 1, mg: 1, mini: 1 };
     const b = createBattle([[tank(1, 0)], [tank(2, 1)]], [lv, lv], 1);
     for (let i = 0; i < 90; i++) stepBattle(b, []);
     expect(b.units[0].mh - b.units[0].hp).toBe(300);
@@ -455,7 +455,7 @@ describe("sim", () => {
   });
 
   it("has the new helicopter and anti-air values", () => {
-    expect([UNITS.dro.c, UNITS.dro.hp, UNITS.flak.r, UNITS.mg.c, UNITS.mg.r]).toEqual([600_000, 350, 800, 200_000, 750]);
+    expect([UNITS.dro.c, UNITS.dro.hp, UNITS.mg.c, UNITS.mg.r]).toEqual([600_000, 350, 200_000, 750]);
   });
 
   it("makes shotgun carriers fast and fragile", () => {

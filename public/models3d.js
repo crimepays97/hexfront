@@ -165,25 +165,6 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     Object.assign(dyn, { tg, bg, ec, es });
   } else if (k === 'dro') {
     Object.assign(dyn, buildApache({ g, mat: (col) => mat(col, ghost), S, sh }));
-  } else { // flak (Mobile AA): a light tracked carrier with a six-barrel minigun raised into the air
-    box(0, -(r - 3), 2 * r + 8, 5, 0, 4.5, TK); box(0, r - 3, 2 * r + 8, 5, 0, 4.5, TK); box(0, 0, 2 * r + 5, 2 * r - 8, 2, 4.5, D);
-    box(r - 1, 0, 5, 2 * r - 7, 6, 2, T); box(-r * 0.75, 0, 6, 2 * r - 6, 6.5, 3, T); // sloped nose and rear deck
-    box(-1, 0, r * 1.1, r * 1.15, 6.5, 3.5, T); // turret ring and mount
-    for (const s of [-1, 1]) box(0, s * 3.6, 6, 1.6, 10, 6, D); // cheeks of the cradle
-    box(-4, -5.6, 7, 3.6, 10, 5, G); // ammunition drum
-    const gun = new THREE.Group(); // pitched up; the barrel cluster inside spins
-    gun.position.set(0, 14 * S, 0); gun.rotation.z = 0.45;
-    g.add(gun);
-    const kg = kit(gun, ghost, false, C);
-    kg.box(-2, 0, 8, 5.4, -2.7, 5.4, G); // gun housing
-    const spin = new THREE.Group();
-    gun.add(spin);
-    const ks = kit(spin, ghost, false, C);
-    for (let i = 0; i < 6; i++) { const an = (i * Math.PI) / 3; ks.box(10.5, Math.cos(an) * 1.8, 17, 0.9, Math.sin(an) * 1.8 - 0.45, 0.9, M); }
-    for (const x of [6, 17]) ks.box(x, 0, 1.2, 5, -2.5, 5, '#3a3d40'); // the clamps that hold the barrels
-    box(-r * 0.75, r * 0.45, 2, 2, 9.5, 5, G);
-    dyn.radar = box(-r * 0.75, r * 0.45, 1.6, r * 0.8, 14.5, 3, '#8a8f90');
-    dyn.spin = spin;
   }
   return { group: g, dyn };
 }
@@ -216,7 +197,7 @@ export function poseUnit(m, u, t) {
   // Vehicles move calmly and physically: the body dips when it brakes and rises when it speeds up (acc), leans out of a turn (yr), and
   // rolls over the ground very slightly. Rotations are SET every frame (never added up).
   const yr = m.yr || 0, acc = m.acc || 0, clamp = (v, lim) => Math.max(-lim, Math.min(lim, v));
-  if (u.t === 'kol' || u.t === 'mini' || u.t === 'flak') {
+  if (u.t === 'kol' || u.t === 'mini') {
     const vg = [[0.006, 0.06], [0.004, 0.085], [0.008, 0.045], [0.005, 0.07], [0.007, 0.055]][(m.gv || 0) % 5]; // five ways to roll over the ground
     gp.rotation.z = clamp(acc * 0.0005, 0.045) + mk * vg[0] * Math.sin(dist * vg[1]); // nose up when speeding up, down when braking; a slow swell over the ground
     gp.rotation.x = clamp(yr * 0.04, 0.04); // leans out of a turn
@@ -226,12 +207,16 @@ export function poseUnit(m, u, t) {
     gp.rotation.x = clamp(yr * 0.22, 0.3);
     gp.position.y += Math.sin(t / (950 + 80 * ((m.gv || 0) % 5)) + (m.gv || 0)) * 0.35 * S * sc;
   }
-  // every other unit rocks back a little on each shot: tanks and launchers hard, machine guns and the flak only a twitch
-  const kv = d.legs ? 0 : { kol: 1, mini: 0.45, flak: 0.35, dro: 0.4, mg: 0.2, mgx: 0.2, pak: 0.7, mor: 0.5 }[u.t] || 0;
+  // every other unit rocks back a little on each shot: tanks and launchers hard, machine guns only a twitch
+  const kv = d.legs ? 0 : { kol: 1, mini: 0.45, dro: 0.4, mg: 0.2, mgx: 0.2, pak: 0.7, mor: 0.5 }[u.t] || 0;
   if (kv && u.rc) { gp.rotation.z += 0.03 * kv * u.rc; gp.translateX(-1.4 * kv * u.rc * S * sc); }
   if (d.rg) d.rg.rotation.y = -t / 35;
   if (d.tr) d.tr.rotation.z = t / 25;
-  if (d.spin && (u.rc || 0) > 0.02) d.spin.rotation.x = t / 30; // the barrels turn while it fires
+  if (u.t === 'mini' && d.gun) { // the minigun: barrels turn while it fires; raised for an aircraft, level for ground targets
+    if ((u.rc || 0) > 0.02) d.spin.rotation.x = t / 30;
+    const want = u.up && u.cd > 0 ? 0.45 : 0;
+    d.gun.rotation.z += (want - d.gun.rotation.z) * 0.15;
+  }
   if (d.radar) d.radar.rotation.y = -t / 400;
 }
 
