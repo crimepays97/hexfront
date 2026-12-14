@@ -6,9 +6,11 @@ import { esc, num } from './hotbar.js';
 
 const T = {
   de: { title: 'Gebäude', lab: 'Forschungs\u00adzentrum', sat: 'Satelliten\u00adstation', worker: 'Arbeiter', hire: (n) => `Einstellen: +${n} $/s`, full: 'Höchstzahl erreicht', oil: 'Ölbohrturm', chip: 'Chipfabrik', level: (n) => `Stufe ${n}`, need: 'zu teuer', off: 'nicht im Kampf', build: 'Im Hof bauen', open: 'Öffnen',
-    out: (n) => `Förderung ${n} Öl/s`, use: (n) => `Verbrauch ${n} Öl/s`, up: (n) => `Ausbau auf Stufe ${n}`, max: 'Voll ausgebaut', sell: (n) => `${n} Öl verkaufen`, all: 'Alles verkaufen', close: 'Schließen', later: 'Die Funktion folgt.' },
+    out: (n) => `Förderung ${n} Öl/s`, use: (n) => `Verbrauch ${n} Öl/s`, up: (n) => `Ausbau auf Stufe ${n}`, max: 'Voll ausgebaut', sell: (n) => `${n} Öl verkaufen`, all: 'Alles verkaufen', close: 'Schließen', later: 'Die Funktion folgt.',
+    gnss: 'GNSS-Satellitenlizenz', gnssWhat: 'Hebt den Kriegsnebel über der gegnerischen Hälfte auf, solange sie läuft.', gnssBuy: (n) => `Lizenz kaufen · ${n} $/s`, gnssStop: 'Lizenz kündigen', gnssOn: 'Aktiv: Die gegnerische Hälfte ist aufgeklärt.' },
   en: { title: 'Buildings', lab: 'Research center', sat: 'Satellite station', worker: 'Worker', hire: (n) => `Hire: +${n} $/s`, full: 'limit reached', oil: 'Oil tower', chip: 'Chip factory', level: (n) => `Level ${n}`, need: 'too expensive', off: 'not in battle', build: 'Build in the yard', open: 'Open',
-    out: (n) => `Output ${n} oil/s`, use: (n) => `Demand ${n} oil/s`, up: (n) => `Upgrade to level ${n}`, max: 'Fully upgraded', sell: (n) => `Sell ${n} oil`, all: 'Sell all', close: 'Close', later: 'What it does comes later.' },
+    out: (n) => `Output ${n} oil/s`, use: (n) => `Demand ${n} oil/s`, up: (n) => `Upgrade to level ${n}`, max: 'Fully upgraded', sell: (n) => `Sell ${n} oil`, all: 'Sell all', close: 'Close', later: 'What it does comes later.',
+    gnss: 'GNSS satellite licence', gnssWhat: 'Lifts the fog of war over the enemy half while it runs.', gnssBuy: (n) => `Buy licence · ${n} $/s`, gnssStop: 'Cancel licence', gnssOn: 'Active: the enemy half is revealed.' },
 };
 export const yardText = (lang) => (lang === 'de' ? T.de : T.en);
 const dec = (v, lang) => (Math.round(v * 10) / 10).toLocaleString(lang === 'de' ? 'de' : 'en');
@@ -32,7 +34,7 @@ export function yardCards(ctx) {
   const t = yardText(ctx.lang);
   return BUILDINGS.map((key) => {
     const has = built(ctx, key), off = !ctx.live || (!has && ctx.money < price(key));
-    const under = has ? (key === 'oil' ? t.level(ctx.oilLv) : '✓') : num(price(key), ctx.lang);
+    const under = has ? (key === 'oil' ? t.level(ctx.oilLv) : key === 'sat' && ctx.gnss ? 'GNSS' : '✓') : num(price(key), ctx.lang);
     const why = !ctx.live ? t.off : has ? t.open : ctx.money < price(key) ? t.need : t.build;
     return `<button type="button" class="hb-card${off ? ' hb-off' : ''}${has ? ' hb-on' : ''}" data-build="${key}" aria-disabled="${off}" aria-label="${esc(`${t[key]} · ${under} · ${why}`)}">` +
       `<span class="hb-img">${icon(ICONS[key], { size: 26 })}</span><span class="hb-name">${esc(t[key])}</span><span class="hb-price">${under}</span></button>`;
@@ -54,6 +56,8 @@ const button = (act, label, off) => `<button type="button" data-act="${act}"${of
 export function yardWindow(ctx, key) {
   const t = yardText(ctx.lang);
   const head = `<div class="yw-head"><b>${esc(t[key])}${key === 'oil' ? ` · ${esc(t.level(ctx.oilLv))}` : ''}</b>${button('close', '×', false)}</div>`;
+  if (key === 'sat') return `${head}<p><b>${esc(t.gnss)}</b></p><p>${esc(ctx.gnss ? t.gnssOn : t.gnssWhat)}</p>` +
+    (ctx.gnss ? button('gnssOff', t.gnssStop, false) : button('gnssOn', t.gnssBuy(num(RT.gnssCost, ctx.lang)), ctx.money < RT.gnssCost));
   if (key !== 'oil') return `${head}<p>${esc(t.later)}</p>`;
   const next = RT.oilCost[ctx.oilLv], have = Math.floor(ctx.oil);
   return `${head}<p>${esc(t.out(dec(RT.oilRate[ctx.oilLv], ctx.lang)))} · ${esc(t.use(dec(ctx.demand, ctx.lang)))}</p>` +
@@ -66,6 +70,7 @@ export function yardWindowClick(ctx, act) {
   if (act === 'close') return { type: 'close' };
   if (!ctx.live) return null;
   if (act === 'upgrade') return { type: 'upgrade' };
+  if (act === 'gnssOn' || act === 'gnssOff') return { type: 'gnss', on: act === 'gnssOn' };
   if (act === 'sell') return { type: 'sell', n: RT.sellLot };
   if (act === 'sellAll') return Math.floor(ctx.oil) >= 1 ? { type: 'sell', n: Math.floor(ctx.oil) } : null;
   return null;

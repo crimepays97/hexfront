@@ -33,7 +33,7 @@ try {
   step("zwei Spieler, Match laeuft in beiden Browsern (kein Runden- oder Aufstellungs-Bildschirm)");
 
   // the bars are there and the card counter follows the click
-  for (const p of [a, b]) await until(p, () => document.querySelectorAll("#hotbar .hb-card").length === 11 && document.querySelectorAll("#fortbar .hb-card").length === 4 && document.querySelectorAll("#yardbar .hb-card").length === 5);
+  for (const p of [a, b]) await until(p, () => document.querySelectorAll("#hotbar .hb-card").length === 11 && document.querySelectorAll("#fortbar .hb-card").length === 3 && document.querySelectorAll("#tacbar .hb-card").length === 1 && document.querySelectorAll("#yardbar .hb-card").length === 5);
   await a.click('#hotbar [data-card="ak"]');
   await a.click('#hotbar [data-card="ak"]');
   await a.click('#hotbar [data-card="pzf"]');
@@ -82,13 +82,13 @@ try {
   const sp = await a.evaluate(() => window.hexfront.screen(300, 350));
   await a.mouse.move(sp[0], sp[1]);
   await a.mouse.click(sp[0], sp[1]);
-  await until(a, () => window.hexfront.session.b.units.filter((u) => u.t === "mg" && u.team === 0).length === 2);
-  await until(b, () => window.hexfront.session.b.units.filter((u) => u.t === "mg" && u.team === 0).length === 2);
+  await until(a, () => window.hexfront.session.b.units.filter((u) => u.t === "mg" && u.team === 0).length === 1);
+  await until(b, () => window.hexfront.session.b.units.filter((u) => u.t === "mg" && u.team === 0).length === 1);
   assert.equal(await a.evaluate(() => window.hexfront.fortKey), null);
   step("MG-Nest per Karte und Klick hinter die eigene Front gesetzt, in beiden Browsern da");
 
   // one unit of A is put onto the enemy ground: the browser that sees it reports the win, the server takes the first report
-  await a.evaluate(() => { const m = window.hexfront.session.b; const u = m.units.find((x) => x.team === 0 && x.t === "sol"); u.x = 8640 - 100; });
+  await a.evaluate(() => { const m = window.hexfront.session.b; const u = m.units.find((x) => x.team === 0 && x.t === "sol" && !x.dead); u.x = 8640 - 100; });
   await until(a, () => window.hexfront.state.ph === "over", null, 20_000);
   await until(b, () => window.hexfront.state.ph === "over", null, 20_000);
   step("Einheit auf dem Gegnergelaende beendet das Spiel in beiden Browsern");

@@ -8,8 +8,25 @@ import { collector, pivotGroup } from './model-tank.js';
 const BLACK = '#17191a', DARK = '#2a2e30', STEEL = '#4a5257', OLIVE = '#4a5238', TAN = '#8a7a58', SKIN = '#c9a07e', GLASS = '#1d3a46', ORANGE = '#ff9b3d', RED = '#d32f2f';
 const HAND_R = [3.6, 2.4, 6.7], HAND_L = [8, 0.6, 6.7]; // where the hands hold a normal rifle (x, y, z)
 
-/** Torso, backpack, head: everything above the hip (drawn in one group that is turned and leant). u = uniform, v = vest, h = helmet. */
-function torso(c, u, v, h) {
+/** Torso, backpack, head: everything above the hip (drawn in one group that is turned and leant). u = uniform, v = vest, h = helmet.
+ *  gang: the gangster - jacket instead of plate carrier and backpack, bare head with short hair and a cloth over mouth and nose. */
+function torso(c, u, v, h, gang) {
+  if (gang) {
+    c.box(0, 0, 3.4, 5.6, 5.6, 0.9, BLACK); // belt
+    c.box(0, 0, 3.6, 5.8, 5.6, 3.8, u); // torso
+    for (const s of [-1, 1]) c.box(0.3, s * 1.8, 3.9, 2.4, 5.2, 4.1, v); // open jacket, two halves
+    c.box(-0.4, 0, 2.6, 6.6, 9.3, 0.9, v); // jacket collar
+    c.box(-1.7, 0, 1.4, 4, 8.8, 1.4, v); // hood bunched up at the neck
+    c.box(0.3, 0, 1.6, 1.8, 10.2, 0.8, SKIN); // neck
+    c.box(0.8, 0.5, 3, 2.9, 10.8, 2.7, SKIN); // head
+    c.box(0.6, 0.5, 3.2, 3.05, 13.35, 0.45, BLACK); // short hair on top
+    c.box(-0.75, 0.5, 0.45, 3.05, 11.6, 1.9, BLACK); // and at the back
+    c.box(2.35, 0.5, 0.3, 2.6, 12.0, 0.45, BLACK); // dark sunglasses
+    c.box(0.85, 0.5, 3.25, 3.15, 10.55, 1.2, RED); // the cloth over mouth and nose, tied round the head
+    c.box(2.5, 0.5, 0.35, 2.3, 9.8, 0.85, RED); // its tip hanging under the chin
+    c.box(-1.05, 0.5, 0.5, 0.9, 10.3, 1.0, RED); // the knot at the back
+    return;
+  }
   c.box(0, 0, 3.4, 5.6, 5.6, 0.9, BLACK); // belt
   for (const s of [-1, 1]) c.box(2, s * 2.2, 1.3, 1.5, 5.4, 1.8, DARK); // belt pouches
   c.box(-2, 0, 1, 2.6, 4.9, 1.6, DARK); // rear pouch
@@ -51,23 +68,39 @@ function legRig(g, mat, S, u) {
 }
 
 const STANCE = { '-1': { hip: 0.45, knee: -0.24 }, '1': { hip: 0.16, knee: -0.7 } }; // joint angles at rest (hip forward +, knee bends back -)
+/** Five slightly different gaits, handed out in turn at the spawn (unit id mod 5): cadence, stride, knee lift, step bob, sway, lean, arm swing. */
+export const GAITS = [
+  { cad: 1.0, amp: 1.0, knee: 1.0, bob: 1.0, sway: 1.0, lean: 0, arm: 1.0 }, // even
+  { cad: 1.12, amp: 0.86, knee: 0.85, bob: 0.8, sway: 0.7, lean: 0.03, arm: 0.8 }, // short quick steps, a little forward
+  { cad: 0.88, amp: 1.16, knee: 1.1, bob: 1.25, sway: 1.1, lean: -0.02, arm: 1.2 }, // long loping strides
+  { cad: 0.96, amp: 0.95, knee: 1.25, bob: 0.9, sway: 1.45, lean: 0.01, arm: 1.05 }, // rolling, swaying from foot to foot
+  { cad: 1.05, amp: 1.05, knee: 0.9, bob: 1.35, sway: 0.85, lean: 0.05, arm: 0.9 }, // springy, leaning into it
+];
 const CYCLE = 0.22; // gait phase (radians) per field unit walked: the feet keep up with the ground
 
 /** Poses a soldier from how fast and how far he has moved (mv = speed in field units/s, dist = walked distance), rc = weapon recoil. */
-export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0) { // s1, s2: this soldier's own random values (0..1): his step phase, cadence and stride differ from the others
-  const k = Math.min(1, mv / 14), ph = dist * CYCLE * (0.88 + 0.24 * s2) + s1 * 6.283, amp = 0.62 * (0.85 + 0.3 * s1); // k: 0 = standing, 1 = walking or running
+export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv = 0) { const G = GAITS[gv % 5] || GAITS[0]; // s1, s2: this soldier's own random values (0..1): his step phase, cadence and stride differ from the others
+  const g = d.gang, k = Math.min(1, mv / 14), ph = dist * CYCLE * G.cad * (g ? 0.8 : 0.88 + 0.24 * s2) + s1 * 6.283, amp = (g ? 0.52 : 0.62) * (0.85 + 0.3 * s1) * G.amp; // k: 0 = standing, 1 = walking or running
+  // aim: eased towards 1 while the unit has a target (or just fired): rifles go to the shoulder, the gangster's arm comes up from the hip
+  const dt = d.lt ? Math.min(0.1, (t - d.lt) / 1000) : 0; d.lt = t;
+  d.aimK = (d.aimK || 0) + ((aim ? 1 : 0) - (d.aimK || 0)) * Math.min(1, dt * 7);
+  const kick = rc * (d.kick || 0); // recoil of the last shot: the shoulders and the head go back a little, the weapon kicks
+  if (d.ag) d.ag.rotation.z = -d.low * (1 - d.aimK) + (g ? 0.14 * kick + 0.42 * G.arm * Math.sin(ph) * k * (1 - d.aimK) : 0); // carried muzzle down, raised when aiming; the gangster's gun arm swings while walking and jumps up with a shot
+  if (d.la) d.la.rotation.z = -0.5 * G.arm * Math.sin(ph) * k; // his free arm swings against the left leg
   for (const l of d.legs) {
     const st = STANCE[l.side], p = ph + (l.side < 0 ? 0 : Math.PI);
     const hip = st.hip + (amp * Math.sin(p) - st.hip) * k;
-    const knee = st.knee + (-(0.2 + 0.95 * Math.max(0, Math.cos(p))) - st.knee) * k; // the knee folds while the leg swings forward
+    const knee = st.knee + (-(0.2 + 0.95 * G.knee * Math.max(0, Math.cos(p))) - st.knee) * k; // the knee folds while the leg swings forward
     l.hip.rotation.z = hip; l.knee.rotation.z = knee; l.foot.rotation.z = -(hip + knee); // the boot stays flat
   }
-  d.up.position.y = (k * 0.5 * Math.abs(Math.sin(ph)) + (1 - k) * 0.1 * Math.sin(t / 430 + s1 * 6)) * d.S; // step bob, breathing at rest
-  d.up.position.z = 0.9 * Math.sin(ph) * k * d.S; // the body sways from one foot to the other
-  d.up.rotation.x = 0.07 * Math.sin(ph + 0.6) * k; // and rolls with it
-  d.up.rotation.z = -0.08 * k; // leans into the run
-  d.up.rotation.y = 0.1 * Math.sin(ph) * k; // shoulders swing against the hips
-  if (d.wg) d.wg.position.x = d.wg0 - rc * 1.2 * d.S; // the weapon kicks back
+  // the gangster walks calmly and upright, leaning back a little, his shoulders turning a bit more than a soldier's
+  d.up.position.x = -0.5 * kick * d.S;
+  d.up.position.y = (k * (g ? 0.3 : 0.5) * G.bob * Math.abs(Math.sin(ph)) + (1 - k) * 0.1 * Math.sin(t / 430 + s1 * 6)) * d.S; // step bob, breathing at rest
+  d.up.position.z = (g ? 0.6 : 0.9) * G.sway * Math.sin(ph) * k * d.S; // the body sways from one foot to the other
+  d.up.rotation.x = (g ? 0.05 : 0.07) * Math.sin(ph + 0.6) * k; // and rolls with it
+  d.up.rotation.z = ((g ? 0.04 : -0.08) - G.lean) * k + 0.07 * kick; // leans into the run (the gangster leans back); a shot pushes the upper body back
+  d.up.rotation.y = (g ? 0.14 : 0.1) * Math.sin(ph) * k; // shoulders swing against the hips
+  if (d.wg) d.wg.position.x = d.wg0 - kick * 1.2 * d.S; // the weapon kicks back
 }
 
 /** Two-bone arm: shoulder s to hand h, the elbow bends towards hint. Returns the hand (pulled in when out of reach). */
@@ -208,19 +241,25 @@ const POSE = {
   jav: { shift: [-2.4, 0.2, 2.0], R: [2.2, 2.4, 5.4], L: [7.6, 2.4, 6.3] },
   sg: { shift: [1.2, 0.8, 2], R: [3.2, 1.3, 5.2], L: [11, 1.3, 5.7] },
 };
+// the gangster fires the SMG one-handed with the arm stretched straight out at shoulder height, the gun tilted on its side;
+// carrying, the same arm hangs down and swings (LOWER.uzi)
+const GANG = { shift: [0, 0, 0], R: [8.2, 3.3, 8.4] };
+// how far the weapon is lowered (radians, muzzle down) while there is nothing to shoot at; launchers and the flamethrower stay as they are
+const LOWER = { ak: 0.55, snp: 0.6, gl: 0.45, sg: 0.5, uzi: 1.25 };
+const KICK = { ak: 0.8, snp: 1.5, uzi: 0.5, gl: 1, pzf: 1.2, jav: 1.2, flame: 0, sg: 1.3 }; // how hard each weapon kicks
 const RISE = 1.8; // the upper body sits this much higher than its pivot (longer legs)
 const HIP = [0, 0, 5.2], YAW = -0.45, LEAN = -0.07; // the upper body turns about 26 degrees (left shoulder forward) and leans into the weapon
 
 /** Builds one soldier into group g. weapon = key of WEAPONS ('' = no weapon in the hands: arms hang relaxed). */
-export function buildSoldier({ g, mat, S, sh, armed, weapon }) {
+export function buildSoldier({ g, mat, S, sh, armed, weapon, grip }) { // grip: [right hand, left hand] to hold something that is not his own weapon
   const key = weapon ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
-  const gun = armed && key ? GUNS[key] : null, P = gun ? POSE[key] : null;
+  const gang = key === 'uzi', gun = armed && key ? GUNS[key] : null, P = gun ? (gang ? GANG : POSE[key]) : null;
   const rest = collector(S); // arms, in field coordinates
   const legs = legRig(g, mat, S, sh.T);
   const up = new THREE.Group(); g.add(up); // everything above the legs moves together (step bob, sway)
   // upper body: built around the hip, so one group can turn and lean it
   const tc = collector(S);
-  torso(tc, sh.T, sh.C, sh.D);
+  torso(tc, sh.T, sh.C, sh.D, gang);
   if (key === 'flame' && gun) flameTanks(tc);
   const outer = new THREE.Group(), inner = new THREE.Group();
   outer.position.set(HIP[0] * S, (HIP[2] + RISE) * S, HIP[1] * S);
@@ -230,19 +269,35 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon }) {
   outer.add(inner); up.add(outer); outer.updateMatrix();
   const tw = (p) => { const v = new THREE.Vector3((p[0] - HIP[0]) * S, (p[2] - HIP[2]) * S, (p[1] - HIP[1]) * S).applyMatrix4(outer.matrix); return [v.x / S, v.z / S, v.y / S]; };
   const shoR = tw([0, 3, 8.7]), shoL = tw([0, -3, 8.7]);
-  let wg = null, wg0 = 0;
+  let wg = null, wg0 = 0, ag = null, low = 0, la = null;
   if (P) {
     const at = (p) => [p[0] + P.shift[0], p[1] + P.shift[1], p[2] + P.shift[2] + RISE];
-    arm(rest, shoR, at(P.R), [-0.4, 0.7, -1], sh.T);
-    arm(rest, shoL, at(P.L), [-0.2, -0.8, -1], sh.T);
+    // arms and weapon in one group hinged at the shoulders (the gangster: at his right shoulder), lowered while carrying, raised to aim
+    const piv = gang ? shoR : shoR.map((v, i) => (v + shoL[i]) / 2);
+    const A = pivotGroup(up, piv, piv, S), ac = collector(S);
+    ag = A.G; low = LOWER[key] || 0;
+    if (gang) {
+      arm(ac, shoR, at(P.R), [-0.6, 0.7, -0.5], sh.T);
+      const LA = pivotGroup(up, shoL, shoL, S), lc = collector(S); // the free arm hangs on its own hinge and swings while walking
+      arm(lc, shoL, [0.9, -3.9, 5.2 + RISE], [-1, -0.4, -0.3], sh.T);
+      lc.flush(LA.I, mat); la = LA.G;
+    } else {
+      arm(ac, shoR, at(P.R), [-0.4, 0.7, -1], sh.T);
+      arm(ac, shoL, at(P.L), [-0.2, -0.8, -1], sh.T);
+    }
+    ac.flush(A.I, mat);
     const wc = collector(S); gun(wc);
-    wg = new THREE.Group(); wg.position.set(P.shift[0] * S, (P.shift[2] + RISE) * S, P.shift[1] * S);
-    wc.flush(wg, mat); up.add(wg); wg0 = wg.position.x;
+    const W = pivotGroup(A.I, P.R, at(P.R), S); // hinged at the grip
+    wc.flush(W.I, mat); wg = W.G; wg0 = wg.position.x;
+    if (gang) wg.rotation.x = -1.0; // turned on its side
     if (key === 'flame') rest.limb(tw([-3.4, 2, 9.7]), at([3.2, 1.8, 6.6]), 0.7, BLACK); // hose from the tanks to the gun
+  } else if (grip) { // hands on a grip outside the model (the gun of an emplacement)
+    arm(rest, shoR, grip[0], [-0.4, 0.7, -1], sh.T);
+    arm(rest, shoL, grip[1], [-0.2, -0.8, -1], sh.T);
   } else { // relaxed: hands hang beside the hips
     arm(rest, shoR, [0.6, 3.9, 5.2 + RISE], [-1, 0.4, -0.3], sh.T);
     arm(rest, shoL, [0.9, -3.9, 5.2 + RISE], [-1, -0.4, -0.3], sh.T);
   }
   rest.flush(up, mat);
-  return { legs, up, wg, wg0, S };
+  return { legs, up, wg, wg0, S, ag, low, la, gang, kick: gun ? KICK[key] ?? 1 : 0 };
 }

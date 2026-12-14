@@ -1,6 +1,6 @@
 // Client side of the real-time match: builds the match from the server's state (seed, start time, log), keeps the server clock,
 // and advances the same deterministic simulation (rt.js) the other browser runs. No network code here (game.js owns the socket).
-import { createRt, rtAdvance } from "./rt.js";
+import { clockTick, createRt, rtAdvance } from "./rt.js";
 
 /** The client plays this many ticks behind the server clock, so an action stamped by the server never arrives for a tick already played. */
 export const DELAY_TICKS = 6;
@@ -10,19 +10,22 @@ export const MAX_STEPS = 240;
 export function createSession(now = () => Date.now()) {
   const s = {
     b: null, seed: null, startAt: 0, off: 0, ph: "lobby", seat: null, names: [null, null], bots: [false, false], botLv: [null, null], online: [false, false],
-    winner: null, endTick: 0, resyncs: 0,
+    winner: null, endTick: 0, resyncs: 0, pausedAt: 0, pauseMax: 0, speed: 1, speedAt: 0, speedTick: 0, votes: [1, 1],
     /** Takes a `state` message of the server. */
     setState(st) {
       s.ph = st.ph; s.seat = st.seat; s.names = st.names; s.bots = st.bots; s.botLv = st.botLv || [null, null]; s.online = st.online; s.winner = st.winner; s.endTick = st.endTick;
       s.off = st.now - now();
+      s.pausedAt = st.pausedAt || 0; s.pauseMax = st.pauseMax || 0;
+      s.speed = st.speed || 1; s.speedAt = st.speedAt || 0; s.speedTick = st.speedTick || 0; s.votes = st.votes || [1, 1];
       if (st.ph === "lobby") { s.b = null; s.seed = null; return; }
-      if (!s.b || s.seed !== st.seed || s.startAt !== st.startAt) {
+      if (!s.b || s.seed !== st.seed) {
         s.seed = st.seed; s.startAt = st.startAt;
         s.b = createRt(st.seed);
         s.b.log = st.log.map((e) => ({ ...e }));
       } else if (st.log.length > s.b.log.length) {
         for (const e of st.log.slice(s.b.log.length)) s.push(e);
       }
+      s.startAt = st.startAt; // a pause moves the start on
     },
     /** Takes an `act` message: one more logged action. If its tick was already played here, the match is rebuilt from the full log. */
     push(entry) {
@@ -39,7 +42,10 @@ export function createSession(now = () => Date.now()) {
       rtAdvance(s.b, tick);
     },
     /** The tick the match should be at now (negative during the countdown). */
-    target() { return Math.floor(((now() + s.off - s.startAt) / 1000) * 60) - DELAY_TICKS; },
+    /** The tick the match should be at now; it stands still while the match is paused. */
+    target() { return Math.floor(clockTick(s, s.pausedAt || now() + s.off)) - DELAY_TICKS; },
+    /** Seconds the pause still lasts (null: no pause, Infinity: until resumed). */
+    pauseLeft() { return !s.pausedAt ? null : s.pauseMax ? Math.max(0, (s.pausedAt + s.pauseMax - (now() + s.off)) / 1000) : Infinity; },
     /** Seconds until tick 0, or null when it has begun. */
     countdown() { const c = (s.startAt - (now() + s.off)) / 1000; return s.b && c > 0 ? c : null; },
     /** Runs the match to the target tick; returns the events of the steps (spawns, shots, deaths, win). */

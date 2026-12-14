@@ -19,6 +19,42 @@ export function cardStats(key) {
   return { dmg: u.d, hp: u.hp, cd: u.cd, range: u.r, min: u.min, speed: u.s, sight: u.s ? u.r * SIGHT : undefined, hits: u.aa ? 'air' : u.noAir ? 'ground' : 'both' };
 }
 
+/** Short intel on each card: what it is good at. */
+const DESC = {
+  de: {
+    uzi: 'Der eine arbeitslose Homie.',
+    ak: 'Billiges Rückgrat jeder Welle: schnelles Feuer, solide Reichweite.',
+    pzf: 'Holt Hubschrauber vom Himmel: 200 Schaden je Rakete, große Reichweite.',
+    gl: 'Flächenschaden: sprengt dichte Infanteriegruppen auseinander.',
+    jav: 'Panzerknacker: 1.250 Schaden gegen Fahrzeuge und Stellungen aus 900 Entfernung.',
+    flame: 'Brennt auf kurze Distanz alles nieder und trifft auch Gegner daneben.',
+    snp: 'Größte Reichweite der Infanterie: erledigt Schützen, bevor sie feuern können.',
+    kol: 'Schwere Panzerung, schwere Kanone: rollt durch Infanterie.',
+    dro: 'Schnell und wendig aus der Luft, fliegt über jedes Hindernis.',
+    flak: 'Räumt den Luftraum: der Albtraum jedes Hubschraubers.',
+    mini: 'Dauerfeuer alle 0,2 s: mäht Infanterie nieder.',
+    mor: 'Größte Reichweite im Spiel, Flächenschaden; braucht 500 Abstand zum Ziel.',
+    mg: 'Hält eine Linie: schnelles Dauerfeuer aus fester Stellung.',
+    pak: 'Feste Panzerabwehr: stoppt Fahrzeuge und trifft auch Hubschrauber.',
+  },
+  en: {
+    uzi: 'That one unemployed homie.',
+    ak: 'Cheap backbone of every wave: fast fire, solid range.',
+    pzf: 'Brings helicopters down: 200 damage per missile, long range.',
+    gl: 'Area damage: blows tight infantry groups apart.',
+    jav: 'Tank buster: 1,250 damage against vehicles and emplacements from 900 away.',
+    flame: 'Burns down everything at close range and catches enemies next to the target.',
+    snp: 'Longest infantry range: picks off shooters before they can fire.',
+    kol: 'Heavy armour, heavy gun: rolls through infantry.',
+    dro: 'Fast and agile from the air, flies over every obstacle.',
+    flak: "Clears the sky: every helicopter's nightmare.",
+    mini: 'Constant fire every 0.2 s: mows infantry down.',
+    mor: 'Longest range in the game, area damage; needs 500 distance to its target.',
+    mg: 'Holds a line: rapid fire from a fixed position.',
+    pak: 'Fixed anti-tank gun: stops vehicles and also hits helicopters.',
+  },
+};
+
 const fmt = (v, lang) => (Math.round(v * 100) / 100).toLocaleString(lang === 'de' ? 'de' : 'en');
 
 /** Inner HTML of the pop; '' for an unknown card. */
@@ -28,7 +64,7 @@ export function cardTip(key, lang) {
   if (!s) return '';
   const t = T[lang === 'de' ? 'de' : 'en'], l = lang === 'de' ? 'de' : 'en';
   const row = (k, v, cls = '') => `<div class="ct-row"><span>${esc(k)}</span><b${cls ? ` class="${cls}"` : ''}>${esc(v)}</b></div>`;
-  return `<div class="ct-name">${esc(cardName(key, l))}</div>` +
+  return `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(DESC[l][key])}</div>` : '') +
     row(t.dmg, fmt(s.dmg, l)) + row(t.hp, fmt(s.hp, l)) + row(t.cd, `${fmt(s.cd, l)} ${t.s}`) +
     row(t.range, fmt(s.range, l)) + (s.min ? row(t.minr, fmt(s.min, l)) : '') + (s.sight != null ? row(t.sight, fmt(s.sight, l)) : '') + (s.speed ? row(t.speed, fmt(s.speed, l)) : '') + row(t.targets, t[s.hits], 'ct-' + s.hits);
 }
@@ -54,5 +90,5 @@ export function buildTip(key, lang, ctx = {}) {
     return head + row(b.level, lv > 0 ? `${lv}/${RT.oilRate.length - 1}` : "0") + row(b.out, `${lv > 0 ? RT.oilRate[lv] : 0} ${b.unitOil}`) + row(b.outAll, RT.oilRate.slice(1).join(" / ") + " " + b.unitOil) +
       row(b.up, cost === undefined ? b.maxed : `${num(cost, l)} $`) + row(b.sell, `${RT.oilPrice} $ ${b.perOil}`);
   }
-  return head + row(b.price, `${num(RT.buildCost[key], l)} $`) + row(b.built, ctx[key] ? b.yes : b.no) + row(b.fn, b.later);
+  return head + row(b.price, `${num(RT.buildCost[key], l)} $`) + row(b.built, ctx[key] ? b.yes : b.no) + row(b.fn, key === 'sat' ? (l === 'de' ? `GNSS-Lizenz, ${num(RT.gnssCost, l)} $/s` : `GNSS licence, ${num(RT.gnssCost, l)} $/s`) : b.later);
 }

@@ -1,10 +1,10 @@
 // @ts-ignore no type file
-import { createBattle, stepBattle } from "../public/sim.js";
+import { createBattle, MARCH, stepBattle, UNITS, WEAPONS } from "../public/sim.js";
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules
 import { createRt as createMatch, middleHolder, refund, RT, rtAdvance, rtApply, rtStep, tickIn } from "../public/rt.js";
 // @ts-ignore
-import { cardPrice } from "../public/rt-cards.js";
+import { cardPrice, FORT_CARDS } from "../public/rt-cards.js";
 
 // these tests want an empty field; the starting MG nests have their own tests below
 const createRt = (seed: number) => { const b = createMatch(seed); b.units.length = 0; return b; };
@@ -358,7 +358,7 @@ describe("sight", () => {
     return b.units[0];
   };
   it("marches straight ahead until an enemy is within four times its range", () => {
-    const far = walk(1400, 1100); // 1781 away, sight is 1680
+    const far = walk(1700, 1300); // 2140 away, sight is 2000
     expect(far.y).toBe(800);
     expect(far.x).toBeGreaterThan(1000);
     expect(walk(800, 800).y).toBeGreaterThan(810); // 1131 away: turns towards it
@@ -391,10 +391,13 @@ describe("special infantry", () => {
 });
 
 describe("start", () => {
-  it("250k and one MG nest each, in the middle, out of each other's reach", () => {
+  it("250k and one fortified MG nest each, in the middle, out of each other's reach", () => {
     const b = createMatch(1);
     expect(b.money).toEqual([250_000, 250_000]);
-    expect(b.units.map((u: any) => [u.t, u.team, u.x, u.y])).toEqual([["mg", 0, 2880, RT.h / 2], ["mg", 1, RT.w - 2880, RT.h / 2]]);
+    expect(b.units.map((u: any) => [u.t, u.team, u.x, u.y])).toEqual([["mgx", 0, 2880, RT.h / 2], ["mgx", 1, RT.w - 2880, RT.h / 2]]);
+    expect(UNITS.mgx.hp).toBe(UNITS.mg.hp * 1.5);
+    expect([UNITS.mgx.r, UNITS.mg.r]).toEqual([900, 700]);
+    expect(FORT_CARDS).not.toContain("mgx"); // cannot be bought
     rtAdvance(b, b.tick + 600);
     expect(b.units.every((u: any) => u.hp === u.mh)).toBe(true);
   });
@@ -410,5 +413,194 @@ describe("start", () => {
       expect(c.units.find((u: any) => u.id === 1).dead).toBe(true);
       expect(c.units.filter((u: any) => u.team === 1 && u.hp < u.mh)).toEqual([]);
     }
+  });
+});
+
+describe("lifetime", () => {
+  it("a spawned unit leaves after five ticks without a corpse; emplacements stay; at most five waves are alive", () => {
+    const b = createMatch(7);
+    b.money[0] = 10_000_000;
+    b.queue[0] = { kol: 1 }; // too slow to reach the enemy end in 100 s
+    b.units = b.units.filter((u: any) => u.team === 0); // nobody to fight
+    const rifles = () => b.units.filter((u: any) => u.t === "kol" && !u.dead);
+    rtAdvance(b, b.tick + RT.ticks * 5 + 10);
+    const first = rifles()[0];
+    expect(rifles().length).toBe(5);
+    const ev: any[] = [];
+    while (b.tick < RT.ticks * 6) rtStep(b, ev);
+    expect(ev.filter((e) => e.k === "expire").map((e) => e.u)).toEqual([first]);
+    expect(b.units.includes(first)).toBe(false);
+    expect(rifles().length).toBe(5);
+    expect(b.units.filter((u: any) => u.t === "mgx").length).toBe(1);
+  });
+  it("marches faster while no enemy is near", () => {
+    const c = createBattle([[{ id: 1, t: "sol", w: "ak", team: 0, x: 500, y: 800 }], []], [{}, {}], 3) as any;
+    c.rt = true; c.w = RT.w; c.airLine = 280; c.over = false;
+    c.units[0].empty = false;
+    for (let i = 0; i < 60; i++) stepBattle(c, []);
+    expect(c.units[0].x - 500).toBeCloseTo(65 * MARCH, 0);
+  });
+});
+
+describe("march speed", () => {
+  it("stays boosted until an enemy is within the unit's own range plus 500", () => {
+    const speed = (gap: number) => {
+      const c = createBattle([[{ id: 1, t: "sol", w: "ak", team: 0, x: 500, y: 800 }], [{ id: 2, t: "mg", team: 1, x: 500 + gap, y: 800 }]], [{}, {}], 3) as any;
+      c.rt = true; c.w = 8640; c.airLine = 280; c.over = false;
+      c.units[1].cd = 999;
+      for (const u of c.units) u.empty = false;
+      for (let i = 0; i < 30; i++) stepBattle(c, []);
+      return (c.units[0].x - 500) * 2;
+    };
+    expect(speed(1200)).toBeCloseTo(65 * MARCH, 0); // in sight, but further than 500 + 500
+    expect(speed(880)).toBeCloseTo(65, 0);
+  });
+});
+
+describe("patch 14.12.", () => {
+  const field = (units: any[]) => {
+    const c = createBattle([units.filter((u) => u.team === 0), units.filter((u) => u.team === 1)], [{}, {}], 5) as any;
+    c.rt = true; c.w = 8640; c.airLine = 280; c.over = false;
+    for (const u of c.units) u.empty = false;
+    return c;
+  };
+  it("marching units walk round an emplacement in their way instead of sticking to it", () => {
+    for (const t of ["mgx", "mor", "pak"]) for (const dy of [0, 6, -10]) {
+      const c = field([{ id: 1, t, team: 0, x: 1500, y: 1688 }, { id: 2, t: "sol", w: "pzf", team: 0, x: 1200, y: 1688 + dy }, { id: 3, t: "kol", team: 0, x: 1100, y: 1688 - dy }]);
+      for (let i = 0; i < 14 * 60; i++) stepBattle(c, []);
+      expect(c.units[1].x).toBeGreaterThan(1700);
+      expect(c.units[2].x).toBeGreaterThan(1700);
+    }
+  });
+  it("also next to the side line", () => {
+    const c = field([{ id: 1, t: "mgx", team: 0, x: 1500, y: 40 }, { id: 2, t: "sol", w: "ak", team: 0, x: 1200, y: 30 }]);
+    for (let i = 0; i < 8 * 60; i++) stepBattle(c, []);
+    expect(c.units[1].x).toBeGreaterThan(1700);
+  });
+  it("the fortified nest has no sight and never turns: it only fires at what is in range", () => {
+    const c = field([{ id: 1, t: "mgx", team: 0, x: 2000, y: 1688 }, { id: 2, t: "mg", team: 1, x: 2000 + 1000, y: 1688 + 300 }]);
+    c.units[1].cd = 999;
+    for (let i = 0; i < 3 * 60; i++) stepBattle(c, []);
+    expect(c.units[1].hp).toBe(c.units[1].mh); // 1044 away: out of range, the nest does not even look at it
+    expect(c.units[0].tg ?? null).toBeNull();
+    c.units[1].x = 2000 + 800;
+    for (let i = 0; i < 3 * 60; i++) stepBattle(c, []);
+    expect(c.units[1].hp).toBeLessThan(c.units[1].mh); // 854 away: in range
+    expect(c.units[0].a ?? 0).toBe(0); // still facing the enemy end
+  });
+  it("new numbers", () => {
+    expect([WEAPONS.snp.s, WEAPONS.flame.r, WEAPONS.flame.hp, WEAPONS.pzf.r, WEAPONS.pzf.d, WEAPONS.jav.cd, WEAPONS.jav.d]).toEqual([50, 400, 160, 800, 200, 10, 1250]);
+  });
+});
+
+describe("GNSS licence (fog of war)", () => {
+  it("needs the satellite station, costs 5.000 per second and lapses without money", () => {
+    const b = createMatch(5);
+    expect(rtApply(b, 0, { type: "gnss", on: true })).toBe("bad"); // no satellite station
+    b.money[0] = 1_000_000;
+    expect(rtApply(b, 0, { type: "build", key: "sat" })).toBeNull();
+    expect(rtApply(b, 0, { type: "gnss", on: true })).toBeNull();
+    const m0 = b.money[0], m1 = b.money[1];
+    for (let i = 0; i < 60; i++) rtStep(b);
+    expect(Math.round(b.money[1] - m1 - (b.money[0] - m0))).toBe(RT.gnssCost); // exactly the licence more than the other side
+    b.money[0] = 10;
+    const ev: { k: string }[] = [];
+    for (let i = 0; i < RT.payTicks; i++) rtStep(b, ev); // the next booking of money
+    expect(b.gnss[0]).toBe(false);
+    expect(ev.some((e) => e.k === "gnssOff")).toBe(true);
+    expect(rtApply(b, 0, { type: "gnss", on: false })).toBeNull();
+  });
+});
+
+describe("air strike cooldown", () => {
+  it("a team waits 30 s between two air strikes", () => {
+    const b = createMatch(6);
+    b.money[0] = 10_000_000;
+    expect(rtApply(b, 0, { type: "strike", x: 6000, y: 1500 })).toBeNull();
+    expect(rtApply(b, 0, { type: "strike", x: 6000, y: 1500 })).toBe("cool");
+    for (let i = 0; i < RT.strikeCool; i++) rtStep(b);
+    expect(rtApply(b, 0, { type: "strike", x: 6000, y: 1500 })).toBeNull();
+  });
+});
+
+describe("speed of the match", () => {
+  it("counts ticks from the last change of speed", async () => {
+    // @ts-ignore plain JS module
+    const { clockTick } = await import("../public/rt.js");
+    const c = { startAt: 1000, speed: 1, speedAt: 0, speedTick: 0 };
+    expect(clockTick(c, 3000)).toBe(120);
+    Object.assign(c, { speedTick: clockTick(c, 3000), speedAt: 3000, speed: 3 });
+    expect(clockTick(c, 3000)).toBe(120);
+    expect(clockTick(c, 4000)).toBe(300);
+  });
+});
+
+describe("money in steps of 0.1 s", () => {
+  it("books the income every RT.payTicks ticks, not in between", () => {
+    const b = createMatch(9);
+    let last = b.money[0], changes = 0;
+    for (let i = 0; i < 60; i++) { rtStep(b); if (b.money[0] !== last) { changes++; last = b.money[0]; } }
+    expect(changes).toBe(60 / RT.payTicks); // ten bookings in one second
+  });
+});
+
+describe("infantry always hits", () => {
+  it("every rifle and Hoodlum bullet hits a target standing at the edge of range", () => {
+    for (const [w, dist, dmg, cd] of [["ak", 480, 15, 0.5], ["uzi", 290, 4, 0.2]] as const) {
+      const b = createMatch(3); b.units = [];
+      const base = { cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, hp: 1e6, mh: 1e6 };
+      b.units.push({ ...base, id: 1, t: "sol", w, team: 0, x: 4000, y: 1600 });
+      b.units.push({ ...base, id: 2, t: "sol", w: "ak", team: 1, x: 4000 + dist, y: 1600 });
+      let shots = 0;
+      for (let i = 0; i < 600; i++) {
+        const ev: { k: string; u?: { team: number } }[] = [];
+        b.units[0].x = 4000; b.units[1].x = 4000 + dist; b.units[1].cd = 1e9;
+        rtStep(b, ev);
+        for (const e of ev) if (e.k === "fire" && e.u?.team === 0) shots++;
+      }
+      for (let i = 0; i < 60; i++) { b.units[0].cd = 1e9; b.units[1].cd = 1e9; rtStep(b); } // the last bullets arrive
+      expect(Math.round((1e6 - b.units[1].hp) / dmg)).toBe(shots);
+      expect(shots).toBeGreaterThan(9 / cd);
+    }
+  });
+});
+
+describe("guns always hit", () => {
+  it("MG nest, MiG tank, tank and anti-tank gun hit a moving target with every shot", () => {
+    for (const [t, tgt, dist, dm] of [["mg", "sol", 650, 13], ["mini", "sol", 700, 15], ["kol", "kol", 550, 300], ["pak", "kol", 600, 200]] as const) {
+      const b = createMatch(4); b.units = [];
+      const base = { cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, hp: 1e7, mh: 1e7 };
+      b.units.push({ ...base, id: 1, t, team: 0, x: 4000, y: 1600, a: 0, ta: 0 });
+      b.units.push({ ...base, id: 2, t: tgt, w: tgt === "sol" ? "ak" : undefined, team: 1, x: 4000 + dist, y: 1600, a: Math.PI });
+      let shots = 0;
+      for (let i = 0; i < 900; i++) {
+        const ev: { k: string; u?: { team: number } }[] = [];
+        b.units[0].x = 4000; b.units[1].x = 4000 + dist; b.units[1].y = 1600 + 200 * Math.sin(i / 60); b.units[1].cd = 1e9;
+        if (i > 840) b.units[0].cd = 1e9; // the last shots arrive
+        rtStep(b, ev);
+        for (const e of ev) if (e.k === "fire" && e.u?.team === 0) shots++;
+      }
+      expect(shots).toBeGreaterThan(0);
+      expect((1e7 - b.units[1].hp) / dm).toBeCloseTo(shots, 5);
+    }
+  });
+});
+
+describe("helicopter salvo", () => {
+  it("fires three rounds of 20 close together, then pauses", () => {
+    const b = createMatch(6); b.units = [];
+    const base = { cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, hp: 1e6, mh: 1e6 };
+    b.units.push({ ...base, id: 1, t: "dro", team: 0, x: 4000, y: 1600 });
+    b.units.push({ ...base, id: 2, t: "kol", team: 1, x: 4400, y: 1600, a: Math.PI });
+    const fires: number[] = [];
+    for (let i = 0; i < 80; i++) {
+      const ev: { k: string; u?: { team: number } }[] = [];
+      b.units[1].cd = 1e9; rtStep(b, ev);
+      for (const e of ev) if (e.k === "fire" && e.u?.team === 0) fires.push(b.tick);
+    }
+    expect(fires.length).toBe(6); // two salvos
+    expect(fires[1] - fires[0]).toBeLessThan(10); // 0.1 s apart
+    expect(fires[3] - fires[2]).toBeGreaterThan(25); // the pause
+    expect(1e6 - b.units[1].hp).toBe(6 * 20);
   });
 });

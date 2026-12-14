@@ -29,7 +29,7 @@ export const TEXT = {
 // Economy, armoury and tactics (added to the texts above).
 const MORE = {
   de: {
-    uni: 'Rekrutieren', arm: 'Waffen', sg: 'Schrotflinte', mini: ['Schnell­feuer­panzer', '2 Mann · schnell, gegen Infanterie und leichte Fahrzeuge'],
+    uni: 'Rekrutieren', arm: 'Waffen', sg: 'Schrotflinte', mini: ['MiG-Panzer', '2 Mann · schnell, gegen Infanterie und leichte Fahrzeuge'],
     workers: 'Arbeiter', worker: 'Arbeiter', nextIncome: 'Nächste Einnahmen',
     armAll: 'Alle bewaffnen', upkeep: (c) => `Betriebskosten ${c} je Runde.`,
     strike: 'Luftschlag', strikeNote: 'Schlägt kurz nach Kampfbeginn im gewählten Bereich beim Gegner ein. Verheerend gegen Ungepanzertes.',
@@ -38,7 +38,7 @@ const MORE = {
     trees: [['Geld', ['Kriegsanleihen|+10 % Einnahmen', 'Ölförderung|Arbeiter bringen mehr', 'Schwarzmarkt|Verkaufen bringt mehr']], ['Produktion', ['Fließband|+50 % Fabrikkapazität', 'Sparfertigung|halbe Betriebskosten', 'Panzerwerk|Fahrzeuge günstiger']], ['Taktik', ['Aufklärung|gegnerische Basis sehen', 'Sanitäter|Soldaten heilen nach dem Kampf', 'Doppelschlag|zweiter Luftschlag']]],
   },
   en: {
-    uni: 'Recruit', arm: 'Armoury', sg: 'Shotgun', mini: ['Rapid-fire tank', 'Crew 2 · fast, against infantry and light vehicles'],
+    uni: 'Recruit', arm: 'Armoury', sg: 'Shotgun', mini: ['MiG tank', 'Crew 2 · fast, against infantry and light vehicles'],
     workers: 'Workers', worker: 'Worker', nextIncome: 'Next income',
     armAll: 'Arm everyone', upkeep: (c) => `Running costs ${c} per round.`,
     strike: 'Air strike', strikeNote: 'Hits the chosen area on the enemy side shortly after the battle starts. Devastating against unarmored targets.',

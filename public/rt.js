@@ -14,10 +14,11 @@ export const RT = {
   income: 1_500, // money per second, +bonus while holding the middle
   bonus: 0.1,
   start: 250_000,
-  nestX: 2880, // each side starts with an MG nest this far from its own end (rear edge of the front third of its half), in the middle
+  nestX: 2880, // each side starts with a fortified MG nest (mgx, cannot be bought) this far from its own end (rear edge of the front third of its half), in the middle
   maxForts: 5,
   maxPerFort: 2, // of each kind of emplacement
   corpseTicks: 30 * 60, // the dead, wrecks and their fires are cleared away after 30 s (saves work in long matches)
+  lifeCycles: 5, // every spawned unit leaves after this many ticks (emplacements stay)
   spawnHalf: 260, // half the width of a wave: the arrow keeps this distance to the sides, so nobody is pushed off the field
   rowSize: 7, // soldiers and machines leave the barracks in rows of this many
   timeLimit: 20 * 60 * 60, // ticks (20 minutes): a stand-off is decided on points (see rtStep)
@@ -26,9 +27,13 @@ export const RT = {
   oilStart: 200,
   oilRate: [0, 4, 7, 11, 16], // oil per second by level of the oil tower (0 = none built)
   oilCost: [120_000, 80_000, 120_000, 160_000], // build, then the three upgrades
-  oilPrice: 40, // money for one oil sold
+  oilPrice: 100, // money for one oil sold: 10.000 for a lot of 100
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
-  buildCost: { chip: 150_000, lab: 200_000, sat: 250_000 },
+  buildCost: { chip: 150_000, lab: 200_000, sat: 500_000 },
+  strikeCool: 30 * 60,
+  /** Money is booked every this many ticks (0.1 s). */
+  payTicks: 6, // ticks: after an air strike the next one of that team waits 30 s
+  gnssCost: 5_000, // money per second for the GNSS satellite licence (satellite station): it lifts the fog over the enemy half
   sellLot: 100,
   // workers in the yard: paid once, each one adds to the income; every further one costs 10 % more
   workerCost: 20_000,
@@ -75,6 +80,8 @@ export function createRt(seed) {
   b.chip = [false, false];
   b.lab = [false, false];
   b.sat = [false, false];
+  b.gnss = [false, false];
+  b.strikeAt = [-1e9, -1e9]; // tick of the last air strike per team (cooldown RT.strikeCool) // GNSS licence running (costs RT.gnssCost per second)
   b.workers = [0, 0];
   b.dry = [false, false];
   b.spawnY = [RT.h / 2, RT.h / 2];
@@ -82,7 +89,7 @@ export function createRt(seed) {
   b.log = [];
   b.li = 0;
   // the starting MG nests: too far apart to reach each other
-  for (const team of [0, 1]) b.units.push(simUnit(b, { id: b.nid++, t: "mg", team, x: team ? RT.w - RT.nestX : RT.nestX, y: RT.h / 2 }, b.rng() * 0.5));
+  for (const team of [0, 1]) b.units.push(simUnit(b, { id: b.nid++, t: "mgx", team, x: team ? RT.w - RT.nestX : RT.nestX, y: RT.h / 2 }, b.rng() * 0.5));
   return b;
 }
 
@@ -139,7 +146,9 @@ export function rtApply(b, team, a) {
   }
   if (a?.type === "strike") {
     if (!Number.isFinite(a.x) || !Number.isFinite(a.y)) return "bad";
+    if (b.tick - b.strikeAt[team] < RT.strikeCool) return "cool";
     if (b.money[team] < cardPrice("strike")) return "money";
+    b.strikeAt = b.strikeAt.map((v, i) => (i === team ? b.tick : v)); // new array: rtPreview works on a shallow copy
     b.money[team] -= cardPrice("strike");
     // new arrays, never changed in place: rtPreview runs orders on a shallow copy
     const bombs = strikeBombs({ team, x: a.x, y: a.y });
@@ -188,6 +197,13 @@ export function rtApply(b, team, a) {
     b.money[team] += n * RT.oilPrice;
     return null;
   }
+  if (a?.type === "gnss") {
+    if (a.on !== true && a.on !== false) return "bad";
+    if (a.on && !b.sat[team]) return "bad";
+    if (a.on && b.money[team] < RT.gnssCost) return "money";
+    b.gnss = b.gnss.map((v, i) => (i === team ? a.on : v)); // new array: rtPreview works on a shallow copy
+    return null;
+  }
   if (a?.type === "spawn") {
     if (!Number.isFinite(a.y)) return "bad";
     b.spawnY[team] = clampSpawnY(a.y);
@@ -205,6 +221,16 @@ function burnOil(b, team) {
   if (b.dry[team]) for (const u of b.units) if (u.team === team && !u.dead && UNITS[u.t].air && UNITS[u.t].fuel) u.hp = 0;
 }
 
+/** Units whose time is up are beamed away (no corpse, no wreck), before the next wave comes out. */
+function expire(b, ev) {
+  b.units = b.units.filter((u) => {
+    if (u.born === undefined || b.tick - u.born < RT.lifeCycles * RT.ticks) return true;
+    if (!u.dead && !u.home) ev.push({ k: "expire", u });
+    u.dead = true; // whoever still aims at it lets go
+    return false;
+  });
+}
+
 /** Spawns what is ordered at the barracks of a team (order of the cards, so it is the same everywhere). The order stands: the counters stay, every tick brings the same units again, and the spawn costs nothing (paid once when clicked). */
 function spawnQueue(b, team, ev) {
   let j = 0;
@@ -219,6 +245,7 @@ function spawnQueue(b, team, ev) {
       const inRow = Math.min(RT.rowSize, total - row * RT.rowSize);
       const y = b.spawnY[team] + (col - (inRow - 1) / 2) * 84;
       const u = simUnit(b, { id: b.nid++, ...spawnOf(key), team, x, y }, b.rng() * 0.5);
+      u.born = b.tick;
       b.units.push(u);
       ev.push({ k: "spawn", u });
     }
@@ -261,12 +288,22 @@ export function rtStep(b, ev = []) {
     for (const u of b.units) if (u.dead && u.deadAt === undefined) u.deadAt = b.tick;
     b.units = b.units.filter((u) => !u.dead || b.tick - u.deadAt < RT.corpseTicks);
   }
-  for (const team of [0, 1]) b.money[team] += rate(b, team) * DT;
+  if (b.tick % RT.payTicks === 0) { // money is booked in steps of 0.1 s: income in, the GNSS licence out
+    const dt = RT.payTicks * DT;
+    for (const team of [0, 1]) b.money[team] += rate(b, team) * dt;
+    for (const team of [0, 1]) if (b.gnss[team]) { // the licence lapses when the money runs out
+      if (b.money[team] >= RT.gnssCost * dt) b.money[team] -= RT.gnssCost * dt;
+      else { b.gnss[team] = false; ev.push({ k: "gnssOff", team }); }
+    }
+  }
   if (b.tick % 15 === 0) {
     const h = middleHolder(b);
     b.bonusOf = [h === 0, h === 1];
   }
-  if (b.tick % RT.ticks === 0) for (const team of [0, 1]) spawnQueue(b, team, ev);
+  if (b.tick % RT.ticks === 0) {
+    expire(b, ev);
+    for (const team of [0, 1]) spawnQueue(b, team, ev);
+  }
   // the first unit inside the enemy end strip wins; with both in the same tick the deeper one
   const depth = [0, 0];
   for (const u of b.units) {
@@ -295,7 +332,7 @@ export function rtStep(b, ev = []) {
  *  what the rules would refuse. The match itself is not touched. */
 export function rtPreview(b, team, pending = []) {
   const p = {
-    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], chip: [...b.chip], lab: [...b.lab], sat: [...b.sat],
+    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], chip: [...b.chip], lab: [...b.lab], sat: [...b.sat], gnss: [...b.gnss], strikeAt: [...b.strikeAt],
     workers: [...b.workers], spawnY: [...b.spawnY], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
   };
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);
@@ -318,6 +355,14 @@ export const tickIn = (b) => (RT.ticks - (b.tick % RT.ticks)) * DT;
 
 /** Actions are scheduled this many ticks ahead (0.5 s), so that every browser can apply them at the same tick without going back. */
 export const LEAD = 30;
+/** Speeds of the match (the clock runs this many times as fast). */
+export const SPEEDS = [1, 2, 3];
+/** Tick of the match at server time t: from startAt at 60 per second, or, after a change of speed, from the tick and time of that change
+ *  at `speed` times 60 per second. Server and browsers use this one function, so both count the same ticks. */
+export function clockTick(c, t) {
+  if (!c.speedAt) return ((t - c.startAt) / 1000) * 60;
+  return c.speedTick + ((t - c.speedAt) / 1000) * 60 * (c.speed || 1);
+}
 
 /** Cheap shape check of an action (the rules check the rest when it is applied). */
 export function rtValid(a) {
@@ -326,6 +371,7 @@ export function rtValid(a) {
   if (a?.type === "build") return Object.hasOwn(YARD, a.key);
   if (a?.type === "strike") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "upgrade" || a?.type === "worker") return true;
+  if (a?.type === "gnss") return a.on === true || a.on === false;
   if (a?.type === "sell") return Number.isInteger(a.n) && a.n >= 1 && a.n <= 1_000_000;
   if (a?.type === "give") return (a.res === "money" || a.res === "oil") && Number.isInteger(a.amount) && a.amount >= 1 && a.amount <= 1_000_000_000 && (a.to === 0 || a.to === 1);
   if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
@@ -340,6 +386,7 @@ export function rtEntry(tick, team, a) {
     queue: () => ({ type: "queue", key: a.key, d: a.d, ...(a.n > 1 ? { n: a.n } : {}) }),
     build: () => ({ type: "build", key: a.key }),
     upgrade: () => ({ type: "upgrade" }),
+    gnss: () => ({ type: "gnss", on: a.on }),
     worker: () => ({ type: "worker" }),
     sell: () => ({ type: "sell", n: a.n }),
     spawn: () => ({ type: "spawn", y: Math.round(a.y) }),

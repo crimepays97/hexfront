@@ -112,8 +112,9 @@ describe("battle: targeting and weapon bonuses", () => {
   });
 
   it("lets Stinger and anti-tank emplacement hit helicopters", () => {
-    for (const shooter of [pzf(1, 700, 800), { id: 1, t: "pak", team: 0, x: 700, y: 800 }]) {
-      const b = run(createBattle([[shooter], [{ id: 2, t: "dro", team: 1, x: 1200, y: 800 }]], lv, 1), 2);
+    // two Stinger soldiers: the helicopter's salvo (60) kills one before his rocket arrives, and an old battle ends with the last of a side
+    for (const own of [[pzf(1, 700, 800), pzf(3, 700, 850)], [{ id: 1, t: "pak", team: 0, x: 700, y: 800 }]] as SimInput[][]) {
+      const b = run(createBattle([own, [{ id: 2, t: "dro", team: 1, x: 1200, y: 800 }]], lv, 1), 2);
       expect(hpOf(b, 2)).toBeLessThan(350 - 90);
     }
   });
@@ -133,7 +134,7 @@ describe("flamethrower", () => {
   it("burns the target and the units around it every 0.1 s, armor like anyone else", () => {
     const b = createBattle([[{ id: 1, t: "sol", w: "flame", team: 0, x: 700, y: 800 }], [{ id: 2, t: "sol", w: "ak", team: 1, x: 800, y: 800 }, { id: 3, t: "sol", w: "ak", team: 1, x: 840, y: 800 }]], lv, 1);
     for (let i = 0; i < 120 && b.units[1].hp === b.units[1].mh; i++) stepBattle(b, []);
-    expect(b.units[0].mh).toBe(150);
+    expect(b.units[0].mh).toBe(160);
     expect(b.units[1].mh - b.units[1].hp).toBeCloseTo(6);
     expect(b.units[2].mh - b.units[2].hp).toBeCloseTo(3);
     const c = createBattle([[{ id: 1, t: "sol", w: "flame", team: 0, x: 700, y: 800 }], [{ id: 2, t: "kol", team: 1, x: 800, y: 800 }]], lv, 1);

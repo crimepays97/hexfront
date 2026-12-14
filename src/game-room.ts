@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { LEAD, rtEntry, type RtLogEntry } from "../public/rt.js";
+import { clockTick, LEAD, rtEntry, SPEEDS, type RtLogEntry } from "../public/rt.js";
 
 type Team = 0 | 1;
 
@@ -16,7 +16,12 @@ type ClientMessage =
   | { type: "action"; action: unknown; as?: number }
   /** A browser saw a unit enter the enemy strip; the first claim ends the match. */
   | { type: "over"; winner: number; tick: number }
-  | { type: "restart" };
+  | { type: "restart" }
+  /** P: halts the match for both (against a human at most PAUSE_MS at a time); resume goes on. */
+  | { type: "pause" }
+  | { type: "resume" }
+  /** Speed of the match: against the bot at once, against a human once both chose the same. */
+  | { type: "speed"; v: number };
 
 interface Player {
   name: string;
@@ -35,12 +40,22 @@ interface Stored {
   log: RtLogEntry[];
   winner: Team | null;
   endTick: number;
+  /** Server time the match was halted at, 0 while it runs. Resuming moves startAt on by the pause, so the ticks go on where they stopped. */
+  pausedAt?: number;
+  /** Speed of the match and where it changed: tick `speedTick` at server time `speedAt` (0: never changed, clock from startAt). */
+  speed?: number;
+  speedAt?: number;
+  speedTick?: number;
+  /** The speed each seat asks for (a human match changes once both agree). */
+  votes?: [number, number];
 }
 
 /** Bumped when the rules change: a stored match of an older version restarts with the same players. */
-export const VERSION = 113;
+export const VERSION = 123;
 /** Countdown between "both players are here" and tick 0. */
 export const COUNTDOWN_MS = 3_000;
+/** Against a human a pause lasts at most this long at a time; against the bot it lasts until resumed. */
+export const PAUSE_MS = 30_000;
 /** Matches without activity and without connections are deleted after this time. */
 export const EXPIRE_MS = 7 * 24 * 60 * 60 * 1000;
 export const NAME_LENGTH = 16;
@@ -116,7 +131,38 @@ export class GameRoom extends DurableObject<Env> {
       return;
     }
 
+    if (msg?.type === "pause" || msg?.type === "resume") {
+      this.pauseDue(g);
+      const now = Date.now();
+      if (msg.type === "pause") {
+        if (g.phase !== "play" || g.pausedAt || now < g.startAt) return;
+        g.pausedAt = now;
+      } else if (g.pausedAt) this.resume(g, now);
+      else return;
+      await this.persist(g);
+      if (g.pausedAt && !this.botMatch(g)) await this.ctx.storage.setAlarm(g.pausedAt + PAUSE_MS);
+      this.broadcast();
+      return;
+    }
+
+    if (msg?.type === "speed") {
+      if (g.phase !== "play" || g.pausedAt || !SPEEDS.includes(msg.v)) return;
+      const votes: [number, number] = [...(g.votes ?? [1, 1])] as [number, number];
+      votes[seat] = msg.v;
+      if (this.botMatch(g)) votes[0] = votes[1] = msg.v;
+      g.votes = votes;
+      if (votes[0] === votes[1] && votes[0] !== (g.speed ?? 1)) {
+        const now = Math.max(Date.now(), g.startAt);
+        g.speedTick = clockTick(g, now); g.speedAt = now; g.speed = votes[0];
+      }
+      await this.persist(g);
+      this.broadcast();
+      return;
+    }
+
     if (msg?.type === "action") {
+      if (this.pauseDue(g)) { await this.persist(g); this.broadcast(); }
+      if (g.pausedAt) return send(ws, { type: "error", code: "paused" });
       if (g.phase !== "play" || g.log.length >= MAX_LOG) return send(ws, { type: "error", code: "bad" });
       // a human plays his own seat; the one human of a bot match may also play the bot's seat
       let team: Team = seat;
@@ -126,7 +172,7 @@ export class GameRoom extends DurableObject<Env> {
         team = bot;
       }
       const last = g.log.length ? g.log[g.log.length - 1].tick : 0;
-      const tick = Math.max(last, Math.floor(((Date.now() - g.startAt) / 1000) * 60) + LEAD, LEAD);
+      const tick = Math.max(last, Math.floor(clockTick(g, Date.now())) + LEAD, LEAD);
       const entry = rtEntry(tick, team, msg.action);
       if (!entry) return send(ws, { type: "error", code: "bad" });
       g.log.push(entry);
@@ -138,6 +184,7 @@ export class GameRoom extends DurableObject<Env> {
     if (msg?.type === "over") {
       if (g.phase !== "play" || (msg.winner !== 0 && msg.winner !== 1) || !Number.isFinite(msg.tick)) return;
       g.phase = "over";
+      g.pausedAt = 0;
       g.winner = msg.winner;
       g.endTick = Math.max(0, Math.round(msg.tick));
       await this.persist(g);
@@ -170,6 +217,12 @@ export class GameRoom extends DurableObject<Env> {
 
   /** The only alarm: the clean-up of an abandoned match. */
   async alarm(): Promise<void> {
+    const g = await this.load();
+    if (this.pauseDue(g)) { // the end of a pause against a human
+      await this.persist(g);
+      this.broadcast();
+      return;
+    }
     if (this.ctx.getWebSockets().length === 0) {
       const touched = (await this.ctx.storage.get<number>("touched")) ?? 0;
       if (Date.now() >= touched + EXPIRE_MS) {
@@ -206,6 +259,26 @@ export class GameRoom extends DurableObject<Env> {
     return free as Team;
   }
 
+  private botMatch(g: Stored): boolean {
+    return g.players.some((p) => !!p?.bot);
+  }
+
+  /** Ends the pause and moves the start on by its length (at most PAUSE_MS against a human). */
+  private resume(g: Stored, now: number): void {
+    const held = now - (g.pausedAt ?? now);
+    const shift = this.botMatch(g) ? held : Math.min(held, PAUSE_MS);
+    g.startAt += shift;
+    if (g.speedAt) g.speedAt += shift;
+    g.pausedAt = 0;
+  }
+
+  /** True if a pause against a human has run out (and ends it). */
+  private pauseDue(g: Stored): boolean {
+    if (!g.pausedAt || this.botMatch(g) || Date.now() < g.pausedAt + PAUSE_MS) return false;
+    this.resume(g, Date.now());
+    return true;
+  }
+
   private startIfFull(g: Stored): void {
     if (g.phase !== "lobby" || g.players.some((p) => p === null)) return;
     g.phase = "play";
@@ -214,6 +287,8 @@ export class GameRoom extends DurableObject<Env> {
     g.log = [];
     g.winner = null;
     g.endTick = 0;
+    g.pausedAt = 0;
+    g.speed = 1; g.speedAt = 0; g.speedTick = 0; g.votes = [1, 1];
   }
 
   private async load(): Promise<Stored> {
@@ -248,7 +323,8 @@ export class GameRoom extends DurableObject<Env> {
           state: {
             v: g.v, ph: g.phase, seat, seed: g.seed, startAt: g.startAt, now: Date.now(), log: g.log,
             names: g.players.map((p) => p?.name ?? null), bots: g.players.map((p) => !!p?.bot), botLv: g.players.map((p) => p?.bot ?? null), online,
-            winner: g.winner, endTick: g.endTick,
+            winner: g.winner, endTick: g.endTick, pausedAt: g.pausedAt ?? 0, pauseMax: this.botMatch(g) ? 0 : PAUSE_MS,
+            speed: g.speed ?? 1, speedAt: g.speedAt ?? 0, speedTick: g.speedTick ?? 0, votes: g.votes ?? [1, 1],
           },
         });
       } catch {

@@ -1,7 +1,7 @@
 /* hotbar.css - Einheitenleiste unten (Minecraft-Stil). Container #hotbar (position fixed unten, links der Fortbar); Inhalt kommt aus hotbar.js.
    Gemeinsame Karten-Klassen .hb-* gelten auch fuer #fortbar (fortbar.css setzt nur die Platzierung). Kleinste Schrift 12 px, Knopf >= 28 px.
    Farben: Cyan nur als hsl(Farbton + --ui-dh, Saettigung * --ui-sat); Teamfarben nie fest. Keine Animation ausser kurzem Hover. */
-#hotbar,#fortbar,#yardbar{
+#hotbar,#fortbar,#tacbar,#yardbar{
   --k-tx:hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%);--k-dim:hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31%);
   --k-hi:hsl(calc(191.3 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 87.45%);--k-glow:hsl(calc(185.6 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 81.18%);
   --k-line:hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%);--k-line-dim:hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73% / .4);
@@ -9,14 +9,14 @@
   --hb-bad:#ff8f88;
   position:fixed;bottom:8px;z-index:30;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;padding:4px 6px 6px;
   background:var(--hb-bg);border:1px solid var(--k-line-dim);font-family:'ShareTechMono','Courier New',ui-monospace,monospace;font-size:13px;line-height:1.15;color:var(--k-tx);user-select:none}
-#hotbar,#fortbar,#yardbar{pointer-events:auto}
-#bars{position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:30;display:flex;align-items:flex-end;gap:14px;width:max-content;max-width:calc(100% - 16px);flex-wrap:wrap;justify-content:center;pointer-events:none}
+#hotbar,#fortbar,#tacbar,#yardbar{pointer-events:auto}
+#bars{position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:30;zoom:1.2;display:flex;align-items:flex-end;gap:8px;width:max-content;max-width:calc((100vw - 16px) / 1.2);flex-wrap:wrap;justify-content:center;pointer-events:none}
 #bars:empty{display:none}
-#bars #hotbar,#bars #fortbar,#bars #yardbar{position:static;left:auto;right:auto;bottom:auto;width:auto;flex:0 0 auto}
-#bars .hb-card{flex:0 0 72px;max-width:none}
+#bars #hotbar,#bars #fortbar,#bars #tacbar,#bars #yardbar{position:static;left:auto;right:auto;bottom:auto;width:auto;flex:0 0 auto}
+#bars .hb-card{flex:0 0 68px;max-width:none}
 #bars .hb-name{letter-spacing:-.3px;font-size:11px}
 #bars .hb-cards{justify-content:flex-start}
-#hotbar:empty,#fortbar:empty,#yardbar:empty{display:none}
+#hotbar:empty,#fortbar:empty,#tacbar:empty,#yardbar:empty{display:none}
 .hb-tick{display:flex;align-items:center;gap:8px;height:18px;font-size:12px;color:var(--k-dim);white-space:nowrap}
 .hb-tick .hb-ts{min-width:34px;font-size:13px;color:var(--k-hi)}
 .hb-bar{flex:1;min-width:30px;height:4px;box-sizing:border-box;border:1px solid var(--k-line-dim)}
@@ -44,3 +44,24 @@
 }
 .refund{position:fixed;z-index:40;pointer-events:none;transform:translate(-50%,-100%);font:700 16px/1 system-ui,sans-serif;color:#5dff8a;text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap;animation:refund 1.2s ease-out forwards}
 @keyframes refund{0%{opacity:0;margin-top:6px}15%{opacity:1;margin-top:-2px}70%{opacity:1}100%{opacity:0;margin-top:-26px}}
+#unitbox{position:fixed;z-index:35;pointer-events:none;min-width:190px;padding:8px 10px;background:rgba(8,22,32,.9);border:1px solid hsl(calc(190 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 45%);color:hsl(calc(188 + var(--ui-dh,0)) calc(60% * var(--ui-sat,1)) 90%);font:13px/1.3 system-ui,sans-serif}
+#unitbox[hidden]{display:none}
+#unitbox .ub-name{font-weight:700;margin-bottom:6px}
+#unitbox .ub-body{display:flex;align-items:center;gap:10px}
+#unitbox .ub-ring{width:48px;height:48px;flex:none;border-radius:50%;display:grid;place-items:center;background:radial-gradient(closest-side,#08161f 72%,transparent 75%),conic-gradient(hsl(calc(190 + var(--ui-dh,0)) calc(80% * var(--ui-sat,1)) 55%) var(--deg),rgba(255,255,255,.12) 0)}
+#unitbox .ub-ring b{font-size:12px}
+#unitbox .ub-rows{flex:1}
+#unitbox .ub-rows div{display:flex;justify-content:space-between;gap:14px}
+/* countdown before the start and the pause box (game.js) */
+#countdown{position:fixed;left:50%;top:38%;z-index:40;transform:translate(-50%,-50%);pointer-events:none;font:700 160px/1 ShareTechMono,ui-monospace,monospace;color:hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 88%);text-shadow:0 0 24px hsl(calc(190 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 60% / 0.6)}
+#countdown[hidden]{display:none}
+#countdown.pop{animation:cdpop .9s ease-out both}
+@keyframes cdpop{0%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}18%{opacity:1;transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:.15;transform:translate(-50%,-50%) scale(.92)}}
+@media (prefers-reduced-motion:reduce){#countdown.pop{animation:none}}
+#pausebox{position:fixed;left:50%;top:40%;z-index:40;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;min-width:260px;padding:18px 26px 20px;background:rgba(6,16,24,.9);border:1px solid hsl(calc(190 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 50%);color:hsl(calc(188 + var(--ui-dh,0)) calc(60% * var(--ui-sat,1)) 90%);font:16px/1.3 ShareTechMono,ui-monospace,monospace;text-align:center}
+#pausebox[hidden]{display:none}
+#pausebox .pb-t{font-size:34px;letter-spacing:.2em;color:hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 90%)}
+#pausebox.timed .pb-s{font-size:28px}
+#pausebox .pb-go{font:inherit;cursor:pointer;padding:6px 18px;color:hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 90%);background:hsl(calc(190 + var(--ui-dh,0)) calc(80% * var(--ui-sat,1)) 50% / 0.15);border:1px solid hsl(calc(190 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 55%)}
+#pausebox .pb-go:hover{background:hsl(calc(190 + var(--ui-dh,0)) calc(80% * var(--ui-sat,1)) 50% / 0.3)}
+.hb-key{position:absolute;top:2px;right:4px;font-style:normal;font-size:11px;line-height:11px;color:#8a949c;pointer-events:none}

@@ -25,9 +25,9 @@ window.HFStart = function () {
     el.id = 'start';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
-    el.setAttribute('aria-label', 'Hexfront');
+    el.setAttribute('aria-label', "No Man's Table");
     el.innerHTML =
-      `<div class="st-h"><div class="st-pre">${L.pre}</div><h1 class="st-t">Hexfront</h1></div>` +
+      `<div class="st-h"><div class="st-pre">${L.pre}</div><h1 class="st-t">No Man's Table</h1></div>` +
       '<div class="st-g">' +
       `<button type="button" class="st-c" data-mode="match">${corners}${svg('find')}<span class="st-n">${L.find}</span><span class="st-d">${L.findD}</span></button>` +
       `<button type="button" class="st-c" data-mode="invite">${corners}${svg('inv')}<span class="st-n">${L.inv}</span><span class="st-d">${L.invD}</span></button>` +

@@ -32,7 +32,8 @@ function loft(pts, levels, jitter = 0, seed = 7) { // open band around the outli
   for (let j = 0; j < levels.length - 1; j++) for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + (i + 1) % N, c = a + N, d = b + N; idx.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
-const USC = 2; // scale of the unit bodies against the field (1 = real size; the field itself grew 1.5x in the rules, W and H in sim.js)
+export const ASCEND_MS = 1600; // a unit whose time is up is pulled into the sky as a hologram
+const USC = 2.88; // scale of the unit bodies against the field (1 = real size; the field itself grew 1.5x in the rules, W and H in sim.js)
 const ZMIN = 0.5, ZMAX = 4, FOV = 28, TILT = 0.5; // zoom range (distance factor of the orbit camera), field of view, elevation of the flat (narrow window) view
 // Fixed room: the emitter and the camera never depend on the field. Only the hologram follows W / H and is scaled to fit the footprint.
 const FX = 8.85, FZ = 6.23; // half sizes of the hologram footprint (world units)
@@ -325,7 +326,7 @@ export function createRenderer(cv) {
     while (list.length < n) crews[team].add(buildWorker());
     list.forEach((w, i) => {
       const dist = 420 + (i % 5) * 70, off = -126 + Math.floor(i / 5) * 28; // in the middle of the yard, between the building sites
-      w.scale.setScalar(USC * 1.3);
+      w.scale.setScalar(USC); // as large as a soldier
       w.position.copy(f2w(team ? W + dist : -dist, H / 2 + (team ? -off : off)));
       w.rotation.y = team ? 0 : -Math.PI; // facing away from the field
       w.userData.arm.rotation.z = 0.35 + 0.95 * Math.abs(Math.sin(t / 260 + i * 1.7));
@@ -340,6 +341,135 @@ export function createRenderer(cv) {
     return m;
   };
   const ringInfo = mkRing(0xffffff), ringSight = mkRing(0xffffff, 0.4), ringGhost = mkRing(0xfff0b4);
+  // inside the range of the selected unit the table glows orange: a warm gradient laid over the field (like an overlay layer),
+  // a little stronger towards the edge, with soft bands drifting slowly outwards (a slow shimmer, no flicker)
+  const rangeGlow = new THREE.Mesh(new THREE.CircleGeometry(1, 96), new THREE.ShaderMaterial({
+    uniforms: { uT: { value: 0 }, uL: { value: 30 } }, transparent: true, depthWrite: false,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float uT; uniform float uL; varying vec2 vP;
+      void main(){
+        float d = length(vP);
+        float band = 0.5 + 0.5 * sin(d * 10.0 - uT * 1.1); // soft bands drifting outwards
+        float pulse = 0.84 + 0.16 * sin(uT * 8.37758); // up and down every 0.75 s (the selected unit lights up in the same beat, selLit)
+        float lines = 0.86 + 0.14 * sin(vP.y * uL); // faint rows of the projector below the glass
+        float rim = smoothstep(0.86, 0.99, d) * smoothstep(1.0, 0.99, d); // the cone of light is brightest at its edge
+        float s = ((0.12 + 0.15 * d * d + 0.07 * band) * lines + 0.38 * rim) * smoothstep(1.0, 0.985, d) * pulse;
+        gl_FragColor = vec4(vec3(1.0, 0.68, 0.2) * s * 1.0, s * 0.42); // premultiplied: more light added than taken away, so it shines through the table (kept subtle)
+      }`,
+  }));
+  rangeGlow.rotation.x = -Math.PI / 2; rangeGlow.visible = false; rangeGlow.renderOrder = 4; dyn.add(rangeGlow);
+  // the selected unit lights up in the same 0.75 s beat: every mesh of it gets an additive orange skin as a child
+  const selMat = new THREE.MeshBasicMaterial({ color: 0xffad33, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthFunc: THREE.LessEqualDepth });
+  let selE = null;
+  function selLit(e, now) {
+    if (e !== selE) {
+      if (selE) for (const m of selE.skins || []) m.parent && m.parent.remove(m);
+      if (selE) selE.skins = null;
+      selE = e;
+      if (e) { e.skins = []; const ms = []; e.group.traverse((o) => { if (o.isMesh && o.material !== selMat) ms.push(o); }); for (const o of ms) { const k = new THREE.Mesh(o.geometry, selMat); k.renderOrder = 6; o.add(k); e.skins.push(k); } }
+    }
+    selMat.opacity = 0.12 + 0.12 * (0.5 + 0.5 * Math.sin((now / 1000) * 8.37758));
+  }
+  // ----- fog of war: the enemy half lies under a classified veil (white to pale yellow, pulsing, a stamped label, banks of 3D fog); own units cut clear holes as far as they shoot. When the GNSS licence starts, a radar sweep wipes it away.
+  const FOG_N = 48, RCF = RC / 0.01; // most holes; corner radius of the island in field units
+  const fogTxt = { de: ['KLASSIFIZIERT', 'GEGNERISCHES GEBIET · GNSS-LIZENZ IN DER SATELLITENSTATION'], en: ['CLASSIFIED', 'ENEMY TERRITORY · GNSS LICENCE AT THE SATELLITE STATION'] };
+  const fogCv = document.createElement('canvas'); fogCv.width = 1600; fogCv.height = 1250;
+  const fogTex = new THREE.CanvasTexture(fogCv); fogTex.anisotropy = 4;
+  let fogLang = '', fogSide = -1, fogSweep = 0, fogWas = false;
+  function paintFogLabel(lang) {
+    const g = fogCv.getContext('2d'), [a, b] = fogTxt[lang === 'en' ? 'en' : 'de'];
+    g.clearRect(0, 0, 1600, 1250); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+    g.font = '104px ShareTechMono, "Courier New", monospace'; g.letterSpacing = '26px'; const wa = g.measureText(a).width; g.fillText(a, 800 + 13, 590);
+    g.font = '30px ShareTechMono, "Courier New", monospace'; g.letterSpacing = '5px'; const wb = g.measureText(b).width; g.fillText(b, 800 + 2.5, 690);
+    const fw = Math.min(1500, Math.max(wa, wb) + 120); g.lineWidth = 5; g.strokeStyle = '#fff'; g.strokeRect(800 - fw / 2, 490, fw, 250); // the stamp frame
+    fogTex.needsUpdate = true;
+  }
+  // the veil: white to pale yellow, pulsing in the beat of the range glow (0.75 s); layer 0 lies on the table with the stamp,
+  // layers 1..3 float above it as drifting banks of 3D fog
+  const FOG_LIFT = [2.2, 20, 42, 68], FOG_A = [1, 0.42, 0.32, 0.22];
+  const fogU = { uT: { value: 0 }, uH: { value: Array.from({ length: FOG_N }, () => new THREE.Vector3()) }, uN: { value: 0 }, uTex: { value: fogTex },
+    uSide: { value: 1 }, uIsl: { value: new THREE.Vector4(-BASE_DEPTH, -PAD, W + BASE_DEPTH, H + PAD) }, uRC: { value: RCF }, uSweep: { value: 0 } };
+  const fogFrag = `uniform float uT; uniform vec3 uH[${FOG_N}]; uniform int uN; uniform sampler2D uTex; uniform float uSide; uniform vec4 uIsl; uniform float uRC; uniform float uSweep; uniform float uL; uniform float uA;
+      varying vec2 vF;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+      void main(){
+        vec2 c = (uIsl.xy + uIsl.zw) * 0.5, hs = (uIsl.zw - uIsl.xy) * 0.5 - vec2(uRC);
+        vec2 q = abs(vF - c) - hs; float dI = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRC;
+        float isl = 1.0 - smoothstep(-60.0, -4.0, dI); // stays on the island
+        float into = (vF.x - ${(W / 2).toFixed(1)}) * uSide; // distance from the middle line into the enemy half
+        float edge = smoothstep(0.0, 160.0 + uL * 120.0, into);
+        float vis = 1.0;
+        for (int i = 0; i < ${FOG_N}; i++) { if (i >= uN) break; vec3 h = uH[i]; float d = distance(vF, h.xy);
+          vis = min(vis, smoothstep(h.z * 0.6, h.z, d)); } // a soft clearing around each own unit (same field as fogAt in game.js)
+        float pulse = 0.84 + 0.16 * sin(uT * 8.37758); // the beat of the range glow
+        vec2 dr = vec2(uT * (0.035 + uL * 0.012), uT * 0.015 * (uL - 1.5));
+        float n = noise(vF / (520.0 + uL * 90.0) + dr + uL * 7.3) * 0.65 + noise(vF / (180.0 + uL * 40.0) - dr * 1.4 + uL * 3.1) * 0.35;
+        float front = uSweep * ${(W / 2 + BASE_DEPTH + 200).toFixed(1)};
+        float gone = uSweep > 0.0 ? smoothstep(front - 260.0, front, into) : 1.0;
+        vec3 col = mix(vec3(1.0, 0.93, 0.7), vec3(1.0, 1.0, 0.97), n);
+        float alpha;
+        if (uL < 0.5) {
+          alpha = (0.62 + 0.2 * (n - 0.5)) * pulse;
+          vec2 tuv = vec2((vF.x - ${(W / 2).toFixed(1)}) * uSide / ${(W / 2).toFixed(1)}, (uSide > 0.0 ? vF.y : ${H.toFixed(1)} - vF.y) / ${H.toFixed(1)});
+          float lab = texture2D(uTex, vec2(tuv.x, 1.0 - tuv.y)).a * step(0.0, tuv.x) * step(tuv.x, 1.0);
+          col = mix(col, vec3(0.5, 0.42, 0.25), lab * 0.6); alpha = max(alpha, lab * 0.8 * pulse);
+          float line = (1.0 - smoothstep(3.0, 9.0, abs(into - 4.0))) * step(0.35, fract(vF.y / 110.0));
+          col = mix(col, vec3(1.0, 0.8, 0.35), line * (1.0 - step(0.001, uSweep)));
+          alpha = max(alpha * edge, line * 0.8 * (1.0 - step(0.001, uSweep)));
+          float rim = pow(4.0 * vis * (1.0 - vis), 3.0) * edge * (1.0 - step(0.001, uSweep)); // the edge of what own units see: a thin orange seam, pulsing like the range glow
+          col = mix(col, vec3(1.0, 0.55, 0.15), rim); alpha = max(alpha, rim * 0.9 * pulse);
+          float scan = uSweep > 0.0 ? smoothstep(front - 260.0, front - 10.0, into) * smoothstep(front + 40.0, front - 10.0, into) : 0.0;
+          col = mix(col, vec3(1.0, 0.85, 0.45), scan); alpha = max(alpha * vis * gone, scan * 0.85 * step(0.0, into));
+        } else {
+          float cloud = smoothstep(0.38, 0.85, n);
+          alpha = uA * cloud * (0.9 + 0.1 * sin(uT * 8.37758 + uL)) * edge * vis * gone;
+        }
+        gl_FragColor = vec4(col, alpha * isl);
+      }`;
+  const fogMats = FOG_LIFT.map((_, i) => new THREE.ShaderMaterial({
+    uniforms: { ...fogU, uL: { value: i }, uA: { value: FOG_A[i] } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: 'attribute vec2 fp; varying vec2 vF; void main(){ vF = fp; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: fogFrag,
+  }));
+  const fogMeshes = fogMats.map((m, i) => { const o = new THREE.Mesh(new THREE.BufferGeometry(), m); o.visible = false; o.renderOrder = 3 + i * 0.01; o.frustumCulled = false; dyn.add(o); return o; });
+  const fogMat = { uniforms: fogU };
+  const fogShow = (v) => { for (const o of fogMeshes) o.visible = v; };
+  function fogGeometry(side) { // quads over the enemy half and its yard, side 0: fog right of the middle (x > W/2)
+    const x0 = side === 0 ? W / 2 : -BASE_DEPTH, x1 = side === 0 ? W + BASE_DEPTH : W / 2, y0 = -PAD, y1 = H + PAD;
+    fogMeshes.forEach((o, i) => {
+      const pos = [], fp = [];
+      for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) { const p = f2w(x, y, FOG_LIFT[i]); pos.push(p.x, p.y, p.z); fp.push(x, y); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('fp', new THREE.Float32BufferAttribute(fp, 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
+      o.geometry.dispose(); o.geometry = g;
+    });
+    fogU.uSide.value = side === 0 ? 1 : -1;
+  }
+  /** fog = { side, holes: [[x, y, r]] } or null. A fog that goes away is wiped off by a radar sweep (1.4 s). */
+  function syncFog(fog, lang, now, ME) {
+    if (lang !== fogLang) { fogLang = lang; paintFogLabel(lang); }
+    if (fog) {
+      if (fog.side !== fogSide) { fogSide = fog.side; fogGeometry(fogSide); }
+      const hs = fogU.uH.value, n = Math.min(FOG_N, fog.holes.length);
+      for (let i = 0; i < n; i++) hs[i].set(fog.holes[i][0], fog.holes[i][1], fog.holes[i][2]);
+      fogU.uN.value = n; fogU.uSweep.value = 0; fogSweep = 0; fogWas = true; fogShow(true);
+    } else if (fogWas) { fogWas = false; fogSweep = now; }
+    if (!fog && fogSweep) {
+      const k = (now - fogSweep) / 1400;
+      if (k >= 1) { fogSweep = 0; fogShow(false); } else fogU.uSweep.value = Math.max(0.001, k);
+    }
+    fogU.uT.value = now / 1000;
+  }
+
+  /** A unit coming out of the fog: its meshes get their own see-through copies of their materials while a < 1, the shared ones again after. */
+  function unitFade(e, a) {
+    if (a >= 0.999) { if (e.fm) { for (const [o, m0, m1] of e.fm) { o.material = m0; m1.dispose(); } e.fm = null; } return; }
+    if (!e.fm) { e.fm = []; e.group.traverse((o) => { if (o.isMesh && o.material && !Array.isArray(o.material) && o.material !== selMat) { const m1 = o.material.clone(); m1.transparent = true; m1.depthWrite = false; m1.userData.o0 = o.material.opacity ?? 1; e.fm.push([o, o.material, m1]); o.material = m1; } }); }
+    for (const [, , m1] of e.fm) m1.opacity = m1.userData.o0 * a;
+  }
+
   const setRing = (m, x, y, r) => {
     let g = ringCache.get(r);
     if (!g) { const pts = []; for (let i = 0; i < 72; i++) { const a = (i * Math.PI) / 36; pts.push(new THREE.Vector3(Math.cos(a) * r * WS, 0, Math.sin(a) * r * WS)); } g = new THREE.BufferGeometry().setFromPoints(pts); const l = new THREE.Line(g); l.computeLineDistances(); g.setAttribute('lineDistance', l.geometry.getAttribute('lineDistance')); ringCache.set(r, g); }
@@ -358,7 +488,7 @@ export function createRenderer(cv) {
     for (const w of WR) if (!decals.has(w)) { const g = new THREE.Group(); g.add(flatDisc(mWr, w.x, w.y, 8, 0.18)); dyn.add(g); decals.set(w, g); }
   }
 
-  // corpses: a soldier falls over, a blood pool grows
+  // corpses: a soldier sags at the knees and falls over as a whole body (same size and weapon as alive), lies 30 s, a blood pool grows
   const FLY = 0.7; // seconds in the air after a grenade
   const corpses = new Map();
   const mBlood1 = flatMat(0x5f0a0c, 0.82), mBlood2 = flatMat(0x3c0508, 0.75), mDrop = flatMat(0x6e0c0e, 0.8);
@@ -368,8 +498,8 @@ export function createRenderer(cv) {
     for (const c of CP) {
       let e = corpses.get(c);
       if (!e) {
-        const g = new THREE.Group(), pivot = new THREE.Group(), body = buildUnit('sol', c.team !== ME, false, true);
-        pivot.add(body.group); g.add(pivot);
+        const g = new THREE.Group(), pivot = new THREE.Group(), body = buildUnit('sol', c.team !== ME, false, true, c.w || '');
+        body.group.scale.setScalar(USC); pivot.add(body.group); g.add(pivot);
         const shape = new THREE.Shape(), br = c.br;
         for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; const p = [Math.cos(an) * br[i], Math.sin(an) * br[i]]; i ? shape.lineTo(p[0], p[1]) : shape.moveTo(p[0], p[1]); }
         const pool = new THREE.Mesh(new THREE.ShapeGeometry(shape), mBlood1);
@@ -381,7 +511,8 @@ export function createRenderer(cv) {
         e = { g, pivot, pool, pool2 };
         corpses.set(c, e);
       }
-      let a = (now - c.t0) / 1000, k = Math.min(1, a / 0.55), th = (k * k * Math.PI) / 2;
+      let a = (now - c.t0) / 1000, k = Math.min(1, a / 0.7), th = (k * k * Math.PI) / 2;
+      e.pivot.scale.y = 1 - 0.12 * Math.sin(Math.min(1, a / 0.7) * Math.PI); // the knees give way while falling
       const body = e.pivot.children[0];
       if (c.fx !== undefined) { // blown away by a grenade: an arc with one somersault, turning around the middle of the body until it lands
         const q = Math.min(1, a / FLY), mid = 14 * WS * (1 - q);
@@ -454,6 +585,24 @@ export function createRenderer(cv) {
         if (o.trail.length > 18) o.trail.shift();
         for (let i = 1; i < o.trail.length; i++) { const a = o.trail[i - 1], c = o.trail[i]; beams(f2w(a.x, a.y, a.z), f2w(c.x, c.y, c.z), i / o.trail.length); }
       }
+    }
+  }
+
+  // units whose time is up: a see-through copy rises, gets thin and tall and is gone, inside a column of light
+  const ascending = new Map(), holoModels = new Map();
+  function syncAscend(list, ME, now, beam) {
+    const live = new Set(list);
+    for (const [a, g] of ascending) if (!live.has(a)) { dyn.remove(g); ascending.delete(a); }
+    for (const a of list) {
+      const q = Math.min(1, (now - a.t0) / ASCEND_MS), lift = 520 * q * q;
+      let g = ascending.get(a);
+      if (!g && ascending.size < 80) { // a whole wave leaves at once: one model per kind, copied
+        const en = a.team !== ME, key = a.k + (a.w || '') + en + cver;
+        if (!holoModels.has(key)) holoModels.set(key, buildUnit(a.k, en, true, a.k !== 'sol' || !!a.w, a.w).group);
+        g = holoModels.get(key).clone(); g.rotation.set(0, -a.a, 0); dyn.add(g); ascending.set(a, g);
+      }
+      if (g) { g.position.copy(f2w(a.x, a.y, lift)); g.scale.set(USC * (1 - 0.8 * q), USC * (1 + 1.6 * q), USC * (1 - 0.8 * q)); }
+      beam(f2w(a.x, a.y, 0), f2w(a.x, a.y, 60 + lift), 1 - q);
     }
   }
 
@@ -731,18 +880,20 @@ export function createRenderer(cv) {
           if (dt > 0) { const a2 = Math.min(1, dt * 4); e.yr += (Math.max(-3, Math.min(3, da / dt)) - e.yr) * a2; e.acc += ((e.mv - e.lmv) / dt - e.acc) * a2; }
           e.lmv = e.mv;
         }
-        if (e.s1 === undefined) { const h1 = Math.sin(u.id * 12.9898) * 43758.5453, h2 = Math.sin(u.id * 78.233 + 1.7) * 12345.678; e.s1 = h1 - Math.floor(h1); e.s2 = h2 - Math.floor(h2); } // two random values per unit (from its id)
+        if (e.s1 === undefined) { const h1 = Math.sin(u.id * 12.9898) * 43758.5453, h2 = Math.sin(u.id * 78.233 + 1.7) * 12345.678; e.s1 = h1 - Math.floor(h1); e.s2 = h2 - Math.floor(h2); e.gv = u.id % 5; } // two random values per unit (from its id)
         if (u.t === 'sol' && !u.yard) { // every soldier stands a little off his slot and wanders from side to side while running
           const k = Math.min(1, e.mv / 14);
           e.group.translateX((e.s1 - 0.5) * 18 * WS);
           e.group.translateZ(((e.s2 - 0.5) * 18 + Math.sin((t / 1000) * (0.6 + e.s1 * 0.5) + e.s2 * 6.28) * 5 * k) * WS);
         }
+        unitFade(e, st.fade ? st.fade.get(u) ?? 1 : 1);
         poseUnit(e, u, t);
         // a helicopter comes down when its crew has to get out
         const down = u.burn ?? u.evac;
         if (down !== undefined && U[u.t].air) e.group.position.y = -Math.min(1, down / 1.5) * 24 * Q * WS;
       }
-      for (const [u, e] of unitMap) if (!seen.has(u)) { dyn.remove(e.group); unitMap.delete(u); }
+      for (const [u, e] of unitMap) if (!seen.has(u)) { unitFade(e, 1); dyn.remove(e.group); unitMap.delete(u); }
+      { let se = null; if (st.sel != null) for (const [u, e] of unitMap) if (u.id === st.sel) { se = e; break; } selLit(se, now); }
       // placement preview
       if (ghost) {
         const key = ghost.t + (ghost.w || '') + (ghost.team !== ME ? 'e' : 'm'); 
@@ -753,11 +904,14 @@ export function createRenderer(cv) {
         setRing(ringGhost, ghost.x, ghost.y, statsOf(ghost.t, ghost.w).r);
       } else { if (ghostE) ghostE.group.visible = false; ringGhost.visible = false; }
       if (ring) setRing(ringInfo, ring.x, ring.y, ring.r); else ringInfo.visible = false;
+      rangeGlow.visible = !!(ring && st.glow); // only for a selected unit, not for the strike target
+      if (rangeGlow.visible) { rangeGlow.position.copy(f2w(ring.x, ring.y, 1.5)); rangeGlow.scale.setScalar(ring.r * WS); rangeGlow.material.uniforms.uT.value = now / 1000; rangeGlow.material.uniforms.uL.value = ring.r / 9; }
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
-      syncDecals(CR, WR); syncCorpses(CP, ME, now);
+      syncDecals(CR, WR); syncCorpses(CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME);
       glowBeams.count = coreBeams.count = 0;
       syncFx(S, ME, PT, CR, WR, dt);
       syncShells(S.sh || [], S.ph === 'bat');
+      syncAscend(S.ph === 'bat' ? S.up || [] : [], ME, now, (a, c, q) => { beam(glowBeams, a, c, 9 * q * WS, rgb('120,230,255')); });
       syncLobbed(S.ph === 'bat' ? S.na || [] : [], S.ph === 'bat' ? S.mi || [] : [], (a, c, q) => { beam(glowBeams, a, c, 7 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 2.6 * q * WS); });
       strikeFx(S.ph === 'bat' ? st.air : null, ME, (a, c) => { beam(glowBeams, a, c, 9 * WS, rgb('255,140,40')); beam(coreBeams, a, c, 3.5 * WS); });
       if (S.ph === 'bat' && S.bu) for (const b of S.bu) {

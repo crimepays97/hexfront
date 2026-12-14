@@ -50,6 +50,7 @@ export function mat(col, ghost) {
   return m;
 }
 
+const BAG = new THREE.SphereGeometry(0.5, 12, 6); // a sandbag: a flattened ball, scaled per bag
 function kit(parent, ghost, dyn, force) {
   const put = (geo, x, y, z, sx, sy, sz, col) => {
     const m = new THREE.Mesh(geo, mat(force || col, ghost));
@@ -94,7 +95,50 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; if (i !== 0) box(Math.cos(an) * r, Math.sin(an) * r, 5, 7, 0, 6, i % 2 ? '#a39373' : '#958668', an); }
     box(0, 0, 3, 3, 0, 8, G); box(3, 0, 8, 3.5, 8, 3, M); box(12, 0, 12, 1.5, 9, 1.5, M); box(1, 5, 4, 4, 7, 3, G);
     box(-6, -5, 4, 5, 0, 6, D); box(-6, 5, 4, 5, 0, 6, D);
-  } else if (k === 'pak') { // sandbag half ring, two rocket tubes on a mount with a shield
+  } else if (k === 'mgx') { // fortified nest: a round wall of sandbags (open at the back), crates, a heavy MG manned by a gunner, a second
+    // soldier keeping watch, and a camouflage net sagging between four poles over all of it. Rounded shapes, not boxes, where it shows.
+    const R = r + 4, mc = mat(C, ghost), P = 1;
+    { const kc = kit(g, ghost, false, C); kc.cyl(0, 0, R + 8, 0, P, '#8d8a7c'); } // round patch of trodden ground
+    const bag = (x, y, z, an, l = 6.2, w = 3.6, h = 2.5) => { const m = new THREE.Mesh(BAG, mc); m.scale.set(l * S, h * S, w * S); m.position.set(x * S, (z + h / 2) * S, y * S); m.rotation.y = -an; m.castShadow = m.receiveShadow = !ghost; g.add(m); };
+    for (let layer = 0; layer < 3; layer++) { // three layers, every one shifted by half a bag, the top one a little further in
+      const rr = R - layer * 0.5, n = 22, off = layer % 2 ? Math.PI / n : 0;
+      for (let i = 0; i < n; i++) { const an = (2 * Math.PI * i) / n + off; if (Math.cos(an) < -0.93) continue; bag(Math.cos(an) * rr, Math.sin(an) * rr, P + layer * 2.2, an + Math.PI / 2, 6.4 - layer * 0.3); }
+    }
+    for (const s of [-1, 1]) { bag(-R - 2.5, s * 5.5, P, 0.15 * s, 5.5); bag(-R - 2.3, s * 5.3, P + 2.2, 0.1 * s, 5); } // the ends at the entrance, turned outwards
+    // heavy MG on a tripod at the front, with a shield plate and a belt box
+    for (const s of [-1, 0, 1]) box(6 + (s ? -1.5 : 2.5), s * 2.6, 1.2, 1.2, P, 8.5, M, s * 0.3);
+    box(7.5, 0, 11, 3.2, P + 8.5, 3, M); box(19, 0, 13, 1.3, P + 9.6, 1.3, M); box(25.6, 0, 1.6, 2, P + 9.3, 2, M); // receiver, barrel, muzzle
+    box(11, 0, 1.2, 9, P + 7.5, 6.5, D); box(7, 2.8, 3, 2.6, P + 9, 2.6, G); // shield, belt box
+    // crates and ammo boxes in the back, some stacked
+    box(-8, -9, 6, 6, P, 5, D, 0.2); box(-8.5, -8.6, 5, 5, P + 5, 4, D, 0.35); box(-11, 6, 7, 5, P, 4.5, G, -0.15); box(-4, 10, 4, 3, P, 3, D, 0.5); box(-12.5, -1, 3, 4, P, 3, G);
+    // two soldiers: the gunner behind the MG with his hands on it, the other at the back with his rifle lowered
+    const man = (x, y, an, o) => { const sg = new THREE.Group(); sg.position.set(x * S, P * S, y * S); sg.rotation.y = -an; g.add(sg); const d = buildSoldier({ g: sg, mat: (col) => mat(col, ghost), S, sh, ...o }); poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false); return d; };
+    man(-4.5, -0.6, 0, { armed: false, grip: [[6.8, 1.3, 11.2], [8.6, -1.4, 11.6]] });
+    man(-6, -7.5, 0.7, { armed: true, weapon: 'ak' });
+    // the net: one draped sheet between four poles, highest at the poles, sagging in the middle and lumpy all over, with a rim and loose strips
+    const H0 = 25, X0 = -R - 4, X1 = R + 4, Y0 = -R - 4, Y1 = R + 4, nx = 22, ny = 22;
+    for (const [px, py] of [[X0 + 2, Y0 + 2], [X0 + 2, Y1 - 2], [X1 - 2, Y0 + 2], [X1 - 2, Y1 - 2]]) { box(px, py, 1.3, 1.3, P, H0 - 0.5, '#5a4a3c'); }
+    const hz = (u, v) => { // height of the net at u, v in 0..1
+      const su = Math.sin(Math.PI * u), sv = Math.sin(Math.PI * v), sag = 5 * su * sv, edge = 4.5 * (su * (1 - sv) + sv * (1 - su)); // pulled up at the poles, hanging down between them
+      const lump = 0.7 * Math.sin(u * 23 + v * 7) * Math.sin(v * 19 - u * 5) + 0.4 * Math.sin(u * 41 + 1) * Math.cos(v * 37);
+      return H0 - sag - edge + lump;
+    };
+    // a net, not a sheet: every cell is a patch with a gap around it, a few cells are torn out, so one sees the men underneath
+    const pos = [], hole = (i, j) => (i * 7 + j * 13 + i * j) % 13 === 0;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+      if (hole(i, j)) continue;
+      const g0 = 0.03 + 0.06 * (((i * 3 + j * 5) % 4) / 3), clump = 0.9 * (((i * 11 + j * 7) % 5) / 4 - 0.5); // narrow gaps, tufts of leaves at different heights
+      const q = (a, b) => { const u = (i + a) / nx, v = (j + b) / ny; return [(X0 + u * (X1 - X0)) * S, (hz(u, v) + clump) * S, (Y0 + v * (Y1 - Y0)) * S]; };
+      const A = q(g0, g0), B2 = q(1 - g0, g0), C2 = q(1 - g0, 1 - g0), D2 = q(g0, 1 - g0);
+      pos.push(...A, ...C2, ...B2, ...A, ...D2, ...C2);
+    }
+    const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ng.computeVertexNormals();
+    const nm = new THREE.Mesh(ng, mat(C, ghost)); nm.castShadow = !ghost; g.add(nm);
+    const rim = (u0, v0, u1, v1) => { for (let i = 0; i < 12; i++) { const a = i / 12, b2 = (i + 1) / 12, ua = u0 + (u1 - u0) * a, va = v0 + (v1 - v0) * a, ub = u0 + (u1 - u0) * b2, vb = v0 + (v1 - v0) * b2;
+      const xa = X0 + ua * (X1 - X0), ya = Y0 + va * (Y1 - Y0), xb = X0 + ub * (X1 - X0), yb = Y0 + vb * (Y1 - Y0), za = hz(ua, va), zb = hz(ub, vb), L = Math.hypot(xb - xa, yb - ya);
+      const m = box((xa + xb) / 2, (ya + yb) / 2, L + 0.4, 0.9, (za + zb) / 2 - 0.35, 0.9, T, Math.atan2(yb - ya, xb - xa)); m.rotation.z = Math.atan2(zb - za, L); m.rotation.order = 'YZX';
+      if (i % 3 === 1) box((xa + xb) / 2, (ya + yb) / 2, 0.5, 1.6, (za + zb) / 2 - 4 - (i % 2) * 2, 4 + (i % 2) * 2, T); } }; // the rim, and a loose strip now and then
+    rim(0, 0, 1, 0); rim(1, 0, 1, 1); rim(1, 1, 0, 1); rim(0, 1, 0, 0);  } else if (k === 'pak') { // sandbag half ring, two rocket tubes on a mount with a shield
     for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; if (i > 3 && i < 9) continue; box(Math.cos(an) * r, Math.sin(an) * r, 5, 7, 0, 6, i % 2 ? '#a39373' : '#958668', an); }
     box(0, 0, 4, 4, 0, 7, G); box(2, 0, 3, r * 1.7, 5, 7, D);
     for (const s of [-1, 1]) { box(4, s * 4, 22, 3.4, 9, 3.4, T); box(16, s * 4, 5, 4.6, 8.4, 4.6, '#39401f'); box(-8, s * 4, 2, 4, 8.6, 4, M); }
@@ -153,20 +197,24 @@ export function poseUnit(m, u, t) {
     d.bg.position.set(-rc * d.ec * S, -rc * d.es * S, 0);
   }
   const mv = m.mv || 0, dist = m.dist || 0, gp = m.group, sc = gp.scale.x, mk = Math.min(1, mv / 8);
-  if (d.legs) poseSoldier(d, mv, dist, u.rc || 0, t, m.s1 || 0, m.s2 || 0); // walking soldier
+  if (d.legs) poseSoldier(d, mv, dist, u.rc || 0, t, m.s1 || 0, m.s2 || 0, !!u.tg || (u.rc || 0) > 0.05, m.gv || 0); // walking soldier, aiming while he has a target
   if (d.wheels) for (const w of d.wheels) w.rotation.z = -dist / 5; // wheels roll with the ground
   // Vehicles move calmly and physically: the body dips when it brakes and rises when it speeds up (acc), leans out of a turn (yr), and
   // rolls over the ground very slightly. Rotations are SET every frame (never added up).
   const yr = m.yr || 0, acc = m.acc || 0, clamp = (v, lim) => Math.max(-lim, Math.min(lim, v));
   if (u.t === 'kol' || u.t === 'mini' || u.t === 'flak') {
-    gp.rotation.z = clamp(acc * 0.0005, 0.045) + mk * 0.006 * Math.sin(dist * 0.06); // nose up when speeding up, down when braking; a slow swell over the ground
+    const vg = [[0.006, 0.06], [0.004, 0.085], [0.008, 0.045], [0.005, 0.07], [0.007, 0.055]][(m.gv || 0) % 5]; // five ways to roll over the ground
+    gp.rotation.z = clamp(acc * 0.0005, 0.045) + mk * vg[0] * Math.sin(dist * vg[1]); // nose up when speeding up, down when braking; a slow swell over the ground
     gp.rotation.x = clamp(yr * 0.04, 0.04); // leans out of a turn
   }
   if (u.t === 'dro') { // helicopter: nose down in fast flight, banks into a turn, hovers with a slow, small bob
     gp.rotation.z = -Math.min(0.2, mv / 110 * 0.2) + clamp(acc * 0.0006, 0.06);
     gp.rotation.x = clamp(yr * 0.22, 0.3);
-    gp.position.y += Math.sin(t / 1100) * 0.35 * S * sc;
+    gp.position.y += Math.sin(t / (950 + 80 * ((m.gv || 0) % 5)) + (m.gv || 0)) * 0.35 * S * sc;
   }
+  // every other unit rocks back a little on each shot: tanks and launchers hard, machine guns and the flak only a twitch
+  const kv = d.legs ? 0 : { kol: 1, mini: 0.45, flak: 0.35, dro: 0.4, mg: 0.2, mgx: 0.2, pak: 0.7, mor: 0.5 }[u.t] || 0;
+  if (kv && u.rc) { gp.rotation.z += 0.03 * kv * u.rc; gp.translateX(-1.4 * kv * u.rc * S * sc); }
   if (d.rg) d.rg.rotation.y = -t / 35;
   if (d.tr) d.tr.rotation.z = t / 25;
   if (d.radar) d.radar.rotation.y = -t / 400;
@@ -226,12 +274,12 @@ export function buildBases(ME, oil = [0, 0], chip = [false, false], lab = [false
     // the yard: four building sites, empty pads until bought
     const site = (key, build) => {
       const { back, side } = YARD[key];
-      add(-back / Q, side / Q, (k) => {
+      add(-back / Q, side / Q, (k, g) => {
         k.box(0, 0, 250, 250, 0, 3, SD);
         k.box(0, 0, 254, 254, 0, 1.2, A);
         k.box(0, 0, 232, 232, 3, 0.6, build ? CON : '#8b9aa6');
         k.box((back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / 2 + 62, 0, (back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q - 125, 30, 0, 2, CON); // road to the barracks
-        build?.(k);
+        build?.(k, g);
       });
     };
     const lv = oil[tm];
@@ -258,12 +306,31 @@ export function buildBases(ME, oil = [0, 0], chip = [false, false], lab = [false
       k.box(-65, -55, 50, 50, 4, 110, '#d3dce3'); k.box(-65, -55, 54, 54, 114, 6, A); k.cyl(-65, -55, 3, 120, 40, SL);
       for (let i = 0; i < 4; i++) k.cyl(-60, 55, 46 - i * 10, 4 + i * 16, 16, i % 2 ? '#d6dee4' : '#e8eef2');
     } : null);
-    site('sat', sat[tm] ? (k) => { // satellite station: a large dish on a mast and a control hut
-      k.box(55, 60, 60, 70, 4, 34, SAND); k.box(55, 60, 64, 74, 38, 5, A);
-      k.cyl(-20, -10, 26, 4, 30, CON); k.cyl(-20, -10, 10, 34, 46, SL);
-      for (let i = 0; i < 4; i++) k.cyl(-20, -10, 30 + i * 18, 80 + i * 7, 7, i === 3 ? A : '#e8eef2'); // dish widening upwards
-      k.cyl(-20, -10, 3, 108, 42, DK); k.cyl(-20, -10, 9, 150, 8, A);
-      k.cyl(-80, 75, 3, 4, 80, SL); k.cyl(-80, 75, 20, 84, 4, CON);
+    site('sat', sat[tm] ? (k, g) => { // satellite station: a radio telescope - truss pedestal with stairs, a yoke, a big tilted dish with a ribbed back and a feed on four legs
+      const WH = '#eef2f5', v = (x, y, z) => new THREE.Vector3(x * S, z * S, y * S);
+      const beam = (par, a, b, t, col) => { // a square bar from a to b (vectors in the parent's space)
+        const m = new THREE.Mesh(BOX, mat(col, false)), d = b.clone().sub(a), len = d.length();
+        m.position.copy(a).add(b).multiplyScalar(0.5); m.scale.set(len, t * S, t * S);
+        m.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), d.normalize()); m.castShadow = m.receiveShadow = true; par.add(m); return m;
+      };
+      k.box(70, 70, 56, 66, 4, 30, SAND); k.box(70, 70, 60, 70, 34, 4, A); // control hut
+      for (const [x, y] of [[-40, -40], [40, -40], [40, 40], [-40, 40]]) { k.box(x, y, 16, 16, 4, 6, CON); beam(g, v(x, y, 10), v(x * 0.3, y * 0.3, 52), 4, WH); } // four feet, legs leaning in
+      for (const [a, b] of [[[-40, -40], [40, -40]], [[40, -40], [40, 40]], [[40, 40], [-40, 40]], [[-40, 40], [-40, -40]]]) beam(g, v(a[0], a[1], 12), v(b[0], b[1], 12), 3, WH); // ground ring
+      k.box(0, 0, 30, 30, 50, 6, WH); k.box(0, 0, 22, 22, 56, 54, WH); k.box(0, 0, 34, 34, 108, 5, A); // the column and its turntable
+      for (let i = 0; i < 4; i++) beam(g, v(16, -12 + (i % 2) * 24, 58 + i * 12), v(16, 12 - (i % 2) * 24, 70 + i * 12), 2, SL); // zigzag stairs up the side
+      for (const s2 of [-1, 1]) { k.box(-2, s2 * 20, 16, 6, 112, 40, WH); } // the yoke
+      const az = new THREE.Group(); az.position.copy(v(0, 0, 146)); az.rotation.y = 0.55; g.add(az); // turned a little to the side
+      const el = new THREE.Group(); el.rotation.z = 0.85; az.add(el); // tilted up towards the sky (dish opens along +y of el, leaning forward)
+      el.rotation.order = 'YXZ';
+      const R = 92, D = 32, pts = []; for (let i = 0; i <= 14; i++) { const r = (i / 14) * R; pts.push(new THREE.Vector2(Math.max(r, 0.5) * S, (D * (r / R) ** 2 + 12) * S)); }
+      const dish = new THREE.Mesh(new THREE.LatheGeometry(pts, 40), mat(WH, false)); dish.castShadow = dish.receiveShadow = true; el.add(dish);
+      const back = new THREE.Mesh(new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p.x, p.y - 0.8 * S)).reverse(), 40), mat(CON, false)); el.add(back); // the underside (the lathe shows one side only)
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(R * S, 1.6 * S, 6, 48), mat(A, false)); rim.rotation.x = Math.PI / 2; rim.position.y = (D + 12) * S; el.add(rim);
+      const L = (x, y, z) => new THREE.Vector3(x * S, y * S, z * S); // el space: y = along the dish axis
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, c = Math.cos(a), s3 = Math.sin(a); beam(el, L(0, -8, 0), L(c * R * 0.97, D + 8, s3 * R * 0.97), 2.2, CON); beam(el, L(c * 30, 0, s3 * 30), L(c * R * 0.6, D * 0.36 + 7, s3 * R * 0.6), 1.6, CON); } // back truss
+      const hub = new THREE.Mesh(BOX, mat(WH, false)); hub.scale.set(34 * S, 22 * S, 34 * S); hub.position.y = -4 * S; el.add(hub);
+      for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.4; beam(el, L(Math.cos(a) * R * 0.82, D * 0.67 + 12, Math.sin(a) * R * 0.82), L(0, 120, 0), 2.4, WH); } // the four feed legs
+      const feed = new THREE.Mesh(BOX, mat(DK, false)); feed.scale.set(12 * S, 14 * S, 12 * S); feed.position.y = 124 * S; el.add(feed);
     } : null);
     // ground fence: posts and two wires (groundBase)
     const HL = H / 2 / Q, back = (BASE_DEPTH - 30) / Q;

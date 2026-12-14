@@ -4,7 +4,7 @@ import { UNIT_CARDS, FORT_CARDS, cardPrice, cardName } from "../public/rt-cards.
 // @ts-ignore
 import { hotbar, hotbarClick } from "../public/hotbar.js";
 // @ts-ignore
-import { fortbar, fortbarClick } from "../public/fortbar.js";
+import { fortbar, fortbarClick, tacbar } from "../public/fortbar.js";
 // @ts-ignore
 import { TEXT } from "../public/base.js";
 
@@ -13,10 +13,12 @@ const el = (key: string) => ({ closest: () => ({ dataset: { card: key } }), data
 
 describe("rt-cards", () => {
   it("lists and prices (plan A8)", () => {
-    expect(UNIT_CARDS).toEqual(["ak", "uzi", "pzf", "gl", "jav", "flame", "snp", "kol", "dro", "flak", "mini"]);
+    expect(UNIT_CARDS).toEqual(["uzi", "ak", "pzf", "gl", "jav", "flame", "snp", "kol", "dro", "flak", "mini"]);
     expect(FORT_CARDS).toEqual(["mor", "mg", "pak"]);
     expect(cardPrice("ak")).toBe(30_000);
     expect(cardPrice("pzf")).toBe(110_000);
+    expect(cardPrice("flame")).toBe(50_000);
+    expect(cardPrice("jav")).toBe(300_000);
     expect(cardPrice("sg")).toBe(70_000);
     expect(cardPrice("kol")).toBe(530_000);
     expect(cardPrice("dro")).toBe(620_000);
@@ -67,7 +69,7 @@ describe("hotbar", () => {
   });
   it("marks unaffordable and not-live cards as off", () => {
     expect(hotbar(ctx({ money: 0 })).match(/hb-off/g)?.length).toBe(11);
-    expect(hotbar(ctx({ money: 100_000 })).match(/hb-off/g)?.length).toBe(9);
+    expect(hotbar(ctx({ money: 100_000 })).match(/hb-off/g)?.length).toBe(8);
     expect(hotbar(ctx({ live: false })).match(/hb-off/g)?.length).toBe(11);
   });
 });
@@ -85,6 +87,10 @@ describe("fortbar", () => {
     expect(fortbarClick(ctx({ placing: "mor" }), el("mor"))).toEqual({ type: "fortSel", key: "mor" });
     expect(fortbarClick(ctx({ forts: 5 }), el("mg"))).toBeNull();
     expect(fortbar(ctx({ forts: 5 })).match(/hb-off/g)?.length).toBe(3);
+    expect(fortbar(ctx())).not.toContain('data-card="strike"'); // the air strike has its own tactics menu
+    expect(tacbar(ctx())).toContain('data-card="strike"');
+    expect(tacbar(ctx())).toContain("Taktik");
+    expect(fortbarClick(ctx(), el("strike"))).toEqual({ type: "fortSel", key: "strike" });
     expect(fortbar(ctx({ forts: 5 }))).toContain("5/5");
     expect(fortbarClick(ctx({ money: 1000 }), el("mg"))).toBeNull();
     expect(fortbarClick(ctx({ live: false }), el("mg"))).toBeNull();

@@ -48,6 +48,18 @@ a.send({ type: "action", action: { type: "queue", key: "ak", d: 1 }, as: 1 - a.s
 await a.until(() => a.errors.filter((c) => c === "bad").length >= 2);
 step("Sitz des Gegners ohne Bot darf nicht gespielt werden");
 
+await new Promise((r) => setTimeout(r, Math.max(0, a.last.startAt - a.last.now + 200)));
+const start0 = a.last.startAt;
+b.send({ type: "pause" });
+await a.until(() => a.last.pausedAt > 0 && b.last.pausedAt > 0 && a.last.pauseMax === 30000);
+a.send({ type: "action", action: { type: "queue", key: "ak", d: 1 } });
+await a.until(() => a.errors.includes("paused"));
+await new Promise((r) => setTimeout(r, 600));
+a.send({ type: "resume" });
+await a.until(() => a.last.pausedAt === 0 && b.last.pausedAt === 0);
+assert.ok(a.last.startAt - start0 >= 500, "start moved on by the pause");
+step("P pausiert fuer beide (Befehle abgelehnt), Weiter verschiebt den Start um die Pause");
+
 b.send({ type: "over", winner: 1, tick: 999 });
 await a.until(() => a.last.ph === "over" && b.last.ph === "over");
 assert.equal(a.last.winner, 1);

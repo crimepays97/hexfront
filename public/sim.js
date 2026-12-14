@@ -5,6 +5,8 @@
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
 export const H = 3376; // front line (twice as wide as before)
 export const DT = 1 / 60;
+export const MARCH = 1.95; // real-time match: far from any enemy a unit moves this much faster ...
+export const MARCH_GAP = 500; // ... until an enemy is within its own range plus this
 export const SIGHT = 4; // real-time match: a unit sees enemies up to this many times its range
 export const MAX_SECONDS = 90; // longer ways need longer battles
 export const Q = 1.15;
@@ -23,11 +25,13 @@ export const UNITS = {
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
   mor: { c: 400000, hp: 750, d: 120, r: 1250, min: 500, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 125, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
-  dro: { fuel: 1.5, c: 600000, hp: 350, d: 20, r: 650, s: 110, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2 },
+  dro: { fuel: 1.5, c: 600000, hp: 350, d: 20, r: 650, s: 110, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
   flak: { fuel: 0.6, c: 300000, hp: 360, d: 60, r: 700, s: 30, cd: 0.8, rad: 9, aa: 1, armor: 1, crew: 2 },
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
   mini: { fuel: 0.6, c: 400000, hp: 900, d: 15, r: 750, s: 75, cd: 0.2, spread: 0.07, rad: 12, noAir: 1, armor: 1, crew: 2 },
-  mg: { c: 200000, hp: 600, d: 13, r: 570, s: 0, immobile: 1, cd: 0.2, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
+  mg: { c: 200000, hp: 600, d: 13, r: 700, s: 0, immobile: 1, cd: 0.2, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
+  // Fortified MG nest: only the one every side starts with (it cannot be bought); 50 % more HP and 100 more range than the small nest.
+  mgx: { c: 200000, hp: 900, d: 13, r: 900, s: 0, immobile: 1, fixed: 1, cd: 0.2, spread: 0.035, rad: 16, noAir: 1, bld: 1, crew: 2 },
   // Anti-tank emplacement: rockets (see pzf below for `rocketShot`, `ap`, `apLight`, `soft`).
   pak: { c: 250000, hp: 675, d: 200, r: 650, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, bld: 1, crew: 2, rocketShot: 1 },
 };
@@ -38,22 +42,22 @@ export const WEAPONS = {
   // AK: cheap and hard hitting, but scatters at long range.
   // Panzerfaust: a slow rocket a little further than a tank gun. `ap` = share against heavy armor, `apLight` against light
   // armor, `soft` against everything without armor. Hits helicopters with full damage, MG nests 50 % harder.
-  ak: { c: 50000, make: 15000, d: 15, r: 420, cd: 0.5, spread: 0.09, s: 65 },
-  pzf: { c: 100000, make: 30000, d: 100, r: 650, cd: 5, spread: 0.02, rocketShot: 1, aa: 1 }, // Stinger: aircraft only
+  ak: { c: 50000, make: 15000, d: 15, r: 500, cd: 0.5, spread: 0.09, s: 65 },
+  pzf: { c: 100000, make: 30000, d: 200, r: 800, cd: 5, spread: 0.02, rocketShot: 1, aa: 1 }, // Stinger: aircraft only
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
-  uzi: { c: 5000, make: 1500, d: 4, r: 300, cd: 0.2, spread: 0.13, s: 105, hp: 60, noAir: 1 },
+  uzi: { c: 5000, make: 1500, d: 4, r: 300, cd: 0.2, spread: 0.13, s: 90, hp: 60, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
   gl: { c: 120000, make: 36000, d: 55, r: 600, cd: 3.5, nade: 1, core: 30, blast: 75, edge: 0.6, noAir: 1 },
   // Javelin: fire-and-forget missile every 20 s, against vehicles and emplacements only; a hit destroys the target.
-  jav: { c: 190000, make: 57000, d: 1500, r: 900, cd: 20, s: 50, hp: 80, jav: 1, noAir: 1, armorOnly: 1 },
+  jav: { c: 290000, make: 57000, d: 1250, r: 900, cd: 10, s: 50, hp: 80, jav: 1, noAir: 1, armorOnly: 1 },
   // Shotgun: its carrier runs faster and has less HP; up close one hit kills any soldier.
   sg: { c: 60000, make: 18000, d: 25, r: 77, cd: 1.2, spread: 0, s: 88, hp: 65 },
   // Sniper rifle: very long range, slow, one shot drops a soldier. Good against unarmored and lightly armored targets
   // (`apLight`), next to nothing against heavy armor (`ap`), cannot reach aircraft.
-  snp: { c: 110000, make: 33000, d: 150, r: 960, cd: 5.5, spread: 0.004, s: 45, hp: 80, noAir: 1 },
+  snp: { c: 110000, make: 33000, d: 150, r: 1000, cd: 5.5, spread: 0.004, s: 50, hp: 80, noAir: 1 },
   // Flamethrower: short range, tough carrier. Every 0.1 s `d` damage on the target and `splash` x d on every enemy soldier
   // within `blast` of it. Weak against emplacements (`soft`) and armor (`ap`), cannot reach aircraft.
-  flame: { c: 110000, make: 33000, d: 6, r: 250, cd: 0.1, s: 60, hp: 150, flame: 1, blast: 60, splash: 0.5, noAir: 1 },
+  flame: { c: 40000, make: 33000, d: 6, r: 400, cd: 0.1, s: 60, hp: 160, flame: 1, blast: 60, splash: 0.5, noAir: 1 },
 };
 /** Upgrades that can be ordered for factory weapons; c is added to the production cost of each one. */
 export const MODS = { scope: { c: 5000 }, rapid: { c: 5000 }, ap: { c: 10000 } };
@@ -97,16 +101,10 @@ export const BAIL_SECONDS = 1.5;
 export const RETREAT_BOOST = 1.2;
 
 /** Attack values of a unit, taking an infantry weapon into account (undefined = unarmed). */
-const solStats = new Map(); // one stats object per weapon kit instead of a new one per call (called several times per unit per tick)
 export function statsOf(t, w) {
   if (t !== "sol") return UNITS[t];
-  let r = solStats.get(w);
-  if (!r) {
-    const gun = weaponStats(w);
-    r = gun ? { ...UNITS.sol, ...gun } : { ...UNITS.sol, d: 0, r: 0 };
-    solStats.set(w, r);
-  }
-  return r;
+  const gun = weaponStats(w);
+  return gun ? { ...UNITS.sol, ...gun } : { ...UNITS.sol, d: 0, r: 0 };
 }
 const PI = Math.PI;
 const TAU = 2 * PI;
@@ -252,25 +250,102 @@ function checkEnd(b) {
  * until it is eliminated, so counters have to be placed by the player. A locked target that left the range is
  * given up only if another enemy is in range (emplacements always look again).
  */
-const TG_CELL = 200;
-const TG_RINGS = 3;
-/** Real-time match: sorts the units of each team into cells once per tick, so a unit looks for its nearest enemy among the cells around it. */
-function buildTargetGrid(b) {
-  const cols = Math.ceil(((b.w ?? W) + 400) / TG_CELL) + 4;
-  const g = [0, 1].map(() => ({ m: new Map(), cols, c: TG_CELL, x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity }));
-  for (const e of b.units) {
-    if (e.dead || e.home) continue;
-    const G = g[e.team];
-    const key = (Math.floor(e.y / TG_CELL) + 2) * cols + Math.floor(e.x / TG_CELL) + 2;
-    const l = G.m.get(key);
-    if (l) l.push(e); else G.m.set(key, [e]);
-    if (e.x < G.x0) G.x0 = e.x;
-    if (e.x > G.x1) G.x1 = e.x;
-    if (e.y < G.y0) G.y0 = e.y;
-    if (e.y > G.y1) G.y1 = e.y;
-  }
-  b.tgrid = g;
+// ---------- spatial grid: everybody only looks at the cells around them, instead of at every other unit ----------
+/** `on: false` computes the old way, unit against unit (the tests compare both). */
+export const GRID = { on: true };
+const CELL = 200; // target search
+const SLACK = 8; // units move a little after the grid was built
+let foes = null; // per team, built at the start of a step of the real-time match
+
+function makeGrid(size, w) {
+  const cols = Math.ceil(w / size) + 1, rows = Math.ceil(H / size) + 1;
+  const col = (x) => Math.max(0, Math.min(cols - 1, Math.floor(x / size)));
+  const row = (y) => Math.max(0, Math.min(rows - 1, Math.floor(y / size)));
+  return { size, cols, rows, col, row, cells: new Array(cols * rows) };
 }
+const gridAdd = (g, x, y, v) => {
+  const k = g.col(x) * g.rows + g.row(y);
+  (g.cells[k] ?? (g.cells[k] = [])).push(v);
+};
+
+function addFoes(b) {
+  for (; foes.n < b.units.length; foes.n++) {
+    const e = b.units[foes.n];
+    if (e.dead || e.home) continue;
+    const t = foes[e.team];
+    e.gi = foes.n; // place in b.units: among equally near enemies the earlier one wins, as before
+    t.list.push(e);
+    gridAdd(t.grid, e.x, e.y, e);
+    if (e.x < t.x0) t.x0 = e.x;
+    if (e.x > t.x1) t.x1 = e.x;
+    if (e.y < t.y0) t.y0 = e.y;
+    if (e.y > t.y1) t.y1 = e.y;
+  }
+}
+function buildFoes(b) {
+  const side = () => ({ list: [], grid: makeGrid(CELL, b.w), x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 });
+  foes = [side(), side()];
+  foes.n = 0;
+  addFoes(b);
+}
+
+/** Calls `look` for every enemy that could be the nearest one within `reach`; `best2()` is the distance² found so far. */
+function scan(b, u, reach, look, best2) {
+  if (foes.n < b.units.length) addFoes(b); // a crew that has just bailed out
+  const t = foes[1 - u.team];
+  if (t.list.length <= 32) {
+    for (const e of t.list) look(e);
+    return;
+  }
+  const dx = Math.max(t.x0 - u.x, 0, u.x - t.x1), dy = Math.max(t.y0 - u.y, 0, u.y - t.y1);
+  if (dx * dx + dy * dy > (reach + SLACK) * (reach + SLACK)) return; // the whole enemy army is out of reach
+  const g = t.grid, cx = g.col(u.x), cy = g.row(u.y);
+  const cell = (x, y) => {
+    if (x < 0 || y < 0 || x >= g.cols || y >= g.rows) return;
+    const c = g.cells[x * g.rows + y];
+    if (c) for (const e of c) look(e);
+  };
+  const last = Math.max(g.cols, g.rows);
+  for (let k = 0; k < last; k++) {
+    if (!k) cell(cx, cy);
+    else {
+      for (let x = cx - k; x <= cx + k; x++) { cell(x, cy - k); cell(x, cy + k); }
+      for (let y = cy - k + 1; y < cy + k; y++) { cell(cx - k, y); cell(cx + k, y); }
+    }
+    // everything not yet looked at is at least this far away
+    const beyond = k * g.size - SLACK;
+    if (beyond > 0 && (beyond > reach || best2() < beyond * beyond)) return;
+  }
+}
+
+/** Real-time match: a walking unit bends round emplacements (and abandoned machines) in its way instead of pushing into them;
+ *  the pushing apart in separate() alone left it stuck in front of them. Returns the new velocity, same speed. */
+let blocks = [];
+function steer(b, u, vx, vy, goal) {
+  const sp = len(vx, vy);
+  if (!b.rt || !sp || !blocks.length || UNITS[u.t].air) return [vx, vy];
+  const nx = -vy / sp, ny = vx / sp; // to the left of the way
+  let sx = 0, sy = 0;
+  for (const f of blocks) {
+    if (f === u || f === goal) continue;
+    const dx = f.x - u.x, dy = f.y - u.y, c = (UNITS[u.t].rad + UNITS[f.t].rad) * 2 + SPACING + 14;
+    const along = (dx * vx + dy * vy) / sp;
+    if (along < -c * 0.3 || along > c + 160) continue;
+    const side = dx * nx + dy * ny; // > 0: it lies left of the way
+    if (side >= c || side <= -c) continue;
+    // away from it; next to a side line always towards the middle of the field, so nobody is squeezed against the edge
+    let push = side > 0 ? -1 : side < 0 ? 1 : u.id % 2 ? 1 : -1;
+    if (f.y < 2 * c) push = ny > 0 ? 1 : -1;
+    else if (f.y > H - 2 * c) push = ny > 0 ? -1 : 1;
+    const w = ((c - Math.abs(side)) / c) * (along < c ? 2.5 : 1);
+    sx += nx * push * w;
+    sy += ny * push * w;
+  }
+  if (!sx && !sy) return [vx, vy];
+  const ox = vx / sp + sx, oy = vy / sp + sy, l = len(ox, oy) || 1;
+  return [(ox / l) * sp, (oy / l) * sp];
+}
+
 function target(b, u) {
   const a = statsOf(u.t, u.w);
   const r2 = a.r * a.r;
@@ -282,63 +357,32 @@ function target(b, u) {
   if (locked && dist2(locked) <= r2 && !near(locked)) return locked;
   let best = null;
   let bd = 1e18;
-  // candidate test shared by the grid search and the full scan; an empty machine counts as twice as far
-  const consider = (e) => {
+  const look = (e) => {
     if (e.team === u.team || e.dead || e.home) return;
     const air = UNITS[e.t].air;
     if (a.aa && !air) return;
     if (a.noAir && air) return;
     if (a.armorOnly && !UNITS[e.t].armor && !UNITS[e.t].bld) return;
     if (near(e)) return;
+    // an empty machine counts as twice as far
     const d = dist2(e) * (e.empty ? 4 : 1);
-    if (d < bd || (d === bd && best && e.id < best.id)) {
+    if (d < bd || (d === bd && e.gi < best.gi)) {
       bd = d;
       best = e;
     }
   };
-  let scanned = false;
-  const G = b.rt && b.tgrid ? b.tgrid[1 - u.team] : null;
-  if (G) {
-    // real-time match: nobody outside the sight counts, so look at the cells around the unit first (the answer is exact, the full scan below
-    // only runs when the nearest enemy is not close enough to be proven nearest by the cells)
-    const S = Math.sqrt(SIGHT * SIGHT * r2) + 10;
-    const ex = Math.max(G.x0 - u.x, 0, u.x - G.x1), ey = Math.max(G.y0 - u.y, 0, u.y - G.y1);
-    if (ex * ex + ey * ey > S * S) {
-      u.tg = null; // every enemy is outside the sight
-      return null;
-    }
-    const C = G.c, cx = Math.floor(u.x / C), cy = Math.floor(u.y / C);
-    let proven = false;
-    for (let r = 0; r <= TG_RINGS && !proven; r++) {
-      if (r > 0 && best) {
-        const lb = (r - 1) * C - 10;
-        if (lb > 0 && lb * lb > bd) { proven = true; break; }
-      }
-      for (let yy = cy - r; yy <= cy + r; yy++) {
-        const edge = yy === cy - r || yy === cy + r;
-        for (let xx = cx - r; xx <= cx + r; xx += edge || r === 0 ? 1 : 2 * r) {
-          const l = G.m.get((yy + 2) * G.cols + xx + 2);
-          if (l) for (let i = 0; i < l.length; i++) consider(l[i]);
-        }
-      }
-    }
-    if (!proven && best) {
-      const lb = TG_RINGS * C - 10;
-      proven = lb * lb > bd;
-    }
-    scanned = proven;
-  }
-  if (!scanned) {
-    best = null;
-    bd = 1e18;
-    for (const e of b.units) consider(e);
-  }
+  if (b.rt && foes) {
+    // a unit on its way to a locked enemy only needs to know whether another one is already in range
+    const onTheWay = locked && !UNITS[u.t].immobile && !a.bld && dist2(locked) <= SIGHT * SIGHT * r2 && !near(locked);
+    // a fixed emplacement (the fortified nest) cannot turn and has no sight: it only knows what is in range
+    scan(b, u, onTheWay || UNITS[u.t].fixed ? a.r : SIGHT * a.r, look, () => bd);
+  } else for (const e of b.units) look(e);
   const inRange = best && dist2(best) <= r2;
   // real-time match: a unit only knows about enemies within its sight (SIGHT times its range); until then it marches on
   const seen = (e) => !b.rt || dist2(e) <= SIGHT * SIGHT * r2;
   if (locked && !inRange && !UNITS[u.t].immobile && !a.bld && seen(locked) && !near(locked)) return locked;
   u.tg = inRange && !best.empty ? best : null;
-  return best && seen(best) ? best : null;
+  return best && (UNITS[u.t].fixed ? inRange : seen(best)) ? best : null;
 }
 function aim(u, e, dt) {
   u.ax = e.x;
@@ -355,6 +399,8 @@ function aim(u, e, dt) {
 function fire(b, u, e, dist, ev) {
   const d = statsOf(u.t, u.w);
   u.cd = d.cd;
+  if (d.salvo) { u.sv = (u.sv || d.salvo) - 1; if (u.sv > 0) u.cd = d.gap; } // rounds of a salvo come quickly, the pause after the last
+  u.rc = 1; // recoil, only drawn (decays in stepBattle)
   if (!d.flame) ev.push({ k: "fire", u });
   const dm = d.d;
   if (d.sp) {
@@ -390,26 +436,20 @@ function fire(b, u, e, dist, ev) {
     damage(b, e, dm, u.id);
     e.lh = { x: u.x, y: u.y };
     ev.push({ k: "flame", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team });
-  } else if (u.t === "sol" || u.t === "kol" || u.t === "mg" || u.t === "mini" || u.t === "pak") {
+  } else if (u.t === "sol" || u.t === "kol" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "pak") {
     const tk = u.t === "kol";
     const rk = !!d.rocketShot;
     const BS = tk ? 1000 : rk ? 700 : 1406;
-    let ft = dist / BS;
-    let tx = e.x;
-    let ty = e.y;
-    for (let i = 0; i < 3; i++) {
-      tx = e.x + (e.vx || 0) * ft;
-      ty = e.y + (e.vy || 0) * ft;
-      ft = len(tx - u.x, ty - u.y) / BS;
-    }
-    const an = datan2(ty - u.y, tx - u.x) + (b.rng() - 0.5) * (tk ? 0.03 : (d.spread ?? 0.1));
+    // every gun fires straight at the unit itself: the bullet follows it (tg) and always hits, no spread, no lead
+    const ft = dist / BS;
+    const an = datan2(e.y - u.y, e.x - u.x);
     const ml = Math.min(tk ? 40 : 10, dist * 0.5);
     const mx = u.x + dcos(an) * ml;
     const my = u.y + dsin(an) * ml;
     b.bullets.push({
       x: mx, y: my, px: mx, py: my, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm,
       l: (d.r * 1.25) / BS, z: tk ? 11 : 7, vz: tk ? (6 - 11) / ft + (TANK_G * ft) / 2 : 0,
-      big: tk, rk, air: !!d.aa, ng: !!d.noAir, tl: (tk ? 22 : rk ? 30 : 12.6) / BS,
+      big: tk, rk, air: !!d.aa, ng: !!d.noAir, tl: (tk ? 22 : rk ? 30 : 12.6) / BS, tg: e.id,
     });
     ev.push({ k: "muzzle", x: mx, y: my, big: tk, team: u.team });
   } else {
@@ -450,6 +490,7 @@ function bail(b, u, ev) {
   const back = u.team === 0 ? -1 : 1;
   u.crew.forEach((c, i) => {
     const s = simUnit(b, { id: c.id, hp: c.hp, t: "sol", team: u.team, x: u.x + back * (UNITS[u.t].rad + 8), y: u.y + (i - (u.crew.length - 1) / 2) * 18, ret: u.ret }, 0.5);
+    if (u.born !== undefined) s.born = u.born; // the crew leaves together with its vehicle
     b.units.push(s);
     ev.push({ k: "bail", u: s });
   });
@@ -483,7 +524,9 @@ export function stepBattle(b, ev) {
   b.tick++;
   while (b.next < b.cmds.length && b.cmds[b.next].tick <= b.tick) command(b, b.cmds[b.next++], ev);
   while (b.bomb < b.bombs.length && b.bombs[b.bomb].tick <= b.tick) explodeBomb(b, b.bombs[b.bomb++], ev);
-  if (b.rt) buildTargetGrid(b);
+  foes = null;
+  if (GRID.on && b.rt) buildFoes(b);
+  blocks = b.rt ? b.units.filter((f) => !f.dead && !f.home && (UNITS[f.t].bld || UNITS[f.t].immobile || f.empty)) : [];
   for (const u of b.units) {
     if (u.dead || u.home) continue;
     const d = statsOf(u.t, u.w);
@@ -519,29 +562,30 @@ export function stepBattle(b, ev) {
     if (b.rt && d.air) {
       if (u.team === 0 ? u.x >= b.w - b.airLine : u.x <= b.airLine) u.pat = true;
       if (u.pat && (!e || len(e.x - u.x, e.y - u.y) > d.r)) {
-        if (!stuck) patrol(u, d.s, dt);
+        if (!stuck) patrol(u, e && len(e.x - u.x, e.y - u.y) <= d.r + MARCH_GAP ? d.s : d.s * MARCH, dt);
         continue;
       }
     }
     if (!e) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
       if (b.rt && !d.bld && !stuck) {
-        u.a = u.team === 0 ? 0 : PI;
-        u.vx = (u.team === 0 ? 1 : -1) * d.s;
+        [u.vx, u.vy] = steer(b, u, (u.team === 0 ? 1 : -1) * d.s * MARCH, 0, null);
+        u.a = u.vy ? datan2(u.vy, u.vx) : u.team === 0 ? 0 : PI;
         u.x += u.vx * dt;
+        u.y += u.vy * dt;
       }
       continue;
     }
     const dx = e.x - u.x;
     const dy = e.y - u.y;
     const dist = len(dx, dy) || 1;
-    if (!d.sp) u.a = datan2(dy, dx);
+    if (!d.sp && !UNITS[u.t].fixed) u.a = datan2(dy, dx); // the fortified nest keeps facing the enemy end
     else aim(u, e, dt);
     if (dist <= d.r) {
       if (u.cd <= 0 && (!d.sp || u.al)) fire(b, u, e, dist, ev);
     } else if (!d.bld && !stuck) {
-      u.vx = (dx / dist) * d.s;
-      u.vy = (dy / dist) * d.s;
+      const speed = b.rt && dist > d.r + MARCH_GAP ? d.s * MARCH : d.s;
+      [u.vx, u.vy] = steer(b, u, (dx / dist) * speed, (dy / dist) * speed, e);
       u.x += u.vx * dt;
       u.y += u.vy * dt;
     }
@@ -568,6 +612,9 @@ function patrol(u, speed, dt) {
   u.pd ??= u.y < H / 2 ? 1 : -1;
   if (u.y > H - PATROL_EDGE) u.pd = -1;
   if (u.y < PATROL_EDGE) u.pd = 1;
+  // two that meet head on would push each other back for ever: whoever made no headway turns round
+  if (u.lastY !== undefined && Math.abs(u.y - u.lastY) < speed * dt * 0.3) u.pd = -u.pd;
+  u.lastY = u.y;
   u.a = (u.pd * PI) / 2;
   u.vy = u.pd * speed;
   u.y += u.vy * dt;
@@ -580,49 +627,36 @@ export const SPACING = 22;
 /** Pushes units apart: ground units among each other, in the real-time match aircraft among each other as well. */
 function separate(b) {
   const alive = b.units.filter((u) => !u.dead && u.hp > 0 && !u.home);
-  spread(alive.filter((u) => !UNITS[u.t].air), b.rt ? SPACING : 0, b.rt ? 2 : 1); // bodies are drawn twice as big in the real-time game
-  if (b.rt) spread(alive.filter((u) => UNITS[u.t].air), SPACING, 2);
+  spread(alive.filter((u) => !UNITS[u.t].air), b.rt ? SPACING : 0, b.rt ? 2 : 1, b.w ?? W); // bodies are drawn twice as big in the real-time game
+  if (b.rt) spread(alive.filter((u) => UNITS[u.t].air), SPACING, 2, b.w);
 }
 
-/** Pushes overlapping units apart. Only neighbours can overlap, so the field is cut into cells (cell >= the largest pair distance) and each
- *  unit meets just the units of the 3x3 cells around it, in index order like the old all-pairs loop. */
-function spread(g, gap, k = 1) {
-  const n = g.length;
-  if (n < 24) { spreadPairs(g, gap, k); return; }
-  let maxRad = 0;
-  for (const u of g) if (UNITS[u.t].rad > maxRad) maxRad = UNITS[u.t].rad;
-  const cell = (2 * maxRad * k + gap) * 1.3 + 4, cols = Math.ceil(9000 / cell) + 2;
-  const grid = new Map();
-  for (let i = 0; i < n; i++) {
-    const key = Math.floor(g[i].y / cell + 1) * cols + Math.floor(g[i].x / cell + 1);
-    const l = grid.get(key);
-    if (l) l.push(i); else grid.set(key, [i]);
+function spread(g, gap, k = 1, w = W) {
+  // real-time crowds: only neighbours can touch. The cell is wider than the widest pair, with room for the pushing.
+  let near = null, grid = null;
+  if (GRID.on && g.length > 48) {
+    grid = makeGrid(128, w);
+    for (let i = 0; i < g.length; i++) gridAdd(grid, g[i].x, g[i].y, i);
+    near = [];
   }
-  const cand = [];
-  for (let i = 0; i < n; i++) {
-    const a = g[i], cx = Math.floor(a.x / cell + 1), cy = Math.floor(a.y / cell + 1);
-    cand.length = 0;
-    for (let yy = cy - 1; yy <= cy + 1; yy++)
-      for (let xx = cx - 1; xx <= cx + 1; xx++) {
-        const l = grid.get(yy * cols + xx);
-        if (l) for (const j of l) if (j > i) cand.push(j);
-      }
-    if (cand.length > 1) cand.sort((p, q) => p - q);
-    for (const j of cand) pairPush(a, g[j], gap, k);
-  }
-}
-function spreadPairs(g, gap, k) {
-  for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) pairPush(g[i], g[j], gap, k);
-}
-function pairPush(a, c, gap, k) {
-  {
-    {
+  for (let i = 0; i < g.length; i++) {
+    if (grid) {
+      near.length = 0;
+      const cx = grid.col(g[i].x), cy = grid.row(g[i].y);
+      for (let x = Math.max(0, cx - 1); x <= Math.min(grid.cols - 1, cx + 1); x++)
+        for (let y = Math.max(0, cy - 1); y <= Math.min(grid.rows - 1, cy + 1); y++)
+          for (const j of grid.cells[x * grid.rows + y] ?? []) if (j > i) near.push(j);
+      near.sort((p, q) => p - q); // the same order as before: it decides how a crowd settles
+    }
+    for (let n = 0, end = grid ? near.length : g.length - i - 1; n < end; n++) {
+      const a = g[i];
+      const c = g[grid ? near[n] : i + 1 + n];
       const m = (UNITS[a.t].rad + UNITS[c.t].rad) * k + gap;
       let dx = c.x - a.x;
       const dy = c.y - a.y;
       if (!dx && !dy) dx = 0.01; // two on one spot: give them a direction to part in
       const d = len(dx, dy);
-      if (d >= m) return;
+      if (d >= m) continue;
       const ba = UNITS[a.t].bld;
       const bb = UNITS[c.t].bld;
       const fa = ba ? 0 : bb ? 2 : 1;
@@ -722,7 +756,35 @@ function splash(b, s, x, y, hit) {
 }
 
 function moveBullets(b, dt, ev) {
+  // bullets fly only a few units per step: look at the cells along that way, not at everybody
+  let grid = null;
+  const near = [];
+  if (GRID.on && b.rt && b.bullets.length && b.units.length > 48) {
+    grid = makeGrid(100, b.w);
+    b.units.forEach((o, i) => { if (!o.dead && !o.home) gridAdd(grid, o.x, o.y, i); });
+  }
+  let byId = null; // for the bullets that follow their target (all guns)
   for (const s of b.bullets) {
+    if (s.tg !== undefined) {
+      byId ??= new Map(b.units.map((o) => [o.id, o]));
+      const o = byId.get(s.tg);
+      if (!o || o.dead || o.home || o.hp <= 0) delete s.tg; // the target is gone: the bullet flies on straight and may hit someone else
+      else {
+        const dx = o.x - s.x, dy = o.y - s.y, dd = len(dx, dy), sp = len(s.vx, s.vy) || 1;
+        if (dd <= sp * dt + UNITS[o.t].rad) { // arrives this step: a sure hit
+          s.px = s.x; s.py = s.y; s.x = o.x; s.y = o.y; s.l = -1;
+          damage(b, o, s.dm, s.src);
+          o.lh = { x: o.x - s.vx, y: o.y - s.vy };
+          if (s.big) splash(b, s, o.x, o.y, o); // a tank shell still bursts around the target
+          ev.push({ k: "hit", x: o.x, y: o.y, big: s.big || s.rk, team: s.team });
+          continue;
+        }
+        s.vx = (dx / dd) * sp; s.vy = (dy / dd) * sp;
+        s.px = s.x; s.py = s.y; s.x += s.vx * dt; s.y += s.vy * dt;
+        s.l = Math.max(s.l - dt, dt); // flies until it arrives
+        continue;
+      }
+    }
     s.px = s.x;
     s.py = s.y;
     s.x += s.vx * dt;
@@ -741,7 +803,16 @@ function moveBullets(b, dt, ev) {
     const sx = s.x - s.px;
     const sy = s.y - s.py;
     const L2 = sx * sx + sy * sy || 1;
-    for (const o of b.units) {
+    if (grid) {
+      near.length = 0;
+      const pad = 24; // wider than the widest unit
+      for (let x = grid.col(Math.min(s.px, s.x) - pad); x <= grid.col(Math.max(s.px, s.x) + pad); x++)
+        for (let y = grid.row(Math.min(s.py, s.y) - pad); y <= grid.row(Math.max(s.py, s.y) + pad); y++)
+          for (const i of grid.cells[x * grid.rows + y] ?? []) near.push(i);
+      near.sort((p, q) => p - q); // the first unit in the list takes the hit, as before
+    }
+    for (let n = 0, end = grid ? near.length : b.units.length; n < end; n++) {
+      const o = b.units[grid ? near[n] : n];
       if (o.dead || o.home || o.team === s.team || o.hp <= 0 || (s.ng && UNITS[o.t].air) || (s.air && !UNITS[o.t].air)) continue;
       const rr = UNITS[o.t].rad + 1.5;
       let q = ((o.x - s.px) * sx + (o.y - s.py) * sy) / L2;

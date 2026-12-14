@@ -23,20 +23,32 @@ export function fortbar(ctx) {
     return `<button type="button" class="hb-card${off ? ' hb-off' : ''}${sel ? ' hb-sel' : ''}" data-card="${key}" aria-disabled="${off}"${sel ? ' aria-pressed="true"' : ''} aria-label="${esc(`${name} · ${num(price, lang)} $ · ${why}`)}">` +
       `<span class="hb-img">${icon(CARD_ICON[key], { size: 26 })}</span><span class="hb-name">${esc(name)}</span><span class="hb-price">${num(price, lang)}</span></button>`;
   }).join('');
-  // the air strike sits in the same bar (click, then click the target) but is no emplacement: it never counts towards the maximum
-  const sp = cardPrice('strike'), ssel = ctx.placing === 'strike', soff = !ctx.live || (money < sp && !ssel), sname = cardName('strike', lang);
-  const strike = `<button type="button" class="hb-card${soff ? ' hb-off' : ''}${ssel ? ' hb-sel' : ''}" data-card="strike" aria-disabled="${soff}"${ssel ? ' aria-pressed="true"' : ''} aria-label="${esc(`${sname} · ${num(sp, lang)} $ · ${!ctx.live ? t.off : money < sp ? t.need : t.aim}`)}">` +
-    `<span class="hb-img">${icon(CARD_ICON.strike, { size: 26 })}</span><span class="hb-name">${esc(sname)}</span><span class="hb-price">${num(sp, lang)}</span></button>`;
   return `<div class="hb-tick hb-fort${full ? ' hb-full' : ''}" title="${esc(full ? t.full : t.title)}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts">${n}/${max}</b></div>` +
-    `<div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}${strike}</div>`;
+    `<div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;
 }
 
-/** Click: select/deselect a card. Locked -> null. */
+const TT = { de: { title: 'Taktik', off: 'nicht im Kampf', need: 'zu teuer', aim: 'Klick, dann das Ziel anklicken', put: 'Ziel anklicken', cool: (n) => `bereit in ${n} s` },
+  en: { title: 'Tactics', off: 'not in battle', need: 'too expensive', aim: 'Click, then click the target', put: 'click the target', cool: (n) => `ready in ${n} s` } };
+export const TAC_CARDS = ['strike'];
+/** Third menu: tactics (for now only the air strike: click, then click the target). Never counts towards the emplacements. */
+export function tacbar(ctx) {
+  const lang = ctx.lang === 'de' ? 'de' : 'en', t = TT[lang], money = Number(ctx.money) || 0;
+  const cards = TAC_CARDS.map((key) => {
+    const price = cardPrice(key), sel = ctx.placing === key, cd = key === 'strike' ? ctx.strikeCd || 0 : 0, off = !ctx.live || cd > 0 || (money < price && !sel), name = cardName(key, lang);
+    const why = !ctx.live ? t.off : cd > 0 ? t.cool(cd) : sel ? t.put : money < price ? t.need : t.aim;
+    return `<button type="button" class="hb-card${off ? ' hb-off' : ''}${sel ? ' hb-sel' : ''}" data-card="${key}" aria-disabled="${off}"${sel ? ' aria-pressed="true"' : ''} aria-label="${esc(`${name} · ${num(price, lang)} $ · ${why}`)}">` +
+      `<span class="hb-img">${icon(CARD_ICON[key], { size: 26 })}</span><span class="hb-name">${esc(name)}</span><span class="hb-price">${cd > 0 ? `${cd} s` : num(price, lang)}</span></button>`;
+  }).join('');
+  return `<div class="hb-tick"><span class="hb-tl">${esc(t.title)}</span></div><div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;
+}
+
+/** Click: select/deselect a card (emplacements and tactics). Locked -> null. */
 export function fortbarClick(ctx, el) {
   const card = el?.closest ? el.closest('[data-card]') : el;
   const key = card?.dataset?.card;
   if (!ctx.live || !(FORT_CARDS.includes(key) || key === 'strike')) return null;
   if (ctx.placing === key) return { type: 'fortSel', key };
+  if (key === 'strike' && ctx.strikeCd > 0) return null;
   if ((key !== 'strike' && (isFull(ctx) || (ctx.kinds?.[key] || 0) >= 2)) || (Number(ctx.money) || 0) < cardPrice(key)) return null;
   return { type: 'fortSel', key };
 }
