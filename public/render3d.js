@@ -6,6 +6,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UNITS as U, statsOf, Q, ART_FA } from './sim.js';
 import { RT } from './rt.js';
 const W = RT.w, H = RT.h; // real-time field (rt.js)
@@ -1038,23 +1039,24 @@ export function createRenderer(cv) {
     if (bootT0 === null) return;
     const q = bootQ ?? (now - bootT0) / BOOT_MS;
     if (q >= 1 || skin() === 'desert') {
-      bootT0 = null; bootFog = false; renderer.clippingPlanes = []; emSet(1); scan.visible = false;
+      bootT0 = null; bootFog = false; glitch.enabled = false; renderer.clippingPlanes = []; emSet(1); scan.visible = false;
       for (const c of cones) c.m.material.uniforms.uAlpha.value = c.a;
       return;
     }
-    const h = Math.imul(Math.floor(now / 55) + 7, 2654435761) >>> 0, drop = (h % 100) < 48 * (1 - q) * (1 - q) + (q < 0.3 ? 14 : 0); // short dropouts in 55 ms slots, fewer towards the end
+    const h = Math.imul(Math.floor(now / 140) + 7, 2654435761) >>> 0, drop = (h % 100) < 18 * (1 - q) * (1 - q) + (q < 0.3 ? 4 : 0); // rare, soft dropouts in 140 ms slots, fewer towards the end
+    glitch.enabled = true; glitch.uniforms.uT.value = now / 1000; glitch.uniforms.uS.value = Math.max(0, 1 - q) * (q < 0.18 ? 0.4 : 1); // sideways line shift, strongest while the picture builds, gone at the end
     bootFog = q < 0.72;
     const pw = Math.min(1, q / 0.22); // emitter power
-    emSet(pw * (drop ? 0.25 : 1) * (0.85 + 0.15 * Math.sin(now * 0.05)));
+    emSet(pw * (drop ? 0.6 : 1) * (0.95 + 0.05 * Math.sin(now * 0.01)));
     const e = (x) => 1 - Math.pow(1 - x, 3);
     let y = q < 0.18 ? EMY - 1 : q < 0.72 ? EMY - 0.2 + (0.7 - EMY) * e((q - 0.18) / 0.54) : 0.7 + 40 * Math.pow((q - 0.72) / 0.28, 2);
-    if (drop && q > 0.18) y -= 0.9 * (1 - q); // the picture briefly slips back down
+    if (drop && q > 0.18) y -= 0.25 * (1 - q); // the picture briefly slips back down
     bootPlane.constant = y; renderer.clippingPlanes = [bootPlane];
-    for (const c of cones) c.m.material.uniforms.uAlpha.value = c.a * Math.min(1, Math.max(0, (y - c.y) / 0.8)) * (drop ? 0.5 : 1);
+    for (const c of cones) c.m.material.uniforms.uAlpha.value = c.a * Math.min(1, Math.max(0, (y - c.y) / 0.8)) * (drop ? 0.8 : 1);
     scan.visible = y < HGY + 1.2 && y > EMY;
     if (scan.visible) {
       const yl = (y - 0.05 - HGY) / K, s = yl >= -0.3 ? 1 : 1 - (1 - BLS) * Math.min(1, (-0.3 - yl) / (BDG - 0.3));
-      scan.position.y = yl; scan.scale.set(s, 1, s); scan.material.opacity = drop ? 0.35 : 0.95;
+      scan.position.y = yl; scan.scale.set(s, 1, s); scan.material.opacity = drop ? 0.7 : 0.95;
     }
   }
   const R = {
@@ -1218,6 +1220,10 @@ export function createRenderer(cv) {
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.5, 0.92);
   composer.addPass(bloom);
+  // start animation: horizontal line shift as on a bad hologram feed (only while booting)
+  const glitch = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uS: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: 'uniform sampler2D tDiffuse; uniform float uT; uniform float uS; varying vec2 vUv; float hs(float n){ return fract(sin(n * 91.345) * 47453.5453); } void main(){ float band = floor(vUv.y * 70.0); float slot = floor(uT * 9.0); float on = step(0.86, hs(band + slot * 13.7)); float off = (hs(band * 3.1 + slot) - 0.5) * 0.05 * on; float wob = sin(vUv.y * 40.0 + uT * 6.0) * 0.0015; vec2 uv = vec2(vUv.x + (off + wob) * uS, vUv.y); float ln = 0.96 + 0.04 * sin(vUv.y * 900.0); gl_FragColor = texture2D(tDiffuse, uv) * mix(1.0, ln, uS); }' });
+  glitch.enabled = false; composer.addPass(glitch);
   composer.addPass(new OutputPass());
   applySkin(); // the saved choice
   window.__hf3d = { R, camera, cam, HG, K, HGY, ZG, def, tcam }; // measuring hook for tests and the camera tools
