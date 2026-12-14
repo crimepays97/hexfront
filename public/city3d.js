@@ -134,7 +134,7 @@ function stall(k, x, y, nx, ny, r) { // a market stall against a wall: back to t
   bx(D - 3, 0, 1.6, W - 4, 0, 8, '#6b4a2e'); // its front
   const n = 7; for (let i = 0; i < n; i++) bx(D / 2 + 1 - i * 0.0, ((i + 0.5) / n - 0.5) * (W + 2), D + 5 - (i % 2) * 0.01, (W + 2) / n, 34.5 - 0.35 * 0, 1.3, cloth[i % 2]); // the awning: stripes
   for (let i = 0; i < 5; i++) bx(3 + r() * (D - 7), (r() - 0.5) * (W - 10), 4.4, 4.4, 10.4, 3 + r() * 1.5, pick(r, FRUIT)); // goods on the counter
-  bx(D / 2, W / 2 + 6, 7, 7, 0, 6.5, pick(r, WOODC)); bx(5, -W / 2 - 5, 7, 7, 0, 5, '#c8b98c'); bx(5, -W / 2 - 5, 6, 5.5, 5, 4, '#b9a878'); bx(6, -W / 2 - 12, 7, 6, 0, 4.5, '#d6c89c');
+  bx(D / 2 + 1, W / 2 - 6, 6, 6, 0, 6.5, pick(r, WOODC)); bx(5, -W / 2 + 5, 7, 7, 0, 5, '#c8b98c'); bx(5, -W / 2 + 5, 6, 5.5, 5, 4, '#b9a878'); bx(7, -W / 2 + 12, 6, 5, 0, 4.5, '#d6c89c');
 }
 function well(k, x, y, r) { k = sc(k, x, y, 1.6); k.cyl(x, y, 7.5, 0, 9, '#b7a483'); k.cyl(x, y, 5.6, 9, 0.8, '#1f1a14'); for (const s of [-1, 1]) k.box(x + s * 7.5, y, 1.8, 1.8, 0, 28, '#5a3f28'); k.box(x, y, 17, 2, 28, 2, '#5a3f28'); k.box(x + (r() - 0.5) * 3, y, 3.5, 3.5, 17, 4.5, '#6b4a2e'); }
 function cart(k, x, y, a, r) { k = sc(k, x, y, 1.6); const c = Math.cos(a), s = Math.sin(a), p = (u, v) => [x + c * u - s * v, y + s * u + c * v]; // a two-wheeled hand cart, long axis along (c,s)
@@ -163,7 +163,7 @@ function ground(k, city, P) {
       mark(px, py);
       const q = r(), X = kx(px), Y = ky(py);
       if (q < 0.26) barrel(k, X, Y, r); else if (q < 0.5) crate(k, X, Y, r); else if (q < 0.62) { jar(k, X, Y, r); jar(k, X + 6 * tx + 2, Y + 6 * ty, r); } else if (q < 0.72) sacks(k, X, Y, r);
-      else if (q < 0.8) bush(k, X, Y, r); else if (q < 0.94 && edge(c.x) > 0.5 && free(px + nx * 45, py + ny * 45, 3) && free(px + nx * 80, py + ny * 80, 3)) stall(k, kx(nx ? c.x + nx * c.hw : c.x + v), ky(nx ? c.y + v : c.y + ny * c.hh), nx, ny, r);
+      else if (q < 0.8) bush(k, X, Y, r); else if (q < 0.94) { crate(k, X, Y, r); crate(k, X + tx * 12, Y + ty * 12, r); }
       else lantern(k, X + nx * 2, Y + ny * 2, nx, ny);
     }
   }
@@ -243,7 +243,8 @@ export function buildCity(city) {
   const mesh = (geo) => { const m = new THREE.Mesh(geo, M); m.castShadow = m.receiveShadow = true; return m; };
   const gk = makeKit(), { cx, cy } = ground(gk, city, P), gm = mesh(gk.done()); gm.position.copy(f2w(cx, cy)); root.add(gm);
   for (const c of city) {
-    const k = makeKit(); house(k, c, P);
+    const k = makeKit();
+    if (c.stall) { const dh = (c.nx ? c.hw : c.hh) / Q; stall(k, -c.nx * dh, -c.ny * dh, c.nx, c.ny, rng(c.seed)); } else house(k, c, P); // a stall stands on its own spot, back to the wall
     const hb = mesh(k.done()); hb.position.copy(f2w(c.x, c.y)); root.add(hb);
     items.push({ c, hb, rb: null });
   }
