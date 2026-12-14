@@ -25,7 +25,7 @@ export function tyreTracks(parent) {
       now.forEach((p, i) => {
         const q = old[i];
         marks.push({ x: (p[0] + q[0]) / 2, y: (p[1] + q[1]) / 2, a: Math.atan2(p[1] - q[1], p[0] - q[0]), l: Math.hypot(p[0] - q[0], p[1] - q[1]) + 2, t });
-        const skid = !!u.sl; // braking: a big cloud
+        const skid = !!u.sk && u.v > 0; // braking: a big cloud
         for (let k = 0; k < (skid ? 3 : 1); k++) {
           if (!skid && Math.random() > 0.55) continue;
           const l = 0.9 + Math.random() * (skid ? 1.2 : 0.7);

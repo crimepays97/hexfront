@@ -806,8 +806,13 @@ describe("technical", () => {
     const ev: any[] = [];
     for (let i = 0; i < 30; i++) stepBattle(b, ev);
     expect(tec.yaw ?? 0).toBe(0);
-    for (let i = 0; i < 600 && !tec.yaw; i++) stepBattle(b, ev);
-    for (let i = 0; i < 90; i++) stepBattle(b, ev);
+    let fast = 0;
+    for (let i = 0; i < 600 && !tec.yaw; i++) { stepBattle(b, ev); if (!tec.sk) fast = tec.v; }
+    expect(fast).toBeCloseTo(UNITS.tec.s * MARCH, 0); // no slowing down before the drift
+    expect(4300 - tec.x).toBeGreaterThan(UNITS.tec.r + 200);
+    for (let i = 0; i < 150; i++) stepBattle(b, ev);
+    expect(4300 - tec.x).toBeLessThan(UNITS.tec.r);
+    expect(tec.v).toBe(0);
     expect(Math.abs(tec.yaw)).toBeCloseTo(DRIFT.yaw, 1);
     expect(tec.ga).toBeCloseTo(Math.atan2(1600 - tec.y, 4300 - tec.x), 2);
     expect(ev.filter((e) => e.k === "fire" && e.u === tec).length).toBeGreaterThan(2);
