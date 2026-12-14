@@ -11,3 +11,10 @@
 #yardwin button:hover:not(:disabled){background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 61.76% / .22)}
 #yardwin button:disabled{opacity:.45;cursor:not-allowed}
 #yardwin.above{right:auto;bottom:auto}
+#yardwin.lab{width:min(470px,96vw)}
+#yardwin .yw-lab{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#yardwin .yw-res{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:6px 4px;text-align:center;line-height:1.15}
+#yardwin .yw-res b{font-size:11px}
+#yardwin .yw-res span{font-size:10px;opacity:.8}
+#yardwin .yw-res i{margin-top:auto;font-style:normal;font-weight:700}
+#yardwin .yw-res.yw-done{opacity:1;border-color:#6ee7a0;background:rgba(110,231,160,.14)}

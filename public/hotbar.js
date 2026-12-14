@@ -15,8 +15,8 @@ export const priceK = (v, lang) => {
 };
 
 const T = {
-  de: { tick: 'Nächster Tick', s: 's', title: 'Einheiten', tip: 'Klick: +1 Dauerbestellung (einmal bezahlt, jeder Tick) · Rechtsklick: −1', need: 'zu teuer', off: 'nicht im Kampf' },
-  en: { tick: 'Next tick', s: 's', title: 'Units', tip: 'Click: +1 standing order (paid once, every tick) · Right click: −1', need: 'too expensive', off: 'not in battle' },
+  de: { tick: 'Nächster Tick', s: 's', title: 'Einheiten', tip: 'Klick: +1 Dauerbestellung (einmal bezahlt, jeder Tick) · Rechtsklick: −1 · mit Shift: 5', need: 'zu teuer', off: 'nicht im Kampf' },
+  en: { tick: 'Next tick', s: 's', title: 'Units', tip: 'Click: +1 standing order (paid once, every tick) · Right click: −1 · with Shift: 5', need: 'too expensive', off: 'not in battle' },
 };
 
 /** Keyboard shortcuts of the unit bar: the key recruits one (Shift: five). */
@@ -47,6 +47,6 @@ export function hotbarClick(ctx, el, right) {
   const card = el?.closest ? el.closest('[data-card]') : el;
   const key = card?.dataset?.card;
   if (!ctx.live || !UNIT_CARDS.includes(key)) return null;
-  if (right) return (ctx.queue?.[key] || 0) > 0 ? { type: 'queue', key, d: -1 } : null;
+  if (right) return (ctx.queue?.[key] || 0) > 0 ? { type: 'queue', key, d: -1 } : null; // with Shift the caller takes five
   return (Number(ctx.money) || 0) >= cardPrice(key) ? { type: 'queue', key, d: 1 } : null;
 }

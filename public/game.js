@@ -9,7 +9,7 @@ import{loadSkin}from'./skin.js';
 import{isDark,current as COL,loadColors,barColor,ui as uiCol}from'./colors.js';
 import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
-import{UNITS,WEAPONS,SIGHT,DT,ART_FA,STRIKE,statsOf}from'./sim.js';
+import{UNITS,WEAPONS,SIGHT,DT,ART_FA,STRIKE,statsOf,statsFor,EMP}from'./sim.js';
 import{createCardModel}from'./card-model.js';
 import{refund,RT,fortCheck,standing,rtApply,rtPreview,fortZone,tickIn,rate,oilDemand,oilRate,sitePos,clampSpawnY,SPEEDS}from'./rt.js';
 import{cardTip,buildTip}from'./card-tip.js';
@@ -35,11 +35,11 @@ de:{title:'No Man\'s Table',helpBtn:'Hilfe',
 help:'Klick auf eine Karte unten: Einheit bestellen (Preis sofort abgebucht), Rechtsklick nimmt eine zurück. Alle 20 Sekunden erscheinen die bestellten Einheiten an der Kaserne und laufen von selbst los. Befestigungen: Karte anklicken, dann irgendwo zwischen dem eigenen Ende und der vordersten eigenen Bodeneinheit bauen (höchstens 5, je Art 2). Luftschlag: Karte anklicken, dann das Ziel. Wer mit einer Bodeneinheit das Gelände des Gegners betritt, gewinnt. Nach 20 Minuten entscheidet: mehr Einheiten auf der Gegnerhälfte. Wer die Mitte hält, bekommt 10 % mehr Einkommen. Fahr- und Flugzeuge verbrauchen Öl: Bohrturm im Baumenü rechts bauen, per Klick ausbauen oder Öl verkaufen. Arbeiter im Hof erhöhen das Einkommen (jeder ist 10 % teurer). Der Pfeil am eigenen Ende legt fest, wo die nächste Welle herauskommt (ziehen).',
 
 touch:'Kamera: ziehen = verschieben, Rechtsklick ziehen oder zwei Finger = drehen, Mausrad = zoomen, W A S D / Q E.',
-money:'Nicht genug Geld.',paused:'Pausiert: Befehle gehen erst nach der Pause.',pause:'Pause',resume:'Weiter (P)',pauseBot:'Läuft weiter, sobald du willst.',workers:'Höchstens 50 Arbeiter.',built:'Schon gebaut.',oil:'Nicht genug Öl.',dry:'Öl leer: Fahrzeuge stehen, Helikopter stürzen ab!',cool:'Luftschlag lädt nach: 30 s nach jedem Einsatz.',gnssOff:'GNSS-Lizenz beendet: kein Geld mehr. Die gegnerische Hälfte ist wieder geheim.',forts:'Höchstens 5 Befestigungen.',kind:'Höchstens 2 Befestigungen je Art.',half:'Nur zwischen eigenem Ende und vorderster eigener Bodeneinheit.',bad:'Das geht nicht.',over:'Das Spiel ist vorbei.',spect:'Du schaust nur zu.',disc:'Verbindung verloren …',copied:'Link kopiert.',searching:'Suche Gegner …',inv:'Link zum Einladen',bWon:'Sieg!',bLost:'Niederlage',bStart:'Los!'},
+money:'Nicht genug Geld.',paused:'Pausiert: Befehle gehen erst nach der Pause.',pause:'Pause',resume:'Weiter (P)',pauseBot:'Läuft weiter, sobald du willst.',workers:'Höchstens 50 Arbeiter.',built:'Schon gebaut.',oil:'Nicht genug Öl.',dry:'Öl leer: Fahrzeuge stehen, Helikopter stürzen ab!',cool:'Lädt noch nach (60 s nach jedem Einsatz).',gnssOff:'GNSS-Lizenz beendet: kein Geld mehr. Die gegnerische Hälfte ist wieder geheim.',forts:'Höchstens 5 Befestigungen.',kind:'Höchstens 2 Befestigungen je Art.',half:'Nur zwischen eigenem Ende und vorderster eigener Bodeneinheit.',bad:'Das geht nicht.',over:'Das Spiel ist vorbei.',spect:'Du schaust nur zu.',disc:'Verbindung verloren …',copied:'Link kopiert.',searching:'Suche Gegner …',inv:'Link zum Einladen',bWon:'Sieg!',bLost:'Niederlage',bStart:'Los!'},
 en:{title:'No Man\'s Table',helpBtn:'Help',
 help:'Click a card at the bottom to order a unit (the price is charged at once), right click takes one back. Every 20 seconds the ordered units appear at the barracks and start walking on their own. Fortifications (on the battlefield): click a card, then build anywhere between your end and your foremost ground unit (at most 5, 2 of a kind). Air strike: click the card, then the target. Whoever steps onto the enemy ground with a ground unit wins. After 20 minutes, more units on the enemy half decide. Whoever holds the middle earns 10 % more income. Vehicles and aircraft burn oil: build the oil tower in the menu on the right, click it to upgrade or sell oil. Workers in the yard raise your income (each one costs 10 % more). The arrow on your end line sets where the next wave comes out (drag it).',
 touch:'Camera: drag = move, right drag or two fingers = turn, wheel = zoom, W A S D / Q E.',
-money:'Not enough money.',paused:'Paused: orders go after the pause.',pause:'Pause',resume:'Resume (P)',pauseBot:'Goes on whenever you like.',workers:'At most 50 workers.',built:'Already built.',oil:'Not enough oil.',dry:'Out of oil: vehicles stop, helicopters crash!',cool:'Air strike reloading: 30 s after each use.',gnssOff:'GNSS licence ended: out of money. The enemy half is classified again.',forts:'At most 5 emplacements.',kind:'At most 2 emplacements of a kind.',half:'Only between your end and your foremost ground unit.',bad:'That is not possible.',over:'The game is over.',spect:'You are only watching.',disc:'Connection lost …',copied:'Link copied.',searching:'Looking for an opponent …',inv:'Link to invite',bWon:'Victory!',bLost:'Defeat',bStart:'Go!'}};
+money:'Not enough money.',paused:'Paused: orders go after the pause.',pause:'Pause',resume:'Resume (P)',pauseBot:'Goes on whenever you like.',workers:'At most 50 workers.',built:'Already built.',oil:'Not enough oil.',dry:'Out of oil: vehicles stop, helicopters crash!',cool:'Still reloading (60 s after each use).',gnssOff:'GNSS licence ended: out of money. The enemy half is classified again.',forts:'At most 5 emplacements.',kind:'At most 2 emplacements of a kind.',half:'Only between your end and your foremost ground unit.',bad:'That is not possible.',over:'The game is over.',spect:'You are only watching.',disc:'Connection lost …',copied:'Link copied.',searching:'Looking for an opponent …',inv:'Link to invite',bWon:'Victory!',bLost:'Defeat',bStart:'Go!'}};
 const $=id=>document.getElementById(id);
 const on=(id,ev,fn)=>{const e=$(id);if(e)e[ev]=fn};
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -116,7 +116,7 @@ function order(a){if(!live())return false;if(SESS.pausedAt){msg('paused');return
 if(!WS||WS.readyState!==1){msg('disc');return false}
 const err=rtApply(view().p,ME,a);if(err){if(err!=='bad')msg(err);return false}
 PEND.push(a);send({type:'action',action:a});renderBars();return true}
-function placeFort(x,y){if(!B()||!PLACING)return;if(order(PLACING==='strike'?{type:'strike',x:Math.round(x),y:Math.round(y)}:{type:'fort',key:PLACING,x:Math.round(x),y:Math.round(y)})){PLACING=null;renderBars()}}
+function placeFort(x,y){if(!B()||!PLACING)return;if(order(PLACING==='strike'||PLACING==='emp'?{type:PLACING,x:Math.round(x),y:Math.round(y)}:{type:'fort',key:PLACING,x:Math.round(x),y:Math.round(y)})){PLACING=null;renderBars()}}
 // the computer opponent runs here, in the browser of the human; it plays through the same orders (one message per card type)
 function botTurn(){const b=B();if(!b||S.ph!=='bat'||SEAT===null||SESS.bots[ME])return;const bot=SESS.bots[1-ME]?1-ME:-1;if(bot<0)return;
 const lv=SESS.botLv?.[bot]||'easy';if(lv==='tutorial'){for(const a of TUT.enemy(b))send({type:'action',action:a,as:bot});return}
@@ -127,13 +127,13 @@ if(!botDue(b)||botPeriod(b)===BOTP)return;BOTP=botPeriod(b);for(const a of botPl
 const mkBar=id=>{let e=$(id);if(!e){e=document.createElement('div');e.id=id;($('hud')||document.body).appendChild(e)}return e};
 const BARS=mkBar('bars'),HB=mkBar('hotbar'),FB=mkBar('fortbar'),TB=mkBar('tacbar'),YB=mkBar('yardbar');BARS.append(HB,FB,TB,YB); // one group at the bottom centre: unit bar, emplacement bar right next to it
 const hctx=()=>{const v=view(),b=B();return{lang:LANG,money:v.money,queue:v.q,live:live(),tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs}};
-const fctx=()=>{const v=view(),b=v.p;return{lang:LANG,money:v.money,live:live(),forts:fortsOf(b),kinds:b?b.units.reduce((k,u)=>{if(u.team===ME&&!u.dead&&U[u.t].bld)k[u.t]=(k[u.t]||0)+1;return k},{}):{},maxForts:RT.maxForts,placing:PLACING,oil:b?b.oil[ME]:0,oilLv:b?b.oilLv[ME]:0,chip:!!b&&b.chip[ME],lab:!!b&&b.lab[ME],sat:!!b&&b.sat[ME],gnss:!!b&&!!b.gnss&&b.gnss[ME],strikeCd:b&&b.strikeAt?Math.max(0,Math.ceil((b.strikeAt[ME]+RT.strikeCool-b.tick)/60)):0,workers:b?b.workers[ME]:0,works:b?b.works[ME]:{},demand:b?oilDemand(b,ME):0}};
+const fctx=()=>{const v=view(),b=v.p;return{lang:LANG,money:v.money,live:live(),forts:fortsOf(b),kinds:b?b.units.reduce((k,u)=>{if(u.team===ME&&!u.dead&&U[u.t].bld)k[u.t]=(k[u.t]||0)+1;return k},{}):{},maxForts:RT.maxForts,placing:PLACING,oil:b?b.oil[ME]:0,oilLv:b?b.oilLv[ME]:0,chip:!!b&&b.chip[ME],lab:!!b&&b.lab[ME],sat:!!b&&b.sat[ME],gnss:!!b&&!!b.gnss&&b.gnss[ME],research:b?b.research[ME]:{},empCd:b&&b.empAt?Math.max(0,Math.ceil((b.empAt[ME]+RT.empCool-b.tick)/60)):0,strikeCd:b&&b.strikeAt?Math.max(0,Math.ceil((b.strikeAt[ME]+RT.strikeCool-b.tick)/60)):0,workers:b?b.workers[ME]:0,works:b?b.works[ME]:{},demand:b?oilDemand(b,ME):0}};
 // window of a built building (upgrade, sell oil)
 const YP=document.createElement('div');YP.id='yardwin';YP.hidden=true;($('hud')||document.body).appendChild(YP);
 // the satellite station's window floats above the station (follows the camera); the others stay at the bottom right
 function yardPos(){const on=YW==='sat'&&!YP.hidden&&R.projC;YP.classList.toggle('above',!!on);if(!on){YP.style.left=YP.style.top='';return}const p=sitePos(ME,'sat'),c=R.projC(p.x,p.y,330),w=YP.offsetWidth,h=YP.offsetHeight;
 const x=Math.max(8,Math.min(innerWidth-w-8,c[0]-w/2)),y=Math.max(8,Math.min(innerHeight-h-8,c[1]-h-12));YP.style.left=x+'px';YP.style.top=y+'px'}
-function renderYard(){const c=fctx(),show=!!YW&&looking()&&SEAT!==null&&(YW==='oil'?c.oilLv>0:c[YW]);YP.hidden=!show;if(!show){YP.dataset.h='';YP.innerHTML='';return}
+function renderYard(){const c=fctx(),show=!!YW&&looking()&&SEAT!==null&&(YW==='oil'?c.oilLv>0:c[YW]);YP.hidden=!show;YP.classList.toggle('lab',YW==='lab');if(!show){YP.dataset.h='';YP.innerHTML='';return}
 const h=yardWindow(c,YW);if(YP.dataset.h!==h){morph(YP,h);YP.dataset.h=h}}
 // hologram pop over a hovered card of the unit and fortification bars (damage per shot, health, interval, targets)
 const TIP=document.createElement('div');TIP.id='cardtip';TIP.hidden=true;($('hud')||document.body).appendChild(TIP);let TIPK=null;const CM=createCardModel();
@@ -159,14 +159,14 @@ for(const at of[...o.attributes])if(!n.hasAttribute(at.name))o.removeAttribute(a
 const oc=[...o.childNodes],nc=[...n.childNodes];for(let i=0;i<nc.length;i++){if(i<oc.length)morphNode(oc[i],nc[i]);else o.appendChild(nc[i].cloneNode(true))}for(let i=oc.length-1;i>=nc.length;i--)oc[i].remove()}
 function morph(el,html){const t=document.createElement('div');t.innerHTML=html;const oc=[...el.childNodes],nc=[...t.childNodes];for(let i=0;i<nc.length;i++){if(i<oc.length)morphNode(oc[i],nc[i]);else el.appendChild(nc[i])}for(let i=oc.length-1;i>=nc.length;i--)oc[i].remove()}
 HB.addEventListener('click',e=>{const a=hotbarClick(hctx(),e.target,false);if(a){au();if(e.shiftKey&&a.d===1)a.n=5;order(a)}else if(e.target.closest('[data-card]'))poor()});
-HB.addEventListener('contextmenu',e=>{e.preventDefault();const a=hotbarClick(hctx(),e.target,true);if(a&&order(a))showRefund(a.key)});
+HB.addEventListener('contextmenu',e=>{e.preventDefault();const a=hotbarClick(hctx(),e.target,true);if(!a)return;const n=e.shiftKey?Math.min(5,hctx().queue?.[a.key]??1):1;if(n>1)a.n=n;if(order(a))showRefund(a.key,n)});
 // what came back for taking a unit out of the order: shown briefly above its button
-function showRefund(key){const card=HB.querySelector('[data-card="'+key+'"]');if(!card)return;const r=card.getBoundingClientRect(),el=document.createElement('div');
-el.className='refund';el.textContent='+'+refund(key).toLocaleString(LANG==='de'?'de-DE':'en-US');el.style.left=r.left+r.width/2+'px';el.style.top=r.top+'px';document.body.append(el);setTimeout(()=>el.remove(),1200)}
+function showRefund(key,n=1){const card=HB.querySelector('[data-card="'+key+'"]');if(!card)return;const r=card.getBoundingClientRect(),el=document.createElement('div');
+el.className='refund';el.textContent='+'+(refund(key)*n).toLocaleString(LANG==='de'?'de-DE':'en-US');el.style.left=r.left+r.width/2+'px';el.style.top=r.top+'px';document.body.append(el);setTimeout(()=>el.remove(),1200)}
 YB.addEventListener('click',e=>{const c=e.target.closest('[data-build]');if(c)yardCard(c.dataset.build)});
 FB.addEventListener('click',e=>{const c=fctx(),a=fortbarClick(c,e.target);if(!a){if(live()&&e.target.closest('[data-card]'))msg(c.forts>=RT.maxForts?'forts':c.kinds[e.target.closest('[data-card]').dataset.card]>=RT.maxPerFort?'kind':'money');return}au();PLACING=PLACING===a.key?null:a.key;renderBars()});
 FB.addEventListener('contextmenu',e=>{e.preventDefault();PLACING=null;renderBars()});
-TB.addEventListener('click',e=>{const a=fortbarClick(fctx(),e.target);if(!a){if(live()&&e.target.closest('[data-card]')&&!fctx().strikeCd)msg('money');return}au();PLACING=PLACING===a.key?null:a.key;renderBars()});
+TB.addEventListener('click',e=>{const a=fortbarClick(fctx(),e.target);if(!a){const c=fctx(),k=e.target.closest('[data-card]')?.dataset.card;if(live()&&k)msg((k==='emp'?c.empCd:c.strikeCd)?'cool':'money');return}au();PLACING=PLACING===a.key?null:a.key;renderBars()});
 TB.addEventListener('contextmenu',e=>{e.preventDefault();PLACING=null;renderBars()});
 
 // ---------- tablet and console ----------
@@ -198,7 +198,7 @@ put(34,(c,s)=>({vx:c*(200+R()*420),vy:s*(160+R()*320),h:20,vh:100+R()*260,l:.7+R
 put(22,(c,s)=>({vx:c*R()*80,vy:s*R()*60,h:40+R()*50,vh:60+R()*130,l:2+R()*1.6,s:30+R()*26,k:0}));
 SHK=Math.min(14,SHK+5)}
 // Turns the simulation's events into sound, particles and wrecks.
-function effect(e){const u=e.u;if(e.k==='gnssOff'){if(e.team===ME&&SEAT!==null)msg('gnssOff');return}
+function effect(e){const u=e.u;if(e.k==='empset'){sfx('empset',e.x,e.y);return}if(e.k==='emphit'){sfx('emphit',e.x,e.y);SHK=Math.min(14,SHK+3);return}if(e.k==='gnssOff'){if(e.team===ME&&SEAT!==null)msg('gnssOff');return}
 if(e.k==='fire'&&u.w==='jav');else if(e.k==='fire'&&u.t==='mini'&&B()?.tick%12>=3);else if(e.k==='fire')sfx(u.w?.startsWith('pzf')?'stg':u.w?.startsWith('gl')?'gl':u.w?.startsWith('uzi')?'uzi':u.t==='pak'?'kol':u.t==='mg'||u.t==='mgx'?'sol':u.t==='mini'?'dro':u.t==='dro'?'heli':u.w?.startsWith('snp')?'snp':u.t,u.x,u.y);
 else if(e.k==='mortar'){PT.push({x:e.x,y:e.y,vx:0,vy:0,l:.22,m:.22,s:13,k:1});for(let i=0;i<10;i++)PT.push({x:e.x,y:e.y,vx:Math.cos(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,vy:Math.sin(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,l:1.4,m:1.4,s:7,k:0});SHK=Math.min(14,SHK+2);sfx('whi',e.x1,e.y1,e.T)}
 else if(e.k==='flame'){sfx('flame',e.x,e.y);S.fl.set(e.id,Object.assign(S.fl.get(e.id)??{seed:e.id*1.7},{x:e.x,y:e.y,x2:e.x2,y2:e.y2,tg:e.tg,l:.25})); // the same jet goes on, so it keeps how far it has reached // one lasting jet per flame trooper, refreshed by every shot
@@ -269,6 +269,8 @@ else if(k==='sol'){nz(o,t,.07,'highpass',2200,.25);nz(o,t,.12,'bandpass',1100,.1
 else if(k==='heli'){nz(o,t,.05,'bandpass',1500,.2,2);tn(o,t,.04,260,110,.08,'square')}
 else if(k==='dro'){for(let i=0;i<4;i++){const tt=t+i*.055;nz(o,tt,.04,'bandpass',1700,.16,2);tn(o,tt,.03,300,120,.06,'square')}}
 else if(k==='kol'){nz(o,t,.05,'highpass',1500,.3);nz(o,t,.4,'lowpass',700,.55);tn(o,t,.45,95,32,.5)}
+else if(k==='empset'){tn(o,t,.09,880,880,.18,'square');tn(o,t+.14,.16,1320,1320,.18,'square')} // EMP marked: two short signal notes
+else if(k==='emphit'){tn(o,t,.55,90,1900,.3,'sawtooth');tn(o,t+.05,.55,140,2600,.14,'sine');tn(o,t+.5,.9,1500,38,.4,'sine');nz(o,t,.5,'bandpass',600,.3,3);nz(o,t+.5,.8,'lowpass',500,.55)} // warp: the field is sucked up and drops
 else if(k==='alarm'){for(const d of[0,.075,.15])tn(o,t+d,.055,2450,2450,.2,'square')} // an enemy air strike: the same beep, higher and faster
 else if(k==='jet'){for(const[d,f,l]of[[0,1250,.07],[.11,1250,.07],[.22,1250,.07],[.34,1900,.28]])tn(o,t+d,l,f,f,.16,'square')} // target acquired: three short beeps and a long higher one
 else if(k==='mor'){nz(o,t,.06,'highpass',1200,.25);nz(o,t,.7,'lowpass',450,.7);tn(o,t,.65,70,24,.65);nz(o,t+.12,.5,'lowpass',250,.3)}
@@ -375,15 +377,34 @@ if(SESS.replaying&&b.over&&!REPDONE){REPDONE=true;SESS.replaying=false;showEnded
 if(ENDWAIT&&b.over&&S.ph==='over'&&!SESS.replaying&&performance.now()>=ENDWAIT){ENDWAIT=0;showEnd()}
 if(b.over&&(S.ph==='bat'||S.ph==='over')&&!SESS.replaying&&SEAT!==null&&!SENT_OVER){SENT_OVER=true;send({type:'over',winner:b.winner,tick:b.tick,stats:matchStats(b)})}}
 const inZone=(x,y)=>{const b=B(),z=b&&fortZone(b,ME);return!!z&&x>=z[0]&&x<=z[1]&&y>=40&&y<=RT.h-40};
-const target=()=>PLACING==='strike'&&live()&&S.mx>=0?{x:S.mx,y:S.my,r:STRIKE.r}:null;
+const target=()=>(PLACING==='strike'||PLACING==='emp')&&live()&&S.mx>=0?{x:S.mx,y:S.my,r:PLACING==='emp'?EMP.r:STRIKE.r}:null;
 // where an air strike is about to come down, from the order until the last round has hit: red for an enemy one, blinking white for one's own
-const dangers=b=>b&&SEAT!==null?b.strikes.filter(s=>(b.tick-s.tick)*DT<STRIKE.to+.1).map(s=>({x:s.x,y:s.y,r:STRIKE.r,own:s.team===ME})):[];
+const dangers=b=>b&&SEAT!==null?[...b.strikes.filter(s=>(b.tick-s.tick)*DT<STRIKE.to+.1).map(s=>({x:s.x,y:s.y,r:STRIKE.r,own:s.team===ME})),...b.emps.filter(s=>(b.tick-s.tick)*DT<EMP.delay).map(s=>({x:s.x,y:s.y,r:EMP.r,own:s.team===ME}))]:[];
 const strikes=b=>b?b.strikes.filter(s=>b.tick-s.tick<720).map(s=>({id:s.id,t:(b.tick-s.tick)/60,bombs:s.bombs})):null;
-const ghost=()=>PLACING&&PLACING!=='strike'&&live()&&S.mx>=0&&inZone(S.mx,S.my)?{t:PLACING,x:S.mx,y:S.my,team:ME}:null;
+const ghost=()=>PLACING&&PLACING!=='strike'&&PLACING!=='emp'&&live()&&S.mx>=0&&inZone(S.mx,S.my)?{t:PLACING,x:S.mx,y:S.my,team:ME}:null;
 // life bars over the units (a flat overlay, always readable)
+// inside a running EMP the picture breaks up like a worn video tape: lines torn sideways, colour fringes, snow and a rolling bar
+function empFx(){const b=B();if(!b?.emps)return;const now=performance.now(),rect=cv.getBoundingClientRect(),k=cv.width/(rect.width||1),R2=Math.random;
+for(const s of b.emps){const age=(b.tick-s.tick)*DT-EMP.delay;if(age<0||age>=EMP.secs)continue;
+const pts=[];for(let i=0;i<40;i++){const a=i/40*6.2832;pts.push(R.projC(s.x+Math.cos(a)*EMP.r,s.y+Math.sin(a)*EMP.r,4))}
+const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys)-8,y1=Math.max(...ys),W=x1-x0,H2=y1-y0;if(W<4||H2<4)continue;
+const fade=Math.min(1,age*4,(EMP.secs-age)*1.5),burst=age<.6?1-age/.6:0;
+ox.save();ox.beginPath();pts.forEach((p,i)=>ox[i?'lineTo':'moveTo'](p[0],p[1]-8*Math.max(0,-Math.sin(i/40*6.2832))));ox.closePath();ox.clip();ox.globalAlpha=fade;
+const step=Math.floor(now/70),rnd=n=>{const v=Math.sin(n*127.1+step*311.7)*43758.5453;return v-Math.floor(v)};
+for(let y=y0,i=0;y<y1;i++){const sh=3+rnd(i)*9,tear=rnd(i+40),off=tear>.72?(rnd(i+80)-.5)*Math.max(36,W*.35):(rnd(i+80)-.5)*7+Math.sin(y*.11+now/90)*3.5,off2=off*(1+burst*4);
+ox.drawImage(cv,(x0-rect.left)*k,(y-rect.top)*k,W*k,sh*k,x0+off2,y,W,sh);
+if(tear>.72){ox.fillStyle=rnd(i+7)>.5?'rgba(255,40,90,.28)':'rgba(40,230,255,.28)';ox.fillRect(x0+off2,y,W,sh*.6)}y+=sh}
+ox.fillStyle='rgba(20,60,110,.08)';ox.fillRect(x0,y0,W,H2);
+ox.fillStyle='rgba(0,0,0,.08)';for(let y=y0;y<y1;y+=3)ox.fillRect(x0,y,W,1);
+for(let i=0;i<60;i++){ox.fillStyle=R2()>.5?'rgba(255,255,255,.55)':'rgba(10,14,20,.5)';ox.fillRect(x0+R2()*W,y0+R2()*H2,1+R2()*7,1+R2())}
+const roll=y0+(now/9)%(H2+40)-20;ox.fillStyle='rgba(220,240,255,.2)';ox.fillRect(x0,roll,W,14);ox.fillStyle='rgba(255,255,255,.35)';ox.fillRect(x0,roll+5,W,2);
+if(burst){ox.fillStyle='rgba(190,225,255,'+burst*.6+')';ox.fillRect(x0,y0,W,H2)}
+ox.restore();
+ox.save();ox.globalAlpha=fade*(.45+.35*R2());ox.strokeStyle='#7fd8ff';ox.lineWidth=1.5;ox.setLineDash([9,6,2,6]);ox.lineDashOffset=-now/30;ox.beginPath();pts.forEach((p,i)=>ox[i?'lineTo':'moveTo'](p[0]+(R2()-.5)*3,p[1]+(R2()-.5)*3));ox.closePath();ox.stroke();ox.restore()}}
 function bars(L){const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio||1,2);
 if(ov.width!==Math.round(w*d)||ov.height!==Math.round(h*d)){ov.width=Math.round(w*d);ov.height=Math.round(h*d)}
 ox.setTransform(d,0,0,d,0,0);ox.clearRect(0,0,w,h);if(S.ph!=='bat'&&!SESS.replaying)return;
+empFx();
 const z=.42*R.cam.zs*R.unitScale;
 for(const u of L){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?138:91),f=Math.max(0,u.hp/u.mh);const col=u.team===ME?barColor(COL.own,true):barColor(COL.enemy,false),dark=isDark(col); // a black team colour gets its bar on white
 if(dark){ox.fillStyle='#fff';ox.fillRect(p[0]-9*z-1,p[1]-1,18*z+2,2.2*z+2)}else{ox.fillStyle='#111';ox.fillRect(p[0]-9*z,p[1],18*z,2.2*z)}ox.fillStyle=col;ox.fillRect(p[0]-9*z,p[1],18*z*f,2.2*z)}
@@ -430,9 +451,9 @@ cv.oncontextmenu=e=>{e.preventDefault();if(!omv&&!TP.size){PLACING=null;ui()}};
 let SEL=null; // id of the unit on the field whose range circle and statistics are shown
 function unitWindow(){const b=B(),u=SEL!=null&&b&&looking()?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home&&!HID.has(q)):null;if(!u)return unitStats(null);
 const p=R.projC(u.x,u.y,U[u.t].air?100:40),s=b.stat[u.id]||{dmg:0,kills:0},total=RT.lifeCycles*RT.ticks;
-const d=statsOf(u.t,u.w);
+const d=statsFor(b,u);
 unitStats({name:cardName(u.w||u.t,LANG),hp:u.hp,mh:u.mh,range:d.r,min:d.min||0,dmg:s.dmg,kills:s.kills,left:u.born===undefined?null:(u.born+total-b.tick)/60,total:total/60,x:p[0],y:p[1],lang:LANG})}
-const selRing=()=>{const b=B(),u=SEL!=null&&b?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home&&!HID.has(q)):null;if(!u){SEL=null;return null}const r=u.w&&WEAPONS[u.w]?WEAPONS[u.w].r:UNITS[u.t].r;return{x:u.x,y:u.y,r,min:UNITS[u.t].min||0}};
+const selRing=()=>{const b=B(),u=SEL!=null&&b?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home&&!HID.has(q)):null;if(!u){SEL=null;return null}const r=statsFor(b,u).r;return{x:u.x,y:u.y,r,min:UNITS[u.t].min||0}};
 const selSight=()=>{const q=selRing(),u=q&&B().units.find(v=>v.id===SEL);return q&&!U[u.t].fixed?{x:q.x,y:q.y,r:q.r*SIGHT}:null}; // the fortified nest has no sight
 // a click counts anywhere on the model, not only on the ground it stands on: measured on screen against the line from its feet to its top
 function pickUnit(cx,cy){const b=B();let best=null,bd=1;if(b)for(const u of b.units){if(u.dead||u.home||HID.has(u))continue;

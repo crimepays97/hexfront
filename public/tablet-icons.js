@@ -1,6 +1,15 @@
 // Tablet-Symbolleiste (Teilpaket I). Reine Inline-SVG-Strings, 24x24, Linie 1,6, currentColor.
 // d = Linienpfad (fill none), f = optionaler Flaechenpfad (fill currentColor). Je Symbol < 400 Zeichen d.
 const I = {
+  // tactics and research (placeholder icons)
+  emp: { d: 'M13 2L5 13h6l-1 9 9-12h-6z M3 6l2 2 M19 17l2 2 M20 5l-2 2' },
+  r_kevlar: { d: 'M8 3l-4 3v5l3 1v9h10v-9l3-1V6l-4-3-2 3h-4z M7 15h10' },
+  r_diy: { d: 'M4 20l7-7 M14 4a5 5 0 0 0-3 7l2 2a5 5 0 0 0 7-3l-3 2-4-4z' },
+  r_napalm: { d: 'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 0 2 1 3 2 3 1-2 0-5 1-8z' },
+  r_stim: { d: 'M15 3l6 6 M18 6l-4 4 M16 8l-9 9-3 1 1-3 9-9z M3 21l2-2 M9 11l4 4' },
+  r_armor: { d: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z M9 9h6v6H9z' },
+  r_combat: { d: 'M12 12m-8 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0 M12 2v6 M12 16v6 M2 12h6 M16 12h6' },
+  r_opec: { d: 'M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z M9 14a3 3 0 0 0 3 3' },
   // Einheiten
   soldier: { d: 'M8 8a4 4 0 0 1 8 0z M7 8h10 M7 21v-7a5 5 0 0 1 10 0v7 M9 18l10-5 M19 13l2-1' },
   worker: { d: 'M7.5 8a4.5 4.5 0 0 1 9 0z M5.5 8h13 M7 21v-6a5 5 0 0 1 10 0v6 M12 15v6 M9.5 11.5h5' },

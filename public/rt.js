@@ -1,6 +1,6 @@
 // Real-time match (plan docs/packages/echtzeit-umbau-plan.md). Shared by the server (authority) and the browsers (replay):
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
-import { createBattle, DT, H, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
+import { createBattle, DT, EMP, H, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
 import { cardPrice, FORT_CARDS, UNIT_CARDS } from "./rt-cards.js";
 
 export const RT = {
@@ -31,6 +31,9 @@ export const RT = {
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
   buildCost: { chip: 150_000, lab: 200_000, sat: 500_000 },
   strikeCool: 60 * 60,
+  empCool: 60 * 60,
+  // research center: every research is bought once per team and works at once, also on units already in the field
+  research: { kevlar: 500_000, diy: 250_000, napalm: 250_000, stim: 500_000, armor: 750_000, combat: 250_000, opec: 1_000_000 },
   buildTicks: 5 * 60, // emplacements and yard buildings take 5 s to go up
   /** Money is booked every this many ticks (0.1 s). */
   payTicks: 6, // ticks: after an air strike the next one of that team waits 30 s
@@ -56,7 +59,19 @@ export const workerPrice = (n) => {
   for (let i = 0; i < n; i++) p *= RT.workerStep; // no Math.pow: it may differ between engines
   return Math.round(p);
 };
-export const oilRate = (b, team) => RT.oilRate[b.oilLv[team]];
+export const oilRate = (b, team) => RT.oilRate[b.oilLv[team]] * (b.research?.[team]?.opec ? 1.5 : 1);
+const VEHICLE = { kol: 1, mini: 1, dro: 1 };
+/** Kevlar (infantry) and active armor (vehicles): 20 % more health, once per unit. Done here, not in the order, so the preview never touches units. */
+function harden(b) {
+  for (const u of b.units) {
+    if (u.boost || u.dead) continue;
+    const r = b.research[u.team];
+    if (u.t === "sol" ? !r.kevlar : !(VEHICLE[u.t] && r.armor)) continue;
+    u.boost = true;
+    u.mh *= 1.2;
+    u.hp *= 1.2;
+  }
+}
 /** Oil per second the living motorized units of a team burn. */
 export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (u.team === team && !u.dead && !u.empty ? (UNITS[u.t].fuel ?? 0) : 0), 0);
 /** Price of the next level of the oil tower, or null at the highest one. */
@@ -109,6 +124,9 @@ export function createRt(seed) {
   b.gnss = [false, false];
   b.works = [{}, {}]; // yard buildings going up: key -> ticks left
   b.strikeAt = [-1e9, -1e9]; // tick of the last air strike per team (cooldown RT.strikeCool) // GNSS licence running (costs RT.gnssCost per second)
+  b.research = [{}, {}];
+  b.emps = [];
+  b.empAt = [-1e9, -1e9];
   b.workers = [0, 0];
   b.dry = [false, false];
   b.spawnY = [RT.h / 2, RT.h / 2];
@@ -194,6 +212,24 @@ export function rtApply(b, team, a) {
     b.bombs = [...b.bombs.slice(b.bomb), ...bombs.map((o) => ({ ...o, tick: o.tick + b.tick }))].sort((p, q) => p.tick - q.tick);
     b.bomb = 0;
     b.strikes = [...b.strikes.filter((s) => b.tick - s.tick < 720), { id: b.nid++, team, x: a.x, y: a.y, tick: b.tick, bombs }];
+    return null;
+  }
+  if (a?.type === "emp") {
+    if (!Number.isFinite(a.x) || !Number.isFinite(a.y)) return "bad";
+    if (b.tick - b.empAt[team] < RT.empCool) return "cool";
+    if (b.money[team] < cardPrice("emp")) return "money";
+    b.empAt = b.empAt.map((v, i) => (i === team ? b.tick : v)); // new arrays: rtPreview works on a shallow copy
+    b.money[team] -= cardPrice("emp");
+    b.st = { ...b.st, placed: bumpKey(b.st.placed, team, "emp", 1) };
+    b.emps = [...b.emps.filter((e) => (b.tick - e.tick) * DT < EMP.delay + EMP.secs), { id: b.nid++, team, x: a.x, y: a.y, tick: b.tick }];
+    return null;
+  }
+  if (a?.type === "research") {
+    if (!Object.hasOwn(RT.research, a.key) || !b.lab[team]) return "bad";
+    if (b.research[team][a.key]) return "built";
+    if (b.money[team] < RT.research[a.key]) return "money";
+    b.money[team] -= RT.research[a.key];
+    b.research = b.research.map((r, i) => (i === team ? { ...r, [a.key]: true } : r)); // new objects: rtPreview works on a shallow copy
     return null;
   }
   if (a?.type === "build") {
@@ -324,7 +360,7 @@ export function fortZone(b, team) {
 }
 
 /** Income per second of a team now. */
-export const rate = (b, team) => (RT.income + b.workers[team] * RT.workerPay) * (b.bonusOf[team] ? 1 + RT.bonus : 1);
+export const rate = (b, team) => (RT.income + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1)) * (b.bonusOf[team] ? 1 + RT.bonus : 1);
 
 /** One tick of construction: emplacements become ready, finished yard buildings start to work. */
 function construct(b, ev) {
@@ -344,6 +380,11 @@ export function rtStep(b, ev = []) {
   construct(b, ev);
   for (const team of [0, 1]) burnOil(b, team);
   for (const s of b.strikes) if (s.tick === b.tick) ev.push({ k: "jet", x: s.x, y: s.y, team: s.team });
+  for (const e of b.emps) {
+    if (e.tick === b.tick) ev.push({ k: "empset", x: e.x, y: e.y, team: e.team });
+    if (b.tick - e.tick === Math.round(EMP.delay / DT)) ev.push({ k: "emphit", x: e.x, y: e.y, team: e.team });
+  }
+  harden(b);
   stepBattle(b, ev);
   if (b.tick % 60 === 0) {
     for (const u of b.units) if (u.dead && u.deadAt === undefined) u.deadAt = b.tick;
@@ -398,7 +439,7 @@ export function rtStep(b, ev = []) {
  *  what the rules would refuse. The match itself is not touched. */
 export function rtPreview(b, team, pending = []) {
   const p = {
-    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], chip: [...b.chip], lab: [...b.lab], sat: [...b.sat], gnss: [...b.gnss], strikeAt: [...b.strikeAt], works: b.works.map((w) => ({ ...w })),
+    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], chip: [...b.chip], lab: [...b.lab], sat: [...b.sat], gnss: [...b.gnss], strikeAt: [...b.strikeAt], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], works: b.works.map((w) => ({ ...w })),
     workers: [...b.workers], spawnY: [...b.spawnY], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
   };
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);
@@ -436,6 +477,8 @@ export function rtValid(a) {
   if (a?.type === "fort") return FORT_CARDS.includes(a.key) && Number.isFinite(a.x) && Number.isFinite(a.y);
   if (a?.type === "build") return Object.hasOwn(YARD, a.key);
   if (a?.type === "strike") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
+  if (a?.type === "emp") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
+  if (a?.type === "research") return Object.hasOwn(RT.research, a.key);
   if (a?.type === "upgrade" || a?.type === "worker") return true;
   if (a?.type === "gnss") return a.on === true || a.on === false;
   if (a?.type === "sell") return Number.isInteger(a.n) && a.n >= 1 && a.n <= 1_000_000;
@@ -457,6 +500,8 @@ export function rtEntry(tick, team, a) {
     sell: () => ({ type: "sell", n: a.n }),
     spawn: () => ({ type: "spawn", y: Math.round(a.y) }),
     give: () => ({ type: "give", res: a.res, amount: a.amount, to: a.to }),
+    emp: () => ({ type: "emp", x: Math.round(a.x), y: Math.round(a.y) }),
+    research: () => ({ type: "research", key: a.key }),
     strike: () => ({ type: "strike", x: Math.round(a.x), y: Math.round(a.y) }),
   }[a.type];
   return { tick, team, a: clean() };

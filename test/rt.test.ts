@@ -1,8 +1,8 @@
 // @ts-ignore no type file
-import { createBattle, MARCH, stepBattle, UNITS, WEAPONS } from "../public/sim.js";
+import { createBattle, jammed, MARCH, statsFor, stepBattle, UNITS, WEAPONS } from "../public/sim.js";
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules
-import { createRt as createMatch, middleHolder, refund, RT, rtAdvance, rtApply, rtStep, tickIn } from "../public/rt.js";
+import { createRt as createMatch, middleHolder, oilRate, rate, refund, RT, rtAdvance, rtApply, rtStep, tickIn } from "../public/rt.js";
 // @ts-ignore
 import { cardPrice, FORT_CARDS } from "../public/rt-cards.js";
 
@@ -21,6 +21,7 @@ const run = (b: any, secs: number) => rtAdvance(b, b.tick + Math.round(secs * 60
 // lets everything under construction finish, without the income and oil of those seconds
 const finish = (b: any) => { const m = [...b.money], o = [...b.oil]; run(b, RT.buildTicks / 60); b.money = m; b.oil = o; };
 const mine = (b: any, team: number) => b.units.filter((u: any) => u.team === team && !u.dead);
+const give = (b: any, team: number, t: string, n = 1) => { for (let i = 0; i < n; i++) rtApply(b, team as 0, { type: "queue", key: t, d: 1 }); };
 
 describe("real-time match: orders, tick, money (E1)", () => {
   it("a click books the price at once; right click gives it back; nothing spawns before the tick", () => {
@@ -160,7 +161,6 @@ describe("real-time match: fortifications (E1)", () => {
 });
 
 describe("oil and the yard", () => {
-  const give = (b: any, team: number, t: string, n = 1) => { for (let i = 0; i < n; i++) rtApply(b, team as 0, { type: "queue", key: t, d: 1 }); };
 
   it("machines burn oil from their spawn on; an empty storage stops them", () => {
     const b = createRt(11);
@@ -671,5 +671,84 @@ describe("targeting emplacements", () => {
     const y0 = me.y;
     for (let i = 0; i < 30; i++) stepBattle(b, []);
     expect(me.y).toBeGreaterThan(y0 + 10); // heading for the nest
+  });
+});
+
+describe("research center", () => {
+  it("is bought once, needs the building and works on units already in the field", () => {
+    const b: any = createRt(21);
+    b.money[0] = 10_000_000;
+    expect(rtApply(b, 0, { type: "research", key: "kevlar" })).toBe("bad"); // no research center yet
+    b.lab[0] = true;
+    give(b, 0, "ak", 1);
+    give(b, 0, "kol", 1);
+    run(b, 20);
+    const [man, tank] = ["sol", "kol"].map((t) => mine(b, 0).find((u: any) => u.t === t));
+    const hp = [man.mh, tank.mh];
+    expect(rtApply(b, 0, { type: "research", key: "kevlar" })).toBeNull();
+    expect(rtApply(b, 0, { type: "research", key: "kevlar" })).toBe("built");
+    rtAdvance(b, b.tick + 2);
+    expect([man.mh, tank.mh]).toEqual([hp[0] * 1.2, hp[1]]);
+    expect(rtApply(b, 0, { type: "research", key: "armor" })).toBeNull();
+    rtAdvance(b, b.tick + 2);
+    expect(tank.mh).toBeCloseTo(hp[1] * 1.2, 6);
+  });
+  it("changes weapons, income and oil output", () => {
+    const b: any = createRt(22);
+    b.lab[0] = true;
+    b.money[0] = 10_000_000;
+    b.workers[0] = 2;
+    b.oilLv[0] = 1;
+    const before = [rate(b, 0), oilRate(b, 0)];
+    for (const key of ["diy", "napalm", "stim", "combat", "opec"]) expect(rtApply(b, 0, { type: "research", key })).toBeNull();
+    expect(rate(b, 0) - before[0]).toBe(250);
+    expect(oilRate(b, 0)).toBe(before[1] * 1.5);
+    const s = (w: string, team = 0) => statsFor(b, { t: "sol", w, team });
+    expect([s("ak").r, s("ak").s, s("flame").d]).toEqual([800, 75, 6.25]);
+    expect(s("uzi").cd).toBeCloseTo(0.2 / 1.2, 9);
+    expect(s("ak", 1).r).toBe(700);
+  });
+});
+
+describe("EMP", () => {
+  it("strikes after 3 s for 15 s: units inside crawl and lock-on weapons are dead", () => {
+    const b: any = createRt(23);
+    b.money[0] = 10_000_000;
+    give(b, 0, "kol", 1);
+    run(b, 20);
+    const tank = mine(b, 0).find((u: any) => u.t === "kol");
+    expect(rtApply(b, 0, { type: "emp", x: tank.x + 450, y: tank.y })).toBeNull();
+    expect(rtApply(b, 0, { type: "emp", x: tank.x, y: tank.y })).toBe("cool");
+    expect(jammed(b, tank)).toBe(false);
+    run(b, 4);
+    expect(jammed(b, tank)).toBe(true);
+    const x = tank.x;
+    run(b, 1);
+    expect(tank.x - x).toBeGreaterThan(0);
+    expect(tank.x - x).toBeCloseTo(40 * 0.25 * MARCH, 0); // a quarter of its speed, on top of the marching bonus
+    run(b, 15);
+    expect(jammed(b, tank)).toBe(false);
+  });
+  it("keeps Stinger and Javelin from firing", () => {
+    for (const w of ["pzf", "jav"]) {
+      const b: any = createRt(24);
+      const foe = w === "pzf" ? { t: "dro" } : { t: "kol" };
+      const n: any = createBattle([[{ id: 9001, t: "sol", w, team: 0, x: 4000, y: 1600 }], [{ id: 9002, ...foe, team: 1, x: 4400, y: 1600 }]] as any, [{}, {}], 1);
+      for (const u of n.units) { u.hp = u.mh = 1e6; b.units.push(u); }
+      n.units[1].cd = 1e9;
+      b.emps = [{ id: 1, team: 1, x: 4000, y: 1600, tick: b.tick - 200 }];
+      run(b, 8);
+      expect(n.units[1].hp).toBe(1e6);
+    }
+  });
+});
+
+describe("queue", () => {
+  it("takes up to five out of the order at once", () => {
+    const b: any = createRt(25);
+    give(b, 0, "uzi", 3);
+    expect(rtApply(b, 0, { type: "queue", key: "uzi", d: -1, n: 5 })).toBeNull();
+    expect(b.queue[0].uzi).toBe(0);
+    expect(b.money[0]).toBe(RT.start - 3 * cardPrice("uzi") + 3 * refund("uzi"));
   });
 });

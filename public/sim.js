@@ -21,7 +21,7 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
-  kol: { fuel: 1, c: 500000, hp: 1500, d: 300, r: 600, s: 30, cd: 2.4, rad: 14, noAir: 1, armor: 1, crew: 3 },
+  kol: { fuel: 1, c: 500000, hp: 1500, d: 300, r: 600, s: 40, cd: 2.4, rad: 14, noAir: 1, armor: 1, crew: 3 },
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
   mor: { c: 400000, hp: 750, d: 120, r: 1750, min: 750, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 250, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
@@ -42,7 +42,7 @@ export const WEAPONS = {
   // Panzerfaust: a slow rocket a little further than a tank gun. `ap` = share against heavy armor, `apLight` against light
   // armor, `soft` against everything without armor. Hits helicopters with full damage, MG nests 50 % harder.
   ak: { c: 50000, make: 15000, d: 15, r: 700, cd: 0.5, bs: 2109, spread: 0.09, s: 65 },
-  pzf: { c: 100000, make: 30000, d: 200, r: 800, cd: 5, spread: 0.02, rocketShot: 1, aa: 1, sting: 1 }, // Stinger: aircraft only, a lock-on missile (see STINGER)
+  pzf: { c: 100000, make: 30000, d: 200, r: 800, cd: 5, spread: 0.02, rocketShot: 1, aa: 1, sting: 1, s: 50 }, // Stinger: aircraft only, a lock-on missile (see STINGER)
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
   uzi: { c: 5000, make: 1500, d: 4, r: 500, cd: 0.2, bs: 2109, spread: 0.13, s: 75, hp: 60, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
@@ -102,6 +102,24 @@ export function statsOf(t, w) {
   if (t !== "sol") return UNITS[t];
   const gun = weaponStats(w);
   return gun ? { ...UNITS.sol, ...gun } : { ...UNITS.sol, d: 0, r: 0 };
+}
+/** EMP (tactics menu): strikes `delay` s after the order and lasts `secs`; units inside move at `slow` of their speed, lock-on weapons are dead. */
+export const EMP = { r: 345, delay: 3, secs: 15, slow: 0.25 };
+export function jammed(b, u) {
+  for (const e of b.emps ?? []) {
+    const age = (b.tick - e.tick) * DT;
+    if (age >= EMP.delay && age < EMP.delay + EMP.secs && (u.x - e.x) * (u.x - e.x) + (u.y - e.y) * (u.y - e.y) <= EMP.r * EMP.r) return true;
+  }
+  return false;
+}
+/** statsOf with what the team of u has researched (research center, b.research). */
+export function statsFor(b, u) {
+  const d = statsOf(u.t, u.w), r = b.research?.[u.team];
+  if (!r) return d;
+  if (r.napalm && d.flame) return { ...d, d: d.d * 1.25 };
+  if (r.diy && u.w === "uzi") return { ...d, cd: d.cd / 1.2 };
+  if (r.combat && u.w === "ak") return { ...d, r: d.r + 100, s: d.s + 10 };
+  return d;
 }
 const PI = Math.PI;
 const TAU = 2 * PI;
@@ -344,7 +362,7 @@ function steer(b, u, vx, vy, goal) {
 }
 
 function target(b, u) {
-  const a = statsOf(u.t, u.w);
+  const a = statsFor(b, u);
   const r2 = a.r * a.r;
   const dist2 = (e) => (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y);
   const t = u.tg;
@@ -393,7 +411,7 @@ function aim(u, e, dt) {
 }
 
 function fire(b, u, e, dist, ev) {
-  const d = statsOf(u.t, u.w);
+  const d = statsFor(b, u);
   u.cd = d.cd;
   if (u.t === "mini") u.cd -= DT / 2; // the minigun: exactly every 3rd tick, 20 rounds a second
   if (d.salvo) { u.sv = (u.sv || d.salvo) - 1; if (u.sv > 0) u.cd = d.gap; } // rounds of a salvo come quickly, the pause after the last
@@ -527,7 +545,9 @@ export function stepBattle(b, ev) {
   blocks = b.rt ? b.units.filter((f) => !f.dead && !f.home && (UNITS[f.t].bld || UNITS[f.t].immobile || f.empty)) : [];
   for (const u of b.units) {
     if (u.dead || u.home) continue;
-    const d = statsOf(u.t, u.w);
+    let d = statsFor(b, u);
+    const jam = jammed(b, u);
+    if (jam) d = { ...d, s: d.s * EMP.slow, rs: d.rs && d.rs * EMP.slow };
     u.cd -= dt;
     if (u.rc) u.rc = Math.max(0, u.rc - dt * 5);
     u.vx = 0;
@@ -574,7 +594,7 @@ export function stepBattle(b, ev) {
     if (!faces) aim(u, e, dt);
     else if (dist <= d.r || d.bld || stuck) u.a = turn(u, datan2(dy, dx), dt); // standing: swings round to the target
     if (dist <= d.r) {
-      if (u.cd <= 0 && (!d.sp || u.al)) fire(b, u, e, dist, ev);
+      if (u.cd <= 0 && (!d.sp || u.al) && !(jam && (d.sting || d.jav))) fire(b, u, e, dist, ev);
     } else if (!d.bld && !stuck) {
       const speed = b.rt && dist > d.r + MARCH_GAP ? d.s * MARCH : d.s;
       const h = roll(u, ...steer(b, u, (dx / dist) * speed, (dy / dist) * speed, e), dt);

@@ -1,6 +1,6 @@
 // card-tip.js - hologram pop above a card of the unit bar or the fortification bar: damage per shot, health, attack interval,
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
-import { STRIKE, TANK_SPLASH, UNITS, WEAPONS } from './sim.js';
+import { STRIKE, EMP, TANK_SPLASH, UNITS, WEAPONS } from './sim.js';
 import { cardName } from './rt-cards.js';
 import { esc, num } from './hotbar.js';
 import { RT, workerPrice } from './rt.js';
@@ -75,6 +75,7 @@ export function cardTip(key, lang) {
   const rings = cardSplash(key);
   const splash = rings ? row(t.splash, rings.map(([d, r]) => `${fmt(d, l)} (${t.radius} ${fmt(r, l)})`).join(' · ') + (key === 'strike' ? ` ${t.bomb}` : '')) : '';
   if (key === 'strike') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `${STRIKE.bombs} Bomben auf das angeklickte Gebiet. Verheerend gegen Ungepanzertes.` : `${STRIKE.bombs} bombs on the clicked area. Devastating against anything unarmored.`}</div>` + splash;
+  if (key === 'emp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Schlägt nach ${EMP.delay} s ein und wirkt ${EMP.secs} s: alle Einheiten im Kreis (Radius ${EMP.r}) sind 75 % langsamer, Stinger und Javelin feuern nicht. 60 s Abklingzeit.` : `Hits after ${EMP.delay} s and lasts ${EMP.secs} s: every unit in the circle (radius ${EMP.r}) is 75 % slower, Stinger and Javelin cannot fire. 60 s cooldown.`}</div>`;
   const s = cardStats(key);
   if (!s) return '';
   return `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(DESC[l][key])}</div>` : '') +
@@ -83,8 +84,8 @@ export function cardTip(key, lang) {
 }
 
 const B = {
-  de: { price: "Preis", next: "Nächster Preis", pay: "Lohn pro Arbeiter", count: "Arbeiter", step: "Jeder weitere Arbeiter", pct: "10 % teurer", level: "Stufe", out: "Förderung", outAll: "Förderung je Stufe", up: "Nächster Ausbau", sell: "Verkaufspreis", perOil: "je Öl", built: "Gebaut", yes: "ja", no: "nein", maxed: "voll ausgebaut", fn: "Funktion", later: "folgt später", unitOil: "Öl/s", unitMoney: "$/s" },
-  en: { price: "Price", next: "Next price", pay: "Pay per worker", count: "Workers", step: "Every further worker", pct: "10 % dearer", level: "Level", out: "Output", outAll: "Output per level", up: "Next upgrade", sell: "Sale price", perOil: "per oil", built: "Built", yes: "yes", no: "no", maxed: "fully upgraded", fn: "Function", later: "comes later", unitOil: "oil/s", unitMoney: "$/s" },
+  de: { price: "Preis", next: "Nächster Preis", pay: "Lohn pro Arbeiter", count: "Arbeiter", step: "Jeder weitere Arbeiter", pct: "7,5 % teurer", level: "Stufe", out: "Förderung", outAll: "Förderung je Stufe", up: "Nächster Ausbau", sell: "Verkaufspreis", perOil: "je Öl", built: "Gebaut", yes: "ja", no: "nein", maxed: "voll ausgebaut", fn: "Funktion", later: "folgt später", unitOil: "Öl/s", unitMoney: "$/s" },
+  en: { price: "Price", next: "Next price", pay: "Pay per worker", count: "Workers", step: "Every further worker", pct: "7.5 % dearer", level: "Level", out: "Output", outAll: "Output per level", up: "Next upgrade", sell: "Sale price", perOil: "per oil", built: "Built", yes: "yes", no: "no", maxed: "fully upgraded", fn: "Function", later: "comes later", unitOil: "oil/s", unitMoney: "$/s" },
 };
 
 /** Pop of a building card (worker, oil tower, chip factory, research center, satellite station); ctx = the state of the yard menu. */
@@ -103,5 +104,5 @@ export function buildTip(key, lang, ctx = {}) {
     return head + row(b.level, lv > 0 ? `${lv}/${RT.oilRate.length - 1}` : "0") + row(b.out, `${lv > 0 ? RT.oilRate[lv] : 0} ${b.unitOil}`) + row(b.outAll, RT.oilRate.slice(1).join(" / ") + " " + b.unitOil) +
       row(b.up, cost === undefined ? b.maxed : `${num(cost, l)} $`) + row(b.sell, `${RT.oilPrice} $ ${b.perOil}`);
   }
-  return head + row(b.price, `${num(RT.buildCost[key], l)} $`) + row(b.built, ctx[key] ? b.yes : b.no) + row(b.fn, key === 'sat' ? (l === 'de' ? `GNSS-Lizenz, ${num(RT.gnssCost, l)} $/s` : `GNSS licence, ${num(RT.gnssCost, l)} $/s`) : b.later);
+  return head + row(b.price, `${num(RT.buildCost[key], l)} $`) + row(b.built, ctx[key] ? b.yes : b.no) + row(b.fn, key === 'sat' ? (l === 'de' ? `GNSS-Lizenz, ${num(RT.gnssCost, l)} $/s` : `GNSS licence, ${num(RT.gnssCost, l)} $/s`) : key === 'lab' ? (l === 'de' ? '7 Forschungen (anklicken)' : '7 researches (click)') : b.later);
 }

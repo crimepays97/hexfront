@@ -42,6 +42,7 @@ export function flatStats(b, team) {
   for (const [k, n] of Object.entries(st.bought[team] ?? {})) add('b.' + k, Math.max(0, n));
   for (const [k, n] of Object.entries(st.spawned[team] ?? {})) { add('s.' + k, n); units += n; }
   for (const [k, n] of Object.entries(st.placed[team] ?? {})) {
+    if (k === 'emp') continue;
     if (k === 'strike') add('g.strikes', n);
     else if (FORT_CARDS.includes(k)) { add('f.' + k, n); forts += n; }
     else builds += n;
