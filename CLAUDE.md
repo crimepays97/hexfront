@@ -109,7 +109,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 ## Bauzeit (seit 14.12.2026)
 
 - Stellungen und Gebäude brauchen 5 s (`RT.buildTicks`). Stellungen (`u.cons`) stehen sofort auf dem Feld und sind angreifbar, schießen aber erst fertig; Gebäude (`b.works`) wirken erst danach. Ausbaustufen des Bohrturms und Arbeiter haben keine Bauzeit. Das Start-Nest steht fertig da.
-- Darstellung: gelbe Fortschrittsleiste und wachsendes Gerüst mit Staub und Funken; Hammerschläge (`ham`) bei Stellungen, lauter Baustellenlärm (`site`) bei Gebäuden.
+- Darstellung: gelbe Fortschrittsleiste und wachsendes Gerüst mit Staub und Funken; Hammerschläge (`ham`) bei Stellungen, leises Taschenuhr-Ticken alle 400 ms (`site`) bei Gebäuden. Jeder Arbeiter hackt in seinem eigenen Takt ab der Einstellung, jeder Schlag ist zu hören (`pick`).
 
 ## Arbeiter und Gebäude-Menü (seit 13.12.2026)
 

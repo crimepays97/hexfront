@@ -197,7 +197,7 @@ else if(e.k==='zap')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,l:.1,c:e.team});
 else if(e.k==='death'){if(u.t==='sol'){CP.push(u.blown?blownCp(mkCp(u),u):mkCp(u));sfx('die',u.x,u.y)}else{WR.push(wreck(u));if(!u.abandoned)sfx('boom',u.x,u.y,u.t==='kol'?1.3:u.t==='dro'?.85:1)}}
 else if(e.k==='burn')sfx('tex',u.x,u.y);
 else if(e.k==='expire')S.up.push({x:u.x,y:u.y,k:u.t,w:u.w,team:u.team,a:u.a??(u.team?Math.PI:0),t0:performance.now()});
-else if(e.k==='jet')sfx('jet',e.x,e.y);
+else if(e.k==='jet'){sfx('jet',e.x,e.y);hiss(e.team,e.y)}
 else if(e.k==='javfire'){sfx('jav',e.x,e.y);for(let i=0;i<8;i++)PT.push({x:e.x,y:e.y,vx:(Math.random()-.5)*60,vy:(Math.random()-.5)*60,h:6,vh:10+Math.random()*20,l:1.2,m:1.2,s:9,k:0})}
 else if(e.k==='nade'){sfx('nade',e.x,e.y);SHK=Math.min(14,SHK+2);CR.push({x:e.x,y:e.y,r:7+Math.random()*3});if(CR.length>60)CR.shift();S.fx.push({x:e.x,y:e.y,sp:40,l:.4});S.fx.push({x:e.x,y:e.y,wave:e.r,l:.5,m:.5})}
 else if(e.k==='javhit'){explode(e.x,e.y);sfx('boom',e.x,e.y,2);JSHK=26;CR.push({x:e.x,y:e.y,r:17+Math.random()*4});if(CR.length>60)CR.shift();S.fx.push({x:e.x,y:e.y,sp:130,l:.3});S.fx.push({x:e.x,y:e.y,wave:120,l:.55,m:.55});for(let i=0;i<22;i++){const an=Math.random()*6.283,v=60+Math.random()*170;PT.push({x:e.x,y:e.y,vx:Math.cos(an)*v,vy:Math.sin(an)*v,h:8,vh:40+Math.random()*90,l:.8,m:.8,s:8,k:1})}}
@@ -235,17 +235,15 @@ function touchEnd(e){if(AD&&e.pointerType!=='mouse')return arrowDrop();if(!TP.de
 cv.addEventListener('pointerup',touchEnd);cv.addEventListener('pointercancel',touchEnd);
 
 // ---------- audio ----------
-let AC=null,NB=null,MG=null,MUTE=false;const LS={},NT={uzi:55,stg:200,gl:120,nade:90,jav:300,snp:200,flame:130,sol:45,flak:80,dro:90,heli:70,kol:70,mor:110,imp:45,tex:60,whi:180,die:50,boom:60,jet:500,ham:230,site:620};
+let AC=null,NB=null,MG=null,MUTE=false;const LS={},NT={uzi:55,stg:200,gl:120,nade:90,jav:300,snp:200,flame:130,sol:45,flak:80,dro:90,heli:70,kol:70,mor:110,imp:45,tex:60,whi:180,die:50,boom:60,jet:500,ham:230,site:400,pick:90};
 function au(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate,b=AC.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;NB=b;MG=AC.createGain();MG.gain.value=.5;const cp=AC.createDynamicsCompressor();MG.connect(cp);cp.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();if(AC){MG.gain.value=.5*OPT.fx;MUSIC.start(AC)}return AC}
 function nz(o,t0,dur,type,f,g,q){const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(fl);fl.connect(ga);ga.connect(o);s.start(t0,Math.random()*.5);s.stop(t0+dur+.02)}
 function tn(o,t0,dur,f0,f1,g,type){const s=AC.createOscillator();s.type=type||'sine';s.frequency.setValueAtTime(f0,t0);s.frequency.exponentialRampToValueAtTime(f1,t0+dur);const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(ga);ga.connect(o);s.start(t0);s.stop(t0+dur+.02)}
 function sfx(k,x,y,T){if(MUTE||!AC||!MG)return;const now=AC.currentTime;if(now-(LS[k]||-9)<NT[k]/1000)return;LS[k]=now;
 const sp=R.projC(x,y),sx=sp[0],sy=sp[1],vw=cv.clientWidth,vh=cv.clientHeight,on=sx>=0&&sx<=vw&&sy>=0&&sy<=vh,o=AC.createGain();o.gain.value=on?1:.3;const pn=AC.createStereoPanner();pn.pan.value=Math.max(-1,Math.min(1,(sx-vw/2)/(vw/2)))*.7;o.connect(pn);pn.connect(MG);const t=now+.005;
-if(k==='ham'){for(const at of[0,.11]){nz(o,t+at,.03,'highpass',2400,.3);tn(o,t+at,.07,480,190,.22,'square');nz(o,t+at,.06,'bandpass',900,.25,2)}}
-else if(k==='site'){o.gain.value*=1.6; // building site: sledgehammers on steel, a jackhammer, a saw and a diesel engine
-for(const at of[0,.21,.43]){nz(o,t+at,.05,'highpass',1800,.45);tn(o,t+at,.16,330,120,.35,'square');tn(o,t+at,.3,1850,1750,.07,'triangle')}
-for(let i=0;i<9;i++)nz(o,t+.28+i*.035,.028,'bandpass',750,.55,1.5);
-nz(o,t+.05,.55,'bandpass',3100,.13,7);tn(o,t,.65,62,55,.4,'sawtooth');nz(o,t,.65,'lowpass',220,.45)}
+if(k==='pick'){o.gain.value*=.55;const f=1700+Math.random()*500;nz(o,t,.025,'highpass',3200,.3);tn(o,t,.09,f,f*.92,.16,'triangle');nz(o,t+.012,.07,'bandpass',700,.22,1.5)} // pickaxe on rock
+else if(k==='ham'){for(const at of[0,.11]){nz(o,t+at,.03,'highpass',2400,.3);tn(o,t+at,.07,480,190,.22,'square');nz(o,t+at,.06,'bandpass',900,.25,2)}}
+else if(k==='site'){o.gain.value*=.6;const f=(TOCK=!TOCK)?2300:2900;nz(o,t,.012,'bandpass',f,.35,6);tn(o,t,.022,f*1.5,f*1.4,.05)} // under construction: the soft ticking of a pocket watch
 else if(k==='flame'){nz(o,t,.2,'bandpass',600,.2,.7);nz(o,t,.18,'highpass',2600,.07)}
 else if(k==='snp'){nz(o,t,.07,'highpass',2600,.7);nz(o,t,.9,'lowpass',750,.6);nz(o,t+.09,.6,'lowpass',420,.3);tn(o,t,.4,120,34,.45)}
 else if(k==='gl'){tn(o,t,.16,210,70,.55);nz(o,t,.09,'bandpass',420,.5,1.2);tn(o,t+.02,.1,420,180,.15,'triangle')}
@@ -265,6 +263,9 @@ else if(k==='tex'){nz(o,t,.08,'highpass',1300,.35);nz(o,t,.55,'lowpass',800,.75)
 else if(k==='boom'){const m=T||1;nz(o,t,.1,'highpass',1500,.4);nz(o,t,1.2*m,'lowpass',700,.9*m);tn(o,t,1*m,60,18,.85*m);nz(o,t+.08,.5,'lowpass',1800,.35);nz(o,t+.35,.45,'lowpass',500,.45);tn(o,t+.35,.15,600,200,.1,'square');for(let i=0;i<6;i++)nz(o,t+.2+Math.random()*.7,.06,'bandpass',2200+Math.random()*1500,.09,1)}
 else if(k==='die'){const f=1+(Math.random()-.5)*.3;nz(o,t,.14,'bandpass',1000,.16,1.5);const os=AC.createOscillator();os.type='sawtooth';os.frequency.setValueAtTime(210*f,t+.06);os.frequency.exponentialRampToValueAtTime(115*f,t+.72);const ga=AC.createGain();ga.gain.setValueAtTime(.0008,t+.06);ga.gain.linearRampToValueAtTime(.7,t+.14);ga.gain.exponentialRampToValueAtTime(.0008,t+.75);const f1=AC.createBiquadFilter();f1.type='bandpass';f1.frequency.value=730;f1.Q.value=5;const f2=AC.createBiquadFilter();f2.type='bandpass';f2.frequency.value=1090;f2.Q.value=6;const g2=AC.createGain();g2.gain.value=.6;os.connect(f1);os.connect(f2);f1.connect(ga);f2.connect(g2);g2.connect(ga);ga.connect(o);os.start(t+.06);os.stop(t+.78);nz(o,t+.45,.22,'lowpass',320,.4);tn(o,t+.45,.2,90,38,.4)}
 else if(k==='whi'){const Tt=T||1,ts=t+Tt*ART_FA,d=Math.max(.3,Tt*(1-ART_FA)),te=ts+d;const s=AC.createOscillator();s.type='sine';s.frequency.setValueAtTime(1900,ts);s.frequency.exponentialRampToValueAtTime(650,te);const vb=AC.createOscillator(),vgn=AC.createGain();vb.frequency.value=7;vgn.gain.value=18;vb.connect(vgn);vgn.connect(s.frequency);const ga=AC.createGain();ga.gain.setValueAtTime(.0005,ts);ga.gain.exponentialRampToValueAtTime(.32,te-.02);ga.gain.linearRampToValueAtTime(.0005,te);s.connect(ga);ga.connect(o);const ns=AC.createBufferSource();ns.buffer=NB;ns.loop=true;const nf=AC.createBiquadFilter();nf.type='bandpass';nf.Q.value=3;nf.frequency.setValueAtTime(3200,ts);nf.frequency.exponentialRampToValueAtTime(1100,te);const ng=AC.createGain();ng.gain.setValueAtTime(.0005,ts);ng.gain.exponentialRampToValueAtTime(.16,te-.02);ng.gain.linearRampToValueAtTime(.0005,te);ns.connect(nf);nf.connect(ng);ng.connect(o);s.start(ts);vb.start(ts);ns.start(ts);s.stop(te+.02);vb.stop(te+.02);ns.stop(te+.02)}}
+// the jet hisses across: from the side of the table it comes in on to the one it leaves by
+function hiss(team,y){if(MUTE||!AC||!MG)return;const t=AC.currentTime+.01,side=w=>Math.max(-1,Math.min(1,(R.projC(w,y)[0]-cv.clientWidth/2)/(cv.clientWidth/2||1))),pn=AC.createStereoPanner(),a=side(team?RT.w:0),z=side(team?0:RT.w);pn.pan.setValueAtTime(a,t);pn.pan.linearRampToValueAtTime(z,t+1.9);pn.connect(MG);
+for(const[type,f0,f1,f2,v,q]of[['highpass',1500,5200,2200,.34,.7],['bandpass',3800,7500,1800,.42,2.5],['bandpass',700,1700,420,.5,.8]]){const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.Q.value=q;fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+.55);fl.frequency.exponentialRampToValueAtTime(f2,t+2.3);const ga=AC.createGain();ga.gain.setValueAtTime(.001,t);ga.gain.exponentialRampToValueAtTime(v,t+.4);ga.gain.setValueAtTime(v,t+1.5);ga.gain.exponentialRampToValueAtTime(.001,t+2.4);s.connect(fl);fl.connect(ga);ga.connect(pn);s.start(t);s.stop(t+2.45)}}
 function fanfare(){if(MUTE||!AC||!MG)return;const t=AC.currentTime+.01,lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;lp.connect(MG);
 for(const[at,f,d]of[[0,523,.11],[.13,659,.11],[.26,784,.34]]){for(const[m,v]of[[1,.2],[2,.07]]){const o=AC.createOscillator(),ga=AC.createGain();o.type='sawtooth';o.frequency.value=f*m;ga.gain.setValueAtTime(.0008,t+at);ga.gain.linearRampToValueAtTime(v,t+at+.02);ga.gain.setValueAtTime(v,t+at+d*.75);ga.gain.exponentialRampToValueAtTime(.0008,t+at+d);o.connect(ga);ga.connect(lp);o.start(t+at);o.stop(t+at+d+.02)}}}
 // the GNSS licence starts: three radar pings with an echo, a pulsar ticking faster while the sweep runs, a low hum under it
@@ -363,6 +364,9 @@ function siteList(){const b=B();if(!b)return[];const out=[];
 for(const u of b.units)if(u.cons>0&&!u.dead&&!(FOG&&u.team!==ME&&fogged(u.x,u.y)))out.push({u,x:u.x,y:u.y,left:u.cons});
 for(const team of[0,1])if(!FOG||team===ME)for(const[key,left]of Object.entries(b.works?.[team]??{})){const p=sitePos(team,key);out.push({key,x:p.x,y:p.y,left})}
 return out}
+let TOCK=false;
+// every hit of a pickaxe is heard; silent while the match stands still
+function pickSounds(){const b=B();if(!R.picks)return;if(b&&!SESS.pausedAt&&S.ph==='bat'){for(const p of R.picks)sfx('pick',p.x,p.y)}R.picks.length=0}
 let BUILDTICK=-1;
 // hammering at an emplacement, a loud building site in the yard; silent while the match stands still
 function buildSounds(){const b=B();if(!b||b.tick===BUILDTICK||S.ph!=='bat')return;BUILDTICK=b.tick;for(const s of siteList())sfx(s.u?'ham':'site',s.x,s.y)}
@@ -450,6 +454,6 @@ let LT=performance.now(),LUI=0;
 (function loop(){const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;
 try{frameStep(dt);S.sites=siteList();const b=B();fogUpdate(b);{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
 R.frame({S,ME,fog:FOG,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],air:strikes(b),L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);drawArrow();unitWindow();countdownUi();pauseUi();
-R.setBuildings(b?fogMask(b.oilLv):[0,0],b?[b.chip,b.lab,b.sat].map(fogMask):undefined);
+pickSounds();R.setBuildings(b?fogMask(b.oilLv):[0,0],b?[b.chip,b.lab,b.sat].map(fogMask):undefined);
 if(now-LUI>250){LUI=now;botTurn();TUT.update();ui()}}catch(err){console.error(err)}
 SHK=SHK>.2?SHK*.86:0;JSHK=JSHK>.2?JSHK*.9:0;yardPos();requestAnimationFrame(loop)})();

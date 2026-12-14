@@ -2,15 +2,20 @@
 // every rocket is timed so that it arrives at the tick of its bomb.
 import * as THREE from 'three';
 import { DT } from './sim.js';
+import { RT } from './rt.js';
 import { f2w, WS, holoize } from './models3d.js';
 import { current, teamShades } from './colors.js';
 
-const SPEED = 420, BEFORE = 560, HEIGHT = 230, FLIGHT = 0.45, LEAVE = 4.2;
+const HEIGHT = 230, FLIGHT = 0.45;
+// the pass: in from beyond the own end of the map, slower over the target while the load goes down, out beyond the other end
+const IN = 0.55, OUT = 1.6, GONE = 2.4, EDGE = 700, SHORT = 600, PAST = 300;
 
-/** Where the jet of a strike is at time t (seconds of the battle, negative during the lead-in). */
+/** Where the jet of a strike is at time t (seconds since the order). */
 export function jetAt(strike, t) {
-  const climb = Math.max(0, t - 2);
-  return { x: strike.x + strike.dir * (SPEED * t - BEFORE), y: strike.y, z: HEIGHT + climb * climb * 70 };
+  const from = strike.dir > 0 ? -EDGE : RT.w + EDGE, to = strike.dir > 0 ? RT.w + EDGE : -EDGE;
+  const a = strike.x - strike.dir * SHORT, b = strike.x + strike.dir * PAST; // the stretch over the target
+  const x = t < IN ? from + (a - from) * (t / IN) : t < OUT ? a + (b - a) * ((t - IN) / (OUT - IN)) : b + (to - b) * ((t - OUT) / (GONE - OUT));
+  return { x, y: strike.y, z: HEIGHT + Math.max(0, t - OUT) * 260 };
 }
 
 /** The strikes of a battle: one per team that bought one, aimed at the middle of its bombs. */
@@ -70,10 +75,14 @@ export function createStrikeFx(scene) {
         scene.add(jet);
         jets.set(a.id, (e = { jet, strike }));
       }
-      e.jet.visible = a.t < LEAVE;
+      e.jet.visible = a.t < GONE;
       const p = jetAt(e.strike, a.t);
       e.jet.position.copy(f2w(p.x, p.y, p.z));
-      e.jet.rotation.z = Math.max(0, a.t - 2) * 0.18; // nose up on the way out
+      e.jet.rotation.z = a.t > OUT ? 0.22 : 0; // nose up on the way out
+      if (e.jet.visible) { // two hot streaks behind the engines: you see how fast it is
+        const back = jetAt(e.strike, Math.max(0, a.t - 0.07));
+        for (const side of [-22, 22]) beam(f2w(back.x, back.y + side, back.z), f2w(p.x - e.strike.dir * 45, p.y + side, p.z));
+      }
       for (const [from, to] of rocketsAt(e.strike, a.t)) beam(f2w(from.x, from.y, from.z), f2w(to.x, to.y, to.z));
     }
   };

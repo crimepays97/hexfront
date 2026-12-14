@@ -344,16 +344,20 @@ export function createRenderer(cv) {
   // workers of both teams: they stand in three lines behind the factory and hack at rocks
   const crews = [new THREE.Group(), new THREE.Group()];
   dyn.add(...crews);
+  const picks = []; // where a pickaxe just hit the rock: game.js plays the sound and empties the list
   function syncWorkers(team, n, t) {
     const list = crews[team].children;
     while (list.length > n) crews[team].remove(list[list.length - 1]);
-    while (list.length < n) crews[team].add(buildWorker());
+    const bulk = n - list.length > 1; // several at once (joining a running match): no shared beat either
+    while (list.length < n) { const w = buildWorker(); w.userData.t0 = t - (bulk ? Math.random() * 2000 : 0); w.userData.hits = 0; crews[team].add(w); }
     list.forEach((w, i) => {
       const dist = 420 + (i % 5) * 70, off = -126 + Math.floor(i / 5) * 28; // in the middle of the yard, between the building sites
       w.scale.setScalar(USC); // as large as a soldier
       w.position.copy(f2w(team ? W + dist : -dist, H / 2 + (team ? -off : off)));
       w.rotation.y = team ? 0 : -Math.PI; // facing away from the field
-      w.userData.arm.rotation.z = 0.35 + 0.95 * Math.abs(Math.sin(t / 260 + i * 1.7));
+      const phase = (t - w.userData.t0) / 260, hits = Math.floor(phase / Math.PI); // each swings from the moment it was hired
+      w.userData.arm.rotation.z = 0.35 + 0.95 * Math.abs(Math.sin(phase));
+      if (hits > w.userData.hits) { w.userData.hits = hits; const dist2 = 420 + (i % 5) * 70; if (picks.length < 60) picks.push({ x: team ? W + dist2 : -dist2, y: H / 2 + (team ? -off : off) }); }
     });
   }
   let ghostE = null, ghostKey = '';
@@ -928,6 +932,7 @@ export function createRenderer(cv) {
     cam, unitScale: USC, ZMIN, ZMAX, pick, projC,
     setSeat,
     setBuildings,
+    picks,
     pxPerUnit(x, y, z = 0) { const a = projC(x, y, z), b = projC(x + 1, y, z); return Math.hypot(a[0] - b[0], a[1] - b[1]); },
     panPx(dx, dy, x, y) { // grab-drag: the ground point under (x, y) follows the pointer by (dx, dy); (x, y) defaults to the picture centre
       const r = cv.getBoundingClientRect(), ax = x === undefined ? r.left + r.width / 2 : x, ay = y === undefined ? r.top + r.height / 2 : y;
