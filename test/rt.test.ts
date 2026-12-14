@@ -790,7 +790,7 @@ describe("fog of war in the rules", () => {
     for (const u of n.units) { u.cd = 1e9; b.units.push(u); }
     b.gnss = [gnss, false];
     rtStep(b, []);
-    return n.units[1].hid;
+    return n.units.find((u: any) => u.id === 2).hid;
   };
   it("hides an enemy deep in the fog until a unit comes near or the licence runs", () => {
     expect(meet(false, false)).toBe(true);
