@@ -566,7 +566,7 @@ export function createRenderer(cv) {
   // the town in the middle: built once per match (and per skin), the falls are played from the tick of the battle
   let cityG = null, cityKey = null;
   function syncCity(city, tick) {
-    const key = city && city.length ? city : null, sk = skin();
+    const key = city && city.length ? city : null, sk = 1;
     if (cityG && (cityKey !== key || cityG.sk !== sk)) { ZG.remove(cityG.root); cityG.dispose(); cityG = null; }
     if (!cityG && key) { cityG = buildCity(key); cityG.sk = sk; ZG.add(cityG.root); }
     cityKey = key;

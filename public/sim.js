@@ -626,8 +626,12 @@ export function stepBattle(b, ev) {
     if (dist <= d.r) {
       if (u.cd <= 0 && (!d.sp || u.al) && !(jam && (d.sting || d.jav))) fire(b, u, e, dist, ev);
     } else if (!d.bld && !stuck) {
-      const speed = b.rt && dist > d.r + MARCH_GAP ? d.s * (b.city && cityWay(b, u)?.inside ? CITY_PACE : MARCH) : d.s;
-      const h = roll(u, ...steer(b, u, (dx / dist) * speed, (dy / dist) * speed, e), dt);
+      // town: a line to the target that grazes a wall cannot be walked (the man would be pushed off the corner for ever): follow the paths round the houses instead
+      const town = b.city && !UNITS[u.t].air && !UNITS[u.t].armor ? cityWay(b, u) : null;
+      let ux = dx / dist, uy = dy / dist;
+      if (town?.inside && cityBlocked(b.city, u.x, u.y, e.x, e.y, 22)) { const wx = town.x - u.x, wy = town.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; }
+      const speed = b.rt && dist > d.r + MARCH_GAP ? d.s * (town?.inside ? (u.t === "sol" ? cityPace(b, u) : CITY_PACE) : MARCH) : d.s;
+      const h = roll(u, ...steer(b, u, ux * speed, uy * speed, e), dt);
       if (faces) u.a = h;
     }
   }
@@ -635,7 +639,7 @@ export function stepBattle(b, ev) {
   if (b.city) for (const u of b.units) {
     if (u.dead || u.home || UNITS[u.t].air || UNITS[u.t].immobile || UNITS[u.t].bld) continue;
     if (UNITS[u.t].armor && !u.empty) cityRoll(b, u, UNITS[u.t].rad, dt, ev);
-    else cityPush(b.city, u, UNITS[u.t].rad + 6);
+    else cityPush(b.city, u, Math.min(UNITS[u.t].rad + 6, 14)); // never more than the wall clearance of the path field (PAD 16), else a man at a corner is pushed back for ever
   }
   for (const u of b.units) {
     if (u.home) continue;

@@ -85,11 +85,11 @@ export function cityHit(city, x, y, pad = 0) {
 }
 
 /** Does the straight line from (ax,ay) to (bx,by) cross a standing house? Shooters inside a house are not blocked by their own. */
-export function cityBlocked(city, ax, ay, bx, by) {
+export function cityBlocked(city, ax, ay, bx, by, pad = 0) {
   const dx = bx - ax, dy = by - ay;
   for (const c of city) {
     if (c.dead) continue;
-    const x0 = c.x - c.hw, x1 = c.x + c.hw, y0 = c.y - c.hh, y1 = c.y + c.hh;
+    const x0 = c.x - c.hw - pad, x1 = c.x + c.hw + pad, y0 = c.y - c.hh - pad, y1 = c.y + c.hh + pad;
     if ((ax < x0 && bx < x0) || (ax > x1 && bx > x1) || (ay < y0 && by < y0) || (ay > y1 && by > y1)) continue; // cheap reject
     let t0 = 0, t1 = 1;
     for (const [p, d, lo, hi] of [[ax, dx, x0, x1], [ay, dy, y0, y1]]) {

@@ -7,7 +7,7 @@ describe("player colours", () => {
   it("defaults are the look the game always had", () => {
     expect(DEFAULTS).toEqual({ ui: "#2cc4e6", own: "#2f78ff", enemy: "#ff3b3b" });
     expect(uiShift(DEFAULTS.ui)).toEqual({ dh: 0, sat: 1 });
-    expect(ui("#2cc4e6")).toBe("#2cc4e6");
+    expect(ui("#2cc4e6")).toBe("#cf9e43"); // only the desert look is left: the cyan of the interface turns into sand gold
     expect(teamShades("#2f78ff")).toEqual({ C: "#2f78ff", T: "#4f6f96", D: "#34506f" });
     expect(teamShades("#ff3b3b")).toEqual({ C: "#ff3b3b", T: "#93483d", D: "#6a2f28" });
     expect(zoneTint("#2f78ff")).toBe("rgba(70,120,210,.16)");

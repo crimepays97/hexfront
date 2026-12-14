@@ -20,8 +20,13 @@
 3. Dynamisches Licht: Pool aus 5 Punktlichtern für Explosionen und Panzerschüsse.
 4. Tilt-Shift: Schärfeband in der Mitte, weich zu Ober- und Unterkante.
 
+## Stand 14.12.2026 abends
+- Hologramm-Look entfernt: `skin.js` kennt nur noch die Wüste, Skin-Knöpfe im Startmenü weg, Stadt nur im Wüstenlook.
+- Verhaltenstest `node test/city-behaviour.mjs [Partien] [Minuten]`: ganze Bot-Partien, misst Einheiten in Häusern, Stillstand über 20 s, Durchquerungszeit. Ergebnis 3 Partien à 6 Minuten: 0 Einheiten in Häusern, 0 Stillstände über 20 s. Gefundene Fehler und Behebung: Soldaten blieben an Hauskanten hängen, weil die Luftlinie zum Ziel eine Ecke streifte (jetzt folgen sie dann dem Wegefeld); Rückschub aus der Wand höchstens 14 (Wegefeld hält 16 Abstand).
+- Bekannt: an Engstellen stauen sich Soldaten bis etwa 8 s (Abstand 22 zwischen Einheiten), das löst sich von selbst.
+- Bilder: `docs/packages/stadt-screens/`.
+
 ## Offen
 - Leistung auf echter Grafikkarte messen (Browser-Fenster der Sitzung ist langsam; Lichter und 100 Häuser sind die Kandidaten).
-- Hologramm-Skin der Stadt nur im Code, nicht angesehen.
 - Lebensdauer 100 s (`RT.lifeCycles`): zu Fuß braucht man durch die Stadt etwa 60 s, Einheiten ohne Gegner kommen kaum noch bis zum Gegner. Balance liegt bei Bene.
 - Bot und Server laufen mit der Stadt (gleicher Code), `test/bot-match.mjs` nicht erneut gemessen.

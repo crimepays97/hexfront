@@ -5,17 +5,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { f2w, mat } from './models3d.js';
 import { Q } from './sim.js';
-import { skin } from './skin.js';
 
 const DESERT = {
   walls: ['#c49a6c', '#b98a5f', '#a8794f', '#cfa878', '#b8895c', '#d2b088', '#9f7550', '#c8a47a', '#d8bd92'],
   roof: ['#9a7650', '#a88960', '#8f6c49'], trim: '#dcc29a', edge: '#8a6342', dark: '#2a2018', wood: '#5a3f28', shut: ['#4f6a4a', '#7a4a32', '#3f5a6a', '#8a6a3a'],
   cloth: ['#a39a6c', '#c8b98c', '#8f8a62', '#9a5a3a'], steel: '#6b6f72', char: '#3b3027',
   earth: ['#c2a676', '#b99d6e', '#cdb184', '#b3946a', '#c7ad7f'], road: '#d3b98a', yard: '#a98c60', leaf: '#6f7a4a',
-};
-const HOLO = {
-  walls: ['#dfe6ec', '#cfd8df', '#c7d1d9', '#d6dee4', '#bcc8d1'], roof: ['#93a1ad', '#a3b0ba'], trim: '#eef2f5', edge: '#7c8a96', dark: '#22313d', wood: '#4a5864', shut: ['#4a5864', '#6a7a88'],
-  cloth: ['#b4c0ca', '#cfd8df'], steel: '#93a1ad', char: '#4a5864', earth: ['#a9b6c1', '#b4c0ca', '#9fadb9'], road: '#c7d1d9', yard: '#8b9aa6', leaf: '#93a1ad',
 };
 const FL = 58, S = Q * 0.01;
 const rng = (seed) => { let s = seed >>> 0; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; };
@@ -131,7 +126,7 @@ function ground(k, city, P) {
 
 /** Builds the town from the houses of the battle (b.city); returns the root and update(tick) that plays the falls. */
 export function buildCity(city) {
-  const P = skin() === 'desert' ? DESERT : HOLO, root = new THREE.Group(), items = [], M = mat('vc');
+  const P = DESERT, root = new THREE.Group(), items = [], M = mat('vc');
   const mesh = (geo) => { const m = new THREE.Mesh(geo, M); m.castShadow = m.receiveShadow = true; return m; };
   const gk = makeKit(), { cx, cy } = ground(gk, city, P), gm = mesh(gk.done()); gm.castShadow = false; gm.position.copy(f2w(cx, cy)); root.add(gm);
   for (const c of city) {
