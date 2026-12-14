@@ -29,11 +29,11 @@ export const UNITS = {
   flak: { fuel: 0.6, c: 300000, hp: 360, d: 60, r: 700, s: 30, cd: 0.8, rad: 9, aa: 1, armor: 1, crew: 2 },
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
   mini: { fuel: 0.6, c: 400000, hp: 900, d: 15, r: 750, s: 75, cd: 0.2, spread: 0.07, rad: 12, noAir: 1, armor: 1, crew: 2 },
-  mg: { c: 200000, hp: 600, d: 13, r: 700, s: 0, immobile: 1, cd: 0.2, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
+  mg: { c: 200000, hp: 600, d: 13, r: 750, s: 0, immobile: 1, cd: 0.2, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
   // Fortified MG nest: only the one every side starts with (it cannot be bought); 50 % more HP and 100 more range than the small nest.
   mgx: { c: 200000, hp: 900, d: 13, r: 900, s: 0, immobile: 1, fixed: 1, cd: 0.2, spread: 0.035, rad: 16, noAir: 1, bld: 1, crew: 2 },
   // Anti-tank emplacement: rockets (see pzf below for `rocketShot`, `ap`, `apLight`, `soft`).
-  pak: { c: 250000, hp: 675, d: 200, r: 650, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, bld: 1, crew: 2, rocketShot: 1 },
+  pak: { c: 250000, hp: 675, d: 200, r: 800, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, bld: 1, crew: 2, rocketShot: 1 },
 };
 
 /** Infantry weapons; they replace damage, range and reload time of "sol".
@@ -47,7 +47,7 @@ export const WEAPONS = {
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
   uzi: { c: 5000, make: 1500, d: 4, r: 300, cd: 0.2, spread: 0.13, s: 80, hp: 60, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
-  gl: { c: 120000, make: 36000, d: 55, r: 600, cd: 3.5, nade: 1, core: 30, blast: 75, edge: 0.6, noAir: 1 },
+  gl: { c: 120000, make: 36000, d: 55, r: 750, cd: 3.5, nade: 1, core: 30, blast: 75, edge: 0.6, noAir: 1 },
   // Javelin: fire-and-forget missile every 20 s, against vehicles and emplacements only; a hit destroys the target.
   jav: { c: 290000, make: 57000, d: 1250, r: 900, cd: 10, s: 50, hp: 80, jav: 1, noAir: 1, armorOnly: 1 },
   // Shotgun: its carrier runs faster and has less HP; up close one hit kills any soldier.
@@ -90,7 +90,7 @@ function weaponStats(kit) {
 export const REPAIR = 0.7;
 /** When one side holds the field alone, it has this long to destroy the abandoned machines the other side left. */
 export const CLEANUP_SECONDS = 12;
-export const STRIKE = { r: 230, splash: 55, dmg: 200, bombs: 12, from: 1, to: 2 };
+export const STRIKE = { r: 230, splash: 55, dmg: 200, bombs: 40, from: 1, to: 2 };
 /** A tank shell kills the soldier it hits; whoever stands close by takes this share of its damage. */
 export const TANK_SPLASH = { r: 55, share: 0.04 };
 /** Below this share of its HP a vehicle catches fire. */

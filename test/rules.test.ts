@@ -382,7 +382,7 @@ describe("rules", () => {
     const b = createBattle([[at(9, "sol", 300)].map((u) => ({ ...u, team: 0 })), [at(1, "kol", 1800), at(2, "mg", 2120)]], [lv, lv], 1, [], [{ team: 0, x: 1800, y: 800 }]);
     for (let i = 0; i < 3 * 60; i++) stepBattle(b, []);
     const lost = (id: number) => { const u = b.units.find((o) => o.id === id)!; return u.mh - u.hp; };
-    expect(lost(1)).toBeGreaterThanOrEqual(200); // the tank under it is hit and survives
+    expect(lost(1)).toBeGreaterThan(600); // the tank under it survives, badly hurt
     expect(lost(1)).toBeLessThan(1500);
     expect(lost(2)).toBe(0); // 320 away: outside the circle
   });
@@ -453,7 +453,7 @@ describe("sim", () => {
   });
 
   it("has the new helicopter and anti-air values", () => {
-    expect([UNITS.dro.c, UNITS.dro.hp, UNITS.flak.r, UNITS.mg.c, UNITS.mg.r]).toEqual([600_000, 350, 700, 200_000, 700]);
+    expect([UNITS.dro.c, UNITS.dro.hp, UNITS.flak.r, UNITS.mg.c, UNITS.mg.r]).toEqual([600_000, 350, 700, 200_000, 750]);
   });
 
   it("makes shotgun carriers fast and fragile", () => {

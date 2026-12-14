@@ -396,7 +396,7 @@ describe("start", () => {
     expect(b.money).toEqual([250_000, 250_000]);
     expect(b.units.map((u: any) => [u.t, u.team, u.x, u.y])).toEqual([["mgx", 0, 2880, RT.h / 2], ["mgx", 1, RT.w - 2880, RT.h / 2]]);
     expect(UNITS.mgx.hp).toBe(UNITS.mg.hp * 1.5);
-    expect([UNITS.mgx.r, UNITS.mg.r]).toEqual([900, 700]);
+    expect([UNITS.mgx.r, UNITS.mg.r]).toEqual([900, 750]);
     expect(FORT_CARDS).not.toContain("mgx"); // cannot be bought
     rtAdvance(b, b.tick + 600);
     expect(b.units.every((u: any) => u.hp === u.mh)).toBe(true);
