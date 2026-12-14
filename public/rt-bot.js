@@ -1,8 +1,8 @@
 // The computer opponent of the real-time match (docs/packages/bot-stufen.md). It runs in the browser of the human player (the server only
 // relays) and plays through the same orders as a human: a few seconds before each spawn tick `botPlan` orders cards, builds up the
-// economy and sets the spawn arrow; every few seconds `botReact` places emplacements and drops air strikes (medium and hard).
+// economy and sets the spawn arrow; every few seconds `botReact` places emplacements and drops air strikes (medium and up).
 // It only looks at what a human sees: units on the field, money, oil, its own orders. Never at the orders of the enemy.
-// Levels: easy | medium | hard. What it knows about the game (measured in test/bot-arena.mjs):
+// Levels: easy | medium | hard | veryhard. What it knows about the game (measured in test/bot-arena.mjs):
 //  - an order stands: a card bought once spawns every 20 s, so money turns into army early, and workers (+500/s for 20,000 and rising)
 //    pay for themselves within a few waves;
 //  - cheap infantry is the most cost-efficient army; assault rifle beats submachine gun, submachine gun beats sniper, sniper beats rifle;
@@ -14,7 +14,7 @@ import { cardPrice } from "./rt-cards.js";
 
 /** Ticks before the spawn tick from which the bot orders. */
 export const BOT_LEAD_TICKS = 4 * 60;
-export const BOT_LEVELS = ["easy", "medium", "hard"];
+export const BOT_LEVELS = ["easy", "medium", "hard", "veryhard"];
 
 /** The knobs of each level (the arena changes them to compare variants: test/bot-arena.mjs, env BOT_TUNE). */
 export const BOT_TUNE = {
@@ -31,7 +31,12 @@ export const BOT_TUNE = {
     base: { ak: 5, uzi: 4, snp: 1.5, gl: 1, flame: 1, pzf: 0.5, jav: 0.5 },
   },
   hard: {
-    // Ergebnis des Trainings (docs/papers/, 6 Generationen); die handgeschriebene Fassung steht in docs/papers/data/hard-by-hand.json
+    // von Hand eingestellt (docs/papers/data/hard-by-hand.json)
+    spend: 1, hire: 3, hireShare: 0.6, workers: 40, payback: 260, counter: 1, lane: true, forts: 5, strike: true, strikeF: 1, danger: 1800, exact: true, spread: false,
+    base: { ak: 5, uzi: 4, snp: 2 },
+  },
+  veryhard: {
+    // Ergebnis des Trainings (docs/papers/, 6 Generationen): schlug die handgeschriebene Stufe in der Messung 10:0
     spend: 0.97, hire: 3, hireShare: 0.7, workers: 44, payback: 146, counter: 1.39, lane: true, forts: 5, strike: true, strikeF: 1.14, danger: 1833, exact: true, spread: false,
     base: { ak: 5.45, uzi: 3.69, snp: 1.31, gl: 0.46, flame: 0.14, pzf: 0.67, jav: 1.26, kol: 1.66, mini: 0.56, flak: 1.01, dro: 0.59 },
   },

@@ -1,8 +1,8 @@
 // start.js - Startbildschirm vor dem Spiel (nur ohne Einladungs-Hash; game.js boot() ruft window.HFStart()).
-// Antwort: {mode:'match'} | {mode:'invite'} | {mode:'bot', level:'easy'|'medium'|'hard'}. Nur Deutsch und Englisch.
+// Antwort: {mode:'match'} | {mode:'invite'} | {mode:'bot', level:'easy'|'medium'|'hard'|'veryhard'}. Nur Deutsch und Englisch.
 const TEXT = {
-  de: { pre: 'Winning Son Studios presents', find: 'Gegner suchen', findD: 'Zufälliger Spieler', inv: 'Einladungslink', invD: 'Link an Freunde schicken', bot: 'Gegen Bot', botD: 'Allein spielen und testen', easy: 'leicht', medium: 'mittel', hard: 'schwer', soon: 'bald' },
-  en: { pre: 'Winning Son Studios presents', find: 'Find opponent', findD: 'Random player', inv: 'Invite link', invD: 'Send a link to a friend', bot: 'Versus bot', botD: 'Play alone and test', easy: 'easy', medium: 'medium', hard: 'hard', soon: 'soon' },
+  de: { pre: 'Winning Son Studios presents', find: 'Gegner suchen', findD: 'Zufälliger Spieler', inv: 'Einladungslink', invD: 'Link an Freunde schicken', bot: 'Gegen Bot', botD: 'Allein spielen und testen', easy: 'leicht', medium: 'mittel', hard: 'schwer', veryhard: 'sehr schwer', soon: 'bald' },
+  en: { pre: 'Winning Son Studios presents', find: 'Find opponent', findD: 'Random player', inv: 'Invite link', invD: 'Send a link to a friend', bot: 'Versus bot', botD: 'Play alone and test', easy: 'easy', medium: 'medium', hard: 'hard', veryhard: 'very hard', soon: 'soon' },
 };
 const lang = () => {
   try { const v = localStorage.getItem('wf_lang'); if (v === 'de' || v === 'en') return v; } catch (e) {}
@@ -34,7 +34,8 @@ window.HFStart = function () {
       `<div class="st-c st-box">${corners}${svg('bot')}<span class="st-n">${L.bot}</span><span class="st-d">${L.botD}</span>` +
       `<div class="st-l"><button type="button" class="st-b" data-mode="bot" data-level="easy">${L.easy}</button>` +
       `<button type="button" class="st-b" data-mode="bot" data-level="medium">${L.medium}</button>` +
-      `<button type="button" class="st-b" data-mode="bot" data-level="hard">${L.hard}</button></div></div>` +
+      `<button type="button" class="st-b" data-mode="bot" data-level="hard">${L.hard}</button>` +
+      `<button type="button" class="st-b" data-mode="bot" data-level="veryhard">${L.veryhard}</button></div></div>` +
       '</div>';
     document.body.appendChild(el);
     const keys = () => [...el.querySelectorAll('button:not(:disabled)')];

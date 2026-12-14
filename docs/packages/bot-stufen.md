@@ -29,7 +29,7 @@
 Gebaut und lokal committet, nicht gepusht (Ben: erst morgen ansehen).
 - Alle drei Stufen im Menü, Server und Browser; Stufe bleibt nach Neuladen erhalten.
 - Gemessen (8 Minuten, Sitze getauscht): mittel schlägt leicht 8:0, schwer(Hand) schlägt mittel 8:0, trainiert schlägt Handfassung 10:0 und alle anderen Bots.
-- "schwer" im Spiel = trainierte Fassung (6 Generationen Evolutionsstrategie, Werte auf 2 Stellen gerundet). Die Handfassung liegt in docs/papers/data/hard-by-hand.json.
+- Seit 14.12.2026 vier Stufen: "schwer" = handgeschriebene Fassung, "sehr schwer" (`veryhard`) = trainierte Fassung (6 Generationen Evolutionsstrategie, Werte auf 2 Stellen gerundet). Messung: sehr schwer schlägt schwer 6:0 (`node test/bot-arena.mjs veryhard hard 6 8`). Handfassung auch in docs/papers/data/hard-by-hand.json.
 - Befund: Nur Arbeiter und die Kartenaufteilung nach größter Lücke helfen nachweislich; Konter-Wahl, Bahn, Befestigungen, Luftschlag zeigen in 8-Minuten-Spielen keinen Nutzen (Paper 2, Abschnitt 5.3).
 - Papiere: docs/papers/Hexfront-Bot-Training-1-Methodik.pdf und ...-2-Ergebnisse.pdf; Daten, Skripte und Nachbau siehe Paper 2, Abschnitt 7.
 

@@ -21,7 +21,7 @@ type ClientMessage =
 interface Player {
   name: string;
   token: string;
-  bot?: "easy" | "medium" | "hard";
+  bot?: "easy" | "medium" | "hard" | "veryhard";
 }
 
 /** What the Durable Object stores. */
@@ -107,8 +107,8 @@ export class GameRoom extends DurableObject<Env> {
       const free = g.players.findIndex((p) => p === null);
       // Only while waiting in the lobby, with a seat free, and only the three levels that exist.
       const level = msg.level;
-      if (g.phase !== "lobby" || free === -1 || (level !== "easy" && level !== "medium" && level !== "hard")) return send(ws, { type: "error", code: "bad" });
-      const label = { easy: ["easy", "leicht"], medium: ["medium", "mittel"], hard: ["hard", "schwer"] }[level as "easy" | "medium" | "hard"];
+      if (g.phase !== "lobby" || free === -1 || (level !== "easy" && level !== "medium" && level !== "hard" && level !== "veryhard")) return send(ws, { type: "error", code: "bad" });
+      const label = { easy: ["easy", "leicht"], medium: ["medium", "mittel"], hard: ["hard", "schwer"], veryhard: ["very hard", "sehr schwer"] }[level as "easy" | "medium" | "hard" | "veryhard"];
       g.players[free] = { name: `Bot (${msg.lang === "en" ? label[0] : label[1]})`, token: crypto.randomUUID(), bot: level };
       this.startIfFull(g);
       await this.persist(g);

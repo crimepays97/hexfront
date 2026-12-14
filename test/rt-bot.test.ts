@@ -17,9 +17,9 @@ function midGame(seed = 3) {
 }
 
 describe("real-time bot levels", () => {
-  it("has the three levels", () => expect(BOT_LEVELS).toEqual(["easy", "medium", "hard"]));
+  it("has the four levels", () => expect(BOT_LEVELS).toEqual(["easy", "medium", "hard", "veryhard"]));
 
-  for (const level of ["easy", "medium", "hard"]) {
+  for (const level of ["easy", "medium", "hard", "veryhard"]) {
     it(`${level}: every order is well formed and accepted by the rules`, () => {
       const b = midGame();
       const rnd = mulberry32(5), memo = {};
@@ -64,6 +64,7 @@ describe("real-time bot levels", () => {
     expect(strikes("easy")).toHaveLength(0);
     expect(strikes("medium")).toHaveLength(0);
     expect(strikes("hard").length).toBeGreaterThan(0);
+    expect(strikes("veryhard").length).toBeGreaterThan(0);
   });
 
   it("orders cards only in the window before the spawn tick", () => {
