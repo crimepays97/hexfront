@@ -592,6 +592,8 @@ export function createRenderer(cv) {
   const mkBeam = (mat) => { const m = new THREE.InstancedMesh(BOX, mat, BEAMS); m.count = 0; m.frustumCulled = false; dyn.add(m); return m; };
   const glowBeams = mkBeam(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
   const coreBeams = mkBeam(new THREE.MeshBasicMaterial({ color: 0xfff2c0 }));
+  const smokeBeams = mkBeam(new THREE.MeshBasicMaterial({ color: 0x6d7278, transparent: true, opacity: 0.6, depthWrite: false })); // normal blending: shows against the bright field, where a glow does not
+  const rocketBeams = mkBeam(new THREE.MeshBasicMaterial({ color: 0xffffff }));
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Color(), X = new THREE.Vector3(1, 0, 0);
   function beam(mesh, a, b, thick, col) {
     if (mesh.count >= BEAMS) return;
@@ -626,9 +628,22 @@ export function createRenderer(cv) {
 
   const nadeGeo = new THREE.SphereGeometry(1, 8, 6), nadeMat = new THREE.MeshBasicMaterial({ color: 0x55603a }), missileMat = new THREE.MeshBasicMaterial({ color: 0xd9d4c4 });
   const lobbed = new Map();
-  function syncLobbed(nades, missiles, beams) {
-    const live = new Set([...nades, ...missiles]);
+  // the Stinger's missile: a dark body with a red nose along its flight, a flame behind it and a smoke trail that widens
+  function stinger(o) {
+    const T = (o.trail ??= []), p = f2w(o.x, o.y, o.z), last = T[T.length - 1];
+    if (!last || !last.equals(p)) T.push(p);
+    if (T.length > 24) T.shift();
+    for (let i = 1; i < T.length; i++) beam(smokeBeams, T[i - 1], T[i], (3 + 9 * (1 - i / T.length)) * WS);
+    if (T.length < 2) return;
+    const dir = p.clone().sub(T[T.length - 2]).normalize(), at = (d) => p.clone().addScaledVector(dir, d * WS);
+    beam(rocketBeams, at(-14), at(10), 7 * WS, rgb('40,48,58'));
+    beam(rocketBeams, at(10), at(17), 6 * WS, rgb('230,50,35'));
+    beam(rocketBeams, at(-28), at(-14), 6 * WS, rgb('255,150,30'));
+  }
+  function syncLobbed(nades, missiles, beams, sting) {
+    const live = new Set([...nades, ...missiles.filter((o) => !o.sting)]);
     for (const [o, m] of lobbed) if (!live.has(o)) { dyn.remove(m); lobbed.delete(o); }
+    for (const o of missiles) if (o.sting) sting(o);
     for (const o of live) {
       let m = lobbed.get(o);
       if (!m) { m = new THREE.Mesh(nadeGeo, o.T ? nadeMat : missileMat); m.scale.setScalar((o.T ? 4.5 : 6) * WS); dyn.add(m); lobbed.set(o, m); }
@@ -1096,19 +1111,19 @@ export function createRenderer(cv) {
       if (minGlow.visible) { minGlow.position.copy(f2w(ring.x, ring.y, 1.6)); minGlow.scale.setScalar(ring.min * WS); minGlow.material.uniforms.uT.value = now / 1000; minGlow.material.uniforms.uL.value = ring.min / 9; }
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
       syncDecals(CR, WR); syncCorpses(CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME);
-      glowBeams.count = coreBeams.count = 0;
+      glowBeams.count = coreBeams.count = smokeBeams.count = rocketBeams.count = 0;
       syncFx(S, ME, PT, CR, WR, dt);
       syncFlames(S.ph === 'bat' ? S.fl : null);
       syncSites(S.ph === 'bat' ? S.sites : null, PT, dt);
       syncShells(S.sh || [], S.ph === 'bat');
       syncAscend(S.ph === 'bat' ? S.up || [] : [], ME, now, (a, c, q) => { beam(glowBeams, a, c, 9 * q * WS, rgb('120,230,255')); });
-      syncLobbed(S.ph === 'bat' ? S.na || [] : [], S.ph === 'bat' ? S.mi || [] : [], (a, c, q) => { beam(glowBeams, a, c, 7 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 2.6 * q * WS); });
+      syncLobbed(S.ph === 'bat' ? S.na || [] : [], S.ph === 'bat' ? S.mi || [] : [], (a, c, q) => { beam(glowBeams, a, c, 7 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 2.6 * q * WS); }, stinger);
       strikeFx(S.ph === 'bat' ? st.air : null, ME, (a, c) => { beam(glowBeams, a, c, 9 * WS, rgb('255,140,40')); beam(coreBeams, a, c, 3.5 * WS); });
       if (S.ph === 'bat' && S.bu) for (const b of S.bu) {
         const a = f2w(b.x - b.vx * b.tl, b.y - b.vy * b.tl, b.z - (b.vz || 0) * b.tl), c = f2w(b.x, b.y, b.z);
         beam(glowBeams, a, c, (b.big || b.rk ? 6 : 3.2) * WS * 1.3, rgb(b.rk ? '255,110,30' : '255,170,60')); beam(coreBeams, a, c, (b.big || b.rk ? 2.6 : 1.5) * WS * 1.3);
       }
-      for (const m of [glowBeams, coreBeams]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+      for (const m of [glowBeams, coreBeams, smokeBeams, rocketBeams]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
       renderer.shadowMap.needsUpdate = (shadowTick++ & 1) === 0; // the shadow map is redrawn every second frame: half the shadow cost, nobody sees the lag
       composer.render();
     },

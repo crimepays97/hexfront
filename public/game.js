@@ -193,7 +193,7 @@ else if(e.k==='mortar'){PT.push({x:e.x,y:e.y,vx:0,vy:0,l:.22,m:.22,s:13,k:1});fo
 else if(e.k==='flame'){sfx('flame',e.x,e.y);S.fl.set(e.id,Object.assign(S.fl.get(e.id)??{seed:e.id*1.7},{x:e.x,y:e.y,x2:e.x2,y2:e.y2,tg:e.tg,l:.25})); // the same jet goes on, so it keeps how far it has reached // one lasting jet per flame trooper, refreshed by every shot
 if(Math.random()<.22)PT.push(flame(e.x2,e.y2))}
 else if(e.k==='muzzle')S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,l:e.big?.1:.06,c:e.team});
-else if(e.k==='zap'&&e.t==='dro')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,mg:1,src:e.src,tg:e.tg,l:.3,m:.3}); // the helicopter ('dro') fires small rounds from its gun, no beam
+else if(e.k==='zap'&&e.t==='dro')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,mg:1,src:e.src,tg:e.tg,l:.2,m:.2}); // the helicopter ('dro') fires small rounds from its gun, no beam
 else if(e.k==='zap')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,l:.1,c:e.team});
 else if(e.k==='death'){if(u.t==='sol'){CP.push(u.blown?blownCp(mkCp(u),u):mkCp(u));sfx('die',u.x,u.y)}else{WR.push(wreck(u));if(!u.abandoned)sfx('boom',u.x,u.y,u.t==='kol'?1.3:u.t==='dro'?.85:1)}}
 else if(e.k==='burn')sfx('tex',u.x,u.y);
@@ -333,7 +333,7 @@ const unitAlpha=(x,y)=>1-sstep(.15,.75,fogAt(x,y));
 // a clearing whose unit is gone (dead, expired, ...) closes softly: its radius shrinks to nothing over FOG_CLOSE ms
 const FOG_CLOSE=1600;let HOLES=new Map(),CLOSING=[];
 function fogUpdate(b){HID=new Set();FADE=new Map();FOG=null;if(!b||SEAT===null||S.ph!=='bat'||b.over||(b.gnss&&b.gnss[ME])){HOLES=new Map();CLOSING=[];return}
-const holes=[],now=new Map();for(const u of b.units){if(u.team!==ME||u.dead||u.home||u.t==='mgx')continue;/* the fortified nest of the start reveals nothing */const r=6*Math.min(1000,Math.max(250,(u.w&&WEAPONS[u.w]?WEAPONS[u.w].r:U[u.t].r)||0));/* own units see 6 times as far as they shoot */if(ME===0?u.x+r>RT.w/2:u.x-r<RT.w/2){holes.push([u.x,u.y,r]);now.set(u.id,[u.x,u.y,r])}}
+const holes=[],now=new Map();for(const u of b.units){if(u.team!==ME||u.dead||u.home||u.t==='mgx')continue;/* the fortified nest of the start reveals nothing */const r=4.8*Math.min(1000,Math.max(250,(u.w&&WEAPONS[u.w]?WEAPONS[u.w].r:U[u.t].r)||0));/* own units clear the fog up to 4.8 times as far as they shoot */if(ME===0?u.x+r>RT.w/2:u.x-r<RT.w/2){holes.push([u.x,u.y,r]);now.set(u.id,[u.x,u.y,r])}}
 const t=performance.now();for(const[id,h]of HOLES)if(!now.has(id))CLOSING.push({h,t});HOLES=now;
 CLOSING=CLOSING.filter(c=>t-c.t<FOG_CLOSE);for(const c of CLOSING){const k=(t-c.t)/FOG_CLOSE,e=1-k*k*(3-2*k);holes.push([c.h[0],c.h[1],c.h[2]*e])}
 FOG={side:ME,holes};FADE=new Map();for(const u of b.units){if(u.team===ME)continue;const a=unitAlpha(u.x,u.y);if(a<.02)HID.add(u);else if(a<.999)FADE.set(u,a)}}
