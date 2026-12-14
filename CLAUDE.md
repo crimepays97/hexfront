@@ -80,6 +80,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Einheitenmodelle größer (`USC` 2,88 in `render3d.js`). Jeder Schuss setzt `u.rc` (Rückstoß, nur gezeichnet): Soldaten lehnen sich kurz zurück, Fahrzeuge und Stellungen rucken (`poseUnit`, `KICK` in `model-soldier.js`).
 - **Startcountdown** 3-2-1 mit Ton (`#countdown`, `game.js`).
 - **Tempo-Taste** (`#spd` oben rechts, wieder da seit 14.12.): 1×, 2×, 3×. Gegen den Bot sofort, im Mehrspieler erst, wenn beide dasselbe gewählt haben. Server und Browser zählen Ticks mit `clockTick` (`rt.js`) ab dem letzten Wechsel (`speedAt`, `speedTick`).
+- **Test-Cheat** `#cheat` oben rechts: +1.000.000 $ für die eigene Seite (Aktion `give`, steht im Log, der Gegner sieht es). Nur zum Testen, vor einer Veröffentlichung entfernen.
 - **Pause mit P:** gegen den Bot unbegrenzt, im Mehrspieler höchstens 30 s am Stück (`PAUSE_MS` in `game-room.ts`, danach geht es von selbst weiter). Die Pause verschiebt `startAt`; Befehle sind in der Pause gesperrt.
 - **Spawn per Klick:** ein Klick in den eigenen Zielstreifen setzt den Spawn-Pfeil dorthin.
 - **Reichweitenschimmer:** Bei einer ausgewählten Einheit leuchtet die Fläche ihrer Kampfreichweite warm orange, wie von unten durch den Tisch projiziert, und pulsiert alle 0,75 s (`rangeGlow` in `render3d.js`).

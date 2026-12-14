@@ -21,7 +21,7 @@ export default {
       '<label><span data-t="shadows"></span><input id="gfxShadows" type="checkbox"></label>' +
       [['ui', 'cUi'], ['own', 'cOwn'], ['enemy', 'cEnemy']].map(([k, t]) => `<div class="colRow"><span data-t="${t}"></span><button class="sw" data-k="${k}" aria-haspopup="true"></button></div>`).join('') +
       '<div id="colPop" hidden><canvas id="colWheel" width="132" height="132"></canvas><label id="colVal"><span data-t="cBright"></span><input id="colV" type="range" min="30" max="100" step="1"></label><button id="colReset" data-t="cReset"></button></div></div></div>' +
-      '<button id="spd" hidden></button><button id="sn"></button><button id="find" hidden></button><button id="inv" hidden></button>';
+      '<button id="cheat" hidden title="Test: +1.000.000 $">+1 Mio $</button><button id="spd" hidden></button><button id="sn"></button><button id="find" hidden></button><button id="inv" hidden></button>';
   },
   update(m) {
     const t = T[m.lang] || T.de;

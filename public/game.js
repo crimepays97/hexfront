@@ -250,9 +250,11 @@ function drumroll(){if(MUTE||!AC||!MG)return;const t=AC.currentTime+.01;for(let 
 nz(MG,t+.68,.22,'highpass',1400,.6);tn(MG,t+.68,.16,240,120,.3)}
 addEventListener('pointerdown',()=>{if(!MUTE)au()});
 $('sn').onclick=()=>{MUTE=!MUTE;mix();ui();if(!MUTE)au()};
+// test cheat: +1,000,000 $ for the own side (a logged action, the opponent sees it too)
+const CHB=$('cheat');CHB.onclick=()=>{if(SEAT===null)return;au();order({type:'give',res:'money',amount:1_000_000,to:ME})};
 // speed of the match (1x, 2x, 3x): against the bot at once, against a human once both chose the same
 const SPDB=$('spd');SPDB.onclick=()=>{if(SESS.ph!=='play'||SEAT===null)return;const mine=SPDV&&SPDV.at>Date.now()-1500?SPDV.v:SESS.votes[SEAT]||1;const v=SPEEDS[(SPEEDS.indexOf(mine)+1)%SPEEDS.length];SPDV={v,at:Date.now()};au();send({type:'speed',v})};let SPDV=null;
-function spdUpdate(){const show=SESS.ph==='play'&&SEAT!==null;if(SPDB.hidden===show)SPDB.hidden=!show;if(!show)return;const sp=SESS.speed||1,mine=SESS.votes[SEAT]||1,foe=SESS.votes[1-SEAT]||1,bot=SESS.bots.some(Boolean);
+function spdUpdate(){const show=SESS.ph==='play'&&SEAT!==null;if(SPDB.hidden===show)SPDB.hidden=!show;if(CHB.hidden===show)CHB.hidden=!show;if(!show)return;const sp=SESS.speed||1,mine=SESS.votes[SEAT]||1,foe=SESS.votes[1-SEAT]||1,bot=SESS.bots.some(Boolean);
 const txt='⏩ '+sp+'×'+(mine!==sp?' → '+mine+'×?':(!bot&&foe!==sp?' ('+foe+'×?)':''));if(SPDB.textContent!==txt)SPDB.textContent=txt;
 SPDB.title=LANG==='de'?(mine!==sp?'Tempo '+mine+'×: wartet auf den Gegner':!bot&&foe!==sp?'Der Gegner möchte '+foe+'×: klicken bis '+foe+'× zum Annehmen':'Spieltempo (klicken: 1×, 2×, 3×)'):(mine!==sp?'Speed '+mine+'×: waiting for the opponent':!bot&&foe!==sp?'The opponent wants '+foe+'×: click to '+foe+'× to accept':'Game speed (click: 1×, 2×, 3×)');SPDB.classList.toggle('on',sp>1)}
 addEventListener('keydown',()=>{if(!MUTE)au()});
