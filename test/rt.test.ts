@@ -477,15 +477,6 @@ describe("patch 14.12.", () => {
     for (let i = 0; i < 8 * 60; i++) stepBattle(c, []);
     expect(c.units[1].x).toBeGreaterThan(1700);
   });
-  it("the runner engages nobody, has 50 HP and is 10 % faster than the gangster", () => {
-    expect(WEAPONS.run.hp).toBe(50);
-    expect(WEAPONS.run.s).toBeCloseTo(WEAPONS.uzi.s * 1.1);
-    const c = field([{ id: 1, t: "sol", w: "run", team: 0, x: 1000, y: 1688 }, { id: 2, t: "sol", w: "ak", team: 1, x: 1300, y: 1688, hp: 1 }]);
-    c.units[1].cd = 999;
-    for (let i = 0; i < 4 * 60; i++) stepBattle(c, []);
-    expect(c.units[1].hp).toBe(c.units[1].mh);
-    expect(c.units[0].x).toBeGreaterThan(1300 + 300);
-  });
   it("new numbers", () => {
     expect([WEAPONS.snp.s, WEAPONS.flame.r, WEAPONS.flame.hp, WEAPONS.pzf.r, WEAPONS.pzf.d, WEAPONS.jav.cd, WEAPONS.jav.d]).toEqual([50, 400, 160, 800, 200, 10, 1250]);
   });

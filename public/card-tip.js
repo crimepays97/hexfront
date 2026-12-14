@@ -24,12 +24,6 @@ const fmt = (v, lang) => (Math.round(v * 100) / 100).toLocaleString(lang === 'de
 /** Inner HTML of the pop; '' for an unknown card. */
 export function cardTip(key, lang) {
   if (key === 'strike') return `<div class="ct-name">${esc(cardName(key, lang === 'de' ? 'de' : 'en'))}</div><div class="ct-note">${lang === 'de' ? '12 Bomben auf das angeklickte Gebiet. Verheerend gegen Ungepanzertes.' : '12 bombs on the clicked area. Devastating against anything unarmored.'}</div>`;
-  if (WEAPONS[key]?.runner) { // no weapon: only health, speed and what it is for
-    const t = T[lang === 'de' ? 'de' : 'en'], l = lang === 'de' ? 'de' : 'en', w = WEAPONS[key];
-    const row = (k, v) => `<div class="ct-row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
-    return `<div class="ct-name">${esc(cardName(key, l))}</div>` + row(t.hp, fmt(w.hp, l)) + row(t.speed, fmt(w.s, l)) +
-      `<div class="ct-note">${l === 'de' ? 'Unbewaffnet. Kämpft nicht, rennt nur zur gegnerischen Basis.' : 'Unarmed. Never fights, only runs for the enemy base.'}</div>`;
-  }
   const s = cardStats(key);
   if (!s) return '';
   const t = T[lang === 'de' ? 'de' : 'en'], l = lang === 'de' ? 'de' : 'en';

@@ -50,8 +50,6 @@ export const WEAPONS = {
   gl: { c: 120000, make: 36000, d: 55, r: 600, cd: 3.5, nade: 1, core: 30, blast: 75, edge: 0.6, noAir: 1 },
   // Javelin: fire-and-forget missile every 20 s, against vehicles and emplacements only; a hit destroys the target.
   jav: { c: 290000, make: 57000, d: 1250, r: 900, cd: 10, s: 50, hp: 80, jav: 1, noAir: 1, armorOnly: 1 },
-  // Runner: unarmed, never stops for an enemy, only runs for the enemy base; 10 % faster than the gangster.
-  run: { c: 10000, make: 3000, d: 0, r: 0, cd: 1, s: 115.5, hp: 50, runner: 1 },
   // Shotgun: its carrier runs faster and has less HP; up close one hit kills any soldier.
   sg: { c: 60000, make: 18000, d: 25, r: 77, cd: 1.2, spread: 0, s: 88, hp: 65 },
   // Sniper rifle: very long range, slow, one shot drops a soldier. Good against unarmored and lightly armored targets
@@ -325,13 +323,11 @@ function scan(b, u, reach, look, best2) {
 let blocks = [];
 function steer(b, u, vx, vy, goal) {
   const sp = len(vx, vy);
-  // the runner dodges everybody on the ground, friend or foe; everyone else only what cannot move
-  const runner = u.w && WEAPONS[u.w]?.runner;
-  if (!b.rt || !sp || (!blocks.length && !runner) || UNITS[u.t].air) return [vx, vy];
+  if (!b.rt || !sp || !blocks.length || UNITS[u.t].air) return [vx, vy];
   const nx = -vy / sp, ny = vx / sp; // to the left of the way
   let sx = 0, sy = 0;
-  for (const f of runner ? b.units : blocks) {
-    if (f === u || f === goal || (runner && (f.dead || f.home || UNITS[f.t].air))) continue;
+  for (const f of blocks) {
+    if (f === u || f === goal) continue;
     const dx = f.x - u.x, dy = f.y - u.y, c = (UNITS[u.t].rad + UNITS[f.t].rad) * 2 + SPACING + 14;
     const along = (dx * vx + dy * vy) / sp;
     if (along < -c * 0.3 || along > c + 160) continue;
@@ -352,7 +348,6 @@ function steer(b, u, vx, vy, goal) {
 
 function target(b, u) {
   const a = statsOf(u.t, u.w);
-  if (a.runner) return null; // the runner engages nobody
   const r2 = a.r * a.r;
   const dist2 = (e) => (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y);
   const t = u.tg;

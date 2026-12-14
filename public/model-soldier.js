@@ -239,7 +239,7 @@ const HIP = [0, 0, 5.2], YAW = -0.45, LEAN = -0.07; // the upper body turns abou
 
 /** Builds one soldier into group g. weapon = key of WEAPONS ('' = no weapon in the hands: arms hang relaxed). */
 export function buildSoldier({ g, mat, S, sh, armed, weapon }) {
-  const key = weapon && weapon !== 'run' ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
+  const key = weapon ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
   const gang = key === 'uzi', gun = armed && key ? GUNS[key] : null, P = gun ? (gang ? GANG : POSE[key]) : null;
   const rest = collector(S); // arms, in field coordinates
   const legs = legRig(g, mat, S, sh.T);
