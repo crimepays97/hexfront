@@ -1,0 +1,37 @@
+/* skin-desert.css - the second look ("desert war"). Everything here is scoped to html[data-skin="desert"]; the hologram look stays as it is.
+   The cyan of the interface already turns into sand gold through the colour shift (colors.js, DESERT_UI); this file adds the type, the plates and the money display. */
+@font-face{font-family:'KenPixel';src:url(/fonts/kenpixel.ttf);font-display:swap} /* Kenney Pixel, CC0 (public domain) */
+
+/* Type: wide blocky pixel letters with a hard dark outline, like an 80s computer screen */
+html[data-skin="desert"] body *:not(canvas):not(svg):not(path){
+  font-family:'KenPixel','Courier New',monospace !important;
+  -webkit-font-smoothing:none;font-smooth:never;
+  text-shadow:1px 0 0 #1d1306,-1px 0 0 #1d1306,0 1px 0 #1d1306,0 -1px 0 #1d1306,1px 1px 0 #1d1306,-1px -1px 0 #1d1306,1px -1px 0 #1d1306,-1px 1px 0 #1d1306;
+}
+html[data-skin="desert"] :is(button,.cl,#start .st-n,#start .st-t,#start .st-pre,#start .st-sl,#scTime,#tickT,.bonus,#incBonus){text-transform:uppercase;letter-spacing:.09em}
+html[data-skin="desert"] #start .st-t{letter-spacing:.2em;font-size:clamp(34px,6.4vw,72px)}
+
+/* Plates: square steel plates with a bevel and four rivets instead of glass with corner brackets */
+html[data-skin="desert"] :is(#console,#oilbox,#scorebox,#start .st-c){
+  border-radius:0;border:2px solid #8a7440;
+  background-color:#2b2417;
+  background-image:
+    radial-gradient(circle at 8px 8px,#d9c28a 0 2px,#5a4824 3px,transparent 4px),
+    radial-gradient(circle at calc(100% - 8px) 8px,#d9c28a 0 2px,#5a4824 3px,transparent 4px),
+    radial-gradient(circle at 8px calc(100% - 8px),#d9c28a 0 2px,#5a4824 3px,transparent 4px),
+    radial-gradient(circle at calc(100% - 8px) calc(100% - 8px),#d9c28a 0 2px,#5a4824 3px,transparent 4px),
+    linear-gradient(180deg,#3a3120,#2b2417 55%,#231d12);
+  box-shadow:inset 0 0 0 1px #14100a,inset 0 2px 0 rgba(255,238,190,.14),0 3px 0 #120d06,0 8px 16px rgba(0,0,0,.55);
+}
+html[data-skin="desert"] #console::before,html[data-skin="desert"] #console::after{display:none}
+html[data-skin="desert"] #start .c{display:none}
+html[data-skin="desert"] :is(#cStat,.bonus,#incBonus,.cl){border-radius:0}
+html[data-skin="desert"] #cStat{background:#1c170d;border-color:#6a5a30}
+html[data-skin="desert"] .cl{background:#2b2417}
+html[data-skin="desert"] #start .st-b{border-radius:0;background:#3a3120;border-color:#8a7440}
+html[data-skin="desert"] #start .st-b:hover,html[data-skin="desert"] #start .st-b:focus-visible{background:#54452a}
+
+/* Money: a seven-segment display in amber (drawn by console.js), the income below it as plain digits */
+html[data-skin="desert"] #moneyCv{aspect-ratio:680/150}
+html[data-skin="desert"] #cMoney{background:#0d0a05;border:2px solid #5a4a26;box-shadow:inset 0 0 12px rgba(0,0,0,.8);padding:2px}
+html[data-skin="desert"] #incT{color:#ffb21a;font-size:18px;letter-spacing:.1em}

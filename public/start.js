@@ -1,8 +1,9 @@
 // start.js - Startbildschirm vor dem Spiel (nur ohne Einladungs-Hash; game.js boot() ruft window.HFStart()).
 // Antwort: {mode:'match'} | {mode:'invite'} | {mode:'bot', level:'easy'|'medium'|'hard'|'veryhard'}. Nur Deutsch und Englisch.
+import { skin, setSkin } from './skin.js';
 const TEXT = {
-  de: { pre: 'Winning Son Studios presents', find: 'Gegner suchen', findD: 'Zufälliger Spieler', inv: 'Einladungslink', invD: 'Link an Freunde schicken', bot: 'Gegen Bot', botD: 'Allein spielen und testen', easy: 'leicht', medium: 'mittel', hard: 'schwer', veryhard: 'sehr schwer', soon: 'bald' },
-  en: { pre: 'Winning Son Studios presents', find: 'Find opponent', findD: 'Random player', inv: 'Invite link', invD: 'Send a link to a friend', bot: 'Versus bot', botD: 'Play alone and test', easy: 'easy', medium: 'medium', hard: 'hard', veryhard: 'very hard', soon: 'soon' },
+  de: { pre: 'Winning Son Studios presents', find: 'Gegner suchen', findD: 'Zufälliger Spieler', inv: 'Einladungslink', invD: 'Link an Freunde schicken', bot: 'Gegen Bot', botD: 'Allein spielen und testen', easy: 'leicht', medium: 'mittel', hard: 'schwer', veryhard: 'sehr schwer', soon: 'bald', skin: 'Design', holo: 'Hologramm', desert: 'Wüste' },
+  en: { pre: 'Winning Son Studios presents', find: 'Find opponent', findD: 'Random player', inv: 'Invite link', invD: 'Send a link to a friend', bot: 'Versus bot', botD: 'Play alone and test', easy: 'easy', medium: 'medium', hard: 'hard', veryhard: 'very hard', soon: 'soon', skin: 'Design', holo: 'Hologram', desert: 'Desert' },
 };
 const lang = () => {
   try { const v = localStorage.getItem('wf_lang'); if (v === 'de' || v === 'en') return v; } catch (e) {}
@@ -36,8 +37,12 @@ window.HFStart = function () {
       `<button type="button" class="st-b" data-mode="bot" data-level="medium">${L.medium}</button>` +
       `<button type="button" class="st-b" data-mode="bot" data-level="hard">${L.hard}</button>` +
       `<button type="button" class="st-b" data-mode="bot" data-level="veryhard">${L.veryhard}</button></div></div>` +
+      `<div class="st-skin" role="group" aria-label="${L.skin}"><span class="st-sl">${L.skin}</span>` +
+      `<button type="button" class="st-b" data-skin="holo">${L.holo}</button><button type="button" class="st-b" data-skin="desert">${L.desert}</button></div>` +
       '</div>';
     document.body.appendChild(el);
+    const paintSkin = () => el.querySelectorAll('[data-skin]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.skin === skin())));
+    paintSkin();
     const keys = () => [...el.querySelectorAll('button:not(:disabled)')];
     keys()[0].focus();
     const pick = (b) => {
@@ -47,7 +52,8 @@ window.HFStart = function () {
     };
     el.addEventListener('click', (e) => {
       const b = e.target.closest('button:not(:disabled)');
-      if (b && b.dataset.mode) pick(b);
+      if (b && b.dataset.skin) { setSkin(b.dataset.skin); paintSkin(); }
+      else if (b && b.dataset.mode) pick(b);
     });
     function onKey(e) {
       const k = keys();

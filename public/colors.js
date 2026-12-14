@@ -2,6 +2,8 @@
 // UI: the theme is cyan. Every cyan literal in the CSS reads --ui-dh (hue shift in degrees) and --ui-sat (saturation factor),
 // so one hue/saturation choice recolours the whole tablet, console, banner and start screen. Pure maths at the top (tested),
 // DOM and storage below.
+// The desert skin (skin.js) replaces the chosen UI colour by a fixed sand gold, so the same shift recolours the whole interface.
+import { skin, onSkin } from './skin.js';
 
 export const DEFAULTS = { ui: '#2cc4e6', own: '#2f78ff', enemy: '#ff3b3b' };
 export const KEYS = { ui: 'wf_col_ui', own: 'wf_col_own', enemy: 'wf_col_enemy' };
@@ -97,8 +99,12 @@ const listeners = new Set();
 /** Calls fn(kind, hex) after every change (kind = 'ui' | 'own' | 'enemy'). */
 export const onChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 
+export const DESERT_UI = '#d9b26a';
+/** The UI colour in force: the chosen one, or the sand gold of the desert skin. */
+export const effUi = () => (skin() === 'desert' ? DESERT_UI : current.ui);
 function applyUi() {
-  const s = uiShift(current.ui);
+  if (typeof document === 'undefined') return; // tests without a page
+  const s = uiShift(effUi());
   const st = document.documentElement.style;
   st.setProperty('--ui-dh', String(s.dh));
   st.setProperty('--ui-sat', String(s.sat));
@@ -130,7 +136,8 @@ export function loadColors(store) {
 /** JS-side colour of a theme literal: only the cyan family follows the UI colour; green, amber and the rest stay. */
 export function ui(hex) {
   const c = toHsl(hex);
-  return c.s > 0.25 && c.h >= 165 && c.h <= 215 ? shiftHex(hex, uiShift(current.ui)) : hex;
+  return c.s > 0.25 && c.h >= 165 && c.h <= 215 ? shiftHex(hex, uiShift(effUi())) : hex;
 }
 /** Cache key for drawings that use ui(): changes with the UI colour. */
-export const uiKey = () => current.ui;
+export const uiKey = () => effUi();
+onSkin(() => { applyUi(); for (const fn of listeners) fn('ui', effUi()); });

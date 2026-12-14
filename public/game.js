@@ -5,6 +5,7 @@
 import{ASCEND_MS,createRenderer}from'./render3d.js';
 import{unitStats}from'./unit-stats.js';
 import{cardName}from'./rt-cards.js';
+import{loadSkin}from'./skin.js';
 import{isDark,current as COL,loadColors,barColor,ui as uiCol}from'./colors.js';
 import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
@@ -37,7 +38,7 @@ money:'Not enough money.',paused:'Paused: orders go after the pause.',pause:'Pau
 const $=id=>document.getElementById(id);
 const on=(id,ev,fn)=>{const e=$(id);if(e)e[ev]=fn};
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-loadColors(store);
+loadSkin();loadColors(store);
 let LANG=(()=>{try{const v=localStorage.getItem('wf_lang');if(I18N[v])return v}catch(e){}const n=(navigator.language||'').toLowerCase();return n.startsWith('de')?'de':'en'})();
 const tr=k=>I18N[LANG][k];
 const cv=$('cv'),U=UNITS;

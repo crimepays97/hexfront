@@ -10,6 +10,8 @@ import { UNITS as U, statsOf, Q, ART_FA } from './sim.js';
 import { RT } from './rt.js';
 const W = RT.w, H = RT.h; // real-time field (rt.js)
 import { current, onChange, zoneTint } from './colors.js';
+import { skin, onSkin } from './skin.js';
+import { DESERT, mkbgDesert, paintGroundDesert, buildDesert, skyTexture } from './desert3d.js';
 import { createStrikeFx } from './strike-fx.js';
 import { buildWorker, WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } from './models3d.js';
 
@@ -203,7 +205,8 @@ export function createRenderer(cv) {
   let shadowTick = 0;
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x010204, 70, 150);
-  addSpace(scene);
+  const holoOnly = []; // parts that exist only in the hologram look: hidden in the desert skin
+  { const n0 = scene.children.length; addSpace(scene); holoOnly.push(...scene.children.slice(n0)); }
   const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 1500);
   const HG = new THREE.Group(); // everything that belongs to the hologram turns as one; emitter, room and light stay fixed
   scene.add(HG); HG.position.y = HGY; // the hologram floats above the emitter
@@ -211,7 +214,7 @@ export function createRenderer(cv) {
   HG.add(ZG);
 
   // light: warm sun with shadows, cool sky
-  scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x6b5a3c, 1.55));
+  const hemi = new THREE.HemisphereLight(0xcfe6ff, 0x6b5a3c, 1.55); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff0d6, 2.5);
   sun.position.set(-9, 16, -7); // shadows fall to the lower right, like the old blobs
   sun.castShadow = true;
@@ -237,23 +240,23 @@ export function createRenderer(cv) {
   const lineC = new THREE.Color(0.2, 0.62, 0.8), brC = new THREE.Color(0.35, 0.82, 0.95);
   const rim = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(outline(1, 10).map(([x, z]) => new THREE.Vector3(x, 0, z)), true), 400, 0.016, 6, true), new THREE.MeshBasicMaterial({ color: lineC }));
   rim.position.y = 0.01;
-  HG.add(rim);
+  HG.add(rim); holoOnly.push(rim);
   const skirt = new THREE.Mesh(loft(outline(1, 10), [{ y: -0.3, s: 1 }, { y: 0.3, s: 1 }]), holoMat(0x35c9ff, 0.1)); skirt.material.side = THREE.DoubleSide;
   skirt.position.y = 0.3;
-  HG.add(skirt);
+  HG.add(skirt); holoOnly.push(skirt);
   { // light cone below the island: the field's outline narrows towards the lens of the emitter and fades out (static); part of HG
     const DG = (HGY - EMY - 0.04) / K, N = 6, LS = (EMR * 0.4) / (HX * K); // depth down to the lens in hologram units, outline scale at the lens
     for (let i = 0; i < N; i++) {
       const a = i / N, b = (i + 1) / N, sc = (u) => 1 - (1 - LS) * u, yy = (u) => -0.3 - (DG - 0.3) * u;
       const m = new THREE.Mesh(loft(outline(1, 10), [{ y: yy(a), s: sc(a) }, { y: yy(b), s: sc(b) }]), holoMat(0x35c9ff, 0.42 * Math.pow(1 - a, 1.4) + 0.05));
-      HG.add(m);
+      HG.add(m); holoOnly.push(m);
     }
   }
   // ----- the emitter: a small technical module under the middle of the field, part of the scene (does not turn with HG) -----
   // Local y = 0 is the plane of the lens. Dark steel plate with a bevel, a recessed top with a ring and a glowing lens, thin static rays upwards,
   // a very faint glimmer on nothing below it. All glow colours stay below the bloom threshold; nothing pulses.
   {
-    const E = new THREE.Group(); E.position.y = EMY; scene.add(E);
+    const E = new THREE.Group(); E.position.y = EMY; scene.add(E); holoOnly.push(E);
     const TAU = Math.PI * 2, rnd = seeded(77);
     const sc = document.createElement('canvas'); sc.width = sc.height = 512; const sg = sc.getContext('2d'); // brushed dark steel with faint turning rings
     sg.fillStyle = '#4a545d'; sg.fillRect(0, 0, 512, 512);
@@ -300,9 +303,29 @@ export function createRenderer(cv) {
   function setSeat(me) {
     seat = me; homeYaw = me ? Math.PI : 0; // the standard view looks from the own side
     rebuildBases();
-    paintGround(gctx, bgInfo.canvas, me);
+    repaint();
+  }
+  const KD = { outline, loft, HX, HZ, TS, TW, TH, GW, GH, OX, OY, W, H, RT, Q, HL, BACK, zoneTint, current, mkzone };
+  let bgDesert = null, desert = null;
+  function repaint() { // the ground in the look that is on now
+    if (skin() === 'desert') { bgDesert = bgDesert || mkbgDesert(KD); paintGroundDesert(gctx, bgDesert.canvas, seat, KD); }
+    else paintGround(gctx, bgInfo.canvas, seat);
     gtex.needsUpdate = true;
   }
+  const holoFog = scene.fog, skyTex = skyTexture(), desertFog = new THREE.Fog(DESERT.fog, 45, 170);
+  function applySkin() { // hologram (default) or desert: what is shown, the light, the haze, the ground
+    const d = skin() === 'desert';
+    if (d && !desert) { desert = buildDesert(KD); ZG.add(desert.field, desert.env); }
+    HOLO.on.value = d ? 0 : 1;
+    for (const o of holoOnly) o.visible = !d;
+    if (desert) desert.field.visible = desert.env.visible = d;
+    scene.fog = d ? desertFog : holoFog; scene.background = d ? skyTex : null;
+    hemi.color.set(d ? DESERT.sky : 0xcfe6ff); hemi.groundColor.set(d ? DESERT.ground : 0x6b5a3c); hemi.intensity = d ? 1.25 : 1.55;
+    sun.color.set(d ? DESERT.sun : 0xfff0d6); sun.intensity = d ? 3.1 : 2.5; sun.position.set(d ? -13 : -9, d ? 11 : 16, d ? -6 : -7);
+    bloom.strength = d ? 0.1 : 0.55;
+    repaint();
+  }
+  onSkin(applySkin);
   function rebuildBases() {
     if (basesG) { ZG.remove(basesG); basesG.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     const b = buildBases(seat, oil, ...extra);
@@ -930,6 +953,7 @@ export function createRenderer(cv) {
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.5, 0.92);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
+  applySkin(); // the saved choice
   window.__hf3d = { camera, cam, HG, K, HGY, ZG, def, tcam }; // measuring hook for tests and the camera tools
   R.resize();
   return R;

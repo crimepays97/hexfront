@@ -5,6 +5,7 @@
 // Dieses Modul setzt auch das Layout: Eck-Layout ab 780 px Fensterbreite, sonst flat (am unteren Rand, ueber dem Tablet).
 import * as INS from './instruments3d.js';
 import { uiKey, onChange, ui } from './colors.js';
+import { skin } from './skin.js';
 import { txt, playerRows, resourceModel, scoreModel, incomeModel, moneyValue, tickModel } from './console-view.js';
 
 export const FLAT_BELOW = 780; // window width below which tablet and console lie flat at the bottom edge (tablet never smaller than 440 px wide)
@@ -46,8 +47,10 @@ function drawMoney(value) {
   if (!cv.offsetWidth) return;
   const s = [value, lang, cv.offsetWidth, scale, window.devicePixelRatio, hasFaces(), uiKey()].join('|');
   if (sig.get(cv) === s) return; sig.set(cv, s);
-  paint(cv, MONEY_W, MONEY_H, (g, w, h) => cleanFace(g, w, h, value, lang, false));
+  paint(cv, MONEY_W, MONEY_H, (g, w, h) => (skin() === 'desert' && hasFaces() ? INS.drawMoneyFace(g, w, h, value, lang, AMBER) : cleanFace(g, w, h, value, lang, false)));
 }
+/** Desert skin: the money as a seven-segment display in amber (the LED face of the old table, instruments3d.js). */
+const AMBER = { on: '#ffb21a', off: 'rgba(255,178,26,0.08)' };
 const GREEN = { on: '#3dff5e', off: 'rgba(61,255,94,0.07)' };
 /** The small green face under the money: income per second (half the size of the money face). null = dark (spectator). */
 function drawIncome(value) {

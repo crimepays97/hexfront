@@ -40,3 +40,8 @@
 #start .st-b{background:transparent;border-color:hsl(calc(205 + var(--ui-dh,0)) calc(16% * var(--ui-sat,1)) 64% / 0.6);color:hsl(calc(205 + var(--ui-dh,0)) calc(25% * var(--ui-sat,1)) 93%)}
 #start .st-b:hover,#start .st-b:focus-visible{background:hsl(calc(205 + var(--ui-dh,0)) calc(30% * var(--ui-sat,1)) 91% / 0.1);border-color:var(--ac);outline-color:var(--ac)}
 #start .st-b:disabled{border-color:hsl(calc(205 + var(--ui-dh,0)) calc(14% * var(--ui-sat,1)) 62% / 0.22);color:hsl(calc(205 + var(--ui-dh,0)) calc(10% * var(--ui-sat,1)) 62%)}
+/* Design switch (hologram / desert): a row of two keys under the three cards, the chosen one is lit */
+#start .st-skin{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:clamp(10px,2vh,22px)}
+#start .st-sl{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(60.00% * var(--ui-sat,1)) 72%);opacity:.85;margin-right:4px}
+#start .st-skin .st-b{min-width:110px}
+#start .st-skin .st-b[aria-pressed="true"]{border-color:var(--ac);background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .22);box-shadow:0 0 14px hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49% / .3)}
