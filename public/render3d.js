@@ -234,7 +234,7 @@ export function createRenderer(cv) {
   gtex.colorSpace = THREE.SRGBColorSpace; gtex.anisotropy = 8;
   const shape = new THREE.Shape(outline(1, 14).map(([x, z]) => new THREE.Vector2(x, z))), gg = new THREE.ShapeGeometry(shape), gu = gg.attributes.uv, gp = gg.attributes.position;
   for (let i = 0; i < gu.count; i++) gu.setXY(i, (gp.getX(i) + HX) / (2 * HX), (gp.getY(i) + HZ) / (2 * HZ));
-  const ground = new THREE.Mesh(gg, detailize(holoize(new THREE.MeshLambertMaterial({ map: gtex }), 0.1, 0.35), 0.45, 2.0, 55, 14)); // the desert look adds fine ground detail on top (DETAIL.on)
+  const ground = new THREE.Mesh(gg, detailize(holoize(new THREE.MeshLambertMaterial({ map: gtex }), 0.1, 0.35), 0.45, 2.0, 55, 14, 0.5)); // the desert look adds fine ground detail on top (DETAIL.on)
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
   ZG.add(ground);
   // hologram edge: hairlines and corner brackets instead of a glowing ring (colours stay below the bloom threshold)

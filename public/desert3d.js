@@ -26,45 +26,10 @@ export function mkbgDesert(k) {
       c.fillStyle = rnd() < 0.5 ? `rgba(238,224,190,${a + rnd() * 0.06})` : `rgba(138,112,76,${a + rnd() * 0.06})`;
       c.beginPath(); c.ellipse(x, y, r, r * R(0.5, 1), R(0, 3), 0, 7); c.fill();
     }
-  c.lineCap = 'round';
-  for (let p = 0; p < 150; p++) { // dune ripples: groups of parallel wavy lines, the lee side darker
-    const cx = rnd() * k.GW, cy = rnd() * k.GH, ang = R(-0.35, 0.35) + (rnd() < 0.5 ? 0 : 1.1), len = R(90, 320), rows = Math.floor(R(3, 8)), gap = R(26, 44);
-    c.save(); c.translate(cx, cy); c.rotate(ang);
-    for (let r = 0; r < rows; r++) {
-      const y0 = (r - rows / 2) * gap, ph = rnd() * 6, amp = R(3, 9);
-      for (const [dy, col, w] of [[0, 'rgba(246,236,208,.12)', R(3, 6)], [6, 'rgba(110,86,54,.09)', R(3, 5)]]) {
-        c.strokeStyle = col; c.lineWidth = w; c.beginPath();
-        for (let x = -len / 2; x <= len / 2; x += 24) { const y = y0 + dy + Math.sin(x / 70 + ph) * amp; x === -len / 2 ? c.moveTo(x, y) : c.lineTo(x, y); }
-        c.stroke();
-      }
-    }
-    c.restore();
-  }
-  for (let p = 0; p < 16; p++) { // cracked dry ground: a random walk that splits
-    const cx = rnd() * k.GW, cy = rnd() * k.GH;
-    c.strokeStyle = 'rgba(96,74,46,.10)'; c.lineWidth = 3;
-    for (let i = 0; i < 26; i++) {
-      let x = cx + R(-300, 300), y = cy + R(-200, 200), a = R(0, 6.3);
-      c.beginPath(); c.moveTo(x, y);
-      for (let j = 0; j < 7; j++) { a += R(-0.7, 0.7); x += Math.cos(a) * R(10, 24); y += Math.sin(a) * R(10, 24); c.lineTo(x, y); }
-      c.stroke();
-    }
-  }
   for (let i = 0; i < 2600; i++) { // pebbles with a small shadow
     const x = rnd() * k.GW, y = rnd() * k.GH, r = R(7, 17), sh = rnd() < 0.5;
     c.fillStyle = 'rgba(70,54,34,.28)'; c.beginPath(); c.ellipse(x + r * 0.5, y + r * 0.5, r, r * 0.7, 0, 0, 7); c.fill();
     c.fillStyle = sh ? 'rgba(150,132,104,.7)' : 'rgba(188,168,132,.7)'; c.beginPath(); c.ellipse(x, y, r, r * 0.75, 0, 0, 7); c.fill();
-  }
-  for (let i = 0; i < 380; i++) { // dry tufts
-    const x = rnd() * k.GW, y = rnd() * k.GH;
-    c.strokeStyle = rnd() < 0.5 ? 'rgba(112,102,58,.75)' : 'rgba(146,126,74,.75)'; c.lineWidth = 8;
-    for (let j = 0; j < 6; j++) { const a = -1.57 + R(-0.8, 0.8), l = R(22, 48); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); }
-  }
-  c.strokeStyle = 'rgba(88,66,40,.12)'; c.lineWidth = 14; // two pairs of tyre tracks along the field
-  for (const fy of [0.3, 0.72]) for (const off of [-34, 34]) {
-    c.beginPath();
-    for (let x = 0; x <= k.GW; x += 160) { const y = fy * k.H - k.OY + off + Math.sin(x / 700 + fy * 9) * 38; x ? c.lineTo(x, y) : c.moveTo(x, y); }
-    c.stroke();
   }
   return { canvas: B };
 }

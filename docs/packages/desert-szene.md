@@ -60,3 +60,7 @@ Zweig `feature/desert-kaserne` (lokal, nicht gepusht). Vorstufe: drei Varianten 
 - Kleine Duenen wieder entfernt (Ben: haesslich). Feldboden und Hinterhof bleiben unveraendert.
 - Aussen weniger kritzelig: Rand der gemalten Bodentextur (ausserhalb des Zauns) mit ruhigem Sand ueberdeckt (Tuffs, Risse, Riffel, Kiesel dort weg); Detail auf der Ebene von 0,9 auf 0,35, auf Wall 0,5, auf grossen Duenen 0,3; Korn der Sandkachel weniger und blasser.
 - Hinweis: ein einzelner Bot-Test (R6) schlug einmal im Gesamtlauf fehl und lief danach einzeln 9/9 und zweimal im Gesamtlauf 217/217 (zufaellig, Simulation unberuehrt).
+
+## Stand 14.12.2026 (Feld ohne Linien)
+- Aus dem gemalten Feldboden entfernt: trockene Buescheln (die handfoermigen Striche), Risse, Riffellinien, Reifenspuren. Bleiben: weiche Flecken und Kiesel.
+- Detail-Schicht auf dem Feld von 0,7 auf 0,5 (ein wenig glatter, deutlich weniger als aussen).
