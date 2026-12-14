@@ -1,0 +1,6 @@
+gen 0: mean 0.850 best 1.000 sampleMean 0.563  180 matches in 1255 s
+gen 1: mean 0.818 best 1.000 sampleMean 0.636  198 matches in 1352 s
+gen 2: mean 0.909 best 1.000 sampleMean 0.767  198 matches in 1437 s
+gen 3: mean 0.864 best 0.818 sampleMean 0.614  198 matches in 1311 s
+gen 4: mean 0.864 best 0.909 sampleMean 0.784  198 matches in 1424 s
+gen 5: mean 0.727 best 0.955 sampleMean 0.864  198 matches in 1350 s

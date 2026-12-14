@@ -1,0 +1,10 @@
+ladder 21 pairs
+  50/210
+  100/210
+  150/210
+  200/210
+held-out 8
+  50/80
+ablation 6
+  50/60
+eval done in 1164.349 s

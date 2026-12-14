@@ -31,8 +31,9 @@ export const BOT_TUNE = {
     base: { ak: 5, uzi: 4, snp: 1.5, gl: 1, flame: 1, pzf: 0.5, jav: 0.5 },
   },
   hard: {
-    spend: 1, hire: 3, hireShare: 0.6, workers: 40, payback: 260, counter: 1, lane: true, forts: 5, strike: true, strikeF: 1, danger: 1800, exact: true, spread: false,
-    base: { ak: 5, uzi: 4, snp: 2 },
+    // Ergebnis des Trainings (docs/papers/, 6 Generationen); die handgeschriebene Fassung steht in docs/papers/data/hard-by-hand.json
+    spend: 0.97, hire: 3, hireShare: 0.7, workers: 44, payback: 146, counter: 1.39, lane: true, forts: 5, strike: true, strikeF: 1.14, danger: 1833, exact: true, spread: false,
+    base: { ak: 5.45, uzi: 3.69, snp: 1.31, gl: 0.46, flame: 0.14, pzf: 0.67, jav: 1.26, kol: 1.66, mini: 0.56, flak: 1.01, dro: 0.59 },
   },
 };
 

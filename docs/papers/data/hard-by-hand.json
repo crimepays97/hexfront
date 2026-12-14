@@ -1,0 +1,20 @@
+{
+ "spend": 1,
+ "hire": 3,
+ "hireShare": 0.6,
+ "workers": 40,
+ "payback": 260,
+ "counter": 1,
+ "lane": true,
+ "forts": 5,
+ "strike": true,
+ "strikeF": 1,
+ "danger": 1800,
+ "exact": true,
+ "spread": false,
+ "base": {
+  "ak": 5,
+  "uzi": 4,
+  "snp": 2
+ }
+}

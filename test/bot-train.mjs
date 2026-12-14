@@ -4,6 +4,8 @@
 import { Worker } from "node:worker_threads";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
+import { readFileSync as _rf } from "node:fs";
+const HAND = JSON.parse(_rf(new URL("../docs/papers/data/hard-by-hand.json", import.meta.url), "utf8"));
 import { BOT_TUNE } from "../public/rt-bot.js";
 import { mulberry32 } from "../public/sim.js";
 import { decode, encode, GENES, TRAIN_POOL } from "./bot-pool.mjs";
@@ -13,7 +15,7 @@ const STATE = new URL("../docs/papers/data/train-state.json", import.meta.url), 
 const N = GENES.length, MU = Math.ceil(+lambda / 3), ALPHA = 0.5, FLOOR = 0.04;
 const wts = Array.from({ length: MU }, (_, i) => Math.log(MU + 0.5) - Math.log(i + 1)); const ws = wts.reduce((a, b) => a + b, 0);
 
-let st = existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : { gen: 0, m: encode(BOT_TUNE.hard), s: Array(N).fill(0.25), hof: [encode(BOT_TUNE.hard)], seed: 20260 };
+let st = existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : { gen: 0, m: encode(HAND), s: Array(N).fill(0.25), hof: [encode(HAND)], seed: 20260 };
 const log = existsSync(LOG) ? JSON.parse(readFileSync(LOG, "utf8")) : [];
 
 const workers = Array.from({ length: Math.max(2, cpus().length - 1) }, () => new Worker(new URL("./bot-train-worker.mjs", import.meta.url)));

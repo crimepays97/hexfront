@@ -5,6 +5,8 @@
 //  ablation each knob of the trained bot switched off, against the full trained bot
 //  series   one sample match of trained vs hard-by-hand: units and money over time
 import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync as _rf } from "node:fs";
+const HAND = JSON.parse(_rf(new URL("../docs/papers/data/hard-by-hand.json", import.meta.url), "utf8"));
 import { BOT_TUNE } from "../public/rt-bot.js";
 import { decode } from "./bot-pool.mjs";
 import { HELD_OUT, TRAIN_POOL } from "./bot-pool.mjs";
@@ -18,7 +20,7 @@ const BOTS = {
   old: { old: true },
   easy: { tune: BOT_TUNE.easy },
   medium: { tune: BOT_TUNE.medium },
-  hardByHand: { tune: BOT_TUNE.hard },
+  hardByHand: { tune: HAND },
   trained: { tune: trained },
   akRush: TRAIN_POOL.akRush,
   mixEco: TRAIN_POOL.mixEco,
@@ -60,7 +62,7 @@ console.log("ablation", ap.length);
 const ar = await vs(ap, 15000);
 const ablation = am.map((k, i) => ({ knob: k, ...ar[i] }));
 
-const doc = { trained, hand: BOT_TUNE.hard, state: { gen: state.gen, m: state.m, s: state.s }, G, M, ladder, heldOut, ablation, seconds: (Date.now() - t0) / 1000 };
+const doc = { trained, hand: HAND, state: { gen: state.gen, m: state.m, s: state.s }, G, M, ladder, heldOut, ablation, seconds: (Date.now() - t0) / 1000 };
 writeFileSync(new URL("../docs/papers/data/eval.json", import.meta.url), JSON.stringify(doc, null, 1));
 console.log("eval done in", doc.seconds, "s");
 process.exit(0);
