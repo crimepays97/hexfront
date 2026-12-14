@@ -241,7 +241,7 @@ function nz(o,t0,dur,type,f,g,q){const s=AC.createBufferSource();s.buffer=NB;s.l
 function tn(o,t0,dur,f0,f1,g,type){const s=AC.createOscillator();s.type=type||'sine';s.frequency.setValueAtTime(f0,t0);s.frequency.exponentialRampToValueAtTime(f1,t0+dur);const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(ga);ga.connect(o);s.start(t0);s.stop(t0+dur+.02)}
 function sfx(k,x,y,T){if(MUTE||!AC||!MG)return;const now=AC.currentTime;if(now-(LS[k]||-9)<NT[k]/1000)return;LS[k]=now;
 const sp=R.projC(x,y),sx=sp[0],sy=sp[1],vw=cv.clientWidth,vh=cv.clientHeight,on=sx>=0&&sx<=vw&&sy>=0&&sy<=vh,o=AC.createGain();o.gain.value=on?1:.3;const pn=AC.createStereoPanner();pn.pan.value=Math.max(-1,Math.min(1,(sx-vw/2)/(vw/2)))*.7;o.connect(pn);pn.connect(MG);const t=now+.005;
-if(k==='pick'){o.gain.value*=.55;const f=1700+Math.random()*500;nz(o,t,.025,'highpass',3200,.3);tn(o,t,.09,f,f*.92,.16,'triangle');nz(o,t+.012,.07,'bandpass',700,.22,1.5)} // pickaxe on rock
+if(k==='pick'){o.gain.value*=.55*(T??1);const f=1700+Math.random()*500;nz(o,t,.025,'highpass',3200,.3);tn(o,t,.09,f,f*.92,.16,'triangle');nz(o,t+.012,.07,'bandpass',700,.22,1.5)} // pickaxe on rock
 else if(k==='ham'){for(const at of[0,.11]){nz(o,t+at,.03,'highpass',2400,.3);tn(o,t+at,.07,480,190,.22,'square');nz(o,t+at,.06,'bandpass',900,.25,2)}}
 else if(k==='site'){o.gain.value*=.6;const f=(TOCK=!TOCK)?2300:2900;nz(o,t,.012,'bandpass',f,.35,6);tn(o,t,.022,f*1.5,f*1.4,.05)} // under construction: the soft ticking of a pocket watch
 else if(k==='flame'){nz(o,t,.2,'bandpass',600,.2,.7);nz(o,t,.18,'highpass',2600,.07)}
@@ -366,7 +366,9 @@ for(const team of[0,1])if(!FOG||team===ME)for(const[key,left]of Object.entries(b
 return out}
 let TOCK=false;
 // every hit of a pickaxe is heard; silent while the match stands still
-function pickSounds(){const b=B();if(!R.picks)return;if(b&&!SESS.pausedAt&&S.ph==='bat'){for(const p of R.picks)sfx('pick',p.x,p.y)}R.picks.length=0}
+// how well a quiet sound at (x, y) is heard, 0 to 1: only when zoomed in on the spot, fading as the camera draws back or looks elsewhere
+function earshot(x,y){const[sx,sy]=R.projC(x,y),w=cv.clientWidth,h=cv.clientHeight,d=Math.hypot((sx-w/2)/(w/2||1),(sy-h/2)/(h/2||1)),c=v=>Math.max(0,Math.min(1,v));return c((R.cam.zs-1.4)/1.4)*c((1.1-d)/.4)} // silent off screen, so never while looking at the battlefield up close
+function pickSounds(){const b=B();if(!R.picks)return;if(b&&!SESS.pausedAt&&S.ph==='bat'){for(const p of R.picks){const v=earshot(p.x,p.y);if(v>.02)sfx('pick',p.x,p.y,v)}}R.picks.length=0}
 let BUILDTICK=-1;
 // hammering at an emplacement, a loud building site in the yard; silent while the match stands still
 function buildSounds(){const b=B();if(!b||b.tick===BUILDTICK||S.ph!=='bat')return;BUILDTICK=b.tick;for(const s of siteList())sfx(s.u?'ham':'site',s.x,s.y)}
