@@ -372,7 +372,8 @@ describe("rules", () => {
     expect(g.strike[0]).toBeNull();
     const r = g.replay!;
     const b = createBattle(r.ros, r.lv, r.seed, [], r.strikes);
-    for (let i = 0; i < 5 * 60; i++) stepBattle(b, []);
+    const spots = b.units.map((u) => [u, u.x, u.y] as const); // held in place: the salvo arrives about 5 s after the order
+    for (let i = 0; i < 6 * 60; i++) { for (const [u, x, y] of spots) { u.x = x; u.y = y; } stepBattle(b, []); }
     expect(b.units.filter((u) => u.team === 1 && !u.dead)).toHaveLength(0);
   });
 
@@ -380,7 +381,8 @@ describe("rules", () => {
     const lv = Object.fromEntries(Object.keys(UNITS).map((k) => [k, 1]));
     const at = (id: number, t: string, x: number) => ({ id, t, team: 1, x, y: 800, crew: [] });
     const b = createBattle([[at(9, "sol", 300)].map((u) => ({ ...u, team: 0 })), [at(1, "kol", 1800), at(2, "mg", 2120)]], [lv, lv], 1, [], [{ team: 0, x: 1800, y: 800 }]);
-    for (let i = 0; i < 3 * 60; i++) stepBattle(b, []);
+    const spots = b.units.map((u) => [u, u.x, u.y] as const); // held in place: the salvo arrives about 5 s after the order
+    for (let i = 0; i < 6 * 60; i++) { for (const [u, x, y] of spots) { u.x = x; u.y = y; } stepBattle(b, []); }
     const lost = (id: number) => { const u = b.units.find((o) => o.id === id)!; return u.mh - u.hp; };
     expect(lost(1)).toBeGreaterThan(600); // the tank under it survives, badly hurt
     expect(lost(1)).toBeLessThan(1500);

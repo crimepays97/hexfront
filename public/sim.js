@@ -15,7 +15,7 @@ export const ART_EL = (78 * Math.PI) / 180;
 export const TANK_G = 300;
 /** Nobody may deploy this close to the middle line (a fifth of each half): the no-go zone. */
 export const NO_GO = W / 10;
-const ASS = 237.5;
+const ASS = 475;
 
 // c = price in USD; crew = soldiers needed to operate; armor = small arms do little damage;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
@@ -90,7 +90,7 @@ function weaponStats(kit) {
 export const REPAIR = 0.7;
 /** When one side holds the field alone, it has this long to destroy the abandoned machines the other side left. */
 export const CLEANUP_SECONDS = 12;
-export const STRIKE = { r: 230, splash: 55, dmg: 200, bombs: 40, from: 2.3, to: 3.1 };
+export const STRIKE = { r: 230, splash: 55, dmg: 200, bombs: 40, from: 4.5, to: 5.3 };
 /** A tank shell kills the soldier it hits; whoever stands close by takes this share of its damage. */
 export const TANK_SPLASH = { r: 55, share: 0.04 };
 /** Below this share of its HP a vehicle catches fire. */

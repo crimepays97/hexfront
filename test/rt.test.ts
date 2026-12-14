@@ -335,7 +335,7 @@ describe("clean-up", () => {
 });
 
 describe("air strike", () => {
-  it("costs money, hits only the enemy around the target after a second or two", () => {
+  it("costs money, hits only the enemy around the target after about five seconds", () => {
     const b = rt(12);
     b.money = [2_000_000, 0];
     rtApply(b, 0, { type: "queue", key: "ak", d: 1 });
@@ -346,7 +346,7 @@ describe("air strike", () => {
     own.x = foe.x = 3000; own.y = foe.y = 800; foe.cd = own.cd = 99;
     expect(rtApply(b, 0, { type: "strike", x: 3000, y: 800 })).toBeNull();
     expect(rtApply(b, 1, { type: "strike", x: 3000, y: 800 })).toBe("money");
-    run(b, 2.5);
+    run(b, 5.6);
     expect(foe.dead).toBe(true);
     expect(own.dead).toBe(false);
   });

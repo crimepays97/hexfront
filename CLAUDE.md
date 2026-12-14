@@ -37,7 +37,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Sturmgewehr: 30.000, Reichweite 700, Tempo 65. Stinger (`pzf`): nur Luftziele, Reichweite 800, 200 Schaden, alle 5 s. Granatwerfer (`gl`): nur Boden, Reichweite 750, Flächenschaden, 130.000. Javelin (`jav`): nur Fahrzeuge und Stellungen, Reichweite 900, alle 10 s eine Rakete, 1250 Schaden, 300.000.
 - Hubschrauber: Dreier-Salve, drei Schüsse zu je 20 im Abstand von 0,1 s (60 je Salve), danach 0,5 s Pause (`salvo`, `gap` in `UNITS.dro`).
-- Reichweiten: Artillerie 1250 (alle 5,33 s, Flächenschaden-Radius 250 mit sichtbarer Druckwelle), Hubschrauber 650, Flugabwehr 700, MiG-Panzer 750 (15 Schaden alle 0,2 s).
+- Reichweiten: Artillerie 1250 (alle 5,33 s, Geschosse 475 px/s, Flächenschaden-Radius 250 mit sichtbarer Druckwelle), Hubschrauber 650, Flugabwehr 700, MiG-Panzer 750 (15 Schaden alle 0,2 s).
 
 - Gangster (`uzi`): 15.000, 60 HP, 4 Schaden alle 0,2 s, Reichweite 300, Tempo 90, nur Boden.
 
@@ -58,7 +58,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 ## Bauzone, Luftschlag, kein Limit (seit 13.12.2026)
 
 - Befestigungen: vom eigenen Ende bis zur vordersten eigenen Bodeneinheit (`fortZone`); ohne Einheit kein Bau. Höchstens 5, davon 2 je Art.
-- Luftschlag: Karte im Taktik-Menü (zählt nicht zu den 5 Befestigungen), 250.000, Zielkreis mit Radius 230, Ziel frei wählbar, 40 Bomben (Einschläge 2,3 bis 3,1 s nach dem Befehl; der Jet fliegt in gleichbleibendem Tempo vom Kartenrand durch), trifft nur Gegner (`STRIKE` in `sim.js`).
+- Luftschlag: Karte im Taktik-Menü (zählt nicht zu den 5 Befestigungen), 250.000, Zielkreis mit Radius 230, Ziel frei wählbar, 40 Geschosse (Der Jet fliegt 3,5 s nach dem Befehl an, Einschläge 4,5 bis 5,3 s; er fliegt in gleichbleibendem Tempo vom Kartenrand durch und schießt im Anflug schräg in den Boden, mit kleinen Kratern und Staub), trifft nur Gegner (`STRIKE` in `sim.js`).
 - Kein Einheitenlimit mehr. Schrot ist aus der Leiste entfernt (die Waffe bleibt in `sim.js` für alte Tests).
 - Tote Einheiten, Wracks und deren Feuer werden 30 s nach dem Tod entfernt (`RT.corpseTicks`).
 - Scharfschütze Reichweite 1000; MG-Nest und MiG-Panzer ein Schuss alle 0,2 s.

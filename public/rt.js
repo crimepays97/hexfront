@@ -193,7 +193,7 @@ export function rtApply(b, team, a) {
     const bombs = strikeBombs({ team, x: a.x, y: a.y });
     b.bombs = [...b.bombs.slice(b.bomb), ...bombs.map((o) => ({ ...o, tick: o.tick + b.tick }))].sort((p, q) => p.tick - q.tick);
     b.bomb = 0;
-    b.strikes = [...b.strikes.filter((s) => b.tick - s.tick < 600), { id: b.nid++, team, x: a.x, y: a.y, tick: b.tick, bombs }];
+    b.strikes = [...b.strikes.filter((s) => b.tick - s.tick < 720), { id: b.nid++, team, x: a.x, y: a.y, tick: b.tick, bombs }];
     return null;
   }
   if (a?.type === "build") {

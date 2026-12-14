@@ -579,7 +579,7 @@ export function createRenderer(cv) {
     if (col) mesh.setColorAt(mesh.count, col);
     mesh.count++;
   }
-  const NP = 420;
+  const NP = 700;
   const parts = [];
   for (let i = 0; i < NP; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, transparent: true, depthWrite: false })); s.visible = false; dyn.add(s); parts.push(s); }
   const fxMeshes = new Map(); // S.fx entries that draw something flat or glowing
@@ -783,6 +783,11 @@ export function createRenderer(cv) {
         }
         for (const o of [e.fill, e.ring, e.edge]) o.scale.setScalar(R * WS);
         e.fill.material.opacity = 0.25 * a; e.ring.material.opacity = a; e.edge.material.opacity = 0.6 * a;
+      } else if (f.dust) { // dust thrown up where a round went into the ground: it billows out, rises and settles
+        if (!f.p) {
+          f.p = 1;
+          for (let i = 0; i < 6; i++) { const an = Math.random() * 6.283, v = 15 + Math.random() * 45, l = 1.1 + Math.random() * 0.9; PT.push({ x: f.x, y: f.y, vx: Math.cos(an) * v, vy: Math.sin(an) * v, h: 4, vh: 30 + Math.random() * 60, l, m: l, s: 8 + Math.random() * 6, k: 0, c: i % 2 ? '165,140,105' : '200,180,145' }); }
+        }
       } else if (f.sp) {
         if (!f.p) {
           f.p = 1;
@@ -828,7 +833,7 @@ export function createRenderer(cv) {
       else if (p.vh > 3) p.vh *= Math.pow(0.97, dt * 60);
     }
     for (let i = PT.length - 1; i >= 0; i--) if (PT[i].l <= 0) PT.splice(i, 1);
-    if (PT.length > 400) PT.splice(0, PT.length - 400);
+    if (PT.length > 700) PT.splice(0, PT.length - 700);
     for (let i = 0; i < NP; i++) {
       const s = parts[i], p = PT[i];
       if (!p) { s.visible = false; continue; }
