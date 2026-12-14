@@ -832,12 +832,18 @@ function moveMissiles(b, dt, ev) {
   b.missiles = b.missiles.filter((m) => !m.done);
 }
 
+/** Only for the picture: a soldier a tank shell kills is flung back (game.js). */
+function thrown(o, x, y) {
+  if (o.t === "sol" && o.hp <= 0) o.blown = { x, y, tank: 1 };
+}
+
 /** Blast of a tank shell around the point where it burst; `hit` already took the full shell. */
 function splash(b, s, x, y, hit) {
   for (const o of b.units) {
     if (o === hit || o.team === s.team || o.dead || o.home || UNITS[o.t].air || len(o.x - x, o.y - y) > TANK_SPLASH.r) continue;
     damage(b, o, s.dm * TANK_SPLASH.share, s.src);
     o.lh = { x, y };
+    thrown(o, x, y);
   }
 }
 
@@ -861,7 +867,7 @@ function moveBullets(b, dt, ev) {
           s.px = s.x; s.py = s.y; s.x = o.x; s.y = o.y; s.l = -1;
           damage(b, o, s.dm, s.src);
           o.lh = { x: o.x - s.vx, y: o.y - s.vy };
-          if (s.big) splash(b, s, o.x, o.y, o); // a tank shell still bursts around the target
+          if (s.big) { thrown(o, o.x, o.y); splash(b, s, o.x, o.y, o); } // a tank shell still bursts around the target
           ev.push({ k: "hit", x: o.x, y: o.y, z: s.zt ?? 10, big: s.big || s.rk, tank: s.big, team: s.team });
           continue;
         }
@@ -909,7 +915,7 @@ function moveBullets(b, dt, ev) {
       if ((o.x - hx) * (o.x - hx) + (o.y - hy) * (o.y - hy) > rr * rr) continue;
       damage(b, o, s.dm, s.src);
       o.lh = { x: o.x - s.vx, y: o.y - s.vy };
-      if (s.big) splash(b, s, hx, hy, o);
+      if (s.big) { thrown(o, hx, hy); splash(b, s, hx, hy, o); }
       s.l = -1;
       ev.push({ k: "hit", x: hx, y: hy, big: s.big || s.rk, team: s.team });
       break;

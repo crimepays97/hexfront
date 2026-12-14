@@ -613,3 +613,11 @@ describe("rules: kit and buy are one undo step (M16, crew flag removed in R1)", 
   });
 
 });
+
+describe("tank kills", () => {
+  it("mark the soldier as flung back, for the picture", () => {
+    const b: any = createBattle([[{ id: 1, t: "kol", team: 0, x: 500, y: 800, crew: [] }], [{ id: 2, t: "sol", w: "ak", team: 1, x: 900, y: 800 }]] as any, [{}, {}] as any, 7);
+    for (let i = 0; i < 60 && !b.units[1].dead; i++) stepBattle(b, []);
+    expect(b.units[1].blown?.tank).toBe(1);
+  });
+});

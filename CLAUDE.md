@@ -165,3 +165,4 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 - **Nebel gilt in den Regeln** (`hideInFog`/`FOG_SIGHT` 2,4 in `sim.js`): ohne GNSS (2.500 $/s) existiert ein Gegner tief im Nebel für die eigenen Einheiten nicht. Der Bot kauft kein GNSS.
 - **Stinger** jagen jedes sichtbare Luftziel über das ganze Feld; die Regel "hinten bleiben" gilt nur, solange es keins gibt.
 - Stand Werte: Arbeiter 400 $/s, Kampfpanzer 400 Schaden, 3,5 s, Reichweite 900, Geschosstempo 2000; Hubschrauber 500 HP; Sturmgewehr 60k, Flammsoldat 75k, Sniper 130k, MiG-Panzer 500k.
+- Tötet der Kampfpanzer einen Soldaten (Treffer oder Splash), fliegt er 190-260 weit zurück: zwei Saltos, rudernde Glieder, ein Aufprall (`blown.tank` in `sim.js`, `flail` in `render3d.js`).
