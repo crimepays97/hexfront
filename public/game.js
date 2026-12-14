@@ -418,10 +418,15 @@ const p=R.projC(u.x,u.y,U[u.t].air?100:40),s=b.stat[u.id]||{dmg:0,kills:0},total
 unitStats({name:cardName(u.w||u.t,LANG),dmg:s.dmg,kills:s.kills,left:u.born===undefined?null:(u.born+total-b.tick)/60,total:total/60,x:p[0],y:p[1],lang:LANG})}
 const selRing=()=>{const b=B(),u=SEL!=null&&b?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home&&!HID.has(q)):null;if(!u){SEL=null;return null}const r=u.w&&WEAPONS[u.w]?WEAPONS[u.w].r:UNITS[u.t].r;return{x:u.x,y:u.y,r,min:UNITS[u.t].min||0}};
 const selSight=()=>{const q=selRing(),u=q&&B().units.find(v=>v.id===SEL);return q&&!U[u.t].fixed?{x:q.x,y:q.y,r:q.r*SIGHT}:null}; // the fortified nest has no sight
-function pickUnit(x,y){const b=B();let best=null,bd=1e9;if(b)for(const u of b.units){if(u.dead||u.home||HID.has(u))continue;const d=Math.hypot(u.x-x,u.y-y);if(d<(UNITS[u.t].fixed?80:Math.max(40,UNITS[u.t].rad*2.5))&&d<bd){bd=d;best=u}}return best}
+// a click counts anywhere on the model, not only on the ground it stands on: measured on screen against the line from its feet to its top
+function pickUnit(cx,cy){const b=B();let best=null,bd=1;if(b)for(const u of b.units){if(u.dead||u.home||HID.has(u))continue;
+const d=UNITS[u.t],wide=d.fixed?90:Math.max(55,d.rad*5),top=d.air?110:u.t==='sol'?45:60;
+const[ax,ay]=R.projC(u.x,u.y,0),[tx,ty]=R.projC(u.x,u.y,top),[ex,ey]=R.projC(u.x+wide,u.y,0),reach=Math.max(18,Math.hypot(ex-ax,ey-ay));
+const vx=tx-ax,vy=ty-ay,q=Math.max(0,Math.min(1,((cx-ax)*vx+(cy-ay)*vy)/(vx*vx+vy*vy||1))),k=Math.hypot(cx-ax-q*vx,cy-ay-q*vy)/reach;
+if(k<bd){bd=k;best=u}}return best}
 // a click into the own end strip (the entrance of the barracks) puts the spawn arrow there
 const spawnZone=(x,y)=>y>=0&&y<=RT.h&&(ME===0?x>=-140&&x<=RT.zone:x>=RT.w-RT.zone&&x<=RT.w+140);
-function tap(e){const key=!PLACING&&yardAt(e);if(key){YW=key;renderYard();return}if(!PLACING&&looking()){const p=R.pick(e.clientX,e.clientY);if(!p)return;const u=pickUnit(p[0],p[1]);if(u){SEL=u.id!==SEL?u.id:null;return}SEL=null;
+function tap(e){const key=!PLACING&&yardAt(e);if(key){YW=key;renderYard();return}if(!PLACING&&looking()){const u=pickUnit(e.clientX,e.clientY);if(u){SEL=u.id!==SEL?u.id:null;return}SEL=null;const p=R.pick(e.clientX,e.clientY);if(!p)return;
 if(live()&&spawnZone(p[0],p[1])){SPAWN=Math.round(clampSpawnY(p[1]));if(SPAWN===view().p.spawnY[ME]||!order({type:'spawn',y:SPAWN}))SPAWN=null}return}if(!PLACING||!live())return;const[x,y]=pos(e);if(x<0)return;placeFort(x,y)}
 cv.addEventListener('click',e=>{if(performance.now()<NOCLICK)return;tap(e)});
 // P halts the match (against a human at most 30 s at a time, the server ends it then); P again or the button goes on

@@ -5,7 +5,7 @@
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
 export const H = 3376; // front line (twice as wide as before)
 export const DT = 1 / 60;
-export const MARCH = 1.95; // real-time match: far from any enemy a unit moves this much faster ...
+export const MARCH = 2.535; // real-time match: far from any enemy a unit moves this much faster ...
 export const MARCH_GAP = 500; // ... until an enemy is within its own range plus this
 export const SIGHT = 4; // real-time match: a unit sees enemies up to this many times its range
 export const MAX_SECONDS = 90; // longer ways need longer battles
