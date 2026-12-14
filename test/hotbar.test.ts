@@ -18,7 +18,7 @@ describe("rt-cards", () => {
     expect(cardPrice("ak")).toBe(50_000);
     expect(cardPrice("pzf")).toBe(60_000);
     expect(cardPrice("flame")).toBe(60_000);
-    expect(cardPrice("jav")).toBe(150_000);
+    expect(cardPrice("jav")).toBe(250_000);
     expect(cardPrice("sg")).toBe(70_000);
     expect(cardPrice("kol")).toBe(530_000);
     expect(cardPrice("dro")).toBe(620_000);

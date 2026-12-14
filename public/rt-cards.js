@@ -5,7 +5,7 @@ import { TEXT } from './base.js';
 
 export const UNIT_CARDS = ['uzi', 'ak', 'pzf', 'flame', 'gl', 'snp', 'jav', 'mini', 'kol', 'dro']; // from the cheapest to the dearest
 // card prices of the soldiers in the real-time match
-const SOLDIER_PRICE = { uzi: 30_000, ak: 50_000, pzf: 60_000, flame: 60_000, gl: 100_000, snp: 100_000, jav: 150_000 };
+const SOLDIER_PRICE = { uzi: 30_000, ak: 50_000, pzf: 60_000, flame: 60_000, gl: 100_000, snp: 100_000, jav: 250_000 };
 export const FORT_CARDS = ['mor', 'mg', 'pak'];
 
 /** Price of one card: soldier + weapon for ak/pzf/sg; otherwise the machine plus its crew at the soldier price (A8). */
