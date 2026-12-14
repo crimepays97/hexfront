@@ -1,50 +1,190 @@
-// The computer opponent of the real-time match. It runs in the browser of the human player (the server only relays) and plays through
-// the same log of actions as a human: a few seconds before each spawn tick it orders cards for about 80 % of its money.
-import { oilDemand, oilNext, oilRate, RT, rtSchedule, workerPrice } from "./rt.js";
+// The computer opponent of the real-time match (docs/packages/bot-stufen.md). It runs in the browser of the human player (the server only
+// relays) and plays through the same orders as a human: a few seconds before each spawn tick `botPlan` orders cards, builds up the
+// economy and sets the spawn arrow; every few seconds `botReact` places emplacements and drops air strikes (medium and hard).
+// It only looks at what a human sees: units on the field, money, oil, its own orders. Never at the orders of the enemy.
+// Levels: easy | medium | hard. What it knows about the game (measured in test/bot-arena.mjs):
+//  - an order stands: a card bought once spawns every 20 s, so money turns into army early, and workers (+500/s for 20,000 and rising)
+//    pay for themselves within a few waves;
+//  - cheap infantry is the most cost-efficient army; assault rifle beats submachine gun, submachine gun beats sniper, sniper beats rifle;
+//  - the Javelin only hurts machines, Stinger and anti-aircraft only aircraft: buy them against what the enemy actually has;
+//  - waves that leave the barracks at random places arrive one by one: one lane, one mass.
+import { fortCheck, fortZone, oilDemand, oilNext, oilRate, RT, rtSchedule, workerPrice } from "./rt.js";
 import { UNITS } from "./sim.js";
 import { cardPrice } from "./rt-cards.js";
 
 /** Ticks before the spawn tick from which the bot orders. */
 export const BOT_LEAD_TICKS = 4 * 60;
-const WEIGHTS = [["ak", 4], ["uzi", 3], ["pzf", 1], ["gl", 3], ["jav", 1], ["flame", 2], ["snp", 2], ["kol", 2], ["mini", 1], ["flak", 1], ["dro", 1]];
+export const BOT_LEVELS = ["easy", "medium", "hard"];
+
+/** The knobs of each level (the arena changes them to compare variants: test/bot-arena.mjs, env BOT_TUNE). */
+export const BOT_TUNE = {
+  easy: {
+    spend: 0.85, // share of the money spent on cards per wave
+    hire: 1, hireShare: 0.6, workers: 8, payback: 90, // workers hired per wave, the largest share of the money one hire may cost, how many in all, longest payback (s)
+    counter: 0.3, // how strongly the mix follows the enemy army
+    lane: false, // all waves from one lane
+    forts: 0, strike: false, strikeF: 1, danger: 1800, exact: false, spread: true, // random spawn arrow like before
+    base: { ak: 6, uzi: 3, gl: 2, flame: 1, snp: 1, pzf: 1, jav: 1, kol: 1, mini: 0.5, flak: 0.5, dro: 0.5 },
+  },
+  medium: {
+    spend: 0.95, hire: 2, hireShare: 0.6, workers: 14, payback: 180, counter: 0.7, lane: true, forts: 2, strike: false, strikeF: 1, danger: 1800, exact: false, spread: false,
+    base: { ak: 5, uzi: 4, snp: 1.5, gl: 1, flame: 1, pzf: 0.5, jav: 0.5 },
+  },
+  hard: {
+    spend: 1, hire: 3, hireShare: 0.6, workers: 40, payback: 260, counter: 1, lane: true, forts: 5, strike: true, strikeF: 1, danger: 1800, exact: true, spread: false,
+    base: { ak: 5, uzi: 4, snp: 2 },
+  },
+};
 
 /** True from BOT_LEAD_TICKS before the spawn tick on; order once per botPeriod. */
 export const botDue = (b) => b.tick % RT.ticks >= RT.ticks - BOT_LEAD_TICKS;
 export const botPeriod = (b) => Math.floor(b.tick / RT.ticks);
 
-/** Returns the actions the bot orders now (cards by weight, about 80 % of its money); `rnd` gives 0..1. */
-export function botPlan(b, team, rnd) {
-  let budget = b.money[team] * 0.8;
-  const out = [];
-  // the oil tower comes with the second wave; upgrades when the machines burn more than it delivers
-  const price = oilNext(b, team);
-  if (price !== null && price <= budget && (b.oilLv[team] ? oilDemand(b, team) > oilRate(b, team) : botPeriod(b) > 0)) {
-    out.push(b.oilLv[team] ? { type: "upgrade" } : { type: "build", key: "oil" });
-    budget -= price;
+const alive = (u) => !u.dead && !u.home && u.hp > 0;
+const mobile = (u) => alive(u) && !u.empty && !UNITS[u.t].bld && !UNITS[u.t].immobile;
+const kindOf = (u) => (u.t === "sol" ? u.w || "none" : u.t);
+
+/** What the bot can see: both armies by kind, where the fronts are, where the enemy mass stands. */
+export function scout(b, team) {
+  const I = { en: {}, me: {}, enN: 0, meN: 0, enArmor: 0, enAir: 0, enFront: null, meFront: null, enY: [], enFortY: [], clusters: [] };
+  for (const u of b.units) {
+    if (!mobile(u)) continue;
+    const mine = u.team === team, k = kindOf(u), side = mine ? I.me : I.en;
+    side[k] = (side[k] ?? 0) + 1;
+    if (mine) I.meN++; else I.enN++;
+    if (!mine) {
+      if (UNITS[u.t].armor) I.enArmor++;
+      if (UNITS[u.t].air) I.enAir++;
+      if (!UNITS[u.t].air) I.enY.push(u.y);
+    }
+    if (!UNITS[u.t].air) {
+      // front = the unit furthest towards the enemy end (for the bot) / towards the bot end (for the enemy)
+      const ahead = team === 0 ? (mine ? u.x : -u.x) : (mine ? -u.x : u.x);
+      if (mine) { if (I.meFront === null || ahead > I.meFront.a) I.meFront = { a: ahead, x: u.x, y: u.y }; }
+      else if (I.enFront === null || ahead < I.enFront.a) I.enFront = { a: ahead, x: u.x, y: u.y };
+    }
   }
-  // one worker per wave in the first minutes, while he is cheap
-  const hire = workerPrice(b.workers[team]);
-  if (b.workers[team] < 8 && hire <= budget) {
+  I.enY.sort((p, q) => p - q);
+  return I;
+}
+const medianY = (ys, d) => (ys.length ? ys[Math.floor(ys.length / 2)] : d);
+
+/** Weights of the cards: the level's base mix, bent towards what beats the enemy army. */
+function weights(L, I) {
+  const w = { ...L.base }, n = Math.max(1, I.enN), c = L.counter;
+  const sh = (k) => (I.en[k] ?? 0) / n;
+  const add = (k, v) => { if (v > 0) w[k] = (w[k] ?? 0) + v * c; };
+  add("ak", 9 * sh("uzi")); // assault rifle beats submachine gun
+  add("uzi", 9 * sh("snp")); // submachine gun beats sniper
+  add("snp", 9 * sh("ak")); // sniper beats assault rifle
+  if (I.enArmor >= 2) add("jav", 40 * (I.enArmor / n));
+  if (I.enAir >= 2) { add("pzf", 30 * (I.enAir / n)); add("ak", 4 * (I.enAir / n)); }
+  return Object.entries(w).filter(([, v]) => v > 0);
+}
+
+/** Returns the actions the bot orders now; `rnd` gives 0..1; `memo` is the bot's own notebook (not part of the match). */
+export function botPlan(b, team, rnd, level = "easy", memo = {}) {
+  const L = BOT_TUNE[level] ?? BOT_TUNE.easy;
+  const I = scout(b, team);
+  const out = [];
+  let budget = b.money[team];
+  const period = botPeriod(b);
+  // the enemy stands close to the barracks: the army first, no economy now
+  const danger = I.enFront !== null && (team === 0 ? I.enFront.x < L.danger : I.enFront.x > RT.w - L.danger);
+  // economy: a few workers per wave while they pay back quickly and do not eat the army's money
+  const start = budget;
+  for (let g = 0; g < Math.round(L.hire) && !danger; g++) {
+    const have = b.workers[team] + g;
+    const hire = workerPrice(have);
+    if (have >= L.workers || hire > start * L.hireShare || hire > budget || hire / RT.workerPay > L.payback) break;
     out.push({ type: "worker" });
     budget -= hire;
   }
+  // the oil tower comes with the first machines; upgrades when the machines burn more than it delivers
+  const price = oilNext(b, team);
+  const queuedFuel = Object.entries(b.queue[team]).reduce((a, [k, n]) => a + (UNITS[k]?.fuel ?? 0) * n, 0);
+  if (price !== null && price <= budget && (b.oilLv[team] ? oilDemand(b, team) + queuedFuel > oilRate(b, team) : queuedFuel > 0 || (L.spread && period > 0))) {
+    out.push(b.oilLv[team] ? { type: "upgrade" } : { type: "build", key: "oil" });
+    budget -= price;
+  }
   if (b.oil[team] > 500) out.push({ type: "sell", n: Math.floor(b.oil[team]) - 300 });
-  out.push({ type: "spawn", y: Math.round(200 + rnd() * (RT.h - 400)) });
-  // only as many machines as the oil lasts for: production plus the storage spread over a minute
-  // standing orders spawn again at every tick, so what is already ordered counts as demand too
-  let fuel = oilRate(b, team) + b.oil[team] / 60 - oilDemand(b, team) - Object.entries(b.queue[team]).reduce((a, [k, n]) => a + (UNITS[k]?.fuel ?? 0) * n, 0);
+  // the spawn arrow: one lane towards the enemy mass (hard, medium), or anywhere (easy)
+  if (L.spread) out.push({ type: "spawn", y: Math.round(200 + rnd() * (RT.h - 400)) });
+  else {
+    memo.lane ??= RT.h / 2;
+    const target = I.enY.length >= 3 ? medianY(I.enY, RT.h / 2) : RT.h / 2;
+    memo.lane += (target - memo.lane) * 0.5;
+    out.push({ type: "spawn", y: Math.round(memo.lane) });
+  }
+  budget = Math.min(budget, b.money[team]) * L.spend;
+  // cards: weighted random (easy, medium) or by the largest gap (hard), only as many machines as the oil lasts for
+  let fuel = oilRate(b, team) + b.oil[team] / 60 - oilDemand(b, team) - queuedFuel;
+  const ws = weights(L, I);
   const count = {};
-  for (let guard = 0; guard < 60; guard++) {
-    const affordable = WEIGHTS.filter(([k]) => cardPrice(k) <= budget && (UNITS[k]?.fuel ?? 0) <= Math.max(0, fuel));
+  for (let guard = 0; guard < 400; guard++) {
+    const affordable = ws.filter(([k]) => cardPrice(k) <= budget && (UNITS[k]?.fuel ?? 0) <= Math.max(0, fuel));
     if (!affordable.length) break;
-    let r = rnd() * affordable.reduce((a, [, w]) => a + w, 0);
-    let pick = affordable[0][0];
-    for (const [k, w] of affordable) if ((r -= w) < 0) { pick = k; break; }
+    let pick;
+    if (L.exact) {
+      // the card whose share of the order is furthest below its weight
+      let best = -1;
+      const tot = affordable.reduce((a, [, v]) => a + v, 0);
+      const have = Object.values(count).reduce((a, v) => a + v, 0) + 1;
+      for (const [k, v] of affordable) {
+        const gap = v / tot - (count[k] ?? 0) / have;
+        if (gap > best) { best = gap; pick = k; }
+      }
+    } else {
+      let r = rnd() * affordable.reduce((a, [, v]) => a + v, 0);
+      pick = affordable[0][0];
+      for (const [k, v] of affordable) if ((r -= v) < 0) { pick = k; break; }
+    }
     count[pick] = (count[pick] ?? 0) + 1;
     budget -= cardPrice(pick);
     fuel -= UNITS[pick]?.fuel ?? 0;
   }
   // one action per card type (one message each), not one per unit
   return [...out, ...Object.entries(count).map(([key, n]) => ({ type: "queue", key, d: 1, n }))];
+}
+
+/** What the bot does between the waves (every few seconds): emplacements at its front, air strikes at dense groups (hard). */
+export function botReact(b, team, rnd, level = "easy", memo = {}) {
+  const L = BOT_TUNE[level] ?? BOT_TUNE.easy;
+  const out = [];
+  if (b.over || (!L.forts && !L.strike)) return out;
+  const I = scout(b, team);
+  const money = b.money[team];
+  if (L.strike && money >= cardPrice("strike") + 300_000 && b.tick - (memo.strikeAt ?? -1e9) > 20 * 60) {
+    // the densest group of enemy ground units within the blast radius of a strike
+    let best = null;
+    for (const u of b.units) {
+      if (!mobile(u) || u.team === team) continue;
+      let value = 0;
+      for (const e of b.units) if (mobile(e) && e.team !== team && Math.hypot(e.x - u.x, e.y - u.y) < 110) value += cardPrice(kindOf(e));
+      if (best === null || value > best.value) best = { value, x: u.x, y: u.y };
+    }
+    if (best && best.value >= cardPrice("strike") * 0.9 * L.strikeF) {
+      memo.strikeAt = b.tick;
+      out.push({ type: "strike", x: Math.round(best.x), y: Math.round(best.y) });
+      return out;
+    }
+  }
+  if (L.forts) {
+    const have = b.units.filter((u) => u.team === team && alive(u) && UNITS[u.t].bld).length;
+    const zone = fortZone(b, team);
+    if (have < L.forts && zone && I.enN >= 4) {
+      // armour or aircraft in front: the anti-tank gun (hits aircraft too); otherwise the machine-gun nest, later artillery
+      const key = I.enArmor + I.enAir >= 3 ? "pak" : "mg";
+      const order = key === "pak" ? ["pak", "mg", "mor"] : ["mg", "pak", "mor"];
+      const x = team === 0 ? zone[1] - 120 : zone[0] + 120;
+      const y = Math.max(60, Math.min(RT.h - 60, medianY(I.enY, RT.h / 2) + (rnd() - 0.5) * 300));
+      for (const k of order) {
+        if (money < cardPrice(k) + 100_000 || fortCheck(b, team, { key: k, x, y })) continue;
+        out.push({ type: "fort", key: k, x: Math.round(x), y: Math.round(y) });
+        break;
+      }
+    }
+  }
+  return out;
 }
 export { rtSchedule };

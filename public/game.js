@@ -14,7 +14,7 @@ import{cmdParse}from'./cmd.js';
 import{yardbar,yardClick,yardWindow,yardWindowClick}from'./yard.js';
 import{cardPrice}from'./rt-cards.js';
 import{createSession}from'./rt-session.js';
-import{botDue,botPeriod,botPlan}from'./rt-bot.js';
+import{botDue,botPeriod,botPlan,botReact}from'./rt-bot.js';
 import{hotbar,hotbarClick}from'./hotbar.js';
 import{fortbar,fortbarClick}from'./fortbar.js';
 import{update as tabUpdate}from'./tablet.js';
@@ -44,7 +44,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 // ---------- state ----------
 const SESS=createSession();
-let WS=null,GAME=null,SEAT=null,ME=0,GATE=false,BOTREQ=null,PLACING=null,PEND=[],SENT_OVER=false,BOTP=-1,YW=null,SPAWN=null,AD=false,WASDRY=false,MK=null,MSGT=0,LASTSIG='';
+let WS=null,GAME=null,SEAT=null,ME=0,GATE=false,BOTREQ=null,PLACING=null,PEND=[],SENT_OVER=false,BOTP=-1,BOTMEMO={},BOTREACT=-1e9,YW=null,SPAWN=null,AD=false,WASDRY=false,MK=null,MSGT=0,LASTSIG='';
 const S={ph:'lobby',fx:[],sh:[],bu:[],mx:-1,my:-1};
 const B=()=>SESS.b;
 const nameOf=t=>SESS.names[t]||'';
@@ -79,7 +79,7 @@ function send(m){if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}
 
 function resetField(){WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fx=[];S.sh=[];S.bu=[];S.na=[];S.mi=[]}
 function onState(st){const prev=S.ph;SESS.setState(st);S.ph=SESS.ph==='play'?'bat':SESS.ph;
-if(S.ph==='bat'&&prev!=='bat'){resetField();PEND=[];PLACING=null;YW=null;SPAWN=null;AD=false;SENT_OVER=false;BOTP=-1;showBanner({kind:'fight',title:tr('bStart'),sub:'',ms:1400});SHK=0;JSHK=0}
+if(S.ph==='bat'&&prev!=='bat'){resetField();PEND=[];PLACING=null;YW=null;SPAWN=null;AD=false;SENT_OVER=false;BOTP=-1;BOTMEMO={};BOTREACT=-1e9;showBanner({kind:'fight',title:tr('bStart'),sub:'',ms:1400});SHK=0;JSHK=0}
 if(S.ph==='over'&&prev!=='over'&&prev!=='lobby'&&SEAT!==null){const won=SESS.winner===ME;showBanner({kind:won?'win':'loss',title:tr(won?'bWon':'bLost'),sub:'',ms:3000});if(won)fanfare()}
 ui()}
 const unpend=a=>{const k=PEND.findIndex(p=>p.type===a.type&&p.key===a.key&&p.d===a.d);if(k>=0)PEND.splice(k,1)};
@@ -98,7 +98,8 @@ PEND.push(a);send({type:'action',action:a});renderBars();return true}
 function placeFort(x,y){if(!B()||!PLACING)return;if(order(PLACING==='strike'?{type:'strike',x:Math.round(x),y:Math.round(y)}:{type:'fort',key:PLACING,x:Math.round(x),y:Math.round(y)})){PLACING=null;renderBars()}}
 // the computer opponent runs here, in the browser of the human; it plays through the same orders (one message per card type)
 function botTurn(){const b=B();if(!b||S.ph!=='bat'||SEAT===null||SESS.bots[ME])return;const bot=SESS.bots[1-ME]?1-ME:-1;if(bot<0)return;
-if(!botDue(b)||botPeriod(b)===BOTP)return;BOTP=botPeriod(b);for(const a of botPlan(b,bot,Math.random))send({type:'action',action:a,as:bot})}
+const lv=SESS.botLv?.[bot]||'easy';if(b.tick-BOTREACT>=180){BOTREACT=b.tick;for(const a of botReact(b,bot,Math.random,lv,BOTMEMO))send({type:'action',action:a,as:bot})}
+if(!botDue(b)||botPeriod(b)===BOTP)return;BOTP=botPeriod(b);for(const a of botPlan(b,bot,Math.random,lv,BOTMEMO))send({type:'action',action:a,as:bot})}
 
 // ---------- bars (unit bar, emplacement bar) ----------
 const mkBar=id=>{let e=$(id);if(!e){e=document.createElement('div');e.id=id;($('hud')||document.body).appendChild(e)}return e};

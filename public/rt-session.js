@@ -9,11 +9,11 @@ export const MAX_STEPS = 240;
 
 export function createSession(now = () => Date.now()) {
   const s = {
-    b: null, seed: null, startAt: 0, off: 0, ph: "lobby", seat: null, names: [null, null], bots: [false, false], online: [false, false],
+    b: null, seed: null, startAt: 0, off: 0, ph: "lobby", seat: null, names: [null, null], bots: [false, false], botLv: [null, null], online: [false, false],
     winner: null, endTick: 0, resyncs: 0,
     /** Takes a `state` message of the server. */
     setState(st) {
-      s.ph = st.ph; s.seat = st.seat; s.names = st.names; s.bots = st.bots; s.online = st.online; s.winner = st.winner; s.endTick = st.endTick;
+      s.ph = st.ph; s.seat = st.seat; s.names = st.names; s.bots = st.bots; s.botLv = st.botLv || [null, null]; s.online = st.online; s.winner = st.winner; s.endTick = st.endTick;
       s.off = st.now - now();
       if (st.ph === "lobby") { s.b = null; s.seed = null; return; }
       if (!s.b || s.seed !== st.seed || s.startAt !== st.startAt) {

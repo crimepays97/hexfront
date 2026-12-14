@@ -21,7 +21,7 @@ type ClientMessage =
 interface Player {
   name: string;
   token: string;
-  bot?: "easy";
+  bot?: "easy" | "medium" | "hard";
 }
 
 /** What the Durable Object stores. */
@@ -105,9 +105,11 @@ export class GameRoom extends DurableObject<Env> {
 
     if (msg?.type === "bot") {
       const free = g.players.findIndex((p) => p === null);
-      // Only while waiting in the lobby, with a seat free, and only the easy bot exists.
-      if (g.phase !== "lobby" || free === -1 || msg.level !== "easy") return send(ws, { type: "error", code: "bad" });
-      g.players[free] = { name: msg.lang === "en" ? "Bot (easy)" : "Bot (leicht)", token: crypto.randomUUID(), bot: "easy" };
+      // Only while waiting in the lobby, with a seat free, and only the three levels that exist.
+      const level = msg.level;
+      if (g.phase !== "lobby" || free === -1 || (level !== "easy" && level !== "medium" && level !== "hard")) return send(ws, { type: "error", code: "bad" });
+      const label = { easy: ["easy", "leicht"], medium: ["medium", "mittel"], hard: ["hard", "schwer"] }[level as "easy" | "medium" | "hard"];
+      g.players[free] = { name: `Bot (${msg.lang === "en" ? label[0] : label[1]})`, token: crypto.randomUUID(), bot: level };
       this.startIfFull(g);
       await this.persist(g);
       this.broadcast();
@@ -245,7 +247,7 @@ export class GameRoom extends DurableObject<Env> {
           type: "state",
           state: {
             v: g.v, ph: g.phase, seat, seed: g.seed, startAt: g.startAt, now: Date.now(), log: g.log,
-            names: g.players.map((p) => p?.name ?? null), bots: g.players.map((p) => !!p?.bot), online,
+            names: g.players.map((p) => p?.name ?? null), bots: g.players.map((p) => !!p?.bot), botLv: g.players.map((p) => p?.bot ?? null), online,
             winner: g.winner, endTick: g.endTick,
           },
         });
