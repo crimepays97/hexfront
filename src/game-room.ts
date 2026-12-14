@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { LEAD, rtEntry, type RtLogEntry } from "../public/rt.js";
+import { clockTick, LEAD, rtEntry, SPEEDS, type RtLogEntry } from "../public/rt.js";
 
 type Team = 0 | 1;
 
@@ -19,7 +19,9 @@ type ClientMessage =
   | { type: "restart" }
   /** P: halts the match for both (against a human at most PAUSE_MS at a time); resume goes on. */
   | { type: "pause" }
-  | { type: "resume" };
+  | { type: "resume" }
+  /** Speed of the match: against the bot at once, against a human once both chose the same. */
+  | { type: "speed"; v: number };
 
 interface Player {
   name: string;
@@ -40,10 +42,16 @@ interface Stored {
   endTick: number;
   /** Server time the match was halted at, 0 while it runs. Resuming moves startAt on by the pause, so the ticks go on where they stopped. */
   pausedAt?: number;
+  /** Speed of the match and where it changed: tick `speedTick` at server time `speedAt` (0: never changed, clock from startAt). */
+  speed?: number;
+  speedAt?: number;
+  speedTick?: number;
+  /** The speed each seat asks for (a human match changes once both agree). */
+  votes?: [number, number];
 }
 
 /** Bumped when the rules change: a stored match of an older version restarts with the same players. */
-export const VERSION = 117;
+export const VERSION = 118;
 /** Countdown between "both players are here" and tick 0. */
 export const COUNTDOWN_MS = 3_000;
 /** Against a human a pause lasts at most this long at a time; against the bot it lasts until resumed. */
@@ -135,6 +143,21 @@ export class GameRoom extends DurableObject<Env> {
       return;
     }
 
+    if (msg?.type === "speed") {
+      if (g.phase !== "play" || g.pausedAt || !SPEEDS.includes(msg.v)) return;
+      const votes: [number, number] = [...(g.votes ?? [1, 1])] as [number, number];
+      votes[seat] = msg.v;
+      if (this.botMatch(g)) votes[0] = votes[1] = msg.v;
+      g.votes = votes;
+      if (votes[0] === votes[1] && votes[0] !== (g.speed ?? 1)) {
+        const now = Math.max(Date.now(), g.startAt);
+        g.speedTick = clockTick(g, now); g.speedAt = now; g.speed = votes[0];
+      }
+      await this.persist(g);
+      this.broadcast();
+      return;
+    }
+
     if (msg?.type === "action") {
       if (this.pauseDue(g)) { await this.persist(g); this.broadcast(); }
       if (g.pausedAt) return send(ws, { type: "error", code: "paused" });
@@ -147,7 +170,7 @@ export class GameRoom extends DurableObject<Env> {
         team = bot;
       }
       const last = g.log.length ? g.log[g.log.length - 1].tick : 0;
-      const tick = Math.max(last, Math.floor(((Date.now() - g.startAt) / 1000) * 60) + LEAD, LEAD);
+      const tick = Math.max(last, Math.floor(clockTick(g, Date.now())) + LEAD, LEAD);
       const entry = rtEntry(tick, team, msg.action);
       if (!entry) return send(ws, { type: "error", code: "bad" });
       g.log.push(entry);
@@ -241,7 +264,9 @@ export class GameRoom extends DurableObject<Env> {
   /** Ends the pause and moves the start on by its length (at most PAUSE_MS against a human). */
   private resume(g: Stored, now: number): void {
     const held = now - (g.pausedAt ?? now);
-    g.startAt += this.botMatch(g) ? held : Math.min(held, PAUSE_MS);
+    const shift = this.botMatch(g) ? held : Math.min(held, PAUSE_MS);
+    g.startAt += shift;
+    if (g.speedAt) g.speedAt += shift;
     g.pausedAt = 0;
   }
 
@@ -261,6 +286,7 @@ export class GameRoom extends DurableObject<Env> {
     g.winner = null;
     g.endTick = 0;
     g.pausedAt = 0;
+    g.speed = 1; g.speedAt = 0; g.speedTick = 0; g.votes = [1, 1];
   }
 
   private async load(): Promise<Stored> {
@@ -296,6 +322,7 @@ export class GameRoom extends DurableObject<Env> {
             v: g.v, ph: g.phase, seat, seed: g.seed, startAt: g.startAt, now: Date.now(), log: g.log,
             names: g.players.map((p) => p?.name ?? null), bots: g.players.map((p) => !!p?.bot), online,
             winner: g.winner, endTick: g.endTick, pausedAt: g.pausedAt ?? 0, pauseMax: this.botMatch(g) ? 0 : PAUSE_MS,
+            speed: g.speed ?? 1, speedAt: g.speedAt ?? 0, speedTick: g.speedTick ?? 0, votes: g.votes ?? [1, 1],
           },
         });
       } catch {

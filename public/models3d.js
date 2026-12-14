@@ -197,19 +197,20 @@ export function poseUnit(m, u, t) {
     d.bg.position.set(-rc * d.ec * S, -rc * d.es * S, 0);
   }
   const mv = m.mv || 0, dist = m.dist || 0, gp = m.group, sc = gp.scale.x, mk = Math.min(1, mv / 8);
-  if (d.legs) poseSoldier(d, mv, dist, u.rc || 0, t, m.s1 || 0, m.s2 || 0, !!u.tg || (u.rc || 0) > 0.05); // walking soldier, aiming while he has a target
+  if (d.legs) poseSoldier(d, mv, dist, u.rc || 0, t, m.s1 || 0, m.s2 || 0, !!u.tg || (u.rc || 0) > 0.05, m.gv || 0); // walking soldier, aiming while he has a target
   if (d.wheels) for (const w of d.wheels) w.rotation.z = -dist / 5; // wheels roll with the ground
   // Vehicles move calmly and physically: the body dips when it brakes and rises when it speeds up (acc), leans out of a turn (yr), and
   // rolls over the ground very slightly. Rotations are SET every frame (never added up).
   const yr = m.yr || 0, acc = m.acc || 0, clamp = (v, lim) => Math.max(-lim, Math.min(lim, v));
   if (u.t === 'kol' || u.t === 'mini' || u.t === 'flak') {
-    gp.rotation.z = clamp(acc * 0.0005, 0.045) + mk * 0.006 * Math.sin(dist * 0.06); // nose up when speeding up, down when braking; a slow swell over the ground
+    const vg = [[0.006, 0.06], [0.004, 0.085], [0.008, 0.045], [0.005, 0.07], [0.007, 0.055]][(m.gv || 0) % 5]; // five ways to roll over the ground
+    gp.rotation.z = clamp(acc * 0.0005, 0.045) + mk * vg[0] * Math.sin(dist * vg[1]); // nose up when speeding up, down when braking; a slow swell over the ground
     gp.rotation.x = clamp(yr * 0.04, 0.04); // leans out of a turn
   }
   if (u.t === 'dro') { // helicopter: nose down in fast flight, banks into a turn, hovers with a slow, small bob
     gp.rotation.z = -Math.min(0.2, mv / 110 * 0.2) + clamp(acc * 0.0006, 0.06);
     gp.rotation.x = clamp(yr * 0.22, 0.3);
-    gp.position.y += Math.sin(t / 1100) * 0.35 * S * sc;
+    gp.position.y += Math.sin(t / (950 + 80 * ((m.gv || 0) % 5)) + (m.gv || 0)) * 0.35 * S * sc;
   }
   // every other unit rocks back a little on each shot: tanks and launchers hard, machine guns and the flak only a twitch
   const kv = d.legs ? 0 : { kol: 1, mini: 0.45, flak: 0.35, dro: 0.4, mg: 0.2, mgx: 0.2, pak: 0.7, mor: 0.5 }[u.t] || 0;

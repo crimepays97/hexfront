@@ -326,7 +326,7 @@ export function createRenderer(cv) {
     while (list.length < n) crews[team].add(buildWorker());
     list.forEach((w, i) => {
       const dist = 420 + (i % 5) * 70, off = -126 + Math.floor(i / 5) * 28; // in the middle of the yard, between the building sites
-      w.scale.setScalar(USC * 1.3);
+      w.scale.setScalar(USC); // as large as a soldier
       w.position.copy(f2w(team ? W + dist : -dist, H / 2 + (team ? -off : off)));
       w.rotation.y = team ? 0 : -Math.PI; // facing away from the field
       w.userData.arm.rotation.z = 0.35 + 0.95 * Math.abs(Math.sin(t / 260 + i * 1.7));
@@ -871,7 +871,7 @@ export function createRenderer(cv) {
           if (dt > 0) { const a2 = Math.min(1, dt * 4); e.yr += (Math.max(-3, Math.min(3, da / dt)) - e.yr) * a2; e.acc += ((e.mv - e.lmv) / dt - e.acc) * a2; }
           e.lmv = e.mv;
         }
-        if (e.s1 === undefined) { const h1 = Math.sin(u.id * 12.9898) * 43758.5453, h2 = Math.sin(u.id * 78.233 + 1.7) * 12345.678; e.s1 = h1 - Math.floor(h1); e.s2 = h2 - Math.floor(h2); } // two random values per unit (from its id)
+        if (e.s1 === undefined) { const h1 = Math.sin(u.id * 12.9898) * 43758.5453, h2 = Math.sin(u.id * 78.233 + 1.7) * 12345.678; e.s1 = h1 - Math.floor(h1); e.s2 = h2 - Math.floor(h2); e.gv = u.id % 5; } // two random values per unit (from its id)
         if (u.t === 'sol' && !u.yard) { // every soldier stands a little off his slot and wanders from side to side while running
           const k = Math.min(1, e.mv / 14);
           e.group.translateX((e.s1 - 0.5) * 18 * WS);

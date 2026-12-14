@@ -68,29 +68,37 @@ function legRig(g, mat, S, u) {
 }
 
 const STANCE = { '-1': { hip: 0.45, knee: -0.24 }, '1': { hip: 0.16, knee: -0.7 } }; // joint angles at rest (hip forward +, knee bends back -)
+/** Five slightly different gaits, handed out in turn at the spawn (unit id mod 5): cadence, stride, knee lift, step bob, sway, lean, arm swing. */
+export const GAITS = [
+  { cad: 1.0, amp: 1.0, knee: 1.0, bob: 1.0, sway: 1.0, lean: 0, arm: 1.0 }, // even
+  { cad: 1.12, amp: 0.86, knee: 0.85, bob: 0.8, sway: 0.7, lean: 0.03, arm: 0.8 }, // short quick steps, a little forward
+  { cad: 0.88, amp: 1.16, knee: 1.1, bob: 1.25, sway: 1.1, lean: -0.02, arm: 1.2 }, // long loping strides
+  { cad: 0.96, amp: 0.95, knee: 1.25, bob: 0.9, sway: 1.45, lean: 0.01, arm: 1.05 }, // rolling, swaying from foot to foot
+  { cad: 1.05, amp: 1.05, knee: 0.9, bob: 1.35, sway: 0.85, lean: 0.05, arm: 0.9 }, // springy, leaning into it
+];
 const CYCLE = 0.22; // gait phase (radians) per field unit walked: the feet keep up with the ground
 
 /** Poses a soldier from how fast and how far he has moved (mv = speed in field units/s, dist = walked distance), rc = weapon recoil. */
-export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false) { // s1, s2: this soldier's own random values (0..1): his step phase, cadence and stride differ from the others
-  const g = d.gang, k = Math.min(1, mv / 14), ph = dist * CYCLE * (g ? 0.8 : 0.88 + 0.24 * s2) + s1 * 6.283, amp = (g ? 0.52 : 0.62) * (0.85 + 0.3 * s1); // k: 0 = standing, 1 = walking or running
+export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv = 0) { const G = GAITS[gv % 5] || GAITS[0]; // s1, s2: this soldier's own random values (0..1): his step phase, cadence and stride differ from the others
+  const g = d.gang, k = Math.min(1, mv / 14), ph = dist * CYCLE * G.cad * (g ? 0.8 : 0.88 + 0.24 * s2) + s1 * 6.283, amp = (g ? 0.52 : 0.62) * (0.85 + 0.3 * s1) * G.amp; // k: 0 = standing, 1 = walking or running
   // aim: eased towards 1 while the unit has a target (or just fired): rifles go to the shoulder, the gangster's arm comes up from the hip
   const dt = d.lt ? Math.min(0.1, (t - d.lt) / 1000) : 0; d.lt = t;
   d.aimK = (d.aimK || 0) + ((aim ? 1 : 0) - (d.aimK || 0)) * Math.min(1, dt * 7);
   const kick = rc * (d.kick || 0); // recoil of the last shot: the shoulders and the head go back a little, the weapon kicks
-  if (d.ag) d.ag.rotation.z = -d.low * (1 - d.aimK) + (g ? 0.14 * kick + 0.42 * Math.sin(ph) * k * (1 - d.aimK) : 0); // carried muzzle down, raised when aiming; the gangster's gun arm swings while walking and jumps up with a shot
-  if (d.la) d.la.rotation.z = -0.5 * Math.sin(ph) * k; // his free arm swings against the left leg
+  if (d.ag) d.ag.rotation.z = -d.low * (1 - d.aimK) + (g ? 0.14 * kick + 0.42 * G.arm * Math.sin(ph) * k * (1 - d.aimK) : 0); // carried muzzle down, raised when aiming; the gangster's gun arm swings while walking and jumps up with a shot
+  if (d.la) d.la.rotation.z = -0.5 * G.arm * Math.sin(ph) * k; // his free arm swings against the left leg
   for (const l of d.legs) {
     const st = STANCE[l.side], p = ph + (l.side < 0 ? 0 : Math.PI);
     const hip = st.hip + (amp * Math.sin(p) - st.hip) * k;
-    const knee = st.knee + (-(0.2 + 0.95 * Math.max(0, Math.cos(p))) - st.knee) * k; // the knee folds while the leg swings forward
+    const knee = st.knee + (-(0.2 + 0.95 * G.knee * Math.max(0, Math.cos(p))) - st.knee) * k; // the knee folds while the leg swings forward
     l.hip.rotation.z = hip; l.knee.rotation.z = knee; l.foot.rotation.z = -(hip + knee); // the boot stays flat
   }
   // the gangster walks calmly and upright, leaning back a little, his shoulders turning a bit more than a soldier's
   d.up.position.x = -0.5 * kick * d.S;
-  d.up.position.y = (k * (g ? 0.3 : 0.5) * Math.abs(Math.sin(ph)) + (1 - k) * 0.1 * Math.sin(t / 430 + s1 * 6)) * d.S; // step bob, breathing at rest
-  d.up.position.z = (g ? 0.6 : 0.9) * Math.sin(ph) * k * d.S; // the body sways from one foot to the other
+  d.up.position.y = (k * (g ? 0.3 : 0.5) * G.bob * Math.abs(Math.sin(ph)) + (1 - k) * 0.1 * Math.sin(t / 430 + s1 * 6)) * d.S; // step bob, breathing at rest
+  d.up.position.z = (g ? 0.6 : 0.9) * G.sway * Math.sin(ph) * k * d.S; // the body sways from one foot to the other
   d.up.rotation.x = (g ? 0.05 : 0.07) * Math.sin(ph + 0.6) * k; // and rolls with it
-  d.up.rotation.z = (g ? 0.04 : -0.08) * k + 0.07 * kick; // leans into the run (the gangster leans back); a shot pushes the upper body back
+  d.up.rotation.z = ((g ? 0.04 : -0.08) - G.lean) * k + 0.07 * kick; // leans into the run (the gangster leans back); a shot pushes the upper body back
   d.up.rotation.y = (g ? 0.14 : 0.1) * Math.sin(ph) * k; // shoulders swing against the hips
   if (d.wg) d.wg.position.x = d.wg0 - kick * 1.2 * d.S; // the weapon kicks back
 }

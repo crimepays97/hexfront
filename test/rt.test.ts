@@ -522,3 +522,15 @@ describe("air strike cooldown", () => {
     expect(rtApply(b, 0, { type: "strike", x: 6000, y: 1500 })).toBeNull();
   });
 });
+
+describe("speed of the match", () => {
+  it("counts ticks from the last change of speed", async () => {
+    // @ts-ignore plain JS module
+    const { clockTick } = await import("../public/rt.js");
+    const c = { startAt: 1000, speed: 1, speedAt: 0, speedTick: 0 };
+    expect(clockTick(c, 3000)).toBe(120);
+    Object.assign(c, { speedTick: clockTick(c, 3000), speedAt: 3000, speed: 3 });
+    expect(clockTick(c, 3000)).toBe(120);
+    expect(clockTick(c, 4000)).toBe(300);
+  });
+});

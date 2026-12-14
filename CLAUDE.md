@@ -57,7 +57,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 ## Bauzone, Luftschlag, kein Limit (seit 13.12.2026)
 
 - Befestigungen: vom eigenen Ende bis zur vordersten eigenen Bodeneinheit (`fortZone`); ohne Einheit kein Bau. Höchstens 5, davon 2 je Art.
-- Luftschlag: Karte im Taktik-Menü (zählt nicht zu den 5 Befestigungen), 1.500.000, Ziel frei wählbar, 12 Bomben, trifft nur Gegner (`STRIKE` in `sim.js`).
+- Luftschlag: Karte im Taktik-Menü (zählt nicht zu den 5 Befestigungen), 750.000, Ziel frei wählbar, 12 Bomben, trifft nur Gegner (`STRIKE` in `sim.js`).
 - Kein Einheitenlimit mehr. Schrot ist aus der Leiste entfernt (die Waffe bleibt in `sim.js` für alte Tests).
 - Tote Einheiten, Wracks und deren Feuer werden 30 s nach dem Tod entfernt (`RT.corpseTicks`).
 - Scharfschütze Reichweite 1000; MG-Nest und MiG-Panzer ein Schuss alle 0,2 s.
@@ -78,6 +78,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Umlaufen:** Bodeneinheiten biegen vor Befestigungen, Gebäuden und leeren Fahrzeugen seitlich ab (`steer` in `sim.js`), am Feldrand immer zur Mitte hin. `test/rt.test.ts` „patch 14.12.“ prüft das.
 - Einheitenmodelle größer (`USC` 2,88 in `render3d.js`). Jeder Schuss setzt `u.rc` (Rückstoß, nur gezeichnet): Soldaten lehnen sich kurz zurück, Fahrzeuge und Stellungen rucken (`poseUnit`, `KICK` in `model-soldier.js`).
 - **Startcountdown** 3-2-1 mit Ton (`#countdown`, `game.js`).
+- **Tempo-Taste** (`#spd` oben rechts, wieder da seit 14.12.): 1×, 2×, 3×. Gegen den Bot sofort, im Mehrspieler erst, wenn beide dasselbe gewählt haben. Server und Browser zählen Ticks mit `clockTick` (`rt.js`) ab dem letzten Wechsel (`speedAt`, `speedTick`).
 - **Pause mit P:** gegen den Bot unbegrenzt, im Mehrspieler höchstens 30 s am Stück (`PAUSE_MS` in `game-room.ts`, danach geht es von selbst weiter). Die Pause verschiebt `startAt`; Befehle sind in der Pause gesperrt.
 - **Spawn per Klick:** ein Klick in den eigenen Zielstreifen setzt den Spawn-Pfeil dorthin.
 - **Reichweitenschimmer:** Bei einer ausgewählten Einheit leuchtet die Fläche ihrer Kampfreichweite warm orange, wie von unten durch den Tisch projiziert, und pulsiert alle 0,75 s (`rangeGlow` in `render3d.js`).
@@ -96,6 +97,8 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Öl-Modul über der Geldanzeige; die Geldanzeige bildet den Abschluss nach unten.
 - **Schnellbestellung:** Shift+Klick auf eine Einheitenkarte bestellt 5 auf einmal. Tasten 1 = Hoodlum, 2 = Sturmgewehr (mit Shift: 5); eine kleine graue Ziffer oben rechts auf der Karte zeigt die Taste (`HOTKEY` in `hotbar.js`).
 - **Luftschlag-Cooldown:** nach jedem Einsatz 30 s bis zum nächsten (`RT.strikeCool`, `b.strikeAt`, Fehler `cool`); die Karte zeigt die Restsekunden. Die GNSS-Lizenz lässt sich im Fenster der Satellitenstation jederzeit kündigen.
+- Das Fenster der Satellitenstation öffnet sich über der Station und folgt der Kamera (`yardPos` in `game.js`); die anderen Gebäudefenster bleiben unten rechts.
+- **Fünf Gangarten** je Einheit (`GAITS` in `model-soldier.js`: Takt, Schrittlänge, Kniehub, Wippen, Schwanken, Vorlage, Armschwung), beim Spawn reihum über die Einheiten-ID verteilt (`id % 5`); Fahrzeuge und Hubschrauber schaukeln entsprechend fünffach verschieden.
 - Satellitenstation: Radioteleskop (Fachwerk-Sockel mit Treppe, Gabel, geneigte Schüssel mit Rippen, Empfänger auf vier Beinen), `site('sat')` in `models3d.js`.
 - Reichweitenschimmer dezenter; die ausgewählte Einheit leuchtet im selben 0,75-s-Takt orange auf (`selLit` in `render3d.js`). Die Sichtweite wird nicht mehr angezeigt (kein `ring2`), sie wirkt nur noch in der Simulation.
 

@@ -350,6 +350,14 @@ export const tickIn = (b) => (RT.ticks - (b.tick % RT.ticks)) * DT;
 
 /** Actions are scheduled this many ticks ahead (0.5 s), so that every browser can apply them at the same tick without going back. */
 export const LEAD = 30;
+/** Speeds of the match (the clock runs this many times as fast). */
+export const SPEEDS = [1, 2, 3];
+/** Tick of the match at server time t: from startAt at 60 per second, or, after a change of speed, from the tick and time of that change
+ *  at `speed` times 60 per second. Server and browsers use this one function, so both count the same ticks. */
+export function clockTick(c, t) {
+  if (!c.speedAt) return ((t - c.startAt) / 1000) * 60;
+  return c.speedTick + ((t - c.speedAt) / 1000) * 60 * (c.speed || 1);
+}
 
 /** Cheap shape check of an action (the rules check the rest when it is applied). */
 export function rtValid(a) {

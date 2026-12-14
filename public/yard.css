@@ -10,3 +10,4 @@
 #yardwin .yw-row button{flex:1}
 #yardwin button:hover:not(:disabled){background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 61.76% / .22)}
 #yardwin button:disabled{opacity:.45;cursor:not-allowed}
+#yardwin.above{right:auto;bottom:auto}
