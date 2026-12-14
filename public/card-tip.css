@@ -14,3 +14,4 @@
 @keyframes ct-open{from{opacity:0;transform:scaleY(.2)}to{opacity:1;transform:scaleY(1)}}
 @media (prefers-reduced-motion:reduce){#cardtip{animation:none}}
 #cardtip canvas.ct-model{position:static;inset:auto;width:220px;height:118px;display:block;margin:0 auto 4px;pointer-events:none}
+#cardtip .ct-desc{margin:2px 0 6px;max-width:250px;font-style:italic;white-space:normal;line-height:1.3;color:hsl(calc(190 + var(--ui-dh,0)) calc(40% * var(--ui-sat,1)) 82%)}

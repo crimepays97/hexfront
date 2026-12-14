@@ -14,7 +14,7 @@ Zwei Leute entwickeln hier gemeinsam: Bene (Repo-Besitzer) und Ben (Mitarbeiter)
 
 Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfphase; das Spiel läuft für beide Spieler in Echtzeit.
 
-- **Ticker:** alle 20 s ein Tick. Die Karten der unteren Leiste (`hotbar.js`: Sturmgewehr, Gangster, Stinger, Granatwerfer, Javelin, Flammsoldat, Scharfschütze, Kampfpanzer, Hubschrauber, Flugabwehr, MiG-Panzer) bestellt man per Klick als **Dauerbestellung** (+1, Preis einmal sofort abgebucht, Rechtsklick −1 mit Rückerstattung). Bei jedem Tick erscheinen die bestellten Einheiten erneut an der Kaserne (am eigenen Ende, an der Stelle des Spawn-Pfeils), der Zähler bleibt stehen, das Spawnen kostet nichts. Der Tick steht als stufenlos durchlaufende Leiste mit Sekunden unter der Punkteanzeige (`#scTick`, `console.js`), nicht in der Kartenleiste (die darf sich nicht sekündlich neu zeichnen, sonst gehen Klicks verloren). Preis einer Karte = Einheit (+ Besatzung zu je 10.000), siehe `rt-cards.js`.
+- **Ticker:** alle 20 s ein Tick. Die Karten der unteren Leiste (`hotbar.js`: Hoodlum, Sturmgewehr, Stinger, Granatwerfer, Javelin, Flammsoldat, Scharfschütze, Kampfpanzer, Hubschrauber, Flugabwehr, MiG-Panzer) bestellt man per Klick als **Dauerbestellung** (+1, Preis einmal sofort abgebucht, Rechtsklick −1 mit Rückerstattung). Bei jedem Tick erscheinen die bestellten Einheiten erneut an der Kaserne (am eigenen Ende, an der Stelle des Spawn-Pfeils), der Zähler bleibt stehen, das Spawnen kostet nichts. Der Tick steht als stufenlos durchlaufende Leiste mit Sekunden unter der Punkteanzeige (`#scTick`, `console.js`), nicht in der Kartenleiste (die darf sich nicht sekündlich neu zeichnen, sonst gehen Klicks verloren). Preis einer Karte = Einheit (+ Besatzung zu je 10.000), siehe `rt-cards.js`.
 - **Befestigungen** (Artillerie, MG-Nest, PaK) stehen **auf dem Schlachtfeld**: zweites Menü rechts (`fortbar.js`), Karte anklicken, dann auf die eigene Hälfte klicken; höchstens 5, sofort gesetzt. **Gebäude** sind etwas anderes (stehen in den Hinterhöfen der Basis, Menü „Gebäude“) und werden nie in diesem Menü stehen.
 - **Feld:** 8640 × 3376 (`RT.w` × `RT.h`). Einheiten laufen von selbst zum Gegner und kämpfen unterwegs.
 - **Start:** jede Seite hat ein **befestigtes MG-Nest** (`mgx`) bei `RT.nestX` (2880 vom eigenen Ende), mittig: 50 % mehr HP und 200 mehr Reichweite als ein MG-Nest. Dreht sich nicht und hat keine Sichtweite (`fixed` in `UNITS.mgx`): greift nur an, was in Reichweite ist, Klickbereich größer. Modell: runder Sandsackwall, Tarnnetz, zwei Soldaten (einer am MG). Nicht kaufbar, nicht platzierbar.
@@ -83,20 +83,26 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Reichweitenschimmer:** Bei einer ausgewählten Einheit leuchtet die Fläche ihrer Kampfreichweite warm orange, wie von unten durch den Tisch projiziert, und pulsiert alle 0,75 s (`rangeGlow` in `render3d.js`).
 - Nach Spielende lassen sich Einheiten und Gebäude weiter anklicken (`looking` in `game.js`).
 - Die Kaserne ist wieder das ursprüngliche Modell (die Prora-Version ist zurückgenommen).
-- Geldanzeige ohne LED-Ziffern, schlichter Glas-Rahmen mit Eckwinkeln (`cleanFace` in `console.js`, Ende von `console.css`). Schlank: Summe rechtsbündig mit kleinem $, darunter klein „+ 1.500 $/s“ (`#cInc`); darunter das Öl als eigenes kleines Modul (`#oilbox` in `#console`). Die Spielernamen stehen oben in der Punkteanzeige auf der Seite des jeweiligen Spielers (`#scNmMe`/`#scNmFoe`), nicht mehr in der Konsole.
+- Geldanzeige ohne LED-Ziffern, schlichter Glas-Rahmen mit Eckwinkeln (`cleanFace` in `console.js`, Ende von `console.css`). Schlank: Summe rechtsbündig mit kleinem $, darunter klein „+ 1.500 $/s“ (`#cInc`); darüber das Öl als eigenes kleines Modul (`#oilbox` in `#console`). Die Spielernamen stehen oben in der Punkteanzeige auf der Seite des jeweiligen Spielers (`#scNmMe`/`#scNmFoe`), nicht mehr in der Konsole.
 - **Name:** Das Spiel heißt jetzt **No Man's Table** (Titel, Startmenü). Startmenü in der ruhigen Tischfarbe (Eisweiß auf dunklem Schiefer) statt Neon-Türkis (Ende von `start.css`).
 - **Gefallene Soldaten** sacken zusammen, fallen als ganzer Körper (gleiche Größe und Waffe wie lebend) und bleiben 30 s liegen (`syncCorpses` in `render3d.js`).
 - Schnellfeuerpanzer heißt jetzt **MiG-Panzer** (`mini`).
 - **Taktik-Menü** (`tacbar` in `fortbar.js`, `#tacbar`): der Luftschlag steht nicht mehr bei den Befestigungen. Öl verkaufen: 10.000 je 100 (`RT.oilPrice` 100).
 - **Gangster:** kein Helm, Tuch vor Mund und Nase, Sonnenbrille, Jacke; lässiger, breitbeiniger Gang; feuert die Uzi einhändig mit ausgestrecktem Arm aus der Hüfte, die Waffe gekippt. Sturmgewehr, Scharfschütze, Granatwerfer tragen die Waffe gesenkt und legen erst an, wenn sie ein Ziel haben (`u.tg`, `poseSoldier` in `model-soldier.js`).
 
+- **Kriegsnebel (seit 14.12.2026):** Die gegnerische Hälfte (samt Hof) liegt unter einer dunklen „KLASSIFIZIERT“-Fläche (`fogMesh` in `render3d.js`, `fogUpdate` in `game.js`). Gegner, ihre Toten, Wracks und Gebäude darin sind unsichtbar und nicht anklickbar; eigene Einheiten sehen so weit, wie sie schießen (Sichtlöcher, 250 bis 1000). Nur Darstellung: Die Simulation und der Bot sehen alles. Nach Spielende kein Nebel.
+- **GNSS-Lizenz:** in der Satellitenstation, 5.000 $/s (`RT.gnssCost`, Aktion `gnss {on}`, `b.gnss`). Hebt den Nebel auf (Radar-Sweep und Radar-Ton). Reicht das Geld nicht, endet sie (`gnssOff`, Meldung). Die Einnahmenanzeige zeigt dann den Saldo, rot bei Minus.
+- **Hoodlum** heißt der frühere Gangster (`uzi`) und steht ganz links in der Leiste; er schwingt beim Laufen die Arme und feuert die Uzi mit gestrecktem Arm auf Schulterhöhe. Jede Karte hat im Hover-Fenster eine Kurzbeschreibung (`DESC` in `card-tip.js`).
+- Öl-Modul über der Geldanzeige; die Geldanzeige bildet den Abschluss nach unten.
+- Reichweitenschimmer dezenter; die ausgewählte Einheit leuchtet im selben 0,75-s-Takt orange auf (`selLit` in `render3d.js`). Die Sichtweite wird nicht mehr angezeigt (kein `ring2`), sie wirkt nur noch in der Simulation.
+
 ## Arbeiter und Gebäude-Menü (seit 13.12.2026)
 
-- Vier feste Bauplätze: Ölbohrturm, Chipfabrik 150.000, Forschungszentrum 200.000, Satellitenstation 250.000 (`RT.buildCost`); die letzten drei haben noch keine Funktion.
+- Vier feste Bauplätze: Ölbohrturm, Chipfabrik 150.000, Forschungszentrum 200.000, Satellitenstation 250.000 (`RT.buildCost`); Chipfabrik und Forschungszentrum haben noch keine Funktion, die Satellitenstation verkauft die GNSS-Lizenz.
 
 - Gebäude und Arbeiter haben ihr **eigenes Menü** „Gebäude“ (`#yardbar`, `yard.js`), getrennt von den Befestigungen.
 - **Arbeiter:** einmalig 20.000, jeder weitere 10 % teurer, +500/s je Arbeiter, höchstens 50 (`RT.worker*`). Sie stehen sichtbar im Hof.
-- Tick: Leiste unter der Punkteanzeige. Öl und Chips: eigenes Modul unter der Geldanzeige (`#oilbox`).
+- Tick: Leiste unter der Punkteanzeige. Öl und Chips: eigenes Modul über der Geldanzeige (`#oilbox`).
 
 ## Aufbau in vier Sätzen
 

@@ -77,7 +77,8 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false) { /
   const dt = d.lt ? Math.min(0.1, (t - d.lt) / 1000) : 0; d.lt = t;
   d.aimK = (d.aimK || 0) + ((aim ? 1 : 0) - (d.aimK || 0)) * Math.min(1, dt * 7);
   const kick = rc * (d.kick || 0); // recoil of the last shot: the shoulders and the head go back a little, the weapon kicks
-  if (d.ag) d.ag.rotation.z = -d.low * (1 - d.aimK) + (g ? 0.14 * kick : 0); // carried muzzle down, raised when aiming; the gangster's arm jumps up
+  if (d.ag) d.ag.rotation.z = -d.low * (1 - d.aimK) + (g ? 0.14 * kick + 0.42 * Math.sin(ph) * k * (1 - d.aimK) : 0); // carried muzzle down, raised when aiming; the gangster's gun arm swings while walking and jumps up with a shot
+  if (d.la) d.la.rotation.z = -0.5 * Math.sin(ph) * k; // his free arm swings against the left leg
   for (const l of d.legs) {
     const st = STANCE[l.side], p = ph + (l.side < 0 ? 0 : Math.PI);
     const hip = st.hip + (amp * Math.sin(p) - st.hip) * k;
@@ -232,10 +233,11 @@ const POSE = {
   jav: { shift: [-2.4, 0.2, 2.0], R: [2.2, 2.4, 5.4], L: [7.6, 2.4, 6.3] },
   sg: { shift: [1.2, 0.8, 2], R: [3.2, 1.3, 5.2], L: [11, 1.3, 5.7] },
 };
-// the gangster fires the SMG one-handed from the hip, arm stretched out, the gun tilted on its side
-const GANG = { shift: [5.5, 1.5, 0.1], R: [3.1, 1.3, 5.3] };
+// the gangster fires the SMG one-handed with the arm stretched straight out at shoulder height, the gun tilted on its side;
+// carrying, the same arm hangs down and swings (LOWER.uzi)
+const GANG = { shift: [0, 0, 0], R: [8.2, 3.3, 8.4] };
 // how far the weapon is lowered (radians, muzzle down) while there is nothing to shoot at; launchers and the flamethrower stay as they are
-const LOWER = { ak: 0.55, snp: 0.6, gl: 0.45, sg: 0.5, uzi: 0.75 };
+const LOWER = { ak: 0.55, snp: 0.6, gl: 0.45, sg: 0.5, uzi: 1.25 };
 const KICK = { ak: 0.8, snp: 1.5, uzi: 0.5, gl: 1, pzf: 1.2, jav: 1.2, flame: 0, sg: 1.3 }; // how hard each weapon kicks
 const RISE = 1.8; // the upper body sits this much higher than its pivot (longer legs)
 const HIP = [0, 0, 5.2], YAW = -0.45, LEAN = -0.07; // the upper body turns about 26 degrees (left shoulder forward) and leans into the weapon
@@ -259,7 +261,7 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip }) { // grip: 
   outer.add(inner); up.add(outer); outer.updateMatrix();
   const tw = (p) => { const v = new THREE.Vector3((p[0] - HIP[0]) * S, (p[2] - HIP[2]) * S, (p[1] - HIP[1]) * S).applyMatrix4(outer.matrix); return [v.x / S, v.z / S, v.y / S]; };
   const shoR = tw([0, 3, 8.7]), shoL = tw([0, -3, 8.7]);
-  let wg = null, wg0 = 0, ag = null, low = 0;
+  let wg = null, wg0 = 0, ag = null, low = 0, la = null;
   if (P) {
     const at = (p) => [p[0] + P.shift[0], p[1] + P.shift[1], p[2] + P.shift[2] + RISE];
     // arms and weapon in one group hinged at the shoulders (the gangster: at his right shoulder), lowered while carrying, raised to aim
@@ -268,7 +270,9 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip }) { // grip: 
     ag = A.G; low = LOWER[key] || 0;
     if (gang) {
       arm(ac, shoR, at(P.R), [-0.6, 0.7, -0.5], sh.T);
-      arm(rest, shoL, [0.9, -3.9, 5.2 + RISE], [-1, -0.4, -0.3], sh.T); // the free hand hangs
+      const LA = pivotGroup(up, shoL, shoL, S), lc = collector(S); // the free arm hangs on its own hinge and swings while walking
+      arm(lc, shoL, [0.9, -3.9, 5.2 + RISE], [-1, -0.4, -0.3], sh.T);
+      lc.flush(LA.I, mat); la = LA.G;
     } else {
       arm(ac, shoR, at(P.R), [-0.4, 0.7, -1], sh.T);
       arm(ac, shoL, at(P.L), [-0.2, -0.8, -1], sh.T);
@@ -287,5 +291,5 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip }) { // grip: 
     arm(rest, shoL, [0.9, -3.9, 5.2 + RISE], [-1, -0.4, -0.3], sh.T);
   }
   rest.flush(up, mat);
-  return { legs, up, wg, wg0, S, ag, low, gang, kick: gun ? KICK[key] ?? 1 : 0 };
+  return { legs, up, wg, wg0, S, ag, low, la, gang, kick: gun ? KICK[key] ?? 1 : 0 };
 }

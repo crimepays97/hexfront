@@ -178,7 +178,7 @@ export function update(rt) {
   setText('lMoney', t.money);
   const b = document.getElementById('incBonus'); b.hidden = !inc.bonus; setText('incBonus', t.bonus); b.title = t.bonusTip;
   const it = document.getElementById('incT'); it.hidden = inc.value === null;
-  setText('incT', inc.value === null ? '' : '+ ' + inc.value.toLocaleString(lang === 'en' ? 'en-US' : 'de-DE') + ' $/s'); it.title = t.incomeAria;
+  setText('incT', inc.value === null ? '' : (inc.value < 0 ? '− ' : '+ ') + Math.abs(inc.value).toLocaleString(lang === 'en' ? 'en-US' : 'de-DE') + ' $/s'); it.classList.toggle('neg', inc.value < 0); it.title = t.incomeAria;
   const sa = (id, label, v) => { const e = document.getElementById(id); const a = label + ' ' + v; if (e && e.getAttribute('aria-label') !== a) e.setAttribute('aria-label', a); };
   sa('moneyCv', t.moneyAria, last.money === null ? '-' : last.money);
   redraw();

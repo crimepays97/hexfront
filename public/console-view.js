@@ -59,7 +59,7 @@ export function resourceModel(rt) {
 export function incomeModel(rt) {
   const t = txt(rt.lang);
   if (rt.seat === null || rt.seat === undefined) return { value: null, label: t.income, bonus: false };
-  return { value: Math.max(0, Math.round(num(rt.rate))), label: t.income, bonus: !!rt.bonus };
+  return { value: Math.round(num(rt.rate)), label: t.income, bonus: !!rt.bonus }; // below 0 while a running licence costs more than comes in
 }
 
 /** Money face value: whole currency units, null for spectators (dark display). */

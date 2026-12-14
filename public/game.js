@@ -29,11 +29,11 @@ de:{title:'No Man\'s Table',helpBtn:'Hilfe',
 help:'Klick auf eine Karte unten: Einheit bestellen (Preis sofort abgebucht), Rechtsklick nimmt eine zurück. Alle 20 Sekunden erscheinen die bestellten Einheiten an der Kaserne und laufen von selbst los. Befestigungen: Karte anklicken, dann irgendwo zwischen dem eigenen Ende und der vordersten eigenen Bodeneinheit bauen (höchstens 5, je Art 2). Luftschlag: Karte anklicken, dann das Ziel. Wer mit einer Bodeneinheit das Gelände des Gegners betritt, gewinnt. Nach 20 Minuten entscheidet: mehr Einheiten auf der Gegnerhälfte. Wer die Mitte hält, bekommt 10 % mehr Einkommen. Fahr- und Flugzeuge verbrauchen Öl: Bohrturm im Baumenü rechts bauen, per Klick ausbauen oder Öl verkaufen. Arbeiter im Hof erhöhen das Einkommen (jeder ist 10 % teurer). Der Pfeil am eigenen Ende legt fest, wo die nächste Welle herauskommt (ziehen).',
 
 touch:'Kamera: ziehen = verschieben, Rechtsklick ziehen oder zwei Finger = drehen, Mausrad = zoomen, W A S D / Q E.',
-money:'Nicht genug Geld.',paused:'Pausiert: Befehle gehen erst nach der Pause.',pause:'Pause',resume:'Weiter (P)',pauseBot:'Läuft weiter, sobald du willst.',workers:'Höchstens 50 Arbeiter.',built:'Schon gebaut.',oil:'Nicht genug Öl.',dry:'Öl leer: Fahrzeuge stehen, Helikopter stürzen ab!',forts:'Höchstens 5 Befestigungen.',kind:'Höchstens 2 Befestigungen je Art.',half:'Nur zwischen eigenem Ende und vorderster eigener Bodeneinheit.',bad:'Das geht nicht.',over:'Das Spiel ist vorbei.',spect:'Du schaust nur zu.',disc:'Verbindung verloren …',copied:'Link kopiert.',searching:'Suche Gegner …',inv:'Link zum Einladen',bWon:'Sieg!',bLost:'Niederlage',bStart:'Los!'},
+money:'Nicht genug Geld.',paused:'Pausiert: Befehle gehen erst nach der Pause.',pause:'Pause',resume:'Weiter (P)',pauseBot:'Läuft weiter, sobald du willst.',workers:'Höchstens 50 Arbeiter.',built:'Schon gebaut.',oil:'Nicht genug Öl.',dry:'Öl leer: Fahrzeuge stehen, Helikopter stürzen ab!',gnssOff:'GNSS-Lizenz beendet: kein Geld mehr. Die gegnerische Hälfte ist wieder geheim.',forts:'Höchstens 5 Befestigungen.',kind:'Höchstens 2 Befestigungen je Art.',half:'Nur zwischen eigenem Ende und vorderster eigener Bodeneinheit.',bad:'Das geht nicht.',over:'Das Spiel ist vorbei.',spect:'Du schaust nur zu.',disc:'Verbindung verloren …',copied:'Link kopiert.',searching:'Suche Gegner …',inv:'Link zum Einladen',bWon:'Sieg!',bLost:'Niederlage',bStart:'Los!'},
 en:{title:'No Man\'s Table',helpBtn:'Help',
 help:'Click a card at the bottom to order a unit (the price is charged at once), right click takes one back. Every 20 seconds the ordered units appear at the barracks and start walking on their own. Fortifications (on the battlefield): click a card, then build anywhere between your end and your foremost ground unit (at most 5, 2 of a kind). Air strike: click the card, then the target. Whoever steps onto the enemy ground with a ground unit wins. After 20 minutes, more units on the enemy half decide. Whoever holds the middle earns 10 % more income. Vehicles and aircraft burn oil: build the oil tower in the menu on the right, click it to upgrade or sell oil. Workers in the yard raise your income (each one costs 10 % more). The arrow on your end line sets where the next wave comes out (drag it).',
 touch:'Camera: drag = move, right drag or two fingers = turn, wheel = zoom, W A S D / Q E.',
-money:'Not enough money.',paused:'Paused: orders go after the pause.',pause:'Pause',resume:'Resume (P)',pauseBot:'Goes on whenever you like.',workers:'At most 50 workers.',built:'Already built.',oil:'Not enough oil.',dry:'Out of oil: vehicles stop, helicopters crash!',forts:'At most 5 emplacements.',kind:'At most 2 emplacements of a kind.',half:'Only between your end and your foremost ground unit.',bad:'That is not possible.',over:'The game is over.',spect:'You are only watching.',disc:'Connection lost …',copied:'Link copied.',searching:'Looking for an opponent …',inv:'Link to invite',bWon:'Victory!',bLost:'Defeat',bStart:'Go!'}};
+money:'Not enough money.',paused:'Paused: orders go after the pause.',pause:'Pause',resume:'Resume (P)',pauseBot:'Goes on whenever you like.',workers:'At most 50 workers.',built:'Already built.',oil:'Not enough oil.',dry:'Out of oil: vehicles stop, helicopters crash!',gnssOff:'GNSS licence ended: out of money. The enemy half is classified again.',forts:'At most 5 emplacements.',kind:'At most 2 emplacements of a kind.',half:'Only between your end and your foremost ground unit.',bad:'That is not possible.',over:'The game is over.',spect:'You are only watching.',disc:'Connection lost …',copied:'Link copied.',searching:'Looking for an opponent …',inv:'Link to invite',bWon:'Victory!',bLost:'Defeat',bStart:'Go!'}};
 const $=id=>document.getElementById(id);
 const on=(id,ev,fn)=>{const e=$(id);if(e)e[ev]=fn};
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -107,7 +107,7 @@ if(!botDue(b)||botPeriod(b)===BOTP)return;BOTP=botPeriod(b);for(const a of botPl
 const mkBar=id=>{let e=$(id);if(!e){e=document.createElement('div');e.id=id;($('hud')||document.body).appendChild(e)}return e};
 const BARS=mkBar('bars'),HB=mkBar('hotbar'),FB=mkBar('fortbar'),TB=mkBar('tacbar'),YB=mkBar('yardbar');BARS.append(HB,FB,TB,YB); // one group at the bottom centre: unit bar, emplacement bar right next to it
 const hctx=()=>{const v=view(),b=B();return{lang:LANG,money:v.money,queue:v.q,live:live(),tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs}};
-const fctx=()=>{const v=view(),b=v.p;return{lang:LANG,money:v.money,live:live(),forts:fortsOf(b),kinds:b?b.units.reduce((k,u)=>{if(u.team===ME&&!u.dead&&U[u.t].bld)k[u.t]=(k[u.t]||0)+1;return k},{}):{},maxForts:RT.maxForts,placing:PLACING,oil:b?b.oil[ME]:0,oilLv:b?b.oilLv[ME]:0,chip:!!b&&b.chip[ME],lab:!!b&&b.lab[ME],sat:!!b&&b.sat[ME],workers:b?b.workers[ME]:0,demand:b?oilDemand(b,ME):0}};
+const fctx=()=>{const v=view(),b=v.p;return{lang:LANG,money:v.money,live:live(),forts:fortsOf(b),kinds:b?b.units.reduce((k,u)=>{if(u.team===ME&&!u.dead&&U[u.t].bld)k[u.t]=(k[u.t]||0)+1;return k},{}):{},maxForts:RT.maxForts,placing:PLACING,oil:b?b.oil[ME]:0,oilLv:b?b.oilLv[ME]:0,chip:!!b&&b.chip[ME],lab:!!b&&b.lab[ME],sat:!!b&&b.sat[ME],gnss:!!b&&!!b.gnss&&b.gnss[ME],workers:b?b.workers[ME]:0,demand:b?oilDemand(b,ME):0}};
 // window of a built building (upgrade, sell oil)
 const YP=document.createElement('div');YP.id='yardwin';YP.hidden=true;($('hud')||document.body).appendChild(YP);
 function renderYard(){const c=fctx(),show=!!YW&&looking()&&SEAT!==null&&(YW==='oil'?c.oilLv>0:c[YW]);YP.hidden=!show;if(!show){YP.dataset.h='';YP.innerHTML='';return}
@@ -150,15 +150,15 @@ TB.addEventListener('contextmenu',e=>{e.preventDefault();PLACING=null;renderBars
 function screenId(){if(GATE)return'gate';if(SEAT===null&&SESS.ph==='lobby')return'lobby';if(SEAT===null)return'spect';return{lobby:'lobby',play:'play',over:'over'}[SESS.ph]||'lobby'}
 function ui(){const b=B(),v=view(),off=SEAT!==null&&S.ph!=='lobby'&&!SESS.online[1-ME];
 const alive=t=>b?b.units.filter(u=>u.team===t&&!u.dead&&!U[u.t].bld).length:0;
-tabUpdate({lang:LANG,screen:screenId(),seat:SEAT,me:ME,spect:SEAT===null&&SESS.ph!=='lobby',names:[nameOf(0),nameOf(1)],online:SESS.online,money:SEAT===null||!b?null:v.money,rate:b?rate(b,ME):0,bonus:!!b&&b.bonusOf[ME],foeBonus:!!b&&b.bonusOf[1-ME],tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs,oil:b?b.oil[ME]:0,oilIn:b?oilRate(b,ME):0,oilOut:b?oilDemand(b,ME):0,dry:!!b&&b.dry[ME],countdown:SESS.countdown(),alive:[alive(0),alive(1)],timeLeft:b?Math.max(0,(RT.timeLimit-Math.max(0,b.tick))/60):RT.timeLimit/60,onHalf:b?standing(b).on:[0,0],won:SESS.winner===ME,winner:SESS.winner,mute:MUTE,inviteUrl:location.href,flat:isFlat(),off,keys:{}});
+tabUpdate({lang:LANG,screen:screenId(),seat:SEAT,me:ME,spect:SEAT===null&&SESS.ph!=='lobby',names:[nameOf(0),nameOf(1)],online:SESS.online,money:SEAT===null||!b?null:v.money,rate:b?rate(b,ME)-(b.gnss&&b.gnss[ME]?RT.gnssCost:0):0,bonus:!!b&&b.bonusOf[ME],foeBonus:!!b&&b.bonusOf[1-ME],tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs,oil:b?b.oil[ME]:0,oilIn:b?oilRate(b,ME):0,oilOut:b?oilDemand(b,ME):0,dry:!!b&&b.dry[ME],countdown:SESS.countdown(),alive:[alive(0),alive(1)],timeLeft:b?Math.max(0,(RT.timeLimit-Math.max(0,b.tick))/60):RT.timeLimit/60,onHalf:b?standing(b).on:[0,0],won:SESS.winner===ME,winner:SESS.winner,mute:MUTE,inviteUrl:location.href,flat:isFlat(),off,keys:{}});
 renderBars()}
 
 // ---------- effects: the simulation's events become sound, particles and wrecks ----------
-const wreck=u=>({x:u.x,y:u.y,fire:u.burn!==undefined,t:B()?.tick??0});
+const wreck=u=>({x:u.x,y:u.y,team:u.team,fire:u.burn!==undefined,t:B()?.tick??0});
 // fire and now and then a puff of black smoke above a burning vehicle
 const flame=(x,y)=>{const smoke=Math.random()<.25;return{x:x+(Math.random()-.5)*22,y:y+(Math.random()-.5)*16,vx:(Math.random()-.5)*12,vy:-6-Math.random()*10,h:smoke?30:16,vh:smoke?26:55,l:smoke?1.6:.6,m:smoke?1.6:.6,s:smoke?10:15,k:smoke?0:1,burn:!smoke}};
 // Turns the simulation's events into sound, particles and wrecks.
-function effect(e){const u=e.u;
+function effect(e){const u=e.u;if(e.k==='gnssOff'){if(e.team===ME&&SEAT!==null)msg('gnssOff');return}
 if(e.k==='fire'&&u.w==='jav');else if(e.k==='fire')sfx(u.w?.startsWith('pzf')?'stg':u.w?.startsWith('gl')?'gl':u.w?.startsWith('uzi')?'uzi':u.t==='pak'?'kol':u.t==='mg'||u.t==='mgx'?'sol':u.t==='mini'?'dro':u.w?.startsWith('snp')?'snp':u.t,u.x,u.y);
 else if(e.k==='mortar'){PT.push({x:e.x,y:e.y,vx:0,vy:0,l:.22,m:.22,s:13,k:1});for(let i=0;i<10;i++)PT.push({x:e.x,y:e.y,vx:Math.cos(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,vy:Math.sin(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,l:1.4,m:1.4,s:7,k:0});SHK=Math.min(14,SHK+2);sfx('whi',e.x1,e.y1,e.T)}
 else if(e.k==='flame'){sfx('flame',e.x,e.y);const dx=e.x2-e.x,dy=e.y2-e.y;for(let i=0;i<4;i++){const l=.22+Math.random()*.14;PT.push({x:e.x+dx*.12,y:e.y+dy*.12,vx:(dx*.85+(Math.random()-.5)*50)/l,vy:(dy*.85+(Math.random()-.5)*50)/l,h:11,vh:6+Math.random()*18,l,m:l,s:9+Math.random()*9,k:1,burn:1})}
@@ -232,6 +232,11 @@ else if(k==='die'){const f=1+(Math.random()-.5)*.3;nz(o,t,.14,'bandpass',1000,.1
 else if(k==='whi'){const Tt=T||1,ts=t+Tt*ART_FA,d=Math.max(.3,Tt*(1-ART_FA)),te=ts+d;const s=AC.createOscillator();s.type='sine';s.frequency.setValueAtTime(1900,ts);s.frequency.exponentialRampToValueAtTime(650,te);const vb=AC.createOscillator(),vgn=AC.createGain();vb.frequency.value=7;vgn.gain.value=18;vb.connect(vgn);vgn.connect(s.frequency);const ga=AC.createGain();ga.gain.setValueAtTime(.0005,ts);ga.gain.exponentialRampToValueAtTime(.32,te-.02);ga.gain.linearRampToValueAtTime(.0005,te);s.connect(ga);ga.connect(o);const ns=AC.createBufferSource();ns.buffer=NB;ns.loop=true;const nf=AC.createBiquadFilter();nf.type='bandpass';nf.Q.value=3;nf.frequency.setValueAtTime(3200,ts);nf.frequency.exponentialRampToValueAtTime(1100,te);const ng=AC.createGain();ng.gain.setValueAtTime(.0005,ts);ng.gain.exponentialRampToValueAtTime(.16,te-.02);ng.gain.linearRampToValueAtTime(.0005,te);ns.connect(nf);nf.connect(ng);ng.connect(o);s.start(ts);vb.start(ts);ns.start(ts);s.stop(te+.02);vb.stop(te+.02);ns.stop(te+.02)}}
 function fanfare(){if(MUTE||!AC||!MG)return;const t=AC.currentTime+.01,lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;lp.connect(MG);
 for(const[at,f,d]of[[0,523,.11],[.13,659,.11],[.26,784,.34]]){for(const[m,v]of[[1,.2],[2,.07]]){const o=AC.createOscillator(),ga=AC.createGain();o.type='sawtooth';o.frequency.value=f*m;ga.gain.setValueAtTime(.0008,t+at);ga.gain.linearRampToValueAtTime(v,t+at+.02);ga.gain.setValueAtTime(v,t+at+d*.75);ga.gain.exponentialRampToValueAtTime(.0008,t+at+d);o.connect(ga);ga.connect(lp);o.start(t+at);o.stop(t+at+d+.02)}}}
+// the GNSS licence starts: three radar pings with an echo, a pulsar ticking faster while the sweep runs, a low hum under it
+function radar(){if(MUTE||!AC||!MG)return;const t=AC.currentTime+.01;
+for(let i=0;i<3;i++){const at=t+i*.45;for(const[dl,v]of[[0,.22],[.16,.07]]){const os=AC.createOscillator(),ga=AC.createGain();os.type='sine';os.frequency.setValueAtTime(1320,at+dl);os.frequency.exponentialRampToValueAtTime(1180,at+dl+.8);ga.gain.setValueAtTime(.0008,at+dl);ga.gain.linearRampToValueAtTime(v,at+dl+.006);ga.gain.exponentialRampToValueAtTime(.0008,at+dl+.85);os.connect(ga);ga.connect(MG);os.start(at+dl);os.stop(at+dl+.9)}}
+let at=t;for(let i=0;i<16;i++){nz(MG,at,.018,'bandpass',3400,.12,4);tn(MG,at,.015,2200,1800,.03,'square');at+=Math.max(.035,.16*Math.pow(.86,i))}
+tn(MG,t,1.5,70,140,.14)}
 function drumroll(){if(MUTE||!AC||!MG)return;const t=AC.currentTime+.01;for(let i=0;i<20;i++){const at=t+i*.032;nz(MG,at,.05,'highpass',1800,.1+i*.011);tn(MG,at,.03,230,170,.05)}
 nz(MG,t+.68,.22,'highpass',1400,.6);tn(MG,t+.68,.16,240,120,.3)}
 addEventListener('pointerdown',()=>{if(!MUTE)au()});
@@ -254,6 +259,14 @@ $('optBtn').onclick=e=>{e.stopPropagation();$('langMenu').hidden=true;$('optMenu
 addEventListener('click',e=>{if(!e.target.closest('#optBox'))$('optMenu').hidden=true});
 mountColorPickers(store);mix();gfx()}
 
+// ---------- fog of war: the enemy half stays classified until the GNSS licence runs (b.gnss); own units see as far as they shoot ----------
+let FOG=null,HID=new Set(),GNSS0=false;
+const inFog=x=>ME===0?x>RT.w/2:x<RT.w/2;
+const fogged=(x,y)=>!!FOG&&inFog(x)&&!FOG.holes.some(h=>(x-h[0])**2+(y-h[1])**2<h[2]*h[2]);
+function fogUpdate(b){HID=new Set();FOG=null;if(!b||SEAT===null||S.ph!=='bat'||b.over||(b.gnss&&b.gnss[ME]))return;
+const holes=[];for(const u of b.units){if(u.team!==ME||u.dead||u.home)continue;const r=Math.min(1000,Math.max(250,(u.w&&WEAPONS[u.w]?WEAPONS[u.w].r:U[u.t].r)||0));if(ME===0?u.x+r>RT.w/2:u.x-r<RT.w/2)holes.push([u.x,u.y,r])}
+FOG={side:ME,holes};for(const u of b.units)if(u.team!==ME&&fogged(u.x,u.y))HID.add(u)}
+const fogMask=a=>FOG?a.map((v,i)=>i===ME?v:typeof v==='number'?0:false):a;
 // ---------- corpses ----------
 const CP=[];
 // killed by a grenade: thrown away from the blast, the closer the further; the body lies where it comes down
@@ -309,12 +322,12 @@ addEventListener('mousemove',e=>{if(AD)arrowDrag(e)});addEventListener('mouseup'
 cv.onmouseleave=()=>{S.mx=S.my=-1};
 cv.oncontextmenu=e=>{e.preventDefault();if(!omv&&!TP.size){PLACING=null;ui()}};
 let SEL=null; // id of the unit on the field whose range circle and statistics are shown
-function unitWindow(){const b=B(),u=SEL!=null&&b&&looking()?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home):null;if(!u)return unitStats(null);
+function unitWindow(){const b=B(),u=SEL!=null&&b&&looking()?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home&&!HID.has(q)):null;if(!u)return unitStats(null);
 const p=R.projC(u.x,u.y,U[u.t].air?100:40),s=b.stat[u.id]||{dmg:0,kills:0},total=RT.lifeCycles*RT.ticks;
 unitStats({name:cardName(u.w||u.t,LANG),dmg:s.dmg,kills:s.kills,left:u.born===undefined?null:(u.born+total-b.tick)/60,total:total/60,x:p[0],y:p[1],lang:LANG})}
-const selRing=()=>{const b=B(),u=SEL!=null&&b?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home):null;if(!u){SEL=null;return null}const r=u.w&&WEAPONS[u.w]?WEAPONS[u.w].r:UNITS[u.t].r;return{x:u.x,y:u.y,r}};
+const selRing=()=>{const b=B(),u=SEL!=null&&b?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home&&!HID.has(q)):null;if(!u){SEL=null;return null}const r=u.w&&WEAPONS[u.w]?WEAPONS[u.w].r:UNITS[u.t].r;return{x:u.x,y:u.y,r}};
 const selSight=()=>{const q=selRing(),u=q&&B().units.find(v=>v.id===SEL);return q&&!U[u.t].fixed?{x:q.x,y:q.y,r:q.r*SIGHT}:null}; // the fortified nest has no sight
-function pickUnit(x,y){const b=B();let best=null,bd=1e9;if(b)for(const u of b.units){if(u.dead||u.home)continue;const d=Math.hypot(u.x-x,u.y-y);if(d<(UNITS[u.t].fixed?80:Math.max(40,UNITS[u.t].rad*2.5))&&d<bd){bd=d;best=u}}return best}
+function pickUnit(x,y){const b=B();let best=null,bd=1e9;if(b)for(const u of b.units){if(u.dead||u.home||HID.has(u))continue;const d=Math.hypot(u.x-x,u.y-y);if(d<(UNITS[u.t].fixed?80:Math.max(40,UNITS[u.t].rad*2.5))&&d<bd){bd=d;best=u}}return best}
 // a click into the own end strip (the entrance of the barracks) puts the spawn arrow there
 const spawnZone=(x,y)=>y>=0&&y<=RT.h&&(ME===0?x>=-140&&x<=RT.zone:x>=RT.w-RT.zone&&x<=RT.w+140);
 function tap(e){const key=!PLACING&&yardAt(e);if(key){YW=key;renderYard();return}if(!PLACING&&looking()){const p=R.pick(e.clientX,e.clientY);if(!p)return;const u=pickUnit(p[0],p[1]);if(u){SEL=u.id!==SEL?u.id:null;return}SEL=null;
@@ -354,8 +367,8 @@ setInterval(()=>{if(document.hidden){frameStep(.5);botTurn();ui()}},500);
 window.hexfront={order,placeFort,get session(){return SESS},get state(){return S},get seat(){return SEAT},get pending(){return PEND},get fortKey(){return PLACING},select:k=>{PLACING=k;renderBars()},get music(){return MUSIC.playing},get quality(){return R.quality()},screen:(x,y)=>R.projC(x,y),camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py})};
 let LT=performance.now(),LUI=0;
 (function loop(){const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;
-try{frameStep(dt);const b=B(),L=b?b.units.filter(u=>!u.dead&&!u.home):[];
-R.frame({S,ME,workers:b?b.workers:[0,0],air:strikes(b),L,CR,WR,CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:target()?null:selSight(),glow:!target()&&!!selRing(),ghost:ghost()});bars(L);drawArrow();unitWindow();countdownUi();pauseUi();
-R.setBuildings(b?b.oilLv:[0,0],b?[b.chip,b.lab,b.sat]:undefined);
+try{frameStep(dt);const b=B();fogUpdate(b);{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
+R.frame({S,ME,fog:FOG,lang:LANG,workers:b?fogMask(b.workers):[0,0],air:strikes(b),L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);drawArrow();unitWindow();countdownUi();pauseUi();
+R.setBuildings(b?fogMask(b.oilLv):[0,0],b?[b.chip,b.lab,b.sat].map(fogMask):undefined);
 if(now-LUI>250){LUI=now;botTurn();ui()}}catch(err){console.error(err)}
 SHK=SHK>.2?SHK*.86:0;JSHK=JSHK>.2?JSHK*.9:0;requestAnimationFrame(loop)})();

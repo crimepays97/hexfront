@@ -492,3 +492,22 @@ describe("patch 14.12.", () => {
     expect([WEAPONS.snp.s, WEAPONS.flame.r, WEAPONS.flame.hp, WEAPONS.pzf.r, WEAPONS.pzf.d, WEAPONS.jav.cd, WEAPONS.jav.d]).toEqual([50, 400, 160, 800, 200, 10, 1250]);
   });
 });
+
+describe("GNSS licence (fog of war)", () => {
+  it("needs the satellite station, costs 5.000 per second and lapses without money", () => {
+    const b = createMatch(5);
+    expect(rtApply(b, 0, { type: "gnss", on: true })).toBe("bad"); // no satellite station
+    b.money[0] = 1_000_000;
+    expect(rtApply(b, 0, { type: "build", key: "sat" })).toBeNull();
+    expect(rtApply(b, 0, { type: "gnss", on: true })).toBeNull();
+    const m0 = b.money[0], m1 = b.money[1];
+    for (let i = 0; i < 60; i++) rtStep(b);
+    expect(Math.round(b.money[1] - m1 - (b.money[0] - m0))).toBe(RT.gnssCost); // exactly the licence more than the other side
+    b.money[0] = 10;
+    const ev: { k: string }[] = [];
+    rtStep(b, ev); rtStep(b, ev);
+    expect(b.gnss[0]).toBe(false);
+    expect(ev.some((e) => e.k === "gnssOff")).toBe(true);
+    expect(rtApply(b, 0, { type: "gnss", on: false })).toBeNull();
+  });
+});

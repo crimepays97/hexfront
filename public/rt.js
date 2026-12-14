@@ -30,6 +30,7 @@ export const RT = {
   oilPrice: 100, // money for one oil sold: 10.000 for a lot of 100
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
   buildCost: { chip: 150_000, lab: 200_000, sat: 250_000 },
+  gnssCost: 5_000, // money per second for the GNSS satellite licence (satellite station): it lifts the fog over the enemy half
   sellLot: 100,
   // workers in the yard: paid once, each one adds to the income; every further one costs 10 % more
   workerCost: 20_000,
@@ -76,6 +77,7 @@ export function createRt(seed) {
   b.chip = [false, false];
   b.lab = [false, false];
   b.sat = [false, false];
+  b.gnss = [false, false]; // GNSS licence running (costs RT.gnssCost per second)
   b.workers = [0, 0];
   b.dry = [false, false];
   b.spawnY = [RT.h / 2, RT.h / 2];
@@ -189,6 +191,13 @@ export function rtApply(b, team, a) {
     b.money[team] += n * RT.oilPrice;
     return null;
   }
+  if (a?.type === "gnss") {
+    if (a.on !== true && a.on !== false) return "bad";
+    if (a.on && !b.sat[team]) return "bad";
+    if (a.on && b.money[team] < RT.gnssCost) return "money";
+    b.gnss = b.gnss.map((v, i) => (i === team ? a.on : v)); // new array: rtPreview works on a shallow copy
+    return null;
+  }
   if (a?.type === "spawn") {
     if (!Number.isFinite(a.y)) return "bad";
     b.spawnY[team] = clampSpawnY(a.y);
@@ -274,6 +283,10 @@ export function rtStep(b, ev = []) {
     b.units = b.units.filter((u) => !u.dead || b.tick - u.deadAt < RT.corpseTicks);
   }
   for (const team of [0, 1]) b.money[team] += rate(b, team) * DT;
+  for (const team of [0, 1]) if (b.gnss[team]) { // the licence lapses when the money runs out
+    if (b.money[team] >= RT.gnssCost * DT) b.money[team] -= RT.gnssCost * DT;
+    else { b.gnss[team] = false; ev.push({ k: "gnssOff", team }); }
+  }
   if (b.tick % 15 === 0) {
     const h = middleHolder(b);
     b.bonusOf = [h === 0, h === 1];
@@ -310,7 +323,7 @@ export function rtStep(b, ev = []) {
  *  what the rules would refuse. The match itself is not touched. */
 export function rtPreview(b, team, pending = []) {
   const p = {
-    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], chip: [...b.chip], lab: [...b.lab], sat: [...b.sat],
+    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], chip: [...b.chip], lab: [...b.lab], sat: [...b.sat], gnss: [...b.gnss],
     workers: [...b.workers], spawnY: [...b.spawnY], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
   };
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);
@@ -341,6 +354,7 @@ export function rtValid(a) {
   if (a?.type === "build") return Object.hasOwn(YARD, a.key);
   if (a?.type === "strike") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "upgrade" || a?.type === "worker") return true;
+  if (a?.type === "gnss") return a.on === true || a.on === false;
   if (a?.type === "sell") return Number.isInteger(a.n) && a.n >= 1 && a.n <= 1_000_000;
   if (a?.type === "give") return (a.res === "money" || a.res === "oil") && Number.isInteger(a.amount) && a.amount >= 1 && a.amount <= 1_000_000_000 && (a.to === 0 || a.to === 1);
   if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
@@ -355,6 +369,7 @@ export function rtEntry(tick, team, a) {
     queue: () => ({ type: "queue", key: a.key, d: a.d, ...(a.n > 1 ? { n: a.n } : {}) }),
     build: () => ({ type: "build", key: a.key }),
     upgrade: () => ({ type: "upgrade" }),
+    gnss: () => ({ type: "gnss", on: a.on }),
     worker: () => ({ type: "worker" }),
     sell: () => ({ type: "sell", n: a.n }),
     spawn: () => ({ type: "spawn", y: Math.round(a.y) }),

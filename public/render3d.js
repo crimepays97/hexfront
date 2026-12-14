@@ -351,14 +351,106 @@ export function createRenderer(cv) {
       void main(){
         float d = length(vP);
         float band = 0.5 + 0.5 * sin(d * 10.0 - uT * 1.1); // soft bands drifting outwards
-        float pulse = 0.82 + 0.18 * sin(uT * 8.37758); // up and down every 0.75 s
+        float pulse = 0.84 + 0.16 * sin(uT * 8.37758); // up and down every 0.75 s (the selected unit lights up in the same beat, selLit)
         float lines = 0.86 + 0.14 * sin(vP.y * uL); // faint rows of the projector below the glass
         float rim = smoothstep(0.86, 0.99, d) * smoothstep(1.0, 0.99, d); // the cone of light is brightest at its edge
         float s = ((0.12 + 0.15 * d * d + 0.07 * band) * lines + 0.38 * rim) * smoothstep(1.0, 0.985, d) * pulse;
-        gl_FragColor = vec4(vec3(1.0, 0.68, 0.2) * s * 1.55, s * 0.7); // premultiplied: more light added than taken away, so it shines through the table
+        gl_FragColor = vec4(vec3(1.0, 0.68, 0.2) * s * 1.0, s * 0.42); // premultiplied: more light added than taken away, so it shines through the table (kept subtle)
       }`,
   }));
   rangeGlow.rotation.x = -Math.PI / 2; rangeGlow.visible = false; rangeGlow.renderOrder = 4; dyn.add(rangeGlow);
+  // the selected unit lights up in the same 0.75 s beat: every mesh of it gets an additive orange skin as a child
+  const selMat = new THREE.MeshBasicMaterial({ color: 0xffad33, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthFunc: THREE.LessEqualDepth });
+  let selE = null;
+  function selLit(e, now) {
+    if (e !== selE) {
+      if (selE) for (const m of selE.skins || []) m.parent && m.parent.remove(m);
+      if (selE) selE.skins = null;
+      selE = e;
+      if (e) { e.skins = []; const ms = []; e.group.traverse((o) => { if (o.isMesh && o.material !== selMat) ms.push(o); }); for (const o of ms) { const k = new THREE.Mesh(o.geometry, selMat); k.renderOrder = 6; o.add(k); e.skins.push(k); } }
+    }
+    selMat.opacity = 0.12 + 0.12 * (0.5 + 0.5 * Math.sin((now / 1000) * 8.37758));
+  }
+  // ----- fog of war: the enemy half lies under a classified sheet (dark slate, diagonal redaction stripes, a slow drifting haze,
+  // a stamped label); own units cut clear holes as far as they shoot. When the GNSS licence starts, a radar sweep wipes it away.
+  const FOG_N = 48, RCF = RC / 0.01; // most holes; corner radius of the island in field units
+  const fogTxt = { de: ['KLASSIFIZIERT', 'GEGNERISCHES GEBIET · GNSS-LIZENZ IN DER SATELLITENSTATION'], en: ['CLASSIFIED', 'ENEMY TERRITORY · GNSS LICENCE AT THE SATELLITE STATION'] };
+  const fogCv = document.createElement('canvas'); fogCv.width = 1600; fogCv.height = 1250;
+  const fogTex = new THREE.CanvasTexture(fogCv); fogTex.anisotropy = 4;
+  let fogLang = '', fogSide = -1, fogSweep = 0, fogWas = false;
+  function paintFogLabel(lang) {
+    const g = fogCv.getContext('2d'), [a, b] = fogTxt[lang === 'en' ? 'en' : 'de'];
+    g.clearRect(0, 0, 1600, 1250); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+    g.font = '104px ShareTechMono, "Courier New", monospace'; g.letterSpacing = '26px'; const wa = g.measureText(a).width; g.fillText(a, 800 + 13, 590);
+    g.font = '30px ShareTechMono, "Courier New", monospace'; g.letterSpacing = '5px'; const wb = g.measureText(b).width; g.fillText(b, 800 + 2.5, 690);
+    const fw = Math.min(1500, Math.max(wa, wb) + 120); g.lineWidth = 5; g.strokeStyle = '#fff'; g.strokeRect(800 - fw / 2, 490, fw, 250); // the stamp frame
+    fogTex.needsUpdate = true;
+  }
+  const fogMat = new THREE.ShaderMaterial({
+    uniforms: { uT: { value: 0 }, uH: { value: Array.from({ length: FOG_N }, () => new THREE.Vector3()) }, uN: { value: 0 }, uTex: { value: fogTex },
+      uSide: { value: 1 }, uIsl: { value: new THREE.Vector4(-BASE_DEPTH, -PAD, W + BASE_DEPTH, H + PAD) }, uRC: { value: RCF }, uSweep: { value: 0 } },
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: 'attribute vec2 fp; varying vec2 vF; void main(){ vF = fp; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float uT; uniform vec3 uH[${FOG_N}]; uniform int uN; uniform sampler2D uTex; uniform float uSide; uniform vec4 uIsl; uniform float uRC; uniform float uSweep;
+      varying vec2 vF;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+      void main(){
+        vec2 c = (uIsl.xy + uIsl.zw) * 0.5, hs = (uIsl.zw - uIsl.xy) * 0.5 - vec2(uRC);
+        vec2 q = abs(vF - c) - hs; float dI = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRC;
+        float isl = 1.0 - smoothstep(-40.0, -4.0, dI); // stays on the island
+        float into = (vF.x - ${(W / 2).toFixed(1)}) * uSide; // distance from the middle line into the enemy half
+        float edge = smoothstep(0.0, 160.0, into);
+        float vis = 1.0, ring = 0.0;
+        for (int i = 0; i < ${FOG_N}; i++) { if (i >= uN) break; vec3 h = uH[i]; float d = distance(vF, h.xy);
+          vis = min(vis, smoothstep(h.z * 0.8, h.z, d)); ring = max(ring, smoothstep(h.z * 0.93, h.z, d) * smoothstep(h.z * 1.06, h.z, d)); }
+        float n = noise(vF / 520.0 + vec2(uT * 0.045, uT * 0.02)) * 0.65 + noise(vF / 170.0 - vec2(uT * 0.03, uT * 0.01)) * 0.35;
+        float stripe = smoothstep(0.46, 0.5, fract((vF.x + vF.y) / 54.0)) * smoothstep(0.98, 0.94, fract((vF.x + vF.y) / 54.0));
+        vec3 col = mix(vec3(0.018, 0.028, 0.042), vec3(0.04, 0.055, 0.075), stripe * 0.8) + vec3(0.025, 0.035, 0.045) * n; // linear colours: dark slate after the output pass
+        float a = 0.84 + 0.1 * (n - 0.5);
+        // the label: across the field part of the enemy half, read from the own side
+        vec2 tuv = vec2((vF.x - ${(W / 2).toFixed(1)}) * uSide / ${(W / 2).toFixed(1)}, (uSide > 0.0 ? vF.y : ${H.toFixed(1)} - vF.y) / ${H.toFixed(1)});
+        float lab = texture2D(uTex, vec2(tuv.x, 1.0 - tuv.y)).a * step(0.0, tuv.x) * step(tuv.x, 1.0);
+        col = mix(col, vec3(0.55, 0.65, 0.72), lab * (0.4 + 0.06 * sin(uT * 1.7)));
+        // the border at the middle: a thin dashed light line
+        float line = (1.0 - smoothstep(3.0, 9.0, abs(into - 4.0))) * step(0.35, fract(vF.y / 110.0));
+        // radar sweep: the front runs from the middle line to the enemy end and takes the sheet with it
+        float front = uSweep * ${(W / 2 + BASE_DEPTH + 200).toFixed(1)};
+        float gone = uSweep > 0.0 ? smoothstep(front - 260.0, front, into) : 1.0;
+        float scan = uSweep > 0.0 ? smoothstep(front - 260.0, front - 10.0, into) * smoothstep(front + 40.0, front - 10.0, into) : 0.0;
+        float alpha = a * edge * vis * gone * isl;
+        col = mix(col, vec3(0.55, 0.85, 1.0), ring * 0.6 * edge * gone);
+        alpha = max(alpha, ring * 0.35 * edge * gone * isl);
+        col = mix(col, vec3(0.85, 0.92, 1.0), line * (1.0 - step(0.001, uSweep)));
+        alpha = max(alpha, line * 0.75 * isl * (1.0 - step(0.001, uSweep)));
+        col = mix(col, vec3(0.6, 0.95, 1.0), scan); alpha = max(alpha, scan * 0.85 * isl * step(0.0, into));
+        gl_FragColor = vec4(col, alpha);
+      }`,
+  });
+  const fogMesh = new THREE.Mesh(new THREE.BufferGeometry(), fogMat); fogMesh.visible = false; fogMesh.renderOrder = 3; fogMesh.frustumCulled = false; dyn.add(fogMesh);
+  function fogGeometry(side) { // a quad over the enemy half and its yard, side 0: fog right of the middle (x > W/2)
+    const x0 = side === 0 ? W / 2 : -BASE_DEPTH, x1 = side === 0 ? W + BASE_DEPTH : W / 2, y0 = -PAD, y1 = H + PAD, pos = [], fp = [];
+    for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) { const p = f2w(x, y, 2.2); pos.push(p.x, p.y, p.z); fp.push(x, y); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('fp', new THREE.Float32BufferAttribute(fp, 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    fogMesh.geometry.dispose(); fogMesh.geometry = g; fogMat.uniforms.uSide.value = side === 0 ? 1 : -1;
+  }
+  /** fog = { side, holes: [[x, y, r]] } or null. A fog that goes away is wiped off by a radar sweep (1.4 s). */
+  function syncFog(fog, lang, now, ME) {
+    if (lang !== fogLang) { fogLang = lang; paintFogLabel(lang); }
+    if (fog) {
+      if (fog.side !== fogSide) { fogSide = fog.side; fogGeometry(fogSide); }
+      const hs = fogMat.uniforms.uH.value, n = Math.min(FOG_N, fog.holes.length);
+      for (let i = 0; i < n; i++) hs[i].set(fog.holes[i][0], fog.holes[i][1], fog.holes[i][2]);
+      fogMat.uniforms.uN.value = n; fogMat.uniforms.uSweep.value = 0; fogSweep = 0; fogWas = true; fogMesh.visible = true;
+    } else if (fogWas) { fogWas = false; fogSweep = now; }
+    if (!fog && fogSweep) {
+      const k = (now - fogSweep) / 1400;
+      if (k >= 1) { fogSweep = 0; fogMesh.visible = false; } else fogMat.uniforms.uSweep.value = Math.max(0.001, k);
+    }
+    fogMat.uniforms.uT.value = now / 1000;
+  }
+
   const setRing = (m, x, y, r) => {
     let g = ringCache.get(r);
     if (!g) { const pts = []; for (let i = 0; i < 72; i++) { const a = (i * Math.PI) / 36; pts.push(new THREE.Vector3(Math.cos(a) * r * WS, 0, Math.sin(a) * r * WS)); } g = new THREE.BufferGeometry().setFromPoints(pts); const l = new THREE.Line(g); l.computeLineDistances(); g.setAttribute('lineDistance', l.geometry.getAttribute('lineDistance')); ringCache.set(r, g); }
@@ -781,6 +873,7 @@ export function createRenderer(cv) {
         if (down !== undefined && U[u.t].air) e.group.position.y = -Math.min(1, down / 1.5) * 24 * Q * WS;
       }
       for (const [u, e] of unitMap) if (!seen.has(u)) { dyn.remove(e.group); unitMap.delete(u); }
+      { let se = null; if (st.sel != null) for (const [u, e] of unitMap) if (u.id === st.sel) { se = e; break; } selLit(se, now); }
       // placement preview
       if (ghost) {
         const key = ghost.t + (ghost.w || '') + (ghost.team !== ME ? 'e' : 'm'); 
@@ -794,7 +887,7 @@ export function createRenderer(cv) {
       rangeGlow.visible = !!(ring && st.glow); // only for a selected unit, not for the strike target
       if (rangeGlow.visible) { rangeGlow.position.copy(f2w(ring.x, ring.y, 1.5)); rangeGlow.scale.setScalar(ring.r * WS); rangeGlow.material.uniforms.uT.value = now / 1000; rangeGlow.material.uniforms.uL.value = ring.r / 9; }
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
-      syncDecals(CR, WR); syncCorpses(CP, ME, now);
+      syncDecals(CR, WR); syncCorpses(CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME);
       glowBeams.count = coreBeams.count = 0;
       syncFx(S, ME, PT, CR, WR, dt);
       syncShells(S.sh || [], S.ph === 'bat');

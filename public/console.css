@@ -137,3 +137,6 @@
 #scorebox .sc-nm .bonus{font-size:11px;padding:1px 4px;border:1px solid hsl(calc(190 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 60% / 0.55);color:hsl(calc(188 + var(--ui-dh,0)) calc(90% * var(--ui-sat,1)) 85%);background:none}
 #scorebox{width:clamp(300px,34vw,520px)}
 #console:not(.flat)::before,#console:not(.flat)::after{display:none}
+/* the oil module sits on top, the money panel closes the stack at the bottom */
+#console:not(.flat) #oilbox{order:-1}
+#cInc #incT.neg{color:#ff9d96}
