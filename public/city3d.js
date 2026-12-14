@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { f2w, mat } from './models3d.js';
 import { Q } from './sim.js';
+import { cityHit } from './city.js';
 
 const DESERT = {
   walls: ['#c49a6c', '#b98a5f', '#a8794f', '#cfa878', '#b8895c', '#d2b088', '#9f7550', '#c8a47a', '#d8bd92'],
@@ -103,32 +104,123 @@ function rubble(k, c, P) {
   for (let i = 0; i < 4; i++) k.box((r() - 0.5) * w * 0.9, (r() - 0.5) * d * 0.9, 5 + r() * 6, 5 + r() * 6, 1, 4 + r() * 6, P.dark, r() * 3);
 }
 
-// ---------- the ground of the town: patches of trodden sand in many tones, lighter avenues, darker back yards with a tree and crates
+// ---------- the ground of the town: painted into the field texture (paintTown), here only the things standing on it:
+// lanterns, barrels, crates, jars, market stalls, wells, carts, trees, bushes and sandbags, thinning out towards both ends of the town
+const WOODC = ['#6b4a2e', '#7a5a38', '#5e4128', '#85633d'];
+const FRUIT = ['#c4522f', '#d9a53a', '#7a8f3a', '#b8452f', '#e0c068'];
+
+/** The same kit, but everything drawn by it is grown by s around (ox,oy): the props are made small and scaled to the size of the drawn men. */
+const sc = (k, ox, oy, s) => ({ box: (lx, ly, L, Wd, z, h, c, da) => k.box(ox + (lx - ox) * s, oy + (ly - oy) * s, L * s, Wd * s, z * s, h * s, c, da), cyl: (lx, ly, r, z, h, c) => k.cyl(ox + (lx - ox) * s, oy + (ly - oy) * s, r * s, z * s, h * s, c) });
+function barrel(k, x, y, r) {
+  const k0 = k; k = sc(k, x, y, 1.9);
+  k.cyl(x, y, 4.6, 0, 9.5, pick(r, WOODC)); k.cyl(x, y, 4.9, 1.6, 1.1, '#3d3a36'); k.cyl(x, y, 4.9, 6.6, 1.1, '#3d3a36'); k.cyl(x, y, 3.9, 9.5, 0.5, '#2a2018');
+  if (r() < 0.35) { const a = r() * 6; barrel(k0, x + Math.cos(a) * 13, y + Math.sin(a) * 13, () => 0.9); }
+}
+function crate(k, x, y, r, z = 0, top = true) { const k0 = k; if (top) k = sc(k, x, y, 1.7); const s = 8 + r() * 5, c = pick(r, WOODC); k.box(x, y, s, s, z, s * 0.85, c, r() * 3); k.box(x, y, s + 0.8, s + 0.8, z + s * 0.85, 1, '#9a7a52', 0); if (z === 0 && r() < 0.35) crate(k, x + (r() - 0.5) * 3, y + (r() - 0.5) * 3, () => 0.2, s * 0.85, false); void k0; }
+function jar(k, x, y, r) { k = sc(k, x, y, 1.9); const c = pick(r, ['#a5643c', '#b8744a', '#8e5535']); k.cyl(x, y, 3, 0, 6.5, c); k.cyl(x, y, 1.8, 6.5, 2.2, c); k.cyl(x, y, 2.3, 8.2, 0.8, '#6e4025'); }
+function sacks(k, x, y, r) { k = sc(k, x, y, 1.8); for (let i = 0; i < 3; i++) k.box(x + (i - 1) * 6 + (r() - 0.5) * 2, y + (r() - 0.5) * 3, 6.5, 5, 0, 4.5 + r() * 2, pick(r, ['#c8b98c', '#b9a878', '#d6c89c']), r() * 2); }
+function lantern(k, x, y, ux, uy) { // a post with an arm and a warm lamp, the arm points over the way (ux,uy)
+  k = sc(k, x, y, 1.35);
+  k.cyl(x, y, 1.1, 0, 46, '#2f2a26'); k.cyl(x, y, 2.2, 0, 3, '#3d3a36');
+  const ax = x + ux * 5, ay = y + uy * 5; k.box((x + ax) / 2, (y + ay) / 2, ux ? 5.5 : 1.4, uy ? 5.5 : 1.4, 43, 1.4, '#2f2a26');
+  k.box(ax, ay, 4.6, 4.6, 34, 8, '#ffd27a'); k.box(ax, ay, 5.6, 5.6, 42, 1.4, '#2a2018'); k.box(ax, ay, 3.2, 3.2, 33, 1.2, '#2a2018');
+}
+function stall(k, x, y, nx, ny, r) { // a market stall against a wall: back to the wall, (nx,ny) is the way out
+  k = sc(k, x, y, 1.45);
+  const tx = -ny, ty = nx, bx = (u, v, dp, wd, z, h, c) => k.box(x + nx * u + tx * v, y + ny * u + ty * v, nx ? dp : wd, nx ? wd : dp, z, h, c);
+  const W = 34 + r() * 6, D = 14, cloth = [pick(r, ['#b5452f', '#a8592f', '#3f6a7a', '#7a8a3a']), '#e6dcc0'];
+  for (const sv of [-1, 1]) for (const su of [3, D - 1]) k.cyl(x + nx * su + tx * sv * (W / 2 - 1), y + ny * su + ty * sv * (W / 2 - 1), 0.9, 0, su < 5 ? 34 : 29, '#5a3f28');
+  bx(D / 2 + 1, 0, D - 2, W - 4, 8, 2.4, pick(r, WOODC)); // the counter
+  bx(D - 3, 0, 1.6, W - 4, 0, 8, '#6b4a2e'); // its front
+  const n = 7; for (let i = 0; i < n; i++) bx(D / 2 + 1 - i * 0.0, ((i + 0.5) / n - 0.5) * (W + 2), D + 5 - (i % 2) * 0.01, (W + 2) / n, 34.5 - 0.35 * 0, 1.3, cloth[i % 2]); // the awning: stripes
+  for (let i = 0; i < 5; i++) bx(3 + r() * (D - 7), (r() - 0.5) * (W - 10), 4.4, 4.4, 10.4, 3 + r() * 1.5, pick(r, FRUIT)); // goods on the counter
+  bx(D / 2, W / 2 + 6, 7, 7, 0, 6.5, pick(r, WOODC)); bx(5, -W / 2 - 5, 7, 7, 0, 5, '#c8b98c'); bx(5, -W / 2 - 5, 6, 5.5, 5, 4, '#b9a878'); bx(6, -W / 2 - 12, 7, 6, 0, 4.5, '#d6c89c');
+}
+function well(k, x, y, r) { k = sc(k, x, y, 1.6); k.cyl(x, y, 7.5, 0, 9, '#b7a483'); k.cyl(x, y, 5.6, 9, 0.8, '#1f1a14'); for (const s of [-1, 1]) k.box(x + s * 7.5, y, 1.8, 1.8, 0, 28, '#5a3f28'); k.box(x, y, 17, 2, 28, 2, '#5a3f28'); k.box(x + (r() - 0.5) * 3, y, 3.5, 3.5, 17, 4.5, '#6b4a2e'); }
+function cart(k, x, y, a, r) { k = sc(k, x, y, 1.6); const c = Math.cos(a), s = Math.sin(a), p = (u, v) => [x + c * u - s * v, y + s * u + c * v]; // a two-wheeled hand cart, long axis along (c,s)
+  const bed = p(0, 0); k.box(bed[0], bed[1], 26, 13, 7, 3, pick(r, WOODC), -a); for (const sv of [-1, 1]) { const w = p(0, sv * 8); k.cyl(w[0], w[1], 0.01, 0, 0.01, '#000'); k.box(w[0], w[1], 8, 1.6, 0.5, 8, '#4a3626', -a); const sd = p(0, sv * 6.4); k.box(sd[0], sd[1], 26, 1.4, 8.4, 5, '#6b4a2e', -a); }
+  const sh = p(-21, 0); k.box(sh[0], sh[1], 16, 1.6, 8, 1.4, '#4a3626', -a); for (let i = 0; i < 3; i++) { const g = p((r() - 0.5) * 18, (r() - 0.5) * 6); k.box(g[0], g[1], 6, 5, 10, 5, pick(r, ['#c8b98c', '#d9a53a', '#c4522f']), r() * 3); } }
+function palm(k, x, y, r) { k = sc(k, x, y, 1.5); const h = 34 + r() * 14; k.cyl(x, y, 1.8, 0, h, '#6a5238'); k.cyl(x, y, 2.4, 0, 3, '#5a4630'); for (let i = 0; i < 6; i++) { const a = i * 1.047 + r() * 0.4; k.box(x + Math.cos(a) * 7, y + Math.sin(a) * 7, 14, 3, h - 1 - (i % 2) * 2, 1.4, '#5f7a3a', -a); } k.box(x, y, 5, 5, h - 1, 3, '#4f6a30'); }
+function bush(k, x, y, r) { k = sc(k, x, y, 1.6); for (let i = 0; i < 3; i++) k.box(x + (r() - 0.5) * 7, y + (r() - 0.5) * 7, 6 + r() * 5, 6 + r() * 5, 0, 3 + r() * 4, pick(r, ['#7a7a45', '#8a8550', '#6a6e3c']), r() * 3); }
+function sandbags(k, x, y, ang, n, r) { k = sc(k, x, y, 1.8); const c = Math.cos(ang), s = Math.sin(ang); for (let row = 0; row < 2; row++) for (let i = 0; i < n - row; i++) { const u = (i - (n - 1) / 2 + row * 0.5) * 8.4; k.box(x + c * u, y + s * u, 8, 5, row * 4, 4, pick(r, ['#b7a67a', '#a8976c', '#c2b184']), -ang + (r() - 0.5) * 0.12); } }
+
 function ground(k, city, P) {
   const r = rng(4242), box = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
   for (const c of city) { box.x0 = Math.min(box.x0, c.x - c.hw); box.x1 = Math.max(box.x1, c.x + c.hw); box.y0 = Math.min(box.y0, c.y - c.hh); box.y1 = Math.max(box.y1, c.y + c.hh); }
-  const x0 = box.x0 - 140, x1 = box.x1 + 140, y0 = 30, y1 = city.avenues ? 2 * (city.avenues[0].y) - 30 : box.y1 + 100, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const cx = (box.x0 + box.x1) / 2, cy = 1688; // the kit is centred on the middle of the town
   const kx = (x) => (x - cx) / Q, ky = (y) => (y - cy) / Q;
-  // no hard rectangle: patches thin out towards the ends of the town, so it grows out of the field ground
-  for (let i = 0; i < 1100; i++) {
-    const x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0), e = Math.min(x - x0, x1 - x) / 190; if (r() > Math.min(1, e * e)) continue;
-    k.box(kx(x), ky(y), (50 + r() * 210) / Q, (40 + r() * 170) / Q, 0.3 + r() * 0.5, 0.3, pick(r, P.earth), r() * 3);
+  const free = (x, y, pad) => !cityHit(city, x, y, pad);
+  const edge = (x) => Math.min(1, Math.min(x - (box.x0 - 220), box.x1 + 220 - x) / 260); // 0 at the far end of the transition, 1 inside the town
+  const placed = [], clear = (x, y, d) => placed.every((p) => (p[0] - x) * (p[0] - x) + (p[1] - y) * (p[1] - y) > d * d), mark = (x, y) => placed.push([x, y]);
+  // beside every house: what a street has by its walls, more in the town and less at the ends
+  for (const c of city) {
+    const n = Math.round((1.6 + r() * 2.6) * Math.max(0.35, edge(c.x)));
+    for (let i = 0; i < n; i++) {
+      const fi = Math.floor(r() * 4), [nx, ny] = [[1, 0], [-1, 0], [0, 1], [0, -1]][fi], tx = -ny, ty = nx, run = nx ? c.hh : c.hw, v = (r() - 0.5) * 2 * Math.max(0, run - 22);
+      const o = 16 + r() * 6;
+      const px = nx ? c.x + nx * (c.hw + o) : c.x + v, py = nx ? c.y + v : c.y + ny * (c.hh + o);
+      if (!free(px, py, 11) || !free(px + nx * 40, py + ny * 40, 3) || !clear(px, py, 22)) continue;
+      mark(px, py);
+      const q = r(), X = kx(px), Y = ky(py);
+      if (q < 0.26) barrel(k, X, Y, r); else if (q < 0.5) crate(k, X, Y, r); else if (q < 0.62) { jar(k, X, Y, r); jar(k, X + 6 * tx + 2, Y + 6 * ty, r); } else if (q < 0.72) sacks(k, X, Y, r);
+      else if (q < 0.8) bush(k, X, Y, r); else if (q < 0.94 && edge(c.x) > 0.5 && free(px + nx * 45, py + ny * 45, 3) && free(px + nx * 80, py + ny * 80, 3)) stall(k, kx(nx ? c.x + nx * c.hw : c.x + v), ky(nx ? c.y + v : c.y + ny * c.hh), nx, ny, r);
+      else lantern(k, X + nx * 2, Y + ny * 2, nx, ny);
+    }
   }
-  for (const a of city.avenues || []) k.box(kx(a.x), ky(a.y), (2 * a.hw) / Q, (2 * a.hh) / Q, 0.9, 0.4, P.road);
-  for (const yd of city.yards || []) {
-    k.box(kx(yd.x), ky(yd.y), (2 * yd.hw) / Q, (2 * yd.hh) / Q, 1.0, 0.4, P.yard);
-    const x = kx(yd.x) + (r() - 0.5) * yd.hw / Q, y = ky(yd.y) + (r() - 0.5) * yd.hh / Q; // a tree: trunk and a crown of boxes
-    k.cyl(x, y, 2.2, 1, 26, '#5a4630'); for (let i = 0; i < 4; i++) k.box(x + (r() - 0.5) * 14, y + (r() - 0.5) * 14, 14 + r() * 8, 14 + r() * 8, 22 + i * 5, 6, P.leaf, r() * 3);
-    for (let i = 0; i < 3; i++) k.box(kx(yd.x) + (r() - 0.5) * 2 * yd.hw / Q, ky(yd.y) + (r() - 0.5) * 2 * yd.hh / Q, 11, 11, 1, 11, '#8a6a3a');
+  // lanterns along the avenues, one every 230 units on alternating sides
+  for (const a of city.avenues || []) {
+    const vert = a.hh > a.hw, L = vert ? a.hh : a.hw, off = (vert ? a.hw : a.hh) - 8;
+    for (let t = -L + 120, s = 1; t < L - 60; t += 230, s = -s) { const px = vert ? a.x + s * off : a.x + t, py = vert ? a.y + t : a.y + s * off; if (px < box.x0 - 260 || px > box.x1 + 260 || py < 30 || py > 3340 || !free(px, py, 16) || !clear(px, py, 40)) continue; mark(px, py); lantern(k, kx(px), ky(py), vert ? -s : 0, vert ? 0 : -s); }
+  }
+  for (const yd of city.yards || []) { // back yards: a tree, a well or a cart, crates
+    const x = kx(yd.x) + (r() - 0.5) * yd.hw / Q, y = ky(yd.y) + (r() - 0.5) * yd.hh / Q;
+    k.cyl(x, y, 2.2, 0, 26, '#5a4630'); for (let i = 0; i < 4; i++) k.box(x + (r() - 0.5) * 14, y + (r() - 0.5) * 14, 14 + r() * 8, 14 + r() * 8, 22 + i * 5, 6, P.leaf, r() * 3);
+    const q = r(); if (q < 0.4) well(k, kx(yd.x) + (r() - 0.5) * yd.hw / Q * 1.2, ky(yd.y) + (r() - 0.5) * yd.hh / Q * 1.2, r); else if (q < 0.7) cart(k, kx(yd.x) + (r() - 0.5) * yd.hw / Q, ky(yd.y) + (r() - 0.5) * yd.hh / Q, r() * 3, r);
+    for (let i = 0; i < 3; i++) crate(k, kx(yd.x) + (r() - 0.5) * 2 * yd.hw / Q, ky(yd.y) + (r() - 0.5) * 2 * yd.hh / Q, r);
+  }
+  // the transition: round both ends of the town thin scatter, a few palms, bushes, sandbags and broken crates, thinning out over 220 units
+  for (const side of [-1, 1]) for (let i = 0; i < 90; i++) {
+    const d = r() * 240, x = (side < 0 ? box.x0 : box.x1) + side * (d - 40), y = 60 + r() * 3250; if (r() * 240 < d * 0.9 || !free(x, y, 14) || !clear(x, y, 26)) continue; mark(x, y);
+    const q = r(), X = kx(x), Y = ky(y); if (q < 0.2) palm(k, X, Y, r); else if (q < 0.45) bush(k, X, Y, r); else if (q < 0.6) sandbags(k, X, Y, r() * 3, 3 + Math.floor(r() * 3), r); else if (q < 0.8) crate(k, X, Y, r); else barrel(k, X, Y, r);
   }
   return { cx, cy };
+}
+
+/** Paints the ground of the town into the ground texture of the field (same look as the rest, a little darker and rougher): a soft dark patch,
+ *  dust speckles and pebbles, trodden lanes with wheel ruts, darker yards and a contact shadow under every house. */
+export function paintTown(ctx, city, k) {
+  const { TS, OX, OY, H } = k, r = rng(777);
+  let x0 = 1e9, x1 = -1e9; for (const c of city) { x0 = Math.min(x0, c.x - c.hw); x1 = Math.max(x1, c.x + c.hw); }
+  x0 -= 120; x1 += 120;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.scale(TS, TS); ctx.translate(-OX, -OY);
+  const fade = (x) => { const e = Math.min(x - x0, x1 - x) / 220; return e <= 0 ? 0 : Math.min(1, e * e * (3 - 2 * e)); };
+  for (let i = 0; i < 420; i++) { // soft dark base
+    const x = x0 + r() * (x1 - x0), y = r() * H, f = fade(x); if (r() > f) continue;
+    const R = 70 + r() * 150, g = ctx.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, `rgba(78,54,30,${0.15 * f})`); g.addColorStop(1, 'rgba(78,54,30,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - R, y - R, 2 * R, 2 * R);
+  }
+  for (let i = 0; i < 5200; i++) { // roughness: dust speckles, darker grit and light pebbles
+    const x = x0 + r() * (x1 - x0), y = r() * H, f = fade(x); if (r() > f) continue;
+    const s = 2.5 + r() * 8, q = r();
+    ctx.fillStyle = q < 0.5 ? `rgba(52,36,20,${0.12 + r() * 0.14})` : q < 0.8 ? `rgba(120,92,58,${0.12 + r() * 0.12})` : `rgba(232,208,160,${0.1 + r() * 0.12})`;
+    ctx.beginPath(); ctx.ellipse(x, y, s, s * (0.5 + r() * 0.5), r() * 3, 0, 6.283); ctx.fill();
+  }
+  for (const a of city.avenues || []) { // trodden lanes: a little smoother, with two wheel ruts
+    const vert = a.hh > a.hw;
+    ctx.fillStyle = 'rgba(52,36,20,.34)'; ctx.fillRect(a.x - a.hw, a.y - a.hh, 2 * a.hw, 2 * a.hh); // the lanes are the darkest ground of the town
+    ctx.fillStyle = 'rgba(34,22,12,.26)';
+    for (const s of [-1, 1]) { if (vert) ctx.fillRect(a.x + s * 30 - 5, a.y - a.hh, 10, 2 * a.hh); else ctx.fillRect(a.x - a.hw, a.y + s * 30 - 5, 2 * a.hw, 10); }
+  }
+  for (const yd of city.yards || []) { ctx.fillStyle = 'rgba(70,48,26,.20)'; ctx.fillRect(yd.x - yd.hw, yd.y - yd.hh, 2 * yd.hw, 2 * yd.hh); }
+  for (const c of city) { ctx.fillStyle = 'rgba(46,30,16,.26)'; ctx.fillRect(c.x - c.hw - 22, c.y - c.hh - 22, 2 * c.hw + 44, 2 * c.hh + 44); ctx.fillStyle = 'rgba(40,26,14,.28)'; ctx.fillRect(c.x - c.hw - 9, c.y - c.hh - 9, 2 * c.hw + 18, 2 * c.hh + 18); } // the alleys round the walls: trodden dark, darkest at the foot of the wall
+  ctx.restore();
 }
 
 /** Builds the town from the houses of the battle (b.city); returns the root and update(tick) that plays the falls. */
 export function buildCity(city) {
   const P = DESERT, root = new THREE.Group(), items = [], M = mat('vc');
   const mesh = (geo) => { const m = new THREE.Mesh(geo, M); m.castShadow = m.receiveShadow = true; return m; };
-  const gk = makeKit(), { cx, cy } = ground(gk, city, P), gm = mesh(gk.done()); gm.castShadow = false; gm.position.copy(f2w(cx, cy)); root.add(gm);
+  const gk = makeKit(), { cx, cy } = ground(gk, city, P), gm = mesh(gk.done()); gm.position.copy(f2w(cx, cy)); root.add(gm);
   for (const c of city) {
     const k = makeKit(); house(k, c, P);
     const hb = mesh(k.done()); hb.position.copy(f2w(c.x, c.y)); root.add(hb);

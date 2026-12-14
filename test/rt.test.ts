@@ -624,7 +624,7 @@ describe("helicopter salvo", () => {
 
 describe("a bullet only hits its own target", () => {
   it("vanishes when its target is gone, and never flies on into the unit behind", () => {
-    const b = createMatch(8); b.units = [];
+    const b = createMatch(8, { city: false }); b.units = [];
     const base = { cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, hp: 1e6, mh: 1e6 };
     b.units.push({ ...base, id: 1, t: "sol", w: "ak", team: 0, x: 4000, y: 1600 });
     b.units.push({ ...base, id: 2, t: "sol", w: "ak", team: 1, x: 4450, y: 1600, cd: 1e9 });

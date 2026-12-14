@@ -25,6 +25,9 @@
 - Verhaltenstest `node test/city-behaviour.mjs [Partien] [Minuten]`: ganze Bot-Partien, misst Einheiten in Häusern, Stillstand über 20 s, Durchquerungszeit. Ergebnis 3 Partien à 6 Minuten: 0 Einheiten in Häusern, 0 Stillstände über 20 s. Gefundene Fehler und Behebung: Soldaten blieben an Hauskanten hängen, weil die Luftlinie zum Ziel eine Ecke streifte (jetzt folgen sie dann dem Wegefeld); Rückschub aus der Wand höchstens 14 (Wegefeld hält 16 Abstand).
 - Bekannt: an Engstellen stauen sich Soldaten bis etwa 8 s (Abstand 22 zwischen Einheiten), das löst sich von selbst.
 - Kampfpanzer (`kol`) schießt Häuser ab, wenn dahinter ein Gegner steht, den ein Verbündeter sieht (Verbündeter in 1,2-facher eigener Reichweite mit freier Sicht, oder Luftheld). Allein ist der Panzer hinter der Wand blind und fährt weiter (überrollt das Haus). `houseShot`/`spotted` in `sim.js`, `cityFirst` in `city.js`, Test in `city.test.ts`. Schuss ohne Flugbahn: Mündungsfeuer, sofortiger Einschlag an der Hauswand, Schaden wie normaler Panzerschuss.
+- Boden der Stadt (15.12.): wird in die Feldtextur gemalt (`paintTown` in `city3d.js`), gleicher Sand wie das Feld, aber dunkler und rauer (Staubflecken, Kies), Wege am dunkelsten mit Radspuren, Gassen dunkel am Wandfuß, weiche Ränder zum Feld.
+- Hitboxen: runde Körper (`PUSH` 11) statt eckiger Rückschub, Wegefeld 10er-Zellen mit 13 Wandabstand, Wegpunkt per Sichtlinie bis zu 7 Zellen voraus (glatte Wege statt Treppen). Häuser selbst waren schon bis auf 2 Einheiten genau der sichtbare Baukörper.
+- Deko (kleine Dinge in Spielergröße): Laternen an den Alleen und Wänden, Fässer, Kisten, Krüge, Säcke, Marktstände mit Markise, Brunnen, Handkarren, Palmen, Büsche, Sandsäcke; nach beiden Enden der Stadt hin dünner als Übergang. Keine Kollision (rein optisch).
 - Bilder: `docs/packages/stadt-screens/`.
 
 ## Offen

@@ -14,7 +14,7 @@ const W = RT.w, H = RT.h; // real-time field (rt.js)
 import { current, onChange, zoneTint } from './colors.js';
 import { skin, onSkin } from './skin.js';
 import { DESERT, DETAIL, detailize, mkbgDesert, paintGroundDesert, buildDesert, skyTexture } from './desert3d.js';
-import { buildCity } from './city3d.js';
+import { buildCity, paintTown } from './city3d.js';
 import { createStrikeFx } from './strike-fx.js';
 import { GUN_LENGTH } from './model-heli.js';
 import { tyreTracks } from './tyre-tracks.js';
@@ -322,9 +322,9 @@ export function createRenderer(cv) {
     repaint();
   }
   const KD = { outline, loft, HX, HZ, TS, TW, TH, GW, GH, OX, OY, W, H, RT, Q, HL, BACK, zoneTint, current, mkzone };
-  let bgDesert = null, desert = null;
+  let bgDesert = null, desert = null, cityKey = null; // cityKey: the houses whose ground is painted into the texture
   function repaint() { // the ground in the look that is on now
-    if (skin() === 'desert') { bgDesert = bgDesert || mkbgDesert(KD); paintGroundDesert(gctx, bgDesert.canvas, seat, KD); }
+    if (skin() === 'desert') { bgDesert = bgDesert || mkbgDesert(KD); paintGroundDesert(gctx, bgDesert.canvas, seat, KD); if (cityKey) paintTown(gctx, cityKey, KD); }
     else paintGround(gctx, bgInfo.canvas, seat);
     gtex.needsUpdate = true;
   }
@@ -566,12 +566,12 @@ export function createRenderer(cv) {
   };
 
   // the town in the middle: built once per match (and per skin), the falls are played from the tick of the battle
-  let cityG = null, cityKey = null;
+  let cityG = null;
   function syncCity(city, tick) {
     const key = city && city.length ? city : null, sk = 1;
     if (cityG && (cityKey !== key || cityG.sk !== sk)) { ZG.remove(cityG.root); cityG.dispose(); cityG = null; }
     if (!cityG && key) { cityG = buildCity(key); cityG.sk = sk; ZG.add(cityG.root); }
-    cityKey = key;
+    if (cityKey !== key) { cityKey = key; repaint(); } // the ground of the town is part of the ground texture
     if (cityG) cityG.update(tick || 0);
   }
 

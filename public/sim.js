@@ -2,7 +2,7 @@
 // Deterministic: only +, -, *, / and sqrt plus the trig functions below, because
 // Math.sin/cos/atan2/hypot may differ between JavaScript engines.
 
-import { cityBlast, cityBlocked, cityFirst, cityPace, cityPush, cityRoll, cityWay, CITY_PACE } from "./city.js";
+import { cityBlast, cityBlocked, cityFirst, cityPace, cityPush, PUSH, cityRoll, cityWay, CITY_PACE } from "./city.js";
 
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
 export const H = 3376; // front line (twice as wide as before)
@@ -682,7 +682,7 @@ export function stepBattle(b, ev) {
       // town: a line to the target that grazes a wall cannot be walked (the man would be pushed off the corner for ever): follow the paths round the houses instead
       const town = b.city && !UNITS[u.t].air && !UNITS[u.t].armor ? cityWay(b, u) : null;
       let ux = dx / dist, uy = dy / dist;
-      if (town?.inside && cityBlocked(b.city, u.x, u.y, e.x, e.y, 22)) { const wx = town.x - u.x, wy = town.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; }
+      if (town?.inside && cityBlocked(b.city, u.x, u.y, e.x, e.y, PUSH + 3)) { const wx = town.x - u.x, wy = town.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; }
       const speed = u.t === "tec" && b.rt ? u.v : b.rt && dist > d.r + MARCH_GAP ? d.s * (town?.inside ? (u.t === "sol" ? cityPace(b, u) : CITY_PACE) : MARCH) : d.s;
       const h = roll(u, ...steer(b, u, ux * speed, uy * speed, e), dt);
       if (faces) u.a = h;
@@ -692,7 +692,7 @@ export function stepBattle(b, ev) {
   if (b.city) for (const u of b.units) {
     if (u.dead || u.home || UNITS[u.t].air || UNITS[u.t].immobile || UNITS[u.t].bld) continue;
     if (UNITS[u.t].armor && !u.empty) cityRoll(b, u, UNITS[u.t].rad, dt, ev);
-    else cityPush(b.city, u, Math.min(UNITS[u.t].rad + 6, 14)); // never more than the wall clearance of the path field (PAD 16), else a man at a corner is pushed back for ever
+    else cityPush(b.city, u, PUSH); // a round body of 11: smaller than the wall clearance of the path field (PAD 13), else a man at a corner is pushed back for ever
   }
   for (const u of b.units) {
     if (u.home) continue;

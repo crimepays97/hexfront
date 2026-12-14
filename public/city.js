@@ -111,12 +111,19 @@ export function cityFirst(city, ax, ay, bx, by, pad = 0) {
 }
 
 /** Takes a unit out of the walls it was pushed into. */
+export const PUSH = 11; // the body of a man: round, so he slides round a corner instead of catching on a square one
 export function cityPush(city, u, rad) {
   for (const c of city) {
     if (c.dead) continue;
-    const ex = c.hw + rad, ey = c.hh + rad, dx = u.x - c.x, dy = u.y - c.y;
-    if (Math.abs(dx) >= ex || Math.abs(dy) >= ey) continue;
-    if (ex - Math.abs(dx) < ey - Math.abs(dy)) u.x = c.x + (dx < 0 ? -ex : ex);
+    const dx = u.x - c.x, dy = u.y - c.y, ex = c.hw + rad, ey = c.hh + rad;
+    if (Math.abs(dx) >= ex || Math.abs(dy) >= ey) continue; // cheap reject
+    const nx = Math.max(-c.hw, Math.min(c.hw, dx)), ny = Math.max(-c.hh, Math.min(c.hh, dy)); // nearest point of the wall
+    const ox = dx - nx, oy = dy - ny, d2 = ox * ox + oy * oy;
+    if (d2 > 0) { // outside the box: a circle of radius rad round the nearest point
+      if (d2 >= rad * rad) continue;
+      const d = Math.sqrt(d2), k = rad / d;
+      u.x = c.x + nx + ox * k; u.y = c.y + ny + oy * k;
+    } else if (ex - Math.abs(dx) < ey - Math.abs(dy)) u.x = c.x + (dx < 0 ? -ex : ex); // inside: out by the shortest way
     else u.y = c.y + (dy < 0 ? -ey : ey);
   }
 }
@@ -151,7 +158,7 @@ export function cityRoll(b, u, rad, dt, ev) {
 }
 
 // ---- paths: one distance field per direction over the cells of the town, found again whenever a house falls ----
-const CELL = 20, PAD = 16; // cell size; how far a unit keeps from a wall
+const CELL = 10, PAD = 13; // cell size; how far the centre of a man keeps from a wall (his body is 11, see PUSH)
 const navs = new WeakMap();
 
 function field(b, team) {
@@ -211,9 +218,16 @@ export function cityWay(b, u) {
     }
     return [bi, bj];
   };
-  [ci, cj] = step(ci, cj);
-  [ci, cj] = step(ci, cj);
-  return { x: f.X0 + (ci + 0.5) * CELL, y: (cj + 0.5) * CELL, inside: u.x > f.X0 + 80 && u.x < f.X1 - 80 };
+  // follow the way down for up to 7 cells and aim at the farthest point that can be walked straight (so the path is smooth, not a staircase of cells)
+  const way = [[ci, cj]];
+  for (let n = 0; n < 7; n++) { const p = way[way.length - 1], q = step(p[0], p[1]); if (q[0] === p[0] && q[1] === p[1]) break; way.push(q); }
+  let pick = way.length > 1 ? 1 : 0;
+  for (let n = way.length - 1; n > 1; n--) {
+    const px = f.X0 + (way[n][0] + 0.5) * CELL, py = (way[n][1] + 0.5) * CELL;
+    if (!cityBlocked(b.city, u.x, u.y, px, py, PUSH + 1)) { pick = n; break; }
+  }
+  const [wi, wj] = way[pick];
+  return { x: f.X0 + (wi + 0.5) * CELL, y: (wj + 0.5) * CELL, inside: u.x > f.X0 + 80 && u.x < f.X1 - 80 };
 }
 
 /** Pace of a soldier in the town: moves in bursts and holds in between, every man in his own rhythm (bounding from corner to corner). */
