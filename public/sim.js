@@ -90,7 +90,7 @@ function weaponStats(kit) {
 export const REPAIR = 0.7;
 /** When one side holds the field alone, it has this long to destroy the abandoned machines the other side left. */
 export const CLEANUP_SECONDS = 12;
-export const STRIKE = { r: 230, splash: 55, dmg: 200, bombs: 40, from: 4.5, to: 5.3 };
+export const STRIKE = { r: 230, splash: 55, dmg: 200, bombs: 40, from: 3.72, to: 4.52 };
 /** A tank shell kills the soldier it hits; whoever stands close by takes this share of its damage. */
 export const TANK_SPLASH = { r: 55, share: 0.04 };
 /** Below this share of its HP a vehicle catches fire. */
@@ -459,7 +459,7 @@ function fire(b, u, e, dist, ev) {
       for (const o of b.units)
         if (o !== e && o.team !== u.team && !o.dead && !o.home && !UNITS[o.t].air && len(o.x - e.x, o.y - e.y) <= d.burst) damage(b, o, dm, u.id);
     e.lh = { x: u.x, y: u.y };
-    ev.push({ k: "zap", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team });
+    ev.push({ k: "zap", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team, t: u.t });
   }
 }
 

@@ -818,6 +818,14 @@ export function createRenderer(cv) {
         }
         e.fill.scale.setScalar(R * WS); e.fill.material.opacity = 0.3 * a;
         e.ring.scale.setScalar(R * WS); e.ring.material.opacity = a; e.edge.scale.setScalar(R * WS * 1.05); e.edge.material.opacity = 0.5 * a; e.dash.material.opacity = 0.7 * a;
+      } else if (f.mg) { // a short burst of small rounds, one behind the other, from the flying gun down to the target
+        const done = (1 - f.l / f.m) * 1.6, at = (q) => f2w(f.x + (f.x2 - f.x) * q, f.y + (f.y2 - f.y) * q, 95 - 85 * q);
+        for (let i = 0; i < 4; i++) {
+          const q = done - i * 0.2;
+          if (q <= 0 || q > 1) continue;
+          const a = at(Math.max(0, q - 0.035)), c = at(q);
+          beam(glowBeams, a, c, 3.2 * WS * 1.3, rgb('255,170,60')); beam(coreBeams, a, c, 1.5 * WS * 1.3); // looks like the other machine gun rounds
+        }
       } else if (f.x2 !== undefined) {
         const col = f.c !== ME ? rgb('255,120,80') : rgb('120,180,255');
         beam(glowBeams, f2w(f.x, f.y, 10), f2w(f.x2, f.y2, 10), 4 * WS * 1.6, col);

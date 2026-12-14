@@ -9,7 +9,7 @@ import { current, teamShades } from './colors.js';
 const HEIGHT = 480;
 // one strafing run at an even speed: in from beyond the own end of the map, firing down and ahead while still short of the target,
 // over it after OVER seconds, out beyond the other end
-const ARRIVE = 3.5, OVER = 5.7, EDGE = 700, CRUISE = 1800, FLIGHT = 0.22, UP = 5.35; // ARRIVE: the jet flies in; FLIGHT: muzzle to ground
+const ARRIVE = 2.2, OVER = 4.7, EDGE = 700, CRUISE = 1800, FLIGHT = 0.22, UP = 4.35; // ARRIVE: the jet flies in; FLIGHT: muzzle to ground
 const speedOf = (strike) => Math.max(CRUISE, ((strike.dir > 0 ? strike.x : RT.w - strike.x) + EDGE) / (OVER - ARRIVE));
 
 /** Where the jet of a strike is at time t (seconds since the order). */

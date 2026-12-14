@@ -193,11 +193,12 @@ else if(e.k==='mortar'){PT.push({x:e.x,y:e.y,vx:0,vy:0,l:.22,m:.22,s:13,k:1});fo
 else if(e.k==='flame'){sfx('flame',e.x,e.y);S.fl.set(e.id,Object.assign(S.fl.get(e.id)??{seed:e.id*1.7},{x:e.x,y:e.y,x2:e.x2,y2:e.y2,tg:e.tg,l:.25})); // the same jet goes on, so it keeps how far it has reached // one lasting jet per flame trooper, refreshed by every shot
 if(Math.random()<.22)PT.push(flame(e.x2,e.y2))}
 else if(e.k==='muzzle')S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,l:e.big?.1:.06,c:e.team});
+else if(e.k==='zap'&&e.t==='heli')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,mg:1,l:.3,m:.3}); // the helicopter fires a burst of small machine gun rounds, no beam
 else if(e.k==='zap')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,l:.1,c:e.team});
 else if(e.k==='death'){if(u.t==='sol'){CP.push(u.blown?blownCp(mkCp(u),u):mkCp(u));sfx('die',u.x,u.y)}else{WR.push(wreck(u));if(!u.abandoned)sfx('boom',u.x,u.y,u.t==='kol'?1.3:u.t==='dro'?.85:1)}}
 else if(e.k==='burn')sfx('tex',u.x,u.y);
 else if(e.k==='expire')S.up.push({x:u.x,y:u.y,k:u.t,w:u.w,team:u.team,a:u.a??(u.team?Math.PI:0),t0:performance.now()});
-else if(e.k==='jet'){sfx('jet',e.x,e.y);hiss(e.team,e.y)}
+else if(e.k==='jet'){if(e.team===ME)sfx('jet',e.x,e.y);hiss(e.team,e.y)}
 else if(e.k==='javfire'){sfx('jav',e.x,e.y);for(let i=0;i<8;i++)PT.push({x:e.x,y:e.y,vx:(Math.random()-.5)*60,vy:(Math.random()-.5)*60,h:6,vh:10+Math.random()*20,l:1.2,m:1.2,s:9,k:0})}
 else if(e.k==='nade'){sfx('nade',e.x,e.y);SHK=Math.min(14,SHK+2);CR.push({x:e.x,y:e.y,r:7+Math.random()*3});if(CR.length>60)CR.shift();S.fx.push({x:e.x,y:e.y,sp:40,l:.4});S.fx.push({x:e.x,y:e.y,wave:e.r,l:.5,m:.5})}
 else if(e.k==='javhit'){explode(e.x,e.y);sfx('boom',e.x,e.y,2);JSHK=26;CR.push({x:e.x,y:e.y,r:17+Math.random()*4});if(CR.length>60)CR.shift();S.fx.push({x:e.x,y:e.y,sp:130,l:.3});S.fx.push({x:e.x,y:e.y,wave:120,l:.55,m:.55});for(let i=0;i<22;i++){const an=Math.random()*6.283,v=60+Math.random()*170;PT.push({x:e.x,y:e.y,vx:Math.cos(an)*v,vy:Math.sin(an)*v,h:8,vh:40+Math.random()*90,l:.8,m:.8,s:8,k:1})}}
@@ -257,7 +258,7 @@ else if(k==='heli'){nz(o,t,.05,'bandpass',1500,.2,2);tn(o,t,.04,260,110,.08,'squ
 else if(k==='dro'){for(let i=0;i<4;i++){const tt=t+i*.055;nz(o,tt,.04,'bandpass',1700,.16,2);tn(o,tt,.03,300,120,.06,'square')}}
 else if(k==='flak'){for(let i=0;i<3;i++){const tt=t+i*.07;nz(o,tt,.08,'bandpass',900,.22,1.2);tn(o,tt,.07,180,70,.15)}}
 else if(k==='kol'){nz(o,t,.05,'highpass',1500,.3);nz(o,t,.4,'lowpass',700,.55);tn(o,t,.45,95,32,.5)}
-else if(k==='jet'){for(const[type,f0,f1,v]of[['bandpass',500,2600,.5],['lowpass',180,900,.6]]){const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+1.3);fl.frequency.exponentialRampToValueAtTime(f0*.6,t+3.2);const ga=AC.createGain();ga.gain.setValueAtTime(.001,t);ga.gain.exponentialRampToValueAtTime(v,t+1.3);ga.gain.exponentialRampToValueAtTime(.001,t+3.3);s.connect(fl);fl.connect(ga);ga.connect(o);s.start(t);s.stop(t+3.4)}}
+else if(k==='jet'){for(const[d,f,l]of[[0,1250,.07],[.11,1250,.07],[.22,1250,.07],[.34,1900,.28]])tn(o,t+d,l,f,f,.16,'square')} // target acquired: three short beeps and a long higher one
 else if(k==='mor'){nz(o,t,.06,'highpass',1200,.25);nz(o,t,.7,'lowpass',450,.7);tn(o,t,.65,70,24,.65);nz(o,t+.12,.5,'lowpass',250,.3)}
 else if(k==='imp'){nz(o,t,.9,'lowpass',900,.8);tn(o,t,.7,65,20,.7);nz(o,t,.12,'highpass',900,.3);for(let i=0;i<5;i++)nz(o,t+.1+Math.random()*.35,.07,'bandpass',2500,.1,1)}
 else if(k==='tex'){nz(o,t,.08,'highpass',1300,.35);nz(o,t,.55,'lowpass',800,.75);tn(o,t,.45,80,26,.6);for(let i=0;i<3;i++)nz(o,t+.08+Math.random()*.25,.05,'bandpass',2400,.09,1)}
@@ -266,7 +267,7 @@ else if(k==='die'){const f=1+(Math.random()-.5)*.3;nz(o,t,.14,'bandpass',1000,.1
 else if(k==='whi'){const Tt=T||1,ts=t+Tt*ART_FA,d=Math.max(.3,Tt*(1-ART_FA)),te=ts+d;const s=AC.createOscillator();s.type='sine';s.frequency.setValueAtTime(1900,ts);s.frequency.exponentialRampToValueAtTime(650,te);const vb=AC.createOscillator(),vgn=AC.createGain();vb.frequency.value=7;vgn.gain.value=18;vb.connect(vgn);vgn.connect(s.frequency);const ga=AC.createGain();ga.gain.setValueAtTime(.0005,ts);ga.gain.exponentialRampToValueAtTime(.32,te-.02);ga.gain.linearRampToValueAtTime(.0005,te);s.connect(ga);ga.connect(o);const ns=AC.createBufferSource();ns.buffer=NB;ns.loop=true;const nf=AC.createBiquadFilter();nf.type='bandpass';nf.Q.value=3;nf.frequency.setValueAtTime(3200,ts);nf.frequency.exponentialRampToValueAtTime(1100,te);const ng=AC.createGain();ng.gain.setValueAtTime(.0005,ts);ng.gain.exponentialRampToValueAtTime(.16,te-.02);ng.gain.linearRampToValueAtTime(.0005,te);ns.connect(nf);nf.connect(ng);ng.connect(o);s.start(ts);vb.start(ts);ns.start(ts);s.stop(te+.02);vb.stop(te+.02);ns.stop(te+.02)}}
 // the jet hisses across, from the side of the table it comes in on to the one it leaves by. As it passes (over the target after
 // PASS seconds of the hiss) everything drops in pitch like a siren going by, and a sweeping comb filter gives the departure its phasing
-function hiss(team,y){if(MUTE||!AC||!MG)return;const t=AC.currentTime+3.4,PASS=2.3,END=5,side=w=>Math.max(-1,Math.min(1,(R.projC(w,y)[0]-cv.clientWidth/2)/(cv.clientWidth/2||1))),pn=AC.createStereoPanner(),a=side(team?RT.w:0),z=side(team?0:RT.w);
+function hiss(team,y){if(MUTE||!AC||!MG)return;const t=AC.currentTime+2.2,PASS=2.5,END=5,side=w=>Math.max(-1,Math.min(1,(R.projC(w,y)[0]-cv.clientWidth/2)/(cv.clientWidth/2||1))),pn=AC.createStereoPanner(),a=side(team?RT.w:0),z=side(team?0:RT.w);
 pn.pan.setValueAtTime(a,t);pn.pan.linearRampToValueAtTime(z,t+END-.6);pn.connect(MG);
 const bus=AC.createGain(),dl=AC.createDelay(.03),wet=AC.createGain(),fb=AC.createGain();bus.connect(pn);bus.connect(dl);dl.connect(wet);wet.connect(pn);dl.connect(fb);fb.connect(dl);
 dl.delayTime.setValueAtTime(.0008,t);dl.delayTime.setValueAtTime(.0008,t+PASS-.2);dl.delayTime.exponentialRampToValueAtTime(.011,t+END);wet.gain.setValueAtTime(0,t);wet.gain.setValueAtTime(0,t+PASS-.3);wet.gain.linearRampToValueAtTime(.95,t+PASS+.4);fb.gain.value=.55;
