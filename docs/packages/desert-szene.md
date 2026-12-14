@@ -35,3 +35,9 @@ Zweig `feature/desert-kaserne` (lokal, nicht gepusht). Vorstufe: drei Varianten 
 - Hofgebaeude: Wuestenpalette; Bohrturm (Huette, Fass, Fackel, Blinklicht), Chipfabrik (Saegedach, Luefter, Schornsteine mit Dampf), Forschungszentrum (Radar dreht, Kuppel, Tank), Satellitenstation (Blinklichter, Mast).
 - Umgebung: Mesas, Buesche, tote Baeume, Fass/Kisten/Reifen/Sandsack/Wracks am Zaun, Staub.
 - Belegt: Screenshots im Spiel, vitest 217/217.
+
+## Stand 14.12.2026 (spaet): Korrektur nach Bens Sicht
+- Felsen am Horizont: keine gestapelten Quader mehr, sondern verwitterte Formationen (Gesteinsschichten, Taille, Felsbrocken, Nadel) in `crag()` in `desert3d.js`.
+- Steine, Buesche, tote Baeume und Zaun-Requisiten im Massstab zu den Einheiten verkleinert (etwa Faktor 2 bis 4).
+- Keine Hubschrauber mehr auf den Landeplaetzen (Pad bleibt leer, ein Dach-Landeplatz im Padhaus).
+- Kaserne: 14 verschiedene Abschnitte (Rundturm, Zeltreihe, Sandsteinhaus, Fahrzeughof, Hangar, Kommando, Tor, Langbau, Kuechenzelt, Munitionslager, Lazarett, Funkposten, Padhaus, Eckturm), je mit eigener Vor-/Rueckversetzung und Bodenfarbe; neue Kit-Formen `prism`/`pyr` fuer Zeltdaecher.

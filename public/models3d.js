@@ -17,6 +17,13 @@ export const WS = 0.01; // three.js units per field unit
 const S = Q * WS; // model parts are scaled by Q, like bx() did
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL = new THREE.CylinderGeometry(1, 1, 1, 14);
+// roof prism (ridge along the width axis) and pyramid: a box whose top face is pulled together, so it still merges with the other parts
+const PRISM = new THREE.BoxGeometry(1, 1, 1), PYR = new THREE.BoxGeometry(1, 1, 1);
+for (const [g, both] of [[PRISM, false], [PYR, true]]) {
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { p.setX(i, 0); if (both) p.setZ(i, 0); }
+  g.computeVertexNormals();
+}
 
 // field (x, y, height) -> three.js position; the field centre is the scene origin
 export const f2w = (x, y, z = 0) => new THREE.Vector3((x - W / 2) * WS, z * WS, (y - H / 2) * WS);
@@ -46,7 +53,7 @@ const _tc = new THREE.Color(), _hsl = {};
 function warm(col) {
   if (col === 'vc' || typeof col !== 'string') return col;
   _tc.set(col); _tc.getHSL(_hsl);
-  if (_hsl.s > 0.32) return col;
+  if (_hsl.s > 0.32 || (_hsl.s > 0.08 && (_hsl.h < 0.4 || _hsl.h > 0.8))) return col; // only the cold grey-blues turn warm; olive, khaki and the saturated team colours stay
   _tc.setHSL(0.095, 0.3 + _hsl.s * 0.3, Math.min(0.92, _hsl.l * 0.97));
   return '#' + _tc.getHexString();
 }
@@ -82,6 +89,8 @@ function kit(parent, ghost, dyn, force) {
       if (dyn) m.userData.dyn = true;
       return m;
     },
+    prism(lx, ly, L, Wd, z, h, col, da = 0) { const m = put(PRISM, lx, ly, z, L, Wd, h, col); m.position.y = (z + h / 2) * S; m.rotation.y = -da; return m; },
+    pyr(lx, ly, L, Wd, z, h, col, da = 0) { const m = put(PYR, lx, ly, z, L, Wd, h, col); m.position.y = (z + h / 2) * S; m.rotation.y = -da; return m; },
     cyl(lx, ly, r, z, h, col) {
       const m = put(CYL, lx, ly, z, r, r, h, col);
       m.scale.set(r * S, h * S, r * S);
