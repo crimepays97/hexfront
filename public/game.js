@@ -18,7 +18,7 @@ import{cardPrice}from'./rt-cards.js';
 import{createSession}from'./rt-session.js';
 import{botDue,botPeriod,botPlan}from'./rt-bot.js';
 import{hotbar,hotbarClick}from'./hotbar.js';
-import{fortbar,fortbarClick}from'./fortbar.js';
+import{fortbar,fortbarClick,tacbar}from'./fortbar.js';
 import{update as tabUpdate}from'./tablet.js';
 import{FLAT_BELOW}from'./console.js';
 import{showBanner}from'./banner.js';
@@ -29,11 +29,11 @@ de:{title:'Hexfront',helpBtn:'Hilfe',
 help:'Klick auf eine Karte unten: Einheit bestellen (Preis sofort abgebucht), Rechtsklick nimmt eine zurück. Alle 20 Sekunden erscheinen die bestellten Einheiten an der Kaserne und laufen von selbst los. Befestigungen: Karte anklicken, dann irgendwo zwischen dem eigenen Ende und der vordersten eigenen Bodeneinheit bauen (höchstens 5, je Art 2). Luftschlag: Karte anklicken, dann das Ziel. Wer mit einer Bodeneinheit das Gelände des Gegners betritt, gewinnt. Nach 20 Minuten entscheidet: mehr Einheiten auf der Gegnerhälfte. Wer die Mitte hält, bekommt 10 % mehr Einkommen. Fahr- und Flugzeuge verbrauchen Öl: Bohrturm im Baumenü rechts bauen, per Klick ausbauen oder Öl verkaufen. Arbeiter im Hof erhöhen das Einkommen (jeder ist 10 % teurer). Der Pfeil am eigenen Ende legt fest, wo die nächste Welle herauskommt (ziehen).',
 
 touch:'Kamera: ziehen = verschieben, Rechtsklick ziehen oder zwei Finger = drehen, Mausrad = zoomen, W A S D / Q E.',
-money:'Nicht genug Geld.',workers:'Höchstens 50 Arbeiter.',built:'Schon gebaut.',oil:'Nicht genug Öl.',dry:'Öl leer: Fahrzeuge stehen, Helikopter stürzen ab!',forts:'Höchstens 5 Befestigungen.',kind:'Höchstens 2 Befestigungen je Art.',half:'Nur zwischen eigenem Ende und vorderster eigener Bodeneinheit.',bad:'Das geht nicht.',over:'Das Spiel ist vorbei.',spect:'Du schaust nur zu.',disc:'Verbindung verloren …',copied:'Link kopiert.',searching:'Suche Gegner …',inv:'Link zum Einladen',bWon:'Sieg!',bLost:'Niederlage',bStart:'Los!'},
+money:'Nicht genug Geld.',paused:'Pausiert: Befehle gehen erst nach der Pause.',pause:'Pause',resume:'Weiter (P)',pauseBot:'Läuft weiter, sobald du willst.',workers:'Höchstens 50 Arbeiter.',built:'Schon gebaut.',oil:'Nicht genug Öl.',dry:'Öl leer: Fahrzeuge stehen, Helikopter stürzen ab!',forts:'Höchstens 5 Befestigungen.',kind:'Höchstens 2 Befestigungen je Art.',half:'Nur zwischen eigenem Ende und vorderster eigener Bodeneinheit.',bad:'Das geht nicht.',over:'Das Spiel ist vorbei.',spect:'Du schaust nur zu.',disc:'Verbindung verloren …',copied:'Link kopiert.',searching:'Suche Gegner …',inv:'Link zum Einladen',bWon:'Sieg!',bLost:'Niederlage',bStart:'Los!'},
 en:{title:'Hexfront',helpBtn:'Help',
 help:'Click a card at the bottom to order a unit (the price is charged at once), right click takes one back. Every 20 seconds the ordered units appear at the barracks and start walking on their own. Fortifications (on the battlefield): click a card, then build anywhere between your end and your foremost ground unit (at most 5, 2 of a kind). Air strike: click the card, then the target. Whoever steps onto the enemy ground with a ground unit wins. After 20 minutes, more units on the enemy half decide. Whoever holds the middle earns 10 % more income. Vehicles and aircraft burn oil: build the oil tower in the menu on the right, click it to upgrade or sell oil. Workers in the yard raise your income (each one costs 10 % more). The arrow on your end line sets where the next wave comes out (drag it).',
 touch:'Camera: drag = move, right drag or two fingers = turn, wheel = zoom, W A S D / Q E.',
-money:'Not enough money.',workers:'At most 50 workers.',built:'Already built.',oil:'Not enough oil.',dry:'Out of oil: vehicles stop, helicopters crash!',forts:'At most 5 emplacements.',kind:'At most 2 emplacements of a kind.',half:'Only between your end and your foremost ground unit.',bad:'That is not possible.',over:'The game is over.',spect:'You are only watching.',disc:'Connection lost …',copied:'Link copied.',searching:'Looking for an opponent …',inv:'Link to invite',bWon:'Victory!',bLost:'Defeat',bStart:'Go!'}};
+money:'Not enough money.',paused:'Paused: orders go after the pause.',pause:'Pause',resume:'Resume (P)',pauseBot:'Goes on whenever you like.',workers:'At most 50 workers.',built:'Already built.',oil:'Not enough oil.',dry:'Out of oil: vehicles stop, helicopters crash!',forts:'At most 5 emplacements.',kind:'At most 2 emplacements of a kind.',half:'Only between your end and your foremost ground unit.',bad:'That is not possible.',over:'The game is over.',spect:'You are only watching.',disc:'Connection lost …',copied:'Link copied.',searching:'Looking for an opponent …',inv:'Link to invite',bWon:'Victory!',bLost:'Defeat',bStart:'Go!'}};
 const $=id=>document.getElementById(id);
 const on=(id,ev,fn)=>{const e=$(id);if(e)e[ev]=fn};
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -81,7 +81,7 @@ function send(m){if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}
 
 function resetField(){WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fx=[];S.sh=[];S.bu=[];S.na=[];S.mi=[];S.up=[]}
 function onState(st){const prev=S.ph;SESS.setState(st);S.ph=SESS.ph==='play'?'bat':SESS.ph;
-if(S.ph==='bat'&&prev!=='bat'){resetField();PEND=[];PLACING=null;YW=null;SPAWN=null;AD=false;SENT_OVER=false;BOTP=-1;showBanner({kind:'fight',title:tr('bStart'),sub:'',ms:1400});SHK=0;JSHK=0}
+if(S.ph==='bat'&&prev!=='bat'){resetField();PEND=[];PLACING=null;YW=null;SPAWN=null;AD=false;SENT_OVER=false;BOTP=-1;CDW=SESS.countdown()!==null;if(!CDW)showBanner({kind:'fight',title:tr('bStart'),sub:'',ms:1400});SHK=0;JSHK=0}
 if(S.ph==='over'&&prev!=='over'&&prev!=='lobby'&&SEAT!==null){const won=SESS.winner===ME;showBanner({kind:won?'win':'loss',title:tr(won?'bWon':'bLost'),sub:'',ms:3000});if(won)fanfare()}
 ui()}
 const unpend=a=>{const k=PEND.findIndex(p=>p.type===a.type&&p.key===a.key&&p.d===a.d);if(k>=0)PEND.splice(k,1)};
@@ -93,7 +93,7 @@ const live=()=>S.ph==='bat'&&SEAT!==null&&!!B();
 function view(){const b=B();if(!b)return{p:null,q:{},money:0};const p=rtPreview(b,ME,PEND);return{p,q:p.queue[ME],money:p.money[ME]}}
 const fortsOf=p=>p?p.units.filter(u=>u.team===ME&&!u.dead&&U[u.t].bld).length:0,forts=()=>fortsOf(view().p);
 // every click goes through here: the rules check it against that view, a refusal is said out loud instead of failing silently
-function order(a){if(!live())return false;
+function order(a){if(!live())return false;if(SESS.pausedAt){msg('paused');return false}
 if(!WS||WS.readyState!==1){msg('disc');return false}
 const err=rtApply(view().p,ME,a);if(err){if(err!=='bad')msg(err);return false}
 PEND.push(a);send({type:'action',action:a});renderBars();return true}
@@ -104,7 +104,7 @@ if(!botDue(b)||botPeriod(b)===BOTP)return;BOTP=botPeriod(b);for(const a of botPl
 
 // ---------- bars (unit bar, emplacement bar) ----------
 const mkBar=id=>{let e=$(id);if(!e){e=document.createElement('div');e.id=id;($('hud')||document.body).appendChild(e)}return e};
-const BARS=mkBar('bars'),HB=mkBar('hotbar'),FB=mkBar('fortbar'),YB=mkBar('yardbar');BARS.append(HB,FB,YB); // one group at the bottom centre: unit bar, emplacement bar right next to it
+const BARS=mkBar('bars'),HB=mkBar('hotbar'),FB=mkBar('fortbar'),TB=mkBar('tacbar'),YB=mkBar('yardbar');BARS.append(HB,FB,TB,YB); // one group at the bottom centre: unit bar, emplacement bar right next to it
 const hctx=()=>{const v=view(),b=B();return{lang:LANG,money:v.money,queue:v.q,live:live(),tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs}};
 const fctx=()=>{const v=view(),b=v.p;return{lang:LANG,money:v.money,live:live(),forts:fortsOf(b),kinds:b?b.units.reduce((k,u)=>{if(u.team===ME&&!u.dead&&U[u.t].bld)k[u.t]=(k[u.t]||0)+1;return k},{}):{},maxForts:RT.maxForts,placing:PLACING,oil:b?b.oil[ME]:0,oilLv:b?b.oilLv[ME]:0,chip:!!b&&b.chip[ME],lab:!!b&&b.lab[ME],sat:!!b&&b.sat[ME],workers:b?b.workers[ME]:0,demand:b?oilDemand(b,ME):0}};
 // window of a built building (upgrade, sell oil)
@@ -115,7 +115,7 @@ const h=yardWindow(c,YW);if(YP.dataset.h!==h){morph(YP,h);YP.dataset.h=h}}
 const TIP=document.createElement('div');TIP.id='cardtip';TIP.hidden=true;($('hud')||document.body).appendChild(TIP);let TIPK=null;const CM=createCardModel();
 function tipShow(el){const bk=el.dataset.build,key=bk||el.dataset.card,h=bk?buildTip(bk,LANG,fctx()):cardTip(key,LANG);if(!h)return tipHide();if(TIPK!==h){TIP.innerHTML=h;TIPK=h;if(!bk&&CM.show(key))TIP.prepend(CM.canvas);else CM.hide()}TIP.hidden=false;const r=el.getBoundingClientRect(),w=TIP.offsetWidth,hh=TIP.offsetHeight;TIP.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';TIP.style.top=Math.max(8,r.top-hh-10)+'px'}
 function tipHide(){TIP.hidden=true;TIPK=null;CM.hide()}
-for(const bar of[HB,FB,YB]){bar.addEventListener('mouseover',e=>{const c=e.target.closest('[data-card],[data-build]');c?tipShow(c):tipHide()});bar.addEventListener('mouseleave',tipHide)}
+for(const bar of[HB,FB,TB,YB]){bar.addEventListener('mouseover',e=>{const c=e.target.closest('[data-card],[data-build]');c?tipShow(c):tipHide()});bar.addEventListener('mouseleave',tipHide)}
 const DC=document.createElement('div');DC.id='wq7';DC.hidden=true;DC.innerHTML='<button type="button" class="c-x" aria-label="×">×</button><div class="c-out"></div><input type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="">';($('hud')||document.body).appendChild(DC);
 const DCO=DC.querySelector('.c-out'),DCI=DC.querySelector('input');
 function dcSay(t,err){const d=document.createElement('div');if(err)d.className='c-err';d.textContent=t;DCO.appendChild(d);DCO.scrollTop=DCO.scrollHeight}
@@ -126,8 +126,8 @@ addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='c'||e.ctrlKey||e.metaKe
 const poor=()=>{if(live())msg('money')};
 YP.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=yardWindowClick(fctx(),el.dataset.act);if(!a)return;au();if(a.type==='close')YW=null;else order(a);renderYard()});
 function yardCard(key){const c=fctx(),a=yardClick(c,key);if(!a){if(live())msg(key==='worker'&&c.workers>=RT.maxWorkers?'workers':'money');return}au();PLACING=null;if(a.type==='open')YW=YW===key?null:key;else order(a);renderBars()}
-function renderBars(){renderYard();cv.style.cursor=PLACING?'crosshair':'';const show=S.ph==='bat'&&SEAT!==null;HB.hidden=FB.hidden=YB.hidden=!show;if(!show){HB.innerHTML=FB.innerHTML=YB.innerHTML='';HB.dataset.h=FB.dataset.h=YB.dataset.h='';return}
-const a=hotbar(hctx()),c=fortbar(fctx());if(HB.dataset.h!==a){morph(HB,a);HB.dataset.h=a}if(FB.dataset.h!==c){morph(FB,c);FB.dataset.h=c}const y=yardbar(fctx());if(YB.dataset.h!==y){morph(YB,y);YB.dataset.h=y}}
+function renderBars(){renderYard();cv.style.cursor=PLACING?'crosshair':'';const show=S.ph==='bat'&&SEAT!==null;HB.hidden=FB.hidden=TB.hidden=YB.hidden=!show;if(!show){HB.innerHTML=FB.innerHTML=TB.innerHTML=YB.innerHTML='';HB.dataset.h=FB.dataset.h=TB.dataset.h=YB.dataset.h='';return}
+const a=hotbar(hctx()),c=fortbar(fctx());if(HB.dataset.h!==a){morph(HB,a);HB.dataset.h=a}if(FB.dataset.h!==c){morph(FB,c);FB.dataset.h=c}const tb=tacbar(fctx());if(TB.dataset.h!==tb){morph(TB,tb);TB.dataset.h=tb}const y=yardbar(fctx());if(YB.dataset.h!==y){morph(YB,y);YB.dataset.h=y}}
 // Updates the bars in place (attributes, text, added or removed nodes) instead of replacing them: a card under the mouse keeps its hover and its click.
 function morphNode(o,n){if(o.nodeType!==n.nodeType||o.nodeName!==n.nodeName)return o.replaceWith(n.cloneNode(true));
 if(o.nodeType===3){if(o.data!==n.data)o.data=n.data;return}
@@ -142,6 +142,8 @@ el.className='refund';el.textContent='+'+refund(key).toLocaleString(LANG==='de'?
 YB.addEventListener('click',e=>{const c=e.target.closest('[data-build]');if(c)yardCard(c.dataset.build)});
 FB.addEventListener('click',e=>{const c=fctx(),a=fortbarClick(c,e.target);if(!a){if(live()&&e.target.closest('[data-card]'))msg(c.forts>=RT.maxForts?'forts':c.kinds[e.target.closest('[data-card]').dataset.card]>=RT.maxPerFort?'kind':'money');return}au();PLACING=PLACING===a.key?null:a.key;renderBars()});
 FB.addEventListener('contextmenu',e=>{e.preventDefault();PLACING=null;renderBars()});
+TB.addEventListener('click',e=>{const a=fortbarClick(fctx(),e.target);if(!a){if(live()&&e.target.closest('[data-card]'))msg('money');return}au();PLACING=PLACING===a.key?null:a.key;renderBars()});
+TB.addEventListener('contextmenu',e=>{e.preventDefault();PLACING=null;renderBars()});
 
 // ---------- tablet and console ----------
 function screenId(){if(GATE)return'gate';if(SEAT===null&&SESS.ph==='lobby')return'lobby';if(SEAT===null)return'spect';return{lobby:'lobby',play:'play',over:'over'}[SESS.ph]||'lobby'}
@@ -156,7 +158,7 @@ const wreck=u=>({x:u.x,y:u.y,fire:u.burn!==undefined,t:B()?.tick??0});
 const flame=(x,y)=>{const smoke=Math.random()<.25;return{x:x+(Math.random()-.5)*22,y:y+(Math.random()-.5)*16,vx:(Math.random()-.5)*12,vy:-6-Math.random()*10,h:smoke?30:16,vh:smoke?26:55,l:smoke?1.6:.6,m:smoke?1.6:.6,s:smoke?10:15,k:smoke?0:1,burn:!smoke}};
 // Turns the simulation's events into sound, particles and wrecks.
 function effect(e){const u=e.u;
-if(e.k==='fire'&&u.w==='jav');else if(e.k==='fire')sfx(u.w?.startsWith('pzf')?'stg':u.w?.startsWith('gl')?'gl':u.w?.startsWith('uzi')?'uzi':u.t==='pak'?'kol':u.t==='mg'?'sol':u.t==='mini'?'dro':u.w?.startsWith('snp')?'snp':u.t,u.x,u.y);
+if(e.k==='fire'&&u.w==='jav');else if(e.k==='fire')sfx(u.w?.startsWith('pzf')?'stg':u.w?.startsWith('gl')?'gl':u.w?.startsWith('uzi')?'uzi':u.t==='pak'?'kol':u.t==='mg'||u.t==='mgx'?'sol':u.t==='mini'?'dro':u.w?.startsWith('snp')?'snp':u.t,u.x,u.y);
 else if(e.k==='mortar'){PT.push({x:e.x,y:e.y,vx:0,vy:0,l:.22,m:.22,s:13,k:1});for(let i=0;i<10;i++)PT.push({x:e.x,y:e.y,vx:Math.cos(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,vy:Math.sin(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,l:1.4,m:1.4,s:7,k:0});SHK=Math.min(14,SHK+2);sfx('whi',e.x1,e.y1,e.T)}
 else if(e.k==='flame'){sfx('flame',e.x,e.y);const dx=e.x2-e.x,dy=e.y2-e.y;for(let i=0;i<4;i++){const l=.22+Math.random()*.14;PT.push({x:e.x+dx*.12,y:e.y+dy*.12,vx:(dx*.85+(Math.random()-.5)*50)/l,vy:(dy*.85+(Math.random()-.5)*50)/l,h:11,vh:6+Math.random()*18,l,m:l,s:9+Math.random()*9,k:1,burn:1})}
 if(Math.random()<.12)PT.push({x:e.x2,y:e.y2,vx:(Math.random()-.5)*14,vy:-8,h:16,vh:28,l:1,m:1,s:10,k:0})}
@@ -277,7 +279,7 @@ function bars(L){const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixel
 if(ov.width!==Math.round(w*d)||ov.height!==Math.round(h*d)){ov.width=Math.round(w*d);ov.height=Math.round(h*d)}
 ox.setTransform(d,0,0,d,0,0);ox.clearRect(0,0,w,h);if(S.ph!=='bat')return;
 const z=.42*R.cam.zs*R.unitScale;
-for(const u of L){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?100:64),f=Math.max(0,u.hp/u.mh);const col=u.team===ME?barColor(COL.own,true):barColor(COL.enemy,false),dark=isDark(col); // a black team colour gets its bar on white
+for(const u of L){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?115:76),f=Math.max(0,u.hp/u.mh);const col=u.team===ME?barColor(COL.own,true):barColor(COL.enemy,false),dark=isDark(col); // a black team colour gets its bar on white
 if(dark){ox.fillStyle='#fff';ox.fillRect(p[0]-9*z-1,p[1]-1,18*z+2,2.2*z+2)}else{ox.fillStyle='#111';ox.fillRect(p[0]-9*z,p[1],18*z,2.2*z)}ox.fillStyle=col;ox.fillRect(p[0]-9*z,p[1],18*z*f,2.2*z)}}
 
 // ---------- where the next wave comes out: an arrow on the own end line, dragged with the mouse ----------
@@ -301,7 +303,7 @@ function yardAt(e){const b=B();if(!b||!live())return null;for(const key of['oil'
 // ---------- input ----------
 let pd=null;
 cv.addEventListener('mousedown',e=>{if(e.button===0&&arrowHit(e)){AD=true;return}if(e.button===0||e.button===1)pd={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,mv:e.button===1}});
-cv.onmousemove=e=>{[S.mx,S.my]=pos(e);cv.style.cursor=AD||arrowHit(e)?'ns-resize':yardAt(e)?'pointer':''};
+cv.onmousemove=e=>{[S.mx,S.my]=pos(e);const p=R.pick(e.clientX,e.clientY);cv.style.cursor=AD||arrowHit(e)?'ns-resize':yardAt(e)||(live()&&!PLACING&&p&&spawnZone(p[0],p[1]))?'pointer':PLACING?'crosshair':''};
 addEventListener('mousemove',e=>{if(AD)arrowDrag(e)});addEventListener('mouseup',()=>{if(AD)arrowDrop()});
 cv.onmouseleave=()=>{S.mx=S.my=-1};
 cv.oncontextmenu=e=>{e.preventDefault();if(!omv&&!TP.size){PLACING=null;ui()}};
@@ -312,8 +314,24 @@ unitStats({name:cardName(u.w||u.t,LANG),dmg:s.dmg,kills:s.kills,left:u.born===un
 const selRing=()=>{const b=B(),u=SEL!=null&&b?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home):null;if(!u){SEL=null;return null}const r=u.w&&WEAPONS[u.w]?WEAPONS[u.w].r:UNITS[u.t].r;return{x:u.x,y:u.y,r}};
 const selSight=()=>{const q=selRing();return q?{x:q.x,y:q.y,r:q.r*SIGHT}:null};
 function pickUnit(x,y){const b=B();let best=null,bd=1e9;if(b)for(const u of b.units){if(u.dead||u.home)continue;const d=Math.hypot(u.x-x,u.y-y);if(d<Math.max(40,UNITS[u.t].rad*2.5)&&d<bd){bd=d;best=u}}return best}
-function tap(e){const key=!PLACING&&yardAt(e);if(key){YW=key;renderYard();return}if(!PLACING&&live()){const[px,py]=pos(e);if(px>=0){const u=pickUnit(px,py);SEL=u&&u.id!==SEL?u.id:null}return}if(!PLACING||!live())return;const[x,y]=pos(e);if(x<0)return;placeFort(x,y)}
+// a click into the own end strip (the entrance of the barracks) puts the spawn arrow there
+const spawnZone=(x,y)=>y>=0&&y<=RT.h&&(ME===0?x>=-140&&x<=RT.zone:x>=RT.w-RT.zone&&x<=RT.w+140);
+function tap(e){const key=!PLACING&&yardAt(e);if(key){YW=key;renderYard();return}if(!PLACING&&live()){const p=R.pick(e.clientX,e.clientY);if(!p)return;const u=pickUnit(p[0],p[1]);if(u){SEL=u.id!==SEL?u.id:null;return}SEL=null;
+if(spawnZone(p[0],p[1])){SPAWN=Math.round(clampSpawnY(p[1]));if(SPAWN===view().p.spawnY[ME]||!order({type:'spawn',y:SPAWN}))SPAWN=null}return}if(!PLACING||!live())return;const[x,y]=pos(e);if(x<0)return;placeFort(x,y)}
 cv.addEventListener('click',e=>{if(performance.now()<NOCLICK)return;tap(e)});
+// P halts the match (against a human at most 30 s at a time, the server ends it then); P again or the button goes on
+addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.key.toLowerCase()!=='p')return;if(S.ph!=='bat'||SEAT===null||SESS.countdown()!==null)return;e.preventDefault();send({type:SESS.pausedAt?'resume':'pause'})});
+const PB=document.createElement('div');PB.id='pausebox';PB.hidden=true;PB.innerHTML='<b class="pb-t"></b><span class="pb-s"></span><button type="button" class="pb-go"></button>';document.body.append(PB);
+PB.querySelector('.pb-go').onclick=()=>send({type:'resume'});let PSENT=0;
+function pauseUi(){const l=S.ph==='bat'?SESS.pauseLeft():null;PB.hidden=l===null;if(l===null){PSENT=0;return}
+const s=l===Infinity?tr('pauseBot'):'0:'+String(Math.ceil(l)).padStart(2,'0'),set=(c,t)=>{const el=PB.querySelector(c);if(el.textContent!==t)el.textContent=t};set('.pb-t',tr('pause'));set('.pb-s',s);set('.pb-go',tr('resume'));PB.classList.toggle('timed',l!==Infinity);
+if(l===0&&!PSENT&&SEAT!==null){PSENT=1;send({type:'resume'})}} // backup in case the server's alarm is late
+// the three seconds before the start: big numbers with a beep each, a higher one at the start
+const CDE=document.createElement('div');CDE.id='countdown';CDE.hidden=true;document.body.append(CDE);let CDV=null,CDW=false;
+function beep(go){if(MUTE||!AC||!MG)return;const t=AC.currentTime+.01;if(go){tn(MG,t,.55,880,880,.22,'triangle');tn(MG,t,.55,1320,1320,.18,'triangle');nz(MG,t,.25,'highpass',3000,.05)}else{tn(MG,t,.18,660,660,.26,'triangle');nz(MG,t,.04,'highpass',2500,.06)}}
+function countdownUi(){const c=S.ph==='bat'?SESS.countdown():null,v=c===null?null:Math.ceil(c);if(v===CDV)return;CDV=v;
+if(v!==null&&v>0){CDE.textContent=String(v);CDE.hidden=false;CDE.classList.remove('pop');void CDE.offsetWidth;CDE.classList.add('pop');beep(false)}
+else{CDE.hidden=true;if(CDW){CDW=false;beep(true);showBanner({kind:'fight',title:tr('bStart'),sub:'',ms:1400})}}}
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='Escape'){PLACING=null;YW=null;SEL=null;for(const m of['langMenu','optMenu']){const el=$(m);if(el)el.hidden=true}ui()}});
 on('helpBtn','onclick',()=>{$('help').hidden=!$('help').hidden});
 on('langBtn','onclick',e=>{e.stopPropagation();const o=$('optMenu');if(o)o.hidden=true;$('langMenu').hidden=!$('langMenu').hidden});
@@ -336,7 +354,7 @@ window.hexfront={order,placeFort,get session(){return SESS},get state(){return S
 let LT=performance.now(),LUI=0;
 (function loop(){const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;
 try{frameStep(dt);const b=B(),L=b?b.units.filter(u=>!u.dead&&!u.home):[];
-R.frame({S,ME,workers:b?b.workers:[0,0],air:strikes(b),L,CR,WR,CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:target()?null:selSight(),ghost:ghost()});bars(L);drawArrow();unitWindow();
+R.frame({S,ME,workers:b?b.workers:[0,0],air:strikes(b),L,CR,WR,CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:target()?null:selSight(),ghost:ghost()});bars(L);drawArrow();unitWindow();countdownUi();pauseUi();
 R.setBuildings(b?b.oilLv:[0,0],b?[b.chip,b.lab,b.sat]:undefined);
 if(now-LUI>250){LUI=now;botTurn();ui()}}catch(err){console.error(err)}
 SHK=SHK>.2?SHK*.86:0;JSHK=JSHK>.2?JSHK*.9:0;requestAnimationFrame(loop)})();

@@ -33,7 +33,7 @@ function loft(pts, levels, jitter = 0, seed = 7) { // open band around the outli
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 export const ASCEND_MS = 1600; // a unit whose time is up is pulled into the sky as a hologram
-const USC = 2; // scale of the unit bodies against the field (1 = real size; the field itself grew 1.5x in the rules, W and H in sim.js)
+const USC = 2.4; // scale of the unit bodies against the field (1 = real size; the field itself grew 1.5x in the rules, W and H in sim.js)
 const ZMIN = 0.5, ZMAX = 4, FOV = 28, TILT = 0.5; // zoom range (distance factor of the orbit camera), field of view, elevation of the flat (narrow window) view
 // Fixed room: the emitter and the camera never depend on the field. Only the hologram follows W / H and is scaled to fit the footprint.
 const FX = 8.85, FZ = 6.23; // half sizes of the hologram footprint (world units)
@@ -341,6 +341,21 @@ export function createRenderer(cv) {
     return m;
   };
   const ringInfo = mkRing(0xffffff), ringSight = mkRing(0xffffff, 0.4), ringGhost = mkRing(0xfff0b4);
+  // inside the range of the selected unit the table glows orange: a warm gradient laid over the field (like an overlay layer),
+  // a little stronger towards the edge, with soft bands drifting slowly outwards (a slow shimmer, no flicker)
+  const rangeGlow = new THREE.Mesh(new THREE.CircleGeometry(1, 96), new THREE.ShaderMaterial({
+    uniforms: { uT: { value: 0 } }, transparent: true, depthWrite: false,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float uT; varying vec2 vP;
+      void main(){
+        float d = length(vP);
+        float band = 0.5 + 0.5 * sin(d * 10.0 - uT * 1.1);
+        float s = (0.19 + 0.22 * d * d + 0.08 * band) * smoothstep(1.0, 0.975, d) * (0.92 + 0.08 * sin(uT * 2.0));
+        gl_FragColor = vec4(vec3(1.0, 0.68, 0.18) * s * 1.4, s); // premultiplied: the table darkens a little and takes on warm light
+      }`,
+  }));
+  rangeGlow.rotation.x = -Math.PI / 2; rangeGlow.visible = false; rangeGlow.renderOrder = 4; dyn.add(rangeGlow);
   const setRing = (m, x, y, r) => {
     let g = ringCache.get(r);
     if (!g) { const pts = []; for (let i = 0; i < 72; i++) { const a = (i * Math.PI) / 36; pts.push(new THREE.Vector3(Math.cos(a) * r * WS, 0, Math.sin(a) * r * WS)); } g = new THREE.BufferGeometry().setFromPoints(pts); const l = new THREE.Line(g); l.computeLineDistances(); g.setAttribute('lineDistance', l.geometry.getAttribute('lineDistance')); ringCache.set(r, g); }
@@ -772,6 +787,8 @@ export function createRenderer(cv) {
         setRing(ringGhost, ghost.x, ghost.y, statsOf(ghost.t, ghost.w).r);
       } else { if (ghostE) ghostE.group.visible = false; ringGhost.visible = false; }
       if (ring) setRing(ringInfo, ring.x, ring.y, ring.r); else ringInfo.visible = false;
+      rangeGlow.visible = !!(ring && ring2); // only for a selected unit (ring2 = its sight), not for the strike target
+      if (rangeGlow.visible) { rangeGlow.position.copy(f2w(ring.x, ring.y, 1.5)); rangeGlow.scale.setScalar(ring.r * WS); rangeGlow.material.uniforms.uT.value = now / 1000; }
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
       syncDecals(CR, WR); syncCorpses(CP, ME, now);
       glowBeams.count = coreBeams.count = 0;

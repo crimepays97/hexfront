@@ -94,6 +94,23 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; if (i !== 0) box(Math.cos(an) * r, Math.sin(an) * r, 5, 7, 0, 6, i % 2 ? '#a39373' : '#958668', an); }
     box(0, 0, 3, 3, 0, 8, G); box(3, 0, 8, 3.5, 8, 3, M); box(12, 0, 12, 1.5, 9, 1.5, M); box(1, 5, 4, 4, 7, 3, G);
     box(-6, -5, 4, 5, 0, 6, D); box(-6, 5, 4, 5, 0, 6, D);
+  } else if (k === 'mgx') { // fortified nest: concrete pad, a double ring of sandbags, a heavy gun, crates, and a camouflage net on posts over the back
+    const SB = ['#a39373', '#958668', '#ab9b7a'], NET = ['#4f5a3a', '#5f6b45', '#6d6a4a', '#46512f', '#58603c'];
+    box(0, 0, 2 * r + 16, 2 * r + 16, 0, 2, '#8d8a7c');
+    for (let i = 0; i < 18; i++) { const an = (i * Math.PI) / 9; if (i === 9) continue; box(Math.cos(an) * r, Math.sin(an) * r, 6, 8, 2, 6, SB[i % 3], an); box(Math.cos(an + 0.17) * r, Math.sin(an + 0.17) * r, 6, 8, 8, 5, SB[(i + 1) % 3], an + 0.17); }
+    for (let i = 0; i < 10; i++) { const an = (i * Math.PI) / 5 + 0.3; box(Math.cos(an) * (r + 7), Math.sin(an) * (r + 7), 5, 7, 2, 4, SB[(i + 2) % 3], an); } // outer low ring
+    box(0, 0, 4, 4, 2, 10, G); box(4, 0, 10, 4.5, 11, 4, M); box(15, 0, 16, 2, 12.5, 2, M); box(23.5, 0, 2, 3, 12, 3, M); box(2, -2.5, 6, 2.5, 15, 2, '#3a3a36'); // gun on a post, with a shield plate
+    box(6, 0, 2, 12, 9, 8, D);
+    box(-9, -8, 6, 6, 2, 6, D); box(-9, 8, 6, 6, 2, 6, D); box(-13, 0, 5, 9, 2, 5, '#4d5b40'); // ammo crates
+    // the net: posts at the back, patches sagging between them, frayed strips hanging at the edges
+    for (const [px, py, h] of [[-r - 2, -r - 2, 24], [-r - 2, r + 2, 24], [r * 0.4, -r - 2, 27], [r * 0.4, r + 2, 27]]) box(px, py, 1.6, 1.6, 2, h, '#5a4a3c');
+    const x0 = -r - 6, x1 = r * 0.4 + 6, y0 = -r - 6, y1 = r + 6, nx = 5, ny = 6;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+      const cx = x0 + ((i + 0.5) * (x1 - x0)) / nx, cy = y0 + ((j + 0.5) * (y1 - y0)) / ny;
+      const sag = 3 * Math.sin((Math.PI * (i + 0.5)) / nx) * Math.sin((Math.PI * (j + 0.5)) / ny); // lowest in the middle
+      box(cx, cy, (x1 - x0) / nx + 1.5, (y1 - y0) / ny + 1.5, 24 + (2 * (i + 0.5)) / nx - sag, 0.9, NET[(i * 3 + j * 2) % 5], ((i + j) % 3 - 1) * 0.08);
+    }
+    for (let j = 0; j < 8; j++) { const y = y0 + 2 + (j * (y1 - y0 - 4)) / 7; box(x1 + 0.5, y, 0.6, 2.6, 15 + (j % 3) * 2, 9 - (j % 3) * 2, NET[j % 5]); box(x0 - 0.5, y, 0.6, 2.6, 13 + (j % 2) * 3, 11 - (j % 2) * 3, NET[(j + 2) % 5]); }
   } else if (k === 'pak') { // sandbag half ring, two rocket tubes on a mount with a shield
     for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; if (i > 3 && i < 9) continue; box(Math.cos(an) * r, Math.sin(an) * r, 5, 7, 0, 6, i % 2 ? '#a39373' : '#958668', an); }
     box(0, 0, 4, 4, 0, 7, G); box(2, 0, 3, r * 1.7, 5, 7, D);
@@ -153,7 +170,7 @@ export function poseUnit(m, u, t) {
     d.bg.position.set(-rc * d.ec * S, -rc * d.es * S, 0);
   }
   const mv = m.mv || 0, dist = m.dist || 0, gp = m.group, sc = gp.scale.x, mk = Math.min(1, mv / 8);
-  if (d.legs) poseSoldier(d, mv, dist, u.rc || 0, t, m.s1 || 0, m.s2 || 0); // walking soldier
+  if (d.legs) poseSoldier(d, mv, dist, u.rc || 0, t, m.s1 || 0, m.s2 || 0, !!u.tg || (u.rc || 0) > 0.05); // walking soldier, aiming while he has a target
   if (d.wheels) for (const w of d.wheels) w.rotation.z = -dist / 5; // wheels roll with the ground
   // Vehicles move calmly and physically: the body dips when it brakes and rises when it speeds up (acc), leans out of a turn (yr), and
   // rolls over the ground very slightly. Rotations are SET every frame (never added up).

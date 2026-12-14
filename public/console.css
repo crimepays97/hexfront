@@ -88,3 +88,27 @@
 #scorebox .me{color:var(--tx-own,#5aa9ff)}
 #scorebox .foe{color:var(--tx-foe,#ff6f66)}
 @media (max-width:900px){#scorebox{left:8px;transform:none;width:200px}}
+/* ---- monochrome table style (14.12.2026): glass panel with hairline and corner brackets, no LEDs, no glow rings ---- */
+#console:not(.flat){background:linear-gradient(hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%),hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%)) 0 0/16px 1.5px no-repeat,linear-gradient(hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%),hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%)) 0 0/1.5px 16px no-repeat,linear-gradient(hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%),hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%)) 100% 0/16px 1.5px no-repeat,linear-gradient(hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%),hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%)) 100% 0/1.5px 16px no-repeat,linear-gradient(hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%),hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%)) 0 100%/16px 1.5px no-repeat,linear-gradient(hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%),hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%)) 0 100%/1.5px 16px no-repeat,linear-gradient(hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%),hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%)) 100% 100%/16px 1.5px no-repeat,linear-gradient(hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%),hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%)) 100% 100%/1.5px 16px no-repeat,rgba(5,14,21,.8);
+  border:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 55% / 0.35);border-radius:0;box-shadow:0 14px 30px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:14px 16px 16px;gap:12px}
+#console.flat{background:rgba(5,14,21,.85);border:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 55% / 0.35);border-radius:0;box-shadow:0 8px 18px rgba(0,0,0,.5)}
+#console #cStat{background:none;border:0;border-bottom:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 55% / 0.25);padding:0 2px 10px;color:hsl(calc(188 + var(--ui-dh,0)) calc(60% * var(--ui-sat,1)) 78%)}
+#console .pl .dot{width:8px;height:8px;background:none;border:1.5px solid hsl(calc(190 + var(--ui-dh,0)) calc(40% * var(--ui-sat,1)) 55%);box-shadow:none}
+#console .pl .dot.on{background:hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%);border-color:hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%);box-shadow:none}
+#console .pl .dot.off{background:none;border-color:hsl(calc(190 + var(--ui-dh,0)) calc(30% * var(--ui-sat,1)) 45%)}
+#console .bonus,#console #incBonus{background:none;border:1px solid hsl(calc(190 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 60% / 0.55);color:hsl(calc(188 + var(--ui-dh,0)) calc(90% * var(--ui-sat,1)) 85%);border-radius:0}
+#console #tickT,#console #tick[data-mode="countdown"] #tickT,#console #tick[data-mode="idle"] #tickT{color:hsl(calc(188 + var(--ui-dh,0)) calc(90% * var(--ui-sat,1)) 88%);font-weight:400}
+#console #cMoney{margin-top:0}
+#console:not(.flat) .cl{position:static;display:block;margin:0 0 2px 2px;padding:0;background:none;font-size:12px;line-height:14px;letter-spacing:.22em;color:hsl(calc(190 + var(--ui-dh,0)) calc(55% * var(--ui-sat,1)) 62%)}
+#console:not(.flat) #incBonus{top:-2px;background:none}
+#console:not(.flat) #cSub{margin-top:4px}
+#console:not(.flat) #cSub .cs{width:58%}
+#oilbox,#scorebox{background:rgba(5,14,21,.8);border:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 55% / 0.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+/* the tick lives under the score now (14.12.2026): the console shows no ticker while playing */
+#tick[data-mode="tick"],#tick[data-mode="countdown"]{display:none}
+#console:not(.flat) #cStat{padding-bottom:4px}
+#scTick{position:relative;height:14px;margin:6px -2px 0;border:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 55% / 0.45);background:hsl(calc(195 + var(--ui-dh,0)) calc(60% * var(--ui-sat,1)) 12% / 0.6);overflow:hidden}
+#scTick[hidden]{display:none}
+#scTickFill{position:absolute;inset:0;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,hsl(calc(191 + var(--ui-dh,0)) calc(80% * var(--ui-sat,1)) 40% / 0.55),hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 70% / 0.85));will-change:transform}
+#scTickT{position:relative;display:block;font-size:11px;line-height:14px;letter-spacing:.08em;color:hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 94%);text-shadow:0 0 3px rgba(0,0,0,.8)}
+@media (prefers-reduced-motion:reduce){#scTickFill{transition:none !important}}

@@ -14,12 +14,12 @@ Zwei Leute entwickeln hier gemeinsam: Bene (Repo-Besitzer) und Ben (Mitarbeiter)
 
 Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfphase; das Spiel läuft für beide Spieler in Echtzeit.
 
-- **Ticker:** alle 20 s ein Tick. Die Karten der unteren Leiste (`hotbar.js`: Sturmgewehr, Gangster, Stinger, Granatwerfer, Javelin, Flammsoldat, Scharfschütze, Kampfpanzer, Hubschrauber, Flugabwehr, Schnellfeuerpanzer) bestellt man per Klick als **Dauerbestellung** (+1, Preis einmal sofort abgebucht, Rechtsklick −1 mit Rückerstattung). Bei jedem Tick erscheinen die bestellten Einheiten erneut an der Kaserne (am eigenen Ende, an der Stelle des Spawn-Pfeils), der Zähler bleibt stehen, das Spawnen kostet nichts. Der Tick-Countdown steht nur in der Konsole, nicht in der Leiste (die Leiste darf sich nicht sekündlich neu zeichnen, sonst gehen Klicks verloren). Preis einer Karte = Einheit (+ Besatzung zu je 10.000), siehe `rt-cards.js`.
+- **Ticker:** alle 20 s ein Tick. Die Karten der unteren Leiste (`hotbar.js`: Läufer, Sturmgewehr, Gangster, Stinger, Granatwerfer, Javelin, Flammsoldat, Scharfschütze, Kampfpanzer, Hubschrauber, Flugabwehr, MiG-Panzer) bestellt man per Klick als **Dauerbestellung** (+1, Preis einmal sofort abgebucht, Rechtsklick −1 mit Rückerstattung). Bei jedem Tick erscheinen die bestellten Einheiten erneut an der Kaserne (am eigenen Ende, an der Stelle des Spawn-Pfeils), der Zähler bleibt stehen, das Spawnen kostet nichts. Der Tick steht als stufenlos durchlaufende Leiste mit Sekunden unter der Punkteanzeige (`#scTick`, `console.js`), nicht in der Kartenleiste (die darf sich nicht sekündlich neu zeichnen, sonst gehen Klicks verloren). Preis einer Karte = Einheit (+ Besatzung zu je 10.000), siehe `rt-cards.js`.
 - **Befestigungen** (Artillerie, MG-Nest, PaK) stehen **auf dem Schlachtfeld**: zweites Menü rechts (`fortbar.js`), Karte anklicken, dann auf die eigene Hälfte klicken; höchstens 5, sofort gesetzt. **Gebäude** sind etwas anderes (stehen in den Hinterhöfen der Basis, Menü „Gebäude“) und werden nie in diesem Menü stehen.
 - **Feld:** 8640 × 3376 (`RT.w` × `RT.h`). Einheiten laufen von selbst zum Gegner und kämpfen unterwegs.
-- **Start:** jede Seite hat ein MG-Nest bei `RT.nestX` (2880 vom eigenen Ende), mittig. Es zählt als normales Nest (höchstens 2 je Art).
+- **Start:** jede Seite hat ein **befestigtes MG-Nest** (`mgx`) bei `RT.nestX` (2880 vom eigenen Ende), mittig: 50 % mehr HP und 100 mehr Reichweite als ein MG-Nest, Tarnnetz-Überhang. Nicht kaufbar, nicht platzierbar.
 - **Abbestellen** gibt nur den halben Preis zurück (`refund` in `rt.js`).
-- Artillerie hat eine Mindestreichweite von 500 (`min` in `sim.js`). Sturmgewehr: Reichweite 420, ein Schuss alle 0,5 s. Gangster Reichweite 300, Flammsoldat 250, MG-Nest 600 HP.
+- Artillerie hat eine Mindestreichweite von 500 (`min` in `sim.js`). Sturmgewehr: Reichweite 500, ein Schuss alle 0,5 s. Gangster Reichweite 300, Flammsoldat 400, MG-Nest 600 HP und Reichweite 650 (befestigtes MG-Nest 900 HP, 750).
 - Javelin: Sturzflug mit `JAV.speed` 1200, beim Einschlag Druckwelle und stärkeres Wackeln als bei allen anderen Waffen (`JSHK` in `game.js`).
 - **Geld:** Start 250.000, danach stetig 1.500/s, +10 % für den, der die Mitte hält (mehr eigene Einheiten auf der Gegnerhälfte als umgekehrt).
 - **Sieg:** die erste **Bodeneinheit** im Zielstreifen des Gegners (`RT.zone`) gewinnt sofort. Lufteinheiten dürfen nicht hinein: sie patrouillieren davor, bis ein Gegner in Reichweite ist. Nach 20 Minuten (`RT.timeLimit`) entscheidet: mehr Einheiten auf der Gegnerhälfte, dann mehr lebende Einheiten. Grund: Mit Dauerbestellung (einmal bezahlt) stehen sich gleich starke Seiten sonst endlos gegenüber (gemessen: 12 von 12 Bot-Spielen ohne Sieger nach 15 Minuten).
@@ -27,16 +27,16 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Flammsoldat (seit 13.12.2026, `WEAPONS.flame`)
 
-- Karte 120.000, 150 HP, Reichweite 250. Alle 0,1 s 6 Schaden aufs Ziel und 50 % davon auf gegnerische Bodeneinheiten im Umkreis 60. Trifft keine Lufteinheiten.
+- Karte 50.000, 160 HP, Reichweite 400. Alle 0,1 s 6 Schaden aufs Ziel und 50 % davon auf gegnerische Bodeneinheiten im Umkreis 60. Trifft keine Lufteinheiten.
 
 ## Scharfschütze (seit 13.12.2026, `WEAPONS.snp`)
 
-- Karte 120.000, 80 HP, Reichweite 480, ein Schuss (150 Schaden) alle 5,5 s. Trifft keine Lufteinheiten. Tarnkappe und langes Gewehr mit Zielfernrohr.
+- Karte 120.000, 80 HP, Tempo 50, Reichweite 480, ein Schuss (150 Schaden) alle 5,5 s. Trifft keine Lufteinheiten. Tarnkappe und langes Gewehr mit Zielfernrohr.
 
 ## Infanterie-Spezialwaffen (seit 13.12.2026, `WEAPONS`)
 
-- Sturmgewehr: 30.000, Reichweite 420, Tempo 65. Stinger (`pzf`): nur Luftziele, alle 5 s. Granatwerfer (`gl`): nur Boden, Reichweite 600, Flächenschaden, 130.000. Javelin (`jav`): nur Fahrzeuge und Stellungen, Reichweite 900, alle 20 s eine Rakete, 1500 Schaden (ein Treffer zerstört jedes Ziel, das sie anvisieren kann), 200.000.
-- Reichweiten: Artillerie 1250 (alle 5,33 s), Hubschrauber 650, Flugabwehr 700, Schnellfeuerpanzer 750 (15 Schaden alle 0,2 s).
+- Sturmgewehr: 30.000, Reichweite 500, Tempo 65. Stinger (`pzf`): nur Luftziele, Reichweite 800, 200 Schaden, alle 5 s. Granatwerfer (`gl`): nur Boden, Reichweite 600, Flächenschaden, 130.000. Javelin (`jav`): nur Fahrzeuge und Stellungen, Reichweite 900, alle 10 s eine Rakete, 1250 Schaden, 300.000.
+- Reichweiten: Artillerie 1250 (alle 5,33 s), Hubschrauber 650, Flugabwehr 700, MiG-Panzer 750 (15 Schaden alle 0,2 s).
 
 - Gangster (`uzi`): 15.000, 60 HP, 4 Schaden alle 0,2 s, Reichweite 300, Tempo 105, nur Boden.
 
@@ -57,10 +57,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 ## Bauzone, Luftschlag, kein Limit (seit 13.12.2026)
 
 - Befestigungen: vom eigenen Ende bis zur vordersten eigenen Bodeneinheit (`fortZone`); ohne Einheit kein Bau. Höchstens 5, davon 2 je Art.
-- Luftschlag: Karte im Befestigungsmenü (zählt nicht zu den 5), 1.500.000, Ziel frei wählbar, 12 Bomben, trifft nur Gegner (`STRIKE` in `sim.js`).
+- Luftschlag: Karte im Taktik-Menü (zählt nicht zu den 5 Befestigungen), 1.500.000, Ziel frei wählbar, 12 Bomben, trifft nur Gegner (`STRIKE` in `sim.js`).
 - Kein Einheitenlimit mehr. Schrot ist aus der Leiste entfernt (die Waffe bleibt in `sim.js` für alte Tests).
 - Tote Einheiten, Wracks und deren Feuer werden 30 s nach dem Tod entfernt (`RT.corpseTicks`).
-- Scharfschütze Reichweite 960; MG-Nest und Schnellfeuerpanzer ein Schuss alle 0,2 s.
+- Scharfschütze Reichweite 1000; MG-Nest und MiG-Panzer ein Schuss alle 0,2 s.
 
 ## Abstand (seit 13.12.2026)
 
@@ -68,10 +68,24 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Öl, Hof und Spawn-Pfeil (seit 13.12.2026, Zahlen in `public/rt.js`)
 
-- **Ressourcen:** Geld, Öl (Start 200), Mikrochips (Anzeige, noch ohne Funktion). Kampfpanzer 1, Hubschrauber 1,5, Flugabwehr und Schnellfeuerpanzer 0,6 Öl/s (`fuel` in `sim.js`), ab dem Erscheinen bis zur Zerstörung.
+- **Ressourcen:** Geld, Öl (Start 200), Mikrochips (Anzeige, noch ohne Funktion). Kampfpanzer 1, Hubschrauber 1,5, Flugabwehr und MiG-Panzer 0,6 Öl/s (`fuel` in `sim.js`), ab dem Erscheinen bis zur Zerstörung.
 - **Ohne Öl** (Lager leer und Verbrauch über Förderung) stehen Fahrzeuge, kämpfen aber weiter; Hubschrauber stürzen ab.
 - **Hof** hinter der Kaserne, feste Bauplätze: Ölbohrturm 120.000 (4 Öl/s), Ausbauten 80.000 / 120.000 / 160.000 (7 / 11 / 16 Öl/s), Chipfabrik 150.000. Öl verkaufen: 40 je Einheit. Bedienung in `yard.js`.
 - **Spawn-Pfeil:** am eigenen Ende ziehen; Aktion `spawn {y}`, die Kaserne ist so breit wie das Feld.
+
+## Patch 14.12.2026
+
+- **Umlaufen:** Bodeneinheiten biegen vor Befestigungen, Gebäuden und leeren Fahrzeugen seitlich ab (`steer` in `sim.js`), am Feldrand immer zur Mitte hin. `test/rt.test.ts` „patch 14.12.“ prüft das.
+- **Läufer** (`WEAPONS.run`, Karte 20.000): 50 HP, 10 % schneller als der Gangster, greift niemanden an und läuft nur zur gegnerischen Basis; weicht auch Einheiten aus.
+- Einheitenmodelle 20 % größer (`USC` 2,4 in `render3d.js`).
+- **Startcountdown** 3-2-1 mit Ton (`#countdown`, `game.js`).
+- **Pause mit P:** gegen den Bot unbegrenzt, im Mehrspieler höchstens 30 s am Stück (`PAUSE_MS` in `game-room.ts`, danach geht es von selbst weiter). Die Pause verschiebt `startAt`; Befehle sind in der Pause gesperrt.
+- **Spawn per Klick:** ein Klick in den eigenen Zielstreifen setzt den Spawn-Pfeil dorthin.
+- **Reichweitenschimmer:** Bei einer ausgewählten Einheit leuchtet die Fläche ihrer Kampfreichweite warm orange und schimmert langsam (`rangeGlow` in `render3d.js`).
+- Geldanzeige ohne LED-Ziffern, schlichter Glas-Rahmen mit Eckwinkeln (`cleanFace` in `console.js`, Ende von `console.css`).
+- Schnellfeuerpanzer heißt jetzt **MiG-Panzer** (`mini`).
+- **Taktik-Menü** (`tacbar` in `fortbar.js`, `#tacbar`): der Luftschlag steht nicht mehr bei den Befestigungen. Öl verkaufen: 10.000 je 100 (`RT.oilPrice` 100).
+- **Gangster:** kein Helm, Tuch vor Mund und Nase, Sonnenbrille, Jacke; lässiger, breitbeiniger Gang; feuert die Uzi einhändig mit ausgestrecktem Arm aus der Hüfte, die Waffe gekippt. Sturmgewehr, Scharfschütze, Granatwerfer tragen die Waffe gesenkt und legen erst an, wenn sie ein Ziel haben (`u.tg`, `poseSoldier` in `model-soldier.js`).
 
 ## Arbeiter und Gebäude-Menü (seit 13.12.2026)
 
@@ -79,7 +93,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Gebäude und Arbeiter haben ihr **eigenes Menü** „Gebäude“ (`#yardbar`, `yard.js`), getrennt von den Befestigungen.
 - **Arbeiter:** einmalig 20.000, jeder weitere 10 % teurer, +500/s je Arbeiter, höchstens 50 (`RT.worker*`). Sie stehen sichtbar im Hof.
-- Tick: Rädchen mit Sekunden in der Konsole. Öl und Chips: eigene Anzeige oben rechts (`#oilbox`).
+- Tick: Leiste unter der Punkteanzeige. Öl und Chips: eigene Anzeige oben rechts (`#oilbox`).
 
 ## Aufbau in vier Sätzen
 
@@ -99,7 +113,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Sprachen: nur Deutsch und Englisch. Kein Chinesisch, keine Sprachen auf Vorrat.
 - Preis auf einer Karte kommt aus `rt-cards.js` (`cardPrice`); `test/hotbar.test.ts` prüft die Preise.
-- Jede Information steht genau einmal (Geld, Einnahmen/s, Tick nur in der Konsole; Restzeit, Einheitenzahl und Punktestand nur oben in der Mitte, `#scorebox`; Kartenpreise nur auf den Karten).
+- Jede Information steht genau einmal (Geld und Einnahmen/s nur in der Konsole; Tick nur unter der Punkteanzeige; Restzeit, Einheitenzahl und Punktestand nur oben in der Mitte, `#scorebox`; Kartenpreise nur auf den Karten).
 - Farben (seit 13.12.2026, `public/colors.js`, Zahnrad-Menü): UI-, Eigen- und Gegnerfarbe sind wählbar. Neue Cyan-Farben im CSS nie als Hex schreiben, sondern als `hsl(calc(<Farbton> + var(--ui-dh,0)) calc(<Sättigung>% * var(--ui-sat,1)) <Helligkeit>%)`, Zeichnungen auf Canvas mit `ui('#hex')`; Team-Farben nie fest `#2f78ff`/`#ff3b3b`, sondern aus `current.own`/`current.enemy`.
 
 ## Tests

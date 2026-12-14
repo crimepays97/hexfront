@@ -171,7 +171,7 @@ export function buildTank({ g, mat, S, sh }) {
   return { tg, bg, ec: 1, es: 0 };
 }
 
-/** The rapid-fire tank, modelled on the French AMX-10 RC: wheeled hull (three big wheels a side), sloped nose, low turret with a long gun. */
+/** The MiG tank (card 'mini', formerly rapid-fire tank), modelled on the French AMX-10 RC: wheeled hull (three big wheels a side), sloped nose, low turret with a long gun. */
 export function buildAmx({ g, mat, S, sh }) {
   const pal = [sh.C, sh.T, sh.D];
   const wheels = [];

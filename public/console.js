@@ -4,7 +4,7 @@
 // Zustands-, Sprach-, Groessen- oder Schriftaenderung. Texte und Zahlen kommen aus console-view.js (rein, ohne DOM).
 // Dieses Modul setzt auch das Layout: Eck-Layout ab 780 px Fensterbreite, sonst flat (am unteren Rand, ueber dem Tablet).
 import * as INS from './instruments3d.js';
-import { uiKey, onChange } from './colors.js';
+import { uiKey, onChange, ui } from './colors.js';
 import { txt, playerRows, resourceModel, scoreModel, incomeModel, moneyValue, tickModel } from './console-view.js';
 
 export const FLAT_BELOW = 780; // window width below which tablet and console lie flat at the bottom edge (tablet never smaller than 440 px wide)
@@ -17,6 +17,15 @@ const sig = new WeakMap();
 function fallbackMoney(g, w, h, value) {
   g.fillStyle = '#021019'; g.fillRect(0, 0, w, h); g.fillStyle = '#3dff5e'; g.font = `${h * 0.5}px monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(value === null ? 'aus' : '$ ' + Math.floor(value), w / 2, h / 2);
+}
+/** The money and income figures in the monochrome table style: plain light digits on the glass, a small $ in front, a hairline below. */
+function cleanFace(g, w, h, value, lang, income) {
+  const hi = ui('#e8fbff'), dim = ui('#6cc8de'), base = h * 0.8, font = (px) => `${px}px ShareTechMono, 'Courier New', monospace`;
+  g.textBaseline = 'alphabetic';
+  g.font = font(h * 0.34); g.fillStyle = dim; g.textAlign = 'left'; g.fillText(income ? '+$' : '$', 14, base);
+  const n = value === null ? '—' : Math.floor(value).toLocaleString(lang === 'en' ? 'en-US' : 'de-DE');
+  g.font = font(h * 0.82); g.fillStyle = hi; g.textAlign = 'right'; g.fillText(n, w - 12, base);
+  g.globalAlpha = 0.5; g.fillStyle = ui('#2cc4e6'); g.fillRect(14, h - 5, w - 26, 2); g.globalAlpha = 1;
 }
 export const hasFaces = () => typeof INS.drawMoneyFace === 'function';
 
@@ -36,7 +45,7 @@ function drawMoney(value) {
   if (!cv.offsetWidth) return;
   const s = [value, lang, cv.offsetWidth, scale, window.devicePixelRatio, hasFaces(), uiKey()].join('|');
   if (sig.get(cv) === s) return; sig.set(cv, s);
-  paint(cv, MONEY_W, MONEY_H, (g, w, h) => (hasFaces() ? INS.drawMoneyFace : fallbackMoney)(g, w, h, value, lang));
+  paint(cv, MONEY_W, MONEY_H, (g, w, h) => cleanFace(g, w, h, value, lang, false));
 }
 const GREEN = { on: '#3dff5e', off: 'rgba(61,255,94,0.07)' };
 /** The small green face under the money: income per second (half the size of the money face). null = dark (spectator). */
@@ -45,7 +54,7 @@ function drawIncome(value) {
   if (!cv || !cv.offsetWidth) return;
   const s = [value, lang, cv.offsetWidth, scale, window.devicePixelRatio, hasFaces(), uiKey()].join('|');
   if (sig.get(cv) === s) return; sig.set(cv, s);
-  paint(cv, MONEY_W, MONEY_H, (g, w, h) => hasFaces() && INS.drawMoneyFace(g, w, h, value, lang, GREEN));
+  paint(cv, MONEY_W, MONEY_H, (g, w, h) => cleanFace(g, w, h, value, lang, true));
 }
 function redraw() {
   if (!last) return;
@@ -74,7 +83,8 @@ export function mount() {
     '<div id="cMoney"><span class="cl" id="lMoney"></span><canvas id="moneyCv" role="img"></canvas><div id="cSub"><div class="cs"><span class="cl" id="lInc"></span><span id="incBonus" hidden></span><canvas id="incCv" role="img"></canvas></div></div></div>';
   // time left and the balance of power sit at the top centre
   const score = document.createElement('div'); score.id = 'scorebox'; score.hidden = true;
-  score.innerHTML = '<div id="scTime" role="timer"></div><div class="sc-row"><b class="me" id="scMe"></b><div id="scBar" role="img"><i id="scFill"></i></div><b class="foe" id="scFoe"></b></div><div class="sc-half"><span id="scHalfL"></span> <b class="me" id="scOnMe"></b> : <b class="foe" id="scOnFoe"></b></div>';
+  score.innerHTML = '<div id="scTime" role="timer"></div><div class="sc-row"><b class="me" id="scMe"></b><div id="scBar" role="img"><i id="scFill"></i></div><b class="foe" id="scFoe"></b></div><div class="sc-half"><span id="scHalfL"></span> <b class="me" id="scOnMe"></b> : <b class="foe" id="scOnFoe"></b></div>' +
+    '<div id="scTick" role="timer" hidden><i id="scTickFill"></i><span id="scTickT"></span></div>'; // the 20 s ticker: a bar running through without steps
   (document.getElementById('hud') || document.body).append(score);
   // oil (and microchips) have their own box at the top right
   const oil = document.createElement('div'); oil.id = 'oilbox'; oil.hidden = true;
@@ -90,7 +100,7 @@ export function mount() {
 }
 
 const setText = (id, text) => { const el = document.getElementById(id); if (el && el.textContent !== text) el.textContent = text; };
-let lastFrac = 0;
+let lastFrac = 0, lastTickFrac = 0;
 
 /** Player rows: one <div class="pl me|foe"> per seat with online dot, name and the +10 % sign. Rebuilt only when the content changes. */
 function players(rt) {
@@ -141,6 +151,15 @@ export function update(rt) {
   wheel.style.transition = tk.frac < lastFrac - 0.4 ? 'none' : ''; // snap back to empty after a tick instead of turning backwards
   lastFrac = tk.frac;
   wheel.style.setProperty('--p', (tk.frac * 100).toFixed(1));
+  // under the score: the bar fills steadily until the next wave (ui() runs every 250 ms, a linear 250 ms transition makes it stepless)
+  const st = document.getElementById('scTick'), sf = document.getElementById('scTickFill');
+  st.hidden = tk.mode !== 'tick';
+  if (!st.hidden) {
+    sf.style.transition = tk.frac < lastTickFrac - 0.4 ? 'none' : 'transform .25s linear';
+    sf.style.transform = 'scaleX(' + Math.min(1, tk.frac + 0.25 / (rt.tickSecs || 20)).toFixed(4) + ')'; // aim at where it will be when the transition ends
+    setText('scTickT', tk.secs + ' s'); st.title = tk.text;
+  }
+  lastTickFrac = tk.frac;
   setText('lMoney', t.money); setText('lInc', inc.label);
   const b = document.getElementById('incBonus'); b.hidden = !inc.bonus; setText('incBonus', t.bonus); b.title = t.bonusTip;
   const sa = (id, label, v) => { const e = document.getElementById(id); const a = label + ' ' + v; if (e && e.getAttribute('aria-label') !== a) e.setAttribute('aria-label', a); };

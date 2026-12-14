@@ -10,7 +10,7 @@ const match = (on: boolean, seed: number) => {
   const b = createRt(seed);
   b.money = [50_000_000, 50_000_000];
   const orders: [string, number][] = [["ak", 14], ["uzi", 8], ["pzf", 4], ["gl", 4], ["jav", 3], ["flame", 4], ["snp", 3], ["kol", 3], ["dro", 3], ["flak", 2], ["mini", 2]];
-  for (const team of [0, 1]) {
+  for (const team of [0, 1] as const) {
     rtApply(b, team, { type: "build", key: "oil" });
     for (const [key, n] of orders) for (let i = 0; i < n; i++) rtApply(b, team, { type: "queue", key, d: 1 });
   }

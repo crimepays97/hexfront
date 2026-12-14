@@ -138,7 +138,7 @@ describe("rules", () => {
   });
 
   it("gives upgraded weapons their effect", () => {
-    expect([statsOf("sol", "ak+scope").r, statsOf("sol", "ak+rapid").cd, ]).toEqual([525, 0.5 * 0.75]);
+    expect([statsOf("sol", "ak+scope").r, statsOf("sol", "ak+rapid").cd, ]).toEqual([625, 0.5 * 0.75]);
   });
 
   it("sells a machine only to a player with the men for it, who board at once", () => {
@@ -453,7 +453,7 @@ describe("sim", () => {
   });
 
   it("has the new helicopter and anti-air values", () => {
-    expect([UNITS.dro.c, UNITS.dro.hp, UNITS.flak.r, UNITS.mg.c, UNITS.mg.r]).toEqual([600_000, 350, 700, 200_000, 570]);
+    expect([UNITS.dro.c, UNITS.dro.hp, UNITS.flak.r, UNITS.mg.c, UNITS.mg.r]).toEqual([600_000, 350, 700, 200_000, 650]);
   });
 
   it("makes shotgun carriers fast and fragile", () => {

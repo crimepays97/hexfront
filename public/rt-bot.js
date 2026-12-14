@@ -6,7 +6,7 @@ import { cardPrice } from "./rt-cards.js";
 
 /** Ticks before the spawn tick from which the bot orders. */
 export const BOT_LEAD_TICKS = 4 * 60;
-const WEIGHTS = [["ak", 4], ["uzi", 3], ["pzf", 1], ["gl", 3], ["jav", 1], ["flame", 2], ["snp", 2], ["kol", 2], ["mini", 1], ["flak", 1], ["dro", 1]];
+const WEIGHTS = [["run", 1], ["ak", 4], ["uzi", 3], ["pzf", 1], ["gl", 3], ["jav", 1], ["flame", 2], ["snp", 2], ["kol", 2], ["mini", 1], ["flak", 1], ["dro", 1]];
 
 /** True from BOT_LEAD_TICKS before the spawn tick on; order once per botPeriod. */
 export const botDue = (b) => b.tick % RT.ticks >= RT.ticks - BOT_LEAD_TICKS;

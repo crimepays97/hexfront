@@ -14,7 +14,7 @@ export const RT = {
   income: 1_500, // money per second, +bonus while holding the middle
   bonus: 0.1,
   start: 250_000,
-  nestX: 2880, // each side starts with an MG nest this far from its own end (rear edge of the front third of its half), in the middle
+  nestX: 2880, // each side starts with a fortified MG nest (mgx, cannot be bought) this far from its own end (rear edge of the front third of its half), in the middle
   maxForts: 5,
   maxPerFort: 2, // of each kind of emplacement
   corpseTicks: 30 * 60, // the dead, wrecks and their fires are cleared away after 30 s (saves work in long matches)
@@ -27,7 +27,7 @@ export const RT = {
   oilStart: 200,
   oilRate: [0, 4, 7, 11, 16], // oil per second by level of the oil tower (0 = none built)
   oilCost: [120_000, 80_000, 120_000, 160_000], // build, then the three upgrades
-  oilPrice: 40, // money for one oil sold
+  oilPrice: 100, // money for one oil sold: 10.000 for a lot of 100
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
   buildCost: { chip: 150_000, lab: 200_000, sat: 250_000 },
   sellLot: 100,
@@ -83,7 +83,7 @@ export function createRt(seed) {
   b.log = [];
   b.li = 0;
   // the starting MG nests: too far apart to reach each other
-  for (const team of [0, 1]) b.units.push(simUnit(b, { id: b.nid++, t: "mg", team, x: team ? RT.w - RT.nestX : RT.nestX, y: RT.h / 2 }, b.rng() * 0.5));
+  for (const team of [0, 1]) b.units.push(simUnit(b, { id: b.nid++, t: "mgx", team, x: team ? RT.w - RT.nestX : RT.nestX, y: RT.h / 2 }, b.rng() * 0.5));
   return b;
 }
 

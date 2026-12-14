@@ -1,10 +1,10 @@
 // @ts-ignore no type file
-import { createBattle, MARCH, stepBattle } from "../public/sim.js";
+import { createBattle, MARCH, stepBattle, UNITS, WEAPONS } from "../public/sim.js";
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules
 import { createRt as createMatch, middleHolder, refund, RT, rtAdvance, rtApply, rtStep, tickIn } from "../public/rt.js";
 // @ts-ignore
-import { cardPrice } from "../public/rt-cards.js";
+import { cardPrice, FORT_CARDS } from "../public/rt-cards.js";
 
 // these tests want an empty field; the starting MG nests have their own tests below
 const createRt = (seed: number) => { const b = createMatch(seed); b.units.length = 0; return b; };
@@ -358,7 +358,7 @@ describe("sight", () => {
     return b.units[0];
   };
   it("marches straight ahead until an enemy is within four times its range", () => {
-    const far = walk(1400, 1100); // 1781 away, sight is 1680
+    const far = walk(1700, 1300); // 2140 away, sight is 2000
     expect(far.y).toBe(800);
     expect(far.x).toBeGreaterThan(1000);
     expect(walk(800, 800).y).toBeGreaterThan(810); // 1131 away: turns towards it
@@ -391,10 +391,13 @@ describe("special infantry", () => {
 });
 
 describe("start", () => {
-  it("250k and one MG nest each, in the middle, out of each other's reach", () => {
+  it("250k and one fortified MG nest each, in the middle, out of each other's reach", () => {
     const b = createMatch(1);
     expect(b.money).toEqual([250_000, 250_000]);
-    expect(b.units.map((u: any) => [u.t, u.team, u.x, u.y])).toEqual([["mg", 0, 2880, RT.h / 2], ["mg", 1, RT.w - 2880, RT.h / 2]]);
+    expect(b.units.map((u: any) => [u.t, u.team, u.x, u.y])).toEqual([["mgx", 0, 2880, RT.h / 2], ["mgx", 1, RT.w - 2880, RT.h / 2]]);
+    expect(UNITS.mgx.hp).toBe(UNITS.mg.hp * 1.5);
+    expect(UNITS.mgx.r).toBe(UNITS.mg.r + 100);
+    expect(FORT_CARDS).not.toContain("mgx"); // cannot be bought
     rtAdvance(b, b.tick + 600);
     expect(b.units.every((u: any) => u.hp === u.mh)).toBe(true);
   });
@@ -417,8 +420,9 @@ describe("lifetime", () => {
   it("a spawned unit leaves after five ticks without a corpse; emplacements stay; at most five waves are alive", () => {
     const b = createMatch(7);
     b.money[0] = 10_000_000;
-    b.queue[0] = { ak: 1 };
-    const rifles = () => b.units.filter((u: any) => u.w === "ak" && !u.dead);
+    b.queue[0] = { kol: 1 }; // too slow to reach the enemy end in 100 s
+    b.units = b.units.filter((u: any) => u.team === 0); // nobody to fight
+    const rifles = () => b.units.filter((u: any) => u.t === "kol" && !u.dead);
     rtAdvance(b, b.tick + RT.ticks * 5 + 10);
     const first = rifles()[0];
     expect(rifles().length).toBe(5);
@@ -427,7 +431,7 @@ describe("lifetime", () => {
     expect(ev.filter((e) => e.k === "expire").map((e) => e.u)).toEqual([first]);
     expect(b.units.includes(first)).toBe(false);
     expect(rifles().length).toBe(5);
-    expect(b.units.filter((u: any) => u.t === "mg").length).toBe(2);
+    expect(b.units.filter((u: any) => u.t === "mgx").length).toBe(1);
   });
   it("marches faster while no enemy is near", () => {
     const c = createBattle([[{ id: 1, t: "sol", w: "ak", team: 0, x: 500, y: 800 }], []], [{}, {}], 3) as any;
@@ -448,7 +452,41 @@ describe("march speed", () => {
       for (let i = 0; i < 30; i++) stepBattle(c, []);
       return (c.units[0].x - 500) * 2;
     };
-    expect(speed(1200)).toBeCloseTo(65 * MARCH, 0); // in sight, but further than 420 + 500
+    expect(speed(1200)).toBeCloseTo(65 * MARCH, 0); // in sight, but further than 500 + 500
     expect(speed(880)).toBeCloseTo(65, 0);
+  });
+});
+
+describe("patch 14.12.", () => {
+  const field = (units: any[]) => {
+    const c = createBattle([units.filter((u) => u.team === 0), units.filter((u) => u.team === 1)], [{}, {}], 5) as any;
+    c.rt = true; c.w = 8640; c.airLine = 280; c.over = false;
+    for (const u of c.units) u.empty = false;
+    return c;
+  };
+  it("marching units walk round an emplacement in their way instead of sticking to it", () => {
+    for (const t of ["mgx", "mor", "pak"]) for (const dy of [0, 6, -10]) {
+      const c = field([{ id: 1, t, team: 0, x: 1500, y: 1688 }, { id: 2, t: "sol", w: "pzf", team: 0, x: 1200, y: 1688 + dy }, { id: 3, t: "kol", team: 0, x: 1100, y: 1688 - dy }]);
+      for (let i = 0; i < 14 * 60; i++) stepBattle(c, []);
+      expect(c.units[1].x).toBeGreaterThan(1700);
+      expect(c.units[2].x).toBeGreaterThan(1700);
+    }
+  });
+  it("also next to the side line", () => {
+    const c = field([{ id: 1, t: "mgx", team: 0, x: 1500, y: 40 }, { id: 2, t: "sol", w: "ak", team: 0, x: 1200, y: 30 }]);
+    for (let i = 0; i < 8 * 60; i++) stepBattle(c, []);
+    expect(c.units[1].x).toBeGreaterThan(1700);
+  });
+  it("the runner engages nobody, has 50 HP and is 10 % faster than the gangster", () => {
+    expect(WEAPONS.run.hp).toBe(50);
+    expect(WEAPONS.run.s).toBeCloseTo(WEAPONS.uzi.s * 1.1);
+    const c = field([{ id: 1, t: "sol", w: "run", team: 0, x: 1000, y: 1688 }, { id: 2, t: "sol", w: "ak", team: 1, x: 1300, y: 1688, hp: 1 }]);
+    c.units[1].cd = 999;
+    for (let i = 0; i < 4 * 60; i++) stepBattle(c, []);
+    expect(c.units[1].hp).toBe(c.units[1].mh);
+    expect(c.units[0].x).toBeGreaterThan(1300 + 300);
+  });
+  it("new numbers", () => {
+    expect([WEAPONS.snp.s, WEAPONS.flame.r, WEAPONS.flame.hp, WEAPONS.pzf.r, WEAPONS.pzf.d, WEAPONS.jav.cd, WEAPONS.jav.d]).toEqual([50, 400, 160, 800, 200, 10, 1250]);
   });
 });

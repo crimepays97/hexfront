@@ -3,7 +3,7 @@
 import { UNITS, WEAPONS } from './sim.js';
 import { TEXT } from './base.js';
 
-export const UNIT_CARDS = ['ak', 'uzi', 'pzf', 'gl', 'jav', 'flame', 'snp', 'kol', 'dro', 'flak', 'mini'];
+export const UNIT_CARDS = ['run', 'ak', 'uzi', 'pzf', 'gl', 'jav', 'flame', 'snp', 'kol', 'dro', 'flak', 'mini'];
 export const FORT_CARDS = ['mor', 'mg', 'pak'];
 
 /** Price of one card: soldier + weapon for ak/pzf/sg; otherwise the machine plus its crew at the soldier price (A8). */
@@ -17,7 +17,7 @@ export function cardPrice(key) {
   return u.c + (u.crew ?? 0) * UNITS.sol.c;
 }
 
-const OWN = { de: { ak: 'Sturmgewehr', uzi: 'Gangster', pzf: 'Stinger', gl: 'Granat\u00adwerfer', jav: 'Javelin', sg: 'Schrot', dro: 'Hub\u00adschrauber', flak: 'Flug\u00adabwehr', pak: 'Panzer\u00adabwehr', strike: 'Luft\u00adschlag', flame: 'Flamm\u00adsoldat', snp: 'Scharf\u00adschütze' }, en: { ak: 'Rifleman', uzi: 'Gangster', pzf: 'Stinger', gl: 'Grenade launcher', jav: 'Javelin', sg: 'Shotgun', strike: 'Air strike', flame: 'Flame trooper', snp: 'Sniper' } };
+const OWN = { de: { ak: 'Sturmgewehr', uzi: 'Gangster', pzf: 'Stinger', gl: 'Granat\u00adwerfer', jav: 'Javelin', sg: 'Schrot', dro: 'Hub\u00adschrauber', flak: 'Flug\u00adabwehr', pak: 'Panzer\u00adabwehr', strike: 'Luft\u00adschlag', flame: 'Flamm\u00adsoldat', snp: 'Scharf\u00adschütze', run: 'Läufer', mgx: 'Befestigtes MG-Nest' }, en: { run: 'Runner', mgx: 'Fortified MG nest', ak: 'Rifleman', uzi: 'Gangster', pzf: 'Stinger', gl: 'Grenade launcher', jav: 'Javelin', sg: 'Shotgun', strike: 'Air strike', flame: 'Flame trooper', snp: 'Sniper' } };
 
 /** Display name (de/en only). */
 export function cardName(key, lang) {
@@ -29,4 +29,4 @@ export function cardName(key, lang) {
 }
 
 /** Card key -> icon name of tablet-icons.js. */
-export const CARD_ICON = { ak: 'ak47', pzf: 'pzf', sg: 'shotgun', uzi: 'uzi', gl: 'grenade', jav: 'javelin', flame: 'flame', strike: 'airstrike', snp: 'sniper', kol: 'tank', dro: 'helicopter', flak: 'antiair', mini: 'minigun_tank', mor: 'artillery', mg: 'mgnest', pak: 'atgun' };
+export const CARD_ICON = { ak: 'ak47', pzf: 'pzf', sg: 'shotgun', uzi: 'uzi', gl: 'grenade', jav: 'javelin', flame: 'flame', strike: 'airstrike', snp: 'sniper', kol: 'tank', dro: 'helicopter', flak: 'antiair', mini: 'minigun_tank', mor: 'artillery', run: 'runner', mgx: 'mgnest', mg: 'mgnest', pak: 'atgun' };

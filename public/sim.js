@@ -29,7 +29,9 @@ export const UNITS = {
   flak: { fuel: 0.6, c: 300000, hp: 360, d: 60, r: 700, s: 30, cd: 0.8, rad: 9, aa: 1, armor: 1, crew: 2 },
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
   mini: { fuel: 0.6, c: 400000, hp: 900, d: 15, r: 750, s: 75, cd: 0.2, spread: 0.07, rad: 12, noAir: 1, armor: 1, crew: 2 },
-  mg: { c: 200000, hp: 600, d: 13, r: 570, s: 0, immobile: 1, cd: 0.2, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
+  mg: { c: 200000, hp: 600, d: 13, r: 650, s: 0, immobile: 1, cd: 0.2, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
+  // Fortified MG nest: only the one every side starts with (it cannot be bought); 50 % more HP and 100 more range than the small nest.
+  mgx: { c: 200000, hp: 900, d: 13, r: 750, s: 0, immobile: 1, cd: 0.2, spread: 0.035, rad: 16, noAir: 1, bld: 1, crew: 2 },
   // Anti-tank emplacement: rockets (see pzf below for `rocketShot`, `ap`, `apLight`, `soft`).
   pak: { c: 250000, hp: 675, d: 200, r: 650, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, bld: 1, crew: 2, rocketShot: 1 },
 };
@@ -40,22 +42,24 @@ export const WEAPONS = {
   // AK: cheap and hard hitting, but scatters at long range.
   // Panzerfaust: a slow rocket a little further than a tank gun. `ap` = share against heavy armor, `apLight` against light
   // armor, `soft` against everything without armor. Hits helicopters with full damage, MG nests 50 % harder.
-  ak: { c: 50000, make: 15000, d: 15, r: 420, cd: 0.5, spread: 0.09, s: 65 },
-  pzf: { c: 100000, make: 30000, d: 100, r: 650, cd: 5, spread: 0.02, rocketShot: 1, aa: 1 }, // Stinger: aircraft only
+  ak: { c: 50000, make: 15000, d: 15, r: 500, cd: 0.5, spread: 0.09, s: 65 },
+  pzf: { c: 100000, make: 30000, d: 200, r: 800, cd: 5, spread: 0.02, rocketShot: 1, aa: 1 }, // Stinger: aircraft only
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
   uzi: { c: 5000, make: 1500, d: 4, r: 300, cd: 0.2, spread: 0.13, s: 105, hp: 60, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
   gl: { c: 120000, make: 36000, d: 55, r: 600, cd: 3.5, nade: 1, core: 30, blast: 75, edge: 0.6, noAir: 1 },
   // Javelin: fire-and-forget missile every 20 s, against vehicles and emplacements only; a hit destroys the target.
-  jav: { c: 190000, make: 57000, d: 1500, r: 900, cd: 20, s: 50, hp: 80, jav: 1, noAir: 1, armorOnly: 1 },
+  jav: { c: 290000, make: 57000, d: 1250, r: 900, cd: 10, s: 50, hp: 80, jav: 1, noAir: 1, armorOnly: 1 },
+  // Runner: unarmed, never stops for an enemy, only runs for the enemy base; 10 % faster than the gangster.
+  run: { c: 10000, make: 3000, d: 0, r: 0, cd: 1, s: 115.5, hp: 50, runner: 1 },
   // Shotgun: its carrier runs faster and has less HP; up close one hit kills any soldier.
   sg: { c: 60000, make: 18000, d: 25, r: 77, cd: 1.2, spread: 0, s: 88, hp: 65 },
   // Sniper rifle: very long range, slow, one shot drops a soldier. Good against unarmored and lightly armored targets
   // (`apLight`), next to nothing against heavy armor (`ap`), cannot reach aircraft.
-  snp: { c: 110000, make: 33000, d: 150, r: 960, cd: 5.5, spread: 0.004, s: 45, hp: 80, noAir: 1 },
+  snp: { c: 110000, make: 33000, d: 150, r: 1000, cd: 5.5, spread: 0.004, s: 50, hp: 80, noAir: 1 },
   // Flamethrower: short range, tough carrier. Every 0.1 s `d` damage on the target and `splash` x d on every enemy soldier
   // within `blast` of it. Weak against emplacements (`soft`) and armor (`ap`), cannot reach aircraft.
-  flame: { c: 110000, make: 33000, d: 6, r: 250, cd: 0.1, s: 60, hp: 150, flame: 1, blast: 60, splash: 0.5, noAir: 1 },
+  flame: { c: 40000, make: 33000, d: 6, r: 400, cd: 0.1, s: 60, hp: 160, flame: 1, blast: 60, splash: 0.5, noAir: 1 },
 };
 /** Upgrades that can be ordered for factory weapons; c is added to the production cost of each one. */
 export const MODS = { scope: { c: 5000 }, rapid: { c: 5000 }, ap: { c: 10000 } };
@@ -316,8 +320,39 @@ function scan(b, u, reach, look, best2) {
   }
 }
 
+/** Real-time match: a walking unit bends round emplacements (and abandoned machines) in its way instead of pushing into them;
+ *  the pushing apart in separate() alone left it stuck in front of them. Returns the new velocity, same speed. */
+let blocks = [];
+function steer(b, u, vx, vy, goal) {
+  const sp = len(vx, vy);
+  // the runner dodges everybody on the ground, friend or foe; everyone else only what cannot move
+  const runner = u.w && WEAPONS[u.w]?.runner;
+  if (!b.rt || !sp || (!blocks.length && !runner) || UNITS[u.t].air) return [vx, vy];
+  const nx = -vy / sp, ny = vx / sp; // to the left of the way
+  let sx = 0, sy = 0;
+  for (const f of runner ? b.units : blocks) {
+    if (f === u || f === goal || (runner && (f.dead || f.home || UNITS[f.t].air))) continue;
+    const dx = f.x - u.x, dy = f.y - u.y, c = (UNITS[u.t].rad + UNITS[f.t].rad) * 2 + SPACING + 14;
+    const along = (dx * vx + dy * vy) / sp;
+    if (along < -c * 0.3 || along > c + 160) continue;
+    const side = dx * nx + dy * ny; // > 0: it lies left of the way
+    if (side >= c || side <= -c) continue;
+    // away from it; next to a side line always towards the middle of the field, so nobody is squeezed against the edge
+    let push = side > 0 ? -1 : side < 0 ? 1 : u.id % 2 ? 1 : -1;
+    if (f.y < 2 * c) push = ny > 0 ? 1 : -1;
+    else if (f.y > H - 2 * c) push = ny > 0 ? -1 : 1;
+    const w = ((c - Math.abs(side)) / c) * (along < c ? 2.5 : 1);
+    sx += nx * push * w;
+    sy += ny * push * w;
+  }
+  if (!sx && !sy) return [vx, vy];
+  const ox = vx / sp + sx, oy = vy / sp + sy, l = len(ox, oy) || 1;
+  return [(ox / l) * sp, (oy / l) * sp];
+}
+
 function target(b, u) {
   const a = statsOf(u.t, u.w);
+  if (a.runner) return null; // the runner engages nobody
   const r2 = a.r * a.r;
   const dist2 = (e) => (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y);
   const t = u.tg;
@@ -403,7 +438,7 @@ function fire(b, u, e, dist, ev) {
     damage(b, e, dm, u.id);
     e.lh = { x: u.x, y: u.y };
     ev.push({ k: "flame", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team });
-  } else if (u.t === "sol" || u.t === "kol" || u.t === "mg" || u.t === "mini" || u.t === "pak") {
+  } else if (u.t === "sol" || u.t === "kol" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "pak") {
     const tk = u.t === "kol";
     const rk = !!d.rocketShot;
     const BS = tk ? 1000 : rk ? 700 : 1406;
@@ -499,6 +534,7 @@ export function stepBattle(b, ev) {
   while (b.bomb < b.bombs.length && b.bombs[b.bomb].tick <= b.tick) explodeBomb(b, b.bombs[b.bomb++], ev);
   foes = null;
   if (GRID.on && b.rt) buildFoes(b);
+  blocks = b.rt ? b.units.filter((f) => !f.dead && !f.home && (UNITS[f.t].bld || UNITS[f.t].immobile || f.empty)) : [];
   for (const u of b.units) {
     if (u.dead || u.home) continue;
     const d = statsOf(u.t, u.w);
@@ -541,9 +577,10 @@ export function stepBattle(b, ev) {
     if (!e) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
       if (b.rt && !d.bld && !stuck) {
-        u.a = u.team === 0 ? 0 : PI;
-        u.vx = (u.team === 0 ? 1 : -1) * d.s * MARCH;
+        [u.vx, u.vy] = steer(b, u, (u.team === 0 ? 1 : -1) * d.s * MARCH, 0, null);
+        u.a = u.vy ? datan2(u.vy, u.vx) : u.team === 0 ? 0 : PI;
         u.x += u.vx * dt;
+        u.y += u.vy * dt;
       }
       continue;
     }
@@ -556,8 +593,7 @@ export function stepBattle(b, ev) {
       if (u.cd <= 0 && (!d.sp || u.al)) fire(b, u, e, dist, ev);
     } else if (!d.bld && !stuck) {
       const speed = b.rt && dist > d.r + MARCH_GAP ? d.s * MARCH : d.s;
-      u.vx = (dx / dist) * speed;
-      u.vy = (dy / dist) * speed;
+      [u.vx, u.vy] = steer(b, u, (dx / dist) * speed, (dy / dist) * speed, e);
       u.x += u.vx * dt;
       u.y += u.vy * dt;
     }
