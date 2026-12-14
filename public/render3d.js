@@ -15,6 +15,7 @@ import { skin, onSkin } from './skin.js';
 import { DESERT, DETAIL, detailize, mkbgDesert, paintGroundDesert, buildDesert, skyTexture } from './desert3d.js';
 import { createStrikeFx } from './strike-fx.js';
 import { GUN_LENGTH } from './model-heli.js';
+import { tyreTracks } from './tyre-tracks.js';
 import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } from './models3d.js';
 
 // The island has the shape of the field: a rounded rectangle, field plus a margin. Change W / H in sim.js and the island follows.
@@ -353,6 +354,7 @@ export function createRenderer(cv) {
 
   // ----- dynamic content -----
   const dyn = new THREE.Group();
+  const tyres = tyreTracks(dyn);
   ZG.add(dyn);
   const unitMap = new Map();
   // workers of both teams: they stand in three lines behind the factory and hack at rocks
@@ -1136,7 +1138,7 @@ export function createRenderer(cv) {
         u.ang = u.a !== undefined ? u.a : u.team === 1 ? Math.PI : 0;
         e.group.scale.setScalar(u.yard ? USC * (u.t === 'sol' ? 1.2 : 1.6) : USC); // the base is drawn larger, to see and click who is there
         if (u.cons > 0) e.group.scale.y *= 0.08 + 0.92 * (1 - u.cons / RT.buildTicks); // an emplacement under construction rises out of the ground
-        e.group.position.copy(f2w(u.x, u.y)); e.group.rotation.set(0, -u.ang, 0); // start level every frame, poseUnit adds pitch and roll
+        e.group.position.copy(f2w(u.x, u.y)); e.group.rotation.set(0, -(u.ang + (u.yaw || 0)), 0); // start level every frame, poseUnit adds pitch and roll
         if (e.lx === undefined) { e.lx = u.x; e.ly = u.y; e.vx = 0; e.vy = 0; e.mv = 0; e.dist = 0; } // how fast and how far this unit really advances: drives the gait and the wheels
         { const ddx = u.x - e.lx, ddy = u.y - e.ly; e.lx = u.x; e.ly = u.y;
           if (dt > 0 && Math.hypot(ddx, ddy) < 80) { const a = Math.min(1, dt * 5); e.vx += (ddx / dt - e.vx) * a; e.vy += (ddy / dt - e.vy) * a; } // smoothed velocity: jostling back and forth cancels out
@@ -1159,10 +1161,12 @@ export function createRenderer(cv) {
         }
         unitFade(e, st.fade ? st.fade.get(u) ?? 1 : 1);
         poseUnit(e, u, t);
+        if (u.t === 'tec' && !u.yard) tyres.drive(e, u, t, PT);
         // a helicopter comes down when its crew has to get out
         const down = u.evac;
         if (down !== undefined && U[u.t].air) e.group.position.y = -Math.min(1, down / 1.5) * 24 * Q * WS;
       }
+      tyres.draw(t);
       for (const [u, e] of unitMap) if (!seen.has(u)) { unitFade(e, 1); dyn.remove(e.group); unitMap.delete(u); }
       { let se = null; if (st.sel != null) for (const [u, e] of unitMap) if (u.id === st.sel) { se = e; break; } selLit(se, now); }
       // placement preview

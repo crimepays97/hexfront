@@ -22,6 +22,8 @@ const ASS = 475;
 export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
   kol: { fuel: 1, c: 500000, hp: 1500, d: 400, r: 900, s: 50, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3 },
+  // Technical: a pickup with a light machine gun on its bed. Fast, unarmored in the fight; `armor` only lets the Javelin lock on to it.
+  tec: { fuel: 0.3, c: 130000, hp: 350, d: 25, r: 700, s: 110, cd: 0.3, bs: 2109, rad: 11, noAir: 1, armor: 1, crew: 2 },
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
   mor: { c: 400000, hp: 750, d: 120, r: 1750, min: 750, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 250, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
@@ -92,6 +94,10 @@ export const CLEANUP_SECONDS = 12;
 export const STRIKE = { r: 230, splash: 55, dmg: 200, bombs: 40, from: 3.72, to: 4.52 };
 /** A tank shell kills the soldier it hits; whoever stands close by takes this share of its damage. */
 export const TANK_SPLASH = { r: 55, share: 0.04 };
+/** How far behind the middle of the technical its machine gun stands. */
+export const TEC_GUN = 35;
+/** A technical that stops to shoot does not halt at once: it brakes at `decel` and swings sideways by `yaw` radians in `swing` s. */
+export const DRIFT = { decel: 180, yaw: 1.15, swing: 0.6 };
 /** Seconds a crew needs to get out of a vehicle it was told to leave. */
 export const BAIL_SECONDS = 1.5;
 /** Retreating and evacuating units move this much faster. */
@@ -454,7 +460,7 @@ function fire(b, u, e, dist, ev) {
     damage(b, e, dm, u.id);
     e.lh = { x: u.x, y: u.y };
     ev.push({ k: "flame", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team, id: u.id, tg: e.id });
-  } else if (u.t === "sol" || u.t === "kol" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "pak") {
+  } else if (u.t === "sol" || u.t === "kol" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "tec" || u.t === "pak") {
     const tk = u.t === "kol";
     const rk = !!d.rocketShot;
     const BS = tk ? 2000 : rk ? 700 : d.bs ?? 1406; // bs: a weapon with its own muzzle velocity
@@ -463,13 +469,15 @@ function fire(b, u, e, dist, ev) {
     const an = datan2(e.y - u.y, e.x - u.x);
     const mt = u.t === "mini", up = mt && !!UNITS[e.t].air; // the MiG tank's minigun sits high on the turret and tips up at aircraft
     if (mt) u.up = up;
-    const zm = tk ? 11 : up ? 48 : mt ? 37 : 7;
-    const ml = Math.min(tk ? 40 : mt ? 70 : 10, dist * 0.5);
-    const mx = u.x + dcos(an) * ml;
-    const my = u.y + dsin(an) * ml;
+    const zm = tk ? 11 : up ? 48 : mt ? 37 : u.t === "tec" ? 52 : 7;
+    const ml = Math.min(tk ? 40 : mt ? 70 : u.t === "tec" ? 34 : 10, dist * 0.5);
+    // the technical's gun stands at the back of the bed, TEC_GUN behind the middle of the truck
+    const back = u.t === "tec" ? TEC_GUN : 0, hd = (u.a ?? (u.team === 1 ? PI : 0)) + (u.yaw ?? 0);
+    const mx = u.x - dcos(hd) * back + dcos(an) * ml;
+    const my = u.y - dsin(hd) * back + dsin(an) * ml;
     b.bullets.push({
       x: mx, y: my, px: mx, py: my, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm,
-      l: (d.r * 1.25) / BS, z: zm, zt: mt ? (up ? STINGER.air : 10) : undefined, vz: tk ? (6 - 11) / ft + (TANK_G * ft) / 2 : 0,
+      l: (d.r * 1.25) / BS, z: zm, zt: mt ? (up ? STINGER.air : 10) : u.t === "tec" ? 10 : undefined, vz: tk ? (6 - 11) / ft + (TANK_G * ft) / 2 : 0,
       big: tk, rk, mini: mt, air: !!d.aa, ng: !!d.noAir, tl: (tk ? 22 : rk ? 30 : 12.6) / BS, tg: e.id,
     });
     ev.push({ k: "muzzle", x: mx, y: my, z: mt ? zm : 10, big: tk, team: u.team });
@@ -589,6 +597,7 @@ export function stepBattle(b, ev) {
     // real-time match: with less than 1 oil in the storage motorized units stand (they still fight)
     const stuck = !!(d.fuel && b.dry?.[u.team]);
     const e = target(b, u);
+    if (u.t === "tec") drive(u, e, !!e && len(e.x - u.x, e.y - u.y) <= d.r, stuck, d.s, dt);
     // real-time match: aircraft cannot take the base; at the line in front of it they patrol until an enemy is in range
     if (b.rt && d.air) {
       if (u.team === 0 ? u.x >= b.w - b.airLine : u.x <= b.airLine) u.pat = true;
@@ -609,7 +618,7 @@ export function stepBattle(b, ev) {
     const dist = len(dx, dy) || 1;
     const faces = !d.sp && !UNITS[u.t].fixed; // the fortified nest keeps facing the enemy end
     if (!faces) aim(u, e, dt);
-    else if (dist <= d.r || d.bld || stuck) u.a = turn(u, datan2(dy, dx), dt); // standing: swings round to the target
+    else if ((dist <= d.r || d.bld || stuck) && u.sl === undefined) u.a = turn(u, datan2(dy, dx), dt); // standing: swings round to the target (not the technical in a fight: only its gun turns)
     if (dist <= d.r) {
       if (u.cd <= 0 && (!d.sp || u.al) && !(jam && (d.sting || d.jav))) fire(b, u, e, dist, ev);
     } else if (!d.bld && !stuck) {
@@ -635,6 +644,29 @@ export function stepBattle(b, ev) {
   moveMissiles(b, dt, ev);
   checkEnd(b);
 }
+/** The technical's pickup: where its gun points (`ga`) and, when it stops to shoot, the sideways drift (`yaw`, only its look and the gun's place). */
+function drive(u, e, inRange, stuck, top, dt) {
+  if (e) u.ga = datan2(e.y - u.y, e.x - u.x);
+  else delete u.ga;
+  if (inRange && !stuck) {
+    // attacking it stands side-on to its target, so the cab does not block the gunner; coming from speed it slides into that
+    if (u.sl === undefined) { u.sl = u.rolled ? top : 0; u.sld = u.a ?? u.ga; u.skid = 0; u.side = u.id % 2 ? 1 : -1; u.yaw0 = u.yaw ?? 0; }
+    u.skid += dt;
+    const p = Math.min(1, u.skid / DRIFT.swing), q = 1 - p;
+    u.yaw = u.yaw0 + (u.side * DRIFT.yaw - u.yaw0) * (1 - q * q * q);
+    if (u.sl > 0) {
+      u.vx = dcos(u.sld) * u.sl; u.vy = dsin(u.sld) * u.sl;
+      u.x += u.vx * dt; u.y += u.vy * dt;
+      u.sl = Math.max(0, u.sl - DRIFT.decel * dt);
+    }
+    return;
+  }
+  // driving (or out of oil): it straightens up again
+  delete u.sl;
+  u.rolled = !!e && !inRange && !stuck ? true : !e && !stuck;
+  if (u.yaw) u.yaw = Math.abs(u.yaw) < 0.02 ? 0 : u.yaw * (1 - 6 * dt);
+}
+
 // nobody snaps round: the heading swings towards the wanted direction at a limited rate (radians per second)
 const TURN_MAN = 3.5, TURN_MACHINE = 2.2;
 function turn(u, want, dt) {

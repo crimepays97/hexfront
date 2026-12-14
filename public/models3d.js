@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { UNITS, H, Q, ART_EL } from './sim.js';
 import { RT, YARD } from './rt.js';
 import { buildTank, buildAmx } from './model-tank.js';
+import { buildTechnical, poseTechnical } from './model-technical.js';
 import { buildApache } from './model-heli.js';
 import { buildSoldier, poseSoldier } from './model-soldier.js';
 const W = RT.w; // the real-time field is three times as long as the old one (sim.js W)
@@ -228,6 +229,8 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     box(0, 0, 4, 4, 0, 7, G); box(2, 0, 3, r * 1.7, 5, 7, D);
     for (const s of [-1, 1]) { box(4, s * 4, 22, 3.4, 9, 3.4, T); box(16, s * 4, 5, 4.6, 8.4, 4.6, '#39401f'); box(-8, s * 4, 2, 4, 8.6, 4, M); }
     box(-9, 8, 5, 4, 0, 5, D); box(-9, -8, 5, 4, 0, 5, D);
+  } else if (k === 'tec') {
+    Object.assign(dyn, buildTechnical({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'mini') {
     Object.assign(dyn, buildAmx({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'kol') {
@@ -256,7 +259,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
 
 // The burnt-out body of a destroyed ground vehicle: its own model, slumped and charred, the turret blown off its ring.
 // seed (0..1) makes every wreck lie a little differently.
-export const HAS_WRECK = { kol: 1, mini: 1 };
+export const HAS_WRECK = { kol: 1, mini: 1, tec: 1 };
 const charred = ['#1d1a18', '#2b2522', '#3a2a20'].map((c) => new THREE.MeshLambertMaterial({ color: c }));
 export function buildWreck(kind, seed) {
   const { group, dyn } = buildUnit(kind, false), s = seed < 0.5 ? -1 : 1;
@@ -315,13 +318,14 @@ export function poseUnit(m, u, t) {
     n.tg.rotation.y = u.ang - n.aim;
     n.gun.position.x = -(u.rc || 0) * 0.9 * S; // only the gun kicks back
   }
+  if (d.tec) poseTechnical(d, u, t);
   const mv = m.mv || 0, dist = m.dist || 0, gp = m.group, sc = gp.scale.x, mk = Math.min(1, mv / 8);
   if (d.legs) poseSoldier(d, mv, m.gait ?? dist, u.rc || 0, t, m.s1 || 0, m.s2 || 0, !!u.tg || (u.rc || 0) > 0.05, m.gv || 0); // walking soldier, aiming while he has a target
   if (d.wheels) for (const w of d.wheels) w.rotation.z = -dist / 5; // wheels roll with the ground
   // Vehicles move calmly and physically: the body dips when it brakes and rises when it speeds up (acc), leans out of a turn (yr), and
   // rolls over the ground very slightly. Rotations are SET every frame (never added up).
   const yr = m.yr || 0, acc = m.acc || 0, clamp = (v, lim) => Math.max(-lim, Math.min(lim, v));
-  if (u.t === 'kol' || u.t === 'mini') {
+  if (u.t === 'kol' || u.t === 'mini' || u.t === 'tec') {
     const vg = [[0.006, 0.06], [0.004, 0.085], [0.008, 0.045], [0.005, 0.07], [0.007, 0.055]][(m.gv || 0) % 5]; // five ways to roll over the ground
     gp.rotation.z = clamp(acc * 0.0005, 0.045) + mk * vg[0] * Math.sin(dist * vg[1]); // nose up when speeding up, down when braking; a slow swell over the ground
     gp.rotation.x = clamp(yr * 0.04, 0.04); // leans out of a turn
@@ -332,7 +336,7 @@ export function poseUnit(m, u, t) {
     gp.position.y += Math.sin(t / (950 + 80 * ((m.gv || 0) % 5)) + (m.gv || 0)) * 0.35 * S * sc;
   }
   // every other unit rocks back a little on each shot: tanks and launchers hard, machine guns only a twitch
-  const kv = d.legs ? 0 : { kol: 1, mini: 0.45, dro: 0.4, mgx: 0.2, pak: 0.7, mor: 0.5 }[u.t] || 0;
+  const kv = d.legs ? 0 : { tec: 0.15, kol: 1, mini: 0.45, dro: 0.4, mgx: 0.2, pak: 0.7, mor: 0.5 }[u.t] || 0;
   if (kv && u.rc) { gp.rotation.z += 0.03 * kv * u.rc; gp.translateX(-1.4 * kv * u.rc * S * sc); }
   if (d.rg) d.rg.rotation.y = -t / 35;
   if (d.tr) d.tr.rotation.z = t / 25;

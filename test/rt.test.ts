@@ -1,5 +1,5 @@
 // @ts-ignore no type file
-import { createBattle, jammed, MARCH, statsFor, stepBattle, UNITS, WEAPONS } from "../public/sim.js";
+import { createBattle, DRIFT, jammed, MARCH, statsFor, stepBattle, UNITS, WEAPONS } from "../public/sim.js";
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules
 import { createRt as createMatch, middleHolder, oilRate, rate, refund, RT, rtAdvance, rtApply, rtStep, tickIn } from "../public/rt.js";
@@ -794,5 +794,30 @@ describe("Javelin against aircraft", () => {
     run(b, 5);
     expect(n.units[1].dead).toBe(true);
     expect(rtApply(b, 0, { type: "queue", key: "pzf", d: 1 })).toBe("bad");
+  });
+});
+
+describe("technical", () => {
+  it("drives at its target head-on, then stands side-on and keeps its gun on it", () => {
+    const b: any = createRt(3);
+    const add = (o: any) => { const u = { hp: 1000, mh: 1000, cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, ...o }; b.units.push(u); return u; };
+    const tec = add({ id: 1, t: "tec", team: 0, x: 3000, y: 1600 });
+    add({ id: 2, t: "sol", w: "ak", team: 1, x: 4300, y: 1600, hp: 100000, mh: 100000, cons: 1e9 });
+    const ev: any[] = [];
+    for (let i = 0; i < 30; i++) stepBattle(b, ev);
+    expect(tec.yaw ?? 0).toBe(0);
+    for (let i = 0; i < 600 && !tec.yaw; i++) stepBattle(b, ev);
+    for (let i = 0; i < 90; i++) stepBattle(b, ev);
+    expect(Math.abs(tec.yaw)).toBeCloseTo(DRIFT.yaw, 1);
+    expect(tec.ga).toBeCloseTo(Math.atan2(1600 - tec.y, 4300 - tec.x), 2);
+    expect(ev.filter((e) => e.k === "fire" && e.u === tec).length).toBeGreaterThan(2);
+
+    // the next enemy in range: the truck stays as it stands, only the gun swings over
+    const [a, yaw, x] = [tec.a, tec.yaw, tec.x];
+    b.units.find((u: any) => u.id === 2).dead = true;
+    add({ id: 3, t: "sol", w: "ak", team: 1, x: tec.x, y: tec.y + 500, hp: 100000, mh: 100000, cons: 1e9 });
+    for (let i = 0; i < 60; i++) stepBattle(b, ev);
+    expect([tec.a, tec.yaw, tec.x]).toEqual([a, yaw, x]);
+    expect(tec.ga).toBeCloseTo(Math.PI / 2, 2);
   });
 });
