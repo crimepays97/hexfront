@@ -243,8 +243,11 @@ export function rtApply(b, team, a) {
     return null;
   }
   if (a?.type === "give") {
-    if ((a.res !== "money" && a.res !== "oil") || !Number.isInteger(a.amount) || a.amount < 1 || (a.to !== 0 && a.to !== 1)) return "bad";
-    if (a.res === "money") { b.money[a.to] += a.amount; b.st = { ...b.st, given: bumpNum(b.st.given, a.to, a.amount) }; }
+    if ((a.res !== "money" && a.res !== "oil") || !Number.isInteger(a.amount) || a.amount === 0 || (a.res === "oil" && a.amount < 0) || (a.to !== 0 && a.to !== 1)) return "bad";
+    if (a.res === "money") {
+      const n = Math.max(a.amount, -Math.max(0, b.money[a.to])); // taking money away stops at an empty account
+      b.money[a.to] += n; b.st = { ...b.st, given: bumpNum(b.st.given, a.to, n) };
+    }
     else b.oil[a.to] += a.amount;
     return null;
   }
@@ -482,7 +485,7 @@ export function rtValid(a) {
   if (a?.type === "upgrade" || a?.type === "worker") return true;
   if (a?.type === "gnss") return a.on === true || a.on === false;
   if (a?.type === "sell") return Number.isInteger(a.n) && a.n >= 1 && a.n <= 1_000_000;
-  if (a?.type === "give") return (a.res === "money" || a.res === "oil") && Number.isInteger(a.amount) && a.amount >= 1 && a.amount <= 1_000_000_000 && (a.to === 0 || a.to === 1);
+  if (a?.type === "give") return (a.res === "money" || a.res === "oil") && Number.isInteger(a.amount) && a.amount !== 0 && (a.res === "money" || a.amount > 0) && Math.abs(a.amount) <= 1_000_000_000 && (a.to === 0 || a.to === 1);
   if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   return false;
 }

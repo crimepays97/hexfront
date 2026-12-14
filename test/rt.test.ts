@@ -768,3 +768,16 @@ describe("Stinger stays behind", () => {
     expect(man.x - stinger.x).toBeGreaterThan(140);
   });
 });
+
+describe("money cheats", () => {
+  it("takes money away again, but not below zero", () => {
+    const b: any = createRt(27);
+    b.money[0] = 1_500_000;
+    const take = { type: "give", res: "money", amount: -1_000_000, to: 0 };
+    expect(rtApply(b, 0, take)).toBeNull();
+    expect(b.money[0]).toBe(500_000);
+    expect(rtApply(b, 0, take)).toBeNull();
+    expect(b.money[0]).toBe(0);
+    expect(rtApply(b, 0, { type: "give", res: "oil", amount: -5, to: 0 })).toBe("bad");
+  });
+});

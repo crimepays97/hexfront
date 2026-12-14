@@ -69,7 +69,7 @@ interface Stored {
 }
 
 /** Bumped when the rules change: a stored match of an older version restarts with the same players. */
-export const VERSION = 154;
+export const VERSION = 155;
 /** Countdown between "both players are here" and tick 0. */
 export const COUNTDOWN_MS = 3_000;
 /** Against a human a pause lasts at most this long at a time; against the bot it lasts until resumed. */
