@@ -6,17 +6,18 @@ import { RT } from './rt.js';
 import { f2w, WS, holoize } from './models3d.js';
 import { current, teamShades } from './colors.js';
 
-const HEIGHT = 230, FLIGHT = 0.45;
-// the pass: in from beyond the own end of the map, slower over the target while the load goes down, out beyond the other end
-const IN = 0.55, OUT = 1.6, GONE = 2.4, EDGE = 700, SHORT = 600, PAST = 300;
+const HEIGHT = 230;
+// one pass at an even speed: in from beyond the own end of the map, over the target after OVER seconds, out beyond the other end
+const OVER = 2, EDGE = 700, CRUISE = 1800, DROP = 0.35, DROPPING = 0.3;
+const speedOf = (strike) => Math.max(CRUISE, ((strike.dir > 0 ? strike.x : RT.w - strike.x) + EDGE) / OVER);
 
 /** Where the jet of a strike is at time t (seconds since the order). */
 export function jetAt(strike, t) {
-  const from = strike.dir > 0 ? -EDGE : RT.w + EDGE, to = strike.dir > 0 ? RT.w + EDGE : -EDGE;
-  const a = strike.x - strike.dir * SHORT, b = strike.x + strike.dir * PAST; // the stretch over the target
-  const x = t < IN ? from + (a - from) * (t / IN) : t < OUT ? a + (b - a) * ((t - IN) / (OUT - IN)) : b + (to - b) * ((t - OUT) / (GONE - OUT));
-  return { x, y: strike.y, z: HEIGHT + Math.max(0, t - OUT) * 260 };
+  return { x: strike.x + strike.dir * speedOf(strike) * (t - OVER), y: strike.y, z: HEIGHT + Math.max(0, t - OVER - 0.3) * 200 };
 }
+
+/** Whether the jet is still over the map (or just beyond it). */
+export const jetGone = (strike, t) => { const { x } = jetAt(strike, t); return strike.dir > 0 ? x > RT.w + EDGE : x < -EDGE; };
 
 /** The strikes of a battle: one per team that bought one, aimed at the middle of its bombs. */
 export function strikesOf(bombs) {
@@ -28,14 +29,15 @@ export function strikesOf(bombs) {
   });
 }
 
-/** Rockets in the air at time t, as [from, to] field points (head last). */
+/** Bombs in the air at time t, as [from, to] field points (head last). They are all let go just before the jet is over the
+ *  target, carry its momentum forwards and fall; each arrives at the tick of its hit. */
 export function rocketsAt(strike, t) {
   return strike.bombs.flatMap((b, i) => {
-    const hit = b.tick * DT, k = (t - (hit - FLIGHT)) / FLIGHT;
+    const hit = b.tick * DT, rel = OVER - DROP + (DROPPING * i) / strike.bombs.length, fall = hit - rel, k = (t - rel) / fall;
     if (k < 0 || k > 1) return [];
-    const a = jetAt(strike, hit - FLIGHT), side = i % 2 ? 14 : -14;
-    const at = (q) => ({ x: a.x + (b.x - a.x) * q, y: a.y + side + (b.y - a.y - side) * q, z: (a.z - 8) * (1 - q * q) });
-    return [[at(Math.max(0, k - 0.22)), at(k)]];
+    const a = jetAt(strike, rel), side = i % 2 ? 14 : -14;
+    const at = (q) => ({ x: a.x + (b.x - a.x) * q * (2 - q), y: a.y + side + (b.y - a.y - side) * q, z: (a.z - 8) * (1 - q * q) });
+    return [[at(Math.max(0, k - 0.12)), at(k)]];
   });
 }
 
@@ -75,10 +77,10 @@ export function createStrikeFx(scene) {
         scene.add(jet);
         jets.set(a.id, (e = { jet, strike }));
       }
-      e.jet.visible = a.t < GONE;
+      e.jet.visible = !jetGone(e.strike, a.t);
       const p = jetAt(e.strike, a.t);
       e.jet.position.copy(f2w(p.x, p.y, p.z));
-      e.jet.rotation.z = a.t > OUT ? 0.22 : 0; // nose up on the way out
+      e.jet.rotation.z = a.t > OVER + 0.3 ? 0.14 : 0; // nose up on the way out
       if (e.jet.visible) { // two hot streaks behind the engines: you see how fast it is
         const back = jetAt(e.strike, Math.max(0, a.t - 0.07));
         for (const side of [-22, 22]) beam(f2w(back.x, back.y + side, back.z), f2w(p.x - e.strike.dir * 45, p.y + side, p.z));
