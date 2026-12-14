@@ -1,5 +1,5 @@
 // @ts-ignore no type file
-import { createBattle, stepBattle } from "../public/sim.js";
+import { createBattle, MARCH, stepBattle } from "../public/sim.js";
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules
 import { createRt as createMatch, middleHolder, refund, RT, rtAdvance, rtApply, rtStep, tickIn } from "../public/rt.js";
@@ -429,11 +429,26 @@ describe("lifetime", () => {
     expect(rifles().length).toBe(5);
     expect(b.units.filter((u: any) => u.t === "mg").length).toBe(2);
   });
-  it("marches half as fast again while no enemy is in sight", () => {
+  it("marches faster while no enemy is near", () => {
     const c = createBattle([[{ id: 1, t: "sol", w: "ak", team: 0, x: 500, y: 800 }], []], [{}, {}], 3) as any;
     c.rt = true; c.w = RT.w; c.airLine = 280; c.over = false;
     c.units[0].empty = false;
     for (let i = 0; i < 60; i++) stepBattle(c, []);
-    expect(c.units[0].x - 500).toBeCloseTo(65 * 1.5, 0);
+    expect(c.units[0].x - 500).toBeCloseTo(65 * MARCH, 0);
+  });
+});
+
+describe("march speed", () => {
+  it("stays boosted until an enemy is within the unit's own range plus 500", () => {
+    const speed = (gap: number) => {
+      const c = createBattle([[{ id: 1, t: "sol", w: "ak", team: 0, x: 500, y: 800 }], [{ id: 2, t: "mg", team: 1, x: 500 + gap, y: 800 }]], [{}, {}], 3) as any;
+      c.rt = true; c.w = 8640; c.airLine = 280; c.over = false;
+      c.units[1].cd = 999;
+      for (const u of c.units) u.empty = false;
+      for (let i = 0; i < 30; i++) stepBattle(c, []);
+      return (c.units[0].x - 500) * 2;
+    };
+    expect(speed(1200)).toBeCloseTo(65 * MARCH, 0); // in sight, but further than 420 + 500
+    expect(speed(880)).toBeCloseTo(65, 0);
   });
 });

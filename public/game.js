@@ -3,6 +3,8 @@
 // deterministic simulation (rt.js, sim.js) from that, so the field needs no per-frame traffic. Orders: click a card (hotbar.js),
 // the units appear at the barracks every 20 s; emplacements (fortbar.js) are placed at once on the own half.
 import{ASCEND_MS,createRenderer}from'./render3d.js';
+import{unitStats}from'./unit-stats.js';
+import{cardName}from'./rt-cards.js';
 import{isDark,current as COL,loadColors,barColor,ui as uiCol}from'./colors.js';
 import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
@@ -303,13 +305,16 @@ cv.onmousemove=e=>{[S.mx,S.my]=pos(e);cv.style.cursor=AD||arrowHit(e)?'ns-resize
 addEventListener('mousemove',e=>{if(AD)arrowDrag(e)});addEventListener('mouseup',()=>{if(AD)arrowDrop()});
 cv.onmouseleave=()=>{S.mx=S.my=-1};
 cv.oncontextmenu=e=>{e.preventDefault();if(!omv&&!TP.size){PLACING=null;ui()}};
-let SEL=null; // id of the unit on the field whose range circle is shown
+let SEL=null; // id of the unit on the field whose range circle and statistics are shown
+function unitWindow(){const b=B(),u=SEL!=null&&b&&S.ph==='bat'?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home):null;if(!u)return unitStats(null);
+const p=R.projC(u.x,u.y,U[u.t].air?100:40),s=b.stat[u.id]||{dmg:0,kills:0},total=RT.lifeCycles*RT.ticks;
+unitStats({name:cardName(u.w||u.t,LANG),dmg:s.dmg,kills:s.kills,left:u.born===undefined?null:(u.born+total-b.tick)/60,total:total/60,x:p[0],y:p[1],lang:LANG})}
 const selRing=()=>{const b=B(),u=SEL!=null&&b?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home):null;if(!u){SEL=null;return null}const r=u.w&&WEAPONS[u.w]?WEAPONS[u.w].r:UNITS[u.t].r;return{x:u.x,y:u.y,r}};
 const selSight=()=>{const q=selRing();return q?{x:q.x,y:q.y,r:q.r*SIGHT}:null};
 function pickUnit(x,y){const b=B();let best=null,bd=1e9;if(b)for(const u of b.units){if(u.dead||u.home)continue;const d=Math.hypot(u.x-x,u.y-y);if(d<Math.max(40,UNITS[u.t].rad*2.5)&&d<bd){bd=d;best=u}}return best}
 function tap(e){const key=!PLACING&&yardAt(e);if(key){YW=key;renderYard();return}if(!PLACING&&live()){const[px,py]=pos(e);if(px>=0){const u=pickUnit(px,py);SEL=u&&u.id!==SEL?u.id:null}return}if(!PLACING||!live())return;const[x,y]=pos(e);if(x<0)return;placeFort(x,y)}
 cv.addEventListener('click',e=>{if(performance.now()<NOCLICK)return;tap(e)});
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='Escape'){PLACING=null;YW=null;for(const m of['langMenu','optMenu']){const el=$(m);if(el)el.hidden=true}ui()}});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='Escape'){PLACING=null;YW=null;SEL=null;for(const m of['langMenu','optMenu']){const el=$(m);if(el)el.hidden=true}ui()}});
 on('helpBtn','onclick',()=>{$('help').hidden=!$('help').hidden});
 on('langBtn','onclick',e=>{e.stopPropagation();const o=$('optMenu');if(o)o.hidden=true;$('langMenu').hidden=!$('langMenu').hidden});
 on('langMenu','onclick',e=>{const b=e.target.closest('button');if(b){$('langMenu').hidden=true;setLang(b.dataset.l)}});
@@ -331,7 +336,7 @@ window.hexfront={order,placeFort,get session(){return SESS},get state(){return S
 let LT=performance.now(),LUI=0;
 (function loop(){const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;
 try{frameStep(dt);const b=B(),L=b?b.units.filter(u=>!u.dead&&!u.home):[];
-R.frame({S,ME,workers:b?b.workers:[0,0],air:strikes(b),L,CR,WR,CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:target()?null:selSight(),ghost:ghost()});bars(L);drawArrow();
+R.frame({S,ME,workers:b?b.workers:[0,0],air:strikes(b),L,CR,WR,CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:target()?null:selSight(),ghost:ghost()});bars(L);drawArrow();unitWindow();
 R.setBuildings(b?b.oilLv:[0,0],b?[b.chip,b.lab,b.sat]:undefined);
 if(now-LUI>250){LUI=now;botTurn();ui()}}catch(err){console.error(err)}
 SHK=SHK>.2?SHK*.86:0;JSHK=JSHK>.2?JSHK*.9:0;requestAnimationFrame(loop)})();

@@ -5,7 +5,8 @@
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
 export const H = 3376; // front line (twice as wide as before)
 export const DT = 1 / 60;
-export const MARCH = 1.5; // real-time match: with no enemy in sight a unit moves this much faster
+export const MARCH = 1.95; // real-time match: far from any enemy a unit moves this much faster ...
+export const MARCH_GAP = 500; // ... until an enemy is within its own range plus this
 export const SIGHT = 4; // real-time match: a unit sees enemies up to this many times its range
 export const MAX_SECONDS = 90; // longer ways need longer battles
 export const Q = 1.15;
@@ -533,7 +534,7 @@ export function stepBattle(b, ev) {
     if (b.rt && d.air) {
       if (u.team === 0 ? u.x >= b.w - b.airLine : u.x <= b.airLine) u.pat = true;
       if (u.pat && (!e || len(e.x - u.x, e.y - u.y) > d.r)) {
-        if (!stuck) patrol(u, e ? d.s : d.s * MARCH, dt);
+        if (!stuck) patrol(u, e && len(e.x - u.x, e.y - u.y) <= d.r + MARCH_GAP ? d.s : d.s * MARCH, dt);
         continue;
       }
     }
@@ -554,8 +555,9 @@ export function stepBattle(b, ev) {
     if (dist <= d.r) {
       if (u.cd <= 0 && (!d.sp || u.al)) fire(b, u, e, dist, ev);
     } else if (!d.bld && !stuck) {
-      u.vx = (dx / dist) * d.s;
-      u.vy = (dy / dist) * d.s;
+      const speed = b.rt && dist > d.r + MARCH_GAP ? d.s * MARCH : d.s;
+      u.vx = (dx / dist) * speed;
+      u.vy = (dy / dist) * speed;
       u.x += u.vx * dt;
       u.y += u.vy * dt;
     }
@@ -582,6 +584,9 @@ function patrol(u, speed, dt) {
   u.pd ??= u.y < H / 2 ? 1 : -1;
   if (u.y > H - PATROL_EDGE) u.pd = -1;
   if (u.y < PATROL_EDGE) u.pd = 1;
+  // two that meet head on would push each other back for ever: whoever made no headway turns round
+  if (u.lastY !== undefined && Math.abs(u.y - u.lastY) < speed * dt * 0.3) u.pd = -u.pd;
+  u.lastY = u.y;
   u.a = (u.pd * PI) / 2;
   u.vy = u.pd * speed;
   u.y += u.vy * dt;
