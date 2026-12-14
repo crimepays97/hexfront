@@ -104,6 +104,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Fünf Gangarten** je Einheit (`GAITS` in `model-soldier.js`: Takt, Schrittlänge, Kniehub, Wippen, Schwanken, Vorlage, Armschwung), beim Spawn reihum über die Einheiten-ID verteilt (`id % 5`); Fahrzeuge und Hubschrauber schaukeln entsprechend fünffach verschieden.
 - Satellitenstation: Radioteleskop (Fachwerk-Sockel mit Treppe, Gabel, geneigte Schüssel mit Rippen, Empfänger auf vier Beinen), `site('sat')` in `models3d.js`.
 - Reichweitenschimmer dezenter; die ausgewählte Einheit leuchtet im selben 0,75-s-Takt orange auf (`selLit` in `render3d.js`). Die Sichtweite wird nicht mehr angezeigt (kein `ring2`), sie wirkt nur noch in der Simulation.
+- **Menü-Knopf (seit 14.12.2026):** `#menubtn` (in `game.js`) steht außerhalb des Startmenüs immer oben links, über allen Fenstern, auch beim Ansehen des Felds nach dem Spiel. In einem laufenden Match fragt der erste Klick „Match verlassen?“.
 
 ## Arbeiter und Gebäude-Menü (seit 13.12.2026)
 

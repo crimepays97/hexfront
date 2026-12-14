@@ -87,6 +87,10 @@ function showEnd(){const b=B();if(!b||SEAT===null)return;if(TUT.active){TUT.fini
 showMatchEnd({lang:LANG,kind:SESS.winner===ME?'won':SESS.winner===null?'over':'lost',me:ME?s1:s0,foe:ME?s0:s1,meName:nameOf(ME),foeName:nameOf(1-ME),secs:b.tick/60,
 onAgain:()=>{if(S.ph==='over')send({type:'restart'})},onMenu:toMenu,onReplay:()=>{if(SESS.startReplay()){resetField();CDW=false}},onField:()=>{}})}
 const toMenu=()=>location.assign(location.pathname+location.search);
+// always there outside the start menu (top left, above every overlay); in a running match the first click only asks
+const MB=document.createElement('button');MB.id='menubtn';MB.type='button';MB.hidden=true;document.body.append(MB);let MBASK=0;
+function menuBtn(){const t='☰ '+(MBASK?(LANG==='de'?'Match verlassen?':'Leave match?'):(LANG==='de'?'Menü':'Menu'));MB.hidden=!GAME;if(MB.textContent!==t)MB.textContent=t}
+MB.onclick=()=>{if(MBASK||SEAT===null||SESS.ph!=='play'||SESS.replaying)return toMenu();MBASK=setTimeout(()=>{MBASK=0;menuBtn()},3000);menuBtn()};
 const winnerName=()=>SESS.winner===0||SESS.winner===1?nameOf(SESS.winner):'';
 function showEnded(done){endedShow({lang:LANG,replayDone:done,winner:winnerName(),onMenu:toMenu,onReplay:()=>{REPDONE=false;if(SESS.startReplay()){resetField();CDW=false}}})}
 function onState(st){const prev=S.ph;SESS.setState(st);S.ph=SESS.ph==='play'?'bat':SESS.ph;
@@ -170,7 +174,7 @@ function screenId(){if(GATE)return'gate';if(SEAT===null&&SESS.ph==='lobby')retur
 function ui(){const b=B(),v=view(),off=SEAT!==null&&S.ph!=='lobby'&&!SESS.online[1-ME];
 const alive=t=>b?b.units.filter(u=>u.team===t&&!u.dead&&!U[u.t].bld).length:0;
 spdUpdate();tabUpdate({lang:LANG,screen:screenId(),seat:SEAT,me:ME,spect:SEAT===null&&SESS.ph!=='lobby',names:[nameOf(0),nameOf(1)],online:SESS.online,money:SEAT===null||!b?null:v.money,rate:b?rate(b,ME)-(b.gnss&&b.gnss[ME]?RT.gnssCost:0):0,bonus:!!b&&b.bonusOf[ME],foeBonus:!!b&&b.bonusOf[1-ME],tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs,oil:b?b.oil[ME]:0,oilIn:b?oilRate(b,ME):0,oilOut:b?oilDemand(b,ME):0,dry:!!b&&b.dry[ME],countdown:SESS.countdown(),alive:[alive(0),alive(1)],timeLeft:b?Math.max(0,(RT.timeLimit-Math.max(0,b.tick))/60):RT.timeLimit/60,onHalf:b?standing(b).on:[0,0],won:SESS.winner===ME,winner:SESS.winner,mute:MUTE,inviteUrl:location.href,flat:isFlat(),off,keys:{}});
-vsRefresh();gateRefresh();replayHud(SESS.replaying,LANG,toMenu);renderBars()}
+vsRefresh();gateRefresh();replayHud(SESS.replaying,LANG,toMenu);menuBtn();renderBars()}
 function gateRefresh(){const foe=1-ME;
 gateUpdate({show:GATE,lang:LANG,onMenu:toMenu,onDone:n=>{store.set('wf_name',n);GATE=false;ui();connect()}});
 waitUpdate({show:!GATE&&SEAT!==null&&SESS.ph==='lobby'&&!SESS.names[foe]&&!BOTREQ&&!SESS.bots[foe],lang:LANG,meName:SESS.names[ME]||store.get('wf_name')||'',meAvatar:SESS.avatars[ME],url:location.href,onCopy:()=>$('inv').click(),onMenu:toMenu});
