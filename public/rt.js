@@ -20,15 +20,15 @@ export const RT = {
   maxForts: 5,
   maxPerFort: 2, // of each kind of emplacement
   corpseTicks: 30 * 60, // the dead, wrecks and their fires are cleared away after 30 s (saves work in long matches)
-  lifeCycles: 5, // every spawned unit leaves after this many ticks (emplacements stay)
+  lifeCycles: 6, // every spawned unit leaves after this many ticks (emplacements stay)
   spawnHalf: 260, // half the width of a wave: the arrow keeps this distance to the sides, so nobody is pushed off the field
   rowSize: 7, // soldiers and machines leave the barracks in rows of this many
-  timeLimit: 20 * 60 * 60, // ticks (20 minutes): a stand-off is decided on points (see rtStep)
+  timeLimit: 30 * 60 * 60, // ticks (30 minutes): a stand-off is decided on points (see rtStep)
   fortMargin: 200, // fixed emplacements keep this far away from the middle line and from the ends
   // oil: motorized units burn UNITS[t].fuel per second from spawn until they are destroyed
   oilStart: 200,
-  oilRate: [0, 2, 5, 10, 18], // oil per second by level of the oil tower (0 = none built)
-  oilCost: [120_000, 80_000, 120_000, 160_000], // build, then the three upgrades
+  oilRate: [0, 2, 5, 10, 18, 30, 50], // oil per second by level of the oil tower (0 = none built)
+  oilCost: [120_000, 80_000, 120_000, 160_000, 300_000, 500_000], // build, then the five upgrades
   oilPrice: 100, // money for one oil sold: 10.000 for a lot of 100
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
   buildCost: { chip: 150_000, lab: 200_000, sat: 500_000 },

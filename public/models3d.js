@@ -425,6 +425,32 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       });
     };
     const lv = oil[tm];
+    // level 5: a refinery on a second slab behind the site - three distillation columns with walkways and a pipe bridge to the derrick
+    const refinery = (k, g, A, fx, tm) => {
+      k.box(-186, 0, 122, 250, 0, 3, skin() === 'desert' ? '#b59a6e' : SD); k.box(-186, 0, 126, 254, 0, 1.2, A);
+      for (const [x, y, r, h] of [[-160, -92, 15, 190], [-200, -62, 19, 250], [-160, -30, 12, 150]]) {
+        k.cyl(x, y, r, 3, h, CON); k.cyl(x, y, r * 0.55, 3 + h, 12, DK);
+        for (let z = 50; z < h; z += 55) { k.cyl(x, y, r + 5, z, 3, DK); k.cyl(x, y, r + 1, z + 12, 7, A); } // ring walkways and team bands
+        fx.blink(x, y, h + 20, '#ff3b2a', x / 60);
+      }
+      fx.steam(-200, -62, 266, tm);
+      for (const y of [-6, 6]) { for (const x of [-150, -100, -52]) k.box(x, y, 4, 4, 3, 66, DK); k.box(-101, y, 110, 7, 69, 6, SL); } // pipe bridge
+      k.box(-150, -62, 6, 70, 56, 6, SL);
+    };
+    // level 6: the big field - a second, twin derrick on the slab and two spherical pressure tanks
+    const megaField = (k, g, A, fx, tm, top) => {
+      const x0 = -185, y0 = 58, h = top * 0.82;
+      for (let i = 0; i < 6; i++) { const s = 64 - i * 8, z = 3 + (h / 6) * i; for (const [sx, sy] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) k.box(x0 + (sx * s) / 2, y0 + (sy * s) / 2, 6, 6, z, h / 6, DK); k.box(x0, y0, s + 6, 4, z, 3, SL); k.box(x0, y0, 4, s + 6, z, 3, SL); }
+      k.box(x0, y0, 22, 22, 3 + h, 10, A);
+      movers.push({ kind: 'block', g, x: x0, y: y0, phase: tm * 2 + 1.7, top: h, col: A });
+      fx.blink(x0, y0, h + 15, '#ff3b2a', tm + 1);
+      for (const [x, y] of [[-100, -104], [-214, -10]]) {
+        for (const [sx, sy] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) k.box(x + sx * 15, y + sy * 15, 4, 4, 3, 36, DK);
+        const ball = new THREE.Mesh(PUFF, mat('#e8eef2')); ball.scale.setScalar(27 * S); ball.position.set(x * S, 52 * S, y * S); ball.castShadow = ball.receiveShadow = true; g.add(ball);
+        k.cyl(x, y, 28.5, 49, 6, A); k.cyl(x, y, 4, 78, 8, DK);
+      }
+      fx.pulse(-78, -66, 236, 16, 30, '#ff9b3d', tm);
+    };
     const pumpJack = (k, g, x, y, phase) => { // static: two legs, motor and well head; the walking beam and its rod move (see below)
       for (const s of [-7, 7]) k.box(x, y + s, 8, 4, 4, 40, SL);
       k.box(x - 38, y, 22, 20, 4, 16, DK); k.box(x + 42, y, 14, 14, 4, 8, DK);
@@ -447,6 +473,8 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       }
       if (lv >= 2) { k.cyl(-70, 58, 34, 4, 55, CON); k.cyl(-70, 58, 36, 40, 6, A); k.box(-35, 30, 70, 6, 10, 6, SL); } // storage tank
       if (lv >= 3) { k.cyl(10, 72, 34, 4, 72, CON); k.cyl(10, 72, 36, 56, 6, A); pumpJack(k, g, 55, 40, tm + 2.4); } // second tank and pump
+      if (lv >= 5) refinery(k, g, A, fxOf(g), tm);
+      if (lv >= 6) megaField(k, g, A, fxOf(g), tm, top);
       if (lv >= 4) { k.cyl(-78, -66, 9, 4, 170, DK); k.cyl(-78, -66, 14, 174, 22, '#ff9b3d'); k.cyl(-78, -66, 7, 196, 18, '#ffd75a'); k.box(-30, -75, 60, 44, 4, 34, '#d3dce3'); k.box(-30, -75, 62, 46, 38, 5, A); } // flare and refinery block
     } : null);
     site('chip', chip[tm] ? (k, g) => { // chip factory: a hall with a sawtooth roof, rooftop fans, two chimneys with steam, a loading dock

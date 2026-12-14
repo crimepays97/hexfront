@@ -22,7 +22,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Artillerie hat eine Mindestreichweite von 750 (`min` in `sim.js`). Beim Anklicken einer Einheit mit Mindestreichweite schimmert der Bereich darin rot (`minGlow` in `render3d.js`). Sturmgewehr: Reichweite 700, ein Schuss alle 0,5 s. Hoodlum Reichweite 500, Flammsoldat Reichweite 600 und 180 HP, MG-Nest 600 HP und Reichweite 900, Panzerabwehr Reichweite 900 (befestigtes MG-Nest 900 HP, 1350).
 - Javelin: Reichweite 1000, Sturzflug mit `JAV.speed` 1200, beim Einschlag Druckwelle und stärkeres Wackeln als bei allen anderen Waffen (`JSHK` in `game.js`).
 - **Geld:** Start 250.000, danach 1.500/s, gebucht in Schritten von 0,1 s (`RT.payTicks`), +10 % für den, der die Mitte hält (mehr eigene Einheiten auf der Gegnerhälfte als umgekehrt).
-- **Sieg:** die erste **Bodeneinheit** im Zielstreifen des Gegners (`RT.zone`) gewinnt sofort. Lufteinheiten dürfen nicht hinein: sie patrouillieren davor, bis ein Gegner in Reichweite ist. Nach 20 Minuten (`RT.timeLimit`) entscheidet: mehr Einheiten auf der Gegnerhälfte, dann mehr lebende Einheiten. Grund: Mit Dauerbestellung (einmal bezahlt) stehen sich gleich starke Seiten sonst endlos gegenüber (gemessen: 12 von 12 Bot-Spielen ohne Sieger nach 15 Minuten).
+- **Sieg:** die erste **Bodeneinheit** im Zielstreifen des Gegners (`RT.zone`) gewinnt sofort. Lufteinheiten dürfen nicht hinein: sie patrouillieren davor, bis ein Gegner in Reichweite ist. Nach 30 Minuten (`RT.timeLimit`) entscheidet: mehr Einheiten auf der Gegnerhälfte, dann mehr lebende Einheiten. Grund: Mit Dauerbestellung (einmal bezahlt) stehen sich gleich starke Seiten sonst endlos gegenüber (gemessen: 12 von 12 Bot-Spielen ohne Sieger nach 15 Minuten).
 - Alle Zahlen stehen in `public/rt.js` (`RT`), die Annahmen A8/A9 im Plan sind noch nicht ausbalanciert.
 
 ## Flammsoldat (seit 13.12.2026, `WEAPONS.flame`)
@@ -43,8 +43,8 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Ablaufdatum (seit 14.12.2026)
 
-- Jede an der Kaserne erschienene Einheit verschwindet nach 5 Ticks = 100 s (`RT.lifeCycles`), als Hologramm in den Himmel. Befestigungen bleiben. Damit leben höchstens 5 Wellen je Dauerbestellung.
-- Einheiten bewegen sich mit 2,7885-fachem Tempo (`MARCH`; bei Zielwechsel drehen sie in einem Bogen ein statt abzuknicken, `turn` in `sim.js`; die Beine laufen dabei nur 20 % schneller als im Normaltempo, `gait` in `render3d.js`), bis ein Gegner näher als eigene Reichweite + 300 (`MARCH_GAP`) ist.
+- Jede an der Kaserne erschienene Einheit verschwindet nach 6 Ticks = 120 s (`RT.lifeCycles`), als Hologramm in den Himmel. Befestigungen bleiben. Damit leben höchstens 6 Wellen je Dauerbestellung.
+- Ohne Gegner in der Nähe laufen Einheiten mit Grundtempo + 75 (`MARCH_ADD`; in der Stadt ohne Bonus; bei Zielwechsel drehen sie in einem Bogen ein statt abzuknicken, `turn` in `sim.js`; die Beine laufen dabei nur 20 % schneller als im Normaltempo, `gait` in `render3d.js`), bis ein Gegner näher als eigene Reichweite + 300 (`MARCH_GAP`) ist.
 - Klick auf eine Einheit zeigt Reichweite, Schaden, Abschüsse (`b.stat`) und die Restlebenszeit (`unit-stats.js`).
 
 ## Raster (seit 14.12.2026)
@@ -169,3 +169,4 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 
 - Technical (`tec`, 180k): HP 350, Schaden 25 alle 0,3 s, Reichweite 700, Tempo 110, nur Bodenziele, Öl 0,3/s; `armor: 1` nur, damit die Javelin es anvisieren kann. Es bremst vor Gegnern nicht ab, sondern driftet ab Reichweite + 240 aus voller Fahrt in die Angriffsstellung seitlich zum Ziel (`DRIFT` in sim.js, `drive()`), solange Ziele in Reichweite sind, dreht sich nur das MG (`u.ga`); erst nach erneutem Losfahren dreht es neu ein. Modell: model-technical.js, Reifenspuren und Staub: tyre-tracks.js.
 - Stand VERSION 163: Javelin 450 Schaden alle 8 s (ersetzt 1250/10 s; ein Treffer zerstört Hubschrauber nicht mehr), Kampfpanzer HP 1200, Hubschrauber Tempo 130, Granatwerfer Tempo 65; deutsch heißt `cd` in der Kartenbeschreibung „Feuerrate“.\n- Ölturm fördert je Stufe 2/5/10/18 Öl/s (vorher 4/7/11/16).
+- Stand VERSION 165: Hubschrauber HP 650; Ölturm 6 Stufen mit 2/5/10/18/30/50 Öl/s für 120/80/120/160/300/500 K, Stufe 5 (Raffinerie) und 6 (zweiter Bohrturm, Kugeltanks) liegen auf einer zweiten Platte hinter dem Bauplatz.

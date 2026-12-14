@@ -138,7 +138,7 @@ describe("building tip", () => {
     expect(w).toContain("+400 $/s");
     expect(w).toContain("3/50");
     expect(buildTip("oil", "de", { oilLv: 0 })).toContain("2 / 5 / 10 / 18");
-    expect(buildTip("oil", "de", { oilLv: 4 })).toContain("voll ausgebaut");
+    expect(buildTip("oil", "de", { oilLv: 6 })).toContain("voll ausgebaut");
     expect(buildTip("chip", "en", { chip: true })).toContain("150,000");
     expect(buildTip("lab", "de", {})).toContain("7 Forschungen");
     expect(buildTip("sat", "de", {})).not.toBe("");

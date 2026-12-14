@@ -446,7 +446,7 @@ describe("sim", () => {
   });
 
   it("has the new helicopter and anti-air values", () => {
-    expect([UNITS.dro.c, UNITS.dro.hp, UNITS.mg.c, UNITS.mg.r]).toEqual([600_000, 500, 200_000, 900]);
+    expect([UNITS.dro.c, UNITS.dro.hp, UNITS.mg.c, UNITS.mg.r]).toEqual([600_000, 650, 200_000, 900]);
   });
 
   it("makes shotgun carriers fast and fragile", () => {
