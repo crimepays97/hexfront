@@ -7,8 +7,8 @@ import { RT, VEHICLE, workerPrice } from './rt.js';
 import { yardText } from './yard.js';
 
 const T = {
-  de: { dmg: 'Schaden pro Schuss', hp: 'Leben', cd: 'Angriffsintervall', range: 'Reichweite', minr: 'Mindestreichweite', speed: 'Bewegungstempo', targets: 'Ziele', ground: 'nur Bodeneinheiten', air: 'nur Luftziele', veh: 'Fahrzeuge und Stellungen', kill: 'zerstört das Ziel', splash: 'Flächenschaden', radius: 'Radius', bomb: 'je Bombe', both: 'Boden und Luft', s: 's' },
-  en: { dmg: 'Damage per shot', hp: 'Health', cd: 'Attack interval', range: 'Range', minr: 'Minimum range', speed: 'Move speed', targets: 'Targets', ground: 'ground units only', air: 'air targets only', veh: 'vehicles and emplacements', kill: 'destroys the target', splash: 'Splash damage', radius: 'radius', bomb: 'per bomb', both: 'ground and air', s: 's' },
+  de: { dmg: 'Schaden pro Schuss', hp: 'Leben', cd: 'Angriffsintervall', range: 'Reichweite', minr: 'Mindestreichweite', speed: 'Bewegungstempo', targets: 'Ziele', ground: 'nur Bodeneinheiten', air: 'nur Luftziele', veh: 'Fahrzeuge und Stellungen', vehair: 'Fahrzeuge, Stellungen, Luft', kill: 'zerstört das Ziel', splash: 'Flächenschaden', radius: 'Radius', bomb: 'je Bombe', both: 'Boden und Luft', s: 's' },
+  en: { dmg: 'Damage per shot', hp: 'Health', cd: 'Attack interval', range: 'Range', minr: 'Minimum range', speed: 'Move speed', targets: 'Targets', ground: 'ground units only', air: 'air targets only', veh: 'vehicles and emplacements', vehair: 'vehicles, emplacements, air', kill: 'destroys the target', splash: 'Splash damage', radius: 'radius', bomb: 'per bomb', both: 'ground and air', s: 's' },
 };
 
 /** Numbers of one card (unit or fortification) with what the own team has researched. */
@@ -24,7 +24,7 @@ export function cardStats(key, research = {}) {
 
 function baseStats(key) {
   const w = WEAPONS[key], u = UNITS[key];
-  if (w) return { dmg: w.d, hp: w.hp ?? UNITS.sol.hp, cd: w.cd, range: w.r, speed: w.s ?? UNITS.sol.s, hits: w.aa ? 'air' : w.armorOnly ? 'veh' : w.noAir ? 'ground' : 'both' };
+  if (w) return { dmg: w.d, hp: w.hp ?? UNITS.sol.hp, cd: w.cd, range: w.r, speed: w.s ?? UNITS.sol.s, hits: w.aa ? 'air' : w.armorOnly ? (w.antiAir ? 'vehair' : 'veh') : w.noAir ? 'ground' : 'both' };
   if (!u) return null;
   return { dmg: u.d, hp: u.hp, cd: u.cd, range: u.r, min: u.min, speed: u.s, hits: u.aa ? 'air' : u.noAir ? 'ground' : 'both' };
 }
@@ -49,7 +49,7 @@ const DESC = {
     ak: 'Billiges Rückgrat jeder Welle: schnelles Feuer, solide Reichweite.',
     pzf: 'Holt Hubschrauber vom Himmel: 200 Schaden je Rakete, große Reichweite.',
     gl: 'Flächenschaden: sprengt dichte Infanteriegruppen auseinander.',
-    jav: 'Panzerknacker: 1.250 Schaden gegen Fahrzeuge und Stellungen aus 900 Entfernung.',
+    jav: 'Lenkrakete: 1.250 Schaden gegen Fahrzeuge, Stellungen und Hubschrauber aus 1.000 Entfernung.',
     flame: 'Brennt auf kurze Distanz alles nieder und trifft auch Gegner daneben.',
     snp: 'Größte Reichweite der Infanterie: erledigt Schützen, bevor sie feuern können.',
     kol: 'Schwere Panzerung, schwere Kanone: rollt durch Infanterie.',
@@ -64,7 +64,7 @@ const DESC = {
     ak: 'Cheap backbone of every wave: fast fire, solid range.',
     pzf: 'Brings helicopters down: 200 damage per missile, long range.',
     gl: 'Area damage: blows tight infantry groups apart.',
-    jav: 'Tank buster: 1,250 damage against vehicles and emplacements from 900 away.',
+    jav: 'Guided missile: 1,250 damage against vehicles, emplacements and helicopters from 1,000 away.',
     flame: 'Burns down everything at close range and catches enemies next to the target.',
     snp: 'Longest infantry range: picks off shooters before they can fire.',
     kol: 'Heavy armour, heavy gun: rolls through infantry.',
@@ -85,7 +85,7 @@ export function cardTip(key, lang, research = {}) {
   const rings = cardSplash(key, research);
   const splash = rings ? row(t.splash, rings.map(([d, r]) => `${fmt(d, l)} (${t.radius} ${fmt(r, l)})`).join(' · ') + (key === 'strike' ? ` ${t.bomb}` : ''), WEAPONS[key]?.flame && research.napalm ? 'ct-up' : '') : '';
   if (key === 'strike') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `${STRIKE.bombs} Bomben auf das angeklickte Gebiet. Verheerend gegen Ungepanzertes.` : `${STRIKE.bombs} bombs on the clicked area. Devastating against anything unarmored.`}</div>` + splash;
-  if (key === 'emp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Schlägt nach ${EMP.delay} s ein und wirkt ${EMP.secs} s: alle Einheiten im Kreis (Radius ${EMP.r}) sind 75 % langsamer, Stinger und Javelin feuern nicht. 60 s Abklingzeit.` : `Hits after ${EMP.delay} s and lasts ${EMP.secs} s: every unit in the circle (radius ${EMP.r}) is 75 % slower, Stinger and Javelin cannot fire. 60 s cooldown.`}</div>`;
+  if (key === 'emp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Schlägt nach ${EMP.delay} s ein und wirkt ${EMP.secs} s: alle Einheiten im Kreis (Radius ${EMP.r}) sind 75 % langsamer, Javelins feuern nicht. 60 s Abklingzeit.` : `Hits after ${EMP.delay} s and lasts ${EMP.secs} s: every unit in the circle (radius ${EMP.r}) is 75 % slower, Javelins cannot fire. 60 s cooldown.`}</div>`;
   const s = cardStats(key, research), base = cardStats(key);
   if (!s) return '';
   // a value that research has improved is shown in yellow

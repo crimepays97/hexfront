@@ -68,7 +68,6 @@ describe("real-time match: orders, tick, money (E1)", () => {
   });
   it("prices as today: soldier 10.000 + weapon, vehicle + crew at 10.000 each", () => {
     expect(cardPrice("ak")).toBe(60_000);
-    expect(cardPrice("pzf")).toBe(60_000);
     expect(cardPrice("sg")).toBe(70_000);
     expect(cardPrice("kol")).toBe(530_000);
   });
@@ -328,7 +327,7 @@ describe("preview of clicked orders", () => {
     expect(b.works[0]).toEqual({});
     expect([b.workers[0], b.oilLv[0], b.queue[0].ak, b.units.length, b.money[0], b.nid]).toEqual([0, 0, undefined, 1, b.money[0], 3]); // 3: the two starting nests took ids 1 and 2
     b.queue[0].ak = 80;
-    expect(rtApply(rtPreview(b, 0), 0, { type: "queue", key: "pzf", d: 1 })).toBeNull(); // no unit limit
+    expect(rtApply(rtPreview(b, 0), 0, { type: "queue", key: "jav", d: 1 })).toBeNull(); // no unit limit
   });
 });
 
@@ -436,7 +435,8 @@ describe("lifetime", () => {
   it("a spawned unit leaves after five ticks without a corpse; emplacements stay; at most five waves are alive", () => {
     const b = createMatch(7);
     b.money[0] = 10_000_000;
-    b.queue[0] = { kol: 1 }; // too slow to reach the enemy end in 100 s
+    b.queue[0] = { kol: 1 };
+    b.oil = [0, 0]; // without oil the tanks stand, so none of them reaches the enemy end
     b.units = b.units.filter((u: any) => u.team === 0); // nobody to fight
     const rifles = () => b.units.filter((u: any) => u.t === "kol" && !u.dead);
     rtAdvance(b, b.tick + RT.ticks * 5 + 10);
@@ -725,7 +725,7 @@ describe("EMP", () => {
     const x = tank.x;
     run(b, 1);
     expect(tank.x - x).toBeGreaterThan(0);
-    expect(tank.x - x).toBeCloseTo(40 * 0.25 * MARCH, 0); // a quarter of its speed, on top of the marching bonus
+    expect(tank.x - x).toBeCloseTo(50 * 0.25 * MARCH, 0); // a quarter of its speed, on top of the marching bonus
     run(b, 15);
     expect(jammed(b, tank)).toBe(false);
   });
@@ -750,22 +750,6 @@ describe("queue", () => {
     expect(rtApply(b, 0, { type: "queue", key: "uzi", d: -1, n: 5 })).toBeNull();
     expect(b.queue[0].uzi).toBe(0);
     expect(b.money[0]).toBe(RT.start - 3 * cardPrice("uzi") + 3 * refund("uzi"));
-  });
-});
-
-describe("Stinger stays behind", () => {
-  const walk = (others: any[]) => {
-    const b: any = createRt(26);
-    const n: any = createBattle([[{ id: 9001, t: "sol", w: "pzf", team: 0, x: 1000, y: 1600 }, ...others], []] as any, [{}, {}], 1);
-    for (const u of n.units) b.units.push(u);
-    run(b, 20);
-    return n.units as any[];
-  };
-  it("waits without an escort and follows behind one", () => {
-    expect(walk([])[0].x).toBeCloseTo(1000, 0);
-    const [stinger, man] = walk([{ id: 9002, t: "sol", w: "ak", team: 0, x: 1400, y: 1600 }]);
-    expect(stinger.x).toBeGreaterThan(2000);
-    expect(man.x - stinger.x).toBeGreaterThan(140);
   });
 });
 
@@ -797,14 +781,18 @@ describe("fog of war in the rules", () => {
     expect(meet(false, true)).toBe(false);
     expect(meet(true, false)).toBe(false);
   });
-  it("lets a Stinger hunt a helicopter across the field, with or without an escort", () => {
-    const b: any = createRt(29);
-    const n: any = createBattle([[{ id: 1, t: "sol", w: "pzf", team: 0, x: 1000, y: 1600 }], [{ id: 2, t: "dro", team: 1, x: 5000, y: 1600 }]] as any, [{}, {}], 1);
-    for (const u of n.units) { u.cd = 1e9; u.hp = u.mh = 1e6; b.units.push(u); }
+});
+
+describe("Javelin against aircraft", () => {
+  it("shoots a helicopter down, and the Stinger is gone from the shop", () => {
+    const b: any = createRt(30);
+    const n: any = createBattle([[{ id: 1, t: "sol", w: "jav", team: 0, x: 4000, y: 1600 }], [{ id: 2, t: "dro", team: 1, x: 4700, y: 1600 }]] as any, [{}, {}], 1);
+    n.units[1].cd = 1e9;
+    for (const u of n.units) b.units.push(u);
     b.gnss = [true, false];
-    b.money[0] = 1e9;
     b.dry = [false, true];
     run(b, 5);
-    expect(n.units[0].x).toBeGreaterThan(1200);
+    expect(n.units[1].dead).toBe(true);
+    expect(rtApply(b, 0, { type: "queue", key: "pzf", d: 1 })).toBe("bad");
   });
 });
