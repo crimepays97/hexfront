@@ -24,6 +24,7 @@
 - Hologramm-Look entfernt: `skin.js` kennt nur noch die Wüste, Skin-Knöpfe im Startmenü weg, Stadt nur im Wüstenlook.
 - Verhaltenstest `node test/city-behaviour.mjs [Partien] [Minuten]`: ganze Bot-Partien, misst Einheiten in Häusern, Stillstand über 20 s, Durchquerungszeit. Ergebnis 3 Partien à 6 Minuten: 0 Einheiten in Häusern, 0 Stillstände über 20 s. Gefundene Fehler und Behebung: Soldaten blieben an Hauskanten hängen, weil die Luftlinie zum Ziel eine Ecke streifte (jetzt folgen sie dann dem Wegefeld); Rückschub aus der Wand höchstens 14 (Wegefeld hält 16 Abstand).
 - Bekannt: an Engstellen stauen sich Soldaten bis etwa 8 s (Abstand 22 zwischen Einheiten), das löst sich von selbst.
+- Kampfpanzer (`kol`) schießt Häuser ab, wenn dahinter ein Gegner steht, den ein Verbündeter sieht (Verbündeter in 1,2-facher eigener Reichweite mit freier Sicht, oder Luftheld). Allein ist der Panzer hinter der Wand blind und fährt weiter (überrollt das Haus). `houseShot`/`spotted` in `sim.js`, `cityFirst` in `city.js`, Test in `city.test.ts`. Schuss ohne Flugbahn: Mündungsfeuer, sofortiger Einschlag an der Hauswand, Schaden wie normaler Panzerschuss.
 - Bilder: `docs/packages/stadt-screens/`.
 
 ## Offen

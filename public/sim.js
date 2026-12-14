@@ -2,7 +2,7 @@
 // Deterministic: only +, -, *, / and sqrt plus the trig functions below, because
 // Math.sin/cos/atan2/hypot may differ between JavaScript engines.
 
-import { cityBlast, cityBlocked, cityPace, cityPush, cityRoll, cityWay, CITY_PACE } from "./city.js";
+import { cityBlast, cityBlocked, cityFirst, cityPace, cityPush, cityRoll, cityWay, CITY_PACE } from "./city.js";
 
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
 export const H = 3376; // front line (twice as wide as before)
@@ -414,6 +414,47 @@ function target(b, u) {
   u.tg = inRange && !best.empty ? best : null;
   return best && (UNITS[u.t].fixed ? inRange : seen(best)) ? best : null;
 }
+/** Does a comrade of the unit's team see this enemy (in its own range, not behind a house, or from the air)? The tank itself is blind behind the wall. */
+function spotted(b, u, e) {
+  for (const o of b.units) {
+    if (o === u || o.team !== u.team || o.dead || o.home || o.hp <= 0) continue;
+    const r = UNITS[o.t].r * 1.2, dx = o.x - e.x, dy = o.y - e.y;
+    if (dx * dx + dy * dy > r * r) continue;
+    if (UNITS[o.t].air || !cityBlocked(b.city, o.x, o.y, e.x, e.y)) return true;
+  }
+  return false;
+}
+
+/** The tank in town: picks the house between it and a spotted enemy (looked up every 6 ticks), turns its gun on it and fires. Returns true while it does so. */
+function houseShot(b, u, d, dt, ev) {
+  if (u.empty) return false;
+  if ((b.tick + u.id) % 6 === 0) {
+    let bestD = d.r * d.r, hs = null;
+    for (const e of b.units) {
+      if (e.team === u.team || e.dead || e.home || e.hid || e.hp <= 0 || UNITS[e.t].air) continue;
+      const dd = (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y);
+      if (dd >= bestD) continue;
+      const c = cityFirst(b.city, u.x, u.y, e.x, e.y);
+      if (!c || !spotted(b, u, e)) continue;
+      const hx = Math.max(c.x - c.hw, Math.min(c.x + c.hw, u.x)), hy = Math.max(c.y - c.hh, Math.min(c.y + c.hh, u.y));
+      if ((hx - u.x) * (hx - u.x) + (hy - u.y) * (hy - u.y) > d.r * d.r) continue;
+      bestD = dd; hs = c.id;
+    }
+    u.hs = hs;
+  }
+  const c = u.hs === undefined || u.hs === null ? null : b.city.find((h) => h.id === u.hs && !h.dead);
+  if (!c) { u.hs = null; return false; }
+  aim(u, c, dt);
+  if (u.cd <= 0 && u.al) {
+    u.cd = d.cd; u.rc = 1;
+    ev.push({ k: "fire", u });
+    const hx = Math.max(c.x - c.hw, Math.min(c.x + c.hw, u.x)), hy = Math.max(c.y - c.hh, Math.min(c.y + c.hh, u.y));
+    ev.push({ k: "muzzle", x: u.x + dcos(u.ta) * 70, y: u.y + dsin(u.ta) * 70, z: 22, big: true, team: u.team });
+    ev.push({ k: "hit", x: hx, y: hy, z: 20, big: true, tank: true, team: u.team });
+    cityBlast(b, hx, hy, 8, d.d, ev);
+  }
+  return true;
+}
 function aim(u, e, dt) {
   u.ax = e.x;
   u.ay = e.y;
@@ -616,6 +657,8 @@ export function stepBattle(b, ev) {
         continue;
       }
     }
+    // town: the tank shoots a house down when an enemy stands behind it that a comrade can see
+    if (!e && u.t === "kol" && b.city && b.rt && !stuck && houseShot(b, u, d, dt, ev)) continue;
     if (!e) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
       if (b.rt && !d.bld && !stuck) {

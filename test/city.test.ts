@@ -53,6 +53,24 @@ describe("fighting in town", () => {
     run(b, 3);
     expect(e.hp).toBeLessThan(e.mh);
   });
+  it("a tank shoots a house down when a comrade sees an enemy behind it, and leaves it alone when nobody does", () => {
+    const mk = (spotter: boolean) => {
+      const b = fresh();
+      const h = b.city[Math.floor(b.city.length / 2)]; b.city = [h];
+      const tank = put(b, { t: "kol", team: 0, x: h.x - h.hw - 300, y: h.y, hp: 1200 });
+      const e = put(b, { t: "sol", w: "ak", team: 1, x: h.x + h.hw + 120, y: h.y });
+      e.hp = e.mh = 1e6; // does not die: only the house is the question
+      if (spotter) { const sp = put(b, { t: "sol", w: "ak", team: 0, x: h.x + h.hw + 120, y: h.y + h.hh + 130 }); sp.hp = sp.mh = 1e6; } // sees the enemy from the street beside the house (and is not shot dead meanwhile)
+      return { b, h, tank };
+    };
+    // alone the tank just drives on and rolls over the house; with a spotter it stops and shells it from where it stands
+    const fall = (w: any) => { let n = 0; while (!w.h.dead && n < 60 * 40) { rtStep(w.b, []); n++; } return { dead: !!w.h.dead, x: w.tank.x }; };
+    const lone = fall(mk(false)), seen = fall(mk(true)), w = mk(true);
+    expect(lone.dead).toBe(true);
+    expect(lone.x).toBeGreaterThan(w.h.x - w.h.hw - 60); // it has driven up to the wall
+    expect(seen.dead).toBe(true);
+    expect(seen.x).toBeLessThan(w.h.x - w.h.hw - 200); // it fell to the guns from far off
+  });
   it("a soldier gets through the town on the streets, never inside a house, and not slower than the lifetime allows", () => {
     const b = fresh(6);
     const box = cityBox(b.city);

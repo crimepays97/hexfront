@@ -86,7 +86,13 @@ export function cityHit(city, x, y, pad = 0) {
 
 /** Does the straight line from (ax,ay) to (bx,by) cross a standing house? Shooters inside a house are not blocked by their own. */
 export function cityBlocked(city, ax, ay, bx, by, pad = 0) {
+  return !!cityFirst(city, ax, ay, bx, by, pad);
+}
+
+/** The first standing house on the line from (ax,ay) to (bx,by), or null. */
+export function cityFirst(city, ax, ay, bx, by, pad = 0) {
   const dx = bx - ax, dy = by - ay;
+  let best = null, bt = 2;
   for (const c of city) {
     if (c.dead) continue;
     const x0 = c.x - c.hw - pad, x1 = c.x + c.hw + pad, y0 = c.y - c.hh - pad, y1 = c.y + c.hh + pad;
@@ -99,9 +105,9 @@ export function cityBlocked(city, ax, ay, bx, by, pad = 0) {
       t0 = Math.max(t0, a); t1 = Math.min(t1, b);
       if (t0 > t1) break;
     }
-    if (t0 <= t1) return true;
+    if (t0 <= t1 && t0 < bt) { bt = t0; best = c; }
   }
-  return false;
+  return best;
 }
 
 /** Takes a unit out of the walls it was pushed into. */
