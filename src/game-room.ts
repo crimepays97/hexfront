@@ -5,6 +5,10 @@ type Team = 0 | 1;
 
 interface Attachment {
   seat: Team | null;
+  /** The signed-in account of this connection (from the worker, index.ts), if any. */
+  uid?: string;
+  uname?: string;
+  avatar?: string;
 }
 
 type ClientMessage =
@@ -17,6 +21,8 @@ type ClientMessage =
   /** A browser saw a unit enter the enemy strip; the first claim ends the match. */
   | { type: "over"; winner: number; tick: number }
   | { type: "restart" }
+  /** "I am ready": against a human the match starts when both seats sent it. */
+  | { type: "ready" }
   /** P: halts the match for both (against a human at most PAUSE_MS at a time); resume goes on. */
   | { type: "pause" }
   | { type: "resume" }
@@ -27,6 +33,9 @@ interface Player {
   name: string;
   token: string;
   bot?: "easy" | "medium" | "hard" | "veryhard";
+  /** Signed-in account (Discord) and its picture, for the statistics and the ready screen. */
+  uid?: string;
+  avatar?: string;
 }
 
 /** What the Durable Object stores. */
@@ -48,6 +57,12 @@ interface Stored {
   speedTick?: number;
   /** The speed each seat asks for (a human match changes once both agree). */
   votes?: [number, number];
+  /** Seats that clicked "ready" (human matches only). */
+  ready?: [boolean, boolean];
+  /** The winner each seat reported at the end; the result counts for the statistics when both agree. */
+  claims?: [number | null, number | null];
+  /** The result was counted (or disputed): never again. */
+  counted?: boolean;
 }
 
 /** Bumped when the rules change: a stored match of an older version restarts with the same players. */
@@ -63,7 +78,7 @@ export const NAME_LENGTH = 16;
 const MAX_LOG = 4000;
 
 const cleanName = (n: unknown) => (typeof n === "string" ? n.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, NAME_LENGTH) : "");
-const fresh = (): Stored => ({ v: VERSION, phase: "lobby", players: [null, null], seed: 0, startAt: 0, log: [], winner: null, endTick: 0 });
+const fresh = (): Stored => ({ v: VERSION, phase: "lobby", players: [null, null], seed: 0, startAt: 0, log: [], winner: null, endTick: 0, ready: [false, false] });
 
 /**
  * One Durable Object per match, built to cost as little as possible: it is only a relay. It does NOT run the simulation and has no
@@ -79,7 +94,10 @@ export class GameRoom extends DurableObject<Env> {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ seat: null } satisfies Attachment);
+    const uid = request.headers.get("x-hf-uid") ?? undefined;
+    let uname: string | undefined;
+    try { uname = decodeURIComponent(request.headers.get("x-hf-name") ?? "") || undefined; } catch { uname = undefined; }
+    server.serializeAttachment({ seat: null, uid, uname, avatar: request.headers.get("x-hf-avatar") ?? undefined } satisfies Attachment);
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -99,8 +117,9 @@ export class GameRoom extends DurableObject<Env> {
     const g = await this.load();
 
     if (msg?.type === "join") {
-      const seat = this.join(g, cleanName(msg.name), msg.token);
-      ws.serializeAttachment({ seat } satisfies Attachment);
+      const att = ws.deserializeAttachment() as Attachment;
+      const seat = this.join(g, cleanName(msg.name) || cleanName(att.uname), msg.token, att);
+      ws.serializeAttachment({ ...att, seat } satisfies Attachment);
       send(ws, { type: "joined", seat, token: seat === null ? undefined : g.players[seat]!.token });
       this.startIfFull(g);
       await this.persist(g);
@@ -113,6 +132,16 @@ export class GameRoom extends DurableObject<Env> {
 
     if (msg?.type === "name") {
       g.players[seat]!.name = cleanName(msg.name);
+      await this.persist(g);
+      this.broadcast();
+      return;
+    }
+
+    if (msg?.type === "ready") {
+      if (g.phase !== "lobby" || this.botMatch(g) || g.players.some((p) => p === null)) return;
+      g.ready = [...(g.ready ?? [false, false])] as [boolean, boolean];
+      g.ready[seat] = true;
+      this.startIfFull(g);
       await this.persist(g);
       this.broadcast();
       return;
@@ -182,11 +211,17 @@ export class GameRoom extends DurableObject<Env> {
     }
 
     if (msg?.type === "over") {
-      if (g.phase !== "play" || (msg.winner !== 0 && msg.winner !== 1) || !Number.isFinite(msg.tick)) return;
-      g.phase = "over";
-      g.pausedAt = 0;
-      g.winner = msg.winner;
-      g.endTick = Math.max(0, Math.round(msg.tick));
+      if ((msg.winner !== 0 && msg.winner !== 1) || !Number.isFinite(msg.tick)) return;
+      if (g.phase === "play") {
+        g.phase = "over";
+        g.pausedAt = 0;
+        g.winner = msg.winner;
+        g.endTick = Math.max(0, Math.round(msg.tick));
+      } else if (g.phase !== "over") return;
+      // every browser reports what it saw; the result counts for the statistics only if both humans saw the same
+      g.claims = [...(g.claims ?? [null, null])] as [number | null, number | null];
+      if (g.claims[seat] === null) g.claims[seat] = msg.winner;
+      await this.settle(g);
       await this.persist(g);
       this.broadcast();
       return;
@@ -195,6 +230,8 @@ export class GameRoom extends DurableObject<Env> {
     if (msg?.type === "restart") {
       if (g.phase !== "over") return;
       g.phase = "lobby";
+      g.ready = [false, false]; // a new round: both click ready again
+      g.log = []; g.winner = null; g.endTick = 0;
       this.startIfFull(g);
       await this.persist(g);
       this.broadcast();
@@ -207,6 +244,13 @@ export class GameRoom extends DurableObject<Env> {
       ws.close(code === 1005 || code === 1006 ? 1000 : code, "closing");
     } catch {
       // already closed
+    }
+    const g = await this.load();
+    const att = ws.deserializeAttachment() as Attachment | null;
+    if (g.phase === "lobby" && att && att.seat !== null && g.ready?.[att.seat] && !this.online(ws)[att.seat]) {
+      g.ready = [...g.ready] as [boolean, boolean];
+      g.ready[att.seat] = false; // whoever left is no longer ready
+      await this.persist(g);
     }
     this.broadcast(ws);
   }
@@ -247,15 +291,18 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /** Returns the seat for this player, reusing it if the token matches. */
-  private join(g: Stored, name: string, token?: string): Team | null {
+  private join(g: Stored, name: string, token: string | undefined, who: Attachment): Team | null {
+    const account = (p: Player) => { if (who.uid) { p.uid = who.uid; if (who.avatar) p.avatar = who.avatar; } };
     const existing = g.players.findIndex((p) => p && token && p.token === token);
     if (existing !== -1) {
       if (name) g.players[existing]!.name = name;
+      account(g.players[existing]!);
       return existing as Team;
     }
     const free = g.players.findIndex((p) => p === null);
     if (free === -1) return null; // spectator
     g.players[free] = { name, token: crypto.randomUUID() };
+    account(g.players[free]!);
     return free as Team;
   }
 
@@ -281,7 +328,11 @@ export class GameRoom extends DurableObject<Env> {
 
   private startIfFull(g: Stored): void {
     if (g.phase !== "lobby" || g.players.some((p) => p === null)) return;
+    if (!this.botMatch(g) && !(g.ready?.[0] && g.ready?.[1])) return; // against a human both have to click ready
     g.phase = "play";
+    g.ready = [false, false];
+    g.claims = [null, null];
+    g.counted = false;
     g.seed = crypto.getRandomValues(new Uint32Array(1))[0];
     g.startAt = Date.now() + COUNTDOWN_MS;
     g.log = [];
@@ -289,6 +340,27 @@ export class GameRoom extends DurableObject<Env> {
     g.endTick = 0;
     g.pausedAt = 0;
     g.speed = 1; g.speedAt = 0; g.speedTick = 0; g.votes = [1, 1];
+  }
+
+  /** Counts the result for the signed-in players once both humans reported the same winner (one human against a bot: that one report). */
+  private async settle(g: Stored): Promise<void> {
+    if (g.counted || g.phase !== "over" || g.winner === null) return;
+    const claims = g.claims ?? [null, null];
+    const bot = g.players.find((p) => p?.bot);
+    const humans = ([0, 1] as const).filter((i) => g.players[i] && !g.players[i]!.bot);
+    if (humans.some((i) => claims[i] !== null && claims[i] !== g.winner)) { g.counted = true; return; } // browsers disagree: not counted
+    if (!humans.every((i) => claims[i] === g.winner)) return; // still waiting for the other report
+    g.counted = true;
+    const uids = g.players.map((p) => p?.uid ?? null) as [string | null, string | null];
+    if (!uids[0] && !uids[1]) return;
+    try {
+      await this.env.STATS.get(this.env.STATS.idFromName("main")).record({
+        id: `${this.ctx.id.toString()}:${g.seed}`, winner: g.winner, uids,
+        names: [g.players[0]?.name ?? "", g.players[1]?.name ?? ""], kind: bot ? `bot:${bot.bot}` : "human",
+      });
+    } catch (e) {
+      console.error("stats", e);
+    }
   }
 
   private async load(): Promise<Stored> {
@@ -323,6 +395,7 @@ export class GameRoom extends DurableObject<Env> {
           state: {
             v: g.v, ph: g.phase, seat, seed: g.seed, startAt: g.startAt, now: Date.now(), log: g.log,
             names: g.players.map((p) => p?.name ?? null), bots: g.players.map((p) => !!p?.bot), botLv: g.players.map((p) => p?.bot ?? null), online,
+            ready: g.ready ?? [false, false], avatars: g.players.map((p) => p?.avatar ?? null), accounts: g.players.map((p) => !!p?.uid),
             winner: g.winner, endTick: g.endTick, pausedAt: g.pausedAt ?? 0, pauseMax: this.botMatch(g) ? 0 : PAUSE_MS,
             speed: g.speed ?? 1, speedAt: g.speedAt ?? 0, speedTick: g.speedTick ?? 0, votes: g.votes ?? [1, 1],
           },

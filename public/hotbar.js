@@ -7,6 +7,12 @@ import { UNIT_CARDS, CARD_ICON, cardName, cardPrice } from './rt-cards.js';
 
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 export const num = (v, lang) => Math.round(v).toLocaleString(lang === 'de' ? 'de' : 'en');
+/** Price on a card: thousands as "62,7 K" (the last three digits are never shown); below 1000 as is. */
+export const priceK = (v, lang) => {
+  if (v < 1000) return num(v, lang);
+  const k = Math.round(v / 100) / 10;
+  return `${k.toLocaleString(lang === 'de' ? 'de' : 'en', { maximumFractionDigits: 1 })} K`;
+};
 
 const T = {
   de: { tick: 'Nächster Tick', s: 's', title: 'Einheiten', tip: 'Klick: +1 Dauerbestellung (einmal bezahlt, jeder Tick) · Rechtsklick: −1', need: 'zu teuer', off: 'nicht im Kampf' },
@@ -29,7 +35,7 @@ export function hotbar(ctx) {
     return `<button type="button" class="hb-card${off ? ' hb-off' : ''}${n > 0 ? ' hb-on' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${name} · ${num(price, lang)} $ · ${why}`)}">` +
       `<span class="hb-img">${icon(CARD_ICON[key], { size: 26 })}</span>` +
       `<span class="hb-name">${esc(name)}</span>` +
-      `<span class="hb-price">${num(price, lang)}</span>` +
+      `<span class="hb-price">${priceK(price, lang)}</span>` +
       (HOTKEY[key] ? `<i class="hb-key" aria-hidden="true">${HOTKEY[key]}</i>` : '') +
       (n > 0 ? `<b class="hb-count">${n}</b>` : '') + `</button>`;
   }).join('');

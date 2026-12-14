@@ -5,11 +5,17 @@ interface __BaseEnv_Env {
 	ASSETS: Fetcher;
 	GAME_ROOM: DurableObjectNamespace<import("./src/index").GameRoom>;
 	LOBBY: DurableObjectNamespace<import("./src/index").Lobby>;
+	STATS: DurableObjectNamespace<import("./src/index").Stats>;
+	/** Secrets (wrangler secret put, locally .dev.vars): Discord sign-in and the session cookie. DISCORD_FAKE=1 only locally. */
+	DISCORD_CLIENT_ID?: string;
+	DISCORD_CLIENT_SECRET?: string;
+	SESSION_SECRET?: string;
+	DISCORD_FAKE?: string;
 }
 declare namespace Cloudflare {
 	interface GlobalProps {
 		mainModule: typeof import("./src/index");
-		durableNamespaces: "GameRoom" | "Lobby";
+		durableNamespaces: "GameRoom" | "Lobby" | "Stats";
 	}
 	interface Env extends __BaseEnv_Env {}
 }
