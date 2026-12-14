@@ -53,7 +53,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // ---------- state ----------
 const SESS=createSession();
 let JOINED=false,TUTNAME='',WS=null,GAME=null,SEAT=null,ME=0,GATE=false,BOTREQ=null,PLACING=null,PEND=[],SENT_OVER=false,BOTP=-1,BOTMEMO={},BOTREACT=-1e9,YW=null,SPAWN=null,AD=false,WASDRY=false,MK=null,MSGT=0,LASTSIG='';
-const S={ph:'lobby',fx:[],sh:[],bu:[],up:[],mx:-1,my:-1};
+const S={ph:'lobby',fl:new Map(),fx:[],sh:[],bu:[],up:[],mx:-1,my:-1};
 const B=()=>SESS.b;
 const nameOf=t=>SESS.names[t]||'';
 const baseYaw=()=>ME?Math.PI:0;
@@ -81,7 +81,7 @@ else if(m.type==='error'){PEND=[];SPAWN=null;msg(m.code)}};
 WS.onclose=()=>{PEND=[];SPAWN=null;msg('disc');setTimeout(connect,2000)}}
 function send(m){if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}
 
-function resetField(){WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fx=[];S.sh=[];S.bu=[];S.na=[];S.mi=[];S.up=[]}
+function resetField(){WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fl.clear();S.fx=[];S.sh=[];S.bu=[];S.na=[];S.mi=[];S.up=[]}
 let ENDSEEN=false,REPDONE=false,ENDWAIT=0;
 function showEnd(){const b=B();if(!b||SEAT===null)return;if(TUT.active){TUT.finish(SESS.winner===ME);return}const[s0,s1]=matchStats(b);
 showMatchEnd({lang:LANG,kind:SESS.winner===ME?'won':SESS.winner===null?'over':'lost',me:ME?s1:s0,foe:ME?s0:s1,meName:nameOf(ME),foeName:nameOf(1-ME),secs:b.tick/60,
@@ -190,8 +190,8 @@ const flame=(x,y)=>{const smoke=Math.random()<.25;return{x:x+(Math.random()-.5)*
 function effect(e){const u=e.u;if(e.k==='gnssOff'){if(e.team===ME&&SEAT!==null)msg('gnssOff');return}
 if(e.k==='fire'&&u.w==='jav');else if(e.k==='fire')sfx(u.w?.startsWith('pzf')?'stg':u.w?.startsWith('gl')?'gl':u.w?.startsWith('uzi')?'uzi':u.t==='pak'?'kol':u.t==='mg'||u.t==='mgx'?'sol':u.t==='mini'?'dro':u.t==='dro'?'heli':u.w?.startsWith('snp')?'snp':u.t,u.x,u.y);
 else if(e.k==='mortar'){PT.push({x:e.x,y:e.y,vx:0,vy:0,l:.22,m:.22,s:13,k:1});for(let i=0;i<10;i++)PT.push({x:e.x,y:e.y,vx:Math.cos(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,vy:Math.sin(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,l:1.4,m:1.4,s:7,k:0});SHK=Math.min(14,SHK+2);sfx('whi',e.x1,e.y1,e.T)}
-else if(e.k==='flame'){sfx('flame',e.x,e.y);const dx=e.x2-e.x,dy=e.y2-e.y;for(let i=0;i<4;i++){const l=.22+Math.random()*.14;PT.push({x:e.x+dx*.12,y:e.y+dy*.12,vx:(dx*.85+(Math.random()-.5)*50)/l,vy:(dy*.85+(Math.random()-.5)*50)/l,h:11,vh:6+Math.random()*18,l,m:l,s:9+Math.random()*9,k:1,burn:1})}
-if(Math.random()<.12)PT.push({x:e.x2,y:e.y2,vx:(Math.random()-.5)*14,vy:-8,h:16,vh:28,l:1,m:1,s:10,k:0})}
+else if(e.k==='flame'){sfx('flame',e.x,e.y);S.fl.set(e.id,{x:e.x,y:e.y,x2:e.x2,y2:e.y2,tg:e.tg,l:.2,seed:e.id*1.7}); // one lasting jet per flame trooper, refreshed by every shot
+if(Math.random()<.22)PT.push(flame(e.x2,e.y2))}
 else if(e.k==='muzzle')S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,l:e.big?.1:.06,c:e.team});
 else if(e.k==='zap')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,l:.1,c:e.team});
 else if(e.k==='death'){if(u.t==='sol'){CP.push(u.blown?blownCp(mkCp(u),u):mkCp(u));sfx('die',u.x,u.y)}else{WR.push(wreck(u));if(!u.abandoned)sfx('boom',u.x,u.y,u.t==='kol'?1.3:u.t==='dro'?.85:1)}}
@@ -332,6 +332,7 @@ if(SEAT!==null&&S.ph==='bat'&&b.dry[ME]&&!WASDRY)msg('dry');WASDRY=b.dry[ME];
 const lag=SESS.ph==='play'?SESS.target()-b.tick:0,quiet=lag>30,ev=SESS.advance();
 if(quiet){for(const e of ev)if(e.k==='death'){if(e.u.t==='sol')CP.push(mkCp(e.u));else WR.push(wreck(e.u))}}
 else{ev.forEach(effect);for(const u of b.units)if(u.burn!==undefined&&!u.dead&&Math.random()<.45*dt*60)PT.push(flame(u.x,u.y))}
+if(S.fl.size){const at=new Map(b.units.map(u=>[u.id,u]));for(const[id,f]of S.fl){f.l-=dt;const s=at.get(id),t=at.get(f.tg);if(f.l<=0||!s||s.dead){S.fl.delete(id);continue}f.x=s.x;f.y=s.y;if(t&&!t.dead){f.x2=t.x;f.y2=t.y}f.hide=!!FOG&&s.team!==ME&&fogged(s.x,s.y)}}
 // corpses and wrecks (with their fires) go 30 s after death; the 3D view drops whatever leaves these lists
 for(const L of[CP,WR])while(L.length&&b.tick-L[0].t>RT.corpseTicks)L.shift();
 S.sh=b.shells;S.bu=b.bullets;S.na=b.nades;S.mi=b.missiles;S.fx.forEach(f=>f.l-=dt);S.up=S.up.filter(a=>performance.now()-a.t0<ASCEND_MS);S.fx=S.fx.filter(f=>f.l>0);

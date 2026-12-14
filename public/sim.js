@@ -435,7 +435,7 @@ function fire(b, u, e, dist, ev) {
       }
     damage(b, e, dm, u.id);
     e.lh = { x: u.x, y: u.y };
-    ev.push({ k: "flame", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team });
+    ev.push({ k: "flame", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team, id: u.id, tg: e.id });
   } else if (u.t === "sol" || u.t === "kol" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "pak") {
     const tk = u.t === "kol";
     const rk = !!d.rocketShot;

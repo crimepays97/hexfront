@@ -673,6 +673,54 @@ export function createRenderer(cv) {
     }
   }
 
+  // flame throwers: a stream of fire puffs from the nozzle to the target, a fireball and a glow where it hits
+  const fireTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    for (let i = 0; i < 26; i++) { // ragged cloud of soft blobs
+      const an = i * 2.4, d = i ? 12 + (i % 5) * 7 : 0, x = 64 + Math.cos(an) * d, y = 64 + Math.sin(an) * d, rr = i ? 16 + (i % 3) * 7 : 44;
+      const r = g.createRadialGradient(x, y, 0, x, y, rr);
+      r.addColorStop(0, 'rgba(255,255,255,.75)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = r; g.fillRect(x - rr, y - rr, 2 * rr, 2 * rr);
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const fire = [], FIRE_MAX = 1200;
+  function syncFlames(jets) {
+    const now = performance.now() / 1000, list = jets ? [...jets.values()].filter((f) => !f.hide) : [];
+    const most = Math.max(6, Math.floor(FIRE_MAX / Math.max(1, list.length) / 1.8));
+    let used = 0;
+    // one puff at (x, y, h): radius in field units, colour, opacity, glowing (additive) or solid (shows on the light floor)
+    const puff = (x, y, h, size, r, gr, b, o, glow, rot) => {
+      if (used >= FIRE_MAX) return;
+      let s = fire[used];
+      if (!s) { s = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTex, transparent: true, depthWrite: false })); dyn.add(s); fire.push(s); }
+      used++; s.visible = true; s.position.copy(f2w(x, y, h)); s.scale.setScalar(size * 2 * WS);
+      const m = s.material;
+      m.blending = glow ? THREE.AdditiveBlending : THREE.NormalBlending; m.color.setRGB(r, gr, b); m.opacity = o; m.rotation = rot;
+    };
+    for (const f of list) {
+      const dx = f.x2 - f.x, dy = f.y2 - f.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, a = Math.min(1, f.l / 0.1);
+      const sx = f.x + ux * 14, sy = f.y + uy * 14, len = Math.max(0, d - 14), n = Math.min(most, Math.max(8, Math.round(len / 24))), flow = (now * 3.2 * 400 / Math.max(200, len)) % 1;
+      for (let k = 0; k < n; k++) {
+        const q = (k + flow) / n, wob = Math.sin(now * 19 + k * 2.3 + f.seed) * q * 18;
+        const x = sx + ux * len * q - uy * wob, y = sy + uy * len * q + ux * wob, h = 14 - q * 5 + Math.sin(now * 13 + k * 1.7 + f.seed) * q * 6, size = 13 + 48 * q, rot = k * 1.9 + now * (k % 2 ? 5 : -4);
+        puff(x, y, h, size, 1, 0.62 - 0.52 * q, 0.02, a * (0.95 - 0.3 * q), false, rot); // orange to deep red
+        if (q < 0.75) puff(x, y, h + 1, size * 0.55, 1, 0.85 - 0.5 * q, 0.35 - 0.3 * q, a * (1 - q), true, -rot); // white hot core
+      }
+      const beat = 1 + 0.18 * Math.sin(now * 23 + f.seed);
+      puff(f.x2, f.y2, 8, 140 * beat, 1, 0.35, 0.05, a * 0.35, true, now); // glow on the ground
+      for (let i = 0; i < 7; i++) { // fireball around the target, tongues rising
+        const up = (now * 2.4 + i / 7 + f.seed) % 1, an = i * 0.9 + now * 3;
+        puff(f.x2 + Math.cos(an) * 22, f.y2 + Math.sin(an) * 22, 8 + up * 85, (52 - 30 * up) * beat, 1, 0.55 - 0.45 * up, 0.02, a * (0.95 - 0.7 * up), false, an);
+      }
+      puff(f.x2, f.y2, 14, 36 * beat, 1, 0.8, 0.3, a * 0.85, true, -now * 6);
+      puff(sx, sy, 14, 13 * beat, 0.7, 0.85, 1, a, true, now * 8); // blue-white at the nozzle
+    }
+    for (let i = used; i < fire.length; i++) fire[i].visible = false;
+  }
+
   function syncFx(S, ME, PT, CR, WR, dt) {
     const live = new Set(S.fx);
     for (const [f, e] of fxMeshes) if (!live.has(f)) { dyn.remove(e.g); fxMeshes.delete(f); }
@@ -940,6 +988,7 @@ export function createRenderer(cv) {
       syncDecals(CR, WR); syncCorpses(CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME);
       glowBeams.count = coreBeams.count = 0;
       syncFx(S, ME, PT, CR, WR, dt);
+      syncFlames(S.ph === 'bat' ? S.fl : null);
       syncShells(S.sh || [], S.ph === 'bat');
       syncAscend(S.ph === 'bat' ? S.up || [] : [], ME, now, (a, c, q) => { beam(glowBeams, a, c, 9 * q * WS, rgb('120,230,255')); });
       syncLobbed(S.ph === 'bat' ? S.na || [] : [], S.ph === 'bat' ? S.mi || [] : [], (a, c, q) => { beam(glowBeams, a, c, 7 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 2.6 * q * WS); });
