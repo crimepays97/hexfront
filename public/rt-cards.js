@@ -3,14 +3,15 @@
 import { UNITS, WEAPONS } from './sim.js';
 import { TEXT } from './base.js';
 
-export const UNIT_CARDS = ['uzi', 'ak', 'pzf', 'gl', 'jav', 'flame', 'snp', 'kol', 'dro', 'mini'];
+export const UNIT_CARDS = ['uzi', 'ak', 'pzf', 'flame', 'gl', 'snp', 'jav', 'mini', 'kol', 'dro']; // from the cheapest to the dearest
+// card prices of the soldiers in the real-time match
+const SOLDIER_PRICE = { uzi: 30_000, ak: 50_000, pzf: 60_000, flame: 60_000, gl: 100_000, snp: 100_000, jav: 150_000 };
 export const FORT_CARDS = ['mor', 'mg', 'pak'];
 
 /** Price of one card: soldier + weapon for ak/pzf/sg; otherwise the machine plus its crew at the soldier price (A8). */
 export function cardPrice(key) {
   if (key === 'strike') return 250_000;
-  if (key === 'ak') return 30_000; // half of soldier + rifle; only the real-time match
-  if (key === 'uzi') return 15_000;
+  if (SOLDIER_PRICE[key]) return SOLDIER_PRICE[key];
   if (WEAPONS[key]) return UNITS.sol.c + WEAPONS[key].c;
   const u = UNITS[key];
   if (!u) throw new Error(`unknown card ${key}`);

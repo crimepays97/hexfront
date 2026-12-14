@@ -66,8 +66,8 @@ describe("real-time match: orders, tick, money (E1)", () => {
     expect(b.queue[0].ak ?? 0).toBe(0);
   });
   it("prices as today: soldier 10.000 + weapon, vehicle + crew at 10.000 each", () => {
-    expect(cardPrice("ak")).toBe(30_000);
-    expect(cardPrice("pzf")).toBe(110_000);
+    expect(cardPrice("ak")).toBe(50_000);
+    expect(cardPrice("pzf")).toBe(60_000);
     expect(cardPrice("sg")).toBe(70_000);
     expect(cardPrice("kol")).toBe(530_000);
   });
