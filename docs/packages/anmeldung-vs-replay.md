@@ -42,3 +42,9 @@
 - **Test-Anmeldung:** erscheint nur noch, wenn Discord nicht eingerichtet ist (vorher lief Ben versehentlich über die Test-Anmeldung).
 - **Getestet:** `npx vitest run` 206 grün (neu: `test/match-stats.test.ts`), `node test/rt-stats.mjs` (zwei angemeldete Spieler, übereinstimmende und abweichende Meldung), Browser: Bot-Match bis zum Ende, Endseite, Menü-Seite in Hologramm und Wüste.
 - **Nicht getestet:** Tablet und Fenster unter 760 px; Statistik über zwei echte Discord-Konten.
+
+## Erweiterung 14.12.2026: Tablet unten rechts entfernt
+
+- **Problem:** Das alte Tablet passte nicht mehr zum Rest und diente nur noch vier Zwecken: Namensabfrage für Mitspieler per Link, „Warte auf Mitspieler“ mit Einladungslink, Zuschauer-Hinweis und Ende-Anzeige. Aus der Spielersuche kam man nicht zurück ins Menü.
+- **Ersatz:** `public/waiting.js` + `waiting.css` (Fenster in der Mitte, gleicher Stil wie Bereit-Bildschirm): Namensfenster, Warte-Fenster mit „Suche abbrechen · Hauptmenü“, Zuschauer-Leiste oben mit Hauptmenü. Das Ende zeigt die Statistik-Endseite (`stats-view.js`), für Zuschauer die Leiste („Spiel vorbei · X hat gewonnen“).
+- **Entfernt:** `tablet-lobby.*`, `tablet-battle.*`, das `#tablet`-Element, die Tablet-Regeln in `tablet.css`. Bleiben: `tablet-head.js` (Meldungsleiste), `tablet-system.js` (Werkzeugleiste oben rechts), `tablet-kit.css` (Kartenfarben).

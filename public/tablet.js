@@ -5,11 +5,9 @@
 // festen Ids) und update(rt) (bei jeder Aenderung des Zustandsobjekts rt, das game.js in ui() baut; Felder: console-view.js).
 // Namen, Einheiten, Tick-Leiste und Geld (Konsole links unten) baut console.js; tablet.js reicht mount()/update(rt) durch.
 import head from './tablet-head.js';
-import lobby from './tablet-lobby.js';
-import battle from './tablet-battle.js';
 import system from './tablet-system.js';
 import * as konsole from './console.js';
-export const screens = { head, lobby, battle, system };
+export const screens = { head, system };
 export const region = (name) => document.querySelector('[data-region="' + name + '"]');
 globalThis.__tabletScreens = screens;
 
@@ -18,7 +16,6 @@ export function mount() {
   konsole.mount();
 }
 export function update(rt) {
-  document.getElementById('tablet').dataset.screen = rt.screen;
   for (const s of Object.values(screens)) s.update(rt);
   konsole.update(rt);
 }

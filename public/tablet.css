@@ -1,68 +1,18 @@
-/* tablet.css - Tablet-Oberflaeche. Regionen: Kopf (#thead) / Reiter (#dock) / Inhalt (#tbody) / Fuss entfaellt (Tasten und Geld: console.js).
-   Bildschirme je Phase liegen in #tbody und werden ueber #tablet[data-screen] geschaltet (gate, lobby, spect, dep, battle, wait, over).
-   Wird vor dem <style> der Seite geladen. */
-/* ---- tablet: the player's control surface, fixed to the screen (no longer part of the 3D table) ----
-   Corner layout (window >= 780 px): tablet bottom right, tilted towards the middle; console (console.css) bottom left, mirrored.
-   Design size 640x372 (menu plan E1); console.js sets --ts (scale) from the window width: width = clamp(540px, 42vw, 760px).
-   Flat layout (window < 780 px, class .flat set by console.js): console above tablet at the bottom edge, no tilt, no scale. */
+/* tablet.css - Rahmen unten (#bottom) und Konsolen-Zierde. Das Tablet unten rechts gibt es seit 14.12.2026 nicht mehr (Ersatz: waiting.js, flow.js, stats-view.js). */
 #bottom{position:fixed;inset:0;pointer-events:none;z-index:3}
-#bottom:has(#tablet.flat){inset:auto 0 0 0;display:flex;flex-direction:column;align-items:center;gap:9px;padding:0 8px calc(env(safe-area-inset-bottom,0px) + 8px)}
-#tablet{position:fixed;right:calc(12px + 8px * var(--ts,1));bottom:calc(12px + 8px * var(--ts,1));transform-origin:100% 100%;transform:perspective(1400px) rotateY(-9deg) rotateX(3deg) scale(var(--ts,1));
-  box-sizing:border-box;pointer-events:auto;width:640px;height:405px;display:flex;flex-direction:column;gap:5px;padding:7px 11px 8px;color:hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%);font-family:'Courier New',ui-monospace,monospace;
-  background:repeating-linear-gradient(0deg,hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49% / .07) 0 1px,transparent 1px 3px),hsl(calc(202.5 + var(--ui-dh,0)) calc(80.00% * var(--ui-sat,1)) 3.92% / .94);border:2px solid hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%);border-radius:6px;
-  box-shadow:inset 0 0 26px hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .18),0 0 0 5px hsl(calc(208.2 + var(--ui-dh,0)) calc(25.37% * var(--ui-sat,1)) 13.14%),0 0 0 6px hsl(calc(207.3 + var(--ui-dh,0)) calc(35.48% * var(--ui-sat,1)) 6.08%),0 0 0 7px hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%),0 16px 30px rgba(0,0,0,.65)}
+#bottom:has(#console.flat){inset:auto 0 0 0;display:flex;flex-direction:column;align-items:center;gap:9px;padding:0 8px calc(env(safe-area-inset-bottom,0px) + 8px)}
+
 /* bezel details shared by tablet and console: corner marks (::before) and a small status lamp on the lower bezel (::after) */
-#tablet::before,#console::before{content:'';position:absolute;inset:-9px;pointer-events:none;z-index:2;
+#console::before{content:'';position:absolute;inset:-9px;pointer-events:none;z-index:2;
   background:linear-gradient(hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%),hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%)) 0 0/16px 2px no-repeat,linear-gradient(hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%),hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%)) 0 0/2px 16px no-repeat,
   linear-gradient(hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%),hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%)) 100% 0/16px 2px no-repeat,linear-gradient(hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%),hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%)) 100% 0/2px 16px no-repeat,
   linear-gradient(hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%),hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%)) 0 100%/16px 2px no-repeat,linear-gradient(hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%),hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%)) 0 100%/2px 16px no-repeat,
   linear-gradient(hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%),hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%)) 100% 100%/16px 2px no-repeat,linear-gradient(hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%),hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%)) 100% 100%/2px 16px no-repeat}
-#tablet::after,#console::after{content:'';position:absolute;left:50%;bottom:-5px;width:6px;height:6px;margin-left:-3px;border-radius:50%;pointer-events:none;background:hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%);box-shadow:0 0 7px hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%)}
-#tablet[data-screen="battle"]::after{background:#ff8f88;box-shadow:0 0 7px #ff8f88}
-#tablet[data-screen="dep"]::after{background:#3dff9a;box-shadow:0 0 7px #3dff9a}
-#tablet.flat{position:relative;right:auto;bottom:auto;width:min(640px,100%);height:auto;padding:10px 16px 12px;border-radius:12px;transform:none;box-shadow:inset 0 0 26px hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .14),0 0 0 1px hsl(calc(207.3 + var(--ui-dh,0)) calc(35.48% * var(--ui-sat,1)) 6.08%),0 0 0 2px hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%),0 8px 18px rgba(0,0,0,.6)}
-#tablet.flat::before,#tablet.flat::after{display:none}
-/* tabs */
-#dock{display:flex;align-items:flex-end;gap:2px;flex:none;border-bottom:2px solid hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%);padding:0 4px}
-#dock button{display:inline-flex;align-items:center;gap:4px;font:700 13px/1 'Courier New',ui-monospace,monospace;letter-spacing:0;text-transform:uppercase;color:hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31%);background:none;border:2px solid transparent;border-bottom:0;border-radius:0;padding:6px 5px 7px;cursor:pointer;white-space:nowrap}
-#dock button svg{width:16px;height:16px;flex:none}
-#dock button:hover:not(:disabled){color:hsl(calc(185.6 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 74.90%)}
-#dock button:disabled{opacity:.35;cursor:default}
-#dock button.on{color:hsl(calc(185.6 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 81.18%);text-shadow:0 0 8px hsl(calc(189.7 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 62.35%);border-color:hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%);background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .12)}
-#cmd{flex:none;display:flex;align-items:center;gap:8px;min-height:30px;padding:0 4px;box-sizing:border-box;border-top:1px solid hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31% / .45)}
-#cmd:not(:has(button:not([hidden]))){display:none}
-#cmdL{font:700 13px/1 'Courier New',ui-monospace,monospace;letter-spacing:.08em;color:var(--t-dim,#2a9fb8);white-space:nowrap}
-#dact{display:flex;gap:6px;align-items:center}
-#dact button{display:inline-flex;align-items:center;gap:4px;font:700 13px/1 'Courier New',ui-monospace,monospace;color:hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%);background:none;border:1px solid hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31%);border-radius:0;padding:0 6px;min-height:28px;cursor:pointer;white-space:nowrap}
-#dact button svg{width:16px;height:16px;flex:none}
-#dact button.short:not(:disabled){color:#ff8f88;border-color:#ff8f88}
-#dact button:hover:not(:disabled){background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .16);color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 87.45%)}
-#dact button[hidden]{display:none}
-/* content: one screen at a time, nothing scrolls on the 520x300 screen */
-#tbody{position:relative;display:flex;flex-direction:column;gap:6px;min-height:0;flex:1;overflow:hidden;padding:2px 4px}
-#tablet.flat #tbody{flex:none;max-height:32vh;overflow:auto}
-#tbody>.scr{display:none;flex:1;min-height:0}
-#tablet[data-screen="lobby"] #scrLobby,#tablet[data-screen="spect"] #scrSpect,#tablet[data-screen="battle"] #scrBattle,#tablet[data-screen="wait"] #scrWait,#tablet[data-screen="over"] #scrOver,#tbody>#gate.open{display:flex}
-#tablet[data-screen="gate"] #thead,#tablet[data-screen="gate"] #dock{visibility:hidden}
-#shop{display:none;pointer-events:auto;min-height:0}
-#tablet:not([data-screen="dep"]) #shop{display:none!important}
-#tablet[data-screen="dep"] #shop.open{display:block;flex:1 1 0;min-height:0}
-/* colour roles for the tab contents (tablet-kit.css and tab-*.css read them with fallbacks) */
-#tablet{--t-tx:hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%);--t-dim:hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31%);--t-hi:hsl(calc(191.3 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 87.45%);--t-glow:hsl(calc(185.6 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 81.18%);--t-line:hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%);--t-line-dim:hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73% / .4);--t-sel:hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .14);--t-pill:hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .1);--t-btn-h:26px}
-#tablet.flat #tbody{flex:none;height:279px;max-height:none}
-#tablet.flat #dock{flex-wrap:wrap}
-@media (max-width:640px){#tablet.flat{padding:8px 10px 10px}#dock button{padding:6px 8px;font-size:13px}}
-/* Reiterleiste: passen die Woerter der Chips nicht, verschwinden erst die Symbole, dann die Chip-Woerter (game.js fitDock) */
-#cmd.noico button svg{display:none}
-#cmd.noword .cw{display:none}
-#dact .cw{font-weight:400}
-/* Menge-Knoepfe: unter Perspektive und Skalierung 0,85 sollen sie noch >= 22 px messen */
-#tablet .kq{height:28px}
-#tablet .kchip{min-height:28px}
+#console::after{content:'';position:absolute;left:50%;bottom:-5px;width:6px;height:6px;margin-left:-3px;border-radius:50%;pointer-events:none;background:hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%);box-shadow:0 0 7px hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49%)}
 
 /* stock bar #army (menu plan U3): six numbers between the tabs and the content; amber = carries the next step, red = at the limit */
 #army{flex:none;display:flex;align-items:center;gap:4px;min-height:28px;padding:0 4px;box-sizing:border-box;border-bottom:1px solid hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31% / .45);font:13px/1 'Courier New',ui-monospace,monospace}
-#army:empty,#tablet:not([data-screen="dep"]) #army{display:none}
+#army:empty{display:none}
 #army .ar-c{display:inline-flex;align-items:baseline;gap:4px;min-height:28px;padding:0 6px;box-sizing:border-box;align-items:center;white-space:nowrap;font:inherit;color:var(--t-dim,#2a9fb8);background:none;border:1px solid transparent;border-radius:0}
 #army .ar-c b{color:var(--t-tx,#5fe3ff);font-variant-numeric:tabular-nums}
 #army button.ar-c{cursor:pointer}
@@ -70,19 +20,4 @@
 #army .ar-c.hot{border-color:#ffb347;color:#ffcf8a}
 #army .ar-c.hot b{color:#ffb347}
 #army .ar-c.full b{color:#ff8f88}
-
-/* menu plan U9: outside the placement phase the tab bar gives way to the screen title (battle, waiting, end, lobby, spectator) */
-#tablet:not([data-screen="dep"]):not([data-screen="gate"]) #dock{display:none}
-/* menu plan U11: narrow window, tablet folded = tab bar + stock bar + command bar only; the content opens on a tap on a tab or a number */
-#tablet.flat[data-screen="dep"]:has(#shop:not(.open)) #tbody{display:none}
-#tablet.flat[data-screen="dep"]:has(#shop:not(.open)) #cmd{border-top:0}
-/* menu repair K8: in battle the tablet is a slim strip (about 120 px) so the field stays visible; it grows back when the placing phase starts */
-#tablet[data-screen="battle"]{height:auto;min-height:0}
-#tablet[data-screen="battle"] #tbody{flex:none;height:auto;max-height:none}
-#tablet.flat[data-screen="battle"]{height:auto}
-/* plan K13: dot on the tab where the next step waits (same colour as "next step" in #army) */
-#dock button .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ffb347;margin-left:2px;flex:none}
-
-/* Echtzeit-Umbau: im Screen 'play' ist das Tablet ausgeblendet (die Spielleiste unten uebernimmt hotbar.js). Die alten Reiter-Bereiche sind nie mehr sichtbar (der Hauptagent entfernt sie aus index.html). */
-#tablet[data-screen="play"]{display:none}
-#dock,#army,#place,#cmd,#shop{display:none!important}
+#army,#place{display:none!important}
