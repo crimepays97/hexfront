@@ -76,20 +76,22 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false) { /
   // aim: eased towards 1 while the unit has a target (or just fired): rifles go to the shoulder, the gangster's arm comes up from the hip
   const dt = d.lt ? Math.min(0.1, (t - d.lt) / 1000) : 0; d.lt = t;
   d.aimK = (d.aimK || 0) + ((aim ? 1 : 0) - (d.aimK || 0)) * Math.min(1, dt * 7);
-  if (d.ag) d.ag.rotation.z = -d.low * (1 - d.aimK); // carried muzzle down, raised when aiming
+  const kick = rc * (d.kick || 0); // recoil of the last shot: the shoulders and the head go back a little, the weapon kicks
+  if (d.ag) d.ag.rotation.z = -d.low * (1 - d.aimK) + (g ? 0.14 * kick : 0); // carried muzzle down, raised when aiming; the gangster's arm jumps up
   for (const l of d.legs) {
     const st = STANCE[l.side], p = ph + (l.side < 0 ? 0 : Math.PI);
     const hip = st.hip + (amp * Math.sin(p) - st.hip) * k;
     const knee = st.knee + (-(0.2 + 0.95 * Math.max(0, Math.cos(p))) - st.knee) * k; // the knee folds while the leg swings forward
     l.hip.rotation.z = hip; l.knee.rotation.z = knee; l.foot.rotation.z = -(hip + knee); // the boot stays flat
   }
-  // the gangster swaggers: slower, shorter steps, a big sway from foot to foot, the shoulders rolling, leaning back instead of forward
-  d.up.position.y = (k * (g ? 0.35 : 0.5) * Math.abs(Math.sin(ph)) + (1 - k) * 0.1 * Math.sin(t / 430 + s1 * 6)) * d.S; // step bob, breathing at rest
-  d.up.position.z = (g ? 1.6 : 0.9) * Math.sin(ph) * k * d.S; // the body sways from one foot to the other
-  d.up.rotation.x = (g ? 0.16 : 0.07) * Math.sin(ph + 0.6) * k; // and rolls with it
-  d.up.rotation.z = (g ? 0.06 : -0.08) * k; // leans into the run (the gangster leans back)
-  d.up.rotation.y = (g ? 0.26 : 0.1) * Math.sin(ph) * k; // shoulders swing against the hips
-  if (d.wg) d.wg.position.x = d.wg0 - rc * 1.2 * d.S; // the weapon kicks back
+  // the gangster walks calmly and upright, leaning back a little, his shoulders turning a bit more than a soldier's
+  d.up.position.x = -0.5 * kick * d.S;
+  d.up.position.y = (k * (g ? 0.3 : 0.5) * Math.abs(Math.sin(ph)) + (1 - k) * 0.1 * Math.sin(t / 430 + s1 * 6)) * d.S; // step bob, breathing at rest
+  d.up.position.z = (g ? 0.6 : 0.9) * Math.sin(ph) * k * d.S; // the body sways from one foot to the other
+  d.up.rotation.x = (g ? 0.05 : 0.07) * Math.sin(ph + 0.6) * k; // and rolls with it
+  d.up.rotation.z = (g ? 0.04 : -0.08) * k + 0.07 * kick; // leans into the run (the gangster leans back); a shot pushes the upper body back
+  d.up.rotation.y = (g ? 0.14 : 0.1) * Math.sin(ph) * k; // shoulders swing against the hips
+  if (d.wg) d.wg.position.x = d.wg0 - kick * 1.2 * d.S; // the weapon kicks back
 }
 
 /** Two-bone arm: shoulder s to hand h, the elbow bends towards hint. Returns the hand (pulled in when out of reach). */
@@ -234,11 +236,12 @@ const POSE = {
 const GANG = { shift: [5.5, 1.5, 0.1], R: [3.1, 1.3, 5.3] };
 // how far the weapon is lowered (radians, muzzle down) while there is nothing to shoot at; launchers and the flamethrower stay as they are
 const LOWER = { ak: 0.55, snp: 0.6, gl: 0.45, sg: 0.5, uzi: 0.75 };
+const KICK = { ak: 0.8, snp: 1.5, uzi: 0.5, gl: 1, pzf: 1.2, jav: 1.2, flame: 0, sg: 1.3 }; // how hard each weapon kicks
 const RISE = 1.8; // the upper body sits this much higher than its pivot (longer legs)
 const HIP = [0, 0, 5.2], YAW = -0.45, LEAN = -0.07; // the upper body turns about 26 degrees (left shoulder forward) and leans into the weapon
 
 /** Builds one soldier into group g. weapon = key of WEAPONS ('' = no weapon in the hands: arms hang relaxed). */
-export function buildSoldier({ g, mat, S, sh, armed, weapon }) {
+export function buildSoldier({ g, mat, S, sh, armed, weapon, grip }) { // grip: [right hand, left hand] to hold something that is not his own weapon
   const key = weapon ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
   const gang = key === 'uzi', gun = armed && key ? GUNS[key] : null, P = gun ? (gang ? GANG : POSE[key]) : null;
   const rest = collector(S); // arms, in field coordinates
@@ -276,10 +279,13 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon }) {
     wc.flush(W.I, mat); wg = W.G; wg0 = wg.position.x;
     if (gang) wg.rotation.x = -1.0; // turned on its side
     if (key === 'flame') rest.limb(tw([-3.4, 2, 9.7]), at([3.2, 1.8, 6.6]), 0.7, BLACK); // hose from the tanks to the gun
+  } else if (grip) { // hands on a grip outside the model (the gun of an emplacement)
+    arm(rest, shoR, grip[0], [-0.4, 0.7, -1], sh.T);
+    arm(rest, shoL, grip[1], [-0.2, -0.8, -1], sh.T);
   } else { // relaxed: hands hang beside the hips
     arm(rest, shoR, [0.6, 3.9, 5.2 + RISE], [-1, 0.4, -0.3], sh.T);
     arm(rest, shoL, [0.9, -3.9, 5.2 + RISE], [-1, -0.4, -0.3], sh.T);
   }
   rest.flush(up, mat);
-  return { legs, up, wg, wg0, S, ag, low, gang };
+  return { legs, up, wg, wg0, S, ag, low, gang, kick: gun ? KICK[key] ?? 1 : 0 };
 }

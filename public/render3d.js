@@ -33,7 +33,7 @@ function loft(pts, levels, jitter = 0, seed = 7) { // open band around the outli
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 export const ASCEND_MS = 1600; // a unit whose time is up is pulled into the sky as a hologram
-const USC = 2.4; // scale of the unit bodies against the field (1 = real size; the field itself grew 1.5x in the rules, W and H in sim.js)
+const USC = 2.88; // scale of the unit bodies against the field (1 = real size; the field itself grew 1.5x in the rules, W and H in sim.js)
 const ZMIN = 0.5, ZMAX = 4, FOV = 28, TILT = 0.5; // zoom range (distance factor of the orbit camera), field of view, elevation of the flat (narrow window) view
 // Fixed room: the emitter and the camera never depend on the field. Only the hologram follows W / H and is scaled to fit the footprint.
 const FX = 8.85, FZ = 6.23; // half sizes of the hologram footprint (world units)
@@ -344,15 +344,18 @@ export function createRenderer(cv) {
   // inside the range of the selected unit the table glows orange: a warm gradient laid over the field (like an overlay layer),
   // a little stronger towards the edge, with soft bands drifting slowly outwards (a slow shimmer, no flicker)
   const rangeGlow = new THREE.Mesh(new THREE.CircleGeometry(1, 96), new THREE.ShaderMaterial({
-    uniforms: { uT: { value: 0 } }, transparent: true, depthWrite: false,
+    uniforms: { uT: { value: 0 }, uL: { value: 30 } }, transparent: true, depthWrite: false,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform float uT; varying vec2 vP;
+    fragmentShader: `uniform float uT; uniform float uL; varying vec2 vP;
       void main(){
         float d = length(vP);
-        float band = 0.5 + 0.5 * sin(d * 10.0 - uT * 1.1);
-        float s = (0.19 + 0.22 * d * d + 0.08 * band) * smoothstep(1.0, 0.975, d) * (0.92 + 0.08 * sin(uT * 2.0));
-        gl_FragColor = vec4(vec3(1.0, 0.68, 0.18) * s * 1.4, s); // premultiplied: the table darkens a little and takes on warm light
+        float band = 0.5 + 0.5 * sin(d * 10.0 - uT * 1.1); // soft bands drifting outwards
+        float pulse = 0.82 + 0.18 * sin(uT * 8.37758); // up and down every 0.75 s
+        float lines = 0.86 + 0.14 * sin(vP.y * uL); // faint rows of the projector below the glass
+        float rim = smoothstep(0.86, 0.99, d) * smoothstep(1.0, 0.99, d); // the cone of light is brightest at its edge
+        float s = ((0.12 + 0.15 * d * d + 0.07 * band) * lines + 0.38 * rim) * smoothstep(1.0, 0.985, d) * pulse;
+        gl_FragColor = vec4(vec3(1.0, 0.68, 0.2) * s * 1.55, s * 0.7); // premultiplied: more light added than taken away, so it shines through the table
       }`,
   }));
   rangeGlow.rotation.x = -Math.PI / 2; rangeGlow.visible = false; rangeGlow.renderOrder = 4; dyn.add(rangeGlow);
@@ -374,7 +377,7 @@ export function createRenderer(cv) {
     for (const w of WR) if (!decals.has(w)) { const g = new THREE.Group(); g.add(flatDisc(mWr, w.x, w.y, 8, 0.18)); dyn.add(g); decals.set(w, g); }
   }
 
-  // corpses: a soldier falls over, a blood pool grows
+  // corpses: a soldier sags at the knees and falls over as a whole body (same size and weapon as alive), lies 30 s, a blood pool grows
   const FLY = 0.7; // seconds in the air after a grenade
   const corpses = new Map();
   const mBlood1 = flatMat(0x5f0a0c, 0.82), mBlood2 = flatMat(0x3c0508, 0.75), mDrop = flatMat(0x6e0c0e, 0.8);
@@ -384,8 +387,8 @@ export function createRenderer(cv) {
     for (const c of CP) {
       let e = corpses.get(c);
       if (!e) {
-        const g = new THREE.Group(), pivot = new THREE.Group(), body = buildUnit('sol', c.team !== ME, false, true);
-        pivot.add(body.group); g.add(pivot);
+        const g = new THREE.Group(), pivot = new THREE.Group(), body = buildUnit('sol', c.team !== ME, false, true, c.w || '');
+        body.group.scale.setScalar(USC); pivot.add(body.group); g.add(pivot);
         const shape = new THREE.Shape(), br = c.br;
         for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; const p = [Math.cos(an) * br[i], Math.sin(an) * br[i]]; i ? shape.lineTo(p[0], p[1]) : shape.moveTo(p[0], p[1]); }
         const pool = new THREE.Mesh(new THREE.ShapeGeometry(shape), mBlood1);
@@ -397,7 +400,8 @@ export function createRenderer(cv) {
         e = { g, pivot, pool, pool2 };
         corpses.set(c, e);
       }
-      let a = (now - c.t0) / 1000, k = Math.min(1, a / 0.55), th = (k * k * Math.PI) / 2;
+      let a = (now - c.t0) / 1000, k = Math.min(1, a / 0.7), th = (k * k * Math.PI) / 2;
+      e.pivot.scale.y = 1 - 0.12 * Math.sin(Math.min(1, a / 0.7) * Math.PI); // the knees give way while falling
       const body = e.pivot.children[0];
       if (c.fx !== undefined) { // blown away by a grenade: an arc with one somersault, turning around the middle of the body until it lands
         const q = Math.min(1, a / FLY), mid = 14 * WS * (1 - q);
@@ -787,8 +791,8 @@ export function createRenderer(cv) {
         setRing(ringGhost, ghost.x, ghost.y, statsOf(ghost.t, ghost.w).r);
       } else { if (ghostE) ghostE.group.visible = false; ringGhost.visible = false; }
       if (ring) setRing(ringInfo, ring.x, ring.y, ring.r); else ringInfo.visible = false;
-      rangeGlow.visible = !!(ring && ring2); // only for a selected unit (ring2 = its sight), not for the strike target
-      if (rangeGlow.visible) { rangeGlow.position.copy(f2w(ring.x, ring.y, 1.5)); rangeGlow.scale.setScalar(ring.r * WS); rangeGlow.material.uniforms.uT.value = now / 1000; }
+      rangeGlow.visible = !!(ring && st.glow); // only for a selected unit, not for the strike target
+      if (rangeGlow.visible) { rangeGlow.position.copy(f2w(ring.x, ring.y, 1.5)); rangeGlow.scale.setScalar(ring.r * WS); rangeGlow.material.uniforms.uT.value = now / 1000; rangeGlow.material.uniforms.uL.value = ring.r / 9; }
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
       syncDecals(CR, WR); syncCorpses(CP, ME, now);
       glowBeams.count = coreBeams.count = 0;

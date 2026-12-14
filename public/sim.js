@@ -29,9 +29,9 @@ export const UNITS = {
   flak: { fuel: 0.6, c: 300000, hp: 360, d: 60, r: 700, s: 30, cd: 0.8, rad: 9, aa: 1, armor: 1, crew: 2 },
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
   mini: { fuel: 0.6, c: 400000, hp: 900, d: 15, r: 750, s: 75, cd: 0.2, spread: 0.07, rad: 12, noAir: 1, armor: 1, crew: 2 },
-  mg: { c: 200000, hp: 600, d: 13, r: 650, s: 0, immobile: 1, cd: 0.2, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
+  mg: { c: 200000, hp: 600, d: 13, r: 700, s: 0, immobile: 1, cd: 0.2, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
   // Fortified MG nest: only the one every side starts with (it cannot be bought); 50 % more HP and 100 more range than the small nest.
-  mgx: { c: 200000, hp: 900, d: 13, r: 750, s: 0, immobile: 1, cd: 0.2, spread: 0.035, rad: 16, noAir: 1, bld: 1, crew: 2 },
+  mgx: { c: 200000, hp: 900, d: 13, r: 900, s: 0, immobile: 1, fixed: 1, cd: 0.2, spread: 0.035, rad: 16, noAir: 1, bld: 1, crew: 2 },
   // Anti-tank emplacement: rockets (see pzf below for `rocketShot`, `ap`, `apLight`, `soft`).
   pak: { c: 250000, hp: 675, d: 200, r: 650, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, bld: 1, crew: 2, rocketShot: 1 },
 };
@@ -374,14 +374,15 @@ function target(b, u) {
   if (b.rt && foes) {
     // a unit on its way to a locked enemy only needs to know whether another one is already in range
     const onTheWay = locked && !UNITS[u.t].immobile && !a.bld && dist2(locked) <= SIGHT * SIGHT * r2 && !near(locked);
-    scan(b, u, onTheWay ? a.r : SIGHT * a.r, look, () => bd);
+    // a fixed emplacement (the fortified nest) cannot turn and has no sight: it only knows what is in range
+    scan(b, u, onTheWay || UNITS[u.t].fixed ? a.r : SIGHT * a.r, look, () => bd);
   } else for (const e of b.units) look(e);
   const inRange = best && dist2(best) <= r2;
   // real-time match: a unit only knows about enemies within its sight (SIGHT times its range); until then it marches on
   const seen = (e) => !b.rt || dist2(e) <= SIGHT * SIGHT * r2;
   if (locked && !inRange && !UNITS[u.t].immobile && !a.bld && seen(locked) && !near(locked)) return locked;
   u.tg = inRange && !best.empty ? best : null;
-  return best && seen(best) ? best : null;
+  return best && (UNITS[u.t].fixed ? inRange : seen(best)) ? best : null;
 }
 function aim(u, e, dt) {
   u.ax = e.x;
@@ -398,6 +399,7 @@ function aim(u, e, dt) {
 function fire(b, u, e, dist, ev) {
   const d = statsOf(u.t, u.w);
   u.cd = d.cd;
+  u.rc = 1; // recoil, only drawn (decays in stepBattle)
   if (!d.flame) ev.push({ k: "fire", u });
   const dm = d.d;
   if (d.sp) {
@@ -582,7 +584,7 @@ export function stepBattle(b, ev) {
     const dx = e.x - u.x;
     const dy = e.y - u.y;
     const dist = len(dx, dy) || 1;
-    if (!d.sp) u.a = datan2(dy, dx);
+    if (!d.sp && !UNITS[u.t].fixed) u.a = datan2(dy, dx); // the fortified nest keeps facing the enemy end
     else aim(u, e, dt);
     if (dist <= d.r) {
       if (u.cd <= 0 && (!d.sp || u.al)) fire(b, u, e, dist, ev);

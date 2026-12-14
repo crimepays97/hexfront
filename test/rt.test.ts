@@ -396,7 +396,7 @@ describe("start", () => {
     expect(b.money).toEqual([250_000, 250_000]);
     expect(b.units.map((u: any) => [u.t, u.team, u.x, u.y])).toEqual([["mgx", 0, 2880, RT.h / 2], ["mgx", 1, RT.w - 2880, RT.h / 2]]);
     expect(UNITS.mgx.hp).toBe(UNITS.mg.hp * 1.5);
-    expect(UNITS.mgx.r).toBe(UNITS.mg.r + 100);
+    expect([UNITS.mgx.r, UNITS.mg.r]).toEqual([900, 700]);
     expect(FORT_CARDS).not.toContain("mgx"); // cannot be bought
     rtAdvance(b, b.tick + 600);
     expect(b.units.every((u: any) => u.hp === u.mh)).toBe(true);
@@ -476,6 +476,17 @@ describe("patch 14.12.", () => {
     const c = field([{ id: 1, t: "mgx", team: 0, x: 1500, y: 40 }, { id: 2, t: "sol", w: "ak", team: 0, x: 1200, y: 30 }]);
     for (let i = 0; i < 8 * 60; i++) stepBattle(c, []);
     expect(c.units[1].x).toBeGreaterThan(1700);
+  });
+  it("the fortified nest has no sight and never turns: it only fires at what is in range", () => {
+    const c = field([{ id: 1, t: "mgx", team: 0, x: 2000, y: 1688 }, { id: 2, t: "mg", team: 1, x: 2000 + 1000, y: 1688 + 300 }]);
+    c.units[1].cd = 999;
+    for (let i = 0; i < 3 * 60; i++) stepBattle(c, []);
+    expect(c.units[1].hp).toBe(c.units[1].mh); // 1044 away: out of range, the nest does not even look at it
+    expect(c.units[0].tg ?? null).toBeNull();
+    c.units[1].x = 2000 + 800;
+    for (let i = 0; i < 3 * 60; i++) stepBattle(c, []);
+    expect(c.units[1].hp).toBeLessThan(c.units[1].mh); // 854 away: in range
+    expect(c.units[0].a ?? 0).toBe(0); // still facing the enemy end
   });
   it("new numbers", () => {
     expect([WEAPONS.snp.s, WEAPONS.flame.r, WEAPONS.flame.hp, WEAPONS.pzf.r, WEAPONS.pzf.d, WEAPONS.jav.cd, WEAPONS.jav.d]).toEqual([50, 400, 160, 800, 200, 10, 1250]);

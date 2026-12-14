@@ -17,9 +17,9 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Ticker:** alle 20 s ein Tick. Die Karten der unteren Leiste (`hotbar.js`: Sturmgewehr, Gangster, Stinger, Granatwerfer, Javelin, Flammsoldat, Scharfschütze, Kampfpanzer, Hubschrauber, Flugabwehr, MiG-Panzer) bestellt man per Klick als **Dauerbestellung** (+1, Preis einmal sofort abgebucht, Rechtsklick −1 mit Rückerstattung). Bei jedem Tick erscheinen die bestellten Einheiten erneut an der Kaserne (am eigenen Ende, an der Stelle des Spawn-Pfeils), der Zähler bleibt stehen, das Spawnen kostet nichts. Der Tick steht als stufenlos durchlaufende Leiste mit Sekunden unter der Punkteanzeige (`#scTick`, `console.js`), nicht in der Kartenleiste (die darf sich nicht sekündlich neu zeichnen, sonst gehen Klicks verloren). Preis einer Karte = Einheit (+ Besatzung zu je 10.000), siehe `rt-cards.js`.
 - **Befestigungen** (Artillerie, MG-Nest, PaK) stehen **auf dem Schlachtfeld**: zweites Menü rechts (`fortbar.js`), Karte anklicken, dann auf die eigene Hälfte klicken; höchstens 5, sofort gesetzt. **Gebäude** sind etwas anderes (stehen in den Hinterhöfen der Basis, Menü „Gebäude“) und werden nie in diesem Menü stehen.
 - **Feld:** 8640 × 3376 (`RT.w` × `RT.h`). Einheiten laufen von selbst zum Gegner und kämpfen unterwegs.
-- **Start:** jede Seite hat ein **befestigtes MG-Nest** (`mgx`) bei `RT.nestX` (2880 vom eigenen Ende), mittig: 50 % mehr HP und 100 mehr Reichweite als ein MG-Nest, Tarnnetz-Überhang. Nicht kaufbar, nicht platzierbar.
+- **Start:** jede Seite hat ein **befestigtes MG-Nest** (`mgx`) bei `RT.nestX` (2880 vom eigenen Ende), mittig: 50 % mehr HP und 200 mehr Reichweite als ein MG-Nest. Dreht sich nicht und hat keine Sichtweite (`fixed` in `UNITS.mgx`): greift nur an, was in Reichweite ist, Klickbereich größer. Modell: runder Sandsackwall, Tarnnetz, zwei Soldaten (einer am MG). Nicht kaufbar, nicht platzierbar.
 - **Abbestellen** gibt nur den halben Preis zurück (`refund` in `rt.js`).
-- Artillerie hat eine Mindestreichweite von 500 (`min` in `sim.js`). Sturmgewehr: Reichweite 500, ein Schuss alle 0,5 s. Gangster Reichweite 300, Flammsoldat 400, MG-Nest 600 HP und Reichweite 650 (befestigtes MG-Nest 900 HP, 750).
+- Artillerie hat eine Mindestreichweite von 500 (`min` in `sim.js`). Sturmgewehr: Reichweite 500, ein Schuss alle 0,5 s. Gangster Reichweite 300, Flammsoldat 400, MG-Nest 600 HP und Reichweite 700 (befestigtes MG-Nest 900 HP, 900).
 - Javelin: Sturzflug mit `JAV.speed` 1200, beim Einschlag Druckwelle und stärkeres Wackeln als bei allen anderen Waffen (`JSHK` in `game.js`).
 - **Geld:** Start 250.000, danach stetig 1.500/s, +10 % für den, der die Mitte hält (mehr eigene Einheiten auf der Gegnerhälfte als umgekehrt).
 - **Sieg:** die erste **Bodeneinheit** im Zielstreifen des Gegners (`RT.zone`) gewinnt sofort. Lufteinheiten dürfen nicht hinein: sie patrouillieren davor, bis ein Gegner in Reichweite ist. Nach 20 Minuten (`RT.timeLimit`) entscheidet: mehr Einheiten auf der Gegnerhälfte, dann mehr lebende Einheiten. Grund: Mit Dauerbestellung (einmal bezahlt) stehen sich gleich starke Seiten sonst endlos gegenüber (gemessen: 12 von 12 Bot-Spielen ohne Sieger nach 15 Minuten).
@@ -76,12 +76,16 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 ## Patch 14.12.2026
 
 - **Umlaufen:** Bodeneinheiten biegen vor Befestigungen, Gebäuden und leeren Fahrzeugen seitlich ab (`steer` in `sim.js`), am Feldrand immer zur Mitte hin. `test/rt.test.ts` „patch 14.12.“ prüft das.
-- Einheitenmodelle 20 % größer (`USC` 2,4 in `render3d.js`).
+- Einheitenmodelle größer (`USC` 2,88 in `render3d.js`). Jeder Schuss setzt `u.rc` (Rückstoß, nur gezeichnet): Soldaten lehnen sich kurz zurück, Fahrzeuge und Stellungen rucken (`poseUnit`, `KICK` in `model-soldier.js`).
 - **Startcountdown** 3-2-1 mit Ton (`#countdown`, `game.js`).
 - **Pause mit P:** gegen den Bot unbegrenzt, im Mehrspieler höchstens 30 s am Stück (`PAUSE_MS` in `game-room.ts`, danach geht es von selbst weiter). Die Pause verschiebt `startAt`; Befehle sind in der Pause gesperrt.
 - **Spawn per Klick:** ein Klick in den eigenen Zielstreifen setzt den Spawn-Pfeil dorthin.
-- **Reichweitenschimmer:** Bei einer ausgewählten Einheit leuchtet die Fläche ihrer Kampfreichweite warm orange und schimmert langsam (`rangeGlow` in `render3d.js`).
-- Geldanzeige ohne LED-Ziffern, schlichter Glas-Rahmen mit Eckwinkeln (`cleanFace` in `console.js`, Ende von `console.css`).
+- **Reichweitenschimmer:** Bei einer ausgewählten Einheit leuchtet die Fläche ihrer Kampfreichweite warm orange, wie von unten durch den Tisch projiziert, und pulsiert alle 0,75 s (`rangeGlow` in `render3d.js`).
+- Nach Spielende lassen sich Einheiten und Gebäude weiter anklicken (`looking` in `game.js`).
+- Die Kaserne ist wieder das ursprüngliche Modell (die Prora-Version ist zurückgenommen).
+- Geldanzeige ohne LED-Ziffern, schlichter Glas-Rahmen mit Eckwinkeln (`cleanFace` in `console.js`, Ende von `console.css`). Schlank: Summe rechtsbündig mit kleinem $, darunter klein „+ 1.500 $/s“ (`#cInc`); darunter das Öl als eigenes kleines Modul (`#oilbox` in `#console`). Die Spielernamen stehen oben in der Punkteanzeige auf der Seite des jeweiligen Spielers (`#scNmMe`/`#scNmFoe`), nicht mehr in der Konsole.
+- **Name:** Das Spiel heißt jetzt **No Man's Table** (Titel, Startmenü). Startmenü in der ruhigen Tischfarbe (Eisweiß auf dunklem Schiefer) statt Neon-Türkis (Ende von `start.css`).
+- **Gefallene Soldaten** sacken zusammen, fallen als ganzer Körper (gleiche Größe und Waffe wie lebend) und bleiben 30 s liegen (`syncCorpses` in `render3d.js`).
 - Schnellfeuerpanzer heißt jetzt **MiG-Panzer** (`mini`).
 - **Taktik-Menü** (`tacbar` in `fortbar.js`, `#tacbar`): der Luftschlag steht nicht mehr bei den Befestigungen. Öl verkaufen: 10.000 je 100 (`RT.oilPrice` 100).
 - **Gangster:** kein Helm, Tuch vor Mund und Nase, Sonnenbrille, Jacke; lässiger, breitbeiniger Gang; feuert die Uzi einhändig mit ausgestrecktem Arm aus der Hüfte, die Waffe gekippt. Sturmgewehr, Scharfschütze, Granatwerfer tragen die Waffe gesenkt und legen erst an, wenn sie ein Ziel haben (`u.tg`, `poseSoldier` in `model-soldier.js`).
@@ -92,7 +96,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Gebäude und Arbeiter haben ihr **eigenes Menü** „Gebäude“ (`#yardbar`, `yard.js`), getrennt von den Befestigungen.
 - **Arbeiter:** einmalig 20.000, jeder weitere 10 % teurer, +500/s je Arbeiter, höchstens 50 (`RT.worker*`). Sie stehen sichtbar im Hof.
-- Tick: Leiste unter der Punkteanzeige. Öl und Chips: eigene Anzeige oben rechts (`#oilbox`).
+- Tick: Leiste unter der Punkteanzeige. Öl und Chips: eigenes Modul unter der Geldanzeige (`#oilbox`).
 
 ## Aufbau in vier Sätzen
 

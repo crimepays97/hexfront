@@ -29,3 +29,14 @@
   #start .st-i{width:34px;height:34px}
 }
 @media (prefers-reduced-motion:reduce){#start{animation:none}#start .st-c,#start .st-b{transition:none}}
+/* No Man's Table (14.12.2026): the calm palette of the table instead of neon turquoise - ice white on dark slate, hairlines, no glow */
+#start{--ac:hsl(calc(205 + var(--ui-dh,0)) calc(30% * var(--ui-sat,1)) 91%);--ln:hsl(calc(205 + var(--ui-dh,0)) calc(16% * var(--ui-sat,1)) 64% / 0.6);--glass:hsl(calc(212 + var(--ui-dh,0)) calc(22% * var(--ui-sat,1)) 9% / 0.86)}
+#start .st-pre{color:hsl(calc(205 + var(--ui-dh,0)) calc(14% * var(--ui-sat,1)) 68%);opacity:1}
+#start .st-t{font-size:clamp(28px,5vw,58px);letter-spacing:.2em;text-indent:.2em;color:hsl(calc(205 + var(--ui-dh,0)) calc(25% * var(--ui-sat,1)) 96%);text-shadow:0 2px 24px rgba(0,0,0,.6)}
+#start .st-c{border-color:hsl(calc(205 + var(--ui-dh,0)) calc(14% * var(--ui-sat,1)) 62% / 0.32);color:hsl(calc(205 + var(--ui-dh,0)) calc(20% * var(--ui-sat,1)) 88%)}
+#start .st-c:hover,#start .st-c:focus-visible,#start .st-c:focus-within{border-color:hsl(calc(205 + var(--ui-dh,0)) calc(30% * var(--ui-sat,1)) 91% / 0.85);box-shadow:0 14px 34px rgba(0,0,0,.5);background:hsl(calc(212 + var(--ui-dh,0)) calc(22% * var(--ui-sat,1)) 13% / 0.92)}
+#start .c{border-color:hsl(calc(205 + var(--ui-dh,0)) calc(30% * var(--ui-sat,1)) 91% / 0.75)}
+#start .st-d{color:hsl(calc(205 + var(--ui-dh,0)) calc(12% * var(--ui-sat,1)) 70%)}
+#start .st-b{background:transparent;border-color:hsl(calc(205 + var(--ui-dh,0)) calc(16% * var(--ui-sat,1)) 64% / 0.6);color:hsl(calc(205 + var(--ui-dh,0)) calc(25% * var(--ui-sat,1)) 93%)}
+#start .st-b:hover,#start .st-b:focus-visible{background:hsl(calc(205 + var(--ui-dh,0)) calc(30% * var(--ui-sat,1)) 91% / 0.1);border-color:var(--ac);outline-color:var(--ac)}
+#start .st-b:disabled{border-color:hsl(calc(205 + var(--ui-dh,0)) calc(14% * var(--ui-sat,1)) 62% / 0.22);color:hsl(calc(205 + var(--ui-dh,0)) calc(10% * var(--ui-sat,1)) 62%)}

@@ -112,3 +112,28 @@
 #scTickFill{position:absolute;inset:0;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,hsl(calc(191 + var(--ui-dh,0)) calc(80% * var(--ui-sat,1)) 40% / 0.55),hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 70% / 0.85));will-change:transform}
 #scTickT{position:relative;display:block;font-size:11px;line-height:14px;letter-spacing:.08em;color:hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 94%);text-shadow:0 0 3px rgba(0,0,0,.8)}
 @media (prefers-reduced-motion:reduce){#scTickFill{transition:none !important}}
+/* ---- slim console (14.12.2026): the console is only a stack; the money panel and the oil module below it are two glass panels ---- */
+#console:not(.flat){width:340px;background:none;border:0;box-shadow:none;padding:0;gap:8px;-webkit-backdrop-filter:none;backdrop-filter:none}
+#console:not(.flat) .cpanel{background:linear-gradient(hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%),hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%)) 0 0/14px 1.5px no-repeat,linear-gradient(hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%),hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%)) 0 0/1.5px 14px no-repeat,linear-gradient(hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%),hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%)) 100% 0/14px 1.5px no-repeat,linear-gradient(hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%),hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%)) 100% 0/1.5px 14px no-repeat,linear-gradient(hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%),hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%)) 0 100%/14px 1.5px no-repeat,linear-gradient(hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%),hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%)) 0 100%/1.5px 14px no-repeat,linear-gradient(hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%),hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%)) 100% 100%/14px 1.5px no-repeat,linear-gradient(hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%),hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 85%)) 100% 100%/1.5px 14px no-repeat,rgba(5,14,21,.8);border:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 55% / 0.35);box-shadow:0 14px 30px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#console:not(.flat) #cMain{display:flex;flex-direction:column;gap:6px;padding:10px 14px 10px}
+#console #players{display:none}
+#console #cStat{border:0;padding:0}
+#moneyCv{aspect-ratio:680/120}
+#cInc{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:3px;font:15px/1 ShareTechMono,'Courier New',ui-monospace,monospace;letter-spacing:.06em;color:hsl(calc(195 + var(--ui-dh,0)) calc(30% * var(--ui-sat,1)) 80%)}
+#cInc #incBonus{position:static;font-size:12px;padding:1px 4px}
+#cInc [hidden]{display:none}
+#console #oilbox{position:static;top:auto;right:auto;z-index:auto;align-self:flex-start;gap:10px;padding:6px 14px 6px 10px;font-size:13px}
+#console #oilbox svg{width:20px;height:25px}
+#console #oilbox #resOil{font-size:20px}
+#console.flat #cMain{display:contents}
+#console.flat #oilbox{position:static;order:6}
+/* names at their side of the score box */
+#scorebox .sc-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+#scorebox .sc-nm{display:flex;align-items:center;gap:6px;min-width:0;font-size:14px;white-space:nowrap}
+#scorebox .sc-nm.foe{justify-content:flex-end;flex-direction:row-reverse}
+#scorebox .sc-nm .nm{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#scorebox .sc-nm .dot{flex:none;width:7px;height:7px;border-radius:50%;border:1.5px solid hsl(calc(190 + var(--ui-dh,0)) calc(40% * var(--ui-sat,1)) 55%);background:none}
+#scorebox .sc-nm .dot.on{background:currentColor;border-color:currentColor}
+#scorebox .sc-nm .bonus{font-size:11px;padding:1px 4px;border:1px solid hsl(calc(190 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 60% / 0.55);color:hsl(calc(188 + var(--ui-dh,0)) calc(90% * var(--ui-sat,1)) 85%);background:none}
+#scorebox{width:clamp(300px,34vw,520px)}
+#console:not(.flat)::before,#console:not(.flat)::after{display:none}

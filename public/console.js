@@ -9,7 +9,7 @@ import { txt, playerRows, resourceModel, scoreModel, incomeModel, moneyValue, ti
 
 export const FLAT_BELOW = 780; // window width below which tablet and console lie flat at the bottom edge (tablet never smaller than 440 px wide)
 const clamp = (lo, v, hi) => Math.min(hi, Math.max(lo, v));
-const MONEY_W = 680, MONEY_H = 150; // logical drawing sizes: the faces are drawn as designed, then scaled onto the canvas
+const MONEY_W = 680, MONEY_H = 120; // logical drawing sizes: the faces are drawn as designed, then scaled onto the canvas
 let lang = 'de', scale = 1, last = null;
 const sig = new WeakMap();
 
@@ -22,10 +22,11 @@ function fallbackMoney(g, w, h, value) {
 function cleanFace(g, w, h, value, lang, income) {
   const hi = ui('#e8fbff'), dim = ui('#6cc8de'), base = h * 0.8, font = (px) => `${px}px ShareTechMono, 'Courier New', monospace`;
   g.textBaseline = 'alphabetic';
-  g.font = font(h * 0.34); g.fillStyle = dim; g.textAlign = 'left'; g.fillText(income ? '+$' : '$', 14, base);
   const n = value === null ? '—' : Math.floor(value).toLocaleString(lang === 'en' ? 'en-US' : 'de-DE');
-  g.font = font(h * 0.82); g.fillStyle = hi; g.textAlign = 'right'; g.fillText(n, w - 12, base);
-  g.globalAlpha = 0.5; g.fillStyle = ui('#2cc4e6'); g.fillRect(14, h - 5, w - 26, 2); g.globalAlpha = 1;
+  g.font = font(h * 0.36); g.fillStyle = dim; g.textAlign = 'right'; g.fillText('$', w - 8, base);
+  const sw = g.measureText('$').width;
+  g.font = font(h * 0.86); g.fillStyle = hi; g.fillText(n, w - 8 - sw - h * 0.1, base);
+  g.globalAlpha = 0.45; g.fillStyle = ui('#2cc4e6'); g.fillRect(4, h - 4, w - 8, 2); g.globalAlpha = 1;
 }
 export const hasFaces = () => typeof INS.drawMoneyFace === 'function';
 
@@ -78,18 +79,18 @@ export function layout() {
 
 export function mount() {
   const c = document.getElementById('console');
-  c.innerHTML = '<div id="cStat"><div id="players"></div>' +
+  c.innerHTML = '<div class="cpanel" id="cMain"><div id="cStat">' +
     '<div id="tick" data-mode="idle"><i id="wheel" aria-hidden="true"></i><div id="tickT"></div></div></div>' +
-    '<div id="cMoney"><span class="cl" id="lMoney"></span><canvas id="moneyCv" role="img"></canvas><div id="cSub"><div class="cs"><span class="cl" id="lInc"></span><span id="incBonus" hidden></span><canvas id="incCv" role="img"></canvas></div></div></div>';
+    '<div id="cMoney"><span class="cl" id="lMoney"></span><canvas id="moneyCv" role="img"></canvas><div id="cInc"><span id="incBonus" hidden></span><span id="incT"></span></div></div></div>';
   // time left and the balance of power sit at the top centre
   const score = document.createElement('div'); score.id = 'scorebox'; score.hidden = true;
-  score.innerHTML = '<div id="scTime" role="timer"></div><div class="sc-row"><b class="me" id="scMe"></b><div id="scBar" role="img"><i id="scFill"></i></div><b class="foe" id="scFoe"></b></div><div class="sc-half"><span id="scHalfL"></span> <b class="me" id="scOnMe"></b> : <b class="foe" id="scOnFoe"></b></div>' +
+  score.innerHTML = '<div class="sc-top"><span class="sc-nm me" id="scNmMe"></span><div id="scTime" role="timer"></div><span class="sc-nm foe" id="scNmFoe"></span></div><div class="sc-row"><b class="me" id="scMe"></b><div id="scBar" role="img"><i id="scFill"></i></div><b class="foe" id="scFoe"></b></div><div class="sc-half"><span id="scHalfL"></span> <b class="me" id="scOnMe"></b> : <b class="foe" id="scOnFoe"></b></div>' +
     '<div id="scTick" role="timer" hidden><i id="scTickFill"></i><span id="scTickT"></span></div>'; // the 20 s ticker: a bar running through without steps
   (document.getElementById('hud') || document.body).append(score);
-  // oil (and microchips) have their own box at the top right
-  const oil = document.createElement('div'); oil.id = 'oilbox'; oil.hidden = true;
+  // oil (and microchips): a small module of its own right under the money
+  const oil = document.createElement('div'); oil.id = 'oilbox'; oil.className = 'cpanel'; oil.hidden = true;
   oil.innerHTML = '<svg viewBox="0 0 24 30" width="26" height="33" aria-hidden="true"><defs><radialGradient id="oilg" cx="36%" cy="58%" r="70%"><stop offset="0" stop-color="#5a6470"/><stop offset=".35" stop-color="#14181d"/><stop offset="1" stop-color="#000"/></radialGradient></defs><path d="M12 1C12 1 2.5 13 2.5 19.5a9.5 9.5 0 0 0 19 0C21.5 13 12 1 12 1z" fill="url(#oilg)" stroke="#9fdcec" stroke-width="1"/><path d="M6.5 19c0-3 1.6-5.6 3.6-8.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/><circle cx="7.4" cy="23" r="1.2" fill="#fff" opacity=".7"/></svg><div><div class="ob-line"><b id="resOil"></b><span id="resBal"></span></div><div id="resChip"></div></div>';
-  (document.getElementById('hud') || document.body).append(oil);
+  c.append(oil);
   window.addEventListener('resize', layout);
   window.addEventListener('orientationchange', layout);
   layout();
@@ -102,9 +103,23 @@ export function mount() {
 const setText = (id, text) => { const el = document.getElementById(id); if (el && el.textContent !== text) el.textContent = text; };
 let lastFrac = 0, lastTickFrac = 0;
 
-/** Player rows: one <div class="pl me|foe"> per seat with online dot, name and the +10 % sign. Rebuilt only when the content changes. */
+/** The two names sit at their side of the score box (mine left, over my share of the bar): online dot, name, the enemy's +10 % sign. */
+function names(rt) {
+  const t = txt(rt.lang), rows = playerRows(rt);
+  for (const [r, id] of [[rows[0], 'scNmMe'], [rows[1], 'scNmFoe']]) {
+    const el = document.getElementById(id), key = JSON.stringify([r, rt.lang]);
+    if (el.dataset.key === key) continue;
+    el.dataset.key = key; el.textContent = '';
+    const dot = document.createElement('i'); dot.className = 'dot ' + (r.online ? 'on' : 'off'); dot.title = r.online ? t.online : t.offline; dot.setAttribute('role', 'img'); dot.setAttribute('aria-label', dot.title);
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.name; nm.title = r.name;
+    el.append(dot, nm);
+    if (r.bonus) { const b = document.createElement('span'); b.className = 'bonus'; b.textContent = t.bonus; b.title = t.bonusTip; el.append(b); }
+  }
+}
+/** (old) Player rows in the console - no longer shown. */
 function players(rt) {
   const t = txt(rt.lang), rows = playerRows(rt), box = document.getElementById('players');
+  if (!box) return;
   const key = JSON.stringify([rows, rt.lang]);
   if (box.dataset.key === key) return;
   box.dataset.key = key;
@@ -134,7 +149,7 @@ export function update(rt) {
   const cn = document.getElementById('console'); if (cn.dataset.screen !== rt.screen) cn.dataset.screen = rt.screen;
   liftAboveBars(rt.screen === 'play'); // in play the unit bar (hotbar.js, fixed at the bottom) must not cover the console
   last = { money: moneyValue(rt), income: inc.value };
-  players(rt);
+  names(rt);
   const sc = scoreModel(rt), sb = document.getElementById('scorebox');
   sb.hidden = rt.screen !== 'play' && rt.screen !== 'spect'; sb.classList.toggle('urgent', sc.urgent);
   setText('scTime', sc.time); document.getElementById('scTime').title = sc.timeAria;
@@ -160,9 +175,11 @@ export function update(rt) {
     setText('scTickT', tk.secs + ' s'); st.title = tk.text;
   }
   lastTickFrac = tk.frac;
-  setText('lMoney', t.money); setText('lInc', inc.label);
+  setText('lMoney', t.money);
   const b = document.getElementById('incBonus'); b.hidden = !inc.bonus; setText('incBonus', t.bonus); b.title = t.bonusTip;
+  const it = document.getElementById('incT'); it.hidden = inc.value === null;
+  setText('incT', inc.value === null ? '' : '+ ' + inc.value.toLocaleString(lang === 'en' ? 'en-US' : 'de-DE') + ' $/s'); it.title = t.incomeAria;
   const sa = (id, label, v) => { const e = document.getElementById(id); const a = label + ' ' + v; if (e && e.getAttribute('aria-label') !== a) e.setAttribute('aria-label', a); };
-  sa('moneyCv', t.moneyAria, last.money === null ? '-' : last.money); sa('incCv', t.incomeAria, last.income === null ? '-' : last.income + (inc.bonus ? ' (' + t.bonus + ')' : ''));
+  sa('moneyCv', t.moneyAria, last.money === null ? '-' : last.money);
   redraw();
 }
