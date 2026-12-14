@@ -47,7 +47,7 @@ export const WEAPONS = {
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
   uzi: { c: 5000, make: 1500, d: 4, r: 500, cd: 0.2, spread: 0.13, s: 80, hp: 60, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
-  gl: { c: 120000, make: 36000, d: 55, r: 750, cd: 3.5, nade: 1, core: 30, blast: 75, edge: 0.6, noAir: 1 },
+  gl: { c: 120000, make: 36000, d: 55, r: 750, cd: 3.0, nade: 1, core: 30, blast: 75, edge: 0.6, noAir: 1 },
   // Javelin: fire-and-forget missile every 20 s, against vehicles and emplacements only; a hit destroys the target.
   jav: { c: 290000, make: 57000, d: 1250, r: 900, cd: 10, s: 50, hp: 80, jav: 1, noAir: 1, armorOnly: 1 },
   // Shotgun: its carrier runs faster and has less HP; up close one hit kills any soldier.
