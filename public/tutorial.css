@@ -1,0 +1,23 @@
+/* Tutorial: Hervorhebung und Pop-up (seit 14.12.2026). Farben als hsl mit --ui-dh, Wueste ueber [data-skin="desert"]. */
+.tu-hi{--ac:hsl(calc(48 + var(--ui-dh,0)) 100% 62%);position:fixed;z-index:85;pointer-events:none;border:3px solid var(--ac);border-radius:4px;box-shadow:0 0 18px var(--ac),inset 0 0 14px hsl(calc(48 + var(--ui-dh,0)) 100% 62% / .25);animation:tu-pulse 1.1s ease-in-out infinite}
+.tu-hi.dim{box-shadow:0 0 0 9999px rgba(0,0,0,.5),0 0 18px var(--ac),inset 0 0 14px hsl(calc(48 + var(--ui-dh,0)) 100% 62% / .25)}
+.tu-hi[hidden]{display:none}
+.tu-box{--ac:hsl(calc(48 + var(--ui-dh,0)) 100% 62%);position:fixed;z-index:90;width:min(400px,calc(100vw - 20px));box-sizing:border-box;padding:14px 16px;background:hsl(calc(214 + var(--ui-dh,0)) calc(40% * var(--ui-sat,1)) 5% / .96);border:1px solid var(--ac);box-shadow:0 8px 30px rgba(0,0,0,.55);color:hsl(calc(205 + var(--ui-dh,0)) calc(30% * var(--ui-sat,1)) 93%);font-family:'Courier New',ui-monospace,monospace;left:0;top:0}
+:root[data-skin="desert"] .tu-box{background:rgba(40,28,12,.96);color:#f1dfb4;--ac:#e8c067}
+:root[data-skin="desert"] .tu-hi{--ac:#e8c067}
+.tu-box h2{margin:4px 0 8px;font-size:18px;letter-spacing:.06em;color:var(--ac)}
+.tu-box p{margin:0 0 8px;font-size:14px;line-height:1.45}
+.tu-box .tu-h{padding:6px 8px;border-left:3px solid var(--ac);background:hsl(48 100% 62% / .1);font-weight:700}
+.tu-n{font-size:11px;letter-spacing:.16em;text-transform:uppercase;opacity:.7}
+.tu-b{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:6px}
+.tu-b button{font:700 13px 'Courier New',ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;padding:8px 14px;min-height:38px;cursor:pointer;border:1px solid var(--ac);background:transparent;color:var(--ac);border-radius:0}
+.tu-b .tu-go{background:var(--ac);color:hsl(214 40% 6%)}
+:root[data-skin="desert"] .tu-b .tu-go{color:#2a1c08}
+.tu-b .tu-q{border-color:transparent;opacity:.65;font-weight:400}
+.tu-b button:hover{filter:brightness(1.15)}
+.tu-b button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.tu-box.end{width:min(440px,calc(100vw - 20px))}
+.tu-box.end.won h2{color:hsl(140 60% 66%)}
+.tu-box.end.lost h2{color:hsl(2 72% 70%)}
+@keyframes tu-pulse{50%{box-shadow:0 0 30px var(--ac),inset 0 0 20px hsl(48 100% 62% / .35)}}
+@media (prefers-reduced-motion:reduce){.tu-hi{animation:none}}

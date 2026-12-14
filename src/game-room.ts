@@ -33,7 +33,7 @@ type ClientMessage =
 interface Player {
   name: string;
   token: string;
-  bot?: "easy" | "medium" | "hard" | "veryhard";
+  bot?: "easy" | "medium" | "hard" | "veryhard" | "tutorial";
   /** Signed-in account (Discord) and its picture, for the statistics and the ready screen. */
   uid?: string;
   avatar?: string;
@@ -154,8 +154,8 @@ export class GameRoom extends DurableObject<Env> {
       const free = g.players.findIndex((p) => p === null);
       // Only while waiting in the lobby, with a seat free, and only the three levels that exist.
       const level = msg.level;
-      if (g.phase !== "lobby" || free === -1 || (level !== "easy" && level !== "medium" && level !== "hard" && level !== "veryhard")) return send(ws, { type: "error", code: "bad" });
-      const label = { easy: ["easy", "leicht"], medium: ["medium", "mittel"], hard: ["hard", "schwer"], veryhard: ["very hard", "sehr schwer"] }[level as "easy" | "medium" | "hard" | "veryhard"];
+      if (g.phase !== "lobby" || free === -1 || (level !== "easy" && level !== "medium" && level !== "hard" && level !== "veryhard" && level !== "tutorial")) return send(ws, { type: "error", code: "bad" });
+      const label = { easy: ["easy", "leicht"], medium: ["medium", "mittel"], hard: ["hard", "schwer"], veryhard: ["very hard", "sehr schwer"], tutorial: ["tutorial", "Tutorial"] }[level];
       g.players[free] = { name: `Bot (${msg.lang === "en" ? label[0] : label[1]})`, token: crypto.randomUUID(), bot: level };
       this.startIfFull(g);
       await this.persist(g);
@@ -360,6 +360,7 @@ export class GameRoom extends DurableObject<Env> {
     if (humans.some((i) => claims[i] !== null && claims[i] !== g.winner)) { g.counted = true; return; } // browsers disagree: not counted
     if (!humans.every((i) => claims[i] === g.winner)) return; // still waiting for the other report
     g.counted = true;
+    if (bot?.bot === "tutorial") return; // the tutorial does not count
     const uids = g.players.map((p) => p?.uid ?? null) as [string | null, string | null];
     if (!uids[0] && !uids[1]) return;
     try {

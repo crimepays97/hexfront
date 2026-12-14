@@ -4,8 +4,8 @@ import { skin, setSkin } from './skin.js';
 import { loadMe, login, fakeLogin, logout } from './account.js';
 import { openProfile } from './stats-view.js';
 const TEXT = {
-  de: { pre: 'Winning Son Studios presents', find: 'Gegner suchen', findD: 'Zufälliger Spieler', inv: 'Einladungslink', invD: 'Link an Freunde schicken', bot: 'Gegen Bot', botD: 'Allein spielen und testen', easy: 'leicht', medium: 'mittel', hard: 'schwer', veryhard: 'sehr schwer', soon: 'bald', skin: 'Design', holo: 'Hologramm', desert: 'Wüste', name: 'Dein Name', nameH: 'Name eingeben, dann geht es los', discord: 'Mit Discord anmelden', as: 'Angemeldet als', out: 'Abmelden', stats: 'Statistik', wins: 'Siege', losses: 'Niederlagen', vsBot: 'gegen Bot', none: 'Noch keine Spiele. Angemeldet zählen deine Spiele hier.', won: 'Sieg', lost: 'Niederlage', test: 'Test-Anmeldung', recent: 'Letzte Spiele', guest: 'Ohne Anmeldung zählt nichts in der Statistik.' },
-  en: { pre: 'Winning Son Studios presents', find: 'Find opponent', findD: 'Random player', inv: 'Invite link', invD: 'Send a link to a friend', bot: 'Versus bot', botD: 'Play alone and test', easy: 'easy', medium: 'medium', hard: 'hard', veryhard: 'very hard', soon: 'soon', skin: 'Design', holo: 'Hologram', desert: 'Desert', name: 'Your name', nameH: 'Enter a name to start', discord: 'Sign in with Discord', as: 'Signed in as', out: 'Sign out', stats: 'Statistics', wins: 'Wins', losses: 'Losses', vsBot: 'vs bot', none: 'No matches yet. When signed in, your matches count here.', won: 'Win', lost: 'Loss', test: 'Test sign-in', recent: 'Recent matches', guest: 'Without signing in nothing is counted.' },
+  de: { pre: 'Winning Son Studios presents', find: 'Gegner suchen', findD: 'Zufälliger Spieler', inv: 'Einladungslink', invD: 'Link an Freunde schicken', bot: 'Gegen Bot', botD: 'Allein spielen und testen', easy: 'leicht', medium: 'mittel', hard: 'schwer', veryhard: 'sehr schwer', soon: 'bald', tut: 'Tutorial', tutD: 'Schritt für Schritt lernen, gegen einen festen Gegner', skin: 'Design', holo: 'Hologramm', desert: 'Wüste', name: 'Dein Name', nameH: 'Name eingeben, dann geht es los', discord: 'Mit Discord anmelden', as: 'Angemeldet als', out: 'Abmelden', stats: 'Statistik', wins: 'Siege', losses: 'Niederlagen', vsBot: 'gegen Bot', none: 'Noch keine Spiele. Angemeldet zählen deine Spiele hier.', won: 'Sieg', lost: 'Niederlage', test: 'Test-Anmeldung', recent: 'Letzte Spiele', guest: 'Ohne Anmeldung zählt nichts in der Statistik.' },
+  en: { pre: 'Winning Son Studios presents', find: 'Find opponent', findD: 'Random player', inv: 'Invite link', invD: 'Send a link to a friend', bot: 'Versus bot', botD: 'Play alone and test', easy: 'easy', medium: 'medium', hard: 'hard', veryhard: 'very hard', soon: 'soon', tut: 'Tutorial', tutD: 'Learn step by step against a fixed opponent', skin: 'Design', holo: 'Hologram', desert: 'Desert', name: 'Your name', nameH: 'Enter a name to start', discord: 'Sign in with Discord', as: 'Signed in as', out: 'Sign out', stats: 'Statistics', wins: 'Wins', losses: 'Losses', vsBot: 'vs bot', none: 'No matches yet. When signed in, your matches count here.', won: 'Win', lost: 'Loss', test: 'Test sign-in', recent: 'Recent matches', guest: 'Without signing in nothing is counted.' },
 };
 const lang = () => {
   try { const v = localStorage.getItem('wf_lang'); if (v === 'de' || v === 'en') return v; } catch (e) {}
@@ -41,6 +41,7 @@ window.HFStart = function () {
       `<button type="button" class="st-b" data-mode="bot" data-level="medium">${L.medium}</button>` +
       `<button type="button" class="st-b" data-mode="bot" data-level="hard">${L.hard}</button>` +
       `<button type="button" class="st-b" data-mode="bot" data-level="veryhard">${L.veryhard}</button></div></div>` +
+      `<button type="button" class="st-tut" data-mode="tutorial"><span class="st-n">${L.tut}</span><span class="st-d">${L.tutD}</span></button>` +
       '</div>';
     document.body.appendChild(el);
     const paintSkin = () => el.querySelectorAll('[data-skin]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.skin === skin())));
@@ -48,7 +49,7 @@ window.HFStart = function () {
     const nm = el.querySelector('#stName');
     const getName = () => nm.value.trim().slice(0, 16);
     const modes = () => [...el.querySelectorAll('[data-mode]')];
-    const gate = () => { const ok = !!getName(); modes().forEach((b) => { b.disabled = !ok; }); el.querySelector('#stNh').hidden = ok; };
+    const gate = () => { const ok = !!getName(); modes().forEach((b) => { b.disabled = !ok && b.dataset.mode !== 'tutorial'; }); el.querySelector('#stNh').hidden = ok; };
     try { nm.value = (localStorage.getItem('wf_name') || '').slice(0, 16); } catch (e) {}
     nm.addEventListener('input', gate);
     gate();
@@ -69,8 +70,8 @@ window.HFStart = function () {
     nm.addEventListener('input', () => { nm.dataset.auto = '0'; });
     const pick = (b) => {
       const name = getName();
-      if (!name) { nm.focus(); return; }
-      try { localStorage.setItem('wf_name', name); } catch (e) {}
+      if (!name && b.dataset.mode !== 'tutorial') { nm.focus(); return; }
+      try { if (name) localStorage.setItem('wf_name', name); } catch (e) {}
       el.removeEventListener('keydown', onKey);
       el.remove();
       resolve({ mode: b.dataset.mode, level: b.dataset.level, name });

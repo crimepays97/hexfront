@@ -25,6 +25,7 @@ import{FLAT_BELOW}from'./console.js';
 import{showBanner}from'./banner.js';
 import{matchStats}from'./match-stats.js';
 import{showMatchEnd,hideMatchEnd}from'./stats-view.js';
+import{createTutorial}from'./tutorial.js';
 import{vsUpdate,endedShow,endedHide,endedOpen,replayHud}from'./flow.js';
 import{createMusic}from'./music.js';
 
@@ -50,7 +51,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 // ---------- state ----------
 const SESS=createSession();
-let WS=null,GAME=null,SEAT=null,ME=0,GATE=false,BOTREQ=null,PLACING=null,PEND=[],SENT_OVER=false,BOTP=-1,BOTMEMO={},BOTREACT=-1e9,YW=null,SPAWN=null,AD=false,WASDRY=false,MK=null,MSGT=0,LASTSIG='';
+let TUTNAME='',WS=null,GAME=null,SEAT=null,ME=0,GATE=false,BOTREQ=null,PLACING=null,PEND=[],SENT_OVER=false,BOTP=-1,BOTMEMO={},BOTREACT=-1e9,YW=null,SPAWN=null,AD=false,WASDRY=false,MK=null,MSGT=0,LASTSIG='';
 const S={ph:'lobby',fx:[],sh:[],bu:[],up:[],mx:-1,my:-1};
 const B=()=>SESS.b;
 const nameOf=t=>SESS.names[t]||'';
@@ -65,16 +66,16 @@ function msg(k){MK=k;const el=$('msg');if(el)el.textContent=tr(k)||tr('bad');cle
 // ---------- connection ----------
 async function boot(){let id=location.hash.slice(1).toLowerCase();
 if(!/^[a-z0-9]{6,32}$/.test(id)){const ch=window.HFStart?await window.HFStart():{mode:'invite'};
-const r=await fetch(ch.mode==='match'?'/api/match':'/api/games',{method:'POST'});id=(await r.json()).id;if(ch.mode==='bot')BOTREQ=ch.level;history.replaceState(null,'','#'+id)}
+const r=await fetch(ch.mode==='match'?'/api/match':'/api/games',{method:'POST'});id=(await r.json()).id;if(ch.mode==='bot')BOTREQ=ch.level;if(ch.mode==='tutorial'){BOTREQ='tutorial';TUTNAME=ch.name||'Spieler'}history.replaceState(null,'','#'+id)}
 GAME=id;
-if(store.get('wf_name')){connect();return}
+if(store.get('wf_name')||BOTREQ==='tutorial'){connect();return}
 const gate=$('gate'),inp=$('nm'),ok=$('gateGo');GATE=true;
 const tb=$('tablet').getBoundingClientRect();if(!(tb.width>=200&&tb.height>=120&&tb.right>0&&tb.left<innerWidth&&tb.bottom>0&&tb.top<innerHeight)){document.body.appendChild(gate);gate.classList.add('full')}
 gate.classList.add('open');ui();inp.focus();
 const fin=()=>{const n=inp.value.trim().slice(0,24);if(!n){inp.focus();return}store.set('wf_name',n);gate.classList.remove('open');GATE=false;ui();connect()};
 ok.onclick=fin;inp.onkeydown=e=>{if(e.key==='Enter')fin()}}
 function connect(){const proto=location.protocol==='https:'?'wss':'ws';WS=new WebSocket(`${proto}://${location.host}/api/games/${GAME}/ws`);
-WS.onopen=()=>WS.send(JSON.stringify({type:'join',name:store.get('wf_name')||'',token:store.get('wf_token:'+GAME)||undefined}));
+WS.onopen=()=>WS.send(JSON.stringify({type:'join',name:store.get('wf_name')||TUTNAME||'',token:store.get('wf_token:'+GAME)||undefined}));
 WS.onmessage=e=>{const m=JSON.parse(e.data);
 if(m.type==='joined'){if(BOTREQ&&m.seat!==null){send({type:'bot',level:BOTREQ,lang:LANG});BOTREQ=null}if(m.token)store.set('wf_token:'+GAME,m.token);SEAT=m.seat;ME=SEAT===null?0:SEAT;R.snapYaw(baseYaw());R.setSeat(ME);if(MK==='disc'){MK=null;$('msg').textContent=''}}
 else if(m.type==='state')onState(m.state);
@@ -85,7 +86,7 @@ function send(m){if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}
 
 function resetField(){WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fx=[];S.sh=[];S.bu=[];S.na=[];S.mi=[];S.up=[]}
 let ENDSEEN=false,REPDONE=false,ENDWAIT=0;
-function showEnd(){const b=B();if(!b||SEAT===null)return;const[s0,s1]=matchStats(b);
+function showEnd(){const b=B();if(!b||SEAT===null)return;if(TUT.active){TUT.finish(SESS.winner===ME);return}const[s0,s1]=matchStats(b);
 showMatchEnd({lang:LANG,kind:SESS.winner===ME?'won':SESS.winner===null?'over':'lost',me:ME?s1:s0,foe:ME?s0:s1,meName:nameOf(ME),foeName:nameOf(1-ME),secs:b.tick/60,
 onAgain:()=>{if(S.ph==='over')send({type:'restart'})},onMenu:toMenu,onReplay:()=>{if(SESS.startReplay()){resetField();CDW=false}},onField:()=>{}})}
 const toMenu=()=>location.assign(location.pathname+location.search);
@@ -96,6 +97,7 @@ function onState(st){const prev=S.ph;SESS.setState(st);S.ph=SESS.ph==='play'?'ba
 if(S.ph==='over'&&prev==='lobby'&&!ENDSEEN){ENDSEEN=true;showEnded(false)}
 if(S.ph!=='over'){endedHide();hideMatchEnd();ENDWAIT=0;ENDSEEN=true}
 if(S.ph==='over'&&prev==='bat'&&SEAT!==null)ENDWAIT=performance.now()+2600;
+if(S.ph==='bat'&&prev!=='bat'&&isTut())TUT.start();
 if(S.ph==='bat'&&prev!=='bat'){resetField();PEND=[];PLACING=null;YW=null;SPAWN=null;AD=false;SENT_OVER=false;BOTP=-1;BOTMEMO={};BOTREACT=-1e9;CDW=SESS.countdown()!==null;if(!CDW)showBanner({kind:'fight',title:tr('bStart'),sub:'',ms:1400});SHK=0;JSHK=0}
 if(S.ph==='over'&&prev!=='over'&&prev!=='lobby'&&SEAT!==null){const won=SESS.winner===ME;showBanner({kind:won?'win':'loss',title:tr(won?'bWon':'bLost'),sub:'',ms:3000});if(won)fanfare()}
 ui()}
@@ -116,7 +118,8 @@ PEND.push(a);send({type:'action',action:a});renderBars();return true}
 function placeFort(x,y){if(!B()||!PLACING)return;if(order(PLACING==='strike'?{type:'strike',x:Math.round(x),y:Math.round(y)}:{type:'fort',key:PLACING,x:Math.round(x),y:Math.round(y)})){PLACING=null;renderBars()}}
 // the computer opponent runs here, in the browser of the human; it plays through the same orders (one message per card type)
 function botTurn(){const b=B();if(!b||S.ph!=='bat'||SEAT===null||SESS.bots[ME])return;const bot=SESS.bots[1-ME]?1-ME:-1;if(bot<0)return;
-const lv=SESS.botLv?.[bot]||'easy';if(b.tick-BOTREACT>=180){BOTREACT=b.tick;for(const a of botReact(b,bot,Math.random,lv,BOTMEMO))send({type:'action',action:a,as:bot})}
+const lv=SESS.botLv?.[bot]||'easy';if(lv==='tutorial'){for(const a of TUT.enemy(b))send({type:'action',action:a,as:bot});return}
+if(b.tick-BOTREACT>=180){BOTREACT=b.tick;for(const a of botReact(b,bot,Math.random,lv,BOTMEMO))send({type:'action',action:a,as:bot})}
 if(!botDue(b)||botPeriod(b)===BOTP)return;BOTP=botPeriod(b);for(const a of botPlan(b,bot,Math.random,lv,BOTMEMO))send({type:'action',action:a,as:bot})}
 
 // ---------- bars (unit bar, emplacement bar) ----------
@@ -405,6 +408,15 @@ on('inv','onclick',()=>{const url=location.href;const fb=()=>window.prompt(tr('i
 on('find','onclick',async()=>{try{const own=SESS.ph==='lobby'&&SEAT!==null?'?own='+GAME:'';const r=await fetch('/api/match'+own,{method:'POST'});const{id}=await r.json();if(id===GAME)msg('searching');else location.hash=id}catch(e){msg('disc')}});
 addEventListener('hashchange',()=>location.reload());
 
+// ---------- tutorial (tutorial.js): the opponent is the bot level 'tutorial', played from a fixed schedule ----------
+const isTut=()=>!!SESS.botLv&&SESS.botLv.some(l=>l==='tutorial');
+const worldRect=(x0,y0,x1,y1)=>{const p=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(q=>R.projC(q[0],q[1])),xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),l=Math.min(...xs),t=Math.min(...ys);return{left:l,top:t,width:Math.max(...xs)-l,height:Math.max(...ys)-t}};
+const TUT=createTutorial({B,ME:()=>ME,view,lang:()=>LANG,send,pausedAt:()=>SESS.pausedAt,countdown:()=>SESS.countdown(),
+give:n=>send({type:'action',action:{type:'give',res:'money',amount:Math.round(n),to:ME}}),world:worldRect,spawnY,selected:()=>SEL,
+unitRect:()=>{const b=B(),u=b&&b.units.find(q=>q.team===ME&&!q.dead&&!q.home&&q.card&&!UNITS[q.t].bld);if(!u)return null;const p=R.projC(u.x,u.y,40);return{left:p[0]-30,top:p[1]-40,width:60,height:70}},
+onQuit:toMenu,onAgain:()=>send({type:'restart'})});
+window.addEventListener('hf-tut',()=>TUT);
+
 // ---------- start ----------
 initOptions();
 applyLang();
@@ -418,5 +430,5 @@ let LT=performance.now(),LUI=0;
 try{frameStep(dt);const b=B();fogUpdate(b);{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
 R.frame({S,ME,fog:FOG,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],air:strikes(b),L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);drawArrow();unitWindow();countdownUi();pauseUi();
 R.setBuildings(b?fogMask(b.oilLv):[0,0],b?[b.chip,b.lab,b.sat].map(fogMask):undefined);
-if(now-LUI>250){LUI=now;botTurn();ui()}}catch(err){console.error(err)}
+if(now-LUI>250){LUI=now;botTurn();TUT.update();ui()}}catch(err){console.error(err)}
 SHK=SHK>.2?SHK*.86:0;JSHK=JSHK>.2?JSHK*.9:0;yardPos();requestAnimationFrame(loop)})();
