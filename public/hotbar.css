@@ -64,3 +64,4 @@
 #pausebox.timed .pb-s{font-size:28px}
 #pausebox .pb-go{font:inherit;cursor:pointer;padding:6px 18px;color:hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 90%);background:hsl(calc(190 + var(--ui-dh,0)) calc(80% * var(--ui-sat,1)) 50% / 0.15);border:1px solid hsl(calc(190 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 55%)}
 #pausebox .pb-go:hover{background:hsl(calc(190 + var(--ui-dh,0)) calc(80% * var(--ui-sat,1)) 50% / 0.3)}
+.hb-key{position:absolute;top:2px;right:4px;font-style:normal;font-size:11px;line-height:11px;color:#8a949c;pointer-events:none}

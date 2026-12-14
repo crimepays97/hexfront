@@ -17,7 +17,7 @@ import{yardbar,yardClick,yardWindow,yardWindowClick}from'./yard.js';
 import{cardPrice}from'./rt-cards.js';
 import{createSession}from'./rt-session.js';
 import{botDue,botPeriod,botPlan}from'./rt-bot.js';
-import{hotbar,hotbarClick}from'./hotbar.js';
+import{hotbar,hotbarClick,HOTKEY}from'./hotbar.js';
 import{fortbar,fortbarClick,tacbar}from'./fortbar.js';
 import{update as tabUpdate}from'./tablet.js';
 import{FLAT_BELOW}from'./console.js';
@@ -135,7 +135,7 @@ if(o.nodeType===3){if(o.data!==n.data)o.data=n.data;return}
 for(const at of[...o.attributes])if(!n.hasAttribute(at.name))o.removeAttribute(at.name);for(const at of[...n.attributes])if(o.getAttribute(at.name)!==at.value)o.setAttribute(at.name,at.value);
 const oc=[...o.childNodes],nc=[...n.childNodes];for(let i=0;i<nc.length;i++){if(i<oc.length)morphNode(oc[i],nc[i]);else o.appendChild(nc[i].cloneNode(true))}for(let i=oc.length-1;i>=nc.length;i--)oc[i].remove()}
 function morph(el,html){const t=document.createElement('div');t.innerHTML=html;const oc=[...el.childNodes],nc=[...t.childNodes];for(let i=0;i<nc.length;i++){if(i<oc.length)morphNode(oc[i],nc[i]);else el.appendChild(nc[i])}for(let i=oc.length-1;i>=nc.length;i--)oc[i].remove()}
-HB.addEventListener('click',e=>{const a=hotbarClick(hctx(),e.target,false);if(a){au();order(a)}else if(e.target.closest('[data-card]'))poor()});
+HB.addEventListener('click',e=>{const a=hotbarClick(hctx(),e.target,false);if(a){au();if(e.shiftKey&&a.d===1)a.n=5;order(a)}else if(e.target.closest('[data-card]'))poor()});
 HB.addEventListener('contextmenu',e=>{e.preventDefault();const a=hotbarClick(hctx(),e.target,true);if(a&&order(a))showRefund(a.key)});
 // what came back for taking a unit out of the order: shown briefly above its button
 function showRefund(key){const card=HB.querySelector('[data-card="'+key+'"]');if(!card)return;const r=card.getBoundingClientRect(),el=document.createElement('div');
@@ -247,6 +247,8 @@ nz(MG,t+.68,.22,'highpass',1400,.6);tn(MG,t+.68,.16,240,120,.3)}
 addEventListener('pointerdown',()=>{if(!MUTE)au()});
 $('sn').onclick=()=>{MUTE=!MUTE;mix();ui();if(!MUTE)au()};
 addEventListener('keydown',()=>{if(!MUTE)au()});
+// hotkeys of the unit bar: 1 = Hoodlum, 2 = rifleman (Shift: five at once)
+addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;const key=Object.keys(HOTKEY).find(k=>HOTKEY[k]===e.code.replace('Digit','').replace('Numpad',''));if(!key||!live())return;e.preventDefault();const el=HB.querySelector(`[data-card="${key}"]`);const a=el&&hotbarClick(hctx(),el,false);if(!a){poor();return}au();if(e.shiftKey)a.n=5;order(a)});
 
 // ---------- options: volume and graphics, remembered in this browser ----------
 const MUSIC=createMusic();
