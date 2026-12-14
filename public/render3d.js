@@ -323,6 +323,7 @@ export function createRenderer(cv) {
     hemi.color.set(d ? DESERT.sky : 0xcfe6ff); hemi.groundColor.set(d ? DESERT.ground : 0x6b5a3c); hemi.intensity = d ? 1.25 : 1.55;
     sun.color.set(d ? DESERT.sun : 0xfff0d6); sun.intensity = d ? 3.1 : 2.5; sun.position.set(d ? -13 : -9, d ? 11 : 16, d ? -6 : -7);
     bloom.strength = d ? 0.1 : 0.55;
+    fogU.uCol.value.set(d ? 0xe0d6c2 : 0xcce0ee); // the fog takes the colour of the air: dusty in the desert, cool over the hologram
     repaint();
   }
   onSkin(applySkin);
@@ -410,32 +411,37 @@ export function createRenderer(cv) {
   }
   // the veil: white to pale yellow, pulsing in the beat of the range glow (0.75 s); layer 0 lies on the table with the stamp,
   // layers 1..3 float above it as drifting banks of 3D fog
-  const FOG_LIFT = [2.2, 20, 42, 68], FOG_A = [1, 0.42, 0.32, 0.22];
+  const FOG_LIFT = [2.2, 8, 17, 30, 46, 68], FOG_A = [1, 0.3, 0.3, 0.27, 0.24, 0.2]; // layer 0 = mist on the ground, the rest rolling banks above it
   const fogU = { uT: { value: 0 }, uH: { value: Array.from({ length: FOG_N }, () => new THREE.Vector3()) }, uN: { value: 0 }, uTex: { value: fogTex },
-    uSide: { value: 1 }, uIsl: { value: new THREE.Vector4(-BASE_DEPTH, -PAD, W + BASE_DEPTH, H + PAD) }, uRC: { value: RCF }, uSweep: { value: 0 } };
-  const fogFrag = `uniform float uT; uniform vec3 uH[${FOG_N}]; uniform int uN; uniform sampler2D uTex; uniform float uSide; uniform vec4 uIsl; uniform float uRC; uniform float uSweep; uniform float uL; uniform float uA;
+    uSide: { value: 1 }, uIsl: { value: new THREE.Vector4(-BASE_DEPTH, -PAD, W + BASE_DEPTH, H + PAD) }, uRC: { value: RCF }, uSweep: { value: 0 }, uCol: { value: new THREE.Color(0.8, 0.87, 0.93) } };
+  const fogFrag = `uniform float uT; uniform vec3 uH[${FOG_N}]; uniform int uN; uniform sampler2D uTex; uniform float uSide; uniform vec4 uIsl; uniform float uRC; uniform float uSweep; uniform float uL; uniform float uA; uniform vec3 uCol;
       varying vec2 vF;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+      float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * noise(p); p = p * 2.03 + vec2(17.1, 9.2); a *= 0.5; } return s; }
       void main(){
         vec2 c = (uIsl.xy + uIsl.zw) * 0.5, hs = (uIsl.zw - uIsl.xy) * 0.5 - vec2(uRC);
         vec2 q = abs(vF - c) - hs; float dI = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRC;
         float isl = 1.0 - smoothstep(-60.0, -4.0, dI); // stays on the island
-        float into = (vF.x - ${(W / 2).toFixed(1)}) * uSide; // distance from the middle line into the enemy half
-        float edge = smoothstep(0.0, 160.0 + uL * 120.0, into);
+        // rolling fog: four octaves of noise, bent by a slower noise (domain warp), drifting at its own speed on every layer
+        vec2 dr = vec2(uT * (0.03 + uL * 0.01), uT * 0.012 * (uL - 2.0));
+        vec2 p = vF / (760.0 + uL * 150.0) + dr + uL * 7.3;
+        vec2 wv = vec2(noise(p * 1.7 + uT * 0.02), noise(p * 1.7 + 5.2 - uT * 0.02));
+        float f = fbm(p + (wv - 0.5) * 0.9);
+        float n = smoothstep(0.26, 0.74, f);
+        float into = (vF.x - ${(W / 2).toFixed(1)}) * uSide + (f - 0.5) * 300.0; // distance from the middle line into the enemy half, with a ragged edge
+        float edge = smoothstep(0.0, 200.0 + uL * 140.0, into);
         float vis = 1.0;
-        for (int i = 0; i < ${FOG_N}; i++) { if (i >= uN) break; vec3 h = uH[i]; float d = distance(vF, h.xy);
-          vis = min(vis, smoothstep(h.z * 0.6, h.z, d)); } // a soft clearing around each own unit (same field as fogAt in game.js)
-        float pulse = 0.84 + 0.16 * sin(uT * 8.37758); // the beat of the range glow
-        vec2 dr = vec2(uT * (0.035 + uL * 0.012), uT * 0.015 * (uL - 1.5));
-        float n = noise(vF / (520.0 + uL * 90.0) + dr + uL * 7.3) * 0.65 + noise(vF / (180.0 + uL * 40.0) - dr * 1.4 + uL * 3.1) * 0.35;
+        for (int i = 0; i < ${FOG_N}; i++) { if (i >= uN) break; vec3 h = uH[i]; float d = distance(vF, h.xy) * (1.0 + (f - 0.5) * 0.22);
+          vis = min(vis, smoothstep(h.z * 0.5, h.z, d)); } // a soft, wispy clearing around each own unit (the same field as fogAt in game.js)
+        float pulse = 0.84 + 0.16 * sin(uT * 8.37758); // the beat of the range glow (seam and stamp only; the fog itself does not pulse)
         float front = uSweep * ${(W / 2 + BASE_DEPTH + 200).toFixed(1)};
         float gone = uSweep > 0.0 ? smoothstep(front - 260.0, front, into) : 1.0;
-        vec3 col = mix(vec3(1.0, 0.93, 0.7), vec3(1.0, 1.0, 0.97), n);
+        vec3 col = mix(uCol * 0.9, min(uCol * 1.1 + 0.05, vec3(1.0)), n);
         float alpha;
         if (uL < 0.5) {
-          alpha = (0.62 + 0.2 * (n - 0.5)) * pulse;
+          alpha = mix(0.6, 0.94, n);
           vec2 tuv = vec2((vF.x - ${(W / 2).toFixed(1)}) * uSide / ${(W / 2).toFixed(1)}, (uSide > 0.0 ? vF.y : ${H.toFixed(1)} - vF.y) / ${H.toFixed(1)});
           float lab = texture2D(uTex, vec2(tuv.x, 1.0 - tuv.y)).a * step(0.0, tuv.x) * step(tuv.x, 1.0);
           col = mix(col, vec3(0.5, 0.42, 0.25), lab * 0.6); alpha = max(alpha, lab * 0.8 * pulse);
@@ -447,8 +453,9 @@ export function createRenderer(cv) {
           float scan = uSweep > 0.0 ? smoothstep(front - 260.0, front - 10.0, into) * smoothstep(front + 40.0, front - 10.0, into) : 0.0;
           col = mix(col, vec3(1.0, 0.85, 0.45), scan); alpha = max(alpha * vis * gone, scan * 0.85 * step(0.0, into));
         } else {
-          float cloud = smoothstep(0.38, 0.85, n);
-          alpha = uA * cloud * (0.9 + 0.1 * sin(uT * 8.37758 + uL)) * edge * vis * gone;
+          float cloud = smoothstep(0.3, 0.85, f);
+          col = mix(uCol * 0.82, vec3(1.0), uL / 6.0); // the higher banks catch more light
+          alpha = uA * cloud * edge * vis * gone;
         }
         gl_FragColor = vec4(col, alpha * isl);
       }`;
