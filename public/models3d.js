@@ -177,7 +177,7 @@ export function poseUnit(m, u, t) {
 // x = distance of the centre behind the edge, y = offset from the middle, w x d = footprint, h = height.
 export const BASE_DEPTH = 900; // the yard behind the barracks
 export const MODULES = {
-  barracks: { x: 170, y: 0, w: 200, d: H - 80, h: 105 }, // spans the whole width of the field
+  barracks: { x: 200, y: 0, w: 260, d: H - 80, h: 320 }, // spans the whole width of the field
 };
 /** Field position of a team's module (team 1 is rotated by 180 degrees). */
 export const moduleAt = (name, team) => {
@@ -211,17 +211,50 @@ export function buildBases(ME, oil = [0, 0], chip = [false, false], lab = [false
         build(k, w, d, h);
       });
     };
-    // the only building every base starts with: the barracks, as wide as the field
-    dock('barracks', (k, w, d, h) => {
-      k.box(0, 0, w, d, 4, h * 0.65, SAND);
-      k.box(0, 0, w + 6, d + 6, 4 + h * 0.65, 6, A);
-      k.box(0, 0, w * 0.55, d - 40, 10 + h * 0.65, h * 0.2, '#d3dce3'); // roof storey
-      for (let i = -4; i <= 4; i++) { // gates and windows along the whole front
-        const y = (i * d) / 9.5;
-        k.box(w / 2, y, 1.5, 34, 4, h * 0.42, DK);
-        k.box(w / 2, y + d / 19, 1.2, 26, h * 0.3, h * 0.2, WN);
+    // the only building every base starts with: the barracks, as wide as the field, after the blocks of Prora:
+    // a long bare six-storey slab and, at even steps, taller cross wings with blank end walls
+    dock('barracks', (k, w, d) => {
+      const PLASTER = '#a9a398', SHADE = '#8f897f', ROOF = '#55565a', GLASS = '#2b3238', FRAME = '#d9d6cd';
+      const FL = 40, FLOORS = 6, TOP = 4 + FLOORS * FL; // storey height, eaves
+      const slabW = w * 0.5, back = -w / 2 + slabW / 2; // the slab stands at the rear, the wings reach to the front
+      // one window: a pale frame with dark glass, set into the wall facing +x (turn 0) or +-y
+      const win = (x, y, z, side) => {
+        if (side) { k.box(x, y, 12, 1.2, z - 2, 22, FRAME); k.box(x, y + side * 0.5, 8, 0.8, z, 18, GLASS); }
+        else { k.box(x, y, 1.2, 12, z - 2, 22, FRAME); k.box(x + 0.5, y, 0.8, 8, z, 18, GLASS); }
+      };
+      const roof = (x, y, L, W2, z) => { k.box(x, y, L + 5, W2 + 5, z, 4, ROOF); k.box(x, y, L - 6, W2 - 6, z + 4, 3, SHADE); };
+      k.box(back, 0, slabW, d, 4, TOP - 4, PLASTER);
+      roof(back, 0, slabW, d, TOP);
+      const wings = 9, step = d / wings, wingW = 62;
+      for (let i = 0; i < wings; i++) {
+        const y = -d / 2 + step * (i + 0.5), wl = w - slabW, wx = back + slabW / 2 + wl / 2, high = TOP + 26;
+        k.box(wx, y, wl, wingW, 4, high - 4, PLASTER);
+        roof(wx, y, wl, wingW, high);
+        const face = wx + wl / 2;
+        for (let fl = 0; fl < FLOORS; fl++) {
+          const z = 4 + fl * FL + 13;
+          for (const c of [-19, 19]) win(face, y + c, z, 0);                       // end wall: two window rows
+          for (const side of [-1, 1]) for (let n = 0; n < Math.floor(wl / 22); n++) win(wx - wl / 2 + 14 + n * 22, y + side * (wingW / 2), z, side);
+        }
+        k.box(face, y, 1.4, 13, 14, high - 34, GLASS);                              // the tall stair window
+        for (let z = 36; z < high - 26; z += 20) k.box(face + 0.4, y, 1, 13, z, 2.5, FRAME);
       }
-      for (const s of [-1, 1]) { k.box(-w * 0.3, s * d * 0.47, 3, 3, h * 0.85, 40, SL); k.box(-w * 0.3, s * d * 0.47 + 12, 2, 22, h * 0.85 + 28, 12, A); } // flags
+      // the slab between the wings: a dense grid of windows and a low flat-roofed ground floor in front of it
+      const face = back + slabW / 2;
+      for (let i = 0; i <= wings; i++) {
+        const y0 = i ? -d / 2 + step * (i - 0.5) + wingW / 2 : -d / 2, y1 = i < wings ? -d / 2 + step * (i + 0.5) - wingW / 2 : d / 2;
+        const len = y1 - y0, n = Math.floor(len / 21);
+        if (n < 1) continue;
+        for (let c = 0; c < n; c++) for (let fl = 1; fl < FLOORS; fl++) win(face, y0 + (len / n) * (c + 0.5), 4 + fl * FL + 13, 0);
+        const ax = face + 16, z = 4 + FL * 1.1;
+        k.box(ax, (y0 + y1) / 2, 32, len - 4, 4, FL * 1.1, SHADE);
+        k.box(ax, (y0 + y1) / 2, 35, len - 2, z, 3, ROOF);
+        for (let c = 0; c < n * 2; c++) win(face + 32, y0 + (len / (n * 2)) * (c + 0.5), 14, 0);
+      }
+      for (const s2 of [-1, 1]) { // blank end walls of the slab, and the team colour on the flags
+        k.box(back, s2 * (d / 2 + 3), slabW + 8, 8, 4, TOP + 14, SHADE);
+        k.box(back, s2 * (d / 2 - 30), 3, 3, TOP + 7, 60, DK); k.box(back, s2 * (d / 2 - 30) + 14, 2, 26, TOP + 50, 15, A);
+      }
     });
     // the yard: four building sites, empty pads until bought
     const site = (key, build) => {
