@@ -7,7 +7,7 @@ import { createRt as createMatch, middleHolder, oilRate, rate, refund, RT, rtAdv
 import { cardPrice, FORT_CARDS } from "../public/rt-cards.js";
 
 // these tests want an empty field; the starting MG nests have their own tests below
-const createRt = (seed: number) => { const b = createMatch(seed); b.units.length = 0; return b; };
+const createRt = (seed: number) => { const b = createMatch(seed, { city: false }); b.units.length = 0; return b; };
 
 // logs an action at the current tick and applies it now (what a replica would do when the log reaches that tick)
 const rtDo = (b: any, team: 0 | 1, a: unknown) => {

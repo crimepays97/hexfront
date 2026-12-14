@@ -1,6 +1,7 @@
 // Real-time match (plan docs/packages/echtzeit-umbau-plan.md). Shared by the server (authority) and the browsers (replay):
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
 import { createBattle, DT, EMP, H, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
+import { makeCity } from "./city.js";
 import { cardPrice, FORT_CARDS, UNIT_CARDS } from "./rt-cards.js";
 
 export const RT = {
@@ -14,6 +15,7 @@ export const RT = {
   income: 1_500, // money per second, +bonus while holding the middle
   bonus: 0.1,
   start: 250_000,
+  city: true, // a town in the middle: houses block the way and the line of fire, shells and tanks bring them down
   nestX: 2880, // each side starts with a fortified MG nest (mgx, cannot be bought) this far from its own end (rear edge of the front third of its half), in the middle
   maxForts: 5,
   maxPerFort: 2, // of each kind of emplacement
@@ -105,11 +107,14 @@ function foldStat(b, u) {
   c.kills += s.kills;
 }
 
-export function createRt(seed) {
+export function createRt(seed, opts = {}) {
   const b = createBattle([[], []], {}, seed);
   b.rt = true;
   b.over = false; // createBattle ended an empty old-style battle at once
   b.w = RT.w;
+  b.city = (opts.city ?? RT.city) ? makeCity(RT.w, RT.h, RT.nestX) : []; // the town in the middle of the field (docs/packages/stadt-haeuserkampf.md)
+  b.ch = RT.h;
+  b.cityVer = 0;
   b.airLine = RT.zone + RT.airGap; // aircraft stay this far away from the enemy end
   b.nid = 1;
   b.strikes = [];
@@ -152,6 +157,7 @@ export function fortCheck(b, team, a) {
   if (b.units.filter((u) => u.team === team && !u.dead && u.t === a.key).length >= RT.maxPerFort) return "kind";
   const zone = fortZone(b, team);
   if (!zone || a.x < zone[0] || a.x > zone[1] || a.y < 40 || a.y > RT.h - 40) return "half";
+  if (b.city?.some((c) => !c.dead && Math.abs(a.x - c.x) < c.hw + 40 && Math.abs(a.y - c.y) < c.hh + 40)) return "half"; // not inside a house
   if (b.money[team] < cardPrice(a.key)) return "money";
   return null;
 }

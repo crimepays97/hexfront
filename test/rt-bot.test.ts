@@ -8,7 +8,7 @@ import { mulberry32 } from "../public/sim.js";
 
 // a match in progress: both sides have ordered a mixed army and it has marched for a while
 function midGame(seed = 3) {
-  const b = createRt(seed);
+  const b = createRt(seed, { city: false });
   b.money = [3_000_000, 3_000_000];
   for (const t of [0, 1]) for (const [key, n] of [["ak", 6], ["uzi", 4], ["snp", 1], ["kol", 1], ["dro", 1], ["jav", 1]] as const) rtApply(b, t, { type: "queue", key, d: 1, n });
   rtAdvance(b, 60 * 70);

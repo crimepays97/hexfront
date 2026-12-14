@@ -13,6 +13,7 @@ const W = RT.w, H = RT.h; // real-time field (rt.js)
 import { current, onChange, zoneTint } from './colors.js';
 import { skin, onSkin } from './skin.js';
 import { DESERT, DETAIL, detailize, mkbgDesert, paintGroundDesert, buildDesert, skyTexture } from './desert3d.js';
+import { buildCity } from './city3d.js';
 import { createStrikeFx } from './strike-fx.js';
 import { GUN_LENGTH } from './model-heli.js';
 import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } from './models3d.js';
@@ -560,6 +561,16 @@ export function createRenderer(cv) {
     if (!g) { const pts = []; for (let i = 0; i < 72; i++) { const a = (i * Math.PI) / 36; pts.push(new THREE.Vector3(Math.cos(a) * r * WS, 0, Math.sin(a) * r * WS)); } g = new THREE.BufferGeometry().setFromPoints(pts); const l = new THREE.Line(g); l.computeLineDistances(); g.setAttribute('lineDistance', l.geometry.getAttribute('lineDistance')); ringCache.set(r, g); }
     m.geometry = g; m.position.copy(f2w(x, y, 3)); m.visible = true;
   };
+
+  // the town in the middle: built once per match (and per skin), the falls are played from the tick of the battle
+  let cityG = null, cityKey = null;
+  function syncCity(city, tick) {
+    const key = city && city.length ? city : null, sk = skin();
+    if (cityG && (cityKey !== key || cityG.sk !== sk)) { ZG.remove(cityG.root); cityG.dispose(); cityG = null; }
+    if (!cityG && key) { cityG = buildCity(key); cityG.sk = sk; ZG.add(cityG.root); }
+    cityKey = key;
+    if (cityG) cityG.update(tick || 0);
+  }
 
   // decals: craters, wrecks, blood pools
   const decals = new Map();
@@ -1187,6 +1198,7 @@ export function createRenderer(cv) {
       minGlow.visible = rangeGlow.visible && !!ring.min;
       if (minGlow.visible) { minGlow.position.copy(f2w(ring.x, ring.y, 1.6)); minGlow.scale.setScalar(ring.min * WS); minGlow.material.uniforms.uT.value = now / 1000; minGlow.material.uniforms.uL.value = ring.min / 9; }
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
+      syncCity(st.city, st.ctick);
       syncDecals(CR, WR); syncCorpses(CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); if (bootFog) fogShow(false);
       glowBeams.count = coreBeams.count = smokeBeams.count = rocketBeams.count = 0;
       syncFx(S, ME, PT, CR, WR, dt);

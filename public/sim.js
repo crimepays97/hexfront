@@ -2,6 +2,8 @@
 // Deterministic: only +, -, *, / and sqrt plus the trig functions below, because
 // Math.sin/cos/atan2/hypot may differ between JavaScript engines.
 
+import { cityBlast, cityBlocked, cityPace, cityPush, cityRoll, cityWay, CITY_PACE } from "./city.js";
+
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
 export const H = 3376; // front line (twice as wide as before)
 export const DT = 1 / 60;
@@ -194,6 +196,7 @@ export function strikeBombs(s) {
 /** One bomb of an air strike: devastating for everything without armor. */
 function explodeBomb(b, s, ev) {
   ev.push({ k: "impact", x: s.x, y: s.y, air: 1 });
+  cityBlast(b, s.x, s.y, STRIKE.splash, STRIKE.dmg, ev);
   for (const o of b.units) {
     if (o.team === s.team || o.dead || o.home || len(o.x - s.x, o.y - s.y) > STRIKE.splash) continue;
     damage(b, o, STRIKE.dmg, "strike" + s.team);
@@ -361,6 +364,12 @@ function steer(b, u, vx, vy, goal) {
   return [(ox / l) * sp, (oy / l) * sp];
 }
 
+/** Town: direct fire does not go through a house (lobbed grenades, shells, missiles and aircraft fire over them). */
+function shut(b, u, a, e) {
+  if (!b.city || a.sp || a.nade || a.jav || a.sting || UNITS[u.t].air || UNITS[e.t].air) return false;
+  return cityBlocked(b.city, u.x, u.y, e.x, e.y);
+}
+
 function target(b, u) {
   const a = statsFor(b, u);
   const r2 = a.r * a.r;
@@ -369,7 +378,7 @@ function target(b, u) {
   const locked = t && !t.dead && !t.home && !t.empty && !t.hid && t.hp > 0 ? t : null;
   // real-time match: artillery cannot fire at anything closer than its minimum range
   const near = (e) => b.rt && a.min && dist2(e) < a.min * a.min;
-  if (locked && dist2(locked) <= r2 && !near(locked)) return locked;
+  if (locked && dist2(locked) <= r2 && !near(locked) && !shut(b, u, a, locked)) return locked;
   let best = null;
   let bd = 1e18;
   const look = (e) => {
@@ -381,7 +390,7 @@ function target(b, u) {
     if (near(e)) return;
     // an empty machine counts as twice as far
     const d = dist2(e) * (e.empty ? 4 : 1);
-    if (d < bd || (d === bd && e.gi < best.gi)) {
+    if ((d < bd || (d === bd && e.gi < best.gi)) && !shut(b, u, a, e)) {
       bd = d;
       best = e;
     }
@@ -600,7 +609,11 @@ export function stepBattle(b, ev) {
     if (!e) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
       if (b.rt && !d.bld && !stuck) {
-        u.a = roll(u, ...steer(b, u, (u.team === 0 ? 1 : -1) * d.s * MARCH, 0, null), dt);
+        const way = !UNITS[u.t].air && !UNITS[u.t].armor ? cityWay(b, u) : null;
+        if (way?.inside) {
+          const dx = way.x - u.x, dy = way.y - u.y, l = len(dx, dy) || 1, sp = d.s * (u.t === "sol" ? cityPace(b, u) : CITY_PACE);
+          u.a = roll(u, ...steer(b, u, (dx / l) * sp, (dy / l) * sp, null), dt);
+        } else u.a = roll(u, ...steer(b, u, (u.team === 0 ? 1 : -1) * d.s * MARCH, 0, null), dt);
       }
       continue;
     }
@@ -613,12 +626,17 @@ export function stepBattle(b, ev) {
     if (dist <= d.r) {
       if (u.cd <= 0 && (!d.sp || u.al) && !(jam && (d.sting || d.jav))) fire(b, u, e, dist, ev);
     } else if (!d.bld && !stuck) {
-      const speed = b.rt && dist > d.r + MARCH_GAP ? d.s * MARCH : d.s;
+      const speed = b.rt && dist > d.r + MARCH_GAP ? d.s * (b.city && cityWay(b, u)?.inside ? CITY_PACE : MARCH) : d.s;
       const h = roll(u, ...steer(b, u, (dx / dist) * speed, (dy / dist) * speed, e), dt);
       if (faces) u.a = h;
     }
   }
   separate(b);
+  if (b.city) for (const u of b.units) {
+    if (u.dead || u.home || UNITS[u.t].air || UNITS[u.t].immobile || UNITS[u.t].bld) continue;
+    if (UNITS[u.t].armor && !u.empty) cityRoll(b, u, UNITS[u.t].rad, dt, ev);
+    else cityPush(b.city, u, UNITS[u.t].rad + 6);
+  }
   for (const u of b.units) {
     if (u.home) continue;
     u.x = Math.max(28, Math.min((b.w ?? W) - 28, u.x));
@@ -726,6 +744,7 @@ function moveShells(b, dt, ev) {
     if (s.t < s.T) continue;
     s.done = 1;
     ev.push({ k: "impact", x: s.x1, y: s.y1 });
+    cityBlast(b, s.x1, s.y1, mor.sp, s.dm * 1.5, ev);
     for (const o of b.units) {
       if (o.team === s.team || o.dead || o.home || UNITS[o.t].air) continue;
       const dd = len(o.x - s.x1, o.y - s.y1) - UNITS[o.t].rad * 0.5;
@@ -748,6 +767,7 @@ function moveNades(b, dt, ev) {
     if (s.t < s.T) continue;
     s.done = 1;
     ev.push({ k: "nade", x: s.x1, y: s.y1, r: s.blast });
+    cityBlast(b, s.x1, s.y1, s.core, s.dm * 4, ev);
     for (const o of b.units) {
       if (o.team === s.team || o.dead || o.home || UNITS[o.t].air) continue;
       const dd = len(o.x - s.x1, o.y - s.y1) - UNITS[o.t].rad * 0.5;
@@ -807,6 +827,7 @@ function moveMissiles(b, dt, ev) {
     if (dist <= step) {
       m.done = 1;
       ev.push({ k: flies ? "airhit" : "javhit", x: tx, y: ty });
+      if (!flies) cityBlast(b, tx, ty, 90, m.dm * 0.6, ev);
       if (o) damage(b, o, m.dm, m.src);
       continue;
     }
@@ -823,7 +844,8 @@ function thrown(o, x, y) {
 }
 
 /** Blast of a tank shell around the point where it burst; `hit` already took the full shell. */
-function splash(b, s, x, y, hit) {
+function splash(b, s, x, y, hit, ev) {
+  if (ev) cityBlast(b, x, y, TANK_SPLASH.r + 20, s.dm, ev);
   for (const o of b.units) {
     if (o === hit || o.team === s.team || o.dead || o.home || UNITS[o.t].air || len(o.x - x, o.y - y) > TANK_SPLASH.r) continue;
     damage(b, o, s.dm * TANK_SPLASH.share, s.src);
@@ -852,7 +874,7 @@ function moveBullets(b, dt, ev) {
           s.px = s.x; s.py = s.y; s.x = o.x; s.y = o.y; s.l = -1;
           damage(b, o, s.dm, s.src);
           o.lh = { x: o.x - s.vx, y: o.y - s.vy };
-          if (s.big) { thrown(o, o.x, o.y); splash(b, s, o.x, o.y, o); } // a tank shell still bursts around the target
+          if (s.big) { thrown(o, o.x, o.y); splash(b, s, o.x, o.y, o, ev); } // a tank shell still bursts around the target
           ev.push({ k: "hit", x: o.x, y: o.y, z: s.zt ?? 10, big: s.big || s.rk, tank: s.big, team: s.team });
           continue;
         }
@@ -874,7 +896,7 @@ function moveBullets(b, dt, ev) {
       if (s.z <= 0) {
         s.l = -1;
         ev.push({ k: "ground", x: s.x, y: s.y });
-        splash(b, s, s.x, s.y, null);
+        splash(b, s, s.x, s.y, null, ev);
         continue;
       }
     }
@@ -900,7 +922,7 @@ function moveBullets(b, dt, ev) {
       if ((o.x - hx) * (o.x - hx) + (o.y - hy) * (o.y - hy) > rr * rr) continue;
       damage(b, o, s.dm, s.src);
       o.lh = { x: o.x - s.vx, y: o.y - s.vy };
-      if (s.big) { thrown(o, hx, hy); splash(b, s, hx, hy, o); }
+      if (s.big) { thrown(o, hx, hy); splash(b, s, hx, hy, o, ev); }
       s.l = -1;
       ev.push({ k: "hit", x: hx, y: hy, big: s.big || s.rk, team: s.team });
       break;

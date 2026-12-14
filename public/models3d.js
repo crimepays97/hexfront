@@ -70,7 +70,7 @@ export function mat(col0, ghost) {
 }
 
 const BAG = new THREE.SphereGeometry(0.5, 12, 6); // a sandbag: a flattened ball, scaled per bag
-function kit(parent, ghost, dyn, force) {
+export function kit(parent, ghost, dyn, force) {
   const put = (geo, x, y, z, sx, sy, sz, col) => {
     const m = new THREE.Mesh(geo, mat(force || col, ghost));
     m.scale.set(sx * S, sz * S, sy * S);
@@ -564,7 +564,7 @@ function makeFx(p, out) {
 }
 
 // Merge every static mesh per material to keep the draw calls low (meshes marked dyn stay apart).
-function bake(root) {
+export function bake(root) {
   root.updateMatrixWorld(true);
   const groups = new Map(), keep = [];
   root.traverse((o) => {
