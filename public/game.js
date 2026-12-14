@@ -325,18 +325,24 @@ let FOG=null,HID=new Set(),FADE=new Map(),GNSS0=false;
 const inFog=x=>ME===0?x>RT.w/2:x<RT.w/2;
 const sstep=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k)};
 // how much fog lies on a point (0 = clear, 1 = full): the same soft field the fog shader draws (FOG_IN: the clear core of a hole)
-const FOG_IN=.6,fogAt=(x,y)=>{if(!FOG||!inFog(x))return 0;let v=1;for(const h of FOG.holes){v=Math.min(v,sstep(h[2]*FOG_IN,h[2],Math.hypot(x-h[0],y-h[1])));if(!v)break}return v*sstep(0,160,(x-RT.w/2)*(ME===0?1:-1))};
+const FOG_IN=.6,fogAt=(x,y)=>{if(!FOG||!inFog(x))return 0;let v=1;for(const h of FOG.holes){v=Math.min(v,sstep(h[2]*FOG_IN,h[2],Math.hypot(x-h[0],y-h[1])));if(!v)break}const into=(x-RT.w/2)*(ME===0?1:-1);if(FOG.front!==undefined)v*=sstep(FOG.front-260,FOG.front,into);return v*sstep(0,160,into)};
+// the licence wipes the fog off from the middle outwards (syncFog in render3d.js, same numbers): what lies behind it stays hidden until then
+const WIPE_MS=1400,WIPE_TO=RT.w/2+1100;let WIPE=null,LASTFOG=null;
+const yardHid=()=>!!FOG&&!(FOG.front-260>RT.w/2+300);
 const fogged=(x,y)=>fogAt(x,y)>.75;
 // enemies come out of the fog softly: fully there only where it has cleared
 const unitAlpha=(x,y)=>1-sstep(.15,.75,fogAt(x,y));
 // a clearing whose unit is gone (dead, expired, ...) closes softly: its radius shrinks to nothing over FOG_CLOSE ms
 const FOG_CLOSE=1600;let HOLES=new Map(),CLOSING=[];
-function fogUpdate(b){HID=new Set();FADE=new Map();FOG=null;if(!b||SEAT===null||S.ph!=='bat'||b.over||(b.gnss&&b.gnss[ME])){HOLES=new Map();CLOSING=[];return}
+function fogUpdate(b){HID=new Set();FADE=new Map();FOG=null;if(!b||SEAT===null||S.ph!=='bat'||b.over){HOLES=new Map();CLOSING=[];WIPE=LASTFOG=null;return}
+if(b.gnss&&b.gnss[ME]){HOLES=new Map();CLOSING=[];if(LASTFOG){WIPE={t:performance.now(),f:LASTFOG};LASTFOG=null}const k=WIPE?(performance.now()-WIPE.t)/WIPE_MS:1;if(k>=1){WIPE=null;return}FOG={...WIPE.f,front:k*WIPE_TO};foes(b);return}
+WIPE=null;
 const holes=[],now=new Map();for(const u of b.units){if(u.team!==ME||u.dead||u.home||u.t==='mgx')continue;/* the fortified nest of the start reveals nothing */const r=4.8*Math.min(1000,Math.max(250,(u.w&&WEAPONS[u.w]?WEAPONS[u.w].r:U[u.t].r)||0));/* own units clear the fog up to 4.8 times as far as they shoot */if(ME===0?u.x+r>RT.w/2:u.x-r<RT.w/2){holes.push([u.x,u.y,r]);now.set(u.id,[u.x,u.y,r])}}
 const t=performance.now();for(const[id,h]of HOLES)if(!now.has(id))CLOSING.push({h,t});HOLES=now;
 CLOSING=CLOSING.filter(c=>t-c.t<FOG_CLOSE);for(const c of CLOSING){const k=(t-c.t)/FOG_CLOSE,e=1-k*k*(3-2*k);holes.push([c.h[0],c.h[1],c.h[2]*e])}
-FOG={side:ME,holes};FADE=new Map();for(const u of b.units){if(u.team===ME)continue;const a=unitAlpha(u.x,u.y);if(a<.02)HID.add(u);else if(a<.999)FADE.set(u,a)}}
-const fogMask=a=>FOG?a.map((v,i)=>i===ME?v:typeof v==='number'?0:false):a;
+FOG=LASTFOG={side:ME,holes};foes(b)}
+function foes(b){for(const u of b.units){if(u.team===ME)continue;const a=unitAlpha(u.x,u.y);if(a<.02)HID.add(u);else if(a<.999)FADE.set(u,a)}}
+const fogMask=a=>yardHid()?a.map((v,i)=>i===ME?v:typeof v==='number'?0:false):a;
 // ---------- corpses ----------
 const CP=[];
 // killed by a grenade: thrown away from the blast, the closer the further; the body lies where it comes down
@@ -375,7 +381,7 @@ for(const s of siteList()){const p=R.projC(s.x,s.y,s.u?135:175),bw=30*z,bh=3.6*z
 // what is going up right now and may be seen: emplacements (u) and yard buildings (key)
 function siteList(){const b=B();if(!b)return[];const out=[];
 for(const u of b.units)if(u.cons>0&&!u.dead&&!(FOG&&u.team!==ME&&fogged(u.x,u.y)))out.push({u,x:u.x,y:u.y,left:u.cons});
-for(const team of[0,1])if(!FOG||team===ME)for(const[key,left]of Object.entries(b.works?.[team]??{})){const p=sitePos(team,key);out.push({key,x:p.x,y:p.y,left})}
+for(const team of[0,1])if(!yardHid()||team===ME)for(const[key,left]of Object.entries(b.works?.[team]??{})){const p=sitePos(team,key);out.push({key,x:p.x,y:p.y,left})}
 return out}
 let TOCK=false;
 // every hit of a pickaxe is heard; silent while the match stands still
@@ -473,7 +479,7 @@ window.hexfront={order,placeFort,get session(){return SESS},get state(){return S
 let LT=performance.now(),LUI=0;
 (function loop(){const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;
 try{frameStep(dt);S.sites=siteList();const b=B();fogUpdate(b);{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
-R.frame({S,ME,fog:FOG,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],speed:SESS.speed||1,air:strikes(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);drawArrow();unitWindow();countdownUi();pauseUi();
+R.frame({S,ME,fog:FOG&&FOG.front===undefined?FOG:null,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],speed:SESS.speed||1,air:strikes(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);drawArrow();unitWindow();countdownUi();pauseUi();
 pickSounds();R.setBuildings(b?fogMask(b.oilLv):[0,0],b?[b.chip,b.lab,b.sat].map(fogMask):undefined);
 if(now-LUI>250){LUI=now;botTurn();TUT.update();ui()}}catch(err){console.error(err)}
 SHK=SHK>.2?SHK*.86:0;JSHK=JSHK>.2?JSHK*.9:0;yardPos();requestAnimationFrame(loop)})();
