@@ -19,7 +19,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Feld:** 8640 × 3376 (`RT.w` × `RT.h`). Einheiten laufen von selbst zum Gegner und kämpfen unterwegs.
 - **Start:** jede Seite hat ein **befestigtes MG-Nest** (`mgx`) bei `RT.nestX` (2880 vom eigenen Ende), mittig: 50 % mehr HP und 150 mehr Reichweite als ein MG-Nest. Dreht sich nicht und hat keine Sichtweite (`fixed` in `UNITS.mgx`): greift nur an, was in Reichweite ist, Klickbereich größer. Modell: runder Sandsackwall, Tarnnetz, zwei Soldaten (einer am MG). Nicht kaufbar, nicht platzierbar.
 - **Abbestellen** gibt nur den halben Preis zurück (`refund` in `rt.js`).
-- Artillerie hat eine Mindestreichweite von 500 (`min` in `sim.js`). Sturmgewehr: Reichweite 700, ein Schuss alle 0,5 s. Hoodlum Reichweite 500, Flammsoldat Reichweite 600 und 180 HP, MG-Nest 600 HP und Reichweite 750, Panzerabwehr Reichweite 800 (befestigtes MG-Nest 900 HP, 900).
+- Artillerie hat eine Mindestreichweite von 750 (`min` in `sim.js`). Beim Anklicken einer Einheit mit Mindestreichweite schimmert der Bereich darin rot (`minGlow` in `render3d.js`). Sturmgewehr: Reichweite 700, ein Schuss alle 0,5 s. Hoodlum Reichweite 500, Flammsoldat Reichweite 600 und 180 HP, MG-Nest 600 HP und Reichweite 750, Panzerabwehr Reichweite 800 (befestigtes MG-Nest 900 HP, 900).
 - Javelin: Sturzflug mit `JAV.speed` 1200, beim Einschlag Druckwelle und stärkeres Wackeln als bei allen anderen Waffen (`JSHK` in `game.js`).
 - **Geld:** Start 250.000, danach 1.500/s, gebucht in Schritten von 0,1 s (`RT.payTicks`), +10 % für den, der die Mitte hält (mehr eigene Einheiten auf der Gegnerhälfte als umgekehrt).
 - **Sieg:** die erste **Bodeneinheit** im Zielstreifen des Gegners (`RT.zone`) gewinnt sofort. Lufteinheiten dürfen nicht hinein: sie patrouillieren davor, bis ein Gegner in Reichweite ist. Nach 20 Minuten (`RT.timeLimit`) entscheidet: mehr Einheiten auf der Gegnerhälfte, dann mehr lebende Einheiten. Grund: Mit Dauerbestellung (einmal bezahlt) stehen sich gleich starke Seiten sonst endlos gegenüber (gemessen: 12 von 12 Bot-Spielen ohne Sieger nach 15 Minuten).
@@ -37,7 +37,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Sturmgewehr: 30.000, Reichweite 700, Tempo 65. Stinger (`pzf`): nur Luftziele, Reichweite 800, 200 Schaden, alle 5 s. Granatwerfer (`gl`): nur Boden, Reichweite 750, Flächenschaden, 130.000. Javelin (`jav`): nur Fahrzeuge und Stellungen, Reichweite 900, alle 10 s eine Rakete, 1250 Schaden, 300.000.
 - Hubschrauber: Dreier-Salve, drei Schüsse zu je 20 im Abstand von 0,1 s (60 je Salve), danach 0,5 s Pause (`salvo`, `gap` in `UNITS.dro`).
-- Reichweiten: Artillerie 1250 (alle 5,33 s, Geschosse 475 px/s, Flächenschaden-Radius 250 mit sichtbarer Druckwelle), Hubschrauber 650, Flugabwehr 700, MiG-Panzer 750 (15 Schaden alle 0,2 s).
+- Reichweiten: Artillerie 1500 (alle 5,33 s, Geschosse 475 px/s, Flächenschaden-Radius 250 mit sichtbarer Druckwelle), Hubschrauber 650, Flugabwehr 700, MiG-Panzer 750 (15 Schaden alle 0,2 s).
 
 - Gangster (`uzi`): 15.000, 60 HP, 4 Schaden alle 0,2 s, Reichweite 300, Tempo 90, nur Boden.
 

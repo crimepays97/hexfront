@@ -121,7 +121,7 @@ describe("card tip", () => {
     expect(ak).toContain("Leben");
     expect(ak).toContain("Angriffsintervall");
     expect(ak).toContain("Reichweite");
-    expect(cardTip("mor", "en")).toContain("1,250");
+    expect(cardTip("mor", "en")).toContain("1,500");
     expect(ak).toContain("Boden und Luft");
     expect(cardTip("kol", "de")).toContain("nur Bodeneinheiten");
     expect(cardTip("flak", "de")).toContain("nur Luftziele");

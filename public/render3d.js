@@ -372,21 +372,25 @@ export function createRenderer(cv) {
   // inside the range of the selected unit the table glows orange: a warm gradient laid over the field (like an overlay layer),
   // a little stronger towards the edge, with soft bands drifting slowly outwards (a slow shimmer, no flicker)
   const rangeGlow = new THREE.Mesh(new THREE.CircleGeometry(1, 96), new THREE.ShaderMaterial({
-    uniforms: { uT: { value: 0 }, uL: { value: 30 } }, transparent: true, depthWrite: false,
+    uniforms: { uT: { value: 0 }, uL: { value: 30 }, uC: { value: new THREE.Vector3(1.0, 0.68, 0.2) }, uIn: { value: 0 } }, transparent: true, depthWrite: false,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform float uT; uniform float uL; varying vec2 vP;
+    fragmentShader: `uniform float uT; uniform float uL; uniform vec3 uC; uniform float uIn; varying vec2 vP;
       void main(){
         float d = length(vP);
+        if (d < uIn) discard; // the dead zone inside the minimum range is drawn by its own red disc
         float band = 0.5 + 0.5 * sin(d * 10.0 - uT * 1.1); // soft bands drifting outwards
         float pulse = 0.84 + 0.16 * sin(uT * 8.37758); // up and down every 0.75 s (the selected unit lights up in the same beat, selLit)
         float lines = 0.86 + 0.14 * sin(vP.y * uL); // faint rows of the projector below the glass
         float rim = smoothstep(0.86, 0.99, d) * smoothstep(1.0, 0.99, d); // the cone of light is brightest at its edge
         float s = ((0.12 + 0.15 * d * d + 0.07 * band) * lines + 0.38 * rim) * smoothstep(1.0, 0.985, d) * pulse;
-        gl_FragColor = vec4(vec3(1.0, 0.68, 0.2) * s * 1.0, s * 0.42); // premultiplied: more light added than taken away, so it shines through the table (kept subtle)
+        gl_FragColor = vec4(uC * s, s * 0.42); // premultiplied: more light added than taken away, so it shines through the table (kept subtle)
       }`,
   }));
   rangeGlow.rotation.x = -Math.PI / 2; rangeGlow.visible = false; rangeGlow.renderOrder = 4; dyn.add(rangeGlow);
+  // the same light in red: closer than this (the minimum range) the selected unit cannot fire
+  const minGlow = new THREE.Mesh(rangeGlow.geometry, rangeGlow.material.clone());
+  minGlow.material.uniforms.uC.value.set(1.0, 0.1, 0.07); minGlow.rotation.x = -Math.PI / 2; minGlow.visible = false; minGlow.renderOrder = 4; dyn.add(minGlow);
   // the selected unit lights up in the same 0.75 s beat: every mesh of it gets an additive orange skin as a child
   const selMat = new THREE.MeshBasicMaterial({ color: 0xffad33, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthFunc: THREE.LessEqualDepth });
   let selE = null;
@@ -1033,7 +1037,9 @@ export function createRenderer(cv) {
       } else { if (ghostE) ghostE.group.visible = false; ringGhost.visible = false; }
       if (ring) setRing(ringInfo, ring.x, ring.y, ring.r); else ringInfo.visible = false;
       rangeGlow.visible = !!(ring && st.glow); // only for a selected unit, not for the strike target
-      if (rangeGlow.visible) { rangeGlow.position.copy(f2w(ring.x, ring.y, 1.5)); rangeGlow.scale.setScalar(ring.r * WS); rangeGlow.material.uniforms.uT.value = now / 1000; rangeGlow.material.uniforms.uL.value = ring.r / 9; }
+      if (rangeGlow.visible) { rangeGlow.position.copy(f2w(ring.x, ring.y, 1.5)); rangeGlow.scale.setScalar(ring.r * WS); rangeGlow.material.uniforms.uT.value = now / 1000; rangeGlow.material.uniforms.uL.value = ring.r / 9; rangeGlow.material.uniforms.uIn.value = (ring.min || 0) / ring.r; }
+      minGlow.visible = rangeGlow.visible && !!ring.min;
+      if (minGlow.visible) { minGlow.position.copy(f2w(ring.x, ring.y, 1.6)); minGlow.scale.setScalar(ring.min * WS); minGlow.material.uniforms.uT.value = now / 1000; minGlow.material.uniforms.uL.value = ring.min / 9; }
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
       syncDecals(CR, WR); syncCorpses(CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME);
       glowBeams.count = coreBeams.count = 0;
