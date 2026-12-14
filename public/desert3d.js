@@ -114,6 +114,44 @@ export function skyTexture() {
   return t;
 }
 
+// ---- fine ground detail: a tiling grey texture (mean 0.5) that is laid over any ground in the shader, in world space, at two scales, and
+// fades out with distance. It brings back the small structure the big baked texture cannot hold: grain, tiny pebbles, soft bumps.
+export const DETAIL = { on: { value: 0 } };
+let detailTex = null;
+function makeDetail() {
+  const N = 512, rnd = seeded(91), img = new Float32Array(N * N);
+  const lattice = (p) => { const g = new Float32Array(p * p); for (let i = 0; i < g.length; i++) g[i] = rnd(); return (x, y) => { const fx = (x / N) * p, fy = (y / N) * p, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty), at = (a, b) => g[(b % p) * p + (a % p)]; return (at(ix, iy) * (1 - sx) + at(ix + 1, iy) * sx) * (1 - sy) + (at(ix, iy + 1) * (1 - sx) + at(ix + 1, iy + 1) * sx) * sy; }; };
+  const oct = [[4, 0.34], [8, 0.26], [16, 0.2], [32, 0.14], [64, 0.1], [128, 0.07]].map(([p, a]) => [lattice(p), a]);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let v = 0; for (const [f, a] of oct) v += (f(x, y) - 0.5) * a; img[y * N + x] = 0.5 + v * 0.9 + (rnd() - 0.5) * 0.16; }
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), id = g.createImageData(N, N);
+  for (let i = 0; i < N * N; i++) { const v = Math.max(0, Math.min(255, img[i] * 255)); id.data[i * 4] = v; id.data[i * 4 + 1] = v * 0.985; id.data[i * 4 + 2] = v * 0.96; id.data[i * 4 + 3] = 255; }
+  g.putImageData(id, 0, 0);
+  const wrap = (fn) => { for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) fn(dx, dy); };
+  for (let i = 0; i < 520; i++) { const x = rnd() * N, y = rnd() * N, r = 1.2 + rnd() * rnd() * 4.5; // pebbles: a dark rim to the lower right, a light top left
+    wrap((dx, dy) => { g.fillStyle = 'rgba(40,40,40,.55)'; g.beginPath(); g.ellipse(x + dx + r * 0.35, y + dy + r * 0.35, r, r * 0.8, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(190,190,190,.6)'; g.beginPath(); g.ellipse(x + dx, y + dy, r * 0.9, r * 0.72, 0, 0, 7); g.fill(); }); }
+  for (let i = 0; i < 10; i++) { const x = rnd() * N, y = rnd() * N, ang = rnd() * 6, len = 40 + rnd() * 90; // a few hairline cracks
+    wrap((dx, dy) => { g.strokeStyle = 'rgba(40,40,40,.4)'; g.lineWidth = 1; g.beginPath(); let a = ang, px = x + dx, py = y + dy; g.moveTo(px, py); for (let j = 0; j < 8; j++) { a += (rnd() - 0.5) * 0.9; px += Math.cos(a) * len / 8; py += Math.sin(a) * len / 8; g.lineTo(px, py); } g.stroke(); }); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+}
+/** Lay the detail over a material (chained after anything already hooked in, e.g. the hologram tint). s1/s2: tiles per world unit; d1/d2: distance where each layer is gone. */
+export function detailize(m, s1 = 0.5, s2 = 2.2, d1 = 60, d2 = 16, amt = 0.7) {
+  const prev = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
+  m.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    detailTex = detailTex || makeDetail();
+    sh.uniforms.tDet = { value: detailTex }; sh.uniforms.uDetOn = DETAIL.on; sh.uniforms.uDetS = { value: new THREE.Vector4(s1, s2, d1, d2) }; sh.uniforms.uDetAmt = { value: amt };
+    sh.vertexShader = 'varying vec3 vDW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = 'uniform sampler2D tDet; uniform float uDetOn; uniform vec4 uDetS; uniform float uDetAmt; varying vec3 vDW;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      { float dd = length(vViewPosition);
+        vec3 da = texture2D(tDet, vDW.xz * uDetS.x).rgb, db = texture2D(tDet, vDW.xz * uDetS.y + 0.37).rgb;
+        float fa = (1.0 - smoothstep(uDetS.z * 0.4, uDetS.z, dd)) * uDetOn * uDetAmt, fb = (1.0 - smoothstep(uDetS.w * 0.4, uDetS.w, dd)) * uDetOn * uDetAmt;
+        diffuseColor.rgb *= mix(vec3(1.0), da * 2.2, fa) * mix(vec3(1.0), db * 2.2, fb); }`);
+  };
+  m.customProgramCacheKey = () => key + 'det';
+  m.needsUpdate = true;
+  return m;
+}
+
 function sandTile() { // sand texture of the wide plain, repeated: grain, soft patches and a few ripples, edges drawn shifted so the tiles meet
   const c = document.createElement('canvas'); c.width = c.height = 512;
   const g = c.getContext('2d'), rnd = seeded(5), R = (a, b) => a + rnd() * (b - a);
@@ -135,11 +173,11 @@ export function buildDesert(k) {
   const { outline, loft, HX, HZ } = k;
   const field = new THREE.Group(), env = new THREE.Group(), rnd = seeded(404);
   const sand = new THREE.MeshLambertMaterial({ color: 0xc9a468 });
-  const dirt = new THREE.MeshLambertMaterial({ color: 0xa28b62 });
+  const dirt = detailize(new THREE.MeshLambertMaterial({ color: 0xa28b62 }), 0.5, 2.2, 60, 16);
   const PY = -0.14; // height of the plain under the field
   // the plain: a huge disc below the field, fading into the haze
   const tile = sandTile(); tile.repeat.set(70, 70);
-  const plain = new THREE.Mesh(new THREE.CircleGeometry(1100, 64), new THREE.MeshLambertMaterial({ map: tile }));
+  const plain = new THREE.Mesh(new THREE.CircleGeometry(1100, 64), detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.18, 0.9, 140, 40));
   plain.rotation.x = -Math.PI / 2; plain.position.y = PY; plain.receiveShadow = true; env.add(plain);
   // low earth bank around the field (the berm)
   const berm = new THREE.Mesh(loft(outline(1, 14), [{ y: PY, s: 1.02 }, { y: 0.03, s: 1.006 }, { y: 0.07, s: 1.0 }], 0.01, 11), dirt);
@@ -184,7 +222,7 @@ export function buildDesert(k) {
     rocks.setMatrixAt(n, m4); rocks.setColorAt(n, new THREE.Color().setHSL(0.09 + rnd() * 0.03, 0.16 + rnd() * 0.1, 0.3 + rnd() * 0.16)); n++;
   }
   rocks.castShadow = true; env.add(rocks);
-  const duneMat = new THREE.MeshLambertMaterial({ color: 0xd0bb92 });
+  const duneMat = detailize(new THREE.MeshLambertMaterial({ color: 0xd0bb92 }), 0.12, 0.6, 200, 60);
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * 6.283 + rnd() * 0.3, r = 180 + rnd() * 500;
     const d = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), duneMat);

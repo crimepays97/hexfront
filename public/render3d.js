@@ -11,7 +11,7 @@ import { RT } from './rt.js';
 const W = RT.w, H = RT.h; // real-time field (rt.js)
 import { current, onChange, zoneTint } from './colors.js';
 import { skin, onSkin } from './skin.js';
-import { DESERT, mkbgDesert, paintGroundDesert, buildDesert, skyTexture } from './desert3d.js';
+import { DESERT, DETAIL, detailize, mkbgDesert, paintGroundDesert, buildDesert, skyTexture } from './desert3d.js';
 import { createStrikeFx } from './strike-fx.js';
 import { GUN_LENGTH } from './model-heli.js';
 import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } from './models3d.js';
@@ -234,7 +234,7 @@ export function createRenderer(cv) {
   gtex.colorSpace = THREE.SRGBColorSpace; gtex.anisotropy = 8;
   const shape = new THREE.Shape(outline(1, 14).map(([x, z]) => new THREE.Vector2(x, z))), gg = new THREE.ShapeGeometry(shape), gu = gg.attributes.uv, gp = gg.attributes.position;
   for (let i = 0; i < gu.count; i++) gu.setXY(i, (gp.getX(i) + HX) / (2 * HX), (gp.getY(i) + HZ) / (2 * HZ));
-  const ground = new THREE.Mesh(gg, holoize(new THREE.MeshLambertMaterial({ map: gtex }), 0.1, 0.35));
+  const ground = new THREE.Mesh(gg, detailize(holoize(new THREE.MeshLambertMaterial({ map: gtex }), 0.1, 0.35), 0.45, 2.0, 55, 14)); // the desert look adds fine ground detail on top (DETAIL.on)
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
   ZG.add(ground);
   // hologram edge: hairlines and corner brackets instead of a glowing ring (colours stay below the bloom threshold)
@@ -317,7 +317,7 @@ export function createRenderer(cv) {
   function applySkin() { // hologram (default) or desert: what is shown, the light, the haze, the ground
     const d = skin() === 'desert';
     if (d && !desert) { desert = buildDesert(KD); ZG.add(desert.field, desert.env); }
-    HOLO.on.value = d ? 0 : 1;
+    HOLO.on.value = d ? 0 : 1; DETAIL.on.value = d ? 1 : 0;
     for (const o of holoOnly) o.visible = !d;
     if (desert) desert.field.visible = desert.env.visible = d;
     scene.fog = d ? desertFog : holoFog; scene.background = d ? skyTex : null;

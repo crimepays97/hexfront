@@ -46,3 +46,7 @@ Zweig `feature/desert-kaserne` (lokal, nicht gepusht). Vorstufe: drei Varianten 
 - Massstab: die Einheiten sind Massgeber. Soldat = 35 Bauteil-Einheiten hoch (ca. 1,8 m, 19 je Meter), Panzer 115 x 50 x 38 (gemessen an `model-soldier.js` mal `USC` 2,88 und `model-tank.js`). Tueren 42, Geschoss 58, Sandsackwand 23, Kiste 14, Fass 17, Lkw 95 lang; steht als Kopfkommentar in `desert-barracks.js`.
 - Kaserne darauf neu gebaut; Chipfabrik und Forschungszentrum auf Geschosshoehe gebracht. Draussen: Steine, Buesche, Baeume, Zaun (36 hoch) und Zaun-Requisiten relativ zum Soldaten (0,40 Welteinheiten) verkleinert.
 - Zwei Module ersetzt: Munitionslager durch Container-Unterkunft (zweistoeckig, Laufsteg, Treppe), Kuechenzelt (Pyramide) durch Sandstein-Innenhofhaus mit Brunnen und Schattendach.
+
+## Stand 14.12.2026 (Bodentexturen)
+- Problem: Das grosse gemalte Bodenbild (max. 8192 px fuer das ganze Feld) und die weit gestreckte Sandkachel der Ebene (eine Kachel = ca. 30 Welteinheiten) wirkten aus der Naehe weich und flach.
+- Loesung: `detailize()` in `desert3d.js` legt im Shader eine feine, kachelnde Detail-Textur (Koernung, Weichwellen, Kiesel, Haarrisse) in Weltkoordinaten auf Feld, Ebene, Wall und Duenen, in zwei Massstaeben, mit Abklingen ueber die Entfernung. Nur im Wuesten-Look (`DETAIL.on`); das Hologramm bleibt unveraendert.
