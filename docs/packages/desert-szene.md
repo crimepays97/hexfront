@@ -55,3 +55,8 @@ Zweig `feature/desert-kaserne` (lokal, nicht gepusht). Vorstufe: drei Varianten 
 - Befund: Die Detail-Textur hatte grosse Wolken (Periode 4 bis 16), die sichtbar kachelten und ein Muster ergaben; die gemalten Riffel- und Risslinien (Breite 12 bis 20 px, Laenge 500 bis 1500) passten nicht zum Detailgrad.
 - Aenderung: Detail-Textur nur noch mit feinen Oktaven (24 bis 192), weniger und kleinere Kiesel, keine Risse. Sandkachel der Ebene ohne Riffellinien, kleine Flecken statt grosser, feines Korn. Gemalte Riffel auf dem Feld kurz (90 bis 320), duenn (3 bis 6 px) und blass; Risse duenn und blass.
 - Neu: etwa 110 kleine Duenen und Windruecken rund ums Feld (instanziert, windgerichtet, jede mit eigener Groesse und Toenung).
+
+## Stand 14.12.2026 (Dünen raus, Außenboden ruhiger)
+- Kleine Duenen wieder entfernt (Ben: haesslich). Feldboden und Hinterhof bleiben unveraendert.
+- Aussen weniger kritzelig: Rand der gemalten Bodentextur (ausserhalb des Zauns) mit ruhigem Sand ueberdeckt (Tuffs, Risse, Riffel, Kiesel dort weg); Detail auf der Ebene von 0,9 auf 0,35, auf Wall 0,5, auf grossen Duenen 0,3; Korn der Sandkachel weniger und blasser.
+- Hinweis: ein einzelner Bot-Test (R6) schlug einmal im Gesamtlauf fehl und lief danach einzeln 9/9 und zweimal im Gesamtlauf 217/217 (zufaellig, Simulation unberuehrt).

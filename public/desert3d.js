@@ -79,7 +79,8 @@ export function paintGroundDesert(ctx, bg, ME, k) {
   const own = zoneTint(current.own), foe = zoneTint(current.enemy);
   ctx.drawImage(mkzone(ME === 0 ? own : foe, 0, W / 2 + 10), 0, 0, W, H);
   ctx.drawImage(mkzone(ME === 0 ? foe : own, W / 2 - 10, W), 0, 0, W, H);
-  ctx.fillStyle = 'rgba(96,76,50,.28)'; ctx.beginPath(); ctx.rect(-1600, -1600, W + 3200, H + 3200); ctx.rect(0, 0, W, H); ctx.fill('evenodd'); // trampled, darker ground outside the field
+  ctx.fillStyle = 'rgba(201,176,135,.82)'; ctx.beginPath(); ctx.rect(-1600, -1600, W + 3200, H + 3200); ctx.rect(0, 0, W, H); ctx.fill('evenodd'); // outside the field: calm sand over the busy painting
+  ctx.fillStyle = 'rgba(96,76,50,.16)'; ctx.beginPath(); ctx.rect(-1600, -1600, W + 3200, H + 3200); ctx.rect(0, 0, W, H); ctx.fill('evenodd'); // a little darker, trampled
   ctx.fillStyle = 'rgba(244,222,170,.10)'; ctx.fillRect(0, 0, W, H); // the field itself: a little lighter, packed down
   ctx.lineJoin = 'round';
   ctx.strokeStyle = 'rgba(60,38,14,.35)'; ctx.lineWidth = 18; ctx.strokeRect(-6, -6, W + 12, H + 12);
@@ -157,7 +158,7 @@ function sandTile() { // sand texture of the wide plain, repeated: grain, soft p
   const wrap = (fn) => { for (const dx of [-512, 0, 512]) for (const dy of [-512, 0, 512]) fn(dx, dy); };
   for (let i = 0; i < 260; i++) { const x = rnd() * 512, y = rnd() * 512, r = R(6, 40), col = rnd() < 0.5 ? 'rgba(238,224,190,.045)' : 'rgba(138,112,76,.045)';
     wrap((dx, dy) => { g.fillStyle = col; g.beginPath(); g.arc(x + dx, y + dy, r, 0, 7); g.fill(); }); }
-  for (let i = 0; i < 9000; i++) { const x = rnd() * 512, y = rnd() * 512; g.fillStyle = rnd() < 0.5 ? 'rgba(250,240,214,.22)' : 'rgba(96,76,48,.22)'; g.fillRect(x, y, 1 + rnd() * 1.2, 1 + rnd() * 1.2); } // grain
+  for (let i = 0; i < 3500; i++) { const x = rnd() * 512, y = rnd() * 512; g.fillStyle = rnd() < 0.5 ? 'rgba(250,240,214,.10)' : 'rgba(96,76,48,.10)'; g.fillRect(x, y, 1 + rnd() * 1.2, 1 + rnd() * 1.2); } // grain
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
   return t;
 }
@@ -167,11 +168,11 @@ export function buildDesert(k) {
   const { outline, loft, HX, HZ } = k;
   const field = new THREE.Group(), env = new THREE.Group(), rnd = seeded(404);
   const sand = new THREE.MeshLambertMaterial({ color: 0xc9a468 });
-  const dirt = detailize(new THREE.MeshLambertMaterial({ color: 0xa28b62 }), 0.5, 2.2, 60, 16);
+  const dirt = detailize(new THREE.MeshLambertMaterial({ color: 0xa28b62 }), 0.5, 2.2, 60, 16, 0.5);
   const PY = -0.14; // height of the plain under the field
   // the plain: a huge disc below the field, fading into the haze
   const tile = sandTile(); tile.repeat.set(70, 70);
-  const plain = new THREE.Mesh(new THREE.CircleGeometry(1100, 64), detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.18, 0.9, 140, 40));
+  const plain = new THREE.Mesh(new THREE.CircleGeometry(1100, 64), detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.12, 0.45, 90, 22, 0.35));
   plain.rotation.x = -Math.PI / 2; plain.position.y = PY; plain.receiveShadow = true; env.add(plain);
   // low earth bank around the field (the berm)
   const berm = new THREE.Mesh(loft(outline(1, 14), [{ y: PY, s: 1.02 }, { y: 0.03, s: 1.006 }, { y: 0.07, s: 1.0 }], 0.01, 11), dirt);
@@ -216,25 +217,13 @@ export function buildDesert(k) {
     rocks.setMatrixAt(n, m4); rocks.setColorAt(n, new THREE.Color().setHSL(0.09 + rnd() * 0.03, 0.16 + rnd() * 0.1, 0.3 + rnd() * 0.16)); n++;
   }
   rocks.castShadow = true; env.add(rocks);
-  const duneMat = detailize(new THREE.MeshLambertMaterial({ color: 0xd0bb92 }), 0.12, 0.6, 200, 60);
+  const duneMat = detailize(new THREE.MeshLambertMaterial({ color: 0xd0bb92 }), 0.12, 0.6, 200, 60, 0.3);
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * 6.283 + rnd() * 0.3, r = 180 + rnd() * 500;
     const d = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), duneMat);
     d.scale.set(60 + rnd() * 110, 8 + rnd() * 14, 40 + rnd() * 70); d.position.set(Math.cos(a) * r * 1.5, PY, Math.sin(a) * r); d.rotation.y = rnd() * 3;
     env.add(d);
   }
-  // small dunes and wind ridges close to the field: low sand mounds stretched along the wind, each a little different in size and tone
-  { const NSD = 110, sd = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 18, 9), detailize(new THREE.MeshLambertMaterial({ color: 0xffffff }), 0.4, 1.8, 70, 18), NSD);
-    const wind = 0.25;
-    for (let i = 0, n = 0; n < NSD && i < 4000; i++) {
-      const a2 = rnd() * 6.283, r = 16 + rnd() * rnd() * 140, x = Math.cos(a2) * r * 1.5, z = Math.sin(a2) * r;
-      if (inField(x, z)) continue;
-      const big = rnd() < 0.18, L = big ? 9 + rnd() * 12 : 3 + rnd() * 7, Wd = L * (0.2 + rnd() * 0.25), Hh = big ? 0.6 + rnd() * 0.5 : 0.16 + rnd() * 0.3;
-      q.setFromEuler(new THREE.Euler(0, wind + (rnd() - 0.5) * 0.5, 0)); m4.compose(v.set(x, PY - Hh * 0.45, z), q, sc.set(L, Hh * 1.9, Wd)); sc.set(1, 1, 1);
-      sd.setMatrixAt(n, m4); sd.setColorAt(n, new THREE.Color().setHSL(0.1 + (rnd() - 0.5) * 0.02, 0.36 + rnd() * 0.08, 0.52 + rnd() * 0.08)); n++;
-      if (n === NSD) sd.count = n;
-    }
-    sd.receiveShadow = true; sd.castShadow = true; env.add(sd); }
   // ---- scenery: far mesas in the haze, dry bushes, dead trees, props along the fence, dust drifting over the field
   // far rock formations: weathered crags with ledges, a waist and banded strata, boulders and a spire at their feet
   const cragMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
