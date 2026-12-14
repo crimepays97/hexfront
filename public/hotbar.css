@@ -10,7 +10,7 @@
   position:fixed;bottom:8px;z-index:30;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;padding:4px 6px 6px;
   background:var(--hb-bg);border:1px solid var(--k-line-dim);font-family:'ShareTechMono','Courier New',ui-monospace,monospace;font-size:13px;line-height:1.15;color:var(--k-tx);user-select:none}
 #hotbar,#fortbar,#tacbar,#yardbar{pointer-events:auto}
-#bars{position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:30;display:flex;align-items:flex-end;gap:8px;width:max-content;max-width:calc(100% - 16px);flex-wrap:wrap;justify-content:center;pointer-events:none}
+#bars{position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:30;zoom:1.2;display:flex;align-items:flex-end;gap:8px;width:max-content;max-width:calc((100vw - 16px) / 1.2);flex-wrap:wrap;justify-content:center;pointer-events:none}
 #bars:empty{display:none}
 #bars #hotbar,#bars #fortbar,#bars #tacbar,#bars #yardbar{position:static;left:auto;right:auto;bottom:auto;width:auto;flex:0 0 auto}
 #bars .hb-card{flex:0 0 68px;max-width:none}

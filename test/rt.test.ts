@@ -564,3 +564,24 @@ describe("infantry always hits", () => {
     }
   });
 });
+
+describe("guns always hit", () => {
+  it("MG nest, MiG tank, tank and anti-tank gun hit a moving target with every shot", () => {
+    for (const [t, tgt, dist, dm] of [["mg", "sol", 650, 13], ["mini", "sol", 700, 15], ["kol", "kol", 550, 300], ["pak", "kol", 600, 200]] as const) {
+      const b = createMatch(4); b.units = [];
+      const base = { cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, hp: 1e7, mh: 1e7 };
+      b.units.push({ ...base, id: 1, t, team: 0, x: 4000, y: 1600, a: 0, ta: 0 });
+      b.units.push({ ...base, id: 2, t: tgt, w: tgt === "sol" ? "ak" : undefined, team: 1, x: 4000 + dist, y: 1600, a: Math.PI });
+      let shots = 0;
+      for (let i = 0; i < 900; i++) {
+        const ev: { k: string; u?: { team: number } }[] = [];
+        b.units[0].x = 4000; b.units[1].x = 4000 + dist; b.units[1].y = 1600 + 200 * Math.sin(i / 60); b.units[1].cd = 1e9;
+        if (i > 840) b.units[0].cd = 1e9; // the last shots arrive
+        rtStep(b, ev);
+        for (const e of ev) if (e.k === "fire" && e.u?.team === 0) shots++;
+      }
+      expect(shots).toBeGreaterThan(0);
+      expect((1e7 - b.units[1].hp) / dm).toBeCloseTo(shots, 5);
+    }
+  });
+});

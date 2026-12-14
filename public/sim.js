@@ -439,24 +439,16 @@ function fire(b, u, e, dist, ev) {
     const tk = u.t === "kol";
     const rk = !!d.rocketShot;
     const BS = tk ? 1000 : rk ? 700 : 1406;
-    let ft = dist / BS;
-    let tx = e.x;
-    let ty = e.y;
-    for (let i = 0; i < 3; i++) {
-      tx = e.x + (e.vx || 0) * ft;
-      ty = e.y + (e.vy || 0) * ft;
-      ft = len(tx - u.x, ty - u.y) / BS;
-    }
-    const inf = u.t === "sol"; // infantry fires straight at the unit itself: the bullet follows it and always hits (no spread, no lead)
-    if (inf) { tx = e.x; ty = e.y; }
-    const an = datan2(ty - u.y, tx - u.x) + (inf ? 0 : (b.rng() - 0.5) * (tk ? 0.03 : (d.spread ?? 0.1)));
+    // every gun fires straight at the unit itself: the bullet follows it (tg) and always hits, no spread, no lead
+    const ft = dist / BS;
+    const an = datan2(e.y - u.y, e.x - u.x);
     const ml = Math.min(tk ? 40 : 10, dist * 0.5);
     const mx = u.x + dcos(an) * ml;
     const my = u.y + dsin(an) * ml;
     b.bullets.push({
       x: mx, y: my, px: mx, py: my, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm,
       l: (d.r * 1.25) / BS, z: tk ? 11 : 7, vz: tk ? (6 - 11) / ft + (TANK_G * ft) / 2 : 0,
-      big: tk, rk, air: !!d.aa, ng: !!d.noAir, tl: (tk ? 22 : rk ? 30 : 12.6) / BS, ...(inf ? { tg: e.id } : {}),
+      big: tk, rk, air: !!d.aa, ng: !!d.noAir, tl: (tk ? 22 : rk ? 30 : 12.6) / BS, tg: e.id,
     });
     ev.push({ k: "muzzle", x: mx, y: my, big: tk, team: u.team });
   } else {
@@ -770,7 +762,7 @@ function moveBullets(b, dt, ev) {
     grid = makeGrid(100, b.w);
     b.units.forEach((o, i) => { if (!o.dead && !o.home) gridAdd(grid, o.x, o.y, i); });
   }
-  let byId = null; // for the bullets of infantry, which follow their target
+  let byId = null; // for the bullets that follow their target (all guns)
   for (const s of b.bullets) {
     if (s.tg !== undefined) {
       byId ??= new Map(b.units.map((o) => [o.id, o]));
@@ -782,7 +774,8 @@ function moveBullets(b, dt, ev) {
           s.px = s.x; s.py = s.y; s.x = o.x; s.y = o.y; s.l = -1;
           damage(b, o, s.dm, s.src);
           o.lh = { x: o.x - s.vx, y: o.y - s.vy };
-          ev.push({ k: "hit", x: o.x, y: o.y, big: false, team: s.team });
+          if (s.big) splash(b, s, o.x, o.y, o); // a tank shell still bursts around the target
+          ev.push({ k: "hit", x: o.x, y: o.y, big: s.big || s.rk, team: s.team });
           continue;
         }
         s.vx = (dx / dd) * sp; s.vy = (dy / dd) * sp;
