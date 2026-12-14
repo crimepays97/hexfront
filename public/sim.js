@@ -27,12 +27,12 @@ export const UNITS = {
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
   dro: { fuel: 1.5, c: 600000, hp: 350, d: 20, r: 650, s: 110, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
-  mini: { fuel: 0.6, c: 400000, hp: 900, d: 15, r: 800, s: 75, cd: 0.2, bs: 3164, spread: 0.07, rad: 12, armor: 1, crew: 2 },
-  mg: { c: 200000, hp: 600, d: 13, r: 900, s: 0, immobile: 1, cd: 0.2, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
+  mini: { fuel: 0.6, c: 400000, hp: 900, d: 15, r: 800, s: 85, cd: 0.2, bs: 3164, spread: 0.07, rad: 12, armor: 1, crew: 2 },
+  mg: { c: 200000, hp: 600, d: 13, r: 900, s: 0, immobile: 1, cd: 0.2, bs: 2109, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
   // Fortified MG nest: only the one every side starts with (it cannot be bought); 50 % more HP and 100 more range than the small nest.
-  mgx: { c: 200000, hp: 900, d: 13, r: 1350, s: 0, immobile: 1, fixed: 1, cd: 0.2, spread: 0.035, rad: 16, noAir: 1, bld: 1, crew: 2 },
+  mgx: { c: 200000, hp: 900, d: 13, r: 1350, s: 0, immobile: 1, fixed: 1, cd: 0.2, bs: 2109, spread: 0.035, rad: 16, noAir: 1, bld: 1, crew: 2 },
   // Anti-tank emplacement: rockets (see pzf below for `rocketShot`, `ap`, `apLight`, `soft`).
-  pak: { c: 250000, hp: 675, d: 200, r: 800, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, bld: 1, crew: 2, rocketShot: 1 },
+  pak: { c: 250000, hp: 675, d: 200, r: 900, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, bld: 1, crew: 2, rocketShot: 1 },
 };
 
 /** Infantry weapons; they replace damage, range and reload time of "sol".
@@ -92,9 +92,7 @@ export const CLEANUP_SECONDS = 12;
 export const STRIKE = { r: 230, splash: 55, dmg: 200, bombs: 40, from: 3.72, to: 4.52 };
 /** A tank shell kills the soldier it hits; whoever stands close by takes this share of its damage. */
 export const TANK_SPLASH = { r: 55, share: 0.04 };
-/** Below this share of its HP a vehicle catches fire. */
-export const BURN_AT = 0.1;
-/** Seconds a crew needs to get out of a burning vehicle. */
+/** Seconds a crew needs to get out of a vehicle it was told to leave. */
 export const BAIL_SECONDS = 1.5;
 /** Retreating and evacuating units move this much faster. */
 export const RETREAT_BOOST = 1.2;
@@ -193,22 +191,22 @@ export function simUnit(b, r, cd) {
   };
 }
 
-/** Still standing and fighting: not dead, not in the base and not on the way there or burning. */
+/** Still standing and fighting: not dead, not in the base and not on the way there. */
 const holds = (u) => !u.dead && !u.home && !u.flee && !leaving(u);
-/** The crew is getting out, because the vehicle burns or on order. */
-const leaving = (u) => u.burn !== undefined || u.evac !== undefined;
+/** The crew is getting out on order. */
+const leaving = (u) => u.evac !== undefined;
 
 /**
  * Who is left after the battle, per team: { id, hp: share 0..1, field: holds the field }.
- * Crews of intact vehicles are not listed (they stay aboard); crews of burning ones are.
+ * Crews of intact vehicles are not listed (they stay aboard); crews that are getting out are.
  */
 export function outcome(b) {
   return [0, 1].map((team) => {
     const list = [];
     for (const u of b.units) {
       if (u.team !== team || u.dead) continue;
-      // Unmanned machines stay on the field; a burning one is lost.
-      const empty = u.empty || (u.evac !== undefined && u.burn === undefined);
+      // Unmanned machines stay on the field.
+      const empty = u.empty || u.evac !== undefined;
       if (empty) list.push({ id: u.id, hp: u.hp / u.mh, field: true, empty: true });
       else if (!leaving(u)) list.push({ id: u.id, hp: u.hp / u.mh, field: holds(u) });
       if (leaving(u)) for (const c of u.crew) list.push({ id: c.id, hp: c.hp ?? 1, field: false });
@@ -247,7 +245,7 @@ function checkEnd(b) {
 /**
  * Whom u attacks: the nearest enemy, no matter what it is. The first one that comes into range is locked in
  * until it is eliminated, so counters have to be placed by the player. A locked target that left the range is
- * given up only if another enemy is in range (emplacements always look again).
+ * given up as soon as another enemy is nearer or in range (emplacements always look again).
  */
 // ---------- spatial grid: everybody only looks at the cells around them, instead of at every other unit ----------
 /** `on: false` computes the old way, unit against unit (the tests compare both). */
@@ -371,15 +369,14 @@ function target(b, u) {
     }
   };
   if (b.rt && foes) {
-    // a unit on its way to a locked enemy only needs to know whether another one is already in range
-    const onTheWay = locked && !UNITS[u.t].immobile && !a.bld && dist2(locked) <= SIGHT * SIGHT * r2 && !near(locked);
     // a fixed emplacement (the fortified nest) cannot turn and has no sight: it only knows what is in range
-    scan(b, u, onTheWay || UNITS[u.t].fixed ? a.r : SIGHT * a.r, look, () => bd);
+    scan(b, u, UNITS[u.t].fixed ? a.r : SIGHT * a.r, look, () => bd);
   } else for (const e of b.units) look(e);
   const inRange = best && dist2(best) <= r2;
   // real-time match: a unit only knows about enemies within its sight (SIGHT times its range); until then it marches on
   const seen = (e) => !b.rt || dist2(e) <= SIGHT * SIGHT * r2;
-  if (locked && !inRange && !UNITS[u.t].immobile && !a.bld && seen(locked) && !near(locked)) return locked;
+  // a locked enemy that has left the range is only followed while nothing else is nearer: emplacements count like anyone else
+  if (locked && !inRange && !UNITS[u.t].immobile && !a.bld && seen(locked) && !near(locked) && (!b.rt || dist2(locked) * (locked.empty ? 4 : 1) <= bd)) return locked;
   u.tg = inRange && !best.empty ? best : null;
   return best && (UNITS[u.t].fixed ? inRange : seen(best)) ? best : null;
 }
@@ -490,7 +487,7 @@ function command(b, c, ev) {
   }
 }
 
-/** The crew gets out next to its vehicle. A burning one is lost; an evacuated one stays where it is. */
+/** The crew gets out next to its vehicle, which stays where it is. */
 function bail(b, u, ev) {
   const back = u.team === 0 ? -1 : 1;
   u.crew.forEach((c, i) => {
@@ -500,13 +497,8 @@ function bail(b, u, ev) {
     ev.push({ k: "bail", u: s });
   });
   u.crew = [];
-  if (u.burn === undefined) {
-    u.empty = true;
-    delete u.evac;
-  } else {
-    u.abandoned = true;
-    u.hp = 0;
-  }
+  u.empty = true;
+  delete u.evac;
 }
 
 function walkHome(u, speed, dt, ev) {
@@ -542,14 +534,9 @@ export function stepBattle(b, ev) {
     if (u.hp <= 0 || u.empty) continue;
     if (u.cons > 0) continue; // still being built (real-time match)
     if (u.t !== "sol") {
-      if (u.burn === undefined && u.hp < BURN_AT * u.mh) {
-        u.burn = 0;
-        ev.push({ k: "burn", u });
-      }
       if (leaving(u)) {
-        if (u.burn !== undefined) u.burn += dt;
-        if (u.evac !== undefined) u.evac += dt;
-        if ((u.burn ?? 0) >= BAIL_SECONDS || (u.evac ?? 0) >= BAIL_SECONDS) bail(b, u, ev);
+        u.evac += dt;
+        if (u.evac >= BAIL_SECONDS) bail(b, u, ev);
         continue;
       }
     }
@@ -561,7 +548,7 @@ export function stepBattle(b, ev) {
       walkHome(u, d.s || d.rs, dt, ev);
       continue;
     }
-    // real-time match: an empty oil storage stops motorized units (they still fight)
+    // real-time match: with less than 1 oil in the storage motorized units stand (they still fight)
     const stuck = !!(d.fuel && b.dry?.[u.team]);
     const e = target(b, u);
     // real-time match: aircraft cannot take the base; at the line in front of it they patrol until an enemy is in range

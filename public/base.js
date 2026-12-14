@@ -151,7 +151,7 @@ export function unitInfo(c, u, o) {
   if (o.yard) {
     actions = yardActions(c, u, o);
   } else if (o.order) {
-    const out = u.burn !== undefined || u.evac !== undefined;
+    const out = u.evac !== undefined;
     actions = u.empty ? '' : row((d.immobile ? '' : hb('data-a', { type: 'command', id: u.id, c: 'retreat' }, 'retreat', L.pull, L.pull, !u.flee && !out)) +
       (u.t === 'sol' ? '' : hb('data-a', { type: 'command', id: u.id, c: 'evac' }, 'back', L.evac, L.evac, !out, 'sell')));
   } else if (o.own && u.empty) {

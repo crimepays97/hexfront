@@ -30,7 +30,7 @@ export const RT = {
   oilPrice: 100, // money for one oil sold: 10.000 for a lot of 100
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
   buildCost: { chip: 150_000, lab: 200_000, sat: 500_000 },
-  strikeCool: 30 * 60,
+  strikeCool: 60 * 60,
   buildTicks: 5 * 60, // emplacements and yard buildings take 5 s to go up
   /** Money is booked every this many ticks (0.1 s). */
   payTicks: 6, // ticks: after an air strike the next one of that team waits 30 s
@@ -38,7 +38,7 @@ export const RT = {
   sellLot: 100,
   // workers in the yard: paid once, each one adds to the income; every further one costs 10 % more
   workerCost: 20_000,
-  workerStep: 1.1,
+  workerStep: 1.075,
   workerPay: 500, // money per second
   maxWorkers: 50,
 };
@@ -253,15 +253,16 @@ export function rtApply(b, team, a) {
   return "bad";
 }
 
-/** Burns oil for one tick. With an empty storage and more demand than production the team is dry: aircraft crash. */
+/** Burns oil for one tick. Motorized units only move with at least 1 oil in the storage, whatever the towers produce (b.dry).
+ *  Aircraft crash when the storage is empty and they burn more than is produced. */
 function burnOil(b, team) {
   const need = oilDemand(b, team);
   b.st.oilMade[team] += oilRate(b, team) * DT;
   b.st.oilUsed[team] += need * DT;
   const have = b.oil[team] + (oilRate(b, team) - need) * DT;
   b.oil[team] = Math.max(0, have);
-  b.dry[team] = have <= 0 && need > oilRate(b, team);
-  if (b.dry[team]) for (const u of b.units) if (u.team === team && !u.dead && UNITS[u.t].air && UNITS[u.t].fuel) u.hp = 0;
+  b.dry[team] = need > 0 && have < 1;
+  if (have <= 0 && need > oilRate(b, team)) for (const u of b.units) if (u.team === team && !u.dead && UNITS[u.t].air && UNITS[u.t].fuel) u.hp = 0;
 }
 
 /** Units whose time is up are beamed away (no corpse, no wreck), before the next wave comes out. */

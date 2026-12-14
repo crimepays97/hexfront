@@ -19,7 +19,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Feld:** 8640 × 3376 (`RT.w` × `RT.h`). Einheiten laufen von selbst zum Gegner und kämpfen unterwegs.
 - **Start:** jede Seite hat ein **befestigtes MG-Nest** (`mgx`) bei `RT.nestX` (2880 vom eigenen Ende), mittig: 50 % mehr HP als ein MG-Nest und Reichweite 1350 (MG-Nest 900). Dreht sich nicht und hat keine Sichtweite (`fixed` in `UNITS.mgx`): greift nur an, was in Reichweite ist, Klickbereich größer. Modell: runder Sandsackwall, Tarnnetz, zwei Soldaten (einer am MG). Nicht kaufbar, nicht platzierbar.
 - **Abbestellen** gibt nur den halben Preis zurück (`refund` in `rt.js`).
-- Artillerie hat eine Mindestreichweite von 750 (`min` in `sim.js`). Beim Anklicken einer Einheit mit Mindestreichweite schimmert der Bereich darin rot (`minGlow` in `render3d.js`). Sturmgewehr: Reichweite 700, ein Schuss alle 0,5 s. Hoodlum Reichweite 500, Flammsoldat Reichweite 600 und 180 HP, MG-Nest 600 HP und Reichweite 750, Panzerabwehr Reichweite 800 (befestigtes MG-Nest 900 HP, 900).
+- Artillerie hat eine Mindestreichweite von 750 (`min` in `sim.js`). Beim Anklicken einer Einheit mit Mindestreichweite schimmert der Bereich darin rot (`minGlow` in `render3d.js`). Sturmgewehr: Reichweite 700, ein Schuss alle 0,5 s. Hoodlum Reichweite 500, Flammsoldat Reichweite 600 und 180 HP, MG-Nest 600 HP und Reichweite 900, Panzerabwehr Reichweite 900 (befestigtes MG-Nest 900 HP, 1350).
 - Javelin: Reichweite 1000, Sturzflug mit `JAV.speed` 1200, beim Einschlag Druckwelle und stärkeres Wackeln als bei allen anderen Waffen (`JSHK` in `game.js`).
 - **Geld:** Start 250.000, danach 1.500/s, gebucht in Schritten von 0,1 s (`RT.payTicks`), +10 % für den, der die Mitte hält (mehr eigene Einheiten auf der Gegnerhälfte als umgekehrt).
 - **Sieg:** die erste **Bodeneinheit** im Zielstreifen des Gegners (`RT.zone`) gewinnt sofort. Lufteinheiten dürfen nicht hinein: sie patrouillieren davor, bis ein Gegner in Reichweite ist. Nach 20 Minuten (`RT.timeLimit`) entscheidet: mehr Einheiten auf der Gegnerhälfte, dann mehr lebende Einheiten. Grund: Mit Dauerbestellung (einmal bezahlt) stehen sich gleich starke Seiten sonst endlos gegenüber (gemessen: 12 von 12 Bot-Spielen ohne Sieger nach 15 Minuten).
@@ -53,7 +53,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Ein Schadenssystem (seit 13.12.2026)
 
-- Jede Einheit hat **einen** Schadenswert und **eine** HP-Zahl (`sim.js`). Keine Faktoren gegen gepanzerte, ungepanzerte oder befestigte Ziele, kein Sofort-Kill. Nicht wieder einführen. Was bleibt: wen eine Waffe anvisieren kann (nur Luft / nur Boden / nur Fahrzeuge) und Flächenschaden, der mit dem Abstand sinkt.
+- Jede Einheit hat **einen** Schadenswert und **eine** HP-Zahl (`sim.js`). Keine Faktoren gegen gepanzerte, ungepanzerte oder befestigte Ziele, kein Sofort-Kill. Nicht wieder einführen. Was bleibt: wen eine Waffe anvisieren kann (nur Luft / nur Boden / nur Fahrzeuge) und Flächenschaden, der mit dem Abstand sinkt. Fahrzeuge fallen bei wenig HP nicht aus: unter 40 % rauchen sie, unter 20 % brennen sie (`damaged` in `game.js`, nur Optik).
 
 ## Bauzone, Luftschlag, kein Limit (seit 13.12.2026)
 
@@ -61,7 +61,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Luftschlag: Karte im Taktik-Menü (zählt nicht zu den 5 Befestigungen), 250.000, Zielkreis mit Radius 230, Ziel frei wählbar, 40 Geschosse (Beim Befehl ertönt die Zielerfassung (beim Gegner ein höherer, schnellerer Alarm, und das Zielgebiet schimmert für ihn rot bis zum letzten Einschlag; beim Schützen blinkt es weiß), der Jet fliegt ab 2,2 s an, Abwurf 3,5 s nach dem Befehl, Einschläge 3,7 bis 4,5 s; er fliegt in gleichbleibendem Tempo vom Kartenrand durch und schießt im Anflug schräg in den Boden, mit kleinen Kratern und Staub), trifft nur Gegner (`STRIKE` in `sim.js`).
 - Kein Einheitenlimit mehr. Schrot ist aus der Leiste entfernt (die Waffe bleibt in `sim.js` für alte Tests).
 - Tote Einheiten, Wracks und deren Feuer werden 30 s nach dem Tod entfernt (`RT.corpseTicks`).
-- Scharfschütze Reichweite 1250, Geschoss 3164 px/s; Hoodlum und Sturmgewehr 2109 px/s, MiG-Panzer 3164 px/s (`bs`, sonst 1406); MG-Nest und MiG-Panzer ein Schuss alle 0,2 s.
+- Scharfschütze Reichweite 1250, Geschoss 3164 px/s; Hoodlum, Sturmgewehr und beide MG-Nester 2109 px/s, MiG-Panzer 3164 px/s (`bs`, sonst 1406); MG-Nest und MiG-Panzer ein Schuss alle 0,2 s.
 
 ## Abstand (seit 13.12.2026)
 
@@ -70,7 +70,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 ## Öl, Hof und Spawn-Pfeil (seit 13.12.2026, Zahlen in `public/rt.js`)
 
 - **Ressourcen:** Geld, Öl (Start 200), Mikrochips (Anzeige, noch ohne Funktion). Kampfpanzer 1, Hubschrauber 1,5, MiG-Panzer 0,6 Öl/s (`fuel` in `sim.js`), ab dem Erscheinen bis zur Zerstörung.
-- **Ohne Öl** (Lager leer und Verbrauch über Förderung) stehen Fahrzeuge, kämpfen aber weiter; Hubschrauber stürzen ab.
+- **Ohne Öl** (weniger als 1 Öl im Lager, egal wie viel gefördert wird) stehen Fahrzeuge, kämpfen aber weiter. Hubschrauber stürzen ab, wenn das Lager leer ist und der Verbrauch über der Förderung liegt.
 - **Hof** hinter der Kaserne, feste Bauplätze: Ölbohrturm 120.000 (4 Öl/s), Ausbauten 80.000 / 120.000 / 160.000 (7 / 11 / 16 Öl/s), Chipfabrik 150.000. Öl verkaufen: 40 je Einheit. Bedienung in `yard.js`.
 - **Spawn-Pfeil:** am eigenen Ende ziehen; Aktion `spawn {y}`, die Kaserne ist so breit wie das Feld.
 
@@ -99,7 +99,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Öl-Modul über der Geldanzeige; die Geldanzeige bildet den Abschluss nach unten.
 - Die Leisten unten (Einheiten, Befestigungen, Taktik, Gebäude) sind 20 % größer (`zoom:1.2` auf `#bars` in `hotbar.css`); bei schmalen Fenstern (etwa 1600 px) rutschen die Gebäude in eine zweite Zeile.
 - **Schnellbestellung:** Shift+Klick auf eine Einheitenkarte bestellt 5 auf einmal. Tasten 1 = Hoodlum, 2 = Sturmgewehr (mit Shift: 5); eine kleine graue Ziffer oben rechts auf der Karte zeigt die Taste (`HOTKEY` in `hotbar.js`).
-- **Luftschlag-Cooldown:** nach jedem Einsatz 30 s bis zum nächsten (`RT.strikeCool`, `b.strikeAt`, Fehler `cool`); die Karte zeigt die Restsekunden. Die GNSS-Lizenz lässt sich im Fenster der Satellitenstation jederzeit kündigen.
+- **Luftschlag-Cooldown:** nach jedem Einsatz 60 s bis zum nächsten (`RT.strikeCool`, `b.strikeAt`, Fehler `cool`); die Karte zeigt die Restsekunden. Die GNSS-Lizenz lässt sich im Fenster der Satellitenstation jederzeit kündigen.
 - Das Fenster der Satellitenstation öffnet sich über der Station und folgt der Kamera (`yardPos` in `game.js`); die anderen Gebäudefenster bleiben unten rechts.
 - **Fünf Gangarten** je Einheit (`GAITS` in `model-soldier.js`: Takt, Schrittlänge, Kniehub, Wippen, Schwanken, Vorlage, Armschwung), beim Spawn reihum über die Einheiten-ID verteilt (`id % 5`); Fahrzeuge und Hubschrauber schaukeln entsprechend fünffach verschieden.
 - Satellitenstation: Radioteleskop (Fachwerk-Sockel mit Treppe, Gabel, geneigte Schüssel mit Rippen, Empfänger auf vier Beinen), `site('sat')` in `models3d.js`.
@@ -116,7 +116,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Vier feste Bauplätze: Ölbohrturm, Chipfabrik 150.000, Forschungszentrum 200.000, Satellitenstation 500.000 (`RT.buildCost`); Chipfabrik und Forschungszentrum haben noch keine Funktion, die Satellitenstation verkauft die GNSS-Lizenz.
 
 - Gebäude und Arbeiter haben ihr **eigenes Menü** „Gebäude“ (`#yardbar`, `yard.js`), getrennt von den Befestigungen.
-- **Arbeiter:** einmalig 20.000, jeder weitere 10 % teurer, +500/s je Arbeiter, höchstens 50 (`RT.worker*`). Sie stehen sichtbar im Hof.
+- **Arbeiter:** einmalig 20.000, jeder weitere 7,5 % teurer, +500/s je Arbeiter, höchstens 50 (`RT.worker*`). Sie stehen sichtbar im Hof.
 - Tick: Leiste unter der Punkteanzeige. Öl und Chips: eigenes Modul über der Geldanzeige (`#oilbox`).
 
 ## Aufbau in vier Sätzen
@@ -134,7 +134,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - **Sichtweite** = vierfache Reichweite (`SIGHT` in `sim.js`). Ohne Feind in Sichtweite läuft eine Einheit geradeaus Richtung gegnerische Basis; erst dann dreht sie auf das Ziel ein.
 
-- Jede Einheit greift den nächsten Gegner an und bleibt an dem ersten, der in Reichweite kommt, bis er ausgeschaltet ist (`target` in `sim.js`). Keine automatische Konter-Wahl, das ist Absicht: Der Spieler soll gut aufstellen. Läuft das Ziel aus der Reichweite, wechselt sie nur, wenn ein anderer Gegner in Reichweite ist.
+- Jede Einheit greift den nächsten Gegner an und bleibt an dem ersten, der in Reichweite kommt, bis er ausgeschaltet ist (`target` in `sim.js`). Keine automatische Konter-Wahl, das ist Absicht: Der Spieler soll gut aufstellen. Läuft das Ziel aus der Reichweite, wechselt sie, sobald ein anderer Gegner näher ist (auch eine Stellung).
 - Stinger (nur Luft) und Panzerabwehr treffen Hubschrauber. 
 
 ## Regeln für die Oberfläche

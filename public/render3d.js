@@ -1083,7 +1083,7 @@ export function createRenderer(cv) {
         unitFade(e, st.fade ? st.fade.get(u) ?? 1 : 1);
         poseUnit(e, u, t);
         // a helicopter comes down when its crew has to get out
-        const down = u.burn ?? u.evac;
+        const down = u.evac;
         if (down !== undefined && U[u.t].air) e.group.position.y = -Math.min(1, down / 1.5) * 24 * Q * WS;
       }
       for (const [u, e] of unitMap) if (!seen.has(u)) { unitFade(e, 1); dyn.remove(e.group); unitMap.delete(u); }

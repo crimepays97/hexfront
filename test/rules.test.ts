@@ -412,13 +412,11 @@ describe("sim", () => {
     return b;
   };
 
-  it("sets a badly damaged vehicle on fire and makes the crew flee", () => {
-    const b = fight([[tank(0.05)], [enemy]], 3);
+  it("keeps a badly damaged vehicle working, crew aboard", () => {
+    const b = fight([[tank(0.05)], [{ ...enemy, x: 900 }]], 3);
     const t = b.units.find((u) => u.id === 1)!;
-    expect(t.dead).toBe(true);
-    const men = b.units.filter((u) => u.id > 100);
-    expect(men).toHaveLength(3);
-    expect(men.every((u) => u.flee && !u.w)).toBe(true);
+    expect([t.dead, t.empty, t.crew.length]).toEqual([false, false, 3]);
+    expect(b.units[1].hp).toBeLessThan(b.units[1].mh); // it still shoots
   });
   it("leaves a vehicle standing on the order to evacuate, the crew runs 20 % faster", () => {
     const b = createBattle([[tank(1)], [enemy]], [lv(), lv()], 7, [{ tick: 1, team: 0, id: 1, c: "evac" }]);
@@ -431,13 +429,6 @@ describe("sim", () => {
     const x = man.x;
     stepBattle(b, []);
     expect(x - man.x).toBeCloseTo((55 * 1.2) / 60, 5);
-  });
-
-  it("sends an unarmed crew back to the base, where it is safe", () => {
-    const b = fight([[tank(0.05)], [enemy]], 20);
-    const men = b.units.filter((u) => u.id > 100);
-    expect(men.every((u) => u.home)).toBe(true);
-    expect(outcome(b)[0].map((s) => s.field)).toEqual([false, false, false]);
   });
 
   it("retreats below the chosen health", () => {
@@ -474,9 +465,7 @@ describe("sim", () => {
     expect(dmg("kol")).toBeLessThan(dmg("sol") / 8);
   });
 
-  it("loses a burning machine for good and lets rifles hurt armor only a little", () => {
-    const b = fight([[tank(0.05)], [enemy]], 3);
-    expect(outcome(b)[0].some((s) => s.id === 1)).toBe(false);
+  it("lets rifles hurt armor only a little", () => {
     const hit = fight([[{ id: 1, t: "sol", w: "ak", team: 0, x: 900, y: 450 }], [{ ...tank(1), id: 2, team: 1, x: 1100, crew: [] }]], 1);
     const lost = hit.units[1].mh - hit.units[1].hp;
     expect(lost % 3).toBeCloseTo(0, 6); // 20 % of 15

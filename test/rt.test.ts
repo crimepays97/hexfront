@@ -176,6 +176,18 @@ describe("oil and the yard", () => {
     expect(b.dry[0]).toBe(true);
     expect(mine(b, 0).map((u: any) => u.x)).toEqual(x); // standing, but alive
   });
+  it("needs at least 1 oil in the storage to move, whatever the tower produces", () => {
+    const b = createRt(11);
+    b.money[0] = 10_000_000;
+    give(b, 0, "kol", 1);
+    run(b, 20);
+    b.oilLv[0] = 4;
+    b.oil[0] = 0;
+    rtAdvance(b, b.tick + 1);
+    expect(b.dry[0]).toBe(true); // 16 oil/s against 1: still under 1 in the storage
+    run(b, 1);
+    expect(b.dry[0]).toBe(false);
+  });
   it("a helicopter without oil crashes; an oil tower keeps it flying", () => {
     const b = createRt(12);
     b.money[0] = 10_000_000;
@@ -279,12 +291,12 @@ describe("spacing", () => {
 });
 
 describe("workers", () => {
-  it("cost 10 % more each and raise the income", () => {
+  it("cost 7.5 % more each and raise the income", () => {
     const b = createRt(41);
     expect(rtApply(b, 0, { type: "worker" })).toBeNull();
     expect(rtApply(b, 0, { type: "worker" })).toBeNull();
     expect(rtApply(b, 0, { type: "worker" })).toBeNull();
-    expect(RT.start - b.money[0]).toBe(20_000 + 22_000 + 24_200);
+    expect(RT.start - b.money[0]).toBe(20_000 + 21_500 + 23_113);
     const m = b.money[0];
     run(b, 10);
     expect(b.money[0] - m).toBeCloseTo((RT.income + 3 * RT.workerPay) * 10, 0);
@@ -645,5 +657,19 @@ describe("construction time", () => {
     for (let i = 0; i < 60; i++) rtStep(b);
     expect(b.lab[0]).toBe(true);
     expect(b.units.find((u: any) => u.id === 901).hp).toBeLessThan(1e6);
+  });
+});
+
+describe("targeting emplacements", () => {
+  it("a unit whose locked target ran off turns to a nearer emplacement instead of chasing past it", () => {
+    const b: any = createBattle([[{ id: 1, t: "sol", w: "ak", team: 0, x: 2000, y: 1600, crew: [] }], [{ id: 2, t: "sol", w: "uzi", team: 1, x: 2600, y: 1600, crew: [] }, { id: 3, t: "mg", team: 1, x: 2000, y: 2400, crew: [] }]] as any, [{}, {}], 1);
+    b.rt = true; b.w = 8640; b.airLine = 280; b.over = false;
+    for (const u of b.units) { u.empty = false; u.hp = u.mh = 1e6; }
+    const [me, runner] = b.units;
+    stepBattle(b, []);
+    runner.x = 3600;
+    const y0 = me.y;
+    for (let i = 0; i < 30; i++) stepBattle(b, []);
+    expect(me.y).toBeGreaterThan(y0 + 10); // heading for the nest
   });
 });
