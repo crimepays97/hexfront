@@ -459,7 +459,7 @@ describe("lifetime", () => {
 });
 
 describe("march speed", () => {
-  it("stays boosted until an enemy is within the unit's own range plus 500", () => {
+  it("stays boosted until an enemy is within the unit's own range plus 300", () => {
     const speed = (gap: number) => {
       const c = createBattle([[{ id: 1, t: "sol", w: "ak", team: 0, x: 500, y: 800 }], [{ id: 2, t: "mg", team: 1, x: 500 + gap, y: 800 }]], [{}, {}], 3) as any;
       c.rt = true; c.w = 8640; c.airLine = 280; c.over = false;
@@ -469,7 +469,7 @@ describe("march speed", () => {
       return (c.units[0].x - 500) * 2;
     };
     expect(speed(1400)).toBeCloseTo(65 * MARCH, 0); // in sight, but further than 700 + 500
-    expect(speed(1080)).toBeCloseTo(65, 0);
+    expect(speed(980)).toBeCloseTo(65, 0);
   });
 });
 
