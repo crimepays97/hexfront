@@ -237,6 +237,11 @@ function radar(){if(MUTE||!AC||!MG)return;const t=AC.currentTime+.01;
 for(let i=0;i<3;i++){const at=t+i*.45;for(const[dl,v]of[[0,.22],[.16,.07]]){const os=AC.createOscillator(),ga=AC.createGain();os.type='sine';os.frequency.setValueAtTime(1320,at+dl);os.frequency.exponentialRampToValueAtTime(1180,at+dl+.8);ga.gain.setValueAtTime(.0008,at+dl);ga.gain.linearRampToValueAtTime(v,at+dl+.006);ga.gain.exponentialRampToValueAtTime(.0008,at+dl+.85);os.connect(ga);ga.connect(MG);os.start(at+dl);os.stop(at+dl+.9)}}
 let at=t;for(let i=0;i<16;i++){nz(MG,at,.018,'bandpass',3400,.12,4);tn(MG,at,.015,2200,1800,.03,'square');at+=Math.max(.035,.16*Math.pow(.86,i))}
 tn(MG,t,1.5,70,140,.14)}
+// the licence ends or is cancelled: the satellite powers down - a falling whine, slowing relay clicks, a last low thunk
+function radarOff(){if(MUTE||!AC||!MG)return;const t=AC.currentTime+.01;
+for(const[f0,f1,v,ty]of[[880,90,.16,'sine'],[440,45,.07,'triangle']]){const os=AC.createOscillator(),ga=AC.createGain();os.type=ty;os.frequency.setValueAtTime(f0,t);os.frequency.exponentialRampToValueAtTime(f1,t+1.5);ga.gain.setValueAtTime(.0008,t);ga.gain.linearRampToValueAtTime(v,t+.05);ga.gain.exponentialRampToValueAtTime(.0008,t+1.6);os.connect(ga);ga.connect(MG);os.start(t);os.stop(t+1.65)}
+let at=t+.05;for(let i=0;i<8;i++){nz(MG,at,.02,'bandpass',2600-i*200,.1-i*.008,4);at+=.06*Math.pow(1.32,i)}
+tn(MG,t+1.45,.35,90,40,.22);nz(MG,t+1.45,.25,'lowpass',300,.18)}
 function drumroll(){if(MUTE||!AC||!MG)return;const t=AC.currentTime+.01;for(let i=0;i<20;i++){const at=t+i*.032;nz(MG,at,.05,'highpass',1800,.1+i*.011);tn(MG,at,.03,230,170,.05)}
 nz(MG,t+.68,.22,'highpass',1400,.6);tn(MG,t+.68,.16,240,120,.3)}
 addEventListener('pointerdown',()=>{if(!MUTE)au()});
@@ -264,7 +269,7 @@ let FOG=null,HID=new Set(),GNSS0=false;
 const inFog=x=>ME===0?x>RT.w/2:x<RT.w/2;
 const fogged=(x,y)=>!!FOG&&inFog(x)&&!FOG.holes.some(h=>(x-h[0])**2+(y-h[1])**2<h[2]*h[2]);
 function fogUpdate(b){HID=new Set();FOG=null;if(!b||SEAT===null||S.ph!=='bat'||b.over||(b.gnss&&b.gnss[ME]))return;
-const holes=[];for(const u of b.units){if(u.team!==ME||u.dead||u.home)continue;const r=Math.min(1000,Math.max(250,(u.w&&WEAPONS[u.w]?WEAPONS[u.w].r:U[u.t].r)||0));if(ME===0?u.x+r>RT.w/2:u.x-r<RT.w/2)holes.push([u.x,u.y,r])}
+const holes=[];for(const u of b.units){if(u.team!==ME||u.dead||u.home)continue;const r=3*Math.min(1000,Math.max(250,(u.w&&WEAPONS[u.w]?WEAPONS[u.w].r:U[u.t].r)||0));/* own units see three times as far as they shoot */if(ME===0?u.x+r>RT.w/2:u.x-r<RT.w/2)holes.push([u.x,u.y,r])}
 FOG={side:ME,holes};for(const u of b.units)if(u.team!==ME&&fogged(u.x,u.y))HID.add(u)}
 const fogMask=a=>FOG?a.map((v,i)=>i===ME?v:typeof v==='number'?0:false):a;
 // ---------- corpses ----------
@@ -367,7 +372,7 @@ setInterval(()=>{if(document.hidden){frameStep(.5);botTurn();ui()}},500);
 window.hexfront={order,placeFort,get session(){return SESS},get state(){return S},get seat(){return SEAT},get pending(){return PEND},get fortKey(){return PLACING},select:k=>{PLACING=k;renderBars()},get music(){return MUSIC.playing},get quality(){return R.quality()},screen:(x,y)=>R.projC(x,y),camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py})};
 let LT=performance.now(),LUI=0;
 (function loop(){const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;
-try{frameStep(dt);const b=B();fogUpdate(b);{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
+try{frameStep(dt);const b=B();fogUpdate(b);{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
 R.frame({S,ME,fog:FOG,lang:LANG,workers:b?fogMask(b.workers):[0,0],air:strikes(b),L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);drawArrow();unitWindow();countdownUi();pauseUi();
 R.setBuildings(b?fogMask(b.oilLv):[0,0],b?[b.chip,b.lab,b.sat].map(fogMask):undefined);
 if(now-LUI>250){LUI=now;botTurn();ui()}}catch(err){console.error(err)}
