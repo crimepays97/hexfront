@@ -97,10 +97,16 @@ export const BAIL_SECONDS = 1.5;
 export const RETREAT_BOOST = 1.2;
 
 /** Attack values of a unit, taking an infantry weapon into account (undefined = unarmed). */
+const solStats = new Map(); // one stats object per weapon kit instead of a new one per call (called several times per unit per tick)
 export function statsOf(t, w) {
   if (t !== "sol") return UNITS[t];
-  const gun = weaponStats(w);
-  return gun ? { ...UNITS.sol, ...gun } : { ...UNITS.sol, d: 0, r: 0 };
+  let r = solStats.get(w);
+  if (!r) {
+    const gun = weaponStats(w);
+    r = gun ? { ...UNITS.sol, ...gun } : { ...UNITS.sol, d: 0, r: 0 };
+    solStats.set(w, r);
+  }
+  return r;
 }
 const PI = Math.PI;
 const TAU = 2 * PI;
@@ -246,6 +252,25 @@ function checkEnd(b) {
  * until it is eliminated, so counters have to be placed by the player. A locked target that left the range is
  * given up only if another enemy is in range (emplacements always look again).
  */
+const TG_CELL = 200;
+const TG_RINGS = 3;
+/** Real-time match: sorts the units of each team into cells once per tick, so a unit looks for its nearest enemy among the cells around it. */
+function buildTargetGrid(b) {
+  const cols = Math.ceil(((b.w ?? W) + 400) / TG_CELL) + 4;
+  const g = [0, 1].map(() => ({ m: new Map(), cols, c: TG_CELL, x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity }));
+  for (const e of b.units) {
+    if (e.dead || e.home) continue;
+    const G = g[e.team];
+    const key = (Math.floor(e.y / TG_CELL) + 2) * cols + Math.floor(e.x / TG_CELL) + 2;
+    const l = G.m.get(key);
+    if (l) l.push(e); else G.m.set(key, [e]);
+    if (e.x < G.x0) G.x0 = e.x;
+    if (e.x > G.x1) G.x1 = e.x;
+    if (e.y < G.y0) G.y0 = e.y;
+    if (e.y > G.y1) G.y1 = e.y;
+  }
+  b.tgrid = g;
+}
 function target(b, u) {
   const a = statsOf(u.t, u.w);
   const r2 = a.r * a.r;
@@ -257,19 +282,56 @@ function target(b, u) {
   if (locked && dist2(locked) <= r2 && !near(locked)) return locked;
   let best = null;
   let bd = 1e18;
-  for (const e of b.units) {
-    if (e.team === u.team || e.dead || e.home) continue;
+  // candidate test shared by the grid search and the full scan; an empty machine counts as twice as far
+  const consider = (e) => {
+    if (e.team === u.team || e.dead || e.home) return;
     const air = UNITS[e.t].air;
-    if (a.aa && !air) continue;
-    if (a.noAir && air) continue;
-    if (a.armorOnly && !UNITS[e.t].armor && !UNITS[e.t].bld) continue;
-    if (near(e)) continue;
-    // an empty machine counts as twice as far
+    if (a.aa && !air) return;
+    if (a.noAir && air) return;
+    if (a.armorOnly && !UNITS[e.t].armor && !UNITS[e.t].bld) return;
+    if (near(e)) return;
     const d = dist2(e) * (e.empty ? 4 : 1);
-    if (d < bd) {
+    if (d < bd || (d === bd && best && e.id < best.id)) {
       bd = d;
       best = e;
     }
+  };
+  let scanned = false;
+  const G = b.rt && b.tgrid ? b.tgrid[1 - u.team] : null;
+  if (G) {
+    // real-time match: nobody outside the sight counts, so look at the cells around the unit first (the answer is exact, the full scan below
+    // only runs when the nearest enemy is not close enough to be proven nearest by the cells)
+    const S = Math.sqrt(SIGHT * SIGHT * r2) + 10;
+    const ex = Math.max(G.x0 - u.x, 0, u.x - G.x1), ey = Math.max(G.y0 - u.y, 0, u.y - G.y1);
+    if (ex * ex + ey * ey > S * S) {
+      u.tg = null; // every enemy is outside the sight
+      return null;
+    }
+    const C = G.c, cx = Math.floor(u.x / C), cy = Math.floor(u.y / C);
+    let proven = false;
+    for (let r = 0; r <= TG_RINGS && !proven; r++) {
+      if (r > 0 && best) {
+        const lb = (r - 1) * C - 10;
+        if (lb > 0 && lb * lb > bd) { proven = true; break; }
+      }
+      for (let yy = cy - r; yy <= cy + r; yy++) {
+        const edge = yy === cy - r || yy === cy + r;
+        for (let xx = cx - r; xx <= cx + r; xx += edge || r === 0 ? 1 : 2 * r) {
+          const l = G.m.get((yy + 2) * G.cols + xx + 2);
+          if (l) for (let i = 0; i < l.length; i++) consider(l[i]);
+        }
+      }
+    }
+    if (!proven && best) {
+      const lb = TG_RINGS * C - 10;
+      proven = lb * lb > bd;
+    }
+    scanned = proven;
+  }
+  if (!scanned) {
+    best = null;
+    bd = 1e18;
+    for (const e of b.units) consider(e);
   }
   const inRange = best && dist2(best) <= r2;
   // real-time match: a unit only knows about enemies within its sight (SIGHT times its range); until then it marches on
@@ -421,6 +483,7 @@ export function stepBattle(b, ev) {
   b.tick++;
   while (b.next < b.cmds.length && b.cmds[b.next].tick <= b.tick) command(b, b.cmds[b.next++], ev);
   while (b.bomb < b.bombs.length && b.bombs[b.bomb].tick <= b.tick) explodeBomb(b, b.bombs[b.bomb++], ev);
+  if (b.rt) buildTargetGrid(b);
   for (const u of b.units) {
     if (u.dead || u.home) continue;
     const d = statsOf(u.t, u.w);
@@ -521,17 +584,45 @@ function separate(b) {
   if (b.rt) spread(alive.filter((u) => UNITS[u.t].air), SPACING, 2);
 }
 
+/** Pushes overlapping units apart. Only neighbours can overlap, so the field is cut into cells (cell >= the largest pair distance) and each
+ *  unit meets just the units of the 3x3 cells around it, in index order like the old all-pairs loop. */
 function spread(g, gap, k = 1) {
-  for (let i = 0; i < g.length; i++)
-    for (let j = i + 1; j < g.length; j++) {
-      const a = g[i];
-      const c = g[j];
+  const n = g.length;
+  if (n < 24) { spreadPairs(g, gap, k); return; }
+  let maxRad = 0;
+  for (const u of g) if (UNITS[u.t].rad > maxRad) maxRad = UNITS[u.t].rad;
+  const cell = (2 * maxRad * k + gap) * 1.3 + 4, cols = Math.ceil(9000 / cell) + 2;
+  const grid = new Map();
+  for (let i = 0; i < n; i++) {
+    const key = Math.floor(g[i].y / cell + 1) * cols + Math.floor(g[i].x / cell + 1);
+    const l = grid.get(key);
+    if (l) l.push(i); else grid.set(key, [i]);
+  }
+  const cand = [];
+  for (let i = 0; i < n; i++) {
+    const a = g[i], cx = Math.floor(a.x / cell + 1), cy = Math.floor(a.y / cell + 1);
+    cand.length = 0;
+    for (let yy = cy - 1; yy <= cy + 1; yy++)
+      for (let xx = cx - 1; xx <= cx + 1; xx++) {
+        const l = grid.get(yy * cols + xx);
+        if (l) for (const j of l) if (j > i) cand.push(j);
+      }
+    if (cand.length > 1) cand.sort((p, q) => p - q);
+    for (const j of cand) pairPush(a, g[j], gap, k);
+  }
+}
+function spreadPairs(g, gap, k) {
+  for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) pairPush(g[i], g[j], gap, k);
+}
+function pairPush(a, c, gap, k) {
+  {
+    {
       const m = (UNITS[a.t].rad + UNITS[c.t].rad) * k + gap;
       let dx = c.x - a.x;
       const dy = c.y - a.y;
       if (!dx && !dy) dx = 0.01; // two on one spot: give them a direction to part in
       const d = len(dx, dy);
-      if (d >= m) continue;
+      if (d >= m) return;
       const ba = UNITS[a.t].bld;
       const bb = UNITS[c.t].bld;
       const fa = ba ? 0 : bb ? 2 : 1;
@@ -542,6 +633,7 @@ function spread(g, gap, k = 1) {
       c.x += dx * p * fb;
       c.y += dy * p * fb;
     }
+  }
 }
 
 function moveShells(b, dt, ev) {
