@@ -447,23 +447,23 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
     } : null);
     site('chip', chip[tm] ? (k, g) => { // chip factory: a hall with a sawtooth roof, rooftop fans, two chimneys with steam, a loading dock
       const fx = fxOf(g);
-      k.box(0, 0, 190, 190, 4, 46, '#e8eef2');
-      k.box(0, 0, 194, 194, 50, 5, A);
-      for (let i = -2; i <= 2; i++) { k.box(i * 36, 0, 26, 186, 55, 12, '#d6dee4'); k.box(i * 36 + 14, 0, 1.5, 176, 58, 7, WN); } // sawtooth roof with a glass front
-      k.box(96, 0, 2, 40, 4, 30, DK); // gate
-      for (const s of [-1, 1]) k.box(96, s * 62, 1.5, 36, 14, 18, WN); // windows
-      k.box(97, 0, 3, 100, 40, 9, A); // sign over the gate
-      for (const s of [-1, 1]) { k.box(-30, s * 55, 22, 22, 67, 6, SL); fx.rotor(-30, s * 55, 74, 20, 12, 'cross'); } // roof fans
-      for (const s of [-1, 1]) { k.cyl(-80, s * 70, 9, 55, 70, CON); k.cyl(-80, s * 70, 10, 120, 5, A); fx.steam(-80, s * 70, 126, s + 1); } // chimneys with steam
-      fx.blink(-80, 70, 132, '#ff3b2a', 1);
-      k.box(-98, 0, 14, 120, 4, 30, '#d6dee4'); for (const s of [-1, 0, 1]) { k.box(-106, s * 38, 1.5, 28, 4, 22, DK); k.box(-107, s * 38, 1, 30, 26, 3, '#ffd75a'); } // loading dock: three shutters
-      for (let j = -1; j <= 1; j++) k.box(-120 + 6, j * 38 + 2, 10, 14, 4, 12, j % 2 ? '#8a5a3a' : '#4d5a3a'); // crates by the dock
+      k.box(0, 0, 190, 190, 4, 80, '#e8eef2');
+      k.box(0, 0, 194, 194, 84, 6, A);
+      for (let i = -2; i <= 2; i++) { k.box(i * 36, 0, 26, 186, 90, 18, '#d6dee4'); k.box(i * 36 + 14, 0, 1.5, 176, 93, 11, WN); } // sawtooth roof with a glass front
+      k.box(96, 0, 2, 44, 4, 46, DK); // gate
+      for (const s of [-1, 1]) k.box(96, s * 62, 1.5, 36, 30, 26, WN); // windows
+      k.box(97, 0, 3, 100, 54, 10, A); // sign over the gate
+      for (const s of [-1, 1]) { k.box(-30, s * 55, 22, 22, 108, 8, SL); fx.rotor(-30, s * 55, 118, 24, 12, 'cross'); } // roof fans
+      for (const s of [-1, 1]) { k.cyl(-80, s * 70, 10, 90, 90, CON); k.cyl(-80, s * 70, 11, 180, 6, A); fx.steam(-80, s * 70, 186, s + 1); } // chimneys with steam
+      fx.blink(-80, 70, 192, '#ff3b2a', 1);
+      k.box(-98, 0, 14, 120, 4, 56, '#d6dee4'); for (const s of [-1, 0, 1]) { k.box(-106, s * 38, 1.5, 28, 4, 42, DK); k.box(-107, s * 38, 1, 30, 46, 4, '#ffd75a'); } // loading dock: three shutters
+      for (let j = -1; j <= 1; j++) k.box(-120 + 6, j * 38 + 2, 14, 16, 4, 15, j % 2 ? '#8a5a3a' : '#4d5a3a'); // crates by the dock
     } : null);
     site('lab', lab[tm] ? (k, g) => { // research center: a main hall, a tower with a turning radar, a dome of stacked discs, a water tank
       const fx = fxOf(g);
-      k.box(20, 0, 110, 190, 4, 40, SAND); k.box(20, 0, 114, 194, 44, 5, A);
-      for (const s of [-2, -1, 0, 1, 2]) { k.box(76, s * 34, 1.5, 18, 14, 18, WN); k.box(76.4, s * 34, 1.2, 22, 12, 2, CON); } // windows with sills
-      k.box(76, 0, 3, 20, 4, 14, DK); // door
+      k.box(20, 0, 110, 190, 4, 72, SAND); k.box(20, 0, 114, 194, 76, 6, A);
+      for (const s of [-2, -1, 0, 1, 2]) { k.box(76, s * 34, 1.5, 18, 34, 24, WN); k.box(76.4, s * 34, 1.2, 22, 31, 2.5, CON); } // windows with sills
+      k.box(76, 0, 3, 24, 4, 44, DK); // door
       k.box(-65, -55, 50, 50, 4, 110, '#d3dce3'); k.box(-65, -55, 54, 54, 114, 6, A); k.cyl(-65, -55, 3, 120, 40, SL);
       for (let z = 20; z < 110; z += 22) k.box(-65, -55, 52, 52, z, 2, SL); // floor bands on the tower
       fx.rotor(-65, -55, 156, 44, 1.6, 'arm'); // the radar arm turns
@@ -471,8 +471,8 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       for (let i = 0; i < 4; i++) k.cyl(-60, 55, 46 - i * 10, 4 + i * 16, 16, i % 2 ? '#d6dee4' : '#e8eef2');
       k.cyl(-60, 55, 4, 68, 22, SL); fx.blink(-60, 55, 92, '#ff3b2a', 2);
       k.cyl(60, 78, 16, 4, 40, CON); k.cyl(60, 78, 17, 44, 4, A); k.box(40, 62, 3, 3, 4, 40, SL); // water tank on legs
-      k.box(48, -84, 40, 24, 4, 14, DK); k.box(48, -84, 38, 22, 18, 1.5, A); // equipment shed
-      fx.rotor(30, 45, 49, 16, 10, 'cross'); k.box(30, 45, 18, 18, 44, 5, SL); // rooftop fan
+      k.box(48, -84, 40, 24, 4, 44, DK); k.box(48, -84, 38, 22, 48, 2, A); // equipment shed
+      fx.rotor(30, 45, 90, 18, 10, 'cross'); k.box(30, 45, 18, 18, 82, 6, SL); // rooftop fan
     } : null);
     site('sat', sat[tm] ? (k, g) => { // satellite station: a radio telescope - truss pedestal with stairs, a yoke, a big tilted dish with a ribbed back and a feed on four legs
       const WH = '#eef2f5', v = (x, y, z) => new THREE.Vector3(x * S, z * S, y * S);

@@ -41,3 +41,8 @@ Zweig `feature/desert-kaserne` (lokal, nicht gepusht). Vorstufe: drei Varianten 
 - Steine, Buesche, tote Baeume und Zaun-Requisiten im Massstab zu den Einheiten verkleinert (etwa Faktor 2 bis 4).
 - Keine Hubschrauber mehr auf den Landeplaetzen (Pad bleibt leer, ein Dach-Landeplatz im Padhaus).
 - Kaserne: 14 verschiedene Abschnitte (Rundturm, Zeltreihe, Sandsteinhaus, Fahrzeughof, Hangar, Kommando, Tor, Langbau, Kuechenzelt, Munitionslager, Lazarett, Funkposten, Padhaus, Eckturm), je mit eigener Vor-/Rueckversetzung und Bodenfarbe; neue Kit-Formen `prism`/`pyr` fuer Zeltdaecher.
+
+## Stand 14.12.2026 (Massstab)
+- Massstab: die Einheiten sind Massgeber. Soldat = 35 Bauteil-Einheiten hoch (ca. 1,8 m, 19 je Meter), Panzer 115 x 50 x 38 (gemessen an `model-soldier.js` mal `USC` 2,88 und `model-tank.js`). Tueren 42, Geschoss 58, Sandsackwand 23, Kiste 14, Fass 17, Lkw 95 lang; steht als Kopfkommentar in `desert-barracks.js`.
+- Kaserne darauf neu gebaut; Chipfabrik und Forschungszentrum auf Geschosshoehe gebracht. Draussen: Steine, Buesche, Baeume, Zaun (36 hoch) und Zaun-Requisiten relativ zum Soldaten (0,40 Welteinheiten) verkleinert.
+- Zwei Module ersetzt: Munitionslager durch Container-Unterkunft (zweistoeckig, Laufsteg, Treppe), Kuechenzelt (Pyramide) durch Sandstein-Innenhofhaus mit Brunnen und Schattendach.
