@@ -622,7 +622,7 @@ export function createRenderer(cv) {
     k = Math.max(0, Math.min(1, k));
     if (k < FA) { const q = 1 - (1 - k / FA) ** 2, dl = Math.hypot(dX, dY) || 1, hd = (HZ / Math.tan((78 * Math.PI) / 180)) * q; return [s.x0 + (dX / dl) * hd, s.y0 + (dY / dl) * hd, (s.z0 || 6) + HZ * q]; } // shot out of the barrel: fastest at the muzzle
     const q = (k - FA) / (1 - FA);
-    return [s.x1 - dX * 0.1 * (1 - q), s.y1 - dY * 0.1 * (1 - q), HZ * (1 - q ** 4)]; // hangs high, then slams down ever faster
+    return [s.x1 - dX * 0.1 * (1 - q), s.y1 - dY * 0.1 * (1 - q), HZ * (1 - Math.max(0, 2 * q - 1) ** 4)]; // stays high for half the way down, then slams down at twice the speed
   }
   const shellPos = (s, k) => { const w = wpShell(s, k); return f2w(w[0], w[1], w[2]); };
 
