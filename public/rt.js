@@ -30,6 +30,7 @@ export const RT = {
   oilPrice: 100, // money for one oil sold: 10.000 for a lot of 100
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
   buildCost: { chip: 150_000, lab: 200_000, sat: 250_000 },
+  strikeCool: 30 * 60, // ticks: after an air strike the next one of that team waits 30 s
   gnssCost: 5_000, // money per second for the GNSS satellite licence (satellite station): it lifts the fog over the enemy half
   sellLot: 100,
   // workers in the yard: paid once, each one adds to the income; every further one costs 10 % more
@@ -77,7 +78,8 @@ export function createRt(seed) {
   b.chip = [false, false];
   b.lab = [false, false];
   b.sat = [false, false];
-  b.gnss = [false, false]; // GNSS licence running (costs RT.gnssCost per second)
+  b.gnss = [false, false];
+  b.strikeAt = [-1e9, -1e9]; // tick of the last air strike per team (cooldown RT.strikeCool) // GNSS licence running (costs RT.gnssCost per second)
   b.workers = [0, 0];
   b.dry = [false, false];
   b.spawnY = [RT.h / 2, RT.h / 2];
@@ -142,7 +144,9 @@ export function rtApply(b, team, a) {
   }
   if (a?.type === "strike") {
     if (!Number.isFinite(a.x) || !Number.isFinite(a.y)) return "bad";
+    if (b.tick - b.strikeAt[team] < RT.strikeCool) return "cool";
     if (b.money[team] < cardPrice("strike")) return "money";
+    b.strikeAt = b.strikeAt.map((v, i) => (i === team ? b.tick : v)); // new array: rtPreview works on a shallow copy
     b.money[team] -= cardPrice("strike");
     // new arrays, never changed in place: rtPreview runs orders on a shallow copy
     const bombs = strikeBombs({ team, x: a.x, y: a.y });
@@ -323,7 +327,7 @@ export function rtStep(b, ev = []) {
  *  what the rules would refuse. The match itself is not touched. */
 export function rtPreview(b, team, pending = []) {
   const p = {
-    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], chip: [...b.chip], lab: [...b.lab], sat: [...b.sat], gnss: [...b.gnss],
+    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], chip: [...b.chip], lab: [...b.lab], sat: [...b.sat], gnss: [...b.gnss], strikeAt: [...b.strikeAt],
     workers: [...b.workers], spawnY: [...b.spawnY], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
   };
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);

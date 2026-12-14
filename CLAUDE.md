@@ -94,6 +94,8 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **GNSS-Lizenz:** in der Satellitenstation, 5.000 $/s (`RT.gnssCost`, Aktion `gnss {on}`, `b.gnss`). Hebt den Nebel auf (Radar-Sweep und Radar-Ton). Reicht das Geld nicht, endet sie (`gnssOff`, Meldung). Die Einnahmenanzeige zeigt dann den Saldo, rot bei Minus.
 - **Hoodlum** heißt der frühere Gangster (`uzi`) und steht ganz links in der Leiste; er schwingt beim Laufen die Arme und feuert die Uzi mit gestrecktem Arm auf Schulterhöhe. Jede Karte hat im Hover-Fenster eine Kurzbeschreibung (`DESC` in `card-tip.js`).
 - Öl-Modul über der Geldanzeige; die Geldanzeige bildet den Abschluss nach unten.
+- **Luftschlag-Cooldown:** nach jedem Einsatz 30 s bis zum nächsten (`RT.strikeCool`, `b.strikeAt`, Fehler `cool`); die Karte zeigt die Restsekunden. Die GNSS-Lizenz lässt sich im Fenster der Satellitenstation jederzeit kündigen.
+- Satellitenstation: Radioteleskop (Fachwerk-Sockel mit Treppe, Gabel, geneigte Schüssel mit Rippen, Empfänger auf vier Beinen), `site('sat')` in `models3d.js`.
 - Reichweitenschimmer dezenter; die ausgewählte Einheit leuchtet im selben 0,75-s-Takt orange auf (`selLit` in `render3d.js`). Die Sichtweite wird nicht mehr angezeigt (kein `ring2`), sie wirkt nur noch in der Simulation.
 
 ## Arbeiter und Gebäude-Menü (seit 13.12.2026)

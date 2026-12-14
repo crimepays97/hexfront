@@ -511,3 +511,14 @@ describe("GNSS licence (fog of war)", () => {
     expect(rtApply(b, 0, { type: "gnss", on: false })).toBeNull();
   });
 });
+
+describe("air strike cooldown", () => {
+  it("a team waits 30 s between two air strikes", () => {
+    const b = createMatch(6);
+    b.money[0] = 10_000_000;
+    expect(rtApply(b, 0, { type: "strike", x: 6000, y: 1500 })).toBeNull();
+    expect(rtApply(b, 0, { type: "strike", x: 6000, y: 1500 })).toBe("cool");
+    for (let i = 0; i < RT.strikeCool; i++) rtStep(b);
+    expect(rtApply(b, 0, { type: "strike", x: 6000, y: 1500 })).toBeNull();
+  });
+});
