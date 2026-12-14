@@ -180,11 +180,9 @@ function ground(k, city, P) {
   }
   // the transition: round both ends of the town a long, thinning scatter (480 units, no denser than at the edge itself): palms, bushes, tufts, sandbags, crates, barrels, jars,
   // broken wall pieces, an abandoned cart now and then, a lantern; the nearer the town, the denser
-  for (const side of [-1, 1]) for (let i = 0; i < 190; i++) {
-    const d = r() * 480, x = (side < 0 ? box.x0 : box.x1) + side * (d - 40), y = 50 + r() * 3270;
-    if (r() > 1 - d / 480 || !free(x, y, 16) || !clear(x, y, 30)) continue; mark(x, y);
+  const drop = (x, y, d) => { // one loose thing at (x,y); d = distance beyond the town (0 inside): further out it is more plants than rubble
     const q = r(), X = kx(x), Y = ky(y), fx = (a, b) => [X + (r() - 0.5) * a, Y + (r() - 0.5) * b];
-    if (q < 0.16) palm(k, X, Y, r);
+    if (q < 0.16) { if (d > 0) palm(k, X, Y, r); else bush(k, X, Y, r); }
     else if (q < 0.34) { bush(k, X, Y, r); if (r() < 0.5) bush(k, ...fx(24, 24), r); }
     else if (q < 0.5) for (let t = 0; t < 4; t++) { const p = fx(22, 22); k.box(p[0], p[1], 2 + r() * 2, 2 + r() * 2, 0, 3 + r() * 4, pick(r, ['#7a7a45', '#8a8550', '#9a8d5a']), r() * 3); } // dry grass tufts
     else if (q < 0.62) sandbags(k, X, Y, r() * 3, 3 + Math.floor(r() * 3), r);
@@ -194,6 +192,17 @@ function ground(k, city, P) {
     else if (q < 0.95 && d < 260) cart(k, X, Y, r() * 6, r);
     else if (d < 200) lantern(k, X, Y, r() < 0.5 ? 1 : -1, 0);
     else bush(k, X, Y, r);
+  };
+  for (const side of [-1, 1]) for (let i = 0; i < 190; i++) {
+    const d = r() * 480, x = (side < 0 ? box.x0 : box.x1) + side * (d - 40), y = 50 + r() * 3270;
+    if (r() > 1 - d / 480 || !free(x, y, 16) || !clear(x, y, 30)) continue; mark(x, y);
+    drop(x, y, d);
+  }
+  // inside the town: a loose scatter in the lanes, alleys and yards as well, away from the middle of the avenues (the tanks drive there)
+  for (let i = 0; i < 520; i++) {
+    const x = box.x0 + r() * (box.x1 - box.x0), y = 60 + r() * 3250;
+    if (!free(x, y, 20) || !clear(x, y, 34) || (city.avenues || []).some((a) => Math.abs(x - a.x) < a.hw - 30 && Math.abs(y - a.y) < a.hh - 30 && (a.hh > a.hw ? Math.abs(x - a.x) < 50 : Math.abs(y - a.y) < 50))) continue;
+    mark(x, y); drop(x, y, 0);
   }
   return { cx, cy };
 }
