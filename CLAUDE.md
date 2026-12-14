@@ -21,7 +21,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Abbestellen** gibt nur den halben Preis zurück (`refund` in `rt.js`).
 - Artillerie hat eine Mindestreichweite von 500 (`min` in `sim.js`). Sturmgewehr: Reichweite 500, ein Schuss alle 0,5 s. Gangster Reichweite 300, Flammsoldat 400, MG-Nest 600 HP und Reichweite 700 (befestigtes MG-Nest 900 HP, 900).
 - Javelin: Sturzflug mit `JAV.speed` 1200, beim Einschlag Druckwelle und stärkeres Wackeln als bei allen anderen Waffen (`JSHK` in `game.js`).
-- **Geld:** Start 250.000, danach stetig 1.500/s, +10 % für den, der die Mitte hält (mehr eigene Einheiten auf der Gegnerhälfte als umgekehrt).
+- **Geld:** Start 250.000, danach 1.500/s, gebucht in Schritten von 0,1 s (`RT.payTicks`), +10 % für den, der die Mitte hält (mehr eigene Einheiten auf der Gegnerhälfte als umgekehrt).
 - **Sieg:** die erste **Bodeneinheit** im Zielstreifen des Gegners (`RT.zone`) gewinnt sofort. Lufteinheiten dürfen nicht hinein: sie patrouillieren davor, bis ein Gegner in Reichweite ist. Nach 20 Minuten (`RT.timeLimit`) entscheidet: mehr Einheiten auf der Gegnerhälfte, dann mehr lebende Einheiten. Grund: Mit Dauerbestellung (einmal bezahlt) stehen sich gleich starke Seiten sonst endlos gegenüber (gemessen: 12 von 12 Bot-Spielen ohne Sieger nach 15 Minuten).
 - Alle Zahlen stehen in `public/rt.js` (`RT`), die Annahmen A8/A9 im Plan sind noch nicht ausbalanciert.
 
@@ -38,7 +38,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Sturmgewehr: 30.000, Reichweite 500, Tempo 65. Stinger (`pzf`): nur Luftziele, Reichweite 800, 200 Schaden, alle 5 s. Granatwerfer (`gl`): nur Boden, Reichweite 600, Flächenschaden, 130.000. Javelin (`jav`): nur Fahrzeuge und Stellungen, Reichweite 900, alle 10 s eine Rakete, 1250 Schaden, 300.000.
 - Reichweiten: Artillerie 1250 (alle 5,33 s), Hubschrauber 650, Flugabwehr 700, MiG-Panzer 750 (15 Schaden alle 0,2 s).
 
-- Gangster (`uzi`): 15.000, 60 HP, 4 Schaden alle 0,2 s, Reichweite 300, Tempo 105, nur Boden.
+- Gangster (`uzi`): 15.000, 60 HP, 4 Schaden alle 0,2 s, Reichweite 300, Tempo 90, nur Boden.
 
 ## Ablaufdatum (seit 14.12.2026)
 
@@ -91,7 +91,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Taktik-Menü** (`tacbar` in `fortbar.js`, `#tacbar`): der Luftschlag steht nicht mehr bei den Befestigungen. Öl verkaufen: 10.000 je 100 (`RT.oilPrice` 100).
 - **Gangster:** kein Helm, Tuch vor Mund und Nase, Sonnenbrille, Jacke; lässiger, breitbeiniger Gang; feuert die Uzi einhändig mit ausgestrecktem Arm aus der Hüfte, die Waffe gekippt. Sturmgewehr, Scharfschütze, Granatwerfer tragen die Waffe gesenkt und legen erst an, wenn sie ein Ziel haben (`u.tg`, `poseSoldier` in `model-soldier.js`).
 
-- **Kriegsnebel (seit 14.12.2026):** Die gegnerische Hälfte (samt Hof) liegt unter einem weiß-hellgelb pulsierenden „KLASSIFIZIERT“-Schleier mit schwebenden Nebelschichten (`fogMesh` in `render3d.js`, `fogUpdate` in `game.js`). Gegner, ihre Toten, Wracks und Gebäude darin sind unsichtbar und nicht anklickbar; eigene Einheiten lösen ihn weich auf: dreifache Reichweite (750 bis 3000), zum Rand hin weich auslaufend. Nur Darstellung: Die Simulation und der Bot sehen alles. Nach Spielende kein Nebel.
+- **Kriegsnebel (seit 14.12.2026):** Die gegnerische Hälfte (samt Hof) liegt unter einem weiß-hellgelb pulsierenden „KLASSIFIZIERT“-Schleier mit schwebenden Nebelschichten (`fogMesh` in `render3d.js`, `fogUpdate` in `game.js`). Gegner, ihre Toten, Wracks und Gebäude darin sind unsichtbar und nicht anklickbar; eigene Einheiten lösen ihn weich auf: 15-fache Reichweite (3750 bis 15000), zum Rand hin weich auslaufend, mit einer hellen Naht am Rand des Aufgedeckten. Gegner blenden mit demselben Feld weich ein (`fogAt`/`unitAlpha` in `game.js`, `unitFade` in `render3d.js`) und sind erst im freien Bereich ganz da. Nur Darstellung: Die Simulation und der Bot sehen alles. Nach Spielende kein Nebel.
 - **GNSS-Lizenz:** in der Satellitenstation, 5.000 $/s (`RT.gnssCost`, Aktion `gnss {on}`, `b.gnss`). Hebt den Nebel auf (Radar-Sweep und Radar-Ton); endet sie oder wird gekündigt, fährt der Satellit hörbar herunter (`radarOff`). Reicht das Geld nicht, endet sie (`gnssOff`, Meldung). Die Einnahmenanzeige zeigt dann den Saldo, rot bei Minus.
 - **Hoodlum** heißt der frühere Gangster (`uzi`) und steht ganz links in der Leiste; er schwingt beim Laufen die Arme und feuert die Uzi mit gestrecktem Arm auf Schulterhöhe. Jede Karte hat im Hover-Fenster eine Kurzbeschreibung (`DESC` in `card-tip.js`).
 - Öl-Modul über der Geldanzeige; die Geldanzeige bildet den Abschluss nach unten.

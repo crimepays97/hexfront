@@ -505,7 +505,7 @@ describe("GNSS licence (fog of war)", () => {
     expect(Math.round(b.money[1] - m1 - (b.money[0] - m0))).toBe(RT.gnssCost); // exactly the licence more than the other side
     b.money[0] = 10;
     const ev: { k: string }[] = [];
-    rtStep(b, ev); rtStep(b, ev);
+    for (let i = 0; i < RT.payTicks; i++) rtStep(b, ev); // the next booking of money
     expect(b.gnss[0]).toBe(false);
     expect(ev.some((e) => e.k === "gnssOff")).toBe(true);
     expect(rtApply(b, 0, { type: "gnss", on: false })).toBeNull();
@@ -532,5 +532,14 @@ describe("speed of the match", () => {
     Object.assign(c, { speedTick: clockTick(c, 3000), speedAt: 3000, speed: 3 });
     expect(clockTick(c, 3000)).toBe(120);
     expect(clockTick(c, 4000)).toBe(300);
+  });
+});
+
+describe("money in steps of 0.1 s", () => {
+  it("books the income every RT.payTicks ticks, not in between", () => {
+    const b = createMatch(9);
+    let last = b.money[0], changes = 0;
+    for (let i = 0; i < 60; i++) { rtStep(b); if (b.money[0] !== last) { changes++; last = b.money[0]; } }
+    expect(changes).toBe(60 / RT.payTicks); // ten bookings in one second
   });
 });

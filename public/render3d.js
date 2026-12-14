@@ -403,7 +403,7 @@ export function createRenderer(cv) {
         float edge = smoothstep(0.0, 160.0 + uL * 120.0, into);
         float vis = 1.0;
         for (int i = 0; i < ${FOG_N}; i++) { if (i >= uN) break; vec3 h = uH[i]; float d = distance(vF, h.xy);
-          vis = min(vis, smoothstep(h.z * 0.35, h.z, d)); } // a soft clearing around each own unit
+          vis = min(vis, smoothstep(h.z * 0.6, h.z, d)); } // a soft clearing around each own unit (same field as fogAt in game.js)
         float pulse = 0.84 + 0.16 * sin(uT * 8.37758); // the beat of the range glow
         vec2 dr = vec2(uT * (0.035 + uL * 0.012), uT * 0.015 * (uL - 1.5));
         float n = noise(vF / (520.0 + uL * 90.0) + dr + uL * 7.3) * 0.65 + noise(vF / (180.0 + uL * 40.0) - dr * 1.4 + uL * 3.1) * 0.35;
@@ -419,6 +419,8 @@ export function createRenderer(cv) {
           float line = (1.0 - smoothstep(3.0, 9.0, abs(into - 4.0))) * step(0.35, fract(vF.y / 110.0));
           col = mix(col, vec3(1.0, 0.8, 0.35), line * (1.0 - step(0.001, uSweep)));
           alpha = max(alpha * edge, line * 0.8 * (1.0 - step(0.001, uSweep)));
+          float rim = pow(4.0 * vis * (1.0 - vis), 3.0) * edge * (1.0 - step(0.001, uSweep)); // the edge of what own units see: a thin orange seam, pulsing like the range glow
+          col = mix(col, vec3(1.0, 0.55, 0.15), rim); alpha = max(alpha, rim * 0.9 * pulse);
           float scan = uSweep > 0.0 ? smoothstep(front - 260.0, front - 10.0, into) * smoothstep(front + 40.0, front - 10.0, into) : 0.0;
           col = mix(col, vec3(1.0, 0.85, 0.45), scan); alpha = max(alpha * vis * gone, scan * 0.85 * step(0.0, into));
         } else {
@@ -459,6 +461,13 @@ export function createRenderer(cv) {
       if (k >= 1) { fogSweep = 0; fogShow(false); } else fogU.uSweep.value = Math.max(0.001, k);
     }
     fogU.uT.value = now / 1000;
+  }
+
+  /** A unit coming out of the fog: its meshes get their own see-through copies of their materials while a < 1, the shared ones again after. */
+  function unitFade(e, a) {
+    if (a >= 0.999) { if (e.fm) { for (const [o, m0, m1] of e.fm) { o.material = m0; m1.dispose(); } e.fm = null; } return; }
+    if (!e.fm) { e.fm = []; e.group.traverse((o) => { if (o.isMesh && o.material && !Array.isArray(o.material) && o.material !== selMat) { const m1 = o.material.clone(); m1.transparent = true; m1.depthWrite = false; m1.userData.o0 = o.material.opacity ?? 1; e.fm.push([o, o.material, m1]); o.material = m1; } }); }
+    for (const [, , m1] of e.fm) m1.opacity = m1.userData.o0 * a;
   }
 
   const setRing = (m, x, y, r) => {
@@ -877,12 +886,13 @@ export function createRenderer(cv) {
           e.group.translateX((e.s1 - 0.5) * 18 * WS);
           e.group.translateZ(((e.s2 - 0.5) * 18 + Math.sin((t / 1000) * (0.6 + e.s1 * 0.5) + e.s2 * 6.28) * 5 * k) * WS);
         }
+        unitFade(e, st.fade ? st.fade.get(u) ?? 1 : 1);
         poseUnit(e, u, t);
         // a helicopter comes down when its crew has to get out
         const down = u.burn ?? u.evac;
         if (down !== undefined && U[u.t].air) e.group.position.y = -Math.min(1, down / 1.5) * 24 * Q * WS;
       }
-      for (const [u, e] of unitMap) if (!seen.has(u)) { dyn.remove(e.group); unitMap.delete(u); }
+      for (const [u, e] of unitMap) if (!seen.has(u)) { unitFade(e, 1); dyn.remove(e.group); unitMap.delete(u); }
       { let se = null; if (st.sel != null) for (const [u, e] of unitMap) if (u.id === st.sel) { se = e; break; } selLit(se, now); }
       // placement preview
       if (ghost) {

@@ -30,7 +30,9 @@ export const RT = {
   oilPrice: 100, // money for one oil sold: 10.000 for a lot of 100
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
   buildCost: { chip: 150_000, lab: 200_000, sat: 250_000 },
-  strikeCool: 30 * 60, // ticks: after an air strike the next one of that team waits 30 s
+  strikeCool: 30 * 60,
+  /** Money is booked every this many ticks (0.1 s). */
+  payTicks: 6, // ticks: after an air strike the next one of that team waits 30 s
   gnssCost: 5_000, // money per second for the GNSS satellite licence (satellite station): it lifts the fog over the enemy half
   sellLot: 100,
   // workers in the yard: paid once, each one adds to the income; every further one costs 10 % more
@@ -286,10 +288,13 @@ export function rtStep(b, ev = []) {
     for (const u of b.units) if (u.dead && u.deadAt === undefined) u.deadAt = b.tick;
     b.units = b.units.filter((u) => !u.dead || b.tick - u.deadAt < RT.corpseTicks);
   }
-  for (const team of [0, 1]) b.money[team] += rate(b, team) * DT;
-  for (const team of [0, 1]) if (b.gnss[team]) { // the licence lapses when the money runs out
-    if (b.money[team] >= RT.gnssCost * DT) b.money[team] -= RT.gnssCost * DT;
-    else { b.gnss[team] = false; ev.push({ k: "gnssOff", team }); }
+  if (b.tick % RT.payTicks === 0) { // money is booked in steps of 0.1 s: income in, the GNSS licence out
+    const dt = RT.payTicks * DT;
+    for (const team of [0, 1]) b.money[team] += rate(b, team) * dt;
+    for (const team of [0, 1]) if (b.gnss[team]) { // the licence lapses when the money runs out
+      if (b.money[team] >= RT.gnssCost * dt) b.money[team] -= RT.gnssCost * dt;
+      else { b.gnss[team] = false; ev.push({ k: "gnssOff", team }); }
+    }
   }
   if (b.tick % 15 === 0) {
     const h = middleHolder(b);
