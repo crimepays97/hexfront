@@ -99,7 +99,7 @@ if(S.ph==='over'&&prev==='lobby'&&!ENDSEEN){ENDSEEN=true;showEnded(false)}
 if(S.ph!=='over'){endedHide();hideMatchEnd();ENDWAIT=0;ENDSEEN=true}
 if(S.ph==='over'&&prev==='bat'&&SEAT!==null)ENDWAIT=performance.now()+2600;
 if(S.ph==='bat'&&prev!=='bat'&&isTut())TUT.start();
-if(S.ph==='bat'&&prev!=='bat'){resetField();PEND=[];PLACING=null;YW=null;SPAWN=null;AD=false;SENT_OVER=false;BOTP=-1;BOTMEMO={};BOTREACT=-1e9;CDW=SESS.countdown()!==null;if(!CDW)showBanner({kind:'fight',title:tr('bStart'),sub:'',ms:1400});SHK=0;JSHK=0}
+if(S.ph==='bat'&&prev!=='bat'){resetField();PEND=[];PLACING=null;YW=null;SPAWN=null;AD=false;SENT_OVER=false;BOTP=-1;BOTMEMO={};BOTREACT=-1e9;CDW=SESS.countdown()!==null;if(CDW)R.boot();if(!CDW)showBanner({kind:'fight',title:tr('bStart'),sub:'',ms:1400});SHK=0;JSHK=0}
 if(S.ph==='over'&&prev!=='over'&&prev!=='lobby'&&SEAT!==null){const won=SESS.winner===ME;showBanner({kind:won?'win':'loss',title:tr(won?'bWon':'bLost'),sub:'',ms:3000});if(won)fanfare()}
 ui()}
 const unpend=a=>{const k=PEND.findIndex(p=>p.type===a.type&&p.key===a.key&&p.d===a.d);if(k>=0)PEND.splice(k,1)};

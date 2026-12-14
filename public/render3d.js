@@ -245,14 +245,23 @@ export function createRenderer(cv) {
   const skirt = new THREE.Mesh(loft(outline(1, 10), [{ y: -0.3, s: 1 }, { y: 0.3, s: 1 }]), holoMat(0x35c9ff, 0.1)); skirt.material.side = THREE.DoubleSide;
   skirt.position.y = 0.3;
   HG.add(skirt); holoOnly.push(skirt);
+  let emSet = () => {}; // brightness of the emitter's glowing parts (0..1), set by the start animation
+  const cones = []; // parts of the light cone and skirt made of own shaders: they cannot be cut by the clip plane, so the start animation fades them by height
   { // light cone below the island: the field's outline narrows towards the lens of the emitter and fades out (static); part of HG
     const DG = (HGY - EMY - 0.04) / K, N = 6, LS = (EMR * 0.4) / (HX * K); // depth down to the lens in hologram units, outline scale at the lens
     for (let i = 0; i < N; i++) {
       const a = i / N, b = (i + 1) / N, sc = (u) => 1 - (1 - LS) * u, yy = (u) => -0.3 - (DG - 0.3) * u;
       const m = new THREE.Mesh(loft(outline(1, 10), [{ y: yy(a), s: sc(a) }, { y: yy(b), s: sc(b) }]), holoMat(0x35c9ff, 0.42 * Math.pow(1 - a, 1.4) + 0.05));
-      HG.add(m); holoOnly.push(m);
+      HG.add(m); holoOnly.push(m); cones.push({ m, a: m.material.uniforms.uAlpha.value, y: HGY + yy((a + b) / 2) * K });
     }
   }
+  cones.push({ m: skirt, a: skirt.material.uniforms.uAlpha.value, y: HGY });
+  // start animation: a bright scan ring travels up through the cone and the field (the clip plane cuts everything above it)
+  const bootPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
+  const BOOT_MS = 2800, BDG = (HGY - EMY - 0.04) / K, BLS = (EMR * 0.4) / (HX * K);
+  let bootT0 = null, bootQ = null, bootFog = false; // bootQ: fixed progress 0..1 for tests (null: runs by the clock); bootFog: hide the fog veil while the picture builds up
+  const scan = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(outline(1, 10).map(([x, z]) => new THREE.Vector3(x, 0, z)), true), 400, 0.05, 6, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 1.7, 2.0), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+  scan.visible = false; HG.add(scan); holoOnly.push(scan);
   // ----- the emitter: a small technical module under the middle of the field, part of the scene (does not turn with HG) -----
   // Local y = 0 is the plane of the lens. Dark steel plate with a bevel, a recessed top with a ring and a glowing lens, thin static rays upwards,
   // a very faint glimmer on nothing below it. All glow colours stay below the bloom threshold; nothing pulses.
@@ -288,6 +297,8 @@ export function createRenderer(cv) {
       E.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
     }
     const glim = part(new THREE.CircleGeometry(EMR * 1.7, 64), new THREE.MeshBasicMaterial({ map: softTex, color: new THREE.Color(0.1, 0.3, 0.4), transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }), -0.92); glim.rotation.x = -Math.PI / 2; // faint glimmer below
+    const emGlow = []; E.traverse((o) => { const m = o.material; if (m && (m.isMeshBasicMaterial || m.isLineBasicMaterial)) emGlow.push({ m, c: m.color.clone(), o: m.opacity }); });
+    emSet = (v) => { for (const g of emGlow) { g.m.color.copy(g.c).multiplyScalar(v); if (g.m.transparent) g.m.opacity = g.o * v; } };
   }
 
   // ----- the two bases and ruins -----
@@ -1023,6 +1034,29 @@ export function createRenderer(cv) {
   const NOOP = () => {};
   // low end GPUs: a smaller picture (without multisampling) and no shadows
   let resScale = 1;
+  function bootStep(now) {
+    if (bootT0 === null) return;
+    const q = bootQ ?? (now - bootT0) / BOOT_MS;
+    if (q >= 1 || skin() === 'desert') {
+      bootT0 = null; bootFog = false; renderer.clippingPlanes = []; emSet(1); scan.visible = false;
+      for (const c of cones) c.m.material.uniforms.uAlpha.value = c.a;
+      return;
+    }
+    const h = Math.imul(Math.floor(now / 55) + 7, 2654435761) >>> 0, drop = (h % 100) < 48 * (1 - q) * (1 - q) + (q < 0.3 ? 14 : 0); // short dropouts in 55 ms slots, fewer towards the end
+    bootFog = q < 0.72;
+    const pw = Math.min(1, q / 0.22); // emitter power
+    emSet(pw * (drop ? 0.25 : 1) * (0.85 + 0.15 * Math.sin(now * 0.05)));
+    const e = (x) => 1 - Math.pow(1 - x, 3);
+    let y = q < 0.18 ? EMY - 1 : q < 0.72 ? EMY - 0.2 + (0.7 - EMY) * e((q - 0.18) / 0.54) : 0.7 + 40 * Math.pow((q - 0.72) / 0.28, 2);
+    if (drop && q > 0.18) y -= 0.9 * (1 - q); // the picture briefly slips back down
+    bootPlane.constant = y; renderer.clippingPlanes = [bootPlane];
+    for (const c of cones) c.m.material.uniforms.uAlpha.value = c.a * Math.min(1, Math.max(0, (y - c.y) / 0.8)) * (drop ? 0.5 : 1);
+    scan.visible = y < HGY + 1.2 && y > EMY;
+    if (scan.visible) {
+      const yl = (y - 0.05 - HGY) / K, s = yl >= -0.3 ? 1 : 1 - (1 - BLS) * Math.min(1, (-0.3 - yl) / (BDG - 0.3));
+      scan.position.y = yl; scan.scale.set(s, 1, s); scan.material.opacity = drop ? 0.35 : 0.95;
+    }
+  }
   const R = {
     setQuality({ scale = 1, shadows = true }) {
       resScale = scale;
@@ -1075,12 +1109,15 @@ export function createRenderer(cv) {
       if (changed) { cam.tiltT = cam.tilt = def.pitch; window.dispatchEvent(new CustomEvent('hexfront-mode', { detail: m })); }
       place();
     },
+    /** Start animation: the emitter powers up with flicker, then a scan ring builds the hologram from the bottom up (about 2.8 s). Hologram skin only. */
+    boot(q = null) { if (skin() !== 'desert') { bootT0 = performance.now(); bootQ = q; } },
     frame(st) {
       const { S, ME, L, ghost, ring, ring2, CR, WR, CP, PT, dt, workers = [0, 0] } = st, now = performance.now(), t = now;
       shake = st.shk;
       if (S.ph !== lastPh) { if (S.ph === 'bat') { cam.zoom = 1; cam.px = cam.py = 0; } lastPh = S.ph; } // at the start of a battle the camera glides back to zoom 1 and the middle of the field; the viewing direction stays
       place();
       HOLO.uTime.value = now / 1000;
+      bootStep(now);
       for (const o of baseSpins) o.rotation.y = -now * o.userData.rate;
       animateBases(basePumps, now / 1000, st.gnss || [false, false], dt);
       if (desert && desert.env.visible) desert.update(now / 1000); // dust drifts over the field
@@ -1148,7 +1185,7 @@ export function createRenderer(cv) {
       minGlow.visible = rangeGlow.visible && !!ring.min;
       if (minGlow.visible) { minGlow.position.copy(f2w(ring.x, ring.y, 1.6)); minGlow.scale.setScalar(ring.min * WS); minGlow.material.uniforms.uT.value = now / 1000; minGlow.material.uniforms.uL.value = ring.min / 9; }
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
-      syncDecals(CR, WR); syncCorpses(CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME);
+      syncDecals(CR, WR); syncCorpses(CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); if (bootFog) fogShow(false);
       glowBeams.count = coreBeams.count = smokeBeams.count = rocketBeams.count = 0;
       syncFx(S, ME, PT, CR, WR, dt);
       syncFlames(S.ph === 'bat' ? S.fl : null);
@@ -1183,7 +1220,7 @@ export function createRenderer(cv) {
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   applySkin(); // the saved choice
-  window.__hf3d = { camera, cam, HG, K, HGY, ZG, def, tcam }; // measuring hook for tests and the camera tools
+  window.__hf3d = { R, camera, cam, HG, K, HGY, ZG, def, tcam }; // measuring hook for tests and the camera tools
   R.resize();
   return R;
 }
