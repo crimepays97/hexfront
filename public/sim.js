@@ -24,8 +24,8 @@ const ASS = 475;
 export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
   kol: { fuel: 1, c: 500000, hp: 1200, d: 400, r: 900, s: 50, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3 },
-  // Technical: a pickup with a light machine gun on its bed. Fast, unarmored in the fight; `armor` only lets the Javelin lock on to it.
-  tec: { fuel: 0.3, c: 160000, hp: 350, d: 25, r: 700, s: 110, cd: 0.3, bs: 2109, rad: 11, noAir: 1, armor: 1, crew: 2 },
+  // Technical: a pickup with a light machine gun on its bed. Fast, unarmored in the fight; `armor` only lets the Javelin lock on to it, `light`: it cannot roll over houses and drives round them.
+  tec: { fuel: 0.3, c: 160000, hp: 350, d: 25, r: 700, s: 110, cd: 0.3, bs: 2109, rad: 11, noAir: 1, armor: 1, light: 1, crew: 2 },
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
   mor: { c: 400000, hp: 750, d: 120, r: 1750, min: 750, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 250, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
@@ -371,6 +371,8 @@ function steer(b, u, vx, vy, goal) {
   return [(ox / l) * sp, (oy / l) * sp];
 }
 
+/** Heavy enough to drive through houses (tanks); everybody else goes round them. */
+const crushes = (t) => !!UNITS[t].armor && !UNITS[t].light;
 /** Town: direct fire does not go through a house (lobbed grenades, shells, missiles and aircraft fire over them). */
 function shut(b, u, a, e) {
   if (!b.city || a.sp || a.nade || a.jav || a.sting || UNITS[u.t].air || UNITS[e.t].air) return false;
@@ -663,7 +665,7 @@ export function stepBattle(b, ev) {
     if (!e) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
       if (b.rt && !d.bld && !stuck) {
-        const way = !UNITS[u.t].air && !UNITS[u.t].armor ? cityWay(b, u) : null;
+        const way = !UNITS[u.t].air && !crushes(u.t) ? cityWay(b, u) : null;
         if (way?.inside) {
           const dx = way.x - u.x, dy = way.y - u.y, l = len(dx, dy) || 1, sp = d.s * (u.t === "sol" ? cityPace(b, u) : CITY_PACE);
           u.a = roll(u, ...steer(b, u, (dx / l) * sp, (dy / l) * sp, null), dt);
@@ -681,10 +683,10 @@ export function stepBattle(b, ev) {
       if (u.cd <= 0 && (!d.sp || u.al) && !(jam && (d.sting || d.jav))) fire(b, u, e, dist, ev);
     } else if (!d.bld && !stuck && !slides) {
       // town: a line to the target that grazes a wall cannot be walked (the man would be pushed off the corner for ever): follow the paths round the houses instead
-      const town = b.city && !UNITS[u.t].air && !UNITS[u.t].armor ? cityWay(b, u) : null;
+      const town = b.city && !UNITS[u.t].air && !crushes(u.t) ? cityWay(b, u) : null;
       let ux = dx / dist, uy = dy / dist;
       if (town?.inside && cityBlocked(b.city, u.x, u.y, e.x, e.y, PUSH + 3)) { const wx = town.x - u.x, wy = town.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; }
-      const speed = u.t === "tec" && b.rt ? u.v : b.rt && dist > d.r + MARCH_GAP ? d.s * (town?.inside ? (u.t === "sol" ? cityPace(b, u) : CITY_PACE) : fast / d.s) : d.s;
+      const speed = u.t === "tec" && b.rt ? (town?.inside ? d.s : u.v) : b.rt && dist > d.r + MARCH_GAP ? d.s * (town?.inside ? (u.t === "sol" ? cityPace(b, u) : CITY_PACE) : fast / d.s) : d.s;
       const h = roll(u, ...steer(b, u, ux * speed, uy * speed, e), dt);
       if (faces) u.a = h;
     }
@@ -692,7 +694,7 @@ export function stepBattle(b, ev) {
   separate(b);
   if (b.city) for (const u of b.units) {
     if (u.dead || u.home || UNITS[u.t].air || UNITS[u.t].immobile || UNITS[u.t].bld) continue;
-    if (UNITS[u.t].armor && !u.empty) cityRoll(b, u, UNITS[u.t].rad, dt, ev);
+    if (crushes(u.t) && !u.empty) cityRoll(b, u, UNITS[u.t].rad, dt, ev);
     else cityPush(b.city, u, PUSH); // a round body of 11: smaller than the wall clearance of the path field (PAD 13), else a man at a corner is pushed back for ever
   }
   for (const u of b.units) {
