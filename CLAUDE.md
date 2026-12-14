@@ -161,3 +161,4 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 - **EMP** (Taktik, 250.000, 60 s Abklingzeit, `EMP` in `sim.js`): Radius 345, schlägt nach 3 s ein, 15 s lang 75 % langsamer, Stinger und Javelin feuern nicht. Störbild: `empFx` in `game.js`. Der Bot nutzt ihn nicht.
 - Shift+Rechtsklick auf eine Einheitenkarte nimmt 5 aus der Dauerbestellung. Kampfpanzer Tempo 40, Stinger Tempo 50.
 - **Stinger bleibt hinten** (`ESCORT_GAP` 150 in `sim.js`): er läuft nur, solange eine andere eigene Bodeneinheit mindestens so weit vor ihm ist, auch beim Anlaufen auf ein Luftziel. Ohne eine solche wartet er.
+- Durch Forschung verbesserte Werte zeigt die Karten-Info beim Hovern gelb an (`cardTip(key, lang, research)`, Klasse `ct-up`).

@@ -146,3 +146,16 @@ describe("building tip", () => {
     expect(buildTip("nope", "de", {})).toBe("");
   });
 });
+
+describe("card tip with research", () => {
+  it("shows the improved value in yellow and only that one", async () => {
+    const { cardTip } = await import("../public/card-tip.js");
+    const up = (key: string, research: object) => [...cardTip(key, "de", research).matchAll(/<b class="ct-up">([^<]*)<\/b>/g)].map((m) => m[1]);
+    expect(up("uzi", {})).toEqual([]);
+    expect(up("uzi", { diy: true })).toEqual(["0,17 s"]);
+    expect(up("ak", { combat: true })).toEqual(["800", "75"]);
+    expect(up("kol", { kevlar: true })).toEqual([]);
+    expect(up("kol", { armor: true })).toEqual(["1.800"]);
+    expect(up("flame", { napalm: true }).length).toBe(2);
+  });
+});
