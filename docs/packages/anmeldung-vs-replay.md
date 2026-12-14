@@ -29,5 +29,5 @@
 - Server: `src/auth.ts`, `src/stats.ts`, Weg `/api/me`, `/api/auth/*`, Bereit-Ablauf und Ergebniszählung in `src/game-room.ts`; Migration v3 (Durable Object `Stats`).
 - Client: Name und Anmeldung und Statistik im Menü (`start.js`), Bereit-Bildschirm und Ende-Fenster (`flow.js`, `flow.css`), Replay (`rt-session.js`, `game.js`).
 - Dazu: Karten zeigen Preise als „62,7 K“, die Anzahl sitzt oben links (`priceK` in `hotbar.js`, `.hb-count`).
-- Getestet: `npx vitest run` 203 grün, `node test/rt-room.mjs` 9 Schritte (mit Bereit), im Browser mit zwei Spielern (Bereit-Bildschirm, Sieg beider Browser zählt in der Statistik, Ende-Fenster, Replay).
+- Getestet: `npx vitest run` 200 grün, `node test/rt-room.mjs` 9 Schritte (mit Bereit), im Browser mit zwei Spielern (Bereit-Bildschirm, Sieg beider Browser zählt in der Statistik, Ende-Fenster, Replay).
 - Einrichtung Discord (DEINE HANDLUNG): Anwendung im Discord Developer Portal anlegen, Weiterleitung `https://hexfront.benedict-moebius.workers.dev/api/auth/discord/callback` (und `http://localhost:8801/api/auth/discord/callback`) eintragen, dann `wrangler secret put DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `SESSION_SECRET` (zufällige lange Zeichenfolge). Lokal: `.dev.vars` (gitignoriert) mit `DISCORD_FAKE=1` schaltet eine Test-Anmeldung frei; nie in Produktion setzen.
