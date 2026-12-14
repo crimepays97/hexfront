@@ -359,8 +359,8 @@ if(ENDWAIT&&b.over&&S.ph==='over'&&!SESS.replaying&&performance.now()>=ENDWAIT){
 if(b.over&&(S.ph==='bat'||S.ph==='over')&&!SESS.replaying&&SEAT!==null&&!SENT_OVER){SENT_OVER=true;send({type:'over',winner:b.winner,tick:b.tick,stats:matchStats(b)})}}
 const inZone=(x,y)=>{const b=B(),z=b&&fortZone(b,ME);return!!z&&x>=z[0]&&x<=z[1]&&y>=40&&y<=RT.h-40};
 const target=()=>PLACING==='strike'&&live()&&S.mx>=0?{x:S.mx,y:S.my,r:STRIKE.r}:null;
-// where an enemy air strike is about to come down: shown from the order until the last round has hit
-const dangers=b=>b&&SEAT!==null?b.strikes.filter(s=>s.team!==ME&&(b.tick-s.tick)*DT<STRIKE.to+.1).map(s=>({x:s.x,y:s.y,r:STRIKE.r})):[];
+// where an air strike is about to come down, from the order until the last round has hit: red for an enemy one, blinking white for one's own
+const dangers=b=>b&&SEAT!==null?b.strikes.filter(s=>(b.tick-s.tick)*DT<STRIKE.to+.1).map(s=>({x:s.x,y:s.y,r:STRIKE.r,own:s.team===ME})):[];
 const strikes=b=>b?b.strikes.filter(s=>b.tick-s.tick<720).map(s=>({id:s.id,t:(b.tick-s.tick)/60,bombs:s.bombs})):null;
 const ghost=()=>PLACING&&PLACING!=='strike'&&live()&&S.mx>=0&&inZone(S.mx,S.my)?{t:PLACING,x:S.mx,y:S.my,team:ME}:null;
 // life bars over the units (a flat overlay, always readable)

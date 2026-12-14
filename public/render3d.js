@@ -408,7 +408,7 @@ export function createRenderer(cv) {
   // the same light in red: closer than this (the minimum range) the selected unit cannot fire
   const minGlow = new THREE.Mesh(rangeGlow.geometry, rangeGlow.material.clone());
   minGlow.material.uniforms.uC.value.set(1.0, 0.1, 0.07); minGlow.rotation.x = -Math.PI / 2; minGlow.visible = false; minGlow.renderOrder = 4; dyn.add(minGlow);
-  // and over the ground an enemy air strike is coming down on
+  // and over the ground an air strike is coming down on: red for the enemy's, blinking white for one's own
   const dangerGlows = [0, 1].map(() => { const m = new THREE.Mesh(rangeGlow.geometry, minGlow.material.clone()); m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 4; dyn.add(m); return m; });
   // the selected unit lights up in the same 0.75 s beat: every mesh of it gets an additive orange skin as a child
   const selMat = new THREE.MeshBasicMaterial({ color: 0xffad33, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthFunc: THREE.LessEqualDepth });
@@ -1069,7 +1069,9 @@ export function createRenderer(cv) {
       dangerGlows.forEach((m, i) => {
         const d = S.ph === 'bat' ? st.danger?.[i] : null;
         m.visible = !!d;
-        if (d) { m.position.copy(f2w(d.x, d.y, 1.7)); m.scale.setScalar(d.r * WS); m.material.uniforms.uT.value = now / 1000; m.material.uniforms.uL.value = d.r / 9; }
+        if (d) { // own: white, on and off about three times a second
+          if (d.own) m.material.uniforms.uC.value.setScalar(Math.sin(now / 1000 * 19) > 0 ? 1 : 0.25); else m.material.uniforms.uC.value.set(1.0, 0.1, 0.07);
+          m.position.copy(f2w(d.x, d.y, 1.7)); m.scale.setScalar(d.r * WS); m.material.uniforms.uT.value = now / 1000; m.material.uniforms.uL.value = d.r / 9; }
       });
       minGlow.visible = rangeGlow.visible && !!ring.min;
       if (minGlow.visible) { minGlow.position.copy(f2w(ring.x, ring.y, 1.6)); minGlow.scale.setScalar(ring.min * WS); minGlow.material.uniforms.uT.value = now / 1000; minGlow.material.uniforms.uL.value = ring.min / 9; }
