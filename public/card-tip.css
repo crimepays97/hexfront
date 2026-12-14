@@ -10,6 +10,7 @@
 #cardtip .ct-name{font-size:15px;margin-bottom:5px;padding-bottom:4px;border-bottom:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(78.8% * var(--ui-sat,1)) 53.7% / .4);color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 87.5%)}
 #cardtip .ct-row{display:flex;justify-content:space-between;gap:14px;padding:1px 0}
 #cardtip .ct-row b{font-weight:normal;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 87.5%);text-align:right}
+#cardtip .ct-row b.ct-up{color:#ffd23f;font-weight:700}
 #cardtip .ct-note{margin-top:4px;color:hsl(calc(190.6 + var(--ui-dh,0)) calc(62.8% * var(--ui-sat,1)) 60%)}
 @keyframes ct-open{from{opacity:0;transform:scaleY(.2)}to{opacity:1;transform:scaleY(1)}}
 @media (prefers-reduced-motion:reduce){#cardtip{animation:none}}

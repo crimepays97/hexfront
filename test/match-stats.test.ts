@@ -5,6 +5,7 @@ import { addTotals, canon, cleanFlat, flatStats, matchStats } from "../public/ma
 function play(seed: number, ticks: number) {
   const b = createRt(seed);
   const log = [
+    { tick: 1, team: 1, a: { type: "give", res: "money", amount: 1_000_000, to: 1 } },
     { tick: 5, team: 0, a: { type: "queue", key: "uzi", d: 1, n: 3 } },
     { tick: 5, team: 1, a: { type: "queue", key: "ak", d: 1, n: 2 } },
     { tick: 20, team: 0, a: { type: "worker" } },

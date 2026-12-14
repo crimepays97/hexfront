@@ -4,7 +4,7 @@ import { createBattle, DT, EMP, H, simUnit, stepBattle, strikeBombs, UNITS, WEAP
 import { cardPrice, FORT_CARDS, UNIT_CARDS } from "./rt-cards.js";
 
 export const RT = {
-  w: 8640, // field length
+  w: 10368, // field length (20 % longer than before: the GNSS licence is worth more)
   h: H,
   zone: 240, // the enemy's end strip: the first ground unit to enter it wins
   airGap: 40, // aircraft patrol this far in front of that strip
@@ -37,12 +37,12 @@ export const RT = {
   buildTicks: 5 * 60, // emplacements and yard buildings take 5 s to go up
   /** Money is booked every this many ticks (0.1 s). */
   payTicks: 6, // ticks: after an air strike the next one of that team waits 30 s
-  gnssCost: 5_000, // money per second for the GNSS satellite licence (satellite station): it lifts the fog over the enemy half
+  gnssCost: 2_500, // money per second for the GNSS satellite licence (satellite station): it lifts the fog over the enemy half
   sellLot: 100,
   // workers in the yard: paid once, each one adds to the income; every further one costs 10 % more
   workerCost: 20_000,
   workerStep: 1.075,
-  workerPay: 500, // money per second
+  workerPay: 400, // money per second
   maxWorkers: 50,
 };
 
@@ -60,7 +60,7 @@ export const workerPrice = (n) => {
   return Math.round(p);
 };
 export const oilRate = (b, team) => RT.oilRate[b.oilLv[team]] * (b.research?.[team]?.opec ? 1.5 : 1);
-const VEHICLE = { kol: 1, mini: 1, dro: 1 };
+export const VEHICLE = { kol: 1, mini: 1, dro: 1 }; // the units active armor hardens
 /** Kevlar (infantry) and active armor (vehicles): 20 % more health, once per unit. Done here, not in the order, so the preview never touches units. */
 function harden(b) {
   for (const u of b.units) {
@@ -243,8 +243,11 @@ export function rtApply(b, team, a) {
     return null;
   }
   if (a?.type === "give") {
-    if ((a.res !== "money" && a.res !== "oil") || !Number.isInteger(a.amount) || a.amount < 1 || (a.to !== 0 && a.to !== 1)) return "bad";
-    if (a.res === "money") { b.money[a.to] += a.amount; b.st = { ...b.st, given: bumpNum(b.st.given, a.to, a.amount) }; }
+    if ((a.res !== "money" && a.res !== "oil") || !Number.isInteger(a.amount) || a.amount === 0 || (a.res === "oil" && a.amount < 0) || (a.to !== 0 && a.to !== 1)) return "bad";
+    if (a.res === "money") {
+      const n = Math.max(a.amount, -Math.max(0, b.money[a.to])); // taking money away stops at an empty account
+      b.money[a.to] += n; b.st = { ...b.st, given: bumpNum(b.st.given, a.to, n) };
+    }
     else b.oil[a.to] += a.amount;
     return null;
   }
@@ -482,7 +485,7 @@ export function rtValid(a) {
   if (a?.type === "upgrade" || a?.type === "worker") return true;
   if (a?.type === "gnss") return a.on === true || a.on === false;
   if (a?.type === "sell") return Number.isInteger(a.n) && a.n >= 1 && a.n <= 1_000_000;
-  if (a?.type === "give") return (a.res === "money" || a.res === "oil") && Number.isInteger(a.amount) && a.amount >= 1 && a.amount <= 1_000_000_000 && (a.to === 0 || a.to === 1);
+  if (a?.type === "give") return (a.res === "money" || a.res === "oil") && Number.isInteger(a.amount) && a.amount !== 0 && (a.res === "money" || a.amount > 0) && Math.abs(a.amount) <= 1_000_000_000 && (a.to === 0 || a.to === 1);
   if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   return false;
 }

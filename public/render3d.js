@@ -565,6 +565,16 @@ export function createRenderer(cv) {
 
   // corpses: a soldier sags at the knees and falls over as a whole body (same size and weapon as alive), lies 30 s, a blood pool grows
   const FLY = 0.7; // seconds in the air after a grenade
+  const HURL = 0.55, BOUNCE = 0.35; // after a tank shell: seconds of the long flight and of the one bounce behind it
+  // the loose limbs of a man flung by a tank shell: they flail in the air and come to rest sprawled (seed: his own random numbers)
+  function flail(body, a, s) {
+    const d = body.dyn; if (!d?.legs) return;
+    const air = Math.max(0, 1 - a / (HURL + BOUNCE)), wave = (i) => Math.sin(a * (17 + 7 * s[i]) + s[i + 1] * 6.283) * air;
+    d.legs.forEach((l, i) => { l.hip.rotation.z = (i ? -0.55 : 0.75) + 1.1 * wave(i); l.knee.rotation.z = -0.5 - 0.8 * Math.abs(wave(i + 2)); l.foot.rotation.z = 0.4 * wave(i + 1); });
+    if (d.ag) { d.ag.rotation.z = 0.9 + 1.6 * wave(3); d.ag.rotation.x = 0.8 * wave(4); }
+    if (d.la) { d.la.rotation.z = -1.2 + 1.6 * wave(5); d.la.rotation.x = -0.9 * wave(2); }
+    d.up.rotation.z = 0.35 * air + 0.3 * wave(1); d.up.rotation.x = 0.25 * wave(4);
+  }
   const corpses = new Map();
   const mBlood1 = flatMat(0x5f0a0c, 0.82), mBlood2 = flatMat(0x3c0508, 0.75), mDrop = flatMat(0x6e0c0e, 0.8);
   function syncCorpses(CP, ME, now) {
@@ -583,13 +593,21 @@ export function createRenderer(cv) {
         g.add(pool, pool2);
         g.position.copy(f2w(c.x, c.y, 0));
         dyn.add(g);
-        e = { g, pivot, pool, pool2 };
+        e = { g, pivot, pool, pool2, man: body };
         corpses.set(c, e);
       }
       let a = (now - c.t0) / 1000, k = Math.min(1, a / 0.7), th = (k * k * Math.PI) / 2;
       e.pivot.scale.y = 1 - 0.12 * Math.sin(Math.min(1, a / 0.7) * Math.PI); // the knees give way while falling
       const body = e.pivot.children[0];
-      if (c.fx !== undefined) { // blown away by a grenade: an arc with one somersault, turning around the middle of the body until it lands
+      if (c.tank) { // hit by a tank shell: thrown far back, two somersaults, one bounce, then he skids to rest
+        const q = Math.min(1, a / HURL), q2 = Math.max(0, Math.min(1, (a - HURL) / BOUNCE)), at = 0.8 * q + 0.2 * (1 - (1 - q2) ** 2), mid = 14 * WS * (1 - q);
+        e.g.position.copy(f2w(c.fx + (c.x - c.fx) * at, c.fy + (c.y - c.fy) * at, 0));
+        e.pivot.position.y = (110 * 4 * q * (1 - q) + 24 * 4 * q2 * (1 - q2)) * WS + mid; body.position.y = -mid;
+        e.pivot.scale.y = 1;
+        th = q * ((4 * Math.PI) / 0.97 + Math.PI / 2); // the factor below is 0.97: two whole turns, then flat like the others
+        flail(e.man, a, c.s);
+        a -= HURL + BOUNCE;
+      } else if (c.fx !== undefined) { // blown away by a grenade: an arc with one somersault, turning around the middle of the body until it lands
         const q = Math.min(1, a / FLY), mid = 14 * WS * (1 - q);
         e.g.position.copy(f2w(c.fx + (c.x - c.fx) * q, c.fy + (c.y - c.fy) * q, 0));
         e.pivot.position.y = 80 * 4 * q * (1 - q) * WS + mid; body.position.y = -mid;
@@ -1083,7 +1101,9 @@ export function createRenderer(cv) {
         if (e.lx === undefined) { e.lx = u.x; e.ly = u.y; e.vx = 0; e.vy = 0; e.mv = 0; e.dist = 0; } // how fast and how far this unit really advances: drives the gait and the wheels
         { const ddx = u.x - e.lx, ddy = u.y - e.ly; e.lx = u.x; e.ly = u.y;
           if (dt > 0 && Math.hypot(ddx, ddy) < 80) { const a = Math.min(1, dt * 5); e.vx += (ddx / dt - e.vx) * a; e.vy += (ddy / dt - e.vy) * a; } // smoothed velocity: jostling back and forth cancels out
-          e.mv = Math.hypot(e.vx, e.vy); if (e.mv < 4) e.mv = 0; e.dist += e.mv * dt;
+          e.mv = Math.hypot(e.vx, e.vy); if (e.mv < 4) e.mv = 0;
+          // wheels turn no faster than at the marching bonus of before (2.535), however much the field and the bonus grow
+          e.dist += Math.min(e.mv, statsOf(u.t, u.w).s * 2.535 * (st.speed || 1)) * dt;
           // the legs: a unit that runs faster (far from the enemy) steps only 20 % quicker than at its normal speed, at any game speed
           e.gait = (e.gait || 0) + Math.min(e.mv, statsOf(u.t, u.w).s * 1.2 * (st.speed || 1)) * dt; }
         { // turn rate and acceleration (smoothed): vehicles lean and dip with them

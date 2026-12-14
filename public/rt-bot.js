@@ -6,7 +6,7 @@
 //  - an order stands: a card bought once spawns every 20 s, so money turns into army early, and workers (+500/s for 20,000 and rising)
 //    pay for themselves within a few waves;
 //  - cheap infantry is the most cost-efficient army; assault rifle beats submachine gun, submachine gun beats sniper, sniper beats rifle;
-//  - the Javelin only hurts machines, Stinger and anti-aircraft only aircraft: buy them against what the enemy actually has;
+//  - the Javelin only hurts machines and aircraft, anti-aircraft only aircraft: buy them against what the enemy actually has;
 //  - waves that leave the barracks at random places arrive one by one: one lane, one mass.
 import { fortCheck, fortZone, oilDemand, oilNext, oilRate, RT, rtSchedule, workerPrice } from "./rt.js";
 import { UNITS } from "./sim.js";
@@ -24,11 +24,11 @@ export const BOT_TUNE = {
     counter: 0.3, // how strongly the mix follows the enemy army
     lane: false, // all waves from one lane
     forts: 0, strike: false, strikeF: 1, danger: 1800, exact: false, spread: true, // random spawn arrow like before
-    base: { ak: 6, uzi: 3, gl: 2, flame: 1, snp: 1, pzf: 1, jav: 1, kol: 1, mini: 0.5, dro: 0.5 },
+    base: { ak: 6, uzi: 3, gl: 2, flame: 1, snp: 1, jav: 1.5, kol: 1, mini: 0.5, dro: 0.5 },
   },
   medium: {
     spend: 0.95, hire: 2, hireShare: 0.6, workers: 14, payback: 180, counter: 0.7, lane: true, forts: 2, strike: false, strikeF: 1, danger: 1800, exact: false, spread: false,
-    base: { ak: 5, uzi: 4, snp: 1.5, gl: 1, flame: 1, pzf: 0.5, jav: 0.5 },
+    base: { ak: 5, uzi: 4, snp: 1.5, gl: 1, flame: 1, jav: 0.8 },
   },
   hard: {
     // von Hand eingestellt (docs/papers/data/hard-by-hand.json)
@@ -38,7 +38,7 @@ export const BOT_TUNE = {
   veryhard: {
     // Ergebnis des Trainings (docs/papers/, 6 Generationen): schlug die handgeschriebene Stufe in der Messung 10:0
     spend: 0.97, hire: 3, hireShare: 0.7, workers: 44, payback: 146, counter: 1.39, lane: true, forts: 5, strike: true, strikeF: 1.14, danger: 1833, exact: true, spread: false,
-    base: { ak: 5.45, uzi: 3.69, snp: 1.31, gl: 0.46, flame: 0.14, pzf: 0.67, jav: 1.26, kol: 1.66, mini: 0.56, dro: 0.59 },
+    base: { ak: 5.45, uzi: 3.69, snp: 1.31, gl: 0.46, flame: 0.14, jav: 1.6, kol: 1.66, mini: 0.56, dro: 0.59 },
   },
 };
 
@@ -84,7 +84,7 @@ function weights(L, I) {
   add("uzi", 9 * sh("snp")); // submachine gun beats sniper
   add("snp", 9 * sh("ak")); // sniper beats assault rifle
   if (I.enArmor >= 2) add("jav", 40 * (I.enArmor / n));
-  if (I.enAir >= 2) { add("pzf", 30 * (I.enAir / n)); add("ak", 4 * (I.enAir / n)); }
+  if (I.enAir >= 2) { add("jav", 15 * (I.enAir / n)); add("ak", 4 * (I.enAir / n)); }
   return Object.entries(w).filter(([, v]) => v > 0);
 }
 

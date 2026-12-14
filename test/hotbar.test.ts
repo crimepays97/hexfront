@@ -13,16 +13,15 @@ const el = (key: string) => ({ closest: () => ({ dataset: { card: key } }), data
 
 describe("rt-cards", () => {
   it("lists and prices (plan A8)", () => {
-    expect(UNIT_CARDS).toEqual(["uzi", "ak", "pzf", "flame", "gl", "snp", "jav", "mini", "kol", "dro"]);
+    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "gl", "snp", "jav", "mini", "kol", "dro"]);
     expect(FORT_CARDS).toEqual(["mor", "mg", "pak"]);
-    expect(cardPrice("ak")).toBe(50_000);
-    expect(cardPrice("pzf")).toBe(60_000);
-    expect(cardPrice("flame")).toBe(60_000);
+    expect(cardPrice("ak")).toBe(60_000);
+    expect(cardPrice("flame")).toBe(75_000);
     expect(cardPrice("jav")).toBe(250_000);
     expect(cardPrice("sg")).toBe(70_000);
     expect(cardPrice("kol")).toBe(530_000);
     expect(cardPrice("dro")).toBe(620_000);
-    expect(cardPrice("mini")).toBe(420_000);
+    expect(cardPrice("mini")).toBe(500_000);
     expect(cardPrice("mor")).toBe(430_000);
     expect(cardPrice("mg")).toBe(220_000);
     expect(cardPrice("pak")).toBe(270_000);
@@ -67,9 +66,9 @@ describe("hotbar", () => {
     expect(hotbarClick(ctx(), el("mor"), false)).toBeNull();
   });
   it("marks unaffordable and not-live cards as off", () => {
-    expect(hotbar(ctx({ money: 0 })).match(/hb-off/g)?.length).toBe(10);
-    expect(hotbar(ctx({ money: 100_000 })).match(/hb-off/g)?.length).toBe(4);
-    expect(hotbar(ctx({ live: false })).match(/hb-off/g)?.length).toBe(10);
+    expect(hotbar(ctx({ money: 0 })).match(/hb-off/g)?.length).toBe(9);
+    expect(hotbar(ctx({ money: 100_000 })).match(/hb-off/g)?.length).toBe(5);
+    expect(hotbar(ctx({ live: false })).match(/hb-off/g)?.length).toBe(9);
   });
 });
 
@@ -136,7 +135,7 @@ describe("building tip", () => {
     // @ts-ignore no type file
     const { buildTip } = await import("../public/card-tip.js");
     const w = buildTip("worker", "de", { workers: 3 });
-    expect(w).toContain("+500 $/s");
+    expect(w).toContain("+400 $/s");
     expect(w).toContain("3/50");
     expect(buildTip("oil", "de", { oilLv: 0 })).toContain("4 / 7 / 11 / 16");
     expect(buildTip("oil", "de", { oilLv: 4 })).toContain("voll ausgebaut");
@@ -144,5 +143,18 @@ describe("building tip", () => {
     expect(buildTip("lab", "de", {})).toContain("7 Forschungen");
     expect(buildTip("sat", "de", {})).not.toBe("");
     expect(buildTip("nope", "de", {})).toBe("");
+  });
+});
+
+describe("card tip with research", () => {
+  it("shows the improved value in yellow and only that one", async () => {
+    const { cardTip } = await import("../public/card-tip.js");
+    const up = (key: string, research: object) => [...cardTip(key, "de", research).matchAll(/<b class="ct-up">([^<]*)<\/b>/g)].map((m) => m[1]);
+    expect(up("uzi", {})).toEqual([]);
+    expect(up("uzi", { diy: true })).toEqual(["0,17 s"]);
+    expect(up("ak", { combat: true })).toEqual(["800", "75"]);
+    expect(up("kol", { kevlar: true })).toEqual([]);
+    expect(up("kol", { armor: true })).toEqual(["1.800"]);
+    expect(up("flame", { napalm: true }).length).toBe(2);
   });
 });

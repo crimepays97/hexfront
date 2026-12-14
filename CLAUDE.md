@@ -44,7 +44,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 ## Ablaufdatum (seit 14.12.2026)
 
 - Jede an der Kaserne erschienene Einheit verschwindet nach 5 Ticks = 100 s (`RT.lifeCycles`), als Hologramm in den Himmel. Befestigungen bleiben. Damit leben höchstens 5 Wellen je Dauerbestellung.
-- Einheiten bewegen sich mit 2,535-fachem Tempo (`MARCH`; bei Zielwechsel drehen sie in einem Bogen ein statt abzuknicken, `turn` in `sim.js`; die Beine laufen dabei nur 20 % schneller als im Normaltempo, `gait` in `render3d.js`), bis ein Gegner näher als eigene Reichweite + 500 (`MARCH_GAP`) ist.
+- Einheiten bewegen sich mit 2,7885-fachem Tempo (`MARCH`; bei Zielwechsel drehen sie in einem Bogen ein statt abzuknicken, `turn` in `sim.js`; die Beine laufen dabei nur 20 % schneller als im Normaltempo, `gait` in `render3d.js`), bis ein Gegner näher als eigene Reichweite + 300 (`MARCH_GAP`) ist.
 - Klick auf eine Einheit zeigt Reichweite, Schaden, Abschüsse (`b.stat`) und die Restlebenszeit (`unit-stats.js`).
 
 ## Raster (seit 14.12.2026)
@@ -158,6 +158,11 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 - **Zerstörte Maschinen** explodieren (`blowUp` in `game.js`). Kampfpanzer und MiG-Panzer bleiben 30 s als ausgebrannte, zusammengefallene Karosserie liegen (`buildWreck`/`HAS_WRECK` in `models3d.js`); ein neues Bodenfahrzeug dort eintragen.
 - **MiG-Panzer-Minigun:** 20 Schuss/s mit je 3,75 Schaden (genau alle 3 Takte), dazu rein gezeichnete zusätzliche Leuchtspuren (`b.mini` in `render3d.js`).
 - **Forschungszentrum:** 7 Forschungen (`RT.research` in `rt.js`, Fenster in `yard.js`), sofort wirksam, auch auf Einheiten im Feld (`statsFor` in `sim.js`, HP in `harden`). Icons sind Platzhalter. Der Bot forscht nicht.
-- **EMP** (Taktik, 250.000, 60 s Abklingzeit, `EMP` in `sim.js`): Radius 345, schlägt nach 3 s ein, 15 s lang 75 % langsamer, Stinger und Javelin feuern nicht. Störbild: `empFx` in `game.js`. Der Bot nutzt ihn nicht.
-- Shift+Rechtsklick auf eine Einheitenkarte nimmt 5 aus der Dauerbestellung. Kampfpanzer Tempo 40, Stinger Tempo 50.
-- **Stinger bleibt hinten** (`ESCORT_GAP` 150 in `sim.js`): er läuft nur, solange eine andere eigene Bodeneinheit mindestens so weit vor ihm ist, auch beim Anlaufen auf ein Luftziel. Ohne eine solche wartet er.
+- **EMP** (Taktik, 250.000, 60 s Abklingzeit, `EMP` in `sim.js`): Radius 345, schlägt nach 3 s ein, 15 s lang 75 % langsamer, Javelins feuern nicht. Störbild: `empFx` in `game.js`. Der Bot nutzt ihn nicht.
+- Shift+Rechtsklick auf eine Einheitenkarte nimmt 5 aus der Dauerbestellung. Kampfpanzer Tempo 50.
+- Durch Forschung verbesserte Werte zeigt die Karten-Info beim Hovern gelb an (`cardTip(key, lang, research)`, Klasse `ct-up`).
+- **Nebel gilt in den Regeln** (`hideInFog`/`FOG_SIGHT` 2,4 in `sim.js`): ohne GNSS (2.500 $/s) existiert ein Gegner tief im Nebel für die eigenen Einheiten nicht. Der Bot kauft kein GNSS.
+- Stand Werte: Arbeiter 400 $/s, Kampfpanzer 400 Schaden, 3,5 s, Reichweite 900, Geschosstempo 2000; Hubschrauber 500 HP; Sturmgewehr 60k, Flammsoldat 75k, Sniper 130k, MiG-Panzer 500k.
+- Tötet der Kampfpanzer einen Soldaten (Treffer oder Splash), fliegt er 190-260 weit zurück: zwei Saltos, rudernde Glieder, ein Aufprall (`blown.tank` in `sim.js`, `flail` in `render3d.js`).
+- Feldlänge `RT.w` 10368 (vorher 8640), damit sich das GNSS-Abo mehr lohnt.
+- **Kein Stinger mehr** im Echtzeitspiel (`pzf` bleibt nur im alten Rundenmodus). Die Javelin trifft auch Hubschrauber (`antiAir`). Ältere Stinger-Angaben oben gelten nicht mehr.

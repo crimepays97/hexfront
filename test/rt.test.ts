@@ -67,8 +67,7 @@ describe("real-time match: orders, tick, money (E1)", () => {
     expect(b.queue[0].ak ?? 0).toBe(0);
   });
   it("prices as today: soldier 10.000 + weapon, vehicle + crew at 10.000 each", () => {
-    expect(cardPrice("ak")).toBe(50_000);
-    expect(cardPrice("pzf")).toBe(60_000);
+    expect(cardPrice("ak")).toBe(60_000);
     expect(cardPrice("sg")).toBe(70_000);
     expect(cardPrice("kol")).toBe(530_000);
   });
@@ -244,7 +243,7 @@ describe("aircraft and the victory line", () => {
       run(b, 20 + 75);
       const h = mine(b, team)[0];
       expect(b.over).toBe(false);
-      expect(h.x).toBeCloseTo(team === 0 ? RT.w - RT.zone - RT.airGap : RT.zone + RT.airGap);
+      expect(h.x).toBeCloseTo(team === 0 ? RT.w - RT.zone - RT.airGap : RT.zone + RT.airGap, 0); // they jostle each other a little at the line
       let way = 0; // summed in short steps: it may turn around at the side of the field
       for (let i = 0; i < 4; i++) {
         const y = h.y;
@@ -328,7 +327,7 @@ describe("preview of clicked orders", () => {
     expect(b.works[0]).toEqual({});
     expect([b.workers[0], b.oilLv[0], b.queue[0].ak, b.units.length, b.money[0], b.nid]).toEqual([0, 0, undefined, 1, b.money[0], 3]); // 3: the two starting nests took ids 1 and 2
     b.queue[0].ak = 80;
-    expect(rtApply(rtPreview(b, 0), 0, { type: "queue", key: "pzf", d: 1 })).toBeNull(); // no unit limit
+    expect(rtApply(rtPreview(b, 0), 0, { type: "queue", key: "jav", d: 1 })).toBeNull(); // no unit limit
   });
 });
 
@@ -436,7 +435,8 @@ describe("lifetime", () => {
   it("a spawned unit leaves after five ticks without a corpse; emplacements stay; at most five waves are alive", () => {
     const b = createMatch(7);
     b.money[0] = 10_000_000;
-    b.queue[0] = { kol: 1 }; // too slow to reach the enemy end in 100 s
+    b.queue[0] = { kol: 1 };
+    b.oil = [0, 0]; // without oil the tanks stand, so none of them reaches the enemy end
     b.units = b.units.filter((u: any) => u.team === 0); // nobody to fight
     const rifles = () => b.units.filter((u: any) => u.t === "kol" && !u.dead);
     rtAdvance(b, b.tick + RT.ticks * 5 + 10);
@@ -459,7 +459,7 @@ describe("lifetime", () => {
 });
 
 describe("march speed", () => {
-  it("stays boosted until an enemy is within the unit's own range plus 500", () => {
+  it("stays boosted until an enemy is within the unit's own range plus 300", () => {
     const speed = (gap: number) => {
       const c = createBattle([[{ id: 1, t: "sol", w: "ak", team: 0, x: 500, y: 800 }], [{ id: 2, t: "mg", team: 1, x: 500 + gap, y: 800 }]], [{}, {}], 3) as any;
       c.rt = true; c.w = 8640; c.airLine = 280; c.over = false;
@@ -469,7 +469,7 @@ describe("march speed", () => {
       return (c.units[0].x - 500) * 2;
     };
     expect(speed(1400)).toBeCloseTo(65 * MARCH, 0); // in sight, but further than 700 + 500
-    expect(speed(1080)).toBeCloseTo(65, 0);
+    expect(speed(980)).toBeCloseTo(65, 0);
   });
 });
 
@@ -584,7 +584,7 @@ describe("infantry always hits", () => {
 
 describe("guns always hit", () => {
   it("MG nest, MiG tank, tank and anti-tank gun hit a moving target with every shot", () => {
-    for (const [t, tgt, dist, dm] of [["mg", "sol", 650, 13], ["mini", "sol", 700, 3.75], ["kol", "kol", 550, 300], ["pak", "kol", 600, 200]] as const) {
+    for (const [t, tgt, dist, dm] of [["mg", "sol", 650, 13], ["mini", "sol", 700, 3.75], ["kol", "kol", 550, 400], ["pak", "kol", 600, 200]] as const) {
       const b = createMatch(4); b.units = [];
       const base = { cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, hp: 1e7, mh: 1e7 };
       b.units.push({ ...base, id: 1, t, team: 0, x: 4000, y: 1600, a: 0, ta: 0 });
@@ -701,7 +701,7 @@ describe("research center", () => {
     b.oilLv[0] = 1;
     const before = [rate(b, 0), oilRate(b, 0)];
     for (const key of ["diy", "napalm", "stim", "combat", "opec"]) expect(rtApply(b, 0, { type: "research", key })).toBeNull();
-    expect(rate(b, 0) - before[0]).toBe(250);
+    expect(rate(b, 0) - before[0]).toBe(200);
     expect(oilRate(b, 0)).toBe(before[1] * 1.5);
     const s = (w: string, team = 0) => statsFor(b, { t: "sol", w, team });
     expect([s("ak").r, s("ak").s, s("flame").d]).toEqual([800, 75, 6.25]);
@@ -725,7 +725,7 @@ describe("EMP", () => {
     const x = tank.x;
     run(b, 1);
     expect(tank.x - x).toBeGreaterThan(0);
-    expect(tank.x - x).toBeCloseTo(40 * 0.25 * MARCH, 0); // a quarter of its speed, on top of the marching bonus
+    expect(tank.x - x).toBeCloseTo(50 * 0.25 * MARCH, 0); // a quarter of its speed, on top of the marching bonus
     run(b, 15);
     expect(jammed(b, tank)).toBe(false);
   });
@@ -753,18 +753,46 @@ describe("queue", () => {
   });
 });
 
-describe("Stinger stays behind", () => {
-  const walk = (others: any[]) => {
-    const b: any = createRt(26);
-    const n: any = createBattle([[{ id: 9001, t: "sol", w: "pzf", team: 0, x: 1000, y: 1600 }, ...others], []] as any, [{}, {}], 1);
-    for (const u of n.units) b.units.push(u);
-    run(b, 20);
-    return n.units as any[];
+describe("money cheats", () => {
+  it("takes money away again, but not below zero", () => {
+    const b: any = createRt(27);
+    b.money[0] = 1_500_000;
+    const take = { type: "give", res: "money", amount: -1_000_000, to: 0 };
+    expect(rtApply(b, 0, take)).toBeNull();
+    expect(b.money[0]).toBe(500_000);
+    expect(rtApply(b, 0, take)).toBeNull();
+    expect(b.money[0]).toBe(0);
+    expect(rtApply(b, 0, { type: "give", res: "oil", amount: -5, to: 0 })).toBe("bad");
+  });
+});
+
+describe("fog of war in the rules", () => {
+  const meet = (gnss: boolean, scout: boolean) => {
+    const b: any = createRt(28);
+    const at = (id: number, team: number, t: string, x: number, w?: string) => ({ id, team, t, w, x, y: 1600 });
+    const n: any = createBattle([[at(1, 0, "sol", 3600, "snp"), ...(scout ? [at(3, 0, "sol", 4300, "snp")] : [])], [at(2, 1, "sol", 6000, "ak")]] as any, [{}, {}], 1);
+    for (const u of n.units) { u.cd = 1e9; b.units.push(u); }
+    b.gnss = [gnss, false];
+    rtStep(b, []);
+    return n.units.find((u: any) => u.id === 2).hid;
   };
-  it("waits without an escort and follows behind one", () => {
-    expect(walk([])[0].x).toBeCloseTo(1000, 0);
-    const [stinger, man] = walk([{ id: 9002, t: "sol", w: "ak", team: 0, x: 1400, y: 1600 }]);
-    expect(stinger.x).toBeGreaterThan(2000);
-    expect(man.x - stinger.x).toBeGreaterThan(140);
+  it("hides an enemy deep in the fog until a unit comes near or the licence runs", () => {
+    expect(meet(false, false)).toBe(true);
+    expect(meet(false, true)).toBe(false);
+    expect(meet(true, false)).toBe(false);
+  });
+});
+
+describe("Javelin against aircraft", () => {
+  it("shoots a helicopter down, and the Stinger is gone from the shop", () => {
+    const b: any = createRt(30);
+    const n: any = createBattle([[{ id: 1, t: "sol", w: "jav", team: 0, x: 4000, y: 1600 }], [{ id: 2, t: "dro", team: 1, x: 4700, y: 1600 }]] as any, [{}, {}], 1);
+    n.units[1].cd = 1e9;
+    for (const u of n.units) b.units.push(u);
+    b.gnss = [true, false];
+    b.dry = [false, true];
+    run(b, 5);
+    expect(n.units[1].dead).toBe(true);
+    expect(rtApply(b, 0, { type: "queue", key: "pzf", d: 1 })).toBe("bad");
   });
 });

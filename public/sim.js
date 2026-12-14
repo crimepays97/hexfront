@@ -5,8 +5,8 @@
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
 export const H = 3376; // front line (twice as wide as before)
 export const DT = 1 / 60;
-export const MARCH = 2.535; // real-time match: far from any enemy a unit moves this much faster ...
-export const MARCH_GAP = 500; // ... until an enemy is within its own range plus this
+export const MARCH = 2.7885; // real-time match: far from any enemy a unit moves this much faster ...
+export const MARCH_GAP = 300; // ... until an enemy is within its own range plus this
 export const SIGHT = 4; // real-time match: a unit sees enemies up to this many times its range
 export const MAX_SECONDS = 90; // longer ways need longer battles
 export const Q = 1.15;
@@ -21,13 +21,13 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
-  kol: { fuel: 1, c: 500000, hp: 1500, d: 300, r: 600, s: 40, cd: 2.4, rad: 14, noAir: 1, armor: 1, crew: 3 },
+  kol: { fuel: 1, c: 500000, hp: 1500, d: 400, r: 900, s: 50, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3 },
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
   mor: { c: 400000, hp: 750, d: 120, r: 1750, min: 750, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 250, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
-  dro: { fuel: 1.5, c: 600000, hp: 350, d: 20, r: 650, s: 110, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
+  dro: { fuel: 1.5, c: 600000, hp: 500, d: 20, r: 650, s: 110, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
-  mini: { fuel: 0.6, c: 400000, hp: 900, d: 3.75, r: 800, s: 85, cd: 0.05, bs: 3164, spread: 0.07, rad: 12, armor: 1, crew: 2 },
+  mini: { fuel: 0.6, c: 480000, hp: 900, d: 3.75, r: 800, s: 85, cd: 0.05, bs: 3164, spread: 0.07, rad: 12, armor: 1, crew: 2 },
   mg: { c: 200000, hp: 600, d: 13, r: 900, s: 0, immobile: 1, cd: 0.2, bs: 2109, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
   // Fortified MG nest: only the one every side starts with (it cannot be bought); 50 % more HP and 100 more range than the small nest.
   mgx: { c: 200000, hp: 900, d: 13, r: 1350, s: 0, immobile: 1, fixed: 1, cd: 0.2, bs: 2109, spread: 0.035, rad: 16, noAir: 1, bld: 1, crew: 2 },
@@ -47,8 +47,8 @@ export const WEAPONS = {
   uzi: { c: 5000, make: 1500, d: 4, r: 500, cd: 0.2, bs: 2109, spread: 0.13, s: 75, hp: 60, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
   gl: { c: 120000, make: 36000, d: 45, r: 800, cd: 3.0, nade: 1, core: 60, blast: 150, edge: 0.6, noAir: 1 },
-  // Javelin: fire-and-forget missile every 20 s, against vehicles and emplacements only; a hit destroys the target.
-  jav: { c: 290000, make: 57000, d: 1250, r: 1000, cd: 10, s: 50, hp: 80, jav: 1, noAir: 1, armorOnly: 1 },
+  // Javelin: fire-and-forget missile against vehicles, emplacements and helicopters; a hit destroys the target.
+  jav: { c: 290000, make: 57000, d: 1250, r: 1000, cd: 10, s: 50, hp: 80, jav: 1, armorOnly: 1, antiAir: 1 }, // antiAir: helicopters count although they are not armored
   // Shotgun: its carrier runs faster and has less HP; up close one hit kills any soldier.
   sg: { c: 60000, make: 18000, d: 25, r: 77, cd: 1.2, spread: 0, s: 88, hp: 65 },
   // Sniper rifle: very long range, slow, one shot drops a soldier. Good against unarmored and lightly armored targets
@@ -366,18 +366,18 @@ function target(b, u) {
   const r2 = a.r * a.r;
   const dist2 = (e) => (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y);
   const t = u.tg;
-  const locked = t && !t.dead && !t.home && !t.empty && t.hp > 0 ? t : null;
+  const locked = t && !t.dead && !t.home && !t.empty && !t.hid && t.hp > 0 ? t : null;
   // real-time match: artillery cannot fire at anything closer than its minimum range
   const near = (e) => b.rt && a.min && dist2(e) < a.min * a.min;
   if (locked && dist2(locked) <= r2 && !near(locked)) return locked;
   let best = null;
   let bd = 1e18;
   const look = (e) => {
-    if (e.team === u.team || e.dead || e.home) return;
+    if (e.team === u.team || e.dead || e.home || e.hid) return;
     const air = UNITS[e.t].air;
     if (a.aa && !air) return;
     if (a.noAir && air) return;
-    if (a.armorOnly && !UNITS[e.t].armor && !UNITS[e.t].bld) return;
+    if (a.armorOnly && !UNITS[e.t].armor && !UNITS[e.t].bld && !(a.antiAir && air)) return;
     if (near(e)) return;
     // an empty machine counts as twice as far
     const d = dist2(e) * (e.empty ? 4 : 1);
@@ -457,7 +457,7 @@ function fire(b, u, e, dist, ev) {
   } else if (u.t === "sol" || u.t === "kol" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "pak") {
     const tk = u.t === "kol";
     const rk = !!d.rocketShot;
-    const BS = tk ? 1000 : rk ? 700 : d.bs ?? 1406; // bs: a weapon with its own muzzle velocity
+    const BS = tk ? 2000 : rk ? 700 : d.bs ?? 1406; // bs: a weapon with its own muzzle velocity
     // every gun fires straight at the unit itself: the bullet follows it (tg) and always hits, no spread, no lead
     const ft = dist / BS;
     const an = datan2(e.y - u.y, e.x - u.x);
@@ -532,16 +532,20 @@ function walkHome(u, speed, dt, ev) {
   }
 }
 
-/** Real-time match: a Stinger cannot fight anything on the ground, so it keeps this far behind the team's foremost ground unit. */
-export const ESCORT_GAP = 150;
-/** Per team the x of the foremost walking ground unit that is not a Stinger itself (null: none). */
-function leads(b) {
-  const x = [null, null];
-  for (const u of b.units) {
-    if (u.dead || u.home || u.empty || u.flee || UNITS[u.t].air || UNITS[u.t].immobile || u.w === "pzf") continue;
-    if (x[u.team] === null || (u.team === 0 ? u.x > x[u.team] : u.x < x[u.team])) x[u.team] = u.x;
+/** Fog of war: without the GNSS licence a unit clears the fog on the enemy half only this many times its range around itself. */
+export const FOG_SIGHT = 2.4;
+export const revealRadius = (u) => FOG_SIGHT * Math.min(1000, Math.max(250, (u.w && WEAPONS[u.w] ? WEAPONS[u.w].r : UNITS[u.t].r) || 0));
+/** Sets e.hid on every unit the other side cannot know of: it stands on its own half, deeper than the thin edge of the fog, and no
+ *  unit of the other side is near enough (the fortified nest of the start reveals nothing). Screen and rules use the same radii. */
+function hideInFog(b) {
+  const eyes = [0, 1].map((t) => (b.gnss?.[t] ? null : b.units.filter((u) => u.team === t && !u.dead && !u.home && u.t !== "mgx")));
+  for (const e of b.units) {
+    const list = eyes[1 - e.team], into = (e.x - b.w / 2) * (e.team === 1 ? 1 : -1);
+    e.hid = !!list && into > 80 && !list.some((u) => {
+      const r = 0.8 * revealRadius(u); // beyond that the fog is more than half as thick
+      return (u.x - e.x) * (u.x - e.x) + (u.y - e.y) * (u.y - e.y) <= r * r;
+    });
   }
-  return x;
 }
 
 /** Advances the battle by one tick and appends what happened (for effects) to ev. */
@@ -555,7 +559,7 @@ export function stepBattle(b, ev) {
   foes = null;
   if (GRID.on && b.rt) buildFoes(b);
   blocks = b.rt ? b.units.filter((f) => !f.dead && !f.home && (UNITS[f.t].bld || UNITS[f.t].immobile || f.empty)) : [];
-  const lead = b.rt ? leads(b) : null;
+  if (b.rt) hideInFog(b);
   for (const u of b.units) {
     if (u.dead || u.home) continue;
     let d = statsFor(b, u);
@@ -585,8 +589,6 @@ export function stepBattle(b, ev) {
     // real-time match: with less than 1 oil in the storage motorized units stand (they still fight)
     const stuck = !!(d.fuel && b.dry?.[u.team]);
     const e = target(b, u);
-    // a Stinger waits until the others are ahead of it, marching as well as closing in on an aircraft
-    const hold = !!lead && u.w === "pzf" && (lead[u.team] === null || (u.team === 0 ? u.x >= lead[0] - ESCORT_GAP : u.x <= lead[1] + ESCORT_GAP));
     // real-time match: aircraft cannot take the base; at the line in front of it they patrol until an enemy is in range
     if (b.rt && d.air) {
       if (u.team === 0 ? u.x >= b.w - b.airLine : u.x <= b.airLine) u.pat = true;
@@ -597,7 +599,7 @@ export function stepBattle(b, ev) {
     }
     if (!e) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
-      if (b.rt && !d.bld && !stuck && !hold) {
+      if (b.rt && !d.bld && !stuck) {
         u.a = roll(u, ...steer(b, u, (u.team === 0 ? 1 : -1) * d.s * MARCH, 0, null), dt);
       }
       continue;
@@ -610,7 +612,7 @@ export function stepBattle(b, ev) {
     else if (dist <= d.r || d.bld || stuck) u.a = turn(u, datan2(dy, dx), dt); // standing: swings round to the target
     if (dist <= d.r) {
       if (u.cd <= 0 && (!d.sp || u.al) && !(jam && (d.sting || d.jav))) fire(b, u, e, dist, ev);
-    } else if (!d.bld && !stuck && !hold) {
+    } else if (!d.bld && !stuck) {
       const speed = b.rt && dist > d.r + MARCH_GAP ? d.s * MARCH : d.s;
       const h = roll(u, ...steer(b, u, (dx / dist) * speed, (dy / dist) * speed, e), dt);
       if (faces) u.a = h;
@@ -792,19 +794,19 @@ function moveMissiles(b, dt, ev) {
       // the target is gone: take the nearest other vehicle, or burst where it is
       let bd = 1e18;
       for (const u of b.units) {
-        if (u.team === m.team || u.dead || UNITS[u.t].air || (!UNITS[u.t].armor && !UNITS[u.t].bld)) continue;
+        if (u.team === m.team || u.dead || u.hid || (!UNITS[u.t].air && !UNITS[u.t].armor && !UNITS[u.t].bld)) continue;
         const dd = (u.x - m.x) * (u.x - m.x) + (u.y - m.y) * (u.y - m.y);
         if (dd < bd) { bd = dd; o = u; }
       }
       if (o) m.tg = o.id;
     }
-    const tx = o ? o.x : m.x, ty = o ? o.y : m.y, tz = 8;
+    const flies = !!o && !!UNITS[o.t].air, tx = o ? o.x : m.x, ty = o ? o.y : m.y, tz = flies ? STINGER.air : 8;
     const dx = tx - m.x, dy = ty - m.y, dz = tz - m.z;
     const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
     const step = JAV.speed * dt;
     if (dist <= step) {
       m.done = 1;
-      ev.push({ k: "javhit", x: tx, y: ty });
+      ev.push({ k: flies ? "airhit" : "javhit", x: tx, y: ty });
       if (o) damage(b, o, m.dm, m.src);
       continue;
     }
@@ -815,12 +817,18 @@ function moveMissiles(b, dt, ev) {
   b.missiles = b.missiles.filter((m) => !m.done);
 }
 
+/** Only for the picture: a soldier a tank shell kills is flung back (game.js). */
+function thrown(o, x, y) {
+  if (o.t === "sol" && o.hp <= 0) o.blown = { x, y, tank: 1 };
+}
+
 /** Blast of a tank shell around the point where it burst; `hit` already took the full shell. */
 function splash(b, s, x, y, hit) {
   for (const o of b.units) {
     if (o === hit || o.team === s.team || o.dead || o.home || UNITS[o.t].air || len(o.x - x, o.y - y) > TANK_SPLASH.r) continue;
     damage(b, o, s.dm * TANK_SPLASH.share, s.src);
     o.lh = { x, y };
+    thrown(o, x, y);
   }
 }
 
@@ -844,8 +852,8 @@ function moveBullets(b, dt, ev) {
           s.px = s.x; s.py = s.y; s.x = o.x; s.y = o.y; s.l = -1;
           damage(b, o, s.dm, s.src);
           o.lh = { x: o.x - s.vx, y: o.y - s.vy };
-          if (s.big) splash(b, s, o.x, o.y, o); // a tank shell still bursts around the target
-          ev.push({ k: "hit", x: o.x, y: o.y, z: s.zt ?? 10, big: s.big || s.rk, team: s.team });
+          if (s.big) { thrown(o, o.x, o.y); splash(b, s, o.x, o.y, o); } // a tank shell still bursts around the target
+          ev.push({ k: "hit", x: o.x, y: o.y, z: s.zt ?? 10, big: s.big || s.rk, tank: s.big, team: s.team });
           continue;
         }
         s.vx = (dx / dd) * sp; s.vy = (dy / dd) * sp;
@@ -892,7 +900,7 @@ function moveBullets(b, dt, ev) {
       if ((o.x - hx) * (o.x - hx) + (o.y - hy) * (o.y - hy) > rr * rr) continue;
       damage(b, o, s.dm, s.src);
       o.lh = { x: o.x - s.vx, y: o.y - s.vy };
-      if (s.big) splash(b, s, hx, hy, o);
+      if (s.big) { thrown(o, hx, hy); splash(b, s, hx, hy, o); }
       s.l = -1;
       ev.push({ k: "hit", x: hx, y: hy, big: s.big || s.rk, team: s.team });
       break;
