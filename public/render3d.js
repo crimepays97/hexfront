@@ -879,9 +879,9 @@ export function createRenderer(cv) {
         if (done < 0.75) beam(glowBeams, f.from, at(0.025), 7 * WS, rgb('255,210,120')); // muzzle flash
       } else if (f.x2 !== undefined) {
         const col = f.c !== ME ? rgb('255,120,80') : rgb('120,180,255');
-        beam(glowBeams, f2w(f.x, f.y, 10), f2w(f.x2, f.y2, 10), 4 * WS * 1.6, col);
+        beam(glowBeams, f2w(f.x, f.y, f.z ?? 10), f2w(f.x2, f.y2, f.z ?? 10), 4 * WS * 1.6, col);
         let e = fxMeshes.get(f);
-        if (!e) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: rgb('255,220,140'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); sp.position.copy(f2w(f.x, f.y, 10)); dyn.add(sp); e = { g: sp }; fxMeshes.set(f, e); }
+        if (!e) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: rgb('255,220,140'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); sp.position.copy(f2w(f.x, f.y, f.z ?? 10)); dyn.add(sp); e = { g: sp }; fxMeshes.set(f, e); }
         e.g.scale.setScalar((1 + (5 * f.l) / 0.1) * 2.2 * WS * 1.6);
       }
     }

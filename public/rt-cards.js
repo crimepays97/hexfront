@@ -17,7 +17,7 @@ export function cardPrice(key) {
   return u.c + (u.crew ?? 0) * UNITS.sol.c;
 }
 
-const OWN = { de: { ak: 'Sturmgewehr', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Granat\u00adwerfer', jav: 'Javelin', sg: 'Schrot', dro: 'Hub\u00adschrauber', flak: 'Flug\u00adabwehr', pak: 'Panzer\u00adabwehr', strike: 'Luft\u00adschlag', flame: 'Flamm\u00adsoldat', snp: 'Scharf\u00adschütze', mgx: 'Befestigtes MG-Nest' }, en: { mgx: 'Fortified MG nest', ak: 'Rifleman', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grenade launcher', jav: 'Javelin', sg: 'Shotgun', strike: 'Air strike', flame: 'Flame trooper', snp: 'Sniper' } };
+const OWN = { de: { ak: 'Sturmgewehr', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Granat\u00adwerfer', jav: 'Javelin', sg: 'Schrot', dro: 'Hub\u00adschrauber', flak: 'Mobile AA', pak: 'Panzer\u00adabwehr', strike: 'Luft\u00adschlag', flame: 'Flamm\u00adsoldat', snp: 'Scharf\u00adschütze', mgx: 'Befestigtes MG-Nest' }, en: { mgx: 'Fortified MG nest', ak: 'Rifleman', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grenade launcher', jav: 'Javelin', sg: 'Shotgun', strike: 'Air strike', flame: 'Flame trooper', snp: 'Sniper' } };
 
 /** Display name (de/en only). */
 export function cardName(key, lang) {

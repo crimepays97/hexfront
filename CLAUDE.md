@@ -14,13 +14,13 @@ Zwei Leute entwickeln hier gemeinsam: Bene (Repo-Besitzer) und Ben (Mitarbeiter)
 
 Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfphase; das Spiel läuft für beide Spieler in Echtzeit.
 
-- **Ticker:** alle 20 s ein Tick. Die Karten der unteren Leiste (`hotbar.js`: Hoodlum, Sturmgewehr, Stinger, Granatwerfer, Javelin, Flammsoldat, Scharfschütze, Kampfpanzer, Hubschrauber, Flugabwehr, MiG-Panzer) bestellt man per Klick als **Dauerbestellung** (+1, Preis einmal sofort abgebucht, Rechtsklick −1 mit Rückerstattung). Bei jedem Tick erscheinen die bestellten Einheiten erneut an der Kaserne (am eigenen Ende, an der Stelle des Spawn-Pfeils), der Zähler bleibt stehen, das Spawnen kostet nichts. Der Tick steht als stufenlos durchlaufende Leiste mit Sekunden unter der Punkteanzeige (`#scTick`, `console.js`), nicht in der Kartenleiste (die darf sich nicht sekündlich neu zeichnen, sonst gehen Klicks verloren). Preis einer Karte = Einheit (+ Besatzung zu je 10.000), siehe `rt-cards.js`.
+- **Ticker:** alle 20 s ein Tick. Die Karten der unteren Leiste (`hotbar.js`: Hoodlum, Sturmgewehr, Stinger, Granatwerfer, Javelin, Flammsoldat, Scharfschütze, Kampfpanzer, Hubschrauber, Mobile AA, MiG-Panzer) bestellt man per Klick als **Dauerbestellung** (+1, Preis einmal sofort abgebucht, Rechtsklick −1 mit Rückerstattung). Bei jedem Tick erscheinen die bestellten Einheiten erneut an der Kaserne (am eigenen Ende, an der Stelle des Spawn-Pfeils), der Zähler bleibt stehen, das Spawnen kostet nichts. Der Tick steht als stufenlos durchlaufende Leiste mit Sekunden unter der Punkteanzeige (`#scTick`, `console.js`), nicht in der Kartenleiste (die darf sich nicht sekündlich neu zeichnen, sonst gehen Klicks verloren). Preis einer Karte = Einheit (+ Besatzung zu je 10.000), siehe `rt-cards.js`.
 - **Befestigungen** (Artillerie, MG-Nest, PaK) stehen **auf dem Schlachtfeld**: zweites Menü rechts (`fortbar.js`), Karte anklicken, dann auf die eigene Hälfte klicken; höchstens 5, sofort gesetzt. **Gebäude** sind etwas anderes (stehen in den Hinterhöfen der Basis, Menü „Gebäude“) und werden nie in diesem Menü stehen.
 - **Feld:** 8640 × 3376 (`RT.w` × `RT.h`). Einheiten laufen von selbst zum Gegner und kämpfen unterwegs.
 - **Start:** jede Seite hat ein **befestigtes MG-Nest** (`mgx`) bei `RT.nestX` (2880 vom eigenen Ende), mittig: 50 % mehr HP und 150 mehr Reichweite als ein MG-Nest. Dreht sich nicht und hat keine Sichtweite (`fixed` in `UNITS.mgx`): greift nur an, was in Reichweite ist, Klickbereich größer. Modell: runder Sandsackwall, Tarnnetz, zwei Soldaten (einer am MG). Nicht kaufbar, nicht platzierbar.
 - **Abbestellen** gibt nur den halben Preis zurück (`refund` in `rt.js`).
 - Artillerie hat eine Mindestreichweite von 750 (`min` in `sim.js`). Beim Anklicken einer Einheit mit Mindestreichweite schimmert der Bereich darin rot (`minGlow` in `render3d.js`). Sturmgewehr: Reichweite 700, ein Schuss alle 0,5 s. Hoodlum Reichweite 500, Flammsoldat Reichweite 600 und 180 HP, MG-Nest 600 HP und Reichweite 750, Panzerabwehr Reichweite 800 (befestigtes MG-Nest 900 HP, 900).
-- Javelin: Sturzflug mit `JAV.speed` 1200, beim Einschlag Druckwelle und stärkeres Wackeln als bei allen anderen Waffen (`JSHK` in `game.js`).
+- Javelin: Reichweite 1000, Sturzflug mit `JAV.speed` 1200, beim Einschlag Druckwelle und stärkeres Wackeln als bei allen anderen Waffen (`JSHK` in `game.js`).
 - **Geld:** Start 250.000, danach 1.500/s, gebucht in Schritten von 0,1 s (`RT.payTicks`), +10 % für den, der die Mitte hält (mehr eigene Einheiten auf der Gegnerhälfte als umgekehrt).
 - **Sieg:** die erste **Bodeneinheit** im Zielstreifen des Gegners (`RT.zone`) gewinnt sofort. Lufteinheiten dürfen nicht hinein: sie patrouillieren davor, bis ein Gegner in Reichweite ist. Nach 20 Minuten (`RT.timeLimit`) entscheidet: mehr Einheiten auf der Gegnerhälfte, dann mehr lebende Einheiten. Grund: Mit Dauerbestellung (einmal bezahlt) stehen sich gleich starke Seiten sonst endlos gegenüber (gemessen: 12 von 12 Bot-Spielen ohne Sieger nach 15 Minuten).
 - Alle Zahlen stehen in `public/rt.js` (`RT`), die Annahmen A8/A9 im Plan sind noch nicht ausbalanciert.
@@ -37,7 +37,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Sturmgewehr: 30.000, Reichweite 700, Tempo 65. Stinger (`pzf`): nur Luftziele, Reichweite 800, 200 Schaden, alle 5 s, als Lock-on-Rakete mit sichtbarem Anflug (`STINGER` in `sim.js`). Granatwerfer (`gl`): nur Boden, Reichweite 750, alle 3 s, Flächenschaden, 130.000. Javelin (`jav`): nur Fahrzeuge und Stellungen, Reichweite 900, alle 10 s eine Rakete, 1250 Schaden, 300.000.
 - Hubschrauber: Dreier-Salve, drei Schüsse zu je 20 im Abstand von 0,1 s (60 je Salve), danach 0,5 s Pause (`salvo`, `gap` in `UNITS.dro`).
-- Reichweiten: Artillerie 1750 (alle 5,33 s, Geschosse 475 px/s, Flächenschaden-Radius 250 mit sichtbarer Druckwelle), Hubschrauber 650, Flugabwehr 700, MiG-Panzer 750 (15 Schaden alle 0,2 s).
+- Reichweiten: Artillerie 1750 (alle 5,33 s, Geschosse 475 px/s, Flächenschaden-Radius 250 mit sichtbarer Druckwelle), Hubschrauber 650, Mobile AA (`flak`) 800 (Minigun, nur Luftziele, 10 Schaden alle 0,1 s, Kugeln 2109 px/s, Tempo 80), MiG-Panzer 800 (15 Schaden alle 0,2 s).
 
 - Gangster (`uzi`): 15.000, 60 HP, 4 Schaden alle 0,2 s, Reichweite 300, Tempo 90, nur Boden.
 
@@ -69,7 +69,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Öl, Hof und Spawn-Pfeil (seit 13.12.2026, Zahlen in `public/rt.js`)
 
-- **Ressourcen:** Geld, Öl (Start 200), Mikrochips (Anzeige, noch ohne Funktion). Kampfpanzer 1, Hubschrauber 1,5, Flugabwehr und MiG-Panzer 0,6 Öl/s (`fuel` in `sim.js`), ab dem Erscheinen bis zur Zerstörung.
+- **Ressourcen:** Geld, Öl (Start 200), Mikrochips (Anzeige, noch ohne Funktion). Kampfpanzer 1, Hubschrauber 1,5, Mobile AA und MiG-Panzer 0,6 Öl/s (`fuel` in `sim.js`), ab dem Erscheinen bis zur Zerstörung.
 - **Ohne Öl** (Lager leer und Verbrauch über Förderung) stehen Fahrzeuge, kämpfen aber weiter; Hubschrauber stürzen ab.
 - **Hof** hinter der Kaserne, feste Bauplätze: Ölbohrturm 120.000 (4 Öl/s), Ausbauten 80.000 / 120.000 / 160.000 (7 / 11 / 16 Öl/s), Chipfabrik 150.000. Öl verkaufen: 40 je Einheit. Bedienung in `yard.js`.
 - **Spawn-Pfeil:** am eigenen Ende ziehen; Aktion `spawn {y}`, die Kaserne ist so breit wie das Feld.

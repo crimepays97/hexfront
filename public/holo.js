@@ -186,7 +186,7 @@ island.add(top);
 // ---------- Einheiten und Basen ----------
 const TEAM = [0x3ad0ff, 0xffb23c];
 const TEAM_HI = [0x9be9ff, 0xffe1a3];
-const NAMES = { sol: "Infanterie", kol: "Kampfpanzer", mor: "Artillerie-Stellung", dro: "Hubschrauber", flak: "Flugabwehr" };
+const NAMES = { sol: "Infanterie", kol: "Kampfpanzer", mor: "Artillerie-Stellung", dro: "Hubschrauber", flak: "Mobile AA" };
 const HP = { sol: 3, kol: 6, mor: 4, dro: 3, flak: 4 }, DMG = { sol: 1, kol: 2, mor: 2, dro: 1, flak: 1 };
 const US = 0.05; // Welteinheiten pro Spielmaß bei Einheiten
 let content = new THREE.Group();
