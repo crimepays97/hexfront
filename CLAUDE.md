@@ -19,7 +19,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Feld:** 8640 × 3376 (`RT.w` × `RT.h`). Einheiten laufen von selbst zum Gegner und kämpfen unterwegs.
 - **Start:** jede Seite hat ein **befestigtes MG-Nest** (`mgx`) bei `RT.nestX` (2880 vom eigenen Ende), mittig: 50 % mehr HP und 150 mehr Reichweite als ein MG-Nest. Dreht sich nicht und hat keine Sichtweite (`fixed` in `UNITS.mgx`): greift nur an, was in Reichweite ist, Klickbereich größer. Modell: runder Sandsackwall, Tarnnetz, zwei Soldaten (einer am MG). Nicht kaufbar, nicht platzierbar.
 - **Abbestellen** gibt nur den halben Preis zurück (`refund` in `rt.js`).
-- Artillerie hat eine Mindestreichweite von 500 (`min` in `sim.js`). Sturmgewehr: Reichweite 700, ein Schuss alle 0,5 s. Hoodlum Reichweite 500, Flammsoldat Reichweite 450 und 180 HP, MG-Nest 600 HP und Reichweite 750, Panzerabwehr Reichweite 800 (befestigtes MG-Nest 900 HP, 900).
+- Artillerie hat eine Mindestreichweite von 500 (`min` in `sim.js`). Sturmgewehr: Reichweite 700, ein Schuss alle 0,5 s. Hoodlum Reichweite 500, Flammsoldat Reichweite 600 und 180 HP, MG-Nest 600 HP und Reichweite 750, Panzerabwehr Reichweite 800 (befestigtes MG-Nest 900 HP, 900).
 - Javelin: Sturzflug mit `JAV.speed` 1200, beim Einschlag Druckwelle und stärkeres Wackeln als bei allen anderen Waffen (`JSHK` in `game.js`).
 - **Geld:** Start 250.000, danach 1.500/s, gebucht in Schritten von 0,1 s (`RT.payTicks`), +10 % für den, der die Mitte hält (mehr eigene Einheiten auf der Gegnerhälfte als umgekehrt).
 - **Sieg:** die erste **Bodeneinheit** im Zielstreifen des Gegners (`RT.zone`) gewinnt sofort. Lufteinheiten dürfen nicht hinein: sie patrouillieren davor, bis ein Gegner in Reichweite ist. Nach 20 Minuten (`RT.timeLimit`) entscheidet: mehr Einheiten auf der Gegnerhälfte, dann mehr lebende Einheiten. Grund: Mit Dauerbestellung (einmal bezahlt) stehen sich gleich starke Seiten sonst endlos gegenüber (gemessen: 12 von 12 Bot-Spielen ohne Sieger nach 15 Minuten).
@@ -27,7 +27,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Flammsoldat (seit 13.12.2026, `WEAPONS.flame`)
 
-- Karte 50.000, 180 HP, Reichweite 450. Alle 0,1 s 6 Schaden aufs Ziel und 50 % davon auf gegnerische Bodeneinheiten im Umkreis 60. Trifft keine Lufteinheiten.
+- Karte 50.000, 180 HP, Reichweite 600. Alle 0,1 s 6 Schaden aufs Ziel und 50 % davon auf gegnerische Bodeneinheiten im Umkreis 60. Trifft keine Lufteinheiten.
 
 ## Scharfschütze (seit 13.12.2026, `WEAPONS.snp`)
 
