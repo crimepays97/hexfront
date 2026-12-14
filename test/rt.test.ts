@@ -244,7 +244,7 @@ describe("aircraft and the victory line", () => {
       run(b, 20 + 75);
       const h = mine(b, team)[0];
       expect(b.over).toBe(false);
-      expect(h.x).toBeCloseTo(team === 0 ? RT.w - RT.zone - RT.airGap : RT.zone + RT.airGap);
+      expect(h.x).toBeCloseTo(team === 0 ? RT.w - RT.zone - RT.airGap : RT.zone + RT.airGap, 0); // they jostle each other a little at the line
       let way = 0; // summed in short steps: it may turn around at the side of the field
       for (let i = 0; i < 4; i++) {
         const y = h.y;

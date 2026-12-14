@@ -1085,7 +1085,9 @@ export function createRenderer(cv) {
         if (e.lx === undefined) { e.lx = u.x; e.ly = u.y; e.vx = 0; e.vy = 0; e.mv = 0; e.dist = 0; } // how fast and how far this unit really advances: drives the gait and the wheels
         { const ddx = u.x - e.lx, ddy = u.y - e.ly; e.lx = u.x; e.ly = u.y;
           if (dt > 0 && Math.hypot(ddx, ddy) < 80) { const a = Math.min(1, dt * 5); e.vx += (ddx / dt - e.vx) * a; e.vy += (ddy / dt - e.vy) * a; } // smoothed velocity: jostling back and forth cancels out
-          e.mv = Math.hypot(e.vx, e.vy); if (e.mv < 4) e.mv = 0; e.dist += e.mv * dt;
+          e.mv = Math.hypot(e.vx, e.vy); if (e.mv < 4) e.mv = 0;
+          // wheels turn no faster than at the marching bonus of before (2.535), however much the field and the bonus grow
+          e.dist += Math.min(e.mv, statsOf(u.t, u.w).s * 2.535 * (st.speed || 1)) * dt;
           // the legs: a unit that runs faster (far from the enemy) steps only 20 % quicker than at its normal speed, at any game speed
           e.gait = (e.gait || 0) + Math.min(e.mv, statsOf(u.t, u.w).s * 1.2 * (st.speed || 1)) * dt; }
         { // turn rate and acceleration (smoothed): vehicles lean and dip with them
