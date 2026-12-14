@@ -178,11 +178,11 @@ function ground(k, city, P) {
     const q = r(); if (q < 0.4) well(k, kx(yd.x) + (r() - 0.5) * yd.hw / Q * 1.2, ky(yd.y) + (r() - 0.5) * yd.hh / Q * 1.2, r); else if (q < 0.7) cart(k, kx(yd.x) + (r() - 0.5) * yd.hw / Q, ky(yd.y) + (r() - 0.5) * yd.hh / Q, r() * 3, r);
     for (let i = 0; i < 3; i++) crate(k, kx(yd.x) + (r() - 0.5) * 2 * yd.hw / Q, ky(yd.y) + (r() - 0.5) * 2 * yd.hh / Q, r);
   }
-  // the transition: round both ends of the town a wide, thinning scatter (400 units), in small groups: palms, bushes, tufts, sandbags, crates, barrels, jars,
+  // the transition: round both ends of the town a long, thinning scatter (480 units, no denser than at the edge itself): palms, bushes, tufts, sandbags, crates, barrels, jars,
   // broken wall pieces, an abandoned cart now and then, a lantern; the nearer the town, the denser
-  for (const side of [-1, 1]) for (let i = 0; i < 520; i++) {
-    const d = r() * 430, x = (side < 0 ? box.x0 : box.x1) + side * (d - 60 + (r() - 0.5) * 60), y = 50 + r() * 3270;
-    if (r() > Math.pow(Math.max(0, 1 - d / 430), 1.15) * (0.5 + 0.5 * Math.min(1, d / 140)) || !free(x, y, 16) || !clear(x, y, 22)) continue; mark(x, y);
+  for (const side of [-1, 1]) for (let i = 0; i < 190; i++) {
+    const d = r() * 480, x = (side < 0 ? box.x0 : box.x1) + side * (d - 40), y = 50 + r() * 3270;
+    if (r() > 1 - d / 480 || !free(x, y, 16) || !clear(x, y, 30)) continue; mark(x, y);
     const q = r(), X = kx(x), Y = ky(y), fx = (a, b) => [X + (r() - 0.5) * a, Y + (r() - 0.5) * b];
     if (q < 0.16) palm(k, X, Y, r);
     else if (q < 0.34) { bush(k, X, Y, r); if (r() < 0.5) bush(k, ...fx(24, 24), r); }
