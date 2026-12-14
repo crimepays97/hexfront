@@ -191,6 +191,74 @@ export function buildDesert(k) {
     d.scale.set(60 + rnd() * 110, 8 + rnd() * 14, 40 + rnd() * 70); d.position.set(Math.cos(a) * r * 1.5, PY, Math.sin(a) * r); d.rotation.y = rnd() * 3;
     env.add(d);
   }
+  // ---- scenery: far mesas in the haze, dry bushes, dead trees, props along the fence, dust drifting over the field
+  const mesaMat = new THREE.MeshLambertMaterial({ color: 0xb98a5a, flatShading: true }), mesaTop = new THREE.MeshLambertMaterial({ color: 0xd2ad78, flatShading: true });
+  for (let i = 0; i < 16; i++) { // flat-topped mesas, stepped, far out: the haze turns them into soft silhouettes
+    const a = (i / 16) * 6.283 + rnd() * 0.3, r = 100 + rnd() * 50, g = new THREE.Group();
+    let y = PY, w = 22 + rnd() * 40, dd = 14 + rnd() * 28;
+    for (let t = 0, n = 2 + Math.floor(rnd() * 3); t < n; t++) { const h = 5 + rnd() * 10, m = new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), t % 2 ? mesaTop : mesaMat); m.position.y = y + h / 2; g.add(m); y += h; w *= 0.72; dd *= 0.78; }
+    g.position.set(Math.cos(a) * r * 1.3, 0, Math.sin(a) * r); g.rotation.y = rnd() * 3; env.add(g);
+  }
+  const bushGeo = new THREE.IcosahedronGeometry(1, 0), bushes = new THREE.InstancedMesh(bushGeo, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), 90);
+  for (let i = 0, n = 0; n < 90 && i < 3000; i++) { // dry shrubs
+    const a = rnd() * 6.283, r = 22 + rnd() * rnd() * 130, x = Math.cos(a) * r * 1.5, z = Math.sin(a) * r;
+    if (inField(x, z)) continue;
+    const s = 0.35 + rnd() * 0.7;
+    q.setFromEuler(new THREE.Euler(0, rnd() * 6, 0)); m4.compose(v.set(x, PY + s * 0.35, z), q, sc.set(s * 1.3, s * 0.7, s)); sc.set(1, 1, 1);
+    bushes.setMatrixAt(n, m4); bushes.setColorAt(n, new THREE.Color().setHSL(0.14 + rnd() * 0.05, 0.28 + rnd() * 0.12, 0.26 + rnd() * 0.12)); n++;
+  }
+  bushes.castShadow = true; env.add(bushes);
+  const wood = new THREE.MeshLambertMaterial({ color: 0x6a5842, flatShading: true });
+  for (let i = 0, n = 0; n < 12 && i < 400; i++) { // dead trees: a trunk with a few bare branches
+    const a = rnd() * 6.283, r = 26 + rnd() * 90, x = Math.cos(a) * r * 1.5, z = Math.sin(a) * r;
+    if (inField(x, z)) continue;
+    n++;
+    const t = new THREE.Group(), th = 2.2 + rnd() * 2.2;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, th, 5), wood); trunk.position.y = th / 2; t.add(trunk);
+    for (let b = 0, nb = 3 + Math.floor(rnd() * 3); b < nb; b++) {
+      const bl = 0.9 + rnd() * 1.2, br = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.09, bl, 4), wood);
+      br.position.set(Math.cos(b * 2.2) * bl * 0.3, th * (0.55 + rnd() * 0.4), Math.sin(b * 2.2) * bl * 0.3); br.rotation.set(Math.sin(b * 2.2) * 0.9, 0, -Math.cos(b * 2.2) * 0.9); t.add(br);
+    }
+    t.position.set(x, PY, z); t.rotation.y = rnd() * 6; t.traverse((o) => { o.castShadow = true; }); env.add(t);
+  }
+  // props along the fence: barrels, crates, tyres, sandbag heaps, a few burnt-out wrecks
+  const prop = (geo, mat2, count, fn) => { const m = new THREE.InstancedMesh(geo, mat2, count); for (let i = 0; i < count; i++) { fn(i); m.setMatrixAt(i, m4); } m.castShadow = m.receiveShadow = true; env.add(m); return m; };
+  const spot = () => { // a place outside the fence: [x, z, tangent angle]
+    const u = rnd(), p = curve.getPointAt(u), t = curve.getTangentAt(u);
+    let nx = t.z, nz = -t.x; if (nx * p.x + nz * p.z < 0) { nx = -nx; nz = -nz; }
+    const off = 0.9 + rnd() * 1.6; return [p.x + nx * off, p.z + nz * off, Math.atan2(-t.z, t.x)];
+  };
+  const bar = prop(new THREE.CylinderGeometry(0.2, 0.2, 0.5, 8), new THREE.MeshLambertMaterial({ color: 0xffffff }), 44, (i) => { const [x, z] = spot(); q.setFromEuler(new THREE.Euler(i % 7 === 0 ? 1.5 : 0, rnd() * 6, 0)); m4.compose(v.set(x, PY + (i % 7 === 0 ? 0.2 : 0.25), z), q, sc.set(1, 1, 1)); });
+  for (let i = 0; i < 44; i++) bar.setColorAt(i, new THREE.Color([0x8a5a3a, 0x4d5a3a, 0x6b6f72, 0x9a7a3a][i % 4]));
+  prop(new THREE.BoxGeometry(0.6, 0.45, 0.6), new THREE.MeshLambertMaterial({ color: 0x8a7650 }), 26, (i) => { const [x, z, an] = spot(); q.setFromEuler(new THREE.Euler(0, an + rnd(), 0)); m4.compose(v.set(x, PY + 0.22 + (i % 4 === 0 ? 0.45 : 0), z), q, sc.set(1, 1, 1)); });
+  prop(new THREE.TorusGeometry(0.28, 0.12, 6, 12), new THREE.MeshLambertMaterial({ color: 0x2b2a28 }), 30, (i) => { const [x, z] = spot(); q.setFromEuler(new THREE.Euler(Math.PI / 2, 0, rnd())); m4.compose(v.set(x, PY + 0.12 + (i % 3 === 0 ? 0.22 : 0), z), q, sc.set(1, 1, 1)); });
+  prop(new THREE.SphereGeometry(0.5, 8, 5), new THREE.MeshLambertMaterial({ color: 0xb9a679 }), 40, () => { const [x, z, an] = spot(); q.setFromEuler(new THREE.Euler(0, an, 0)); m4.compose(v.set(x, PY + 0.14, z), q, sc.set(1.1, 0.4, 0.55)); });
+  const wreckMat = new THREE.MeshLambertMaterial({ color: 0x3a342d, flatShading: true }), rustMat = new THREE.MeshLambertMaterial({ color: 0x6b4a30, flatShading: true });
+  for (let i = 0; i < 5; i++) { // wrecks: hull, tilted turret, a bent gun, rust patches
+    const [x, z, an] = spot(), w = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.55, 1.2), wreckMat); hull.position.y = 0.35; w.add(hull);
+    const tur = new THREE.Mesh(new THREE.BoxGeometry(1, 0.4, 0.9), rustMat); tur.position.set(-0.2, 0.75, 0.1); tur.rotation.set(0.15, 0.2, 0.12); w.add(tur);
+    const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 6), wreckMat); gun.position.set(0.9, 0.82, 0.1); gun.rotation.set(0.1, 0.2, Math.PI / 2 - 0.3); w.add(gun);
+    w.position.set(x, PY, z); w.rotation.y = an + rnd() * 1.5; w.traverse((o) => { o.castShadow = true; }); env.add(w);
+  }
+  // dust drifting across the field: a few hundred soft motes
+  const NDU = 280, dpos = new Float32Array(NDU * 3), dseed = [];
+  for (let i = 0; i < NDU; i++) { dpos[i * 3] = (rnd() * 2 - 1) * HX * 1.5; dpos[i * 3 + 1] = 0.3 + rnd() * 4; dpos[i * 3 + 2] = (rnd() * 2 - 1) * HZ * 1.5; dseed.push(rnd() * 6.28); }
+  const dgeo = new THREE.BufferGeometry(); dgeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
+  const dc = document.createElement('canvas'); dc.width = dc.height = 32; { const g = dc.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); }
+  const dust = new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0xf0dfba, size: 0.45, map: new THREE.CanvasTexture(dc), transparent: true, opacity: 0.16, depthWrite: false }));
+  dust.frustumCulled = false; env.add(dust);
+  let lastT = 0;
+  const update = (t) => {
+    const dt = Math.min(0.1, t - (lastT || t)); lastT = t;
+    for (let i = 0; i < NDU; i++) {
+      dpos[i * 3] += (1.1 + Math.sin(t * 0.3 + dseed[i]) * 0.4) * dt; // a steady breeze with gusts
+      dpos[i * 3 + 2] += Math.sin(t * 0.5 + dseed[i] * 3) * 0.25 * dt;
+      dpos[i * 3 + 1] += Math.sin(t * 0.7 + dseed[i]) * 0.1 * dt;
+      if (dpos[i * 3] > HX * 1.5) dpos[i * 3] = -HX * 1.5;
+    }
+    dgeo.attributes.position.needsUpdate = true;
+  };
   field.visible = env.visible = false;
-  return { field, env };
+  return { field, env, update };
 }

@@ -11,7 +11,6 @@ import { RT } from './rt.js';
 const W = RT.w, H = RT.h; // real-time field (rt.js)
 import { current, onChange, zoneTint } from './colors.js';
 import { skin, onSkin } from './skin.js';
-import { onBarracks } from './desert-barracks.js';
 import { DESERT, mkbgDesert, paintGroundDesert, buildDesert, skyTexture } from './desert3d.js';
 import { createStrikeFx } from './strike-fx.js';
 import { GUN_LENGTH } from './model-heli.js';
@@ -330,7 +329,6 @@ export function createRenderer(cv) {
     repaint();
   }
   onSkin(applySkin);
-  onBarracks(() => { if (skin() === 'desert') rebuildBases(); });
   function rebuildBases() {
     if (basesG) { ZG.remove(basesG); basesG.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     const b = buildBases(seat, oil, ...extra);
@@ -352,6 +350,20 @@ export function createRenderer(cv) {
   // the oil rigs at work: the walking beam nods and drags its polished rod, the block in the derrick runs up and down
   function animateBases(list, t, gnss, dt) {
     for (const p of list) {
+      if (p.kind === 'flag') { // the wave runs from the pole to the free end and grows on the way
+        const a = p.mesh.geometry.attributes.position, b = p.base;
+        for (let i = 0; i < a.count; i++) {
+          const u = b[i * 3] / p.len;
+          a.setZ(i, (Math.sin(t * 4.2 - u * 7 + p.phase) * 0.2 + Math.sin(t * 2.3 - u * 3 + p.phase * 1.7) * 0.07) * p.hgt * u);
+          a.setY(i, b[i * 3 + 1] - u * u * 0.1 * p.hgt);
+        }
+        a.needsUpdate = true; p.mesh.geometry.computeVertexNormals();
+        continue;
+      }
+      if (p.kind === 'rotor') { p.part.rotation[p.axis] = t * p.rate; continue; }
+      if (p.kind === 'blink') { p.mesh.visible = Math.sin(t * 3 + p.phase * 2) > 0.1; continue; }
+      if (p.kind === 'pulse') { p.mesh.scale.y = 0.75 + 0.3 * Math.sin(t * 11 + p.phase) + 0.15 * Math.sin(t * 23 + p.phase); p.mesh.scale.x = p.mesh.scale.z = 0.9 + 0.15 * Math.sin(t * 17 + p.phase); continue; }
+      if (p.kind === 'steam') { p.puffs.forEach((m, j) => { const u = (t * 0.3 + p.phase * 0.37 + j / 3) % 1; m.position.set(Math.sin(u * 5 + j) * 2, u * 36 * WS, 0); m.scale.setScalar((2 + u * 7) * WS); m.material.opacity = 0.55 * (1 - u); }); continue; }
       if (p.kind === 'dish') { // swings slowly to and fro while the licence is on, stands still otherwise
         if (gnss[p.team]) p.az.rotation.y = 0.55 + 0.9 * Math.sin((swing[p.team] += dt) * 0.45);
         else p.az.rotation.y = 0.55 + 0.9 * Math.sin(swing[p.team] * 0.45);
@@ -1053,6 +1065,7 @@ export function createRenderer(cv) {
       HOLO.uTime.value = now / 1000;
       for (const o of baseSpins) o.rotation.y = -now * o.userData.rate;
       animateBases(basePumps, now / 1000, st.gnss || [false, false], dt);
+      if (desert && desert.env.visible) desert.update(now / 1000); // dust drifts over the field
       syncWorkers(0, st.workers[0], t);
       syncWorkers(1, st.workers[1], t);
       // units

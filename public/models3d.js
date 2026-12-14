@@ -41,7 +41,17 @@ export function holoize(m, tint = 0.42, rim = 0.85) {
 }
 
 const mats = new Map();
-export function mat(col, ghost) {
+let TINT = false; // while the bases are built in the desert skin, the cold grey-blue building colours turn into sand tones (team colours are saturated and stay)
+const _tc = new THREE.Color(), _hsl = {};
+function warm(col) {
+  if (col === 'vc' || typeof col !== 'string') return col;
+  _tc.set(col); _tc.getHSL(_hsl);
+  if (_hsl.s > 0.32) return col;
+  _tc.setHSL(0.095, 0.3 + _hsl.s * 0.3, Math.min(0.92, _hsl.l * 0.97));
+  return '#' + _tc.getHexString();
+}
+export function mat(col0, ghost) {
+  const col = TINT ? warm(col0) : col0;
   const key = col + (ghost ? 'g' : '');
   let m = mats.get(key);
   if (!m) {
@@ -339,11 +349,23 @@ export const moduleAt = (name, team) => {
 };
 // Both bases, the ground fence and posts. Static parts are merged per material.
 // factories: level of each team's weapons factory, 0 = none; ecos: who has an economy building
-export function buildBases(ME, oil = [0, 0], chip = [false, false], lab = [false, false], sat = [false, false]) {
+export function buildBases(...args) {
+  TINT = skin() === 'desert';
+  try { return buildBasesInner(...args); } finally { TINT = false; }
+}
+function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, false], sat = [false, false]) {
   const root = new THREE.Group(), movers = []; // movers: the moving parts of the oil rigs (pump jacks, travelling block)
   const SAND = '#dfe6ec', SD = '#b9c4cd', CON = '#cfd8df', DK = '#4a5864', SL = '#93a1ad', WN = '#22313d', ACC = [current.own, current.enemy], CC = ['#c7d1d9', '#b4c0ca', '#d6dee4', '#a9b6c1', '#bec9d2'];
   for (const tm of [0, 1]) {
     const ang = tm ? Math.PI : 0, ca = Math.cos(ang), sa = Math.sin(ang), ax = tm ? W : 0, ay = H / 2, A = ACC[tm === ME ? 0 : 1];
+    // small moving parts, created after baking (see below): flags that wave, rotors, blinking lights, flames, steam
+    const fxOf = (g) => ({
+      flag: (x, y, z, len, hgt, dir = 0, phase = 0) => movers.push({ kind: 'flag', g, x, y, z, len, hgt, dir, phase, col: A }),
+      rotor: (x, y, z, len, rate, shape = 'cross') => movers.push({ kind: 'rotor', g, x, y, z, len, rate, shape }),
+      blink: (x, y, z, col2, phase = 0) => movers.push({ kind: 'blink', g, x, y, z, col2, phase }),
+      pulse: (x, y, z, wd, hgt, col2, phase = 0) => movers.push({ kind: 'pulse', g, x, y, z, wd, hgt, col2, phase }),
+      steam: (x, y, z, phase = 0) => movers.push({ kind: 'steam', g, x, y, z, phase }),
+    });
     const add = (lx, ly, fn) => {
       const g = new THREE.Group();
       g.position.copy(f2w(ax + (lx * ca - ly * sa) * Q, ay + (lx * sa + ly * ca) * Q));
@@ -355,8 +377,8 @@ export function buildBases(ME, oil = [0, 0], chip = [false, false], lab = [false
     // A module: a platform with a corridor to the base line; the building stands on it. Sizes in kit units.
     const dock = (name, build) => {
       const m = MODULES[name], w = m.w / Q, d = m.d / Q, h = m.h / Q;
-      add(-m.x / Q, m.y / Q, (k) => {
-        if (name === 'barracks' && skin() === 'desert') { desertBarracks(k, w, d, h, A, m.x / Q - w / 2 - 8); return; } // sand, adobe and tarp instead of the grey slab
+      add(-m.x / Q, m.y / Q, (k, g) => {
+        if (name === 'barracks' && skin() === 'desert') { desertBarracks(k, w, d, h, A, m.x / Q - w / 2 - 8, fxOf(g)); return; } // infantry, vehicle halls and helicopter pads instead of the grey slab
         k.box(0, 0, w + 16, d + 16, 0, 4, SD);
         k.box(0, 0, w + 18, d + 18, 0, 1.5, A);
         const gap = m.x / Q - w / 2 - 8; // corridor from the platform to the field edge
@@ -402,22 +424,46 @@ export function buildBases(ME, oil = [0, 0], chip = [false, false], lab = [false
       k.box(0, 0, 22, 22, 4 + top, 10, A);
       pumpJack(k, g, 55, -40, tm);
       movers.push({ kind: 'block', g, x: 0, y: 0, phase: tm * 2, top, col: A }); // the block running up and down inside the derrick
+      { // details: a control hut, barrels, pipes, a beacon on the crown and a flickering flare on level 4
+        const fx = fxOf(g);
+        k.box(-62, -36, 40, 28, 4, 22, SAND); k.box(-62, -36, 44, 32, 26, 3, A); k.box(-42, -36, 1.2, 12, 10, 10, WN);
+        for (let b = 0; b < 4; b++) k.cyl(-96 + (b % 2) * 12, 22 + (b >> 1) * 12, 5, 4, 12, b % 2 ? '#8a5a3a' : '#4d5a3a');
+        k.box(-8, 62, 70, 4, 6, 4, SL); k.box(26, 40, 4, 44, 6, 4, SL);
+        fx.blink(0, 0, 4 + top + 12, '#ff3b2a', tm);
+        if (lv >= 4) fx.pulse(-78, -66, 214, 10, 18, '#ffd75a', tm);
+      }
       if (lv >= 2) { k.cyl(-70, 58, 34, 4, 55, CON); k.cyl(-70, 58, 36, 40, 6, A); k.box(-35, 30, 70, 6, 10, 6, SL); } // storage tank
       if (lv >= 3) { k.cyl(10, 72, 34, 4, 72, CON); k.cyl(10, 72, 36, 56, 6, A); pumpJack(k, g, 55, 40, tm + 2.4); } // second tank and pump
       if (lv >= 4) { k.cyl(-78, -66, 9, 4, 170, DK); k.cyl(-78, -66, 14, 174, 22, '#ff9b3d'); k.cyl(-78, -66, 7, 196, 18, '#ffd75a'); k.box(-30, -75, 60, 44, 4, 34, '#d3dce3'); k.box(-30, -75, 62, 46, 38, 5, A); } // flare and refinery block
     } : null);
-    site('chip', chip[tm] ? (k) => {
+    site('chip', chip[tm] ? (k, g) => { // chip factory: a hall with a sawtooth roof, rooftop fans, two chimneys with steam, a loading dock
+      const fx = fxOf(g);
       k.box(0, 0, 190, 190, 4, 46, '#e8eef2');
       k.box(0, 0, 194, 194, 50, 5, A);
-      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { k.box(i * 56, j * 56, 38, 38, 55, 8, WN); k.box(i * 56, j * 56, 18, 18, 63, 4, A); }
-      k.box(96, 0, 2, 40, 4, 30, DK);
-      for (const s of [-1, 1]) k.cyl(-80, s * 80, 6, 55, 40, SL);
+      for (let i = -2; i <= 2; i++) { k.box(i * 36, 0, 26, 186, 55, 12, '#d6dee4'); k.box(i * 36 + 14, 0, 1.5, 176, 58, 7, WN); } // sawtooth roof with a glass front
+      k.box(96, 0, 2, 40, 4, 30, DK); // gate
+      for (const s of [-1, 1]) k.box(96, s * 62, 1.5, 36, 14, 18, WN); // windows
+      k.box(97, 0, 3, 100, 40, 9, A); // sign over the gate
+      for (const s of [-1, 1]) { k.box(-30, s * 55, 22, 22, 67, 6, SL); fx.rotor(-30, s * 55, 74, 20, 12, 'cross'); } // roof fans
+      for (const s of [-1, 1]) { k.cyl(-80, s * 70, 9, 55, 70, CON); k.cyl(-80, s * 70, 10, 120, 5, A); fx.steam(-80, s * 70, 126, s + 1); } // chimneys with steam
+      fx.blink(-80, 70, 132, '#ff3b2a', 1);
+      k.box(-98, 0, 14, 120, 4, 30, '#d6dee4'); for (const s of [-1, 0, 1]) { k.box(-106, s * 38, 1.5, 28, 4, 22, DK); k.box(-107, s * 38, 1, 30, 26, 3, '#ffd75a'); } // loading dock: three shutters
+      for (let j = -1; j <= 1; j++) k.box(-120 + 6, j * 38 + 2, 10, 14, 4, 12, j % 2 ? '#8a5a3a' : '#4d5a3a'); // crates by the dock
     } : null);
-    site('lab', lab[tm] ? (k) => { // research center: a main hall, a tower and a dome of stacked discs
+    site('lab', lab[tm] ? (k, g) => { // research center: a main hall, a tower with a turning radar, a dome of stacked discs, a water tank
+      const fx = fxOf(g);
       k.box(20, 0, 110, 190, 4, 40, SAND); k.box(20, 0, 114, 194, 44, 5, A);
-      for (const s of [-2, -1, 0, 1, 2]) k.box(76, s * 34, 1.5, 18, 14, 18, WN);
+      for (const s of [-2, -1, 0, 1, 2]) { k.box(76, s * 34, 1.5, 18, 14, 18, WN); k.box(76.4, s * 34, 1.2, 22, 12, 2, CON); } // windows with sills
+      k.box(76, 0, 3, 20, 4, 14, DK); // door
       k.box(-65, -55, 50, 50, 4, 110, '#d3dce3'); k.box(-65, -55, 54, 54, 114, 6, A); k.cyl(-65, -55, 3, 120, 40, SL);
+      for (let z = 20; z < 110; z += 22) k.box(-65, -55, 52, 52, z, 2, SL); // floor bands on the tower
+      fx.rotor(-65, -55, 156, 44, 1.6, 'arm'); // the radar arm turns
+      fx.blink(-65, -55, 164, '#ff3b2a', 0);
       for (let i = 0; i < 4; i++) k.cyl(-60, 55, 46 - i * 10, 4 + i * 16, 16, i % 2 ? '#d6dee4' : '#e8eef2');
+      k.cyl(-60, 55, 4, 68, 22, SL); fx.blink(-60, 55, 92, '#ff3b2a', 2);
+      k.cyl(60, 78, 16, 4, 40, CON); k.cyl(60, 78, 17, 44, 4, A); k.box(40, 62, 3, 3, 4, 40, SL); // water tank on legs
+      k.box(48, -84, 40, 24, 4, 14, DK); k.box(48, -84, 38, 22, 18, 1.5, A); // equipment shed
+      fx.rotor(30, 45, 49, 16, 10, 'cross'); k.box(30, 45, 18, 18, 44, 5, SL); // rooftop fan
     } : null);
     site('sat', sat[tm] ? (k, g) => { // satellite station: a radio telescope - truss pedestal with stairs, a yoke, a big tilted dish with a ribbed back and a feed on four legs
       const WH = '#eef2f5', v = (x, y, z) => new THREE.Vector3(x * S, z * S, y * S);
@@ -434,6 +480,9 @@ export function buildBases(ME, oil = [0, 0], chip = [false, false], lab = [false
       for (const s2 of [-1, 1]) { k.box(-2, s2 * 20, 16, 6, 112, 40, WH); } // the yoke
       const az = new THREE.Group(); az.position.copy(v(0, 0, 146)); az.rotation.y = 0.55; // turned a little to the side; it swings while the GNSS licence is on, so it is not baked
       movers.push({ kind: 'dish', g, team: tm, x: 0, y: 0, az });
+      { const fx = fxOf(g); // a beacon on the column, a mast with a light, cable runs to the hut
+        fx.blink(0, 0, 118, '#ff3b2a', tm); k.cyl(100, 30, 2, 4, 76, SL); fx.blink(100, 30, 82, '#ff3b2a', tm + 1); k.box(36, 55, 60, 3, 4, 2, DK); k.box(70, 45, 3, 28, 4, 2, DK);
+        k.box(70, 70, 1.2, 14, 14, 10, WN); k.box(70, 70, 14, 1.2, 14, 10, WN); }
       const el = new THREE.Group(); el.rotation.z = 0.85; az.add(el); // tilted up towards the sky (dish opens along +y of el, leaning forward)
       el.rotation.order = 'YXZ';
       const R = 92, D = 32, pts = []; for (let i = 0; i <= 14; i++) { const r = (i / 14) * R; pts.push(new THREE.Vector2(Math.max(r, 0.5) * S, (D * (r / R) ** 2 + 12) * S)); }
@@ -457,6 +506,7 @@ export function buildBases(ME, oil = [0, 0], chip = [false, false], lab = [false
   const out = bake(root), spins = [];
   out.traverse((o) => { if (o.userData.rate) spins.push(o); });
   const pumps = movers.map((p) => { // added after baking, so they stay free to move
+    if (FX_KINDS.has(p.kind)) return makeFx(p, out);
     const at = new THREE.Group(), part = new THREE.Group();
     at.position.copy(p.g.localToWorld(new THREE.Vector3(p.x * S, 0, p.y * S))); at.quaternion.copy(p.g.quaternion);
     at.add(part); out.add(at);
@@ -467,6 +517,41 @@ export function buildBases(ME, oil = [0, 0], chip = [false, false], lab = [false
     return { ...p, part, rod };
   });
   return { root: out, spins, pumps };
+}
+
+// ---- small moving parts of the bases: flags, rotors, blinking lights, flames, steam (animated in render3d.js animateBases)
+const FX_KINDS = new Set(['flag', 'rotor', 'blink', 'pulse', 'steam']);
+const PUFF = new THREE.SphereGeometry(1, 8, 6), LIGHT = new THREE.BoxGeometry(1, 1, 1);
+function makeFx(p, out) {
+  const at = new THREE.Group();
+  at.position.copy(p.g.localToWorld(new THREE.Vector3(p.x * S, p.z * S, p.y * S))); at.quaternion.copy(p.g.quaternion);
+  out.add(at);
+  if (p.kind === 'flag') { // a cloth on a grid: the wave runs along it, growing towards the free end
+    const geo = new THREE.PlaneGeometry(p.len * S, p.hgt * S, 10, 4);
+    geo.translate((p.len * S) / 2, (-p.hgt * S) / 2, 0);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: p.col, side: THREE.DoubleSide }));
+    mesh.rotation.y = p.dir; mesh.castShadow = true; at.add(mesh);
+    return { kind: 'flag', mesh, base: geo.attributes.position.array.slice(), phase: p.phase, len: p.len * S, hgt: p.hgt * S };
+  }
+  if (p.kind === 'rotor') {
+    const part = new THREE.Group(), k = kit(part, false), dark = '#2b2b27';
+    if (p.shape === 'tail') { k.box(0, 0, 1.5, 1.5, -p.len / 2, p.len, dark); k.box(0, 0, p.len, 1.5, -0.7, 1.4, dark); }
+    else if (p.shape === 'arm') { k.box(p.len * 0.25, 0, p.len, 3, 0, 2, '#d9d2c0'); k.box(p.len * 0.7, 0, 3, 8, 0, 8, '#d9d2c0'); k.cyl(0, 0, 4, -2, 4, '#7a7568'); }
+    else { k.box(0, 0, p.len, 3, 0, 0.8, dark); k.box(0, 0, 3, p.len, 0, 0.8, dark); k.cyl(0, 0, 3, -1, 3, '#33352a'); }
+    at.add(part);
+    return { kind: 'rotor', part, rate: p.rate, axis: p.shape === 'tail' ? 'z' : 'y' };
+  }
+  if (p.kind === 'blink') {
+    const mesh = new THREE.Mesh(LIGHT, new THREE.MeshBasicMaterial({ color: p.col2 })); mesh.scale.setScalar(4 * S); at.add(mesh);
+    return { kind: 'blink', mesh, phase: p.phase };
+  }
+  if (p.kind === 'pulse') { // a flame: scales in height
+    const geo = new THREE.BoxGeometry(p.wd * S, p.hgt * S, p.wd * S); geo.translate(0, (p.hgt * S) / 2, 0);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: p.col2, transparent: true, opacity: 0.85 })); at.add(mesh);
+    return { kind: 'pulse', mesh, phase: p.phase };
+  }
+  const puffs = [0, 1, 2].map(() => { const m = new THREE.Mesh(PUFF, new THREE.MeshLambertMaterial({ color: '#f4efe4', transparent: true, opacity: 0.5, depthWrite: false })); at.add(m); return m; });
+  return { kind: 'steam', puffs, phase: p.phase };
 }
 
 // Merge every static mesh per material to keep the draw calls low (meshes marked dyn stay apart).
