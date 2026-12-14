@@ -65,6 +65,23 @@ export function makeCity(w, h, nestX) {
   };
   for (const q of wings) city.push(mk(q, false));
   for (const q of wings) city.push(mk(q, true));
+  // market stalls: low counters against the walls of the houses, with their own random stream (the plan of the houses stays as it was).
+  // A stall is a small solid thing like a house (men walk round it, a tank flattens it, shells break it) but does not stop shots.
+  const r2 = lcg(777), stalls = [], gapOf = (a, b) => Math.max(Math.abs(a.x - b.x) - a.hw - b.hw, Math.abs(a.y - b.y) - a.hh - b.hh);
+  for (const q of wings) {
+    if (r2() > 0.45) continue;
+    const [nx, ny] = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(r2() * 4)], run = nx ? q.hh : q.hw, v = Math.round((r2() - 0.5) * 2 * Math.max(0, run - 34));
+    if (run < 40) continue;
+    const dp = 12, wd = 30, x = nx ? q.x + nx * (q.hw + dp + 1) : q.x + v, y = nx ? q.y + v : q.y + ny * (q.hh + dp + 1);
+    const s = { x, y, hw: nx ? dp : wd, hh: nx ? wd : dp };
+    const ahead = { x: x + nx * (dp + 46), y: y + ny * (dp + 46), hw: nx ? 40 : wd, hh: nx ? wd : 40 }; // the way in front of the counter has to stay open
+    const inside = s.x - s.hw >= xMin && s.x + s.hw <= xMax && s.y - s.hh >= yMin && s.y + s.hh <= yMax && Math.abs(s.y - aveY) - s.hh >= AVE;
+    const clear = wings.every((b) => b === q || gapOf(s, b) >= ALLEY) && wings.every((b) => b === q ? true : gapOf(ahead, b) >= 6) && stalls.every((b) => gapOf(s, b) >= 40);
+    if (inside && clear) stalls.push({ ...s, nx, ny, comp: q.comp });
+  }
+  const mkS = (q, mirror) => ({ x: mirror ? w - q.x : q.x, y: mirror ? h - q.y : q.y, hw: q.hw, hh: q.hh, fl: 0, roof: 0, seed: Math.floor(r2() * 1e6), comp: -1, mirror, stall: 1, low: 1, nx: mirror ? -q.nx : q.nx, ny: mirror ? -q.ny : q.ny, mh: 220, hp: 220, dead: false, dieTick: -1 });
+  for (const q of stalls) city.push(mkS(q, false));
+  for (const q of stalls) city.push(mkS(q, true));
   city.forEach((c, i) => { c.id = i; });
   city.yards = [...yards.map((q) => ({ ...q })), ...yards.map((q) => ({ ...q, x: w - q.x, y: h - q.y, comp: q.comp + 100 }))];
   city.avenues = [{ x: cx, y: h / 2, hw: AVE, hh: h / 2 }, { x: cx - reach / 2 - 45, y: aveY, hw: reach / 2 + 45, hh: AVE }, { x: cx + reach / 2 + 45, y: h - aveY, hw: reach / 2 + 45, hh: AVE }];
@@ -94,7 +111,7 @@ export function cityFirst(city, ax, ay, bx, by, pad = 0) {
   const dx = bx - ax, dy = by - ay;
   let best = null, bt = 2;
   for (const c of city) {
-    if (c.dead) continue;
+    if (c.dead || (c.low && !pad)) continue; // a low stall does not stop shots (pad > 0 is a walking test: it does stop a man)
     const x0 = c.x - c.hw - pad, x1 = c.x + c.hw + pad, y0 = c.y - c.hh - pad, y1 = c.y + c.hh + pad;
     if ((ax < x0 && bx < x0) || (ax > x1 && bx > x1) || (ay < y0 && by < y0) || (ay > y1 && by > y1)) continue; // cheap reject
     let t0 = 0, t1 = 1;

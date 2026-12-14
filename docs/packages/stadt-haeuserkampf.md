@@ -28,6 +28,7 @@
 - Boden der Stadt (15.12.): wird in die Feldtextur gemalt (`paintTown` in `city3d.js`), gleicher Sand wie das Feld, aber dunkler und rauer (Staubflecken, Kies), Wege am dunkelsten mit Radspuren, Gassen dunkel am Wandfuß, weiche Ränder zum Feld.
 - Hitboxen: runde Körper (`PUSH` 11) statt eckiger Rückschub, Wegefeld 10er-Zellen mit 13 Wandabstand, Wegpunkt per Sichtlinie bis zu 7 Zellen voraus (glatte Wege statt Treppen). Häuser selbst waren schon bis auf 2 Einheiten genau der sichtbare Baukörper.
 - Deko (kleine Dinge in Spielergröße): Laternen an den Alleen und Wänden, Fässer, Kisten, Krüge, Säcke, Marktstände mit Markise, Brunnen, Handkarren, Palmen, Büsche, Sandsäcke; nach beiden Enden der Stadt hin dünner als Übergang. Keine Kollision (rein optisch).
+- Marktstände mit Kollision (15.12.): 22 Stände (je Seite 11) in `makeCity` (eigener Zufallsstrom, Häuserplan unverändert), an Hauswänden, mit freiem Weg davor. Wie ein kleines Haus: Soldaten laufen herum, Panzer überrollt (220 HP), Granaten zerstören sie, Wegefeld rechnet sie ein. Niedrig: sie halten Schüsse nicht auf (`low`). Test in `city.test.ts`.
 - Bilder: `docs/packages/stadt-screens/`.
 
 ## Offen

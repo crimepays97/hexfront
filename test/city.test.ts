@@ -18,10 +18,10 @@ describe("city layout", () => {
     for (const c of city) expect(city.some((d) => d.x === RT.w - c.x && d.y === RT.h - c.y && d.hw === c.hw && d.hh === c.hh)).toBe(true);
   });
   it("keeps at least 56 between groups of houses, the avenues free, and 40 to the field edge", () => {
-    for (const a of city) {
+    for (const a of city.filter((c) => !c.stall)) {
       expect(a.y - a.hh).toBeGreaterThanOrEqual(40);
       expect(a.y + a.hh).toBeLessThanOrEqual(RT.h - 40);
-      for (const b of city) {
+      for (const b of city.filter((c) => !c.stall)) {
         if (a === b || a.comp === b.comp) continue;
         const gx = Math.abs(a.x - b.x) - a.hw - b.hw, gy = Math.abs(a.y - b.y) - a.hh - b.hh;
         expect(Math.max(gx, gy)).toBeGreaterThanOrEqual(56);
@@ -30,8 +30,8 @@ describe("city layout", () => {
     }
   });
   it("is no grid: house sizes differ, there are L and U groups and back yards", () => {
-    expect(new Set(city.map((c) => c.hw + "x" + c.hh)).size).toBeGreaterThan(40);
-    const sizes: Record<number, number> = {}; for (const c of city) sizes[c.comp] = (sizes[c.comp] || 0) + 1;
+    expect(new Set(city.filter((c) => !c.stall).map((c) => c.hw + "x" + c.hh)).size).toBeGreaterThan(40);
+    const sizes: Record<number, number> = {}; for (const c of city.filter((q) => !q.stall)) sizes[c.comp] = (sizes[c.comp] || 0) + 1;
     expect(Object.values(sizes).some((n) => n >= 3)).toBe(true);
     expect(city.yards.length).toBeGreaterThan(0);
   });
@@ -43,7 +43,7 @@ describe("city layout", () => {
 describe("fighting in town", () => {
   it("a house stops direct fire: a soldier behind it is not a target, in the open he is", () => {
     const b = fresh();
-    const h = b.city[Math.floor(b.city.length / 2)]; b.city = [h]; // only this house, so nothing else is in the way
+    const h = b.city.filter((c: any) => !c.stall)[Math.floor(b.city.filter((c: any) => !c.stall).length / 2)]; b.city = [h]; // only this house, so nothing else is in the way
     const a = put(b, { t: "sol", w: "ak", team: 0, x: h.x - h.hw - 120, y: h.y });
     const e = put(b, { t: "sol", w: "ak", team: 1, x: h.x + h.hw + 120, y: h.y });
     expect(cityBlocked(b.city, a.x, a.y, e.x, e.y)).toBe(true);
@@ -56,7 +56,7 @@ describe("fighting in town", () => {
   it("a tank shoots a house down when a comrade sees an enemy behind it, and leaves it alone when nobody does", () => {
     const mk = (spotter: boolean) => {
       const b = fresh();
-      const h = b.city[Math.floor(b.city.length / 2)]; b.city = [h];
+      const h = b.city.filter((c: any) => !c.stall)[Math.floor(b.city.filter((c: any) => !c.stall).length / 2)]; b.city = [h];
       const tank = put(b, { t: "kol", team: 0, x: h.x - h.hw - 300, y: h.y, hp: 1200 });
       const e = put(b, { t: "sol", w: "ak", team: 1, x: h.x + h.hw + 120, y: h.y });
       e.hp = e.mh = 1e6; // does not die: only the house is the question
@@ -70,6 +70,22 @@ describe("fighting in town", () => {
     expect(lone.x).toBeGreaterThan(w.h.x - w.h.hw - 60); // it has driven up to the wall
     expect(seen.dead).toBe(true);
     expect(seen.x).toBeLessThan(w.h.x - w.h.hw - 200); // it fell to the guns from far off
+  });
+  it("market stalls: there are some, they touch no other house, a man cannot walk into one, they do not stop shots, a tank flattens one at once", () => {
+    const b = fresh(), st = b.city.filter((c: any) => c.stall);
+    expect(st.length).toBeGreaterThan(8);
+    for (const s of st) for (const h of b.city.filter((c: any) => !c.stall)) { const g = Math.max(Math.abs(s.x - h.x) - s.hw - h.hw, Math.abs(s.y - h.y) - s.hh - h.hh); expect(g).toBeGreaterThanOrEqual(-1); }
+    const s0 = st[0], c0 = b.city;
+    b.city = [s0];
+    const a = put(b, { t: "sol", w: "ak", team: 0, x: s0.x - s0.hw - 60, y: s0.y });
+    const e = put(b, { t: "sol", w: "ak", team: 1, x: s0.x + s0.hw + 60, y: s0.y });
+    expect(cityBlocked(b.city, a.x, a.y, e.x, e.y)).toBe(false); // a low counter lets the shots through
+    expect(cityBlocked(b.city, a.x, a.y, e.x, e.y, 12)).toBe(true); // but a man cannot walk through it
+    a.x = s0.x; a.y = s0.y; rtStep(b, []);
+    expect(Math.abs(a.x - s0.x) >= s0.hw || Math.abs(a.y - s0.y) >= s0.hh).toBe(true); // pushed out
+    const t = put(b, { t: "kol", team: 0, x: s0.x, y: s0.y, hp: 1200 });
+    run(b, 1); expect(s0.dead).toBe(true);
+    void c0; void t;
   });
   it("a soldier gets through the town on the streets, never inside a house, and not slower than the lifetime allows", () => {
     const b = fresh(6);
