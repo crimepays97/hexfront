@@ -24,16 +24,16 @@ describe("battle: abandoned machines and air strikes", () => {
     expect(outcome(b)[1]).toHaveLength(1);
   });
 
-  it("makes an air strike deadly for artillery", () => {
+  it("makes repeated air strikes deadly for artillery", () => {
     const ros = [[sol(1, 0, 300, 800)], [{ id: 10, t: "mor", team: 1, x: 2100, y: 800 }]];
-    const b = runBattle(createBattle(ros, lv, 1, [], [{ team: 0, x: 2100, y: 800 }]));
+    const b = runBattle(createBattle(ros, lv, 1, [], Array(4).fill({ team: 0, x: 2100, y: 800 })));
     expect(outcome(b)[1].find((s) => s.id === 10)).toBeUndefined();
     expect(b.stat.strike0.kills).toBeGreaterThanOrEqual(1);
   });
 
   it("counts a crew that dies inside its vehicle as kills", () => {
     const ros = [[sol(1, 0, 300, 800)], [{ id: 10, t: "mor", team: 1, x: 2100, y: 800, crew: [{ id: 11 }, { id: 12 }, { id: 13 }] }]];
-    const b = runBattle(createBattle(ros, lv, 1, [], [{ team: 0, x: 2100, y: 800 }]));
+    const b = runBattle(createBattle(ros, lv, 1, [], Array(4).fill({ team: 0, x: 2100, y: 800 })));
     expect(b.stat.strike0.kills).toBe(4);
   });
 });

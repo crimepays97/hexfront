@@ -45,7 +45,7 @@ export const WEAPONS = {
   ak: { c: 50000, make: 15000, d: 15, r: 500, cd: 0.5, spread: 0.09, s: 65 },
   pzf: { c: 100000, make: 30000, d: 200, r: 800, cd: 5, spread: 0.02, rocketShot: 1, aa: 1 }, // Stinger: aircraft only
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
-  uzi: { c: 5000, make: 1500, d: 4, r: 300, cd: 0.2, spread: 0.13, s: 90, hp: 60, noAir: 1 },
+  uzi: { c: 5000, make: 1500, d: 4, r: 300, cd: 0.2, spread: 0.13, s: 80, hp: 60, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
   gl: { c: 120000, make: 36000, d: 55, r: 600, cd: 3.5, nade: 1, core: 30, blast: 75, edge: 0.6, noAir: 1 },
   // Javelin: fire-and-forget missile every 20 s, against vehicles and emplacements only; a hit destroys the target.
@@ -90,7 +90,7 @@ function weaponStats(kit) {
 export const REPAIR = 0.7;
 /** When one side holds the field alone, it has this long to destroy the abandoned machines the other side left. */
 export const CLEANUP_SECONDS = 12;
-export const STRIKE = { r: 130, splash: 55, dmg: 200, bombs: 12, from: 1, to: 2 };
+export const STRIKE = { r: 230, splash: 55, dmg: 200, bombs: 12, from: 1, to: 2 };
 /** A tank shell kills the soldier it hits; whoever stands close by takes this share of its damage. */
 export const TANK_SPLASH = { r: 55, share: 0.04 };
 /** Below this share of its HP a vehicle catches fire. */
