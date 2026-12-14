@@ -29,7 +29,7 @@ export const RT = {
   oilCost: [120_000, 80_000, 120_000, 160_000], // build, then the three upgrades
   oilPrice: 100, // money for one oil sold: 10.000 for a lot of 100
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
-  buildCost: { chip: 150_000, lab: 200_000, sat: 250_000 },
+  buildCost: { chip: 150_000, lab: 200_000, sat: 500_000 },
   strikeCool: 30 * 60,
   /** Money is booked every this many ticks (0.1 s). */
   payTicks: 6, // ticks: after an air strike the next one of that team waits 30 s

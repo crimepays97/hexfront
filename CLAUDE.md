@@ -105,7 +105,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Arbeiter und Gebäude-Menü (seit 13.12.2026)
 
-- Vier feste Bauplätze: Ölbohrturm, Chipfabrik 150.000, Forschungszentrum 200.000, Satellitenstation 250.000 (`RT.buildCost`); Chipfabrik und Forschungszentrum haben noch keine Funktion, die Satellitenstation verkauft die GNSS-Lizenz.
+- Vier feste Bauplätze: Ölbohrturm, Chipfabrik 150.000, Forschungszentrum 200.000, Satellitenstation 500.000 (`RT.buildCost`); Chipfabrik und Forschungszentrum haben noch keine Funktion, die Satellitenstation verkauft die GNSS-Lizenz.
 
 - Gebäude und Arbeiter haben ihr **eigenes Menü** „Gebäude“ (`#yardbar`, `yard.js`), getrennt von den Befestigungen.
 - **Arbeiter:** einmalig 20.000, jeder weitere 10 % teurer, +500/s je Arbeiter, höchstens 50 (`RT.worker*`). Sie stehen sichtbar im Hof.
