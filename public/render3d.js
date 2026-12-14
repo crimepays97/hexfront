@@ -673,50 +673,66 @@ export function createRenderer(cv) {
     }
   }
 
-  // flame throwers: a stream of fire puffs from the nozzle to the target, a fireball and a glow where it hits
-  const fireTex = (() => {
-    const c = document.createElement('canvas'); c.width = c.height = 128;
-    const g = c.getContext('2d');
-    for (let i = 0; i < 26; i++) { // ragged cloud of soft blobs
-      const an = i * 2.4, d = i ? 12 + (i % 5) * 7 : 0, x = 64 + Math.cos(an) * d, y = 64 + Math.sin(an) * d, rr = i ? 16 + (i % 3) * 7 : 44;
-      const r = g.createRadialGradient(x, y, 0, x, y, rr);
-      r.addColorStop(0, 'rgba(255,255,255,.75)'); r.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = r; g.fillRect(x - rr, y - rr, 2 * rr, 2 * rr);
+  // flame throwers: a stream of soft fire clouds that shoots out of the nozzle, rolls on to the target and bursts there
+  const fireTex = [1, 2, 3].map((seed) => { // soft, torn cloud: round falloff broken up by value noise (like the fog)
+    const c = document.createElement('canvas'); c.width = c.height = 96;
+    const g = c.getContext('2d'), img = g.createImageData(96, 96);
+    const hash = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453; return v - Math.floor(v); };
+    const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v); return (hash(i, j) * (1 - s) + hash(i + 1, j) * s) * (1 - t) + (hash(i, j + 1) * (1 - s) + hash(i + 1, j + 1) * s) * t; };
+    for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) {
+      const n = 0.55 * noise(x / 22, y / 22) + 0.3 * noise(x / 11, y / 11) + 0.15 * noise(x / 5.5, y / 5.5);
+      const d = Math.hypot(x - 47.5, y - 47.5) / 47.5 + (n - 0.5) * 0.7, k = Math.max(0, 1 - d), p = (y * 96 + x) * 4;
+      img.data[p] = img.data[p + 1] = img.data[p + 2] = 255;
+      img.data[p + 3] = 255 * Math.min(1, k * k * (3 - 2 * k) * (0.5 + n));
     }
+    g.putImageData(img, 0, 0);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     return t;
-  })();
-  const fire = [], FIRE_MAX = 1200;
+  });
+  const fire = [], FIRE_MAX = 1200, FIRE_SPEED = 1100; // field units per second: how fast the front leaves the nozzle
   function syncFlames(jets) {
     const now = performance.now() / 1000, list = jets ? [...jets.values()].filter((f) => !f.hide) : [];
-    const most = Math.max(6, Math.floor(FIRE_MAX / Math.max(1, list.length) / 1.8));
+    const most = Math.max(7, Math.floor(FIRE_MAX / Math.max(1, list.length) / 2.4));
     let used = 0;
-    // one puff at (x, y, h): radius in field units, colour, opacity, glowing (additive) or solid (shows on the light floor)
+    // one cloud at (x, y, h): radius in field units, colour, opacity, glowing (additive) or solid (shows on the light floor)
     const puff = (x, y, h, size, r, gr, b, o, glow, rot) => {
-      if (used >= FIRE_MAX) return;
+      if (used >= FIRE_MAX || o <= 0.01) return;
       let s = fire[used];
-      if (!s) { s = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTex, transparent: true, depthWrite: false })); dyn.add(s); fire.push(s); }
+      if (!s) { s = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTex[used % 3], transparent: true, depthWrite: false })); dyn.add(s); fire.push(s); }
       used++; s.visible = true; s.position.copy(f2w(x, y, h)); s.scale.setScalar(size * 2 * WS);
       const m = s.material;
       m.blending = glow ? THREE.AdditiveBlending : THREE.NormalBlending; m.color.setRGB(r, gr, b); m.opacity = o; m.rotation = rot;
     };
     for (const f of list) {
-      const dx = f.x2 - f.x, dy = f.y2 - f.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, a = Math.min(1, f.l / 0.1);
-      const sx = f.x + ux * 14, sy = f.y + uy * 14, len = Math.max(0, d - 14), n = Math.min(most, Math.max(8, Math.round(len / 24))), flow = (now * 3.2 * 400 / Math.max(200, len)) % 1;
+      const dx = f.x2 - f.x, dy = f.y2 - f.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, a = Math.min(1, f.l / 0.18);
+      const sx = f.x + ux * 14, sy = f.y + uy * 14, len = Math.max(1, d - 14);
+      f.reach = Math.min(len, (f.reach || 0) + Math.min(0.05, now - (f.at || now)) * FIRE_SPEED); f.at = now;
+      const front = f.reach / len, n = Math.min(most, Math.max(10, Math.round(len / 18))), flow = (now * 1100 * n / len / 3) % 1;
       for (let k = 0; k < n; k++) {
-        const q = (k + flow) / n, wob = Math.sin(now * 19 + k * 2.3 + f.seed) * q * 18;
-        const x = sx + ux * len * q - uy * wob, y = sy + uy * len * q + ux * wob, h = 14 - q * 5 + Math.sin(now * 13 + k * 1.7 + f.seed) * q * 6, size = 13 + 48 * q, rot = k * 1.9 + now * (k % 2 ? 5 : -4);
-        puff(x, y, h, size, 1, 0.62 - 0.52 * q, 0.02, a * (0.95 - 0.3 * q), false, rot); // orange to deep red
-        if (q < 0.75) puff(x, y, h + 1, size * 0.55, 1, 0.85 - 0.5 * q, 0.35 - 0.3 * q, a * (1 - q), true, -rot); // white hot core
+        const q = (k + flow) / n;
+        if (q > front) break;
+        const wob = (Math.sin(now * 11 + k * 1.7 + f.seed) + 0.6 * Math.sin(now * 23 - k * 2.9)) * q * 11;
+        const x = sx + ux * len * q - uy * wob, y = sy + uy * len * q + ux * wob, h = 14 - q * 5 + Math.sin(now * 9 + k * 1.3 + f.seed) * q * 7;
+        const tip = front < 1 ? 1 + 0.8 * Math.max(0, 1 - (front - q) * 5) : 1; // the front rolls up while it is still flying
+        const size = (9 + 50 * Math.pow(q, 0.8)) * tip, rot = k * 1.9 + now * (k % 2 ? 2.2 : -1.8), soft = a * Math.min(1, 0.35 + k / 3);
+        puff(x, y, h, size * 1.5, 1, 0.4 - 0.3 * q, 0.03, soft * 0.16, true, -rot); // warm haze around the stream
+        puff(x, y, h, size, 1, 0.66 - 0.5 * q, 0.06 - 0.04 * q, soft * (0.66 - 0.28 * q), false, rot); // orange to deep red
+        if (q < 0.7) puff(x, y, h + 1, size * 0.55, 1, 0.82 - 0.4 * q, 0.45 - 0.5 * q, soft * (0.75 - q), true, rot * 1.4); // bright core
       }
-      const beat = 1 + 0.18 * Math.sin(now * 23 + f.seed);
-      puff(f.x2, f.y2, 8, 140 * beat, 1, 0.35, 0.05, a * 0.35, true, now); // glow on the ground
-      for (let i = 0; i < 7; i++) { // fireball around the target, tongues rising
-        const up = (now * 2.4 + i / 7 + f.seed) % 1, an = i * 0.9 + now * 3;
-        puff(f.x2 + Math.cos(an) * 22, f.y2 + Math.sin(an) * 22, 8 + up * 85, (52 - 30 * up) * beat, 1, 0.55 - 0.45 * up, 0.02, a * (0.95 - 0.7 * up), false, an);
+      puff(sx, sy, 14, 15, 1, 0.75, 0.45, a * 0.8, true, now * 6); // glow at the nozzle
+      const hit = Math.max(0, Math.min(1, (front - 0.85) / 0.15)) * a; // the burst only once the fire has arrived
+      if (hit <= 0) continue;
+      const beat = 1 + 0.1 * Math.sin(now * 13 + f.seed);
+      puff(f.x2, f.y2, 8, 150 * beat, 1, 0.4, 0.06, hit * 0.26, true, now * 0.5); // glow on the ground
+      for (let i = 0; i < 7; i++) { // clouds of fire rolling up around the target
+        const up = (now * 1.3 + i / 7 + f.seed) % 1, an = i * 0.9 + now * 1.4, fade = Math.sin(Math.PI * Math.min(1, up * 0.9 + 0.1));
+        puff(f.x2 + Math.cos(an) * 20 * (0.5 + up), f.y2 + Math.sin(an) * 20 * (0.5 + up), 8 + up * 70, (30 + 34 * up) * beat, 1, 0.55 - 0.42 * up, 0.03, hit * fade * 0.6, false, an);
       }
-      puff(f.x2, f.y2, 14, 36 * beat, 1, 0.8, 0.3, a * 0.85, true, -now * 6);
-      puff(sx, sy, 14, 13 * beat, 0.7, 0.85, 1, a, true, now * 8); // blue-white at the nozzle
+      for (let i = 0; i < 3; i++) { // thin smoke drifting off
+        const up = (now * 0.6 + i / 3 + f.seed * 0.37) % 1;
+        puff(f.x2 + up * 34, f.y2 - up * 20, 40 + up * 90, 30 + 40 * up, 0.16, 0.13, 0.12, hit * 0.3 * Math.sin(Math.PI * up), false, i * 2 + now * 0.4);
+      }
+      puff(f.x2, f.y2, 14, 36 * beat, 1, 0.75, 0.35, hit * 0.6, true, -now * 3);
     }
     for (let i = used; i < fire.length; i++) fire[i].visible = false;
   }

@@ -190,7 +190,7 @@ const flame=(x,y)=>{const smoke=Math.random()<.25;return{x:x+(Math.random()-.5)*
 function effect(e){const u=e.u;if(e.k==='gnssOff'){if(e.team===ME&&SEAT!==null)msg('gnssOff');return}
 if(e.k==='fire'&&u.w==='jav');else if(e.k==='fire')sfx(u.w?.startsWith('pzf')?'stg':u.w?.startsWith('gl')?'gl':u.w?.startsWith('uzi')?'uzi':u.t==='pak'?'kol':u.t==='mg'||u.t==='mgx'?'sol':u.t==='mini'?'dro':u.t==='dro'?'heli':u.w?.startsWith('snp')?'snp':u.t,u.x,u.y);
 else if(e.k==='mortar'){PT.push({x:e.x,y:e.y,vx:0,vy:0,l:.22,m:.22,s:13,k:1});for(let i=0;i<10;i++)PT.push({x:e.x,y:e.y,vx:Math.cos(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,vy:Math.sin(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,l:1.4,m:1.4,s:7,k:0});SHK=Math.min(14,SHK+2);sfx('whi',e.x1,e.y1,e.T)}
-else if(e.k==='flame'){sfx('flame',e.x,e.y);S.fl.set(e.id,{x:e.x,y:e.y,x2:e.x2,y2:e.y2,tg:e.tg,l:.2,seed:e.id*1.7}); // one lasting jet per flame trooper, refreshed by every shot
+else if(e.k==='flame'){sfx('flame',e.x,e.y);S.fl.set(e.id,Object.assign(S.fl.get(e.id)??{seed:e.id*1.7},{x:e.x,y:e.y,x2:e.x2,y2:e.y2,tg:e.tg,l:.25})); // the same jet goes on, so it keeps how far it has reached // one lasting jet per flame trooper, refreshed by every shot
 if(Math.random()<.22)PT.push(flame(e.x2,e.y2))}
 else if(e.k==='muzzle')S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,l:e.big?.1:.06,c:e.team});
 else if(e.k==='zap')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,l:.1,c:e.team});
