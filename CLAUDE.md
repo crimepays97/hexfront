@@ -35,7 +35,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Infanterie-Spezialwaffen (seit 13.12.2026, `WEAPONS`)
 
-- Sturmgewehr: 30.000, Reichweite 700, Tempo 65. Stinger (`pzf`): nur Luftziele, Reichweite 800, 200 Schaden, alle 5 s. Granatwerfer (`gl`): nur Boden, Reichweite 750, alle 3 s, Flächenschaden, 130.000. Javelin (`jav`): nur Fahrzeuge und Stellungen, Reichweite 900, alle 10 s eine Rakete, 1250 Schaden, 300.000.
+- Sturmgewehr: 30.000, Reichweite 700, Tempo 65. Stinger (`pzf`): nur Luftziele, Reichweite 800, 200 Schaden, alle 5 s, als Lock-on-Rakete mit sichtbarem Anflug (`STINGER` in `sim.js`). Granatwerfer (`gl`): nur Boden, Reichweite 750, alle 3 s, Flächenschaden, 130.000. Javelin (`jav`): nur Fahrzeuge und Stellungen, Reichweite 900, alle 10 s eine Rakete, 1250 Schaden, 300.000.
 - Hubschrauber: Dreier-Salve, drei Schüsse zu je 20 im Abstand von 0,1 s (60 je Salve), danach 0,5 s Pause (`salvo`, `gap` in `UNITS.dro`).
 - Reichweiten: Artillerie 1750 (alle 5,33 s, Geschosse 475 px/s, Flächenschaden-Radius 250 mit sichtbarer Druckwelle), Hubschrauber 650, Flugabwehr 700, MiG-Panzer 750 (15 Schaden alle 0,2 s).
 
@@ -44,7 +44,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 ## Ablaufdatum (seit 14.12.2026)
 
 - Jede an der Kaserne erschienene Einheit verschwindet nach 5 Ticks = 100 s (`RT.lifeCycles`), als Hologramm in den Himmel. Befestigungen bleiben. Damit leben höchstens 5 Wellen je Dauerbestellung.
-- Einheiten bewegen sich mit 1,95-fachem Tempo (`MARCH`), bis ein Gegner näher als eigene Reichweite + 500 (`MARCH_GAP`) ist.
+- Einheiten bewegen sich mit 1,95-fachem Tempo (`MARCH`; bei Zielwechsel drehen sie in einem Bogen ein statt abzuknicken, `turn` in `sim.js`; die Beine laufen dabei nur 20 % schneller als im Normaltempo, `gait` in `render3d.js`), bis ein Gegner näher als eigene Reichweite + 500 (`MARCH_GAP`) ist.
 - Klick auf eine Einheit zeigt Reichweite, Schaden, Abschüsse (`b.stat`) und die Restlebenszeit (`unit-stats.js`).
 
 ## Raster (seit 14.12.2026)

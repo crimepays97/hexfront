@@ -10,7 +10,7 @@ export const MARCH_GAP = 500; // ... until an enemy is within its own range plus
 export const SIGHT = 4; // real-time match: a unit sees enemies up to this many times its range
 export const MAX_SECONDS = 90; // longer ways need longer battles
 export const Q = 1.15;
-export const ART_FA = 0.22;
+export const ART_FA = 0.09;
 export const ART_EL = (78 * Math.PI) / 180;
 export const TANK_G = 300;
 /** Nobody may deploy this close to the middle line (a fifth of each half): the no-go zone. */
@@ -43,7 +43,7 @@ export const WEAPONS = {
   // Panzerfaust: a slow rocket a little further than a tank gun. `ap` = share against heavy armor, `apLight` against light
   // armor, `soft` against everything without armor. Hits helicopters with full damage, MG nests 50 % harder.
   ak: { c: 50000, make: 15000, d: 15, r: 700, cd: 0.5, spread: 0.09, s: 65 },
-  pzf: { c: 100000, make: 30000, d: 200, r: 800, cd: 5, spread: 0.02, rocketShot: 1, aa: 1 }, // Stinger: aircraft only
+  pzf: { c: 100000, make: 30000, d: 200, r: 800, cd: 5, spread: 0.02, rocketShot: 1, aa: 1, sting: 1 }, // Stinger: aircraft only, a lock-on missile (see STINGER)
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
   uzi: { c: 5000, make: 1500, d: 4, r: 500, cd: 0.2, spread: 0.13, s: 80, hp: 60, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
@@ -426,6 +426,9 @@ function fire(b, u, e, dist, ev) {
   } else if (d.jav) {
     b.missiles.push({ x: u.x, y: u.y, z: 14, t: 0, tg: e.id, dm, team: u.team, src: u.id });
     ev.push({ k: "javfire", x: u.x, y: u.y });
+  } else if (d.sting) {
+    b.missiles.push({ x: u.x, y: u.y, z: 14, t: 0, v: STINGER.v0, sting: 1, tg: e.id, dm, team: u.team, src: u.id });
+    ev.push({ k: "stfire", x: u.x, y: u.y });
   } else if (d.flame) {
     u.cd = d.cd - DT / 2; // exactly every 6th tick
     for (const o of b.units)
@@ -570,25 +573,22 @@ export function stepBattle(b, ev) {
     if (!e) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
       if (b.rt && !d.bld && !stuck) {
-        [u.vx, u.vy] = steer(b, u, (u.team === 0 ? 1 : -1) * d.s * MARCH, 0, null);
-        u.a = u.vy ? datan2(u.vy, u.vx) : u.team === 0 ? 0 : PI;
-        u.x += u.vx * dt;
-        u.y += u.vy * dt;
+        u.a = roll(u, ...steer(b, u, (u.team === 0 ? 1 : -1) * d.s * MARCH, 0, null), dt);
       }
       continue;
     }
     const dx = e.x - u.x;
     const dy = e.y - u.y;
     const dist = len(dx, dy) || 1;
-    if (!d.sp && !UNITS[u.t].fixed) u.a = datan2(dy, dx); // the fortified nest keeps facing the enemy end
-    else aim(u, e, dt);
+    const faces = !d.sp && !UNITS[u.t].fixed; // the fortified nest keeps facing the enemy end
+    if (!faces) aim(u, e, dt);
+    else if (dist <= d.r || d.bld || stuck) u.a = turn(u, datan2(dy, dx), dt); // standing: swings round to the target
     if (dist <= d.r) {
       if (u.cd <= 0 && (!d.sp || u.al)) fire(b, u, e, dist, ev);
     } else if (!d.bld && !stuck) {
       const speed = b.rt && dist > d.r + MARCH_GAP ? d.s * MARCH : d.s;
-      [u.vx, u.vy] = steer(b, u, (dx / dist) * speed, (dy / dist) * speed, e);
-      u.x += u.vx * dt;
-      u.y += u.vy * dt;
+      const h = roll(u, ...steer(b, u, (dx / dist) * speed, (dy / dist) * speed, e), dt);
+      if (faces) u.a = h;
     }
   }
   separate(b);
@@ -608,6 +608,27 @@ export function stepBattle(b, ev) {
   moveMissiles(b, dt, ev);
   checkEnd(b);
 }
+// nobody snaps round: the heading swings towards the wanted direction at a limited rate (radians per second)
+const TURN_MAN = 3.5, TURN_MACHINE = 2.2;
+function turn(u, want, dt) {
+  u.hd ??= u.a ?? want;
+  let df = want - u.hd;
+  while (df > PI) df -= 2 * PI;
+  while (df < -PI) df += 2 * PI;
+  const m = (u.t === "sol" ? TURN_MAN : TURN_MACHINE) * dt;
+  u.hd = Math.abs(df) <= m ? want : u.hd + (df > 0 ? m : -m);
+  return u.hd;
+}
+// moves a unit on towards the wanted velocity, turning into it little by little
+function roll(u, vx, vy, dt) {
+  const h = turn(u, datan2(vy, vx), dt), sp = len(vx, vy);
+  u.vx = dcos(h) * sp;
+  u.vy = dsin(h) * sp;
+  u.x += u.vx * dt;
+  u.y += u.vy * dt;
+  return h;
+}
+
 /** Flies up and down in front of the enemy base. */
 function patrol(u, speed, dt) {
   u.pd ??= u.y < H / 2 ? 1 : -1;
@@ -616,7 +637,7 @@ function patrol(u, speed, dt) {
   // two that meet head on would push each other back for ever: whoever made no headway turns round
   if (u.lastY !== undefined && Math.abs(u.y - u.lastY) < speed * dt * 0.3) u.pd = -u.pd;
   u.lastY = u.y;
-  u.a = (u.pd * PI) / 2;
+  u.a = u.hd = (u.pd * PI) / 2;
   u.vy = u.pd * speed;
   u.y += u.vy * dt;
 }
@@ -712,9 +733,30 @@ function moveNades(b, dt, ev) {
   b.nades = b.nades.filter((s) => !s.done);
 }
 
+// lock-on missile: leaves the tube slowly and climbs, then lights its motor and runs its target down. z = height over the field
+const STINGER = { v0: 220, acc: 1300, max: 950, climb: 0.22, rise: 260, air: 75 };
+
+function moveStinger(b, m, dt, ev) {
+  const o = b.units.find((u) => u.id === m.tg && !u.dead && !u.home && u.hp > 0);
+  if (o) { m.tx = o.x; m.ty = o.y; }
+  m.v = Math.min(STINGER.max, m.v + STINGER.acc * dt);
+  const dx = (m.tx ?? m.x) - m.x, dy = (m.ty ?? m.y) - m.y, dz = STINGER.air - m.z;
+  const dist = Math.sqrt(dx * dx + dy * dy + dz * dz), step = m.v * dt;
+  if (dist <= step + (o ? UNITS[o.t].rad : 0)) { // there: it bursts, and hurts if the target is still flying
+    m.done = 1;
+    ev.push({ k: "airhit", x: m.x + dx, y: m.y + dy });
+    if (o) { damage(b, o, m.dm, m.src); o.lh = { x: m.x, y: m.y }; }
+    return;
+  }
+  m.x += (dx / dist) * step;
+  m.y += (dy / dist) * step;
+  m.z += m.t < STINGER.climb ? STINGER.rise * dt : (dz / dist) * step;
+}
+
 function moveMissiles(b, dt, ev) {
   for (const m of b.missiles) {
     m.t += dt;
+    if (m.sting) { moveStinger(b, m, dt, ev); continue; }
     if (m.t < JAV.climb) {
       m.z += (JAV.up / JAV.climb) * dt;
       continue;

@@ -618,9 +618,9 @@ export function createRenderer(cv) {
   function wpShell(s, k) {
     const FA = ART_FA, HZ = 1800, dX = s.x1 - s.x0, dY = s.y1 - s.y0;
     k = Math.max(0, Math.min(1, k));
-    if (k < FA) { const q = k / FA, dl = Math.hypot(dX, dY) || 1, hd = (HZ / Math.tan((78 * Math.PI) / 180)) * q; return [s.x0 + (dX / dl) * hd, s.y0 + (dY / dl) * hd, (s.z0 || 6) + HZ * q]; }
+    if (k < FA) { const q = 1 - (1 - k / FA) ** 2, dl = Math.hypot(dX, dY) || 1, hd = (HZ / Math.tan((78 * Math.PI) / 180)) * q; return [s.x0 + (dX / dl) * hd, s.y0 + (dY / dl) * hd, (s.z0 || 6) + HZ * q]; } // shot out of the barrel: fastest at the muzzle
     const q = (k - FA) / (1 - FA);
-    return [s.x1 - dX * 0.1 * (1 - q), s.y1 - dY * 0.1 * (1 - q), HZ * (1 - q * q)];
+    return [s.x1 - dX * 0.1 * (1 - q), s.y1 - dY * 0.1 * (1 - q), HZ * (1 - q ** 4)]; // hangs high, then slams down ever faster
   }
   const shellPos = (s, k) => { const w = wpShell(s, k); return f2w(w[0], w[1], w[2]); };
 
@@ -1050,7 +1050,9 @@ export function createRenderer(cv) {
         if (e.lx === undefined) { e.lx = u.x; e.ly = u.y; e.vx = 0; e.vy = 0; e.mv = 0; e.dist = 0; } // how fast and how far this unit really advances: drives the gait and the wheels
         { const ddx = u.x - e.lx, ddy = u.y - e.ly; e.lx = u.x; e.ly = u.y;
           if (dt > 0 && Math.hypot(ddx, ddy) < 80) { const a = Math.min(1, dt * 5); e.vx += (ddx / dt - e.vx) * a; e.vy += (ddy / dt - e.vy) * a; } // smoothed velocity: jostling back and forth cancels out
-          e.mv = Math.hypot(e.vx, e.vy); if (e.mv < 4) e.mv = 0; e.dist += e.mv * dt; }
+          e.mv = Math.hypot(e.vx, e.vy); if (e.mv < 4) e.mv = 0; e.dist += e.mv * dt;
+          // the legs: a unit that runs faster (far from the enemy) steps only 20 % quicker than at its normal speed, at any game speed
+          e.gait = (e.gait || 0) + Math.min(e.mv, statsOf(u.t, u.w).s * 1.2 * (st.speed || 1)) * dt; }
         { // turn rate and acceleration (smoothed): vehicles lean and dip with them
           if (e.la === undefined) { e.la = u.ang; e.yr = 0; e.lmv = 0; e.acc = 0; }
           let da = u.ang - e.la; da = Math.atan2(Math.sin(da), Math.cos(da)); e.la = u.ang;
