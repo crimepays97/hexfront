@@ -13,7 +13,7 @@ const el = (key: string) => ({ closest: () => ({ dataset: { card: key } }), data
 
 describe("rt-cards", () => {
   it("lists and prices (plan A8)", () => {
-    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "gl", "snp", "jav", "mini", "kol", "dro"]);
+    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "gl", "snp", "tec", "jav", "mini", "kol", "dro"]);
     expect(FORT_CARDS).toEqual(["mor", "mg", "pak"]);
     expect(cardPrice("ak")).toBe(60_000);
     expect(cardPrice("flame")).toBe(75_000);
@@ -66,9 +66,9 @@ describe("hotbar", () => {
     expect(hotbarClick(ctx(), el("mor"), false)).toBeNull();
   });
   it("marks unaffordable and not-live cards as off", () => {
-    expect(hotbar(ctx({ money: 0 })).match(/hb-off/g)?.length).toBe(9);
-    expect(hotbar(ctx({ money: 100_000 })).match(/hb-off/g)?.length).toBe(5);
-    expect(hotbar(ctx({ live: false })).match(/hb-off/g)?.length).toBe(9);
+    expect(hotbar(ctx({ money: 0 })).match(/hb-off/g)?.length).toBe(10);
+    expect(hotbar(ctx({ money: 100_000 })).match(/hb-off/g)?.length).toBe(6);
+    expect(hotbar(ctx({ live: false })).match(/hb-off/g)?.length).toBe(10);
   });
 });
 
@@ -117,7 +117,7 @@ describe("card tip", () => {
     const ak = cardTip("ak", "de");
     expect(ak).toContain("Schaden pro Schuss");
     expect(ak).toContain("Leben");
-    expect(ak).toContain("Angriffsintervall");
+    expect(ak).toContain("Feuerrate");
     expect(ak).toContain("Reichweite");
     expect(cardTip("mor", "en")).toContain("1,750");
     expect(ak).toContain("Boden und Luft");
@@ -137,7 +137,7 @@ describe("building tip", () => {
     const w = buildTip("worker", "de", { workers: 3 });
     expect(w).toContain("+400 $/s");
     expect(w).toContain("3/50");
-    expect(buildTip("oil", "de", { oilLv: 0 })).toContain("4 / 7 / 11 / 16");
+    expect(buildTip("oil", "de", { oilLv: 0 })).toContain("2 / 5 / 10 / 18");
     expect(buildTip("oil", "de", { oilLv: 4 })).toContain("voll ausgebaut");
     expect(buildTip("chip", "en", { chip: true })).toContain("150,000");
     expect(buildTip("lab", "de", {})).toContain("7 Forschungen");
@@ -154,7 +154,7 @@ describe("card tip with research", () => {
     expect(up("uzi", { diy: true })).toEqual(["0,17 s"]);
     expect(up("ak", { combat: true })).toEqual(["800", "75"]);
     expect(up("kol", { kevlar: true })).toEqual([]);
-    expect(up("kol", { armor: true })).toEqual(["1.800"]);
+    expect(up("kol", { armor: true })).toEqual(["1.440"]);
     expect(up("flame", { napalm: true }).length).toBe(2);
   });
 });

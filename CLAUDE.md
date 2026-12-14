@@ -166,3 +166,6 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 - Tötet der Kampfpanzer einen Soldaten (Treffer oder Splash), fliegt er 190-260 weit zurück: zwei Saltos, rudernde Glieder, ein Aufprall (`blown.tank` in `sim.js`, `flail` in `render3d.js`).
 - Feldlänge `RT.w` 10368 (vorher 8640), damit sich das GNSS-Abo mehr lohnt.
 - **Kein Stinger mehr** im Echtzeitspiel (`pzf` bleibt nur im alten Rundenmodus). Die Javelin trifft auch Hubschrauber (`antiAir`). Ältere Stinger-Angaben oben gelten nicht mehr.
+
+- Technical (`tec`, 180k): HP 350, Schaden 25 alle 0,3 s, Reichweite 700, Tempo 110, nur Bodenziele, Öl 0,3/s; `armor: 1` nur, damit die Javelin es anvisieren kann. Es bremst vor Gegnern nicht ab, sondern driftet ab Reichweite + 240 aus voller Fahrt in die Angriffsstellung seitlich zum Ziel (`DRIFT` in sim.js, `drive()`), solange Ziele in Reichweite sind, dreht sich nur das MG (`u.ga`); erst nach erneutem Losfahren dreht es neu ein. Modell: model-technical.js, Reifenspuren und Staub: tyre-tracks.js.
+- Stand VERSION 163: Javelin 450 Schaden alle 8 s (ersetzt 1250/10 s; ein Treffer zerstört Hubschrauber nicht mehr), Kampfpanzer HP 1200, Hubschrauber Tempo 130, Granatwerfer Tempo 65; deutsch heißt `cd` in der Kartenbeschreibung „Feuerrate“.\n- Ölturm fördert je Stufe 2/5/10/18 Öl/s (vorher 4/7/11/16).

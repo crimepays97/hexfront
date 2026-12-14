@@ -7,7 +7,7 @@ import { RT, VEHICLE, workerPrice } from './rt.js';
 import { yardText } from './yard.js';
 
 const T = {
-  de: { dmg: 'Schaden pro Schuss', hp: 'Leben', cd: 'Angriffsintervall', range: 'Reichweite', minr: 'Mindestreichweite', speed: 'Bewegungstempo', targets: 'Ziele', ground: 'nur Bodeneinheiten', air: 'nur Luftziele', veh: 'Fahrzeuge und Stellungen', vehair: 'Fahrzeuge, Stellungen, Luft', kill: 'zerstört das Ziel', splash: 'Flächenschaden', radius: 'Radius', bomb: 'je Bombe', both: 'Boden und Luft', s: 's' },
+  de: { dmg: 'Schaden pro Schuss', hp: 'Leben', cd: 'Feuerrate', range: 'Reichweite', minr: 'Mindestreichweite', speed: 'Bewegungstempo', targets: 'Ziele', ground: 'nur Bodeneinheiten', air: 'nur Luftziele', veh: 'Fahrzeuge und Stellungen', vehair: 'Fahrzeuge, Stellungen, Luft', kill: 'zerstört das Ziel', splash: 'Flächenschaden', radius: 'Radius', bomb: 'je Bombe', both: 'Boden und Luft', s: 's' },
   en: { dmg: 'Damage per shot', hp: 'Health', cd: 'Attack interval', range: 'Range', minr: 'Minimum range', speed: 'Move speed', targets: 'Targets', ground: 'ground units only', air: 'air targets only', veh: 'vehicles and emplacements', vehair: 'vehicles, emplacements, air', kill: 'destroys the target', splash: 'Splash damage', radius: 'radius', bomb: 'per bomb', both: 'ground and air', s: 's' },
 };
 
@@ -49,9 +49,10 @@ const DESC = {
     ak: 'Billiges Rückgrat jeder Welle: schnelles Feuer, solide Reichweite.',
     pzf: 'Holt Hubschrauber vom Himmel: 200 Schaden je Rakete, große Reichweite.',
     gl: 'Flächenschaden: sprengt dichte Infanteriegruppen auseinander.',
-    jav: 'Lenkrakete: 1.250 Schaden gegen Fahrzeuge, Stellungen und Hubschrauber aus 1.000 Entfernung.',
+    jav: 'Lenkrakete: 450 Schaden gegen Fahrzeuge, Stellungen und Hubschrauber aus 1.000 Entfernung.',
     flame: 'Brennt auf kurze Distanz alles nieder und trifft auch Gegner daneben.',
     snp: 'Größte Reichweite der Infanterie: erledigt Schützen, bevor sie feuern können.',
+    tec: 'Umgebauter Pickup mit MG: sehr schnell, jagt Infanterie, hält selbst wenig aus.',
     kol: 'Schwere Panzerung, schwere Kanone: rollt durch Infanterie.',
     dro: 'Schnell und wendig aus der Luft, fliegt über jedes Hindernis.',
     mini: 'Minigun, 20 Schuss je Sekunde: mäht Infanterie nieder und holt Hubschrauber herunter.',
@@ -64,9 +65,10 @@ const DESC = {
     ak: 'Cheap backbone of every wave: fast fire, solid range.',
     pzf: 'Brings helicopters down: 200 damage per missile, long range.',
     gl: 'Area damage: blows tight infantry groups apart.',
-    jav: 'Guided missile: 1,250 damage against vehicles, emplacements and helicopters from 1,000 away.',
+    jav: 'Guided missile: 450 damage against vehicles, emplacements and helicopters from 1,000 away.',
     flame: 'Burns down everything at close range and catches enemies next to the target.',
     snp: 'Longest infantry range: picks off shooters before they can fire.',
+    tec: 'Converted pickup with a machine gun: very fast, hunts infantry, takes little punishment.',
     kol: 'Heavy armour, heavy gun: rolls through infantry.',
     dro: 'Fast and agile from the air, flies over every obstacle.',
     mini: 'Minigun, 20 rounds a second: mows infantry down and shoots helicopters.',

@@ -3,7 +3,7 @@
 import { UNITS, WEAPONS } from './sim.js';
 import { TEXT } from './base.js';
 
-export const UNIT_CARDS = ['uzi', 'ak', 'flame', 'gl', 'snp', 'jav', 'mini', 'kol', 'dro']; // from the cheapest to the dearest
+export const UNIT_CARDS = ['uzi', 'ak', 'flame', 'gl', 'snp', 'tec', 'jav', 'mini', 'kol', 'dro']; // from the cheapest to the dearest
 // card prices of the soldiers in the real-time match
 const SOLDIER_PRICE = { uzi: 30_000, ak: 60_000, flame: 75_000, gl: 100_000, snp: 130_000, jav: 250_000 };
 export const FORT_CARDS = ['mor', 'mg', 'pak'];
@@ -18,7 +18,7 @@ export function cardPrice(key) {
   return u.c + (u.crew ?? 0) * UNITS.sol.c;
 }
 
-const OWN = { de: { ak: 'Sturmgewehr', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Granat\u00adwerfer', jav: 'Javelin', sg: 'Schrot', dro: 'Hub\u00adschrauber', pak: 'Panzer\u00adabwehr', strike: 'Luft\u00adschlag', emp: 'EMP', flame: 'Flamm\u00adsoldat', snp: 'Scharf\u00adschütze', mgx: 'Befestigtes MG-Nest' }, en: { emp: 'EMP', mgx: 'Fortified MG nest', ak: 'Rifleman', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grenade launcher', jav: 'Javelin', sg: 'Shotgun', strike: 'Air strike', flame: 'Flame trooper', snp: 'Sniper' } };
+const OWN = { de: { ak: 'Sturmgewehr', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Granat\u00adwerfer', jav: 'Javelin', tec: 'Technical', sg: 'Schrot', dro: 'Hub\u00adschrauber', pak: 'Panzer\u00adabwehr', strike: 'Luft\u00adschlag', emp: 'EMP', flame: 'Flamm\u00adsoldat', snp: 'Scharf\u00adschütze', mgx: 'Befestigtes MG-Nest' }, en: { emp: 'EMP', mgx: 'Fortified MG nest', ak: 'Rifleman', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grenade launcher', jav: 'Javelin', tec: 'Technical', sg: 'Shotgun', strike: 'Air strike', flame: 'Flame trooper', snp: 'Sniper' } };
 
 /** Display name (de/en only). */
 export function cardName(key, lang) {
@@ -30,4 +30,4 @@ export function cardName(key, lang) {
 }
 
 /** Card key -> icon name of tablet-icons.js. */
-export const CARD_ICON = { ak: 'ak47', pzf: 'pzf', sg: 'shotgun', uzi: 'uzi', gl: 'grenade', jav: 'javelin', flame: 'flame', strike: 'airstrike', emp: 'emp', snp: 'sniper', kol: 'tank', dro: 'helicopter', mini: 'minigun_tank', mor: 'artillery', mgx: 'mgnest', mg: 'mgnest', pak: 'atgun' };
+export const CARD_ICON = { ak: 'ak47', pzf: 'pzf', sg: 'shotgun', uzi: 'uzi', gl: 'grenade', jav: 'javelin', flame: 'flame', strike: 'airstrike', emp: 'emp', snp: 'sniper', kol: 'tank', dro: 'helicopter', mini: 'minigun_tank', tec: 'technical', mor: 'artillery', mgx: 'mgnest', mg: 'mgnest', pak: 'atgun' };

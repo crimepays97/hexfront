@@ -23,11 +23,13 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
-  kol: { fuel: 1, c: 500000, hp: 1500, d: 400, r: 900, s: 50, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3 },
+  kol: { fuel: 1, c: 500000, hp: 1200, d: 400, r: 900, s: 50, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3 },
+  // Technical: a pickup with a light machine gun on its bed. Fast, unarmored in the fight; `armor` only lets the Javelin lock on to it.
+  tec: { fuel: 0.3, c: 160000, hp: 350, d: 25, r: 700, s: 110, cd: 0.3, bs: 2109, rad: 11, noAir: 1, armor: 1, crew: 2 },
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
   mor: { c: 400000, hp: 750, d: 120, r: 1750, min: 750, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 250, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
-  dro: { fuel: 1.5, c: 600000, hp: 500, d: 20, r: 650, s: 110, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
+  dro: { fuel: 1.5, c: 600000, hp: 500, d: 20, r: 650, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
   mini: { fuel: 0.6, c: 480000, hp: 900, d: 3.75, r: 800, s: 85, cd: 0.05, bs: 3164, spread: 0.07, rad: 12, armor: 1, crew: 2 },
   mg: { c: 200000, hp: 600, d: 13, r: 900, s: 0, immobile: 1, cd: 0.2, bs: 2109, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
@@ -48,9 +50,9 @@ export const WEAPONS = {
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
   uzi: { c: 5000, make: 1500, d: 4, r: 500, cd: 0.2, bs: 2109, spread: 0.13, s: 75, hp: 60, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
-  gl: { c: 120000, make: 36000, d: 45, r: 800, cd: 3.0, nade: 1, core: 60, blast: 150, edge: 0.6, noAir: 1 },
-  // Javelin: fire-and-forget missile against vehicles, emplacements and helicopters; a hit destroys the target.
-  jav: { c: 290000, make: 57000, d: 1250, r: 1000, cd: 10, s: 50, hp: 80, jav: 1, armorOnly: 1, antiAir: 1 }, // antiAir: helicopters count although they are not armored
+  gl: { c: 120000, make: 36000, d: 45, r: 800, cd: 3.0, s: 65, nade: 1, core: 60, blast: 150, edge: 0.6, noAir: 1 },
+  // Javelin: fire-and-forget missile against vehicles, emplacements and helicopters; a heavy hit (450).
+  jav: { c: 290000, make: 57000, d: 450, r: 1000, cd: 8, s: 50, hp: 80, jav: 1, armorOnly: 1, antiAir: 1 }, // antiAir: helicopters count although they are not armored
   // Shotgun: its carrier runs faster and has less HP; up close one hit kills any soldier.
   sg: { c: 60000, make: 18000, d: 25, r: 77, cd: 1.2, spread: 0, s: 88, hp: 65 },
   // Sniper rifle: very long range, slow, one shot drops a soldier. Good against unarmored and lightly armored targets
@@ -94,6 +96,11 @@ export const CLEANUP_SECONDS = 12;
 export const STRIKE = { r: 230, splash: 55, dmg: 200, bombs: 40, from: 3.72, to: 4.52 };
 /** A tank shell kills the soldier it hits; whoever stands close by takes this share of its damage. */
 export const TANK_SPLASH = { r: 55, share: 0.04 };
+/** How far behind the middle of the technical its machine gun stands. */
+export const TEC_GUN = 35;
+/** The technical never slows down for an enemy: `reach` before its range it goes into one long drift that ends inside the range, side-on
+ *  by `yaw` radians. `arc`: how far its path bends while sliding, `inside`: how far within the range it comes to rest, `accel`: pulling away. */
+export const DRIFT = { reach: 240, inside: 50, yaw: 1.15, arc: 0.45, min: 120, still: 0.9, longest: 2.2, accel: 420 };
 /** Seconds a crew needs to get out of a vehicle it was told to leave. */
 export const BAIL_SECONDS = 1.5;
 /** Retreating and evacuating units move this much faster. */
@@ -463,7 +470,7 @@ function fire(b, u, e, dist, ev) {
     damage(b, e, dm, u.id);
     e.lh = { x: u.x, y: u.y };
     ev.push({ k: "flame", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team, id: u.id, tg: e.id });
-  } else if (u.t === "sol" || u.t === "kol" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "pak") {
+  } else if (u.t === "sol" || u.t === "kol" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "tec" || u.t === "pak") {
     const tk = u.t === "kol";
     const rk = !!d.rocketShot;
     const BS = tk ? 2000 : rk ? 700 : d.bs ?? 1406; // bs: a weapon with its own muzzle velocity
@@ -472,13 +479,15 @@ function fire(b, u, e, dist, ev) {
     const an = datan2(e.y - u.y, e.x - u.x);
     const mt = u.t === "mini", up = mt && !!UNITS[e.t].air; // the MiG tank's minigun sits high on the turret and tips up at aircraft
     if (mt) u.up = up;
-    const zm = tk ? 11 : up ? 48 : mt ? 37 : 7;
-    const ml = Math.min(tk ? 40 : mt ? 70 : 10, dist * 0.5);
-    const mx = u.x + dcos(an) * ml;
-    const my = u.y + dsin(an) * ml;
+    const zm = tk ? 11 : up ? 48 : mt ? 37 : u.t === "tec" ? 52 : 7;
+    const ml = Math.min(tk ? 40 : mt ? 70 : u.t === "tec" ? 34 : 10, dist * 0.5);
+    // the technical's gun stands at the back of the bed, TEC_GUN behind the middle of the truck
+    const back = u.t === "tec" ? TEC_GUN : 0, hd = (u.a ?? (u.team === 1 ? PI : 0)) + (u.yaw ?? 0);
+    const mx = u.x - dcos(hd) * back + dcos(an) * ml;
+    const my = u.y - dsin(hd) * back + dsin(an) * ml;
     b.bullets.push({
       x: mx, y: my, px: mx, py: my, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm,
-      l: (d.r * 1.25) / BS, z: zm, zt: mt ? (up ? STINGER.air : 10) : undefined, vz: tk ? (6 - 11) / ft + (TANK_G * ft) / 2 : 0,
+      l: (d.r * 1.25) / BS, z: zm, zt: mt ? (up ? STINGER.air : 10) : u.t === "tec" ? 10 : undefined, vz: tk ? (6 - 11) / ft + (TANK_G * ft) / 2 : 0,
       big: tk, rk, mini: mt, air: !!d.aa, ng: !!d.noAir, tl: (tk ? 22 : rk ? 30 : 12.6) / BS, tg: e.id,
     });
     ev.push({ k: "muzzle", x: mx, y: my, z: mt ? zm : 10, big: tk, team: u.team });
@@ -598,6 +607,7 @@ export function stepBattle(b, ev) {
     // real-time match: with less than 1 oil in the storage motorized units stand (they still fight)
     const stuck = !!(d.fuel && b.dry?.[u.team]);
     const e = target(b, u);
+    const slides = u.t === "tec" && drive(u, e, e ? len(e.x - u.x, e.y - u.y) : 0, stuck, d, dt);
     // real-time match: aircraft cannot take the base; at the line in front of it they patrol until an enemy is in range
     if (b.rt && d.air) {
       if (u.team === 0 ? u.x >= b.w - b.airLine : u.x <= b.airLine) u.pat = true;
@@ -613,7 +623,7 @@ export function stepBattle(b, ev) {
         if (way?.inside) {
           const dx = way.x - u.x, dy = way.y - u.y, l = len(dx, dy) || 1, sp = d.s * (u.t === "sol" ? cityPace(b, u) : CITY_PACE);
           u.a = roll(u, ...steer(b, u, (dx / l) * sp, (dy / l) * sp, null), dt);
-        } else u.a = roll(u, ...steer(b, u, (u.team === 0 ? 1 : -1) * d.s * MARCH, 0, null), dt);
+        } else u.a = roll(u, ...steer(b, u, (u.team === 0 ? 1 : -1) * (u.t === "tec" ? u.v : d.s * MARCH), 0, null), dt);
       }
       continue;
     }
@@ -622,15 +632,15 @@ export function stepBattle(b, ev) {
     const dist = len(dx, dy) || 1;
     const faces = !d.sp && !UNITS[u.t].fixed; // the fortified nest keeps facing the enemy end
     if (!faces) aim(u, e, dt);
-    else if (dist <= d.r || d.bld || stuck) u.a = turn(u, datan2(dy, dx), dt); // standing: swings round to the target
+    else if ((dist <= d.r || d.bld || stuck) && !slides) u.a = turn(u, datan2(dy, dx), dt); // standing: swings round to the target (not the technical in a fight: only its gun turns)
     if (dist <= d.r) {
       if (u.cd <= 0 && (!d.sp || u.al) && !(jam && (d.sting || d.jav))) fire(b, u, e, dist, ev);
-    } else if (!d.bld && !stuck) {
+    } else if (!d.bld && !stuck && !slides) {
       // town: a line to the target that grazes a wall cannot be walked (the man would be pushed off the corner for ever): follow the paths round the houses instead
       const town = b.city && !UNITS[u.t].air && !UNITS[u.t].armor ? cityWay(b, u) : null;
       let ux = dx / dist, uy = dy / dist;
       if (town?.inside && cityBlocked(b.city, u.x, u.y, e.x, e.y, 22)) { const wx = town.x - u.x, wy = town.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; }
-      const speed = b.rt && dist > d.r + MARCH_GAP ? d.s * (town?.inside ? (u.t === "sol" ? cityPace(b, u) : CITY_PACE) : MARCH) : d.s;
+      const speed = u.t === "tec" && b.rt ? u.v : b.rt && dist > d.r + MARCH_GAP ? d.s * (town?.inside ? (u.t === "sol" ? cityPace(b, u) : CITY_PACE) : MARCH) : d.s;
       const h = roll(u, ...steer(b, u, ux * speed, uy * speed, e), dt);
       if (faces) u.a = h;
     }
@@ -657,6 +667,39 @@ export function stepBattle(b, ev) {
   moveMissiles(b, dt, ev);
   checkEnd(b);
 }
+/** The technical's pickup: where its gun points (`ga`), its own speed (`v`) and the drift into a fight (`sk`, `yaw`).
+ *  Returns true while the drift (or the fight after it) moves the truck, so the usual driving leaves it alone. */
+function drive(u, e, dist, stuck, d, dt) {
+  if (e) u.ga = datan2(e.y - u.y, e.x - u.x);
+  else delete u.ga;
+  // how near the enemy has to be: a truck at speed starts early, a drift goes on, one that has come to rest holds its ground
+  const limit = u.sk ? d.r + (u.sk.t < u.sk.T ? DRIFT.reach : 0) : d.r + (u.v > DRIFT.min ? DRIFT.reach : 0);
+  if (!e || stuck || dist > limit) {
+    delete u.sk;
+    u.v = stuck ? 0 : Math.min(d.s * MARCH, (u.v ?? 0) + DRIFT.accel * dt); // drives on from the speed it still has
+    if (u.yaw) u.yaw = Math.abs(u.yaw) < 0.02 ? 0 : u.yaw * (1 - 3 * dt); // and straightens up bit by bit
+    return false;
+  }
+  if (!u.sk) {
+    const v0 = u.v > DRIFT.min ? u.v : 0, way = Math.max(0, dist - d.r + DRIFT.inside);
+    u.side = u.id % 2 ? 1 : -1;
+    u.sk = { t: 0, T: v0 ? Math.max(DRIFT.still, Math.min(DRIFT.longest, way / (0.583 * v0))) : DRIFT.still, v0, dir: u.a ?? u.ga, y0: u.yaw ?? 0 };
+  }
+  const k = u.sk;
+  k.t += dt;
+  const p = Math.min(1, k.t / k.T);
+  // the tail swings out softly, a touch too far, and settles
+  const swing = p * p * (3 - 2 * p) + 0.16 * p * p * dsin(PI * p);
+  u.yaw = k.y0 + (u.side * DRIFT.yaw - k.y0) * swing;
+  u.v = k.v0 * (1 - p * p * (2 - p)); // hardly slows at first, then bleeds off gently
+  if (u.v > 0) {
+    const h = k.dir - u.side * DRIFT.arc * p * (1 - p); // the path bows a little while it slides
+    u.vx = dcos(h) * u.v; u.vy = dsin(h) * u.v;
+    u.x += u.vx * dt; u.y += u.vy * dt;
+  }
+  return true;
+}
+
 // nobody snaps round: the heading swings towards the wanted direction at a limited rate (radians per second)
 const TURN_MAN = 3.5, TURN_MACHINE = 2.2;
 function turn(u, want, dt) {
