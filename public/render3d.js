@@ -6,7 +6,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { UNITS as U, statsOf, Q, ART_FA } from './sim.js';
 import { RT } from './rt.js';
 const W = RT.w, H = RT.h; // real-time field (rt.js)
@@ -1217,13 +1217,30 @@ export function createRenderer(cv) {
 
   // post: bloom only on really bright things (rim, projector, sparks)
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2 }));
-  composer.addPass(new RenderPass(scene, camera));
+  const renderPass = new RenderPass(scene, camera);
+  composer.addPass(renderPass);
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.5, 0.92);
   composer.addPass(bloom);
-  // start animation: horizontal line shift as on a bad hologram feed (only while booting)
-  const glitch = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uS: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: 'uniform sampler2D tDiffuse; uniform float uT; uniform float uS; varying vec2 vUv; float hs(float n){ return fract(sin(n * 91.345) * 47453.5453); } void main(){ float band = floor(vUv.y * 70.0); float slot = floor(uT * 9.0); float on = step(0.86, hs(band + slot * 13.7)); float off = (hs(band * 3.1 + slot) - 0.5) * 0.05 * on; float wob = sin(vUv.y * 40.0 + uT * 6.0) * 0.0015; vec2 uv = vec2(vUv.x + (off + wob) * uS, vUv.y); float ln = 0.96 + 0.04 * sin(vUv.y * 900.0); gl_FragColor = texture2D(tDiffuse, uv) * mix(1.0, ln, uS); }' });
-  glitch.enabled = false; composer.addPass(glitch);
+  // start animation: horizontal line shift as on a bad hologram feed, on the hologram only (the emitter and the stars stay still). A white silhouette of
+  // the hologram is drawn into a small target; only where it is white the rows of the picture are shifted sideways.
+  const gMat = new THREE.MeshBasicMaterial({ color: 0xffffff }), gBlack = new THREE.Color(0x000000);
+  const gq = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, tMask: { value: null }, uT: { value: 0 }, uS: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D tDiffuse; uniform sampler2D tMask; uniform float uT; uniform float uS; varying vec2 vUv; float hs(float n){ return fract(sin(n * 91.345) * 47453.5453); } void main(){ float band = floor(vUv.y * 70.0); float slot = floor(uT * 9.0); float on = step(0.86, hs(band + slot * 13.7)); float off = (hs(band * 3.1 + slot) - 0.5) * 0.05 * on; float wob = sin(vUv.y * 40.0 + uT * 6.0) * 0.0015; vec2 uv = vec2(vUv.x + (off + wob) * uS, vUv.y); float m = texture2D(tMask, vUv).r; vec4 c = texture2D(tDiffuse, mix(vUv, uv, step(0.5, m))); float ln = 0.96 + 0.04 * sin(vUv.y * 900.0); c.rgb *= mix(1.0, mix(1.0, ln, uS), step(0.5, m)); gl_FragColor = c; }' }));
+  const gB = new THREE.WebGLRenderTarget(1, 1);
+  const glitch = {
+    enabled: false, needsSwap: true, renderToScreen: false, uniforms: gq.material.uniforms,
+    setSize(w, h) { gB.setSize(w, h); }, dispose() {},
+    render(r, write, read) {
+      if (gB.width !== write.width || gB.height !== write.height) this.setSize(write.width, write.height);
+      const cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(), bg = scene.background, fg = scene.fog;
+      const hid = scene.children.filter((o) => o !== HG && o.visible); for (const o of hid) o.visible = false;
+      scene.overrideMaterial = gMat; scene.background = gBlack; scene.fog = null; r.setClearColor(0x000000, 1);
+      r.setRenderTarget(gB); r.clear(); r.render(scene, camera);
+      scene.overrideMaterial = null; scene.background = bg; scene.fog = fg; for (const o of hid) o.visible = true; r.setClearColor(cc, ca);
+      gq.material.uniforms.tDiffuse.value = read.texture; gq.material.uniforms.tMask.value = gB.texture;
+      r.setRenderTarget(this.renderToScreen ? null : write); gq.render(r);
+    },
+  };
   composer.addPass(new OutputPass());
   applySkin(); // the saved choice
   window.__hf3d = { R, camera, cam, HG, K, HGY, ZG, def, tcam }; // measuring hook for tests and the camera tools
