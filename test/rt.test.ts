@@ -394,8 +394,8 @@ describe("special infantry", () => {
     expect(duel("gl", "dro", 3)).toBe(0);
     expect(duel("jav", "sol", 3)).toBe(0);
   });
-  it("one javelin destroys a battle tank", () => {
-    expect(duel("jav", "kol", 4)).toBeGreaterThanOrEqual(700);
+  it("a javelin takes 450 off a battle tank", () => {
+    expect(duel("jav", "kol", 4)).toBe(450);
   });
   it("a grenade hits everyone close to where it bursts", () => {
     const b = createBattle([[{ id: 1, t: "sol", w: "gl", team: 0, x: 700, y: 800 }], [0, 1, 2].map((i) => ({ id: 2 + i, t: "sol", w: "ak", team: 1, x: 1200 + i * 25, y: 800 }))], [{}, {}], 3) as any;
@@ -505,7 +505,7 @@ describe("patch 14.12.", () => {
     expect(c.units[0].a ?? 0).toBe(0); // still facing the enemy end
   });
   it("new numbers", () => {
-    expect([WEAPONS.snp.s, WEAPONS.flame.r, WEAPONS.flame.hp, WEAPONS.pzf.r, WEAPONS.pzf.d, WEAPONS.jav.cd, WEAPONS.jav.d]).toEqual([50, 600, 180, 800, 200, 10, 1250]);
+    expect([WEAPONS.snp.s, WEAPONS.flame.r, WEAPONS.flame.hp, WEAPONS.pzf.r, WEAPONS.pzf.d, WEAPONS.jav.cd, WEAPONS.jav.d]).toEqual([50, 600, 180, 800, 200, 8, 450]);
   });
 });
 
@@ -791,7 +791,7 @@ describe("Javelin against aircraft", () => {
     for (const u of n.units) b.units.push(u);
     b.gnss = [true, false];
     b.dry = [false, true];
-    run(b, 5);
+    run(b, 12);
     expect(n.units[1].dead).toBe(true);
     expect(rtApply(b, 0, { type: "queue", key: "pzf", d: 1 })).toBe("bad");
   });

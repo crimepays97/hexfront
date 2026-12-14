@@ -213,11 +213,18 @@ else if(e.k==='stfire'){for(let i=0;i<7;i++)PT.push({x:e.x,y:e.y,vx:(Math.random
 else if(e.k==='airhit'){sfx('boom',e.x,e.y);for(let i=0;i<14;i++)PT.push({x:e.x,y:e.y,vx:(Math.random()-.5)*150,vy:(Math.random()-.5)*150,h:75,vh:(Math.random()-.4)*90,l:.55,m:.55,s:9,k:1});for(let i=0;i<8;i++)PT.push({x:e.x,y:e.y,vx:(Math.random()-.5)*50,vy:(Math.random()-.5)*50,h:75,vh:6+Math.random()*14,l:1.4,m:1.4,s:10,k:0})} // a burst up in the air
 else if(e.k==='javfire'){sfx('jav',e.x,e.y);for(let i=0;i<8;i++)PT.push({x:e.x,y:e.y,vx:(Math.random()-.5)*60,vy:(Math.random()-.5)*60,h:6,vh:10+Math.random()*20,l:1.2,m:1.2,s:9,k:0})}
 else if(e.k==='nade'){sfx('nade',e.x,e.y);SHK=Math.min(14,SHK+2);CR.push({x:e.x,y:e.y,r:7+Math.random()*3});if(CR.length>60)CR.shift();S.fx.push({x:e.x,y:e.y,sp:40,l:.4});S.fx.push({x:e.x,y:e.y,wave:e.r,l:.65,m:.65})}
-else if(e.k==='javhit'){explode(e.x,e.y);sfx('boom',e.x,e.y,2);JSHK=26;CR.push({x:e.x,y:e.y,r:17+Math.random()*4});if(CR.length>60)CR.shift();S.fx.push({x:e.x,y:e.y,sp:130,l:.3});S.fx.push({x:e.x,y:e.y,wave:120,l:.55,m:.55});for(let i=0;i<22;i++){const an=Math.random()*6.283,v=60+Math.random()*170;PT.push({x:e.x,y:e.y,vx:Math.cos(an)*v,vy:Math.sin(an)*v,h:8,vh:40+Math.random()*90,l:.8,m:.8,s:8,k:1})}}
+else if(e.k==='javhit')javHit(e.x,e.y);
 else if(e.k==='impact'){sfx('imp',e.x,e.y);SHK=Math.min(e.air?14:22,SHK+(e.air?3:16));CR.push({x:e.x,y:e.y,r:12+Math.random()*5});if(CR.length>100)CR.shift();if(e.air){const c=CR[CR.length-1];c.r=6+Math.random()*3;S.fx.push({x:e.x,y:e.y,sp:40,l:.3});S.fx.push({x:e.x,y:e.y,dust:1,l:.1})} // a round of the air strike: small blast, small crater, dust
 else{S.fx.push({x:e.x,y:e.y,sp:U.mor.sp,l:.3});S.fx.push({x:e.x,y:e.y,spl:U.mor.spl,l:.7,m:.7});S.fx.push({x:e.x,y:e.y,wave:U.mor.spl,l:.7,m:.7});CR[CR.length-1].r=19+Math.random()*5;for(let i=0;i<5;i++)S.fx.push({x:e.x+(Math.random()-.5)*70,y:e.y+(Math.random()-.5)*70,dust:1,l:.1})}} // artillery: a pressure wave out to the edge of the area damage, a big crater, a cloud of earth
 else if(e.k==='ground')explode(e.x,e.y);
 else if(e.k==='hit'){if(e.tank)shellHit(e.x,e.y);else if(e.big)explode(e.x,e.y);else S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,z:e.z,l:.05,c:e.team})}}
+// a javelin coming down from above: a blinding flash, a fireball that climbs, two pressure waves, splinters and a tall column of smoke
+function javHit(x,y){const R=Math.random;sfx('javx',x,y);sfx('boom',x,y,2);JSHK=40;SHK=Math.min(24,SHK+14);CR.push({x,y,r:24+R()*5});if(CR.length>60)CR.shift();
+S.fx.push({x,y,sp:240,l:.45});S.fx.push({x,y,wave:260,l:.6,m:.6});S.fx.push({x,y,wave:130,l:.35,m:.35});for(let i=0;i<6;i++)S.fx.push({x:x+(R()-.5)*90,y:y+(R()-.5)*90,dust:1,l:.1});
+PT.push({x,y,vx:0,vy:0,h:60,vh:0,l:.28,m:.28,s:380,k:1});
+for(let i=0;i<34;i++){const a=R()*6.283,v=20+R()*110;PT.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8,h:25+R()*50,vh:110+R()*260,l:.45+R()*.55,m:1,s:44+R()*40,k:1,burn:1})}
+for(let i=0;i<34;i++){const a=R()*6.283,v=170+R()*420;PT.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8,h:30,vh:60+R()*320,l:.45+R()*.6,m:1.05,s:7+R()*8,k:1})}
+for(let i=0;i<18;i++)PT.push({x:x+(R()-.5)*44,y:y+(R()-.5)*32,vx:(R()-.5)*45,vy:(R()-.5)*30,h:30+R()*120,vh:60+R()*130,l:1.8+R()*1.4,m:3.2,s:34+R()*30,k:0})}
 // a tank shell going in: a hard flash and pressure wave, a fireball, splinters and earth, and the table jumps
 function shellHit(x,y){const R=Math.random;sfx('shell',x,y);SHK=Math.min(20,SHK+10);CR.push({x,y,r:15+R()*4});if(CR.length>60)CR.shift();S.fx.push({x,y,sp:150,l:.35});S.fx.push({x,y,wave:170,l:.5,m:.5});for(let i=0;i<3;i++)S.fx.push({x:x+(R()-.5)*50,y:y+(R()-.5)*50,dust:1,l:.1});
 PT.push({x,y,vx:0,vy:0,h:55,vh:0,l:.22,m:.22,s:240,k:1});
@@ -255,7 +262,7 @@ function touchEnd(e){if(AD&&e.pointerType!=='mouse')return arrowDrop();if(!TP.de
 cv.addEventListener('pointerup',touchEnd);cv.addEventListener('pointercancel',touchEnd);
 
 // ---------- audio ----------
-let AC=null,NB=null,MG=null,MUTE=false;const LS={},NT={uzi:55,stg:200,gl:120,nade:90,jav:300,snp:200,flame:130,sol:45,dro:90,heli:70,kol:70,mor:110,imp:45,tex:60,whi:180,die:50,boom:60,shell:90,jet:500,alarm:500,ham:230,site:400,pick:90};
+let AC=null,NB=null,MG=null,MUTE=false;const LS={},NT={uzi:55,stg:200,gl:120,nade:90,jav:300,snp:200,flame:130,sol:45,dro:90,heli:70,kol:70,mor:110,imp:45,tex:60,whi:180,die:50,boom:60,shell:90,javx:200,jet:500,alarm:500,ham:230,site:400,pick:90};
 function au(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate,b=AC.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;NB=b;MG=AC.createGain();MG.gain.value=.5;const cp=AC.createDynamicsCompressor();MG.connect(cp);cp.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();if(AC){MG.gain.value=.5*OPT.fx;MUSIC.start(AC)}return AC}
 function nz(o,t0,dur,type,f,g,q){const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(fl);fl.connect(ga);ga.connect(o);s.start(t0,Math.random()*.5);s.stop(t0+dur+.02)}
 function tn(o,t0,dur,f0,f1,g,type){const s=AC.createOscillator();s.type=type||'sine';s.frequency.setValueAtTime(f0,t0);s.frequency.exponentialRampToValueAtTime(f1,t0+dur);const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(ga);ga.connect(o);s.start(t0);s.stop(t0+dur+.02)}
@@ -269,12 +276,13 @@ else if(k==='snp'){nz(o,t,.07,'highpass',2600,.7);nz(o,t,.9,'lowpass',750,.6);nz
 else if(k==='gl'){tn(o,t,.16,210,70,.55);nz(o,t,.09,'bandpass',420,.5,1.2);tn(o,t+.02,.1,420,180,.15,'triangle')}
 else if(k==='nade'){nz(o,t,.04,'highpass',1800,.25);nz(o,t,.45,'lowpass',600,.55);tn(o,t,.3,110,40,.4)}
 else if(k==='stg'){nz(o,t,.12,'highpass',1800,.3);nz(o,t,.8,'bandpass',900,.4,.8);tn(o,t,.5,300,900,.08,'sawtooth')}
-else if(k==='jav'){nz(o,t,.1,'lowpass',500,.6);nz(o,t+.25,1.4,'bandpass',700,.45,.6);nz(o,t+.25,1.2,'highpass',2400,.12);tn(o,t,.2,90,40,.5)}
+else if(k==='jav'){nz(o,t,.1,'lowpass',500,.9);tn(o,t+.25,.5,160,60,.3,'sawtooth');nz(o,t+.25,1.4,'bandpass',700,.45,.6);nz(o,t+.25,1.2,'highpass',2400,.12);tn(o,t,.2,90,40,.5)}
 else if(k==='uzi'){nz(o,t,.035,'highpass',2800,.22);nz(o,t,.07,'bandpass',1500,.2,1.4);tn(o,t,.05,260,120,.07,'square')}
 else if(k==='sol'){nz(o,t,.07,'highpass',2200,.25);nz(o,t,.12,'bandpass',1100,.18,1);tn(o,t,.08,240,70,.12)}
 else if(k==='heli'){nz(o,t,.05,'bandpass',1500,.2,2);tn(o,t,.04,260,110,.08,'square')}
 else if(k==='dro'){for(let i=0;i<4;i++){const tt=t+i*.055;nz(o,tt,.04,'bandpass',1700,.16,2);tn(o,tt,.03,300,120,.06,'square')}}
 else if(k==='kol'){nz(o,t,.04,'highpass',2600,.55);nz(o,t,.6,'lowpass',900,.8);tn(o,t,.55,150,26,.8);tn(o,t,.09,420,70,.3,'square');nz(o,t+.09,.5,'lowpass',260,.35)} // the gun: a hard crack and a deep thud
+else if(k==='javx'){nz(o,t,.05,'highpass',2800,.75);tn(o,t,.14,700,90,.4,'square');nz(o,t+.02,.5,'bandpass',380,.7,.6);nz(o,t+.02,1.7,'lowpass',320,1);tn(o,t+.02,1.4,42,14,1);tn(o,t+.04,.6,95,28,.65,'sawtooth');nz(o,t+.35,1,'lowpass',180,.5);for(let i=0;i<9;i++)nz(o,t+.15+Math.random()*.8,.05,'bandpass',1500+Math.random()*2200,.15,3)} // a javelin going in: a crack, a deep long blow, its echo and falling debris
 else if(k==='shell'){nz(o,t,.035,'highpass',3200,.6);tn(o,t,.12,900,120,.3,'square');nz(o,t+.02,.3,'bandpass',520,.6,.7);nz(o,t+.02,1.1,'lowpass',420,.95);tn(o,t+.02,.9,48,17,.95);tn(o,t+.03,.35,110,34,.55,'sawtooth');for(let i=0;i<6;i++)nz(o,t+.12+Math.random()*.5,.05,'bandpass',1800+Math.random()*1800,.14,3)} // a shell going in: the bang of the armour, a deep blow, clattering splinters
 else if(k==='empset'){tn(o,t,.09,880,880,.18,'square');tn(o,t+.14,.16,1320,1320,.18,'square')} // EMP marked: two short signal notes
 else if(k==='emphit'){tn(o,t,.55,90,1900,.3,'sawtooth');tn(o,t+.05,.55,140,2600,.14,'sine');tn(o,t+.5,.9,1500,38,.4,'sine');nz(o,t,.5,'bandpass',600,.3,3);nz(o,t+.5,.8,'lowpass',500,.55)} // warp: the field is sucked up and drops

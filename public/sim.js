@@ -21,13 +21,13 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
-  kol: { fuel: 1, c: 500000, hp: 1500, d: 400, r: 900, s: 50, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3 },
+  kol: { fuel: 1, c: 500000, hp: 1200, d: 400, r: 900, s: 50, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3 },
   // Technical: a pickup with a light machine gun on its bed. Fast, unarmored in the fight; `armor` only lets the Javelin lock on to it.
   tec: { fuel: 0.3, c: 130000, hp: 350, d: 25, r: 700, s: 110, cd: 0.3, bs: 2109, rad: 11, noAir: 1, armor: 1, crew: 2 },
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
   mor: { c: 400000, hp: 750, d: 120, r: 1750, min: 750, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 250, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
-  dro: { fuel: 1.5, c: 600000, hp: 500, d: 20, r: 650, s: 110, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
+  dro: { fuel: 1.5, c: 600000, hp: 500, d: 20, r: 650, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
   mini: { fuel: 0.6, c: 480000, hp: 900, d: 3.75, r: 800, s: 85, cd: 0.05, bs: 3164, spread: 0.07, rad: 12, armor: 1, crew: 2 },
   mg: { c: 200000, hp: 600, d: 13, r: 900, s: 0, immobile: 1, cd: 0.2, bs: 2109, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
@@ -48,9 +48,9 @@ export const WEAPONS = {
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
   uzi: { c: 5000, make: 1500, d: 4, r: 500, cd: 0.2, bs: 2109, spread: 0.13, s: 75, hp: 60, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
-  gl: { c: 120000, make: 36000, d: 45, r: 800, cd: 3.0, nade: 1, core: 60, blast: 150, edge: 0.6, noAir: 1 },
-  // Javelin: fire-and-forget missile against vehicles, emplacements and helicopters; a hit destroys the target.
-  jav: { c: 290000, make: 57000, d: 1250, r: 1000, cd: 10, s: 50, hp: 80, jav: 1, armorOnly: 1, antiAir: 1 }, // antiAir: helicopters count although they are not armored
+  gl: { c: 120000, make: 36000, d: 45, r: 800, cd: 3.0, s: 65, nade: 1, core: 60, blast: 150, edge: 0.6, noAir: 1 },
+  // Javelin: fire-and-forget missile against vehicles, emplacements and helicopters; a heavy hit (450).
+  jav: { c: 290000, make: 57000, d: 450, r: 1000, cd: 8, s: 50, hp: 80, jav: 1, armorOnly: 1, antiAir: 1 }, // antiAir: helicopters count although they are not armored
   // Shotgun: its carrier runs faster and has less HP; up close one hit kills any soldier.
   sg: { c: 60000, make: 18000, d: 25, r: 77, cd: 1.2, spread: 0, s: 88, hp: 65 },
   // Sniper rifle: very long range, slow, one shot drops a soldier. Good against unarmored and lightly armored targets
