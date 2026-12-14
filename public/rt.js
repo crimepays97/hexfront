@@ -16,6 +16,7 @@ export const RT = {
   bonus: 0.1,
   start: 250_000,
   city: true, // a town in the middle: houses block the way and the line of fire, shells and tanks bring them down
+  nestRows: [0.25, 0.75], // the two start nests of a side stand at these fractions of the field width
   nestX: 2880, // each side starts with a fortified MG nest (mgx, cannot be bought) this far from its own end (rear edge of the front third of its half), in the middle
   maxForts: 5,
   maxPerFort: 2, // of each kind of emplacement
@@ -140,8 +141,9 @@ export function createRt(seed, opts = {}) {
   b.log = [];
   b.li = 0;
   // the starting MG nests: too far apart to reach each other
-  for (const team of [0, 1]) {
-    const nest = simUnit(b, { id: b.nid++, t: "mgx", team, x: team ? RT.w - RT.nestX : RT.nestX, y: RT.h / 2 }, b.rng() * 0.5);
+  // two per side, evenly spread over the width (at 1/4 and 3/4): with range 1350 their circles overlap, so together they cover the whole width in front of them
+  for (const team of [0, 1]) for (const f of RT.nestRows) {
+    const nest = simUnit(b, { id: b.nid++, t: "mgx", team, x: team ? RT.w - RT.nestX : RT.nestX, y: RT.h * (team ? 1 - f : f) }, b.rng() * 0.5);
     nest.card = "mgx";
     b.units.push(nest);
   }
@@ -149,7 +151,7 @@ export function createRt(seed, opts = {}) {
 }
 
 const mobile = (u) => !u.dead && !u.empty && !UNITS[u.t].bld && !UNITS[u.t].immobile;
-const fortCount = (b, team) => b.units.filter((u) => u.team === team && !u.dead && UNITS[u.t].bld).length;
+const fortCount = (b, team) => b.units.filter((u) => u.team === team && !u.dead && UNITS[u.t].bld && u.t !== "mgx").length; // the start nests are not placed, they do not use up the limit
 
 /** Would this emplacement be accepted? Error code or null (the client uses it to refuse a click before sending). */
 export function fortCheck(b, team, a) {

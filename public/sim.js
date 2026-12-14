@@ -5,7 +5,7 @@
 import { cityBlast, cityBlocked, cityFirst, cityPace, cityPush, PUSH, cityRoll, cityWay, CITY_PACE } from "./city.js";
 
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
-export const H = 3376; // front line (twice as wide as before)
+export const H = 5064; // front line: 50 % wider than 3376 (docs/packages/feld-breiter.md)
 export const DT = 1 / 60;
 export const MARCH = 2.7885; // real-time match: far from any enemy a unit moves this much faster ...
 export const MARCH_GAP = 300; // ... until an enemy is within its own range plus this

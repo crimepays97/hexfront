@@ -36,7 +36,7 @@ export function makeCity(w, h, nestX) {
     return [ws.map(m), ys.map(m)];
   };
   let comps = 0;
-  for (let n = 0; n < 3000 && comps < 30; n++) {
+  for (let n = 0; n < 5000 && comps < 46; n++) {
     const px = xMin + r() * (xMax - xMin), py = yMin + r() * (yMax - yMin), kind = r(), sw = r() < 0.5, sv = r() < 0.5 ? -1 : 1;
     let ws = [], ys = [];
     if (kind < 0.45) ws = [{ x: 0, y: 0, ...sz() }];
