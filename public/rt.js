@@ -37,12 +37,12 @@ export const RT = {
   buildTicks: 5 * 60, // emplacements and yard buildings take 5 s to go up
   /** Money is booked every this many ticks (0.1 s). */
   payTicks: 6, // ticks: after an air strike the next one of that team waits 30 s
-  gnssCost: 5_000, // money per second for the GNSS satellite licence (satellite station): it lifts the fog over the enemy half
+  gnssCost: 2_500, // money per second for the GNSS satellite licence (satellite station): it lifts the fog over the enemy half
   sellLot: 100,
   // workers in the yard: paid once, each one adds to the income; every further one costs 10 % more
   workerCost: 20_000,
   workerStep: 1.075,
-  workerPay: 500, // money per second
+  workerPay: 400, // money per second
   maxWorkers: 50,
 };
 

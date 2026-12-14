@@ -9,7 +9,7 @@ import{loadSkin}from'./skin.js';
 import{isDark,current as COL,loadColors,barColor,ui as uiCol}from'./colors.js';
 import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
-import{UNITS,WEAPONS,SIGHT,DT,ART_FA,STRIKE,statsOf,statsFor,EMP}from'./sim.js';
+import{UNITS,WEAPONS,SIGHT,DT,ART_FA,STRIKE,statsOf,statsFor,EMP,revealRadius}from'./sim.js';
 import{createCardModel}from'./card-model.js';
 import{refund,RT,fortCheck,standing,rtApply,rtPreview,fortZone,tickIn,rate,oilDemand,oilRate,sitePos,clampSpawnY,SPEEDS}from'./rt.js';
 import{cardTip,buildTip}from'./card-tip.js';
@@ -217,7 +217,13 @@ else if(e.k==='javhit'){explode(e.x,e.y);sfx('boom',e.x,e.y,2);JSHK=26;CR.push({
 else if(e.k==='impact'){sfx('imp',e.x,e.y);SHK=Math.min(e.air?14:22,SHK+(e.air?3:16));CR.push({x:e.x,y:e.y,r:12+Math.random()*5});if(CR.length>100)CR.shift();if(e.air){const c=CR[CR.length-1];c.r=6+Math.random()*3;S.fx.push({x:e.x,y:e.y,sp:40,l:.3});S.fx.push({x:e.x,y:e.y,dust:1,l:.1})} // a round of the air strike: small blast, small crater, dust
 else{S.fx.push({x:e.x,y:e.y,sp:U.mor.sp,l:.3});S.fx.push({x:e.x,y:e.y,spl:U.mor.spl,l:.7,m:.7});S.fx.push({x:e.x,y:e.y,wave:U.mor.spl,l:.7,m:.7});CR[CR.length-1].r=19+Math.random()*5;for(let i=0;i<5;i++)S.fx.push({x:e.x+(Math.random()-.5)*70,y:e.y+(Math.random()-.5)*70,dust:1,l:.1})}} // artillery: a pressure wave out to the edge of the area damage, a big crater, a cloud of earth
 else if(e.k==='ground')explode(e.x,e.y);
-else if(e.k==='hit'){if(e.big)explode(e.x,e.y);else S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,z:e.z,l:.05,c:e.team})}}
+else if(e.k==='hit'){if(e.tank)shellHit(e.x,e.y);else if(e.big)explode(e.x,e.y);else S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,z:e.z,l:.05,c:e.team})}}
+// a tank shell going in: a hard flash and pressure wave, a fireball, splinters and earth, and the table jumps
+function shellHit(x,y){const R=Math.random;sfx('shell',x,y);SHK=Math.min(20,SHK+10);CR.push({x,y,r:15+R()*4});if(CR.length>60)CR.shift();S.fx.push({x,y,sp:150,l:.35});S.fx.push({x,y,wave:170,l:.5,m:.5});for(let i=0;i<3;i++)S.fx.push({x:x+(R()-.5)*50,y:y+(R()-.5)*50,dust:1,l:.1});
+PT.push({x,y,vx:0,vy:0,h:55,vh:0,l:.22,m:.22,s:240,k:1});
+for(let i=0;i<26;i++){const a=R()*6.283,v=30+R()*130;PT.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8,h:35+R()*35,vh:60+R()*150,l:.35+R()*.4,m:.75,s:40+R()*34,k:1,burn:1})}
+for(let i=0;i<20;i++){const a=R()*6.283,v=150+R()*330;PT.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8,h:40,vh:80+R()*220,l:.4+R()*.5,m:.9,s:7+R()*7,k:1})}
+for(let i=0;i<9;i++)PT.push({x:x+(R()-.5)*30,y:y+(R()-.5)*22,vx:(R()-.5)*50,vy:(R()-.5)*30,h:55+R()*30,vh:50+R()*70,l:1.4+R(),m:2.4,s:36+R()*26,k:0})}
 function explode(x,y){sfx('tex',x,y);SHK=Math.min(14,SHK+3);CR.push({x,y,r:8+Math.random()*3});if(CR.length>60)CR.shift();S.fx.push({x,y,sp:50,l:.45});
 for(let i=0;i<8;i++)PT.push({x:x+(Math.random()-.5)*30,y:y+(Math.random()-.5)*20,vx:(Math.random()-.5)*30,vy:-14-Math.random()*22,l:2.4,m:2.4,s:12,k:0});for(let i=0;i<14;i++)PT.push({x,y,vx:(Math.random()-.5)*170,vy:(Math.random()-.5)*170-30,l:1,m:1,s:30,k:1})}
 
@@ -249,7 +255,7 @@ function touchEnd(e){if(AD&&e.pointerType!=='mouse')return arrowDrop();if(!TP.de
 cv.addEventListener('pointerup',touchEnd);cv.addEventListener('pointercancel',touchEnd);
 
 // ---------- audio ----------
-let AC=null,NB=null,MG=null,MUTE=false;const LS={},NT={uzi:55,stg:200,gl:120,nade:90,jav:300,snp:200,flame:130,sol:45,dro:90,heli:70,kol:70,mor:110,imp:45,tex:60,whi:180,die:50,boom:60,jet:500,alarm:500,ham:230,site:400,pick:90};
+let AC=null,NB=null,MG=null,MUTE=false;const LS={},NT={uzi:55,stg:200,gl:120,nade:90,jav:300,snp:200,flame:130,sol:45,dro:90,heli:70,kol:70,mor:110,imp:45,tex:60,whi:180,die:50,boom:60,shell:90,jet:500,alarm:500,ham:230,site:400,pick:90};
 function au(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate,b=AC.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;NB=b;MG=AC.createGain();MG.gain.value=.5;const cp=AC.createDynamicsCompressor();MG.connect(cp);cp.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();if(AC){MG.gain.value=.5*OPT.fx;MUSIC.start(AC)}return AC}
 function nz(o,t0,dur,type,f,g,q){const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(fl);fl.connect(ga);ga.connect(o);s.start(t0,Math.random()*.5);s.stop(t0+dur+.02)}
 function tn(o,t0,dur,f0,f1,g,type){const s=AC.createOscillator();s.type=type||'sine';s.frequency.setValueAtTime(f0,t0);s.frequency.exponentialRampToValueAtTime(f1,t0+dur);const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(ga);ga.connect(o);s.start(t0);s.stop(t0+dur+.02)}
@@ -268,7 +274,8 @@ else if(k==='uzi'){nz(o,t,.035,'highpass',2800,.22);nz(o,t,.07,'bandpass',1500,.
 else if(k==='sol'){nz(o,t,.07,'highpass',2200,.25);nz(o,t,.12,'bandpass',1100,.18,1);tn(o,t,.08,240,70,.12)}
 else if(k==='heli'){nz(o,t,.05,'bandpass',1500,.2,2);tn(o,t,.04,260,110,.08,'square')}
 else if(k==='dro'){for(let i=0;i<4;i++){const tt=t+i*.055;nz(o,tt,.04,'bandpass',1700,.16,2);tn(o,tt,.03,300,120,.06,'square')}}
-else if(k==='kol'){nz(o,t,.05,'highpass',1500,.3);nz(o,t,.4,'lowpass',700,.55);tn(o,t,.45,95,32,.5)}
+else if(k==='kol'){nz(o,t,.04,'highpass',2600,.55);nz(o,t,.6,'lowpass',900,.8);tn(o,t,.55,150,26,.8);tn(o,t,.09,420,70,.3,'square');nz(o,t+.09,.5,'lowpass',260,.35)} // the gun: a hard crack and a deep thud
+else if(k==='shell'){nz(o,t,.035,'highpass',3200,.6);tn(o,t,.12,900,120,.3,'square');nz(o,t+.02,.3,'bandpass',520,.6,.7);nz(o,t+.02,1.1,'lowpass',420,.95);tn(o,t+.02,.9,48,17,.95);tn(o,t+.03,.35,110,34,.55,'sawtooth');for(let i=0;i<6;i++)nz(o,t+.12+Math.random()*.5,.05,'bandpass',1800+Math.random()*1800,.14,3)} // a shell going in: the bang of the armour, a deep blow, clattering splinters
 else if(k==='empset'){tn(o,t,.09,880,880,.18,'square');tn(o,t+.14,.16,1320,1320,.18,'square')} // EMP marked: two short signal notes
 else if(k==='emphit'){tn(o,t,.55,90,1900,.3,'sawtooth');tn(o,t+.05,.55,140,2600,.14,'sine');tn(o,t+.5,.9,1500,38,.4,'sine');nz(o,t,.5,'bandpass',600,.3,3);nz(o,t+.5,.8,'lowpass',500,.55)} // warp: the field is sucked up and drops
 else if(k==='alarm'){for(const d of[0,.075,.15])tn(o,t+d,.055,2450,2450,.2,'square')} // an enemy air strike: the same beep, higher and faster
@@ -349,7 +356,7 @@ const FOG_CLOSE=1600;let HOLES=new Map(),CLOSING=[];
 function fogUpdate(b){HID=new Set();FADE=new Map();FOG=null;if(!b||SEAT===null||S.ph!=='bat'||b.over){HOLES=new Map();CLOSING=[];WIPE=LASTFOG=null;return}
 if(b.gnss&&b.gnss[ME]){HOLES=new Map();CLOSING=[];if(LASTFOG){WIPE={t:performance.now(),f:LASTFOG};LASTFOG=null}const k=WIPE?(performance.now()-WIPE.t)/WIPE_MS:1;if(k>=1){WIPE=null;return}FOG={...WIPE.f,front:k*WIPE_TO};foes(b);return}
 WIPE=null;
-const holes=[],now=new Map();for(const u of b.units){if(u.team!==ME||u.dead||u.home||u.t==='mgx')continue;/* the fortified nest of the start reveals nothing */const r=4.8*Math.min(1000,Math.max(250,(u.w&&WEAPONS[u.w]?WEAPONS[u.w].r:U[u.t].r)||0));/* own units clear the fog up to 4.8 times as far as they shoot */if(ME===0?u.x+r>RT.w/2:u.x-r<RT.w/2){holes.push([u.x,u.y,r]);now.set(u.id,[u.x,u.y,r])}}
+const holes=[],now=new Map();for(const u of b.units){if(u.team!==ME||u.dead||u.home||u.t==='mgx')continue;/* the fortified nest of the start reveals nothing */const r=revealRadius(u);/* own units clear the fog up to FOG_SIGHT times as far as they shoot; the rules in sim.js use the same */if(ME===0?u.x+r>RT.w/2:u.x-r<RT.w/2){holes.push([u.x,u.y,r]);now.set(u.id,[u.x,u.y,r])}}
 const t=performance.now();for(const[id,h]of HOLES)if(!now.has(id))CLOSING.push({h,t});HOLES=now;
 CLOSING=CLOSING.filter(c=>t-c.t<FOG_CLOSE);for(const c of CLOSING){const k=(t-c.t)/FOG_CLOSE,e=1-k*k*(3-2*k);holes.push([c.h[0],c.h[1],c.h[2]*e])}
 FOG=LASTFOG={side:ME,holes};foes(b)}

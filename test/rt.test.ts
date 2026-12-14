@@ -67,7 +67,7 @@ describe("real-time match: orders, tick, money (E1)", () => {
     expect(b.queue[0].ak ?? 0).toBe(0);
   });
   it("prices as today: soldier 10.000 + weapon, vehicle + crew at 10.000 each", () => {
-    expect(cardPrice("ak")).toBe(50_000);
+    expect(cardPrice("ak")).toBe(60_000);
     expect(cardPrice("pzf")).toBe(60_000);
     expect(cardPrice("sg")).toBe(70_000);
     expect(cardPrice("kol")).toBe(530_000);
@@ -584,7 +584,7 @@ describe("infantry always hits", () => {
 
 describe("guns always hit", () => {
   it("MG nest, MiG tank, tank and anti-tank gun hit a moving target with every shot", () => {
-    for (const [t, tgt, dist, dm] of [["mg", "sol", 650, 13], ["mini", "sol", 700, 3.75], ["kol", "kol", 550, 300], ["pak", "kol", 600, 200]] as const) {
+    for (const [t, tgt, dist, dm] of [["mg", "sol", 650, 13], ["mini", "sol", 700, 3.75], ["kol", "kol", 550, 400], ["pak", "kol", 600, 200]] as const) {
       const b = createMatch(4); b.units = [];
       const base = { cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, hp: 1e7, mh: 1e7 };
       b.units.push({ ...base, id: 1, t, team: 0, x: 4000, y: 1600, a: 0, ta: 0 });
@@ -701,7 +701,7 @@ describe("research center", () => {
     b.oilLv[0] = 1;
     const before = [rate(b, 0), oilRate(b, 0)];
     for (const key of ["diy", "napalm", "stim", "combat", "opec"]) expect(rtApply(b, 0, { type: "research", key })).toBeNull();
-    expect(rate(b, 0) - before[0]).toBe(250);
+    expect(rate(b, 0) - before[0]).toBe(200);
     expect(oilRate(b, 0)).toBe(before[1] * 1.5);
     const s = (w: string, team = 0) => statsFor(b, { t: "sol", w, team });
     expect([s("ak").r, s("ak").s, s("flame").d]).toEqual([800, 75, 6.25]);
@@ -779,5 +779,32 @@ describe("money cheats", () => {
     expect(rtApply(b, 0, take)).toBeNull();
     expect(b.money[0]).toBe(0);
     expect(rtApply(b, 0, { type: "give", res: "oil", amount: -5, to: 0 })).toBe("bad");
+  });
+});
+
+describe("fog of war in the rules", () => {
+  const meet = (gnss: boolean, scout: boolean) => {
+    const b: any = createRt(28);
+    const at = (id: number, team: number, t: string, x: number, w?: string) => ({ id, team, t, w, x, y: 1600 });
+    const n: any = createBattle([[at(1, 0, "sol", 3600, "snp"), ...(scout ? [at(3, 0, "sol", 4300, "snp")] : [])], [at(2, 1, "sol", 6000, "ak")]] as any, [{}, {}], 1);
+    for (const u of n.units) { u.cd = 1e9; b.units.push(u); }
+    b.gnss = [gnss, false];
+    rtStep(b, []);
+    return n.units[1].hid;
+  };
+  it("hides an enemy deep in the fog until a unit comes near or the licence runs", () => {
+    expect(meet(false, false)).toBe(true);
+    expect(meet(false, true)).toBe(false);
+    expect(meet(true, false)).toBe(false);
+  });
+  it("lets a Stinger hunt a helicopter across the field, with or without an escort", () => {
+    const b: any = createRt(29);
+    const n: any = createBattle([[{ id: 1, t: "sol", w: "pzf", team: 0, x: 1000, y: 1600 }], [{ id: 2, t: "dro", team: 1, x: 5000, y: 1600 }]] as any, [{}, {}], 1);
+    for (const u of n.units) { u.cd = 1e9; u.hp = u.mh = 1e6; b.units.push(u); }
+    b.gnss = [true, false];
+    b.money[0] = 1e9;
+    b.dry = [false, true];
+    run(b, 5);
+    expect(n.units[0].x).toBeGreaterThan(1200);
   });
 });

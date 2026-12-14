@@ -162,3 +162,6 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 - Shift+Rechtsklick auf eine Einheitenkarte nimmt 5 aus der Dauerbestellung. Kampfpanzer Tempo 40, Stinger Tempo 50.
 - **Stinger bleibt hinten** (`ESCORT_GAP` 150 in `sim.js`): er läuft nur, solange eine andere eigene Bodeneinheit mindestens so weit vor ihm ist, auch beim Anlaufen auf ein Luftziel. Ohne eine solche wartet er.
 - Durch Forschung verbesserte Werte zeigt die Karten-Info beim Hovern gelb an (`cardTip(key, lang, research)`, Klasse `ct-up`).
+- **Nebel gilt in den Regeln** (`hideInFog`/`FOG_SIGHT` 2,4 in `sim.js`): ohne GNSS (2.500 $/s) existiert ein Gegner tief im Nebel für die eigenen Einheiten nicht. Der Bot kauft kein GNSS.
+- **Stinger** jagen jedes sichtbare Luftziel über das ganze Feld; die Regel "hinten bleiben" gilt nur, solange es keins gibt.
+- Stand Werte: Arbeiter 400 $/s, Kampfpanzer 400 Schaden, 3,5 s, Reichweite 900, Geschosstempo 2000; Hubschrauber 500 HP; Sturmgewehr 60k, Flammsoldat 75k, Sniper 130k, MiG-Panzer 500k.

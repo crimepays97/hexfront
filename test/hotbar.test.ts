@@ -15,14 +15,14 @@ describe("rt-cards", () => {
   it("lists and prices (plan A8)", () => {
     expect(UNIT_CARDS).toEqual(["uzi", "ak", "pzf", "flame", "gl", "snp", "jav", "mini", "kol", "dro"]);
     expect(FORT_CARDS).toEqual(["mor", "mg", "pak"]);
-    expect(cardPrice("ak")).toBe(50_000);
+    expect(cardPrice("ak")).toBe(60_000);
     expect(cardPrice("pzf")).toBe(60_000);
-    expect(cardPrice("flame")).toBe(60_000);
+    expect(cardPrice("flame")).toBe(75_000);
     expect(cardPrice("jav")).toBe(250_000);
     expect(cardPrice("sg")).toBe(70_000);
     expect(cardPrice("kol")).toBe(530_000);
     expect(cardPrice("dro")).toBe(620_000);
-    expect(cardPrice("mini")).toBe(420_000);
+    expect(cardPrice("mini")).toBe(500_000);
     expect(cardPrice("mor")).toBe(430_000);
     expect(cardPrice("mg")).toBe(220_000);
     expect(cardPrice("pak")).toBe(270_000);
@@ -68,7 +68,7 @@ describe("hotbar", () => {
   });
   it("marks unaffordable and not-live cards as off", () => {
     expect(hotbar(ctx({ money: 0 })).match(/hb-off/g)?.length).toBe(10);
-    expect(hotbar(ctx({ money: 100_000 })).match(/hb-off/g)?.length).toBe(4);
+    expect(hotbar(ctx({ money: 100_000 })).match(/hb-off/g)?.length).toBe(5);
     expect(hotbar(ctx({ live: false })).match(/hb-off/g)?.length).toBe(10);
   });
 });
@@ -136,7 +136,7 @@ describe("building tip", () => {
     // @ts-ignore no type file
     const { buildTip } = await import("../public/card-tip.js");
     const w = buildTip("worker", "de", { workers: 3 });
-    expect(w).toContain("+500 $/s");
+    expect(w).toContain("+400 $/s");
     expect(w).toContain("3/50");
     expect(buildTip("oil", "de", { oilLv: 0 })).toContain("4 / 7 / 11 / 16");
     expect(buildTip("oil", "de", { oilLv: 4 })).toContain("voll ausgebaut");

@@ -125,7 +125,7 @@ describe("rules", () => {
     const lv = { sol: 1, kol: 1, mor: 1, dro: 1, mg: 1, mini: 1 };
     const b = createBattle([[tank(1, 0)], [tank(2, 1)]], [lv, lv], 1);
     for (let i = 0; i < 90; i++) stepBattle(b, []);
-    expect(b.units[0].mh - b.units[0].hp).toBe(300);
+    expect(b.units[0].mh - b.units[0].hp).toBe(400);
   });
   it("shows the enemy's factory only after its first battle", () => {
     let g = run(rich(), 1, { type: "factory" });
@@ -446,7 +446,7 @@ describe("sim", () => {
   });
 
   it("has the new helicopter and anti-air values", () => {
-    expect([UNITS.dro.c, UNITS.dro.hp, UNITS.mg.c, UNITS.mg.r]).toEqual([600_000, 350, 200_000, 900]);
+    expect([UNITS.dro.c, UNITS.dro.hp, UNITS.mg.c, UNITS.mg.r]).toEqual([600_000, 500, 200_000, 900]);
   });
 
   it("makes shotgun carriers fast and fragile", () => {
@@ -478,7 +478,7 @@ describe("sim", () => {
     for (let i = 0; i < 60 && !b.units[1].dead; i++) stepBattle(b, []);
     const [, hit, near, far] = b.units;
     expect(hit.dead).toBe(true);
-    expect(near.mh - near.hp).toBeCloseTo(12, 6); // 20 % of 60
+    expect(near.mh - near.hp).toBeCloseTo(16, 6); // 4 % of 400
     expect(far.hp).toBe(far.mh);
   });
 
