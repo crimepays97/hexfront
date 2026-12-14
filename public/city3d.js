@@ -178,10 +178,22 @@ function ground(k, city, P) {
     const q = r(); if (q < 0.4) well(k, kx(yd.x) + (r() - 0.5) * yd.hw / Q * 1.2, ky(yd.y) + (r() - 0.5) * yd.hh / Q * 1.2, r); else if (q < 0.7) cart(k, kx(yd.x) + (r() - 0.5) * yd.hw / Q, ky(yd.y) + (r() - 0.5) * yd.hh / Q, r() * 3, r);
     for (let i = 0; i < 3; i++) crate(k, kx(yd.x) + (r() - 0.5) * 2 * yd.hw / Q, ky(yd.y) + (r() - 0.5) * 2 * yd.hh / Q, r);
   }
-  // the transition: round both ends of the town thin scatter, a few palms, bushes, sandbags and broken crates, thinning out over 220 units
-  for (const side of [-1, 1]) for (let i = 0; i < 90; i++) {
-    const d = r() * 240, x = (side < 0 ? box.x0 : box.x1) + side * (d - 40), y = 60 + r() * 3250; if (r() * 240 < d * 0.9 || !free(x, y, 14) || !clear(x, y, 26)) continue; mark(x, y);
-    const q = r(), X = kx(x), Y = ky(y); if (q < 0.2) palm(k, X, Y, r); else if (q < 0.45) bush(k, X, Y, r); else if (q < 0.6) sandbags(k, X, Y, r() * 3, 3 + Math.floor(r() * 3), r); else if (q < 0.8) crate(k, X, Y, r); else barrel(k, X, Y, r);
+  // the transition: round both ends of the town a wide, thinning scatter (400 units), in small groups: palms, bushes, tufts, sandbags, crates, barrels, jars,
+  // broken wall pieces, an abandoned cart now and then, a lantern; the nearer the town, the denser
+  for (const side of [-1, 1]) for (let i = 0; i < 520; i++) {
+    const d = r() * 430, x = (side < 0 ? box.x0 : box.x1) + side * (d - 60 + (r() - 0.5) * 60), y = 50 + r() * 3270;
+    if (r() > Math.pow(Math.max(0, 1 - d / 430), 1.15) * (0.5 + 0.5 * Math.min(1, d / 140)) || !free(x, y, 16) || !clear(x, y, 22)) continue; mark(x, y);
+    const q = r(), X = kx(x), Y = ky(y), fx = (a, b) => [X + (r() - 0.5) * a, Y + (r() - 0.5) * b];
+    if (q < 0.16) palm(k, X, Y, r);
+    else if (q < 0.34) { bush(k, X, Y, r); if (r() < 0.5) bush(k, ...fx(24, 24), r); }
+    else if (q < 0.5) for (let t = 0; t < 4; t++) { const p = fx(22, 22); k.box(p[0], p[1], 2 + r() * 2, 2 + r() * 2, 0, 3 + r() * 4, pick(r, ['#7a7a45', '#8a8550', '#9a8d5a']), r() * 3); } // dry grass tufts
+    else if (q < 0.62) sandbags(k, X, Y, r() * 3, 3 + Math.floor(r() * 3), r);
+    else if (q < 0.72) { crate(k, X, Y, r); if (r() < 0.6) crate(k, ...fx(16, 16), r); }
+    else if (q < 0.8) { barrel(k, X, Y, r); if (r() < 0.5) jar(k, ...fx(14, 14), r); }
+    else if (q < 0.9) { const a = r() * 3, L = 22 + r() * 30; k.box(X, Y, L, 5, 0, 8 + r() * 14, pick(r, P.walls), -a); if (r() < 0.6) k.box(X + Math.cos(a) * L * 0.55, Y + Math.sin(a) * L * 0.55, 8 + r() * 8, 5, 0, 3 + r() * 5, pick(r, P.walls), -a); } // a broken wall piece
+    else if (q < 0.95 && d < 260) cart(k, X, Y, r() * 6, r);
+    else if (d < 200) lantern(k, X, Y, r() < 0.5 ? 1 : -1, 0);
+    else bush(k, X, Y, r);
   }
   return { cx, cy };
 }
@@ -191,9 +203,9 @@ function ground(k, city, P) {
 export function paintTown(ctx, city, k) {
   const { TS, OX, OY, H } = k, r = rng(777);
   let x0 = 1e9, x1 = -1e9; for (const c of city) { x0 = Math.min(x0, c.x - c.hw); x1 = Math.max(x1, c.x + c.hw); }
-  x0 -= 120; x1 += 120;
+  x0 -= 220; x1 += 220;
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.scale(TS, TS); ctx.translate(-OX, -OY);
-  const fade = (x) => { const e = Math.min(x - x0, x1 - x) / 220; return e <= 0 ? 0 : Math.min(1, e * e * (3 - 2 * e)); };
+  const fade = (x) => { const e = Math.min(x - x0, x1 - x) / 380; return e <= 0 ? 0 : Math.min(1, e * e * (3 - 2 * e)); };
   for (let i = 0; i < 420; i++) { // soft dark base
     const x = x0 + r() * (x1 - x0), y = r() * H, f = fade(x); if (r() > f) continue;
     const R = 70 + r() * 150, g = ctx.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, `rgba(78,54,30,${0.15 * f})`); g.addColorStop(1, 'rgba(78,54,30,0)');
