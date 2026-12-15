@@ -381,12 +381,13 @@ function steer(b, u, vx, vy, goal) {
   const sp = len(vx, vy);
   if (!b.rt || !sp || !blocks.length || UNITS[u.t].air) return [vx, vy];
   const nx = -vy / sp, ny = vx / sp; // to the left of the way
+  const big = !!UNITS[u.t].armor;
   let sx = 0, sy = 0;
   for (const f of blocks) {
     if (f === u || f === goal) continue;
-    const dx = f.x - u.x, dy = f.y - u.y, c = hbOf(u) + hbOf(f) + SPACING + 14;
+    const dx = f.x - u.x, dy = f.y - u.y, c = hbOf(u) + hbOf(f) + SPACING + 14 + (big ? 45 : 0); // a machine gives an emplacement a wider berth and starts bending away earlier (it turns in a wide arc)
     const along = (dx * vx + dy * vy) / sp;
-    if (along < -c * 0.3 || along > c + 160) continue;
+    if (along < -c * 0.3 || along > c + 160 + (big ? sp * 1.6 : 0)) continue;
     const side = dx * nx + dy * ny; // > 0: it lies left of the way
     if (side >= c || side <= -c) continue;
     // away from it; next to a side line always towards the middle of the field, so nobody is squeezed against the edge

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { cityBlocked, cityBox, makeCity } from "../public/city.js";
 import { createRt, RT, rtAdvance, rtStep } from "../public/rt.js";
-import { simUnit, stepBattle, UNITS } from "../public/sim.js";
+import { hbOf, simUnit, stepBattle, UNITS } from "../public/sim.js";
 
 const fresh = (seed = 5) => { const b: any = createRt(seed); b.units.length = 0; b.money = [1e9, 1e9]; return b; };
 const put = (b: any, o: any) => { const u = simUnit(b, { id: b.nid++, hp: 1, ...o }, 0); b.units.push(u); return u; };
@@ -142,6 +142,17 @@ describe("fighting in town", () => {
     expect(u.dt.until).toBeLessThan(b.tick);
     expect(u.x).toBeGreaterThan(2900);
     void tx;
+  });
+  it("tanks give emplacements a wide berth and drive round them, straight in their way or slightly off", () => {
+    for (const ft of ["mg", "mgx", "pak", "mor"]) for (const dy of [0, 25, -45]) for (const tt of ["kol", "mini"]) {
+      const b = fresh(8); b.city = [];
+      const f = put(b, { t: ft, team: 0, x: 3000, y: 2500, hp: 1e6 });
+      const t = put(b, { t: tt, team: 0, x: 2000, y: 2500 + dy, hp: 1e6, crew: [{ id: 900, hp: 100 }, { id: 901, hp: 100 }, { id: 902, hp: 100 }] });
+      let min = 1e9;
+      for (let i = 0; i < 60 * 14; i++) { rtStep(b, []); min = Math.min(min, Math.hypot(t.x - f.x, t.y - f.y)); }
+      expect(min).toBeGreaterThan(hbOf(t) + hbOf(f) + 50);
+      expect(t.x).toBeGreaterThan(3500); // and past it
+    }
   });
   it("is deterministic: the same orders give the same town", () => {
     const go = () => { const b: any = createRt(9); b.money = [1e9, 1e9]; for (const k of ["ak", "kol", "gl"]) { b.money = [1e9, 1e9]; } rtAdvance(b, 60 * 5); return JSON.stringify(b.city.map((c: any) => [c.hp, c.dead])); };
