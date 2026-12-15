@@ -140,7 +140,9 @@ function players(rt) {
 /** Sets --hb-h on :root to the height the bottom bars take from the window bottom edge (stacked bars add up) while playing, 0 otherwise; console.css lifts the console by it. */
 function liftAboveBars(play) {
   let h = 0;
-  if (play) for (const id of ['bars']) { const e = document.getElementById(id); if (e && e.offsetHeight) h = Math.max(h, Math.round(window.innerHeight - e.getBoundingClientRect().top)); } // bars may stack when the window is narrow
+  // the console stands lower left: it is lifted above the bars that lie under it, not above those in the right half
+  const cn = document.getElementById('console'), right = cn ? cn.getBoundingClientRect().right : window.innerWidth;
+  if (play) for (const id of ['hotbar', 'fortbar', 'tacbar', 'yardbar']) { const e = document.getElementById(id); if (!e || !e.offsetHeight) continue; const r = e.getBoundingClientRect(); if (r.left < right) h = Math.max(h, Math.round(window.innerHeight - r.top)); }
   const st = document.documentElement.style;
   if (st.getPropertyValue('--hb-h') !== h + 'px') st.setProperty('--hb-h', h + 'px');
 }

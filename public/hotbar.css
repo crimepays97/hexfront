@@ -42,21 +42,31 @@
 .hb-card.hb-off:hover{border-color:var(--k-line-dim);background:hsl(calc(202.5 + var(--ui-dh,0)) calc(80.00% * var(--ui-sat,1)) 3.92% / .6)}
 .hb-card.hb-off .hb-price{color:var(--hb-bad)}
 .hb-card.hb-off.hb-on{opacity:.75}
-/* wide enough: the buildings sit in the bottom right corner, the other bars stay centred in the space left of them */
+/* wide enough: flat cards, the units alone in the lower left corner. Every card is as wide as its name, nothing is cut off.
+   wrap-reverse: the first line is the bottom one; what does not belong to the units goes to the right, above them if there is no room. */
 @media (min-width:821px){
-  #bars{left:8px;right:8px;transform:none;width:auto;max-width:none}
-  #bars::before{content:'';margin-right:auto}
-  #bars #yardbar{margin-left:auto}
+  #bars{left:8px;right:8px;transform:none;width:auto;max-width:none;zoom:1.1;flex-wrap:wrap-reverse;align-items:flex-start;justify-content:flex-start}
+  #bars .hb-card{flex:0 0 auto;min-width:62px;height:60px;padding:3px 6px}
+  #bars .hb-img{height:23px}
+  #bars .hb-img svg{width:25px;height:25px}
+  #bars .hb-name{width:auto;height:14px;white-space:nowrap;overflow:visible;line-height:14px}
+  #bars .hb-price{width:auto;text-align:center;line-height:13px;overflow:visible}
+  #bars .hb-tier{flex-direction:row;align-items:stretch;gap:3px}
+  #bars .hb-tier-l{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;line-height:11px;border-bottom:0;border-right:1px solid var(--k-line-dim);padding:0 1px;overflow:visible}
+  #bars .hb-cards{gap:7px}
+  #bars #fortbar{margin-left:auto}
 }
-/* not all in one row: the units on top, emplacements, tactics and buildings in the bottom row */
-@media (min-width:821px) and (max-width:2100px){
+/* not enough room for everything in one line: the units keep the bottom line to themselves */
+@media (min-width:821px) and (max-width:2499px){
   #bars::after{content:'';order:1;flex-basis:100%;margin-top:4px}
-  #bars::before{order:2}
-  #bars #fortbar,#bars #tacbar,#bars #yardbar{order:3}
+  #bars #fortbar,#bars #tacbar,#bars #yardbar{order:2}
 }
-/* a clear gap between the units and the emplacements / tactics */
-@media (min-width:2101px){
-  #bars #fortbar{margin-left:24px}
+/* small desktop windows: a little smaller, so the unit line still fits */
+@media (min-width:821px) and (max-width:1279px){
+  #bars{zoom:.9}
+  #bars .hb-card{min-width:54px;padding:2px 3px}
+  #bars .hb-cards{gap:5px;flex-wrap:wrap}
+  #bars #hotbar{flex:0 1 auto;max-width:100%}
 }
 @media (max-width:820px){
   #bars{flex-direction:column;align-items:stretch;gap:4px;left:8px;right:8px;transform:none}
