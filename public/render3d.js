@@ -473,8 +473,8 @@ export function createRenderer(cv) {
   const FOG_LIFT = [2.2, 8, 17, 30, 46, 68], FOG_A = [1, 0.3, 0.3, 0.27, 0.24, 0.2]; // layer 0 = mist on the ground, the rest rolling banks above it
   const fogU = { uT: { value: 0 }, uH: { value: Array.from({ length: FOG_N }, () => new THREE.Vector3()) }, uN: { value: 0 }, uTex: { value: fogTex },
     uSide: { value: 1 }, uIsl: { value: new THREE.Vector4(-BASE_DEPTH, -PAD, W + BASE_DEPTH, H + PAD) }, uRC: { value: RCF }, uSweep: { value: 0 }, uCol: { value: new THREE.Color(0.8, 0.87, 0.93) },
-    uD: { value: 0 }, uGR: { value: new THREE.Vector4(0, 0, 0, 0) }, uGrid: { value: new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType) } };
-  const fogFrag = `uniform float uT; uniform vec3 uH[${FOG_N}]; uniform int uN; uniform sampler2D uTex; uniform float uSide; uniform vec4 uIsl; uniform float uRC; uniform float uSweep; uniform float uL; uniform float uA; uniform vec3 uCol; uniform float uD; uniform sampler2D uGrid; uniform vec4 uGR;
+    uD: { value: 0 }, uGR: { value: new THREE.Vector4(0, 0, 0, 0) }, uGS: { value: new THREE.Vector2(1, 1) }, uGrid: { value: new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType) } };
+  const fogFrag = `uniform float uT; uniform vec3 uH[${FOG_N}]; uniform int uN; uniform sampler2D uTex; uniform float uSide; uniform vec4 uIsl; uniform float uRC; uniform float uSweep; uniform float uL; uniform float uA; uniform vec3 uCol; uniform float uD; uniform sampler2D uGrid; uniform vec4 uGR; uniform vec2 uGS;
       varying vec2 vF;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -493,7 +493,7 @@ export function createRenderer(cv) {
         float into = (vF.x - ${(W / 2).toFixed(1)}) * uSide + uD + (f - 0.5) * 300.0; // distance from the middle line into the enemy half, with a ragged edge
         float edge = smoothstep(0.0, 200.0 + uL * 140.0, into);
         float vis = 1.0;
-        if (uGR.z > uGR.x && vF.x >= uGR.x && vF.x <= uGR.z) vis = texture2D(uGrid, (vF - uGR.xy) / (uGR.zw - uGR.xy)).r; // in and around the town: houses cut the view (fog.js)
+        if (uGR.z > uGR.x && vF.x >= uGR.x && vF.x <= uGR.z) { vec2 gp = (vF - uGR.xy) / (uGR.zw - uGR.xy) * uGS - 0.5, gi = floor(gp), gf = fract(gp); gf = gf * gf * (3.0 - 2.0 * gf); vis = texture2D(uGrid, (gi + 0.5 + gf) / uGS).r; } // smoothed between the cells, no diamonds // in and around the town: houses cut the view (fog.js)
         else for (int i = 0; i < ${FOG_N}; i++) { if (i >= uN) break; vec3 h = uH[i]; float d = distance(vF, h.xy) * (1.0 + (f - 0.5) * 0.22);
           vis = min(vis, smoothstep(h.z * 0.5, h.z, d)); } // a soft, wispy clearing around each own unit (the same field as fogAt in game.js)
         float pulse = 0.84 + 0.16 * sin(uT * 8.37758); // the beat of the range glow (seam and stamp only; the fog itself does not pulse)
@@ -547,7 +547,7 @@ export function createRenderer(cv) {
       if (g) {
         if (!fogGridTex || fogGridTex.image.width !== g.cols || fogGridTex.image.height !== g.rows) { if (fogGridTex) fogGridTex.dispose(); fogGridTex = new THREE.DataTexture(new Uint8Array(g.cols * g.rows), g.cols, g.rows, THREE.RedFormat, THREE.UnsignedByteType); fogGridTex.minFilter = fogGridTex.magFilter = THREE.LinearFilter; fogGridTex.unpackAlignment = 1; fogU.uGrid.value = fogGridTex; }
         if (fogGridTex.userData.src !== g) { fogGridTex.image.data.set(g.data); fogGridTex.userData.src = g; fogGridTex.needsUpdate = true; }
-        fogU.uGR.value.set(g.x0, g.y0, g.x1, g.y1);
+        fogU.uGR.value.set(g.x0, g.y0, g.x1, g.y1); fogU.uGS.value.set(g.cols, g.rows);
       } else fogU.uGR.value.set(0, 0, 0, 0);
       const hs = fogU.uH.value, n = Math.min(FOG_N, fog.holes.length);
       for (let i = 0; i < n; i++) hs[i].set(fog.holes[i][0], fog.holes[i][1], fog.holes[i][2]);

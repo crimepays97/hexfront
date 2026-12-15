@@ -5,6 +5,7 @@
 export const FOG_CELL = 80;
 /** What has been explored stays clear for FOG_HOLD seconds after the last unit saw it, then the fog closes again over FOG_FADE seconds. */
 export const FOG_HOLD = 2.5, FOG_FADE = 5;
+const RAYS = [[0, 0], [-30, -30], [30, -30], [-30, 30], [30, 30]];
 const sstep = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 
 /** Does the line from (ax,ay) to (bx,by) cross one of these houses (boxes {x,y,hw,hh})? */
@@ -31,8 +32,11 @@ function crosses(list, ax, ay, bx, by) {
 export function buildFogGrid(city, holes, w, h, mem = null, dt = 0) {
   const x0 = 0, cols = Math.ceil(w / FOG_CELL), x1 = cols * FOG_CELL, rows = Math.ceil(h / FOG_CELL), data = new Uint8Array(cols * rows).fill(255);
   const standing = (city || []).filter((c) => !c.dead && !c.low);
-  for (const [hx, hy, r] of [...holes].sort((a, b) => b[2] - a[2])) {
-    if (r < 2) continue;
+  const kept = [];
+  for (const hole of [...holes].sort((a, b) => b[2] - a[2])) {
+    const [hx, hy, r] = hole;
+    if (r < 2 || kept.some((q) => q[2] >= r * 0.92 && Math.hypot(q[0] - hx, q[1] - hy) < 90)) continue; // a crowd of units on one spot clears it once
+    kept.push(hole);
     const near = standing.filter((c) => c.x + c.hw > hx - r && c.x - c.hw < hx + r && c.y + c.hh > hy - r && c.y - c.hh < hy + r);
     const i0 = Math.max(0, Math.floor((hx - r - x0) / FOG_CELL)), i1 = Math.min(cols - 1, Math.floor((hx + r - x0) / FOG_CELL));
     const j0 = Math.max(0, Math.floor((hy - r) / FOG_CELL)), j1 = Math.min(rows - 1, Math.floor((hy + r) / FOG_CELL));
@@ -41,8 +45,10 @@ export function buildFogGrid(city, holes, w, h, mem = null, dt = 0) {
       if (d >= r) continue;
       const v = Math.round(sstep(r * 0.5, r, d) * 255), k = j * cols + i;
       if (v >= data[k]) continue; // an earlier unit already clears it better
-      if (near.length && crosses(near, hx, hy, cx, cy)) continue; // a wall stands between
-      data[k] = v;
+      let f = 1; // how much of the cell the unit sees: five rays (middle and four corners) so a wall edge fades instead of cutting a step
+      if (near.length) { let seen = 0; for (const [ox, oy] of RAYS) if (!crosses(near, hx, hy, cx + ox, cy + oy)) seen++; f = seen / RAYS.length; if (!f) continue; }
+      const val = Math.round(255 - (255 - v) * f);
+      if (val < data[k]) data[k] = val;
     }
   }
   if (mem) { // explored ground stays clear a while (m: 0..1+hold, counts down while nobody sees the cell)
@@ -51,7 +57,15 @@ export function buildFogGrid(city, holes, w, h, mem = null, dt = 0) {
     const m = mem.m;
     for (let k = 0; k < data.length; k++) { m[k] = Math.max((1 - data[k] / 255) * up, m[k] - down); data[k] = Math.round((1 - Math.min(1, m[k])) * 255); }
   }
-  return { x0, y0: 0, x1, y1: rows * FOG_CELL, cell: FOG_CELL, cols, rows, data };
+  return { x0, y0: 0, x1, y1: rows * FOG_CELL, cell: FOG_CELL, cols, rows, data: blur(data, cols, rows) };
+}
+
+/** One soft pass (1 2 1 both ways): clearings get round edges instead of staircases. */
+function blur(d, cols, rows) {
+  const a = new Uint8Array(d.length), o = new Uint8Array(d.length);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const k = j * cols + i; a[k] = (d[k - (i > 0 ? 1 : 0)] + 2 * d[k] + d[k + (i < cols - 1 ? 1 : 0)] + 2) >> 2; }
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const k = j * cols + i; o[k] = (a[k - (j > 0 ? cols : 0)] + 2 * a[k] + a[k + (j < rows - 1 ? cols : 0)] + 2) >> 2; }
+  return o;
 }
 
 /** Fog (0 = clear .. 1 = full) at a point of the grid, bilinear; null outside of it. */

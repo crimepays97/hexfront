@@ -371,7 +371,7 @@ addEventListener('click',e=>{if(!e.target.closest('#optBox'))$('optMenu').hidden
 mountColorPickers(store);mix();gfx()}
 
 // ---------- fog of war: the enemy half stays classified until the GNSS licence runs (b.gnss); own units see as far as they shoot ----------
-let FOG=null,HID=new Set(),FADE=new Map(),GNSS0=false,FD=0,FGRID=null,FGT=0,FMEM={m:null};// FD: how far the fog reaches back over the middle (to the edge of the town)
+let FOG=null,HID=new Set(),FADE=new Map(),GNSS0=false,FD=0,FGRID=null,FGT=0,FGC=0,FMEM={m:null};// FD: how far the fog reaches back over the middle (to the edge of the town)
 const inFog=x=>ME===0?x>RT.w/2-FD:x<RT.w/2+FD;
 const sstep=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k)};
 // how much fog lies on a point (0 = clear, 1 = full): the same soft field the fog shader draws (FOG_IN: the clear core of a hole)
@@ -390,7 +390,7 @@ WIPE=null;
 const holes=[],now=new Map();for(const u of b.units){if(u.team!==ME||u.dead||u.home||u.t==='mgx')continue;/* the fortified nest of the start reveals nothing */const r=revealRadius(u,b.city);/* own units clear the fog up to FOG_SIGHT times as far as they shoot (a quarter less in the town); the rules in sim.js use the same */if(ME===0?u.x+r>RT.w/2-FD:u.x-r<RT.w/2+FD){holes.push([u.x,u.y,r]);now.set(u.id,[u.x,u.y,r])}}
 const t=performance.now();for(const[id,h]of HOLES)if(!now.has(id))CLOSING.push({h,t});HOLES=now;
 CLOSING=CLOSING.filter(c=>t-c.t<FOG_CLOSE);for(const c of CLOSING){const k=(t-c.t)/FOG_CLOSE,e=1-k*k*(3-2*k);holes.push([c.h[0],c.h[1],c.h[2]*e])}
-if(t-FGT>110){FGRID=buildFogGrid(b.city,holes,RT.w,RT.h,FMEM,Math.min(.5,(t-FGT)/1000));FGT=t}// houses block the view: one grid for screen and unit visibility
+if(t-FGT>Math.max(150,FGC*7)){FGRID=buildFogGrid(b.city,holes,RT.w,RT.h,FMEM,Math.min(.5,(t-FGT)/1000));FGC=performance.now()-t;FGT=t}// the grid costs time: never more than about one seventh of it// houses block the view: one grid for screen and unit visibility
 FOG=LASTFOG={side:ME,holes,grid:FGRID,d:FD};foes(b)}
 function foes(b){for(const u of b.units){if(u.team===ME)continue;const a=unitAlpha(u.x,u.y);if(a<.02)HID.add(u);else if(a<.999)FADE.set(u,a)}}
 const fogMask=a=>yardHid()?a.map((v,i)=>i===ME?v:typeof v==='number'?0:false):a;
