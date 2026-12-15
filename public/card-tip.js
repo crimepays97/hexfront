@@ -1,7 +1,7 @@
 // card-tip.js - hologram pop above a card of the unit bar or the fortification bar: damage per shot, health, attack interval,
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
 import { statsFor, STRIKE, EMP, MAS_SPLASH, TANK_SPLASH, UNITS, WEAPONS } from './sim.js';
-import { cardName } from './rt-cards.js';
+import { cardName, SPECIAL } from './rt-cards.js';
 import { esc, num } from './hotbar.js';
 import { RT, VEHICLE, workerPrice } from './rt.js';
 import { yardText } from './yard.js';
@@ -63,7 +63,7 @@ const DESC = {
     pak: 'Feste Panzerabwehr: stoppt Fahrzeuge und trifft auch Hubschrauber.',
   },
   en: {
-    uzi: 'That one unemployed homie.',
+    uzi: 'Street Level OG.',
     ak: 'Cheap backbone of every wave: fast fire, solid range.',
     pzf: 'Brings helicopters down: 200 damage per missile, long range.',
     gl: 'Area damage: blows tight infantry groups apart.',
@@ -95,7 +95,7 @@ export function cardTip(key, lang, research = {}) {
   if (!s) return '';
   // a value that research has improved is shown in yellow
   const up = (k) => (s[k] !== base[k] ? 'ct-up' : '');
-  return `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(DESC[l][key])}</div>` : '') +
+  return `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(DESC[l][key])}</div>` : '') + (SPECIAL[key] ? `<div class="ct-special">★ ${l === 'de' ? 'Spezialeinheit der' : 'Special Unit of the'} <em>${esc(SPECIAL[key])}</em></div>` : '') +
     row(t.dmg, fmt(s.dmg, l), up('dmg')) + splash + row(t.hp, fmt(s.hp, l), up('hp')) + row(t.cd, `${fmt(s.cd, l)} ${t.s}`, up('cd')) +
     row(t.range, fmt(s.range, l), up('range')) + (s.min ? row(t.minr, fmt(s.min, l)) : '') + (s.speed ? row(t.speed, fmt(s.speed, l), up('speed')) : '') + row(t.targets, t[s.hits], 'ct-' + s.hits);
 }

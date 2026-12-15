@@ -6,6 +6,8 @@ import { TEXT } from './base.js';
 export const UNIT_CARDS = ['uzi', 'ak', 'flame', 'gl', 'snp', 'tec', 'jav', 'mini', 'kol', 'dro', 'mas']; // from the cheapest to the dearest
 /** Tier of every unit: it is worth that many points in the balance of forces (TIERS in the unit bar). */
 export const TIER = { uzi: 1, ak: 1, flame: 1, gl: 1, snp: 1, tec: 1, jav: 1, mini: 2, kol: 2, dro: 2, mas: 3 };
+// special units of a faction (later chosen at the start of a game): a gold star on the card, the faction named in its hover information
+export const SPECIAL = { uzi: 'Mafia' };
 // card prices of the soldiers in the real-time match
 const SOLDIER_PRICE = { uzi: 30_000, ak: 60_000, flame: 75_000, gl: 100_000, snp: 130_000, jav: 250_000 };
 export const FORT_CARDS = ['mor', 'mg', 'pak'];
