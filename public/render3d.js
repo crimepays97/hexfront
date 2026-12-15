@@ -609,9 +609,10 @@ export function createRenderer(cv) {
   function flail(body, a, s) {
     const d = body.dyn; if (!d?.legs) return;
     const air = Math.max(0, 1 - a / (HURL + BOUNCE)), wave = (i) => Math.sin(a * (17 + 7 * s[i]) + s[i + 1] * 6.283) * air;
-    d.legs.forEach((l, i) => { l.hip.rotation.z = (i ? -0.55 : 0.75) + 1.1 * wave(i); l.knee.rotation.z = -0.5 - 0.8 * Math.abs(wave(i + 2)); l.foot.rotation.z = 0.4 * wave(i + 1); });
-    if (d.ag) { d.ag.rotation.z = 0.9 + 1.6 * wave(3); d.ag.rotation.x = 0.8 * wave(4); }
-    if (d.la) { d.la.rotation.z = -1.2 + 1.6 * wave(5); d.la.rotation.x = -0.9 * wave(2); }
+    const rest = 0.18 + 0.82 * air; // at rest he lies flat: legs nearly straight, arms and weapon on his chest, nothing sticking into the ground or up into the air
+    d.legs.forEach((l, i) => { l.hip.rotation.z = (i ? -0.55 : 0.75) * rest + 1.1 * wave(i); l.knee.rotation.z = -0.5 * rest - 0.8 * Math.abs(wave(i + 2)); l.foot.rotation.z = 0.4 * wave(i + 1) - 0.5 * (1 - air); l.foot.rotation.y = 0; });
+    if (d.ag) { d.ag.rotation.z = 0.9 * air + 1.6 * wave(3); d.ag.rotation.x = 0.8 * wave(4); }
+    if (d.la) { d.la.rotation.z = -1.2 * air - 0.1 + 1.6 * wave(5); d.la.rotation.x = -0.9 * wave(2); }
     d.up.rotation.z = 0.35 * air + 0.3 * wave(1); d.up.rotation.x = 0.25 * wave(4);
   }
   const corpses = new Map();

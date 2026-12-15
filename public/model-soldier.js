@@ -156,7 +156,7 @@ const HOLD = {
 // carrying (c) and aiming (a): where the grip is (body coordinates, heights of the rest pose), the weapon's yaw (+ = muzzle to the left),
 // pitch (+ = muzzle up) and roll, and how far the chest turns (- = left shoulder forward)
 const MODE = {
-  rifle: { c: { p: [1.9, 1.45, 11.3], yaw: 0.42, pitch: -0.62, roll: 0, chest: -0.2 }, a: { p: [2.3, 0.95, 14.0], yaw: 0, pitch: 0, roll: 0, chest: -0.58 } },
+  rifle: { c: { p: [1.9, 1.75, 11.3], yaw: 0.42, pitch: -0.62, roll: 0, chest: -0.2 }, a: { p: [2.3, 0.95, 14.0], yaw: 0, pitch: 0, roll: 0, chest: -0.58 } },
   hip: { c: { p: [2.1, 1.75, 10.9], yaw: 0.12, pitch: -0.2, roll: 0, chest: -0.25 }, a: { p: [1.9, 1.7, 11.3], yaw: 0, pitch: 0.02, roll: 0, chest: -0.3 } },
   tube: { c: { p: [1.5, 2.45, 13.55], yaw: 0, pitch: 0.16, roll: 0, chest: -0.3 }, a: { p: [1.7, 2.45, 13.6], yaw: 0, pitch: 0.03, roll: 0, chest: -0.36 } },
 };
@@ -178,10 +178,11 @@ function footAt(o, phi, sf, reach, rf, lift) {
     const u = phi / sf, hs = Math.max(0, 1 - u / 0.16), ho = Math.max(0, (u - 0.58) / 0.42);
     o.x = reach * (0.5 - u) - 0.7 * rf; o.p = strike * hs * hs - off * ho * ho;
     o.z = ANK + 0.75 * Math.sin(strike * hs * hs) + 1.6 * Math.sin(off * ho * ho); o.g = 1; o.sw = 0;
+    const he = Math.max(0, (u - 0.72) / 0.28); o.fr = Math.min(1, hs * hs + he * he); // how little this foot carries: 1 at both ends of its time on the ground
   } else { // in the air: the heel comes up behind, the knee swings through, the foot reaches forward
     const w = (phi - sf) / (1 - sf), e = w * w * (3 - 2 * w), n = 1 - w;
     o.x = reach * (e - 0.5) - 0.7 * rf; o.p = -off * n * n * n + strike * w * w * w;
-    o.z = ANK + 1.6 * Math.sin(off) * n * n * n + 0.75 * Math.sin(strike) * w * w * w + lift * Math.sin(Math.PI * Math.pow(w, 0.78)); o.g = 0; o.sw = Math.sin(Math.PI * w);
+    o.z = ANK + 1.6 * Math.sin(off) * n * n * n + 0.75 * Math.sin(strike) * w * w * w + lift * Math.sin(Math.PI * Math.pow(w, 0.78)); o.g = 0; o.sw = Math.sin(Math.PI * w); o.fr = 1;
   }
 }
 
@@ -335,7 +336,8 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
   for (let i = 0; i < 2; i++) { // where each ankle has to be (body coordinates), and the hip no higher than a standing leg can reach
     const o = FT[i], side = i ? 1 : -1;
     o.tx = st[i][0] + (o.x - st[i][0]) * k; o.ty = st[i][1] + (side * wide - st[i][1]) * k; o.tz = ANK + (o.z - ANK) * k; o.tp = o.p * k;
-    if (o.g || k < 0.5) hz = smin(hz, o.tz + Math.sqrt(Math.max(0.1, full * full - o.tx * o.tx - (o.ty - side * HIPY - sy) ** 2)), 0.14);
+    const free = k < 0.5 ? 0 : 1.5 * o.fr; // a foot in the air, just touching down or rolling off does not pull the hip down (it did: a twitch twice a step)
+    hz = smin(hz, o.tz + free + Math.sqrt(Math.max(0.1, full * full - o.tx * o.tx - (o.ty - side * HIPY - sy) ** 2)), 0.14);
   }
   if (d.grip) hz = HIPZ;
   d.pel.rotation.set(pRoll, pYaw, 0);

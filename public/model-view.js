@@ -5,6 +5,7 @@
 // strip=8&step=0.25&t0=3: one soldier at 8 moments 0.25 s apart, frozen (a film strip); speed=4: time runs 4 times faster; seed=7: another man;
 // window.measure() gives hip height, hip and shoulder twist and knee angles of every man (degrees).
 // flail=12&step=0.08: one soldier at 12 moments of being flung by a tank shell (the limbs as in render3d.js flail(), the body turning over);
+// window.slide(vr, mv): runs the first man for 14 s and returns how far a foot that stands on the ground slips (field units; 0 = it stays put);
 // window.props() measures every variant: height, head, legs, shoulders, hips, weapon (field units and share of the height).
 // cycle=8: one soldier in 8 phases of one stride, frozen; k=mg|mgx|tec shows that unit instead (its gunners use the same body); calls=1 logs draw calls.
 import * as THREE from 'three';
@@ -48,9 +49,10 @@ const frame = (real) => {
       const HURL = 0.55, BOUNCE = 0.35, a = i * STEP, d = m.dyn, sd = [1, 2, 3, 4, 5, 6, 7, 8].map((k) => rnd(SEED, k));
       if (!m.done) { m.done = 1; poseUnit(m, uOf(0, 0), 1); }
       const air = Math.max(0, 1 - a / (HURL + BOUNCE)), wave = (j) => Math.sin(a * (17 + 7 * sd[j]) + sd[j + 1] * 6.283) * air;
-      d.legs.forEach((l, j) => { l.hip.rotation.z = (j ? -0.55 : 0.75) + 1.1 * wave(j); l.knee.rotation.z = -0.5 - 0.8 * Math.abs(wave(j + 2)); l.foot.rotation.z = 0.4 * wave(j + 1); });
-      if (d.ag) { d.ag.rotation.z = 0.9 + 1.6 * wave(3); d.ag.rotation.x = 0.8 * wave(4); }
-      if (d.la) { d.la.rotation.z = -1.2 + 1.6 * wave(5); d.la.rotation.x = -0.9 * wave(2); }
+      const rest = 0.18 + 0.82 * air; // at rest he lies flat: legs nearly straight, arms and weapon on his chest, nothing sticking into the ground or up into the air
+      d.legs.forEach((l, j) => { l.hip.rotation.z = (j ? -0.55 : 0.75) * rest + 1.1 * wave(j); l.knee.rotation.z = -0.5 * rest - 0.8 * Math.abs(wave(j + 2)); l.foot.rotation.z = 0.4 * wave(j + 1) - 0.5 * (1 - air); l.foot.rotation.y = 0; });
+      if (d.ag) { d.ag.rotation.z = 0.9 * air + 1.6 * wave(3); d.ag.rotation.x = 0.8 * wave(4); }
+      if (d.la) { d.la.rotation.z = -1.2 * air - 0.1 + 1.6 * wave(5); d.la.rotation.x = -0.9 * wave(2); }
       d.up.rotation.z = 0.35 * air + 0.3 * wave(1); d.up.rotation.x = 0.25 * wave(4);
       const qq = Math.min(1, a / HURL), th = qq * ((4 * Math.PI) / 0.97 + Math.PI / 2) * 0.97, mid = 9 * d.S * (1 - qq);
       m.group.rotation.set(0, 0, -th); m.group.position.y = 0.05 * 4 * qq * (1 - qq) + mid - Math.cos(th) * mid; m.group.position.x = (i - (KEYS.length - 1) / 2) * GAP - Math.sin(th) * mid;
@@ -81,5 +83,18 @@ window.props = () => ['uzi', 'ak', 'snp', 'gl', 'flame', 'jav', 'none'].map((w) 
   return { w, height: r2(H), head: r2(hd), headPct: pc(hd, H), legs: r2(hipZ), legsPct: pc(hipZ, H), shoulders: r2(shW), hips: r2(hipW), shoulderToHip: r2(shW / hipW), gun: r2(gun), gunPct: pc(gun, H) };
 });
 const deg = (x) => Math.round(x * 573) / 10;
+window.slide = (vr, mv = 120) => { // a foot flat on the ground must move back exactly as fast as the man moves forward
+  const m = men[0], d = m.dyn, S = d.S, v = mv / 2.88, P = new THREE.Vector3(), W = new THREE.Vector3(), W0 = new THREE.Vector3(), Q0 = new THREE.Quaternion(), last = [null, null], sum = [0, 0]; let worst = 0, steps = 0, jumpW = 0, jumpH = 0, jumpZ = 0, z0 = null; // jump*: the largest change within 1/120 s of the weapon (field units), the head (degrees) and the hip height
+  m.mv = mv; m.vr = vr; m.gph = undefined; m.s1 = rnd(0, 1); m.s2 = rnd(0, 2); m.gv = SEED;
+  for (let tt = 0; tt <= 14000; tt += 1000 / 120) {
+    m.dist = (tt / 1000) * mv; poseUnit(m, uOf(tt, 0), tt + 1); m.group.updateMatrixWorld(true);
+    if (d.wg) { d.wg.getWorldPosition(W); if (tt > 100) jumpW = Math.max(jumpW, W.distanceTo(W0) / S); W0.copy(W); }
+    if (tt > 100) { jumpH = Math.max(jumpH, d.hd.quaternion.angleTo(Q0) * 57.3); jumpZ = Math.max(jumpZ, Math.abs(d.pel.position.y / S - z0)); } Q0.copy(d.hd.quaternion); z0 = d.pel.position.y / S;
+    d.legs.forEach((l, i) => { l.foot.getWorldPosition(P); const x = (P.x - m.group.position.x) / S, z = P.y / S;
+      if (z < 1.03) { if (last[i] !== null) sum[i] += x - last[i] + v / 120; last[i] = x; } else { if (last[i] !== null) { worst = Math.max(worst, Math.abs(sum[i])); steps++; } last[i] = null; sum[i] = 0; } });
+  }
+  const r3 = (x) => Math.round(x * 1000) / 1000;
+  return { vr, mv, steps, worstSlip: r3(worst), weaponPerTick: r3(jumpW), headDegPerTick: r3(jumpH), hipPerTick: r3(jumpZ) };
+};
 window.measure = () => men.map((m) => { const d = m.dyn; return d && d.legs ? { hip: Math.round(d.pel.position.y / d.S * 100) / 100, pelvis: deg(d.pel.rotation.y), chest: deg(d.pel.rotation.y + d.up.rotation.y), head: deg(d.pel.rotation.y + d.up.rotation.y + d.hd.rotation.y), kneeL: deg(-d.legs[0].knee.rotation.z), kneeR: deg(-d.legs[1].knee.rotation.z) } : null; });
 requestAnimationFrame(frame);
