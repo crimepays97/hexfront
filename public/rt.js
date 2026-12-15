@@ -19,7 +19,7 @@ export const RT = {
   nestRows: [0.25, 0.75], // the two start nests of a side stand at these fractions of the field width
   nestX: 2880, // each side starts with a fortified MG nest (mgx, cannot be bought) this far from its own end (rear edge of the front third of its half), in the middle
   maxForts: 5,
-  maxQueue: 30, // places in a player's standing order (what appears at each tick), a unit takes as many as its tier (TIER); it does not limit what stands on the field
+  maxQueue: 20, // places in a player's standing order (what appears at each tick), a unit takes as many as its tier (TIER); it does not limit what stands on the field
   maxPerFort: 2, // of each kind of emplacement
   corpseTicks: 30 * 60, // the dead, wrecks and their fires are cleared away after 30 s (saves work in long matches)
   lifeCycles: 8, // every spawned unit leaves after this many ticks (emplacements stay)

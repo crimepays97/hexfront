@@ -71,24 +71,24 @@ describe("real-time match: orders, tick, money (E1)", () => {
     expect(cardPrice("sg")).toBe(70_000);
     expect(cardPrice("kol")).toBe(530_000);
   });
-  it("the standing order holds 30 places, a unit takes as many as its tier; what stands on the field is not limited", () => {
+  it("the standing order holds 20 places, a unit takes as many as its tier; what stands on the field is not limited", () => {
     const b = rt(4);
     b.money[0] = 1e9;
-    for (let i = 0; i < 18; i++) expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1 })).toBeNull();
-    for (let i = 0; i < 5; i++) expect(rtApply(b, 0, { type: "queue", key: "kol", d: 1 })).toBeNull(); // tier II: two places each, 28 taken
+    for (let i = 0; i < 8; i++) expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1 })).toBeNull();
+    for (let i = 0; i < 5; i++) expect(rtApply(b, 0, { type: "queue", key: "kol", d: 1 })).toBeNull(); // tier II: two places each, 18 taken
     expect(rtApply(b, 0, { type: "queue", key: "mas", d: 1 })).toBe("queue"); // three places do not fit into two
     for (let i = 0; i < 2; i++) expect(rtApply(b, 0, { type: "queue", key: "uzi", d: 1 })).toBeNull();
     expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1 })).toBe("queue");
     expect(rtApply(b, 0, { type: "queue", key: "kol", d: 1 })).toBe("queue");
     expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1, n: 5 })).toBe("queue"); // one message for several clicks: stops at the limit
-    expect(rtApply(b, 1, { type: "queue", key: "ak", d: 1 })).toBeNull(); // each player has his own 30
+    expect(rtApply(b, 1, { type: "queue", key: "ak", d: 1 })).toBeNull(); // each player has his own 20
     expect(rtApply(b, 0, { type: "queue", key: "ak", d: -1 })).toBeNull(); // taking one out makes room for one
     expect(rtApply(b, 0, { type: "queue", key: "uzi", d: 1 })).toBeNull();
     expect(rtApply(b, 0, { type: "queue", key: "uzi", d: 1 })).toBe("queue");
     b.money[0] = 1e9;
-    run(b, 20); // the order stays and appears again with every tick: the field fills beyond 30
+    run(b, 20); // the order stays and appears again with every tick: the field fills beyond 20
     run(b, 20);
-    expect(mine(b, 0).length).toBeGreaterThan(30); // 25 units per tick
+    expect(mine(b, 0).length).toBeGreaterThan(20); // 15 units per tick
   });
   it("tickIn counts down to the next 20 s tick", () => {
     const b = rt(5);
@@ -354,7 +354,7 @@ describe("preview of clicked orders", () => {
     expect([p.workers[0], p.works[0].oil, p.queue[0].ak, p.units.length]).toEqual([1, RT.buildTicks, 1, 2]);
     expect(b.works[0]).toEqual({});
     expect([b.workers[0], b.oilLv[0], b.queue[0].ak, b.units.length, b.money[0], b.nid]).toEqual([0, 0, undefined, 1, b.money[0], 5]); // 5: the four starting nests took ids 1 to 4
-    b.queue[0].ak = 20;
+    b.queue[0].ak = 10;
     expect(rtApply(rtPreview(b, 0), 0, { type: "queue", key: "jav", d: 1 })).toBeNull(); // no limit on the field
   });
 });

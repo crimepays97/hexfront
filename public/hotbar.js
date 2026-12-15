@@ -1,5 +1,5 @@
 // hotbar.js - unit bar at the bottom of the screen (Minecraft style). Pure HTML-string function plus click function, like tab-buy.js.
-// ctx = { L, lang, money, queue: {key: n}, maxQueue, live, tickIn (s until next tick), tickSecs }. Header "Einheiten n/30": the order holds at most maxQueue units (as the emplacement menu counts its 5).
+// ctx = { L, lang, money, queue: {key: n}, maxQueue, live, tickIn (s until next tick), tickSecs }. Header "Einheiten n/20": the order holds at most maxQueue units (as the emplacement menu counts its 5).
 // Hooks (delegation on #hotbar): data-card="KEY" on each .hb-card; left click -> hotbarClick(ctx, el, false), contextmenu -> hotbarClick(ctx, el, true).
 // Stylesheet: hotbar.css (+ tablet-kit.css variables). Locked cards stay buttons (no `disabled`) so the right click still reaches us to take an order back.
 import { icon } from './tablet-icons.js';
