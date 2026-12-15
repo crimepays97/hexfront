@@ -22,6 +22,9 @@
 - Der Schwung läuft auf der Uhr der Simulation (`u.bk` Phase `swing`, `k.t`): Ausholen 0 bis 0,07 s, Treffer bei `tHit` 0,18 s (Klinge zeigt waagerecht nach rechts, Schneide nach vorn, Halshöhe), Nachschwung bis 0,4 s, dann Auslauf im Bogen (`out`). Die Simulation beurteilt den Schlag erst im Treffermoment aus den echten Positionen: Ziel höchstens 26 vor/hinter und 14 neben der Klingenlinie, sonst Fehlschlag und neuer Anlauf.
 - Modell: `SWING`-Schlüssel in `model-biker.js`, Klingenlage mit Schneide nach vorn; Ansicht `model-view.html?k=bik&sw=0.18&speed=0.00001` (sw = Zeit im Schwung).
 
+## Sammellager (17.12.2026)
+- Der Biker tritt keinem Sammellager bei (`campMember` in `sim.js`). Vorher hielt ihn ein Lager in Reichweite fest, solange keine Infanterie zu sehen war: er patrouillierte dort wie ein Hubschrauber und beendete das Spiel nicht. Jetzt marschiert er ohne Infanterie-Ziel weiter und gewinnt durch Überqueren. Öl: 0,15/s, bei leerem Lager steht er (wie alle Fahrzeuge, gewollt). Test „does not join a rally camp and still wins by crossing".
+
 ## Stand
 Gebaut, getestet (289/289), in Modell-, Todes- und Spielansicht gesehen. Nicht gepusht.
 Offen: Blut-Spritzer und Ton beim Kopfschlag; Balance im echten Spiel; Karteninfo zeigt „Reichweite 300 / Feuerrate 0,1 s“, was für den Biker nur Sicht und Schlagtakt ist.

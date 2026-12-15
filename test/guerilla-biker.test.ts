@@ -56,6 +56,16 @@ describe("Guerilla Biker", () => {
       expect(got, "a blow for " + x + "," + y).toBe(true);
     }
   });
+  it("does not join a rally camp and still wins by crossing", () => {
+    const b = world();
+    b.units = b.units.filter((u) => u.t !== "mgx"); // the start nests would shoot it down on the way
+    const camp = mk(b, { t: "camp", team: 0, x: 3000, y: 2500 });
+    const bik = mk(b, { t: "bik", team: 0, x: 2900, y: 2500 });
+    for (let s = 0; s < 60 * 70 && b.winner == null; s++) rtAdvance(b, b.tick + 1, []);
+    expect(camp.id).toBeDefined();
+    expect(bik.cp).toBeUndefined();
+    expect(b.winner).toBe(0);
+  });
   it("ignores vehicles", () => {
     const b = world();
     mk(b, { t: "bik", team: 0, x: 3000, y: 2500 });
