@@ -77,7 +77,7 @@ export function buildArtillery({ g, mat, S, sh, style = styleOf() }) {
     const G = new THREE.Group(), lean = new THREE.Group();
     G.position.set((x + 1) * S, z * S, y * S); G.rotation.y = -ang; G.add(lean); tg.add(G);
     const d = buildSoldier({ g: lean, mat, S, sh, armed: false, grip });
-    noShadow(lean);
+    noShadow(lean); lean.userData.crew = true; // a wreck has no crew (buildWreck)
     poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false);
     return { d, lean };
   };

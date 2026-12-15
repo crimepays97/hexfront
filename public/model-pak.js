@@ -115,7 +115,7 @@ export function buildPak({ g, mat, S, sh, style = styleOf() }) {
   man.add(lean); tg.add(man);
   const gz = 9.4 - mz; // the grip bar relative to his origin
   const d = buildSoldier({ g: lean, mat, S, sh, armed: false, grip: [[4.8, 2.6, gz], [4.8, -2.6, gz]] });
-  noShadow(lean);
+  noShadow(lean); man.userData.crew = true; // a wreck has no crew (buildWreck)
   poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false);
   for (const l of d.legs) { l.hip.rotation.z = 1.4; l.knee.rotation.z = -0.55; l.foot.rotation.z = -0.85; l.hip.rotation.y = -0.28 * l.side; }
 

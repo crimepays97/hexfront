@@ -268,6 +268,7 @@ export function buildTank({ g, mat, S, sh }) {
   camo(tc, 77, pal, 'top', -10, 6, -5.6, 5.6, 16.1);
   t.flush(tg, mat);
   const cmd = commander(tg, mat, S, sh, -1.5, 1, 3.0, 17.0);
+  cmd.userData.crew = true; // a wreck has no crew (buildWreck)
 
   // ---- gun (slides back when it fires): faceted barrel, dust boot, thermal sleeve with bands, bore evacuator, muzzle brake ----
   const bg = new THREE.Group();
@@ -357,6 +358,7 @@ export function buildAmx({ g, mat, S, sh }) {
   camo(tc, 5, pal, 'top', -8.5, 4, -5, 5, 15.3);
   t.flush(tg, mat);
   const cmd = commander(tg, mat, S, sh, -1, -2, 2.8, 16.2);
+  cmd.userData.crew = true;
 
   const bg = new THREE.Group();
   tg.add(bg);

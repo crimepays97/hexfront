@@ -233,18 +233,35 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
 
 // The burnt-out body of a destroyed ground vehicle: its own model, slumped and charred, the turret blown off its ring.
 // seed (0..1) makes every wreck lie a little differently.
-export const HAS_WRECK = { mas: 1, kol: 1, mini: 1, tec: 1 };
+export const HAS_WRECK = { mas: 1, kol: 1, mini: 1, tec: 1, dro: 1, mor: 1, pak: 1 };
 const charred = ['#1d1a18', '#2b2522', '#3a2a20'].map((c) => new THREE.MeshLambertMaterial({ color: c }));
 export function buildWreck(kind, seed) {
   const { group, dyn } = buildUnit(kind, false), s = seed < 0.5 ? -1 : 1;
   let n = 0;
-  group.traverse((o) => { if (o.isMesh) { o.material = charred[n++ % charred.length]; o.castShadow = o.receiveShadow = true; } });
+  const gone = [];
+  group.traverse((o) => { if (o.userData.crew || (o.isMesh && o.material.transparent)) gone.push(o); }); // no crew in a wreck, no rotor disc, no glass glow
+  for (const o of gone) o.removeFromParent();
+  const burnt = dyn.nest ? dyn.nest.tg : kind === 'mor' ? dyn.tg : group; // of an emplacement only the gun burns out; sandbags and earth stay
+  burnt.traverse((o) => { if (o.isMesh) { o.material = charred[n++ % charred.length]; o.castShadow = o.receiveShadow = true; } });
   const body = new THREE.Group(), wreck = new THREE.Group();
   body.add(...group.children);
-  body.scale.set(1, 0.62, 1.06); // caved in
+  const air = kind === 'dro', fort = !!dyn.nest || kind === 'mor';
+  body.scale.set(1, fort ? 0.85 : 0.62, 1.06); // caved in (an emplacement only sags)
   body.rotation.set(0.07 * s, 0, -0.05 - 0.05 * seed);
+  if (air) { // the helicopter lies on its side where it came down: nose dug in, tail up, the rotor bent, a blade torn off
+    body.scale.set(1, 0.8, 1);
+    body.rotation.set(s * 1.1, 0, -0.16 - 0.1 * seed);
+    body.position.set(0, -7 * S, -s * 18.5 * S); // the body hangs 26 above its origin: bring it down and back over the spot
+    if (dyn.rg) { dyn.rg.rotation.set(0.5 * s, seed * 3, 0.35); dyn.rg.scale.set(0.82, 1, 0.6); }
+    if (dyn.tr) dyn.tr.rotation.set(0.6, 0.4, seed * 2);
+  }
+  if (dyn.nest) { // the gun knocked off its mount, pointing into the ground
+    dyn.nest.tg.rotation.set(0.22 * s, s * (0.4 + seed), -0.16);
+    dyn.nest.gun.rotation.z = -0.3; dyn.nest.gun.position.y -= 1.2 * S;
+  }
+  if (kind === 'mor' && dyn.bg) { dyn.bg.rotation.z = -0.95 - 0.1 * seed; dyn.tg.rotation.x = 0.12 * s; } // the barrel dropped on the trail
   wreck.add(body);
-  if (dyn.tg) { // the turret sits askew beside its ring, the gun hanging
+  if (dyn.tg && !fort) { // the turret sits askew beside its ring, the gun hanging
     dyn.tg.position.x += (seed * 6 - 5) * S;
     dyn.tg.position.z += s * (4 + seed * 4) * S;
     dyn.tg.position.y -= 1.5 * S;
