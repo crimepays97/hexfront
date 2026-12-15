@@ -27,6 +27,11 @@ describe("rt-cards", () => {
     expect(cardPrice("mg")).toBe(220_000);
     expect(cardPrice("pak")).toBe(270_000);
   });
+  it("marks the special units with a star", () => {
+    const html = hotbar(ctx());
+    expect(html.match(/hb-star/g)).toHaveLength(1);
+    expect(html.split('data-card="uzi"')[1].split("</button>")[0]).toContain("hb-star");
+  });
   it("names in de and en", () => {
     expect(cardName("ak", "de")).toBe("Sturmgewehr");
     expect(cardName("ak", "en")).toBe("Rifleman");

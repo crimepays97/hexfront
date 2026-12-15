@@ -3,7 +3,7 @@
 // Hooks (delegation on #hotbar): data-card="KEY" on each .hb-card; left click -> hotbarClick(ctx, el, false), contextmenu -> hotbarClick(ctx, el, true).
 // Stylesheet: hotbar.css (+ tablet-kit.css variables). Locked cards stay buttons (no `disabled`) so the right click still reaches us to take an order back.
 import { icon } from './tablet-icons.js';
-import { UNIT_CARDS, CARD_ICON, TIER, cardName, cardPrice } from './rt-cards.js';
+import { UNIT_CARDS, CARD_ICON, TIER, SPECIAL, cardName, cardPrice } from './rt-cards.js';
 
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 export const num = (v, lang) => Math.round(v).toLocaleString(lang === 'de' ? 'de' : 'en');
@@ -13,6 +13,8 @@ export const priceK = (v, lang) => {
   const k = Math.round(v / 100) / 10;
   return `${k.toLocaleString(lang === 'de' ? 'de' : 'en', { maximumFractionDigits: 1 })} K`;
 };
+
+const STAR = '<svg class="hb-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3 6.6 7.2.8-5.4 4.8 1.5 7.1L12 17.500l-6.3 3.600 1.500-7.100L1.8 9.2l7.200-.8z"/></svg>';
 
 const T = {
   de: { tick: 'Nächster Tick', s: 's', title: 'Einheiten', tip: 'Klick: +1 Dauerbestellung (einmal bezahlt, jeder Tick) · Rechtsklick: −1 · mit Shift: 5', need: 'zu teuer', full: 'Bestellung voll', off: 'nicht im Kampf', places: (n) => (n === 1 ? 'belegt 1 Platz' : `belegt ${n} Plätze`) },
@@ -37,11 +39,11 @@ export function hotbar(ctx) {
     const off = !ctx.live || poor || noRoom;
     const name = cardName(key, lang);
     const why = !ctx.live ? t.off : noRoom ? t.full : poor ? t.need : `${t.places(TIER[key])} · ${t.tip}`;
-    return `<button type="button" class="hb-card${off ? ' hb-off' : ''}${n > 0 ? ' hb-on' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${name} · ${num(price, lang)} $ · ${why}`)}">` +
+    return `<button type="button" class="hb-card${off ? ' hb-off' : ''}${n > 0 ? ' hb-on' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${name} · ${SPECIAL[key] ? `${lang === 'de' ? 'Spezialeinheit der' : 'Special Unit of the'} ${SPECIAL[key]} · ` : ''}${num(price, lang)} $ · ${why}`)}">` +
       `<span class="hb-img">${icon(CARD_ICON[key], { size: 26 })}</span>` +
       `<span class="hb-name">${esc(name)}</span>` +
       `<span class="hb-price">${priceK(price, lang)}</span>` +
-      (n > 0 ? `<b class="hb-count">${n}</b>` : '') + `</button>`;
+      (n > 0 ? `<b class="hb-count">${n}</b>` : '') + (SPECIAL[key] ? STAR : '') + `</button>`;
   };
   const cards = [1, 2, 3].map((tier) => {
     const keys = UNIT_CARDS.filter((k) => TIER[k] === tier);
