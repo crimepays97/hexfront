@@ -1,7 +1,7 @@
 // card-tip.js - hologram pop above a card of the unit bar or the fortification bar: damage per shot, health, attack interval,
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
 import { statsFor, STRIKE, EMP, MAS_SPLASH, TANK_SPLASH, UNITS, WEAPONS } from './sim.js';
-import { cardName, REK, SPECIAL } from './rt-cards.js';
+import { cardName, chipPrice, REK, SPECIAL } from './rt-cards.js';
 import { RADAR } from './radar.js';
 import { esc, num } from './hotbar.js';
 import { RT, VEHICLE, workerPrice } from './rt.js';
@@ -14,7 +14,6 @@ const T = {
 
 /** Numbers of one card (unit or fortification) with what the own team has researched. */
 export function cardStats(key, research = {}) {
-  if (key === 'rek') { const s = cardStats('uzi', research); return s && { ...s, hp: REK.hp * (research.kevlar ? 1.2 : 1) }; } // the squad: the Hoodlum with 40 HP
   if (key === 'rek') { const s = cardStats('uzi', research); return s && { ...s, hp: REK.hp * (research.kevlar ? 1.2 : 1) }; } // the squad: the Hoodlum with 40 HP
   const s = baseStats(key);
   if (!s) return null;
@@ -118,18 +117,13 @@ export function cardTip(key, lang, research = {}) {
       (key === 'med' ? row(de ? 'Heilung' : 'Healing', `${u.heal} ${de ? 'Leben/s' : 'HP/s'}`) : row(de ? 'Radar' : 'Radar', de ? `Umdrehung alle ${RADAR.period} s` : `a turn every ${RADAR.period} s`)) +
       row(t.hp, fmt(s.hp, l)) + row(t.range, fmt(s.range, l)) + row(t.speed, fmt(s.speed, l)) + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) + row(t.targets, de ? 'greift nie an' : 'never attacks');
   }
-  if (key === 'med' || key === 'rad') { // no weapon: the tip shows what the truck does instead of a damage of 0
-    const de = l === 'de', u = UNITS[key];
-    return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + `<div class="ct-special">★ ${de ? 'Spezialeinheit der' : 'Special Unit of the'} <em>${esc(SPECIAL[key])}</em></div>` +
-      (key === 'med' ? row(de ? 'Heilung' : 'Healing', `${u.heal} ${de ? 'Leben/s' : 'HP/s'}`) : row(de ? 'Radar' : 'Radar', de ? `Umdrehung alle ${RADAR.period} s` : `a turn every ${RADAR.period} s`)) +
-      row(t.hp, fmt(s.hp, l)) + row(t.range, fmt(s.range, l)) + row(t.speed, fmt(s.speed, l)) + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) + row(t.targets, de ? 'greift nie an' : 'never attacks');
-  }
   if (key === 'camp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l)) + row(l === 'de' ? 'Sammelreichweite' : 'Gathering range', fmt(s.range, l));
   // a value that research has improved is shown in yellow
   const up = (k) => (s[k] !== base[k] ? 'ct-up' : '');
-  return `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(DESC[l][key])}</div>` : '') + (SPECIAL[key] ? `<div class="ct-special">★ ${l === 'de' ? 'Spezialeinheit der' : 'Special Unit of the'} <em>${esc(SPECIAL[key])}</em></div>` : '') +
+  const html = `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(DESC[l][key])}</div>` : '') + (SPECIAL[key] ? `<div class="ct-special">★ ${l === 'de' ? 'Spezialeinheit der' : 'Special Unit of the'} <em>${esc(SPECIAL[key])}</em></div>` : '') +
     row(t.dmg, fmt(s.dmg, l), up('dmg')) + splash + row(t.hp, fmt(s.hp, l), up('hp')) + row(t.cd, `${fmt(s.cd, l)} ${t.s}`, up('cd')) +
     row(t.range, fmt(s.range, l), up('range')) + (s.min ? row(t.minr, fmt(s.min, l)) : '') + (s.speed ? row(t.speed, fmt(s.speed, l), up('speed')) : '') + (key === 'rek' ? row(l === 'de' ? 'Trupp' : 'Squad', l === 'de' ? '5 Mann je Karte' : '5 men per card') : '') + (key === 'rek' ? row(l === 'de' ? 'Trupp' : 'Squad', l === 'de' ? '5 Mann je Karte' : '5 men per card') : '') + (s.fuel ? row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) : '') + row(t.targets, t[s.hits], 'ct-' + s.hits);
+  return html + (chipPrice(key) ? row(l === 'de' ? 'Mikrochips' : 'Microchips', fmt(chipPrice(key), l)) : ''); // tier II and III: the chips come on top of the price (rt-cards.js)
 }
 
 const B = {

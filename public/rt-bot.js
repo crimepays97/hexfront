@@ -8,9 +8,9 @@
 //  - cheap infantry is the most cost-efficient army; assault rifle beats submachine gun, submachine gun beats sniper, sniper beats rifle;
 //  - the Javelin only hurts machines and aircraft, anti-aircraft only aircraft: buy them against what the enemy actually has;
 //  - waves that leave the barracks at random places arrive one by one: one lane, one mass.
-import { fortCheck, fortZone, oilDemand, oilNext, oilRate, queueTotal, RT, rtSchedule, workerPrice } from "./rt.js";
+import { chipNext, fortCheck, fortZone, oilDemand, oilNext, oilRate, queueTotal, RT, rtSchedule, workerPrice } from "./rt.js";
 import { UNITS } from "./sim.js";
-import { cardPrice, placesOf, TIER } from "./rt-cards.js";
+import { cardPrice, chipPrice, placesOf, TIER } from "./rt-cards.js";
 
 /** Ticks before the spawn tick from which the bot orders. */
 export const BOT_LEAD_TICKS = 4 * 60;
@@ -113,6 +113,12 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
     out.push(b.oilLv[team] ? { type: "upgrade" } : { type: "build", key: "oil" });
     budget -= price;
   }
+  // the chip factory: tier II and III cards cost microchips; built once the money allows it, upgraded while the chips are what holds the army back
+  const chipPriceNow = b.chipLv[team] ? chipNext(b, team) : RT.chipCost[0];
+  if (chipPriceNow !== null && !b.works?.[team]?.chip && !danger && budget >= chipPriceNow + 150_000 && (b.chipLv[team] ? b.chips[team] < 125 && b.chipLv[team] < 3 + (level === "hard" ? 1 : 0) : b.money[team] >= 300_000)) {
+    out.push(b.chipLv[team] ? { type: "upgrade", key: "chip" } : { type: "build", key: "chip" });
+    budget -= chipPriceNow;
+  }
   if (b.oil[team] > 500) out.push({ type: "sell", n: Math.floor(b.oil[team]) - 300 });
   // the spawn arrow: one lane towards the enemy mass (hard, medium), or anywhere (easy)
   if (L.spread) out.push({ type: "spawn", y: Math.round(200 + rnd() * (RT.h - 400)) });
@@ -127,10 +133,11 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   let fuel = oilRate(b, team) + b.oil[team] / 60 - oilDemand(b, team) - queuedFuel;
   const ws = weights(L, I);
   const count = {};
+  let chips = b.chips[team]; // microchips left for this wave
   const room = RT.maxQueue - queueTotal(b.queue[team]); // the standing order holds at most RT.maxQueue units
   for (let guard = 0; guard < 400; guard++) {
     const left = room - queueTotal(count); // places still free: a unit takes 1, 3 or 5 by its tier
-    const affordable = ws.filter(([k]) => cardPrice(k) <= budget && placesOf(k) <= left && (UNITS[k]?.fuel ?? 0) <= Math.max(0, fuel));
+    const affordable = ws.filter(([k]) => cardPrice(k) <= budget && chipPrice(k) <= chips && placesOf(k) <= left && (UNITS[k]?.fuel ?? 0) <= Math.max(0, fuel));
     if (!affordable.length) break;
     let pick;
     if (L.exact) {
@@ -149,6 +156,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
     }
     count[pick] = (count[pick] ?? 0) + 1;
     budget -= cardPrice(pick);
+    chips -= chipPrice(pick);
     fuel -= UNITS[pick]?.fuel ?? 0;
   }
   // one action per card type (one message each), not one per unit

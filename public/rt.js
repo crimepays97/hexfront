@@ -3,7 +3,7 @@
 import { createBattle, DT, EMP, GUNSHIP, gunShells, NUKE, H, HB, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
 import { facMods } from "./factions.js";
 import { cityBox, makeCity } from "./city.js";
-import { cardPrice, FORT_CARDS, placesOf, REK, TIER, UNIT_CARDS, UNIT_FACTION } from "./rt-cards.js";
+import { cardPrice, chipPrice, FORT_CARDS, placesOf, REK, TIER, UNIT_CARDS, UNIT_FACTION } from "./rt-cards.js";
 
 export const RT = {
   w: 11400, // field length (10368 + 10 % since 15.12.2026; earlier 20 % longer than 8640: the GNSS licence is worth more)
@@ -34,6 +34,9 @@ export const RT = {
   oilStart: 200,
   oilRate: [0, 2, 5, 10, 18, 30, 50], // oil per second by level of the oil tower (0 = none built)
   oilCost: [120_000, 80_000, 120_000, 160_000, 300_000, 500_000], // build, then the five upgrades
+  chipStart: 0,
+  chipRate: [0, 1, 2, 3.5, 6], // microchips per second by level of the chip factory (0 = none built)
+  chipCost: [150_000, 100_000, 200_000, 400_000], // build, then the three upgrades
   oilPrice: 25, // money for one oil sold: 2.500 for a lot of 100
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
   buildCost: { chip: 150_000, lab: 200_000, sat: 500_000 },
@@ -87,6 +90,8 @@ function harden(b) {
 export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (u.team === team && !u.dead && !u.empty ? (UNITS[u.t].fuel ?? 0) : 0), 0);
 /** Price of the next level of the oil tower, or null at the highest one. */
 export const oilNext = (b, team) => RT.oilCost[b.oilLv[team]] ?? null;
+export const chipRate = (b, team) => RT.chipRate[b.chipLv[team]];
+export const chipNext = (b, team) => RT.chipCost[b.chipLv[team]] ?? null;
 
 /** What a unit card spawns. */
 export const spawnOf = (key) => (key === "rek" ? { t: "sol", w: "uzi", hpMax: REK.hp } : WEAPONS[key] ? { t: "sol", w: key } : { t: key });
@@ -137,6 +142,8 @@ export function createRt(seed, opts = {}) {
   b.fac = b.factions.map(facMods);
   b.oilLv = b.fac.map((f) => f.oil);
   b.chip = [false, false];
+  b.chips = [RT.chipStart, RT.chipStart]; // microchips in the storage
+  b.chipLv = [0, 0]; // level of the chip factory
   b.lab = [false, false];
   b.sat = [false, false];
   b.gnss = [false, false];
@@ -212,11 +219,14 @@ export function rtApply(b, team, a) {
       q[a.key]--;
       b.st = { ...b.st, bought: bumpKey(b.st.bought, team, a.key, -1) };
       b.money[team] += refund(a.key);
+      b.chips[team] += (chipPrice(a.key) * 9) / 10;
       return null;
     }
     if (queueTotal(q) + placesOf(a.key) > RT.maxQueue) return "queue";
     if (b.money[team] < cardPrice(a.key)) return "money";
+    if (b.chips[team] < chipPrice(a.key)) return "chips";
     b.money[team] -= cardPrice(a.key);
+    b.chips[team] -= chipPrice(a.key);
     q[a.key] = (q[a.key] ?? 0) + 1;
     b.st = { ...b.st, bought: bumpKey(b.st.bought, team, a.key, 1) };
     return null;
@@ -305,11 +315,12 @@ export function rtApply(b, team, a) {
     return null;
   }
   if (a?.type === "give") {
-    if ((a.res !== "money" && a.res !== "oil") || !Number.isInteger(a.amount) || a.amount === 0 || (a.res === "oil" && a.amount < 0) || (a.to !== 0 && a.to !== 1)) return "bad";
+    if ((a.res !== "money" && a.res !== "oil" && a.res !== "chips") || !Number.isInteger(a.amount) || a.amount === 0 || (a.res !== "money" && a.amount < 0) || (a.to !== 0 && a.to !== 1)) return "bad";
     if (a.res === "money") {
       const n = Math.max(a.amount, -Math.max(0, b.money[a.to])); // taking money away stops at an empty account
       b.money[a.to] += n; b.st = { ...b.st, given: bumpNum(b.st.given, a.to, n) };
     }
+    else if (a.res === "chips") b.chips[a.to] += a.amount;
     else b.oil[a.to] += a.amount;
     return null;
   }
@@ -320,6 +331,15 @@ export function rtApply(b, team, a) {
     b.money[team] -= price;
     b.workers[team]++;
     b.st = { ...b.st, hired: bumpNum(b.st.hired, team, 1) };
+    return null;
+  }
+  if (a?.type === "upgrade" && a.key === "chip") {
+    if (!b.chipLv[team]) return "bad";
+    const price = chipNext(b, team);
+    if (price === null) return "built";
+    if (b.money[team] < price) return "money";
+    b.money[team] -= price;
+    b.chipLv[team]++;
     return null;
   }
   if (a?.type === "upgrade") {
@@ -485,7 +505,7 @@ function construct(b, ev) {
     if (--b.works[team][key] > 0) continue;
     delete b.works[team][key];
     if (key === "oil") b.oilLv[team] = 1;
-    else b[key][team] = true;
+    else { b[key][team] = true; if (key === "chip") b.chipLv[team] = 1; }
     ev.push({ k: "built", team, key });
   }
 }
@@ -546,6 +566,7 @@ export function rtStep(b, ev = []) {
   }
   if (b.tick % RT.payTicks === 0) { // money is booked in steps of 0.1 s: income in, the GNSS licence out
     const dt = RT.payTicks * DT;
+    for (const team of [0, 1]) b.chips[team] += chipRate(b, team) * dt; // microchips from the chip factory
     for (const team of [0, 1]) { b.money[team] += rate(b, team) * dt; b.st.income[team] += rate(b, team) * dt; }
     for (const team of [0, 1]) if (b.gnss[team]) { // the licence lapses when the money runs out
       if (b.money[team] >= gnssPrice(b, team) * dt) { b.money[team] -= gnssPrice(b, team) * dt; b.st.gnssPaid[team] += gnssPrice(b, team) * dt; }
@@ -590,7 +611,7 @@ export function rtStep(b, ev = []) {
  *  what the rules would refuse. The match itself is not touched. */
 export function rtPreview(b, team, pending = []) {
   const p = {
-    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], chip: [...b.chip], lab: [...b.lab], sat: [...b.sat], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], works: b.works.map((w) => ({ ...w })),
+    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], chip: [...b.chip], chips: [...b.chips], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], works: b.works.map((w) => ({ ...w })),
     workers: [...b.workers], spawnY: [...b.spawnY], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
   };
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);
@@ -633,10 +654,11 @@ export function rtValid(a) {
   if (a?.type === "gunship") return true;
   if (a?.type === "nuke") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "shot") return (a.gun === 0 || a.gun === 1) && Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
-  if (a?.type === "upgrade" || a?.type === "worker") return true;
+  if (a?.type === "upgrade") return a.key === undefined || a.key === "chip";
+  if (a?.type === "worker") return true;
   if (a?.type === "gnss") return a.on === true || a.on === false;
   if (a?.type === "sell") return Number.isInteger(a.n) && a.n >= 1 && a.n <= 1_000_000;
-  if (a?.type === "give") return (a.res === "money" || a.res === "oil") && Number.isInteger(a.amount) && a.amount !== 0 && (a.res === "money" || a.amount > 0) && Math.abs(a.amount) <= 1_000_000_000 && (a.to === 0 || a.to === 1);
+  if (a?.type === "give") return (a.res === "money" || a.res === "oil" || a.res === "chips") && Number.isInteger(a.amount) && a.amount !== 0 && (a.res === "money" || a.amount > 0) && Math.abs(a.amount) <= 1_000_000_000 && (a.to === 0 || a.to === 1);
   if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "demolish") return Number.isInteger(a.id);
   return false;
@@ -649,7 +671,7 @@ export function rtEntry(tick, team, a) {
     fort: () => ({ type: "fort", key: a.key, x: Math.round(a.x), y: Math.round(a.y) }),
     queue: () => ({ type: "queue", key: a.key, d: a.d, ...(a.n > 1 ? { n: a.n } : {}) }),
     build: () => ({ type: "build", key: a.key }),
-    upgrade: () => ({ type: "upgrade" }),
+    upgrade: () => ({ type: "upgrade", ...(a.key === "chip" ? { key: "chip" } : {}) }),
     gnss: () => ({ type: "gnss", on: a.on }),
     worker: () => ({ type: "worker" }),
     sell: () => ({ type: "sell", n: a.n }),

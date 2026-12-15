@@ -88,11 +88,20 @@ describe("hotbar", () => {
     expect(hotbarClick(ctx({ queue: { ak: 2 } }), el("ak"), true)).toEqual({ type: "queue", key: "ak", d: -1 });
     expect(hotbarClick(ctx(), el("ak"), true)).toBeNull();
     expect(hotbarClick(ctx({ money: 500_000 }), el("kol"), false)).toBeNull();
-    expect(hotbarClick(ctx({ money: 530_000 }), el("kol"), false)).toEqual({ type: "queue", key: "kol", d: 1 });
+    expect(hotbarClick(ctx({ money: 530_000 }), el("kol"), false)).toBeNull(); // enough money, but no microchips
+    expect(hotbarClick(ctx({ money: 530_000, chips: 39 }), el("kol"), false)).toBeNull();
+    expect(hotbarClick(ctx({ money: 530_000, chips: 40 }), el("kol"), false)).toEqual({ type: "queue", key: "kol", d: 1 });
     expect(hotbarClick(ctx({ money: 0, queue: { kol: 1 } }), el("kol"), true)).toEqual({ type: "queue", key: "kol", d: -1 }); // refund always possible
     expect(hotbarClick(ctx({ live: false, queue: { ak: 1 } }), el("ak"), false)).toBeNull();
     expect(hotbarClick(ctx({ live: false, queue: { ak: 1 } }), el("ak"), true)).toBeNull();
     expect(hotbarClick(ctx(), el("mor"), false)).toBeNull();
+  });
+  it("shows the chip price of tier II and III cards only, and locks them without chips", () => {
+    const h = hotbar(ctx({ money: 9e9, chips: 0 }));
+    expect(h.match(/class="hb-chip hb-short"/g)?.length).toBe(4); // kol, mini, dro, mas
+    expect(h.match(/class="hb-chip/g)?.length).toBe(4);
+    expect(hotbar(ctx({ money: 9e9, chips: 125 })).match(/hb-short/g)).toBeNull();
+    expect(hotbar(ctx({ money: 9e9, chips: 50 })).match(/hb-short/g)?.length).toBe(1); // only the Mastodon (125) is out of reach
   });
   it("marks unaffordable and not-live cards as off", () => {
     expect(hotbar(ctx({ money: 0 })).match(/hb-off/g)?.length).toBe(11);

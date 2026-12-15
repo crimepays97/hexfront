@@ -16,7 +16,7 @@ const rtDo = (b: any, team: 0 | 1, a: unknown) => {
   return rtApply(b, team, a);
 };
 // the start money of the game is small; these tests need a rich player
-const rt = (seed: number) => { const b = createRt(seed); b.money = [1_000_000, 1_000_000]; return b; };
+const rt = (seed: number) => { const b = createRt(seed); b.money = [1_000_000, 1_000_000]; b.chips = [1e6, 1e6]; return b; };
 const run = (b: any, secs: number) => rtAdvance(b, b.tick + Math.round(secs * 60));
 // lets everything under construction finish, without the income and oil of those seconds
 const finish = (b: any) => { const m = [...b.money], o = [...b.oil]; run(b, RT.buildTicks / 60); b.money = m; b.oil = o; };
@@ -73,7 +73,7 @@ describe("real-time match: orders, tick, money (E1)", () => {
   });
   it("the standing order holds 30 places, a unit takes 1, 3 or 5 by its tier; what stands on the field is not limited", () => {
     const b = rt(4);
-    b.money[0] = 1e9;
+    b.money[0] = 1e9; b.chips = [1e6, 1e6];
     for (let i = 0; i < 8; i++) expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1 })).toBeNull();
     for (let i = 0; i < 6; i++) expect(rtApply(b, 0, { type: "queue", key: "kol", d: 1 })).toBeNull(); // tier II: three places each, 26 taken
     expect(rtApply(b, 0, { type: "queue", key: "mas", d: 1 })).toBe("queue"); // five places do not fit into four
@@ -85,7 +85,7 @@ describe("real-time match: orders, tick, money (E1)", () => {
     expect(rtApply(b, 0, { type: "queue", key: "ak", d: -1 })).toBeNull(); // taking one out makes room for one
     expect(rtApply(b, 0, { type: "queue", key: "uzi", d: 1 })).toBeNull();
     expect(rtApply(b, 0, { type: "queue", key: "uzi", d: 1 })).toBe("queue");
-    b.money[0] = 1e9;
+    b.money[0] = 1e9; b.chips = [1e6, 1e6];
     run(b, 20); // the order stays and appears again with every tick: the field fills beyond 30
     run(b, 20);
     expect(mine(b, 0).length).toBeGreaterThan(30); // 18 units per tick
@@ -101,7 +101,7 @@ describe("real-time match: orders, tick, money (E1)", () => {
 describe("real-time match: movement, middle, victory (E1)", () => {
   it("units without an enemy advance towards the enemy end; the first unit in the enemy strip wins at once", () => {
     const b = rt(6);
-    b.money[0] = 1e9;
+    b.money[0] = 1e9; b.chips = [1e6, 1e6];
     rtDo(b, 0, { type: "queue", key: "ak", d: 1 }); // on foot: aircraft cannot win
     run(b, 20.05);
     const start = mine(b, 0)[0].x;
@@ -115,7 +115,7 @@ describe("real-time match: movement, middle, victory (E1)", () => {
   });
   it("the town bonus and the town points go to the side with more tier value inside the town", () => {
     const b: any = createMatch(7, { city: true }); // the tests play without a town unless asked
-    b.money = [1e9, 1e9];
+    b.money = [1e9, 1e9]; b.chips = [1e6, 1e6];
     for (let i = 0; i < 6; i++) rtDo(b, 0, { type: "queue", key: "ak", d: 1 });
     rtDo(b, 1, { type: "queue", key: "ak", d: 1 });
     run(b, 20.05);
@@ -143,7 +143,7 @@ describe("real-time match: movement, middle, victory (E1)", () => {
   it("deterministic: the same log gives the same result (server and browser agree)", () => {
     const mk = () => {
       const b = rt(8);
-      b.money = [1e9, 1e9];
+      b.money = [1e9, 1e9]; b.chips = [1e6, 1e6];
       return b;
     };
     const a = mk();
@@ -168,7 +168,7 @@ describe("real-time match: movement, middle, victory (E1)", () => {
 describe("real-time match: fortifications (E1)", () => {
   it("only between the own end and the foremost own ground unit, paid, at most five", () => {
     const b = rt(9);
-    b.money = [1e9, 1e9];
+    b.money = [1e9, 1e9]; b.chips = [1e6, 1e6];
     expect(rtApply(b, 0, { type: "fort", key: "mg", x: 300, y: 800 })).toBe("half"); // no unit, nothing taken
     rtApply(b, 0, { type: "queue", key: "ak", d: 1 });
     run(b, 20);
@@ -188,7 +188,7 @@ describe("oil and the yard", () => {
 
   it("machines burn oil from their spawn on; an empty storage stops them", () => {
     const b = createRt(11);
-    b.money[0] = 10_000_000;
+    b.money[0] = 10_000_000; b.chips = [1e6, 1e6];
     give(b, 0, "kol", 2);
     run(b, 20);
     const before = b.oil[0];
@@ -202,7 +202,7 @@ describe("oil and the yard", () => {
   });
   it("needs at least 1 oil in the storage to move, whatever the tower produces", () => {
     const b = createRt(11);
-    b.money[0] = 10_000_000;
+    b.money[0] = 10_000_000; b.chips = [1e6, 1e6];
     give(b, 0, "kol", 1);
     run(b, 20);
     b.oilLv[0] = 4;
@@ -214,14 +214,14 @@ describe("oil and the yard", () => {
   });
   it("a helicopter without oil crashes; an oil tower keeps it flying", () => {
     const b = createRt(12);
-    b.money[0] = 10_000_000;
+    b.money[0] = 10_000_000; b.chips = [1e6, 1e6];
     give(b, 0, "dro");
     run(b, 20);
     b.oil[0] = 0;
     run(b, 1);
     expect(mine(b, 0).length).toBe(0);
     const c = createRt(12);
-    c.money[0] = 10_000_000;
+    c.money[0] = 10_000_000; c.chips = [1e6, 1e6];
     expect(rtApply(c, 0, { type: "build", key: "oil" })).toBeNull();
     give(c, 0, "dro");
     run(c, 20);
@@ -231,7 +231,7 @@ describe("oil and the yard", () => {
   });
   it("builds, upgrades, sells", () => {
     const b = createRt(13);
-    b.money[0] = 10_000_000;
+    b.money[0] = 10_000_000; b.chips = [1e6, 1e6];
     expect(rtApply(b, 0, { type: "upgrade" })).toBe("bad");
     expect(rtApply(b, 0, { type: "build", key: "oil" })).toBeNull();
     expect(rtApply(b, 0, { type: "build", key: "oil" })).toBe("built"); // also while it is still going up
@@ -262,7 +262,7 @@ describe("aircraft and the victory line", () => {
   it("a helicopter never wins: it stays in front of the enemy base and patrols there", () => {
     for (const team of [0, 1] as const) {
       const b = createRt(21);
-      b.money[team] = 10_000_000;
+      b.money[team] = 10_000_000; b.chips[team] = 1e6;
       rtApply(b, team, { type: "build", key: "oil" });
       rtApply(b, team, { type: "queue", key: "dro", d: 1 });
       run(b, 20 + 75);
@@ -315,7 +315,7 @@ describe("time limit", () => {
 describe("spacing", () => {
   it("units do not stick together: ground units and aircraft keep a gap", () => {
     const b = createRt(31);
-    b.money[0] = 10_000_000;
+    b.money[0] = 10_000_000; b.chips = [1e6, 1e6];
     rtApply(b, 0, { type: "build", key: "oil" });
     for (const key of ["ak", "ak", "ak", "dro", "dro"]) rtApply(b, 0, { type: "queue", key, d: 1 });
     run(b, 20);
@@ -362,7 +362,7 @@ describe("preview of clicked orders", () => {
     // @ts-ignore rt.js has no type file
     const { rtPreview } = await import("../public/rt.js");
     const b = rt(9);
-    b.money[0] = 10_000_000;
+    b.money[0] = 10_000_000; b.chips = [1e6, 1e6];
     run(b, 0.1);
     b.units.push({ t: "sol", team: 0, x: 900, y: 500, dead: false, empty: false } as any);
     const p = rtPreview(b, 0, [{ type: "worker" }, { type: "build", key: "oil" }, { type: "queue", key: "ak", d: 1 }, { type: "fort", key: "mg", x: 500, y: 500 }]);
@@ -391,7 +391,7 @@ describe("clean-up", () => {
 describe("air strike", () => {
   it("costs money, hits only the enemy around the target after about five seconds", () => {
     const b = rt(12);
-    b.money = [2_000_000, 0];
+    b.money = [2_000_000, 0]; b.chips = [1e6, 1e6];
     rtApply(b, 0, { type: "queue", key: "ak", d: 1 });
     b.money[1] = 60_000;
     rtApply(b, 1, { type: "queue", key: "ak", d: 1 });
@@ -479,7 +479,7 @@ describe("start", () => {
 describe("lifetime", () => {
   it("a spawned unit leaves after RT.lifeCycles ticks (8 = 160 s) without a corpse; emplacements stay; at most that many waves are alive", () => {
     const b = createMatch(7);
-    b.money[0] = 10_000_000;
+    b.money[0] = 10_000_000; b.chips = [1e6, 1e6];
     b.queue[0] = { kol: 1 };
     b.oil = [0, 0]; // without oil the tanks stand, so none of them reaches the enemy end
     b.units = b.units.filter((u: any) => u.team === 0); // nobody to fight
@@ -579,7 +579,7 @@ describe("GNSS licence (fog of war)", () => {
   it("needs the satellite station, costs 5.000 per second and lapses without money", () => {
     const b = createMatch(5);
     expect(rtApply(b, 0, { type: "gnss", on: true })).toBe("bad"); // no satellite station
-    b.money[0] = 1_000_000;
+    b.money[0] = 1_000_000; b.chips = [1e6, 1e6];
     expect(rtApply(b, 0, { type: "build", key: "sat" })).toBeNull();
     finish(b);
     expect(rtApply(b, 0, { type: "gnss", on: true })).toBeNull();
@@ -598,7 +598,7 @@ describe("GNSS licence (fog of war)", () => {
 describe("air strike cooldown", () => {
   it("a team waits 30 s between two air strikes", () => {
     const b = createMatch(6);
-    b.money[0] = 10_000_000;
+    b.money[0] = 10_000_000; b.chips = [1e6, 1e6];
     expect(rtApply(b, 0, { type: "strike", x: 6000, y: 1500 })).toBeNull();
     expect(rtApply(b, 0, { type: "strike", x: 6000, y: 1500 })).toBe("cool");
     for (let i = 0; i < RT.strikeCool; i++) rtStep(b);
@@ -708,7 +708,7 @@ describe("a bullet only hits its own target", () => {
 describe("construction time", () => {
   it("lets an emplacement shoot and a building work only after 5 s", () => {
     const b = createRt(21);
-    b.money = [10_000_000, 10_000_000];
+    b.money = [10_000_000, 10_000_000]; b.chips = [1e6, 1e6];
     const base = { cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, hp: 1e6, mh: 1e6 };
     b.units.push({ ...base, id: 900, t: "sol", w: "ak", team: 0, x: 2000, y: 1600, cd: 1e9 });
     expect(rtApply(b, 0, { type: "fort", key: "mg", x: 1500, y: 1600 })).toBeNull();
@@ -743,7 +743,7 @@ describe("targeting emplacements", () => {
 describe("research center", () => {
   it("is bought once, needs the building and works on units already in the field", () => {
     const b: any = createRt(21);
-    b.money[0] = 10_000_000;
+    b.money[0] = 10_000_000; b.chips = [1e6, 1e6];
     expect(rtApply(b, 0, { type: "research", key: "kevlar" })).toBe("bad"); // no research center yet
     b.lab[0] = true;
     give(b, 0, "ak", 1);
@@ -762,7 +762,7 @@ describe("research center", () => {
   it("changes weapons, income and oil output", () => {
     const b: any = createRt(22);
     b.lab[0] = true;
-    b.money[0] = 10_000_000;
+    b.money[0] = 10_000_000; b.chips = [1e6, 1e6];
     b.workers[0] = 2;
     b.oilLv[0] = 1;
     const before = [rate(b, 0), oilRate(b, 0)];
@@ -779,7 +779,7 @@ describe("research center", () => {
 describe("EMP", () => {
   it("strikes after 3 s for 15 s: units inside crawl and lock-on weapons are dead", () => {
     const b: any = createRt(23);
-    b.money[0] = 10_000_000;
+    b.money[0] = 10_000_000; b.chips = [1e6, 1e6];
     give(b, 0, "kol", 1);
     run(b, 20);
     const tank = mine(b, 0).find((u: any) => u.t === "kol");
@@ -822,7 +822,7 @@ describe("queue", () => {
 describe("money cheats", () => {
   it("takes money away again, but not below zero", () => {
     const b: any = createRt(27);
-    b.money[0] = 1_500_000;
+    b.money[0] = 1_500_000; b.chips = [1e6, 1e6];
     const take = { type: "give", res: "money", amount: -1_000_000, to: 0 };
     expect(rtApply(b, 0, take)).toBeNull();
     expect(b.money[0]).toBe(500_000);
@@ -908,7 +908,7 @@ describe("GNSS licence lock", () => {
   it("cannot be cancelled or ordered again for 60 s", () => {
     const b: any = createRt(3);
     b.sat = [true, true];
-    b.money = [1e9, 1e9];
+    b.money = [1e9, 1e9]; b.chips = [1e6, 1e6];
     expect(rtApply(b, 0, { type: "gnss", on: true })).toBe(null);
     expect(rtApply(b, 0, { type: "gnss", on: false })).toBe("gnsslock");
     b.tick += RT.gnssLock;
@@ -921,7 +921,7 @@ describe("Mastodon", () => {
   it("destroys a battle tank with one shot", () => {
     const b: any = createRt(3);
     b.city = null;
-    b.money = [1e9, 1e9];
+    b.money = [1e9, 1e9]; b.chips = [1e6, 1e6];
     b.units = [
       { id: 1, t: "mas", team: 0, x: 3000, y: 1500, hp: 3600, mh: 3600, cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false },
       { id: 2, t: "kol", team: 1, x: 3800, y: 1500, hp: 1200, mh: 1200, cd: 9, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false },
@@ -935,7 +935,7 @@ describe("Mastodon gun", () => {
   it("swings only 10 degrees to a side: for a target beside it the whole hull turns first", () => {
     const b: any = createRt(3);
     b.city = null;
-    b.money = [1e9, 1e9];
+    b.money = [1e9, 1e9]; b.chips = [1e6, 1e6];
     b.units = [
       { id: 1, t: "mas", team: 0, x: 3000, y: 1500, a: 0, hp: 3600, mh: 3600, cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false },
       { id: 2, t: "kol", team: 1, x: 3000, y: 2300, hp: 1200, mh: 1200, cd: 30, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false },

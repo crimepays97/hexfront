@@ -71,7 +71,13 @@
   font:14px/1.2 ShareTechMono,'Courier New',ui-monospace,monospace;color:hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 60%)}
 #oilbox[hidden]{display:none}
 #oilbox svg{width:26px;height:33px;flex:none}
-#oilbox .ob-line{display:flex;align-items:baseline;gap:8px}
+#oilbox .ob-col{display:flex;flex-direction:column;gap:4px}
+#oilbox .ob-line{display:flex;align-items:center;gap:8px}
+#oilbox .ob-line svg{width:20px;height:25px;flex:none}
+#oilbox .ob-chips svg{height:22px}
+#oilbox .ob-chips{font-size:12px}
+#oilbox .ob-chips[hidden]{display:none}
+#resChips{font-size:20px;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 87.45%)}
 #resOil{font-size:24px;color:hsl(calc(191.3 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 87.45%)}
 #oilbox.dry #resOil,#oilbox.dry #resBal{color:#ff8f88}
 /* time left and balance of power, top centre */

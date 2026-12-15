@@ -5,7 +5,7 @@ import { cleanFaction, facMods, FACTION_IDS } from "../public/factions.js"
 
 const play = (factions: any, n = 0) => {
   const b = createRt(5, { factions })
-  b.money = [5e6, 5e6]
+  b.money = [5e6, 5e6]; b.chips = [1e6, 1e6];
   for (const t of [0, 1]) rtApply(b, t, { type: "queue", key: "kol", d: 1 })
   b.oil = [1000, 1000]
   rtAdvance(b, RT.ticks + 2 + n)

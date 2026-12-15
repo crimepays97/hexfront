@@ -93,7 +93,7 @@ export function mount() {
   (document.getElementById('hud') || document.body).append(score);
   // oil (and microchips): a small module of its own right under the money
   const oil = document.createElement('div'); oil.id = 'oilbox'; oil.className = 'cpanel'; oil.hidden = true;
-  oil.innerHTML = '<svg viewBox="0 0 24 30" width="26" height="33" aria-hidden="true"><defs><radialGradient id="oilg" cx="36%" cy="58%" r="70%"><stop offset="0" stop-color="#5a6470"/><stop offset=".35" stop-color="#14181d"/><stop offset="1" stop-color="#000"/></radialGradient></defs><path d="M12 1C12 1 2.5 13 2.5 19.5a9.5 9.5 0 0 0 19 0C21.5 13 12 1 12 1z" fill="url(#oilg)" stroke="#9fdcec" stroke-width="1"/><path d="M6.5 19c0-3 1.6-5.6 3.6-8.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/><circle cx="7.4" cy="23" r="1.2" fill="#fff" opacity=".7"/></svg><div><div class="ob-line"><b id="resOil"></b><span id="resBal"></span></div></div>';
+  oil.innerHTML = '<div class="ob-col"><div class="ob-line"><svg viewBox="0 0 24 30" width="26" height="33" aria-hidden="true"><defs><radialGradient id="oilg" cx="36%" cy="58%" r="70%"><stop offset="0" stop-color="#5a6470"/><stop offset=".35" stop-color="#14181d"/><stop offset="1" stop-color="#000"/></radialGradient></defs><path d="M12 1C12 1 2.5 13 2.5 19.5a9.5 9.5 0 0 0 19 0C21.5 13 12 1 12 1z" fill="url(#oilg)" stroke="#9fdcec" stroke-width="1"/><path d="M6.5 19c0-3 1.6-5.6 3.6-8.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/><circle cx="7.4" cy="23" r="1.2" fill="#fff" opacity=".7"/></svg><b id="resOil"></b><span id="resBal"></span></div><div class="ob-line ob-chips" hidden><svg class="ob-chipicon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><defs><linearGradient id="chipg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a6470"/><stop offset=".45" stop-color="#14181d"/><stop offset="1" stop-color="#000"/></linearGradient></defs><g stroke="#9fdcec" stroke-width="1.3" stroke-linecap="round"><path d="M9 6V2.5M12 6V2.5M15 6V2.5M9 18v3.5M12 18v3.5M15 18v3.5M6 9H2.5M6 12H2.5M6 15H2.5M18 9h3.5M18 12h3.5M18 15h3.5"/></g><rect x="6" y="6" width="12" height="12" rx="1.8" fill="url(#chipg)" stroke="#9fdcec" stroke-width="1.2"/><rect x="9.4" y="9.4" width="5.2" height="5.2" rx=".8" fill="none" stroke="#fff" stroke-width="1.3" opacity=".85"/><circle cx="7.9" cy="7.9" r=".9" fill="#fff" opacity=".8"/></svg><b id="resChips"></b><span id="resChipBal"></span></div></div>';
   c.append(oil);
   window.addEventListener('resize', layout);
   window.addEventListener('orientationchange', layout);
@@ -172,6 +172,8 @@ export function update(rt) {
   const res = resourceModel(rt), box = document.getElementById('oilbox');
   box.hidden = !res; box.classList.toggle('dry', !!res?.dry); box.title = res ? res.label : '';
   setText('resOil', res ? res.oil : ''); setText('resBal', res ? res.balance : '');
+  const cl = document.querySelector('#oilbox .ob-chips'); cl.hidden = !res?.showChips;
+  cl.title = res ? res.chipsLabel : ''; setText('resChips', res ? res.chips : ''); setText('resChipBal', res ? res.chipBal : '');
   const tk = tickModel(rt), el = document.getElementById('tick'), wheel = document.getElementById('wheel');
   if (el.dataset.mode !== tk.mode) el.dataset.mode = tk.mode;
   setText('tickT', tk.mode === 'tick' ? tk.secs + ' s' : tk.text);
