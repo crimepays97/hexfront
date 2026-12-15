@@ -41,12 +41,17 @@ function pelvis(c, u, gang) {
 
 /** Chest, backpack, neck (c) and the head (hc, its own group on the neck). u = uniform, v = vest, h = helmet.
  *  gang: the Hoodlum - open jacket instead of plate carrier and backpack, bare head with short hair, sunglasses, a cloth over mouth and nose. */
-function torso(c, u, v, h, gang, hc) {
+function torso(c, u, v, h, gang, hc, pack = true) {
   loft(c, 0, 0, [[9.8, 3.5, 2.3], [11.2, 3.9, 2.6], [12.7, 4.9, 3.15], [13.8, 5.1, 3.05], [14.6, 3.9, 2.2]], u); // narrow at the waist, broad at the shoulders, sloping to the neck
   limb2(c, [0.05, 0, 14.3], [0.25, 0, 15.3], 1.5, 1.5, 1.3, 1.3, SKIN); // neck
   if (gang) {
     for (const s of [-1, 1]) loft(c, 0.15, s * 1.45, [[10.1, 2.0, 2.8], [12.6, 2.4, 3.5], [14.0, 2.4, 3.2], [14.55, 1.8, 2.3]], v); // open jacket, two halves
     loft(c, -1.15, 0, [[13.9, 3.2, 1.4], [15.0, 2.4, 1.5]], v); // hood bunched up at the neck
+    loft(c, 0.1, 0, [[9.95, 4.5, 3.1], [10.45, 4.6, 3.2]], DARK); // knitted hem of the jacket
+    for (const s of [-1, 1]) {
+      c.box(1.78, s * 1.5, 0.22, 1.15, 10.8, 0.9, DARK); // jacket pockets
+      limb2(c, [1.62, s * 0.5, 10.5], [1.45, s * 0.62, 14.3], 0.22, 0.22, 0.22, 0.22, DARK); // the open zip down both edges
+    }
     loft(hc, 0.3, 0, [[15.0, 1.45, 1.6], [15.7, 1.95, 2.25], [16.6, 2.05, 2.4], [17.3, 1.8, 2.1], [17.65, 1.1, 1.3]], SKIN); // head
     loft(hc, 0.2, 0, [[16.75, 2.2, 2.6], [17.5, 2.05, 2.3], [17.95, 1.2, 1.4]], BLACK); // short hair on top
     loft(hc, -0.75, 0, [[15.9, 1.9, 1.0], [16.9, 2.1, 1.2]], BLACK); // and at the back
@@ -61,9 +66,17 @@ function torso(c, u, v, h, gang, hc) {
   loft(c, 0.12, 0, [[10.9, 4.1, 3.2], [12.6, 5.05, 3.75], [13.9, 4.9, 3.5], [14.4, 3.6, 2.6]], v); // plate carrier
   for (const y of [-1.25, 0, 1.25]) c.box(2.05, y, 0.6, 1.0, 11.1, 1.15, DARK); // chest pouches
   c.box(1.95, 0, 0.35, 2.7, 13.0, 0.5, STEEL); // collar plate
-  c.box(-2.4, 0, 1.4, 3.3, 11.1, 2.9, DARK); // backpack
-  loft(c, -2.4, 0, [[14.0, 3.1, 1.35], [14.35, 2.2, 1.0]], DARK); // its flap
-  c.box(-2.45, 0, 0.95, 3.9, 14.35, 0.8, OLIVE); // rolled mat on top
+  if (pack) {
+    loft(c, -2.4, 0, [[10.9, 2.9, 1.2], [11.6, 3.4, 1.6], [13.4, 3.3, 1.55], [14.05, 2.8, 1.25]], DARK); // backpack: a soft sack, fuller in the middle
+    loft(c, -2.48, 0, [[13.55, 3.5, 1.75], [14.15, 3.3, 1.6], [14.4, 2.4, 1.05]], OLIVE); // its lid
+    c.box(-3.32, 0, 0.42, 2.1, 11.3, 1.35, OLIVE); // outer pocket
+    for (const s of [-1, 1]) {
+      loft(c, -2.4, s * 1.9, [[11.2, 0.75, 1.15], [12.5, 0.75, 1.15], [12.85, 0.5, 0.8]], OLIVE); // side pockets
+      c.box(-3.3, s * 0.75, 0.14, 0.26, 12.75, 1.5, BLACK); // lid straps
+      c.box(-2.5, s * 1.25, 1.05, 0.2, 14.4, 0.95, BLACK); // straps round the mat
+    }
+    limb2(c, [-2.5, -2.05, 14.87], [-2.5, 2.05, 14.87], 0.85, 0.85, 0.85, 0.85, OLIVE); // rolled mat on top
+  }
   loft(hc, 0.3, 0, [[15.0, 1.25, 1.45, 0.22], [15.45, 1.8, 2.15, 0.12], [16.1, 2.1, 2.4], [16.6, 2.1, 2.45], [17.4, 1.8, 2.1], [17.75, 1.1, 1.3]], SKIN); // head with a chin and a jaw
   face(hc, SKIN);
   hc.box(1.38, 0, 0.3, 2.0, 16.28, 0.56, DARK); // goggles: the frame
@@ -78,12 +91,12 @@ function torso(c, u, v, h, gang, hc) {
 
 /** Nose and ears (nc: the colour of the nose - the Hoodlum's is under his cloth). */
 function face(hc, skin, nc = skin) {
-  hc.hull([[1.42, -0.26, 15.9], [1.42, 0.26, 15.9], [1.42, -0.16, 16.5], [1.42, 0.16, 16.5], [1.98, -0.17, 15.93], [1.98, 0.17, 15.93], [1.75, -0.1, 16.3], [1.75, 0.1, 16.3]], nc); // nose
+  hc.hull([[1.42, -0.26, 15.9], [1.42, 0.26, 15.9], [1.42, -0.16, 16.5], [1.42, 0.16, 16.5], [1.82, -0.17, 15.93], [1.82, 0.17, 15.93], [1.66, -0.1, 16.3], [1.66, 0.1, 16.3]], nc); // nose
   for (const s of [-1, 1]) hc.hull([[0.5, s * 1.0, 15.85], [0.5, s * 1.0, 16.5], [0.05, s * 1.0, 15.95], [0.05, s * 1.0, 16.45], [0.1, s * 1.24, 16.0], [0.1, s * 1.24, 16.45], [0.4, s * 1.16, 16.2]], skin); // ears
 }
 
 /** Legs as hinged groups (hip, knee, ankle) hanging straight down; poseSoldier() sets the joints from where each foot has to be. */
-function legRig(parent, mat, S, u) {
+function legRig(parent, mat, S, u, gang) { // gang: the Hoodlum wears plain trousers without knee pads
   const out = [];
   for (const side of [-1, 1]) { // -1 = left leg, 1 = right leg
     const y = side * HIPY, hip = [0, y, HIPZ], knee = [0, y, KNEEZ], ank = [0, y, ANK];
@@ -93,7 +106,7 @@ function legRig(parent, mat, S, u) {
     const k = pivotGroup(h.I, knee, knee, S), c2 = collector(S);
     loft(c2, 0, y, [[KNEEZ + 0.3, 1.65, 1.8], [3.45, 1.75, 2.15, -0.24], [1.6, 1.15, 1.25]], u); // shin with a calf
     loft(c2, 0, y, [[KNEEZ + 0.6, 1.5, 1.65, 0.05], [KNEEZ, 1.85, 2.05, 0.1], [KNEEZ - 0.6, 1.7, 1.9]], u); // the knee itself: closes the gap when the leg bends, the kneecap stands out
-    c2.box(0.88, y, 0.35, 1.4, 4.0, 1.05, DARK); // knee pad
+    if (!gang) c2.box(0.88, y, 0.35, 1.4, 4.0, 1.05, DARK); // knee pad
     loft(c2, 0, y, [[3.35, 1.85, 2.25, -0.2], [2.2, 1.55, 1.8, -0.06], [0.95, 1.4, 1.55]], BLACK); // boot shaft up to the calf (moves with the shin)
     loft(c2, 0, y, [[3.95, 1.85, 2.2, -0.22], [3.45, 2.15, 2.6, -0.2], [3.2, 2.0, 2.4, -0.2]], u); // trousers bloused over the boot
     for (const z of [1.45, 1.95, 2.45, 2.95]) c2.box(0.86 - (z - 1.45) * 0.03, y, 0.12, 0.62, z, 0.16, STEEL); // laces
@@ -536,10 +549,10 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip }) { // grip: 
   const rig = new THREE.Group(); g.add(rig); // the whole jointed body in one group, so that it can be swapped for one baked mesh far from the camera
   const pel = pivotGroup(rig, [0, 0, HIPZ], [0, 0, HIPZ], S), pc = collector(S); // the pelvis carries the legs and the chest
   pelvis(pc, sh.T, gang); pc.flush(pel.I, mat);
-  const legs = legRig(pel.I, mat, S, sh.T);
+  const legs = legRig(pel.I, mat, S, sh.T, gang);
   const up = pivotGroup(pel.I, [0, 0, WAISTZ], [0, 0, WAISTZ], S); up.G.rotation.order = 'YZX'; // the chest turns, leans and rolls at the waist
   const tc = collector(S), hc = collector(S);
-  torso(tc, sh.T, sh.C, sh.D, gang, hc);
+  torso(tc, sh.T, sh.C, sh.D, gang, hc, key !== 'flame'); // the Scorcher carries his tanks instead of the backpack
   if (key === 'flame' && gun) flameTanks(tc);
   tc.flush(up.I, mat);
   const HG = pivotGroup(up.I, NECKP, NECKP, S); hc.flush(HG.I, mat); HG.G.rotation.order = 'YZX'; // the head turns on the neck

@@ -1,3 +1,25 @@
+NACHTLAUF FERTIG 16.12.2026 07:25
+
+## Für Ben am Morgen (Soldaten)
+
+Was sich geändert hat:
+1. Die Soldaten haben menschliche Proportionen und ein Skelett (Hüfte, Knie, Knöchel, Schulter, Ellbogen), sie sind kräftiger bei gleicher Höhe.
+2. Kampfstiefel mit Schaft, Schnürung und Absatz; Gesicht mit Nase, Ohren, Kinn, Brille und Kinnriemen; Hände als Faust mit Daumen.
+3. Ellbogen und Knie schließen beim Beugen; Rucksack mit Deckel, Taschen und Matte; der Hoodlum trägt eine Jacke mit Bund, Taschen und Reißverschluss und keine Knieschoner.
+4. Gang, Fernstufe und Ruhelage nach dem Wegschleudern stammen von der Laufanimations-Sitzung, die Sterbeanimationen von der Welt-Sitzung; beides ist mit dem neuen Körper zusammen angesehen.
+
+Die drei besten Vorher/Nachher-Bilder (alle in `docs/packages/soldaten-mappe.md`):
+1. `img/soldaten-mappe/vorher-stehen-front.png` gegen `img/soldaten-mappe/nachher-stehen-front.png`
+2. `img/soldaten-mappe/vorher-zielen-seite.png` gegen `img/soldaten-mappe/nachher-zielen-seite.png`
+3. `img/soldaten-mappe/vorher-stehen-ruecken.png` gegen `img/soldaten-mappe/nachher-stehen-ruecken.png`
+
+Messwerte: `npx vitest run` 252/252 (16.12., 07:20). Kopf 17,9 % der Höhe, Hüftgelenk 46,3 % (aufrecht), Schultern 1,58-mal Hüfte, längste Waffe 93 % der Höhe (`window.props()` in `/model-view.html`). Bildrate: von der Laufanimations-Sitzung gemessen (Fernstufe, Commit dfaee88: 400 Soldaten 3,9 ms statt 31 ms je Bild); von mir danach nicht neu gemessen.
+
+Offene Entscheidungen mit Empfehlung:
+1. Hoodlum-Schuhe: Kampfstiefel behalten (Empfehlung, so gebaut) oder Turnschuhe.
+2. Beinanteil 46,3 % statt 47 %: so lassen (Empfehlung); der Unterschied ist im Bild nicht zu sehen, eine Änderung verschiebt Gang und sitzende Schützen.
+3. Push: nur auf dein Wort.
+
 # Soldatenmodelle feiner + Blick-Bonus im Nebel
 
 ## Problem
@@ -171,3 +193,32 @@ Kosten: etwa 2000 statt 1500 Dreiecke je Soldat, Zeichenaufrufe unverändert (25
 ### Offen
 - Hoodlum: Kampfstiefel behalten oder andere Schuhe (Ben). Annahme: bleiben.
 - Bildrate bei 400 Soldaten: liegt bei der Laufanimations-Sitzung (ein Fern-Modell je Soldat ist dort in Arbeit).
+
+## Nachtrag 7, 16.12. (Nachtlauf, zweite kritische Runde)
+
+### Ziel-Tabelle
+| Goal-Punkt | Beleg | erfüllt |
+|---|---|---|
+| Kopf 1/6 bis 1/5 der Höhe | `window.props()`: Soldaten 17,9 %, Hoodlum 19,9 % | ja |
+| Beine etwa 47 % | Hüftgelenk 46,3 % aufrecht (45 % im Stand mit gebeugten Knien); Annahme aus Nachtrag 6 | ja (etwa) |
+| Schultern breiter als Hüfte | 7,05 zu 4,45 | ja |
+| Waffe nicht länger als der Mann | längste 93 % | ja |
+| Schützen an Fahrzeug und Stellungen | derselbe Körper; Bild Nest in Nachtrag 5 | ja |
+| Gehen, Laufen, Stehen, Zielen, Umschauen, Rückstoß, Hocke | Mappe (Stehen und Zielen von der Seite, Laufen), Nachtrag 2 und 5 | ja |
+| Wegschleudern samt Ruhelage | `img/soldaten-mappe/wegschleudern-12-bilder.png`, `sterben-ruhelagen.png` (unterste Reihe): liegt flach, nichts steckt im Boden | ja |
+| Sterbeanimationen mit dem neuen Körper | `img/soldaten-mappe/sterben-12-bilder.png`, `sterben-ruhelagen.png` | ja |
+| Fern- und Nahmodell passen zusammen | Fernnetz wird zur Laufzeit aus dem Körper gebacken; Spielbilder Zoom 3 und Zoom 10 in der Mappe | ja |
+| `npx vitest run` grün | 252/252 | ja |
+| Vorher/Nachher | `soldaten-mappe.md` | ja |
+
+### Kritische Runden
+- Runde 1 (Nachtrag 6): Gesicht, Hände, Gelenkübergänge.
+- Runde 2 (dieser Nachtrag), die drei schwächsten Stellen der eigenen Bilder:
+  1. Rucksack war ein glatter Würfel mit Balken. Jetzt ein Sack mit Deckel, Außentasche, zwei Seitentaschen, Riemen und gerollter Matte. Der Flammsoldat trägt nur seine Tanks.
+  2. Hoodlum war ein glatter Block mit Soldatenbeinen. Jetzt Jackenbund, zwei Taschen, offener Reißverschluss, Hose ohne Knieschoner.
+  3. Nase stand im Profil wie ein Schnabel vor. Um 0,16 gekürzt.
+- Versucht und verworfen: Trageriemen über den Schultern ragten als Keil neben der Schulterkappe heraus; wieder entfernt.
+
+### Bekannte Reste (kein Goal-Punkt)
+- In Tragehaltung ist die Kolbenspitze des Sturmgewehrs zwischen Schulterkappe und Brust als kleiner dunkler Keil zu sehen (`img/soldaten-mappe/nah-gesicht.png`); der Kolben liegt dort an der Schulter an.
+- Die Entwicklungsansicht `flail=12` in `model-view.js` zeigt noch die alten Gliederwerte; maßgeblich ist jetzt `/death-view.html?by=kol`.
