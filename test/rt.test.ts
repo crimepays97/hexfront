@@ -1,5 +1,5 @@
 // @ts-ignore no type file
-import { createBattle, DRIFT, jammed, MARCH_ADD, statsFor, stepBattle, UNITS, WEAPONS } from "../public/sim.js";
+import { createBattle, DRIFT, jammed, MARCH_ADD, MAS, statsFor, stepBattle, UNITS, WEAPONS } from "../public/sim.js";
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules
 import { createRt as createMatch, middleHolder, oilRate, rate, refund, RT, rtAdvance, rtApply, rtStep, tickIn } from "../public/rt.js";
@@ -864,5 +864,27 @@ describe("Mastodon", () => {
     ];
     for (let i = 0; i < 90; i++) stepBattle(b, []);
     expect(b.units.some((u: any) => u.id === 2 && !u.dead)).toBe(false);
+  });
+});
+
+describe("Mastodon gun", () => {
+  it("swings only 10 degrees to a side: for a target beside it the whole hull turns first", () => {
+    const b: any = createRt(3);
+    b.city = null;
+    b.money = [1e9, 1e9];
+    b.units = [
+      { id: 1, t: "mas", team: 0, x: 3000, y: 1500, a: 0, hp: 3600, mh: 3600, cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false },
+      { id: 2, t: "kol", team: 1, x: 3000, y: 2300, hp: 1200, mh: 1200, cd: 30, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false },
+    ];
+    const mas = b.units[0];
+    let first = -1, widest = 0;
+    for (let i = 0; i < 60 * 10; i++) {
+      stepBattle(b, []);
+      widest = Math.max(widest, Math.abs(mas.go ?? 0));
+      if (first < 0 && mas.cd > 0) first = i;
+    }
+    expect(widest).toBeLessThanOrEqual(MAS.arc + 1e-9);
+    expect(first / 60).toBeGreaterThan(3); // a quarter turn of the hull takes its time
+    expect(b.units.find((u: any) => u.id === 2).dead).toBe(true);
   });
 });

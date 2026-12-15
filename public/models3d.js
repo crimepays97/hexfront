@@ -268,7 +268,7 @@ export function buildWorker() {
 export function poseUnit(m, u, t) {
   const d = m.dyn;
   if (d.tg) {
-    d.tg.rotation.y = u.ang - (u.ta !== undefined ? u.ta : u.ang);
+    d.tg.rotation.y = d.fixed ? -(u.go || 0) : u.ang - (u.ta !== undefined ? u.ta : u.ang); // fixed: the Mastodon, its gun swings against the hull (u.go)
     const rc = (u.rc || 0) * 3 * (d.slide || 1);
     d.bg.position.set(-rc * d.ec * S, -rc * d.es * S, 0);
   }
