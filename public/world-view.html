@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>world-view</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#cv{width:100vw;height:100vh;display:block}</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script>
+</head><body><canvas id="cv"></canvas>
+<script type="module">
+// World view (development only): the real renderer with the town of a match and n invented units standing in its lanes, no server.
+// Used by test/world-shots.mjs for the before/after pictures of houses, props, palms, sky and ground and for the frame time.
+//   ?n=150      units (0 = none), spread over the lanes of the town, half of them walking on the spot
+//   ?x=&y=      field point the camera looks at (default: the middle), ?zoom= (1..14), ?yaw= ?tilt= (radians)
+//   ?seat=1     look from the other side, ?fall=1 a few houses lie in ruins
+// window.__perf() frame times, window.__stats() draw calls and triangles of what is visible, window.__go({x,y,zoom,yaw,tilt}) moves the camera.
+import * as THREE from 'three';
+import { createRenderer } from '/render3d.js';
+import { RT } from '/rt.js';
+import { UNITS } from '/sim.js';
+import { makeCity, cityHit } from '/city.js';
+const q = new URLSearchParams(location.search), num = (k, d) => (q.get(k) === null ? d : Number(q.get(k)));
+const N = num('n', 0), R = createRenderer(document.getElementById('cv'));
+const city = makeCity(RT.w, RT.h, RT.nestX);
+if (q.get('fall') === '1') city.forEach((c, i) => { if (i % 9 === 4) { c.dead = true; c.dieTick = -999; } });
+const MIX = [['sol', 'ak'], ['sol', 'uzi'], ['sol', 'ak'], ['sol', 'snp'], ['tec'], ['sol', 'gl'], ['kol'], ['sol', 'flame'], ['mini'], ['sol', 'ak'], ['dro'], ['sol', 'jav'], ['sol', 'uzi'], ['mas'], ['sol', 'ak'], ['sol', 'ak'], ['sol', 'gl'], ['sol', 'ak'], ['sol', 'uzi'], ['kol']];
+const L = []; let id = 1, s = 12345; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+for (let tries = 0; L.length < N && tries < 20000; tries++) { // free spots in and around the town, team 0 left of the middle, team 1 right
+  const team = L.length % 2, x = RT.w / 2 + (team ? 1 : -1) * (40 + rnd() * 1300), y = 200 + rnd() * (RT.h - 400), k = MIX[L.length % MIX.length];
+  if (cityHit(city, x, y, 46) || L.some((u) => Math.hypot(u.x - x, u.y - y) < 70)) continue;
+  L.push({ id: id++, t: k[0], team, x, y, w: k[1], hp: 50, mh: 50, a: team ? Math.PI : 0, x0: x, dir: team ? -1 : 1, walk: L.length % 4 < 2 });
+}
+R.setSeat(num('seat', 0));
+const S = { ph: 'bat', sh: [], bu: [], fx: [] };
+const cpu = [], gap = []; let last = performance.now(), t0 = last;
+function loop(now) {
+  const dt = (now - last) / 1000; gap.push(now - last); last = now;
+  for (const u of L) if (u.walk) { const sp = UNITS[u.t].s; if (sp) u.x = u.x0 + u.dir * (((now - t0) / 1000 * sp * 0.25) % 26); }
+  const a = performance.now();
+  R.frame({ S, ME: num('seat', 0), workers: [0, 0], air: null, L, CR: [], WR: [], CP: [], PT: [], dt, shk: 0, ring: null, ghost: null, city, ctick: 0 });
+  cpu.push(performance.now() - a);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+const pick = (a, p) => { const o = [...a].sort((x, y) => x - y); return +o[Math.min(o.length - 1, Math.floor(o.length * p))].toFixed(2); };
+window.__reset = () => { cpu.length = gap.length = 0; };
+window.__perf = () => ({ units: L.length, frames: cpu.length, cpuMedian: pick(cpu, 0.5), cpuP95: pick(cpu, 0.95), frameMedian: pick(gap, 0.5), frameP95: pick(gap, 0.95) });
+window.__stats = () => { // what a frame has to draw: visible meshes (an instanced mesh is one call) and their triangles
+  let scene = window.__hf3d.ZG; while (scene.parent) scene = scene.parent;
+  let calls = 0, tris = 0, shadowTris = 0;
+  const vis = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  scene.traverse((o) => { if (!(o.isMesh || o.isPoints) || !vis(o) || !o.geometry) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 0) / 3 * (o.isInstancedMesh ? o.count : 1); calls++; tris += n; if (o.castShadow) shadowTris += n; });
+  return { calls, tris: Math.round(tris), shadowTris: Math.round(shadowTris) };
+};
+window.__go = (v = {}) => { // camera: field point, zoom, turn and elevation; applied at once (no glide)
+  const c = R.cam; R.focus(v.x ?? RT.w / 2, v.y ?? RT.h / 2, v.zoom ?? 1);
+  if (v.yaw !== undefined) { R.orbit(v.yaw, undefined); c.yaw = c.yawT; }
+  if (v.tilt !== undefined) { R.orbit(undefined, v.tilt); c.tilt = c.tiltT; }
+  c.zs = c.zoom;
+};
+setTimeout(() => { if (q.get('zoom') || q.get('x') || q.get('yaw') || q.get('tilt')) window.__go({ x: num('x', RT.w / 2), y: num('y', RT.h / 2), zoom: num('zoom', 1), yaw: q.get('yaw') === null ? undefined : num('yaw', 0), tilt: q.get('tilt') === null ? undefined : num('tilt', 0.9) }); window.__ready = true; }, 400);
+window.__city = city;
+</script></body></html>

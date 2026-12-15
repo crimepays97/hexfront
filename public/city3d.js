@@ -7,6 +7,8 @@ import { f2w, mat } from './models3d.js';
 import { Q, H } from './sim.js';
 import { RT } from './rt.js';
 import { cityHit } from './city.js';
+import { stripKit, rng as seeded } from './world-kit.js';
+import * as PL from './world-plants.js';
 
 const DESERT = {
   walls: ['#c49a6c', '#b98a5f', '#a8794f', '#cfa878', '#b8895c', '#d2b088', '#9f7550', '#c8a47a', '#d8bd92'],
@@ -141,12 +143,16 @@ function well(k, x, y, r) { k = sc(k, x, y, 1.6); k.cyl(x, y, 7.5, 0, 9, '#b7a48
 function cart(k, x, y, a, r) { k = sc(k, x, y, 1.6); const c = Math.cos(a), s = Math.sin(a), p = (u, v) => [x + c * u - s * v, y + s * u + c * v]; // a two-wheeled hand cart, long axis along (c,s)
   const bed = p(0, 0); k.box(bed[0], bed[1], 26, 13, 7, 3, pick(r, WOODC), -a); for (const sv of [-1, 1]) { const w = p(0, sv * 8); k.cyl(w[0], w[1], 0.01, 0, 0.01, '#000'); k.box(w[0], w[1], 8, 1.6, 0.5, 8, '#4a3626', -a); const sd = p(0, sv * 6.4); k.box(sd[0], sd[1], 26, 1.4, 8.4, 5, '#6b4a2e', -a); }
   const sh = p(-21, 0); k.box(sh[0], sh[1], 16, 1.6, 8, 1.4, '#4a3626', -a); for (let i = 0; i < 3; i++) { const g = p((r() - 0.5) * 18, (r() - 0.5) * 6); k.box(g[0], g[1], 6, 5, 10, 5, pick(r, ['#c8b98c', '#d9a53a', '#c4522f']), r() * 3); } }
-function palm(k, x, y, r) { k = sc(k, x, y, 1.5); const h = 34 + r() * 14; k.cyl(x, y, 1.8, 0, h, '#6a5238'); k.cyl(x, y, 2.4, 0, 3, '#5a4630'); for (let i = 0; i < 6; i++) { const a = i * 1.047 + r() * 0.4; k.box(x + Math.cos(a) * 7, y + Math.sin(a) * 7, 14, 3, h - 1 - (i % 2) * 2, 1.4, '#5f7a3a', -a); } k.box(x, y, 5, 5, h - 1, 3, '#4f6a30'); }
-function bush(k, x, y, r) { k = sc(k, x, y, 1.6); for (let i = 0; i < 3; i++) k.box(x + (r() - 0.5) * 7, y + (r() - 0.5) * 7, 6 + r() * 5, 6 + r() * 5, 0, 3 + r() * 4, pick(r, ['#7a7a45', '#8a8550', '#6a6e3c']), r() * 3); }
+const sub = (r) => seeded(Math.floor(r() * 4294967296)); // one number of the town's stream seeds a whole plant: changing a plant never moves its neighbours
+function palm(k, x, y, r) { PL.palm(k, x, y, sub(r)); }
+function palmOld(k, x, y, r) { k = sc(k, x, y, 1.5); const h = 34 + r() * 14; k.cyl(x, y, 1.8, 0, h, '#6a5238'); k.cyl(x, y, 2.4, 0, 3, '#5a4630'); for (let i = 0; i < 6; i++) { const a = i * 1.047 + r() * 0.4; k.box(x + Math.cos(a) * 7, y + Math.sin(a) * 7, 14, 3, h - 1 - (i % 2) * 2, 1.4, '#5f7a3a', -a); } k.box(x, y, 5, 5, h - 1, 3, '#4f6a30'); }
+function bush(k, x, y, r) { PL.bush(k, x, y, sub(r), 1.4); }
+function bushOld(k, x, y, r) { k = sc(k, x, y, 1.6); for (let i = 0; i < 3; i++) k.box(x + (r() - 0.5) * 7, y + (r() - 0.5) * 7, 6 + r() * 5, 6 + r() * 5, 0, 3 + r() * 4, pick(r, ['#7a7a45', '#8a8550', '#6a6e3c']), r() * 3); }
 function sandbags(k, x, y, ang, n, r) { k = sc(k, x, y, 1.8); const c = Math.cos(ang), s = Math.sin(ang); for (let row = 0; row < 2; row++) for (let i = 0; i < n - row; i++) { const u = (i - (n - 1) / 2 + row * 0.5) * 8.4; k.box(x + c * u, y + s * u, 8, 5, row * 4, 4, pick(r, ['#b7a67a', '#a8976c', '#c2b184']), -ang + (r() - 0.5) * 0.12); } }
 
 // ---------- the bigger things of the transition between town and desert (no collision, like all the props)
-function datePalm(k, x, y, h, r) { // a leaning trunk in rings, drooping fronds in two pieces, bunches of dates
+function datePalm(k, x, y, h, r) { PL.palmTree(k, x, y, sub(r), { kind: 'date', h: h * 1.3 }); }
+function datePalmOld(k, x, y, h, r) { // a leaning trunk in rings, drooping fronds in two pieces, bunches of dates
   const lx = (r() - 0.5) * 16, ly = (r() - 0.5) * 16, n = 7;
   for (let i = 0; i < n; i++) { const q = i / n, w = 7 - q * 2.6; k.cyl(x + lx * q * q, y + ly * q * q, w / 2 + (i % 2) * 0.5, q * h, h / n + 0.5, i % 2 ? '#7a5e3e' : '#6a5034'); }
   const tx = x + lx, ty = y + ly;
@@ -155,10 +161,13 @@ function datePalm(k, x, y, h, r) { // a leaning trunk in rings, drooping fronds 
   k.cyl(tx, ty, 4.5, h - 2, 7, '#4f6a2c');
   for (let i = 0; i < 3; i++) { const a = i * 2.1 + r(); k.box(tx + Math.cos(a) * 5, ty + Math.sin(a) * 5, 3.5, 3.5, h - 8, 6, '#b5702c'); }
 }
-function grass(k, x, y, R, n, r) { for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * R; k.box(x + Math.cos(a) * d, y + Math.sin(a) * d, 1.6 + r() * 2.4, 1.2, 0, 3 + r() * 7, pick(r, ['#8a8a4a', '#a39a5c', '#b8a866', '#76783e']), r() * 3); } }
-function stones(k, x, y, n, big, r) { for (let i = 0; i < n; i++) { const a = r() * 6.283, d = i ? big * (0.7 + r()) : 0, s = i ? big * (0.3 + r() * 0.45) : big, col = pick(r, ['#a8845c', '#97764f', '#b8966a', '#8a6c4a']), X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d, t = r() * 3;
+function grass(k, x, y, R, n, r) { PL.grassPatch(k, x, y, R, Math.ceil(n / 3), sub(r)); }
+function grassOld(k, x, y, R, n, r) { for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * R; k.box(x + Math.cos(a) * d, y + Math.sin(a) * d, 1.6 + r() * 2.4, 1.2, 0, 3 + r() * 7, pick(r, ['#8a8a4a', '#a39a5c', '#b8a866', '#76783e']), r() * 3); } }
+function stones(k, x, y, n, big, r) { PL.rocks(k, x, y, n, big, sub(r)); }
+function stonesOld(k, x, y, n, big, r) { for (let i = 0; i < n; i++) { const a = r() * 6.283, d = i ? big * (0.7 + r()) : 0, s = i ? big * (0.3 + r() * 0.45) : big, col = pick(r, ['#a8845c', '#97764f', '#b8966a', '#8a6c4a']), X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d, t = r() * 3;
   k.box(X, Y, s * 1.3, s, 0, s * 0.5, col, t); k.box(X + (r() - 0.5) * 3, Y + (r() - 0.5) * 3, s * 0.85, s * 0.7, s * 0.45, s * 0.34, col, t + 0.5); } }
-function grove(k, x, y, r) { const n = 3 + Math.floor(r() * 3); for (let i = 0; i < n; i++) { const a = i * 2.4 + r(), d = i ? 24 + r() * 34 : 0; datePalm(k, x + Math.cos(a) * d, y + Math.sin(a) * d, 58 + r() * 40, r); } grass(k, x, y, 62, 46, r); stones(k, x + 40, y - 30, 3, 8, r); for (let i = 0; i < 4; i++) bush(k, x + (r() - 0.5) * 90, y + (r() - 0.5) * 90, r); }
+function grove(k, x, y, r) { PL.grove(k, x, y, sub(r)); }
+function groveOld(k, x, y, r) { const n = 3 + Math.floor(r() * 3); for (let i = 0; i < n; i++) { const a = i * 2.4 + r(), d = i ? 24 + r() * 34 : 0; datePalm(k, x + Math.cos(a) * d, y + Math.sin(a) * d, 58 + r() * 40, r); } grass(k, x, y, 62, 46, r); stones(k, x + 40, y - 30, 3, 8, r); for (let i = 0; i < 4; i++) bush(k, x + (r() - 0.5) * 90, y + (r() - 0.5) * 90, r); }
 function mudWall(k, x, y, ang, r, P) { // what is left of a garden wall: pieces of very different height with gaps and fallen bricks
   const c = Math.cos(ang), s = Math.sin(ang), col = pick(r, P.walls);
   for (let i = -3; i <= 3; i++) { if (r() < 0.18) continue; const u = i * 19, h = Math.max(4, 26 - Math.abs(i) * 5 + (r() - 0.5) * 14); k.box(x + c * u, y + s * u, 19.5, 7, 0, h, col, -ang); if (h > 14) k.box(x + c * u, y + s * u, 20, 8.5, h, 2.2, P.edge, -ang); }
@@ -206,7 +215,7 @@ function ground(k, city, P) {
   }
   for (const yd of city.yards || []) { // back yards: a tree, a well or a cart, crates
     const x = kx(yd.x) + (r() - 0.5) * yd.hw / Q, y = ky(yd.y) + (r() - 0.5) * yd.hh / Q;
-    k.cyl(x, y, 2.2, 0, 26, '#5a4630'); for (let i = 0; i < 4; i++) k.box(x + (r() - 0.5) * 14, y + (r() - 0.5) * 14, 14 + r() * 8, 14 + r() * 8, 22 + i * 5, 6, P.leaf, r() * 3);
+    if (r() < 0.6) PL.tree(k, x, y, sub(r), 1.25); else PL.palmTree(k, x, y, sub(r), { kind: r() < 0.6 ? 'date' : 'young', h: 70 + r() * 30 });
     const q = r(); if (q < 0.4) well(k, kx(yd.x) + (r() - 0.5) * yd.hw / Q * 1.2, ky(yd.y) + (r() - 0.5) * yd.hh / Q * 1.2, r); else if (q < 0.7) cart(k, kx(yd.x) + (r() - 0.5) * yd.hw / Q, ky(yd.y) + (r() - 0.5) * yd.hh / Q, r() * 3, r);
     for (let i = 0; i < 3; i++) crate(k, kx(yd.x) + (r() - 0.5) * 2 * yd.hw / Q, ky(yd.y) + (r() - 0.5) * 2 * yd.hh / Q, r);
   }
@@ -230,7 +239,7 @@ function ground(k, city, P) {
     const q = r(), X = kx(x), Y = ky(y), fx = (a, b) => [X + (r() - 0.5) * a, Y + (r() - 0.5) * b];
     if (q < 0.16) { if (d > 0) palm(k, X, Y, r); else bush(k, X, Y, r); }
     else if (q < 0.34) { bush(k, X, Y, r); if (r() < 0.5) bush(k, ...fx(24, 24), r); }
-    else if (q < 0.5) for (let t = 0; t < 4; t++) { const p = fx(22, 22); k.box(p[0], p[1], 2 + r() * 2, 2 + r() * 2, 0, 3 + r() * 4, pick(r, ['#7a7a45', '#8a8550', '#9a8d5a']), r() * 3); } // dry grass tufts
+    else if (q < 0.5) for (let t = 0; t < 4; t++) { const p = fx(22, 22); PL.grassTuft(k, p[0], p[1], sub(r), 4 + Math.floor(r() * 4), 6 + r() * 6); } // dry grass tufts
     else if (q < 0.62) sandbags(k, X, Y, r() * 3, 3 + Math.floor(r() * 3), r);
     else if (q < 0.72) { crate(k, X, Y, r); if (r() < 0.6) crate(k, ...fx(16, 16), r); }
     else if (q < 0.8) { barrel(k, X, Y, r); if (r() < 0.5) jar(k, ...fx(14, 14), r); }
@@ -263,7 +272,7 @@ function ground(k, city, P) {
     else if (q < 0.72) { crate(k, X, Y, r); if (r() < 0.6) crate(k, ...fx(22, 22), r); }
     else if (q < 0.84) { barrel(k, X, Y, r); if (r() < 0.5) barrel(k, ...fx(20, 20), r); }
     else if (q < 0.93) sandbags(k, X, Y, r() * 3, 3 + Math.floor(r() * 3), r);
-    else for (let t = 0; t < 5; t++) { const p = fx(40, 40); k.box(p[0], p[1], 2 + r() * 2, 2 + r() * 2, 0, 3 + r() * 4, pick(r, ['#7a7a45', '#8a8550', '#9a8d5a']), r() * 3); }
+    else for (let t = 0; t < 5; t++) { const p = fx(40, 40); PL.grassTuft(k, p[0], p[1], sub(r), 4 + Math.floor(r() * 4), 6 + r() * 6); }
   }
   return { cx, cy };
 }
@@ -323,7 +332,8 @@ export function paintTown(ctx, city, k) {
 export function buildCity(city) {
   const P = DESERT, root = new THREE.Group(), items = [], M = mat('vc');
   const mesh = (geo) => { const m = new THREE.Mesh(geo, M); m.castShadow = m.receiveShadow = true; return m; };
-  const gk = makeKit(), { cx, cy } = ground(gk, city, P), gm = mesh(gk.done()); gm.position.copy(f2w(cx, cy)); root.add(gm);
+  const gk = stripKit(S, 1500 / Q), { cx, cy } = ground(gk, city, P), WM = PL.windMaterial(); // strips of 1500 field units, so the camera skips what it does not see
+  for (const g of gk.done()) { const gm = new THREE.Mesh(g, WM); gm.castShadow = gm.receiveShadow = true; gm.position.copy(f2w(cx, cy)); root.add(gm); }
   for (const c of city) {
     const k = makeKit();
     if (c.stall) { const dh = (c.nx ? c.hw : c.hh) / Q; stall(k, -c.nx * dh, -c.ny * dh, c.nx, c.ny, rng(c.seed)); } else house(k, c, P); // a stall stands on its own spot, back to the wall
@@ -334,6 +344,7 @@ export function buildCity(city) {
     root,
     /** `tick` is the tick of the battle: a house that fell shakes, sinks and is replaced by its rubble within 1.5 s. */
     update(tick) {
+      PL.WIND.t.value = performance.now() / 1000; // the palms and the grass sway (picture only)
       for (const it of items) {
         const c = it.c;
         if (!c.dead) { it.hb.visible = true; if (it.rb) it.rb.visible = false; it.hb.scale.set(1, 1, 1); it.hb.rotation.set(0, 0, 0); continue; }
@@ -347,6 +358,6 @@ export function buildCity(city) {
         it.rb.visible = q > 0.5; it.rb.scale.set(1, Math.min(1, (q - 0.5) * 2), 1);
       }
     },
-    dispose() { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); },
+    dispose() { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); WM.dispose(); },
   };
 }

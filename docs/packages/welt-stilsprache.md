@@ -39,3 +39,16 @@ Details unter 0,3 Feldeinheiten werden nicht gebaut.
 1. Je starrem Teil ein Zeichenaufruf (`parts().flush`), Farben als Vertexfarben.
 2. Richtwerte je Modell: Fahrzeug bis 8.000 Dreiecke und 12 Aufrufe, Stellung bis 7.000 Dreiecke (mit Besatzung bis 32 Aufrufe, weil jeder Soldat 14 starre Teile hat), Gebäude bis 6.000 Dreiecke.
 3. Gemessen wird mit `node test/perf.mjs` (150 Einheiten, ganzes Feld, Zoom 6, Zoom 10) vor und nach jeder Welle.
+
+## 7. Häuser, Deko, Pflanzen und Atmosphäre (Sitzung Häuser/Atmosphäre, Plan: `haeuser-atmosphaere.md`)
+Baukasten: `public/world-kit.js` (`makeWorldKit`: `box`, `frustum`, `blob`, `tri`, `quad`, `fan`; flache Normalen, Farbe je Ecke). Maßstab wie in `city3d.js`: 1 Kit-Einheit = 1,15 Feldeinheiten, Soldat 35 hoch, Stockwerk 58, Tür 42.
+
+1. Form: Auch Häuser und Deko sind facettiert. Runde Teile 6 bis 8 Seiten (Fässer, Krüge, Stämme), Kuppeln und Steine als verformte Zwanzigflächner. Keine glatten Kugeln.
+2. Putz statt leerer Wand: Jede Wand über 40 × 40 bekommt mindestens zwei von: Farbverlauf zum Fuß (Sand weht an), Putzfleck in Nachbarton, freiliegende Lehmziegel, Riss, Fensterbank, Balkenkopf, Regenspur unter einem Speier.
+3. Palette Häuser: neun Sandstein- und Lehmtöne (`DESERT.walls` in `city3d.js`), Dach drei Brauntöne, Holz dunkel, Fensterläden in vier gedeckten Farben (Grün, Rostrot, Blau, Ocker). Stoffe (Markisen, Teppiche, Wäsche) dürfen kräftiger sein, aber nie die Teamfarben Blau und Rot in voller Sättigung: die gehören den Einheiten.
+4. Helligkeit: Boden und Wände bleiben im mittleren Sandton (Helligkeit etwa 55 bis 75 %), damit Einheiten (dunkle Uniformen, Teamfarbe) und Leuchtspuren davor stehen. Kein reines Weiß und kein Schwarz in großen Flächen.
+5. Pflanzen: Wedel, Blätter und Halme sind einzelne Dreiecke mit Farbverlauf vom dunklen Ansatz zur hellen Spitze, keine Bildflächen. Grün gedeckt (Oliv bis Graugrün), trockene Teile strohfarben.
+6. Detailgröße wie in Abschnitt 3; für Häuser heißt das: Übersicht = Umriss, Dachaufbau, Markise; Zoom 6 = Fenster, Läden, Türen, Treppen, Balkone; Zoom 10 bis 14 = Fenstergitter, Türbeschlag, Töpfe, Wäsche, Risse.
+7. Zufall: jedes Haus, jede Pflanze und jedes Deko-Stück zieht genau eine Zahl aus dem Zufallsstrom der Stadt und rechnet damit einen eigenen Strom (`sub(r)`). So ändert ein Umbau an einem Stück nie die Nachbarn, und beide Browser sehen dieselbe Welt.
+8. Bewegung: Wind bewegt Wedel, Halme, Wäsche, Markisen und Fahnen im Vertex-Shader (`windMaterial` in `world-plants.js`, Gewicht je Ecke). Rauch, Staub und Vögel sind Partikel mit fester Obergrenze. Nichts davon greift in die Simulation.
+9. Leistung: jedes Haus ein Mesh (Richtwert bis 3.500 Dreiecke, große bis 5.000), Deko in Streifen-Meshes, keine zusätzlichen Zeichenaufrufe je Deko-Stück.
