@@ -569,6 +569,7 @@ export function createRenderer(cv) {
     for (const [, , m1] of e.fm) m1.opacity = m1.userData.o0 * a;
   }
 
+  const freeUnit = (e) => e.group.traverse((o) => { if (o.isMesh && o.material !== selMat) o.geometry.dispose(); o.skeleton?.dispose(); });
   const setRing = (m, x, y, r) => {
     let g = ringCache.get(r);
     if (!g) { const pts = []; for (let i = 0; i < 72; i++) { const a = (i * Math.PI) / 36; pts.push(new THREE.Vector3(Math.cos(a) * r * WS, 0, Math.sin(a) * r * WS)); } g = new THREE.BufferGeometry().setFromPoints(pts); const l = new THREE.Line(g); l.computeLineDistances(); g.setAttribute('lineDistance', l.geometry.getAttribute('lineDistance')); ringCache.set(r, g); }
@@ -1220,7 +1221,7 @@ export function createRenderer(cv) {
         if (down !== undefined && U[u.t].air) e.group.position.y = -Math.min(1, down / 1.5) * 24 * Q * WS;
       }
       tyres.draw(t);
-      for (const [u, e] of unitMap) if (!seen.has(u)) { unitFade(e, 1); dyn.remove(e.group); unitMap.delete(u); }
+      for (const [u, e] of unitMap) if (!seen.has(u)) { unitFade(e, 1); dyn.remove(e.group); freeUnit(e); unitMap.delete(u); }
       { let se = null; if (st.sel != null) for (const [u, e] of unitMap) if (u.id === st.sel) { se = e; break; } selLit(se, now); }
       // placement preview
       if (ghost) {
