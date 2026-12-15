@@ -25,13 +25,15 @@ for (const u of L) u.x0 = u.x;
 R.setSeat(0);
 const S = { ph: 'bat', sh: [], bu: [], fx: [] };
 // ?strike=4.6 shows an air strike of team 0 on the middle of the field, frozen that many seconds after the order (development)
+// ?emp=0.3 shows an EMP on the middle of the field that many seconds after its hit (negative: still coming)
+const EMPS = q.get('emp') ? [{ id: 1, team: 0, x: RT.w / 2, y: RT.h / 2, tick: 0 }] : null;
 const AIR = q.get('strike') ? [{ id: 1, t: Number(q.get('strike')), bombs: Array.from({ length: 14 }, (_, i) => ({ team: 0, x: RT.w / 2 + ((i * 53) % 200) - 100, y: RT.h / 2 + ((i * 97) % 240) - 120, tick: Math.round((3.7 + i * 0.06) * 60) })) }] : null;
 const cpu = [], gap = []; let last = performance.now(), t0 = last;
 function loop(now) {
   const dt = (now - last) / 1000; gap.push(now - last); last = now;
   if (!STILL) for (const u of L) { const sp = UNITS[u.t].s; if (sp) u.x = u.x0 + u.dir * (((now - t0) / 1000 * sp) % 160); }
   const a = performance.now();
-  R.frame({ S, ME: 0, workers: [0, 0], air: AIR, L, CR: [], WR: [], CP: [], PT: [], dt, shk: 0, ring: null, ghost: null });
+  R.frame({ S, ME: 0, workers: [0, 0], air: AIR, emps: EMPS, ctick: EMPS ? Math.round((Number(q.get('emp')) + 3) * 60) : 0, L, CR: [], WR: [], CP: [], PT: [], dt, shk: 0, ring: null, ghost: null });
   cpu.push(performance.now() - a);
   requestAnimationFrame(loop);
 }
