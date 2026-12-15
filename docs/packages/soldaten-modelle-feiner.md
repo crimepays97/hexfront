@@ -107,3 +107,27 @@ Bessere Formen allein beheben B1 bis B7, aber nicht B9 bis B11: Ohne Ellbogen k�
 - Problem: Die Schuhe waren flache Keile. Goal: als Kampfstiefel erkennbar.
 - Geändert in `legRig` (`model-soldier.js`): Schaft bis zur Wade (hängt am Schienbein, knickt also nicht mit dem Fuß weg), Hose über dem Schaft gebauscht, vier Schnürungen vorn, runde Zehenkappe, überstehender Sohlenrand, Profil unter dem Ballen und abgesetzter Absatz.
 - Bilder: `img/soldaten-stiefel-nah.png`, `img/soldaten-stiefel-laufen.png`.
+
+## Nachtrag 5, 16.12. (Selbstprüfung nach Auftrag "durcharbeiten", Ben nicht am Rechner)
+Geprüft wurde der Arbeitsstand im Ordner, also samt der laufenden, noch nicht committeten Änderungen der Laufanimations-Sitzung an `poseSoldier`. Nach `auftrag-durcharbeiten.md` prüft die Soldaten-Sitzung dort nur und baut nicht um.
+
+| Punkt | Ergebnis | Beleg |
+|---|---|---|
+| Laufen von hinten | in Ordnung: Rucksack, Arme und Stiefel sitzen, Füße auf einer Spur | `img/soldaten-pruefung-ruecken.png` |
+| Zielen von der Seite, kräftige Fassung | in Ordnung: Kolben an der Schulter, beide Hände an der Waffe | `img/soldaten-kraeftig-zielen.png` |
+| Rückstoß (`rc=1`) | in Ordnung: Mündung steigt, Oberkörper geht zurück, Hoodlum-Arm springt hoch, Hände bleiben an der Waffe | `img/soldaten-pruefung-rueckstoss.png` |
+| Schützen im befestigten Nest | in Ordnung: Hände am MG, Oberkörper beugt sich zum Griff | `img/soldaten-pruefung-nest.png` |
+| Wegschleudern durch Panzertreffer (`flail` in `render3d.js`) | nur im Code geprüft: alle genutzten Felder (`legs`, `up`, `ag`, `la`) sind vorhanden, `la` fehlt bei beidhändigen Waffen und ist dort abgefragt | kein Bild, braucht einen Panzertreffer im Match |
+| Bildrate (Entwicklungsansicht 1600×900, Edge mit Grafikkarte, ohne Bildratengrenze, mit Schatten) | 100 Soldaten 86 Bilder/s, 200 Soldaten 82, 400 Soldaten 16 | Scratchpad-Skript `fps.mjs` |
+| Zeichenaufrufe | 1401 bei 100 Soldaten, 2560 bei 200, 5103 bei 400, also etwa 13 je Soldat; etwa 1500 Dreiecke je Soldat | Titelzeile mit `calls=1` |
+
+### Befund Bildrate
+Bis 200 Soldaten im Bild ist die Bildrate unkritisch, bei 400 bricht sie ein (16 Bilder/s). Die Bestellung fasst 50 Einheiten je Tick und eine Einheit lebt 8 Ticks, rechnerisch sind also bis zu 400 Soldaten je Seite möglich. Der alte Aufbau hatte 11 bis 12 Teile je Soldat, der Einbruch läge dort in derselben Größenordnung; gemessen ist der alte Stand nicht.
+
+### Annahme (16.12., ohne Rückfrage nach Bens Auftrag)
+Die Bildrate wird jetzt nicht umgebaut. Ein Umbau (ein Netz je Soldat mit Gelenken im Shader, oder entfernte Soldaten ohne Schatten und mit weniger Teilen) greift in `poseSoldier` und `render3d.js`, die der Laufanimations- und der Welt-Sitzung gehören. Empfehlung: als eigenes Paket, sobald die Laufanimation steht.
+
+### Offen
+- Wegschleudern im Bild ansehen (Panzertreffer im Match).
+- Bildrate im echten Match mit vielen Soldaten messen; Umbau als eigenes Paket entscheiden (Ben).
+- Hoodlum: Kampfstiefel behalten oder andere Schuhe (Ben).
