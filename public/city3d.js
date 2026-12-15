@@ -145,6 +145,37 @@ function palm(k, x, y, r) { k = sc(k, x, y, 1.5); const h = 34 + r() * 14; k.cyl
 function bush(k, x, y, r) { k = sc(k, x, y, 1.6); for (let i = 0; i < 3; i++) k.box(x + (r() - 0.5) * 7, y + (r() - 0.5) * 7, 6 + r() * 5, 6 + r() * 5, 0, 3 + r() * 4, pick(r, ['#7a7a45', '#8a8550', '#6a6e3c']), r() * 3); }
 function sandbags(k, x, y, ang, n, r) { k = sc(k, x, y, 1.8); const c = Math.cos(ang), s = Math.sin(ang); for (let row = 0; row < 2; row++) for (let i = 0; i < n - row; i++) { const u = (i - (n - 1) / 2 + row * 0.5) * 8.4; k.box(x + c * u, y + s * u, 8, 5, row * 4, 4, pick(r, ['#b7a67a', '#a8976c', '#c2b184']), -ang + (r() - 0.5) * 0.12); } }
 
+// ---------- the bigger things of the transition between town and desert (no collision, like all the props)
+function datePalm(k, x, y, h, r) { // a leaning trunk in rings, drooping fronds in two pieces, bunches of dates
+  const lx = (r() - 0.5) * 16, ly = (r() - 0.5) * 16, n = 7;
+  for (let i = 0; i < n; i++) { const q = i / n, w = 7 - q * 2.6; k.cyl(x + lx * q * q, y + ly * q * q, w / 2 + (i % 2) * 0.5, q * h, h / n + 0.5, i % 2 ? '#7a5e3e' : '#6a5034'); }
+  const tx = x + lx, ty = y + ly;
+  for (let i = 0; i < 9; i++) { const a = i * 0.698 + r() * 0.3, c = Math.cos(a), s = Math.sin(a), col = i % 3 ? '#5f7a34' : '#76893c', L = 17 + r() * 8;
+    k.box(tx + c * L * 0.4, ty + s * L * 0.4, L * 0.85, 7, h + 1 + (i % 2) * 3, 1.6, col, -a); k.box(tx + c * L, ty + s * L, L * 0.6, 4.5, h - 5 - r() * 4, 1.4, col, -a); }
+  k.cyl(tx, ty, 4.5, h - 2, 7, '#4f6a2c');
+  for (let i = 0; i < 3; i++) { const a = i * 2.1 + r(); k.box(tx + Math.cos(a) * 5, ty + Math.sin(a) * 5, 3.5, 3.5, h - 8, 6, '#b5702c'); }
+}
+function grass(k, x, y, R, n, r) { for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * R; k.box(x + Math.cos(a) * d, y + Math.sin(a) * d, 1.6 + r() * 2.4, 1.2, 0, 3 + r() * 7, pick(r, ['#8a8a4a', '#a39a5c', '#b8a866', '#76783e']), r() * 3); } }
+function stones(k, x, y, n, big, r) { for (let i = 0; i < n; i++) { const a = r() * 6.283, d = i ? big * (0.7 + r()) : 0, s = i ? big * (0.3 + r() * 0.45) : big, col = pick(r, ['#a8845c', '#97764f', '#b8966a', '#8a6c4a']), X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d, t = r() * 3;
+  k.box(X, Y, s * 1.3, s, 0, s * 0.5, col, t); k.box(X + (r() - 0.5) * 3, Y + (r() - 0.5) * 3, s * 0.85, s * 0.7, s * 0.45, s * 0.34, col, t + 0.5); } }
+function grove(k, x, y, r) { const n = 3 + Math.floor(r() * 3); for (let i = 0; i < n; i++) { const a = i * 2.4 + r(), d = i ? 24 + r() * 34 : 0; datePalm(k, x + Math.cos(a) * d, y + Math.sin(a) * d, 58 + r() * 40, r); } grass(k, x, y, 62, 46, r); stones(k, x + 40, y - 30, 3, 8, r); for (let i = 0; i < 4; i++) bush(k, x + (r() - 0.5) * 90, y + (r() - 0.5) * 90, r); }
+function mudWall(k, x, y, ang, r, P) { // what is left of a garden wall: pieces of very different height with gaps and fallen bricks
+  const c = Math.cos(ang), s = Math.sin(ang), col = pick(r, P.walls);
+  for (let i = -3; i <= 3; i++) { if (r() < 0.18) continue; const u = i * 19, h = Math.max(4, 26 - Math.abs(i) * 5 + (r() - 0.5) * 14); k.box(x + c * u, y + s * u, 19.5, 7, 0, h, col, -ang); if (h > 14) k.box(x + c * u, y + s * u, 20, 8.5, h, 2.2, P.edge, -ang); }
+  for (let i = 0; i < 9; i++) { const u = (r() - 0.5) * 140, o = (r() < 0.5 ? -1 : 1) * (7 + r() * 16); k.box(x + c * u - s * o, y + s * u + c * o, 6 + r() * 5, 4, 0, 2.5 + r() * 2, col, r() * 3); }
+  grass(k, x, y, 46, 14, r);
+}
+function camp(k, x, y, r, P) { // a nomad tent (a ridge roof of narrowing layers, striped), a fire ring and the household round it
+  const a = r() * 6.283, c = Math.cos(a), s = Math.sin(a), cl = pick(r, [['#8a3f2c', '#c8b183'], ['#4a5a62', '#cdb98c'], ['#6e5a3a', '#d8c59a']]);
+  for (let i = 0; i < 9; i++) k.box(x, y, 58 - i * 0.6, 46 * (1 - i / 9.4), 3 + i * 3.4, 3.5, cl[Math.floor(i / 2) % 2], -a);
+  k.box(x, y, 66, 2, 33, 2, '#4a3626', -a); for (const e of [-33, 33]) k.cyl(x + c * e, y + s * e, 1.3, 0, 37, '#4a3626');
+  k.box(x + c * 29.6, y + s * 29.6, 1.5, 15, 0, 20, P.dark, -a); k.box(x + c * 40, y + s * 40, 20, 24, 0, 0.9, cl[0], -a); // the way in and a rug
+  const fx = x + c * 66, fy = y + s * 66;
+  for (let i = 0; i < 8; i++) k.box(fx + Math.cos(i * 0.785) * 9, fy + Math.sin(i * 0.785) * 9, 5, 4, 0, 3.5, '#8a7a66', i * 0.785);
+  k.box(fx, fy, 11, 2.4, 0.5, 2.4, P.char, 0.6); k.box(fx, fy, 11, 2.4, 1.6, 2.4, P.char, -0.7); k.box(fx, fy, 4, 4, 2, 4, '#ff9a3a', 0.4);
+  jar(k, fx + s * 20, fy - c * 20, r); sacks(k, x - s * 40, y + c * 40, r); barrel(k, x + s * 40, y - c * 40, r);
+}
+
 function ground(k, city, P) {
   const r = rng(4242), box = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
   for (const c of city) { box.x0 = Math.min(box.x0, c.x - c.hw); box.x1 = Math.max(box.x1, c.x + c.hw); box.y0 = Math.min(box.y0, c.y - c.hh); box.y1 = Math.max(box.y1, c.y + c.hh); }
@@ -178,6 +209,20 @@ function ground(k, city, P) {
     k.cyl(x, y, 2.2, 0, 26, '#5a4630'); for (let i = 0; i < 4; i++) k.box(x + (r() - 0.5) * 14, y + (r() - 0.5) * 14, 14 + r() * 8, 14 + r() * 8, 22 + i * 5, 6, P.leaf, r() * 3);
     const q = r(); if (q < 0.4) well(k, kx(yd.x) + (r() - 0.5) * yd.hw / Q * 1.2, ky(yd.y) + (r() - 0.5) * yd.hh / Q * 1.2, r); else if (q < 0.7) cart(k, kx(yd.x) + (r() - 0.5) * yd.hw / Q, ky(yd.y) + (r() - 0.5) * yd.hh / Q, r() * 3, r);
     for (let i = 0; i < 3; i++) crate(k, kx(yd.x) + (r() - 0.5) * 2 * yd.hw / Q, ky(yd.y) + (r() - 0.5) * 2 * yd.hh / Q, r);
+  }
+  // landmarks of the transition, spread along both ends: palm groves, boulders, remains of walls, camps and wells
+  for (const side of [-1, 1]) {
+    const kinds = ['grove', 'rocks', 'wall', 'camp', 'grove', 'wall', 'well', 'rocks', 'grove', 'camp', 'wall', 'grove'];
+    for (let i = 0; i < 12; i++) for (let tries = 0; tries < 6; tries++) {
+      const d = 90 + r() * 470, x = (side < 0 ? box.x0 : box.x1) + side * d, y = 120 + (i + 0.15 + r() * 0.7) * 260;
+      if (y > 3260 || !free(x, y, 70) || !clear(x, y, 130)) continue;
+      mark(x, y); const X = kx(x), Y = ky(y), q = kinds[(i + (side > 0 ? 5 : 0)) % 12];
+      if (q === 'grove') grove(k, X, Y, r); else if (q === 'rocks') { stones(k, X, Y, 6, 19, r); grass(k, X, Y, 44, 18, r); } else if (q === 'wall') mudWall(k, X, Y, r() * 3.14, r, P);
+      else if (q === 'camp') camp(k, X, Y, r, P); else { well(k, X, Y, r); crate(k, X + 24, Y + 8, r); jar(k, X - 20, Y - 12, r); datePalm(k, X - 30, Y + 26, 62, r); grass(k, X, Y, 40, 16, r); }
+      break;
+    }
+    // drifts of dry grass and pebbles that thin out into the open desert
+    for (let i = 0; i < 130; i++) { const d = Math.pow(r(), 1.4) * 720, x = (side < 0 ? box.x0 : box.x1) + side * (d - 30), y = 40 + r() * 3290; if (!free(x, y, 24)) continue; const X = kx(x), Y = ky(y); if (r() < 0.65) grass(k, X, Y, 8 + r() * 18, 4 + Math.floor(r() * 9 * (1 - d / 760)), r); else stones(k, X, Y, 2 + Math.floor(r() * 3), 3 + r() * 4, r); }
   }
   // the transition: round both ends of the town a long, thinning scatter (480 units, no denser than at the edge itself): palms, bushes, tufts, sandbags, crates, barrels, jars,
   // broken wall pieces, an abandoned cart now and then, a lantern; the nearer the town, the denser
@@ -228,15 +273,15 @@ function ground(k, city, P) {
 export function paintTown(ctx, city, k) {
   const { TS, OX, OY, H } = k, r = rng(777);
   let x0 = 1e9, x1 = -1e9; for (const c of city) { x0 = Math.min(x0, c.x - c.hw); x1 = Math.max(x1, c.x + c.hw); }
-  x0 -= 220; x1 += 220;
+  const h0 = x0, h1 = x1; x0 -= 700; x1 += 700; // the trodden ground runs out far into the desert
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.scale(TS, TS); ctx.translate(-OX, -OY);
-  const fade = (x) => { const e = Math.min(x - x0, x1 - x) / 380; return e <= 0 ? 0 : Math.min(1, e * e * (3 - 2 * e)); };
-  for (let i = 0; i < 420; i++) { // soft dark base
+  const fade = (x) => { const e = Math.min(x - x0, x1 - x) / 860; return e <= 0 ? 0 : Math.min(1, e * e * (3 - 2 * e)); };
+  for (let i = 0; i < 640; i++) { // soft dark base
     const x = x0 + r() * (x1 - x0), y = r() * H, f = fade(x); if (r() > f) continue;
     const R = 70 + r() * 150, g = ctx.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, `rgba(78,54,30,${0.15 * f})`); g.addColorStop(1, 'rgba(78,54,30,0)');
     ctx.fillStyle = g; ctx.fillRect(x - R, y - R, 2 * R, 2 * R);
   }
-  for (let i = 0; i < 5200; i++) { // roughness: dust speckles, darker grit and light pebbles
+  for (let i = 0; i < 7600; i++) { // roughness: dust speckles, darker grit and light pebbles
     const x = x0 + r() * (x1 - x0), y = r() * H, f = fade(x); if (r() > f) continue;
     const s = 2.5 + r() * 8, q = r();
     ctx.fillStyle = q < 0.5 ? `rgba(52,36,20,${0.12 + r() * 0.14})` : q < 0.8 ? `rgba(120,92,58,${0.12 + r() * 0.12})` : `rgba(232,208,160,${0.1 + r() * 0.12})`;
@@ -247,6 +292,27 @@ export function paintTown(ctx, city, k) {
     ctx.fillStyle = 'rgba(52,36,20,.34)'; ctx.fillRect(a.x - a.hw, a.y - a.hh, 2 * a.hw, 2 * a.hh); // the lanes are the darkest ground of the town
     ctx.fillStyle = 'rgba(34,22,12,.26)';
     for (const s of [-1, 1]) { if (vert) ctx.fillRect(a.x + s * 30 - 5, a.y - a.hh, 10, 2 * a.hh); else ctx.fillRect(a.x - a.hw, a.y + s * 30 - 5, 2 * a.hw, 10); }
+  }
+  for (const side of [-1, 1]) { // beyond both ends: footpaths that wander out of the town, ripples of blown sand, patches of scrub
+    const edgeX = side < 0 ? h0 : h1, lanes = (city.avenues || []).filter((a) => a.hw > a.hh).map((a) => a.y);
+    for (const y0 of [...lanes, H * 0.18, H * 0.43, H * 0.66, H * 0.87]) {
+      const bend = (r() - 0.5) * 420, len = 480 + r() * 420;
+      for (const [w, al] of [[58, 0.07], [30, 0.1], [12, 0.14]]) for (let s = 0; s < 10; s++) { // drawn in pieces, so it thins and fades on the way out
+        const at = (q) => [edgeX + side * (q * len - 60), y0 + bend * q * q + Math.sin(q * 7 + y0) * 34];
+        ctx.strokeStyle = `rgba(56,38,20,${al * (1 - s / 10)})`; ctx.lineWidth = w * (1 - s * 0.05); ctx.lineCap = 'butt';
+        ctx.beginPath(); ctx.moveTo(...at(s / 10)); ctx.lineTo(...at((s + 1) / 10)); ctx.stroke();
+      }
+    }
+    for (let i = 0; i < 260; i++) { // ripples
+      const d = 60 + r() * 700, x = edgeX + side * d, y = r() * H, L = 26 + r() * 70;
+      ctx.strokeStyle = r() < 0.6 ? `rgba(244,220,170,${0.1 + r() * 0.14})` : `rgba(90,62,34,${0.07 + r() * 0.08})`; ctx.lineWidth = 2 + r() * 4;
+      ctx.beginPath(); ctx.moveTo(x, y - L / 2); ctx.quadraticCurveTo(x + side * (8 + r() * 22), y, x, y + L / 2); ctx.stroke();
+    }
+    for (let i = 0; i < 90; i++) { // scrub: soft olive patches with dark specks
+      const d = r() * 520, x = edgeX + side * d, y = r() * H, R = 22 + r() * 55, g = ctx.createRadialGradient(x, y, 0, x, y, R);
+      g.addColorStop(0, `rgba(104,100,46,${0.26 * (1 - d / 600)})`); g.addColorStop(1, 'rgba(104,100,46,0)'); ctx.fillStyle = g; ctx.fillRect(x - R, y - R, 2 * R, 2 * R);
+      ctx.fillStyle = 'rgba(70,66,30,.35)'; for (let j = 0; j < 9; j++) ctx.fillRect(x + (r() - 0.5) * R, y + (r() - 0.5) * R, 2 + r() * 4, 2 + r() * 3);
+    }
   }
   for (const yd of city.yards || []) { ctx.fillStyle = 'rgba(70,48,26,.20)'; ctx.fillRect(yd.x - yd.hw, yd.y - yd.hh, 2 * yd.hw, 2 * yd.hh); }
   for (const c of city) { ctx.fillStyle = 'rgba(46,30,16,.26)'; ctx.fillRect(c.x - c.hw - 22, c.y - c.hh - 22, 2 * c.hw + 44, 2 * c.hh + 44); ctx.fillStyle = 'rgba(40,26,14,.28)'; ctx.fillRect(c.x - c.hw - 9, c.y - c.hh - 9, 2 * c.hw + 18, 2 * c.hh + 18); } // the alleys round the walls: trodden dark, darkest at the foot of the wall

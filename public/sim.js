@@ -7,7 +7,7 @@ import { cityBlast, cityBlocked, cityFirst, cityPace, cityPush, cityWay, CITY_PA
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
 export const H = 5064; // front line: 50 % wider than 3376 (docs/packages/feld-breiter.md)
 export const DT = 1 / 60;
-export const MARCH = 2.7885; // real-time match: far from any enemy a unit moves this much faster ...
+export const MARCH_ADD = 115; // real-time match: far from any enemy a unit moves this much faster (on top of its own speed) ...
 export const MARCH_GAP = 300; // ... until an enemy is within its own range plus this
 export const SIGHT = 4; // real-time match: a unit sees enemies up to this many times its range
 export const MAX_SECONDS = 90; // longer ways need longer battles
@@ -28,12 +28,12 @@ export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNIT
 export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
   kol: { fuel: 1, c: 500000, hp: 1200, d: 400, r: 900, s: 50, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3 },
-  // Technical: a pickup with a light machine gun on its bed. Fast, unarmored in the fight; `armor` only lets the Javelin lock on to it.
-  tec: { fuel: 0.3, c: 160000, hp: 350, d: 25, r: 700, s: 110, cd: 0.3, bs: 2109, rad: 11, noAir: 1, armor: 1, crew: 2 },
+  // Technical: a pickup with a light machine gun on its bed. Fast, unarmored in the fight; `armor` only lets the Javelin lock on to it, `light`: it cannot roll over houses and drives round them.
+  tec: { fuel: 0.3, c: 160000, hp: 350, d: 25, r: 700, s: 110, cd: 0.3, bs: 2109, rad: 11, noAir: 1, armor: 1, light: 1, crew: 2 },
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
   mor: { c: 400000, hp: 750, d: 120, r: 1750, min: 750, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 250, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
-  dro: { fuel: 1.5, c: 600000, hp: 500, d: 20, r: 650, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
+  dro: { fuel: 1.5, c: 600000, hp: 650, d: 20, r: 650, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
   mini: { fuel: 0.6, c: 480000, hp: 900, d: 3.75, r: 800, s: 85, cd: 0.05, bs: 3164, spread: 0.07, rad: 12, armor: 1, crew: 2 },
   mg: { c: 200000, hp: 600, d: 13, r: 900, s: 0, immobile: 1, cd: 0.2, bs: 2109, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
@@ -104,7 +104,7 @@ export const TANK_SPLASH = { r: 55, share: 0.04 };
 export const TEC_GUN = 35;
 /** The technical never slows down for an enemy: `reach` before its range it goes into one long drift that ends inside the range, side-on
  *  by `yaw` radians. `arc`: how far its path bends while sliding, `inside`: how far within the range it comes to rest, `accel`: pulling away. */
-export const DRIFT = { reach: 240, inside: 50, yaw: 1.15, arc: 0.45, min: 120, still: 0.9, longest: 2.2, accel: 420 };
+export const DRIFT = { reach: 150, inside: 50, yaw: 1.15, arc: 0.45, min: 120, still: 0.9, longest: 3, accel: 420 };
 /** Seconds a crew needs to get out of a vehicle it was told to leave. */
 export const BAIL_SECONDS = 1.5;
 /** Retreating and evacuating units move this much faster. */
@@ -402,6 +402,7 @@ function steer(b, u, vx, vy, goal) {
   return [(ox / l) * sp, (oy / l) * sp];
 }
 
+/** Heavy enough to drive through houses (tanks); everybody else goes round them. */
 /** Town: direct fire does not go through a house (lobbed grenades, shells, missiles and aircraft fire over them). */
 function shut(b, u, a, e) {
   if (!b.city || a.sp || a.nade || a.jav || a.sting || UNITS[u.t].air || UNITS[e.t].air) return false;
@@ -679,12 +680,13 @@ export function stepBattle(b, ev) {
     // real-time match: with less than 1 oil in the storage motorized units stand (they still fight)
     const stuck = !!(d.fuel && b.dry?.[u.team]);
     const e = target(b, u);
-    const slides = u.t === "tec" && drive(u, e, e ? len(e.x - u.x, e.y - u.y) : 0, stuck, d, dt);
+    const fast = d.s + MARCH_ADD * (jam ? EMP.slow : 1); // marching speed; the EMP slows the bonus as well
+    const slides = u.t === "tec" && drive(u, e, e ? len(e.x - u.x, e.y - u.y) : 0, stuck, d, fast, dt);
     // real-time match: aircraft cannot take the base; at the line in front of it they patrol until an enemy is in range
     if (b.rt && d.air) {
       if (u.team === 0 ? u.x >= b.w - b.airLine : u.x <= b.airLine) u.pat = true;
       if (u.pat && (!e || len(e.x - u.x, e.y - u.y) > d.r)) {
-        if (!stuck) patrol(u, e && len(e.x - u.x, e.y - u.y) <= d.r + MARCH_GAP ? d.s : d.s * MARCH, dt);
+        if (!stuck) patrol(u, e && len(e.x - u.x, e.y - u.y) <= d.r + MARCH_GAP ? d.s : fast, dt);
         continue;
       }
     }
@@ -697,7 +699,7 @@ export function stepBattle(b, ev) {
         if (way?.inside) {
           const dx = way.x - u.x, dy = way.y - u.y, l = len(dx, dy) || 1, sp = d.s * (u.t === "sol" ? cityPace(b, u) : CITY_PACE);
           u.a = roll(u, ...steer(b, u, ...detour(b, u, (dx / l) * sp, (dy / l) * sp), null), dt);
-        } else u.a = roll(u, ...steer(b, u, ...detour(b, u, (u.team === 0 ? 1 : -1) * (u.t === "tec" ? u.v : d.s * MARCH), 0), null), dt);
+        } else u.a = roll(u, ...steer(b, u, ...detour(b, u, (u.team === 0 ? 1 : -1) * (u.t === "tec" ? u.v : fast), 0), null), dt);
       }
       continue;
     }
@@ -714,7 +716,7 @@ export function stepBattle(b, ev) {
       const town = b.city && !UNITS[u.t].air ? cityWay(b, u, UNITS[u.t].armor ? 1 : 0) : null;
       let ux = dx / dist, uy = dy / dist;
       if (town?.inside && cityBlocked(b.city, u.x, u.y, e.x, e.y, hbOf(u) + 3)) { const wx = town.x - u.x, wy = town.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; }
-      const speed = u.t === "tec" && b.rt ? u.v : b.rt && dist > d.r + MARCH_GAP ? d.s * (town?.inside ? (u.t === "sol" ? cityPace(b, u) : CITY_PACE) : MARCH) : d.s;
+      const speed = u.t === "tec" && b.rt ? (town?.inside ? d.s : u.v) : b.rt && dist > d.r + MARCH_GAP ? d.s * (town?.inside ? (u.t === "sol" ? cityPace(b, u) : CITY_PACE) : fast / d.s) : d.s;
       const h = roll(u, ...steer(b, u, ...detour(b, u, ux * speed, uy * speed), e), dt);
       if (faces) u.a = h;
     }
@@ -743,14 +745,14 @@ export function stepBattle(b, ev) {
 }
 /** The technical's pickup: where its gun points (`ga`), its own speed (`v`) and the drift into a fight (`sk`, `yaw`).
  *  Returns true while the drift (or the fight after it) moves the truck, so the usual driving leaves it alone. */
-function drive(u, e, dist, stuck, d, dt) {
+function drive(u, e, dist, stuck, d, fast, dt) {
   if (e) u.ga = datan2(e.y - u.y, e.x - u.x);
   else delete u.ga;
   // how near the enemy has to be: a truck at speed starts early, a drift goes on, one that has come to rest holds its ground
   const limit = u.sk ? d.r + (u.sk.t < u.sk.T ? DRIFT.reach : 0) : d.r + (u.v > DRIFT.min ? DRIFT.reach : 0);
   if (!e || stuck || dist > limit) {
     delete u.sk;
-    u.v = stuck ? 0 : Math.min(d.s * MARCH, (u.v ?? 0) + DRIFT.accel * dt); // drives on from the speed it still has
+    u.v = stuck ? 0 : Math.min(fast, (u.v ?? 0) + DRIFT.accel * dt); // drives on from the speed it still has
     if (u.yaw) u.yaw = Math.abs(u.yaw) < 0.02 ? 0 : u.yaw * (1 - 3 * dt); // and straightens up bit by bit
     return false;
   }

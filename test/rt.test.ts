@@ -1,5 +1,5 @@
 // @ts-ignore no type file
-import { createBattle, DRIFT, jammed, MARCH, statsFor, stepBattle, UNITS, WEAPONS } from "../public/sim.js";
+import { createBattle, DRIFT, jammed, MARCH_ADD, statsFor, stepBattle, UNITS, WEAPONS } from "../public/sim.js";
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules
 import { createRt as createMatch, middleHolder, oilRate, rate, refund, RT, rtAdvance, rtApply, rtStep, tickIn } from "../public/rt.js";
@@ -211,9 +211,9 @@ describe("oil and the yard", () => {
     expect(rtApply(b, 0, { type: "build", key: "oil" })).toBeNull();
     expect(rtApply(b, 0, { type: "build", key: "oil" })).toBe("built"); // also while it is still going up
     finish(b);
-    for (let i = 0; i < 3; i++) expect(rtApply(b, 0, { type: "upgrade" })).toBeNull();
+    for (let i = 0; i < 5; i++) expect(rtApply(b, 0, { type: "upgrade" })).toBeNull();
     expect(rtApply(b, 0, { type: "upgrade" })).toBe("built");
-    expect(10_000_000 - b.money[0]).toBe(480_000);
+    expect(10_000_000 - b.money[0]).toBe(1_280_000);
     const m = b.money[0];
     expect(rtApply(b, 0, { type: "sell", n: 500 })).toBeNull(); // only the 200 in storage
     expect(b.money[0] - m).toBe(200 * RT.oilPrice);
@@ -309,7 +309,7 @@ describe("score bar", () => {
     // @ts-ignore console-view.js has no type file
     const { scoreModel } = await import("../public/console-view.js");
     const m = scoreModel({ lang: "de", me: 1, alive: [1, 3], onHalf: [0, 2], timeLeft: RT.timeLimit / 60 - 0.5 });
-    expect(m).toMatchObject({ time: "20:00", me: 3, foe: 1, share: 0.75, onMe: 2, onFoe: 0, urgent: false });
+    expect(m).toMatchObject({ time: "30:00", me: 3, foe: 1, share: 0.75, onMe: 2, onFoe: 0, urgent: false });
     expect(scoreModel({ lang: "en", me: 0, alive: [0, 0], timeLeft: 59 })).toMatchObject({ time: "0:59", share: 0.5, urgent: true });
   });
 });
@@ -434,21 +434,21 @@ describe("start", () => {
 });
 
 describe("lifetime", () => {
-  it("a spawned unit leaves after five ticks without a corpse; emplacements stay; at most five waves are alive", () => {
+  it("a spawned unit leaves after six ticks without a corpse; emplacements stay; at most six waves are alive", () => {
     const b = createMatch(7);
     b.money[0] = 10_000_000;
     b.queue[0] = { kol: 1 };
     b.oil = [0, 0]; // without oil the tanks stand, so none of them reaches the enemy end
     b.units = b.units.filter((u: any) => u.team === 0); // nobody to fight
     const rifles = () => b.units.filter((u: any) => u.t === "kol" && !u.dead);
-    rtAdvance(b, b.tick + RT.ticks * 5 + 10);
+    rtAdvance(b, b.tick + RT.ticks * 6 + 10);
     const first = rifles()[0];
-    expect(rifles().length).toBe(5);
+    expect(rifles().length).toBe(6);
     const ev: any[] = [];
-    while (b.tick < RT.ticks * 6) rtStep(b, ev);
+    while (b.tick < RT.ticks * 7) rtStep(b, ev);
     expect(ev.filter((e) => e.k === "expire").map((e) => e.u)).toEqual([first]);
     expect(b.units.includes(first)).toBe(false);
-    expect(rifles().length).toBe(5);
+    expect(rifles().length).toBe(6);
     expect(b.units.filter((u: any) => u.t === "mgx").length).toBe(2);
   });
   it("marches faster while no enemy is near", () => {
@@ -456,7 +456,7 @@ describe("lifetime", () => {
     c.rt = true; c.w = RT.w; c.airLine = 280; c.over = false;
     c.units[0].empty = false;
     for (let i = 0; i < 60; i++) stepBattle(c, []);
-    expect(c.units[0].x - 500).toBeCloseTo(65 * MARCH, 0);
+    expect(c.units[0].x - 500).toBeCloseTo(65 + MARCH_ADD, 0);
   });
 });
 
@@ -470,7 +470,7 @@ describe("march speed", () => {
       for (let i = 0; i < 30; i++) stepBattle(c, []);
       return (c.units[0].x - 500) * 2;
     };
-    expect(speed(1400)).toBeCloseTo(65 * MARCH, 0); // in sight, but further than 700 + 500
+    expect(speed(1400)).toBeCloseTo(65 + MARCH_ADD, 0); // in sight, but further than 700 + 500
     expect(speed(980)).toBeCloseTo(65, 0);
   });
 });
@@ -727,7 +727,7 @@ describe("EMP", () => {
     const x = tank.x;
     run(b, 1);
     expect(tank.x - x).toBeGreaterThan(0);
-    expect(tank.x - x).toBeCloseTo(50 * 0.25 * MARCH, 0); // a quarter of its speed, on top of the marching bonus
+    expect(tank.x - x).toBeCloseTo((50 + MARCH_ADD) * 0.25, 0); // a quarter of its marching speed
     run(b, 15);
     expect(jammed(b, tank)).toBe(false);
   });
@@ -810,8 +810,8 @@ describe("technical", () => {
     expect(tec.yaw ?? 0).toBe(0);
     let fast = 0;
     for (let i = 0; i < 600 && !tec.yaw; i++) { stepBattle(b, ev); if (!tec.sk) fast = tec.v; }
-    expect(fast).toBeCloseTo(UNITS.tec.s * MARCH, 0); // no slowing down before the drift
-    expect(4300 - tec.x).toBeGreaterThan(UNITS.tec.r + 200);
+    expect(fast).toBeCloseTo(UNITS.tec.s + MARCH_ADD, 0); // no slowing down before the drift
+    expect(4300 - tec.x).toBeGreaterThan(UNITS.tec.r + 120);
     for (let i = 0; i < 150; i++) stepBattle(b, ev);
     expect(4300 - tec.x).toBeLessThan(UNITS.tec.r);
     expect(tec.v).toBe(0);

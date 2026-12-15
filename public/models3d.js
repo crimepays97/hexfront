@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { UNITS, H, Q, ART_EL } from './sim.js';
 import { RT, YARD } from './rt.js';
 import { buildTank, buildAmx } from './model-tank.js';
+import { buildFortNest } from './model-mgx.js';
 import { buildTechnical, poseTechnical } from './model-technical.js';
 import { buildApache } from './model-heli.js';
 import { buildSoldier, poseSoldier } from './model-soldier.js';
@@ -181,50 +182,9 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     Object.assign(dyn, buildSoldier({ g, mat: (col) => mat(col, ghost), S, sh, armed, weapon }));
   } else if (k === 'mg') { // sandbag wall with a water-cooled machine gun on a tripod, a gunner sitting behind it
     Object.assign(dyn, buildMgNest({ g, ghost, sh }));
-  } else if (k === 'mgx') { // fortified nest: a round wall of sandbags (open at the back), crates, a heavy MG manned by a gunner, a second
-    // soldier keeping watch, and a camouflage net sagging between four poles over all of it. Rounded shapes, not boxes, where it shows.
-    const R = r + 4, mc = mat(C, ghost), P = 1;
-    { const kc = kit(g, ghost, false, C); kc.cyl(0, 0, R + 8, 0, P, '#8d8a7c'); } // round patch of trodden ground
-    const bag = (x, y, z, an, l = 6.2, w = 3.6, h = 2.5) => { const m = new THREE.Mesh(BAG, mc); m.scale.set(l * S, h * S, w * S); m.position.set(x * S, (z + h / 2) * S, y * S); m.rotation.y = -an; m.castShadow = m.receiveShadow = !ghost; g.add(m); };
-    for (let layer = 0; layer < 3; layer++) { // three layers, every one shifted by half a bag, the top one a little further in
-      const rr = R - layer * 0.5, n = 22, off = layer % 2 ? Math.PI / n : 0;
-      for (let i = 0; i < n; i++) { const an = (2 * Math.PI * i) / n + off; if (Math.cos(an) < -0.93) continue; bag(Math.cos(an) * rr, Math.sin(an) * rr, P + layer * 2.2, an + Math.PI / 2, 6.4 - layer * 0.3); }
-    }
-    for (const s of [-1, 1]) { bag(-R - 2.5, s * 5.5, P, 0.15 * s, 5.5); bag(-R - 2.3, s * 5.3, P + 2.2, 0.1 * s, 5); } // the ends at the entrance, turned outwards
-    // heavy MG on a tripod at the front, with a shield plate and a belt box
-    for (const s of [-1, 0, 1]) box(6 + (s ? -1.5 : 2.5), s * 2.6, 1.2, 1.2, P, 8.5, M, s * 0.3);
-    box(7.5, 0, 11, 3.2, P + 8.5, 3, M); box(19, 0, 13, 1.3, P + 9.6, 1.3, M); box(25.6, 0, 1.6, 2, P + 9.3, 2, M); // receiver, barrel, muzzle
-    box(11, 0, 1.2, 9, P + 7.5, 6.5, D); box(7, 2.8, 3, 2.6, P + 9, 2.6, G); // shield, belt box
-    // crates and ammo boxes in the back, some stacked
-    box(-8, -9, 6, 6, P, 5, D, 0.2); box(-8.5, -8.6, 5, 5, P + 5, 4, D, 0.35); box(-11, 6, 7, 5, P, 4.5, G, -0.15); box(-4, 10, 4, 3, P, 3, D, 0.5); box(-12.5, -1, 3, 4, P, 3, G);
-    // two soldiers: the gunner behind the MG with his hands on it, the other at the back with his rifle lowered
-    const man = (x, y, an, o) => { const sg = new THREE.Group(); sg.position.set(x * S, P * S, y * S); sg.rotation.y = -an; g.add(sg); const d = buildSoldier({ g: sg, mat: (col) => mat(col, ghost), S, sh, ...o }); poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false); return d; };
-    man(-4.5, -0.6, 0, { armed: false, grip: [[6.8, 1.3, 11.2], [8.6, -1.4, 11.6]] });
-    man(-6, -7.5, 0.7, { armed: true, weapon: 'ak' });
-    // the net: one draped sheet between four poles, highest at the poles, sagging in the middle and lumpy all over, with a rim and loose strips
-    const H0 = 25, X0 = -R - 4, X1 = R + 4, Y0 = -R - 4, Y1 = R + 4, nx = 22, ny = 22;
-    for (const [px, py] of [[X0 + 2, Y0 + 2], [X0 + 2, Y1 - 2], [X1 - 2, Y0 + 2], [X1 - 2, Y1 - 2]]) { box(px, py, 1.3, 1.3, P, H0 - 0.5, '#5a4a3c'); }
-    const hz = (u, v) => { // height of the net at u, v in 0..1
-      const su = Math.sin(Math.PI * u), sv = Math.sin(Math.PI * v), sag = 5 * su * sv, edge = 4.5 * (su * (1 - sv) + sv * (1 - su)); // pulled up at the poles, hanging down between them
-      const lump = 0.7 * Math.sin(u * 23 + v * 7) * Math.sin(v * 19 - u * 5) + 0.4 * Math.sin(u * 41 + 1) * Math.cos(v * 37);
-      return H0 - sag - edge + lump;
-    };
-    // a net, not a sheet: every cell is a patch with a gap around it, a few cells are torn out, so one sees the men underneath
-    const pos = [], hole = (i, j) => (i * 7 + j * 13 + i * j) % 13 === 0;
-    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
-      if (hole(i, j)) continue;
-      const g0 = 0.03 + 0.06 * (((i * 3 + j * 5) % 4) / 3), clump = 0.9 * (((i * 11 + j * 7) % 5) / 4 - 0.5); // narrow gaps, tufts of leaves at different heights
-      const q = (a, b) => { const u = (i + a) / nx, v = (j + b) / ny; return [(X0 + u * (X1 - X0)) * S, (hz(u, v) + clump) * S, (Y0 + v * (Y1 - Y0)) * S]; };
-      const A = q(g0, g0), B2 = q(1 - g0, g0), C2 = q(1 - g0, 1 - g0), D2 = q(g0, 1 - g0);
-      pos.push(...A, ...C2, ...B2, ...A, ...D2, ...C2);
-    }
-    const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ng.computeVertexNormals();
-    const nm = new THREE.Mesh(ng, mat(C, ghost)); nm.castShadow = !ghost; g.add(nm);
-    const rim = (u0, v0, u1, v1) => { for (let i = 0; i < 12; i++) { const a = i / 12, b2 = (i + 1) / 12, ua = u0 + (u1 - u0) * a, va = v0 + (v1 - v0) * a, ub = u0 + (u1 - u0) * b2, vb = v0 + (v1 - v0) * b2;
-      const xa = X0 + ua * (X1 - X0), ya = Y0 + va * (Y1 - Y0), xb = X0 + ub * (X1 - X0), yb = Y0 + vb * (Y1 - Y0), za = hz(ua, va), zb = hz(ub, vb), L = Math.hypot(xb - xa, yb - ya);
-      const m = box((xa + xb) / 2, (ya + yb) / 2, L + 0.4, 0.9, (za + zb) / 2 - 0.35, 0.9, T, Math.atan2(yb - ya, xb - xa)); m.rotation.z = Math.atan2(zb - za, L); m.rotation.order = 'YZX';
-      if (i % 3 === 1) box((xa + xb) / 2, (ya + yb) / 2, 0.5, 1.6, (za + zb) / 2 - 4 - (i % 2) * 2, 4 + (i % 2) * 2, T); } }; // the rim, and a loose strip now and then
-    rim(0, 0, 1, 0); rim(1, 0, 1, 1); rim(1, 1, 0, 1); rim(0, 1, 0, 0);  } else if (k === 'pak') { // sandbag half ring, two rocket tubes on a mount with a shield
+  } else if (k === 'mgx') { // fortified nest, see model-mgx.js
+    buildFortNest({ g, mat, ghost, S, sh, R: r + 4 });
+  } else if (k === 'pak') { // sandbag half ring, two rocket tubes on a mount with a shield
     for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; if (i > 3 && i < 9) continue; box(Math.cos(an) * r, Math.sin(an) * r, 5, 7, 0, 6, i % 2 ? '#a39373' : '#958668', an); }
     box(0, 0, 4, 4, 0, 7, G); box(2, 0, 3, r * 1.7, 5, 7, D);
     for (const s of [-1, 1]) { box(4, s * 4, 22, 3.4, 9, 3.4, T); box(16, s * 4, 5, 4.6, 8.4, 4.6, '#39401f'); box(-8, s * 4, 2, 4, 8.6, 4, M); }
@@ -425,6 +385,32 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       });
     };
     const lv = oil[tm];
+    // level 5: a refinery on a second slab behind the site - three distillation columns with walkways and a pipe bridge to the derrick
+    const refinery = (k, g, A, fx, tm) => {
+      k.box(-186, 0, 122, 250, 0, 3, skin() === 'desert' ? '#b59a6e' : SD); k.box(-186, 0, 126, 254, 0, 1.2, A);
+      for (const [x, y, r, h] of [[-160, -92, 15, 190], [-200, -62, 19, 250], [-160, -30, 12, 150]]) {
+        k.cyl(x, y, r, 3, h, CON); k.cyl(x, y, r * 0.55, 3 + h, 12, DK);
+        for (let z = 50; z < h; z += 55) { k.cyl(x, y, r + 5, z, 3, DK); k.cyl(x, y, r + 1, z + 12, 7, A); } // ring walkways and team bands
+        fx.blink(x, y, h + 20, '#ff3b2a', x / 60);
+      }
+      fx.steam(-200, -62, 266, tm);
+      for (const y of [-6, 6]) { for (const x of [-150, -100, -52]) k.box(x, y, 4, 4, 3, 66, DK); k.box(-101, y, 110, 7, 69, 6, SL); } // pipe bridge
+      k.box(-150, -62, 6, 70, 56, 6, SL);
+    };
+    // level 6: the big field - a second, twin derrick on the slab and two spherical pressure tanks
+    const megaField = (k, g, A, fx, tm, top) => {
+      const x0 = -185, y0 = 58, h = top * 0.82;
+      for (let i = 0; i < 6; i++) { const s = 64 - i * 8, z = 3 + (h / 6) * i; for (const [sx, sy] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) k.box(x0 + (sx * s) / 2, y0 + (sy * s) / 2, 6, 6, z, h / 6, DK); k.box(x0, y0, s + 6, 4, z, 3, SL); k.box(x0, y0, 4, s + 6, z, 3, SL); }
+      k.box(x0, y0, 22, 22, 3 + h, 10, A);
+      movers.push({ kind: 'block', g, x: x0, y: y0, phase: tm * 2 + 1.7, top: h, col: A });
+      fx.blink(x0, y0, h + 15, '#ff3b2a', tm + 1);
+      for (const [x, y] of [[-100, -104], [-214, -10]]) {
+        for (const [sx, sy] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) k.box(x + sx * 15, y + sy * 15, 4, 4, 3, 36, DK);
+        const ball = new THREE.Mesh(PUFF, mat('#e8eef2')); ball.scale.setScalar(27 * S); ball.position.set(x * S, 52 * S, y * S); ball.castShadow = ball.receiveShadow = true; g.add(ball);
+        k.cyl(x, y, 28.5, 49, 6, A); k.cyl(x, y, 4, 78, 8, DK);
+      }
+      fx.pulse(-78, -66, 236, 16, 30, '#ff9b3d', tm);
+    };
     const pumpJack = (k, g, x, y, phase) => { // static: two legs, motor and well head; the walking beam and its rod move (see below)
       for (const s of [-7, 7]) k.box(x, y + s, 8, 4, 4, 40, SL);
       k.box(x - 38, y, 22, 20, 4, 16, DK); k.box(x + 42, y, 14, 14, 4, 8, DK);
@@ -447,6 +433,8 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       }
       if (lv >= 2) { k.cyl(-70, 58, 34, 4, 55, CON); k.cyl(-70, 58, 36, 40, 6, A); k.box(-35, 30, 70, 6, 10, 6, SL); } // storage tank
       if (lv >= 3) { k.cyl(10, 72, 34, 4, 72, CON); k.cyl(10, 72, 36, 56, 6, A); pumpJack(k, g, 55, 40, tm + 2.4); } // second tank and pump
+      if (lv >= 5) refinery(k, g, A, fxOf(g), tm);
+      if (lv >= 6) megaField(k, g, A, fxOf(g), tm, top);
       if (lv >= 4) { k.cyl(-78, -66, 9, 4, 170, DK); k.cyl(-78, -66, 14, 174, 22, '#ff9b3d'); k.cyl(-78, -66, 7, 196, 18, '#ffd75a'); k.box(-30, -75, 60, 44, 4, 34, '#d3dce3'); k.box(-30, -75, 62, 46, 38, 5, A); } // flare and refinery block
     } : null);
     site('chip', chip[tm] ? (k, g) => { // chip factory: a hall with a sawtooth roof, rooftop fans, two chimneys with steam, a loading dock

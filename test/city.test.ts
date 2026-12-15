@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { cityBlocked, cityBox, makeCity } from "../public/city.js";
 import { createRt, RT, rtAdvance, rtStep } from "../public/rt.js";
-import { simUnit, UNITS } from "../public/sim.js";
+import { simUnit, stepBattle, UNITS } from "../public/sim.js";
 
 const fresh = (seed = 5) => { const b: any = createRt(seed); b.units.length = 0; b.money = [1e9, 1e9]; return b; };
 const put = (b: any, o: any) => { const u = simUnit(b, { id: b.nid++, hp: 1, ...o }, 0); b.units.push(u); return u; };
@@ -146,5 +146,22 @@ describe("fighting in town", () => {
   it("is deterministic: the same orders give the same town", () => {
     const go = () => { const b: any = createRt(9); b.money = [1e9, 1e9]; for (const k of ["ak", "kol", "gl"]) { b.money = [1e9, 1e9]; } rtAdvance(b, 60 * 5); return JSON.stringify(b.city.map((c: any) => [c.hp, c.dead])); };
     expect(go()).toBe(go());
+  });
+});
+
+describe("technical in town", () => {
+  it("drives round the houses instead of flattening them", () => {
+    const b: any = createRt(3);
+    const houses = () => b.city.filter((c: any) => !c.dead).length;
+    const n = houses();
+    b.units = [{ id: 1, t: "tec", team: 0, x: 3600, y: 1500, hp: 350, mh: 350, cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false }];
+    b.dry = [false, false];
+    b.oil = [1000, 1000];
+    const inside = () => b.city.some((c: any) => !c.dead && Math.abs(b.units[0].x - c.x) < c.hw && Math.abs(b.units[0].y - c.y) < c.hh);
+    let hit = 0;
+    for (let i = 0; i < 60 * 40 && b.units[0].x < 7000; i++) { stepBattle(b, []); if (inside()) hit++; }
+    expect(b.units[0].x).toBeGreaterThan(6500);
+    expect(houses()).toBe(n);
+    expect(hit).toBe(0);
   });
 });
