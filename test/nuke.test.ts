@@ -31,7 +31,7 @@ describe("atom bomb", () => {
     expect(mine.dead).toBe(true);
     expect(mine.blown.nuke).toBe(1);
   });
-  it("leaves the ground contaminated for 20 s: 5 % of full health a second", () => {
+  it("leaves the ground contaminated for 20 s: 7 % of full health a second", () => {
     const b = spawned(), [foe] = of(b, 1);
     rtApply(b, 0, { type: "nuke", x: 6000, y: 2000 });
     run(b, NUKE.delay * 60 + 1);
@@ -39,7 +39,7 @@ describe("atom bomb", () => {
     const hold = (n: number) => { for (let i = 0; i < n; i++) { foe.x = at.x; foe.y = at.y; rtStep(b, []); } };
     const full = foe.hp;
     hold(4 * 60);
-    expect(full - foe.hp).toBeCloseTo(foe.mh * 0.2, 0);
+    expect(full - foe.hp).toBeCloseTo(foe.mh * 0.28, 0);
     foe.x = at.x + NUKE.r + 500;
     const out = foe.hp;
     run(b, 30);

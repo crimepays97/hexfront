@@ -144,7 +144,7 @@ export function gunShells(team, gun, x, y, tick) {
 }
 /** The atom bomb: `delay` s from the order to the blast, `dmg` to everything within `r` (both sides, houses too); the ground stays
  *  contaminated for `secs` s and takes `hurt` of a unit's full health per second from whoever stands on it. */
-export const NUKE = { r: 900, delay: 5, dmg: 10000, secs: 20, hurt: 0.05 };
+export const NUKE = { r: 900, delay: 5, dmg: 10000, secs: 20, hurt: 0.07 };
 function nukeStep(b, ev) {
   for (const s of b.nukes) {
     const since = b.tick - s.tick - Math.round(NUKE.delay / DT);
