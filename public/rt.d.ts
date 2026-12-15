@@ -32,7 +32,8 @@ export function rtEntry(tick: number, team: number, a: unknown): RtLogEntry | nu
 export function rtSchedule(b: RtMatch, team: 0 | 1, a: unknown, lead?: number): RtLogEntry | null;
 export function rtStep(b: RtMatch, ev?: unknown[]): void;
 export function rtAdvance(b: RtMatch, tick: number, ev?: unknown[]): void;
-export function middleHolder(b: RtMatch): 0 | 1 | null;
+export function townHolder(b: RtMatch): 0 | 1 | null;
+export function townValue(b: RtMatch): [number, number];
 export function rate(b: RtMatch, team: 0 | 1): number;
 export function tickIn(b: RtMatch): number;
 export function spawnOf(key: string): { t: string; w?: string };

@@ -2,7 +2,7 @@
 import { BODY, createBattle, DRIFT, hullRoom, jammed, MARCH_ADD, MAS, statsFor, stepBattle, UNITS, WEAPONS } from "../public/sim.js";
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules
-import { createRt as createMatch, middleHolder, oilRate, rate, refund, RT, rtAdvance, rtApply, rtStep, tickIn, front, points, strength } from "../public/rt.js";
+import { createRt as createMatch, townHolder, townValue, oilRate, rate, refund, RT, rtAdvance, rtApply, rtStep, tickIn, front, points, strength } from "../public/rt.js";
 // @ts-ignore
 import { cardPrice, FORT_CARDS } from "../public/rt-cards.js";
 
@@ -113,19 +113,32 @@ describe("real-time match: movement, middle, victory (E1)", () => {
     expect(b.winner).toBe(0);
     expect(mine(b, 0)[0].x).toBeGreaterThan(RT.w - RT.zone);
   });
-  it("two armies meet and fight; the middle bonus goes to the side with more units on the enemy half", () => {
-    const b = rt(7);
+  it("the town bonus and the town points go to the side with more tier value inside the town", () => {
+    const b: any = createMatch(7, { city: true }); // the tests play without a town unless asked
     b.money = [1e9, 1e9];
     for (let i = 0; i < 6; i++) rtDo(b, 0, { type: "queue", key: "ak", d: 1 });
     rtDo(b, 1, { type: "queue", key: "ak", d: 1 });
     run(b, 20.05);
-    expect(middleHolder(b)).toBeNull();
-    // move one soldier of team 0 over the middle by hand: it then holds the middle
-    mine(b, 0)[0].x = RT.w / 2 + 100;
+    expect(townHolder(b)).toBeNull(); // nobody is in the town yet
+    expect(b.town).toEqual([0, 0]);
+    const t = (b.city as any[]).reduce((m, c) => m + c.x, 0) / b.city.length; // the middle of the town band (the soldier marches on, so not near an edge)
+    const sol = mine(b, 0).find((u: any) => u.t === "sol"); sol.x = t; sol.y = RT.h / 2; // one soldier of team 0 stands in the town: it holds it
     run(b, 1);
-    expect(middleHolder(b)).toBe(0);
-    expect(b.bonusOf[0]).toBe(true);
-    expect(b.bonusOf[1]).toBe(false);
+    expect(townHolder(b)).toBe(0);
+    expect(b.bonusOf).toEqual([true, false]);
+    expect(b.town[0]).toBeGreaterThan(0.5);
+    expect(b.town[1]).toBe(0);
+  });
+  it("town points are kept without units; at the time limit more town points win", () => {
+    const b: any = rt(7);
+    b.town = [4, 9];
+    b.units = [];
+    b.tick = RT.timeLimit - 1;
+    rtStep(b);
+    expect(b.over).toBe(true);
+    expect(b.winner).toBe(1);
+    expect(strength(b).town).toEqual([4, 9]);
+    expect(strength(b).total).toEqual([4, 9]);
   });
   it("deterministic: the same log gives the same result (server and browser agree)", () => {
     const mk = () => {

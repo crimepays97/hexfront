@@ -2,7 +2,7 @@
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
 import { createBattle, DT, EMP, GUNSHIP, gunShells, NUKE, H, HB, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
 import { facMods } from "./factions.js";
-import { makeCity } from "./city.js";
+import { cityBox, makeCity } from "./city.js";
 import { cardPrice, FORT_CARDS, placesOf, TIER, UNIT_CARDS } from "./rt-cards.js";
 
 export const RT = {
@@ -15,6 +15,7 @@ export const RT = {
   ticks: Math.round(20 / DT),
   income: 1_500, // money per second, +bonus while holding the middle
   bonus: 0.1,
+  townRate: 1, // points per second for the side that holds the town (more tier value inside it)
   start: 250_000,
   city: true, // a town in the middle: houses block the way and the line of fire, shells and tanks bring them down
   nestRows: [0.25, 0.75], // the two start nests of a side stand at these fractions of the field width
@@ -128,6 +129,8 @@ export function createRt(seed, opts = {}) {
   b.money = [RT.start, RT.start];
   b.queue = [{}, {}];
   b.bonusOf = [false, false];
+  b.town = [0, 0]; // town points collected so far (added up at the end)
+  b.holder = null;
   b.oil = [RT.oilStart, RT.oilStart];
   b.factions = [opts.factions?.[0] ?? null, opts.factions?.[1] ?? null]; // what each side chose before the match (factions.js)
   b.fac = b.factions.map(facMods);
@@ -397,10 +400,17 @@ function spawnQueue(b, team, ev) {
 }
 
 /** Who holds the middle: more own units on the enemy half than the enemy has on ours (by count). */
-export function middleHolder(b) {
-  const c = [0, 0];
-  for (const u of b.units) if (mobile(u) && (u.team === 0 ? u.x > RT.w / 2 : u.x < RT.w / 2)) c[u.team]++;
-  return c[0] > c[1] ? 0 : c[1] > c[0] ? 1 : null;
+export function townValue(b) {
+  const v = [0, 0];
+  if (!b.city?.length) return v;
+  const t = cityBox(b.city);
+  for (const u of b.units) if (u.x > t.x0 && u.x < t.x1) v[u.team] += tierPoints(u); // all that move, aircraft too; the town is a band across the whole width
+  return v;
+}
+/** Who holds the town: the side with more tier value inside it; null when level (or without a town). */
+export function townHolder(b) {
+  const v = townValue(b);
+  return v[0] > v[1] ? 0 : v[1] > v[0] ? 1 : null;
 }
 
 /** Factors of the score at the end: by the third of the field a unit has reached (seen from its own end), and for the breakthrough. */
@@ -433,7 +443,8 @@ export function strength(b) {
     total[u.team] += pts * f;
   }
   const bonus = [0, 1].map((t) => (b.winner === t && units[t].some((u) => u.through) ? SCORE.bonus : 0));
-  return { total: [total[0] + bonus[0], total[1] + bonus[1]], units, bonus };
+  const town = [b.town?.[0] ?? 0, b.town?.[1] ?? 0];
+  return { total: [total[0] + bonus[0] + town[0], total[1] + bonus[1] + town[1]], units, bonus, town };
 }
 
 /** Where a team may build emplacements: from its own end up to its foremost ground unit, as [lo, hi]; null without one. */
@@ -515,9 +526,11 @@ export function rtStep(b, ev = []) {
     }
   }
   if (b.tick % 15 === 0) {
-    const h = middleHolder(b);
+    const h = townHolder(b);
+    b.holder = h;
     b.bonusOf = [h === 0, h === 1];
   }
+  if (b.holder === 0 || b.holder === 1) b.town[b.holder] += RT.townRate / 60;
   if (b.tick % RT.ticks === 0) {
     expire(b, ev);
     for (const team of [0, 1]) spawnQueue(b, team, ev);
@@ -529,10 +542,10 @@ export function rtStep(b, ev = []) {
     const d = u.team === 0 ? u.x - (RT.w - RT.zone) : RT.zone - u.x;
     if (d > depth[u.team]) depth[u.team] = d;
   }
-  // time limit: whose foremost ground unit is closer to the enemy end wins; level: the higher combat strength, then team 0
+  // time limit: more town points win; level: whose foremost ground unit is closer to the enemy end; level again: the higher combat strength, then team 0
   if (depth[0] <= 0 && depth[1] <= 0 && b.tick >= RT.timeLimit) {
     const f = front(b), s = strength(b).total;
-    b.winner = f[0] !== f[1] ? (f[0] > f[1] ? 0 : 1) : s[0] >= s[1] ? 0 : 1;
+    b.winner = b.town[0] !== b.town[1] ? (b.town[0] > b.town[1] ? 0 : 1) : f[0] !== f[1] ? (f[0] > f[1] ? 0 : 1) : s[0] >= s[1] ? 0 : 1;
     b.over = true;
     ev.push({ k: "win", team: b.winner, time: true });
     return;

@@ -5,11 +5,11 @@
 export const TEXT = {
   de: { money: 'GELD', income: 'EINNAHMEN/S.', bonus: '+10 %', units: 'Kampfkraft', half: 'Vorderste Einheit', timeAria: 'Restzeit', oil: 'Öl', chips: 'Chips', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'Du', foe: 'Gegner',
     lobby: 'wartet auf Mitspieler', spect: 'Zuschauer', won: 'du hast gewonnen', lost: 'du hast verloren', over: 'Spiel vorbei', online: 'online', offline: 'offline',
-    bonusTip: 'hält die Mitte: +10 % Einkommen', incomeAria: 'Einnahmen pro Sekunde', moneyAria: 'Geld',
+    bonusTip: 'hält die Stadt: +10 % Einkommen', incomeAria: 'Einnahmen pro Sekunde', moneyAria: 'Geld',
     ovWon: 'SIEG', ovLost: 'NIEDERLAGE', ovOver: 'SPIEL VORBEI', ovVs: (n) => `gegen ${n}`, again: 'Nochmal spielen', menu: 'Hauptmenü' },
   en: { money: 'CASH', income: 'INCOME/S.', bonus: '+10 %', units: 'Strength', half: 'Front line', timeAria: 'Time left', oil: 'Oil', chips: 'Chips', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'You', foe: 'Enemy',
     lobby: 'waiting for opponent', spect: 'Spectating', won: 'you won', lost: 'you lost', over: 'Game over', online: 'online', offline: 'offline',
-    bonusTip: 'holds the middle: +10 % income', incomeAria: 'Income per second', moneyAria: 'Cash',
+    bonusTip: 'holds the town: +10 % income', incomeAria: 'Income per second', moneyAria: 'Cash',
     ovWon: 'VICTORY', ovLost: 'DEFEAT', ovOver: 'GAME OVER', ovVs: (n) => `vs ${n}`, again: 'Play again', menu: 'Main menu' },
 };
 export const txt = (lang) => TEXT[lang] || TEXT.de;

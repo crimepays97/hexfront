@@ -6,8 +6,8 @@ import { RT, SCORE, front, strength } from './rt.js';
 import { cardName } from './rt-cards.js';
 
 const TXT = {
-  de: { title: 'LAGEBRIEFING', op: 'Operation No Man’s Table', file: 'Akte', class: 'STRENG VERTRAULICH', feed: 'Objekterfassung', assess: 'Bewertung Kampfkraft', winner: 'Sieger', loser: 'Unterlegen', reveal: 'Simulation wird aufgedeckt', scan: 'Erfasse Verbände', done: 'Auswertung abgeschlossen', front: 'FRONT', through: 'DURCHBRUCH', bonus: 'Siegbonus', tier: 'Tier', total: 'Kampfkraft', skip: 'Überspringen (Esc)', sector: 'SEKTOR', end: 'Ziel', unit: 'Obj.', verdict: (n, r) => `Befund: Überlegenheit ${n}${r ? ` im Verhältnis ${r} : 1` : ''}`, even: 'Befund: Kräfte ausgeglichen', col: ['ID', 'Objekt', 'Sektor', 'Wert'] },
-  en: { title: 'SITUATION BRIEFING', op: 'Operation No Man’s Table', file: 'File', class: 'TOP SECRET', feed: 'Objects acquired', assess: 'Combat strength assessment', winner: 'Victor', loser: 'Defeated', reveal: 'Uncovering the simulation', scan: 'Acquiring forces', done: 'Assessment complete', front: 'FRONT', through: 'BREAKTHROUGH', bonus: 'Victory bonus', tier: 'Tier', total: 'Combat strength', skip: 'Skip (Esc)', sector: 'SECTOR', end: 'Goal', unit: 'obj.', verdict: (n, r) => `Finding: ${n} superior${r ? ` at ${r} : 1` : ''}`, even: 'Finding: forces level', col: ['ID', 'Object', 'Sector', 'Value'] },
+  de: { title: 'LAGEBRIEFING', op: 'Operation No Man’s Table', file: 'Akte', class: 'STRENG VERTRAULICH', feed: 'Objekterfassung', assess: 'Bewertung Kampfkraft', winner: 'Sieger', loser: 'Unterlegen', reveal: 'Simulation wird aufgedeckt', scan: 'Erfasse Verbände', done: 'Auswertung abgeschlossen', front: 'FRONT', through: 'DURCHBRUCH', town: 'STADT (Kontrolle)', bonus: 'Siegbonus', tier: 'Tier', total: 'Kampfkraft', skip: 'Überspringen (Esc)', sector: 'SEKTOR', end: 'Ziel', unit: 'Obj.', verdict: (n, r) => `Befund: Überlegenheit ${n}${r ? ` im Verhältnis ${r} : 1` : ''}`, even: 'Befund: Kräfte ausgeglichen', col: ['ID', 'Objekt', 'Sektor', 'Wert'] },
+  en: { title: 'SITUATION BRIEFING', op: 'Operation No Man’s Table', file: 'File', class: 'TOP SECRET', feed: 'Objects acquired', assess: 'Combat strength assessment', winner: 'Victor', loser: 'Defeated', reveal: 'Uncovering the simulation', scan: 'Acquiring forces', done: 'Assessment complete', front: 'FRONT', through: 'BREAKTHROUGH', town: 'TOWN (control)', bonus: 'Victory bonus', tier: 'Tier', total: 'Combat strength', skip: 'Skip (Esc)', sector: 'SECTOR', end: 'Goal', unit: 'obj.', verdict: (n, r) => `Finding: ${n} superior${r ? ` at ${r} : 1` : ''}`, even: 'Finding: forces level', col: ['ID', 'Object', 'Sector', 'Value'] },
 };
 const REVEAL = 1.7, INTRO = 0.7, SWEEP = 4.6, BONUS = 1.1, HOLD = 1.1, FINAL = 3.6, FEED = 11; // seconds; rows of the feed
 const INK = '#dbe6ee', MUTED = '#71838f', HAIR = 'rgba(150,180,200,.22)', CYAN = '#6fd0ff', ALERT = '#ff5c4d';
@@ -61,10 +61,10 @@ export function runTally(o) {
   const teams = [winner, 1 - winner].map((team) => {
     const units = [...s.units[team]].sort((x, y) => x.d - y.d);
     const reach = Math.max(lead[team], units.length ? units[units.length - 1].d : 0, RT.w / 3);
-    return { team, units, reach, dur: units.length ? SWEEP : 1.2, done: 0, sum: 0, bonus: s.bonus[team], paid: false, rows: {} };
+    return { team, units, reach, dur: units.length ? SWEEP : 1.2, done: 0, sum: 0, bonus: s.bonus[team], town: s.town[team], townPaid: false, paid: false, rows: {} };
   });
-  const ROWS = ['1', '2', '3', 'x', 'b'];
-  const label = (r) => (r === 'x' ? t.through : r === 'b' ? t.bonus : `${t.tier} ${'I'.repeat(+r)}`);
+  const ROWS = ['1', '2', '3', 'x', 'c', 'b'];
+  const label = (r) => (r === 'x' ? t.through : r === 'c' ? t.town : r === 'b' ? t.bonus : `${t.tier} ${'I'.repeat(+r)}`);
   const sector = (u) => (u.through ? t.end : 'ABC'[SCORE.thirds.indexOf(u.f)]);
   const nameOfUnit = (u) => cardName(u.key, o.lang).replace(/\u00ad/g, '');
 
@@ -86,7 +86,7 @@ export function runTally(o) {
   const g = cv.getContext('2d');
 
   let clock = 0, last = null, raf = 0, over = false, phase = 0, finalPlayed = false, heard = -1, heardReveal = false, objects = 0;
-  const span = (tm) => INTRO + tm.dur + (tm.bonus ? BONUS : 0) + HOLD;
+  const span = (tm) => INTRO + tm.dur + (tm.town ? BONUS : 0) + (tm.bonus ? BONUS : 0) + HOLD;
   const locks = [];
 
   function stop() {
@@ -204,7 +204,8 @@ export function runTally(o) {
         const x = Math.max(0.27 * RT.w, Math.min(0.73 * RT.w, tm.team === 0 ? swept : RT.w - swept)); // the camera goes along with the reading line, close enough to see the models
         o.focus(x, RT.h / 2, 1.8);
         while (at >= INTRO && tm.done < tm.units.length && swept >= tm.units[tm.done].d - 0.5) lock(tm, phase);
-        if (tm.bonus && !tm.paid && at >= INTRO + tm.dur + 0.3) { tm.paid = true; tm.sum += tm.bonus; book(phase, 'b', 0, tm.bonus); o.sound('bonus', 1); }
+        if (tm.town && !tm.townPaid && at >= INTRO + tm.dur + 0.3) { tm.townPaid = true; tm.sum += tm.town; book(phase, 'c', 0, tm.town); o.sound('bonus', 1); }
+        if (tm.bonus && !tm.paid && at >= INTRO + tm.dur + (tm.town ? BONUS : 0) + 0.3) { tm.paid = true; tm.sum += tm.bonus; book(phase, 'b', 0, tm.bonus); o.sound('bonus', 1); }
         if (at >= span(tm)) phase++;
       } else {
         if (!finalPlayed) {
