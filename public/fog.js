@@ -14,15 +14,12 @@ function crosses(list, ax, ay, bx, by) {
   for (const c of list) {
     const x0 = c.x - c.hw, x1 = c.x + c.hw, y0 = c.y - c.hh, y1 = c.y + c.hh;
     if ((ax < x0 && bx < x0) || (ax > x1 && bx > x1) || (ay < y0 && by < y0) || (ay > y1 && by > y1)) continue;
-    let t0 = 0, t1 = 1, hit = true;
-    for (const [p, d, lo, hi] of [[ax, dx, x0, x1], [ay, dy, y0, y1]]) {
-      if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) { hit = false; break; } continue; }
-      let a = (lo - p) / d, e = (hi - p) / d;
-      if (a > e) { const t = a; a = e; e = t; }
-      t0 = Math.max(t0, a); t1 = Math.min(t1, e);
-      if (t0 > t1) { hit = false; break; }
-    }
-    if (hit) return true;
+    let t0 = 0, t1 = 1;
+    if (Math.abs(dx) < 1e-9) { if (ax < x0 || ax > x1) continue; }
+    else { let a = (x0 - ax) / dx, e = (x1 - ax) / dx; if (a > e) { const t = a; a = e; e = t; } if (a > t0) t0 = a; if (e < t1) t1 = e; if (t0 > t1) continue; }
+    if (Math.abs(dy) < 1e-9) { if (ay < y0 || ay > y1) continue; }
+    else { let a = (y0 - ay) / dy, e = (y1 - ay) / dy; if (a > e) { const t = a; a = e; e = t; } if (a > t0) t0 = a; if (e < t1) t1 = e; if (t0 > t1) continue; }
+    return true;
   }
   return false;
 }

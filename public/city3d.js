@@ -330,12 +330,26 @@ export function buildCity(city) {
     const hb = mesh(k.done()); hb.position.copy(f2w(c.x, c.y)); root.add(hb);
     items.push({ c, hb, rb: null });
   }
+  // all houses that still stand are one mesh (one draw call); it is put together again only when a house falls
+  let stand = null, standKey = '';
+  const merge = () => {
+    const up = items.filter((it) => !it.c.dead), key = items.map((it) => (it.c.dead ? 1 : 0)).join('');
+    if (key === standKey) return;
+    standKey = key;
+    if (stand) { root.remove(stand); stand.geometry.dispose(); stand = null; }
+    if (!up.length) return;
+    stand = mesh(mergeGeometries(up.map((it) => it.hb.geometry.clone().translate(it.hb.position.x, it.hb.position.y, it.hb.position.z)), false));
+    stand.userData.parts = true; // the model view draws the houses one by one instead (their window edges)
+    root.add(stand);
+  };
   return {
     root,
     /** `tick` is the tick of the battle: a house that fell shakes, sinks and is replaced by its rubble within 1.5 s. */
     update(tick) {
+      merge();
       for (const it of items) {
         const c = it.c;
+        it.hb.layers.set(c.dead ? 0 : 31); // a standing house is drawn as part of the one mesh, not by itself
         if (!c.dead) { it.hb.visible = true; if (it.rb) it.rb.visible = false; it.hb.scale.set(1, 1, 1); it.hb.rotation.set(0, 0, 0); continue; }
         if (!it.rb) { const k = makeKit(); rubble(k, c, P); it.rb = mesh(k.done()); it.rb.position.copy(it.hb.position); root.add(it.rb); }
         const age = Math.max(0, (tick - c.dieTick) / 60);

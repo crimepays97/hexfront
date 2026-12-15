@@ -35,6 +35,7 @@ export function createSimView(kit) {
     scene.traverse((o) => {
       if (o.userData.sim) return;
       if (o.isSprite || o.isPoints || o.isLine) { out.push({ o, hide: true }); return; }
+      if (o.userData.parts) { out.push({ o, hide: true }); return; } // merged meshes: the model view draws their parts (layer 31)
       const known = recs.get(o);
       if (known && known.src === o.material) { out.push(known); return; }
       if (known?.line) o.remove(known.line);
@@ -72,7 +73,7 @@ export function createSimView(kit) {
       }
       renderer.setRenderTarget(null);
       renderer.setScissorTest(true); renderer.setScissor(0, 0, Math.ceil(vw * Math.min(1, reveal)), vh);
-      renderer.render(scene, camera);
+      camera.layers.enable(31); renderer.render(scene, camera); camera.layers.disable(31);
       renderer.setScissorTest(false);
       for (const r of list) {
         if (r.hide) { r.o.visible = r.was; continue; }
