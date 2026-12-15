@@ -13,6 +13,7 @@ import { buildApache } from './model-heli.js';
 import { buildArtillery } from './model-artillery.js';
 import { parts } from './model-parts.js';
 import { buildPak } from './model-pak.js';
+import { buildMg } from './model-mg.js';
 import { buildChip } from './base-chip.js';
 import { buildLab } from './base-lab.js';
 import { buildSoldier, poseSoldier, poseGunner } from './model-soldier.js';
@@ -188,7 +189,9 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   const dyn = {};
   if (k === 'sol') {
     Object.assign(dyn, buildSoldier({ g, mat: (col) => mat(col, ghost), S, sh, armed, weapon }));
-  } else if (k === 'mg') { // sandbag wall with a water-cooled machine gun on a tripod, a gunner sitting behind it
+  } else if (k === 'mg' && !OLD.has('mg')) { // sandbag horseshoe, water-cooled machine gun on a tripod, seated gunner: model-mg.js (one mesh per rigid part)
+    Object.assign(dyn, buildMg({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'mg') { // the former nest, kept for comparison (?old=mg)
     Object.assign(dyn, buildMgNest({ g, ghost, sh }));
   } else if (k === 'mgx') { // fortified nest, see model-mgx.js
     Object.assign(dyn, buildFortNest({ g, mat, ghost, S, sh, R: r + 4 }));
@@ -233,7 +236,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
 
 // The burnt-out body of a destroyed ground vehicle: its own model, slumped and charred, the turret blown off its ring.
 // seed (0..1) makes every wreck lie a little differently.
-export const HAS_WRECK = { mas: 1, kol: 1, mini: 1, tec: 1, dro: 1, mor: 1, pak: 1 };
+export const HAS_WRECK = { mas: 1, kol: 1, mini: 1, tec: 1, dro: 1, mor: 1, pak: 1, mg: 1 };
 const charred = ['#1d1a18', '#2b2522', '#3a2a20'].map((c) => new THREE.MeshLambertMaterial({ color: c }));
 export function buildWreck(kind, seed) {
   const { group, dyn } = buildUnit(kind, false), s = seed < 0.5 ? -1 : 1;
