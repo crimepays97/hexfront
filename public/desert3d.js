@@ -6,6 +6,8 @@
 //   skyTexture()                the gradient behind everything
 // k carries the numbers and helpers of render3d.js (sizes, outline, loft, zoneTint, current colours), so nothing is defined twice.
 import * as THREE from 'three';
+import { groundDetail, buildSky, buildOutskirts } from './world-desert.js';
+const OLDW = typeof location !== 'undefined' && /[?&]oldworld=1/.test(location.search); // development: the desert as it was before world-desert.js
 
 const seeded = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 export const DESERT = {
@@ -31,6 +33,7 @@ export function mkbgDesert(k) {
     c.fillStyle = 'rgba(70,54,34,.28)'; c.beginPath(); c.ellipse(x + r * 0.5, y + r * 0.5, r, r * 0.7, 0, 0, 7); c.fill();
     c.fillStyle = sh ? 'rgba(150,132,104,.7)' : 'rgba(188,168,132,.7)'; c.beginPath(); c.ellipse(x, y, r, r * 0.75, 0, 0, 7); c.fill();
   }
+  if (!OLDW) groundDetail(c, k);
   return { canvas: B };
 }
 
@@ -139,6 +142,8 @@ export function buildDesert(k) {
   const tile = sandTile(); tile.repeat.set(70, 70);
   const plain = new THREE.Mesh(new THREE.CircleGeometry(1100, 64), detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.12, 0.45, 90, 22, 0.35));
   plain.rotation.x = -Math.PI / 2; plain.position.y = PY; plain.receiveShadow = true; env.add(plain);
+  const outs = OLDW ? null : buildOutskirts(k, PY); // dunes, stone fields and plants outside the fence, and the sky dome
+  if (outs) env.add(outs.group, buildSky());
   // low earth bank around the field (the berm)
   const berm = new THREE.Mesh(loft(outline(1, 14), [{ y: PY, s: 1.02 }, { y: 0.03, s: 1.006 }, { y: 0.07, s: 1.0 }], 0.01, 11), dirt);
   berm.castShadow = true; berm.receiveShadow = true; field.add(berm);

@@ -1,0 +1,146 @@
+// world-desert.js - the wider desert round the field, for desert3d.js: the sky dome, the land outside the fence and the fine marks on the sand.
+//   groundDetail(c, k)   fine, quiet marks in the sand texture of the field: wind ripples, dry pans with cracks, stone fields, worn trails
+//   buildSky()           a dome with a blue-to-haze gradient, the sun where the light comes from, thin clouds and far ridges in the haze
+//   buildOutskirts(k)    { group, update(t) }: crescent dunes, stone fields, dry plants and palms outside the fence, cloud shadows, birds
+// Everything is placed by fixed seeds (never Math.random), so both players see the same world. Nothing here is known to the simulation.
+import * as THREE from 'three';
+import { stripKit, makeWorldKit, rng, mixc, shade, pick } from './world-kit.js';
+import * as PL from './world-plants.js';
+
+const HAZE = '#e2d2b2'; // DESERT.fog: where the plain ends
+
+/** Fine marks in the sand of the field. c: 2d context scaled to field units over the whole ground (k.GW x k.GH). Kept faint on purpose:
+ *  units and tracers must stay the loudest thing on the field. */
+export function groundDetail(c, k) {
+  const r = rng(7741), R = (a, b) => a + r() * (b - a), GW = k.GW, GH = k.GH;
+  c.save(); c.lineCap = 'round';
+  for (let i = 0; i < 170; i++) { // wind ripples: groups of short wavy lines, all lying across the wind
+    const x = r() * GW, y = r() * GH, n = 5 + Math.floor(r() * 9), len = R(120, 380), gap = R(11, 17), a = 1.15 + R(-0.25, 0.25), ca = Math.cos(a), sa = Math.sin(a), wv = R(5, 12);
+    for (let j = 0; j < n; j++) {
+      const ox = x - sa * j * gap + R(-12, 12), oy = y + ca * j * gap, l = len * (0.5 + 0.5 * Math.sin(((j + 0.5) / n) * Math.PI)) * R(0.8, 1.1);
+      for (const [dx, col, lw] of [[0, 'rgba(96,74,46,.12)', 3.6], [3, 'rgba(250,238,208,.14)', 3]]) {
+        c.strokeStyle = col; c.lineWidth = lw; c.beginPath();
+        for (let s = 0; s <= 8; s++) { const t = s / 8 - 0.5, px = ox + ca * t * l - sa * Math.sin(t * 7 + j) * wv + dx, py = oy + sa * t * l + ca * Math.sin(t * 7 + j) * wv + dx; s ? c.lineTo(px, py) : c.moveTo(px, py); }
+        c.stroke();
+      }
+    }
+  }
+  for (let i = 0; i < 30; i++) { // dry pans: a pale crust with a net of fine cracks
+    const x = r() * GW, y = r() * GH, rad = R(90, 240), pts = [], n = 11;
+    for (let j = 0; j < n; j++) { const a = (j / n) * 6.283, d = rad * R(0.6, 1.1); pts.push([x + Math.cos(a) * d * 1.3, y + Math.sin(a) * d * 0.8]); }
+    c.fillStyle = 'rgba(240,230,206,.13)'; c.beginPath(); pts.forEach((p, j) => (j ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.fill();
+    c.save(); c.clip(); c.strokeStyle = 'rgba(84,64,40,.13)'; c.lineWidth = 2.4;
+    const cell = R(26, 40), nodes = new Map(), node = (gx, gy) => { const key = gx + ',' + gy; let v = nodes.get(key); if (!v) { const h = rng((gx * 7919 + gy * 104729 + i * 31) >>> 0); v = [x + (gx + (h() - 0.5) * 0.8) * cell, y + (gy + (h() - 0.5) * 0.8) * cell]; nodes.set(key, v); } return v; };
+    const m = Math.ceil((rad * 1.4) / cell);
+    c.beginPath();
+    for (let gx = -m; gx < m; gx++) for (let gy = -m; gy < m; gy++) { const a = node(gx, gy), b = node(gx + 1, gy), d = node(gx, gy + 1); if (r() < 0.8) { c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); } if (r() < 0.8) { c.moveTo(a[0], a[1]); c.lineTo(d[0], d[1]); } }
+    c.stroke(); c.restore();
+  }
+  for (let i = 0; i < 90; i++) { // stone fields: a scatter of small stones with their shadows
+    const x = r() * GW, y = r() * GH, rad = R(60, 190), n = 8 + Math.floor(r() * 26);
+    for (let j = 0; j < n; j++) {
+      const a = r() * 6.283, d = Math.sqrt(r()) * rad, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * 0.7, s = R(3, 9);
+      c.fillStyle = 'rgba(64,48,30,.3)'; c.beginPath(); c.ellipse(px + s * 0.5, py + s * 0.5, s, s * 0.7, 0, 0, 7); c.fill();
+      c.fillStyle = r() < 0.5 ? 'rgba(146,128,100,.8)' : 'rgba(182,164,132,.8)'; c.beginPath(); c.ellipse(px, py, s, s * 0.72, r() * 3, 0, 7); c.fill();
+      c.fillStyle = 'rgba(236,222,192,.35)'; c.beginPath(); c.ellipse(px - s * 0.25, py - s * 0.25, s * 0.45, s * 0.3, 0, 0, 7); c.fill();
+    }
+  }
+  for (let i = 0; i < 7; i++) { // worn trails along the field: a lighter, trodden band that wanders
+    let y = R(0.12, 0.88) * GH; const pts = [];
+    for (let x = -100; x <= GW + 100; x += 260) { y += R(-110, 110); y = Math.max(GH * 0.06, Math.min(GH * 0.94, y)); pts.push([x, y]); }
+    for (const [lw, col] of [[46, 'rgba(232,214,176,.055)'], [20, 'rgba(120,96,62,.05)']]) {
+      c.strokeStyle = col; c.lineWidth = lw; c.lineJoin = 'round'; c.beginPath();
+      pts.forEach((p, j) => { if (!j) c.moveTo(p[0], p[1]); else { const q = pts[j - 1]; c.quadraticCurveTo(q[0], q[1], (q[0] + p[0]) / 2, (q[1] + p[1]) / 2); } });
+      c.stroke();
+    }
+  }
+  for (let i = 0; i < 260; i++) { // dry stalks: tiny strokes in small groups
+    const x = r() * GW, y = r() * GH, n = 3 + Math.floor(r() * 7);
+    for (let j = 0; j < n; j++) { const px = x + R(-26, 26), py = y + R(-20, 20), l = R(5, 11); c.strokeStyle = r() < 0.5 ? 'rgba(112,104,58,.4)' : 'rgba(150,128,74,.4)'; c.lineWidth = 2; c.beginPath(); c.moveTo(px, py); c.lineTo(px + R(-3, 3), py - l); c.stroke(); }
+  }
+  c.restore();
+}
+
+/** The sky: a dome that covers the screen-fixed gradient. u runs round the horizon, v from below the horizon (0) to the zenith (1). */
+export function buildSky() {
+  const TW = 4096, TH = 1024, SPAN = 0.62, HOR = 0.5 / SPAN; // SPAN: share of the half turn the dome covers; HOR: where the horizon lies in the picture (from the top)
+  const cv = document.createElement('canvas'); cv.width = TW; cv.height = TH;
+  const g = cv.getContext('2d'), r = rng(2203), R = (a, b) => a + r() * (b - a), hy = TH * HOR, deg = TH / (180 * SPAN);
+  const gr = g.createLinearGradient(0, 0, 0, TH);
+  const at = (el) => (hy - el * deg) / TH; // the camera never looks far up, so the blue has to begin low over the horizon
+  gr.addColorStop(0, '#4a7fbd'); gr.addColorStop(at(40), '#5f93c9'); gr.addColorStop(at(12), '#7fadd6'); gr.addColorStop(at(5), '#a6c8de'); gr.addColorStop(at(2.2), '#cfdcd6'); gr.addColorStop(at(0.6), '#e6dcc2'); gr.addColorStop(HOR, HAZE); gr.addColorStop(1, HAZE);
+  g.fillStyle = gr; g.fillRect(0, 0, TW, TH);
+  const wrap = (fn) => { for (const dx of [-TW, 0, TW]) fn(dx); };
+  // the sun stands where the light of the scene comes from (render3d.js: sun.position -13, 11, -6)
+  const SUN = [-13, 11, -6], sl = Math.hypot(...SUN), elev = Math.asin(SUN[1] / sl), phi = Math.atan2(SUN[2], -SUN[0]);
+  const sx = ((phi / 6.2832 + 1) % 1) * TW, sy = hy - (elev * 180 / Math.PI) * deg, st = 1 / Math.cos(elev);
+  wrap((dx) => {
+    g.save(); g.translate(sx + dx, sy); g.scale(st, 1);
+    for (const [rad, a] of [[520, 0.16], [250, 0.22], [90, 0.5]]) { const q = g.createRadialGradient(0, 0, 0, 0, 0, rad); q.addColorStop(0, `rgba(255,244,214,${a})`); q.addColorStop(1, 'rgba(255,244,214,0)'); g.fillStyle = q; g.fillRect(-rad, -rad, rad * 2, rad * 2); }
+    g.fillStyle = '#fffbe9'; g.beginPath(); g.arc(0, 0, 17, 0, 7); g.fill();
+    g.restore();
+  });
+  // thin high clouds: long streaks made of many faint strokes, and a few small puffs lower down
+  for (let i = 0; i < 46; i++) {
+    const x = r() * TW, el = R(7, 55), y = hy - el * deg, len = R(160, 620) * (1 + el / 60), th = R(5, 16), tilt = R(-0.06, 0.06), n = 26;
+    wrap((dx) => { const h = rng(i * 131 + 7); for (let j = 0; j < n; j++) { const t = h(), px = x + dx + (t - 0.5) * len, py = y + (t - 0.5) * len * tilt + (h() - 0.5) * th * 2.2, w = len * (0.12 + h() * 0.2) * (1 - Math.abs(t - 0.5)); g.fillStyle = `rgba(255,252,244,${0.035 + h() * 0.04})`; g.beginPath(); g.ellipse(px, py, w, th * (0.35 + h() * 0.5), tilt, 0, 7); g.fill(); } });
+  }
+  for (let i = 0; i < 22; i++) {
+    const x = r() * TW, el = R(3.5, 14), y = hy - el * deg, w = R(40, 120), n = 9;
+    wrap((dx) => { const h = rng(i * 977 + 3); for (let j = 0; j < n; j++) { const px = x + dx + (h() - 0.5) * w * 1.6, py = y - h() * w * 0.16, rr = w * (0.2 + h() * 0.25); g.fillStyle = 'rgba(255,250,238,.11)'; g.beginPath(); g.ellipse(px, py, rr, rr * 0.42, 0, 0, 7); g.fill(); }
+      g.fillStyle = 'rgba(170,160,150,.07)'; g.beginPath(); g.ellipse(x + dx, y + w * 0.05, w * 0.8, w * 0.07, 0, 0, 7); g.fill(); }); // a flat grey base
+  }
+  // far ridges: three rows, each nearer one a little darker and warmer; the haze swallows their feet
+  for (const [amp, base, col, seed] of [[3.4, 0.5, 'rgba(176,170,172,.55)', 11], [2.5, 0.25, 'rgba(178,160,140,.7)', 23], [1.5, 0.05, 'rgba(184,158,124,.8)', 37]]) {
+    const h = rng(seed), ph = [h() * 6, h() * 6, h() * 6, h() * 6], f = [3, 7, 17, 41];
+    g.fillStyle = col; g.beginPath(); g.moveTo(0, hy + 2);
+    for (let x = 0; x <= TW; x += 4) { const a = (x / TW) * 6.2832; let v = 0; f.forEach((q, j) => { v += Math.abs(Math.sin(a * q + ph[j])) / (j + 1.2); }); v = Math.max(0, v - 0.75) * (0.55 + 0.45 * Math.sin(a * 2 + ph[0])); g.lineTo(x, hy - (base + v * amp) * deg); }
+    g.lineTo(TW, hy + 2); g.closePath(); g.fill();
+  }
+  const hz = g.createLinearGradient(0, hy - 2.4 * deg, 0, hy + 1); hz.addColorStop(0.3, 'rgba(226,210,178,0)'); hz.addColorStop(1, 'rgba(226,210,178,1)'); // the haze over the feet of the ridges
+  g.fillStyle = hz; g.fillRect(0, hy - 2.4 * deg, TW, 2.4 * deg + 1); g.fillStyle = HAZE; g.fillRect(0, hy, TW, TH - hy);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 4;
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1300, 48, 20, 0, Math.PI * 2, 0, Math.PI * SPAN), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }));
+  dome.renderOrder = -10; dome.frustumCulled = false;
+  return dome;
+}
+
+// one crescent dune: the wind (from -x) climbs a gentle slope and drops down a steep slip face; the horns point downwind.
+// Built as rings round the middle, so the foot is one clean line on the plain.
+function dune(k, x, y, z, L, Wd, H, ang, r) {
+  const NT = 24, NR = 7, ca = Math.cos(ang), sa = Math.sin(ang), P = [];
+  const LIGHT = '#e6d0a2', MID = '#d6bd8a', DARK = '#b99c6a', FOOT = '#cdb287';
+  const crest = (qx, qy) => qx - (-0.1 + 0.62 * qy * qy); // > 0: behind the crest (slip face)
+  const hgt = (qx, qy) => { const s = crest(qx, qy), env = Math.max(0, 1 - qx * qx - qy * qy); return Math.pow(env, 0.8) * (s < 0 ? Math.pow(Math.max(0, 1 + s / 1.15), 1.6) : Math.max(0, 1 - s / 0.24)); };
+  for (let i = 0; i < NT; i++) {
+    const t = (i / NT) * 6.2832, cx = Math.cos(t), cy = Math.sin(t); let lim = 1;
+    for (let q = 0.02; q <= 1; q += 0.02) if (crest(cx * q, cy * q) > 0.24) { lim = q; break; } // the foot of the slip face
+    const row = [], wob = 1 + (r() - 0.5) * 0.08;
+    for (let j = 1; j <= NR; j++) { const q = (j / NR) * lim * (j === NR ? 1 : wob), qx = cx * q, qy = cy * q, h = j === NR ? 0 : hgt(qx, qy); row.push([x + (qx * ca * L - qy * sa * Wd) / 2, y + (qx * sa * L + qy * ca * Wd) / 2, z + h * H, crest(qx, qy), h]); }
+    P.push(row);
+  }
+  const top = [x, y, z + hgt(0, 0) * H, crest(0, 0), hgt(0, 0)], ref = [x, y, z - H * 4];
+  const face = (a, b, c, n) => { const slip = (a[3] + b[3] + c[3]) / 3 > 0.02, t = (a[4] + b[4] + c[4]) / 3; k.tri(a, b, c, mixc(FOOT, slip ? mixc(DARK, MID, t * 0.6) : shade(mixc(MID, LIGHT, t), n % 2 ? 1 : 0.96), Math.min(1, 0.25 + t * 3)), ref); };
+  for (let i = 0; i < NT; i++) { const A = P[i], B = P[(i + 1) % NT]; face(top, A[0], B[0], i); for (let j = 0; j < NR - 1; j++) { face(A[j], A[j + 1], B[j + 1], i + j); face(A[j], B[j + 1], B[j], i + j + 1); } }
+}
+
+/** The land outside the fence. k: the numbers of render3d.js (HX, HZ half sizes of the island in world units, Q). py: height of the plain. */
+export function buildOutskirts(k, py) {
+  const S = k.Q * 0.01, U = 1 / S, HX = k.HX * U, HZ = k.HZ * U, group = new THREE.Group(), r = rng(9001), R = (a, b) => a + r() * (b - a);
+  const kit = stripKit(S, 30 * U), WM = PL.windMaterial();
+  const out = (x, y) => Math.max(Math.abs(x) - HX, Math.abs(y) - HZ); // distance to the island (kit units); > 0 is outside
+  const ring = (d0, d1) => { for (let i = 0; i < 60; i++) { const x = R(-1, 1) * (HX + d1), y = R(-1, 1) * (HZ + d1), d = out(x, y); if (d >= d0 && d <= d1) return [x, y]; } return [HX + d1, 0]; };
+  for (let i = 0; i < 34; i++) { // dunes: small ones near the fence, big ones further out
+    const far = i > 13, [x, y] = ring(far ? 26 * U : 9 * U, far ? 120 * U : 30 * U), L = far ? R(1400, 3400) : R(600, 1300);
+    dune(kit, x, y, 0.4, L, L * R(0.9, 1.5), L * R(0.075, 0.11), 0.35 + R(-0.25, 0.25), r);
+  }
+  for (let i = 0; i < 70; i++) { const [x, y] = ring(2.5 * U, 60 * U); PL.rocks(kit, x, y, 4 + Math.floor(r() * 9), r() < 0.3, rng((r() * 4294967296) >>> 0)); } // stone fields
+  for (let i = 0; i < 640; i++) { // dry plants, thinning out with the distance
+    const [x, y] = ring(2.2 * U, (6 + r() * r() * r() * 80) * U), s = rng((r() * 4294967296) >>> 0), t = r();
+    if (t < 0.45) PL.grassPatch(kit, x, y, 40 + r() * 60, 3 + Math.floor(r() * 6), s); else if (t < 0.75) PL.dryShrub(kit, x, y, s, 1 + r() * 0.8); else if (t < 0.86) PL.agave(kit, x, y, s, 1 + r() * 0.6); else if (t < 0.93) PL.opuntia(kit, x, y, s, 1 + r() * 0.5); else PL.bush(kit, x, y, s, 1.2 + r() * 0.8);
+  }
+  for (let i = 0; i < 9; i++) { const [x, y] = ring(7 * U, 55 * U), s = rng((r() * 4294967296) >>> 0); PL.grove(kit, x, y, s, 1.25); PL.grassPatch(kit, x, y, 150, 14, s); PL.rocks(kit, x + 90, y + 40, 5, false, s); } // palm groups at damp spots
+  for (let i = 0; i < 14; i++) { const [x, y] = ring(4 * U, 50 * U), s = rng((r() * 4294967296) >>> 0); r() < 0.6 ? PL.tree(kit, x, y, s, 1.2 + r() * 0.6) : PL.palmTree(kit, x, y, s, { kind: r() < 0.5 ? 'dead' : 'old' }); }
+  for (const geo of kit.done()) { const m = new THREE.Mesh(geo, WM); m.castShadow = m.receiveShadow = true; m.position.y = py; group.add(m); }
+  return { group, U, HX, HZ, WM, dispose() { WM.dispose(); } };
+}
