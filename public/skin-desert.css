@@ -35,3 +35,53 @@ html[data-skin="desert"] #start .st-b:hover,html[data-skin="desert"] #start .st-
 html[data-skin="desert"] #moneyCv{aspect-ratio:680/150}
 html[data-skin="desert"] #cMoney{background:#0d0a05;border:2px solid #5a4a26;box-shadow:inset 0 0 12px rgba(0,0,0,.8);padding:2px}
 html[data-skin="desert"] #incT{color:#ffb21a;font-size:18px;letter-spacing:.1em}
+
+/* ---- Layered plate (15.12.2026, docs/packages/ui-wueste-ausgereift.md): depth and material for every panel of the desert look.
+   Only colour, gradient and shadow; no sizes, so no layout moves. One material: a plate with a soft gradient, a light edge on top,
+   an inner shadow and a soft drop shadow. Cards and buttons are keys that rise on hover and sink when pressed. ---- */
+/* The pixel type has no lower-case umlauts: capitals everywhere, so that Ä, Ö and Ü appear */
+html:root[data-skin="desert"] body *:not(canvas):not(svg):not(path){text-transform:uppercase}
+/* The console is only a stack: the oil module and the money panel are two plates of the same material */
+html:root[data-skin="desert"] #console:not(.flat){background:none;border:0;box-shadow:none}
+html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar,#yardwin,#cardtip,#pausebox,#unitbox,#scorebox,#oilbox),
+html:root[data-skin="desert"] #console:not(.flat) .cpanel,
+html:root[data-skin="desert"] #start :is(.st-c,.st-tut,.st-stats){
+  background:repeating-linear-gradient(0deg,rgba(255,238,190,.022) 0 1px,transparent 1px 3px),linear-gradient(180deg,#3d3321,#2b2417 55%,#211b10);border:1px solid #8a7440;border-radius:0;-webkit-backdrop-filter:none;backdrop-filter:none;
+  box-shadow:inset 0 1px 0 rgba(255,238,190,.2),inset 0 0 0 1px #14100a,inset 0 -14px 22px rgba(0,0,0,.22),0 2px 0 #120d06,0 10px 20px rgba(0,0,0,.5)}
+html:root[data-skin="desert"] #cardtip::after{display:none}
+html:root[data-skin="desert"] #cardtip .ct-name{border-bottom-color:rgba(217,194,138,.4)}
+/* Head line of a bar: a hairline that fades to the right */
+html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-tick{background:linear-gradient(90deg,rgba(217,194,138,.55),rgba(138,116,64,.25) 60%,transparent) 0 100%/100% 1px no-repeat}
+/* Cards: raised keys. Hover lifts, press sinks, ordered carries an amber line, chosen glows, locked is hatched and sunk */
+html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card{background:linear-gradient(180deg,#4c4028,#392f1d 52%,#2d2517);border-color:#75623a;box-shadow:inset 0 1px 0 rgba(255,238,190,.24),inset 0 -2px 0 rgba(0,0,0,.38),0 1px 0 #120d06,0 3px 5px rgba(0,0,0,.42);transition:transform .08s ease-out,box-shadow .08s ease-out,border-color .1s,filter .1s}
+html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card:hover{background:linear-gradient(180deg,#5f5032,#483b24 52%,#372d1b);border-color:#e3cd94;transform:translateY(-1px);
+  box-shadow:inset 0 1px 0 rgba(255,238,190,.34),inset 0 -2px 0 rgba(0,0,0,.38),0 2px 0 #120d06,0 6px 9px rgba(0,0,0,.5)}
+html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card:active{transform:translateY(1px);background:linear-gradient(180deg,#261f13,#332a1a);box-shadow:inset 0 2px 5px rgba(0,0,0,.65),inset 0 0 0 1px rgba(0,0,0,.3)}
+html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card:focus-visible{outline:2px solid #ffe9a8;outline-offset:2px}
+html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-on{border-color:#d2ad55;box-shadow:inset 0 1px 0 rgba(255,238,190,.24),inset 0 -3px 0 #ffb21a,0 1px 0 #120d06,0 3px 5px rgba(0,0,0,.42),0 0 10px rgba(255,178,26,.22)}
+html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-sel{border-color:#ffe9a8;background:linear-gradient(180deg,#6d5a34,#55452a);
+  box-shadow:inset 0 0 0 1px #ffe9a8,inset 0 1px 0 rgba(255,238,190,.4),0 0 14px rgba(255,214,120,.45),0 3px 5px rgba(0,0,0,.42)}
+html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-off,html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-off:hover,html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-off:active{opacity:1;transform:none;border-color:#4a3f26;filter:saturate(.45) brightness(.72);background:repeating-linear-gradient(135deg,#231d12 0 5px,#1d180e 5px 10px);box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
+html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-off.hb-on{box-shadow:inset 0 2px 4px rgba(0,0,0,.6),inset 0 -3px 0 #ffb21a}
+html:root[data-skin="desert"] .hb-count{background:#ffb21a;color:#1d1306;border-color:#5a3c00;text-shadow:none;box-shadow:0 1px 0 #120d06,inset 0 1px 0 rgba(255,255,255,.45)}
+/* Money: a sunk display window with a glass reflection */
+html:root[data-skin="desert"] #cMoney{background:linear-gradient(180deg,rgba(255,255,255,.07),transparent 38%),#0d0a05;box-shadow:inset 0 3px 8px rgba(0,0,0,.9),inset 0 0 0 1px #0a0703,0 1px 0 rgba(255,238,190,.18)}
+/* Score box: the bar lies in a groove and carries a gloss; the tick bar is a sunk channel with a bright front edge */
+html:root[data-skin="desert"] #scBar{position:relative;box-shadow:inset 0 0 0 1px #0d0905,0 1px 0 rgba(255,238,190,.16)}
+html:root[data-skin="desert"] #scBar::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.3),transparent 45%,rgba(0,0,0,.25))}
+html:root[data-skin="desert"] #scTick{background:#120d06;border-color:#5a4a26;box-shadow:inset 0 2px 4px rgba(0,0,0,.8),0 1px 0 rgba(255,238,190,.14)}
+html:root[data-skin="desert"] #scTickFill{background:linear-gradient(180deg,rgba(255,255,255,.22),transparent 50%),linear-gradient(90deg,#7a5e22,#e0b352 92%,#ffe9a8)}
+/* Buttons: window buttons, tools at the top, start menu */
+html:root[data-skin="desert"] :is(#yardwin button,#pausebox .pb-go,#tools>button,#langBtn,#optBtn,#helpBtn,#menubtn,#start .st-b){background:linear-gradient(180deg,#4c4028,#392f1d 52%,#2d2517);border:1px solid #75623a;color:#f1dfb4;box-shadow:inset 0 1px 0 rgba(255,238,190,.24),inset 0 -2px 0 rgba(0,0,0,.38),0 1px 0 #120d06,0 3px 5px rgba(0,0,0,.42);transition:transform .08s ease-out,border-color .1s,filter .1s}
+html:root[data-skin="desert"] :is(#yardwin button,#pausebox .pb-go,#tools>button,#langBtn,#optBtn,#helpBtn,#menubtn,#start .st-b):hover:not(:disabled){background:linear-gradient(180deg,#5f5032,#483b24 52%,#372d1b);border-color:#e3cd94;filter:none}
+html:root[data-skin="desert"] :is(#yardwin button,#pausebox .pb-go,#tools>button,#langBtn,#optBtn,#helpBtn,#menubtn,#start .st-b):active:not(:disabled){transform:translateY(1px);background:linear-gradient(180deg,#261f13,#332a1a);box-shadow:inset 0 2px 5px rgba(0,0,0,.65)}
+html:root[data-skin="desert"] :is(#yardwin button,#pausebox .pb-go,#tools>button,#langBtn,#optBtn,#helpBtn,#menubtn,#start .st-b):focus-visible{outline:2px solid #ffe9a8;outline-offset:2px}
+html:root[data-skin="desert"] :is(#yardwin button,#start .st-b):disabled:not(.yw-done){opacity:1;filter:saturate(.45) brightness(.7);background:repeating-linear-gradient(135deg,#231d12 0 5px,#1d180e 5px 10px);box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
+html:root[data-skin="desert"] #start .st-top .st-b[aria-pressed="true"]{border-color:#ffe9a8;box-shadow:inset 0 0 0 1px #ffe9a8,0 0 14px rgba(255,214,120,.45)}
+/* Start menu: the big cards lift on hover and sink when pressed; the name field is sunk */
+html:root[data-skin="desert"] #start :is(.st-c,.st-tut){transition:transform .1s ease-out,box-shadow .1s,border-color .1s}
+html:root[data-skin="desert"] #start .st-c:not(.st-box):not(:disabled):hover,html:root[data-skin="desert"] #start .st-tut:hover{background:repeating-linear-gradient(0deg,rgba(255,238,190,.022) 0 1px,transparent 1px 3px),linear-gradient(180deg,#4d4129,#362d1c 55%,#2a2215);border-color:#e3cd94;transform:translateY(-2px);
+  box-shadow:inset 0 1px 0 rgba(255,238,190,.3),inset 0 0 0 1px #14100a,0 4px 0 #120d06,0 16px 28px rgba(0,0,0,.55)}
+html:root[data-skin="desert"] #start .st-c:not(.st-box):not(:disabled):active,html:root[data-skin="desert"] #start .st-tut:active{transform:translateY(1px);box-shadow:inset 0 2px 6px rgba(0,0,0,.6),inset 0 0 0 1px #14100a}
+html:root[data-skin="desert"] #start #stName{background:#120d06;border-color:#5a4a26;box-shadow:inset 0 3px 6px rgba(0,0,0,.8),0 1px 0 rgba(255,238,190,.16)}
+@media (prefers-reduced-motion:reduce){html:root[data-skin="desert"] :is(.hb-card,button,.st-c,.st-tut){transition:none !important;transform:none !important}}
