@@ -41,7 +41,7 @@ function loft(pts, levels, jitter = 0, seed = 7) { // open band around the outli
 }
 export const ASCEND_MS = 1600; // a unit whose time is up is pulled into the sky as a hologram
 const USC = 2.88; // scale of the unit bodies against the field (1 = real size; the field itself grew 1.5x in the rules, W and H in sim.js)
-const ZMIN = 0.5, ZMAX = 4, FOV = 28, TILT = 0.5; // zoom range (distance factor of the orbit camera), field of view, elevation of the flat (narrow window) view
+const ZMIN = 0.5, ZMAX = 14, FOV = 28, TILT = 0.5; // zoom range (distance factor of the orbit camera), field of view, elevation of the flat (narrow window) view
 // Fixed room: the emitter and the camera never depend on the field. Only the hologram follows W / H and is scaled to fit the footprint.
 const FX = 8.85, FZ = 6.23; // half sizes of the hologram footprint (world units)
 const K = Math.min(FX / HX, FZ / HZ); // hologram scale
@@ -212,7 +212,7 @@ export function createRenderer(cv) {
   scene.fog = new THREE.Fog(0x010204, 70, 150);
   const holoOnly = []; // parts that exist only in the hologram look: hidden in the desert skin
   { const n0 = scene.children.length; addSpace(scene); holoOnly.push(...scene.children.slice(n0)); }
-  const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 1500);
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.3, 1500);
   const HG = new THREE.Group(); // everything that belongs to the hologram turns as one; emitter, room and light stay fixed
   scene.add(HG); HG.position.y = HGY; // the hologram floats above the emitter
   const ZG = new THREE.Group(); // field content (ground, bases, units): fixed in the hologram; the camera orbits around it
@@ -1020,7 +1020,7 @@ export function createRenderer(cv) {
   let vw = 1, vh = 1, shake = 0;
   const camPos = new THREE.Vector3(), _p = new THREE.Vector3();
   const rc = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -HGY), _v = new THREE.Vector3();
-  const tcam = new THREE.PerspectiveCamera(FOV, 1, 1, 1500); // the camera at the WANTED values, for exact zoom-to-cursor and grab-panning independent of the soft follow
+  const tcam = new THREE.PerspectiveCamera(FOV, 1, 0.3, 1500); // the camera at the WANTED values, for exact zoom-to-cursor and grab-panning independent of the soft follow
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   function poseCam(c, yaw, pitch, zoom, tx, tz) {
     const d = def.D / zoom, cp = Math.cos(pitch);
