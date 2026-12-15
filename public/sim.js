@@ -845,6 +845,7 @@ export function stepBattle(b, ev) {
     if (b.rt && u.cp !== undefined && campHold(b, u, d, e, fast, stuck, dt)) continue; // member of a rally camp: holds its place
     if (b.rt && d.support) { if (!stuck) supportStep(b, u, d, fast, dt); continue; } // the ambulance and the radar truck never fight: they drive in the middle of the own army
     if (u.t === "bik" && b.rt && !stuck && (e || u.bk) && bikeCharge(b, u, e, d, dt, ev)) continue; // the machete charge: its own way of closing in
+    if (u.bsp && !e && !u.bk) delete u.bsp; // no enemy in sight: the next charge winds up from the marching speed again
     const slides = u.t === "tec" && drive(u, e, e ? len(e.x - u.x, e.y - u.y) : 0, stuck, d, fast, dt);
     // real-time match: aircraft cannot take the base; at the line in front of it they patrol until an enemy is in range
     if (b.rt && (d.air || d.noEnd)) { // the biker, too, never crosses the last line: it patrols in front of it like the helicopter
@@ -958,7 +959,7 @@ function drive(u, e, dist, stuck, d, fast, dt) {
  *  within dF ahead/behind and dR sideways of the blade line (one hit kills an infantryman). After tSwing the phase 'out' starts: it banks away to the left in an arc and,
  *  after outT s, picks its next target. Turn rate is limited, so the loops come out as real arcs. Returns true: the biker has moved.
  *  Lengths are field units (one model unit of the biker is 3.3). */
-export const BIKE = { pass: 30, hitF: 15, tHit: 0.18, tSwing: 0.4, dF: 26, dR: 14, gas: 1.7, gasDist: 520, turn: 3.4, outT: 1.4, bank: 1.5, r0: 60 };
+export const BIKE = { pass: 30, hitF: 15, tHit: 0.18, tSwing: 0.4, dF: 26, dR: 14, gas: 3, accel: 420, lined: 0.8, turn: 3.4, outT: 1.0, bank: 1.5, r0: 60 };
 /** Turn rate (rad/s) of the biker at speed sp: the turning circle grows with the square of the speed (what the tyres can hold sideways stays the same),
  *  radius r0 at its base speed, 4 x as wide at twice that; never faster than BIKE.turn. */
 const bikeRate = (d, sp) => Math.min(BIKE.turn, (d.s * d.s) / (BIKE.r0 * Math.max(sp, 1)));
@@ -969,14 +970,16 @@ function bikeCharge(b, u, e, d, dt, ev) {
   if (k && k.ph === "out") {
     k.t += dt;
     want = k.a0 - BIKE.bank * Math.min(1, k.t / 0.5); // banks left, away from the blade side
-    sp = d.s * (1 + (BIKE.gas - 1) * Math.max(0, 1 - k.t / 0.8)); // the throttle comes back
+    sp = d.s * (1 + (BIKE.gas - 1) * Math.max(0, 1 - k.t / 0.35)); // the throttle comes back (brakes sooner than before: at 3 x speed the turning circle is wide, the biker must slow down to come back round)
+    u.bsp = sp;
     if (k.t >= BIKE.outT) u.bk = undefined;
   } else {
     if (e) {
       const dx = e.x - u.x, dy = e.y - u.y, dist = len(dx, dy) || 1, nx = -dy / dist, ny = dx / dist; // n: to the right of the line to the target
       const px = e.x - nx * BIKE.pass - u.x, py = e.y - ny * BIKE.pass - u.y; // the aim point lies to the left of the target, so the target ends up on the right
       want = datan2(py, px);
-      sp = dist > d.r + MARCH_GAP ? d.s + MARCH_ADD : dist > BIKE.gasDist ? d.s : d.s * BIKE.gas; // marches, creeps up, then full throttle
+      const lined = dcos(want) * dcos(u.hd) + dsin(want) * dsin(u.hd) > BIKE.lined, top = d.s * (lined ? BIKE.gas : 1.3), was = u.bsp ?? d.s + MARCH_ADD;
+      sp = u.bsp = was < top ? Math.min(top, was + BIKE.accel * dt) : Math.max(top, was - 2 * BIKE.accel * dt); // an enemy in sight and lined up: full throttle; it brakes into a turn
       const hx = dcos(u.hd), hy = dsin(u.hd), f = dx * hx + dy * hy, r = -dx * hy + dy * hx; // target ahead (f) and to the right (r) of the bike
       if (!k) {
         if (dist < 130 && f <= BIKE.hitF + sp * BIKE.tHit && f > -20 && Math.abs(r - BIKE.pass) < 24) u.bk = k = { ph: "swing", t: 0, tg: e.id, hit: 0 };
