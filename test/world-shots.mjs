@@ -4,7 +4,7 @@
 //   node test/world-shots.mjs stats                     draw calls and triangles of the visible scene
 // Env: BASE_URL (default http://localhost:8801), N (units for perf, default 150), SECS (default 8).
 import { chromium } from "playwright-core";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 const BASE = process.env.BASE_URL ?? "http://localhost:8801", mode = process.argv[2] ?? "shots";
 // field: 11400 x 5064, the town lies round x 5700. tilt is the elevation (1.57 = straight down), yaw turns the view.
 export const VIEWS = {
@@ -24,7 +24,7 @@ export const VIEWS = {
   "palm-near": { n: 0, x: 4080, y: 1730, zoom: 14, tilt: 0.3 },
   palms: { n: 20, x: 2600, y: 2400, zoom: 9, tilt: 0.35 },
   edge: { n: 0, x: 3000, y: 150, zoom: 5, yaw: 0.5, tilt: 0.3 },
-  horizon: { n: 0, x: 5700, y: 2532, zoom: 1.4, tilt: 0.14 },
+  horizon: { n: 0, x: 5700, y: 2532, zoom: 3.2, tilt: 0.2 },
   sky: { n: 0, x: 5700, y: 2532, zoom: 3.2, yaw: 0.75, tilt: 0.1 },
   "sky-sun": { n: 0, x: 3000, y: 2532, zoom: 4, yaw: 2.0, tilt: 0.09 },
   dunes: { n: 0, x: 5700, y: 300, zoom: 2.2, yaw: 3.14, tilt: 0.5 },
@@ -52,6 +52,28 @@ if (mode === "shots") {
     await page.screenshot({ path: `${dir}/${name}.png` });
     console.log(name, JSON.stringify(await page.evaluate(() => window.__stats())));
   }
+} else if (mode === "motion") { // does the world move? two pictures 1.5 s apart without units, share of pixels that changed
+  for (const name of (process.argv[3] ?? "palms,street,sky,edge,dunes").split(",")) {
+    await open({ ...VIEWS[name], n: 0 }); await page.waitForTimeout(2600);
+    const A = (await page.screenshot()).toString("base64"); await page.waitForTimeout(1500); const B = (await page.screenshot()).toString("base64");
+    console.log(name, JSON.stringify(await page.evaluate(async ([A, B]) => {
+      const px = async (d) => { const im = await createImageBitmap(await (await fetch("data:image/png;base64," + d)).blob()), c = new OffscreenCanvas(im.width, im.height), g = c.getContext("2d"); g.drawImage(im, 0, 0); return g.getImageData(0, 0, im.width, im.height); };
+      const p = await px(A), q = await px(B); let n = 0, top = 0;
+      for (let i = 0; i < p.data.length; i += 4) { const d = Math.abs(p.data[i] - q.data[i]) + Math.abs(p.data[i + 1] - q.data[i + 1]) + Math.abs(p.data[i + 2] - q.data[i + 2]); if (d > 24) { n++; if (i / 4 < p.width * p.height / 3) top++; } }
+      return { changed: n, percent: +(100 * n / (p.width * p.height)).toFixed(2), inTopThird: top };
+    }, [A, B])));
+  }
+} else if (mode === "strip") { // a film strip: 12 pictures over 2 s of one cut-out, side by side in one file (to look at motion). node test/world-shots.mjs strip <dir> <view> <x> <y>
+  const dir = process.argv[3] ?? "test-results/world", name = process.argv[4] ?? "palm-near", cx = Number(process.argv[5] ?? 440), cy = Number(process.argv[6] ?? 200), W = 400, Hh = 300;
+  mkdirSync(dir, { recursive: true });
+  await open({ ...VIEWS[name], n: 0 }); await page.waitForTimeout(2600);
+  const shots = []; for (let i = 0; i < 12; i++) { shots.push((await page.screenshot({ clip: { x: cx, y: cy, width: W, height: Hh } })).toString("base64")); await page.waitForTimeout(140); }
+  const sheet = await page.evaluate(async ([shots, W, Hh]) => {
+    const c = document.createElement("canvas"); c.width = W * 4; c.height = Hh * 3; const g = c.getContext("2d");
+    for (let i = 0; i < shots.length; i++) g.drawImage(await createImageBitmap(await (await fetch("data:image/png;base64," + shots[i])).blob()), (i % 4) * W, Math.floor(i / 4) * Hh);
+    return c.toDataURL("image/png").split(",")[1];
+  }, [shots, W, Hh]);
+  writeFileSync(`${dir}/strip-${name}.png`, Buffer.from(sheet, "base64")); console.log("strip", name);
 } else if (mode === "perf") {
   const N = process.env.N ?? "150", SECS = Number(process.env.SECS ?? 8);
   for (const [name, v] of [["feld", { n: N }], ["zoom6", { n: N, x: 5700, y: 2400, zoom: 6 }], ["zoom10", { n: N, x: 5500, y: 1519, zoom: 10 }]]) {

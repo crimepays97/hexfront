@@ -152,7 +152,7 @@ const OLDW = typeof location !== 'undefined' && /[?&]oldworld=1/.test(location.s
 const sub = (r) => seeded(Math.floor(r() * 4294967296)); // one number of the town's stream seeds a whole plant: changing a plant never moves its neighbours
 function palm(k, x, y, r) { if (OLDW) return palmOld(k, x, y, r); PL.palm(k, x, y, sub(r)); }
 function palmOld(k, x, y, r) { k = sc(k, x, y, 1.5); const h = 34 + r() * 14; k.cyl(x, y, 1.8, 0, h, '#6a5238'); k.cyl(x, y, 2.4, 0, 3, '#5a4630'); for (let i = 0; i < 6; i++) { const a = i * 1.047 + r() * 0.4; k.box(x + Math.cos(a) * 7, y + Math.sin(a) * 7, 14, 3, h - 1 - (i % 2) * 2, 1.4, '#5f7a3a', -a); } k.box(x, y, 5, 5, h - 1, 3, '#4f6a30'); }
-function bush(k, x, y, r) { if (OLDW) return bushOld(k, x, y, r); PL.bush(k, x, y, sub(r), 1.4); }
+function bush(k, x, y, r) { if (OLDW) return bushOld(k, x, y, r); const s = sub(r); if (s() < 0.3) PL.dryShrub(k, x, y, s, 1.5); else PL.bush(k, x, y, s, 1.4); }
 function bushOld(k, x, y, r) { k = sc(k, x, y, 1.6); for (let i = 0; i < 3; i++) k.box(x + (r() - 0.5) * 7, y + (r() - 0.5) * 7, 6 + r() * 5, 6 + r() * 5, 0, 3 + r() * 4, pick(r, ['#7a7a45', '#8a8550', '#6a6e3c']), r() * 3); }
 function sandbagsOld(k, x, y, ang, n, r) { k = sc(k, x, y, 1.8); const c = Math.cos(ang), s = Math.sin(ang); for (let row = 0; row < 2; row++) for (let i = 0; i < n - row; i++) { const u = (i - (n - 1) / 2 + row * 0.5) * 8.4; k.box(x + c * u, y + s * u, 8, 5, row * 4, 4, pick(r, ['#b7a67a', '#a8976c', '#c2b184']), -ang + (r() - 0.5) * 0.12); } }
 

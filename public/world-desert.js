@@ -111,15 +111,20 @@ export function buildSky() {
 
 // one dune: a long low back whose top is pushed downwind (+x of the dune), so the wind side climbs gently and the lee side drops steeply.
 // Built as rings round the middle, so the foot is one clean line on the plain.
-function dune(k, x, y, z, L, Wd, H, ang, r) {
-  const NT = 22, NR = 6, ca = Math.cos(ang), sa = Math.sin(ang), P = [];
-  const LIGHT = '#dcc596', DARK = '#bea474', FOOT = '#cbb085';
-  const pt = (q, t, wob) => { const env = Math.max(0, 1 - q * q), h = Math.pow(env, 1.7) * wob, qx = Math.cos(t) * q + 0.3 * env * env, qy = Math.sin(t) * q * (1 - 0.25 * Math.cos(t) * q); return [x + (qx * ca * L - qy * sa * Wd) / 2, y + (qx * sa * L + qy * ca * Wd) / 2, z + h * H, 0, h]; };
-  for (let i = 0; i < NT; i++) { const t = (i / NT) * 6.2832, row = [], wob = 0.92 + r() * 0.16; for (let j = 1; j <= NR; j++) row.push(pt(j / NR, t, j === NR ? 1 : wob)); P.push(row); }
-  const top = pt(0, 0, 1), ref = [x, y, z - H * 4];
-  const face = (a, b, c, n) => { const t = (a[4] + b[4] + c[4]) / 3, mx = (a[0] + b[0] + c[0]) / 3 - top[0], my = (a[1] + b[1] + c[1]) / 3 - top[1], lee = mx * ca + my * sa > 0; k.tri(a, b, c, mixc(FOOT, lee ? DARK : shade(LIGHT, n % 2 ? 1 : 0.965), Math.min(1, t * 2.6)), ref); };
-  for (let i = 0; i < NT; i++) { const A = P[i], B = P[(i + 1) % NT]; face(top, A[0], B[0], i); for (let j = 0; j < NR - 1; j++) { face(A[j], A[j + 1], B[j + 1], i + j); face(A[j], B[j + 1], B[j], i + j + 1); } }
+function dune(k, x, y, z, L, Wd, H, ang, r) { // a crescent dune (barchan): a long gentle back up the wind, a sharp crest, a short steep slip face in its lee, two horns pointing down the wind
+  const NU = 16, NV = 12, ca = Math.cos(ang), sa = Math.sin(ang), G = [];
+  const LIGHT = '#d9c090', DARK = '#b3966a', FOOT = '#cbb085', bow = 0.42 + r() * 0.2, skew = (r() - 0.5) * 0.3, wv = r() * 6.28;
+  const sm = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+  for (let i = 0; i <= NU; i++) { const row = []; for (let j = 0; j <= NV; j++) {
+    const v = (j / NV) * 2 - 1, env = Math.pow(Math.max(0, 1 - v * v), 0.9), crest = 0.12 + bow * v * v + skew * v, len = 0.3 + 0.7 * env, t = i / NU, u = crest + len * (t < 0.75 ? -1.05 * (1 - t / 0.75) : 0.2 * (t - 0.75) / 0.25); // the rows follow the outline: three quarters up the back, one quarter down the slip face; // the crest bends down the wind towards the horns
+    const q = (u - crest) / len, back = sm((q + 1.05) / 1.05), lee = 1 - sm(q / 0.2), h = (i === 0 || i === NU ? 0 : 1) * env * (q < 0 ? back * back : lee) * (0.92 + 0.08 * Math.sin(wv + v * 5 + u * 3));
+    const lu = u * L / 2, lv = v * Wd / 2; row.push([x + lu * ca - lv * sa, y + lu * sa + lv * ca, z + h * H, t >= 0.75 ? 1 : 0, h]);
+  } G.push(row); }
+  const ref = [x, y, z - H * 4], col = (p, lee, n) => mixc(FOOT, lee ? DARK : shade(LIGHT, n % 2 ? 1 : 0.97), Math.min(1, p[4] * 3.2));
+  const face = (p0, p1, p2, n, lee) => { if (p0[4] + p1[4] + p2[4] <= 0) return; k.tri(p0, p1, p2, col(p0, lee, n), ref, [col(p0, lee, n), col(p1, lee, n), col(p2, lee, n)]); };
+  for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { const lee = i >= NU * 0.75; face(G[i][j], G[i + 1][j], G[i + 1][j + 1], lee ? 0 : i + j, lee); face(G[i][j], G[i + 1][j + 1], G[i][j + 1], lee ? 0 : i + j + 1, lee); }
 }
+
 
 /** The land outside the fence. k: the numbers of render3d.js (HX, HZ half sizes of the island in world units, Q). py: height of the plain. */
 export function buildOutskirts(k, py) {
@@ -130,7 +135,7 @@ export function buildOutskirts(k, py) {
   const ring = (d0, d1) => { for (let i = 0; i < 60; i++) { const x = R(-1, 1) * (HX + d1), y = R(-1, 1) * (HZ + d1), d = out(x, y); if (d >= d0 && d <= d1) return [x, y]; } return [HX + d1, 0]; };
   for (let i = 0; i < 34; i++) { // dunes: small ones near the fence, big ones further out
     const far = i > 13, [x, y] = ring(far ? 26 * U : 9 * U, far ? 120 * U : 30 * U), L = far ? R(1400, 3400) : R(600, 1300);
-    dune(kitF, x, y, 0.4, L, L * R(0.9, 1.5), L * R(0.07, 0.1), 0.35 + R(-0.25, 0.25), r);
+    dune(kitF, x, y, 0.4, L * 1.25, L * R(1.3, 1.9), L * R(0.075, 0.11), 0.35 + R(-0.2, 0.2), r);
   }
   for (let i = 0; i < 70; i++) { const [x, y] = ring(2.5 * U, 60 * U); PL.rocks(K2(x, y), x, y, 4 + Math.floor(r() * 9), r() < 0.3, rng((r() * 4294967296) >>> 0)); } // stone fields
   for (let i = 0; i < 640; i++) { // dry plants, thinning out with the distance

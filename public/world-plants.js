@@ -106,8 +106,8 @@ export function grassPatch(k, x, y, R, n, r) { for (let i = 0; i < n; i++) { con
 /** A low desert bush: a few lumps of leaves on bare twigs. */
 export function bush(k, x, y, r, s = 1) {
   k.phase = r() * 6.283;
-  const n = 2 + Math.floor(r() * 3), c = pick(r, OLIVE), w = 0.5 * s * k.S;
-  for (let i = 0; i < n; i++) { const a = r() * 6.283, d = i ? (3 + r() * 5) * s : 0, rr = (4.5 + r() * 4) * s; k.blob(x + Math.cos(a) * d, y + Math.sin(a) * d, rr * 0.3, rr * 1.15, rr * (0.9 + r() * 0.3), rr * 0.6, shade(c, 0.9 + r() * 0.25), r, 0.5, false, 0.26, w); }
+  const n = 5 + Math.floor(r() * 4), c = pick(r, OLIVE), w = 0.5 * s * k.S; // a thorn bush: many small tufts on bare twigs, lighter on top, gaps between them
+  for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + r() * 0.9, d = i ? (3.5 + r() * 5.5) * s : 0, rr = (2.6 + r() * 2.4) * s, z = (i ? 2.5 + r() * 5 : 6.5) * s, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; k.tri([x - 0.6, y, 0], [x + 0.6, y, 0], [px, py, z, w * 2], '#6a5a3c'); k.blob(px, py, z - rr * 0.35, rr * 1.2, rr * (0.9 + r() * 0.3), rr * 0.75, shade(c, 0.82 + (z / (7 * s)) * 0.32 + r() * 0.1), r, 0.5, false, 0.3, w); }
   for (let i = 0; i < 4; i++) { const a = r() * 6.283, l = (7 + r() * 6) * s; k.tri([x - 0.5, y, 0], [x + 0.5, y, 0], [x + Math.cos(a) * l, y + Math.sin(a) * l, (5 + r() * 6) * s, w * 2], '#6a5a3c'); }
 }
 /** A bare thorn bush (what the wind rolls about when it is dead): thin twigs in a half ball. */
