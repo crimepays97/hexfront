@@ -1,3 +1,29 @@
+NACHTLAUF FERTIG 15.12.2026 07:03
+
+## Für Ben am Morgen
+
+Was sich geändert hat:
+
+1. Alle Leisten, Fenster und Menüs sind geschichtete Platten mit Tasten, die Hover, gedrückt, gesperrt und Fokus zeigen.
+2. Kopfzeilen der Leisten als abgesetztes Band, Uhr in einem versenkten Fenster, Startkarten mit Nietenrahmen.
+3. Gesperrte Karten bleiben schraffiert, Name und Preis sind wieder lesbar.
+4. Zuschauer-Leiste sitzt unter der Punkteanzeige; bei schmalem Fenster rückt die Punkteanzeige neben die Werkzeuge statt darunter.
+5. Sprach-, Einstellungs- und Hilfe-Menü im selben Material.
+
+Die drei besten Bilder:
+
+1. `docs/packages/img/ui-wueste/nachher-zustaende-1600-1.jpg` (Startmenü und ganzes Fenster) gegen `vorher-01-start.jpg`
+2. `docs/packages/img/ui-wueste/nachher-zustaende-1600-2.jpg` (alle Leisten mit Hover, gedrückt, Fokus)
+3. `docs/packages/img/ui-wueste/nachher-schmal-1366.jpg` (schmales Fenster)
+
+Messwerte: `npx vitest run` 252/252; Bilder im Repo siehe `du -sh docs/packages/img/ui-wueste`.
+
+Offene Entscheidungen mit Empfehlung:
+
+1. Benes sechs neue Commits auf `main` (Gunship, Atombombe, Einsatzpunkte +1/+3/+5, Kopfgeld) sind NICHT eingemischt: `git merge origin/main` bricht ab, weil `public/game.js` und `public/render3d.js` ungesicherte Änderungen anderer Sitzungen tragen. Empfehlung: die Hauptsitzung mischt ein, sobald diese Sitzungen committet haben; danach `node test/ui-states.mjs` laufen lassen und die zwei neuen Taktik-Karten ansehen. Der Streifen für die Einsatzpunkte (`.hb-tier-h`) ist schon vorbereitet, aber nur im Code geprüft.
+2. Bei 1024 Breite wird der Gegnername gekürzt. Empfehlung: die zwei Test-Knöpfe ±1 Mio $ vor einer Veröffentlichung entfernen (steht so in `CLAUDE.md`), dann reicht der Platz.
+3. Push: nur auf dein Wort.
+
 # Paket: Oberfläche im Wüstenstil ausreifen (15.12.2026, lokal, nicht gepusht)
 
 ## PIG
@@ -75,3 +101,9 @@ Nicht angefasst: Aufbau der Leisten (`hotbar.js` usw.), Spiellogik, Modelle, Pre
 
 - Bewegung als Bildfolge (Punkt 4 „für alle“): die Oberfläche hat nur Übergänge von 0,1 s auf den Tasten; geprüft sind Anfangs- und Endzustand, keine Bildfolge.
 - Der Tooltip der Karten überdeckt beim Hover die Kopfzeile der Leiste (Lage aus `card-tip.js`, bestand vorher): nicht geändert.
+
+## Zweite kritische Runde (16.12.2026, Abschnitt „Fifth pass“ in `skin-desert.css`)
+
+1. Gesperrte Karten waren schwer lesbar (Preis fast weg): Helligkeit 0,72 auf 0,86, Name und Preis in Sand `#b9a67c`. Beleg `nachher-zustaende-1600-4.jpg`, Kachel „Leisten · gesperrt“.
+2. Tier-Kopf (Marke und, nach dem Merge, Einsatzpunkte) als ein versenkter Streifen. Nur im Code geprüft, weil der Merge blockiert ist.
+3. Hilfe-Fenster war eine Wand aus Großbuchstaben: Zeilenabstand 1,6, ruhigerer Ton. Beleg Blatt 4, Kachel „Hilfe-Fenster“.
