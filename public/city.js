@@ -183,7 +183,7 @@ function hurt(b, c, dm, ev) {
 const CELL = 10;
 /** How far the centre of a body keeps from a wall in the path field: [men, vehicles]. Larger than the body (HB in sim.js: man 16, tank 44),
  *  so a unit that follows the path is never pushed off it. A vehicle needs 2 x 48: it passes the avenues, not the narrow lanes. */
-export const PADS = [18, 48, 62]; // third: the Mastodon
+export const PADS = [18, 48, 50]; // third: the Mastodon
 const navs = new WeakMap();
 
 function field(b, team, cls) {

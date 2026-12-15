@@ -35,7 +35,7 @@ describe("console view: play", () => {
     expect(nameOf(rt({ names: ["", ""], lang: "en" }), 1)).toBe("Enemy");
   });
   it("units own first", () => {
-    expect(unitsModel(rt())).toEqual({ label: "Einheiten", me: 12, foe: 9 });
+    expect(unitsModel(rt())).toEqual({ label: "Kampfkraft", me: 12, foe: 9 });
     expect(unitsModel(rt({ me: 1, seat: 1 }))).toMatchObject({ me: 9, foe: 12 });
   });
 });
