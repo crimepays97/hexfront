@@ -434,21 +434,22 @@ describe("start", () => {
 });
 
 describe("lifetime", () => {
-  it("a spawned unit leaves after six ticks without a corpse; emplacements stay; at most six waves are alive", () => {
+  it("a spawned unit leaves after RT.lifeCycles ticks (8 = 160 s) without a corpse; emplacements stay; at most that many waves are alive", () => {
     const b = createMatch(7);
     b.money[0] = 10_000_000;
     b.queue[0] = { kol: 1 };
     b.oil = [0, 0]; // without oil the tanks stand, so none of them reaches the enemy end
     b.units = b.units.filter((u: any) => u.team === 0); // nobody to fight
     const rifles = () => b.units.filter((u: any) => u.t === "kol" && !u.dead);
-    rtAdvance(b, b.tick + RT.ticks * 6 + 10);
+    rtAdvance(b, b.tick + RT.ticks * RT.lifeCycles + 10);
     const first = rifles()[0];
-    expect(rifles().length).toBe(6);
+    expect(RT.lifeCycles).toBe(8);
+    expect(rifles().length).toBe(RT.lifeCycles);
     const ev: any[] = [];
-    while (b.tick < RT.ticks * 7) rtStep(b, ev);
+    while (b.tick < RT.ticks * (RT.lifeCycles + 1)) rtStep(b, ev);
     expect(ev.filter((e) => e.k === "expire").map((e) => e.u)).toEqual([first]);
     expect(b.units.includes(first)).toBe(false);
-    expect(rifles().length).toBe(6);
+    expect(rifles().length).toBe(RT.lifeCycles);
     expect(b.units.filter((u: any) => u.t === "mgx").length).toBe(2);
   });
   it("marches faster while no enemy is near", () => {

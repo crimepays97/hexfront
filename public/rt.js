@@ -21,7 +21,7 @@ export const RT = {
   maxForts: 5,
   maxPerFort: 2, // of each kind of emplacement
   corpseTicks: 30 * 60, // the dead, wrecks and their fires are cleared away after 30 s (saves work in long matches)
-  lifeCycles: 6, // every spawned unit leaves after this many ticks (emplacements stay)
+  lifeCycles: 8, // every spawned unit leaves after this many ticks (emplacements stay)
   spawnHalf: 260, // half the width of a wave: the arrow keeps this distance to the sides, so nobody is pushed off the field
   rowSize: 7, // soldiers and machines leave the barracks in rows of this many
   timeLimit: 30 * 60 * 60, // ticks (30 minutes): a stand-off is decided on points (see rtStep)

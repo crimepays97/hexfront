@@ -43,7 +43,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Ablaufdatum (seit 14.12.2026)
 
-- Jede an der Kaserne erschienene Einheit verschwindet nach 6 Ticks = 120 s (`RT.lifeCycles`), als Hologramm in den Himmel. Befestigungen bleiben. Damit leben höchstens 6 Wellen je Dauerbestellung.
+- Jede an der Kaserne erschienene Einheit verschwindet nach 8 Ticks = 160 s (seit 15.12.2026, vorher 6 Ticks = 120 s; `RT.lifeCycles`), als Hologramm in den Himmel. Befestigungen bleiben. Damit leben höchstens 6 Wellen je Dauerbestellung.
 - Ohne Gegner in der Nähe laufen Einheiten mit Grundtempo + 115 (`MARCH_ADD`; in der Stadt ohne Bonus; bei Zielwechsel drehen sie in einem Bogen ein statt abzuknicken, `turn` in `sim.js`; die Beine laufen dabei nur 20 % schneller als im Normaltempo, `gait` in `render3d.js`), bis ein Gegner näher als eigene Reichweite + 300 (`MARCH_GAP`) ist.
 - Klick auf eine Einheit zeigt Reichweite, Schaden, Abschüsse (`b.stat`) und die Restlebenszeit (`unit-stats.js`).
 
