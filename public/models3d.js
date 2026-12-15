@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { UNITS, H, Q, ART_EL } from './sim.js';
 import { RT, YARD } from './rt.js';
+import { terrainH } from './terrain.js';
 import { buildTank, buildAmx } from './model-tank.js';
 import { buildFortNest } from './model-mgx.js';
 import { buildMastodon } from './model-mastodon.js';
@@ -29,7 +30,7 @@ for (const [g, both] of [[PRISM, false], [PYR, true]]) {
 }
 
 // field (x, y, height) -> three.js position; the field centre is the scene origin
-export const f2w = (x, y, z = 0) => new THREE.Vector3((x - W / 2) * WS, z * WS, (y - H / 2) * WS);
+export const f2w = (x, y, z = 0) => new THREE.Vector3((x - W / 2) * WS, (z + terrainH(x, y)) * WS, (y - H / 2) * WS); // the ground is not flat (terrain.js): z is the height above it
 
 // Hologram look for the solid world: a cool tint, a glowing rim, faint static scanlines, NO flicker (a pulse at 3-10 Hz strains the eyes).
 // Shapes, colours and shading stay; only the shading of the surface changes.

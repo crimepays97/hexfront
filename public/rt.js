@@ -15,7 +15,7 @@ export const RT = {
   ticks: Math.round(20 / DT),
   income: 1_500, // money per second, +bonus while holding the middle
   bonus: 0.1,
-  start: 100_000,
+  start: 250_000,
   city: true, // a town in the middle: houses block the way and the line of fire, shells and tanks bring them down
   nestRows: [0.25, 0.75], // the two start nests of a side stand at these fractions of the field width
   nestX: 2880, // each side starts with a fortified MG nest (mgx, cannot be bought) this far from its own end (rear edge of the front third of its half), in the middle

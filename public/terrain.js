@@ -1,0 +1,27 @@
+// terrain.js - the gentle relief of the open ground (picture only: the simulation stays flat).
+// terrainH(x, y) is the height of the ground in field units at a field point. It is zero in the town, in front of the bases and along the edge, and
+// rises up to TERRAIN_AMP in between: long, soft swells, no hills. Everything that stands on the ground (units, props, shots)
+// is lifted by it in f2w (models3d.js); the ground mesh, the scenery mesh and the mouse pick use it directly.
+import { RT } from './rt.js';
+import { CITY_REACH } from './city.js';
+
+export const TERRAIN_AMP = 100;
+const TOWN = (RT.w / 2 - RT.nestX) * CITY_REACH + 260; // half width of the flat ground around the middle of the town
+const hash = (i, j, s) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(s, 1597334677); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+function noise(x, y, s) { // smooth value noise, -1 .. 1
+  const i = Math.floor(x), j = Math.floor(y), u = fade(x - i), v = fade(y - j);
+  const a = hash(i, j, s), b = hash(i + 1, j, s), c = hash(i, j + 1, s), d = hash(i + 1, j + 1, s);
+  return 2 * ((a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v) - 1;
+}
+const ramp = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+
+export function terrainH(x, y) {
+  const town = ramp((Math.abs(x - RT.w / 2) - TOWN) / 1100); // flat across the town, rising to full over 1100
+  const base = ramp((Math.min(x, RT.w - x) - 900) / 1300); // flat in front of the bases
+  const side = ramp(Math.min(y, RT.h - y) / 260); // and along the long edges, where the berm and the fence stand
+  const m = town * base * side;
+  if (m <= 0) return 0;
+  const n = 0.62 * noise(x / 2300 + 3.1, y / 2300 + 7.7, 1) + 0.28 * noise(x / 1050 + 11.3, y / 1050 + 2.9, 2) + 0.1 * noise(x / 430 + 5.5, y / 430 + 9.1, 3);
+  return TERRAIN_AMP * m * (0.5 + 0.5 * n); // never below the plane of the field (the hologram clips the ground there): rises only
+}

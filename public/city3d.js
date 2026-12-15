@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { f2w, mat } from './models3d.js';
+import { terrainH } from './terrain.js';
+import { WS } from './models3d.js';
 import { Q, H } from './sim.js';
 import { RT } from './rt.js';
 import { cityHit } from './city.js';
@@ -112,15 +114,35 @@ const FRUIT = ['#c4522f', '#d9a53a', '#7a8f3a', '#b8452f', '#e0c068'];
 
 /** The same kit, but everything drawn by it is grown by s around (ox,oy): the props are made small and scaled to the size of the drawn men. */
 const sc = (k, ox, oy, s) => ({ box: (lx, ly, L, Wd, z, h, c, da) => k.box(ox + (lx - ox) * s, oy + (ly - oy) * s, L * s, Wd * s, z * s, h * s, c, da), cyl: (lx, ly, r, z, h, c) => k.cyl(ox + (lx - ox) * s, oy + (ly - oy) * s, r * s, z * s, h * s, c) });
-function barrel(k, x, y, r) {
+/** Decoration (palms, bushes, crates, wells, camps ...) is DECO times its modelled size. Only the outermost call scales, around its own spot; what it calls inside
+ *  (a grove's palms, the crates of a camp) is carried along by it, positions and sizes alike. */
+const DECO = 1.5;
+let decoDepth = 0;
+const bigger = (fn) => (k, x, y, ...a) => { if (decoDepth) return fn(k, x, y, ...a); decoDepth++; try { return fn(sc(k, x, y, DECO), x, y, ...a); } finally { decoDepth--; } };
+const palm = bigger(palm0);
+const datePalm = bigger(datePalm0);
+const grove = bigger(grove0);
+const bush = bigger(bush0);
+const sandbags = bigger(sandbags0);
+const crate = bigger(crate0);
+const barrel = bigger(barrel0);
+const jar = bigger(jar0);
+const well = bigger(well0);
+const cart = bigger(cart0);
+const lantern = bigger(lantern0);
+const grass = bigger(grass0);
+const stones = bigger(stones0);
+const mudWall = bigger(mudWall0);
+const camp = bigger(camp0);
+function barrel0(k, x, y, r) {
   const k0 = k; k = sc(k, x, y, 1.9);
   k.cyl(x, y, 4.6, 0, 9.5, pick(r, WOODC)); k.cyl(x, y, 4.9, 1.6, 1.1, '#3d3a36'); k.cyl(x, y, 4.9, 6.6, 1.1, '#3d3a36'); k.cyl(x, y, 3.9, 9.5, 0.5, '#2a2018');
   if (r() < 0.35) { const a = r() * 6; barrel(k0, x + Math.cos(a) * 13, y + Math.sin(a) * 13, () => 0.9); }
 }
-function crate(k, x, y, r, z = 0, top = true) { const k0 = k; if (top) k = sc(k, x, y, 1.7); const s = 8 + r() * 5, c = pick(r, WOODC); k.box(x, y, s, s, z, s * 0.85, c, r() * 3); k.box(x, y, s + 0.8, s + 0.8, z + s * 0.85, 1, '#9a7a52', 0); if (z === 0 && r() < 0.35) crate(k, x + (r() - 0.5) * 3, y + (r() - 0.5) * 3, () => 0.2, s * 0.85, false); void k0; }
-function jar(k, x, y, r) { k = sc(k, x, y, 1.9); const c = pick(r, ['#a5643c', '#b8744a', '#8e5535']); k.cyl(x, y, 3, 0, 6.5, c); k.cyl(x, y, 1.8, 6.5, 2.2, c); k.cyl(x, y, 2.3, 8.2, 0.8, '#6e4025'); }
+function crate0(k, x, y, r, z = 0, top = true) { const k0 = k; if (top) k = sc(k, x, y, 1.7); const s = 8 + r() * 5, c = pick(r, WOODC); k.box(x, y, s, s, z, s * 0.85, c, r() * 3); k.box(x, y, s + 0.8, s + 0.8, z + s * 0.85, 1, '#9a7a52', 0); if (z === 0 && r() < 0.35) crate(k, x + (r() - 0.5) * 3, y + (r() - 0.5) * 3, () => 0.2, s * 0.85, false); void k0; }
+function jar0(k, x, y, r) { k = sc(k, x, y, 1.9); const c = pick(r, ['#a5643c', '#b8744a', '#8e5535']); k.cyl(x, y, 3, 0, 6.5, c); k.cyl(x, y, 1.8, 6.5, 2.2, c); k.cyl(x, y, 2.3, 8.2, 0.8, '#6e4025'); }
 function sacks(k, x, y, r) { k = sc(k, x, y, 1.8); for (let i = 0; i < 3; i++) k.box(x + (i - 1) * 6 + (r() - 0.5) * 2, y + (r() - 0.5) * 3, 6.5, 5, 0, 4.5 + r() * 2, pick(r, ['#c8b98c', '#b9a878', '#d6c89c']), r() * 2); }
-function lantern(k, x, y, ux, uy) { // a post with an arm and a warm lamp, the arm points over the way (ux,uy)
+function lantern0(k, x, y, ux, uy) { // a post with an arm and a warm lamp, the arm points over the way (ux,uy)
   k = sc(k, x, y, 1.35);
   k.cyl(x, y, 1.1, 0, 46, '#2f2a26'); k.cyl(x, y, 2.2, 0, 3, '#3d3a36');
   const ax = x + ux * 5, ay = y + uy * 5; k.box((x + ax) / 2, (y + ay) / 2, ux ? 5.5 : 1.4, uy ? 5.5 : 1.4, 43, 1.4, '#2f2a26');
@@ -137,16 +159,16 @@ function stall(k, x, y, nx, ny, r) { // a market stall against a wall: back to t
   for (let i = 0; i < 5; i++) bx(3 + r() * (D - 7), (r() - 0.5) * (W - 10), 4.4, 4.4, 10.4, 3 + r() * 1.5, pick(r, FRUIT)); // goods on the counter
   bx(D / 2 + 1, W / 2 - 6, 6, 6, 0, 6.5, pick(r, WOODC)); bx(5, -W / 2 + 5, 7, 7, 0, 5, '#c8b98c'); bx(5, -W / 2 + 5, 6, 5.5, 5, 4, '#b9a878'); bx(7, -W / 2 + 12, 6, 5, 0, 4.5, '#d6c89c');
 }
-function well(k, x, y, r) { k = sc(k, x, y, 1.6); k.cyl(x, y, 7.5, 0, 9, '#b7a483'); k.cyl(x, y, 5.6, 9, 0.8, '#1f1a14'); for (const s of [-1, 1]) k.box(x + s * 7.5, y, 1.8, 1.8, 0, 28, '#5a3f28'); k.box(x, y, 17, 2, 28, 2, '#5a3f28'); k.box(x + (r() - 0.5) * 3, y, 3.5, 3.5, 17, 4.5, '#6b4a2e'); }
-function cart(k, x, y, a, r) { k = sc(k, x, y, 1.6); const c = Math.cos(a), s = Math.sin(a), p = (u, v) => [x + c * u - s * v, y + s * u + c * v]; // a two-wheeled hand cart, long axis along (c,s)
+function well0(k, x, y, r) { k = sc(k, x, y, 1.6); k.cyl(x, y, 7.5, 0, 9, '#b7a483'); k.cyl(x, y, 5.6, 9, 0.8, '#1f1a14'); for (const s of [-1, 1]) k.box(x + s * 7.5, y, 1.8, 1.8, 0, 28, '#5a3f28'); k.box(x, y, 17, 2, 28, 2, '#5a3f28'); k.box(x + (r() - 0.5) * 3, y, 3.5, 3.5, 17, 4.5, '#6b4a2e'); }
+function cart0(k, x, y, a, r) { k = sc(k, x, y, 1.6); const c = Math.cos(a), s = Math.sin(a), p = (u, v) => [x + c * u - s * v, y + s * u + c * v]; // a two-wheeled hand cart, long axis along (c,s)
   const bed = p(0, 0); k.box(bed[0], bed[1], 26, 13, 7, 3, pick(r, WOODC), -a); for (const sv of [-1, 1]) { const w = p(0, sv * 8); k.cyl(w[0], w[1], 0.01, 0, 0.01, '#000'); k.box(w[0], w[1], 8, 1.6, 0.5, 8, '#4a3626', -a); const sd = p(0, sv * 6.4); k.box(sd[0], sd[1], 26, 1.4, 8.4, 5, '#6b4a2e', -a); }
   const sh = p(-21, 0); k.box(sh[0], sh[1], 16, 1.6, 8, 1.4, '#4a3626', -a); for (let i = 0; i < 3; i++) { const g = p((r() - 0.5) * 18, (r() - 0.5) * 6); k.box(g[0], g[1], 6, 5, 10, 5, pick(r, ['#c8b98c', '#d9a53a', '#c4522f']), r() * 3); } }
-function palm(k, x, y, r) { k = sc(k, x, y, 1.5); const h = 34 + r() * 14; k.cyl(x, y, 1.8, 0, h, '#6a5238'); k.cyl(x, y, 2.4, 0, 3, '#5a4630'); for (let i = 0; i < 6; i++) { const a = i * 1.047 + r() * 0.4; k.box(x + Math.cos(a) * 7, y + Math.sin(a) * 7, 14, 3, h - 1 - (i % 2) * 2, 1.4, '#5f7a3a', -a); } k.box(x, y, 5, 5, h - 1, 3, '#4f6a30'); }
-function bush(k, x, y, r) { k = sc(k, x, y, 1.6); for (let i = 0; i < 3; i++) k.box(x + (r() - 0.5) * 7, y + (r() - 0.5) * 7, 6 + r() * 5, 6 + r() * 5, 0, 3 + r() * 4, pick(r, ['#7a7a45', '#8a8550', '#6a6e3c']), r() * 3); }
-function sandbags(k, x, y, ang, n, r) { k = sc(k, x, y, 1.8); const c = Math.cos(ang), s = Math.sin(ang); for (let row = 0; row < 2; row++) for (let i = 0; i < n - row; i++) { const u = (i - (n - 1) / 2 + row * 0.5) * 8.4; k.box(x + c * u, y + s * u, 8, 5, row * 4, 4, pick(r, ['#b7a67a', '#a8976c', '#c2b184']), -ang + (r() - 0.5) * 0.12); } }
+function palm0(k, x, y, r) { k = sc(k, x, y, 1.5); const h = 34 + r() * 14; k.cyl(x, y, 1.8, 0, h, '#6a5238'); k.cyl(x, y, 2.4, 0, 3, '#5a4630'); for (let i = 0; i < 6; i++) { const a = i * 1.047 + r() * 0.4; k.box(x + Math.cos(a) * 7, y + Math.sin(a) * 7, 14, 3, h - 1 - (i % 2) * 2, 1.4, '#5f7a3a', -a); } k.box(x, y, 5, 5, h - 1, 3, '#4f6a30'); }
+function bush0(k, x, y, r) { k = sc(k, x, y, 1.6); for (let i = 0; i < 3; i++) k.box(x + (r() - 0.5) * 7, y + (r() - 0.5) * 7, 6 + r() * 5, 6 + r() * 5, 0, 3 + r() * 4, pick(r, ['#7a7a45', '#8a8550', '#6a6e3c']), r() * 3); }
+function sandbags0(k, x, y, ang, n, r) { k = sc(k, x, y, 1.8); const c = Math.cos(ang), s = Math.sin(ang); for (let row = 0; row < 2; row++) for (let i = 0; i < n - row; i++) { const u = (i - (n - 1) / 2 + row * 0.5) * 8.4; k.box(x + c * u, y + s * u, 8, 5, row * 4, 4, pick(r, ['#b7a67a', '#a8976c', '#c2b184']), -ang + (r() - 0.5) * 0.12); } }
 
 // ---------- the bigger things of the transition between town and desert (no collision, like all the props)
-function datePalm(k, x, y, h, r) { // a leaning trunk in rings, drooping fronds in two pieces, bunches of dates
+function datePalm0(k, x, y, h, r) { // a leaning trunk in rings, drooping fronds in two pieces, bunches of dates
   const lx = (r() - 0.5) * 16, ly = (r() - 0.5) * 16, n = 7;
   for (let i = 0; i < n; i++) { const q = i / n, w = 7 - q * 2.6; k.cyl(x + lx * q * q, y + ly * q * q, w / 2 + (i % 2) * 0.5, q * h, h / n + 0.5, i % 2 ? '#7a5e3e' : '#6a5034'); }
   const tx = x + lx, ty = y + ly;
@@ -155,17 +177,17 @@ function datePalm(k, x, y, h, r) { // a leaning trunk in rings, drooping fronds 
   k.cyl(tx, ty, 4.5, h - 2, 7, '#4f6a2c');
   for (let i = 0; i < 3; i++) { const a = i * 2.1 + r(); k.box(tx + Math.cos(a) * 5, ty + Math.sin(a) * 5, 3.5, 3.5, h - 8, 6, '#b5702c'); }
 }
-function grass(k, x, y, R, n, r) { for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * R; k.box(x + Math.cos(a) * d, y + Math.sin(a) * d, 1.6 + r() * 2.4, 1.2, 0, 3 + r() * 7, pick(r, ['#8a8a4a', '#a39a5c', '#b8a866', '#76783e']), r() * 3); } }
-function stones(k, x, y, n, big, r) { for (let i = 0; i < n; i++) { const a = r() * 6.283, d = i ? big * (0.7 + r()) : 0, s = i ? big * (0.3 + r() * 0.45) : big, col = pick(r, ['#a8845c', '#97764f', '#b8966a', '#8a6c4a']), X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d, t = r() * 3;
+function grass0(k, x, y, R, n, r) { for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * R; k.box(x + Math.cos(a) * d, y + Math.sin(a) * d, 1.6 + r() * 2.4, 1.2, 0, 3 + r() * 7, pick(r, ['#8a8a4a', '#a39a5c', '#b8a866', '#76783e']), r() * 3); } }
+function stones0(k, x, y, n, big, r) { for (let i = 0; i < n; i++) { const a = r() * 6.283, d = i ? big * (0.7 + r()) : 0, s = i ? big * (0.3 + r() * 0.45) : big, col = pick(r, ['#a8845c', '#97764f', '#b8966a', '#8a6c4a']), X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d, t = r() * 3;
   k.box(X, Y, s * 1.3, s, 0, s * 0.5, col, t); k.box(X + (r() - 0.5) * 3, Y + (r() - 0.5) * 3, s * 0.85, s * 0.7, s * 0.45, s * 0.34, col, t + 0.5); } }
-function grove(k, x, y, r) { const n = 3 + Math.floor(r() * 3); for (let i = 0; i < n; i++) { const a = i * 2.4 + r(), d = i ? 24 + r() * 34 : 0; datePalm(k, x + Math.cos(a) * d, y + Math.sin(a) * d, 58 + r() * 40, r); } grass(k, x, y, 62, 46, r); stones(k, x + 40, y - 30, 3, 8, r); for (let i = 0; i < 4; i++) bush(k, x + (r() - 0.5) * 90, y + (r() - 0.5) * 90, r); }
-function mudWall(k, x, y, ang, r, P) { // what is left of a garden wall: pieces of very different height with gaps and fallen bricks
+function grove0(k, x, y, r) { const n = 3 + Math.floor(r() * 3); for (let i = 0; i < n; i++) { const a = i * 2.4 + r(), d = i ? 24 + r() * 34 : 0; datePalm(k, x + Math.cos(a) * d, y + Math.sin(a) * d, 58 + r() * 40, r); } grass(k, x, y, 62, 46, r); stones(k, x + 40, y - 30, 3, 8, r); for (let i = 0; i < 4; i++) bush(k, x + (r() - 0.5) * 90, y + (r() - 0.5) * 90, r); }
+function mudWall0(k, x, y, ang, r, P) { // what is left of a garden wall: pieces of very different height with gaps and fallen bricks
   const c = Math.cos(ang), s = Math.sin(ang), col = pick(r, P.walls);
   for (let i = -3; i <= 3; i++) { if (r() < 0.18) continue; const u = i * 19, h = Math.max(4, 26 - Math.abs(i) * 5 + (r() - 0.5) * 14); k.box(x + c * u, y + s * u, 19.5, 7, 0, h, col, -ang); if (h > 14) k.box(x + c * u, y + s * u, 20, 8.5, h, 2.2, P.edge, -ang); }
   for (let i = 0; i < 9; i++) { const u = (r() - 0.5) * 140, o = (r() < 0.5 ? -1 : 1) * (7 + r() * 16); k.box(x + c * u - s * o, y + s * u + c * o, 6 + r() * 5, 4, 0, 2.5 + r() * 2, col, r() * 3); }
   grass(k, x, y, 46, 14, r);
 }
-function camp(k, x, y, r, P) { // a nomad tent (a ridge roof of narrowing layers, striped), a fire ring and the household round it
+function camp0(k, x, y, r, P) { // a nomad tent (a ridge roof of narrowing layers, striped), a fire ring and the household round it
   const a = r() * 6.283, c = Math.cos(a), s = Math.sin(a), cl = pick(r, [['#8a3f2c', '#c8b183'], ['#4a5a62', '#cdb98c'], ['#6e5a3a', '#d8c59a']]);
   for (let i = 0; i < 9; i++) k.box(x, y, 58 - i * 0.6, 46 * (1 - i / 9.4), 3 + i * 3.4, 3.5, cl[Math.floor(i / 2) % 2], -a);
   k.box(x, y, 66, 2, 33, 2, '#4a3626', -a); for (const e of [-33, 33]) k.cyl(x + c * e, y + s * e, 1.3, 0, 37, '#4a3626');
@@ -218,7 +240,7 @@ function ground(k, city, P) {
       if (y > 3260 || !free(x, y, 70) || !clear(x, y, 130)) continue;
       mark(x, y); const X = kx(x), Y = ky(y), q = kinds[(i + (side > 0 ? 5 : 0)) % 12];
       if (q === 'grove') grove(k, X, Y, r); else if (q === 'rocks') { stones(k, X, Y, 6, 19, r); grass(k, X, Y, 44, 18, r); } else if (q === 'wall') mudWall(k, X, Y, r() * 3.14, r, P);
-      else if (q === 'camp') camp(k, X, Y, r, P); else { well(k, X, Y, r); crate(k, X + 24, Y + 8, r); jar(k, X - 20, Y - 12, r); datePalm(k, X - 30, Y + 26, 62, r); grass(k, X, Y, 40, 16, r); }
+      else if (q === 'camp') camp(k, X, Y, r, P); else { well(k, X, Y, r); crate(k, X + 36, Y + 12, r); jar(k, X - 30, Y - 18, r); datePalm(k, X - 45, Y + 39, 62, r); grass(k, X, Y, 40, 16, r); }
       break;
     }
     // drifts of dry grass and pebbles that thin out into the open desert
@@ -324,6 +346,11 @@ export function buildCity(city) {
   const P = DESERT, root = new THREE.Group(), items = [], M = mat('vc');
   const mesh = (geo) => { const m = new THREE.Mesh(geo, M); m.castShadow = m.receiveShadow = true; return m; };
   const gk = makeKit(), { cx, cy } = ground(gk, city, P), gm = mesh(gk.done()); gm.position.copy(f2w(cx, cy)); root.add(gm);
+  { // scenery stands on the relief: every vertex rises with the ground below it (the town itself is flat)
+    const p = gm.geometry.attributes.position, W = RT.w, h0 = terrainH(cx, cy);
+    for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + (terrainH((gm.position.x + p.getX(i)) / WS + W / 2, (gm.position.z + p.getZ(i)) / WS + H / 2) - h0) * WS);
+    p.needsUpdate = true; gm.geometry.computeBoundingSphere();
+  }
   for (const c of city) {
     const k = makeKit();
     if (c.stall) { const dh = (c.nx ? c.hw : c.hh) / Q; stall(k, -c.nx * dh, -c.ny * dh, c.nx, c.ny, rng(c.seed)); } else house(k, c, P); // a stall stands on its own spot, back to the wall

@@ -436,7 +436,7 @@ describe("special infantry", () => {
 describe("start", () => {
   it("250k and two fortified MG nests each, spread over the width, out of each other's reach", () => {
     const b = createMatch(1);
-    expect(b.money).toEqual([100_000, 100_000]);
+    expect(b.money).toEqual([250_000, 250_000]);
     expect(b.units.map((u: any) => [u.t, u.team, u.x, u.y])).toEqual([["mgx", 0, 2880, RT.h * 0.25], ["mgx", 0, 2880, RT.h * 0.75], ["mgx", 1, RT.w - 2880, RT.h * 0.75], ["mgx", 1, RT.w - 2880, RT.h * 0.25]]);
     // together the two circles of a side cover the whole width at their x
     expect(RT.h / 4).toBeLessThanOrEqual(UNITS.mgx.r);
