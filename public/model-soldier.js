@@ -297,17 +297,17 @@ function nearAgain(d) { d.far = false; if (d.fmesh) d.host.remove(d.fmesh); d.ho
  *  The step is driven by the real speed: step length and cadence grow with it (walk, run, sprint with both feet off the ground),
  *  and a foot on the ground moves back exactly as fast as the man moves forward. `dist` is no longer needed (kept for the callers).
  *  Everything here is drawing only: his own values come from s1 and s2 (his id), the changes from the time; the simulation never reads them. */
-export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv = 0, lk = 0, gph, vr) {
+export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv = 0, lk = 0, gph, vr, cs = 0) { // cs: 0..1, he kneels (a man in a camp, set by the sim)
   const G = GAITS[gv % 5] || GAITS[0], g = d.gang, S = d.S, M = d.mode, Y = d.sty || STYLE.none;
   if (!t) vr = -1; // posed once and never again (men in emplacements, ghosts, the fallen): the plain pose
-  if (d.lod && d.fkey && t && gph === undefined && vr === undefined && farPose(d, mv, t, s1, s2, aim, gv)) return; // small on the screen: one baked mesh
+  if (d.lod && d.fkey && t && gph === undefined && vr === undefined && !cs && farPose(d, mv, t, s1, s2, aim, gv)) return; // small on the screen: one baked mesh
   if (d.far) nearAgain(d);
   const dt = d.lt ? Math.min(0.1, (t - d.lt) / 1000) : 0; d.lt = t;
   d.aimK = (d.aimK || 0) + ((aim ? 1 : 0) - (d.aimK || 0)) * Math.min(1, dt * 7);
   // looking round: the head turns first and fast, the shoulders and the weapon follow a little, he sinks into a crouch while he clears a corner
   const tr = 1 - Math.exp(-dt * (g ? 22 : 15)), looking = Math.abs(lk) > 0.02 ? 1 : 0;
   d.hl = (d.hl || 0) + (clamp(lk, -1.25, 1.25) - (d.hl || 0)) * tr;
-  d.cr = (d.cr || 0) + (looking - (d.cr || 0)) * Math.min(1, dt * 5);
+  d.cr = (d.cr || 0) + (Math.max(looking, cs) - (d.cr || 0)) * Math.min(1, dt * 5);
   const hl = d.hl, cr = d.cr, ak = d.aimK * d.aimK * (3 - 2 * d.aimK), kick = rc * (d.kick || 0);
 
   // ---- his own values and what he is doing differently right now ----

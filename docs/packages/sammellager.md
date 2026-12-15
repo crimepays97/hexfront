@@ -42,3 +42,19 @@ Vorgabe von Ben: Modell etwa so groß wie ein MG-Nest, dekoratives Lager mit Mun
 **17.12.2026, Lager in der Stadt:** Vorher überging die Simulation alle Einheiten im Stadtband (`inTown`), ein Lager dort tat nichts. Jetzt nimmt ein Lager im Stadtband die Einheiten im Stadtband auf (ein Lager außerhalb weiter die außerhalb). Statt Reihenplätzen suchen sie Deckung an einer freien Hausecke (`townSpot` in `sim.js`): in Reichweite, in gerader Linie erreichbar, mit Abstand zu den anderen (Soldat 60, Fahrzeug 110), Ecken zur eigenen Basis hin zuerst; dort stehen sie, jeder mit eigenem Blickwinkel, und kämpfen bei Gegnern wie sonst (Ausfall mit Leine 650). Luft nicht. Test `test/camp.test.ts` „camp inside the town“.
 
 **Live geprüft 17.12.2026** (Bot-Match, `?pick&debug`, Lager bei x 4700 im Stadtband, Fenster `window.__hf` zum Bestellen und Setzen): 6 Einheiten traten bei, alle 6 stehen an ihren Plätzen (`ar`). Nur die Stadt-Positionen der Ecken wurden nicht einzeln angesehen.
+
+## Die Männer im Lager stehen nicht steif (17.12.2026)
+
+**Problem:** Soldaten im Lager (draußen und in der Stadt) standen starr auf ihrem Platz und warteten. **Ziel:** sie sichern die Gegend, schauen sich um, wechseln Haltung und Platz.
+
+`campIdle` in `sim.js`: Die Zeit ist in Abschnitte von 4 bis 8 s geschnitten (eigene Länge und Versatz je Mann, nur Ganzzahlen und Tick, keine Zufallszahlen). In jedem Abschnitt tut er eines von fünf Dingen:
+
+1. **Wache** (30 %): der Körper dreht sich in einen eigenen Sektor; an den Flanken schauen die Männer nach außen, in der Stadt deckt jeder seine Ecke.
+2. **Umschauen** (25 %): drei bis vier schnelle Blicke wie beim Räumen einer Ecke (`u.pz`/`lookRound`); das räumt auch Nebel (GAZE).
+3. **Hocken** (17 %): `u.cs = 1`, gezeichnet als Hocke (`poseSoldier` Parameter `cs`).
+4. **Platzwechsel** (18 %): draußen ein Schritt von 46 zur Seite oder nach vorn (höchstens 70 vom Stammplatz, nie auf einen Nachbarplatz oder ins Haus); in der Stadt die nächste Hausecke (`townSpot` mit den belegten Ecken).
+5. **Stehen** (10 %): nur die ohnehin vorhandenen kleinen Bewegungen.
+
+Fahrzeuge bleiben unverändert. Tests: `test/camp.test.ts` (Hocken, Umschauen, Platzwechsel, mehrere Blickrichtungen, draußen und in der Stadt, Determinismus).
+
+**Live geprüft** (Bot-Match, Lager in der Stadt bei x 4700): 9 Männer, in 40 s hockten 5, 8 schauten um, 4 wechselten die Ecke, die Blickrichtungen wechselten bei allen.

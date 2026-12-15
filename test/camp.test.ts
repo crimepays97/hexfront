@@ -8,6 +8,8 @@ import { cityHit } from "../public/city.js";
 const field = { w: W, h: H };
 const mem = (list: [number, string, string?][]) => list.map(([id, t, w]) => ({ id, t, w }));
 
+// a soldier on his place changes it now and then (a step to the side, the next house corner): on the way to the new place he counts as standing when he is near it
+const onPlace = (u: any) => !!u.ar || Math.hypot(u.x - u.sx, u.y - u.sy) < 130; // a step of 46 plus the arrival radius, plus what the crowd pushes
 describe("camp formation", () => {
   const camp = { x: 1000, y: 2500, team: 0 };
   it("a place never depends on who else is there, and every place lies inside the ring", () => {
@@ -85,8 +87,8 @@ describe("camp in a real match", () => {
       for (let s = 1; s <= 110; s++) { rtAdvance(b, b.tick + 60); sweep(); if (s === 12) for (const k of Object.keys(b.queue[0])) b.queue[0][k] = 0; } // no third wave
       const m = members();
       expect(m.length).toBeGreaterThan(12);
-      expect(m.filter((u: any) => !u.ar).map((u: any) => u.t)).toEqual([]);
-      for (const u of m) expect(Math.hypot((u.vx ?? 0), (u.vy ?? 0))).toBeLessThan(1); // and stands
+      expect(m.filter((u: any) => !onPlace(u)).map((u: any) => u.t)).toEqual([]);
+      for (const u of m) if (u.t !== "sol") expect(Math.hypot((u.vx ?? 0), (u.vy ?? 0))).toBeLessThan(1); // and stands (a soldier now and then walks to a new place)
       const used = m.map((u: any) => `${u.t}${u.w ?? ""}:${u.sk}`); expect(new Set(used).size).toBe(used.length); // one place each
     });
   }
@@ -105,7 +107,7 @@ describe("camp in a real match", () => {
     expect(raid.every((e: any) => e.dead)).toBe(true);
     expect(far).toBeLessThan(900);
     expect(members().length).toBeGreaterThanOrEqual(before);
-    expect(members().filter((u: any) => !u.ar).length).toBe(0);
+    expect(members().filter((u: any) => !onPlace(u)).length).toBe(0);
   });
 });
 
@@ -123,11 +125,69 @@ describe("camp inside the town", () => {
   it("gathers the men in cover round the corners of the houses, standing, none inside a house", () => {
     const b = run(), m = b.units.filter((u: any) => u.cp !== undefined && !u.dead);
     expect(m.length).toBeGreaterThan(15);
-    expect(m.filter((u: any) => !u.ar).length).toBeLessThanOrEqual(2);
+    expect(m.filter((u: any) => !onPlace(u)).length).toBeLessThanOrEqual(2);
     for (const u of m) expect(cityHit(b.city, u.x, u.y, 0)).toBeNull();
+  });
+  it("is not stiff: they kneel, look round and go to another corner, never into a house", () => {
+    const b = run(), kneel = new Set(), look = new Set(), moved = new Set(), at = new Map<number, string>();
+    for (let i = 0; i < 12 * 60; i++) {
+      rtAdvance(b, b.tick + 10);
+      for (const u of b.units) {
+        if (u.cp === undefined || u.dead || u.t !== "sol") continue;
+        if (u.cs) kneel.add(u.id);
+        if (u.lk) look.add(u.id);
+        const k = Math.round(u.sx) + "," + Math.round(u.sy); if (at.has(u.id) && at.get(u.id) !== k) moved.add(u.id); at.set(u.id, k);
+        expect(cityHit(b.city, u.sx, u.sy, 0)).toBeNull(); // a new corner is never inside a house either
+      }
+    }
+    expect(kneel.size).toBeGreaterThanOrEqual(2);
+    expect(look.size).toBeGreaterThanOrEqual(2);
+    expect(moved.size).toBeGreaterThanOrEqual(2);
   });
   it("is deterministic", () => {
     const f = () => JSON.stringify(run().units.map((u: any) => [u.id, u.x, u.y, u.cp ?? null, u.sk ?? null]));
     expect(f()).toBe(f());
+  });
+});
+
+// Ben 17.12.2026: nobody stands stiff in the camp (outside and in the town): watch over a sector, scan, kneel, change the place
+describe("camp: the men are not stiff", () => {
+  const seen = (b: any, secs: number) => {
+    const f = { kneel: new Set(), look: new Set(), moved: new Set(), faces: new Map() } as any;
+    const sx0 = new Map<number, string>();
+    for (let s = 0; s < secs * 6; s++) {
+      rtAdvance(b, b.tick + 10);
+      for (const u of b.units) {
+        if (u.cp === undefined || u.dead || u.t !== "sol") continue;
+        if (u.cs) f.kneel.add(u.id);
+        if (u.lk) f.look.add(u.id);
+        const k = Math.round(u.sx) + "," + Math.round(u.sy);
+        if (sx0.has(u.id) && sx0.get(u.id) !== k) f.moved.add(u.id);
+        sx0.set(u.id, k);
+        const set = f.faces.get(u.id) ?? f.faces.set(u.id, new Set()).get(u.id); set.add(Math.round(((u.a ?? 0) * 4)));
+      }
+    }
+    return f;
+  };
+  it("outside the town: they kneel, look round, change places and turn through several sectors", () => {
+    const b: any = createRt(11); b.money = [9e7, 9e7]; b.oil = [9999, 9999];
+    for (let i = 0; i < 8; i++) rtApply(b, 0, { type: "queue", key: i % 2 ? "ak" : "uzi", d: 1 });
+    rtAdvance(b, b.tick + 60 * 30);
+    expect(rtApply(b, 0, { type: "fort", key: "camp", x: 1500, y: RT.h / 2 })).toBeNull();
+    rtAdvance(b, b.tick + 60 * 50);
+    const f = seen(b, 120);
+    expect(f.kneel.size).toBeGreaterThanOrEqual(2);
+    expect(f.look.size).toBeGreaterThanOrEqual(2);
+    expect(f.moved.size).toBeGreaterThanOrEqual(2);
+    expect([...f.faces.values()].filter((v: any) => v.size >= 3).length).toBeGreaterThanOrEqual(2);
+  });
+  it("is deterministic", () => {
+    const go = () => {
+      const b: any = createRt(11); b.money = [9e7, 9e7]; b.oil = [9999, 9999];
+      for (let i = 0; i < 6; i++) rtApply(b, 0, { type: "queue", key: "ak", d: 1 });
+      rtAdvance(b, b.tick + 60 * 30); rtApply(b, 0, { type: "fort", key: "camp", x: 1500, y: RT.h / 2 }); rtAdvance(b, b.tick + 60 * 90);
+      return JSON.stringify(b.units.map((u: any) => [u.id, u.x, u.y, u.a, u.cs ?? 0, u.lk ?? 0, u.sx ?? null]));
+    };
+    expect(go()).toBe(go());
   });
 });

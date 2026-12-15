@@ -1019,6 +1019,7 @@ function roll(u, vx, vy, dt, rate) {
 export const CAMP = { leash: 650 }; // a sortie goes no further from the camp than this, then the unit returns to its place
 const CAMP_ARRIVE = { sol: 30, air: 45, mas: 60, veh: 40 }; // a unit that comes this near its place stands there (a vehicle with a turning circle cannot hit a point)
 let CAMPS = null; // id -> camp of this step (not part of the state)
+let TAKENM = null; // town camp -> the covers in use this step (campPlan), for a man who changes his cover
 let SETTLED = []; // the vehicles of the camps that stand on their places: the others walk round them
 let CAMPBODY = []; // the camps themselves: everybody walks round those
 const campMember = (u) => !u.dead && !u.home && !u.empty && !u.flee && !u.cons && u.hp > 0 && !leaving(u) && !UNITS[u.t].bld && !UNITS[u.t].immobile;
@@ -1047,14 +1048,14 @@ function townSpot(b, c, u, taken) {
   if (!best && !cityHit(b.city, u.x, u.y, pad) && !taken.some((t) => len(t.x - u.x, t.y - u.y) < gap)) best = { x: u.x, y: u.y }; // nothing to hide behind: he holds where he stands
   return best;
 }
-function campLeave(u) { u.cp = undefined; u.sk = undefined; u.sx = undefined; u.sy = undefined; u.ar = 0; u.rtn = 0; u.cw = undefined; u.sd = 0; }
+function campLeave(u) { u.cs = 0; u.cp = undefined; u.sk = undefined; u.sx = undefined; u.sy = undefined; u.ar = 0; u.rtn = 0; u.cw = undefined; u.sd = 0; }
 /** Once per step: who belongs to which camp. Own units inside a finished camp's range (and out of the town) join the nearest one and are given a fixed place;
  *  a fallen camp releases them. */
 function campPlan(b) {
   const camps = b.units.filter((u) => UNITS[u.t].camp && !u.dead && !u.cons && u.hp > 0);
   CAMPS = null; SETTLED = []; CAMPBODY = [];
   if (!camps.length) { for (const u of b.units) if (u.cp !== undefined) campLeave(u); return; }
-  CAMPS = new Map(camps.map((c) => [c.id, c])); CAMPBODY = camps; const TAKEN = new Map(); // town camp -> the covers in use
+  CAMPS = new Map(camps.map((c) => [c.id, c])); CAMPBODY = camps; const TAKEN = new Map(); TAKENM = TAKEN; // town camp -> the covers in use
   const used = new Map(camps.map((c) => [c.id, new Map()])); // camp -> role -> Set of place numbers in use
   const fresh = [];
   for (const u of b.units) {
@@ -1092,7 +1093,7 @@ function campHold(b, u, d, e, fast, stuck, dt) {
   if (inTown(b, u.x) && !inTown(b, camp.x)) { u.cpOff = camp.id; campLeave(u); return false; } // it went into the town (a sortie): no way back through the streets, it marches on as usual
   const ed = e ? len(e.x - u.x, e.y - u.y) : Infinity, away = len(u.x - camp.x, u.y - camp.y);
   if (!u.rtn && away > CAMP.leash) u.rtn = 1;
-  if (!u.rtn && e && ed <= d.r + MARCH_GAP) { u.ar = 0; u.cw = undefined; return false; } // a sortie: the normal fight, in range it fires, beyond it it closes in
+  if (!u.rtn && e && ed <= d.r + MARCH_GAP) { u.ar = 0; u.cs = 0; u.cw = undefined; return false; } // a sortie: the normal fight, in range it fires, beyond it it closes in
   if (stuck) return true; // no oil: it stands
   const dx = u.sx - u.x, dy = u.sy - u.y, l = len(dx, dy);
   // arrival radius: a vehicle drives a circle of about speed / turn rate (2.2 rad/s) round a point it cannot turn into, so it must be allowed to stop outside that
@@ -1100,10 +1101,11 @@ function campHold(b, u, d, e, fast, stuck, dt) {
   if (l <= R || (u.ar === 1 && l <= R * 1.6) || (u.ar === 2 && l <= 200)) { // on its place (a push from a neighbour does not send it off again)
     if (l <= R) u.ar = 1; // else it keeps what it had: 1 = on the place, 2 = as near as the crowd lets it come
     u.rtn = 0; u.cw = undefined;
-    u.a = turn(u, datan2(0, u.team === 0 ? 1 : -1) + (u.sk === -1 ? (((u.id * 7) % 9) - 4) * 0.1 : 0), dt); // in the town each man covers his own sector
+    if (u.t === "sol") campIdle(b, u, camp, dt);
+    else u.a = turn(u, datan2(0, u.team === 0 ? 1 : -1), dt);
     return true;
   }
-  u.ar = 0;
+  u.ar = 0; u.cs = 0;
   // watchdog: near its place but not getting any nearer for 1.5 s (the neighbours stand in the way): this is where it stands now (otherwise the unstick of the sim sends it off for good)
   u.cw ??= { x: u.x, y: u.y, t: b.tick };
   if (b.tick - u.cw.t >= 90) {
@@ -1131,6 +1133,46 @@ function campHold(b, u, d, e, fast, stuck, dt) {
   }
   u.a = roll(u, ...detour(b, u, wx * sp, wy * sp), dt);
   return true;
+}
+
+const ih = (a, c) => { let h = (Math.imul(a + 1, 73856093) ^ Math.imul(c + 7, 19349663)) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; }; // 0..1, integer maths only
+/** A man on his place in a camp is never stiff (Ben 17.12.2026). Time is cut into slots of 4 to 8 s (his own length and offset, so the camp never moves in step); in each slot
+ *  he does one of five things: keeps watch over a sector of his own (the body turns, the flanks look outwards, in the town each man covers his corner), scans (the head
+ *  runs through a few glances, as when clearing a corner: u.pz / lookRound, and it clears the ground, see GAZE), kneels (u.cs, drawn as the crouch), changes his place
+ *  (a step of 46 to the side or forwards outside; in the town the next house corner) or just stands. Drawing aside (u.cs, u.lk) only the facing and the place
+ *  are of the sim; no random numbers, only ids and the tick. */
+function campIdle(b, u, camp, dt) {
+  const L = 240 + Math.floor(ih(u.id, 1) * 240), t = b.tick + Math.floor(ih(u.id, 2) * L), n = Math.floor(t / L), ph = (t - n * L) / L, r = ih(u.id, n + 10);
+  const kind = r < 0.3 ? 0 : r < 0.55 ? 1 : r < 0.72 ? 2 : r < 0.9 ? 3 : 4; // watch, scan, kneel, change place, stand
+  const dir = u.team === 0 ? 1 : -1, town = u.sk === -1;
+  const flank = town ? (((u.id * 7) % 9) - 4) * 0.1 : Math.max(-1, Math.min(1, (u.sy - camp.y) / 300)) * 0.5; // on the flanks the men look outwards
+  const watch = kind === 0 || kind === 2 ? (ih(u.id, n + 20) * 2 - 1) * (town ? 1.1 : 0.8) : 0;
+  u.a = turn(u, (u.team === 0 ? 0 : PI) + dir * flank + watch, dt, 1.8);
+  u.cs = kind === 2 && ph > 0.08 && ph < 0.92 ? 1 : 0;
+  const z = (u.pz ??= { until: -1, cyc: -1, n: 1, a0: 0, t0: 0, dur: 1, keys: [], snap: 0.4, creep: 0.05 });
+  if (kind === 1 && ph < 0.4 && z.cyc !== n && b.tick >= z.until) { // a scan: three or four quick glances, left and right
+    z.cyc = n;
+    const g = 3 + Math.floor(ih(u.id, n + 40) * 2), side = ih(u.id, n + 50) < 0.5 ? -1 : 1;
+    z.keys = []; for (let i = 0; i < g; i++) z.keys.push((i % 2 ? -side : side) * (0.5 + ih(u.id, n + 60 + i) * 0.6));
+    z.dur = 100 + Math.floor(ih(u.id, n + 70) * 80); z.t0 = b.tick; z.until = b.tick + z.dur; z.snap = 0.3;
+  }
+  if (b.tick < z.until) lookRound(b, u);
+  if (kind === 3 && ph < 0.06 && u.ci !== n) { // change the place
+    u.ci = n;
+    if (town) {
+      const p = TAKENM && townSpot(b, camp, u, TAKENM.get(camp.id) ?? []);
+      if (p && len(p.x - u.sx, p.y - u.sy) > 30) { u.sx = p.x; u.sy = p.y; u.ar = 0; u.cs = 0; }
+    } else {
+      u.hx ??= u.sx; u.hy ??= u.sy;
+      const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]], s0 = Math.floor(ih(u.id, n + 30) * 4);
+      for (let k = 0; k < 4; k++) {
+        const d = dirs[(s0 + k) & 3], x = u.sx + d[0] * 46, y = u.sy + d[1] * 46;
+        if (len(x - u.hx, y - u.hy) > 70 || !campFree(b, { x, y }) || len(x - camp.x, y - camp.y) > 480) continue;
+        if (b.units.some((m) => m !== u && m.cp === u.cp && m.sx !== undefined && len(m.sx - x, m.sy - y) < 54)) continue;
+        u.sx = x; u.sy = y; u.ar = 0; u.cs = 0; break;
+      }
+    }
+  }
 }
 
 /** The biker's patrol in front of the last line: it rides up and down along it on a real turning circle (no corners), and where the field ends it turns round on the
