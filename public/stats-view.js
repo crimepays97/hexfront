@@ -180,6 +180,13 @@ function matchBody(o) {
     `<div class="sv-two">${col(me, o.meName || t.you2, 'me')}${col(foe, o.foeName || t.foe, 'foe')}</div>`;
 }
 
+/** The combat strength of both sides (strength() in rt.js), large above the table. */
+function powerBlock(o, t) {
+  if (!o.power) return '';
+  const one = (v, name, cls) => `<div class="${cls}" style="flex:1;text-align:center"><div>${esc(name)}</div><b style="font-size:44px;line-height:1.2">${v.toLocaleString(o.lang === 'en' ? 'en' : 'de')}</b></div>`;
+  return `<section style="margin:0 0 14px;text-align:center"><h3>${o.lang === 'en' ? 'Combat strength' : 'Kampfkraft'}</h3><div style="display:flex;gap:24px">${one(o.power.me, o.meName || t.you2, 'me')}${one(o.power.foe, o.foeName || t.foe, 'foe')}</div></section>`;
+}
+
 /** o: { lang, kind: 'won'|'lost'|'over', me, foe (flat tables), meName, foeName, secs, onAgain, onMenu, onReplay, onField }. */
 export function showMatchEnd(o) {
   hideMatchEnd();
@@ -190,7 +197,7 @@ export function showMatchEnd(o) {
   endEl.setAttribute('role', 'dialog');
   endEl.setAttribute('aria-modal', 'true');
   const title = o.kind === 'won' ? t.victory : o.kind === 'lost' ? t.defeat : t.over;
-  endEl.innerHTML = `<div class="sv-wrap"><header class="sv-ehead"><h1>${esc(title)}</h1><div class="sv-sub">${esc(o.foeName ? `${t.vs} ${o.foeName}` : '')} · ${esc(t.duration)} ${dur(o.secs, o.lang)}</div></header><div class="sv-body">${matchBody(o)}</div>` +
+  endEl.innerHTML = `<div class="sv-wrap"><header class="sv-ehead"><h1>${esc(title)}</h1><div class="sv-sub">${esc(o.foeName ? `${t.vs} ${o.foeName}` : '')} · ${esc(t.duration)} ${dur(o.secs, o.lang)}</div></header><div class="sv-body">${powerBlock(o, t)}${matchBody(o)}</div>` +
     `<footer class="sv-foot">${o.onAgain ? `<button type="button" class="sv-b main" id="svAgain">${esc(t.again)}</button>` : ''}<button type="button" class="sv-b" id="svReplay">${esc(t.replay)}</button><button type="button" class="sv-b" id="svField">${esc(t.field)}</button><button type="button" class="sv-b" id="svMenu">${esc(t.menu)}</button></footer></div>`;
   document.body.appendChild(endEl);
   const on = (id, fn) => { const b = endEl.querySelector(id); if (b) b.onclick = () => { fn?.(); }; };

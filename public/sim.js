@@ -25,7 +25,7 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 /** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
-export const HB = { sol: 16, tec: 30, mini: 32, kol: 44, mas: 58, mgx: 75, mg: 55, pak: 42, mor: 55 };
+export const HB = { sol: 16, tec: 30, mini: 32, kol: 44, mas: 46, mgx: 75, mg: 55, pak: 42, mor: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },

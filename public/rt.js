@@ -2,7 +2,7 @@
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
 import { createBattle, DT, EMP, H, HB, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
 import { makeCity } from "./city.js";
-import { cardPrice, FORT_CARDS, UNIT_CARDS } from "./rt-cards.js";
+import { cardPrice, FORT_CARDS, TIER, UNIT_CARDS } from "./rt-cards.js";
 
 export const RT = {
   w: 11400, // field length (10368 + 10 % since 15.12.2026; earlier 20 % longer than 8640: the GNSS licence is worth more)
@@ -25,7 +25,7 @@ export const RT = {
   lifeCycles: 8, // every spawned unit leaves after this many ticks (emplacements stay)
   spawnHalf: 260, // half the width of a wave: the arrow keeps this distance to the sides, so nobody is pushed off the field
   rowSize: 7, // soldiers and machines leave the barracks in rows of this many
-  timeLimit: 30 * 60 * 60, // ticks (30 minutes): a stand-off is decided on points (see rtStep)
+  timeLimit: 20 * 60 * 60, // ticks (20 minutes): then the foremost unit decides (see rtStep)
   fortMargin: 200, // fixed emplacements keep this far away from the middle line and from the ends
   // oil: motorized units burn UNITS[t].fuel per second from spawn until they are destroyed
   oilStart: 200,
@@ -364,11 +364,37 @@ export function middleHolder(b) {
   return c[0] > c[1] ? 0 : c[1] > c[0] ? 1 : null;
 }
 
-/** The score that decides at the time limit: mobile units per team on the enemy half (`on`) and alive (`all`). */
-export function standing(b) {
-  const on = [0, 0], all = [0, 0];
-  for (const u of b.units) if (mobile(u)) { all[u.team]++; if (u.team === 0 ? u.x > RT.w / 2 : u.x < RT.w / 2) on[u.team]++; }
-  return { on, all };
+/** Factors of the score at the end: by the third of the field a unit has reached (seen from its own end), and for the breakthrough. */
+export const SCORE = { thirds: [1, 1.5, 2], through: 10, bonus: 10 }; // bonus: added once for a win by breakthrough
+/** How far a unit has advanced from its own end of the field. */
+export const advance = (b, u) => (u.team === 0 ? u.x : RT.w - u.x);
+/** Points of a unit: its tier; 0 for whatever does not count (emplacements, the dead, empty vehicles). */
+export const tierPoints = (u) => (mobile(u) ? TIER[u.w || u.t] ?? (u.t === "sol" ? 1 : 0) : 0);
+/** The balance of forces during the match: tier points of the living units per team. */
+export function points(b) {
+  const p = [0, 0];
+  for (const u of b.units) p[u.team] += tierPoints(u);
+  return p;
+}
+/** The foremost ground unit of each team, as distance from its own end (0 without one). It decides at the time limit. */
+export function front(b) {
+  const f = [0, 0];
+  for (const u of b.units) if (mobile(u) && !UNITS[u.t].air) f[u.team] = Math.max(f[u.team], advance(b, u));
+  return f;
+}
+/** The combat strength at the end of a match: tier points times the factor of where each unit stands, plus the winner's bonus for a breakthrough. */
+export function strength(b) {
+  const total = [0, 0], units = [[], []];
+  for (const u of b.units) {
+    const pts = tierPoints(u);
+    if (!pts) continue;
+    const d = advance(b, u), through = !UNITS[u.t].air && d > RT.w - RT.zone;
+    const f = through ? SCORE.through : SCORE.thirds[d >= (RT.w * 2) / 3 ? 2 : d >= RT.w / 3 ? 1 : 0];
+    units[u.team].push({ x: u.x, y: u.y, air: !!UNITS[u.t].air, key: u.w || u.t, d, pts, f, val: pts * f, through });
+    total[u.team] += pts * f;
+  }
+  const bonus = [0, 1].map((t) => (b.winner === t && units[t].some((u) => u.through) ? SCORE.bonus : 0));
+  return { total: [total[0] + bonus[0], total[1] + bonus[1]], units, bonus };
 }
 
 /** Where a team may build emplacements: from its own end up to its foremost ground unit, as [lo, hi]; null without one. */
@@ -439,10 +465,10 @@ export function rtStep(b, ev = []) {
     const d = u.team === 0 ? u.x - (RT.w - RT.zone) : RT.zone - u.x;
     if (d > depth[u.team]) depth[u.team] = d;
   }
-  // time limit: more units on the enemy half wins, then more units alive, then team 0
+  // time limit: whose foremost ground unit is closer to the enemy end wins; level: the higher combat strength, then team 0
   if (depth[0] <= 0 && depth[1] <= 0 && b.tick >= RT.timeLimit) {
-    const { on, all } = standing(b);
-    b.winner = on[0] !== on[1] ? (on[0] > on[1] ? 0 : 1) : all[0] >= all[1] ? 0 : 1;
+    const f = front(b), s = strength(b).total;
+    b.winner = f[0] !== f[1] ? (f[0] > f[1] ? 0 : 1) : s[0] >= s[1] ? 0 : 1;
     b.over = true;
     ev.push({ k: "win", team: b.winner, time: true });
     return;

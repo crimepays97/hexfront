@@ -2,7 +2,7 @@
 import { createBattle, DRIFT, jammed, MARCH_ADD, MAS, statsFor, stepBattle, UNITS, WEAPONS } from "../public/sim.js";
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules
-import { createRt as createMatch, middleHolder, oilRate, rate, refund, RT, rtAdvance, rtApply, rtStep, tickIn } from "../public/rt.js";
+import { createRt as createMatch, middleHolder, oilRate, rate, refund, RT, rtAdvance, rtApply, rtStep, tickIn, front, points, strength } from "../public/rt.js";
 // @ts-ignore
 import { cardPrice, FORT_CARDS } from "../public/rt-cards.js";
 
@@ -266,18 +266,34 @@ describe("aircraft and the victory line", () => {
 });
 
 describe("time limit", () => {
-  it("a stand-off ends at the time limit: more units on the enemy half wins", () => {
-    const b = rt(5);
-    // one unit of team 1 on team 0's half, none the other way round
-    b.queue = [{}, {}];
-    rtDo(b, 1, { type: "queue", key: "ak", d: 1 });
-    run(b, 20.05);
-    const u = b.units.find((x: any) => x.team === 1 && x.t === "sol");
-    u!.x = RT.w / 2 - 100; u!.y = 10; u!.hp = 1e9; // far from the strip, on team 0's half
+  const unit = (id: number, t: string, team: number, x: number, extra: object = {}) =>
+    ({ id, t, team, x, y: 100 + id * 60, hp: 1e9, mh: 1e9, cd: 1e9, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, ...extra });
+
+  it("at the time limit the foremost ground unit wins, not the number of units; helicopters do not count", () => {
+    const b: any = createRt(5);
+    b.city = null;
+    b.units = [unit(1, "kol", 0, 6000), unit(2, "kol", 0, 6100), unit(3, "kol", 0, 6200), unit(4, "tec", 1, RT.w - 7000), unit(5, "dro", 0, 10000)];
     b.tick = RT.timeLimit - 1;
     rtStep(b);
     expect(b.over).toBe(true);
     expect(b.winner).toBe(1);
+  });
+
+  it("the combat strength is tier points times the third reached, the same for both sides, ten for the breakthrough", () => {
+    const b: any = createRt(5);
+    b.units = [
+      unit(1, "mas", 0, 100), // own third: 3 x 1
+      unit(2, "kol", 0, RT.w / 2), // middle: 2 x 1.5
+      unit(3, "sol", 0, RT.w - RT.zone + 1, { w: "uzi" }), // through: 1 x 10
+      unit(4, "kol", 1, RT.w / 2),
+      unit(5, "tec", 1, 1000), // enemy third for team 1: 1 x 2
+      unit(6, "mgx", 1, 9000), // an emplacement does not count
+    ];
+    expect(points(b)).toEqual([6, 3]);
+    expect(strength(b).total).toEqual([16, 5]); // nobody has won yet: no bonus
+    b.winner = 0;
+    expect(strength(b)).toMatchObject({ total: [26, 5], bonus: [10, 0] });
+    expect(front(b)).toEqual([RT.w - RT.zone + 1, RT.w - 1000]);
   });
 });
 
@@ -315,11 +331,11 @@ describe("workers", () => {
 });
 
 describe("score bar", () => {
-  it("shows the time left, the balance of living units and who is on the enemy half", async () => {
+  it("shows the time left, the balance of forces and the foremost units", async () => {
     // @ts-ignore console-view.js has no type file
     const { scoreModel } = await import("../public/console-view.js");
-    const m = scoreModel({ lang: "de", me: 1, alive: [1, 3], onHalf: [0, 2], timeLeft: RT.timeLimit / 60 - 0.5 });
-    expect(m).toMatchObject({ time: "30:00", me: 3, foe: 1, share: 0.75, onMe: 2, onFoe: 0, urgent: false });
+    const m = scoreModel({ lang: "de", me: 1, alive: [1, 3], front: [0, 0.42], timeLeft: RT.timeLimit / 60 - 0.5 });
+    expect(m).toMatchObject({ time: "20:00", me: 3, foe: 1, share: 0.75, onMe: "42 %", onFoe: "0 %", urgent: false });
     expect(scoreModel({ lang: "en", me: 0, alive: [0, 0], timeLeft: 59 })).toMatchObject({ time: "0:59", share: 0.5, urgent: true });
   });
 });

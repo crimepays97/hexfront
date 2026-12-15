@@ -13,7 +13,7 @@ import{UNITS,WEAPONS,SIGHT,DT,ART_FA,STRIKE,statsOf,statsFor,EMP,revealRadius}fr
 import{fogReach}from'./city.js';
 import{buildFogGrid,fogGridAt}from'./fog.js';
 import{createCardModel}from'./card-model.js';
-import{refund,RT,fortCheck,standing,rtApply,rtPreview,fortZone,tickIn,rate,oilDemand,oilRate,sitePos,clampSpawnY,SPEEDS}from'./rt.js';
+import{refund,RT,fortCheck,points,front,strength,rtApply,rtPreview,fortZone,tickIn,rate,oilDemand,oilRate,sitePos,clampSpawnY,SPEEDS}from'./rt.js';
 import{cardTip,buildTip}from'./card-tip.js';
 import{cmdParse}from'./cmd.js';
 import{yardbar,yardClick,yardWindow,yardWindowClick}from'./yard.js';
@@ -27,6 +27,7 @@ import{FLAT_BELOW}from'./console.js';
 import{showBanner}from'./banner.js';
 import{matchStats}from'./match-stats.js';
 import{showMatchEnd,hideMatchEnd}from'./stats-view.js';
+import{runTally}from'./tally.js';
 import{createTutorial}from'./tutorial.js';
 import{gateUpdate,waitUpdate,spectUpdate}from'./waiting.js';
 import{vsUpdate,endedShow,endedHide,endedOpen,replayHud}from'./flow.js';
@@ -34,12 +35,12 @@ import{createMusic}from'./music.js';
 
 const I18N={
 de:{title:'No Man\'s Table',helpBtn:'Hilfe',
-help:'Klick auf eine Karte unten: Einheit bestellen (Preis sofort abgebucht), Rechtsklick nimmt eine zurück. Alle 20 Sekunden erscheinen die bestellten Einheiten an der Kaserne und laufen von selbst los. Befestigungen: Karte anklicken, dann irgendwo zwischen dem eigenen Ende und der vordersten eigenen Bodeneinheit bauen (höchstens 5, je Art 2). Luftschlag: Karte anklicken, dann das Ziel. Wer mit einer Bodeneinheit das Gelände des Gegners betritt, gewinnt. Nach 20 Minuten entscheidet: mehr Einheiten auf der Gegnerhälfte. Wer die Mitte hält, bekommt 10 % mehr Einkommen. Fahr- und Flugzeuge verbrauchen Öl: Bohrturm im Baumenü rechts bauen, per Klick ausbauen oder Öl verkaufen. Arbeiter im Hof erhöhen das Einkommen (jeder ist 10 % teurer). Der Pfeil am eigenen Ende legt fest, wo die nächste Welle herauskommt (ziehen).',
+help:'Klick auf eine Karte unten: Einheit bestellen (Preis sofort abgebucht), Rechtsklick nimmt eine zurück. Alle 20 Sekunden erscheinen die bestellten Einheiten an der Kaserne und laufen von selbst los. Befestigungen: Karte anklicken, dann irgendwo zwischen dem eigenen Ende und der vordersten eigenen Bodeneinheit bauen (höchstens 5, je Art 2). Luftschlag: Karte anklicken, dann das Ziel. Wer mit einer Bodeneinheit das Gelände des Gegners betritt, gewinnt. Nach 20 Minuten gewinnt, wessen vorderste Bodeneinheit näher an der gegnerischen Basis steht. Am Ende wird die Kampfkraft gezählt: Punkte je Tier (1, 2, 3) mal Gebiet (eigenes Drittel ×1, Mitte ×1,5, Gegnerdrittel ×2, Durchbruch ×10, dazu +10 Siegbonus). Wer die Mitte hält, bekommt 10 % mehr Einkommen. Fahr- und Flugzeuge verbrauchen Öl: Bohrturm im Baumenü rechts bauen, per Klick ausbauen oder Öl verkaufen. Arbeiter im Hof erhöhen das Einkommen (jeder ist 10 % teurer). Der Pfeil am eigenen Ende legt fest, wo die nächste Welle herauskommt (ziehen).',
 
 touch:'Kamera: ziehen = verschieben, Rechtsklick ziehen oder zwei Finger = drehen, Mausrad = zoomen, W A S D / Q E.',
 money:'Nicht genug Geld.',queue:'Höchstens 50 Einheiten in der Bestellung.',paused:'Pausiert: Befehle gehen erst nach der Pause.',pause:'Pause',resume:'Weiter (P)',pauseBot:'Läuft weiter, sobald du willst.',workers:'Höchstens 50 Arbeiter.',built:'Schon gebaut.',oil:'Nicht genug Öl.',dry:'Öl leer: Fahrzeuge stehen, Helikopter stürzen ab!',cool:'Lädt noch nach (60 s nach jedem Einsatz).',gnsslock:'GNSS: erst 60 s nach dem letzten Kaufen oder Kündigen wieder umschaltbar.',gnssOff:'GNSS-Lizenz beendet: kein Geld mehr. Die gegnerische Hälfte ist wieder geheim.',forts:'Höchstens 5 Befestigungen.',kind:'Höchstens 2 Befestigungen je Art.',half:'Nur zwischen eigenem Ende und vorderster eigener Bodeneinheit.',bad:'Das geht nicht.',over:'Das Spiel ist vorbei.',spect:'Du schaust nur zu.',disc:'Verbindung verloren …',copied:'Link kopiert.',searching:'Suche Gegner …',inv:'Link zum Einladen',bWon:'Sieg!',bLost:'Niederlage',bStart:'Los!'},
 en:{title:'No Man\'s Table',helpBtn:'Help',
-help:'Click a card at the bottom to order a unit (the price is charged at once), right click takes one back. Every 20 seconds the ordered units appear at the barracks and start walking on their own. Fortifications (on the battlefield): click a card, then build anywhere between your end and your foremost ground unit (at most 5, 2 of a kind). Air strike: click the card, then the target. Whoever steps onto the enemy ground with a ground unit wins. After 20 minutes, more units on the enemy half decide. Whoever holds the middle earns 10 % more income. Vehicles and aircraft burn oil: build the oil tower in the menu on the right, click it to upgrade or sell oil. Workers in the yard raise your income (each one costs 10 % more). The arrow on your end line sets where the next wave comes out (drag it).',
+help:'Click a card at the bottom to order a unit (the price is charged at once), right click takes one back. Every 20 seconds the ordered units appear at the barracks and start walking on their own. Fortifications (on the battlefield): click a card, then build anywhere between your end and your foremost ground unit (at most 5, 2 of a kind). Air strike: click the card, then the target. Whoever steps onto the enemy ground with a ground unit wins. After 20 minutes, whoever\'s foremost ground unit is closer to the enemy base wins. At the end the combat strength is counted: points per tier (1, 2, 3) times territory (own third ×1, middle ×1.5, enemy third ×2, breakthrough ×10, plus a +10 victory bonus). Whoever holds the middle earns 10 % more income. Vehicles and aircraft burn oil: build the oil tower in the menu on the right, click it to upgrade or sell oil. Workers in the yard raise your income (each one costs 10 % more). The arrow on your end line sets where the next wave comes out (drag it).',
 touch:'Camera: drag = move, right drag or two fingers = turn, wheel = zoom, W A S D / Q E.',
 money:'Not enough money.',queue:'At most 50 units in the order.',paused:'Paused: orders go after the pause.',pause:'Pause',resume:'Resume (P)',pauseBot:'Goes on whenever you like.',workers:'At most 50 workers.',built:'Already built.',oil:'Not enough oil.',dry:'Out of oil: vehicles stop, helicopters crash!',cool:'Still reloading (60 s after each use).',gnsslock:'GNSS: can only be switched again 60 s after the last order or cancellation.',gnssOff:'GNSS licence ended: out of money. The enemy half is classified again.',forts:'At most 5 emplacements.',kind:'At most 2 emplacements of a kind.',half:'Only between your end and your foremost ground unit.',bad:'That is not possible.',over:'The game is over.',spect:'You are only watching.',disc:'Connection lost …',copied:'Link copied.',searching:'Looking for an opponent …',inv:'Link to invite',bWon:'Victory!',bLost:'Defeat',bStart:'Go!'}};
 const $=id=>document.getElementById(id);
@@ -85,8 +86,19 @@ function send(m){if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}
 
 function resetField(){TR.length=0;LASTTR.clear();WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fl.clear();S.fx=[];S.sh=[];S.bu=[];S.na=[];S.mi=[];S.up=[]}
 let ENDSEEN=false,REPDONE=false,ENDWAIT=0;
+let TALLY=null;
+const stopTally=()=>{TALLY?.stop();TALLY=null};
+// after the win banner: the living units are counted on the field, then the page with the figures
+function tallyEnd(){const b=B();if(!b||SEAT===null)return;if(TUT.active)return showEnd();au();R.reset();
+TALLY=runTally({b,lang:LANG,names:[nameOf(0),nameOf(1)],colors:[0,1].map(t=>t===ME?barColor(COL.own,true):barColor(COL.enemy,false)),
+project:(x,y,z)=>R.projC(x,y,z),flash:(x,y,c,big)=>R.flash(x,y,big?70:45,c,big?44:20,big?.9:.45),sound:tallySound,onDone:()=>{TALLY=null;showEnd()}})}
+function tallySound(kind,k){if(MUTE||!AC||!MG)return;const t=AC.currentTime+.01,o=AC.createGain();o.connect(MG);
+if(kind==='count'){const f=420+k*640;tn(o,t,.09,f,f*1.02,.22,'square');tn(o,t,.2,f*2,f*2,.08);nz(o,t,.03,'highpass',4200,.12)} // a counter click, rising
+else if(kind==='through'){nz(o,t,.08,'highpass',1800,.5);tn(o,t,1.2,70,26,.9);nz(o,t,1,'lowpass',500,.7);for(const[d,f]of[[.05,523],[.17,659],[.29,784],[.41,1047]])tn(o,t+d,.6,f,f,.2,'square')}
+else{for(const f of[262,392,523,659])tn(o,t,1.4,f,f,.12,'triangle');tn(o,t,.5,110,45,.6);nz(o,t,.4,'highpass',5000,.1)}}
 function showEnd(){const b=B();if(!b||SEAT===null)return;if(TUT.active){TUT.finish(SESS.winner===ME);return}const[s0,s1]=matchStats(b);
-showMatchEnd({lang:LANG,kind:SESS.winner===ME?'won':SESS.winner===null?'over':'lost',me:ME?s1:s0,foe:ME?s0:s1,meName:nameOf(ME),foeName:nameOf(1-ME),secs:b.tick/60,
+const power=strength(b).total;
+showMatchEnd({lang:LANG,power:{me:power[ME],foe:power[1-ME]},kind:SESS.winner===ME?'won':SESS.winner===null?'over':'lost',me:ME?s1:s0,foe:ME?s0:s1,meName:nameOf(ME),foeName:nameOf(1-ME),secs:b.tick/60,
 onAgain:()=>{if(S.ph==='over')send({type:'restart'})},onMenu:toMenu,onReplay:()=>{if(SESS.startReplay()){resetField();CDW=false}},onField:()=>{}})}
 const toMenu=()=>location.assign(location.pathname+location.search);
 // always there outside the start menu (top left, above every overlay); in a running match the first click only asks
@@ -98,8 +110,8 @@ function showEnded(done){endedShow({lang:LANG,replayDone:done,winner:winnerName(
 function onState(st){const prev=S.ph;SESS.setState(st);S.ph=SESS.ph==='play'?'bat':SESS.ph;
 // an old address of a finished game: ask first, nothing starts by itself
 if(S.ph==='over'&&prev==='lobby'&&!ENDSEEN){ENDSEEN=true;showEnded(false)}
-if(S.ph!=='over'){endedHide();hideMatchEnd();ENDWAIT=0;ENDSEEN=true}
-if(S.ph==='over'&&prev==='bat'&&SEAT!==null)ENDWAIT=performance.now()+2600;
+if(S.ph!=='over'){endedHide();hideMatchEnd();stopTally();ENDWAIT=0;ENDSEEN=true}
+if(S.ph==='over'&&prev==='bat'&&SEAT!==null)ENDWAIT=performance.now()+3100;
 if(S.ph==='bat'&&prev!=='bat'&&isTut())TUT.start();
 if(S.ph==='bat'&&prev!=='bat'){resetField();PEND=[];PLACING=null;YW=null;SPAWN=null;AD=false;SENT_OVER=false;BOTP=-1;BOTMEMO={};BOTREACT=-1e9;CDW=SESS.countdown()!==null;if(CDW)R.boot();if(!CDW)showBanner({kind:'fight',title:tr('bStart'),sub:'',ms:1400});SHK=0;JSHK=0}
 if(S.ph==='over'&&prev!=='over'&&prev!=='lobby'&&SEAT!==null){const won=SESS.winner===ME;showBanner({kind:won?'win':'loss',title:tr(won?'bWon':'bLost'),sub:'',ms:3000});if(won)fanfare()}
@@ -174,8 +186,8 @@ TB.addEventListener('contextmenu',e=>{e.preventDefault();PLACING=null;renderBars
 // ---------- tablet and console ----------
 function screenId(){if(GATE)return'gate';if(SEAT===null&&SESS.ph==='lobby')return'lobby';if(SEAT===null)return'spect';return{lobby:'lobby',play:'play',over:'over'}[SESS.ph]||'lobby'}
 function ui(){const b=B(),v=view(),off=SEAT!==null&&S.ph!=='lobby'&&!SESS.online[1-ME];
-const alive=t=>b?b.units.filter(u=>u.team===t&&!u.dead&&!U[u.t].bld).length:0;
-spdUpdate();tabUpdate({lang:LANG,screen:screenId(),seat:SEAT,me:ME,spect:SEAT===null&&SESS.ph!=='lobby',names:[nameOf(0),nameOf(1)],online:SESS.online,money:SEAT===null||!b?null:v.money,rate:b?rate(b,ME)-(b.gnss&&b.gnss[ME]?RT.gnssCost:0):0,bonus:!!b&&b.bonusOf[ME],foeBonus:!!b&&b.bonusOf[1-ME],tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs,oil:b?b.oil[ME]:0,oilIn:b?oilRate(b,ME):0,oilOut:b?oilDemand(b,ME):0,dry:!!b&&b.dry[ME],countdown:SESS.countdown(),alive:[alive(0),alive(1)],timeLeft:b?Math.max(0,(RT.timeLimit-Math.max(0,b.tick))/60):RT.timeLimit/60,onHalf:b?standing(b).on:[0,0],won:SESS.winner===ME,winner:SESS.winner,mute:MUTE,inviteUrl:location.href,flat:isFlat(),off,keys:{}});
+
+spdUpdate();tabUpdate({lang:LANG,screen:screenId(),seat:SEAT,me:ME,spect:SEAT===null&&SESS.ph!=='lobby',names:[nameOf(0),nameOf(1)],online:SESS.online,money:SEAT===null||!b?null:v.money,rate:b?rate(b,ME)-(b.gnss&&b.gnss[ME]?RT.gnssCost:0):0,bonus:!!b&&b.bonusOf[ME],foeBonus:!!b&&b.bonusOf[1-ME],tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs,oil:b?b.oil[ME]:0,oilIn:b?oilRate(b,ME):0,oilOut:b?oilDemand(b,ME):0,dry:!!b&&b.dry[ME],countdown:SESS.countdown(),alive:b?points(b):[0,0],timeLeft:b?Math.max(0,(RT.timeLimit-Math.max(0,b.tick))/60):RT.timeLimit/60,front:b?front(b).map(d=>d/(RT.w-RT.zone)):[0,0],won:SESS.winner===ME,winner:SESS.winner,mute:MUTE,inviteUrl:location.href,flat:isFlat(),off,keys:{}});
 vsRefresh();gateRefresh();replayHud(SESS.replaying,LANG,toMenu);menuBtn();renderBars()}
 function gateRefresh(){const foe=1-ME;
 gateUpdate({show:GATE,lang:LANG,onMenu:toMenu,onDone:n=>{store.set('wf_name',n);GATE=false;ui();connect()}});
@@ -413,7 +425,7 @@ for(const L of[CP,WR])while(L.length&&b.tick-L[0].t>RT.corpseTicks)L.shift();
 S.sh=b.shells;S.bu=b.bullets;S.na=b.nades;S.mi=b.missiles;S.fx.forEach(f=>f.l-=dt);S.up=S.up.filter(a=>performance.now()-a.t0<ASCEND_MS);S.fx=S.fx.filter(f=>f.l>0);
 // whoever sees the first unit in the enemy strip reports it; the server takes the first report
 if(SESS.replaying&&b.over&&!REPDONE){REPDONE=true;SESS.replaying=false;showEnded(true)}
-if(ENDWAIT&&b.over&&S.ph==='over'&&!SESS.replaying&&performance.now()>=ENDWAIT){ENDWAIT=0;showEnd()}
+if(ENDWAIT&&b.over&&S.ph==='over'&&!SESS.replaying&&performance.now()>=ENDWAIT){ENDWAIT=0;tallyEnd()}
 if(b.over&&(S.ph==='bat'||S.ph==='over')&&!SESS.replaying&&SEAT!==null&&!SENT_OVER){SENT_OVER=true;send({type:'over',winner:b.winner,tick:b.tick,stats:matchStats(b)})}}
 const inZone=(x,y)=>{const b=B(),z=b&&fortZone(b,ME);return!!z&&x>=z[0]&&x<=z[1]&&y>=40&&y<=RT.h-40};
 const target=()=>(PLACING==='strike'||PLACING==='emp')&&live()&&S.mx>=0?{x:S.mx,y:S.my,r:PLACING==='emp'?EMP.r:STRIKE.r}:null;
