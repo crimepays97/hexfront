@@ -10,6 +10,7 @@ import { buildFortNest } from './model-mgx.js';
 import { buildMastodon } from './model-mastodon.js';
 import { buildTechnical, poseTechnical } from './model-technical.js';
 import { buildApache } from './model-heli.js';
+import { buildArtillery } from './model-artillery.js';
 import { buildSoldier, poseSoldier, poseGunner } from './model-soldier.js';
 const W = RT.w; // the real-time field is three times as long as the old one (sim.js W)
 import { current, teamShades } from './colors.js';
@@ -18,6 +19,8 @@ import { desertBarracks } from './desert-barracks.js';
 
 export const WS = 0.01; // three.js units per field unit
 const S = Q * WS; // model parts are scaled by Q, like bx() did
+// development: ?old=mor,pak shows the former block model of these units (before/after pictures in the gallery)
+const OLD = new Set(typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('old') || '').split(',') : []);
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL = new THREE.CylinderGeometry(1, 1, 1, 14);
 // roof prism (ridge along the width axis) and pyramid: a box whose top face is pulled together, so it still merges with the other parts
@@ -198,6 +201,8 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     Object.assign(dyn, buildTank({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'mas') {
     Object.assign(dyn, buildMastodon({ g, mat: (col) => mat(col, ghost), S, sh }), { slide: 2.4 });
+  } else if (k === 'mor' && !OLD.has('mor')) { // howitzer in a sandbag pit with its crew, see model-artillery.js
+    Object.assign(dyn, buildArtillery({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'mor') {
     box(0, 0, 2 * r + 22, 2 * r + 22, 0, 2, '#7d776a'); box(0, 0, 2 * r + 4, 2 * r + 4, 2, 3, '#8d8a7c');
     for (let i = 0; i < 14; i++) { const an = (i * Math.PI) / 7; box(Math.cos(an) * (r + 8), Math.sin(an) * (r + 8), 5, 7.5, 2, 5.5, i % 2 ? '#a39373' : '#958668', an); }
@@ -315,6 +320,7 @@ export function poseUnit(m, u, t) {
     d.gun.rotation.z += (want - d.gun.rotation.z) * 0.15;
   }
   if (d.radar) d.radar.rotation.y = -t / 400;
+  if (d.pose) d.pose(u, t, m); // the model's own moving parts (crew, reloading, tracks, wheels): see the model file
 }
 
 // ---------- bases ----------
