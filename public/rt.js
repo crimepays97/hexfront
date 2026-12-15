@@ -1,6 +1,6 @@
 // Real-time match (plan docs/packages/echtzeit-umbau-plan.md). Shared by the server (authority) and the browsers (replay):
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
-import { createBattle, DT, EMP, GUNSHIP, gunShells, H, HB, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
+import { createBattle, DT, EMP, GUNSHIP, gunShells, NUKE, H, HB, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
 import { makeCity } from "./city.js";
 import { cardPrice, FORT_CARDS, placesOf, TIER, UNIT_CARDS } from "./rt-cards.js";
 
@@ -36,6 +36,7 @@ export const RT = {
   buildCost: { chip: 150_000, lab: 200_000, sat: 500_000 },
   strikeCool: 60 * 60,
   gunCool: 90 * 60, // ticks between two gunships of a team
+  nukeCool: 180 * 60, // ticks between two atom bombs of a team
   empCool: 60 * 60,
   // research center: every research is bought once per team and works at once, also on units already in the field
   research: { kevlar: 500_000, diy: 250_000, napalm: 250_000, stim: 500_000, armor: 750_000, combat: 250_000, opec: 1_000_000 },
@@ -135,6 +136,8 @@ export function createRt(seed, opts = {}) {
   b.works = [{}, {}]; // yard buildings going up: key -> ticks left
   b.strikeAt = [-1e9, -1e9]; // tick of the last air strike per team (cooldown RT.strikeCool)
   b.gunAt = [-1e9, -1e9];
+  b.nukeAt = [-1e9, -1e9];
+  b.nukes = []; // falling or with the ground still contaminated: { id, team, x, y, tick }
   b.gunships = []; // over the map right now: { id, team, tick, until, next: [light, heavy] (tick from which that gun may fire again) } // GNSS licence running (costs RT.gnssCost per second)
   b.research = [{}, {}];
   b.emps = [];
@@ -239,6 +242,16 @@ export function rtApply(b, team, a) {
     b.money[team] -= cardPrice("gunship");
     b.st = { ...b.st, placed: bumpKey(b.st.placed, team, "gunship", 1) };
     b.gunships = [...b.gunships.filter((g) => b.tick < g.until), { id: b.nid++, team, tick: b.tick, until: b.tick + GUNSHIP.secs * 60, next: [0, 0] }];
+    return null;
+  }
+  if (a?.type === "nuke") {
+    if (!Number.isFinite(a.x) || !Number.isFinite(a.y)) return "bad";
+    if (b.tick - b.nukeAt[team] < RT.nukeCool) return "cool";
+    if (b.money[team] < cardPrice("nuke")) return "money";
+    b.nukeAt = b.nukeAt.map((v, i) => (i === team ? b.tick : v)); // new arrays: rtPreview works on a shallow copy
+    b.money[team] -= cardPrice("nuke");
+    b.st = { ...b.st, placed: bumpKey(b.st.placed, team, "nuke", 1) };
+    b.nukes = [...b.nukes.filter((n) => (b.tick - n.tick) * DT <= NUKE.delay + NUKE.secs), { id: b.nid++, team, x: a.x, y: a.y, tick: b.tick }];
     return null;
   }
   if (a?.type === "shot") {
@@ -449,6 +462,7 @@ export function rtStep(b, ev = []) {
   construct(b, ev);
   for (const team of [0, 1]) burnOil(b, team);
   for (const s of b.strikes) if (s.tick === b.tick) ev.push({ k: "jet", x: s.x, y: s.y, team: s.team });
+  for (const n of b.nukes) if (n.tick === b.tick) ev.push({ k: "nuke", x: n.x, y: n.y, team: n.team });
   for (const g of b.gunships) if (g.tick === b.tick) ev.push({ k: "gunship", team: g.team });
   for (let i = b.bomb; i < b.bombs.length; i++) if (b.bombs[i].from === b.tick) ev.push({ k: "gunfire", x: b.bombs[i].x, y: b.bombs[i].y, gun: b.bombs[i].gun, team: b.bombs[i].team });
   for (const e of b.emps) {
@@ -510,7 +524,7 @@ export function rtStep(b, ev = []) {
  *  what the rules would refuse. The match itself is not touched. */
 export function rtPreview(b, team, pending = []) {
   const p = {
-    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], chip: [...b.chip], lab: [...b.lab], sat: [...b.sat], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], works: b.works.map((w) => ({ ...w })),
+    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], chip: [...b.chip], lab: [...b.lab], sat: [...b.sat], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], works: b.works.map((w) => ({ ...w })),
     workers: [...b.workers], spawnY: [...b.spawnY], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
   };
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);
@@ -551,6 +565,7 @@ export function rtValid(a) {
   if (a?.type === "emp") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "research") return Object.hasOwn(RT.research, a.key);
   if (a?.type === "gunship") return true;
+  if (a?.type === "nuke") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "shot") return (a.gun === 0 || a.gun === 1) && Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "upgrade" || a?.type === "worker") return true;
   if (a?.type === "gnss") return a.on === true || a.on === false;
@@ -577,6 +592,7 @@ export function rtEntry(tick, team, a) {
     research: () => ({ type: "research", key: a.key }),
     strike: () => ({ type: "strike", x: Math.round(a.x), y: Math.round(a.y) }),
     gunship: () => ({ type: "gunship" }),
+    nuke: () => ({ type: "nuke", x: Math.round(a.x), y: Math.round(a.y) }),
     shot: () => ({ type: "shot", gun: a.gun, x: Math.round(a.x), y: Math.round(a.y) }),
   }[a.type];
   return { tick, team, a: clean() };

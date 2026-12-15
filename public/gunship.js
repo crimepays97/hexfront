@@ -2,7 +2,7 @@
 // Left click fires, right click zooms in on a spot and out again, 1/2 (or the wheel) picks the gun. Orders go through the
 // match like every other one; this file only draws and asks.
 import { RT } from './rt.js';
-import { DT, GUNSHIP, UNITS } from './sim.js';
+import { DT, GUNSHIP, NUKE, UNITS } from './sim.js';
 import { cardName } from './rt-cards.js';
 import { CSS } from './tally.js';
 import { shipAt } from './gunship-fx.js';
@@ -100,6 +100,10 @@ export function createGunshipView(o) {
       const p = P(u.x, u.y, UNITS[u.t].air ? 100 : 20), r = zoom ? 14 : 7;
       g.strokeStyle = o.colors[u.team]; g.lineWidth = u.team === o.team ? 1 : 1.6; g.strokeRect(p[0] - r, p[1] - r, 2 * r, 2 * r);
       if (zoom && u.team !== o.team && Math.hypot(p[0] - mouse[0], p[1] - mouse[1]) < 90) write(name(u), p[0], p[1] + r + 10, INK, 10);
+    }
+    for (const n of b.nukes) { // ground an atom bomb has contaminated (or is about to)
+      const age = (b.tick - n.tick) * DT;
+      if (age < NUKE.delay + NUKE.secs) circle(n.x, n.y, NUKE.r, age < NUKE.delay ? ALERT : '#9be84a', 2, [10, 6]);
     }
     for (const s of b.bullets) seg(P(s.x - s.vx * 0.05, s.y - s.vy * 0.05, s.z ?? 10), P(s.x, s.y, s.z ?? 10), o.colors[s.team] ?? INK, 1.2);
     for (const s of b.bombs.slice(b.bomb)) { // own shells on their way: from the plane to the ground

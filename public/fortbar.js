@@ -29,9 +29,9 @@ export function fortbar(ctx) {
 
 const TT = { de: { title: 'Taktik', off: 'nicht im Kampf', need: 'zu teuer', aim: 'Klick, dann das Ziel anklicken', put: 'Ziel anklicken', cool: (n) => `bereit in ${n} s` },
   en: { title: 'Tactics', off: 'not in battle', need: 'too expensive', aim: 'Click, then click the target', put: 'click the target', cool: (n) => `ready in ${n} s` } };
-export const TAC_CARDS = ['strike', 'emp', 'gunship'];
+export const TAC_CARDS = ['strike', 'emp', 'gunship', 'nuke'];
 const NOW = { de: 'Klick: sofort anfordern, du steuerst es selbst', en: 'Click to call it in; you control it' };
-const cooling = (c, key) => (key === 'strike' ? c.strikeCd : key === 'emp' ? c.empCd : key === 'gunship' ? c.gunCd : 0) || 0;
+const cooling = (c, key) => (key === 'strike' ? c.strikeCd : key === 'emp' ? c.empCd : key === 'gunship' ? c.gunCd : key === 'nuke' ? c.nukeCd : 0) || 0;
 /** Third menu: tactics (for now only the air strike: click, then click the target). Never counts towards the emplacements. */
 export function tacbar(ctx) {
   const lang = ctx.lang === 'de' ? 'de' : 'en', t = TT[lang], money = Number(ctx.money) || 0;

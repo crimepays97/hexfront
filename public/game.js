@@ -9,7 +9,7 @@ import{loadSkin}from'./skin.js';
 import{isDark,current as COL,loadColors,barColor,ui as uiCol}from'./colors.js';
 import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
-import{UNITS,WEAPONS,SIGHT,DT,ART_FA,STRIKE,statsOf,statsFor,EMP,revealRadius,gazeEye,GUNSHIP}from'./sim.js';
+import{UNITS,WEAPONS,SIGHT,DT,ART_FA,STRIKE,statsOf,statsFor,EMP,revealRadius,gazeEye,GUNSHIP,NUKE}from'./sim.js';
 import{fogReach}from'./city.js';
 import{buildFogGrid,fogGridAt}from'./fog.js';
 import{createCardModel}from'./card-model.js';
@@ -143,7 +143,7 @@ function order(a){if(!live())return false;if(SESS.pausedAt){msg('paused');return
 if(!WS||WS.readyState!==1){msg('disc');return false}
 const err=rtApply(view().p,ME,a);if(err){if(err!=='bad')msg(err);return false}
 PEND.push(a);send({type:'action',action:a});renderBars();return true}
-function placeFort(x,y){if(!B()||!PLACING)return;if(order(PLACING==='strike'||PLACING==='emp'?{type:PLACING,x:Math.round(x),y:Math.round(y)}:{type:'fort',key:PLACING,x:Math.round(x),y:Math.round(y)})){PLACING=null;renderBars()}}
+function placeFort(x,y){if(!B()||!PLACING)return;if(order(PLACING==='strike'||PLACING==='emp'||PLACING==='nuke'?{type:PLACING,x:Math.round(x),y:Math.round(y)}:{type:'fort',key:PLACING,x:Math.round(x),y:Math.round(y)})){PLACING=null;renderBars()}}
 // the computer opponent runs here, in the browser of the human; it plays through the same orders (one message per card type)
 function botTurn(){const b=B();if(!b||S.ph!=='bat'||SEAT===null||SESS.bots[ME])return;const bot=SESS.bots[1-ME]?1-ME:-1;if(bot<0)return;
 const lv=SESS.botLv?.[bot]||'easy';if(lv==='tutorial'){for(const a of TUT.enemy(b))send({type:'action',action:a,as:bot});return}
@@ -154,7 +154,7 @@ if(!botDue(b)||botPeriod(b)===BOTP)return;BOTP=botPeriod(b);for(const a of botPl
 const mkBar=id=>{let e=$(id);if(!e){e=document.createElement('div');e.id=id;($('hud')||document.body).appendChild(e)}return e};
 const BARS=mkBar('bars'),HB=mkBar('hotbar'),FB=mkBar('fortbar'),TB=mkBar('tacbar'),YB=mkBar('yardbar');BARS.append(HB,FB,TB,YB); // one group at the bottom centre: unit bar, emplacement bar right next to it
 const hctx=()=>{const v=view(),b=B();return{lang:LANG,money:v.money,queue:v.q,maxQueue:RT.maxQueue,live:live(),tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs}};
-const fctx=()=>{const v=view(),b=v.p;return{lang:LANG,money:v.money,live:live(),forts:fortsOf(b),kinds:b?b.units.reduce((k,u)=>{if(u.team===ME&&!u.dead&&U[u.t].bld)k[u.t]=(k[u.t]||0)+1;return k},{}):{},maxForts:RT.maxForts,placing:PLACING,oil:b?b.oil[ME]:0,oilLv:b?b.oilLv[ME]:0,chip:!!b&&b.chip[ME],lab:!!b&&b.lab[ME],sat:!!b&&b.sat[ME],gnss:!!b&&!!b.gnss&&b.gnss[ME],gnssWait:b&&b.gnssAt?Math.max(0,Math.ceil((b.gnssAt[ME]+RT.gnssLock-b.tick)/60)):0,research:b?b.research[ME]:{},empCd:b&&b.empAt?Math.max(0,Math.ceil((b.empAt[ME]+RT.empCool-b.tick)/60)):0,gunCd:b&&b.gunAt?Math.max(0,Math.ceil((b.gunAt[ME]+RT.gunCool-b.tick)/60)):0,strikeCd:b&&b.strikeAt?Math.max(0,Math.ceil((b.strikeAt[ME]+RT.strikeCool-b.tick)/60)):0,workers:b?b.workers[ME]:0,works:b?b.works[ME]:{},demand:b?oilDemand(b,ME):0}};
+const fctx=()=>{const v=view(),b=v.p;return{lang:LANG,money:v.money,live:live(),forts:fortsOf(b),kinds:b?b.units.reduce((k,u)=>{if(u.team===ME&&!u.dead&&U[u.t].bld)k[u.t]=(k[u.t]||0)+1;return k},{}):{},maxForts:RT.maxForts,placing:PLACING,oil:b?b.oil[ME]:0,oilLv:b?b.oilLv[ME]:0,chip:!!b&&b.chip[ME],lab:!!b&&b.lab[ME],sat:!!b&&b.sat[ME],gnss:!!b&&!!b.gnss&&b.gnss[ME],gnssWait:b&&b.gnssAt?Math.max(0,Math.ceil((b.gnssAt[ME]+RT.gnssLock-b.tick)/60)):0,research:b?b.research[ME]:{},empCd:b&&b.empAt?Math.max(0,Math.ceil((b.empAt[ME]+RT.empCool-b.tick)/60)):0,gunCd:b&&b.gunAt?Math.max(0,Math.ceil((b.gunAt[ME]+RT.gunCool-b.tick)/60)):0,nukeCd:b&&b.nukeAt?Math.max(0,Math.ceil((b.nukeAt[ME]+RT.nukeCool-b.tick)/60)):0,strikeCd:b&&b.strikeAt?Math.max(0,Math.ceil((b.strikeAt[ME]+RT.strikeCool-b.tick)/60)):0,workers:b?b.workers[ME]:0,works:b?b.works[ME]:{},demand:b?oilDemand(b,ME):0}};
 // window of a built building (upgrade, sell oil)
 const YP=document.createElement('div');YP.id='yardwin';YP.hidden=true;($('hud')||document.body).appendChild(YP);
 // the satellite station's window floats above the station (follows the camera); the others stay at the bottom right
@@ -193,7 +193,7 @@ el.className='refund';el.textContent='+'+(refund(key)*n).toLocaleString(LANG==='
 YB.addEventListener('click',e=>{const c=e.target.closest('[data-build]');if(c)yardCard(c.dataset.build)});
 FB.addEventListener('click',e=>{const c=fctx(),a=fortbarClick(c,e.target);if(!a){if(live()&&e.target.closest('[data-card]'))msg(c.forts>=RT.maxForts?'forts':c.kinds[e.target.closest('[data-card]').dataset.card]>=RT.maxPerFort?'kind':'money');return}au();PLACING=PLACING===a.key?null:a.key;renderBars()});
 FB.addEventListener('contextmenu',e=>{e.preventDefault();PLACING=null;renderBars()});
-TB.addEventListener('click',e=>{const a=fortbarClick(fctx(),e.target);if(!a){const c=fctx(),k=e.target.closest('[data-card]')?.dataset.card;if(live()&&k)msg((k==='emp'?c.empCd:k==='gunship'?c.gunCd:c.strikeCd)?'cool':'money');return}au();if(a.key==='gunship'){PLACING=null;order({type:'gunship'});return}PLACING=PLACING===a.key?null:a.key;renderBars()});
+TB.addEventListener('click',e=>{const a=fortbarClick(fctx(),e.target);if(!a){const c=fctx(),k=e.target.closest('[data-card]')?.dataset.card;if(live()&&k)msg((k==='emp'?c.empCd:k==='gunship'?c.gunCd:k==='nuke'?c.nukeCd:c.strikeCd)?'cool':'money');return}au();if(a.key==='gunship'){PLACING=null;order({type:'gunship'});return}PLACING=PLACING===a.key?null:a.key;renderBars()});
 TB.addEventListener('contextmenu',e=>{e.preventDefault();PLACING=null;renderBars()});
 
 // ---------- tablet and console ----------
@@ -210,7 +210,12 @@ function vsRefresh(){const me=ME,foe=1-ME,show=SEAT!==null&&SESS.ph==='lobby'&&!
 vsUpdate({show,lang:LANG,meName:SESS.names[me]||'',foeName:SESS.names[foe]||'',meAvatar:SESS.avatars[me],foeAvatar:SESS.avatars[foe],meReady:!!SESS.ready[me],foeReady:!!SESS.ready[foe],foeOnline:!!SESS.online[foe],onReady:()=>send({type:'ready'})})}
 
 // ---------- effects: the simulation's events become sound, particles and wrecks ----------
-const wreck=u=>({x:u.x,y:u.y,kind:u.t,a:u.a??(u.team===1?Math.PI:0),team:u.team,fire:u.t!=='sol',t:B()?.tick??0});
+// whom the atom bomb kills is thrown through the air, away from where it went off
+const flung=u=>{const dx=u.x-u.blown.x,dy=u.y-u.blown.y,d=Math.hypot(dx,dy),a=d>1?Math.atan2(dy,dx):Math.random()*6.283,far=200+420*Math.max(0,1-d/NUKE.r)+Math.random()*140;return{a,x:Math.max(30,Math.min(RT.w-30,u.x+Math.cos(a)*far)),y:Math.max(10,Math.min(RT.h-10,u.y+Math.sin(a)*far))}};
+// two seconds of a table that shakes itself apart
+const boomShake=b=>{let k=0;for(const n of b?.nukes??[]){const age=(b.tick-n.tick)*DT-NUKE.delay;if(age>=0&&age<2)k=Math.max(k,Math.min(1,(2-age)*1.3))}return k};
+function nukeFlash(){const el=document.createElement('div');el.style.cssText='position:fixed;inset:0;z-index:44;pointer-events:none;background:#fff6e0;opacity:.96;transition:opacity 1.3s ease-out';document.body.append(el);setTimeout(()=>el.style.opacity='0',110);setTimeout(()=>el.remove(),1600)}
+const wreck0=u=>({x:u.x,y:u.y,kind:u.t,a:u.a??(u.team===1?Math.PI:0),team:u.team,fire:u.t!=='sol',t:B()?.tick??0});
 // fire and now and then a puff of black smoke above a burning vehicle
 const flame=(x,y)=>{const smoke=Math.random()<.25;return{x:x+(Math.random()-.5)*22,y:y+(Math.random()-.5)*16,vx:(Math.random()-.5)*12,vy:-6-Math.random()*10,h:smoke?30:16,vh:smoke?26:55,l:smoke?1.6:.6,m:smoke?1.6:.6,s:smoke?10:15,k:smoke?0:1,burn:!smoke}};
 // a damaged machine keeps working: below 40 % of its health it smokes, below 20 % it burns as well (looks only)
@@ -236,6 +241,8 @@ else if(e.k==='zap')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,l:.1,c:e.team});
 else if(e.k==='death'){if(u.t==='sol'){CP.push(u.blown?blownCp(mkCp(u),u):mkCp(u));sfx('die',u.x,u.y)}else{WR.push(wreck(u));CR.push({x:u.x,y:u.y,r:u.t==='mas'?40:u.t==='kol'?30:24,soot:1});blowUp(u);R.flash(u.x,u.y,40,'#ff9a45',26,.7);if(!u.abandoned)sfx('boom',u.x,u.y,u.t==='mas'?1.6:u.t==='kol'?1.3:u.t==='dro'?.85:1)}}
 else if(e.k==='expire')S.up.push({x:u.x,y:u.y,k:u.t,w:u.w,team:u.team,a:u.a??(u.team?Math.PI:0),t0:performance.now()});
 else if(e.k==='jet'){sfx(e.team===ME||SEAT===null?'jet':'alarm',e.x,e.y);hiss(e.team,e.y)}
+else if(e.k==='nuke'){sfx('alarm',e.x,e.y);setTimeout(()=>sfx('alarm',e.x,e.y),600)}
+else if(e.k==='nukehit'){nukeFlash();sfx('boom',e.x,e.y,2);setTimeout(()=>sfx('boom',e.x,e.y,2),180);setTimeout(()=>sfx('boom',e.x,e.y,1.6),520);R.flash(e.x,e.y,400,'#fff2d0',220,2.2);for(let i=0;i<70;i++){const a=Math.random()*6.283,v=120+Math.random()*460;PT.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,h:40,vh:120+Math.random()*260,l:1+Math.random()*1.6,m:2.6,s:8+Math.random()*10,k:1})}}
 else if(e.k==='gunship'){sfx(e.team===ME||SEAT===null?'jet':'alarm',RT.w/2,RT.h/2)}
 else if(e.k==='gunfire'){if(e.gun)sfx('whi',e.x,e.y,.8);else sfx('dro',e.x,e.y)}
 else if(e.k==='gunhit'){if(e.gun){explode(e.x,e.y);explode(e.x+40,e.y-30);explode(e.x-35,e.y+25);sfx('boom',e.x,e.y,1.8);SHK=Math.min(22,SHK+10);R.flash(e.x,e.y,60,'#ffb066',30,.8);CR.push({x:e.x,y:e.y,r:34+Math.random()*8,soot:1});S.fx.push({x:e.x,y:e.y,wave:GUNSHIP.guns[1].r,l:.7,m:.7});S.fx.push({x:e.x,y:e.y,dust:1,l:.1})}
@@ -433,7 +440,8 @@ const fogMask=a=>yardHid()?a.map((v,i)=>i===ME?v:typeof v==='number'?0:false):a;
 // ---------- corpses ----------
 const CP=[];
 // killed by a grenade: thrown away from the blast, the closer the further; the body lies where it comes down
-function blownCp(c,u){const d=Math.hypot(u.x-u.blown.x,u.y-u.blown.y),far=u.blown.tank?190+70*Math.random():45+60*Math.max(0,1-d/75);c.tank=!!u.blown.tank;c.fx=c.x;c.fy=c.y;c.x=Math.max(30,Math.min(RT.w-30,c.x+Math.cos(c.fd)*far));c.y=Math.max(10,Math.min(RT.h-10,c.y+Math.sin(c.fd)*far));return c}
+const wreck=u=>{const w=wreck0(u);if(u.blown?.nuke){const to=flung(u);w.fx=w.x;w.fy=w.y;w.x=to.x;w.y=to.y;w.nuke=1;w.t0=performance.now()}return w};
+function blownCp(c,u){if(u.blown.nuke){const to=flung(u);c.nuke=1;c.fx=c.x;c.fy=c.y;c.x=to.x;c.y=to.y;c.fd=to.a;return c}const d=Math.hypot(u.x-u.blown.x,u.y-u.blown.y),far=u.blown.tank?190+70*Math.random():45+60*Math.max(0,1-d/75);c.tank=!!u.blown.tank;c.fx=c.x;c.fy=c.y;c.x=Math.max(30,Math.min(RT.w-30,c.x+Math.cos(c.fd)*far));c.y=Math.max(10,Math.min(RT.h-10,c.y+Math.sin(c.fd)*far));return c}
 function mkCp(u){const lh=u.lh,fd=(lh?Math.atan2(u.y-lh.y,u.x-lh.x):Math.random()*6.283)+(Math.random()-.5)*.7;if(CP.length>200)CP.shift();return{t:B()?.tick??0,x:u.x,y:u.y,team:u.team,w:u.w,fd,t0:performance.now(),R:12+Math.random()*7,s:Array.from({length:8},()=>Math.random()),br:Array.from({length:12},()=>.72+Math.random()*.55)}}
 
 // ---------- the field: follows the server clock, effects from the simulation's events ----------
@@ -452,11 +460,11 @@ if(SESS.replaying&&b.over&&!REPDONE){REPDONE=true;SESS.replaying=false;showEnded
 if(ENDWAIT&&b.over&&S.ph==='over'&&!SESS.replaying&&performance.now()>=ENDWAIT){ENDWAIT=0;tallyEnd()}
 if(b.over&&(S.ph==='bat'||S.ph==='over')&&!SESS.replaying&&SEAT!==null&&!SENT_OVER){SENT_OVER=true;send({type:'over',winner:b.winner,tick:b.tick,stats:matchStats(b)})}}
 const inZone=(x,y)=>{const b=B(),z=b&&fortZone(b,ME);return!!z&&x>=z[0]&&x<=z[1]&&y>=40&&y<=RT.h-40};
-const target=()=>(PLACING==='strike'||PLACING==='emp')&&live()&&S.mx>=0?{x:S.mx,y:S.my,r:PLACING==='emp'?EMP.r:STRIKE.r}:null;
+const target=()=>(PLACING==='strike'||PLACING==='emp'||PLACING==='nuke')&&live()&&S.mx>=0?{x:S.mx,y:S.my,r:PLACING==='emp'?EMP.r:PLACING==='nuke'?NUKE.r:STRIKE.r}:null;
 // where an air strike is about to come down, from the order until the last round has hit: red for an enemy one, blinking white for one's own
-const dangers=b=>b&&SEAT!==null?[...b.strikes.filter(s=>(b.tick-s.tick)*DT<STRIKE.to+.1).map(s=>({x:s.x,y:s.y,r:STRIKE.r,own:s.team===ME})),...b.emps.filter(s=>(b.tick-s.tick)*DT<EMP.delay).map(s=>({x:s.x,y:s.y,r:EMP.r,own:s.team===ME}))]:[];
+const dangers=b=>b&&SEAT!==null?[...b.nukes.filter(s=>(b.tick-s.tick)*DT<NUKE.delay).map(s=>({x:s.x,y:s.y,r:NUKE.r,own:s.team===ME})),...b.strikes.filter(s=>(b.tick-s.tick)*DT<STRIKE.to+.1).map(s=>({x:s.x,y:s.y,r:STRIKE.r,own:s.team===ME})),...b.emps.filter(s=>(b.tick-s.tick)*DT<EMP.delay).map(s=>({x:s.x,y:s.y,r:EMP.r,own:s.team===ME}))]:[];
 const strikes=b=>b?b.strikes.filter(s=>b.tick-s.tick<720).map(s=>({id:s.id,t:(b.tick-s.tick)/60,bombs:s.bombs})):null;
-const ghost=()=>PLACING&&PLACING!=='strike'&&PLACING!=='emp'&&live()&&S.mx>=0&&inZone(S.mx,S.my)?{t:PLACING,x:S.mx,y:S.my,team:ME}:null;
+const ghost=()=>PLACING&&PLACING!=='strike'&&PLACING!=='emp'&&PLACING!=='nuke'&&live()&&S.mx>=0&&inZone(S.mx,S.my)?{t:PLACING,x:S.mx,y:S.my,team:ME}:null;
 // life bars over the units (a flat overlay, always readable)
 // inside a running EMP the picture breaks up like a worn video tape: lines torn sideways, colour fringes, snow and a rolling bar
 function empFx(){const b=B();if(!b?.emps)return;const now=performance.now(),rect=cv.getBoundingClientRect(),k=cv.width/(rect.width||1),R2=Math.random;
@@ -586,7 +594,7 @@ window.hexfront={order,placeFort,get session(){return SESS},get state(){return S
 let LT=performance.now(),LUI=0;
 (function loop(){const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;
 try{frameStep(dt);S.sites=siteList();const b=B();fogUpdate(b);gunView();{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
-R.frame({TR,S,ME,city:b?b.city:null,ctick:b?b.tick:0,fog:FOG&&FOG.front===undefined?FOG:null,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],speed:SESS.speed||1,air:strikes(b),gunship:gunshipAir(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);drawArrow();unitWindow();countdownUi();pauseUi();
+R.frame({TR,S,ME,city:b?b.city:null,ctick:b?b.tick:0,fog:FOG&&FOG.front===undefined?FOG:null,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],speed:SESS.speed||1,air:strikes(b),gunship:gunshipAir(b),nukes:b?b.nukes:null,tick:b?b.tick:0,boom:boomShake(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);drawArrow();unitWindow();countdownUi();pauseUi();
 pickSounds();R.setBuildings(b?fogMask(b.oilLv):[0,0],b?[b.chip,b.lab,b.sat].map(fogMask):undefined);
 if(now-LUI>250){LUI=now;botTurn();TUT.update();ui()}}catch(err){console.error(err)}
 SHK=SHK>.2?SHK*.86:0;JSHK=JSHK>.2?JSHK*.9:0;yardPos();requestAnimationFrame(loop)})();

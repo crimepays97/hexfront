@@ -142,6 +142,21 @@ export function gunShells(team, gun, x, y, tick) {
     return { tick: tick + g.flight + i * g.step, from: tick + i * g.step, team, gun, r: g.r, dmg: g.dmg, house: g.house, x: x + dcos(a) * rr * (g.rounds > 1), y: y + dsin(a) * rr * (g.rounds > 1) };
   });
 }
+/** The atom bomb: `delay` s from the order to the blast, `dmg` to everything within `r` (both sides, houses too); the ground stays
+ *  contaminated for `secs` s and takes `hurt` of a unit's full health per second from whoever stands on it. */
+export const NUKE = { r: 900, delay: 5, dmg: 10000, secs: 20, hurt: 0.05 };
+function nukeStep(b, ev) {
+  for (const s of b.nukes) {
+    const since = b.tick - s.tick - Math.round(NUKE.delay / DT);
+    if (since < 0 || since > Math.round(NUKE.secs / DT) || since % 15) continue;
+    if (since === 0) { ev.push({ k: "nukehit", x: s.x, y: s.y, team: s.team }); cityBlast(b, s.x, s.y, NUKE.r, NUKE.dmg, ev); }
+    for (const o of b.units) {
+      if (o.dead || o.home || len(o.x - s.x, o.y - s.y) > NUKE.r) continue;
+      damage(b, o, since === 0 ? NUKE.dmg : o.mh * NUKE.hurt * 15 * DT, "nuke" + s.team);
+      if (since === 0 && o.hp <= 0) o.blown = { x: s.x, y: s.y, nuke: 1 };
+    }
+  }
+}
 /** A tank shell kills the soldier it hits; whoever stands close by takes this share of its damage. */
 export const TANK_SPLASH = { r: 55, share: 0.04 };
 export const MAS_SPLASH = { r: 70, share: 0.016 }; // Mastodon: 24 damage within 70 (battle tank: 16 within 55)
@@ -762,6 +777,7 @@ export function stepBattle(b, ev) {
   b.tick++;
   while (b.next < b.cmds.length && b.cmds[b.next].tick <= b.tick) command(b, b.cmds[b.next++], ev);
   while (b.bomb < b.bombs.length && b.bombs[b.bomb].tick <= b.tick) explodeBomb(b, b.bombs[b.bomb++], ev);
+  if (b.nukes?.length) nukeStep(b, ev);
   foes = null;
   if (GRID.on && b.rt) buildFoes(b);
   blocks = b.rt ? b.units.filter((f) => !f.dead && !f.home && (UNITS[f.t].bld || UNITS[f.t].immobile || f.empty || vehicle(f))) : [];

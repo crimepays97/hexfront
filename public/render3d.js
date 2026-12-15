@@ -18,6 +18,7 @@ import { DESERT, DETAIL, detailize, mkbgDesert, paintGroundDesert, buildDesert, 
 import { buildCity, paintTown } from './city3d.js';
 import { createStrikeFx } from './strike-fx.js';
 import { createGunshipFx } from './gunship-fx.js';
+import { createNukeFx } from './nuke-fx.js';
 import { GUN_LENGTH } from './model-heli.js';
 import { tyreTracks } from './tyre-tracks.js';
 import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } from './models3d.js';
@@ -615,6 +616,7 @@ export function createRenderer(cv) {
   const flatMat = (col, op) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const mCr1 = flatMat(0x1e1208, 0.45), mCr2 = flatMat(0x0c0804, 0.5), mWr = flatMat(0x140f0a, 0.45), mSoot = flatMat(0x120d08, 0.2), mDeb = flatMat(0x2a2016, 0.7);
   function flatDisc(m, x, y, r, lift) { const o = new THREE.Mesh(FLAT, m); o.rotation.x = -Math.PI / 2; o.scale.setScalar(r * WS); o.position.copy(f2w(x, y, lift)); return o; }
+  const flying = new Map(); // wreck -> its group, while the atom bomb still has it in the air
   function syncDecals(CR, WR) {
     const live = new Set([...CR, ...WR]);
     for (const [o, g] of decals) if (!live.has(o) && !o.cp) { dyn.remove(g); decals.delete(o); }
@@ -624,11 +626,21 @@ export function createRenderer(cv) {
       dyn.add(g); decals.set(c, g); }
     for (const w of WR) if (!decals.has(w)) { const g = new THREE.Group(); g.add(flatDisc(mWr, w.x, w.y, HAS_WRECK[w.kind] ? 24 : 8, 0.18));
       if (HAS_WRECK[w.kind]) { const body = buildWreck(w.kind, ((w.x * 7.31 + w.y * 3.17) % 100) / 100); body.scale.setScalar(USC); body.position.copy(f2w(w.x, w.y)); body.rotation.y = -w.a; g.add(body); }
-      dyn.add(g); decals.set(w, g); }
+      dyn.add(g); decals.set(w, g); if (w.nuke) flying.set(w, g); }
+    for (const [w, g] of flying) { // the hull tumbles through the air; its scorch mark shows where it comes down
+      const q = Math.min(1, (performance.now() - w.t0) / (NUKE_FLY * 1000)), disc = g.children[0], body = g.children[1];
+      disc.visible = q >= 1;
+      if (body) {
+        body.position.copy(f2w(w.fx + (w.x - w.fx) * q, w.fy + (w.y - w.fy) * q, 420 * 4 * q * (1 - q)));
+        body.rotation.set(q * Math.PI * 4, -w.a, q * Math.PI * 2);
+      }
+      if (q >= 1 || !decals.has(w)) flying.delete(w);
+    }
   }
 
   // corpses: a soldier sags at the knees and falls over as a whole body (same size and weapon as alive), lies 30 s, a blood pool grows
   const FLY = 0.7; // seconds in the air after a grenade
+  const NUKE_FLY = 1.9; // ... after an atom bomb
   const HURL = 0.55, BOUNCE = 0.35; // after a tank shell: seconds of the long flight and of the one bounce behind it
   // the loose limbs of a man flung by a tank shell: they flail in the air and come to rest sprawled (seed: his own random numbers)
   function flail(body, a, s) {
@@ -663,7 +675,15 @@ export function createRenderer(cv) {
       let a = (now - c.t0) / 1000, k = Math.min(1, a / 0.7), th = (k * k * Math.PI) / 2;
       e.pivot.scale.y = 1 - 0.12 * Math.sin(Math.min(1, a / 0.7) * Math.PI); // the knees give way while falling
       const body = e.pivot.children[0];
-      if (c.tank) { // hit by a tank shell: thrown far back, two somersaults, one bounce, then he skids to rest
+      if (c.nuke) { // the atom bomb: high up and far out, turning over and over
+        const q = Math.min(1, a / NUKE_FLY), mid = 14 * WS * (1 - q);
+        e.g.position.copy(f2w(c.fx + (c.x - c.fx) * q, c.fy + (c.y - c.fy) * q, 0));
+        e.pivot.position.y = 560 * 4 * q * (1 - q) * WS * (0.6 + c.s[0] * 0.6) + mid; body.position.y = -mid;
+        e.pivot.scale.y = 1;
+        th = q * (6 * Math.PI + Math.PI / 2);
+        flail(e.man, a, c.s);
+        a -= NUKE_FLY;
+      } else if (c.tank) { // hit by a tank shell: thrown far back, two somersaults, one bounce, then he skids to rest
         const q = Math.min(1, a / HURL), q2 = Math.max(0, Math.min(1, (a - HURL) / BOUNCE)), at = 0.8 * q + 0.2 * (1 - (1 - q2) ** 2), mid = 14 * WS * (1 - q);
         e.g.position.copy(f2w(c.fx + (c.x - c.fx) * at, c.fy + (c.y - c.fy) * at, 0));
         e.pivot.position.y = (110 * 4 * q * (1 - q) + 24 * 4 * q2 * (1 - q2)) * WS + mid; body.position.y = -mid;
@@ -712,7 +732,8 @@ export function createRenderer(cv) {
   const blastTex = gradTex([[0, 'rgba(255,200,90,1)'], [1, 'rgba(255,90,20,0)']]);
   const ringMat = () => new THREE.MeshBasicMaterial({ color: 0xffebbe, transparent: true, depthWrite: false, side: THREE.DoubleSide });
   const shells = new Map();
-  const strikeFx = createStrikeFx(dyn), gunshipFx = createGunshipFx(dyn);
+  const strikeFx = createStrikeFx(dyn), gunshipFx = createGunshipFx(dyn), nukeFx = createNukeFx(dyn);
+  let boom = 0; // 0..1: the table shaking under an atom bomb, on top of the ordinary shake and past its limit
   const SHELL_N = 18;
   const shellBody = new THREE.SphereGeometry(1, 10, 8);
 
@@ -1072,6 +1093,7 @@ export function createRenderer(cv) {
     poseCam(camera, cam.yaw, cam.tilt, cam.zs, sp.x, sp.z);
     // a soft, slow sway instead of a new random jump every frame; heavy fire adds up only as far as SHAKE_MAX
     quake += (Math.min(shake, SHAKE_MAX) - quake) * 0.18;
+    if (boom > 0) { const t = performance.now() / 1000, amp = boom * 90 * SHAKE_GAIN * WS; camera.position.x += amp * (Math.sin(t * 53) + 0.6 * Math.sin(t * 89 + 2)) / 1.6; camera.position.y += amp * 0.5 * Math.sin(t * 71 + 1); camera.position.z += amp * (Math.sin(t * 61 + 4) + 0.6 * Math.sin(t * 37)) / 1.6; }
     if (quake > 0.3) { const t = performance.now() / 1000, amp = quake * SHAKE_GAIN * WS; camera.position.x += amp * (Math.sin(t * 41) + 0.5 * Math.sin(t * 67 + 1.3)) / 1.5; camera.position.z += amp * (Math.sin(t * 47 + 2.1) + 0.5 * Math.sin(t * 29)) / 1.5; camera.lookAt(sp.x, HGY, sp.z); camera.updateMatrixWorld(true); }
   }
   function pick(cx, cy) { // client coordinates -> field x, y (or null when the ray misses the ground)
@@ -1171,7 +1193,7 @@ export function createRenderer(cv) {
     boot(q = null) { if (skin() !== 'desert') { bootT0 = performance.now(); bootQ = q; } },
     frame(st) {
       const { S, ME, L, ghost, ring, ring2, CR, WR, CP, PT, dt, workers = [0, 0] } = st, now = performance.now(), t = now;
-      shake = st.shk;
+      shake = st.shk; boom = st.boom || 0;
       if (S.ph !== lastPh) { if (S.ph === 'bat') { cam.zoom = 1; cam.px = cam.py = 0; } lastPh = S.ph; } // at the start of a battle the camera glides back to zoom 1 and the middle of the field; the viewing direction stays
       place();
       HOLO.uTime.value = now / 1000;
@@ -1255,6 +1277,7 @@ export function createRenderer(cv) {
       syncAscend(S.ph === 'bat' ? S.up || [] : [], ME, now, (a, c, q) => { beam(glowBeams, a, c, 9 * q * WS, rgb('120,230,255')); });
       syncLobbed(S.ph === 'bat' ? S.na || [] : [], S.ph === 'bat' ? S.mi || [] : [], (a, c, q) => { beam(glowBeams, a, c, 7 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 2.6 * q * WS); }, stinger);
       strikeFx(S.ph === 'bat' ? st.air : null, ME, (a, c) => { beam(glowBeams, a, c, 9 * WS, rgb('255,140,40')); beam(coreBeams, a, c, 3.5 * WS); });
+      nukeFx(S.ph === 'bat' ? st.nukes : null, st.tick, now);
       gunshipFx(S.ph === 'bat' ? st.gunship : null, ME, (a, c, q) => { beam(glowBeams, a, c, 4 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 1.5 * q * WS); });
       if (S.ph === 'bat' && S.bu) for (const b of S.bu) {
         const a = f2w(b.x - b.vx * b.tl, b.y - b.vy * b.tl, b.z - (b.vz || 0) * b.tl), c = f2w(b.x, b.y, b.z);

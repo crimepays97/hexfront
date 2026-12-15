@@ -139,7 +139,8 @@ export function runHighlight(o) {
         tr.children[1].append(name(l.key));
         body.prepend(tr);
         while (body.children.length > 9) body.lastChild.remove();
-      } else if (e.k === 'gunhit') rings.push({ x: e.x, y: e.y, r: e.gun ? 260 : 90, at: clock });
+      } else if (e.k === 'nukehit') rings.push({ x: e.x, y: e.y, r: 900, at: clock });
+      else if (e.k === 'gunhit') rings.push({ x: e.x, y: e.y, r: e.gun ? 260 : 90, at: clock });
       else if (e.k === 'impact' || e.k === 'nade' || e.k === 'javhit' || e.k === 'airhit' || (e.k === 'hit' && e.big) || e.k === 'bld') rings.push({ x: e.x, y: e.y, r: e.k === 'impact' ? 250 : e.k === 'javhit' ? 200 : e.r || 90, at: clock });
       else if (e.k === 'flame' || e.k === 'zap') beams.push({ x: e.x, y: e.y, x2: e.x2, y2: e.y2, at: clock, flame: e.k === 'flame' });
     }
