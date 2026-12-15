@@ -21,7 +21,7 @@ import { createGunshipFx } from './gunship-fx.js';
 import { createNukeFx } from './nuke-fx.js';
 import { GUN_LENGTH } from './model-heli.js';
 import { tyreTracks } from './tyre-tracks.js';
-import { terrainH } from './terrain.js';
+import { terrainH, setFlatSide, getFlatSide } from './terrain.js';
 import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } from './models3d.js';
 
 // The island has the shape of the field: a rounded rectangle, field plus a margin. Change W / H in sim.js and the island follows.
@@ -257,7 +257,7 @@ export function createRenderer(cv) {
   const gctx = gcv.getContext('2d');
   const gtex = new THREE.CanvasTexture(gcv);
   gtex.colorSpace = THREE.SRGBColorSpace; gtex.anisotropy = 8;
-  const gg = groundGeometry(), gu = gg.attributes.uv, gp = gg.attributes.position;
+  const gg = groundGeometry(), gu = gg.attributes.uv, gp = gg.attributes.position, groundBase = Float32Array.from({ length: gp.count * 2 }, (_, i) => gp.array[3 * (i >> 1) + (i & 1)]);
   const ground = new THREE.Mesh(gg, detailize(holoize(new THREE.MeshLambertMaterial({ map: gtex }), 0.1, 0.35), 0.45, 2.0, 55, 14, 0.5)); // the desert look adds fine ground detail on top (DETAIL.on)
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
   ZG.add(ground);
@@ -541,13 +541,19 @@ export function createRenderer(cv) {
         gl_FragColor = vec4(col, alpha * isl);
       }`;
   const fogMats = FOG_LIFT.map((_, i) => new THREE.ShaderMaterial({
-    uniforms: { ...fogU, uL: { value: i }, uA: { value: FOG_A[i] } }, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, // depthTest off: hills must not poke through the fog
+    uniforms: { ...fogU, uL: { value: i }, uA: { value: FOG_A[i] } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: 'attribute vec2 fp; varying vec2 vF; void main(){ vF = fp; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: fogFrag,
   }));
   const fogMeshes = fogMats.map((m, i) => { const o = new THREE.Mesh(new THREE.BufferGeometry(), m); o.visible = false; o.renderOrder = 3 + i * 0.01; o.frustumCulled = false; dyn.add(o); return o; });
   const fogMat = { uniforms: fogU };
-  const fogShow = (v) => { for (const o of fogMeshes) o.visible = v; };
+  function reRelief() { // the relief changed (the fogged half went flat): lift ground and scenery anew
+    const p = ground.geometry.attributes.position, q = groundBase;
+    for (let i = 0; i < p.count; i++) p.setZ(i, terrainH(q[2 * i] / WS + W / 2, -q[2 * i + 1] / WS + H / 2) * WS);
+    p.needsUpdate = true; ground.geometry.computeVertexNormals(); ground.geometry.computeBoundingSphere();
+    if (cityG) cityG.relief();
+  }
+  const fogShow = (v) => { for (const o of fogMeshes) o.visible = v; if (!v && getFlatSide()) { setFlatSide(0); reRelief(); } };
   function fogGeometry(side) { // quads over the enemy half and its yard, side 0: fog right of the middle (x > W/2)
     const x0 = side === 0 ? W / 2 - fogD : -BASE_DEPTH, x1 = side === 0 ? W + BASE_DEPTH : W / 2 + fogD, y0 = -PAD, y1 = H + PAD;
     fogMeshes.forEach((o, i) => {
@@ -558,6 +564,7 @@ export function createRenderer(cv) {
       o.geometry.dispose(); o.geometry = g;
     });
     fogU.uSide.value = side === 0 ? 1 : -1;
+    setFlatSide(side === 0 ? 1 : -1); reRelief();
   }
   /** fog = { side, holes: [[x, y, r]] } or null. A fog that goes away is wiped off by a radar sweep (1.4 s). */
   function syncFog(fog, lang, now, ME) {

@@ -346,11 +346,14 @@ export function buildCity(city) {
   const P = DESERT, root = new THREE.Group(), items = [], M = mat('vc');
   const mesh = (geo) => { const m = new THREE.Mesh(geo, M); m.castShadow = m.receiveShadow = true; return m; };
   const gk = makeKit(), { cx, cy } = ground(gk, city, P), gm = mesh(gk.done()); gm.position.copy(f2w(cx, cy)); root.add(gm);
-  { // scenery stands on the relief: every vertex rises with the ground below it (the town itself is flat)
-    const p = gm.geometry.attributes.position, W = RT.w, h0 = terrainH(cx, cy);
-    for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + (terrainH((gm.position.x + p.getX(i)) / WS + W / 2, (gm.position.z + p.getZ(i)) / WS + H / 2) - h0) * WS);
-    p.needsUpdate = true; gm.geometry.computeBoundingSphere();
-  }
+  const gp = gm.geometry.attributes.position, gy = Float32Array.from(gp.array.filter((_, i) => i % 3 === 1)), gx0 = gm.position.x, gz0 = gm.position.z;
+  const relief = () => { // scenery stands on the relief: every vertex rises with the ground below it (the town itself is flat)
+    const W = RT.w, h0 = terrainH(cx, cy);
+    gm.position.copy(f2w(cx, cy));
+    for (let i = 0; i < gp.count; i++) gp.setY(i, gy[i] + (terrainH((gx0 + gp.getX(i)) / WS + W / 2, (gz0 + gp.getZ(i)) / WS + H / 2) - h0) * WS);
+    gp.needsUpdate = true; gm.geometry.computeBoundingSphere();
+  };
+  relief();
   for (const c of city) {
     const k = makeKit();
     if (c.stall) { const dh = (c.nx ? c.hw : c.hh) / Q; stall(k, -c.nx * dh, -c.ny * dh, c.nx, c.ny, rng(c.seed)); } else house(k, c, P); // a stall stands on its own spot, back to the wall
@@ -370,7 +373,7 @@ export function buildCity(city) {
     root.add(stand);
   };
   return {
-    root,
+    root, relief,
     /** `tick` is the tick of the battle: a house that fell shakes, sinks and is replaced by its rubble within 1.5 s. */
     update(tick) {
       merge();
