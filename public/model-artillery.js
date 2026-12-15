@@ -97,5 +97,5 @@ export function buildArtillery({ g, mat, S, sh, style = styleOf() }) {
     loader.lean.rotation.z = -0.22 * k;
     round.visible = !(since < 1.1); // empty hands right after the shot: the round he held is in the breech
   };
-  return { tg, bg, ec, es, slide: 1.7, pose };
+  return { tg, bg, ec, es, slide: 1.7, pose, crew: [layer.d, loader.d] };
 }

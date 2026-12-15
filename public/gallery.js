@@ -34,7 +34,7 @@ const SETS = {
   row: ['ak', 'tec', 'kol', 'mini', 'mas', 'dro', 'mor', 'mg', 'pak', 'barracks', 'oil3', 'chip', 'lab', 'sat'],
   units: ['tec', 'kol', 'mini', 'mas', 'dro'], forts: ['mor', 'mg', 'pak', 'mgx'], soldiers: ['uzi', 'ak', 'snp', 'gl', 'flame', 'jav'],
   buildings: ['barracks', 'oil1', 'oil3', 'oil6', 'chip', 'lab', 'sat'], oil: ['oil1', 'oil2', 'oil3', 'oil4', 'oil5', 'oil6'],
-  art: ['mor', 'mor-accent', 'mor-team', 'mor-camo'],
+  art: ['mor-accent', 'mor-team', 'mor-camo'],
   all: ITEMS.map((i) => i.id),
 };
 const STATES = { idle: 'Ruhe', march: 'Marsch', fire: 'Feuern', dmg: 'Schaden', dead: 'Zerstört' };
@@ -101,8 +101,7 @@ function pose(c, t) {
   else { u.rc = 0; u.ta = 0; }
   m.mv = moving ? U.s : 0; m.dist = moving ? sec * U.s : 0; m.gv = 0; m.s1 = 0.2; m.s2 = 0.6; m.yr = moving ? 0.4 * Math.sin(sec * 0.8) : 0; m.acc = 0;
   m.group.position.y = 0; m.group.rotation.set(0, 0, 0);
-  poseUnit(m, u, t);
-  m.dyn.pose?.(u, t, m);
+  poseUnit(m, u, t); // calls the model's own pose(u, t, m) as well
 }
 
 function layout() {
