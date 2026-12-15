@@ -2,6 +2,7 @@
 // rubble, and the fall of a house. Every house is ONE mesh (vertex colours), so 100 houses cost about 100 draw calls.
 // SCALE as in desert-barracks.js: a soldier is 35 kit units tall, a storey 58, a door 42; 1 kit unit = Q field units.
 import * as THREE from 'three';
+import { fallHouse, standHouse, fallDust } from './house-fall.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { f2w, mat } from './models3d.js';
 import { Q, H } from './sim.js';
@@ -356,20 +357,18 @@ export function buildCity(city) {
   return {
     root,
     /** `tick` is the tick of the battle: a house that fell shakes, sinks and is replaced by its rubble within 1.5 s. */
-    update(tick) {
+    update(tick, onDust) { // onDust(house, strength 0..1): called while a falling house throws up dust
       PL.WIND.t.value = performance.now() / 1000; // the palms and the grass sway (picture only)
       if (smoke) smoke.update(PL.WIND.t.value, (i) => !fires[i].c.dead); // a fallen house smokes no more
       for (const it of items) {
         const c = it.c;
-        if (!c.dead) { it.hb.visible = true; if (it.rb) it.rb.visible = false; it.hb.scale.set(1, 1, 1); it.hb.rotation.set(0, 0, 0); continue; }
+        if (!c.dead) { it.hb.visible = true; if (it.rb) it.rb.visible = false; it.hb.scale.set(1, 1, 1); it.hb.rotation.set(0, 0, 0); standHouse(it); continue; }
         if (!it.rb) { const k = makeKit(); rubble(k, c, P); it.rb = mesh(k.done()); it.rb.position.copy(it.hb.position); root.add(it.rb); }
         const age = Math.max(0, (tick - c.dieTick) / 60);
-        if (age >= 1.5) { it.hb.visible = false; it.rb.visible = true; it.rb.scale.set(1, 1, 1); continue; }
-        const q = age / 1.5, e = q * q * (3 - 2 * q), sh = (1 - q) * 0.012, p0 = it.rb.position;
-        it.hb.visible = true; it.hb.scale.set(1 + 0.04 * e, Math.max(0.06, 1 - 0.94 * e), 1 + 0.04 * e);
-        it.hb.rotation.set(Math.sin(c.id * 1.7) * 0.05 * e, 0, Math.cos(c.id * 2.3) * 0.05 * e);
-        it.hb.position.set(p0.x + Math.sin(age * 55 + c.id) * sh, p0.y, p0.z + Math.cos(age * 47 + c.id) * sh);
-        it.rb.visible = q > 0.5; it.rb.scale.set(1, Math.min(1, (q - 0.5) * 2), 1);
+        // the fall itself: storey by storey from the top, see house-fall.js (the former squash of the whole house is gone)
+        if (it.gone || !fallHouse(it, age, c, FL * S)) { it.gone = true; it.hb.visible = false; it.rb.visible = true; it.rb.scale.set(1, 1, 1); continue; }
+        it.hb.visible = true;
+        if (onDust) { const d = fallDust(it, age); if (d > 0) onDust(c, d); }
       }
     },
     dispose() { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); WM.dispose(); },

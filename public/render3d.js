@@ -553,12 +553,15 @@ export function createRenderer(cv) {
 
   // the town in the middle: built once per match (and per skin), the falls are played from the tick of the battle
   let cityG = null;
-  function syncCity(city, tick) {
+  function syncCity(city, tick, PT, dt) {
     const key = city && city.length ? city : null, sk = 1;
     if (cityG && (cityKey !== key || cityG.sk !== sk)) { ZG.remove(cityG.root); cityG.dispose(); cityG = null; }
     if (!cityG && key) { cityG = buildCity(key); cityG.sk = sk; ZG.add(cityG.root); }
     if (cityKey !== key) { cityKey = key; repaint(); } // the ground of the town is part of the ground texture
-    if (cityG) cityG.update(tick || 0);
+    if (cityG) cityG.update(tick || 0, PT && ((c, d) => { // a falling house throws dust out at its foot and a cloud up above it (picture only)
+      const n = Math.min(6, Math.ceil(d * 150 * (dt || 0.016))), w = c.hw + 20, h = c.hh + 20;
+      for (let i = 0; i < n && PT.length < 560; i++) { const an = Math.random() * 6.283, up = Math.random() < 0.4; PT.push({ x: c.x + Math.cos(an) * w * (up ? 0.5 : 1), y: c.y + Math.sin(an) * h * (up ? 0.5 : 1), vx: Math.cos(an) * (up ? 12 : 70 + Math.random() * 60), vy: Math.sin(an) * (up ? 12 : 70 + Math.random() * 60), h: up ? 30 + Math.random() * 60 : 6, vh: up ? 40 + Math.random() * 40 : 10 + Math.random() * 14, l: 1.6 + Math.random(), m: 2.6, s: 34 + Math.random() * 30, c: Math.random() < 0.5 ? '201,176,135' : '168,146,112' }); }
+    }));
   }
 
   // tank tracks: two dark strips per step that fade into the sand within about 25 s (one instanced mesh)
@@ -1229,7 +1232,7 @@ export function createRenderer(cv) {
       minGlow.visible = rangeGlow.visible && !!ring.min;
       if (minGlow.visible) { minGlow.position.copy(f2w(ring.x, ring.y, 1.6)); minGlow.scale.setScalar(ring.min * WS); minGlow.material.uniforms.uT.value = now / 1000; minGlow.material.uniforms.uL.value = ring.min / 9; }
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
-      syncCity(st.city, st.ctick); syncTracks(st.TR || [], now); stepLights(now);
+      syncCity(st.city, st.ctick, PT, dt); syncTracks(st.TR || [], now); stepLights(now);
       syncDecals(CR, WR); syncCorpses(CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); if (bootFog) fogShow(false);
       glowBeams.count = coreBeams.count = smokeBeams.count = rocketBeams.count = 0;
       syncFx(S, ME, PT, CR, WR, dt);
