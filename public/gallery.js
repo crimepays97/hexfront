@@ -11,6 +11,7 @@ import { buildUnit, poseUnit, buildBases, buildWreck, HAS_WRECK, HOLO, f2w, WS, 
 import { current, teamShades } from './colors.js';
 import { Q } from './sim.js';
 import { buildArtillery } from './model-artillery.js';
+import { animateBases } from './base-anim.js';
 import { UNITS } from './sim.js';
 import { sitePos } from './rt.js';
 
@@ -109,13 +110,16 @@ function layout() {
   return { W, H, cols, rows, cw: W / cols, ch: H / rows };
 }
 
+let lastT = 0;
 function frame(now) {
   if (!hold) tNow = now;
   const { W, H, cols, cw, ch } = layout();
   R.setSize(W, H, false);
   const big = Math.max(...cells.map((c) => c.rad));
+  const dt = Math.min(0.1, Math.max(0, (tNow - lastT) / 1000)); lastT = tNow;
   cells.forEach((c, i) => {
     pose(c, tNow);
+    if (c.base) animateBases(c.base.pumps, tNow / 1000, [true, true], dt); // the buildings at work, the dish swinging
     const x = (i % cols) * cw, y = Math.floor(i / cols) * ch, rad = (same ? big : c.rad) / zoom;
     R.setViewport(x, H - y - ch, cw, ch); R.setScissor(x, H - y - ch, cw, ch);
     cam.aspect = cw / ch; cam.updateProjectionMatrix();

@@ -523,6 +523,10 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
   out.traverse((o) => { if (o.userData.rate) spins.push(o); });
   const pumps = movers.map((p) => { // added after baking, so they stay free to move
     if (FX_KINDS.has(p.kind)) return makeFx(p, out);
+    if (p.kind === 'fn') { // a building's own machinery (base-*.js): make(group) builds it at the site after baking and returns tick(t, dt, on)
+      const at = new THREE.Group(); at.position.copy(p.g.position); at.quaternion.copy(p.g.quaternion); out.add(at);
+      return { kind: 'fn', team: p.team, tick: p.make(at) };
+    }
     const at = new THREE.Group(), part = new THREE.Group();
     at.position.copy(p.g.localToWorld(new THREE.Vector3(p.x * S, 0, p.y * S))); at.quaternion.copy(p.g.quaternion);
     at.add(part); out.add(at);
