@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Modell-Galerie (Entwicklung)</title>
+<style>
+html,body{margin:0;height:100%;background:#d8c9a8;font:12px system-ui,sans-serif;overflow:hidden;color:#2a251c}
+#cv{width:100%;height:100%;display:block}
+#ui{position:fixed;left:8px;top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fffd;padding:6px 8px;border-radius:6px;max-width:calc(100% - 32px)}
+#ui label{display:flex;gap:4px;align-items:center}
+#ui select,#ui button{font:inherit}
+#labels div{position:fixed;pointer-events:none;background:#fffb;padding:2px 6px;border-radius:4px;white-space:nowrap}
+body.bare #ui{display:none}
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script>
+</head><body><canvas id="cv"></canvas>
+<div id="ui">
+  <label>Gruppe <select id="set"></select></label>
+  <label>Zustand <select id="state"></select></label>
+  <label>Zeit <input id="time" type="range" min="0" max="12000" step="20" value="0" style="width:220px"></label>
+  <button id="hold">Einfrieren</button>
+  <label>Winkel <select id="view"><option value="0.6,0.32">schräg</option><option value="0,0.1">Seite</option><option value="1.5708,0.1">vorn</option><option value="-1.5708,0.1">hinten</option><option value="0.6,1.25">oben</option></select></label>
+  <label><input id="true" type="checkbox"> gleicher Maßstab</label>
+  <span id="info"></span>
+</div>
+<div id="labels"></div>
+<script type="module" src="/gallery.js"></script></body></html>

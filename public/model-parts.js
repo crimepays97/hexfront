@@ -1,0 +1,91 @@
+// model-parts.js - the shared building blocks of the finer world models (docs/packages/welt-stilsprache.md): faceted shapes with
+// bevelled edges like the soldiers (convex hulls, hard edges, no spheres), the desert palette, and small ready-made things
+// (sandbag, crate, shell). Everything goes through collector() of model-tank.js: one mesh per rigid part.
+// Units are field units like everywhere: x forward, y sideways, z height.
+import { collector } from './model-tank.js';
+
+/** The palette every model draws from. Team colours never stand here: they come from teamShades() (sh.C, sh.T, sh.D). */
+export const PAL = {
+  EARTH: '#a98c60', EARTH_D: '#927750', // trodden ground of an emplacement
+  BAG: '#b8a47a', BAG_D: '#a08c64', BAG_L: '#c9b78e', // sandbags, three tones so a wall is never one flat colour
+  OLIVE: '#5b6146', OLIVE_D: '#434934', OLIVE_L: '#737b58', // painted steel of guns and carriages
+  STEEL: '#4a5257', GUN: '#2f3436', BLACK: '#17191a', // bare steel, gun metal, rubber and bores
+  BRASS: '#d0a548', WOOD: '#8a6a3c', WOOD_D: '#6b512c', CANVAS: '#8c8663', RUST: '#7a4a28',
+};
+
+/** How much team colour a machine carries (development: ?style=accent|team|camo until Ben has chosen). */
+export const styleOf = () => (typeof location !== 'undefined' && new URLSearchParams(location.search).get('style')) || 'accent';
+
+/** collector() with faceted shapes. `at(x, y, angle, z, fn)` draws everything inside fn in a turned and moved frame. */
+export function parts(S, ox = 0) {
+  const c = collector(S, ox);
+  let cx = 0, cy = 0, cz = 0, ca = 1, sa = 0;
+  const M = ([x, y, z]) => [cx + x * ca - y * sa, cy + x * sa + y * ca, cz + z];
+  const H = (pts, col) => c.hull(pts.map(M), col);
+  const P = {
+    c, hull: H, flush: (parent, mat) => c.flush(parent, mat),
+    at(x, y, ang, z, fn) {
+      const o = [cx, cy, cz, ca, sa], n = Math.atan2(sa, ca) + ang;
+      [cx, cy, cz] = M([x, y, z]); ca = Math.cos(n); sa = Math.sin(n);
+      fn(P);
+      [cx, cy, cz, ca, sa] = o;
+    },
+    /** plain box: centre (x, y), L long, W wide, from z up by h */
+    box(x, y, L, W, z, h, col) {
+      const p = []; for (const a of [-1, 1]) for (const b of [-1, 1]) for (const k of [0, 1]) p.push([x + (a * L) / 2, y + (b * W) / 2, z + k * h]);
+      H(p, col);
+    },
+    /** box with every edge bevelled by b: the standard body of anything bigger than a hand */
+    bev(x, y, L, W, z, h, col, b = 0.3) {
+      const l = L / 2, w = W / 2, p = [];
+      b = Math.min(b, l * 0.45, w * 0.45, h * 0.45);
+      for (const a of [-1, 1]) for (const d of [-1, 1]) {
+        for (const zz of [z, z + h]) p.push([x + a * (l - b), y + d * (w - b), zz]);
+        for (const zz of [z + b, z + h - b]) p.push([x + a * l, y + d * (w - b), zz], [x + a * (l - b), y + d * w, zz]);
+      }
+      H(p, col);
+    },
+    /** block from a bottom to a top rectangle, each [x0, x1, y0, y1, z]: sloped plates, wedges */
+    slab(b, t, col) {
+      const p = []; for (const r of [b, t]) for (const x of [r[0], r[1]]) for (const y of [r[2], r[3]]) p.push([x, y, r[4]]);
+      H(p, col);
+    },
+    /** faceted round bar from p0 to p1 (flats at r0 and r1), n sides */
+    tube(p0, p1, r0, r1, col, n = 8) {
+      const ax = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], L = Math.hypot(...ax) || 1, a = ax.map((v) => v / L);
+      const r = Math.abs(a[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], dp = r[0] * a[0] + r[1] * a[1] + r[2] * a[2];
+      let f = [r[0] - a[0] * dp, r[1] - a[1] * dp, r[2] - a[2] * dp]; const fl = Math.hypot(...f) || 1; f = f.map((v) => v / fl);
+      const s = [a[1] * f[2] - a[2] * f[1], a[2] * f[0] - a[0] * f[2], a[0] * f[1] - a[1] * f[0]], k = Math.cos(Math.PI / n), pts = [];
+      for (const [p, rr] of [[p0, r0], [p1, r1]]) for (let i = 0; i < n; i++) {
+        const an = ((i + 0.5) * 2 * Math.PI) / n, u = (Math.cos(an) * rr) / k, v = (Math.sin(an) * rr) / k;
+        pts.push([p[0] + f[0] * u + s[0] * v, p[1] + f[1] * u + s[1] * v, p[2] + f[2] * u + s[2] * v]);
+      }
+      H(pts, col);
+    },
+    /** upright faceted disc or drum: centre (x, y), from z up by h, radius r at the bottom and r1 at the top */
+    disc(x, y, z, h, r, col, n = 10, r1 = r) { P.tube([x, y, z], [x, y, z + h], r, r1, col, n); },
+    /** a convex side profile [[x, z], ...] pulled out sideways from y0 to y1 */
+    profile(pts, y0, y1, col) { H(pts.flatMap(([x, z]) => [[x, y0, z], [x, y1, z]]), col); },
+    /** a sandbag lying at (x, y, z), its long side turned by ang: flat underneath, bulging in the middle */
+    bag(x, y, z, ang, col, L = 8.6, W = 5, hh = 3.1) {
+      const K = Math.cos(Math.PI / 8), p = [];
+      for (const [zz, fl, fw] of [[0, 0.8, 0.72], [hh * 0.45, 1, 1], [hh, 0.76, 0.66]]) for (let i = 0; i < 8; i++) { const a = ((i + 0.5) * Math.PI) / 4; p.push([(Math.cos(a) * L * fl) / 2 / K, (Math.sin(a) * W * fw) / 2 / K, zz]); }
+      P.at(x, y, ang, z, () => H(p, col));
+    },
+    /** a wooden crate with a lid and two iron bands */
+    crate(x, y, z, ang, l, w, h, col = PAL.WOOD, lid = PAL.WOOD_D) {
+      P.at(x, y, ang, z, () => {
+        P.bev(0, 0, l, w, 0, h, col, 0.18);
+        P.box(0, 0, l + 0.35, w + 0.35, h - 0.85, 0.5, lid);
+        for (const o of [-0.3, 0.3]) P.box(o * l, 0, 0.55, w + 0.5, 0.05, h + 0.05, PAL.STEEL);
+      });
+    },
+    /** an artillery round: brass case, painted shell with a band, pointed fuze. from/to give its axis (standing or lying) */
+    shell(p0, dir, col = PAL.OLIVE_D, band = PAL.BRASS, r = 0.95, len = 8) {
+      const at = (s) => [p0[0] + dir[0] * s * len, p0[1] + dir[1] * s * len, p0[2] + dir[2] * s * len];
+      P.tube(at(0), at(0.5), r, r, PAL.BRASS, 8); P.tube(at(0.5), at(0.56), r * 1.04, r * 1.04, band, 8);
+      P.tube(at(0.56), at(0.8), r, r * 0.92, col, 8); P.tube(at(0.8), at(1), r * 0.92, r * 0.22, col, 8);
+    },
+  };
+  return P;
+}
