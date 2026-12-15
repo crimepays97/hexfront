@@ -22,7 +22,13 @@ export function createSimView(kit) {
       tc.set(hex).lerp(WHITE, 0.18); team[i].color.copy(tc); team[i].emissive.copy(tc).multiplyScalar(0.2);
       tc.lerp(WHITE, 0.6); teamEdge[i].color.copy(tc);
     }
+    for (const [m, ...rest] of variants.values()) for (const v of rest) if (v) { v.color.copy(m.color); v.emissive.copy(m.emissive); } // the copies for instanced and skinned meshes follow
   }
+  // One material per kind of mesh (plain, instanced, skinned): three compiles a program per combination of material and mesh features, and one
+  // material shared by all kinds made it work out the program parameters again for every object in every frame (measured 17.12.2026: 954 ms of 8 s).
+  const variants = new Map();
+  const kindOf = (o) => (o.isInstancedMesh ? 1 : o.isSkinnedMesh ? 2 : 0);
+  const variant = (m, o) => { const k = kindOf(o); if (!k) return m; let v = variants.get(m); if (!v) variants.set(m, (v = [m, null, null])); return (v[k] ??= m.clone()); };
   const edgeGeo = new WeakMap();
   let grid = null;
   const recs = new Map(); // object -> how it is drawn
@@ -38,13 +44,17 @@ export function createSimView(kit) {
   // Edge lines cost 70 to 120 ms each for the big meshes (measured 16.12.2026: all of them together froze the picture for 1.5 s when the briefing began).
   // So: no lines for meshes above EDGE_TRIS triangles (foliage strips, where lines are only clutter), lines only for meshes that are drawn and in the
   // picture, and at most EDGE_BUDGET ms of computing per frame - the rest follows in the next frames, the model is drawn without its lines meanwhile.
-  const EDGE_TRIS = 20000, EDGE_BUDGET = 5, frustum = new THREE.Frustum(), pv = new THREE.Matrix4();
+  const EDGE_TRIS = 20000, EDGE_BUDGET = 2, frustum = new THREE.Frustum(), pv = new THREE.Matrix4();
   const hasEdges = (g) => g?.attributes?.position && (g.index ? g.index.count : g.attributes.position.count) / 3 < EDGE_TRIS;
+  let built = false; // an edge geometry was worked out in this frame
   function addLine(rec, t0, t) {
     if (rec.line || performance.now() - t0 > EDGE_BUDGET || !frustum.intersectsObject(rec.o)) return;
     const o = rec.o;
     let g = edgeGeo.get(o.geometry);
-    if (!g) edgeGeo.set(o.geometry, (g = new THREE.EdgesGeometry(o.geometry, 32)));
+    if (!g) { // working out the edges of one mesh can take 20 ms or more: one a frame, so a camera ride does not stutter
+      if (built) return;
+      built = true; edgeGeo.set(o.geometry, (g = new THREE.EdgesGeometry(o.geometry, 32)));
+    }
     rec.line = new THREE.LineSegments(g, t !== undefined ? teamEdge[t] : edge);
     rec.line.userData.sim = true; rec.line.visible = false; o.add(rec.line);
   }
@@ -52,7 +62,7 @@ export function createSimView(kit) {
   function collect() {
     const unitOf = new Map();
     for (const u of kit.units()) u.group.traverse((o) => unitOf.set(o, u.en ? 1 : 0));
-    const out = [], t0 = performance.now();
+    const out = [], t0 = performance.now(); built = false;
     pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pv);
     scene.traverseVisible((o) => { // what is not drawn needs neither a swap of its material nor lines
       if (o.userData.sim) return;
@@ -68,7 +78,7 @@ export function createSimView(kit) {
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
       const b = o.geometry.boundingBox, dx = b.max.x - b.min.x, dy = b.max.y - b.min.y, dz = b.max.z - b.min.z;
       const flat = t === undefined && Math.min(dx, dy, dz) < 0.02 * Math.max(dx, dy, dz) && Math.max(dx, dy, dz) > 3;
-      const rec = { o, src: o.material, mat: t !== undefined ? team[t] : flat ? ground : solid, t };
+      const rec = { o, src: o.material, mat: variant(t !== undefined ? team[t] : flat ? ground : solid, o), t };
       recs.set(o, rec);
       if (!flat && !o.isInstancedMesh && !o.isSkinnedMesh && hasEdges(o.geometry)) { rec.wantLine = true; addLine(rec, t0, t); }
       out.push(rec);
@@ -76,11 +86,26 @@ export function createSimView(kit) {
     return out;
   }
 
+  /** During the match, in the idle time between frames: works out the edges of the meshes that will get lines, one at a time, so the briefing finds them done. */
+  let warming = false;
+  function warmEdges() {
+    if (warming) return; warming = true;
+    const todo = [], seen = new Set();
+    scene.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.userData.sim && !o.userData.parts && hasEdges(o.geometry) && !edgeGeo.has(o.geometry) && !seen.has(o.geometry)) { seen.add(o.geometry); todo.push(o.geometry); } });
+    const idle = window.requestIdleCallback ?? ((f) => setTimeout(() => f({ timeRemaining: () => 8 }), 30));
+    const step = (dl) => { do { const g = todo.pop(); if (!edgeGeo.has(g)) edgeGeo.set(g, new THREE.EdgesGeometry(g, 32)); } while (todo.length && dl.timeRemaining() > 6); // at least one per call (up to 20 ms), more while the idle time lasts
+      if (todo.length) idle(step, { timeout: 500 }); else warming = false; };
+    if (!todo.length) { warming = false; return; }
+    idle(step, { timeout: 2000 });
+  }
+
   return {
+    warmEdges,
     /** Draws the model view over the left part (reveal 0..1) of the picture already on the screen. */
     draw(reveal, vw, vh) {
       grid ??= makeGrid(); tint(); const list = collect();
-      const bg = scene.background, fog = scene.fog;
+      const bg = scene.background, fog = scene.fog, mwa = scene.matrixWorldAutoUpdate;
+      if (reveal < 1) scene.matrixWorldAutoUpdate = false; // the picture under the wipe was just drawn: the matrices are up to date
       scene.background = BG; scene.fog = null; grid.visible = true;
       for (const r of list) {
         if (r.hide) { r.was = r.o.visible; r.o.visible = false; continue; }
@@ -98,7 +123,7 @@ export function createSimView(kit) {
         if (r.o.isInstancedMesh) r.o.instanceColor = r.tint;
         if (r.line) r.line.visible = false;
       }
-      scene.background = bg; scene.fog = fog; grid.visible = false;
+      scene.background = bg; scene.fog = fog; scene.matrixWorldAutoUpdate = mwa; grid.visible = false;
     },
     /** Back to the game's look: the edge lines and the grid go. */
     dispose() {
