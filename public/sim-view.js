@@ -15,7 +15,8 @@ export function createSimView(kit) {
   const team = [clay(0x4f96e8, { emissive: 0x0c2440 }), clay(0xe86152, { emissive: 0x3a100c })]; // [own, enemy]
   const teamEdge = [lines(0xd6ebff, 0.35), lines(0xffd9d4, 0.35)];
   const edgeGeo = new WeakMap();
-  let list = null, grid = null;
+  let grid = null;
+  const recs = new Map(); // object -> how it is drawn
 
   function makeGrid() {
     const pts = [], seg = (x0, y0, x1, y1) => { const a = kit.f2w(x0, y0, 3), b = kit.f2w(x1, y1, 3); pts.push(a.x, a.y, a.z, b.x, b.y, b.z); };
@@ -26,7 +27,7 @@ export function createSimView(kit) {
     return m;
   }
   const hasEdges = (g) => g?.attributes?.position && g.attributes.position.count < 250000; // beyond that the edges cost too long to compute
-  /** Once: what is drawn how. The match is over, the scene stands still. */
+  /** What is drawn how, looked up every time: units come and go while a moment is replayed. */
   function collect() {
     const unitOf = new Map();
     for (const u of kit.units()) u.group.traverse((o) => unitOf.set(o, u.en ? 1 : 0));
@@ -34,6 +35,9 @@ export function createSimView(kit) {
     scene.traverse((o) => {
       if (o.userData.sim) return;
       if (o.isSprite || o.isPoints || o.isLine) { out.push({ o, hide: true }); return; }
+      const known = recs.get(o);
+      if (known && known.src === o.material) { out.push(known); return; }
+      if (known?.line) o.remove(known.line);
       if (!o.isMesh) return;
       const m = Array.isArray(o.material) ? o.material[0] : o.material;
       if (!m || m.isShaderMaterial || (m.transparent && m.opacity < 0.95) || m.blending === THREE.AdditiveBlending || m.side === THREE.BackSide) { out.push({ o, hide: true }); return; }
@@ -41,7 +45,8 @@ export function createSimView(kit) {
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
       const b = o.geometry.boundingBox, dx = b.max.x - b.min.x, dy = b.max.y - b.min.y, dz = b.max.z - b.min.z;
       const flat = t === undefined && Math.min(dx, dy, dz) < 0.02 * Math.max(dx, dy, dz) && Math.max(dx, dy, dz) > 3;
-      const rec = { o, mat: t !== undefined ? team[t] : flat ? ground : solid };
+      const rec = { o, src: o.material, mat: t !== undefined ? team[t] : flat ? ground : solid };
+      recs.set(o, rec);
       if (!flat && !o.isInstancedMesh && !o.isSkinnedMesh && hasEdges(o.geometry)) {
         let g = edgeGeo.get(o.geometry);
         if (!g) edgeGeo.set(o.geometry, (g = new THREE.EdgesGeometry(o.geometry, 32)));
@@ -56,7 +61,7 @@ export function createSimView(kit) {
   return {
     /** Draws the model view over the left part (reveal 0..1) of the picture already on the screen. */
     draw(reveal, vw, vh) {
-      grid ??= makeGrid(); list ??= collect();
+      grid ??= makeGrid(); const list = collect();
       const bg = scene.background, fog = scene.fog;
       scene.background = BG; scene.fog = null; grid.visible = true;
       for (const r of list) {
@@ -79,9 +84,10 @@ export function createSimView(kit) {
     },
     /** Back to the game's look: the edge lines and the grid go. */
     dispose() {
-      for (const r of list ?? []) if (r.line) r.o.remove(r.line);
+      for (const r of recs.values()) if (r.line) r.o.remove(r.line);
+      recs.clear();
       if (grid) { kit.parent.remove(grid); grid.geometry.dispose(); }
-      list = null; grid = null;
+      grid = null;
     },
   };
 }

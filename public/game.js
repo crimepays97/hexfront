@@ -29,6 +29,7 @@ import{showBanner}from'./banner.js';
 import{matchStats}from'./match-stats.js';
 import{showMatchEnd,hideMatchEnd}from'./stats-view.js';
 import{runTally}from'./tally.js';
+import{prepareHighlight,runHighlight}from'./highlight.js';
 import{createTutorial}from'./tutorial.js';
 import{gateUpdate,waitUpdate,spectUpdate}from'./waiting.js';
 import{vsUpdate,endedShow,endedHide,endedOpen,replayHud}from'./flow.js';
@@ -87,12 +88,20 @@ function send(m){if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}
 
 function resetField(){TR.length=0;LASTTR.clear();WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fl.clear();S.fx=[];S.sh=[];S.bu=[];S.na=[];S.mi=[];S.up=[]}
 let ENDSEEN=false,REPDONE=false,ENDWAIT=0;
-let TALLY=null;
-const stopTally=()=>{TALLY?.stop();TALLY=null};
+let TALLY=null,HL=null;
+const stopTally=()=>{TALLY?.stop();TALLY=null;HL?.stop();HL=null};
 // after the win banner: the living units are counted on the field, then the page with the figures
 function tallyEnd(){const b=B();if(!b||SEAT===null)return;if(TUT.active)return showEnd();au();R.reset();R.orbit(R.cam.yawT,.86); // a steeper, map-like view for the briefing
-TALLY=runTally({b,lang:LANG,names:[nameOf(0),nameOf(1)],colors:[0,1].map(t=>t===ME?barColor(COL.own,true):barColor(COL.enemy,false)),
-project:(x,y,z)=>R.projC(x,y,z),sim:k=>R.sim(k),focus:(x,y,z)=>R.focus(x,y,z),sound:tallySound,onDone:()=>{TALLY=null;R.reset();showEnd()}})}
+const names=[nameOf(0),nameOf(1)],colors=[0,1].map(t=>t===ME?barColor(COL.own,true):barColor(COL.enemy,false));
+// the key moment is looked for while the briefing runs
+const prepared=prepareHighlight(SESS.seed,b.log,b.tick).catch(e=>(console.error(e),null));
+TALLY=runTally({b,lang:LANG,names,colors,
+project:(x,y,z)=>R.projC(x,y,z),sim:k=>R.sim(k),focus:(x,y,z)=>R.focus(x,y,z),sound:tallySound,onDone:skipped=>{TALLY=null;R.reset();if(skipped)return showEnd();keyMoment(prepared,names,colors)}})}
+function keyMoment(prepared,names,colors){
+HL=runHighlight({lang:LANG,names,colors,winner:B()?.winner??0,prepared,sim:k=>R.sim(k),sound:tallySound,
+field:{show:b=>{resetField();SESS.film(b)},seek:t=>SESS.seek(t),clear:()=>{if(SESS.real){resetField();SESS.film(null)}}},
+camera:{focus:(x,y,z)=>R.focus(x,y,z),orbit:(y,t)=>R.orbit(y,t),get yaw(){return R.cam.yawT},project:(x,y,z)=>R.projC(x,y,z)},
+onDone:()=>{HL=null;R.reset();showEnd()}})}
 function tallySound(kind,k){if(MUTE||!AC||!MG)return;const t=AC.currentTime+.01,o=AC.createGain();o.connect(MG);
 if(kind==='count'){const f=k>.9?1760:k>.7?1480:1240;tn(o,t,.045,f,f,.09,'sine');nz(o,t,.012,'highpass',6500,.1)} // a data blip
 else if(kind==='reveal'){tn(o,t,1.8,55,220,.16,'sine');tn(o,t,1.8,110,440,.06,'triangle');nz(o,t,1.9,'bandpass',900,.1,.6);nz(o,t+1.7,.25,'highpass',5000,.08)} // the model being uncovered
@@ -420,7 +429,7 @@ function frameStep(dt){const b=B();if(!b)return;
 if(SEAT!==null&&S.ph==='bat'&&b.dry[ME]&&!WASDRY)msg('dry');WASDRY=b.dry[ME];
 const lag=SESS.ph==='play'?SESS.target()-b.tick:0,quiet=lag>30,ev=SESS.advance();
 if(quiet){for(const e of ev)if(e.k==='death'){if(e.u.t==='sol')CP.push(mkCp(e.u));else WR.push(wreck(e.u))}}
-else{ev.forEach(effect);for(const u of b.units)dustOf(u,dt);for(const u of b.units)if(u.t!=='sol'&&!u.dead&&!u.home&&!HID.has(u)&&u.hp<.4*u.mh)damaged(u,dt)}
+else{ev.forEach(effect);if(HL){HL.events(ev);SHK=JSHK=0}for(const u of b.units)dustOf(u,dt);for(const u of b.units)if(u.t!=='sol'&&!u.dead&&!u.home&&!HID.has(u)&&u.hp<.4*u.mh)damaged(u,dt)}
 if(S.fl.size){const at=new Map(b.units.map(u=>[u.id,u]));for(const[id,f]of S.fl){f.l-=dt;const s=at.get(id),t=at.get(f.tg);if(f.l<=0||!s||s.dead){S.fl.delete(id);continue}f.x=s.x;f.y=s.y;if(t&&!t.dead){f.x2=t.x;f.y2=t.y}f.hide=!!FOG&&s.team!==ME&&fogged(s.x,s.y)}}
 buildSounds();
 // corpses and wrecks (with their fires) go 30 s after death; the 3D view drops whatever leaves these lists
