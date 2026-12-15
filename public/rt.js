@@ -32,7 +32,7 @@ export const RT = {
   oilStart: 200,
   oilRate: [0, 2, 5, 10, 18, 30, 50], // oil per second by level of the oil tower (0 = none built)
   oilCost: [120_000, 80_000, 120_000, 160_000, 300_000, 500_000], // build, then the five upgrades
-  oilPrice: 100, // money for one oil sold: 10.000 for a lot of 100
+  oilPrice: 25, // money for one oil sold: 2.500 for a lot of 100
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
   buildCost: { chip: 150_000, lab: 200_000, sat: 500_000 },
   bounty: [0, 100, 500, 1000], // paid for a unit that kills an enemy, by the tier of the dead one
