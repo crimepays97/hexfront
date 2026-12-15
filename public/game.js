@@ -208,7 +208,7 @@ if(Math.random()<.22)PT.push(flame(e.x2,e.y2))}
 else if(e.k==='muzzle'){if(e.mas)masBlast(e);if(e.big)R.flash(e.x,e.y,e.z||18,'#ffd9a0',10,.09);S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,z:e.z,l:e.big?.1:.06,c:e.team});}
 else if(e.k==='zap'&&e.t==='dro')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,mg:1,src:e.src,tg:e.tg,l:.2,m:.2}); // the helicopter ('dro') fires small rounds from its gun, no beam
 else if(e.k==='zap')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,l:.1,c:e.team});
-else if(e.k==='death'){if(u.t==='sol'){CP.push(u.blown?blownCp(mkCp(u),u):mkCp(u));sfx('die',u.x,u.y)}else{WR.push(wreck(u));CR.push({x:u.x,y:u.y,r:u.t==='mas'?48:u.t==='kol'?30:24,soot:1});blowUp(u);R.flash(u.x,u.y,40,'#ff9a45',26,.7);if(!u.abandoned)sfx('boom',u.x,u.y,u.t==='mas'?1.6:u.t==='kol'?1.3:u.t==='dro'?.85:1)}}
+else if(e.k==='death'){if(u.t==='sol'){CP.push(u.blown?blownCp(mkCp(u),u):mkCp(u));sfx('die',u.x,u.y)}else{WR.push(wreck(u));CR.push({x:u.x,y:u.y,r:u.t==='mas'?40:u.t==='kol'?30:24,soot:1});blowUp(u);R.flash(u.x,u.y,40,'#ff9a45',26,.7);if(!u.abandoned)sfx('boom',u.x,u.y,u.t==='mas'?1.6:u.t==='kol'?1.3:u.t==='dro'?.85:1)}}
 else if(e.k==='expire')S.up.push({x:u.x,y:u.y,k:u.t,w:u.w,team:u.team,a:u.a??(u.team?Math.PI:0),t0:performance.now()});
 else if(e.k==='jet'){sfx(e.team===ME||SEAT===null?'jet':'alarm',e.x,e.y);hiss(e.team,e.y)}
 else if(e.k==='stfire'){for(let i=0;i<7;i++)PT.push({x:e.x,y:e.y,vx:(Math.random()-.5)*45,vy:(Math.random()-.5)*45,h:8,vh:8+Math.random()*18,l:.9,m:.9,s:7,k:0,c:'205,205,200'})}
@@ -239,7 +239,7 @@ for(let i=0;i<26;i++){const a=R()*6.283,v=30+R()*130;PT.push({x,y,vx:Math.cos(a)
 for(let i=0;i<20;i++){const a=R()*6.283,v=150+R()*330;PT.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8,h:40,vh:80+R()*220,l:.4+R()*.5,m:.9,s:7+R()*7,k:1})}
 for(let i=0;i<9;i++)PT.push({x:x+(R()-.5)*30,y:y+(R()-.5)*22,vx:(R()-.5)*50,vy:(R()-.5)*30,h:55+R()*30,vh:50+R()*70,l:1.4+R(),m:2.4,s:36+R()*26,k:0})}
 // the Mastodon fires: a big flash, a tongue of fire and smoke ahead of the muzzle, dust flung up all round
-function masBlast(e){const R2=Math.random,c=Math.cos(e.a),s=Math.sin(e.a);SHK=Math.min(20,SHK+9);R.flash(e.x,e.y,e.z,'#ffdc9a',46,.2);S.fx.push({x:e.x-c*70,y:e.y-s*70,wave:120,l:.45,m:.45});
+function masBlast(e){const R2=Math.random,c=Math.cos(e.a),s=Math.sin(e.a);SHK=Math.min(20,SHK+9);R.flash(e.x,e.y,e.z,'#ffdc9a',46,.2);S.fx.push({x:e.x-c*56,y:e.y-s*56,wave:120,l:.45,m:.45});
 for(let i=0;i<22;i++){const v=120+R2()*420,w=(R2()-.5)*110;PT.push({x:e.x,y:e.y,vx:c*v-s*w,vy:s*v+c*w,h:e.z,vh:(R2()-.4)*60,l:.12+R2()*.22,m:.34,s:18+R2()*30,k:1,burn:1})}
 for(let i=0;i<14;i++){const v=40+R2()*150,w=(R2()-.5)*90;PT.push({x:e.x,y:e.y,vx:c*v-s*w,vy:s*v+c*w,h:e.z,vh:10+R2()*30,l:1+R2(),m:2,s:22+R2()*24,k:0})}
 for(let i=0;i<20;i++){const a=R2()*6.283,v=60+R2()*130;PT.push({x:e.x-c*60,y:e.y-s*60,vx:Math.cos(a)*v,vy:Math.sin(a)*v,h:3,vh:8+R2()*20,l:.8+R2()*.6,m:1.4,s:18+R2()*18,k:0,c:'201,176,135'})}}
@@ -256,7 +256,7 @@ const WR=[],CR=[],PT=[],TR=[],LASTTR=new Map();
 // dust behind everything that moves on the ground, and tracks behind tanks (docs/packages/grafik-effekte.md)
 function dustOf(u,dt){if(u.dead||u.home||u.hp<=0||U[u.t].air)return;const sp=Math.hypot(u.vx||0,u.vy||0);if(sp<18)return;const big=!!U[u.t].armor,a=Math.atan2(u.vy,u.vx);
 if(PT.length<520&&Math.random()<dt*(big?16:5)*Math.min(1.5,sp/90))PT.push({x:u.x-Math.cos(a)*(big?30:6)+(Math.random()-.5)*(big?30:8),y:u.y-Math.sin(a)*(big?30:6)+(Math.random()-.5)*(big?26:8),vx:-u.vx*.15+(Math.random()-.5)*14,vy:-u.vy*.15+(Math.random()-.5)*14,h:3,vh:big?14:6,l:big?1.5:.8,m:big?1.5:.8,s:big?20:7,c:'201,176,135'});
-if(big){const l=LASTTR.get(u.id);if(!l||Math.hypot(u.x-l.x,u.y-l.y)>22){LASTTR.set(u.id,{x:u.x,y:u.y});const nx=-Math.sin(a),ny=Math.cos(a),w=u.t==='mas'?36:u.t==='kol'?21:17;for(const s of[-1,1])TR.push({x:u.x+nx*w*s,y:u.y+ny*w*s,a,t:performance.now()});if(TR.length>700)TR.splice(0,TR.length-700)}}}let SHK=0,JSHK=0,NOCLICK=0; // JSHK: the javelin shakes the table harder than anything else
+if(big){const l=LASTTR.get(u.id);if(!l||Math.hypot(u.x-l.x,u.y-l.y)>22){LASTTR.set(u.id,{x:u.x,y:u.y});const nx=-Math.sin(a),ny=Math.cos(a),w=u.t==='mas'?29:u.t==='kol'?21:17;for(const s of[-1,1])TR.push({x:u.x+nx*w*s,y:u.y+ny*w*s,a,t:performance.now()});if(TR.length>700)TR.splice(0,TR.length-700)}}}let SHK=0,JSHK=0,NOCLICK=0; // JSHK: the javelin shakes the table harder than anything else
 const R=createRenderer(cv);mountCameraKeys(R); // W A S D move, Q E turn the view (R F tilt, arrows and Home as before)
 const ov=document.createElement('canvas');ov.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none';cv.after(ov);const ox=ov.getContext('2d');
 function pos(e){return R.pick(e.clientX,e.clientY)||[-1,-1]}

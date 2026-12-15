@@ -1,13 +1,14 @@
 // model-mastodon.js - the heavy tank "Mastodon": a casemate tank destroyer after the StuG III, grown to the size of a heavy tank.
 // No turret: a low hull with long fenders, a sloped casemate, the gun in a box mantlet that swings only a little (MAS in sim.js),
 // seven double road wheels on swing arms, spoked sprocket and idler, spare wheels on the engine deck, track links on the casemate,
-// an MG behind a shield on the roof, smoke dischargers, jerrycans. Digital camouflage in the team colours like the other tanks.
+// an MG behind a shield on the roof, smoke dischargers, jerrycans. Old dark green paint, worn and rusty; only a few markings carry the team colour.
 // Units are field units, like model-tank.js: x forward, y sideways, z height. Same interface as buildTank: { tg, bg, ec, es }.
 import * as THREE from 'three';
 import { collector } from './model-tank.js';
 
-const GREY = '#8f969b', LIGHT = '#c6cbca', PLATE = '#7d848a', DARK = '#2a2e30', BLACK = '#151718', TRACK = '#3b3936', CLEAT = '#58544c';
-const RUB = '#1d1e1f', HUB = '#6d767b', LAMP = '#e8e1c0', GLASS = '#1d2c33', CAN = '#4f5638', RED = '#8a2a22';
+const GREY = '#465034', LIGHT = '#6b6446', PLATE = '#3b442d', DARK = '#2a2e30', BLACK = '#151718', TRACK = '#3a332d', CLEAT = '#564a3d';
+const RUB = '#1d1e1f', HUB = '#525b3d', LAMP = '#e8e1c0', GLASS = '#1d2c33', CAN = '#5a5a3a', RED = '#8a2a22', RUST = '#6e4429';
+const SIZE = 0.8; // of the field units the model is drawn in
 const D = 17; // height of the deck and the fenders
 
 /** collector() plus a few shapes: tb (a block from a bottom to a top rectangle), rod (a round bar between two points), loop (a profile with holes). */
@@ -31,11 +32,11 @@ function kit(S, ox = 0) {
   return c;
 }
 const seeded = (seed) => { let s = seed >>> 0; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; };
-/** Digital camouflage: pixel patches over a face, handed to put(u, v, du, dv, colour, lift). */
+/** Weathered paint: pixel patches over a face, handed to put(u, v, du, dv, colour, lift). */
 function camo(rnd, pal, a0, a1, b0, b1, put, cell = 2.6) {
   for (let u = a0; u < a1 - 0.1; u += cell) for (let v = b0; v < b1 - 0.1; v += cell) {
-    const r = rnd(); if (r < 0.34) continue; // the grey base stays visible
-    const col = r < 0.62 ? pal[0] : r < 0.82 ? pal[1] : r < 0.93 ? pal[2] : LIGHT;
+    const r = rnd(); if (r < 0.62) continue; // the green base stays visible
+    const col = r < 0.78 ? pal[0] : r < 0.92 ? pal[1] : r < 0.975 ? pal[2] : RUST;
     const du = Math.min(cell * (1 + Math.floor(rnd() * 2) * 0.5), a1 - u), dv = Math.min(cell * (1 + Math.floor(rnd() * 2) * 0.5), b1 - v);
     put(u, v, du, dv, col, 0.1 + rnd() * 0.08);
   }
@@ -52,7 +53,11 @@ function spoked(h, x, z, r, s, n) {
 }
 
 export function buildMastodon({ g, mat, S, sh }) {
-  const pal = [sh.C, sh.T, sh.D], rnd = seeded(5150), h = kit(S);
+  S *= SIZE;
+  const pal = ['#3e472f', '#505a3a', LIGHT], rnd = seeded(5150), h = kit(S);
+  // team colour: a square on each casemate side and on the engine deck, a band round the gun sleeve
+  for (const s of [-1, 1]) h.tb([12.5, 19, ...yr(s, 23.2, 23.9), 19.4], [12.5, 19, ...yr(s, 20.9, 21.6), 25.4], sh.C);
+  h.box(-22, 0, 3.2, 26, D + 1, 0.3, sh.C);
 
   // ---- hull: lower hull with sloped nose and tail, upper hull, the bolted armour box at the front ----
   h.tb([-40, 37, -15, 15, 2.6], [-43.5, 43, -15, 15, 9.5], DARK);
@@ -165,7 +170,7 @@ export function buildMastodon({ g, mat, S, sh }) {
   tg.add(bg);
   const b = kit(S, 23);
   b.tube(28, 37, 0, 21.5, 2.7, GREY); b.tube(36.6, 37.8, 0, 21.5, 2.25, PLATE);
-  b.tube(37, 82, 0, 21.5, 1.6, GREY); b.tube(58, 59, 0, 21.5, 1.9, DARK);
+  b.tube(37, 82, 0, 21.5, 1.6, GREY); b.tube(40, 43, 0, 21.5, 1.85, sh.C); b.tube(58, 59, 0, 21.5, 1.9, DARK);
   b.box(85, 0, 6.6, 4.8, 19.3, 4.4, GREY);
   for (const s of [-1, 1]) for (const x of [83.6, 86.4]) b.box(x, s * 2.42, 1.5, 0.1, 20, 3, BLACK);
   b.tube(88.3, 88.9, 0, 21.5, 1.3, DARK);
