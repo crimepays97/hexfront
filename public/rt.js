@@ -8,6 +8,7 @@ import { cardPrice, FORT_CARDS, placesOf, TIER, UNIT_CARDS, UNIT_FACTION } from 
 export const RT = {
   w: 11400, // field length (10368 + 10 % since 15.12.2026; earlier 20 % longer than 8640: the GNSS licence is worth more)
   h: H,
+  demolishBack: 0.5, // tearing down an own emplacement returns this share of its price
   zone: 240, // the enemy's end strip: the first ground unit to enter it wins
   airGap: 40, // aircraft patrol this far in front of that strip
   inset: 120, // distance of a barracks from its end of the field
@@ -153,6 +154,7 @@ export function createRt(seed, opts = {}) {
   b.dry = [false, false];
   b.spawnY = [RT.h / 2, RT.h / 2];
   b.winner = null;
+  b.raze = []; // ids of own emplacements ordered to be torn down (done at the start of the next step)
   b.st = newStats();
   b.log = [];
   b.li = 0;
@@ -347,6 +349,13 @@ export function rtApply(b, team, a) {
     b.gnss = b.gnss.map((v, i) => (i === team ? a.on : v)); // new array: rtPreview works on a shallow copy
     return null;
   }
+  if (a?.type === "demolish") { // tear down an own emplacement: gone with the next step, the team gets RT.demolishBack of its price
+    const u = b.units.find((q) => q.id === a.id);
+    if (!u || u.team !== team || u.dead || !UNITS[u.t].bld || u.t === "mgx" || !FORT_CARDS.includes(u.t)) return "bad";
+    if ((b.raze ?? []).includes(u.id)) return "bad";
+    b.raze = [...(b.raze ?? []), u.id]; // a new array: rtPreview works on a shallow copy and must not touch the real state
+    return null;
+  }
   if (a?.type === "spawn") {
     if (!Number.isFinite(a.y)) return "bad";
     b.spawnY[team] = clampSpawnY(a.y);
@@ -495,8 +504,21 @@ function payBounties(b, ev, from) {
 }
 
 /** One simulation tick (1/60 s): the sim, income, the 20-second spawn, the middle bonus and the win check. */
+/** Emplacements ordered torn down die now (no one gets a bounty for it); the team gets part of the price back. */
+function tearDown(b) {
+  if (!b.raze?.length) return;
+  for (const id of b.raze) {
+    const u = b.units.find((q) => q.id === id);
+    if (!u || u.dead) continue;
+    b.money[u.team] += cardPrice(u.t) * RT.demolishBack;
+    u.hp = 0;
+  }
+  b.raze = [];
+}
+
 export function rtStep(b, ev = []) {
   if (b.over) return;
+  tearDown(b);
   construct(b, ev);
   for (const team of [0, 1]) burnOil(b, team);
   for (const s of b.strikes) if (s.tick === b.tick) ev.push({ k: "jet", x: s.x, y: s.y, team: s.team });
@@ -614,6 +636,7 @@ export function rtValid(a) {
   if (a?.type === "sell") return Number.isInteger(a.n) && a.n >= 1 && a.n <= 1_000_000;
   if (a?.type === "give") return (a.res === "money" || a.res === "oil") && Number.isInteger(a.amount) && a.amount !== 0 && (a.res === "money" || a.amount > 0) && Math.abs(a.amount) <= 1_000_000_000 && (a.to === 0 || a.to === 1);
   if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
+  if (a?.type === "demolish") return Number.isInteger(a.id);
   return false;
 }
 
@@ -629,6 +652,7 @@ export function rtEntry(tick, team, a) {
     worker: () => ({ type: "worker" }),
     sell: () => ({ type: "sell", n: a.n }),
     spawn: () => ({ type: "spawn", y: Math.round(a.y) }),
+    demolish: () => ({ type: "demolish", id: a.id }),
     give: () => ({ type: "give", res: a.res, amount: a.amount, to: a.to }),
     emp: () => ({ type: "emp", x: Math.round(a.x), y: Math.round(a.y) }),
     research: () => ({ type: "research", key: a.key }),

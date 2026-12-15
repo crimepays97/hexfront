@@ -18,7 +18,7 @@ import{queueTotal,refund,RT,fortCheck,points,front,strength,rtApply,rtPreview,fo
 import{cardTip,buildTip}from'./card-tip.js';
 import{cmdParse}from'./cmd.js';
 import{yardbar,yardClick,yardWindow,yardWindowClick}from'./yard.js';
-import{cardPrice}from'./rt-cards.js';
+import{cardPrice,FORT_CARDS}from'./rt-cards.js';
 import{createSession}from'./rt-session.js';
 import{botDue,botPeriod,botPlan,botReact}from'./rt-bot.js';
 import{hotbar,hotbarClick,HOTKEY}from'./hotbar.js';
@@ -565,7 +565,8 @@ let SEL=null; // id of the unit on the field whose range circle and statistics a
 function unitWindow(){const b=B(),u=SEL!=null&&b&&looking()?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home&&!HID.has(q)):null;if(!u)return unitStats(null);
 const p=R.projC(u.x,u.y,U[u.t].air?100:40),s=b.stat[u.id]||{dmg:0,kills:0},total=RT.lifeCycles*RT.ticks;
 const d=statsFor(b,u);
-unitStats({name:cardName(u.w||u.t,LANG),hp:u.hp,mh:u.mh,range:d.r,min:d.min||0,dmg:s.dmg,kills:s.kills,left:u.born===undefined?null:(u.born+total-b.tick)/60,total:total/60,x:p[0],y:p[1],lang:LANG})}
+const mine=SEAT!==null&&u.team===ME&&FORT_CARDS.includes(u.t)&&u.t!=='mgx'&&!(b.raze||[]).includes(u.id)&&live(),back=mine?cardPrice(u.t)*RT.demolishBack:undefined;
+unitStats({name:cardName(u.w||u.t,LANG),id:u.id,raze:back,hp:u.hp,mh:u.mh,range:d.r,min:d.min||0,dmg:s.dmg,kills:s.kills,left:u.born===undefined?null:(u.born+total-b.tick)/60,total:total/60,x:p[0],y:p[1],lang:LANG},id=>order({type:'demolish',id}))}
 const selRing=()=>{const b=B(),u=SEL!=null&&b?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home&&!HID.has(q)):null;if(!u){SEL=null;return null}const r=statsFor(b,u).r;return{x:u.x,y:u.y,r,min:UNITS[u.t].min||0}};
 const selSight=()=>{const q=selRing(),u=q&&B().units.find(v=>v.id===SEL);return q&&!U[u.t].fixed?{x:q.x,y:q.y,r:q.r*SIGHT}:null}; // the fortified nest has no sight
 // a click counts anywhere on the model, not only on the ground it stands on: measured on screen against the line from its feet to its top

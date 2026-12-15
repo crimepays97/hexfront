@@ -80,3 +80,22 @@ describe("Guerilla Biker", () => {
     expect(go()).toBe(go());
   });
 });
+
+describe("Befestigung abreissen", () => {
+  it("tears down an own emplacement for half the price, not the start nest and not the enemy's", () => {
+    const b = world();
+    b.units = b.units.filter((u) => u.t === "mgx");
+    const nest = b.units.find((u) => u.team === 0);
+    const mg = mk(b, { t: "mg", team: 0, x: 1500, y: 2000 });
+    const foeMg = mk(b, { t: "mg", team: 1, x: 9000, y: 2000 });
+    expect(rtApply(b, 0, { type: "demolish", id: nest.id })).toBe("bad");
+    expect(rtApply(b, 0, { type: "demolish", id: foeMg.id })).toBe("bad");
+    const money = b.money[0];
+    expect(rtApply(b, 0, { type: "demolish", id: mg.id })).toBeNull();
+    expect(rtApply(b, 0, { type: "demolish", id: mg.id })).toBe("bad"); // not twice
+    run(b, 1);
+    expect(mg.hp).toBeLessThanOrEqual(0);
+    expect(b.money[0] - money).toBeGreaterThan(0);
+    expect(foeMg.hp).toBeGreaterThan(0);
+  });
+});

@@ -88,6 +88,8 @@
 @keyframes refund{0%{opacity:0;margin-top:6px}15%{opacity:1;margin-top:-2px}70%{opacity:1}100%{opacity:0;margin-top:-26px}}
 #unitbox{position:fixed;z-index:35;pointer-events:none;min-width:190px;padding:8px 10px;background:rgba(8,22,32,.9);border:1px solid hsl(calc(190 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 45%);color:hsl(calc(188 + var(--ui-dh,0)) calc(60% * var(--ui-sat,1)) 90%);font:13px/1.3 system-ui,sans-serif}
 #unitbox[hidden]{display:none}
+#unitbox .ub-raze{pointer-events:auto;cursor:pointer;margin-top:8px;width:100%;padding:5px 8px;background:rgba(120,30,20,.55);border:1px solid #c0564a;color:#ffd9d3;font:inherit;text-align:center}
+#unitbox .ub-raze:hover{background:rgba(170,40,30,.75)}
 #unitbox .ub-name{font-weight:700;margin-bottom:6px}
 #unitbox .ub-body{display:flex;align-items:center;gap:10px}
 #unitbox .ub-ring{width:48px;height:48px;flex:none;border-radius:50%;display:grid;place-items:center;background:radial-gradient(closest-side,#08161f 72%,transparent 75%),conic-gradient(hsl(calc(190 + var(--ui-dh,0)) calc(80% * var(--ui-sat,1)) 55%) var(--deg),rgba(255,255,255,.12) 0)}
