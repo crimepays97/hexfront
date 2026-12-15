@@ -366,7 +366,7 @@ function detour(b, u, vx, vy) {
 function lookRound(b, u) {
   const z = u.pz, n = z.keys.length, seg = Math.min(0.999, (b.tick - z.t0) / z.dur) * (n + 1), i = Math.floor(seg), f = seg - i;
   const from = i === 0 ? 0 : z.keys[i - 1], to = i < n ? z.keys[i] : 0, k = Math.min(1, f / z.snap), e = k * k * (3 - 2 * k); // quick turn, then hold: a glance, not a sway
-  u.a = z.a0 + from + (to - from) * e + (u.w === "uzi" ? 0.06 * dsin(b.tick * 0.55 + u.id * 3) : 0);
+  u.lk = from + (to - from) * e + (u.w === "uzi" ? 0.06 * dsin(b.tick * 0.55 + u.id * 3) : 0); // how far he looks to the side: the head turns on its own (poseSoldier), the body keeps its heading
 }
 function unstick(b, u) {
   const d = UNITS[u.t];
@@ -773,7 +773,7 @@ export function stepBattle(b, ev) {
     if (u.dead || u.home || UNITS[u.t].air || UNITS[u.t].immobile || UNITS[u.t].bld) continue;
     cityPush(b.city, u, hbOf(u)); // houses are solid for everyone, a tank too (it shoots them down, it does not roll over them); the body is smaller than the clearance of the path field (PADS in city.js), else a unit at a corner is pushed back for ever
   }
-  if (b.rt) for (const u of b.units) unstick(b, u);
+  if (b.rt) for (const u of b.units) { unstick(b, u); if (u.lk && (!u.pz || b.tick >= u.pz.until)) u.lk = 0; }
   for (const u of b.units) {
     if (u.home) continue;
     u.x = Math.max(28, Math.min((b.w ?? W) - 28, u.x));
