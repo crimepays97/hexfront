@@ -36,7 +36,6 @@ export function hotbar(ctx) {
       `<span class="hb-img">${icon(CARD_ICON[key], { size: 26 })}</span>` +
       `<span class="hb-name">${esc(name)}</span>` +
       `<span class="hb-price">${priceK(price, lang)}</span>` +
-      (HOTKEY[key] ? `<i class="hb-key" aria-hidden="true">${HOTKEY[key]}</i>` : '') +
       (n > 0 ? `<b class="hb-count">${n}</b>` : '') + `</button>`;
   }).join('');
   return `<div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;
