@@ -26,7 +26,7 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 /** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
-export const HB = { sol: 16, tec: 30, mini: 32, kol: 44, mas: 41, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
+export const HB = { sol: 16, bik: 18, tec: 30, mini: 32, kol: 44, mas: 41, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 /** The ground a vehicle really takes, as [half length, half width] of its drawn hull (measured at USC 2.88, the gun barrel left out).
  *  Vehicles keep this much room among each other: close side by side, further apart one behind the other. */
@@ -58,6 +58,10 @@ export const UNITS = {
   mas: { fuel: 2.5, c: 1560000, hp: 3600, d: 1500, r: 1000, s: 50, cd: 5.8, rad: 20, noAir: 1, armor: 1, huge: 1, crew: 4 },
   // Technical: a pickup with a light machine gun on its bed. Fast, unarmored in the fight; `armor` only lets the Javelin lock on to it, `light`: it cannot roll over houses and drives round them.
   tec: { fuel: 0.3, c: 160000, hp: 350, d: 25, r: 700, s: 110, cd: 0.3, bs: 2109, rad: 11, noAir: 1, armor: 1, light: 1, crew: 2 },
+  // Guerilla biker (special unit of the cartel): a motorcycle with a machete, no firearm. It charges infantry (`foot`: it ignores everything else), gives it full
+  // throttle at the end, passes close beside the target and cuts it down in one blow (d is a little over the HP of an infantryman with the Aegis bonus), then swings out
+  // in an arc and goes for the next one (`bikeCharge`). `r` is only how far it sees to charge (sight = 4 x r); the blade reaches BIKE.reach.
+  bik: { fuel: 0.15, c: 50000, hp: 180, d: 115, r: 300, s: 130, cd: 0.1, rad: 9, noAir: 1, armor: 1, light: 1, bike: 1, foot: 1 },
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
   mor: { c: 400000, hp: 750, d: 120, r: 1750, min: 750, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 250, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
@@ -511,7 +515,7 @@ function steer(b, u, vx, vy, goal) {
 
 /** Heavy enough to drive through houses (tanks); everybody else goes round them. */
 /** Which path field of the town a unit follows: on foot, vehicle, or the huge one (PADS in city.js). */
-const townClass = (t) => (UNITS[t].huge ? 2 : UNITS[t].armor ? 1 : 0);
+const townClass = (t) => (UNITS[t].huge ? 2 : UNITS[t].armor && !UNITS[t].bike ? 1 : 0); // the motorcycle takes the narrow paths like a man
 /** Town: direct fire does not go through a house (lobbed grenades, shells, missiles and aircraft fire over them). */
 function shut(b, u, a, e) {
   if (!b.city || a.sp || a.nade || a.jav || a.sting || UNITS[u.t].air || UNITS[e.t].air) return false;
@@ -534,6 +538,7 @@ function target(b, u) {
     const air = UNITS[e.t].air;
     if (a.aa && !air) return;
     if (a.noAir && air) return;
+    if (a.foot && e.t !== "sol") return; // the biker only goes for infantry
     if (a.armorOnly && !UNITS[e.t].armor && !UNITS[e.t].bld && !(a.antiAir && air)) return;
     if (near(e)) return;
     // an empty machine counts as twice as far
@@ -833,6 +838,7 @@ export function stepBattle(b, ev) {
     const fast = d.s + MARCH_ADD * (jam ? EMP.slow : 1); // marching speed; the EMP slows the bonus as well
     const townFast = d.s + (u.t === "sol" ? MARCH_ADD_TOWN_SOL : MARCH_ADD_TOWN) * (jam ? EMP.slow : 1); // the same in the town: the boost shrinks to MARCH_ADD_TOWN
     if (b.rt && u.cp !== undefined && campHold(b, u, d, e, fast, stuck, dt)) continue; // member of a rally camp: holds its place
+    if (u.t === "bik" && b.rt && !stuck && e && bikeCharge(b, u, e, d, dt, ev)) continue; // the machete charge: its own way of closing in
     const slides = u.t === "tec" && drive(u, e, e ? len(e.x - u.x, e.y - u.y) : 0, stuck, d, fast, dt);
     // real-time match: aircraft cannot take the base; at the line in front of it they patrol until an enemy is in range
     if (b.rt && d.air) {
@@ -935,20 +941,51 @@ function drive(u, e, dist, stuck, d, fast, dt) {
   return true;
 }
 
+/** The guerilla biker's charge (docs/packages/guerilla-biker.md). Phase 'in': it heads for a point beside the target (so that it passes it on its right, the blade hand),
+ *  at the end with full throttle; at BIKE.reach the blow lands (one hit kills an infantryman) and the phase 'out' starts: it banks away from the target in an arc and,
+ *  after BIKE.outT s, picks its next target. Turn rate is limited, so the loops come out as real arcs. Returns true: the biker has moved. */
+export const BIKE = { reach: 44, pass: 24, gas: 1.7, gasDist: 520, turn: 3.4, outT: 1.2, bank: 1.5 };
+function bikeCharge(b, u, e, d, dt, ev) {
+  u.hd ??= u.a ?? (u.team === 0 ? 0 : PI);
+  let k = u.bk;
+  let want, sp;
+  if (k && k.ph === "out") {
+    k.t += dt;
+    want = k.a0 - BIKE.bank * Math.min(1, k.t / 0.5); // banks left, away from the blade side
+    sp = d.s * (1 + (BIKE.gas - 1) * Math.max(0, 1 - k.t / 0.8)); // the throttle comes back
+    if (k.t >= BIKE.outT) u.bk = undefined;
+  } else {
+    const dx = e.x - u.x, dy = e.y - u.y, dist = len(dx, dy) || 1, nx = -dy / dist, ny = dx / dist; // n: to the right of the line to the target
+    const px = e.x - nx * BIKE.pass - u.x, py = e.y - ny * BIKE.pass - u.y; // the aim point lies to the left of the target, so the target ends up on the right
+    want = datan2(py, px);
+    sp = dist > d.r + MARCH_GAP ? d.s + MARCH_ADD : dist > BIKE.gasDist ? d.s : d.s * BIKE.gas; // marches, creeps up, then full throttle
+    if (dist <= BIKE.reach) {
+      damage(b, e, d.d, u.id);
+      e.lh = { x: u.x, y: u.y };
+      u.rc = 1; // the swing (drawn from it)
+      u.bk = { ph: "out", t: 0, a0: u.hd };
+      ev.push({ k: "chop", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team, src: u.id, tg: e.id });
+    }
+  }
+  const v = detour(b, u, dcos(want) * sp, dsin(want) * sp); // houses and walls: round them
+  u.a = roll(u, v[0], v[1], dt, BIKE.turn);
+  return true;
+}
+
 // nobody snaps round: the heading swings towards the wanted direction at a limited rate (radians per second)
 const TURN_MAN = 3.5, TURN_MACHINE = 2.2;
-function turn(u, want, dt) {
+function turn(u, want, dt, rate) {
   u.hd ??= u.a ?? want;
   let df = want - u.hd;
   while (df > PI) df -= 2 * PI;
   while (df < -PI) df += 2 * PI;
-  const m = (u.t === "sol" ? TURN_MAN : u.t === "mas" ? MAS.drive : TURN_MACHINE) * dt;
+  const m = (rate ?? (u.t === "sol" ? TURN_MAN : u.t === "mas" ? MAS.drive : TURN_MACHINE)) * dt;
   u.hd = Math.abs(df) <= m ? want : u.hd + (df > 0 ? m : -m);
   return u.hd;
 }
 // moves a unit on towards the wanted velocity, turning into it little by little
-function roll(u, vx, vy, dt) {
-  const h = turn(u, datan2(vy, vx), dt), sp = len(vx, vy);
+function roll(u, vx, vy, dt, rate) {
+  const h = turn(u, datan2(vy, vx), dt, rate), sp = len(vx, vy);
   u.vx = dcos(h) * sp;
   u.vy = dsin(h) * sp;
   u.x += u.vx * dt;
@@ -1090,6 +1127,7 @@ function spread(g, gap, k = 1, w = W) {
     for (let n = 0, end = grid ? near.length : g.length - i - 1; n < end; n++) {
       const a = g[i];
       const c = g[grid ? near[n] : i + 1 + n];
+      if ((a.t === "bik" || c.t === "bik") && a.team !== c.team) continue; // the biker passes an enemy close by: nothing pushes them apart
       const m = k === 2 ? hbOf(a) + hbOf(c) + gap : (UNITS[a.t].rad + UNITS[c.t].rad) * k + gap;
       let dx = c.x - a.x;
       const dy = c.y - a.y;

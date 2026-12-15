@@ -1,0 +1,50 @@
+// @ts-nocheck
+import { describe, expect, it } from "vitest";
+import { createRt, rtAdvance, rtApply } from "../public/rt.js";
+import { simUnit, UNITS } from "../public/sim.js";
+
+const world = (facs = ["cartel", "aegis"]) => {
+  const b = createRt(3, { factions: facs }); b.money = [9e7, 9e7]; b.oil = [9999, 9999];
+  for (const t of [0, 1]) for (const k of Object.keys(b.queue[t])) b.queue[t][k] = 0;
+  return b;
+};
+const mk = (b, o) => { const u = simUnit(b, { id: b.nid++, ...o }, 0); b.units.push(u); return u; };
+const run = (b, secs, ev = []) => { for (let s = 0; s < secs * 60; s++) rtAdvance(b, b.tick + 1, ev); return ev; };
+
+describe("Guerilla Biker", () => {
+  it("has the agreed numbers", () => {
+    expect(UNITS.bik).toMatchObject({ c: 50_000, hp: 180, s: 130 });
+  });
+  it("can be ordered by the cartel only", () => {
+    const b = world();
+    expect(rtApply(b, 0, { type: "queue", key: "bik", d: 1 })).toBeNull();
+    expect(rtApply(b, 1, { type: "queue", key: "bik", d: 1 })).toBe("faction");
+  });
+  it("beheads an infantryman in one blow, also an Aegis one with +10 % hp", () => {
+    const b = world();
+    const bik = mk(b, { t: "bik", team: 0, x: 3000, y: 2500 });
+    const foe = mk(b, { t: "sol", w: "ak", team: 1, x: 3900, y: 2500 });
+    const ev = run(b, 14);
+    expect(ev.some((e) => e.k === "chop")).toBe(true);
+    expect(foe.hp).toBeLessThanOrEqual(0);
+    expect(bik.hp).toBeGreaterThan(0);
+  });
+  it("swings out and strikes again", () => {
+    const b = world();
+    mk(b, { t: "bik", team: 0, x: 3000, y: 2500 });
+    for (const [x, y] of [[4300, 2500], [4450, 2750], [4350, 2250]]) mk(b, { t: "sol", w: "uzi", team: 1, x, y });
+    const ev = run(b, 20);
+    expect(ev.filter((e) => e.k === "chop").length).toBeGreaterThanOrEqual(2);
+  });
+  it("ignores vehicles", () => {
+    const b = world();
+    mk(b, { t: "bik", team: 0, x: 3000, y: 2500 });
+    mk(b, { t: "kol", team: 1, x: 3800, y: 2500 });
+    const ev = run(b, 10);
+    expect(ev.some((e) => e.k === "chop")).toBe(false);
+  });
+  it("plays the same twice (deterministic)", () => {
+    const go = () => { const b = world(); mk(b, { t: "bik", team: 0, x: 3000, y: 2500 }); mk(b, { t: "sol", w: "ak", team: 1, x: 3900, y: 2500 }); run(b, 12); return b.units.map((u) => [u.id, Math.round(u.x * 100), Math.round(u.y * 100), Math.round(u.hp * 100)]).join(); };
+    expect(go()).toBe(go());
+  });
+});

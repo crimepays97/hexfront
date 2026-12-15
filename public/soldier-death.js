@@ -112,6 +112,18 @@ const SNP2 = anim([
   [0.95, { pitch: -1.52, px: -10.5, hop: 0, cb: 0.35, hn: -0.6, lha: 0.2, rha: 0.1, rhf: 0.0, rk: 0.0, rsf: -0.3, lsf: -0.3, re: 0.2, rsa: 0.5, hs: -0.3, ht: -0.3 }],
 ], { ti: 0.68, bn: 0.15 });
 
+// beheaded by the Guerilla Biker (by = 'bik'): the body stands for a moment with the arms thrown up, the knees give way, he sinks and falls forward
+// (the head itself flies off at BH_CUT, see headStep)
+const BEHEAD = anim([
+  [0.1, { cb: -0.12, lsf: 1.0, rsf: 0.9, lsa: 0.35, rsa: 0.35, le: 0.8, re: 0.8, lhf: 0.1, rhf: -0.1 }],
+  [0.4, { yf: 0.5, pitch: 0.06, cb: 0.05, px: 0.6, lhf: 0.25, lk: 0.55, rhf: 0.1, rk: 0.45, lsf: 1.9, lsa: 0.6, rsf: 1.7, rsa: 0.55, le: 0.35, re: 0.4 }],
+  [0.75, { yf: 1, pitch: 0.3, cb: 0.45, px: 1.6, lhf: 0.45, lk: 1.55, lf: -1.2, rhf: 0.4, rk: 1.45, rf: -1.1, lsf: 1.1, lsa: 0.4, rsf: 0.9, rsa: 0.4, le: 0.9, re: 0.9 }],
+  [1.1, { pitch: 0.9, cb: 0.4, px: 3.2, lhf: 0.7, lk: 1.3, lf: -1.1, rhf: 0.6, rk: 1.2, rf: -1.0, lsf: 1.6, lsa: 0.35, rsf: 0.9, le: 0.4, re: 1.1 }],
+  [1.45, { pitch: 1.45, cb: 0.1, px: 4.5, lhf: 0.1, lk: 0.2, lf: -0.2, rhf: -0.1, rk: 0.4, rf: -0.3, lsf: 2.9, lsa: 0.5, rsf: 0.3, rsa: 0.05, re: 0.8 }],
+  [2.0, { pitch: 1.5, cb: 0.05, lsf: 3.0, lsa: 0.7, rsf: 0.3, re: 0.75, rk: 0.45 }],
+], { ti: 1.45, tr0: 0.45 });
+const BH_CUT = 0.03, BH_FLY = 0.62;
+
 // burning: he staggers two or three steps, both arms flailing above the head, drops to his knees and falls forward, curling slightly
 const stagger = (P, t, s) => {
   const env = sm(t / 0.12) * (1 - sm((t - 0.95) / 0.3)), w = 15 + 4 * s[3]; // step rate (rad/s): two to three steps
@@ -263,7 +275,8 @@ function psiFor(fd, pitch, roll) {
 function initD(e, d, c) {
   const s = c.s && c.s.length ? c.s : [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], by = c.by || '', tank = !!c.tank || !!c.nuke, // a body flung by the atom bomb flails like one hit by a tank shell (render3d.js)
   thrown = tank || c.fx !== undefined;
-  const D = { d, s, thrown, tank, samples: mkSamples(d), q0: new Map(), wg: d.wg || null, wgS: 'body', mir: rs(s, 1) >= 0.5 ? 1 : 0, ts: 0.92 + 0.16 * rs(s, 2) };
+  const beh = by === 'bik' && !thrown;
+  const D = { beh, d, s, thrown, tank, samples: mkSamples(d), q0: new Map(), wg: d.wg || null, wgS: 'body', mir: rs(s, 1) >= 0.5 ? 1 : 0, ts: 0.92 + 0.16 * rs(s, 2) };
   const keep = [d.up, d.hd, ...d.legs.flatMap((l) => [l.hip, l.knee, l.foot]), ...d.arms.flatMap((a) => [a.s, a.e])];
   for (const o of keep) D.q0.set(o, o.quaternion.clone());
   if (D.wg) { D.wp0 = D.wg.position.clone(); D.wq0 = D.wg.quaternion.clone(); D.ws0 = D.wg.scale.clone(); D.wpar = D.wg.parent; D.wdur = 0.4; }
@@ -272,9 +285,13 @@ function initD(e, d, c) {
     const n = _v3.set(1, 0, 0).applyQuaternion(_qa); D.back = n.y > 0;
     D.A = null; D.psi = psiFor(c.fd, D.back ? -1.52 : 1.52, 0); D.tr = 0.12;
   } else {
-    D.A = by === 'snp' ? (s[0] < 0.5 ? SNP1 : SNP2) : by === 'flame' ? (s[0] < 0.5 ? FLM1 : FLM2) : BULLETS.has(by) ? (s[0] < 0.34 ? KNEEL : s[0] < 0.67 ? SPIN : BACK) : (s[0] < 0.5 ? BLAST : SPIN);
+    D.A = beh ? BEHEAD : by === 'snp' ? (s[0] < 0.5 ? SNP1 : SNP2) : by === 'flame' ? (s[0] < 0.5 ? FLM1 : FLM2) : BULLETS.has(by) ? (s[0] < 0.34 ? KNEEL : s[0] < 0.67 ? SPIN : BACK) : (s[0] < 0.5 ? BLAST : SPIN);
     D.psi = psiFor(c.fd, last(D.A, D.mir, 'pitch'), last(D.mir ? D.A : D.A, D.mir, 'roll'));
     D.tr = D.A.tr0 + 0.08 * rs(s, 3);
+  }
+  if (beh) { // the red stump of the neck, shown from the cut on
+    const S = d.S, m = new THREE.Mesh(new THREE.CylinderGeometry(1.0 * S, 1.2 * S, 0.8 * S, 10), new THREE.MeshLambertMaterial({ color: 0x8a0f0f, emissive: 0x2a0000 }));
+    m.position.set(0.5 * S, 14.35 * S, 0); m.visible = false; d.up.children[0].add(m); D.stump = m;
   }
   D.wgPre = thrown && !tank ? 'hand' : 'body';
   return D;
@@ -390,6 +407,36 @@ function weaponStep(e, D, a, USC) {
   wg.scale.copy(D.ws0).multiplyScalar(USC);
 }
 
+// ---- the head: leaves the neck at BH_CUT, flies an arc away from the body, bounces and lies on its side ----
+const headMin = (h) => { let m = Infinity; h.traverse((o) => { if (!o.isMesh) return; o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { _v.set(x, y, z).applyMatrix4(o.matrixWorld); if (_v.y < m) m = _v.y; } }); return m; };
+function calcHead(e, D, c, USC, qPlank) {
+  const d = D.d, hd = d.hd;
+  evalPose(e, D, c, BH_CUT, USC, qPlank);
+  const cl = hd.clone(true); e.g.add(cl); D.hc = cl;
+  D.H0 = { p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3() };
+  hd.matrixWorld.decompose(D.H0.p, D.H0.q, D.H0.s);
+  evalPose(e, D, c, 99, USC, qPlank);
+  const pel = _v3.setFromMatrixPosition(d.pel.matrixWorld).clone(), dS = d.S * USC;
+  const side = rs(D.s, 3) < 0.5 ? 1 : -1, dir = _v.set(Math.cos(c.fd), 0, Math.sin(c.fd)), lat = _v2.set(-dir.z, 0, dir.x).multiplyScalar(side);
+  const p = pel.clone().addScaledVector(dir, (21 + 8 * rs(D.s, 6)) * dS).addScaledVector(lat, (4 + 8 * rs(D.s, 7)) * dS);
+  const q = new THREE.Quaternion().setFromAxisAngle(Y, rs(D.s, 5) * 6.28).multiply(new THREE.Quaternion().setFromAxisAngle(X, side * (1.2 + 0.4 * rs(D.s, 4))));
+  cl.position.copy(p); cl.quaternion.copy(q); cl.scale.copy(D.H0.s);
+  cl.updateMatrix(); cl.matrixWorld.copy(cl.matrix); for (const ch of cl.children) ch.updateMatrixWorld(true);
+  p.y -= headMin(cl) - 0.002;
+  D.Hf = { p, q, k: 0.3 * dS };
+  D.Hh = 13 * dS;
+}
+function headStep(e, D, a) {
+  const hd = D.d.hd, cl = D.hc;
+  if (a < BH_CUT || !cl) { hd.visible = true; if (cl) cl.visible = false; if (D.stump) D.stump.visible = false; return; }
+  hd.visible = false; cl.visible = true; D.stump.visible = true;
+  const u = Math.min(1, (a - BH_CUT) / BH_FLY), { H0, Hf } = D;
+  cl.position.lerpVectors(H0.p, Hf.p, u); cl.position.y = H0.p.y + (Hf.p.y - H0.p.y) * u + 4 * D.Hh * u * (1 - u);
+  cl.quaternion.copy(H0.q).slerp(Hf.q, sm(u)); if (u < 1) { _q.setFromAxisAngle(X, 9 * (1 - u) * (1 - u)); cl.quaternion.multiply(_q); }
+  if (u >= 1) { const t = a - BH_CUT - BH_FLY; cl.position.y += Hf.k * Math.exp(-t * 7) * Math.abs(Math.sin(t * 13)); }
+  cl.scale.copy(H0.s);
+}
+
 /** The game's hook. See the top of this file. */
 export function poseDeath(e, a, c, USC) {
   const d = e.man && e.man.dyn;
@@ -402,8 +449,10 @@ export function poseDeath(e, a, c, USC) {
     return false;
   }
   if (D.wg && a >= D.tr && !D.W0) calcWeapon(e, D, c, USC, qPlank);
+  if (D.beh && !D.H0) calcHead(e, D, c, USC, qPlank);
   evalPose(e, D, c, a, USC, qPlank);
   weaponStep(e, D, a, USC);
+  if (D.beh) headStep(e, D, a);
   return true;
 }
 

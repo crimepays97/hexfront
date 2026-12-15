@@ -3,7 +3,7 @@
 import { createBattle, DT, EMP, GUNSHIP, gunShells, NUKE, H, HB, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
 import { facMods } from "./factions.js";
 import { cityBox, makeCity } from "./city.js";
-import { cardPrice, FORT_CARDS, placesOf, TIER, UNIT_CARDS } from "./rt-cards.js";
+import { cardPrice, FORT_CARDS, placesOf, TIER, UNIT_CARDS, UNIT_FACTION } from "./rt-cards.js";
 
 export const RT = {
   w: 11400, // field length (10368 + 10 % since 15.12.2026; earlier 20 % longer than 8640: the GNSS licence is worth more)
@@ -201,6 +201,7 @@ export function rtApply(b, team, a) {
   }
   if (a?.type === "queue") {
     if (!UNIT_CARDS.includes(a.key) || (a.d !== 1 && a.d !== -1)) return "bad";
+    if (UNIT_FACTION[a.key] && b.factions?.[team] !== UNIT_FACTION[a.key]) return "faction"; // a special unit: only its faction can order it
     const q = b.queue[team];
     if (a.d === -1) {
       if (!(q[a.key] > 0)) return "bad";

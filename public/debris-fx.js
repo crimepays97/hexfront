@@ -105,6 +105,7 @@ const KINDS = {
   kol: { len: 17, side: 11, top: 11, kw: 0.8, ks: 1, plan: { lid: [1, 1], wheel: [2, 3], track: [2, 2], plate: [2, 3], bent: [1, 2], chunk: [2, 3] } },
   mas: { len: 21, side: 13, top: 13, kw: 0.95, ks: 1.25, plan: { lid: [1, 1], wheel: [3, 4], track: [3, 3], plate: [4, 5], bent: [2, 3], chunk: [3, 4] } },
   mini: { len: 12, side: 9, top: 9, kw: 1.0, ks: 0.9, plan: { wheel: [4, 4], plate: [2, 3], bent: [1, 2], chunk: [2, 3] } },
+  bik: { len: 8, side: 4, top: 6, kw: 1.0, ks: 0.7, plan: { wheel: [2, 2], plate: [1, 2], bent: [1, 2], chunk: [1, 2] } },
   tec: { len: 11, side: 6, top: 8, kw: 1.15, ks: 0.8, plan: { wheel: [2, 2], plate: [2, 2], bent: [1, 2], chunk: [2, 3] } },
   emp: { len: 8, side: 8, top: 4, kw: 1, ks: 0.8, plan: { plate: [2, 2], bent: [1, 1], chunk: [1, 2], sand: [2, 3] } },
   dro: { len: 10, side: 5, top: 8, kw: 1, ks: 0.85, plan: { plate: [2, 2], bent: [1, 2], chunk: [3, 4], blade: [2, 3], fuse: [1, 1] } },

@@ -37,8 +37,8 @@ export const FACTIONS = {
   },
   cartel: {
     color: '#c9a23a',
-    de: { name: 'Das Drogenkartell', tag: 'Organisierte Kriminalität', desc: 'Platzhalter: Skrupellos, schnell und überall. Das Kartell kauft, was es nicht erobern kann.', perks: ['+10 % Bewegungsgeschwindigkeit für alle Einheiten', 'Platzhalter: weitere Vorteile folgen'], units: 'Platzhalter: Spezialeinheiten folgen', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
-    en: { name: 'The Drug Cartel', tag: 'Organised crime', desc: 'Placeholder: ruthless, fast and everywhere. The cartel buys what it cannot conquer.', perks: ['+10% movement speed for all units', 'Placeholder: more advantages to come'], units: 'Placeholder: special units to come', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
+    de: { name: 'Das Drogenkartell', tag: 'Organisierte Kriminalität', desc: 'Platzhalter: Skrupellos, schnell und überall. Das Kartell kauft, was es nicht erobern kann.', perks: ['+10 % Bewegungsgeschwindigkeit für alle Einheiten', 'Platzhalter: weitere Vorteile folgen'], units: 'Guerilla-Biker: Motorrad mit Machete, Tier I, 50.000, rast an Infanterie vorbei und köpft sie', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
+    en: { name: 'The Drug Cartel', tag: 'Organised crime', desc: 'Placeholder: ruthless, fast and everywhere. The cartel buys what it cannot conquer.', perks: ['+10% movement speed for all units', 'Placeholder: more advantages to come'], units: 'Guerrilla Biker: motorbike with a machete, tier I, 50,000, races past infantry and beheads them', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
   },
   aurora: {
     color: '#47c2a5',

@@ -1,0 +1,22 @@
+# Paket: Guerilla-Biker (Spezialeinheit des Drogenkartells)
+
+**Problem:** Das Drogenkartell hat in der Fraktionswahl nur Platzhalter, keine eigene Einheit.
+**Intent:** Eine Spezialeinheit, die den Stil des Kartells trägt und sich anders spielt als alles andere: schnell, billig, nur gegen Infanterie stark.
+**Goal:** Wer das Kartell wählt, sieht rechts in Tier I eine goldene Karte „Guerilla-Biker“; die Einheit fährt auf Infanterie zu, gibt Gas, schlägt im Vorbeifahren mit der Machete einen Kopf ab (Ein-Treffer-Tod), schwenkt im Bogen aus und greift neu an. Alle anderen Fraktionen können sie nicht bestellen.
+
+## Werte (Ben, 17.12.2026) und meine Annahmen
+- Tempo 130, HP 180, Preis 50.000, Tier I (1 Platz), nur Kartell (`UNIT_FACTION` in `rt-cards.js`, geprüft in `rtApply`, Fehler `faction`).
+- Schaden 115: tötet jeden Soldaten mit einem Schlag, auch Aegis (HP 110,0000001), aber nur knapp. Keine Waffe, nur Infanterie als Ziel (`foot`).
+- Annahmen von mir (Balance): Sicht 300, Reichweite des Schlags 44 (`BIKE.reach`), Vorbeifahrt-Abstand 24, Vollgas ab 520 Entfernung mit Faktor 1,7, Auslauf 1,2 s im Bogen, Öl 0,15/s. `armor: 1` damit die Javelin sie anvisieren kann; sie schiebt keine Gegner (`spread` überspringt Feindpaare mit Biker).
+- Schwäche gewollt: gegen viele Gewehre stirbt sie auf dem Anlauf, in Mengen und gegen wenige Schützen ist sie stark.
+
+## Umsetzung
+- Simulation: `bikeCharge` und `BIKE` in `sim.js` (Phasen `in` / `out`, Ereignis `chop`), Formation `ROLE.bik = 'flank'`.
+- Modell: `model-biker.js` (Rahmen, Boxermotor mit Rippen, Tank, Ledersattel, Federgabel mit Federn, Rundlampe, Speichenräder, Satteltaschen, Rolle, Fahrer mit Machete); Fahrer, Lenkung, Neigung und Schlag in `poseBiker`.
+- Karte: Gold (`hb-gold`), ganz rechts in Tier I, nur sichtbar mit `ctx.faction === 'cartel'`; Icon `motorbike`; Info-Text; Fraktionsauswahl nennt die Einheit.
+- Tod des Opfers: `BEHEAD` in `soldier-death.js` — Körper steht kurz, Arme hoch, sackt zusammen und fällt; der Kopf (samt Helm) löst sich bei 0,03 s, fliegt einen Bogen, prallt auf und bleibt vor dem Körper liegen; roter Halsstumpf. Nur Darstellung.
+- Tests: `test/guerilla-biker.test.ts` (Werte, Fraktionssperre, Ein-Treffer-Kopfschlag, erneuter Angriff, ignoriert Fahrzeuge, deterministisch), `test/hotbar.test.ts` (Karte nur für Kartell, Gold, Reihenfolge).
+
+## Stand
+Gebaut, getestet (289/289), in Modell-, Todes- und Spielansicht gesehen. Nicht gepusht.
+Offen: Blut-Spritzer und Ton beim Kopfschlag; Balance im echten Spiel; Karteninfo zeigt „Reichweite 300 / Feuerrate 0,1 s“, was für den Biker nur Sicht und Schlagtakt ist.

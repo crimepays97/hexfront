@@ -3,7 +3,7 @@
 // Hooks (delegation on #hotbar): data-card="KEY" on each .hb-card; left click -> hotbarClick(ctx, el, false), contextmenu -> hotbarClick(ctx, el, true).
 // Stylesheet: hotbar.css (+ tablet-kit.css variables). Locked cards stay buttons (no `disabled`) so the right click still reaches us to take an order back.
 import { icon } from './tablet-icons.js';
-import { UNIT_CARDS, CARD_ICON, TIER, TIER_PLACES, placesOf, SPECIAL, cardName, cardPrice } from './rt-cards.js';
+import { UNIT_FACTION, UNIT_CARDS, CARD_ICON, TIER, TIER_PLACES, placesOf, SPECIAL, cardName, cardPrice } from './rt-cards.js';
 
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 export const num = (v, lang) => Math.round(v).toLocaleString(lang === 'de' ? 'de' : 'en');
@@ -39,14 +39,14 @@ export function hotbar(ctx) {
     const off = !ctx.live || poor || noRoom;
     const name = cardName(key, lang);
     const why = !ctx.live ? t.off : noRoom ? t.full : poor ? t.need : `${t.places(placesOf(key))} · ${t.tip}`;
-    return `<button type="button" class="hb-card${off ? ' hb-off' : ''}${n > 0 ? ' hb-on' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${name} · ${SPECIAL[key] ? `${lang === 'de' ? 'Spezialeinheit der' : 'Special Unit of the'} ${SPECIAL[key]} · ` : ''}${num(price, lang)} $ · ${why}`)}">` +
+    return `<button type="button" class="hb-card${SPECIAL[key] ? ' hb-gold' : ''}${off ? ' hb-off' : ''}${n > 0 ? ' hb-on' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${name} · ${SPECIAL[key] ? `${lang === 'de' ? 'Spezialeinheit der' : 'Special Unit of the'} ${SPECIAL[key]} · ` : ''}${num(price, lang)} $ · ${why}`)}">` +
       `<span class="hb-img">${icon(CARD_ICON[key], { size: 26 })}</span>` +
       `<span class="hb-name">${esc(name)}</span>` +
       `<span class="hb-price">${priceK(price, lang)}</span>` +
       (n > 0 ? `<b class="hb-count">${n}</b>` : '') + (SPECIAL[key] ? STAR : '') + `</button>`;
   };
   const cards = [1, 2, 3].map((tier) => {
-    const keys = UNIT_CARDS.filter((k) => TIER[k] === tier);
+    const keys = UNIT_CARDS.filter((k) => TIER[k] === tier && (!UNIT_FACTION[k] || UNIT_FACTION[k] === ctx.faction));
     return `<div class="hb-tier" style="--n:${keys.length}"><div class="hb-tier-h" title="${esc(`Tier ${'I'.repeat(tier)}: ${t.places(TIER_PLACES[tier])}`)}"><span class="hb-tier-l">Tier ${'I'.repeat(tier)}</span><b class="hb-pts hb-pts${tier}">+${TIER_PLACES[tier]}</b></div><div class="hb-row">${keys.map(card).join('')}</div></div>`;
   }).join('');
   const head = max > 0 ? `<div class="hb-tick hb-fort${full ? ' hb-full' : ''}" title="${esc(full ? t.full : t.title)}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts">${total}/${max}</b></div>` : '';

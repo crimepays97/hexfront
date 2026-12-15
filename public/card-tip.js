@@ -47,6 +47,7 @@ export function cardSplash(key, research = {}) {
 const DESC = {
   de: {
     uzi: 'Der eine arbeitslose Homie.',
+    bik: 'Fährt mit Vollgas an Infanterie vorbei und schlägt mit der Machete zu: ein Treffer, ein Kopf weniger. Dreht im Bogen und kommt wieder. Gegen Fahrzeuge machtlos.',
     ak: 'Billiges Rückgrat jeder Welle: schnelles Feuer, solide Reichweite.',
     pzf: 'Holt Hubschrauber vom Himmel.',
     gl: 'Flächenschaden: sprengt dichte Infanteriegruppen auseinander.',
@@ -65,6 +66,7 @@ const DESC = {
   },
   en: {
     uzi: 'Street Level OG.',
+    bik: 'Full throttle past the infantry, one machete blow, one head less. Swings out in an arc and comes back. Helpless against vehicles.',
     ak: 'Cheap backbone of every wave: fast fire, solid range.',
     pzf: 'Brings helicopters down.',
     gl: 'Area damage: blows tight infantry groups apart.',

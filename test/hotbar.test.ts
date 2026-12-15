@@ -13,7 +13,7 @@ const el = (key: string) => ({ closest: () => ({ dataset: { card: key } }), data
 
 describe("rt-cards", () => {
   it("lists and prices (plan A8)", () => {
-    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "gl", "snp", "tec", "jav", "mini", "kol", "dro", "mas"]);
+    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "gl", "snp", "tec", "jav", "bik", "mini", "kol", "dro", "mas"]);
     expect(FORT_CARDS).toEqual(["mor", "mg", "pak", "camp"]);
     expect(cardPrice("camp")).toBe(100_000);
     expect(cardPrice("ak")).toBe(60_000);
@@ -49,10 +49,19 @@ describe("rt-cards", () => {
 describe("hotbar", () => {
   it("renders every card with texts in both languages", () => {
     for (const lang of ["de", "en"]) {
-      const h = hotbar(ctx({ lang, L: TEXT[lang as "de"] }));
+      const h = hotbar(ctx({ lang, L: TEXT[lang as "de"], faction: "cartel" }));
       for (const k of UNIT_CARDS) { expect(h).toContain(`data-card="${k}"`); expect(h).toContain(cardName(k, lang)); }
     }
     expect(hotbar(ctx())).toContain("530.000");
+  });
+  it("shows the Guerilla Biker only for the cartel, last in tier I, in gold", () => {
+    expect(cardPrice("bik")).toBe(50_000);
+    expect(hotbar(ctx({ faction: "aegis" }))).not.toContain('data-card="bik"');
+    expect(hotbar(ctx())).not.toContain('data-card="bik"');
+    const h = hotbar(ctx({ faction: "cartel" }));
+    expect(h).toContain('hb-gold" data-card="bik"');
+    expect(h.indexOf('data-card="bik"')).toBeGreaterThan(h.indexOf('data-card="jav"'));
+    expect(h.indexOf('data-card="bik"')).toBeLessThan(h.indexOf('data-card="mini"'));
   });
   it("shows the counter only above 0 and no timer (the timer lives in the console)", () => {
     const h = hotbar(ctx({ queue: { ak: 3 }, tickIn: 5, tickSecs: 20 }));
