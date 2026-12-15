@@ -20,4 +20,4 @@ Etwas realistischerer, griffigerer Körperbau im Stil von Plastik-Armeemännchen
 ## Nachtrag 15.12. (Proportionen und Animation, Bens Rückmeldung "noch sehr off")
 - Befund per Phasenansicht (`/model-view.html?cycle=6&walk=1&w=ak&yaw=0`, ein Soldat in 6 Schrittphasen, Zeit eingefroren): Beine nur 37 % der Höhe, dauerhaft geduckt (Ruhestellung mit tief gebeugtem Knie), kleine Schritte, Füße schweben bei gebeugten Beinen.
 - Geändert: Beine länger (Hüfte 8,4 statt 6,9, `RISE` 3,2), aufrechtere Ruhestellung (`STANCE`), größerer Schritt (`amp` 0,78), der ganze Mann wird um das gesenkt, was den Beinen fehlt, damit der Standfuß am Boden bleibt (`drop` in `poseSoldier`), weniger Vorlage.
-- Offen: Waffen sind im Verhältnis zum Körper übergroß (Gewehr 1,3× Körperhöhe); Mündungsposition hängt daran, nicht angefasst.
+- Weiter gefeinert: Gewehr und Scharfschützengewehr 20 % kleiner (`WSC`, um den Griff, zweite Hand zieht mit; Schüsse kommen nicht aus einer Modell-Mündung, daher ohne Folgen). Offen: Arme und Schwingen im Spiel prüfen.

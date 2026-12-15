@@ -279,6 +279,7 @@ const POSE = {
 // carrying, the same arm hangs down and swings (LOWER.uzi)
 const GANG = { shift: [0, 0, 0], R: [8.2, 3.3, 8.4] };
 // how far the weapon is lowered (radians, muzzle down) while there is nothing to shoot at; launchers and the flamethrower stay as they are
+const WSC = { ak: 0.8, snp: 0.78 }; // the long guns are drawn a fifth smaller (they were longer than the man is tall), about the grip; the second hand moves with them
 const LOWER = { ak: 0.55, snp: 0.6, gl: 0.45, sg: 0.5, uzi: 1.25 };
 const KICK = { ak: 0.8, snp: 1.5, uzi: 0.5, gl: 1, pzf: 1.2, jav: 1.2, flame: 0, sg: 1.3 }; // how hard each weapon kicks
 const RISE = 3.2; // the upper body sits this much higher than its pivot (longer legs)
@@ -318,12 +319,13 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip }) { // grip: 
       lc.flush(LA.I, mat); la = LA.G;
     } else {
       arm(ac, shoR, at(P.R), [-0.4, 0.7, -1], sh.T);
-      arm(ac, shoL, at(P.L), [-0.2, -0.8, -1], sh.T);
+      const ws = WSC[key] || 1, hl = at(P.L), hr = at(P.R);
+      arm(ac, shoL, [hr[0] + (hl[0] - hr[0]) * ws, hr[1] + (hl[1] - hr[1]) * ws, hr[2] + (hl[2] - hr[2]) * ws], [-0.2, -0.8, -1], sh.T);
     }
     ac.flush(A.I, mat);
     const wc = collector(S); gun(wc);
     const W = pivotGroup(A.I, P.R, at(P.R), S); // hinged at the grip
-    wc.flush(W.I, mat); wg = W.G; wg0 = wg.position.x;
+    wc.flush(W.I, mat); wg = W.G; wg0 = wg.position.x; if (WSC[key]) wg.scale.setScalar(WSC[key]);
     if (gang) wg.rotation.x = -1.0; // turned on its side
     if (key === 'flame') rest.limb(tw([-3.4, 2, 9.7]), at([3.2, 1.8, 6.6]), 0.7, BLACK); // hose from the tanks to the gun
   } else if (grip) { // hands on a grip outside the model (the gun of an emplacement)
