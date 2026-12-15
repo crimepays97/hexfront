@@ -155,7 +155,7 @@ export function buildFortNest({ g, mat, ghost, S, sh, R }) {
   return { crew, pose(u, t) {
     // the nest cannot turn (u.ang stays), but the gun swings round to the target it fires at, smoothly, and back when it has none (picture only)
     const dt = st.lt ? Math.min(0.1, (t - st.lt) / 1000) : 0; st.lt = t;
-    const want = u.tg ? Math.max(-LIM, Math.min(LIM, Math.atan2(Math.sin(Math.atan2(u.tg.y - u.y, u.tg.x - u.x) - (u.ang || 0)), Math.cos(Math.atan2(u.tg.y - u.y, u.tg.x - u.x) - (u.ang || 0))))) : 0;
+    const want = u.tg && Number.isFinite(u.tg.x) ? Math.max(-LIM, Math.min(LIM, Math.atan2(Math.sin(Math.atan2(u.tg.y - u.y, u.tg.x - u.x) - (u.ang || 0)), Math.cos(Math.atan2(u.tg.y - u.y, u.tg.x - u.x) - (u.ang || 0))))) : 0;
     st.a += (want - st.a) * (1 - Math.exp(-dt * (u.tg ? 7 : 2)));
     TUR.rotation.y = -st.a;
     gunG.position.x = -Math.min(1, u.rc || 0) * 1.5 * S;

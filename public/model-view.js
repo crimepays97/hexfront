@@ -35,7 +35,8 @@ cv.addEventListener('pointermove', (e) => { if (e.buttons) { yaw -= e.movementX 
 cv.addEventListener('wheel', (e) => { zoom *= e.deltaY > 0 ? 1.1 : 0.9; });
 const walk = num('walk', 0), look = num('look', 0), aim = num('aim', 0);
 const rnd = (i, k) => { const h = Math.sin((i + SEED * 7.31) * 12.9898 + k * 78.233) * 43758.5453; return h - Math.floor(h); };
-const uOf = (now, i) => ({ ang: 0, ta: 0, rc: num('rc', 0), tg: aim ? {} : undefined, lk: look ? look * Math.sin(now / 900 + i) : 0 });
+// aim=1: a target swinging to both sides (the fortified nest turns to it)
+const uOf = (now, i) => ({ ang: 0, ta: 0, rc: num('rc', 0), x: 0, y: 0, tg: aim ? { x: 100 * Math.cos(1.1 * Math.sin(now / 1500)), y: 100 * Math.sin(1.1 * Math.sin(now / 1500)) } : undefined, lk: look ? look * Math.sin(now / 900 + i) : 0 });
 const frame = (real) => {
   const now = real * SPEED;
   const W = innerWidth, H = innerHeight; r.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix();

@@ -235,14 +235,14 @@ const smin = (a, b, w) => { const h = clamp(0.5 + 0.5 * (b - a) / w, 0, 1); retu
 // lean = forward under a load.
 const STYLE = {
   none: { tw: 1.1, flex: 1, sway: 1, bob: 1, amp: 1, cad: 1, wide: 0, ctr: 1.7, wob: 1, lean: 0 },
-  uzi: { tw: 1.3, flex: 0.9, sway: 1.35, bob: 1.1, amp: 1, cad: 1, wide: 0.22, ctr: 1.75, wob: 1.6, lean: 0 }, // loose, swaggering
+  uzi: { tw: 1.3, flex: 0.9, sway: 1.35, bob: 1.1, amp: 1, cad: 1.04, wide: 0.22, ctr: 1.75, wob: 1.6, lean: 0 }, // loose, swaggering
   ak: { tw: 1, flex: 1, sway: 1, bob: 1, amp: 1, cad: 1, wide: 0, ctr: 1.6, wob: 1, lean: 0 },
-  sg: { tw: 1, flex: 1, sway: 1, bob: 1, amp: 1, cad: 1, wide: 0, ctr: 1.5, wob: 1, lean: 0 },
-  snp: { tw: 0.85, flex: 1.3, sway: 0.8, bob: 0.75, amp: 0.97, cad: 1, wide: 0, ctr: 1.3, wob: 0.6, lean: 0.01 }, // careful, low, the long rifle kept still
-  gl: { tw: 0.95, flex: 1.1, sway: 1.1, bob: 1.05, amp: 0.98, cad: 1, wide: 0.05, ctr: 1.4, wob: 0.9, lean: 0.01 },
-  flame: { tw: 0.8, flex: 1.3, sway: 1.25, bob: 1.2, amp: 0.96, cad: 1, wide: 0.15, ctr: 1.25, wob: 0.8, lean: 0.05 }, // the tanks pull at his back
-  pzf: { tw: 0.8, flex: 1.3, sway: 1.25, bob: 1.15, amp: 0.95, cad: 1, wide: 0.15, ctr: 1.2, wob: 0.7, lean: 0.02 },
-  jav: { tw: 0.75, flex: 1.3, sway: 1.4, bob: 1.25, amp: 0.93, cad: 1, wide: 0.2, ctr: 1.15, wob: 0.6, lean: 0.03 }, // heavy: short steps, deep in the knees
+  sg: { tw: 1, flex: 1, sway: 1, bob: 1, amp: 1, cad: 1.02, wide: 0, ctr: 1.5, wob: 1, lean: 0 },
+  snp: { tw: 0.85, flex: 1.3, sway: 0.8, bob: 0.75, amp: 0.97, cad: 0.95, wide: 0, ctr: 1.3, wob: 0.6, lean: 0.01 }, // careful, low, the long rifle kept still
+  gl: { tw: 0.95, flex: 1.1, sway: 1.1, bob: 1.05, amp: 0.98, cad: 0.97, wide: 0.05, ctr: 1.4, wob: 0.9, lean: 0.01 },
+  flame: { tw: 0.8, flex: 1.3, sway: 1.25, bob: 1.2, amp: 0.96, cad: 1.03, wide: 0.15, ctr: 1.25, wob: 0.8, lean: 0.05 }, // the tanks pull at his back
+  pzf: { tw: 0.8, flex: 1.3, sway: 1.25, bob: 1.15, amp: 0.95, cad: 0.98, wide: 0.15, ctr: 1.2, wob: 0.7, lean: 0.02 },
+  jav: { tw: 0.75, flex: 1.3, sway: 1.4, bob: 1.25, amp: 0.93, cad: 0.94, wide: 0.2, ctr: 1.15, wob: 0.6, lean: 0.03 }, // heavy: short steps, deep in the knees
 };
 const PLAIN = { sd: -1, tw: 1, flex: 1, arm: 1, wob: 0, T: 5, o: 0, f1: 1, f2: 1 };
 /** His own values, from his two random numbers: hip twist, knee flex, arm swing, loose head, and the rhythm of his changes. */
@@ -277,7 +277,7 @@ function farPose(d, mv, t, s1, s2, aim, gv) {
   if (!F) return false;
   const dt = d.lt ? Math.min(0.1, (t - d.lt) / 1000) : 0; d.lt = t;
   d.aimK = aim ? 1 : 0; d.hl = 0; d.cr = 0;
-  const G = GAITS[gv % 5] || GAITS[0], v = mv / FIELD, step = (3.2 + 0.2 * v) / ((0.95 + 0.1 * s2) * G.cad * (d.sty || STYLE.none).cad * (d.gang ? 0.92 : 1));
+  const G = GAITS[gv % 5] || GAITS[0], v = mv / FIELD, step = (3.2 + 0.2 * v) / ((0.91 + 0.18 * s2) * G.cad * (d.sty || STYLE.none).cad * (d.gang ? 0.92 : 1));
   if (d.ph === undefined) d.ph = s1 * 6.283;
   d.ph += (Math.PI * v / step) * dt; // the same step as near the camera, so nothing jumps when he comes close
   const i = mv < 14 ? 2 * FARN + (aim ? 1 : 0) : (mv > 110 ? FARN : 0) + (Math.floor((((d.ph / 6.283185) % 1 + 1) % 1) * FARN) % FARN);
@@ -323,7 +323,7 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
 
   // ---- the step ----
   const k = d.grip ? 0 : Math.min(1, mv / 14), v = mv / FIELD; // k: 0 = standing, 1 = moving
-  const f = (0.95 + 0.1 * s2) * G.cad * Y.cad * (g ? 0.92 : 1) * (1 + 0.2 * eTrot + 0.1 * eTrip - 0.1 * eLong), step = (3.2 + 0.2 * v) / f; // step length; cadence = v / step
+  const f = (0.91 + 0.18 * s2) * G.cad * Y.cad * (g ? 0.92 : 1) * (1 + 0.2 * eTrot + 0.1 * eTrip - 0.1 * eLong), step = (3.2 + 0.2 * v) / f; // step length; cadence = v / step
   const reach = Math.min(1.2 * step, (6.3 + 0.032 * v) * G.amp * Y.amp * (0.94 + 0.12 * s1) * (1 - 0.2 * eTrot + 0.1 * eLong)); // how far a foot travels on the ground
   const sf = clamp(reach / (2 * step), 0.22, 0.62), rf = clamp((0.56 - sf) / 0.2, 0, 1) * k; // share on the ground; rf: 0 = walk, 1 = sprint
   if (d.ph === undefined) d.ph = s1 * 6.283;
