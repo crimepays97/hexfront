@@ -214,7 +214,7 @@ export function showMatchEnd(o) {
       endEl.querySelector('#svNum').hidden = hist;
       const h = endEl.querySelector('#svHist');
       h.hidden = !hist;
-      if (hist && !wired) { wired = true; wireHistory(h, o.series, { lang: o.lang, seat: o.seat, meName: o.meName, foeName: o.foeName }); }
+      if (hist && !wired) { wired = true; wireHistory(h, o.series, { lang: o.lang, seat: o.seat, events: o.events, meName: o.meName, foeName: o.foeName }); }
     };
   });
   (endEl.querySelector('#svAgain') || endEl.querySelector('#svMenu')).focus();

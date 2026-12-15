@@ -99,3 +99,16 @@ i.sc-me{background:var(--sc-me,var(--sv-ac))}i.sc-foe{background:var(--sc-foe,va
 path.sc-me{stroke:var(--sc-me,var(--sv-ac))}path.sc-foe{stroke:var(--sc-foe,var(--sv-foe))}
 .sc-cross{stroke:var(--sv-tx);stroke-width:1;opacity:0;pointer-events:none}
 @media (max-width:900px){.sc-grid-cards{grid-template-columns:1fr}}
+
+/* history tab: events, turning points, town strip, unit mix */
+.sc-ev{stroke-width:1;stroke-dasharray:3 3;opacity:.55}
+line.sc-ev.sc-me{stroke:var(--sc-me,var(--sv-ac))}line.sc-ev.sc-foe{stroke:var(--sc-foe,var(--sv-foe))}
+.sc-dot{stroke:var(--sv-tx);stroke-width:1.5}
+circle.sc-dot.sc-me{fill:var(--sc-me,var(--sv-ac))}circle.sc-dot.sc-foe{fill:var(--sc-foe,var(--sv-foe))}
+.sc-strip.sc-me{fill:var(--sc-me,var(--sv-ac))}.sc-strip.sc-foe{fill:var(--sc-foe,var(--sv-foe))}.sc-strip.sc-none{fill:var(--sv-ln);opacity:.4}
+.sc-evl circle{stroke:var(--sv-tx);stroke-width:1}
+.sc-evl.sc-me circle{fill:var(--sc-me,var(--sv-ac))}.sc-evl.sc-foe circle{fill:var(--sc-foe,var(--sv-foe))}
+.sc-evl text{fill:#fff;font:700 9px 'Courier New',ui-monospace,monospace;pointer-events:none}
+.sc-area.sc-me{fill:var(--sc-me,var(--sv-ac))}.sc-area.sc-foe{fill:var(--sc-foe,var(--sv-foe))}
+.sc-area.a0{opacity:.4}.sc-area.a1{opacity:.7}.sc-area.a2{opacity:1}
+.sc-card[data-chart=timeline]{grid-column:1/-1}

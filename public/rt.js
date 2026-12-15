@@ -145,6 +145,7 @@ export function createRt(seed, opts = {}) {
   b.chip = [false, false];
   b.chips = [RT.chipStart, RT.chipStart]; // microchips in the storage
   b.chipLv = [0, 0]; // level of the chip factory
+  b.events = []; // marks for the statistics page: { t, team, k, key }
   b.series = []; // one sample every RT.sampleTicks ticks for the graphs of the statistics page (sample())
   b.lab = [false, false];
   b.sat = [false, false];
@@ -201,6 +202,14 @@ export const refund = (key) => (cardPrice(key) * 9) / 10; // taking an order bac
 
 /** Applies one player action now; returns an error code or null. Actions: { type: "queue", key, d } | { type: "fort", key, x, y }. */
 export function rtApply(b, team, a) {
+  const err = applyOne(b, team, a);
+  const k = err === null && a ? EVENT_KIND[a.type] : null;
+  if (k && !(a.type === "gnss" && !a.on)) b.events = [...b.events, { t: b.tick, team, k: a.type === "upgrade" && a.key !== "chip" ? "oil" : k, key: a.key }]; // a NEW array: rtPreview runs orders on a shallow copy
+  return err;
+}
+/** Orders that show up as marks on the time axis of the statistics page. */
+const EVENT_KIND = { strike: "strike", nuke: "nuke", gunship: "gunship", emp: "emp", research: "research", build: "build", upgrade: "upgrade", gnss: "gnss" };
+function applyOne(b, team, a) {
   if (b.over) return "over";
   if (a?.type === "queue" && a.n > 1) {
     // one message for several clicks: applied one by one, stops at the first one that is refused
@@ -449,6 +458,20 @@ export function townHolder(b) {
   return v[0] > v[1] ? 0 : v[1] > v[0] ? 1 : null;
 }
 
+/** Kills, losses and damage of one team so far (what already left the match plus what is still in it) and the money it spent. */
+function totals(b, team) {
+  let kills = 0, lost = 0, dmg = 0;
+  for (const c of Object.values(b.st.byCard[team] ?? {})) { kills += c.kills; lost += c.lost; dmg += c.dmg; }
+  for (const u of b.units) {
+    if (u.team !== team || !u.card) continue;
+    const s = b.stat[u.id];
+    if (s) { kills += s.kills; dmg += s.dmg; }
+    if (u.dead && !u.home) lost += 1;
+  }
+  const spent = Math.max(0, RT.start + b.st.income[team] + b.st.oilSales[team] + b.st.given[team] - b.money[team]);
+  return { kills, lost, dmg: Math.round(dmg), spent: Math.round(spent) };
+}
+
 /** One point of the history (what the graphs of the statistics page show), per team: living mobile units by tier [I, II, III] on the field and
  *  inside the town band, combat strength, town points, money, income per second, oil, chips, workers. Pure reading of the state. */
 export function sample(b) {
@@ -461,7 +484,7 @@ export function sample(b) {
     if (box && u.x > box.x0 && u.x < box.x1) town[u.team][p - 1]++;
   }
   const power = strength(b).total;
-  return { t: b.tick, teams: [0, 1].map((i) => ({ field: field[i], town: town[i], power: Math.round(power[i]), townPts: Math.round(b.town[i]), money: Math.round(b.money[i]), inc: Math.round(rate(b, i)), oil: Math.round(b.oil[i]), chips: Math.round(b.chips[i]), workers: b.workers[i] })) };
+  return { t: b.tick, holder: b.holder, teams: [0, 1].map((i) => ({ field: field[i], town: town[i], power: Math.round(power[i]), ...totals(b, i), queue: queueTotal(b.queue[i]), townPts: Math.round(b.town[i]), money: Math.round(b.money[i]), inc: Math.round(rate(b, i)), oil: Math.round(b.oil[i]), chips: Math.round(b.chips[i]), workers: b.workers[i] })) };
 }
 
 /** Factors of the score at the end: by the third of the field a unit has reached (seen from its own end), and for the breakthrough. */

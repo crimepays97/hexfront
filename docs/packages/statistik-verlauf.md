@@ -32,7 +32,7 @@ Die Simulation selbst zeichnet auf (`b.series`, alle 5 s = 300 Ticks, `RT.sample
 ## Stand
 
 - [x] 1 Probe in `rt.js` · [x] 2+3 `stats-charts.js` (Reihen, Filter, SVG, Fadenkreuz) · [x] 4 Reiter in `stats-view.js`/`.css` · [x] 5 Test `test/series.test.ts`, Screenshot geprüft (Bot gegen Bot, 4 min, Filter Ich/Stufe I/Bereich)
-- Kills und Verluste im Verlauf nicht gebaut (nur Summen vorhanden). Nicht gepusht.
+- 17.12. Erweiterung (VERSION 192): Abschüsse, Verluste, Schaden/min, Geld ausgegeben/min, Bestellung gefüllt, Abschüsse je 100.000 $, Anteil der Armee in der Stadt, Einheiten-Mix je Seite, Streifen „Stadt gehalten“, Ereignis-Marken (`b.events`, Wrapper um `rtApply`), Wendepunkte der Kampfkraft.
 
 ## DoD
 

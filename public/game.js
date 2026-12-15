@@ -114,7 +114,7 @@ else if(kind==='bonus'){tn(o,t,.12,660,660,.12,'sine');tn(o,t+.14,.3,990,990,.12
 else{for(const f of[65,98,130])tn(o,t,2.6,f,f,.13,'triangle');tn(o,t,.9,70,35,.6);tn(o,t+.05,1.4,523,523,.04,'sine')}} // the finding: a low held chord
 function showEnd(){const b=B();if(!b||SEAT===null)return;if(TUT.active){TUT.finish(SESS.winner===ME);return}const[s0,s1]=matchStats(b);
 const power=strength(b).total;
-showMatchEnd({lang:LANG,series:[...b.series,sample(b)],seat:ME,power:{me:power[ME],foe:power[1-ME]},kind:SESS.winner===ME?'won':SESS.winner===null?'over':'lost',me:ME?s1:s0,foe:ME?s0:s1,meName:nameOf(ME),foeName:nameOf(1-ME),secs:b.tick/60,
+showMatchEnd({lang:LANG,series:[...b.series,sample(b)],events:b.events,seat:ME,power:{me:power[ME],foe:power[1-ME]},kind:SESS.winner===ME?'won':SESS.winner===null?'over':'lost',me:ME?s1:s0,foe:ME?s0:s1,meName:nameOf(ME),foeName:nameOf(1-ME),secs:b.tick/60,
 onAgain:()=>{if(S.ph==='over')send({type:'restart'})},onMenu:toMenu,onReplay:()=>{if(SESS.startReplay()){resetField();CDW=false}},onField:()=>{}})}
 const toMenu=()=>location.assign(location.pathname+location.search);
 // always there outside the start menu (top left, above every overlay); in a running match the first click only asks

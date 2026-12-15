@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { createRt, rtStep, RT, sample } from "../public/rt.js";
-import { CHARTS, points, niceMax, chartSvg, initialState, historyHtml } from "../public/stats-charts.js";
+import { createRt, rtStep, rtApply, rtPreview, RT, sample } from "../public/rt.js";
+import { CHARTS, swings, points, niceMax, chartSvg, initialState, historyHtml } from "../public/stats-charts.js";
 
 describe("statistics history", () => {
   it("records one sample every sampleTicks and a rebuilt state has the same series", () => {
@@ -18,21 +18,39 @@ describe("statistics history", () => {
     expect(s.teams).toHaveLength(2);
     expect(s.teams[0].money).toBe(RT.start);
     expect(s.teams[0].field).toEqual([0, 0, 0]);
-    expect(Object.keys(s.teams[0]).sort()).toEqual(["chips", "field", "inc", "money", "oil", "power", "townPts", "workers", "town"].sort());
+    expect(Object.keys(s.teams[0]).sort()).toEqual(["chips", "dmg", "field", "inc", "kills", "lost", "money", "oil", "power", "queue", "spent", "town", "townPts", "workers"]);
   });
   it("filters by range and tier and renders svg per chart", () => {
-    const series = [0, 1, 2, 3].map((i) => ({ t: i * 300, teams: [0, 1].map((k) => ({ field: [i, k, 1], town: [0, 0, 0], power: i, townPts: 0, money: 100 * i, inc: 1500, oil: 5, chips: 0, workers: i })) }));
+    const series = [0, 1, 2, 3].map((i) => ({ t: i * 300, holder: i % 2 ? 0 : null, teams: [0, 1].map((k) => ({ field: [i + 1, k, 1], town: [i, 0, 0], power: i * (k ? 1 : 2), townPts: i, kills: i, lost: 0, dmg: 100 * i, spent: 1000 * i, queue: 6, money: 100 * i, inc: 1500, oil: 5, chips: 0, workers: i })) }));
     const field = CHARTS.find((c) => c.key === "field")!;
-    expect(points(series, 0, field, [true, true, true], 0, 20).map((p) => p[1])).toEqual([1, 2, 3, 4]);
-    expect(points(series, 0, field, [true, false, false], 5, 10).map((p) => p[1])).toEqual([1, 2]);
+    expect(points(series, 0, field, [true, true, true], 0, 20).map((p) => p[1])).toEqual([2, 3, 4, 5]);
+    const dmg = CHARTS.find((c) => c.key === "dmgMin")!;
+    expect(points(series, 0, dmg, [true, true, true], 0, 20).map((p) => p[1])).toEqual([0, 1200, 1200, 1200]);
+    expect(points(series, 0, field, [true, false, false], 5, 10).map((p) => p[1])).toEqual([2, 3]);
     expect(niceMax(430)).toBe(480);
     expect(niceMax(50)).toBe(60);
     expect(niceMax(8)).toBe(8);
     const st = initialState(series);
-    const o = { lang: "de", seat: 0, meName: "A", foeName: "B" };
+    const o = { lang: "de", seat: 0, meName: "A", foeName: "B", events: [{ t: 450, team: 0, k: "strike" }, { t: 600, team: 1, k: "nuke" }] };
     for (const c of CHARTS) expect(chartSvg(series, c, o, st)).toContain("<path");
     const html = historyHtml(series, o, st);
-    expect(html.match(/class="sc-card"/g)).toHaveLength(CHARTS.length);
-    expect(historyHtml(series, o, { ...st, groups: { army: true, econ: false, res: false } }).match(/class="sc-card"/g)).toHaveLength(4);
+    expect(html.match(/class="sc-card"/g)).toHaveLength(CHARTS.length + 3); // + timeline + a unit mix per side
+    expect(html).toContain("sc-evl");
+    expect(html).toContain("sc-ev ");
+    expect(historyHtml(series, o, { ...st, groups: { army: true, econ: false, res: false, events: false } }).match(/class="sc-card"/g)).toHaveLength(CHARTS.filter((c) => c.group === "army").length + 2);
+    expect(swings(series, 0)).toEqual([]);
+    const flip = [{ t: 0, teams: [{ power: 5 }, { power: 1 }] }, { t: 300, teams: [{ power: 1 }, { power: 5 }] }];
+    expect(swings(flip, 0)).toEqual([{ sec: 5, lead: 1 }]);
+  });
+  it("marks orders as events; a preview does not touch the real list", () => {
+    const b = createRt(7);
+    b.money[0] = 5e6;
+    const pv = rtPreview(b, 0, []);
+    expect(rtApply(pv, 0, { type: "build", key: "chip" })).toBeNull();
+    expect(b.events).toEqual([]);
+    expect(rtApply(b, 0, { type: "build", key: "chip" })).toBeNull();
+    expect(rtApply(b, 0, { type: "queue", key: "uzi", d: 1 })).toBeNull();
+    expect(rtApply(b, 0, { type: "build", key: "chip" })).not.toBeNull();
+    expect(b.events).toEqual([{ t: 0, team: 0, k: "build", key: "chip" }]);
   });
 });
