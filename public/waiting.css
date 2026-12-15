@@ -32,6 +32,8 @@
 #wspect{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:12px;padding:6px 12px;font:700 13px 'Courier New',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:hsl(calc(205 + var(--ui-dh,0)) calc(30% * var(--ui-sat,1)) 93%);background:hsl(calc(203 + var(--ui-dh,0)) calc(60% * var(--ui-sat,1)) 7% / .9);border:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(60% * var(--ui-sat,1)) 54% / .7);max-width:calc(100vw - 24px)}
 :root[data-skin="desert"] #wspect{background:rgba(48,34,16,.92);color:#f1dfb4;border-color:#8a6a35}
 #wspect button{font:inherit;letter-spacing:.08em;padding:4px 10px;color:inherit;background:transparent;border:1px solid currentColor;cursor:pointer;border-radius:0}
+/* the spectator bar sits under the score box instead of on top of it (15.12.2026) */
+body:has(#scorebox:not([hidden])) #wspect{top:132px}
 @keyframes wx-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes wx-blink{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.wx-b,.wx-st.wait{animation:none}}
