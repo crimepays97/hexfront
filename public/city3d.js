@@ -339,6 +339,7 @@ export function buildCity(city) {
     if (stand) { root.remove(stand); stand.geometry.dispose(); stand = null; }
     if (!up.length) return;
     stand = mesh(mergeGeometries(up.map((it) => it.hb.geometry.clone().translate(it.hb.position.x, it.hb.position.y, it.hb.position.z)), false));
+    stand.userData.parts = true; // the model view draws the houses one by one instead (their window edges)
     root.add(stand);
   };
   return {
@@ -348,7 +349,8 @@ export function buildCity(city) {
       merge();
       for (const it of items) {
         const c = it.c;
-        if (!c.dead) { it.hb.visible = false; if (it.rb) it.rb.visible = false; it.hb.scale.set(1, 1, 1); it.hb.rotation.set(0, 0, 0); continue; }
+        it.hb.layers.set(c.dead ? 0 : 31); // a standing house is drawn as part of the one mesh, not by itself
+        if (!c.dead) { it.hb.visible = true; if (it.rb) it.rb.visible = false; it.hb.scale.set(1, 1, 1); it.hb.rotation.set(0, 0, 0); continue; }
         if (!it.rb) { const k = makeKit(); rubble(k, c, P); it.rb = mesh(k.done()); it.rb.position.copy(it.hb.position); root.add(it.rb); }
         const age = Math.max(0, (tick - c.dieTick) / 60);
         if (age >= 1.5) { it.hb.visible = false; it.rb.visible = true; it.rb.scale.set(1, 1, 1); continue; }
