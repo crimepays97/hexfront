@@ -62,6 +62,7 @@ const SESS=createSession();
 let JOINED=false,TUTNAME='',WS=null,GAME=null,SEAT=null,ME=0,GATE=false,BOTREQ=null,PLACING=null,PEND=[],SENT_OVER=false,BOTP=-1,BOTMEMO={},BOTREACT=-1e9,YW=null,SPAWN=null,AD=false,WASDRY=false,MK=null,MSGT=0,LASTSIG='';
 const S={ph:'lobby',fl:new Map(),fx:[],sh:[],bu:[],up:[],mx:-1,my:-1};
 const B=()=>SESS.b;
+if(location.search.includes('debug'))window.__hf={SESS,B,order:x=>order(x)}; // development only (?debug): lets a test script look at and drive the running match
 const nameOf=t=>SESS.names[t]||'';
 const baseYaw=()=>ME?Math.PI:0;
 

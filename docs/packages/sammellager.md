@@ -40,3 +40,5 @@ Vorgabe von Ben: Modell etwa so groß wie ein MG-Nest, dekoratives Lager mit Mun
 **17.12.2026:** Reichweite von 500 auf 650 erhöht (Ben); `CAMP.leash` (Ausfall-Leine) bleibt 650.
 
 **17.12.2026, Lager in der Stadt:** Vorher überging die Simulation alle Einheiten im Stadtband (`inTown`), ein Lager dort tat nichts. Jetzt nimmt ein Lager im Stadtband die Einheiten im Stadtband auf (ein Lager außerhalb weiter die außerhalb). Statt Reihenplätzen suchen sie Deckung an einer freien Hausecke (`townSpot` in `sim.js`): in Reichweite, in gerader Linie erreichbar, mit Abstand zu den anderen (Soldat 60, Fahrzeug 110), Ecken zur eigenen Basis hin zuerst; dort stehen sie, jeder mit eigenem Blickwinkel, und kämpfen bei Gegnern wie sonst (Ausfall mit Leine 650). Luft nicht. Test `test/camp.test.ts` „camp inside the town“.
+
+**Live geprüft 17.12.2026** (Bot-Match, `?pick&debug`, Lager bei x 4700 im Stadtband, Fenster `window.__hf` zum Bestellen und Setzen): 6 Einheiten traten bei, alle 6 stehen an ihren Plätzen (`ar`). Nur die Stadt-Positionen der Ecken wurden nicht einzeln angesehen.

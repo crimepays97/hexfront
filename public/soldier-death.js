@@ -419,10 +419,8 @@ function calcHead(e, D, c, USC, qPlank) {
   const cl = hd.clone(true); cl.traverse((o) => { o.layers.set(0); if (o.isMesh) o.castShadow = o.receiveShadow = true; }); e.g.add(cl); D.hc = cl;
   D.H0 = { p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3() };
   hd.matrixWorld.decompose(D.H0.p, D.H0.q, D.H0.s);
-  const org = e.g.position.clone(); // the clone hangs on the corpse's group, which stands on its field spot: everything below is in the group's own frame (in the game the group is far from the origin, only the model viewer has it at 0)
-  D.H0.p.sub(org);
   evalPose(e, D, c, 99, USC, qPlank);
-  const pel = _v3.setFromMatrixPosition(d.pel.matrixWorld).clone().sub(org), dS = d.S * USC;
+  const pel = _v3.setFromMatrixPosition(d.pel.matrixWorld).clone(), dS = d.S * USC;
   const side = rs(D.s, 3) < 0.5 ? 1 : -1, dir = _v.set(Math.cos(c.fd), 0, Math.sin(c.fd)), lat = _v2.set(-dir.z, 0, dir.x).multiplyScalar(side);
   const p = pel.clone().addScaledVector(dir, (14 + 6 * rs(D.s, 6)) * dS).addScaledVector(lat, (13 + 6 * rs(D.s, 7)) * dS);
   const q = new THREE.Quaternion().setFromAxisAngle(Y, rs(D.s, 5) * 6.28).multiply(new THREE.Quaternion().setFromAxisAngle(X, side * (1.2 + 0.4 * rs(D.s, 4))));
