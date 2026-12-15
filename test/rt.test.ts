@@ -349,8 +349,10 @@ describe("score bar", () => {
   it("shows the time left, the balance of forces and the foremost units", async () => {
     // @ts-ignore console-view.js has no type file
     const { scoreModel } = await import("../public/console-view.js");
-    const m = scoreModel({ lang: "de", me: 1, alive: [1, 3], front: [0, 0.42], timeLeft: RT.timeLimit / 60 - 0.5 });
-    expect(m).toMatchObject({ time: "20:00", me: 3, foe: 1, share: 0.75, onMe: "42 %", onFoe: "0 %", urgent: false });
+    const m = scoreModel({ lang: "de", me: 1, alive: [1, 3], town: [7.9, 12.2], holder: 1, timeLeft: RT.timeLimit / 60 - 0.5 });
+    expect(m).toMatchObject({ time: "20:00", me: 3, foe: 1, share: 0.75, tMe: 12, tFoe: 7, hold: "me", town: "Stadt", urgent: false });
+    expect(scoreModel({ lang: "de", me: 1, alive: [1, 3], town: [1, 2], holder: 0 }).hold).toBe("foe");
+    expect(scoreModel({ lang: "de", me: 1, alive: [1, 3], town: [1, 2], holder: null }).hold).toBe("");
     expect(scoreModel({ lang: "en", me: 0, alive: [0, 0], timeLeft: 59 })).toMatchObject({ time: "0:59", share: 0.5, urgent: true });
   });
 });
