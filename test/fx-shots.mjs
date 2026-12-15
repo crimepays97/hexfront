@@ -73,7 +73,7 @@ await p.evaluate(() => {
     const R = window.__hf3d.R, sh = R.shot;
     if (T.want && T.want(s.b, sh)) { T.want = null; T.rate = 0; T.done && T.done(); }
     T.tick += dt * 60 * T.rate; if (sh) sh.slow = T.rate;
-    if (window.__hb && (T.hb = (T.hb || 0) + 1) % 6 === 0) { const u = s.b.units[0] || {}; console.log("hb " + [s.b.tick, s.b.units.length, s.b.bullets.length, +(u.cd || 0).toFixed(2), u.tg, Math.round(performance.memory.usedJSHeapSize / 1e6)].join(" ")); }
+    if (window.__hb && (T.hb = (T.hb || 0) + 1) % 6 === 0) { const u = s.b.units[0] || {}; console.log("hb " + [s.b.tick, s.b.units.length, s.b.bullets.length, +(u.cd || 0).toFixed(2), JSON.stringify(sh && sh.stats), T.rate, s.b.bullets[0] && Math.round(s.b.bullets[0].x)].join(" ")); }
     requestAnimationFrame(loop);
   })();
 });
@@ -96,7 +96,7 @@ for (const [name, sc] of PERF ? [] : Object.entries(SCENES)) {
     window.__tc.rate = 1;
   }, { sc, X0, Y0 });
   const cams = { muzzle: [X0 + 20, Y0, 14, 0.9, 0.3], flight: [X0 + sc.d / 2, Y0, Math.min(9, 3400 / sc.d), 0.5, 0.45], hit: [X0 + sc.d - 10, Y0, 12, -0.7, 0.4] };
-  // every picture is taken on fresh ground a little further along (many shell craters on one spot crash the page)
+  // every picture is taken on fresh ground a little further along, so craters and smoke of the picture before are not in it
   let lane = 0, dy = 0;
   const look = async (v) => { dy = (lane++ % 14 - 7) * 110; const [x, y, zoom, yaw, tilt] = cams[v]; await p.evaluate(([x, y, zoom, yaw, tilt, yy]) => { const R = window.__hf3d.R, b = window.hexfront.session.b; for (const u of b.units) if (u.id > 9000) u.y = yy; b.bullets = []; b.shells = []; b.nades = []; b.missiles = []; R.focus(x, y, zoom); R.orbit(yaw, tilt); R.snapYaw(yaw); }, [x, y + dy, zoom, yaw, tilt, Y0 + dy]); await p.waitForTimeout(700); };
   const snap = async (v, i) => {
@@ -105,13 +105,20 @@ for (const [name, sc] of PERF ? [] : Object.entries(SCENES)) {
     await p.screenshot({ path: `${OUT}/${tag}-${name}-${v}-${i}.png`, clip });
   };
   await look("muzzle");
+  if (process.env.PROBE) { await p.waitForTimeout(3000); console.log("probe", JSON.stringify(await p.evaluate(process.env.PROBE))); continue; } // development: PROBE="<js expression>" prints it for the scene and goes on
+  // the flame jet lives on the real clock of the page (it fades within 0.25 s when the match stands), so it is photographed while running
+  if (sc.sh.w === "flame") { for (const v of VIEWS) for (let i = 0; i < FRAMES; i++) { await look(v); await p.evaluate(() => { window.__tc.want = 0; window.__tc.rate = 1; }); await p.waitForTimeout(900 + i * 350); await snap(v, i); } console.log("scene", name); continue; }
   // the muzzle: the moment something leaves the weapon (a new round in the air, or the flame jet), a few hundredths of a second on
   const fire = sc.sh.w === "flame" ? "b.units[0].rc > 0.5" : `(T.mark === undefined ? (T.mark = ${flying}, false) : ${flying} > T.mark || (${flying} < T.mark && (T.mark = ${flying}, false))) || b.units[0].rc > 0.97`;
   if (VIEWS.includes("muzzle")) for (let i = 0; i < FRAMES; i++) { if (i) await look("muzzle"); await until(1, fire); await until(0.25, "(T.n = (T.n || 0) + 1) > arg", 2 + i * 3); await p.evaluate(() => { window.__tc.n = 0; }); await p.waitForTimeout(120); await snap("muzzle", i); }
   if (VIEWS.includes("flight")) { for (let i = 0; i < FRAMES; i++) {
     await look("flight"); await until(1, fire);
-    await until(0.3, `(() => { const o = b.bullets[0] || b.missiles[0], s = b.shells[0] || b.nades[0]; if (o) return Math.hypot(o.x - ${X0}, o.y - ${Y0}) > arg; if (s) return s.t / s.T > 0.3 + 0.2 * ${i}; return b.units[0].rc > 0.5 && false; })()`, sc.d * (0.3 + 0.2 * i));
-    await p.waitForTimeout(120); await snap("flight", i); } }
+    await until(0.3, `(() => { const o = b.bullets[0] || b.missiles[0], s = b.shells[0] || b.nades[0]; if (o) return o.t !== undefined ? o.t > 0.25 + 0.5 * ${i} : Math.abs(o.x - ${X0}) > arg; if (s) return s.t / s.T > 0.3 + 0.2 * ${i}; return b.units[0].rc > 0.5 && false; })()`, sc.d * (0.3 + 0.2 * i));
+    // the camera goes to the round itself, so the picture shows it close
+    const at = await p.evaluate(() => { const b = window.hexfront.session.b, o = b.bullets[0] || b.missiles[0], s = b.shells[0] || b.nades[0], R = window.__hf3d.R; const q = o ? [o.x, o.y, o.z || 0] : s ? [s.x0 + (s.x1 - s.x0) * (s.t / s.T), s.y0 + (s.y1 - s.y0) * (s.t / s.T), s.z0 !== undefined ? 900 : 0] : null; if (q) R.focus(q[0], q[1], q[2] > 150 ? 6.5 : 11); return q; });
+    await p.waitForTimeout(700);
+    if (at) { const c = await p.evaluate(([x, y]) => window.hexfront.screen(x, y), at); await p.screenshot({ path: `${OUT}/${tag}-${name}-flight-${i}.png`, clip: { x: Math.max(0, Math.min(640, c[0] - 480)), y: at[2] > 150 ? 0 : Math.max(0, Math.min(360, c[1] - 300)), width: 960, height: at[2] > 150 ? 900 : 540 } }); }
+    else await snap("flight", i); } }
   if (VIEWS.includes("hit")) { for (let i = 0; i < FRAMES; i++) {
     await look("hit"); await until(1, fire); await until(1, `${flying} === 0`); await until(0.3, "(T.n = (T.n || 0) + 1) > arg", 2 + i * 8); await p.evaluate(() => { window.__tc.n = 0; });
     await p.waitForTimeout(120); await snap("hit", i); } }

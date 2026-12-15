@@ -128,7 +128,7 @@ const X1 = new THREE.Vector3(1, 0, 0), XN = new THREE.Vector3(-1, 0, 0);
 // what each kind of weapon does when it fires (sizes in field units)
 const GUNS = {
   ak: { fl: 13, lick: 20, smoke: 1, case: 1, sp: 2109 }, uzi: { fl: 9, lick: 12, smoke: 0.6, case: 1, sp: 2109 }, snp: { fl: 22, lick: 40, smoke: 2.4, case: 1, ring: 1, sp: 3164 },
-  gl: { fl: 7, lick: 8, smoke: 3, thump: 1 }, flame: {}, jav: { tube: 1 }, pzf: { tube: 1 },
+  gl: { fl: 12, lick: 12, smoke: 5, thump: 1 }, flame: {}, jav: { tube: 1, back: 1.3 }, pzf: { tube: 1, back: 1 },
   mg: { fl: 17, lick: 26, smoke: 1, case: 1 }, mgx: { fl: 17, lick: 26, smoke: 1, case: 1 }, tec: { fl: 18, lick: 28, smoke: 1, case: 1 }, dro: { fl: 15, lick: 22, smoke: 0.6, case: 1 },
   mini: { fl: 20, lick: 34, smoke: 0.8, case: 0.5, spin: 1 }, kol: { fl: 70, lick: 120, smoke: 14, big: 1 }, mas: { fl: 100, lick: 170, smoke: 22, big: 1.5 },
   pak: { fl: 26, lick: 30, smoke: 6, tube: 1, back: 1 }, mor: { fl: 60, lick: 90, smoke: 16, big: 1.2, up: 1 },
@@ -189,7 +189,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
       cursor = (cursor + i + 1) % pool.length; living++;
       o.on = true; o.t = 0; o.x = p.x; o.y = p.y; o.z = p.z; o.vx = (p.vx || 0) * WS; o.vy = (p.vy || 0) * WS; o.vz = (p.vz || 0) * WS;
       o.g = (p.g || 0) * WS; o.dr = p.dr ?? 0; o.life = p.life; o.s0 = (p.s0 ?? 6) * WS; o.s1 = (p.s1 ?? p.s0 ?? 6) * WS; o.rot = p.rot ?? rnd() * 6.283; o.vr = p.vr || 0;
-      o.r = p.c[0]; o.gr = p.c[1]; o.b = p.c[2]; o.c1 = p.c1 || null; o.a = p.a ?? 1; o.in = p.in || 0; o.pw = p.pw || 1; o.cell = p.cell ?? CELL.soft; o.add = !!p.add;
+      o.r = p.c[0]; o.gr = p.c[1]; o.b = p.c[2]; o.c1 = p.c1 || null; o.a = p.a ?? 1; o.in = p.in || 0; o.pw = p.pw || 1; o.cell = p.cell ?? CELL.soft; o.add = !!p.add; o.fire = p.add === true && p.cell !== CELL.soft;
       o.mode = p.mode || 0; o.len = p.len || 0; o.bounce = p.bounce || 0; o.floor = p.floor ?? 0; o.lit = p.lit || 0;
       return o;
     }
@@ -207,9 +207,11 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
       if (o.bounce && o.y < o.floor) { o.y = o.floor; if (Math.abs(o.vy) < 0.25 * WS * 100) { o.vy = 0; o.vx = o.vz = 0; o.vr = 0; o.g = 0; o.bounce = 0; o.rot = Math.round(o.rot / Math.PI) * Math.PI; } else { o.vy = -o.vy * o.bounce; o.vx *= 0.55; o.vz *= 0.55; o.vr *= 0.5; } }
       const k = o.t / o.life, a = o.a * (o.in ? Math.min(1, o.t / o.in) : 1) * (1 - Math.pow(k, o.pw)), s = o.s0 + (o.s1 - o.s0) * (1 - (1 - k) * (1 - k));
       let r = o.r, g = o.gr, b = o.b; if (o.c1) { r += (o.c1[0] - r) * k; g += (o.c1[1] - g) * k; b += (o.c1[2] - b) * k; }
-      const M = o.add ? ADD : SOL;
-      if (o.mode === 1) M.put(o.cell, o.x, o.y, o.z, s, 0, r, g, b, a, 1, o.vx * o.len, o.vy * o.len, o.vz * o.len); // a streak along its own flight
-      else M.put(o.cell, o.x, o.y, o.z, s, o.rot, r, g, b, a, o.mode);
+      for (const M of o.fire ? [SOL, ADD] : [o.add ? ADD : SOL]) { // fire: solid, so it shows over bright sand, and as light on top
+        const aa = o.fire && M === ADD ? a * 0.6 : a;
+        if (o.mode === 1) M.put(o.cell, o.x, o.y, o.z, s, 0, r, g, b, aa, 1, o.vx * o.len, o.vy * o.len, o.vz * o.len); // a streak along its own flight
+        else M.put(o.cell, o.x, o.y, o.z, s, o.rot, r, g, b, aa, o.mode);
+      }
     }
     living = n;
   }
@@ -221,7 +223,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
       const a = rnd() * 6.283, el = rnd(), sp = v * (0.35 + 0.65 * rnd());
       let vx = Math.cos(a) * sp * (1 - 0.5 * el), vz = Math.sin(a) * sp * (1 - 0.5 * el), vy = up * (0.3 + el);
       if (dir) { vx = vx * cone + dir.x * sp * 1.4; vz = vz * cone + dir.z * sp * 1.4; vy += dir.y * sp; }
-      emit({ x: p.x, y: p.y, z: p.z, vx, vy, vz, g: 520, dr: 1.4, life: life * (0.6 + 0.8 * rnd()), s0: 1.5 + rnd() * 1.4, s1: 0.5, c: HOT, c1: [1, 0.4, 0.08], a: 1, add: true, mode: 1, len: 0.045, cell: CELL.streak, bounce: 0.3 });
+      emit({ x: p.x, y: p.y, z: p.z, vx, vy, vz, g: 520, dr: 1.4, life: life * (0.6 + 0.8 * rnd()), s0: 2.6 + rnd() * 2, s1: 0.8, c: [1, 0.85, 0.45], c1: [1, 0.4, 0.08], a: 1, add: true, mode: 1, len: 0.05, cell: CELL.streak, bounce: 0.3 });
     }
   };
   const puffs = (p, n, size, spread, rise, life, col = SMOKE, a = 0.5, cell = CELL.smoke, drift) => {
@@ -252,14 +254,14 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     if (!e || !e.mz || !e.mz.length || e.group.visible === false) return;
     const spec = GUNS[e.mzKey] || GUNS.ak, i = e.mzKey === 'pak' ? (e.mzN++ & 1) % e.mz.length : 0, o = e.mz[i];
     if (flashes.length >= FX_LIMITS.flashes) flashes.shift();
-    const fl = { o, back: e.mzBack[i] || e.mzBack[0], dir: e.mzDir, spec, t: 0, life: spec.big ? 0.16 : spec.tube ? 0.22 : 0.07, seed: rnd() * 6.283, key: e.mzKey, e };
+    const fl = { o, back: e.mzBack[i] || e.mzBack[0], dir: e.mzDir, spec, t: 0, life: spec.big ? 0.18 : spec.tube ? 0.22 : 0.085, seed: rnd() * 6.283, key: e.mzKey, e };
     flashes.push(fl);
     const p = where(o, new THREE.Vector3()), d = pointing(o, e.mzDir, new THREE.Vector3());
     e.lastMz = { p: p.clone(), d: d.clone(), at: clock };
     if (spec.smoke) puffs(p, Math.min(8, Math.ceil(spec.smoke)), 5 + spec.smoke * 2.2, 6 + spec.smoke * 2, 8, 0.7 + spec.smoke * 0.08, [0.72, 0.7, 0.66], 0.34, CELL.puff, { x: d.x * (20 + spec.smoke * 6), y: d.y * 20 + 4, z: d.z * (20 + spec.smoke * 6) });
     if (spec.case && (spec.case >= 1 || rnd() < spec.case)) { _w.copy(p).addScaledVector(d, -(e.mzKey === 'mini' ? 16 : 13) * WS * (hit.u.t === 'sol' ? 2.2 : 1.5)); casing(_w, d, hit.u.t !== 'sol'); }
     if (spec.ring) groundRing(p, 6, 34, 0.5, DUST, 0.35);
-    if (spec.thump) emit({ x: p.x, y: p.y, z: p.z, vx: d.x * 30, vy: d.y * 30, vz: d.z * 30, life: 0.5, s0: 6, s1: 22, c: [0.8, 0.8, 0.76], a: 0.5, cell: CELL.ring, dr: 3 });
+    if (spec.thump) emit({ x: p.x, y: p.y, z: p.z, vx: d.x * 40, vy: d.y * 40, vz: d.z * 40, life: 0.6, s0: 8, s1: 30, c: [0.93, 0.93, 0.9], a: 0.8, cell: CELL.ring, dr: 3 });
     if (spec.big) { // a cannon: jets out of both sides of the muzzle brake, a smoke ring that runs ahead, the dust under the barrel jumps
       const k = spec.big, sx = -d.z, sz = d.x;
       if (!spec.up) for (const s of [-1, 1]) for (let j = 0; j < 5; j++) emit({ x: p.x, y: p.y, z: p.z, vx: (sx * s * (150 + 60 * j) + d.x * 40) * k, vy: 10 * j, vz: (sz * s * (150 + 60 * j) + d.z * 40) * k, dr: 5, life: 0.16 + 0.05 * j, s0: 12 * k, s1: 30 * k, c: HOT, c1: [1, 0.45, 0.1], a: 0.9, add: true, cell: CELL.puff });
@@ -269,7 +271,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
       if (!spec.up || true) { groundRing(gp, 12 * k, 95 * k, 0.75, DUST, 0.42); for (let j = 0; j < 10 * k; j++) { const an = rnd() * 6.283, v = 50 + rnd() * 90; emit({ x: gp.x, y: 2 * WS, z: gp.z, vx: Math.cos(an) * v, vy: 12 + rnd() * 22, vz: Math.sin(an) * v, dr: 2.4, life: 1 + rnd(), s0: 8, s1: 30 + 20 * rnd(), c: DUST, a: 0.34, in: 0.05, pw: 1.3, cell: CELL.dust }); } }
       sparks(p, Math.round(8 * k), 260, 40, 0.28, HOT, 0.25, d);
     }
-    if (spec.back && fl.back) backblast(fl.back, e, 1);
+    if (spec.back && fl.back) backblast(fl.back, e, spec.back);
   }
   /** The blast out of the rear end of a launch tube: fire for a moment, then dust rolling away behind the shooter. */
   function backblast(o, e, k) {
@@ -284,12 +286,14 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
       if (f.t >= f.life || !f.o.parent) { flashes.splice(i, 1); continue; }
       const k = f.t / f.life, a = 1 - k * k, sp = f.spec, p = where(f.o, _w), d = pointing(f.o, f.dir, _d), wob = 0.85 + 0.3 * Math.sin(f.seed * 7 + f.t * 90);
       if (sp.tube) { // a launch tube: a short tongue at the mouth, the real blast goes out of the back
-        ADD.put(CELL.puff, p.x + d.x * 8 * WS, p.y + d.y * 8 * WS, p.z + d.z * 8 * WS, 16 * WS * (0.6 + k), f.seed, 1, 0.8, 0.5, 0.7 * a);
+        SOL.put(CELL.puff, p.x + d.x * 8 * WS, p.y + d.y * 8 * WS, p.z + d.z * 8 * WS, 18 * WS * (0.6 + k), f.seed, 1, 0.78, 0.4, 0.8 * a); ADD.put(CELL.puff, p.x + d.x * 8 * WS, p.y + d.y * 8 * WS, p.z + d.z * 8 * WS, 18 * WS * (0.6 + k), f.seed, 1, 0.8, 0.5, 0.6 * a);
         continue;
       }
       if (!sp.fl) continue;
       const L = sp.lick * WS * (0.55 + 0.6 * k) * wob, F = sp.fl * WS * wob;
-      ADD.put(CELL.lick, p.x + d.x * L * 0.5, p.y + d.y * L * 0.5, p.z + d.z * L * 0.5, F * 0.62, 0, 1, 0.8, 0.42, a, 1, d.x * L, d.y * L, d.z * L); // the tongue of fire along the barrel
+      SOL.put(CELL.lick, p.x + d.x * L * 0.5, p.y + d.y * L * 0.5, p.z + d.z * L * 0.5, F * 0.62, 0, 1, 0.74, 0.3, a, 1, d.x * L, d.y * L, d.z * L); // the tongue of fire along the barrel (solid: shows over bright sand)
+      SOL.put(sp.big ? CELL.blast : CELL.star, p.x + d.x * F * 0.12, p.y + d.y * F * 0.12, p.z + d.z * F * 0.12, F * (sp.big ? 1.1 : 0.9), f.seed, 1, 0.86, 0.5, a);
+      ADD.put(CELL.lick, p.x + d.x * L * 0.5, p.y + d.y * L * 0.5, p.z + d.z * L * 0.5, F * 0.62, 0, 1, 0.8, 0.42, a, 1, d.x * L, d.y * L, d.z * L);
       ADD.put(CELL.lick, p.x + d.x * L * 0.3, p.y + d.y * L * 0.3, p.z + d.z * L * 0.3, F * 0.3, 0, 1, 1, 0.9, a, 1, d.x * L * 0.6, d.y * L * 0.6, d.z * L * 0.6); // its white core
       ADD.put(sp.big ? CELL.blast : CELL.star, p.x + d.x * F * 0.12, p.y + d.y * F * 0.12, p.z + d.z * F * 0.12, F * (sp.big ? 1.25 : 1), f.seed, 1, 0.86, 0.55, a * 0.95); // the star at the muzzle
       ADD.put(CELL.soft, p.x, p.y, p.z, F * 2.2, 0, 1, 0.6, 0.25, 0.3 * a); // glow on the air around it
@@ -328,11 +332,13 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
       if (moved > 1e-6 && st.age > dt) st.dir = (st.dir || new THREE.Vector3()).copy(_dir).normalize();
       if (st.dir) _dir.copy(st.dir); else _dir.set(ux, (b.vz || 0) / sp, uy).normalize(); // standing still (frozen picture) it keeps the way it flew
       st.last.copy(_p); st.gone = (st.gone || 0) + moved / WS;
-      const tl = Math.min(sp * (b.big ? 0.02 : b.rk ? 0.02 : 0.024), st.gone + 6) * WS; // as long as its speed, never longer than the way it has come
+      const tl = Math.min(sp * (b.big ? 0.045 : b.rk ? 0.02 : 0.05), st.gone + 6) * WS; // as long as its speed, never longer than the way it has come
       _tail.copy(_p).addScaledVector(_dir, -tl * 0.5);
       if (b.big) { // a tank shell: a glowing base, a short white streak, gas and smoke behind it
-        const m = b.mas ? 1.5 : 1;
-        ADD.put(CELL.streak, _tail.x, _tail.y, _tail.z, 7 * m * WS, 0, 1, 0.74, 0.32, 0.9, 1, _dir.x * tl, _dir.y * tl, _dir.z * tl);
+        const m = b.mas ? 1.5 : 1, BL = 16 * m * WS;
+        SOL.put(CELL.streak, _tail.x, _tail.y, _tail.z, 6 * m * WS, 0, 1, 0.7, 0.3, 0.85, 1, _dir.x * tl, _dir.y * tl, _dir.z * tl); // the glowing wake, solid over bright ground
+        SOL.put(CELL.rocket, _p.x, _p.y, _p.z, 6.5 * m * WS, 0, 0.42, 0.36, 0.26, 1, 1, _dir.x * BL, _dir.y * BL, _dir.z * BL); // the shell itself
+        ADD.put(CELL.streak, _tail.x, _tail.y, _tail.z, 9 * m * WS, 0, 1, 0.74, 0.32, 0.9, 1, _dir.x * tl, _dir.y * tl, _dir.z * tl);
         ADD.put(CELL.streak, _p.x - _dir.x * tl * 0.2, _p.y - _dir.y * tl * 0.2, _p.z - _dir.z * tl * 0.2, 2.6 * m * WS, 0, 1, 1, 0.92, 1, 1, _dir.x * tl * 0.4, _dir.y * tl * 0.4, _dir.z * tl * 0.4);
         ADD.put(CELL.soft, _p.x, _p.y, _p.z, 26 * m * WS, 0, 1, 0.7, 0.3, 0.6); ADD.put(CELL.star, _p.x, _p.y, _p.z, 9 * m * WS, st.jit * 6, 1, 0.95, 0.8, 1);
         st.smoke += moved / WS;
@@ -346,9 +352,10 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
         st.smoke += moved / WS;
         while (st.smoke > 12) { st.smoke -= 12; const q = rnd(); emit({ x: _p.x - _dir.x * (L + moved * q), y: _p.y - _dir.y * (L + moved * q), z: _p.z - _dir.z * (L + moved * q), vx: (rnd() - 0.5) * 14, vy: 3 + rnd() * 10, vz: (rnd() - 0.5) * 14, life: 1 + rnd() * 0.8, s0: 4, s1: 15 + rnd() * 8, vr: rnd() - 0.5, c: [0.83, 0.82, 0.8], a: 0.42, in: 0.04, pw: 1.3, cell: CELL.smoke }); }
       } else { // rifles and machine guns: a warm streak with a white-hot head
-        const wd = b.mini ? 3.4 : 2.9;
-        ADD.put(CELL.streak, _tail.x, _tail.y, _tail.z, wd * 1.9 * WS, 0, 1, 0.62, 0.22, 0.6, 1, _dir.x * tl, _dir.y * tl, _dir.z * tl);
-        ADD.put(CELL.streak, _p.x - _dir.x * tl * 0.3, _p.y - _dir.y * tl * 0.3, _p.z - _dir.z * tl * 0.3, wd * 0.8 * WS, 0, 1, 0.97, 0.82, 1, 1, _dir.x * tl * 0.6, _dir.y * tl * 0.6, _dir.z * tl * 0.6);
+        const wd = b.mini ? 4.6 : 4.2;
+        ADD.put(CELL.streak, _tail.x, _tail.y, _tail.z, wd * 2.2 * WS, 0, 1, 0.55, 0.16, 0.75, 1, _dir.x * tl, _dir.y * tl, _dir.z * tl); // the glow around it
+        SOL.put(CELL.streak, _p.x - _dir.x * tl * 0.36, _p.y - _dir.y * tl * 0.36, _p.z - _dir.z * tl * 0.36, wd * 0.9 * WS, 0, 1, 0.9, 0.5, 0.95, 1, _dir.x * tl * 0.72, _dir.y * tl * 0.72, _dir.z * tl * 0.72); // solid, so it also shows over bright sand
+        ADD.put(CELL.streak, _p.x - _dir.x * tl * 0.2, _p.y - _dir.y * tl * 0.2, _p.z - _dir.z * tl * 0.2, wd * 0.7 * WS, 0, 1, 1, 0.9, 1, 1, _dir.x * tl * 0.4, _dir.y * tl * 0.4, _dir.z * tl * 0.4); // white-hot head
         if (b.mini) { // the minigun: more tracers than rounds, fanned out behind each one (drawn only)
           const gone = st.age * sp;
           for (const [side, back, up] of [[15, 25, 3], [-13, 55, -2], [6, 85, 4], [-19, 110, 0], [21, 135, -3], [-5, 20, 2], [11, 65, -1]]) {
@@ -369,11 +376,68 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp, p = f2w(b.x, b.y, b.z).add(st.end); p.x += -uy * (st.side || 0); p.z += ux * (st.side || 0);
     const back = { x: -ux, y: 0.5, z: -uy }, t = st.kind;
     const hv = b.dmg > 100 || b.l === undefined ? 1 : 1, big = UNITS[t].air ? 1.2 : 1;
-    emit({ x: p.x, y: p.y, z: p.z, life: 0.07, s0: 9, s1: 15, c: HOT, a: 1, add: true, cell: CELL.spark });
-    if (t === 'sol') { puffs(p, 2, 12, 10, 8, 0.45, [0.5, 0.12, 0.1], 0.42, CELL.puff, { x: ux * 26, y: 4, z: uy * 26 }); if (rnd() < 0.6) puffs({ x: p.x + ux * 16 * WS, y: 1.5 * WS, z: p.z + uy * 16 * WS }, 1, 11, 8, 12, 0.7, DUST, 0.36, CELL.dust); } // a faint dark mist carried on, dust behind him
-    else if (t === 'mg' || t === 'mgx' || t === 'mor' || t === 'pak') { puffs(p, 3, 14, 20, 22, 0.75, [0.84, 0.74, 0.54], 0.55, CELL.dust); if (rnd() < 0.5) sparks(p, 3, 150, 70, 0.28, WARM, 0.5, back); debris(p, 1 + (rnd() < 0.4 ? 1 : 0), 60, 90, [0.74, 0.64, 0.45], 2.2); } // sand bursts out of the bags
-    else { sparks(p, b.mini ? 3 : 6, 230 * big, 90, 0.34, WARM, 0.6, back); if (rnd() < 0.7) puffs(p, 1, 10, 10, 14, 0.5, [0.55, 0.55, 0.55], 0.34, CELL.puff); emit({ x: p.x, y: p.y, z: p.z, life: 0.1, s0: 16, s1: 26, c: HOT, a: 0.95, add: true, cell: CELL.star }); } // armour: sparks and a flash where it struck
+    emit({ x: p.x, y: p.y, z: p.z, life: 0.08, s0: 16, s1: 30, c: HOT, a: 1, add: true, cell: CELL.spark });
+    if (t === 'sol') { puffs(p, 2, 14, 10, 8, 0.45, [0.45, 0.08, 0.07], 0.55, CELL.puff, { x: ux * 30, y: 4, z: uy * 30 }); puffs({ x: p.x + ux * 18 * WS, y: 1.5 * WS, z: p.z + uy * 18 * WS }, 2, 16, 10, 14, 0.8, [0.93, 0.9, 0.82], 0.7, CELL.dust); } // a faint dark mist carried on, dust behind him
+    else if (t === 'mg' || t === 'mgx' || t === 'mor' || t === 'pak') { puffs(p, 4, 24, 30, 34, 0.95, [0.93, 0.9, 0.82], 0.8, CELL.dust, { x: -ux * 22, y: 6, z: -uy * 22 }); sparks(p, 3, 170, 80, 0.28, WARM, 0.5, back); debris(p, 3 + (rnd() < 0.5 ? 1 : 0), 90, 130, [0.36, 0.3, 0.2], 3.4); } // sand bursts out of the bags
+    else { sparks(p, b.mini ? 4 : 7, 260 * big, 100, 0.36, WARM, 0.6, back); puffs(p, 2, 15, 12, 16, 0.6, [0.3, 0.3, 0.3], 0.6, CELL.puff); emit({ x: p.x, y: p.y, z: p.z, life: 0.12, s0: 26, s1: 44, c: HOT, a: 0.95, add: true, cell: CELL.star }); } // armour: sparks and a flash where it struck
   }
+
+  // ----- lobbed rounds: the grenade of the grenadier and the Javelin's missile -----
+  const lob = new Map(), ORIGIN = f2w(0, 0, 0);
+  const startOff = (o, sim, far) => { const e = entry(o.src)?.e; return e && e.lastMz && clock - e.lastMz.at < 0.3 && e.lastMz.p.distanceTo(sim) < far * WS ? e.lastMz.p.clone().sub(sim) : new THREE.Vector3(); };
+  /** Draws grenades and Javelin missiles (not the Stinger's, which keeps its own picture); false with ?fxold=1. */
+  function lobbed(nades, missiles, dt) {
+    if (OFF) return false;
+    const seen = new Set();
+    for (const o of nades) { // a grenade: a small dark body that tumbles through a flat lob, a thin grey thread behind it
+      seen.add(o);
+      const k = Math.min(1, o.t / o.T), h = 14 + 0.22 * Math.hypot(o.x1 - o.x0, o.y1 - o.y0) * 4 * k * (1 - k) - 14 * k;
+      const sim = f2w(o.x0 + (o.x1 - o.x0) * k, o.y0 + (o.y1 - o.y0) * k, h);
+      let st = lob.get(o); if (!st) { st = { off: startOff(o, sim, 80), last: null, smoke: 0, spin: rnd() * 6 }; lob.set(o, st); }
+      _p.copy(sim).addScaledVector(st.off, (1 - k) * (1 - k));
+      const moved = st.last ? _p.distanceTo(st.last) / WS : 0; (st.last ||= new THREE.Vector3()).copy(_p);
+      SOL.put(CELL.chunk, _p.x, _p.y, _p.z, 8 * WS, st.spin + o.t * 14, 0.2, 0.24, 0.13, 1);
+      SOL.put(CELL.soft, _p.x, _p.y + 1.2 * WS, _p.z, 2.2 * WS, 0, 0.75, 0.78, 0.6, 0.7); // a glint on top
+      st.smoke += moved; while (st.smoke > 16) { st.smoke -= 16; emit({ x: _p.x, y: _p.y, z: _p.z, vy: 3, life: 0.6, s0: 3.5, s1: 10, c: [0.95, 0.95, 0.93], a: 0.5, pw: 1.2, cell: CELL.puff }); }
+      SOL.put(CELL.soft, sim.x, 0.6 * WS, sim.z, (4 + 5 * (1 - 4 * k * (1 - k))) * WS, 0, 0, 0, 0, 0.16 + 0.2 * (1 - 4 * k * (1 - k)), 2); // its shadow runs along the ground
+    }
+    for (const o of missiles) {
+      if (o.sting) continue;
+      seen.add(o);
+      const sim = f2w(o.x, o.y, o.z);
+      let st = lob.get(o); if (!st) { st = { off: startOff(o, sim, 90), last: null, dir: new THREE.Vector3(0, 1, 0), smoke: 0, lit: false, roll: rnd() * 6 }; lob.set(o, st); }
+      const COLD = 0.2, lit = o.t > COLD; // thrown out of the tube by a small charge, the motor lights a moment later
+      _p.copy(sim).addScaledVector(st.off, Math.max(0, 1 - o.t / 0.45));
+      const moved = st.last ? _p.distanceTo(st.last) : 0;
+      if (st.last && moved > 1e-6) st.dir.lerp(_dir.copy(_p).sub(st.last).normalize(), 0.5).normalize();
+      (st.last ||= new THREE.Vector3()).copy(_p);
+      const d = st.dir, L = 46 * WS, dive = o.t > 0.9 ? 1 : 0;
+      SOL.put(CELL.rocket, _p.x, _p.y, _p.z, 17 * WS, 0, 0.5, 0.56, 0.42, 1, 1, d.x * L, d.y * L, d.z * L); // olive body, dark nose, fins at the tail
+      if (lit && !st.lit) { st.lit = true; for (let j = 0; j < 7; j++) emit({ x: _p.x - d.x * L * 0.5, y: _p.y - d.y * L * 0.5, z: _p.z - d.z * L * 0.5, vx: (rnd() - 0.5) * 70, vy: -30 - rnd() * 60, vz: (rnd() - 0.5) * 70, dr: 3, life: 0.5 + rnd() * 0.5, s0: 6, s1: 22 + rnd() * 12, c: [0.9, 0.88, 0.84], a: 0.5, in: 0.03, pw: 1.3, cell: CELL.smoke }); emit({ x: _p.x - d.x * L * 0.6, y: _p.y - d.y * L * 0.6, z: _p.z - d.z * L * 0.6, life: 0.12, s0: 20, s1: 44, c: HOT, a: 1, add: true, cell: CELL.blast }); if (flash) flash(o.x, o.y, o.z, '#ffd9a0', 7, 0.12); }
+      if (lit) {
+        const F = (40 + 18 * dive + 10 * Math.sin(clock * 80 + st.roll)) * WS, bx = _p.x - d.x * L * 0.5, by = _p.y - d.y * L * 0.5, bz = _p.z - d.z * L * 0.5;
+        SOL.put(CELL.lick, bx - d.x * F * 0.5, by - d.y * F * 0.5, bz - d.z * F * 0.5, 12 * WS, 0, 1, 0.7, 0.25, 1, 1, -d.x * F, -d.y * F, -d.z * F); ADD.put(CELL.lick, bx - d.x * F * 0.5, by - d.y * F * 0.5, bz - d.z * F * 0.5, 13 * WS, 0, 1, 0.72, 0.3, 1, 1, -d.x * F, -d.y * F, -d.z * F);
+        SOL.put(CELL.lick, bx - d.x * F * 0.3, by - d.y * F * 0.3, bz - d.z * F * 0.3, 6 * WS, 0, 1, 1, 0.9, 1, 1, -d.x * F * 0.6, -d.y * F * 0.6, -d.z * F * 0.6);
+        ADD.put(CELL.soft, bx, by, bz, 40 * WS, 0, 1, 0.62, 0.26, 0.55);
+        st.smoke += moved / WS;
+        while (st.smoke > 11) { st.smoke -= 11; const q = rnd(); emit({ x: bx - d.x * moved * q, y: by - d.y * moved * q, z: bz - d.z * moved * q, vx: (rnd() - 0.5) * 16 + 5, vy: (rnd() - 0.5) * 12, vz: (rnd() - 0.5) * 16, dr: 0.8, life: 1.9 + rnd() * 1.3, s0: 8, s1: 34 + rnd() * 16, vr: rnd() - 0.5, c: [0.97, 0.96, 0.94], c1: [0.7, 0.69, 0.68], a: 0.62, in: 0.04, pw: 1.4, cell: CELL.smoke }); } // the white trail that stays in the air and drifts
+      } else if (rnd() < 0.5) emit({ x: _p.x - d.x * L * 0.5, y: _p.y - d.y * L * 0.5, z: _p.z - d.z * L * 0.5, vy: -20, life: 0.3, s0: 3, s1: 9, c: [0.85, 0.85, 0.82], a: 0.3, cell: CELL.puff });
+    }
+    for (const o of lob.keys()) if (!seen.has(o)) lob.delete(o);
+    return true;
+  }
+  api.lobbed = lobbed;
+  // artillery: the picture of the shell begins in the muzzle of the gun that fired it (the path itself stays the one render3d.js draws)
+  const shellSt = new WeakMap(), ZERO = new THREE.Vector3(), _so = new THREE.Vector3();
+  /** How far the picture of an artillery shell is moved at part k of its way (0..1); zero once it is up. */
+  api.shellOff = (s, k, base, FA = 0.1) => {
+    if (OFF || k >= FA) return ZERO;
+    let off = shellSt.get(s);
+    if (off === undefined) { const e = entry(s.src)?.e; off = e && e.lastMz && clock - e.lastMz.at < 0.4 ? e.lastMz.p.clone().sub(base) : null; shellSt.set(s, off); }
+    return off ? _so.copy(off).multiplyScalar((1 - k / FA) ** 2) : ZERO;
+  };
+  /** Where the nozzle of a flame trooper is right now (field units: x, y, height), or null. */
+  api.nozzle = (id) => { if (OFF) return null; const e = entry(id)?.e; if (!e || !e.mz || !e.mz[0]) return null; const p = where(e.mz[0], _w); return { x: (p.x - ORIGIN.x) / WS, y: (p.z - ORIGIN.z) / WS, h: p.y / WS }; };
 
   /** A shell bursts: white-hot core, sparks, splinters thrown out, earth and dust, smoke that stays and drifts. */
   function burst(x, y, z, k) {
@@ -395,6 +459,9 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     if (e.k === 'fire') { lastShooter = e.u; if (e.u.t !== 'dro' && !(e.u.w || '').startsWith('gl') && !(e.u.w || '').startsWith('jav') && e.u.t !== 'mor') { fired(e.u); return true; } if ((e.u.w || '').startsWith('gl')) fired(e.u); return false; }
     if (e.k === 'muzzle') return !!lastShooter;
     if (e.k === 'mortar') { fired(e.u); return false; }
+    if (e.k === 'javfire') { if (lastShooter) fired(lastShooter); return false; }
+    if (e.k === 'nade') { burst(e.x, e.y, 3, 0.75); return false; }
+    if (e.k === 'javhit') { burst(e.x, e.y, e.z || 8, 1.5); return false; }
     if (e.k === 'hit') { if (e.big || e.tank || e.mas) { burst(e.x, e.y, e.z || 0, e.mas ? 1.6 : 1); return false; } return true; }
     return false;
   };

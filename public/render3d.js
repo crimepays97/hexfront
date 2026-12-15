@@ -20,6 +20,8 @@ import { createStrikeFx } from './strike-fx.js';
 import { GUN_LENGTH } from './model-heli.js';
 import { tyreTracks } from './tyre-tracks.js';
 import { createShotFx } from './shot-fx.js';
+import { createYardCrew } from './yard-crew.js';
+import { createYardLife } from './yard-life.js';
 import { makeDebris } from './debris-fx.js';
 import { createEmpFx } from './emp-fx.js';
 import { fallWrecks } from './wreck-fall.js';
@@ -698,6 +700,9 @@ export function createRenderer(cv) {
   const shells = new Map();
   const strikeFx = createStrikeFx(dyn);
   const shot = createShotFx({ dyn, unitMap, flash: (...a) => flashLight(...a) }); // muzzle anchors, flashes, tracers, casings, impacts (shot-fx.js)
+  // the yard: workers at their work site (yard-crew.js) and the traffic between the buildings (yard-life.js); ?old=workers shows the former figures
+  const OLD_CREW = (new URLSearchParams(location.search).get('old') || '').split(',').includes('workers');
+  const yardCrew = OLD_CREW ? null : createYardCrew({ parent: dyn, usc: USC, picks, fx: shot }), yardLife = OLD_CREW ? null : createYardLife({ parent: dyn, usc: USC, fx: shot });
   const empFx3 = createEmpFx(dyn); // the EMP on the ground: marker, dome, shock ring, arcs (emp-fx.js)
   const SHELL_N = 18;
   const shellBody = new THREE.SphereGeometry(1, 10, 8);
@@ -709,7 +714,7 @@ export function createRenderer(cv) {
     const q = (k - FA) / (1 - FA);
     return [s.x1 - dX * 0.1 * (1 - q), s.y1 - dY * 0.1 * (1 - q), HZ * (1 - Math.max(0, 2 * q - 1) ** 4)]; // stays high for half the way down, then slams down at twice the speed
   }
-  const shellPos = (s, k) => { const w = wpShell(s, k); return f2w(w[0], w[1], w[2]); };
+  const shellPos = (s, k) => { const w = wpShell(s, k), p = f2w(w[0], w[1], w[2]); return k < ART_FA ? p.add(shot.shellOff(s, k, k > 0 ? f2w(s.x0, s.y0, s.z0 || 6) : p, ART_FA)) : p; }; // the picture leaves the muzzle of the model (shot-fx.js)
 
   const nadeGeo = new THREE.SphereGeometry(1, 8, 6), nadeMat = new THREE.MeshBasicMaterial({ color: 0x55603a }), missileMat = new THREE.MeshBasicMaterial({ color: 0xd9d4c4 });
   const lobbed = new Map();
@@ -819,7 +824,7 @@ export function createRenderer(cv) {
   });
   const fire = [], FIRE_MAX = 1200, FIRE_SPEED = 1100; // field units per second: how fast the front leaves the nozzle
   function syncFlames(jets) {
-    const now = performance.now() / 1000, list = jets ? [...jets.values()].filter((f) => !f.hide) : [];
+    const now = performance.now() / 1000, list = jets ? [...jets].map(([id, f]) => ((f.id = id), f)).filter((f) => !f.hide) : [];
     const most = Math.max(7, Math.floor(FIRE_MAX / Math.max(1, list.length) / 2.4));
     let used = 0;
     // one cloud at (x, y, h): radius in field units, colour, opacity, glowing (additive) or solid (shows on the light floor)
@@ -833,14 +838,14 @@ export function createRenderer(cv) {
     };
     for (const f of list) {
       const dx = f.x2 - f.x, dy = f.y2 - f.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, a = Math.min(1, f.l / 0.18);
-      const sx = f.x + ux * 14, sy = f.y + uy * 14, len = Math.max(1, d - 14);
+      const nz = shot.nozzle(f.id), sx = nz ? nz.x : f.x + ux * 14, sy = nz ? nz.y : f.y + uy * 14, h0 = nz ? nz.h : 14, len = Math.max(1, Math.hypot(f.x2 - sx, f.y2 - sy)); // out of the nozzle of the model (shot-fx.js)
       f.reach = Math.min(len, (f.reach || 0) + Math.min(0.05, now - (f.at || now)) * FIRE_SPEED); f.at = now;
       const front = f.reach / len, n = Math.min(most, Math.max(10, Math.round(len / 18))), flow = (now * 1100 * n / len / 3) % 1;
       for (let k = 0; k < n; k++) {
         const q = (k + flow) / n;
         if (q > front) break;
         const wob = (Math.sin(now * 11 + k * 1.7 + f.seed) + 0.6 * Math.sin(now * 23 - k * 2.9)) * q * 11;
-        const x = sx + ux * len * q - uy * wob, y = sy + uy * len * q + ux * wob, h = 14 - q * 5 + Math.sin(now * 9 + k * 1.3 + f.seed) * q * 7;
+        const x = sx + ux * len * q - uy * wob, y = sy + uy * len * q + ux * wob, h = h0 + (9 - h0) * q + Math.sin(now * 9 + k * 1.3 + f.seed) * q * 7;
         const tip = front < 1 ? 1 + 0.8 * Math.max(0, 1 - (front - q) * 5) : 1; // the front rolls up while it is still flying
         const size = (9 + 50 * Math.pow(q, 0.8)) * tip, rot = k * 1.9 + now * (k % 2 ? 2.2 : -1.8), soft = a * Math.min(1, 0.35 + k / 3);
         puff(x, y, h, size * 1.5, 1, 0.4 - 0.3 * q, 0.03, soft * 0.16, true, -rot); // warm haze around the stream
@@ -1165,8 +1170,8 @@ export function createRenderer(cv) {
       for (const o of baseSpins) o.rotation.y = -now * o.userData.rate;
       animateBases(basePumps, now / 1000, st.gnss || [false, false], dt);
       if (desert && desert.env.visible) desert.update(now / 1000); // dust drifts over the field
-      syncWorkers(0, st.workers[0], t);
-      syncWorkers(1, st.workers[1], t);
+      if (!yardCrew) syncWorkers(0, st.workers[0], t);
+      if (!yardCrew) syncWorkers(1, st.workers[1], t);
       // units
       const seen = new Set();
       for (const u of L) {
@@ -1242,6 +1247,11 @@ export function createRenderer(cv) {
       syncDecals(CR, WR); fallWrecks(decals, st.ctick || 0, PT, dt, WS); syncCorpses(CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); if (bootFog) fogShow(false);
       glowBeams.count = coreBeams.count = smokeBeams.count = rocketBeams.count = 0;
       shot.frame(dt);
+      if (yardCrew) for (const tm of [0, 1]) { // after shot.frame, which starts the effect quads of this frame: dust and sparks of the yard go into them
+        const y = st.yard, yt = ((st.ctick || 0) * 1000) / 60; // the time of the match, so both browsers show the same
+        yardCrew.sync(tm, st.workers[tm], yt, camera, ME);
+        yardLife.sync(tm, { oil: oil[tm], chip: extra[0][tm], lab: extra[1][tm], sat: extra[2][tm], gnss: !!(st.gnss && st.gnss[tm]), dry: !!(y && y.dry[tm]), works: y ? y.works[tm] : null }, yt, camera, ME);
+      }
       syncFx(S, ME, PT, CR, WR, dt);
       for (const l of debris.update(dt, now)) if (PT.length < 520) for (let i = 0; i < (l.big ? 5 : 2); i++) PT.push({ x: l.x + (Math.random() - 0.5) * 14, y: l.y + (Math.random() - 0.5) * 10, vx: (Math.random() - 0.5) * 30, vy: -4 - Math.random() * 8, h: 4, vh: 14 + Math.random() * 16, l: 0.9, m: 0.9, s: l.big ? 22 : 12, c: '201,176,135' }); // a puff of dust where a piece first hits the ground
       debris.landed.length = 0;
@@ -1249,7 +1259,8 @@ export function createRenderer(cv) {
       syncSites(S.ph === 'bat' ? S.sites : null, PT, dt);
       syncShells(S.sh || [], S.ph === 'bat');
       syncAscend(S.ph === 'bat' ? S.up || [] : [], ME, now, (a, c, q) => { beam(glowBeams, a, c, 9 * q * WS, rgb('120,230,255')); });
-      syncLobbed(S.ph === 'bat' ? S.na || [] : [], S.ph === 'bat' ? S.mi || [] : [], (a, c, q) => { beam(glowBeams, a, c, 7 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 2.6 * q * WS); }, stinger);
+      const lobNew = S.ph === 'bat' && shot.lobbed(S.na || [], S.mi || [], dt * shot.slow); // grenades and Javelin missiles: shot-fx.js; the former picture with ?fxold=1
+      syncLobbed(S.ph === 'bat' && !lobNew ? S.na || [] : [], S.ph !== 'bat' ? [] : lobNew ? (S.mi || []).filter((o) => o.sting) : S.mi || [], (a, c, q) => { beam(glowBeams, a, c, 7 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 2.6 * q * WS); }, stinger);
       empFx3(S.ph === 'bat' ? st.emps : null, st.ctick || 0);
       strikeFx(S.ph === 'bat' ? st.air : null, ME, (a, c) => { beam(glowBeams, a, c, 9 * WS, rgb('255,140,40')); beam(coreBeams, a, c, 3.5 * WS); });
       if (S.ph === 'bat' && S.bu && !shot.bullets(S.bu, dt * shot.slow)) for (const b of S.bu) { // the former beams, only with ?fxold=1
