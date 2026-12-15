@@ -459,7 +459,7 @@ export function createRenderer(cv) {
   const fogTxt = { de: ['KLASSIFIZIERT', 'GEGNERISCHES GEBIET · GNSS-LIZENZ IN DER SATELLITENSTATION'], en: ['CLASSIFIED', 'ENEMY TERRITORY · GNSS LICENCE AT THE SATELLITE STATION'] };
   const fogCv = document.createElement('canvas'); fogCv.width = 1600; fogCv.height = 1250;
   const fogTex = new THREE.CanvasTexture(fogCv); fogTex.anisotropy = 4;
-  let fogLang = '', fogSide = -1, fogSweep = 0, fogWas = false;
+  let fogLang = '', fogSide = -1, fogD = -1, fogSweep = 0, fogWas = false, fogGridTex = null;
   function paintFogLabel(lang) {
     const g = fogCv.getContext('2d'), [a, b] = fogTxt[lang === 'en' ? 'en' : 'de'];
     g.clearRect(0, 0, 1600, 1250); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
@@ -472,8 +472,9 @@ export function createRenderer(cv) {
   // layers 1..3 float above it as drifting banks of 3D fog
   const FOG_LIFT = [2.2, 8, 17, 30, 46, 68], FOG_A = [1, 0.3, 0.3, 0.27, 0.24, 0.2]; // layer 0 = mist on the ground, the rest rolling banks above it
   const fogU = { uT: { value: 0 }, uH: { value: Array.from({ length: FOG_N }, () => new THREE.Vector3()) }, uN: { value: 0 }, uTex: { value: fogTex },
-    uSide: { value: 1 }, uIsl: { value: new THREE.Vector4(-BASE_DEPTH, -PAD, W + BASE_DEPTH, H + PAD) }, uRC: { value: RCF }, uSweep: { value: 0 }, uCol: { value: new THREE.Color(0.8, 0.87, 0.93) } };
-  const fogFrag = `uniform float uT; uniform vec3 uH[${FOG_N}]; uniform int uN; uniform sampler2D uTex; uniform float uSide; uniform vec4 uIsl; uniform float uRC; uniform float uSweep; uniform float uL; uniform float uA; uniform vec3 uCol;
+    uSide: { value: 1 }, uIsl: { value: new THREE.Vector4(-BASE_DEPTH, -PAD, W + BASE_DEPTH, H + PAD) }, uRC: { value: RCF }, uSweep: { value: 0 }, uCol: { value: new THREE.Color(0.8, 0.87, 0.93) },
+    uD: { value: 0 }, uGR: { value: new THREE.Vector4(0, 0, 0, 0) }, uGrid: { value: new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType) } };
+  const fogFrag = `uniform float uT; uniform vec3 uH[${FOG_N}]; uniform int uN; uniform sampler2D uTex; uniform float uSide; uniform vec4 uIsl; uniform float uRC; uniform float uSweep; uniform float uL; uniform float uA; uniform vec3 uCol; uniform float uD; uniform sampler2D uGrid; uniform vec4 uGR;
       varying vec2 vF;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -489,13 +490,14 @@ export function createRenderer(cv) {
         vec2 wv = vec2(noise(p * 1.7 + uT * 0.02), noise(p * 1.7 + 5.2 - uT * 0.02));
         float f = fbm(p + (wv - 0.5) * 0.9);
         float n = smoothstep(0.26, 0.74, f);
-        float into = (vF.x - ${(W / 2).toFixed(1)}) * uSide + (f - 0.5) * 300.0; // distance from the middle line into the enemy half, with a ragged edge
+        float into = (vF.x - ${(W / 2).toFixed(1)}) * uSide + uD + (f - 0.5) * 300.0; // distance from the middle line into the enemy half, with a ragged edge
         float edge = smoothstep(0.0, 200.0 + uL * 140.0, into);
         float vis = 1.0;
-        for (int i = 0; i < ${FOG_N}; i++) { if (i >= uN) break; vec3 h = uH[i]; float d = distance(vF, h.xy) * (1.0 + (f - 0.5) * 0.22);
+        if (uGR.z > uGR.x && vF.x >= uGR.x && vF.x <= uGR.z) vis = texture2D(uGrid, (vF - uGR.xy) / (uGR.zw - uGR.xy)).r; // in and around the town: houses cut the view (fog.js)
+        else for (int i = 0; i < ${FOG_N}; i++) { if (i >= uN) break; vec3 h = uH[i]; float d = distance(vF, h.xy) * (1.0 + (f - 0.5) * 0.22);
           vis = min(vis, smoothstep(h.z * 0.5, h.z, d)); } // a soft, wispy clearing around each own unit (the same field as fogAt in game.js)
         float pulse = 0.84 + 0.16 * sin(uT * 8.37758); // the beat of the range glow (seam and stamp only; the fog itself does not pulse)
-        float front = uSweep * ${(W / 2 + BASE_DEPTH + 200).toFixed(1)};
+        float front = uSweep * (${(W / 2 + BASE_DEPTH + 200).toFixed(1)} + uD);
         float gone = uSweep > 0.0 ? smoothstep(front - 260.0, front, into) : 1.0;
         vec3 col = mix(uCol * 0.9, min(uCol * 1.1 + 0.05, vec3(1.0)), n);
         float alpha;
@@ -527,7 +529,7 @@ export function createRenderer(cv) {
   const fogMat = { uniforms: fogU };
   const fogShow = (v) => { for (const o of fogMeshes) o.visible = v; };
   function fogGeometry(side) { // quads over the enemy half and its yard, side 0: fog right of the middle (x > W/2)
-    const x0 = side === 0 ? W / 2 : -BASE_DEPTH, x1 = side === 0 ? W + BASE_DEPTH : W / 2, y0 = -PAD, y1 = H + PAD;
+    const x0 = side === 0 ? W / 2 - fogD : -BASE_DEPTH, x1 = side === 0 ? W + BASE_DEPTH : W / 2 + fogD, y0 = -PAD, y1 = H + PAD;
     fogMeshes.forEach((o, i) => {
       const pos = [], fp = [];
       for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) { const p = f2w(x, y, FOG_LIFT[i]); pos.push(p.x, p.y, p.z); fp.push(x, y); }
@@ -540,7 +542,13 @@ export function createRenderer(cv) {
   function syncFog(fog, lang, now, ME) {
     if (lang !== fogLang) { fogLang = lang; paintFogLabel(lang); }
     if (fog) {
-      if (fog.side !== fogSide) { fogSide = fog.side; fogGeometry(fogSide); }
+      const d = fog.d || 0; if (fog.side !== fogSide || d !== fogD) { fogSide = fog.side; fogD = d; fogU.uD.value = d; fogGeometry(fogSide); }
+      const g = fog.grid;
+      if (g) {
+        if (!fogGridTex || fogGridTex.image.width !== g.cols || fogGridTex.image.height !== g.rows) { if (fogGridTex) fogGridTex.dispose(); fogGridTex = new THREE.DataTexture(new Uint8Array(g.cols * g.rows), g.cols, g.rows, THREE.RedFormat, THREE.UnsignedByteType); fogGridTex.minFilter = fogGridTex.magFilter = THREE.LinearFilter; fogGridTex.unpackAlignment = 1; fogU.uGrid.value = fogGridTex; }
+        if (fogGridTex.userData.src !== g) { fogGridTex.image.data.set(g.data); fogGridTex.userData.src = g; fogGridTex.needsUpdate = true; }
+        fogU.uGR.value.set(g.x0, g.y0, g.x1, g.y1);
+      } else fogU.uGR.value.set(0, 0, 0, 0);
       const hs = fogU.uH.value, n = Math.min(FOG_N, fog.holes.length);
       for (let i = 0; i < n; i++) hs[i].set(fog.holes[i][0], fog.holes[i][1], fog.holes[i][2]);
       fogU.uN.value = n; fogU.uSweep.value = 0; fogSweep = 0; fogWas = true; fogShow(true);

@@ -2,7 +2,7 @@
 // Deterministic: only +, -, *, / and sqrt plus the trig functions below, because
 // Math.sin/cos/atan2/hypot may differ between JavaScript engines.
 
-import { cityBlast, cityBlocked, cityFirst, cityPace, cityPush, cityWay, CITY_PACE } from "./city.js";
+import { cityBlast, cityBlocked, cityFirst, cityPace, cityPush, cityWay, CITY_PACE, fogReach, townSight } from "./city.js";
 
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
 export const H = 5064; // front line: 50 % wider than 3376 (docs/packages/feld-breiter.md)
@@ -663,17 +663,16 @@ function walkHome(u, speed, dt, ev) {
 
 /** Fog of war: without the GNSS licence a unit clears the fog on the enemy half only this many times its range around itself. */
 export const FOG_SIGHT = 2.4;
-export const revealRadius = (u) => FOG_SIGHT * Math.min(1000, Math.max(250, (u.w && WEAPONS[u.w] ? WEAPONS[u.w].r : UNITS[u.t].r) || 0));
-/** Sets e.hid on every unit the other side cannot know of: it stands on its own half, deeper than the thin edge of the fog, and no
- *  unit of the other side is near enough (the fortified nest of the start reveals nothing). Screen and rules use the same radii. */
+export const revealRadius = (u, city = []) => FOG_SIGHT * townSight(city, u.x) * Math.min(1000, Math.max(250, (u.w && WEAPONS[u.w] ? WEAPONS[u.w].r : UNITS[u.t].r) || 0));
+/** Sets e.hid on every unit the other side cannot know of: it stands in the fog (from the edge of the town on the far side of the middle), deeper than the thin edge of the fog, and no
+ *  unit of the other side sees it (near enough and no house in the line; in the town they see 25 % less far) (the fortified nest of the start reveals nothing). Screen and rules use the same radii. */
 function hideInFog(b) {
   const eyes = [0, 1].map((t) => (b.gnss?.[t] ? null : b.units.filter((u) => u.team === t && !u.dead && !u.home && u.t !== "mgx")));
+  const reach = (b.fogD ??= fogReach(b.city ?? [], b.w));
+  const sight = eyes.map((l) => l && l.map((u) => { const r = 0.8 * revealRadius(u, b.city); return r * r; })); // beyond 0.8 r the fog is more than half as thick
   for (const e of b.units) {
-    const list = eyes[1 - e.team], into = (e.x - b.w / 2) * (e.team === 1 ? 1 : -1);
-    e.hid = !!list && into > 80 && !list.some((u) => {
-      const r = 0.8 * revealRadius(u); // beyond that the fog is more than half as thick
-      return (u.x - e.x) * (u.x - e.x) + (u.y - e.y) * (u.y - e.y) <= r * r;
-    });
+    const list = eyes[1 - e.team], r2 = sight[1 - e.team], into = (e.x - b.w / 2) * (e.team === 1 ? 1 : -1) + reach;
+    e.hid = !!list && into > 80 && !list.some((u, i) => (u.x - e.x) * (u.x - e.x) + (u.y - e.y) * (u.y - e.y) <= r2[i] && !(b.city?.length && cityBlocked(b.city, u.x, u.y, e.x, e.y)));
   }
 }
 

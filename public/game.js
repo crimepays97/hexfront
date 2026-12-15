@@ -10,6 +10,8 @@ import{isDark,current as COL,loadColors,barColor,ui as uiCol}from'./colors.js';
 import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
 import{UNITS,WEAPONS,SIGHT,DT,ART_FA,STRIKE,statsOf,statsFor,EMP,revealRadius}from'./sim.js';
+import{fogReach}from'./city.js';
+import{buildFogGrid,fogGridAt}from'./fog.js';
 import{createCardModel}from'./card-model.js';
 import{refund,RT,fortCheck,standing,rtApply,rtPreview,fortZone,tickIn,rate,oilDemand,oilRate,sitePos,clampSpawnY,SPEEDS}from'./rt.js';
 import{cardTip,buildTip}from'./card-tip.js';
@@ -126,7 +128,7 @@ if(!botDue(b)||botPeriod(b)===BOTP)return;BOTP=botPeriod(b);for(const a of botPl
 // ---------- bars (unit bar, emplacement bar) ----------
 const mkBar=id=>{let e=$(id);if(!e){e=document.createElement('div');e.id=id;($('hud')||document.body).appendChild(e)}return e};
 const BARS=mkBar('bars'),HB=mkBar('hotbar'),FB=mkBar('fortbar'),TB=mkBar('tacbar'),YB=mkBar('yardbar');BARS.append(HB,FB,TB,YB); // one group at the bottom centre: unit bar, emplacement bar right next to it
-const hctx=()=>{const v=view(),b=B();return{lang:LANG,money:v.money,queue:v.q,live:live(),tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs}};
+const hctx=()=>{const v=view(),b=B();return{lang:LANG,money:v.money,queue:v.q,maxQueue:RT.maxQueue,live:live(),tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs}};
 const fctx=()=>{const v=view(),b=v.p;return{lang:LANG,money:v.money,live:live(),forts:fortsOf(b),kinds:b?b.units.reduce((k,u)=>{if(u.team===ME&&!u.dead&&U[u.t].bld)k[u.t]=(k[u.t]||0)+1;return k},{}):{},maxForts:RT.maxForts,placing:PLACING,oil:b?b.oil[ME]:0,oilLv:b?b.oilLv[ME]:0,chip:!!b&&b.chip[ME],lab:!!b&&b.lab[ME],sat:!!b&&b.sat[ME],gnss:!!b&&!!b.gnss&&b.gnss[ME],gnssWait:b&&b.gnssAt?Math.max(0,Math.ceil((b.gnssAt[ME]+RT.gnssLock-b.tick)/60)):0,research:b?b.research[ME]:{},empCd:b&&b.empAt?Math.max(0,Math.ceil((b.empAt[ME]+RT.empCool-b.tick)/60)):0,strikeCd:b&&b.strikeAt?Math.max(0,Math.ceil((b.strikeAt[ME]+RT.strikeCool-b.tick)/60)):0,workers:b?b.workers[ME]:0,works:b?b.works[ME]:{},demand:b?oilDemand(b,ME):0}};
 // window of a built building (upgrade, sell oil)
 const YP=document.createElement('div');YP.id='yardwin';YP.hidden=true;($('hud')||document.body).appendChild(YP);
@@ -147,7 +149,7 @@ DC.querySelector('.c-x').addEventListener('click',()=>dcToggle(false));
 function dcToggle(on){DC.hidden=!on;if(on)DCI.focus();else DCI.blur()}
 DCI.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')return dcToggle(false);if(e.key!=='Enter')return;const line=DCI.value;DCI.value='';if(!line.trim())return;dcSay('> '+line);const r=cmdParse(line,[nameOf(0),nameOf(1)],LANG);if(r.error)dcSay(r.error,true);else{send({type:'action',action:r.action});dcSay(r.text)}});
 addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='c'||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;if(S.ph!=='bat'||SEAT===null)return;e.preventDefault();dcToggle(DC.hidden)});
-const poor=()=>{if(live())msg('money')};
+const poor=()=>{if(live())msg(Object.values(view().q||{}).reduce((a,v)=>a+(v>0?v:0),0)>=RT.maxQueue?'queue':'money')};
 YP.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=yardWindowClick(fctx(),el.dataset.act);if(!a)return;au();if(a.type==='close')YW=null;else order(a);renderYard()});
 function yardCard(key){const c=fctx();if(c.works[key])return;const a=yardClick(c,key);if(!a){if(live())msg(key==='worker'&&c.workers>=RT.maxWorkers?'workers':'money');return}au();PLACING=null;if(a.type==='open')YW=YW===key?null:key;else order(a);renderBars()}
 function renderBars(){renderYard();cv.style.cursor=PLACING?'crosshair':'';const show=S.ph==='bat'&&SEAT!==null;HB.hidden=FB.hidden=TB.hidden=YB.hidden=!show;if(!show){HB.innerHTML=FB.innerHTML=TB.innerHTML=YB.innerHTML='';HB.dataset.h=FB.dataset.h=TB.dataset.h=YB.dataset.h='';return}
@@ -369,26 +371,27 @@ addEventListener('click',e=>{if(!e.target.closest('#optBox'))$('optMenu').hidden
 mountColorPickers(store);mix();gfx()}
 
 // ---------- fog of war: the enemy half stays classified until the GNSS licence runs (b.gnss); own units see as far as they shoot ----------
-let FOG=null,HID=new Set(),FADE=new Map(),GNSS0=false;
-const inFog=x=>ME===0?x>RT.w/2:x<RT.w/2;
+let FOG=null,HID=new Set(),FADE=new Map(),GNSS0=false,FD=0,FGRID=null,FGT=0,FMEM={m:null};// FD: how far the fog reaches back over the middle (to the edge of the town)
+const inFog=x=>ME===0?x>RT.w/2-FD:x<RT.w/2+FD;
 const sstep=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k)};
 // how much fog lies on a point (0 = clear, 1 = full): the same soft field the fog shader draws (FOG_IN: the clear core of a hole)
-const FOG_IN=.6,fogAt=(x,y)=>{if(!FOG||!inFog(x))return 0;let v=1;for(const h of FOG.holes){v=Math.min(v,sstep(h[2]*FOG_IN,h[2],Math.hypot(x-h[0],y-h[1])));if(!v)break}const into=(x-RT.w/2)*(ME===0?1:-1);if(FOG.front!==undefined)v*=sstep(FOG.front-260,FOG.front,into);return v*sstep(0,160,into)};
+const FOG_IN=.6,fogAt=(x,y)=>{if(!FOG||!inFog(x))return 0;let v=fogGridAt(FOG.grid,x,y);if(v===null){v=1;for(const h of FOG.holes){v=Math.min(v,sstep(h[2]*FOG_IN,h[2],Math.hypot(x-h[0],y-h[1])));if(!v)break}}const into=(x-RT.w/2)*(ME===0?1:-1)+FD;if(FOG.front!==undefined)v*=sstep(FOG.front-260,FOG.front,into);return v*sstep(0,160,into)};
 // the licence wipes the fog off from the middle outwards (syncFog in render3d.js, same numbers): what lies behind it stays hidden until then
-const WIPE_MS=1400,WIPE_TO=RT.w/2+1100;let WIPE=null,LASTFOG=null;
-const yardHid=()=>!!FOG&&!(FOG.front-260>RT.w/2+300);
+const WIPE_MS=1400;const WIPE_TO=()=>RT.w/2+1100+FD;let WIPE=null,LASTFOG=null;
+const yardHid=()=>!!FOG&&!(FOG.front-260>RT.w/2+300+FD);
 const fogged=(x,y)=>fogAt(x,y)>.75;
 // enemies come out of the fog softly: fully there only where it has cleared
 const unitAlpha=(x,y)=>1-sstep(.15,.75,fogAt(x,y));
 // a clearing whose unit is gone (dead, expired, ...) closes softly: its radius shrinks to nothing over FOG_CLOSE ms
 const FOG_CLOSE=1600;let HOLES=new Map(),CLOSING=[];
-function fogUpdate(b){HID=new Set();FADE=new Map();FOG=null;if(!b||SEAT===null||S.ph!=='bat'||b.over){HOLES=new Map();CLOSING=[];WIPE=LASTFOG=null;return}
-if(b.gnss&&b.gnss[ME]){HOLES=new Map();CLOSING=[];if(LASTFOG){WIPE={t:performance.now(),f:LASTFOG};LASTFOG=null}const k=WIPE?(performance.now()-WIPE.t)/WIPE_MS:1;if(k>=1){WIPE=null;return}FOG={...WIPE.f,front:k*WIPE_TO};foes(b);return}
+function fogUpdate(b){HID=new Set();FADE=new Map();FOG=null;FD=b&&b.city&&b.city.length?(b.fogD??=fogReach(b.city,RT.w)):0;if(!b||SEAT===null||S.ph!=='bat'||b.over){HOLES=new Map();CLOSING=[];WIPE=LASTFOG=null;FMEM={m:null};FGRID=null;return}
+if(b.gnss&&b.gnss[ME]){HOLES=new Map();CLOSING=[];FMEM={m:null};FGRID=null;if(LASTFOG){WIPE={t:performance.now(),f:LASTFOG};LASTFOG=null}const k=WIPE?(performance.now()-WIPE.t)/WIPE_MS:1;if(k>=1){WIPE=null;return}FOG={...WIPE.f,front:k*WIPE_TO()};foes(b);return}
 WIPE=null;
-const holes=[],now=new Map();for(const u of b.units){if(u.team!==ME||u.dead||u.home||u.t==='mgx')continue;/* the fortified nest of the start reveals nothing */const r=revealRadius(u);/* own units clear the fog up to FOG_SIGHT times as far as they shoot; the rules in sim.js use the same */if(ME===0?u.x+r>RT.w/2:u.x-r<RT.w/2){holes.push([u.x,u.y,r]);now.set(u.id,[u.x,u.y,r])}}
+const holes=[],now=new Map();for(const u of b.units){if(u.team!==ME||u.dead||u.home||u.t==='mgx')continue;/* the fortified nest of the start reveals nothing */const r=revealRadius(u,b.city);/* own units clear the fog up to FOG_SIGHT times as far as they shoot (a quarter less in the town); the rules in sim.js use the same */if(ME===0?u.x+r>RT.w/2-FD:u.x-r<RT.w/2+FD){holes.push([u.x,u.y,r]);now.set(u.id,[u.x,u.y,r])}}
 const t=performance.now();for(const[id,h]of HOLES)if(!now.has(id))CLOSING.push({h,t});HOLES=now;
 CLOSING=CLOSING.filter(c=>t-c.t<FOG_CLOSE);for(const c of CLOSING){const k=(t-c.t)/FOG_CLOSE,e=1-k*k*(3-2*k);holes.push([c.h[0],c.h[1],c.h[2]*e])}
-FOG=LASTFOG={side:ME,holes};foes(b)}
+if(t-FGT>110){FGRID=buildFogGrid(b.city,holes,RT.w,RT.h,FMEM,Math.min(.5,(t-FGT)/1000));FGT=t}// houses block the view: one grid for screen and unit visibility
+FOG=LASTFOG={side:ME,holes,grid:FGRID,d:FD};foes(b)}
 function foes(b){for(const u of b.units){if(u.team===ME)continue;const a=unitAlpha(u.x,u.y);if(a<.02)HID.add(u);else if(a<.999)FADE.set(u,a)}}
 const fogMask=a=>yardHid()?a.map((v,i)=>i===ME?v:typeof v==='number'?0:false):a;
 // ---------- corpses ----------

@@ -90,9 +90,24 @@ export function makeCity(w, h, nestX) {
 
 /** The part of the field the town occupies. */
 export function cityBox(city) {
+  if (city.$box && city.$boxN === city.length) return city.$box; // cached on the list: fog asks for it for every pair of units
   let x0 = 1e9, x1 = -1e9;
   for (const c of city) { x0 = Math.min(x0, c.x - c.hw); x1 = Math.max(x1, c.x + c.hw); }
-  return { x0, x1 };
+  city.$box = { x0, x1 }; city.$boxN = city.length;
+  return city.$box;
+}
+
+/** How far the fog of a side reaches back over the middle line: up to the edge of the town (0 without a town). */
+export function fogReach(city, w) {
+  if (!city || !city.length) return 0;
+  const box = cityBox(city);
+  return Math.max(0, Math.max(w / 2 - box.x0, box.x1 - w / 2));
+}
+/** 1 on open ground, down to 0.75 deep inside the town: units see a little less far between the houses (ramp over 300 from the edge). */
+export function townSight(city, x) {
+  if (!city || !city.length) return 1;
+  const box = cityBox(city), depth = Math.min(x - box.x0, box.x1 - x);
+  return depth <= 0 ? 1 : 1 - 0.25 * Math.min(1, depth / 300);
 }
 
 /** Is a point inside a standing house (grown by pad)? */
