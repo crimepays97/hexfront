@@ -60,7 +60,7 @@ export const UNITS = {
   tec: { fuel: 0.3, c: 160000, hp: 350, d: 25, r: 700, s: 110, cd: 0.3, bs: 2109, rad: 11, noAir: 1, armor: 1, light: 1, crew: 2 },
   // Guerilla biker (special unit of the cartel): a motorcycle with a machete, no firearm. It charges infantry (`foot`: it ignores everything else), gives it full
   // throttle at the end, passes close beside the target and cuts it down in one blow (d is a little over the HP of an infantryman with the Aegis bonus), then swings out
-  // in an arc and goes for the next one (`bikeCharge`). `r` is only how far it sees to charge (sight = 4 x r); the blade reaches BIKE.reach.
+  // in an arc and goes for the next one (`bikeCharge`). `r` is only how far it sees to charge (sight = 4 x r); the blow is judged by BIKE.dF / dR around the blade line.
   bik: { fuel: 0.15, c: 50000, hp: 180, d: 115, r: 300, s: 130, cd: 0.1, rad: 9, noAir: 1, armor: 1, light: 1, bike: 1, foot: 1 },
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
   mor: { c: 400000, hp: 750, d: 120, r: 1750, min: 750, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 250, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
@@ -838,7 +838,7 @@ export function stepBattle(b, ev) {
     const fast = d.s + MARCH_ADD * (jam ? EMP.slow : 1); // marching speed; the EMP slows the bonus as well
     const townFast = d.s + (u.t === "sol" ? MARCH_ADD_TOWN_SOL : MARCH_ADD_TOWN) * (jam ? EMP.slow : 1); // the same in the town: the boost shrinks to MARCH_ADD_TOWN
     if (b.rt && u.cp !== undefined && campHold(b, u, d, e, fast, stuck, dt)) continue; // member of a rally camp: holds its place
-    if (u.t === "bik" && b.rt && !stuck && e && bikeCharge(b, u, e, d, dt, ev)) continue; // the machete charge: its own way of closing in
+    if (u.t === "bik" && b.rt && !stuck && (e || u.bk) && bikeCharge(b, u, e, d, dt, ev)) continue; // the machete charge: its own way of closing in
     const slides = u.t === "tec" && drive(u, e, e ? len(e.x - u.x, e.y - u.y) : 0, stuck, d, fast, dt);
     // real-time match: aircraft cannot take the base; at the line in front of it they patrol until an enemy is in range
     if (b.rt && d.air) {
@@ -941,30 +941,45 @@ function drive(u, e, dist, stuck, d, fast, dt) {
   return true;
 }
 
-/** The guerilla biker's charge (docs/packages/guerilla-biker.md). Phase 'in': it heads for a point beside the target (so that it passes it on its right, the blade hand),
- *  at the end with full throttle; at BIKE.reach the blow lands (one hit kills an infantryman) and the phase 'out' starts: it banks away from the target in an arc and,
- *  after BIKE.outT s, picks its next target. Turn rate is limited, so the loops come out as real arcs. Returns true: the biker has moved. */
-export const BIKE = { reach: 44, pass: 24, gas: 1.7, gasDist: 520, turn: 3.4, outT: 1.2, bank: 1.5 };
+/** The guerilla biker's charge (docs/packages/guerilla-biker.md). It heads for a point BIKE.pass to the left of the target, so the target passes on its right (the blade hand),
+ *  at the end with full throttle. When the target is about to come abeam (forward distance hitF + speed * tHit) the swing starts (phase 'swing', k.t counts up): the machete is
+ *  cocked back and sweeps out to the right; at k.t = tHit the blade is where the target is, and only then the blow is judged from the real positions: the target must be
+ *  within dF ahead/behind and dR sideways of the blade line (one hit kills an infantryman). After tSwing the phase 'out' starts: it banks away to the left in an arc and,
+ *  after outT s, picks its next target. Turn rate is limited, so the loops come out as real arcs. Returns true: the biker has moved.
+ *  Lengths are field units (one model unit of the biker is 3.3). */
+export const BIKE = { pass: 30, hitF: 15, tHit: 0.18, tSwing: 0.4, dF: 26, dR: 14, gas: 1.7, gasDist: 520, turn: 3.4, outT: 1.4, bank: 1.5 };
 function bikeCharge(b, u, e, d, dt, ev) {
   u.hd ??= u.a ?? (u.team === 0 ? 0 : PI);
   let k = u.bk;
-  let want, sp;
+  let want = u.hd, sp = d.s;
   if (k && k.ph === "out") {
     k.t += dt;
     want = k.a0 - BIKE.bank * Math.min(1, k.t / 0.5); // banks left, away from the blade side
     sp = d.s * (1 + (BIKE.gas - 1) * Math.max(0, 1 - k.t / 0.8)); // the throttle comes back
     if (k.t >= BIKE.outT) u.bk = undefined;
   } else {
-    const dx = e.x - u.x, dy = e.y - u.y, dist = len(dx, dy) || 1, nx = -dy / dist, ny = dx / dist; // n: to the right of the line to the target
-    const px = e.x - nx * BIKE.pass - u.x, py = e.y - ny * BIKE.pass - u.y; // the aim point lies to the left of the target, so the target ends up on the right
-    want = datan2(py, px);
-    sp = dist > d.r + MARCH_GAP ? d.s + MARCH_ADD : dist > BIKE.gasDist ? d.s : d.s * BIKE.gas; // marches, creeps up, then full throttle
-    if (dist <= BIKE.reach) {
-      damage(b, e, d.d, u.id);
-      e.lh = { x: u.x, y: u.y };
-      u.rc = 1; // the swing (drawn from it)
-      u.bk = { ph: "out", t: 0, a0: u.hd };
-      ev.push({ k: "chop", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team, src: u.id, tg: e.id });
+    if (e) {
+      const dx = e.x - u.x, dy = e.y - u.y, dist = len(dx, dy) || 1, nx = -dy / dist, ny = dx / dist; // n: to the right of the line to the target
+      const px = e.x - nx * BIKE.pass - u.x, py = e.y - ny * BIKE.pass - u.y; // the aim point lies to the left of the target, so the target ends up on the right
+      want = datan2(py, px);
+      sp = dist > d.r + MARCH_GAP ? d.s + MARCH_ADD : dist > BIKE.gasDist ? d.s : d.s * BIKE.gas; // marches, creeps up, then full throttle
+      const hx = dcos(u.hd), hy = dsin(u.hd), f = dx * hx + dy * hy, r = -dx * hy + dy * hx; // target ahead (f) and to the right (r) of the bike
+      if (!k) {
+        if (dist < 130 && f <= BIKE.hitF + sp * BIKE.tHit && f > -20 && Math.abs(r - BIKE.pass) < 24) u.bk = k = { ph: "swing", t: 0, tg: e.id, hit: 0 };
+        else if (f < -30 && dist < 120) u.bk = { ph: "out", t: 0, a0: u.hd }; // went past without a swing: round again
+      }
+      if (k && k.ph === "swing" && !k.hit && k.t + dt >= BIKE.tHit && e.id === k.tg) {
+        k.hit = 1;
+        if (e.hp > 0 && Math.abs(f - BIKE.hitF) <= BIKE.dF && Math.abs(r - BIKE.pass) <= BIKE.dR) {
+          damage(b, e, d.d, u.id);
+          e.lh = { x: u.x, y: u.y };
+          ev.push({ k: "chop", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team, src: u.id, tg: e.id });
+        }
+      }
+    }
+    if (k && k.ph === "swing") {
+      k.t += dt;
+      if (k.t >= BIKE.tSwing) u.bk = { ph: "out", t: 0, a0: u.hd };
     }
   }
   const v = detour(b, u, dcos(want) * sp, dsin(want) * sp); // houses and walls: round them

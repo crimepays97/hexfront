@@ -10,7 +10,7 @@ const CANVAS_D = '#6f6a4a', LAMP = '#efe8c4', RED = '#8e2a20', CANVAS = '#8c8663
 const R = 3.5, FX = 7.9, RX = -7.6; // wheel radius, front and rear axle
 const HEAD = [5.6, 9.6]; // the steering head (x, z): fork, front wheel, lamp and bars swing about it
 const SEAT = -1.6; // the rider sits at this x
-const X3 = new THREE.Vector3(1, 0, 0), tmp = new THREE.Vector3(), q0 = new THREE.Quaternion();
+const X3 = new THREE.Vector3(1, 0, 0), tmp = new THREE.Vector3(), q0 = new THREE.Quaternion(), ev1 = new THREE.Vector3(), ev2 = new THREE.Vector3(), ev3 = new THREE.Vector3(), mx = new THREE.Matrix4();
 const lerp = (a, b, k) => a + (b - a) * k, ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 
 // ---- rounded building blocks ----
@@ -182,14 +182,26 @@ export function buildBiker({ g, mat, S, sh }) {
   return { pose: poseBiker, bk: { man, d, B, fk, wheels, gripL, gripR, S, cur: null, st: 0, lt: 0, lean: 0 } };
 }
 
-// The three poses of the right hand (rider's own coordinates: x forward, y right, z up): the blade trails low behind the hip while he rides,
-// is cocked up and back when he has a target, and sweeps across at neck height in the blow (p 0..1). The direction is where the blade points.
+// The poses of the right hand (rider's own coordinates: x forward, y right, z up; h = hand, v = where the blade points, e = how much the cutting edge faces forward (0: down)).
+// Riding: the blade trails low beside the hip. A target ahead: cocked up and back. The swing (u.bk.t since the start, BIKE.tHit = 0.18 s is the instant the blade is where
+// the target is: sim.js judges the blow then): wind-up back, then out to the right at neck height with the edge forward, follow-through forward, and back to the carry.
 const POSE = {
-  carry: { h: [2.2, 5.6, 8.2], v: [-0.8, 0.35, 0.3] },
-  ready: { h: [0.6, 5.0, 14.2], v: [-0.55, 0.45, 0.65] },
-  blow: [{ h: [0.4, 4.8, 14.0], v: [-0.5, 0.35, 0.3] }, { h: [3.4, 6.4, 13.6], v: [0.1, 1, 0.05] }, { h: [5.0, 5.2, 12.4], v: [0.95, 0.25, -0.1] }],
+  carry: { h: [2.2, 5.6, 8.2], v: [-0.8, 0.35, 0.3], e: 0 },
+  ready: { h: [0.6, 5.0, 14.2], v: [-0.55, 0.45, 0.65], e: 0.2 },
 };
-const mixPose = (a, b, k) => ({ h: a.h.map((x, i) => lerp(x, b.h[i], k)), v: a.v.map((x, i) => lerp(x, b.v[i], k)) });
+const SWING = [ // [t, pose]
+  [0.0, { h: [0.6, 5.0, 14.2], v: [-0.55, 0.45, 0.65], e: 0.2 }],
+  [0.07, { h: [-1.2, 5.4, 15.2], v: [-0.85, 0.45, 0.45], e: 0.4 }], // fully cocked behind the shoulder
+  [0.18, { h: [3.6, 5.8, 13.8], v: [0.3, 1, 0.03], e: 1 }], // the cut: the blade points out to the right, across the target's neck
+  [0.3, { h: [5.0, 4.2, 13.0], v: [0.9, 0.45, -0.1], e: 0.8 }], // follow-through, forward
+  [0.4, { h: [4.2, 4.6, 11.8], v: [0.8, 0.3, -0.35], e: 0.4 }],
+];
+const mixPose = (a, b, k) => ({ h: a.h.map((x, i) => lerp(x, b.h[i], k)), v: a.v.map((x, i) => lerp(x, b.v[i], k)), e: lerp(a.e, b.e, k) });
+function swingPose(t) {
+  if (t <= SWING[0][0]) return SWING[0][1];
+  for (let i = 1; i < SWING.length; i++) if (t <= SWING[i][0]) { const [t0, p0] = SWING[i - 1], [t1, p1] = SWING[i]; return mixPose(p0, p1, ease((t - t0) / (t1 - t0))); }
+  return SWING[SWING.length - 1][1];
+}
 
 /** Per frame: wheels roll, the bars steer, the body leans into a turn; the blade follows the right hand (poses above). */
 function poseBiker(u, t, m) {
@@ -204,11 +216,11 @@ function poseBiker(u, t, m) {
   gp.rotation.x = k.lean; // banks into the turn
   gp.rotation.z += 0.04 * mv; // a little nose-up on the move; every other vehicle sets this, so this is added on top of its calm swell
   // the pose of the right hand
-  const rc = u.rc || 0, want = rc > 0.02 ? 'blow' : u.tg || u.bk ? 'ready' : 'carry';
-  let tgt;
-  if (want === 'blow') { const p = 1 - rc; tgt = p < 0.5 ? mixPose(POSE.blow[0], POSE.blow[1], ease(p * 2)) : mixPose(POSE.blow[1], POSE.blow[2], ease(p * 2 - 1)); }
-  else tgt = POSE[want];
-  const rate = want === 'blow' ? 1 : Math.min(1, dt * 9);
+  const bk = u.bk, sw = bk && bk.ph === 'swing', out = bk && bk.ph === 'out';
+  let tgt, rate = Math.min(1, dt * 9);
+  if (sw) { tgt = swingPose(bk.t); rate = 1; } // the swing is on the clock of the sim
+  else if (out) { tgt = bk.t < 0.35 ? swingPose(0.4 + bk.t * 0.3) : POSE.ready; rate = bk.t < 0.35 ? 1 : Math.min(1, dt * 5); } // back to the ready pose, then on
+  else tgt = u.tg ? POSE.ready : POSE.carry;
   k.cur = k.cur && rate < 1 ? mixPose(k.cur, tgt, rate) : tgt;
   // the left hand is on its grip, turned with the bars
   const c = Math.cos(k.st), s = Math.sin(k.st), hx = k.gripL[0] - 5.6, hy = k.gripL[1];
@@ -222,5 +234,8 @@ function poseBiker(u, t, m) {
   // the blade sits in the right hand, pointing along v
   const h = k.cur.h, v = tmp.set(k.cur.v[0], k.cur.v[2], k.cur.v[1]).normalize();
   k.B.position.set(h[0] * S, h[2] * S, h[1] * S);
-  k.B.quaternion.copy(q0.setFromUnitVectors(X3, v));
+  // the blade's width axis (local up) is chosen so that the cutting edge (local down) faces e between 'down' and 'forward'
+  const ef = ev1.set(k.cur.e, -(1 - k.cur.e), 0); ef.addScaledVector(v, -ef.dot(v)); if (ef.lengthSq() < 1e-6) ef.set(0, -1, 0); ef.normalize();
+  const yc = ev2.copy(ef).negate(), zc = ev3.crossVectors(v, yc);
+  k.B.quaternion.setFromRotationMatrix(mx.makeBasis(v, yc, zc));
 }

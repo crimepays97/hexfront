@@ -32,9 +32,29 @@ describe("Guerilla Biker", () => {
   it("swings out and strikes again", () => {
     const b = world();
     mk(b, { t: "bik", team: 0, x: 3000, y: 2500 });
-    for (const [x, y] of [[4300, 2500], [4450, 2750], [4350, 2250]]) mk(b, { t: "sol", w: "uzi", team: 1, x, y });
+    for (const [x, y] of [[4300, 2500], [4450, 2700]]) mk(b, { t: "sol", w: "uzi", team: 1, x, y });
     const ev = run(b, 20);
     expect(ev.filter((e) => e.k === "chop").length).toBeGreaterThanOrEqual(2);
+  });
+  it("passes the target on its right and the blade is where the target is when it hits", () => {
+    for (const [x, y] of [[4300, 2500], [4300, 2300], [4500, 2800]]) {
+      const b = world();
+      const bik = mk(b, { t: "bik", team: 0, x: 3000, y: 2500 });
+      const foe = mk(b, { t: "sol", w: "ak", team: 1, x: 3700, y: 2500 });
+      foe.x = x; foe.y = y; foe.hp = 1e9; // stays alive: only the geometry is looked at
+      let got = false;
+      for (let s = 0; s < 60 * 12 && !got; s++) {
+        const ev: any[] = []; rtAdvance(b, b.tick + 1, ev);
+        for (const e of ev) if (e.k === "chop") {
+          const dx = foe.x - bik.x, dy = foe.y - bik.y, hx = Math.cos(bik.hd), hy = Math.sin(bik.hd);
+          expect(dx * hx + dy * hy).toBeGreaterThan(-12); // abeam or just ahead
+          expect(-dx * hy + dy * hx).toBeGreaterThan(8); // on the right side (the blade hand)
+          expect(-dx * hy + dy * hx).toBeLessThan(50);
+          got = true; break;
+        }
+      }
+      expect(got, "a blow for " + x + "," + y).toBe(true);
+    }
   });
   it("ignores vehicles", () => {
     const b = world();
