@@ -71,11 +71,13 @@ describe("real-time match: orders, tick, money (E1)", () => {
     expect(cardPrice("sg")).toBe(70_000);
     expect(cardPrice("kol")).toBe(530_000);
   });
-  it("the standing order holds at most 50 units (every kind counts the same); what stands on the field is not limited", () => {
+  it("the standing order holds 50 places, a unit takes as many as its tier; what stands on the field is not limited", () => {
     const b = rt(4);
     b.money[0] = 1e9;
     for (let i = 0; i < 30; i++) expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1 })).toBeNull();
-    for (let i = 0; i < 20; i++) expect(rtApply(b, 0, { type: "queue", key: i % 2 ? "uzi" : "kol", d: 1 })).toBeNull(); // other kinds count the same
+    for (let i = 0; i < 9; i++) expect(rtApply(b, 0, { type: "queue", key: "kol", d: 1 })).toBeNull(); // tier II: two places each, 48 taken
+    expect(rtApply(b, 0, { type: "queue", key: "mas", d: 1 })).toBe("queue"); // three places do not fit into two
+    for (let i = 0; i < 2; i++) expect(rtApply(b, 0, { type: "queue", key: "uzi", d: 1 })).toBeNull();
     expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1 })).toBe("queue");
     expect(rtApply(b, 0, { type: "queue", key: "kol", d: 1 })).toBe("queue");
     expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1, n: 5 })).toBe("queue"); // one message for several clicks: stops at the limit
@@ -86,7 +88,7 @@ describe("real-time match: orders, tick, money (E1)", () => {
     b.money[0] = 1e9;
     run(b, 20); // the order stays and appears again with every tick: the field fills beyond 50
     run(b, 20);
-    expect(mine(b, 0).length).toBeGreaterThan(50);
+    expect(mine(b, 0).length).toBeGreaterThan(50); // 41 units per tick
   });
   it("tickIn counts down to the next 20 s tick", () => {
     const b = rt(5);
