@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { clockTick, LEAD, rtEntry, SPEEDS, type RtLogEntry } from "../public/rt.js";
 import { canon, cleanFlat, type Flat } from "../public/match-stats.js";
+import { FACTION_IDS } from "../public/factions.js";
 
 type Team = 0 | 1;
 
@@ -14,6 +15,8 @@ interface Attachment {
 
 type ClientMessage =
   | { type: "join"; name?: string; token?: string }
+  /** The faction of this seat, once, while the pick screen is up (after both are ready). */
+  | { type: "faction"; faction: string }
   | { type: "name"; name: string }
   /** Play against the computer: it takes the free seat (lobby only). The human's browser plays the bot. */
   | { type: "bot"; level?: string; lang?: string }
@@ -42,7 +45,7 @@ interface Player {
 /** What the Durable Object stores. */
 interface Stored {
   v: number;
-  phase: "lobby" | "play" | "over";
+  phase: "lobby" | "pick" | "play" | "over";
   players: [Player | null, Player | null];
   seed: number;
   /** Server time (ms) at which tick 0 of the match happens. */
@@ -58,6 +61,11 @@ interface Stored {
   speedTick?: number;
   /** The speed each seat asks for (a human match changes once both agree). */
   votes?: [number, number];
+  /** The factions the running match was started with (fixed at the start). */
+  factions?: [string | null, string | null];
+  /** The pick screen (after both are ready): what each seat chose so far and when the 20 s are over (the rest is drawn by lot). */
+  picks?: [string | null, string | null];
+  pickEnd?: number;
   /** Seats that clicked "ready" (human matches only). */
   ready?: [boolean, boolean];
   /** The winner each seat reported at the end; the result counts for the statistics when both agree. */
@@ -69,9 +77,11 @@ interface Stored {
 }
 
 /** Bumped when the rules change: a stored match of an older version restarts with the same players. */
-export const VERSION = 180;
+export const VERSION = 185;
 /** Countdown between "both players are here" and tick 0. */
 export const COUNTDOWN_MS = 3_000;
+/** Time to choose a faction after both are ready. */
+export const PICK_MS = 20_000;
 /** Against a human a pause lasts at most this long at a time; against the bot it lasts until resumed. */
 export const PAUSE_MS = 30_000;
 /** Matches without activity and without connections are deleted after this time. */
@@ -135,6 +145,16 @@ export class GameRoom extends DurableObject<Env> {
 
     if (msg?.type === "name") {
       g.players[seat]!.name = cleanName(msg.name);
+      await this.persist(g);
+      this.broadcast();
+      return;
+    }
+
+    if (msg?.type === "faction") {
+      if (g.phase !== "pick" || !g.picks || g.picks[seat] || !FACTION_IDS.includes(msg.faction)) return; // one choice, final
+      g.picks = [...g.picks] as [string | null, string | null];
+      g.picks[seat] = msg.faction;
+      if (g.picks[0] && g.picks[1]) this.begin(g);
       await this.persist(g);
       this.broadcast();
       return;
@@ -270,6 +290,12 @@ export class GameRoom extends DurableObject<Env> {
   /** The only alarm: the clean-up of an abandoned match. */
   async alarm(): Promise<void> {
     const g = await this.load();
+    if (g.phase === "pick" && g.pickEnd && Date.now() >= g.pickEnd) { // the 20 s are over: the rest is drawn by lot, the match starts
+      this.begin(g);
+      await this.persist(g);
+      this.broadcast();
+      return;
+    }
     if (this.pauseDue(g)) { // the end of a pause against a human
       await this.persist(g);
       this.broadcast();
@@ -337,8 +363,19 @@ export class GameRoom extends DurableObject<Env> {
   private startIfFull(g: Stored): void {
     if (g.phase !== "lobby" || g.players.some((p) => p === null)) return;
     if (!this.botMatch(g) && !(g.ready?.[0] && g.ready?.[1])) return; // against a human both have to click ready
-    g.phase = "play";
     g.ready = [false, false];
+    if (g.players.some((p) => p?.bot === "tutorial")) { g.picks = [null, null]; this.begin(g); return; } // the tutorial has no factions
+    g.phase = "pick";
+    g.pickEnd = Date.now() + PICK_MS;
+    g.picks = [0, 1].map((i) => (g.players[i]!.bot ? FACTION_IDS[Math.floor(Math.random() * FACTION_IDS.length)] : null)) as [string | null, string | null];
+  }
+
+  /** Starts the match from the pick screen: whoever has not chosen gets a faction by lot. */
+  private begin(g: Stored): void {
+    const tutorial = g.players.some((p) => p?.bot === "tutorial");
+    g.factions = (g.picks ?? [null, null]).map((p) => (tutorial ? null : p ?? FACTION_IDS[Math.floor(Math.random() * FACTION_IDS.length)])) as [string | null, string | null];
+    g.picks = undefined; g.pickEnd = 0;
+    g.phase = "play";
     g.claims = [null, null];
     g.cstats = [null, null];
     g.counted = false;
@@ -393,7 +430,7 @@ export class GameRoom extends DurableObject<Env> {
   private async persist(g: Stored): Promise<void> {
     this.g = g;
     await this.ctx.storage.put({ game: g, touched: Date.now() });
-    await this.ctx.storage.setAlarm(Date.now() + EXPIRE_MS);
+    await this.ctx.storage.setAlarm(g.phase === "pick" && g.pickEnd ? g.pickEnd + 200 : Date.now() + EXPIRE_MS);
   }
 
   /** Everything a browser needs to run the match itself: seed, start time, the log of actions, and the server clock. */
@@ -410,7 +447,7 @@ export class GameRoom extends DurableObject<Env> {
           state: {
             v: g.v, ph: g.phase, seat, seed: g.seed, startAt: g.startAt, now: Date.now(), log: g.log,
             names: g.players.map((p) => p?.name ?? null), bots: g.players.map((p) => !!p?.bot), botLv: g.players.map((p) => p?.bot ?? null), online,
-            ready: g.ready ?? [false, false], avatars: g.players.map((p) => p?.avatar ?? null), accounts: g.players.map((p) => !!p?.uid),
+            factions: g.phase === "pick" ? (g.picks ?? [null, null]).map((p, i) => (i === seat ? p : null)) : g.factions ?? [null, null], picked: (g.picks ?? [null, null]).map(Boolean), pickEnd: g.pickEnd ?? 0, ready: g.ready ?? [false, false], avatars: g.players.map((p) => p?.avatar ?? null), accounts: g.players.map((p) => !!p?.uid),
             winner: g.winner, endTick: g.endTick, pausedAt: g.pausedAt ?? 0, pauseMax: this.botMatch(g) ? 0 : PAUSE_MS,
             speed: g.speed ?? 1, speedAt: g.speedAt ?? 0, speedTick: g.speedTick ?? 0, votes: g.votes ?? [1, 1],
           },

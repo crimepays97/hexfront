@@ -29,6 +29,7 @@ import { createEmpFx } from './emp-fx.js';
 import { fallWrecks } from './wreck-fall.js';
 import { poseDeath } from './soldier-death.js';
 import { animateBases } from './base-anim.js';
+import { terrainH, setFlatSide, getFlatSide } from './terrain.js';
 import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } from './models3d.js';
 
 // The island has the shape of the field: a rounded rectangle, field plus a margin. Change W / H in sim.js and the island follows.
@@ -37,6 +38,22 @@ const TS = Math.min(0.5, 8000 / GW); // ground texture resolution: pixels per fi
 const TW = Math.round(GW * TS), TH = Math.round(GH * TS);
 const HX = (GW / 2) * 0.01, HZ = (GH / 2) * 0.01; // island half sizes in world units (WS = 0.01)
 const RC = Math.min(HX, HZ) * 0.14; // corner radius
+/** The ground of the island as a grid (one cell a field unit hundred), corners pulled onto the rounded outline, lifted by the relief (terrain.js). The texture mapping is the one of the flat shape. */
+function groundGeometry() {
+  const nx = Math.round(2 * HX / 1), nz = Math.round(2 * HZ / 1), pos = [], uv = [], idx = [];
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+    let px = -HX + (2 * HX * i) / nx, py = -HZ + (2 * HZ * j) / nz;
+    const ax = Math.abs(px), az = Math.abs(py), qx = ax - (HX - RC), qz = az - (HZ - RC);
+    if (qx > 0 && qz > 0) { const d = Math.hypot(qx, qz); if (d > RC) { const s = RC / d; px = Math.sign(px) * (HX - RC + qx * s); py = Math.sign(py) * (HZ - RC + qz * s); } }
+    pos.push(px, py, terrainH(px / WS + W / 2, -py / WS + H / 2) * WS);
+    uv.push((px + HX) / (2 * HX), (py + HZ) / (2 * HZ));
+  }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, b, d, a, d, c); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
 let render3dLast = 0;
 function outline(sx = 1, n = 12) { // closed outline of the island as [x, z] points, counter-clockwise from above
   const o = [], x = HX * sx, z = HZ * sx, c = RC * sx;
@@ -248,8 +265,7 @@ export function createRenderer(cv) {
   const gctx = gcv.getContext('2d');
   const gtex = new THREE.CanvasTexture(gcv);
   gtex.colorSpace = THREE.SRGBColorSpace; gtex.anisotropy = 8;
-  const shape = new THREE.Shape(outline(1, 14).map(([x, z]) => new THREE.Vector2(x, z))), gg = new THREE.ShapeGeometry(shape), gu = gg.attributes.uv, gp = gg.attributes.position;
-  for (let i = 0; i < gu.count; i++) gu.setXY(i, (gp.getX(i) + HX) / (2 * HX), (gp.getY(i) + HZ) / (2 * HZ));
+  const gg = groundGeometry(), gu = gg.attributes.uv, gp = gg.attributes.position, groundBase = Float32Array.from({ length: gp.count * 2 }, (_, i) => gp.array[3 * (i >> 1) + (i & 1)]);
   const ground = new THREE.Mesh(gg, detailize(holoize(new THREE.MeshLambertMaterial({ map: gtex }), 0.1, 0.35), 0.45, 2.0, 55, 14, 0.5)); // the desert look adds fine ground detail on top (DETAIL.on)
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
   ZG.add(ground);
@@ -510,16 +526,24 @@ export function createRenderer(cv) {
   }));
   const fogMeshes = fogMats.map((m, i) => { const o = new THREE.Mesh(new THREE.BufferGeometry(), m); o.visible = false; o.renderOrder = 3 + i * 0.01; o.frustumCulled = false; dyn.add(o); return o; });
   const fogMat = { uniforms: fogU };
-  const fogShow = (v) => { for (const o of fogMeshes) o.visible = v; };
+  function reRelief() { // the relief changed (the fogged half went flat): lift ground and scenery anew
+    const p = ground.geometry.attributes.position, q = groundBase;
+    for (let i = 0; i < p.count; i++) p.setZ(i, terrainH(q[2 * i] / WS + W / 2, -q[2 * i + 1] / WS + H / 2) * WS);
+    p.needsUpdate = true; ground.geometry.computeVertexNormals(); ground.geometry.computeBoundingSphere();
+    if (cityG) cityG.relief();
+  }
+  const fogShow = (v) => { for (const o of fogMeshes) o.visible = v; if (!v && getFlatSide()) { setFlatSide(0); reRelief(); } };
   function fogGeometry(side) { // quads over the enemy half and its yard, side 0: fog right of the middle (x > W/2)
     const x0 = side === 0 ? W / 2 - fogD : -BASE_DEPTH, x1 = side === 0 ? W + BASE_DEPTH : W / 2 + fogD, y0 = -PAD, y1 = H + PAD;
     fogMeshes.forEach((o, i) => {
-      const pos = [], fp = [];
-      for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) { const p = f2w(x, y, FOG_LIFT[i]); pos.push(p.x, p.y, p.z); fp.push(x, y); }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('fp', new THREE.Float32BufferAttribute(fp, 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
+      const pos = [], fp = [], idx = [], NX = Math.max(1, Math.round((x1 - x0) / 150)), NY = Math.max(1, Math.round((y1 - y0) / 150)); // a grid: the sheet follows the relief
+      for (let j = 0; j <= NY; j++) for (let k = 0; k <= NX; k++) { const x = x0 + ((x1 - x0) * k) / NX, y = y0 + ((y1 - y0) * j) / NY, p = f2w(x, y, FOG_LIFT[i]); p.y = FOG_LIFT[i] * WS; pos.push(p.x, p.y, p.z); fp.push(x, y); }
+      for (let j = 0; j < NY; j++) for (let k = 0; k < NX; k++) { const a0 = j * (NX + 1) + k, c = a0 + NX + 1; idx.push(a0, a0 + 1, c + 1, a0, c + 1, c); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('fp', new THREE.Float32BufferAttribute(fp, 2)); g.setIndex(idx);
       o.geometry.dispose(); o.geometry = g;
     });
     fogU.uSide.value = side === 0 ? 1 : -1;
+    setFlatSide(side === 0 ? 1 : -1); reRelief();
   }
   /** fog = { side, holes: [[x, y, r]] } or null. A fog that goes away is wiped off by a radar sweep (1.4 s). */
   function syncFog(fog, lang, now, ME) {
@@ -552,6 +576,7 @@ export function createRenderer(cv) {
     for (const [, , m1] of e.fm) m1.opacity = m1.userData.o0 * a;
   }
 
+  const freeUnit = (e) => e.group.traverse((o) => { if (o.isMesh && o.material !== selMat) o.geometry.dispose(); o.skeleton?.dispose(); });
   const setRing = (m, x, y, r) => {
     let g = ringCache.get(r);
     if (!g) { const pts = []; for (let i = 0; i < 72; i++) { const a = (i * Math.PI) / 36; pts.push(new THREE.Vector3(Math.cos(a) * r * WS, 0, Math.sin(a) * r * WS)); } g = new THREE.BufferGeometry().setFromPoints(pts); const l = new THREE.Line(g); l.computeLineDistances(); g.setAttribute('lineDistance', l.geometry.getAttribute('lineDistance')); ringCache.set(r, g); }
@@ -1088,11 +1113,18 @@ export function createRenderer(cv) {
     if (boom > 0) { const t = performance.now() / 1000, amp = boom * 90 * SHAKE_GAIN * WS; camera.position.x += amp * (Math.sin(t * 53) + 0.6 * Math.sin(t * 89 + 2)) / 1.6; camera.position.y += amp * 0.5 * Math.sin(t * 71 + 1); camera.position.z += amp * (Math.sin(t * 61 + 4) + 0.6 * Math.sin(t * 37)) / 1.6; }
     if (quake > 0.3) { const t = performance.now() / 1000, amp = quake * SHAKE_GAIN * WS; camera.position.x += amp * (Math.sin(t * 41) + 0.5 * Math.sin(t * 67 + 1.3)) / 1.5; camera.position.z += amp * (Math.sin(t * 47 + 2.1) + 0.5 * Math.sin(t * 29)) / 1.5; camera.lookAt(sp.x, HGY, sp.z); camera.updateMatrixWorld(true); }
   }
+  const _pl = new THREE.Plane(), _lv = new THREE.Vector3();
   function pick(cx, cy) { // client coordinates -> field x, y (or null when the ray misses the ground)
     rc.setFromCamera(ndc(cx, cy), camera);
     if (!rc.ray.intersectPlane(plane, _v)) return null;
     HG.worldToLocal(_v);
-    return [_v.x / WS + W / 2, _v.z / WS + H / 2];
+    let x = _v.x / WS + W / 2, y = _v.z / WS + H / 2;
+    for (let i = 0; i < 3; i++) { // the ground is not flat: meet it at the height found, again
+      _lv.set(0, terrainH(x, y) * WS, 0); HG.localToWorld(_lv); _pl.set(plane.normal, -_lv.y);
+      if (!rc.ray.intersectPlane(_pl, _v)) break;
+      HG.worldToLocal(_v); x = _v.x / WS + W / 2; y = _v.z / WS + H / 2;
+    }
+    return [x, y];
   }
   function projC(x, y, z = 0) { // field point -> client pixel
     const r = cv.getBoundingClientRect(), v = f2w(x, y, z).applyMatrix4(ZG.matrixWorld).project(camera);
@@ -1242,7 +1274,7 @@ export function createRenderer(cv) {
         if (down !== undefined && U[u.t].air) e.group.position.y = -Math.min(1, down / 1.5) * 24 * Q * WS;
       }
       tyres.draw(t);
-      for (const [u, e] of unitMap) if (!seen.has(u)) { unitFade(e, 1); dyn.remove(e.group); unitMap.delete(u); }
+      for (const [u, e] of unitMap) if (!seen.has(u)) { unitFade(e, 1); dyn.remove(e.group); freeUnit(e); unitMap.delete(u); }
       { let se = null; if (st.sel != null) for (const [u, e] of unitMap) if (u.id === st.sel) { se = e; break; } selLit(se, now); }
       // placement preview
       if (ghost) {

@@ -1,37 +1,75 @@
-// The soundtrack, looped without a seam. The file holds a bit more than one period of the
-// piece, so the window [LEAD, LEAD + LENGTH] repeats cleanly despite the encoder's padding.
-const URL_ = '/audio/soundtrack.m4a';
-const LEAD = 1;
-const LENGTH = 124.55175;
-const GAIN = 0.49; // the master peaks near 0 dB; this keeps the loudness of the old track
+// The soundtrack: a playlist that plays one track after the other and starts again. The radio in the top right corner
+// (game.js) pauses it or skips to the next track. Every track is loaded when its turn comes (the next one a little ahead),
+// so the first notes do not wait for all of them.
+//   from/length: the first track holds a bit more than one period of its piece; the window [from, from + length] is what plays,
+//   which drops the encoder's padding. gain: levels the tracks to the same loudness (measured RMS against the first one).
+const TRACKS = [
+  { name: 'Main Theme', url: '/audio/soundtrack.m4a', from: 1, length: 124.55175, gain: 1 },
+  { name: 'When Diplomacy Fails', url: '/audio/diplomacy-fails.m4a', gain: 0.8 },
+  { name: 'Frenemies', url: '/audio/frenemies.m4a', gain: 0.87 },
+];
+const ARTIST = 'crimepays97';
+const MASTER = 0.49; // the master peaks near 0 dB; this keeps the loudness of the old track
 
 export function createMusic() {
-  let gain = null, started = false, level = 0;
-  const apply = () => { if (gain) gain.gain.value = level * GAIN; };
+  let ac = null, master = null, started = false, level = 0, index = 0;
+  let src = null, trackGain = null, startedAt = 0, offset = 0, paused = false, run = 0;
+  const buffers = new Map(), listeners = new Set();
+  const apply = () => { if (master) master.gain.value = level * MASTER; };
+  const info = () => ({ name: TRACKS[index].name, artist: ARTIST, index, count: TRACKS.length, paused, on: started });
+  const tell = () => listeners.forEach((f) => f(info()));
+  const load = (i) => {
+    if (!buffers.has(i)) buffers.set(i, fetch(TRACKS[i].url).then((r) => r.arrayBuffer()).then((b) => ac.decodeAudioData(b)).catch((e) => { buffers.delete(i); throw e; }));
+    return buffers.get(i);
+  };
+  const silence = () => {
+    run++; // whatever is still loading or about to end belongs to a track that is no longer the current one
+    if (src) { src.onended = null; try { src.stop(); } catch { /* already over */ } src.disconnect(); src = null; }
+  };
+  async function play(at = 0) {
+    const me = ++run, t = TRACKS[index];
+    let buffer;
+    try { buffer = await load(index); } catch { started = false; return; } // try again on the next click
+    if (me !== run) return;
+    const from = t.from ?? 0, length = t.length ?? buffer.duration - from;
+    src = ac.createBufferSource();
+    src.buffer = buffer;
+    trackGain = ac.createGain();
+    trackGain.gain.value = t.gain;
+    src.connect(trackGain); trackGain.connect(master);
+    offset = Math.min(at, length - 0.05);
+    startedAt = ac.currentTime - offset;
+    src.onended = () => { if (me === run && !paused) next(); };
+    src.start(0, from + offset, length - offset);
+    me === run && TRACKS.length > 1 && setTimeout(() => me === run && load((index + 1) % TRACKS.length).catch(() => {}), 8000); // the next one ready in good time
+    tell();
+  }
+  function next() {
+    index = (index + 1) % TRACKS.length;
+    silence(); offset = 0;
+    if (paused) tell(); else play(0);
+  }
   return {
     /** Volume 0..1 (0 while muted). */
     volume(v) { level = v; apply(); },
     /** Call from a user gesture with the running AudioContext; only the first call does anything. */
-    async start(ac) {
-      if (started || !ac) return;
-      started = true;
-      try {
-        const buffer = await ac.decodeAudioData(await (await fetch(URL_)).arrayBuffer());
-        const src = ac.createBufferSource();
-        src.buffer = buffer;
-        src.loop = true;
-        src.loopStart = LEAD;
-        src.loopEnd = LEAD + LENGTH;
-        gain = ac.createGain();
-        apply();
-        src.connect(gain);
-        gain.connect(ac.destination);
-        src.start(0, 0.05);
-        this.playing = true;
-      } catch (e) {
-        started = false; // try again on the next click
-      }
+    async start(audio) {
+      if (started || !audio) return;
+      started = true; ac = audio;
+      master = ac.createGain(); apply(); master.connect(ac.destination);
+      await play(0);
+      this.playing = !!src;
     },
+    /** Stops or goes on where it stopped. */
+    toggle() {
+      if (!started) return;
+      if (paused) { paused = false; play(offset); } else { offset = ac.currentTime - startedAt; paused = true; silence(); tell(); }
+    },
+    /** The next track (also while paused: it then waits for the button). */
+    next() { if (started) next(); },
+    /** f(info) on every change; called once at once. */
+    onChange(f) { listeners.add(f); f(info()); return () => listeners.delete(f); },
+    info,
     playing: false,
   };
 }

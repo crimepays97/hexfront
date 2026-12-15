@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { groundDetail, buildSky, buildOutskirts, yardGround, buildYardDeco } from './world-desert.js';
 import { buildLife } from './world-fx.js';
 const OLDW = typeof location !== 'undefined' && /[?&]oldworld=1/.test(location.search); // development: the desert as it was before world-desert.js
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const seeded = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 export const DESERT = {
@@ -134,6 +135,26 @@ function sandTile() { // sand texture of the wide plain, repeated: grain, soft p
 }
 
 /** Everything around the field. field: berm, barbed wire fence (fixed to the field); env: the sand plain with rocks and dunes. */
+/** Scenery that never moves: one mesh per material instead of hundreds. */
+function mergeStill(root) {
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), by = new Map();
+  root.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || o.material.transparent || o.children.length || !o.visible) return;
+    const g = o.geometry, key = o.material.uuid + o.castShadow + o.receiveShadow + Object.keys(g.attributes).sort() + !!g.index;
+    (by.get(key) || by.set(key, []).get(key)).push(o);
+  });
+  for (const list of by.values()) {
+    if (list.length < 2) continue;
+    const geo = mergeGeometries(list.map((o) => o.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld))), false);
+    if (!geo) continue;
+    const m = new THREE.Mesh(geo, list[0].material);
+    m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow; m.matrixAutoUpdate = false;
+    root.add(m);
+    for (const o of list) o.removeFromParent();
+  }
+}
+
 export function buildDesert(k) {
   const { outline, loft, HX, HZ } = k;
   const field = new THREE.Group(), env = new THREE.Group(), rnd = seeded(404);
@@ -285,6 +306,7 @@ export function buildDesert(k) {
     }
     dgeo.attributes.position.needsUpdate = true;
   };
+  mergeStill(env);
   field.visible = env.visible = false;
   return { field, env, update };
 }

@@ -144,7 +144,7 @@ export function gunShells(team, gun, x, y, tick) {
 }
 /** The atom bomb: `delay` s from the order to the blast, `dmg` to everything within `r` (both sides, houses too); the ground stays
  *  contaminated for `secs` s and takes `hurt` of a unit's full health per second from whoever stands on it. */
-export const NUKE = { r: 900, delay: 5, dmg: 10000, secs: 20, hurt: 0.05 };
+export const NUKE = { r: 900, delay: 5, dmg: 10000, secs: 20, hurt: 0.07 };
 function nukeStep(b, ev) {
   for (const s of b.nukes) {
     const since = b.tick - s.tick - Math.round(NUKE.delay / DT);
@@ -186,8 +186,16 @@ export function jammed(b, u) {
   return false;
 }
 /** statsOf with what the team of u has researched (research center, b.research). */
+const SPEEDY = new Map();
+/** statsOf with the speed of the faction of u (a few cached copies, no garbage per call). */
+function withSpeed(d, k) {
+  if (!d.s || k === 1) return d;
+  let m = SPEEDY.get(d); if (!m) SPEEDY.set(d, (m = new Map()));
+  let o = m.get(k); if (!o) m.set(k, (o = { ...d, s: d.s * k }));
+  return o;
+}
 export function statsFor(b, u) {
-  const d = statsOf(u.t, u.w), r = b.research?.[u.team];
+  const d = withSpeed(statsOf(u.t, u.w), b.fac?.[u.team]?.spd ?? 1), r = b.research?.[u.team];
   if (!r) return d;
   if (r.napalm && d.flame) return { ...d, d: d.d * 1.25 };
   if (r.diy && u.w === "uzi") return { ...d, cd: d.cd / 1.2 };
@@ -227,13 +235,16 @@ export function datan2(y, x) {
 const len = (x, y) => Math.sqrt(x * x + y * y);
 
 export function mulberry32(a) {
-  return function () {
+  const f = function () {
     a |= 0;
     a = (a + 0x6d2b79f5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  f.get = () => a; // the whole state is one number: a copy of the match keeps it and hands it back with set
+  f.set = (v) => { a = v | 0; };
+  return f;
 }
 
 
@@ -277,7 +288,7 @@ function explodeBomb(b, s, ev) {
 }
 
 export function simUnit(b, r, cd) {
-  const mh = statsOf(r.t, r.w).hp;
+  const mh = statsOf(r.t, r.w).hp * (b.fac?.[r.team]?.hp ?? 1);
   return {
     id: r.id, t: r.t, team: r.team, x: r.x, y: r.y, w: r.w, hp: mh * (r.hp ?? 1), mh, cd,
     ret: r.ret || 0, crew: r.crew ? r.crew.map((c) => ({ ...c })) : [], empty: !!r.empty, dead: false, home: false, flee: false,

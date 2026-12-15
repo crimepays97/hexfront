@@ -1,11 +1,14 @@
 // Client side of the real-time match: builds the match from the server's state (seed, start time, log), keeps the server clock,
 // and advances the same deterministic simulation (rt.js) the other browser runs. No network code here (game.js owns the socket).
 import { clockTick, createRt, rtAdvance } from "./rt.js";
+import { mulberry32 } from "./sim.js";
 
 /** The client plays this many ticks behind the server clock, so an action stamped by the server never arrives for a tick already played. */
 export const DELAY_TICKS = 6;
 /** At most this many ticks are simulated per call; the rest is caught up on the next calls (a tab in the background). */
 export const MAX_STEPS = 240;
+/** A copy of the match state is kept every SNAP ticks (at most KEEP of them), so a late action rebuilds from the last copy before it instead of from tick 0. */
+export const SNAP = 600, KEEP = 40;
 
 export function createSession(now = () => Date.now()) {
   const s = {
@@ -15,14 +18,17 @@ export function createSession(now = () => Date.now()) {
     setState(st) {
       s.ph = st.ph; s.seat = st.seat; s.names = st.names; s.bots = st.bots; s.botLv = st.botLv || [null, null]; s.online = st.online; s.winner = st.winner; s.endTick = st.endTick;
       s.off = st.now - now();
+      s.facs = st.factions || [null, null]; // what the seats chose (lobby) or play with (match)
       s.pausedAt = st.pausedAt || 0; s.pauseMax = st.pauseMax || 0;
       s.speed = st.speed || 1; s.speedAt = st.speedAt || 0; s.speedTick = st.speedTick || 0; s.votes = st.votes || [1, 1];
       s.ready = st.ready || [false, false]; s.avatars = st.avatars || [null, null]; s.accounts = st.accounts || [false, false];
       if (st.ph !== "over") { s.replaying = false; s.film(null); }
-      if (st.ph === "lobby") { s.b = null; s.seed = null; return; }
+      s.pickEnd = st.pickEnd || 0; s.picked = st.picked || [false, false];
+      if (st.ph === "lobby" || st.ph === "pick") { s.b = null; s.seed = null; return; }
       if (!s.b || s.seed !== st.seed) {
         s.seed = st.seed; s.startAt = st.startAt;
-        s.b = createRt(st.seed);
+        s.factions = st.factions;
+        s.b = createRt(st.seed, { factions: s.factions });
         s.b.log = st.log.map((e) => ({ ...e }));
       } else if (st.log.length > s.b.log.length) {
         for (const e of st.log.slice(s.b.log.length)) s.push(e);
@@ -33,7 +39,7 @@ export function createSession(now = () => Date.now()) {
     startReplay() {
       if (s.ph !== "over" || !s.seed || !s.b) return false;
       const log = s.b.log.map((e) => ({ ...e }));
-      s.b = createRt(s.seed);
+      s.b = createRt(s.seed, { factions: s.factions });
       s.b.log = log;
       s.replaying = true;
       s.replayAt = now() + 800;
@@ -50,14 +56,30 @@ export function createSession(now = () => Date.now()) {
       const b = s.b;
       if (!b) return;
       b.log.push({ ...entry });
-      if (entry.tick < b.tick) s.rebuild();
+      if (entry.tick < b.tick) s.rebuild(entry.tick);
     },
-    rebuild() {
-      const log = s.b.log, tick = s.b.tick;
-      s.b = createRt(s.seed);
+    rebuild(from = 0) {
+      const log = s.b.log, tick = s.b.tick, snaps = s.snaps && s.snapsOf === s.b ? s.snaps : [];
+      let at = null;
+      for (let i = snaps.length - 1; i >= 0; i--) if (snaps[i].tick <= from) { at = snaps[i]; break; }
+      const keep = at ? snaps.slice(0, snaps.indexOf(at) + 1) : [];
+      if (at) { s.b = structuredClone(at.b); s.b.rng = mulberry32(0); s.b.rng.set(at.rng); } else { s.b = createRt(s.seed, { factions: s.factions }); }
       s.b.log = log;
+      s.snaps = keep; s.snapsOf = s.b;
       s.resyncs++;
       rtAdvance(s.b, tick);
+    },
+    /** Keeps a copy of the state now and then (never while another state is on the field). */
+    snap() {
+      const b = s.b;
+      if (!b || s.real || s.replaying) return;
+      if (s.snapsOf !== b) { s.snaps = []; s.snapsOf = b; }
+      const last = s.snaps[s.snaps.length - 1];
+      if (last && b.tick - last.tick < SNAP) return;
+      if (b.tick < SNAP) return;
+      const copy = structuredClone({ ...b, log: null, rng: null });
+      s.snaps.push({ tick: b.tick, b: copy, rng: b.rng.get() });
+      if (s.snaps.length > KEEP) s.snaps.shift();
     },
     /** The tick the match should be at now (negative during the countdown). */
     /** The tick the match should be at now; it stands still while the match is paused. */
@@ -75,6 +97,7 @@ export function createSession(now = () => Date.now()) {
       if (toEnd) { rtAdvance(b, s.endTick + 1, ev); return ev; }
       if (s.real) { rtAdvance(b, s.playhead, ev); return ev; }
       rtAdvance(b, Math.min(s.target(), b.tick + MAX_STEPS), ev);
+      s.snap();
       return ev;
     },
   };

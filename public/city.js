@@ -118,33 +118,91 @@ export function cityHit(city, x, y, pad = 0) {
 
 /** Does the straight line from (ax,ay) to (bx,by) cross a standing house? Shooters inside a house are not blocked by their own. */
 export function cityBlocked(city, ax, ay, bx, by, pad = 0) {
-  return !!cityFirst(city, ax, ay, bx, by, pad);
+  return !!cityFirst(city, ax, ay, bx, by, pad, true);
 }
 
-/** The first standing house on the line from (ax,ay) to (bx,by), or null. */
-export function cityFirst(city, ax, ay, bx, by, pad = 0) {
-  const dx = bx - ax, dy = by - ay;
-  let best = null, bt = 2;
-  for (const c of city) {
-    if (c.dead || (c.low && !pad)) continue; // a low stall does not stop shots (pad > 0 is a walking test: it does stop a man)
-    const x0 = c.x - c.hw - pad, x1 = c.x + c.hw + pad, y0 = c.y - c.hh - pad, y1 = c.y + c.hh + pad;
-    if ((ax < x0 && bx < x0) || (ax > x1 && bx > x1) || (ay < y0 && by < y0) || (ay > y1 && by > y1)) continue; // cheap reject
-    let t0 = 0, t1 = 1;
-    for (const [p, d, lo, hi] of [[ax, dx, x0, x1], [ay, dy, y0, y1]]) {
-      if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) { t0 = 2; break; } continue; }
-      let a = (lo - p) / d, b = (hi - p) / d;
-      if (a > b) [a, b] = [b, a];
-      t0 = Math.max(t0, a); t1 = Math.min(t1, b);
-      if (t0 > t1) break;
+// A lookup grid over the houses (they never move): a line of sight or a unit only looks at the houses near it instead of at all of
+// them. The results are exactly those of the plain loop (test/city-index.test.ts), so both players' matches stay identical.
+const IC = 160, GROW = 64, NEAR = 320; // cell size; houses are listed with this margin for lines (pad <= GROW) and this one for pushing
+const indexes = new WeakMap();
+function indexOf(city) {
+  let ix = indexes.get(city);
+  if (ix && ix.n === city.length) return ix;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const c of city) { x0 = Math.min(x0, c.x - c.hw - NEAR); x1 = Math.max(x1, c.x + c.hw + NEAR); y0 = Math.min(y0, c.y - c.hh - NEAR); y1 = Math.max(y1, c.y + c.hh + NEAR); }
+  const cols = Math.ceil((x1 - x0) / IC) + 1, rows = Math.ceil((y1 - y0) / IC) + 1;
+  const fill = (grow) => {
+    const cells = Array.from({ length: cols * rows }, () => []);
+    city.forEach((c, k) => {
+      const i1 = Math.floor((c.x + c.hw + grow - x0) / IC), j1 = Math.floor((c.y + c.hh + grow - y0) / IC);
+      for (let i = Math.max(0, Math.floor((c.x - c.hw - grow - x0) / IC)); i <= i1; i++)
+        for (let j = Math.max(0, Math.floor((c.y - c.hh - grow - y0) / IC)); j <= j1; j++) cells[i * rows + j].push(k); // in city order
+    });
+    return cells;
+  };
+  ix = { n: city.length, x0, y0, x1, y1, cols, rows, line: fill(GROW), push: fill(NEAR), seen: new Int32Array(city.length), q: 0 };
+  indexes.set(city, ix);
+  return ix;
+}
+
+/** The first standing house on the line from (ax,ay) to (bx,by), or null. `any`: whichever is found first will do. */
+export function cityFirst(city, ax, ay, bx, by, pad = 0, any = false) {
+  if (!city.length) return null;
+  const ix = indexOf(city), dx = bx - ax, dy = by - ay;
+  if (pad > GROW) return firstPlain(city, ax, ay, bx, by, pad);
+  if ((ax < ix.x0 && bx < ix.x0) || (ax > ix.x1 && bx > ix.x1) || (ay < ix.y0 && by < ix.y0) || (ay > ix.y1 && by > ix.y1)) return null;
+  const q = ++ix.q, seen = ix.seen, rows = ix.rows;
+  const col = (x) => Math.max(0, Math.min(ix.cols - 1, Math.floor((x - ix.x0) / IC)));
+  const row = (y) => Math.max(0, Math.min(rows - 1, Math.floor((y - ix.y0) / IC)));
+  const lo = Math.min(ax, bx), hi = Math.max(ax, bx), first = col(lo), last = col(hi), dir = dx < 0 ? -1 : 1;
+  let best = -1, bt = 2;
+  for (let i = dir > 0 ? first : last; i >= first && i <= last; i += dir) { // column by column, in the direction of the line
+    let ya = ay, yb = by, out = 1;
+    if (first !== last) {
+      const sx0 = Math.max(lo, ix.x0 + i * IC), sx1 = Math.min(hi, ix.x0 + (i + 1) * IC);
+      const u = i === first ? lo : sx0, v = i === last ? hi : sx1;
+      ya = ay + (dy * (u - ax)) / dx; yb = ay + (dy * (v - ax)) / dx;
+      out = ((dir > 0 ? v : u) - ax) / dx;
     }
-    if (t0 <= t1 && t0 < bt) { bt = t0; best = c; }
+    for (let j = row(Math.min(ya, yb) - 1), j1 = row(Math.max(ya, yb) + 1); j <= j1; j++) {
+      for (const k of ix.line[i * rows + j]) {
+        if (seen[k] === q) continue;
+        seen[k] = q;
+        const t = enters(city[k], ax, ay, bx, by, dx, dy, pad);
+        if (t < bt || (t === bt && k < best)) { bt = t; best = k; if (any) return city[k]; }
+      }
+    }
+    if (bt < out - 1e-6) break; // nothing in the columns further on can be entered earlier
   }
+  return best < 0 ? null : city[best];
+}
+
+/** Where (0..1) the line enters this standing house; 2: not at all. */
+function enters(c, ax, ay, bx, by, dx, dy, pad) {
+  if (c.dead || (c.low && !pad)) return 2; // a low stall does not stop shots (pad > 0 is a walking test: it does stop a man)
+  const x0 = c.x - c.hw - pad, x1 = c.x + c.hw + pad, y0 = c.y - c.hh - pad, y1 = c.y + c.hh + pad;
+  if ((ax < x0 && bx < x0) || (ax > x1 && bx > x1) || (ay < y0 && by < y0) || (ay > y1 && by > y1)) return 2; // cheap reject
+  let t0 = 0, t1 = 1;
+  if (Math.abs(dx) < 1e-9) { if (ax < x0 || ax > x1) return 2; }
+  else { let a = (x0 - ax) / dx, b = (x1 - ax) / dx; if (a > b) { const t = a; a = b; b = t; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) return 2; }
+  if (Math.abs(dy) < 1e-9) { if (ay < y0 || ay > y1) return 2; }
+  else { let a = (y0 - ay) / dy, b = (y1 - ay) / dy; if (a > b) { const t = a; a = b; b = t; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) return 2; }
+  return t0;
+}
+
+function firstPlain(city, ax, ay, bx, by, pad) {
+  let best = null, bt = 2;
+  for (const c of city) { const t = enters(c, ax, ay, bx, by, bx - ax, by - ay, pad); if (t < bt) { bt = t; best = c; } }
   return best;
 }
 
 /** Takes a unit out of the walls it was pushed into. */
 export function cityPush(city, u, rad) {
-  for (const c of city) {
+  if (!city.length) return;
+  const ix = indexOf(city), i = Math.floor((u.x - ix.x0) / IC), j = Math.floor((u.y - ix.y0) / IC);
+  if (i < 0 || j < 0 || i >= ix.cols || j >= ix.rows) return; // further than NEAR from every house
+  for (const k of ix.push[i * ix.rows + j]) {
+    const c = city[k];
     if (c.dead) continue;
     const dx = u.x - c.x, dy = u.y - c.y, ex = c.hw + rad, ey = c.hh + rad;
     if (Math.abs(dx) >= ex || Math.abs(dy) >= ey) continue; // cheap reject
@@ -152,8 +210,8 @@ export function cityPush(city, u, rad) {
     const ox = dx - nx, oy = dy - ny, d2 = ox * ox + oy * oy;
     if (d2 > 0) { // outside the box: a circle of radius rad round the nearest point
       if (d2 >= rad * rad) continue;
-      const d = Math.sqrt(d2), k = rad / d;
-      u.x = c.x + nx + ox * k; u.y = c.y + ny + oy * k;
+      const d = Math.sqrt(d2), k2 = rad / d;
+      u.x = c.x + nx + ox * k2; u.y = c.y + ny + oy * k2;
     } else if (ex - Math.abs(dx) < ey - Math.abs(dy)) u.x = c.x + (dx < 0 ? -ex : ex); // inside: out by the shortest way
     else u.y = c.y + (dy < 0 ? -ey : ey);
   }

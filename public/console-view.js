@@ -26,8 +26,8 @@ export function nameOf(rt, seat) {
 export function playerRows(rt) {
   const me = rt.me === 1 ? 1 : 0, foe = 1 - me, on = rt.online || [false, false];
   return [
-    { cls: 'me', name: nameOf(rt, me), online: !!on[me], bonus: false }, // my +10 % shows once, at the income box
-    { cls: 'foe', name: nameOf(rt, foe), online: !!on[foe], bonus: !!rt.foeBonus },
+    { cls: 'me', name: nameOf(rt, me), online: !!on[me], bonus: false, fac: rt.facs?.[me] || null }, // my +10 % shows once, at the income box
+    { cls: 'foe', name: nameOf(rt, foe), online: !!on[foe], bonus: !!rt.foeBonus, fac: rt.facs?.[foe] || null },
   ];
 }
 

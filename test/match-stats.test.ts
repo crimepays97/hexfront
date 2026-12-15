@@ -4,6 +4,7 @@ import { addTotals, canon, cleanFlat, flatStats, matchStats } from "../public/ma
 
 function play(seed: number, ticks: number) {
   const b = createRt(seed);
+  b.money = [250_000, 250_000]; // the tests were written for the former start capital
   const log = [
     { tick: 1, team: 1, a: { type: "give", res: "money", amount: 1_000_000, to: 1 } },
     { tick: 5, team: 0, a: { type: "queue", key: "uzi", d: 1, n: 3 } },

@@ -18,8 +18,8 @@ const worth = (u) => (keyOf(u) ? cardPrice(keyOf(u)) || 200_000 : 0);
 const pause = () => new Promise((r) => setTimeout(r, 0));
 
 /** The match again up to `tick`, in pieces so that the page stays alive; `on` gets the events of each piece. */
-async function rebuild(seed, log, tick, on) {
-  const b = createRt(seed);
+async function rebuild(seed, log, tick, on, factions) {
+  const b = createRt(seed, { factions });
   b.log = log.map((e) => ({ ...e }));
   while (b.tick < tick && !b.over) {
     const ev = [];
@@ -31,11 +31,11 @@ async function rebuild(seed, log, tick, on) {
 }
 
 /** The heaviest moment of the match and the two battles that show it (one from its start, one from just before its core). Null: nothing happened. */
-export async function prepareHighlight(seed, log, end) {
+export async function prepareHighlight(seed, log, end, factions) {
   const losses = [];
   await rebuild(seed, log, end + 1, (ev, tick) => {
     for (const e of ev) if (e.k === 'death' && !e.u.abandoned && worth(e.u)) losses.push({ tick, x: e.u.x, y: e.u.y, team: e.u.team, val: worth(e.u), key: keyOf(e.u) });
-  });
+  }, factions);
   if (!losses.length) return null;
   let best = null;
   for (const a of losses) {
@@ -53,7 +53,7 @@ export async function prepareHighlight(seed, log, end) {
   const close = list.filter((l) => l.tick >= core.tick && l.tick < core.tick + 150);
   const cx = close.reduce((s, l) => s + l.x * l.val, 0) / top, cy = close.reduce((s, l) => s + l.y * l.val, 0) / top;
   const coreFrom = Math.max(1, core.tick - 75);
-  return { x, y, cx, cy, from, to: Math.max(to, from + 5 * 60), coreFrom, coreTo: coreFrom + 4 * 60, list, value, wide: await rebuild(seed, log, from), near: await rebuild(seed, log, coreFrom) };
+  return { x, y, cx, cy, from, to: Math.max(to, from + 5 * 60), coreFrom, coreTo: coreFrom + 4 * 60, list, value, wide: await rebuild(seed, log, from, undefined, factions), near: await rebuild(seed, log, coreFrom, undefined, factions) };
 }
 
 /** o: { lang, names, colors, prepared (promise), field: { show(battle), seek(tick), clear() }, camera: { focus, orbit, yaw, project }, sim, sound, onDone } */

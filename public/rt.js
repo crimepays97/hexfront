@@ -1,6 +1,7 @@
 // Real-time match (plan docs/packages/echtzeit-umbau-plan.md). Shared by the server (authority) and the browsers (replay):
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
 import { createBattle, DT, EMP, GUNSHIP, gunShells, NUKE, H, HB, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
+import { facMods } from "./factions.js";
 import { makeCity } from "./city.js";
 import { cardPrice, FORT_CARDS, placesOf, TIER, UNIT_CARDS } from "./rt-cards.js";
 
@@ -128,7 +129,9 @@ export function createRt(seed, opts = {}) {
   b.queue = [{}, {}];
   b.bonusOf = [false, false];
   b.oil = [RT.oilStart, RT.oilStart];
-  b.oilLv = [0, 0];
+  b.factions = [opts.factions?.[0] ?? null, opts.factions?.[1] ?? null]; // what each side chose before the match (factions.js)
+  b.fac = b.factions.map(facMods);
+  b.oilLv = b.fac.map((f) => f.oil);
   b.chip = [false, false];
   b.lab = [false, false];
   b.sat = [false, false];
@@ -139,7 +142,7 @@ export function createRt(seed, opts = {}) {
   b.gunAt = [-1e9, -1e9];
   b.nukeAt = [-1e9, -1e9];
   b.nukes = []; // falling or with the ground still contaminated: { id, team, x, y, tick }
-  b.gunships = []; // over the map right now: { id, team, tick, until, next: [light, heavy] (tick from which that gun may fire again) } // GNSS licence running (costs RT.gnssCost per second)
+  b.gunships = []; // over the map right now: { id, team, tick, until, next: [light, heavy] (tick from which that gun may fire again) } // GNSS licence running (costs gnssPrice(b, team) per second)
   b.research = [{}, {}];
   b.emps = [];
   b.empAt = [-1e9, -1e9];
@@ -286,7 +289,7 @@ export function rtApply(b, team, a) {
   if (a?.type === "build") {
     if (!Object.hasOwn(YARD, a.key)) return "bad";
     if (b.works[team][a.key] || (a.key === "oil" ? b.oilLv[team] > 0 : b[a.key][team])) return "built";
-    const price = a.key === "oil" ? RT.oilCost[0] : RT.buildCost[a.key];
+    const price = a.key === "oil" ? RT.oilCost[0] : buildPrice(b, team, a.key);
     if (b.money[team] < price) return "money";
     b.money[team] -= price;
     b.works = b.works.map((w, i) => (i === team ? { ...w, [a.key]: RT.buildTicks } : w)); // new objects: rtPreview works on a shallow copy
@@ -331,7 +334,7 @@ export function rtApply(b, team, a) {
   if (a?.type === "gnss") {
     if (a.on !== true && a.on !== false) return "bad";
     if (a.on && !b.sat[team]) return "bad";
-    if (a.on && b.money[team] < RT.gnssCost) return "money";
+    if (a.on && b.money[team] < gnssPrice(b, team)) return "money";
     if (a.on === b.gnss[team]) return null;
     if (b.tick - b.gnssAt[team] < RT.gnssLock) return "gnsslock";
     b.gnssAt = b.gnssAt.map((v, i) => (i === team ? b.tick : v));
@@ -442,6 +445,11 @@ export function fortZone(b, team) {
   return lo <= hi ? [lo, hi] : null;
 }
 
+/** What a yard building costs this team (a faction can make it cheaper). */
+export const buildPrice = (b, team, key) => RT.buildCost[key] * (key === "sat" ? (b.fac?.[team]?.sat ?? 1) : 1);
+/** Money per second of the GNSS licence for this team. */
+export const gnssPrice = (b, team) => RT.gnssCost * (b.fac?.[team]?.gnss ?? 1);
+
 /** Income per second of a team now. */
 export const rate = (b, team) => (RT.income + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1)) * (b.bonusOf[team] ? 1 + RT.bonus : 1);
 
@@ -502,7 +510,7 @@ export function rtStep(b, ev = []) {
     const dt = RT.payTicks * DT;
     for (const team of [0, 1]) { b.money[team] += rate(b, team) * dt; b.st.income[team] += rate(b, team) * dt; }
     for (const team of [0, 1]) if (b.gnss[team]) { // the licence lapses when the money runs out
-      if (b.money[team] >= RT.gnssCost * dt) { b.money[team] -= RT.gnssCost * dt; b.st.gnssPaid[team] += RT.gnssCost * dt; }
+      if (b.money[team] >= gnssPrice(b, team) * dt) { b.money[team] -= gnssPrice(b, team) * dt; b.st.gnssPaid[team] += gnssPrice(b, team) * dt; }
       else { b.gnss[team] = false; ev.push({ k: "gnssOff", team }); }
     }
   }

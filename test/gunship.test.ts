@@ -18,7 +18,7 @@ describe("gunship", () => {
     expect(rtApply(b, 0, { type: "shot", gun: 0, x: 100, y: 100 })).toBe("bad");
     const before = b.money[0];
     expect(rtApply(b, 0, { type: "gunship" })).toBeNull();
-    expect(before - b.money[0]).toBe(1_000_000);
+    expect(before - b.money[0]).toBe(500_000);
     expect(rtApply(b, 0, { type: "gunship" })).toBe("cool");
     expect(rtApply(b, 0, { type: "shot", gun: 1, x: 100, y: 100 })).toBeNull();
     expect(rtApply(b, 0, { type: "shot", gun: 1, x: 100, y: 100 })).toBe("cool");

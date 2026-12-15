@@ -18,8 +18,8 @@ export const FORT_CARDS = ['mor', 'mg', 'pak'];
 /** Price of one card: soldier + weapon for ak/pzf/sg; otherwise the machine plus its crew at the soldier price (A8). */
 export function cardPrice(key) {
   if (key === 'strike' || key === 'emp') return 250_000;
-  if (key === 'gunship') return 1_000_000;
-  if (key === 'nuke') return 2_000_000;
+  if (key === 'gunship') return 500_000;
+  if (key === 'nuke') return 750_000;
   if (SOLDIER_PRICE[key]) return SOLDIER_PRICE[key];
   if (WEAPONS[key]) return UNITS.sol.c + WEAPONS[key].c;
   const u = UNITS[key];

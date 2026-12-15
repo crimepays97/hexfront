@@ -5,10 +5,12 @@ import * as THREE from 'three';
 import { fallHouse, standHouse, fallDust } from './house-fall.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { f2w, mat } from './models3d.js';
+import { terrainH } from './terrain.js';
+import { WS } from './models3d.js';
 import { Q, H } from './sim.js';
 import { RT } from './rt.js';
 import { cityHit } from './city.js';
-import { makeWorldKit, farKit, stripKit, rng as seeded } from './world-kit.js';
+import { makeWorldKit, farKit, stripKit, scaled, rng as seeded } from './world-kit.js';
 import { buildHouse } from './world-house.js';
 import { smokeSources } from './world-fx.js';
 import * as PR from './world-props.js';
@@ -150,14 +152,14 @@ function cartOld(k, x, y, a, r) { k = sc(k, x, y, 1.6); const c = Math.cos(a), s
 // ?oldworld=1 (development): the town as it was drawn before world-house.js and world-plants.js, for a fair before/after measurement (test/world-shots.mjs)
 const OLDW = typeof location !== 'undefined' && /[?&]oldworld=1/.test(location.search);
 const sub = (r) => seeded(Math.floor(r() * 4294967296)); // one number of the town's stream seeds a whole plant: changing a plant never moves its neighbours
-function palm(k, x, y, r) { if (OLDW) return palmOld(k, x, y, r); PL.palm(k, x, y, sub(r)); }
+function palm0(k, x, y, r) { if (OLDW) return palmOld(k, x, y, r); PL.palm(k, x, y, sub(r)); }
 function palmOld(k, x, y, r) { k = sc(k, x, y, 1.5); const h = 34 + r() * 14; k.cyl(x, y, 1.8, 0, h, '#6a5238'); k.cyl(x, y, 2.4, 0, 3, '#5a4630'); for (let i = 0; i < 6; i++) { const a = i * 1.047 + r() * 0.4; k.box(x + Math.cos(a) * 7, y + Math.sin(a) * 7, 14, 3, h - 1 - (i % 2) * 2, 1.4, '#5f7a3a', -a); } k.box(x, y, 5, 5, h - 1, 3, '#4f6a30'); }
-function bush(k, x, y, r) { if (OLDW) return bushOld(k, x, y, r); const s = sub(r); if (s() < 0.3) PL.dryShrub(k, x, y, s, 1.5); else PL.bush(k, x, y, s, 1.4); }
+function bush0(k, x, y, r) { if (OLDW) return bushOld(k, x, y, r); const s = sub(r); if (s() < 0.3) PL.dryShrub(k, x, y, s, 1.5); else PL.bush(k, x, y, s, 1.4); }
 function bushOld(k, x, y, r) { k = sc(k, x, y, 1.6); for (let i = 0; i < 3; i++) k.box(x + (r() - 0.5) * 7, y + (r() - 0.5) * 7, 6 + r() * 5, 6 + r() * 5, 0, 3 + r() * 4, pick(r, ['#7a7a45', '#8a8550', '#6a6e3c']), r() * 3); }
 function sandbagsOld(k, x, y, ang, n, r) { k = sc(k, x, y, 1.8); const c = Math.cos(ang), s = Math.sin(ang); for (let row = 0; row < 2; row++) for (let i = 0; i < n - row; i++) { const u = (i - (n - 1) / 2 + row * 0.5) * 8.4; k.box(x + c * u, y + s * u, 8, 5, row * 4, 4, pick(r, ['#b7a67a', '#a8976c', '#c2b184']), -ang + (r() - 0.5) * 0.12); } }
 
 // ---------- the bigger things of the transition between town and desert (no collision, like all the props)
-function datePalm(k, x, y, h, r) { if (OLDW) return datePalmOld(k, x, y, h, r); PL.palmTree(k, x, y, sub(r), { kind: 'date', h: h * 1.3 }); }
+function datePalm0(k, x, y, h, r) { if (OLDW) return datePalmOld(k, x, y, h, r); PL.palmTree(k, x, y, sub(r), { kind: 'date', h: h * 1.3 }); }
 function datePalmOld(k, x, y, h, r) { // a leaning trunk in rings, drooping fronds in two pieces, bunches of dates
   const lx = (r() - 0.5) * 16, ly = (r() - 0.5) * 16, n = 7;
   for (let i = 0; i < n; i++) { const q = i / n, w = 7 - q * 2.6; k.cyl(x + lx * q * q, y + ly * q * q, w / 2 + (i % 2) * 0.5, q * h, h / n + 0.5, i % 2 ? '#7a5e3e' : '#6a5034'); }
@@ -167,12 +169,12 @@ function datePalmOld(k, x, y, h, r) { // a leaning trunk in rings, drooping fron
   k.cyl(tx, ty, 4.5, h - 2, 7, '#4f6a2c');
   for (let i = 0; i < 3; i++) { const a = i * 2.1 + r(); k.box(tx + Math.cos(a) * 5, ty + Math.sin(a) * 5, 3.5, 3.5, h - 8, 6, '#b5702c'); }
 }
-function grass(k, x, y, R, n, r) { if (OLDW) return grassOld(k, x, y, R, n, r); PL.grassPatch(k, x, y, R, Math.ceil(n / 3), sub(r)); }
+function grass0(k, x, y, R, n, r) { if (OLDW) return grassOld(k, x, y, R, n, r); PL.grassPatch(k, x, y, R, Math.ceil(n / 3), sub(r)); }
 function grassOld(k, x, y, R, n, r) { for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * R; k.box(x + Math.cos(a) * d, y + Math.sin(a) * d, 1.6 + r() * 2.4, 1.2, 0, 3 + r() * 7, pick(r, ['#8a8a4a', '#a39a5c', '#b8a866', '#76783e']), r() * 3); } }
-function stones(k, x, y, n, big, r) { if (OLDW) return stonesOld(k, x, y, n, big, r); PL.rocks(k, x, y, n, big, sub(r)); }
+function stones0(k, x, y, n, big, r) { if (OLDW) return stonesOld(k, x, y, n, big, r); PL.rocks(k, x, y, n, big, sub(r)); }
 function stonesOld(k, x, y, n, big, r) { for (let i = 0; i < n; i++) { const a = r() * 6.283, d = i ? big * (0.7 + r()) : 0, s = i ? big * (0.3 + r() * 0.45) : big, col = pick(r, ['#a8845c', '#97764f', '#b8966a', '#8a6c4a']), X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d, t = r() * 3;
   k.box(X, Y, s * 1.3, s, 0, s * 0.5, col, t); k.box(X + (r() - 0.5) * 3, Y + (r() - 0.5) * 3, s * 0.85, s * 0.7, s * 0.45, s * 0.34, col, t + 0.5); } }
-function grove(k, x, y, r) { if (OLDW) return groveOld(k, x, y, r); PL.grove(k, x, y, sub(r)); }
+function grove0(k, x, y, r) { if (OLDW) return groveOld(k, x, y, r); PL.grove(k, x, y, sub(r)); }
 function groveOld(k, x, y, r) { const n = 3 + Math.floor(r() * 3); for (let i = 0; i < n; i++) { const a = i * 2.4 + r(), d = i ? 24 + r() * 34 : 0; datePalmOld(k, x + Math.cos(a) * d, y + Math.sin(a) * d, 58 + r() * 40, r); } grass(k, x, y, 62, 46, r); stones(k, x + 40, y - 30, 3, 8, r); for (let i = 0; i < 4; i++) bush(k, x + (r() - 0.5) * 90, y + (r() - 0.5) * 90, r); }
 function mudWallOld(k, x, y, ang, r, P) { // what is left of a garden wall: pieces of very different height with gaps and fallen bricks
   const c = Math.cos(ang), s = Math.sin(ang), col = pick(r, P.walls);
@@ -195,17 +197,37 @@ function campOld(k, x, y, r, P) { // a nomad tent (a ridge roof of narrowing lay
 const posr = (x, y) => seeded(((Math.round(x * 31) * 73856093) ^ (Math.round(y * 31) * 19349663)) >>> 0);
 let FIRES = null; // filled while ground() runs: where a fire or an oven smokes (kit units of the ground)
 const fire = (o) => { if (FIRES && o && o.smoke) FIRES.push(o.smoke); };
-function barrel(k, x, y, r) { if (OLDW) return barrelOld(k, x, y, r); PR.barrel(k, x, y, sub(r)); }
-function crate(k, x, y, r, z = 0, top = true) { if (OLDW) return crateOld(k, x, y, r, z, top); PR.crate(k, x, y, sub(r)); }
-function jar(k, x, y, r) { if (OLDW) return jarOld(k, x, y, r); PR.jars(k, x, y, sub(r)); }
+function barrel0(k, x, y, r) { if (OLDW) return barrelOld(k, x, y, r); PR.barrel(k, x, y, sub(r)); }
+function crate0(k, x, y, r, z = 0, top = true) { if (OLDW) return crateOld(k, x, y, r, z, top); PR.crate(k, x, y, sub(r)); }
+function jar0(k, x, y, r) { if (OLDW) return jarOld(k, x, y, r); PR.jars(k, x, y, sub(r)); }
 function sacks(k, x, y, r) { if (OLDW) return sacksOld(k, x, y, r); PR.sacks(k, x, y, sub(r)); }
-function lantern(k, x, y, ux, uy) { if (OLDW) return lanternOld(k, x, y, ux, uy); PR.lantern(k, x, y, ux, uy, posr(x, y)); }
+function lantern0(k, x, y, ux, uy) { if (OLDW) return lanternOld(k, x, y, ux, uy); PR.lantern(k, x, y, ux, uy, posr(x, y)); }
 function stall(k, x, y, nx, ny, r) { if (OLDW) return stallOld(k, x, y, nx, ny, r); PR.stall(k, x, y, nx, ny, r); }
-function well(k, x, y, r) { if (OLDW) return wellOld(k, x, y, r); PR.well(k, x, y, sub(r)); }
-function cart(k, x, y, a, r) { if (OLDW) return cartOld(k, x, y, a, r); PR.cart(k, x, y, a, sub(r)); }
-function sandbags(k, x, y, ang, n, r) { if (OLDW) return sandbagsOld(k, x, y, ang, n, r); PR.sandbags(k, x, y, ang, n, sub(r)); }
-function mudWall(k, x, y, ang, r, P) { if (OLDW) return mudWallOld(k, x, y, ang, r, P); PR.mudWall(k, x, y, ang, sub(r), P.walls); }
-function camp(k, x, y, r, P) { if (OLDW) return campOld(k, x, y, r, P); fire(PR.camp(k, x, y, sub(r))); }
+function well0(k, x, y, r) { if (OLDW) return wellOld(k, x, y, r); PR.well(k, x, y, sub(r)); }
+function cart0(k, x, y, a, r) { if (OLDW) return cartOld(k, x, y, a, r); PR.cart(k, x, y, a, sub(r)); }
+function sandbags0(k, x, y, ang, n, r) { if (OLDW) return sandbagsOld(k, x, y, ang, n, r); PR.sandbags(k, x, y, ang, n, sub(r)); }
+function mudWall0(k, x, y, ang, r, P) { if (OLDW) return mudWallOld(k, x, y, ang, r, P); PR.mudWall(k, x, y, ang, sub(r), P.walls); }
+function camp0(k, x, y, r, P) { if (OLDW) return campOld(k, x, y, r, P); fire(PR.camp(k, x, y, sub(r))); }
+/** Decoration (palms, bushes, crates, wells, camps ...) is DECO times its modelled size (Bene 15.12.). Only the outermost call scales, around its own spot; what it calls inside
+ *  (a grove's palms, the crates of a camp) is carried along by it, positions and sizes alike. */
+const DECO = 1.5;
+let decoDepth = 0;
+const bigger = (fn) => (k, x, y, ...a) => { if (decoDepth) return fn(k, x, y, ...a); decoDepth++; try { return fn(scaled(k, x, y, DECO), x, y, ...a); } finally { decoDepth--; } };
+const palm = bigger(palm0);
+const datePalm = bigger(datePalm0);
+const grove = bigger(grove0);
+const bush = bigger(bush0);
+const sandbags = bigger(sandbags0);
+const crate = bigger(crate0);
+const barrel = bigger(barrel0);
+const jar = bigger(jar0);
+const well = bigger(well0);
+const cart = bigger(cart0);
+const lantern = bigger(lantern0);
+const grass = bigger(grass0);
+const stones = bigger(stones0);
+const mudWall = bigger(mudWall0);
+const camp = bigger(camp0);
 // new pieces: by a wall (a = along the wall), in a back yard, loose in the lanes and out in the transition (d = distance beyond the town)
 function wallExtra(k, X, Y, a, r) {
   const q = r(), s = sub(r);
@@ -269,7 +291,7 @@ function ground(k, city, P) {
       if (q === 'wreck') { PR.carWreck(k, X, Y, r() * 6.283, sub(r)); PR.tyrePile(k, X + 60, Y + 30, sub(r)); stones(k, X - 50, Y + 40, 4, 10, r); grass(k, X, Y, 60, 12, r); break; }
       if (q === 'shelter') { PR.tarpShelter(k, X, Y, r() * 3.14, sub(r)); fire(PR.firePit(k, X + 52, Y + 34, sub(r))); PR.sacks(k, X - 46, Y + 30, sub(r)); PR.hayStack(k, X + 30, Y - 50, sub(r)); break; }
       if (q === 'grove') grove(k, X, Y, r); else if (q === 'rocks') { stones(k, X, Y, 6, 19, r); grass(k, X, Y, 44, 18, r); } else if (q === 'wall') mudWall(k, X, Y, r() * 3.14, r, P);
-      else if (q === 'camp') camp(k, X, Y, r, P); else { well(k, X, Y, r); crate(k, X + 24, Y + 8, r); jar(k, X - 20, Y - 12, r); datePalm(k, X - 30, Y + 26, 62, r); grass(k, X, Y, 40, 16, r); }
+      else if (q === 'camp') camp(k, X, Y, r, P); else { well(k, X, Y, r); crate(k, X + 36, Y + 12, r); jar(k, X - 30, Y - 18, r); datePalm(k, X - 45, Y + 39, 62, r); grass(k, X, Y, 40, 16, r); }
       break;
     }
     // drifts of dry grass and pebbles that thin out into the open desert
@@ -377,7 +399,17 @@ export function buildCity(city) {
   const P = DESERT, root = new THREE.Group(), items = [], M = mat('vc');
   const mesh = (geo) => { const m = new THREE.Mesh(geo, M); m.castShadow = m.receiveShadow = true; return m; };
   const gk = stripKit(S, 1500 / Q), { cx, cy, fires: gf } = ground(gk, city, P), WM = PL.windMaterial(); // strips of 1500 field units, so the camera skips what it does not see
-  for (const g of gk.done()) { const gm = new THREE.Mesh(g, WM); gm.castShadow = gm.receiveShadow = true; gm.position.copy(f2w(cx, cy)); root.add(gm); }
+  const gInfo = []; // the strips of the scenery stand on the relief (Bene 15.12.): every vertex rises with the ground below it
+  for (const g of gk.done()) { const gm = new THREE.Mesh(g, WM); gm.castShadow = gm.receiveShadow = true; gm.position.copy(f2w(cx, cy)); root.add(gm); const gp = gm.geometry.attributes.position; gInfo.push({ gm, gp, gy: Float32Array.from(gp.array.filter((_, j) => j % 3 === 1)), gx0: gm.position.x, gz0: gm.position.z }); }
+  const relief = () => {
+    const W = RT.w, h0 = terrainH(cx, cy);
+    for (const { gm, gp, gy, gx0, gz0 } of gInfo) {
+      gm.position.copy(f2w(cx, cy));
+      for (let j = 0; j < gp.count; j++) gp.setY(j, gy[j] + (terrainH((gx0 + gp.getX(j)) / WS + W / 2, (gz0 + gp.getZ(j)) / WS + H / 2) - h0) * WS);
+      gp.needsUpdate = true; gm.geometry.computeBoundingSphere();
+    }
+  };
+  relief();
   const fires = [], g0 = f2w(cx, cy); // where smoke rises: every third house with a chimney cooks, and the fires and ovens on the ground
   for (const p of gf) fires.push({ x: g0.x + p[0] * S, y: p[2] * S, z: g0.z + p[1] * S, s: 1.2, c: {} });
   for (const c of city) {
@@ -395,7 +427,7 @@ export function buildCity(city) {
   const smoke = fires.length ? smokeSources(fires) : null;
   if (smoke) root.add(smoke.points);
   return {
-    root,
+    root, relief,
     /** `tick` is the tick of the battle: a house that fell shakes, sinks and is replaced by its rubble within 1.5 s. */
     update(tick, onDust) { // onDust(house, strength 0..1): called while a falling house throws up dust
       PL.WIND.t.value = performance.now() / 1000; // the palms and the grass sway (picture only)

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { UNITS, H, Q, ART_EL } from './sim.js';
 import { RT, YARD } from './rt.js';
+import { terrainH } from './terrain.js';
 import { buildTank, buildAmx } from './model-tank.js';
 import { buildFortNest } from './model-mgx.js';
 import { buildMastodon } from './model-mastodon.js';
@@ -39,7 +40,7 @@ for (const [g, both] of [[PRISM, false], [PYR, true]]) {
 }
 
 // field (x, y, height) -> three.js position; the field centre is the scene origin
-export const f2w = (x, y, z = 0) => new THREE.Vector3((x - W / 2) * WS, z * WS, (y - H / 2) * WS);
+export const f2w = (x, y, z = 0) => new THREE.Vector3((x - W / 2) * WS, (z + terrainH(x, y)) * WS, (y - H / 2) * WS); // the ground is not flat (terrain.js): z is the height above it
 
 // Hologram look for the solid world: a cool tint, a glowing rim, faint static scanlines, NO flicker (a pulse at 3-10 Hz strains the eyes).
 // Shapes, colours and shading stay; only the shading of the surface changes.
@@ -233,6 +234,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   } else if (k === 'dro') {
     Object.assign(dyn, buildApache({ g, mat: (col) => mat(col, ghost), S, sh }));
   }
+  if (k === 'sol' && !ghost) skinify(g);
   return { group: g, dyn };
 }
 
@@ -294,6 +296,16 @@ export function buildWorker() {
   const a = kit(arm, false, false);
   a.box(5, 0, 10, 1.4, -0.7, 1.4, '#6b4a2a'); a.box(10, 0, 2, 2, -5, 9, '#4b4f55');
   g.userData.arm = arm;
+  // all colours into the vertices, so that the whole worker is one skinned mesh
+  const vc = mat("vc");
+  g.traverse((o) => {
+    if (!o.isMesh || o.material === vc) return;
+    const geo = o.geometry.clone(), c = o.material.color, n = geo.attributes.position.count, col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+    geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    o.geometry = geo; o.material = vc;
+  });
+  skinify(g);
   return g;
 }
 
@@ -609,6 +621,31 @@ function makeFx(p, out) {
   }
   const puffs = [0, 1, 2].map(() => { const m = new THREE.Mesh(PUFF, new THREE.MeshLambertMaterial({ color: '#f4efe4', transparent: true, opacity: 0.5, depthWrite: false })); at.add(m); return m; });
   return { kind: 'steam', puffs, phase: p.phase };
+}
+
+/** A figure of rigid parts as one skinned mesh per material: the parts keep moving as before and serve as its bones, but are no longer
+ *  drawn themselves (layer 31, which the camera does not show). */
+export function skinify(root) {
+  const by = new Map();
+  root.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh) (by.get(o.material) || by.set(o.material, []).get(o.material)).push(o); });
+  for (const [m, parts] of by) {
+    if (parts.length < 2) continue;
+    const geos = parts.map((p, i) => {
+      const g = p.geometry.clone(), n = g.attributes.position.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+      for (let v = 0; v < n; v++) { si[v * 4] = i; sw[v * 4] = 1; }
+      g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+      return g;
+    });
+    const geo = mergeGeometries(geos, false);
+    if (!geo) continue;
+    const mesh = new THREE.SkinnedMesh(geo, m);
+    mesh.bind(new THREE.Skeleton(parts, parts.map(() => new THREE.Matrix4())), new THREE.Matrix4());
+    mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.15, 0), 0.6);
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.userData.parts = parts;
+    root.add(mesh);
+    for (const p of parts) p.layers.set(31);
+  }
 }
 
 // Merge every static mesh per material to keep the draw calls low (meshes marked dyn stay apart).
