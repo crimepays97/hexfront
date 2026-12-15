@@ -72,7 +72,7 @@ export const UNITS = {
   // Fortified MG nest: only the one every side starts with (it cannot be bought); 50 % more HP and 100 more range than the small nest.
   mgx: { c: 200000, hp: 900, d: 13, r: 1350, s: 0, immobile: 1, fixed: 1, cd: 0.2, bs: 2109, spread: 0.035, rad: 16, noAir: 1, bld: 1, crew: 2 },
   // Rally camp: a small supply depot that does not shoot. Own units that pass within r gather round it in a formation and hold the position (campHold).
-  camp: { c: 100000, hp: 500, d: 0, r: 500, s: 0, immobile: 1, bld: 1, camp: 1, rad: 14, cd: 1 },
+  camp: { c: 100000, hp: 500, d: 0, r: 650, s: 0, immobile: 1, bld: 1, camp: 1, rad: 14, cd: 1 },
   // Anti-tank emplacement: rockets (see pzf below for `rocketShot`, `ap`, `apLight`, `soft`).
   pak: { c: 250000, hp: 675, d: 200, r: 900, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, bld: 1, crew: 2, rocketShot: 1 },
 };

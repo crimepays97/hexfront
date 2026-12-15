@@ -10,23 +10,25 @@ const TXT = {
   de: { title: 'SCHLÜSSELMOMENT', op: 'Rekonstruktion aus dem Gefechtsprotokoll', load: 'Protokoll wird rekonstruiert', shots: ['Lokalisierung', 'Draufsicht · Echtzeit', 'Nahaufnahme · Zeitlupe', 'Bilanz'], skip: 'Überspringen (Esc)', time: 'Spielzeit', sector: 'Sektor', feed: 'Verlustmeldungen', col: ['Zeit', 'Objekt', 'Wert'], lost: 'VERLUST', account: 'Schadensbilanz', total: 'Verlorener Wert', finding: (s, v, n) => `Befund: schwerster Schlagabtausch der Partie in Sektor ${s}: ${n} Verluste, ${v}`, house: 'Gebäude zerstört', none: 'keine Verluste' },
   en: { title: 'KEY MOMENT', op: 'Reconstructed from the battle log', load: 'Reconstructing the log', shots: ['Locating', 'Top view · real time', 'Close-up · slow motion', 'Account'], skip: 'Skip (Esc)', time: 'Match time', sector: 'Sector', feed: 'Loss reports', col: ['Time', 'Object', 'Value'], lost: 'LOSS', account: 'Damage account', total: 'Value lost', finding: (s, v, n) => `Finding: the heaviest exchange of the match in sector ${s}: ${n} losses, ${v}`, house: 'Building destroyed', none: 'no losses' },
 };
-const WINDOW = 8 * 60, RADIUS = 900, CHUNK = 1200; // the moment: 8 s of the match within this circle
+const WINDOW = 8 * 60, RADIUS = 900, STEP = 6, SLICE = 6; // the moment: 8 s of the match within this circle
 const INK = '#dbe6ee', CYAN = '#6fd0ff', ALERT = '#ff5c4d', AMBER = '#ffbe55';
 const MONO = "'Cascadia Mono',Consolas,'SF Mono',Menlo,monospace";
 const keyOf = (u) => (u.t === 'sol' ? u.w : u.t);
 const worth = (u) => (keyOf(u) ? cardPrice(keyOf(u)) || 200_000 : 0);
 const pause = () => new Promise((r) => setTimeout(r, 0));
 
-/** The match again up to `tick`, in pieces so that the page stays alive; `on` gets the events of each piece. */
+/** The match again up to `tick`, in slices of about SLICE ms so that the page stays alive (a chunk of 1200 ticks froze it for over half a second: measured 578 ms with 83 units); `on` gets the events of each half second. */
 async function rebuild(seed, log, tick, on, factions) {
   const b = createRt(seed, { factions });
   b.log = log.map((e) => ({ ...e }));
+  let ev = [], t0 = performance.now();
   while (b.tick < tick && !b.over) {
-    const ev = [];
-    rtAdvance(b, Math.min(tick, b.tick + (on ? 30 : CHUNK)), ev); // 30: the events are stamped to half a second
-    on?.(ev, b.tick);
-    if (!on || b.tick % CHUNK < 30) await pause();
+    rtAdvance(b, Math.min(tick, b.tick + STEP), ev);
+    if (on && (b.tick % 30 < STEP || b.tick >= tick)) { on(ev, b.tick); ev = []; } // the events are stamped to half a second
+    else if (!on) ev = [];
+    if (performance.now() - t0 > SLICE) { await pause(); t0 = performance.now(); }
   }
+  if (on && ev.length) on(ev, b.tick);
   return b;
 }
 

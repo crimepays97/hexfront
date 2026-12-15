@@ -43,7 +43,7 @@ describe("camp in the simulation", () => {
     return b;
   };
   it("is defined as a fortification that does not shoot", () => {
-    expect(UNITS.camp.camp).toBe(1); expect(UNITS.camp.bld).toBe(1); expect(UNITS.camp.r).toBe(500); expect(UNITS.camp.d).toBe(0);
+    expect(UNITS.camp.camp).toBe(1); expect(UNITS.camp.bld).toBe(1); expect(UNITS.camp.r).toBe(650); expect(UNITS.camp.d).toBe(0);
   });
   it("gathers own units in range, they stop at their place, and they march on when it falls", () => {
     const b = mk();

@@ -18,6 +18,10 @@
 2. `EdgesGeometry` 479 ms: Kanten wurden erst bei der Fahrt für neu ins Bild kommende Meshes gerechnet (je bis 19 ms). Jetzt im Leerlauf während des Matches vorgerechnet (`warmEdges`, aufgerufen nach 90 Bildern in `render3d.js`), und höchstens eine neue Kantengeometrie je Bild, Budget 2 ms statt 5.
 3. Doppeltes `updateMatrixWorld`: das Bild unter dem Wisch wurde eben gezeichnet, die Matrizen sind aktuell (`matrixWorldAutoUpdate` aus, solange `reveal < 1`).
 
+## Nachtrag: Ruckeln am Anfang der Auswertung (17.12.2026)
+
+Ursache: Die Rekonstruktion des Schlüsselmoments (`prepareHighlight`, `rebuild` in `highlight.js`) rechnete das ganze Match in Stücken zu 1200 Ticks im Hauptthread nach, während die Auswertung lief. Gemessen mit 83 Einheiten: ein Stück blockierte 578 ms. Jetzt in Scheiben von 6 Ticks und höchstens 6 ms am Stück, dann Pause (`STEP`, `SLICE`); längster Stillstand der Ereignisschleife 155 ms auf 55 ms, gleiches Ergebnis. Echter Lauf auf Bens Rechner steht aus.
+
 ## Stand
 
 - [x] Messwerkzeug `test/tally-ride.mjs`
