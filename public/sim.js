@@ -702,6 +702,7 @@ function damage(b, o, amount, src) {
   const s = (b.stat[src] ??= { dmg: 0, kills: 0 });
   s.dmg += Math.min(o.hp, amount);
   o.hp -= amount;
+  if (o.hp <= 0) o.killer = src; // a unit's id (it is paid a bounty, rt.js) or the name of a tactic
   if (o.hp <= 0) s.kills += 1 + (o.crew?.length ?? 0);
 }
 

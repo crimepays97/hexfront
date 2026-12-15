@@ -34,6 +34,7 @@ export const RT = {
   oilPrice: 100, // money for one oil sold: 10.000 for a lot of 100
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
   buildCost: { chip: 150_000, lab: 200_000, sat: 500_000 },
+  bounty: [0, 100, 500, 1000], // paid for a unit that kills an enemy, by the tier of the dead one
   strikeCool: 60 * 60,
   gunCool: 90 * 60, // ticks between two gunships of a team
   nukeCool: 180 * 60, // ticks between two atom bombs of a team
@@ -456,6 +457,21 @@ function construct(b, ev) {
   }
 }
 
+/** Every unit of the enemy that a unit has killed in this step pays its team. Emplacements and abandoned vehicles pay nothing,
+ *  nor do kills by air strike, gunship or atom bomb. */
+function payBounties(b, ev, from) {
+  for (let i = from; i < ev.length; i++) {
+    const v = ev[i].k === "death" ? ev[i].u : null;
+    if (!v || typeof v.killer !== "number" || v.empty || UNITS[v.t].bld || UNITS[v.t].immobile) continue;
+    const amount = RT.bounty[TIER[v.w || v.t] ?? (v.t === "sol" ? 1 : 0)];
+    const k = amount && b.units.find((u) => u.id === v.killer);
+    if (!k || k.team === v.team) continue;
+    b.money[k.team] += amount;
+    b.st.income[k.team] += amount;
+    ev.push({ k: "bounty", team: k.team, id: k.id, x: k.x, y: k.y, air: UNITS[k.t].air ? 1 : 0, amount });
+  }
+}
+
 /** One simulation tick (1/60 s): the sim, income, the 20-second spawn, the middle bonus and the win check. */
 export function rtStep(b, ev = []) {
   if (b.over) return;
@@ -470,7 +486,9 @@ export function rtStep(b, ev = []) {
     if (b.tick - e.tick === Math.round(EMP.delay / DT)) ev.push({ k: "emphit", x: e.x, y: e.y, team: e.team });
   }
   harden(b);
+  const from = ev.length;
   stepBattle(b, ev);
+  payBounties(b, ev, from);
   if (b.tick % 60 === 0) {
     for (const u of b.units) if (u.dead && u.deadAt === undefined) u.deadAt = b.tick;
     b.units = b.units.filter((u) => {

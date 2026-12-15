@@ -243,6 +243,7 @@ else if(e.k==='expire')S.up.push({x:u.x,y:u.y,k:u.t,w:u.w,team:u.team,a:u.a??(u.
 else if(e.k==='jet'){sfx(e.team===ME||SEAT===null?'jet':'alarm',e.x,e.y);hiss(e.team,e.y)}
 else if(e.k==='nuke'){sfx('alarm',e.x,e.y);setTimeout(()=>sfx('alarm',e.x,e.y),600)}
 else if(e.k==='nukehit'){nukeFlash();sfx('boom',e.x,e.y,2);setTimeout(()=>sfx('boom',e.x,e.y,2),180);setTimeout(()=>sfx('boom',e.x,e.y,1.6),520);R.flash(e.x,e.y,400,'#fff2d0',220,2.2);for(let i=0;i<70;i++){const a=Math.random()*6.283,v=120+Math.random()*460;PT.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,h:40,vh:120+Math.random()*260,l:1+Math.random()*1.6,m:2.6,s:8+Math.random()*10,k:1})}}
+else if(e.k==='bounty'){if(SEAT===null||e.team===ME){const now=performance.now(),o=BOUNTY.find(q=>q.id===e.id&&now-q.t<400);if(o)o.amount+=e.amount;else BOUNTY.push({id:e.id,x:e.x,y:e.y,air:e.air,amount:e.amount,t:now})}}
 else if(e.k==='gunship'){sfx(e.team===ME||SEAT===null?'jet':'alarm',RT.w/2,RT.h/2)}
 else if(e.k==='gunfire'){if(e.gun)sfx('whi',e.x,e.y,.8);else sfx('dro',e.x,e.y)}
 else if(e.k==='gunhit'){if(e.gun){explode(e.x,e.y);explode(e.x+40,e.y-30);explode(e.x-35,e.y+25);sfx('boom',e.x,e.y,1.8);SHK=Math.min(22,SHK+10);R.flash(e.x,e.y,60,'#ffb066',30,.8);CR.push({x:e.x,y:e.y,r:34+Math.random()*8,soot:1});S.fx.push({x:e.x,y:e.y,wave:GUNSHIP.guns[1].r,l:.7,m:.7});S.fx.push({x:e.x,y:e.y,dust:1,l:.1})}
@@ -484,6 +485,10 @@ const roll=y0+(now/9)%(H2+40)-20;ox.fillStyle='rgba(220,240,255,.2)';ox.fillRect
 if(burst){ox.fillStyle='rgba(190,225,255,'+burst*.6+')';ox.fillRect(x0,y0,W,H2)}
 ox.restore();
 ox.save();ox.globalAlpha=fade*(.45+.35*R2());ox.strokeStyle='#7fd8ff';ox.lineWidth=1.5;ox.setLineDash([9,6,2,6]);ox.lineDashOffset=-now/30;ox.beginPath();pts.forEach((p,i)=>ox[i?'lineTo':'moveTo'](p[0]+(R2()-.5)*3,p[1]+(R2()-.5)*3));ox.closePath();ox.stroke();ox.restore()}}
+// what a unit has just earned for a kill: small green figures that rise from it and fade
+let BOUNTY=[];
+function bounties(L){const now=performance.now();if(HL||S.ph!=='bat'&&!SESS.replaying){BOUNTY=[];return}BOUNTY=BOUNTY.filter(q=>now-q.t<1300);if(!BOUNTY.length)return;ox.save();ox.font='700 '+Math.round(Math.max(11,Math.min(15,9*R.cam.zs)))+'px system-ui,sans-serif';ox.textAlign='center';ox.textBaseline='bottom';ox.lineWidth=3;ox.lineJoin='round';
+for(const q of BOUNTY){const u=L.find(v=>v.id===q.id),k=(now-q.t)/1300,p=R.projC(u?u.x:q.x,u?u.y:q.y,q.air?150:100),y=p[1]-4-18*k;ox.globalAlpha=Math.min(1,k*8,(1-k)*2.5);ox.strokeStyle='rgba(0,20,0,.85)';ox.strokeText('+'+q.amount,p[0],y);ox.fillStyle='#5dff8a';ox.fillText('+'+q.amount,p[0],y)}ox.restore()}
 function bars(L){const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio||1,2);
 if(ov.width!==Math.round(w*d)||ov.height!==Math.round(h*d)){ov.width=Math.round(w*d);ov.height=Math.round(h*d)}
 ox.setTransform(d,0,0,d,0,0);ox.clearRect(0,0,w,h);if(S.ph!=='bat'&&!SESS.replaying)return;
@@ -594,7 +599,7 @@ window.hexfront={order,placeFort,get session(){return SESS},get state(){return S
 let LT=performance.now(),LUI=0;
 (function loop(){const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;
 try{frameStep(dt);S.sites=siteList();const b=B();fogUpdate(b);gunView();{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
-R.frame({TR,S,ME,city:b?b.city:null,ctick:b?b.tick:0,fog:FOG&&FOG.front===undefined?FOG:null,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],speed:SESS.speed||1,air:strikes(b),gunship:gunshipAir(b),nukes:b?b.nukes:null,tick:b?b.tick:0,boom:boomShake(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);drawArrow();unitWindow();countdownUi();pauseUi();
+R.frame({TR,S,ME,city:b?b.city:null,ctick:b?b.tick:0,fog:FOG&&FOG.front===undefined?FOG:null,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],speed:SESS.speed||1,air:strikes(b),gunship:gunshipAir(b),nukes:b?b.nukes:null,tick:b?b.tick:0,boom:boomShake(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);bounties(L);drawArrow();unitWindow();countdownUi();pauseUi();
 pickSounds();R.setBuildings(b?fogMask(b.oilLv):[0,0],b?[b.chip,b.lab,b.sat].map(fogMask):undefined);
 if(now-LUI>250){LUI=now;botTurn();TUT.update();ui()}}catch(err){console.error(err)}
 SHK=SHK>.2?SHK*.86:0;JSHK=JSHK>.2?JSHK*.9:0;yardPos();requestAnimationFrame(loop)})();
