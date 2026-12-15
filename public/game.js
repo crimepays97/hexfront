@@ -301,9 +301,9 @@ for(let i=0;i<8;i++)PT.push({x:x+(Math.random()-.5)*30,y:y+(Math.random()-.5)*20
 // ---------- rendering (three.js; the scene lives in render3d.js) ----------
 const WR=[],CR=[],PT=[],TR=[],LASTTR=new Map();
 // dust behind everything that moves on the ground, and tracks behind tanks (docs/packages/grafik-effekte.md)
-function dustOf(u,dt){if(u.dead||u.home||u.hp<=0||U[u.t].air)return;const sp=Math.hypot(u.vx||0,u.vy||0);if(sp<18)return;const big=!!U[u.t].armor,a=Math.atan2(u.vy,u.vx);
+function dustOf(u,dt){if(u.dead||u.home||u.hp<=0||U[u.t].air)return;const sp=Math.hypot(u.vx||0,u.vy||0);if(sp<18)return;const bike=u.t==='bik',big=!!U[u.t].armor&&!bike,a=Math.atan2(u.vy,u.vx);
 if(PT.length<520&&Math.random()<dt*(big?16:5)*Math.min(1.5,sp/90))PT.push({x:u.x-Math.cos(a)*(big?30:6)+(Math.random()-.5)*(big?30:8),y:u.y-Math.sin(a)*(big?30:6)+(Math.random()-.5)*(big?26:8),vx:-u.vx*.15+(Math.random()-.5)*14,vy:-u.vy*.15+(Math.random()-.5)*14,h:3,vh:big?14:6,l:big?1.5:.8,m:big?1.5:.8,s:big?20:7,c:'201,176,135'});
-if(big){const l=LASTTR.get(u.id);if(!l||Math.hypot(u.x-l.x,u.y-l.y)>22){LASTTR.set(u.id,{x:u.x,y:u.y});const nx=-Math.sin(a),ny=Math.cos(a),w=u.t==='mas'?29:u.t==='kol'?21:17;for(const s of[-1,1])TR.push({x:u.x+nx*w*s,y:u.y+ny*w*s,a,t:performance.now()});if(TR.length>700)TR.splice(0,TR.length-700)}}}let SHK=0,JSHK=0,NOCLICK=0; // JSHK: the javelin shakes the table harder than anything else
+if(big||bike){const l=LASTTR.get(u.id);if(!l||Math.hypot(u.x-l.x,u.y-l.y)>22){LASTTR.set(u.id,{x:u.x,y:u.y});const nx=-Math.sin(a),ny=Math.cos(a),w=u.t==='mas'?29:u.t==='kol'?21:17;for(const s of bike?[0]:[-1,1])TR.push({x:u.x+nx*w*s,y:u.y+ny*w*s,a,t:performance.now()});if(TR.length>700)TR.splice(0,TR.length-700)}}}let SHK=0,JSHK=0,NOCLICK=0; // JSHK: the javelin shakes the table harder than anything else
 const R=createRenderer(cv);mountCameraKeys(R); // W A S D move, Q E turn the view (R F tilt, arrows and Home as before)
 const ov=document.createElement('canvas');ov.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none';cv.after(ov);const ox=ov.getContext('2d');
 function pos(e){return R.pick(e.clientX,e.clientY)||[-1,-1]}

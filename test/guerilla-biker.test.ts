@@ -13,7 +13,7 @@ const run = (b, secs, ev = []) => { for (let s = 0; s < secs * 60; s++) rtAdvanc
 
 describe("Guerilla Biker", () => {
   it("has the agreed numbers", () => {
-    expect(UNITS.bik).toMatchObject({ c: 50_000, hp: 180, s: 130 });
+    expect(UNITS.bik).toMatchObject({ c: 50_000, hp: 250, s: 130 });
   });
   it("can be ordered by the cartel only", () => {
     const b = world();
@@ -56,15 +56,16 @@ describe("Guerilla Biker", () => {
       expect(got, "a blow for " + x + "," + y).toBe(true);
     }
   });
-  it("does not join a rally camp and still wins by crossing", () => {
+  it("never crosses the last line: it patrols in front of it like a helicopter", () => {
     const b = world();
     b.units = b.units.filter((u) => u.t !== "mgx"); // the start nests would shoot it down on the way
-    const camp = mk(b, { t: "camp", team: 0, x: 3000, y: 2500 });
-    const bik = mk(b, { t: "bik", team: 0, x: 2900, y: 2500 });
-    for (let s = 0; s < 60 * 70 && b.winner == null; s++) rtAdvance(b, b.tick + 1, []);
-    expect(camp.id).toBeDefined();
-    expect(bik.cp).toBeUndefined();
-    expect(b.winner).toBe(0);
+    const bik = mk(b, { t: "bik", team: 0, x: 3000, y: 2500 });
+    let maxX = 0;
+    for (let s = 0; s < 60 * 120; s++) { rtAdvance(b, b.tick + 1, []); maxX = Math.max(maxX, bik.x); }
+    expect(b.winner == null).toBe(true);
+    expect(maxX).toBeLessThanOrEqual(b.w - b.airLine + 1);
+    expect(maxX).toBeGreaterThan(b.w - b.airLine - 200); // it did get to the line
+    expect(bik.pat).toBe(true);
   });
   it("ignores vehicles", () => {
     const b = world();

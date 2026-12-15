@@ -61,7 +61,7 @@ export const UNITS = {
   // Guerilla biker (special unit of the cartel): a motorcycle with a machete, no firearm. It charges infantry (`foot`: it ignores everything else), gives it full
   // throttle at the end, passes close beside the target and cuts it down in one blow (d is a little over the HP of an infantryman with the Aegis bonus), then swings out
   // in an arc and goes for the next one (`bikeCharge`). `r` is only how far it sees to charge (sight = 4 x r); the blow is judged by BIKE.dF / dR around the blade line.
-  bik: { fuel: 0.15, c: 50000, hp: 180, d: 115, r: 300, s: 130, cd: 0.1, rad: 9, noAir: 1, armor: 1, light: 1, bike: 1, foot: 1 },
+  bik: { fuel: 0.15, c: 50000, hp: 250, noEnd: 1, d: 115, r: 300, s: 130, cd: 0.1, rad: 9, noAir: 1, armor: 1, light: 1, bike: 1, foot: 1 },
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
   mor: { c: 400000, hp: 750, d: 120, r: 1750, min: 750, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 250, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
@@ -841,7 +841,7 @@ export function stepBattle(b, ev) {
     if (u.t === "bik" && b.rt && !stuck && (e || u.bk) && bikeCharge(b, u, e, d, dt, ev)) continue; // the machete charge: its own way of closing in
     const slides = u.t === "tec" && drive(u, e, e ? len(e.x - u.x, e.y - u.y) : 0, stuck, d, fast, dt);
     // real-time match: aircraft cannot take the base; at the line in front of it they patrol until an enemy is in range
-    if (b.rt && d.air) {
+    if (b.rt && (d.air || d.noEnd)) { // the biker, too, never crosses the last line: it patrols in front of it like the helicopter
       if (u.team === 0 ? u.x >= b.w - b.airLine : u.x <= b.airLine) u.pat = true;
       if (u.pat && (!e || len(e.x - u.x, e.y - u.y) > d.r)) {
         if (!stuck) patrol(u, e && len(e.x - u.x, e.y - u.y) <= d.r + MARCH_GAP ? d.s : fast, dt);
@@ -893,7 +893,7 @@ export function stepBattle(b, ev) {
   for (const u of b.units) {
     if (u.home) continue;
     u.x = Math.max(28, Math.min((b.w ?? W) - 28, u.x));
-    if (b.rt && UNITS[u.t].air) u.x = u.team === 0 ? Math.min(u.x, b.w - b.airLine) : Math.max(u.x, b.airLine);
+    if (b.rt && (UNITS[u.t].air || UNITS[u.t].noEnd)) u.x = u.team === 0 ? Math.min(u.x, b.w - b.airLine) : Math.max(u.x, b.airLine);
     u.y = Math.max(5, Math.min(H - 5, u.y));
     if (u.hp <= 0 && !u.dead) {
       u.dead = true;
@@ -1014,8 +1014,7 @@ const CAMP_ARRIVE = { sol: 30, air: 45, mas: 60, veh: 40 }; // a unit that comes
 let CAMPS = null; // id -> camp of this step (not part of the state)
 let SETTLED = []; // the vehicles of the camps that stand on their places: the others walk round them
 let CAMPBODY = []; // the camps themselves: everybody walks round those
-// the biker never joins a camp: it hunts infantry and otherwise marches on to the enemy end (a camp would hold it there for ever)
-const campMember = (u) => u.t !== "bik" && !u.dead && !u.home && !u.empty && !u.flee && !u.cons && u.hp > 0 && !leaving(u) && !UNITS[u.t].bld && !UNITS[u.t].immobile;
+const campMember = (u) => !u.dead && !u.home && !u.empty && !u.flee && !u.cons && u.hp > 0 && !leaving(u) && !UNITS[u.t].bld && !UNITS[u.t].immobile;
 const inTown = (b, x) => { if (!b.city?.length) return false; const t = cityBox(b.city); return x > t.x0 - 40 && x < t.x1 + 40; }; // the town band across the whole field
 function campFree(b, p) { // a place must lie on open ground: on the field, outside the town band and clear of houses
   if (p.x < 60 || p.x > (b.w ?? W) - 60 || p.y < 60 || p.y > H - 60 || inTown(b, p.x)) return false;

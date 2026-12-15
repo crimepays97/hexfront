@@ -166,6 +166,8 @@ export function createRt(seed, opts = {}) {
   return b;
 }
 
+/** Units that never cross the last line (aircraft and the biker): they patrol in front of it. */
+const noEnd = (u) => UNITS[u.t].air || UNITS[u.t].noEnd;
 const mobile = (u) => !u.dead && !u.empty && !UNITS[u.t].bld && !UNITS[u.t].immobile;
 const fortCount = (b, team) => b.units.filter((u) => u.team === team && !u.dead && UNITS[u.t].bld && u.t !== "mgx").length; // the start nests are not placed, they do not use up the limit
 
@@ -429,7 +431,7 @@ export function points(b) {
 /** The foremost ground unit of each team, as distance from its own end (0 without one). It decides at the time limit. */
 export function front(b) {
   const f = [0, 0];
-  for (const u of b.units) if (mobile(u) && !UNITS[u.t].air) f[u.team] = Math.max(f[u.team], advance(b, u));
+  for (const u of b.units) if (mobile(u) && !noEnd(u)) f[u.team] = Math.max(f[u.team], advance(b, u));
   return f;
 }
 /** The combat strength at the end of a match: tier points times the factor of where each unit stands, plus the winner's bonus for a breakthrough. */
@@ -438,7 +440,7 @@ export function strength(b) {
   for (const u of b.units) {
     const pts = tierPoints(u);
     if (!pts) continue;
-    const d = advance(b, u), through = !UNITS[u.t].air && d > RT.w - RT.zone;
+    const d = advance(b, u), through = !noEnd(u) && d > RT.w - RT.zone;
     const f = through ? SCORE.through : SCORE.thirds[d >= (RT.w * 2) / 3 ? 2 : d >= RT.w / 3 ? 1 : 0];
     units[u.team].push({ x: u.x, y: u.y, air: !!UNITS[u.t].air, key: u.w || u.t, d, pts, f, val: pts * f, through });
     total[u.team] += pts * f;
@@ -451,7 +453,7 @@ export function strength(b) {
 /** Where a team may build emplacements: from its own end up to its foremost ground unit, as [lo, hi]; null without one. */
 export function fortZone(b, team) {
   let front = null;
-  for (const u of b.units) if (u.team === team && mobile(u) && !UNITS[u.t].air && (front === null || (team === 0 ? u.x > front : u.x < front))) front = u.x;
+  for (const u of b.units) if (u.team === team && mobile(u) && !noEnd(u) && (front === null || (team === 0 ? u.x > front : u.x < front))) front = u.x;
   if (front === null) return null;
   const [lo, hi] = team === 0 ? [RT.fortMargin, front] : [front, RT.w - RT.fortMargin];
   return lo <= hi ? [lo, hi] : null;
@@ -539,7 +541,7 @@ export function rtStep(b, ev = []) {
   // the first unit inside the enemy end strip wins; with both in the same tick the deeper one
   const depth = [0, 0];
   for (const u of b.units) {
-    if (!mobile(u) || UNITS[u.t].air) continue;
+    if (!mobile(u) || noEnd(u)) continue;
     const d = u.team === 0 ? u.x - (RT.w - RT.zone) : RT.zone - u.x;
     if (d > depth[u.team]) depth[u.team] = d;
   }

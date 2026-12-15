@@ -5,7 +5,7 @@
 **Goal:** Wer das Kartell wählt, sieht rechts in Tier I eine goldene Karte „Guerilla-Biker“; die Einheit fährt auf Infanterie zu, gibt Gas, schlägt im Vorbeifahren mit der Machete einen Kopf ab (Ein-Treffer-Tod), schwenkt im Bogen aus und greift neu an. Alle anderen Fraktionen können sie nicht bestellen.
 
 ## Werte (Ben, 17.12.2026) und meine Annahmen
-- Tempo 130, HP 180, Preis 50.000, Tier I (1 Platz), nur Kartell (`UNIT_FACTION` in `rt-cards.js`, geprüft in `rtApply`, Fehler `faction`).
+- Tempo 130, HP 250, Preis 50.000, Tier I (1 Platz), nur Kartell (`UNIT_FACTION` in `rt-cards.js`, geprüft in `rtApply`, Fehler `faction`).
 - Schaden 115: tötet jeden Soldaten mit einem Schlag, auch Aegis (HP 110,0000001), aber nur knapp. Keine Waffe, nur Infanterie als Ziel (`foot`).
 - Annahmen von mir (Balance): Sicht 300, Reichweite des Schlags 44 (`BIKE.reach`), Vorbeifahrt-Abstand 24, Vollgas ab 520 Entfernung mit Faktor 1,7, Auslauf 1,2 s im Bogen, Öl 0,15/s. `armor: 1` damit die Javelin sie anvisieren kann; sie schiebt keine Gegner (`spread` überspringt Feindpaare mit Biker).
 - Schwäche gewollt: gegen viele Gewehre stirbt sie auf dem Anlauf, in Mengen und gegen wenige Schützen ist sie stark.
@@ -24,6 +24,10 @@
 
 ## Sammellager (17.12.2026)
 - Der Biker tritt keinem Sammellager bei (`campMember` in `sim.js`). Vorher hielt ihn ein Lager in Reichweite fest, solange keine Infanterie zu sehen war: er patrouillierte dort wie ein Hubschrauber und beendete das Spiel nicht. Jetzt marschiert er ohne Infanterie-Ziel weiter und gewinnt durch Überqueren. Öl: 0,15/s, bei leerem Lager steht er (wie alle Fahrzeuge, gewollt). Test „does not join a rally camp and still wins by crossing".
+
+## Letzte Linie (17.12.2026)
+- Der Biker überquert den Zielstreifen nie: er patrouilliert wie der Hubschrauber vor der Linie (`noEnd`, `airLine`), zählt nicht für den Durchbruchsieg und nicht für `front()`/Durchbruch-Wertung. Der frühere Ausschluss aus dem Sammellager ist zurückgenommen. Test „never crosses the last line".
+- Reifenspur: ein Motorrad zieht eine Spur in der Mitte, nicht zwei (`dustOf` in `game.js`).
 
 ## Stand
 Gebaut, getestet (289/289), in Modell-, Todes- und Spielansicht gesehen. Nicht gepusht.
