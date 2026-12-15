@@ -7,11 +7,14 @@ import * as THREE from 'three';
 import { stripKit, makeWorldKit, rng, mixc, shade, pick } from './world-kit.js';
 import * as PL from './world-plants.js';
 
+/** Switch for the marks painted on the sand of the field (ripples, dry pans, stone fields, trails, stalks). false, or ?marks=0 in the address: the calm sand as before. */
+export const GROUND_MARKS = !(typeof location !== 'undefined' && /[?&]marks=0/.test(location.search));
 const HAZE = '#e2d2b2'; // DESERT.fog: where the plain ends
 
 /** Fine marks in the sand of the field. c: 2d context scaled to field units over the whole ground (k.GW x k.GH). Kept faint on purpose:
  *  units and tracers must stay the loudest thing on the field. */
 export function groundDetail(c, k) {
+  if (!GROUND_MARKS) return;
   const r = rng(7741), R = (a, b) => a + r() * (b - a), GW = k.GW, GH = k.GH;
   c.save(); c.lineCap = 'round';
   for (let i = 0; i < 170; i++) { // wind ripples: groups of short wavy lines, all lying across the wind
@@ -105,22 +108,15 @@ export function buildSky() {
   return dome;
 }
 
-// one crescent dune: the wind (from -x) climbs a gentle slope and drops down a steep slip face; the horns point downwind.
+// one dune: a long low back whose top is pushed downwind (+x of the dune), so the wind side climbs gently and the lee side drops steeply.
 // Built as rings round the middle, so the foot is one clean line on the plain.
 function dune(k, x, y, z, L, Wd, H, ang, r) {
-  const NT = 24, NR = 7, ca = Math.cos(ang), sa = Math.sin(ang), P = [];
-  const LIGHT = '#e6d0a2', MID = '#d6bd8a', DARK = '#b99c6a', FOOT = '#cdb287';
-  const crest = (qx, qy) => qx - (-0.1 + 0.62 * qy * qy); // > 0: behind the crest (slip face)
-  const hgt = (qx, qy) => { const s = crest(qx, qy), env = Math.max(0, 1 - qx * qx - qy * qy); return Math.pow(env, 0.8) * (s < 0 ? Math.pow(Math.max(0, 1 + s / 1.15), 1.6) : Math.max(0, 1 - s / 0.24)); };
-  for (let i = 0; i < NT; i++) {
-    const t = (i / NT) * 6.2832, cx = Math.cos(t), cy = Math.sin(t); let lim = 1;
-    for (let q = 0.02; q <= 1; q += 0.02) if (crest(cx * q, cy * q) > 0.24) { lim = q; break; } // the foot of the slip face
-    const row = [], wob = 1 + (r() - 0.5) * 0.08;
-    for (let j = 1; j <= NR; j++) { const q = (j / NR) * lim * (j === NR ? 1 : wob), qx = cx * q, qy = cy * q, h = j === NR ? 0 : hgt(qx, qy); row.push([x + (qx * ca * L - qy * sa * Wd) / 2, y + (qx * sa * L + qy * ca * Wd) / 2, z + h * H, crest(qx, qy), h]); }
-    P.push(row);
-  }
-  const top = [x, y, z + hgt(0, 0) * H, crest(0, 0), hgt(0, 0)], ref = [x, y, z - H * 4];
-  const face = (a, b, c, n) => { const slip = (a[3] + b[3] + c[3]) / 3 > 0.02, t = (a[4] + b[4] + c[4]) / 3; k.tri(a, b, c, mixc(FOOT, slip ? mixc(DARK, MID, t * 0.6) : shade(mixc(MID, LIGHT, t), n % 2 ? 1 : 0.96), Math.min(1, 0.25 + t * 3)), ref); };
+  const NT = 22, NR = 6, ca = Math.cos(ang), sa = Math.sin(ang), P = [];
+  const LIGHT = '#dcc596', DARK = '#bea474', FOOT = '#cbb085';
+  const pt = (q, t, wob) => { const env = Math.max(0, 1 - q * q), h = Math.pow(env, 1.7) * wob, qx = Math.cos(t) * q + 0.3 * env * env, qy = Math.sin(t) * q * (1 - 0.25 * Math.cos(t) * q); return [x + (qx * ca * L - qy * sa * Wd) / 2, y + (qx * sa * L + qy * ca * Wd) / 2, z + h * H, 0, h]; };
+  for (let i = 0; i < NT; i++) { const t = (i / NT) * 6.2832, row = [], wob = 0.92 + r() * 0.16; for (let j = 1; j <= NR; j++) row.push(pt(j / NR, t, j === NR ? 1 : wob)); P.push(row); }
+  const top = pt(0, 0, 1), ref = [x, y, z - H * 4];
+  const face = (a, b, c, n) => { const t = (a[4] + b[4] + c[4]) / 3, mx = (a[0] + b[0] + c[0]) / 3 - top[0], my = (a[1] + b[1] + c[1]) / 3 - top[1], lee = mx * ca + my * sa > 0; k.tri(a, b, c, mixc(FOOT, lee ? DARK : shade(LIGHT, n % 2 ? 1 : 0.965), Math.min(1, t * 2.6)), ref); };
   for (let i = 0; i < NT; i++) { const A = P[i], B = P[(i + 1) % NT]; face(top, A[0], B[0], i); for (let j = 0; j < NR - 1; j++) { face(A[j], A[j + 1], B[j + 1], i + j); face(A[j], B[j + 1], B[j], i + j + 1); } }
 }
 
@@ -132,7 +128,7 @@ export function buildOutskirts(k, py) {
   const ring = (d0, d1) => { for (let i = 0; i < 60; i++) { const x = R(-1, 1) * (HX + d1), y = R(-1, 1) * (HZ + d1), d = out(x, y); if (d >= d0 && d <= d1) return [x, y]; } return [HX + d1, 0]; };
   for (let i = 0; i < 34; i++) { // dunes: small ones near the fence, big ones further out
     const far = i > 13, [x, y] = ring(far ? 26 * U : 9 * U, far ? 120 * U : 30 * U), L = far ? R(1400, 3400) : R(600, 1300);
-    dune(kit, x, y, 0.4, L, L * R(0.9, 1.5), L * R(0.075, 0.11), 0.35 + R(-0.25, 0.25), r);
+    dune(kit, x, y, 0.4, L, L * R(0.9, 1.5), L * R(0.07, 0.1), 0.35 + R(-0.25, 0.25), r);
   }
   for (let i = 0; i < 70; i++) { const [x, y] = ring(2.5 * U, 60 * U); PL.rocks(kit, x, y, 4 + Math.floor(r() * 9), r() < 0.3, rng((r() * 4294967296) >>> 0)); } // stone fields
   for (let i = 0; i < 640; i++) { // dry plants, thinning out with the distance

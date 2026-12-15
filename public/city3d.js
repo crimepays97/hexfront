@@ -9,6 +9,7 @@ import { RT } from './rt.js';
 import { cityHit } from './city.js';
 import { makeWorldKit, farKit, stripKit, rng as seeded } from './world-kit.js';
 import { buildHouse } from './world-house.js';
+import { smokeSources } from './world-fx.js';
 import * as PL from './world-plants.js';
 
 const DESERT = {
@@ -337,9 +338,10 @@ export function buildCity(city) {
   const mesh = (geo) => { const m = new THREE.Mesh(geo, M); m.castShadow = m.receiveShadow = true; return m; };
   const gk = stripKit(S, 1500 / Q), { cx, cy } = ground(gk, city, P), WM = PL.windMaterial(); // strips of 1500 field units, so the camera skips what it does not see
   for (const g of gk.done()) { const gm = new THREE.Mesh(g, WM); gm.castShadow = gm.receiveShadow = true; gm.position.copy(f2w(cx, cy)); root.add(gm); }
+  const fires = []; // where smoke rises: every third house with a chimney cooks
   for (const c of city) {
     const k = makeWorldKit(S), far = c.stall || OLDW ? null : farKit(S);
-    if (c.stall) { const dh = (c.nx ? c.hw : c.hh) / Q; stall(k, -c.nx * dh, -c.ny * dh, c.nx, c.ny, rng(c.seed)); } else if (OLDW) house(k, c, P); else { buildHouse(k, c, P, city); buildHouse(far, c, P, city); } // a stall stands on its own spot, back to the wall
+    if (c.stall) { const dh = (c.nx ? c.hw : c.hh) / Q; stall(k, -c.nx * dh, -c.ny * dh, c.nx, c.ny, rng(c.seed)); } else if (OLDW) house(k, c, P); else { const o = buildHouse(k, c, P, city), w = f2w(c.x, c.y); buildHouse(far, c, P, city); if (c.seed % 3 === 0) for (const p of o.smoke) fires.push({ x: w.x + p[0] * S, y: p[2] * S, z: w.z + p[1] * S, s: 1, c }); } // a stall stands on its own spot, back to the wall
     const near = new THREE.Mesh(k.done(), WM); near.castShadow = near.receiveShadow = true;
     let hb = near;
     if (far) { // two levels of detail: from FAR_AT world units on (about zoom 2.6 and further out) the house is drawn without its small parts
@@ -349,11 +351,14 @@ export function buildCity(city) {
     hb.position.copy(f2w(c.x, c.y)); root.add(hb); // the wind material: washing, awnings and cloths on the houses sway
     items.push({ c, hb, rb: null });
   }
+  const smoke = fires.length ? smokeSources(fires) : null;
+  if (smoke) root.add(smoke.points);
   return {
     root,
     /** `tick` is the tick of the battle: a house that fell shakes, sinks and is replaced by its rubble within 1.5 s. */
     update(tick) {
       PL.WIND.t.value = performance.now() / 1000; // the palms and the grass sway (picture only)
+      if (smoke) smoke.update(PL.WIND.t.value, (i) => !fires[i].c.dead); // a fallen house smokes no more
       for (const it of items) {
         const c = it.c;
         if (!c.dead) { it.hb.visible = true; if (it.rb) it.rb.visible = false; it.hb.scale.set(1, 1, 1); it.hb.rotation.set(0, 0, 0); continue; }
