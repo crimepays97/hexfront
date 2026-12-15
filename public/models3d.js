@@ -197,7 +197,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   } else if (k === 'kol') {
     Object.assign(dyn, buildTank({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'mas') {
-    Object.assign(dyn, buildMastodon({ g, mat: (col) => mat(col, ghost), S, sh }), { slide: 3 });
+    Object.assign(dyn, buildMastodon({ g, mat: (col) => mat(col, ghost), S, sh }), { slide: 2.4 });
   } else if (k === 'mor') {
     box(0, 0, 2 * r + 22, 2 * r + 22, 0, 2, '#7d776a'); box(0, 0, 2 * r + 4, 2 * r + 4, 2, 3, '#8d8a7c');
     for (let i = 0; i < 14; i++) { const an = (i * Math.PI) / 7; box(Math.cos(an) * (r + 8), Math.sin(an) * (r + 8), 5, 7.5, 2, 5.5, i % 2 ? '#a39373' : '#958668', an); }
@@ -303,7 +303,7 @@ export function poseUnit(m, u, t) {
   if (kv && u.rc) { gp.rotation.z += 0.03 * kv * u.rc; gp.translateX(-1.4 * kv * u.rc * S * sc); }
   if (u.t === 'mas' && u.cd > 4.2) { // the Mastodon's own recoil: the shot throws the whole hull back, then it creeps forward again
     const age = UNITS.mas.cd - u.cd, k = age < 0.12 ? age / 0.12 : Math.max(0, 1 - (age - 0.12) / 1.45) ** 2, a = d.tg.rotation.y;
-    gp.translateX(-14 * k * Math.cos(a) * S * sc); gp.translateZ(14 * k * Math.sin(a) * S * sc);
+    gp.translateX(-11 * k * Math.cos(a) * S * sc); gp.translateZ(11 * k * Math.sin(a) * S * sc);
     gp.rotation.z += 0.07 * k * Math.cos(a); gp.rotation.x -= 0.07 * k * Math.sin(a); // the end it fires over lifts
   }
   if (d.rg) d.rg.rotation.y = -t / 35;

@@ -491,7 +491,7 @@ function houseShot(b, u, d, dt, ev) {
     u.cd = d.cd; u.rc = 1;
     ev.push({ k: "fire", u });
     const hx = Math.max(c.x - c.hw, Math.min(c.x + c.hw, u.x)), hy = Math.max(c.y - c.hh, Math.min(c.y + c.hh, u.y));
-    ev.push({ k: "muzzle", x: u.x + dcos(u.ta) * (u.t === "mas" ? 88 : 70), y: u.y + dsin(u.ta) * (u.t === "mas" ? 88 : 70), z: 22, big: true, mas: u.t === "mas", a: u.ta, team: u.team });
+    ev.push({ k: "muzzle", x: u.x + dcos(u.ta) * 70, y: u.y + dsin(u.ta) * 70, z: 22, big: true, mas: u.t === "mas", a: u.ta, team: u.team });
     ev.push({ k: "hit", x: hx, y: hy, z: 20, big: true, tank: true, mas: u.t === "mas", team: u.team });
     cityBlast(b, hx, hy, 8, d.d, ev);
   }
@@ -590,8 +590,8 @@ function fire(b, u, e, dist, ev) {
     const an = datan2(e.y - u.y, e.x - u.x);
     const mt = u.t === "mini", up = mt && !!UNITS[e.t].air; // the MiG tank's minigun sits high on the turret and tips up at aircraft
     if (mt) u.up = up;
-    const zm = ms ? 21.5 : tk ? 11 : up ? 48 : mt ? 37 : u.t === "tec" ? 52 : 7;
-    const ml = Math.min(ms ? 88 : tk ? 40 : mt ? 70 : u.t === "tec" ? 34 : 10, dist * 0.5);
+    const zm = ms ? 17 : tk ? 11 : up ? 48 : mt ? 37 : u.t === "tec" ? 52 : 7;
+    const ml = Math.min(ms ? 70 : tk ? 40 : mt ? 70 : u.t === "tec" ? 34 : 10, dist * 0.5);
     // the technical's gun stands at the back of the bed, TEC_GUN behind the middle of the truck
     const back = u.t === "tec" ? TEC_GUN : 0, hd = (u.a ?? (u.team === 1 ? PI : 0)) + (u.yaw ?? 0);
     const mx = u.x - dcos(hd) * back + dcos(an) * ml;
