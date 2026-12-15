@@ -128,7 +128,6 @@ export function cityFirst(city, ax, ay, bx, by, pad = 0) {
 }
 
 /** Takes a unit out of the walls it was pushed into. */
-export const PUSH = 11; // the body of a man: round, so he slides round a corner instead of catching on a square one
 export function cityPush(city, u, rad) {
   for (const c of city) {
     if (c.dead) continue;
@@ -165,20 +164,15 @@ function hurt(b, c, dm, ev) {
   ev.push({ k: "bld", id: c.id, x: c.x, y: c.y, hw: c.hw, hh: c.hh });
 }
 
-/** Heavy machines roll over houses and flatten them (a pass across a house takes most of its strength, two flatten it). */
-export function cityRoll(b, u, rad, dt, ev) {
-  if (!b.city) return;
-  for (const c of b.city) {
-    if (c.dead || Math.abs(u.x - c.x) > c.hw + rad * 0.5 || Math.abs(u.y - c.y) > c.hh + rad * 0.5) continue;
-    hurt(b, c, 1200 * dt, ev);
-  }
-}
-
 // ---- paths: one distance field per direction over the cells of the town, found again whenever a house falls ----
-const CELL = 10, PAD = 13; // cell size; how far the centre of a man keeps from a wall (his body is 11, see PUSH)
+const CELL = 10;
+/** How far the centre of a body keeps from a wall in the path field: [men, vehicles]. Larger than the body (HB in sim.js: man 16, tank 44),
+ *  so a unit that follows the path is never pushed off it. A vehicle needs 2 x 48: it passes the avenues, not the narrow lanes. */
+export const PADS = [18, 48];
 const navs = new WeakMap();
 
-function field(b, team) {
+function field(b, team, cls) {
+  const PAD = PADS[cls];
   const box = cityBox(b.city), X0 = Math.floor((box.x0 - 160) / CELL) * CELL, X1 = Math.ceil((box.x1 + 160) / CELL) * CELL;
   const cols = (X1 - X0) / CELL, rows = Math.ceil(b.ch / CELL);
   const blocked = new Uint8Array(cols * rows);
@@ -212,16 +206,16 @@ function field(b, team) {
   return { X0, X1, cols, rows, dist, blocked };
 }
 
-function nav(b, team) {
+function nav(b, team, cls) {
   let n = navs.get(b);
-  if (!n || n.ver !== (b.cityVer || 0)) { n = { ver: b.cityVer || 0, f: [null, null] }; navs.set(b, n); }
-  return (n.f[team] ??= field(b, team));
+  if (!n || n.ver !== (b.cityVer || 0)) { n = { ver: b.cityVer || 0, f: [[null, null], [null, null]] }; navs.set(b, n); }
+  return (n.f[cls][team] ??= field(b, team, cls));
 }
 
 /** Where a walking unit of `team` heads for in the town: the next point of the shortest way round the houses, or null outside. */
-export function cityWay(b, u) {
+export function cityWay(b, u, cls = 0) {
   if (!b.city?.length) return null;
-  const f = nav(b, u.team);
+  const f = nav(b, u.team, cls);
   if (u.x < f.X0 || u.x >= f.X1) return null;
   let ci = Math.floor((u.x - f.X0) / CELL), cj = Math.min(f.rows - 1, Math.max(0, Math.floor(u.y / CELL)));
   const step = (i, j) => {
@@ -241,7 +235,7 @@ export function cityWay(b, u) {
   let pick = way.length > 1 ? 1 : 0;
   for (let n = way.length - 1; n > 1; n--) {
     const px = f.X0 + (way[n][0] + 0.5) * CELL, py = (way[n][1] + 0.5) * CELL;
-    if (!cityBlocked(b.city, u.x, u.y, px, py, PUSH + 1)) { pick = n; break; }
+    if (!cityBlocked(b.city, u.x, u.y, px, py, PADS[cls] - 2)) { pick = n; break; }
   }
   const [wi, wj] = way[pick];
   return { x: f.X0 + (wi + 0.5) * CELL, y: (wj + 0.5) * CELL, inside: u.x > f.X0 + 80 && u.x < f.X1 - 80 };

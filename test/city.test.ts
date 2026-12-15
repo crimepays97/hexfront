@@ -71,7 +71,7 @@ describe("fighting in town", () => {
     expect(seen.dead).toBe(true);
     expect(seen.x).toBeLessThan(w.h.x - w.h.hw - 200); // it fell to the guns from far off
   });
-  it("market stalls: there are some, they touch no other house, a man cannot walk into one, they do not stop shots, a tank flattens one at once", () => {
+  it("market stalls: there are some, they touch no other house, a man cannot walk into one, they do not stop shots, a tank cannot flatten one", () => {
     const b = fresh(), st = b.city.filter((c: any) => c.stall);
     expect(st.length).toBeGreaterThan(8);
     for (const s of st) for (const h of b.city.filter((c: any) => !c.stall)) { const g = Math.max(Math.abs(s.x - h.x) - s.hw - h.hw, Math.abs(s.y - h.y) - s.hh - h.hh); expect(g).toBeGreaterThanOrEqual(-1); }
@@ -83,8 +83,9 @@ describe("fighting in town", () => {
     expect(cityBlocked(b.city, a.x, a.y, e.x, e.y, 12)).toBe(true); // but a man cannot walk through it
     a.x = s0.x; a.y = s0.y; rtStep(b, []);
     expect(Math.abs(a.x - s0.x) >= s0.hw || Math.abs(a.y - s0.y) >= s0.hh).toBe(true); // pushed out
+    a.dead = e.dead = true; // the shell of a tank bursting at a man would hurt the stall next to him: take both away
     const t = put(b, { t: "kol", team: 0, x: s0.x, y: s0.y, hp: 1200 });
-    run(b, 1); expect(s0.dead).toBe(true);
+    run(b, 1); expect(s0.dead).toBe(false); expect(Math.abs(t.x - s0.x) >= s0.hw + 40 || Math.abs(t.y - s0.y) >= s0.hh + 40).toBe(true);
     void c0; void t;
   });
   it("a soldier gets through the town on the streets, never inside a house, and not slower than the lifetime allows", () => {
@@ -112,7 +113,7 @@ describe("fighting in town", () => {
       expect(cityBlocked(b.city, h.x - h.hw - 5, h.y, h.x + h.hw + 5, h.y)).toBe(false);
     }
   });
-  it("a tank drives over a house and flattens it; soldiers cannot walk through", () => {
+  it("houses are solid: a tank cannot drive over one (it stays outside with its whole body), nor can a soldier", () => {
     const b = fresh(8);
     const h = b.city[4]; b.city = [h];
     const tank = put(b, { t: "kol", team: 0, x: h.x - h.hw - 60, y: h.y, crew: [{ id: 900, hp: 100 }, { id: 901, hp: 100 }, { id: 902, hp: 100 }] });
@@ -120,10 +121,11 @@ describe("fighting in town", () => {
     man.x = h.x; man.y = h.y; // stuck inside: is put out again
     run(b, 0.2);
     expect(Math.abs(man.x - h.x) >= h.hw || Math.abs(man.y - h.y) >= h.hh).toBe(true);
-    let passes = 0;
-    while (!h.dead && passes < 3) { tank.x = h.x - h.hw; tank.y = h.y; for (let i = 0; i < 90; i++) rtStep(b, []); passes++; }
-    expect(h.dead).toBe(true);
-    expect(passes).toBeLessThanOrEqual(2); // a second pass finishes it
+    tank.x = h.x; tank.y = h.y; // in the middle of the house: pushed out by its whole body (HB.kol 44), and the house stands
+    for (let i = 0; i < 90; i++) rtStep(b, []);
+    expect(h.dead).toBe(false);
+    expect(h.hp).toBe(h.mh);
+    expect(Math.abs(tank.x - h.x) >= h.hw + 40 || Math.abs(tank.y - h.y) >= h.hh + 40).toBe(true);
   });
   it("is deterministic: the same orders give the same town", () => {
     const go = () => { const b: any = createRt(9); b.money = [1e9, 1e9]; for (const k of ["ak", "kol", "gl"]) { b.money = [1e9, 1e9]; } rtAdvance(b, 60 * 5); return JSON.stringify(b.city.map((c: any) => [c.hp, c.dead])); };

@@ -1,6 +1,6 @@
 // Real-time match (plan docs/packages/echtzeit-umbau-plan.md). Shared by the server (authority) and the browsers (replay):
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
-import { createBattle, DT, EMP, H, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
+import { createBattle, DT, EMP, H, HB, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
 import { makeCity } from "./city.js";
 import { cardPrice, FORT_CARDS, UNIT_CARDS } from "./rt-cards.js";
 
@@ -159,7 +159,7 @@ export function fortCheck(b, team, a) {
   if (b.units.filter((u) => u.team === team && !u.dead && u.t === a.key).length >= RT.maxPerFort) return "kind";
   const zone = fortZone(b, team);
   if (!zone || a.x < zone[0] || a.x > zone[1] || a.y < 40 || a.y > RT.h - 40) return "half";
-  if (b.city?.some((c) => !c.dead && Math.abs(a.x - c.x) < c.hw + 40 && Math.abs(a.y - c.y) < c.hh + 40)) return "half"; // not inside a house
+  if (b.city?.some((c) => !c.dead && Math.abs(a.x - c.x) < c.hw + (HB[a.key] ?? 30) + 10 && Math.abs(a.y - c.y) < c.hh + (HB[a.key] ?? 30) + 10)) return "half"; // not inside a house
   if (b.money[team] < cardPrice(a.key)) return "money";
   return null;
 }

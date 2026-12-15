@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { f2w, mat } from './models3d.js';
-import { Q } from './sim.js';
+import { Q, H } from './sim.js';
+import { RT } from './rt.js';
 import { cityHit } from './city.js';
 
 const DESERT = {
@@ -147,7 +148,7 @@ function sandbags(k, x, y, ang, n, r) { k = sc(k, x, y, 1.8); const c = Math.cos
 function ground(k, city, P) {
   const r = rng(4242), box = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
   for (const c of city) { box.x0 = Math.min(box.x0, c.x - c.hw); box.x1 = Math.max(box.x1, c.x + c.hw); box.y0 = Math.min(box.y0, c.y - c.hh); box.y1 = Math.max(box.y1, c.y + c.hh); }
-  const cx = (box.x0 + box.x1) / 2, cy = 1688; // the kit is centred on the middle of the town
+  const cx = (box.x0 + box.x1) / 2, cy = H / 2; // the kit is centred on the middle of the town (in length) and of the field (in width)
   const kx = (x) => (x - cx) / Q, ky = (y) => (y - cy) / Q;
   const free = (x, y, pad) => !cityHit(city, x, y, pad);
   const edge = (x) => Math.min(1, Math.min(x - (box.x0 - 220), box.x1 + 220 - x) / 260); // 0 at the far end of the transition, 1 inside the town
@@ -170,7 +171,7 @@ function ground(k, city, P) {
   // lanterns along the avenues, one every 230 units on alternating sides
   for (const a of city.avenues || []) {
     const vert = a.hh > a.hw, L = vert ? a.hh : a.hw, off = (vert ? a.hw : a.hh) - 8;
-    for (let t = -L + 120, s = 1; t < L - 60; t += 230, s = -s) { const px = vert ? a.x + s * off : a.x + t, py = vert ? a.y + t : a.y + s * off; if (px < box.x0 - 260 || px > box.x1 + 260 || py < 30 || py > 3340 || !free(px, py, 16) || !clear(px, py, 40)) continue; mark(px, py); lantern(k, kx(px), ky(py), vert ? -s : 0, vert ? 0 : -s); }
+    for (let t = -L + 120, s = 1; t < L - 60; t += 230, s = -s) { const px = vert ? a.x + s * off : a.x + t, py = vert ? a.y + t : a.y + s * off; if (px < box.x0 - 260 || px > box.x1 + 260 || py < 30 || py > H - 36 || !free(px, py, 16) || !clear(px, py, 40)) continue; mark(px, py); lantern(k, kx(px), ky(py), vert ? -s : 0, vert ? 0 : -s); }
   }
   for (const yd of city.yards || []) { // back yards: a tree, a well or a cart, crates
     const x = kx(yd.x) + (r() - 0.5) * yd.hw / Q, y = ky(yd.y) + (r() - 0.5) * yd.hh / Q;
@@ -194,15 +195,30 @@ function ground(k, city, P) {
     else bush(k, X, Y, r);
   };
   for (const side of [-1, 1]) for (let i = 0; i < 190; i++) {
-    const d = r() * 480, x = (side < 0 ? box.x0 : box.x1) + side * (d - 40), y = 50 + r() * 3270;
+    const d = r() * 480, x = (side < 0 ? box.x0 : box.x1) + side * (d - 40), y = 50 + r() * (H - 106);
     if (r() > 1 - d / 480 || !free(x, y, 16) || !clear(x, y, 30)) continue; mark(x, y);
     drop(x, y, d);
   }
   // inside the town: a loose scatter in the lanes, alleys and yards as well, away from the middle of the avenues (the tanks drive there)
   for (let i = 0; i < 520; i++) {
-    const x = box.x0 + r() * (box.x1 - box.x0), y = 60 + r() * 3250;
+    const x = box.x0 + r() * (box.x1 - box.x0), y = 60 + r() * (H - 126);
     if (!free(x, y, 20) || !clear(x, y, 34) || (city.avenues || []).some((a) => Math.abs(x - a.x) < a.hw - 30 && Math.abs(y - a.y) < a.hh - 30 && (a.hh > a.hw ? Math.abs(x - a.x) < 50 : Math.abs(y - a.y) < 50))) continue;
     mark(x, y); drop(x, y, 0);
+  }
+  // the rest of the battlefield: a few palms and boxes, widely scattered as a backdrop (nothing stands in the way: nests, the end strips, the town and the lanes of the units keep clear)
+  const nests = [0, 1].flatMap((t) => RT.nestRows.map((f) => [t ? RT.w - RT.nestX : RT.nestX, RT.h * (t ? 1 - f : f)]));
+  for (let i = 0; i < 700; i++) {
+    const x = 420 + r() * (RT.w - 840), y = 90 + r() * (H - 180);
+    if (x > box.x0 - 520 && x < box.x1 + 520) continue; // the town and its transition have their own scatter
+    if (nests.some((n) => Math.hypot(n[0] - x, n[1] - y) < 260) || !clear(x, y, 330)) continue;
+    mark(x, y);
+    const q = r(), X = kx(x), Y = ky(y), fx = (a, b) => [X + (r() - 0.5) * a, Y + (r() - 0.5) * b];
+    if (q < 0.34) { palm(k, X, Y, r); if (r() < 0.45) palm(k, ...fx(60, 60), r); if (r() < 0.2) bush(k, ...fx(40, 40), r); }
+    else if (q < 0.5) { bush(k, X, Y, r); if (r() < 0.5) bush(k, ...fx(30, 30), r); }
+    else if (q < 0.72) { crate(k, X, Y, r); if (r() < 0.6) crate(k, ...fx(22, 22), r); }
+    else if (q < 0.84) { barrel(k, X, Y, r); if (r() < 0.5) barrel(k, ...fx(20, 20), r); }
+    else if (q < 0.93) sandbags(k, X, Y, r() * 3, 3 + Math.floor(r() * 3), r);
+    else for (let t = 0; t < 5; t++) { const p = fx(40, 40); k.box(p[0], p[1], 2 + r() * 2, 2 + r() * 2, 0, 3 + r() * 4, pick(r, ['#7a7a45', '#8a8550', '#9a8d5a']), r() * 3); }
   }
   return { cx, cy };
 }

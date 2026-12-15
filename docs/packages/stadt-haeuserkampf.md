@@ -35,3 +35,10 @@
 - Leistung auf echter Grafikkarte messen (Browser-Fenster der Sitzung ist langsam; Lichter und 100 Häuser sind die Kandidaten).
 - Lebensdauer 100 s (`RT.lifeCycles`): zu Fuß braucht man durch die Stadt etwa 60 s, Einheiten ohne Gegner kommen kaum noch bis zum Gegner. Balance liegt bei Bene.
 - Bot und Server laufen mit der Stadt (gleicher Code), `test/bot-match.mjs` nicht erneut gemessen.
+
+## Stand 15.12.2026 (Hitkoerper, Haeuser nicht plattfahrbar, Kulisse)
+- **Trefferkoerper `HB` (sim.js)** = Radius des runden Koerpers, der mit Haeusern, Befestigungen und anderen Einheiten kollidiert und von Geschossen getroffen wird, gemessen an den gezeichneten Modellen: Soldat 16, Technical 30, MiG-Panzer 32, Kampfpanzer 44, MG-Nest 55, befestigtes MG-Nest 75, PaK 42, Artillerie 55. Vorher 2 x rad (Panzer 28, Nest 32): Modelle ragten in Haeuser und Nester.
+- **Haeuser sind fest fuer alle**: kein Plattfahren mehr (`cityRoll` entfernt), auch Stände nicht. Haeuser fallen nur durch Raketen, Flaechenschaden, Luftschlag und den Kampfpanzer, der sie gezielt abschiesst (`houseShot`; die Granate schlaegt im Haus ein und fliegt nicht weiter).
+- **Wegefeld je Klasse** (`PADS` in city.js): Infanterie haelt 18 zur Wand, Fahrzeuge 48. Fahrzeuge fahren daher die Alleen (170 breit), nicht die engen Gassen (56).
+- Befestigungen: Platzierung haelt `HB + 10` zu Haeusern; Einheiten halten `HB`-Abstand zu ihnen; Geschosse treffen die Oberflaeche (`hitR`, 0,8 x HB) statt der Mitte.
+- Kulisse: einzelne Palmen, Buesche, Kisten, Faesser, Sandsaecke und Grasbueschel verstreut auf dem ganzen Feld (`ground` in city3d.js, 330 Abstand, nicht in der Naehe von Nestern, Stadt, Endstreifen).
