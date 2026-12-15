@@ -23,7 +23,7 @@ import { buildSoldier, poseSoldier, poseGunner } from './model-soldier.js';
 const W = RT.w; // the real-time field is three times as long as the old one (sim.js W)
 import { current, teamShades } from './colors.js';
 import { skin } from './skin.js';
-import { kindMat } from './kind-mat.js';
+import { forKind } from './kind-mat.js';
 import { desertBarracks } from './desert-barracks.js';
 
 export const WS = 0.01; // three.js units per field unit
@@ -639,7 +639,7 @@ export function skinify(root) {
     });
     const geo = mergeGeometries(geos, false);
     if (!geo) continue;
-    const mesh = new THREE.SkinnedMesh(geo, kindMat(m, 'skin'));
+    const mesh = forKind(new THREE.SkinnedMesh(geo, m), 'skin');
     mesh.bind(new THREE.Skeleton(parts, parts.map(() => new THREE.Matrix4())), new THREE.Matrix4());
     mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.15, 0), 0.6);
     mesh.castShadow = mesh.receiveShadow = true;

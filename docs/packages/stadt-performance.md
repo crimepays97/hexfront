@@ -20,6 +20,10 @@
 `kindMat(m, kind)` in `public/kind-mat.js`: je Mesh-Art eine Kopie des Materials (Uniforms bleiben geteilt, Aussehen gleich). Angewandt in `skinify` (models3d.js), `instanced` (model-parts.js), Trümmer (debris-fx.js).
 Ergebnis (`node test/perf.mjs`, Median Rechenzeit): ganzes Feld 8,2 → 7,0 · Zoom 6 8,3 → 7,1 · Zoom 10 8,6 → 7,4 ms. `getProgram` im Hauptdurchgang 21 % → 1,5 %.
 
+## Maßnahme 2 (erledigt): Schatten-Durchgang
+Ursache: three.js r170 zeichnet im Schatten-Durchgang alle Objekte mit EINEM Tiefen-Material; jeder Wechsel normal / skinned / instanziert wählte das Programm neu (`node test/city-shadow.mjs`: 814 Objekte, 211 Wechsel je Bild). Lösung: `forKind(mesh, kind)` in `public/kind-mat.js` gibt skinned und instanzierten Meshes ein eigenes `customDepthMaterial`. `getParameters` 28 % → 2,1 % der CPU-Zeit.
+Ergebnis (`node test/perf.mjs`, Median Rechenzeit): ganzes Feld 8,2 → 6,0 · Zoom 6 8,3 → 7,0 · Zoom 10 8,6 → 6,2 ms (Läufe streuen um etwa 0,5 ms, weil andere Sitzungen mitrechnen). Schatten der Soldaten im Modell-Viewer unverändert.
+
 ## Offen
-1. Schatten-Durchgang: noch 10,7 % der CPU-Zeit in `getProgram`. Vermutung: Reihenfolge der Meshes je Einheit (skinned Körper, starre Waffe) wechselt die Tiefen-Variante. Prüfen: Kinder nach Art ordnen oder Waffe ins Skelett.
+1. (erledigt, siehe Maßnahme 2) Schatten-Durchgang: noch 10,7 % der CPU-Zeit in `getProgram`. Vermutung: Reihenfolge der Meshes je Einheit (skinned Körper, starre Waffe) wechselt die Tiefen-Variante. Prüfen: Kinder nach Art ordnen oder Waffe ins Skelett.
 2. Schatten für kleine Teile (Waffen, Besatzung) abschalten würde 1,7 ms sparen, kostet aber Detail — nur mit Bens Entscheidung.
