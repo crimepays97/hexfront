@@ -1,6 +1,6 @@
 // card-tip.js - hologram pop above a card of the unit bar or the fortification bar: damage per shot, health, attack interval,
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
-import { statsFor, STRIKE, EMP, TANK_SPLASH, UNITS, WEAPONS } from './sim.js';
+import { statsFor, STRIKE, EMP, MAS_SPLASH, TANK_SPLASH, UNITS, WEAPONS } from './sim.js';
 import { cardName } from './rt-cards.js';
 import { esc, num } from './hotbar.js';
 import { RT, VEHICLE, workerPrice } from './rt.js';
@@ -39,6 +39,7 @@ export function cardSplash(key, research = {}) {
   if (u?.spl) return [[u.d, u.sp], [u.d * u.splF, u.spl]];
   if (u?.burst) return [[u.d, u.burst]];
   if (key === 'kol') return [[u.d * TANK_SPLASH.share, TANK_SPLASH.r]];
+  if (key === 'mas') return [[u.d * MAS_SPLASH.share, MAS_SPLASH.r]];
   return null;
 }
 
@@ -54,6 +55,7 @@ const DESC = {
     snp: 'Größte Reichweite der Infanterie: erledigt Schützen, bevor sie feuern können.',
     tec: 'Umgebauter Pickup mit MG: sehr schnell, jagt Infanterie, hält selbst wenig aus.',
     kol: 'Schwere Panzerung, schwere Kanone: rollt durch Infanterie.',
+    mas: 'Ein Schuss, ein Kampfpanzer: langsam, durstig und gegen Luftziele wehrlos.',
     dro: 'Schnell und wendig aus der Luft, fliegt über jedes Hindernis.',
     mini: 'Minigun, 20 Schuss je Sekunde: mäht Infanterie nieder und holt Hubschrauber herunter.',
     mor: 'Größte Reichweite im Spiel, Flächenschaden; braucht 750 Abstand zum Ziel.',
@@ -70,6 +72,7 @@ const DESC = {
     snp: 'Longest infantry range: picks off shooters before they can fire.',
     tec: 'Converted pickup with a machine gun: very fast, hunts infantry, takes little punishment.',
     kol: 'Heavy armour, heavy gun: rolls through infantry.',
+    mas: 'One shot, one battle tank: slow, thirsty and helpless against aircraft.',
     dro: 'Fast and agile from the air, flies over every obstacle.',
     mini: 'Minigun, 20 rounds a second: mows infantry down and shoots helicopters.',
     mor: 'Longest range in the game, area damage; needs 750 distance to its target.',

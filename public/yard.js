@@ -56,8 +56,9 @@ const button = (act, label, off) => `<button type="button" data-act="${act}"${of
 export function yardWindow(ctx, key) {
   const t = yardText(ctx.lang);
   const head = `<div class="yw-head"><b>${esc(t[key])}${key === 'oil' ? ` · ${esc(t.level(ctx.oilLv))}` : ''}</b>${button('close', '×', false)}</div>`;
+  const wait = ctx.gnssWait ? ` (${ctx.gnssWait} s)` : ''; // the licence cannot be switched for RT.gnssLock after the last switch
   if (key === 'sat') return `${head}<p><b>${esc(t.gnss)}</b></p><p>${esc(ctx.gnss ? t.gnssOn : t.gnssWhat)}</p>` +
-    (ctx.gnss ? button('gnssOff', t.gnssStop, false) : button('gnssOn', t.gnssBuy(num(RT.gnssCost, ctx.lang)), ctx.money < RT.gnssCost));
+    (ctx.gnss ? button('gnssOff', t.gnssStop + wait, !!ctx.gnssWait) : button('gnssOn', t.gnssBuy(num(RT.gnssCost, ctx.lang)) + wait, !!ctx.gnssWait || ctx.money < RT.gnssCost));
   if (key === 'lab') return head + `<div class="yw-lab">` + Object.entries(RT.research).map(([k, cost]) => {
     const done = !!ctx.research?.[k], off = done || !ctx.live || ctx.money < cost, [name, what] = t.res[k];
     return `<button type="button" class="yw-res${done ? ' yw-done' : ''}" data-act="res:${k}"${off ? ' disabled' : ''}>${icon('r_' + k, { size: 26 })}<b>${esc(name)}</b><span>${esc(what)}</span><i>${done ? '✓' : priceK(cost, ctx.lang)}</i></button>`;

@@ -165,3 +165,17 @@ describe("technical in town", () => {
     expect(hit).toBe(0);
   });
 });
+
+describe("Mastodon in town", () => {
+  it("finds its way through on either side", () => {
+    for (const team of [0, 1]) for (const y of [600, 2500, 4400]) {
+      const b: any = createRt(3);
+      b.units = [{ id: 1, t: "mas", team, x: team ? 7800 : 3600, y, hp: 3600, mh: 3600, cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false }];
+      b.dry = [false, false];
+      b.oil = [1000, 1000];
+      const done = () => (team ? b.units[0].x < 4200 : b.units[0].x > 7200);
+      for (let i = 0; i < 60 * 90 && !done(); i++) stepBattle(b, []);
+      expect([team, y, done()]).toEqual([team, y, true]);
+    }
+  });
+});

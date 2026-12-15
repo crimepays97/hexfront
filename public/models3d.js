@@ -7,6 +7,7 @@ import { UNITS, H, Q, ART_EL } from './sim.js';
 import { RT, YARD } from './rt.js';
 import { buildTank, buildAmx } from './model-tank.js';
 import { buildFortNest } from './model-mgx.js';
+import { buildMastodon } from './model-mastodon.js';
 import { buildTechnical, poseTechnical } from './model-technical.js';
 import { buildApache } from './model-heli.js';
 import { buildSoldier, poseSoldier } from './model-soldier.js';
@@ -195,6 +196,8 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     Object.assign(dyn, buildAmx({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'kol') {
     Object.assign(dyn, buildTank({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'mas') {
+    Object.assign(dyn, buildMastodon({ g, mat: (col) => mat(col, ghost), S, sh }), { slide: 3 });
   } else if (k === 'mor') {
     box(0, 0, 2 * r + 22, 2 * r + 22, 0, 2, '#7d776a'); box(0, 0, 2 * r + 4, 2 * r + 4, 2, 3, '#8d8a7c');
     for (let i = 0; i < 14; i++) { const an = (i * Math.PI) / 7; box(Math.cos(an) * (r + 8), Math.sin(an) * (r + 8), 5, 7.5, 2, 5.5, i % 2 ? '#a39373' : '#958668', an); }
@@ -219,7 +222,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
 
 // The burnt-out body of a destroyed ground vehicle: its own model, slumped and charred, the turret blown off its ring.
 // seed (0..1) makes every wreck lie a little differently.
-export const HAS_WRECK = { kol: 1, mini: 1, tec: 1 };
+export const HAS_WRECK = { mas: 1, kol: 1, mini: 1, tec: 1 };
 const charred = ['#1d1a18', '#2b2522', '#3a2a20'].map((c) => new THREE.MeshLambertMaterial({ color: c }));
 export function buildWreck(kind, seed) {
   const { group, dyn } = buildUnit(kind, false), s = seed < 0.5 ? -1 : 1;
@@ -266,7 +269,7 @@ export function poseUnit(m, u, t) {
   const d = m.dyn;
   if (d.tg) {
     d.tg.rotation.y = u.ang - (u.ta !== undefined ? u.ta : u.ang);
-    const rc = (u.rc || 0) * 3;
+    const rc = (u.rc || 0) * 3 * (d.slide || 1);
     d.bg.position.set(-rc * d.ec * S, -rc * d.es * S, 0);
   }
   if (d.nest) { // the wall stays put, the gun and its gunner swing round smoothly to where the unit is aiming
@@ -285,7 +288,7 @@ export function poseUnit(m, u, t) {
   // Vehicles move calmly and physically: the body dips when it brakes and rises when it speeds up (acc), leans out of a turn (yr), and
   // rolls over the ground very slightly. Rotations are SET every frame (never added up).
   const yr = m.yr || 0, acc = m.acc || 0, clamp = (v, lim) => Math.max(-lim, Math.min(lim, v));
-  if (u.t === 'kol' || u.t === 'mini' || u.t === 'tec') {
+  if (u.t === 'kol' || u.t === 'mas' || u.t === 'mini' || u.t === 'tec') {
     const vg = [[0.006, 0.06], [0.004, 0.085], [0.008, 0.045], [0.005, 0.07], [0.007, 0.055]][(m.gv || 0) % 5]; // five ways to roll over the ground
     gp.rotation.z = clamp(acc * 0.0005, 0.045) + mk * vg[0] * Math.sin(dist * vg[1]); // nose up when speeding up, down when braking; a slow swell over the ground
     gp.rotation.x = clamp(yr * 0.04, 0.04); // leans out of a turn
@@ -298,6 +301,11 @@ export function poseUnit(m, u, t) {
   // every other unit rocks back a little on each shot: tanks and launchers hard, machine guns only a twitch
   const kv = d.legs ? 0 : { tec: 0.15, kol: 1, mini: 0.45, dro: 0.4, mgx: 0.2, pak: 0.7, mor: 0.5 }[u.t] || 0;
   if (kv && u.rc) { gp.rotation.z += 0.03 * kv * u.rc; gp.translateX(-1.4 * kv * u.rc * S * sc); }
+  if (u.t === 'mas' && u.cd > 4.2) { // the Mastodon's own recoil: the shot throws the whole hull back, then it creeps forward again
+    const age = UNITS.mas.cd - u.cd, k = age < 0.12 ? age / 0.12 : Math.max(0, 1 - (age - 0.12) / 1.45) ** 2, a = d.tg.rotation.y;
+    gp.translateX(-14 * k * Math.cos(a) * S * sc); gp.translateZ(14 * k * Math.sin(a) * S * sc);
+    gp.rotation.z += 0.07 * k * Math.cos(a); gp.rotation.x -= 0.07 * k * Math.sin(a); // the end it fires over lifts
+  }
   if (d.rg) d.rg.rotation.y = -t / 35;
   if (d.tr) d.tr.rotation.z = t / 25;
   if (u.t === 'mini' && d.gun) { // the minigun: barrels turn while it fires; raised for an aircraft, level for ground targets
