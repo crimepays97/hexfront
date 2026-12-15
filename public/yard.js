@@ -13,6 +13,7 @@ const T = {
     gnss: 'GNSS satellite licence', gnssWhat: 'Lifts the fog of war over the enemy half while it runs.', gnssBuy: (n) => `Buy licence · ${n} $/s`, gnssStop: 'Cancel licence', gnssOn: 'Active: the enemy half is revealed.' },
 };
 export const yardText = (lang) => (lang === 'de' ? T.de : T.en);
+const dec2 = (v, lang) => (Math.round(v * 100) / 100).toLocaleString(lang === 'de' ? 'de' : 'en');
 const dec = (v, lang) => (Math.round(v * 10) / 10).toLocaleString(lang === 'de' ? 'de' : 'en');
 export const BUILDINGS = ['oil', 'chip', 'lab', 'sat'];
 const ICONS = { oil: 'oil', chip: 'chip', lab: 'lab', sat: 'sat' };
@@ -65,8 +66,8 @@ export function yardWindow(ctx, key) {
   }).join('') + '</div>';
   if (key === 'chip') {
     const next = RT.chipCost[ctx.chipLv], lv = ctx.chipLv;
-    return `${head}<p>${esc(t.chipOut(dec(RT.chipRate[lv], ctx.lang)))} · ${esc(t.chipHave(Math.floor(ctx.chips ?? 0)))}</p>` +
-      (next === undefined ? `<p>${esc(t.max)}</p>` : button('upgrade', `${t.up(lv + 1)} (+${dec(RT.chipRate[lv + 1] - RT.chipRate[lv], ctx.lang)} ${ctx.lang === 'de' ? 'Chips/s' : 'chips/s'}) · ${num(next, ctx.lang)} $`, ctx.money < next || !ctx.live));
+    return `${head}<p>${esc(t.chipOut(dec2(RT.chipRate[lv], ctx.lang)))} · ${esc(t.chipHave(Math.floor(ctx.chips ?? 0)))}</p>` +
+      (next === undefined ? `<p>${esc(t.max)}</p>` : button('upgrade', `${t.up(lv + 1)} (+${dec2(RT.chipRate[lv + 1] - RT.chipRate[lv], ctx.lang)} ${ctx.lang === 'de' ? 'Chips/s' : 'chips/s'}) · ${num(next, ctx.lang)} $`, ctx.money < next || !ctx.live));
   }
   if (key !== 'oil') return `${head}<p>${esc(t.later)}</p>`;
   const mul = ctx.research?.opec ? 1.5 : 1, next = RT.oilCost[ctx.oilLv], have = Math.floor(ctx.oil);

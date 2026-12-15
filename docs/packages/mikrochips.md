@@ -11,7 +11,7 @@
 | Was | Wert |
 |---|---|
 | Start | 0 Chips |
-| Chipfabrik | Bau 150.000 (1 Chip/s), Stufe 2: 100.000 (2/s), Stufe 3: 200.000 (3,5/s), Stufe 4: 400.000 (6/s) |
+| Chipfabrik | Bau 150.000 (0,75 Chips/s), Stufe 2: 100.000 (1,5/s), Stufe 3: 200.000 (2,625/s), Stufe 4: 400.000 (4,5/s). Raten = 75 % des ersten Vorschlags (1 / 2 / 3,5 / 6), Ben 16.12.2026 |
 | Kampfpanzer / Mosquito | 40 Chips |
 | Cobra | 50 Chips |
 | Mastodon | 125 Chips |
@@ -39,24 +39,24 @@ Herleitung: Preis in Geld ÷ 12.500, auf 5 gerundet. Ein voller Plan (30 Plätze
 
 | Ziel | Chips | Stufe 1 | Stufe 2 | Stufe 3 | Stufe 4 |
 |---|---|---|---|---|---|
-| 1 Kampfpanzer (gespielt) | 40 | 41 s | 21 s | 13 s | 8 s |
-| 1 Mastodon (gespielt) | 125 | 126 s | 64 s | 37 s | 22 s |
-| Plan B: 8 Tier II + 1 Mastodon (gerechnet) | 465 | 465 s | 233 s | 133 s | 78 s |
-| Plan A: 6 Mastodon (gerechnet) | 750 | 750 s | 375 s | 214 s | 125 s |
+| 1 Kampfpanzer (gespielt) | 40 | 55 s | 28 s | 17 s | 10 s |
+| 1 Mastodon (gespielt) | 125 | 168 s | 85 s | 49 s | 29 s |
+| Plan B: 8 Tier II + 1 Mastodon (gerechnet) | 465 | 620 s | 310 s | 177 s | 103 s |
+| Plan A: 6 Mastodon (gerechnet) | 750 | 1000 s | 500 s | 286 s | 167 s |
 
 **2. Echte Wirtschaft (250.000 Start, 1.500 $/s; Arbeiter, Fabrik, Ausbau bis Stufe, dann die Karte)**
 
 | Ziel | Arbeiter | Stufe | erste Bestellung | Chips lagen bereit ab | wartet auf |
 |---|---|---|---|---|---|
-| Kampfpanzer | 10 | 1 | 133 s | 82 s | Geld |
+| Kampfpanzer | 10 | 1 | 133 s | 96 s | Geld |
 | Kampfpanzer | 10 | 4 | 261 s | 165 s | Geld |
-| Mastodon | 10 | 1 | 328 s | 167 s | Geld |
+| Mastodon | 10 | 1 | 328 s | 209 s | Geld |
 | Mastodon | 10 | 4 | 455 s | 165 s | Geld |
-| Kampfpanzer | 0 | 1 | 287 s | 45 s | Geld |
+| Kampfpanzer | 0 | 1 | 287 s | 59 s | Geld |
 
 (Alle 16 Läufe: in jedem Lauf fehlte zuletzt das Geld, nie die Chips. Vollständige Tabelle beim erneuten Lauf des Skripts.)
 
-**Befund:** Mit den übernommenen Zahlen sind die Chips in der ersten Hälfte des Spiels kein Engpass: Das Geld für die Karte fehlt immer länger als die Chips. Chips bremsen erst bei starker Wirtschaft (rund 20.000 $/s mit 50 Arbeitern: ein Plan mit 6 Mastodon kostet etwa 9,4 Mio. = 440 s Einkommen, die Chips brauchen auf Stufe 1 aber 750 s, auf Stufe 2 375 s, auf Stufe 3 und 4 weniger als das Geld). Stufe 3 und 4 (600.000 zusammen) lohnen sich damit nur zum schnellen Auffüllen nach Verlusten.
+**Befund:** Mit den übernommenen Zahlen sind die Chips in der ersten Hälfte des Spiels kein Engpass: Das Geld für die Karte fehlt immer länger als die Chips. Chips bremsen erst bei starker Wirtschaft (rund 20.000 $/s mit 50 Arbeitern: ein Plan mit 6 Mastodon kostet etwa 9,4 Mio. = 440 s Einkommen, die Chips brauchen auf Stufe 1 aber 1000 s, auf Stufe 2 500 s, auf Stufe 3 286 s, auf Stufe 4 167 s, also nur auf Stufe 3 und 4 weniger als das Geld). Stufe 3 und 4 (600.000 zusammen) lohnen sich damit vor allem zum schnellen Auffüllen nach Verlusten. Messlauf nach der Umstellung auf 75 % wiederholt (alle 16 Läufe: zuletzt fehlte nie die Chip-Zahl, sondern das Geld).
 
 ## DoD
 

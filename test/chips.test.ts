@@ -12,7 +12,7 @@ describe("Mikrochips (docs/packages/mikrochips.md)", () => {
   it("has the agreed numbers", () => {
     expect([chipPrice("kol"), chipPrice("mini"), chipPrice("dro"), chipPrice("mas")]).toEqual([40, 40, 50, 125]);
     for (const k of ["uzi", "ak", "flame", "gl", "snp", "tec", "jav", "bik", "rek", "med", "rad"]) expect(chipPrice(k)).toBe(0);
-    expect(RT.chipRate).toEqual([0, 1, 2, 3.5, 6]);
+    expect(RT.chipRate).toEqual([0, 0.75, 1.5, 2.625, 4.5]);
     expect(RT.chipCost).toEqual([150_000, 100_000, 200_000, 400_000]);
     expect(RT.chipStart).toBe(0);
   });
@@ -41,7 +41,7 @@ describe("Mikrochips (docs/packages/mikrochips.md)", () => {
     expect(b.units.filter((u) => u.team === 0 && u.t === "kol").length).toBeGreaterThanOrEqual(2);
     expect(b.chips[0]).toBe(c);
   });
-  it("the factory builds in 5 s, then makes 1 chip/s; upgrades 2 / 3.5 / 6 for 100k / 200k / 400k", () => {
+  it("the factory builds in 5 s, then makes 0.75 chip/s; upgrades 1.5 / 2.625 / 4.5 for 100k / 200k / 400k", () => {
     const b = world();
     expect(chipRate(b, 0)).toBe(0);
     run(b, 10);
@@ -53,9 +53,9 @@ describe("Mikrochips (docs/packages/mikrochips.md)", () => {
     run(b, RT.buildTicks / 60 + 0.2);
     expect(b.chipLv[0]).toBe(1);
     const c1 = b.chips[0]; run(b, 10);
-    expect(b.chips[0] - c1).toBeCloseTo(10, 0);
+    expect(b.chips[0] - c1).toBeCloseTo(7.5, 0);
     let mt = b.money[0];
-    for (const [lv, price, rate] of [[2, 100_000, 2], [3, 200_000, 3.5], [4, 400_000, 6]]) {
+    for (const [lv, price, rate] of [[2, 100_000, 1.5], [3, 200_000, 2.625], [4, 400_000, 4.5]]) {
       expect(chipNext(b, 0)).toBe(price);
       mt = b.money[0];
       expect(rtApply(b, 0, { type: "upgrade", key: "chip" })).toBeNull();

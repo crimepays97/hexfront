@@ -35,7 +35,7 @@ export const RT = {
   oilRate: [0, 2, 5, 10, 18, 30, 50], // oil per second by level of the oil tower (0 = none built)
   oilCost: [120_000, 80_000, 120_000, 160_000, 300_000, 500_000], // build, then the five upgrades
   chipStart: 0,
-  chipRate: [0, 1, 2, 3.5, 6], // microchips per second by level of the chip factory (0 = none built)
+  chipRate: [0, 0.75, 1.5, 2.625, 4.5], // microchips per second by level of the chip factory (0 = none built); 75 % of the first proposal (Ben 16.12.2026)
   chipCost: [150_000, 100_000, 200_000, 400_000], // build, then the three upgrades
   oilPrice: 25, // money for one oil sold: 2.500 for a lot of 100
   // buildings without a function yet (it comes later): chip factory, research center, satellite station

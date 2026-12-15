@@ -52,7 +52,7 @@ export function resourceModel(rt) {
   if (rt.seat === null || rt.seat === undefined || rt.screen === 'lobby') return null;
   const t = txt(rt.lang), balance = Math.round((num(rt.oilIn) - num(rt.oilOut)) * 10) / 10;
   const b = balance ? `${balance > 0 ? '+' : '−'}${Math.abs(balance).toLocaleString(rt.lang === 'en' ? 'en' : 'de')}/s` : '';
-  const cr = num(rt.chipIn), chipBal = cr ? `+${(Math.round(cr * 10) / 10).toLocaleString(rt.lang === 'en' ? 'en' : 'de')}/s` : '';
+  const cr = num(rt.chipIn), chipBal = cr ? `+${(Math.round(cr * 100) / 100).toLocaleString(rt.lang === 'en' ? 'en' : 'de')}/s` : '';
   return { label: t.oil, oil: String(Math.floor(num(rt.oil))), balance: b, chips: String(Math.floor(num(rt.chips))), chipBal, chipsLabel: t.chips, showChips: num(rt.chipLv) > 0 || num(rt.chips) > 0, dry: !!rt.dry };
 }
 
