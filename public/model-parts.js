@@ -53,7 +53,8 @@ export function parts(S, ox = 0) {
     },
     /** faceted round bar from p0 to p1 (flats at r0 and r1), n sides */
     tube(p0, p1, r0, r1, col, n = 8) {
-      const ax = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], L = Math.hypot(...ax) || 1, a = ax.map((v) => v / L);
+      const ax = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], L = Math.hypot(...ax), a = ax.map((v) => v / (L || 1));
+      if (L < 1e-6) return; // no length, no body (a hull of flat points would break the build)
       const r = Math.abs(a[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], dp = r[0] * a[0] + r[1] * a[1] + r[2] * a[2];
       let f = [r[0] - a[0] * dp, r[1] - a[1] * dp, r[2] - a[2] * dp]; const fl = Math.hypot(...f) || 1; f = f.map((v) => v / fl);
       const s = [a[1] * f[2] - a[2] * f[1], a[2] * f[0] - a[0] * f[2], a[0] * f[1] - a[1] * f[0]], k = Math.cos(Math.PI / n), pts = [];

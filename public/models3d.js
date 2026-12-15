@@ -11,6 +11,8 @@ import { buildMastodon } from './model-mastodon.js';
 import { buildTechnical, poseTechnical } from './model-technical.js';
 import { buildApache } from './model-heli.js';
 import { buildArtillery } from './model-artillery.js';
+import { parts } from './model-parts.js';
+import { buildPak } from './model-pak.js';
 import { buildSoldier, poseSoldier, poseGunner } from './model-soldier.js';
 const W = RT.w; // the real-time field is three times as long as the old one (sim.js W)
 import { current, teamShades } from './colors.js';
@@ -188,6 +190,8 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     Object.assign(dyn, buildMgNest({ g, ghost, sh }));
   } else if (k === 'mgx') { // fortified nest, see model-mgx.js
     Object.assign(dyn, buildFortNest({ g, mat, ghost, S, sh, R: r + 4 }));
+  } else if (k === 'pak' && !OLD.has('pak')) { // twin missile launcher behind sandbags with its gunner, see model-pak.js
+    Object.assign(dyn, buildPak({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'pak') { // sandbag half ring, two rocket tubes on a mount with a shield
     for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; if (i > 3 && i < 9) continue; box(Math.cos(an) * r, Math.sin(an) * r, 5, 7, 0, 6, i % 2 ? '#a39373' : '#958668', an); }
     box(0, 0, 4, 4, 0, 7, G); box(2, 0, 3, r * 1.7, 5, 7, D);
@@ -326,6 +330,10 @@ export function poseUnit(m, u, t) {
 // ---------- bases ----------
 // Room behind each field edge, and the building modules docked to the base there (field units):
 // x = distance of the centre behind the edge, y = offset from the middle, w x d = footprint, h = height.
+// The finer buildings of the yard, one file each (base-*.js): key of the site -> build({ P, g, A, tm, lv, S, mat, fx, machine }).
+// P = parts(S) in the units of the old kit (the pad is 250 x 250), A = the team colour, fx = flags, rotors, lights, flames, steam,
+// machine(make) = moving parts: make(group) builds them at the site after baking and returns tick(t, dt, on). ?old=chip shows the old one.
+const NEW_SITE = {};
 export const BASE_DEPTH = 900; // the yard behind the barracks
 export const MODULES = {
   barracks: { x: 170, y: 0, w: 200, d: H - 80, h: 105 }, // spans the whole width of the field
@@ -396,7 +404,9 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
         k.box(0, 0, 254, 254, 0, 1.2, A);
         k.box(0, 0, 232, 232, 3, 0.6, ds ? (build ? '#c4ae85' : '#a8916a') : (build ? CON : '#8b9aa6'));
         k.box((back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / 2 + 62, 0, (back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q - 125, 30, 0, 2, ds ? '#a98c60' : CON); // road to the barracks
-        build?.(k, g);
+        const fine = build && !OLD.has(key) && (globalThis.__siteDraft?.[key] || NEW_SITE[key]); // __siteDraft: a building not wired in yet (gallery)
+        if (fine) { const P = parts(S); fine({ P, g, A, tm, lv: oil[tm], S, mat, fx: fxOf(g), machine: (make) => movers.push({ kind: 'fn', g, team: tm, make }) }); P.flush(g, mat); }
+        else build?.(k, g);
       });
     };
     const lv = oil[tm];

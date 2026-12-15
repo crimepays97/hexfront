@@ -18,7 +18,7 @@ page.on("console", (m) => { if (m.type() === "error") errors.push("console: " + 
 for (const job of jobs) {
   const i = job.indexOf("="), name = job.slice(0, i), query = job.slice(i + 1);
   await page.goto(`${BASE}/gallery.html?bare=1&${query}`);
-  await page.waitForFunction(() => window.__ready, null, { timeout: 60000 });
+  try { await page.waitForFunction(() => window.__ready, null, { timeout: 45000 }); } catch { console.log('FEHLER', name, 'Seite wurde nicht fertig', errors); continue; }
   await page.waitForTimeout(700);
   await page.screenshot({ path: `${OUT}/${tag}-${name}.png` });
   console.log("shot", `${OUT}/${tag}-${name}.png`);

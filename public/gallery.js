@@ -4,6 +4,7 @@
 //   state=idle|march|fire|dmg|dead     what the models do
 //   t=1500            time frozen at this many ms (the slider does the same); without it time runs
 //   draft=model-pak.js:buildPak:pak   a model that is not wired into the game yet: file, its build function, the unit whose numbers it uses (id: the function name)
+//   site=chip:base-chip.js:buildChip   a building that is not wired in yet: site key, file, its build function (then k=chip shows it)
 //   yaw, pitch, zoom  camera; true=1 the same scale in every cell; cols=n; team=1 enemy colour; bare=1 no controls
 // window.__stats lists triangles, draw calls and moving parts per item; window.__ready is set after the first frame.
 import * as THREE from 'three';
@@ -154,6 +155,10 @@ if (hold) $('hold').textContent = 'Weiter';
 for (const spec of q.getAll('draft')) { // models not wired into the game yet, loaded by name
   const [file, fn, k, style] = spec.split(':'), mod = await import('./' + file);
   ITEMS.push(draft(fn, fn, k, mod[fn], style));
+}
+for (const spec of q.getAll('site')) { // a building not wired into the game yet: site=chip:base-chip.js:buildChip
+  const [key, file, fn] = spec.split(':'), mod = await import('./' + file);
+  (globalThis.__siteDraft ??= {})[key] = mod[fn];
 }
 rebuild();
 requestAnimationFrame(frame);
