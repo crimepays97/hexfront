@@ -31,7 +31,12 @@
 Nicht angefasst: Aufbau der Leisten (`hotbar.js` usw.), Spiellogik, Modelle, Preise, Texte.
 
 ## Stand
-- 15.12.2026: origin/main (663618f) eingemischt, Tests 249/249. Vorher-Screenshots und Befund fertig. Drei Varianten als Vorschau gebaut (nur eingespritztes CSS, nichts im Spiel geändert). Wartet auf Bens Wahl.
+- 15.12.2026: origin/main (663618f) eingemischt, Tests 249/249. Vorher-Screenshots und Befund fertig. Drei Varianten als Vorschau gebaut (nur eingespritztes CSS, nichts im Spiel geändert). Ben wählte am 15.12.2026: A Geschichtete Platte; gesperrte Karten schraffiert und vertieft; Geld und Öl als zwei gleiche Platten (äußere Platte und Blau entfallen); alles groß, damit Ä/Ö/Ü erscheinen.
+- 15.12.2026 gebaut: neuer Abschnitt „Layered plate“ am Ende von `public/skin-desert.css` (nur Farbe, Verlauf, Schatten; keine Maße). F1–F9 umgesetzt: Platten mit Lichtkante, innerem Schatten und Schlagschatten; Karten als Tasten mit Hover (hebt 1 px), Druck (sinkt), bestellt (Bernstein-Linie), gewählt (heller Ring), gesperrt (Schraffur), Fokus (heller Rahmen); Zähler als Bernstein-Marke; Geldfenster vertieft mit Glasreflex; Kräftebalken mit Glanz, Tick-Leiste als Rille; Werkzeuge oben, Fenster-Knöpfe und Startmenü im selben Material.
+- Nachher-Screenshots: `img/ui-wueste/nachher-*.png` (1600x900), dazu geprüft in 1280x720 und 1920x1080. `npx vitest run`: 250/250 (nach Merge von origin/main 05f72c0).
+- Nebenwirkung der Großschreibung: Großbuchstaben der Pixelschrift sind schmaler als die Kleinbuchstaben, „GEGNER SUCHEN“ im Startmenü passt jetzt in eine Zeile.
+- Nicht im Bild geprüft: Forschungsfenster (`#yardwin.lab`), Einheiten-Info (`#unitbox`), Schluss-Bildschirm und Briefing (`tally.js`, `banner.css`, `stats*.css`), Warte- und Tutorial-Fenster. Die letzten vier Gruppen sind nicht umgestaltet.
+- Aufgefallen, nicht geändert (bestand schon vorher): bei 1280 px Breite überdeckt die Werkzeugleiste oben rechts den Gegnernamen in der Punkteanzeige; bei negativem Geld zeigt die Anzeige „$00.000.000“.
 
 ## DoD
 - Je Bereich Vorher/Nachher-Screenshot 1600x900, `npx vitest run` grün, nichts gepusht.
