@@ -282,11 +282,13 @@ function farPose(d, mv, t, s1, s2, aim, gv) {
   d.ph += (Math.PI * v / step) * dt; // the same step as near the camera, so nothing jumps when he comes close
   const i = mv < 14 ? 2 * FARN + (aim ? 1 : 0) : (mv > 110 ? FARN : 0) + (Math.floor((((d.ph / 6.283185) % 1 + 1) % 1) * FARN) % FARN);
   if (!d.fmesh) { d.fmesh = new THREE.Mesh(F[i], d.fmat); d.fmesh.castShadow = d.fshadow; d.fmesh.receiveShadow = d.fshadow; }
-  if (!d.far) { d.far = true; d.host.remove(d.rig); d.host.add(d.fmesh); }
+  if (!d.far) { d.far = true; d.host.remove(d.rig); d.host.add(d.fmesh); skinShow(d, false); }
   if (d.fmesh.geometry !== F[i]) d.fmesh.geometry = F[i];
   return true;
 }
-function nearAgain(d) { d.far = false; if (d.fmesh) d.host.remove(d.fmesh); d.host.add(d.rig); }
+/** The skinned body of a soldier (skinify in models3d.js) hangs on the bones inside d.rig: while the rig is out of the scene those bones stand still, so it must not be drawn (it was left behind as a stiff copy). */
+function skinShow(d, on) { for (const c of d.host.children) if (c.isSkinnedMesh) c.visible = on; }
+function nearAgain(d) { d.far = false; if (d.fmesh) d.host.remove(d.fmesh); d.host.add(d.rig); skinShow(d, true); }
 
 /** Poses a soldier. mv = his speed (field units/s), rc = weapon recoil, t = time (ms), s1, s2 = his own random values (0..1),
  *  aim = he has a target, gv = which of the five gaits, lk = how far he looks to the side (radians), gph = a fixed step phase (development view),
