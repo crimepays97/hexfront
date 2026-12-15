@@ -241,8 +241,19 @@ export function cityWay(b, u, cls = 0) {
   return { x: f.X0 + (wi + 0.5) * CELL, y: (wj + 0.5) * CELL, inside: u.x > f.X0 + 80 && u.x < f.X1 - 80 };
 }
 
-/** Pace of a soldier in the town: moves in bursts and holds in between, every man in his own rhythm (bounding from corner to corner). */
+// every man in the town runs on, stops for a moment at a house corner to look round and clear it, and runs on: at irregular intervals (2.5 to 9.5 s)
+// and for different lengths (0.7 to 3 s, now and then 4 s), each in his own rhythm, so the groups mix up on their way through
+const hash = (a, c) => { let h = (Math.imul(a + 1, 73856093) ^ Math.imul(c + 7, 19349663)) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
+const nearCorner = (city, u, d) => { for (const c of city) { if (c.dead || c.low || Math.abs(u.x - c.x) > c.hw + d + 8 || Math.abs(u.y - c.y) > c.hh + d + 8) continue; for (const sx of [-1, 1]) for (const sy of [-1, 1]) if (Math.hypot(u.x - (c.x + sx * c.hw), u.y - (c.y + sy * c.hh)) < d) return true; } return false; };
+/** While the man looks round (u.pz = { until, creep, a0, t0 }, the caller swings his body) he creeps on very slowly (3 to 12 % of the pace, never quite still), else CITY_PACE. */
 export function cityPace(b, u) {
-  const ph = (b.tick + u.id * 17) % 110;
-  return ph < 24 ? 0.35 : CITY_PACE;
+  const t = b.tick, z = (u.pz ??= { until: -1, next: t + 60 + Math.floor(hash(u.id, 0) * 360), n: 1, a0: 0, t0: 0, creep: 0.05 });
+  if (t < z.until) return z.creep;
+  if (t >= z.next && (t >= z.next + 240 || nearCorner(b.city, u, 46))) { // due: at the next corner (after 4 s waiting anywhere)
+    const r = hash(u.id, z.n++), long = hash(u.id, z.n++) < 0.1;
+    z.until = t + (long ? 240 : 42 + Math.floor(r * 140)); z.t0 = t; z.a0 = u.a ?? 0;
+    z.next = z.until + 150 + Math.floor(hash(u.id, z.n++) * 420); z.creep = 0.03 + hash(u.id, z.n++) * 0.09;
+    return z.creep;
+  }
+  return CITY_PACE;
 }

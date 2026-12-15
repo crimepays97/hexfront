@@ -63,11 +63,10 @@ describe("fighting in town", () => {
       if (spotter) { const sp = put(b, { t: "sol", w: "ak", team: 0, x: h.x + h.hw + 120, y: h.y + h.hh + 130 }); sp.hp = sp.mh = 1e6; } // sees the enemy from the street beside the house (and is not shot dead meanwhile)
       return { b, h, tank };
     };
-    // alone the tank just drives on and rolls over the house; with a spotter it stops and shells it from where it stands
+    // alone the tank leaves the house standing (it cannot roll over it, nothing tells it what is behind it); with a spotter it stops and shells it from where it stands
     const fall = (w: any) => { let n = 0; while (!w.h.dead && n < 60 * 40) { rtStep(w.b, []); n++; } return { dead: !!w.h.dead, x: w.tank.x }; };
     const lone = fall(mk(false)), seen = fall(mk(true)), w = mk(true);
-    expect(lone.dead).toBe(true);
-    expect(lone.x).toBeGreaterThan(w.h.x - w.h.hw - 60); // it has driven up to the wall
+    expect(lone.dead).toBe(false);
     expect(seen.dead).toBe(true);
     expect(seen.x).toBeLessThan(w.h.x - w.h.hw - 200); // it fell to the guns from far off
   });
@@ -162,6 +161,15 @@ describe("fighting in town", () => {
     const o = fresh(8), q = put(o, { t: "kol", team: 0, x: 300, y: 2500, hp: 1e6, crew: [{ id: 900, hp: 100 }] });
     run(o, 0.5); const y0 = q.x; run(o, 2);
     expect((q.x - y0) / 2).toBeGreaterThan(UNITS.kol.s + 100);
+  });
+  it("soldiers in the town run faster than before but slow to a creep now and then, for different lengths, to look round", () => {
+    const b = fresh(8), av = b.city.avenues[1];
+    const u = put(b, { t: "sol", w: "ak", team: 0, x: av.x - av.hw + 150, y: av.y, hp: 1e6 });
+    const stops: number[] = []; let still = 0, px = u.x, moved = 0;
+    for (let i = 0; i < 60 * 25; i++) { rtStep(b, []); const d = Math.abs(u.x - px); px = u.x; if (d < 0.35) still++; else { if (still >= 20) stops.push(still); still = 0; moved += d; } }
+    expect(stops.length).toBeGreaterThanOrEqual(2);
+    expect(Math.max(...stops) - Math.min(...stops)).toBeGreaterThan(20); // not all the same length
+    expect(moved / 25).toBeGreaterThan(55); // faster than its own speed on average, although it stops
   });
   it("is deterministic: the same orders give the same town", () => {
     const go = () => { const b: any = createRt(9); b.money = [1e9, 1e9]; for (const k of ["ak", "kol", "gl"]) { b.money = [1e9, 1e9]; } rtAdvance(b, 60 * 5); return JSON.stringify(b.city.map((c: any) => [c.hp, c.dead])); };

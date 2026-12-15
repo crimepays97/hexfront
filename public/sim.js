@@ -8,6 +8,7 @@ export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep t
 export const H = 5064; // front line: 50 % wider than 3376 (docs/packages/feld-breiter.md)
 export const DT = 1 / 60;
 export const MARCH_ADD = 115; // real-time match: far from any enemy a unit moves this much faster (on top of its own speed) ...
+export const MARCH_ADD_TOWN_SOL = 85; // soldiers: a little more, they stop at corners now (cityPace)
 export const MARCH_ADD_TOWN = 50; // ... but inside the town only this much (streets and corners: no rushing through at full pace)
 export const MARCH_GAP = 300; // ... until an enemy is within its own range plus this
 export const SIGHT = 4; // real-time match: a unit sees enemies up to this many times its range
@@ -358,6 +359,8 @@ function detour(b, u, vx, vy) {
   if (u.dt && b.tick < u.dt.until) return [u.dt.x * s, u.dt.y * s];
   return [vx, vy];
 }
+/** A man at a corner swings his body from side to side while he creeps on: he looks round and clears it. */
+function lookRound(b, u) { const z = u.pz; u.a = z.a0 + 0.9 * dsin((b.tick - z.t0) * 0.07 + u.id); }
 function unstick(b, u) {
   const d = UNITS[u.t];
   if (!b.rt || d.air || d.bld || d.immobile || u.dead || u.home) return;
@@ -683,7 +686,7 @@ export function stepBattle(b, ev) {
     const stuck = !!(d.fuel && b.dry?.[u.team]);
     const e = target(b, u);
     const fast = d.s + MARCH_ADD * (jam ? EMP.slow : 1); // marching speed; the EMP slows the bonus as well
-    const townFast = d.s + MARCH_ADD_TOWN * (jam ? EMP.slow : 1); // the same in the town: the boost shrinks to MARCH_ADD_TOWN
+    const townFast = d.s + (u.t === "sol" ? MARCH_ADD_TOWN_SOL : MARCH_ADD_TOWN) * (jam ? EMP.slow : 1); // the same in the town: the boost shrinks to MARCH_ADD_TOWN
     const slides = u.t === "tec" && drive(u, e, e ? len(e.x - u.x, e.y - u.y) : 0, stuck, d, fast, dt);
     // real-time match: aircraft cannot take the base; at the line in front of it they patrol until an enemy is in range
     if (b.rt && d.air) {
@@ -700,8 +703,9 @@ export function stepBattle(b, ev) {
       if (b.rt && !d.bld && !stuck) {
         const way = !UNITS[u.t].air ? cityWay(b, u, UNITS[u.t].armor ? 1 : 0) : null;
         if (way?.inside) {
-          const dx = way.x - u.x, dy = way.y - u.y, l = len(dx, dy) || 1, sp = townFast * (u.t === "sol" ? cityPace(b, u) : CITY_PACE);
+          const dx = way.x - u.x, dy = way.y - u.y, l = len(dx, dy) || 1, pace = u.t === "sol" ? cityPace(b, u) : CITY_PACE, sp = townFast * pace;
           u.a = roll(u, ...steer(b, u, ...detour(b, u, (dx / l) * sp, (dy / l) * sp), null), dt);
+          if (u.t === "sol" && b.tick < u.pz.until) lookRound(b, u);
         } else u.a = roll(u, ...steer(b, u, ...detour(b, u, (u.team === 0 ? 1 : -1) * (u.t === "tec" ? u.v : fast), 0), null), dt);
       }
       continue;
@@ -719,9 +723,11 @@ export function stepBattle(b, ev) {
       const town = b.city && !UNITS[u.t].air ? cityWay(b, u, UNITS[u.t].armor ? 1 : 0) : null;
       let ux = dx / dist, uy = dy / dist;
       if (town?.inside && cityBlocked(b.city, u.x, u.y, e.x, e.y, hbOf(u) + 3)) { const wx = town.x - u.x, wy = town.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; }
-      const speed = u.t === "tec" && b.rt ? (town?.inside ? d.s : u.v) : b.rt && dist > d.r + MARCH_GAP ? (town?.inside ? townFast * (u.t === "sol" ? cityPace(b, u) : CITY_PACE) : fast) : d.s;
+      const pace = town?.inside && u.t === "sol" && b.rt && dist > d.r + MARCH_GAP ? cityPace(b, u) : CITY_PACE;
+      const speed = u.t === "tec" && b.rt ? (town?.inside ? d.s : u.v) : b.rt && dist > d.r + MARCH_GAP ? (town?.inside ? townFast * pace : fast) : d.s;
       const h = roll(u, ...steer(b, u, ...detour(b, u, ux * speed, uy * speed), e), dt);
       if (faces) u.a = h;
+      if (u.t === "sol" && u.pz && pace < CITY_PACE && b.tick < u.pz.until) lookRound(b, u);
     }
   }
   separate(b);

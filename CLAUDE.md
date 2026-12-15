@@ -172,3 +172,5 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 - Stand VERSION 165: Hubschrauber HP 650; Ölturm 6 Stufen mit 2/5/10/18/30/50 Öl/s für 120/80/120/160/300/500 K, Stufe 5 (Raffinerie) und 6 (zweiter Bohrturm, Kugeltanks) liegen auf einer zweiten Platte hinter dem Bauplatz.
 
 - **Marschtempo in der Stadt (seit 15.12.2026):** Der Bonus ohne Gegner in der Nähe (`MARCH_ADD` 115) schrumpft in der Stadt auf `MARCH_ADD_TOWN` 50 (`townFast` in `sim.js`); Soldaten dort weiter in Sprüngen (`cityPace`).
+
+- **Soldaten in der Stadt (seit 15.12.2026):** Marschbonus `MARCH_ADD_TOWN_SOL` 85 (Fahrzeuge 50). In unregelmäßigen Abständen (2,5–9,5 s) bremsen sie an einer Häuserecke für 0,7–3 s (selten 4 s) auf 3–12 % des Tempos, schauen sich um (Körper schwenkt, `lookRound`) und laufen weiter (`cityPace` in `city.js`, Zufall aus Hash von Einheiten-ID, deterministisch). So entzerren sich Gruppen in der Stadt.
