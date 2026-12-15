@@ -67,12 +67,12 @@ function torso(c, u, v, h, gang, hc) {
 function legRig(g, mat, S, u) {
   const out = [];
   for (const side of [-1, 1]) { // -1 = left (front) leg, 1 = right (back) leg
-    const y = side * 1.8, hip = [0, y, 8.4], knee = [0, y, 4.5], ank = [0, y, 1.0]; // longer legs: about 47 % of the height, like a man
+    const y = side * 2.0, hip = [0, y, 8.4], knee = [0, y, 4.5], ank = [0, y, 1.0]; // longer legs: about 47 % of the height, like a man
     const h = pivotGroup(g, hip, hip, S), c1 = collector(S);
-    limb2(c1, [0, y, hip[2] + 0.4], knee, 3.0, 3.1, 2.1, 2.3, u); // thigh, thick at the hip, slim at the knee
+    limb2(c1, [0, y, hip[2] + 0.4], knee, 3.5, 3.5, 2.5, 2.6, u); // thigh, thick at the hip, slim at the knee
     c1.flush(h.I, mat);
     const k = pivotGroup(h.G, knee, [0, 0, knee[2] - hip[2]], S), c2 = collector(S);
-    limb2(c2, [0, y, knee[2] + 0.2], ank, 2.1, 2.3, 1.6, 1.8, u); // shin
+    limb2(c2, [0, y, knee[2] + 0.2], ank, 2.5, 2.7, 1.9, 2.1, u); // shin
     limb2(c2, [0.9, y, 5.1], [1.1, y, 3.9], 2.1, 1.2, 2.0, 1.0, DARK); // knee pad
     c2.flush(k.I, mat);
     const f = pivotGroup(k.G, ank, [0, 0, ank[2] - knee[2]], S), c3 = collector(S);
