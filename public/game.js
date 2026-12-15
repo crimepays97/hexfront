@@ -33,6 +33,7 @@ import{prepareHighlight,runHighlight}from'./highlight.js';
 import{createGunshipView}from'./gunship.js';
 import{createTutorial}from'./tutorial.js';
 import{gateUpdate,waitUpdate,spectUpdate}from'./waiting.js';
+import{pickUpdate}from'./pick.js';
 import{vsUpdate,endedShow,endedHide,endedOpen,replayHud}from'./flow.js';
 import{createMusic}from'./music.js';
 
@@ -78,7 +79,7 @@ GAME=id;
 if(store.get('wf_name')||BOTREQ==='tutorial'){connect();return}
 GATE=true;ui()}
 function connect(){const proto=location.protocol==='https:'?'wss':'ws';WS=new WebSocket(`${proto}://${location.host}/api/games/${GAME}/ws`);
-WS.onopen=()=>WS.send(JSON.stringify({type:'join',faction:store.get('wf_faction')||undefined,name:store.get('wf_name')||TUTNAME||'',token:store.get('wf_token:'+GAME)||undefined}));
+WS.onopen=()=>WS.send(JSON.stringify({type:'join',name:store.get('wf_name')||TUTNAME||'',token:store.get('wf_token:'+GAME)||undefined}));
 WS.onmessage=e=>{const m=JSON.parse(e.data);
 if(m.type==='joined'){JOINED=true;if(BOTREQ&&m.seat!==null){send({type:'bot',level:BOTREQ,lang:LANG});BOTREQ=null}if(m.token)store.set('wf_token:'+GAME,m.token);SEAT=m.seat;ME=SEAT===null?0:SEAT;R.snapYaw(baseYaw());R.setSeat(ME);if(MK==='disc'){MK=null;$('msg').textContent=''}}
 else if(m.type==='state')onState(m.state);
@@ -200,13 +201,14 @@ TB.addEventListener('contextmenu',e=>{e.preventDefault();PLACING=null;renderBars
 function screenId(){if(GATE)return'gate';if(SEAT===null&&SESS.ph==='lobby')return'lobby';if(SEAT===null)return'spect';return{lobby:'lobby',play:'play',over:'over'}[SESS.ph]||'lobby'}
 function ui(){const b=B(),v=view(),off=SEAT!==null&&S.ph!=='lobby'&&!SESS.online[1-ME];
 
-spdUpdate();tabUpdate({lang:LANG,screen:screenId(),seat:SEAT,me:ME,spect:SEAT===null&&SESS.ph!=='lobby',names:[nameOf(0),nameOf(1)],online:SESS.online,money:SEAT===null||!b?null:v.money,rate:b?rate(b,ME)-(b.gnss&&b.gnss[ME]?gnssPrice(b,ME):0):0,bonus:!!b&&b.bonusOf[ME],foeBonus:!!b&&b.bonusOf[1-ME],tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs,oil:b?b.oil[ME]:0,oilIn:b?oilRate(b,ME):0,oilOut:b?oilDemand(b,ME):0,dry:!!b&&b.dry[ME],countdown:SESS.countdown(),alive:b?points(b):[0,0],timeLeft:b?Math.max(0,(RT.timeLimit-Math.max(0,b.tick))/60):RT.timeLimit/60,front:b?front(b).map(d=>d/(RT.w-RT.zone)):[0,0],won:SESS.winner===ME,winner:SESS.winner,mute:MUTE,inviteUrl:location.href,flat:isFlat(),off,keys:{}});
+spdUpdate();tabUpdate({facs:b&&b.factions,lang:LANG,screen:screenId(),seat:SEAT,me:ME,spect:SEAT===null&&SESS.ph!=='lobby',names:[nameOf(0),nameOf(1)],online:SESS.online,money:SEAT===null||!b?null:v.money,rate:b?rate(b,ME)-(b.gnss&&b.gnss[ME]?gnssPrice(b,ME):0):0,bonus:!!b&&b.bonusOf[ME],foeBonus:!!b&&b.bonusOf[1-ME],tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs,oil:b?b.oil[ME]:0,oilIn:b?oilRate(b,ME):0,oilOut:b?oilDemand(b,ME):0,dry:!!b&&b.dry[ME],countdown:SESS.countdown(),alive:b?points(b):[0,0],timeLeft:b?Math.max(0,(RT.timeLimit-Math.max(0,b.tick))/60):RT.timeLimit/60,front:b?front(b).map(d=>d/(RT.w-RT.zone)):[0,0],won:SESS.winner===ME,winner:SESS.winner,mute:MUTE,inviteUrl:location.href,flat:isFlat(),off,keys:{}});
 vsRefresh();gateRefresh();replayHud(SESS.replaying,LANG,toMenu);menuBtn();renderBars()}
 function gateRefresh(){const foe=1-ME;
 gateUpdate({show:GATE,lang:LANG,onMenu:toMenu,onDone:n=>{store.set('wf_name',n);GATE=false;ui();connect()}});
 waitUpdate({show:!GATE&&SEAT!==null&&SESS.ph==='lobby'&&!SESS.names[foe]&&!BOTREQ&&!SESS.bots[foe],lang:LANG,meName:SESS.names[ME]||store.get('wf_name')||'',meAvatar:SESS.avatars[ME],url:location.href,onCopy:()=>$('inv').click(),onMenu:toMenu});
 spectUpdate({show:JOINED&&!GATE&&SEAT===null&&!SESS.replaying,lang:LANG,names:[nameOf(0),nameOf(1)],over:SESS.ph==='over',winnerName:SESS.winner===null||SESS.winner===undefined?'':nameOf(SESS.winner),onMenu:toMenu})}
 function vsRefresh(){const me=ME,foe=1-ME,show=SEAT!==null&&SESS.ph==='lobby'&&!GATE&&!SESS.bots[0]&&!SESS.bots[1]&&!!SESS.names[0]&&!!SESS.names[1];
+pickUpdate({show:SEAT!==null&&SESS.ph==='pick'&&!GATE,lang:LANG,endAt:SESS.pickEnd-SESS.off,chosen:SESS.facs&&SESS.facs[ME]||null,onPick:f=>send({type:'faction',faction:f})});
 vsUpdate({show,lang:LANG,meName:SESS.names[me]||'',foeName:SESS.names[foe]||'',meAvatar:SESS.avatars[me],foeAvatar:SESS.avatars[foe],meReady:!!SESS.ready[me],foeReady:!!SESS.ready[foe],foeOnline:!!SESS.online[foe],onReady:()=>send({type:'ready'})})}
 
 // ---------- effects: the simulation's events become sound, particles and wrecks ----------

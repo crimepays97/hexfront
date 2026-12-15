@@ -140,3 +140,6 @@
 /* the oil module sits on top, the money panel closes the stack at the bottom */
 #console:not(.flat) #oilbox{order:-1}
 #cInc #incT.neg{color:#ff9d96}
+
+#scorebox .sc-nm .fac{flex:none;display:inline-flex;width:22px;height:22px}
+#scorebox .sc-nm .fac .fc-logo{width:22px;height:22px}

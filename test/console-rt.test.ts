@@ -25,10 +25,11 @@ describe("console view: play", () => {
     expect(moneyValue(rt({ money: -5 }))).toBe(0);
   });
   it("players: me first, online dots, foe bonus tag", () => {
-    expect(playerRows(rt())).toEqual([{ cls: "me", name: "Ben", online: true, bonus: false }, { cls: "foe", name: "Leon", online: true, bonus: false }]);
+    expect(playerRows(rt())).toEqual([{ cls: "me", name: "Ben", online: true, bonus: false, fac: null }, { cls: "foe", name: "Leon", online: true, bonus: false, fac: null }]);
     const r = playerRows(rt({ me: 1, seat: 1, names: ["Ben", "Leon"], online: [false, true], foeBonus: true }));
     expect(r[0]).toMatchObject({ name: "Leon", online: true });
     expect(r[1]).toMatchObject({ name: "Ben", online: false, bonus: true });
+    expect(playerRows(rt({ facs: ["aegis", "krasny"] })).map((x: any) => x.fac)).toEqual(["aegis", "krasny"]);
   });
   it("empty names fall back to You / Enemy", () => {
     expect(nameOf(rt({ names: ["", ""] }), 0)).toBe("Du");

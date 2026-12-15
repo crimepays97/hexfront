@@ -6,6 +6,7 @@
 import * as INS from './instruments3d.js';
 import { uiKey, onChange, ui } from './colors.js';
 import { skin } from './skin.js';
+import { FACTIONS, logoSvg } from './factions.js';
 import { txt, playerRows, resourceModel, scoreModel, incomeModel, moneyValue, tickModel } from './console-view.js';
 
 export const FLAT_BELOW = 780; // window width below which tablet and console lie flat at the bottom edge (tablet never smaller than 440 px wide)
@@ -115,7 +116,9 @@ function names(rt) {
     el.dataset.key = key; el.textContent = '';
     const dot = document.createElement('i'); dot.className = 'dot ' + (r.online ? 'on' : 'off'); dot.title = r.online ? t.online : t.offline; dot.setAttribute('role', 'img'); dot.setAttribute('aria-label', dot.title);
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.name; nm.title = r.name;
-    el.append(dot, nm);
+    el.append(dot);
+    if (r.fac && FACTIONS[r.fac]) { const f = document.createElement('span'); f.className = 'fac'; f.style.color = FACTIONS[r.fac].color; f.title = FACTIONS[r.fac][rt.lang === 'en' ? 'en' : 'de'].name; f.innerHTML = logoSvg(r.fac); el.append(f); }
+    el.append(nm);
     if (r.bonus) { const b = document.createElement('span'); b.className = 'bonus'; b.textContent = t.bonus; b.title = t.bonusTip; el.append(b); }
   }
 }

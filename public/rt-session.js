@@ -23,7 +23,8 @@ export function createSession(now = () => Date.now()) {
       s.speed = st.speed || 1; s.speedAt = st.speedAt || 0; s.speedTick = st.speedTick || 0; s.votes = st.votes || [1, 1];
       s.ready = st.ready || [false, false]; s.avatars = st.avatars || [null, null]; s.accounts = st.accounts || [false, false];
       if (st.ph !== "over") { s.replaying = false; s.film(null); }
-      if (st.ph === "lobby") { s.b = null; s.seed = null; return; }
+      s.pickEnd = st.pickEnd || 0; s.picked = st.picked || [false, false];
+      if (st.ph === "lobby" || st.ph === "pick") { s.b = null; s.seed = null; return; }
       if (!s.b || s.seed !== st.seed) {
         s.seed = st.seed; s.startAt = st.startAt;
         s.factions = st.factions;

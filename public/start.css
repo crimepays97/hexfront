@@ -75,24 +75,3 @@
 #start .st-tut:hover,#start .st-tut:focus-visible{border-color:var(--ac);outline:2px solid var(--ac);outline-offset:3px}
 #start .st-tut .st-n{font-size:clamp(15px,1.6vw,19px);letter-spacing:.2em;text-transform:uppercase}
 #start .st-tut .st-d{font-size:12px;opacity:.75}
-
-/* Fraktionswahl */
-#start .fc-h{width:min(980px,100%);margin:0 0 -10px;font-size:12px;letter-spacing:.3em;text-transform:uppercase;opacity:.8}
-#start .fc-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.4vw,16px);width:min(980px,100%)}
-#start .fc-b{--fc:#8aa;position:relative;display:grid;grid-template-columns:52px 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;padding:12px 14px;min-height:78px;color:inherit;font:inherit;cursor:pointer;background:var(--glass);border:1px solid color-mix(in srgb,var(--fc) 45%,transparent);transition:border-color .15s,box-shadow .15s,background .15s}
-#start .fc-b .fc-logo{grid-row:1/3;width:52px;height:52px;color:var(--fc)}
-#start .fc-n{font-size:clamp(12px,1.25vw,15px);letter-spacing:.06em;text-transform:uppercase;line-height:1.15;align-self:end}
-#start .fc-t{font-size:11px;opacity:.65;line-height:1.2;align-self:start}
-#start .fc-b:hover,#start .fc-b:focus-visible{border-color:var(--fc);box-shadow:0 0 22px color-mix(in srgb,var(--fc) 30%,transparent)}
-#start .fc-b[aria-checked="true"]{border-color:var(--fc);background:color-mix(in srgb,var(--fc) 16%,hsl(210 70% 5% / .85));box-shadow:0 0 26px color-mix(in srgb,var(--fc) 38%,transparent),inset 0 0 0 1px var(--fc)}
-#start .fc-d{--fc:#8aa;display:grid;grid-template-columns:96px 1.1fr 1.6fr;gap:18px;align-items:start;width:min(980px,100%);margin-top:-10px;padding:16px 20px;background:var(--glass);border:1px solid color-mix(in srgb,var(--fc) 55%,transparent);font-size:13px;line-height:1.4}
-#start .fc-d>.fc-logo{width:88px;height:88px;color:var(--fc)}
-#start .fc-x b{display:block;margin-bottom:6px;font-size:16px;letter-spacing:.08em;text-transform:uppercase;color:var(--fc)}
-#start .fc-x p{margin:0;opacity:.85}
-#start .fc-d dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}
-#start .fc-d dt{opacity:.6;text-transform:uppercase;font-size:11px;letter-spacing:.12em;padding-top:2px}
-#start .fc-d dd{margin:0}
-#start .fc-d ul{margin:0;padding:0;list-style:none}
-#start .fc-d li::before{content:"+ ";color:var(--fc)}
-#start .st-g .st-c{min-height:clamp(150px,22vh,230px)}
-@media (max-width:760px){#start .fc-row{grid-template-columns:repeat(2,minmax(0,1fr))}#start .fc-d{grid-template-columns:1fr}#start .fc-d>.fc-logo{display:none}}
