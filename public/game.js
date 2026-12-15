@@ -85,7 +85,7 @@ else if(m.type==='error'){PEND=[];SPAWN=null;msg(m.code)}};
 WS.onclose=()=>{PEND=[];SPAWN=null;msg('disc');setTimeout(connect,2000)}}
 function send(m){if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}
 
-function resetField(){TR.length=0;LASTTR.clear();WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fl.clear();S.fx=[];S.sh=[];S.bu=[];S.na=[];S.mi=[];S.up=[]}
+function resetField(){R.debrisClear?.();TR.length=0;LASTTR.clear();WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fl.clear();S.fx=[];S.sh=[];S.bu=[];S.na=[];S.mi=[];S.up=[]}
 let ENDSEEN=false,REPDONE=false,ENDWAIT=0;
 let TALLY=null;
 const stopTally=()=>{TALLY?.stop();TALLY=null};
@@ -223,7 +223,7 @@ if(Math.random()<.22)PT.push(flame(e.x2,e.y2))}
 else if(e.k==='muzzle'){if(e.mas)masBlast(e);if(e.big)R.flash(e.x,e.y,e.z||18,'#ffd9a0',10,.09);S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,z:e.z,l:e.big?.1:.06,c:e.team});}
 else if(e.k==='zap'&&e.t==='dro')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,mg:1,src:e.src,tg:e.tg,l:.2,m:.2}); // the helicopter ('dro') fires small rounds from its gun, no beam
 else if(e.k==='zap')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,l:.1,c:e.team});
-else if(e.k==='death'){if(u.t==='sol'){CP.push(u.blown?blownCp(mkCp(u),u):mkCp(u));sfx('die',u.x,u.y)}else{WR.push(wreck(u));CR.push({x:u.x,y:u.y,r:u.t==='mas'?40:u.t==='kol'?30:24,soot:1});blowUp(u);R.flash(u.x,u.y,40,'#ff9a45',26,.7);if(!u.abandoned)sfx('boom',u.x,u.y,u.t==='mas'?1.6:u.t==='kol'?1.3:u.t==='dro'?.85:1)}}
+else if(e.k==='death'){if(u.t==='sol'){CP.push(u.blown?blownCp(mkCp(u),u):mkCp(u));sfx('die',u.x,u.y)}else{WR.push(wreck(u));CR.push({x:u.x,y:u.y,r:u.t==='mas'?40:u.t==='kol'?30:24,soot:1});blowUp(u);R.debris({kind:u.t,x:u.x,y:u.y,a:u.a??(u.team===1?Math.PI:0),team:u.team,id:u.id|0,h:U[u.t].air?62:0});R.flash(u.x,u.y,40,'#ff9a45',26,.7);if(!u.abandoned)sfx('boom',u.x,u.y,u.t==='mas'?1.6:u.t==='kol'?1.3:u.t==='dro'?.85:1)}}
 else if(e.k==='expire')S.up.push({x:u.x,y:u.y,k:u.t,w:u.w,team:u.team,a:u.a??(u.team?Math.PI:0),t0:performance.now()});
 else if(e.k==='jet'){sfx(e.team===ME||SEAT===null?'jet':'alarm',e.x,e.y);hiss(e.team,e.y)}
 else if(e.k==='stfire'){for(let i=0;i<7;i++)PT.push({x:e.x,y:e.y,vx:(Math.random()-.5)*45,vy:(Math.random()-.5)*45,h:8,vh:8+Math.random()*18,l:.9,m:.9,s:7,k:0,c:'205,205,200'})}

@@ -19,6 +19,7 @@ import { buildCity, paintTown } from './city3d.js';
 import { createStrikeFx } from './strike-fx.js';
 import { GUN_LENGTH } from './model-heli.js';
 import { tyreTracks } from './tyre-tracks.js';
+import { makeDebris } from './debris-fx.js';
 import { animateBases } from './base-anim.js';
 import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } from './models3d.js';
 
@@ -361,6 +362,7 @@ export function createRenderer(cv) {
   const dyn = new THREE.Group();
   const tyres = tyreTracks(dyn);
   ZG.add(dyn);
+  const debris = makeDebris(ZG); // solid pieces thrown out by destroyed machines (debris-fx.js): looks only, seeded by the unit id
   const unitMap = new Map();
   // workers of both teams: they stand in three lines behind the factory and hack at rocks
   const crews = [new THREE.Group(), new THREE.Group()];
@@ -1219,6 +1221,8 @@ export function createRenderer(cv) {
       syncDecals(CR, WR); syncCorpses(CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); if (bootFog) fogShow(false);
       glowBeams.count = coreBeams.count = smokeBeams.count = rocketBeams.count = 0;
       syncFx(S, ME, PT, CR, WR, dt);
+      for (const l of debris.update(dt, now)) if (PT.length < 520) for (let i = 0; i < (l.big ? 5 : 2); i++) PT.push({ x: l.x + (Math.random() - 0.5) * 14, y: l.y + (Math.random() - 0.5) * 10, vx: (Math.random() - 0.5) * 30, vy: -4 - Math.random() * 8, h: 4, vh: 14 + Math.random() * 16, l: 0.9, m: 0.9, s: l.big ? 22 : 12, c: '201,176,135' }); // a puff of dust where a piece first hits the ground
+      debris.landed.length = 0;
       syncFlames(S.ph === 'bat' ? S.fl : null);
       syncSites(S.ph === 'bat' ? S.sites : null, PT, dt);
       syncShells(S.sh || [], S.ph === 'bat');
@@ -1282,6 +1286,7 @@ export function createRenderer(cv) {
   composer.addPass(new OutputPass());
   applySkin(); // the saved choice
   R.flash = flashLight;
+  R.debris = debris.burst; R.debrisClear = debris.clear;
   window.__hf3d = { R, camera, cam, HG, K, HGY, ZG, def, tcam }; // measuring hook for tests and the camera tools
   R.resize();
   return R;
