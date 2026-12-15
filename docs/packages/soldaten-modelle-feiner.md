@@ -131,3 +131,43 @@ Die Bildrate wird jetzt nicht umgebaut. Ein Umbau (ein Netz je Soldat mit Gelenk
 - Wegschleudern im Bild ansehen (Panzertreffer im Match).
 - Bildrate im echten Match mit vielen Soldaten messen; Umbau als eigenes Paket entscheiden (Ben).
 - Hoodlum: Kampfstiefel behalten oder andere Schuhe (Ben).
+
+## Nachtrag 6, 16.12. (Runde 2 nach `auftrag-runde-2.md`, Ben nicht am Rechner)
+
+### Goal-Punkte gegen Beleg
+| Goal-Punkt | Beleg | erfüllt |
+|---|---|---|
+| Kopf 1/6 bis 1/5 der Höhe (16,7 bis 20 %) | Messung `window.props()`: Soldaten 18,0 %, Hoodlum 19,9 % (Haare und Tuch zählen mit) | ja |
+| Beine etwa 47 % | Messung: Hüftgelenk im Stand bei 45 % (Knie leicht gebeugt), aufrecht gebaut 46,3 % (8,4 von 18,15) | knapp, siehe Annahme |
+| Schultern breiter als Hüfte | Messung: 7,05 zu 4,45, Faktor 1,58 (ohne Gürteltaschen 1,72) | ja |
+| Waffe nicht länger als der Mann | Messung: Hoodlum 42 %, Sturmgewehr 73 %, Scharfschützengewehr 93 %, Granatwerfer 65 %, Flammenwerfer 79 %, Javelin 63 % | ja |
+| Schützen an Technical, MG-Nest, Artillerie, Panzerabwehr | derselbe Körper aus `buildSoldier` (ohne Waffe gemessen: Kopf 17,7 %, Beine 45 %, Schultern 1,72-mal Hüfte) | ja |
+| Gehen, Laufen, Stehen, Zielen, Umschauen, Rückstoß, Hocke glaubwürdig | Bilder aus Nachtrag 2 und 5, `soldaten-mappe.md`; der Gang selbst liegt jetzt bei der Laufanimations-Sitzung | ja, Gang dort |
+| Wegschleudern | neuer Zustand `flail=12` in der Entwicklungsansicht, zwölf Bilder angesehen | Glieder ja, Ruhelage nein (Befund unten) |
+| `npx vitest run` grün | 252/252 am 16.12. | ja |
+| Vorher/Nachher-Bilder | `docs/packages/soldaten-mappe.md`, alle sechs Varianten von der Seite, von vorn, von hinten | ja |
+
+Messwerte je Variante (Feldeinheiten, Höhe im Stand): Hoodlum 17,68 hoch; alle anderen 17,90; Kopf 3,21 (Hoodlum 3,52); Hüftgelenk 8,05; Schultern 7,05; Hüfte 4,45 (Hoodlum und Javelin 4,10).
+
+### Annahme (16.12., ohne Rückfrage)
+Der Beinanteil bleibt bei 46,3 % aufrecht. Für 47 % müsste das Hüftgelenk um 0,13 höher; das verschiebt Beinlängen und Schritt in `poseSoldier`, das der Laufanimations-Sitzung gehört, und passt die sitzenden Schützen neu ein. Der Unterschied ist im Bild nicht zu sehen.
+
+### Drei schwächste Stellen, nachgebessert (nur Formen in `model-soldier.js`)
+1. Gesicht: war ein glatter Block mit einem Balken als Brille. Jetzt Kinn und Kiefer, Nase, Ohren, Brille mit Rahmen und zwei Gläsern samt Band, Kinnriemen mit Kinnschale. Hoodlum: Nase unter dem Tuch, Ohren, Brillenbügel.
+2. Hände: waren Keile. Jetzt Handrücken, gekrümmte Finger, Daumen, bei Soldaten eine Handschuh-Stulpe.
+3. Übergänge der Glieder: Ellbogen und Knie hatten beim Beugen eine Lücke mit harten Enden. Jetzt je ein Gelenkstück, das mit Unterarm und Schienbein dreht; Ellbogenspitze und Kniescheibe treten beim Beugen hervor.
+
+Kosten: etwa 2000 statt 1500 Dreiecke je Soldat, Zeichenaufrufe unverändert (2560 bei 200 Soldaten). Bildrate danach: 200 Soldaten 53 Bilder/s, 400 Soldaten 23; die Messung lief, während andere Sitzungen die Grafikkarte nutzten, und ist deshalb nur ein grober Wert.
+
+### Entwicklungsansicht erweitert (`model-view.js`)
+- `flail=12&step=0.08`: ein Soldat in zwölf Momenten des Wegschleuderns. Die Gliederwerte sind von Hand aus `flail()` in `render3d.js` übernommen; ändert sich dort etwas, muss die Kopie nachgezogen werden.
+- `cx`, `cy`: Blickpunkt der Kamera für Nahaufnahmen (`cy=0.155` ist der Kopf).
+- `window.props()`: misst jede Variante.
+
+### Befunde für andere Sitzungen (nicht selbst umgebaut)
+- Wegschleudern, Ruhelage (`flail()` in `render3d.js`): Arme und Waffe bleiben um 0,9 nach vorn gedreht, ein Oberschenkel um 0,75. Fällt der Mann nach vorn, stecken Arme, Waffe und ein Oberschenkel im Boden und ein Unterschenkel ragt hoch (`img/soldaten-mappe/wegschleudern-liegt.png`). Fällt er nach hinten, zeigen Arme und Waffe in die Luft. Vorschlag: die Ruhewerte mit `air` auf eine flache Lage auslaufen lassen (Arme seitlich, Beine leicht gespreizt), statt auf festen Winkeln zu enden.
+- Sturmgewehr in Tragehaltung: der Kolben sticht seit der kräftigeren Brust leicht durch die rechte Schulterkappe (`img/soldaten-mappe/nah-gesicht.png`, links oben). Behebung liegt in der Tragehaltung (`MODE.rifle.c` in `poseSoldier`): Griffpunkt etwa 0,3 weiter nach außen.
+
+### Offen
+- Hoodlum: Kampfstiefel behalten oder andere Schuhe (Ben). Annahme: bleiben.
+- Bildrate bei 400 Soldaten: liegt bei der Laufanimations-Sitzung (ein Fern-Modell je Soldat ist dort in Arbeit).

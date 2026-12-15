@@ -49,7 +49,9 @@ function torso(c, u, v, h, gang, hc) {
     loft(hc, 0.3, 0, [[15.0, 1.45, 1.6], [15.7, 1.95, 2.25], [16.6, 2.05, 2.4], [17.3, 1.8, 2.1], [17.65, 1.1, 1.3]], SKIN); // head
     loft(hc, 0.2, 0, [[16.75, 2.2, 2.6], [17.5, 2.05, 2.3], [17.95, 1.2, 1.4]], BLACK); // short hair on top
     loft(hc, -0.75, 0, [[15.9, 1.9, 1.0], [16.9, 2.1, 1.2]], BLACK); // and at the back
+    face(hc, SKIN, RED);
     hc.box(1.42, 0, 0.3, 1.85, 16.35, 0.42, BLACK); // dark sunglasses
+    for (const s of [-1, 1]) hc.box(0.75, s * 1.06, 1.3, 0.1, 16.5, 0.14, BLACK); // their temples back to the ears
     loft(hc, 0.4, 0, [[14.95, 1.65, 1.95], [15.95, 2.15, 2.45]], RED); // the cloth over mouth and nose, tied round the head
     hc.box(1.35, 0, 0.3, 1.2, 14.45, 0.6, RED); // its tip hanging under the chin
     hc.box(-1.0, 0, 0.45, 0.6, 15.35, 0.6, RED); // the knot at the back
@@ -61,11 +63,22 @@ function torso(c, u, v, h, gang, hc) {
   c.box(-2.4, 0, 1.4, 3.3, 11.1, 2.9, DARK); // backpack
   loft(c, -2.4, 0, [[14.0, 3.1, 1.35], [14.35, 2.2, 1.0]], DARK); // its flap
   c.box(-2.45, 0, 0.95, 3.9, 14.35, 0.8, OLIVE); // rolled mat on top
-  loft(hc, 0.3, 0, [[15.0, 1.5, 1.7], [15.7, 2.0, 2.3], [16.6, 2.1, 2.45], [17.4, 1.8, 2.1], [17.75, 1.1, 1.3]], SKIN); // head
-  hc.box(1.42, 0, 0.32, 1.75, 16.3, 0.5, GLASS); // goggles
+  loft(hc, 0.3, 0, [[15.0, 1.25, 1.45, 0.22], [15.45, 1.8, 2.15, 0.12], [16.1, 2.1, 2.4], [16.6, 2.1, 2.45], [17.4, 1.8, 2.1], [17.75, 1.1, 1.3]], SKIN); // head with a chin and a jaw
+  face(hc, SKIN);
+  hc.box(1.38, 0, 0.3, 2.0, 16.28, 0.56, DARK); // goggles: the frame
+  for (const s of [-1, 1]) hc.box(1.5, s * 0.5, 0.2, 0.74, 16.36, 0.4, GLASS); // and two lenses
+  loft(hc, 0.3, 0, [[16.36, 2.24, 2.56], [16.62, 2.24, 2.58]], DARK); // their strap round the head
+  for (const s of [-1, 1]) limb2(hc, [0.45, s * 1.08, 16.6], [1.0, s * 0.72, 15.2], 0.14, 0.34, 0.14, 0.3, DARK); // chin strap down both cheeks
+  hc.box(1.22, 0, 0.5, 1.2, 14.98, 0.3, DARK); // and its cup under the chin
   loft(hc, 0.2, 0, [[16.55, 2.75, 3.1], [17.25, 2.8, 3.2], [17.85, 2.3, 2.65], [18.15, 1.3, 1.5]], h); // helmet shell
   hc.box(1.55, 0, 0.5, 2.3, 16.85, 0.28, DARK); // helmet front edge
   loft(hc, -0.95, 0, [[15.95, 2.3, 0.8], [16.6, 2.5, 1.0]], DARK); // helmet rear with the strap
+}
+
+/** Nose and ears (nc: the colour of the nose - the Hoodlum's is under his cloth). */
+function face(hc, skin, nc = skin) {
+  hc.hull([[1.42, -0.26, 15.9], [1.42, 0.26, 15.9], [1.42, -0.16, 16.5], [1.42, 0.16, 16.5], [1.98, -0.17, 15.93], [1.98, 0.17, 15.93], [1.75, -0.1, 16.3], [1.75, 0.1, 16.3]], nc); // nose
+  for (const s of [-1, 1]) hc.hull([[0.5, s * 1.0, 15.85], [0.5, s * 1.0, 16.5], [0.05, s * 1.0, 15.95], [0.05, s * 1.0, 16.45], [0.1, s * 1.24, 16.0], [0.1, s * 1.24, 16.45], [0.4, s * 1.16, 16.2]], skin); // ears
 }
 
 /** Legs as hinged groups (hip, knee, ankle) hanging straight down; poseSoldier() sets the joints from where each foot has to be. */
@@ -78,6 +91,7 @@ function legRig(parent, mat, S, u) {
     c1.flush(h.I, mat);
     const k = pivotGroup(h.I, knee, knee, S), c2 = collector(S);
     loft(c2, 0, y, [[KNEEZ + 0.3, 1.65, 1.8], [3.45, 1.75, 2.15, -0.24], [1.6, 1.15, 1.25]], u); // shin with a calf
+    loft(c2, 0, y, [[KNEEZ + 0.6, 1.5, 1.65, 0.05], [KNEEZ, 1.85, 2.05, 0.1], [KNEEZ - 0.6, 1.7, 1.9]], u); // the knee itself: closes the gap when the leg bends, the kneecap stands out
     c2.box(0.88, y, 0.35, 1.4, 4.0, 1.05, DARK); // knee pad
     loft(c2, 0, y, [[3.35, 1.85, 2.25, -0.2], [2.2, 1.55, 1.8, -0.06], [0.95, 1.4, 1.55]], BLACK); // boot shaft up to the calf (moves with the shin)
     loft(c2, 0, y, [[3.95, 1.85, 2.2, -0.22], [3.45, 2.15, 2.6, -0.2], [3.2, 2.0, 2.4, -0.2]], u); // trousers bloused over the boot
@@ -104,8 +118,14 @@ function armRig(parent, side, mat, S, u, cap, hand, pad) {
   c1.flush(s.I, mat);
   const e = pivotGroup(s.I, elb, elb, S), c2 = collector(S);
   limb2(c2, [0, y, SHZ - LA + 0.15], [0, y, 8.0], 1.45, 1.55, 1.0, 1.05, u); // forearm
+  loft(c2, 0, y, [[SHZ - LA + 0.55, 1.3, 1.4, -0.05], [SHZ - LA, 1.6, 1.75, -0.1], [SHZ - LA - 0.55, 1.45, 1.55]], u); // the elbow itself: closes the gap when the arm bends, its tip stands out behind
   if (pad) c2.box(-0.68, y, 0.35, 1.3, 10.3, 0.9, DARK); // elbow pad
-  limb2(c2, [0, y, 8.15], [0.1, y, 6.95], 0.72, 1.15, 0.6, 0.92, hand); // hand
+  const in_ = -side; // towards the body: the palm faces in, the fingers curl in
+  if (hand !== SKIN) limb2(c2, [0, y, 8.5], [0, y, 8.05], 1.2, 1.3, 1.1, 1.2, hand); // glove cuff
+  limb2(c2, [0, y, 8.15], [0.05, y, 7.35], 0.7, 1.15, 0.78, 1.3, hand); // back of the hand and palm
+  limb2(c2, [0.05, y, 7.45], [0.05, y + in_ * 0.3, 6.85], 0.72, 1.28, 0.62, 1.15, hand); // fingers, first joints
+  limb2(c2, [0.05, y + in_ * 0.3, 6.95], [0.05, y + in_ * 0.72, 7.3], 0.56, 1.12, 0.46, 1.0, hand); // fingers curled in
+  limb2(c2, [0.6, y + in_ * 0.1, 7.95], [0.78, y + in_ * 0.45, 7.25], 0.42, 0.46, 0.34, 0.36, hand); // thumb
   c2.flush(e.I, mat);
   return { side, s: s.G, e: e.G, sho: new THREE.Vector3(0, SHZ, y) };
 }
