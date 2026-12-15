@@ -138,6 +138,10 @@ export function createYardCrew({ parent, usc: unitScale, picks, fx }) {
     for (const l of d.legs) legIK(l, 0.2 + drop * 0.25, l.side * (HIPY + wide), ANK + drop, 0);
     d.up.rotation.set(roll, yaw, -lean);
   }
+  // Small on the screen (the whole field in view) a worker is one baked mesh like the soldiers far away (farPose in model-soldier.js): he keeps
+  // his place and his way, the single joints are not drawn. That is 1 draw call per man instead of about 15.
+  let farNow = false;
+  const pose = (w, mv, a, b, t, s1, s2, aim, gv) => { w.d.lod = farNow; if (farNow) poseSoldier(w.d, mv, 0, 0, t, s1, s2, false, gv || 0); else poseSoldier(w.d, mv, a, b, t, s1, s2, aim, gv, 0, undefined, -1); };
   const dustAt = (w, x, y, n, size) => { if (fx) fx.kit.puffs(f2w(x, y, 4), n, size, 14, 16, 0.7, [0.62, 0.55, 0.45], 0.5, fx.CELL.dust); };
 
   // ----- the jobs: tt = seconds, each returns nothing and poses the man -----
@@ -145,7 +149,7 @@ export function createYardCrew({ parent, usc: unitScale, picks, fx }) {
     pick(w, tt) { // swings the pickaxe over his head and drives it into the rock
       const [u, v] = ROCKS(w.j), T = 1.7 + 0.5 * w.s1, ph = tt / T + w.s2, p = frac(ph), hits = Math.floor(ph - 0.62);
       put(w, u - 21, v, 1, 0);
-      poseSoldier(w.d, 0, 0, 0, tt * 1000, w.s1, w.s2, false, 0, 0, undefined, -1);
+      pose(w, 0, 0, 0, tt * 1000, w.s1, w.s2, false, 0, 0, undefined, -1);
       const up = p < 0.5 ? ease(p / 0.5) : p < 0.62 ? 1 - ease((p - 0.5) / 0.12) : 0, rec = p > 0.62 ? ease((p - 0.62) / 0.38) : 0; // up: raised, then the blow; rec: back to the start
       const k = p < 0.62 ? up : 0, low = p < 0.5 ? 0 : p < 0.62 ? 1 - up : 1 - rec; // low = how deep in the blow
       stance(w, 0.5 + 1.5 * low, -0.16 * k + 0.5 * low, 0, 0.8);
@@ -157,7 +161,7 @@ export function createYardCrew({ parent, usc: unitScale, picks, fx }) {
     shovel(w, tt) { // digs into the heap, lifts, throws it over his shoulder side
       const [u, v] = PILE(w.j), sd = w.j & 1 ? 1 : -1, T = 2.5 + 0.7 * w.s1, p = frac(tt / T + w.s2);
       put(w, u - 4, v + sd * 21, 0.25, -sd);
-      poseSoldier(w.d, 0, 0, 0, tt * 1000, w.s1, w.s2, false, 0, 0, undefined, -1);
+      pose(w, 0, 0, 0, tt * 1000, w.s1, w.s2, false, 0, 0, undefined, -1);
       const dig = p < 0.3 ? ease(p / 0.3) : p < 0.5 ? 1 - ease((p - 0.3) / 0.2) : 0, thr = p > 0.5 && p < 0.8 ? Math.sin(((p - 0.5) / 0.3) * Math.PI) : 0;
       stance(w, 0.4 + 1.6 * dig, 0.55 * dig - 0.05 * thr, -0.95 * thr * sd, 0.9);
       grip2(w, mix(1.8, 1.2, dig) - 0.8 * thr, mix(10.2, 9.2, dig) + 2.2 * thr, 2.0, mix(0.86, 0.72, dig), mix(-0.25, -0.66, dig) + 0.75 * thr, -0.35, 4.2);
@@ -171,7 +175,7 @@ export function createYardCrew({ parent, usc: unitScale, picks, fx }) {
       const v = leg === 0 ? -V + 2 * V * k : leg === 1 ? V : leg === 2 ? V - 2 * V * k : -V, walking = leg === 0 || leg === 2;
       const turn = walking ? 0 : ease(k), a = (leg === 0 ? 0 : leg === 1 ? turn : leg === 2 ? 1 : 1 + turn) * Math.PI; // faces along +v, turns round at each stack
       put(w, u, v, -Math.sin(a), Math.cos(a));
-      poseSoldier(w.d, walking ? sp : 0, 0, 0, tt * 1000, w.s1, w.s2, false, w.i % 5, 0, undefined, -1);
+      pose(w, walking ? sp : 0, 0, 0, tt * 1000, w.s1, w.s2, false, w.i % 5, 0, undefined, -1);
       const bend = walking ? 0 : Math.sin(k * Math.PI), has = leg === 0 || (leg === 3 && k > 0.5) || (leg === 1 && k < 0.5);
       if (!walking) stance(w, 2.2 * bend, 0.6 * bend, 0, 0.6);
       if (has) { grip2(w, 3.3, 10.4 - 3.2 * bend, 2.3, 0, 0, -1, 4.6); w.tool.position.set(3.1 * S, (10.6 - 3.2 * bend) * S, 0); w.tool.quaternion.identity(); w.d.up.rotation.z += 0.1; } // leaning back a little under the load
@@ -183,7 +187,7 @@ export function createYardCrew({ parent, usc: unitScale, picks, fx }) {
       const u = leg === 0 ? U0 - (U0 - U1) * k : leg === 1 ? U1 : leg === 2 ? U1 + (U0 - U1) * k : U0, walking = leg === 0 || leg === 2;
       const a = (leg === 0 ? 0 : leg === 1 ? (k > 0.6 ? ease((k - 0.6) / 0.4) : 0) : leg === 2 ? 1 : 1 + ease(k)) * Math.PI; // towards the field first (-u)
       put(w, u, v, -Math.cos(a), -Math.sin(a));
-      poseSoldier(w.d, walking ? sp : 0, 0, 0, tt * 1000, w.s1, w.s2, false, w.i % 5, 0, undefined, -1);
+      pose(w, walking ? sp : 0, 0, 0, tt * 1000, w.s1, w.s2, false, w.i % 5, 0, undefined, -1);
       const tipK = leg === 1 && k < 0.6 ? Math.sin((k / 0.6) * Math.PI) : 0, B = w.barrow;
       B.tip.rotation.z = -0.75 * tipK; B.tip.position.y = 0; B.load.visible = leg === 0 || (leg === 1 && k < 0.3) || (leg === 3 && k > 0.5);
       B.wheel.rotation.z = -((leg === 0 ? k : leg === 2 ? 1 - k : 0) * (U0 - U1)) / (1.9 * Q * usc);
@@ -194,7 +198,7 @@ export function createYardCrew({ parent, usc: unitScale, picks, fx }) {
     weld(w, tt) { // kneels at the steel plate and welds: light, sparks, then lifts his head and looks at the seam
       const u = 548, v = BENCH(w.j), T = 4.2 + w.s1, p = frac(tt / T + w.s2), on = p < 0.68;
       put(w, u - 5, v, 1, 0);
-      poseSoldier(w.d, 0, 0, 0, tt * 1000, w.s1, w.s2, false, 0, 0, undefined, -1);
+      pose(w, 0, 0, 0, tt * 1000, w.s1, w.s2, false, 0, 0, undefined, -1);
       const d = w.d; d.pel.position.y = (HIPZ - 3.7) * S; d.pel.rotation.set(0, 0, 0);
       legIK(d.legs[0], 3.0, -HIPY - 0.4, ANK + 3.7, 0); legIK(d.legs[1], -2.6, HIPY + 0.3, ANK + 3.9, -1.1); // one foot forward, the other knee on the ground
       d.up.rotation.set(0, 0.1, -(on ? 0.42 : 0.2));
@@ -208,7 +212,7 @@ export function createYardCrew({ parent, usc: unitScale, picks, fx }) {
     hammer(w, tt) { // holds a piece on the bench and hammers it: four blows, then he turns it over
       const u = 500, v = BENCH(w.j) + 25, T = 3.6 + 0.8 * w.s1, p = frac(tt / T + w.s2), blows = p < 0.72;
       put(w, u - 2, v + 2, 1, 0);
-      poseSoldier(w.d, 0, 0, 0, tt * 1000, w.s1, w.s2, false, 0, 0, undefined, -1);
+      pose(w, 0, 0, 0, tt * 1000, w.s1, w.s2, false, 0, 0, undefined, -1);
       const b = blows ? frac((p / 0.72) * 4) : 0, upK = blows ? (b < 0.6 ? ease(b / 0.6) : 1 - ease((b - 0.6) / 0.4)) : 0.25;
       stance(w, 0.5, 0.24 - 0.08 * upK, 0.08, 0.6);
       hand(w, 1, mix(5.2, 3.2, upK), mix(9.6, 14.6, upK), 2.0, -0.6, -0.2, 1); toolAt(w, mix(5.2, 3.2, upK), mix(9.6, 14.6, upK), 2.0, mix(0.95, 0.25, upK), mix(-0.3, 0.97, upK), 0);
@@ -219,7 +223,7 @@ export function createYardCrew({ parent, usc: unitScale, picks, fx }) {
     boss(w, tt) { // the foreman: clipboard in his left hand, looks round, writes, now and then points at something
       const u = 475 + (w.j % 7) * 38, side = w.j & 1 ? 1 : -1, v = side * 200, T = 9 + 3 * w.s1, p = frac(tt / T + w.s2), yaw = 0.7 * Math.sin(tt * 0.31 + w.i);
       put(w, u, v, Math.sin(yaw) * 0.6, -side * Math.cos(yaw));
-      poseSoldier(w.d, 0, 0, 0, tt * 1000, w.s1, w.s2, false, 0, 0, undefined, -1);
+      pose(w, 0, 0, 0, tt * 1000, w.s1, w.s2, false, 0, 0, undefined, -1);
       const point = p > 0.7 ? Math.sin(((p - 0.7) / 0.3) * Math.PI) : 0, write = p < 0.45 ? 1 : 0;
       stance(w, 0.15, 0.05 - 0.05 * point, 0.25 * point, 0.5);
       hand(w, -1, 3.6, 11.2, -0.9, -0.5, -0.6, -1); toolAt(w, 3.4, 11.3, -0.6, 0.55, 0.6, 0.55);
@@ -233,7 +237,7 @@ export function createYardCrew({ parent, usc: unitScale, picks, fx }) {
     const T = 26 + 22 * hsh(w.i, 7), p = frac(tt / T + hsh(w.i, 8)) * T; if (p > 3.4 || w.job === 'carry' || w.job === 'barrow' || w.job === 'boss') return false;
     const k = Math.sin((p / 3.4) * Math.PI);
     if (k < 0.3) return false;
-    poseSoldier(w.d, 0, 0, 0, tt * 1000, w.s1, w.s2, false, 0, 0, undefined, -1);
+    pose(w, 0, 0, 0, tt * 1000, w.s1, w.s2, false, 0, 0, undefined, -1);
     stance(w, 0.1, -0.08, 0, 0.6);
     hand(w, 1, 1.9, 17.0 + 0.3 * Math.sin(tt * 6), 0.9 + 0.8 * Math.sin(tt * 5), 0.4, -0.2, 1);
     hand(w, -1, 0.9, 7.4, -3.0, -0.4, -0.2, -1); toolAt(w, 0.9, 7.4, -3.0, 0.2, -1, 0);
@@ -254,6 +258,7 @@ export function createYardCrew({ parent, usc: unitScale, picks, fx }) {
     let seen = true;
     if (camera) { pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(pm); T.g.updateWorldMatrix(true, false); sphere.center.copy(f2w(fx_(team, 580), H / 2, 0)).applyMatrix4(T.g.matrixWorld); sphere.radius = 260 * WS * T.g.getWorldScale(_p).x; seen = fr.intersectsSphere(sphere); }
     T.g.visible = seen;
+    if (camera && seen) { const px = (18 * S * usc * T.g.getWorldScale(_p).x * innerHeight * camera.projectionMatrix.elements[5]) / (2 * camera.position.distanceTo(sphere.center)); farNow = farNow ? px < 22 : px < 17; if (T.barrowsOn !== !farNow) { T.barrowsOn = !farNow; for (const w of T.men) if (w.barrow) w.barrow.tip.visible = !farNow; } } else farNow = false;
     if (!seen) { for (const w of T.men) w.hits = -1; return; } // nothing to pose, and no burst of pick hits when the camera comes back
     const tt = t / 1000;
     for (const w of T.men) if (!rest(w, tt)) ACT[w.job](w, tt);

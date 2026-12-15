@@ -43,6 +43,7 @@ await p.addStyleTag({ content: "#hud,#bars,#console,#scorebox,#menubtn,#spd,#che
 // perf: 150 units of every kind (75 a side, nobody dies) in a fire fight at close range; time between two frames over SECS seconds per view
 //   node test/fx-shots.mjs perf        Env: N (default 150), SECS (default 8)
 if (PERF) {
+  if (process.env.PRE) await p.evaluate(process.env.PRE); // development: an expression run in the page before the units are set up
   const N = Number(process.env.N ?? 150), SECS = Number(process.env.SECS ?? 8);
   await p.evaluate(({ N }) => {
     const s = window.hexfront.session, b = s.b, base = { cd: 0.4, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, hp: 1e9, mh: 1e9 };
@@ -53,13 +54,21 @@ if (PERF) {
       b.units.push({ ...base, id: id++, t: k[0], w: k[1], team, x: 2600 - dir * (170 + col * 95), y: 2532 + (row - (rows - 1) / 2) * 105, a: team ? Math.PI : 0, ta: team ? Math.PI : 0 }); }
     const gaps = []; let last = performance.now(); (function loop() { const n = performance.now(); gaps.push(n - last); last = n; requestAnimationFrame(loop); })();
     window.__gaps = gaps;
+    // PROF: milliseconds per frame spent inside the functions of shot-fx.js
+    const sh = window.__hf3d.R.shot, P = (window.__prof = {}); for (const k of ["frame", "bullets", "lobbed", "flush", "ev", "rig", "shellOff", "nozzle"]) { const fn = sh[k]; if (typeof fn !== "function") continue; P[k] = 0; sh[k] = (...a) => { const t = performance.now(), r = fn(...a); P[k] += performance.now() - t; return r; }; }
   }, { N });
-  for (const [name, zoom] of [["feld", 1], ["zoom6", 6], ["zoom10", 10]]) {
+  if (process.env.HACK) await p.evaluate(process.env.HACK); // development: an expression run in the page before measuring
+  for (const [name, zoom] of (process.env.ZOOMS ? [["feld", 1]] : [["feld", 1], ["zoom6", 6], ["zoom10", 10]])) {
     await p.evaluate((zoom) => { const R = window.__hf3d.R; if (zoom > 1) R.focus(2600, 2532, zoom); else R.home(); }, zoom);
     await p.waitForTimeout(3000);
-    await p.evaluate(() => { window.__gaps.length = 0; });
+    await p.evaluate(() => { window.__gaps.length = 0; for (const k in window.__prof) window.__prof[k] = 0; });
+    const cdp = process.env.CPUPROF ? await ctx.newCDPSession(p) : null; // CPUPROF=1: where the time goes, by function (self time)
+    if (cdp) { await cdp.send("Profiler.enable"); await cdp.send("Profiler.start"); }
     await p.waitForTimeout(SECS * 1000);
-    const r = await p.evaluate(() => { const s = [...window.__gaps].sort((a, b) => a - b), pk = (q) => +s[Math.min(s.length - 1, Math.floor(s.length * q))].toFixed(2); const b = window.hexfront.session.b; return { frames: s.length, median: pk(0.5), p95: pk(0.95), units: b.units.length, bullets: b.bullets.length }; });
+    if (cdp) { const { profile } = await cdp.send("Profiler.stop"), self = new Map(), dts = profile.timeDeltas, byId = new Map(profile.nodes.map((n) => [n.id, n]));
+      profile.samples.forEach((id, i) => { const n = byId.get(id), k = n.callFrame.functionName + " " + n.callFrame.url.split("/").pop() + ":" + n.callFrame.lineNumber; self.set(k, (self.get(k) || 0) + dts[i] / 1000); });
+      console.log([...self].sort((a, b) => b[1] - a[1]).slice(0, 22).map(([k, v]) => (v / SECS).toFixed(1).padStart(7) + " ms/s  " + k).join("\n")); }
+    const r = await p.evaluate(() => { const s = [...window.__gaps].sort((a, b) => a - b), pk = (q) => +s[Math.min(s.length - 1, Math.floor(s.length * q))].toFixed(2); const b = window.hexfront.session.b; return { frames: s.length, median: pk(0.5), p95: pk(0.95), units: b.units.length, bullets: b.bullets.length, fxMsPerFrame: +(Object.values(window.__prof).reduce((a, x) => a + x, 0) / s.length).toFixed(2), stats: window.__hf3d.R.shot.stats, calls: window.__hf3d.R.info ? window.__hf3d.R.info() : undefined }; });
     console.log(name, JSON.stringify(r));
     if (process.env.SHOT) await p.screenshot({ path: `${OUT}/${process.env.SHOT}-perf-${name}.png` });
   }

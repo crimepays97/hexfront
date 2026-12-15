@@ -167,13 +167,17 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
       else { const a = tipOf(par, dir); if (a) tp.front.push(a); if (GUNS[gunKey(t, w)]?.tube) { const b = tipOf(par, XN); if (b) tp.back.push(b); } }
       tips.set(key, tp);
     }
-    e.mz = tp.front.map((p) => anchor(par, p, 'muzzle')); e.mzBack = tp.back.map((p) => anchor(par, p, 'back')); e.mzDir = dir; e.mzKey = gunKey(t, w); e.mzN = 0;
+    e.mz = tp.front.map((p) => anchor(par, p, 'muzzle')); e.mzBack = tp.back.map((p) => anchor(par, p, 'back')); if (t === 'sol') for (const o of [...e.mz, ...e.mzBack]) o.userData.e = e; e.mzDir = dir; e.mzKey = gunKey(t, w); e.mzN = 0;
   }
   const _w = new THREE.Vector3(), _w2 = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
   /** Where an anchor is right now, in the coordinates the effects are drawn in. */
-  const where = (o, out) => { o.updateWorldMatrix(true, false); return dyn.worldToLocal(o.getWorldPosition(out)); };
+  // A soldier who is small on the screen is one baked mesh (farPose in model-soldier.js): his jointed body, and with it the anchor, is out of
+  // the scene then. For him the muzzle is taken from where he stands and which way he faces - at that size it is a pixel or two.
+  const inScene = (o) => { for (let q = o.parent; q; q = q.parent) if (q === dyn) return true; return false; };
+  const farAt = (o, out) => { const g = o.userData.e.group, sc = g.scale.y, ry = g.rotation.y; return out.set(g.position.x + Math.cos(ry) * 9 * S * sc, g.position.y + 13 * S * sc, g.position.z - Math.sin(ry) * 9 * S * sc); };
+  const where = (o, out) => { if (o.userData.e && !inScene(o)) return farAt(o, out); o.updateWorldMatrix(true, false); return dyn.worldToLocal(o.getWorldPosition(out)); };
   /** Which way an anchor's barrel points right now (unit vector in drawing coordinates). */
-  const pointing = (o, dirLocal, out) => { where(o, _w2); out.copy(dirLocal).multiplyScalar(0.05).add(o.position); o.parent.localToWorld(out); dyn.worldToLocal(out); return out.sub(_w2).normalize(); };
+  const pointing = (o, dirLocal, out) => { if (o.userData.e && !inScene(o)) { const ry = o.userData.e.group.rotation.y; return out.set(Math.cos(ry), 0, -Math.sin(ry)); } where(o, _w2); out.copy(dirLocal).multiplyScalar(0.05).add(o.position); o.parent.localToWorld(out); dyn.worldToLocal(out); return out.sub(_w2).normalize(); };
   const byId = new Map(); let byIdAt = -1, frameNo = 0;
   const entry = (id) => { if (byIdAt !== frameNo) { byId.clear(); for (const [u, e] of unitMap) byId.set(u.id, { u, e }); byIdAt = frameNo; } return byId.get(id); };
 
@@ -283,7 +287,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   function drawFlashes(dt) {
     for (let i = flashes.length - 1; i >= 0; i--) {
       const f = flashes[i]; f.t += dt;
-      if (f.t >= f.life || !f.o.parent) { flashes.splice(i, 1); continue; }
+      if (f.t >= f.life || !f.o.parent || !f.e.group.parent) { flashes.splice(i, 1); continue; }
       const k = f.t / f.life, a = 1 - k * k, sp = f.spec, p = where(f.o, _w), d = pointing(f.o, f.dir, _d), wob = 0.85 + 0.3 * Math.sin(f.seed * 7 + f.t * 90);
       if (sp.tube) { // a launch tube: a short tongue at the mouth, the real blast goes out of the back
         SOL.put(CELL.puff, p.x + d.x * 8 * WS, p.y + d.y * 8 * WS, p.z + d.z * 8 * WS, 18 * WS * (0.6 + k), f.seed, 1, 0.78, 0.4, 0.8 * a); ADD.put(CELL.puff, p.x + d.x * 8 * WS, p.y + d.y * 8 * WS, p.z + d.z * 8 * WS, 18 * WS * (0.6 + k), f.seed, 1, 0.8, 0.5, 0.6 * a);
@@ -352,7 +356,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
         st.smoke += moved / WS;
         while (st.smoke > 12) { st.smoke -= 12; const q = rnd(); emit({ x: _p.x - _dir.x * (L + moved * q), y: _p.y - _dir.y * (L + moved * q), z: _p.z - _dir.z * (L + moved * q), vx: (rnd() - 0.5) * 14, vy: 3 + rnd() * 10, vz: (rnd() - 0.5) * 14, life: 1 + rnd() * 0.8, s0: 4, s1: 15 + rnd() * 8, vr: rnd() - 0.5, c: [0.83, 0.82, 0.8], a: 0.42, in: 0.04, pw: 1.3, cell: CELL.smoke }); }
       } else { // rifles and machine guns: a warm streak with a white-hot head
-        const wd = b.mini ? 4.6 : 4.2;
+        const wd = b.mini ? 6.4 : 5.6;
         ADD.put(CELL.streak, _tail.x, _tail.y, _tail.z, wd * 2.2 * WS, 0, 1, 0.55, 0.16, 0.75, 1, _dir.x * tl, _dir.y * tl, _dir.z * tl); // the glow around it
         SOL.put(CELL.streak, _p.x - _dir.x * tl * 0.36, _p.y - _dir.y * tl * 0.36, _p.z - _dir.z * tl * 0.36, wd * 0.9 * WS, 0, 1, 0.9, 0.5, 0.95, 1, _dir.x * tl * 0.72, _dir.y * tl * 0.72, _dir.z * tl * 0.72); // solid, so it also shows over bright sand
         ADD.put(CELL.streak, _p.x - _dir.x * tl * 0.2, _p.y - _dir.y * tl * 0.2, _p.z - _dir.z * tl * 0.2, wd * 0.7 * WS, 0, 1, 1, 0.9, 1, 1, _dir.x * tl * 0.4, _dir.y * tl * 0.4, _dir.z * tl * 0.4); // white-hot head
@@ -361,7 +365,8 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
           for (const [side, back, up] of [[15, 25, 3], [-13, 55, -2], [6, 85, 4], [-19, 110, 0], [21, 135, -3], [-5, 20, 2], [11, 65, -1]]) {
             if (gone < back + 30) continue;
             const wide = Math.min(1, (gone - back) / 150) * (1 - k), bx = -ux * back * WS - uy * side * wide * WS, bz = -uy * back * WS + ux * side * wide * WS, L = 34 * WS;
-            ADD.put(CELL.streak, _p.x + bx - _dir.x * L * 0.5, _p.y + up * wide * WS, _p.z + bz - _dir.z * L * 0.5, 4.2 * WS, 0, 1, 0.56, 0.16, 0.7, 1, _dir.x * L, _dir.y * L, _dir.z * L);
+            ADD.put(CELL.streak, _p.x + bx - _dir.x * L * 0.5, _p.y + up * wide * WS, _p.z + bz - _dir.z * L * 0.5, 6 * WS, 0, 1, 0.56, 0.16, 0.7, 1, _dir.x * L, _dir.y * L, _dir.z * L);
+            SOL.put(CELL.streak, _p.x + bx - _dir.x * L * 0.4, _p.y + up * wide * WS, _p.z + bz - _dir.z * L * 0.4, 3 * WS, 0, 1, 0.82, 0.38, 0.9, 1, _dir.x * L * 0.8, _dir.y * L * 0.8, _dir.z * L * 0.8); // solid, so the fan also shows over bright sand
           }
         }
       }
@@ -396,9 +401,9 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
       let st = lob.get(o); if (!st) { st = { off: startOff(o, sim, 80), last: null, smoke: 0, spin: rnd() * 6 }; lob.set(o, st); }
       _p.copy(sim).addScaledVector(st.off, (1 - k) * (1 - k));
       const moved = st.last ? _p.distanceTo(st.last) / WS : 0; (st.last ||= new THREE.Vector3()).copy(_p);
-      SOL.put(CELL.chunk, _p.x, _p.y, _p.z, 8 * WS, st.spin + o.t * 14, 0.2, 0.24, 0.13, 1);
-      SOL.put(CELL.soft, _p.x, _p.y + 1.2 * WS, _p.z, 2.2 * WS, 0, 0.75, 0.78, 0.6, 0.7); // a glint on top
-      st.smoke += moved; while (st.smoke > 16) { st.smoke -= 16; emit({ x: _p.x, y: _p.y, z: _p.z, vy: 3, life: 0.6, s0: 3.5, s1: 10, c: [0.95, 0.95, 0.93], a: 0.5, pw: 1.2, cell: CELL.puff }); }
+      SOL.put(CELL.chunk, _p.x, _p.y, _p.z, 12 * WS, st.spin + o.t * 14, 0.16, 0.2, 0.1, 1);
+      SOL.put(CELL.soft, _p.x, _p.y + 1.8 * WS, _p.z, 3.2 * WS, 0, 0.75, 0.78, 0.6, 0.7); // a glint on top
+      st.smoke += moved; while (st.smoke > 10) { st.smoke -= 10; emit({ x: _p.x, y: _p.y, z: _p.z, vy: 3, life: 0.8, s0: 5, s1: 14, c: [0.96, 0.96, 0.94], a: 0.62, pw: 1.2, cell: CELL.puff }); }
       SOL.put(CELL.soft, sim.x, 0.6 * WS, sim.z, (4 + 5 * (1 - 4 * k * (1 - k))) * WS, 0, 0, 0, 0, 0.16 + 0.2 * (1 - 4 * k * (1 - k)), 2); // its shadow runs along the ground
     }
     for (const o of missiles) {
@@ -411,12 +416,12 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
       const moved = st.last ? _p.distanceTo(st.last) : 0;
       if (st.last && moved > 1e-6) st.dir.lerp(_dir.copy(_p).sub(st.last).normalize(), 0.5).normalize();
       (st.last ||= new THREE.Vector3()).copy(_p);
-      const d = st.dir, L = 46 * WS, dive = o.t > 0.9 ? 1 : 0;
-      SOL.put(CELL.rocket, _p.x, _p.y, _p.z, 17 * WS, 0, 0.5, 0.56, 0.42, 1, 1, d.x * L, d.y * L, d.z * L); // olive body, dark nose, fins at the tail
+      const d = st.dir, L = 58 * WS, dive = o.t > 0.9 ? 1 : 0;
+      SOL.put(CELL.rocket, _p.x, _p.y, _p.z, 23 * WS, 0, 0.5, 0.56, 0.42, 1, 1, d.x * L, d.y * L, d.z * L); // olive body, dark nose, fins at the tail
       if (lit && !st.lit) { st.lit = true; for (let j = 0; j < 7; j++) emit({ x: _p.x - d.x * L * 0.5, y: _p.y - d.y * L * 0.5, z: _p.z - d.z * L * 0.5, vx: (rnd() - 0.5) * 70, vy: -30 - rnd() * 60, vz: (rnd() - 0.5) * 70, dr: 3, life: 0.5 + rnd() * 0.5, s0: 6, s1: 22 + rnd() * 12, c: [0.9, 0.88, 0.84], a: 0.5, in: 0.03, pw: 1.3, cell: CELL.smoke }); emit({ x: _p.x - d.x * L * 0.6, y: _p.y - d.y * L * 0.6, z: _p.z - d.z * L * 0.6, life: 0.12, s0: 20, s1: 44, c: HOT, a: 1, add: true, cell: CELL.blast }); if (flash) flash(o.x, o.y, o.z, '#ffd9a0', 7, 0.12); }
       if (lit) {
-        const F = (40 + 18 * dive + 10 * Math.sin(clock * 80 + st.roll)) * WS, bx = _p.x - d.x * L * 0.5, by = _p.y - d.y * L * 0.5, bz = _p.z - d.z * L * 0.5;
-        SOL.put(CELL.lick, bx - d.x * F * 0.5, by - d.y * F * 0.5, bz - d.z * F * 0.5, 12 * WS, 0, 1, 0.7, 0.25, 1, 1, -d.x * F, -d.y * F, -d.z * F); ADD.put(CELL.lick, bx - d.x * F * 0.5, by - d.y * F * 0.5, bz - d.z * F * 0.5, 13 * WS, 0, 1, 0.72, 0.3, 1, 1, -d.x * F, -d.y * F, -d.z * F);
+        const F = (56 + 24 * dive + 12 * Math.sin(clock * 80 + st.roll)) * WS, bx = _p.x - d.x * L * 0.5, by = _p.y - d.y * L * 0.5, bz = _p.z - d.z * L * 0.5;
+        SOL.put(CELL.lick, bx - d.x * F * 0.5, by - d.y * F * 0.5, bz - d.z * F * 0.5, 17 * WS, 0, 1, 0.7, 0.25, 1, 1, -d.x * F, -d.y * F, -d.z * F); ADD.put(CELL.lick, bx - d.x * F * 0.5, by - d.y * F * 0.5, bz - d.z * F * 0.5, 19 * WS, 0, 1, 0.72, 0.3, 1, 1, -d.x * F, -d.y * F, -d.z * F);
         SOL.put(CELL.lick, bx - d.x * F * 0.3, by - d.y * F * 0.3, bz - d.z * F * 0.3, 6 * WS, 0, 1, 1, 0.9, 1, 1, -d.x * F * 0.6, -d.y * F * 0.6, -d.z * F * 0.6);
         ADD.put(CELL.soft, bx, by, bz, 40 * WS, 0, 1, 0.62, 0.26, 0.55);
         st.smoke += moved / WS;
@@ -456,7 +461,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   let lastShooter = null;
   api.ev = (e) => {
     if (OFF) return false;
-    if (e.k === 'fire') { lastShooter = e.u; if (e.u.t !== 'dro' && !(e.u.w || '').startsWith('gl') && !(e.u.w || '').startsWith('jav') && e.u.t !== 'mor') { fired(e.u); return true; } if ((e.u.w || '').startsWith('gl')) fired(e.u); return false; }
+    if (e.k === 'fire') { lastShooter = e.u; if (!(e.u.w || '').startsWith('gl') && !(e.u.w || '').startsWith('jav') && e.u.t !== 'mor') { fired(e.u); return true; } if ((e.u.w || '').startsWith('gl')) fired(e.u); return false; }
     if (e.k === 'muzzle') return !!lastShooter;
     if (e.k === 'mortar') { fired(e.u); return false; }
     if (e.k === 'javfire') { if (lastShooter) fired(lastShooter); return false; }
