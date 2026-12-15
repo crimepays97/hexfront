@@ -9,7 +9,7 @@ import{loadSkin}from'./skin.js';
 import{isDark,current as COL,loadColors,barColor,ui as uiCol}from'./colors.js';
 import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
-import{UNITS,WEAPONS,SIGHT,DT,ART_FA,STRIKE,statsOf,statsFor,EMP,revealRadius,gazeEye}from'./sim.js';
+import{UNITS,WEAPONS,SIGHT,DT,ART_FA,STRIKE,statsOf,statsFor,EMP,revealRadius,gazeEye,GUNSHIP}from'./sim.js';
 import{fogReach}from'./city.js';
 import{buildFogGrid,fogGridAt}from'./fog.js';
 import{createCardModel}from'./card-model.js';
@@ -30,6 +30,7 @@ import{matchStats}from'./match-stats.js';
 import{showMatchEnd,hideMatchEnd}from'./stats-view.js';
 import{runTally}from'./tally.js';
 import{prepareHighlight,runHighlight}from'./highlight.js';
+import{createGunshipView}from'./gunship.js';
 import{createTutorial}from'./tutorial.js';
 import{gateUpdate,waitUpdate,spectUpdate}from'./waiting.js';
 import{vsUpdate,endedShow,endedHide,endedOpen,replayHud}from'./flow.js';
@@ -153,7 +154,7 @@ if(!botDue(b)||botPeriod(b)===BOTP)return;BOTP=botPeriod(b);for(const a of botPl
 const mkBar=id=>{let e=$(id);if(!e){e=document.createElement('div');e.id=id;($('hud')||document.body).appendChild(e)}return e};
 const BARS=mkBar('bars'),HB=mkBar('hotbar'),FB=mkBar('fortbar'),TB=mkBar('tacbar'),YB=mkBar('yardbar');BARS.append(HB,FB,TB,YB); // one group at the bottom centre: unit bar, emplacement bar right next to it
 const hctx=()=>{const v=view(),b=B();return{lang:LANG,money:v.money,queue:v.q,maxQueue:RT.maxQueue,live:live(),tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs}};
-const fctx=()=>{const v=view(),b=v.p;return{lang:LANG,money:v.money,live:live(),forts:fortsOf(b),kinds:b?b.units.reduce((k,u)=>{if(u.team===ME&&!u.dead&&U[u.t].bld)k[u.t]=(k[u.t]||0)+1;return k},{}):{},maxForts:RT.maxForts,placing:PLACING,oil:b?b.oil[ME]:0,oilLv:b?b.oilLv[ME]:0,chip:!!b&&b.chip[ME],lab:!!b&&b.lab[ME],sat:!!b&&b.sat[ME],gnss:!!b&&!!b.gnss&&b.gnss[ME],gnssWait:b&&b.gnssAt?Math.max(0,Math.ceil((b.gnssAt[ME]+RT.gnssLock-b.tick)/60)):0,research:b?b.research[ME]:{},empCd:b&&b.empAt?Math.max(0,Math.ceil((b.empAt[ME]+RT.empCool-b.tick)/60)):0,strikeCd:b&&b.strikeAt?Math.max(0,Math.ceil((b.strikeAt[ME]+RT.strikeCool-b.tick)/60)):0,workers:b?b.workers[ME]:0,works:b?b.works[ME]:{},demand:b?oilDemand(b,ME):0}};
+const fctx=()=>{const v=view(),b=v.p;return{lang:LANG,money:v.money,live:live(),forts:fortsOf(b),kinds:b?b.units.reduce((k,u)=>{if(u.team===ME&&!u.dead&&U[u.t].bld)k[u.t]=(k[u.t]||0)+1;return k},{}):{},maxForts:RT.maxForts,placing:PLACING,oil:b?b.oil[ME]:0,oilLv:b?b.oilLv[ME]:0,chip:!!b&&b.chip[ME],lab:!!b&&b.lab[ME],sat:!!b&&b.sat[ME],gnss:!!b&&!!b.gnss&&b.gnss[ME],gnssWait:b&&b.gnssAt?Math.max(0,Math.ceil((b.gnssAt[ME]+RT.gnssLock-b.tick)/60)):0,research:b?b.research[ME]:{},empCd:b&&b.empAt?Math.max(0,Math.ceil((b.empAt[ME]+RT.empCool-b.tick)/60)):0,gunCd:b&&b.gunAt?Math.max(0,Math.ceil((b.gunAt[ME]+RT.gunCool-b.tick)/60)):0,strikeCd:b&&b.strikeAt?Math.max(0,Math.ceil((b.strikeAt[ME]+RT.strikeCool-b.tick)/60)):0,workers:b?b.workers[ME]:0,works:b?b.works[ME]:{},demand:b?oilDemand(b,ME):0}};
 // window of a built building (upgrade, sell oil)
 const YP=document.createElement('div');YP.id='yardwin';YP.hidden=true;($('hud')||document.body).appendChild(YP);
 // the satellite station's window floats above the station (follows the camera); the others stay at the bottom right
@@ -192,7 +193,7 @@ el.className='refund';el.textContent='+'+(refund(key)*n).toLocaleString(LANG==='
 YB.addEventListener('click',e=>{const c=e.target.closest('[data-build]');if(c)yardCard(c.dataset.build)});
 FB.addEventListener('click',e=>{const c=fctx(),a=fortbarClick(c,e.target);if(!a){if(live()&&e.target.closest('[data-card]'))msg(c.forts>=RT.maxForts?'forts':c.kinds[e.target.closest('[data-card]').dataset.card]>=RT.maxPerFort?'kind':'money');return}au();PLACING=PLACING===a.key?null:a.key;renderBars()});
 FB.addEventListener('contextmenu',e=>{e.preventDefault();PLACING=null;renderBars()});
-TB.addEventListener('click',e=>{const a=fortbarClick(fctx(),e.target);if(!a){const c=fctx(),k=e.target.closest('[data-card]')?.dataset.card;if(live()&&k)msg((k==='emp'?c.empCd:c.strikeCd)?'cool':'money');return}au();PLACING=PLACING===a.key?null:a.key;renderBars()});
+TB.addEventListener('click',e=>{const a=fortbarClick(fctx(),e.target);if(!a){const c=fctx(),k=e.target.closest('[data-card]')?.dataset.card;if(live()&&k)msg((k==='emp'?c.empCd:k==='gunship'?c.gunCd:c.strikeCd)?'cool':'money');return}au();if(a.key==='gunship'){PLACING=null;order({type:'gunship'});return}PLACING=PLACING===a.key?null:a.key;renderBars()});
 TB.addEventListener('contextmenu',e=>{e.preventDefault();PLACING=null;renderBars()});
 
 // ---------- tablet and console ----------
@@ -235,6 +236,10 @@ else if(e.k==='zap')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,l:.1,c:e.team});
 else if(e.k==='death'){if(u.t==='sol'){CP.push(u.blown?blownCp(mkCp(u),u):mkCp(u));sfx('die',u.x,u.y)}else{WR.push(wreck(u));CR.push({x:u.x,y:u.y,r:u.t==='mas'?40:u.t==='kol'?30:24,soot:1});blowUp(u);R.flash(u.x,u.y,40,'#ff9a45',26,.7);if(!u.abandoned)sfx('boom',u.x,u.y,u.t==='mas'?1.6:u.t==='kol'?1.3:u.t==='dro'?.85:1)}}
 else if(e.k==='expire')S.up.push({x:u.x,y:u.y,k:u.t,w:u.w,team:u.team,a:u.a??(u.team?Math.PI:0),t0:performance.now()});
 else if(e.k==='jet'){sfx(e.team===ME||SEAT===null?'jet':'alarm',e.x,e.y);hiss(e.team,e.y)}
+else if(e.k==='gunship'){sfx(e.team===ME||SEAT===null?'jet':'alarm',RT.w/2,RT.h/2)}
+else if(e.k==='gunfire'){if(e.gun)sfx('whi',e.x,e.y,.8);else sfx('dro',e.x,e.y)}
+else if(e.k==='gunhit'){if(e.gun){explode(e.x,e.y);explode(e.x+40,e.y-30);explode(e.x-35,e.y+25);sfx('boom',e.x,e.y,1.8);SHK=Math.min(22,SHK+10);R.flash(e.x,e.y,60,'#ffb066',30,.8);CR.push({x:e.x,y:e.y,r:34+Math.random()*8,soot:1});S.fx.push({x:e.x,y:e.y,wave:GUNSHIP.guns[1].r,l:.7,m:.7});S.fx.push({x:e.x,y:e.y,dust:1,l:.1})}
+else{sfx('imp',e.x,e.y);SHK=Math.min(8,SHK+1);CR.push({x:e.x,y:e.y,r:5+Math.random()*3});S.fx.push({x:e.x,y:e.y,sp:40,l:.3});S.fx.push({x:e.x,y:e.y,dust:1,l:.1})}if(CR.length>160)CR.shift()}
 else if(e.k==='stfire'){for(let i=0;i<7;i++)PT.push({x:e.x,y:e.y,vx:(Math.random()-.5)*45,vy:(Math.random()-.5)*45,h:8,vh:8+Math.random()*18,l:.9,m:.9,s:7,k:0,c:'205,205,200'})}
 else if(e.k==='airhit'){sfx('boom',e.x,e.y);for(let i=0;i<14;i++)PT.push({x:e.x,y:e.y,vx:(Math.random()-.5)*150,vy:(Math.random()-.5)*150,h:75,vh:(Math.random()-.4)*90,l:.55,m:.55,s:9,k:1});for(let i=0;i<8;i++)PT.push({x:e.x,y:e.y,vx:(Math.random()-.5)*50,vy:(Math.random()-.5)*50,h:75,vh:6+Math.random()*14,l:1.4,m:1.4,s:10,k:0})} // a burst up in the air
 else if(e.k==='javfire'){sfx('jav',e.x,e.y);for(let i=0;i<8;i++)PT.push({x:e.x,y:e.y,vx:(Math.random()-.5)*60,vy:(Math.random()-.5)*60,h:6,vh:10+Math.random()*20,l:1.2,m:1.2,s:9,k:0})}
@@ -404,11 +409,18 @@ const FOG_IN=.6,fogAt=(x,y)=>{if(!FOG||!inFog(x))return 0;let v=fogGridAt(FOG.gr
 const WIPE_MS=1400;const WIPE_TO=()=>RT.w/2+1100+FD;let WIPE=null,LASTFOG=null;
 const yardHid=()=>!!FOG&&!(FOG.front-260>RT.w/2+300+FD);
 const fogged=(x,y)=>fogAt(x,y)>.75;
+// aboard the own gunship (gunship.js) the whole table lies open
+const myShip=b=>b&&SEAT!==null?b.gunships.find(g=>g.team===ME&&b.tick>=g.tick&&b.tick<g.until):undefined;
+const gunshipAir=b=>b&&b.gunships.length?{tick:b.tick,own:myShip(b)?.id,ships:b.gunships.filter(g=>b.tick<g.until),shells:b.bombs.slice(b.bomb).filter(s=>s.gun!==undefined).map(s=>({...s,ship:b.gunships.findLast(g=>g.team===s.team)})).filter(s=>s.ship)}:null;
+let GUNV=null;
+function gunView(){if(!GUNV&&myShip(B()))GUNV=createGunshipView({lang:LANG,team:ME,colors:[0,1].map(t=>t===ME?COL.own:COL.enemy),battle:B,ship:()=>myShip(B()),sim:k=>R.sim(k),sound:tallySound,
+camera:{focus:(x,y,z)=>R.focus(x,y,z),orbit:(y,t)=>R.orbit(y,t),project:(x,y,z)=>R.projC(x,y,z),pick:(x,y)=>R.pick(x,y),reset:()=>R.reset()},
+fire:(gun,x,y)=>order({type:'shot',gun,x:Math.round(x),y:Math.round(y)})});if(GUNV){GUNV.frame();if(!GUNV.on)GUNV=null}}
 // enemies come out of the fog softly: fully there only where it has cleared
 const unitAlpha=(x,y)=>1-sstep(.15,.75,fogAt(x,y));
 // a clearing whose unit is gone (dead, expired, ...) closes softly: its radius shrinks to nothing over FOG_CLOSE ms
 const FOG_CLOSE=1600;let HOLES=new Map(),CLOSING=[];
-function fogUpdate(b){HID=new Set();FADE=new Map();FOG=null;FD=b&&b.city&&b.city.length?(b.fogD??=fogReach(b.city,RT.w)):0;if(!b||SEAT===null||S.ph!=='bat'||b.over){HOLES=new Map();CLOSING=[];WIPE=LASTFOG=null;FMEM={m:null};FGRID=null;return}
+function fogUpdate(b){HID=new Set();FADE=new Map();FOG=null;FD=b&&b.city&&b.city.length?(b.fogD??=fogReach(b.city,RT.w)):0;if(!b||SEAT===null||S.ph!=='bat'||b.over||myShip(b)){HOLES=new Map();CLOSING=[];WIPE=LASTFOG=null;FMEM={m:null};FGRID=null;return}
 if(b.gnss&&b.gnss[ME]){HOLES=new Map();CLOSING=[];FMEM={m:null};FGRID=null;if(LASTFOG){WIPE={t:performance.now(),f:LASTFOG};LASTFOG=null}const k=WIPE?(performance.now()-WIPE.t)/WIPE_MS:1;if(k>=1){WIPE=null;return}FOG={...WIPE.f,front:k*WIPE_TO()};foes(b);return}
 WIPE=null;
 const holes=[],now=new Map();for(const u of b.units){if(u.team!==ME||u.dead||u.home||u.t==='mgx')continue;/* the fortified nest of the start reveals nothing */const r=revealRadius(u,b.city);/* own units clear the fog up to FOG_SIGHT times as far as they shoot (a quarter less in the town); the rules in sim.js use the same */if(ME===0?u.x+r>RT.w/2-FD:u.x-r<RT.w/2+FD){holes.push([u.x,u.y,r]);now.set(u.id,[u.x,u.y,r])}const g=gazeEye(u,b.city);if(g)holes.push(g)/* a head turned to the side: a forward clearing */}
@@ -429,7 +441,7 @@ function frameStep(dt){const b=B();if(!b)return;
 if(SEAT!==null&&S.ph==='bat'&&b.dry[ME]&&!WASDRY)msg('dry');WASDRY=b.dry[ME];
 const lag=SESS.ph==='play'?SESS.target()-b.tick:0,quiet=lag>30,ev=SESS.advance();
 if(quiet){for(const e of ev)if(e.k==='death'){if(e.u.t==='sol')CP.push(mkCp(e.u));else WR.push(wreck(e.u))}}
-else{ev.forEach(effect);if(HL){HL.events(ev);SHK=JSHK=0}for(const u of b.units)dustOf(u,dt);for(const u of b.units)if(u.t!=='sol'&&!u.dead&&!u.home&&!HID.has(u)&&u.hp<.4*u.mh)damaged(u,dt)}
+else{ev.forEach(effect);GUNV?.events(ev);if(HL){HL.events(ev);SHK=JSHK=0}for(const u of b.units)dustOf(u,dt);for(const u of b.units)if(u.t!=='sol'&&!u.dead&&!u.home&&!HID.has(u)&&u.hp<.4*u.mh)damaged(u,dt)}
 if(S.fl.size){const at=new Map(b.units.map(u=>[u.id,u]));for(const[id,f]of S.fl){f.l-=dt;const s=at.get(id),t=at.get(f.tg);if(f.l<=0||!s||s.dead){S.fl.delete(id);continue}f.x=s.x;f.y=s.y;if(t&&!t.dead){f.x2=t.x;f.y2=t.y}f.hide=!!FOG&&s.team!==ME&&fogged(s.x,s.y)}}
 buildSounds();
 // corpses and wrecks (with their fires) go 30 s after death; the 3D view drops whatever leaves these lists
@@ -573,8 +585,8 @@ setInterval(()=>{if(document.hidden){frameStep(.5);botTurn();ui()}},500);
 window.hexfront={order,placeFort,get session(){return SESS},get state(){return S},get seat(){return SEAT},get pending(){return PEND},get fortKey(){return PLACING},select:k=>{PLACING=k;renderBars()},get music(){return MUSIC.playing},get quality(){return R.quality()},screen:(x,y)=>R.projC(x,y),camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py})};
 let LT=performance.now(),LUI=0;
 (function loop(){const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;
-try{frameStep(dt);S.sites=siteList();const b=B();fogUpdate(b);{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
-R.frame({TR,S,ME,city:b?b.city:null,ctick:b?b.tick:0,fog:FOG&&FOG.front===undefined?FOG:null,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],speed:SESS.speed||1,air:strikes(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);drawArrow();unitWindow();countdownUi();pauseUi();
+try{frameStep(dt);S.sites=siteList();const b=B();fogUpdate(b);gunView();{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
+R.frame({TR,S,ME,city:b?b.city:null,ctick:b?b.tick:0,fog:FOG&&FOG.front===undefined?FOG:null,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],speed:SESS.speed||1,air:strikes(b),gunship:gunshipAir(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);drawArrow();unitWindow();countdownUi();pauseUi();
 pickSounds();R.setBuildings(b?fogMask(b.oilLv):[0,0],b?[b.chip,b.lab,b.sat].map(fogMask):undefined);
 if(now-LUI>250){LUI=now;botTurn();TUT.update();ui()}}catch(err){console.error(err)}
 SHK=SHK>.2?SHK*.86:0;JSHK=JSHK>.2?JSHK*.9:0;yardPos();requestAnimationFrame(loop)})();

@@ -125,6 +125,23 @@ export const REPAIR = 0.7;
 /** When one side holds the field alone, it has this long to destroy the abandoned machines the other side left. */
 export const CLEANUP_SECONDS = 12;
 export const STRIKE = { r: 230, splash: 55, dmg: 200, bombs: 40, from: 3.72, to: 4.52 };
+/** The gunship: `secs` over the map, two guns fired by hand. A light burst is `rounds` small shells close together, the heavy gun one
+ *  big one. `every`: ticks between two shots of a gun, `flight`: ticks from the shot to the impact. */
+export const GUNSHIP = {
+  secs: 30,
+  guns: [
+    { key: "light", every: 24, rounds: 5, spread: 45, r: 40, dmg: 45, house: 30, flight: 20, step: 4 },
+    { key: "heavy", every: 180, rounds: 1, spread: 0, r: 200, dmg: 650, house: 700, flight: 48, step: 0 },
+  ],
+};
+/** The shells of one shot of the gunship, as bombs (stepBattle drops them like those of an air strike). */
+export function gunShells(team, gun, x, y, tick) {
+  const g = GUNSHIP.guns[gun];
+  return Array.from({ length: g.rounds }, (_, i) => {
+    const rr = g.spread * Math.sqrt((i + 0.5) / g.rounds), a = i * 2.4 + tick * 0.37;
+    return { tick: tick + g.flight + i * g.step, from: tick + i * g.step, team, gun, r: g.r, dmg: g.dmg, house: g.house, x: x + dcos(a) * rr * (g.rounds > 1), y: y + dsin(a) * rr * (g.rounds > 1) };
+  });
+}
 /** A tank shell kills the soldier it hits; whoever stands close by takes this share of its damage. */
 export const TANK_SPLASH = { r: 55, share: 0.04 };
 export const MAS_SPLASH = { r: 70, share: 0.016 }; // Mastodon: 24 damage within 70 (battle tank: 16 within 55)
@@ -234,11 +251,12 @@ export function strikeBombs(s) {
 
 /** One bomb of an air strike: devastating for everything without armor. */
 function explodeBomb(b, s, ev) {
-  ev.push({ k: "impact", x: s.x, y: s.y, air: 1 });
-  cityBlast(b, s.x, s.y, STRIKE.splash, STRIKE.dmg, ev);
+  const gun = s.gun !== undefined, r = s.r ?? STRIKE.splash, dm = s.dmg ?? STRIKE.dmg;
+  ev.push(gun ? { k: "gunhit", x: s.x, y: s.y, gun: s.gun, team: s.team } : { k: "impact", x: s.x, y: s.y, air: 1 });
+  cityBlast(b, s.x, s.y, r, s.house ?? dm, ev);
   for (const o of b.units) {
-    if (o.team === s.team || o.dead || o.home || len(o.x - s.x, o.y - s.y) > STRIKE.splash) continue;
-    damage(b, o, STRIKE.dmg, "strike" + s.team);
+    if (o.team === s.team || o.dead || o.home || len(o.x - s.x, o.y - s.y) > r) continue;
+    damage(b, o, dm, (gun ? "gunship" : "strike") + s.team);
     o.lh = { x: s.x, y: s.y };
   }
 }

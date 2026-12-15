@@ -69,7 +69,7 @@ interface Stored {
 }
 
 /** Bumped when the rules change: a stored match of an older version restarts with the same players. */
-export const VERSION = 177;
+export const VERSION = 178;
 /** Countdown between "both players are here" and tick 0. */
 export const COUNTDOWN_MS = 3_000;
 /** Against a human a pause lasts at most this long at a time; against the bot it lasts until resumed. */
@@ -78,7 +78,7 @@ export const PAUSE_MS = 30_000;
 export const EXPIRE_MS = 7 * 24 * 60 * 60 * 1000;
 export const NAME_LENGTH = 16;
 /** More actions than this in one match are refused (keeps storage and the replay of a late joiner bounded). */
-const MAX_LOG = 4000;
+const MAX_LOG = 6000;
 
 const cleanName = (n: unknown) => (typeof n === "string" ? n.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, NAME_LENGTH) : "");
 const fresh = (): Stored => ({ v: VERSION, phase: "lobby", players: [null, null], seed: 0, startAt: 0, log: [], winner: null, endTick: 0, ready: [false, false] });
