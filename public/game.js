@@ -396,6 +396,12 @@ const MUSIC=createMusic();
 const num=(k,d)=>{const v=parseFloat(store.get(k));return v>=0&&v<=1?v:d};
 const OPT={music:num('wf_vol_music',.6),fx:num('wf_vol_fx',1),res:num('wf_res',1)||1,shadows:store.get('wf_shadows')!=='0'};
 function mix(){MUSIC.volume(MUTE?0:OPT.music);if(MG)MG.gain.value=.5*OPT.fx}
+// the radio in the top right corner: which track is on, pause and next
+const RADIO=document.createElement('div');RADIO.id='radio';RADIO.hidden=true;RADIO.innerHTML='<span class="rd-t" aria-live="off"></span><button type="button" class="rd-p"></button><button type="button" class="rd-n" title="Next track" aria-label="Next track"></button>';($('hud')||document.body).appendChild(RADIO);
+const RD_PLAY='<svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 2.500v11l9-5.500z" fill="currentColor"/></svg>',RD_PAUSE='<svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.500 2h3.200v12H3.500zM9.300 2h3.200v12H9.300z" fill="currentColor"/></svg>',RD_NEXT='<svg viewBox="0 0 16 16" width="14" height="14"><path d="M2.500 2.500v11l8-5.500zM11.500 2.500h2.500v11h-2.500z" fill="currentColor"/></svg>';
+RADIO.querySelector('.rd-n').innerHTML=RD_NEXT;
+MUSIC.onChange(i=>{RADIO.hidden=!i.on;RADIO.querySelector('.rd-t').textContent='\u266a '+i.name;RADIO.querySelector('.rd-t').title=i.artist+' \u2013 '+i.name;const p=RADIO.querySelector('.rd-p');p.innerHTML=i.paused?RD_PLAY:RD_PAUSE;const l=i.paused?(LANG==='de'?'Radio weiter':'Resume radio'):(LANG==='de'?'Radio anhalten':'Pause radio');p.title=p.ariaLabel=l;RADIO.querySelector('.rd-n').title=RADIO.querySelector('.rd-n').ariaLabel=LANG==='de'?'Nächster Titel':'Next track';RADIO.dataset.off=i.paused?'1':''});
+RADIO.querySelector('.rd-p').onclick=()=>{au();MUSIC.toggle()};RADIO.querySelector('.rd-n').onclick=()=>{au();MUSIC.next()};
 function gfx(){R.setQuality({scale:OPT.res,shadows:OPT.shadows})}
 function initOptions(){
 $('volMusic').value=Math.round(OPT.music*100);$('volFx').value=Math.round(OPT.fx*100);$('gfxRes').value=String(OPT.res);$('gfxShadows').checked=OPT.shadows;
