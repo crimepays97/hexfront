@@ -2,8 +2,8 @@
 import { UNITS } from './sim.js';
 
 const NAMES = {
-  de: { sol: 'Infanterie', kol: 'Kampfpanzer', mas: 'Mastodon', mor: 'Artillerie', dro: 'Hubschrauber', mg: 'MG-Nest', mini: 'Minigun-Panzer', tec: 'Technical', pak: 'Panzerabwehr', strike: 'Luftschlag' },
-  en: { sol: 'Infantry', kol: 'Battle tank', mas: 'Mastodon', mor: 'Artillery', dro: 'Helicopter', mg: 'MG nest', mini: 'Minigun tank', tec: 'Technical', pak: 'Anti-tank post', strike: 'Air strike' },
+  de: { sol: 'Infanterie', kol: 'Kampfpanzer', mas: 'Mastodon', mor: 'Artillerie', dro: 'Cobra', mg: 'MG-Nest', mini: 'Mosquito', tec: 'Technical', pak: 'Panzerabwehr', strike: 'Luftschlag' },
+  en: { sol: 'Infantry', kol: 'Battle tank', mas: 'Mastodon', mor: 'Artillery', dro: 'Cobra', mg: 'MG nest', mini: 'Mosquito', tec: 'Technical', pak: 'Anti-tank post', strike: 'Air strike' },
 };
 const CATS = {
   de: { men: 'Rekruten', weapons: 'Waffen', vehicles: 'Fahrzeuge & Nester', workers: 'Arbeiter', buildings: 'Gebäude', research: 'Forschung', repair: 'Reparatur', strike: 'Luftschläge' },
@@ -11,8 +11,8 @@ const CATS = {
 };
 // What helps against whatever hurt the most.
 const COUNTER = {
-  de: { mas: 'Hubschrauber oder Infanterie in Masse', sol: 'MG-Nester, Minigun-Panzer oder ein Kampfhubschrauber', kol: 'Panzerfäuste (in Masse), Panzerabwehr-Stellungen oder Artillerie', mor: 'Minigun-Panzer (schnell) oder Hubschrauber', dro: 'Javelin oder Minigun-Panzer', mg: 'Artillerie (schießt weiter)', tec: 'Sturmgewehre (in Masse), Kampfpanzer oder MG-Nester', mini: 'Kampfpanzer oder Panzerfäuste', pak: 'Infanterie oder Artillerie', strike: 'weiter auseinander aufstellen' },
-  en: { mas: 'gunships or infantry in numbers', sol: 'MG nests, minigun tanks or a gunship', kol: 'panzerfausts in numbers, anti-tank posts or artillery', mor: 'minigun tanks (fast) or helicopters', dro: 'Javelins or minigun tanks', mg: 'artillery (longer range)', tec: 'riflemen in numbers, battle tanks or MG nests', mini: 'battle tanks or panzerfausts', pak: 'infantry or artillery', strike: 'spreading your units out' },
+  de: { mas: 'Cobra oder Infanterie in Masse', sol: 'MG-Nester, Mosquito oder eine Cobra', kol: 'Panzerfäuste (in Masse), Panzerabwehr-Stellungen oder Artillerie', mor: 'Mosquito (schnell) oder Cobra', dro: 'Javelin oder Mosquito', mg: 'Artillerie (schießt weiter)', tec: 'Sturmsoldaten (in Masse), Kampfpanzer oder MG-Nester', mini: 'Kampfpanzer oder Panzerfäuste', pak: 'Infanterie oder Artillerie', strike: 'weiter auseinander aufstellen' },
+  en: { mas: 'a Cobra or infantry in numbers', sol: 'MG nests, Mosquitos or a Cobra', kol: 'panzerfausts in numbers, anti-tank posts or artillery', mor: 'Mosquitos (fast) or Cobras', dro: 'Javelins or Mosquitos', mg: 'artillery (longer range)', tec: 'riflemen in numbers, battle tanks or MG nests', mini: 'battle tanks or panzerfausts', pak: 'infantry or artillery', strike: 'spreading your units out' },
 };
 const T = {
   de: {
