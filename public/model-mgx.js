@@ -118,7 +118,8 @@ export function buildFortNest({ g, mat, ghost, S, sh, R }) {
 
   // ---- the heavy MG on its tripod at the front, shield plate and belt box
   const DK = mat('#17181a', ghost), GR = mat('#2a2822', ghost), gunG = new THREE.Group();
-  g.add(gunG);
+  const TUR = new THREE.Group(), TI = new THREE.Group(); // the gun and its gunner turn together about the pintle (the wall, tripod and the other two men stay)
+  TUR.position.set(10.5 * S, 0, 0); TI.position.set(-10.5 * S, 0, 0); TUR.add(TI); g.add(TUR); TI.add(gunG);
   if (!OLD_FORT) fineGun(g, gunG, (col) => mat(col, ghost), S, sh, P, ghost);
   const b2 = (x, y, L, Wd, z, h, m, turn = 0) => put(BOX, m, x, y, z + h / 2, L, Wd, h, turn);
   if (OLD_FORT) for (const s of [-1, 0, 1]) b2(6 + (s ? -1.5 : 2.5), s * 2.6, 1.2, 1.2, P, 8.5, DK, s * 0.3);
@@ -126,8 +127,8 @@ export function buildFortNest({ g, mat, ghost, S, sh, R }) {
   if (OLD_FORT) { b2(11, 0, 1.2, 9, P + 7.5, 6.5, mat(sh.D, ghost)); b2(7, 2.8, 3, 2.6, P + 9, 2.6, GR); }
 
   // ---- three men: the gunner, one watching at the side, one at the back
-  const man = (x, y, an, o) => { const sg = new THREE.Group(); sg.position.set(x * S, P * S, y * S); sg.rotation.y = -an; g.add(sg); const d = buildSoldier({ g: sg, mat: (col) => mat(col, ghost), S, sh, ...o }); poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false); crew.push(d); }, crew = [];
-  man(-4.5, -0.6, 0, { armed: false, grip: [[6.8, 1.3, 11.2], [8.6, -1.4, 11.6]] });
+  const man = (x, y, an, o, par = g) => { const sg = new THREE.Group(); sg.position.set(x * S, P * S, y * S); sg.rotation.y = -an; par.add(sg); const d = buildSoldier({ g: sg, mat: (col) => mat(col, ghost), S, sh, ...o }); poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false); crew.push(d); }, crew = [];
+  man(-4.5, -0.6, 0, { armed: false, grip: [[6.8, 1.3, 11.2], [8.6, -1.4, 11.6]] }, TI);
   man(2, -15, -1.1, { armed: true, weapon: 'ak' });
   man(-4, 6.5, 2.6, { armed: true, weapon: 'ak' });
 
@@ -150,7 +151,15 @@ export function buildFortNest({ g, mat, ghost, S, sh, R }) {
   }
   if (!OLD_FORT) bake(g, statics);
   // the gun runs back on its cradle with every shot and comes forward again (picture only: u.rc is set by the shot)
-  return { crew, pose(u) { gunG.position.x = -Math.min(1, u.rc || 0) * 1.5 * S; } };
+  const st = { a: 0, lt: 0 }, LIM = 1.25;
+  return { crew, pose(u, t) {
+    // the nest cannot turn (u.ang stays), but the gun swings round to the target it fires at, smoothly, and back when it has none (picture only)
+    const dt = st.lt ? Math.min(0.1, (t - st.lt) / 1000) : 0; st.lt = t;
+    const want = u.tg ? Math.max(-LIM, Math.min(LIM, Math.atan2(Math.sin(Math.atan2(u.tg.y - u.y, u.tg.x - u.x) - (u.ang || 0)), Math.cos(Math.atan2(u.tg.y - u.y, u.tg.x - u.x) - (u.ang || 0))))) : 0;
+    st.a += (want - st.a) * (1 - Math.exp(-dt * (u.tg ? 7 : 2)));
+    TUR.rotation.y = -st.a;
+    gunG.position.x = -Math.min(1, u.rc || 0) * 1.5 * S;
+  } };
 }
 
 /** All fixed bags, crates and poles of one material become one mesh: about 75 draw calls less, the picture stays the same. */
