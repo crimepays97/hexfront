@@ -4,7 +4,7 @@
 
 export const FOG_CELL = 80;
 /** What has been explored stays clear for FOG_HOLD seconds after the last unit saw it, then the fog closes again over FOG_FADE seconds. */
-export const FOG_HOLD = 6, FOG_FADE = 9;
+export const FOG_HOLD = 2.5, FOG_FADE = 5;
 const sstep = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 
 /** Does the line from (ax,ay) to (bx,by) cross one of these houses (boxes {x,y,hw,hh})? */
