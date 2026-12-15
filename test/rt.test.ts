@@ -519,6 +519,16 @@ describe("patch 14.12.", () => {
       expect(c.units[2].x).toBeGreaterThan(1700);
     }
   });
+  it("men walk round a standing vehicle, and a row of them, instead of shoving it along", () => {
+    for (const row of [[0], [-120, 0, 120]]) {
+      const tanks = row.map((dy, i) => ({ id: 10 + i, t: "kol", team: 0, x: 1500, y: 1688 + dy }));
+      const c = field([...tanks, { id: 2, t: "sol", w: "ak", team: 0, x: 1200, y: 1688 }]);
+      for (const u of c.units) if (u.t === "kol") u.cons = 1e9; // held where it is
+      for (let i = 0; i < 8 * 60; i++) stepBattle(c, []);
+      for (const u of c.units.filter((v: any) => v.t === "kol")) expect([u.x, u.y]).toEqual([1500, 1688 + row[u.id - 10]]);
+      expect(c.units.find((v: any) => v.id === 2).x).toBeGreaterThan(1700);
+    }
+  });
   it("also next to the side line", () => {
     const c = field([{ id: 1, t: "mgx", team: 0, x: 1500, y: 40 }, { id: 2, t: "sol", w: "ak", team: 0, x: 1200, y: 30 }]);
     for (let i = 0; i < 8 * 60; i++) stepBattle(c, []);

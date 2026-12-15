@@ -386,20 +386,26 @@ function unstick(b, u) {
 }
 
 /** Real-time match: a walking unit bends round emplacements (and abandoned machines) in its way instead of pushing into them;
- *  the pushing apart in separate() alone left it stuck in front of them. Returns the new velocity, same speed. */
+ *  the pushing apart in separate() alone left it stuck in front of them. Vehicles are in the way too when they stand, come towards
+ *  it or are much slower: it sees that early and goes past at the side. Returns the new velocity, same speed. */
 let blocks = [];
+const vehicle = (u) => !!UNITS[u.t].armor && !UNITS[u.t].air;
 function steer(b, u, vx, vy, goal) {
   const sp = len(vx, vy);
   if (!b.rt || !sp || !blocks.length || UNITS[u.t].air) return [vx, vy];
   const nx = -vy / sp, ny = vx / sp; // to the left of the way
   const big = !!UNITS[u.t].armor;
   let sx = 0, sy = 0;
+  const spans = []; // how much of the width of the way each of them takes: [from, to], > 0 is left
   for (const f of blocks) {
     if (f === u || f === goal) continue;
+    // a vehicle that drives ahead about as fast as this unit is no obstacle
+    if (vehicle(f) && !f.empty && ((f.vx || 0) * vx + (f.vy || 0) * vy) / sp > 0.6 * sp) continue;
     const dx = f.x - u.x, dy = f.y - u.y, c = hbOf(u) + hbOf(f) + SPACING + 14 + (big ? 45 : 0); // a machine gives an emplacement a wider berth and starts bending away earlier (it turns in a wide arc)
     const along = (dx * vx + dy * vy) / sp;
     if (along < -c * 0.3 || along > c + 160 + (big ? sp * 1.6 : 0)) continue;
     const side = dx * nx + dy * ny; // > 0: it lies left of the way
+    spans.push([side - c, side + c]);
     if (side >= c || side <= -c) continue;
     // away from it; next to a side line always towards the middle of the field, so nobody is squeezed against the edge
     let push = side > 0 ? -1 : side < 0 ? 1 : u.id % 2 ? 1 : -1;
@@ -408,6 +414,23 @@ function steer(b, u, vx, vy, goal) {
     const w = ((c - Math.abs(side)) / c) * (along < c ? 2.5 : 1);
     sx += nx * push * w;
     sy += ny * push * w;
+  }
+  // (also the ones beside the way: their gap is too small to slip through)
+  // several side by side form one wall: their pushes would cancel out, so go round the nearer end of the whole row
+  if (spans.length > 1 && (sx || sy)) {
+    spans.sort((p, q) => p[0] - q[0]);
+    let lo = -Infinity, hi = -Infinity, n = 0;
+    for (const [a, z] of spans) {
+      if (a > hi) { if (lo <= 0 && hi >= 0 && n) break; lo = a; hi = z; n = 1; }
+      else { hi = Math.max(hi, z); n++; }
+    }
+    if (n > 1 && lo < 0 && hi > 0) {
+      const inside = (s) => u.y + ny * s > 20 && u.y + ny * s < H - 20;
+      let end = hi < -lo || (hi === -lo && u.id % 2) ? hi : lo;
+      if (!inside(end)) end = end === hi ? lo : hi;
+      sx = nx * Math.sign(end) * 2.5;
+      sy = ny * Math.sign(end) * 2.5;
+    }
   }
   if (!sx && !sy) return [vx, vy];
   const ox = vx / sp + sx, oy = vy / sp + sy, l = len(ox, oy) || 1;
@@ -700,7 +723,7 @@ export function stepBattle(b, ev) {
   while (b.bomb < b.bombs.length && b.bombs[b.bomb].tick <= b.tick) explodeBomb(b, b.bombs[b.bomb++], ev);
   foes = null;
   if (GRID.on && b.rt) buildFoes(b);
-  blocks = b.rt ? b.units.filter((f) => !f.dead && !f.home && (UNITS[f.t].bld || UNITS[f.t].immobile || f.empty)) : [];
+  blocks = b.rt ? b.units.filter((f) => !f.dead && !f.home && (UNITS[f.t].bld || UNITS[f.t].immobile || f.empty || vehicle(f))) : [];
   if (b.rt) hideInFog(b);
   for (const u of b.units) {
     if (u.dead || u.home) continue;
@@ -882,7 +905,7 @@ function spread(g, gap, k = 1, w = W) {
   // real-time crowds: only neighbours can touch. The cell is wider than the widest pair, with room for the pushing.
   let near = null, grid = null;
   if (GRID.on && g.length > 48) {
-    grid = makeGrid(128, w);
+    grid = makeGrid(192, w);
     for (let i = 0; i < g.length; i++) gridAdd(grid, g[i].x, g[i].y, i);
     near = [];
   }
@@ -906,9 +929,18 @@ function spread(g, gap, k = 1, w = W) {
       if (d >= m) continue;
       const ba = UNITS[a.t].bld;
       const bb = UNITS[c.t].bld;
-      const fa = ba ? 0 : bb ? 2 : 1;
-      const fb = bb ? 0 : ba ? 2 : 1;
+      let fa = ba ? 0 : bb ? 2 : 1;
+      let fb = bb ? 0 : ba ? 2 : 1;
       const p = (m - d) / 2 / d;
+      // real-time match: nobody shoves a vehicle along. A man gives way to it, and of two vehicles the driving one gives way to the standing one.
+      if (k === 2 && !ba && !bb) {
+        const va = vehicle(a), vc = vehicle(c);
+        if (va !== vc) { fa = va ? 0 : 2; fb = vc ? 0 : 2; }
+        else if (va) {
+          const ma = !!(a.vx || a.vy), mc = !!(c.vx || c.vy);
+          if (ma !== mc) { fa = ma ? 2 : 0; fb = mc ? 2 : 0; }
+        }
+      }
       a.x -= dx * p * fa;
       a.y -= dy * p * fa;
       c.x += dx * p * fb;
