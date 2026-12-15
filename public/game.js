@@ -110,7 +110,7 @@ const live=()=>S.ph==='bat'&&SEAT!==null&&!!B();
 const looking=()=>!!B()&&(S.ph==='bat'||S.ph==='over'); // units and buildings can be clicked for information while playing, watching and after the end
 // what the bars show, at once: the match plus my orders that are still on their way or logged for a tick that has not come
 function view(){const b=B();if(!b)return{p:null,q:{},money:0};const p=rtPreview(b,ME,PEND);return{p,q:p.queue[ME],money:p.money[ME]}}
-const fortsOf=p=>p?p.units.filter(u=>u.team===ME&&!u.dead&&U[u.t].bld).length:0,forts=()=>fortsOf(view().p);
+const fortsOf=p=>p?p.units.filter(u=>u.team===ME&&!u.dead&&U[u.t].bld&&u.t!=='mgx').length:0,forts=()=>fortsOf(view().p);
 // every click goes through here: the rules check it against that view, a refusal is said out loud instead of failing silently
 function order(a){if(!live())return false;if(SESS.pausedAt){msg('paused');return false}
 if(!WS||WS.readyState!==1){msg('disc');return false}

@@ -205,12 +205,15 @@ export function desertBarracks(k, w, d, h, A, gap, fx) {
   k.box(0, 0, w + 44, d + 40, 0, 2, '#b89a6c'); // packed earth under everything
   k.box(w / 2 + 8 + gap / 2, 0, gap + 24, 34, 0, 2.4, '#a98c60'); // the track to the field
   k.box(w / 2 + 26, 0, 3, d + 40, 2, 0.8, A); // thin team stripe
-  const tot = WEIGHTS.reduce((a, b) => a + b, 0);
+  // one compound per 205 kit units of width: the two towers stay at the corners, the ones between repeat (a wider field gets more of them, each differently arranged by the random stream)
+  const n = Math.max(COMPOUNDS.length, Math.round(d / 205)), order = [0, ...Array.from({ length: n - 2 }, (_, j) => 1 + (j % (COMPOUNDS.length - 2))), COMPOUNDS.length - 1];
+  const tot = order.reduce((a, i) => a + WEIGHTS[i], 0);
   let y = -d / 2;
-  COMPOUNDS.forEach((fn, i) => {
-    const L = (WEIGHTS[i] / tot) * d, yc = y + L / 2;
-    const f = w / 2 + FRONT[i], tone = EARTH[i % EARTH.length];
-    k.box(FRONT[i] * 0.5, yc, w + 6 + Math.abs(FRONT[i]), L - 6, 2, 0.7, tone); // a ground patch of its own tone, shifted with the compound
+  order.forEach((ci, i0) => {
+    const fn = COMPOUNDS[ci], i = ci + (i0 >= COMPOUNDS.length ? 3 : 0);
+    const L = (WEIGHTS[ci] / tot) * d, yc = y + L / 2;
+    const f = w / 2 + FRONT[ci], tone = EARTH[i % EARTH.length];
+    k.box(FRONT[ci] * 0.5, yc, w + 6 + Math.abs(FRONT[ci]), L - 6, 2, 0.7, tone); // a ground patch of its own tone, shifted with the compound
     k.box(f - 10, yc + (r() - 0.5) * L * 0.2, 26 + r() * 20, 30 + r() * 30, 2.7, 0.4, '#9c8157'); // worn spot
     fn(k, { B: -w / 2 - 6, w, h, A, fx, f }, yc, L - 8, r);
     y += L;

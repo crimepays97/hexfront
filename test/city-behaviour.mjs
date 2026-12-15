@@ -23,7 +23,7 @@ for (let g = 0; g < games; g++) {
       if (u.dead || u.home || u.hp <= 0) { if (u.dead && !deadSeen.has(u.id) && u.x > box.x0 && u.x < box.x1) { killsIn++; } if (u.dead) deadSeen.add(u.id); continue; }
       const U = UNITS[u.t];
       if (U.air || U.immobile || U.bld) continue;
-      if (!U.armor && b.city.some((c) => !c.dead && Math.abs(u.x - c.x) < c.hw - 3 && Math.abs(u.y - c.y) < c.hh - 3)) inside++;
+      if (b.city.some((c) => !c.dead && Math.abs(u.x - c.x) < c.hw - 3 && Math.abs(u.y - c.y) < c.hh - 3)) inside++; // tanks too: houses are solid for them
       const inbox = u.x > box.x0 - 60 && u.x < box.x1 + 60;
       if (u.t === "sol" && !enter.has(u.id) && inbox) enter.set(u.id, b.tick);
       if (u.t === "sol" && enter.has(u.id) && !inbox && enter.get(u.id) >= 0 && ((u.team === 0 && u.x > box.x1) || (u.team === 1 && u.x < box.x0))) { crossings.push((b.tick - enter.get(u.id)) / 60); enter.set(u.id, -1); }
@@ -40,5 +40,25 @@ for (let g = 0; g < games; g++) {
   console.log(`match ${g + 1} (${level}, seed ${seed}): ${Math.round(b.tick / 60)} s, winner ${b.over ? b.winner : "none yet"}, houses fallen ${fallen}/${b.city.length}, deaths in town ${killsIn}, soldiers through the town ${crossings.length} (avg ${avg} s), unit-seconds inside a house ${inside / 60 | 0}, stuck (>20 s) ${stuck}`);
   for (const l of stuckLog.slice(0, 8)) console.log("   stuck: " + l);
   bad += inside + stuck;
+}
+// vehicles only: four battle tanks and two MiG tanks march alone through the town; none may end up inside a house or stand still for ever
+{
+  const b = createRt(300), box = cityBox(b.city);
+  b.money = [1e9, 1e9]; b.oil = [1e6, 1e6];
+  for (const k of ["kol", "mini"]) rtApply(b, 0, { type: "queue", key: k, d: 1, n: k === "kol" ? 4 : 2 });
+  const seen = new Map(); let inside = 0;
+  while (!b.over && b.tick < 3 * 3600) { // a mini tank that reaches the far end strip wins at once, then the clock stops
+    rtAdvance(b, b.tick + 1);
+    for (const u of b.units) {
+      if (u.team !== 0 || u.dead || u.home || !UNITS[u.t].armor || UNITS[u.t].bld) continue;
+      if (b.city.some((c) => !c.dead && Math.abs(u.x - c.x) < c.hw - 3 && Math.abs(u.y - c.y) < c.hh - 3)) inside++;
+      if (u.x > box.x0 - 60 && !seen.has(u.id)) seen.set(u.id, { t: b.tick, done: -1 });
+      const e = seen.get(u.id); if (e && e.done < 0 && u.x > box.x1 + 60) e.done = b.tick;
+    }
+  }
+  const tanks = b.units.filter((u) => u.team === 0 && UNITS[u.t].armor && !UNITS[u.t].bld);
+  const times = [...seen.values()].filter((e) => e.done >= 0).map((e) => Math.round((e.done - e.t) / 60));
+  console.log(`vehicles: ${seen.size} entered the town, ${times.length} crossed it (seconds: ${times.join(", ") || "-"}), ${tanks.length} still alive, houses fallen ${b.city.filter((c) => c.dead).length}, unit-ticks inside a house ${inside}`);
+  bad += inside;
 }
 process.exit(bad ? 1 : 0);

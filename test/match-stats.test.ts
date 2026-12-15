@@ -10,7 +10,7 @@ function play(seed: number, ticks: number) {
     { tick: 5, team: 1, a: { type: "queue", key: "ak", d: 1, n: 2 } },
     { tick: 20, team: 0, a: { type: "worker" } },
     { tick: 30, team: 0, a: { type: "build", key: "oil" } },
-    { tick: 3000, team: 1, a: { type: "fort", key: "mg", x: 7000, y: 1500 } },
+    { tick: 3000, team: 1, a: { type: "fort", key: "mg", x: RT.w - 3368, y: 1500 } },
     { tick: 60, team: 1, a: { type: "queue", key: "ak", d: -1 } },
   ];
   b.log = log.map((e) => ({ ...e }));

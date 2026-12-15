@@ -2,10 +2,10 @@
 // Deterministic: only +, -, *, / and sqrt plus the trig functions below, because
 // Math.sin/cos/atan2/hypot may differ between JavaScript engines.
 
-import { cityBlast, cityBlocked, cityFirst, cityPace, cityPush, PUSH, cityRoll, cityWay, CITY_PACE } from "./city.js";
+import { cityBlast, cityBlocked, cityFirst, cityPace, cityPush, cityWay, CITY_PACE } from "./city.js";
 
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
-export const H = 3376; // front line (twice as wide as before)
+export const H = 5064; // front line: 50 % wider than 3376 (docs/packages/feld-breiter.md)
 export const DT = 1 / 60;
 export const MARCH_ADD = 115; // real-time match: far from any enemy a unit moves this much faster (on top of its own speed) ...
 export const MARCH_GAP = 300; // ... until an enemy is within its own range plus this
@@ -21,6 +21,10 @@ const ASS = 475;
 
 // c = price in USD; crew = soldiers needed to operate; armor = small arms do little damage;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
+/** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
+ *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
+export const HB = { sol: 16, tec: 30, mini: 32, kol: 44, mgx: 75, mg: 55, pak: 42, mor: 55 };
+export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
   kol: { fuel: 1, c: 500000, hp: 1200, d: 400, r: 900, s: 50, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3 },
@@ -343,6 +347,33 @@ function scan(b, u, reach, look, best2) {
   }
 }
 
+/** A unit that has not got anywhere for 8 s although it kept trying to walk (a corner, a jam, a wall of houses) turns round: for a few seconds it
+ *  walks away from where it wanted to go, 50 degrees to one side (the side alternates), then it looks for its way again (path field, steering).
+ *  Every failed try makes the turn longer (2.5 s, then 3.7 s, up to 9.7 s); free running forgets the failures again. */
+function detour(b, u, vx, vy) {
+  u.mv = b.tick;
+  const s = len(vx, vy);
+  if (s) { u.wd = [vx / s, vy / s]; }
+  if (u.dt && b.tick < u.dt.until) return [u.dt.x * s, u.dt.y * s];
+  return [vx, vy];
+}
+function unstick(b, u) {
+  const d = UNITS[u.t];
+  if (!b.rt || d.air || d.bld || d.immobile || u.dead || u.home) return;
+  if (b.tick - (u.mv ?? -1e9) > 3 || u.empty || !u.wd) { u.wk = null; return; } // it is not trying to walk (fighting, waiting, fallen)
+  if (!u.wk) { u.wk = { x: u.x, y: u.y, t: b.tick }; return; }
+  if (b.tick - u.wk.t < 120) return; // look every 2 s
+  const moved = len(u.x - u.wk.x, u.y - u.wk.y);
+  u.wk.x = u.x; u.wk.y = u.y; u.wk.t = b.tick;
+  if (moved >= 14) { u.sn = 0; if (moved > 60) u.dn = Math.max(0, (u.dn || 0) - 0.25); return; }
+  if (u.dt && b.tick < u.dt.until) return; // already turning
+  u.sn = (u.sn || 0) + 1;
+  if (u.sn < 4) return; // 8 s in the same place
+  u.sn = 0; u.dn = (u.dn || 0) + 1;
+  const a = datan2(-u.wd[1], -u.wd[0]) + ((u.id + u.dn) % 2 ? 0.87 : -0.87);
+  u.dt = { x: dcos(a), y: dsin(a), until: b.tick + Math.round(60 * (2.5 + Math.min(u.dn, 6) * 1.2)) };
+}
+
 /** Real-time match: a walking unit bends round emplacements (and abandoned machines) in its way instead of pushing into them;
  *  the pushing apart in separate() alone left it stuck in front of them. Returns the new velocity, same speed. */
 let blocks = [];
@@ -353,7 +384,7 @@ function steer(b, u, vx, vy, goal) {
   let sx = 0, sy = 0;
   for (const f of blocks) {
     if (f === u || f === goal) continue;
-    const dx = f.x - u.x, dy = f.y - u.y, c = (UNITS[u.t].rad + UNITS[f.t].rad) * 2 + SPACING + 14;
+    const dx = f.x - u.x, dy = f.y - u.y, c = hbOf(u) + hbOf(f) + SPACING + 14;
     const along = (dx * vx + dy * vy) / sp;
     if (along < -c * 0.3 || along > c + 160) continue;
     const side = dx * nx + dy * ny; // > 0: it lies left of the way
@@ -372,7 +403,6 @@ function steer(b, u, vx, vy, goal) {
 }
 
 /** Heavy enough to drive through houses (tanks); everybody else goes round them. */
-const crushes = (t) => !!UNITS[t].armor && !UNITS[t].light;
 /** Town: direct fire does not go through a house (lobbed grenades, shells, missiles and aircraft fire over them). */
 function shut(b, u, a, e) {
   if (!b.city || a.sp || a.nade || a.jav || a.sting || UNITS[u.t].air || UNITS[e.t].air) return false;
@@ -665,11 +695,11 @@ export function stepBattle(b, ev) {
     if (!e) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
       if (b.rt && !d.bld && !stuck) {
-        const way = !UNITS[u.t].air && !crushes(u.t) ? cityWay(b, u) : null;
+        const way = !UNITS[u.t].air ? cityWay(b, u, UNITS[u.t].armor ? 1 : 0) : null;
         if (way?.inside) {
           const dx = way.x - u.x, dy = way.y - u.y, l = len(dx, dy) || 1, sp = d.s * (u.t === "sol" ? cityPace(b, u) : CITY_PACE);
-          u.a = roll(u, ...steer(b, u, (dx / l) * sp, (dy / l) * sp, null), dt);
-        } else u.a = roll(u, ...steer(b, u, (u.team === 0 ? 1 : -1) * (u.t === "tec" ? u.v : fast), 0, null), dt);
+          u.a = roll(u, ...steer(b, u, ...detour(b, u, (dx / l) * sp, (dy / l) * sp), null), dt);
+        } else u.a = roll(u, ...steer(b, u, ...detour(b, u, (u.team === 0 ? 1 : -1) * (u.t === "tec" ? u.v : fast), 0), null), dt);
       }
       continue;
     }
@@ -683,20 +713,20 @@ export function stepBattle(b, ev) {
       if (u.cd <= 0 && (!d.sp || u.al) && !(jam && (d.sting || d.jav))) fire(b, u, e, dist, ev);
     } else if (!d.bld && !stuck && !slides) {
       // town: a line to the target that grazes a wall cannot be walked (the man would be pushed off the corner for ever): follow the paths round the houses instead
-      const town = b.city && !UNITS[u.t].air && !crushes(u.t) ? cityWay(b, u) : null;
+      const town = b.city && !UNITS[u.t].air ? cityWay(b, u, UNITS[u.t].armor ? 1 : 0) : null;
       let ux = dx / dist, uy = dy / dist;
-      if (town?.inside && cityBlocked(b.city, u.x, u.y, e.x, e.y, PUSH + 3)) { const wx = town.x - u.x, wy = town.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; }
+      if (town?.inside && cityBlocked(b.city, u.x, u.y, e.x, e.y, hbOf(u) + 3)) { const wx = town.x - u.x, wy = town.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; }
       const speed = u.t === "tec" && b.rt ? (town?.inside ? d.s : u.v) : b.rt && dist > d.r + MARCH_GAP ? d.s * (town?.inside ? (u.t === "sol" ? cityPace(b, u) : CITY_PACE) : fast / d.s) : d.s;
-      const h = roll(u, ...steer(b, u, ux * speed, uy * speed, e), dt);
+      const h = roll(u, ...steer(b, u, ...detour(b, u, ux * speed, uy * speed), e), dt);
       if (faces) u.a = h;
     }
   }
   separate(b);
   if (b.city) for (const u of b.units) {
     if (u.dead || u.home || UNITS[u.t].air || UNITS[u.t].immobile || UNITS[u.t].bld) continue;
-    if (crushes(u.t) && !u.empty) cityRoll(b, u, UNITS[u.t].rad, dt, ev);
-    else cityPush(b.city, u, PUSH); // a round body of 11: smaller than the wall clearance of the path field (PAD 13), else a man at a corner is pushed back for ever
+    cityPush(b.city, u, hbOf(u)); // houses are solid for everyone, a tank too (it shoots them down, it does not roll over them); the body is smaller than the clearance of the path field (PADS in city.js), else a unit at a corner is pushed back for ever
   }
+  if (b.rt) for (const u of b.units) unstick(b, u);
   for (const u of b.units) {
     if (u.home) continue;
     u.x = Math.max(28, Math.min((b.w ?? W) - 28, u.x));
@@ -811,7 +841,7 @@ function spread(g, gap, k = 1, w = W) {
     for (let n = 0, end = grid ? near.length : g.length - i - 1; n < end; n++) {
       const a = g[i];
       const c = g[grid ? near[n] : i + 1 + n];
-      const m = (UNITS[a.t].rad + UNITS[c.t].rad) * k + gap;
+      const m = k === 2 ? hbOf(a) + hbOf(c) + gap : (UNITS[a.t].rad + UNITS[c.t].rad) * k + gap;
       let dx = c.x - a.x;
       const dy = c.y - a.y;
       if (!dx && !dy) dx = 0.01; // two on one spot: give them a direction to part in
@@ -947,6 +977,8 @@ function splash(b, s, x, y, hit, ev) {
   }
 }
 
+/** Radius at which a bullet hits: the hit body of tanks and emplacements in the real-time game, else the old radius. */
+function hitR(b, o) { return b.rt && (UNITS[o.t].bld || UNITS[o.t].armor) ? HB[o.t] * 0.8 || UNITS[o.t].rad : UNITS[o.t].rad; }
 function moveBullets(b, dt, ev) {
   // bullets fly only a few units per step: look at the cells along that way, not at everybody
   let grid = null;
@@ -963,12 +995,14 @@ function moveBullets(b, dt, ev) {
       if (!o || o.dead || o.home || o.hp <= 0) { s.l = -1; continue; } // the target is gone: the bullet goes with it, it never hits anyone else
       {
         const dx = o.x - s.x, dy = o.y - s.y, dd = len(dx, dy), sp = len(s.vx, s.vy) || 1;
-        if (dd <= sp * dt + UNITS[o.t].rad) { // arrives this step: a sure hit
-          s.px = s.x; s.py = s.y; s.x = o.x; s.y = o.y; s.l = -1;
+        const hr = hitR(b, o); // a big body (tank, nest) is hit on its surface, not at its middle
+        if (dd <= sp * dt + hr) { // arrives this step: a sure hit
+          const ix = hr > UNITS[o.t].rad + 1 && dd > 0 ? o.x - (dx / dd) * hr * 0.85 : o.x, iy = hr > UNITS[o.t].rad + 1 && dd > 0 ? o.y - (dy / dd) * hr * 0.85 : o.y;
+          s.px = s.x; s.py = s.y; s.x = ix; s.y = iy; s.l = -1;
           damage(b, o, s.dm, s.src);
           o.lh = { x: o.x - s.vx, y: o.y - s.vy };
           if (s.big) { thrown(o, o.x, o.y); splash(b, s, o.x, o.y, o, ev); } // a tank shell still bursts around the target
-          ev.push({ k: "hit", x: o.x, y: o.y, z: s.zt ?? 10, big: s.big || s.rk, tank: s.big, team: s.team });
+          ev.push({ k: "hit", x: ix, y: iy, z: s.zt ?? 10, big: s.big || s.rk, tank: s.big, team: s.team });
           continue;
         }
         s.vx = (dx / dd) * sp; s.vy = (dy / dd) * sp;
@@ -1007,7 +1041,7 @@ function moveBullets(b, dt, ev) {
     for (let n = 0, end = grid ? near.length : b.units.length; n < end; n++) {
       const o = b.units[grid ? near[n] : n];
       if (o.dead || o.home || o.team === s.team || o.hp <= 0 || (s.ng && UNITS[o.t].air) || (s.air && !UNITS[o.t].air)) continue;
-      const rr = UNITS[o.t].rad + 1.5;
+      const rr = hitR(b, o) + 1.5;
       let q = ((o.x - s.px) * sx + (o.y - s.py) * sy) / L2;
       q = q < 0 ? 0 : q > 1 ? 1 : q;
       const hx = s.px + sx * q;

@@ -325,7 +325,7 @@ describe("preview of clicked orders", () => {
     const p = rtPreview(b, 0, [{ type: "worker" }, { type: "build", key: "oil" }, { type: "queue", key: "ak", d: 1 }, { type: "fort", key: "mg", x: 500, y: 500 }]);
     expect([p.workers[0], p.works[0].oil, p.queue[0].ak, p.units.length]).toEqual([1, RT.buildTicks, 1, 2]);
     expect(b.works[0]).toEqual({});
-    expect([b.workers[0], b.oilLv[0], b.queue[0].ak, b.units.length, b.money[0], b.nid]).toEqual([0, 0, undefined, 1, b.money[0], 3]); // 3: the two starting nests took ids 1 and 2
+    expect([b.workers[0], b.oilLv[0], b.queue[0].ak, b.units.length, b.money[0], b.nid]).toEqual([0, 0, undefined, 1, b.money[0], 5]); // 5: the four starting nests took ids 1 to 4
     b.queue[0].ak = 80;
     expect(rtApply(rtPreview(b, 0), 0, { type: "queue", key: "jav", d: 1 })).toBeNull(); // no unit limit
   });
@@ -406,10 +406,12 @@ describe("special infantry", () => {
 });
 
 describe("start", () => {
-  it("250k and one fortified MG nest each, in the middle, out of each other's reach", () => {
+  it("250k and two fortified MG nests each, spread over the width, out of each other's reach", () => {
     const b = createMatch(1);
     expect(b.money).toEqual([250_000, 250_000]);
-    expect(b.units.map((u: any) => [u.t, u.team, u.x, u.y])).toEqual([["mgx", 0, 2880, RT.h / 2], ["mgx", 1, RT.w - 2880, RT.h / 2]]);
+    expect(b.units.map((u: any) => [u.t, u.team, u.x, u.y])).toEqual([["mgx", 0, 2880, RT.h * 0.25], ["mgx", 0, 2880, RT.h * 0.75], ["mgx", 1, RT.w - 2880, RT.h * 0.75], ["mgx", 1, RT.w - 2880, RT.h * 0.25]]);
+    // together the two circles of a side cover the whole width at their x
+    expect(RT.h / 4).toBeLessThanOrEqual(UNITS.mgx.r);
     expect(UNITS.mgx.hp).toBe(UNITS.mg.hp * 1.5);
     expect([UNITS.mgx.r, UNITS.mg.r]).toEqual([1350, 900]);
     expect(FORT_CARDS).not.toContain("mgx"); // cannot be bought
@@ -447,7 +449,7 @@ describe("lifetime", () => {
     expect(ev.filter((e) => e.k === "expire").map((e) => e.u)).toEqual([first]);
     expect(b.units.includes(first)).toBe(false);
     expect(rifles().length).toBe(6);
-    expect(b.units.filter((u: any) => u.t === "mgx").length).toBe(1);
+    expect(b.units.filter((u: any) => u.t === "mgx").length).toBe(2);
   });
   it("marches faster while no enemy is near", () => {
     const c = createBattle([[{ id: 1, t: "sol", w: "ak", team: 0, x: 500, y: 800 }], []], [{}, {}], 3) as any;

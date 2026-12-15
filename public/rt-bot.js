@@ -176,7 +176,7 @@ export function botReact(b, team, rnd, level = "easy", memo = {}) {
     }
   }
   if (L.forts) {
-    const have = b.units.filter((u) => u.team === team && alive(u) && UNITS[u.t].bld).length;
+    const have = b.units.filter((u) => u.team === team && alive(u) && UNITS[u.t].bld && u.t !== "mgx").length;
     const zone = fortZone(b, team);
     if (have < L.forts && zone && I.enN >= 4) {
       // armour or aircraft in front: the anti-tank gun (hits aircraft too); otherwise the machine-gun nest, later artillery
