@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { stripKit, makeWorldKit, rng, mixc, shade, pick } from './world-kit.js';
 import * as PL from './world-plants.js';
+import * as PR from './world-props.js';
 
 /** Switch for the marks painted on the sand of the field (ripples, dry pans, stone fields, trails, stalks). false, or ?marks=0 in the address: the calm sand as before. */
 export const GROUND_MARKS = !(typeof location !== 'undefined' && /[?&]marks=0/.test(location.search));
@@ -123,21 +124,22 @@ function dune(k, x, y, z, L, Wd, H, ang, r) {
 /** The land outside the fence. k: the numbers of render3d.js (HX, HZ half sizes of the island in world units, Q). py: height of the plain. */
 export function buildOutskirts(k, py) {
   const S = k.Q * 0.01, U = 1 / S, HX = k.HX * U, HZ = k.HZ * U, group = new THREE.Group(), r = rng(9001), R = (a, b) => a + r() * (b - a);
-  const kit = stripKit(S, 30 * U), WM = PL.windMaterial();
+  const kitN = stripKit(S, 30 * U), kitF = stripKit(S, 30 * U), WM = PL.windMaterial(); // near the fence things throw shadows; further out they do not (the shadow map ends there, and it saves a third of its triangles)
+  const K2 = (x, y) => (out(x, y) < 9 * U ? kitN : kitF);
   const out = (x, y) => Math.max(Math.abs(x) - HX, Math.abs(y) - HZ); // distance to the island (kit units); > 0 is outside
   const ring = (d0, d1) => { for (let i = 0; i < 60; i++) { const x = R(-1, 1) * (HX + d1), y = R(-1, 1) * (HZ + d1), d = out(x, y); if (d >= d0 && d <= d1) return [x, y]; } return [HX + d1, 0]; };
   for (let i = 0; i < 34; i++) { // dunes: small ones near the fence, big ones further out
     const far = i > 13, [x, y] = ring(far ? 26 * U : 9 * U, far ? 120 * U : 30 * U), L = far ? R(1400, 3400) : R(600, 1300);
-    dune(kit, x, y, 0.4, L, L * R(0.9, 1.5), L * R(0.07, 0.1), 0.35 + R(-0.25, 0.25), r);
+    dune(kitF, x, y, 0.4, L, L * R(0.9, 1.5), L * R(0.07, 0.1), 0.35 + R(-0.25, 0.25), r);
   }
-  for (let i = 0; i < 70; i++) { const [x, y] = ring(2.5 * U, 60 * U); PL.rocks(kit, x, y, 4 + Math.floor(r() * 9), r() < 0.3, rng((r() * 4294967296) >>> 0)); } // stone fields
+  for (let i = 0; i < 70; i++) { const [x, y] = ring(2.5 * U, 60 * U); PL.rocks(K2(x, y), x, y, 4 + Math.floor(r() * 9), r() < 0.3, rng((r() * 4294967296) >>> 0)); } // stone fields
   for (let i = 0; i < 640; i++) { // dry plants, thinning out with the distance
     const [x, y] = ring(2.2 * U, (6 + r() * r() * r() * 80) * U), s = rng((r() * 4294967296) >>> 0), t = r();
-    if (t < 0.45) PL.grassPatch(kit, x, y, 40 + r() * 60, 3 + Math.floor(r() * 6), s); else if (t < 0.75) PL.dryShrub(kit, x, y, s, 1 + r() * 0.8); else if (t < 0.86) PL.agave(kit, x, y, s, 1 + r() * 0.6); else if (t < 0.93) PL.opuntia(kit, x, y, s, 1 + r() * 0.5); else PL.bush(kit, x, y, s, 1.2 + r() * 0.8);
+    if (t < 0.45) PL.grassPatch(K2(x, y), x, y, 40 + r() * 60, 3 + Math.floor(r() * 6), s); else if (t < 0.75) PL.dryShrub(K2(x, y), x, y, s, 1 + r() * 0.8); else if (t < 0.86) PL.agave(K2(x, y), x, y, s, 1 + r() * 0.6); else if (t < 0.93) PL.opuntia(K2(x, y), x, y, s, 1 + r() * 0.5); else PL.bush(K2(x, y), x, y, s, 1.2 + r() * 0.8);
   }
-  for (let i = 0; i < 9; i++) { const [x, y] = ring(7 * U, 55 * U), s = rng((r() * 4294967296) >>> 0); PL.grove(kit, x, y, s, 1.25); PL.grassPatch(kit, x, y, 150, 14, s); PL.rocks(kit, x + 90, y + 40, 5, false, s); } // palm groups at damp spots
-  for (let i = 0; i < 14; i++) { const [x, y] = ring(4 * U, 50 * U), s = rng((r() * 4294967296) >>> 0); r() < 0.6 ? PL.tree(kit, x, y, s, 1.2 + r() * 0.6) : PL.palmTree(kit, x, y, s, { kind: r() < 0.5 ? 'dead' : 'old' }); }
-  for (const geo of kit.done()) { const m = new THREE.Mesh(geo, WM); m.castShadow = m.receiveShadow = true; m.position.y = py; group.add(m); }
+  for (let i = 0; i < 9; i++) { const [x, y] = ring(7 * U, 55 * U), s = rng((r() * 4294967296) >>> 0); PL.grove(K2(x, y), x, y, s, 1.25); PL.grassPatch(K2(x, y), x, y, 150, 14, s); PL.rocks(K2(x, y), x + 90, y + 40, 5, false, s); } // palm groups at damp spots
+  for (let i = 0; i < 14; i++) { const [x, y] = ring(4 * U, 50 * U), s = rng((r() * 4294967296) >>> 0); r() < 0.6 ? PL.tree(K2(x, y), x, y, s, 1.2 + r() * 0.6) : PL.palmTree(K2(x, y), x, y, s, { kind: r() < 0.5 ? 'dead' : 'old' }); }
+  for (const [kk, cast] of [[kitN, true], [kitF, false]]) for (const geo of kk.done()) { const m = new THREE.Mesh(geo, WM); m.castShadow = cast; m.receiveShadow = true; m.position.y = py; group.add(m); }
   return { group, U, HX, HZ, WM, dispose() { WM.dispose(); } };
 }
 
@@ -166,4 +168,33 @@ export function yardGround(c, w, o) {
   for (let i = 0; i < 9; i++) { const ly = (i - 4) * (HL / 4.6) + R(-30, 30); line([[-262, ly], [-290 + R(-6, 6), ly + R(-20, 20)], [-330, R(-120, 120)], [-430, R(-110, 130)]], 13, 'rgba(232,212,170,.085)'); } // paths trodden from the barracks to the workers
   for (let i = 0; i < 14; i++) { const lx = R(-760, -420), ly = R(-150, 170), rr = R(18, 40); spot(lx, ly, rr, rr * 0.7, 'rgba(70,50,28,.08)'); } // the ground the workers have churned up
   c.restore();
+}
+
+/** The loose gear of both base yards (picture only): fuel dumps, supply stacks, command posts, tank traps, a broken earth wall along the back and
+ *  floodlights. It keeps clear of the four building sites, of the slab behind the oil rig and of the workers in the middle. k: numbers of render3d.js. */
+export function buildYardDeco(k) {
+  const S = k.Q * 0.01, HL = k.HL, group = new THREE.Group(), WM = PL.windMaterial(), kits = new Map();
+  for (const tm of [0, 1]) {
+    const r = rng(6100 + tm * 97), R = (a, b) => a + r() * (b - a), sub = () => rng((r() * 4294967296) >>> 0), sg = tm ? -1 : 1, da = tm ? Math.PI : 0;
+    const kit = (ly) => { const key = tm + ':' + Math.floor((ly + HL) / 800); let q = kits.get(key); if (!q) kits.set(key, (q = makeWorldKit(S))); return q; };
+    const X = (lx) => sg * lx - sg * (k.W / 2) / k.Q, Y = (ly) => sg * ly; // base units (lx < 0 behind the base line) to kit units round the middle of the field
+    const put = (fn, lx, ly, ...a) => fn(kit(ly), X(lx), Y(ly), ...a);
+    const CL = [
+      (lx, ly) => { put(PR.oilDrums, lx, ly, sub()); put(PR.oilDrums, lx + 34, ly + 26, sub()); put(PR.jerrycans, lx + 8, ly - 34, sub()); put(PR.hesco, lx - 38, ly, da + 1.5708, 4, sub()); }, // fuel dump behind a blast wall
+      (lx, ly) => { for (let i = 0; i < 3; i++) put(PR.palletStack, lx + (i - 1) * 44, ly + R(-8, 8), da + R(-0.15, 0.15), sub()); put(PR.ammoBoxes, lx + 10, ly + 46, da + R(0, 3), sub()); put(PR.crate, lx - 50, ly + 40, sub()); }, // supply stacks
+      (lx, ly) => { put(PR.tarpShelter, lx, ly, da + R(-0.2, 0.2), sub()); put(PR.campTable, lx + 4, ly + 52, da + R(0, 3), sub()); put(PR.floodlight, lx - 44, ly - 36, da, sub()); put(PR.jerrycans, lx + 40, ly - 30, sub()); }, // command post
+      (lx, ly) => { put(PR.ammoBoxes, lx, ly, da + R(0, 3), sub()); put(PR.ammoBoxes, lx + 30, ly + 22, da + R(0, 3), sub()); put(PR.sandbags, lx + 12, ly - 38, da, 5, sub()); put(PR.sandbags, lx + 58, ly + 6, da + 1.5708, 4, sub()); put(PR.barrel, lx - 30, ly + 30, sub()); }, // ammunition point
+      (lx, ly) => { put(PR.tyrePile, lx, ly, sub()); put(PR.oilDrums, lx + 44, ly - 20, sub()); put(PR.palletStack, lx - 40, ly + 30, da + R(0, 3), sub()); put(PR.floodlight, lx + 20, ly + 50, da + 3.14, sub()); }, // motor park
+      (lx, ly) => { for (let i = 0; i < 3; i++) put(PR.hedgehog, lx + R(-50, 50), ly + (i - 1) * 46, sub()); put(PR.sandbags, lx + 60, ly, da + 1.5708, 5, sub()); }, // spare tank traps
+    ];
+    for (const s of [-1, 1]) for (let i = 0, ly = 780 + R(0, 60); ly < HL - 90; ly += R(150, 230), i++) CL[(i + (s > 0 ? 2 : 0) + tm) % CL.length](R(-640, -430), s * ly);
+    for (let ly = -HL + 60; ly < HL - 60;) { // the earth wall along the back line, with gaps; open behind the oil rig, where the refinery grows
+      const n = 3 + Math.floor(r() * 5), len = n * 23;
+      if (!(ly + len > -700 && ly < -400)) put(PR.hesco, -748, ly + len / 2, da + 1.5708, n, sub());
+      ly += len + (r() < 0.3 ? R(40, 110) : 4);
+    }
+    for (let ly = -HL + 200; ly < HL - 100; ly += 520) if (Math.abs(ly + 548) > 200) put(PR.floodlight, -722, ly + R(-30, 30), da, sub());
+  }
+  for (const q of kits.values()) { const geo = q.done(); if (!geo) continue; const m = new THREE.Mesh(geo, WM); m.castShadow = m.receiveShadow = true; group.add(m); }
+  return group;
 }

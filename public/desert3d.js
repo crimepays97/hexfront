@@ -6,7 +6,7 @@
 //   skyTexture()                the gradient behind everything
 // k carries the numbers and helpers of render3d.js (sizes, outline, loft, zoneTint, current colours), so nothing is defined twice.
 import * as THREE from 'three';
-import { groundDetail, buildSky, buildOutskirts, yardGround } from './world-desert.js';
+import { groundDetail, buildSky, buildOutskirts, yardGround, buildYardDeco } from './world-desert.js';
 import { buildLife } from './world-fx.js';
 const OLDW = typeof location !== 'undefined' && /[?&]oldworld=1/.test(location.search); // development: the desert as it was before world-desert.js
 
@@ -148,6 +148,7 @@ export function buildDesert(k) {
   if (outs) env.add(outs.group, buildSky());
   const life = OLDW ? null : buildLife(HX, HZ, PY); // cloud shadows, birds, dust whirls, sand running low
   if (life) env.add(life.group);
+  if (!OLDW) field.add(buildYardDeco(k)); // the loose gear of both yards
   // low earth bank around the field (the berm)
   const berm = new THREE.Mesh(loft(outline(1, 14), [{ y: PY, s: 1.02 }, { y: 0.03, s: 1.006 }, { y: 0.07, s: 1.0 }], 0.01, 11), dirt);
   berm.castShadow = true; berm.receiveShadow = true; field.add(berm);

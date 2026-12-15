@@ -74,8 +74,8 @@ export function buildLife(HX, HZ, py) {
   }
   // birds: vultures turning slowly high up, a few swifts hunting low near the middle; all in one mesh, wings moved on the processor
   const B = [];
-  for (let g = 0; g < 3; g++) { const cx = R(-HX * 0.7, HX * 0.7), cz = R(-HZ, HZ) * 1.2; for (let i = 0; i < 3; i++) B.push({ cx, cz, rad: R(4, 9), h: R(7, 11), w: R(0.1, 0.16) * (r() < 0.5 ? 1 : -1), ph: R(0, 6.28), span: 0.5, flap: 0.5, glide: 1 }); }
-  for (let i = 0; i < 8; i++) B.push({ cx: R(-8, 8), cz: R(-HZ * 0.7, HZ * 0.7), rad: R(2, 6), h: R(1.6, 3), w: R(0.5, 0.9) * (r() < 0.5 ? 1 : -1), ph: R(0, 6.28), span: 0.11, flap: 9, glide: 0 });
+  for (let g = 0; g < 3; g++) { const cx = R(-HX * 0.7, HX * 0.7), cz = (g % 2 ? 1 : -1) * (HZ + R(8, 20)); /* outside the fence: nothing dark may circle over the fight */ for (let i = 0; i < 3; i++) B.push({ cx, cz, rad: R(4, 9), h: R(7, 11), w: R(0.1, 0.16) * (r() < 0.5 ? 1 : -1), ph: R(0, 6.28), span: 0.5, flap: 0.5, glide: 1 }); }
+  for (let i = 0; i < 5; i++) B.push({ cx: R(-8, 8), cz: R(-HZ * 0.7, HZ * 0.7), rad: R(2, 6), h: R(1.6, 3), w: R(0.5, 0.9) * (r() < 0.5 ? 1 : -1), ph: R(0, 6.28), span: 0.06, flap: 9, glide: 0 }); // swifts over the town: tiny, far smaller than any unit
   const bpos = new Float32Array(B.length * 4 * 9), bgeo = new THREE.BufferGeometry(); bgeo.setAttribute('position', new THREE.BufferAttribute(bpos, 3));
   const birds = new THREE.Mesh(bgeo, new THREE.MeshBasicMaterial({ color: 0x2b2622, side: THREE.DoubleSide })); birds.frustumCulled = false; group.add(birds);
   // dust: two whirls wandering outside the fence, and sand running low over the ground in gusts
