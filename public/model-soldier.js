@@ -79,10 +79,16 @@ function legRig(parent, mat, S, u) {
     const k = pivotGroup(h.I, knee, knee, S), c2 = collector(S);
     loft(c2, 0, y, [[KNEEZ + 0.3, 1.65, 1.8], [3.45, 1.75, 2.15, -0.24], [1.6, 1.15, 1.25]], u); // shin with a calf
     c2.box(0.88, y, 0.35, 1.4, 4.0, 1.05, DARK); // knee pad
+    loft(c2, 0, y, [[3.35, 1.85, 2.25, -0.2], [2.2, 1.55, 1.8, -0.06], [0.95, 1.4, 1.55]], BLACK); // boot shaft up to the calf (moves with the shin)
+    loft(c2, 0, y, [[3.95, 1.85, 2.2, -0.22], [3.45, 2.15, 2.6, -0.2], [3.2, 2.0, 2.4, -0.2]], u); // trousers bloused over the boot
+    for (const z of [1.45, 1.95, 2.45, 2.95]) c2.box(0.86 - (z - 1.45) * 0.03, y, 0.12, 0.62, z, 0.16, STEEL); // laces
     c2.flush(k.I, mat);
     const f = pivotGroup(k.I, ank, ank, S), c3 = collector(S);
-    c3.hull([[-0.7, 0.42, 0.12], [1.25, 0.5, 0.12], [1.8, 0.36, 0.12], [1.8, 0.33, 0.5], [1.0, 0.45, 0.9], [-0.62, 0.47, 1.9], [0.45, 0.47, 1.9], [-0.75, 0.43, 1.1]].flatMap(([x, w, z]) => [[x, y - w * 1.22, z], [x, y + w * 1.22, z]]), BLACK); // boot: heel, shaft, instep, toe cap
-    c3.box(0.55, y, 2.5, 1.22, 0, 0.14, DARK); // sole
+    const bw = (pts) => pts.flatMap(([x, w, z]) => [[x, y - w * 1.22, z], [x, y + w * 1.22, z]]);
+    c3.hull(bw([[-0.9, 0.5, 0.3], [-0.9, 0.52, 1.3], [-0.7, 0.56, 1.6], [0.75, 0.56, 1.6], [1.3, 0.56, 1.1], [1.7, 0.58, 0.3]]), BLACK); // combat boot: heel counter, ankle, instep
+    c3.hull(bw([[1.2, 0.58, 0.3], [1.3, 0.55, 1.0], [1.95, 0.52, 0.92], [2.25, 0.42, 0.62], [2.25, 0.44, 0.3]]), BLACK); // bulbous toe cap
+    c3.box(0.68, y, 3.3, 1.5, 0.14, 0.18, DARK); // welt: the sole stands out all round
+    c3.box(1.35, y, 1.95, 1.44, 0, 0.14, DARK); c3.box(-0.55, y, 0.85, 1.44, 0, 0.14, DARK); // tread under the ball, a separate heel
     c3.flush(f.I, mat);
     out.push({ side, hip: h.G, knee: k.G, foot: f.G });
   }
