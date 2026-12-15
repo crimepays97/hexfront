@@ -1,4 +1,4 @@
-NACHTLAUF FERTIG 15.12.2026 07:03
+NACHTLAUF FERTIG 15.12.2026 07:23
 
 ## Für Ben am Morgen
 
@@ -107,3 +107,10 @@ Nicht angefasst: Aufbau der Leisten (`hotbar.js` usw.), Spiellogik, Modelle, Pre
 1. Gesperrte Karten waren schwer lesbar (Preis fast weg): Helligkeit 0,72 auf 0,86, Name und Preis in Sand `#b9a67c`. Beleg `nachher-zustaende-1600-4.jpg`, Kachel „Leisten · gesperrt“.
 2. Tier-Kopf (Marke und, nach dem Merge, Einsatzpunkte) als ein versenkter Streifen. Nur im Code geprüft, weil der Merge blockiert ist.
 3. Hilfe-Fenster war eine Wand aus Großbuchstaben: Zeilenabstand 1,6, ruhigerer Ton. Beleg Blatt 4, Kachel „Hilfe-Fenster“.
+
+## Nachtrag 07:25 der Hauptsitzung: Info-Feld verdeckte die Kopfzeile
+
+- Befund stimmte im echten Spiel: `game.js` (`tipShow`) setzt das Info-Feld 10 px über die Karte, die Kopfzeile der Leiste ist höher; Titel und Zähler lagen darunter. Der abgeschnittene Text („BOMB“) war dagegen nur der Bildausschnitt des Zustandsblatts.
+- Behoben in `card-tip.css` (eine Zeile, `margin-top:-34px`), `game.js` nicht angefasst (trägt ungesicherte Änderungen anderer Sitzungen).
+- Gemessen mit `node test/ui-states.mjs` (Zeilen „tip …“): Abstand Unterkante Info-Feld zur Oberkante der Leiste 15 bis 16 px bei 1600 und 1366, 20 bis 21 px bei 1024, an allen vier Leisten; Abstand zum Fensterrand oben mindestens 195 px, seitlich mindestens 68 px, also nichts abgeschnitten.
+- Der Ausschnitt der Hover-Kacheln zeigt jetzt das ganze Info-Feld. Beleg `nachher-zustaende-1600-2.jpg`.

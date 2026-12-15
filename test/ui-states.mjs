@@ -27,7 +27,8 @@ for (const [W, H] of SIZES) {
   // hover, pressed and focus of one element; the press is released outside so that nothing is ordered
   const states = async (label, sel, clipSels) => {
     const el = p.locator(sel).first();
-    await el.hover(); await p.waitForTimeout(350); await tile(`${label} · Hover`, clipSels);
+    await el.hover(); await p.waitForTimeout(350); await tile(`${label} · Hover`, clipSels && [...clipSels, "#cardtip"]);
+    if (clipSels) { const g = await p.evaluate((sel) => { const t = document.getElementById("cardtip"), b = document.querySelector(sel); if (!t || t.hidden || !b) return null; const r = t.getBoundingClientRect(), q = b.getBoundingClientRect(); return [Math.round(q.top - r.bottom), Math.round(r.top), Math.round(r.left), Math.round(innerWidth - r.right)]; }, clipSels[0]); if (g) console.log("tip", W, label, "Abstand zur Leiste", g[0], "oben", g[1], "links", g[2], "rechts", g[3]); }
     await p.mouse.down(); await p.waitForTimeout(200); await tile(`${label} · gedrückt`, clipSels);
     await away(); await p.mouse.up(); await p.waitForTimeout(150);
     await el.focus(); await p.keyboard.press("Shift"); await p.waitForTimeout(250); await tile(`${label} · Fokus (Tastatur)`, clipSels);
