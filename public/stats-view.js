@@ -3,6 +3,7 @@
 // Die Zahlen kommen als flache Tabellen { 'g.dmg': n, 'b.ak': n, ... } (match-stats.js).
 import { UNIT_CARDS, FORT_CARDS, CARD_ICON, cardName } from './rt-cards.js';
 import { icon } from './tablet-icons.js';
+import { wireHistory } from './stats-charts.js';
 
 const T = {
   de: {
@@ -197,7 +198,7 @@ export function showMatchEnd(o) {
   endEl.setAttribute('role', 'dialog');
   endEl.setAttribute('aria-modal', 'true');
   const title = o.kind === 'won' ? t.victory : o.kind === 'lost' ? t.defeat : t.over;
-  endEl.innerHTML = `<div class="sv-wrap"><header class="sv-ehead"><h1>${esc(title)}</h1><div class="sv-sub">${esc(o.foeName ? `${t.vs} ${o.foeName}` : '')} · ${esc(t.duration)} ${dur(o.secs, o.lang)}</div></header><div class="sv-body">${powerBlock(o, t)}${matchBody(o)}</div>` +
+  endEl.innerHTML = `<div class="sv-wrap"><header class="sv-ehead"><h1>${esc(title)}</h1><div class="sv-sub">${esc(o.foeName ? `${t.vs} ${o.foeName}` : '')} · ${esc(t.duration)} ${dur(o.secs, o.lang)}</div></header><div class="sv-body">${o.series?.length > 1 ? `<div class="sv-tabs" role="tablist"><button type="button" class="sv-tab on" role="tab" data-tab="num">${o.lang === 'de' ? 'Zahlen' : 'Numbers'}</button><button type="button" class="sv-tab" role="tab" data-tab="hist">${o.lang === 'de' ? 'Verlauf' : 'Timeline'}</button></div>` : ''}<div id="svNum">${powerBlock(o, t)}${matchBody(o)}</div><div id="svHist" hidden></div></div>` +
     `<footer class="sv-foot">${o.onAgain ? `<button type="button" class="sv-b main" id="svAgain">${esc(t.again)}</button>` : ''}<button type="button" class="sv-b" id="svReplay">${esc(t.replay)}</button><button type="button" class="sv-b" id="svField">${esc(t.field)}</button><button type="button" class="sv-b" id="svMenu">${esc(t.menu)}</button></footer></div>`;
   document.body.appendChild(endEl);
   const on = (id, fn) => { const b = endEl.querySelector(id); if (b) b.onclick = () => { fn?.(); }; };
@@ -205,6 +206,17 @@ export function showMatchEnd(o) {
   on('#svReplay', () => { hideMatchEnd(); o.onReplay?.(); });
   on('#svField', () => { hideMatchEnd(); o.onField?.(); });
   on('#svMenu', () => o.onMenu?.());
+  let wired = false;
+  endEl.querySelectorAll('.sv-tab').forEach((b) => {
+    b.onclick = () => {
+      const hist = b.dataset.tab === 'hist';
+      endEl.querySelectorAll('.sv-tab').forEach((x) => x.classList.toggle('on', x === b));
+      endEl.querySelector('#svNum').hidden = hist;
+      const h = endEl.querySelector('#svHist');
+      h.hidden = !hist;
+      if (hist && !wired) { wired = true; wireHistory(h, o.series, { lang: o.lang, seat: o.seat, meName: o.meName, foeName: o.foeName }); }
+    };
+  });
   (endEl.querySelector('#svAgain') || endEl.querySelector('#svMenu')).focus();
 }
 export function hideMatchEnd() { if (endEl) { endEl.remove(); endEl = null; } }

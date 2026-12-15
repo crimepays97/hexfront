@@ -34,6 +34,7 @@ export const RT = {
   oilStart: 200,
   oilRate: [0, 2, 5, 10, 18, 30, 50], // oil per second by level of the oil tower (0 = none built)
   oilCost: [120_000, 80_000, 120_000, 160_000, 300_000, 500_000], // build, then the five upgrades
+  sampleTicks: 300, // the statistics graphs: one sample every 5 s
   chipStart: 0,
   chipRate: [0, 0.75, 1.5, 2.625, 4.5], // microchips per second by level of the chip factory (0 = none built); 75 % of the first proposal (Ben 16.12.2026)
   chipCost: [150_000, 100_000, 200_000, 400_000], // build, then the three upgrades
@@ -144,6 +145,7 @@ export function createRt(seed, opts = {}) {
   b.chip = [false, false];
   b.chips = [RT.chipStart, RT.chipStart]; // microchips in the storage
   b.chipLv = [0, 0]; // level of the chip factory
+  b.series = []; // one sample every RT.sampleTicks ticks for the graphs of the statistics page (sample())
   b.lab = [false, false];
   b.sat = [false, false];
   b.gnss = [false, false];
@@ -447,6 +449,21 @@ export function townHolder(b) {
   return v[0] > v[1] ? 0 : v[1] > v[0] ? 1 : null;
 }
 
+/** One point of the history (what the graphs of the statistics page show), per team: living mobile units by tier [I, II, III] on the field and
+ *  inside the town band, combat strength, town points, money, income per second, oil, chips, workers. Pure reading of the state. */
+export function sample(b) {
+  const field = [[0, 0, 0], [0, 0, 0]], town = [[0, 0, 0], [0, 0, 0]];
+  const box = b.city?.length ? cityBox(b.city) : null;
+  for (const u of b.units) {
+    const p = tierPoints(u);
+    if (!p) continue;
+    field[u.team][p - 1]++;
+    if (box && u.x > box.x0 && u.x < box.x1) town[u.team][p - 1]++;
+  }
+  const power = strength(b).total;
+  return { t: b.tick, teams: [0, 1].map((i) => ({ field: field[i], town: town[i], power: Math.round(power[i]), townPts: Math.round(b.town[i]), money: Math.round(b.money[i]), inc: Math.round(rate(b, i)), oil: Math.round(b.oil[i]), chips: Math.round(b.chips[i]), workers: b.workers[i] })) };
+}
+
 /** Factors of the score at the end: by the third of the field a unit has reached (seen from its own end), and for the breakthrough. */
 export const SCORE = { thirds: [1, 1.5, 2], through: 10, bonus: 10 }; // bonus: added once for a win by breakthrough
 /** How far a unit has advanced from its own end of the field. */
@@ -579,6 +596,7 @@ export function rtStep(b, ev = []) {
     b.bonusOf = [h === 0, h === 1];
   }
   if (b.holder === 0 || b.holder === 1) b.town[b.holder] += RT.townRate / 60;
+  if (b.tick % RT.sampleTicks === 0) b.series.push(sample(b));
   if (b.tick % RT.ticks === 0) {
     expire(b, ev);
     for (const team of [0, 1]) spawnQueue(b, team, ev);
