@@ -62,20 +62,33 @@ Bilder Vorher: `img/welt/vorher-reihe.png`, `vorher-fahrzeuge.png`, `vorher-stel
 
 Die Messung schwankt zwischen zwei Läufen um etwa 15 % (ganzes Feld 15,3 ms im ersten Lauf). „Merklich schlechter“ heißt darum: mehr als 20 % über dem Ausgangswert in zwei Läufen hintereinander.
 
-## Pilot: Artillerie neu (`public/model-artillery.js`, nur in der Galerie, noch nicht im Spiel)
+## Pilot: Artillerie neu (`public/model-artillery.js`, seit 16.12. im Spiel)
 Haubitze auf Drehscheibe mit Spreizlafette, Wiege, Bremse und Vorholer, Verschluss, Mündungsbremse, Sandsackwall aus facettierten Säcken, Granaten, Kisten, Wimpel, zwei Mann Besatzung (Richtschütze am Handrad, Ladeschütze mit der nächsten Granate). 6.324 Dreiecke, 30 Aufrufe (vorher 348 und 29). Bilder: `img/welt/pilot-art.png` (alt gegen neu), `pilot-art-varianten.png` (drei Stilvarianten).
 
 ## Wellen und Stand
 | Welle | Inhalt | Stand |
 |---|---|---|
 | 0 | Befund, Stilregeln, Plan | erledigt 16.12. |
-| 1 | Galerie, Aufnahme- und Mess-Skript, Bausteine | Galerie, Skripte und Grundformen erledigt; offen: Kettenlaufwerk, Rotor, Partikel und Trümmer als Bausteine |
-| 2 | Fahrzeuge P1 bis P4 | offen |
-| 3 | Befestigungen P6 bis P9, Cobra P5 | Pilot Artillerie gebaut, wartet auf Stilentscheidung |
-| 4 | Gebäude P10 bis P14 | offen |
+| 1 | Galerie, Aufnahme- und Mess-Skript, Bausteine | erledigt: Galerie, Skripte, Grundformen, drehende Räder und umlaufende Ketten (`wheelSet`, `trackSet`); offen: Partikel und Trümmer als Bausteine (kommen mit Welle 6) |
+| 2 | Fahrzeuge P1 bis P4 | Mastodon erledigt (Kette läuft um, alle Räder drehen, Kommandant; Form unverändert); Kampfpanzer und Mosquito in Arbeit; Technical wartet auf die Laufanimations-Sitzung |
+| 3 | Befestigungen P6 bis P9, Cobra P5 | Artillerie, Panzerabwehr und Cobra erledigt und im Spiel; MG-Nest und befestigtes MG-Nest offen (dort arbeitete die Laufanimations-Sitzung) |
+| 4 | Gebäude P10 bis P14 | Unterbau erledigt (`base-anim.js`, eigene Maschinerie je Gebäude, `NEW_SITE`); Chipfabrik und Forschungszentrum in Arbeit; Ölturm, Kaserne, Hof offen |
 | 5 | Taktikschläge P15, P16 | offen |
 | 6 | Sterben, Hauseinsturz, Brand und Explosion P17 bis P20 | offen |
 | 7 | Gesamtprüfung, Vorher/Nachher-Mappe | offen |
+
+### Gemessen nach dem Umbau (`STATS=1 node test/gallery-shots.mjs ...`, Instanzen mitgezählt)
+| Modell | Dreiecke vorher | nachher | Aufrufe vorher | nachher | bewegliche Teile vorher | nachher | Bild |
+|---|---|---|---|---|---|---|---|
+| Artillerie | 348 | 6.324 | 29 | 30 | 2 | 2 Gruppen und 2 Mann | `img/welt/pilot-art.png`, `pilot-art-spiel-zoom10.png` |
+| Panzerabwehr | 204 | 4.688 | 17 | 18 | 0 | 8 | `img/welt/nachher-pak-alt-neu.png` |
+| Cobra | 948 | 3.108 | 6 | 5 | 3 | 3 | `img/welt/nachher-cobra.png` |
+| Mastodon | 21.660 | 19.388 | 3 | 8 | 2 | 7 | `img/welt/nachher-mastodon.png` |
+
+### Annahmen (ohne Rückfrage getroffen, änderbar)
+1. 16.12.2026: Stellungen tragen die Teamfarbe als Akzent (Band, Wimpel, Tuch, Uniformen), nicht flächig. Umschalten: ein Parameter `style` in `model-parts.js` (`styleOf`), Vergleich in `img/welt/pilot-art-varianten.png`.
+2. 16.12.2026: Die alten Blockmodelle bleiben im Code und sind mit `?old=mor,pak,chip,lab` zum Vergleich sichtbar; gelöscht wird nichts.
+3. 16.12.2026: Jedes Modell bringt seine eigene Bewegung als `pose(u, t, m)` mit; `poseUnit` ruft sie nach der bisherigen Bewegung auf (eine Zeile). Gebäude bringen bewegliche Teile über `machine(...)` mit.
 
 ## Offene Entscheidungen (Ben)
 1. Wie viel Teamfarbe tragen Stellungen: Akzent (Sand und Oliv, Teamfarbe nur an Band, Wimpel, Tuch und Uniformen), Teamfarbe (Geschütz ganz in Teamfarbe) oder Tarnflecken (Oliv mit Flächen in Teamfarbe). Bild `pilot-art-varianten.png`.
