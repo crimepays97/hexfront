@@ -5,6 +5,7 @@
 import{ASCEND_MS,createRenderer}from'./render3d.js';
 import{unitStats}from'./unit-stats.js';
 import{cardName,skinOf}from'./rt-cards.js';
+import{RADAR,beamAngle,radarScan,radarTrucks}from'./radar.js';
 import{loadSkin}from'./skin.js';
 import{isDark,current as COL,loadColors,barColor,ui as uiCol}from'./colors.js';
 import{mountColorPickers}from'./color-picker.js';
@@ -623,10 +624,22 @@ boot().catch(err=>{console.error(err);msg('disc')});
 setInterval(()=>{if(document.hidden){frameStep(.5);botTurn();ui()}},500);
 // For the browser test (test/e2e.mjs).
 window.hexfront={order,placeFort,get session(){return SESS},get state(){return S},get seat(){return SEAT},get pending(){return PEND},get fortKey(){return PLACING},select:k=>{PLACING=k;renderBars()},get music(){return MUSIC.playing},get quality(){return R.quality()},screen:(x,y)=>R.projC(x,y),camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py})};
+// radar truck of AURORA (radar.js): pings are computed from the true positions each frame for the ticks that have passed; the disc and the beam are drawn above the fog
+let RLAST=-1;const RPING=[];
+function radarView(b,now){const out={trucks:[],pings:[]};if(!b||SEAT===null||b.over){RLAST=-1;RPING.length=0;return out}
+if(RLAST<0||b.tick<RLAST||b.tick-RLAST>400){RLAST=b.tick;RPING.length=0}
+for(const u of b.units)if(u.t==='rad'&&!u.dead&&!u.home)u.beam=beamAngle(u,b.tick); // every dish turns with its beam
+if(b.tick>RLAST){for(const p of radarScan(b,ME,RLAST,b.tick)){p.t0=now;RPING.push(p);if(RPING.length>200)RPING.shift()}RLAST=b.tick}
+const life=RADAR.life*1000;for(let i=RPING.length-1;i>=0;i--)if(now-RPING[i].t0>life)RPING.splice(i,1);
+for(const u of radarTrucks(b,ME))out.trucks.push({x:u.x,y:u.y,r:U.rad.r,beam:u.beam,trail:RADAR.trail});
+for(const p of RPING)out.pings.push({x:p.x,y:p.y,k:(now-p.t0)/life});
+return out}
+// the ambulance heals: green pluses rise from what it has just healed
+function healFx(b,dt){if(!b)return;for(const u of b.units){if(u.hlt===undefined||b.tick-u.hlt>3||u.dead||PT.length>520)continue;if(Math.random()<dt*2.2)PT.push({x:u.x+(Math.random()-.5)*20,y:u.y+(Math.random()-.5)*14,vx:0,vy:0,h:2,vh:20,l:1.1,m:1.1,s:9,c:'120,235,140'})}}
 let LT=performance.now(),LUI=0;
 (function loop(){const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;
-try{frameStep(dt);S.sites=siteList();const b=B();fogUpdate(b);gunView();viewBtn(b);{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
-R.frame({TR,S,ME,city:b?b.city:null,ctick:b?b.tick:0,emps:b?b.emps:null,fog:FOG&&FOG.front===undefined?FOG:null,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],yard:b?{dry:b.dry||[false,false],works:(b.works||[{},{}]).map((w,i)=>i===ME||!yardHid()?w:{})}:null,speed:SESS.speed||1,air:strikes(b),gunship:gunshipAir(b),nukes:b?b.nukes:null,tick:b?b.tick:0,boom:boomShake(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);bounties(L);drawArrow();unitWindow();countdownUi();pauseUi();
+try{frameStep(dt);S.sites=siteList();healFx(B(),dt);const b=B();fogUpdate(b);gunView();viewBtn(b);{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
+R.frame({radar:radarView(b,now),TR,S,ME,city:b?b.city:null,ctick:b?b.tick:0,emps:b?b.emps:null,fog:FOG&&FOG.front===undefined?FOG:null,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],yard:b?{dry:b.dry||[false,false],works:(b.works||[{},{}]).map((w,i)=>i===ME||!yardHid()?w:{})}:null,speed:SESS.speed||1,air:strikes(b),gunship:gunshipAir(b),nukes:b?b.nukes:null,tick:b?b.tick:0,boom:boomShake(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);bounties(L);drawArrow();unitWindow();countdownUi();pauseUi();
 pickSounds();R.setBuildings(b?fogMask(b.oilLv):[0,0],b?[b.chip,b.lab,b.sat].map(fogMask):undefined);
 if(now-LUI>250){LUI=now;botTurn();TUT.update();ui()}}catch(err){console.error(err)}
 SHK=SHK>.2?SHK*.86:0;JSHK=JSHK>.2?JSHK*.9:0;yardPos();requestAnimationFrame(loop)})();

@@ -12,6 +12,7 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { UNITS as U, statsOf, Q, ART_FA } from './sim.js';
 import { RT } from './rt.js';
 import { skinOf } from './rt-cards.js';
+import { createRadarFx } from './radar-fx.js';
 const W = RT.w, H = RT.h; // real-time field (rt.js)
 import { current, onChange, zoneTint } from './colors.js';
 import { skin, onSkin } from './skin.js';
@@ -440,6 +441,7 @@ export function createRenderer(cv) {
   // the same light in red: closer than this (the minimum range) the selected unit cannot fire
   const minGlow = new THREE.Mesh(rangeGlow.geometry, rangeGlow.material.clone());
   minGlow.material.uniforms.uC.value.set(1.0, 0.1, 0.07); minGlow.rotation.x = -Math.PI / 2; minGlow.visible = false; minGlow.renderOrder = 4; dyn.add(minGlow);
+  const radarFx = createRadarFx({ dyn, f2w, WS }); // the radar truck of AURORA: disc, turning line and pings (radar-fx.js)
   // and over the ground an air strike is coming down on: red for the enemy's, blinking white for one's own
   const dangerGlows = [0, 1].map(() => { const m = new THREE.Mesh(rangeGlow.geometry, minGlow.material.clone()); m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 4; dyn.add(m); return m; });
   // the selected unit lights up in the same 0.75 s beat: every mesh of it gets an additive orange skin as a child
@@ -1308,6 +1310,7 @@ export function createRenderer(cv) {
       });
       minGlow.visible = rangeGlow.visible && !!ring.min;
       if (minGlow.visible) { minGlow.position.copy(f2w(ring.x, ring.y, 1.6)); minGlow.scale.setScalar(ring.min * WS); minGlow.material.uniforms.uT.value = now / 1000; minGlow.material.uniforms.uL.value = ring.min / 9; }
+      radarFx.update(st.radar?.trucks || [], st.radar?.pings || [], now);
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
       syncCity(st.city, st.ctick, PT, dt); syncTracks(st.TR || [], now); stepLights(now);
       syncDecals(CR, WR); fallWrecks(decals, st.ctick || 0, PT, dt, WS); syncCorpses(CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); if (bootFog) fogShow(false);

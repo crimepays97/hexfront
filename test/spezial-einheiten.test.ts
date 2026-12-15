@@ -176,3 +176,18 @@ describe("radar sweep (AURORA)", () => {
     expect(radarScan(b, 0, 0, 240).length).toBe(0);
   });
 });
+
+import { skinOf, REK } from "../public/rt-cards.js";
+describe("looks and squad shape", () => {
+  it("recruits get one of four outfits by id, everything else keeps its weapon", () => {
+    expect(skinOf({ card: "rek", id: 7, w: "uzi" })).toBe("rek3");
+    expect(skinOf({ card: "rek", id: 8, w: "uzi" })).toBe("rek0");
+    expect(skinOf({ card: "uzi", id: 8, w: "uzi" })).toBe("uzi");
+    expect(skinOf({ id: 1, t: "kol" })).toBeUndefined();
+  });
+  it("the squad stands in a wedge behind its leader and inside the own end", () => {
+    expect(REK.off.length).toBe(5);
+    expect(new Set(REK.off.map((o) => o.join(","))).size).toBe(5);
+    for (const [ox, oy] of REK.off) expect(Math.hypot(ox, oy)).toBeLessThan(100);
+  });
+});
