@@ -486,12 +486,12 @@ function houseShot(b, u, d, dt, ev) {
   }
   const c = u.hs === undefined || u.hs === null ? null : b.city.find((h) => h.id === u.hs && !h.dead);
   if (!c) { u.hs = null; return false; }
-  aim(u, c, dt);
+  if (u.t === "mas") lay(u, c.x, c.y, dt, true); else aim(u, c, dt);
   if (u.cd <= 0 && u.al) {
     u.cd = d.cd; u.rc = 1;
     ev.push({ k: "fire", u });
     const hx = Math.max(c.x - c.hw, Math.min(c.x + c.hw, u.x)), hy = Math.max(c.y - c.hh, Math.min(c.y + c.hh, u.y));
-    ev.push({ k: "muzzle", x: u.x + dcos(u.ta) * 70, y: u.y + dsin(u.ta) * 70, z: 22, big: true, mas: u.t === "mas", a: u.ta, team: u.team });
+    ev.push({ k: "muzzle", x: u.x + dcos(u.ta) * (u.t === "mas" ? 88 : 70), y: u.y + dsin(u.ta) * (u.t === "mas" ? 88 : 70), z: 22, big: true, mas: u.t === "mas", a: u.ta, team: u.team });
     ev.push({ k: "hit", x: hx, y: hy, z: 20, big: true, tank: true, mas: u.t === "mas", team: u.team });
     cityBlast(b, hx, hy, 8, d.d, ev);
   }
@@ -507,6 +507,34 @@ function aim(u, e, dt) {
   const m = 2.2 * dt;
   u.ta += Math.abs(df) <= m ? df : Math.sign(df) * m;
   u.al = Math.abs(df) < 0.06;
+}
+/** Mastodon: the gun sits in the hull and swings only `arc` to either side (20 degrees in all); a target beyond that makes the whole
+ *  hull turn, slowly (`hull`, radians per second), until the target is well inside the arc again. `gun`: how fast the gun swings. */
+export const MAS = { arc: (10 * PI) / 180, gun: 0.35, hull: 0.42, drive: 0.9 }; // drive: how fast it turns on the move
+const wrapA = (a) => datan2(dsin(a), dcos(a));
+/** Lays the Mastodon's gun on (x, y); pivot: it may turn its hull for it (standing, the target in range). Sets u.go (gun against the hull), u.ta, u.al. */
+function lay(u, x, y, dt, pivot) {
+  const want = datan2(y - u.y, x - u.x);
+  u.hd ??= u.a ?? want;
+  let off = wrapA(want - u.hd);
+  if (pivot && (u.pv || Math.abs(off) > MAS.arc)) {
+    u.pv = Math.abs(off) > MAS.arc * 0.3; // keeps turning until the target sits near the middle of the arc
+    const m = MAS.hull * dt;
+    u.hd += Math.abs(off) <= m ? off : Math.sign(off) * m;
+    u.a = u.hd;
+    off = wrapA(want - u.hd);
+  } else if (!pivot) u.pv = false;
+  const goal = Math.max(-MAS.arc, Math.min(MAS.arc, off)), g = u.go ?? 0, m = MAS.gun * dt;
+  u.go = Math.abs(goal - g) <= m ? goal : g + Math.sign(goal - g) * m;
+  u.ta = u.hd + u.go;
+  u.al = Math.abs(wrapA(want - u.ta)) < 0.02;
+}
+/** Nothing to shoot at: the Mastodon's gun swings back to the middle. */
+function rest(u, dt) {
+  const g = u.go ?? 0, m = MAS.gun * dt;
+  u.go = Math.abs(g) <= m ? 0 : g - Math.sign(g) * m;
+  u.pv = false; u.al = false;
+  if (u.a !== undefined) u.ta = u.a + u.go;
 }
 
 function fire(b, u, e, dist, ev) {
@@ -562,8 +590,8 @@ function fire(b, u, e, dist, ev) {
     const an = datan2(e.y - u.y, e.x - u.x);
     const mt = u.t === "mini", up = mt && !!UNITS[e.t].air; // the MiG tank's minigun sits high on the turret and tips up at aircraft
     if (mt) u.up = up;
-    const zm = ms ? 22 : tk ? 11 : up ? 48 : mt ? 37 : u.t === "tec" ? 52 : 7;
-    const ml = Math.min(ms ? 78 : tk ? 40 : mt ? 70 : u.t === "tec" ? 34 : 10, dist * 0.5);
+    const zm = ms ? 21.5 : tk ? 11 : up ? 48 : mt ? 37 : u.t === "tec" ? 52 : 7;
+    const ml = Math.min(ms ? 88 : tk ? 40 : mt ? 70 : u.t === "tec" ? 34 : 10, dist * 0.5);
     // the technical's gun stands at the back of the bed, TEC_GUN behind the middle of the truck
     const back = u.t === "tec" ? TEC_GUN : 0, hd = (u.a ?? (u.team === 1 ? PI : 0)) + (u.yaw ?? 0);
     const mx = u.x - dcos(hd) * back + dcos(an) * ml;
@@ -703,6 +731,7 @@ export function stepBattle(b, ev) {
     }
     // town: the tank shoots a house down when an enemy stands behind it that a comrade can see
     if (!e && (u.t === "kol" || u.t === "mas") && b.city && b.rt && !stuck && houseShot(b, u, d, dt, ev)) continue;
+    if (!e && u.t === "mas") rest(u, dt);
     if (!e) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
       if (b.rt && !d.bld && !stuck) {
@@ -720,9 +749,10 @@ export function stepBattle(b, ev) {
     const dist = len(dx, dy) || 1;
     const faces = !d.sp && !UNITS[u.t].fixed; // the fortified nest keeps facing the enemy end
     if (!faces) aim(u, e, dt);
+    else if (u.t === "mas") lay(u, e.x, e.y, dt, dist <= d.r || stuck); // the gun swings only a little: beyond that the whole hull turns, slowly
     else if ((dist <= d.r || d.bld || stuck) && !slides) u.a = turn(u, datan2(dy, dx), dt); // standing: swings round to the target (not the technical in a fight: only its gun turns)
     if (dist <= d.r) {
-      if (u.cd <= 0 && (!d.sp || u.al) && !(jam && (d.sting || d.jav))) fire(b, u, e, dist, ev);
+      if (u.cd <= 0 && (u.t === "mas" ? u.al : !d.sp || u.al) && !(jam && (d.sting || d.jav))) fire(b, u, e, dist, ev);
     } else if (!d.bld && !stuck && !slides) {
       // town: a line to the target that grazes a wall cannot be walked (the man would be pushed off the corner for ever): follow the paths round the houses instead
       const town = b.city && !UNITS[u.t].air ? cityWay(b, u, townClass(u.t)) : null;
@@ -797,7 +827,7 @@ function turn(u, want, dt) {
   let df = want - u.hd;
   while (df > PI) df -= 2 * PI;
   while (df < -PI) df += 2 * PI;
-  const m = (u.t === "sol" ? TURN_MAN : TURN_MACHINE) * dt;
+  const m = (u.t === "sol" ? TURN_MAN : u.t === "mas" ? MAS.drive : TURN_MACHINE) * dt;
   u.hd = Math.abs(df) <= m ? want : u.hd + (df > 0 ? m : -m);
   return u.hd;
 }

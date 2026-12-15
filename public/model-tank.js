@@ -60,6 +60,8 @@ export function collector(S, ox = 0) {
       g.translate(((x0 + x1) / 2 - ox) * S, z * S, y * S);
       add(g, col);
     },
+    // geometry already in model coordinates (scaled, x shifted by ox): for shapes the methods above cannot make
+    raw(geo, col) { add(geo, col); },
     flush(parent, mat) {
       // one mesh for all colours: every vertex carries its colour (one draw call per rigid part instead of one per colour)
       const all = [], c = new THREE.Color();
