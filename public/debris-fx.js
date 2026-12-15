@@ -9,6 +9,7 @@
 // so two browsers show the same debris. One InstancedMesh per shape, fixed pools, no allocation per frame, no lights.
 import * as THREE from 'three';
 import { WS, f2w, mat } from './models3d.js';
+import { kindMat } from './kind-mat.js';
 import { Q } from './sim.js';
 import { parts, PAL } from './model-parts.js';
 
@@ -122,7 +123,7 @@ export function makeDebris(scene, { cap = 160 } = {}) {
   const col0 = new THREE.Color(1, 1, 1);
   SH.forEach((s, si) => {
     const n = Math.max(2, Math.ceil((POOL[si] * cap) / 160));
-    const mesh = new THREE.InstancedMesh(s.geo, mat('vc'), n);
+    const mesh = new THREE.InstancedMesh(s.geo, kindMat(mat('vc'), 'inst'), n);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.setColorAt(0, col0); mesh.instanceColor.setUsage(THREE.DynamicDrawUsage); // the colour buffer exists from the first frame on
     mesh.castShadow = true; mesh.receiveShadow = false; mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false;

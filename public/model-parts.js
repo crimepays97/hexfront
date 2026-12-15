@@ -4,6 +4,7 @@
 // Units are field units like everywhere: x forward, y sideways, z height.
 import * as THREE from 'three';
 import { collector } from './model-tank.js';
+import { kindMat } from './kind-mat.js';
 
 /** The palette every model draws from. Team colours never stand here: they come from teamShades() (sh.C, sh.T, sh.D). */
 export const PAL = {
@@ -101,7 +102,7 @@ const _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _q = new THREE.Quatern
 function instanced(parent, mat, S, n, draw) {
   const tmp = new THREE.Group(), p = parts(S);
   draw(p); p.flush(tmp, mat);
-  const src = tmp.children[0], mesh = new THREE.InstancedMesh(src.geometry, src.material, n);
+  const src = tmp.children[0], mesh = new THREE.InstancedMesh(src.geometry, kindMat(src.material, 'inst'), n);
   mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; // no shadow pass: wheels and links sit under the hull's shadow (measured: every extra shadow call costs frame time with 150 units)
   parent.add(mesh);
   return mesh;
