@@ -59,7 +59,7 @@ describe("fighting in town", () => {
       const h = b.city.filter((c: any) => !c.stall)[Math.floor(b.city.filter((c: any) => !c.stall).length / 2)]; b.city = [h];
       const tank = put(b, { t: "kol", team: 0, x: h.x - h.hw - 300, y: h.y, hp: 1200 });
       const e = put(b, { t: "sol", w: "ak", team: 1, x: h.x + h.hw + 120, y: h.y });
-      e.hp = e.mh = 1e6; // does not die: only the house is the question
+      e.hp = e.mh = 1e6; e.cons = 1e9; // does not die and stays where it is (a man looking round would drift): only the house is the question
       if (spotter) { const sp = put(b, { t: "sol", w: "ak", team: 0, x: h.x + h.hw + 120, y: h.y + h.hh + 130 }); sp.hp = sp.mh = 1e6; } // sees the enemy from the street beside the house (and is not shot dead meanwhile)
       return { b, h, tank };
     };
