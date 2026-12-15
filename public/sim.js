@@ -1020,6 +1020,26 @@ function campFree(b, p) { // a place must lie on open ground: on the field, outs
   if (p.x < 60 || p.x > (b.w ?? W) - 60 || p.y < 60 || p.y > H - 60 || inTown(b, p.x)) return false;
   return !(b.city && cityHit(b.city, p.x, p.y, 50));
 }
+/** A camp in the town: a man (or machine) in its range takes cover instead of a row place: the free corner of a house that he can walk to in a straight line,
+ *  within the range, spaced from the others; corners on the side facing his own base come first (the house stands between him and the enemy, he holds the angle
+ *  along the street). { x, y } or null. */
+function townSpot(b, c, u, taken) {
+  const sol = u.t === "sol", pad = sol ? 22 : 56, R = UNITS[c.t].r * 0.9, dir = u.team === 0 ? 1 : -1, gap = sol ? 60 : 110;
+  let best = null, bs = Infinity;
+  for (const h of b.city) {
+    if (h.dead || h.low || Math.abs(h.x - c.x) > R + h.hw || Math.abs(h.y - c.y) > R + h.hh) continue;
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+      const x = h.x + sx * (h.hw + pad), y = h.y + sy * (h.hh + pad);
+      if (len(x - c.x, y - c.y) > R || x < 60 || x > (b.w ?? W) - 60 || y < 60 || y > H - 60) continue;
+      const d = len(x - u.x, y - u.y);
+      if (d > 340 || cityHit(b.city, x, y, pad - 2) || taken.some((t) => len(t.x - x, t.y - y) < gap) || cityBlocked(b.city, u.x, u.y, x, y, 12)) continue;
+      const score = d + (sx === -dir ? 0 : 140) + (((u.id * 7 + sx * 3 + sy * 5) & 15) + 16) % 16 * 3; // his own taste, the same everywhere
+      if (score < bs) { bs = score; best = { x, y }; }
+    }
+  }
+  if (!best && !cityHit(b.city, u.x, u.y, pad) && !taken.some((t) => len(t.x - u.x, t.y - u.y) < gap)) best = { x: u.x, y: u.y }; // nothing to hide behind: he holds where he stands
+  return best;
+}
 function campLeave(u) { u.cp = undefined; u.sk = undefined; u.sx = undefined; u.sy = undefined; u.ar = 0; u.rtn = 0; u.cw = undefined; u.sd = 0; }
 /** Once per step: who belongs to which camp. Own units inside a finished camp's range (and out of the town) join the nearest one and are given a fixed place;
  *  a fallen camp releases them. */
@@ -1027,19 +1047,27 @@ function campPlan(b) {
   const camps = b.units.filter((u) => UNITS[u.t].camp && !u.dead && !u.cons && u.hp > 0);
   CAMPS = null; SETTLED = []; CAMPBODY = [];
   if (!camps.length) { for (const u of b.units) if (u.cp !== undefined) campLeave(u); return; }
-  CAMPS = new Map(camps.map((c) => [c.id, c])); CAMPBODY = camps;
+  CAMPS = new Map(camps.map((c) => [c.id, c])); CAMPBODY = camps; const TAKEN = new Map(); // town camp -> the covers in use
   const used = new Map(camps.map((c) => [c.id, new Map()])); // camp -> role -> Set of place numbers in use
   const fresh = [];
   for (const u of b.units) {
     if (u.cp !== undefined && !CAMPS.has(u.cp)) campLeave(u); // its camp has fallen: on to the enemy
     if (u.cp !== undefined && !campMember(u)) { campLeave(u); continue; }
+    if (u.cp !== undefined && u.sk === -1) { (TAKEN.get(u.cp) ?? TAKEN.set(u.cp, []).get(u.cp)).push({ x: u.sx, y: u.sy }); continue; } // a man in cover in the town
     if (u.cp !== undefined) { const m = used.get(u.cp), r = campRole(u); (m.get(r) ?? m.set(r, new Set()).get(r)).add(u.sk); if (u.ar && u.t !== "sol" && !UNITS[u.t].air) SETTLED.push(u); continue; }
-    if (!campMember(u) || inTown(b, u.x)) continue;
+    if (!campMember(u)) continue;
+    const tu = inTown(b, u.x); // a town camp takes the men in the town, a camp outside those outside it
     let best = null, bd = Infinity;
-    for (const c of camps) { if (c.team !== u.team || u.cpOff === c.id) continue; const dd = len(c.x - u.x, c.y - u.y); if (dd <= UNITS[c.t].r && dd < bd) { bd = dd; best = c; } }
+    for (const c of camps) { if (c.team !== u.team || u.cpOff === c.id || inTown(b, c.x) !== tu || (tu && UNITS[u.t].air)) continue; const dd = len(c.x - u.x, c.y - u.y); if (dd <= UNITS[c.t].r && dd < bd) { bd = dd; best = c; } }
     if (best) fresh.push([u, best]);
   }
-  for (const [u, c] of fresh) { // newcomers in the order of their ids: the smallest free place of their role that lies on open ground
+  for (const [u, c] of fresh) {
+    if (inTown(b, c.x)) { // in the town: cover behind a house corner
+      const taken = TAKEN.get(c.id) ?? TAKEN.set(c.id, []).get(c.id), p = townSpot(b, c, u, taken);
+      if (p) { taken.push(p); u.cp = c.id; u.sk = -1; u.sx = p.x; u.sy = p.y; u.ar = 0; u.rtn = 0; }
+      continue;
+    }
+    // newcomers in the order of their ids: the smallest free place of their role that lies on open ground
     const role = campRole(u), m = used.get(c.id), set = m.get(role) ?? m.set(role, new Set()).get(role);
     for (let k = 0; k < campCap(role); k++) {
       if (set.has(k)) continue;
@@ -1054,7 +1082,7 @@ function campPlan(b) {
 function campHold(b, u, d, e, fast, stuck, dt) {
   const camp = CAMPS?.get(u.cp);
   if (!camp || u.sx === undefined) return false;
-  if (inTown(b, u.x)) { u.cpOff = camp.id; campLeave(u); return false; } // it went into the town (a sortie): no way back through the streets, it marches on as usual
+  if (inTown(b, u.x) && !inTown(b, camp.x)) { u.cpOff = camp.id; campLeave(u); return false; } // it went into the town (a sortie): no way back through the streets, it marches on as usual
   const ed = e ? len(e.x - u.x, e.y - u.y) : Infinity, away = len(u.x - camp.x, u.y - camp.y);
   if (!u.rtn && away > CAMP.leash) u.rtn = 1;
   if (!u.rtn && e && ed <= d.r + MARCH_GAP) { u.ar = 0; u.cw = undefined; return false; } // a sortie: the normal fight, in range it fires, beyond it it closes in
@@ -1065,7 +1093,7 @@ function campHold(b, u, d, e, fast, stuck, dt) {
   if (l <= R || (u.ar === 1 && l <= R * 1.6) || (u.ar === 2 && l <= 200)) { // on its place (a push from a neighbour does not send it off again)
     if (l <= R) u.ar = 1; // else it keeps what it had: 1 = on the place, 2 = as near as the crowd lets it come
     u.rtn = 0; u.cw = undefined;
-    u.a = turn(u, datan2(0, u.team === 0 ? 1 : -1), dt);
+    u.a = turn(u, datan2(0, u.team === 0 ? 1 : -1) + (u.sk === -1 ? (((u.id * 7) % 9) - 4) * 0.1 : 0), dt); // in the town each man covers his own sector
     return true;
   }
   u.ar = 0;

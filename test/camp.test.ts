@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { capacity, slotPos, CAMP_RING } from "../public/camp-form.js";
 import { createRt, RT, rtAdvance, rtApply } from "../public/rt.js";
 import { UNITS, stepBattle, simUnit, W, H } from "../public/sim.js";
+import { cityHit } from "../public/city.js";
 
 const field = { w: W, h: H };
 const mem = (list: [number, string, string?][]) => list.map(([id, t, w]) => ({ id, t, w }));
@@ -105,5 +106,28 @@ describe("camp in a real match", () => {
     expect(far).toBeLessThan(900);
     expect(members().length).toBeGreaterThanOrEqual(before);
     expect(members().filter((u: any) => !u.ar).length).toBe(0);
+  });
+});
+
+// a camp inside the town (17.12.2026, Ben: "innerhalb der Stadt funktioniert das nicht"): the men take cover at house corners instead of rows
+describe("camp inside the town", () => {
+  const run = () => {
+    const b: any = createRt(11); b.money = [9e7, 9e7]; b.oil = [9999, 9999];
+    const q = (key: string, n: number) => { for (let i = 0; i < n; i++) rtApply(b, 0, { type: "queue", key, d: 1 }); };
+    q("uzi", 3); q("ak", 3); q("tec", 2); q("kol", 2);
+    rtAdvance(b, b.tick + 60 * 60);
+    expect(rtApply(b, 0, { type: "fort", key: "camp", x: 4700, y: 2532 })).toBeNull();
+    for (let s = 1; s <= 110; s++) { rtAdvance(b, b.tick + 60); for (const u of b.units) if (u.team === 0 && !u.dead && u.cp === undefined && u.x > 5900 && u.t !== "mgx") u.dead = true; if (s === 45) for (const k of Object.keys(b.queue[0])) b.queue[0][k] = 0; }
+    return b;
+  };
+  it("gathers the men in cover round the corners of the houses, standing, none inside a house", () => {
+    const b = run(), m = b.units.filter((u: any) => u.cp !== undefined && !u.dead);
+    expect(m.length).toBeGreaterThan(15);
+    expect(m.filter((u: any) => !u.ar).length).toBeLessThanOrEqual(2);
+    for (const u of m) expect(cityHit(b.city, u.x, u.y, 0)).toBeNull();
+  });
+  it("is deterministic", () => {
+    const f = () => JSON.stringify(run().units.map((u: any) => [u.id, u.x, u.y, u.cp ?? null, u.sk ?? null]));
+    expect(f()).toBe(f());
   });
 });
