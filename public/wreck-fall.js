@@ -14,8 +14,9 @@ export function fallWrecks(decals, tick, PT, dt, WS) {
     const body = g.children[1]; if (!body || body.userData.fall !== w) continue;
     const age = (tick - w.t) * DT, st = body.userData;
     if (st.y0 === undefined) { st.y0 = body.position.y; st.ry = body.rotation.y; }
-    if (age >= DROP + BOUNCE) { if (!st.done) { st.done = true; body.position.y = st.y0; body.rotation.set(0, st.ry, 0); } continue; }
+    if (age >= DROP + BOUNCE) { if (!st.done) { st.done = true; body.position.y = st.y0; body.rotation.set(0, st.ry, 0); for (const c of body.children) c.visible = true; } continue; }
     st.done = false;
+    for (let i = 1; i < body.children.length; i++) body.children[i].visible = age >= DROP; // the torn-off plates of the wreck lie on the ground only after the hit
     const seed = frac(w.x * 0.731 + w.y * 0.317), dir = seed < 0.5 ? -1 : 1;
     if (age < DROP) {
       const q = Math.max(0, age) / DROP;

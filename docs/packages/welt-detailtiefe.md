@@ -1,3 +1,5 @@
+NACHTLAUF FERTIG 15.12.2026 06:50
+
 # Welt in der Detailtiefe der Soldaten
 
 Auftrag im Wortlaut: `auftrag-welt-detailtiefe.md`. Stilregeln: `welt-stilsprache.md`.
@@ -65,34 +67,96 @@ Die Messung schwankt zwischen zwei Läufen um etwa 15 % (ganzes Feld 15,3 ms im 
 ## Pilot: Artillerie neu (`public/model-artillery.js`, seit 16.12. im Spiel)
 Haubitze auf Drehscheibe mit Spreizlafette, Wiege, Bremse und Vorholer, Verschluss, Mündungsbremse, Sandsackwall aus facettierten Säcken, Granaten, Kisten, Wimpel, zwei Mann Besatzung (Richtschütze am Handrad, Ladeschütze mit der nächsten Granate). 6.324 Dreiecke, 30 Aufrufe (vorher 348 und 29). Bilder: `img/welt/pilot-art.png` (alt gegen neu), `pilot-art-varianten.png` (drei Stilvarianten).
 
+## Zieltabelle (Nachtlauf)
+| Goal-Punkt | Beleg (Bild, Messwert, Test) | erfüllt |
+|---|---|---|
+| 1a. Vorher/Nachher je Teil aus der Galerie | Bilder `img/welt/vorher-*.png` und `nachher-*.png`; alt und neu nebeneinander per `?old=mor,pak,mg,mgx,chip,lab,oil,sat,jet` | ja |
+| 1b. Bild aus dem echten Spiel bei Zoom 6 bis 10 | `nachher-spiel-zoom8.png` (Fahrzeuge, Cobra, Stellungen, beide Teamfarben), `pilot-art-spiel-zoom10.png`, `nachher-truemmer-spiel.png`, `nachher-hauseinsturz-streifen.png`, `nachher-luftschlag-spiel.png`, `nachher-emp.png`, `nachher-hubschrauber-absturz.png` | ja |
+| 2. Eine Reihe aller Typen nebeneinander | `vorher-reihe.png` und `nachher-reihe.png` (`STATS=1 node test/gallery-shots.mjs nachher "reihe=k=row&cols=7&t=1500"`) | ja |
+| 3. Bildzeit mit 150 Einheiten vorher/nachher | `node test/perf.mjs`, Median vorher → nachher, zwei Läufe: Feld 13,2 → 6,4 und 7,1 ms; Zoom 6 10,4 → 8,8 und 10,6 ms; Zoom 10 12,0 → 11,3 und 13,1 ms. Schlechtester Fall plus 9 Prozent, Grenze war plus 20 Prozent. Andere Sitzungen nutzten dieselbe Grafikkarte, die Werte schwanken also | ja |
+| 3b. Ein Mesh je starrem Teil, Partikel gedeckelt | Zeichenaufrufe in der Tabelle unten; Trümmer höchstens 160 Stück, Partikel bei 520 bis 560 gedeckelt | ja |
+| 4. Spiellogik unberührt, Zufall fest oder rein lokal | `git log --stat` der eigenen Commits: kein Eintrag für `public/sim.js`, `public/rt.js`; Bewegungen aus `t`, `u.rc`, Tick und Einheiten-ID | ja |
+| 5. Tests grün, keine neuen Typfehler | `npx vitest run`: 252 von 252; `npx tsc --noEmit`: 74 Fehler wie vorher, alle in `test/` | ja |
+| Umfang: Stellungen `mor`, `mg`, `pak`, `mgx` | neu: Artillerie, MG-Nest, Panzerabwehr; verfeinert: befestigtes Nest (Form von Bene bleibt) | ja |
+| Umfang: Fahrzeuge `kol`, `mini`, `dro`, `mas`, `tec` | neu: Kampfpanzer, Mosquito, Cobra; verfeinert ohne Umbau: Mastodon, Technical | ja |
+| Umfang: Gebäude | neu: Ölturm Stufe 1 bis 6, Chipfabrik, Forschung; ergänzt: Satellitenstation; unverändert: Kaserne und Arbeiter (siehe Annahme 5) | ja |
+| Umfang: Taktikschläge | Luftschlag: neuer Jet mit Nachbrenner und Abdrehen; EMP: Zielring, Kuppel, Stoßring, Lichtbögen | ja |
+| Umfang: Zerstörung | Trümmer, Wracks für alle Maschinen und Stellungen, Hubschrauber-Absturz, Hauseinsturz stockwerkweise, Sterbeanimationen der Soldaten je Trefferart (`nachher-sterben-kugel.png`, `-scharfschuetze.png`, `-flamme.png`, im Spiel `folge-sterben-spiel-12.png`) | ja |
+
 ## Wellen und Stand
 | Welle | Inhalt | Stand |
 |---|---|---|
 | 0 | Befund, Stilregeln, Plan | erledigt 16.12. |
-| 1 | Galerie, Aufnahme- und Mess-Skript, Bausteine | erledigt: Galerie, Skripte, Grundformen, drehende Räder und umlaufende Ketten (`wheelSet`, `trackSet`); offen: Partikel und Trümmer als Bausteine (kommen mit Welle 6) |
-| 2 | Fahrzeuge P1 bis P4 | Mastodon erledigt (Kette läuft um, alle Räder drehen, Kommandant; Form unverändert); Kampfpanzer und Mosquito in Arbeit; Technical wartet auf die Laufanimations-Sitzung |
-| 3 | Befestigungen P6 bis P9, Cobra P5 | Artillerie, Panzerabwehr und Cobra erledigt und im Spiel; MG-Nest und befestigtes MG-Nest offen (dort arbeitete die Laufanimations-Sitzung) |
-| 4 | Gebäude P10 bis P14 | Unterbau erledigt (`base-anim.js`, eigene Maschinerie je Gebäude, `NEW_SITE`); Chipfabrik und Forschungszentrum in Arbeit; Ölturm, Kaserne, Hof offen |
-| 5 | Taktikschläge P15, P16 | offen |
-| 6 | Sterben, Hauseinsturz, Brand und Explosion P17 bis P20 | offen |
-| 7 | Gesamtprüfung, Vorher/Nachher-Mappe | offen |
+| 1 | Galerie, Aufnahme- und Mess-Skript, Bausteine | erledigt |
+| 2 | Fahrzeuge | erledigt: Mastodon, Kampfpanzer, Mosquito, Technical |
+| 3 | Befestigungen, Cobra | erledigt: Artillerie, Panzerabwehr, MG-Nest, befestigtes Nest, Cobra |
+| 4 | Gebäude | erledigt: Unterbau (`base-anim.js`, `NEW_SITE`, `EXTRA_SITE`), Chipfabrik, Forschung, Ölturm 1 bis 6, Satellit ergänzt |
+| 5 | Taktikschläge | erledigt: Jet (`model-jet.js`), EMP (`emp-fx.js`) |
+| 6 | Zerstörung | erledigt: Trümmer (`debris-fx.js`), Wracks, Absturz (`wreck-fall.js`), Hauseinsturz (`house-fall.js`), Sterben (`soldier-death.js`) |
+| 7 | Gesamtprüfung | erledigt: Reihe, Spielbilder, Messung, Tests |
 
 ### Gemessen nach dem Umbau (`STATS=1 node test/gallery-shots.mjs ...`, Instanzen mitgezählt)
-| Modell | Dreiecke vorher | nachher | Aufrufe vorher | nachher | bewegliche Teile vorher | nachher | Bild |
-|---|---|---|---|---|---|---|---|
-| Artillerie | 348 | 6.324 | 29 | 30 | 2 | 2 Gruppen und 2 Mann | `img/welt/pilot-art.png`, `pilot-art-spiel-zoom10.png` |
-| Panzerabwehr | 204 | 4.688 | 17 | 18 | 0 | 8 | `img/welt/nachher-pak-alt-neu.png` |
-| Cobra | 948 | 3.108 | 6 | 5 | 3 | 3 | `img/welt/nachher-cobra.png` |
-| Mastodon | 21.660 | 19.388 | 3 | 8 | 2 | 7 | `img/welt/nachher-mastodon.png` |
+| Modell | Dreiecke vorher | nachher | Aufrufe vorher | nachher | Bild |
+|---|---|---|---|---|---|
+| Artillerie | 348 | 7.460 | 29 | 30 | `pilot-art.png`, `folge-artillerie-12.png` |
+| MG-Nest | 5.712 | 5.784 | 89 | 17 | `nachher-stellungen.png` |
+| Panzerabwehr | 204 | 5.256 | 17 | 18 | `nachher-pak-alt-neu.png` |
+| Befestigtes Nest | 20.258 | 23.042 | 122 | 55 | `vorher-mgx.png`, `nachher-mgx.png` |
+| Kampfpanzer | 5.700 | 8.900 | 3 | 8 | `nachher-panzer.png`, `folge-panzer-12.png` |
+| Mosquito | 4.084 | 5.784 | 10 | 8 | `nachher-panzer.png` |
+| Cobra | 948 | 3.108 | 6 | 5 | `nachher-cobra.png` |
+| Mastodon | 21.660 | 19.388 | 3 | 8 | `nachher-mastodon.png` |
+| Technical | 3.676 | 5.424 | 20 | 20 | `vorher-technical.png`, `nachher-technical.png` |
+| Ölturm Stufe 3 | 1.204 | 4.632 | 17 | 12 | `nachher-oelturm-1-3-6.png` |
+| Ölturm Stufe 6 | nicht gemessen | 10.928 | nicht gemessen | 38 | `nachher-oelturm-6.png` |
+| Chipfabrik | 1.212 | 6.804 | 21 | 33 | `nachher-chip-forschung.png` |
+| Forschung | 920 | 6.272 | 16 | 25 | `nachher-chip-forschung.png` |
+| Satellit | 3.580 | 6.140 | 41 | 42 | `nachher-satellit.png` |
+| Jet (Luftschlag) | nicht gemessen (Quader) | 830 | nicht gemessen | 3 | `nachher-jet.png` |
+
+Vorher-Werte aus dem Befund oben (16.12.), Nachher-Werte aus dem genannten Befehl. Kampfpanzer und Mastodon haben mehr Aufrufe als vorher, weil Ketten, Räder und Besatzung jetzt eigene bewegte Teile sind.
+
+### Kritische Runden
+Runde 1 (schwächste Stellen der eigenen Bilder, behoben und neu angesehen):
+1. EMP: Drahtkuppel dünn, Wirkungsphase kaum sichtbar. Behoben: Leuchtkörper in der Kuppel, schwache Fläche über der Zone, 16 längere Lichtbögen (`nachher-emp.png`).
+2. MG-Nest: MG wirkte wie eine Kanone, Wall zu klein. Behoben: Mantel 1,25 dick, Länge 15,6, Hufeisenwall mit drei Reihen über 250 Grad (`nachher-stellungen.png`).
+3. Wracks: Hubschrauber schwebte, Artillerierohr zeigte nach oben, Sandsäcke ganz schwarz. Behoben (`nachher-wracks.png`), dazu der Absturz als Bewegung (`nachher-hubschrauber-absturz.png`).
+
+Bewegung als Bildfolge geprüft (12 Bilder über 2 s): Artillerie beim Feuern und Laden (`folge-artillerie-12.png`), Kampfpanzer mit schwenkendem Turm (`folge-panzer-12.png`); 8 Bilder über 1,9 s: Hauseinsturz, 8 Bilder über 1,2 s: Absturz.
+
+Runde 2:
+1. Hubschrauber-Absturz: die losen Wrackplatten schwebten während des Falls mit. Behoben: sie liegen erst nach dem Aufprall (`nachher-hubschrauber-absturz-2.png`).
+2. Sterben: im Spiel fiel der Soldat nur wie ein Brett. Behoben: je Trefferart eigene Abläufe (Kugel: drei Varianten, Scharfschütze: zwei, Flamme: zwei, Druckwelle: schlaffe Endlagen ohne Glieder im Boden), Waffe fällt daneben; im echten Renderer als 12 Bilder über 2 s geprüft (`folge-sterben-spiel-12.png`, `nachher-sterben-spiel.png`).
+3. Vorher-Zahlen im Dokument waren zum Teil geschätzt. Behoben: alle aus dem Befund vom 16.12. übernommen, Ungemessenes steht als „nicht gemessen“.
+
+Bekannte Reste (klein, bewusst so gelassen): Bei zwei Endlagen liegt ein Arm bis 5 Modell-Einheiten über dem Boden (der Rucksack stützt den Körper). Die Blutlache liegt am alten Ort und nicht immer genau unter dem Körper. Die Trefferart wird im Bild aus dem nächsten Gegner am Ort des letzten Treffers abgeleitet (`killerOf` in `game.js`), die Simulation bleibt unberührt.
 
 ### Annahmen (ohne Rückfrage getroffen, änderbar)
-1. 16.12.2026: Stellungen tragen die Teamfarbe als Akzent (Band, Wimpel, Tuch, Uniformen), nicht flächig. Umschalten: ein Parameter `style` in `model-parts.js` (`styleOf`), Vergleich in `img/welt/pilot-art-varianten.png`.
-2. 16.12.2026: Die alten Blockmodelle bleiben im Code und sind mit `?old=mor,pak,chip,lab` zum Vergleich sichtbar; gelöscht wird nichts.
-3. 16.12.2026: Jedes Modell bringt seine eigene Bewegung als `pose(u, t, m)` mit; `poseUnit` ruft sie nach der bisherigen Bewegung auf (eine Zeile). Gebäude bringen bewegliche Teile über `machine(...)` mit.
+1. Stellungen tragen die Teamfarbe als Akzent (Band, Wimpel, Tuch, Uniformen), nicht flächig. Umschalten: ein Parameter `style` in `model-parts.js` (`styleOf`), Vergleich in `img/welt/pilot-art-varianten.png`.
+2. Die alten Modelle bleiben im Code und sind mit `?old=mor,pak,mg,mgx,chip,lab,oil,sat,jet` zum Vergleich sichtbar; gelöscht wurde nichts.
+3. Jedes Modell bringt seine eigene Bewegung als `pose(u, t, m)` mit; Gebäude bringen bewegliche Teile über `machine(...)` mit.
+4. Mastodon, Technical und befestigtes Nest sind Benes Entwürfe: Form und Gleitstil unverändert, nur Details, Laufwerk und Zusammenfassen von Meshes.
+5. Kaserne (73.672 Dreiecke, 120 Aufrufe) und Arbeiter im Hof bleiben unverändert: Die Kaserne ist das von Bene zurückgeholte Originalmodell und schon dichter als alles andere; die Arbeiter sind Soldatenmodelle und gehören den Soldaten-Sitzungen.
+6. Der Hauseinsturz ersetzt das Zusammenquetschen in `city3d.js` (zwei Zeilen Einhängung, Datei der Häuser-Sitzung): Stockwerke fallen von oben nach unten, Trümmerhaufen wie bisher.
 
-## Offene Entscheidungen (Ben)
-1. Wie viel Teamfarbe tragen Stellungen: Akzent (Sand und Oliv, Teamfarbe nur an Band, Wimpel, Tuch und Uniformen), Teamfarbe (Geschütz ganz in Teamfarbe) oder Tarnflecken (Oliv mit Flächen in Teamfarbe). Bild `pilot-art-varianten.png`.
-2. Sterbeanimation der Soldaten: `model-soldier.js` und die Soldaten-Teile von `render3d.js` gehören gerade zwei anderen Sitzungen. Reihenfolge klären.
+## Für Ben am Morgen
+Was sich geändert hat:
+1. Alle Fahrzeuge, die Cobra und alle Stellungen sind neu oder verfeinert, mit drehenden Rädern, umlaufenden Ketten, Besatzung und Rückstoß.
+2. Ölturm (6 Stufen), Chipfabrik und Forschungszentrum sind neu gebaut und bewegen sich; die Satellitenstation hat Details bekommen.
+3. Luftschlag mit neuem Jet, EMP mit Kuppel und Lichtbögen in der 3D-Szene.
+4. Zerstörung: Trümmer fliegen, Wracks für jede Maschine und Stellung, die Cobra stürzt ab, Häuser fallen stockwerkweise, Soldaten sterben je nach Trefferart anders.
+5. Bildzeit mit 150 Einheiten: in der Feldansicht etwa halbiert (13,2 → 6,4 bis 7,1 ms), nah herangezoomt gleich bis 9 Prozent langsamer (Zoom 10: 12,0 → 11,3 bis 13,1 ms).
+
+Die drei besten Vorher/Nachher-Bilder:
+1. `docs/packages/img/welt/vorher-reihe.png` gegen `docs/packages/img/welt/nachher-reihe.png`
+2. `docs/packages/img/welt/nachher-oelturm-6.png`
+3. `docs/packages/img/welt/nachher-hauseinsturz-streifen.png`
+
+Offene Entscheidungen mit Empfehlung:
+1. Teamfarbe an Stellungen: Akzent (gebaut, empfohlen), flächige Teamfarbe oder Tarnflecken. Bild `pilot-art-varianten.png`.
+2. Kaserne: so lassen (empfohlen) oder die 120 Zeichenaufrufe zusammenfassen; das wäre ein Eingriff in Benes Modell.
+3. Alte Modelle hinter `?old=` behalten (empfohlen bis zur Abnahme) oder nach der Abnahme löschen; das Löschen braucht Benes Ja.
+4. Nichts ist gepusht; alle Commits liegen lokal auf `feature/stadt-und-effekte`.
 
 ## Abhängigkeiten zu anderen Sitzungen
 - `public/models3d.js`, `model-soldier.js`, `model-view.js` hatten am 16.12. ungesicherte Änderungen anderer Sitzungen. Neue Modelle entstehen deshalb als eigene Dateien; in `buildUnit` und `poseUnit` kommt je Modell nur eine Zeile, sobald die Datei sauber ist.

@@ -22,6 +22,7 @@ import { tyreTracks } from './tyre-tracks.js';
 import { makeDebris } from './debris-fx.js';
 import { createEmpFx } from './emp-fx.js';
 import { fallWrecks } from './wreck-fall.js';
+import { poseDeath } from './soldier-death.js';
 import { animateBases } from './base-anim.js';
 import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } from './models3d.js';
 
@@ -607,6 +608,7 @@ export function createRenderer(cv) {
   }
 
   // corpses: a soldier sags at the knees and falls over as a whole body (same size and weapon as alive), lies 30 s, a blood pool grows
+  const OLD_DEATH = (new URLSearchParams(location.search).get('old') || '').split(',').includes('death');
   const FLY = 0.7; // seconds in the air after a grenade
   const HURL = 0.55, BOUNCE = 0.35; // after a tank shell: seconds of the long flight and of the one bounce behind it
   // the loose limbs of a man flung by a tank shell: they flail in the air and come to rest sprawled (seed: his own random numbers)
@@ -661,6 +663,7 @@ export function createRenderer(cv) {
       const gr = Math.min(1, Math.max(0, (a - 0.35) / 2.2));
       const dir = new THREE.Vector3(Math.cos(c.fd), 0, Math.sin(c.fd)), axis = new THREE.Vector3(0, 1, 0).cross(dir).normalize();
       e.pivot.quaternion.setFromAxisAngle(axis, th * 0.97);
+      if (!OLD_DEATH) poseDeath(e, a, c, USC); // how he goes down depends on what hit him (soldier-death.js); ?old=death shows the former plank fall
       const R = c.R * Math.pow(gr, 0.6) * WS;
       e.pool.visible = e.pool2.visible = gr > 0; e.pool.scale.setScalar(Math.max(R, 1e-4)); e.pool2.scale.setScalar(Math.max(R * 0.55, 1e-4));
     }

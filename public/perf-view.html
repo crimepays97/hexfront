@@ -29,13 +29,15 @@ const S = { ph: 'bat', sh: [], bu: [], fx: [] };
 const EMPS = q.get('emp') ? [{ id: 1, team: 0, x: RT.w / 2, y: RT.h / 2, tick: 0 }] : null;
 // ?crash=0.5 shows a helicopter that was shot down over the middle of the field, that many seconds after its death
 const CRASH = q.get('crash') ? [{ x: RT.w / 2, y: RT.h / 2, kind: 'dro', a: 0.4, team: 0, fire: false, t: 0 }] : null;
+// ?dead=1.2 shows six fallen soldiers that many seconds after their death, one per kind of hit (ak, uzi, snp, flame, mg, gl)
+const DEAD = q.get('dead') ? ['ak', 'uzi', 'snp', 'flame', 'mg', 'gl'].map((by, i) => ({ t: 0, x: RT.w / 2 - 190 + (i % 3) * 190, y: RT.h / 2 - 80 + Math.floor(i / 3) * 170, team: i % 2, w: 'ak', by, fd: 0.4 + i * 1.1, t0: 0, R: 14, s: Array.from({ length: 8 }, (_, k) => ((i * 0.37 + k * 0.21 + 0.11) % 1)), br: Array.from({ length: 12 }, (_, k) => 0.8 + ((i + k) % 5) * 0.1) })) : null;
 const AIR = q.get('strike') ? [{ id: 1, t: Number(q.get('strike')), bombs: Array.from({ length: 14 }, (_, i) => ({ team: 0, x: RT.w / 2 + ((i * 53) % 200) - 100, y: RT.h / 2 + ((i * 97) % 240) - 120, tick: Math.round((3.7 + i * 0.06) * 60) })) }] : null;
 const cpu = [], gap = []; let last = performance.now(), t0 = last;
 function loop(now) {
   const dt = (now - last) / 1000; gap.push(now - last); last = now;
   if (!STILL) for (const u of L) { const sp = UNITS[u.t].s; if (sp) u.x = u.x0 + u.dir * (((now - t0) / 1000 * sp) % 160); }
   const a = performance.now();
-  R.frame({ S, ME: 0, workers: [0, 0], air: AIR, emps: EMPS, ctick: EMPS ? Math.round((Number(q.get('emp')) + 3) * 60) : CRASH ? Math.round(Number(q.get('crash')) * 60) : 0, L, CR: [], WR: CRASH || [], CP: [], PT: [], dt, shk: 0, ring: null, ghost: null });
+  R.frame({ S, ME: 0, workers: [0, 0], air: AIR, emps: EMPS, ctick: EMPS ? Math.round((Number(q.get('emp')) + 3) * 60) : CRASH ? Math.round(Number(q.get('crash')) * 60) : 0, L, CR: [], WR: CRASH || [], CP: DEAD ? (DEAD.forEach((c) => { c.t0 = performance.now() - Number(q.get('dead')) * 1000; }), DEAD) : [], PT: [], dt, shk: 0, ring: null, ghost: null });
   cpu.push(performance.now() - a);
   requestAnimationFrame(loop);
 }
