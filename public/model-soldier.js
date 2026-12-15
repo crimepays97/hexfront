@@ -1,19 +1,24 @@
-// model-soldier.js - the infantry soldier: one body for everybody (boots, legs with knee pads, belt with pouches, plate carrier with chest
-// pouches, backpack, shoulder pads, neck, head with goggles and helmet, both arms with gloves) and, separately, one model per weapon in
-// his hands. Soldiers look the same; only the weapon differs. Units are field units: x forward, y sideways, z height (feet at 0).
-// Everything is merged per colour (a few draw calls per soldier).
+// model-soldier.js - the infantry soldier: one jointed body for everybody and, separately, one model per weapon in his hands.
+// A skeleton: pelvis - hip, knee, ankle on each side - chest (turns at the waist) - neck - shoulder and elbow on each side.
+// The shapes stay faceted hulls (plastic army men, a little more real), no spheres. Proportions of a man 18 units tall:
+// head 3.15 (a sixth), legs 8.4 (47 %), shoulders 6.75, hips 4.45 (sturdy: muscular, not taller); weapons are about 1.3 times their real size (never longer than the man).
+// Units are field units: x forward, y sideways (+ = right), z height (feet at 0). Everything is merged per rigid part.
 import * as THREE from 'three';
 import { collector, pivotGroup } from './model-tank.js';
 
 const BLACK = '#17191a', DARK = '#2a2e30', STEEL = '#4a5257', OLIVE = '#4a5238', TAN = '#8a7a58', SKIN = '#c9a07e', GLASS = '#1d3a46', ORANGE = '#ff9b3d', RED = '#d32f2f';
-const HAND_R = [3.6, 2.4, 6.7], HAND_L = [8, 0.6, 6.7]; // where the hands hold a normal rifle (x, y, z)
+
+// ---- the skeleton (rest pose: standing straight, arms hanging) ----
+const HIPZ = 8.4, HIPY = 1.08, KNEEZ = 4.5, ANK = 1.0, L1 = HIPZ - KNEEZ, L2 = KNEEZ - ANK; // thigh 3.9, shin 3.5
+const WAISTZ = 10.0, NECKP = [0.2, 0, 15.0], SHY = 2.45, SHZ = 14.2, LA = 3.4, LF = 3.3; // upper arm 3.4, elbow to the palm 3.3
+const FIELD = 2.88; // a soldier is drawn this many times larger than the field (USC in render3d.js): field speed / FIELD = his own speed
 
 // ---- faceted shapes (convex hulls of a few rings): a little more body than boxes, still low poly and hard edged ----
 const K = Math.cos(Math.PI / 8);
 /** Octagon ring around centre (cx, cy, cz): w wide (sideways), d deep (forward). */
 const ring = (cx, cy, cz, w, d) => Array.from({ length: 8 }, (_, i) => { const a = (i + 0.5) * Math.PI / 4; return [cx + Math.cos(a) * d / 2 / K, cy + Math.sin(a) * w / 2 / K, cz]; });
-/** A stack of rings = one smooth-ish solid: rows [z, w, d] around centre (cx, cy). */
-const loft = (c, cx, cy, rows, col) => c.hull(rows.flatMap(([z, w, d]) => ring(cx, cy, z, w, d)), col);
+/** A stack of rings = one solid: rows [z, w, d, dx] around centre (cx, cy); dx pushes one ring forward or back. */
+const loft = (c, cx, cy, rows, col) => c.hull(rows.flatMap(([z, w, d, dx = 0]) => ring(cx + dx, cy, z, w, d)), col);
 /** A limb from p0 to p1 with a rectangular-ish section w0 x d0 at p0 and w1 x d1 at p1. */
 function limb2(c, p0, p1, w0, d0, w1, d1, col) {
   const ax = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], L = Math.hypot(...ax) || 1, a = ax.map((v) => v / L);
@@ -24,128 +29,263 @@ function limb2(c, p0, p1, w0, d0, w1, d1, col) {
   c.hull(pts, col);
 }
 
-/** Torso, backpack, head: everything above the hip (drawn in one group that is turned and leant). u = uniform, v = vest, h = helmet.
- *  gang: the gangster - jacket instead of plate carrier and backpack, bare head with short hair and a cloth over mouth and nose.
- *  hc: the head goes into its own collector (a group on the neck, so it can turn on its own). */
-function torso(c, u, v, h, gang, hc) {
-  loft(c, 0, 0, [[5.0, 4.4, 3.0], [6.2, 5.3, 3.5]], u); // pelvis
-  c.box(0, 0, 3.5, 5.5, 5.5, 0.8, BLACK); // belt
-  if (gang) {
-    loft(c, 0, 0, [[6.2, 5.0, 3.2], [7.8, 5.5, 3.5], [9.2, 6.6, 3.9]], u); // torso: narrow at the waist, broad at the shoulders
-    for (const s of [-1, 1]) { loft(c, 0.45, s * 2.1, [[5.8, 2.7, 2.3], [7.8, 3.0, 2.6], [9.2, 3.3, 2.4]], v); limb2(c, [0, s * 3.0, 9.5], [0, s * 3.9, 8.3], 2.2, 2.6, 1.8, 2.2, v); } // open jacket, two halves, shoulders
-    loft(c, -0.5, 0, [[9.0, 6.2, 2.6], [9.9, 4.6, 2.4]], v); // jacket collar
-    loft(c, -1.6, 0, [[8.6, 3.8, 1.6], [10.2, 3.0, 1.8]], v); // hood bunched up at the neck
-    limb2(c, [0.2, 0, 9.6], [0.4, 0, 10.9], 1.7, 1.7, 1.6, 1.6, SKIN); // neck
-    loft(hc, 0.9, 0.5, [[10.8, 2.0, 2.2], [11.6, 2.8, 3.0], [12.5, 2.9, 3.1], [13.3, 2.3, 2.5]], SKIN); // head
-    loft(hc, 0.75, 0.5, [[12.7, 3.7, 4.0], [13.7, 3.5, 3.6], [14.2, 2.4, 2.7]], BLACK); // short hair on top
-    loft(hc, -0.6, 0.5, [[11.4, 2.8, 1.6], [12.6, 3.0, 1.8]], BLACK); // and at the back
-    hc.box(2.35, 0.5, 0.3, 2.4, 12.1, 0.55, BLACK); // dark sunglasses
-    loft(hc, 1.0, 0.5, [[10.4, 2.4, 2.8], [11.2, 3.0, 3.3]], RED); // the cloth over mouth and nose, tied round the head
-    hc.box(2.5, 0.5, 0.35, 2.0, 9.7, 0.9, RED); // its tip hanging under the chin
-    hc.box(-1.05, 0.5, 0.5, 0.9, 10.3, 1.0, RED); // the knot at the back
-    return;
-  }
-  for (const s of [-1, 1]) c.box(1.9, s * 2.4, 1.3, 1.5, 5.4, 1.8, DARK); // belt pouches
-  c.box(-2, 0, 1, 2.6, 4.9, 1.6, DARK); // rear pouch
-  loft(c, 0, 0, [[6.2, 5.0, 3.2], [7.8, 5.4, 3.4], [9.2, 6.4, 3.8]], u); // torso: narrow at the waist, broad at the shoulders
-  loft(c, 0.45, 0, [[6.6, 5.6, 4.2], [8.2, 6.4, 4.5], [9.4, 6.2, 3.9]], v); // plate carrier
-  for (const y of [-1.8, 0, 1.8]) c.box(2.5, y, 1.1, 1.5, 6.9, 1.7, DARK); // chest pouches
-  c.box(2.4, 0, 0.5, 4.2, 9, 0.8, STEEL); // collar plate
-  c.box(-2.7, 0, 2.4, 4.6, 6.6, 3.8, DARK); // backpack
-  loft(c, -2.7, 0, [[9.8, 4.2, 2.2], [10.3, 3.0, 1.6]], DARK); // its flap
-  c.box(-3.6, 0, 1, 4, 9.2, 0.9, OLIVE); // rolled mat on top
-  for (const s of [-1, 1]) limb2(c, [0, s * 3.1, 9.5], [0, s * 4.0, 8.3], 2.3, 2.7, 1.9, 2.3, v); // shoulder pads
-  limb2(c, [0.2, 0, 9.6], [0.4, 0, 10.9], 1.7, 1.7, 1.6, 1.6, SKIN); // neck
-  loft(hc, 0.9, 0.5, [[10.7, 2.4, 2.6], [11.6, 3.3, 3.6], [12.6, 3.5, 3.7], [13.5, 2.8, 3.0]], SKIN); // head, pushed a little forward and towards the stock
-  hc.box(2.3, 0.5, 0.5, 2.5, 11.9, 0.9, GLASS); // goggles
-  loft(hc, 0.55, 0.5, [[12.3, 4.1, 4.7], [13.2, 4.3, 4.9], [14.1, 3.6, 4.1], [14.7, 2.3, 2.9]], h); // helmet shell
-  hc.box(2.5, 0.5, 0.9, 3.6, 12.9, 0.5, DARK); // helmet front edge
-  loft(hc, -1.3, 0.5, [[11.6, 3.4, 1.0], [12.6, 3.5, 1.2]], DARK); // helmet rear with the strap
+/** Pelvis with the belt and its pouches (moves with the hips). */
+function pelvis(c, u, gang) {
+  loft(c, 0, 0, [[7.9, 2.9, 2.1], [8.9, 4.1, 2.65], [10.2, 3.65, 2.45]], u);
+  loft(c, 0, 0, [[9.55, 4.0, 2.72], [10.0, 3.9, 2.65]], BLACK); // belt
+  if (gang) return;
+  for (const s of [-1, 1]) c.box(1.1, s * 1.35, 0.7, 1.0, 8.85, 0.85, DARK); // belt pouches
+  c.box(-1.4, 0, 0.7, 1.9, 8.8, 0.9, DARK); // rear pouch
 }
 
-/** Legs as hinged groups (hip, knee, ankle) hanging straight down; poseSoldier() bends them: fighting stance at rest, a gait when moving. */
-function legRig(g, mat, S, u) {
+/** Chest, backpack, neck (c) and the head (hc, its own group on the neck). u = uniform, v = vest, h = helmet.
+ *  gang: the Hoodlum - open jacket instead of plate carrier and backpack, bare head with short hair, sunglasses, a cloth over mouth and nose. */
+function torso(c, u, v, h, gang, hc) {
+  loft(c, 0, 0, [[9.8, 3.5, 2.3], [11.2, 3.9, 2.6], [12.7, 4.9, 3.15], [13.8, 5.1, 3.05], [14.6, 3.9, 2.2]], u); // narrow at the waist, broad at the shoulders, sloping to the neck
+  limb2(c, [0.05, 0, 14.3], [0.25, 0, 15.3], 1.5, 1.5, 1.3, 1.3, SKIN); // neck
+  if (gang) {
+    for (const s of [-1, 1]) loft(c, 0.15, s * 1.45, [[10.1, 2.0, 2.8], [12.6, 2.4, 3.5], [14.0, 2.4, 3.2], [14.55, 1.8, 2.3]], v); // open jacket, two halves
+    loft(c, -1.15, 0, [[13.9, 3.2, 1.4], [15.0, 2.4, 1.5]], v); // hood bunched up at the neck
+    loft(hc, 0.3, 0, [[15.0, 1.45, 1.6], [15.7, 1.95, 2.25], [16.6, 2.05, 2.4], [17.3, 1.8, 2.1], [17.65, 1.1, 1.3]], SKIN); // head
+    loft(hc, 0.2, 0, [[16.75, 2.2, 2.6], [17.5, 2.05, 2.3], [17.95, 1.2, 1.4]], BLACK); // short hair on top
+    loft(hc, -0.75, 0, [[15.9, 1.9, 1.0], [16.9, 2.1, 1.2]], BLACK); // and at the back
+    hc.box(1.42, 0, 0.3, 1.85, 16.35, 0.42, BLACK); // dark sunglasses
+    loft(hc, 0.4, 0, [[14.95, 1.65, 1.95], [15.95, 2.15, 2.45]], RED); // the cloth over mouth and nose, tied round the head
+    hc.box(1.35, 0, 0.3, 1.2, 14.45, 0.6, RED); // its tip hanging under the chin
+    hc.box(-1.0, 0, 0.45, 0.6, 15.35, 0.6, RED); // the knot at the back
+    return;
+  }
+  loft(c, 0.12, 0, [[10.9, 4.1, 3.2], [12.6, 5.05, 3.75], [13.9, 4.9, 3.5], [14.4, 3.6, 2.6]], v); // plate carrier
+  for (const y of [-1.25, 0, 1.25]) c.box(2.05, y, 0.6, 1.0, 11.1, 1.15, DARK); // chest pouches
+  c.box(1.95, 0, 0.35, 2.7, 13.0, 0.5, STEEL); // collar plate
+  c.box(-2.4, 0, 1.4, 3.3, 11.1, 2.9, DARK); // backpack
+  loft(c, -2.4, 0, [[14.0, 3.1, 1.35], [14.35, 2.2, 1.0]], DARK); // its flap
+  c.box(-2.45, 0, 0.95, 3.9, 14.35, 0.8, OLIVE); // rolled mat on top
+  loft(hc, 0.3, 0, [[15.0, 1.5, 1.7], [15.7, 2.0, 2.3], [16.6, 2.1, 2.45], [17.4, 1.8, 2.1], [17.75, 1.1, 1.3]], SKIN); // head
+  hc.box(1.42, 0, 0.32, 1.75, 16.3, 0.5, GLASS); // goggles
+  loft(hc, 0.2, 0, [[16.55, 2.75, 3.1], [17.25, 2.8, 3.2], [17.85, 2.3, 2.65], [18.15, 1.3, 1.5]], h); // helmet shell
+  hc.box(1.55, 0, 0.5, 2.3, 16.85, 0.28, DARK); // helmet front edge
+  loft(hc, -0.95, 0, [[15.95, 2.3, 0.8], [16.6, 2.5, 1.0]], DARK); // helmet rear with the strap
+}
+
+/** Legs as hinged groups (hip, knee, ankle) hanging straight down; poseSoldier() sets the joints from where each foot has to be. */
+function legRig(parent, mat, S, u) {
   const out = [];
-  for (const side of [-1, 1]) { // -1 = left (front) leg, 1 = right (back) leg
-    const y = side * 1.8, hip = [0, y, 6.9], knee = [0, y, 3.8], ank = [0, y, 1.0];
-    const h = pivotGroup(g, hip, hip, S), c1 = collector(S);
-    limb2(c1, [0, y, hip[2] + 0.4], knee, 3.0, 3.1, 2.1, 2.3, u); // thigh, thick at the hip, slim at the knee
+  for (const side of [-1, 1]) { // -1 = left leg, 1 = right leg
+    const y = side * HIPY, hip = [0, y, HIPZ], knee = [0, y, KNEEZ], ank = [0, y, ANK];
+    const h = pivotGroup(parent, hip, hip, S), c1 = collector(S);
+    limb2(c1, [0, y, HIPZ + 0.35], [0, y, KNEEZ - 0.1], 2.3, 2.5, 1.65, 1.8, u); // thigh, thick at the hip, slim at the knee
     c1.flush(h.I, mat);
-    const k = pivotGroup(h.G, knee, [0, 0, knee[2] - hip[2]], S), c2 = collector(S);
-    limb2(c2, [0, y, knee[2] + 0.2], ank, 2.1, 2.3, 1.6, 1.8, u); // shin
-    limb2(c2, [0.9, y, 4.4], [1.1, y, 3.2], 2.1, 1.2, 2.0, 1.0, DARK); // knee pad
+    const k = pivotGroup(h.I, knee, knee, S), c2 = collector(S);
+    loft(c2, 0, y, [[KNEEZ + 0.3, 1.65, 1.8], [3.45, 1.75, 2.15, -0.24], [1.6, 1.15, 1.25]], u); // shin with a calf
+    c2.box(0.88, y, 0.35, 1.4, 4.0, 1.05, DARK); // knee pad
+    loft(c2, 0, y, [[3.35, 1.85, 2.25, -0.2], [2.2, 1.55, 1.8, -0.06], [0.95, 1.4, 1.55]], BLACK); // boot shaft up to the calf (moves with the shin)
+    loft(c2, 0, y, [[3.95, 1.85, 2.2, -0.22], [3.45, 2.15, 2.6, -0.2], [3.2, 2.0, 2.4, -0.2]], u); // trousers bloused over the boot
+    for (const z of [1.45, 1.95, 2.45, 2.95]) c2.box(0.86 - (z - 1.45) * 0.03, y, 0.12, 0.62, z, 0.16, STEEL); // laces
     c2.flush(k.I, mat);
-    const f = pivotGroup(k.G, ank, [0, 0, ank[2] - knee[2]], S), c3 = collector(S);
-    c3.hull([[-1.6, y - 1.0, 0.3], [-1.6, y + 1.0, 0.3], [-1.3, y - 1.1, 2.9], [-1.3, y + 1.1, 2.9], [0.8, y - 1.05, 2.5], [0.8, y + 1.05, 2.5], [2.6, y - 0.95, 1.5], [2.6, y + 0.95, 1.5], [3.3, y - 0.8, 0.4], [3.3, y + 0.8, 0.4], [3.3, y - 0.8, 0.9], [3.3, y + 0.8, 0.9]].map(([x, yy, z]) => [x * 0.82, y + (yy - y) * 0.8, z * 0.85]), BLACK); // boot: shaft, instep, toe cap
-    c3.box(0.7, y, 4.2, 1.8, 0, 0.3, DARK); // sole
+    const f = pivotGroup(k.I, ank, ank, S), c3 = collector(S);
+    const bw = (pts) => pts.flatMap(([x, w, z]) => [[x, y - w * 1.22, z], [x, y + w * 1.22, z]]);
+    c3.hull(bw([[-0.9, 0.5, 0.3], [-0.9, 0.52, 1.3], [-0.7, 0.56, 1.6], [0.75, 0.56, 1.6], [1.3, 0.56, 1.1], [1.7, 0.58, 0.3]]), BLACK); // combat boot: heel counter, ankle, instep
+    c3.hull(bw([[1.2, 0.58, 0.3], [1.3, 0.55, 1.0], [1.95, 0.52, 0.92], [2.25, 0.42, 0.62], [2.25, 0.44, 0.3]]), BLACK); // bulbous toe cap
+    c3.box(0.68, y, 3.3, 1.5, 0.14, 0.18, DARK); // welt: the sole stands out all round
+    c3.box(1.35, y, 1.95, 1.44, 0, 0.14, DARK); c3.box(-0.55, y, 0.85, 1.44, 0, 0.14, DARK); // tread under the ball, a separate heel
     c3.flush(f.I, mat);
     out.push({ side, hip: h.G, knee: k.G, foot: f.G });
   }
   return out;
 }
 
-const STANCE = { '-1': { hip: 0.45, knee: -0.24 }, '1': { hip: 0.16, knee: -0.7 } }; // joint angles at rest (hip forward +, knee bends back -)
+/** One arm: shoulder and elbow joints, hanging straight down. cap = colour of the shoulder (vest or jacket), hand = glove or skin. */
+function armRig(parent, side, mat, S, u, cap, hand, pad) {
+  const y = side * SHY, sho = [0, y, SHZ], elb = [0, y, SHZ - LA];
+  const s = pivotGroup(parent, sho, sho, S), c1 = collector(S);
+  limb2(c1, [0, y, SHZ + 0.1], [0, y, SHZ - LA - 0.1], 1.85, 2.0, 1.4, 1.5, u); // upper arm
+  loft(c1, 0, y, [[13.2, 2.0, 2.15], [14.3, 2.15, 2.3], [14.9, 1.3, 1.45]], cap); // shoulder
+  c1.flush(s.I, mat);
+  const e = pivotGroup(s.I, elb, elb, S), c2 = collector(S);
+  limb2(c2, [0, y, SHZ - LA + 0.15], [0, y, 8.0], 1.45, 1.55, 1.0, 1.05, u); // forearm
+  if (pad) c2.box(-0.68, y, 0.35, 1.3, 10.3, 0.9, DARK); // elbow pad
+  limb2(c2, [0, y, 8.15], [0.1, y, 6.95], 0.72, 1.15, 0.6, 0.92, hand); // hand
+  c2.flush(e.I, mat);
+  return { side, s: s.G, e: e.G, sho: new THREE.Vector3(0, SHZ, y) };
+}
+
 /** Five slightly different gaits, handed out in turn at the spawn (unit id mod 5): cadence, stride, knee lift, step bob, sway, lean, arm swing. */
 export const GAITS = [
   { cad: 1.0, amp: 1.0, knee: 1.0, bob: 1.0, sway: 1.0, lean: 0, arm: 1.0 }, // even
-  { cad: 1.12, amp: 0.86, knee: 0.85, bob: 0.8, sway: 0.7, lean: 0.03, arm: 0.8 }, // short quick steps, a little forward
-  { cad: 0.88, amp: 1.16, knee: 1.1, bob: 1.25, sway: 1.1, lean: -0.02, arm: 1.2 }, // long loping strides
-  { cad: 0.96, amp: 0.95, knee: 1.25, bob: 0.9, sway: 1.45, lean: 0.01, arm: 1.05 }, // rolling, swaying from foot to foot
-  { cad: 1.05, amp: 1.05, knee: 0.9, bob: 1.35, sway: 0.85, lean: 0.05, arm: 0.9 }, // springy, leaning into it
+  { cad: 1.1, amp: 0.9, knee: 0.85, bob: 0.8, sway: 0.7, lean: 0.03, arm: 0.8 }, // short quick steps, a little forward
+  { cad: 0.9, amp: 1.12, knee: 1.1, bob: 1.25, sway: 1.1, lean: -0.02, arm: 1.2 }, // long loping strides
+  { cad: 0.96, amp: 0.96, knee: 1.25, bob: 0.9, sway: 1.45, lean: 0.01, arm: 1.05 }, // rolling, swaying from foot to foot
+  { cad: 1.05, amp: 1.04, knee: 0.9, bob: 1.35, sway: 0.85, lean: 0.05, arm: 0.9 }, // springy, leaning into it
 ];
-const CYCLE = 0.22; // gait phase (radians) per field unit walked: the feet keep up with the ground
 
-/** Poses a soldier from how fast and how far he has moved (mv = speed in field units/s, dist = walked distance), rc = weapon recoil. */
-export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv = 0, lk = 0) { const G = GAITS[gv % 5] || GAITS[0]; // s1, s2: this soldier's own random values (0..1): his step phase, cadence and stride differ from the others
-  const g = d.gang, k = Math.min(1, mv / 14), ph = dist * CYCLE * G.cad * (g ? 0.8 : 0.88 + 0.24 * s2) + s1 * 6.283, amp = (g ? 0.52 : 0.62) * (0.85 + 0.3 * s1) * G.amp; // k: 0 = standing, 1 = walking or running
-  // aim: eased towards 1 while the unit has a target (or just fired): rifles go to the shoulder, the gangster's arm comes up from the hip
-  const dt = d.lt ? Math.min(0.1, (t - d.lt) / 1000) : 0; d.lt = t;
-  d.aimK = (d.aimK || 0) + ((aim ? 1 : 0) - (d.aimK || 0)) * Math.min(1, dt * 7);
-  // looking round (lk = how far the man wants to look, radians, from the simulation): the head turns first and fast, the shoulders and the weapon follow a little,
-  // he sinks into a crouch while he clears a corner; the head stays level when the body bobs; the Hoodlum snaps round quicker and twitches
-  const hz = !!g, tr = 1 - Math.exp(-dt * (hz ? 22 : 15)), looking = Math.abs(lk) > 0.02 ? 1 : 0;
-  d.hl = (d.hl || 0) + (Math.max(-1.25, Math.min(1.25, lk)) - (d.hl || 0)) * tr;
-  d.cr = (d.cr || 0) + (looking - (d.cr || 0)) * Math.min(1, dt * 5);
-  const hl = d.hl, cr = d.cr;
-  const kick = rc * (d.kick || 0); // recoil of the last shot: the shoulders and the head go back a little, the weapon kicks
-  if (d.ag) d.ag.rotation.z = -d.low * (1 - d.aimK) + (g ? 0.14 * kick + 0.42 * G.arm * Math.sin(ph) * k * (1 - d.aimK) : 0); // carried muzzle down, raised when aiming; the gangster's gun arm swings while walking and jumps up with a shot
-  if (d.la) d.la.rotation.z = -0.5 * G.arm * Math.sin(ph) * k; // his free arm swings against the left leg
-  for (const l of d.legs) {
-    const st = STANCE[l.side], p = ph + (l.side < 0 ? 0 : Math.PI);
-    const hip = st.hip + (amp * Math.sin(p) - st.hip) * k + 0.12 * cr * (1 - k * 0.5);
-    const knee = st.knee + (-(0.2 + 0.95 * G.knee * Math.max(0, Math.cos(p))) - st.knee) * k - 0.3 * cr * (1 - k * 0.5); // the knee folds while the leg swings forward; a crouch while looking round
-    l.hip.rotation.z = hip; l.knee.rotation.z = knee; l.foot.rotation.z = -(hip + knee); // the boot stays flat
+// How each weapon is held. ws = size of the weapon model (they were drawn about twice their real size), R and L = where the right and the
+// left hand grip it, in the weapon's own coordinates. mode: rifle = carried low across the body, shouldered to aim; hip = the
+// flamethrower, low at the hip; tube = launcher on the right shoulder; gang = the Hoodlum's SMG in one hand.
+const HOLD = {
+  ak: { ws: 0.56, R: [3.4, 1.3, 5.4], L: [9.6, 1.3, 6.2], mode: 'rifle' },
+  snp: { ws: 0.52, R: [2.6, 1.3, 5.3], L: [9.4, 1.3, 6.5], mode: 'rifle' },
+  gl: { ws: 0.6, R: [3.2, 1.3, 5.2], L: [8.6, 1.3, 5.8], mode: 'rifle' },
+  sg: { ws: 0.6, R: [3.2, 1.3, 5.2], L: [9.6, 1.3, 5.7], mode: 'rifle' },
+  flame: { ws: 0.64, R: [3.6, 1.3, 5.2], L: [9.4, 1.3, 6.6], mode: 'hip' },
+  pzf: { ws: 0.62, R: [3, 2.5, 5.2], L: [6.8, 2.5, 7.3], mode: 'tube' },
+  jav: { ws: 0.62, R: [2.2, 2.4, 5.4], L: [5.8, 2.4, 6.5], mode: 'tube' },
+  uzi: { ws: 0.62, R: [3.1, 1.3, 5.3], mode: 'gang' },
+};
+// carrying (c) and aiming (a): where the grip is (body coordinates, heights of the rest pose), the weapon's yaw (+ = muzzle to the left),
+// pitch (+ = muzzle up) and roll, and how far the chest turns (- = left shoulder forward)
+const MODE = {
+  rifle: { c: { p: [1.9, 1.45, 11.3], yaw: 0.42, pitch: -0.62, roll: 0, chest: -0.2 }, a: { p: [2.3, 0.95, 14.0], yaw: 0, pitch: 0, roll: 0, chest: -0.58 } },
+  hip: { c: { p: [2.1, 1.75, 10.9], yaw: 0.12, pitch: -0.2, roll: 0, chest: -0.25 }, a: { p: [1.9, 1.7, 11.3], yaw: 0, pitch: 0.02, roll: 0, chest: -0.3 } },
+  tube: { c: { p: [1.5, 2.45, 13.55], yaw: 0, pitch: 0.16, roll: 0, chest: -0.3 }, a: { p: [1.7, 2.45, 13.6], yaw: 0, pitch: 0.03, roll: 0, chest: -0.36 } },
+};
+const KICK = { ak: 0.8, snp: 1.5, uzi: 0.5, gl: 1, pzf: 1.2, jav: 1.2, flame: 0, sg: 1.3 }; // how hard each weapon kicks
+
+// ---- posing ----
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const DOWN = new THREE.Vector3(0, -1, 0);
+const HIPC = new THREE.Vector3(0, HIPZ, 0), WAIST = new THREE.Vector3(0, WAISTZ, 0); // three's order: x forward, y up, z right
+const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), vE = new THREE.Vector3(), vH = new THREE.Vector3(), vG = new THREE.Vector3(), vL = new THREE.Vector3(), vO = new THREE.Vector3();
+const q1 = new THREE.Quaternion(), qPi = new THREE.Quaternion(), qCi = new THREE.Quaternion(), qW = new THREE.Quaternion(), qA = new THREE.Quaternion(), eu = new THREE.Euler(0, 0, 0, 'YZX');
+const FT = [{}, {}];
+
+/** Where one foot is at phase phi (0..1, 0 = it touches down): x forward of the hip, z = height of the ankle, p = pitch of the boot
+ *  (+ = toe up), g = on the ground, sw = 0..1..0 while it swings. sf = share of the cycle on the ground, reach = how far it travels there. */
+function footAt(o, phi, sf, reach, rf, lift) {
+  const strike = 0.3 * (1 - rf) + 0.05, off = 0.55 + 0.15 * rf;
+  if (phi < sf) { // on the ground: heel first, flat, then rolling off over the ball of the foot
+    const u = phi / sf, hs = Math.max(0, 1 - u / 0.16), ho = Math.max(0, (u - 0.58) / 0.42);
+    o.x = reach * (0.5 - u) - 0.7 * rf; o.p = strike * hs * hs - off * ho * ho;
+    o.z = ANK + 0.75 * Math.sin(strike * hs * hs) + 1.6 * Math.sin(off * ho * ho); o.g = 1; o.sw = 0;
+  } else { // in the air: the heel comes up behind, the knee swings through, the foot reaches forward
+    const w = (phi - sf) / (1 - sf), e = w * w * (3 - 2 * w), n = 1 - w;
+    o.x = reach * (e - 0.5) - 0.7 * rf; o.p = -off * n * n * n + strike * w * w * w;
+    o.z = ANK + 1.6 * Math.sin(off) * n * n * n + 0.75 * Math.sin(strike) * w * w * w + lift * Math.sin(Math.PI * Math.pow(w, 0.78)); o.g = 0; o.sw = Math.sin(Math.PI * w);
   }
-  // the gangster walks calmly and upright, leaning back a little, his shoulders turning a bit more than a soldier's
-  d.up.position.x = -0.5 * kick * d.S;
-  d.up.position.y = (k * (g ? 0.3 : 0.5) * G.bob * Math.abs(Math.sin(ph)) + (1 - k) * 0.1 * Math.sin(t / 430 + s1 * 6)) * d.S; // step bob, breathing at rest
-  d.up.position.z = (g ? 0.6 : 0.9) * G.sway * Math.sin(ph) * k * d.S; // the body sways from one foot to the other
-  d.up.rotation.x = (g ? 0.05 : 0.07) * Math.sin(ph + 0.6) * k; // and rolls with it
-  d.up.rotation.z = ((g ? 0.04 : -0.08) - G.lean) * k + 0.07 * kick; // leans into the run (the gangster leans back); a shot pushes the upper body back
-  d.up.rotation.y = (g ? 0.14 : 0.1) * Math.sin(ph) * k + hl * (hz ? 0.42 : 0.3); // shoulders swing against the hips; they follow the head a little
-  d.up.position.y -= 0.45 * cr * d.S; // the crouch
-  if (d.hd) { // the head: on its own, level against the body's roll and bob, a nod for every step, turned to look
-    d.hd.rotation.y = hl - d.up.rotation.y * 0.6 + (hz ? 0.05 * Math.sin(t / 55 + s1 * 9) * looking : 0);
-    d.hd.rotation.x = -d.up.rotation.x * 0.8 + 0.06 * Math.sin(ph * 2 + 0.4) * k + (0.1 * Math.abs(hl) - 0.04) * looking * (hz ? 1.4 : 1);
-    d.hd.rotation.z = -d.up.rotation.z * 0.7 + 0.05 * hl * (hz ? 1.5 : 1);
-  }
-  if (d.ag && !aim) d.ag.rotation.y = 0.28 * hl + 0.04 * Math.sin(ph) * k; // the carried weapon follows the turn and rocks with the step
-  if (d.wg) d.wg.position.x = d.wg0 - kick * 1.2 * d.S; // the weapon kicks back
 }
 
-/** Two-bone arm: shoulder s to hand h, the elbow bends towards hint. Returns the hand (pulled in when out of reach). */
-function arm(c, sho, hand, hint, u) {
-  const L = 5.1, d0 = [hand[0] - sho[0], hand[1] - sho[1], hand[2] - sho[2]], d = Math.hypot(...d0);
-  const reach = 2 * L - 0.3, k = d > reach ? reach / d : 1, H = [sho[0] + d0[0] * k, sho[1] + d0[1] * k, sho[2] + d0[2] * k];
-  const dd = Math.min(d, reach), uu = d0.map((x) => x / d), a = dd / 2, hh = Math.sqrt(Math.max(0, L * L - a * a));
-  const dot = hint[0] * uu[0] + hint[1] * uu[1] + hint[2] * uu[2];
-  let hv = [hint[0] - uu[0] * dot, hint[1] - uu[1] * dot, hint[2] - uu[2] * dot];
-  const hl = Math.hypot(...hv) || 1; hv = hv.map((x) => x / hl);
-  const E = [sho[0] + uu[0] * a + hv[0] * hh, sho[1] + uu[1] * a + hv[1] * hh, sho[2] + uu[2] * a + hv[2] * hh];
-  limb2(c, sho, E, 2.3, 2.4, 1.8, 1.9, u); // upper arm, slimmer towards the elbow
-  limb2(c, E, H, 1.8, 1.9, 1.3, 1.4, u); // forearm
-  limb2(c, [E[0] - 0.5, E[1], E[2]], [E[0] + 0.5, E[1], E[2]], 2.1, 2.1, 2.1, 2.1, DARK); // elbow pad
-  limb2(c, [H[0] - 0.5, H[1], H[2]], [H[0] + 1.3, H[1], H[2]], 1.7, 1.9, 1.5, 1.6, BLACK); // glove
+/** Sets hip, knee and ankle of one leg so that its ankle is at (tx, ty, tz) in the pelvis' own coordinates; pitch = the boot against the ground. */
+function legIK(l, tx, ty, tz, pitch) {
+  const off = ty - l.side * HIPY, dv = HIPZ - tz, ax = Math.atan2(off, dv), D = Math.hypot(dv, off);
+  const len = clamp(Math.hypot(tx, D), 2.2, L1 + L2 - 0.02);
+  const hip = Math.atan2(tx, D) + Math.acos(clamp((L1 * L1 + len * len - L2 * L2) / (2 * L1 * len), -1, 1));
+  const knee = Math.acos(clamp((L1 * L1 + L2 * L2 - len * len) / (2 * L1 * L2), -1, 1)) - Math.PI;
+  l.hip.rotation.set(-ax, 0, hip); l.knee.rotation.z = knee; l.foot.rotation.z = pitch - hip - knee;
+}
+
+/** Sets shoulder and elbow of one arm from its elbow point E and hand point H (chest coordinates, three's order). */
+function setArm(a, E, H) {
+  v1.subVectors(E, a.sho).normalize(); a.s.quaternion.setFromUnitVectors(DOWN, v1);
+  v2.subVectors(H, E).normalize().applyQuaternion(q1.copy(a.s.quaternion).invert()); a.e.quaternion.setFromUnitVectors(DOWN, v2);
+}
+/** The same from the hand point alone: the elbow bends towards hint. A hand out of reach is pulled in. */
+function armIK(a, H, hx, hy, hz) {
+  v1.subVectors(H, a.sho); const d = Math.max(0.6, Math.min(v1.length(), LA + LF - 0.05)); v1.normalize();
+  const al = (LA * LA - LF * LF + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, LA * LA - al * al));
+  v2.set(hx, hy, hz); v2.addScaledVector(v1, -v2.dot(v1)).normalize();
+  vE.copy(a.sho).addScaledVector(v1, al).addScaledVector(v2, hh);
+  v3.copy(a.sho).addScaledVector(v1, d);
+  setArm(a, vE, v3);
+}
+
+/** Poses a soldier. mv = his speed (field units/s), rc = weapon recoil, t = time (ms), s1, s2 = his own random values (0..1),
+ *  aim = he has a target, gv = which of the five gaits, lk = how far he looks to the side (radians), gph = a fixed step phase (development view).
+ *  The step is driven by the real speed: step length and cadence grow with it (walk, run, sprint with both feet off the ground),
+ *  and a foot on the ground moves back exactly as fast as the man moves forward. `dist` is no longer needed (kept for the callers). */
+export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv = 0, lk = 0, gph) {
+  const G = GAITS[gv % 5] || GAITS[0], g = d.gang, S = d.S, M = d.mode;
+  const dt = d.lt ? Math.min(0.1, (t - d.lt) / 1000) : 0; d.lt = t;
+  d.aimK = (d.aimK || 0) + ((aim ? 1 : 0) - (d.aimK || 0)) * Math.min(1, dt * 7);
+  // looking round: the head turns first and fast, the shoulders and the weapon follow a little, he sinks into a crouch while he clears a corner
+  const tr = 1 - Math.exp(-dt * (g ? 22 : 15)), looking = Math.abs(lk) > 0.02 ? 1 : 0;
+  d.hl = (d.hl || 0) + (clamp(lk, -1.25, 1.25) - (d.hl || 0)) * tr;
+  d.cr = (d.cr || 0) + (looking - (d.cr || 0)) * Math.min(1, dt * 5);
+  const hl = d.hl, cr = d.cr, ak = d.aimK * d.aimK * (3 - 2 * d.aimK), kick = rc * (d.kick || 0);
+
+  // ---- the step ----
+  const k = d.grip ? 0 : Math.min(1, mv / 14), v = mv / FIELD; // k: 0 = standing, 1 = moving
+  const f = (0.95 + 0.1 * s2) * G.cad * (g ? 0.92 : 1), step = (3.2 + 0.2 * v) / f; // step length; cadence = v / step
+  const reach = Math.min(1.2 * step, (6.3 + 0.032 * v) * G.amp * (0.94 + 0.12 * s1)); // how far a foot travels on the ground
+  const sf = clamp(reach / (2 * step), 0.22, 0.62), rf = clamp((0.56 - sf) / 0.2, 0, 1) * k; // share on the ground; rf: 0 = walk, 1 = sprint
+  if (d.ph === undefined) d.ph = s1 * 6.283;
+  d.ph += (Math.PI * v / step) * dt;
+  const ph = gph !== undefined ? gph : d.ph, pR = ((ph / 6.283185) % 1 + 1) % 1, pL = (pR + 0.5) % 1;
+  const lift = (0.85 + 2.7 * rf) * G.knee, fR = FT[1], fL = FT[0];
+  footAt(fR, pR, sf, reach, rf, lift); footAt(fL, pL, sf, reach, rf, lift);
+  const sw = clamp((fR.x - fL.x) / reach, -1, 1) * k, air = (fR.sw - fL.sw) * k; // sw: + = right foot in front; air: + = right foot swinging
+  // pelvis: turns with the leg that swings forward, drops a little on that side, shifts over the standing foot, bobs with the step
+  const pYaw = (0.07 + 0.07 * rf) * sw + (M === 'rifle' || M === 'hip' ? -0.12 * (1 - k) : 0), pRoll = 0.05 * G.sway * air * (1 - 0.4 * rf);
+  const sy = -0.28 * G.sway * air * (1 - 0.6 * rf), s2p = (2 * pR) % 1;
+  const bob = G.bob * k * ((1 - rf) * -0.2 * Math.cos(6.283 * s2p) + rf * -0.32 * Math.cos(6.283 * (s2p - sf)));
+  let hz = 8.12 - 0.07 * (1 - k) - 1.25 * cr * (1 - 0.4 * k) - 0.1 * rf + bob;
+  const st = g ? [[0.5, -1.45], [-0.3, 1.45]] : d.grip ? [[0.2, -1.0], [0.2, 1.0]] : [[0.95, -1.2], [-1.3, 1.25]]; // standing: left foot, right foot
+  for (let i = 0; i < 2; i++) { // where each ankle has to be (body coordinates), and the hip no higher than a standing leg can reach
+    const o = FT[i], side = i ? 1 : -1;
+    o.tx = st[i][0] + (o.x - st[i][0]) * k; o.ty = st[i][1] + (side * 0.7 - st[i][1]) * k; o.tz = ANK + (o.z - ANK) * k; o.tp = o.p * k;
+    if (o.g || k < 0.5) hz = Math.min(hz, o.tz + Math.sqrt(Math.max(0.1, (L1 + L2 - 0.06) ** 2 - o.tx * o.tx - (o.ty - side * HIPY - sy) ** 2)));
+  }
+  if (d.grip) hz = HIPZ;
+  d.pel.rotation.set(pRoll, pYaw, 0);
+  d.pel.position.set(0, hz * S, sy * S);
+  qPi.copy(d.pel.quaternion).invert();
+  for (const l of d.legs) {
+    const o = FT[l.side < 0 ? 0 : 1];
+    v1.set(o.tx, o.tz - hz, o.ty - sy).applyQuaternion(qPi); // the ankle as the pelvis sees it
+    legIK(l, v1.x, v1.z, v1.y + HIPZ, o.tp);
+    l.foot.rotation.y = l.side * 0.22 * (1 - k); // standing: toes turned out a little
+  }
+
+  // ---- chest and head ----
+  const P = M && M !== 'gang' ? MODE[M] : null, lean0 = d.lean || 0;
+  const cYaw = (P ? P.c.chest + (P.a.chest - P.c.chest) * ak : g ? 0.45 * ak : 0) - 1.75 * (0.07 + 0.07 * rf) * sw + hl * (g ? 0.42 : 0.3);
+  const cLean = -0.03 - (0.02 + 0.22 * rf * rf) * k - G.lean * k - (M === 'rifle' ? 0.1 * ak : 0) - 0.2 * cr + 0.07 * kick + (g ? 0.04 * k * (1 - rf) : 0) - lean0;
+  const cRoll = -0.7 * pRoll + 0.02 * sw;
+  d.up.rotation.set(cRoll, cYaw - (pYaw - (0.07 + 0.07 * rf) * sw) * 0.5, cLean);
+  vO.set(-0.25 * kick, (1 - k) * 0.05 * Math.sin(t / 430 + s1 * 6), 0); // a shot pushes the chest back; breathing at rest
+  d.up.position.set(vO.x * S, (WAISTZ + vO.y) * S, 0);
+  qCi.copy(d.up.quaternion).invert().multiply(qPi); // body -> chest
+  const toChest = (o) => o.sub(HIPC).applyQuaternion(qPi).add(HIPC).sub(WAIST).sub(vO).applyQuaternion(q1.copy(d.up.quaternion).invert()).add(WAIST);
+  if (d.hd) { // the head: on its own, level against the body, facing ahead whatever the shoulders do, a nod for every step, turned to look
+    const tw = g && looking ? 0.05 * Math.sin(t / 55 + s1 * 9) : 0;
+    d.hd.rotation.set(-(pRoll + cRoll) * 0.8 + 0.05 * hl * (g ? 1.5 : 1) + (M === 'rifle' ? 0.13 : M === 'tube' ? -0.1 : 0) * ak,
+      hl - (pYaw + d.up.rotation.y) * 0.92 + tw,
+      -cLean * 0.75 + 0.04 * Math.sin(ph * 2 + 0.4) * k + (0.1 * Math.abs(hl) - 0.04) * looking * (g ? 1.4 : 1) - (M === 'rifle' ? 0.1 * ak : 0));
+  }
+
+  // ---- arms and weapon ----
+  if (d.ag) d.ag.rotation.set(0, 0, 0);
+  if (d.la) d.la.rotation.set(0, 0, 0);
+  const aR = d.arms[0], aL = d.arms[1];
+  const swing = (a, amt) => { // a free arm: swings against the leg of its side, the elbow bends more the faster he runs
+    const th = -a.side * amt * sw * (0.45 + 0.5 * rf) * G.arm, el = 0.22 + 1.15 * rf + 0.3 * Math.max(0, th) * k + 0.25 * k;
+    vE.set(a.sho.x + LA * Math.sin(th), a.sho.y - LA * Math.cos(th), a.sho.z + a.side * 0.42);
+    vH.set(vE.x + LF * Math.sin(th + el), vE.y - LF * Math.cos(th + el), vE.z - a.side * 0.3 * Math.sin(el));
+    setArm(a, vE, vH); return th + el;
+  };
+  if (d.grip) { // hands on a grip outside the model (the gun of an emplacement)
+    armIK(aR, toChest(vG.set(d.grip[0][0], d.grip[0][2], d.grip[0][1])), -0.3, -1, 0.6);
+    armIK(aL, toChest(vG.set(d.grip[1][0], d.grip[1][2], d.grip[1][1])), -0.3, -1, -0.6);
+  } else if (!d.wg) { swing(aR, 1); swing(aL, 1); // no weapon: both arms swing
+  } else if (g) { // the Hoodlum: SMG in the right hand, the arm swings; to fire he stretches it out at shoulder height, the gun on its side
+    swing(aL, 1.25); const fe = swing(aR, 1.25);
+    qW.setFromEuler(eu.set(-0.3, 0, clamp(fe - 1.15, -1, 0.15) + 0.1 * kick)); // carried: the muzzle points down and ahead
+    vG.set(6.35 - 0.5 * kick, 0.35 + 0.35 * kick, 0.25).applyQuaternion(qCi).add(aR.sho); // firing: straight ahead of the shoulder, whatever the chest does
+    qA.setFromEuler(eu.set(-1.0, 0, 0.14 * kick)).premultiply(qCi);
+    vH.lerp(vG, ak); qW.slerp(qA, ak);
+    armIK(aR, vH, 0, -1, 0.5);
+    d.wg.position.copy(v3).multiplyScalar(S); d.wg.quaternion.copy(qW);
+  } else { // both hands on the weapon: it has a carrying and an aiming pose, the arms follow it
+    const c = P.c, a = P.a, run = M === 'rifle' ? 1 : 0.35;
+    vG.set(c.p[0], c.p[2] + 0.14 * Math.sin(ph * 2 + 1) * k * run - 0.3 * cr, c.p[1] + 0.25 * sw * rf * run).lerp(v1.set(a.p[0], a.p[2], a.p[1]), ak);
+    qW.setFromEuler(eu.set(c.roll, c.yaw + (0.28 * hl + (0.05 + 0.1 * rf) * sw) * run, c.pitch + 0.05 * Math.sin(ph * 2) * k * run));
+    qW.slerp(qA.setFromEuler(eu.set(a.roll, a.yaw, a.pitch + 0.06 * kick)), ak);
+    vG.addScaledVector(v1.set(1, 0, 0).applyQuaternion(qW), -0.5 * kick); // the weapon kicks back along its barrel
+    toChest(vG); qW.premultiply(qCi);
+    armIK(aR, vG, -0.35, -1, 0.75);
+    d.wg.position.copy(v3).multiplyScalar(S); d.wg.quaternion.copy(qW); // the weapon sits in the right hand (also when the hand had to be pulled in)
+    vL.copy(d.lrel).applyQuaternion(qW).add(v3);
+    armIK(aL, vL, -0.2, -1, -0.7);
+  }
 }
 
 /** Assault rifle (also the fallback): receiver, handguard, barrel with flash hider, curved magazine, stock, optic. */
@@ -163,7 +303,7 @@ function rifle(c) {
   c.box(13, 1.3, 0.6, 0.6, 7.7, 0.9, BLACK); // front sight
 }
 
-/** Submachine gun (Gangster): short boxy body, short barrel, straight magazine, wire stock. */
+/** Submachine gun (Hoodlum): short boxy body, short barrel, straight magazine, wire stock. */
 function smg(c) {
   c.box(5.4, 1.3, 5.6, 1.5, 6.2, 1.8, BLACK);
   c.box(8.6, 1.3, 1.4, 1.7, 6.1, 2, DARK); // barrel shroud
@@ -186,7 +326,7 @@ function sniper(c) {
   c.tube(3.4, 4.2, 1.3, 8.9, 1, DARK); c.tube(10.2, 11.2, 1.3, 8.9, 1.05, DARK); // scope bells
   c.box(5.3, 1.3, 0.9, 0.9, 7.8, 1.1, STEEL); c.box(9.2, 1.3, 0.9, 0.9, 7.8, 1.1, STEEL); // rings
   c.prism([[13.4, 6.8], [14.2, 6.8], [15.8, 3.4], [15, 3.4]], 0.4, 0.9, STEEL); c.prism([[13.4, 6.8], [14.2, 6.8], [15.8, 3.4], [15, 3.4]], 1.7, 2.2, STEEL); // bipod
-  c.box(5.6, 1.3, 1.4, 1.1, 4.4, 1.8, BLACK); c.box(7.4, 1.3, 2.2, 1.1, 4.8, 1.4, DARK); // grip, magazine
+  c.box(2.8, 1.3, 1.4, 1.1, 4.4, 1.8, BLACK); c.box(5.6, 1.3, 2.2, 1.1, 4.8, 1.4, DARK); // grip (behind the action, in reach of the shoulder), magazine
 }
 
 /** Stinger (Luftabwehr): shoulder tube with a seeker head, grip stock and sight. */
@@ -226,7 +366,7 @@ function javelin(c) {
   c.box(-2.4, 2.4, 3.4, 1.2, 10.4, 0.6, STEEL); // carry strap
 }
 
-/** Flamethrower: two fuel tanks on the back, a hose, the gun with a nozzle and the pilot flame. */
+/** Flamethrower: the gun with a nozzle and the pilot flame, and the hose that runs back to the tanks. */
 function flame(c) {
   c.box(5.8, 1.3, 6.5, 1.5, 6.2, 1.8, DARK); // gun body
   c.tube(9, 16, 1.3, 7.1, 0.55, STEEL); // barrel
@@ -234,15 +374,16 @@ function flame(c) {
   c.box(18, 1.3, 1.8, 1.8, 6.4, 1.8, ORANGE); // pilot flame
   c.box(18.8, 1.3, 1, 1.1, 6.8, 1, '#ffd36b');
   c.box(3.6, 1.3, 1.4, 1.1, 4.4, 1.8, BLACK); // grip
+  c.limb([2.9, 1.3, 6.9], [0.4, 2.3, 5.4], 0.6, BLACK); c.limb([0.4, 2.3, 5.4], [-2.6, 1.6, 7.4], 0.6, BLACK); // hose, sagging back to the tanks
 }
 
-/** The flamethrower's two fuel tanks, worn on the back (drawn with the torso). */
+/** The flamethrower's two fuel tanks, worn on the back (drawn with the chest). */
 function flameTanks(c) {
   for (const s of [-1, 1]) {
-    c.post(-4, s * 1.7, 1.5, 3, 7.2, '#8a3a22'); // tank
-    c.post(-4, s * 1.7, 1.7, 3, 0.7, STEEL); c.post(-4, s * 1.7, 1.7, 9.7, 0.7, STEEL); // bands
+    c.post(-2.55, s * 0.95, 0.9, 10.7, 3.6, '#8a3a22'); // tank
+    c.post(-2.55, s * 0.95, 1.0, 11.0, 0.35, STEEL); c.post(-2.55, s * 0.95, 1.0, 13.6, 0.35, STEEL); // bands
   }
-  c.box(-4, 0, 1.4, 2.4, 9.8, 0.9, STEEL); // valve block
+  c.box(-2.55, 0, 0.8, 1.4, 14.3, 0.5, STEEL); // valve block
 }
 
 /** Pump shotgun (kept for old tests): barrel with tube magazine and pump. */
@@ -257,78 +398,38 @@ function shotgun(c) {
 
 const GUNS = { ak: rifle, uzi: smg, snp: sniper, pzf: stinger, gl: launcher, jav: javelin, flame, sg: shotgun };
 
-// How each weapon is held. shift = where the weapon model sits against the body (x forward, y right, z up); R and L = where the right
-// and the left hand grip it, in the weapon's own coordinates. Rifles are shouldered (stock in the shoulder pocket, cheek on the stock,
-// the sighting line at eye height), launchers rest on the right shoulder with the left hand steadying the front, the flamethrower
-// is carried low at the hip, the SMG tight against the chest.
-const POSE = {
-  ak: { shift: [1, 0.8, 2.2], R: [3.4, 1.3, 5.4], L: [8.8, 1.3, 6.1] },
-  uzi: { shift: [2.2, 0.6, 1.8], R: [3.1, 1.3, 5.3], L: [6.9, 1.3, 5.2] },
-  snp: { shift: [1.2, 0.8, 2.2], R: [5.6, 1.3, 5.3], L: [9.8, 1.3, 6.3] },
-  gl: { shift: [1.4, 0.8, 2.2], R: [3.2, 1.3, 5.2], L: [7.8, 1.3, 5.2] },
-  flame: { shift: [2.4, 0.2, 1.0], R: [3.6, 1.3, 5.2], L: [8, 1.3, 6.2] },
-  pzf: { shift: [-2.7, 0.2, 2.0], R: [3, 2.5, 5.2], L: [9.5, 2.5, 7.4] },
-  jav: { shift: [-2.4, 0.2, 2.0], R: [2.2, 2.4, 5.4], L: [7.6, 2.4, 6.3] },
-  sg: { shift: [1.2, 0.8, 2], R: [3.2, 1.3, 5.2], L: [11, 1.3, 5.7] },
-};
-// the gangster fires the SMG one-handed with the arm stretched straight out at shoulder height, the gun tilted on its side;
-// carrying, the same arm hangs down and swings (LOWER.uzi)
-const GANG = { shift: [0, 0, 0], R: [8.2, 3.3, 8.4] };
-// how far the weapon is lowered (radians, muzzle down) while there is nothing to shoot at; launchers and the flamethrower stay as they are
-const LOWER = { ak: 0.55, snp: 0.6, gl: 0.45, sg: 0.5, uzi: 1.25 };
-const KICK = { ak: 0.8, snp: 1.5, uzi: 0.5, gl: 1, pzf: 1.2, jav: 1.2, flame: 0, sg: 1.3 }; // how hard each weapon kicks
-const RISE = 1.8; // the upper body sits this much higher than its pivot (longer legs)
-const HIP = [0, 0, 5.2], YAW = -0.45, LEAN = -0.07; // the upper body turns about 26 degrees (left shoulder forward) and leans into the weapon
-
-/** Builds one soldier into group g. weapon = key of WEAPONS ('' = no weapon in the hands: arms hang relaxed). */
+/** Builds one soldier into group g. weapon = key of WEAPONS ('' = no weapon in the hands: arms hang relaxed and swing). */
 export function buildSoldier({ g, mat, S, sh, armed, weapon, grip }) { // grip: [right hand, left hand] to hold something that is not his own weapon
   const key = weapon ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
-  const gang = key === 'uzi', gun = armed && key ? GUNS[key] : null, P = gun ? (gang ? GANG : POSE[key]) : null;
-  const rest = collector(S); // arms, in field coordinates
-  const legs = legRig(g, mat, S, sh.T);
-  const up = new THREE.Group(); g.add(up); // everything above the legs moves together (step bob, sway)
-  // upper body: built around the hip, so one group can turn and lean it
+  const gang = key === 'uzi', gun = armed && key ? GUNS[key] : null, H = gun ? HOLD[key] : null;
+  const pel = pivotGroup(g, [0, 0, HIPZ], [0, 0, HIPZ], S), pc = collector(S); // the pelvis carries the legs and the chest
+  pelvis(pc, sh.T, gang); pc.flush(pel.I, mat);
+  const legs = legRig(pel.I, mat, S, sh.T);
+  const up = pivotGroup(pel.I, [0, 0, WAISTZ], [0, 0, WAISTZ], S); up.G.rotation.order = 'YZX'; // the chest turns, leans and rolls at the waist
   const tc = collector(S), hc = collector(S);
   torso(tc, sh.T, sh.C, sh.D, gang, hc);
   if (key === 'flame' && gun) flameTanks(tc);
-  const outer = new THREE.Group(), inner = new THREE.Group();
-  outer.position.set(HIP[0] * S, (HIP[2] + RISE) * S, HIP[1] * S);
-  outer.rotation.set(0, YAW, LEAN, 'YZX');
-  inner.position.set(-HIP[0] * S, -HIP[2] * S, -HIP[1] * S);
-  tc.flush(inner, mat);
-  const NECK = [0.3, 0.5, 10.4], HG = pivotGroup(inner, NECK, NECK, S); hc.flush(HG.I, mat); // the head turns on the neck, on top of the body
-  outer.add(inner); up.add(outer); outer.updateMatrix();
-  const tw = (p) => { const v = new THREE.Vector3((p[0] - HIP[0]) * S, (p[2] - HIP[2]) * S, (p[1] - HIP[1]) * S).applyMatrix4(outer.matrix); return [v.x / S, v.z / S, v.y / S]; };
-  const shoR = tw([0, 3, 8.7]), shoL = tw([0, -3, 8.7]);
-  let wg = null, wg0 = 0, ag = null, low = 0, la = null;
-  if (P) {
-    const at = (p) => [p[0] + P.shift[0], p[1] + P.shift[1], p[2] + P.shift[2] + RISE];
-    // arms and weapon in one group hinged at the shoulders (the gangster: at his right shoulder), lowered while carrying, raised to aim
-    const piv = gang ? shoR : shoR.map((v, i) => (v + shoL[i]) / 2);
-    const A = pivotGroup(up, piv, piv, S), ac = collector(S);
-    ag = A.G; low = LOWER[key] || 0;
-    if (gang) {
-      arm(ac, shoR, at(P.R), [-0.6, 0.7, -0.5], sh.T);
-      const LA = pivotGroup(up, shoL, shoL, S), lc = collector(S); // the free arm hangs on its own hinge and swings while walking
-      arm(lc, shoL, [0.9, -3.9, 5.2 + RISE], [-1, -0.4, -0.3], sh.T);
-      lc.flush(LA.I, mat); la = LA.G;
-    } else {
-      arm(ac, shoR, at(P.R), [-0.4, 0.7, -1], sh.T);
-      arm(ac, shoL, at(P.L), [-0.2, -0.8, -1], sh.T);
-    }
-    ac.flush(A.I, mat);
+  tc.flush(up.I, mat);
+  const HG = pivotGroup(up.I, NECKP, NECKP, S); hc.flush(HG.I, mat); HG.G.rotation.order = 'YZX'; // the head turns on the neck
+  // arms: with a weapon in both hands they share one group with it (hinged between the shoulders); otherwise each arm has its own
+  const two = !!gun && !gang, shR = [0, SHY, SHZ], shL = [0, -SHY, SHZ], mid = [0, 0, SHZ];
+  const A = pivotGroup(up.I, two ? mid : shR, two ? mid : shR, S), LAg = two ? null : pivotGroup(up.I, shL, shL, S);
+  const hand = gang ? SKIN : BLACK;
+  const arms = [armRig(A.I, 1, mat, S, gang ? sh.C : sh.T, sh.C, hand, !gang), armRig((LAg || A).I, -1, mat, S, gang ? sh.C : sh.T, sh.C, hand, !gang)];
+  let wg = null, lrel = null;
+  if (gun) {
     const wc = collector(S); gun(wc);
-    const W = pivotGroup(A.I, P.R, at(P.R), S); // hinged at the grip
-    wc.flush(W.I, mat); wg = W.G; wg0 = wg.position.x;
-    if (gang) wg.rotation.x = -1.0; // turned on its side
-    if (key === 'flame') rest.limb(tw([-3.4, 2, 9.7]), at([3.2, 1.8, 6.6]), 0.7, BLACK); // hose from the tanks to the gun
-  } else if (grip) { // hands on a grip outside the model (the gun of an emplacement)
-    arm(rest, shoR, grip[0], [-0.4, 0.7, -1], sh.T);
-    arm(rest, shoL, grip[1], [-0.2, -0.8, -1], sh.T);
-  } else { // relaxed: hands hang beside the hips
-    arm(rest, shoR, [0.6, 3.9, 5.2 + RISE], [-1, 0.4, -0.3], sh.T);
-    arm(rest, shoL, [0.9, -3.9, 5.2 + RISE], [-1, -0.4, -0.3], sh.T);
+    const W = pivotGroup(A.I, H.R, H.R, S); // hinged at the grip; poseSoldier puts it into the right hand
+    wc.flush(W.I, mat); wg = W.G; wg.scale.setScalar(H.ws);
+    if (H.L) lrel = new THREE.Vector3((H.L[0] - H.R[0]) * H.ws, (H.L[2] - H.R[2]) * H.ws, (H.L[1] - H.R[1]) * H.ws);
   }
-  rest.flush(up, mat);
-  return { legs, up, hd: HG.G, wg, wg0, S, ag, low, la, gang, kick: gun ? KICK[key] ?? 1 : 0 };
+  const d = { legs, pel: pel.G, up: up.G, hd: HG.G, arms, wg, lrel, S, ag: A.G, la: LAg ? LAg.G : null, gang, mode: H ? H.mode : '', grip: gun ? null : grip || null, kick: gun ? KICK[key] ?? 1 : 0 };
+  if (d.grip) { // lean towards a grip that the arms could not reach from upright
+    for (d.lean = 0; d.lean < 0.6; d.lean += 0.06) {
+      const c = Math.cos(d.lean), s = Math.sin(d.lean), sx = (SHZ - WAISTZ) * s, sz = WAISTZ + (SHZ - WAISTZ) * c;
+      if (d.grip.every((p, i) => Math.hypot(p[0] - sx, p[1] - (i ? -SHY : SHY), p[2] - sz) < LA + LF - 0.25)) break;
+    }
+  }
+  poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false); // a sane pose for models that are never animated (ghosts, the fallen)
+  return d;
 }
