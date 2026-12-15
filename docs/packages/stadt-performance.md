@@ -27,3 +27,9 @@ Ergebnis (`node test/perf.mjs`, Median Rechenzeit): ganzes Feld 8,2 → 6,0 · Z
 ## Offen
 1. (erledigt, siehe Maßnahme 2) Schatten-Durchgang: noch 10,7 % der CPU-Zeit in `getProgram`. Vermutung: Reihenfolge der Meshes je Einheit (skinned Körper, starre Waffe) wechselt die Tiefen-Variante. Prüfen: Kinder nach Art ordnen oder Waffe ins Skelett.
 2. Schatten für kleine Teile (Waffen, Besatzung) abschalten würde 1,7 ms sparen, kostet aber Detail — nur mit Bens Entscheidung.
+
+## Maßnahme 3 (erledigt): Auswertungsscreen ruckelte beim Aufdecken
+Befund (`node test/tally-lag.mjs`, 150 Einheiten): beim Start des Aufdeckens (`R.sim`, `sim-view.js`) fror das Bild 1.520 ms ein, danach 6,7 ms je Bild (vorher 3,9). Ursache 1: Kantenlinien (`EdgesGeometry`) für alle 764 Geometrien in einem Bild, 1,7 s Rechenzeit, davon 0,5 s für nicht sichtbare Meshes und 0,45 s für fünf Bewuchs-Streifen mit je rund 50.000 Dreiecken (70 bis 120 ms je Stück). Ursache 2: erstes Kompilieren der Shader der Modell-Ansicht (127 ms).
+Maßnahme: Kanten nur für sichtbare Meshes im Bild, höchstens 5 ms Rechenzeit je Bild (der Rest kommt in den nächsten Bildern), keine Kanten für Meshes über 20.000 Dreiecke (Bewuchs; dort wären die Linien nur Rauschen); Shader werden einmal 1,5 s nach Matchbeginn hinter einem Scissor der Breite 0 vorgewärmt (`simWait` in `render3d.js`).
+Ergebnis (fünf Läufe): schlimmster Ruckler 1.520 ms → 32 bis 48 ms, laufend 7,6 ms je Bild.
+Sichtbare Änderung: Bewuchs-Streifen mit über 20.000 Dreiecken haben in der Modell-Ansicht keine Kantenlinien mehr.

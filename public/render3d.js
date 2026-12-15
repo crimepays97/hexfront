@@ -1338,11 +1338,12 @@ export function createRenderer(cv) {
       renderer.shadowMap.needsUpdate = (shadowTick++ & 1) === 0; // the shadow map is redrawn every second frame: half the shadow cost, nobody sees the lag
       if (simReveal < 1) composer.render();
       if (simReveal > 0) simView.draw(simReveal, vw, vh); // the briefing at the end: the scene as an untextured model
+      else if (simWait >= 0 && unitMap.size && ++simWait > 90) { simWait = -1; simView.draw(0, vw, vh); simView.dispose(); } // once, 1.5 s into the match: the shaders of the model view compile now, behind a scissor of width 0, not as a 130 ms freeze when the briefing begins
     },
     /** How far the model view is uncovered (0: the game as it is, 1: all of it). */
     sim(k) { if (k > 0) simReveal = k; else if (simReveal) { simReveal = 0; simView.dispose(); } },
   };
-  let simReveal = 0;
+  let simReveal = 0, simWait = 0;
   const simView = createSimView({ renderer, scene, camera, parent: ZG, f2w, units: () => unitMap.values() });
 
   // post: bloom only on really bright things (rim, projector, sparks)

@@ -26,18 +26,31 @@ export function createSimView(kit) {
     const m = new THREE.LineSegments(g, lines(0x3d6b80, 0.45)); m.visible = false; m.userData.sim = true; kit.parent.add(m);
     return m;
   }
-  const hasEdges = (g) => g?.attributes?.position && g.attributes.position.count < 250000; // beyond that the edges cost too long to compute
+  // Edge lines cost 70 to 120 ms each for the big meshes (measured 16.12.2026: all of them together froze the picture for 1.5 s when the briefing began).
+  // So: no lines for meshes above EDGE_TRIS triangles (foliage strips, where lines are only clutter), lines only for meshes that are drawn and in the
+  // picture, and at most EDGE_BUDGET ms of computing per frame - the rest follows in the next frames, the model is drawn without its lines meanwhile.
+  const EDGE_TRIS = 20000, EDGE_BUDGET = 5, frustum = new THREE.Frustum(), pv = new THREE.Matrix4();
+  const hasEdges = (g) => g?.attributes?.position && (g.index ? g.index.count : g.attributes.position.count) / 3 < EDGE_TRIS;
+  function addLine(rec, t0, t) {
+    if (rec.line || performance.now() - t0 > EDGE_BUDGET || !frustum.intersectsObject(rec.o)) return;
+    const o = rec.o;
+    let g = edgeGeo.get(o.geometry);
+    if (!g) edgeGeo.set(o.geometry, (g = new THREE.EdgesGeometry(o.geometry, 32)));
+    rec.line = new THREE.LineSegments(g, t !== undefined ? teamEdge[t] : edge);
+    rec.line.userData.sim = true; rec.line.visible = false; o.add(rec.line);
+  }
   /** What is drawn how, looked up every time: units come and go while a moment is replayed. */
   function collect() {
     const unitOf = new Map();
     for (const u of kit.units()) u.group.traverse((o) => unitOf.set(o, u.en ? 1 : 0));
-    const out = [];
-    scene.traverse((o) => {
+    const out = [], t0 = performance.now();
+    pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pv);
+    scene.traverseVisible((o) => { // what is not drawn needs neither a swap of its material nor lines
       if (o.userData.sim) return;
       if (o.isSprite || o.isPoints || o.isLine) { out.push({ o, hide: true }); return; }
       if (o.userData.parts) { out.push({ o, hide: true }); return; } // merged meshes: the model view draws their parts (layer 31)
       const known = recs.get(o);
-      if (known && known.src === o.material) { out.push(known); return; }
+      if (known && known.src === o.material) { if (known.wantLine) addLine(known, t0, known.t); out.push(known); return; }
       if (known?.line) o.remove(known.line);
       if (!o.isMesh) return;
       const m = Array.isArray(o.material) ? o.material[0] : o.material;
@@ -46,14 +59,9 @@ export function createSimView(kit) {
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
       const b = o.geometry.boundingBox, dx = b.max.x - b.min.x, dy = b.max.y - b.min.y, dz = b.max.z - b.min.z;
       const flat = t === undefined && Math.min(dx, dy, dz) < 0.02 * Math.max(dx, dy, dz) && Math.max(dx, dy, dz) > 3;
-      const rec = { o, src: o.material, mat: t !== undefined ? team[t] : flat ? ground : solid };
+      const rec = { o, src: o.material, mat: t !== undefined ? team[t] : flat ? ground : solid, t };
       recs.set(o, rec);
-      if (!flat && !o.isInstancedMesh && !o.isSkinnedMesh && hasEdges(o.geometry)) {
-        let g = edgeGeo.get(o.geometry);
-        if (!g) edgeGeo.set(o.geometry, (g = new THREE.EdgesGeometry(o.geometry, 32)));
-        rec.line = new THREE.LineSegments(g, t !== undefined ? teamEdge[t] : edge);
-        rec.line.userData.sim = true; rec.line.visible = false; o.add(rec.line);
-      }
+      if (!flat && !o.isInstancedMesh && !o.isSkinnedMesh && hasEdges(o.geometry)) { rec.wantLine = true; addLine(rec, t0, t); }
       out.push(rec);
     });
     return out;
