@@ -13,7 +13,7 @@ export const placesOf = (key) => TIER_PLACES[TIER[key] ?? 1];
 export const SPECIAL = { uzi: 'Mafia' };
 // card prices of the soldiers in the real-time match
 const SOLDIER_PRICE = { uzi: 30_000, ak: 60_000, flame: 75_000, gl: 100_000, snp: 130_000, jav: 250_000 };
-export const FORT_CARDS = ['mor', 'mg', 'pak'];
+export const FORT_CARDS = ['mor', 'mg', 'pak', 'camp'];
 
 /** Price of one card: soldier + weapon for ak/pzf/sg; otherwise the machine plus its crew at the soldier price (A8). */
 export function cardPrice(key) {
@@ -27,7 +27,7 @@ export function cardPrice(key) {
   return u.c + (u.crew ?? 0) * UNITS.sol.c;
 }
 
-const OWN = { de: { ak: 'Sturm\u00adsoldat', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grena\u00addier', jav: 'Javelin', tec: 'Technical', sg: 'Schrot', dro: 'Cobra', mini: 'Mosquito', pak: 'Panzer\u00adabwehr', strike: 'Luft\u00adschlag', emp: 'EMP', gunship: 'Gunship', nuke: 'Atom\u00adbombe', flame: 'Scorcher', snp: 'Scharf\u00adschütze', mgx: 'Befestigtes MG-Nest' }, en: { nuke: 'Atom bomb', gunship: 'Gunship', emp: 'EMP', mgx: 'Fortified MG nest', ak: 'Assault trooper', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grenadier', dro: 'Cobra', mini: 'Mosquito', jav: 'Javelin', tec: 'Technical', sg: 'Shotgun', strike: 'Air strike', flame: 'Scorcher', snp: 'Sniper' } };
+const OWN = { de: { ak: 'Sturm\u00adsoldat', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grena\u00addier', jav: 'Javelin', tec: 'Technical', sg: 'Schrot', dro: 'Cobra', mini: 'Mosquito', pak: 'Panzer\u00adabwehr', strike: 'Luft\u00adschlag', emp: 'EMP', gunship: 'Gunship', nuke: 'Atom\u00adbombe', flame: 'Scorcher', snp: 'Scharf\u00adschütze', mgx: 'Befestigtes MG-Nest', camp: 'Sammellager' }, en: { nuke: 'Atom bomb', gunship: 'Gunship', emp: 'EMP', mgx: 'Fortified MG nest', ak: 'Assault trooper', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grenadier', dro: 'Cobra', mini: 'Mosquito', jav: 'Javelin', tec: 'Technical', sg: 'Shotgun', strike: 'Air strike', flame: 'Scorcher', snp: 'Sniper', camp: 'Rally camp' } };
 
 /** Display name (de/en only). */
 export function cardName(key, lang) {
@@ -39,4 +39,4 @@ export function cardName(key, lang) {
 }
 
 /** Card key -> icon name of tablet-icons.js. */
-export const CARD_ICON = { ak: 'ak47', pzf: 'pzf', sg: 'shotgun', uzi: 'uzi', gl: 'grenade', jav: 'javelin', flame: 'flame', strike: 'airstrike', emp: 'emp', gunship: 'gunship', nuke: 'nuke', snp: 'sniper', kol: 'tank', mas: 'mastodon', dro: 'helicopter', mini: 'minigun_tank', tec: 'technical', mor: 'artillery', mgx: 'mgnest', mg: 'mgnest', pak: 'atgun' };
+export const CARD_ICON = { ak: 'ak47', pzf: 'pzf', sg: 'shotgun', uzi: 'uzi', gl: 'grenade', jav: 'javelin', flame: 'flame', strike: 'airstrike', emp: 'emp', gunship: 'gunship', nuke: 'nuke', snp: 'sniper', kol: 'tank', mas: 'mastodon', dro: 'helicopter', mini: 'minigun_tank', tec: 'technical', mor: 'artillery', mgx: 'mgnest', mg: 'mgnest', pak: 'atgun', camp: 'camp' };

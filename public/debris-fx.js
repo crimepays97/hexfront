@@ -109,7 +109,7 @@ const KINDS = {
   emp: { len: 8, side: 8, top: 4, kw: 1, ks: 0.8, plan: { plate: [2, 2], bent: [1, 1], chunk: [1, 2], sand: [2, 3] } },
   dro: { len: 10, side: 5, top: 8, kw: 1, ks: 0.85, plan: { plate: [2, 2], bent: [1, 2], chunk: [3, 4], blade: [2, 3], fuse: [1, 1] } },
 };
-const KIND_OF = { mor: 'emp', mg: 'emp', pak: 'emp', mgx: 'emp' };
+const KIND_OF = { mor: 'emp', mg: 'emp', pak: 'emp', mgx: 'emp', camp: 'emp' };
 const SHAPE_OF = { lid: LID, wheel: WHEEL, track: TRACK, plate: PLATE, bent: BENT, chunk: CHUNK, sand: CHUNK, blade: BLADE, fuse: FUSE };
 // pool sizes at cap = 160 (scaled with cap)
 const POOL = [40, 28, 32, 20, 10, 20, 56, 6];

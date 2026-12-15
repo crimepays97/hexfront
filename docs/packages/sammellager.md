@@ -19,7 +19,7 @@ Vorgabe von Ben: Modell etwa so groß wie ein MG-Nest, dekoratives Lager mit Mun
 5. Prüfung: Simulationstest (`test/camp.test.ts`), alle Tests, Screenshot Modell und Formation im Spiel, Konsole ohne Fehler.
 
 ## Stand
-- [ ] 1 Simulation  - [ ] 2 Formation  - [ ] 3 Bewegung  - [ ] 4 Darstellung  - [ ] 5 Prüfung
+- [x] 1 Simulation  - [ ] 2 Formation  - [ ] 3 Bewegung  - [ ] 4 Darstellung  - [ ] 5 Prüfung
 
 ## Offen
 - Auswahl-Markierung bei gewähltem Lager zeigt die Reichweite 500 (vorhandener Schimmer).

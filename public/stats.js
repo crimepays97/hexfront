@@ -2,8 +2,8 @@
 import { UNITS } from './sim.js';
 
 const NAMES = {
-  de: { sol: 'Infanterie', kol: 'Kampfpanzer', mas: 'Mastodon', mor: 'Artillerie', dro: 'Cobra', mg: 'MG-Nest', mini: 'Mosquito', tec: 'Technical', pak: 'Panzerabwehr', strike: 'Luftschlag' },
-  en: { sol: 'Infantry', kol: 'Battle tank', mas: 'Mastodon', mor: 'Artillery', dro: 'Cobra', mg: 'MG nest', mini: 'Mosquito', tec: 'Technical', pak: 'Anti-tank post', strike: 'Air strike' },
+  de: { sol: 'Infanterie', kol: 'Kampfpanzer', mas: 'Mastodon', mor: 'Artillerie', dro: 'Cobra', mg: 'MG-Nest', camp: 'Sammellager', mini: 'Mosquito', tec: 'Technical', pak: 'Panzerabwehr', strike: 'Luftschlag' },
+  en: { sol: 'Infantry', kol: 'Battle tank', mas: 'Mastodon', mor: 'Artillery', dro: 'Cobra', mg: 'MG nest', camp: 'Rally camp', mini: 'Mosquito', tec: 'Technical', pak: 'Anti-tank post', strike: 'Air strike' },
 };
 const CATS = {
   de: { men: 'Rekruten', weapons: 'Waffen', vehicles: 'Fahrzeuge & Nester', workers: 'Arbeiter', buildings: 'Gebäude', research: 'Forschung', repair: 'Reparatur', strike: 'Luftschläge' },

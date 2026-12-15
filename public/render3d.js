@@ -649,6 +649,7 @@ export function createRenderer(cv) {
 
   // corpses: a soldier sags at the knees and falls over as a whole body (same size and weapon as alive), lies 30 s, a blood pool grows
   const OLD_DEATH = (new URLSearchParams(location.search).get('old') || '').split(',').includes('death');
+  const HELI_UP = 0.5, HELI_BASE = 0.86, HELI_CLEAR = 0.4, HELI_PAD = 50; // world units: extra flying height; the rotor hub's height; clearance over a roof; look-ahead round a house
   const FLY = 0.7; // seconds in the air after a grenade
   const NUKE_FLY = 1.9; // ... after an atom bomb
   const HURL = 0.55, BOUNCE = 0.35; // after a tank shell: seconds of the long flight and of the one bounce behind it
@@ -1269,6 +1270,15 @@ export function createRenderer(cv) {
         poseUnit(e, u, t);
         unitFade(e, st.fade ? st.fade.get(u) ?? 1 : 1);
         if (u.t === 'tec' && !u.yard) tyres.drive(e, u, t, PT);
+        // a helicopter flies higher than it used to and climbs over a house under it (looks only: the rules let aircraft fly over houses)
+        if (u.t === 'dro' && !u.yard) {
+          let top = 0;
+          for (const c of st.city || []) if (!c.dead && Math.abs(u.x - c.x) < c.hw + HELI_PAD && Math.abs(u.y - c.y) < c.hh + HELI_PAD) top = Math.max(top, (2 + c.fl * 58) * Q * WS + (c.stall ? 0 : 0.3)); // storeys and roof fittings
+          const want = Math.max(HELI_UP, top + HELI_CLEAR - HELI_BASE), nt = performance.now();
+          e.lift ??= want;
+          e.lift += (want - e.lift) * Math.min(1, ((nt - (e.lt ?? nt)) / 1000) * (want > e.lift ? 3.5 : 1.8)); e.lt = nt;
+          e.group.position.y += e.lift;
+        }
         // a helicopter comes down when its crew has to get out
         const down = u.evac;
         if (down !== undefined && U[u.t].air) e.group.position.y = -Math.min(1, down / 1.5) * 24 * Q * WS;

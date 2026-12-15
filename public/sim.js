@@ -3,6 +3,7 @@
 // Math.sin/cos/atan2/hypot may differ between JavaScript engines.
 
 import { cityBlast, cityBlocked, cityFirst, cityPace, cityPush, cityWay, CITY_PACE, fogReach, townSight } from "./city.js";
+import { campSlots } from "./camp-form.js";
 
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
 export const H = 5064; // front line: 50 % wider than 3376 (docs/packages/feld-breiter.md)
@@ -796,6 +797,7 @@ export function stepBattle(b, ev) {
   if (GRID.on && b.rt) buildFoes(b);
   blocks = b.rt ? b.units.filter((f) => !f.dead && !f.home && (UNITS[f.t].bld || UNITS[f.t].immobile || f.empty || vehicle(f))) : [];
   if (b.rt) hideInFog(b);
+  if (b.rt) campPlan(b);
   for (const u of b.units) {
     if (u.dead || u.home) continue;
     let d = statsFor(b, u);
@@ -807,6 +809,7 @@ export function stepBattle(b, ev) {
     u.vy = 0;
     if (u.hp <= 0 || u.empty) continue;
     if (u.cons > 0) continue; // still being built (real-time match)
+    if (UNITS[u.t].camp) continue; // the rally camp neither shoots nor moves
     if (u.t !== "sol") {
       if (leaving(u)) {
         u.evac += dt;
@@ -827,6 +830,7 @@ export function stepBattle(b, ev) {
     const e = target(b, u);
     const fast = d.s + MARCH_ADD * (jam ? EMP.slow : 1); // marching speed; the EMP slows the bonus as well
     const townFast = d.s + (u.t === "sol" ? MARCH_ADD_TOWN_SOL : MARCH_ADD_TOWN) * (jam ? EMP.slow : 1); // the same in the town: the boost shrinks to MARCH_ADD_TOWN
+    if (b.rt && u.cp !== undefined && campHold(b, u, d, e, fast, stuck, dt)) continue; // member of a rally camp: holds its place
     const slides = u.t === "tec" && drive(u, e, e ? len(e.x - u.x, e.y - u.y) : 0, stuck, d, fast, dt);
     // real-time match: aircraft cannot take the base; at the line in front of it they patrol until an enemy is in range
     if (b.rt && d.air) {
@@ -946,6 +950,52 @@ function roll(u, vx, vy, dt) {
   u.x += u.vx * dt;
   u.y += u.vy * dt;
   return h;
+}
+
+// ---- rally camp (docs/packages/sammellager.md): own units that come within the camp's range gather round it in a formation and hold the position ----
+export const CAMP = { leash: 650 }; // a sortie goes no further from the camp than this, then the unit returns to its place
+let CAMPS = null; // id -> camp of this step (not part of the state)
+const campMember = (u) => !u.dead && !u.home && !u.empty && !u.flee && !u.cons && u.hp > 0 && !leaving(u) && !UNITS[u.t].bld && !UNITS[u.t].immobile;
+/** Once per step: who belongs to which camp, and the place of each. Own units inside a finished camp's range join the nearest; a fallen camp releases them. */
+function campPlan(b) {
+  const camps = b.units.filter((u) => UNITS[u.t].camp && !u.dead && !u.cons && u.hp > 0);
+  CAMPS = null;
+  if (!camps.length) { for (const u of b.units) if (u.cp !== undefined) u.cp = undefined; return; }
+  CAMPS = new Map(camps.map((c) => [c.id, c]));
+  const members = new Map(camps.map((c) => [c.id, []]));
+  for (const u of b.units) {
+    if (u.cp !== undefined && !CAMPS.has(u.cp)) { u.cp = undefined; u.rtn = 0; } // its camp has fallen: on to the enemy
+    if (!campMember(u)) continue;
+    if (u.cp === undefined) {
+      let best = null, bd = Infinity;
+      for (const c of camps) { if (c.team !== u.team) continue; const dd = len(c.x - u.x, c.y - u.y); if (dd <= UNITS[c.t].r && dd < bd) { bd = dd; best = c; } }
+      if (best) u.cp = best.id;
+    }
+    if (u.cp !== undefined) members.get(u.cp).push(u);
+  }
+  for (const [id, list] of members) {
+    if (!list.length) continue;
+    const slots = campSlots(CAMPS.get(id), list, { w: W, h: H });
+    for (const u of list) { const s = slots.get(u.id); u.sx = s.x; u.sy = s.y; }
+  }
+}
+/** A unit of a camp: fights as usual while an enemy is within reach of a sortie, otherwise it walks to its place and stands there facing the enemy. True = handled. */
+function campHold(b, u, d, e, fast, stuck, dt) {
+  const camp = CAMPS?.get(u.cp);
+  if (!camp || u.sx === undefined) return false;
+  const ed = e ? len(e.x - u.x, e.y - u.y) : Infinity, away = len(u.x - camp.x, u.y - camp.y);
+  if (!u.rtn && away > CAMP.leash) u.rtn = 1;
+  if (!u.rtn && e && ed <= d.r + MARCH_GAP) return false; // a sortie: the normal fight, in range it fires, beyond it it closes in
+  if (stuck) return true; // no oil: it stands (and still fights, see above)
+  const dx = u.sx - u.x, dy = u.sy - u.y, l = len(dx, dy);
+  if (l > 14) {
+    const sp = l > 160 ? fast : d.s;
+    u.a = roll(u, ...steer(b, u, ...detour(b, u, (dx / l) * sp, (dy / l) * sp), null), dt);
+  } else {
+    u.rtn = 0;
+    u.a = turn(u, datan2(0, u.team === 0 ? 1 : -1), dt);
+  }
+  return true;
 }
 
 /** Flies up and down in front of the enemy base. */
