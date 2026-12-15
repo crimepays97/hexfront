@@ -4,6 +4,7 @@
 // Units are field units, like models3d.js: x forward, y sideways, z height. All parts are merged per colour (a few draw calls).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 
 const GREY = '#9aa1a6', LIGHT = '#cfd4d3', DARK = '#2a2e30', BLACK = '#17191a', ROLL = '#3b4144', HUB = '#6d767b', GOLD = '#d9b13a', LAMP = '#e8e1c0';
 
@@ -46,6 +47,23 @@ export function collector(S, ox = 0) {
       g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), d.divideScalar(len)));
       g.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2);
       add(g, col);
+    },
+    // convex hull of points [x, y, z]: faceted organic shapes (torso, head, boots, tapered limbs) with few polygons
+    hull(pts, col) { const g = new ConvexGeometry(pts.map((p) => new THREE.Vector3((p[0] - ox) * S, p[2] * S, p[1] * S))); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); add(g, col); }, // (uv: the other parts have one, merging needs the same attributes)
+    // round limb from p0 to p1, radius r0 at p0 growing/shrinking to r1 at p1 (a few sides: soft, but still low poly)
+    rod(p0, p1, r0, r1, col, seg = 7) {
+      const A = new THREE.Vector3((p0[0] - ox) * S, p0[2] * S, p0[1] * S), B = new THREE.Vector3((p1[0] - ox) * S, p1[2] * S, p1[1] * S);
+      const d = B.clone().sub(A), len = d.length() || 1e-6;
+      const g = new THREE.CylinderGeometry(r1 * S, r0 * S, len, seg, 1, false);
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.divideScalar(len)));
+      g.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2);
+      add(g, col);
+    },
+    // ellipsoid: centre (x, y, z), radii rx (forward), ry (sideways), rz (height): joints, hands, head, chest
+    ball(x, y, z, rx, ry, rz, col, seg = 8) {
+      const g = new THREE.SphereGeometry(1, seg, Math.max(5, seg - 3));
+      g.scale(rx * S, rz * S, ry * S);
+      add(place(g, x, y, z), col);
     },
     // upright cylinder: centre (x, y), radius r, from z up to z + h
     post(x, y, r, z, h, col) {
