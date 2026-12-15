@@ -495,7 +495,8 @@ ox.setTransform(d,0,0,d,0,0);ox.clearRect(0,0,w,h);if(S.ph!=='bat'&&!SESS.replay
 empFx();
 const z=.42*R.cam.zs*R.unitScale;
 for(const u of L){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?138:91),f=Math.max(0,u.hp/u.mh);const col=u.team===ME?barColor(COL.own,true):barColor(COL.enemy,false),dark=isDark(col); // a black team colour gets its bar on white
-if(dark){ox.fillStyle='#fff';ox.fillRect(p[0]-9*z-1,p[1]-1,18*z+2,2.2*z+2)}else{ox.fillStyle='#111';ox.fillRect(p[0]-9*z,p[1],18*z,2.2*z)}ox.fillStyle=col;ox.fillRect(p[0]-9*z,p[1],18*z*f,2.2*z)}
+const bw=9*z,bh=Math.max(1.5,.8*z),x=p[0]-bw/2; // a short, flat bar
+if(dark){ox.fillStyle='#fff';ox.fillRect(x-1,p[1]-1,bw+2,bh+2)}else{ox.fillStyle='#111';ox.fillRect(x,p[1],bw,bh)}ox.fillStyle=col;ox.fillRect(x,p[1],bw*f,bh)}
 for(const s of siteList()){const p=R.projC(s.x,s.y,s.u?135:175),bw=30*z,bh=3.6*z,q=1-s.left/RT.buildTicks;ox.fillStyle='rgba(6,12,18,.85)';ox.fillRect(p[0]-bw/2-1.5,p[1]-1.5,bw+3,bh+3);ox.fillStyle='#ffc94a';ox.fillRect(p[0]-bw/2,p[1],bw*q,bh);ox.strokeStyle='rgba(255,201,74,.8)';ox.lineWidth=1;ox.strokeRect(p[0]-bw/2-1.5,p[1]-1.5,bw+3,bh+3)}}
 // what is going up right now and may be seen: emplacements (u) and yard buildings (key)
 function siteList(){const b=B();if(!b)return[];const out=[];
