@@ -3,6 +3,7 @@
 //   k=kol,mas,dro     the items (see ITEMS; sets: all, row, units, forts, buildings)
 //   state=idle|march|fire|dmg|dead     what the models do
 //   t=1500            time frozen at this many ms (the slider does the same); without it time runs
+//   draft=model-pak.js:buildPak:pak   a model that is not wired into the game yet: file, its build function, the unit whose numbers it uses (id: the function name)
 //   yaw, pitch, zoom  camera; true=1 the same scale in every cell; cols=n; team=1 enemy colour; bare=1 no controls
 // window.__stats lists triangles, draw calls and moving parts per item; window.__ready is set after the first frame.
 import * as THREE from 'three';
@@ -101,7 +102,7 @@ function pose(c, t) {
   m.mv = moving ? U.s : 0; m.dist = moving ? sec * U.s : 0; m.gv = 0; m.s1 = 0.2; m.s2 = 0.6; m.yr = moving ? 0.4 * Math.sin(sec * 0.8) : 0; m.acc = 0;
   m.group.position.y = 0; m.group.rotation.set(0, 0, 0);
   poseUnit(m, u, t);
-  m.dyn.pose?.(u, t);
+  m.dyn.pose?.(u, t, m);
 }
 
 function layout() {
@@ -147,5 +148,9 @@ cv.addEventListener('pointermove', (e) => { if (e.buttons) { yaw -= e.movementX 
 cv.addEventListener('wheel', (e) => { zoom *= e.deltaY > 0 ? 0.9 : 1.1; });
 if (q.get('bare') === '1') document.body.classList.add('bare');
 if (hold) $('hold').textContent = 'Weiter';
+for (const spec of q.getAll('draft')) { // models not wired into the game yet, loaded by name
+  const [file, fn, k, style] = spec.split(':'), mod = await import('./' + file);
+  ITEMS.push(draft(fn, fn, k, mod[fn], style));
+}
 rebuild();
 requestAnimationFrame(frame);
