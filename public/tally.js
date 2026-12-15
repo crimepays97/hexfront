@@ -13,7 +13,7 @@ const REVEAL = 1.7, INTRO = 0.7, SWEEP = 4.6, BONUS = 1.1, HOLD = 1.1, FINAL = 3
 const INK = '#dbe6ee', MUTED = '#71838f', HAIR = 'rgba(150,180,200,.22)', CYAN = '#6fd0ff', ALERT = '#ff5c4d';
 const SANS = "'Inter','Segoe UI',system-ui,sans-serif", MONO = "'Cascadia Mono',Consolas,'SF Mono',Menlo,monospace";
 export const CSS = `
-body.briefing #console,body.briefing #menubtn,body.briefing #bars,body.briefing #tools,body.briefing #helpBtn{visibility:hidden}
+body.briefing #console,body.briefing #menubtn,body.briefing #viewbtn,body.briefing #bars,body.briefing #tools,body.briefing #helpBtn{visibility:hidden}
 .bf{position:fixed;z-index:46;box-sizing:border-box;color:${INK};background:rgba(9,14,19,.86);border:1px solid ${HAIR};backdrop-filter:blur(6px);animation:bfIn .5s ease-out both}
 /* two classes and two elements: stronger than the pixel type the desert look puts on everything */
 html body .bf.bf,html body .bf.bf *{font-family:${SANS} !important;text-shadow:none !important;-webkit-font-smoothing:antialiased;text-transform:none}

@@ -119,6 +119,14 @@ const toMenu=()=>location.assign(location.pathname+location.search);
 const MB=document.createElement('button');MB.id='menubtn';MB.type='button';MB.hidden=true;document.body.append(MB);let MBASK=0;
 function menuBtn(){const t='☰ '+(MBASK?(LANG==='de'?'Match verlassen?':'Leave match?'):(LANG==='de'?'Menü':'Menu'));MB.hidden=!GAME;if(MB.textContent!==t)MB.textContent=t}
 MB.onclick=()=>{if(MBASK||SEAT===null||SESS.ph!=='play'||SESS.replaying)return toMenu();MBASK=setTimeout(()=>{MBASK=0;menuBtn()},3000);menuBtn()};
+// ---------- analysis view: the model view of the briefing at the end, on demand (button beside the menu button, top left) ----------
+// Everything fogged stays out of it: the scene never holds enemy units, buildings or wrecks under the fog (HID, fogMask), the model view only redraws what is there.
+const VB=document.createElement('button');VB.id='viewbtn';VB.type='button';VB.hidden=true;document.body.append(VB);let SIMV=false,VBW=-1,VBT='';
+function setSimV(on){if(on===SIMV)return;SIMV=on;if(!TALLY&&!HL&&!GUNV)R.sim(on?1:0);VB.classList.toggle('on',on);VB.setAttribute('aria-pressed',on?'true':'false')}
+VB.onclick=()=>setSimV(!SIMV);
+function viewBtn(b){const ok=!!GAME&&!!b&&S.ph==='bat'&&!b.over&&!TALLY&&!HL&&!GUNV;if(!ok&&SIMV)setSimV(false);VB.hidden=!ok;if(!ok)return;
+const t='◧ '+(LANG==='de'?'Analyse':'Analysis');if(t!==VBT){VBT=t;VB.textContent=t;VB.title=LANG==='de'?'Modellansicht: hebt die Einheiten hervor':'Model view: makes the units stand out'}
+const w=MB.offsetWidth;if(w!==VBW){VBW=w;VB.style.left=(MB.offsetLeft+w+8)+'px'}}
 const winnerName=()=>SESS.winner===0||SESS.winner===1?nameOf(SESS.winner):'';
 function showEnded(done){endedShow({lang:LANG,replayDone:done,winner:winnerName(),onMenu:toMenu,onReplay:()=>{REPDONE=false;if(SESS.startReplay()){resetField();CDW=false}}})}
 function onState(st){const prev=S.ph;SESS.setState(st);S.ph=SESS.ph==='play'?'bat':SESS.ph;
@@ -615,7 +623,7 @@ setInterval(()=>{if(document.hidden){frameStep(.5);botTurn();ui()}},500);
 window.hexfront={order,placeFort,get session(){return SESS},get state(){return S},get seat(){return SEAT},get pending(){return PEND},get fortKey(){return PLACING},select:k=>{PLACING=k;renderBars()},get music(){return MUSIC.playing},get quality(){return R.quality()},screen:(x,y)=>R.projC(x,y),camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py})};
 let LT=performance.now(),LUI=0;
 (function loop(){const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;
-try{frameStep(dt);S.sites=siteList();const b=B();fogUpdate(b);gunView();{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
+try{frameStep(dt);S.sites=siteList();const b=B();fogUpdate(b);gunView();viewBtn(b);{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
 R.frame({TR,S,ME,city:b?b.city:null,ctick:b?b.tick:0,emps:b?b.emps:null,fog:FOG&&FOG.front===undefined?FOG:null,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],yard:b?{dry:b.dry||[false,false],works:(b.works||[{},{}]).map((w,i)=>i===ME||!yardHid()?w:{})}:null,speed:SESS.speed||1,air:strikes(b),gunship:gunshipAir(b),nukes:b?b.nukes:null,tick:b?b.tick:0,boom:boomShake(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);bounties(L);drawArrow();unitWindow();countdownUi();pauseUi();
 pickSounds();R.setBuildings(b?fogMask(b.oilLv):[0,0],b?[b.chip,b.lab,b.sat].map(fogMask):undefined);
 if(now-LUI>250){LUI=now;botTurn();TUT.update();ui()}}catch(err){console.error(err)}

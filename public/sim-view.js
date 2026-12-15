@@ -3,6 +3,7 @@
 // dust and sky are gone. A wipe from the left uncovers it (reveal 0..1). Only the materials are swapped, for the duration of one draw.
 import * as THREE from 'three';
 import { RT } from './rt.js';
+import { current } from './colors.js';
 
 const BG = new THREE.Color(0x070b0f);
 const clay = (color, extra) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...extra }); // flat: needs no normals of its own
@@ -14,6 +15,14 @@ export function createSimView(kit) {
   const solid = clay(0x59646d, { emissive: 0x141b22 }), ground = clay(0x141b21), edge = lines(0x9fb6c6, 0.28);
   const team = [clay(0x4f96e8, { emissive: 0x0c2440 }), clay(0xe86152, { emissive: 0x3a100c })]; // [own, enemy]
   const teamEdge = [lines(0xd6ebff, 0.35), lines(0xffd9d4, 0.35)];
+  const WHITE = new THREE.Color(0xffffff), tc = new THREE.Color();
+  /** The team colours the player has chosen (colors.js), lightened a little so they stand out on the dark table. */
+  function tint() {
+    for (const [i, hex] of [current.own, current.enemy].entries()) {
+      tc.set(hex).lerp(WHITE, 0.18); team[i].color.copy(tc); team[i].emissive.copy(tc).multiplyScalar(0.2);
+      tc.lerp(WHITE, 0.6); teamEdge[i].color.copy(tc);
+    }
+  }
   const edgeGeo = new WeakMap();
   let grid = null;
   const recs = new Map(); // object -> how it is drawn
@@ -70,7 +79,7 @@ export function createSimView(kit) {
   return {
     /** Draws the model view over the left part (reveal 0..1) of the picture already on the screen. */
     draw(reveal, vw, vh) {
-      grid ??= makeGrid(); const list = collect();
+      grid ??= makeGrid(); tint(); const list = collect();
       const bg = scene.background, fog = scene.fog;
       scene.background = BG; scene.fog = null; grid.visible = true;
       for (const r of list) {
