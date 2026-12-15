@@ -347,6 +347,33 @@ function scan(b, u, reach, look, best2) {
   }
 }
 
+/** A unit that has not got anywhere for 8 s although it kept trying to walk (a corner, a jam, a wall of houses) turns round: for a few seconds it
+ *  walks away from where it wanted to go, 50 degrees to one side (the side alternates), then it looks for its way again (path field, steering).
+ *  Every failed try makes the turn longer (2.5 s, then 3.7 s, up to 9.7 s); free running forgets the failures again. */
+function detour(b, u, vx, vy) {
+  u.mv = b.tick;
+  const s = len(vx, vy);
+  if (s) { u.wd = [vx / s, vy / s]; }
+  if (u.dt && b.tick < u.dt.until) return [u.dt.x * s, u.dt.y * s];
+  return [vx, vy];
+}
+function unstick(b, u) {
+  const d = UNITS[u.t];
+  if (!b.rt || d.air || d.bld || d.immobile || u.dead || u.home) return;
+  if (b.tick - (u.mv ?? -1e9) > 3 || u.empty || !u.wd) { u.wk = null; return; } // it is not trying to walk (fighting, waiting, fallen)
+  if (!u.wk) { u.wk = { x: u.x, y: u.y, t: b.tick }; return; }
+  if (b.tick - u.wk.t < 120) return; // look every 2 s
+  const moved = len(u.x - u.wk.x, u.y - u.wk.y);
+  u.wk.x = u.x; u.wk.y = u.y; u.wk.t = b.tick;
+  if (moved >= 14) { u.sn = 0; if (moved > 60) u.dn = Math.max(0, (u.dn || 0) - 0.25); return; }
+  if (u.dt && b.tick < u.dt.until) return; // already turning
+  u.sn = (u.sn || 0) + 1;
+  if (u.sn < 4) return; // 8 s in the same place
+  u.sn = 0; u.dn = (u.dn || 0) + 1;
+  const a = datan2(-u.wd[1], -u.wd[0]) + ((u.id + u.dn) % 2 ? 0.87 : -0.87);
+  u.dt = { x: dcos(a), y: dsin(a), until: b.tick + Math.round(60 * (2.5 + Math.min(u.dn, 6) * 1.2)) };
+}
+
 /** Real-time match: a walking unit bends round emplacements (and abandoned machines) in its way instead of pushing into them;
  *  the pushing apart in separate() alone left it stuck in front of them. Returns the new velocity, same speed. */
 let blocks = [];
@@ -669,8 +696,8 @@ export function stepBattle(b, ev) {
         const way = !UNITS[u.t].air ? cityWay(b, u, UNITS[u.t].armor ? 1 : 0) : null;
         if (way?.inside) {
           const dx = way.x - u.x, dy = way.y - u.y, l = len(dx, dy) || 1, sp = d.s * (u.t === "sol" ? cityPace(b, u) : CITY_PACE);
-          u.a = roll(u, ...steer(b, u, (dx / l) * sp, (dy / l) * sp, null), dt);
-        } else u.a = roll(u, ...steer(b, u, (u.team === 0 ? 1 : -1) * (u.t === "tec" ? u.v : d.s * MARCH), 0, null), dt);
+          u.a = roll(u, ...steer(b, u, ...detour(b, u, (dx / l) * sp, (dy / l) * sp), null), dt);
+        } else u.a = roll(u, ...steer(b, u, ...detour(b, u, (u.team === 0 ? 1 : -1) * (u.t === "tec" ? u.v : d.s * MARCH), 0), null), dt);
       }
       continue;
     }
@@ -688,7 +715,7 @@ export function stepBattle(b, ev) {
       let ux = dx / dist, uy = dy / dist;
       if (town?.inside && cityBlocked(b.city, u.x, u.y, e.x, e.y, hbOf(u) + 3)) { const wx = town.x - u.x, wy = town.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; }
       const speed = u.t === "tec" && b.rt ? u.v : b.rt && dist > d.r + MARCH_GAP ? d.s * (town?.inside ? (u.t === "sol" ? cityPace(b, u) : CITY_PACE) : MARCH) : d.s;
-      const h = roll(u, ...steer(b, u, ux * speed, uy * speed, e), dt);
+      const h = roll(u, ...steer(b, u, ...detour(b, u, ux * speed, uy * speed), e), dt);
       if (faces) u.a = h;
     }
   }
@@ -697,6 +724,7 @@ export function stepBattle(b, ev) {
     if (u.dead || u.home || UNITS[u.t].air || UNITS[u.t].immobile || UNITS[u.t].bld) continue;
     cityPush(b.city, u, hbOf(u)); // houses are solid for everyone, a tank too (it shoots them down, it does not roll over them); the body is smaller than the clearance of the path field (PADS in city.js), else a unit at a corner is pushed back for ever
   }
+  if (b.rt) for (const u of b.units) unstick(b, u);
   for (const u of b.units) {
     if (u.home) continue;
     u.x = Math.max(28, Math.min((b.w ?? W) - 28, u.x));

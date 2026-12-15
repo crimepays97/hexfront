@@ -47,7 +47,7 @@ for (let g = 0; g < games; g++) {
   b.money = [1e9, 1e9]; b.oil = [1e6, 1e6];
   for (const k of ["kol", "mini"]) rtApply(b, 0, { type: "queue", key: k, d: 1, n: k === "kol" ? 4 : 2 });
   const seen = new Map(); let inside = 0;
-  while (b.tick < 3 * 3600) {
+  while (!b.over && b.tick < 3 * 3600) { // a mini tank that reaches the far end strip wins at once, then the clock stops
     rtAdvance(b, b.tick + 1);
     for (const u of b.units) {
       if (u.team !== 0 || u.dead || u.home || !UNITS[u.t].armor || UNITS[u.t].bld) continue;

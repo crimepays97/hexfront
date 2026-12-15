@@ -5,7 +5,7 @@ import { makeCity } from "./city.js";
 import { cardPrice, FORT_CARDS, UNIT_CARDS } from "./rt-cards.js";
 
 export const RT = {
-  w: 10368, // field length (20 % longer than before: the GNSS licence is worth more)
+  w: 11400, // field length (10368 + 10 % since 15.12.2026; earlier 20 % longer than 8640: the GNSS licence is worth more)
   h: H,
   zone: 240, // the enemy's end strip: the first ground unit to enter it wins
   airGap: 40, // aircraft patrol this far in front of that strip

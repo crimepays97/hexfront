@@ -127,6 +127,22 @@ describe("fighting in town", () => {
     expect(h.hp).toBe(h.mh);
     expect(Math.abs(tank.x - h.x) >= h.hw + 40 || Math.abs(tank.y - h.y) >= h.hh + 40).toBe(true);
   });
+  it("a unit that does not get anywhere for 8 s turns round and walks another way for a while, then tries again", () => {
+    const b = fresh(8); b.city = [];
+    const u = put(b, { t: "sol", w: "ak", team: 0, x: 3000, y: 2000, hp: 1000 });
+    for (let i = 0; i < 7 * 60; i++) { rtStep(b, []); u.x = 3000; u.y = 2000; } // held in place: as if a wall stood there
+    expect(u.dt).toBeUndefined();
+    for (let i = 0; i < 3 * 60; i++) { rtStep(b, []); u.x = 3000; u.y = 2000; }
+    expect(u.dt).toBeDefined();
+    expect(u.dt.x).toBeLessThan(0); // it wanted east (team 0): now it goes back and to the side
+    const tx = u.dt.x;
+    for (let i = 0; i < 90; i++) rtStep(b, []); // free: it walks the new way
+    expect(u.x).toBeLessThan(3000 - 20);
+    run(b, 12); // the turn is over: it goes east again
+    expect(u.dt.until).toBeLessThan(b.tick);
+    expect(u.x).toBeGreaterThan(2900);
+    void tx;
+  });
   it("is deterministic: the same orders give the same town", () => {
     const go = () => { const b: any = createRt(9); b.money = [1e9, 1e9]; for (const k of ["ak", "kol", "gl"]) { b.money = [1e9, 1e9]; } rtAdvance(b, 60 * 5); return JSON.stringify(b.city.map((c: any) => [c.hp, c.dead])); };
     expect(go()).toBe(go());
