@@ -334,14 +334,14 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
   const sw = clamp((fR.x - fL.x) / reach, -1, 1) * k, air = (fR.sw - fL.sw) * k; // sw: + = right foot in front; air: + = right foot swinging
   // pelvis: turns with the leg that swings forward (the hip twist), drops a little on that side, shifts over the standing foot
   const sway = G.sway * Y.sway, idle = (1 - k) * (eTrot + eLong) * dir; // standing, two of the changes become a shift of his weight
-  const tw = (0.2 + 0.07 * rf) * Y.tw * V.tw * (1 + 0.25 * eLong) * sw;
-  const pYaw = tw + (M === 'rifle' || M === 'hip' ? -0.12 * (1 - k) : 0), pRoll = 0.065 * sway * air * (1 - 0.4 * rf) + 0.05 * idle;
-  const sy = -0.28 * sway * air * (1 - 0.6 * rf) + 0.32 * idle, s2p = (2 * pR) % 1;
+  const tw = (0.33 + 0.1 * rf) * Y.tw * V.tw * (1 + 0.25 * eLong) * sw;
+  const pYaw = tw + (M === 'rifle' || M === 'hip' ? -0.12 * (1 - k) : 0), pRoll = 0.1 * sway * air * (1 - 0.4 * rf) + 0.05 * idle;
+  const sy = -0.42 * sway * air * (1 - 0.6 * rf) + 0.32 * idle, s2p = (2 * pR) % 1;
   // up and down. Walking: lowest just after a foot has touched down (he gives in the knee), highest as the other leg passes.
   // Running: lowest in the middle of the stance, highest in flight. On top he sits a little into his knees all the time.
   const wp = 6.283 * (s2p - 0.13);
   const bob = G.bob * Y.bob * k * (1 + 0.4 * eTrot) * ((1 - rf) * -0.29 * (Math.cos(wp) + 0.22 * Math.cos(2 * wp)) + rf * -0.36 * Math.cos(6.283 * (s2p - sf)));
-  const sink = ((0.26 + 0.14 * rf) * Y.flex * V.flex + 0.38 * eTrip) * k;
+  const sink = ((0.4 + 0.18 * rf) * Y.flex * V.flex + 0.38 * eTrip) * k;
   let hz = 8.12 - 0.07 * (1 - k) - 1.25 * cr * (1 - 0.4 * k) - 0.1 * rf - sink + bob - 0.04 * Math.abs(idle);
   const wide = 0.7 + Y.wide * (1 - 0.5 * rf);
   const st = g ? [[0.5, -1.45], [-0.3, 1.45]] : d.grip ? [[0.2, -1.0], [0.2, 1.0]] : [[0.95, -1.2], [-1.3, 1.25]]; // standing: left foot, right foot

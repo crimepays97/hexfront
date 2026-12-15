@@ -127,15 +127,16 @@ function dune(k, x, y, z, L, Wd, H, ang, r) { // a crescent dune (barchan): a lo
 
 
 /** The land outside the fence. k: the numbers of render3d.js (HX, HZ half sizes of the island in world units, Q). py: height of the plain. */
+const DUNES = false; // true = the crescent dunes outside the fence
 export function buildOutskirts(k, py) {
   const S = k.Q * 0.01, U = 1 / S, HX = k.HX * U, HZ = k.HZ * U, group = new THREE.Group(), r = rng(9001), R = (a, b) => a + r() * (b - a);
   const kitN = stripKit(S, 30 * U), kitF = stripKit(S, 30 * U), WM = PL.windMaterial(); // near the fence things throw shadows; further out they do not (the shadow map ends there, and it saves a third of its triangles)
   const K2 = (x, y) => (out(x, y) < 9 * U ? kitN : kitF);
   const out = (x, y) => Math.max(Math.abs(x) - HX, Math.abs(y) - HZ); // distance to the island (kit units); > 0 is outside
   const ring = (d0, d1) => { for (let i = 0; i < 60; i++) { const x = R(-1, 1) * (HX + d1), y = R(-1, 1) * (HZ + d1), d = out(x, y); if (d >= d0 && d <= d1) return [x, y]; } return [HX + d1, 0]; };
-  for (let i = 0; i < 34; i++) { // dunes: small ones near the fence, big ones further out
-    const far = i > 13, [x, y] = ring(far ? 26 * U : 9 * U, far ? 120 * U : 30 * U), L = far ? R(1400, 3400) : R(600, 1300);
-    dune(kitF, x, y, 0.4, L * 1.25, L * R(1.3, 1.9), L * R(0.075, 0.11), 0.35 + R(-0.2, 0.2), r);
+  for (let i = 0; i < 34; i++) { // dunes: small ones near the fence, big ones further out (off since 16.12.: Ben found them ugly; the random stream below stays the same)
+    const far = i > 13, [x, y] = ring(far ? 26 * U : 9 * U, far ? 120 * U : 30 * U), L = far ? R(1400, 3400) : R(600, 1300), a = L * R(1.3, 1.9), h = L * R(0.075, 0.11), ang = 0.35 + R(-0.2, 0.2);
+    if (DUNES) dune(kitF, x, y, 0.4, L * 1.25, a, h, ang, r);
   }
   for (let i = 0; i < 70; i++) { const [x, y] = ring(2.5 * U, 60 * U); PL.rocks(K2(x, y), x, y, 4 + Math.floor(r() * 9), r() < 0.3, rng((r() * 4294967296) >>> 0)); } // stone fields
   for (let i = 0; i < 640; i++) { // dry plants, thinning out with the distance
