@@ -96,3 +96,9 @@ Bessere Formen allein beheben B1 bis B7, aber nicht B9 bis B11: Ohne Ellbogen k�
 - Rückstoß und Wegschleudern durch Panzertreffer nur im Code geprüft, nicht im Bild.
 - Soldaten wirken aus der Ferne kleiner, weil sie schlanker sind; Entscheidung Ben, ob sie insgesamt größer gezeichnet werden.
 - Bildrate mit mehreren hundert Soldaten nicht gemessen.
+
+## Nachtrag 3, 16.12. (kräftiger, Bens Wunsch: "als wären sie muskulöser", nicht größer)
+- Problem: Die schlanken Soldaten wirken aus der Ferne klein. Intent: mehr Körper ohne mehr Höhe. Goal: breitere Schultern, Brust, Arme und Beine bei gleicher Höhe 18,15 und gleichem Kopf.
+- Geändert (nur Maße in `model-soldier.js`): Schulterbreite 5,7 auf 6,75 (37 % der Höhe), Hüfte 3,85 auf 4,45 (25 %), Brust 4,2 auf 5,1 breit und 2,5 auf 3,05 tief, Oberarm 1,4 auf 1,85, Unterarm 1,1 auf 1,45, Oberschenkel 1,95 auf 2,3, Wade 1,4 auf 1,75, Hals 1,15 auf 1,5, Stiefel 22 % breiter. Weste, Rucksack, Taschen und Tanks ziehen mit.
+- Der Kopf bleibt 3,15 (17 %), dadurch wirkt der Körper kräftiger. Waffen, Gang und Gelenke unverändert.
+- Bilder: `img/soldaten-kraeftig-*.png` (Stehen, Laufen, Zielen von der Seite und von vorn).

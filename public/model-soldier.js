@@ -1,7 +1,7 @@
 // model-soldier.js - the infantry soldier: one jointed body for everybody and, separately, one model per weapon in his hands.
 // A skeleton: pelvis - hip, knee, ankle on each side - chest (turns at the waist) - neck - shoulder and elbow on each side.
 // The shapes stay faceted hulls (plastic army men, a little more real), no spheres. Proportions of a man 18 units tall:
-// head 3.15 (a sixth), legs 8.4 (47 %), shoulders 5.7, hips 3.85; weapons are about 1.3 times their real size (never longer than the man).
+// head 3.15 (a sixth), legs 8.4 (47 %), shoulders 6.75, hips 4.45 (sturdy: muscular, not taller); weapons are about 1.3 times their real size (never longer than the man).
 // Units are field units: x forward, y sideways (+ = right), z height (feet at 0). Everything is merged per rigid part.
 import * as THREE from 'three';
 import { collector, pivotGroup } from './model-tank.js';
@@ -9,8 +9,8 @@ import { collector, pivotGroup } from './model-tank.js';
 const BLACK = '#17191a', DARK = '#2a2e30', STEEL = '#4a5257', OLIVE = '#4a5238', TAN = '#8a7a58', SKIN = '#c9a07e', GLASS = '#1d3a46', ORANGE = '#ff9b3d', RED = '#d32f2f';
 
 // ---- the skeleton (rest pose: standing straight, arms hanging) ----
-const HIPZ = 8.4, HIPY = 0.95, KNEEZ = 4.5, ANK = 1.0, L1 = HIPZ - KNEEZ, L2 = KNEEZ - ANK; // thigh 3.9, shin 3.5
-const WAISTZ = 10.0, NECKP = [0.2, 0, 15.0], SHY = 2.05, SHZ = 14.2, LA = 3.4, LF = 3.3; // upper arm 3.4, elbow to the palm 3.3
+const HIPZ = 8.4, HIPY = 1.08, KNEEZ = 4.5, ANK = 1.0, L1 = HIPZ - KNEEZ, L2 = KNEEZ - ANK; // thigh 3.9, shin 3.5
+const WAISTZ = 10.0, NECKP = [0.2, 0, 15.0], SHY = 2.45, SHZ = 14.2, LA = 3.4, LF = 3.3; // upper arm 3.4, elbow to the palm 3.3
 const FIELD = 2.88; // a soldier is drawn this many times larger than the field (USC in render3d.js): field speed / FIELD = his own speed
 
 // ---- faceted shapes (convex hulls of a few rings): a little more body than boxes, still low poly and hard edged ----
@@ -31,21 +31,21 @@ function limb2(c, p0, p1, w0, d0, w1, d1, col) {
 
 /** Pelvis with the belt and its pouches (moves with the hips). */
 function pelvis(c, u, gang) {
-  loft(c, 0, 0, [[7.9, 2.5, 1.8], [8.9, 3.5, 2.3], [10.2, 3.2, 2.15]], u);
-  loft(c, 0, 0, [[9.55, 3.5, 2.4], [10.0, 3.45, 2.35]], BLACK); // belt
+  loft(c, 0, 0, [[7.9, 2.9, 2.1], [8.9, 4.1, 2.65], [10.2, 3.65, 2.45]], u);
+  loft(c, 0, 0, [[9.55, 4.0, 2.72], [10.0, 3.9, 2.65]], BLACK); // belt
   if (gang) return;
-  for (const s of [-1, 1]) c.box(0.95, s * 1.15, 0.7, 0.9, 8.85, 0.85, DARK); // belt pouches
-  c.box(-1.25, 0, 0.7, 1.7, 8.8, 0.9, DARK); // rear pouch
+  for (const s of [-1, 1]) c.box(1.1, s * 1.35, 0.7, 1.0, 8.85, 0.85, DARK); // belt pouches
+  c.box(-1.4, 0, 0.7, 1.9, 8.8, 0.9, DARK); // rear pouch
 }
 
 /** Chest, backpack, neck (c) and the head (hc, its own group on the neck). u = uniform, v = vest, h = helmet.
  *  gang: the Hoodlum - open jacket instead of plate carrier and backpack, bare head with short hair, sunglasses, a cloth over mouth and nose. */
 function torso(c, u, v, h, gang, hc) {
-  loft(c, 0, 0, [[9.8, 3.1, 2.05], [11.2, 3.3, 2.2], [12.7, 4.0, 2.55], [13.8, 4.2, 2.5], [14.55, 3.2, 1.9]], u); // narrow at the waist, broad at the shoulders, sloping to the neck
-  limb2(c, [0.05, 0, 14.3], [0.25, 0, 15.3], 1.15, 1.2, 1.05, 1.1, SKIN); // neck
+  loft(c, 0, 0, [[9.8, 3.5, 2.3], [11.2, 3.9, 2.6], [12.7, 4.9, 3.15], [13.8, 5.1, 3.05], [14.6, 3.9, 2.2]], u); // narrow at the waist, broad at the shoulders, sloping to the neck
+  limb2(c, [0.05, 0, 14.3], [0.25, 0, 15.3], 1.5, 1.5, 1.3, 1.3, SKIN); // neck
   if (gang) {
-    for (const s of [-1, 1]) loft(c, 0.15, s * 1.2, [[10.1, 1.7, 2.5], [12.6, 2.0, 2.95], [14.0, 2.0, 2.7], [14.5, 1.5, 2.0]], v); // open jacket, two halves
-    loft(c, -0.95, 0, [[13.9, 2.7, 1.3], [15.0, 2.1, 1.4]], v); // hood bunched up at the neck
+    for (const s of [-1, 1]) loft(c, 0.15, s * 1.45, [[10.1, 2.0, 2.8], [12.6, 2.4, 3.5], [14.0, 2.4, 3.2], [14.55, 1.8, 2.3]], v); // open jacket, two halves
+    loft(c, -1.15, 0, [[13.9, 3.2, 1.4], [15.0, 2.4, 1.5]], v); // hood bunched up at the neck
     loft(hc, 0.3, 0, [[15.0, 1.45, 1.6], [15.7, 1.95, 2.25], [16.6, 2.05, 2.4], [17.3, 1.8, 2.1], [17.65, 1.1, 1.3]], SKIN); // head
     loft(hc, 0.2, 0, [[16.75, 2.2, 2.6], [17.5, 2.05, 2.3], [17.95, 1.2, 1.4]], BLACK); // short hair on top
     loft(hc, -0.75, 0, [[15.9, 1.9, 1.0], [16.9, 2.1, 1.2]], BLACK); // and at the back
@@ -55,12 +55,12 @@ function torso(c, u, v, h, gang, hc) {
     hc.box(-1.0, 0, 0.45, 0.6, 15.35, 0.6, RED); // the knot at the back
     return;
   }
-  loft(c, 0.12, 0, [[10.9, 3.5, 2.75], [12.6, 4.15, 3.15], [13.9, 4.0, 2.95], [14.35, 3.0, 2.3]], v); // plate carrier
-  for (const y of [-1.1, 0, 1.1]) c.box(1.75, y, 0.6, 0.9, 11.1, 1.15, DARK); // chest pouches
-  c.box(1.65, 0, 0.35, 2.3, 13.0, 0.5, STEEL); // collar plate
-  c.box(-2.05, 0, 1.3, 2.9, 11.1, 2.9, DARK); // backpack
-  loft(c, -2.05, 0, [[14.0, 2.7, 1.25], [14.35, 1.9, 0.9]], DARK); // its flap
-  c.box(-2.1, 0, 0.95, 3.5, 14.35, 0.8, OLIVE); // rolled mat on top
+  loft(c, 0.12, 0, [[10.9, 4.1, 3.2], [12.6, 5.05, 3.75], [13.9, 4.9, 3.5], [14.4, 3.6, 2.6]], v); // plate carrier
+  for (const y of [-1.25, 0, 1.25]) c.box(2.05, y, 0.6, 1.0, 11.1, 1.15, DARK); // chest pouches
+  c.box(1.95, 0, 0.35, 2.7, 13.0, 0.5, STEEL); // collar plate
+  c.box(-2.4, 0, 1.4, 3.3, 11.1, 2.9, DARK); // backpack
+  loft(c, -2.4, 0, [[14.0, 3.1, 1.35], [14.35, 2.2, 1.0]], DARK); // its flap
+  c.box(-2.45, 0, 0.95, 3.9, 14.35, 0.8, OLIVE); // rolled mat on top
   loft(hc, 0.3, 0, [[15.0, 1.5, 1.7], [15.7, 2.0, 2.3], [16.6, 2.1, 2.45], [17.4, 1.8, 2.1], [17.75, 1.1, 1.3]], SKIN); // head
   hc.box(1.42, 0, 0.32, 1.75, 16.3, 0.5, GLASS); // goggles
   loft(hc, 0.2, 0, [[16.55, 2.75, 3.1], [17.25, 2.8, 3.2], [17.85, 2.3, 2.65], [18.15, 1.3, 1.5]], h); // helmet shell
@@ -74,15 +74,15 @@ function legRig(parent, mat, S, u) {
   for (const side of [-1, 1]) { // -1 = left leg, 1 = right leg
     const y = side * HIPY, hip = [0, y, HIPZ], knee = [0, y, KNEEZ], ank = [0, y, ANK];
     const h = pivotGroup(parent, hip, hip, S), c1 = collector(S);
-    limb2(c1, [0, y, HIPZ + 0.35], [0, y, KNEEZ - 0.1], 1.95, 2.05, 1.4, 1.5, u); // thigh, thick at the hip, slim at the knee
+    limb2(c1, [0, y, HIPZ + 0.35], [0, y, KNEEZ - 0.1], 2.3, 2.5, 1.65, 1.8, u); // thigh, thick at the hip, slim at the knee
     c1.flush(h.I, mat);
     const k = pivotGroup(h.I, knee, knee, S), c2 = collector(S);
-    loft(c2, 0, y, [[KNEEZ + 0.3, 1.4, 1.5], [3.45, 1.4, 1.7, -0.18], [1.6, 0.95, 1.05]], u); // shin with a calf
-    c2.box(0.72, y, 0.35, 1.15, 4.0, 1.05, DARK); // knee pad
+    loft(c2, 0, y, [[KNEEZ + 0.3, 1.65, 1.8], [3.45, 1.75, 2.15, -0.24], [1.6, 1.15, 1.25]], u); // shin with a calf
+    c2.box(0.88, y, 0.35, 1.4, 4.0, 1.05, DARK); // knee pad
     c2.flush(k.I, mat);
     const f = pivotGroup(k.I, ank, ank, S), c3 = collector(S);
-    c3.hull([[-0.7, 0.42, 0.12], [1.25, 0.5, 0.12], [1.8, 0.36, 0.12], [1.8, 0.33, 0.5], [1.0, 0.45, 0.9], [-0.62, 0.47, 1.9], [0.45, 0.47, 1.9], [-0.75, 0.43, 1.1]].flatMap(([x, w, z]) => [[x, y - w, z], [x, y + w, z]]), BLACK); // boot: heel, shaft, instep, toe cap
-    c3.box(0.55, y, 2.5, 1.0, 0, 0.14, DARK); // sole
+    c3.hull([[-0.7, 0.42, 0.12], [1.25, 0.5, 0.12], [1.8, 0.36, 0.12], [1.8, 0.33, 0.5], [1.0, 0.45, 0.9], [-0.62, 0.47, 1.9], [0.45, 0.47, 1.9], [-0.75, 0.43, 1.1]].flatMap(([x, w, z]) => [[x, y - w * 1.22, z], [x, y + w * 1.22, z]]), BLACK); // boot: heel, shaft, instep, toe cap
+    c3.box(0.55, y, 2.5, 1.22, 0, 0.14, DARK); // sole
     c3.flush(f.I, mat);
     out.push({ side, hip: h.G, knee: k.G, foot: f.G });
   }
@@ -93,13 +93,13 @@ function legRig(parent, mat, S, u) {
 function armRig(parent, side, mat, S, u, cap, hand, pad) {
   const y = side * SHY, sho = [0, y, SHZ], elb = [0, y, SHZ - LA];
   const s = pivotGroup(parent, sho, sho, S), c1 = collector(S);
-  limb2(c1, [0, y, SHZ + 0.1], [0, y, SHZ - LA - 0.1], 1.4, 1.5, 1.1, 1.2, u); // upper arm
-  loft(c1, 0, y, [[13.5, 1.55, 1.65], [14.3, 1.6, 1.7], [14.8, 1.0, 1.1]], cap); // shoulder
+  limb2(c1, [0, y, SHZ + 0.1], [0, y, SHZ - LA - 0.1], 1.85, 2.0, 1.4, 1.5, u); // upper arm
+  loft(c1, 0, y, [[13.2, 2.0, 2.15], [14.3, 2.15, 2.3], [14.9, 1.3, 1.45]], cap); // shoulder
   c1.flush(s.I, mat);
   const e = pivotGroup(s.I, elb, elb, S), c2 = collector(S);
-  limb2(c2, [0, y, SHZ - LA + 0.15], [0, y, 8.0], 1.1, 1.2, 0.8, 0.85, u); // forearm
-  if (pad) c2.box(-0.5, y, 0.35, 1.0, 10.3, 0.9, DARK); // elbow pad
-  limb2(c2, [0, y, 8.15], [0.1, y, 6.95], 0.6, 1.0, 0.5, 0.8, hand); // hand
+  limb2(c2, [0, y, SHZ - LA + 0.15], [0, y, 8.0], 1.45, 1.55, 1.0, 1.05, u); // forearm
+  if (pad) c2.box(-0.68, y, 0.35, 1.3, 10.3, 0.9, DARK); // elbow pad
+  limb2(c2, [0, y, 8.15], [0.1, y, 6.95], 0.72, 1.15, 0.6, 0.92, hand); // hand
   c2.flush(e.I, mat);
   return { side, s: s.G, e: e.G, sho: new THREE.Vector3(0, SHZ, y) };
 }
@@ -374,10 +374,10 @@ function flame(c) {
 /** The flamethrower's two fuel tanks, worn on the back (drawn with the chest). */
 function flameTanks(c) {
   for (const s of [-1, 1]) {
-    c.post(-2.2, s * 0.9, 0.85, 10.7, 3.6, '#8a3a22'); // tank
-    c.post(-2.2, s * 0.9, 0.95, 11.0, 0.35, STEEL); c.post(-2.2, s * 0.9, 0.95, 13.6, 0.35, STEEL); // bands
+    c.post(-2.55, s * 0.95, 0.9, 10.7, 3.6, '#8a3a22'); // tank
+    c.post(-2.55, s * 0.95, 1.0, 11.0, 0.35, STEEL); c.post(-2.55, s * 0.95, 1.0, 13.6, 0.35, STEEL); // bands
   }
-  c.box(-2.2, 0, 0.8, 1.3, 14.3, 0.5, STEEL); // valve block
+  c.box(-2.55, 0, 0.8, 1.4, 14.3, 0.5, STEEL); // valve block
 }
 
 /** Pump shotgun (kept for old tests): barrel with tube magazine and pump. */
