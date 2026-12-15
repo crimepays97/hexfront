@@ -67,13 +67,13 @@ function torso(c, u, v, h, gang, hc) {
 function legRig(g, mat, S, u) {
   const out = [];
   for (const side of [-1, 1]) { // -1 = left (front) leg, 1 = right (back) leg
-    const y = side * 1.8, hip = [0, y, 6.9], knee = [0, y, 3.8], ank = [0, y, 1.0];
+    const y = side * 1.8, hip = [0, y, 8.4], knee = [0, y, 4.5], ank = [0, y, 1.0]; // longer legs: about 47 % of the height, like a man
     const h = pivotGroup(g, hip, hip, S), c1 = collector(S);
     limb2(c1, [0, y, hip[2] + 0.4], knee, 3.0, 3.1, 2.1, 2.3, u); // thigh, thick at the hip, slim at the knee
     c1.flush(h.I, mat);
     const k = pivotGroup(h.G, knee, [0, 0, knee[2] - hip[2]], S), c2 = collector(S);
     limb2(c2, [0, y, knee[2] + 0.2], ank, 2.1, 2.3, 1.6, 1.8, u); // shin
-    limb2(c2, [0.9, y, 4.4], [1.1, y, 3.2], 2.1, 1.2, 2.0, 1.0, DARK); // knee pad
+    limb2(c2, [0.9, y, 5.1], [1.1, y, 3.9], 2.1, 1.2, 2.0, 1.0, DARK); // knee pad
     c2.flush(k.I, mat);
     const f = pivotGroup(k.G, ank, [0, 0, ank[2] - knee[2]], S), c3 = collector(S);
     c3.hull([[-1.6, y - 1.0, 0.3], [-1.6, y + 1.0, 0.3], [-1.3, y - 1.1, 2.9], [-1.3, y + 1.1, 2.9], [0.8, y - 1.05, 2.5], [0.8, y + 1.05, 2.5], [2.6, y - 0.95, 1.5], [2.6, y + 0.95, 1.5], [3.3, y - 0.8, 0.4], [3.3, y + 0.8, 0.4], [3.3, y - 0.8, 0.9], [3.3, y + 0.8, 0.9]].map(([x, yy, z]) => [x * 0.82, y + (yy - y) * 0.8, z * 0.85]), BLACK); // boot: shaft, instep, toe cap
@@ -84,7 +84,7 @@ function legRig(g, mat, S, u) {
   return out;
 }
 
-const STANCE = { '-1': { hip: 0.45, knee: -0.24 }, '1': { hip: 0.16, knee: -0.7 } }; // joint angles at rest (hip forward +, knee bends back -)
+const STANCE = { '-1': { hip: 0.22, knee: -0.12 }, '1': { hip: 0.0, knee: -0.28 } }; // joint angles at rest (hip forward +, knee bends back -)
 /** Five slightly different gaits, handed out in turn at the spawn (unit id mod 5): cadence, stride, knee lift, step bob, sway, lean, arm swing. */
 export const GAITS = [
   { cad: 1.0, amp: 1.0, knee: 1.0, bob: 1.0, sway: 1.0, lean: 0, arm: 1.0 }, // even
@@ -97,7 +97,7 @@ const CYCLE = 0.22; // gait phase (radians) per field unit walked: the feet keep
 
 /** Poses a soldier from how fast and how far he has moved (mv = speed in field units/s, dist = walked distance), rc = weapon recoil. */
 export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv = 0, lk = 0) { const G = GAITS[gv % 5] || GAITS[0]; // s1, s2: this soldier's own random values (0..1): his step phase, cadence and stride differ from the others
-  const g = d.gang, k = Math.min(1, mv / 14), ph = dist * CYCLE * G.cad * (g ? 0.8 : 0.88 + 0.24 * s2) + s1 * 6.283, amp = (g ? 0.52 : 0.62) * (0.85 + 0.3 * s1) * G.amp; // k: 0 = standing, 1 = walking or running
+  const g = d.gang, k = Math.min(1, mv / 14), ph = dist * CYCLE * G.cad * (g ? 0.8 : 0.88 + 0.24 * s2) + s1 * 6.283, amp = (g ? 0.6 : 0.78) * (0.85 + 0.3 * s1) * G.amp; // k: 0 = standing, 1 = walking or running
   // aim: eased towards 1 while the unit has a target (or just fired): rifles go to the shoulder, the gangster's arm comes up from the hip
   const dt = d.lt ? Math.min(0.1, (t - d.lt) / 1000) : 0; d.lt = t;
   d.aimK = (d.aimK || 0) + ((aim ? 1 : 0) - (d.aimK || 0)) * Math.min(1, dt * 7);
@@ -110,20 +110,24 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
   const kick = rc * (d.kick || 0); // recoil of the last shot: the shoulders and the head go back a little, the weapon kicks
   if (d.ag) d.ag.rotation.z = -d.low * (1 - d.aimK) + (g ? 0.14 * kick + 0.42 * G.arm * Math.sin(ph) * k * (1 - d.aimK) : 0); // carried muzzle down, raised when aiming; the gangster's gun arm swings while walking and jumps up with a shot
   if (d.la) d.la.rotation.z = -0.5 * G.arm * Math.sin(ph) * k; // his free arm swings against the left leg
+  let ext = 0; // how far the lowest foot reaches below the hip: the whole man is lowered by what the legs lack, so the standing foot always touches the ground
   for (const l of d.legs) {
     const st = STANCE[l.side], p = ph + (l.side < 0 ? 0 : Math.PI);
     const hip = st.hip + (amp * Math.sin(p) - st.hip) * k + 0.12 * cr * (1 - k * 0.5);
     const knee = st.knee + (-(0.2 + 0.95 * G.knee * Math.max(0, Math.cos(p))) - st.knee) * k - 0.3 * cr * (1 - k * 0.5); // the knee folds while the leg swings forward; a crouch while looking round
     l.hip.rotation.z = hip; l.knee.rotation.z = knee; l.foot.rotation.z = -(hip + knee); // the boot stays flat
+    ext = Math.max(ext, 3.9 * Math.cos(hip) + 3.5 * Math.cos(hip + knee) + 0.7);
   }
+  const drop = Math.max(0, 8.1 - ext) * d.S;
+  for (const l of d.legs) l.hip.position.y = (l.h0 ??= l.hip.position.y) - drop;
   // the gangster walks calmly and upright, leaning back a little, his shoulders turning a bit more than a soldier's
   d.up.position.x = -0.5 * kick * d.S;
   d.up.position.y = (k * (g ? 0.3 : 0.5) * G.bob * Math.abs(Math.sin(ph)) + (1 - k) * 0.1 * Math.sin(t / 430 + s1 * 6)) * d.S; // step bob, breathing at rest
   d.up.position.z = (g ? 0.6 : 0.9) * G.sway * Math.sin(ph) * k * d.S; // the body sways from one foot to the other
   d.up.rotation.x = (g ? 0.05 : 0.07) * Math.sin(ph + 0.6) * k; // and rolls with it
-  d.up.rotation.z = ((g ? 0.04 : -0.08) - G.lean) * k + 0.07 * kick; // leans into the run (the gangster leans back); a shot pushes the upper body back
+  d.up.rotation.z = ((g ? 0.04 : -0.03) - G.lean) * k + 0.07 * kick; // leans into the run (the gangster leans back); a shot pushes the upper body back
   d.up.rotation.y = (g ? 0.14 : 0.1) * Math.sin(ph) * k + hl * (hz ? 0.42 : 0.3); // shoulders swing against the hips; they follow the head a little
-  d.up.position.y -= 0.45 * cr * d.S; // the crouch
+  d.up.position.y -= 0.45 * cr * d.S + drop; // the crouch, and the lowering that keeps the foot on the ground
   if (d.hd) { // the head: on its own, level against the body's roll and bob, a nod for every step, turned to look
     d.hd.rotation.y = hl - d.up.rotation.y * 0.6 + (hz ? 0.05 * Math.sin(t / 55 + s1 * 9) * looking : 0);
     d.hd.rotation.x = -d.up.rotation.x * 0.8 + 0.06 * Math.sin(ph * 2 + 0.4) * k + (0.1 * Math.abs(hl) - 0.04) * looking * (hz ? 1.4 : 1);
@@ -277,7 +281,7 @@ const GANG = { shift: [0, 0, 0], R: [8.2, 3.3, 8.4] };
 // how far the weapon is lowered (radians, muzzle down) while there is nothing to shoot at; launchers and the flamethrower stay as they are
 const LOWER = { ak: 0.55, snp: 0.6, gl: 0.45, sg: 0.5, uzi: 1.25 };
 const KICK = { ak: 0.8, snp: 1.5, uzi: 0.5, gl: 1, pzf: 1.2, jav: 1.2, flame: 0, sg: 1.3 }; // how hard each weapon kicks
-const RISE = 1.8; // the upper body sits this much higher than its pivot (longer legs)
+const RISE = 3.2; // the upper body sits this much higher than its pivot (longer legs)
 const HIP = [0, 0, 5.2], YAW = -0.45, LEAN = -0.07; // the upper body turns about 26 degrees (left shoulder forward) and leans into the weapon
 
 /** Builds one soldier into group g. weapon = key of WEAPONS ('' = no weapon in the hands: arms hang relaxed). */
