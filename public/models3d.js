@@ -13,6 +13,8 @@ import { buildApache } from './model-heli.js';
 import { buildArtillery } from './model-artillery.js';
 import { parts } from './model-parts.js';
 import { buildPak } from './model-pak.js';
+import { buildChip } from './base-chip.js';
+import { buildLab } from './base-lab.js';
 import { buildSoldier, poseSoldier, poseGunner } from './model-soldier.js';
 const W = RT.w; // the real-time field is three times as long as the old one (sim.js W)
 import { current, teamShades } from './colors.js';
@@ -293,6 +295,7 @@ export function poseUnit(m, u, t) {
   if (d.tec) poseTechnical(d, u, t);
   if (d.crew && t) for (let i = 0; i < d.crew.length; i++) poseGunner(d.crew[i], t, (m.s1 || 0) * 31.7 + (m.s2 || 0) * 17.3 + i * 5.3, i === 0 && (!!u.tg || (u.rc || 0) > 0.05)); // gunners and sentries move their heads
   const mv = m.mv || 0, dist = m.dist || 0, gp = m.group, sc = gp.scale.x, mk = Math.min(1, mv / 8);
+  if (d.legs) d.lod = !!m.lod;
   if (d.legs) poseSoldier(d, mv, m.gait ?? dist, u.rc || 0, t, m.s1 || 0, m.s2 || 0, !!u.tg || (u.rc || 0) > 0.05, m.gv || 0, u.lk || 0, m.gph, m.vr); // walking soldier, aiming while he has a target
   if (d.wheels) for (const w of d.wheels) w.rotation.z = -dist / 5; // wheels roll with the ground
   // Vehicles move calmly and physically: the body dips when it brakes and rises when it speeds up (acc), leans out of a turn (yr), and
@@ -333,7 +336,7 @@ export function poseUnit(m, u, t) {
 // The finer buildings of the yard, one file each (base-*.js): key of the site -> build({ P, g, A, tm, lv, S, mat, fx, machine }).
 // P = parts(S) in the units of the old kit (the pad is 250 x 250), A = the team colour, fx = flags, rotors, lights, flames, steam,
 // machine(make) = moving parts: make(group) builds them at the site after baking and returns tick(t, dt, on). ?old=chip shows the old one.
-const NEW_SITE = {};
+const NEW_SITE = { chip: buildChip, lab: buildLab };
 export const BASE_DEPTH = 900; // the yard behind the barracks
 export const MODULES = {
   barracks: { x: 170, y: 0, w: 200, d: H - 80, h: 105 }, // spans the whole width of the field

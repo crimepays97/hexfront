@@ -102,17 +102,23 @@ function instanced(parent, mat, S, n, draw) {
   const tmp = new THREE.Group(), p = parts(S);
   draw(p); p.flush(tmp, mat);
   const src = tmp.children[0], mesh = new THREE.InstancedMesh(src.geometry, src.material, n);
-  mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
+  mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; // no shadow pass: wheels and links sit under the hull's shadow (measured: every extra shadow call costs frame time with 150 units)
   parent.add(mesh);
   return mesh;
 }
+
+/** Crew that sits inside an emplacement or a hull: no shadow pass of their own (14 rigid parts per man would double their cost). */
+export const noShadow = (root) => root.traverse((o) => { if (o.isMesh) o.castShadow = false; });
 
 /** Wheels that really turn. list = [{ x, y, z, r }] (axle sideways through (x, z) at y, rolling radius r), draw(p) builds ONE wheel
  *  around the origin, axle along y. Returns { mesh, roll(dist, lift) }: dist = m.dist of the unit (field units travelled),
  *  lift(i) = optional height offset of wheel i in model units (suspension). Set every frame, nothing adds up. */
 export function wheelSet(parent, mat, S, list, draw, ox = 0) {
   const mesh = instanced(parent, mat, S, list.length, draw);
+  let last = NaN;
   const roll = (dist = 0, lift) => {
+    if (dist === last) return; // standing still: nothing to recompute or upload
+    last = dist;
     list.forEach((w, i) => {
       _q.setFromAxisAngle(_z, -(dist / ROLL) / w.r);
       _p.set((w.x - ox) * S, (w.z + (lift ? lift(i) : 0)) * S, w.y * S);
@@ -131,7 +137,10 @@ export function trackSet(parent, mat, S, path, ys, pitch, draw, ox = 0) {
   const seg = [], n0 = path.length; let total = 0;
   for (let i = 0; i < n0; i++) { const a = path[i], b = path[(i + 1) % n0], len = Math.hypot(b[0] - a[0], b[1] - a[1]); seg.push({ a, b, len, at: total }); total += len; }
   const per = Math.max(1, Math.round(total / pitch)), step = total / per, mesh = instanced(parent, mat, S, per * ys.length, draw);
+  let last = NaN;
   const run = (dist = 0) => {
+    if (dist === last) return; // standing still: nothing to recompute or upload
+    last = dist;
     const off = ((dist / ROLL) % step + step) % step;
     let k = 0, j = 0;
     for (let i = 0; i < per; i++) {

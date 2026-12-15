@@ -5,7 +5,7 @@
 // Units are field units: x forward, y sideways, z height.
 import * as THREE from 'three';
 import { ART_EL, UNITS } from './sim.js';
-import { parts, PAL, styleOf } from './model-parts.js';
+import { parts, PAL, styleOf, noShadow } from './model-parts.js';
 import { buildSoldier, poseSoldier } from './model-soldier.js';
 
 const PIV = [1.5, 8.6]; // the trunnion: x and height
@@ -77,6 +77,7 @@ export function buildArtillery({ g, mat, S, sh, style = styleOf() }) {
     const G = new THREE.Group(), lean = new THREE.Group();
     G.position.set((x + 1) * S, z * S, y * S); G.rotation.y = -ang; G.add(lean); tg.add(G);
     const d = buildSoldier({ g: lean, mat, S, sh, armed: false, grip });
+    noShadow(lean);
     poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false);
     return { d, lean };
   };
