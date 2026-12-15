@@ -495,7 +495,7 @@ ox.restore();
 ox.save();ox.globalAlpha=fade*(.45+.35*R2());ox.strokeStyle='#7fd8ff';ox.lineWidth=1.5;ox.setLineDash([9,6,2,6]);ox.lineDashOffset=-now/30;ox.beginPath();pts.forEach((p,i)=>ox[i?'lineTo':'moveTo'](p[0]+(R2()-.5)*3,p[1]+(R2()-.5)*3));ox.closePath();ox.stroke();ox.restore()}}
 // what a unit has just earned for a kill: small green figures that rise from it and fade
 let BOUNTY=[];
-function bounties(L){const now=performance.now();if(HL||S.ph!=='bat'&&!SESS.replaying){BOUNTY=[];return}BOUNTY=BOUNTY.filter(q=>now-q.t<1300);if(!BOUNTY.length)return;ox.save();ox.font='700 '+Math.round(Math.max(11,Math.min(15,9*R.cam.zs)))+'px system-ui,sans-serif';ox.textAlign='center';ox.textBaseline='bottom';ox.lineWidth=3;ox.lineJoin='round';
+function bounties(L){const now=performance.now();if(HL||S.ph!=='bat'&&!SESS.replaying){BOUNTY=[];return}BOUNTY=BOUNTY.filter(q=>now-q.t<1300);if(!BOUNTY.length)return;ox.save();ox.font='400 '+Math.round(Math.max(8,Math.min(11,6.5*R.cam.zs)))+"px 'ShareTechMono','Cascadia Mono',Consolas,monospace";ox.textAlign='center';ox.textBaseline='bottom';ox.lineWidth=2.5;ox.lineJoin='round';
 for(const q of BOUNTY){const u=L.find(v=>v.id===q.id),k=(now-q.t)/1300,p=R.projC(u?u.x:q.x,u?u.y:q.y,q.air?150:100),y=p[1]-4-18*k;ox.globalAlpha=Math.min(1,k*8,(1-k)*2.5);ox.strokeStyle='rgba(0,20,0,.85)';ox.strokeText('+'+q.amount,p[0],y);ox.fillStyle='#5dff8a';ox.fillText('+'+q.amount,p[0],y)}ox.restore()}
 function bars(L){const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio||1,2);
 if(ov.width!==Math.round(w*d)||ov.height!==Math.round(h*d)){ov.width=Math.round(w*d);ov.height=Math.round(h*d)}

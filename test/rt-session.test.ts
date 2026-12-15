@@ -68,9 +68,10 @@ describe("client session", () => {
 
   it("batched queue action: n clicks in one message", () => {
     const b = createRt(1)
+    b.money = [250_000, 250_000] // the test was written for the former start capital
     b.log = [{ tick: 0, team: 0, a: { type: "queue", key: "ak", d: 1, n: 4 } }] as any
     rtAdvance(b, 1)
     expect(b.queue[0].ak).toBe(4)
-    expect(b.money[0]).toBeCloseTo(RT.start - 240_000, -3)
+    expect(b.money[0]).toBeCloseTo(250_000 - 240_000, -3)
   })
 })
