@@ -460,9 +460,9 @@ export function strength(b) {
 }
 
 /** Where a team may build emplacements: from its own end up to its foremost ground unit, as [lo, hi]; null without one. */
-export function fortZone(b, team) {
+export function fortZone(b, team) { // up to the foremost own ground unit, the biker included (he never crosses the last line, `noEnd`, but he is ahead)
   let front = null;
-  for (const u of b.units) if (u.team === team && mobile(u) && !noEnd(u) && (front === null || (team === 0 ? u.x > front : u.x < front))) front = u.x;
+  for (const u of b.units) if (u.team === team && mobile(u) && !UNITS[u.t].air && (front === null || (team === 0 ? u.x > front : u.x < front))) front = u.x;
   if (front === null) return null;
   const [lo, hi] = team === 0 ? [RT.fortMargin, front] : [front, RT.w - RT.fortMargin];
   return lo <= hi ? [lo, hi] : null;

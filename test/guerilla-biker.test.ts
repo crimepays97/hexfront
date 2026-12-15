@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { describe, expect, it } from "vitest";
-import { createRt, rtAdvance, rtApply } from "../public/rt.js";
+import { createRt, rtAdvance, rtApply, fortZone } from "../public/rt.js";
 import { simUnit, UNITS } from "../public/sim.js";
 
 const world = (facs = ["cartel", "aegis"]) => {
@@ -97,5 +97,30 @@ describe("Befestigung abreissen", () => {
     expect(mg.hp).toBeLessThanOrEqual(0);
     expect(b.money[0] - money).toBeGreaterThan(0);
     expect(foeMg.hp).toBeGreaterThan(0);
+  });
+  it("the build zone reaches to the biker ahead of the others (not to aircraft)", () => {
+    const b = world();
+    mk(b, { t: "sol", w: "ak", team: 0, x: 2000, y: 2500 });
+    expect(fortZone(b, 0)[1]).toBe(2000);
+    mk(b, { t: "dro", team: 0, x: 5000, y: 2500 });
+    expect(fortZone(b, 0)[1]).toBe(2000); // a helicopter does not count
+    const bik = mk(b, { t: "bik", team: 0, x: 4000, y: 2500 });
+    expect(fortZone(b, 0)[1]).toBe(bik.x);
+  });
+  it("turns on a real circle: the faster, the wider, and rides along the line without corners", () => {
+    const b = world();
+    b.units = b.units.filter((u) => u.t !== "mgx");
+    const bik = mk(b, { t: "bik", team: 0, x: 3000, y: 2500 });
+    let maxTurn = 0, last = null, wrongWay = 0, maxX = 0;
+    for (let s = 0; s < 60 * 150; s++) {
+      rtAdvance(b, b.tick + 1, []);
+      if (last !== null) { let d = bik.hd - last; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; maxTurn = Math.max(maxTurn, Math.abs(d) * 60); }
+      last = bik.hd; maxX = Math.max(maxX, bik.x);
+      if (bik.pat && bik.x > b.w - b.airLine - 1) wrongWay++;
+    }
+    expect(bik.pat).toBe(true);
+    expect(maxTurn).toBeLessThan(2.4); // at its patrol speed it never turns faster than ~ base speed^2 / (r0 * speed) = 1.0 rad/s (+ margin)
+    expect(maxX).toBeLessThanOrEqual(b.w - b.airLine + 1);
+    expect(bik.y).toBeGreaterThan(0); expect(bik.y).toBeLessThan(b.ch);
   });
 });

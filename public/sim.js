@@ -842,8 +842,12 @@ export function stepBattle(b, ev) {
     const slides = u.t === "tec" && drive(u, e, e ? len(e.x - u.x, e.y - u.y) : 0, stuck, d, fast, dt);
     // real-time match: aircraft cannot take the base; at the line in front of it they patrol until an enemy is in range
     if (b.rt && (d.air || d.noEnd)) { // the biker, too, never crosses the last line: it patrols in front of it like the helicopter
-      if (u.team === 0 ? u.x >= b.w - b.airLine : u.x <= b.airLine) u.pat = true;
-      if (u.pat && (!e || len(e.x - u.x, e.y - u.y) > d.r)) {
+      if (d.noEnd) { // the biker starts to turn in early, one turning circle before the line, so that it arrives on it already heading along it
+        const sp = e && len(e.x - u.x, e.y - u.y) <= d.r + MARCH_GAP ? d.s : fast, R = sp / bikeRate(d, sp);
+        if (u.team === 0 ? u.x >= b.w - b.airLine - R : u.x <= b.airLine + R) u.pat = true;
+        if (u.pat && (!e || len(e.x - u.x, e.y - u.y) > d.r)) { if (!stuck) bikePatrol(b, u, d, sp, dt); continue; }
+      } else if (u.team === 0 ? u.x >= b.w - b.airLine : u.x <= b.airLine) u.pat = true;
+      if (!d.noEnd && u.pat && (!e || len(e.x - u.x, e.y - u.y) > d.r)) {
         if (!stuck) patrol(u, e && len(e.x - u.x, e.y - u.y) <= d.r + MARCH_GAP ? d.s : fast, dt);
         continue;
       }
@@ -947,7 +951,10 @@ function drive(u, e, dist, stuck, d, fast, dt) {
  *  within dF ahead/behind and dR sideways of the blade line (one hit kills an infantryman). After tSwing the phase 'out' starts: it banks away to the left in an arc and,
  *  after outT s, picks its next target. Turn rate is limited, so the loops come out as real arcs. Returns true: the biker has moved.
  *  Lengths are field units (one model unit of the biker is 3.3). */
-export const BIKE = { pass: 30, hitF: 15, tHit: 0.18, tSwing: 0.4, dF: 26, dR: 14, gas: 1.7, gasDist: 520, turn: 3.4, outT: 1.4, bank: 1.5 };
+export const BIKE = { pass: 30, hitF: 15, tHit: 0.18, tSwing: 0.4, dF: 26, dR: 14, gas: 1.7, gasDist: 520, turn: 3.4, outT: 1.4, bank: 1.5, r0: 60 };
+/** Turn rate (rad/s) of the biker at speed sp: the turning circle grows with the square of the speed (what the tyres can hold sideways stays the same),
+ *  radius r0 at its base speed, 4 x as wide at twice that; never faster than BIKE.turn. */
+const bikeRate = (d, sp) => Math.min(BIKE.turn, (d.s * d.s) / (BIKE.r0 * Math.max(sp, 1)));
 function bikeCharge(b, u, e, d, dt, ev) {
   u.hd ??= u.a ?? (u.team === 0 ? 0 : PI);
   let k = u.bk;
@@ -983,7 +990,7 @@ function bikeCharge(b, u, e, d, dt, ev) {
     }
   }
   const v = detour(b, u, dcos(want) * sp, dsin(want) * sp); // houses and walls: round them
-  u.a = roll(u, v[0], v[1], dt, BIKE.turn);
+  u.a = roll(u, v[0], v[1], dt, bikeRate(d, sp));
   return true;
 }
 
@@ -994,7 +1001,7 @@ function turn(u, want, dt, rate) {
   let df = want - u.hd;
   while (df > PI) df -= 2 * PI;
   while (df < -PI) df += 2 * PI;
-  const m = (rate ?? (u.t === "sol" ? TURN_MAN : u.t === "mas" ? MAS.drive : TURN_MACHINE)) * dt;
+  const m = (rate ?? (u.t === "sol" ? TURN_MAN : u.t === "mas" ? MAS.drive : u.t === "bik" ? bikeRate(UNITS.bik, Math.max(len(u.vx ?? 0, u.vy ?? 0), UNITS.bik.s)) : TURN_MACHINE)) * dt; // the biker: the faster he rides, the wider his circle
   u.hd = Math.abs(df) <= m ? want : u.hd + (df > 0 ? m : -m);
   return u.hd;
 }
@@ -1124,6 +1131,22 @@ function campHold(b, u, d, e, fast, stuck, dt) {
   }
   u.a = roll(u, ...detour(b, u, wx * sp, wy * sp), dt);
   return true;
+}
+
+/** The biker's patrol in front of the last line: it rides up and down along it on a real turning circle (no corners), and where the field ends it turns round on the
+ *  side of its own base, in a half circle, never over the line. */
+function bikePatrol(b, u, d, sp, dt) {
+  const rate = bikeRate(d, sp), R = sp / rate, edge = 2 * R + 100;
+  u.pd ??= u.y < H / 2 ? 1 : -1;
+  if (u.y > H - edge) u.pd = -1;
+  else if (u.y < edge) u.pd = 1;
+  u.hd ??= u.a ?? (u.team === 0 ? 0 : PI);
+  const lineX = u.team === 0 ? b.w - b.airLine - 20 : b.airLine + 20; // lane just in front of the line: after a half circle at the field's end he swings back on to it
+  let want = datan2(u.pd * 2 * R, lineX - u.x), df = want - u.hd;
+  while (df > PI) df -= 2 * PI;
+  while (df < -PI) df += 2 * PI;
+  if (Math.abs(df) > 2.4) want = u.team === 0 ? PI : 0; // about to turn right round: through the own side
+  u.a = roll(u, dcos(want) * sp, dsin(want) * sp, dt, rate);
 }
 
 /** Flies up and down in front of the enemy base. */
