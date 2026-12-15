@@ -91,7 +91,7 @@ export function buildTechnical({ g, mat, S, sh }) {
   tg.add(man);
   const d = buildSoldier({ g: man, mat, S, sh, armed: false, grip: [[2.6, 1.3, 10.6], [2.6, -1.3, 10.6]] });
   poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false);
-  return { tec: { tg, gun, aim: null, lt: 0 }, wheels, steer };
+  return { tec: { tg, gun, aim: null, lt: 0 }, wheels, steer, crew: [d] };
 }
 
 /** Turns the gun smoothly to what is aimed at, whichever way the truck is heading (u.ga, else straight ahead); front wheels counter-steer in a drift. */

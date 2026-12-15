@@ -10,7 +10,7 @@ import { buildFortNest } from './model-mgx.js';
 import { buildMastodon } from './model-mastodon.js';
 import { buildTechnical, poseTechnical } from './model-technical.js';
 import { buildApache } from './model-heli.js';
-import { buildSoldier, poseSoldier } from './model-soldier.js';
+import { buildSoldier, poseSoldier, poseGunner } from './model-soldier.js';
 const W = RT.w; // the real-time field is three times as long as the old one (sim.js W)
 import { current, teamShades } from './colors.js';
 import { skin } from './skin.js';
@@ -166,7 +166,7 @@ function buildMgNest({ g, ghost, sh }) {
   const d = buildSoldier({ g: man, mat: (col) => mat(col, ghost), S, sh, armed: false, grip: [[4, 1.5, 10 + drop - P], [4, -1.5, 10 + drop - P]] });
   poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false);
   for (const l of d.legs) { l.hip.rotation.z = 1.4; l.knee.rotation.z = -0.55; l.foot.rotation.z = -0.85; l.hip.rotation.y = -0.28 * l.side; }
-  return { nest: { base, tg, gun } };
+  return { nest: { base, tg, gun }, crew: [d] };
 }
 
 // ---------- units ----------
@@ -184,7 +184,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   } else if (k === 'mg') { // sandbag wall with a water-cooled machine gun on a tripod, a gunner sitting behind it
     Object.assign(dyn, buildMgNest({ g, ghost, sh }));
   } else if (k === 'mgx') { // fortified nest, see model-mgx.js
-    buildFortNest({ g, mat, ghost, S, sh, R: r + 4 });
+    Object.assign(dyn, buildFortNest({ g, mat, ghost, S, sh, R: r + 4 }));
   } else if (k === 'pak') { // sandbag half ring, two rocket tubes on a mount with a shield
     for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; if (i > 3 && i < 9) continue; box(Math.cos(an) * r, Math.sin(an) * r, 5, 7, 0, 6, i % 2 ? '#a39373' : '#958668', an); }
     box(0, 0, 4, 4, 0, 7, G); box(2, 0, 3, r * 1.7, 5, 7, D);
@@ -282,8 +282,9 @@ export function poseUnit(m, u, t) {
     n.gun.position.x = -(u.rc || 0) * 0.9 * S; // only the gun kicks back
   }
   if (d.tec) poseTechnical(d, u, t);
+  if (d.crew && t) for (let i = 0; i < d.crew.length; i++) poseGunner(d.crew[i], t, (m.s1 || 0) * 31.7 + (m.s2 || 0) * 17.3 + i * 5.3, i === 0 && (!!u.tg || (u.rc || 0) > 0.05)); // gunners and sentries move their heads
   const mv = m.mv || 0, dist = m.dist || 0, gp = m.group, sc = gp.scale.x, mk = Math.min(1, mv / 8);
-  if (d.legs) poseSoldier(d, mv, m.gait ?? dist, u.rc || 0, t, m.s1 || 0, m.s2 || 0, !!u.tg || (u.rc || 0) > 0.05, m.gv || 0, u.lk || 0, m.gph); // walking soldier, aiming while he has a target
+  if (d.legs) poseSoldier(d, mv, m.gait ?? dist, u.rc || 0, t, m.s1 || 0, m.s2 || 0, !!u.tg || (u.rc || 0) > 0.05, m.gv || 0, u.lk || 0, m.gph, m.vr); // walking soldier, aiming while he has a target
   if (d.wheels) for (const w of d.wheels) w.rotation.z = -dist / 5; // wheels roll with the ground
   // Vehicles move calmly and physically: the body dips when it brakes and rises when it speeds up (acc), leans out of a turn (yr), and
   // rolls over the ground very slightly. Rotations are SET every frame (never added up).

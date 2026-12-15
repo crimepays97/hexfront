@@ -119,7 +119,7 @@ export function buildFortNest({ g, mat, ghost, S, sh, R }) {
   b2(11, 0, 1.2, 9, P + 7.5, 6.5, mat(sh.D, ghost)); b2(7, 2.8, 3, 2.6, P + 9, 2.6, GR);
 
   // ---- three men: the gunner, one watching at the side, one at the back
-  const man = (x, y, an, o) => { const sg = new THREE.Group(); sg.position.set(x * S, P * S, y * S); sg.rotation.y = -an; g.add(sg); const d = buildSoldier({ g: sg, mat: (col) => mat(col, ghost), S, sh, ...o }); poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false); };
+  const man = (x, y, an, o) => { const sg = new THREE.Group(); sg.position.set(x * S, P * S, y * S); sg.rotation.y = -an; g.add(sg); const d = buildSoldier({ g: sg, mat: (col) => mat(col, ghost), S, sh, ...o }); poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false); crew.push(d); }, crew = [];
   man(-4.5, -0.6, 0, { armed: false, grip: [[6.8, 1.3, 11.2], [8.6, -1.4, 11.6]] });
   man(2, -15, -1.1, { armed: true, weapon: 'ak' });
   man(-4, 6.5, 2.6, { armed: true, weapon: 'ak' });
@@ -141,4 +141,5 @@ export function buildFortNest({ g, mat, ghost, S, sh, R }) {
     put(ROD, mat(sh.C, ghost), x, y, H0 + 0.6, 1.1, 1.1, 1.8);
     put(ROD, mat(sh.C, ghost), x, y, H0 * 0.55, 0.85, 0.85, 2.4);
   }
+  return { crew };
 }
