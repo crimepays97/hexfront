@@ -16,6 +16,8 @@ import { buildPak } from './model-pak.js';
 import { buildMg } from './model-mg.js';
 import { buildChip } from './base-chip.js';
 import { buildLab } from './base-lab.js';
+import { buildOil } from './base-oil.js';
+import { detailSat } from './base-sat.js';
 import { buildSoldier, poseSoldier, poseGunner } from './model-soldier.js';
 const W = RT.w; // the real-time field is three times as long as the old one (sim.js W)
 import { current, teamShades } from './colors.js';
@@ -356,7 +358,8 @@ export function poseUnit(m, u, t) {
 // The finer buildings of the yard, one file each (base-*.js): key of the site -> build({ P, g, A, tm, lv, S, mat, fx, machine }).
 // P = parts(S) in the units of the old kit (the pad is 250 x 250), A = the team colour, fx = flags, rotors, lights, flames, steam,
 // machine(make) = moving parts: make(group) builds them at the site after baking and returns tick(t, dt, on). ?old=chip shows the old one.
-const NEW_SITE = { chip: buildChip, lab: buildLab };
+const NEW_SITE = { chip: buildChip, lab: buildLab, oil: buildOil };
+const EXTRA_SITE = { sat: detailSat }; // finer detail added to a building that keeps its model
 export const BASE_DEPTH = 900; // the yard behind the barracks
 export const MODULES = {
   barracks: { x: 170, y: 0, w: 200, d: H - 80, h: 105 }, // spans the whole width of the field
@@ -430,6 +433,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
         const fine = build && !OLD.has(key) && (globalThis.__siteDraft?.[key] || NEW_SITE[key]); // __siteDraft: a building not wired in yet (gallery)
         if (fine) { const P = parts(S); fine({ P, g, A, tm, lv: oil[tm], S, mat, fx: fxOf(g), machine: (make) => movers.push({ kind: 'fn', g, team: tm, make }) }); P.flush(g, mat); }
         else build?.(k, g);
+        if (build && !fine && EXTRA_SITE[key] && !OLD.has(key)) { const P = parts(S); EXTRA_SITE[key]({ P, g, A, tm, S, mat }); P.flush(g, mat); }
       });
     };
     const lv = oil[tm];
