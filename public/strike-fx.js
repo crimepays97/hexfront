@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { DT } from './sim.js';
 import { RT } from './rt.js';
-import { f2w, WS, holoize } from './models3d.js';
+import { f2w, WS, holoize, mat as unitMat } from './models3d.js';
+import { buildJet as buildFineJet } from './model-jet.js';
 import { current, teamShades } from './colors.js';
 
 const HEIGHT = 480;
@@ -42,6 +43,15 @@ export function rocketsAt(strike, t) {
   });
 }
 
+// the former block model, kept for comparison: ?old=jet
+const OLD_JET = typeof location !== 'undefined' && (new URLSearchParams(location.search).get('old') || '').split(',').includes('jet');
+function fineJet(color) { // faceted fighter-bomber, see model-jet.js
+  const g = new THREE.Group(), in1 = new THREE.Group();
+  in1.position.y = -9.5 * WS; g.add(in1); // model-jet.js stands on its ventral fin: put the fuselage axis back on the flight path
+  g.userData.glow = buildFineJet({ g: in1, mat: (c) => unitMat(c, false), S: WS, sh: teamShades(color) }).glow;
+  g.scale.setScalar(1.35);
+  return g;
+}
 function buildJet(color) {
   const g = new THREE.Group(), S = WS;
   const mat = (c) => { const m = new THREE.MeshLambertMaterial({ color: c }); holoize(m); return m; };
@@ -73,7 +83,7 @@ export function createStrikeFx(scene) {
     for (const a of list) {
       let e = jets.get(a.id);
       if (!e) {
-        const strike = strikesOf(a.bombs)[0], jet = buildJet(teamShades(strike.team === me ? current.own : current.enemy).T);
+        const strike = strikesOf(a.bombs)[0], col = strike.team === me ? current.own : current.enemy, jet = OLD_JET ? buildJet(teamShades(col).T) : fineJet(col);
         jet.rotation.y = strike.dir > 0 ? 0 : Math.PI;
         scene.add(jet);
         jets.set(a.id, (e = { jet, strike }));
@@ -83,6 +93,8 @@ export function createStrikeFx(scene) {
       e.jet.position.copy(f2w(p.x, p.y, p.z));
       const firing = e.strike.bombs.some((b) => Math.abs(b.tick * DT - FLIGHT / 2 - a.t) < 0.2);
       e.jet.rotation.z = a.t > UP ? 0.2 : firing ? -0.18 : 0; // nose down while firing, up on the way out
+      e.jet.rotation.x = a.t > UP ? Math.min(0.5, (a.t - UP) * 0.9) : 0; // and it banks away after the run
+      if (e.jet.userData.glow) for (const [i, m] of e.jet.userData.glow.entries()) m.scale.set(1, (a.t > UP ? 1.9 : 1.15) + 0.3 * Math.sin(a.t * 70 + i * 2), 1); // afterburners flicker, longer on the climb out
       if (e.jet.visible) { // two hot streaks behind the engines: you see how fast it is
         const back = jetAt(e.strike, Math.max(0, a.t - 0.07));
         for (const side of [-22, 22]) beam(f2w(back.x, back.y + side, back.z), f2w(p.x - e.strike.dir * 45, p.y + side, p.z));

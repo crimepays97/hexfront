@@ -6,6 +6,9 @@
 //   skyTexture()                the gradient behind everything
 // k carries the numbers and helpers of render3d.js (sizes, outline, loft, zoneTint, current colours), so nothing is defined twice.
 import * as THREE from 'three';
+import { groundDetail, buildSky, buildOutskirts, yardGround, buildYardDeco } from './world-desert.js';
+import { buildLife } from './world-fx.js';
+const OLDW = typeof location !== 'undefined' && /[?&]oldworld=1/.test(location.search); // development: the desert as it was before world-desert.js
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const seeded = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -32,6 +35,7 @@ export function mkbgDesert(k) {
     c.fillStyle = 'rgba(70,54,34,.28)'; c.beginPath(); c.ellipse(x + r * 0.5, y + r * 0.5, r, r * 0.7, 0, 0, 7); c.fill();
     c.fillStyle = sh ? 'rgba(150,132,104,.7)' : 'rgba(188,168,132,.7)'; c.beginPath(); c.ellipse(x, y, r, r * 0.75, 0, 0, 7); c.fill();
   }
+  if (!OLDW) groundDetail(c, k);
   return { canvas: B };
 }
 
@@ -67,6 +71,7 @@ export function paintGroundDesert(ctx, bg, ME, k) {
     const path = (pts) => { ctx.beginPath(); pts.forEach((p, i) => { const q = w(p[0], p[1]); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); };
     ctx.fillStyle = 'rgba(70,46,22,.34)'; path([[22, -HL], [22, HL], [-BACK, HL], [-BACK, -HL]]); ctx.fill();
     ctx.fillStyle = 'rgba(70,46,22,.24)'; path([[22, -14], [130, -14], [130, 14], [22, 14]]); ctx.fill();
+    if (!OLDW) yardGround(ctx, w, { HL, BACK, tm }); // tracks, stains, gravel and paths of the yard
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
@@ -160,6 +165,11 @@ export function buildDesert(k) {
   const tile = sandTile(); tile.repeat.set(70, 70);
   const plain = new THREE.Mesh(new THREE.CircleGeometry(1100, 64), detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.12, 0.45, 90, 22, 0.35));
   plain.rotation.x = -Math.PI / 2; plain.position.y = PY; plain.receiveShadow = true; env.add(plain);
+  const outs = OLDW ? null : buildOutskirts(k, PY); // dunes, stone fields and plants outside the fence, and the sky dome
+  if (outs) env.add(outs.group, buildSky());
+  const life = OLDW ? null : buildLife(HX, HZ, PY); // cloud shadows, birds, dust whirls, sand running low
+  if (life) env.add(life.group);
+  if (!OLDW) field.add(buildYardDeco(k)); // the loose gear of both yards
   // low earth bank around the field (the berm)
   const berm = new THREE.Mesh(loft(outline(1, 14), [{ y: PY, s: 1.02 }, { y: 0.03, s: 1.006 }, { y: 0.07, s: 1.0 }], 0.01, 11), dirt);
   berm.castShadow = true; berm.receiveShadow = true; field.add(berm);
@@ -286,6 +296,7 @@ export function buildDesert(k) {
   dust.frustumCulled = false; env.add(dust);
   let lastT = 0;
   const update = (t) => {
+    if (life) life.update(t);
     const dt = Math.min(0.1, t - (lastT || t)); lastT = t;
     for (let i = 0; i < NDU; i++) {
       dpos[i * 3] += (1.1 + Math.sin(t * 0.3 + dseed[i]) * 0.4) * dt; // a steady breeze with gusts

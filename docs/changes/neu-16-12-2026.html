@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Hexfront - Was neu ist (Stand 16.12.2026)</title>
+<style>
+@page { size: A4; margin: 0 }
+* { box-sizing: border-box; margin: 0; padding: 0 }
+body { width: 210mm; height: 297mm; padding: 9mm 10mm 8mm; font: 8.7pt/1.34 "Segoe UI", Arial, sans-serif; color: #1d2430; background: #f6f1e6; overflow: hidden }
+header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #b9803a; padding-bottom: 4px; margin-bottom: 6px }
+h1 { white-space: nowrap; font-size: 18pt; letter-spacing: .02em; color: #2b3440 }
+h1 span { color: #b9803a }
+.sub { font-size: 8pt; color: #5a6270; text-align: right }
+.grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px }
+.card { background: #fffdf7; border: 1px solid #d8cdb4; border-top: 3px solid var(--c, #b9803a); border-radius: 3px; padding: 4px 6px 5px }
+.card h2 { font-size: 9.6pt; margin-bottom: 2px; color: var(--c, #b9803a); text-transform: uppercase; letter-spacing: .05em }
+.card ul { list-style: none }
+.card li { padding-left: 8px; position: relative; margin: 1px 0 }
+.card li::before { content: ""; position: absolute; left: 0; top: .52em; width: 4px; height: 4px; background: var(--c, #b9803a); border-radius: 1px }
+b { color: #2b3440 }
+.new { display: inline-block; font-size: 6pt; font-weight: 700; background: #2f78ff; color: #fff; border-radius: 2px; padding: 0 3px; margin-right: 2px; vertical-align: 1px }
+.today { background: #b9803a }
+.wide { grid-column: span 3 }
+.two { grid-column: span 2 }
+.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px }
+.note { font-size: 7pt; color: #5a6270 }
+footer { margin-top: 5px; font-size: 6.6pt; color: #5a6270; display: flex; justify-content: space-between }
+.s { --c: #2f78ff } .l { --c: #1f9d6b } .f { --c: #7a6a4f } .z { --c: #c4452d } .w { --c: #b9803a } .u { --c: #6a4fb3 } .k { --c: #2b8fa0 } .h { --c: #8a6d1f }
+</style></head><body>
+<header>
+  <h1>HEXFRONT <span>&middot; Was neu ist</span></h1>
+  <div class="sub"><b>No Man's Table</b> &middot; Stand 16.12.2026 &middot; seit dem Abend des 15.12.<br>6 Fable-Sitzungen + Hauptsitzung &middot; 55 Commits, 261/261 Tests grün &middot; noch nicht auf <code>main</code></div>
+</header>
+
+<div class="grid">
+
+<div class="card s"><h2>Soldaten</h2><ul>
+<li><b>Facettierte Körper</b> wie Plastik-Armeemännchen statt Kugeln und Zylindern</li>
+<li><b>Proportionen:</b> Beine 47 % der Höhe, Kopf 17,9 %, Schultern 1,58&times; Hüfte, aufrechte Haltung, Stiefel</li>
+<li>Waffen angepasst: Gewehr und Scharfschützengewehr <b>20 % kleiner</b></li>
+<li>Gesicht, Hände, Ellbogen, Knie geformt; <b>Rucksack</b> mit Deckel, Taschen, Matte</li>
+<li><b>Hoodlum:</b> Jacke mit Bund, Taschen, Reißverschluss</li>
+<li><b>Sterbeanimationen</b> je Trefferart</li>
+<li><b>Fernstufe:</b> kleine Soldaten als ein Netz &ndash; 400 Soldaten 3,1 ms statt 40,1 ms je Bild</li>
+<li><span class="new">NEU</span> <b>Blick-Bonus:</b> Wer den Kopf dreht, deckt in Blickrichtung mehr auf (Sicht + Nebel)</li>
+</ul></div>
+
+<div class="card l"><h2>Laufen</h2><ul>
+<li><b>Hüftdrehung</b> gegen die Schultern, Becken kippt und sinkt</li>
+<li><b>Federn in den Knien</b>, kurzes Einsacken nach dem Aufsetzen</li>
+<li><b>Gangart je Waffe</b> und eigene Werte je Mann; 5 wechselnde Varianten (Trab, Waffe umgreifen, Blick über die Schulter, Stolperschritt, lange Schritte)</li>
+<li>Schützen in Stellungen bewegen den Kopf</li>
+<li>Behoben: Zucken beim Sprint, Gewehrkolben in der Schulter, Ruhelage nach dem Wegschleudern</li>
+<li><span class="new today">HEUTE</span> Hüftdrehung ca. <b>65 % stärker</b>, Knie-Einsinken 55 % tiefer</li>
+<li><span class="new today">HEUTE</span> Soldatentypen <b>asynchroner</b>: Takt je Mann 0,91 bis 1,09, eigener Grundtakt je Waffe</li>
+</ul></div>
+
+<div class="card k"><h2>Kamera &amp; Anzeige</h2><ul>
+<li><b>Zoom bis 14&times;</b> (vorher 4&times;), Kamera-Nahbereich verkleinert: Häuser, Fahrzeuge, Einheiten im Detail</li>
+<li><span class="new today">HEUTE</span> <b>Lebensbalken</b> nur nach Schaden: 2 s sichtbar, dann 0,6 s Ausblenden; dauerhaft beim <b>Hovern</b> oder <b>Anklicken</b></li>
+<li>Info-Feld der Karten sitzt über der Kopfzeile der Leiste</li>
+<li>Zuschauer-Leiste unter der Punkteanzeige</li>
+</ul></div>
+
+<div class="card f"><h2>Fahrzeuge &amp; Stellungen</h2><ul>
+<li><b>Neu gebaut:</b> Kampfpanzer, Mosquito, Cobra (Vierblattrotor, Besatzung), Panzerabwehr, Artillerie, kaufbares MG-Nest, Jet des Luftschlags</li>
+<li><b>Verfeinert:</b> Technical (Ladung, Auspuff, Antenne), Mastodon (Kette läuft um), befestigtes MG-Nest (schweres MG, Schild, Gurtkasten, Rückstoß)</li>
+<li>Räder drehen und federn, Ketten laufen als Glieder um</li>
+<li><span class="new today">HEUTE</span> <b>Befestigtes MG-Nest dreht</b> MG und Schützen zum Ziel; Wall, Kisten, Netz bleiben</li>
+</ul></div>
+
+<div class="card z"><h2>Zerstörung &amp; Effekte</h2><ul>
+<li><b>Hauseinsturz</b> stockwerkweise: oberstes Stockwerk zuerst, Staub, Trümmer</li>
+<li><b>Cobra stürzt trudelnd ab</b>, schlägt auf, federt einmal</li>
+<li>Explosionen <b>werfen feste Trümmer</b>: Platten, Räder, Kettenstücke, Luke, Rotorblätter</li>
+<li><b>Wracks:</b> Cobra auf der Seite, Artillerie und Panzerabwehr ausgebrannt</li>
+<li><b>EMP in 3D:</b> Zielring, Kuppel, Stoßring, Lichtbögen</li>
+<li><span class="new today">HEUTE</span> <b>Granaten-Explosion:</b> aufsteigender Feuerball, Rauchsäule, 2 Schockringe, Funken (auch Panzer, Javelin, Artillerie)</li>
+</ul></div>
+
+<div class="card h"><h2>Schüsse</h2><ul>
+<li>Jeder Schuss kommt aus der <b>Mündung des Modells</b></li>
+<li>Mündungsfeuer mit Form, <b>Leuchtspuren</b>, Hülsen, Rauch, Einschläge je Zieltyp</li>
+<li><b>Granate, Javelin, Artillerie, Flammstrahl</b> kommen aus der Waffe; Leuchtspuren und Javelin kräftiger</li>
+<li>Schuss-Ansicht zum Ausprobieren: <code>/fx-lab.html?w=kol</code></li>
+</ul></div>
+
+<div class="card w two"><h2>Welt &amp; Hof</h2>
+<div class="row3" style="margin-top:2px">
+<ul>
+<li><b>134 Häuser</b> neu aufgebaut (Grundriss gleich): Fenster, Türen, Putzflicken, Balkenköpfe</li>
+<li><b>Kaserne</b> feiner: Sandsäcke, Fässer, Kisten, Sockel</li>
+<li><b>Palmen</b> größer, im Wind; 31 Deko-Stücke</li>
+</ul>
+<ul>
+<li>Himmelskuppel, Umland mit Pflanzen, Dornbüschen</li>
+<li>Rauch über Kaminen, Wolkenschatten, Vögel, Staubwirbel, Sandschleier</li>
+<li>Hofboden mit Fahrspuren, Ölflecken, Kies</li>
+<li><span class="new today">HEUTE</span> <b>Dünen</b> um das Feld <b>aus</b> (Schalter)</li>
+</ul>
+<ul>
+<li><b>Ölturm Stufe 1&ndash;6:</b> Gitterturm, Pumpenböcke, Tanklager, Raffinerie, Kugeltanks</li>
+<li><b>Satellitenstation, Chipfabrik, Forschungszentrum</b> mit Betrieb (Stapler, Rolltor, Scanner, Portalkran)</li>
+<li><b>Arbeiter</b> als Gelenkfiguren, 7 Tätigkeiten; Tankwagen, Stapler, Signalmasten</li>
+</ul>
+</div></div>
+
+<div class="card u"><h2>Oberfläche (Wüstenhaut)</h2><ul>
+<li>Leisten, Fenster, Menüs als <b>geschichtete Platten</b> mit Hover, gedrückt, gesperrt, Fokus</li>
+<li>Kopfbänder, Uhrfenster, Nietenrahmen</li>
+<li>Gesperrte Karten lesbar, Tier-Kopf als Streifen, Hilfe-Fenster</li>
+<li>Sprach- und Einstellungsmenü als Platte</li>
+</ul></div>
+
+<div class="card wide" style="--c:#2b3440"><h2>Zahlen, Stand und was noch fehlt</h2>
+<div class="row3">
+<ul>
+<li><b>Bildrate:</b> Häuser/Atmosphäre +8 % (Grenze +10 %); Welt schlechtester Fall +9 % (Grenze +20 %); 150 feuernde Einheiten 14,5&ndash;23,5 ms (vorher 15,2&ndash;24,4)</li>
+<li><b>Tests:</b> 22 Dateien, 261/261 grün</li>
+</ul>
+<ul>
+<li><b>Auch drin:</b> Benes Stand (Gunship, Atombombe, Kopfgeld, Bestell-Limit, schmale Lebensbalken) per Merge</li>
+<li>Simulation (<code>sim.js</code>, <code>rt.js</code>, <code>src/</code>) unverändert: nur Darstellung</li>
+<li>Alte Modelle bleiben über <code>?old=&hellip;</code> sichtbar</li>
+</ul>
+<ul>
+<li><b>Schwach geblieben:</b> Mündungsfeuer Mosquito kleiner; Artilleriegranate im Flug kaum zu erkennen</li>
+<li><b>Nicht belegt:</b> Wegschleudern im echten Match; Nest-Drehung gegen echten Gegner; Bildrate nach neuen Soldatenformen</li>
+</ul>
+</div></div>
+
+</div>
+<footer><span>Quellen: <code>docs/packages/nachtlauf-bericht-16-12.md</code>, <code>git log origin/main..HEAD</code></span><span>Branch <code>feature/stadt-und-effekte</code> &middot; Push nur auf Bens Wort</span></footer>
+</body></html>

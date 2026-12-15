@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>props-view</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#cv{width:100vw;height:100vh;display:block}</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script>
+</head><body><canvas id="cv"></canvas>
+<script type="module">
+// Props view (development only): every piece of world-props.js three times (three seeds) on sand, next to a 35-high soldier block.
+//   ?i=<index>   close view of one piece (without: the whole grid), ?v=<0..2> one variant only, ?yaw=<rad> turn the camera, ?pitch=<rad>
+// window.__counts = triangles per piece (three variants), window.__names, window.__stress() = min/max triangles over 60 seeds per piece.
+import * as THREE from 'three';
+import { makeWorldKit, rng } from '/world-kit.js';
+import { windMaterial, WIND } from '/world-plants.js';
+import * as P from '/world-props.js';
+const S = 0.0115, q = new URLSearchParams(location.search), num = (k, d) => (q.get(k) === null ? d : Number(q.get(k)));
+const WALLS = ['#c49a6c', '#b98a5f', '#a8794f'];
+// [name, builder(k, r), width of one variant in kit units]
+const L = [
+  ['barrel', (k, r) => P.barrel(k, 0, 0, r), 50],
+  ['crate', (k, r) => P.crate(k, 0, 0, r), 50],
+  ['jars', (k, r) => P.jars(k, 0, 0, r), 50],
+  ['sacks', (k, r) => P.sacks(k, 0, 0, r), 50],
+  ['lantern', (k, r) => P.lantern(k, 0, 0, 1, 0, r), 80],
+  ['stall', (k, r) => { P.stall(k, 0, 0, 1, 0, r); k.box(-5, 0, 6, 80, 0, 60, '#b98a5f', 0); }, 90],
+  ['well', (k, r) => P.well(k, 0, 0, r), 80],
+  ['cart', (k, r) => P.cart(k, 0, 0, 0.5, r), 110],
+  ['sandbags', (k, r) => P.sandbags(k, 0, 0, 0.3, 5, r), 100],
+  ['camp', (k, r) => P.camp(k, 0, 0, r), 200],
+  ['mudWall', (k, r) => P.mudWall(k, 0, 0, 0.2, r, WALLS), 170],
+  ['rugStand', (k, r) => P.rugStand(k, 0, 0, 0.4, r), 90],
+  ['firePit', (k, r) => P.firePit(k, 0, 0, r), 40],
+  ['clothesLine', (k, r) => P.clothesLine(k, 0, 0, 0.3, r), 90],
+  ['clayOven', (k, r) => P.clayOven(k, 0, 0, r), 70],
+  ['coop', (k, r) => P.coop(k, 0, 0, 0.4, r), 70],
+  ['tarpShelter', (k, r) => P.tarpShelter(k, 0, 0, 0.3, r), 90],
+  ['signPost', (k, r) => P.signPost(k, 0, 0, 0.5, r), 50],
+  ['carWreck', (k, r) => P.carWreck(k, 0, 0, 0.4, r), 120],
+  ['tyrePile', (k, r) => P.tyrePile(k, 0, 0, r), 50],
+  ['hayStack', (k, r) => P.hayStack(k, 0, 0, r), 60],
+  ['trough', (k, r) => P.trough(k, 0, 0, 0.3, r), 60],
+  ['baskets', (k, r) => P.baskets(k, 0, 0, r), 50],
+  ['oilDrums', (k, r) => P.oilDrums(k, 0, 0, r), 70],
+  ['palletStack', (k, r) => P.palletStack(k, 0, 0, 0.3, r), 50],
+  ['ammoBoxes', (k, r) => P.ammoBoxes(k, 0, 0, 0.3, r), 50],
+  ['jerrycans', (k, r) => P.jerrycans(k, 0, 0, r), 40],
+  ['hesco', (k, r) => P.hesco(k, 0, 0, 0.2, 4, r), 110],
+  ['floodlight', (k, r) => P.floodlight(k, 0, 0, 0.4, r), 110],
+  ['hedgehog', (k, r) => P.hedgehog(k, 0, 0, r), 40],
+  ['campTable', (k, r) => P.campTable(k, 0, 0, 0.3, r), 70],
+];
+const mix = (s) => { s = Math.imul(s ^ (s >>> 16), 0x45d9f3b); s = Math.imul(s ^ (s >>> 16), 0x45d9f3b); return (s ^ (s >>> 16)) >>> 0; };
+const seedOf = (i, v) => mix(1000 + i * 977 + v * 131);
+const build = (i, seed) => { const k = makeWorldKit(S), r = rng(seed); L[i][1](k, r, i); return { g: k.done(), n: k.count }; };
+
+const cv = document.getElementById('cv'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true });
+R.setPixelRatio(1); R.setSize(innerWidth, innerHeight, false); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.setClearColor('#8fa4b0');
+const scene = new THREE.Scene(), mat = windMaterial();
+scene.add(new THREE.HemisphereLight('#dfe6ee', '#a8906a', 1.7));
+const sun = new THREE.DirectionalLight('#fff0d8', 2.4); sun.position.set(-3, 5, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+const sc = sun.shadow.camera; sc.near = 0.1; sc.far = 40; scene.add(sun, sun.target);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshLambertMaterial({ color: '#c9b184' })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+const counts = [], one = num('i', -1), onlyV = num('v', -1), base = [];
+{ let x = 0, z = 0; const WMAX = 16; // pack the pieces into rows for the overview
+  L.forEach(([, , w]) => { const cw = w * S * 1.15 * 3 + 0.9; if (x + cw > WMAX) { x = 0; z += 2.6; } base.push([x + cw / 2, z]); x += cw; }); }
+L.forEach(([name, , w], i) => {
+  const cnt = [];
+  for (let v = 0; v < 3; v++) {
+    const { g, n } = build(i, seedOf(i, v)); cnt.push(n);
+    if (!g) continue; const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true;
+    const bx = one >= 0 ? 0 : base[i][0], bz = one >= 0 ? 0 : base[i][1], px = bx + (v - 1) * w * S * 1.15, pz = bz;
+    if (one >= 0 && one !== i) m.visible = false;
+    if (onlyV >= 0 && v !== onlyV && one === i) m.visible = false;
+    m.position.set(px, 0, pz); scene.add(m);
+    if (v === 0 && (one < 0 || one === i)) { const b = new THREE.Mesh(new THREE.BoxGeometry(6 * S, 35 * S, 4 * S), new THREE.MeshLambertMaterial({ color: '#4a5a3a' })); b.position.set(px - w * 0.62 * S, 17.5 * S, pz + 0.2); b.castShadow = true; scene.add(b); }
+  }
+  counts.push(cnt);
+});
+window.__counts = Object.fromEntries(L.map(([n], i) => [n, counts[i]])); window.__names = L.map((l) => l[0]);
+window.__stress = () => L.map(([n], i) => { let lo = 1e9, hi = 0; for (let s = 0; s < 60; s++) { const { n: c } = build(i, mix(5000 + s * 37 + i)); lo = Math.min(lo, c); hi = Math.max(hi, c); } return [n, lo, hi]; });
+
+const cam = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.05, 400);
+const yaw = num('yaw', 0.6), pitch = num('pitch', 0.62);
+if (one >= 0) {
+  const w = L[one][2] * S, d = onlyV >= 0 ? w * 1.6 : w * 3.3, tx = onlyV >= 0 ? (onlyV - 1) * w * 1.15 : 0, ty = num('ty', 0.18);
+  cam.position.set(tx + Math.sin(yaw) * Math.cos(pitch) * d, Math.sin(pitch) * d + ty, Math.cos(yaw) * Math.cos(pitch) * d); cam.lookAt(tx, ty, 0);
+  sun.position.set(tx - 3, 5, 2.5); sun.target.position.set(tx, 0, 0); const e = d * 0.9; Object.assign(sc, { left: -e, right: e, top: e, bottom: -e }); sc.updateProjectionMatrix();
+} else {
+  const W = 16, D = Math.max(...base.map((b) => b[1])) + 1.6, cxm = W / 2, d = Math.max(W * 1.15, D * 1.6);
+  cam.position.set(cxm, d * Math.sin(1.0), D * 0.5 + d * Math.cos(1.0) * 0.5); cam.lookAt(cxm, 0, D * 0.5);
+  sun.position.set(cxm - 6, 14, D / 2 + 6); sun.target.position.set(cxm, 0, D / 2); const e = Math.max(W, D) * 0.8; Object.assign(sc, { left: -e, right: e, top: e, bottom: -e, far: 80 }); sc.updateProjectionMatrix();
+}
+WIND.t.value = 1.5;
+R.render(scene, cam); requestAnimationFrame(() => { R.render(scene, cam); window.__ready = true; });
+</script></body></html>

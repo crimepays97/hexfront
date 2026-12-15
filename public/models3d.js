@@ -11,14 +11,25 @@ import { buildFortNest } from './model-mgx.js';
 import { buildMastodon } from './model-mastodon.js';
 import { buildTechnical, poseTechnical } from './model-technical.js';
 import { buildApache } from './model-heli.js';
-import { buildSoldier, poseSoldier } from './model-soldier.js';
+import { buildArtillery } from './model-artillery.js';
+import { parts } from './model-parts.js';
+import { buildPak } from './model-pak.js';
+import { buildMg } from './model-mg.js';
+import { buildChip } from './base-chip.js';
+import { buildLab } from './base-lab.js';
+import { buildOil } from './base-oil.js';
+import { detailSat } from './base-sat.js';
+import { buildSoldier, poseSoldier, poseGunner } from './model-soldier.js';
 const W = RT.w; // the real-time field is three times as long as the old one (sim.js W)
 import { current, teamShades } from './colors.js';
 import { skin } from './skin.js';
+import { forKind } from './kind-mat.js';
 import { desertBarracks } from './desert-barracks.js';
 
 export const WS = 0.01; // three.js units per field unit
 const S = Q * WS; // model parts are scaled by Q, like bx() did
+// development: ?old=mor,pak shows the former block model of these units (before/after pictures in the gallery)
+const OLD = new Set(typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('old') || '').split(',') : []);
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL = new THREE.CylinderGeometry(1, 1, 1, 14);
 // roof prism (ridge along the width axis) and pyramid: a box whose top face is pulled together, so it still merges with the other parts
@@ -167,7 +178,7 @@ function buildMgNest({ g, ghost, sh }) {
   const d = buildSoldier({ g: man, mat: (col) => mat(col, ghost), S, sh, armed: false, grip: [[4, 1.5, 10 + drop - P], [4, -1.5, 10 + drop - P]] });
   poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false);
   for (const l of d.legs) { l.hip.rotation.z = 1.4; l.knee.rotation.z = -0.55; l.foot.rotation.z = -0.85; l.hip.rotation.y = -0.28 * l.side; }
-  return { nest: { base, tg, gun } };
+  return { nest: { base, tg, gun }, crew: [d] };
 }
 
 // ---------- units ----------
@@ -182,10 +193,14 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   const dyn = {};
   if (k === 'sol') {
     Object.assign(dyn, buildSoldier({ g, mat: (col) => mat(col, ghost), S, sh, armed, weapon }));
-  } else if (k === 'mg') { // sandbag wall with a water-cooled machine gun on a tripod, a gunner sitting behind it
+  } else if (k === 'mg' && !OLD.has('mg')) { // sandbag horseshoe, water-cooled machine gun on a tripod, seated gunner: model-mg.js (one mesh per rigid part)
+    Object.assign(dyn, buildMg({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'mg') { // the former nest, kept for comparison (?old=mg)
     Object.assign(dyn, buildMgNest({ g, ghost, sh }));
   } else if (k === 'mgx') { // fortified nest, see model-mgx.js
-    buildFortNest({ g, mat, ghost, S, sh, R: r + 4 });
+    Object.assign(dyn, buildFortNest({ g, mat, ghost, S, sh, R: r + 4 }));
+  } else if (k === 'pak' && !OLD.has('pak')) { // twin missile launcher behind sandbags with its gunner, see model-pak.js
+    Object.assign(dyn, buildPak({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'pak') { // sandbag half ring, two rocket tubes on a mount with a shield
     for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; if (i > 3 && i < 9) continue; box(Math.cos(an) * r, Math.sin(an) * r, 5, 7, 0, 6, i % 2 ? '#a39373' : '#958668', an); }
     box(0, 0, 4, 4, 0, 7, G); box(2, 0, 3, r * 1.7, 5, 7, D);
@@ -199,6 +214,8 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     Object.assign(dyn, buildTank({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'mas') {
     Object.assign(dyn, buildMastodon({ g, mat: (col) => mat(col, ghost), S, sh }), { slide: 2.4 });
+  } else if (k === 'mor' && !OLD.has('mor')) { // howitzer in a sandbag pit with its crew, see model-artillery.js
+    Object.assign(dyn, buildArtillery({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'mor') {
     box(0, 0, 2 * r + 22, 2 * r + 22, 0, 2, '#7d776a'); box(0, 0, 2 * r + 4, 2 * r + 4, 2, 3, '#8d8a7c');
     for (let i = 0; i < 14; i++) { const an = (i * Math.PI) / 7; box(Math.cos(an) * (r + 8), Math.sin(an) * (r + 8), 5, 7.5, 2, 5.5, i % 2 ? '#a39373' : '#958668', an); }
@@ -224,18 +241,35 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
 
 // The burnt-out body of a destroyed ground vehicle: its own model, slumped and charred, the turret blown off its ring.
 // seed (0..1) makes every wreck lie a little differently.
-export const HAS_WRECK = { mas: 1, kol: 1, mini: 1, tec: 1 };
+export const HAS_WRECK = { mas: 1, kol: 1, mini: 1, tec: 1, dro: 1, mor: 1, pak: 1, mg: 1 };
 const charred = ['#1d1a18', '#2b2522', '#3a2a20'].map((c) => new THREE.MeshLambertMaterial({ color: c }));
 export function buildWreck(kind, seed) {
   const { group, dyn } = buildUnit(kind, false), s = seed < 0.5 ? -1 : 1;
   let n = 0;
-  group.traverse((o) => { if (o.isMesh) { o.material = charred[n++ % charred.length]; o.castShadow = o.receiveShadow = true; } });
+  const gone = [];
+  group.traverse((o) => { if (o.userData.crew || (o.isMesh && o.material.transparent)) gone.push(o); }); // no crew in a wreck, no rotor disc, no glass glow
+  for (const o of gone) o.removeFromParent();
+  const burnt = dyn.nest ? dyn.nest.tg : kind === 'mor' ? dyn.tg : group; // of an emplacement only the gun burns out; sandbags and earth stay
+  burnt.traverse((o) => { if (o.isMesh) { o.material = charred[n++ % charred.length]; o.castShadow = o.receiveShadow = true; } });
   const body = new THREE.Group(), wreck = new THREE.Group();
   body.add(...group.children);
-  body.scale.set(1, 0.62, 1.06); // caved in
+  const air = kind === 'dro', fort = !!dyn.nest || kind === 'mor';
+  body.scale.set(1, fort ? 0.85 : 0.62, 1.06); // caved in (an emplacement only sags)
   body.rotation.set(0.07 * s, 0, -0.05 - 0.05 * seed);
+  if (air) { // the helicopter lies on its side where it came down: nose dug in, tail up, the rotor bent, a blade torn off
+    body.scale.set(1, 0.8, 1);
+    body.rotation.set(s * 1.1, 0, -0.16 - 0.1 * seed);
+    body.position.set(0, -7 * S, -s * 18.5 * S); // the body hangs 26 above its origin: bring it down and back over the spot
+    if (dyn.rg) { dyn.rg.rotation.set(0.5 * s, seed * 3, 0.35); dyn.rg.scale.set(0.82, 1, 0.6); }
+    if (dyn.tr) dyn.tr.rotation.set(0.6, 0.4, seed * 2);
+  }
+  if (dyn.nest) { // the gun knocked off its mount, pointing into the ground
+    dyn.nest.tg.rotation.set(0.22 * s, s * (0.4 + seed), -0.16);
+    dyn.nest.gun.rotation.z = -0.3; dyn.nest.gun.position.y -= 1.2 * S;
+  }
+  if (kind === 'mor' && dyn.bg) { dyn.bg.rotation.z = -0.95 - 0.1 * seed; dyn.tg.rotation.x = 0.12 * s; } // the barrel dropped on the trail
   wreck.add(body);
-  if (dyn.tg) { // the turret sits askew beside its ring, the gun hanging
+  if (dyn.tg && !fort) { // the turret sits askew beside its ring, the gun hanging
     dyn.tg.position.x += (seed * 6 - 5) * S;
     dyn.tg.position.z += s * (4 + seed * 4) * S;
     dyn.tg.position.y -= 1.5 * S;
@@ -294,8 +328,10 @@ export function poseUnit(m, u, t) {
     n.gun.position.x = -(u.rc || 0) * 0.9 * S; // only the gun kicks back
   }
   if (d.tec) poseTechnical(d, u, t);
+  if (d.crew && t) for (let i = 0; i < d.crew.length; i++) poseGunner(d.crew[i], t, (m.s1 || 0) * 31.7 + (m.s2 || 0) * 17.3 + i * 5.3, i === 0 && (!!u.tg || (u.rc || 0) > 0.05)); // gunners and sentries move their heads
   const mv = m.mv || 0, dist = m.dist || 0, gp = m.group, sc = gp.scale.x, mk = Math.min(1, mv / 8);
-  if (d.legs) poseSoldier(d, mv, m.gait ?? dist, u.rc || 0, t, m.s1 || 0, m.s2 || 0, !!u.tg || (u.rc || 0) > 0.05, m.gv || 0, u.lk || 0, m.gph); // walking soldier, aiming while he has a target
+  if (d.legs) d.lod = !!m.lod;
+  if (d.legs) poseSoldier(d, mv, m.gait ?? dist, u.rc || 0, t, m.s1 || 0, m.s2 || 0, !!u.tg || (u.rc || 0) > 0.05, m.gv || 0, u.lk || 0, m.gph, m.vr); // walking soldier, aiming while he has a target
   if (d.wheels) for (const w of d.wheels) w.rotation.z = -dist / 5; // wheels roll with the ground
   // Vehicles move calmly and physically: the body dips when it brakes and rises when it speeds up (acc), leans out of a turn (yr), and
   // rolls over the ground very slightly. Rotations are SET every frame (never added up).
@@ -326,11 +362,17 @@ export function poseUnit(m, u, t) {
     d.gun.rotation.z += (want - d.gun.rotation.z) * 0.15;
   }
   if (d.radar) d.radar.rotation.y = -t / 400;
+  if (d.pose) d.pose(u, t, m); // the model's own moving parts (crew, reloading, tracks, wheels): see the model file
 }
 
 // ---------- bases ----------
 // Room behind each field edge, and the building modules docked to the base there (field units):
 // x = distance of the centre behind the edge, y = offset from the middle, w x d = footprint, h = height.
+// The finer buildings of the yard, one file each (base-*.js): key of the site -> build({ P, g, A, tm, lv, S, mat, fx, machine }).
+// P = parts(S) in the units of the old kit (the pad is 250 x 250), A = the team colour, fx = flags, rotors, lights, flames, steam,
+// machine(make) = moving parts: make(group) builds them at the site after baking and returns tick(t, dt, on). ?old=chip shows the old one.
+const NEW_SITE = { chip: buildChip, lab: buildLab, oil: buildOil };
+const EXTRA_SITE = { sat: detailSat }; // finer detail added to a building that keeps its model
 export const BASE_DEPTH = 900; // the yard behind the barracks
 export const MODULES = {
   barracks: { x: 170, y: 0, w: 200, d: H - 80, h: 105 }, // spans the whole width of the field
@@ -401,7 +443,10 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
         k.box(0, 0, 254, 254, 0, 1.2, A);
         k.box(0, 0, 232, 232, 3, 0.6, ds ? (build ? '#c4ae85' : '#a8916a') : (build ? CON : '#8b9aa6'));
         k.box((back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / 2 + 62, 0, (back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q - 125, 30, 0, 2, ds ? '#a98c60' : CON); // road to the barracks
-        build?.(k, g);
+        const fine = build && !OLD.has(key) && (globalThis.__siteDraft?.[key] || NEW_SITE[key]); // __siteDraft: a building not wired in yet (gallery)
+        if (fine) { const P = parts(S); fine({ P, g, A, tm, lv: oil[tm], S, mat, fx: fxOf(g), machine: (make) => movers.push({ kind: 'fn', g, team: tm, make }) }); P.flush(g, mat); }
+        else build?.(k, g);
+        if (build && !fine && EXTRA_SITE[key] && !OLD.has(key)) { const P = parts(S); EXTRA_SITE[key]({ P, g, A, tm, S, mat }); P.flush(g, mat); }
       });
     };
     const lv = oil[tm];
@@ -528,6 +573,10 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
   out.traverse((o) => { if (o.userData.rate) spins.push(o); });
   const pumps = movers.map((p) => { // added after baking, so they stay free to move
     if (FX_KINDS.has(p.kind)) return makeFx(p, out);
+    if (p.kind === 'fn') { // a building's own machinery (base-*.js): make(group) builds it at the site after baking and returns tick(t, dt, on)
+      const at = new THREE.Group(); at.position.copy(p.g.position); at.quaternion.copy(p.g.quaternion); out.add(at);
+      return { kind: 'fn', team: p.team, tick: p.make(at) };
+    }
     const at = new THREE.Group(), part = new THREE.Group();
     at.position.copy(p.g.localToWorld(new THREE.Vector3(p.x * S, 0, p.y * S))); at.quaternion.copy(p.g.quaternion);
     at.add(part); out.add(at);
@@ -590,7 +639,7 @@ export function skinify(root) {
     });
     const geo = mergeGeometries(geos, false);
     if (!geo) continue;
-    const mesh = new THREE.SkinnedMesh(geo, m);
+    const mesh = forKind(new THREE.SkinnedMesh(geo, m), 'skin');
     mesh.bind(new THREE.Skeleton(parts, parts.map(() => new THREE.Matrix4())), new THREE.Matrix4());
     mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.15, 0), 0.6);
     mesh.castShadow = mesh.receiveShadow = true;

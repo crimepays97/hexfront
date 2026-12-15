@@ -13,12 +13,30 @@ function rng(seed) { let s = seed >>> 0; return () => (s = (s * 1664525 + 101390
 const pick = (r, a) => a[Math.floor(r() * a.length)];
 
 // ---------- small parts (all in the unit scale above)
-const bags = (k, x, y, L, W, z = 2) => { k.box(x, y, L, W, z, 13, BAG); k.box(x, y, L - 3, W - 3, z + 13, 10, BAG2); }; // 23 high
-const crate = (k, x, y, s, z, col) => k.box(x, y, s, s * 1.1, z, s, col); // s about 14
-const barrel = (k, x, y, z, col) => { k.cyl(x, y, 5.5, z, 17, col); k.cyl(x, y, 5.8, z + 8, 1.4, '#2a2620'); };
+// a sandbag wall, 23 high: single bags in two courses, the upper one shifted by half a bag (colours only from the palette above, so no extra draw call)
+const bags = (k, x, y, L, W, z = 2) => {
+  const along = W >= L, len = along ? W : L, n = Math.max(1, Math.round(len / 15)), step = len / n;
+  for (let c = 0; c < 2; c++) for (let i = 0; i < n - c; i++) {
+    const o = -len / 2 + step * (i + 0.5 + c * 0.5), bl = step - 1.2, bw = (along ? L : W) - c * 3, col = (i + c) % 2 ? BAG : BAG2;
+    along ? k.box(x, y + o, bw, bl, z + c * 12, c ? 10 : 12, col) : k.box(x + o, y, bl, bw, z + c * 12, c ? 10 : 12, col);
+  }
+};
+const crate = (k, x, y, s, z, col) => { k.box(x, y, s, s * 1.1, z, s, col); k.box(x, y, s + 0.8, s * 1.1 + 0.8, z + s - 2.2, 2.2, SD4); for (const d of [-0.3, 0.3]) k.box(x, y + d * s * 1.1, s + 0.7, 1.4, z, s - 2.2, DK); }; // s about 14: a lid and two battens
+const barrel = (k, x, y, z, col) => { k.cyl(x, y, 5.5, z, 17, col); for (const h of [3.5, 8, 12.5]) k.cyl(x, y, 5.8, z + h, 1.1, '#2a2620'); k.cyl(x, y, 4.6, z + 17, 0.5, '#2a2620'); k.cyl(x + 2.4, y + 1.2, 0.9, z + 17.4, 0.9, POLE); }; // three hoops, a sunk lid, a bung
 const pole = (k, x, y, z, hh, r = 1.4) => k.cyl(x, y, r, z, hh, POLE);
-const door = (k, x, y, wd = 24, hh = DOOR, z = 2) => { k.box(x, y, 1.6, wd, z, hh, DK); k.box(x + 0.4, y, 1.8, wd + 6, z + hh, 4, SD4); };
-const win = (k, x, y, z, wd = 13, hh = 22) => { k.box(x, y, 1.4, wd, z, hh, '#2a2620'); k.box(x + 0.5, y, 2.4, wd + 5, z - 2.5, 2.5, SD4); };
+const door = (k, x, y, wd = 24, hh = DOOR, z = 2) => { // a plank door in a frame, with a lintel, a step and a handle
+  k.box(x, y, 1.6, wd, z, hh, DK); k.box(x + 0.4, y, 1.8, wd + 6, z + hh, 4, SD4);
+  for (const s of [-1, 1]) k.box(x + 0.5, y + s * (wd / 2 + 1.6), 2, 3.2, z, hh, SD4);
+  for (const d of [-0.25, 0, 0.25]) k.box(x + 0.9, y + d * wd, 0.5, 0.9, z + 1, hh - 2, '#2a2620');
+  for (const h of [0.2, 0.72]) k.box(x + 1.1, y, 0.5, wd - 2, z + hh * h, 2.2, '#2a2620');
+  k.box(x + 1.6, y + wd * 0.33, 1.2, 1.6, z + hh * 0.46, 1.6, POLE); k.box(x + 4, y, 8, wd + 10, z - 1.5, 2.6, SD4);
+};
+const win = (k, x, y, z, wd = 13, hh = 22) => { // a window: dark opening, sill, lintel, a cross bar, and on some a shutter left ajar
+  k.box(x, y, 1.4, wd, z, hh, '#2a2620'); k.box(x + 0.5, y, 2.4, wd + 5, z - 2.5, 2.5, SD4); k.box(x + 0.4, y, 1.8, wd + 3, z + hh, 2.2, SD4);
+  k.box(x + 0.9, y, 0.5, 0.9, z, hh, POLE); k.box(x + 0.9, y, 0.5, wd, z + hh * 0.55, 0.9, POLE);
+  const pick3 = Math.abs(Math.round(x * 3 + y * 7 + z)) % 4;
+  if (pick3 < 2) { const s = pick3 ? 1 : -1, col = pick3 ? GRN : RUST; k.box(x + 1.3, y + s * (wd / 2 + wd * 0.24), 0.9, wd * 0.48, z, hh, col); for (const h of [0.25, 0.7]) k.box(x + 1.8, y + s * (wd / 2 + wd * 0.24), 0.5, wd * 0.48, z + hh * h, 1, DK); }
+};
 function stairs(k, x, y, n, wd, rise = 7.5) { for (let i = 0; i < n; i++) k.box(x + (n - i) * 6, y, 6, wd, 2, 4 + i * rise, SD4); }
 function camoNet(k, x, y, L, W, z, r) { // a net on poles: patches in three colours
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) pole(k, x + sx * (L / 2 - 2), y + sy * (W / 2 - 2), 2, z - 2);
@@ -200,7 +218,25 @@ const WEIGHTS = [0.07, 0.08, 0.075, 0.08, 0.075, 0.1, 0.07, 0.085, 0.08, 0.08, 0
 const FRONT = [4, 12, -6, 16, 6, 0, 18, -4, 8, -8, 14, 2, 8, 6]; // how far each compound sits forward or back of the base line
 
 /** build(k, w, d, h, A, gap, fx) */
-export function desertBarracks(k, w, d, h, A, gap, fx) {
+// Every plain wall block of the camp gets the marks of a plastered mud house: a darker foot, beam ends under the roof, patches of newer
+// plaster and a crack. The compounds stay as they are; this only adds to the big sand-coloured boxes they draw. Own random stream, palette colours only.
+function dressWalls(k) {
+  const q = rng(4177), box = k.box;
+  return { ...k, box(lx, ly, L, Wd, z, hh, col, da = 0) {
+    const m = box(lx, ly, L, Wd, z, hh, col, da);
+    if (da || (col !== SD && col !== SD3) || hh < 40 || L < 30 || Wd < 30) return m;
+    const fxp = lx + L / 2, other = col === SD ? SD3 : SD;
+    if (z <= 6) box(lx, ly, L + 1.4, Wd + 1.4, z, 5 + q() * 3, SD4); // the foot, darkened by splashing rain and sand
+    for (let i = 0, n = Math.max(2, Math.floor(Wd / 17)); i < n; i++) box(fxp + 1, ly - Wd / 2 + (Wd / n) * (i + 0.5), 2.2, 2.4, z + hh - 9, 2.4, DK); // beam ends on the front
+    for (let i = 0, n = Math.max(2, Math.floor(L / 17)); i < n; i++) for (const sd of [-1, 1]) box(lx - L / 2 + (L / n) * (i + 0.5), ly + sd * (Wd / 2 + 1), 2.4, 2.2, z + hh - 9, 2.4, DK); // and on both sides
+    for (let i = 0, n = 2 + Math.floor(q() * 3); i < n; i++) { const pw = 10 + q() * 22, ph = 7 + q() * 16; box(fxp + 0.2, ly + (q() - 0.5) * (Wd - pw - 4), 0.5, pw, z + 7 + q() * Math.max(1, hh - ph - 18), ph, q() < 0.6 ? other : SD2); } // plaster patches
+    for (const sd of [-1, 1]) { const pw = 10 + q() * 20, ph = 8 + q() * 14; box(lx + (q() - 0.5) * (L - pw - 4), ly + sd * (Wd / 2 + 0.2), pw, 0.5, z + 8 + q() * Math.max(1, hh - ph - 18), ph, other); }
+    if (q() < 0.6) { let cy = ly + (q() - 0.5) * Wd * 0.7, cz = z + hh - 10; for (let i = 0; i < 4; i++) { const len = 5 + q() * 6; cz -= len; box(fxp + 0.3, cy, 0.5, 0.7, cz, len + 0.6, DK); cy += (q() - 0.5) * 5; } } // a crack running down from the roof
+    return m;
+  } };
+}
+export function desertBarracks(k0, w, d, h, A, gap, fx) {
+  const k = /[?&]oldworld=1/.test(typeof location !== 'undefined' ? location.search : '') ? k0 : dressWalls(k0); // ?oldworld=1 (development): the camp as it was
   const r = rng(77);
   k.box(0, 0, w + 44, d + 40, 0, 2, '#b89a6c'); // packed earth under everything
   k.box(w / 2 + 8 + gap / 2, 0, gap + 24, 34, 0, 2.4, '#a98c60'); // the track to the field

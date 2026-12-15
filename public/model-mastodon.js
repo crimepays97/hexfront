@@ -5,6 +5,7 @@
 // Units are field units, like model-tank.js: x forward, y sideways, z height. Same interface as buildTank: { tg, bg, ec, es }.
 import * as THREE from 'three';
 import { collector } from './model-tank.js';
+import { wheelSet, trackSet, ROLL } from './model-parts.js';
 
 const GREY = '#465034', LIGHT = '#6b6446', PLATE = '#3b442d', DARK = '#2a2e30', BLACK = '#151718', TRACK = '#3a332d', CLEAT = '#564a3d';
 const RUB = '#1d1e1f', HUB = '#525b3d', LAMP = '#e8e1c0', GLASS = '#1d2c33', CAN = '#5a5a3a', RED = '#8a2a22', RUST = '#6e4429';
@@ -44,12 +45,33 @@ function camo(rnd, pal, a0, a1, b0, b1, put, cell = 2.6) {
 const yr = (s, a, b) => (s > 0 ? [a, b] : [-b, -a]); // a range [a, b] on the side s
 const arc = (cx, cz, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / n; return [cx + r * Math.cos(a), cz + r * Math.sin(a)]; });
 
-/** A spoked wheel on the outside of the track (sprocket and idler): rim, dark disc between the spokes, hub. */
-function spoked(h, x, z, r, s, n) {
-  h.wheel(x, z, r, ...yr(s, 17, 22.3), GREY);
-  h.wheel(x, z, r - 0.9, ...yr(s, 22.3, 22.45), DARK);
-  for (let i = 0; i < n; i++) { const a = (i * 2 * Math.PI) / n + 0.2; h.limb([x + Math.cos(a) * 1.2, s * 22.6, z + Math.sin(a) * 1.2], [x + Math.cos(a) * (r - 0.6), s * 22.6, z + Math.sin(a) * (r - 0.6)], 0.9, GREY); }
-  h.wheel(x, z, 1.6, ...yr(s, 22.3, 23.3), HUB);
+const ax = (y0, y1) => [[0, y0, 0], [0, y1, 0]]; // axle of a wheel drawn round the origin, along y
+/** A spoked wheel on both sides (sprocket and idler), round the origin: rim, dark disc between the spokes, spokes, hub. Used as ONE instance. */
+function spokedDraw(p, r, n) {
+  for (const s of [-1, 1]) {
+    p.tube(...ax(...yr(s, 17, 22.3)), r, r, GREY, 12);
+    p.tube(...ax(...yr(s, 22.3, 22.45)), r - 0.9, r - 0.9, DARK, 12);
+    for (let i = 0; i < n; i++) { const a = (i * 2 * Math.PI) / n + 0.2; p.tube([Math.cos(a) * 1.2, s * 22.6, Math.sin(a) * 1.2], [Math.cos(a) * (r - 0.6), s * 22.6, Math.sin(a) * (r - 0.6)], 0.45, 0.45, GREY, 4); }
+    p.tube(...ax(...yr(s, 22.3, 23.3)), 1.6, 1.6, HUB, 8);
+  }
+}
+/** One road wheel pair on both sides, round the origin: double rubber tyre, discs, hub, six bolts. */
+function roadDraw(p) {
+  for (const s of [-1, 1]) {
+    p.tube(...ax(...yr(s, 16.2, 18.7)), 4.2, 4.2, RUB, 12); p.tube(...ax(...yr(s, 18.7, 18.9)), 3.3, 3.3, GREY, 12); // inner wheel
+    p.tube(...ax(...yr(s, 19.6, 22.2)), 4.2, 4.2, RUB, 12); p.tube(...ax(...yr(s, 22.2, 22.5)), 3.4, 3.4, GREY, 12); // outer wheel
+    p.tube(...ax(...yr(s, 22.5, 23.4)), 1.4, 1.4, HUB, 8);
+    for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; p.tube([Math.cos(a) * 2.4, s * 22.5, Math.sin(a) * 2.4], [Math.cos(a) * 2.4, s * 22.85, Math.sin(a) * 2.4], 0.36, 0.36, DARK, 4); }
+  }
+}
+/** A return roller pair on both sides, round the origin. */
+function rollerDraw(p) {
+  for (const s of [-1, 1]) { p.tube(...ax(...yr(s, 16.2, 20.4)), 1.8, 1.8, RUB, 10); p.tube(...ax(...yr(s, 15.4, 21)), 0.9, 0.9, HUB, 6); }
+}
+/** One track link, lying along x with its outer face up: plate on the belt and the two edge links at its sides. */
+function linkDraw(p) {
+  p.box(0, 0, 1.3, 7.2, -0.1, 0.45, CLEAT);
+  for (const s of [-1, 1]) p.box(0, s * 3.65, 1.3, 0.3, -1.5, 1.4, CLEAT);
 }
 
 export function buildMastodon({ g, mat, S, sh }) {
@@ -84,23 +106,10 @@ export function buildMastodon({ g, mat, S, sh }) {
   const inner = [[-30.4, 1.6], [30.4, 1.6], ...arc(SX, CZ, 4.8, -2.1, Math.PI / 2, 10), ...arc(IX, CZ, 4.8, Math.PI / 2, 4.19, 10)];
   for (const s of [-1, 1]) {
     h.loop(outer, [inner], ...yr(s, 15.6, 22.6), TRACK);
-    for (let x = -38.5; x < 37.5; x += 2.3) { // the links: cleats on the top run, their ends on the outer edge, a guide horn on every other one
-      h.box(x, s * 19.1, 1.1, 7.2, 15.8, 0.45, CLEAT);
-      h.box(x, s * 22.75, 1.2, 0.3, 14.4, 1.3, CLEAT);
-      if (Math.round(x / 2.3) % 2) h.box(x, s * 19.1, 1.3, 1, 14.2, 2.1, CLEAT);
-    }
-    for (let x = -30.2; x < 30.5; x += 2.3) h.box(x, s * 22.75, 1.2, 0.3, 0.2, 1.3, CLEAT);
-    for (const x of [-27, -18, -9, 0, 9, 18, 27]) {
+    for (const x of [-27, -18, -9, 0, 9, 18, 27]) { // swing arms and bump stops stay in the hull; the wheels themselves are instanced below
       h.limb([x + 4, s * 15.4, 8.8], [x, s * 16.2, 5.8], 1.6, DARK); // swing arm
       h.box(x + 4.6, s * 15.6, 2.4, 1.2, 8.6, 2.2, DARK); // its bump stop
-      h.wheel(x, 5.8, 4.2, ...yr(s, 16.2, 18.7), RUB); h.wheel(x, 5.8, 3.3, ...yr(s, 18.7, 18.9), GREY); // inner wheel
-      h.wheel(x, 5.8, 4.2, ...yr(s, 19.6, 22.2), RUB); h.wheel(x, 5.8, 3.4, ...yr(s, 22.2, 22.5), GREY); // outer wheel
-      h.wheel(x, 5.8, 1.4, ...yr(s, 22.5, 23.4), HUB);
-      for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; h.wheel(x + Math.cos(a) * 2.4, 5.8 + Math.sin(a) * 2.4, 0.36, ...yr(s, 22.5, 22.85), DARK); }
     }
-    for (const x of [-24, -8, 8, 24]) { h.wheel(x, 12.4, 1.8, ...yr(s, 16.2, 20.4), RUB); h.wheel(x, 12.4, 0.9, ...yr(s, 15.4, 21), HUB); }
-    spoked(h, SX, CZ, 4.7, s, 8);
-    spoked(h, IX, CZ, 4.5, s, 6);
   }
 
   // ---- the casemate: sloped all round, two front blocks either side of the gun, a roof plate over it ----
@@ -129,6 +138,13 @@ export function buildMastodon({ g, mat, S, sh }) {
   h.post(-4, -9, 5.2, 28.5, 2.4, GREY); h.post(-4, -9, 4.4, 30.9, 2.2, GREY); h.post(-4, -9, 3.5, 33, 0.25, DARK);
   for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; h.box(-4 + Math.cos(a) * 4.5, -9 + Math.sin(a) * 4.5, 1.3, 1.3, 31.3, 1.1, GLASS); }
   h.tb([-9.6, -8.9, -12.4, -5.6, 30.9], [-13.4, -12.7, -12.4, -5.6, 35], GREY); // its hatch lid, thrown open backwards
+  // the commander looks out of the cupola: shoulders and arms on the rim, faceted head and helmet, goggles (merged into the hull mesh)
+  const CX = -4, CY = -9, ring = (z, rx, ry, n = 8, a0 = 0) => Array.from({ length: n }, (_, i) => { const a = a0 + (i * 2 * Math.PI) / n; return [CX + 0.2 + Math.cos(a) * rx, CY + Math.sin(a) * ry, z]; });
+  h.hull([...ring(32.9, 2.2, 3.2), ...ring(35.2, 1.7, 3.0), ...ring(36.4, 1.1, 1.8)], sh.T); // torso and shoulders
+  for (const s of [-1, 1]) h.rod([CX + 0.4, CY + s * 2.9, 34.9], [CX + 2.6, CY + s * 3.6, 33.2], 0.85, 0.7, sh.T, 5); // forearms on the cupola rim
+  h.hull([...ring(36.2, 0.9, 0.9), ...ring(37.3, 1.45, 1.4), ...ring(38.5, 1.4, 1.35)], '#9a7a5c'); // head
+  h.hull([...ring(38.0, 1.75, 1.7), ...ring(39.4, 1.55, 1.5), ...ring(40.4, 0.8, 0.8)], sh.T); // helmet
+  h.box(CX + 1.6, CY, 0.7, 2.4, 38.0, 0.7, BLACK); // goggles
   h.box(3, 6, 6.5, 7, 28.5, 0.5, PLATE); h.post(6, -3, 1.6, 28.5, 1.2, DARK);
   h.box(16.5, -4.5, 2.4, 1.8, 28.5, 2.4, DARK); h.box(17.8, -4.5, 0.3, 1.2, 29.6, 0.9, GLASS);
   // the loader's MG behind its shield
@@ -158,6 +174,15 @@ export function buildMastodon({ g, mat, S, sh }) {
   h.box(-45, 0, 2.4, 4.4, 3.4, 3.2, DARK);
   h.flush(g, mat);
 
+  // ---- moving running gear (instanced, one draw call each): links round the loop, road wheels, return rollers, sprocket, idler ----
+  const Sx = S; // S is already scaled by SIZE
+  const belt = outer.slice().reverse(); // the top run goes forward
+  const tracks = trackSet(g, mat, Sx, belt, [-19.1, 19.1], 2.5, linkDraw);
+  const road = wheelSet(g, mat, Sx, [-27, -18, -9, 0, 9, 18, 27].map((x) => ({ x, y: 0, z: 5.8, r: 4.2 })), roadDraw);
+  const rollers = wheelSet(g, mat, Sx, [-24, -8, 8, 24].map((x) => ({ x, y: 0, z: 12.4, r: 1.8 })), rollerDraw);
+  const sprocket = wheelSet(g, mat, Sx, [{ x: SX, y: 0, z: CZ, r: 6 }], (p) => spokedDraw(p, 4.7, 8));
+  const idler = wheelSet(g, mat, Sx, [{ x: IX, y: 0, z: CZ, r: 6 }], (p) => spokedDraw(p, 4.5, 6));
+
   // ---- the gun: box mantlet (swings with the gun), thick sleeve, long barrel, double-baffle muzzle brake ----
   const tg = new THREE.Group();
   tg.position.set(23 * S, 0, 0);
@@ -175,5 +200,11 @@ export function buildMastodon({ g, mat, S, sh }) {
   for (const s of [-1, 1]) for (const x of [83.6, 86.4]) b.box(x, s * 2.42, 1.5, 0.1, 20, 3, BLACK);
   b.tube(88.3, 88.9, 0, 21.5, 1.3, DARK);
   b.flush(bg, mat);
-  return { tg, bg, ec: 1, es: 0, fixed: true };
+  /** Called every frame after poseUnit: everything is set from m.dist (field units travelled), m.mv (speed) and t, nothing adds up. */
+  const pose = (u, t, m) => {
+    const dist = (m && m.dist) || 0, mv = (m && m.mv) || 0, k = Math.min(1, mv / 8), d = dist / ROLL;
+    tracks.run(dist); road.roll(dist, (i) => 0.3 * k * (0.5 + 0.5 * Math.sin(d * 0.35 + i * 1.9))); // wheels only rise, so they never cut through the belt
+    rollers.roll(dist); sprocket.roll(dist); idler.roll(dist);
+  };
+  return { tg, bg, ec: 1, es: 0, fixed: true, pose };
 }

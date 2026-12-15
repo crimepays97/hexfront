@@ -140,6 +140,8 @@
 /* the oil module sits on top, the money panel closes the stack at the bottom */
 #console:not(.flat) #oilbox{order:-1}
 #cInc #incT.neg{color:#ff9d96}
+/* narrow windows (15.12.2026): the score box moves left of the tools at the top right instead of lying under them; nothing is hidden */
+@media (min-width:901px) and (max-width:1580px){#scorebox{left:auto;right:530px;transform:none;width:clamp(300px,calc(100vw - 660px),520px)}}
 
 #scorebox .sc-nm .fac{flex:none;display:inline-flex;width:22px;height:22px}
 #scorebox .sc-nm .fac .fc-logo{width:22px;height:22px}

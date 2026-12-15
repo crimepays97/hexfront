@@ -52,6 +52,19 @@ export function buildTechnical({ g, mat, S, sh }) {
     for (const x of [-12, 12]) { h.box(x, s * 9, 11.4, 1.8, 9, 0.8, CREAM); h.limb([x - 5.6, s * 9, 9.4], [x - 7, s * 9, 5], 0.9, CREAM); h.limb([x + 5.6, s * 9, 9.4], [x + 7, s * 9, 5], 0.9, CREAM); }
     h.box(0.6, s * 9.2, 10, 1.6, 4.2, 0.8, DARK);
   }
+  // ---- finer detail (same shapes underneath): load on the bed, sand ladder, exhaust, mud flaps, wipers, antenna ----
+  const OD = '#4d5530', CANVAS = '#8c8663';
+  for (const x of [-5.6, -7.6]) { h.box(x, 5.4, 1.5, 3.2, 7.4, 4, OD); h.box(x, 5.4, 1.1, 1.6, 11.4, 0.5, OD); h.box(x, 4.4, 0.5, 0.5, 11.4, 0.8, DARK); } // two jerrycans behind the cab
+  h.box(-17, -4.6, 4.4, 3.2, 7.4, 2.4, OD); h.box(-17, -4.6, 4.6, 3.4, 9.3, 0.3, DARK); for (const o of [-1.4, 1.4]) h.box(-17 + o, -4.6, 0.4, 3.5, 7.4, 2.5, STEEL); // ammunition crate
+  h.limb([-5.4, -6.4, 8.5], [-5.4, 2.4, 8.5], 1.15, CANVAS); for (const y of [-4.6, 0.6]) h.limb([-5.4, y, 8.5], [-5.4, y + 0.5, 8.5], 1.25, DARK); // rolled tarpaulin with two straps
+  h.wheel(-16.2, 7.4 + WHEEL * 0.82, WHEEL * 0.82, 5.3, 7.3, BLACK); h.wheel(-16.2, 7.4 + WHEEL * 0.82, WHEEL * 0.45, 5.15, 5.35, CREAM); // spare wheel against the bed wall
+  h.box(-12, -8.95, 13, 0.25, 8.3, 0.3, STEEL); h.box(-12, -8.95, 13, 0.25, 10, 0.3, STEEL); for (let i = 0; i < 7; i++) h.box(-17.4 + i * 1.8, -8.95, 0.35, 0.25, 8.3, 2, STEEL); // sand ladder strapped outside
+  h.limb([-13, -6.4, 3.3], [-22, -6.4, 3.3], 0.45, STEEL); h.limb([-22, -6.4, 3.3], [-22.6, -6.4, 3.3], 0.6, BLACK); // exhaust
+  for (const s of [-1, 1]) for (const x of [-12, 12]) h.box(x - 7.3, s * 9.2, 0.3, 2.6, 1.6, 3.6, BLACK); // mud flaps
+  for (const y of [-3.4, 3.4]) h.limb([5.7, y, 11.9], [4.3, y - 2.2, 14.2], 0.16, BLACK); // wipers
+  h.limb([-3.2, 7.2, 16.8], [-4.6, 7.2, 27], 0.17, DARK); h.box(-3.2, 7.2, 0.8, 0.8, 16.7, 0.6, DARK); // whip antenna
+  for (const s of [-1, 1]) { h.box(19.2, s * 6.6, 0.2, 1.4, 7.3, 1.2, '#fff3c4'); h.box(18.9, s * 3.9, 0.4, 1, 5.5, 0.7, '#e08a2a'); } // lamp lenses and indicators
+  h.box(19.3, 0, 0.2, 3.4, 5.3, 1.1, CREAM); // number plate
   h.flush(g, mat);
   // wheels: each rolls on its axle, the front pair also steers
   for (const s of [-1, 1]) for (const x of [-12, 12]) {
@@ -62,6 +75,7 @@ export function buildTechnical({ g, mat, S, sh }) {
     c.wheel(x, WHEEL, 2.7, out(1.7) - 0.15, out(1.7) + 0.15, CREAM);
     c.wheel(x, WHEEL, 1, out(2) - 0.15, out(2) + 0.15, STEEL);
     c.box(x, out(2), 4.6, 0.25, WHEEL - 0.3, 0.6, STEEL); c.box(x, out(2), 0.6, 0.25, WHEEL - 2.3, 4.6, STEEL); // spokes (they show the turning)
+    for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5; c.limb([x + Math.cos(a) * (WHEEL - 0.25), y - 1.75, WHEEL + Math.sin(a) * (WHEEL - 0.25)], [x + Math.cos(a + 0.22) * (WHEEL - 0.25), y + 1.75, WHEEL + Math.sin(a + 0.22) * (WHEEL - 0.25)], 0.42, DARK); } // tread lugs, slanted: they show the rolling
     c.flush(w.I, mat);
     wheels.push(w.G);
     if (x > 0) steer.push(axle.G);
@@ -84,6 +98,11 @@ export function buildTechnical({ g, mat, S, sh }) {
   m.tube(MOUNT + 12.2, MOUNT + 13.4, 0, 18.7, 0.75, STEEL); // muzzle
   m.box(MOUNT + 0.8, 2.3, 3, 2, 15.6, 2.4, '#4d5530'); // ammunition box
   for (const s of [-1, 1]) m.limb([MOUNT - 2.9, s * 0.8, 18.4], [MOUNT - 4.2, s * 1.4, 17.6], 0.6, DARK); // grips
+  // finer: cradle, top cover with sights, charging handle, the belt from the box into the feed
+  m.box(MOUNT + 0.6, 0, 3.4, 3, 16.5, 0.9, DARK); for (const s of [-1, 1]) m.box(MOUNT + 0.6, s * 1.4, 2.2, 0.4, 16.5, 2.2, DARK);
+  m.box(MOUNT + 0.2, 0, 4.6, 1.5, 19.8, 0.4, STEEL); m.box(MOUNT - 2.2, 0, 0.4, 0.5, 20.1, 0.9, BLACK); m.box(MOUNT + 11.6, 0, 0.3, 0.3, 19.3, 0.8, BLACK);
+  m.limb([MOUNT + 1.6, -1.1, 18.6], [MOUNT + 1.6, -2.2, 18.6], 0.25, STEEL);
+  for (let i = 0; i < 5; i++) m.box(MOUNT + 0.9, 2.3 - i * 0.28, 1.5, 0.3, 18 + i * 0.13, 0.3, '#d0a548');
   m.flush(gun, mat);
   // the gunner stands on the bed behind the gun, both hands on the grips
   const man = new THREE.Group();
@@ -91,7 +110,7 @@ export function buildTechnical({ g, mat, S, sh }) {
   tg.add(man);
   const d = buildSoldier({ g: man, mat, S, sh, armed: false, grip: [[2.6, 1.3, 10.6], [2.6, -1.3, 10.6]] });
   poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false);
-  return { tec: { tg, gun, aim: null, lt: 0 }, wheels, steer };
+  return { tec: { tg, gun, aim: null, lt: 0 }, wheels, steer, crew: [d] };
 }
 
 /** Turns the gun smoothly to what is aimed at, whichever way the truck is heading (u.ga, else straight ahead); front wheels counter-steer in a drift. */

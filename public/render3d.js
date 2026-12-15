@@ -21,6 +21,14 @@ import { createGunshipFx } from './gunship-fx.js';
 import { createNukeFx } from './nuke-fx.js';
 import { GUN_LENGTH } from './model-heli.js';
 import { tyreTracks } from './tyre-tracks.js';
+import { createShotFx } from './shot-fx.js';
+import { createYardCrew } from './yard-crew.js';
+import { createYardLife } from './yard-life.js';
+import { makeDebris } from './debris-fx.js';
+import { createEmpFx } from './emp-fx.js';
+import { fallWrecks } from './wreck-fall.js';
+import { poseDeath } from './soldier-death.js';
+import { animateBases } from './base-anim.js';
 import { terrainH, setFlatSide, getFlatSide } from './terrain.js';
 import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } from './models3d.js';
 
@@ -378,41 +386,12 @@ export function createRenderer(cv) {
   const dyn = new THREE.Group();
   const tyres = tyreTracks(dyn);
   ZG.add(dyn);
+  const debris = makeDebris(ZG); // solid pieces thrown out by destroyed machines (debris-fx.js): looks only, seeded by the unit id
   const unitMap = new Map();
   // workers of both teams: they stand in three lines behind the factory and hack at rocks
   const crews = [new THREE.Group(), new THREE.Group()];
   dyn.add(...crews);
-  const swing = [0, 0]; // how long each dish has been swinging
   // the oil rigs at work: the walking beam nods and drags its polished rod, the block in the derrick runs up and down
-  function animateBases(list, t, gnss, dt) {
-    for (const p of list) {
-      if (p.kind === 'flag') { // the wave runs from the pole to the free end and grows on the way
-        const a = p.mesh.geometry.attributes.position, b = p.base;
-        for (let i = 0; i < a.count; i++) {
-          const u = b[i * 3] / p.len;
-          a.setZ(i, (Math.sin(t * 4.2 - u * 7 + p.phase) * 0.2 + Math.sin(t * 2.3 - u * 3 + p.phase * 1.7) * 0.07) * p.hgt * u);
-          a.setY(i, b[i * 3 + 1] - u * u * 0.1 * p.hgt);
-        }
-        a.needsUpdate = true; p.mesh.geometry.computeVertexNormals();
-        continue;
-      }
-      if (p.kind === 'rotor') { p.part.rotation[p.axis] = t * p.rate; continue; }
-      if (p.kind === 'blink') { p.mesh.visible = Math.sin(t * 3 + p.phase * 2) > 0.1; continue; }
-      if (p.kind === 'pulse') { p.mesh.scale.y = 0.75 + 0.3 * Math.sin(t * 11 + p.phase) + 0.15 * Math.sin(t * 23 + p.phase); p.mesh.scale.x = p.mesh.scale.z = 0.9 + 0.15 * Math.sin(t * 17 + p.phase); continue; }
-      if (p.kind === 'steam') { p.puffs.forEach((m, j) => { const u = (t * 0.3 + p.phase * 0.37 + j / 3) % 1; m.position.set(Math.sin(u * 5 + j) * 2, u * 36 * WS, 0); m.scale.setScalar((2 + u * 7) * WS); m.material.opacity = 0.55 * (1 - u); }); continue; }
-      if (p.kind === 'dish') { // swings slowly to and fro while the licence is on, stands still otherwise
-        if (gnss[p.team]) p.az.rotation.y = 0.55 + 0.9 * Math.sin((swing[p.team] += dt) * 0.45);
-        else p.az.rotation.y = 0.55 + 0.9 * Math.sin(swing[p.team] * 0.45);
-        continue;
-      }
-      const q = Math.sin(t * 2.6 + p.phase);
-      let lo, hi;
-      if (p.kind === 'pump') { p.part.rotation.z = 0.3 * q; lo = 12; hi = 46 + 44 * Math.sin(0.3 * q) - 12; } // rod: from the well head up to the horse head
-      else { const z = 30 + (p.top - 45) * (0.5 + 0.5 * Math.sin(t * 1.3 + p.phase)); p.part.position.y = z * p.rod.scale.x / 3; lo = z + 14; hi = p.top + 4; } // cable: from the block up to the crown
-      const S = p.rod.scale.x / 3; // one kit unit
-      p.rod.scale.y = Math.max(1, hi - lo) * S; p.rod.position.y = ((lo + hi) / 2) * S;
-    }
-  }
   const picks = []; // where a pickaxe just hit the rock: game.js plays the sound and empties the list
   function syncWorkers(team, n, t) {
     const list = crews[team].children;
@@ -589,6 +568,8 @@ export function createRenderer(cv) {
   }
 
   /** A unit coming out of the fog: its meshes get their own see-through copies of their materials while a < 1, the shared ones again after. */
+  const lodV = new THREE.Vector3();
+  let LOD_PX = 30; // soldiers lower than this on the screen (CSS pixels) are drawn as one baked mesh
   function unitFade(e, a) {
     if (a >= 0.999) { if (e.fm) { for (const [o, m0, m1] of e.fm) { o.material = m0; m1.dispose(); } e.fm = null; } return; }
     if (!e.fm) { e.fm = []; e.group.traverse((o) => { if (o.isMesh && o.material && !Array.isArray(o.material) && o.material !== selMat) { const m1 = o.material.clone(); m1.transparent = true; m1.depthWrite = false; m1.userData.o0 = o.material.opacity ?? 1; e.fm.push([o, o.material, m1]); o.material = m1; } }); }
@@ -604,12 +585,15 @@ export function createRenderer(cv) {
 
   // the town in the middle: built once per match (and per skin), the falls are played from the tick of the battle
   let cityG = null;
-  function syncCity(city, tick) {
+  function syncCity(city, tick, PT, dt) {
     const key = city && city.length ? city : null, sk = 1;
     if (cityG && (cityKey !== key || cityG.sk !== sk)) { ZG.remove(cityG.root); cityG.dispose(); cityG = null; }
     if (!cityG && key) { cityG = buildCity(key); cityG.sk = sk; ZG.add(cityG.root); }
     if (cityKey !== key) { cityKey = key; repaint(); } // the ground of the town is part of the ground texture
-    if (cityG) cityG.update(tick || 0);
+    if (cityG) cityG.update(tick || 0, PT && ((c, d) => { // a falling house throws dust out at its foot and a cloud up above it (picture only)
+      const n = Math.min(6, Math.ceil(d * 150 * (dt || 0.016))), w = c.hw + 20, h = c.hh + 20;
+      for (let i = 0; i < n && PT.length < 560; i++) { const an = Math.random() * 6.283, up = Math.random() < 0.4; PT.push({ x: c.x + Math.cos(an) * w * (up ? 0.5 : 1), y: c.y + Math.sin(an) * h * (up ? 0.5 : 1), vx: Math.cos(an) * (up ? 12 : 70 + Math.random() * 60), vy: Math.sin(an) * (up ? 12 : 70 + Math.random() * 60), h: up ? 30 + Math.random() * 60 : 6, vh: up ? 40 + Math.random() * 40 : 10 + Math.random() * 14, l: 1.6 + Math.random(), m: 2.6, s: 34 + Math.random() * 30, c: Math.random() < 0.5 ? '201,176,135' : '168,146,112' }); }
+    }));
   }
 
   // tank tracks: two dark strips per step that fade into the sand within about 25 s (one instanced mesh)
@@ -650,7 +634,7 @@ export function createRenderer(cv) {
       if (!c.soot) { g.add(flatDisc(mCr1, c.x, c.y, c.r, 0.15), flatDisc(mCr2, c.x, c.y, c.r * 0.55, 0.2)); for (let i = 0; i < 5; i++) { const a = ((h * (i + 1)) % 6.283), d = c.r * (1.1 + (((h * 7 + i * 13) % 10) / 10) * 1.3); g.add(flatDisc(mDeb, c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, 1 + (((h + i * 5) % 10) / 10) * 2.2, 0.22)); } }
       dyn.add(g); decals.set(c, g); }
     for (const w of WR) if (!decals.has(w)) { const g = new THREE.Group(); g.add(flatDisc(mWr, w.x, w.y, HAS_WRECK[w.kind] ? 24 : 8, 0.18));
-      if (HAS_WRECK[w.kind]) { const body = buildWreck(w.kind, ((w.x * 7.31 + w.y * 3.17) % 100) / 100); body.scale.setScalar(USC); body.position.copy(f2w(w.x, w.y)); body.rotation.y = -w.a; g.add(body); }
+      if (HAS_WRECK[w.kind]) { const body = buildWreck(w.kind, ((w.x * 7.31 + w.y * 3.17) % 100) / 100); body.scale.setScalar(USC); body.position.copy(f2w(w.x, w.y)); body.rotation.y = -w.a; body.userData.fall = w; g.add(body); }
       dyn.add(g); decals.set(w, g); if (w.nuke) flying.set(w, g); }
     for (const [w, g] of flying) { // the hull tumbles through the air; its scorch mark shows where it comes down
       const q = Math.min(1, (performance.now() - w.t0) / (NUKE_FLY * 1000)), disc = g.children[0], body = g.children[1];
@@ -664,6 +648,7 @@ export function createRenderer(cv) {
   }
 
   // corpses: a soldier sags at the knees and falls over as a whole body (same size and weapon as alive), lies 30 s, a blood pool grows
+  const OLD_DEATH = (new URLSearchParams(location.search).get('old') || '').split(',').includes('death');
   const FLY = 0.7; // seconds in the air after a grenade
   const NUKE_FLY = 1.9; // ... after an atom bomb
   const HURL = 0.55, BOUNCE = 0.35; // after a tank shell: seconds of the long flight and of the one bounce behind it
@@ -671,9 +656,10 @@ export function createRenderer(cv) {
   function flail(body, a, s) {
     const d = body.dyn; if (!d?.legs) return;
     const air = Math.max(0, 1 - a / (HURL + BOUNCE)), wave = (i) => Math.sin(a * (17 + 7 * s[i]) + s[i + 1] * 6.283) * air;
-    d.legs.forEach((l, i) => { l.hip.rotation.z = (i ? -0.55 : 0.75) + 1.1 * wave(i); l.knee.rotation.z = -0.5 - 0.8 * Math.abs(wave(i + 2)); l.foot.rotation.z = 0.4 * wave(i + 1); });
-    if (d.ag) { d.ag.rotation.z = 0.9 + 1.6 * wave(3); d.ag.rotation.x = 0.8 * wave(4); }
-    if (d.la) { d.la.rotation.z = -1.2 + 1.6 * wave(5); d.la.rotation.x = -0.9 * wave(2); }
+    const rest = 0.18 + 0.82 * air; // at rest he lies flat: legs nearly straight, arms and weapon on his chest, nothing sticking into the ground or up into the air
+    d.legs.forEach((l, i) => { l.hip.rotation.z = (i ? -0.55 : 0.75) * rest + 1.1 * wave(i); l.knee.rotation.z = -0.5 * rest - 0.8 * Math.abs(wave(i + 2)); l.foot.rotation.z = 0.4 * wave(i + 1) - 0.5 * (1 - air); l.foot.rotation.y = 0; });
+    if (d.ag) { d.ag.rotation.z = 0.9 * air + 1.6 * wave(3); d.ag.rotation.x = 0.8 * wave(4); }
+    if (d.la) { d.la.rotation.z = -1.2 * air - 0.1 + 1.6 * wave(5); d.la.rotation.x = -0.9 * wave(2); }
     d.up.rotation.z = 0.35 * air + 0.3 * wave(1); d.up.rotation.x = 0.25 * wave(4);
   }
   const corpses = new Map();
@@ -726,6 +712,7 @@ export function createRenderer(cv) {
       const gr = Math.min(1, Math.max(0, (a - 0.35) / 2.2));
       const dir = new THREE.Vector3(Math.cos(c.fd), 0, Math.sin(c.fd)), axis = new THREE.Vector3(0, 1, 0).cross(dir).normalize();
       e.pivot.quaternion.setFromAxisAngle(axis, th * 0.97);
+      if (!OLD_DEATH) poseDeath(e, a, c, USC); // how he goes down depends on what hit him (soldier-death.js); ?old=death shows the former plank fall
       const R = c.R * Math.pow(gr, 0.6) * WS;
       e.pool.visible = e.pool2.visible = gr > 0; e.pool.scale.setScalar(Math.max(R, 1e-4)); e.pool2.scale.setScalar(Math.max(R * 0.55, 1e-4));
     }
@@ -758,6 +745,11 @@ export function createRenderer(cv) {
   const ringMat = () => new THREE.MeshBasicMaterial({ color: 0xffebbe, transparent: true, depthWrite: false, side: THREE.DoubleSide });
   const shells = new Map();
   const strikeFx = createStrikeFx(dyn), gunshipFx = createGunshipFx(dyn), nukeFx = createNukeFx(dyn);
+  const shot = createShotFx({ dyn, unitMap, flash: (...a) => flashLight(...a) }); // muzzle anchors, flashes, tracers, casings, impacts (shot-fx.js)
+  // the yard: workers at their work site (yard-crew.js) and the traffic between the buildings (yard-life.js); ?old=workers shows the former figures
+  const OLD_CREW = (new URLSearchParams(location.search).get('old') || '').split(',').includes('workers');
+  const yardCrew = OLD_CREW ? null : createYardCrew({ parent: dyn, usc: USC, picks, fx: shot }), yardLife = OLD_CREW ? null : createYardLife({ parent: dyn, usc: USC, fx: shot });
+  const empFx3 = createEmpFx(dyn); // the EMP on the ground: marker, dome, shock ring, arcs (emp-fx.js)
   let boom = 0; // 0..1: the table shaking under an atom bomb, on top of the ordinary shake and past its limit
   const SHELL_N = 18;
   const shellBody = new THREE.SphereGeometry(1, 10, 8);
@@ -769,7 +761,7 @@ export function createRenderer(cv) {
     const q = (k - FA) / (1 - FA);
     return [s.x1 - dX * 0.1 * (1 - q), s.y1 - dY * 0.1 * (1 - q), HZ * (1 - Math.max(0, 2 * q - 1) ** 4)]; // stays high for half the way down, then slams down at twice the speed
   }
-  const shellPos = (s, k) => { const w = wpShell(s, k); return f2w(w[0], w[1], w[2]); };
+  const shellPos = (s, k) => { const w = wpShell(s, k), p = f2w(w[0], w[1], w[2]); return k < ART_FA ? p.add(shot.shellOff(s, k, k > 0 ? f2w(s.x0, s.y0, s.z0 || 6) : p, ART_FA)) : p; }; // the picture leaves the muzzle of the model (shot-fx.js)
 
   const nadeGeo = new THREE.SphereGeometry(1, 8, 6), nadeMat = new THREE.MeshBasicMaterial({ color: 0x55603a }), missileMat = new THREE.MeshBasicMaterial({ color: 0xd9d4c4 });
   const lobbed = new Map();
@@ -879,7 +871,7 @@ export function createRenderer(cv) {
   });
   const fire = [], FIRE_MAX = 1200, FIRE_SPEED = 1100; // field units per second: how fast the front leaves the nozzle
   function syncFlames(jets) {
-    const now = performance.now() / 1000, list = jets ? [...jets.values()].filter((f) => !f.hide) : [];
+    const now = performance.now() / 1000, list = jets ? [...jets].map(([id, f]) => ((f.id = id), f)).filter((f) => !f.hide) : [];
     const most = Math.max(7, Math.floor(FIRE_MAX / Math.max(1, list.length) / 2.4));
     let used = 0;
     // one cloud at (x, y, h): radius in field units, colour, opacity, glowing (additive) or solid (shows on the light floor)
@@ -893,14 +885,14 @@ export function createRenderer(cv) {
     };
     for (const f of list) {
       const dx = f.x2 - f.x, dy = f.y2 - f.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, a = Math.min(1, f.l / 0.18);
-      const sx = f.x + ux * 14, sy = f.y + uy * 14, len = Math.max(1, d - 14);
+      const nz = shot.nozzle(f.id), sx = nz ? nz.x : f.x + ux * 14, sy = nz ? nz.y : f.y + uy * 14, h0 = nz ? nz.h : 14, len = Math.max(1, Math.hypot(f.x2 - sx, f.y2 - sy)); // out of the nozzle of the model (shot-fx.js)
       f.reach = Math.min(len, (f.reach || 0) + Math.min(0.05, now - (f.at || now)) * FIRE_SPEED); f.at = now;
       const front = f.reach / len, n = Math.min(most, Math.max(10, Math.round(len / 18))), flow = (now * 1100 * n / len / 3) % 1;
       for (let k = 0; k < n; k++) {
         const q = (k + flow) / n;
         if (q > front) break;
         const wob = (Math.sin(now * 11 + k * 1.7 + f.seed) + 0.6 * Math.sin(now * 23 - k * 2.9)) * q * 11;
-        const x = sx + ux * len * q - uy * wob, y = sy + uy * len * q + ux * wob, h = 14 - q * 5 + Math.sin(now * 9 + k * 1.3 + f.seed) * q * 7;
+        const x = sx + ux * len * q - uy * wob, y = sy + uy * len * q + ux * wob, h = h0 + (9 - h0) * q + Math.sin(now * 9 + k * 1.3 + f.seed) * q * 7;
         const tip = front < 1 ? 1 + 0.8 * Math.max(0, 1 - (front - q) * 5) : 1; // the front rolls up while it is still flying
         const size = (9 + 50 * Math.pow(q, 0.8)) * tip, rot = k * 1.9 + now * (k % 2 ? 2.2 : -1.8), soft = a * Math.min(1, 0.35 + k / 3);
         puff(x, y, h, size * 1.5, 1, 0.4 - 0.3 * q, 0.03, soft * 0.16, true, -rot); // warm haze around the stream
@@ -1233,15 +1225,15 @@ export function createRenderer(cv) {
       for (const o of baseSpins) o.rotation.y = -now * o.userData.rate;
       animateBases(basePumps, now / 1000, st.gnss || [false, false], dt);
       if (desert && desert.env.visible) desert.update(now / 1000); // dust drifts over the field
-      syncWorkers(0, st.workers[0], t);
-      syncWorkers(1, st.workers[1], t);
+      if (!yardCrew) syncWorkers(0, st.workers[0], t);
+      if (!yardCrew) syncWorkers(1, st.workers[1], t);
       // units
       const seen = new Set();
       for (const u of L) {
         const en = u.team !== ME;
         let e = unitMap.get(u);
         const kind = u.t + (u.w || '');
-        if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { if (e) dyn.remove(e.group); e = buildUnit(u.t, en, false, u.t !== 'sol' || !!u.w, u.w); e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(USC); unitMap.set(u, e); }
+        if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { if (e) dyn.remove(e.group); e = buildUnit(u.t, en, false, u.t !== 'sol' || !!u.w, u.w); e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(USC); unitMap.set(u, e); shot.rig(e, u.t, u.w); }
         seen.add(u);
         u.ang = u.a !== undefined ? u.a : u.team === 1 ? Math.PI : 0;
         e.group.scale.setScalar(u.yard ? USC * (u.t === 'sol' ? 1.2 : 1.6) : USC); // the base is drawn larger, to see and click who is there
@@ -1267,8 +1259,15 @@ export function createRenderer(cv) {
           e.group.translateX((e.s1 - 0.5) * 18 * WS);
           e.group.translateZ(((e.s2 - 0.5) * 18 + Math.sin((t / 1000) * (0.6 + e.s1 * 0.5) + e.s2 * 6.28) * 5 * k) * WS);
         }
-        unitFade(e, st.fade ? st.fade.get(u) ?? 1 : 1);
+        if (u.t === 'sol') { // a soldier who is small on the screen is drawn as one baked mesh (farPose in model-soldier.js); the selected one never
+          const mw = e.group.matrixWorld.elements, wy = Math.hypot(mw[4], mw[5], mw[6]), wd = Math.hypot(mw[12] - camera.position.x, mw[13] - camera.position.y, mw[14] - camera.position.z); // his height and distance in the world, from the last frame
+          const px = (18 * e.dyn.S * wy * (cv.height / renderer.getPixelRatio())) * camera.projectionMatrix.elements[5] / (2 * wd);
+          lodV.set(mw[12], mw[13], mw[14]).project(camera); // outside the picture he is not posed either
+          const far = u.id !== st.sel && ((e.lod ? px < LOD_PX + 6 : px < LOD_PX) || Math.abs(lodV.x) > 1.2 || Math.abs(lodV.y) > 1.3);
+          if (far !== !!e.lod) { e.lod = far; if (e.fm) unitFade(e, 1); } // a fading unit gets its see-through materials anew for the other body
+        }
         poseUnit(e, u, t);
+        unitFade(e, st.fade ? st.fade.get(u) ?? 1 : 1);
         if (u.t === 'tec' && !u.yard) tyres.drive(e, u, t, PT);
         // a helicopter comes down when its crew has to get out
         const down = u.evac;
@@ -1299,19 +1298,29 @@ export function createRenderer(cv) {
       minGlow.visible = rangeGlow.visible && !!ring.min;
       if (minGlow.visible) { minGlow.position.copy(f2w(ring.x, ring.y, 1.6)); minGlow.scale.setScalar(ring.min * WS); minGlow.material.uniforms.uT.value = now / 1000; minGlow.material.uniforms.uL.value = ring.min / 9; }
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
-      syncCity(st.city, st.ctick); syncTracks(st.TR || [], now); stepLights(now);
-      syncDecals(CR, WR); syncCorpses(CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); if (bootFog) fogShow(false);
+      syncCity(st.city, st.ctick, PT, dt); syncTracks(st.TR || [], now); stepLights(now);
+      syncDecals(CR, WR); fallWrecks(decals, st.ctick || 0, PT, dt, WS); syncCorpses(CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); if (bootFog) fogShow(false);
       glowBeams.count = coreBeams.count = smokeBeams.count = rocketBeams.count = 0;
+      shot.frame(dt);
+      if (yardCrew) for (const tm of [0, 1]) { // after shot.frame, which starts the effect quads of this frame: dust and sparks of the yard go into them
+        const y = st.yard, yt = ((st.ctick || 0) * 1000) / 60; // the time of the match, so both browsers show the same
+        yardCrew.sync(tm, st.workers[tm], yt, camera, ME);
+        yardLife.sync(tm, { oil: oil[tm], chip: extra[0][tm], lab: extra[1][tm], sat: extra[2][tm], gnss: !!(st.gnss && st.gnss[tm]), dry: !!(y && y.dry[tm]), works: y ? y.works[tm] : null }, yt, camera, ME);
+      }
       syncFx(S, ME, PT, CR, WR, dt);
+      for (const l of debris.update(dt, now)) if (PT.length < 520) for (let i = 0; i < (l.big ? 5 : 2); i++) PT.push({ x: l.x + (Math.random() - 0.5) * 14, y: l.y + (Math.random() - 0.5) * 10, vx: (Math.random() - 0.5) * 30, vy: -4 - Math.random() * 8, h: 4, vh: 14 + Math.random() * 16, l: 0.9, m: 0.9, s: l.big ? 22 : 12, c: '201,176,135' }); // a puff of dust where a piece first hits the ground
+      debris.landed.length = 0;
       syncFlames(S.ph === 'bat' ? S.fl : null);
       syncSites(S.ph === 'bat' ? S.sites : null, PT, dt);
       syncShells(S.sh || [], S.ph === 'bat');
       syncAscend(S.ph === 'bat' ? S.up || [] : [], ME, now, (a, c, q) => { beam(glowBeams, a, c, 9 * q * WS, rgb('120,230,255')); });
-      syncLobbed(S.ph === 'bat' ? S.na || [] : [], S.ph === 'bat' ? S.mi || [] : [], (a, c, q) => { beam(glowBeams, a, c, 7 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 2.6 * q * WS); }, stinger);
+      const lobNew = S.ph === 'bat' && shot.lobbed(S.na || [], S.mi || [], dt * shot.slow); // grenades and Javelin missiles: shot-fx.js; the former picture with ?fxold=1
+      syncLobbed(S.ph === 'bat' && !lobNew ? S.na || [] : [], S.ph !== 'bat' ? [] : lobNew ? (S.mi || []).filter((o) => o.sting) : S.mi || [], (a, c, q) => { beam(glowBeams, a, c, 7 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 2.6 * q * WS); }, stinger);
+      empFx3(S.ph === 'bat' ? st.emps : null, st.ctick || 0);
       strikeFx(S.ph === 'bat' ? st.air : null, ME, (a, c) => { beam(glowBeams, a, c, 9 * WS, rgb('255,140,40')); beam(coreBeams, a, c, 3.5 * WS); });
       nukeFx(S.ph === 'bat' ? st.nukes : null, st.tick, now);
       gunshipFx(S.ph === 'bat' ? st.gunship : null, ME, (a, c, q) => { beam(glowBeams, a, c, 4 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 1.5 * q * WS); });
-      if (S.ph === 'bat' && S.bu) for (const b of S.bu) {
+      if (S.ph === 'bat' && S.bu && !shot.bullets(S.bu, dt * shot.slow)) for (const b of S.bu) { // the former beams, only with ?fxold=1
         const a = f2w(b.x - b.vx * b.tl, b.y - b.vy * b.tl, b.z - (b.vz || 0) * b.tl), c = f2w(b.x, b.y, b.z);
         beam(glowBeams, a, c, (b.big || b.rk ? 6 : 3.2) * WS * 1.3, rgb(b.rk ? '255,110,30' : '255,170,60')); beam(coreBeams, a, c, (b.big || b.rk ? 2.6 : 1.5) * WS * 1.3);
         if (b.mini) { // the minigun: a whole swarm of tracers round every round (drawn only)
@@ -1324,15 +1333,17 @@ export function createRenderer(cv) {
           }
         }
       }
+      shot.flush();
       for (const m of [glowBeams, coreBeams, smokeBeams, rocketBeams]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
       renderer.shadowMap.needsUpdate = (shadowTick++ & 1) === 0; // the shadow map is redrawn every second frame: half the shadow cost, nobody sees the lag
       if (simReveal < 1) composer.render();
       if (simReveal > 0) simView.draw(simReveal, vw, vh); // the briefing at the end: the scene as an untextured model
+      else if (simWait >= 0 && unitMap.size && ++simWait > 90) { simWait = -1; simView.draw(0, vw, vh); simView.dispose(); } // once, 1.5 s into the match: the shaders of the model view compile now, behind a scissor of width 0, not as a 130 ms freeze when the briefing begins
     },
     /** How far the model view is uncovered (0: the game as it is, 1: all of it). */
     sim(k) { if (k > 0) simReveal = k; else if (simReveal) { simReveal = 0; simView.dispose(); } },
   };
-  let simReveal = 0;
+  let simReveal = 0, simWait = 0;
   const simView = createSimView({ renderer, scene, camera, parent: ZG, f2w, units: () => unitMap.values() });
 
   // post: bloom only on really bright things (rim, projector, sparks)
@@ -1367,8 +1378,9 @@ export function createRenderer(cv) {
   composer.addPass(tilt);
   composer.addPass(new OutputPass());
   applySkin(); // the saved choice
-  R.flash = flashLight;
-  window.__hf3d = { R, camera, cam, HG, K, HGY, ZG, def, tcam }; // measuring hook for tests and the camera tools
+  R.flash = flashLight; R.shot = shot;
+  R.debris = debris.burst; R.debrisClear = debris.clear;
+  window.__hf3d = { R, camera, cam, HG, K, HGY, ZG, def, tcam, renderer, lodPx: (v) => (v === undefined ? LOD_PX : (LOD_PX = v)) }; // measuring hook for tests and the camera tools
   R.resize();
   return R;
 }
