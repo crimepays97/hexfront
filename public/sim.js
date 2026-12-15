@@ -25,7 +25,7 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 /** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
-export const HB = { sol: 16, tec: 30, mini: 32, kol: 44, mas: 46, mgx: 75, mg: 55, pak: 42, mor: 55 };
+export const HB = { sol: 16, tec: 30, mini: 32, kol: 44, mas: 46, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 /** The ground a vehicle really takes, as [half length, half width] of its drawn hull (measured at USC 2.88, the gun barrel left out).
  *  Vehicles keep this much room among each other: close side by side, further apart one behind the other. */
@@ -66,6 +66,8 @@ export const UNITS = {
   mg: { c: 200000, hp: 600, d: 13, r: 900, s: 0, immobile: 1, cd: 0.2, bs: 2109, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
   // Fortified MG nest: only the one every side starts with (it cannot be bought); 50 % more HP and 100 more range than the small nest.
   mgx: { c: 200000, hp: 900, d: 13, r: 1350, s: 0, immobile: 1, fixed: 1, cd: 0.2, bs: 2109, spread: 0.035, rad: 16, noAir: 1, bld: 1, crew: 2 },
+  // Rally camp: a small supply depot that does not shoot. Own units that pass within r gather round it in a formation and hold the position (campHold).
+  camp: { c: 100000, hp: 500, d: 0, r: 500, s: 0, immobile: 1, bld: 1, camp: 1, rad: 14, cd: 1 },
   // Anti-tank emplacement: rockets (see pzf below for `rocketShot`, `ap`, `apLight`, `soft`).
   pak: { c: 250000, hp: 675, d: 200, r: 900, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, bld: 1, crew: 2, rocketShot: 1 },
 };
