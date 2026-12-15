@@ -1,75 +1,181 @@
-// tally.js - the count at the end of a match: on the field, first the winner's living units, then the loser's. Every unit lights up,
-// shows its tier points times the factor of the third it reached (strength() in rt.js) and goes into the running total.
-// A canvas over the field (the camera may still be moved), a panel with the totals, a button to skip.
+// tally.js - the briefing at the end of a match, as an intelligence analyst would show it: the simulation is uncovered (the world turns
+// into untextured models, sim-view.js), the field is read sector by sector, every living unit is taken up as an object with its value,
+// and the assessment below adds it up - the winner first, then the loser. strength() in rt.js does the arithmetic.
+// A canvas over the field carries the markers, three panels the text; the camera may still be moved.
 import { RT, SCORE, front, strength } from './rt.js';
+import { cardName } from './rt-cards.js';
 
 const TXT = {
-  de: { title: 'Kampfkraft', winner: 'Sieger', loser: 'Verlierer', front: 'Vorderste Einheit', through: 'Durchbruch', bonus: 'Siegbonus', skip: 'Überspringen' },
-  en: { title: 'Combat strength', winner: 'Winner', loser: 'Loser', front: 'Front line', through: 'Breakthrough', bonus: 'Victory bonus', skip: 'Skip' },
+  de: { title: 'LAGEBRIEFING', op: 'Operation No Man’s Table', file: 'Akte', class: 'STRENG VERTRAULICH', feed: 'Objekterfassung', assess: 'Bewertung Kampfkraft', winner: 'Sieger', loser: 'Unterlegen', reveal: 'Simulation wird aufgedeckt', scan: 'Erfasse Verbände', done: 'Auswertung abgeschlossen', front: 'FRONT', through: 'DURCHBRUCH', bonus: 'Siegbonus', tier: 'Tier', total: 'Kampfkraft', skip: 'Überspringen (Esc)', sector: 'SEKTOR', end: 'Ziel', unit: 'Obj.', verdict: (n, r) => `Befund: Überlegenheit ${n}${r ? ` im Verhältnis ${r} : 1` : ''}`, even: 'Befund: Kräfte ausgeglichen', col: ['ID', 'Objekt', 'Sektor', 'Wert'] },
+  en: { title: 'SITUATION BRIEFING', op: 'Operation No Man’s Table', file: 'File', class: 'TOP SECRET', feed: 'Objects acquired', assess: 'Combat strength assessment', winner: 'Victor', loser: 'Defeated', reveal: 'Uncovering the simulation', scan: 'Acquiring forces', done: 'Assessment complete', front: 'FRONT', through: 'BREAKTHROUGH', bonus: 'Victory bonus', tier: 'Tier', total: 'Combat strength', skip: 'Skip (Esc)', sector: 'SECTOR', end: 'Goal', unit: 'obj.', verdict: (n, r) => `Finding: ${n} superior${r ? ` at ${r} : 1` : ''}`, even: 'Finding: forces level', col: ['ID', 'Object', 'Sector', 'Value'] },
 };
-const INTRO = 1.1, COUNT = 5, HOLD = 1.2, FINAL = 2.6; // seconds
+const REVEAL = 1.7, INTRO = 0.7, SWEEP = 4.6, BONUS = 1.1, HOLD = 1.1, FINAL = 3.6, FEED = 11; // seconds; rows of the feed
+const INK = '#dbe6ee', MUTED = '#71838f', HAIR = 'rgba(150,180,200,.22)', CYAN = '#6fd0ff', ALERT = '#ff5c4d';
+const SANS = "'Inter','Segoe UI',system-ui,sans-serif", MONO = "'Cascadia Mono',Consolas,'SF Mono',Menlo,monospace";
+const CSS = `
+body.briefing #console,body.briefing #menubtn,body.briefing #bars,body.briefing #tools,body.briefing #helpBtn{visibility:hidden}
+.bf{position:fixed;z-index:46;box-sizing:border-box;color:${INK};background:rgba(9,14,19,.86);border:1px solid ${HAIR};backdrop-filter:blur(6px);animation:bfIn .5s ease-out both}
+/* two classes and two elements: stronger than the pixel type the desert look puts on everything */
+html body .bf.bf,html body .bf.bf *{font-family:${SANS} !important;text-shadow:none !important;-webkit-font-smoothing:antialiased;text-transform:none}
+html body .bf.bf .mono{font-family:${MONO} !important;font-variant-numeric:tabular-nums}
+html body .bf.bf .cap,html body .bf.bf th,html body .bf.bf .cls,html body .bf.bf .who span{text-transform:uppercase}
+.bf .cap{font-size:10px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:${MUTED}}
+@keyframes bfIn{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+#bfHead{left:16px;top:16px;padding:12px 16px;min-width:270px;border-left:2px solid ${CYAN}}
+#bfHead b{display:block;font-size:19px;font-weight:600;letter-spacing:.2em}
+#bfHead .cls{display:inline-block;margin:6px 0 2px;padding:1px 7px;font-size:10px;font-weight:700;letter-spacing:.18em;color:#0a0f14;background:${ALERT}}
+#bfHead .st{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px}
+#bfHead .st::before{content:'';width:6px;height:6px;background:${CYAN};animation:bfBlink 1s steps(2) infinite}
+@keyframes bfBlink{50%{opacity:.15}}
+#bfFeed{right:16px;top:16px;width:320px;padding:10px 14px 12px}
+#bfFeed table,#bfMain table{width:100%;border-collapse:collapse}
+#bfFeed th{text-align:left;font-size:10px;font-weight:500;color:${MUTED};padding:6px 0 3px;border-bottom:1px solid ${HAIR}}
+#bfFeed td{font-size:12px;padding:2px 0;border-bottom:1px solid rgba(150,180,200,.09);white-space:nowrap}
+#bfFeed td:last-child,#bfFeed th:last-child{text-align:right}
+#bfFeed i{display:inline-block;width:6px;height:6px;margin-right:6px}
+#bfMain{left:50%;bottom:16px;transform:translateX(-50%);width:min(720px,calc(100vw - 32px));padding:10px 18px 12px}
+#bfMain .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+#bfMain button{font-size:11px;color:${MUTED};background:none;border:1px solid ${HAIR};padding:2px 10px;cursor:pointer}
+#bfMain button:hover{color:${INK};border-color:${CYAN}}
+#bfMain td{padding:2px 0;width:38%;font-size:13px}
+#bfMain th{width:24%;font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:${MUTED};text-align:center}
+#bfMain td:first-child{text-align:right}
+#bfMain td small{font-size:11px;color:${MUTED};margin:0 10px}
+#bfMain .who td{font-size:15px;font-weight:600;padding-bottom:4px;border-bottom:1px solid ${HAIR}}
+#bfMain .who td span{display:block;font-size:10px;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+#bfMain .row td{color:${MUTED}}
+#bfMain .row td.on{color:${INK}}
+#bfMain .sum td,#bfMain .sum th{border-top:1px solid ${HAIR};padding-top:4px}
+#bfMain .sum td{font-size:34px;font-weight:300;line-height:1.1}
+#bfMain .bar{display:flex;height:3px;margin-top:8px;gap:2px}
+#bfMain .bar i{display:block;height:100%;width:50%;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+#bfMain .verdict{height:18px;margin-top:8px;font-size:12px;text-align:center;color:${CYAN}}
+@media (max-width:1100px){#bfFeed{display:none}}
+`;
 
-/** o: { b, lang, names: [a, b], colors: [a, b], project(x, y, z) -> [sx, sy], flash(x, y, colour, big), sound(kind, k), onDone() }. */
+/** o: { b, lang, names: [a, b], colors: [a, b], project(x, y, z) -> [sx, sy], sim(reveal), focus(x, y, zoom), sound(kind, k), onDone() }. */
 export function runTally(o) {
-  const b = o.b, t = TXT[o.lang] || TXT.en, num = (v) => v.toLocaleString(o.lang === 'de' ? 'de' : 'en');
+  const b = o.b, t = TXT[o.lang] || TXT.en;
+  const num = (v) => v.toLocaleString(o.lang === 'de' ? 'de' : 'en', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const s = strength(b), lead = front(b), winner = b.winner ?? 0;
-  const order = [winner, 1 - winner];
-  const teams = order.map((team) => {
-    const units = [...s.units[team]].sort((x, y) => x.d - y.d); // from the own end forwards: the best come last
-    return { team, units, step: Math.min(0.4, COUNT / Math.max(1, units.length)), done: 0, sum: 0, bonus: s.bonus[team], paid: false };
+  const teams = [winner, 1 - winner].map((team) => {
+    const units = [...s.units[team]].sort((x, y) => x.d - y.d);
+    const reach = Math.max(lead[team], units.length ? units[units.length - 1].d : 0, RT.w / 3);
+    return { team, units, reach, dur: units.length ? SWEEP : 1.2, done: 0, sum: 0, bonus: s.bonus[team], paid: false, rows: {} };
   });
+  const ROWS = ['1', '2', '3', 'x', 'b'];
+  const label = (r) => (r === 'x' ? t.through : r === 'b' ? t.bonus : `${t.tier} ${'I'.repeat(+r)}`);
+  const sector = (u) => (u.through ? t.end : 'ABC'[SCORE.thirds.indexOf(u.f)]);
+  const nameOfUnit = (u) => cardName(u.key, o.lang).replace(/\u00ad/g, '');
 
-  const cv = document.createElement('canvas'), box = document.createElement('div');
-  cv.id = 'tallyCv'; box.id = 'tally';
+  const style = document.createElement('style'); style.textContent = CSS;
+  const cv = document.createElement('canvas');
   cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:45;pointer-events:none';
-  box.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:46;min-width:340px;padding:10px 18px 12px;text-align:center;background:rgba(6,14,22,.92);border:1px solid #4fc3dd;color:#dff6ff;font:15px/1.4 ShareTechMono,ui-monospace,monospace';
-  const side = (i) => `<div style="flex:1"><div style="color:${o.colors[teams[i].team]};font-weight:700">${i ? t.loser : t.winner}</div><div data-nm="${i}" style="font-size:12px;opacity:.8"></div><b data-sum="${i}" style="display:block;font-size:42px;line-height:1.15">0</b></div>`;
-  box.innerHTML = `<div style="letter-spacing:.2em">${t.title.toUpperCase()}</div><div style="display:flex;gap:28px;margin:6px 0">${side(0)}${side(1)}</div><button type="button" style="font:inherit;color:inherit;background:transparent;border:1px solid #4fc3dd;padding:3px 14px;cursor:pointer">${t.skip}</button>`;
-  teams.forEach((tm, i) => { box.querySelector(`[data-nm="${i}"]`).textContent = o.names[tm.team]; });
-  document.body.append(cv, box);
+  const panel = (id, html) => { const e = document.createElement('div'); e.id = id; e.className = 'bf'; e.innerHTML = html; return e; };
+  const head = panel('bfHead', `<span class="cap">${t.op}</span><b>${t.title}</b><span class="cls">${t.class}</span><div class="cap mono">${t.file} NMT-${String(b.tick).padStart(6, '0')}</div><div class="st" data-st></div>`);
+  const feed = panel('bfFeed', `<div class="cap">${t.feed}</div><table><thead><tr>${t.col.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody></tbody></table>`);
+  const cell = (i, r) => `<td class="mono" data-c="${i}${r}">–</td>`;
+  const main = panel('bfMain', `<div class="hd"><span class="cap">${t.assess}</span><button type="button">${t.skip}</button></div><table>` +
+    `<tr class="who">${[0, 1].map((i) => `<td><span style="color:${o.colors[teams[i].team]}">${i ? t.loser : t.winner}</span><em data-nm="${i}" style="font-style:normal"></em></td>`).join('<th></th>')}</tr>` +
+    ROWS.map((r) => `<tr class="row">${cell(0, r)}<th>${label(r)}</th>${cell(1, r)}</tr>`).join('') +
+    `<tr class="sum"><td class="mono" data-sum="0">${num(0)}</td><th>${t.total}</th><td class="mono" data-sum="1">${num(0)}</td></tr></table>` +
+    `<div class="bar">${[0, 1].map((i) => `<i data-bar="${i}" style="background:${o.colors[teams[i].team]}"></i>`).join('')}</div><div class="verdict" data-verdict></div>`);
+  teams.forEach((tm, i) => { main.querySelector(`[data-nm="${i}"]`).textContent = o.names[tm.team]; });
+  const q = (sel) => main.querySelector(sel), status = head.querySelector('[data-st]'), body = feed.querySelector('tbody');
+  document.head.append(style); document.body.append(cv, head, feed, main); document.body.classList.add('briefing');
   const g = cv.getContext('2d');
 
-  let clock = 0, last = null, raf = 0, over = false, phase = 0, finalPlayed = false;
-  const BONUS = 1.4; // seconds for the victory bonus after the last unit
-  const span = (tm) => INTRO + tm.step * tm.units.length + HOLD + (tm.bonus ? BONUS : 0);
-  const rings = [];
+  let clock = 0, last = null, raf = 0, over = false, phase = 0, finalPlayed = false, heard = -1, heardReveal = false, objects = 0;
+  const span = (tm) => INTRO + tm.dur + (tm.bonus ? BONUS : 0) + HOLD;
+  const locks = [];
 
   function stop() {
     if (over) return;
-    over = true; cancelAnimationFrame(raf); cv.remove(); box.remove(); removeEventListener('keydown', key, true);
+    over = true; cancelAnimationFrame(raf); o.sim(0);
+    for (const e of [cv, head, feed, main, style]) e.remove();
+    document.body.classList.remove('briefing'); removeEventListener('keydown', key, true);
   }
   function finish() { if (over) return; stop(); o.onDone(); }
   const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(); } };
   addEventListener('keydown', key, true);
-  box.querySelector('button').onclick = finish;
+  q('button').onclick = finish;
 
-  function line(x, colour, width, dash) {
-    g.beginPath();
-    for (let i = 0; i <= 24; i++) { const p = o.project(x, (RT.h * i) / 24, 2); if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }
-    g.strokeStyle = colour; g.lineWidth = width; g.setLineDash(dash); g.stroke(); g.setLineDash([]);
+  function book(i, r, count, value) {
+    const c = q(`[data-c="${i}${r}"]`);
+    c.classList.add('on');
+    c.innerHTML = count ? `<small>${count} ${t.unit}</small>${num(value)}` : num(value);
+    q(`[data-sum="${i}"]`).textContent = num(teams[i].sum);
   }
-  function text(str, x, y, size, colour) {
-    g.font = `700 ${size}px ShareTechMono, ui-monospace, monospace`; g.textAlign = 'center';
-    g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText(str, x, y); g.fillStyle = colour; g.fillText(str, x, y);
+  function lock(tm, i) {
+    const u = tm.units[tm.done++], r = u.through ? 'x' : String(u.pts), row = (tm.rows[r] ??= { n: 0, v: 0 });
+    const id = `E-${String(++objects).padStart(3, '0')}`;
+    row.n++; row.v += u.val; tm.sum += u.val;
+    book(i, r, row.n, row.v);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="mono"><i style="background:${o.colors[tm.team]}"></i>${id}</td><td></td><td class="mono">${sector(u)} ×${num(u.f)}</td><td class="mono"${u.through ? ` style="color:${ALERT}"` : ''}>+${num(u.val)}</td>`;
+    tr.children[1].textContent = nameOfUnit(u);
+    body.prepend(tr);
+    while (body.children.length > FEED) body.lastChild.remove();
+    locks.push({ u, id, at: clock, colour: u.through ? ALERT : o.colors[tm.team], i });
+    if (u.through) o.sound('through', 1);
+    else if (clock - heard > 0.08) { heard = clock; o.sound('count', u.f / 2); }
   }
-  /** The thirds as that team sees them, its foremost unit as a line. */
-  function field(tm) {
-    const x = (d) => (tm.team === 0 ? d : RT.w - d), colour = o.colors[tm.team];
-    for (const d of [RT.w / 3, (RT.w * 2) / 3]) line(x(d), 'rgba(255,255,255,.75)', 2, [10, 8]);
-    SCORE.thirds.forEach((f, i) => { const p = o.project(x((RT.w * (i + 0.5)) / 3), 0, 2); text(`×${num(f)}`, p[0], p[1] - 8, 30, i === 2 ? '#ffd45a' : '#fff'); });
-    if (lead[tm.team] > 0) {
-      line(x(lead[tm.team]), colour, 4, []);
-      const p = o.project(x(lead[tm.team]), RT.h, 2);
-      text(`${t.front} · ${Math.round((100 * Math.min(1, lead[tm.team] / (RT.w - RT.zone))))} %`, p[0], p[1] + 22, 16, '#fff');
+
+  const P = (x, y, z = 2) => o.project(x, y, z);
+  function path(pts) { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); }
+  const across = (x) => Array.from({ length: 13 }, (_, i) => P(x, (RT.h * i) / 12));
+  function line(x, colour, width, dash = []) { path(across(x)); g.strokeStyle = colour; g.lineWidth = width; g.setLineDash(dash); g.stroke(); g.setLineDash([]); }
+  function write(str, x, y, colour, size = 11, align = 'left', face = MONO, box = true) {
+    g.font = `500 ${size}px ${face}`; g.textAlign = align; g.textBaseline = 'middle';
+    if (box) { const w = g.measureText(str).width + 10, left = align === 'center' ? x - w / 2 : x - 5; g.fillStyle = 'rgba(7,11,15,.82)'; g.fillRect(left, y - size * 0.75, w, size * 1.5); }
+    g.fillStyle = colour; g.fillText(str, x, y + 0.5);
+  }
+  /** The sectors as that team sees them, the reading line, its foremost unit. */
+  function field(tm, at) {
+    const X = (d) => (tm.team === 0 ? d : RT.w - d), open = Math.min(1, at / INTRO);
+    for (let i = 0; i < 3; i++) {
+      const a = P(X((RT.w * i) / 3), 0), z = P(X((RT.w * (i + 1)) / 3), 0), mid = (a[0] + z[0]) / 2, y = Math.min(a[1], z[1]) - 26;
+      g.globalAlpha = open;
+      g.strokeStyle = 'rgba(219,230,238,.55)'; g.lineWidth = 1; g.beginPath();
+      g.moveTo(a[0] + (z[0] > a[0] ? 5 : -5), y + 14); g.lineTo(a[0] + (z[0] > a[0] ? 5 : -5), y + 8); g.lineTo(z[0] - (z[0] > a[0] ? 5 : -5), y + 8); g.lineTo(z[0] - (z[0] > a[0] ? 5 : -5), y + 14); g.stroke();
+      write(`${t.sector} ${'ABC'[i]}  ×${num(SCORE.thirds[i])}`, mid, y - 3, i === 2 ? CYAN : INK, 11, 'center');
+      g.globalAlpha = 1;
     }
+    for (const d of [RT.w / 3, (RT.w * 2) / 3]) line(X(d), `rgba(219,230,238,${0.45 * open})`, 1, [2, 5]);
+    const swept = Math.max(0, Math.min(1, (at - INTRO) / tm.dur)) * tm.reach;
+    if (at >= INTRO && at < INTRO + tm.dur) {
+      path([...across(X(Math.max(0, swept - 520))), ...across(X(swept)).reverse()]); g.closePath();
+      g.fillStyle = 'rgba(111,208,255,.09)'; g.fill();
+      line(X(swept), CYAN, 1.5);
+      const p = P(X(swept), RT.h);
+      write(`${String(Math.min(100, Math.round((100 * swept) / (RT.w - RT.zone)))).padStart(2, '0')} %`, p[0], p[1] + 14, CYAN, 11, 'center');
+    }
+    if (lead[tm.team] > 0 && swept >= lead[tm.team] - 1) {
+      line(X(lead[tm.team]), o.colors[tm.team], 1.5, [10, 4]);
+      const p = P(X(lead[tm.team]), RT.h);
+      write(`${t.front} ${Math.round(100 * Math.min(1, lead[tm.team] / (RT.w - RT.zone)))} %`, p[0], p[1] + 30, o.colors[tm.team], 11, 'center');
+    }
+    return swept;
   }
-  function count(tm, i, now) {
-    const u = tm.units[tm.done++];
-    tm.sum += u.val;
-    box.querySelector(`[data-sum="${i}"]`).textContent = num(tm.sum);
-    rings.push({ u, at: now, colour: o.colors[tm.team], i });
-    o.flash(u.x, u.y, u.through ? '#ffd45a' : o.colors[tm.team], u.through);
-    o.sound(u.through ? 'through' : 'count', tm.done / tm.units.length);
+  /** A square round the object, a hairline to its number and value. */
+  function marker(l) {
+    const age = clock - l.at, p = o.project(l.u.x, l.u.y, l.u.air ? 90 : 0), current = l.i === phase;
+    const k = Math.min(1, age / 0.3), r = 9 + 22 * (1 - k) * (1 - k), up = 30 + (l.id.charCodeAt(l.id.length - 1) % 3) * 13; // three heights: neighbours do not cover each other
+    g.globalAlpha = current || phase >= teams.length ? 1 : 0.4;
+    g.strokeStyle = l.colour; g.lineWidth = 1.2; g.strokeRect(p[0] - r, p[1] - r, 2 * r, 2 * r);
+    g.fillStyle = l.colour; g.fillRect(p[0] - 1.5, p[1] - 1.5, 3, 3);
+    if (current && age < 2.2) {
+      g.globalAlpha = Math.min(1, (2.2 - age) / 0.3) * k;
+      g.beginPath(); g.moveTo(p[0] + r, p[1] - r); g.lineTo(p[0] + r + 8, p[1] - up); g.lineTo(p[0] + r + 14, p[1] - up); g.strokeStyle = 'rgba(219,230,238,.6)'; g.lineWidth = 1; g.stroke();
+      write(`${l.id}  +${num(l.u.val)}`, p[0] + r + 19, p[1] - up, INK);
+    }
+    if (l.u.through && current) {
+      g.globalAlpha = 0.5 + 0.5 * Math.cos(clock * 6);
+      g.strokeStyle = ALERT; g.lineWidth = 1; g.strokeRect(p[0] - r - 6, p[1] - r - 6, 2 * r + 12, 2 * r + 12);
+      g.globalAlpha = 1;
+      write(`${t.through}  +${num(l.u.val)}`, p[0], p[1] + r + 20, ALERT, 13, 'center');
+    }
+    g.globalAlpha = 1;
   }
 
   function frame(ms) {
@@ -79,35 +185,38 @@ export function runTally(o) {
     const d = Math.min(devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight;
     if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
     g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
-    let start = 0;
+    const ease = Math.min(1, clock / REVEAL), reveal = ease * ease * (3 - 2 * ease);
+    o.sim(Math.max(0.001, reveal));
+    if (!heardReveal && clock > 0) { heardReveal = true; o.sound('reveal', 1); } // after the first draw, which has the edges to work out
+    if (reveal < 1) { // the edge of the wipe
+      const x = w * reveal;
+      g.fillStyle = 'rgba(111,208,255,.14)'; g.fillRect(x - 40, 0, 40, h);
+      g.fillStyle = CYAN; g.fillRect(x - 1, 0, 2, h);
+      status.textContent = t.reveal;
+    }
+    let start = REVEAL;
     for (let i = 0; i < phase; i++) start += span(teams[i]);
-    if (phase < teams.length) {
-      const tm = teams[phase], at = clock - start;
-      field(tm);
-      while (tm.done < tm.units.length && at >= INTRO + tm.done * tm.step) count(tm, phase, clock);
-      const due = INTRO + tm.step * tm.units.length + 0.4;
-      if (tm.bonus && at >= due) {
-        if (!tm.paid) { tm.paid = true; tm.sum += tm.bonus; box.querySelector(`[data-sum="${phase}"]`).textContent = num(tm.sum); o.sound('total', 1); }
-        text(`${t.bonus.toUpperCase()} +${num(tm.bonus)}`, w / 2, h * 0.58, 40, '#ffd45a');
+    if (clock >= REVEAL) {
+      if (phase < teams.length) {
+        const tm = teams[phase], at = clock - start;
+        status.textContent = `${t.scan}: ${o.names[tm.team]}`;
+        const swept = field(tm, at);
+        const x = Math.max(0.27 * RT.w, Math.min(0.73 * RT.w, tm.team === 0 ? swept : RT.w - swept)); // the camera goes along with the reading line, close enough to see the models
+        o.focus(x, RT.h / 2, 1.8);
+        while (at >= INTRO && tm.done < tm.units.length && swept >= tm.units[tm.done].d - 0.5) lock(tm, phase);
+        if (tm.bonus && !tm.paid && at >= INTRO + tm.dur + 0.3) { tm.paid = true; tm.sum += tm.bonus; book(phase, 'b', 0, tm.bonus); o.sound('bonus', 1); }
+        if (at >= span(tm)) phase++;
+      } else {
+        if (!finalPlayed) {
+          finalPlayed = true; o.focus(RT.w / 2, RT.h / 2, 1); o.sound('total', 1); status.textContent = t.done;
+          const [a, c] = [teams[0].sum, teams[1].sum], sum = a + c, top = a >= c ? 0 : 1, low = Math.min(a, c);
+          teams.forEach((tm, i) => { q(`[data-bar="${i}"]`).style.width = `${sum ? (100 * tm.sum) / sum : 50}%`; });
+          q('[data-verdict]').textContent = a === c ? t.even : t.verdict(o.names[teams[top].team], low ? num(Math.max(a, c) / low) : '');
+        }
+        if (clock - start >= FINAL) return finish();
       }
-      if (at >= span(tm)) phase++;
-    } else {
-      if (!finalPlayed) { finalPlayed = true; o.sound('total', 1); box.querySelectorAll('[data-sum]').forEach((e) => { e.style.textShadow = '0 0 18px #ffd45a'; }); }
-      if (clock - start >= FINAL) return finish();
     }
-    for (const r of rings) { // a pillar of light and a ring round every counted unit, its value above it
-      const age = clock - r.at, p = o.project(r.u.x, r.u.y, r.u.air ? 90 : 0), big = r.u.through ? 2.2 : 1;
-      const k = Math.min(1, age / 0.45);
-      if (age < 0.7) {
-        const gr = g.createLinearGradient(0, p[1] - 130 * big, 0, p[1]);
-        gr.addColorStop(0, 'rgba(255,240,190,0)'); gr.addColorStop(1, `rgba(255,240,190,${0.75 * (1 - age / 0.7)})`);
-        g.fillStyle = gr; g.fillRect(p[0] - 7 * big, p[1] - 130 * big, 14 * big, 130 * big);
-      }
-      g.beginPath(); g.ellipse(p[0], p[1], (14 + 16 * (1 - k)) * big, (7 + 8 * (1 - k)) * big, 0, 0, 6.2832);
-      g.strokeStyle = r.colour; g.lineWidth = 2.5; g.stroke();
-      if (r.i === phase || age < 1) text(`${r.u.pts}×${num(r.u.f)}`, p[0], p[1] - 24 * big - 10 * k, r.u.through ? 30 : 15, r.u.f > 1 ? '#ffd45a' : '#fff');
-      if (r.u.through && r.i === phase) text(t.through.toUpperCase(), p[0], p[1] - 96, 24, '#ffd45a');
-    }
+    for (const l of locks) marker(l);
     raf = requestAnimationFrame(frame);
   }
   raf = requestAnimationFrame(frame);

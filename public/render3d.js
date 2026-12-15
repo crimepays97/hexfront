@@ -3,6 +3,7 @@
 // draws the state it is handed and answers questions about the camera (picking, projection).
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { createSimView } from './sim-view.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
@@ -41,6 +42,7 @@ function loft(pts, levels, jitter = 0, seed = 7) { // open band around the outli
 }
 export const ASCEND_MS = 1600; // a unit whose time is up is pulled into the sky as a hologram
 const USC = 2.88; // scale of the unit bodies against the field (1 = real size; the field itself grew 1.5x in the rules, W and H in sim.js)
+const SHAKE_MAX = 22, SHAKE_GAIN = 0.09; // how hard the table can shake at most, and how far that moves the camera
 const ZMIN = 0.5, ZMAX = 14, FOV = 28, TILT = 0.5; // zoom range (distance factor of the orbit camera), field of view, elevation of the flat (narrow window) view
 // Fixed room: the emitter and the camera never depend on the field. Only the hologram follows W / H and is scaled to fit the footprint.
 const FX = 8.85, FZ = 6.23; // half sizes of the hologram footprint (world units)
@@ -1017,7 +1019,7 @@ export function createRenderer(cv) {
   let lastPh = null, mode = 'none';
   const clampPitch = (p) => Math.max(PMIN, Math.min(PMAX, p));
   const clampPan = () => { cam.px = Math.max(-PANX, Math.min(PANX, cam.px)); cam.py = Math.max(-PANZ, Math.min(PANZ, cam.py)); };
-  let vw = 1, vh = 1, shake = 0;
+  let vw = 1, vh = 1, shake = 0, quake = 0; // quake: the shake as the camera shows it, eased in and capped
   const camPos = new THREE.Vector3(), _p = new THREE.Vector3();
   const rc = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -HGY), _v = new THREE.Vector3();
   const tcam = new THREE.PerspectiveCamera(FOV, 1, 0.3, 1500); // the camera at the WANTED values, for exact zoom-to-cursor and grab-panning independent of the soft follow
@@ -1067,7 +1069,9 @@ export function createRenderer(cv) {
     cam.yaw = sm(cam.yaw, cam.yawT, 0.2, 1e-4); cam.tilt = sm(cam.tilt, cam.tiltT, 0.2, 1e-4); cam.zs = sm(cam.zs, cam.zoom, 0.12, 5e-4);
     sp.x = sm(sp.x, cam.px, 0.18, 1e-4); sp.z = sm(sp.z, cam.py, 0.18, 1e-4);
     poseCam(camera, cam.yaw, cam.tilt, cam.zs, sp.x, sp.z);
-    if (shake) { camera.position.x += (Math.random() - 0.5) * shake * 0.6 * WS; camera.position.z += (Math.random() - 0.5) * shake * 0.6 * WS; camera.lookAt(sp.x, HGY, sp.z); camera.updateMatrixWorld(true); }
+    // a soft, slow sway instead of a new random jump every frame; heavy fire adds up only as far as SHAKE_MAX
+    quake += (Math.min(shake, SHAKE_MAX) - quake) * 0.18;
+    if (quake > 0.3) { const t = performance.now() / 1000, amp = quake * SHAKE_GAIN * WS; camera.position.x += amp * (Math.sin(t * 41) + 0.5 * Math.sin(t * 67 + 1.3)) / 1.5; camera.position.z += amp * (Math.sin(t * 47 + 2.1) + 0.5 * Math.sin(t * 29)) / 1.5; camera.lookAt(sp.x, HGY, sp.z); camera.updateMatrixWorld(true); }
   }
   function pick(cx, cy) { // client coordinates -> field x, y (or null when the ray misses the ground)
     rc.setFromCamera(ndc(cx, cy), camera);
@@ -1139,6 +1143,7 @@ export function createRenderer(cv) {
       if (f < 1 && z1 < 1) { const k0 = (Math.min(z0, 1) - ZMIN) / (1 - ZMIN), k1 = (z1 - ZMIN) / (1 - ZMIN); if (k0 > 0) { cam.px *= k1 / k0; cam.py *= k1 / k0; } } // zooming out below 1 draws the view back to the centre of the picture
     },
     zoomTo(z) { R.zoomAt(innerWidth / 2, innerHeight / 3, z / cam.zoom); },
+    focus(x, y, zoom) { const v = f2w(x, y, 0).clone().applyMatrix4(ZG.matrixWorld); cam.zoom = zoom; cam.px = v.x; cam.py = v.z; clampPan(); }, // glide to a field point (the briefing)
     inHolo() { return true; },
     mode() { return mode; }, // 'wide' (orbit over the emitter, UI on the screen) | 'flat' (window narrower than 700 px: flat view of the field, tablet below)
     // thin stand-ins for the former 3D instruments (the keys and the money are DOM now); game.js may still call them until it is rewired
@@ -1264,9 +1269,14 @@ export function createRenderer(cv) {
       }
       for (const m of [glowBeams, coreBeams, smokeBeams, rocketBeams]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
       renderer.shadowMap.needsUpdate = (shadowTick++ & 1) === 0; // the shadow map is redrawn every second frame: half the shadow cost, nobody sees the lag
-      composer.render();
+      if (simReveal < 1) composer.render();
+      if (simReveal > 0) simView.draw(simReveal, vw, vh); // the briefing at the end: the scene as an untextured model
     },
+    /** How far the model view is uncovered (0: the game as it is, 1: all of it). */
+    sim(k) { if (k > 0) simReveal = k; else if (simReveal) { simReveal = 0; simView.dispose(); } },
   };
+  let simReveal = 0;
+  const simView = createSimView({ renderer, scene, camera, parent: ZG, f2w, units: () => unitMap.values() });
 
   // post: bloom only on really bright things (rim, projector, sparks)
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2 }));
