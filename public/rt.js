@@ -3,7 +3,7 @@
 import { createBattle, DT, EMP, GUNSHIP, gunShells, NUKE, H, HB, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
 import { facMods } from "./factions.js";
 import { cityBox, makeCity } from "./city.js";
-import { cardPrice, FORT_CARDS, placesOf, TIER, UNIT_CARDS, UNIT_FACTION } from "./rt-cards.js";
+import { cardPrice, FORT_CARDS, placesOf, REK, TIER, UNIT_CARDS, UNIT_FACTION } from "./rt-cards.js";
 
 export const RT = {
   w: 11400, // field length (10368 + 10 % since 15.12.2026; earlier 20 % longer than 8640: the GNSS licence is worth more)
@@ -89,7 +89,7 @@ export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (u.team === t
 export const oilNext = (b, team) => RT.oilCost[b.oilLv[team]] ?? null;
 
 /** What a unit card spawns. */
-export const spawnOf = (key) => (WEAPONS[key] ? { t: "sol", w: key } : { t: key });
+export const spawnOf = (key) => (key === "rek" ? { t: "sol", w: "uzi", hpMax: REK.hp } : WEAPONS[key] ? { t: "sol", w: key } : { t: key });
 
 /** Counters of the match (what the statistics page shows). Orders change them by building NEW objects (rtPreview runs orders on a shallow copy);
  *  the step of the match, which only runs on the real match, may count in place. */
@@ -401,12 +401,14 @@ function spawnQueue(b, team, ev) {
       // each row is centred on the arrow, also a row that is not full
       const inRow = Math.min(RT.rowSize, total - row * RT.rowSize);
       const y = b.spawnY[team] + (col - (inRow - 1) / 2) * 84;
-      const u = simUnit(b, { id: b.nid++, ...spawnOf(key), team, x, y }, b.rng() * 0.5);
-      u.born = b.tick;
-      u.card = key;
-      b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
-      b.units.push(u);
-      ev.push({ k: "spawn", u });
+      for (const [ox, oy] of key === "rek" ? REK.off : [[0, 0]]) { // the squad of Krasny Vektor: five men round the place of one
+        const u = simUnit(b, { id: b.nid++, ...spawnOf(key), team, x: x + fwd * ox, y: y + oy }, b.rng() * 0.5);
+        u.born = b.tick;
+        u.card = key;
+        b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
+        b.units.push(u);
+        ev.push({ k: "spawn", u });
+      }
     }
   }
 }

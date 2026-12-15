@@ -26,11 +26,11 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 /** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
-export const HB = { sol: 16, bik: 18, tec: 30, mini: 32, kol: 44, mas: 41, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
+export const HB = { sol: 16, bik: 18, med: 32, rad: 32, tec: 30, mini: 32, kol: 44, mas: 41, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 /** The ground a vehicle really takes, as [half length, half width] of its drawn hull (measured at USC 2.88, the gun barrel left out).
  *  Vehicles keep this much room among each other: close side by side, further apart one behind the other. */
-export const BODY = { tec: [77, 40], mini: [66, 46], kol: [82, 54], mas: [112, 65] };
+export const BODY = { med: [84, 40], rad: [86, 40], tec: [77, 40], mini: [66, 46], kol: [82, 54], mas: [112, 65] };
 export const BODY_GAP = 20;
 /** How two vehicles stand to each other: the hulls as rounded bars along their headings. Returns the free room between them
  *  (negative: they are inside each other) and the direction from a to c in which they part. */
@@ -62,6 +62,11 @@ export const UNITS = {
   // throttle at the end, passes close beside the target and cuts it down in one blow (d is a little over the HP of an infantryman with the Aegis bonus), then swings out
   // in an arc and goes for the next one (`bikeCharge`). `r` is only how far it sees to charge (sight = 4 x r); the blow is judged by BIKE.dF / dR around the blade line.
   bik: { fuel: 0.15, c: 50000, hp: 250, noEnd: 1, d: 115, r: 300, s: 130, cd: 0.1, rad: 9, noAir: 1, armor: 1, light: 1, bike: 1, foot: 1 },
+  // Field ambulance (special unit of Aegis, docs/packages/spezialeinheiten-krasny-aegis-aurora.md): no weapon. Every own unit within r (vehicles and emplacements too) gets `heal` HP per second back
+  // (`healStep`, never stacked). It follows the own army and stands in its middle (`supportStep`). `look`: how far it clears the fog (a truck sees little).
+  med: { fuel: 0.2, c: 100000, hp: 450, d: 0, r: 400, s: 80, cd: 1, rad: 11, noAir: 1, armor: 1, light: 1, noEnd: 1, support: 1, heal: 20, look: 300 },
+  // Radar truck (special unit of AURORA): no weapon. Its radar (public/radar.js) reaches r; a beam sweeps round and whatever enemy it crosses shows up as a ping for the owner, fog or not (drawing only).
+  rad: { fuel: 0.2, c: 180000, hp: 350, d: 0, r: 1400, s: 80, cd: 1, rad: 11, noAir: 1, armor: 1, light: 1, noEnd: 1, support: 1, radar: 1, look: 300 },
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
   mor: { c: 400000, hp: 750, d: 120, r: 1750, min: 750, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 250, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
@@ -297,7 +302,7 @@ function explodeBomb(b, s, ev) {
 }
 
 export function simUnit(b, r, cd) {
-  const mh = statsOf(r.t, r.w).hp * (b.fac?.[r.team]?.hp ?? 1);
+  const mh = (r.hpMax ?? statsOf(r.t, r.w).hp) * (b.fac?.[r.team]?.hp ?? 1); // hpMax: a unit with fewer HP than its type (the recruits of Krasny Vektor)
   return {
     id: r.id, t: r.t, team: r.team, x: r.x, y: r.y, w: r.w, hp: mh * (r.hp ?? 1), mh, cd,
     ret: r.ret || 0, crew: r.crew ? r.crew.map((c) => ({ ...c })) : [], empty: !!r.empty, dead: false, home: false, flee: false,
@@ -768,7 +773,7 @@ function walkHome(u, speed, dt, ev) {
 
 /** Fog of war: without the GNSS licence a unit clears the fog on the enemy half only this many times its range around itself. */
 export const FOG_SIGHT = 2.4;
-export const revealRadius = (u, city = []) => FOG_SIGHT * townSight(city, u.x) * Math.min(1000, Math.max(250, (u.w && WEAPONS[u.w] ? WEAPONS[u.w].r : UNITS[u.t].r) || 0));
+export const revealRadius = (u, city = []) => FOG_SIGHT * townSight(city, u.x) * (UNITS[u.t].look ?? Math.min(1000, Math.max(250, (u.w && WEAPONS[u.w] ? WEAPONS[u.w].r : UNITS[u.t].r) || 0)));
 /** Looking round pays: while a soldier turns his head to the side (u.lk, set in lookRound), he sees further in the direction of the head: a second, forward clearing
  *  (centre GAZE.at r ahead, radius GAZE.r r, so up to 35 % further than normal). It grows with how far the head is turned. Screen (game.js) and rules (hideInFog) use the same. */
 export const GAZE = { min: 0.25, full: 0.6, at: 0.55, r: 0.8 };
@@ -838,6 +843,7 @@ export function stepBattle(b, ev) {
     const fast = d.s + MARCH_ADD * (jam ? EMP.slow : 1); // marching speed; the EMP slows the bonus as well
     const townFast = d.s + (u.t === "sol" ? MARCH_ADD_TOWN_SOL : MARCH_ADD_TOWN) * (jam ? EMP.slow : 1); // the same in the town: the boost shrinks to MARCH_ADD_TOWN
     if (b.rt && u.cp !== undefined && campHold(b, u, d, e, fast, stuck, dt)) continue; // member of a rally camp: holds its place
+    if (b.rt && d.support) { if (!stuck) supportStep(b, u, d, fast, dt); continue; } // the ambulance and the radar truck never fight: they drive in the middle of the own army
     if (u.t === "bik" && b.rt && !stuck && (e || u.bk) && bikeCharge(b, u, e, d, dt, ev)) continue; // the machete charge: its own way of closing in
     const slides = u.t === "tec" && drive(u, e, e ? len(e.x - u.x, e.y - u.y) : 0, stuck, d, fast, dt);
     // real-time match: aircraft cannot take the base; at the line in front of it they patrol until an enemy is in range
@@ -888,6 +894,7 @@ export function stepBattle(b, ev) {
       if (u.t === "sol" && u.pz && pace < CITY_PACE && b.tick < u.pz.until) lookRound(b, u);
     }
   }
+  if (b.rt) healStep(b, dt);
   separate(b);
   if (b.city) for (const u of b.units) {
     if (u.dead || u.home || UNITS[u.t].air || UNITS[u.t].immobile || UNITS[u.t].bld) continue;
@@ -1022,7 +1029,7 @@ let CAMPS = null; // id -> camp of this step (not part of the state)
 let TAKENM = null; // town camp -> the covers in use this step (campPlan), for a man who changes his cover
 let SETTLED = []; // the vehicles of the camps that stand on their places: the others walk round them
 let CAMPBODY = []; // the camps themselves: everybody walks round those
-const campMember = (u) => !u.dead && !u.home && !u.empty && !u.flee && !u.cons && u.hp > 0 && !leaving(u) && !UNITS[u.t].bld && !UNITS[u.t].immobile;
+const campMember = (u) => !u.dead && !u.home && !u.empty && !u.flee && !u.cons && u.hp > 0 && !leaving(u) && !UNITS[u.t].bld && !UNITS[u.t].immobile && !UNITS[u.t].support;
 const inTown = (b, x) => { if (!b.city?.length) return false; const t = cityBox(b.city); return x > t.x0 - 40 && x < t.x1 + 40; }; // the town band across the whole field
 function campFree(b, p) { // a place must lie on open ground: on the field, outside the town band and clear of houses
   if (p.x < 60 || p.x > (b.w ?? W) - 60 || p.y < 60 || p.y > H - 60 || inTown(b, p.x)) return false;
@@ -1171,6 +1178,46 @@ function campIdle(b, u, camp, dt) {
         if (b.units.some((m) => m !== u && m.cp === u.cp && m.sx !== undefined && len(m.sx - x, m.sy - y) < 54)) continue;
         u.sx = x; u.sy = y; u.ar = 0; u.cs = 0; break;
       }
+    }
+  }
+}
+
+/** The ambulance and the radar truck (`support`): they drive to the middle of the own fighting ground units near them (all of them when none is near), a little behind it,
+ *  and stand there. Never fight, never take the last line. */
+function supportStep(b, u, d, fast, dt) {
+  const dir = u.team === 0 ? 1 : -1;
+  let sx = 0, sy = 0, n = 0, ax = 0, ay = 0, an = 0;
+  for (const f of b.units) {
+    if (f === u || f.team !== u.team || f.dead || f.home || f.hp <= 0 || f.empty || f.cons > 0) continue;
+    const fd = UNITS[f.t];
+    if (fd.air || fd.bld || fd.immobile || fd.support || f.t === "bik") continue;
+    ax += f.x; ay += f.y; an++;
+    if (Math.abs(f.x - u.x) < 1300 && Math.abs(f.y - u.y) < 1300) { sx += f.x; sy += f.y; n++; }
+  }
+  if (!an) return;
+  const gx = (n ? sx / n : ax / an) - dir * 110, gy = n ? sy / n : ay / an;
+  const dx = gx - u.x, dy = gy - u.y, l = len(dx, dy);
+  if (l < 130) { u.a = turn(u, datan2(0, dir), dt); return; } // there: stands, facing the enemy
+  let wx = dx / l, wy = dy / l;
+  if (b.city?.length && cityBlocked(b.city, u.x, u.y, gx, gy, hbOf(u) + 3)) { // in the town: the street, not the straight line (the way leads towards the enemy end)
+    const t = cityWay(b, u, townClass(u.t));
+    if (t?.inside) { const tx = t.x - u.x, ty = t.y - u.y, tl = len(tx, ty) || 1; wx = tx / tl; wy = ty / tl; }
+  }
+  const sp = l > 400 ? fast : d.s;
+  u.a = roll(u, ...steer(b, u, ...detour(b, u, wx * sp, wy * sp), null), dt);
+}
+
+/** The ambulance heals every own unit within its range `heal` HP per second: vehicles, aircraft and emplacements too; not itself, not what is still being built or in the base.
+ *  Never stacked: with several ambulances in reach a unit gets the 20 once (`u.hlt` marks the tick, the client draws from it). */
+function healStep(b, dt) {
+  for (const m of b.units) {
+    const d = UNITS[m.t];
+    if (!d.heal || m.dead || m.home || m.hp <= 0 || m.empty || m.cons > 0) continue;
+    for (const u of b.units) {
+      if (u === m || u.team !== m.team || u.dead || u.home || u.hp <= 0 || u.cons > 0 || u.empty || u.hlt === b.tick) continue;
+      if (u.hp >= u.mh || len(u.x - m.x, u.y - m.y) > d.r) continue;
+      u.hp = Math.min(u.mh, u.hp + d.heal * dt);
+      u.hlt = b.tick;
     }
   }
 }

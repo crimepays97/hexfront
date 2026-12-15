@@ -13,7 +13,7 @@ const el = (key: string) => ({ closest: () => ({ dataset: { card: key } }), data
 
 describe("rt-cards", () => {
   it("lists and prices (plan A8)", () => {
-    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "gl", "snp", "tec", "jav", "bik", "mini", "kol", "dro", "mas"]);
+    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "gl", "snp", "tec", "jav", "bik", "rek", "med", "rad", "mini", "kol", "dro", "mas"]);
     expect(FORT_CARDS).toEqual(["mor", "mg", "pak", "camp"]);
     expect(cardPrice("camp")).toBe(100_000);
     expect(cardPrice("ak")).toBe(60_000);
@@ -22,6 +22,9 @@ describe("rt-cards", () => {
     expect(cardPrice("sg")).toBe(70_000);
     expect(cardPrice("kol")).toBe(530_000);
     expect(cardPrice("mas")).toBe(1_600_000);
+    expect(cardPrice("rek")).toBe(100_000); // the squad of five
+    expect(cardPrice("med")).toBe(100_000);
+    expect(cardPrice("rad")).toBe(180_000);
     expect(cardPrice("dro")).toBe(620_000);
     expect(cardPrice("mini")).toBe(500_000);
     expect(cardPrice("mor")).toBe(430_000);
@@ -49,8 +52,8 @@ describe("rt-cards", () => {
 describe("hotbar", () => {
   it("renders every card with texts in both languages", () => {
     for (const lang of ["de", "en"]) {
-      const h = hotbar(ctx({ lang, L: TEXT[lang as "de"], faction: "cartel" }));
-      for (const k of UNIT_CARDS) { expect(h).toContain(`data-card="${k}"`); expect(h).toContain(cardName(k, lang)); }
+      const own: Record<string, string> = { bik: "cartel", rek: "krasny", med: "aegis", rad: "aurora" };
+      for (const k of UNIT_CARDS) { const h = hotbar(ctx({ lang, L: TEXT[lang as "de"], faction: own[k] })); expect(h).toContain(`data-card="${k}"`); expect(h).toContain(cardName(k, lang)); }
     }
     expect(hotbar(ctx())).toContain("530.000");
   });
@@ -62,6 +65,16 @@ describe("hotbar", () => {
     expect(h).toContain('hb-gold" data-card="bik"');
     expect(h.indexOf('data-card="bik"')).toBeGreaterThan(h.indexOf('data-card="jav"'));
     expect(h.indexOf('data-card="bik"')).toBeLessThan(h.indexOf('data-card="mini"'));
+  });
+  it("shows each special unit only to its faction, in gold, last in tier I (before tier II)", () => {
+    for (const [k, f] of [["rek", "krasny"], ["med", "aegis"], ["rad", "aurora"]] as const) {
+      for (const other of ["aegis", "cartel", "aurora", "krasny"]) if (other !== f) expect(hotbar(ctx({ faction: other }))).not.toContain(`data-card="${k}"`);
+      expect(hotbar(ctx())).not.toContain(`data-card="${k}"`);
+      const h = hotbar(ctx({ faction: f }));
+      expect(h).toContain(`hb-gold" data-card="${k}"`);
+      expect(h.indexOf(`data-card="${k}"`)).toBeGreaterThan(h.indexOf('data-card="jav"'));
+      expect(h.indexOf(`data-card="${k}"`)).toBeLessThan(h.indexOf('data-card="mini"'));
+    }
   });
   it("shows the counter only above 0 and no timer (the timer lives in the console)", () => {
     const h = hotbar(ctx({ queue: { ak: 3 }, tickIn: 5, tickSecs: 20 }));
