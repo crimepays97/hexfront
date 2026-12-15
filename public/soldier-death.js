@@ -409,27 +409,37 @@ function weaponStep(e, D, a, USC) {
 
 // ---- the head: leaves the neck at BH_CUT, flies an arc away from the body, bounces and lies on its side ----
 const headMin = (h) => { let m = Infinity; h.traverse((o) => { if (!o.isMesh) return; o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { _v.set(x, y, z).applyMatrix4(o.matrixWorld); if (_v.y < m) m = _v.y; } }); return m; };
+/** The middle of the head's boxes in the frame of h's parent (the head group's own origin is not at the head: it sits a head's height below the neck). */
+const headCenter = (h) => { const lo = new THREE.Vector3(1e9, 1e9, 1e9), hi = new THREE.Vector3(-1e9, -1e9, -1e9); h.traverse((o) => { if (!o.isMesh) return; o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { _v.set(x, y, z).applyMatrix4(o.matrixWorld); lo.min(_v); hi.max(_v); } }); return lo.add(hi).multiplyScalar(0.5); };
 function calcHead(e, D, c, USC, qPlank) {
   const d = D.d, hd = d.hd;
   evalPose(e, D, c, BH_CUT, USC, qPlank);
-  const cl = hd.clone(true); e.g.add(cl); D.hc = cl;
+  // the men are drawn as ONE skinned mesh whose bones are the part meshes (models3d.js skinify: the parts sit on the unseen layer 31). So the clone of the head parts
+  // must be put on the normal layer to be seen, and the head in the body mesh cannot be hidden with `visible` (that only hides the unseen bone): it is shrunk to nothing
+  const cl = hd.clone(true); cl.traverse((o) => { o.layers.set(0); if (o.isMesh) o.castShadow = o.receiveShadow = true; }); e.g.add(cl); D.hc = cl;
   D.H0 = { p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3() };
   hd.matrixWorld.decompose(D.H0.p, D.H0.q, D.H0.s);
+  const org = e.g.position.clone(); // the clone hangs on the corpse's group, which stands on its field spot: everything below is in the group's own frame (in the game the group is far from the origin, only the model viewer has it at 0)
+  D.H0.p.sub(org);
   evalPose(e, D, c, 99, USC, qPlank);
-  const pel = _v3.setFromMatrixPosition(d.pel.matrixWorld).clone(), dS = d.S * USC;
+  const pel = _v3.setFromMatrixPosition(d.pel.matrixWorld).clone().sub(org), dS = d.S * USC;
   const side = rs(D.s, 3) < 0.5 ? 1 : -1, dir = _v.set(Math.cos(c.fd), 0, Math.sin(c.fd)), lat = _v2.set(-dir.z, 0, dir.x).multiplyScalar(side);
-  const p = pel.clone().addScaledVector(dir, (21 + 8 * rs(D.s, 6)) * dS).addScaledVector(lat, (4 + 8 * rs(D.s, 7)) * dS);
+  const p = pel.clone().addScaledVector(dir, (14 + 6 * rs(D.s, 6)) * dS).addScaledVector(lat, (13 + 6 * rs(D.s, 7)) * dS);
   const q = new THREE.Quaternion().setFromAxisAngle(Y, rs(D.s, 5) * 6.28).multiply(new THREE.Quaternion().setFromAxisAngle(X, side * (1.2 + 0.4 * rs(D.s, 4))));
-  cl.position.copy(p); cl.quaternion.copy(q); cl.scale.copy(D.H0.s);
+  cl.position.set(0, 0, 0); cl.quaternion.identity(); cl.scale.copy(D.H0.s);
   cl.updateMatrix(); cl.matrixWorld.copy(cl.matrix); for (const ch of cl.children) ch.updateMatrixWorld(true);
-  p.y -= headMin(cl) - 0.002;
+  const ctr = headCenter(cl).applyQuaternion(q); // turned about its middle, the head lands where p is, not a head's height away from it
+  cl.position.copy(p).sub(ctr); cl.quaternion.copy(q);
+  cl.updateMatrix(); cl.matrixWorld.copy(cl.matrix); for (const ch of cl.children) ch.updateMatrixWorld(true);
+  p.copy(cl.position);
+  p.y -= headMin(cl) - 0.002; // lies on the ground
   D.Hf = { p, q, k: 0.3 * dS };
   D.Hh = 13 * dS;
 }
 function headStep(e, D, a) {
   const hd = D.d.hd, cl = D.hc;
-  if (a < BH_CUT || !cl) { hd.visible = true; if (cl) cl.visible = false; if (D.stump) D.stump.visible = false; return; }
-  hd.visible = false; cl.visible = true; D.stump.visible = true;
+  if (a < BH_CUT || !cl) { hd.scale.setScalar(1); if (cl) cl.visible = false; if (D.stump) D.stump.visible = false; return; }
+  hd.scale.setScalar(1e-5); cl.visible = true; D.stump.visible = true;
   const u = Math.min(1, (a - BH_CUT) / BH_FLY), { H0, Hf } = D;
   cl.position.lerpVectors(H0.p, Hf.p, u); cl.position.y = H0.p.y + (Hf.p.y - H0.p.y) * u + 4 * D.Hh * u * (1 - u);
   cl.quaternion.copy(H0.q).slerp(Hf.q, sm(u)); if (u < 1) { _q.setFromAxisAngle(X, 9 * (1 - u) * (1 - u)); cl.quaternion.multiply(_q); }

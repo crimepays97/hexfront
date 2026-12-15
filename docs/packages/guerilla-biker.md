@@ -36,3 +36,7 @@
 ## Stand
 Gebaut, getestet (289/289), in Modell-, Todes- und Spielansicht gesehen. Nicht gepusht.
 Offen: Blut-Spritzer und Ton beim Kopfschlag; Balance im echten Spiel; Karteninfo zeigt „Reichweite 300 / Feuerrate 0,1 s“, was für den Biker nur Sicht und Schlagtakt ist.
+
+## Kopf fällt wirklich ab (17.12.2026, zweiter Anlauf)
+
+Ursache im Spiel, drei Fehler in `soldier-death.js` (`calcHead`/`headStep`): (1) Die Männer sind ein einziges Skinning-Netz, dessen Knochen die Teile-Netze auf der unsichtbaren Ebene 31 sind; der Kopf-Klon lag deshalb auch auf Ebene 31 und war unsichtbar, und `hd.visible = false` versteckte nur den unsichtbaren Knochen, der Kopf blieb am Körper. Jetzt: Klon auf Ebene 0, Kopf im Körper wird auf Größe 0 geschrumpft. (2) Positionen waren Weltkoordinaten, der Klon hängt aber an der Leichengruppe, die im Spiel weit vom Ursprung steht (nur im Modell-Betrachter bei 0). (3) Der Kopf drehte sich um den Ursprung der Gruppe, eine Kopfhöhe unter dem Hals, und landete deshalb am Körper; jetzt dreht er sich um seine Mitte und landet 14–20 Einheiten vor und 13–19 neben dem Becken, gut sichtbar neben dem Körper. Gesehen im Betrachter (`death-view.html?by=bik&seed=0.5&t=2`, Filmstreifen `strip=8`); ein echter Kopfabwurf im laufenden Spiel ist noch nicht beobachtet.

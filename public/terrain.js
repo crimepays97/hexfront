@@ -5,7 +5,7 @@
 import { RT } from './rt.js';
 import { CITY_REACH } from './city.js';
 
-export const TERRAIN_AMP = 50;
+export const TERRAIN_AMP = 0; // 0 = flat ground. Switched off 17.12.2026 (Ben): the swells made the range views wrong and were hardly visible; set 50 to bring them back
 const TOWN = (RT.w / 2 - RT.nestX) * CITY_REACH + 260; // half width of the flat ground around the middle of the town
 const hash = (i, j, s) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(s, 1597334677); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
@@ -20,6 +20,7 @@ let flatSide = 0; // +1: no relief on the right half (x > W/2), -1: on the left,
 export const setFlatSide = (s) => { flatSide = s; };
 export const getFlatSide = () => flatSide;
 export function terrainH(x, y) {
+  if (!TERRAIN_AMP) return 0;
   if (flatSide && (x - RT.w / 2) * flatSide > 0) return 0;
   const town = ramp((Math.abs(x - RT.w / 2) - TOWN) / 1100); // flat across the town, rising to full over 1100
   const base = ramp((Math.min(x, RT.w - x) - 900) / 1300); // flat in front of the bases
