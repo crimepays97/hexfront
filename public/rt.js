@@ -19,6 +19,7 @@ export const RT = {
   nestRows: [0.25, 0.75], // the two start nests of a side stand at these fractions of the field width
   nestX: 2880, // each side starts with a fortified MG nest (mgx, cannot be bought) this far from its own end (rear edge of the front third of its half), in the middle
   maxForts: 5,
+  maxQueue: 50, // at most this many units (every kind counts the same) in a player's standing order, i.e. appear at each tick; it does not limit what stands on the field
   maxPerFort: 2, // of each kind of emplacement
   corpseTicks: 30 * 60, // the dead, wrecks and their fires are cleared away after 30 s (saves work in long matches)
   lifeCycles: 8, // every spawned unit leaves after this many ticks (emplacements stay)
@@ -166,6 +167,9 @@ export function fortCheck(b, team, a) {
   return null;
 }
 
+/** How many units are in a standing order (all kinds count alike). */
+export const queueTotal = (q) => Object.values(q || {}).reduce((a, v) => a + (v > 0 ? v : 0), 0);
+
 /** Taking a unit out of the order gives back only half of its price. */
 export const refund = (key) => cardPrice(key) / 2;
 
@@ -192,6 +196,7 @@ export function rtApply(b, team, a) {
       b.money[team] += refund(a.key);
       return null;
     }
+    if (queueTotal(q) >= RT.maxQueue) return "queue";
     if (b.money[team] < cardPrice(a.key)) return "money";
     b.money[team] -= cardPrice(a.key);
     q[a.key] = (q[a.key] ?? 0) + 1;

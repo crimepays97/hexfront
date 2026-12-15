@@ -71,12 +71,22 @@ describe("real-time match: orders, tick, money (E1)", () => {
     expect(cardPrice("sg")).toBe(70_000);
     expect(cardPrice("kol")).toBe(530_000);
   });
-  it("has no unit limit", () => {
+  it("the standing order holds at most 50 units (every kind counts the same); what stands on the field is not limited", () => {
     const b = rt(4);
     b.money[0] = 1e9;
-    for (let i = 0; i < 200; i++) expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1 })).toBeNull();
+    for (let i = 0; i < 30; i++) expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1 })).toBeNull();
+    for (let i = 0; i < 20; i++) expect(rtApply(b, 0, { type: "queue", key: i % 2 ? "uzi" : "kol", d: 1 })).toBeNull(); // other kinds count the same
+    expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1 })).toBe("queue");
+    expect(rtApply(b, 0, { type: "queue", key: "kol", d: 1 })).toBe("queue");
+    expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1, n: 5 })).toBe("queue"); // one message for several clicks: stops at the limit
+    expect(rtApply(b, 1, { type: "queue", key: "ak", d: 1 })).toBeNull(); // each player has his own 50
+    expect(rtApply(b, 0, { type: "queue", key: "ak", d: -1 })).toBeNull(); // taking one out makes room for one
+    expect(rtApply(b, 0, { type: "queue", key: "uzi", d: 1 })).toBeNull();
+    expect(rtApply(b, 0, { type: "queue", key: "uzi", d: 1 })).toBe("queue");
+    b.money[0] = 1e9;
+    run(b, 20); // the order stays and appears again with every tick: the field fills beyond 50
     run(b, 20);
-    expect(mine(b, 0).length).toBe(200);
+    expect(mine(b, 0).length).toBeGreaterThan(50);
   });
   it("tickIn counts down to the next 20 s tick", () => {
     const b = rt(5);
@@ -326,8 +336,8 @@ describe("preview of clicked orders", () => {
     expect([p.workers[0], p.works[0].oil, p.queue[0].ak, p.units.length]).toEqual([1, RT.buildTicks, 1, 2]);
     expect(b.works[0]).toEqual({});
     expect([b.workers[0], b.oilLv[0], b.queue[0].ak, b.units.length, b.money[0], b.nid]).toEqual([0, 0, undefined, 1, b.money[0], 5]); // 5: the four starting nests took ids 1 to 4
-    b.queue[0].ak = 80;
-    expect(rtApply(rtPreview(b, 0), 0, { type: "queue", key: "jav", d: 1 })).toBeNull(); // no unit limit
+    b.queue[0].ak = 40;
+    expect(rtApply(rtPreview(b, 0), 0, { type: "queue", key: "jav", d: 1 })).toBeNull(); // no limit on the field
   });
 });
 

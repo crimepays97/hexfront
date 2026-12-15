@@ -8,7 +8,7 @@
 //  - cheap infantry is the most cost-efficient army; assault rifle beats submachine gun, submachine gun beats sniper, sniper beats rifle;
 //  - the Javelin only hurts machines and aircraft, anti-aircraft only aircraft: buy them against what the enemy actually has;
 //  - waves that leave the barracks at random places arrive one by one: one lane, one mass.
-import { fortCheck, fortZone, oilDemand, oilNext, oilRate, RT, rtSchedule, workerPrice } from "./rt.js";
+import { fortCheck, fortZone, oilDemand, oilNext, oilRate, queueTotal, RT, rtSchedule, workerPrice } from "./rt.js";
 import { UNITS } from "./sim.js";
 import { cardPrice } from "./rt-cards.js";
 
@@ -127,7 +127,9 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   let fuel = oilRate(b, team) + b.oil[team] / 60 - oilDemand(b, team) - queuedFuel;
   const ws = weights(L, I);
   const count = {};
+  const room = RT.maxQueue - queueTotal(b.queue[team]); // the standing order holds at most RT.maxQueue units
   for (let guard = 0; guard < 400; guard++) {
+    if (Object.values(count).reduce((a, v) => a + v, 0) >= room) break;
     const affordable = ws.filter(([k]) => cardPrice(k) <= budget && (UNITS[k]?.fuel ?? 0) <= Math.max(0, fuel));
     if (!affordable.length) break;
     let pick;

@@ -176,3 +176,5 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 - **Marschtempo in der Stadt (seit 15.12.2026):** Der Bonus ohne Gegner in der Nähe (`MARCH_ADD` 115) schrumpft in der Stadt auf `MARCH_ADD_TOWN` 50 (`townFast` in `sim.js`); Soldaten dort weiter in Sprüngen (`cityPace`).
 
 - **Soldaten in der Stadt (seit 15.12.2026):** Marschbonus `MARCH_ADD_TOWN_SOL` 85 (Fahrzeuge 50). In unregelmäßigen Abständen (2,5–9,5 s) bremsen sie an einer Häuserecke für 0,7–3 s (selten 4 s) auf 3–12 % des Tempos, schauen sich um (Körper schwenkt, `lookRound`) und laufen weiter (`cityPace` in `city.js`, Zufall aus Hash von Einheiten-ID, deterministisch). So entzerren sich Gruppen in der Stadt.
+
+- **Bestell-Limit (seit 15.12.2026):** Die Dauerbestellung eines Spielers fasst höchstens 50 Einheiten, jede Art zählt gleich (`RT.maxQueue`, `queueTotal` in `rt.js`; Fehlercode `queue`, Meldung „Höchstens 50 Einheiten in der Bestellung.“). Es begrenzt nur, wie viele je Tick erscheinen, nicht was auf dem Feld steht. Abbestellen schafft Platz. Der Bot hält es ein (`room` in `rt-bot.js`). Mit Shift-Klick (+5) werden so viele übernommen, wie noch hineinpassen.
