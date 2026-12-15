@@ -1,61 +1,56 @@
 // camp-form.js - where each unit stands in the formation round a rally camp (docs/packages/sammellager.md).
-// A pure function of the camp and its members, so it is deterministic and testable: no random numbers, members in the order of their ids.
-// The formation faces the enemy end. From the front to the back: battle tanks and the Mastodon, the infantry line (Hoodlum, Scorcher, assault
-// soldier), the flanks (Technical, Mosquito) to the sides, the support (Grenadier, Javelin), the sniper far behind, the Cobra hovers over the middle.
+// A place is a pure function of the camp, the role of the unit and its place number k: no random numbers, nothing depends on who else is there,
+// so a place never moves when another unit joins or leaves (the sim hands out the smallest free number and the unit keeps it).
+// The formation faces the enemy end. From the front to the back: the Mastodon, battle tanks, the infantry line (Hoodlum, Scorcher, assault soldier),
+// then the camp itself, behind it the support (Grenadier, Javelin) and the sniper far back; Technical and Mosquito on the flanks, the Cobra hovers over the middle.
+// Distances are the bodies of two neighbours plus the SPACING of the sim (hb + hb + 22, hb: sol 16, tec 30, mini 32, kol 44, mas 41, camp 55), so the
+// push-apart of the sim leaves a unit standing on its place. No Math.sin/cos/hypot here: the sim imports this file.
 
-export const CAMP_RING = 430; // every place lies inside this radius round the camp (the camp itself reaches 500)
+export const CAMP_RING = 470; // every place lies inside this radius round the camp (the camp itself reaches 500)
 
-// row: forward offset from the camp (towards the enemy), gap: room between two in a row, back: how far a wrapped row steps back
+// off: forward from the camp (towards the enemy), gap: between two in a row, cap: places in a row (filled from the middle out), back: step to the next row behind, rows
 const ROWS = {
-  tank: { off: 300, gap: 100, back: 110 },
-  line: { off: 215, gap: 46, back: 52 },
-  flank: { off: 150, gap: 84, back: 84, side: 270 },
-  support: { off: 105, gap: 50, back: 56 },
-  rear: { off: -150, gap: 54, back: 60 },
-  air: { ring: 95 },
+  heavy: { off: 380, gap: 150, cap: 2, back: 140, rows: 1 },
+  tank: { off: 270, gap: 120, cap: 4, back: 120, rows: 1 },
+  line: { off: 180, gap: 62, cap: 9, back: 62, rows: 2 },
+  support: { off: -110, gap: 62, cap: 8, back: 62, rows: 2 },
+  rear: { off: -250, gap: 62, cap: 7, back: 62, rows: 2 },
 };
-const ROLE = { kol: 'tank', mas: 'tank', uzi: 'line', ak: 'line', flame: 'line', tec: 'flank', mini: 'flank', gl: 'support', jav: 'support', pzf: 'support', sg: 'line', snp: 'rear', dro: 'air' };
-const MAS_GAP = 140;
+const FLANK = { off: 130, side: 340, gap: 90, back: 100, rows: 3 }; // two places per side in a row; k even: one side, odd: the other
+const AIR = { ring: 130, cap: 6, step: 80, rings: 2 };
+// directions round the camp, fixed numbers because the sim must not use Math.sin/cos (engines differ): six at 60 degrees, and six turned by 30 for the next ring
+const DIR = [[[1, 0], [0.5, 0.866025], [-0.5, 0.866025], [-1, 0], [-0.5, -0.866025], [0.5, -0.866025]], [[0.866025, 0.5], [0, 1], [-0.866025, 0.5], [-0.866025, -0.5], [0, -1], [0.866025, -0.5]]];
+const ROLE = { kol: 'tank', mas: 'heavy', uzi: 'line', ak: 'line', flame: 'line', sg: 'line', tec: 'flank', mini: 'flank', gl: 'support', jav: 'support', pzf: 'support', snp: 'rear', dro: 'air' };
 
 /** The role of a unit: soldiers by their weapon, machines by their type. */
 export const roleOf = (u) => ROLE[u.t === 'sol' ? u.w : u.t] ?? 'line';
+/** How many places a role has (more units than that do not join the camp). */
+export const capacity = (role) => (role === 'air' ? AIR.cap * AIR.rings : role === 'flank' ? 4 * FLANK.rows : ROWS[role].cap * ROWS[role].rows);
 
-/**
- * camp: { x, y, team }; members: [{ id, t, w }]; field: { w, h } (places stay 60 inside it).
- * Returns Map id -> { x, y }.
- */
-export function campSlots(camp, members, field) {
+/** Lateral place of the i-th in a row of cap places, centred and filled from the middle out: -0.5, +0.5, -1.5, +1.5 ... times gap. */
+const lateral = (i, cap, gap) => {
+  const order = [];
+  for (let n = 0; n < cap; n++) order.push(n);
+  const mid = (cap - 1) / 2; // the places by their distance from the middle, the left one first
+  order.sort((p, q) => { const dp = Math.abs(p - mid), dq = Math.abs(q - mid); return dp !== dq ? dp - dq : p - q; });
+  return (order[i] - mid) * gap;
+};
+
+/** The k-th place of a role: { x, y } or null when it does not exist (beyond the rows, or outside the ring). camp: { x, y, team }. */
+export function slotPos(camp, role, k) {
   const fx = camp.team === 0 ? 1 : -1;
-  const byRole = {};
-  for (const u of [...members].sort((p, q) => p.id - q.id)) (byRole[roleOf(u)] ??= []).push(u);
-  const out = new Map();
-  const put = (u, x, y) => {
-    let dx = x - camp.x, dy = y - camp.y; const l = Math.sqrt(dx * dx + dy * dy);
-    if (l > CAMP_RING) { dx *= CAMP_RING / l; dy *= CAMP_RING / l; } // never outside the ring
-    out.set(u.id, { x: Math.min(field.w - 60, Math.max(60, camp.x + dx)), y: Math.min(field.h - 60, Math.max(60, camp.y + dy)) });
-  };
-  for (const [role, list] of Object.entries(byRole)) {
-    const R = ROWS[role];
-    if (role === 'air') { // the helicopters hover in a ring over the middle
-      list.forEach((u, i) => { const a = (i / list.length) * 2 * Math.PI; put(u, camp.x + Math.cos(a) * R.ring, camp.y + Math.sin(a) * R.ring); });
-      continue;
-    }
-    const gapOf = (u) => (u.t === 'mas' ? MAS_GAP : R.gap);
-    // as many to a row as fit inside the ring at that depth; the rest wrap into rows behind
-    let row = 0, i = 0;
-    while (i < list.length) {
-      const off = R.off - row * R.back, half = Math.sqrt(Math.max(0, CAMP_RING * CAMP_RING - off * off)) - 20;
-      const take = [], used = { w: 0 };
-      if (R.side) { // flanks: two groups out at the sides, alternating
-        while (i < list.length && take.length < 4) take.push(list[i++]);
-        take.forEach((u, k) => { const s = k % 2 ? -1 : 1, ring = Math.floor(k / 2); put(u, camp.x + fx * off, camp.y + s * (R.side + ring * gapOf(u))); });
-      } else {
-        while (i < list.length && (take.length === 0 || used.w + gapOf(list[i]) <= 2 * half)) { used.w += gapOf(list[i]); take.push(list[i++]); }
-        let y = -used.w / 2;
-        for (const u of take) { y += gapOf(u) / 2; put(u, camp.x + fx * off, camp.y + y); y += gapOf(u) / 2; }
-      }
-      row++;
-    }
+  if (k < 0 || k >= capacity(role)) return null;
+  let fwd, lat;
+  if (role === 'air') {
+    const rg = Math.floor(k / AIR.cap), ring = AIR.ring + rg * AIR.step, d = DIR[rg % 2][k % AIR.cap];
+    fwd = d[0] * ring; lat = d[1] * ring;
+  } else if (role === 'flank') {
+    const s = k % 2 ? -1 : 1, j = Math.floor(k / 2), c = j % 2, row = Math.floor(j / 2);
+    fwd = FLANK.off - row * FLANK.back; lat = s * (FLANK.side + c * FLANK.gap);
+  } else {
+    const R = ROWS[role], row = Math.floor(k / R.cap);
+    fwd = R.off - row * R.back; lat = lateral(k % R.cap, R.cap, R.gap);
   }
-  return out;
+  if (Math.sqrt(fwd * fwd + lat * lat) > CAMP_RING) return null;
+  return { x: camp.x + fx * fwd, y: camp.y + lat };
 }

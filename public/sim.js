@@ -2,8 +2,8 @@
 // Deterministic: only +, -, *, / and sqrt plus the trig functions below, because
 // Math.sin/cos/atan2/hypot may differ between JavaScript engines.
 
-import { cityBlast, cityBlocked, cityFirst, cityPace, cityPush, cityWay, CITY_PACE, fogReach, townSight } from "./city.js";
-import { campSlots } from "./camp-form.js";
+import { cityBlast, cityBlocked, cityBox, cityFirst, cityHit, cityPace, cityPush, cityWay, CITY_PACE, fogReach, townSight } from "./city.js";
+import { capacity as campCap, roleOf as campRole, slotPos as campSlot } from "./camp-form.js";
 
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
 export const H = 5064; // front line: 50 % wider than 3376 (docs/packages/feld-breiter.md)
@@ -958,47 +958,91 @@ function roll(u, vx, vy, dt) {
 
 // ---- rally camp (docs/packages/sammellager.md): own units that come within the camp's range gather round it in a formation and hold the position ----
 export const CAMP = { leash: 650 }; // a sortie goes no further from the camp than this, then the unit returns to its place
+const CAMP_ARRIVE = { sol: 30, air: 45, mas: 60, veh: 40 }; // a unit that comes this near its place stands there (a vehicle with a turning circle cannot hit a point)
 let CAMPS = null; // id -> camp of this step (not part of the state)
+let SETTLED = []; // the vehicles of the camps that stand on their places: the others walk round them
+let CAMPBODY = []; // the camps themselves: everybody walks round those
 const campMember = (u) => !u.dead && !u.home && !u.empty && !u.flee && !u.cons && u.hp > 0 && !leaving(u) && !UNITS[u.t].bld && !UNITS[u.t].immobile;
-/** Once per step: who belongs to which camp, and the place of each. Own units inside a finished camp's range join the nearest; a fallen camp releases them. */
+const inTown = (b, x) => { if (!b.city?.length) return false; const t = cityBox(b.city); return x > t.x0 - 40 && x < t.x1 + 40; }; // the town band across the whole field
+function campFree(b, p) { // a place must lie on open ground: on the field, outside the town band and clear of houses
+  if (p.x < 60 || p.x > (b.w ?? W) - 60 || p.y < 60 || p.y > H - 60 || inTown(b, p.x)) return false;
+  return !(b.city && cityHit(b.city, p.x, p.y, 50));
+}
+function campLeave(u) { u.cp = undefined; u.sk = undefined; u.sx = undefined; u.sy = undefined; u.ar = 0; u.rtn = 0; u.cw = undefined; u.sd = 0; }
+/** Once per step: who belongs to which camp. Own units inside a finished camp's range (and out of the town) join the nearest one and are given a fixed place;
+ *  a fallen camp releases them. */
 function campPlan(b) {
   const camps = b.units.filter((u) => UNITS[u.t].camp && !u.dead && !u.cons && u.hp > 0);
-  CAMPS = null;
-  if (!camps.length) { for (const u of b.units) if (u.cp !== undefined) u.cp = undefined; return; }
-  CAMPS = new Map(camps.map((c) => [c.id, c]));
-  const members = new Map(camps.map((c) => [c.id, []]));
+  CAMPS = null; SETTLED = []; CAMPBODY = [];
+  if (!camps.length) { for (const u of b.units) if (u.cp !== undefined) campLeave(u); return; }
+  CAMPS = new Map(camps.map((c) => [c.id, c])); CAMPBODY = camps;
+  const used = new Map(camps.map((c) => [c.id, new Map()])); // camp -> role -> Set of place numbers in use
+  const fresh = [];
   for (const u of b.units) {
-    if (u.cp !== undefined && !CAMPS.has(u.cp)) { u.cp = undefined; u.rtn = 0; } // its camp has fallen: on to the enemy
-    if (!campMember(u)) continue;
-    if (u.cp === undefined) {
-      let best = null, bd = Infinity;
-      for (const c of camps) { if (c.team !== u.team) continue; const dd = len(c.x - u.x, c.y - u.y); if (dd <= UNITS[c.t].r && dd < bd) { bd = dd; best = c; } }
-      if (best) u.cp = best.id;
-    }
-    if (u.cp !== undefined) members.get(u.cp).push(u);
+    if (u.cp !== undefined && !CAMPS.has(u.cp)) campLeave(u); // its camp has fallen: on to the enemy
+    if (u.cp !== undefined && !campMember(u)) { campLeave(u); continue; }
+    if (u.cp !== undefined) { const m = used.get(u.cp), r = campRole(u); (m.get(r) ?? m.set(r, new Set()).get(r)).add(u.sk); if (u.ar && u.t !== "sol" && !UNITS[u.t].air) SETTLED.push(u); continue; }
+    if (!campMember(u) || inTown(b, u.x)) continue;
+    let best = null, bd = Infinity;
+    for (const c of camps) { if (c.team !== u.team || u.cpOff === c.id) continue; const dd = len(c.x - u.x, c.y - u.y); if (dd <= UNITS[c.t].r && dd < bd) { bd = dd; best = c; } }
+    if (best) fresh.push([u, best]);
   }
-  for (const [id, list] of members) {
-    if (!list.length) continue;
-    const slots = campSlots(CAMPS.get(id), list, { w: W, h: H });
-    for (const u of list) { const s = slots.get(u.id); u.sx = s.x; u.sy = s.y; }
+  for (const [u, c] of fresh) { // newcomers in the order of their ids: the smallest free place of their role that lies on open ground
+    const role = campRole(u), m = used.get(c.id), set = m.get(role) ?? m.set(role, new Set()).get(role);
+    for (let k = 0; k < campCap(role); k++) {
+      if (set.has(k)) continue;
+      const p = campSlot(c, role, k);
+      if (!p || !campFree(b, p)) continue;
+      set.add(k); u.cp = c.id; u.sk = k; u.sx = p.x; u.sy = p.y; u.ar = 0; u.rtn = 0;
+      break;
+    }
   }
 }
 /** A unit of a camp: fights as usual while an enemy is within reach of a sortie, otherwise it walks to its place and stands there facing the enemy. True = handled. */
 function campHold(b, u, d, e, fast, stuck, dt) {
   const camp = CAMPS?.get(u.cp);
   if (!camp || u.sx === undefined) return false;
+  if (inTown(b, u.x)) { u.cpOff = camp.id; campLeave(u); return false; } // it went into the town (a sortie): no way back through the streets, it marches on as usual
   const ed = e ? len(e.x - u.x, e.y - u.y) : Infinity, away = len(u.x - camp.x, u.y - camp.y);
   if (!u.rtn && away > CAMP.leash) u.rtn = 1;
-  if (!u.rtn && e && ed <= d.r + MARCH_GAP) return false; // a sortie: the normal fight, in range it fires, beyond it it closes in
-  if (stuck) return true; // no oil: it stands (and still fights, see above)
+  if (!u.rtn && e && ed <= d.r + MARCH_GAP) { u.ar = 0; u.cw = undefined; return false; } // a sortie: the normal fight, in range it fires, beyond it it closes in
+  if (stuck) return true; // no oil: it stands
   const dx = u.sx - u.x, dy = u.sy - u.y, l = len(dx, dy);
-  if (l > 14) {
-    const sp = l > 160 ? fast : d.s;
-    u.a = roll(u, ...steer(b, u, ...detour(b, u, (dx / l) * sp, (dy / l) * sp), null), dt);
-  } else {
-    u.rtn = 0;
+  // arrival radius: a vehicle drives a circle of about speed / turn rate (2.2 rad/s) round a point it cannot turn into, so it must be allowed to stop outside that
+  const R = u.t === "sol" ? CAMP_ARRIVE.sol : d.air ? CAMP_ARRIVE.air : u.t === "mas" ? CAMP_ARRIVE.mas : Math.max(CAMP_ARRIVE.veh, d.s / 2.2 + 8);
+  if (l <= R || (u.ar === 1 && l <= R * 1.6) || (u.ar === 2 && l <= 200)) { // on its place (a push from a neighbour does not send it off again)
+    if (l <= R) u.ar = 1; // else it keeps what it had: 1 = on the place, 2 = as near as the crowd lets it come
+    u.rtn = 0; u.cw = undefined;
     u.a = turn(u, datan2(0, u.team === 0 ? 1 : -1), dt);
+    return true;
   }
+  u.ar = 0;
+  // watchdog: near its place but not getting any nearer for 1.5 s (the neighbours stand in the way): this is where it stands now (otherwise the unstick of the sim sends it off for good)
+  u.cw ??= { x: u.x, y: u.y, t: b.tick };
+  if (b.tick - u.cw.t >= 90) {
+    if (l < 170 && len(u.x - u.cw.x, u.y - u.cw.y) < 12) { u.ar = 2; u.rtn = 0; u.cw = undefined; return true; }
+    u.cw.x = u.x; u.cw.y = u.y; u.cw.t = b.tick;
+  }
+  // far away at full march speed, the last stretch at the unit's own pace: a vehicle that comes in fast circles its place instead of stopping on it
+  const sp = d.air ? (l > 250 ? fast : d.s) : l > 300 ? fast : d.s;
+  // straight to its place, round houses and walls (detour) but not round the vehicles that stand in the formation (steer): a row of them made a unit swing
+  // from side to side for ever; the push-apart of separate() lets it through
+  let wx = dx / l, wy = dy / l;
+  if (!d.air) { // it walks round the camp, and a vehicle also round a vehicle that stands in its way (the side is chosen once and kept for 1.5 s, so it does not swing from side to side)
+    let hit = null, ahead = Math.min(l, 260), lat0 = 0;
+    for (const f of u.t === "sol" ? CAMPBODY : [...CAMPBODY, ...SETTLED]) {
+      if (f === u) continue;
+      const fx = f.x - u.x, fy = f.y - u.y, along = fx * wx + fy * wy, lat = -fx * wy + fy * wx;
+      if (along > 0 && along < ahead && Math.abs(lat) < hbOf(u) + hbOf(f) + 30) { hit = f; ahead = along; lat0 = lat; }
+    }
+    if (hit) {
+      if (!u.sd || b.tick > u.sdt) u.sd = lat0 > 0 ? -1 : lat0 < 0 ? 1 : u.id % 2 ? 1 : -1;
+      u.sdt = b.tick + 90;
+      const nx = wx - wy * u.sd * 1.3, ny = wy + wx * u.sd * 1.3, nl = len(nx, ny);
+      wx = nx / nl; wy = ny / nl;
+    } else if (u.sd && b.tick > u.sdt) u.sd = 0;
+  }
+  u.a = roll(u, ...detour(b, u, wx * sp, wy * sp), dt);
   return true;
 }
 

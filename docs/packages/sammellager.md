@@ -23,3 +23,15 @@ Vorgabe von Ben: Modell etwa so groß wie ein MG-Nest, dekoratives Lager mit Mun
 
 ## Offen
 - Auswahl-Markierung bei gewähltem Lager zeigt die Reichweite 500 (vorhandener Schimmer).
+
+## Nachbesserung 17.12.2026: Einheiten liefen zurück, kreisten oder standen herum
+
+**Problem (Ben):** Einheiten, die in die Reichweite laufen, liefen zurück oder „ganz random“, einige machten gar nichts mehr.
+**Ursachen** (beobachtet mit `test/camp-watch.mjs`, 100 s Match mit Stadt):
+1. Die Aufstellung wurde bei jedem neuen Mitglied neu verteilt: alle bekamen neue Plätze und liefen los.
+2. Fahrzeuge überschossen ihren Platz (enger Ankunftsradius, Wendekreis) und umkreisten ihn; Soldaten zitterten, weil die Abstände kleiner waren als `separate()` verlangt.
+3. Umlaufen stehender Fahrzeuge (`steer`) pendelte links/rechts; wer hinter dem Lager seinen Platz hatte, lief geradeaus gegen das Lager.
+4. Kam jemand bis auf etwa 60 an seinen Platz und die Nachbarn standen im Weg, schlug nach 8 s das Entklemmen der Sim zu und schickte ihn 18 s im Kreis (Grenzzyklus).
+**Maßnahmen:** feste Platznummer je Einheit (`u.sk`, kleinste freie Nummer der Rolle, bleibt bis zum Austritt), Plätze als reine Funktion ohne Zufall und ohne `Math.sin/cos` (`camp-form.js`), Abstände = Körper + `SPACING`, kein Platz im Haus oder im Stadtband, Ankunftsradius je Einheit (Soldat 30, Fahrzeug ≥ Tempo/2,2 + 8) mit Beharrung, Wachhund (2 s ohne Fortschritt nahe am Platz = Platz erreicht, `u.ar = 2`), Ausweichen um das Lager und um stehende Fahrzeuge mit einmal gewählter Seite, Freigabe beim Betreten der Stadt (`u.cpOff`).
+**Belegt:** `test/camp.test.ts` (9 Tests, u. a. drei Matches mit Stadt: alle Mitglieder stehen am Ende auf ihrem Platz, ein Überfall wird abgewehrt, alle kehren zurück, größte Entfernung 576 statt 955, zweimal derselbe Verlauf bit-genau). `node test/camp-watch.mjs 100 1500`.
+**Grenzen:** Plätze je Rolle begrenzt (Mastodon 2, Kampfpanzer 4, Linie 18, Unterstützung 16, Scharfschützen 14, Flanke 12, Luft 12); wer keinen Platz findet, marschiert weiter. Einheiten, die nicht in Reichweite 500 am Lager vorbeikommen, gehören nicht dazu.

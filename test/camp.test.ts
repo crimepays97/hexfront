@@ -1,7 +1,7 @@
 // Rally camp (docs/packages/sammellager.md): own units that come within its range gather in a formation and hold the position.
 import { describe, expect, it } from "vitest";
-import { campSlots, CAMP_RING } from "../public/camp-form.js";
-import { createRt } from "../public/rt.js";
+import { capacity, slotPos, CAMP_RING } from "../public/camp-form.js";
+import { createRt, RT, rtAdvance, rtApply } from "../public/rt.js";
 import { UNITS, stepBattle, simUnit, W, H } from "../public/sim.js";
 
 const field = { w: W, h: H };
@@ -9,29 +9,30 @@ const mem = (list: [number, string, string?][]) => list.map(([id, t, w]) => ({ i
 
 describe("camp formation", () => {
   const camp = { x: 1000, y: 2500, team: 0 };
-  const members = mem([[1, "sol", "ak"], [2, "sol", "ak"], [3, "sol", "uzi"], [4, "kol"], [5, "sol", "gl"], [6, "sol", "snp"], [7, "mas"], [8, "tec"], [9, "dro"], [10, "sol", "jav"]]);
-  const slots = campSlots(camp, members, field);
-  it("gives every member exactly one place inside the ring", () => {
-    expect(slots.size).toBe(members.length);
-    for (const s of slots.values()) expect(Math.hypot(s.x - camp.x, s.y - camp.y)).toBeLessThanOrEqual(CAMP_RING + 1);
+  it("a place never depends on who else is there, and every place lies inside the ring", () => {
+    for (const role of ["heavy", "tank", "line", "support", "rear", "flank", "air"]) {
+      for (let k = 0; k < capacity(role); k++) {
+        const p = slotPos(camp, role, k);
+        if (!p) continue;
+        expect(Math.hypot(p.x - camp.x, p.y - camp.y)).toBeLessThanOrEqual(CAMP_RING + 1e-6);
+        expect(slotPos(camp, role, k)).toEqual(p); // the same every time
+      }
+    }
   });
-  it("puts tanks in front, then the line, then support, the sniper far behind (towards the enemy = +x for team 0)", () => {
-    const x = (id: number) => slots.get(id)!.x;
-    expect(x(4)).toBeGreaterThan(x(1)); expect(x(7)).toBeGreaterThan(x(1)); // tanks before the infantry line
-    expect(x(1)).toBeGreaterThan(x(5)); expect(x(1)).toBeGreaterThan(x(10)); // line before support
-    expect(x(5)).toBeGreaterThan(x(6)); // support before the sniper
+  it("puts the Mastodon and the tanks in front, then the line, the support, the sniper far behind (enemy end = +x for team 0)", () => {
+    const x = (role: string) => slotPos(camp, role, 0)!.x;
+    expect(x("heavy")).toBeGreaterThan(x("tank")); expect(x("tank")).toBeGreaterThan(x("line"));
+    expect(x("line")).toBeGreaterThan(x("support")); expect(x("support")).toBeGreaterThan(x("rear"));
   });
-  it("mirrors for team 1 and no two places coincide", () => {
-    const s1 = campSlots({ ...camp, team: 1 }, members, field);
-    expect(s1.get(4)!.x).toBeLessThan(s1.get(1)!.x);
-    const pts = [...slots.values()].map((p) => `${Math.round(p.x)},${Math.round(p.y)}`);
-    expect(new Set(pts).size).toBe(pts.length);
-  });
-  it("is the same every time and wraps a big row instead of leaving the ring", () => {
-    const many = mem(Array.from({ length: 40 }, (_, i) => [100 + i, "sol", "ak"] as [number, string, string]));
-    const a = campSlots(camp, many, field), b = campSlots(camp, many, field);
-    expect([...a]).toEqual([...b]);
-    for (const s of a.values()) expect(Math.hypot(s.x - camp.x, s.y - camp.y)).toBeLessThanOrEqual(CAMP_RING + 1);
+  it("mirrors for team 1; no two ground places are closer than two bodies plus the spacing, and none touches the camp", () => {
+    expect(slotPos({ ...camp, team: 1 }, "tank", 0)!.x).toBeLessThan(camp.x);
+    const HB: Record<string, number> = { heavy: 41, tank: 44, line: 16, support: 16, rear: 16, flank: 32 }; // body radius of the role's largest unit (flank: Mosquito)
+    const all: { x: number; y: number; role: string }[] = [];
+    for (const role of ["heavy", "tank", "line", "support", "rear", "flank"]) for (let k = 0; k < capacity(role); k++) { const p = slotPos(camp, role, k); if (p) all.push({ ...p, role }); }
+    for (let i = 0; i < all.length; i++) {
+      expect(Math.hypot(all[i].x - camp.x, all[i].y - camp.y)).toBeGreaterThanOrEqual(55 + HB[all[i].role] + 22 - 1); // the camp has body radius 55
+      for (let j = i + 1; j < all.length; j++) expect(Math.hypot(all[i].x - all[j].x, all[i].y - all[j].y), `${all[i].role} / ${all[j].role}`).toBeGreaterThanOrEqual(HB[all[i].role] + HB[all[j].role] + 22 - 1);
+    }
   });
 });
 
@@ -56,12 +57,53 @@ describe("camp in the simulation", () => {
     expect(a.cp).toBe(1);
     expect(far.cp).toBeUndefined();
     const slotDist = Math.hypot(a.x - a.sx, a.y - a.sy);
-    expect(slotDist).toBeLessThan(20); // standing on its place
+    expect(slotDist).toBeLessThanOrEqual(30); // standing on its place (arrival radius of a soldier)
     expect(Math.hypot(a.vx, a.vy)).toBeLessThan(1);
     camp.hp = 0; camp.dead = true;
     const x0 = a.x;
     for (let i = 0; i < 300; i++) stepBattle(b, ev);
     expect(a.cp).toBeUndefined();
     expect(a.x).toBeGreaterThan(x0 + 100); // on towards the enemy again
+  });
+});
+
+// the whole thing in a real match setup (town, oil, spawn ticks): watched 17.12.2026, units walked back and forth, circled their places and stood about doing nothing
+describe("camp in a real match", () => {
+  const match = (seed: number, x: number) => {
+    const b: any = createRt(seed); b.money = [9e7, 9e7]; b.oil = [9999, 9999];
+    const q = (key: string, n: number) => { for (let i = 0; i < n; i++) rtApply(b, 0, { type: "queue", key, d: 1 }); };
+    q("uzi", 3); q("ak", 3); q("flame", 2); q("gl", 2); q("snp", 1); q("tec", 2); q("kol", 2); q("mini", 2); q("dro", 1); q("mas", 1);
+    rtAdvance(b, b.tick + 60 * 33);
+    expect(rtApply(b, 0, { type: "fort", key: "camp", x, y: RT.h / 2 })).toBeNull();
+    const sweep = () => { for (const u of b.units) if (u.team === 0 && !u.dead && u.cp === undefined && u.x > x + 900 && u.t !== "mgx") u.dead = true; }; // what passes the camp leaves (a breakthrough would end the match)
+    return { b, sweep, members: () => b.units.filter((u: any) => u.cp !== undefined && !u.dead) };
+  };
+  for (const [seed, x] of [[11, 1500], [11, 2300], [5, 1100]] as const) {
+    it(`two waves gather round a camp at ${x} (seed ${seed}): every member ends up standing on its place`, () => {
+      const { b, sweep, members } = match(seed, x);
+      for (let s = 1; s <= 110; s++) { rtAdvance(b, b.tick + 60); sweep(); if (s === 12) for (const k of Object.keys(b.queue[0])) b.queue[0][k] = 0; } // no third wave
+      const m = members();
+      expect(m.length).toBeGreaterThan(12);
+      expect(m.filter((u: any) => !u.ar).map((u: any) => u.t)).toEqual([]);
+      for (const u of m) expect(Math.hypot((u.vx ?? 0), (u.vy ?? 0))).toBeLessThan(1); // and stands
+      const used = m.map((u: any) => `${u.t}${u.w ?? ""}:${u.sk}`); expect(new Set(used).size).toBe(used.length); // one place each
+    });
+  }
+  it("is deterministic: the same match twice gives the same positions to the last digit (the server and both browsers must agree)", () => {
+    const run = () => { const { b, sweep } = match(11, 1500); for (let s = 0; s < 60; s++) { rtAdvance(b, b.tick + 60); sweep(); } return JSON.stringify(b.units.map((u: any) => [u.id, u.x, u.y, u.cp ?? null, u.sk ?? null, u.ar ?? 0])); };
+    expect(run()).toBe(run());
+  });
+  it("an enemy raid is fought off, the members do not run further than the leash allows and all return to their places", () => {
+    const { b, sweep, members } = match(11, 1500);
+    for (let s = 0; s < 70; s++) { rtAdvance(b, b.tick + 60); sweep(); if (s === 12) for (const k of Object.keys(b.queue[0])) b.queue[0][k] = 0; }
+    const before = members().length, raid = [["ak", 2700, 2300], ["ak", 2700, 2400], ["uzi", 2750, 2500]].map(([w, x, y], i) => simUnit(b, { id: 9000 + i, t: "sol", w, team: 1, x, y } as any, 0));
+    b.units.push(...raid);
+    const camp = b.units.find((u: any) => u.t === "camp");
+    let far = 0;
+    for (let s = 0; s < 40; s++) { rtAdvance(b, b.tick + 60); sweep(); for (const u of members()) far = Math.max(far, Math.hypot(u.x - camp.x, u.y - camp.y)); }
+    expect(raid.every((e: any) => e.dead)).toBe(true);
+    expect(far).toBeLessThan(900);
+    expect(members().length).toBeGreaterThanOrEqual(before);
+    expect(members().filter((u: any) => !u.ar).length).toBe(0);
   });
 });
