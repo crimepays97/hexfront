@@ -491,14 +491,20 @@ ox.save();ox.globalAlpha=fade*(.45+.35*R2());ox.strokeStyle='#7fd8ff';ox.lineWid
 let BOUNTY=[];
 function bounties(L){const now=performance.now();if(HL||S.ph!=='bat'&&!SESS.replaying){BOUNTY=[];return}BOUNTY=BOUNTY.filter(q=>now-q.t<1300);if(!BOUNTY.length)return;ox.save();ox.font='700 '+Math.round(Math.max(11,Math.min(15,9*R.cam.zs)))+'px system-ui,sans-serif';ox.textAlign='center';ox.textBaseline='bottom';ox.lineWidth=3;ox.lineJoin='round';
 for(const q of BOUNTY){const u=L.find(v=>v.id===q.id),k=(now-q.t)/1300,p=R.projC(u?u.x:q.x,u?u.y:q.y,q.air?150:100),y=p[1]-4-18*k;ox.globalAlpha=Math.min(1,k*8,(1-k)*2.5);ox.strokeStyle='rgba(0,20,0,.85)';ox.strokeText('+'+q.amount,p[0],y);ox.fillStyle='#5dff8a';ox.fillText('+'+q.amount,p[0],y)}ox.restore()}
+// health bars of units: only after damage (2 s, then they fade out over 0.6 s), or while the mouse is over the unit or it is selected (Ben 16.12.)
+const DMG=new WeakMap();let HOV=null;const BAR_HOLD=2000,BAR_FADE=600;
+function barAlpha(u,now){let m=DMG.get(u);if(!m){m={hp:u.hp,t:-1e9};DMG.set(u,m)}else{if(u.hp<m.hp)m.t=now;m.hp=u.hp}
+if(u.id===SEL||u.id===HOV)return 1;const age=now-m.t;return age<BAR_HOLD?1:age<BAR_HOLD+BAR_FADE?1-(age-BAR_HOLD)/BAR_FADE:0}
 function bars(L){const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio||1,2);
 if(ov.width!==Math.round(w*d)||ov.height!==Math.round(h*d)){ov.width=Math.round(w*d);ov.height=Math.round(h*d)}
 ox.setTransform(d,0,0,d,0,0);ox.clearRect(0,0,w,h);if(S.ph!=='bat'&&!SESS.replaying)return;
 empFx();
 const z=.42*R.cam.zs*R.unitScale;
-for(const u of L){if(!R.inHolo(u.x,u.y))continue;const p=R.projC(u.x,u.y,U[u.t].air?138:91),f=Math.max(0,u.hp/u.mh);const col=u.team===ME?barColor(COL.own,true):barColor(COL.enemy,false),dark=isDark(col); // a black team colour gets its bar on white
+const nowB=performance.now();
+for(const u of L){const ba=barAlpha(u,nowB);if(ba<=0.01||!R.inHolo(u.x,u.y))continue;ox.globalAlpha=ba;const p=R.projC(u.x,u.y,U[u.t].air?138:91),f=Math.max(0,u.hp/u.mh);const col=u.team===ME?barColor(COL.own,true):barColor(COL.enemy,false),dark=isDark(col); // a black team colour gets its bar on white
 const bw=9*z,bh=Math.max(1.5,.8*z),x=p[0]-bw/2; // a short, flat bar
 if(dark){ox.fillStyle='#fff';ox.fillRect(x-1,p[1]-1,bw+2,bh+2)}else{ox.fillStyle='#111';ox.fillRect(x,p[1],bw,bh)}ox.fillStyle=col;ox.fillRect(x,p[1],bw*f,bh)}
+ox.globalAlpha=1;
 for(const s of siteList()){const p=R.projC(s.x,s.y,s.u?135:175),bw=30*z,bh=3.6*z,q=1-s.left/RT.buildTicks;ox.fillStyle='rgba(6,12,18,.85)';ox.fillRect(p[0]-bw/2-1.5,p[1]-1.5,bw+3,bh+3);ox.fillStyle='#ffc94a';ox.fillRect(p[0]-bw/2,p[1],bw*q,bh);ox.strokeStyle='rgba(255,201,74,.8)';ox.lineWidth=1;ox.strokeRect(p[0]-bw/2-1.5,p[1]-1.5,bw+3,bh+3)}}
 // what is going up right now and may be seen: emplacements (u) and yard buildings (key)
 function siteList(){const b=B();if(!b)return[];const out=[];
@@ -535,9 +541,9 @@ function yardAt(e){const b=B();if(!b||!looking()||SEAT===null)return null;for(co
 // ---------- input ----------
 let pd=null;
 cv.addEventListener('mousedown',e=>{if(e.button===0&&arrowHit(e)){AD=true;return}if(e.button===0||e.button===1)pd={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,mv:e.button===1}});
-cv.onmousemove=e=>{[S.mx,S.my]=pos(e);const p=R.pick(e.clientX,e.clientY);cv.style.cursor=AD||arrowHit(e)?'ns-resize':yardAt(e)||(live()&&!PLACING&&p&&spawnZone(p[0],p[1]))?'pointer':PLACING?'crosshair':''};
+cv.onmousemove=e=>{[S.mx,S.my]=pos(e);const p=R.pick(e.clientX,e.clientY);HOV=pickUnit(e.clientX,e.clientY)?.id??null;cv.style.cursor=AD||arrowHit(e)?'ns-resize':yardAt(e)||(live()&&!PLACING&&p&&spawnZone(p[0],p[1]))?'pointer':PLACING?'crosshair':''};
 addEventListener('mousemove',e=>{if(AD)arrowDrag(e)});addEventListener('mouseup',()=>{if(AD)arrowDrop()});
-cv.onmouseleave=()=>{S.mx=S.my=-1};
+cv.onmouseleave=()=>{S.mx=S.my=-1;HOV=null};
 cv.oncontextmenu=e=>{e.preventDefault();if(!omv&&!TP.size){PLACING=null;ui()}};
 let SEL=null; // id of the unit on the field whose range circle and statistics are shown
 function unitWindow(){const b=B(),u=SEL!=null&&b&&looking()?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home&&!HID.has(q)):null;if(!u)return unitStats(null);
