@@ -25,11 +25,13 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 /** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
-export const HB = { sol: 16, tec: 30, mini: 32, kol: 44, mgx: 75, mg: 55, pak: 42, mor: 55 };
+export const HB = { sol: 16, tec: 30, mini: 32, kol: 44, mas: 58, mgx: 75, mg: 55, pak: 42, mor: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
-  kol: { fuel: 1, c: 500000, hp: 1200, d: 400, r: 900, s: 50, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3 },
+  kol: { fuel: 1, c: 500000, hp: 1200, d: 400, r: 900, s: 70, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3 },
+  // Mastodon: the heavy tank. One shot kills a battle tank; slow, thirsty, blind to aircraft. `huge`: needs the widest way through the town.
+  mas: { fuel: 2.5, c: 1560000, hp: 3600, d: 1500, r: 1000, s: 50, cd: 5.8, rad: 22, noAir: 1, armor: 1, huge: 1, crew: 4 },
   // Technical: a pickup with a light machine gun on its bed. Fast, unarmored in the fight; `armor` only lets the Javelin lock on to it, `light`: it cannot roll over houses and drives round them.
   tec: { fuel: 0.3, c: 160000, hp: 350, d: 25, r: 700, s: 110, cd: 0.3, bs: 2109, rad: 11, noAir: 1, armor: 1, light: 1, crew: 2 },
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
@@ -102,6 +104,7 @@ export const CLEANUP_SECONDS = 12;
 export const STRIKE = { r: 230, splash: 55, dmg: 200, bombs: 40, from: 3.72, to: 4.52 };
 /** A tank shell kills the soldier it hits; whoever stands close by takes this share of its damage. */
 export const TANK_SPLASH = { r: 55, share: 0.04 };
+export const MAS_SPLASH = { r: 70, share: 0.016 }; // Mastodon: 24 damage within 70 (battle tank: 16 within 55)
 /** How far behind the middle of the technical its machine gun stands. */
 export const TEC_GUN = 35;
 /** The technical never slows down for an enemy: `reach` before its range it goes into one long drift that ends inside the range, side-on
@@ -408,6 +411,8 @@ function steer(b, u, vx, vy, goal) {
 }
 
 /** Heavy enough to drive through houses (tanks); everybody else goes round them. */
+/** Which path field of the town a unit follows: on foot, vehicle, or the huge one (PADS in city.js). */
+const townClass = (t) => (UNITS[t].huge ? 2 : UNITS[t].armor ? 1 : 0);
 /** Town: direct fire does not go through a house (lobbed grenades, shells, missiles and aircraft fire over them). */
 function shut(b, u, a, e) {
   if (!b.city || a.sp || a.nade || a.jav || a.sting || UNITS[u.t].air || UNITS[e.t].air) return false;
@@ -486,8 +491,8 @@ function houseShot(b, u, d, dt, ev) {
     u.cd = d.cd; u.rc = 1;
     ev.push({ k: "fire", u });
     const hx = Math.max(c.x - c.hw, Math.min(c.x + c.hw, u.x)), hy = Math.max(c.y - c.hh, Math.min(c.y + c.hh, u.y));
-    ev.push({ k: "muzzle", x: u.x + dcos(u.ta) * 70, y: u.y + dsin(u.ta) * 70, z: 22, big: true, team: u.team });
-    ev.push({ k: "hit", x: hx, y: hy, z: 20, big: true, tank: true, team: u.team });
+    ev.push({ k: "muzzle", x: u.x + dcos(u.ta) * 70, y: u.y + dsin(u.ta) * 70, z: 22, big: true, mas: u.t === "mas", a: u.ta, team: u.team });
+    ev.push({ k: "hit", x: hx, y: hy, z: 20, big: true, tank: true, mas: u.t === "mas", team: u.team });
     cityBlast(b, hx, hy, 8, d.d, ev);
   }
   return true;
@@ -548,27 +553,27 @@ function fire(b, u, e, dist, ev) {
     damage(b, e, dm, u.id);
     e.lh = { x: u.x, y: u.y };
     ev.push({ k: "flame", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team, id: u.id, tg: e.id });
-  } else if (u.t === "sol" || u.t === "kol" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "tec" || u.t === "pak") {
-    const tk = u.t === "kol";
+  } else if (u.t === "sol" || u.t === "kol" || u.t === "mas" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "tec" || u.t === "pak") {
+    const ms = u.t === "mas", tk = u.t === "kol" || ms; // ms: the Mastodon, a tank gun in every way, only heavier and faster
     const rk = !!d.rocketShot;
-    const BS = tk ? 2000 : rk ? 700 : d.bs ?? 1406; // bs: a weapon with its own muzzle velocity
+    const BS = ms ? 2800 : tk ? 2000 : rk ? 700 : d.bs ?? 1406; // bs: a weapon with its own muzzle velocity
     // every gun fires straight at the unit itself: the bullet follows it (tg) and always hits, no spread, no lead
     const ft = dist / BS;
     const an = datan2(e.y - u.y, e.x - u.x);
     const mt = u.t === "mini", up = mt && !!UNITS[e.t].air; // the MiG tank's minigun sits high on the turret and tips up at aircraft
     if (mt) u.up = up;
-    const zm = tk ? 11 : up ? 48 : mt ? 37 : u.t === "tec" ? 52 : 7;
-    const ml = Math.min(tk ? 40 : mt ? 70 : u.t === "tec" ? 34 : 10, dist * 0.5);
+    const zm = ms ? 22 : tk ? 11 : up ? 48 : mt ? 37 : u.t === "tec" ? 52 : 7;
+    const ml = Math.min(ms ? 78 : tk ? 40 : mt ? 70 : u.t === "tec" ? 34 : 10, dist * 0.5);
     // the technical's gun stands at the back of the bed, TEC_GUN behind the middle of the truck
     const back = u.t === "tec" ? TEC_GUN : 0, hd = (u.a ?? (u.team === 1 ? PI : 0)) + (u.yaw ?? 0);
     const mx = u.x - dcos(hd) * back + dcos(an) * ml;
     const my = u.y - dsin(hd) * back + dsin(an) * ml;
     b.bullets.push({
       x: mx, y: my, px: mx, py: my, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm,
-      l: (d.r * 1.25) / BS, z: zm, zt: mt ? (up ? STINGER.air : 10) : u.t === "tec" ? 10 : undefined, vz: tk ? (6 - 11) / ft + (TANK_G * ft) / 2 : 0,
+      l: (d.r * 1.25) / BS, z: zm, zt: mt ? (up ? STINGER.air : 10) : u.t === "tec" ? 10 : undefined, vz: tk ? (6 - zm) / ft + (TANK_G * ft) / 2 : 0, mas: ms,
       big: tk, rk, mini: mt, air: !!d.aa, ng: !!d.noAir, tl: (tk ? 22 : rk ? 30 : 12.6) / BS, tg: e.id,
     });
-    ev.push({ k: "muzzle", x: mx, y: my, z: mt ? zm : 10, big: tk, team: u.team });
+    ev.push({ k: "muzzle", x: mx, y: my, z: mt || ms ? zm : 10, big: tk, mas: ms, a: an, team: u.team });
   } else {
     damage(b, e, dm, u.id);
     // blast around the target: everything on the ground, whatever it is
@@ -697,11 +702,11 @@ export function stepBattle(b, ev) {
       }
     }
     // town: the tank shoots a house down when an enemy stands behind it that a comrade can see
-    if (!e && u.t === "kol" && b.city && b.rt && !stuck && houseShot(b, u, d, dt, ev)) continue;
+    if (!e && (u.t === "kol" || u.t === "mas") && b.city && b.rt && !stuck && houseShot(b, u, d, dt, ev)) continue;
     if (!e) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
       if (b.rt && !d.bld && !stuck) {
-        const way = !UNITS[u.t].air ? cityWay(b, u, UNITS[u.t].armor ? 1 : 0) : null;
+        const way = !UNITS[u.t].air ? cityWay(b, u, townClass(u.t)) : null;
         if (way?.inside) {
           const dx = way.x - u.x, dy = way.y - u.y, l = len(dx, dy) || 1, pace = u.t === "sol" ? cityPace(b, u) : CITY_PACE, sp = townFast * pace;
           u.a = roll(u, ...steer(b, u, ...detour(b, u, (dx / l) * sp, (dy / l) * sp), null), dt);
@@ -720,7 +725,7 @@ export function stepBattle(b, ev) {
       if (u.cd <= 0 && (!d.sp || u.al) && !(jam && (d.sting || d.jav))) fire(b, u, e, dist, ev);
     } else if (!d.bld && !stuck && !slides) {
       // town: a line to the target that grazes a wall cannot be walked (the man would be pushed off the corner for ever): follow the paths round the houses instead
-      const town = b.city && !UNITS[u.t].air ? cityWay(b, u, UNITS[u.t].armor ? 1 : 0) : null;
+      const town = b.city && !UNITS[u.t].air ? cityWay(b, u, townClass(u.t)) : null;
       let ux = dx / dist, uy = dy / dist;
       if (town?.inside && cityBlocked(b.city, u.x, u.y, e.x, e.y, hbOf(u) + 3)) { const wx = town.x - u.x, wy = town.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; }
       const pace = town?.inside && u.t === "sol" && b.rt && dist > d.r + MARCH_GAP ? cityPace(b, u) : CITY_PACE;
@@ -977,10 +982,11 @@ function thrown(o, x, y) {
 
 /** Blast of a tank shell around the point where it burst; `hit` already took the full shell. */
 function splash(b, s, x, y, hit, ev) {
-  if (ev) cityBlast(b, x, y, TANK_SPLASH.r + 20, s.dm, ev);
+  const sp = s.mas ? MAS_SPLASH : TANK_SPLASH;
+  if (ev) cityBlast(b, x, y, sp.r + 20, s.dm, ev);
   for (const o of b.units) {
-    if (o === hit || o.team === s.team || o.dead || o.home || UNITS[o.t].air || len(o.x - x, o.y - y) > TANK_SPLASH.r) continue;
-    damage(b, o, s.dm * TANK_SPLASH.share, s.src);
+    if (o === hit || o.team === s.team || o.dead || o.home || UNITS[o.t].air || len(o.x - x, o.y - y) > sp.r) continue;
+    damage(b, o, s.dm * sp.share, s.src);
     o.lh = { x, y };
     thrown(o, x, y);
   }
@@ -1011,7 +1017,7 @@ function moveBullets(b, dt, ev) {
           damage(b, o, s.dm, s.src);
           o.lh = { x: o.x - s.vx, y: o.y - s.vy };
           if (s.big) { thrown(o, o.x, o.y); splash(b, s, o.x, o.y, o, ev); } // a tank shell still bursts around the target
-          ev.push({ k: "hit", x: ix, y: iy, z: s.zt ?? 10, big: s.big || s.rk, tank: s.big, team: s.team });
+          ev.push({ k: "hit", x: ix, y: iy, z: s.zt ?? 10, big: s.big || s.rk, tank: s.big, mas: s.mas, team: s.team });
           continue;
         }
         s.vx = (dx / dd) * sp; s.vy = (dy / dd) * sp;
@@ -1060,7 +1066,7 @@ function moveBullets(b, dt, ev) {
       o.lh = { x: o.x - s.vx, y: o.y - s.vy };
       if (s.big) { thrown(o, hx, hy); splash(b, s, hx, hy, o, ev); }
       s.l = -1;
-      ev.push({ k: "hit", x: hx, y: hy, big: s.big || s.rk, team: s.team });
+      ev.push({ k: "hit", x: hx, y: hy, big: s.big || s.rk, mas: s.mas, team: s.team });
       break;
     }
   }

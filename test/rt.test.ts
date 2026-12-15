@@ -728,7 +728,7 @@ describe("EMP", () => {
     const x = tank.x;
     run(b, 1);
     expect(tank.x - x).toBeGreaterThan(0);
-    expect(tank.x - x).toBeCloseTo((50 + MARCH_ADD) * 0.25, 0); // a quarter of its marching speed
+    expect(tank.x - x).toBeCloseTo((UNITS.kol.s + MARCH_ADD) * 0.25, 0); // a quarter of its marching speed
     run(b, 15);
     expect(jammed(b, tank)).toBe(false);
   });
@@ -827,5 +827,32 @@ describe("technical", () => {
     for (let i = 0; i < 60; i++) stepBattle(b, ev);
     expect([tec.a, tec.yaw, tec.x]).toEqual([a, yaw, x]);
     expect(tec.ga).toBeCloseTo(Math.PI / 2, 2);
+  });
+});
+
+describe("GNSS licence lock", () => {
+  it("cannot be cancelled or ordered again for 60 s", () => {
+    const b: any = createRt(3);
+    b.sat = [true, true];
+    b.money = [1e9, 1e9];
+    expect(rtApply(b, 0, { type: "gnss", on: true })).toBe(null);
+    expect(rtApply(b, 0, { type: "gnss", on: false })).toBe("gnsslock");
+    b.tick += RT.gnssLock;
+    expect(rtApply(b, 0, { type: "gnss", on: false })).toBe(null);
+    expect(rtApply(b, 0, { type: "gnss", on: true })).toBe("gnsslock");
+  });
+});
+
+describe("Mastodon", () => {
+  it("destroys a battle tank with one shot", () => {
+    const b: any = createRt(3);
+    b.city = null;
+    b.money = [1e9, 1e9];
+    b.units = [
+      { id: 1, t: "mas", team: 0, x: 3000, y: 1500, hp: 3600, mh: 3600, cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false },
+      { id: 2, t: "kol", team: 1, x: 3800, y: 1500, hp: 1200, mh: 1200, cd: 9, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false },
+    ];
+    for (let i = 0; i < 90; i++) stepBattle(b, []);
+    expect(b.units.some((u: any) => u.id === 2 && !u.dead)).toBe(false);
   });
 });

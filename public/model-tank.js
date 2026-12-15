@@ -83,7 +83,7 @@ export function collector(S, ox = 0) {
 }
 
 /** Digital camouflage: pixel patches on flat faces. face = 'top' (x0..x1, y0..y1 at height z) or 'side' (x0..x1, z0..z1 at y). */
-function camo(c, seed, pal, face, a0, a1, b0, b1, level, y = 0) {
+export function camo(c, seed, pal, face, a0, a1, b0, b1, level, y = 0) {
   let s = seed >>> 0;
   const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   const cell = 2.2;

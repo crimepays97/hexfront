@@ -40,6 +40,7 @@ export const RT = {
   buildTicks: 5 * 60, // emplacements and yard buildings take 5 s to go up
   /** Money is booked every this many ticks (0.1 s). */
   payTicks: 6, // ticks: after an air strike the next one of that team waits 30 s
+  gnssLock: 60 * 60, // ticks after ordering or cancelling the licence before it can be switched again
   gnssCost: 2_500, // money per second for the GNSS satellite licence (satellite station): it lifts the fog over the enemy half
   sellLot: 100,
   // workers in the yard: paid once, each one adds to the income; every further one costs 10 % more
@@ -63,7 +64,7 @@ export const workerPrice = (n) => {
   return Math.round(p);
 };
 export const oilRate = (b, team) => RT.oilRate[b.oilLv[team]] * (b.research?.[team]?.opec ? 1.5 : 1);
-export const VEHICLE = { kol: 1, mini: 1, tec: 1, dro: 1 }; // the units active armor hardens
+export const VEHICLE = { mas: 1, kol: 1, mini: 1, tec: 1, dro: 1 }; // the units active armor hardens
 /** Kevlar (infantry) and active armor (vehicles): 20 % more health, once per unit. Done here, not in the order, so the preview never touches units. */
 function harden(b) {
   for (const u of b.units) {
@@ -128,6 +129,7 @@ export function createRt(seed, opts = {}) {
   b.lab = [false, false];
   b.sat = [false, false];
   b.gnss = [false, false];
+  b.gnssAt = [-1e9, -1e9]; // tick of the last order or cancellation (RT.gnssLock)
   b.works = [{}, {}]; // yard buildings going up: key -> ticks left
   b.strikeAt = [-1e9, -1e9]; // tick of the last air strike per team (cooldown RT.strikeCool) // GNSS licence running (costs RT.gnssCost per second)
   b.research = [{}, {}];
@@ -289,6 +291,9 @@ export function rtApply(b, team, a) {
     if (a.on !== true && a.on !== false) return "bad";
     if (a.on && !b.sat[team]) return "bad";
     if (a.on && b.money[team] < RT.gnssCost) return "money";
+    if (a.on === b.gnss[team]) return null;
+    if (b.tick - b.gnssAt[team] < RT.gnssLock) return "gnsslock";
+    b.gnssAt = b.gnssAt.map((v, i) => (i === team ? b.tick : v));
     b.gnss = b.gnss.map((v, i) => (i === team ? a.on : v)); // new array: rtPreview works on a shallow copy
     return null;
   }
@@ -450,7 +455,7 @@ export function rtStep(b, ev = []) {
  *  what the rules would refuse. The match itself is not touched. */
 export function rtPreview(b, team, pending = []) {
   const p = {
-    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], chip: [...b.chip], lab: [...b.lab], sat: [...b.sat], gnss: [...b.gnss], strikeAt: [...b.strikeAt], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], works: b.works.map((w) => ({ ...w })),
+    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], chip: [...b.chip], lab: [...b.lab], sat: [...b.sat], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], works: b.works.map((w) => ({ ...w })),
     workers: [...b.workers], spawnY: [...b.spawnY], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
   };
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);
