@@ -8,6 +8,7 @@ const W = 220, H = 118; // css pixels of the canvas
 
 /** Which model a card shows: a soldier with this weapon, or the machine itself; null = none. */
 export function modelOf(key) {
+  if (key === 'rek') return { k: 'sol', w: 'rek0' }; // the squad: one recruit in the picture
   if (WEAPONS[key]) return { k: 'sol', w: key };
   if (UNITS[key]) return { k: key, w: '' };
   return null;

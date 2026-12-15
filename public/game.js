@@ -4,7 +4,7 @@
 // the units appear at the barracks every 20 s; emplacements (fortbar.js) are placed at once on the own half.
 import{ASCEND_MS,createRenderer}from'./render3d.js';
 import{unitStats}from'./unit-stats.js';
-import{cardName}from'./rt-cards.js';
+import{cardName,skinOf}from'./rt-cards.js';
 import{loadSkin}from'./skin.js';
 import{isDark,current as COL,loadColors,barColor,ui as uiCol}from'./colors.js';
 import{mountColorPickers}from'./color-picker.js';
@@ -250,7 +250,7 @@ else if(e.k==='muzzle'){if(e.mas)masBlast(e);if(e.big)R.flash(e.x,e.y,e.z||18,'#
 else if(e.k==='zap'&&e.t==='dro')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,mg:1,src:e.src,tg:e.tg,l:.2,m:.2}); // the helicopter ('dro') fires small rounds from its gun, no beam
 else if(e.k==='zap')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,l:.1,c:e.team});
 else if(e.k==='death'){if(u.t==='sol'){CP.push(u.blown?blownCp(mkCp(u),u):mkCp(u));sfx('die',u.x,u.y)}else{WR.push(wreck(u));CR.push({x:u.x,y:u.y,r:u.t==='mas'?40:u.t==='kol'?30:24,soot:1});blowUp(u);R.debris({kind:u.t,x:u.x,y:u.y,a:u.a??(u.team===1?Math.PI:0),team:u.team,id:u.id|0,h:U[u.t].air?62:0});R.flash(u.x,u.y,40,'#ff9a45',26,.7);if(!u.abandoned)sfx('boom',u.x,u.y,u.t==='mas'?1.6:u.t==='kol'?1.3:u.t==='dro'?.85:1)}}
-else if(e.k==='expire')S.up.push({x:u.x,y:u.y,k:u.t,w:u.w,team:u.team,a:u.a??(u.team?Math.PI:0),t0:performance.now()});
+else if(e.k==='expire')S.up.push({x:u.x,y:u.y,k:u.t,w:skinOf(u),team:u.team,a:u.a??(u.team?Math.PI:0),t0:performance.now()});
 else if(e.k==='jet'){sfx(e.team===ME||SEAT===null?'jet':'alarm',e.x,e.y);hiss(e.team,e.y)}
 else if(e.k==='nuke'){sfx('alarm',e.x,e.y);setTimeout(()=>sfx('alarm',e.x,e.y),600)}
 else if(e.k==='nukehit'){nukeFlash();sfx('boom',e.x,e.y,2);setTimeout(()=>sfx('boom',e.x,e.y,2),180);setTimeout(()=>sfx('boom',e.x,e.y,1.6),520);R.flash(e.x,e.y,400,'#fff2d0',220,2.2);for(let i=0;i<70;i++){const a=Math.random()*6.283,v=120+Math.random()*460;PT.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,h:40,vh:120+Math.random()*260,l:1+Math.random()*1.6,m:2.6,s:8+Math.random()*10,k:1})}}
@@ -462,7 +462,7 @@ const wreck=u=>{const w=wreck0(u);if(u.blown?.nuke){const to=flung(u);w.fx=w.x;w
 function blownCp(c,u){if(u.blown.nuke){const to=flung(u);c.nuke=1;c.fx=c.x;c.fy=c.y;c.x=to.x;c.y=to.y;c.fd=to.a;return c}const d=Math.hypot(u.x-u.blown.x,u.y-u.blown.y),far=u.blown.tank?190+70*Math.random():45+60*Math.max(0,1-d/75);c.tank=!!u.blown.tank;c.fx=c.x;c.fy=c.y;c.x=Math.max(30,Math.min(RT.w-30,c.x+Math.cos(c.fd)*far));c.y=Math.max(10,Math.min(RT.h-10,c.y+Math.sin(c.fd)*far));return c}
 // what killed him, for the way he falls (looks only): the enemy standing where the last hit came from
 function killerOf(u){const lh=u.lh,b=B();if(lh?.by)return lh.by;if(!lh||!b)return'';let best=null,bd=90*90;for(const o of b.units){if(o.team===u.team)continue;const d=(o.x-lh.x)**2+(o.y-lh.y)**2;if(d<bd){bd=d;best=o}}return best?(best.t==='sol'?best.w:best.t):''}
-function mkCp(u){const lh=u.lh,fd=(lh?Math.atan2(u.y-lh.y,u.x-lh.x):Math.random()*6.283)+(Math.random()-.5)*.7;if(CP.length>200)CP.shift();return{t:B()?.tick??0,x:u.x,y:u.y,team:u.team,w:u.w,by:killerOf(u),fd,t0:performance.now(),R:12+Math.random()*7,s:Array.from({length:8},()=>Math.random()),br:Array.from({length:12},()=>.72+Math.random()*.55)}}
+function mkCp(u){const lh=u.lh,fd=(lh?Math.atan2(u.y-lh.y,u.x-lh.x):Math.random()*6.283)+(Math.random()-.5)*.7;if(CP.length>200)CP.shift();return{t:B()?.tick??0,x:u.x,y:u.y,team:u.team,w:skinOf(u),by:killerOf(u),fd,t0:performance.now(),R:12+Math.random()*7,s:Array.from({length:8},()=>Math.random()),br:Array.from({length:12},()=>.72+Math.random()*.55)}}
 
 // ---------- the field: follows the server clock, effects from the simulation's events ----------
 function frameStep(dt){const b=B();if(!b)return;

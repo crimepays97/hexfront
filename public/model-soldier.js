@@ -41,9 +41,10 @@ function pelvis(c, u, gang) {
 
 /** Chest, backpack, neck (c) and the head (hc, its own group on the neck). u = uniform, v = vest, h = helmet.
  *  gang: the Hoodlum - open jacket instead of plate carrier and backpack, bare head with short hair, sunglasses, a cloth over mouth and nose. */
-function torso(c, u, v, h, gang, hc, pack = true) {
+function torso(c, u, v, h, gang, hc, pack = true, rek = null) {
   loft(c, 0, 0, [[9.8, 3.5, 2.3], [11.2, 3.9, 2.6], [12.7, 4.9, 3.15], [13.8, 5.1, 3.05], [14.6, 3.9, 2.2]], u); // narrow at the waist, broad at the shoulders, sloping to the neck
   limb2(c, [0.05, 0, 14.3], [0.25, 0, 15.3], 1.5, 1.5, 1.3, 1.3, SKIN); // neck
+  if (rek) { rekTorso(c, hc, rek); return; }
   if (gang) {
     for (const s of [-1, 1]) loft(c, 0.15, s * 1.45, [[10.1, 2.0, 2.8], [12.6, 2.4, 3.5], [14.0, 2.4, 3.2], [14.55, 1.8, 2.3]], v); // open jacket, two halves
     loft(c, -1.15, 0, [[13.9, 3.2, 1.4], [15.0, 2.4, 1.5]], v); // hood bunched up at the neck
@@ -89,6 +90,42 @@ function torso(c, u, v, h, gang, hc, pack = true) {
   loft(hc, -0.95, 0, [[15.95, 2.3, 0.8], [16.6, 2.5, 1.0]], DARK); // helmet rear with the strap
 }
 
+/** The recruits of Krasny Vektor (card rek): four mismatched outfits, handed out by unit id. Surplus field jacket a size too big, civilian trousers, no plate carrier, a single
+ *  bandolier, a different headgear each: they want to look like soldiers and do not quite. The team colour is only the armband. */
+export const REKS = [
+  { jacket: '#5a6743', shirt: '#8c8f7c', trousers: '#39434f', hat: 'pot', hatCol: '#4d5535' }, // olive jacket, jeans, an old steel pot
+  { jacket: '#7b6c4c', shirt: '#9a9484', trousers: '#4d5a3a', hat: 'beanie', hatCol: '#2b2d31' }, // khaki-brown jacket, olive trousers, knitted cap
+  { jacket: '#4a583c', shirt: '#777a6a', trousers: '#6c6b62', hat: 'cap', hatCol: '#5c6642' }, // dark green jacket, grey trousers, baseball cap
+  { jacket: '#6f6b59', shirt: '#a39e8c', trousers: '#2e382c', hat: 'bandana', hatCol: '#9d2c22' }, // grey-brown jacket, dark trousers, red bandana
+];
+/** Torso of a recruit: buttoned surplus jacket, bandolier, headgear. */
+function rekTorso(c, hc, R) {
+  loft(c, 0.12, 0, [[9.6, 4.3, 3.05], [11.1, 4.6, 3.35], [12.7, 5.5, 3.8], [13.85, 5.55, 3.55], [14.5, 4.2, 2.5]], R.jacket); // jacket, wide on the shoulders and loose at the hem
+  loft(c, 0.2, 0, [[14.1, 3.5, 2.5], [14.85, 2.7, 2.0]], R.jacket); // collar
+  c.box(1.8, 0, 0.5, 0.45, 10.0, 4.2, DARK); // the button strip
+  for (const s of [-1, 1]) { c.box(1.75, s * 1.55, 0.35, 1.25, 11.6, 1.35, R.shirt); c.box(1.8, s * 1.55, 0.2, 1.3, 12.7, 0.25, DARK); } // breast pockets with flaps
+  limb2(c, [1.9, -2.0, 13.9], [2.0, 1.9, 9.8], 0.55, 0.7, 0.55, 0.7, TAN); // a bandolier across the chest ...
+  for (let i = 0; i < 5; i++) { const f = i / 4; c.box(2.1, -1.7 + f * 3.4, 0.75, 0.55, 13.2 - f * 3.8, 0.9, OLIVE); } // ... with its loops
+  loft(hc, 0.3, 0, [[15.0, 1.45, 1.6], [15.7, 1.95, 2.25], [16.6, 2.05, 2.4], [17.3, 1.8, 2.1], [17.65, 1.1, 1.3]], SKIN); // head
+  face(hc, SKIN);
+  for (const s of [-1, 1]) hc.box(1.42, s * 0.55, 0.3, 0.32, 16.3, 0.3, DARK); // eyes
+  hc.box(1.3, 0, 0.3, 1.0, 15.45, 0.25, '#5a4a3a'); // a stubble of a moustache
+  if (R.hat === 'pot') {
+    loft(hc, 0.2, 0, [[16.5, 3.1, 3.4], [17.2, 3.15, 3.5], [17.85, 2.55, 2.9], [18.3, 1.4, 1.6]], R.hatCol); // old steel helmet, too big
+    loft(hc, 0.2, 0, [[16.35, 3.7, 3.95], [16.55, 3.7, 3.95]], R.hatCol); // its rim
+  } else if (R.hat === 'beanie') {
+    loft(hc, 0.1, 0, [[16.4, 2.3, 2.6], [17.3, 2.35, 2.65], [18.0, 1.7, 1.9], [18.35, 0.9, 1.0]], R.hatCol); // knitted cap pulled low
+    loft(hc, 0.1, 0, [[16.3, 2.55, 2.85], [16.75, 2.55, 2.85]], DARK); // its rolled brim
+  } else if (R.hat === 'cap') {
+    loft(hc, 0.1, 0, [[16.5, 2.35, 2.7], [17.3, 2.4, 2.75], [17.95, 1.8, 2.0], [18.2, 1.0, 1.1]], R.hatCol); // baseball cap
+    hc.box(2.1, 0, 0.3, 1.9, 16.6, 0.3, R.hatCol); // its peak
+  } else { // bandana
+    loft(hc, 0.25, 0, [[16.45, 2.2, 2.55], [16.9, 2.25, 2.6]], R.hatCol); // knotted round the head
+    loft(hc, 0.2, 0, [[16.8, 2.1, 2.4], [17.5, 1.9, 2.1], [17.85, 1.1, 1.3]], '#2a2118'); // dark hair above it
+    hc.box(-1.2, 0, 0.5, 0.7, 16.3, 0.7, R.hatCol); // the knot
+  }
+}
+
 /** Nose and ears (nc: the colour of the nose - the Hoodlum's is under his cloth). */
 function face(hc, skin, nc = skin) {
   hc.hull([[1.42, -0.26, 15.9], [1.42, 0.26, 15.9], [1.42, -0.16, 16.5], [1.42, 0.16, 16.5], [1.82, -0.17, 15.93], [1.82, 0.17, 15.93], [1.66, -0.1, 16.3], [1.66, 0.1, 16.3]], nc); // nose
@@ -124,11 +161,12 @@ function legRig(parent, mat, S, u, gang) { // gang: the Hoodlum wears plain trou
 }
 
 /** One arm: shoulder and elbow joints, hanging straight down. cap = colour of the shoulder (vest or jacket), hand = glove or skin. */
-function armRig(parent, side, mat, S, u, cap, hand, pad) {
+function armRig(parent, side, mat, S, u, cap, hand, pad, band = null) {
   const y = side * SHY, sho = [0, y, SHZ], elb = [0, y, SHZ - LA];
   const s = pivotGroup(parent, sho, sho, S), c1 = collector(S);
   limb2(c1, [0, y, SHZ + 0.1], [0, y, SHZ - LA - 0.1], 1.85, 2.0, 1.4, 1.5, u); // upper arm
   loft(c1, 0, y, [[13.2, 2.0, 2.15], [14.3, 2.15, 2.3], [14.9, 1.3, 1.45]], cap); // shoulder
+  if (band) loft(c1, 0, y, [[11.3, 2.2, 2.35], [12.3, 2.2, 2.35]], band); // the armband in the team colour (recruits)
   c1.flush(s.I, mat);
   const e = pivotGroup(s.I, elb, elb, S), c2 = collector(S);
   limb2(c2, [0, y, SHZ - LA + 0.15], [0, y, 8.0], 1.45, 1.55, 1.0, 1.05, u); // forearm
@@ -546,15 +584,16 @@ const GUNS = { ak: rifle, uzi: smg, snp: sniper, pzf: stinger, gl: launcher, jav
 
 /** Builds one soldier into group g. weapon = key of WEAPONS ('' = no weapon in the hands: arms hang relaxed and swing). */
 export function buildSoldier({ g, mat, S, sh, armed, weapon, grip }) { // grip: [right hand, left hand] to hold something that is not his own weapon
-  const key = weapon ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
+  const rk = weapon && weapon.startsWith('rek') ? (+weapon.slice(3) || 0) % REKS.length : -1, rek = rk >= 0 ? REKS[rk] : null; // 'rek0'..'rek3': a recruit of Krasny Vektor, the Hoodlum's weapon in another outfit
+  const key = rek ? 'uzi' : weapon ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
   const gang = key === 'uzi', gun = armed && key ? GUNS[key] : null, H = gun ? HOLD[key] : null;
   const rig = new THREE.Group(); g.add(rig); // the whole jointed body in one group, so that it can be swapped for one baked mesh far from the camera
   const pel = pivotGroup(rig, [0, 0, HIPZ], [0, 0, HIPZ], S), pc = collector(S); // the pelvis carries the legs and the chest
-  pelvis(pc, sh.T, gang); pc.flush(pel.I, mat);
-  const legs = legRig(pel.I, mat, S, sh.T, gang);
+  pelvis(pc, rek ? rek.trousers : sh.T, gang); pc.flush(pel.I, mat);
+  const legs = legRig(pel.I, mat, S, rek ? rek.trousers : sh.T, gang);
   const up = pivotGroup(pel.I, [0, 0, WAISTZ], [0, 0, WAISTZ], S); up.G.rotation.order = 'YZX'; // the chest turns, leans and rolls at the waist
   const tc = collector(S), hc = collector(S);
-  torso(tc, sh.T, sh.C, sh.D, gang, hc, key !== 'flame'); // the Scorcher carries his tanks instead of the backpack
+  torso(tc, rek ? rek.shirt : sh.T, sh.C, sh.D, gang, hc, key !== 'flame', rek); // the Scorcher carries his tanks instead of the backpack
   if (key === 'flame' && gun) flameTanks(tc);
   tc.flush(up.I, mat);
   const HG = pivotGroup(up.I, NECKP, NECKP, S); hc.flush(HG.I, mat); HG.G.rotation.order = 'YZX'; // the head turns on the neck
@@ -562,7 +601,8 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip }) { // grip: 
   const two = !!gun && !gang, shR = [0, SHY, SHZ], shL = [0, -SHY, SHZ], mid = [0, 0, SHZ];
   const A = pivotGroup(up.I, two ? mid : shR, two ? mid : shR, S), LAg = two ? null : pivotGroup(up.I, shL, shL, S);
   const hand = gang ? SKIN : BLACK;
-  const arms = [armRig(A.I, 1, mat, S, gang ? sh.C : sh.T, sh.C, hand, !gang), armRig((LAg || A).I, -1, mat, S, gang ? sh.C : sh.T, sh.C, hand, !gang)];
+  const sleeve = rek ? rek.jacket : gang ? sh.C : sh.T, band = rek ? sh.C : null;
+  const arms = [armRig(A.I, 1, mat, S, sleeve, rek ? rek.jacket : sh.C, hand, !gang, band), armRig((LAg || A).I, -1, mat, S, sleeve, rek ? rek.jacket : sh.C, hand, !gang, band)];
   let wg = null, lrel = null;
   if (gun) {
     const wc = collector(S); gun(wc);
@@ -574,7 +614,7 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip }) { // grip: 
   d.rig = rig; d.host = g;
   if (!d.grip) { // a man on his own feet can be drawn as one baked mesh when he is small on the screen
     let m0 = null; rig.traverse((o) => { if (!m0 && o.isMesh) m0 = o; });
-    if (m0) { d.fmat = m0.material; d.fshadow = m0.castShadow; d.fkey = [key, armed ? 1 : 0, S, sh.T, sh.C, sh.D, m0.material.uuid].join('|'); }
+    if (m0) { d.fmat = m0.material; d.fshadow = m0.castShadow; d.fkey = [key, rk, armed ? 1 : 0, S, sh.T, sh.C, sh.D, m0.material.uuid].join('|'); }
   }
   if (d.grip) { // lean towards a grip that the arms could not reach from upright
     for (d.lean = 0; d.lean < 0.6; d.lean += 0.06) {

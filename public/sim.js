@@ -26,11 +26,11 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 /** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
-export const HB = { sol: 16, bik: 18, med: 32, rad: 32, tec: 30, mini: 32, kol: 44, mas: 41, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
+export const HB = { sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, mas: 41, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 /** The ground a vehicle really takes, as [half length, half width] of its drawn hull (measured at USC 2.88, the gun barrel left out).
  *  Vehicles keep this much room among each other: close side by side, further apart one behind the other. */
-export const BODY = { med: [84, 40], rad: [86, 40], tec: [77, 40], mini: [66, 46], kol: [82, 54], mas: [112, 65] };
+export const BODY = { med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], mas: [112, 65] };
 export const BODY_GAP = 20;
 /** How two vehicles stand to each other: the hulls as rounded bars along their headings. Returns the free room between them
  *  (negative: they are inside each other) and the direction from a to c in which they part. */

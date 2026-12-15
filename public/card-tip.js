@@ -1,7 +1,8 @@
 // card-tip.js - hologram pop above a card of the unit bar or the fortification bar: damage per shot, health, attack interval,
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
 import { statsFor, STRIKE, EMP, MAS_SPLASH, TANK_SPLASH, UNITS, WEAPONS } from './sim.js';
-import { cardName, SPECIAL } from './rt-cards.js';
+import { cardName, REK, SPECIAL } from './rt-cards.js';
+import { RADAR } from './radar.js';
 import { esc, num } from './hotbar.js';
 import { RT, VEHICLE, workerPrice } from './rt.js';
 import { yardText } from './yard.js';
@@ -13,6 +14,8 @@ const T = {
 
 /** Numbers of one card (unit or fortification) with what the own team has researched. */
 export function cardStats(key, research = {}) {
+  if (key === 'rek') { const s = cardStats('uzi', research); return s && { ...s, hp: REK.hp * (research.kevlar ? 1.2 : 1) }; } // the squad: the Hoodlum with 40 HP
+  if (key === 'rek') { const s = cardStats('uzi', research); return s && { ...s, hp: REK.hp * (research.kevlar ? 1.2 : 1) }; } // the squad: the Hoodlum with 40 HP
   const s = baseStats(key);
   if (!s) return null;
   const soldier = !!WEAPONS[key], d = statsFor({ research: [research] }, { t: soldier ? 'sol' : key, w: soldier ? key : undefined, team: 0 }), base = statsFor({}, { t: soldier ? 'sol' : key, w: soldier ? key : undefined, team: 0 });
@@ -47,6 +50,12 @@ export function cardSplash(key, research = {}) {
 const DESC = {
   de: {
     uzi: 'Der eine arbeitslose Homie.',
+    rek: 'Kanonenfutter: fünf Mann je Karte, schlecht ausgerüstet, aber mit der Waffe des Hoodlums. Halten wenig aus, kommen in Masse.',
+    med: 'Alter Sanitätswagen: heilt alle eigenen Einheiten und Stellungen in seinem Kreis um 20 Leben pro Sekunde. Greift nie an.',
+    rad: 'Radarwagen mit Satellitenschüssel: ein Drehstrahl zeigt dir Gegner im Umkreis als Ping, auch im Nebel. Greift nie an.',
+    rek: 'Kanonenfutter: fünf Mann je Karte, schlecht ausgerüstet, aber mit der Waffe des Hoodlums. Halten wenig aus, kommen in Masse.',
+    med: 'Alter Sanitätswagen: heilt alle eigenen Einheiten und Stellungen in seinem Kreis um 20 Leben pro Sekunde. Greift nie an.',
+    rad: 'Radarwagen mit Satellitenschüssel: ein Drehstrahl zeigt dir Gegner im Umkreis als Ping, auch im Nebel. Greift nie an.',
     bik: 'Fährt mit Vollgas an Infanterie vorbei und schlägt mit der Machete zu: ein Treffer, ein Kopf weniger. Dreht im Bogen und kommt wieder. Gegen Fahrzeuge machtlos.',
     ak: 'Billiges Rückgrat jeder Welle: schnelles Feuer, solide Reichweite.',
     pzf: 'Holt Hubschrauber vom Himmel.',
@@ -66,6 +75,12 @@ const DESC = {
   },
   en: {
     uzi: 'Street Level OG.',
+    rek: 'Cannon fodder: five men per card, poorly kitted, but with the Hoodlum\'s weapon. Fragile, they come in numbers.',
+    med: 'Old field ambulance: heals every own unit and emplacement in its circle by 20 HP per second. Never attacks.',
+    rad: 'Radar truck with a satellite dish: a sweeping beam shows enemies in range as pings, fog or not. Never attacks.',
+    rek: 'Cannon fodder: five men per card, poorly kitted, but with the Hoodlum\'s weapon. Fragile, they come in numbers.',
+    med: 'Old field ambulance: heals every own unit and emplacement in its circle by 20 HP per second. Never attacks.',
+    rad: 'Radar truck with a satellite dish: a sweeping beam shows enemies in range as pings, fog or not. Never attacks.',
     bik: 'Full throttle past the infantry, one machete blow, one head less. Swings out in an arc and comes back. Helpless against vehicles.',
     ak: 'Cheap backbone of every wave: fast fire, solid range.',
     pzf: 'Brings helicopters down.',
@@ -97,12 +112,24 @@ export function cardTip(key, lang, research = {}) {
   if (key === 'emp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Schlägt nach ${EMP.delay} s ein und wirkt ${EMP.secs} s: alle Einheiten im Kreis (Radius ${EMP.r}) sind 75 % langsamer, Javelins feuern nicht. 60 s Abklingzeit.` : `Hits after ${EMP.delay} s and lasts ${EMP.secs} s: every unit in the circle (radius ${EMP.r}) is 75 % slower, Javelins cannot fire. 60 s cooldown.`}</div>`;
   const s = cardStats(key, research), base = cardStats(key);
   if (!s) return '';
+  if (key === 'med' || key === 'rad') { // no weapon: the tip shows what the truck does instead of a damage of 0
+    const de = l === 'de', u = UNITS[key];
+    return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + `<div class="ct-special">★ ${de ? 'Spezialeinheit der' : 'Special Unit of the'} <em>${esc(SPECIAL[key])}</em></div>` +
+      (key === 'med' ? row(de ? 'Heilung' : 'Healing', `${u.heal} ${de ? 'Leben/s' : 'HP/s'}`) : row(de ? 'Radar' : 'Radar', de ? `Umdrehung alle ${RADAR.period} s` : `a turn every ${RADAR.period} s`)) +
+      row(t.hp, fmt(s.hp, l)) + row(t.range, fmt(s.range, l)) + row(t.speed, fmt(s.speed, l)) + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) + row(t.targets, de ? 'greift nie an' : 'never attacks');
+  }
+  if (key === 'med' || key === 'rad') { // no weapon: the tip shows what the truck does instead of a damage of 0
+    const de = l === 'de', u = UNITS[key];
+    return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + `<div class="ct-special">★ ${de ? 'Spezialeinheit der' : 'Special Unit of the'} <em>${esc(SPECIAL[key])}</em></div>` +
+      (key === 'med' ? row(de ? 'Heilung' : 'Healing', `${u.heal} ${de ? 'Leben/s' : 'HP/s'}`) : row(de ? 'Radar' : 'Radar', de ? `Umdrehung alle ${RADAR.period} s` : `a turn every ${RADAR.period} s`)) +
+      row(t.hp, fmt(s.hp, l)) + row(t.range, fmt(s.range, l)) + row(t.speed, fmt(s.speed, l)) + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) + row(t.targets, de ? 'greift nie an' : 'never attacks');
+  }
   if (key === 'camp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l)) + row(l === 'de' ? 'Sammelreichweite' : 'Gathering range', fmt(s.range, l));
   // a value that research has improved is shown in yellow
   const up = (k) => (s[k] !== base[k] ? 'ct-up' : '');
   return `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(DESC[l][key])}</div>` : '') + (SPECIAL[key] ? `<div class="ct-special">★ ${l === 'de' ? 'Spezialeinheit der' : 'Special Unit of the'} <em>${esc(SPECIAL[key])}</em></div>` : '') +
     row(t.dmg, fmt(s.dmg, l), up('dmg')) + splash + row(t.hp, fmt(s.hp, l), up('hp')) + row(t.cd, `${fmt(s.cd, l)} ${t.s}`, up('cd')) +
-    row(t.range, fmt(s.range, l), up('range')) + (s.min ? row(t.minr, fmt(s.min, l)) : '') + (s.speed ? row(t.speed, fmt(s.speed, l), up('speed')) : '') + (s.fuel ? row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) : '') + row(t.targets, t[s.hits], 'ct-' + s.hits);
+    row(t.range, fmt(s.range, l), up('range')) + (s.min ? row(t.minr, fmt(s.min, l)) : '') + (s.speed ? row(t.speed, fmt(s.speed, l), up('speed')) : '') + (key === 'rek' ? row(l === 'de' ? 'Trupp' : 'Squad', l === 'de' ? '5 Mann je Karte' : '5 men per card') : '') + (key === 'rek' ? row(l === 'de' ? 'Trupp' : 'Squad', l === 'de' ? '5 Mann je Karte' : '5 men per card') : '') + (s.fuel ? row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) : '') + row(t.targets, t[s.hits], 'ct-' + s.hits);
 }
 
 const B = {
