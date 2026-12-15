@@ -1,5 +1,5 @@
 // @ts-ignore no type file
-import { createBattle, DRIFT, jammed, MARCH_ADD, MAS, statsFor, stepBattle, UNITS, WEAPONS } from "../public/sim.js";
+import { BODY, createBattle, DRIFT, hullRoom, jammed, MARCH_ADD, MAS, statsFor, stepBattle, UNITS, WEAPONS } from "../public/sim.js";
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules
 import { createRt as createMatch, middleHolder, oilRate, rate, refund, RT, rtAdvance, rtApply, rtStep, tickIn, front, points, strength } from "../public/rt.js";
@@ -32,8 +32,8 @@ describe("real-time match: orders, tick, money (E1)", () => {
     expect(b.money[0]).toBe(m0 - cardPrice("kol") - cardPrice("ak"));
     expect(rtApply(b, 0, { type: "queue", key: "ak", d: -1 })).toBeNull();
     expect(rtApply(b, 0, { type: "queue", key: "ak", d: -1 })).toBe("bad");
-    expect(b.money[0]).toBe(m0 - cardPrice("kol") - cardPrice("ak") / 2); // only half comes back
-    expect(refund("ak")).toBe(cardPrice("ak") / 2);
+    expect(b.money[0]).toBe(m0 - cardPrice("kol") - cardPrice("ak") / 10); // one of two taken back, 90 % of it returned
+    expect(refund("ak")).toBe((cardPrice("ak") * 9) / 10);
     run(b, 19);
     expect(mine(b, 0).length).toBe(0);
   });
@@ -71,24 +71,24 @@ describe("real-time match: orders, tick, money (E1)", () => {
     expect(cardPrice("sg")).toBe(70_000);
     expect(cardPrice("kol")).toBe(530_000);
   });
-  it("the standing order holds 50 places, a unit takes as many as its tier; what stands on the field is not limited", () => {
+  it("the standing order holds 30 places, a unit takes as many as its tier; what stands on the field is not limited", () => {
     const b = rt(4);
     b.money[0] = 1e9;
-    for (let i = 0; i < 30; i++) expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1 })).toBeNull();
-    for (let i = 0; i < 9; i++) expect(rtApply(b, 0, { type: "queue", key: "kol", d: 1 })).toBeNull(); // tier II: two places each, 48 taken
+    for (let i = 0; i < 18; i++) expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1 })).toBeNull();
+    for (let i = 0; i < 5; i++) expect(rtApply(b, 0, { type: "queue", key: "kol", d: 1 })).toBeNull(); // tier II: two places each, 28 taken
     expect(rtApply(b, 0, { type: "queue", key: "mas", d: 1 })).toBe("queue"); // three places do not fit into two
     for (let i = 0; i < 2; i++) expect(rtApply(b, 0, { type: "queue", key: "uzi", d: 1 })).toBeNull();
     expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1 })).toBe("queue");
     expect(rtApply(b, 0, { type: "queue", key: "kol", d: 1 })).toBe("queue");
     expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1, n: 5 })).toBe("queue"); // one message for several clicks: stops at the limit
-    expect(rtApply(b, 1, { type: "queue", key: "ak", d: 1 })).toBeNull(); // each player has his own 50
+    expect(rtApply(b, 1, { type: "queue", key: "ak", d: 1 })).toBeNull(); // each player has his own 30
     expect(rtApply(b, 0, { type: "queue", key: "ak", d: -1 })).toBeNull(); // taking one out makes room for one
     expect(rtApply(b, 0, { type: "queue", key: "uzi", d: 1 })).toBeNull();
     expect(rtApply(b, 0, { type: "queue", key: "uzi", d: 1 })).toBe("queue");
     b.money[0] = 1e9;
-    run(b, 20); // the order stays and appears again with every tick: the field fills beyond 50
+    run(b, 20); // the order stays and appears again with every tick: the field fills beyond 30
     run(b, 20);
-    expect(mine(b, 0).length).toBeGreaterThan(50); // 41 units per tick
+    expect(mine(b, 0).length).toBeGreaterThan(30); // 25 units per tick
   });
   it("tickIn counts down to the next 20 s tick", () => {
     const b = rt(5);
@@ -354,7 +354,7 @@ describe("preview of clicked orders", () => {
     expect([p.workers[0], p.works[0].oil, p.queue[0].ak, p.units.length]).toEqual([1, RT.buildTicks, 1, 2]);
     expect(b.works[0]).toEqual({});
     expect([b.workers[0], b.oilLv[0], b.queue[0].ak, b.units.length, b.money[0], b.nid]).toEqual([0, 0, undefined, 1, b.money[0], 5]); // 5: the four starting nests took ids 1 to 4
-    b.queue[0].ak = 40;
+    b.queue[0].ak = 20;
     expect(rtApply(rtPreview(b, 0), 0, { type: "queue", key: "jav", d: 1 })).toBeNull(); // no limit on the field
   });
 });
@@ -520,13 +520,23 @@ describe("patch 14.12.", () => {
     }
   });
   it("men walk round a standing vehicle, and a row of them, instead of shoving it along", () => {
-    for (const row of [[0], [-120, 0, 120]]) {
+    for (const row of [[0], [-140, 0, 140]]) {
       const tanks = row.map((dy, i) => ({ id: 10 + i, t: "kol", team: 0, x: 1500, y: 1688 + dy }));
       const c = field([...tanks, { id: 2, t: "sol", w: "ak", team: 0, x: 1200, y: 1688 }]);
       for (const u of c.units) if (u.t === "kol") u.cons = 1e9; // held where it is
       for (let i = 0; i < 8 * 60; i++) stepBattle(c, []);
       for (const u of c.units.filter((v: any) => v.t === "kol")) expect([u.x, u.y]).toEqual([1500, 1688 + row[u.id - 10]]);
       expect(c.units.find((v: any) => v.id === 2).x).toBeGreaterThan(1700);
+    }
+  });
+  it("vehicles never drive into each other: they keep the room of their hulls and line up side by side", () => {
+    const c = field([...["mas", "mas", "kol", "tec", "mini"].map((t, i) => ({ id: 1 + i, t, team: 0, x: 900 + 30 * i, y: 1650 + 20 * i })), { id: 9, t: "mg", team: 1, x: 4200, y: 1688 }]);
+    for (const u of c.units) u.hp = u.mh = 1e9;
+    for (let t = 0; t < 30 * 60; t++) {
+      stepBattle(c, []);
+      if (t < 90) continue; // they start on one spot
+      const v = c.units.filter((u: any) => BODY[u.t as keyof typeof BODY]);
+      for (let i = 0; i < v.length; i++) for (let j = i + 1; j < v.length; j++) expect(hullRoom(v[i], v[j]).room).toBeGreaterThan(0);
     }
   });
   it("also next to the side line", () => {

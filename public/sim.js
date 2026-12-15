@@ -27,6 +27,29 @@ const ASS = 475;
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
 export const HB = { sol: 16, tec: 30, mini: 32, kol: 44, mas: 46, mgx: 75, mg: 55, pak: 42, mor: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
+/** The ground a vehicle really takes, as [half length, half width] of its drawn hull (measured at USC 2.88, the gun barrel left out).
+ *  Vehicles keep this much room among each other: close side by side, further apart one behind the other. */
+export const BODY = { tec: [77, 40], mini: [66, 46], kol: [82, 54], mas: [124, 72] };
+export const BODY_GAP = 20;
+/** How two vehicles stand to each other: the hulls as rounded bars along their headings. Returns the free room between them
+ *  (negative: they are inside each other) and the direction from a to c in which they part. */
+export function hullRoom(a, c) {
+  const bar = (u) => { const [l, w] = BODY[u.t], h = u.a ?? (u.team === 0 ? 0 : PI), s = l - w; return { x: u.x, y: u.y, dx: dcos(h) * s, dy: dsin(h) * s, w }; };
+  const p = bar(a), q = bar(c);
+  let best = 1e9, nx = 0, ny = 0;
+  // from the two ends and the middle of one bar to the nearest point of the other, both ways round
+  for (const [from, to, sign] of [[p, q, 1], [q, p, -1]]) for (const k of [-1, 0, 1]) {
+    const x = from.x + from.dx * k, y = from.y + from.dy * k, ll = to.dx * to.dx + to.dy * to.dy;
+    const t = ll ? Math.max(-1, Math.min(1, ((x - to.x) * to.dx + (y - to.y) * to.dy) / ll)) : 0;
+    const ex = (to.x + to.dx * t - x) * sign, ey = (to.y + to.dy * t - y) * sign, d = len(ex, ey);
+    if (d < best) { best = d; nx = ex; ny = ey; }
+  }
+  // bars that cross or lie on each other: part them sideways from the way of the first one
+  const l = len(nx, ny);
+  if (l < 1) { const h = a.a ?? 0, side = (c.x - a.x) * -dsin(h) + (c.y - a.y) * dcos(h) < 0 ? -1 : 1; nx = -dsin(h) * side; ny = dcos(h) * side; }
+  else { nx /= l; ny /= l; }
+  return { room: best - p.w - q.w, nx, ny };
+}
 export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
   kol: { fuel: 1, c: 500000, hp: 1200, d: 400, r: 900, s: 70, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3 },
@@ -905,7 +928,7 @@ function spread(g, gap, k = 1, w = W) {
   // real-time crowds: only neighbours can touch. The cell is wider than the widest pair, with room for the pushing.
   let near = null, grid = null;
   if (GRID.on && g.length > 48) {
-    grid = makeGrid(192, w);
+    grid = makeGrid(288, w);
     for (let i = 0; i < g.length; i++) gridAdd(grid, g[i].x, g[i].y, i);
     near = [];
   }
@@ -926,12 +949,15 @@ function spread(g, gap, k = 1, w = W) {
       const dy = c.y - a.y;
       if (!dx && !dy) dx = 0.01; // two on one spot: give them a direction to part in
       const d = len(dx, dy);
-      if (d >= m) continue;
+      // two vehicles keep the room of their hulls, not of the round hit body
+      const hull = k === 2 && BODY[a.t] && BODY[c.t] ? (d < BODY[a.t][0] + BODY[c.t][0] + BODY_GAP ? hullRoom(a, c) : null) : undefined;
+      if (hull === undefined ? d >= m : !hull || hull.room >= BODY_GAP) continue;
       const ba = UNITS[a.t].bld;
       const bb = UNITS[c.t].bld;
       let fa = ba ? 0 : bb ? 2 : 1;
       let fb = bb ? 0 : ba ? 2 : 1;
-      const p = (m - d) / 2 / d;
+      let p = (m - d) / 2 / d, px = dx, py = dy;
+      if (hull) { p = (BODY_GAP - hull.room) / 2; px = hull.nx; py = hull.ny; }
       // real-time match: nobody shoves a vehicle along. A man gives way to it, and of two vehicles the driving one gives way to the standing one.
       if (k === 2 && !ba && !bb) {
         const va = vehicle(a), vc = vehicle(c);
@@ -941,10 +967,10 @@ function spread(g, gap, k = 1, w = W) {
           if (ma !== mc) { fa = ma ? 2 : 0; fb = mc ? 2 : 0; }
         }
       }
-      a.x -= dx * p * fa;
-      a.y -= dy * p * fa;
-      c.x += dx * p * fb;
-      c.y += dy * p * fb;
+      a.x -= px * p * fa;
+      a.y -= py * p * fa;
+      c.x += px * p * fb;
+      c.y += py * p * fb;
     }
   }
 }
