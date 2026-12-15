@@ -70,4 +70,29 @@ Bessere Formen allein beheben B1 bis B7, aber nicht B9 bis B11: Ohne Ellbogen k�
 5. Tests, Sicht im echten Spiel, Vorher/Nachher-Reihe.
 
 ### Stand
-- Schritt 1 bis 5: siehe Abschnitt "Ergebnis" unten (wird beim Abschluss nachgeführt).
+- Schritt 1 bis 5 gebaut, Commit `a502fc8` und Folge-Commit (lokal, nicht gepusht).
+
+### Ergebnis (16.12., gemessen an `public/model-soldier.js`)
+| Nr. | Was | Vorher | Nachher |
+|---|---|---|---|
+| B1 | Kopf mit Helm | 22 % | 3,15 von 18,15 = 17 % |
+| B2 | Schulterbreite | 46 % | 5,7 = 31 % |
+| B3 | Hüftbreite | 42 % | 3,85 = 21 % |
+| B5 | Arm bis Handfläche | 57 % | 6,7 = 37 % |
+| B6 | Sturmgewehr | 104 % | 13,1 = 72 % |
+| B7 | Scharfschützengewehr | 141 % | 16,8 = 93 % |
+| B8 | Schritte je Sekunde bei Tempo 65 | 4,6 | 2,9 (Schritt = 3,2 + 0,2 × Tempo, Tempo in Modelleinheiten) |
+| B9 | Armgelenke | 0 | Schulter und Ellbogen je Arm |
+
+- Beine 8,4 von 18,15 = 46 %. Javelin 11,3 = 62 %, Granatwerfer 10,8 = 60 %.
+- Gang: Fußbahn mit Aufsetzen, Abrollen, Schwung; Becken dreht und kippt, Brust dreht dagegen; Gehen (Tempo 30), Laufen (65), Sprint mit Flugphase (180).
+- Der Takt kommt jetzt aus dem echten Tempo in `poseSoldier`; die Begrenzung "Beine nur 20 % schneller" (`e.gait` in `render3d.js`) wirkt auf Soldaten nicht mehr, der Code dort ist unverändert.
+- Zeichenaufrufe je Soldat: 14 starre Teile (vorher 11 bis 12), aus dem Code gezählt, nicht im Spiel gemessen.
+- Bilder: `img/soldaten-vorher-*.png` gegen `img/soldaten-nachher-*.png` (Gehen, Laufen, Sprint von der Seite; Laufen von vorn und hinten; Zielen; Stehen; Umschauen mit Hocke; Spiel bei Zoom 6 und 10).
+- Ansicht: `/model-view.html?cycle=6&walk=1&mv=65&w=ak&yaw=0` (`mv` = Tempo, `turn=-1.57` von vorn, `k=mg|mgx|tec` Schützen in Stellungen).
+
+### Offen
+- Ben schaut im Spiel an (bewegt, nicht nur Standbild).
+- Rückstoß und Wegschleudern durch Panzertreffer nur im Code geprüft, nicht im Bild.
+- Soldaten wirken aus der Ferne kleiner, weil sie schlanker sind; Entscheidung Ben, ob sie insgesamt größer gezeichnet werden.
+- Bildrate mit mehreren hundert Soldaten nicht gemessen.
