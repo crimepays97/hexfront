@@ -29,6 +29,10 @@
 - Der Biker überquert den Zielstreifen nie: er patrouilliert wie der Hubschrauber vor der Linie (`noEnd`, `airLine`), zählt nicht für den Durchbruchsieg und nicht für `front()`/Durchbruch-Wertung. Der frühere Ausschluss aus dem Sammellager ist zurückgenommen. Test „never crosses the last line".
 - Reifenspur: ein Motorrad zieht eine Spur in der Mitte, nicht zwei (`dustOf` in `game.js`).
 
+## Fehler 17.12.2026 (Live)
+- Kopf fiel nicht ab: der Client erriet den Schützen als nächsten Gegner um den Schlagpunkt (`killerOf`, 90 Einheiten); ein eigener Soldat daneben oder der schon weitergefahrene Biker gab "ak" statt "bik". Jetzt trägt der Schlag den Schützen selbst (`lh.by = "bik"`, `sim.js`).
+- Karten-Vorschau drehte sich wild: das Vorschau-Modell bekam kein `t` (Einheitentyp), die Motorrad-Pose addierte ihre Neigung jedes Bild. `card-model.js` übergibt jetzt den Typ und misst das Modell in der echten Sitzhaltung.
+
 ## Stand
 Gebaut, getestet (289/289), in Modell-, Todes- und Spielansicht gesehen. Nicht gepusht.
 Offen: Blut-Spritzer und Ton beim Kopfschlag; Balance im echten Spiel; Karteninfo zeigt „Reichweite 300 / Feuerrate 0,1 s“, was für den Biker nur Sicht und Schlagtakt ist.

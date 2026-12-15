@@ -460,7 +460,7 @@ const CP=[];
 const wreck=u=>{const w=wreck0(u);if(u.blown?.nuke){const to=flung(u);w.fx=w.x;w.fy=w.y;w.x=to.x;w.y=to.y;w.nuke=1;w.t0=performance.now()}return w};
 function blownCp(c,u){if(u.blown.nuke){const to=flung(u);c.nuke=1;c.fx=c.x;c.fy=c.y;c.x=to.x;c.y=to.y;c.fd=to.a;return c}const d=Math.hypot(u.x-u.blown.x,u.y-u.blown.y),far=u.blown.tank?190+70*Math.random():45+60*Math.max(0,1-d/75);c.tank=!!u.blown.tank;c.fx=c.x;c.fy=c.y;c.x=Math.max(30,Math.min(RT.w-30,c.x+Math.cos(c.fd)*far));c.y=Math.max(10,Math.min(RT.h-10,c.y+Math.sin(c.fd)*far));return c}
 // what killed him, for the way he falls (looks only): the enemy standing where the last hit came from
-function killerOf(u){const lh=u.lh,b=B();if(!lh||!b)return'';let best=null,bd=90*90;for(const o of b.units){if(o.team===u.team)continue;const d=(o.x-lh.x)**2+(o.y-lh.y)**2;if(d<bd){bd=d;best=o}}return best?(best.t==='sol'?best.w:best.t):''}
+function killerOf(u){const lh=u.lh,b=B();if(lh?.by)return lh.by;if(!lh||!b)return'';let best=null,bd=90*90;for(const o of b.units){if(o.team===u.team)continue;const d=(o.x-lh.x)**2+(o.y-lh.y)**2;if(d<bd){bd=d;best=o}}return best?(best.t==='sol'?best.w:best.t):''}
 function mkCp(u){const lh=u.lh,fd=(lh?Math.atan2(u.y-lh.y,u.x-lh.x):Math.random()*6.283)+(Math.random()-.5)*.7;if(CP.length>200)CP.shift();return{t:B()?.tick??0,x:u.x,y:u.y,team:u.team,w:u.w,by:killerOf(u),fd,t0:performance.now(),R:12+Math.random()*7,s:Array.from({length:8},()=>Math.random()),br:Array.from({length:12},()=>.72+Math.random()*.55)}}
 
 // ---------- the field: follows the server clock, effects from the simulation's events ----------

@@ -27,6 +27,7 @@ describe("Guerilla Biker", () => {
     const ev = run(b, 14);
     expect(ev.some((e) => e.k === "chop")).toBe(true);
     expect(foe.hp).toBeLessThanOrEqual(0);
+    expect(foe.lh?.by).toBe("bik"); // the client names the killer from this: the beheading is drawn only for a biker's kill
     expect(bik.hp).toBeGreaterThan(0);
   });
   it("swings out and strikes again", () => {

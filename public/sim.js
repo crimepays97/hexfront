@@ -972,7 +972,7 @@ function bikeCharge(b, u, e, d, dt, ev) {
         k.hit = 1;
         if (e.hp > 0 && Math.abs(f - BIKE.hitF) <= BIKE.dF && Math.abs(r - BIKE.pass) <= BIKE.dR) {
           damage(b, e, d.d, u.id);
-          e.lh = { x: u.x, y: u.y };
+          e.lh = { x: u.x, y: u.y, by: "bik" }; // `by`: the client names the killer from this (the biker has moved on by the time the death is drawn)
           ev.push({ k: "chop", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team, src: u.id, tg: e.id });
         }
       }
