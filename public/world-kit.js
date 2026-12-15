@@ -123,3 +123,21 @@ export function stripKit(S, width) {
     done() { return [...kits.values()].map((k) => k.done()).filter(Boolean); },
   };
 }
+
+/** The same kit for the far view: everything small is left out (sills, bars, bricks, pots ...), so a house keeps its shape, its windows and
+ *  its colours with a fraction of the triangles. The caller runs the same building code on both kits, so both draw the same house. */
+export function farKit(S, min = 70) {
+  const k = makeWorldKit(S), tri = k.tri, quad = k.quad, fan = k.fan, box = k.box, frustum = k.frustum, blob = k.blob, disc = k.disc;
+  const area = (a, b, c) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; return Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2; };
+  let pass = 0; // inside a shape that is kept every face is drawn, however small
+  const whole = (fn, a) => { pass++; fn(...a); pass--; };
+  k.tri = (a, b, c, ...q) => { if (pass || area(a, b, c) >= min) tri(a, b, c, ...q); };
+  k.quad = (a, b, c, d, ...q) => { if (pass || area(a, b, c) + area(a, c, d) >= min) whole(quad, [a, b, c, d, ...q]); };
+  k.fan = (pts, ...q) => { if (pass || pts.length > 6) whole(fan, [pts, ...q]); };
+  k.box = (lx, ly, L, Wd, z, h, ...q) => { if (pass || Math.max(L * Wd, L * h, Wd * h) >= min * 1.3) whole(box, [lx, ly, L, Wd, z, h, ...q]); };
+  k.obox = () => {};
+  k.frustum = (x, y, z, r0, r1, h, ...q) => { if (pass || (r0 + r1) * h >= min * 1.3) whole(frustum, [x, y, z, r0, r1, h, ...q]); };
+  k.blob = (x, y, z, rx, ry, rz, ...q) => { if (pass || Math.max(rx * ry, rx * rz, ry * rz) * 3 >= min * 1.3) whole(blob, [x, y, z, rx, ry, rz, ...q]); };
+  k.disc = (x, y, z, r, ...q) => { if (pass || r * r * 3 >= min) whole(disc, [x, y, z, r, ...q]); };
+  return k;
+}

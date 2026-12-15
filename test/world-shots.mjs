@@ -60,6 +60,12 @@ if (mode === "shots") {
 } else {
   await open({ n: process.env.N ?? "150" }); await page.waitForTimeout(3000);
   console.log(JSON.stringify(await page.evaluate(() => window.__stats())));
+  console.log("houses", JSON.stringify(await page.evaluate(async () => { // triangles per house, built the way city3d.js builds them
+    const { makeWorldKit } = await import("/world-kit.js"), { buildHouse } = await import("/world-house.js"), { Q } = await import("/sim.js");
+    const P = { walls: ["#c49a6c", "#b98a5f", "#a8794f"], roof: ["#9a7650"], trim: "#dcc29a", edge: "#8a6342", dark: "#2a2018", wood: "#5a3f28", shut: ["#4f6a4a", "#7a4a32"], cloth: ["#a39a6c"], steel: "#6b6f72", char: "#3b3027" };
+    const n = []; for (const c of window.__city) { if (c.stall) continue; const k = makeWorldKit(Q * 0.01); buildHouse(k, c, P, window.__city); n.push(k.count); }
+    n.sort((a, b) => a - b); return { houses: n.length, min: n[0], median: n[n.length >> 1], max: n[n.length - 1], sum: n.reduce((s, v) => s + v, 0) };
+  })));
 }
 console.log("errors", errors.length ? errors : "none");
 await browser.close();
