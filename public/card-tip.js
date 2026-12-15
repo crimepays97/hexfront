@@ -7,8 +7,8 @@ import { RT, VEHICLE, workerPrice } from './rt.js';
 import { yardText } from './yard.js';
 
 const T = {
-  de: { dmg: 'Schaden pro Schuss', hp: 'Leben', cd: 'Feuerrate', range: 'Reichweite', minr: 'Mindestreichweite', speed: 'Bewegungstempo', targets: 'Ziele', ground: 'nur Bodeneinheiten', air: 'nur Luftziele', veh: 'Fahrzeuge und Stellungen', vehair: 'Fahrzeuge, Stellungen, Luft', kill: 'zerstört das Ziel', splash: 'Flächenschaden', radius: 'Radius', bomb: 'je Bombe', both: 'Boden und Luft', s: 's' },
-  en: { dmg: 'Damage per shot', hp: 'Health', cd: 'Attack interval', range: 'Range', minr: 'Minimum range', speed: 'Move speed', targets: 'Targets', ground: 'ground units only', air: 'air targets only', veh: 'vehicles and emplacements', vehair: 'vehicles, emplacements, air', kill: 'destroys the target', splash: 'Splash damage', radius: 'radius', bomb: 'per bomb', both: 'ground and air', s: 's' },
+  de: { dmg: 'Schaden pro Schuss', hp: 'Leben', cd: 'Feuerrate', range: 'Reichweite', minr: 'Mindestreichweite', speed: 'Bewegungstempo', oil: 'Ölverbrauch', unitOil: 'Öl/s', targets: 'Ziele', ground: 'nur Bodeneinheiten', air: 'nur Luftziele', veh: 'Fahrzeuge und Stellungen', vehair: 'Fahrzeuge, Stellungen, Luft', kill: 'zerstört das Ziel', splash: 'Flächenschaden', radius: 'Radius', bomb: 'je Bombe', both: 'Boden und Luft', s: 's' },
+  en: { dmg: 'Damage per shot', hp: 'Health', cd: 'Attack interval', range: 'Range', minr: 'Minimum range', speed: 'Move speed', oil: 'Oil use', unitOil: 'oil/s', targets: 'Targets', ground: 'ground units only', air: 'air targets only', veh: 'vehicles and emplacements', vehair: 'vehicles, emplacements, air', kill: 'destroys the target', splash: 'Splash damage', radius: 'radius', bomb: 'per bomb', both: 'ground and air', s: 's' },
 };
 
 /** Numbers of one card (unit or fortification) with what the own team has researched. */
@@ -26,7 +26,7 @@ function baseStats(key) {
   const w = WEAPONS[key], u = UNITS[key];
   if (w) return { dmg: w.d, hp: w.hp ?? UNITS.sol.hp, cd: w.cd, range: w.r, speed: w.s ?? UNITS.sol.s, hits: w.aa ? 'air' : w.armorOnly ? (w.antiAir ? 'vehair' : 'veh') : w.noAir ? 'ground' : 'both' };
   if (!u) return null;
-  return { dmg: u.d, hp: u.hp, cd: u.cd, range: u.r, min: u.min, speed: u.s, hits: u.aa ? 'air' : u.noAir ? 'ground' : 'both' };
+  return { dmg: u.d, hp: u.hp, cd: u.cd, range: u.r, min: u.min, speed: u.s, fuel: u.fuel, hits: u.aa ? 'air' : u.noAir ? 'ground' : 'both' };
 }
 
 /** Splash of one card as [damage, radius] rings, inner first; null when it only hurts its target. */
@@ -100,7 +100,7 @@ export function cardTip(key, lang, research = {}) {
   const up = (k) => (s[k] !== base[k] ? 'ct-up' : '');
   return `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(DESC[l][key])}</div>` : '') + (SPECIAL[key] ? `<div class="ct-special">★ ${l === 'de' ? 'Spezialeinheit der' : 'Special Unit of the'} <em>${esc(SPECIAL[key])}</em></div>` : '') +
     row(t.dmg, fmt(s.dmg, l), up('dmg')) + splash + row(t.hp, fmt(s.hp, l), up('hp')) + row(t.cd, `${fmt(s.cd, l)} ${t.s}`, up('cd')) +
-    row(t.range, fmt(s.range, l), up('range')) + (s.min ? row(t.minr, fmt(s.min, l)) : '') + (s.speed ? row(t.speed, fmt(s.speed, l), up('speed')) : '') + row(t.targets, t[s.hits], 'ct-' + s.hits);
+    row(t.range, fmt(s.range, l), up('range')) + (s.min ? row(t.minr, fmt(s.min, l)) : '') + (s.speed ? row(t.speed, fmt(s.speed, l), up('speed')) : '') + (s.fuel ? row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) : '') + row(t.targets, t[s.hits], 'ct-' + s.hits);
 }
 
 const B = {

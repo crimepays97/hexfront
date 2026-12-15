@@ -9,7 +9,7 @@ import { wheelSet, trackSet, ROLL } from './model-parts.js';
 
 const GREY = '#465034', LIGHT = '#6b6446', PLATE = '#3b442d', DARK = '#2a2e30', BLACK = '#151718', TRACK = '#3a332d', CLEAT = '#564a3d';
 const RUB = '#1d1e1f', HUB = '#525b3d', LAMP = '#e8e1c0', GLASS = '#1d2c33', CAN = '#5a5a3a', RED = '#8a2a22', RUST = '#6e4429';
-const SIZE = 0.8; // of the field units the model is drawn in
+const SIZE = 0.72; // of the field units the model is drawn in
 const D = 17; // height of the deck and the fenders
 
 /** collector() plus a few shapes: tb (a block from a bottom to a top rectangle), rod (a round bar between two points), loop (a profile with holes). */

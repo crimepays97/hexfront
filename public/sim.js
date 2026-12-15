@@ -26,11 +26,11 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 /** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
-export const HB = { sol: 16, tec: 30, mini: 32, kol: 44, mas: 46, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
+export const HB = { sol: 16, tec: 30, mini: 32, kol: 44, mas: 41, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 /** The ground a vehicle really takes, as [half length, half width] of its drawn hull (measured at USC 2.88, the gun barrel left out).
  *  Vehicles keep this much room among each other: close side by side, further apart one behind the other. */
-export const BODY = { tec: [77, 40], mini: [66, 46], kol: [82, 54], mas: [124, 72] };
+export const BODY = { tec: [77, 40], mini: [66, 46], kol: [82, 54], mas: [112, 65] };
 export const BODY_GAP = 20;
 /** How two vehicles stand to each other: the hulls as rounded bars along their headings. Returns the free room between them
  *  (negative: they are inside each other) and the direction from a to c in which they part. */
@@ -55,7 +55,7 @@ export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
   kol: { fuel: 1, c: 500000, hp: 1200, d: 400, r: 900, s: 70, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3 },
   // Mastodon: the heavy tank. One shot kills a battle tank; slow, thirsty, blind to aircraft. `huge`: needs the widest way through the town.
-  mas: { fuel: 2.5, c: 1560000, hp: 3600, d: 1500, r: 1000, s: 50, cd: 5.8, rad: 22, noAir: 1, armor: 1, huge: 1, crew: 4 },
+  mas: { fuel: 2.5, c: 1560000, hp: 3600, d: 1500, r: 1000, s: 50, cd: 5.8, rad: 20, noAir: 1, armor: 1, huge: 1, crew: 4 },
   // Technical: a pickup with a light machine gun on its bed. Fast, unarmored in the fight; `armor` only lets the Javelin lock on to it, `light`: it cannot roll over houses and drives round them.
   tec: { fuel: 0.3, c: 160000, hp: 350, d: 25, r: 700, s: 110, cd: 0.3, bs: 2109, rad: 11, noAir: 1, armor: 1, light: 1, crew: 2 },
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
@@ -167,7 +167,9 @@ export const MAS_SPLASH = { r: 70, share: 0.016 }; // Mastodon: 24 damage within
 export const TEC_GUN = 35;
 /** The technical never slows down for an enemy: `reach` before its range it goes into one long drift that ends inside the range, side-on
  *  by `yaw` radians. `arc`: how far its path bends while sliding, `inside`: how far within the range it comes to rest, `accel`: pulling away. */
-export const DRIFT = { reach: 150, inside: 50, yaw: 1.15, arc: 0.45, min: 120, still: 0.9, longest: 3, accel: 420 };
+export const DRIFT = { reach: 150, inside: 50, yaw: 1.15, arc: 0.45, min: 120, still: 0.9, longest: 3, accel: 420, run0: 250, run1: 650 };
+/** How much of a drift a run-up earns (0..1): none for a truck that has only just set off or stood still a moment ago, all of it after `run1` units of driving at speed. */
+const driftWeight = (u, fast) => Math.min(Math.max(0, ((u.run ?? 0) - DRIFT.run0) / (DRIFT.run1 - DRIFT.run0)), Math.max(0, ((u.v ?? 0) - DRIFT.min) / (0.85 * fast - DRIFT.min)), 1);
 /** Seconds a crew needs to get out of a vehicle it was told to leave. */
 export const BAIL_SECONDS = 1.5;
 /** Retreating and evacuating units move this much faster. */
@@ -904,27 +906,29 @@ function drive(u, e, dist, stuck, d, fast, dt) {
   if (e) u.ga = datan2(e.y - u.y, e.x - u.x);
   else delete u.ga;
   // how near the enemy has to be: a truck at speed starts early, a drift goes on, one that has come to rest holds its ground
-  const limit = u.sk ? d.r + (u.sk.t < u.sk.T ? DRIFT.reach : 0) : d.r + (u.v > DRIFT.min ? DRIFT.reach : 0);
+  const limit = u.sk ? d.r + (u.sk.t < u.sk.T ? DRIFT.reach : 0) : d.r + (driftWeight(u, fast) > 0.2 ? DRIFT.reach : 0);
   if (!e || stuck || dist > limit) {
     delete u.sk;
     u.v = stuck ? 0 : Math.min(fast, (u.v ?? 0) + DRIFT.accel * dt); // drives on from the speed it still has
+    u.run = stuck ? 0 : (u.run ?? 0) + u.v * dt; // the run-up: how far it has driven since it last stood or drifted
     if (u.yaw) u.yaw = Math.abs(u.yaw) < 0.02 ? 0 : u.yaw * (1 - 3 * dt); // and straightens up bit by bit
     return false;
   }
   if (!u.sk) {
-    const v0 = u.v > DRIFT.min ? u.v : 0, way = Math.max(0, dist - d.r + DRIFT.inside);
+    const w = driftWeight(u, fast), v0 = u.v > DRIFT.min ? u.v * (0.25 + 0.75 * w) : 0, way = Math.max(0, dist - d.r + DRIFT.inside);
     u.side = u.id % 2 ? 1 : -1;
-    u.sk = { t: 0, T: v0 ? Math.max(DRIFT.still, Math.min(DRIFT.longest, way / (0.583 * v0))) : DRIFT.still, v0, dir: u.a ?? u.ga, y0: u.yaw ?? 0 };
+    u.sk = { t: 0, T: v0 ? Math.max(DRIFT.still, Math.min(DRIFT.longest, way / (0.583 * v0))) : DRIFT.still, v0, dir: u.a ?? u.ga, y0: u.yaw ?? 0, w }; // a short run-up gives a shorter, smaller slide (none at all from standing)
+    u.run = 0;
   }
   const k = u.sk;
   k.t += dt;
   const p = Math.min(1, k.t / k.T);
   // the tail swings out softly, a touch too far, and settles
   const swing = p * p * (3 - 2 * p) + 0.16 * p * p * dsin(PI * p);
-  u.yaw = k.y0 + (u.side * DRIFT.yaw - k.y0) * swing;
+  u.yaw = k.y0 + (u.side * DRIFT.yaw * k.w - k.y0) * swing;
   u.v = k.v0 * (1 - p * p * (2 - p)); // hardly slows at first, then bleeds off gently
   if (u.v > 0) {
-    const h = k.dir - u.side * DRIFT.arc * p * (1 - p); // the path bows a little while it slides
+    const h = k.dir - u.side * DRIFT.arc * k.w * p * (1 - p); // the path bows a little while it slides
     u.vx = dcos(h) * u.v; u.vy = dsin(h) * u.v;
     u.x += u.vx * dt; u.y += u.vy * dt;
   }

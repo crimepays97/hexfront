@@ -849,10 +849,21 @@ describe("Javelin against aircraft", () => {
 });
 
 describe("technical", () => {
-  it("drives at its target head-on, then stands side-on and keeps its gun on it", () => {
+  it("hardly drifts after a short hop from standing: a new target only just out of range", () => {
     const b: any = createRt(3);
     const add = (o: any) => { const u = { hp: 1000, mh: 1000, cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, ...o }; b.units.push(u); return u; };
     const tec = add({ id: 1, t: "tec", team: 0, x: 3000, y: 1600 });
+    add({ id: 2, t: "sol", w: "ak", team: 1, x: 3000 + UNITS.tec.r + 40, y: 1600, hp: 100000, mh: 100000, cons: 1e9 });
+    const ev: any[] = [];
+    let most = 0;
+    for (let i = 0; i < 300; i++) { stepBattle(b, ev); most = Math.max(most, Math.abs(tec.yaw ?? 0)); }
+    expect(most).toBeLessThan(0.1);
+    expect(tec.x - 3000).toBeLessThan(120);
+  });
+  it("drives at its target head-on, then stands side-on and keeps its gun on it", () => {
+    const b: any = createRt(3);
+    const add = (o: any) => { const u = { hp: 1000, mh: 1000, cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, ...o }; b.units.push(u); return u; };
+    const tec = add({ id: 1, t: "tec", team: 0, x: 2000, y: 1600 }); // a long run-up earns the whole drift
     add({ id: 2, t: "sol", w: "ak", team: 1, x: 4300, y: 1600, hp: 100000, mh: 100000, cons: 1e9 });
     const ev: any[] = [];
     for (let i = 0; i < 30; i++) stepBattle(b, ev);
