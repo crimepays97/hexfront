@@ -227,13 +227,16 @@ export function datan2(y, x) {
 const len = (x, y) => Math.sqrt(x * x + y * y);
 
 export function mulberry32(a) {
-  return function () {
+  const f = function () {
     a |= 0;
     a = (a + 0x6d2b79f5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  f.get = () => a; // the whole state is one number: a copy of the match keeps it and hands it back with set
+  f.set = (v) => { a = v | 0; };
+  return f;
 }
 
 

@@ -45,6 +45,27 @@ describe("client session", () => {
     expect(s.b!.queue[0].ak).toBe(1)
   })
 
+  it("a late action rebuilds from a kept copy and ends exactly like a rebuild from tick 0", () => {
+    let t = 10_000
+    const log: any[] = []
+    for (let i = 0; i < 20; i++) log.push({ tick: 30 + i * 200, team: i % 2, a: { type: "queue", key: i % 3 ? "ak" : "kol", d: 1, n: 3 } })
+    const s = createSession(() => t)
+    s.setState(state({ now: t, log }))
+    for (let i = 0; i < 40; i++) { t += 3_000; s.advance(); s.advance() } // plays on and keeps copies on the way
+    expect(s.snaps.length).toBeGreaterThan(2)
+    const late = { tick: 2600, team: 0, a: { type: "queue", key: "uzi", d: 1, n: 2 } }
+    const ref = createRt(7)
+    ref.log = [...log, late] as any
+    s.push(late as any)
+    expect(s.b!.tick).toBeGreaterThan(3000)
+    rtAdvance(ref, s.b!.tick)
+    const pick = (b: any) => JSON.stringify([b.tick, b.money, b.units.map((u: any) => [u.id, u.x, u.y, u.hp, u.dead]), b.rng])
+    expect(pick(s.b)).toBe(pick(ref))
+    expect(s.b!.rng()).toBe(ref.rng())
+    expect(s.resyncs).toBe(1)
+    expect(s.b!.log.length).toBe(21)
+  })
+
   it("batched queue action: n clicks in one message", () => {
     const b = createRt(1)
     b.log = [{ tick: 0, team: 0, a: { type: "queue", key: "ak", d: 1, n: 4 } }] as any
