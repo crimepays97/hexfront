@@ -21,3 +21,53 @@ Etwas realistischerer, griffigerer Körperbau im Stil von Plastik-Armeemännchen
 - Befund per Phasenansicht (`/model-view.html?cycle=6&walk=1&w=ak&yaw=0`, ein Soldat in 6 Schrittphasen, Zeit eingefroren): Beine nur 37 % der Höhe, dauerhaft geduckt (Ruhestellung mit tief gebeugtem Knie), kleine Schritte, Füße schweben bei gebeugten Beinen.
 - Geändert: Beine länger (Hüfte 8,4 statt 6,9, `RISE` 3,2), aufrechtere Ruhestellung (`STANCE`), größerer Schritt (`amp` 0,78), der ganze Mann wird um das gesenkt, was den Beinen fehlt, damit der Standfuß am Boden bleibt (`drop` in `poseSoldier`), weniger Vorlage.
 - Weiter gefeinert: Gewehr und Scharfschützengewehr 20 % kleiner (`WSC`, um den Griff, zweite Hand zieht mit; Schüsse kommen nicht aus einer Modell-Mündung, daher ohne Folgen). Offen: Arme und Schwingen im Spiel prüfen.
+
+## Nachtrag 2, 15.12. (Neuaufbau als Skelett; Ben: "noch sehr off, vor allem die Animationen")
+
+### Problem
+Die Soldaten wirken wie Lego-Figuren und bewegen sich unnatürlich. Weiter an Zahlen drehen hilft nicht, der Aufbau selbst ist die Ursache.
+
+### Intent
+Aus der Spielansicht (Zoom bis 14×) überzeugend aussehen und sich glaubwürdig bewegen, ohne die Spiellogik zu ändern.
+
+### Goal
+1. Proportionen: Kopf 1/6 bis 1/5 der Höhe, Beine etwa 47 %, Schultern breiter als Hüfte, Waffe kürzer als der Mann.
+2. Gehen, Laufen, Stehen, Zielen, Umschauen, Rückstoß, Hocke glaubwürdig in der Phasenansicht (Seite, Front, Rücken).
+3. `npx vitest run` grün.
+4. Vorher/Nachher-Bilder unter `docs/packages/img/soldaten-*.png`.
+
+### Befund (gemessen am Stand `e29f9c1`, Maße aus `model-soldier.js`, Bilder `img/soldaten-vorher-*.png`)
+| Nr. | Was | Ist | Mensch / Ziel |
+|---|---|---|---|
+| B1 | Kopf mit Helm | 4,0 von 17,9 = 22 % der Höhe | 17 bis 20 % |
+| B2 | Schulterbreite über die Arme | 8,3 = 46 % der Höhe | etwa 27 %, Spielzeug bis 32 % |
+| B3 | Hüftbreite über die Oberschenkel | 7,5 = 42 % | etwa 20 % |
+| B4 | Oberschenkel-Dicke | 3,5 = 20 % | etwa 10 % |
+| B5 | Arm (Schulter bis Hand) | 10,2 = 57 % | etwa 37 % |
+| B6 | Sturmgewehr | 18,7 = 104 % der Mannhöhe | echt etwa 50 % |
+| B7 | Scharfschützengewehr | 25,2 = 141 % | echt etwa 65 % |
+| B8 | Schrittfrequenz Sturmgewehr (Tempo 65, Zyklus 28,56 Feldeinheiten) | 4,6 Schritte/s | Laufen etwa 3 |
+| B9 | Bewegliche Armgelenke | 0 (Arme und Waffe sind ein starrer Block) | Schulter und Ellbogen je Arm |
+| B10 | Fuß | immer flach, kein Abrollen; Gang ist ein tiefer Ausfallschritt mit dauernd gebeugten Knien | Ferse setzt auf, Fuß rollt ab, Standbein fast gestreckt |
+| B11 | Becken | dreht und kippt nicht, Oberkörper dreht nicht gegen | Becken dreht mit dem Schwungbein, Schultern dagegen |
+
+B1 bis B7 erklären den Lego-Eindruck (alles fast doppelt so breit wie ein Mensch, bei gleicher Höhe). B8 bis B11 erklären den steifen Gang.
+
+### Entscheidung: Skelett mit Gelenkwinkeln, nicht nur bessere Geometrie
+Bessere Formen allein beheben B1 bis B7, aber nicht B9 bis B11: Ohne Ellbogen können die Arme der Waffe nicht folgen, ohne Becken gibt es keine Gegenbewegung. Darum:
+- Gelenke: Becken, Hüfte, Knie, Knöchel, Brust (dreht an der Taille), Hals, Schulter, Ellbogen. Die Formen bleiben facettierte Hüllen (keine Kugeln).
+- Beine: Der Fuß folgt einer Bahn (Aufsetzen, Stand, Abrollen, Schwung); Hüfte und Knie ergeben sich daraus (Zwei-Knochen-Rechnung). Der Standfuß bewegt sich genau so schnell rückwärts, wie der Mann vorwärts läuft, also kein Rutschen.
+- Schrittlänge und Takt hängen vom echten Tempo ab (Gehen, Laufen, Sprint mit Flugphase), statt eines festen Takts.
+- Arme: Die Waffe hat eine Trage- und eine Zielhaltung; beide Hände greifen sie, die Ellbogen ergeben sich. Hoodlum: freie Arme schwingen gegen die Beine.
+- Maße: Höhe bleibt 18, Beinlänge bleibt (Hüfte 8,4), damit sitzende Schützen (MG-Nest, Technical) weiter passen. Kopf 3,15, Schulter 5,7, Hüfte 3,85, Waffen auf 52 bis 72 % verkleinert.
+- Schnittstelle bleibt: `buildSoldier`, `poseSoldier`, Felder `legs`, `up`, `hd`, `ag`, `la` (Sturz und Wegschleudern in `render3d.js` nutzen sie).
+
+### Plan
+1. Körper neu (Becken, Beine, Brust, Kopf, Arme) mit den Maßen oben. Bild: stehend, alle Varianten.
+2. Gang über Fußbahn, Becken, Gegenbewegung. Bild: 8 Phasen von Seite, Front, Rücken, je Gehen, Laufen, Sprint.
+3. Waffenhaltung Tragen und Zielen, Rückstoß, Umschauen, Hocke. Bild: alle Varianten.
+4. Sitzende Schützen (MG-Nest, befestigtes Nest, Technical) und Gefallene prüfen.
+5. Tests, Sicht im echten Spiel, Vorher/Nachher-Reihe.
+
+### Stand
+- Schritt 1 bis 5: siehe Abschnitt "Ergebnis" unten (wird beim Abschluss nachgeführt).
