@@ -164,7 +164,9 @@ export const MAS_SPLASH = { r: 70, share: 0.016 }; // Mastodon: 24 damage within
 export const TEC_GUN = 35;
 /** The technical never slows down for an enemy: `reach` before its range it goes into one long drift that ends inside the range, side-on
  *  by `yaw` radians. `arc`: how far its path bends while sliding, `inside`: how far within the range it comes to rest, `accel`: pulling away. */
-export const DRIFT = { reach: 150, inside: 50, yaw: 1.15, arc: 0.45, min: 120, still: 0.9, longest: 3, accel: 420 };
+export const DRIFT = { reach: 150, inside: 50, yaw: 1.15, arc: 0.45, min: 120, still: 0.9, longest: 3, accel: 420, run0: 250, run1: 650 };
+/** How much of a drift a run-up earns (0..1): none for a truck that has only just set off or stood still a moment ago, all of it after `run1` units of driving at speed. */
+const driftWeight = (u, fast) => Math.min(Math.max(0, ((u.run ?? 0) - DRIFT.run0) / (DRIFT.run1 - DRIFT.run0)), Math.max(0, ((u.v ?? 0) - DRIFT.min) / (0.85 * fast - DRIFT.min)), 1);
 /** Seconds a crew needs to get out of a vehicle it was told to leave. */
 export const BAIL_SECONDS = 1.5;
 /** Retreating and evacuating units move this much faster. */
@@ -898,27 +900,29 @@ function drive(u, e, dist, stuck, d, fast, dt) {
   if (e) u.ga = datan2(e.y - u.y, e.x - u.x);
   else delete u.ga;
   // how near the enemy has to be: a truck at speed starts early, a drift goes on, one that has come to rest holds its ground
-  const limit = u.sk ? d.r + (u.sk.t < u.sk.T ? DRIFT.reach : 0) : d.r + (u.v > DRIFT.min ? DRIFT.reach : 0);
+  const limit = u.sk ? d.r + (u.sk.t < u.sk.T ? DRIFT.reach : 0) : d.r + (driftWeight(u, fast) > 0.2 ? DRIFT.reach : 0);
   if (!e || stuck || dist > limit) {
     delete u.sk;
     u.v = stuck ? 0 : Math.min(fast, (u.v ?? 0) + DRIFT.accel * dt); // drives on from the speed it still has
+    u.run = stuck ? 0 : (u.run ?? 0) + u.v * dt; // the run-up: how far it has driven since it last stood or drifted
     if (u.yaw) u.yaw = Math.abs(u.yaw) < 0.02 ? 0 : u.yaw * (1 - 3 * dt); // and straightens up bit by bit
     return false;
   }
   if (!u.sk) {
-    const v0 = u.v > DRIFT.min ? u.v : 0, way = Math.max(0, dist - d.r + DRIFT.inside);
+    const w = driftWeight(u, fast), v0 = u.v > DRIFT.min ? u.v * (0.25 + 0.75 * w) : 0, way = Math.max(0, dist - d.r + DRIFT.inside);
     u.side = u.id % 2 ? 1 : -1;
-    u.sk = { t: 0, T: v0 ? Math.max(DRIFT.still, Math.min(DRIFT.longest, way / (0.583 * v0))) : DRIFT.still, v0, dir: u.a ?? u.ga, y0: u.yaw ?? 0 };
+    u.sk = { t: 0, T: v0 ? Math.max(DRIFT.still, Math.min(DRIFT.longest, way / (0.583 * v0))) : DRIFT.still, v0, dir: u.a ?? u.ga, y0: u.yaw ?? 0, w }; // a short run-up gives a shorter, smaller slide (none at all from standing)
+    u.run = 0;
   }
   const k = u.sk;
   k.t += dt;
   const p = Math.min(1, k.t / k.T);
   // the tail swings out softly, a touch too far, and settles
   const swing = p * p * (3 - 2 * p) + 0.16 * p * p * dsin(PI * p);
-  u.yaw = k.y0 + (u.side * DRIFT.yaw - k.y0) * swing;
+  u.yaw = k.y0 + (u.side * DRIFT.yaw * k.w - k.y0) * swing;
   u.v = k.v0 * (1 - p * p * (2 - p)); // hardly slows at first, then bleeds off gently
   if (u.v > 0) {
-    const h = k.dir - u.side * DRIFT.arc * p * (1 - p); // the path bows a little while it slides
+    const h = k.dir - u.side * DRIFT.arc * k.w * p * (1 - p); // the path bows a little while it slides
     u.vx = dcos(h) * u.v; u.vy = dsin(h) * u.v;
     u.x += u.vx * dt; u.y += u.vy * dt;
   }
