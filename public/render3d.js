@@ -536,6 +536,8 @@ export function createRenderer(cv) {
   }
 
   /** A unit coming out of the fog: its meshes get their own see-through copies of their materials while a < 1, the shared ones again after. */
+  const lodV = new THREE.Vector3();
+  let LOD_PX = 30; // soldiers lower than this on the screen (CSS pixels) are drawn as one baked mesh
   function unitFade(e, a) {
     if (a >= 0.999) { if (e.fm) { for (const [o, m0, m1] of e.fm) { o.material = m0; m1.dispose(); } e.fm = null; } return; }
     if (!e.fm) { e.fm = []; e.group.traverse((o) => { if (o.isMesh && o.material && !Array.isArray(o.material) && o.material !== selMat) { const m1 = o.material.clone(); m1.transparent = true; m1.depthWrite = false; m1.userData.o0 = o.material.opacity ?? 1; e.fm.push([o, o.material, m1]); o.material = m1; } }); }
@@ -1185,8 +1187,15 @@ export function createRenderer(cv) {
           e.group.translateX((e.s1 - 0.5) * 18 * WS);
           e.group.translateZ(((e.s2 - 0.5) * 18 + Math.sin((t / 1000) * (0.6 + e.s1 * 0.5) + e.s2 * 6.28) * 5 * k) * WS);
         }
-        unitFade(e, st.fade ? st.fade.get(u) ?? 1 : 1);
+        if (u.t === 'sol') { // a soldier who is small on the screen is drawn as one baked mesh (farPose in model-soldier.js); the selected one never
+          const mw = e.group.matrixWorld.elements, wy = Math.hypot(mw[4], mw[5], mw[6]), wd = Math.hypot(mw[12] - camera.position.x, mw[13] - camera.position.y, mw[14] - camera.position.z); // his height and distance in the world, from the last frame
+          const px = (18 * e.dyn.S * wy * (cv.height / renderer.getPixelRatio())) * camera.projectionMatrix.elements[5] / (2 * wd);
+          lodV.set(mw[12], mw[13], mw[14]).project(camera); // outside the picture he is not posed either
+          const far = u.id !== st.sel && ((e.lod ? px < LOD_PX + 6 : px < LOD_PX) || Math.abs(lodV.x) > 1.2 || Math.abs(lodV.y) > 1.3);
+          if (far !== !!e.lod) { e.lod = far; if (e.fm) unitFade(e, 1); } // a fading unit gets its see-through materials anew for the other body
+        }
         poseUnit(e, u, t);
+        unitFade(e, st.fade ? st.fade.get(u) ?? 1 : 1);
         if (u.t === 'tec' && !u.yard) tyres.drive(e, u, t, PT);
         // a helicopter comes down when its crew has to get out
         const down = u.evac;
@@ -1287,7 +1296,7 @@ export function createRenderer(cv) {
   applySkin(); // the saved choice
   R.flash = flashLight;
   R.debris = debris.burst; R.debrisClear = debris.clear;
-  window.__hf3d = { R, camera, cam, HG, K, HGY, ZG, def, tcam }; // measuring hook for tests and the camera tools
+  window.__hf3d = { R, camera, cam, HG, K, HGY, ZG, def, tcam, renderer, lodPx: (v) => (v === undefined ? LOD_PX : (LOD_PX = v)) }; // measuring hook for tests and the camera tools
   R.resize();
   return R;
 }

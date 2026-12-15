@@ -5,6 +5,7 @@
 // Units are field units: x forward, y sideways (+ = right), z height (feet at 0). Everything is merged per rigid part.
 import * as THREE from 'three';
 import { collector, pivotGroup } from './model-tank.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const BLACK = '#17191a', DARK = '#2a2e30', STEEL = '#4a5257', OLIVE = '#4a5238', TAN = '#8a7a58', SKIN = '#c9a07e', GLASS = '#1d3a46', ORANGE = '#ff9b3d', RED = '#d32f2f';
 
@@ -234,6 +235,45 @@ const PLAIN = { sd: -1, tw: 1, flex: 1, arm: 1, wob: 0, T: 5, o: 0, f1: 1, f2: 1
 const own = (sd) => ({ sd, tw: 0.8 + 0.4 * hsh(sd, 1), flex: 0.7 + 0.6 * hsh(sd, 2), arm: 0.8 + 0.4 * hsh(sd, 3), wob: 0.6 + 0.8 * hsh(sd, 4),
   T: 4 + 2.5 * hsh(sd, 5), o: 60 * hsh(sd, 6), f1: 0.55 + 0.5 * hsh(sd, 7), f2: 0.8 + 0.6 * hsh(sd, 8) });
 
+// ---- far away: one mesh per man instead of 14 moving parts ----
+// A man who is small on the screen (d.lod, set by the renderer) is drawn as one mesh: his own body, baked in 8 phases of the run, 8 of the
+// sprint, standing and aiming. The jointed body is taken out of the scene meanwhile, so it costs neither draw calls nor matrices.
+// Baked once per kind of soldier (weapon, colours, size) and shared by all of them. Near the camera nothing changes.
+const FAR = new Map(), FARN = 8, mI = new THREE.Matrix4(), mT = new THREE.Matrix4();
+function bakeFar(d) {
+  const keep = [d.lt, d.aimK, d.hl, d.cr, d.ph], out = [];
+  const shot = (mv, aim, gph) => {
+    d.lt = undefined; d.aimK = aim ? 1 : 0; d.hl = 0; d.cr = 0;
+    poseSoldier(d, mv, 0, 0, 1, 0.5, 0.5, aim, 0, 0, gph, -1);
+    d.rig.updateMatrixWorld(true); mI.copy(d.rig.matrixWorld).invert();
+    const gs = [];
+    d.rig.traverse((o) => { if (o.isMesh) gs.push(o.geometry.clone().applyMatrix4(mT.multiplyMatrices(mI, o.matrixWorld))); });
+    const g = mergeGeometries(gs, false); for (const x of gs) x.dispose();
+    out.push(g);
+  };
+  for (const mv of [65, 170]) for (let i = 0; i < FARN; i++) shot(mv, false, (i + 0.5) / FARN * 6.283185);
+  shot(0, false, 0); shot(0, true, 0);
+  [d.lt, d.aimK, d.hl, d.cr, d.ph] = keep;
+  return out.every(Boolean) ? out : null;
+}
+/** Shows the baked mesh that fits his step; false = no baked mesh for him (then he is posed as usual). */
+function farPose(d, mv, t, s1, s2, aim, gv) {
+  let F = FAR.get(d.fkey);
+  if (F === undefined) { const on = d.far; if (on) nearAgain(d); FAR.set(d.fkey, (F = bakeFar(d))); }
+  if (!F) return false;
+  const dt = d.lt ? Math.min(0.1, (t - d.lt) / 1000) : 0; d.lt = t;
+  d.aimK = aim ? 1 : 0; d.hl = 0; d.cr = 0;
+  const G = GAITS[gv % 5] || GAITS[0], v = mv / FIELD, step = (3.2 + 0.2 * v) / ((0.95 + 0.1 * s2) * G.cad * (d.sty || STYLE.none).cad * (d.gang ? 0.92 : 1));
+  if (d.ph === undefined) d.ph = s1 * 6.283;
+  d.ph += (Math.PI * v / step) * dt; // the same step as near the camera, so nothing jumps when he comes close
+  const i = mv < 14 ? 2 * FARN + (aim ? 1 : 0) : (mv > 110 ? FARN : 0) + (Math.floor((((d.ph / 6.283185) % 1 + 1) % 1) * FARN) % FARN);
+  if (!d.fmesh) { d.fmesh = new THREE.Mesh(F[i], d.fmat); d.fmesh.castShadow = d.fshadow; d.fmesh.receiveShadow = d.fshadow; }
+  if (!d.far) { d.far = true; d.host.remove(d.rig); d.host.add(d.fmesh); }
+  if (d.fmesh.geometry !== F[i]) d.fmesh.geometry = F[i];
+  return true;
+}
+function nearAgain(d) { d.far = false; if (d.fmesh) d.host.remove(d.fmesh); d.host.add(d.rig); }
+
 /** Poses a soldier. mv = his speed (field units/s), rc = weapon recoil, t = time (ms), s1, s2 = his own random values (0..1),
  *  aim = he has a target, gv = which of the five gaits, lk = how far he looks to the side (radians), gph = a fixed step phase (development view),
  *  vr = his changes over time: undefined = by themselves, -1 = none and no values of his own (comparison pictures), 0..4 = always this one
@@ -244,6 +284,8 @@ const own = (sd) => ({ sd, tw: 0.8 + 0.4 * hsh(sd, 1), flex: 0.7 + 0.6 * hsh(sd,
 export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv = 0, lk = 0, gph, vr) {
   const G = GAITS[gv % 5] || GAITS[0], g = d.gang, S = d.S, M = d.mode, Y = d.sty || STYLE.none;
   if (!t) vr = -1; // posed once and never again (men in emplacements, ghosts, the fallen): the plain pose
+  if (d.lod && d.fkey && t && gph === undefined && vr === undefined && farPose(d, mv, t, s1, s2, aim, gv)) return; // small on the screen: one baked mesh
+  if (d.far) nearAgain(d);
   const dt = d.lt ? Math.min(0.1, (t - d.lt) / 1000) : 0; d.lt = t;
   d.aimK = (d.aimK || 0) + ((aim ? 1 : 0) - (d.aimK || 0)) * Math.min(1, dt * 7);
   // looking round: the head turns first and fast, the shoulders and the weapon follow a little, he sinks into a crouch while he clears a corner
@@ -489,7 +531,8 @@ const GUNS = { ak: rifle, uzi: smg, snp: sniper, pzf: stinger, gl: launcher, jav
 export function buildSoldier({ g, mat, S, sh, armed, weapon, grip }) { // grip: [right hand, left hand] to hold something that is not his own weapon
   const key = weapon ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
   const gang = key === 'uzi', gun = armed && key ? GUNS[key] : null, H = gun ? HOLD[key] : null;
-  const pel = pivotGroup(g, [0, 0, HIPZ], [0, 0, HIPZ], S), pc = collector(S); // the pelvis carries the legs and the chest
+  const rig = new THREE.Group(); g.add(rig); // the whole jointed body in one group, so that it can be swapped for one baked mesh far from the camera
+  const pel = pivotGroup(rig, [0, 0, HIPZ], [0, 0, HIPZ], S), pc = collector(S); // the pelvis carries the legs and the chest
   pelvis(pc, sh.T, gang); pc.flush(pel.I, mat);
   const legs = legRig(pel.I, mat, S, sh.T);
   const up = pivotGroup(pel.I, [0, 0, WAISTZ], [0, 0, WAISTZ], S); up.G.rotation.order = 'YZX'; // the chest turns, leans and rolls at the waist
@@ -511,6 +554,11 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip }) { // grip: 
     if (H.L) lrel = new THREE.Vector3((H.L[0] - H.R[0]) * H.ws, (H.L[2] - H.R[2]) * H.ws, (H.L[1] - H.R[1]) * H.ws);
   }
   const d = { legs, pel: pel.G, up: up.G, hd: HG.G, arms, wg, lrel, S, ag: A.G, la: LAg ? LAg.G : null, gang, mode: H ? H.mode : '', grip: gun ? null : grip || null, kick: gun ? KICK[key] ?? 1 : 0, sty: STYLE[gun ? key : 'none'] || STYLE.none };
+  d.rig = rig; d.host = g;
+  if (!d.grip) { // a man on his own feet can be drawn as one baked mesh when he is small on the screen
+    let m0 = null; rig.traverse((o) => { if (!m0 && o.isMesh) m0 = o; });
+    if (m0) { d.fmat = m0.material; d.fshadow = m0.castShadow; d.fkey = [key, armed ? 1 : 0, S, sh.T, sh.C, sh.D, m0.material.uuid].join('|'); }
+  }
   if (d.grip) { // lean towards a grip that the arms could not reach from upright
     for (d.lean = 0; d.lean < 0.6; d.lean += 0.06) {
       const c = Math.cos(d.lean), s = Math.sin(d.lean), sx = (SHZ - WAISTZ) * s, sz = WAISTZ + (SHZ - WAISTZ) * c;
