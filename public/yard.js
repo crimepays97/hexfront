@@ -17,7 +17,7 @@ const dec = (v, lang) => (Math.round(v * 10) / 10).toLocaleString(lang === 'de' 
 export const BUILDINGS = ['oil', 'chip', 'lab', 'sat'];
 const ICONS = { oil: 'oil', chip: 'chip', lab: 'lab', sat: 'sat' };
 const built = (c, key) => (key === 'oil' ? c.oilLv > 0 : !!c[key]);
-const price = (key) => (key === 'oil' ? RT.oilCost[0] : RT.buildCost[key]);
+const price = (key, ctx) => (key === 'oil' ? RT.oilCost[0] : ctx?.prices?.[key] ?? RT.buildCost[key]);
 
 /** The building menu: the worker card and the two building cards. */
 export function yardbar(ctx) {
@@ -33,9 +33,9 @@ export function yardbar(ctx) {
 export function yardCards(ctx) {
   const t = yardText(ctx.lang);
   return BUILDINGS.map((key) => {
-    const has = built(ctx, key), left = ctx.works?.[key], off = !ctx.live || !!left || (!has && ctx.money < price(key));
-    const under = left ? `${Math.round(100 * (1 - left / RT.buildTicks))} %` : has ? (key === 'oil' ? t.level(ctx.oilLv) : key === 'sat' && ctx.gnss ? 'GNSS' : '✓') : priceK(price(key), ctx.lang);
-    const why = !ctx.live ? t.off : has ? t.open : ctx.money < price(key) ? t.need : t.build;
+    const has = built(ctx, key), left = ctx.works?.[key], off = !ctx.live || !!left || (!has && ctx.money < price(key, ctx));
+    const under = left ? `${Math.round(100 * (1 - left / RT.buildTicks))} %` : has ? (key === 'oil' ? t.level(ctx.oilLv) : key === 'sat' && ctx.gnss ? 'GNSS' : '✓') : priceK(price(key, ctx), ctx.lang);
+    const why = !ctx.live ? t.off : has ? t.open : ctx.money < price(key, ctx) ? t.need : t.build;
     return `<button type="button" class="hb-card${off ? ' hb-off' : ''}${has ? ' hb-on' : ''}" data-build="${key}" aria-disabled="${off}" aria-label="${esc(`${t[key]} · ${under} · ${why}`)}">` +
       `<span class="hb-img">${icon(ICONS[key], { size: 26 })}</span><span class="hb-name">${esc(t[key])}</span><span class="hb-price">${under}</span></button>`;
   }).join('');
@@ -47,7 +47,7 @@ export function yardClick(ctx, key) {
   if (key === 'worker') return (ctx.workers || 0) < RT.maxWorkers && ctx.money >= workerPrice(ctx.workers || 0) ? { type: 'worker' } : null;
   if (!BUILDINGS.includes(key) || ctx.works?.[key]) return null;
   if (built(ctx, key)) return { type: 'open', key };
-  return ctx.money >= price(key) ? { type: 'build', key } : null;
+  return ctx.money >= price(key, ctx) ? { type: 'build', key } : null;
 }
 
 const button = (act, label, off) => `<button type="button" data-act="${act}"${off ? ' disabled' : ''}>${esc(label)}</button>`;
@@ -58,7 +58,7 @@ export function yardWindow(ctx, key) {
   const head = `<div class="yw-head"><b>${esc(t[key])}${key === 'oil' ? ` · ${esc(t.level(ctx.oilLv))}` : ''}</b>${button('close', '×', false)}</div>`;
   const wait = ctx.gnssWait ? ` (${ctx.gnssWait} s)` : ''; // the licence cannot be switched for RT.gnssLock after the last switch
   if (key === 'sat') return `${head}<p><b>${esc(t.gnss)}</b></p><p>${esc(ctx.gnss ? t.gnssOn : t.gnssWhat)}</p>` +
-    (ctx.gnss ? button('gnssOff', t.gnssStop + wait, !!ctx.gnssWait) : button('gnssOn', t.gnssBuy(num(RT.gnssCost, ctx.lang)) + wait, !!ctx.gnssWait || ctx.money < RT.gnssCost));
+    (ctx.gnss ? button('gnssOff', t.gnssStop + wait, !!ctx.gnssWait) : button('gnssOn', t.gnssBuy(num(ctx.gnssCost ?? RT.gnssCost, ctx.lang)) + wait, !!ctx.gnssWait || ctx.money < (ctx.gnssCost ?? RT.gnssCost)));
   if (key === 'lab') return head + `<div class="yw-lab">` + Object.entries(RT.research).map(([k, cost]) => {
     const done = !!ctx.research?.[k], off = done || !ctx.live || ctx.money < cost, [name, what] = t.res[k];
     return `<button type="button" class="yw-res${done ? ' yw-done' : ''}" data-act="res:${k}"${off ? ' disabled' : ''}>${icon('r_' + k, { size: 26 })}<b>${esc(name)}</b><span>${esc(what)}</span><i>${done ? '✓' : priceK(cost, ctx.lang)}</i></button>`;

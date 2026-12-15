@@ -121,5 +121,5 @@ export function buildTip(key, lang, ctx = {}) {
     return head + row(b.level, lv > 0 ? `${lv}/${RT.oilRate.length - 1}` : "0") + row(b.out, `${lv > 0 ? RT.oilRate[lv] : 0} ${b.unitOil}`) + row(b.outAll, RT.oilRate.slice(1).join(" / ") + " " + b.unitOil) +
       row(b.up, cost === undefined ? b.maxed : `${num(cost, l)} $`) + row(b.sell, `${RT.oilPrice} $ ${b.perOil}`);
   }
-  return head + row(b.price, `${num(RT.buildCost[key], l)} $`) + row(b.built, ctx[key] ? b.yes : b.no) + row(b.fn, key === 'sat' ? (l === 'de' ? `GNSS-Lizenz, ${num(RT.gnssCost, l)} $/s` : `GNSS licence, ${num(RT.gnssCost, l)} $/s`) : key === 'lab' ? (l === 'de' ? '7 Forschungen (anklicken)' : '7 researches (click)') : b.later);
+  return head + row(b.price, `${num(ctx.prices?.[key] ?? RT.buildCost[key], l)} $`) + row(b.built, ctx[key] ? b.yes : b.no) + row(b.fn, key === 'sat' ? (l === 'de' ? `GNSS-Lizenz, ${num(ctx.gnssCost ?? RT.gnssCost, l)} $/s` : `GNSS licence, ${num(ctx.gnssCost ?? RT.gnssCost, l)} $/s`) : key === 'lab' ? (l === 'de' ? '7 Forschungen (anklicken)' : '7 researches (click)') : b.later);
 }

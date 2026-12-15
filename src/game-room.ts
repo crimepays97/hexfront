@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { clockTick, LEAD, rtEntry, SPEEDS, type RtLogEntry } from "../public/rt.js";
 import { canon, cleanFlat, type Flat } from "../public/match-stats.js";
+import { cleanFaction, FACTION_IDS } from "../public/factions.js";
 
 type Team = 0 | 1;
 
@@ -13,7 +14,9 @@ interface Attachment {
 }
 
 type ClientMessage =
-  | { type: "join"; name?: string; token?: string }
+  | { type: "join"; name?: string; token?: string; faction?: string }
+  /** The faction of this seat (lobby only). */
+  | { type: "faction"; faction: string }
   | { type: "name"; name: string }
   /** Play against the computer: it takes the free seat (lobby only). The human's browser plays the bot. */
   | { type: "bot"; level?: string; lang?: string }
@@ -37,6 +40,8 @@ interface Player {
   /** Signed-in account (Discord) and its picture, for the statistics and the ready screen. */
   uid?: string;
   avatar?: string;
+  /** The faction chosen for the next match (factions.js). */
+  faction?: string;
 }
 
 /** What the Durable Object stores. */
@@ -58,6 +63,8 @@ interface Stored {
   speedTick?: number;
   /** The speed each seat asks for (a human match changes once both agree). */
   votes?: [number, number];
+  /** The factions the running match was started with (fixed at the start; a bot gets a random one). */
+  factions?: [string, string];
   /** Seats that clicked "ready" (human matches only). */
   ready?: [boolean, boolean];
   /** The winner each seat reported at the end; the result counts for the statistics when both agree. */
@@ -69,7 +76,7 @@ interface Stored {
 }
 
 /** Bumped when the rules change: a stored match of an older version restarts with the same players. */
-export const VERSION = 180;
+export const VERSION = 181;
 /** Countdown between "both players are here" and tick 0. */
 export const COUNTDOWN_MS = 3_000;
 /** Against a human a pause lasts at most this long at a time; against the bot it lasts until resumed. */
@@ -123,6 +130,7 @@ export class GameRoom extends DurableObject<Env> {
       const att = ws.deserializeAttachment() as Attachment;
       const seat = this.join(g, cleanName(msg.name) || cleanName(att.uname), msg.token, att);
       ws.serializeAttachment({ ...att, seat } satisfies Attachment);
+      if (seat !== null && msg.faction !== undefined && g.phase === "lobby") g.players[seat]!.faction = cleanFaction(msg.faction);
       send(ws, { type: "joined", seat, token: seat === null ? undefined : g.players[seat]!.token });
       this.startIfFull(g);
       await this.persist(g);
@@ -135,6 +143,14 @@ export class GameRoom extends DurableObject<Env> {
 
     if (msg?.type === "name") {
       g.players[seat]!.name = cleanName(msg.name);
+      await this.persist(g);
+      this.broadcast();
+      return;
+    }
+
+    if (msg?.type === "faction") {
+      if (g.phase !== "lobby") return;
+      g.players[seat]!.faction = cleanFaction(msg.faction);
       await this.persist(g);
       this.broadcast();
       return;
@@ -342,6 +358,7 @@ export class GameRoom extends DurableObject<Env> {
     g.claims = [null, null];
     g.cstats = [null, null];
     g.counted = false;
+    g.factions = [0, 1].map((i) => (g.players[i]!.bot ? FACTION_IDS[Math.floor(Math.random() * FACTION_IDS.length)] : cleanFaction(g.players[i]!.faction))) as [string, string];
     g.seed = crypto.getRandomValues(new Uint32Array(1))[0];
     g.startAt = Date.now() + COUNTDOWN_MS;
     g.log = [];
@@ -410,7 +427,7 @@ export class GameRoom extends DurableObject<Env> {
           state: {
             v: g.v, ph: g.phase, seat, seed: g.seed, startAt: g.startAt, now: Date.now(), log: g.log,
             names: g.players.map((p) => p?.name ?? null), bots: g.players.map((p) => !!p?.bot), botLv: g.players.map((p) => p?.bot ?? null), online,
-            ready: g.ready ?? [false, false], avatars: g.players.map((p) => p?.avatar ?? null), accounts: g.players.map((p) => !!p?.uid),
+            factions: g.phase === "lobby" ? g.players.map((p) => p?.faction ?? null) : g.factions ?? [null, null], ready: g.ready ?? [false, false], avatars: g.players.map((p) => p?.avatar ?? null), accounts: g.players.map((p) => !!p?.uid),
             winner: g.winner, endTick: g.endTick, pausedAt: g.pausedAt ?? 0, pauseMax: this.botMatch(g) ? 0 : PAUSE_MS,
             speed: g.speed ?? 1, speedAt: g.speedAt ?? 0, speedTick: g.speedTick ?? 0, votes: g.votes ?? [1, 1],
           },

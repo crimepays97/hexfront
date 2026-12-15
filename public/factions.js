@@ -1,0 +1,53 @@
+// The four factions a player chooses before the match. Pure data (no DOM): the rules (rt.js, sim.js), the server and the start screen use it.
+// The bonuses are the only things that change the rules; descriptions, special units, resources and buildings are placeholders for now.
+
+export const FACTION_IDS = ['aegis', 'cartel', 'aurora', 'krasny'];
+export const DEFAULT_FACTION = 'aegis';
+
+/** Rule changes of a faction: hp and spd multiply, sat / gnss multiply the price of the satellite station / of the GNSS licence, oil: starts with that oil tower level. */
+const MODS = {
+  aegis: { hp: 1.1 },
+  cartel: { spd: 1.1 },
+  aurora: { sat: 0.5, gnss: 0.5 },
+  krasny: { oil: 1 },
+};
+
+/** The rule values of a faction id (anything unknown plays like no faction at all). */
+export const facMods = (id) => ({ hp: 1, spd: 1, sat: 1, gnss: 1, oil: 0, ...(MODS[id] || {}) });
+export const cleanFaction = (id) => (FACTION_IDS.includes(id) ? id : DEFAULT_FACTION);
+
+const LOGO = {
+  // shield with a chevron and a star: western PMC
+  aegis: '<path d="M32 4 55 12v18c0 15-9 25-23 30C18 55 9 45 9 30V12z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M32 12 47 17v12c0 10-6 17-15 21-9-4-15-11-15-21V17z" fill="currentColor" opacity=".18"/><path d="M19 35 32 24l13 11M19 44 32 33l13 11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="square"/>',
+  // skull: cartel
+  cartel: '<path d="M32 6C18 6 10 16 10 28c0 8 4 13 9 16v8h26v-8c5-3 9-8 9-16C54 16 46 6 32 6z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="23" cy="29" r="5.5" fill="currentColor"/><circle cx="41" cy="29" r="5.5" fill="currentColor"/><path d="M32 35 28 43h8z" fill="currentColor"/><path d="M24 52v-6M32 52v-6M40 52v-6" stroke="currentColor" stroke-width="2.5"/><path d="M6 56 58 8M58 56 6 8" stroke="currentColor" stroke-width="2" opacity=".35"/>',
+  // eye under a rising sun: intelligence service
+  aurora: '<path d="M4 38c9-14 19-20 28-20s19 6 28 20c-9 12-19 18-28 18S13 50 4 38z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="37" r="9" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="32" cy="37" r="3.5" fill="currentColor"/><path d="M32 3v8M16 8l4 7M48 8l-4 7M5 20l7 4M59 20l-7 4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  // hexagon with a star and a vector arrow: eastern European PMC
+  krasny: '<path d="M32 3 56 17v30L32 61 8 47V17z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M32 14l4.4 9.2 10.1 1.3-7.4 7 1.9 10L32 36.500 23 41.500l1.900-10-7.400-7 10.100-1.300z" fill="currentColor"/><path d="M14 52 50 52M44 46l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/>',
+};
+export const logoSvg = (id) => `<svg class="fc-logo" viewBox="0 0 64 64" aria-hidden="true">${LOGO[id] || ''}</svg>`;
+
+/** Texts (placeholders apart from the bonus line): name, tag line, description, advantages, special units, own resources, own buildings. */
+export const FACTIONS = {
+  aegis: {
+    color: '#5b86c9',
+    de: { name: 'Aegis Defence Group', tag: 'Private Militärfirma, westlicher Stil', desc: 'Platzhalter: Eine professionelle, gut ausgerüstete Söldnerfirma. Schwer zu brechen, teuer im Unterhalt.', perks: ['+10 % Lebenspunkte für alle Einheiten', 'Platzhalter: weitere Vorteile folgen'], units: 'Platzhalter: Spezialeinheiten folgen', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
+    en: { name: 'Aegis Defence Group', tag: 'Private military company, western style', desc: 'Placeholder: a professional, well equipped mercenary firm. Hard to break, expensive to keep.', perks: ['+10% hit points for all units', 'Placeholder: more advantages to come'], units: 'Placeholder: special units to come', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
+  },
+  cartel: {
+    color: '#c9a23a',
+    de: { name: 'Das Drogenkartell', tag: 'Organisierte Kriminalität', desc: 'Platzhalter: Skrupellos, schnell und überall. Das Kartell kauft, was es nicht erobern kann.', perks: ['+10 % Bewegungsgeschwindigkeit für alle Einheiten', 'Platzhalter: weitere Vorteile folgen'], units: 'Platzhalter: Spezialeinheiten folgen', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
+    en: { name: 'The Drug Cartel', tag: 'Organised crime', desc: 'Placeholder: ruthless, fast and everywhere. The cartel buys what it cannot conquer.', perks: ['+10% movement speed for all units', 'Placeholder: more advantages to come'], units: 'Placeholder: special units to come', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
+  },
+  aurora: {
+    color: '#47c2a5',
+    de: { name: 'AURORA Intelligence', tag: 'Geheimdienst', desc: 'Platzhalter: Wer alles sieht, muss nicht alles bekämpfen. Aufklärung vor Feuerkraft.', perks: ['Satellitenstation zum halben Preis', 'GNSS-Lizenz zum halben Preis', 'Platzhalter: weitere Vorteile folgen'], units: 'Platzhalter: Spezialeinheiten folgen', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
+    en: { name: 'AURORA Intelligence', tag: 'Intelligence service', desc: 'Placeholder: who sees everything does not have to fight everything. Recon before firepower.', perks: ['Satellite station at half price', 'GNSS licence at half price', 'Placeholder: more advantages to come'], units: 'Placeholder: special units to come', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
+  },
+  krasny: {
+    color: '#d0473b',
+    de: { name: 'Krasny Vektor', tag: 'Private Militärfirma, osteuropäisch', desc: 'Platzhalter: Rau, genügsam und gut versorgt. Krasny Vektor lebt vom Öl und vom langen Atem.', perks: ['Startet mit Bohrturm Stufe 1', 'Platzhalter: weitere Vorteile folgen'], units: 'Platzhalter: Spezialeinheiten folgen', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
+    en: { name: 'Krasny Vektor', tag: 'Private military company, eastern European', desc: 'Placeholder: rough, frugal and well supplied. Krasny Vektor lives on oil and a long breath.', perks: ['Starts with oil tower level 1', 'Placeholder: more advantages to come'], units: 'Placeholder: special units to come', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
+  },
+};

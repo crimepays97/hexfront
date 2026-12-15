@@ -186,8 +186,16 @@ export function jammed(b, u) {
   return false;
 }
 /** statsOf with what the team of u has researched (research center, b.research). */
+const SPEEDY = new Map();
+/** statsOf with the speed of the faction of u (a few cached copies, no garbage per call). */
+function withSpeed(d, k) {
+  if (!d.s || k === 1) return d;
+  let m = SPEEDY.get(d); if (!m) SPEEDY.set(d, (m = new Map()));
+  let o = m.get(k); if (!o) m.set(k, (o = { ...d, s: d.s * k }));
+  return o;
+}
 export function statsFor(b, u) {
-  const d = statsOf(u.t, u.w), r = b.research?.[u.team];
+  const d = withSpeed(statsOf(u.t, u.w), b.fac?.[u.team]?.spd ?? 1), r = b.research?.[u.team];
   if (!r) return d;
   if (r.napalm && d.flame) return { ...d, d: d.d * 1.25 };
   if (r.diy && u.w === "uzi") return { ...d, cd: d.cd / 1.2 };
@@ -280,7 +288,7 @@ function explodeBomb(b, s, ev) {
 }
 
 export function simUnit(b, r, cd) {
-  const mh = statsOf(r.t, r.w).hp;
+  const mh = statsOf(r.t, r.w).hp * (b.fac?.[r.team]?.hp ?? 1);
   return {
     id: r.id, t: r.t, team: r.team, x: r.x, y: r.y, w: r.w, hp: mh * (r.hp ?? 1), mh, cd,
     ret: r.ret || 0, crew: r.crew ? r.crew.map((c) => ({ ...c })) : [], empty: !!r.empty, dead: false, home: false, flee: false,

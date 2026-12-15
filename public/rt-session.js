@@ -18,6 +18,7 @@ export function createSession(now = () => Date.now()) {
     setState(st) {
       s.ph = st.ph; s.seat = st.seat; s.names = st.names; s.bots = st.bots; s.botLv = st.botLv || [null, null]; s.online = st.online; s.winner = st.winner; s.endTick = st.endTick;
       s.off = st.now - now();
+      s.facs = st.factions || [null, null]; // what the seats chose (lobby) or play with (match)
       s.pausedAt = st.pausedAt || 0; s.pauseMax = st.pauseMax || 0;
       s.speed = st.speed || 1; s.speedAt = st.speedAt || 0; s.speedTick = st.speedTick || 0; s.votes = st.votes || [1, 1];
       s.ready = st.ready || [false, false]; s.avatars = st.avatars || [null, null]; s.accounts = st.accounts || [false, false];
@@ -25,7 +26,8 @@ export function createSession(now = () => Date.now()) {
       if (st.ph === "lobby") { s.b = null; s.seed = null; return; }
       if (!s.b || s.seed !== st.seed) {
         s.seed = st.seed; s.startAt = st.startAt;
-        s.b = createRt(st.seed);
+        s.factions = st.factions;
+        s.b = createRt(st.seed, { factions: s.factions });
         s.b.log = st.log.map((e) => ({ ...e }));
       } else if (st.log.length > s.b.log.length) {
         for (const e of st.log.slice(s.b.log.length)) s.push(e);
@@ -36,7 +38,7 @@ export function createSession(now = () => Date.now()) {
     startReplay() {
       if (s.ph !== "over" || !s.seed || !s.b) return false;
       const log = s.b.log.map((e) => ({ ...e }));
-      s.b = createRt(s.seed);
+      s.b = createRt(s.seed, { factions: s.factions });
       s.b.log = log;
       s.replaying = true;
       s.replayAt = now() + 800;
@@ -60,7 +62,7 @@ export function createSession(now = () => Date.now()) {
       let at = null;
       for (let i = snaps.length - 1; i >= 0; i--) if (snaps[i].tick <= from) { at = snaps[i]; break; }
       const keep = at ? snaps.slice(0, snaps.indexOf(at) + 1) : [];
-      if (at) { s.b = structuredClone(at.b); s.b.rng = mulberry32(0); s.b.rng.set(at.rng); } else { s.b = createRt(s.seed); }
+      if (at) { s.b = structuredClone(at.b); s.b.rng = mulberry32(0); s.b.rng.set(at.rng); } else { s.b = createRt(s.seed, { factions: s.factions }); }
       s.b.log = log;
       s.snaps = keep; s.snapsOf = s.b;
       s.resyncs++;
