@@ -33,8 +33,8 @@ describe("rt-cards", () => {
     expect(html.split('data-card="uzi"')[1].split("</button>")[0]).toContain("hb-star");
   });
   it("names in de and en", () => {
-    expect(cardName("ak", "de")).toBe("Sturmgewehr");
-    expect(cardName("ak", "en")).toBe("Rifleman");
+    expect(cardName("ak", "de")).toBe("Sturm\u00adsoldat");
+    expect(cardName("ak", "en")).toBe("Assault trooper");
     expect(cardName("pzf", "de")).toBe("Stinger");
     expect(cardName("pzf", "en")).toBe("Stinger");
     expect(cardName("sg", "de")).toBe("Schrot");

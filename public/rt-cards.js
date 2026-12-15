@@ -22,7 +22,7 @@ export function cardPrice(key) {
   return u.c + (u.crew ?? 0) * UNITS.sol.c;
 }
 
-const OWN = { de: { ak: 'Sturmgewehr', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Granat\u00adwerfer', jav: 'Javelin', tec: 'Technical', sg: 'Schrot', dro: 'Hub\u00adschrauber', pak: 'Panzer\u00adabwehr', strike: 'Luft\u00adschlag', emp: 'EMP', flame: 'Flamm\u00adsoldat', snp: 'Scharf\u00adschütze', mgx: 'Befestigtes MG-Nest' }, en: { emp: 'EMP', mgx: 'Fortified MG nest', ak: 'Rifleman', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grenade launcher', jav: 'Javelin', tec: 'Technical', sg: 'Shotgun', strike: 'Air strike', flame: 'Flame trooper', snp: 'Sniper' } };
+const OWN = { de: { ak: 'Sturm\u00adsoldat', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grena\u00addier', jav: 'Javelin', tec: 'Technical', sg: 'Schrot', dro: 'Cobra', mini: 'Mosquito', pak: 'Panzer\u00adabwehr', strike: 'Luft\u00adschlag', emp: 'EMP', flame: 'Scorcher', snp: 'Scharf\u00adschütze', mgx: 'Befestigtes MG-Nest' }, en: { emp: 'EMP', mgx: 'Fortified MG nest', ak: 'Assault trooper', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grenadier', dro: 'Cobra', mini: 'Mosquito', jav: 'Javelin', tec: 'Technical', sg: 'Shotgun', strike: 'Air strike', flame: 'Scorcher', snp: 'Sniper' } };
 
 /** Display name (de/en only). */
 export function cardName(key, lang) {
