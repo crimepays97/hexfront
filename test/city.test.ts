@@ -154,6 +154,15 @@ describe("fighting in town", () => {
       expect(t.x).toBeGreaterThan(3500); // and past it
     }
   });
+  it("the marching boost is only +50 in the town, +115 on the open field", () => {
+    const b = fresh(8), av = b.city.avenues[1];
+    const t = put(b, { t: "kol", team: 0, x: av.x - 200, y: av.y, hp: 1e6, crew: [{ id: 900, hp: 100 }, { id: 901, hp: 100 }, { id: 902, hp: 100 }] });
+    run(b, 0.5); const x0 = t.x; run(b, 2);
+    expect((t.x - x0) / 2).toBeGreaterThan(UNITS.kol.s + 35); expect((t.x - x0) / 2).toBeLessThan(UNITS.kol.s + 60);
+    const o = fresh(8), q = put(o, { t: "kol", team: 0, x: 300, y: 2500, hp: 1e6, crew: [{ id: 900, hp: 100 }] });
+    run(o, 0.5); const y0 = q.x; run(o, 2);
+    expect((q.x - y0) / 2).toBeGreaterThan(UNITS.kol.s + 100);
+  });
   it("is deterministic: the same orders give the same town", () => {
     const go = () => { const b: any = createRt(9); b.money = [1e9, 1e9]; for (const k of ["ak", "kol", "gl"]) { b.money = [1e9, 1e9]; } rtAdvance(b, 60 * 5); return JSON.stringify(b.city.map((c: any) => [c.hp, c.dead])); };
     expect(go()).toBe(go());
