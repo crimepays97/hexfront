@@ -54,12 +54,12 @@ const SLOT = 400;
 let EMPTY = null; // cells stand this far apart in the scene (they never see each other)
 
 function measure(root, dyn) {
-  let tris = 0, calls = 0;
-  root.traverse((o) => { if (o.isMesh && o.visible) { calls++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
+  let tris = 0, calls = 0, inst = 0; // inst: instanced meshes (wheels, track links); each counts as a moving part
+  root.traverse((o) => { if (o.isMesh && o.visible) { calls++; const g = o.geometry; tris += ((g.index ? g.index.count : g.attributes.position.count) / 3) * (o.isInstancedMesh ? o.count : 1); if (o.isInstancedMesh) inst++; } });
   let parts = 0; const seen = new Set();
   const walk = (v, depth) => { if (!v || depth > 3) return; if (v.isObject3D) { if (!seen.has(v)) { seen.add(v); parts++; } return; } if (Array.isArray(v)) v.forEach((x) => walk(x, depth + 1)); else if (typeof v === 'object') Object.values(v).forEach((x) => walk(x, depth + 1)); };
   walk(dyn, 0);
-  return { tris: Math.round(tris), calls, parts };
+  return { tris: Math.round(tris), calls, parts: parts + inst };
 }
 
 function make(item, slot) {
