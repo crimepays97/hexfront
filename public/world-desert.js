@@ -140,3 +140,30 @@ export function buildOutskirts(k, py) {
   for (const geo of kit.done()) { const m = new THREE.Mesh(geo, WM); m.castShadow = m.receiveShadow = true; m.position.y = py; group.add(m); }
   return { group, U, HX, HZ, WM, dispose() { WM.dispose(); } };
 }
+
+/** The worn ground of a base yard, painted over the packed earth. w(lx, ly): kit units of the base (lx < 0 lies behind the base line) to field units;
+ *  o: { HL half length of the base, BACK its depth, tm team }. Service tracks, turning marks at the building sites, oil stains, gravel, trodden paths. */
+export function yardGround(c, w, o) {
+  if (!GROUND_MARKS) return;
+  const r = rng(4409 + o.tm * 17), R = (a, b) => a + r() * (b - a), HL = o.HL, BACK = o.BACK;
+  const line = (pts, lw, col) => { c.strokeStyle = col; c.lineWidth = lw; c.lineJoin = c.lineCap = 'round'; c.beginPath(); pts.forEach((p, i) => { const q = w(p[0], p[1]); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.stroke(); };
+  const spot = (lx, ly, rx, ry, col) => { const q = w(lx, ly); c.fillStyle = col; c.beginPath(); c.ellipse(q[0], q[1], rx, ry, 0, 0, 7); c.fill(); };
+  c.save();
+  for (let i = 0; i < 60; i++) spot(-BACK + R(-20, 30), R(-HL, HL), R(30, 80), R(40, 120), 'rgba(201,176,135,.4)'); // sand blown over the back edge: no ruler-straight border
+  for (const [lx, a, wd] of [[-300, 0.13, 50], [-690, 0.09, 44]]) { // two service tracks along the yard, each a worn band with a pair of ruts
+    const pts = []; for (let y = -HL * 0.97; y <= HL * 0.97; y += 60) pts.push([lx + Math.sin(y * 0.011 + lx) * 9 + R(-2, 2), y]);
+    line(pts, wd, `rgba(84,60,34,${a})`); line(pts, wd * 0.5, 'rgba(226,204,160,.07)');
+    for (const d of [-13, 13]) line(pts.map((p) => [p[0] + d, p[1]]), 6, `rgba(52,38,22,${a + 0.07})`);
+  }
+  for (const side of [-548, -261, 261, 548]) { // at each building site: ruts swinging from the track onto the apron, stains where engines stood
+    for (const s of [-1, 1]) { const pts = []; for (let t = 0; t <= 1.001; t += 0.1) { const a = t * 1.5708; pts.push([-300 - Math.sin(a) * 52, side + s * (95 - Math.cos(a) * 60)]); } for (const d of [-6, 6]) line(pts.map((p) => [p[0] + d, p[1] + d * 0.4]), 5, 'rgba(52,38,22,.16)'); }
+    for (let i = 0; i < 5; i++) { const rr = R(9, 24); spot(-340 + R(-25, 25), side + R(-150, 150), rr, rr * R(0.6, 1), `rgba(34,26,18,${R(0.12, 0.24)})`); }
+  }
+  for (let i = 0; i < 46; i++) { // gravel swept into patches: light and dark grains
+    const lx = R(-BACK + 60, -250), ly = R(-HL, HL) * 0.96, n = 14 + Math.floor(r() * 30);
+    for (let j = 0; j < n; j++) { const q = w(lx + R(-34, 34), ly + R(-26, 26)), s = R(2.5, 6); c.fillStyle = r() < 0.5 ? 'rgba(206,190,158,.5)' : 'rgba(92,72,48,.42)'; c.beginPath(); c.ellipse(q[0], q[1], s, s * 0.75, r() * 3, 0, 7); c.fill(); }
+  }
+  for (let i = 0; i < 9; i++) { const ly = (i - 4) * (HL / 4.6) + R(-30, 30); line([[-262, ly], [-290 + R(-6, 6), ly + R(-20, 20)], [-330, R(-120, 120)], [-430, R(-110, 130)]], 13, 'rgba(232,212,170,.085)'); } // paths trodden from the barracks to the workers
+  for (let i = 0; i < 14; i++) { const lx = R(-760, -420), ly = R(-150, 170), rr = R(18, 40); spot(lx, ly, rr, rr * 0.7, 'rgba(70,50,28,.08)'); } // the ground the workers have churned up
+  c.restore();
+}

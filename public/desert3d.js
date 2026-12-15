@@ -6,7 +6,7 @@
 //   skyTexture()                the gradient behind everything
 // k carries the numbers and helpers of render3d.js (sizes, outline, loft, zoneTint, current colours), so nothing is defined twice.
 import * as THREE from 'three';
-import { groundDetail, buildSky, buildOutskirts } from './world-desert.js';
+import { groundDetail, buildSky, buildOutskirts, yardGround } from './world-desert.js';
 import { buildLife } from './world-fx.js';
 const OLDW = typeof location !== 'undefined' && /[?&]oldworld=1/.test(location.search); // development: the desert as it was before world-desert.js
 
@@ -70,6 +70,7 @@ export function paintGroundDesert(ctx, bg, ME, k) {
     const path = (pts) => { ctx.beginPath(); pts.forEach((p, i) => { const q = w(p[0], p[1]); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); };
     ctx.fillStyle = 'rgba(70,46,22,.34)'; path([[22, -HL], [22, HL], [-BACK, HL], [-BACK, -HL]]); ctx.fill();
     ctx.fillStyle = 'rgba(70,46,22,.24)'; path([[22, -14], [130, -14], [130, 14], [22, 14]]); ctx.fill();
+    if (!OLDW) yardGround(ctx, w, { HL, BACK, tm }); // tracks, stains, gravel and paths of the yard
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
