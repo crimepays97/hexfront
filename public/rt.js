@@ -1,8 +1,8 @@
 // Real-time match (plan docs/packages/echtzeit-umbau-plan.md). Shared by the server (authority) and the browsers (replay):
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
-import { createBattle, DT, EMP, H, HB, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
+import { createBattle, DT, EMP, GUNSHIP, gunShells, NUKE, H, HB, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
 import { makeCity } from "./city.js";
-import { cardPrice, FORT_CARDS, TIER, UNIT_CARDS } from "./rt-cards.js";
+import { cardPrice, FORT_CARDS, placesOf, TIER, UNIT_CARDS } from "./rt-cards.js";
 
 export const RT = {
   w: 11400, // field length (10368 + 10 % since 15.12.2026; earlier 20 % longer than 8640: the GNSS licence is worth more)
@@ -19,7 +19,7 @@ export const RT = {
   nestRows: [0.25, 0.75], // the two start nests of a side stand at these fractions of the field width
   nestX: 2880, // each side starts with a fortified MG nest (mgx, cannot be bought) this far from its own end (rear edge of the front third of its half), in the middle
   maxForts: 5,
-  maxQueue: 20, // places in a player's standing order (what appears at each tick), a unit takes as many as its tier (TIER); it does not limit what stands on the field
+  maxQueue: 30, // deployment points of a player's standing order (what appears at each tick), a unit takes 1, 3 or 5 by its tier (TIER_PLACES); it does not limit what stands on the field
   maxPerFort: 2, // of each kind of emplacement
   corpseTicks: 30 * 60, // the dead, wrecks and their fires are cleared away after 30 s (saves work in long matches)
   lifeCycles: 8, // every spawned unit leaves after this many ticks (emplacements stay)
@@ -34,7 +34,10 @@ export const RT = {
   oilPrice: 100, // money for one oil sold: 10.000 for a lot of 100
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
   buildCost: { chip: 150_000, lab: 200_000, sat: 500_000 },
+  bounty: [0, 100, 500, 1000], // paid for a unit that kills an enemy, by the tier of the dead one
   strikeCool: 60 * 60,
+  gunCool: 90 * 60, // ticks between two gunships of a team
+  nukeCool: 180 * 60, // ticks between two atom bombs of a team
   empCool: 60 * 60,
   // research center: every research is bought once per team and works at once, also on units already in the field
   research: { kevlar: 500_000, diy: 250_000, napalm: 250_000, stim: 500_000, armor: 750_000, combat: 250_000, opec: 1_000_000 },
@@ -132,7 +135,11 @@ export function createRt(seed, opts = {}) {
   b.gnss = [false, false];
   b.gnssAt = [-1e9, -1e9]; // tick of the last order or cancellation (RT.gnssLock)
   b.works = [{}, {}]; // yard buildings going up: key -> ticks left
-  b.strikeAt = [-1e9, -1e9]; // tick of the last air strike per team (cooldown RT.strikeCool) // GNSS licence running (costs RT.gnssCost per second)
+  b.strikeAt = [-1e9, -1e9]; // tick of the last air strike per team (cooldown RT.strikeCool)
+  b.gunAt = [-1e9, -1e9];
+  b.nukeAt = [-1e9, -1e9];
+  b.nukes = []; // falling or with the ground still contaminated: { id, team, x, y, tick }
+  b.gunships = []; // over the map right now: { id, team, tick, until, next: [light, heavy] (tick from which that gun may fire again) } // GNSS licence running (costs RT.gnssCost per second)
   b.research = [{}, {}];
   b.emps = [];
   b.empAt = [-1e9, -1e9];
@@ -168,7 +175,7 @@ export function fortCheck(b, team, a) {
 }
 
 /** The places a standing order takes: every unit as many as its tier. */
-export const queueTotal = (q) => Object.entries(q || {}).reduce((a, [key, v]) => a + (v > 0 ? v * (TIER[key] ?? 1) : 0), 0);
+export const queueTotal = (q) => Object.entries(q || {}).reduce((a, [key, v]) => a + (v > 0 ? v * placesOf(key) : 0), 0);
 
 /** Taking a unit out of the order gives back only half of its price. */
 export const refund = (key) => (cardPrice(key) * 9) / 10; // taking an order back returns 90 %
@@ -196,7 +203,7 @@ export function rtApply(b, team, a) {
       b.money[team] += refund(a.key);
       return null;
     }
-    if (queueTotal(q) + TIER[a.key] > RT.maxQueue) return "queue";
+    if (queueTotal(q) + placesOf(a.key) > RT.maxQueue) return "queue";
     if (b.money[team] < cardPrice(a.key)) return "money";
     b.money[team] -= cardPrice(a.key);
     q[a.key] = (q[a.key] ?? 0) + 1;
@@ -227,6 +234,35 @@ export function rtApply(b, team, a) {
     b.bombs = [...b.bombs.slice(b.bomb), ...bombs.map((o) => ({ ...o, tick: o.tick + b.tick }))].sort((p, q) => p.tick - q.tick);
     b.bomb = 0;
     b.strikes = [...b.strikes.filter((s) => b.tick - s.tick < 720), { id: b.nid++, team, x: a.x, y: a.y, tick: b.tick, bombs }];
+    return null;
+  }
+  if (a?.type === "gunship") {
+    if (b.tick - b.gunAt[team] < RT.gunCool) return "cool";
+    if (b.money[team] < cardPrice("gunship")) return "money";
+    b.gunAt = b.gunAt.map((v, i) => (i === team ? b.tick : v)); // new arrays: rtPreview works on a shallow copy
+    b.money[team] -= cardPrice("gunship");
+    b.st = { ...b.st, placed: bumpKey(b.st.placed, team, "gunship", 1) };
+    b.gunships = [...b.gunships.filter((g) => b.tick < g.until), { id: b.nid++, team, tick: b.tick, until: b.tick + GUNSHIP.secs * 60, next: [0, 0] }];
+    return null;
+  }
+  if (a?.type === "nuke") {
+    if (!Number.isFinite(a.x) || !Number.isFinite(a.y)) return "bad";
+    if (b.tick - b.nukeAt[team] < RT.nukeCool) return "cool";
+    if (b.money[team] < cardPrice("nuke")) return "money";
+    b.nukeAt = b.nukeAt.map((v, i) => (i === team ? b.tick : v)); // new arrays: rtPreview works on a shallow copy
+    b.money[team] -= cardPrice("nuke");
+    b.st = { ...b.st, placed: bumpKey(b.st.placed, team, "nuke", 1) };
+    b.nukes = [...b.nukes.filter((n) => (b.tick - n.tick) * DT <= NUKE.delay + NUKE.secs), { id: b.nid++, team, x: a.x, y: a.y, tick: b.tick }];
+    return null;
+  }
+  if (a?.type === "shot") {
+    const gun = GUNSHIP.guns[a.gun], g = b.gunships.find((s) => s.team === team && b.tick >= s.tick && b.tick < s.until);
+    if (!gun || !g || !Number.isFinite(a.x) || !Number.isFinite(a.y)) return "bad";
+    if (b.tick < g.next[a.gun] - 12) return "cool"; // some slack: the server stamps two clicks a little closer than they were made
+    const next = g.next.map((v, i) => (i === a.gun ? Math.max(b.tick, v) + gun.every : v));
+    b.gunships = b.gunships.map((s) => (s === g ? { ...g, next } : s));
+    b.bombs = [...b.bombs.slice(b.bomb), ...gunShells(team, a.gun, a.x, a.y, b.tick)].sort((p, q) => p.tick - q.tick);
+    b.bomb = 0;
     return null;
   }
   if (a?.type === "emp") {
@@ -421,18 +457,38 @@ function construct(b, ev) {
   }
 }
 
+/** Every unit of the enemy that a unit has killed in this step pays its team. Emplacements and abandoned vehicles pay nothing,
+ *  nor do kills by air strike, gunship or atom bomb. */
+function payBounties(b, ev, from) {
+  for (let i = from; i < ev.length; i++) {
+    const v = ev[i].k === "death" ? ev[i].u : null;
+    if (!v || typeof v.killer !== "number" || v.empty || UNITS[v.t].bld || UNITS[v.t].immobile) continue;
+    const amount = RT.bounty[TIER[v.w || v.t] ?? (v.t === "sol" ? 1 : 0)];
+    const k = amount && b.units.find((u) => u.id === v.killer);
+    if (!k || k.team === v.team) continue;
+    b.money[k.team] += amount;
+    b.st.income[k.team] += amount;
+    ev.push({ k: "bounty", team: k.team, id: k.id, x: k.x, y: k.y, air: UNITS[k.t].air ? 1 : 0, amount });
+  }
+}
+
 /** One simulation tick (1/60 s): the sim, income, the 20-second spawn, the middle bonus and the win check. */
 export function rtStep(b, ev = []) {
   if (b.over) return;
   construct(b, ev);
   for (const team of [0, 1]) burnOil(b, team);
   for (const s of b.strikes) if (s.tick === b.tick) ev.push({ k: "jet", x: s.x, y: s.y, team: s.team });
+  for (const n of b.nukes) if (n.tick === b.tick) ev.push({ k: "nuke", x: n.x, y: n.y, team: n.team });
+  for (const g of b.gunships) if (g.tick === b.tick) ev.push({ k: "gunship", team: g.team });
+  for (let i = b.bomb; i < b.bombs.length; i++) if (b.bombs[i].from === b.tick) ev.push({ k: "gunfire", x: b.bombs[i].x, y: b.bombs[i].y, gun: b.bombs[i].gun, team: b.bombs[i].team });
   for (const e of b.emps) {
     if (e.tick === b.tick) ev.push({ k: "empset", x: e.x, y: e.y, team: e.team });
     if (b.tick - e.tick === Math.round(EMP.delay / DT)) ev.push({ k: "emphit", x: e.x, y: e.y, team: e.team });
   }
   harden(b);
+  const from = ev.length;
   stepBattle(b, ev);
+  payBounties(b, ev, from);
   if (b.tick % 60 === 0) {
     for (const u of b.units) if (u.dead && u.deadAt === undefined) u.deadAt = b.tick;
     b.units = b.units.filter((u) => {
@@ -486,7 +542,7 @@ export function rtStep(b, ev = []) {
  *  what the rules would refuse. The match itself is not touched. */
 export function rtPreview(b, team, pending = []) {
   const p = {
-    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], chip: [...b.chip], lab: [...b.lab], sat: [...b.sat], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], works: b.works.map((w) => ({ ...w })),
+    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], chip: [...b.chip], lab: [...b.lab], sat: [...b.sat], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], works: b.works.map((w) => ({ ...w })),
     workers: [...b.workers], spawnY: [...b.spawnY], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
   };
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);
@@ -526,6 +582,9 @@ export function rtValid(a) {
   if (a?.type === "strike") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "emp") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "research") return Object.hasOwn(RT.research, a.key);
+  if (a?.type === "gunship") return true;
+  if (a?.type === "nuke") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
+  if (a?.type === "shot") return (a.gun === 0 || a.gun === 1) && Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "upgrade" || a?.type === "worker") return true;
   if (a?.type === "gnss") return a.on === true || a.on === false;
   if (a?.type === "sell") return Number.isInteger(a.n) && a.n >= 1 && a.n <= 1_000_000;
@@ -550,6 +609,9 @@ export function rtEntry(tick, team, a) {
     emp: () => ({ type: "emp", x: Math.round(a.x), y: Math.round(a.y) }),
     research: () => ({ type: "research", key: a.key }),
     strike: () => ({ type: "strike", x: Math.round(a.x), y: Math.round(a.y) }),
+    gunship: () => ({ type: "gunship" }),
+    nuke: () => ({ type: "nuke", x: Math.round(a.x), y: Math.round(a.y) }),
+    shot: () => ({ type: "shot", gun: a.gun, x: Math.round(a.x), y: Math.round(a.y) }),
   }[a.type];
   return { tick, team, a: clean() };
 }

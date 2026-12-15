@@ -18,7 +18,7 @@ export function createSession(now = () => Date.now()) {
       s.pausedAt = st.pausedAt || 0; s.pauseMax = st.pauseMax || 0;
       s.speed = st.speed || 1; s.speedAt = st.speedAt || 0; s.speedTick = st.speedTick || 0; s.votes = st.votes || [1, 1];
       s.ready = st.ready || [false, false]; s.avatars = st.avatars || [null, null]; s.accounts = st.accounts || [false, false];
-      if (st.ph !== "over") s.replaying = false;
+      if (st.ph !== "over") { s.replaying = false; s.film(null); }
       if (st.ph === "lobby") { s.b = null; s.seed = null; return; }
       if (!s.b || s.seed !== st.seed) {
         s.seed = st.seed; s.startAt = st.startAt;
@@ -39,6 +39,12 @@ export function createSession(now = () => Date.now()) {
       s.replayAt = now() + 800;
       return true;
     },
+    /** Shows another state of this match on the field and plays it to `seek` ticks (the key moment after the briefing); null: back. */
+    film(b) {
+      if (b) { s.real ??= s.b; s.b = b; s.playhead = b.tick; }
+      else if (s.real) { s.b = s.real; s.real = null; }
+    },
+    seek(tick) { s.playhead = tick; },
     /** Takes an `act` message: one more logged action. If its tick was already played here, the match is rebuilt from the full log. */
     push(entry) {
       const b = s.b;
@@ -65,8 +71,9 @@ export function createSession(now = () => Date.now()) {
       const b = s.b;
       // a browser that is a few ticks behind when the server says the match is over plays on to the end, so it sees the same final state
       const toEnd = s.ph === "over" && !s.replaying && !!b && b.tick > 0 && b.tick < s.endTick && s.endTick - b.tick <= 120;
-      if (!b || (s.ph !== "play" && !s.replaying && !toEnd)) return ev;
+      if (!b || (s.ph !== "play" && !s.replaying && !toEnd && !s.real)) return ev;
       if (toEnd) { rtAdvance(b, s.endTick + 1, ev); return ev; }
+      if (s.real) { rtAdvance(b, s.playhead, ev); return ev; }
       rtAdvance(b, Math.min(s.target(), b.tick + MAX_STEPS), ev);
       return ev;
     },

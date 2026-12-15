@@ -10,7 +10,7 @@
 //  - waves that leave the barracks at random places arrive one by one: one lane, one mass.
 import { fortCheck, fortZone, oilDemand, oilNext, oilRate, queueTotal, RT, rtSchedule, workerPrice } from "./rt.js";
 import { UNITS } from "./sim.js";
-import { cardPrice, TIER } from "./rt-cards.js";
+import { cardPrice, placesOf, TIER } from "./rt-cards.js";
 
 /** Ticks before the spawn tick from which the bot orders. */
 export const BOT_LEAD_TICKS = 4 * 60;
@@ -129,8 +129,8 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   const count = {};
   const room = RT.maxQueue - queueTotal(b.queue[team]); // the standing order holds at most RT.maxQueue units
   for (let guard = 0; guard < 400; guard++) {
-    const left = room - queueTotal(count); // places still free: a unit takes as many as its tier
-    const affordable = ws.filter(([k]) => cardPrice(k) <= budget && (TIER[k] ?? 1) <= left && (UNITS[k]?.fuel ?? 0) <= Math.max(0, fuel));
+    const left = room - queueTotal(count); // places still free: a unit takes 1, 3 or 5 by its tier
+    const affordable = ws.filter(([k]) => cardPrice(k) <= budget && placesOf(k) <= left && (UNITS[k]?.fuel ?? 0) <= Math.max(0, fuel));
     if (!affordable.length) break;
     let pick;
     if (L.exact) {

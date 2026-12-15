@@ -261,7 +261,8 @@ function psiFor(fd, pitch, roll) {
 
 // ---- per corpse state (kept on e, rebuilt from c whenever needed) ----
 function initD(e, d, c) {
-  const s = c.s && c.s.length ? c.s : [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], by = c.by || '', tank = !!c.tank, thrown = tank || c.fx !== undefined;
+  const s = c.s && c.s.length ? c.s : [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], by = c.by || '', tank = !!c.tank || !!c.nuke, // a body flung by the atom bomb flails like one hit by a tank shell (render3d.js)
+  thrown = tank || c.fx !== undefined;
   const D = { d, s, thrown, tank, samples: mkSamples(d), q0: new Map(), wg: d.wg || null, wgS: 'body', mir: rs(s, 1) >= 0.5 ? 1 : 0, ts: 0.92 + 0.16 * rs(s, 2) };
   const keep = [d.up, d.hd, ...d.legs.flatMap((l) => [l.hip, l.knee, l.foot]), ...d.arms.flatMap((a) => [a.s, a.e])];
   for (const o of keep) D.q0.set(o, o.quaternion.clone());

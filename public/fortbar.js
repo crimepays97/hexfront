@@ -29,14 +29,15 @@ export function fortbar(ctx) {
 
 const TT = { de: { title: 'Taktik', off: 'nicht im Kampf', need: 'zu teuer', aim: 'Klick, dann das Ziel anklicken', put: 'Ziel anklicken', cool: (n) => `bereit in ${n} s` },
   en: { title: 'Tactics', off: 'not in battle', need: 'too expensive', aim: 'Click, then click the target', put: 'click the target', cool: (n) => `ready in ${n} s` } };
-export const TAC_CARDS = ['strike', 'emp'];
-const cooling = (c, key) => (key === 'strike' ? c.strikeCd : key === 'emp' ? c.empCd : 0) || 0;
+export const TAC_CARDS = ['strike', 'emp', 'gunship', 'nuke'];
+const NOW = { de: 'Klick: sofort anfordern, du steuerst es selbst', en: 'Click to call it in; you control it' };
+const cooling = (c, key) => (key === 'strike' ? c.strikeCd : key === 'emp' ? c.empCd : key === 'gunship' ? c.gunCd : key === 'nuke' ? c.nukeCd : 0) || 0;
 /** Third menu: tactics (for now only the air strike: click, then click the target). Never counts towards the emplacements. */
 export function tacbar(ctx) {
   const lang = ctx.lang === 'de' ? 'de' : 'en', t = TT[lang], money = Number(ctx.money) || 0;
   const cards = TAC_CARDS.map((key) => {
     const price = cardPrice(key), sel = ctx.placing === key, cd = cooling(ctx, key), off = !ctx.live || cd > 0 || (money < price && !sel), name = cardName(key, lang);
-    const why = !ctx.live ? t.off : cd > 0 ? t.cool(cd) : sel ? t.put : money < price ? t.need : t.aim;
+    const why = !ctx.live ? t.off : cd > 0 ? t.cool(cd) : sel ? t.put : money < price ? t.need : key === 'gunship' ? NOW[lang] : t.aim;
     return `<button type="button" class="hb-card${off ? ' hb-off' : ''}${sel ? ' hb-sel' : ''}" data-card="${key}" aria-disabled="${off}"${sel ? ' aria-pressed="true"' : ''} aria-label="${esc(`${name} · ${num(price, lang)} $ · ${why}`)}">` +
       `<span class="hb-img">${icon(CARD_ICON[key], { size: 26 })}</span><span class="hb-name">${esc(name)}</span><span class="hb-price">${cd > 0 ? `${cd} s` : priceK(price, lang)}</span></button>`;
   }).join('');

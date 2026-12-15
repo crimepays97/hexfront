@@ -2,6 +2,49 @@ NACHTLAUF FERTIG 15.12.2026 06:50
 
 # Welt in der Detailtiefe der Soldaten
 
+## Merge origin/main (15.12.2026)
+
+Benes sechs Commits (9971906 Schlüsselmoment, 4ac01a1 Einsatzpunkte je Tier, fa7a32c Gunship, 0dc1202 Atombombe, 5ddd9d5 Kopfgeld, b84ee02 Lebensbalken) sind in `feature/stadt-und-effekte` eingemischt. Merge-Commit lokal, kein Push. Ohne `-X`, keine Datei pauschal von einer Seite.
+
+**Was kollidierte (5 Stellen in 2 Dateien, alle anderen 22 Dateien ohne Konflikt):**
+
+| Datei | Stelle | Benes Seite | Unsere Seite | Lösung |
+|---|---|---|---|---|
+| `public/game.js` | `blownCp` / `mkCp` | `wreck` und `blownCp` mit Flug nach der Atombombe (`flung`) | `killerOf` und `by:` im Leichen-Datensatz (Sterbeanimation) | Benes `wreck` und `blownCp`, dazu unser `killerOf` und unser `mkCp` |
+| `public/game.js` | Aufruf `R.frame` | `gunView()`, `gunship`, `nukes`, `tick`, `boom`, `bounties(L)` | `emps`, `yard` | Benes Zeile, `emps` und `yard` eingesetzt |
+| `public/render3d.js` | Wrack anlegen | `flying`-Liste und Flug der Wracks | `body.userData.fall = w` (Absturz der Cobra) | Benes Block, unsere Markierung in der Zeile ergänzt |
+| `public/render3d.js` | Effekte anlegen | `gunshipFx`, `nukeFx`, `boom` | `shot` (Mündungsanker), Hof-Arbeiter, `empFx3` | alle Zeilen beider Seiten |
+| `public/render3d.js` | Geschosse zeichnen | `nukeFx(...)`, `gunshipFx(...)` | `shot.bullets(...)` statt der alten Strahlen | Benes zwei Aufrufe, danach unsere Geschoss-Zeile |
+
+**Auf unserer Seite nachgezogen (nur Darstellung):**
+
+- `public/soldier-death.js`: ein von der Atombombe geschleuderter Körper (`c.nuke`) gilt wie der Panzertreffer als geworfen, damit die Sterbepose nicht gegen Benes Flug arbeitet.
+- `public/wreck-fall.js`: ein von der Atombombe geschleudertes Wrack (`w.nuke`) behält Benes Flug, der Absturz der Cobra greift dort nicht.
+- `sim.js`, `rt.js`, `rt-cards.js`, `src/` sind byte-gleich mit `origin/main` (`git diff --stat origin/main -- public/sim.js public/rt.js public/rt-cards.js src` ist leer).
+
+**Messwerte:**
+
+- `npx vitest run`: 261 von 261 bestanden, 22 Dateien (vorher 252; neu `bounty`, `gunship`, `nuke`).
+- `npx tsc --noEmit`: 88 Fehler, alle in `test/`. Vorher 74; die 14 neuen stehen in Benes neuen Testdateien (`bounty` 6, `nuke` 5, `gunship` 3), außerhalb von `test/` keiner.
+- Seitenfehler in drei Botspielen (eigener Edge headless, 1600x900): keine.
+
+**Im Bild angesehen (Botspiel, Wüstenhaut):**
+
+- Einsatzpunkte-Zähler „15/30“ und +1/+3/+5 an den Tiers, Taktik-Karten Gunship und Atombombe: `img/welt/merge-01-leisten.png`
+- Lebensbalken, schmal und flach: `img/welt/merge-02-balken-nah.png`
+- Atombombe, Pilz und Verstrahlung: `img/welt/merge-25-atom-pilz.png`, `img/welt/merge-27-atom-nah-verstrahlt.png`
+- Gunship, Sicht des Schützen mit beiden Geschützen: `img/welt/merge-10-gunship-schuss.png`
+- Kopfgeld-Zahl „+100“ über dem Schützen: `img/welt/merge-31-kopfgeld-nah.png`
+- Mündungsanker und Fernstufe: Leuchtspuren des Gunships laufen über Benes `beam`, die übrigen Geschosse über `shot-fx.js`; im Kampfbild kein Doppelbild, keine Seitenfehler.
+
+**Offen:**
+
+- Gunship aus Sicht des Gegners (Flugzeug und Leuchtspuren über dem Feld) ist nicht im Bild geprüft: der Bot setzt es nicht ein, dafür braucht es zwei Browser.
+- Schlüsselmoment nach dem Briefing (`highlight.js`) ist nicht im Bild geprüft: kein Spiel bis zum Ende gespielt.
+- Die Gunship-Ansicht des Schützen ist dunkel mit blauen Rahmen, nicht in der Wüstenhaut (siehe Bild). Das ist Benes Entwurf (Modellansicht), hier nichts geändert; Entscheidung bei Ben.
+- Bildrate nach dem Merge nicht neu gemessen.
+- Push: nur auf Bens Wort.
+
 Auftrag im Wortlaut: `auftrag-welt-detailtiefe.md`. Stilregeln: `welt-stilsprache.md`.
 
 ## Problem

@@ -27,6 +27,11 @@
 .hb-tier{display:flex;flex-direction:column;gap:3px;flex:var(--n) 1 0;min-width:0}
 #bars .hb-tier{flex:0 0 auto}
 .hb-tier-l{font-size:11px;line-height:12px;text-align:center;color:var(--k-dim);border-bottom:1px solid var(--k-line-dim);white-space:nowrap;overflow:hidden}
+.hb-tier-h{display:flex;justify-content:center;align-items:center;gap:4px;border-bottom:1px solid var(--k-line-dim)}
+.hb-tier-h .hb-tier-l{border:0}
+/* what one unit of this tier takes of the deployment points */
+.hb-pts{font:700 12px/12px system-ui,sans-serif;padding:0 2px;white-space:nowrap}
+.hb-pts1{color:#6dff9e}.hb-pts2{color:#ffc247}.hb-pts3{color:#ff6b5c}
 .hb-row{display:flex;justify-content:center;gap:3px}
 .hb-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;flex:1 1 0;min-width:0;max-width:92px;height:78px;box-sizing:border-box;padding:3px 3px 3px;
   font:inherit;font-size:13px;color:var(--k-tx);background:hsl(calc(202.5 + var(--ui-dh,0)) calc(80.00% * var(--ui-sat,1)) 3.92% / .6);border:1px solid var(--k-line-dim);border-radius:0;cursor:pointer;text-shadow:none;transition:border-color .1s,background-color .1s}
@@ -53,7 +58,9 @@
   #bars .hb-name{width:auto;height:14px;white-space:nowrap;overflow:visible;line-height:14px}
   #bars .hb-price{width:auto;text-align:center;line-height:13px;overflow:visible}
   #bars .hb-tier{flex-direction:row;align-items:stretch;gap:3px}
-  #bars .hb-tier-l{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;line-height:11px;border-bottom:0;border-right:1px solid var(--k-line-dim);padding:0 1px;overflow:visible}
+  #bars .hb-tier-h{flex-direction:column;justify-content:space-between;gap:2px;border-bottom:0;border-right:1px solid var(--k-line-dim);padding:0 1px}
+  #bars .hb-tier-h .hb-tier-l{flex:1;text-align:center}
+  #bars .hb-tier-l{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;line-height:11px;border-bottom:0;padding:0;overflow:visible}
   #bars .hb-cards{gap:7px}
   #bars #fortbar{margin-left:auto}
 }

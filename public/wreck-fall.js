@@ -10,7 +10,7 @@ const frac = (v) => v - Math.floor(v);
 
 export function fallWrecks(decals, tick, PT, dt, WS) {
   for (const [w, g] of decals) {
-    const h = AIR[w.kind]; if (!h) continue;
+    const h = AIR[w.kind]; if (!h || w.nuke) continue; // a wreck flung by the atom bomb has its own flight (render3d.js)
     const body = g.children[1]; if (!body || body.userData.fall !== w) continue;
     const age = (tick - w.t) * DT, st = body.userData;
     if (st.y0 === undefined) { st.y0 = body.position.y; st.ry = body.rotation.y; }
