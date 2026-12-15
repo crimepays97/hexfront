@@ -6,6 +6,9 @@ import { TEXT } from './base.js';
 export const UNIT_CARDS = ['uzi', 'ak', 'flame', 'gl', 'snp', 'tec', 'jav', 'mini', 'kol', 'dro', 'mas']; // from the cheapest to the dearest
 /** Tier of every unit: it is worth that many points in the balance of forces (TIERS in the unit bar). */
 export const TIER = { uzi: 1, ak: 1, flame: 1, gl: 1, snp: 1, tec: 1, jav: 1, mini: 2, kol: 2, dro: 2, mas: 3 };
+/** Deployment points a unit of a tier takes in the standing order (RT.maxQueue of them). The score of a breakthrough goes by TIER. */
+export const TIER_PLACES = [0, 1, 3, 5];
+export const placesOf = (key) => TIER_PLACES[TIER[key] ?? 1];
 // special units of a faction (later chosen at the start of a game): a gold star on the card, the faction named in its hover information
 export const SPECIAL = { uzi: 'Mafia' };
 // card prices of the soldiers in the real-time match

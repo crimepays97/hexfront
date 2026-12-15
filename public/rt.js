@@ -2,7 +2,7 @@
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
 import { createBattle, DT, EMP, H, HB, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
 import { makeCity } from "./city.js";
-import { cardPrice, FORT_CARDS, TIER, UNIT_CARDS } from "./rt-cards.js";
+import { cardPrice, FORT_CARDS, placesOf, TIER, UNIT_CARDS } from "./rt-cards.js";
 
 export const RT = {
   w: 11400, // field length (10368 + 10 % since 15.12.2026; earlier 20 % longer than 8640: the GNSS licence is worth more)
@@ -19,7 +19,7 @@ export const RT = {
   nestRows: [0.25, 0.75], // the two start nests of a side stand at these fractions of the field width
   nestX: 2880, // each side starts with a fortified MG nest (mgx, cannot be bought) this far from its own end (rear edge of the front third of its half), in the middle
   maxForts: 5,
-  maxQueue: 20, // places in a player's standing order (what appears at each tick), a unit takes as many as its tier (TIER); it does not limit what stands on the field
+  maxQueue: 30, // deployment points of a player's standing order (what appears at each tick), a unit takes 1, 3 or 5 by its tier (TIER_PLACES); it does not limit what stands on the field
   maxPerFort: 2, // of each kind of emplacement
   corpseTicks: 30 * 60, // the dead, wrecks and their fires are cleared away after 30 s (saves work in long matches)
   lifeCycles: 8, // every spawned unit leaves after this many ticks (emplacements stay)
@@ -168,7 +168,7 @@ export function fortCheck(b, team, a) {
 }
 
 /** The places a standing order takes: every unit as many as its tier. */
-export const queueTotal = (q) => Object.entries(q || {}).reduce((a, [key, v]) => a + (v > 0 ? v * (TIER[key] ?? 1) : 0), 0);
+export const queueTotal = (q) => Object.entries(q || {}).reduce((a, [key, v]) => a + (v > 0 ? v * placesOf(key) : 0), 0);
 
 /** Taking a unit out of the order gives back only half of its price. */
 export const refund = (key) => (cardPrice(key) * 9) / 10; // taking an order back returns 90 %
@@ -196,7 +196,7 @@ export function rtApply(b, team, a) {
       b.money[team] += refund(a.key);
       return null;
     }
-    if (queueTotal(q) + TIER[a.key] > RT.maxQueue) return "queue";
+    if (queueTotal(q) + placesOf(a.key) > RT.maxQueue) return "queue";
     if (b.money[team] < cardPrice(a.key)) return "money";
     b.money[team] -= cardPrice(a.key);
     q[a.key] = (q[a.key] ?? 0) + 1;

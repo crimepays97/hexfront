@@ -71,24 +71,24 @@ describe("real-time match: orders, tick, money (E1)", () => {
     expect(cardPrice("sg")).toBe(70_000);
     expect(cardPrice("kol")).toBe(530_000);
   });
-  it("the standing order holds 20 places, a unit takes as many as its tier; what stands on the field is not limited", () => {
+  it("the standing order holds 30 places, a unit takes 1, 3 or 5 by its tier; what stands on the field is not limited", () => {
     const b = rt(4);
     b.money[0] = 1e9;
     for (let i = 0; i < 8; i++) expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1 })).toBeNull();
-    for (let i = 0; i < 5; i++) expect(rtApply(b, 0, { type: "queue", key: "kol", d: 1 })).toBeNull(); // tier II: two places each, 18 taken
-    expect(rtApply(b, 0, { type: "queue", key: "mas", d: 1 })).toBe("queue"); // three places do not fit into two
-    for (let i = 0; i < 2; i++) expect(rtApply(b, 0, { type: "queue", key: "uzi", d: 1 })).toBeNull();
+    for (let i = 0; i < 6; i++) expect(rtApply(b, 0, { type: "queue", key: "kol", d: 1 })).toBeNull(); // tier II: three places each, 26 taken
+    expect(rtApply(b, 0, { type: "queue", key: "mas", d: 1 })).toBe("queue"); // five places do not fit into four
+    for (let i = 0; i < 4; i++) expect(rtApply(b, 0, { type: "queue", key: "uzi", d: 1 })).toBeNull();
     expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1 })).toBe("queue");
     expect(rtApply(b, 0, { type: "queue", key: "kol", d: 1 })).toBe("queue");
     expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1, n: 5 })).toBe("queue"); // one message for several clicks: stops at the limit
-    expect(rtApply(b, 1, { type: "queue", key: "ak", d: 1 })).toBeNull(); // each player has his own 20
+    expect(rtApply(b, 1, { type: "queue", key: "ak", d: 1 })).toBeNull(); // each player has his own 30
     expect(rtApply(b, 0, { type: "queue", key: "ak", d: -1 })).toBeNull(); // taking one out makes room for one
     expect(rtApply(b, 0, { type: "queue", key: "uzi", d: 1 })).toBeNull();
     expect(rtApply(b, 0, { type: "queue", key: "uzi", d: 1 })).toBe("queue");
     b.money[0] = 1e9;
-    run(b, 20); // the order stays and appears again with every tick: the field fills beyond 20
+    run(b, 20); // the order stays and appears again with every tick: the field fills beyond 30
     run(b, 20);
-    expect(mine(b, 0).length).toBeGreaterThan(20); // 15 units per tick
+    expect(mine(b, 0).length).toBeGreaterThan(30); // 18 units per tick
   });
   it("tickIn counts down to the next 20 s tick", () => {
     const b = rt(5);
