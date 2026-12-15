@@ -9,7 +9,7 @@ import{loadSkin}from'./skin.js';
 import{isDark,current as COL,loadColors,barColor,ui as uiCol}from'./colors.js';
 import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
-import{UNITS,WEAPONS,SIGHT,DT,ART_FA,STRIKE,statsOf,statsFor,EMP,revealRadius}from'./sim.js';
+import{UNITS,WEAPONS,SIGHT,DT,ART_FA,STRIKE,statsOf,statsFor,EMP,revealRadius,gazeEye}from'./sim.js';
 import{fogReach}from'./city.js';
 import{buildFogGrid,fogGridAt}from'./fog.js';
 import{createCardModel}from'./card-model.js';
@@ -387,7 +387,7 @@ const FOG_CLOSE=1600;let HOLES=new Map(),CLOSING=[];
 function fogUpdate(b){HID=new Set();FADE=new Map();FOG=null;FD=b&&b.city&&b.city.length?(b.fogD??=fogReach(b.city,RT.w)):0;if(!b||SEAT===null||S.ph!=='bat'||b.over){HOLES=new Map();CLOSING=[];WIPE=LASTFOG=null;FMEM={m:null};FGRID=null;return}
 if(b.gnss&&b.gnss[ME]){HOLES=new Map();CLOSING=[];FMEM={m:null};FGRID=null;if(LASTFOG){WIPE={t:performance.now(),f:LASTFOG};LASTFOG=null}const k=WIPE?(performance.now()-WIPE.t)/WIPE_MS:1;if(k>=1){WIPE=null;return}FOG={...WIPE.f,front:k*WIPE_TO()};foes(b);return}
 WIPE=null;
-const holes=[],now=new Map();for(const u of b.units){if(u.team!==ME||u.dead||u.home||u.t==='mgx')continue;/* the fortified nest of the start reveals nothing */const r=revealRadius(u,b.city);/* own units clear the fog up to FOG_SIGHT times as far as they shoot (a quarter less in the town); the rules in sim.js use the same */if(ME===0?u.x+r>RT.w/2-FD:u.x-r<RT.w/2+FD){holes.push([u.x,u.y,r]);now.set(u.id,[u.x,u.y,r])}}
+const holes=[],now=new Map();for(const u of b.units){if(u.team!==ME||u.dead||u.home||u.t==='mgx')continue;/* the fortified nest of the start reveals nothing */const r=revealRadius(u,b.city);/* own units clear the fog up to FOG_SIGHT times as far as they shoot (a quarter less in the town); the rules in sim.js use the same */if(ME===0?u.x+r>RT.w/2-FD:u.x-r<RT.w/2+FD){holes.push([u.x,u.y,r]);now.set(u.id,[u.x,u.y,r])}const g=gazeEye(u,b.city);if(g)holes.push(g)/* a head turned to the side: a forward clearing */}
 const t=performance.now();for(const[id,h]of HOLES)if(!now.has(id))CLOSING.push({h,t});HOLES=now;
 CLOSING=CLOSING.filter(c=>t-c.t<FOG_CLOSE);for(const c of CLOSING){const k=(t-c.t)/FOG_CLOSE,e=1-k*k*(3-2*k);holes.push([c.h[0],c.h[1],c.h[2]*e])}
 if(t-FGT>Math.max(150,FGC*7)){FGRID=buildFogGrid(b.city,holes,RT.w,RT.h,FMEM,Math.min(.5,(t-FGT)/1000));FGC=performance.now()-t;FGT=t}// the grid costs time: never more than about one seventh of it// houses block the view: one grid for screen and unit visibility

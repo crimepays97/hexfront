@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cityBox, fogReach, makeCity, townSight } from "../public/city.js";
 import { buildFogGrid, fogGridAt, FOG_FADE, FOG_HOLD } from "../public/fog.js";
 import { createRt, RT, rtStep } from "../public/rt.js";
-import { simUnit } from "../public/sim.js";
+import { gazeEye, revealRadius, simUnit } from "../public/sim.js";
 
 const wall = (x: number, y: number) => ({ x, y, hw: 40, hh: 300 });
 const clearAt = (g: any, x: number, y: number) => 1 - fogGridAt(g, x, y);
@@ -69,5 +69,23 @@ describe("fog in the rules", () => {
     rtStep(b, []);
     expect(deep.hid).toBe(true); // left of the middle, but inside the fog zone and nobody near
     void eye;
+  });
+});
+
+describe("looking round pays", () => {
+  const u: any = (lk: number) => ({ x: 3000, y: 2000, a: 0, lk, w: "ak", t: "sol", id: 1, team: 0 });
+  it("a head turned to the side adds a forward clearing in the direction of the head; a straight head adds nothing", () => {
+    expect(gazeEye(u(0), [])).toBeNull();
+    expect(gazeEye(u(0.1), [])).toBeNull();
+    const g: any = gazeEye(u(0.6), []);
+    const r = revealRadius(u(0), []);
+    expect(Math.hypot(g[0] - 3000, g[1] - 2000)).toBeCloseTo(0.55 * r, 3); // ahead of the unit by 0.55 r
+    expect(Math.hypot(g[0] - 3000, g[1] - 2000) + g[2]).toBeGreaterThan(r); // and reaches further than the normal clearing
+    expect(g[1]).toBeLessThan(2000); // head turned by +lk = towards -y at heading 0
+  });
+  it("the bonus grows with how far the head is turned and is gone again when it is straight", () => {
+    const a: any = gazeEye(u(0.35), []), b: any = gazeEye(u(0.6), []);
+    expect(Math.hypot(b[0] - 3000, b[1] - 2000)).toBeGreaterThan(Math.hypot(a[0] - 3000, a[1] - 2000));
+    expect(gazeEye(u(0), [])).toBeNull();
   });
 });

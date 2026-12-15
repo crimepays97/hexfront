@@ -668,15 +668,25 @@ function walkHome(u, speed, dt, ev) {
 /** Fog of war: without the GNSS licence a unit clears the fog on the enemy half only this many times its range around itself. */
 export const FOG_SIGHT = 2.4;
 export const revealRadius = (u, city = []) => FOG_SIGHT * townSight(city, u.x) * Math.min(1000, Math.max(250, (u.w && WEAPONS[u.w] ? WEAPONS[u.w].r : UNITS[u.t].r) || 0));
+/** Looking round pays: while a soldier turns his head to the side (u.lk, set in lookRound), he sees further in the direction of the head: a second, forward clearing
+ *  (centre GAZE.at r ahead, radius GAZE.r r, so up to 35 % further than normal). It grows with how far the head is turned. Screen (game.js) and rules (hideInFog) use the same. */
+export const GAZE = { min: 0.25, full: 0.6, at: 0.55, r: 0.8 };
+export function gazeEye(u, city = []) {
+  const m = Math.abs(u.lk || 0);
+  if (m < GAZE.min) return null;
+  const k = Math.min(1, (m - GAZE.min) / (GAZE.full - GAZE.min)), r = revealRadius(u, city), ang = u.a - u.lk; // the head turns against the heading angle (see poseSoldier)
+  return [u.x + Math.cos(ang) * GAZE.at * r * k, u.y + Math.sin(ang) * GAZE.at * r * k, GAZE.r * r * (0.5 + 0.5 * k)];
+}
 /** Sets e.hid on every unit the other side cannot know of: it stands in the fog (from the edge of the town on the far side of the middle), deeper than the thin edge of the fog, and no
  *  unit of the other side sees it (near enough and no house in the line; in the town they see 25 % less far) (the fortified nest of the start reveals nothing). Screen and rules use the same radii. */
 function hideInFog(b) {
   const eyes = [0, 1].map((t) => (b.gnss?.[t] ? null : b.units.filter((u) => u.team === t && !u.dead && !u.home && u.t !== "mgx")));
   const reach = (b.fogD ??= fogReach(b.city ?? [], b.w));
-  const sight = eyes.map((l) => l && l.map((u) => { const r = 0.8 * revealRadius(u, b.city); return r * r; })); // beyond 0.8 r the fog is more than half as thick
+  // every eye: [unit x, unit y, squared radius, centre x, centre y]; a head turned to the side adds a forward eye (the line of sight starts at the unit)
+  const sight = eyes.map((l) => l && l.flatMap((u) => { const r = 0.8 * revealRadius(u, b.city), g = gazeEye(u, b.city), out = [[u.x, u.y, r * r, u.x, u.y]]; if (g) out.push([u.x, u.y, 0.64 * g[2] * g[2], g[0], g[1]]); return out; })); // beyond 0.8 r the fog is more than half as thick
   for (const e of b.units) {
-    const list = eyes[1 - e.team], r2 = sight[1 - e.team], into = (e.x - b.w / 2) * (e.team === 1 ? 1 : -1) + reach;
-    e.hid = !!list && into > 80 && !list.some((u, i) => (u.x - e.x) * (u.x - e.x) + (u.y - e.y) * (u.y - e.y) <= r2[i] && !(b.city?.length && cityBlocked(b.city, u.x, u.y, e.x, e.y)));
+    const list = sight[1 - e.team], into = (e.x - b.w / 2) * (e.team === 1 ? 1 : -1) + reach;
+    e.hid = !!list && into > 80 && !list.some((s) => (s[3] - e.x) * (s[3] - e.x) + (s[4] - e.y) * (s[4] - e.y) <= s[2] && !(b.city?.length && cityBlocked(b.city, s[0], s[1], e.x, e.y)));
   }
 }
 

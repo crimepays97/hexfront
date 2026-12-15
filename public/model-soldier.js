@@ -8,42 +8,59 @@ import { collector, pivotGroup } from './model-tank.js';
 const BLACK = '#17191a', DARK = '#2a2e30', STEEL = '#4a5257', OLIVE = '#4a5238', TAN = '#8a7a58', SKIN = '#c9a07e', GLASS = '#1d3a46', ORANGE = '#ff9b3d', RED = '#d32f2f';
 const HAND_R = [3.6, 2.4, 6.7], HAND_L = [8, 0.6, 6.7]; // where the hands hold a normal rifle (x, y, z)
 
+// ---- faceted shapes (convex hulls of a few rings): a little more body than boxes, still low poly and hard edged ----
+const K = Math.cos(Math.PI / 8);
+/** Octagon ring around centre (cx, cy, cz): w wide (sideways), d deep (forward). */
+const ring = (cx, cy, cz, w, d) => Array.from({ length: 8 }, (_, i) => { const a = (i + 0.5) * Math.PI / 4; return [cx + Math.cos(a) * d / 2 / K, cy + Math.sin(a) * w / 2 / K, cz]; });
+/** A stack of rings = one smooth-ish solid: rows [z, w, d] around centre (cx, cy). */
+const loft = (c, cx, cy, rows, col) => c.hull(rows.flatMap(([z, w, d]) => ring(cx, cy, z, w, d)), col);
+/** A limb from p0 to p1 with a rectangular-ish section w0 x d0 at p0 and w1 x d1 at p1. */
+function limb2(c, p0, p1, w0, d0, w1, d1, col) {
+  const ax = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], L = Math.hypot(...ax) || 1, a = ax.map((v) => v / L);
+  let r = Math.abs(a[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]; const dp = r[0] * a[0] + r[1] * a[1] + r[2] * a[2];
+  let f = [r[0] - a[0] * dp, r[1] - a[1] * dp, r[2] - a[2] * dp]; const fl = Math.hypot(...f) || 1; f = f.map((v) => v / fl);
+  const s = [a[1] * f[2] - a[2] * f[1], a[2] * f[0] - a[0] * f[2], a[0] * f[1] - a[1] * f[0]], pts = [];
+  for (const [p, w, d] of [[p0, w0, d0], [p1, w1, d1]]) for (let i = 0; i < 8; i++) { const an = (i + 0.5) * Math.PI / 4, cf = Math.cos(an) * d / 2 / K, cs = Math.sin(an) * w / 2 / K; pts.push([p[0] + f[0] * cf + s[0] * cs, p[1] + f[1] * cf + s[1] * cs, p[2] + f[2] * cf + s[2] * cs]); }
+  c.hull(pts, col);
+}
+
 /** Torso, backpack, head: everything above the hip (drawn in one group that is turned and leant). u = uniform, v = vest, h = helmet.
- *  gang: the gangster - jacket instead of plate carrier and backpack, bare head with short hair and a cloth over mouth and nose. */
-function torso(c, u, v, h, gang, hc) { // hc: the head (own group on the neck, so it can turn on its own)
+ *  gang: the gangster - jacket instead of plate carrier and backpack, bare head with short hair and a cloth over mouth and nose.
+ *  hc: the head goes into its own collector (a group on the neck, so it can turn on its own). */
+function torso(c, u, v, h, gang, hc) {
+  loft(c, 0, 0, [[5.0, 4.4, 3.0], [6.2, 5.3, 3.5]], u); // pelvis
+  c.box(0, 0, 3.5, 5.5, 5.5, 0.8, BLACK); // belt
   if (gang) {
-    c.box(0, 0, 3.4, 5.6, 5.6, 0.9, BLACK); // belt
-    c.box(0, 0, 3.6, 5.8, 5.6, 3.8, u); // torso
-    for (const s of [-1, 1]) c.box(0.3, s * 1.8, 3.9, 2.4, 5.2, 4.1, v); // open jacket, two halves
-    c.box(-0.4, 0, 2.6, 6.6, 9.3, 0.9, v); // jacket collar
-    c.box(-1.7, 0, 1.4, 4, 8.8, 1.4, v); // hood bunched up at the neck
-    c.box(0.3, 0, 1.6, 1.8, 10.2, 0.8, SKIN); // neck
-    hc.box(0.8, 0.5, 3, 2.9, 10.8, 2.7, SKIN); // head
-    hc.box(0.6, 0.5, 3.2, 3.05, 13.35, 0.45, BLACK); // short hair on top
-    hc.box(-0.75, 0.5, 0.45, 3.05, 11.6, 1.9, BLACK); // and at the back
-    hc.box(2.35, 0.5, 0.3, 2.6, 12.0, 0.45, BLACK); // dark sunglasses
-    hc.box(0.85, 0.5, 3.25, 3.15, 10.55, 1.2, RED); // the cloth over mouth and nose, tied round the head
-    hc.box(2.5, 0.5, 0.35, 2.3, 9.8, 0.85, RED); // its tip hanging under the chin
+    loft(c, 0, 0, [[6.2, 5.0, 3.2], [7.8, 5.5, 3.5], [9.2, 6.6, 3.9]], u); // torso: narrow at the waist, broad at the shoulders
+    for (const s of [-1, 1]) { loft(c, 0.45, s * 2.1, [[5.8, 2.7, 2.3], [7.8, 3.0, 2.6], [9.2, 3.3, 2.4]], v); limb2(c, [0, s * 3.0, 9.5], [0, s * 3.9, 8.3], 2.2, 2.6, 1.8, 2.2, v); } // open jacket, two halves, shoulders
+    loft(c, -0.5, 0, [[9.0, 6.2, 2.6], [9.9, 4.6, 2.4]], v); // jacket collar
+    loft(c, -1.6, 0, [[8.6, 3.8, 1.6], [10.2, 3.0, 1.8]], v); // hood bunched up at the neck
+    limb2(c, [0.2, 0, 9.6], [0.4, 0, 10.9], 1.7, 1.7, 1.6, 1.6, SKIN); // neck
+    loft(hc, 0.9, 0.5, [[10.8, 2.0, 2.2], [11.6, 2.8, 3.0], [12.5, 2.9, 3.1], [13.3, 2.3, 2.5]], SKIN); // head
+    loft(hc, 0.75, 0.5, [[12.7, 3.7, 4.0], [13.7, 3.5, 3.6], [14.2, 2.4, 2.7]], BLACK); // short hair on top
+    loft(hc, -0.6, 0.5, [[11.4, 2.8, 1.6], [12.6, 3.0, 1.8]], BLACK); // and at the back
+    hc.box(2.35, 0.5, 0.3, 2.4, 12.1, 0.55, BLACK); // dark sunglasses
+    loft(hc, 1.0, 0.5, [[10.4, 2.4, 2.8], [11.2, 3.0, 3.3]], RED); // the cloth over mouth and nose, tied round the head
+    hc.box(2.5, 0.5, 0.35, 2.0, 9.7, 0.9, RED); // its tip hanging under the chin
     hc.box(-1.05, 0.5, 0.5, 0.9, 10.3, 1.0, RED); // the knot at the back
     return;
   }
-  c.box(0, 0, 3.4, 5.6, 5.6, 0.9, BLACK); // belt
-  for (const s of [-1, 1]) c.box(2, s * 2.2, 1.3, 1.5, 5.4, 1.8, DARK); // belt pouches
+  for (const s of [-1, 1]) c.box(1.9, s * 2.4, 1.3, 1.5, 5.4, 1.8, DARK); // belt pouches
   c.box(-2, 0, 1, 2.6, 4.9, 1.6, DARK); // rear pouch
-  c.box(0, 0, 3.6, 5.8, 6.5, 3.6, u); // torso
-  c.box(0.4, 0, 3.9, 5.6, 6.9, 3.2, v); // plate carrier
-  for (const y of [-1.8, 0, 1.8]) c.box(2.5, y, 1, 1.5, 7, 1.7, DARK); // chest pouches
-  c.box(2.5, 0, 0.5, 4.4, 9, 0.8, STEEL); // collar plate
-  c.box(-2.7, 0, 2.6, 5, 6.8, 3.8, DARK); // backpack
+  loft(c, 0, 0, [[6.2, 5.0, 3.2], [7.8, 5.4, 3.4], [9.2, 6.4, 3.8]], u); // torso: narrow at the waist, broad at the shoulders
+  loft(c, 0.45, 0, [[6.6, 5.6, 4.2], [8.2, 6.4, 4.5], [9.4, 6.2, 3.9]], v); // plate carrier
+  for (const y of [-1.8, 0, 1.8]) c.box(2.5, y, 1.1, 1.5, 6.9, 1.7, DARK); // chest pouches
+  c.box(2.4, 0, 0.5, 4.2, 9, 0.8, STEEL); // collar plate
+  c.box(-2.7, 0, 2.4, 4.6, 6.6, 3.8, DARK); // backpack
+  loft(c, -2.7, 0, [[9.8, 4.2, 2.2], [10.3, 3.0, 1.6]], DARK); // its flap
   c.box(-3.6, 0, 1, 4, 9.2, 0.9, OLIVE); // rolled mat on top
-  for (const s of [-1, 1]) c.box(0, s * 3.2, 2.6, 1.8, 8.8, 1.5, v); // shoulder pads
-  c.box(0.3, 0, 1.6, 1.8, 10.2, 0.8, SKIN); // neck
-  hc.box(0.8, 0.5, 3, 2.9, 10.8, 2.7, SKIN); // head, pushed a little forward and towards the stock
-  hc.box(2.3, 0.5, 0.5, 2.6, 11.7, 0.9, GLASS); // goggles
-  hc.box(0.6, 0.5, 3.7, 3.7, 12.3, 1.5, h); // helmet shell
-  hc.box(0.6, 0.5, 3.2, 3.2, 13.7, 0.7, h);
-  hc.box(2.4, 0.5, 0.8, 3.6, 13, 0.6, DARK); // helmet front edge
-  hc.box(-1.2, 0.5, 0.7, 3.6, 12.2, 1.1, DARK); // helmet rear
+  for (const s of [-1, 1]) limb2(c, [0, s * 3.1, 9.5], [0, s * 4.0, 8.3], 2.3, 2.7, 1.9, 2.3, v); // shoulder pads
+  limb2(c, [0.2, 0, 9.6], [0.4, 0, 10.9], 1.7, 1.7, 1.6, 1.6, SKIN); // neck
+  loft(hc, 0.9, 0.5, [[10.7, 2.4, 2.6], [11.6, 3.3, 3.6], [12.6, 3.5, 3.7], [13.5, 2.8, 3.0]], SKIN); // head, pushed a little forward and towards the stock
+  hc.box(2.3, 0.5, 0.5, 2.5, 11.9, 0.9, GLASS); // goggles
+  loft(hc, 0.55, 0.5, [[12.3, 4.1, 4.7], [13.2, 4.3, 4.9], [14.1, 3.6, 4.1], [14.7, 2.3, 2.9]], h); // helmet shell
+  hc.box(2.5, 0.5, 0.9, 3.6, 12.9, 0.5, DARK); // helmet front edge
+  loft(hc, -1.3, 0.5, [[11.6, 3.4, 1.0], [12.6, 3.5, 1.2]], DARK); // helmet rear with the strap
 }
 
 /** Legs as hinged groups (hip, knee, ankle) hanging straight down; poseSoldier() bends them: fighting stance at rest, a gait when moving. */
@@ -52,15 +69,15 @@ function legRig(g, mat, S, u) {
   for (const side of [-1, 1]) { // -1 = left (front) leg, 1 = right (back) leg
     const y = side * 1.8, hip = [0, y, 6.9], knee = [0, y, 3.8], ank = [0, y, 1.0];
     const h = pivotGroup(g, hip, hip, S), c1 = collector(S);
-    c1.limb(hip, knee, 2.4, u); // thigh
+    limb2(c1, [0, y, hip[2] + 0.4], knee, 3.0, 3.1, 2.1, 2.3, u); // thigh, thick at the hip, slim at the knee
     c1.flush(h.I, mat);
     const k = pivotGroup(h.G, knee, [0, 0, knee[2] - hip[2]], S), c2 = collector(S);
-    c2.limb(knee, ank, 2.1, u); // shin
-    c2.box(0.7, y, 1.3, 2.1, 2.9, 1.8, DARK); // knee pad
+    limb2(c2, [0, y, knee[2] + 0.2], ank, 2.1, 2.3, 1.6, 1.8, u); // shin
+    limb2(c2, [0.9, y, 4.4], [1.1, y, 3.2], 2.1, 1.2, 2.0, 1.0, DARK); // knee pad
     c2.flush(k.I, mat);
     const f = pivotGroup(k.G, ank, [0, 0, ank[2] - knee[2]], S), c3 = collector(S);
-    c3.box(0.9, y, 4, 2.2, 0, 1.5, BLACK); // boot
-    c3.box(-0.9, y, 1.2, 2.2, 0.2, 2, BLACK); // boot shaft
+    c3.hull([[-1.6, y - 1.0, 0.3], [-1.6, y + 1.0, 0.3], [-1.3, y - 1.1, 2.9], [-1.3, y + 1.1, 2.9], [0.8, y - 1.05, 2.5], [0.8, y + 1.05, 2.5], [2.6, y - 0.95, 1.5], [2.6, y + 0.95, 1.5], [3.3, y - 0.8, 0.4], [3.3, y + 0.8, 0.4], [3.3, y - 0.8, 0.9], [3.3, y + 0.8, 0.9]].map(([x, yy, z]) => [x * 0.82, y + (yy - y) * 0.8, z * 0.85]), BLACK); // boot: shaft, instep, toe cap
+    c3.box(0.7, y, 4.2, 1.8, 0, 0.3, DARK); // sole
     c3.flush(f.I, mat);
     out.push({ side, hip: h.G, knee: k.G, foot: f.G });
   }
@@ -125,18 +142,18 @@ function arm(c, sho, hand, hint, u) {
   let hv = [hint[0] - uu[0] * dot, hint[1] - uu[1] * dot, hint[2] - uu[2] * dot];
   const hl = Math.hypot(...hv) || 1; hv = hv.map((x) => x / hl);
   const E = [sho[0] + uu[0] * a + hv[0] * hh, sho[1] + uu[1] * a + hv[1] * hh, sho[2] + uu[2] * a + hv[2] * hh];
-  c.limb(sho, E, 2.1, u); // upper arm
-  c.limb(E, H, 1.9, u); // forearm
-  c.box(E[0], E[1], 1.5, 1.5, E[2] - 0.75, 1.5, DARK); // elbow pad
-  c.box(H[0] + 0.5, H[1], 2.2, 2, H[2] - 0.9, 1.8, BLACK); // glove
+  limb2(c, sho, E, 2.3, 2.4, 1.8, 1.9, u); // upper arm, slimmer towards the elbow
+  limb2(c, E, H, 1.8, 1.9, 1.3, 1.4, u); // forearm
+  limb2(c, [E[0] - 0.5, E[1], E[2]], [E[0] + 0.5, E[1], E[2]], 2.1, 2.1, 2.1, 2.1, DARK); // elbow pad
+  limb2(c, [H[0] - 0.5, H[1], H[2]], [H[0] + 1.3, H[1], H[2]], 1.7, 1.9, 1.5, 1.6, BLACK); // glove
 }
 
 /** Assault rifle (also the fallback): receiver, handguard, barrel with flash hider, curved magazine, stock, optic. */
 function rifle(c) {
   c.box(5.6, 1.3, 7, 1.5, 6.2, 1.9, BLACK); // receiver
-  c.box(0.6, 1.3, 4.2, 1.2, 6.2, 1.8, DARK); // stock
+  limb2(c, [-0.2, 1.3, 6.0], [4.6, 1.3, 6.5], 1.1, 1.0, 1.8, 1.3, DARK); // stock, tapering to the shoulder
   c.box(-1.8, 1.3, 0.8, 1.3, 5.9, 2.4, STEEL); // butt plate
-  c.box(11.6, 1.3, 5.2, 1.5, 6.3, 1.6, DARK); // handguard
+  limb2(c, [9.2, 1.3, 6.3], [14.6, 1.3, 6.3], 1.6, 1.4, 1.4, 1.3, DARK); // handguard
   c.tube(14, 19.5, 1.3, 7, 0.38, BLACK); // barrel
   c.tube(19.5, 21.2, 1.3, 7, 0.6, STEEL); // flash hider
   c.prism([[6.3, 6.2], [8.4, 6.2], [9.4, 3.8], [7.7, 3.8]], 0.7, 1.9, DARK); // curved magazine
