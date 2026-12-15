@@ -2,6 +2,7 @@
 // bevelled edges like the soldiers (convex hulls, hard edges, no spheres), the desert palette, and small ready-made things
 // (sandbag, crate, shell). Everything goes through collector() of model-tank.js: one mesh per rigid part.
 // Units are field units like everywhere: x forward, y sideways, z height.
+import * as THREE from 'three';
 import { collector } from './model-tank.js';
 
 /** The palette every model draws from. Team colours never stand here: they come from teamShades() (sh.C, sh.T, sh.D). */
@@ -88,4 +89,60 @@ export function parts(S, ox = 0) {
     },
   };
   return P;
+}
+
+// ---------- moving running gear, instanced: one draw call for all wheels, one for all track links of a vehicle ----------
+/** Field units the vehicle travels per model unit (Q of sim.js times the unit scale USC of render3d.js): turns m.dist into model units. */
+export const ROLL = 1.15 * 2.88;
+const _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _z = new THREE.Vector3(0, 0, 1);
+
+/** One instanced mesh from what draw(p) builds around the origin with parts(). */
+function instanced(parent, mat, S, n, draw) {
+  const tmp = new THREE.Group(), p = parts(S);
+  draw(p); p.flush(tmp, mat);
+  const src = tmp.children[0], mesh = new THREE.InstancedMesh(src.geometry, src.material, n);
+  mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
+  parent.add(mesh);
+  return mesh;
+}
+
+/** Wheels that really turn. list = [{ x, y, z, r }] (axle sideways through (x, z) at y, rolling radius r), draw(p) builds ONE wheel
+ *  around the origin, axle along y. Returns { mesh, roll(dist, lift) }: dist = m.dist of the unit (field units travelled),
+ *  lift(i) = optional height offset of wheel i in model units (suspension). Set every frame, nothing adds up. */
+export function wheelSet(parent, mat, S, list, draw, ox = 0) {
+  const mesh = instanced(parent, mat, S, list.length, draw);
+  const roll = (dist = 0, lift) => {
+    list.forEach((w, i) => {
+      _q.setFromAxisAngle(_z, -(dist / ROLL) / w.r);
+      _p.set((w.x - ox) * S, (w.z + (lift ? lift(i) : 0)) * S, w.y * S);
+      mesh.setMatrixAt(i, _m.compose(_p, _q, _s));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  roll(0);
+  return { mesh, roll };
+}
+
+/** Track links that run round their loop. path = closed side profile [[x, z], ...] given so that the TOP run goes forward (+x),
+ *  ys = the y of each track (both sides), pitch = distance from link to link, draw(p) builds ONE link around the origin: lying
+ *  along x, its outer face up (+z), as wide as the track along y. Returns { mesh, run(dist) }. */
+export function trackSet(parent, mat, S, path, ys, pitch, draw, ox = 0) {
+  const seg = [], n0 = path.length; let total = 0;
+  for (let i = 0; i < n0; i++) { const a = path[i], b = path[(i + 1) % n0], len = Math.hypot(b[0] - a[0], b[1] - a[1]); seg.push({ a, b, len, at: total }); total += len; }
+  const per = Math.max(1, Math.round(total / pitch)), step = total / per, mesh = instanced(parent, mat, S, per * ys.length, draw);
+  const run = (dist = 0) => {
+    const off = ((dist / ROLL) % step + step) % step;
+    let k = 0, j = 0;
+    for (let i = 0; i < per; i++) {
+      const s = (i * step + off) % total;
+      if (s < seg[j].at) j = 0;
+      while (j < seg.length - 1 && s >= seg[j].at + seg[j].len) j++;
+      const g = seg[j], f = (s - g.at) / (g.len || 1), x = g.a[0] + (g.b[0] - g.a[0]) * f, z = g.a[1] + (g.b[1] - g.a[1]) * f;
+      _q.setFromAxisAngle(_z, Math.atan2(g.b[1] - g.a[1], g.b[0] - g.a[0]));
+      for (const y of ys) { _p.set((x - ox) * S, z * S, y * S); mesh.setMatrixAt(k++, _m.compose(_p, _q, _s)); }
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  run(0);
+  return { mesh, run };
 }
