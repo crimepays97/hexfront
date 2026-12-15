@@ -79,3 +79,13 @@ Dazu: Der tiefste Punkt lag genau beim Aufsetzen und kam aus einer harten Begren
 - Bildrate mit mehreren hundert Soldaten nicht gemessen (je Mann kommen wenige Sinus- und Hash-Aufrufe dazu).
 - Rückstoß und Wegschleudern durch Panzertreffer nicht neu geprüft (Code dort unverändert).
 - Nicht gepusht.
+
+## Runde 2 (16.12.2026, abgebrochen am Nutzungslimit)
+
+Gemessen mit `test/perf.mjs`, 400 Soldaten (`N=400 EXTRA="&only=ak,uzi,snp,gl,flame,jav"`), ganzes Feld, Rechner ohne Nebenlast: vor Commit `5470a37` 34,2 ms je Bild (29 Bilder/s), danach 40,1 ms (25 Bilder/s). Ziel 45 Bilder/s ist nicht erreicht.
+
+Befund aus dem JavaScript-Profil (400 Soldaten): die Zeit liegt in three.js beim Durchlaufen der Objekte (`updateMatrixWorld` 15 %, `projectObject` 8 %, Matrizen und Zeichenaufrufe je Teil), `poseSoldier` selbst nur etwa 3 %. Ursache sind die 14 beweglichen Teile samt etwa 30 Gruppen je Soldat.
+
+Versuch Fernstufe (ein vorgebackenes Netz je Soldat unter 30 Pixel Höhe, Körper solange aus der Szene genommen): gebaut, zeichnet richtig, brachte aber keinen Gewinn; im Profil lief `poseSoldier` weiter, die Fernstufe griff also nicht. Ursache nicht mehr gefunden. Der Versuch ist NICHT im Repo, er liegt als Patch im Notizordner der Sitzungen (`laufanimation-fernstufe-wip.patch`).
+
+Offen aus Runde 2: Bildrate (Fernstufe zum Greifen bringen), Wechsel als 12-Bilder-Folge samt Rutsch-Messung der Füße, Spielbild ohne Lebensbalken, Rückstoß/Hocke/Zielen/Wegschleudern mit dem neuen Gang, Goal-Tabelle.
