@@ -20,7 +20,7 @@
 - `public/houses.js` (rein): `HOUSE`-Zahlen, `makeHouses`, `houseStep`, `houseKnow` (Wissen je Seite, Nebel), `houseGoal` (Ziel der Einheiten), `houseCounts` (Anzeige).
 - `rt.js`: `b.hz`, Durchbruch-Punkte, Sieg bei `HOUSE.target`, Zeitlimit-Entscheid nach Punkten; `createRt(seed, {houses:false})` nur für Tests anderer Regeln.
 - `sim.js`: Einheiten ohne Gegner gehen zum nächsten Haus, das ihre Seite nicht als eigenes kennt, und bleiben im Bereich, bis es eingenommen ist.
-- Anzeige: Zeile „Häuser mein · unbekannt · Gegner“, Punkte mit „/ 10000“ (Ben 17.12.2026: Ziel von 1000 auf 5000, dann 10000) (`console*.js`); Flaggen in `city3d.js` (`flags`), Ansicht `/world-view.html?flags=1&fall=1`.
+- Anzeige: Zeile „Häuser mein · unbekannt · Gegner“, Punkte mit „/ 4000“ (Ben 17.12.2026: Ziel von 1000 über 5000 und 10000 auf 4000) (`console*.js`); Flaggen in `city3d.js` (`flags`), Ansicht `/world-view.html?flags=1&fall=1`.
 - Tests: `test/houses.test.ts` (11), Anpassungen in rt/camp/city/bounty/fog/biker-Tests (`houses:false`). 351/351 grün.
 - **Gemessen:** 134 Häuser. Wer 60 % hält, sammelt etwa 88 Punkte/s: 1000 Punkte nach rund 12 s. Das Ziel 1000 bei 1 Punkt/Haus/s ist damit viel zu schnell (Ben legt es fest, `HOUSE.pts`/`HOUSE.target`).
 
