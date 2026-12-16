@@ -169,7 +169,7 @@ let hoverEl=null,hoverAt=0;function uiSnd(k){if(MUTE||!(k==='hover'?AC:au())||!M
 if(k==='hover'){if(t-hoverAt<.04)return;hoverAt=t;n(.03,2600,2200,.045,'triangle')}
 else if(k==='order'){n(.035,2100,1400,.13,'square');n(.7,1046,1046,.09);n(.45,2093,2093,.022);n(.25,2900,2900,.012)} // a soft bell: one stroke, pure partials that ring out
 else if(k==='unorder'){n(.035,1400,900,.13,'square');n(.07,620,620,.1,'square');n(.12,390,390,.1,'square',.06)}
-else if(k==='open'){n(.05,700,420,.2,'square');nz(MG,t,.2,'bandpass',900,.16,1.2);n(.18,240,560,.09)}
+else if(k==='open'){[0,.085,.17].forEach((at,i)=>{n(.04,620+i*90,360+i*60,.2,'square',at);nz(MG,t+at,.025,'bandpass',1100,.14,2)})}
 else if(k==='close'){nz(MG,t,.16,'bandpass',650,.13,1.2);n(.15,520,230,.09)}
 else if(k==='research'){[660,880,1175,1568].forEach((f,i)=>n(.14,f,f,.085,'triangle',i*.07))}
 else if(k==='build'){for(const at of[0,.14]){nz(MG,t+at,.07,'bandpass',1300,.3,2);n(.12,190,90,.22,'triangle',at)}}
