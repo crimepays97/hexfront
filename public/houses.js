@@ -132,12 +132,12 @@ export function houseGoal(b, u) {
   return { k: g.k, x: nx + (dx / d) * stand, y: ny + (dy / d) * stand, hold: d <= HOUSE.zone - 15 };
 }
 
-/** What the top bar shows a side: [houses it holds, houses it knows the enemy holds, all houses]. It only knows what it has seen (fog); a spectator (team null) sees the truth. */
+/** What the top bar shows a side: [houses it holds, houses the enemy holds, all houses]. The numbers are the truth for everybody, fog or not (Ben 17.12.2026);
+ *  only the flags and who holds a single house stay under the fog (`hz.kn`, `houseKnow`). */
 export function houseCounts(b, team) {
   const h = b?.hz;
   if (!h || !h.ids.length) return [0, 0, 0];
-  if (team !== 0 && team !== 1) return [h.n[0], h.n[1], h.ids.length];
-  let mine = 0, foe = 0;
-  for (let k = 0; k < h.ids.length; k++) { const o = h.kn[team][k]; if (o === team) mine++; else if (o === 1 - team) foe++; }
-  return [mine, foe, h.ids.length];
+  let n0 = 0, n1 = 0;
+  for (let k = 0; k < h.ids.length; k++) { if (h.own[k] === 0) n0++; else if (h.own[k] === 1) n1++; }
+  return team === 1 ? [n1, n0, h.ids.length] : [n0, n1, h.ids.length];
 }
