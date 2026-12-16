@@ -1,0 +1,48 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Hexfront – Stand für Bene</title>
+<style>
+@page{size:A4;margin:12mm 14mm}
+body{font:9.4pt/1.32 "Segoe UI",Arial,sans-serif;color:#1c1f22;margin:0}
+h1{font-size:15pt;margin:0 0 1mm}
+.sub{color:#555;margin:0 0 3mm;font-size:8.8pt}
+h2{font-size:10pt;margin:3mm 0 1mm;border-bottom:1px solid #bbb;padding-bottom:.5mm}
+ul{margin:0;padding-left:4.2mm}li{margin:0 0 .9mm}
+b{color:#000}.v{color:#555;font-size:8.4pt}
+.two{columns:2;column-gap:7mm}.two h2{break-after:avoid}.two ul{break-inside:avoid}
+.box{background:#f2f4f6;border-left:3px solid #4a7fa8;padding:1.5mm 3mm;margin-top:3mm}
+</style></head><body>
+<h1>Hexfront – was seit dem 15.12. (17:47) neu ist</h1>
+<p class="sub">Von Ben für Bene · alles auf <code>main</code> (Stand <code>ff96163</code>), VERSION 193, 334 von 334 Tests grün. Alle Zahlen und Namen stehen in <code>CLAUDE.md</code>, je Thema gibt es ein Paket unter <code>docs/packages/</code>.</p>
+<div class="two">
+<h2>Spielregeln und Einheiten</h2>
+<ul>
+<li><b>Stadt-Wertung:</b> wer die Stadt hält, bekommt +10 % Einkommen und 1 Punkt/s. Nach 20 min entscheiden die Stadt-Punkte, sie zählen auch zur Kampfkraft.</li>
+<li><b>Guerilla-Biker</b> (nur Kartell): Motorrad mit Machete, 250 HP, Kopfschlag, patrouilliert vor der letzten Linie, gewinnt nicht durch Überqueren. Dein Vollgas ist eingebaut (VERSION 189).</li>
+<li><b>Spezialeinheiten</b> der anderen drei: Rekruten-Trupp (Krasny, 5 Mann in vier Ausstattungen), Sanitäts-LKW (Aegis, heilt 20 HP/s), Radar-LKW (AURORA, Drehstrahl, Pings im Nebel). Beide LKW greifen nie an und fahren in die Mitte des Heeres; in der Stadt warten sie, wenn das Heer hinter ihnen ist (VERSION 193).</li>
+<li><b>Befestigung abreißen:</b> Knopf im Einheitenfenster, halber Preis zurück.</li>
+<li><b>Sammellager:</b> Einheiten stehen ruhig auf festen Plätzen, nehmen an Hausecken Deckung, Reichweite 650.</li>
+<li><b>Mikrochips</b> (VERSION 190): zweite Ressource. Chipfabrik mit 4 Stufen (0,75 bis 4,5 pro s), Tier II und III kosten zusätzlich Chips (40 / 40 / 50 / 125). Der Bot baut die Fabrik.</li>
+</ul>
+<h2>Auswertung am Spielende</h2>
+<ul>
+<li><b>Reiter „Verlauf“</b> (VERSION 191/192): alle 5 s eine Probe in der Simulation, 16 Liniendiagramme in Teamfarben, Filter, Ereignis-Marken, Stadt-Streifen, Einheiten-Mix, Wendepunkte. Reines Lesen, ohne Einfluss auf die Regeln.</li>
+<li>Kamerafahrt in der Modellansicht ruckelt nicht mehr; der Schlüsselmoment wird in 6-ms-Scheiben gerechnet.</li>
+<li><b>Finale-Tischszene</b> (neu, 9 s): die Analyse löst sich auf, das Feld liegt auf einem Tisch, zwei Generäle (die Soldatenfiguren in Uniform, Armbinde in Teamfarbe) lachen, schwarz, „No Man’s Table“, dann die Statistik. Esc überspringt, <code>?nofinale</code> schaltet ab.</li>
+</ul>
+<h2>Menü und Oberfläche</h2>
+<ul>
+<li><b>Menü-Hintergrund:</b> stumme, endlose Vorführung auf dem echten Feld (alle Einheiten, Stellungen, Spezialeinheit), kein Bot, kein Warten auf Wellen. Nur Musik läuft. <code>?nodemo</code> schaltet sie ab.</li>
+<li>Öl- und Chip-Anzeige im Ziffernstil des Geldes mit Pixel-Symbolen und Pfeil für Plus/Minus pro Sekunde, immer sichtbar.</li>
+<li>Einheitenkarten ohne Namen (Name im Hover), Chip-Preis in eigener Zeile; Menü-Symbole im Pixelstil.</li>
+<li>Beim Laden nur Grundfarbe, kein blauer Holo-Blitz, keine leeren Kästen. Straßen in der Stadt sauber an Kreuzungen und im Sand auslaufend.</li>
+<li>Radar-Pings in Gegnerfarbe, kleiner, mit Kegel darüber. Die Knöpfe oben rechts sind im Menü und in der Lobby klickbar.</li>
+<li>Gelände abgeschaltet (<code>TERRAIN_AMP</code> 0), wegen der Reichweitenansichten.</li>
+</ul>
+</div>
+<div class="box"><b>Entscheidungen für dich:</b>
+<ol style="margin:1mm 0 0;padding-left:4.5mm">
+<li>Alte Holo-Reste im Code (<code>HOLO</code>, <code>holoOnly</code> in <code>render3d.js</code>) löschen? Der Holo-Look ist seit dem 14.12. raus.</li>
+<li>Die Namen auch auf den Karten von Befestigungen, Taktik und Gebäuden entfernen, wie bei den Einheiten?</li>
+<li>Der Test-Cheat <code>#cheat</code> ist noch drin, vor einer Veröffentlichung entfernen.</li>
+</ol>
+<span class="v">Nicht geprüft: Chips, Statistik und Vorführung im Mehrspieler-Match.</span></div>
+</body></html>
