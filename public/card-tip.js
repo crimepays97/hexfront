@@ -123,7 +123,7 @@ export function cardTip(key, lang, research = {}) {
   const html = `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(DESC[l][key])}</div>` : '') + (SPECIAL[key] ? `<div class="ct-special">★ ${l === 'de' ? 'Spezialeinheit der' : 'Special Unit of the'} <em>${esc(SPECIAL[key])}</em></div>` : '') +
     row(t.dmg, fmt(s.dmg, l), up('dmg')) + splash + row(t.hp, fmt(s.hp, l), up('hp')) + row(t.cd, `${fmt(s.cd, l)} ${t.s}`, up('cd')) +
     row(t.range, fmt(s.range, l), up('range')) + (s.min ? row(t.minr, fmt(s.min, l)) : '') + (s.speed ? row(t.speed, fmt(s.speed, l), up('speed')) : '') + (key === 'rek' ? row(l === 'de' ? 'Trupp' : 'Squad', l === 'de' ? '5 Mann je Karte' : '5 men per card') : '') + (key === 'rek' ? row(l === 'de' ? 'Trupp' : 'Squad', l === 'de' ? '5 Mann je Karte' : '5 men per card') : '') + (s.fuel ? row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) : '') + row(t.targets, t[s.hits], 'ct-' + s.hits);
-  return html + (chipPrice(key) ? row(l === 'de' ? 'Mikrochips' : 'Microchips', fmt(chipPrice(key), l)) : ''); // tier II and III: the chips come on top of the price (rt-cards.js)
+  return html + (chipPrice(key) ? row(l === 'de' ? 'Mikrochips' : 'Microchips', fmt(chipPrice(key), l)) : ''); // tier III and IV: the chips come on top of the price (rt-cards.js)
 }
 
 const B = {

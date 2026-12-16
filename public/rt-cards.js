@@ -33,8 +33,8 @@ export function cardPrice(key) {
   return u.c + (u.crew ?? 0) * UNITS.sol.c;
 }
 
-/** Microchips a card costs on top of its price in money (Ben 16.12.2026, docs/packages/mikrochips.md): tier II and up only, money price / 12,500 rounded to 5. Paid once when the card is ordered, 90 % back when it is taken out. */
-export const CHIP_PRICE = { tec: 15, mini: 40, kol: 40, dro: 50, mas: 125 };
+/** Microchips a card costs on top of its price in money (Ben 16.12.2026, docs/packages/mikrochips.md). Set per unit, not derived from the tier: ask the human before giving or taking a chip price. Paid once when the card is ordered, 90 % back when it is taken out. */
+export const CHIP_PRICE = { mini: 40, kol: 40, dro: 50, mas: 125 };
 export const chipPrice = (key) => CHIP_PRICE[key] ?? 0;
 /** What a side pays for a unit card: its faction can give a discount (Freiheitskämpfer: 10 %, money and chips). The base price stays in cardPrice/chipPrice. */
 export const unitPrice = (key, fac) => Math.round(cardPrice(key) * facMods(fac).disc);

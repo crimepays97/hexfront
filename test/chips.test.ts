@@ -10,8 +10,8 @@ const run = (b, secs) => rtAdvance(b, b.tick + Math.round(secs * 60));
 
 describe("Mikrochips (docs/packages/mikrochips.md)", () => {
   it("has the agreed numbers", () => {
-    expect([chipPrice("kol"), chipPrice("mini"), chipPrice("dro"), chipPrice("mas"), chipPrice("tec")]).toEqual([40, 40, 50, 125, 15]);
-    for (const k of ["uzi", "ak", "flame", "gl", "snp", "jav", "bik", "rek", "med", "rad"]) expect(chipPrice(k)).toBe(0);
+    expect([chipPrice("kol"), chipPrice("mini"), chipPrice("dro"), chipPrice("mas")]).toEqual([40, 40, 50, 125]);
+    for (const k of ["uzi", "ak", "flame", "gl", "snp", "tec", "jav", "bik", "rek", "med", "rad"]) expect(chipPrice(k)).toBe(0);
     expect(RT.chipRate).toEqual([0, 0.75, 1.5, 2.625, 4.5]);
     expect(RT.chipCost).toEqual([150_000, 100_000, 200_000, 400_000]);
     expect(RT.chipStart).toBe(0);

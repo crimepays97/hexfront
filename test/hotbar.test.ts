@@ -96,10 +96,10 @@ describe("hotbar", () => {
     expect(hotbarClick(ctx({ live: false, queue: { ak: 1 } }), el("ak"), true)).toBeNull();
     expect(hotbarClick(ctx(), el("mor"), false)).toBeNull();
   });
-  it("shows the chip price of tier II and up only, and locks them without chips", () => {
+  it("shows the chip price of tier III and IV cards only, and locks them without chips", () => {
     const h = hotbar(ctx({ money: 9e9, chips: 0 }));
-    expect(h.match(/class="hb-chip hb-short"/g)?.length).toBe(5); // tec, kol, mini, dro, mas
-    expect(h.match(/class="hb-chip/g)?.length).toBe(5);
+    expect(h.match(/class="hb-chip hb-short"/g)?.length).toBe(4); // kol, mini, dro, mas
+    expect(h.match(/class="hb-chip/g)?.length).toBe(4);
     expect(hotbar(ctx({ money: 9e9, chips: 125 })).match(/hb-short/g)).toBeNull();
     expect(hotbar(ctx({ money: 9e9, chips: 50 })).match(/hb-short/g)?.length).toBe(1); // only the Mastodon (125) is out of reach
   });
