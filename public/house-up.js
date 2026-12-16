@@ -1,7 +1,7 @@
 // House upgrades (docs/packages/haus-ausbau.md): a held house can carry emplacements on its roof (artillery, machine gun nest, anti-tank), take in up to five
 // infantrymen as a garrison (rally camp), and be fortified (steel plates, double health). Pure rules, shared by server, browsers and tests.
 // The order only books the upgrade (`b.hup`, a new array each time because rtPreview works on a shallow copy); `houseUpStep` makes it real in the next step.
-import { UNITS, simUnit } from "./sim.js";
+import { Q, UNITS, simUnit } from "./sim.js";
 import { cardPrice } from "./rt-cards.js";
 
 export const UP = {
@@ -16,6 +16,9 @@ export const UP = {
 
 /** Price of an upgrade: the card price of the emplacement, or the fixed price of the bunker plates. */
 export const upPrice = (key) => (key === "bunker" ? UP.bunkerPrice : cardPrice(key));
+
+/** Height (field units) of the roof of a building: the flat roof, or the terrace under the smaller top storey (as city3d.js builds it, a kit unit is Q field units, a storey 58). */
+export const roofZ = (c) => Q * (2 + (c.fl >= 2 ? c.fl - 1 : c.fl) * 58);
 
 /** The index of the complex a building belongs to (-1 for stalls and when there are no houses). */
 export function complexOf(b, i) {
@@ -75,6 +78,7 @@ export function houseUpStep(b) {
     const p = roofSpot(c, o.key), u = simUnit(b, { id: b.nid++, t: o.key, team: o.team, x: p.x, y: p.y }, 0.25);
     u.card = o.key;
     u.roof = o.i;
+    u.rz = roofZ(c); // drawn this high (render3d.js)
     u.cons = UP.buildTicks;
     b.units.push(u);
   }
@@ -91,7 +95,7 @@ export function houseTaken(b, k, team) {
   for (const u of b.units) {
     if (u.dead) continue;
     if (mem.includes(u.roof) && u.team !== team) { u.team = team; u.tg = null; }
-    if (mem.includes(u.gar) && u.team !== team) { u.gar = undefined; u.gs = undefined; }
+    if (mem.includes(u.gar) && u.team !== team) { u.gar = undefined; u.gs = undefined; u.rz = undefined; }
   }
 }
 
@@ -115,7 +119,7 @@ export function garrisonPlan(b) {
       while (used.has(s)) s++;
       if (s >= UP.garrison) break;
       used.add(s);
-      u.gar = i; u.gs = s; u.tg = null;
+      u.gar = i; u.gs = s; u.tg = null; u.rz = roofZ(c);
     }
   }
 }

@@ -1042,7 +1042,7 @@ export function createRenderer(cv) {
         u.ang = u.a !== undefined ? u.a : u.team === 1 ? Math.PI : 0;
         e.group.scale.setScalar(u.yard ? USC * (u.t === 'sol' ? 1.2 : 1.6) : USC); // the base is drawn larger, to see and click who is there
         if (u.cons > 0) e.group.scale.y *= 0.08 + 0.92 * (1 - u.cons / RT.buildTicks); // an emplacement under construction rises out of the ground
-        e.group.position.copy(f2w(u.x, u.y)); e.group.rotation.set(0, -(u.ang + (u.yaw || 0)), 0); // start level every frame, poseUnit adds pitch and roll
+        e.group.position.copy(f2w(u.x, u.y, u.rz || 0)); e.group.rotation.set(0, -(u.ang + (u.yaw || 0)), 0); // start level every frame, poseUnit adds pitch and roll
         if (e.lx === undefined) { e.lx = u.x; e.ly = u.y; e.vx = 0; e.vy = 0; e.mv = 0; e.dist = 0; } // how fast and how far this unit really advances: drives the gait and the wheels
         { const ddx = u.x - e.lx, ddy = u.y - e.ly; e.lx = u.x; e.ly = u.y;
           if (dt > 0 && Math.hypot(ddx, ddy) < 80) { const a = Math.min(1, dt * 5); e.vx += (ddx / dt - e.vx) * a; e.vy += (ddy / dt - e.vy) * a; } // smoothed velocity: jostling back and forth cancels out

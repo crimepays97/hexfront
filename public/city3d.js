@@ -26,6 +26,19 @@ const DESERT = {
 const FL = 58, S = Q * 0.01, FAR_AT = 9;
 const rng = (seed) => { let s = seed >>> 0; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; };
 const pick = (r, a) => a[Math.floor(r() * a.length)];
+// ---------- steel plates round the façade of a fortified house (house-up.js, the bunker upgrade): riveted sheets with straps, welded on in a hurry
+function plates(k, c, P) {
+  const w = (2 * c.hw) / Q - 2, d = (2 * c.hh) / Q - 2, top = 2 + (c.fl >= 2 ? c.fl - 1 : c.fl) * FL, h = top - 10, z0 = 5, t = 2.4, off = 1.4, steel = '#5d6468', strap = '#2b3033', rivet = '#8d949a';
+  const side = (cx, cy, len, alongX) => { // one wall: the sheet, three vertical straps, two horizontal ones, a row of rivets
+    const W = alongX ? len : t, D = alongX ? t : len;
+    k.box(cx, cy, W, D, z0, h, steel);
+    const o = t / 2 + 0.5;
+    for (let i = -3; i <= 3; i++) { const u = (i * len) / 7.5; k.box(cx + (alongX ? u : (cx > 0 ? o : -o)), cy + (alongX ? (cy > 0 ? o : -o) : u), alongX ? 3 : 1, alongX ? 1 : 3, z0, h, strap); }
+    for (const zz of [z0 + h * 0.3, z0 + h * 0.7]) k.box(cx + (alongX ? 0 : (cx > 0 ? o : -o)), cy + (alongX ? (cy > 0 ? o : -o) : 0), alongX ? len : 1, alongX ? 1 : len, zz, 3, strap);
+    for (let i = -6; i <= 6; i++) for (const zz of [z0 + h * 0.15, z0 + h * 0.5, z0 + h * 0.85]) { const u = (i * len) / 13.5; k.box(cx + (alongX ? u : (cx > 0 ? o + 0.4 : -o - 0.4)), cy + (alongX ? (cy > 0 ? o + 0.4 : -o - 0.4) : u), 1.2, 1.2, zz, 1.2, rivet); }
+  };
+  for (const s of [-1, 1]) { side(0, s * (d / 2 + off), w * 0.96, true); side(s * (w / 2 + off), 0, d * 0.96, false); }
+}
 // ---------- a standing house (one rectangle of the simulation), every one different
 function house(k, c, P) {
   const r = rng(c.seed), w = (2 * c.hw) / Q - 2, d = (2 * c.hh) / Q - 2, fl = c.fl;
@@ -614,6 +627,8 @@ export function buildCity(city) {
       if (smoke) smoke.update(PL.WIND.t.value, (i) => !fires[i].c.dead); // a fallen house smokes no more
       for (const it of items) {
         const c = it.c;
+        if (c.bk && !it.pl) { const pk = makeWorldKit(S); plates(pk, c, P); it.pl = new THREE.Mesh(pk.done(), WM); it.pl.castShadow = it.pl.receiveShadow = true; it.hb.add(it.pl); }
+        if (it.pl) it.pl.visible = !!c.bk;
         if (!c.dead) { it.hb.visible = true; if (it.rb) it.rb.visible = false; it.hb.scale.set(1, 1, 1); it.hb.rotation.set(0, 0, 0); standHouse(it); continue; }
         if (!it.rb) { const k = makeWorldKit(S); rubble(k, c, P); it.rb = new THREE.Mesh(k.done(), WM); it.rb.castShadow = it.rb.receiveShadow = true; it.rb.position.copy(it.hb.position); root.add(it.rb); }
         const age = Math.max(0, (tick - c.dieTick) / 60);
