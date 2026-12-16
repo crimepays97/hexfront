@@ -9,12 +9,12 @@ import { TIER } from "./rt-cards.js";
 
 /** The numbers (kept here, not in RT, so that houses.js does not import rt.js: sim.js imports this file). */
 export const HOUSE = {
-  pts: 0.1, // points per second for each house a side holds, paid out in one piece every `every` seconds (Ben 17.12.2026: with the 20 s ticker)
+  pts: 0.05, // points per second for each house a side holds, paid out in one piece every `every` seconds (Ben 17.12.2026: with the 20 s ticker)
   every: 20, // seconds between two payouts (the ticker under the houses row)
   bonus: [[0.8, 1.2], [0.5, 1.1]], // holding more than this share of the houses multiplies the points (Ben 17.12.2026)
   secs: 3, // seconds a side has to stand alone in the area of a house to take it
   zone: 90, // the area round a house, measured from its wall
-  target: 4000, // the first side to this many points wins
+  target: 5000, // the first side to this many points wins
   through: [0, 10, 30, 60, 100], // points for a ground unit that gets through to the enemy base, by tier (the unit is used up)
 };
 

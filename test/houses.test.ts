@@ -38,9 +38,9 @@ describe("houses", () => {
     expect(b.hz.n[0]).toBeGreaterThanOrEqual(1); // the area can reach a neighbouring house as well
     expect(b.hz.n[1]).toBe(0);
     const p = b.town[0], held = b.hz.n[0];
-    run(b, 20); // the ticker pays once in 20 s: 2 points a house (0.1 per second)
-    expect(b.town[0] - p).toBeGreaterThanOrEqual(2 * held - 0.01);
-    expect(b.town[0] - p).toBeLessThan(2 * (held + 3) * 1.2 + 1);
+    run(b, 20); // the ticker pays once in 20 s: 1 point a house (0.05 per second)
+    expect(b.town[0] - p).toBeGreaterThanOrEqual(1 * held - 0.01);
+    expect(b.town[0] - p).toBeLessThan(1 * (held + 3) * 1.2 + 1);
     expect(b.town[1]).toBe(0);
   });
   it("units of both sides in the area: the counter stands still, nobody takes it", () => {
@@ -77,10 +77,10 @@ describe("houses", () => {
     expect(b.hz.mult[0]).toBe(1);
     set(Math.floor(n * 0.6)); const r60 = rate();
     expect(b.hz.mult[0]).toBe(1.1);
-    expect(Math.abs(r60 - Math.floor(n * 0.6) * 1.1 * 0.1)).toBeLessThan(0.15);
+    expect(Math.abs(r60 - Math.floor(n * 0.6) * 1.1 * 0.05)).toBeLessThan(0.08);
     set(Math.floor(n * 0.9)); rate();
     expect(b.hz.mult[0]).toBe(1.2);
-    expect(Math.abs(r40 - Math.floor(n * 0.4) * 0.1)).toBeLessThan(0.15);
+    expect(Math.abs(r40 - Math.floor(n * 0.4) * 0.05)).toBeLessThan(0.08);
     expect(b.holder).toBe(0);
     expect(b.bonusOf).toEqual([true, false]);
     b.hz.own.fill(-1); run(b, 1);
@@ -154,8 +154,8 @@ describe("complexes (Ben 17.12.2026: a plot of several buildings is taken once a
     expect(b.hz.n[0]).toBeGreaterThanOrEqual(1);
     const held = b.hz.n[0], p = b.town[0];
     run(b, 20);
-    expect(b.town[0] - p).toBeGreaterThanOrEqual(2 * held - 0.01);
-    expect(b.town[0] - p).toBeLessThan(2 * (held + 2) * 1.2 + 1); // not once per building
+    expect(b.town[0] - p).toBeGreaterThanOrEqual(1 * held - 0.01);
+    expect(b.town[0] - p).toBeLessThan(1 * (held + 2) * 1.2 + 1); // not once per building
   });
   it("a ruin stays part of its complex", () => {
     const { b } = world();
