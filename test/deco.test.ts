@@ -44,6 +44,22 @@ describe("decoration and vehicles", () => {
       expect(c.dc ?? {}).toEqual({});
     }
   });
+  it("the motorbike cannot flatten small pieces, so it drives round them like a palm; and nothing stands pinned head-on in front of a palm", () => {
+    for (const dy of [0, 3]) {
+      const list = [piece("barrel", 1700, 1688), piece("camp", 2300, 1688), piece("crate", 2800, 1688)];
+      const c = field([{ id: 1, t: "bik", team: 0, x: 1100, y: 1688 + dy }], list);
+      let near = 1e9;
+      for (let i = 0; i < 20 * 60; i++) { stepBattle(c, []); const u = c.units[0]; for (const d of list) near = Math.min(near, Math.sqrt((u.x - d.x) ** 2 + (u.y - d.y) ** 2) - d.r); }
+      expect(c.units[0].x, "bik " + dy).toBeGreaterThan(3300);
+      expect(near, "bik " + dy).toBeGreaterThan(0);
+      expect(c.dc ?? {}).toEqual({});
+    }
+    // a technical drifting in a fight does not steer round anything: the palm only holds it off, and it slides past
+    const list = [piece("palm", 1500, 1688)];
+    const c = field([{ id: 1, t: "tec", team: 0, x: 1100, y: 1688 }, { id: 2, t: "kol", team: 1, x: 3000, y: 1688 }], list);
+    run(c, 15);
+    expect(c.units[0].x).toBeGreaterThan(1700);
+  });
   it("without a list nothing changes: the same match with and without an empty list ends the same", () => {
     const mk = (src: any) => { const c = field([{ id: 1, t: "kol", team: 0, x: 1100, y: 1688 }, { id: 2, t: "sol", w: "ak", team: 1, x: 4000, y: 1700 }], []); setDecoSource(src); run(c, 10); return JSON.stringify(c.units.map((u: any) => [u.x, u.y, u.hp])); };
     expect(mk(() => [])).toBe(mk(null));

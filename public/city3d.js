@@ -561,10 +561,22 @@ export function buildCity(city) {
   const ease = (x) => x * x * (3 - 2 * x), clamp01 = (x) => Math.max(0, Math.min(1, x)), HOIST = 1500; // ms for a hoist / unrolling
   const smoke = fires.length ? smokeSources(fires) : null;
   if (smoke) root.add(smoke.points);
+  let lastFlags = null;
   return {
     root, relief,
+    /** The houses of taken complexes for the analysis view: [[object, 0 = mine | 1 = the enemy's]], as the viewer knows them (spectators: the truth). */
+    owned() {
+      const out = []; if (!lastFlags) return out;
+      const { hz, know, me } = lastFlags;
+      hz.ids.forEach((_, k) => {
+        const o = know === 0 || know === 1 ? hz.kn[know][k] : hz.own[k]; if (o < 0) return;
+        for (const i of hz.mem[k]) { const it = items[i]; if (!it) continue; const t = o === me ? 0 : 1; if (it.hb) out.push([it.hb, t]); if (it.rb) out.push([it.rb, t]); }
+      });
+      return out;
+    },
     /** Colours and places of the flags. hz: the houses of the battle (houses.js); know: the side whose knowledge is shown (null: the truth, for spectators); me: the viewer's side (own colour); cols: { own, enemy }. */
     flags(hz, know, me, now, cols) {
+      lastFlags = hz ? { hz, know, me } : null;
       flagG.visible = !!hz;
       if (!hz) return;
       FM.own.color.set(cols.own); FM.foe.color.set(cols.enemy);

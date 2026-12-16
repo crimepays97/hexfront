@@ -520,7 +520,7 @@ function steer(b, u, vx, vy, goal) {
   }
   if (deco && vehicle(u)) { // palms, trees, groves, wells, boulders: round them, a little to the side in good time
     const reach = 140 + sp * 1.2;
-    decoNear(deco, deco.solid, u.x + (vx / sp) * reach * 0.5, u.y + (vy / sp) * reach * 0.5, reach * 0.6 + 80, (id, d) => {
+    const round = (id, d) => {
       const dx = d.x - u.x, dy = d.y - u.y, c = hbOf(u) * 0.7 + d.r + 16, along = (dx * vx + dy * vy) / sp;
       if (along < -c * 0.3 || along > c + reach) return;
       const side = dx * nx + dy * ny;
@@ -529,7 +529,10 @@ function steer(b, u, vx, vy, goal) {
       if (d.y < 2 * c) push = ny > 0 ? 1 : -1; else if (d.y > H - 2 * c) push = ny > 0 ? -1 : 1; // next to a side line towards the middle
       const w = ((c - Math.abs(side)) / c) * (along < c ? 2.5 : 1);
       sx += nx * push * w; sy += ny * push * w;
-    });
+    };
+    const ax = u.x + (vx / sp) * reach * 0.5, ay = u.y + (vy / sp) * reach * 0.5, ar = reach * 0.6 + 80;
+    decoNear(deco, deco.solid, ax, ay, ar, round);
+    if (UNITS[u.t].bike) decoNear(deco, deco.soft, ax, ay, ar, round); // the motorbike cannot flatten the small pieces either: it goes round them like a man
   }
   // (also the ones beside the way: their gap is too small to slip through)
   // several side by side form one wall: their pushes would cancel out, so go round the nearer end of the whole row
@@ -1376,12 +1379,17 @@ function decoStep(b) {
       const dx = d.x - u.x, dy = d.y - u.y, rr = hb * 0.8 + d.r * 0.7;
       if (dx * dx + dy * dy < rr * rr) dc[id] = b.tick + 1;
     });
-    decoNear(deco, deco.solid, u.x, u.y, hb, (id, d) => { // steering keeps clear; this only catches what slips through
+    const keepOut = (id, d) => { // steering keeps clear; this catches what slips through (a drifting technical, a charging biker, a vehicle that was squeezed)
       const dx = u.x - d.x, dy = u.y - d.y, rr = hb * 0.6 + d.r, l2 = dx * dx + dy * dy;
       if (l2 >= rr * rr) return;
       const l = Math.sqrt(l2) || 1, k = (rr - l) / l;
       u.x += dx * (l2 ? k : 0) + (l2 ? 0 : rr); u.y += dy * (l2 ? k : 0);
-    });
+      // and slide along the piece in the direction it is heading, so that it does not stand pushed back head-on for ever
+      const tx = -dy / l, ty = dx / l, fwd = tx * Math.cos(u.a || 0) + ty * Math.sin(u.a || 0), sg = fwd === 0 ? ((u.id + id) % 2 ? 1 : -1) : fwd > 0 ? 1 : -1, sl = Math.min(6, Math.max(1.5, (rr - l) * 1.2));
+      u.x += tx * sg * sl; u.y += ty * sg * sl;
+    };
+    decoNear(deco, deco.solid, u.x, u.y, hb, keepOut);
+    if (!crush) decoNear(deco, deco.soft, u.x, u.y, hb, keepOut); // the motorbike: the small pieces are obstacles for it
   }
 }
 

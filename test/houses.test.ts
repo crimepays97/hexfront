@@ -38,8 +38,9 @@ describe("houses", () => {
     expect(b.hz.n[0]).toBeGreaterThanOrEqual(1); // the area can reach a neighbouring house as well
     expect(b.hz.n[1]).toBe(0);
     const p = b.town[0], held = b.hz.n[0];
-    run(b, 10);
-    expect(b.town[0] - p).toBeGreaterThanOrEqual(10 * held - 0.5);
+    run(b, 20); // the ticker pays once in 20 s: 2 points a house (0.1 per second)
+    expect(b.town[0] - p).toBeGreaterThanOrEqual(2 * held - 0.01);
+    expect(b.town[0] - p).toBeLessThan(2 * (held + 3) * 1.2 + 1);
     expect(b.town[1]).toBe(0);
   });
   it("units of both sides in the area: the counter stands still, nobody takes it", () => {
@@ -71,25 +72,25 @@ describe("houses", () => {
     const { b } = world();
     const n = b.hz.ids.length;
     const set = (own0: number) => { b.hz.own.fill(-1); for (let k = 0; k < own0; k++) b.hz.own[k] = 0; };
-    const rate = () => { b.town = [0, 0]; b.over = false; run(b, 5); return b.town[0] / 5; };
+    const rate = () => { b.town = [0, 0]; b.over = false; run(b, 20); return b.town[0] / 20; };
     set(Math.floor(n * 0.4)); const r40 = rate();
     expect(b.hz.mult[0]).toBe(1);
     set(Math.floor(n * 0.6)); const r60 = rate();
     expect(b.hz.mult[0]).toBe(1.1);
-    expect(Math.abs(r60 - Math.floor(n * 0.6) * 1.1)).toBeLessThan(1.5);
+    expect(Math.abs(r60 - Math.floor(n * 0.6) * 1.1 * 0.1)).toBeLessThan(0.15);
     set(Math.floor(n * 0.9)); rate();
     expect(b.hz.mult[0]).toBe(1.2);
-    expect(Math.abs(r40 - Math.floor(n * 0.4))).toBeLessThan(1.5);
+    expect(Math.abs(r40 - Math.floor(n * 0.4) * 0.1)).toBeLessThan(0.15);
     expect(b.holder).toBe(0);
     expect(b.bonusOf).toEqual([true, false]);
     b.hz.own.fill(-1); run(b, 1);
     expect(b.holder).toBeNull();
   });
-  it("the first side to 1000 points wins; the higher one when both are over", () => {
+  it("the first side to the target wins; the higher one when both are over", () => {
     const { b } = world();
     b.town = [HOUSE.target - 0.01, 10];
     b.hz.own[0] = 0; b.hz.n = [1, 0];
-    run(b, 1);
+    run(b, 21); // the next payout of the ticker
     expect(b.over).toBe(true);
     expect(b.winner).toBe(0);
     expect(strength(b).town[0]).toBeGreaterThanOrEqual(HOUSE.target);
@@ -152,9 +153,9 @@ describe("complexes (Ben 17.12.2026: a plot of several buildings is taken once a
     expect(b.hz.own[k]).toBe(0);
     expect(b.hz.n[0]).toBeGreaterThanOrEqual(1);
     const held = b.hz.n[0], p = b.town[0];
-    run(b, 4);
-    expect(b.town[0] - p).toBeGreaterThanOrEqual(4 * held - 0.5);
-    expect(b.town[0] - p).toBeLessThan(4 * (held + 2) + 1); // not once per building
+    run(b, 20);
+    expect(b.town[0] - p).toBeGreaterThanOrEqual(2 * held - 0.01);
+    expect(b.town[0] - p).toBeLessThan(2 * (held + 2) * 1.2 + 1); // not once per building
   });
   it("a ruin stays part of its complex", () => {
     const { b } = world();

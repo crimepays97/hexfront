@@ -62,14 +62,15 @@ export function createSimView(kit) {
   function collect() {
     const unitOf = new Map();
     for (const u of kit.units()) u.group.traverse((o) => unitOf.set(o, u.en ? 1 : 0));
+    for (const [h, t] of kit.houses ? kit.houses() : []) h.traverse((o) => unitOf.set(o, t)); // the houses of a taken complex in the colour of whoever holds it
     const out = [], t0 = performance.now(); built = false;
     pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pv);
     scene.traverseVisible((o) => { // what is not drawn needs neither a swap of its material nor lines
       if (o.userData.sim) return;
       if (o.isSprite || o.isPoints || o.isLine) { out.push({ o, hide: true }); return; }
       if (o.userData.parts) { out.push({ o, hide: true }); return; } // merged meshes: the model view draws their parts (layer 31)
-      const known = recs.get(o);
-      if (known && known.src === o.material) { if (known.wantLine) addLine(known, t0, known.t); out.push(known); return; }
+      const known = recs.get(o), tNow = unitOf.get(o);
+      if (known && known.src === o.material && known.t === tNow) { if (known.wantLine) addLine(known, t0, known.t); out.push(known); return; }
       if (known?.line) o.remove(known.line);
       if (!o.isMesh) return;
       const m = Array.isArray(o.material) ? o.material[0] : o.material;

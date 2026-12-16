@@ -9,7 +9,8 @@ import { TIER } from "./rt-cards.js";
 
 /** The numbers (kept here, not in RT, so that houses.js does not import rt.js: sim.js imports this file). */
 export const HOUSE = {
-  pts: 1, // points per second for each house a side holds
+  pts: 0.1, // points per second for each house a side holds, paid out in one piece every `every` seconds (Ben 17.12.2026: with the 20 s ticker)
+  every: 20, // seconds between two payouts (the ticker under the houses row)
   bonus: [[0.8, 1.2], [0.5, 1.1]], // holding more than this share of the houses multiplies the points (Ben 17.12.2026)
   secs: 3, // seconds a side has to stand alone in the area of a house to take it
   zone: 90, // the area round a house, measured from its wall
@@ -85,7 +86,7 @@ export function houseStep(b, ev) {
     b.holder = h.n[0] > h.n[1] ? 0 : h.n[1] > h.n[0] ? 1 : null;
     b.bonusOf = [b.holder === 0, b.holder === 1];
   }
-  for (const t of [0, 1]) b.town[t] += (h.n[t] * HOUSE.pts * h.mult[t]) / 60;
+  if (b.tick > 0 && b.tick % Math.round(HOUSE.every / DT) === 0) for (const t of [0, 1]) b.town[t] += h.n[t] * HOUSE.pts * HOUSE.every * h.mult[t]; // the ticker pays: 2 points a house at 0.1 per second
 }
 
 /** What each side knows of the owners of the houses: updated while it sees the house (its own half of the field is always seen; a GNSS licence shows everything). */
