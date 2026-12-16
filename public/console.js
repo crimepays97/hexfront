@@ -133,7 +133,9 @@ export function mount() {
   // time left and the balance of power sit at the top centre
   const score = document.createElement('div'); score.id = 'scorebox'; score.hidden = true;
   score.innerHTML = '<div class="sc-top"><span class="sc-nm me" id="scNmMe"></span><div id="scTime" role="timer"></div><span class="sc-nm foe" id="scNmFoe"></span></div><div class="sc-row"><b class="me" id="scMe"></b><div id="scBar" role="img"><i id="scFill"></i></div><b class="foe" id="scFoe"></b></div><div class="sc-town" id="scHouses" hidden><span id="scHL"></span> <b class="me" id="scHMe"></b> · <b class="neutral" id="scHNone"></b> · <b class="foe" id="scHFoe"></b></div><div id="scTick" role="timer" hidden><i id="scTickFill"></i><span id="scTickT"></span></div>' + // the 20 s ticker: a bar running through without steps, between the houses and the points (they are paid at every tick)
-    '<div class="sc-town" id="scTown"><i id="scWarn" aria-hidden="true">!</i><span id="scTownL"></span> <b class="me" id="scTMe"><span id="scTMeN"></span></b> : <b class="foe" id="scTFoe"><span id="scTFoeN"></span></b> <span class="sc-goal" id="scGoal"></span></div>';
+    '<div class="sc-town" id="scTown"><div class="sc-pts"><i id="scWarn" aria-hidden="true">!</i><span id="scTownL"></span> <span class="sc-goal" id="scGoal"></span></div>' +
+    ['Me', 'Foe'].map((w) => `<div class="sc-prog ${w.toLowerCase()}"><div class="sc-track"><i id="scT${w}Fill"></i></div><b class="${w.toLowerCase()}" id="scT${w}"><span id="scT${w}N"></span></b></div>`).join('') + '</div>';
+  score.append(score.querySelector("#scTick")); // the 20 s ticker stays at the bottom of the box
   (document.getElementById('hud') || document.body).append(score);
   // oil and microchips sit in the same panel as the money (the row `#oilbox` above it), smaller
   window.addEventListener('resize', layout);
@@ -209,6 +211,7 @@ export function update(rt) {
   const tw = document.getElementById('scTown'); tw.title = sc.contest ? sc.warn : sc.townTip; tw.dataset.hold = sc.hold; tw.dataset.contest = sc.contest ? '1' : '';
   if (lastTown) for (const [id, v, p] of [['scTMe', sc.tMe, lastTown[0]], ['scTFoe', sc.tFoe, lastTown[1]]]) if (v > p && v - p <= 5) { const el = document.createElement('i'); el.className = 'plus'; el.textContent = '+' + (v - p); document.getElementById(id).append(el); setTimeout(() => el.remove(), 1100); }
   lastTown = [sc.tMe, sc.tFoe];
+  for (const [id, v] of [['scTMeFill', sc.tMe], ['scTFoeFill', sc.tFoe]]) document.getElementById(id).style.width = Math.min(100, (100 * v) / sc.target).toFixed(1) + '%';
   document.getElementById('scFill').style.width = (sc.share * 100).toFixed(1) + '%';
   const bar = document.getElementById('scBar'); bar.title = sc.units; bar.setAttribute('aria-label', `${sc.units} ${sc.me} : ${sc.foe}`);
   const res = resourceModel(rt);
