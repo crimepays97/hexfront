@@ -96,7 +96,7 @@ describe("hotbar", () => {
     expect(hotbarClick(ctx({ live: false, queue: { ak: 1 } }), el("ak"), true)).toBeNull();
     expect(hotbarClick(ctx(), el("mor"), false)).toBeNull();
   });
-  it("shows the chip price of tier II and III cards only, and locks them without chips", () => {
+  it("shows the chip price of tier III and IV cards only, and locks them without chips", () => {
     const h = hotbar(ctx({ money: 9e9, chips: 0 }));
     expect(h.match(/class="hb-chip hb-short"/g)?.length).toBe(4); // kol, mini, dro, mas
     expect(h.match(/class="hb-chip/g)?.length).toBe(4);

@@ -31,6 +31,7 @@ const nf = (lang) => (lang === 'de' ? 'de' : 'en');
 /** One letter per kind of event on the axis. */
 const EV_LETTER = { strike: 'L', nuke: 'N', gunship: 'G', emp: 'E', research: 'F', build: 'B', upgrade: 'C', oil: 'Ö', gnss: 'S' };
 
+const ROMAN = ['I', 'II', 'III', 'IV'];
 const per = (key, k) => (s, tiers, p, dt) => (p && dt > 0 ? Math.max(0, (s[key] - p[key]) * (k / dt)) : 0);
 /** The charts: key, group, kind (steps for counts, line otherwise), the value of one sample of one team (s), given the tier filter, the sample before it (p) and the seconds between. */
 export const CHARTS = [
@@ -146,7 +147,7 @@ export function chartSvg(series, chart, o, st) {
   return frame(chart.key, t, g, x0, x1);
 }
 
-/** The share of tier I, II and III among the living units of one seat, as stacked areas (percent). */
+/** The share of tiers I to IV among the living units of one seat, as stacked areas (percent). */
 export function mixSvg(series, seat, o, st) {
   const t = L(o.lang);
   const rows = series.filter((s) => s.t / 60 >= st.from - 1e-9 && s.t / 60 <= st.to + 1e-9);
@@ -155,9 +156,9 @@ export function mixSvg(series, seat, o, st) {
   let g = '';
   for (let i = 0; i <= 4; i++) g += `<line x1="${PL}" x2="${W - PR}" y1="${Y(i * 25)}" y2="${Y(i * 25)}" class="sc-grid"/><text x="${PL - 5}" y="${Y(i * 25) + 3}" text-anchor="end" class="sc-ax">${i * 25} %</text>`;
   g += xAxis(X, x0, x1);
-  const share = (s) => { const f = s.teams[seat].field, n = f[0] + f[1] + f[2]; return n ? f.map((v) => (100 * v) / n) : [0, 0, 0]; };
+  const share = (s) => { const f = s.teams[seat].field, n = f.reduce((a, v) => a + v, 0); return n ? f.map((v) => (100 * v) / n) : [0, 0, 0, 0]; };
   const lower = rows.map(() => 0);
-  [0, 1, 2].forEach((ti) => {
+  [0, 1, 2, 3].forEach((ti) => {
     const top = rows.map((s, i) => lower[i] + share(s)[ti]);
     const up = rows.map((s, i) => `${X(s.t / 60).toFixed(1)} ${Y(top[i]).toFixed(1)}`).join('L');
     const dn = rows.map((s, i) => `${X(s.t / 60).toFixed(1)} ${Y(lower[i]).toFixed(1)}`).reverse().join('L');
@@ -192,7 +193,7 @@ export function timelineSvg(series, o, st) {
   return `<svg viewBox="0 0 ${W} ${H}" class="sc-svg" data-x0="${x0}" data-x1="${x1}" data-l="${PL}" data-r="${W - PR}" role="img" aria-label="${esc(t.timeline)}">${g}<line class="sc-cross" x1="0" x2="0" y1="${PT}" y2="${yEnd}"/></svg>`;
 }
 
-export const initialState = (series) => ({ who: 'both', from: 0, to: Math.max(1, Math.ceil((series[series.length - 1]?.t ?? 0) / 60)), tiers: [true, true, true], groups: { army: true, econ: true, res: true, events: true } });
+export const initialState = (series) => ({ who: 'both', from: 0, to: Math.max(1, Math.ceil((series[series.length - 1]?.t ?? 0) / 60)), tiers: [true, true, true, true], groups: { army: true, econ: true, res: true, events: true } });
 
 const seg = (name, items, cur) => `<div class="sc-seg" role="group" aria-label="${esc(name)}">${items.map(([k, label]) => `<button type="button" class="sc-bt${k === cur ? ' on' : ''}" data-who="${k}">${esc(label)}</button>`).join('')}</div>`;
 
@@ -203,10 +204,10 @@ export function historyHtml(series, o, st) {
   const bar = `<div class="sc-bar">` +
     `<div class="sc-f"><span>${esc(t.who)}</span>${seg(t.who, [['both', t.both], ['me', t.me], ['foe', t.foe]], st.who)}</div>` +
     `<div class="sc-f"><span>${esc(t.range)}</span><label>${esc(t.from)} <input type="range" min="0" max="${max}" step="1" value="${st.from}" data-from><output>${clock(st.from)}</output></label><label>${esc(t.to)} <input type="range" min="0" max="${max}" step="1" value="${st.to}" data-to><output>${clock(st.to)}</output></label></div>` +
-    `<div class="sc-f"><span>${esc(t.tier)}</span>${[0, 1, 2].map((i) => `<button type="button" class="sc-bt${st.tiers[i] ? ' on' : ''}" data-tier="${i}">${'I'.repeat(i + 1)}</button>`).join('')}</div>` +
+    `<div class="sc-f"><span>${esc(t.tier)}</span>${[0, 1, 2, 3].map((i) => `<button type="button" class="sc-bt${st.tiers[i] ? ' on' : ''}" data-tier="${i}">${ROMAN[i]}</button>`).join('')}</div>` +
     `<div class="sc-f"><span>${esc(t.groups)}</span>${['army', 'econ', 'res', 'events'].map((k) => `<button type="button" class="sc-bt${st.groups[k] ? ' on' : ''}" data-group="${k}">${esc(t[k])}</button>`).join('')}</div>` +
     `<div class="sc-f"><button type="button" class="sc-bt" data-reset>${esc(t.reset)}</button>${legend}</div></div>`;
-  const tierNote = (c) => (c.tiers && st.tiers.some((v) => !v) ? ` · ${st.tiers.map((v, i) => (v ? 'I'.repeat(i + 1) : '')).filter(Boolean).join('+')}` : '');
+  const tierNote = (c) => (c.tiers && st.tiers.some((v) => !v) ? ` · ${st.tiers.map((v, i) => (v ? ROMAN[i] : '')).filter(Boolean).join('+')}` : '');
   const card = (key, title, svg, extra = '') => `<figure class="sc-card" data-chart="${key}"${extra}><figcaption><b>${esc(title)}</b><span class="sc-vals"></span></figcaption>${svg}</figure>`;
   let cards = '';
   if (st.groups.events) cards += card('timeline', t.timeline, timelineSvg(series, o, st));
@@ -233,7 +234,7 @@ export function wireHistory(root, series, o) {
       if (!s || card.dataset.chart === 'timeline') { out.innerHTML = ''; continue; }
       if (card.dataset.chart === 'mix') {
         const f = s.teams[+card.dataset.seat].field;
-        out.innerHTML = `<small>${clock(s.t / 60)}</small>I ${f[0]} · II ${f[1]} · III ${f[2]}`;
+        out.innerHTML = `<small>${clock(s.t / 60)}</small>` + f.map((n, i) => `${ROMAN[i]} ${n}`).join(' · ');
         continue;
       }
       const chart = CHARTS.find((c) => c.key === card.dataset.chart);

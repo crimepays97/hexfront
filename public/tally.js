@@ -63,8 +63,8 @@ export function runTally(o) {
     const reach = Math.max(lead[team], units.length ? units[units.length - 1].d : 0, RT.w / 3);
     return { team, units, reach, dur: units.length ? SWEEP : 1.2, done: 0, sum: 0, bonus: s.bonus[team], town: s.town[team], townPaid: false, paid: false, rows: {} };
   });
-  const ROWS = ['1', '2', '3', 'x', 'c', 'b'];
-  const label = (r) => (r === 'x' ? t.through : r === 'c' ? t.town : r === 'b' ? t.bonus : `${t.tier} ${'I'.repeat(+r)}`);
+  const ROWS = ['1', '2', '3', '4', 'x', 'c', 'b'];
+  const label = (r) => (r === 'x' ? t.through : r === 'c' ? t.town : r === 'b' ? t.bonus : `${t.tier} ${['', 'I', 'II', 'III', 'IV'][+r]}`);
   const sector = (u) => (u.through ? t.end : 'ABC'[SCORE.thirds.indexOf(u.f)]);
   const nameOfUnit = (u) => cardName(u.key, o.lang).replace(/\u00ad/g, '');
 

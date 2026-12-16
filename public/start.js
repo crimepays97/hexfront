@@ -37,7 +37,7 @@ window.HFStart = function () {
     el.setAttribute('aria-label', "No Man's Table");
     el.innerHTML =
       '' +
-      `<div class="st-h"><div class="st-pre">${L.pre}</div><h1 class="st-t">No Man's Table</h1></div>` +
+      `<div class="st-h"><div class="st-pre">${L.pre}</div><h1 class="st-t">No Man’s Table</h1></div>` +
       `<div class="st-id"><input id="stName" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="${L.name}" aria-label="${L.name}"><span class="st-nh" id="stNh">${L.nameH}</span><div class="st-acc" id="stAcc"></div></div>` +
       '<div class="st-g">' +
       `<button type="button" class="st-c" data-mode="match">${corners}${svg('find')}<span class="st-n">${L.find}</span><span class="st-d">${L.findD}</span></button>` +

@@ -21,13 +21,14 @@ const T = {
   en: { tick: 'Next tick', s: 's', title: 'Units', tip: 'Click: +1 standing order (paid once, every tick) · Right click: −1 · with Shift: 5', need: 'too expensive', needChips: 'not enough microchips', chipsAria: (n) => `${n} microchips`, full: 'order full', off: 'not in battle', places: (n) => (n === 1 ? 'takes 1 place' : `takes ${n} places`) },
 };
 
-// places the order takes: 1, 3 or 5 by the tier (as queueTotal in rt.js)
+// places the order takes: 1, 3, 5 or 7 by the tier (as queueTotal in rt.js)
 const queueSum = (q) => Object.entries(q || {}).reduce((a, [k, v]) => a + (v > 0 ? v * placesOf(k) : 0), 0);
 
 /** Keyboard shortcuts of the unit bar: the key recruits one (Shift: five). */
 export const HOTKEY = { uzi: '1', ak: '2' };
 
-const TIER_ICON = { 1: CARD_ICON.ak, 2: CARD_ICON.kol, 3: CARD_ICON.mas };
+const TIER_ICON = { 1: CARD_ICON.ak, 2: CARD_ICON.tec, 3: CARD_ICON.kol, 4: CARD_ICON.mas };
+const ROMAN = ['', 'I', 'II', 'III', 'IV'];
 
 export function hotbar(ctx) {
   const lang = ctx.lang === 'de' ? 'de' : 'en';
@@ -47,9 +48,9 @@ export function hotbar(ctx) {
       (cp ? `<i class="hb-chip${noChips ? ' hb-short' : ''}">${icon('chip', { size: 11 })}${cp}</i>` : '') +
       (n > 0 ? `<b class="hb-count">${n}</b>` : '') + (SPECIAL[key] ? STAR : '') + `</button>`;
   };
-  const cards = [1, 2, 3].map((tier) => {
+  const cards = [1, 2, 3, 4].map((tier) => {
     const keys = UNIT_CARDS.filter((k) => TIER[k] === tier && (!UNIT_FACTION[k] || UNIT_FACTION[k] === ctx.faction));
-    const open = !!ctx.open?.includes(tier), ordered = keys.reduce((a, k) => a + (q[k] > 0 ? q[k] : 0), 0), label = `Tier ${'I'.repeat(tier)}`;
+    const open = !!ctx.open?.includes(tier), ordered = keys.reduce((a, k) => a + (q[k] > 0 ? q[k] : 0), 0), label = `Tier ${ROMAN[tier]}`;
     return `<div class="hb-tier${open ? ' hb-open' : ''}"><button type="button" class="hb-tb" data-tier="${tier}" aria-expanded="${open}" title="${esc(`${label}: ${t.places(TIER_PLACES[tier])}`)}">` +
       `<span class="hb-ti">${icon(TIER_ICON[tier], { size: 24 })}</span><span class="hb-tier-l">${label}</span><b class="hb-pts hb-pts${tier}">+${TIER_PLACES[tier]}</b>` +
       (ordered ? `<b class="hb-tn">${ordered}</b>` : '') + `<span class="hb-arrow" aria-hidden="true">▶</span></button><div class="hb-row">${keys.map(card).join('')}</div></div>`;

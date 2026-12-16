@@ -15,7 +15,7 @@ export const HOUSE = {
   secs: 3, // seconds a side has to stand alone in the area of a house to take it
   zone: 90, // the area round a house, measured from its wall
   target: 10000, // the first side to this many points wins
-  through: [0, 10, 30, 60], // points for a ground unit that gets through to the enemy base, by tier (the unit is used up)
+  through: [0, 10, 30, 60, 100], // points for a ground unit that gets through to the enemy base, by tier (the unit is used up)
 };
 
 /** Houses that men cannot walk between (the gap is narrower than a man plus the room he keeps from walls, 2 x PADS[0] in city.js) form one complex, like one plot (Ben 17.12.2026):
