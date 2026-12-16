@@ -76,7 +76,7 @@ export function scout(b, team) {
 const medianY = (ys, d) => (ys.length ? ys[Math.floor(ys.length / 2)] : d);
 
 /** Weights of the cards: the level's base mix, bent towards what beats the enemy army. */
-function weights(L, I) {
+function weights(L, I, faction) {
   const w = { ...L.base }, n = Math.max(1, I.enN), c = L.counter;
   const sh = (k) => (I.en[k] ?? 0) / n;
   const add = (k, v) => { if (v > 0) w[k] = (w[k] ?? 0) + v * c; };
@@ -85,6 +85,7 @@ function weights(L, I) {
   add("snp", 9 * sh("ak")); // sniper beats assault rifle
   if (I.enArmor >= 2) add("jav", 40 * (I.enArmor / n));
   if (I.enAir >= 2) { add("jav", 15 * (I.enAir / n)); add("ak", 4 * (I.enAir / n)); }
+  if (faction && faction !== "cartel") delete w.uzi; // the Hoodlum is the cartel's
   return Object.entries(w).filter(([, v]) => v > 0);
 }
 
@@ -131,7 +132,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   budget = Math.min(budget, b.money[team]) * L.spend;
   // cards: weighted random (easy, medium) or by the largest gap (hard), only as many machines as the oil lasts for
   let fuel = oilRate(b, team) + b.oil[team] / 60 - oilDemand(b, team) - queuedFuel;
-  const ws = weights(L, I);
+  const ws = weights(L, I, b.factions?.[team]);
   const count = {};
   let chips = b.chips[team]; // microchips left for this wave
   const room = RT.maxQueue - queueTotal(b.queue[team]); // the standing order holds at most RT.maxQueue units

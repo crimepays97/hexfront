@@ -41,7 +41,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Hubschrauber: Dreier-Salve, drei Schüsse zu je 20 im Abstand von 0,1 s (60 je Salve), danach 0,5 s Pause (`salvo`, `gap` in `UNITS.dro`).
 - Reichweiten: Artillerie 1750 (alle 5,33 s, Geschosse 475 px/s, Flächenschaden-Radius 250 mit sichtbarer Druckwelle), Cobra 650, Mosquito 800 (Minigun, Boden und Luft, 15 Schaden alle 0,2 s, Kugeln 3164 px/s; der Lauf hebt sich bei Luftzielen). Eine eigene Flugabwehr-Einheit gibt es seit 14.12.2026 nicht mehr.
 
-- Gangster (`uzi`): 30.000, 60 HP, 4 Schaden alle 0,2 s, Reichweite 300, Tempo 90, nur Boden.
+- Gangster/Hoodlum (`uzi`, seit 17.12.2026 VERSION 210 nur noch für das Drogenkartell bestellbar; ohne Fraktion, also im Tutorial, für alle): 30.000, 60 HP, 4 Schaden alle 0,2 s, Reichweite 300, Tempo 90, nur Boden.
 
 ## Ablaufdatum (seit 14.12.2026)
 

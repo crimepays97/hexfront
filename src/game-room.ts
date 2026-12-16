@@ -80,7 +80,7 @@ interface Stored {
 }
 
 /** Bumped when the rules change: a stored match of an older version restarts with the same players. */
-export const VERSION = 209; // research takes 30 s; Tier IV takes 10 places
+export const VERSION = 210; // the Hoodlum only for the cartel
 /** Countdown between "both players are here" and tick 0. */
 export const COUNTDOWN_MS = 3_000;
 /** Time to choose a faction after both are ready. */

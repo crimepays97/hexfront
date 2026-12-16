@@ -167,7 +167,7 @@ const fortsOf=p=>p?p.units.filter(u=>u.team===ME&&!u.dead&&U[u.t].bld&&u.t!=='mg
 // short sounds of the interface: ordering, building, research, unfolding the unit menu, hovering a card. Hovering never wakes the audio by itself.
 let hoverEl=null,hoverAt=0;function uiSnd(k){if(MUTE||!(k==='hover'?AC:au())||!MG)return;const t=AC.currentTime,n=(d,f0,f1,g,ty,at=0)=>tn(MG,t+at,d,f0,f1,g,ty);
 if(k==='hover'){if(t-hoverAt<.04)return;hoverAt=t;n(.03,2600,2200,.045,'triangle')}
-else if(k==='order'){n(.07,520,520,.13,'square');n(.11,780,780,.11,'square',.06)}
+else if(k==='order'){n(.7,1046,1046,.09);n(.45,2093,2093,.022);n(.25,2900,2900,.012)} // a soft bell: one stroke, pure partials that ring out
 else if(k==='unorder'){n(.07,620,620,.1,'square');n(.12,390,390,.1,'square',.06)}
 else if(k==='open'){nz(MG,t,.2,'bandpass',900,.16,1.2);n(.18,240,560,.09)}
 else if(k==='close'){nz(MG,t,.16,'bandpass',650,.13,1.2);n(.15,520,230,.09)}

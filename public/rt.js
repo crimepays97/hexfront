@@ -233,7 +233,8 @@ function applyOne(b, team, a) {
   }
   if (a?.type === "queue") {
     if (!UNIT_CARDS.includes(a.key) || (a.d !== 1 && a.d !== -1)) return "bad";
-    if (UNIT_FACTION[a.key] && b.factions?.[team] !== UNIT_FACTION[a.key]) return "faction"; // a special unit: only its faction can order it
+    // a special unit: only its faction can order it. The Hoodlum is the cartel's too, but without any faction (tutorial, tests) everyone has him.
+    if (UNIT_FACTION[a.key] && b.factions?.[team] !== UNIT_FACTION[a.key] && !(a.key === "uzi" && !b.factions?.[team])) return "faction";
     const q = b.queue[team];
     if (a.d === -1) {
       if (!(q[a.key] > 0)) return "bad";
