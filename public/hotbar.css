@@ -139,19 +139,30 @@
 #bars #hotbar .hb-row{justify-content:flex-start;align-content:center;flex-wrap:nowrap;gap:3px;min-width:0;max-width:0;overflow:hidden;visibility:hidden;padding:0;transition:max-width .18s ease-out,visibility 0s .18s}
 #bars #hotbar .hb-open .hb-row{flex-wrap:wrap;visibility:visible;max-width:1000px;padding-left:5px;transition:max-width .25s ease-out}
 /* unit cards with a picture, the price on a dark strip along the bottom */
-#bars #hotbar .hb-card.hb-u{flex:0 0 auto;width:78px;min-width:0;height:66px;padding:0;justify-content:flex-end;overflow:hidden;background:linear-gradient(180deg,#8f7a55 0,#b79a66 52%,#8a6c3c 53%,#5c4524 100%) !important}
-#bars #hotbar .hb-u .hb-art{position:absolute;left:0;right:0;top:0;bottom:15px;background-position:center;background-size:contain;background-repeat:no-repeat;pointer-events:none}
-#bars #hotbar .hb-u .hb-img{position:absolute;left:0;right:0;top:14px;justify-content:center}
-#bars #hotbar .hb-u .hb-price{position:relative;width:100%;height:15px;line-height:15px;text-align:center;font-size:12px;background:rgba(16,11,4,.82)}
-#bars #hotbar .hb-u .hb-chip{position:absolute;left:auto;top:auto;right:1px;bottom:16px;width:auto;background:rgba(16,11,4,.82);padding:0 2px}
-#bars #hotbar .hb-u.hb-off .hb-art{filter:grayscale(.9) brightness(.85)}
-#bars #hotbar .hb-u.hb-on .hb-price{box-shadow:inset 0 -3px 0 #ffb21a}
+#bars .hb-card.hb-u{flex:0 0 auto;width:78px;min-width:0;height:66px;padding:0;justify-content:flex-end;overflow:hidden;background:linear-gradient(180deg,#8f7a55 0,#b79a66 52%,#8a6c3c 53%,#5c4524 100%) !important}
+#bars .hb-u .hb-art{position:absolute;left:0;right:0;top:0;bottom:15px;background-position:center;background-size:contain;background-repeat:no-repeat;pointer-events:none}
+#bars .hb-u .hb-img{position:absolute;left:0;right:0;top:14px;justify-content:center}
+#bars .hb-u .hb-price{position:relative;width:100%;height:15px;line-height:15px;text-align:center;font-size:12px;background:rgba(16,11,4,.82)}
+#bars .hb-u .hb-chip{position:absolute;left:auto;top:auto;right:1px;bottom:16px;width:auto;background:rgba(16,11,4,.82);padding:0 2px}
+#bars .hb-u.hb-off .hb-art{filter:grayscale(.9) brightness(.85)}
+#bars .hb-u.hb-on .hb-price{box-shadow:inset 0 -3px 0 #ffb21a}
+#bars .hb-u .hb-name{display:none}
+#bars #sidebars .hb-cards{gap:3px;flex-wrap:nowrap}
+#bars #sidebars .hb-card.hb-u{width:72px}
+#bars .hb-u .hb-c{top:1px;right:1px;left:auto;z-index:1}
+/* the other three menus: the same picture cards, each menu in its own shade */
+#bars #fortbar{--m-rgb:96,140,62;--m-hi:#c3dc92;--m-top:#7f8a5a;--m-mid:#a9b377;--m-low:#66703c}
+#bars #tacbar{--m-rgb:170,70,40;--m-hi:#f0a988;--m-top:#935a44;--m-mid:#bd8062;--m-low:#6d3a28}
+#bars #yardbar{--m-rgb:60,110,150;--m-hi:#a8cbe6;--m-top:#5f7585;--m-mid:#8ba2b1;--m-low:#3f5464}
+html:root[data-skin="desert"] #bars :is(#fortbar,#tacbar,#yardbar){box-shadow:inset 0 0 0 100vmax rgba(var(--m-rgb),.2),inset 0 2px 0 rgba(var(--m-rgb),.95),0 8px 18px rgba(0,0,0,.45)}
+html:root[data-skin="desert"] #bars :is(#fortbar,#tacbar,#yardbar) .hb-tl{color:var(--m-hi)}
+html:root[data-skin="desert"] #bars :is(#fortbar,#tacbar,#yardbar) .hb-card.hb-u{background:linear-gradient(180deg,var(--m-top) 0,var(--m-mid) 52%,var(--m-low) 53%,#2d2517 100%) !important}
 /* desktop: the units on the left, the other bars on the right of the same line; they stack when the open tiers need the room (the last one, buildings, on top) */
 @media (min-width:821px){
   #bars{flex-wrap:nowrap;align-items:flex-end}
   #bars::after{display:none}
   #bars #hotbar{flex:0 1 auto;min-width:0;max-width:none}
-  #sidebars{display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;align-items:flex-end;gap:8px;flex:1 1 0;min-width:545px;margin-left:auto}
+  #sidebars{display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;align-items:flex-end;gap:8px;flex:1 1 0;min-width:400px;margin-left:auto}
   #bars #sidebars #fortbar{margin-left:0;order:0}
   #bars #sidebars #tacbar,#bars #sidebars #yardbar{order:0}
   /* the money panel stands on the right, above the building menu */

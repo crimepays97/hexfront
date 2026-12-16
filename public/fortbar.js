@@ -20,8 +20,8 @@ export function fortbar(ctx) {
     const off = !ctx.live || full || many || (money < price && !sel);
     const name = cardName(key, lang);
     const why = !ctx.live ? t.off : full ? t.full : many ? t.kind : money < price ? t.need : sel ? t.put : t.pick;
-    return `<button type="button" class="hb-card${off ? ' hb-off' : ''}${sel ? ' hb-sel' : ''}" data-card="${key}" aria-disabled="${off}"${sel ? ' aria-pressed="true"' : ''} aria-label="${esc(`${name} · ${num(price, lang)} $ · ${why}`)}">` +
-      `<span class="hb-img">${icon(CARD_ICON[key], { size: 26 })}</span><span class="hb-name">${esc(name)}</span><span class="hb-price">${priceK(price, lang)}</span></button>`;
+    return `<button type="button" class="hb-card hb-u${off ? ' hb-off' : ''}${sel ? ' hb-sel' : ''}" data-card="${key}" aria-disabled="${off}"${sel ? ' aria-pressed="true"' : ''} aria-label="${esc(`${name} · ${num(price, lang)} $ · ${why}`)}">` +
+      `<span class="hb-art"></span><span class="hb-img">${icon(CARD_ICON[key], { size: 26 })}</span><span class="hb-name">${esc(name)}</span><span class="hb-price">${priceK(price, lang)}</span></button>`;
   }).join('');
   return `<div class="hb-tick hb-fort${full ? ' hb-full' : ''}" title="${esc(full ? t.full : t.title)}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts">${n}/${max}</b></div>` +
     `<div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;
@@ -38,8 +38,8 @@ export function tacbar(ctx) {
   const cards = TAC_CARDS.map((key) => {
     const price = cardPrice(key), sel = ctx.placing === key, cd = cooling(ctx, key), off = !ctx.live || cd > 0 || (money < price && !sel), name = cardName(key, lang);
     const why = !ctx.live ? t.off : cd > 0 ? t.cool(cd) : sel ? t.put : money < price ? t.need : key === 'gunship' ? NOW[lang] : t.aim;
-    return `<button type="button" class="hb-card${off ? ' hb-off' : ''}${sel ? ' hb-sel' : ''}" data-card="${key}" aria-disabled="${off}"${sel ? ' aria-pressed="true"' : ''} aria-label="${esc(`${name} · ${num(price, lang)} $ · ${why}`)}">` +
-      `<span class="hb-img">${icon(CARD_ICON[key], { size: 26 })}</span><span class="hb-name">${esc(name)}</span><span class="hb-price">${cd > 0 ? `${cd} s` : priceK(price, lang)}</span></button>`;
+    return `<button type="button" class="hb-card hb-u${off ? ' hb-off' : ''}${sel ? ' hb-sel' : ''}" data-card="${key}" aria-disabled="${off}"${sel ? ' aria-pressed="true"' : ''} aria-label="${esc(`${name} · ${num(price, lang)} $ · ${why}`)}">` +
+      `<span class="hb-art"></span><span class="hb-img">${icon(CARD_ICON[key], { size: 26 })}</span><span class="hb-name">${esc(name)}</span><span class="hb-price">${cd > 0 ? `${cd} s` : priceK(price, lang)}</span></button>`;
   }).join('');
   return `<div class="hb-tick"><span class="hb-tl">${esc(t.title)}</span></div><div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;
 }

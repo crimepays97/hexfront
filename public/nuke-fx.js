@@ -44,6 +44,15 @@ function puffTexture() {
 }
 
 /** Returns update(nukes, tick, now): nukes = [{ id, x, y, tick }] of the match, or null. */
+/** The falling bomb (also the picture on its card). */
+export function buildBomb() {
+  const bomb = new THREE.Group(), steel = new THREE.MeshLambertMaterial({ color: 0x30352c });
+  const part = (geo, y) => { const m = new THREE.Mesh(geo, steel); m.position.y = y * WS; bomb.add(m); return m; };
+  part(new THREE.CylinderGeometry(34 * WS, 34 * WS, 110 * WS, 14), 0); part(new THREE.SphereGeometry(34 * WS, 14, 10), -55); part(new THREE.ConeGeometry(30 * WS, 70 * WS, 12), 80);
+  for (const a of [0, Math.PI / 2]) part(new THREE.BoxGeometry(96 * WS, 44 * WS, 5 * WS), 112).rotation.y = a;
+  return bomb;
+}
+
 export function createNukeFx(scene) {
   const live = new Map();
   let stainMap = null, puffMap = null;
@@ -56,10 +65,7 @@ export function createNukeFx(scene) {
     const flat = (mat, geo, h) => { const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.y = h * WS; m.renderOrder = 8; g.add(m); return m; };
     const stain = flat(new THREE.MeshBasicMaterial({ map: stainMap, transparent: true, depthWrite: false }), new THREE.PlaneGeometry(2 * R, 2 * R), 3);
     const wave = flat(new THREE.MeshBasicMaterial({ color: 0xffe2b0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), new THREE.RingGeometry(0.9, 1, 72), 6);
-    const bomb = new THREE.Group(), steel = new THREE.MeshLambertMaterial({ color: 0x30352c });
-    const part = (geo, y) => { const m = new THREE.Mesh(geo, steel); m.position.y = y * WS; bomb.add(m); return m; };
-    part(new THREE.CylinderGeometry(34 * WS, 34 * WS, 110 * WS, 14), 0); part(new THREE.SphereGeometry(34 * WS, 14, 10), -55); part(new THREE.ConeGeometry(30 * WS, 70 * WS, 12), 80);
-    for (const a of [0, Math.PI / 2]) part(new THREE.BoxGeometry(96 * WS, 44 * WS, 5 * WS), 112).rotation.y = a;
+    const bomb = buildBomb();
     g.add(bomb);
     const core = [sprite(0xffffff, true), sprite(0xffb040, true), sprite(0xff6a10, true)];
     core.forEach((s) => g.add(s));
