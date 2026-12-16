@@ -20,14 +20,20 @@ const ICONS = { oil: 'oil', chip: 'chip', lab: 'lab', sat: 'sat' };
 const built = (c, key) => (key === 'oil' ? c.oilLv > 0 : !!c[key]);
 const price = (key, ctx) => (key === 'oil' ? RT.oilCost[0] : ctx?.prices?.[key] ?? RT.buildCost[key]);
 
-/** The building menu: the worker card and the two building cards. */
-export function yardbar(ctx) {
+/** The worker card: it stands first in the Tier I row of the unit bar (hotbar.js `ctx.lead`), bought once like before. */
+export function workerCard(ctx) {
   const t = yardText(ctx.lang), n = ctx.workers || 0, full = n >= RT.maxWorkers, cost = workerPrice(n);
   const off = !ctx.live || full || ctx.money < cost;
   const why = !ctx.live ? t.off : full ? t.full : ctx.money < cost ? t.need : t.hire(num(RT.workerPay, ctx.lang));
   const worker = `<button type="button" class="hb-card hb-u${off ? ' hb-off' : ''}${n ? ' hb-on' : ''}" data-build="worker" aria-disabled="${off}" aria-label="${esc(`${t.worker} · ${num(cost, ctx.lang)} $ · ${why}`)}">` +
     `<span class="hb-art"></span><span class="hb-img">${icon('worker', { size: 26 })}</span><span class="hb-name">${esc(t.worker)}</span><span class="hb-price">${full ? '✓' : priceK(cost, ctx.lang)}</span>${n ? `<b class="hb-count">${n}</b>` : ''}</button>`;
-  return `<div class="hb-tick"><span class="hb-tl">${esc(t.title)}</span></div><div class="hb-cards" role="group" aria-label="${esc(t.title)}">${worker}${yardCards(ctx)}</div>`;
+  return worker;
+}
+
+/** The building menu. */
+export function yardbar(ctx) {
+  const t = yardText(ctx.lang);
+  return `<div class="hb-tick"><span class="hb-tl">${esc(t.title)}</span></div><div class="hb-cards" role="group" aria-label="${esc(t.title)}">${yardCards(ctx)}</div>`;
 }
 
 /** The two building cards. Built ones open their window, the others are bought with one click. */

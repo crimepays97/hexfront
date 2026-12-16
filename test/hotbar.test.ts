@@ -63,8 +63,8 @@ describe("hotbar", () => {
     expect(hotbar(ctx())).not.toContain('data-card="bik"');
     const h = hotbar(ctx({ faction: "cartel" }));
     expect(h).toContain('hb-gold" data-card="bik"');
-    expect(h.indexOf('data-card="bik"')).toBeGreaterThan(h.indexOf('data-card="jav"'));
-    expect(h.indexOf('data-card="bik"')).toBeLessThan(h.indexOf('data-card="mini"'));
+    expect(h.indexOf('data-card="bik"')).toBeGreaterThan(h.indexOf('data-card="snp"'));
+    expect(h.indexOf('data-card="bik"')).toBeLessThan(h.indexOf('data-card="jav"'));
   });
   it("shows each special unit only to its faction, in gold, last in tier I (before tier II)", () => {
     for (const [k, f] of [["rek", "krasny"], ["med", "aegis"], ["rad", "aurora"]] as const) {
@@ -72,8 +72,8 @@ describe("hotbar", () => {
       expect(hotbar(ctx())).not.toContain(`data-card="${k}"`);
       const h = hotbar(ctx({ faction: f }));
       expect(h).toContain(`hb-gold" data-card="${k}"`);
-      expect(h.indexOf(`data-card="${k}"`)).toBeGreaterThan(h.indexOf('data-card="jav"'));
-      expect(h.indexOf(`data-card="${k}"`)).toBeLessThan(h.indexOf('data-card="mini"'));
+      expect(h.indexOf(`data-card="${k}"`)).toBeGreaterThan(h.indexOf('data-card="snp"'));
+      expect(h.indexOf(`data-card="${k}"`)).toBeLessThan(h.indexOf('data-card="jav"'));
     }
   });
   it("shows the counter only above 0 and no timer (the timer lives in the console)", () => {
@@ -96,10 +96,10 @@ describe("hotbar", () => {
     expect(hotbarClick(ctx({ live: false, queue: { ak: 1 } }), el("ak"), true)).toBeNull();
     expect(hotbarClick(ctx(), el("mor"), false)).toBeNull();
   });
-  it("shows the chip price of tier III and IV cards only, and locks them without chips", () => {
+  it("shows the chip price of the cards that have one, and locks them without chips", () => {
     const h = hotbar(ctx({ money: 9e9, chips: 0 }));
-    expect(h.match(/class="hb-chip hb-short"/g)?.length).toBe(4); // kol, mini, dro, mas
-    expect(h.match(/class="hb-chip/g)?.length).toBe(4);
+    expect(h.match(/class="hb-chip hb-short"/g)?.length).toBe(5); // jav, kol, mini, dro, mas
+    expect(h.match(/class="hb-chip/g)?.length).toBe(5);
     expect(hotbar(ctx({ money: 9e9, chips: 125 })).match(/hb-short/g)).toBeNull();
     expect(hotbar(ctx({ money: 9e9, chips: 50 })).match(/hb-short/g)?.length).toBe(1); // only the Mastodon (125) is out of reach
   });

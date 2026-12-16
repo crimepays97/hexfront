@@ -15,10 +15,10 @@ const spawned = () => {
 const of = (b: any, team: number) => b.units.filter((u: any) => u.team === team && u.card === "ak" && !u.dead);
 
 describe("atom bomb", () => {
-  it("costs 2,000,000 and goes off after 5 s, for both sides alike", () => {
+  it("costs 1,000,000 and goes off after 5 s, for both sides alike", () => {
     const b = spawned(), [foe] = of(b, 1), before = b.money[0];
     expect(rtApply(b, 0, { type: "nuke", x: foe.x, y: foe.y })).toBeNull();
-    expect(before - b.money[0]).toBe(750_000);
+    expect(before - b.money[0]).toBe(1_000_000);
     expect(rtApply(b, 0, { type: "nuke", x: 1, y: 1 })).toBe("cool");
     expect(run(b, NUKE.delay * 60 - 2).some((e) => e.k === "nukehit")).toBe(false);
     // whoever stands there when it goes off, friend or foe

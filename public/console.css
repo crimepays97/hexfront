@@ -159,3 +159,14 @@
 #scTown[data-contest="1"] #scWarn{display:inline-block;animation:scWarnP 1s ease-in-out infinite}
 @keyframes scWarnP{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){#scTown[data-contest="1"] #scWarn{animation:none}}
+
+/* bigger names and faction logos; the points of both sides as progress bars up to the target */
+#scorebox .sc-nm{font-size:20px;font-weight:700;gap:8px}
+#scorebox .sc-nm .fac,#scorebox .sc-nm .fac .fc-logo{width:34px;height:34px}
+#scorebox .sc-prog{display:flex;align-items:center;gap:8px;margin-top:3px}
+#scorebox .sc-track{flex:1;height:11px;overflow:hidden;background:rgba(0,0,0,.55);box-shadow:inset 0 0 0 1px rgba(255,238,190,.2)}
+#scorebox .sc-track i{display:block;height:100%;width:0;transition:width .3s}
+#scorebox .sc-prog.me .sc-track i{background:var(--tx-own,#5aa9ff)}
+#scorebox .sc-prog.foe .sc-track i{background:var(--tx-foe,#ff6f66)}
+#scorebox .sc-town .sc-prog b{min-width:4.5ch;text-align:right;line-height:13px}
+#scorebox .sc-town .sc-prog .plus{left:auto;right:0;margin:0}
