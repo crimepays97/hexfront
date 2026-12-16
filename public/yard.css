@@ -44,7 +44,9 @@
 #yardwin .hw-hp.low i{background:#e0653a}
 #yardwin .hw-line{display:flex;justify-content:space-between;gap:8px}
 #yardwin .hw-note{font-size:11px;opacity:.75}
-#yardwin .hw-ups{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+#yardwin .hw-ups{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#yardwin .hw-ups1{grid-template-columns:1fr}
+#yardwin .hw-sep{margin-top:10px;padding-top:8px;border-top:1px solid rgba(227,205,148,.35)}
 #yardwin .hw-up{position:relative;min-width:0;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 1px;text-align:center}
 #yardwin .hw-up .hb-name{font-size:10px;overflow-wrap:anywhere;line-height:1.1}
 #yardwin .hw-up .hb-price{font-size:11px;font-weight:700}

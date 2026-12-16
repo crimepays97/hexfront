@@ -13,7 +13,7 @@ const GZ = 0.5;   // the ground surface
 const AZ = 8.2;   // height of the bore axis
 const MANX = -8.2; // where the gunner's origin stands
 
-export function buildMg({ g, mat, S, sh, style = styleOf() }) {
+export function buildMg({ g, mat, S, sh, style = styleOf(), compact = false }) { // compact: the roof version, no pit, no bags, no stores (house-up.js)
   const team = style === 'team', camo = style === 'camo';
   const BODY = team ? sh.T : PAL.OLIVE, BODY_D = team ? sh.D : PAL.OLIVE_D;
   const base = new THREE.Group(), tg = new THREE.Group(), gun = new THREE.Group(), belt = new THREE.Group();
@@ -22,6 +22,8 @@ export function buildMg({ g, mat, S, sh, style = styleOf() }) {
 
   // ---- base: ground, the horseshoe of bags, tripod legs with spades, boxes, brass, can, shovel, pennant, cloth ----
   const b = parts(S), SB = [PAL.BAG, PAL.BAG_D, PAL.BAG_L];
+  if (compact) b.bev(0, 0, 15, 14, 0, GZ, PAL.GUN, 0.3); // a steel plate under the tripod instead of the pit
+  if (!compact) {
   b.disc(0, 0, 0, GZ, 15, PAL.EARTH, 14, 14);
   b.disc(0, 0, GZ, 0.1, 11.2, PAL.EARTH_D, 12);
   b.disc(-1, 4, GZ + 0.1, 0.08, 3.4, PAL.EARTH, 8); // a worn patch where the brass lands
@@ -39,6 +41,7 @@ export function buildMg({ g, mat, S, sh, style = styleOf() }) {
   // the sill of the slot: a timber plank on the middle row, two short posts hold the bags beside it
   b.bev(11.2, 0, 1.8, 5.0, GZ + 4.9, 0.5, PAL.WOOD, 0.15);
   for (const s of [-1, 1]) b.bev(11.0, s * 3.5, 1.0, 1.0, GZ + 5.4, 2.0, PAL.WOOD_D, 0.15);
+  }
   // tripod: two legs to the front, one to the rear; spade plates, a sandbag on each foot
   const feet = [[5.2, 5.8], [5.2, -5.8], [-4.4, 0]];
   for (const [fx, fy] of feet) {
@@ -46,8 +49,10 @@ export function buildMg({ g, mat, S, sh, style = styleOf() }) {
     b.bev(fx, fy, 2.6, 2.2, GZ, 0.45, PAL.GUN, 0.12);
     b.slab([fx + 0.4, fx + 1.0, fy - 0.8, fy + 0.8, GZ + 0.1], [fx + 0.1, fx + 0.5, fy - 0.8, fy + 0.8, GZ + 1.0], PAL.STEEL); // the dug-in spade
     const out = Math.atan2(fy, fx - 1.0);
-    b.bag(fx + Math.cos(out) * 2.3, fy + Math.sin(out) * 2.3, GZ, out + Math.PI / 2, SB[(fx > 0 ? 1 : 2)], 4.6, 2.8, 1.8);
+    if (!compact) b.bag(fx + Math.cos(out) * 2.3, fy + Math.sin(out) * 2.3, GZ, out + Math.PI / 2, SB[(fx > 0 ? 1 : 2)], 4.6, 2.8, 1.8);
+    else if (fx > 0) b.bag(fx + 2.2, fy * 0.9, GZ, 0.2, SB[1], 4.6, 2.8, 1.8);
   }
+  if (!compact) {
   // ammunition: a stack of closed boxes behind the right wall end, one more and a jerrycan on the left, and the open box with the belt
   b.crate(-11.6, 6.6, GZ, 0.4, 6.4, 4.0, 3.0, PAL.OLIVE_D, PAL.OLIVE); b.crate(-12.0, 6.8, GZ + 3.0, 0.6, 5.8, 3.8, 2.6, PAL.OLIVE_D, PAL.OLIVE);
   b.crate(-12.6, -6.4, GZ, -0.3, 6.0, 3.8, 2.8, PAL.WOOD, PAL.WOOD_D);
@@ -57,6 +62,7 @@ export function buildMg({ g, mat, S, sh, style = styleOf() }) {
   b.at(-12.4, -2.6, 0.5, GZ, (q) => { // shovel lying on the ground
     q.tube([-2.8, 0, 0.35], [1.2, 0, 0.35], 0.3, 0.3, PAL.WOOD_D, 6); q.slab([1.2, 1.2, -0.8, 0.8, 0.1], [3.2, 3.2, -0.6, 0.6, 0.35], PAL.STEEL);
   });
+  }
   b.bev(1.0, -6.2, 5.0, 3.0, GZ, 2.8, PAL.OLIVE_D, 0.2); // the open ammo box beside the tripod
   b.box(1.0, -6.2, 4.2, 2.2, GZ + 2.4, 0.5, PAL.BRASS); // the belt lies coiled in it
   b.slab([-1.5, 3.5, -7.9, -7.6, GZ + 2.8], [-1.5, 3.5, -8.6, -8.3, GZ + 5.6], PAL.OLIVE); // its lid, open and tilted back
@@ -69,10 +75,13 @@ export function buildMg({ g, mat, S, sh, style = styleOf() }) {
     const a = i * 1.9;
     b.tube([x, y, GZ + 0.35 + h], [x + Math.cos(a) * 0.9, y + Math.sin(a) * 0.9, GZ + 0.35 + h], 0.33, 0.33, PAL.BRASS, 6);
   }
+  if (compact) b.box(-3, 5.4, 4, 3, GZ + 0.05, 0.3, sh.C); // cloth marker on the plate
+  else {
   // pennant on a pole in the team colour, cloth marker on each wall shoulder (readable from above)
   b.tube([-7.0, -12.2, GZ], [-7.0, -12.2, 19], 0.3, 0.22, PAL.WOOD_D, 6);
   b.hull([[-7.0, -12.2, 18.8], [-7.0, -12.2, 15.0], [-7.0, -7.4, 16.8], [-6.7, -12.2, 18.8], [-6.7, -12.2, 15.0], [-6.7, -7.4, 16.8]], sh.C);
   for (const an of [-0.95, 0.95]) b.at(Math.cos(an) * 11.0, Math.sin(an) * 11.0, an, GZ + 7.3, (q) => q.box(0, 0, 3, 5.2, 0, 0.35, sh.C));
+  }
   b.flush(base, mat);
 
   // ---- the cradle that turns: pedestal, traverse ring, elevation arc, cheeks, trunnion, the gunner's seat ----

@@ -5,8 +5,8 @@ import { FORT_CARDS, CARD_ICON, cardName, cardPrice } from './rt-cards.js';
 import { esc, num, priceK } from './hotbar.js';
 
 const T = {
-  de: { title: 'Befestigungen', full: 'Höchstzahl erreicht', need: 'zu teuer', kind: 'höchstens 4 je Art', off: 'nicht im Kampf', pick: 'Klick, dann bis zur eigenen Front setzen', aim: 'Klick, dann das Ziel anklicken', put: 'wird gesetzt' },
-  en: { title: 'Fortifications', full: 'limit reached', need: 'too expensive', kind: 'at most 4 of a kind', off: 'not in battle', pick: 'Click, then place up to your front', aim: 'Click, then click the target', put: 'placing' },
+  de: { title: 'Befestigungen', full: 'Höchstzahl erreicht', need: 'zu teuer', kind: 'höchstens 3 je Art', off: 'nicht im Kampf', pick: 'Klick, dann bis zur eigenen Front setzen', aim: 'Klick, dann das Ziel anklicken', put: 'wird gesetzt' },
+  en: { title: 'Fortifications', full: 'limit reached', need: 'too expensive', kind: 'at most 3 of a kind', off: 'not in battle', pick: 'Click, then place up to your front', aim: 'Click, then click the target', put: 'placing' },
 };
 const isFull = (c) => (Number(c.forts) || 0) >= (Number(c.maxForts) || 10);
 const perKind = (c) => Number(c.maxPerFort) || 4;

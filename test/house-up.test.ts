@@ -75,26 +75,30 @@ describe("house upgrades", () => {
   it("the house falling takes roof and garrison with it", () => {
     const { b, i, c } = world();
     rtApply(b, 0, { type: "houseup", i, key: "pak" });
-    rtApply(b, 0, { type: "houseup", i, key: "camp" });
     run(b, 0.1);
-    const m = man(b, 0, c.x, c.y + c.hh + 20);
-    run(b, 0.5);
-    expect(m.gar).toBe(i);
     cityBlast(b, c.x, c.y, 50, 1e6, []);
     run(b, 0.2);
     expect(c.dead).toBe(true);
     expect(b.units.filter((u: any) => (u.roof === i || u.gar === i) && !u.dead).length).toBe(0);
   });
-  it("the garrison takes five infantrymen, stands on the roof and ignores the sixth", () => {
-    const { b, i, c } = world();
-    rtApply(b, 0, { type: "houseup", i, key: "camp" });
+  it("only ONE emplacement per roof, no rally camp, the bunker always on top for 200.000", () => {
+    const { b, i } = world();
+    expect(rtApply(b, 0, { type: "houseup", i, key: "camp" })).toBe("bad");
+    expect(rtApply(b, 0, { type: "houseup", i, key: "mg" })).toBeNull();
+    expect(rtApply(b, 0, { type: "houseup", i, key: "pak" })).toBe("built");
+    expect(rtApply(b, 0, { type: "houseup", i, key: "mor" })).toBe("built");
+    const m = b.money[0];
+    expect(rtApply(b, 0, { type: "houseup", i, key: "bunker" })).toBeNull();
+    expect(UP.bunkerPrice).toBe(200_000);
+    expect(b.money[0]).toBe(m - 200_000);
+  });
+  it("a roof emplacement counts to the fortification limits (10 in all, 3 of a kind)", () => {
+    const { b, i } = world();
+    man(b, 0, 4000, 2500);
+    expect(rtApply(b, 0, { type: "houseup", i, key: "mg" })).toBeNull();
     run(b, 0.1);
-    const men = Array.from({ length: 6 }, (_, n) => man(b, 0, c.x + c.hw + 30 + n * 2, c.y + n * 5));
-    run(b, 0.5);
-    expect(men.filter((m) => m.gar === i).length).toBe(5);
-    for (const m of men.filter((q) => q.gar === i)) expect(Math.abs(m.x - c.x)).toBeLessThanOrEqual(c.hw);
-    const other = man(b, 1, c.x + c.hw + 600, c.y); // far side: the garrison reaches 200 further
-    expect(other.gar).toBeUndefined();
+    for (let n = 0; n < 2; n++) expect(rtApply(b, 0, { type: "fort", key: "mg", x: 600 + n * 400, y: 300 })).toBeNull();
+    expect(rtApply(b, 0, { type: "fort", key: "mg", x: 600 + 2 * 400, y: 300 })).toBe("kind"); // 2 on the field + 1 on the roof = 3
   });
   it("an enemy that holds the area for 3 s takes the house and the roof emplacement with it", () => {
     const { b, i, k, c } = world();

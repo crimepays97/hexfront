@@ -29,7 +29,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Stacheldraht-Barrikade (seit 17.12.2026, Paket `docs/packages/stacheldraht.md`)
 
-- Befestigungskarte `wire` (40.000, zählt zu den 10 / 4 je Art). 200 lang, Drehung `r` 0..3 (45°-Schritte, Taste R beim Platzieren, Geistvorschau dreht mit); mindestens `WIRE.gap` 100 zwischen zwei Barrikaden (`fortCheck`, Fehler `gap`). Geometrie in `wire.js`.
+- Befestigungskarte `wire` (40.000, zählt zu den 10 / 3 je Art). 200 lang, Drehung `r` 0..3 (45°-Schritte, Taste R beim Platzieren, Geistvorschau dreht mit); mindestens `WIRE.gap` 100 zwischen zwei Barrikaden (`fortCheck`, Fehler `gap`). Geometrie in `wire.js`.
 - Nie Ziel, nimmt nie Schaden (`damage` und `target` in `sim.js`). Infanterie und leichte Fahrzeuge (Technical, Biker, LKW) werden aus der Wand geschoben (`wireStep`) und laufen außen herum; schwere Fahrzeuge (`heavyVeh`: gepanzert, nicht `light`, nicht Luft) zerstören sie beim Überfahren (`home = true`). Modell `model-wire.js`.
 
 ## Haus-Ausbau (seit 17.12.2026, Paket `docs/packages/haus-ausbau.md`)
@@ -69,7 +69,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Bauzone, Luftschlag, kein Limit (seit 13.12.2026)
 
-- Befestigungen: vom eigenen Ende bis zur vordersten eigenen Bodeneinheit (`fortZone`); ohne Einheit kein Bau. Höchstens 10, davon 4 je Art (seit 17.12.2026, vorher 5 und 2; `RT.maxForts`, `RT.maxPerFort`; die Leiste zeigt „n/10“ in der Kopfzeile und „n/4“ auf jeder Karte).
+- Befestigungen: vom eigenen Ende bis zur vordersten eigenen Bodeneinheit (`fortZone`); ohne Einheit kein Bau. Höchstens 10, davon 3 je Art, Dachstellungen auf Häusern zählen mit (seit 17.12.2026, vorher 5 und 2; `RT.maxForts`, `RT.maxPerFort`; die Leiste zeigt „n/10“ in der Kopfzeile und „n/4“ auf jeder Karte).
 - Luftschlag: Karte im Taktik-Menü (zählt nicht zu den 5 Befestigungen), 250.000, Zielkreis mit Radius 230, Ziel frei wählbar, 40 Geschosse (Beim Befehl ertönt die Zielerfassung (beim Gegner ein höherer, schnellerer Alarm, und das Zielgebiet schimmert für ihn rot bis zum letzten Einschlag; beim Schützen blinkt es weiß), der Jet fliegt ab 2,2 s an, Abwurf 3,5 s nach dem Befehl, Einschläge 3,7 bis 4,5 s; er fliegt in gleichbleibendem Tempo vom Kartenrand durch und schießt im Anflug schräg in den Boden, mit kleinen Kratern und Staub), trifft nur Gegner (`STRIKE` in `sim.js`).
 - Kein Einheitenlimit mehr. Schrot ist aus der Leiste entfernt (die Waffe bleibt in `sim.js` für alte Tests).
 - Tote Einheiten, Wracks und deren Feuer werden 30 s nach dem Tod entfernt (`RT.corpseTicks`).

@@ -179,6 +179,12 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   const dyn = {};
   if (k === 'sol') {
     Object.assign(dyn, buildSoldier({ g, mat: (col) => mat(col, ghost), S, sh, armed, weapon }));
+  } else if ((k === 'mg' || k === 'pak' || k === 'mor') && weapon === 'roof') { // the compact models of the emplacements on a house roof: half the size, no pit around them
+    const inner = new THREE.Group();
+    g.add(inner);
+    inner.scale.setScalar(k === 'mor' ? 0.5 : 0.58);
+    const o = { g: inner, mat: (col) => mat(col, ghost), S, sh, compact: true };
+    Object.assign(dyn, k === 'mg' ? buildMg(o) : k === 'pak' ? buildPak(o) : buildArtillery(o));
   } else if (k === 'mg' && !OLD.has('mg')) { // sandbag horseshoe, water-cooled machine gun on a tripod, seated gunner: model-mg.js (one mesh per rigid part)
     Object.assign(dyn, buildMg({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'mg') { // the former nest, kept for comparison (?old=mg)

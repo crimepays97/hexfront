@@ -25,7 +25,7 @@ export const RT = {
   nestX: 2880, // each side starts with a fortified MG nest (mgx, cannot be bought) this far from its own end (rear edge of the front third of its half), in the middle
   maxForts: 10, // Ben 17.12.2026 (before 5)
   maxQueue: 30, // deployment points of a player's standing order (what appears at each tick), a unit takes 1, 3, 5 or 7 by its tier (TIER_PLACES); it does not limit what stands on the field
-  maxPerFort: 4, // of each kind of emplacement (Ben 17.12.2026, before 2)
+  maxPerFort: 3, // of each kind of emplacement, roof guns included (Ben 17.12.2026, before 2, then 4)
   wreckTicks: 60 * 60, // wrecks of vehicles stay 60 s (a pioneer of the Freedom Fighters can repair them meanwhile)
   corpseTicks: 30 * 60, // the dead, wrecks and their fires are cleared away after 30 s (saves work in long matches)
   lifeCycles: 8, // every spawned unit leaves after this many ticks (emplacements stay)
@@ -196,12 +196,16 @@ export function createRt(seed, opts = {}) {
 /** Units that never cross the last line (aircraft and the biker): they patrol in front of it. */
 const noEnd = (u) => UNITS[u.t].air || UNITS[u.t].noEnd;
 const mobile = (u) => !u.dead && !u.home && !u.empty && !UNITS[u.t].bld && !UNITS[u.t].immobile;
-const fortCount = (b, team) => b.units.filter((u) => u.team === team && !u.dead && UNITS[u.t].bld && u.t !== "mgx" && u.roof === undefined).length; // the start nests are not placed, they do not use up the limit
+/** Roof emplacements that are booked but not yet standing (house-up.js). */
+const roofPending = (b, team, key) => (b.hup ?? []).filter((o) => o.team === team && o.key !== "bunker" && (!key || o.key === key)).length;
+/** Emplacements of a side: on the field AND on the roofs of houses (Ben 17.12.2026: the roof guns count to the limit). */
+const fortCount = (b, team) => b.units.filter((u) => u.team === team && !u.dead && UNITS[u.t].bld && u.t !== "mgx").length + roofPending(b, team); // the start nests are not placed, they do not use up the limit
+const kindCount = (b, team, key) => b.units.filter((u) => u.team === team && !u.dead && u.t === key).length + roofPending(b, team, key);
 
 /** Would this emplacement be accepted? Error code or null (the client uses it to refuse a click before sending). */
 export function fortCheck(b, team, a) {
   if (fortCount(b, team) >= RT.maxForts) return "forts";
-  if (b.units.filter((u) => u.team === team && !u.dead && u.t === a.key && u.roof === undefined).length >= RT.maxPerFort) return "kind";
+  if (kindCount(b, team, a.key) >= RT.maxPerFort) return "kind";
   const zone = fortZone(b, team);
   if (!zone || a.x < zone[0] || a.x > zone[1] || a.y < 40 || a.y > RT.h - 40) return "half";
   if (b.city?.some((c) => !c.dead && Math.abs(a.x - c.x) < c.hw + (HB[a.key] ?? 30) + 10 && Math.abs(a.y - c.y) < c.hh + (HB[a.key] ?? 30) + 10)) return "half"; // not inside a house
@@ -421,6 +425,10 @@ function applyOne(b, team, a) {
   if (a?.type === "houseup") { // an upgrade of a held house: roof emplacement, garrison or bunker plates (house-up.js)
     const err = houseUpCheck(b, team, a);
     if (err) return err;
+    if (a.key !== "bunker") { // a roof emplacement counts to the limits of the fortifications
+      if (fortCount(b, team) >= RT.maxForts) return "forts";
+      if (kindCount(b, team, a.key) >= RT.maxPerFort) return "kind";
+    }
     houseUpBook(b, team, a);
     return null;
   }

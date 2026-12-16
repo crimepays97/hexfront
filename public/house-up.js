@@ -5,8 +5,8 @@ import { Q, UNITS, simUnit } from "./sim.js";
 import { cardPrice } from "./rt-cards.js";
 
 export const UP = {
-  keys: ["mor", "mg", "pak", "camp", "bunker"],
-  bunkerPrice: 150_000, // steel plates round the façade (Ben 17.12.2026)
+  keys: ["mor", "mg", "pak", "bunker"], // no rally camp on a house (Ben 17.12.2026); of the three emplacements only ONE per house, the bunker always on top
+  bunkerPrice: 200_000, // steel plates round the façade (Ben 17.12.2026)
   bunkerHp: 2, // times the health of the house
   roofRange: 200, // everything on a roof sees and shoots this much further (high ground)
   garrison: 5, // men in one house
@@ -42,7 +42,9 @@ export function houseUpCheck(b, team, a) {
   if (!c || c.stall || c.dead || !UP.keys.includes(a.key)) return "bad";
   const k = complexOf(b, a.i);
   if (k < 0 || b.hz.own[k] !== team) return "own"; // only houses the own side holds
-  if (upsOf(b, a.i)[a.key]) return "built";
+  const has = upsOf(b, a.i);
+  if (has[a.key]) return "built";
+  if (a.key !== "bunker" && (has.mor || has.mg || has.pak)) return "built"; // one emplacement on the roof
   if (b.money[team] < upPrice(a.key)) return "money";
   return null;
 }

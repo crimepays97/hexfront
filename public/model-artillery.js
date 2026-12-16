@@ -10,12 +10,14 @@ import { buildSoldier, poseSoldier } from './model-soldier.js';
 
 const PIV = [1.5, 8.6]; // the trunnion: x and height
 
-export function buildArtillery({ g, mat, S, sh, style = styleOf() }) {
+export function buildArtillery({ g, mat, S, sh, style = styleOf(), compact = false }) { // compact: the roof version, no pit, no bags, no stores (house-up.js)
   const ec = Math.cos(ART_EL), es = Math.sin(ART_EL), team = style === 'team', camo = style === 'camo';
   const BODY = team ? sh.T : PAL.OLIVE, BODY_D = team ? sh.D : PAL.OLIVE_D, BODY_L = team ? sh.C : PAL.OLIVE_L;
 
   // ---- the pit: trodden earth, the wall of bags (open to the rear), rounds, crates, the pennant in the team colour ----
   const b = parts(S), SB = [PAL.BAG, PAL.BAG_D, PAL.BAG_L];
+  if (compact) { b.bev(0, 0, 24, 22, 0, 0.5, PAL.GUN, 0.4); b.box(-9, 8, 4, 3, 0.55, 0.3, sh.C); for (let i = 0; i < 3; i++) b.shell([-12 + i * 2.5, 12, 0.5], [0, 0, 1]); }
+  else {
   b.disc(0, 0, 0, 0.5, 26, PAL.EARTH, 14, 24.5);
   b.disc(0, 0, 0.5, 0.12, 15.5, PAL.EARTH_D, 12);
   for (let row = 0; row < 3; row++) {
@@ -31,6 +33,7 @@ export function buildArtillery({ g, mat, S, sh, style = styleOf() }) {
   b.tube([-19.5, -18, 0.5], [-19.5, -18, 19], 0.32, 0.26, PAL.WOOD_D, 6); // the pennant on its pole
   b.hull([[-19.5, -18, 18.4], [-19.5, -18, 14.2], [-19.5, -10.4, 16.2], [-19.2, -18, 18.4], [-19.2, -18, 14.2], [-19.2, -10.4, 16.2]], sh.C);
   for (const an of [-0.55, 0.55]) b.box(Math.cos(an) * 21.8, Math.sin(an) * 21.8, 1.2, 3.4, 8.3, 0.25, sh.C); // a cloth marker on the wall, so the side shows from above
+  }
   b.flush(g, mat);
 
   // ---- the turntable: base plate, split trail with spades, the two cheeks that carry the trunnion, elevating wheel, sight ----

@@ -153,7 +153,7 @@ describe("real-time match: movement, middle, victory (E1)", () => {
 });
 
 describe("real-time match: fortifications (E1)", () => {
-  it("only between the own end and the foremost own ground unit, paid, at most ten, four of a kind", () => {
+  it("only between the own end and the foremost own ground unit, paid, at most ten, three of a kind", () => {
     const b = rt(9);
     b.money = [1e9, 1e9]; b.chips = [1e6, 1e6];
     expect(rtApply(b, 0, { type: "fort", key: "mg", x: 300, y: 800 })).toBe("half"); // no unit, nothing taken
@@ -166,9 +166,8 @@ describe("real-time match: fortifications (E1)", () => {
     expect(rtApply(b, 0, { type: "fort", key: "mg", x: RT.w - 900, y: 800 })).toBe("half");
     expect(rtApply(b, 0, { type: "fort", key: "mg", x: 900, y: 800 })).toBeNull();
     expect(rtApply(b, 0, { type: "fort", key: "mg", x: 960, y: 800 })).toBeNull();
-    for (const [i, key] of ["mg"].entries()) expect(rtApply(b, 0, { type: "fort", key, x: 900 + i * 40, y: 600 })).toBeNull(); // the fourth machine gun is fine, the fifth is refused
-    expect(rtApply(b, 0, { type: "fort", key: "mg", x: 1100, y: 600 })).toBe("kind");
-    for (const [i, key] of ["pak", "pak", "pak", "pak", "mor", "mor"].entries()) expect(rtApply(b, 0, { type: "fort", key, x: 900 + i * 40, y: 400 })).toBeNull(); // 4 + 4 + 2 = 10
+    expect(rtApply(b, 0, { type: "fort", key: "mg", x: 1100, y: 600 })).toBe("kind"); // three of a kind
+    for (const [i, key] of ["pak", "pak", "pak", "mor", "mor", "mor", "camp"].entries()) expect(rtApply(b, 0, { type: "fort", key, x: 900 + i * 40, y: 400 })).toBeNull(); // 3 + 3 + 3 + 1 = 10
     expect(rtApply(b, 0, { type: "fort", key: "mor", x: 1500, y: 400 })).toBe("forts");
   });
 });

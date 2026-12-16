@@ -13,7 +13,7 @@ const TY = 2.5;      // the tubes sit this far left and right of the axis
 const TZ = 9.6;      // height of the tube axes
 const TX0 = -4.2, TX1 = 13; // the tubes run from the rear nozzle to the mouth
 
-export function buildPak({ g, mat, S, sh, style = styleOf() }) {
+export function buildPak({ g, mat, S, sh, style = styleOf(), compact = false }) { // compact: the roof version, no pit, no bags, no stores (house-up.js)
   const team = style === 'team', camo = style === 'camo';
   const BODY = team ? sh.T : PAL.OLIVE, BODY_D = team ? sh.D : PAL.OLIVE_D, BODY_L = team ? sh.C : PAL.OLIVE_L;
   const base = new THREE.Group(), tg = new THREE.Group(), gun = new THREE.Group();
@@ -22,6 +22,8 @@ export function buildPak({ g, mat, S, sh, style = styleOf() }) {
 
   // ---- base: trodden ground, scorch patch, the half ring of bags, tripod feet, missiles and crates, the marker cloth ----
   const b = parts(S), SB = [PAL.BAG, PAL.BAG_D, PAL.BAG_L];
+  if (compact) b.bev(0, 0, 17, 15, 0, GZ, PAL.GUN, 0.3); // a steel plate under the tripod instead of the pit
+  if (!compact) {
   b.disc(0, 0, 0, GZ, 15, PAL.EARTH, 14, 14);
   b.disc(0, 0, GZ, 0.1, 11.2, PAL.EARTH_D, 12);
   b.disc(-7.2, 0, GZ, 0.12, 5.4, PAL.RUST, 10); // scorched ground behind the tubes: the back blast
@@ -36,12 +38,15 @@ export function buildPak({ g, mat, S, sh, style = styleOf() }) {
       b.bag(Math.cos(an) * R, Math.sin(an) * R, z, an + Math.PI / 2 + ((i * 5 + row * 3) % 4 - 1.5) * 0.06, SB[(i + row * 2) % 3], 6, 3.6, 2.3);
     });
   }
+  }
   // tripod: two legs to the front, one to the rear, with foot plates; they stay while the head turns
   for (const [fx, fy] of [[7, 6.2], [7, -6.2], [-7.6, 0]]) {
     b.tube([0, 0, 6], [fx, fy, GZ + 0.4], 0.8, 0.65, PAL.STEEL, 6);
     b.bev(fx, fy, 3.4, 3.4, GZ, 0.5, PAL.GUN, 0.18);
   }
   b.disc(0, 0, GZ, 0.5, 3, PAL.GUN, 8);
+  if (compact) b.box(-6, 5.6, 4, 3, GZ + 0.05, 0.3, sh.C); // cloth marker on the plate
+  else {
   // spare missiles: an open crate with three lying in it, two closed crates, one stacked
   b.at(-12, 9.6, 0.25, GZ, (q) => {
     q.bev(0, 0, 9, 5.6, 0, 2.6, PAL.WOOD, 0.18);
@@ -51,6 +56,7 @@ export function buildPak({ g, mat, S, sh, style = styleOf() }) {
   b.tube([-4.4, -12.8, GZ], [-4.4, -12.8, 18], 0.3, 0.25, PAL.WOOD_D, 6); // the pole of the marker
   b.hull([[-4.4, -12.8, 17.6], [-4.4, -12.8, 14.2], [-4.4, -8.6, 15.8], [-4.1, -12.8, 17.6], [-4.1, -12.8, 14.2], [-4.1, -8.6, 15.8]], sh.C);
   for (const an of [-0.9, 0.9]) b.at(Math.cos(an) * 11.3, Math.sin(an) * 11.3, an, GZ + 6.5, (q) => q.box(0, 0, 3, 5.2, 0, 0.35, sh.C)); // cloth marker on the wall: shows the side from above
+  }
   b.flush(base, mat);
 
   // ---- the head that turns: turntable, yoke, the shield with its stripe, the seat ----
