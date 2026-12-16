@@ -10,7 +10,7 @@ import{loadSkin}from'./skin.js';
 import{isDark,current as COL,loadColors,barColor,ui as uiCol}from'./colors.js';
 import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
-import{UNITS,WEAPONS,SIGHT,DT,ART_FA,STRIKE,statsOf,statsFor,EMP,revealRadius,gazeEye,GUNSHIP,NUKE,setDecoSource}from'./sim.js';
+import{REPAIRABLE,UNITS,WEAPONS,SIGHT,DT,ART_FA,STRIKE,statsOf,statsFor,EMP,revealRadius,gazeEye,GUNSHIP,NUKE,setDecoSource}from'./sim.js';
 import{decoLayout}from'./city3d.js';
 import{HOUSE,houseCounts}from'./houses.js';
 setDecoSource((c)=>c&&c.length?decoLayout(c):null); // the decoration the vehicles meet (palms stand, barrels are flattened): the same list in every browser
@@ -22,7 +22,7 @@ import{queueTotal,refund,RT,fortCheck,points,front,strength,rtApply,rtPreview,fo
 import{cardTip,buildTip}from'./card-tip.js';
 import{cmdParse}from'./cmd.js';
 import{yardbar,yardClick,yardWindow,yardWindowClick}from'./yard.js';
-import{cardPrice,chipPrice,FORT_CARDS}from'./rt-cards.js';
+import{cardPrice,chipPrice,FORT_CARDS,unitPrice,unitChips}from'./rt-cards.js';
 import{createSession}from'./rt-session.js';
 import{botDue,botPeriod,botPlan,botReact}from'./rt-bot.js';
 import{hotbar,hotbarClick,HOTKEY}from'./hotbar.js';
@@ -199,7 +199,7 @@ DC.querySelector('.c-x').addEventListener('click',()=>dcToggle(false));
 function dcToggle(on){DC.hidden=!on;if(on)DCI.focus();else DCI.blur()}
 DCI.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')return dcToggle(false);if(e.key!=='Enter')return;const line=DCI.value;DCI.value='';if(!line.trim())return;dcSay('> '+line);const r=cmdParse(line,[nameOf(0),nameOf(1)],LANG);if(r.error)dcSay(r.error,true);else{send({type:'action',action:r.action});dcSay(r.text)}});
 addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='c'||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;if(S.ph!=='bat'||SEAT===null)return;e.preventDefault();dcToggle(DC.hidden)});
-const poor=k=>{if(live())msg(TIER[k]&&queueTotal(view().q)+placesOf(k)>RT.maxQueue?'queue':(view().p?.chips[ME]??0)<chipPrice(k)&&view().money>=cardPrice(k)?'chips':'money')};
+const poor=k=>{if(live())msg(TIER[k]&&queueTotal(view().q)+placesOf(k)>RT.maxQueue?'queue':(view().p?.chips[ME]??0)<unitChips(k,B()?.factions?.[ME])&&view().money>=unitPrice(k,B()?.factions?.[ME])?'chips':'money')};
 YP.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=yardWindowClick({...fctx(),yw:YW},el.dataset.act);if(!a)return;au();if(a.type==='close')YW=null;else order(a);renderYard()});
 function yardCard(key){const c=fctx();if(c.works[key])return;const a=yardClick(c,key);if(!a){if(live())msg(key==='worker'&&c.workers>=RT.maxWorkers?'workers':'money');return}au();PLACING=null;if(a.type==='open')YW=YW===key?null:key;else order(a);renderBars()}
 function renderBars(){renderYard();cv.style.cursor=PLACING?'crosshair':'';const show=S.ph==='bat'&&SEAT!==null;HB.hidden=FB.hidden=TB.hidden=YB.hidden=!show;if(!show){HB.innerHTML=FB.innerHTML=TB.innerHTML=YB.innerHTML='';HB.dataset.h=FB.dataset.h=TB.dataset.h=YB.dataset.h='';return}
@@ -214,7 +214,7 @@ HB.addEventListener('click',e=>{const a=hotbarClick(hctx(),e.target,false);if(a)
 HB.addEventListener('contextmenu',e=>{e.preventDefault();const a=hotbarClick(hctx(),e.target,true);if(!a)return;const n=e.shiftKey?Math.min(5,hctx().queue?.[a.key]??1):1;if(n>1)a.n=n;if(order(a))showRefund(a.key,n)});
 // what came back for taking a unit out of the order: shown briefly above its button
 function showRefund(key,n=1){const card=HB.querySelector('[data-card="'+key+'"]');if(!card)return;const r=card.getBoundingClientRect(),el=document.createElement('div');
-el.className='refund';el.textContent='+'+(refund(key)*n).toLocaleString(LANG==='de'?'de-DE':'en-US');el.style.left=r.left+r.width/2+'px';el.style.top=r.top+'px';document.body.append(el);setTimeout(()=>el.remove(),1200)}
+el.className='refund';el.textContent='+'+(refund(key,B()?.factions?.[ME])*n).toLocaleString(LANG==='de'?'de-DE':'en-US');el.style.left=r.left+r.width/2+'px';el.style.top=r.top+'px';document.body.append(el);setTimeout(()=>el.remove(),1200)}
 YB.addEventListener('click',e=>{const c=e.target.closest('[data-build]');if(c)yardCard(c.dataset.build)});
 FB.addEventListener('click',e=>{const c=fctx(),a=fortbarClick(c,e.target);if(!a){if(live()&&e.target.closest('[data-card]'))msg(c.forts>=RT.maxForts?'forts':c.kinds[e.target.closest('[data-card]').dataset.card]>=RT.maxPerFort?'kind':'money');return}au();PLACING=PLACING===a.key?null:a.key;renderBars()});
 FB.addEventListener('contextmenu',e=>{e.preventDefault();PLACING=null;renderBars()});
@@ -241,7 +241,7 @@ const flung=u=>{const dx=u.x-u.blown.x,dy=u.y-u.blown.y,d=Math.hypot(dx,dy),a=d>
 // two seconds of a table that shakes itself apart
 const boomShake=b=>{let k=0;for(const n of b?.nukes??[]){const age=(b.tick-n.tick)*DT-NUKE.delay;if(age>=0&&age<2)k=Math.max(k,Math.min(1,(2-age)*1.3))}return k};
 function nukeFlash(){const el=document.createElement('div');el.style.cssText='position:fixed;inset:0;z-index:44;pointer-events:none;background:#fff6e0;opacity:.96;transition:opacity 1.3s ease-out';document.body.append(el);setTimeout(()=>el.style.opacity='0',110);setTimeout(()=>el.remove(),1600)}
-const wreck0=u=>({x:u.x,y:u.y,kind:u.t,a:u.a??(u.team===1?Math.PI:0),team:u.team,fire:u.t!=='sol',t:B()?.tick??0});
+const wreck0=u=>({id:u.id,x:u.x,y:u.y,kind:u.t,a:u.a??(u.team===1?Math.PI:0),team:u.team,fire:u.t!=='sol',t:B()?.tick??0});
 // fire and now and then a puff of black smoke above a burning vehicle
 const flame=(x,y)=>{const smoke=Math.random()<.25;return{x:x+(Math.random()-.5)*22,y:y+(Math.random()-.5)*16,vx:(Math.random()-.5)*12,vy:-6-Math.random()*10,h:smoke?30:16,vh:smoke?26:55,l:smoke?1.6:.6,m:smoke?1.6:.6,s:smoke?10:15,k:smoke?0:1,burn:!smoke}};
 // a damaged machine keeps working: below 40 % of its health it smokes, below 20 % it burns as well (looks only)
@@ -264,7 +264,8 @@ if(Math.random()<.22)PT.push(flame(e.x2,e.y2))}
 else if(e.k==='muzzle'){if(e.mas)masBlast(e);if(e.big)R.flash(e.x,e.y,e.z||18,'#ffd9a0',10,.09);NEW||S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,z:e.z,l:e.big?.1:.06,c:e.team});}
 else if(e.k==='zap'&&e.t==='dro')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,mg:1,src:e.src,tg:e.tg,l:.2,m:.2}); // the helicopter ('dro') fires small rounds from its gun, no beam
 else if(e.k==='zap')S.fx.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,l:.1,c:e.team});
-else if(e.k==='death'){if(u.t==='sol'){CP.push(u.blown?blownCp(mkCp(u),u):mkCp(u));sfx('die',u.x,u.y)}else{WR.push(wreck(u));CR.push({x:u.x,y:u.y,r:u.t==='mas'?40:u.t==='kol'?30:24,soot:1});blowUp(u);R.debris({kind:u.t,x:u.x,y:u.y,a:u.a??(u.team===1?Math.PI:0),team:u.team,id:u.id|0,h:U[u.t].air?62:0});R.flash(u.x,u.y,40,'#ff9a45',26,.7);if(!u.abandoned)sfx('boom',u.x,u.y,u.t==='mas'?1.6:u.t==='kol'?1.3:u.t==='dro'?.85:1)}}
+else if(e.k==='death'){if(u.t==='sol'){CP.push(u.blown?blownCp(mkCp(u),u):mkCp(u));sfx('die',u.x,u.y)}else{WR.push(wreck(u));CR.push({x:u.x,y:u.y,r:u.t==='mas'?40:u.t==='kol'?30:24,soot:1});if(REPAIRABLE.has(u.t)){PT.push({x:u.x,y:u.y,vx:0,vy:0,h:20,vh:40,l:.5,s:60,k:0,m:.5})}else{blowUp(u);R.debris({kind:u.t,x:u.x,y:u.y,a:u.a??(u.team===1?Math.PI:0),team:u.team,id:u.id|0,h:U[u.t].air?62:0});R.flash(u.x,u.y,40,'#ff9a45',26,.7);if(!u.abandoned)sfx('boom',u.x,u.y,u.t==='mas'?1.6:u.t==='kol'?1.3:u.t==='dro'?.85:1)}}} // ground vehicles no longer explode (Ben 17.12.2026): they stay as a wreck for 60 s
+else if(e.k==='revive'){const i=WR.findIndex(w=>w.id===u.id);if(i>=0)WR.splice(i,1);R.flash(u.x,u.y,50,'#ffd27a',20,.6);sfx('ham',u.x,u.y)}
 else if(e.k==='expire')S.up.push({x:u.x,y:u.y,k:u.t,w:skinOf(u),team:u.team,a:u.a??(u.team?Math.PI:0),t0:performance.now()});
 else if(e.k==='jet'){sfx(e.team===ME||SEAT===null?'jet':'alarm',e.x,e.y);hiss(e.team,e.y)}
 else if(e.k==='nuke'){sfx('alarm',e.x,e.y);setTimeout(()=>sfx('alarm',e.x,e.y),600)}
@@ -490,7 +491,8 @@ else{ev.forEach(effect);GUNV?.events(ev);if(HL){HL.events(ev);SHK=JSHK=0}for(con
 if(S.fl.size){const at=new Map(b.units.map(u=>[u.id,u]));for(const[id,f]of S.fl){f.l-=dt;const s=at.get(id),t=at.get(f.tg);if(f.l<=0||!s||s.dead){S.fl.delete(id);continue}f.x=s.x;f.y=s.y;if(t&&!t.dead){f.x2=t.x;f.y2=t.y}f.hide=!!FOG&&s.team!==ME&&fogged(s.x,s.y)}}
 buildSounds();
 // corpses and wrecks (with their fires) go 30 s after death; the 3D view drops whatever leaves these lists
-for(const L of[CP,WR])while(L.length&&b.tick-L[0].t>RT.corpseTicks)L.shift();
+while(CP.length&&b.tick-CP[0].t>RT.corpseTicks)CP.shift();while(WR.length&&b.tick-WR[0].t>RT.wreckTicks)WR.shift();
+if(b.tick%4===0)for(const u of b.units){if(u.rpr!==undefined&&b.tick-u.rpr<6){const a=u.a??0;for(let i=0;i<3;i++)PT.push({x:u.x+Math.cos(a)*20,y:u.y+Math.sin(a)*20,vx:Math.cos(a)*40+(Math.random()-.5)*160,vy:Math.sin(a)*40+(Math.random()-.5)*160,h:25,vh:60+Math.random()*120,l:.4+Math.random()*.3,s:5+Math.random()*4,k:1,m:.5})}} // sparks where a pioneer repairs
 S.sh=b.shells;S.bu=b.bullets;S.na=b.nades;S.mi=b.missiles;S.fx.forEach(f=>f.l-=dt);S.up=S.up.filter(a=>performance.now()-a.t0<ASCEND_MS);S.fx=S.fx.filter(f=>f.l>0);
 // whoever sees the first unit in the enemy strip reports it; the server takes the first report
 if(SESS.replaying&&b.over&&!REPDONE){REPDONE=true;SESS.replaying=false;showEnded(true)}

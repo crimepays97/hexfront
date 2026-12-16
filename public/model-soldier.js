@@ -222,6 +222,7 @@ const HOLD = {
   pzf: { ws: 0.62, R: [3, 2.5, 5.2], L: [6.8, 2.5, 7.3], mode: 'tube' },
   jav: { ws: 0.62, R: [2.2, 2.4, 5.4], L: [5.8, 2.4, 6.5], mode: 'tube' },
   uzi: { ws: 0.62, R: [3.1, 1.3, 5.3], mode: 'gang' },
+  pio: { ws: 0.6, R: [3.2, 1.3, 5.3], L: [8.6, 1.3, 5.8], mode: 'rifle' },
 };
 // carrying (c) and aiming (a): where the grip is (body coordinates, heights of the rest pose), the weapon's yaw (+ = muzzle to the left),
 // pitch (+ = muzzle up) and roll, and how far the chest turns (- = left shoulder forward)
@@ -230,7 +231,7 @@ const MODE = {
   hip: { c: { p: [2.1, 1.75, 10.9], yaw: 0.12, pitch: -0.2, roll: 0, chest: -0.25 }, a: { p: [1.9, 1.7, 11.3], yaw: 0, pitch: 0.02, roll: 0, chest: -0.3 } },
   tube: { c: { p: [1.5, 2.45, 13.55], yaw: 0, pitch: 0.16, roll: 0, chest: -0.3 }, a: { p: [1.7, 2.45, 13.6], yaw: 0, pitch: 0.03, roll: 0, chest: -0.36 } },
 };
-const KICK = { ak: 0.8, snp: 1.5, uzi: 0.5, gl: 1, pzf: 1.2, jav: 1.2, flame: 0, sg: 1.3 }; // how hard each weapon kicks
+const KICK = { pio: 0.3, ak: 0.8, snp: 1.5, uzi: 0.5, gl: 1, pzf: 1.2, jav: 1.2, flame: 0, sg: 1.3 }; // how hard each weapon kicks
 
 // ---- posing ----
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -599,7 +600,23 @@ function shotgun(c) {
   c.box(3.2, 1.3, 1.4, 1.1, 4.4, 1.8, BLACK);
 }
 
-const GUNS = { ak: rifle, uzi: smg, snp: sniper, pzf: stinger, gl: launcher, jav: javelin, flame, sg: shotgun };
+/** The pioneer's tool (Freedom Fighters): a welding torch with a gas bottle strapped on, orange as the rest of his kit. */
+function pioTool(c) {
+  c.box(4.6, 1.3, 6, 1.6, 6, 2.0, DARK); // body
+  c.tube(4, 11, 1.3, 7.6, 0.75, ORANGE); // the gas bottle along the top
+  c.box(8.0, 1.3, 1.2, 1.4, 6.6, 1.0, STEEL); // its valve
+  c.tube(11, 17, 1.3, 6.3, 0.35, STEEL); // nozzle
+  c.box(17.1, 1.3, 0.9, 0.9, 6.3, 0.9, ORANGE); // the flame tip
+  c.box(3.6, 1.3, 1.4, 1.2, 4.4, 2, BLACK); // grip
+}
+/** Hard hat and hi-vis stripes of the pioneer. */
+const PIO_HAT = '#e0b020';
+function pioGear(c) {
+  for (const z of [11.6, 12.6]) c.box(2.1, 0, 0.3, 4.7, z, 0.4, ORANGE); // reflective stripes across the vest
+  c.box(1.2, 4.6, 1.2, 1.4, 9.2, 1.6, DARK); // tool pouch on the belt
+  limb2(c, [1.2, 5.5, 8.4], [1.2, 5.9, 11.0], 0.35, 0.45, 0.35, 0.45, STEEL); // a spanner hanging there
+}
+const GUNS = { pio: pioTool, ak: rifle, uzi: smg, snp: sniper, pzf: stinger, gl: launcher, jav: javelin, flame, sg: shotgun };
 
 /** Builds one soldier into group g. weapon = key of WEAPONS ('' = no weapon in the hands: arms hang relaxed and swing). */
 export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { // grip: [right hand, left hand] to hold something that is not his own weapon
@@ -612,7 +629,8 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { 
   const legs = legRig(pel.I, mat, S, rek ? rek.trousers : sh.T, gang);
   const up = pivotGroup(pel.I, [0, 0, WAISTZ], [0, 0, WAISTZ], S); up.G.rotation.order = 'YZX'; // the chest turns, leans and rolls at the waist
   const tc = collector(S), hc = collector(S);
-  torso(tc, rek ? rek.shirt : sh.T, sh.C, sh.D, gang, hc, key !== 'flame', rek); // the Scorcher carries his tanks instead of the backpack
+  torso(tc, rek ? rek.shirt : sh.T, sh.C, key === 'pio' ? PIO_HAT : sh.D, gang, hc, key !== 'flame', rek); // the Scorcher carries his tanks instead of the backpack; the pioneer a yellow hard hat
+  if (key === 'pio') pioGear(tc);
   if (key === 'flame' && gun) flameTanks(tc);
   tc.flush(up.I, mat);
   const HG = pivotGroup(up.I, NECKP, NECKP, S); hc.flush(HG.I, mat); HG.G.rotation.order = 'YZX'; // the head turns on the neck

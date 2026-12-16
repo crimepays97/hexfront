@@ -3,7 +3,7 @@
 // Hooks (delegation on #hotbar): data-card="KEY" on each .hb-card; left click -> hotbarClick(ctx, el, false), contextmenu -> hotbarClick(ctx, el, true).
 // Stylesheet: hotbar.css (+ tablet-kit.css variables). Locked cards stay buttons (no `disabled`) so the right click still reaches us to take an order back.
 import { icon } from './tablet-icons.js';
-import { UNIT_FACTION, UNIT_CARDS, CARD_ICON, TIER, TIER_PLACES, placesOf, SPECIAL, cardName, cardPrice, chipPrice } from './rt-cards.js';
+import { UNIT_FACTION, UNIT_CARDS, CARD_ICON, TIER, TIER_PLACES, placesOf, SPECIAL, cardName, cardPrice, chipPrice, unitPrice, unitChips } from './rt-cards.js';
 
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 export const num = (v, lang) => Math.round(v).toLocaleString(lang === 'de' ? 'de' : 'en');
@@ -34,7 +34,7 @@ export function hotbar(ctx) {
   const money = Number(ctx.money) || 0, chips = Number(ctx.chips) || 0;
   const max = Number(ctx.maxQueue) || 0, total = queueSum(q), full = max > 0 && total >= max;
   const card = (key) => {
-    const price = cardPrice(key), n = q[key] || 0, cp = chipPrice(key), poor = money < price, noChips = chips < cp;
+    const price = unitPrice(key, ctx.faction), n = q[key] || 0, cp = unitChips(key, ctx.faction), poor = money < price, noChips = chips < cp;
     const noRoom = max > 0 && total + placesOf(key) > max;
     const off = !ctx.live || poor || noChips || noRoom;
     const name = cardName(key, lang);
@@ -60,6 +60,6 @@ export function hotbarClick(ctx, el, right) {
   if (!ctx.live || !UNIT_CARDS.includes(key)) return null;
   if (right) return (ctx.queue?.[key] || 0) > 0 ? { type: 'queue', key, d: -1 } : null; // with Shift the caller takes five
   if ((Number(ctx.maxQueue) || 0) > 0 && queueSum(ctx.queue) + placesOf(key) > Number(ctx.maxQueue)) return null; // no room left for it
-  if ((Number(ctx.chips) || 0) < chipPrice(key)) return null;
-  return (Number(ctx.money) || 0) >= cardPrice(key) ? { type: 'queue', key, d: 1 } : null;
+  if ((Number(ctx.chips) || 0) < unitChips(key, ctx.faction)) return null;
+  return (Number(ctx.money) || 0) >= unitPrice(key, ctx.faction) ? { type: 'queue', key, d: 1 } : null;
 }

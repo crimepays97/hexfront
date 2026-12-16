@@ -13,8 +13,8 @@ const play = (factions: any, n = 0) => {
 }
 
 describe("factions", () => {
-  it("knows four, anything else becomes the default", () => {
-    expect(FACTION_IDS).toHaveLength(4)
+  it("knows five, anything else becomes the default", () => {
+    expect(FACTION_IDS).toHaveLength(5)
     expect(cleanFaction("nope")).toBe("aegis")
     expect(facMods("cartel").spd).toBe(1.1)
     expect(facMods(null).hp).toBe(1)

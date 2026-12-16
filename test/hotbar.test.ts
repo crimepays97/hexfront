@@ -13,7 +13,7 @@ const el = (key: string) => ({ closest: () => ({ dataset: { card: key } }), data
 
 describe("rt-cards", () => {
   it("lists and prices (plan A8)", () => {
-    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "gl", "snp", "tec", "jav", "bik", "rek", "med", "rad", "mini", "kol", "dro", "mas"]);
+    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "gl", "snp", "tec", "jav", "bik", "rek", "pio", "med", "rad", "mini", "kol", "dro", "mas"]);
     expect(FORT_CARDS).toEqual(["mor", "mg", "pak", "camp"]);
     expect(cardPrice("camp")).toBe(100_000);
     expect(cardPrice("ak")).toBe(60_000);
@@ -52,7 +52,7 @@ describe("rt-cards", () => {
 describe("hotbar", () => {
   it("renders every card with texts in both languages", () => {
     for (const lang of ["de", "en"]) {
-      const own: Record<string, string> = { bik: "cartel", rek: "krasny", med: "aegis", rad: "aurora" };
+      const own: Record<string, string> = { bik: "cartel", rek: "krasny", pio: "freedom", med: "aegis", rad: "aurora" };
       for (const k of UNIT_CARDS) { const h = hotbar(ctx({ lang, L: TEXT[lang as "de"], faction: own[k] })); expect(h).toContain(`data-card="${k}"`); expect(h).toContain(cardName(k, lang)); }
     }
     expect(hotbar(ctx())).toContain("530.000");

@@ -32,6 +32,7 @@ import { fallWrecks } from './wreck-fall.js';
 import { poseDeath } from './soldier-death.js';
 import { animateBases } from './base-anim.js';
 import { terrainH, setFlatSide, getFlatSide } from './terrain.js';
+import { improvise } from './model-improv.js';
 import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBases, BASE_DEPTH } from './models3d.js';
 
 // The island has the shape of the field: a rounded rectangle, field plus a margin. Change W / H in sim.js and the island follows.
@@ -1035,8 +1036,8 @@ export function createRenderer(cv) {
       for (const u of L) {
         const en = u.team !== ME;
         let e = unitMap.get(u);
-        const wk = skinOf(u), kind = u.t + (wk || '');
-        if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { if (e) dyn.remove(e.group); e = buildUnit(u.t, en, false, u.t !== 'sol' || !!u.w, wk); e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(USC); unitMap.set(u, e); shot.rig(e, u.t, u.w); }
+        const wk = skinOf(u), kind = u.t + (wk || '') + (u.rv ? '+rv' : '');
+        if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { if (e) dyn.remove(e.group); e = buildUnit(u.t, en, false, u.t !== 'sol' || !!u.w, wk); if (u.rv) improvise(e.group, u.id); e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(USC); unitMap.set(u, e); shot.rig(e, u.t, u.w); }
         seen.add(u);
         u.ang = u.a !== undefined ? u.a : u.team === 1 ? Math.PI : 0;
         e.group.scale.setScalar(u.yard ? USC * (u.t === 'sol' ? 1.2 : 1.6) : USC); // the base is drawn larger, to see and click who is there

@@ -93,6 +93,8 @@ export const WEAPONS = {
   ak: { c: 50000, make: 15000, d: 15, r: 700, cd: 0.5, bs: 2109, spread: 0.09, s: 65 },
   pzf: { c: 100000, make: 30000, d: 200, r: 800, cd: 5, spread: 0.02, rocketShot: 1, aa: 1, sting: 1, s: 50 }, // Stinger: aircraft only, a lock-on missile (see STINGER)
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
+  // Pioneer of the Freedom Fighters (docs/packages/freiheitskaempfer.md): a weak pistol; range 250 is also how far he repairs a wreck
+  pio: { c: 5000, make: 1500, d: 5, r: 250, cd: 0.6, bs: 2109, spread: 0.1, s: 70, hp: 100, noAir: 1 },
   uzi: { c: 5000, make: 1500, d: 4, r: 500, cd: 0.2, bs: 2109, spread: 0.13, s: 75, hp: 60, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
   gl: { c: 120000, make: 36000, d: 45, r: 800, cd: 3.0, s: 65, nade: 1, core: 60, blast: 150, edge: 0.6, noAir: 1 },
@@ -210,8 +212,15 @@ function withSpeed(d, k) {
   let o = m.get(k); if (!o) m.set(k, (o = { ...d, s: d.s * k }));
   return o;
 }
+/** The Freedom Fighters' pioneer (docs/packages/freiheitskaempfer.md): repairs a wreck (any side's) by `rate` HP/s; at `share` of its hit points it stands up again for `life` s
+ *  with that many hit points and `atk` of its damage, and is gone completely when destroyed or when the time is up. `reach`: how far he repairs, `search`: how far he looks for a wreck. */
+export const PIO = { rate: 100, share: 0.8, atk: 0.8, life: 60, reach: 250, search: 1800 };
+/** Vehicles that leave a wreck a pioneer can repair. */
+export const REPAIRABLE = new Set(["kol", "mas", "tec", "mini", "med", "rad", "bik"]);
 export function statsFor(b, u) {
-  const d = withSpeed(statsOf(u.t, u.w), b.fac?.[u.team]?.spd ?? 1), r = b.research?.[u.team];
+  let d = withSpeed(statsOf(u.t, u.w), b.fac?.[u.team]?.spd ?? 1);
+  if (u.rv && d.d) d = { ...d, d: d.d * PIO.atk }; // a vehicle stood up by a pioneer hits with 80 %
+  const r = b.research?.[u.team];
   if (!r) return d;
   if (r.napalm && d.flame) return { ...d, d: d.d * 1.25 };
   if (r.diy && u.w === "uzi") return { ...d, cd: d.cd / 1.2 };
@@ -847,6 +856,7 @@ export function stepBattle(b, ev) {
     u.vx = 0;
     u.vy = 0;
     if (u.hp <= 0 || u.empty) continue;
+    if (u.rv && b.tick >= u.exp) { u.home = true; ev.push({ k: "expire", u }); continue; } // its 60 s are up
     if (u.cons > 0) continue; // still being built (real-time match)
     if (UNITS[u.t].camp) continue; // the rally camp neither shoots nor moves
     if (u.t !== "sol") {
@@ -870,6 +880,7 @@ export function stepBattle(b, ev) {
     const fast = d.s + MARCH_ADD * (jam ? EMP.slow : 1); // marching speed; the EMP slows the bonus as well
     const townFast = d.s + (u.t === "sol" ? MARCH_ADD_TOWN_SOL : MARCH_ADD_TOWN) * (jam ? EMP.slow : 1); // the same in the town: the boost shrinks to MARCH_ADD_TOWN
     if (b.rt && u.cp !== undefined && campHold(b, u, d, e, fast, stuck, dt)) continue; // member of a rally camp: holds its place
+    if (b.rt && u.w === "pio" && pioStep(b, u, fast, dt, ev)) continue; // the pioneer goes for a wreck and repairs it
     if (b.rt && d.support) { if (!stuck) supportStep(b, u, d, fast, dt); continue; } // the ambulance and the radar truck never fight: they drive in the middle of the own army
     if (u.t === "bik" && b.rt && !stuck && (e || u.bk) && bikeCharge(b, u, e, d, dt, ev)) continue; // the machete charge: its own way of closing in
     if (u.bsp && !e && !u.bk) delete u.bsp; // no enemy in sight: the next charge winds up from the marching speed again
@@ -947,7 +958,9 @@ export function stepBattle(b, ev) {
     if (b.rt && (UNITS[u.t].air || UNITS[u.t].noEnd)) u.x = u.team === 0 ? Math.min(u.x, b.w - b.airLine) : Math.max(u.x, b.airLine);
     u.y = Math.max(5, Math.min(H - 5, u.y));
     if (u.hp <= 0 && !u.dead) {
+      if (u.rv) { u.home = true; ev.push({ k: "expire", u }); continue; } // a vehicle that was stood up again is gone completely when destroyed
       u.dead = true;
+      u.deadAt = b.tick;
       ev.push({ k: "death", u });
     }
   }
@@ -957,6 +970,41 @@ export function stepBattle(b, ev) {
   moveMissiles(b, dt, ev);
   checkEnd(b);
 }
+/** The nearest repairable wreck of any side within PIO.search that is still lying there; null when there is none. */
+function wreckFor(b, u) {
+  let best = null, bd = PIO.search * PIO.search;
+  for (const w of b.units) {
+    if (!w.dead || w.home || !REPAIRABLE.has(w.t) || w.deadAt === undefined || w.blown?.nuke) continue;
+    const dx = w.x - u.x, dy = w.y - u.y, q = dx * dx + dy * dy;
+    if (q < bd) { bd = q; best = w; }
+  }
+  return best;
+}
+/** One step of a pioneer: walk to the wreck, then repair it (100 HP/s, several pioneers add up). Returns true while he is busy with a wreck. */
+function pioStep(b, u, fast, dt, ev) {
+  if (u.pw === undefined || b.tick % 30 === u.id % 30) { const w = wreckFor(b, u); u.pw = w ? w.id : 0; }
+  if (!u.pw) return false;
+  const w = b.units.find((o) => o.id === u.pw);
+  if (!w || !w.dead || w.home) { u.pw = 0; return false; }
+  const dx = w.x - u.x, dy = w.y - u.y, dist = len(dx, dy) || 1;
+  if (dist > PIO.reach * 0.85) {
+    let ux = dx / dist, uy = dy / dist;
+    if (b.city?.length && cityBlocked(b.city, u.x, u.y, w.x, w.y, hbOf(u) + 3)) { const way = cityWay(b, u, 0); if (way) { const wx = way.x - u.x, wy = way.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; } }
+    u.a = roll(u, ...steer(b, u, ...detour(b, u, ux * fast, uy * fast), null), dt);
+    return true;
+  }
+  u.a = turn(u, datan2(dy, dx), dt);
+  u.rpr = b.tick; // the picture: sparks while he works
+  w.rep = (w.rep ?? 0) + PIO.rate * dt;
+  if (w.rep >= PIO.share * w.mh) {
+    w.dead = false; w.team = u.team; w.hp = PIO.share * w.mh; w.rv = 1; w.rep = 0; w.exp = b.tick + PIO.life * 60; w.born = b.tick; w.cd = 1; w.empty = false; w.flee = false; w.vx = w.vy = 0;
+    delete w.deadAt; delete w.blown; delete w.tg; delete w.pw;
+    ev.push({ k: "revive", u: w, by: u.id });
+    u.pw = 0;
+  }
+  return true;
+}
+
 /** The technical's pickup: where its gun points (`ga`), its own speed (`v`) and the drift into a fight (`sk`, `yaw`).
  *  Returns true while the drift (or the fight after it) moves the truck, so the usual driving leaves it alone. */
 function drive(u, e, dist, stuck, d, fast, dt) {

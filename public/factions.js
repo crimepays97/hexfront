@@ -1,7 +1,7 @@
 // The four factions a player chooses before the match. Pure data (no DOM): the rules (rt.js, sim.js), the server and the start screen use it.
 // The bonuses are the only things that change the rules; descriptions, special units, resources and buildings are placeholders for now.
 
-export const FACTION_IDS = ['aegis', 'cartel', 'aurora', 'krasny'];
+export const FACTION_IDS = ['aegis', 'cartel', 'aurora', 'krasny', 'freedom'];
 export const DEFAULT_FACTION = 'aegis';
 
 /** Rule changes of a faction: hp and spd multiply, sat / gnss multiply the price of the satellite station / of the GNSS licence, oil: starts with that oil tower level. */
@@ -10,10 +10,11 @@ const MODS = {
   cartel: { spd: 1.1 },
   aurora: { sat: 0.5, gnss: 0.5 },
   krasny: { oil: 1 },
+  freedom: { disc: 0.9 }, // 10 % off every unit card, in money and in microchips (not the oil burnt)
 };
 
 /** The rule values of a faction id (anything unknown plays like no faction at all). */
-export const facMods = (id) => ({ hp: 1, spd: 1, sat: 1, gnss: 1, oil: 0, ...(MODS[id] || {}) });
+export const facMods = (id) => ({ hp: 1, spd: 1, sat: 1, gnss: 1, oil: 0, disc: 1, ...(MODS[id] || {}) });
 export const cleanFaction = (id) => (FACTION_IDS.includes(id) ? id : DEFAULT_FACTION);
 
 const LOGO = {
@@ -25,6 +26,8 @@ const LOGO = {
   aurora: '<path d="M4 38c9-14 19-20 28-20s19 6 28 20c-9 12-19 18-28 18S13 50 4 38z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="37" r="9" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="32" cy="37" r="3.5" fill="currentColor"/><path d="M32 3v8M16 8l4 7M48 8l-4 7M5 20l7 4M59 20l-7 4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   // hexagon with a star and a vector arrow: eastern European PMC
   krasny: '<path d="M32 3 56 17v30L32 61 8 47V17z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M32 14l4.4 9.2 10.1 1.3-7.4 7 1.9 10L32 36.500 23 41.500l1.900-10-7.400-7 10.100-1.300z" fill="currentColor"/><path d="M14 52 50 52M44 46l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/>',
+  // a raised fist inside a broken ring: freedom fighters
+  freedom: '<path d="M18 31V21a3.500 3.500 0 0 1 7 0v-4a3.500 3.500 0 0 1 7 0v1a3.500 3.500 0 0 1 7 0v3a3.500 3.500 0 0 1 7 0v15c0 6-3 9-6 11v7H24v-7c-4-2-6-5-6-11z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M25 21v11M32 18v14M39 21v11M19 34h26" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round"/><path d="M24 55h16" stroke="currentColor" stroke-width="3" stroke-linecap="square"/><path d="M6 36A27 27 0 0 1 14 12M58 28A27 27 0 0 1 50 52" fill="none" stroke="currentColor" stroke-width="2" opacity=".35"/>',
 };
 export const logoSvg = (id) => `<svg class="fc-logo" viewBox="0 0 64 64" aria-hidden="true">${LOGO[id] || ''}</svg>`;
 
@@ -44,6 +47,11 @@ export const FACTIONS = {
     color: '#47c2a5',
     de: { name: 'AURORA Intelligence', tag: 'Geheimdienst', desc: 'Platzhalter: Wer alles sieht, muss nicht alles bekämpfen. Aufklärung vor Feuerkraft.', perks: ['Satellitenstation zum halben Preis', 'GNSS-Lizenz zum halben Preis', 'Platzhalter: weitere Vorteile folgen'], units: 'Platzhalter: Spezialeinheiten folgen', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
     en: { name: 'AURORA Intelligence', tag: 'Intelligence service', desc: 'Placeholder: who sees everything does not have to fight everything. Recon before firepower.', perks: ['Satellite station at half price', 'GNSS licence at half price', 'Placeholder: more advantages to come'], units: 'Placeholder: special units to come', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
+  },
+  freedom: {
+    color: '#8bb04a',
+    de: { name: 'Freiheitskämpfer', tag: 'Widerstandsbewegung', desc: 'Platzhalter: Aus dem Nichts gebaut und aus Schrott geflickt. Wer wenig hat, nutzt alles.', perks: ['10 % Rabatt auf alle Einheiten (Geld und Mikrochips, nicht beim Ölverbrauch)', 'Platzhalter: weitere Vorteile folgen'], units: 'Pionier: Tier I, 70.000, Reichweite 250, Tempo 70, repariert Wracks (auch gegnerische) und belebt sie zu 80 % wieder', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
+    en: { name: 'Freedom Fighters', tag: 'Resistance movement', desc: 'Placeholder: built from nothing and patched up from scrap. Who has little uses everything.', perks: ['10% discount on all units (money and microchips, not the oil burnt)', 'Placeholder: more advantages to come'], units: 'Pioneer: tier I, 70,000, range 250, speed 70, repairs wrecks (the enemy\'s too) and brings them back at 80%', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
   },
   krasny: {
     color: '#d0473b',

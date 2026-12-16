@@ -1,10 +1,10 @@
 // Real-time match (plan docs/packages/echtzeit-umbau-plan.md). Shared by the server (authority) and the browsers (replay):
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
-import { createBattle, DT, EMP, GUNSHIP, gunShells, NUKE, H, HB, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
+import { createBattle, DT, EMP, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
 import { facMods } from "./factions.js";
 import { cityBox, makeCity } from "./city.js";
 import { HOUSE, houseStep, makeHouses, houseKnow } from "./houses.js";
-import { cardPrice, chipPrice, FORT_CARDS, placesOf, REK, TIER, UNIT_CARDS, UNIT_FACTION } from "./rt-cards.js";
+import { cardPrice, chipPrice, FORT_CARDS, placesOf, REK, TIER, UNIT_CARDS, UNIT_FACTION, unitChips, unitPrice } from "./rt-cards.js";
 
 export const RT = {
   w: 11400, // field length (10368 + 10 % since 15.12.2026; earlier 20 % longer than 8640: the GNSS licence is worth more)
@@ -24,6 +24,7 @@ export const RT = {
   maxForts: 5,
   maxQueue: 30, // deployment points of a player's standing order (what appears at each tick), a unit takes 1, 3 or 5 by its tier (TIER_PLACES); it does not limit what stands on the field
   maxPerFort: 2, // of each kind of emplacement
+  wreckTicks: 60 * 60, // wrecks of vehicles stay 60 s (a pioneer of the Freedom Fighters can repair them meanwhile)
   corpseTicks: 30 * 60, // the dead, wrecks and their fires are cleared away after 30 s (saves work in long matches)
   lifeCycles: 8, // every spawned unit leaves after this many ticks (emplacements stay)
   spawnHalf: 260, // half the width of a wave: the arrow keeps this distance to the sides, so nobody is pushed off the field
@@ -202,7 +203,7 @@ export function fortCheck(b, team, a) {
 export const queueTotal = (q) => Object.entries(q || {}).reduce((a, [key, v]) => a + (v > 0 ? v * placesOf(key) : 0), 0);
 
 /** Taking a unit out of the order gives back only half of its price. */
-export const refund = (key) => (cardPrice(key) * 4) / 5; // taking an order back returns 80 % (Ben 17.12.2026; 90 % before)
+export const refund = (key, fac) => (unitPrice(key, fac) * 4) / 5; // taking an order back returns 80 % (Ben 17.12.2026; 90 % before)
 
 /** Applies one player action now; returns an error code or null. Actions: { type: "queue", key, d } | { type: "fort", key, x, y }. */
 export function rtApply(b, team, a) {
@@ -233,15 +234,16 @@ function applyOne(b, team, a) {
       if (!(q[a.key] > 0)) return "bad";
       q[a.key]--;
       b.st = { ...b.st, bought: bumpKey(b.st.bought, team, a.key, -1) };
-      b.money[team] += refund(a.key);
-      b.chips[team] += (chipPrice(a.key) * 4) / 5;
+      b.money[team] += refund(a.key, b.factions?.[team]);
+      b.chips[team] += (unitChips(a.key, b.factions?.[team]) * 4) / 5;
       return null;
     }
     if (queueTotal(q) + placesOf(a.key) > RT.maxQueue) return "queue";
-    if (b.money[team] < cardPrice(a.key)) return "money";
-    if (b.chips[team] < chipPrice(a.key)) return "chips";
-    b.money[team] -= cardPrice(a.key);
-    b.chips[team] -= chipPrice(a.key);
+    const fac = b.factions?.[team], price = unitPrice(a.key, fac), chips = unitChips(a.key, fac);
+    if (b.money[team] < price) return "money";
+    if (b.chips[team] < chips) return "chips";
+    b.money[team] -= price;
+    b.chips[team] -= chips;
     q[a.key] = (q[a.key] ?? 0) + 1;
     b.st = { ...b.st, bought: bumpKey(b.st.bought, team, a.key, 1) };
     return null;
@@ -415,6 +417,7 @@ function burnOil(b, team) {
 function expire(b, ev) {
   b.units = b.units.filter((u) => {
     if (u.born === undefined || b.tick - u.born < RT.lifeCycles * RT.ticks) return true;
+    if (u.dead && !u.home && REPAIRABLE.has(u.t) && u.deadAt !== undefined && b.tick - u.deadAt < RT.wreckTicks) return true; // a wreck lies its 60 s whatever the age of the unit
     if (!u.dead && !u.home) ev.push({ k: "expire", u });
     foldUnit(b.st, u, u.dead && !u.home);
     foldStat(b, u);
@@ -610,7 +613,7 @@ export function rtStep(b, ev = []) {
   if (b.tick % 60 === 0) {
     for (const u of b.units) if (u.dead && u.deadAt === undefined) u.deadAt = b.tick;
     b.units = b.units.filter((u) => {
-      if (!u.dead || b.tick - u.deadAt < RT.corpseTicks) return true;
+      if (!u.dead || b.tick - u.deadAt < (REPAIRABLE.has(u.t) ? RT.wreckTicks : RT.corpseTicks)) return true;
       foldUnit(b.st, u, true);
       foldStat(b, u);
       return false;
