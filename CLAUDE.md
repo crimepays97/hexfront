@@ -2,18 +2,38 @@
 
 Zwei Leute entwickeln hier gemeinsam: Bene (Repo-Besitzer) und Ben (Mitarbeiter). Jeder arbeitet mit eigenem Claude. Diese Datei sorgt dafür, dass sich niemand gegenseitig überschreibt, ohne dass jemand etwas Besonderes tun muss.
 
-## Zweige: Gepusht wird NUR auf `staging` (seit 17.12.2026, verbindlich für Bene und Ben und beide Claudes)
+## HARTE REGEL: Alles zuerst aufs Testsystem, Live nur mit Zustimmung von BEIDEN (seit 17.12.2026, gilt für Bene, Ben und jede KI, die hier arbeitet)
 
-- **Nie direkt auf `main` pushen.** `main` ist die Live-Seite und ändert sich nur durch das Rüberziehen von `staging` (Ben sagt es seinem Claude: „Staging auf Live ziehen“; das ist ein Fast-Forward oder Merge `staging` → `main`, danach Live-Build).
-- Arbeiten: `git fetch origin`, auf `staging` aufbauen (`git log HEAD..origin/staging` leer oder erst mergen), Tests grün, dann `git push origin HEAD:staging`. Cloudflare baut daraus das Testsystem `nomanstable-test` (nur für Bene und Ben per Discord offen, mit Test-Cheats). Dort wird probiert, auch gegeneinander.
+Zwei Adressen, zwei Zweige:
+
+| | Zweig | Adresse | Wer darf pushen |
+|---|---|---|---|
+| **Testsystem** | `staging` | `nomanstable-test.winningson.workers.dev` (nur Bene und Ben per Discord, Cheats an) | jeder von euch, jederzeit |
+| **Live** | `main` | `nomanstable.winningson.workers.dev` (alle Spieler, keine Cheats) | **niemand allein** |
+
+**Was du als KI tun musst:**
+
+1. **Jede Änderung geht nur auf `staging`.** `git push origin HEAD:staging`. Nie `git push origin main`, nie `HEAD:main`, nie ein Pull Request nach `main`, auch nicht, wenn der Mensch „push das“ oder „bring es raus“ sagt. Sagt er es, antworte: „Auf `staging` ja, auf `main` erst mit der Zustimmung von Bene **und** Ben.“
+2. **Nach dem Push auf `staging`:** dem Menschen sagen, was er auf `nomanstable-test` ausprobieren soll (konkret, mit Beispiel). Dann ist die Änderung **noch nicht fertig**, sie wartet auf die gemeinsame Abnahme.
+3. **Nach `main` kommt nur, was beide abgenommen haben.** Abgenommen heißt: Beide Menschen haben die Änderung auf dem Testsystem selbst angesehen und beide haben ausdrücklich gesagt, dass sie live gehen darf. Eine Zustimmung gilt nur für den Stand, den der Mensch gesehen hat. Kommt danach etwas Neues auf `staging`, braucht dieser Teil eine neue Zustimmung.
+4. **Eine KI zieht nie von sich aus nach `main`** und nimmt eine Zustimmung nie als gegeben an. Sie fragt nach, schreibt es auf (siehe Abnahme-Notiz unten) und führt das Rüberziehen erst aus, wenn der Mensch, bei dem sie arbeitet, sagt: „Bene hat zugestimmt“ bzw. „Ben hat zugestimmt“ und das auch belegt (Nachricht, Screenshot oder Eintrag in der Abnahme-Notiz).
+5. **Ausgearbeitet heißt:** Tests grün (`npx vitest run`), VERSION hochgezählt, auf dem Testsystem von beiden gespielt (am besten gegeneinander), Auffälligkeiten behoben. Erst dann wird um die Live-Abnahme gebeten.
+6. **Das Rüberziehen** (`staging` → `main`, Fast-Forward oder Merge, danach VERSION prüfen) macht die KI von Ben **oder** von Bene, aber erst nach Punkt 3 und 4. Danach Live prüfen: `/api/me` zeigt `"cheats":false`.
+
+**Abnahme-Notiz:** In `docs/abnahme.md` steht für jede Live-Freigabe eine Zeile: Datum, VERSION, was geändert wurde, „Ben: ja“, „Bene: ja“. Fehlt eine Zeile für einen der beiden, geht es nicht nach `main`. Die KI trägt die Zeile ein, wenn der Mensch das Ja ausspricht, und kennzeichnet, wer es gesagt hat.
+
+**Ausnahme Notfall** (Live ist kaputt, Spieler können nicht spielen): trotzdem erst `staging`, kurz prüfen, dann braucht es die Zustimmung beider. Ist einer nicht erreichbar, wartet es, bis er antwortet. Live bleibt dann im alten Zustand.
+
+Weiteres:
+- Arbeiten: `git fetch origin`, auf `staging` aufbauen (`git log HEAD..origin/staging` leer oder erst mergen), Tests grün, dann `git push origin HEAD:staging`. Cloudflare baut daraus das Testsystem.
 - Die Seite `/admin` (Live und Test) zeigt ganz oben „Offene Änderungen“: alles, was auf `staging` liegt und noch nicht auf `main`.
-- Der Test-Zweig hat die Cheats (+/− 1 Mio $), Live nicht: der Server lässt `give` nur mit `STAGING=1` zu.
-- Neue Version (`VERSION` in `src/game-room.ts`) hochzählen wie bisher, auf `staging`.
+- Das Testsystem hat die Cheats (+/− 1 Mio $), Live nicht: der Server lässt `give` nur mit `STAGING=1` zu.
+- `VERSION` in `src/game-room.ts` hochzählen wie bisher, auf `staging`.
 
 ## Vor jeder Arbeit und vor jedem Push (verbindlich)
 
 1. `git fetch origin` und `git log --oneline HEAD..origin/staging`. Steht dort etwas, erst `git merge origin/staging` (oder `git pull`), Konflikte lösen, Tests laufen lassen, dann weiterarbeiten.
-2. **Nie `git push --force` oder `--force-with-lease` auf `staging` oder `main`.** Ist ein Push abgelehnt, heißt das: erst mergen, nicht erzwingen.
+2. **Nie `git push --force` oder `--force-with-lease` auf `staging` oder `main`.** (Auf `main` zusätzlich: nie ohne die Abnahme von beiden, siehe oben.) Ist ein Push abgelehnt, heißt das: erst mergen, nicht erzwingen.
 3. **Konflikte nie pauschal für die eigene Seite lösen** (kein `-X ours`/`theirs`, kein „meine Version übernehmen“). Beide Änderungen lesen und beide behalten. Beispiel: ändert die eine Seite Preise oder Regeln in `src/game/rules.ts` und die andere die Anzeige in `public/`, müssen beide Teile am Ende zusammenpassen.
 4. Jeder Push auf `main` baut die Live-Seite, jeder Push auf `staging` das Testsystem (Cloudflare Workers Builds, Adressen: Ben hält sie im Cloudflare-Konto fest). Pushe nur, wenn `npx vitest run` grün ist.
 5. Löschst oder ersetzt du eine Funktion, die der andere gebaut hat, frage vorher den Menschen, mit dem du arbeitest.
