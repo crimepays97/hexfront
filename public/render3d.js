@@ -481,7 +481,9 @@ export function createRenderer(cv) {
 
   // corpses: a soldier sags at the knees and falls over as a whole body (same size and weapon as alive), lies 30 s, a blood pool grows
   const OLD_DEATH = (new URLSearchParams(location.search).get('old') || '').split(',').includes('death');
-  const HELI_UP = 0.5, HELI_BASE = 0.86, HELI_CLEAR = 0.4, HELI_PAD = 50; // world units: extra flying height; the rotor hub's height; clearance over a roof; look-ahead round a house
+  const HELI_UP = 0.5, HELI_BELLY = 0.55, HELI_CLEAR = 0.4; // world units: extra flying height (least); height of the belly of a helicopter / bomber over its own origin; clearance over the highest roof
+  let airT = -1, airTop = 0; // the roof of the highest standing house, once per frame (aircraft fly above it all the time)
+  const airLift = () => Math.max(HELI_UP, airTop + HELI_CLEAR - HELI_BELLY); // the lift of every aircraft
   const FLY = 0.7; // seconds in the air after a grenade
   const NUKE_FLY = 1.9; // ... after an atom bomb
   const HURL = 0.55, BOUNCE = 0.35; // after a tank shell: seconds of the long flight and of the one bounce behind it
@@ -1077,9 +1079,8 @@ export function createRenderer(cv) {
         if (u.t === 'tec' && !u.yard) tyres.drive(e, u, t, PT);
         // a helicopter flies higher than it used to and climbs over a house under it (looks only: the rules let aircraft fly over houses)
         if ((u.t === 'dro' || u.t === 'bmb') && !u.yard) {
-          let top = 0;
-          for (const c of st.city || []) if (!c.dead && Math.abs(u.x - c.x) < c.hw + HELI_PAD && Math.abs(u.y - c.y) < c.hh + HELI_PAD) top = Math.max(top, (2 + c.fl * 58) * Q * WS + (c.stall ? 0 : 0.3)); // storeys and roof fittings
-          const want = Math.max(HELI_UP, top + HELI_CLEAR - HELI_BASE), nt = performance.now();
+          if (airT !== t) { airT = t; airTop = 0; for (const c of st.city || []) if (!c.dead) airTop = Math.max(airTop, (2 + c.fl * 58) * Q * WS + (c.stall ? 0 : 0.3)); } // storeys and roof fittings of the highest house
+          const want = airLift(), nt = performance.now();
           e.lift ??= want;
           e.lift += (want - e.lift) * Math.min(1, ((nt - (e.lt ?? nt)) / 1000) * (want > e.lift ? 3.5 : 1.8)); e.lt = nt;
           e.group.position.y += e.lift;
@@ -1115,7 +1116,7 @@ export function createRenderer(cv) {
       radarFx.update(st.radar?.trucks || [], st.radar?.pings || [], now);
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
       syncCity(st.city, st.ctick, PT, dt, st.dc, st.hz, st.hk, st.ME); syncTracks(st.TR || [], now); stepLights(now);
-      syncDecals(CR, WR); fallWrecks(decals, st.ctick || 0, PT, dt, WS); syncCorpses(CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME);
+      syncDecals(CR, WR); fallWrecks(decals, st.ctick || 0, PT, dt, WS, (airLift() - HELI_UP) / WS); syncCorpses(CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME);
       glowBeams.count = coreBeams.count = smokeBeams.count = rocketBeams.count = 0;
       shot.frame(dt);
       if (yardCrew) for (const tm of [0, 1]) { // after shot.frame, which starts the effect quads of this frame: dust and sparks of the yard go into them

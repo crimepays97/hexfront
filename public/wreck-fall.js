@@ -8,9 +8,9 @@ const AIR = { dro: 62, bmb: 62 }; // flight height in field units, as drawn in r
 const DROP = 0.95, BOUNCE = 0.3; // seconds of the fall and of the one bounce after it
 const frac = (v) => v - Math.floor(v);
 
-export function fallWrecks(decals, tick, PT, dt, WS) {
+export function fallWrecks(decals, tick, PT, dt, WS, extra = 0) { // extra: how much higher than the minimum the aircraft fly now (field units; they always stay above the highest house)
   for (const [w, g] of decals) {
-    const h = AIR[w.kind]; if (!h || w.nuke) continue; // a wreck flung by the atom bomb has its own flight (render3d.js)
+    const h = AIR[w.kind] + extra; if (!AIR[w.kind] || w.nuke) continue; // a wreck flung by the atom bomb has its own flight (render3d.js)
     const body = g.children[1]; if (!body || body.userData.fall !== w) continue;
     const age = (tick - w.t) * DT, st = body.userData;
     if (st.y0 === undefined) { st.y0 = body.position.y; st.ry = body.rotation.y; }
