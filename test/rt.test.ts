@@ -2,7 +2,7 @@
 import { BODY, createBattle, DRIFT, hullRoom, jammed, MARCH_ADD, MAS, statsFor, stepBattle, UNITS, WEAPONS } from "../public/sim.js";
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules
-import { createRt as createMatch, townHolder, townValue, oilRate, rate, refund, RT, rtAdvance, rtApply, rtStep, tickIn, front, points, strength } from "../public/rt.js";
+import { createRt as createMatch, townHolder, townValue, oilDemand, oilRate, rate, refund, RT, rtAdvance, rtApply, rtStep, tickIn, front, points, strength } from "../public/rt.js";
 // @ts-ignore
 import { cardPrice, FORT_CARDS } from "../public/rt-cards.js";
 import { HOUSE } from "../public/houses.js";
@@ -940,5 +940,26 @@ describe("Mastodon gun", () => {
     expect(widest).toBeLessThanOrEqual(MAS.arc + 1e-9);
     expect(first / 60).toBeGreaterThan(3); // a quarter turn of the hull takes its time
     expect(b.units.find((u: any) => u.id === 2).dead).toBe(true);
+  });
+});
+
+describe("oil of vehicles that are gone", () => {
+  it("is not burned after reaching the enemy base, being destroyed or expiring", () => {
+    const b: any = createRt(31);
+    b.money[0] = 10_000_000; b.chips = [1e6, 1e6];
+    give(b, 0, "kol", 1);
+    run(b, 20);
+    const tank = mine(b, 0).find((u: any) => u.t === "kol");
+    const demand = () => oilDemand(b, 0);
+    expect(demand()).toBeGreaterThan(0);
+    tank.x = RT.w - 10; // into the enemy end strip: used up
+    rtAdvance(b, b.tick + 2);
+    expect(tank.home).toBe(true);
+    expect(demand()).toBe(0);
+    tank.home = false; tank.dead = true;
+    expect(demand()).toBe(0);
+    tank.dead = false; tank.born = b.tick - RT.lifeCycles * RT.ticks; // its time is up at the next tick of the ticker
+    rtAdvance(b, b.tick + RT.ticks);
+    expect(b.units).not.toContain(tank);
   });
 });

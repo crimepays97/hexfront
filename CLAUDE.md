@@ -72,7 +72,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Öl, Hof und Spawn-Pfeil (seit 13.12.2026, Zahlen in `public/rt.js`)
 
-- **Ressourcen:** Geld, Öl (Start 200), Mikrochips (seit 16.12.2026 mit Funktion, siehe unten). Kampfpanzer 1, Cobra 1,5, Mosquito 0,6 Öl/s (`fuel` in `sim.js`), ab dem Erscheinen bis zur Zerstörung.
+- **Ressourcen:** Geld, Öl (Start 200), Mikrochips (seit 16.12.2026 mit Funktion, siehe unten). Kampfpanzer 1, Cobra 1,5, Mosquito 0,6 Öl/s (`fuel` in `sim.js`), ab dem Erscheinen bis zur Zerstörung. Auch wer das Ziel erreicht hat oder abgelaufen ist, verbraucht nichts mehr (VERSION 212).
 - **Ohne Öl** (weniger als 1 Öl im Lager, egal wie viel gefördert wird) stehen Fahrzeuge, kämpfen aber weiter. Hubschrauber stürzen ab, wenn das Lager leer ist und der Verbrauch über der Förderung liegt.
 - **Hof** hinter der Kaserne, feste Bauplätze: Ölbohrturm 250.000 (4 Öl/s), Ausbauten 160.000 / 240.000 / 320.000 / 600.000 / 1.000.000 (erste drei: 7 / 11 / 16 Öl/s), Chipfabrik 150.000. Öl verkaufen: 40 je Einheit. Bedienung in `yard.js`.
 - **Spawn-Pfeil:** am eigenen Ende ziehen; Aktion `spawn {y}`, die Kaserne ist so breit wie das Feld.
