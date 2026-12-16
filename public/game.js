@@ -79,7 +79,7 @@ function msg(k){MK=k;const el=$('msg');if(el)el.textContent=tr(k)||tr('bad');cle
 const DEMO_OK=!(navigator.webdriver&&!/[?&](start|demo)\b/.test(location.search))&&!/[?&]nodemo\b/.test(location.search);
 async function boot(){let id=location.hash.slice(1).toLowerCase();
 if(DEMO_OK)DEMO.start();
-if(!/^[a-z0-9]{6,32}$/.test(id)){document.body.classList.add('menu');const ch=window.HFStart?await window.HFStart():{mode:'invite'};document.body.classList.remove('menu');
+requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.add('ready')));setTimeout(()=>document.documentElement.classList.add('ready'),4000);/* interface appears once the page is built (index.html) */if(!/^[a-z0-9]{6,32}$/.test(id)){document.body.classList.add('menu');const ch=window.HFStart?await window.HFStart():{mode:'invite'};document.body.classList.remove('menu');
 const r=await fetch(ch.mode==='match'?'/api/match':'/api/games',{method:'POST'});id=(await r.json()).id;if(ch.mode==='bot')BOTREQ=ch.level;if(ch.mode==='tutorial'){BOTREQ='tutorial';TUTNAME=ch.name||'Spieler'}history.replaceState(null,'','#'+id)}
 GAME=id;
 if(store.get('wf_name')||BOTREQ==='tutorial'){connect();return}
