@@ -49,7 +49,7 @@ export function hotbar(ctx) {
   };
   const cards = [1, 2, 3].map((tier) => {
     const keys = UNIT_CARDS.filter((k) => TIER[k] === tier && (!UNIT_FACTION[k] || UNIT_FACTION[k] === ctx.faction));
-    const open = ctx.open === tier, ordered = keys.reduce((a, k) => a + (q[k] > 0 ? q[k] : 0), 0), label = `Tier ${'I'.repeat(tier)}`;
+    const open = !!ctx.open?.includes(tier), ordered = keys.reduce((a, k) => a + (q[k] > 0 ? q[k] : 0), 0), label = `Tier ${'I'.repeat(tier)}`;
     return `<div class="hb-tier${open ? ' hb-open' : ''}"><button type="button" class="hb-tb" data-tier="${tier}" aria-expanded="${open}" title="${esc(`${label}: ${t.places(TIER_PLACES[tier])}`)}">` +
       `<span class="hb-ti">${icon(TIER_ICON[tier], { size: 24 })}</span><span class="hb-tier-l">${label}</span><b class="hb-pts hb-pts${tier}">+${TIER_PLACES[tier]}</b>` +
       (ordered ? `<b class="hb-tn">${ordered}</b>` : '') + `<span class="hb-arrow" aria-hidden="true">▶</span></button><div class="hb-row">${keys.map(card).join('')}</div></div>`;

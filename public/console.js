@@ -185,8 +185,8 @@ function players(rt) {
 function liftAboveBars(play) {
   let h = 0;
   // the console stands lower left: it is lifted above the bars that lie under it, not above those in the right half
-  const cn = document.getElementById('console'), right = cn ? cn.getBoundingClientRect().right : window.innerWidth;
-  if (play) for (const id of ['hotbar', 'fortbar', 'tacbar', 'yardbar']) { const e = document.getElementById(id); if (!e || !e.offsetHeight) continue; const r = e.getBoundingClientRect(); if (r.left < right) h = Math.max(h, Math.round(window.innerHeight - r.top)); }
+  const cn = document.getElementById('console'), cr = cn ? cn.getBoundingClientRect() : { left: 0, right: window.innerWidth };
+  if (play) for (const id of ['hotbar', 'fortbar', 'tacbar', 'yardbar']) { const e = document.getElementById(id); if (!e || !e.offsetHeight) continue; const r = e.getBoundingClientRect(); if (r.left < cr.right && r.right > cr.left) h = Math.max(h, Math.round(window.innerHeight - r.top)); }
   const st = document.documentElement.style;
   if (st.getPropertyValue('--hb-h') !== h + 'px') st.setProperty('--hb-h', h + 'px');
 }
