@@ -17,7 +17,7 @@ const put = (b: any, t: string, team: number, x: number, y: number, extra: any =
 const pio = (b: any, team: number, x: number, y: number) => { const u = put(b, "sol", team, x, y, { w: "pio", hp: 100, mh: 100 }); return u; };
 
 describe("Freedom Fighters", () => {
-  it("every unit costs 10 % less in money and chips; others pay full price; taking it back returns 80 % of what was paid", () => {
+  it("every unit costs 10 % less in money and chips; others pay full price; taking it back returns 70 % of what was paid", () => {
     expect(unitPrice("kol", "freedom")).toBe(Math.round(cardPrice("kol") * 0.9));
     expect(unitChips("kol", "freedom")).toBe(Math.round(chipPrice("kol") * 0.9));
     expect(unitPrice("kol", "aegis")).toBe(cardPrice("kol"));
@@ -29,7 +29,7 @@ describe("Freedom Fighters", () => {
     expect(rtApply(b, 1, { type: "queue", key: "kol", d: 1 })).toBeNull();
     expect(9e7 - b.money[1]).toBe(cardPrice("kol"));
     rtApply(b, 0, { type: "queue", key: "kol", d: -1 });
-    expect(b.money[0]).toBe(m - unitPrice("kol", "freedom") + (unitPrice("kol", "freedom") * 4) / 5);
+    expect(b.money[0]).toBe(m - unitPrice("kol", "freedom") + (unitPrice("kol", "freedom") * 7) / 10);
   });
   it("the pioneer costs 70.000 (63.000 for the Freedom Fighters), is tier I and only they can order him", () => {
     expect(cardPrice("pio")).toBe(70_000);

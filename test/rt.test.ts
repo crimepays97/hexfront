@@ -33,8 +33,8 @@ describe("real-time match: orders, tick, money (E1)", () => {
     expect(b.money[0]).toBe(m0 - cardPrice("kol") - cardPrice("ak"));
     expect(rtApply(b, 0, { type: "queue", key: "ak", d: -1 })).toBeNull();
     expect(rtApply(b, 0, { type: "queue", key: "ak", d: -1 })).toBe("bad");
-    expect(b.money[0]).toBe(m0 - cardPrice("kol") - cardPrice("ak") / 5); // one of two taken back, 80 % of it returned
-    expect(refund("ak")).toBe((cardPrice("ak") * 4) / 5);
+    expect(b.money[0]).toBe(m0 - cardPrice("kol") - (cardPrice("ak") * 3) / 10); // one of two taken back, 70 % of it returned
+    expect(refund("ak")).toBe((cardPrice("ak") * 7) / 10);
     run(b, 19);
     expect(mine(b, 0).length).toBe(0);
   });

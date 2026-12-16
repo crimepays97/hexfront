@@ -23,7 +23,7 @@ describe("Mikrochips (docs/packages/mikrochips.md)", () => {
     expect(rtApply(b, 0, { type: "queue", key: "kol", d: 1 })).toBe("chips");
     expect(rtApply(b, 0, { type: "queue", key: "mas", d: 1 })).toBe("chips");
   });
-  it("books the chips once at the click and gives 80 % back when taken out", () => {
+  it("books the chips once at the click and gives 70 % back when taken out", () => {
     const b = world(); b.chips = [200, 0];
     const m = b.money[0];
     expect(rtApply(b, 0, { type: "queue", key: "mas", d: 1 })).toBeNull();
@@ -31,7 +31,7 @@ describe("Mikrochips (docs/packages/mikrochips.md)", () => {
     expect(b.money[0]).toBe(m - cardPrice("mas"));
     expect(rtApply(b, 0, { type: "queue", key: "mas", d: 1 })).toBe("chips"); // 75 < 125
     expect(rtApply(b, 0, { type: "queue", key: "mas", d: -1 })).toBeNull();
-    expect(b.chips[0]).toBeCloseTo(75 + 100, 6);
+    expect(b.chips[0]).toBeCloseTo(75 + 87.5, 6);
   });
   it("the standing order costs no chips at the tick", () => {
     const b = world(); b.chips = [100, 0];

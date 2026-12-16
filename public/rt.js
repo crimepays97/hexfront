@@ -208,7 +208,7 @@ export function fortCheck(b, team, a) {
 export const queueTotal = (q) => Object.entries(q || {}).reduce((a, [key, v]) => a + (v > 0 ? v * placesOf(key) : 0), 0);
 
 /** Taking a unit out of the order gives back only half of its price. */
-export const refund = (key, fac) => (unitPrice(key, fac) * 4) / 5; // taking an order back returns 80 % (Ben 17.12.2026; 90 % before)
+export const refund = (key, fac) => (unitPrice(key, fac) * 7) / 10; // taking an order back returns 70 % (Bene 17.12.2026; 80 % before)
 
 /** Applies one player action now; returns an error code or null. Actions: { type: "queue", key, d } | { type: "fort", key, x, y }. */
 export function rtApply(b, team, a) {
@@ -241,7 +241,7 @@ function applyOne(b, team, a) {
       q[a.key]--;
       b.st = { ...b.st, bought: bumpKey(b.st.bought, team, a.key, -1) };
       b.money[team] += refund(a.key, b.factions?.[team]);
-      b.chips[team] += (unitChips(a.key, b.factions?.[team]) * 4) / 5;
+      b.chips[team] += (unitChips(a.key, b.factions?.[team]) * 7) / 10;
       return null;
     }
     if (queueTotal(q) + placesOf(a.key) > RT.maxQueue) return "queue";

@@ -6,8 +6,8 @@ import { RT, SCORE, front, strength } from './rt.js';
 import { cardName } from './rt-cards.js';
 
 const TXT = {
-  de: { title: 'LAGEBRIEFING', op: 'Operation No Man’s Table', file: 'Akte', class: 'STRENG VERTRAULICH', feed: 'Objekterfassung', assess: 'Bewertung Kampfkraft', winner: 'Sieger', loser: 'Unterlegen', reveal: 'Simulation wird aufgedeckt', scan: 'Erfasse Verbände', done: 'Auswertung abgeschlossen', front: 'FRONT', through: 'DURCHBRUCH', town: 'STADT (Kontrolle)', bonus: 'Siegbonus', tier: 'Tier', total: 'Kampfkraft', skip: 'Überspringen (Esc)', sector: 'SEKTOR', end: 'Ziel', unit: 'Obj.', verdict: (n, r) => `Befund: Überlegenheit ${n}${r ? ` im Verhältnis ${r} : 1` : ''}`, even: 'Befund: Kräfte ausgeglichen', col: ['ID', 'Objekt', 'Sektor', 'Wert'] },
-  en: { title: 'SITUATION BRIEFING', op: 'Operation No Man’s Table', file: 'File', class: 'TOP SECRET', feed: 'Objects acquired', assess: 'Combat strength assessment', winner: 'Victor', loser: 'Defeated', reveal: 'Uncovering the simulation', scan: 'Acquiring forces', done: 'Assessment complete', front: 'FRONT', through: 'BREAKTHROUGH', town: 'TOWN (control)', bonus: 'Victory bonus', tier: 'Tier', total: 'Combat strength', skip: 'Skip (Esc)', sector: 'SECTOR', end: 'Goal', unit: 'obj.', verdict: (n, r) => `Finding: ${n} superior${r ? ` at ${r} : 1` : ''}`, even: 'Finding: forces level', col: ['ID', 'Object', 'Sector', 'Value'] },
+  de: { title: 'LAGEBRIEFING', op: 'Operation No Man’s Table', file: 'Akte', class: 'STRENG VERTRAULICH', feed: 'Objekterfassung', assess: 'Bewertung Kampfkraft', winner: 'Sieger', loser: 'Unterlegen', reveal: 'Simulation wird aufgedeckt', scan: 'Erfasse Verbände', done: 'Auswertung abgeschlossen', front: 'FRONT', through: 'DURCHBRUCH', town: 'STADT (Kontrolle)', bonus: 'Siegbonus', tier: 'Tier', total: 'Kampfkraft', skip: 'Überspringen (Esc)', sector: 'SEKTOR', end: 'Ziel', unit: 'Obj.', verdict: (n, r) => `Befund: Überlegenheit ${n}${r ? ` im Verhältnis ${r} : 1` : ''}`, even: 'Befund: Kräfte ausgeglichen', col: ['ID', 'Objekt', 'Sektor', 'Wert'], houses: 'Häuser' },
+  en: { title: 'SITUATION BRIEFING', op: 'Operation No Man’s Table', file: 'File', class: 'TOP SECRET', feed: 'Objects acquired', assess: 'Combat strength assessment', winner: 'Victor', loser: 'Defeated', reveal: 'Uncovering the simulation', scan: 'Acquiring forces', done: 'Assessment complete', front: 'FRONT', through: 'BREAKTHROUGH', town: 'TOWN (control)', bonus: 'Victory bonus', tier: 'Tier', total: 'Combat strength', skip: 'Skip (Esc)', sector: 'SECTOR', end: 'Goal', unit: 'obj.', verdict: (n, r) => `Finding: ${n} superior${r ? ` at ${r} : 1` : ''}`, even: 'Finding: forces level', col: ['ID', 'Object', 'Sector', 'Value'], houses: 'houses' },
 };
 const REVEAL = 1.7, INTRO = 0.7, SWEEP = 4.6, BONUS = 1.1, HOLD = 1.1, FINAL = 3.6, FEED = 11; // seconds; rows of the feed
 const INK = '#dbe6ee', MUTED = '#71838f', HAIR = 'rgba(150,180,200,.22)', CYAN = '#6fd0ff', ALERT = '#ff5c4d';
@@ -60,8 +60,10 @@ export function runTally(o) {
   const s = strength(b), lead = front(b), winner = b.winner ?? 0;
   const teams = [winner, 1 - winner].map((team) => {
     const units = [...s.units[team]].sort((x, y) => x.d - y.d);
-    const reach = Math.max(lead[team], units.length ? units[units.length - 1].d : 0, RT.w / 3);
-    return { team, units, reach, dur: units.length ? SWEEP : 1.2, done: 0, sum: 0, bonus: s.bonus[team], town: s.town[team], townPaid: false, paid: false, rows: {} };
+    // the house complexes this side holds at the end, in the order the reading line reaches them: the town points are counted up over them
+    const hz = b.hz, houses = (hz?.ids ?? []).map((_, k) => k).filter((k) => hz.own[k] === team).map((k) => { const [x0, x1, y0, y1] = hz.bb[k]; return { k, x: (x0 + x1) / 2, y: (y0 + y1) / 2, d: team === 0 ? (x0 + x1) / 2 : RT.w - (x0 + x1) / 2, at: null }; }).sort((p, r) => p.d - r.d);
+    const reach = Math.max(lead[team], units.length ? units[units.length - 1].d : 0, houses.length ? houses[houses.length - 1].d : 0, RT.w / 3);
+    return { team, units, houses, seen: 0, counted: 0, reach, dur: units.length || houses.length || s.town[team] ? SWEEP : 1.2, done: 0, sum: 0, bonus: s.bonus[team], town: s.town[team], townPaid: false, paid: false, rows: {} };
   });
   const ROWS = ['1', '2', '3', '4', 'x', 'c', 'b'];
   const label = (r) => (r === 'x' ? t.through : r === 'c' ? t.town : r === 'b' ? t.bonus : `${t.tier} ${['', 'I', 'II', 'III', 'IV'][+r]}`);
@@ -100,10 +102,10 @@ export function runTally(o) {
   addEventListener('keydown', key, true);
   q('button').onclick = () => finish(true);
 
-  function book(i, r, count, value) {
+  function book(i, r, count, value, unit = t.unit) {
     const c = q(`[data-c="${i}${r}"]`);
     c.classList.add('on');
-    c.innerHTML = count ? `<small>${count} ${t.unit}</small>${num(value)}` : num(value);
+    c.innerHTML = count ? `<small>${count} ${unit}</small>${num(value)}` : num(value);
     q(`[data-sum="${i}"]`).textContent = num(teams[i].sum);
   }
   function lock(tm, i) {
@@ -121,6 +123,22 @@ export function runTally(o) {
     else if (clock - heard > 0.08) { heard = clock; o.sound('count', u.f / 2); }
   }
 
+  /** Books town points up to `target` (of this side's total), with the number of houses seen so far. */
+  function town(tm, i, target) {
+    tm.sum += target - tm.counted; tm.counted = target;
+    book(i, 'c', tm.seen, tm.counted, t.houses);
+  }
+  /** The buildings of a held complex, outlined in the holder's colour once the reading line has passed; the value pops up over it. */
+  function holding(tm, h) {
+    const age = clock - h.at, k = Math.min(1, age / 0.35), colour = o.colors[tm.team];
+    for (const id of b.hz.mem[h.k]) {
+      const c = b.city[id], grow = 14 + 60 * (1 - k);
+      path([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => P(c.x + sx * (c.hw + grow), c.y + sy * (c.hh + grow), 4)));
+      g.closePath(); g.globalAlpha = 0.3 * k; g.fillStyle = colour; g.fill(); g.globalAlpha = k; g.strokeStyle = colour; g.lineWidth = 2; g.stroke();
+    }
+    if (age < 0.9) { const p = P(h.x, h.y, 60); g.globalAlpha = Math.min(1, (0.9 - age) / 0.3); write(`+${num(tm.town / tm.houses.length)}`, p[0], p[1] - 14 * k, colour, 11, 'center'); }
+    g.globalAlpha = 1;
+  }
   const P = (x, y, z = 2) => o.project(x, y, z);
   function path(pts) { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); }
   const across = (x) => Array.from({ length: 13 }, (_, i) => P(x, (RT.h * i) / 12));
@@ -204,7 +222,14 @@ export function runTally(o) {
         const x = Math.max(0.27 * RT.w, Math.min(0.73 * RT.w, tm.team === 0 ? swept : RT.w - swept)); // the camera goes along with the reading line, close enough to see the models
         o.focus(x, RT.h / 2, 1.8);
         while (at >= INTRO && tm.done < tm.units.length && swept >= tm.units[tm.done].d - 0.5) lock(tm, phase);
-        if (tm.town && !tm.townPaid && at >= INTRO + tm.dur + 0.3) { tm.townPaid = true; tm.sum += tm.town; book(phase, 'c', 0, tm.town); o.sound('bonus', 1); }
+        while (at >= INTRO && tm.seen < tm.houses.length && swept >= tm.houses[tm.seen].d - 0.5) {
+          tm.houses[tm.seen++].at = clock;
+          town(tm, phase, (tm.town * tm.seen) / tm.houses.length);
+          if (clock - heard > 0.08) { heard = clock; o.sound('count', 0.6); }
+        }
+        // no house held at the end, but points earned earlier: they run up with the reading line
+        if (tm.town && !tm.houses.length && !tm.townPaid && at >= INTRO) town(tm, phase, tm.town * Math.min(1, (at - INTRO) / tm.dur));
+        if (tm.town && !tm.townPaid && at >= INTRO + tm.dur + 0.3) { tm.townPaid = true; town(tm, phase, tm.town); o.sound('bonus', 1); }
         if (tm.bonus && !tm.paid && at >= INTRO + tm.dur + (tm.town ? BONUS : 0) + 0.3) { tm.paid = true; tm.sum += tm.bonus; book(phase, 'b', 0, tm.bonus); o.sound('bonus', 1); }
         if (at >= span(tm)) phase++;
       } else {
@@ -217,6 +242,7 @@ export function runTally(o) {
         if (clock - start >= FINAL) return finish();
       }
     }
+    for (const tm of teams) for (const h of tm.houses) if (h.at !== null) holding(tm, h);
     for (const l of locks) marker(l);
     raf = requestAnimationFrame(frame);
   }
