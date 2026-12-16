@@ -17,8 +17,21 @@ export const UP = {
 /** Price of an upgrade: the card price of the emplacement, or the fixed price of the bunker plates. */
 export const upPrice = (key) => (key === "bunker" ? UP.bunkerPrice : cardPrice(key));
 
-/** Height (field units) of the roof of a building: the flat roof, or the terrace under the smaller top storey (as city3d.js builds it, a kit unit is Q field units, a storey 58). */
-export const roofZ = (c) => Q * (2 + (c.fl >= 2 ? c.fl - 1 : c.fl) * 58);
+const lcg = (seed) => { let s = seed >>> 0; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }; // the generator of world-kit.js (the sim must not import the picture)
+/** The top roof of a building in field units: its middle, half sizes and height (a kit unit is Q field units, a storey 58, the deck 1.5). From two storeys up the top storey is smaller and
+ *  sits against a corner; its place is drawn from the seed in the same order as buildHouse in world-house.js, so everything on the roof stands ON that top roof, not inside the storey. */
+export function topBox(c) {
+  const w = (2 * c.hw) / Q - 2, d = (2 * c.hh) / Q - 2;
+  let tx = 0, ty = 0, tw = w, td = d;
+  if (c.fl >= 2) {
+    const r = lcg(c.seed); r(); if (r() >= 0.5) r(); r(); // wall, wall2 (a second pick when it differs), roof colour
+    const fw = 0.55 + r() * 0.45, fd = 0.55 + r() * 0.45; tw = w * fw; td = d * fd;
+    tx = (w - tw) / 2 * (r() < 0.5 ? -1 : 1) * (fw < 0.99 ? 1 : 0); ty = (d - td) / 2 * (r() < 0.5 ? -1 : 1) * (fd < 0.99 ? 1 : 0);
+  }
+  return { x: c.x + tx * Q, y: c.y + ty * Q, hw: (tw * Q) / 2, hh: (td * Q) / 2, z: Q * (2 + c.fl * 58 + 1.5) };
+}
+/** Height (field units) of the top roof of a building (what stands on the roof is drawn this high). */
+export const roofZ = (c) => topBox(c).z;
 
 /** The index of the complex a building belongs to (-1 for stalls and when there are no houses). */
 export function complexOf(b, i) {
@@ -51,13 +64,13 @@ export function houseUpCheck(b, team, a) {
 
 /** The place on the roof of an emplacement: the three kinds stand side by side. */
 export function roofSpot(c, key) {
-  const step = Math.min(34, c.hw * 0.7), n = key === "mor" ? -1 : key === "pak" ? 1 : 0;
-  return { x: c.x + n * step, y: c.y };
+  const t = topBox(c), step = Math.min(34, t.hw * 0.7), n = key === "mor" ? -1 : key === "pak" ? 1 : 0;
+  return { x: t.x + n * step, y: t.y };
 }
 /** The place of a man of the garrison (slot 0..4): two rows along the roof. */
 export function garrisonSpot(c, slot) {
-  const sx = Math.min(24, (c.hw * 0.9) / 2), sy = Math.min(16, c.hh * 0.45);
-  return { x: c.x + (slot - 2) * sx, y: c.y + (slot % 2 ? sy : -sy) };
+  const t = topBox(c), sx = Math.min(24, (t.hw * 0.9) / 2), sy = Math.min(16, t.hh * 0.45);
+  return { x: t.x + (slot - 2) * sx, y: t.y + (slot % 2 ? sy : -sy) };
 }
 
 /** Books the order (money out, upgrade pending). */

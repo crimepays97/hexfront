@@ -7,6 +7,7 @@
 import { mixc, shade, vary, rng, pick } from './world-kit.js';
 import { agave } from './world-plants.js';
 import { Q } from './sim.js';
+import { roofSpot, garrisonSpot } from './house-up.js';
 
 const FL = 58, SAND = '#dcc49a', NRM = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const CLOTH = ['#b5452f', '#a8592f', '#3f6a7a', '#7a8a3a', '#c8a24a', '#8a4a6a', '#5a7a6a', '#b07a3a'], PALE = '#e6dcc0';
@@ -291,6 +292,8 @@ export function buildHouse(k, c, P, city = []) {
   const taken = [], regions = [{ x: tx, y: ty, L: tw, Wd: td, z: top + 1.5 }];
   if (terrace) regions.push({ x: 0, y: 0, L: w, Wd: d, z: hL + 1.5, hole: true });
   const spot = (R, rad) => { for (let i = 0; i < 10; i++) { const x = R.x + (q() - 0.5) * Math.max(0, R.L - 2 * rad - 10), y = R.y + (q() - 0.5) * Math.max(0, R.Wd - 2 * rad - 10); if (R.hole && Math.abs(x - tx) < tw / 2 + rad + 2 && Math.abs(y - ty) < td / 2 + rad + 2) continue; if (taken.some((t) => t[3] === R && Math.hypot(t[0] - x, t[1] - y) < t[2] + rad)) continue; taken.push([x, y, rad, R]); return [x, y]; } return null; };
+  for (const key of ['mor', 'mg', 'pak']) { const s = roofSpot(c, key); taken.push([(s.x - c.x) / Q, (s.y - c.y) / Q, 16, regions[0]]); } // the places of the roof emplacements and of the garrison stay free of roof life
+  for (let i = 0; i < 5; i++) { const s = garrisonSpot(c, i); taken.push([(s.x - c.x) / Q, (s.y - c.y) / Q, 8, regions[0]]); }
   const R0 = regions[0], rz = R0.z; let p;
   switch (c.roof) {
     case 0: if ((p = spot(R0, 12))) tank(k, p[0], p[1], rz, q, P); break;
