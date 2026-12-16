@@ -10,7 +10,9 @@ import{loadSkin}from'./skin.js';
 import{isDark,current as COL,loadColors,barColor,ui as uiCol}from'./colors.js';
 import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
-import{UNITS,WEAPONS,SIGHT,DT,ART_FA,STRIKE,statsOf,statsFor,EMP,revealRadius,gazeEye,GUNSHIP,NUKE}from'./sim.js';
+import{UNITS,WEAPONS,SIGHT,DT,ART_FA,STRIKE,statsOf,statsFor,EMP,revealRadius,gazeEye,GUNSHIP,NUKE,setDecoSource}from'./sim.js';
+import{decoLayout}from'./city3d.js';
+setDecoSource((c)=>c&&c.length?decoLayout(c):null); // the decoration the vehicles meet (palms stand, barrels are flattened): the same list in every browser
 import{fogReach}from'./city.js';
 import{buildFogGrid,fogGridAt}from'./fog.js';
 import{createCardModel}from'./card-model.js';
@@ -653,7 +655,7 @@ let DCX=RT.w/2;const demoCam=()=>{const t=performance.now(),b=DEMO.b;let sx=0,n=
 let LT=performance.now(),LUI=0;
 (function loop(){const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;
 try{if(document.body.classList.contains('endscene')&&!document.getElementById('svEnd')){document.body.classList.remove('endscene');R.finale(null);R.reset()}frameStep(dt);S.sites=siteList();healFx(B(),dt);const b=B()||DEMO.b;if(!B()&&b)demoCam();fogUpdate(b);gunView();viewBtn(b);{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
-R.frame({radar:radarView(b,now),TR,S,ME,city:b?b.city:null,ctick:b?b.tick:0,emps:b?b.emps:null,fog:FOG&&FOG.front===undefined?FOG:null,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],yard:b?{dry:b.dry||[false,false],works:(b.works||[{},{}]).map((w,i)=>i===ME||!yardHid()?w:{})}:null,speed:SESS.speed||1,air:strikes(b),gunship:gunshipAir(b),nukes:b?b.nukes:null,tick:b?b.tick:0,boom:boomShake(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);bounties(L);drawArrow();unitWindow();countdownUi();pauseUi();
+R.frame({radar:radarView(b,now),TR,S,ME,city:b?b.city:null,dc:b?b.dc:null,ctick:b?b.tick:0,emps:b?b.emps:null,fog:FOG&&FOG.front===undefined?FOG:null,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],yard:b?{dry:b.dry||[false,false],works:(b.works||[{},{}]).map((w,i)=>i===ME||!yardHid()?w:{})}:null,speed:SESS.speed||1,air:strikes(b),gunship:gunshipAir(b),nukes:b?b.nukes:null,tick:b?b.tick:0,boom:boomShake(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);bounties(L);drawArrow();unitWindow();countdownUi();pauseUi();
 pickSounds();R.setBuildings(b?fogMask(b.oilLv):[0,0],b?[b.chip,b.lab,b.sat].map(fogMask):undefined);
 if(now-LUI>250){LUI=now;botTurn();TUT.update();ui()}}catch(err){console.error(err)}
 SHK=SHK>.2?SHK*.86:0;JSHK=JSHK>.2?JSHK*.9:0;yardPos();requestAnimationFrame(loop)})();

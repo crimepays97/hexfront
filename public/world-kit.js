@@ -117,6 +117,10 @@ export function stripKit(S, width) {
   return {
     S, get phase() { return phase; }, set phase(v) { phase = v; },
     get count() { let n = 0; for (const k of kits.values()) n += k.count; return n; },
+    /** How many triangles every strip holds now (strip number -> count); two readings tell which triangles a piece added. */
+    counts() { const m = new Map(); for (const [i, k] of kits) m.set(i, k.count); return m; },
+    /** The strip numbers in the order done() gives the geometries. */
+    keys() { return [...kits.keys()]; },
     tri: (a, ...q) => at(a[0]).tri(a, ...q), quad: (a, ...q) => at(a[0]).quad(a, ...q), fan: (pts, ...q) => at(pts[0][0]).fan(pts, ...q),
     box: (lx, ...q) => at(lx).box(lx, ...q), obox: (m, ...q) => at(m[0]).obox(m, ...q), frustum: (x, ...q) => at(x).frustum(x, ...q),
     blob: (x, ...q) => at(x).blob(x, ...q), disc: (x, ...q) => at(x).disc(x, ...q), cyl: (x, ...q) => at(x).cyl(x, ...q),

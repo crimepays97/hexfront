@@ -3,18 +3,18 @@
 // SCALE as in desert-barracks.js: a soldier is 35 kit units tall, a storey 58, a door 42; 1 kit unit = Q field units.
 import * as THREE from 'three';
 import { fallHouse, standHouse, fallDust } from './house-fall.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { f2w, mat } from './models3d.js';
 import { terrainH } from './terrain.js';
 import { WS } from './models3d.js';
 import { Q, H } from './sim.js';
 import { RT } from './rt.js';
 import { cityHit } from './city.js';
-import { makeWorldKit, farKit, stripKit, scaled, rng as seeded } from './world-kit.js';
+import { makeWorldKit, farKit, stripKit, scaled, shade, rng as seeded } from './world-kit.js';
 import { buildHouse } from './world-house.js';
 import { smokeSources } from './world-fx.js';
 import * as PR from './world-props.js';
 import * as PL from './world-plants.js';
+import { KINDS, SOFT_CRUSH } from './deco.js';
 
 const DESERT = {
   walls: ['#c49a6c', '#b98a5f', '#a8794f', '#cfa878', '#b8895c', '#d2b088', '#9f7550', '#c8a47a', '#d8bd92'],
@@ -25,24 +25,6 @@ const DESERT = {
 const FL = 58, S = Q * 0.01, FAR_AT = 9;
 const rng = (seed) => { let s = seed >>> 0; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; };
 const pick = (r, a) => a[Math.floor(r() * a.length)];
-const BOXG = new THREE.BoxGeometry(1, 1, 1), CYLG = new THREE.CylinderGeometry(1, 1, 1, 10);
-
-/** A box/cylinder collector: everything added is merged into one geometry with vertex colours. */
-function makeKit() {
-  const parts = [], col = new THREE.Color();
-  const add = (geo, sx, sy, sz, px, py, pz, ry, c) => {
-    const g = geo.clone(); g.scale(sx, sy, sz); if (ry) g.rotateY(ry); g.translate(px, py, pz);
-    col.set(c); const n = g.attributes.position.count, a = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { a[3 * i] = col.r; a[3 * i + 1] = col.g; a[3 * i + 2] = col.b; }
-    g.setAttribute('color', new THREE.BufferAttribute(a, 3)); parts.push(g);
-  };
-  return {
-    box(lx, ly, L, Wd, z, h, c, da = 0) { add(BOXG, L * S, h * S, Wd * S, lx * S, (z + h / 2) * S, ly * S, -da, c); },
-    cyl(lx, ly, r, z, h, c) { add(CYLG, r * S, h * S, r * S, lx * S, (z + h / 2) * S, ly * S, 0, c); },
-    done() { if (!parts.length) return null; const g = mergeGeometries(parts, false); for (const p of parts) p.dispose(); return g; },
-  };
-}
-
 // ---------- a standing house (one rectangle of the simulation), every one different
 function house(k, c, P) {
   const r = rng(c.seed), w = (2 * c.hw) / Q - 2, d = (2 * c.hh) / Q - 2, fl = c.fl;
@@ -101,16 +83,41 @@ function house(k, c, P) {
   }
 }
 
-// ---------- what is left of it: a mound of broken walls and beams, a few wall stumps
+// ---------- what is left of it (Ben 17.12.2026: less low-poly): a lumpy heap with ash round it, many chunks of masonry of all sizes, leaning wall slabs,
+// splintered beams sticking out, roof tiles lying about and wall stumps with a broken top. Drawn with the world kit (flat faces like the houses).
 function rubble(k, c, P) {
-  const r = rng(c.seed + 77), w = (2 * c.hw) / Q, d = (2 * c.hh) / Q;
-  k.box(0, 0, w + 6, d + 6, 0, 1.2, P.char);
-  const cols = [...P.walls, ...P.roof, P.trim, P.char];
-  const n = Math.round(10 + (w * d) / 1100);
-  for (let i = 0; i < n; i++) { const x = (r() - 0.5) * w * 0.86, y = (r() - 0.5) * d * 0.86, s = 8 + r() * 22, hgt = 3 + r() * (22 - Math.hypot(x / w, y / d) * 18); k.box(x, y, s, s * (0.5 + r()), 1, hgt, pick(r, cols), r() * 3); }
-  for (let i = 0; i < 6; i++) k.box((r() - 0.5) * w * 0.7, (r() - 0.5) * d * 0.7, 2 + r() * 2, 30 + r() * 40, 8 + r() * 10, 2.5, P.wood, r() * 3);
-  for (let i = 0; i < 3; i++) { const sx = r() < 0.5 ? -1 : 1, sy = r() < 0.5 ? -1 : 1; if (r() < 0.5) k.box(sx * (w / 2 - 2), sy * (d / 2 - (16 + r() * 24)), 4, 24 + r() * 36, 1, 16 + r() * 40, pick(r, P.walls)); else k.box(sx * (w / 2 - (16 + r() * 30)), sy * (d / 2 - 2), 24 + r() * 36, 4, 1, 16 + r() * 40, pick(r, P.walls)); }
-  for (let i = 0; i < 4; i++) k.box((r() - 0.5) * w * 0.9, (r() - 0.5) * d * 0.9, 5 + r() * 6, 5 + r() * 6, 1, 4 + r() * 6, P.dark, r() * 3);
+  const r = rng(c.seed + 77), w = (2 * c.hw) / Q, d = (2 * c.hh) / Q, cols = [...P.walls, ...P.walls, ...P.roof, P.trim], dirt = '#7d6246';
+  const rise = (u, v) => Math.max(0, 1 - Math.hypot(u / w, v / d) * 1.5); // 1 in the middle, 0 at the rim: the heap is highest in the middle
+  k.blob(0, 0, 0, w * 0.6, d * 0.6, 2.2, P.char, r, 0.3, false, 0.12); // the ash skirt
+  k.blob(0, 0, 0, w * 0.47, d * 0.47, 11, shade(dirt, 0.85), r, 0.42, false, 0.2); // the heap
+  for (let i = 0; i < 4; i++) { const u = (r() - 0.5) * w * 0.9, v = (r() - 0.5) * d * 0.9; k.disc(u, v, 0.5, 6 + r() * 12, P.char, 7, 0.55 + r() * 0.4); } // burnt patches
+  const n = Math.round(30 + (w * d) / 300);
+  for (let i = 0; i < n; i++) { // chunks of masonry, big and high in the middle, small ones all round
+    const u = (r() - 0.5) * w * 0.94, v = (r() - 0.5) * d * 0.94, m = rise(u, v), s = 3 + r() * (6 + 12 * m * m);
+    k.blob(u, v, 1 + m * 9 + s * 0.12, s * (0.75 + r() * 0.5), s * (0.75 + r() * 0.5), s * (0.35 + r() * 0.35), pick(r, cols), r, 0.6, r() < 0.4, 0.22);
+  }
+  for (let i = 0; i < 9; i++) { // fallen wall slabs, leaning on the heap
+    const u = (r() - 0.5) * w * 0.75, v = (r() - 0.5) * d * 0.75, a = r() * 6.283, T = 0.25 + r() * 0.75, L = 13 + r() * 20, H = 8 + r() * 11, th = 1.4 + r() * 1.2;
+    const ca = Math.cos(a), sa = Math.sin(a), cT = Math.cos(T), sT = Math.sin(T), z = rise(u, v) * 9 + H / 2 * cT + L / 2 * sT * 0.6;
+    k.obox([u, v, z], [ca * L / 2 * cT, sa * L / 2 * cT, L / 2 * sT], [-sa * th, ca * th, 0], [-ca * sT * H / 2, -sa * sT * H / 2, cT * H / 2], pick(r, P.walls));
+  }
+  for (let i = 0; i < 11; i++) { // beams: some lie, some stick out of the heap at a slant
+    const u = (r() - 0.5) * w * 0.8, v = (r() - 0.5) * d * 0.8, a = r() * 6.283, T = 0.1 + r() * 0.65, L = 14 + r() * 26, th = 0.9 + r() * 0.5;
+    const ca = Math.cos(a), sa = Math.sin(a), cT = Math.cos(T), sT = Math.sin(T), z = rise(u, v) * 8 + 1.5 + L / 2 * sT;
+    k.obox([u, v, z], [ca * L / 2 * cT, sa * L / 2 * cT, L / 2 * sT], [-sa * th, ca * th, 0], [-ca * sT * th, -sa * sT * th, cT * th], r() < 0.3 ? P.dark : P.wood);
+  }
+  for (let i = 0; i < 46; i++) { // roof tiles and plaster flakes
+    const u = (r() - 0.5) * w * 1.05, v = (r() - 0.5) * d * 1.05, z = rise(u, v) * 9 + 0.6, a = r() * 6.283, l = 2.2 + r() * 3.4, ca = Math.cos(a), sa = Math.sin(a);
+    k.tri([u, v, z], [u + ca * l, v + sa * l, z + r() * 1.6], [u - sa * l * 0.7, v + ca * l * 0.7, z + r() * 1.2], pick(r, [...P.roof, P.trim, P.walls[0]]), [u, v, z - 4]);
+  }
+  for (let i = 0; i < 4; i++) { // the remains of the walls: a broken, stepped top
+    const horiz = r() < 0.5, sg = r() < 0.5 ? -1 : 1, off = (horiz ? d : w) / 2 - 2.5, len = 22 + r() * 40, segs = 5 + Math.floor(r() * 4), start = (r() - 0.5) * ((horiz ? w : d) - len), col = pick(r, P.walls);
+    for (let j = 0; j < segs; j++) {
+      const t = start - len / 2 + ((j + 0.5) / segs) * len, hgt = Math.max(4, 8 + r() * 30 - Math.abs(j - segs / 2) * 2.2 * r()), sl = len / segs + 0.4;
+      if (horiz) { k.box(t, sg * off, sl, 4.4, 0, hgt, col, 0, shade(col, 0.7)); if (r() < 0.5) k.box(t + (r() - 0.5) * 2, sg * off, sl * 0.55, 4, hgt, 2 + r() * 5, col, 0); }
+      else { k.box(sg * off, t, 4.4, sl, 0, hgt, col, 0, shade(col, 0.7)); if (r() < 0.5) k.box(sg * off, t + (r() - 0.5) * 2, 4, sl * 0.55, hgt, 2 + r() * 5, col, 0); }
+    }
+  }
 }
 
 // ---------- the ground of the town: painted into the field texture (paintTown), here only the things standing on it:
@@ -150,7 +157,7 @@ function cartOld(k, x, y, a, r) { k = sc(k, x, y, 1.6); const c = Math.cos(a), s
   const bed = p(0, 0); k.box(bed[0], bed[1], 26, 13, 7, 3, pick(r, WOODC), -a); for (const sv of [-1, 1]) { const w = p(0, sv * 8); k.cyl(w[0], w[1], 0.01, 0, 0.01, '#000'); k.box(w[0], w[1], 8, 1.6, 0.5, 8, '#4a3626', -a); const sd = p(0, sv * 6.4); k.box(sd[0], sd[1], 26, 1.4, 8.4, 5, '#6b4a2e', -a); }
   const sh = p(-21, 0); k.box(sh[0], sh[1], 16, 1.6, 8, 1.4, '#4a3626', -a); for (let i = 0; i < 3; i++) { const g = p((r() - 0.5) * 18, (r() - 0.5) * 6); k.box(g[0], g[1], 6, 5, 10, 5, pick(r, ['#c8b98c', '#d9a53a', '#c4522f']), r() * 3); } }
 // ?oldworld=1 (development): the town as it was drawn before world-house.js and world-plants.js, for a fair before/after measurement (test/world-shots.mjs)
-const OLDW = typeof location !== 'undefined' && /[?&]oldworld=1/.test(location.search);
+let OLDW = typeof location !== 'undefined' && /[?&]oldworld=1/.test(location.search);
 const sub = (r) => seeded(Math.floor(r() * 4294967296)); // one number of the town's stream seeds a whole plant: changing a plant never moves its neighbours
 function palm0(k, x, y, r) { if (OLDW) return palmOld(k, x, y, r); PL.palm(k, x, y, sub(r)); }
 function palmOld(k, x, y, r) { k = sc(k, x, y, 1.5); const h = 34 + r() * 14; k.cyl(x, y, 1.8, 0, h, '#6a5238'); k.cyl(x, y, 2.4, 0, 3, '#5a4630'); for (let i = 0; i < 6; i++) { const a = i * 1.047 + r() * 0.4; k.box(x + Math.cos(a) * 7, y + Math.sin(a) * 7, 14, 3, h - 1 - (i % 2) * 2, 1.4, '#5f7a3a', -a); } k.box(x, y, 5, 5, h - 1, 3, '#4f6a30'); }
@@ -212,44 +219,55 @@ function camp0(k, x, y, r, P) { if (OLDW) return campOld(k, x, y, r, P); fire(PR
  *  (a grove's palms, the crates of a camp) is carried along by it, positions and sizes alike. */
 const DECO = 1.5;
 let decoDepth = 0;
-const bigger = (fn) => (k, x, y, ...a) => { if (decoDepth) return fn(k, x, y, ...a); decoDepth++; try { return fn(scaled(k, x, y, DECO), x, y, ...a); } finally { decoDepth--; } };
-const palm = bigger(palm0);
-const datePalm = bigger(datePalm0);
-const grove = bigger(grove0);
-const bush = bigger(bush0);
-const sandbags = bigger(sandbags0);
-const crate = bigger(crate0);
-const barrel = bigger(barrel0);
-const jar = bigger(jar0);
-const well = bigger(well0);
-const cart = bigger(cart0);
-const lantern = bigger(lantern0);
+let REC = null; // while ground() runs for a list: every piece of decoration a vehicle can meet (deco.js); the number in the list is the id of the piece
+const note = (kind, X, Y, fn, rad) => {
+  if (!REC) return fn();
+  const k0 = REC.kit.counts ? REC.kit.counts() : null, out = fn(), K = KINDS[kind];
+  const d = { kind, x: X * Q + REC.cx, y: Y * Q + REC.cy, r: rad ?? K[1], solid: !!K[0] };
+  if (k0) { const k1 = REC.kit.counts(); d.rg = []; for (const [i, n] of k1) { const a = k0.get(i) || 0; if (n > a) d.rg.push([i, a, n]); } } // which triangles of which strip are this piece
+  REC.items.push(d);
+  return out;
+};
+const bigger = (fn, kind, radOf) => (k, x, y, ...a) => { if (decoDepth) return fn(k, x, y, ...a); decoDepth++; try { const run = () => fn(scaled(k, x, y, DECO), x, y, ...a); return kind ? note(kind, x, y, run, radOf && radOf(a)) : run(); } finally { decoDepth--; } };
+const palm = bigger(palm0, 'palm');
+const datePalm = bigger(datePalm0, 'datePalm');
+const grove = bigger(grove0, 'grove');
+const bush = bigger(bush0, 'bush');
+const sandbags = bigger(sandbags0, 'sandbags');
+const crate = bigger(crate0, 'crate');
+const barrel = bigger(barrel0, 'barrel');
+const jar = bigger(jar0, 'jar');
+const well = bigger(well0, 'well');
+const cart = bigger(cart0, 'cart');
+const lantern = bigger(lantern0, 'lantern');
 const grass = bigger(grass0);
-const stones = bigger(stones0);
-const mudWall = bigger(mudWall0);
-const camp = bigger(camp0);
+const stones = bigger(stones0, 'stones', (a) => a[1] * 2);
+const mudWall = bigger(mudWall0, 'mudWall');
+const camp = bigger(camp0, 'camp');
 // new pieces: by a wall (a = along the wall), in a back yard, loose in the lanes and out in the transition (d = distance beyond the town)
 function wallExtra(k, X, Y, a, r) {
   const q = r(), s = sub(r);
-  if (q < 0.2) PR.baskets(k, X, Y, s); else if (q < 0.38) PR.clothesLine(k, X, Y, a, s); else if (q < 0.5) PR.signPost(k, X, Y, a, s); else if (q < 0.62) PR.coop(k, X, Y, a, s);
-  else if (q < 0.72) PR.hayStack(k, X, Y, s); else if (q < 0.82) fire(PR.clayOven(k, X, Y, s)); else if (q < 0.91) PR.trough(k, X, Y, a, s); else PR.rugStand(k, X, Y, a, s);
+  if (q < 0.2) note('baskets', X, Y, () => PR.baskets(k, X, Y, s)); else if (q < 0.38) note('clothesLine', X, Y, () => PR.clothesLine(k, X, Y, a, s)); else if (q < 0.5) note('signPost', X, Y, () => PR.signPost(k, X, Y, a, s)); else if (q < 0.62) note('coop', X, Y, () => PR.coop(k, X, Y, a, s));
+  else if (q < 0.72) note('hayStack', X, Y, () => PR.hayStack(k, X, Y, s)); else if (q < 0.82) note('clayOven', X, Y, () => fire(PR.clayOven(k, X, Y, s))); else if (q < 0.91) note('trough', X, Y, () => PR.trough(k, X, Y, a, s)); else note('rugStand', X, Y, () => PR.rugStand(k, X, Y, a, s));
 }
 function yardExtra(k, X, Y, r) {
   const q = r(), s = sub(r), a = r() * 3.14;
-  if (q < 0.3) fire(PR.clayOven(k, X, Y, s)); else if (q < 0.5) PR.coop(k, X, Y, a, s); else if (q < 0.7) PR.clothesLine(k, X, Y, a, s); else if (q < 0.85) fire(PR.firePit(k, X, Y, s)); else PR.hayStack(k, X, Y, s);
+  if (q < 0.3) note('clayOven', X, Y, () => fire(PR.clayOven(k, X, Y, s))); else if (q < 0.5) note('coop', X, Y, () => PR.coop(k, X, Y, a, s)); else if (q < 0.7) note('clothesLine', X, Y, () => PR.clothesLine(k, X, Y, a, s)); else if (q < 0.85) note('firePit', X, Y, () => fire(PR.firePit(k, X, Y, s))); else note('hayStack', X, Y, () => PR.hayStack(k, X, Y, s));
 }
 function looseExtra(k, X, Y, d, r) {
   const q = r(), s = sub(r), a = r() * 6.283;
-  if (q < 0.12) PL.agave(k, X, Y, s, 1.2); else if (q < 0.22) PL.opuntia(k, X, Y, s, 1.2); else if (q < 0.34) PL.dryShrub(k, X, Y, s, 1.4);
-  else if (q < 0.46) PR.tyrePile(k, X, Y, s); else if (q < 0.55) PR.signPost(k, X, Y, a, s); else if (q < 0.64) PR.hayStack(k, X, Y, s); else if (q < 0.72) fire(PR.firePit(k, X, Y, s));
-  else if (q < 0.79) PR.trough(k, X, Y, a, s); else if (q < 0.87) { if (d > 60) PR.carWreck(k, X, Y, a, s); else PR.tyrePile(k, X, Y, s); } else if (q < 0.94) PR.baskets(k, X, Y, s); else PR.clothesLine(k, X, Y, a, s);
+  if (q < 0.12) note('plant', X, Y, () => PL.agave(k, X, Y, s, 1.2)); else if (q < 0.22) note('plant', X, Y, () => PL.opuntia(k, X, Y, s, 1.2)); else if (q < 0.34) note('plant', X, Y, () => PL.dryShrub(k, X, Y, s, 1.4));
+  else if (q < 0.46) note('tyrePile', X, Y, () => PR.tyrePile(k, X, Y, s)); else if (q < 0.55) note('signPost', X, Y, () => PR.signPost(k, X, Y, a, s)); else if (q < 0.64) note('hayStack', X, Y, () => PR.hayStack(k, X, Y, s)); else if (q < 0.72) note('firePit', X, Y, () => fire(PR.firePit(k, X, Y, s)));
+  else if (q < 0.79) note('trough', X, Y, () => PR.trough(k, X, Y, a, s)); else if (q < 0.87) { if (d > 60) note('carWreck', X, Y, () => PR.carWreck(k, X, Y, a, s)); else note('tyrePile', X, Y, () => PR.tyrePile(k, X, Y, s)); } else if (q < 0.94) note('baskets', X, Y, () => PR.baskets(k, X, Y, s)); else note('clothesLine', X, Y, () => PR.clothesLine(k, X, Y, a, s));
 }
-function ground(k, city, P) {
+function ground(k, city, P, rec) {
   FIRES = [];
+  REC = rec ? (rec.kit = k, rec) : null;
   const r = rng(4242), box = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
   for (const c of city) { box.x0 = Math.min(box.x0, c.x - c.hw); box.x1 = Math.max(box.x1, c.x + c.hw); box.y0 = Math.min(box.y0, c.y - c.hh); box.y1 = Math.max(box.y1, c.y + c.hh); }
   const cx = (box.x0 + box.x1) / 2, cy = H / 2; // the kit is centred on the middle of the town (in length) and of the field (in width)
   const kx = (x) => (x - cx) / Q, ky = (y) => (y - cy) / Q;
+  if (REC) { REC.cx = cx; REC.cy = cy; }
   const free = (x, y, pad) => !cityHit(city, x, y, pad);
   const edge = (x) => Math.min(1, Math.min(x - (box.x0 - 220), box.x1 + 220 - x) / 260); // 0 at the far end of the transition, 1 inside the town
   const placed = [], clear = (x, y, d) => placed.every((p) => (p[0] - x) * (p[0] - x) + (p[1] - y) * (p[1] - y) > d * d), mark = (x, y) => placed.push([x, y]);
@@ -264,7 +282,7 @@ function ground(k, city, P) {
       mark(px, py);
       const q = r(), X = kx(px), Y = ky(py);
       if (!OLDW && r() < 0.26) wallExtra(k, X, Y, Math.atan2(ty, tx), r);
-      else if (q < 0.26) barrel(k, X, Y, r); else if (q < 0.5) crate(k, X, Y, r); else if (q < 0.62) { jar(k, X, Y, r); jar(k, X + (OLDW ? 6 : 22) * tx + 2, Y + (OLDW ? 6 : 22) * ty, r); } else if (q < 0.72) sacks(k, X, Y, r);
+      else if (q < 0.26) barrel(k, X, Y, r); else if (q < 0.5) crate(k, X, Y, r); else if (q < 0.62) { jar(k, X, Y, r); jar(k, X + (OLDW ? 6 : 22) * tx + 2, Y + (OLDW ? 6 : 22) * ty, r); } else if (q < 0.72) note('sacks', X, Y, () => sacks(k, X, Y, r));
       else if (q < 0.8) bush(k, X, Y, r); else if (q < 0.94) { crate(k, X, Y, r); crate(k, X + tx * 12, Y + ty * 12, r); }
       else lantern(k, X + nx * 2, Y + ny * 2, nx, ny);
     }
@@ -276,7 +294,7 @@ function ground(k, city, P) {
   }
   for (const yd of city.yards || []) { // back yards: a tree, a well or a cart, crates
     const x = kx(yd.x) + (r() - 0.5) * yd.hw / Q, y = ky(yd.y) + (r() - 0.5) * yd.hh / Q;
-    if (r() < 0.6) PL.tree(k, x, y, sub(r), 1.25); else PL.palmTree(k, x, y, sub(r), { kind: r() < 0.6 ? 'date' : 'young', h: 70 + r() * 30 });
+    if (r() < 0.6) note('tree', x, y, () => PL.tree(k, x, y, sub(r), 1.25)); else note('yardPalm', x, y, () => PL.palmTree(k, x, y, sub(r), { kind: r() < 0.6 ? 'date' : 'young', h: 70 + r() * 30 }));
     const q = r(); if (q < 0.4) well(k, kx(yd.x) + (r() - 0.5) * yd.hw / Q * 1.2, ky(yd.y) + (r() - 0.5) * yd.hh / Q * 1.2, r); else if (q < 0.7) cart(k, kx(yd.x) + (r() - 0.5) * yd.hw / Q, ky(yd.y) + (r() - 0.5) * yd.hh / Q, r() * 3, r);
     for (let i = 0; i < 3; i++) crate(k, kx(yd.x) + (r() - 0.5) * 2 * yd.hw / Q, ky(yd.y) + (r() - 0.5) * 2 * yd.hh / Q, r);
     if (!OLDW) yardExtra(k, kx(yd.x) + (r() - 0.5) * 1.4 * yd.hw / Q, ky(yd.y) + (r() - 0.5) * 1.4 * yd.hh / Q, r);
@@ -288,8 +306,8 @@ function ground(k, city, P) {
       const d = 90 + r() * 470, x = (side < 0 ? box.x0 : box.x1) + side * d, y = 120 + (i + 0.15 + r() * 0.7) * 260;
       if (y > 3260 || !free(x, y, 70) || !clear(x, y, 130)) continue;
       mark(x, y); const X = kx(x), Y = ky(y), q0 = kinds[(i + (side > 0 ? 5 : 0)) % 12], q = OLDW ? q0 : q0 === 'rocks' && r() < 0.45 ? 'wreck' : q0 === 'wall' && r() < 0.35 ? 'shelter' : q0;
-      if (q === 'wreck') { PR.carWreck(k, X, Y, r() * 6.283, sub(r)); PR.tyrePile(k, X + 60, Y + 30, sub(r)); stones(k, X - 50, Y + 40, 4, 10, r); grass(k, X, Y, 60, 12, r); break; }
-      if (q === 'shelter') { PR.tarpShelter(k, X, Y, r() * 3.14, sub(r)); fire(PR.firePit(k, X + 52, Y + 34, sub(r))); PR.sacks(k, X - 46, Y + 30, sub(r)); PR.hayStack(k, X + 30, Y - 50, sub(r)); break; }
+      if (q === 'wreck') { note('carWreck', X, Y, () => PR.carWreck(k, X, Y, r() * 6.283, sub(r))); note('tyrePile', X + 60, Y + 30, () => PR.tyrePile(k, X + 60, Y + 30, sub(r))); stones(k, X - 50, Y + 40, 4, 10, r); grass(k, X, Y, 60, 12, r); break; }
+      if (q === 'shelter') { note('tarpShelter', X, Y, () => PR.tarpShelter(k, X, Y, r() * 3.14, sub(r))); note('firePit', X + 52, Y + 34, () => fire(PR.firePit(k, X + 52, Y + 34, sub(r)))); note('sacks', X - 46, Y + 30, () => PR.sacks(k, X - 46, Y + 30, sub(r))); note('hayStack', X + 30, Y - 50, () => PR.hayStack(k, X + 30, Y - 50, sub(r))); break; }
       if (q === 'grove') grove(k, X, Y, r); else if (q === 'rocks') { stones(k, X, Y, 6, 19, r); grass(k, X, Y, 44, 18, r); } else if (q === 'wall') mudWall(k, X, Y, r() * 3.14, r, P);
       else if (q === 'camp') camp(k, X, Y, r, P); else { well(k, X, Y, r); crate(k, X + 36, Y + 12, r); jar(k, X - 30, Y - 18, r); datePalm(k, X - 45, Y + 39, 62, r); grass(k, X, Y, 40, 16, r); }
       break;
@@ -308,7 +326,7 @@ function ground(k, city, P) {
     else if (q < 0.62) sandbags(k, X, Y, r() * 3, 3 + Math.floor(r() * 3), r);
     else if (q < 0.72) { crate(k, X, Y, r); if (r() < 0.6) crate(k, ...fx(16, 16), r); }
     else if (q < 0.8) { barrel(k, X, Y, r); if (r() < 0.5) jar(k, ...fx(14, 14), r); }
-    else if (q < 0.9) { const a = r() * 3, L = 22 + r() * 30; k.box(X, Y, L, 5, 0, 8 + r() * 14, pick(r, P.walls), -a); if (r() < 0.6) k.box(X + Math.cos(a) * L * 0.55, Y + Math.sin(a) * L * 0.55, 8 + r() * 8, 5, 0, 3 + r() * 5, pick(r, P.walls), -a); } // a broken wall piece
+    else if (q < 0.9) { const a = r() * 3, L = 22 + r() * 30; note('brokenWall', X, Y, () => { k.box(X, Y, L, 5, 0, 8 + r() * 14, pick(r, P.walls), -a); if (r() < 0.6) k.box(X + Math.cos(a) * L * 0.55, Y + Math.sin(a) * L * 0.55, 8 + r() * 8, 5, 0, 3 + r() * 5, pick(r, P.walls), -a); }); } // a broken wall piece
     else if (q < 0.95 && d < 260) cart(k, X, Y, r() * 6, r);
     else if (d < 200) lantern(k, X, Y, r() < 0.5 ? 1 : -1, 0);
     else bush(k, X, Y, r);
@@ -336,11 +354,11 @@ function ground(k, city, P) {
     else if (q < 0.5) { bush(k, X, Y, r); if (r() < 0.5) bush(k, ...fx(30, 30), r); }
     else if (q < 0.72) { crate(k, X, Y, r); if (r() < 0.6) crate(k, ...fx(22, 22), r); }
     else if (q < 0.84) { barrel(k, X, Y, r); if (r() < 0.5) barrel(k, ...fx(20, 20), r); }
-    else if (q < 0.93) { const t = OLDW ? 1 : r(); if (t < 0.35) { PR.hedgehog(k, X, Y, sub(r)); PR.hedgehog(k, ...fx(60, 60), sub(r)); } else if (t < 0.5) PR.carWreck(k, X, Y, r() * 6.283, sub(r)); else sandbags(k, X, Y, r() * 3, 3 + Math.floor(r() * 3), r); }
+    else if (q < 0.93) { const t = OLDW ? 1 : r(); if (t < 0.35) { note('hedgehog', X, Y, () => PR.hedgehog(k, X, Y, sub(r))); { const p = fx(60, 60); note('hedgehog', p[0], p[1], () => PR.hedgehog(k, p[0], p[1], sub(r))); } } else if (t < 0.5) note('carWreck', X, Y, () => PR.carWreck(k, X, Y, r() * 6.283, sub(r))); else sandbags(k, X, Y, r() * 3, 3 + Math.floor(r() * 3), r); }
     else for (let t = 0; t < 5; t++) { const p = fx(40, 40); PL.grassTuft(k, p[0], p[1], sub(r), 4 + Math.floor(r() * 4), 6 + r() * 6); }
   }
-  const fires = FIRES; FIRES = null;
-  return { cx, cy, fires };
+  const fires = FIRES; FIRES = null; REC = null;
+  return { cx, cy, fires, items: rec ? rec.items : null };
 }
 
 /** Paints the ground of the town into the ground texture of the field (same look as the rest, a little darker and rougher): a soft dark patch,
@@ -416,13 +434,42 @@ export function paintTown(ctx, city, k) {
   ctx.restore();
 }
 
+// ---------- the decoration as the simulation counts it (deco.js): the same walk through ground() with a kit that draws nothing
+const NOOP = new Proxy({ S: 1, phase: 0, count: 0 }, { get: (t, p) => (p in t ? t[p] : () => {}), set: (t, p, v) => { t[p] = v; return true; } });
+const layouts = new Map();
+const townKey = (city) => city.length + ':' + city.reduce((s, c) => (s + Math.round(c.x * 3 + c.y * 5 + c.hw * 7 + c.hh * 11 + (c.seed || 0))) % 1000003, 0);
+/** The list of the decoration of this town: [{ kind, x, y, r, solid }], the id of a piece is its place in the list. It does not depend on ?oldworld=1 (both players count alike). */
+export function decoLayout(city) {
+  const key = townKey(city); let l = layouts.get(key);
+  if (!l) {
+    const was = OLDW; OLDW = false;
+    try { const rec = { items: [] }; ground(NOOP, city, DESERT, rec); l = rec.items.map(({ kind, x, y, r, solid }) => ({ kind, x, y, r, solid })); } finally { OLDW = was; }
+    layouts.set(key, l);
+  }
+  return l;
+}
+
 /** Builds the town from the houses of the battle (b.city); returns the root and update(tick) that plays the falls. */
 export function buildCity(city) {
   const P = DESERT, root = new THREE.Group(), items = [], M = mat('vc');
   const mesh = (geo) => { const m = new THREE.Mesh(geo, M); m.castShadow = m.receiveShadow = true; return m; };
-  const gk = stripKit(S, 1500 / Q), { cx, cy, fires: gf } = ground(gk, city, P), WM = PL.windMaterial(); // strips of 1500 field units, so the camera skips what it does not see
+  const gk = stripKit(S, 1500 / Q), rec = { items: [] }, { cx, cy, fires: gf } = ground(gk, city, P, rec), WM = PL.windMaterial(), stripAt = new Map(gk.keys().map((key, n) => [key, n])); // strips of 1500 field units, so the camera skips what it does not see
   const gInfo = []; // the strips of the scenery stand on the relief (Bene 15.12.): every vertex rises with the ground below it
   for (const g of gk.done()) { const gm = new THREE.Mesh(g, WM); gm.castShadow = gm.receiveShadow = true; gm.position.copy(f2w(cx, cy)); root.add(gm); const gp = gm.geometry.attributes.position; gInfo.push({ gm, gp, gy: Float32Array.from(gp.array.filter((_, j) => j % 3 === 1)), gx0: gm.position.x, gz0: gm.position.z }); }
+  const flat = new Map(); // id of a flattened piece -> the functions that stand it up again
+  const decoOk = decoLayout(city).length === rec.items.length; // false under ?oldworld=1 (another drawing, other numbers): the picture then stays as it is
+  const flatten = (id) => {
+    const undo = [], d = rec.items[id];
+    for (const [key, a, b] of d && d.rg ? d.rg : []) {
+      const gi = gInfo[stripAt.get(key)]; if (!gi) continue;
+      const geo = gi.gm.geometry, col = geo.attributes.color, wind = geo.attributes.aWind, j0 = a * 3, j1 = b * 3;
+      const gy0 = gi.gy.slice(j0, j1), c0 = col.array.slice(j0 * 3, j1 * 3), w0 = wind ? wind.array.slice(j0 * 2, j1 * 2) : null;
+      for (let j = j0; j < j1; j++) { gi.gy[j] *= SOFT_CRUSH; gi.gp.setY(j, gi.gy[j]); col.setXYZ(j, col.getX(j) * 0.72, col.getY(j) * 0.68, col.getZ(j) * 0.62); if (wind) wind.setX(j, 0); }
+      gi.gp.needsUpdate = true; col.needsUpdate = true; if (wind) wind.needsUpdate = true;
+      undo.push(() => { gi.gy.set(gy0, j0); for (let j = j0; j < j1; j++) gi.gp.setY(j, gi.gy[j]); col.array.set(c0, j0 * 3); if (w0) wind.array.set(w0, j0 * 2); gi.gp.needsUpdate = true; col.needsUpdate = true; if (wind) wind.needsUpdate = true; });
+    }
+    return undo;
+  };
   const relief = () => {
     const W = RT.w, h0 = terrainH(cx, cy);
     for (const { gm, gp, gy, gx0, gz0 } of gInfo) {
@@ -457,7 +504,7 @@ export function buildCity(city) {
       for (const it of items) {
         const c = it.c;
         if (!c.dead) { it.hb.visible = true; if (it.rb) it.rb.visible = false; it.hb.scale.set(1, 1, 1); it.hb.rotation.set(0, 0, 0); standHouse(it); continue; }
-        if (!it.rb) { const k = makeKit(); rubble(k, c, P); it.rb = mesh(k.done()); it.rb.position.copy(it.hb.position); root.add(it.rb); }
+        if (!it.rb) { const k = makeWorldKit(S); rubble(k, c, P); it.rb = new THREE.Mesh(k.done(), WM); it.rb.castShadow = it.rb.receiveShadow = true; it.rb.position.copy(it.hb.position); root.add(it.rb); }
         const age = Math.max(0, (tick - c.dieTick) / 60);
         // the fall itself: storey by storey from the top, see house-fall.js (the former squash of the whole house is gone)
         if (it.gone || !fallHouse(it, age, c, FL * S)) { it.gone = true; it.hb.visible = false; it.rb.visible = true; it.rb.scale.set(1, 1, 1); continue; }
@@ -466,7 +513,14 @@ export function buildCity(city) {
       }
     },
     /** The same town of another match: the houses of that match take the places of the old ones, all standing again. */
-    rebind(next) { items.forEach((it, i) => { it.c = next[i]; it.gone = false; }); },
+    rebind(next) { items.forEach((it, i) => { it.c = next[i]; it.gone = false; }); this.sync(null); },
+    /** What the vehicles drove over (dc: id -> tick, from the battle): those pieces lie flat, the others stand (so a rebuilt or a new match is right as well). */
+    sync(dc) {
+      if (!decoOk) return;
+      const want = dc || {};
+      for (const id of [...flat.keys()]) if (!want[id]) { for (const u of flat.get(id)) u(); flat.delete(id); }
+      for (const id in want) if (!flat.has(+id)) flat.set(+id, flatten(+id));
+    },
     dispose() { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); WM.dispose(); },
   };
 }

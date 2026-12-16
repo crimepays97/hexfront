@@ -137,6 +137,7 @@ export function createRt(seed, opts = {}) {
   b.queue = [{}, {}];
   b.bonusOf = [false, false];
   b.town = [0, 0]; // town points collected so far (added up at the end)
+  b.dc = {}; // decoration the vehicles have flattened: id -> tick + 1 (deco.js, sim.js decoStep)
   b.townAlone = null; // the side that is alone in the town (only that side collects town points, Ben 17.12.2026: no stacking at the edge)
   b.townContest = false; // units of both sides are in the town: nobody collects
   b.holder = null;

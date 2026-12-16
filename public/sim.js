@@ -3,6 +3,7 @@
 // Math.sin/cos/atan2/hypot may differ between JavaScript engines.
 
 import { cityBlast, cityBlocked, cityBox, cityFirst, cityHit, cityPace, cityPush, cityWay, CITY_PACE, fogReach, townSight } from "./city.js";
+import { decoNear, makeDecoIndex } from "./deco.js";
 import { capacity as campCap, roleOf as campRole, slotPos as campSlot } from "./camp-form.js";
 
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
@@ -471,9 +472,20 @@ function unstick(b, u) {
  *  it or are much slower: it sees that early and goes past at the side. Returns the new velocity, same speed. */
 let blocks = [];
 const vehicle = (u) => !!UNITS[u.t].armor && !UNITS[u.t].air;
+/** The decoration of the field (deco.js): palms, trees, groves, wells and boulders are solid and every vehicle drives round them; the rest (barrels, crates, tents, lanterns ...)
+ *  is flattened by every vehicle except the motorbike (b.dc: id -> tick + 1). The list comes from the picture code through setDecoSource (the server never loads it). */
+let decoSrc = null, deco = null, decoCity = null;
+const NO_CITY = [];
+export const setDecoSource = (fn) => { decoSrc = fn; decoCity = null; deco = null; };
+function decoFor(b) {
+  if (!b.rt || !decoSrc) return null;
+  const key = b.city || NO_CITY;
+  if (decoCity !== key) { decoCity = key; const l = decoSrc(b.city); deco = l ? (deco && deco.list === l ? deco : makeDecoIndex(l)) : null; }
+  return deco;
+}
 function steer(b, u, vx, vy, goal) {
   const sp = len(vx, vy);
-  if (!b.rt || !sp || !blocks.length || UNITS[u.t].air) return [vx, vy];
+  if (!b.rt || !sp || UNITS[u.t].air || (!blocks.length && !(deco && vehicle(u)))) return [vx, vy];
   const nx = -vy / sp, ny = vx / sp; // to the left of the way
   const big = !!UNITS[u.t].armor;
   let sx = 0, sy = 0;
@@ -495,6 +507,19 @@ function steer(b, u, vx, vy, goal) {
     const w = ((c - Math.abs(side)) / c) * (along < c ? 2.5 : 1);
     sx += nx * push * w;
     sy += ny * push * w;
+  }
+  if (deco && vehicle(u)) { // palms, trees, groves, wells, boulders: round them, a little to the side in good time
+    const reach = 140 + sp * 1.2;
+    decoNear(deco, deco.solid, u.x + (vx / sp) * reach * 0.5, u.y + (vy / sp) * reach * 0.5, reach * 0.6 + 80, (id, d) => {
+      const dx = d.x - u.x, dy = d.y - u.y, c = hbOf(u) * 0.7 + d.r + 16, along = (dx * vx + dy * vy) / sp;
+      if (along < -c * 0.3 || along > c + reach) return;
+      const side = dx * nx + dy * ny;
+      if (side >= c || side <= -c) return;
+      let push = side > 0 ? -1 : side < 0 ? 1 : (u.id + id) % 2 ? 1 : -1;
+      if (d.y < 2 * c) push = ny > 0 ? 1 : -1; else if (d.y > H - 2 * c) push = ny > 0 ? -1 : 1; // next to a side line towards the middle
+      const w = ((c - Math.abs(side)) / c) * (along < c ? 2.5 : 1);
+      sx += nx * push * w; sy += ny * push * w;
+    });
   }
   // (also the ones beside the way: their gap is too small to slip through)
   // several side by side form one wall: their pushes would cancel out, so go round the nearer end of the whole row
@@ -807,6 +832,7 @@ export function stepBattle(b, ev) {
   if (b.nukes?.length) nukeStep(b, ev);
   foes = null;
   if (GRID.on && b.rt) buildFoes(b);
+  deco = b.rt ? decoFor(b) : null;
   blocks = b.rt ? b.units.filter((f) => !f.dead && !f.home && (UNITS[f.t].bld || UNITS[f.t].immobile || f.empty || vehicle(f))) : [];
   if (b.rt) hideInFog(b);
   if (b.rt) campPlan(b);
@@ -897,6 +923,7 @@ export function stepBattle(b, ev) {
   }
   if (b.rt) healStep(b, dt);
   separate(b);
+  if (deco) decoStep(b);
   if (b.city) for (const u of b.units) {
     if (u.dead || u.home || UNITS[u.t].air || UNITS[u.t].immobile || UNITS[u.t].bld) continue;
     cityPush(b.city, u, hbOf(u)); // houses are solid for everyone, a tank too (it shoots them down, it does not roll over them); the body is smaller than the clearance of the path field (PADS in city.js), else a unit at a corner is pushed back for ever
@@ -1278,6 +1305,26 @@ const PATROL_EDGE = 150;
 export const SPACING = 22;
 
 /** Pushes units apart: ground units among each other, in the real-time match aircraft among each other as well. */
+/** Vehicles flatten the soft decoration they touch (not the motorbike, not the machines left empty) and are kept out of the solid pieces. */
+function decoStep(b) {
+  const dc = (b.dc ??= {});
+  for (const u of b.units) {
+    if (u.dead || u.home || u.empty || !vehicle(u)) continue;
+    const hb = hbOf(u), crush = !UNITS[u.t].bike;
+    if (crush) decoNear(deco, deco.soft, u.x, u.y, hb, (id, d) => {
+      if (dc[id]) return;
+      const dx = d.x - u.x, dy = d.y - u.y, rr = hb * 0.8 + d.r * 0.7;
+      if (dx * dx + dy * dy < rr * rr) dc[id] = b.tick + 1;
+    });
+    decoNear(deco, deco.solid, u.x, u.y, hb, (id, d) => { // steering keeps clear; this only catches what slips through
+      const dx = u.x - d.x, dy = u.y - d.y, rr = hb * 0.6 + d.r, l2 = dx * dx + dy * dy;
+      if (l2 >= rr * rr) return;
+      const l = Math.sqrt(l2) || 1, k = (rr - l) / l;
+      u.x += dx * (l2 ? k : 0) + (l2 ? 0 : rr); u.y += dy * (l2 ? k : 0);
+    });
+  }
+}
+
 function separate(b) {
   const alive = b.units.filter((u) => !u.dead && u.hp > 0 && !u.home);
   spread(alive.filter((u) => !UNITS[u.t].air), b.rt ? SPACING : 0, b.rt ? 2 : 1, b.w ?? W); // bodies are drawn twice as big in the real-time game
