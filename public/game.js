@@ -7,7 +7,7 @@ import{unitStats}from'./unit-stats.js';
 import{cardName,skinOf}from'./rt-cards.js';
 import{RADAR,beamAngle,radarScan,radarTrucks}from'./radar.js';
 import{loadSkin}from'./skin.js';
-import{isDark,current as COL,loadColors,barColor,ui as uiCol,setFoeColor,newMatchColors,onChange as onColor}from'./colors.js';
+import{isDark,current as COL,loadColors,barColor,ui as uiCol,setFoeColor,newMatchColors,onChange as onColor,setColor}from'./colors.js';
 import{mountColorPickers}from'./color-picker.js';
 import{mountCameraKeys}from'./camera-keys.js';
 import{REPAIRABLE,UNITS,WEAPONS,SIGHT,DT,ART_FA,STRIKE,statsOf,statsFor,EMP,revealRadius,gazeEye,GUNSHIP,NUKE,setDecoSource}from'./sim.js';
@@ -234,7 +234,7 @@ gateUpdate({show:GATE,lang:LANG,onMenu:toMenu,onDone:n=>{store.set('wf_name',n);
 waitUpdate({show:!GATE&&SEAT!==null&&SESS.ph==='lobby'&&!SESS.names[foe]&&!BOTREQ&&!SESS.bots[foe],lang:LANG,meName:SESS.names[ME]||store.get('wf_name')||'',meAvatar:SESS.avatars[ME],url:location.href,onCopy:()=>$('inv').click(),onMenu:toMenu});
 spectUpdate({show:JOINED&&!GATE&&SEAT===null&&!SESS.replaying,lang:LANG,names:[nameOf(0),nameOf(1)],over:SESS.ph==='over',winnerName:SESS.winner===null||SESS.winner===undefined?'':nameOf(SESS.winner),onMenu:toMenu})}
 function vsRefresh(){const me=ME,foe=1-ME,show=SEAT!==null&&SESS.ph==='lobby'&&!GATE&&!SESS.bots[0]&&!SESS.bots[1]&&!!SESS.names[0]&&!!SESS.names[1];
-pickUpdate({show:SEAT!==null&&SESS.ph==='pick'&&!GATE,lang:LANG,endAt:SESS.pickEnd-SESS.off,chosen:SESS.facs&&SESS.facs[ME]||null,onPick:f=>send({type:'faction',faction:f})});
+pickUpdate({show:SEAT!==null&&SESS.ph==='pick'&&!GATE,lang:LANG,endAt:SESS.pickEnd-SESS.off,chosen:SESS.facs&&SESS.facs[ME]||null,color:COL.own,onColor:c=>{setColor('own',c,store);ui()},onPick:f=>send({type:'faction',faction:f,color:COL.own})});
 vsUpdate({show,lang:LANG,meName:SESS.names[me]||'',foeName:SESS.names[foe]||'',meAvatar:SESS.avatars[me],foeAvatar:SESS.avatars[foe],meReady:!!SESS.ready[me],foeReady:!!SESS.ready[foe],foeOnline:!!SESS.online[foe],onReady:()=>send({type:'ready'})})}
 
 // ---------- effects: the simulation's events become sound, particles and wrecks ----------

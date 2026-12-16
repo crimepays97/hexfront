@@ -19,7 +19,7 @@ export default {
       '<label><span data-t="fx"></span><input id="volFx" type="range" min="0" max="100" step="5"></label>' +
       '<label><span data-t="res"></span><select id="gfxRes"><option value="1">100 %</option><option value="0.75">75 %</option><option value="0.5">50 %</option></select></label>' +
       '<label><span data-t="shadows"></span><input id="gfxShadows" type="checkbox"></label>' +
-      [['ui', 'cUi'], ['own', 'cOwn'], ['enemy', 'cEnemy']].map(([k, t]) => `<div class="colRow"><span data-t="${t}"></span><button class="sw" data-k="${k}" aria-haspopup="true"></button></div>`).join('') +
+      [['ui', 'cUi'], ['enemy', 'cEnemy']].map(([k, t]) => `<div class="colRow"><span data-t="${t}"></span><button class="sw" data-k="${k}" aria-haspopup="true"></button></div>`).join('') +
       '<div id="colPop" hidden><canvas id="colWheel" width="132" height="132"></canvas><label id="colVal"><span data-t="cBright"></span><input id="colV" type="range" min="30" max="100" step="1"></label><label id="colFixRow" hidden><input id="colFix" type="checkbox"><span data-t="cFix"></span></label><button id="colReset" data-t="cReset"></button></div></div></div>' +
       '<button id="cheat" hidden title="Test: +1.000.000 $">+1 Mio $</button><button id="cheatm" hidden title="Test: −1.000.000 $">−1 Mio $</button><button id="spd" hidden></button><button id="sn"></button><button id="find" hidden></button><button id="inv" hidden></button>';
   },

@@ -18,7 +18,7 @@ type ClientMessage =
   /** The colour this seat chose for its own side; the opponent sees it in that colour by default. */
   | { type: "color"; color: string }
   /** The faction of this seat, once, while the pick screen is up (after both are ready). */
-  | { type: "faction"; faction: string }
+  | { type: "faction"; faction: string; color?: string }
   | { type: "name"; name: string }
   /** Play against the computer: it takes the free seat (lobby only). The human's browser plays the bot. */
   | { type: "bot"; level?: string; lang?: string }
@@ -137,7 +137,7 @@ export class GameRoom extends DurableObject<Env> {
       const att = ws.deserializeAttachment() as Attachment;
       const seat = this.join(g, cleanName(msg.name) || cleanName(att.uname), msg.token, att);
       ws.serializeAttachment({ ...att, seat } satisfies Attachment);
-      if (seat !== null && cleanColor(msg.color)) g.players[seat]!.color = cleanColor(msg.color);
+      if (seat !== null && cleanColor(msg.color) && (g.phase === "lobby" || g.phase === "pick" || !g.players[seat]!.color)) g.players[seat]!.color = cleanColor(msg.color); // fixed during a match
       send(ws, { type: "joined", seat, token: seat === null ? undefined : g.players[seat]!.token });
       this.startIfFull(g);
       await this.persist(g);
@@ -157,7 +157,7 @@ export class GameRoom extends DurableObject<Env> {
 
     if (msg?.type === "color") {
       const color = cleanColor(msg.color);
-      if (!color || g.players[seat]!.color === color) return;
+      if (!color || g.players[seat]!.color === color || (g.phase !== "lobby" && g.phase !== "pick")) return; // the colour is chosen before the game
       g.players[seat]!.color = color;
       await this.persist(g);
       this.broadcast();
@@ -168,6 +168,7 @@ export class GameRoom extends DurableObject<Env> {
       if (g.phase !== "pick" || !g.picks || g.picks[seat] || !FACTION_IDS.includes(msg.faction)) return; // one choice, final
       g.picks = [...g.picks] as [string | null, string | null];
       g.picks[seat] = msg.faction;
+      if (cleanColor(msg.color)) g.players[seat]!.color = cleanColor(msg.color);
       if (g.picks[0] && g.picks[1]) this.begin(g);
       await this.persist(g);
       this.broadcast();
