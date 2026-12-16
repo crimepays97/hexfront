@@ -98,7 +98,7 @@ export const REKS = [
   { jacket: '#4a583c', shirt: '#777a6a', trousers: '#6c6b62', hat: 'cap', hatCol: '#5c6642' }, // dark green jacket, grey trousers, baseball cap
   { jacket: '#6f6b59', shirt: '#a39e8c', trousers: '#2e382c', hat: 'bandana', hatCol: '#9d2c22' }, // grey-brown jacket, dark trousers, red bandana
 ];
-/** A general: peaked cap with a gold badge, shoulder boards, a row of medals, a sash and a belt in the colour R.band, a laughing mouth, a moustache or white whiskers (R.flair). */
+/** A general: peaked cap with a gold badge, shoulder boards, a row of medals, a sash and a belt in the colour R.band, a laughing mouth, a moustache (grey with R.flair). */
 function generalGear(c, hc, R) {
   const GOLD = '#d8b13a';
   loft(hc, 0.1, 0, [[16.6, 2.6, 2.9], [17.4, 2.65, 2.95], [17.95, 2.5, 2.75]], R.hatCol); // crown
@@ -109,8 +109,7 @@ function generalGear(c, hc, R) {
   hc.box(1.5, 0, 0.35, 1.25, 15.12, 0.5, '#3a0d0d'); // open mouth
   hc.box(1.55, 0, 0.2, 1.05, 15.55, 0.14, '#f2efe6'); // teeth
   for (const s of [-1, 1]) hc.box(1.4, s * 0.55, 0.3, 0.7, 16.55, 0.12, R.flair ? '#cfcfcf' : DARK); // brows
-  if (R.flair) for (const s of [-1, 1]) hc.box(0.9, s * 1.3, 1.1, 0.35, 15.0, 1.3, '#dcdcdc'); // white side whiskers
-  else { hc.box(1.6, 0, 0.45, 1.7, 15.6, 0.3, '#2a2018'); for (const s of [-1, 1]) hc.box(1.5, s * 0.95, 0.4, 0.6, 15.45, 0.35, '#2a2018'); } // moustache
+  { const hair = R.flair ? '#b8b8b8' : '#2a2018'; hc.box(1.6, 0, 0.45, 1.7, 15.6, 0.3, hair); for (const s of [-1, 1]) hc.box(1.5, s * 0.95, 0.4, 0.6, 15.45, 0.35, hair); } // moustache (grey on the older one)
   for (const s of [-1, 1]) c.box(0, s * 2.5, 2.4, 2.2, 14.3, 0.35, GOLD); // shoulder boards
   loft(c, 0.12, 0, [[10.0, 4.6, 3.35], [10.6, 4.6, 3.35]], DARK); // belt
   c.box(2.0, 0, 0.2, 0.9, 10.0, 0.7, GOLD); // buckle
