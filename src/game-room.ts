@@ -95,7 +95,7 @@ function cleanDetail(x: unknown): string | null {
 }
 
 /** Bumped when the rules change: a stored match of an older version restarts with the same players. */
-export const VERSION = 210; // the Hoodlum only for the cartel
+export const VERSION = 213; // workers can be sold, units only head for houses in reach, biker 70k
 /** Countdown between "both players are here" and tick 0. */
 export const COUNTDOWN_MS = 3_000;
 /** Time to choose a faction after both are ready. */
