@@ -72,6 +72,7 @@
 
 /* Tutorial-Knopf unter den drei Karten (seit 14.12.2026) */
 #start .st-tut{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 18px;background:var(--glass);border:1px solid var(--ln);border-radius:0;color:inherit;font:inherit;cursor:pointer;transition:border-color .2s,box-shadow .2s}
+#start a.st-tut{text-decoration:none}
 #start .st-tut:hover,#start .st-tut:focus-visible{border-color:var(--ac);outline:2px solid var(--ac);outline-offset:3px}
 #start .st-tut .st-n{font-size:clamp(15px,1.6vw,19px);letter-spacing:.2em;text-transform:uppercase}
 #start .st-tut .st-d{font-size:12px;opacity:.75}
