@@ -668,6 +668,15 @@ function houseShot(b, u, d, dt, ev) {
       if ((hx - u.x) * (hx - u.x) + (hy - u.y) * (hy - u.y) > d.r * d.r) continue;
       bestD = dd; hs = c.id;
     }
+    if (hs === null) { // no enemy behind a house: then the house that carries an enemy emplacement on its roof (nobody on the ground can shoot up at it), the nearest in range
+      let nd = d.r * d.r;
+      for (const e of b.units) {
+        if (e.roof === undefined || e.team === u.team || e.dead || e.home || e.hid || e.hp <= 0) continue;
+        const c = b.city[e.roof]; if (!c || c.dead) continue;
+        const hx = Math.max(c.x - c.hw, Math.min(c.x + c.hw, u.x)), hy = Math.max(c.y - c.hh, Math.min(c.y + c.hh, u.y)), dd = (hx - u.x) * (hx - u.x) + (hy - u.y) * (hy - u.y);
+        if (dd < nd) { nd = dd; hs = c.id; }
+      }
+    }
     u.hs = hs;
   }
   const c = u.hs === undefined || u.hs === null ? null : b.city.find((h) => h.id === u.hs && !h.dead);

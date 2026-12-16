@@ -95,7 +95,7 @@ function cleanDetail(x: unknown): string | null {
 }
 
 /** Bumped when the rules change: a stored match of an older version restarts with the same players. */
-export const VERSION = 220; // start menu: join-Discord button; roof emplacements stand on the top roof
+export const VERSION = 221; // tanks shell houses that carry an enemy roof emplacement
 /** Countdown between "both players are here" and tick 0. */
 export const COUNTDOWN_MS = 3_000;
 /** Time to choose a faction after both are ready. */

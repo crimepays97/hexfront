@@ -6,3 +6,4 @@ Nach `main` (Live, `nomanstable.winningson.workers.dev`) geht nur, was auf dem T
 |---|---|---|---|---|
 | 17.12.2026 | 218 | Testsystem, Cheats nur dort, Liste „Offene Änderungen“. Vor dieser Regel von Ben allein auf `main` gepusht; Benes Bestätigung steht aus | ja | **offen** |
 | 17.12.2026 | 220 | Startmenü: Knopf „Discord-Server beitreten“; Dachstellungen und Besatzung auf Häusern stehen auf dem obersten Dach statt im oberen Stockwerk (Dachaufbauten lassen ihre Plätze frei) | ja (Ben, im Chat) | ja (laut Ben im Chat; Dach-Bild nur per Test belegt) |
+| 17.12.2026 | 221 | Kampfpanzer und Mastodon beschießen Häuser, auf denen eine gegnerische Dachstellung steht | ja (Ben, im Chat) | ja (laut Ben im Chat; nur per Test belegt, nicht im Spiel gesehen) |
