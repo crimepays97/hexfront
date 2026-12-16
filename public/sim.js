@@ -923,13 +923,13 @@ export function stepBattle(b, ev) {
     // real-time match: with less than 1 oil in the storage motorized units stand (they still fight)
     const stuck = !!(d.fuel && b.dry?.[u.team]) || u.gar !== undefined; // (the garrison stands, too)
     const e = target(b, u);
-    const fast = d.bomber ? d.s : d.s + MARCH_ADD * (jam ? EMP.slow : 1); // marching speed (the bomber keeps its cruising speed: its turning circle is fixed); the EMP slows the bonus as well
+    const fast = d.bomber ? d.s + MARCH_ADD * (d.s / UNITS.dro.s) * (jam ? EMP.slow : 1) : d.s + MARCH_ADD * (jam ? EMP.slow : 1); // marching speed (the bomber gets the Cobra's bonus in the same proportion: a third faster than the Cobra in every state); the EMP slows the bonus as well
     const townFast = d.s + (u.t === "sol" ? MARCH_ADD_TOWN_SOL : MARCH_ADD_TOWN) * (jam ? EMP.slow : 1); // the same in the town: the boost shrinks to MARCH_ADD_TOWN
     if (b.rt && u.cp !== undefined && campHold(b, u, d, e, fast, stuck, dt)) continue; // member of a rally camp: holds its place
     if (b.rt && u.w === "pio" && pioStep(b, u, fast, dt, ev)) continue; // the pioneer goes for a wreck and repairs it
     if (b.rt && d.support) { if (!stuck) supportStep(b, u, d, fast, dt); continue; } // the ambulance and the radar truck never fight: they drive in the middle of the own army
     if (u.t === "bik" && b.rt && !stuck && (e || u.bk) && bikeCharge(b, u, e, d, dt, ev)) continue; // the machete charge: its own way of closing in
-    if (u.t === "bmb" && b.rt && (stuck || bomberStep(b, u, e, d, dt, ev))) continue; // the bombing run: its own way of closing in
+    if (u.t === "bmb" && b.rt && (stuck || bomberStep(b, u, e || bomberHunt(b, u), d, dt, ev, fast))) continue; // the bombing run: its own way of closing in
     if (u.bsp && !e && !u.bk) delete u.bsp; // no enemy in sight: the next charge winds up from the marching speed again
     const slides = u.t === "tec" && drive(u, e, e ? len(e.x - u.x, e.y - u.y) : 0, stuck, d, fast, dt);
     // real-time match: aircraft cannot take the base; at the line in front of it they patrol until an enemy is in range
@@ -1105,16 +1105,32 @@ export const BMB = { R: 420, fall: 0.9, h: 70, ring: 100, outer: 150, d1: 1500, 
 /** Turn rate (rad/s) of an aircraft with a fixed turning circle (the bomber), else the biker's. */
 const airRate = (d, sp) => (d.bomber ? sp / BMB.R : bikeRate(d, sp));
 const bikeRate = (d, sp) => Math.min(BIKE.turn, (d.s * d.s) / (BIKE.r0 * Math.max(sp, 1)));
+/** The bomber does not wait at the far line for the enemy to come: with nothing in sight it flies to the nearest enemy ground unit or emplacement that its side knows (not hidden
+ *  in the fog, any distance). Looked up every 15 ticks. */
+function bomberHunt(b, u) {
+  if ((b.tick + u.id) % 15 === 0 || u.hunt === undefined) {
+    let best = null, bd = 1e18;
+    for (const o of b.units) {
+      if (o.team === u.team || o.dead || o.home || o.hid || o.hp <= 0 || UNITS[o.t].air || UNITS[o.t].wire || o.empty) continue;
+      const dd = (o.x - u.x) * (o.x - u.x) + (o.y - u.y) * (o.y - u.y);
+      if (dd < bd) { bd = dd; best = o; }
+    }
+    u.hunt = best ? best.id : null;
+  }
+  if (u.hunt === null) return null;
+  const t = b.units.find((o) => o.id === u.hunt);
+  return t && !t.dead && !t.home && !t.hid && t.hp > 0 ? t : (u.hunt = undefined, null);
+}
 /** One step of a bombing run. Phase 'out': it flies straight on after a drop (or after it flew past the target) for `leg` turning circles, so that the turn back ends far enough
  *  away to line up; near the edge of the field or the last line it swings in early. Otherwise it steers at the target at its turn rate; when the target is one bomb's flight ahead
  *  (speed x fall) and on the line of flight and the bomb bay is ready, the bomb goes. A target that is passed without a drop sends it round again. Returns true: it has moved. */
-function bomberStep(b, u, e, d, dt, ev) {
+function bomberStep(b, u, e, d, dt, ev, fast) {
   let k = u.bm;
   if (!e && !k) return false;
   u.hd ??= u.a ?? (u.team === 0 ? 0 : PI);
-  const sp = d.s, rate = sp / BMB.R, hx = dcos(u.hd), hy = dsin(u.hd);
+  const sp = k?.ph === "out" || (e && len(e.x - u.x, e.y - u.y) <= d.r + MARCH_GAP) ? d.s : fast, rate = sp / BMB.R, hx = dcos(u.hd), hy = dsin(u.hd); // cruising speed far away, combat speed near the target (like every unit)
   let want = u.hd;
-  const leg = () => ({ ph: "out", t: 0, T: (BMB.leg * BMB.R) / sp, a0: u.hd, lx: e?.x ?? k?.lx, ly: e?.y ?? k?.ly });
+  const leg = () => ({ ph: "out", t: 0, T: (BMB.leg * BMB.R) / d.s, a0: u.hd, lx: e?.x ?? k?.lx, ly: e?.y ?? k?.ly });
   if (k && k.ph === "seek" && e) k = u.bm = undefined; // the target is in sight again
   if (k && k.ph === "out") {
     k.t += dt;

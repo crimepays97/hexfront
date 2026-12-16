@@ -24,6 +24,20 @@ describe("Bomber", () => {
     expect(BMB).toMatchObject({ d1: 1500, d2: 500, ring: 100, outer: 150 });
     expect(REPAIRABLE.has("bmb")).toBe(true);
   });
+  it("really flies a third faster than the Cobra, listed and in the field (cruising and in combat)", () => {
+    const fly = (key) => {
+      const b = world();
+      b.units = b.units.filter((u) => !(UNITS[u.t].bld || UNITS[u.t].fixed));
+      const u = mk(b, { t: key, team: 0, x: 1500, y: 2500 });
+      run(b, 3);
+      const x0 = u.x, y0 = u.y;
+      run(b, 2);
+      return Math.hypot(u.x - x0, u.y - y0) / 2;
+    };
+    const dro = fly("dro"), bmb = fly("bmb");
+    expect(bmb / dro).toBeGreaterThan(1.3);
+    expect(bmb / dro).toBeLessThan(1.37);
+  });
   it("can be ordered by every faction, costs money and chips", () => {
     for (const f of ["aegis", "cartel", "krasny", "aurora", "freedom"]) {
       const b = world([f, "aegis"]);
@@ -97,7 +111,7 @@ describe("Bomber", () => {
       if (last !== null && bm.hd !== undefined) { let df = Math.abs(bm.hd - last); if (df > Math.PI) df = 2 * Math.PI - df; worst = Math.max(worst, df * 60); }
       last = bm.hd;
     }
-    expect(worst).toBeLessThanOrEqual(UNITS.bmb.s / BMB.R + 0.05); // rad/s
+    expect(worst).toBeLessThanOrEqual((UNITS.bmb.s + 115 * (UNITS.bmb.s / UNITS.dro.s)) / BMB.R + 0.05); // rad/s: the circle stays R at the cruising speed too
   });
   it("stays in front of the last line when nothing is in sight", () => {
     const b = world();
@@ -105,6 +119,16 @@ describe("Bomber", () => {
     run(b, 90);
     expect(bm.x).toBeLessThanOrEqual(b.w - b.airLine + 1);
     expect(bm.hp).toBe(bm.mh);
+  });
+  it("hunts infantry far away instead of waiting at the line: it flies to them and bombs them", () => {
+    const b = createRt(3, { factions: ["aegis", "cartel"] }); b.money = [9e8, 9e8]; b.oil = [9999, 9999];
+    for (const t of [0, 1]) for (const k of Object.keys(b.queue[t])) b.queue[t][k] = 0;
+    mk(b, { t: "bmb", team: 0, x: 3000, y: 2500 });
+    mk(b, { t: "sol", w: "ak", team: 0, x: 5000, y: 2500 }); // an own man that sees the enemy
+    const foes = Array.from({ length: 6 }, (_, i) => mk(b, { t: "sol", w: "ak", team: 1, x: 6200 + i * 20, y: 2200 + i * 60 }));
+    const ev = run(b, 60);
+    expect(ev.filter((e) => e.k === "bmbdrop").length).toBeGreaterThanOrEqual(1);
+    expect(foes.filter((f) => f.dead || f.hp <= 0).length).toBeGreaterThanOrEqual(4);
   });
   it("leaves a wreck a pioneer can repair", () => {
     const b = world(["freedom", "aegis"]);
