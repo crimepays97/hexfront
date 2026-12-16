@@ -12,3 +12,7 @@
 ## Freigeben
 1. Auf `/admin` mit Discord anmelden: die Seite zeigt die eigene ID (`d…`).
 2. Cloudflare → Worker hexfront → Einstellungen → Variablen → `ADMIN_UIDS` = beide IDs, Komma getrennt (Typ Text).
+
+## Ausbau 17.12.2026 (Entwickler-Auswertung)
+Zusätzlich zur ersten Fassung: Spiele pro Tag (30 Tage, Spieler/Bot), gleichzeitig laufende Spiele (Spitze je Tag), neue Konten pro Tag, Auslastung als Wochentag-×-Uhrzeit-Karte, Spieldauer-Verteilung (Abbruch unter 2 min, Zeitlimit), Bindung (Spiele je Spieler, Wiederkehr an 2+ Tagen und nach 7+ Tagen), Abschlussquote gestartet/zu Ende, Fraktion-gegen-Fraktion-Matrix, Wirtschaft und Kampf je Fraktion, Nutzung von Taktik/Forschung/Gebäuden (`src/features.ts`, je Spiel gespeichert in `matches.feat`), Einheiten mit Nutzungsquote und Siegquote bei Nutzung.
+Nicht sichtbar und daher nicht enthalten: Anfragen und Last des Cloudflare-Workers (nur im Cloudflare-Dashboard unter Metrics/Observability), Ladezeiten und Fehler im Browser der Spieler, Gäste (nur als gestartetes Spiel gezählt, ohne Konto).

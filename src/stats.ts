@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { addTotals, type Flat } from "../public/match-stats.js";
+import { features } from "./features";
 
 /** One finished match, as the room reports it. `uids` / `names` are indexed by seat; uid is null for a guest or a bot. */
 export interface MatchResult {
@@ -59,6 +60,14 @@ export interface AdminData {
   matches: AdminMatch[]; matchTotal: number; kinds: Record<string, number>; withStats: number;
   factions: Record<string, { played: number; won: number; human: number; humanWon: number }>;
   units: Record<string, { spawned: number; placed: number; dmg: number; kills: number; lost: number; matches: number }>;
+  timeline: number[][];
+  engage: { per: { uid: string; n: number; d: number; f: number; l: number }[]; sessions: number[][]; signups: number[] };
+  matrix: Record<string, Record<string, [number, number]>>;
+  econ: Record<string, { n: number; sums: Record<string, number> }>;
+  usedWin: Record<string, { n: number; won: number }>;
+  features: Record<string, { n: number; won: number }>;
+  featRows: number;
+  started: { n: number };
 }
 
 export interface BoardRow { uid: string; name: string; avatar: string | null; wins: number; losses: number; botWins: number; botLosses: number; kills: number; income: number; secs: number }
@@ -84,7 +93,7 @@ export class Stats extends DurableObject<Env> {
         try { sql.exec(`ALTER TABLE matches ADD COLUMN ${col}`); } catch { /* already there */ }
       }
       sql.exec("CREATE TABLE IF NOT EXISTS totals (uid TEXT PRIMARY KEY, data TEXT NOT NULL)");
-      for (const col of ["fac TEXT", "opp_fac TEXT", "ver INTEGER", "flat TEXT", "seat INTEGER"]) {
+      for (const col of ["fac TEXT", "opp_fac TEXT", "ver INTEGER", "flat TEXT", "seat INTEGER", "feat TEXT"]) {
         try { sql.exec(`ALTER TABLE matches ADD COLUMN ${col}`); } catch { /* already there */ }
       }
       // what the end page needs to show a match again: one row per match (both players read the same one)
@@ -159,12 +168,46 @@ export class Stats extends DurableObject<Env> {
     }
     const kinds: Record<string, number> = {};
     const all = [...byId.values()];
+    const extra = this.adminExtra();
     for (const m of all) kinds[m.kind.startsWith("bot") ? "bot" : "human"] = (kinds[m.kind.startsWith("bot") ? "bot" : "human"] ?? 0) + 1;
     return {
       now, version: 0,
       users: { total: num("SELECT COUNT(*) AS n FROM users"), day: num("SELECT COUNT(*) AS n FROM users WHERE last_seen > ?", now - 86_400_000), week: num("SELECT COUNT(*) AS n FROM users WHERE last_seen > ?", now - 7 * 86_400_000), list: players },
       live, matches: all.slice(0, 300), matchTotal: all.length, kinds, withStats, factions: fac, units,
+      timeline: all.map((m) => [m.ts, m.kind.startsWith("bot") ? 1 : 0, m.dur, m.winner]), ...extra,
     };
+  }
+
+  /** Numbers for the charts of the admin page: engagement, load, matchups, economy, feature use. */
+  private adminExtra() {
+    const sql = this.ctx.storage.sql;
+    const per = sql.exec("SELECT uid, COUNT(*) AS n, COUNT(DISTINCT ts / 86400000) AS d, MIN(ts) AS f, MAX(ts) AS l FROM matches GROUP BY uid").toArray() as { uid: string; n: number; d: number; f: number; l: number }[];
+    const sessions = (sql.exec("SELECT started, ended FROM live ORDER BY started").toArray() as { started: number; ended: number }[]).map((r) => [r.started, r.ended]);
+    const signups = (sql.exec("SELECT first_seen AS t FROM users WHERE first_seen IS NOT NULL").toArray() as { t: number }[]).map((r) => r.t);
+    const rows = sql.exec("SELECT fac, opp_fac, won, kind, flat, feat, dur FROM matches WHERE fac IS NOT NULL ORDER BY ts DESC LIMIT 3000").toArray() as { fac: string; opp_fac: string | null; won: number; kind: string; flat: string | null; feat: string | null; dur: number }[];
+    const matrix: Record<string, Record<string, [number, number]>> = {}, econ: Record<string, { n: number; sums: Record<string, number> }> = {}, feat: Record<string, { n: number; won: number }> = {};
+    const used: Record<string, { n: number; won: number }> = {};
+    let featRows = 0;
+    for (const r of rows) {
+      if (r.opp_fac) { const c = ((matrix[r.fac] ??= {})[r.opp_fac] ??= [0, 0]); c[0]++; c[1] += r.won; }
+      if (r.flat) {
+        let f: Flat = {};
+        try { f = JSON.parse(r.flat) as Flat; } catch { continue; }
+        const e = (econ[r.fac] ??= { n: 0, sums: {} });
+        e.n++;
+        for (const k of ["g.income", "g.spent", "g.dmg", "g.kills", "g.lost", "g.units", "g.forts", "g.workers", "g.oilsold", "g.oilmade", "g.strikes", "g.builds", "g.time"]) e.sums[k] = (e.sums[k] ?? 0) + (f[k] ?? 0);
+        const seen = new Set<string>();
+        for (const k of Object.keys(f)) { const m = /^[sf]\.(.+)$/.exec(k); if (m && f[k] > 0) seen.add(m[1]); }
+        for (const c of seen) { const u = (used[c] ??= { n: 0, won: 0 }); u.n++; u.won += r.won; }
+      }
+      if (r.feat) {
+        let f: Record<string, number> = {};
+        try { f = JSON.parse(r.feat) as Record<string, number>; } catch { continue; }
+        featRows++;
+        for (const k of Object.keys(f)) { const u = (feat[k] ??= { n: 0, won: 0 }); u.n++; u.won += r.won; }
+      }
+    }
+    return { engage: { per, sessions, signups }, matrix, econ, usedWin: used, features: feat, featRows, started: sql.exec("SELECT COUNT(*) AS n FROM live").toArray()[0] as { n: number } };
   }
 
   /** Counts a match for each signed-in player in it. Returns false if it was counted before. */
@@ -176,9 +219,9 @@ export class Stats extends DurableObject<Env> {
       const uid = r.uids[seat];
       if (!uid) continue;
       const won = r.winner === seat;
-      const ins = sql.exec("INSERT OR IGNORE INTO matches (id, uid, ts, opp, won, kind, opp_uid, dur, fac, opp_fac, ver, flat, seat) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      const ins = sql.exec("INSERT OR IGNORE INTO matches (id, uid, ts, opp, won, kind, opp_uid, dur, fac, opp_fac, ver, flat, seat, feat) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         r.id, uid, Date.now(), r.names[1 - seat], won ? 1 : 0, r.kind, r.oppUids?.[seat] ?? null, Math.max(0, Math.round(r.dur ?? 0)),
-        r.facs?.[seat] ?? null, r.facs?.[1 - seat] ?? null, r.ver ?? null, r.stats ? JSON.stringify(r.stats[seat]) : null, seat);
+        r.facs?.[seat] ?? null, r.facs?.[1 - seat] ?? null, r.ver ?? null, r.stats ? JSON.stringify(r.stats[seat]) : null, seat, features(r.detail, seat));
       if (ins.rowsWritten === 0) continue; // already there
       counted = true;
       const col = bot ? (won ? "bot_wins" : "bot_losses") : won ? "wins" : "losses";

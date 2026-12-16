@@ -35,6 +35,15 @@
   button, select { background:var(--bg); color:var(--txt); border:1px solid var(--line); border-radius:4px; padding:4px 9px; font:inherit; }
   .note { color:var(--dim); font-size:12px; margin-top:8px; }
   #err { color:var(--bad); }
+  svg text { fill:var(--dim); font:10px Bahnschrift,system-ui,sans-serif; }
+  .legend { display:flex; gap:14px; font-size:12px; color:var(--dim); margin:4px 0 0; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+  .hm td { text-align:center; padding:6px 8px; min-width:62px; border:1px solid var(--bg); }
+  .hm th { text-align:center; }
+  .hm small { display:block; opacity:.7; font-size:10px; }
+  .grid3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(360px,1fr)); gap:18px; }
+  .sub { color:var(--dim); font-size:12px; margin:2px 0 8px; }
+  .tabs { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; } .tabs button.on { border-color:var(--acc); color:var(--acc); }
 </style>
 </head>
 <body>
@@ -46,11 +55,26 @@
 <main>
   <section><h2>Überblick</h2><div class="cards" id="cards"></div></section>
   <section><h2>Läuft gerade</h2><div id="live"></div></section>
+  <div class="grid3">
+    <section><h2>Spiele pro Tag · letzte 30 Tage</h2><div id="chDay"></div><div class="legend"><span><i style="background:var(--acc)"></i>gegen Spieler</span><span><i style="background:#4a6272"></i>gegen Bot</span></div></section>
+    <section><h2>Gleichzeitig laufende Spiele · Spitze je Tag</h2><div id="chPeak"></div><div class="sub">Aus Start und Ende jedes Spiels (nur Spiele, die ein Ende gemeldet haben). Gäste und Bot-Spiele zählen mit, das Tutorial nicht.</div></section>
+    <section><h2>Neue Konten pro Tag</h2><div id="chSign"></div></section>
+  </div>
+  <div class="grid3">
+    <section><h2>Auslastung · Wochentag und Uhrzeit</h2><div id="heat"></div><div class="sub">Spielstart (Ende minus Dauer), letzte 3000 Spiele, Ortszeit deines Browsers. Heller = mehr Spiele.</div></section>
+    <section><h2>Wie lange dauern Spiele</h2><div id="dur"></div><div class="sub" id="durNote"></div></section>
+    <section><h2>Kommen Spieler wieder?</h2><div id="ret"></div><div class="sub" id="retNote"></div></section>
+  </div>
   <div class="row2">
     <section><h2>Fraktionen · Spielhäufigkeit und Siegquote</h2><div id="fac"></div><div class="note" id="facNote"></div></section>
-    <section><h2>Gespielte Spiele nach Version</h2><div id="ver"></div></section>
+    <section><h2>Fraktion gegen Fraktion · Siegquote der Zeile</h2><div id="matrix"></div><div class="note">Zelle: Siegquote der Fraktion links gegen die Fraktion oben, darunter die Anzahl Spiele. Grün = Zeile gewinnt öfter, rot = verliert öfter. Unter 5 Spiele blass.</div></section>
   </div>
-  <section><h2>Einheiten und Befestigungen · Nutzung und Schaden</h2><div class="wrap" id="units"></div><div class="note">Summe über alle Spiele mit übereinstimmenden Zahlen beider Browser. „Schaden je Stück“ = Schaden ÷ erschienene Einheiten (Befestigungen: ÷ gesetzte). Klick auf eine Spaltenüberschrift sortiert.</div></section>
+  <section><h2>Wirtschaft und Kampf je Fraktion · Durchschnitt pro Spiel</h2><div class="wrap" id="econ"></div></section>
+  <div class="row2">
+    <section><h2>Was wird benutzt · Taktik, Forschung, Gebäude</h2><div class="wrap" id="feat"></div><div class="note" id="featNote"></div></section>
+    <section><h2>Spiele nach Regelversion</h2><div id="ver"></div></section>
+  </div>
+  <section><h2>Einheiten und Befestigungen · Nutzung und Schaden</h2><div class="wrap" id="units"></div><div class="note">Summe über alle Spiele mit übereinstimmenden Zahlen beider Browser. „Schaden je Stück“ = Schaden ÷ erschienene Einheiten (Befestigungen: ÷ gesetzte). „Siegquote wenn genutzt“ ist ein Hinweis, kein Beweis: wer gewinnt, kauft oft mehr. Klick auf eine Spaltenüberschrift sortiert.</div></section>
   <section><h2>Spieler</h2><div class="wrap" id="players"></div></section>
   <section><h2>Match-Historie <select id="kindSel"><option value="">alle</option><option value="human">nur Spieler gegen Spieler</option><option value="bot">nur gegen Bot</option></select></h2><div class="wrap" id="matches"></div></section>
 </main>
@@ -72,42 +96,115 @@ function table(head, rows, id) {
   return '<table><thead><tr>' + head.map((h) => `<th class="${h.n ? 'n' : ''}" data-k="${h.k || ''}" data-t="${id || ''}">${esc(h.t)}</th>`).join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>';
 }
 
+const DAY = 86400000, localDay = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+const days = (n, now) => { const t0 = localDay(now); return Array.from({ length: n }, (_, i) => t0 - (n - 1 - i) * DAY); };
+const dlab = (t) => new Date(t).toLocaleDateString('de', { day: '2-digit', month: '2-digit' });
+/** Bars; series = [[values...], ...] stacked, colors per series. */
+function bars(labels, series, colors, h = 120) {
+  const W = 420, pad = 22, n = labels.length, bw = (W - pad) / n;
+  const tot = labels.map((_, i) => series.reduce((a, s) => a + (s[i] || 0), 0)), mx = Math.max(1, ...tot);
+  let g = '';
+  labels.forEach((l, i) => { let y = h - 16; series.forEach((s, si) => { const v = s[i] || 0, bh = v / mx * (h - 30); y -= bh; if (v) g += '<rect x="' + (pad + i * bw + 1) + '" y="' + y.toFixed(1) + '" width="' + Math.max(1, bw - 2).toFixed(1) + '" height="' + bh.toFixed(1) + '" fill="' + colors[si] + '"><title>' + l + ': ' + v + '</title></rect>'; }); });
+  const step = Math.ceil(n / 7);
+  labels.forEach((l, i) => { if (i % step === 0 || i === n - 1) g += '<text x="' + (pad + i * bw + bw / 2) + '" y="' + (h - 3) + '" text-anchor="middle">' + l + '</text>'; });
+  g += '<text x="0" y="10">' + mx + '</text><line x1="' + pad + '" x2="' + W + '" y1="' + (h - 16) + '" y2="' + (h - 16) + '" stroke="#26323b"/>';
+  return '<svg viewBox="0 0 ' + W + ' ' + h + '" width="100%" height="' + h + '">' + g + '</svg>';
+}
+const heatColor = (v, mx) => { const a = mx ? v / mx : 0; return 'rgba(111,183,214,' + (0.08 + a * 0.85).toFixed(2) + ')'; };
+const divColor = (w, n) => { if (w === null) return 'transparent'; const d = (w - 50) / 50, a = Math.min(1, Math.abs(d) * 1.6) * Math.min(1, 0.25 + n / 12); return d >= 0 ? 'rgba(123,196,127,' + a.toFixed(2) + ')' : 'rgba(224,122,106,' + a.toFixed(2) + ')'; };
+const FEATN = { strike: 'Luftschlag', nuke: 'Atombombe', gunship: 'Gunship', emp: 'EMP', gnss: 'GNSS-Lizenz', oil: 'Ölturm ausgebaut', 'build.oil': 'Bau: Ölbohrturm', 'build.chip': 'Bau: Chipfabrik', 'build.lab': 'Bau: Forschungszentrum', 'build.sat': 'Bau: Satellitenstation', 'upgrade.chip': 'Chipfabrik ausgebaut', research: 'Forschung (irgendeine)' };
+const RESN = { kevlar: 'Kevlar-Weste', diy: 'DIY Workshop', napalm: 'Napalm', stim: 'Doping', armor: 'Aktivpanzerung', combat: 'Taktisches Training', opec: 'OPEC-Deal', fort2: 'Befestigung Stufe 2', fort3: 'Befestigung Stufe 3' };
+const featName = (k) => FEATN[k] ?? (k.startsWith('research.') ? 'Forschung: ' + (RESN[k.slice(9)] ?? k.slice(9)) : k);
+
 function render() {
-  const d = D, now = d.now;
-  $('meta').textContent = `Stand ${new Date(now).toLocaleTimeString('de')} · Regelversion ${d.version} · aktualisiert alle 15 s`;
+  const d = D, now = d.now, tl = d.timeline, E = d.engage;
+  $('meta').textContent = 'Stand ' + new Date(now).toLocaleTimeString('de') + ' · Regelversion ' + d.version + ' · aktualisiert alle 15 s';
   const humans = d.kinds.human || 0, bots = d.kinds.bot || 0;
+  const today = localDay(now), mToday = tl.filter((m) => m[0] >= today).length, m7 = tl.filter((m) => m[0] >= now - 7 * DAY).length;
+  const durs = tl.map((m) => m[2]).filter((x) => x > 0).sort((a, b) => a - b), med = durs.length ? durs[Math.floor(durs.length / 2)] : 0;
+  // concurrency from sessions
+  const sess = E.sessions.map(([a, b]) => [a, b > 0 ? b : Math.min(now, a + 90 * 60000)]);
+  const ev = []; for (const [a, b] of sess) { ev.push([a, 1], [b, -1]); } ev.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  const peakDay = {}; let cur = 0; for (const [t, dl] of ev) { cur += dl; const k = localDay(t); if (dl > 0) peakDay[k] = Math.max(peakDay[k] || 0, cur); }
+  const peak7 = Math.max(0, ...days(7, now).map((t) => peakDay[t] || 0));
+  const startedN = sess.length, finished = E.sessions.filter(([a, b]) => b > 0).length, abandoned = E.sessions.filter(([a, b]) => b === 0 && a < now - 90 * 60000).length;
+  const per = E.per, multi = per.filter((p) => p.d >= 2).length, week = per.filter((p) => p.l - p.f >= 7 * DAY).length;
+  const newW = E.signups.filter((t) => t >= now - 7 * DAY).length;
   $('cards').innerHTML = [
-    [d.live.length, 'Spiele laufen jetzt'], [d.users.total, 'Konten mit Discord'], [d.users.day, 'zuletzt 24 h aktiv'], [d.users.week, 'zuletzt 7 Tage aktiv'],
-    [d.matchTotal, 'Spiele gezählt'], [humans, 'davon Spieler gegen Spieler'], [bots, 'davon gegen Bot'],
-  ].map(([n, t]) => `<div class="card"><b>${num(n)}</b><span>${esc(t)}</span></div>`).join('');
+    [d.live.length, 'Spiele laufen jetzt'], [peak7, 'Spitze gleichzeitig (7 Tage)'], [mToday, 'Spiele heute'], [m7, 'Spiele in 7 Tagen'],
+    [d.users.total, 'Konten mit Discord'], [d.users.day, 'aktiv in 24 h'], [d.users.week, 'aktiv in 7 Tagen'], [newW, 'neue Konten (7 Tage)'],
+    [startedN ? pct(finished, startedN) + ' %' : '–', 'gestartete Spiele, die zu Ende gespielt wurden'], [mmss(med), 'mittlere Spieldauer'],
+    [per.length ? pct(multi, per.length) + ' %' : '–', 'Spieler an 2+ Tagen aktiv'], [humans + ' / ' + bots, 'gegen Spieler / gegen Bot'],
+  ].map(([n, t]) => '<div class="card"><b>' + (typeof n === 'number' ? num(n) : n) + '</b><span>' + esc(t) + '</span></div>').join('');
 
   $('live').innerHTML = d.live.length ? table([{ t: 'Seit' }, { t: 'Spieler' }, { t: 'Art' }, { t: 'Fraktionen' }, { t: 'Version', n: 1 }],
-    d.live.map((m) => `<tr><td><span class="pill live">läuft</span> ${esc(ago(m.started, now))}</td><td>${esc(m.names[0])} <span class="dim">gegen</span> ${esc(m.names[1])}</td><td>${esc(m.kind)}</td><td>${esc(facName(m.facs[0]))} · ${esc(facName(m.facs[1]))}</td><td class="n">${m.ver ?? ''}</td></tr>`))
+    d.live.map((m) => '<tr><td><span class="pill live">läuft</span> ' + esc(ago(m.started, now)) + '</td><td>' + esc(m.names[0]) + ' <span class="dim">gegen</span> ' + esc(m.names[1]) + '</td><td>' + esc(m.kind) + '</td><td>' + esc(facName(m.facs[0])) + ' · ' + esc(facName(m.facs[1])) + '</td><td class="n">' + (m.ver ?? '') + '</td></tr>'))
     : '<div class="empty">Im Moment läuft kein Spiel (Tutorial zählt nicht). Abgebrochene Spiele verschwinden nach 90 Minuten.</div>';
 
-  const fs = Object.entries(d.factions).sort((a, b) => b[1].played - a[1].played);
-  const maxP = Math.max(1, ...fs.map(([, f]) => f.played));
+  const d30 = days(30, now), lab30 = d30.map(dlab);
+  const cnt = (arr) => d30.map((t) => arr.filter((m) => m >= t && m < t + DAY).length);
+  $('chDay').innerHTML = bars(lab30, [cnt(tl.filter((m) => !m[1]).map((m) => m[0])), cnt(tl.filter((m) => m[1]).map((m) => m[0]))], ['#6fb7d6', '#4a6272']);
+  $('chPeak').innerHTML = bars(lab30, [d30.map((t) => peakDay[t] || 0)], ['#7bc47f']);
+  $('chSign').innerHTML = bars(lab30, [cnt(E.signups)], ['#e0b45a']);
+
+  // heat weekday x hour
+  const hm = Array.from({ length: 7 }, () => Array(24).fill(0)); let hmx = 0;
+  for (const m of tl) { const t = new Date(m[0] - (m[2] || 0) * 1000), wd = (t.getDay() + 6) % 7, h = t.getHours(); hm[wd][h]++; hmx = Math.max(hmx, hm[wd][h]); }
+  const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+  let hs = '<svg viewBox="0 0 440 150" width="100%">';
+  hm.forEach((row, y) => { hs += '<text x="0" y="' + (y * 17 + 22) + '">' + WD[y] + '</text>'; row.forEach((v, x) => { hs += '<rect x="' + (22 + x * 17) + '" y="' + (y * 17 + 10) + '" width="15" height="15" rx="2" fill="' + heatColor(v, hmx) + '"><title>' + WD[y] + ' ' + x + ' Uhr: ' + v + ' Spiele</title></rect>'; }); });
+  for (let x = 0; x < 24; x += 3) hs += '<text x="' + (22 + x * 17 + 7) + '" y="140" text-anchor="middle">' + x + '</text>';
+  $('heat').innerHTML = hs + '</svg>';
+
+  // duration histogram
+  const B = [[0, 120, 'unter 2 min'], [120, 300, '2–5'], [300, 600, '5–10'], [600, 900, '10–15'], [900, 1190, '15–20'], [1190, 1e9, 'Zeitlimit (20)']];
+  const dc = B.map(([lo, hi]) => tl.filter((m) => m[2] > 0 && m[2] >= lo && m[2] < hi).length);
+  $('dur').innerHTML = bars(B.map((b) => b[2]), [dc], ['#6fb7d6'], 130);
+  const dn = dc.reduce((a, b) => a + b, 0);
+  $('durNote').textContent = dn ? 'Unter 2 Minuten: ' + pct(dc[0], dn) + ' % (Abbruch oder Aufgabe?) · Zeitlimit erreicht: ' + pct(dc[5], dn) + ' % (Spiel kommt nicht zum Ende?) · Mittel ' + mmss(med) + ' · Gestartet ' + startedN + ', zu Ende ' + finished + ', abgebrochen ' + abandoned : '';
+
+  // retention
+  const buckets = [['1 Spiel', (p) => p.n === 1], ['2–4', (p) => p.n >= 2 && p.n <= 4], ['5–9', (p) => p.n >= 5 && p.n <= 9], ['10 und mehr', (p) => p.n >= 10]];
+  const bc = buckets.map(([, f]) => per.filter(f).length);
+  $('ret').innerHTML = bars(buckets.map((b) => b[0]), [bc], ['#7bc47f'], 130);
+  $('retNote').textContent = per.length ? per.length + ' Spieler mit gezähltem Spiel · Ø ' + (per.reduce((a, p) => a + p.n, 0) / per.length).toFixed(1) + ' Spiele je Spieler · an 2+ verschiedenen Tagen: ' + pct(multi, per.length) + ' % · mehr als 7 Tage nach dem ersten Spiel noch aktiv: ' + pct(week, per.length) + ' %' : 'Noch keine Spieler.';
+
+  // factions
+  const fs = Object.entries(d.factions).sort((a, b) => b[1].played - a[1].played), maxP = Math.max(1, ...fs.map(([, f]) => f.played));
   $('fac').innerHTML = fs.length ? table([{ t: 'Fraktion' }, { t: 'Gespielt', n: 1 }, { t: '' }, { t: 'Siegquote', n: 1 }, { t: 'nur gegen Spieler', n: 1 }],
-    fs.map(([k, f]) => { const w = pct(f.won, f.played), wh = pct(f.humanWon, f.human), off = (w !== null && f.played >= 10 && Math.abs(w - 50) >= 15) ? 'warn' : ''; return `<tr><td>${esc(facName(k))}</td><td class="n">${f.played}</td><td><span class="bar" style="width:${Math.round(f.played / maxP * 110)}px"></span></td><td class="n ${off}">${w}%</td><td class="n dim">${wh === null ? '–' : wh + '% (' + f.human + ')'}</td></tr>`; })) : '<div class="empty">Noch keine Spiele mit Fraktion.</div>';
+    fs.map(([k, f]) => { const w = pct(f.won, f.played), wh = pct(f.humanWon, f.human), off = (w !== null && f.played >= 10 && Math.abs(w - 50) >= 15) ? 'warn' : ''; return '<tr><td>' + esc(facName(k)) + '</td><td class="n">' + f.played + '</td><td><span class="bar" style="width:' + Math.round(f.played / maxP * 110) + 'px"></span></td><td class="n ' + off + '">' + w + '%</td><td class="n dim">' + (wh === null ? '–' : wh + '% (' + f.human + ')') + '</td></tr>'; })) : '<div class="empty">Noch keine Spiele mit Fraktion.</div>';
   $('facNote').textContent = 'Gelb: mindestens 10 Spiele und mehr als 15 Punkte neben 50 %. Eine Siegquote ist ohne Gegenfraktion nur ein Hinweis (gegen Bot zählt mit).';
+  const fk = Object.keys(FAC);
+  $('matrix').innerHTML = '<table class="hm"><thead><tr><th></th>' + fk.map((o) => '<th>' + esc(facName(o).split(' ')[0]) + '</th>').join('') + '</tr></thead><tbody>' + fk.map((r) => '<tr><th style="text-align:left">' + esc(facName(r).split(' ')[0]) + '</th>' + fk.map((o) => { const c = (d.matrix[r] || {})[o]; if (!c || !c[0]) return '<td class="dim">–</td>'; const w = pct(c[1], c[0]); return '<td style="background:' + divColor(w, c[0]) + '">' + w + ' %<small>' + c[0] + '</small></td>'; }).join('') + '</tr>').join('') + '</tbody></table>';
 
-  const vers = {};
-  for (const m of d.matches) vers[m.ver ?? 0] = (vers[m.ver ?? 0] || 0) + 1;
-  $('ver').innerHTML = table([{ t: 'Version' }, { t: 'Spiele (letzte 300)', n: 1 }], Object.entries(vers).sort((a, b) => b[0] - a[0]).map(([v, n]) => `<tr><td>${v === '0' ? 'älter / unbekannt' : v}</td><td class="n">${n}</td></tr>`));
+  // economy per faction
+  const EC = [['g.income', 'Einnahmen'], ['g.spent', 'Ausgegeben'], ['g.workers', 'Arbeiter'], ['g.units', 'Einheiten'], ['g.forts', 'Stellungen'], ['g.builds', 'Gebäude'], ['g.dmg', 'Schaden'], ['g.kills', 'Abschüsse'], ['g.lost', 'Verluste'], ['g.oilsold', 'Öl verkauft']];
+  const ef = Object.entries(d.econ).sort((a, b) => b[1].n - a[1].n);
+  $('econ').innerHTML = ef.length ? table([{ t: 'Fraktion' }, { t: 'Spiele', n: 1 }, ...EC.map(([, t]) => ({ t, n: 1 }))], ef.map(([k, e]) => '<tr><td>' + esc(facName(k)) + '</td><td class="n">' + e.n + '</td>' + EC.map(([key]) => '<td class="n">' + num((e.sums[key] || 0) / e.n) + '</td>').join('') + '</tr>')) : '<div class="empty">Noch keine Zahlen.</div>';
 
-  const us = Object.entries(d.units).map(([k, u]) => ({ k, ...u, base: u.spawned || u.placed, per: (u.spawned || u.placed) ? u.dmg / (u.spawned || u.placed) : 0, kd: u.lost ? u.kills / u.lost : u.kills }));
+  // features
+  const fe = Object.entries(d.features).sort((a, b) => b[1].n - a[1].n);
+  $('feat').innerHTML = fe.length ? table([{ t: 'Funktion' }, { t: 'in % der Spiele', n: 1 }, { t: '' }, { t: 'Spiele', n: 1 }, { t: 'Siegquote wenn genutzt', n: 1 }],
+    fe.map(([k, u]) => '<tr><td>' + esc(featName(k)) + '</td><td class="n">' + pct(u.n, d.featRows) + '%</td><td><span class="bar" style="width:' + Math.round(u.n / d.featRows * 110) + 'px"></span></td><td class="n">' + u.n + '</td><td class="n dim">' + pct(u.won, u.n) + '%</td></tr>')) : '<div class="empty">Noch keine Daten (wird ab dem nächsten gespielten Spiel nach dem Update gesammelt).</div>';
+  $('featNote').textContent = d.featRows ? 'Grundlage: ' + d.featRows + ' Spiele mit Ereignis-Daten. Ein Spiel zählt einmal je Funktion, egal wie oft sie genutzt wurde.' : '';
+
+  const vers = {}; for (const m of d.matches) { const v = (vers[m.ver ?? 0] ??= { n: 0, dur: 0 }); v.n++; v.dur += m.dur; }
+  $('ver').innerHTML = table([{ t: 'Version' }, { t: 'Spiele (letzte 300)', n: 1 }, { t: 'Ø Dauer', n: 1 }], Object.entries(vers).sort((a, b) => b[0] - a[0]).map(([v, o]) => '<tr><td>' + (v === '0' ? 'älter / unbekannt' : v) + '</td><td class="n">' + o.n + '</td><td class="n">' + (o.dur ? mmss(o.dur / o.n) : '–') + '</td></tr>'));
+
+  const nStat = d.withStats || 1;
+  const us = Object.entries(d.units).map(([k, u]) => { const w = d.usedWin[k]; return { k, ...u, base: u.spawned || u.placed, per: (u.spawned || u.placed) ? u.dmg / (u.spawned || u.placed) : 0, kd: u.lost ? u.kills / u.lost : u.kills, use: w ? w.n / nStat * 100 : 0, win: w && w.n ? w.won / w.n * 100 : 0, wn: w ? w.n : 0 }; });
   us.sort((a, b) => (b[sortKey.units] ?? 0) - (a[sortKey.units] ?? 0));
   const maxD = Math.max(1, ...us.map((u) => u.dmg));
-  $('units').innerHTML = us.length ? table([{ t: 'Einheit', k: 'k' }, { t: 'Spiele mit Nutzung', n: 1, k: 'matches' }, { t: 'Erschienen / gesetzt', n: 1, k: 'base' }, { t: 'Schaden', n: 1, k: 'dmg' }, { t: '' }, { t: 'Schaden je Stück', n: 1, k: 'per' }, { t: 'Abschüsse', n: 1, k: 'kills' }, { t: 'Verloren', n: 1, k: 'lost' }, { t: 'Abschuss je Verlust', n: 1, k: 'kd' }],
-    us.map((u) => `<tr><td>${esc(cardName(u.k))}</td><td class="n">${u.matches}</td><td class="n">${num(u.base)}</td><td class="n">${num(u.dmg)}</td><td><span class="bar g" style="width:${Math.round(u.dmg / maxD * 120)}px"></span></td><td class="n">${num(u.per)}</td><td class="n">${num(u.kills)}</td><td class="n">${num(u.lost)}</td><td class="n">${u.kd.toFixed(1)}</td></tr>`), 'units') : '<div class="empty">Noch keine Einheiten-Zahlen.</div>';
+  $('units').innerHTML = us.length ? table([{ t: 'Einheit', k: 'k' }, { t: 'in % der Spiele', n: 1, k: 'use' }, { t: 'Siegquote wenn genutzt', n: 1, k: 'win' }, { t: 'Erschienen / gesetzt', n: 1, k: 'base' }, { t: 'Schaden', n: 1, k: 'dmg' }, { t: '' }, { t: 'Schaden je Stück', n: 1, k: 'per' }, { t: 'Abschüsse', n: 1, k: 'kills' }, { t: 'Verloren', n: 1, k: 'lost' }, { t: 'Abschuss je Verlust', n: 1, k: 'kd' }],
+    us.map((u) => '<tr><td>' + esc(cardName(u.k)) + '</td><td class="n">' + Math.round(u.use) + '%</td><td class="n ' + (u.wn >= 15 && Math.abs(u.win - 50) >= 15 ? 'warn' : 'dim') + '">' + Math.round(u.win) + '% <small>(' + u.wn + ')</small></td><td class="n">' + num(u.base) + '</td><td class="n">' + num(u.dmg) + '</td><td><span class="bar g" style="width:' + Math.round(u.dmg / maxD * 120) + 'px"></span></td><td class="n">' + num(u.per) + '</td><td class="n">' + num(u.kills) + '</td><td class="n">' + num(u.lost) + '</td><td class="n">' + u.kd.toFixed(1) + '</td></tr>'), 'units') : '<div class="empty">Noch keine Einheiten-Zahlen.</div>';
 
   const pl = d.users.list;
   $('players').innerHTML = pl.length ? table([{ t: 'Name' }, { t: 'ID' }, { t: 'Zuletzt da' }, { t: 'Seit' }, { t: 'Siege', n: 1 }, { t: 'Niederlagen', n: 1 }, { t: 'gegen Bot (S/N)', n: 1 }],
-    pl.map((p) => `<tr><td>${esc(p.name)}</td><td class="dim">${esc(p.uid)}</td><td>${esc(ago(p.last_seen, now))}</td><td>${dt(p.first_seen)}</td><td class="n win">${p.wins}</td><td class="n lose">${p.losses}</td><td class="n dim">${p.bot_wins} / ${p.bot_losses}</td></tr>`)) : '<div class="empty">Noch niemand angemeldet.</div>';
+    pl.map((p) => '<tr><td>' + esc(p.name) + '</td><td class="dim">' + esc(p.uid) + '</td><td>' + esc(ago(p.last_seen, now)) + '</td><td>' + dt(p.first_seen) + '</td><td class="n win">' + p.wins + '</td><td class="n lose">' + p.losses + '</td><td class="n dim">' + p.bot_wins + ' / ' + p.bot_losses + '</td></tr>')) : '<div class="empty">Noch niemand angemeldet.</div>';
 
   const ms = d.matches.filter((m) => !kind || (kind === 'bot') === m.kind.startsWith('bot'));
   $('matches').innerHTML = ms.length ? table([{ t: 'Wann' }, { t: 'Spieler 1' }, { t: 'Spieler 2' }, { t: 'Sieger' }, { t: 'Art' }, { t: 'Dauer', n: 1 }, { t: 'Version', n: 1 }],
-    ms.map((m) => `<tr><td>${dt(m.ts)}</td><td class="${m.winner === 0 ? 'win' : ''}">${esc(m.names[0] || '?')} <span class="dim">${esc(facName(m.facs[0]))}</span></td><td class="${m.winner === 1 ? 'win' : ''}">${esc(m.names[1] || '?')} <span class="dim">${esc(facName(m.facs[1]))}</span></td><td>${m.winner < 0 ? '–' : esc(m.names[m.winner] || '?')}</td><td>${esc(m.kind)}</td><td class="n">${m.dur ? mmss(m.dur) : '–'}</td><td class="n">${m.ver ?? ''}</td></tr>`)) : '<div class="empty">Noch keine Spiele.</div>';
+    ms.map((m) => '<tr><td>' + dt(m.ts) + '</td><td class="' + (m.winner === 0 ? 'win' : '') + '">' + esc(m.names[0] || '?') + ' <span class="dim">' + esc(facName(m.facs[0])) + '</span></td><td class="' + (m.winner === 1 ? 'win' : '') + '">' + esc(m.names[1] || '?') + ' <span class="dim">' + esc(facName(m.facs[1])) + '</span></td><td>' + (m.winner < 0 ? '–' : esc(m.names[m.winner] || '?')) + '</td><td>' + esc(m.kind) + '</td><td class="n">' + (m.dur ? mmss(m.dur) : '–') + '</td><td class="n">' + (m.ver ?? '') + '</td></tr>')) : '<div class="empty">Noch keine Spiele.</div>';
 }
 
 async function load() {
