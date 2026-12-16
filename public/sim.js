@@ -4,6 +4,7 @@
 
 import { cityBlast, cityBlocked, cityBox, cityFirst, cityHit, cityPace, cityPush, cityWay, CITY_PACE, fogReach, townSight } from "./city.js";
 import { decoNear, makeDecoIndex } from "./deco.js";
+import { garrisonPlace, garrisonPlan, UP as HUP } from "./house-up.js";
 import { houseGoal } from "./houses.js";
 import { capacity as campCap, roleOf as campRole, slotPos as campSlot } from "./camp-form.js";
 
@@ -220,6 +221,7 @@ export const REPAIRABLE = new Set(["kol", "mas", "tec", "mini", "med", "rad", "b
 export function statsFor(b, u) {
   let d = withSpeed(statsOf(u.t, u.w), b.fac?.[u.team]?.spd ?? 1);
   if (u.rv && d.d) d = { ...d, d: d.d * PIO.atk }; // a vehicle stood up by a pioneer hits with 80 %
+  if (u.roof !== undefined || u.gar !== undefined) d = { ...d, r: d.r + HUP.roofRange }; // high ground
   const r = b.research?.[u.team];
   if (!r) return d;
   if (r.napalm && d.flame) return { ...d, d: d.d * 1.25 };
@@ -561,6 +563,7 @@ function steer(b, u, vx, vy, goal) {
 const townClass = (t) => (UNITS[t].huge ? 2 : UNITS[t].armor && !UNITS[t].bike ? 1 : 0); // the motorcycle takes the narrow paths like a man
 /** Town: direct fire does not go through a house (lobbed grenades, shells, missiles and aircraft fire over them). */
 function shut(b, u, a, e) {
+  if (u.roof !== undefined || u.gar !== undefined || e.gar !== undefined || e.roof !== undefined) return false; // the roof sees over the houses and is seen
   if (!b.city || a.sp || a.nade || a.jav || a.sting || UNITS[u.t].air || UNITS[e.t].air) return false;
   return cityBlocked(b.city, u.x, u.y, e.x, e.y);
 }
@@ -579,6 +582,7 @@ function target(b, u) {
   const look = (e) => {
     if (e.team === u.team || e.dead || e.home || e.hid) return;
     const air = UNITS[e.t].air;
+    if (e.roof !== undefined && !UNITS[u.t].air) return; // nobody on the ground shoots up at a roof emplacement; only aircraft do
     if (a.aa && !air) return;
     if (a.noAir && air) return;
     if (a.foot && e.t !== "sol") return; // the biker only goes for infantry
@@ -848,7 +852,7 @@ export function stepBattle(b, ev) {
   deco = b.rt ? decoFor(b) : null;
   blocks = b.rt ? b.units.filter((f) => !f.dead && !f.home && (UNITS[f.t].bld || UNITS[f.t].immobile || f.empty || vehicle(f))) : [];
   if (b.rt) hideInFog(b);
-  if (b.rt) campPlan(b);
+  if (b.rt) { campPlan(b); garrisonPlan(b); }
   for (const u of b.units) {
     if (u.dead || u.home) continue;
     let d = statsFor(b, u);
@@ -862,6 +866,7 @@ export function stepBattle(b, ev) {
     if (u.rv && b.tick >= u.exp) { u.home = true; ev.push({ k: "expire", u }); continue; } // its 60 s are up
     if (u.cons > 0) continue; // still being built (real-time match)
     if (UNITS[u.t].camp) continue; // the rally camp neither shoots nor moves
+    if (u.gar !== undefined && !garrisonPlace(b, u)) continue; // a man in a garrison stands on the roof
     if (u.t !== "sol") {
       if (leaving(u)) {
         u.evac += dt;
@@ -878,7 +883,7 @@ export function stepBattle(b, ev) {
       continue;
     }
     // real-time match: with less than 1 oil in the storage motorized units stand (they still fight)
-    const stuck = !!(d.fuel && b.dry?.[u.team]);
+    const stuck = !!(d.fuel && b.dry?.[u.team]) || u.gar !== undefined; // (the garrison stands, too)
     const e = target(b, u);
     const fast = d.s + MARCH_ADD * (jam ? EMP.slow : 1); // marching speed; the EMP slows the bonus as well
     const townFast = d.s + (u.t === "sol" ? MARCH_ADD_TOWN_SOL : MARCH_ADD_TOWN) * (jam ? EMP.slow : 1); // the same in the town: the boost shrinks to MARCH_ADD_TOWN
@@ -951,7 +956,7 @@ export function stepBattle(b, ev) {
   separate(b);
   if (deco) decoStep(b);
   if (b.city) for (const u of b.units) {
-    if (u.dead || u.home || UNITS[u.t].air || UNITS[u.t].immobile || UNITS[u.t].bld) continue;
+    if (u.dead || u.home || UNITS[u.t].air || UNITS[u.t].immobile || UNITS[u.t].bld || u.gar !== undefined) continue;
     cityPush(b.city, u, hbOf(u)); // houses are solid for everyone, a tank too (it shoots them down, it does not roll over them); the body is smaller than the clearance of the path field (PADS in city.js), else a unit at a corner is pushed back for ever
   }
   if (b.rt) for (const u of b.units) { unstick(b, u); if (u.lk && (!u.pz || b.tick >= u.pz.until)) u.lk = 0; }

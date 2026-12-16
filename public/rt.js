@@ -4,6 +4,7 @@ import { createBattle, DT, EMP, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, sim
 import { facMods } from "./factions.js";
 import { cityBox, makeCity } from "./city.js";
 import { HOUSE, houseStep, makeHouses, houseKnow } from "./houses.js";
+import { houseUpBook, houseUpCheck, houseUpStep, UP } from "./house-up.js";
 import { cardPrice, chipPrice, FORT_CARDS, placesOf, REK, TIER, UNIT_CARDS, UNIT_FACTION, unitChips, unitPrice } from "./rt-cards.js";
 
 export const RT = {
@@ -143,6 +144,8 @@ export function createRt(seed, opts = {}) {
   b.queue = [{}, {}];
   b.bonusOf = [false, false];
   b.town = [0, 0]; // points collected so far (houses and breakthroughs; the first to HOUSE.target wins)
+  b.hup = []; // upgrades of houses ordered and not yet built (house-up.js)
+  b.hcamp = []; // buildings with a garrison
   b.hz = makeHouses(opts.houses === false ? [] : b.city); // who holds which house (houses.js; `houses: false` only for tests of other rules)
   b.dc = {}; // decoration the vehicles have flattened: id -> tick + 1 (deco.js, sim.js decoStep)
   b.townAlone = null; // the side that is alone in the town (only that side collects town points, Ben 17.12.2026: no stacking at the edge)
@@ -192,12 +195,12 @@ export function createRt(seed, opts = {}) {
 /** Units that never cross the last line (aircraft and the biker): they patrol in front of it. */
 const noEnd = (u) => UNITS[u.t].air || UNITS[u.t].noEnd;
 const mobile = (u) => !u.dead && !u.home && !u.empty && !UNITS[u.t].bld && !UNITS[u.t].immobile;
-const fortCount = (b, team) => b.units.filter((u) => u.team === team && !u.dead && UNITS[u.t].bld && u.t !== "mgx").length; // the start nests are not placed, they do not use up the limit
+const fortCount = (b, team) => b.units.filter((u) => u.team === team && !u.dead && UNITS[u.t].bld && u.t !== "mgx" && u.roof === undefined).length; // the start nests are not placed, they do not use up the limit
 
 /** Would this emplacement be accepted? Error code or null (the client uses it to refuse a click before sending). */
 export function fortCheck(b, team, a) {
   if (fortCount(b, team) >= RT.maxForts) return "forts";
-  if (b.units.filter((u) => u.team === team && !u.dead && u.t === a.key).length >= RT.maxPerFort) return "kind";
+  if (b.units.filter((u) => u.team === team && !u.dead && u.t === a.key && u.roof === undefined).length >= RT.maxPerFort) return "kind";
   const zone = fortZone(b, team);
   if (!zone || a.x < zone[0] || a.x > zone[1] || a.y < 40 || a.y > RT.h - 40) return "half";
   if (b.city?.some((c) => !c.dead && Math.abs(a.x - c.x) < c.hw + (HB[a.key] ?? 30) + 10 && Math.abs(a.y - c.y) < c.hh + (HB[a.key] ?? 30) + 10)) return "half"; // not inside a house
@@ -401,9 +404,15 @@ function applyOne(b, team, a) {
   }
   if (a?.type === "demolish") { // tear down an own emplacement: gone with the next step, the team gets RT.demolishBack of its price
     const u = b.units.find((q) => q.id === a.id);
-    if (!u || u.team !== team || u.dead || !UNITS[u.t].bld || u.t === "mgx" || !FORT_CARDS.includes(u.t)) return "bad";
+    if (!u || u.team !== team || u.dead || !UNITS[u.t].bld || u.t === "mgx" || !FORT_CARDS.includes(u.t) || u.roof !== undefined) return "bad";
     if ((b.raze ?? []).includes(u.id)) return "bad";
     b.raze = [...(b.raze ?? []), u.id]; // a new array: rtPreview works on a shallow copy and must not touch the real state
+    return null;
+  }
+  if (a?.type === "houseup") { // an upgrade of a held house: roof emplacement, garrison or bunker plates (house-up.js)
+    const err = houseUpCheck(b, team, a);
+    if (err) return err;
+    houseUpBook(b, team, a);
     return null;
   }
   if (a?.type === "spawn") {
@@ -615,6 +624,7 @@ function tearDown(b) {
 export function rtStep(b, ev = []) {
   if (b.over) return;
   tearDown(b);
+  houseUpStep(b);
   construct(b, ev);
   for (const team of [0, 1]) burnOil(b, team);
   for (const s of b.strikes) if (s.tick === b.tick) ev.push({ k: "jet", x: s.x, y: s.y, team: s.team });
@@ -735,6 +745,7 @@ export function rtValid(a) {
   if (a?.type === "give") return (a.res === "money" || a.res === "oil" || a.res === "chips") && Number.isInteger(a.amount) && a.amount !== 0 && (a.res === "money" || a.amount > 0) && Math.abs(a.amount) <= 1_000_000_000 && (a.to === 0 || a.to === 1);
   if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "demolish") return Number.isInteger(a.id);
+  if (a?.type === "houseup") return Number.isInteger(a.i) && a.i >= 0 && UP.keys.includes(a.key);
   return false;
 }
 
@@ -751,6 +762,7 @@ export function rtEntry(tick, team, a) {
     sell: () => ({ type: "sell", n: a.n }),
     spawn: () => ({ type: "spawn", y: Math.round(a.y) }),
     demolish: () => ({ type: "demolish", id: a.id }),
+    houseup: () => ({ type: "houseup", i: a.i, key: a.key }),
     give: () => ({ type: "give", res: a.res, amount: a.amount, to: a.to }),
     emp: () => ({ type: "emp", x: Math.round(a.x), y: Math.round(a.y) }),
     research: () => ({ type: "research", key: a.key }),

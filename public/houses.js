@@ -6,6 +6,7 @@
 import { DT, UNITS, WEAPONS, revealRadius } from "./sim.js";
 import { fogReach } from "./city.js";
 import { TIER } from "./rt-cards.js";
+import { houseTaken } from "./house-up.js";
 
 /** The numbers (kept here, not in RT, so that houses.js does not import rt.js: sim.js imports this file). */
 export const HOUSE = {
@@ -76,6 +77,7 @@ export function houseStep(b, ev) {
       h.cs[k] += dt;
       if (h.cs[k] >= HOUSE.secs - 1e-6) {
         h.own[k] = t; h.ct[k] = -1; h.cs[k] = 0; h.kn[t][k] = t;
+        houseTaken(b, k, t);
         const c = city[h.ids[k]];
         ev.push({ k: "take", team: t, house: h.ids[k], x: c.x, y: c.y });
       }

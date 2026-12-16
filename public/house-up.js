@@ -1,0 +1,130 @@
+// House upgrades (docs/packages/haus-ausbau.md): a held house can carry emplacements on its roof (artillery, machine gun nest, anti-tank), take in up to five
+// infantrymen as a garrison (rally camp), and be fortified (steel plates, double health). Pure rules, shared by server, browsers and tests.
+// The order only books the upgrade (`b.hup`, a new array each time because rtPreview works on a shallow copy); `houseUpStep` makes it real in the next step.
+import { UNITS, simUnit } from "./sim.js";
+import { cardPrice } from "./rt-cards.js";
+
+export const UP = {
+  keys: ["mor", "mg", "pak", "camp", "bunker"],
+  bunkerPrice: 150_000, // steel plates round the façade (Ben 17.12.2026)
+  bunkerHp: 2, // times the health of the house
+  roofRange: 200, // everything on a roof sees and shoots this much further (high ground)
+  garrison: 5, // men in one house
+  join: 120, // an infantryman this close to the wall of a house with a garrison joins it
+  buildTicks: 300, // the same 5 s as every emplacement (RT.buildTicks)
+};
+
+/** Price of an upgrade: the card price of the emplacement, or the fixed price of the bunker plates. */
+export const upPrice = (key) => (key === "bunker" ? UP.bunkerPrice : cardPrice(key));
+
+/** The index of the complex a building belongs to (-1 for stalls and when there are no houses). */
+export function complexOf(b, i) {
+  const h = b.hz;
+  if (!h || !h.mem) return -1;
+  for (let k = 0; k < h.mem.length; k++) if (h.mem[k].includes(i)) return k;
+  return -1;
+}
+
+/** What the building carries already, pending orders included. */
+export function upsOf(b, i) {
+  const c = b.city?.[i], has = { ...(c?.up ?? {}) };
+  if (c?.bk) has.bunker = 1;
+  for (const o of b.hup ?? []) if (o.i === i) has[o.key] = 1;
+  return has;
+}
+
+/** Would this upgrade be accepted? Error code or null (the client uses it to refuse a click). */
+export function houseUpCheck(b, team, a) {
+  const c = Number.isInteger(a?.i) ? b.city?.[a.i] : null;
+  if (!c || c.stall || c.dead || !UP.keys.includes(a.key)) return "bad";
+  const k = complexOf(b, a.i);
+  if (k < 0 || b.hz.own[k] !== team) return "own"; // only houses the own side holds
+  if (upsOf(b, a.i)[a.key]) return "built";
+  if (b.money[team] < upPrice(a.key)) return "money";
+  return null;
+}
+
+/** The place on the roof of an emplacement: the three kinds stand side by side. */
+export function roofSpot(c, key) {
+  const step = Math.min(34, c.hw * 0.7), n = key === "mor" ? -1 : key === "pak" ? 1 : 0;
+  return { x: c.x + n * step, y: c.y };
+}
+/** The place of a man of the garrison (slot 0..4): two rows along the roof. */
+export function garrisonSpot(c, slot) {
+  const sx = Math.min(24, (c.hw * 0.9) / 2), sy = Math.min(16, c.hh * 0.45);
+  return { x: c.x + (slot - 2) * sx, y: c.y + (slot % 2 ? sy : -sy) };
+}
+
+/** Books the order (money out, upgrade pending). */
+export function houseUpBook(b, team, a) {
+  b.money[team] -= upPrice(a.key);
+  b.hup = [...(b.hup ?? []), { i: a.i, key: a.key, team }];
+}
+
+/** Once per step, before the fight: pending upgrades become real. */
+export function houseUpStep(b) {
+  if (!b.hup?.length) return;
+  const todo = b.hup;
+  b.hup = [];
+  for (const o of todo) {
+    const c = b.city[o.i];
+    if (!c || c.dead) continue;
+    if (o.key === "bunker") { c.bk = 1; c.hp += c.mh; c.mh *= UP.bunkerHp; continue; }
+    c.up = { ...(c.up ?? {}), [o.key]: 1 };
+    if (o.key === "camp") { if (!(b.hcamp ?? []).includes(o.i)) b.hcamp = [...(b.hcamp ?? []), o.i]; continue; }
+    const p = roofSpot(c, o.key), u = simUnit(b, { id: b.nid++, t: o.key, team: o.team, x: p.x, y: p.y }, 0.25);
+    u.card = o.key;
+    u.roof = o.i;
+    u.cons = UP.buildTicks;
+    b.units.push(u);
+  }
+}
+
+/** A house falls: everything on its roof and in it goes down with it. */
+export function houseFell(b, i) {
+  for (const u of b.units) if (!u.dead && (u.roof === i || u.gar === i)) u.hp = 0;
+}
+
+/** The house changed hands: the emplacements on the roof go to the new holder, the old garrison leaves. */
+export function houseTaken(b, k, team) {
+  const mem = b.hz.mem[k];
+  for (const u of b.units) {
+    if (u.dead) continue;
+    if (mem.includes(u.roof) && u.team !== team) { u.team = team; u.tg = null; }
+    if (mem.includes(u.gar) && u.team !== team) { u.gar = undefined; u.gs = undefined; }
+  }
+}
+
+const canJoin = (u) => u.t === "sol" && !u.dead && !u.home && !u.empty && !u.flee && !u.rv && !(u.cons > 0) && u.hp > 0 && u.evac === undefined && u.gar === undefined && u.cp === undefined;
+const wallGap = (c, x, y) => { const dx = Math.max(0, Math.abs(x - c.x) - c.hw), dy = Math.max(0, Math.abs(y - c.y) - c.hh); return Math.sqrt(dx * dx + dy * dy); };
+
+/** Once per step: infantry of the holder close to a house with a garrison goes in (up to five). */
+export function garrisonPlan(b) {
+  if (!b.hcamp?.length) return;
+  for (const i of b.hcamp) {
+    const c = b.city[i];
+    if (!c || c.dead) continue;
+    const k = complexOf(b, i), team = k < 0 ? -1 : b.hz.own[k];
+    if (team < 0) continue;
+    const used = new Set();
+    for (const u of b.units) if (u.gar === i && !u.dead && u.team === team) used.add(u.gs);
+    if (used.size >= UP.garrison) continue;
+    for (const u of b.units) {
+      if (u.team !== team || !canJoin(u) || wallGap(c, u.x, u.y) > UP.join) continue;
+      let s = 0;
+      while (used.has(s)) s++;
+      if (s >= UP.garrison) break;
+      used.add(s);
+      u.gar = i; u.gs = s; u.tg = null;
+    }
+  }
+}
+
+/** A man of the garrison stands on its place on the roof (or dies when the house is gone). Returns false when he is no garrison man any more. */
+export function garrisonPlace(b, u) {
+  const c = b.city[u.gar];
+  if (!c || c.dead) { u.hp = 0; return false; }
+  const p = garrisonSpot(c, u.gs ?? 0);
+  u.x = p.x; u.y = p.y;
+  return true;
+}

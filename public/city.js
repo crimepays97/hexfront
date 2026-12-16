@@ -233,6 +233,7 @@ function hurt(b, c, dm, ev) {
   if (c.hp > 0) return;
   c.dead = true;
   c.dieTick = b.tick;
+  for (const u of b.units) if (!u.dead && (u.roof === c.id || u.gar === c.id)) u.hp = 0; // the roof emplacements and the garrison go down with the house
   b.cityVer = (b.cityVer || 0) + 1; // the paths of the infantry have to be found again
   ev.push({ k: "bld", id: c.id, x: c.x, y: c.y, hw: c.hw, hh: c.hh });
 }
