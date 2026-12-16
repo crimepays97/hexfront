@@ -528,7 +528,7 @@ export function buildCity(city) {
   const ringFor = (k, parent) => {
     let r = ringOf.get(k); if (r) return r;
     const { cv, t } = ringTex(), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false }));
-    sp.scale.setScalar(1.8); sp.renderOrder = 20; sp.visible = false; parent.add(sp);
+    sp.scale.setScalar(1.2); sp.renderOrder = 20; sp.visible = false; parent.add(sp);
     r = { sp, cv, t, last: -1, col: '' }; ringOf.set(k, r); return r;
   };
   // the area in which a house is taken (HOUSE.zone round its walls, all buildings of the complex), as a glowing outline on the ground while it is being taken
@@ -592,7 +592,7 @@ export function buildCity(city) {
         if (showRing) {
           const q = Math.min(1, hz.cs[k] / HOUSE.secs), col = '#' + (tk === me ? FM.own : FM.foe).color.getHexString(), qq = Math.round(q * 40);
           if (qq !== rg.last || col !== rg.col) { rg.last = qq; rg.col = col; drawRing(rg, q, col); }
-          rg.sp.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top + FLAGH + 1.0, it.hb.position.z + f.sz); rg.sp.visible = true;
+          rg.sp.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top + FLAGH + 0.75, it.hb.position.z + f.sz); rg.sp.visible = true;
         } else rg.sp.visible = false;
         const zn = showRing ? zoneFor(k, hz, '#' + (tk === me ? FM.own : FM.foe).color.getHexString()) : zoneOf.get(k);
         if (zn) { zn.m.visible = showRing; if (showRing) zn.m.material.opacity = 0.72 + 0.28 * Math.sin(now / 260); } // the edge breathes while it is taken
