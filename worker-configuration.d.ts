@@ -11,6 +11,8 @@ interface __BaseEnv_Env {
 	DISCORD_CLIENT_SECRET?: string;
 	SESSION_SECRET?: string;
 	DISCORD_FAKE?: string;
+	/** Text variable: Discord account ids ("d<id>", comma separated) that may open /admin. */
+	ADMIN_UIDS?: string;
 }
 declare namespace Cloudflare {
 	interface GlobalProps {

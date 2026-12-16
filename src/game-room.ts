@@ -412,6 +412,7 @@ export class GameRoom extends DurableObject<Env> {
     g.counted = false;
     g.seed = crypto.getRandomValues(new Uint32Array(1))[0];
     g.startAt = Date.now() + COUNTDOWN_MS;
+    this.ctx.waitUntil(this.report(g));
     g.log = [];
     g.winner = null;
     g.endTick = 0;
@@ -419,9 +420,21 @@ export class GameRoom extends DurableObject<Env> {
     g.speed = 1; g.speedAt = 0; g.speedTick = 0; g.votes = [1, 1];
   }
 
+  /** Tells the admin page that a match is running (best effort, never blocks the match). */
+  private async report(g: Stored): Promise<void> {
+    try {
+      const tutorial = g.players.some((p) => p?.bot === "tutorial");
+      if (tutorial) return;
+      const bot = g.players.find((p) => p?.bot);
+      await this.env.STATS.get(this.env.STATS.idFromName("main")).liveStart(`${this.ctx.id.toString()}:${g.seed}`, bot ? `bot:${bot.bot}` : "human",
+        [g.players[0]?.name ?? "", g.players[1]?.name ?? ""], g.factions ?? [null, null], VERSION);
+    } catch (e) { console.error("live", e); }
+  }
+
   /** Counts the result for the signed-in players once both humans reported the same winner (one human against a bot: that one report). */
   private async settle(g: Stored): Promise<void> {
     if (g.counted || g.phase !== "over" || g.winner === null) return;
+    this.ctx.waitUntil(this.env.STATS.get(this.env.STATS.idFromName("main")).liveEnd(`${this.ctx.id.toString()}:${g.seed}`).catch(() => {}));
     const claims = g.claims ?? [null, null];
     const bot = g.players.find((p) => p?.bot);
     const humans = ([0, 1] as const).filter((i) => g.players[i] && !g.players[i]!.bot);

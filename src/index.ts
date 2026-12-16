@@ -1,4 +1,4 @@
-import { handleAuth, userOf } from "./auth";
+import { handleAuth, isAdmin, userOf } from "./auth";
 import { VERSION } from "./game-room";
 import { newGameId } from "./lobby";
 
@@ -15,6 +15,24 @@ export default {
     // Sign-in (Discord), the signed-in user and the log-out.
     const auth = await handleAuth(request, env, VERSION);
     if (auth) return auth;
+
+    // Admin page and its data: only for the Discord accounts in ADMIN_UIDS.
+    if (url.pathname === "/admin" || url.pathname === "/admin.html" || url.pathname === "/api/admin") {
+      const user = await userOf(request, env);
+      const api = url.pathname === "/api/admin";
+      if (!user) return api ? Response.json({ error: "signed-out" }, { status: 401 }) : Response.redirect(`${url.origin}/api/auth/discord/login?next=admin`, 302);
+      if (!isAdmin(env, user.uid)) {
+        if (api) return Response.json({ error: "forbidden" }, { status: 403 });
+        const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+        return new Response(`<!doctype html><meta charset=utf-8><title>Kein Zugang</title><body style="font:16px system-ui;background:#10151a;color:#cfd8dc;padding:40px;max-width:560px"><h2>Kein Zugang</h2><p>Du bist als <b>${esc(user.name)}</b> angemeldet, aber dieses Konto ist nicht freigegeben.</p><p>Deine Konto-ID: <code style="background:#1d262e;padding:2px 6px">${esc(user.uid)}</code></p><p>Zum Freigeben diese ID in die Worker-Variable <code>ADMIN_UIDS</code> eintragen.</p>`, { status: 403, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+      }
+      if (api) {
+        const data = await env.STATS.get(env.STATS.idFromName("main")).admin();
+        return Response.json({ ...data, version: VERSION, me: user.uid }, { headers: { "Cache-Control": "no-store" } });
+      }
+      const page = await env.ASSETS.fetch(new Request(`${url.origin}/admin-page.html`));
+      return new Response(page.body, { status: page.status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+    }
 
     // Create a new match and return its id.
     if (url.pathname === "/api/games" && request.method === "POST") {

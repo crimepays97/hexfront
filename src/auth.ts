@@ -15,6 +15,7 @@ interface Session extends SessionUser {
 
 export const COOKIE = "hf_session";
 const STATE_COOKIE = "hf_state";
+const NEXT_COOKIE = "hf_next";
 const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
 const enc = new TextEncoder();
 
@@ -51,6 +52,9 @@ export async function verifySession(secret: string | undefined, token: string | 
   }
 }
 
+/** Account ids ("d<discord id>") that may open the admin page: the text variable ADMIN_UIDS, comma separated. Nobody when it is not set. */
+export const isAdmin = (env: Env, uid: string) => (env.ADMIN_UIDS ?? "").split(/[\s,;]+/).filter(Boolean).includes(uid);
+
 export function cookieOf(request: Request, name: string): string | null {
   for (const part of (request.headers.get("Cookie") ?? "").split(";")) {
     const [k, ...v] = part.trim().split("=");
@@ -76,6 +80,7 @@ export async function handleAuth(request: Request, env: Env, ver = 0): Promise<R
 
   if (url.pathname === "/api/me" && request.method === "GET") {
     const user = await userOf(request, env);
+    if (user) await stats().seen(user.uid).catch(() => {}); // for the admin page: when was whom last here
     const profile = user ? await stats().profile(user.uid) : null;
     return Response.json({ user, stats: profile, discord: !!(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET && env.SESSION_SECRET), fake: env.DISCORD_FAKE === "1" && !!env.SESSION_SECRET }, { headers: { "Cache-Control": "no-store" } });
   }
@@ -120,8 +125,12 @@ export async function handleAuth(request: Request, env: Env, ver = 0): Promise<R
     if (!env.DISCORD_CLIENT_ID || !env.DISCORD_CLIENT_SECRET || !env.SESSION_SECRET) return Response.json({ error: "not-configured" }, { status: 503 });
     const state = hex(crypto.getRandomValues(new Uint8Array(16)).buffer);
     const redirect = `${url.origin}/api/auth/discord/callback`;
+    const next = url.searchParams.get("next") === "admin"; // after signing in, go on to /admin
     const to = `https://discord.com/oauth2/authorize?${new URLSearchParams({ client_id: env.DISCORD_CLIENT_ID, redirect_uri: redirect, response_type: "code", scope: "identify", state, prompt: "none" })}`;
-    return new Response(null, { status: 302, headers: { Location: to, "Set-Cookie": setCookie(STATE_COOKIE, state, request, 600) } });
+    const h = new Headers({ Location: to });
+    h.append("Set-Cookie", setCookie(STATE_COOKIE, state, request, 600));
+    h.append("Set-Cookie", setCookie(NEXT_COOKIE, next ? "admin" : "", request, next ? 600 : 0));
+    return new Response(null, { status: 302, headers: h });
   }
 
   if (url.pathname === "/api/auth/discord/callback" && request.method === "GET") {
@@ -150,7 +159,8 @@ export async function handleAuth(request: Request, env: Env, ver = 0): Promise<R
       avatar: d.avatar && /^[a-z0-9_]+$/i.test(d.avatar) ? `https://cdn.discordapp.com/avatars/${d.id}/${d.avatar}.png?size=64` : null,
     };
     await stats().upsertUser(user.uid, user.name, user.avatar);
-    const headers = new Headers({ Location: "/" });
+    const headers = new Headers({ Location: cookieOf(request, NEXT_COOKIE) === "admin" ? "/admin" : "/" });
+    headers.append("Set-Cookie", setCookie(NEXT_COOKIE, "", request, 0));
     headers.append("Set-Cookie", setCookie(COOKIE, await signSession(env.SESSION_SECRET, user), request, SESSION_MS / 1000));
     headers.append("Set-Cookie", setCookie(STATE_COOKIE, "", request, 0));
     return new Response(null, { status: 302, headers });

@@ -51,6 +51,16 @@ export interface FullProfile extends Profile {
   playedSecs: number;
 }
 
+export interface AdminMatch { id: string; ts: number; kind: string; dur: number; ver: number | null; names: [string, string] | string[]; facs: (string | null)[]; winner: number }
+export interface AdminData {
+  now: number; version: number;
+  users: { total: number; day: number; week: number; list: { uid: string; name: string; avatar: string | null; wins: number; losses: number; bot_wins: number; bot_losses: number; first_seen: number | null; last_seen: number | null }[] };
+  live: { id: string; started: number; kind: string; names: string[]; facs: (string | null)[]; ver: number | null }[];
+  matches: AdminMatch[]; matchTotal: number; kinds: Record<string, number>; withStats: number;
+  factions: Record<string, { played: number; won: number; human: number; humanWon: number }>;
+  units: Record<string, { spawned: number; placed: number; dmg: number; kills: number; lost: number; matches: number }>;
+}
+
 export interface BoardRow { uid: string; name: string; avatar: string | null; wins: number; losses: number; botWins: number; botLosses: number; kills: number; income: number; secs: number }
 
 /**
@@ -79,14 +89,82 @@ export class Stats extends DurableObject<Env> {
       }
       // what the end page needs to show a match again: one row per match (both players read the same one)
       sql.exec("CREATE TABLE IF NOT EXISTS match_data (id TEXT PRIMARY KEY, ts INTEGER NOT NULL, data TEXT NOT NULL)");
+      // admin page: matches that are running now, and when a player was first and last seen
+      sql.exec("CREATE TABLE IF NOT EXISTS live (id TEXT PRIMARY KEY, started INTEGER NOT NULL, kind TEXT NOT NULL, names TEXT NOT NULL, facs TEXT, ver INTEGER, ended INTEGER NOT NULL DEFAULT 0)");
+      for (const col of ["first_seen INTEGER", "last_seen INTEGER"]) {
+        try { sql.exec(`ALTER TABLE users ADD COLUMN ${col}`); } catch { /* already there */ }
+      }
     });
   }
 
   upsertUser(uid: string, name: string, avatar: string | null): void {
+    const now = Date.now();
     this.ctx.storage.sql.exec(
-      "INSERT INTO users (uid, name, avatar) VALUES (?, ?, ?) ON CONFLICT(uid) DO UPDATE SET name = excluded.name, avatar = excluded.avatar",
-      uid, name, avatar,
+      "INSERT INTO users (uid, name, avatar, first_seen, last_seen) VALUES (?, ?, ?, ?, ?) ON CONFLICT(uid) DO UPDATE SET name = excluded.name, avatar = excluded.avatar, first_seen = COALESCE(first_seen, excluded.first_seen), last_seen = excluded.last_seen",
+      uid, name, avatar, now, now,
     );
+  }
+
+  /** A signed-in player opened the game (at most one write per 10 minutes). */
+  seen(uid: string): void {
+    const now = Date.now();
+    this.ctx.storage.sql.exec("UPDATE users SET last_seen = ?, first_seen = COALESCE(first_seen, ?) WHERE uid = ? AND (last_seen IS NULL OR last_seen < ?)", now, now, uid, now - 600_000);
+  }
+
+  /** A match started (or is running): shown on the admin page until it ends. */
+  liveStart(id: string, kind: string, names: [string, string], facs: (string | null)[], ver: number): void {
+    this.ctx.storage.sql.exec("INSERT OR REPLACE INTO live (id, started, kind, names, facs, ver, ended) VALUES (?, ?, ?, ?, ?, ?, 0)", id, Date.now(), kind, JSON.stringify(names), JSON.stringify(facs), ver);
+    this.ctx.storage.sql.exec("DELETE FROM live WHERE started < ?", Date.now() - 7 * 86_400_000);
+  }
+
+  liveEnd(id: string): void {
+    this.ctx.storage.sql.exec("UPDATE live SET ended = ? WHERE id = ?", Date.now(), id);
+  }
+
+  /** Everything the admin page shows. */
+  admin(): AdminData {
+    const sql = this.ctx.storage.sql, now = Date.now();
+    const num = (q: string, ...a: number[]) => (sql.exec(q, ...a).toArray()[0] as { n: number }).n;
+    const players = sql.exec("SELECT uid, name, avatar, wins, losses, bot_wins, bot_losses, first_seen, last_seen FROM users ORDER BY COALESCE(last_seen, 0) DESC LIMIT 300").toArray() as
+      { uid: string; name: string; avatar: string | null; wins: number; losses: number; bot_wins: number; bot_losses: number; first_seen: number | null; last_seen: number | null }[];
+    const live = (sql.exec("SELECT id, started, kind, names, facs, ver FROM live WHERE ended = 0 AND started > ? ORDER BY started DESC", now - 90 * 60_000).toArray() as
+      { id: string; started: number; kind: string; names: string; facs: string | null; ver: number | null }[]).map((r) => ({ id: r.id, started: r.started, kind: r.kind, names: JSON.parse(r.names) as string[], facs: r.facs ? (JSON.parse(r.facs) as (string | null)[]) : [], ver: r.ver }));
+    const rows = sql.exec(`SELECT m.id, m.ts, m.kind, m.dur, m.ver, m.seat, m.won, m.fac, m.opp_fac, m.opp, m.flat, u.name FROM matches m LEFT JOIN users u ON u.uid = m.uid ORDER BY m.ts DESC LIMIT 3000`).toArray() as
+      { id: string; ts: number; kind: string; dur: number; ver: number | null; seat: number | null; won: number; fac: string | null; opp_fac: string | null; opp: string; flat: string | null; name: string | null }[];
+    const byId = new Map<string, AdminMatch>();
+    const fac: AdminData["factions"] = {}, units: AdminData["units"] = {};
+    let withStats = 0;
+    for (const r of rows) {
+      const seat = r.seat === 1 ? 1 : 0;
+      const m = byId.get(r.id) ?? { id: r.id, ts: r.ts, kind: r.kind, dur: r.dur ?? 0, ver: r.ver, names: ["", ""], facs: [null, null], winner: -1 };
+      m.names[seat] = r.name ?? "?"; if (!m.names[1 - seat]) m.names[1 - seat] = r.opp;
+      m.facs[seat] = r.fac; if (!m.facs[1 - seat]) m.facs[1 - seat] = r.opp_fac;
+      if (r.won) m.winner = seat; else if (m.winner < 0) m.winner = 1 - seat;
+      byId.set(r.id, m);
+      if (r.fac) {
+        const f = (fac[r.fac] ??= { played: 0, won: 0, human: 0, humanWon: 0 });
+        f.played++; f.won += r.won; if (!r.kind.startsWith("bot")) { f.human++; f.humanWon += r.won; }
+      }
+      if (r.flat) {
+        let flat: Flat = {};
+        try { flat = JSON.parse(r.flat) as Flat; } catch { continue; }
+        withStats++;
+        for (const [k, v] of Object.entries(flat)) {
+          const mm = /^([sdklf])\.(.+)$/.exec(k);
+          if (!mm) continue;
+          const u = (units[mm[2]] ??= { spawned: 0, placed: 0, dmg: 0, kills: 0, lost: 0, matches: 0 });
+          if (mm[1] === "s") { u.spawned += v; if (v > 0) u.matches++; } else if (mm[1] === "f") { u.placed += v; if (v > 0) u.matches++; } else if (mm[1] === "d") u.dmg += v; else if (mm[1] === "k") u.kills += v; else u.lost += v;
+        }
+      }
+    }
+    const kinds: Record<string, number> = {};
+    const all = [...byId.values()];
+    for (const m of all) kinds[m.kind.startsWith("bot") ? "bot" : "human"] = (kinds[m.kind.startsWith("bot") ? "bot" : "human"] ?? 0) + 1;
+    return {
+      now, version: 0,
+      users: { total: num("SELECT COUNT(*) AS n FROM users"), day: num("SELECT COUNT(*) AS n FROM users WHERE last_seen > ?", now - 86_400_000), week: num("SELECT COUNT(*) AS n FROM users WHERE last_seen > ?", now - 7 * 86_400_000), list: players },
+      live, matches: all.slice(0, 300), matchTotal: all.length, kinds, withStats, factions: fac, units,
+    };
   }
 
   /** Counts a match for each signed-in player in it. Returns false if it was counted before. */
