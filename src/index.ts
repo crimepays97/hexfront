@@ -1,4 +1,5 @@
 import { handleAuth, userOf } from "./auth";
+import { VERSION } from "./game-room";
 import { newGameId } from "./lobby";
 
 export { GameRoom } from "./game-room";
@@ -12,7 +13,7 @@ export default {
     const url = new URL(request.url);
 
     // Sign-in (Discord), the signed-in user and the log-out.
-    const auth = await handleAuth(request, env);
+    const auth = await handleAuth(request, env, VERSION);
     if (auth) return auth;
 
     // Create a new match and return its id.

@@ -25,7 +25,7 @@ type ClientMessage =
   /** `as`: the bot seat, only allowed for the one human of a bot match. */
   | { type: "action"; action: unknown; as?: number }
   /** A browser saw a unit enter the enemy strip; the first claim ends the match. */
-  | { type: "over"; winner: number; tick: number; stats?: unknown }
+  | { type: "over"; winner: number; tick: number; stats?: unknown; detail?: unknown }
   | { type: "restart" }
   /** "I am ready": against a human the match starts when both seats sent it. */
   | { type: "ready" }
@@ -73,10 +73,25 @@ interface Stored {
   ready?: [boolean, boolean];
   /** The winner each seat reported at the end; the result counts for the statistics when both agree. */
   claims?: [number | null, number | null];
+  /** What the end page shows of the match (JSON text, cleaned and size-limited) as the first reporting browser sent it, for the history of the players. */
+  detail?: string | null;
   /** The statistics of both teams as each browser calculated them (cleaned): [seat 0's report, seat 1's report]. */
   cstats?: [[Flat, Flat] | null, [Flat, Flat] | null];
   /** The result was counted (or disputed): never again. */
   counted?: boolean;
+}
+
+/** The end-page data a browser reports (series, events, strength, names ...): only plain JSON of a sane size, else nothing is kept. */
+function cleanDetail(x: unknown): string | null {
+  if (!x || typeof x !== "object" || Array.isArray(x)) return null;
+  const o = x as Record<string, unknown>;
+  const series = Array.isArray(o.series) ? o.series.slice(0, 1200) : [];
+  const events = Array.isArray(o.events) ? o.events.slice(0, 2000) : [];
+  const keep = { series, events, power: o.power ?? null, secs: Number(o.secs) || 0, names: o.names ?? null, facs: o.facs ?? null, stats: o.stats ?? null };
+  try {
+    const t = JSON.stringify(keep);
+    return t.length <= 400_000 ? t : null;
+  } catch { return null; }
 }
 
 /** Bumped when the rules change: a stored match of an older version restarts with the same players. */
@@ -263,6 +278,7 @@ export class GameRoom extends DurableObject<Env> {
         const st = msg.stats as unknown[] | undefined;
         g.cstats = [...(g.cstats ?? [null, null])] as [[Flat, Flat] | null, [Flat, Flat] | null];
         g.cstats[seat] = Array.isArray(st) ? [cleanFlat(st[0]), cleanFlat(st[1])] : null;
+        if (!g.detail) g.detail = cleanDetail(msg.detail);
       }
       await this.settle(g);
       await this.persist(g);
@@ -424,6 +440,7 @@ export class GameRoom extends DurableObject<Env> {
         id: `${this.ctx.id.toString()}:${g.seed}`, winner: g.winner, uids, stats, dur: Math.round(g.endTick / 60),
         oppUids: [g.players[1]?.uid ?? null, g.players[0]?.uid ?? null],
         names: [g.players[0]?.name ?? "", g.players[1]?.name ?? ""], kind: bot ? `bot:${bot.bot}` : "human",
+        facs: g.factions ?? [null, null], ver: VERSION, detail: stats ? g.detail ?? null : null,
       });
     } catch (e) {
       console.error("stats", e);

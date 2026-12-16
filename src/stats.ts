@@ -16,6 +16,17 @@ export interface MatchResult {
   stats?: [Flat, Flat] | null;
   /** Length of the match in seconds. */
   dur?: number;
+  /** The factions of seat 0 and seat 1, and the rules version the match was played with (for the filters of the statistics page). */
+  facs?: [string | null, string | null];
+  ver?: number;
+  /** What the end page of the match shows (series, events, strength ...), kept as JSON text so that the match can be looked at again from the history. */
+  detail?: string | null;
+}
+
+/** One row of the history of a player, as the statistics page filters it. `flat` is null for a match from before the history existed. */
+export interface HistoryRow {
+  id: string; ts: number; opp: string; oppUid: string | null; won: boolean; kind: string; dur: number;
+  fac: string | null; oppFac: string | null; ver: number | null; flat: Flat | null; has: boolean; seat: number | null;
 }
 
 export interface Profile {
@@ -63,6 +74,11 @@ export class Stats extends DurableObject<Env> {
         try { sql.exec(`ALTER TABLE matches ADD COLUMN ${col}`); } catch { /* already there */ }
       }
       sql.exec("CREATE TABLE IF NOT EXISTS totals (uid TEXT PRIMARY KEY, data TEXT NOT NULL)");
+      for (const col of ["fac TEXT", "opp_fac TEXT", "ver INTEGER", "flat TEXT", "seat INTEGER"]) {
+        try { sql.exec(`ALTER TABLE matches ADD COLUMN ${col}`); } catch { /* already there */ }
+      }
+      // what the end page needs to show a match again: one row per match (both players read the same one)
+      sql.exec("CREATE TABLE IF NOT EXISTS match_data (id TEXT PRIMARY KEY, ts INTEGER NOT NULL, data TEXT NOT NULL)");
     });
   }
 
@@ -82,8 +98,9 @@ export class Stats extends DurableObject<Env> {
       const uid = r.uids[seat];
       if (!uid) continue;
       const won = r.winner === seat;
-      const ins = sql.exec("INSERT OR IGNORE INTO matches (id, uid, ts, opp, won, kind, opp_uid, dur) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        r.id, uid, Date.now(), r.names[1 - seat], won ? 1 : 0, r.kind, r.oppUids?.[seat] ?? null, Math.max(0, Math.round(r.dur ?? 0)));
+      const ins = sql.exec("INSERT OR IGNORE INTO matches (id, uid, ts, opp, won, kind, opp_uid, dur, fac, opp_fac, ver, flat, seat) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        r.id, uid, Date.now(), r.names[1 - seat], won ? 1 : 0, r.kind, r.oppUids?.[seat] ?? null, Math.max(0, Math.round(r.dur ?? 0)),
+        r.facs?.[seat] ?? null, r.facs?.[1 - seat] ?? null, r.ver ?? null, r.stats ? JSON.stringify(r.stats[seat]) : null, seat);
       if (ins.rowsWritten === 0) continue; // already there
       counted = true;
       const col = bot ? (won ? "bot_wins" : "bot_losses") : won ? "wins" : "losses";
@@ -96,7 +113,32 @@ export class Stats extends DurableObject<Env> {
         sql.exec("INSERT INTO totals (uid, data) VALUES (?, ?) ON CONFLICT(uid) DO UPDATE SET data = excluded.data", uid, JSON.stringify(next));
       }
     }
+    if (counted && r.detail) sql.exec("INSERT OR IGNORE INTO match_data (id, ts, data) VALUES (?, ?, ?)", r.id, Date.now(), r.detail);
     return counted;
+  }
+
+  /** The whole history of one player for the filters of the statistics page (newest first, at most `limit`). */
+  history(uid: string, limit = 400): HistoryRow[] {
+    const sql = this.ctx.storage.sql;
+    const rows = sql.exec(`SELECT m.id, m.ts, m.opp, m.opp_uid, m.won, m.kind, m.dur, m.fac, m.opp_fac, m.ver, m.flat, m.seat,
+        EXISTS (SELECT 1 FROM match_data d WHERE d.id = m.id) AS has
+      FROM matches m WHERE m.uid = ? ORDER BY m.ts DESC LIMIT ?`, uid, limit).toArray() as
+      { id: string; ts: number; opp: string; opp_uid: string | null; won: number; kind: string; dur: number; fac: string | null; opp_fac: string | null; ver: number | null; flat: string | null; seat: number | null; has: number }[];
+    return rows.map((m) => {
+      let flat: Flat | null = null;
+      try { flat = m.flat ? (JSON.parse(m.flat) as Flat) : null; } catch { flat = null; }
+      return { id: m.id, ts: m.ts, opp: m.opp, oppUid: m.opp_uid, won: !!m.won, kind: m.kind, dur: m.dur ?? 0, fac: m.fac, oppFac: m.opp_fac, ver: m.ver, flat, has: !!m.has, seat: m.seat };
+    });
+  }
+
+  /** The end-page data of one match, only for a player who took part in it. Null when there is none. */
+  matchDetail(uid: string, id: string): { row: HistoryRow; detail: unknown } | null {
+    const sql = this.ctx.storage.sql;
+    const mine = this.history(uid, 10000).find((m) => m.id === id);
+    if (!mine) return null;
+    const d = sql.exec("SELECT data FROM match_data WHERE id = ?", id).toArray()[0] as { data: string } | undefined;
+    if (!d) return null;
+    try { return { row: mine, detail: JSON.parse(d.data) }; } catch { return null; }
   }
 
   profile(uid: string): Profile {

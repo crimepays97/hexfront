@@ -30,6 +30,8 @@ async function match(statsA, statsB, winner) {
   await a.open; await b.open;
   await a.until(() => a.seat !== null && b.seat !== null && a.last?.names?.[0] && a.last?.names?.[1]);
   a.send({ type: "ready" }); b.send({ type: "ready" });
+  await a.until(() => a.last.ph === "pick" || a.last.ph === "play");
+  a.send({ type: "faction", faction: "aegis" }); b.send({ type: "faction", faction: "cartel" }); // the pick screen (20 s) ends as soon as both have chosen
   await a.until(() => a.last.ph === "play");
   a.send({ type: "over", winner, tick: 500, stats: statsA(a.seat) });
   await a.until(() => a.last.ph === "over");
