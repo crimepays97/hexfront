@@ -133,7 +133,12 @@ export async function handleAuth(request: Request, env: Env, ver = 0): Promise<R
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ client_id: env.DISCORD_CLIENT_ID, client_secret: env.DISCORD_CLIENT_SECRET, grant_type: "authorization_code", code, redirect_uri: `${url.origin}/api/auth/discord/callback` }),
     });
-    if (!tok.ok) return new Response("Anmeldung bei Discord fehlgeschlagen.", { status: 502 });
+    if (!tok.ok) {
+      // Discord names the reason (invalid_client = wrong id or secret, invalid_grant = code or redirect); no secret is part of it
+      const why = ((await tok.json().catch(() => ({}))) as { error?: string }).error;
+      console.error("discord token", tok.status, why);
+      return new Response("Anmeldung bei Discord fehlgeschlagen" + (why && /^[a-z_]{3,40}$/.test(why) ? " (" + why + ")" : "") + ".", { status: 502 });
+    }
     const { access_token } = (await tok.json()) as { access_token?: string };
     const me = access_token ? await fetch("https://discord.com/api/users/@me", { headers: { Authorization: `Bearer ${access_token}` } }) : null;
     if (!me?.ok) return new Response("Discord-Profil konnte nicht gelesen werden.", { status: 502 });
