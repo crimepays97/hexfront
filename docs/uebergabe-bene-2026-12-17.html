@@ -1,48 +1,84 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Hexfront – Stand für Bene</title>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>No Man's Table – Stand für Bene</title>
 <style>
-@page{size:A4;margin:12mm 14mm}
-body{font:9.4pt/1.32 "Segoe UI",Arial,sans-serif;color:#1c1f22;margin:0}
-h1{font-size:15pt;margin:0 0 1mm}
-.sub{color:#555;margin:0 0 3mm;font-size:8.8pt}
-h2{font-size:10pt;margin:3mm 0 1mm;border-bottom:1px solid #bbb;padding-bottom:.5mm}
-ul{margin:0;padding-left:4.2mm}li{margin:0 0 .9mm}
-b{color:#000}.v{color:#555;font-size:8.4pt}
-.two{columns:2;column-gap:7mm}.two h2{break-after:avoid}.two ul{break-inside:avoid}
-.box{background:#f2f4f6;border-left:3px solid #4a7fa8;padding:1.5mm 3mm;margin-top:3mm}
+@page{size:A4;margin:0}
+*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+html,body{margin:0;background:#12161a}
+body{width:210mm;height:297mm;padding:10mm 11mm;color:#dbe3e8;font:8.6pt/1.3 "Segoe UI",Arial,sans-serif;position:relative;overflow:hidden;
+ background:radial-gradient(120% 60% at 50% 0,#1d252c 0,#12161a 60%)}
+body:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 4px);pointer-events:none}
+.mono{font-family:"Cascadia Mono",Consolas,"Courier New",monospace}
+header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid #3b4752;padding-bottom:3mm;margin-bottom:3.5mm}
+h1{margin:0;font:700 19pt/1 "Cascadia Mono",Consolas,monospace;letter-spacing:.12em;color:#eef3f6;text-transform:uppercase}
+.sub{margin-top:1.6mm;color:#8fa0ac;font-size:8.3pt}
+.led{font:700 17pt/1 "Cascadia Mono",Consolas,monospace;color:#ffb84a;text-shadow:0 0 6px rgba(255,170,50,.45);letter-spacing:.06em;text-align:right}
+.led small{display:block;font:7pt/1.4 "Cascadia Mono",Consolas,monospace;color:#8fa0ac;text-shadow:none;letter-spacing:.14em;text-transform:uppercase}
+.stats{display:flex;gap:2.2mm;margin-bottom:3.5mm}
+.stat{flex:1;background:#1a2127;border:1px solid #33414c;padding:1.6mm 2.4mm;position:relative}
+.stat b{display:block;font:700 12pt/1.1 "Cascadia Mono",Consolas,monospace;color:#ffb84a}
+.stat span{color:#8fa0ac;font-size:7.2pt;letter-spacing:.05em;text-transform:uppercase}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:3mm}
+.panel{background:#171d22;border:1px solid #33414c;padding:2.2mm 3mm 2mm;position:relative;margin-bottom:3mm}
+.panel:before,.panel:after{content:"";position:absolute;width:3mm;height:3mm;border:2px solid #7ec8e3}
+.panel:before{left:-1px;top:-1px;border-right:0;border-bottom:0}
+.panel:after{right:-1px;bottom:-1px;border-left:0;border-top:0}
+h2{margin:0 0 1.6mm;font:700 8.6pt/1 "Cascadia Mono",Consolas,monospace;letter-spacing:.16em;text-transform:uppercase;color:#7ec8e3}
+ul{margin:0;padding:0;list-style:none}
+li{margin:0 0 1.15mm;padding-left:3.2mm;position:relative}
+li:before{content:"";position:absolute;left:0;top:1.6mm;width:1.5mm;height:1.5mm;background:#7ec8e3}
+li b{color:#fff}
+.v{display:inline-block;margin-left:1mm;padding:0 1.3mm;font:700 6.6pt/1.5 "Cascadia Mono",Consolas,monospace;color:#12161a;background:#ffb84a;vertical-align:1px}
+code{font:7.6pt "Cascadia Mono",Consolas,monospace;color:#ffd9a0;background:#222b32;padding:0 1mm}
+.final{border-color:#ffb84a}
+.final h2{color:#ffb84a}.final:before,.final:after{border-color:#ffb84a}
+footer{position:absolute;left:11mm;right:11mm;bottom:7mm;display:flex;justify-content:space-between;color:#6f808c;font:7pt "Cascadia Mono",Consolas,monospace;letter-spacing:.08em;border-top:1px solid #2a343c;padding-top:1.6mm}
 </style></head><body>
-<h1>Hexfront – was seit dem 15.12. (17:47) neu ist</h1>
-<p class="sub">Von Ben für Bene · alles auf <code>main</code> (Stand <code>ff96163</code>), VERSION 193, 334 von 334 Tests grün. Alle Zahlen und Namen stehen in <code>CLAUDE.md</code>, je Thema gibt es ein Paket unter <code>docs/packages/</code>.</p>
-<div class="two">
-<h2>Spielregeln und Einheiten</h2>
-<ul>
-<li><b>Stadt-Wertung:</b> wer die Stadt hält, bekommt +10 % Einkommen und 1 Punkt/s. Nach 20 min entscheiden die Stadt-Punkte, sie zählen auch zur Kampfkraft.</li>
-<li><b>Guerilla-Biker</b> (nur Kartell): Motorrad mit Machete, 250 HP, Kopfschlag, patrouilliert vor der letzten Linie, gewinnt nicht durch Überqueren. Dein Vollgas ist eingebaut (VERSION 189).</li>
-<li><b>Spezialeinheiten</b> der anderen drei: Rekruten-Trupp (Krasny, 5 Mann in vier Ausstattungen), Sanitäts-LKW (Aegis, heilt 20 HP/s), Radar-LKW (AURORA, Drehstrahl, Pings im Nebel). Beide LKW greifen nie an und fahren in die Mitte des Heeres; in der Stadt warten sie, wenn das Heer hinter ihnen ist (VERSION 193).</li>
-<li><b>Befestigung abreißen:</b> Knopf im Einheitenfenster, halber Preis zurück.</li>
-<li><b>Sammellager:</b> Einheiten stehen ruhig auf festen Plätzen, nehmen an Hausecken Deckung, Reichweite 650.</li>
-<li><b>Mikrochips</b> (VERSION 190): zweite Ressource. Chipfabrik mit 4 Stufen (0,75 bis 4,5 pro s), Tier II und III kosten zusätzlich Chips (40 / 40 / 50 / 125). Der Bot baut die Fabrik.</li>
-</ul>
-<h2>Auswertung am Spielende</h2>
-<ul>
-<li><b>Reiter „Verlauf“</b> (VERSION 191/192): alle 5 s eine Probe in der Simulation, 16 Liniendiagramme in Teamfarben, Filter, Ereignis-Marken, Stadt-Streifen, Einheiten-Mix, Wendepunkte. Reines Lesen, ohne Einfluss auf die Regeln.</li>
-<li>Kamerafahrt in der Modellansicht ruckelt nicht mehr; der Schlüsselmoment wird in 6-ms-Scheiben gerechnet.</li>
-<li><b>Finale-Tischszene</b> (neu, 9 s): die Analyse löst sich auf, das Feld liegt auf einem Tisch, zwei Generäle (die Soldatenfiguren in Uniform, Armbinde in Teamfarbe) lachen, schwarz, „No Man’s Table“, dann die Statistik. Esc überspringt, <code>?nofinale</code> schaltet ab.</li>
-</ul>
-<h2>Menü und Oberfläche</h2>
-<ul>
-<li><b>Menü-Hintergrund:</b> stumme, endlose Vorführung auf dem echten Feld (alle Einheiten, Stellungen, Spezialeinheit), kein Bot, kein Warten auf Wellen. Nur Musik läuft. <code>?nodemo</code> schaltet sie ab.</li>
-<li>Öl- und Chip-Anzeige im Ziffernstil des Geldes mit Pixel-Symbolen und Pfeil für Plus/Minus pro Sekunde, immer sichtbar.</li>
-<li>Einheitenkarten ohne Namen (Name im Hover), Chip-Preis in eigener Zeile; Menü-Symbole im Pixelstil.</li>
-<li>Beim Laden nur Grundfarbe, kein blauer Holo-Blitz, keine leeren Kästen. Straßen in der Stadt sauber an Kreuzungen und im Sand auslaufend.</li>
-<li>Radar-Pings in Gegnerfarbe, kleiner, mit Kegel darüber. Die Knöpfe oben rechts sind im Menü und in der Lobby klickbar.</li>
-<li>Gelände abgeschaltet (<code>TERRAIN_AMP</code> 0), wegen der Reichweitenansichten.</li>
-</ul>
+<header>
+ <div><h1>No Man's Table</h1><div class="sub">Stand für Bene · neu seit 15.12., 17:47 (kurz vor dem Guerilla-Biker) · alles liegt auf <code>main</code></div></div>
+ <div class="led"><small>Version</small>193</div>
+</header>
+<div class="stats">
+ <div class="stat"><b>334 / 334</b><span>Tests grün</span></div>
+ <div class="stat"><b>ff96163</b><span>Stand auf main</span></div>
+ <div class="stat"><b>4</b><span>neue Versionen (190–193)</span></div>
+ <div class="stat"><b>DE · EN</b><span>nur zwei Sprachen</span></div>
 </div>
-<div class="box"><b>Entscheidungen für dich:</b>
-<ol style="margin:1mm 0 0;padding-left:4.5mm">
-<li>Alte Holo-Reste im Code (<code>HOLO</code>, <code>holoOnly</code> in <code>render3d.js</code>) löschen? Der Holo-Look ist seit dem 14.12. raus.</li>
-<li>Die Namen auch auf den Karten von Befestigungen, Taktik und Gebäuden entfernen, wie bei den Einheiten?</li>
-<li>Der Test-Cheat <code>#cheat</code> ist noch drin, vor einer Veröffentlichung entfernen.</li>
-</ol>
-<span class="v">Nicht geprüft: Chips, Statistik und Vorführung im Mehrspieler-Match.</span></div>
+<div class="cols">
+<div>
+ <div class="panel"><h2>Regeln und Einheiten</h2><ul>
+  <li><b>Stadt-Wertung:</b> Wer die Stadt hält, bekommt +10 % Einkommen und 1 Punkt/s. Nach 20 min entscheiden die Stadt-Punkte, sie zählen auch zur Kampfkraft. Die obere Leiste zeigt sie live (Halter glüht), die vorderste Einheit steht dort nicht mehr.</li>
+  <li><b>Guerilla-Biker</b> (nur Kartell): Motorrad mit Machete, 250 HP, ein Treffer tötet jeden Soldaten, Opfer verlieren den Kopf. Patrouilliert vor der letzten Linie und gewinnt nicht durch Überqueren. Dein Vollgas ist eingebaut (189), dazu der Wendekreis, der mit dem Tempo wächst.</li>
+  <li><b>Spezialeinheiten</b> der anderen drei, goldene Karte, nur mit der eigenen Fraktion: <b>Rekruten-Trupp</b> (Krasny, 5 Mann, vier Ausstattungen), <b>Sanitäts-LKW</b> (Aegis, heilt 20 HP/s), <b>Radar-LKW</b> (AURORA, Drehstrahl, Pings im Nebel). Beide LKW greifen nie an, zählen nicht als Durchbruch, der Bot kauft sie nicht.</li>
+  <li><b>Befestigung abreißen:</b> Knopf im Einheitenfenster, halber Preis zurück.</li>
+  <li><b>Sammellager:</b> Einheiten stehen ruhig auf festen Plätzen, nehmen an Hausecken Deckung, Reichweite 650.</li>
+  <li><b>Mikrochips</b> <span class="v">190</span> zweite Ressource. Chipfabrik mit 4 Stufen (0,75 bis 4,5 pro s), Tier II und III kosten zusätzlich Chips (Mosquito 40, Kampfpanzer 40, Cobra 50, Mastodon 125). Der Bot baut die Fabrik, der Cheat gibt +500 Chips.</li>
+ </ul></div>
+ <div class="panel"><h2>Auswertung am Spielende</h2><ul>
+  <li><b>Reiter „Verlauf“</b> <span class="v">191</span><span class="v">192</span> alle 5 s eine Probe in der Simulation, 16 Liniendiagramme in Teamfarben, Filter (Seite, Zeitraum, Tier, Bereich), Ereignis-Marken, Stadt-Streifen, Einheiten-Mix, Wendepunkte der Kampfkraft. Nur Lesen, kein Einfluss auf die Regeln.</li>
+  <li><b>Stadt</b> hat eine eigene Zeile in der Auswertung.</li>
+  <li>Kamerafahrt in der Modellansicht ruckelt nicht mehr, der Schlüsselmoment wird in 6-ms-Scheiben gerechnet.</li>
+ </ul></div>
+</div>
+<div>
+ <div class="panel final"><h2>Finale: die Tischszene (neu)</h2><ul>
+  <li>9 s nach Lagebriefing und Schlüsselmoment: Kamera schwenkt zurück, die Simulation löst sich mit körnigem Cyan-Rand auf, das Feld liegt auf einem Holztisch.</li>
+  <li>Zwei Generäle (die Soldatenfiguren des Spiels in Uniform, Armbinde in Teamfarbe) lachen, Abblenden, Titel, dann die Statistik.</li>
+  <li><code>Esc</code> / Klick überspringt, <code>?nofinale</code> schaltet ab. Nur Darstellung.</li>
+ </ul></div>
+ <div class="panel"><h2>Menü und Lobby</h2><ul>
+  <li><b>Menü-Hintergrund:</b> stumme Endlos-Vorführung auf dem echten Feld (alle Einheiten, Stellungen, Fraktions-Spezialeinheit), kein Bot, kein Warten auf Wellen, nur Musik. <code>?nodemo</code> schaltet sie ab.</li>
+  <li>Knöpfe oben rechts jetzt im Menü und in der Lobby klickbar.</li>
+  <li>Menü-Symbole im Pixelstil.</li>
+  <li>Beim Laden nur Grundfarbe, kein blauer Holo-Blitz, keine leeren Kästen.</li>
+ </ul></div>
+ <div class="panel"><h2>Im Spiel</h2><ul>
+  <li><b>Öl und Chips:</b> immer sichtbar, Ziffernstil des Geldes (bernsteinfarbene LED), Pixel-Symbole, Pfeil für Plus oder Minus pro Sekunde.</li>
+  <li><b>Einheitenkarten</b> ohne Namen (der steht im Hover), Chip-Preis in eigener Zeile.</li>
+  <li><b>Radar-LKW:</b> Pings in Gegnerfarbe, kleiner, mit Kegel darüber, Scheibe schwächer.</li>
+  <li><b>Krankenwagen und Radar-LKW</b> fahren ruhiger: in der Stadt warten sie, wenn das Heer hinter ihnen ist, statt am Feldrand zu kriechen <span class="v">193</span></li>
+  <li><b>Straßen</b> in der Stadt: sauber an Kreuzungen, laufen im Sand aus.</li>
+  <li>Gelände bleibt abgeschaltet (<code>TERRAIN_AMP</code> 0).</li>
+ </ul></div>
+</div>
+</div>
+<footer><span>HEXFRONT · DOKU: CLAUDE.md + docs/packages/</span><span>NICHT GEPRÜFT: CHIPS, STATISTIK, VORFÜHRUNG IM MEHRSPIELER</span></footer>
 </body></html>
