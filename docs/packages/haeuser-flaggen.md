@@ -11,6 +11,8 @@
 - Durchbruch: Tier I 10, II 30, III 60 Punkte, die Einheit wird verbraucht, das Spiel endet nicht mehr.
 - Geld-Bonus (+10 %) bekommt, wer mehr Häuser hält. Stadtband und Allein-Regel entfallen.
 - Zerstörte Häuser bleiben Ziel; die Flagge steht auf dem Trümmerhaufen.
+- **Gebäudekomplexe (Ben 17.12.2026):** Gebäude, zwischen denen Männer nicht durchlaufen können (Lücke unter 36 = 2 × `PADS[0]`), sind ein Komplex (`houseComplexes`, `JOIN_GAP`): einmal einnehmen, einmal Punkte, auch wenn einzelne Gebäude einstürzen; eine Flagge auf dem größten Gebäude. 134 Gebäude = 96 Komplexe.
+- **Nicht eingenommen = grau** (Flagge, Banner, Markise), eingenommen = Teamfarbe.
 - Streit (Einheiten beider Seiten im Bereich) stoppt den Zähler; ohne Einheit fällt er langsam zurück.
 
 ## Plan / Stand

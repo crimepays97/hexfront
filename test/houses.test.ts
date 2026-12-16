@@ -133,3 +133,36 @@ describe("houses", () => {
     expect(houseGoal(b, u)).toBeNull();
   });
 });
+
+describe("complexes (Ben 17.12.2026: a plot of several buildings is taken once and pays once)", () => {
+  it("buildings that men cannot walk between belong together; the main building is the biggest; every building is in exactly one complex", () => {
+    const { b } = world();
+    const all = b.hz.mem.flat();
+    expect(new Set(all).size).toBe(all.length);
+    expect(all.length).toBe(b.city.filter((c: any) => !c.stall).length);
+    expect(b.hz.mem.some((m: number[]) => m.length > 1)).toBe(true);
+    b.hz.mem.forEach((m: number[], k: number) => { expect(m).toContain(b.hz.ids[k]); expect(Math.max(...m.map((i) => b.city[i].hw * b.city[i].hh))).toBe(b.city[b.hz.ids[k]].hw * b.city[b.hz.ids[k]].hh); });
+  });
+  it("standing near the second building of a complex takes the whole complex once; points count once", () => {
+    const { b } = world();
+    const k = b.hz.mem.findIndex((m: number[]) => m.length > 1);
+    const other = b.city[b.hz.mem[k].find((i: number) => i !== b.hz.ids[k])];
+    man(b, 0, other.x, other.y + other.hh + 40);
+    run(b, 3.5);
+    expect(b.hz.own[k]).toBe(0);
+    expect(b.hz.n[0]).toBeGreaterThanOrEqual(1);
+    const held = b.hz.n[0], p = b.town[0];
+    run(b, 4);
+    expect(b.town[0] - p).toBeGreaterThanOrEqual(4 * held - 0.5);
+    expect(b.town[0] - p).toBeLessThan(4 * (held + 2) + 1); // not once per building
+  });
+  it("a ruin stays part of its complex", () => {
+    const { b } = world();
+    const k = b.hz.mem.findIndex((m: number[]) => m.length > 1);
+    for (const i of b.hz.mem[k]) b.city[i].dead = true;
+    const c = b.city[b.hz.ids[k]];
+    man(b, 1, c.x, c.y + c.hh + 40);
+    run(b, 3.5);
+    expect(b.hz.own[k]).toBe(1);
+  });
+});

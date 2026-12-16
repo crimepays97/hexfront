@@ -17,13 +17,32 @@ export const HOUSE = {
   through: [0, 10, 30, 60], // points for a ground unit that gets through to the enemy base, by tier (the unit is used up)
 };
 
-/** The houses of a town: `ids` are indexes into the city (stalls left out); parallel lists hold the owner (-1 nobody), the side that is taking it, the seconds taken so far and what each side last saw. */
-export function makeHouses(city) {
+/** Houses that men cannot walk between (the gap is narrower than a man plus the room he keeps from walls, 2 x PADS[0] in city.js) form one complex, like one plot (Ben 17.12.2026):
+ *  it is taken once and pays once, however many buildings it has or how many of them fall. Returns { mem: [[city index, ...]], main: [city index of the biggest building] } (stalls left out). */
+export const JOIN_GAP = 36;
+export function houseComplexes(city) {
+  if (city.$cx && city.$cxN === city.length) return city.$cx;
   const ids = [];
-  (city ?? []).forEach((c, i) => { if (!c.stall) ids.push(i); });
-  const n = ids.length, fill = (v) => new Array(n).fill(v);
-  return { ids, own: fill(-1), ct: fill(-1), cs: fill(0), n: [0, 0], mult: [1, 1], kn: [fill(-1), fill(-1)] };
+  city.forEach((c, i) => { if (!c.stall) ids.push(i); });
+  const up = ids.map((_, i) => i), root = (i) => (up[i] === i ? i : (up[i] = root(up[i])));
+  const far = (a, b) => { const dx = Math.max(0, Math.abs(a.x - b.x) - a.hw - b.hw), dy = Math.max(0, Math.abs(a.y - b.y) - a.hh - b.hh); return Math.sqrt(dx * dx + dy * dy); };
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (far(city[ids[i]], city[ids[j]]) < JOIN_GAP) up[root(i)] = root(j);
+  const groups = new Map();
+  ids.forEach((id, i) => { const r = root(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(id); });
+  const mem = [...groups.values()], main = mem.map((m) => m.reduce((best, id) => (city[id].hw * city[id].hh > city[best].hw * city[best].hh ? id : best), m[0]));
+  city.$cx = { mem, main }; city.$cxN = city.length;
+  return city.$cx;
 }
+
+/** The complexes of a town: `ids` are the main buildings (indexes into the city), `mem` all buildings of each complex; parallel lists hold the owner (-1 nobody), the side that is taking it, the seconds taken so far and what each side last saw. */
+export function makeHouses(city) {
+  const list = city ?? [], cx = list.length ? houseComplexes(list) : { mem: [], main: [] };
+  const ids = cx.main, mem = cx.mem, n = ids.length, fill = (v) => new Array(n).fill(v);
+  const bb = mem.map((m) => [Math.min(...m.map((i) => list[i].x - list[i].hw)), Math.max(...m.map((i) => list[i].x + list[i].hw)), Math.min(...m.map((i) => list[i].y - list[i].hh)), Math.max(...m.map((i) => list[i].y + list[i].hh))]);
+  return { ids, mem, bb, own: fill(-1), ct: fill(-1), cs: fill(0), n: [0, 0], mult: [1, 1], kn: [fill(-1), fill(-1)] };
+}
+/** Distance from a point to the nearest wall of a complex. */
+const gapK = (b, k, x, y) => { let d = 1e9; for (const i of b.hz.mem[k]) { const g = gap(b.city[i], x, y); if (g < d) d = g; } return d; };
 
 /** A unit that can take houses: a living ground unit with a tier (not aircraft, emplacements, empty vehicles, the dead, those used up at the enemy base, or a vehicle still being built). */
 const taker = (u) => !u.dead && !u.home && !u.empty && !(u.cons > 0) && !UNITS[u.t].air && !UNITS[u.t].bld && !UNITS[u.t].immobile && (TIER[u.w || u.t] ?? (u.t === "sol" ? 1 : 0)) > 0;
@@ -41,9 +60,9 @@ export function houseStep(b, ev) {
     for (const u of b.units) {
       if (!taker(u)) continue;
       for (let k = 0; k < n; k++) {
-        const c = city[h.ids[k]];
-        if (Math.abs(u.x - c.x) > c.hw + zone || Math.abs(u.y - c.y) > c.hh + zone) continue;
-        if (gap(c, u.x, u.y) <= zone) cnt[u.team][k]++;
+        const bb = h.bb[k];
+        if (u.x < bb[0] - zone || u.x > bb[1] + zone || u.y < bb[2] - zone || u.y > bb[3] + zone) continue;
+        if (gapK(b, k, u.x, u.y) <= zone) cnt[u.team][k]++;
       }
     }
     for (let k = 0; k < n; k++) {
@@ -80,7 +99,7 @@ export function houseKnow(b) {
     for (let k = 0; k < h.ids.length; k++) {
       const c = b.city[h.ids[k]];
       if (h.own[k] === t) { h.kn[t][k] = t; continue; }
-      if (!eyes || (c.x - b.w / 2) * s + reach <= 80 || eyes.some((e) => gap(c, e.x, e.y) <= e.r)) h.kn[t][k] = h.own[k];
+      if (!eyes || (c.x - b.w / 2) * s + reach <= 80 || eyes.some((e) => gapK(b, k, e.x, e.y) <= e.r)) h.kn[t][k] = h.own[k];
     }
   }
 }
@@ -96,14 +115,16 @@ export function houseGoal(b, u) {
     for (let k = 0; k < h.ids.length; k++) {
       if (h.kn[u.team][k] === u.team) continue;
       const c = b.city[h.ids[k]], fw = u.team === 0 ? c.x - u.x : u.x - c.x;
-      const cost = gap(c, u.x, u.y) + (fw < -150 ? 700 : 0) + ((u.id * 31 + k * 17) % 97) * 3;
+      const cost = gapK(b, k, u.x, u.y) + (fw < -150 ? 700 : 0) + ((u.id * 31 + k * 17) % 97) * 3;
       if (cost < bc) { bc = cost; best = k; }
     }
     g = best < 0 ? null : { k: best, until: b.tick + 90 + (u.id % 30) };
     u.hg = g;
   }
   if (!g) return null;
-  const c = b.city[h.ids[g.k]], nx = Math.max(c.x - c.hw, Math.min(c.x + c.hw, u.x)), ny = Math.max(c.y - c.hh, Math.min(c.y + c.hh, u.y));
+  let c = b.city[h.ids[g.k]], cd = 1e9;
+  for (const i of h.mem[g.k]) { const m = b.city[i], d = gap(m, u.x, u.y); if (d < cd) { cd = d; c = m; } } // the building of the complex nearest to the unit
+  const nx = Math.max(c.x - c.hw, Math.min(c.x + c.hw, u.x)), ny = Math.max(c.y - c.hh, Math.min(c.y + c.hh, u.y));
   let dx = u.x - nx, dy = u.y - ny, d = Math.sqrt(dx * dx + dy * dy);
   if (d < 1) { dx = u.team === 0 ? -1 : 1; dy = 0; d = 1; }
   const stand = 50;

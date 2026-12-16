@@ -15,6 +15,7 @@ import { smokeSources } from './world-fx.js';
 import * as PR from './world-props.js';
 import * as PL from './world-plants.js';
 import { KINDS, SOFT_CRUSH } from './deco.js';
+import { houseComplexes } from './houses.js';
 
 const DESERT = {
   walls: ['#c49a6c', '#b98a5f', '#a8794f', '#cfa878', '#b8895c', '#d2b088', '#9f7550', '#c8a47a', '#d8bd92'],
@@ -494,13 +495,14 @@ export function buildCity(city) {
     items.push({ c, hb, rb: null });
   }
   // flags: every house carries a mark of who holds it (docs/packages/haeuser-flaggen.md): a flag on a pole, a hanging banner or a striped awning on the roof, a fallen house a flag on its heap.
-  // The cloth is cream while nobody holds the house and takes the colour of the side that took it (what the viewer last saw of it, fog).
-  const FM = { none: new THREE.MeshLambertMaterial({ color: 0xe6dcc0, side: THREE.DoubleSide }), own: new THREE.MeshLambertMaterial({ color: 0x5aa9ff, side: THREE.DoubleSide }), foe: new THREE.MeshLambertMaterial({ color: 0xff6f66, side: THREE.DoubleSide }), wood: new THREE.MeshLambertMaterial({ color: 0x4a3a2a }) };
+  // The cloth is grey while nobody holds the house (Ben 17.12.2026: clearly not taken yet) and takes the colour of the side that took it (what the viewer last saw of it, fog).
+  const FM = { none: new THREE.MeshLambertMaterial({ color: 0x7d7d7d, side: THREE.DoubleSide }), grey2: new THREE.MeshLambertMaterial({ color: 0xa9a9a9, side: THREE.DoubleSide }), cream: new THREE.MeshLambertMaterial({ color: 0xe6dcc0, side: THREE.DoubleSide }), own: new THREE.MeshLambertMaterial({ color: 0x5aa9ff, side: THREE.DoubleSide }), foe: new THREE.MeshLambertMaterial({ color: 0xff6f66, side: THREE.DoubleSide }), wood: new THREE.MeshLambertMaterial({ color: 0x4a3a2a }) };
   const flagG = new THREE.Group(), flagOf = new Map(), FLAGH = 0.78; root.add(flagG);
   const cloth = (w, h, m) => { const g = new THREE.PlaneGeometry(w, h, 4, 1); g.translate(w / 2, 0, 0); const o = new THREE.Mesh(g, m); o.castShadow = true; return o; };
   const bar = (w, h, d, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), FM.wood); o.position.set(x, y, z); o.castShadow = true; return o; };
+  const mains = new Set(houseComplexes(city).main); // one flag per complex of houses, on its biggest building
   items.forEach((it, id) => {
-    const c = it.c; if (c.stall) return;
+    const c = it.c; if (c.stall || !mains.has(id)) return;
     const r = seeded(c.seed + 311), kind = Math.floor(r() * 3), g = new THREE.Group(), sx = (r() < 0.5 ? -1 : 1) * c.hw * 0.55 * WS, sz = (r() < 0.5 ? -1 : 1) * c.hh * 0.55 * WS;
     const top = c.fl * FL * S + 0.05, rec = { g, kind, ph: r() * 6.28, sx, sz, top, mats: [], sw: null, pole: null };
     if (kind === 0) { // flag on a pole
@@ -529,7 +531,7 @@ export function buildCity(city) {
         const o = know === 0 || know === 1 ? hz.kn[know][k] : hz.own[k], m = o < 0 ? FM.none : o === me ? FM.own : FM.foe, c = it.c;
         if (c.dead) { f.g.position.set(it.hb.position.x, it.hb.position.y + 0.12, it.hb.position.z); f.g.rotation.set(0.15, f.ph, 0.28); f.g.scale.setScalar(0.8); }
         else { f.g.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top, it.hb.position.z + f.sz); f.g.rotation.set(0, f.kind === 2 ? 0 : 0, 0); f.g.scale.setScalar(1); }
-        for (const o2 of f.cl) o2.material = f.kind === 2 && o2.userData.stripe ? FM.none : m;
+        for (const o2 of f.cl) o2.material = f.kind === 2 && o2.userData.stripe ? (o < 0 ? FM.grey2 : FM.cream) : m;
         if (f.sw) f.sw.rotation.y = Math.sin(now / 1000 * 2.2 + f.ph) * 0.3;
         f.g.visible = !(it.hb.visible === false && !c.dead && !it.gone);
       });

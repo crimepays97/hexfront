@@ -5,7 +5,7 @@ import { createRt, rtAdvance, rtApply, fortZone, RT } from "../public/rt.js";
 import { simUnit, UNITS, stepBattle } from "../public/sim.js";
 
 const world = (facs = ["aegis", "krasny"]) => {
-  const b = createRt(3, { factions: facs }); b.money = [9e7, 9e7]; b.oil = [9999, 9999];
+  const b = createRt(3, { factions: facs, houses: false }); b.money = [9e7, 9e7]; b.oil = [9999, 9999];
   for (const t of [0, 1]) for (const k of Object.keys(b.queue[t])) b.queue[t][k] = 0;
   b.units = b.units.filter((u) => u.t !== "mgx");
   return b;

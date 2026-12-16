@@ -22,7 +22,7 @@ export const DEMO = {
     DEMO.on = true;
     DEMO.seed = 7000 + (n++ % 5);
     const fac = FACS[n % FACS.length];
-    const b = createRt(DEMO.seed, { factions: fac });
+    const b = createRt(DEMO.seed, { factions: fac, houses: false }); // endless show: no house objective (it would end the match at 1000 points)
     b.money = [9e9, 9e9]; b.chips = [9e6, 9e6]; b.oil = [9e6, 9e6];
     DEMO.b = b;
         DEMO.acc = WARM / 60 / SPEED;
