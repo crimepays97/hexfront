@@ -10,6 +10,7 @@
 // cycle=8: one soldier in 8 phases of one stride, frozen; k=mg|mgx|tec shows that unit instead (its gunners use the same body); calls=1 logs draw calls.
 import * as THREE from 'three';
 import { buildUnit, poseUnit } from './models3d.js';
+import { improvise } from './model-improv.js';
 
 const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
 const CYC = num('cycle', 0); // cycle=6: one soldier (w=) in 6 phases of one step, side by side, time frozen
@@ -25,10 +26,13 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(10, 4), new THREE.MeshLamb
 const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 100);
 const GAP = CYC || STRIP || FLAIL ? 0.3 : 0.2; // one soldier is about 0.18 tall (field units * S)
 const UNIT = q.get('k') || 'sol', TURN = num('turn', 0), MV = num('mv', 30);
-const men = (UNIT === 'sol' ? KEYS : [UNIT]).map((w, i) => {
-  const m = UNIT === 'sol' ? buildUnit('sol', q.get('team') === '1', false, w !== 'none', w === 'none' ? '' : w) : buildUnit(UNIT, q.get('team') === '1');
+const RV = num('rv', 0); // rv=1: a vehicle stood up again by a pioneer (model-improv.js); k=kol,mas,tec shows several side by side
+const LIST = UNIT === 'sol' ? KEYS : UNIT.split(',');
+const men = LIST.map((w, i) => {
+  const m = UNIT === 'sol' ? buildUnit('sol', q.get('team') === '1', false, w !== 'none', w === 'none' ? '' : w) : buildUnit(w, q.get('team') === '1');
+  if (RV && UNIT !== 'sol') improvise(m.group, num('seed', 3) + i);
   m.group.rotation.y = TURN;
-  m.group.position.x = (i - (KEYS.length - 1) / 2) * GAP; m.w = w; sc.add(m.group); return m;
+  m.group.position.x = (i - (LIST.length - 1) / 2) * (UNIT === 'sol' ? GAP : num('gap', 0.5)); m.w = w; sc.add(m.group); return m;
 });
 let yaw = num('yaw', 0.5), pitch = num('pitch', 0.25), zoom = num('zoom', 1);
 cv.addEventListener('pointermove', (e) => { if (e.buttons) { yaw -= e.movementX * 0.01; pitch = Math.max(0, Math.min(1.3, pitch + e.movementY * 0.008)); } });
