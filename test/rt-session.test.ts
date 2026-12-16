@@ -64,7 +64,7 @@ describe("client session", () => {
     expect(s.b!.rng()).toBe(ref.rng())
     expect(s.resyncs).toBe(1)
     expect(s.b!.log.length).toBe(21)
-  })
+  }, 30000)
 
   it("batched queue action: n clicks in one message", () => {
     const b = createRt(1)

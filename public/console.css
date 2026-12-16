@@ -151,3 +151,9 @@
 #oilbox .rinc{display:flex;justify-content:flex-end;margin-top:2px;font:12px/1 ShareTechMono,'Courier New',ui-monospace,monospace;letter-spacing:.06em;color:hsl(calc(195 + var(--ui-dh,0)) calc(30% * var(--ui-sat,1)) 80%)}
 #oilbox .rinc.neg{color:#ff9d96}
 #console.flat #oilbox{order:-1}
+
+/* the town points do not count while both sides have units in the town: a warning mark next to the number (Ben 17.12.2026) */
+#scWarn{display:none;font-style:normal;font-weight:700;color:#ffb21a;border:1px solid currentColor;border-radius:50%;width:14px;height:14px;line-height:13px;font-size:11px;text-align:center;margin-right:4px;vertical-align:1px}
+#scTown[data-contest="1"] #scWarn{display:inline-block;animation:scWarnP 1s ease-in-out infinite}
+@keyframes scWarnP{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){#scTown[data-contest="1"] #scWarn{animation:none}}

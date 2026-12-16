@@ -3,11 +3,11 @@
 // rt = { lang, screen: gate|lobby|play|over|spect, seat, me, names[2], online[2], money, rate, bonus, foeBonus, tickIn, tickSecs,
 //        countdown, alive[2], won, winner, mute, inviteUrl, flat }
 export const TEXT = {
-  de: { money: 'GELD', income: 'EINNAHMEN/S.', bonus: '+10 %', units: 'Kampfkraft', town: 'Stadt', townTip: 'Stadtpunkte: jede Sekunde 1 Punkt für den, der die Stadt hält (mehr Wert darin)', timeAria: 'Restzeit', oil: 'Öl', chips: 'Chips', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'Du', foe: 'Gegner',
+  de: { money: 'GELD', income: 'EINNAHMEN/S.', bonus: '+10 %', units: 'Kampfkraft', town: 'Stadt', townTip: 'Stadtpunkte: jede Sekunde 1 Punkt, aber nur für den, der allein in der Stadt ist (keine Gegner darin)', townWarn: 'Punkte zählen nicht: Gegner sind in der Stadt', timeAria: 'Restzeit', oil: 'Öl', chips: 'Chips', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'Du', foe: 'Gegner',
     lobby: 'wartet auf Mitspieler', spect: 'Zuschauer', won: 'du hast gewonnen', lost: 'du hast verloren', over: 'Spiel vorbei', online: 'online', offline: 'offline',
     bonusTip: 'hält die Stadt: +10 % Einkommen', incomeAria: 'Einnahmen pro Sekunde', moneyAria: 'Geld',
     ovWon: 'SIEG', ovLost: 'NIEDERLAGE', ovOver: 'SPIEL VORBEI', ovVs: (n) => `gegen ${n}`, again: 'Nochmal spielen', menu: 'Hauptmenü' },
-  en: { money: 'CASH', income: 'INCOME/S.', bonus: '+10 %', units: 'Strength', town: 'Town', townTip: 'Town points: 1 point per second for whoever holds the town (more value inside it)', timeAria: 'Time left', oil: 'Oil', chips: 'Chips', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'You', foe: 'Enemy',
+  en: { money: 'CASH', income: 'INCOME/S.', bonus: '+10 %', units: 'Strength', town: 'Town', townTip: 'Town points: 1 point per second, but only for the side that is alone in the town (no enemies inside)', townWarn: 'Points do not count: enemies are in the town', timeAria: 'Time left', oil: 'Oil', chips: 'Chips', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'You', foe: 'Enemy',
     lobby: 'waiting for opponent', spect: 'Spectating', won: 'you won', lost: 'you lost', over: 'Game over', online: 'online', offline: 'offline',
     bonusTip: 'holds the town: +10 % income', incomeAria: 'Income per second', moneyAria: 'Cash',
     ovWon: 'VICTORY', ovLost: 'DEFEAT', ovOver: 'GAME OVER', ovVs: (n) => `vs ${n}`, again: 'Play again', menu: 'Main menu' },
@@ -39,11 +39,11 @@ export function unitsModel(rt) {
 
 /** Top bar: time left, the balance of forces (my share 0..1) and the town points collected so far (1 per second for the side that holds the town; they decide at 0:00). */
 export function scoreModel(rt) {
-  const t = txt(rt.lang), me = rt.me === 1 ? 1 : 0, u = unitsModel(rt), tw = rt.town || [0, 0], hd = rt.holder;
+  const t = txt(rt.lang), me = rt.me === 1 ? 1 : 0, u = unitsModel(rt), tw = rt.town || [0, 0], hd = rt.alone === undefined ? rt.holder : rt.alone;
   const s = Math.max(0, Math.ceil(num(rt.timeLeft))), sum = u.me + u.foe;
   return {
     time: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, timeAria: t.timeAria, urgent: s <= 60,
-    units: u.label, me: u.me, foe: u.foe, share: sum ? u.me / sum : 0.5, town: t.town, townTip: t.townTip, tMe: Math.floor(num(tw[me])), tFoe: Math.floor(num(tw[1 - me])), hold: hd === me ? 'me' : hd === 1 - me && (hd === 0 || hd === 1) ? 'foe' : '',
+    units: u.label, me: u.me, foe: u.foe, share: sum ? u.me / sum : 0.5, town: t.town, townTip: t.townTip, tMe: Math.floor(num(tw[me])), tFoe: Math.floor(num(tw[1 - me])), hold: hd === me ? 'me' : hd === 1 - me && (hd === 0 || hd === 1) ? 'foe' : '', contest: !!rt.contest, warn: t.townWarn,
   };
 }
 

@@ -77,7 +77,7 @@ interface Stored {
 }
 
 /** Bumped when the rules change: a stored match of an older version restarts with the same players. */
-export const VERSION = 194;
+export const VERSION = 196;
 /** Countdown between "both players are here" and tick 0. */
 export const COUNTDOWN_MS = 3_000;
 /** Time to choose a faction after both are ready. */

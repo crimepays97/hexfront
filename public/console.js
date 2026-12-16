@@ -132,7 +132,7 @@ export function mount() {
     '<div id="cMoney"><canvas id="moneyCv" role="img"></canvas><div id="cInc"><span id="incBonus" hidden></span><span id="incT"></span></div></div></div>';
   // time left and the balance of power sit at the top centre
   const score = document.createElement('div'); score.id = 'scorebox'; score.hidden = true;
-  score.innerHTML = '<div class="sc-top"><span class="sc-nm me" id="scNmMe"></span><div id="scTime" role="timer"></div><span class="sc-nm foe" id="scNmFoe"></span></div><div class="sc-row"><b class="me" id="scMe"></b><div id="scBar" role="img"><i id="scFill"></i></div><b class="foe" id="scFoe"></b></div><div class="sc-town" id="scTown"><span id="scTownL"></span> <b class="me" id="scTMe"><span id="scTMeN"></span></b> : <b class="foe" id="scTFoe"><span id="scTFoeN"></span></b></div>' +
+  score.innerHTML = '<div class="sc-top"><span class="sc-nm me" id="scNmMe"></span><div id="scTime" role="timer"></div><span class="sc-nm foe" id="scNmFoe"></span></div><div class="sc-row"><b class="me" id="scMe"></b><div id="scBar" role="img"><i id="scFill"></i></div><b class="foe" id="scFoe"></b></div><div class="sc-town" id="scTown"><i id="scWarn" aria-hidden="true">!</i><span id="scTownL"></span> <b class="me" id="scTMe"><span id="scTMeN"></span></b> : <b class="foe" id="scTFoe"><span id="scTFoeN"></span></b></div>' +
     '<div id="scTick" role="timer" hidden><i id="scTickFill"></i><span id="scTickT"></span></div>'; // the 20 s ticker: a bar running through without steps
   (document.getElementById('hud') || document.body).append(score);
   // oil and microchips sit in the same panel as the money (the row `#oilbox` above it), smaller
@@ -205,7 +205,7 @@ export function update(rt) {
   setText('scMe', String(sc.me)); setText('scFoe', String(sc.foe));
   // the town points: the holder's number glows, and every point earned floats up as a +1 (the score box is the one place where the player sees that the town pays)
   setText('scTownL', sc.town); setText('scTMeN', String(sc.tMe)); setText('scTFoeN', String(sc.tFoe));
-  const tw = document.getElementById('scTown'); tw.title = sc.townTip; tw.dataset.hold = sc.hold;
+  const tw = document.getElementById('scTown'); tw.title = sc.contest ? sc.warn : sc.townTip; tw.dataset.hold = sc.hold; tw.dataset.contest = sc.contest ? '1' : '';
   if (lastTown) for (const [id, v, p] of [['scTMe', sc.tMe, lastTown[0]], ['scTFoe', sc.tFoe, lastTown[1]]]) if (v > p && v - p <= 5) { const el = document.createElement('i'); el.className = 'plus'; el.textContent = '+' + (v - p); document.getElementById(id).append(el); setTimeout(() => el.remove(), 1100); }
   lastTown = [sc.tMe, sc.tFoe];
   document.getElementById('scFill').style.width = (sc.share * 100).toFixed(1) + '%';

@@ -137,6 +137,8 @@ export function createRt(seed, opts = {}) {
   b.queue = [{}, {}];
   b.bonusOf = [false, false];
   b.town = [0, 0]; // town points collected so far (added up at the end)
+  b.townAlone = null; // the side that is alone in the town (only that side collects town points, Ben 17.12.2026: no stacking at the edge)
+  b.townContest = false; // units of both sides are in the town: nobody collects
   b.holder = null;
   b.oil = [RT.oilStart, RT.oilStart];
   b.factions = [opts.factions?.[0] ?? null, opts.factions?.[1] ?? null]; // what each side chose before the match (factions.js)
@@ -198,7 +200,7 @@ export function fortCheck(b, team, a) {
 export const queueTotal = (q) => Object.entries(q || {}).reduce((a, [key, v]) => a + (v > 0 ? v * placesOf(key) : 0), 0);
 
 /** Taking a unit out of the order gives back only half of its price. */
-export const refund = (key) => (cardPrice(key) * 9) / 10; // taking an order back returns 90 %
+export const refund = (key) => (cardPrice(key) * 4) / 5; // taking an order back returns 80 % (Ben 17.12.2026; 90 % before)
 
 /** Applies one player action now; returns an error code or null. Actions: { type: "queue", key, d } | { type: "fort", key, x, y }. */
 export function rtApply(b, team, a) {
@@ -230,7 +232,7 @@ function applyOne(b, team, a) {
       q[a.key]--;
       b.st = { ...b.st, bought: bumpKey(b.st.bought, team, a.key, -1) };
       b.money[team] += refund(a.key);
-      b.chips[team] += (chipPrice(a.key) * 9) / 10;
+      b.chips[team] += (chipPrice(a.key) * 4) / 5;
       return null;
     }
     if (queueTotal(q) + placesOf(a.key) > RT.maxQueue) return "queue";
@@ -452,6 +454,14 @@ export function townValue(b) {
   for (const u of b.units) if (u.x > t.x0 && u.x < t.x1) v[u.team] += tierPoints(u); // all that move, aircraft too; the town is a band across the whole width
   return v;
 }
+/** How many units of each side are in the town (the same kind of units as townValue counts). */
+export function townCount(b) {
+  const n = [0, 0];
+  if (!b.city?.length) return n;
+  const t = cityBox(b.city);
+  for (const u of b.units) if (u.x > t.x0 && u.x < t.x1 && tierPoints(u) > 0) n[u.team]++;
+  return n;
+}
 /** Who holds the town: the side with more tier value inside it; null when level (or without a town). */
 export function townHolder(b) {
   const v = townValue(b);
@@ -617,8 +627,11 @@ export function rtStep(b, ev = []) {
     const h = townHolder(b);
     b.holder = h;
     b.bonusOf = [h === 0, h === 1];
+    const n = townCount(b);
+    b.townAlone = n[0] > 0 && n[1] === 0 ? 0 : n[1] > 0 && n[0] === 0 ? 1 : null;
+    b.townContest = n[0] > 0 && n[1] > 0;
   }
-  if (b.holder === 0 || b.holder === 1) b.town[b.holder] += RT.townRate / 60;
+  if (b.townAlone === 0 || b.townAlone === 1) b.town[b.townAlone] += RT.townRate / 60; // points count only for the side that is alone in the town
   if (b.tick % RT.sampleTicks === 0) b.series.push(sample(b));
   if (b.tick % RT.ticks === 0) {
     expire(b, ev);

@@ -32,8 +32,8 @@ describe("real-time match: orders, tick, money (E1)", () => {
     expect(b.money[0]).toBe(m0 - cardPrice("kol") - cardPrice("ak"));
     expect(rtApply(b, 0, { type: "queue", key: "ak", d: -1 })).toBeNull();
     expect(rtApply(b, 0, { type: "queue", key: "ak", d: -1 })).toBe("bad");
-    expect(b.money[0]).toBe(m0 - cardPrice("kol") - cardPrice("ak") / 10); // one of two taken back, 90 % of it returned
-    expect(refund("ak")).toBe((cardPrice("ak") * 9) / 10);
+    expect(b.money[0]).toBe(m0 - cardPrice("kol") - cardPrice("ak") / 5); // one of two taken back, 80 % of it returned
+    expect(refund("ak")).toBe((cardPrice("ak") * 4) / 5);
     run(b, 19);
     expect(mine(b, 0).length).toBe(0);
   });
@@ -128,6 +128,27 @@ describe("real-time match: movement, middle, victory (E1)", () => {
     expect(b.bonusOf).toEqual([true, false]);
     expect(b.town[0]).toBeGreaterThan(0.5);
     expect(b.town[1]).toBe(0);
+  });
+  it("town points only count for the side that is alone in the town (Ben 17.12.2026)", () => {
+    const b: any = createMatch(7, { city: true });
+    b.money = [1e9, 1e9]; b.chips = [1e6, 1e6];
+    for (let i = 0; i < 4; i++) rtDo(b, 0, { type: "queue", key: "ak", d: 1 });
+    for (let i = 0; i < 2; i++) rtDo(b, 1, { type: "queue", key: "ak", d: 1 });
+    run(b, 20.05);
+    const t = (b.city as any[]).reduce((m, c) => m + c.x, 0) / b.city.length;
+    const a0 = mine(b, 0).filter((u: any) => u.t === "sol"), a1 = mine(b, 1).filter((u: any) => u.t === "sol");
+    for (const u of [...a0, ...a1]) u.hp = 1e7;
+    for (const u of a0) { u.x = t; u.y = RT.h / 2; }
+    for (const u of a1) { u.x = t + 30; u.y = RT.h / 2 + 40; }
+    const before = [...b.town];
+    run(b, 2);
+    expect(b.townContest).toBe(true);
+    expect(townHolder(b)).toBe(0); // more value inside: the money bonus stays with the majority
+    expect(b.town).toEqual(before); // but nobody scores while the enemy stands in the town
+    for (const u of a1) u.dead = true; // the intruders are gone: the side that is alone scores again
+    run(b, 2);
+    expect(b.townContest).toBe(false);
+    expect(b.town[0]).toBeGreaterThan(before[0] + 0.5);
   });
   it("town points are kept without units; at the time limit more town points win", () => {
     const b: any = rt(7);

@@ -407,6 +407,12 @@ export function paintTown(ctx, city, k) {
   }
   for (const yd of city.yards || []) { ctx.fillStyle = 'rgba(70,48,26,.20)'; ctx.fillRect(yd.x - yd.hw, yd.y - yd.hh, 2 * yd.hw, 2 * yd.hh); }
   for (const c of city) { ctx.fillStyle = 'rgba(46,30,16,.26)'; ctx.fillRect(c.x - c.hw - 22, c.y - c.hh - 22, 2 * c.hw + 44, 2 * c.hh + 44); ctx.fillStyle = 'rgba(40,26,14,.28)'; ctx.fillRect(c.x - c.hw - 9, c.y - c.hh - 9, 2 * c.hw + 18, 2 * c.hh + 18); } // the alleys round the walls: trodden dark, darkest at the foot of the wall
+  // the town band (where the town points are fought for) lifts off the ground just a little: a faint light plate with a dashed amber edge on both sides
+  { const g = ctx.createLinearGradient(h0 - 90, 0, h1 + 90, 0); g.addColorStop(0, 'rgba(255,236,190,0)'); g.addColorStop(0.06, 'rgba(255,236,190,.14)'); g.addColorStop(0.94, 'rgba(255,236,190,.14)'); g.addColorStop(1, 'rgba(255,236,190,0)');
+    ctx.fillStyle = g; ctx.fillRect(h0 - 90, 0, h1 - h0 + 180, H);
+    ctx.strokeStyle = 'rgba(255,196,80,.75)'; ctx.lineWidth = 40; ctx.setLineDash([220, 140]);
+    for (const x of [h0, h1]) { ctx.beginPath(); ctx.moveTo(x, 40); ctx.lineTo(x, H - 40); ctx.stroke(); }
+    ctx.setLineDash([]); }
   ctx.restore();
 }
 
