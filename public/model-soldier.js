@@ -98,14 +98,33 @@ export const REKS = [
   { jacket: '#4a583c', shirt: '#777a6a', trousers: '#6c6b62', hat: 'cap', hatCol: '#5c6642' }, // dark green jacket, grey trousers, baseball cap
   { jacket: '#6f6b59', shirt: '#a39e8c', trousers: '#2e382c', hat: 'bandana', hatCol: '#9d2c22' }, // grey-brown jacket, dark trousers, red bandana
 ];
+/** A general: peaked cap with a gold badge, shoulder boards, a row of medals, a sash and a belt in the colour R.band, a laughing mouth, a moustache or white whiskers (R.flair). */
+function generalGear(c, hc, R) {
+  const GOLD = '#d8b13a';
+  loft(hc, 0.1, 0, [[16.6, 2.6, 2.9], [17.4, 2.65, 2.95], [17.95, 2.5, 2.75]], R.hatCol); // crown
+  loft(hc, 0.25, 0, [[17.7, 3.5, 3.8], [18.15, 3.4, 3.7]], R.hatCol); // the wide top
+  loft(hc, 0.1, 0, [[16.55, 2.7, 3.0], [17.0, 2.7, 3.0]], DARK); // band
+  hc.box(2.3, 0, 1.7, 2.5, 16.7, 0.2, DARK); // peak
+  hc.box(1.62, 0, 0.2, 0.8, 17.15, 0.75, GOLD); // badge
+  hc.box(1.5, 0, 0.35, 1.25, 15.12, 0.5, '#3a0d0d'); // open mouth
+  hc.box(1.55, 0, 0.2, 1.05, 15.55, 0.14, '#f2efe6'); // teeth
+  for (const s of [-1, 1]) hc.box(1.4, s * 0.55, 0.3, 0.7, 16.55, 0.12, R.flair ? '#cfcfcf' : DARK); // brows
+  if (R.flair) for (const s of [-1, 1]) hc.box(0.9, s * 1.3, 1.1, 0.35, 15.0, 1.3, '#dcdcdc'); // white side whiskers
+  else { hc.box(1.6, 0, 0.45, 1.7, 15.6, 0.3, '#2a2018'); for (const s of [-1, 1]) hc.box(1.5, s * 0.95, 0.4, 0.6, 15.45, 0.35, '#2a2018'); } // moustache
+  for (const s of [-1, 1]) c.box(0, s * 2.5, 2.4, 2.2, 14.3, 0.35, GOLD); // shoulder boards
+  loft(c, 0.12, 0, [[10.0, 4.6, 3.35], [10.6, 4.6, 3.35]], DARK); // belt
+  c.box(2.0, 0, 0.2, 0.9, 10.0, 0.7, GOLD); // buckle
+  limb2(c, [2.0, -2.0, 14.0], [2.0, 2.0, 10.4], 0.45, 0.9, 0.45, 0.9, R.band); // sash across the chest
+  for (let i = 0; i < 5; i++) c.box(2.05, -2.1 + i * 0.5, 0.2, 0.45, 12.6 - (i % 2) * 0.7, 0.5, i % 2 ? '#b21f2d' : GOLD); // medals
+}
 /** Torso of a recruit: buttoned surplus jacket, bandolier, headgear. */
 function rekTorso(c, hc, R) {
   loft(c, 0.12, 0, [[9.6, 4.3, 3.05], [11.1, 4.6, 3.35], [12.7, 5.5, 3.8], [13.85, 5.55, 3.55], [14.5, 4.2, 2.5]], R.jacket); // jacket, wide on the shoulders and loose at the hem
   loft(c, 0.2, 0, [[14.1, 3.5, 2.5], [14.85, 2.7, 2.0]], R.jacket); // collar
   c.box(1.8, 0, 0.5, 0.45, 10.0, 4.2, DARK); // the button strip
   for (const s of [-1, 1]) { c.box(1.75, s * 1.55, 0.35, 1.25, 11.6, 1.35, R.shirt); c.box(1.8, s * 1.55, 0.2, 1.3, 12.7, 0.25, DARK); } // breast pockets with flaps
-  limb2(c, [1.9, -2.0, 13.9], [2.0, 1.9, 9.8], 0.55, 0.7, 0.55, 0.7, TAN); // a bandolier across the chest ...
-  for (let i = 0; i < 5; i++) { const f = i / 4; c.box(2.1, -1.7 + f * 3.4, 0.75, 0.55, 13.2 - f * 3.8, 0.9, OLIVE); } // ... with its loops
+  if (!R.gen) limb2(c, [1.9, -2.0, 13.9], [2.0, 1.9, 9.8], 0.55, 0.7, 0.55, 0.7, TAN); // a bandolier across the chest ...
+  for (let i = 0; i < 5 && !R.gen; i++) { const f = i / 4; c.box(2.1, -1.7 + f * 3.4, 0.75, 0.55, 13.2 - f * 3.8, 0.9, OLIVE); } // ... with its loops
   loft(hc, 0.3, 0, [[15.0, 1.45, 1.6], [15.7, 1.95, 2.25], [16.6, 2.05, 2.4], [17.3, 1.8, 2.1], [17.65, 1.1, 1.3]], SKIN); // head
   face(hc, SKIN);
   for (const s of [-1, 1]) hc.box(1.42, s * 0.55, 0.3, 0.32, 16.3, 0.3, DARK); // eyes
@@ -119,7 +138,8 @@ function rekTorso(c, hc, R) {
   } else if (R.hat === 'cap') {
     loft(hc, 0.1, 0, [[16.5, 2.35, 2.7], [17.3, 2.4, 2.75], [17.95, 1.8, 2.0], [18.2, 1.0, 1.1]], R.hatCol); // baseball cap
     hc.box(2.1, 0, 0.3, 1.9, 16.6, 0.3, R.hatCol); // its peak
-  } else { // bandana
+  } else if (R.hat === 'peak') generalGear(c, hc, R); // a general: peaked cap, medals, shoulder boards (the closing scene, finale3d.js)
+  else { // bandana
     loft(hc, 0.25, 0, [[16.45, 2.2, 2.55], [16.9, 2.25, 2.6]], R.hatCol); // knotted round the head
     loft(hc, 0.2, 0, [[16.8, 2.1, 2.4], [17.5, 1.9, 2.1], [17.85, 1.1, 1.3]], '#2a2118'); // dark hair above it
     hc.box(-1.2, 0, 0.5, 0.7, 16.3, 0.7, R.hatCol); // the knot
@@ -583,8 +603,8 @@ function shotgun(c) {
 const GUNS = { ak: rifle, uzi: smg, snp: sniper, pzf: stinger, gl: launcher, jav: javelin, flame, sg: shotgun };
 
 /** Builds one soldier into group g. weapon = key of WEAPONS ('' = no weapon in the hands: arms hang relaxed and swing). */
-export function buildSoldier({ g, mat, S, sh, armed, weapon, grip }) { // grip: [right hand, left hand] to hold something that is not his own weapon
-  const rk = weapon && weapon.startsWith('rek') ? (+weapon.slice(3) || 0) % REKS.length : -1, rek = rk >= 0 ? REKS[rk] : null; // 'rek0'..'rek3': a recruit of Krasny Vektor, the Hoodlum's weapon in another outfit
+export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { // grip: [right hand, left hand] to hold something that is not his own weapon
+  const rk = weapon && weapon.startsWith('rek') ? (+weapon.slice(3) || 0) % REKS.length : -1, rek = general || (rk >= 0 ? REKS[rk] : null); // 'rek0'..'rek3': a recruit of Krasny Vektor, the Hoodlum's weapon in another outfit
   const key = rek ? 'uzi' : weapon ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
   const gang = key === 'uzi', gun = armed && key ? GUNS[key] : null, H = gun ? HOLD[key] : null;
   const rig = new THREE.Group(); g.add(rig); // the whole jointed body in one group, so that it can be swapped for one baked mesh far from the camera

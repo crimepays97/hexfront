@@ -23,3 +23,6 @@
 
 ## Stand / DoD
 Siehe Commit. Fertig, wenn die Bildfolge stimmt, Esc überspringt, die Statistik danach unverändert erscheint, 334+ Tests grün.
+
+## Nachtrag 17.12.2026
+Die Generäle sind keine Eigenbau-Klötze mehr, sondern die Soldatenfiguren des Spiels (`buildSoldier` mit Parameter `general` in `model-soldier.js`: Schirmmütze, Schulterstücke, Orden, Schärpe, Gürtel, Armbinde in Teamfarbe, lachender Mund, Schnurrbart bzw. weiße Koteletten). Die Hände liegen per Greif-Ziel auf dem Tisch; Kamera und Auflösung unverändert (von Ben abgenommen).

@@ -3,6 +3,8 @@
 //   camera path (from where the briefing left it, back and up, to a three-quarter view over the table), the dissolve (a ring with a ragged cyan edge
 //   runs out from the field and uncovers the table in a dark room), the laughing. Drawing only; nothing here touches the match.
 import * as THREE from 'three';
+import { buildSoldier, poseSoldier } from './model-soldier.js';
+import { teamShades } from './colors.js';
 
 export const FINALE = { total: 9.2, rise: 2.0, dissolve0: 1.5, dissolve1: 4.1, laugh0: 3.4, fade0: 7.0, fade1: 8.4 }; // seconds
 const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
@@ -68,66 +70,28 @@ float dis(){ vec2 q = vec2(vWP.x * ${(FZw / FXw).toFixed(5)}, vWP.z); return len
   }
   const pencil = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 3.2, 6), mat({ color: 0xd9a227 })); pencil.rotation.z = Math.PI / 2; pencil.rotation.y = 0.6; pencil.position.set(-FXw * 1.2, TOP + 0.08, TZ * 0.4); root.add(pencil);
 
-  // ----- a general -----
-  const SKIN = 0xd9a77e;
-  /** side: +1 stands on the +z edge (looks to -z), -1 the other one. coat/trim: colours; flair: a variant of the face (moustache or whiskers). */
-  function general(side, coat, band, flair) {
-    const G = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(), arms = [];
-    const mCoat = mat({ color: coat }), mDark = mat({ color: 0x1b1812 }), mGold = mat({ color: 0xd8b13a, roughness: 0.35, metalness: 0.5 }), mSkin = mat({ color: SKIN }), mBand = mat({ color: band, roughness: 0.6 });
-    const S = FZw * 0.85; // the figure is as tall as the field is deep
-    // torso (a chest that tapers to the belt), leaning forward over the table edge
-    const chest = new THREE.Mesh(new THREE.CylinderGeometry(S * 0.56, S * 0.46, S * 1.05, 6), mCoat); chest.scale.z = 0.66; chest.position.y = S * 0.55; body.add(chest);
-    const belly = box(S * 0.98, S * 0.5, S * 0.66, mCoat); belly.position.y = -S * 0.1; body.add(belly);
-    const belt = box(S * 1.02, S * 0.1, S * 0.7, mDark); belt.position.y = S * 0.14; body.add(belt);
-    const buckle = box(S * 0.14, S * 0.12, S * 0.05, mGold); buckle.position.set(0, S * 0.14, -S * 0.36); body.add(buckle);
-    const collar = box(S * 0.5, S * 0.12, S * 0.4, mat({ color: 0xece4cf })); collar.position.y = S * 1.1; body.add(collar);
-    for (const sx of [-1, 1]) { // shoulder boards and the arm band in the team colour
-      const ep = box(S * 0.3, S * 0.05, S * 0.18, mGold); ep.position.set(sx * S * 0.52, S * 1.04, 0); ep.rotation.z = sx * -0.25; body.add(ep);
-    }
-    // medals on the left chest: a row of small gold and red plates
-    for (let i = 0; i < 5; i++) { const md = box(S * 0.085, S * 0.1, S * 0.03, i % 2 ? mat({ color: 0xb21f2d }) : mGold); md.position.set(-S * 0.3 + i * S * 0.1, S * 0.82 - (i % 2) * S * 0.07, -S * 0.34); md.rotation.z = (i - 2) * 0.05; body.add(md); }
-    const sash = box(S * 0.12, S * 1.0, S * 0.04, mBand); sash.position.set(S * 0.12, S * 0.58, -S * 0.345); sash.rotation.z = 0.42; body.add(sash);
-    // arms: upper arm from the shoulder, forearm lying on the table edge, a fist
-    for (const sx of [-1, 1]) {
-      const sh = new THREE.Group(); sh.position.set(sx * S * 0.62, S * 0.98, 0);
-      const up = box(S * 0.26, S * 0.78, S * 0.26, mCoat); up.position.y = -S * 0.34; sh.add(up);
-      const el = new THREE.Group(); el.position.y = -S * 0.72; sh.add(el);
-      const fo = box(S * 0.23, S * 0.23, S * 0.72, mCoat); fo.position.z = -S * 0.34; el.add(fo);
-      const cuff = box(S * 0.26, S * 0.26, S * 0.12, mBand); cuff.position.z = -S * 0.62; el.add(cuff);
-      const fist = box(S * 0.25, S * 0.25, S * 0.24, mSkin); fist.position.z = -S * 0.78; el.add(fist);
-      sh.rotation.x = -0.55; el.rotation.x = 0.55 + 0.0; arms.push({ sh, el, sx }); body.add(sh);
-    }
-    // head
-    head.position.set(0, S * 1.32, -S * 0.05);
-    const skull = new THREE.Mesh(new THREE.IcosahedronGeometry(S * 0.34, 1), mSkin); skull.scale.set(1, 1.08, 0.98); head.add(skull);
-    const nose = box(S * 0.09, S * 0.16, S * 0.14, mSkin); nose.position.set(0, -S * 0.02, -S * 0.34); head.add(nose);
-    const mouthPivot = new THREE.Group(); mouthPivot.position.set(0, -S * 0.17, -S * 0.3); head.add(mouthPivot);
-    const mouth = box(S * 0.26, S * 0.14, S * 0.06, mat({ color: 0x3a0d0d })); mouth.position.y = -S * 0.05; mouthPivot.add(mouth);
-    const teeth = box(S * 0.22, S * 0.04, S * 0.065, mat({ color: 0xf2efe6 })); teeth.position.y = S * 0.01; mouthPivot.add(teeth);
-    for (const sx of [-1, 1]) { // closed laughing eyes: two small arcs (tilted bars), eyebrows
-      const eye = box(S * 0.13, S * 0.025, S * 0.03, mDark); eye.position.set(sx * S * 0.13, S * 0.07, -S * 0.325); eye.rotation.z = sx * 0.35; head.add(eye);
-      const brow = box(S * 0.16, S * 0.045, S * 0.05, mat({ color: flair ? 0xcfcfcf : 0x2a2018 })); brow.position.set(sx * S * 0.14, S * 0.15, -S * 0.31); brow.rotation.z = sx * -0.2; head.add(brow);
-      const ear = box(S * 0.06, S * 0.14, S * 0.1, mSkin); ear.position.set(sx * S * 0.34, 0, 0); head.add(ear);
-    }
-    if (!flair) { const mo = box(S * 0.34, S * 0.05, S * 0.08, mat({ color: 0x2a2018 })); mo.position.set(0, -S * 0.1, -S * 0.33); head.add(mo); for (const sx of [-1, 1]) { const tip = box(S * 0.1, S * 0.04, S * 0.06, mat({ color: 0x2a2018 })); tip.position.set(sx * S * 0.2, -S * 0.08, -S * 0.32); tip.rotation.z = sx * -0.5; head.add(tip); } }
-    else for (const sx of [-1, 1]) { const w = box(S * 0.1, S * 0.3, S * 0.1, mat({ color: 0xdadada })); w.position.set(sx * S * 0.3, -S * 0.1, -S * 0.2); head.add(w); } // white side whiskers
-    // peaked cap with a gold badge
-    const cap = new THREE.Group(); cap.position.y = S * 0.26; cap.rotation.x = -0.12;
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(S * 0.34, S * 0.4, S * 0.2, 8), mCoat); crown.position.y = S * 0.08; cap.add(crown);
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(S * 0.48, S * 0.4, S * 0.06, 8), mCoat); disc.position.y = S * 0.2; cap.add(disc);
-    const capBand = new THREE.Mesh(new THREE.CylinderGeometry(S * 0.405, S * 0.415, S * 0.07, 8), mDark); capBand.position.y = -S * 0.0; cap.add(capBand);
-    const visor = box(S * 0.46, S * 0.03, S * 0.26, mDark); visor.position.set(0, -S * 0.04, -S * 0.42); visor.rotation.x = 0.1; cap.add(visor);
-    const badge = box(S * 0.11, S * 0.11, S * 0.03, mGold); badge.position.set(0, S * 0.04, -S * 0.42); cap.add(badge);
-    head.add(cap);
-    body.add(head);
-    // the body leans over the table edge, the figure faces the field
-    G.add(body); body.rotation.x = 0.28;
-    G.rotation.y = side > 0 ? 0 : Math.PI; // the figure's front is -z; the one on the -z side turns round
-    G.position.set(0, TOP - S * 0.35, side * (TZ + S * 0.52));
-    return { G, body, head, arms, mouthPivot, S, side, seed: side > 0 ? 0 : 1.7 };
+  // ----- the generals: the soldier figures of the game, dressed as generals (buildSoldier with `general`, model-soldier.js) -----
+  const SG = 0.65, HANDZ = 9.4; // scale of the figure (he is about 9 world units tall), height of the hands on the table in model units
+  const matCache = new Map(), matOf = (col) => matCache.get(col) || matCache.set(col, mat(col === 'vc' ? { vertexColors: true, roughness: 0.8 } : { color: col, roughness: 0.8 })).get(col);
+  const gens = [];
+  const COATS = [['#59603a', '#2f3320', false], ['#4a5764', '#262d34', true]];
+  function makeGenerals(colors) {
+    for (const g of gens) root.remove(g.G);
+    gens.length = 0;
+    [1, -1].forEach((side, i) => {
+      const hex = '#' + new THREE.Color(colors[i]).getHexString(), sh = teamShades(hex), [coat, cap, flair] = COATS[i];
+      const G = new THREE.Group(), man = new THREE.Group(); G.add(man);
+      const R = { gen: true, hat: 'peak', hatCol: cap, jacket: coat, shirt: '#e8e1cc', trousers: cap, band: hex, flair };
+      const d = buildSoldier({ g: man, mat: matOf, S: SG, sh, armed: false, general: R, grip: [[6.2, 2.6, HANDZ], [6.2, -2.6, HANDZ]] });
+      G.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2; // the figure looks along +x: turn him to the field
+      G.position.set(0, TOP - (HANDZ - 0.7) * SG, side * (TZ + 1.9));
+      root.add(G); keep(G);
+      gens.push({ G, man, d, side, seed: side > 0 ? 0 : 1.7 });
+    });
+    floor.position.y = TOP - HANDZ * SG - 0.03;
   }
-  const gens = [general(1, 0x59603a, 0x2f78ff, false), general(-1, 0x4a5764, 0xff3b3b, true)];
-  for (const g of gens) root.add(g.G);
+  for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const leg = box(1.6, HANDZ * SG, 1.6, mat({ color: 0x3e2a17 })); leg.position.set(x * (TX - 1.2), TOP - 0.5 - HANDZ * SG / 2, z * (TZ - 1.2)); root.add(leg); }
+  makeGenerals([0x2f78ff, 0xff3b3b]);
   keep(root);
 
   // lamp over the table and the room
@@ -142,7 +106,7 @@ float dis(){ vec2 q = vec2(vWP.x * ${(FZw / FXw).toFixed(5)}, vWP.z); return len
     saved.bg = scene.background; saved.fog = scene.fog; saved.env = D ? D.env.visible : null;
     if (D) D.env.visible = false;
     scene.background = new THREE.Color(0x0b0806); scene.fog = new THREE.Fog(0x0b0806, 55, 190);
-    if (colors) { gens[0].G.traverse((o) => { if (o.material && o.material.color && o.material.color.getHex() === 0x2f78ff) o.material.color.set(colors[0]); }); gens[1].G.traverse((o) => { if (o.material && o.material.color && o.material.color.getHex() === 0xff3b3b) o.material.color.set(colors[1]); }); }
+    if (colors) makeGenerals(colors);
     kit.hemi.intensity = 0.5; kit.sun.intensity = 1.05; lamp.intensity = 5.5; fill.intensity = 0.9;
     root.visible = true; U.uR.value = 0; U.uA.value = 1; from = null;
   }
@@ -174,17 +138,12 @@ float dis(){ vec2 q = vec2(vWP.x * ${(FZw / FXw).toFixed(5)}, vWP.z); return len
     const lh = ease((t - FINALE.laugh0) / 0.5) * (1 - ease((t - (FINALE.fade0 + 0.4)) / 1.2));
     for (const g of gens) {
       const w = t * 12 + g.seed * 5, bob = Math.sin(w) * 0.5 + Math.sin(w * 1.7 + 1) * 0.5, big = Math.sin(t * 2.3 + g.seed) * 0.5 + 0.5; // a fit of laughing that swells and ebbs
-      g.body.rotation.x = 0.28 - lh * (0.1 + 0.08 * big) + lh * bob * 0.035;
-      g.body.position.y = lh * Math.abs(bob) * g.S * 0.03;
-      g.head.rotation.x = -lh * (0.42 + 0.22 * big) + lh * Math.sin(w * 1.3) * 0.05;
-      g.head.rotation.y = -g.side * 0.8 * ease((t - 1.5) / 2.5); // the head turns to the camera
-      g.head.rotation.z = lh * Math.sin(w * 0.5 + g.seed) * 0.09;
-      g.mouthPivot.scale.y = 0.35 + lh * (0.65 + 0.35 * bob);
-      g.arms.forEach((ar, i) => { // one fist slaps the table, the other hand holds the belly
-        const slap = i === (g.side > 0 ? 0 : 1) ? Math.max(0, Math.sin(t * 5.1 + g.seed)) : 0;
-        ar.sh.rotation.x = -0.55 + lh * (slap * 0.55 + Math.sin(w * 0.9 + i) * 0.04);
-        ar.el.rotation.x = 0.55 - lh * slap * 0.3;
-      });
+      poseSoldier(g.d, 0, 0, 0, 1000 + t * 1000, 0.3, 0.5, false); // keeps the hands on the table
+      g.man.position.y = lh * Math.abs(bob) * 0.35; // he shakes
+      g.man.rotation.z = lh * Math.sin(w * 0.8) * 0.03;
+      g.d.hd.rotation.z += lh * (0.35 + 0.25 * big) + lh * Math.sin(w * 1.3) * 0.06; // the head goes back
+      g.d.hd.rotation.x += lh * Math.sin(w * 0.5 + g.seed) * 0.08;
+      g.d.hd.rotation.y += -g.side * 0.55 * ease((t - 1.5) / 2.5); // and turns to the camera
     }
   }
   return { start, stop, apply, total: FINALE.total, get active() { return started; } };
