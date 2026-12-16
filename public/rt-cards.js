@@ -8,12 +8,12 @@ export const UNIT_CARDS = ['uzi', 'ak', 'flame', 'gl', 'snp', 'tec', 'jav', 'bik
 /** Tier of every unit: it is worth that many points in the balance of forces (TIERS in the unit bar). */
 export const TIER = { uzi: 1, ak: 1, flame: 1, gl: 1, snp: 1, tec: 2, jav: 2, bik: 1, rek: 1, pio: 1, med: 1, rad: 1, mini: 3, kol: 3, dro: 3, mas: 4 };
 /** Deployment points a unit of a tier takes in the standing order (RT.maxQueue of them). The score of a breakthrough goes by TIER. */
-export const TIER_PLACES = [0, 1, 3, 5, 7];
+export const TIER_PLACES = [0, 1, 3, 5, 10];
 export const placesOf = (key) => TIER_PLACES[TIER[key] ?? 1];
 // special units of a faction (later chosen at the start of a game): a gold star on the card, the faction named in its hover information
-export const SPECIAL = { uzi: 'Mafia', bik: 'Drogenkartell', rek: 'Krasny Vektor', pio: 'Freiheitskämpfer', med: 'Aegis Defence Group', rad: 'AURORA Intelligence' };
+export const SPECIAL = { uzi: 'Drogenkartell', bik: 'Drogenkartell', rek: 'Krasny Vektor', pio: 'Freiheitskämpfer', med: 'Aegis Defence Group', rad: 'AURORA Intelligence' };
 /** Cards that only one faction can order (and only it sees): card -> faction id (factions.js). */
-export const UNIT_FACTION = { bik: 'cartel', rek: 'krasny', pio: 'freedom', med: 'aegis', rad: 'aurora' };
+export const UNIT_FACTION = { uzi: 'cartel', bik: 'cartel', rek: 'krasny', pio: 'freedom', med: 'aegis', rad: 'aurora' };
 /** The squad of Krasny Vektor (docs/packages/spezialeinheiten-krasny-aegis-aurora.md): one card buys five poorly kitted soldiers with the Hoodlum's weapon, 40 HP each.
  *  off: where the men stand behind the leader (forward is negative = behind, y sideways, field units). */
 export const REK = { hp: 40, off: [[0, 0], [-30, -26], [-30, 26], [-60, -52], [-60, 52]] };

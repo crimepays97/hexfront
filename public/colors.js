@@ -111,25 +111,76 @@ function applyUi() {
 }
 /** Light text colour of a team for the life lines and counters; the default colours keep their old CSS values (property removed). */
 function applyTeams() {
+  if (typeof document === 'undefined') return; // tests without a page
   const st = document.documentElement.style;
   for (const [k, prop] of [['own', '--tx-own'], ['enemy', '--tx-foe']]) {
     if (current[k] === DEFAULTS[k]) st.removeProperty(prop);
     else { const { h, s } = toHsl(current[k]); st.setProperty(prop, fromHsl(h, s, 0.7)); }
   }
 }
+// ---------- the enemy colour ----------
+// By default the opponent is shown in the colour he chose for his own side. A colour picked in the menu holds for this match only,
+// unless "always use this as the enemy colour" is ticked (then it is saved and wins over the opponent's choice).
+export const FIX_KEY = 'wf_col_enemy_fixed';
+let foeColor = null, enemyPick = null, enemySaved = null, enemyFixed = false;
+const near = (a, b) => Math.hypot(...rgbOf(a).map((v, i) => v - rgbOf(b)[i])) < 90;
+/** Which colour the enemy is drawn in. The opponent's colour is not taken when it looks like my own (both on the default blue). */
+export function resolveEnemy({ own, pick, fixed, saved, foe }) {
+  if (pick) return pick;
+  if (fixed && saved) return saved;
+  if (foe && !near(foe, own)) return foe;
+  return near(DEFAULTS.enemy, own) ? DEFAULTS.own : DEFAULTS.enemy;
+}
+function applyEnemy() {
+  const hex = resolveEnemy({ own: current.own, pick: enemyPick, fixed: enemyFixed, saved: enemySaved, foe: foeColor });
+  if (hex === current.enemy) return;
+  current.enemy = hex;
+  applyTeams();
+  for (const fn of listeners) fn('enemy', hex);
+}
+/** The own colour of the opponent, as the room reports it (null: unknown, a bot). */
+export function setFoeColor(hex) { foeColor = isHex(hex) ? hex.toLowerCase() : null; applyEnemy(); }
+/** A new match begins: a colour picked for the last one only is forgotten. */
+export function newMatchColors() { enemyPick = null; applyEnemy(); }
+export const isEnemyFixed = () => enemyFixed;
+/** The tick box: keep the colour now shown as the enemy colour for every match, or go back to "this match only". */
+export function fixEnemy(on, store) {
+  enemyFixed = !!on;
+  if (enemyFixed) { enemySaved = current.enemy; store.set(KEYS.enemy, enemySaved); } else enemyPick = current.enemy;
+  store.set(FIX_KEY, enemyFixed ? '1' : '0');
+  applyEnemy();
+}
+
 /** Sets one colour (kind = 'ui' | 'own' | 'enemy'); keep = false skips saving (while dragging). */
 export function setColor(kind, hex, store, keep = true) {
   if (!DEFAULTS[kind] || !isHex(hex)) return;
   hex = hex.toLowerCase();
+  if (kind === 'enemy') {
+    enemyPick = hex;
+    if (enemyFixed && keep && store) { enemySaved = hex; store.set(KEYS.enemy, hex); }
+    applyEnemy();
+    return;
+  }
   current[kind] = hex;
   if (kind === 'ui') applyUi(); else applyTeams();
   if (keep && store) store.set(KEYS[kind], hex);
   for (const fn of listeners) fn(kind, hex);
+  if (kind === 'own') applyEnemy();
 }
-export const resetColor = (kind, store) => setColor(kind, DEFAULTS[kind], store);
+export function resetColor(kind, store) {
+  if (kind !== 'enemy') return setColor(kind, DEFAULTS[kind], store);
+  enemyPick = null; // back to automatic: the opponent's own colour; with the box ticked, back to the default red
+  if (enemyFixed) { enemySaved = DEFAULTS.enemy; store?.set(KEYS.enemy, enemySaved); }
+  applyEnemy();
+}
 /** Reads the saved colours once at start (before the first render). */
 export function loadColors(store) {
-  for (const k of Object.keys(DEFAULTS)) { const v = store.get(KEYS[k]); if (isHex(v)) current[k] = v.toLowerCase(); }
+  for (const k of ['ui', 'own']) { const v = store.get(KEYS[k]); if (isHex(v)) current[k] = v.toLowerCase(); }
+  const v = store.get(KEYS.enemy);
+  enemySaved = isHex(v) ? v.toLowerCase() : null;
+  enemyFixed = store.get(FIX_KEY) === '1';
+  enemyPick = null; foeColor = null;
+  current.enemy = resolveEnemy({ own: current.own, fixed: enemyFixed, saved: enemySaved });
   applyUi();
   applyTeams();
 }

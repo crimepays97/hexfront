@@ -14,9 +14,11 @@ interface Attachment {
 }
 
 type ClientMessage =
-  | { type: "join"; name?: string; token?: string }
+  | { type: "join"; name?: string; token?: string; color?: string }
+  /** The colour this seat chose for its own side; the opponent sees it in that colour by default. */
+  | { type: "color"; color: string }
   /** The faction of this seat, once, while the pick screen is up (after both are ready). */
-  | { type: "faction"; faction: string }
+  | { type: "faction"; faction: string; color?: string }
   | { type: "name"; name: string }
   /** Play against the computer: it takes the free seat (lobby only). The human's browser plays the bot. */
   | { type: "bot"; level?: string; lang?: string }
@@ -36,6 +38,7 @@ type ClientMessage =
 interface Player {
   name: string;
   token: string;
+  color?: string;
   bot?: "easy" | "medium" | "hard" | "veryhard" | "tutorial";
   /** Signed-in account (Discord) and its picture, for the statistics and the ready screen. */
   uid?: string;
@@ -92,7 +95,7 @@ function cleanDetail(x: unknown): string | null {
 }
 
 /** Bumped when the rules change: a stored match of an older version restarts with the same players. */
-export const VERSION = 208; // Ben: houses 1 point per tick, target 5000; merged with Bene's 207
+export const VERSION = 210; // the Hoodlum only for the cartel
 /** Countdown between "both players are here" and tick 0. */
 export const COUNTDOWN_MS = 3_000;
 /** Time to choose a faction after both are ready. */
@@ -106,6 +109,7 @@ export const NAME_LENGTH = 16;
 const MAX_LOG = 6000;
 
 const cleanName = (n: unknown) => (typeof n === "string" ? n.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, NAME_LENGTH) : "");
+const cleanColor = (c: unknown) => (typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : undefined);
 const fresh = (): Stored => ({ v: VERSION, phase: "lobby", players: [null, null], seed: 0, startAt: 0, log: [], winner: null, endTick: 0, ready: [false, false] });
 
 /**
@@ -148,6 +152,7 @@ export class GameRoom extends DurableObject<Env> {
       const att = ws.deserializeAttachment() as Attachment;
       const seat = this.join(g, cleanName(msg.name) || cleanName(att.uname), msg.token, att);
       ws.serializeAttachment({ ...att, seat } satisfies Attachment);
+      if (seat !== null && cleanColor(msg.color) && (g.phase === "lobby" || g.phase === "pick" || !g.players[seat]!.color)) g.players[seat]!.color = cleanColor(msg.color); // fixed during a match
       send(ws, { type: "joined", seat, token: seat === null ? undefined : g.players[seat]!.token });
       this.startIfFull(g);
       await this.persist(g);
@@ -165,10 +170,20 @@ export class GameRoom extends DurableObject<Env> {
       return;
     }
 
+    if (msg?.type === "color") {
+      const color = cleanColor(msg.color);
+      if (!color || g.players[seat]!.color === color || (g.phase !== "lobby" && g.phase !== "pick")) return; // the colour is chosen before the game
+      g.players[seat]!.color = color;
+      await this.persist(g);
+      this.broadcast();
+      return;
+    }
+
     if (msg?.type === "faction") {
       if (g.phase !== "pick" || !g.picks || g.picks[seat] || !FACTION_IDS.includes(msg.faction)) return; // one choice, final
       g.picks = [...g.picks] as [string | null, string | null];
       g.picks[seat] = msg.faction;
+      if (cleanColor(msg.color)) g.players[seat]!.color = cleanColor(msg.color);
       if (g.picks[0] && g.picks[1]) this.begin(g);
       await this.persist(g);
       this.broadcast();
@@ -463,7 +478,7 @@ export class GameRoom extends DurableObject<Env> {
           type: "state",
           state: {
             v: g.v, ph: g.phase, seat, seed: g.seed, startAt: g.startAt, now: Date.now(), log: g.log,
-            names: g.players.map((p) => p?.name ?? null), bots: g.players.map((p) => !!p?.bot), botLv: g.players.map((p) => p?.bot ?? null), online,
+            names: g.players.map((p) => p?.name ?? null), colors: g.players.map((p) => p?.color ?? null), bots: g.players.map((p) => !!p?.bot), botLv: g.players.map((p) => p?.bot ?? null), online,
             factions: g.phase === "pick" ? (g.picks ?? [null, null]).map((p, i) => (i === seat ? p : null)) : g.factions ?? [null, null], picked: (g.picks ?? [null, null]).map(Boolean), pickEnd: g.pickEnd ?? 0, ready: g.ready ?? [false, false], avatars: g.players.map((p) => p?.avatar ?? null), accounts: g.players.map((p) => !!p?.uid),
             winner: g.winner, endTick: g.endTick, pausedAt: g.pausedAt ?? 0, pauseMax: this.botMatch(g) ? 0 : PAUSE_MS,
             speed: g.speed ?? 1, speedAt: g.speedAt ?? 0, speedTick: g.speedTick ?? 0, votes: g.votes ?? [1, 1],

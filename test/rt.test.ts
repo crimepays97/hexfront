@@ -739,11 +739,13 @@ describe("research center", () => {
     const [man, tank] = ["sol", "kol"].map((t) => mine(b, 0).find((u: any) => u.t === t));
     const hp = [man.mh, tank.mh];
     expect(rtApply(b, 0, { type: "research", key: "kevlar" })).toBeNull();
-    expect(rtApply(b, 0, { type: "research", key: "kevlar" })).toBe("built");
+    expect(rtApply(b, 0, { type: "research", key: "kevlar" })).toBe("built"); // already under way
+    rtAdvance(b, b.tick + RT.researchTicks - 1);
+    expect(man.mh).toBe(hp[0]); // not yet
     rtAdvance(b, b.tick + 2);
     expect([man.mh, tank.mh]).toEqual([hp[0] * 1.2, hp[1]]);
     expect(rtApply(b, 0, { type: "research", key: "armor" })).toBeNull();
-    rtAdvance(b, b.tick + 2);
+    rtAdvance(b, b.tick + RT.researchTicks);
     expect(tank.mh).toBeCloseTo(hp[1] * 1.2, 6);
   });
   it("changes weapons, income and oil output", () => {
@@ -754,6 +756,7 @@ describe("research center", () => {
     b.oilLv[0] = 1;
     const before = [rate(b, 0), oilRate(b, 0)];
     for (const key of ["diy", "napalm", "stim", "combat", "opec"]) expect(rtApply(b, 0, { type: "research", key })).toBeNull();
+    rtAdvance(b, b.tick + RT.researchTicks);
     expect(rate(b, 0) - before[0]).toBe(200);
     expect(oilRate(b, 0)).toBe(before[1] * 1.5);
     const s = (w: string, team = 0) => statsFor(b, { t: "sol", w, team });

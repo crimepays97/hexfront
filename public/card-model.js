@@ -34,6 +34,86 @@ function buildEmp() {
   return g;
 }
 
+/** The pictures of the research cards: a few plain solids each. */
+function props() {
+  const g = new THREE.Group(), mats = new Map();
+  const mat = (c) => mats.get(c) ?? mats.set(c, new THREE.MeshLambertMaterial({ color: c })).get(c);
+  const add = (geo, c, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, typeof c === 'string' ? mat(c) : c); o.position.set(x, y, z); g.add(o); return o; };
+  const box = (w, h, d, c, x, y, z) => add(new THREE.BoxGeometry(w, h, d), c, x, y, z);
+  const cyl = (rt, rb, h, c, x, y, z, n = 16) => add(new THREE.CylinderGeometry(rt, rb, h, n), c, x, y, z);
+  return { g, add, box, cyl };
+}
+const barrel = (p, c, x, z, y = 0) => { p.cyl(0.36, 0.36, 0.95, c, x, y + 0.48, z); for (const h of [0.05, 0.32, 0.66, 0.93]) p.cyl(0.385, 0.385, 0.06, '#2b2b28', x, y + h, z); };
+// seen from the camera at turn 0: it looks along -x, so width runs along z and the front is +x
+const RESEARCH = {
+  kevlar() {
+    const p = props();
+    p.box(0.42, 1.15, 1.1, '#4d5a3a', 0, 0.6, 0);
+    for (const s of [-1, 1]) { p.box(0.38, 0.42, 0.24, '#4d5a3a', 0, 1.33, s * 0.36); p.box(0.44, 0.09, 0.27, '#2c3322', 0, 1.56, s * 0.36); }
+    p.box(0.1, 0.6, 0.72, '#66754a', 0.24, 0.82, 0);
+    for (const z of [-0.33, 0, 0.33]) { p.box(0.18, 0.34, 0.28, '#7d8a58', 0.3, 0.3, z); p.box(0.2, 0.08, 0.3, '#2c3322', 0.31, 0.46, z); }
+    p.box(0.47, 0.12, 1.14, '#2c3322', 0, 0.07, 0);
+    return p.g;
+  },
+  diy() {
+    const p = props();
+    p.box(1.0, 0.14, 1.9, '#8a5a30', 0, 0.5, 0);
+    for (const z of [-0.82, 0.82]) p.box(0.8, 0.45, 0.12, '#5d3b1e', 0, 0.22, z);
+    p.box(0.2, 0.17, 0.85, '#34373c', 0.2, 0.67, -0.25); // slide
+    p.box(0.19, 0.11, 0.55, '#222428', 0.2, 0.56, -0.1);
+    p.box(0.18, 0.46, 0.2, '#4a2f1a', 0.2, 0.83, 0.1).rotation.x = 0.35;
+    p.box(0.1, 0.07, 0.8, '#b9bec4', -0.15, 0.6, 0.45).rotation.y = 0.5; // spanner
+    p.add(new THREE.TorusGeometry(0.13, 0.05, 8, 18, 4.6), '#b9bec4', -0.33, 0.62, 0.82).rotation.x = Math.PI / 2;
+    for (const [x, z] of [[0.3, 0.55], [0.12, 0.66], [0.34, 0.74]]) { p.cyl(0.05, 0.05, 0.22, '#d2a24a', x, 0.68, z); p.cyl(0.001, 0.05, 0.08, '#a8632c', x, 0.83, z); }
+    return p.g;
+  },
+  napalm() {
+    const p = props(), hot = new THREE.MeshBasicMaterial({ color: '#ff7a18' }), core = new THREE.MeshBasicMaterial({ color: '#ffd24a' });
+    barrel(p, '#a8321f', 0, 0);
+    p.box(0.02, 0.2, 0.4, '#f0c33c', 0.37, 0.5, 0);
+    for (const [x, z, r, h] of [[0, 0, 0.3, 0.9], [0.1, -0.18, 0.17, 0.55], [-0.08, 0.2, 0.19, 0.65]]) p.cyl(0.001, r, h, hot, x, 0.95 + h / 2, z, 9);
+    for (const [x, z, r, h] of [[0.2, 0.02, 0.15, 0.55], [0.18, 0.2, 0.08, 0.3]]) p.cyl(0.001, r, h, core, x, 0.95 + h / 2, z, 9);
+    for (const [z, h] of [[-0.62, 0.45], [0.66, 0.6], [-0.85, 0.22]]) { p.cyl(0.001, 0.2, h, hot, 0.15, h / 2, z, 9); p.cyl(0.001, 0.1, h * 0.6, core, 0.3, h * 0.3, z, 9); }
+    return p.g;
+  },
+  stim() {
+    const p = props(), syr = new THREE.Group(), q = props();
+    q.cyl(0.19, 0.19, 1.0, '#dfe8ea', 0, 0, 0); q.cyl(0.2, 0.2, 0.55, '#37c46a', 0, -0.2, 0);
+    q.cyl(0.3, 0.3, 0.07, '#8d959c', 0, 0.53, 0); q.cyl(0.06, 0.06, 0.34, '#8d959c', 0, 0.72, 0); q.cyl(0.17, 0.17, 0.08, '#8d959c', 0, 0.9, 0);
+    q.cyl(0.07, 0.12, 0.14, '#8d959c', 0, -0.57, 0); q.cyl(0.018, 0.018, 0.5, '#f2f5f7', 0, -0.88, 0);
+    for (let i = 0; i < 4; i++) q.cyl(0.205, 0.205, 0.015, '#3a4146', 0, -0.35 + i * 0.22, 0);
+    syr.add(q.g); syr.position.set(0.1, 1.0, -0.28); syr.rotation.x = 0.7; p.g.add(syr);
+    p.cyl(0.26, 0.26, 0.6, '#c9822e', 0, 0.3, 0.55); p.cyl(0.28, 0.28, 0.14, '#efe6d2', 0, 0.67, 0.55); p.box(0.02, 0.26, 0.3, '#efe6d2', 0.26, 0.32, 0.55);
+    for (const [x, z, c] of [[0.45, 0.1, '#e8e8e8'], [0.55, 0.38, '#d2463a'], [0.35, -0.12, '#e8e8e8']]) p.add(new THREE.CapsuleGeometry(0.07, 0.14, 4, 8), c, x, 0.07, z).rotation.x = Math.PI / 2;
+    return p.g;
+  },
+  armor() {
+    const p = props();
+    p.box(0.3, 1.15, 1.85, '#5b6146', -0.1, 0.62, 0);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) {
+      const y = 0.27 + i * 0.36, z = -0.66 + j * 0.44;
+      p.box(0.16, 0.3, 0.38, (i + j) % 2 ? '#7b8361' : '#6e7656', 0.13, y, z);
+      for (const dy of [-0.09, 0.09]) for (const dz of [-0.13, 0.13]) p.box(0.04, 0.04, 0.04, '#26281f', 0.23, y + dy, z + dz);
+    }
+    p.box(0.45, 0.12, 2.0, '#33362a', -0.08, 0.06, 0);
+    return p.g;
+  },
+  combat() {
+    const p = props();
+    [[0.82, '#e9e2d0'], [0.64, '#b8362a'], [0.46, '#e9e2d0'], [0.28, '#b8362a'], [0.1, '#f0c33c']].forEach(([r, c], i) => { p.cyl(r, r, 0.08, c, i * 0.04, 1.1, 0, 32).rotation.z = Math.PI / 2; });
+    for (const s of [-1, 1]) p.box(0.1, 1.2, 0.1, '#6b4523', -0.15, 0.55, s * 0.5).rotation.x = -s * 0.22;
+    for (const [y, z] of [[1.3, 0.18], [0.95, -0.12], [1.12, 0.04]]) p.add(new THREE.SphereGeometry(0.045, 8, 6), '#141414', 0.22, y, z);
+    return p.g;
+  },
+  opec() {
+    const p = props();
+    barrel(p, '#27282b', -0.25, -0.62); barrel(p, '#33353a', -0.3, 0.14); barrel(p, '#27282b', -0.25, -0.24, 0.98);
+    for (const [x, z, n] of [[0.35, 0.45, 6], [0.3, 0.82, 4], [0.55, 0.7, 2]]) for (let i = 0; i < n; i++) p.cyl(0.19, 0.19, 0.08, i % 2 ? '#d9a62e' : '#f0c33c', x, 0.05 + i * 0.1, z);
+    for (const h of [0.3, 0.6]) p.cyl(0.001, 0.09, 0.2, '#111214', 0.55, h - 0.2, -0.15);
+    return p.g;
+  },
+};
+
 /** Pictures of the cards without a unit: tactics and yard buildings. fit = how close the camera comes, turn = heading of the camera. */
 const EXTRA = {
   strike: () => ({ o: fineJet(current.own), fit: 0.72, turn: 0.9 }),
@@ -42,6 +122,7 @@ const EXTRA = {
   emp: () => ({ o: buildEmp(), fit: 0.78, turn: 0.75 }),
   worker: () => ({ o: buildWorker(), fit: 0.66, turn: 0.75 }),
 };
+for (const [k, make] of Object.entries(RESEARCH)) EXTRA['r_' + k] = () => ({ o: make(), fit: 0.74, turn: 0.28 });
 for (const key of ['oil', 'chip', 'lab', 'sat']) EXTRA[key] = () => { const s = siteModel(key); return { o: s.root, fit: 0.62, turn: 0.75, site: s }; };
 
 export function createCardModel() {
