@@ -3,7 +3,7 @@
 // its flag turns to the team colour. A house that has fallen in stays an objective (the flag then stands on the heap). Each house held pays HOUSE.pts per second;
 // more than 50 % of the houses: +10 % points, more than 80 %: +20 %. The side with more houses gets the income bonus.
 // Fog: who holds a house is known to a side only while it sees the house (or after it was last seen); `kn` keeps what each side last saw.
-import { DT, UNITS, revealRadius } from "./sim.js";
+import { DT, UNITS, WEAPONS, revealRadius } from "./sim.js";
 import { fogReach } from "./city.js";
 import { TIER } from "./rt-cards.js";
 
@@ -107,14 +107,20 @@ export function houseKnow(b) {
 
 /** The house a unit heads for: the nearest one that its side does not know as its own (houses behind it count less), with a little spread by unit id so a group does not pile up on one.
  *  Returns { k, x, y, hold } (the point to walk to; `hold` once it stands in the area), or null when it knows no house to take (then it marches on to the enemy base). */
+/** How far from a unit a house may be for it to head there (Ben 17.12.2026: only houses in its range, so nobody crosses the field sideways; houses out of reach are ignored and the unit marches on to the enemy end). */
+export const houseReach = (u) => Math.max(700, 2.5 * ((u.w && WEAPONS[u.w] ? WEAPONS[u.w].r : UNITS[u.t].r) || 0));
+
 export function houseGoal(b, u) {
   const h = b.hz;
   if (!h || !h.ids.length || !taker(u)) return null;
+  const reach = houseReach(u);
   let g = u.hg;
+  if (g && gapK(b, g.k, u.x, u.y) > reach * 1.4) g = null; // drifted out of reach
   if (!g || b.tick >= g.until || h.kn[u.team][g.k] === u.team) {
     let best = -1, bc = 1e9;
     for (let k = 0; k < h.ids.length; k++) {
       if (h.kn[u.team][k] === u.team) continue;
+      if (gapK(b, k, u.x, u.y) > reach) continue;
       const c = b.city[h.ids[k]], fw = u.team === 0 ? c.x - u.x : u.x - c.x;
       const cost = gapK(b, k, u.x, u.y) + (fw < -150 ? 700 : 0) + ((u.id * 31 + k * 17) % 97) * 3;
       if (cost < bc) { bc = cost; best = k; }

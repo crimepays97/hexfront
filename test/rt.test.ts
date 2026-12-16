@@ -2,7 +2,7 @@
 import { BODY, createBattle, DRIFT, hullRoom, jammed, MARCH_ADD, MAS, statsFor, stepBattle, UNITS, WEAPONS } from "../public/sim.js";
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules
-import { createRt as createMatch, townHolder, townValue, oilRate, rate, refund, RT, rtAdvance, rtApply, rtStep, tickIn, front, points, strength } from "../public/rt.js";
+import { createRt as createMatch, workerPrice, townHolder, townValue, oilRate, rate, refund, RT, rtAdvance, rtApply, rtStep, tickIn, front, points, strength } from "../public/rt.js";
 // @ts-ignore
 import { cardPrice, FORT_CARDS } from "../public/rt-cards.js";
 import { HOUSE } from "../public/houses.js";
@@ -318,6 +318,18 @@ describe("spacing", () => {
 });
 
 describe("workers", () => {
+  it("selling a worker gives back 70 % of its price and steps price and income back", () => {
+    const b: any = createMatch(1);
+    for (let i = 0; i < 3; i++) rtApply(b, 0, { type: "worker" });
+    const m = b.money[0], inc = rate(b, 0);
+    expect(rtApply(b, 0, { type: "worker", d: -1 })).toBeNull();
+    expect(b.workers[0]).toBe(2);
+    expect(b.money[0] - m).toBe(Math.round(workerPrice(2) * 0.7));
+    expect(rate(b, 0)).toBe(inc - RT.workerPay);
+    expect(rtApply(b, 0, { type: "worker", d: -1 })).toBeNull();
+    expect(rtApply(b, 0, { type: "worker", d: -1 })).toBeNull();
+    expect(rtApply(b, 0, { type: "worker", d: -1 })).toBe("bad");
+  });
   it("cost 7.5 % more each and raise the income", () => {
     const b = createRt(41);
     expect(rtApply(b, 0, { type: "worker" })).toBeNull();

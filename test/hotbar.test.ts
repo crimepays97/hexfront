@@ -58,7 +58,7 @@ describe("hotbar", () => {
     expect(hotbar(ctx())).toContain("530.000");
   });
   it("shows the Guerilla Biker only for the cartel, last in tier I, in gold", () => {
-    expect(cardPrice("bik")).toBe(50_000);
+    expect(cardPrice("bik")).toBe(70_000);
     expect(hotbar(ctx({ faction: "aegis" }))).not.toContain('data-card="bik"');
     expect(hotbar(ctx())).not.toContain('data-card="bik"');
     const h = hotbar(ctx({ faction: "cartel" }));

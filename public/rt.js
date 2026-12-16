@@ -62,6 +62,7 @@ export const RT = {
   workerStep: 1.075,
   workerPay: 400, // money per second
   maxWorkers: 50,
+  workerBack: 0.7, // selling a worker gives back this share of the price of that worker; price step and income go back one step with it
 };
 
 /** The fixed building sites in the yard behind the barracks: `back` behind the own end line, `side` seen from the own end. */
@@ -345,6 +346,12 @@ function applyOne(b, team, a) {
     }
     else if (a.res === "chips") b.chips[a.to] += a.amount;
     else b.oil[a.to] += a.amount;
+    return null;
+  }
+  if (a?.type === "worker" && a.d === -1) {
+    if (b.workers[team] <= 0) return "bad";
+    b.workers[team]--;
+    b.money[team] += Math.round(workerPrice(b.workers[team]) * RT.workerBack);
     return null;
   }
   if (a?.type === "worker") {
@@ -740,7 +747,7 @@ export function rtEntry(tick, team, a) {
     build: () => ({ type: "build", key: a.key }),
     upgrade: () => ({ type: "upgrade", ...(a.key === "chip" ? { key: "chip" } : {}) }),
     gnss: () => ({ type: "gnss", on: a.on }),
-    worker: () => ({ type: "worker" }),
+    worker: () => ({ type: "worker", ...(a.d === -1 ? { d: -1 } : {}) }),
     sell: () => ({ type: "sell", n: a.n }),
     spawn: () => ({ type: "spawn", y: Math.round(a.y) }),
     demolish: () => ({ type: "demolish", id: a.id }),

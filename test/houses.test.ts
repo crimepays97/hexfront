@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 // @ts-ignore rt.js has no type file
 import { createRt, rtAdvance, rtApply, RT, strength } from "../public/rt.js";
 // @ts-ignore
-import { HOUSE, houseGoal } from "../public/houses.js";
+import { HOUSE, houseGoal, houseReach } from "../public/houses.js";
 
 const run = (b: any, secs: number) => rtAdvance(b, b.tick + Math.round(secs * 60));
 /** A match without start nests; the house in the middle of the town is the test house. */
@@ -126,9 +126,19 @@ describe("houses", () => {
     expect(b.town[0]).toBeGreaterThanOrEqual(HOUSE.through[1]);
     expect(b.over).toBe(false);
   });
+  it("houseGoal only picks houses in reach: far away there is none and the unit marches on", () => {
+    const { b, c } = world();
+    const u: any = man(b, 0, c.x, c.y - c.hh - 40);
+    expect(houseGoal(b, u)).not.toBeNull();
+    const far: any = man(b, 0, -400, RT.h / 2);
+    expect(houseReach(far)).toBeLessThan(3000);
+    for (const id of b.hz.ids) { const h = b.city[id]; if (Math.hypot(h.x - far.x, h.y - far.y) <= houseReach(far) + 600) b.hz.kn[0][b.hz.ids.indexOf(id)] = 0; }
+    expect(houseGoal(b, far)).toBeNull();
+  });
   it("houseGoal needs a taker: aircraft and emplacements get none", () => {
     const { b } = world();
-    const u: any = man(b, 0, 1000, 1000);
+    const [hx, hy] = at(b.city[b.hz.ids[0]]);
+    const u: any = man(b, 0, hx, hy);
     expect(houseGoal(b, u)).not.toBeNull();
     u.t = "mg";
     expect(houseGoal(b, u)).toBeNull();

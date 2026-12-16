@@ -13,7 +13,7 @@ const run = (b, secs, ev = []) => { for (let s = 0; s < secs * 60; s++) rtAdvanc
 
 describe("Guerilla Biker", () => {
   it("has the agreed numbers", () => {
-    expect(UNITS.bik).toMatchObject({ c: 50_000, hp: 250, s: 130 });
+    expect(UNITS.bik).toMatchObject({ c: 70_000, hp: 250, s: 130 });
   });
   it("can be ordered by the cartel only", () => {
     const b = world();
