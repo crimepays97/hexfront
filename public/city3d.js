@@ -15,7 +15,7 @@ import { smokeSources } from './world-fx.js';
 import * as PR from './world-props.js';
 import * as PL from './world-plants.js';
 import { KINDS, SOFT_CRUSH } from './deco.js';
-import { houseComplexes } from './houses.js';
+import { HOUSE, houseComplexes } from './houses.js';
 
 const DESERT = {
   walls: ['#c49a6c', '#b98a5f', '#a8794f', '#cfa878', '#b8895c', '#d2b088', '#9f7550', '#c8a47a', '#d8bd92'],
@@ -517,6 +517,21 @@ export function buildCity(city) {
     }
     g.position.copy(it.hb.position); flagG.add(g); flagOf.set(id, rec);
   });
+  // progress ring over a house while it is being taken (Ben 17.12.2026): a billboard with a canvas, drawn only while the progress moves
+  const ringOf = new Map(), ringTex = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return { cv, t }; };
+  const drawRing = (r, p, col) => {
+    const g = r.cv.getContext('2d'); g.clearRect(0, 0, 64, 64);
+    g.beginPath(); g.arc(32, 32, 24, 0, 6.2832); g.lineWidth = 11; g.strokeStyle = 'rgba(10,12,14,0.62)'; g.stroke();
+    g.beginPath(); g.arc(32, 32, 24, -1.5708, -1.5708 + 6.2832 * p); g.lineWidth = 8; g.lineCap = 'butt'; g.strokeStyle = col; g.stroke();
+    r.t.needsUpdate = true;
+  };
+  const ringFor = (k, parent) => {
+    let r = ringOf.get(k); if (r) return r;
+    const { cv, t } = ringTex(), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false }));
+    sp.scale.setScalar(1.8); sp.renderOrder = 20; sp.visible = false; parent.add(sp);
+    r = { sp, cv, t, last: -1, col: '' }; ringOf.set(k, r); return r;
+  };
+  const ease = (x) => x * x * (3 - 2 * x), clamp01 = (x) => Math.max(0, Math.min(1, x)), HOIST = 1500; // ms for a hoist / unrolling
   const smoke = fires.length ? smokeSources(fires) : null;
   if (smoke) root.add(smoke.points);
   return {
@@ -529,10 +544,31 @@ export function buildCity(city) {
       hz.ids.forEach((id, k) => {
         const f = flagOf.get(id), it = items[id]; if (!f) return;
         const o = know === 0 || know === 1 ? hz.kn[know][k] : hz.own[k], m = o < 0 ? FM.none : o === me ? FM.own : FM.foe, c = it.c;
+        if (f.prev === undefined) f.prev = o; // the first picture is not an event
+        else if (f.prev !== o) { f.from = f.prev === -1 ? FM.none : f.prev === me ? FM.own : FM.foe; f.t0 = now; f.prev = o; } // a new holder: the cloth comes down and the new one goes up
+        const p = f.t0 === undefined ? 1 : clamp01((now - f.t0) / HOIST);
         if (c.dead) { f.g.position.set(it.hb.position.x, it.hb.position.y + 0.12, it.hb.position.z); f.g.rotation.set(0.15, f.ph, 0.28); f.g.scale.setScalar(0.8); }
         else { f.g.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top, it.hb.position.z + f.sz); f.g.rotation.set(0, f.kind === 2 ? 0 : 0, 0); f.g.scale.setScalar(1); }
-        for (const o2 of f.cl) o2.material = f.kind === 2 && o2.userData.stripe ? (o < 0 ? FM.grey2 : FM.cream) : m;
+        const early = p < 0.4, mat0 = early && f.from ? f.from : m; // first half: the old cloth, second half: the new one
+        for (const o2 of f.cl) o2.material = f.kind === 2 && o2.userData.stripe ? (o < 0 ? FM.grey2 : FM.cream) : mat0;
         if (f.sw) f.sw.rotation.y = Math.sin(now / 1000 * 2.2 + f.ph) * 0.3;
+        if (f.kind === 0 && f.sw) { // flag: the old one slides down the pole, the new one is hoisted
+          const hi = FLAGH - 0.22, lo = 0.12, y = p >= 1 ? hi : early ? hi - (hi - lo) * ease(p / 0.4) : lo + (hi - lo) * ease((p - 0.4) / 0.6);
+          f.sw.position.y = y;
+        } else if (f.kind === 1 && f.sw) { // banner: rolled up, then rolled out again from the arm
+          const s = p >= 1 ? 1 : early ? 1 - ease(p / 0.4) : ease((p - 0.4) / 0.6), hgt = 0.64, topY = FLAGH * 0.88;
+          f.sw.scale.y = Math.max(0.03, s); f.sw.position.y = topY - (hgt / 2) * Math.max(0.03, s);
+        } else if (f.kind === 2) { // awning: the stripes roll in turn, one after the other
+          f.cl.forEach((s, i) => { const q = p >= 1 ? 1 : clamp01((p - i * 0.08) / 0.5), v = q >= 1 ? 1 : q < 0.5 ? 1 - q * 2 : q * 2 - 1; s.scale.z = Math.max(0.05, v); s.material = (q < 0.5 && f.from && p < 1) ? (s.userData.stripe ? (f.from === FM.none ? FM.grey2 : FM.cream) : f.from) : (s.userData.stripe ? (o < 0 ? FM.grey2 : FM.cream) : m); });
+        }
+        // the ring: only for what the viewer does himself (and for spectators), so that the fog gives nothing away
+        const tk = hz.ct[k], showRing = !c.dead && hz.cs[k] > 0 && tk >= 0 && (know === null || know === undefined ? true : tk === know) && f.g.visible !== false;
+        const rg = ringFor(k, flagG);
+        if (showRing) {
+          const q = Math.min(1, hz.cs[k] / HOUSE.secs), col = '#' + (tk === me ? FM.own : FM.foe).color.getHexString(), qq = Math.round(q * 40);
+          if (qq !== rg.last || col !== rg.col) { rg.last = qq; rg.col = col; drawRing(rg, q, col); }
+          rg.sp.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top + FLAGH + 1.0, it.hb.position.z + f.sz); rg.sp.visible = true;
+        } else rg.sp.visible = false;
         f.g.visible = !(it.hb.visible === false && !c.dead && !it.gone);
       });
     },

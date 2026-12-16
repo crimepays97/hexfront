@@ -30,6 +30,7 @@ for (let tries = 0; L.length < N && tries < 20000; tries++) { // free spots in a
 R.setSeat(num('seat', 0));
 const hz = makeHouses(city); // ?flags=1: the houses are held in turn by nobody, side 0 and side 1 (the flags on the roofs)
 if (q.get('flags') === '1') { hz.own = hz.own.map((_, k) => (k % 3) - 1); hz.kn = [hz.own.slice(), hz.own.slice()]; }
+window.__hz = hz; // dev: change who holds a house to see the hoist, set hz.ct[k]/hz.cs[k] for the progress ring
 const S = { ph: 'bat', sh: [], bu: [], fx: [] };
 const cpu = [], gap = []; let last = performance.now(), t0 = last;
 function loop(now) {
