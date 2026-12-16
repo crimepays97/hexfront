@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { createRt as createMatch, townHolder, townValue, oilRate, rate, refund, RT, rtAdvance, rtApply, rtStep, tickIn, front, points, strength } from "../public/rt.js";
 // @ts-ignore
 import { cardPrice, FORT_CARDS } from "../public/rt-cards.js";
+import { HOUSE } from "../public/houses.js";
 
 // these tests want an empty field; the starting MG nests have their own tests below
 const createRt = (seed: number) => { const b = createMatch(seed, { city: false }); b.units.length = 0; return b; };
@@ -16,7 +17,7 @@ const rtDo = (b: any, team: 0 | 1, a: unknown) => {
   return rtApply(b, team, a);
 };
 // the start money of the game is small; these tests need a rich player
-const rt = (seed: number) => { const b = createRt(seed); b.money = [1_000_000, 1_000_000]; b.chips = [1e6, 1e6]; return b; };
+const rt = (seed: number) => { const b = createRt(seed, { houses: false }); b.money = [1_000_000, 1_000_000]; b.chips = [1e6, 1e6]; return b; };
 const run = (b: any, secs: number) => rtAdvance(b, b.tick + Math.round(secs * 60));
 // lets everything under construction finish, without the income and oil of those seconds
 const finish = (b: any) => { const m = [...b.money], o = [...b.oil]; run(b, RT.buildTicks / 60); b.money = m; b.oil = o; };
@@ -99,56 +100,20 @@ describe("real-time match: orders, tick, money (E1)", () => {
 });
 
 describe("real-time match: movement, middle, victory (E1)", () => {
-  it("units without an enemy advance towards the enemy end; the first unit in the enemy strip wins at once", () => {
+  it("units without an enemy advance towards the enemy end; a ground unit that gets into the enemy strip is used up, scores by its tier and does not end the match", () => {
     const b = rt(6);
     b.money[0] = 1e9; b.chips = [1e6, 1e6];
-    rtDo(b, 0, { type: "queue", key: "ak", d: 1 }); // on foot: aircraft cannot win
+    rtDo(b, 0, { type: "queue", key: "ak", d: 1 }); // on foot: aircraft cannot cross
     run(b, 20.05);
-    const start = mine(b, 0)[0].x;
+    const u = mine(b, 0)[0], start = u.x;
     run(b, 10);
-    expect(mine(b, 0)[0].x).toBeGreaterThan(start + 500);
+    expect(u.x).toBeGreaterThan(start + 500);
     expect(b.over).toBe(false);
     run(b, 120);
-    expect(b.over).toBe(true);
-    expect(b.winner).toBe(0);
-    expect(mine(b, 0)[0].x).toBeGreaterThan(RT.w - RT.zone);
-  });
-  it("the town bonus and the town points go to the side with more tier value inside the town", () => {
-    const b: any = createMatch(7, { city: true }); // the tests play without a town unless asked
-    b.money = [1e9, 1e9]; b.chips = [1e6, 1e6];
-    for (let i = 0; i < 6; i++) rtDo(b, 0, { type: "queue", key: "ak", d: 1 });
-    rtDo(b, 1, { type: "queue", key: "ak", d: 1 });
-    run(b, 20.05);
-    expect(townHolder(b)).toBeNull(); // nobody is in the town yet
-    expect(b.town).toEqual([0, 0]);
-    const t = (b.city as any[]).reduce((m, c) => m + c.x, 0) / b.city.length; // the middle of the town band (the soldier marches on, so not near an edge)
-    const sol = mine(b, 0).find((u: any) => u.t === "sol"); sol.x = t; sol.y = RT.h / 2; // one soldier of team 0 stands in the town: it holds it
-    run(b, 1);
-    expect(townHolder(b)).toBe(0);
-    expect(b.bonusOf).toEqual([true, false]);
-    expect(b.town[0]).toBeGreaterThan(0.5);
-    expect(b.town[1]).toBe(0);
-  });
-  it("town points only count for the side that is alone in the town (Ben 17.12.2026)", () => {
-    const b: any = createMatch(7, { city: true });
-    b.money = [1e9, 1e9]; b.chips = [1e6, 1e6];
-    for (let i = 0; i < 4; i++) rtDo(b, 0, { type: "queue", key: "ak", d: 1 });
-    for (let i = 0; i < 2; i++) rtDo(b, 1, { type: "queue", key: "ak", d: 1 });
-    run(b, 20.05);
-    const t = (b.city as any[]).reduce((m, c) => m + c.x, 0) / b.city.length;
-    const a0 = mine(b, 0).filter((u: any) => u.t === "sol"), a1 = mine(b, 1).filter((u: any) => u.t === "sol");
-    for (const u of [...a0, ...a1]) u.hp = 1e7;
-    for (const u of a0) { u.x = t; u.y = RT.h / 2; }
-    for (const u of a1) { u.x = t + 30; u.y = RT.h / 2 + 40; }
-    const before = [...b.town];
-    run(b, 2);
-    expect(b.townContest).toBe(true);
-    expect(townHolder(b)).toBe(0); // more value inside: the money bonus stays with the majority
-    expect(b.town).toEqual(before); // but nobody scores while the enemy stands in the town
-    for (const u of a1) u.dead = true; // the intruders are gone: the side that is alone scores again
-    run(b, 2);
-    expect(b.townContest).toBe(false);
-    expect(b.town[0]).toBeGreaterThan(before[0] + 0.5);
+    expect(u.home).toBe(true); // used up at the enemy base
+    expect(b.town[0] % HOUSE.through[1]).toBe(0); // tier I: 10 points for each man that got through
+    expect(b.town[0]).toBeGreaterThanOrEqual(HOUSE.through[1]);
+    expect(b.over).toBe(false);
   });
   it("town points are kept without units; at the time limit more town points win", () => {
     const b: any = rt(7);
@@ -371,7 +336,7 @@ describe("score bar", () => {
     // @ts-ignore console-view.js has no type file
     const { scoreModel } = await import("../public/console-view.js");
     const m = scoreModel({ lang: "de", me: 1, alive: [1, 3], town: [7.9, 12.2], holder: 1, timeLeft: RT.timeLimit / 60 - 0.5 });
-    expect(m).toMatchObject({ time: "20:00", me: 3, foe: 1, share: 0.75, tMe: 12, tFoe: 7, hold: "me", town: "Stadt", urgent: false });
+    expect(m).toMatchObject({ time: "20:00", me: 3, foe: 1, share: 0.75, tMe: 12, tFoe: 7, hold: "me", town: "Punkte", urgent: false });
     expect(scoreModel({ lang: "de", me: 1, alive: [1, 3], town: [1, 2], holder: 0 }).hold).toBe("foe");
     expect(scoreModel({ lang: "de", me: 1, alive: [1, 3], town: [1, 2], holder: null }).hold).toBe("");
     expect(scoreModel({ lang: "en", me: 0, alive: [0, 0], timeLeft: 59 })).toMatchObject({ time: "0:59", share: 0.5, urgent: true });

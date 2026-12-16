@@ -1,0 +1,121 @@
+// Houses as the objective (Ben 17.12.2026, docs/packages/haeuser-flaggen.md). Pure rules, shared by server, browsers and tests.
+// Every house (not the market stalls) has an area round it (HOUSE.zone from the wall). A side that stands alone in it for HOUSE.secs seconds takes the house;
+// its flag turns to the team colour. A house that has fallen in stays an objective (the flag then stands on the heap). Each house held pays HOUSE.pts per second;
+// more than 50 % of the houses: +10 % points, more than 80 %: +20 %. The side with more houses gets the income bonus.
+// Fog: who holds a house is known to a side only while it sees the house (or after it was last seen); `kn` keeps what each side last saw.
+import { DT, UNITS, revealRadius } from "./sim.js";
+import { fogReach } from "./city.js";
+import { TIER } from "./rt-cards.js";
+
+/** The numbers (kept here, not in RT, so that houses.js does not import rt.js: sim.js imports this file). */
+export const HOUSE = {
+  pts: 1, // points per second for each house a side holds
+  bonus: [[0.8, 1.2], [0.5, 1.1]], // holding more than this share of the houses multiplies the points (Ben 17.12.2026)
+  secs: 3, // seconds a side has to stand alone in the area of a house to take it
+  zone: 90, // the area round a house, measured from its wall
+  target: 1000, // the first side to this many points wins
+  through: [0, 10, 30, 60], // points for a ground unit that gets through to the enemy base, by tier (the unit is used up)
+};
+
+/** The houses of a town: `ids` are indexes into the city (stalls left out); parallel lists hold the owner (-1 nobody), the side that is taking it, the seconds taken so far and what each side last saw. */
+export function makeHouses(city) {
+  const ids = [];
+  (city ?? []).forEach((c, i) => { if (!c.stall) ids.push(i); });
+  const n = ids.length, fill = (v) => new Array(n).fill(v);
+  return { ids, own: fill(-1), ct: fill(-1), cs: fill(0), n: [0, 0], mult: [1, 1], kn: [fill(-1), fill(-1)] };
+}
+
+/** A unit that can take houses: a living ground unit with a tier (not aircraft, emplacements, empty vehicles, the dead, those used up at the enemy base, or a vehicle still being built). */
+const taker = (u) => !u.dead && !u.home && !u.empty && !(u.cons > 0) && !UNITS[u.t].air && !UNITS[u.t].bld && !UNITS[u.t].immobile && (TIER[u.w || u.t] ?? (u.t === "sol" ? 1 : 0)) > 0;
+/** Distance from a point to the wall of a house (0 inside). */
+const gap = (c, x, y) => { const dx = Math.max(0, Math.abs(x - c.x) - c.hw), dy = Math.max(0, Math.abs(y - c.y) - c.hh); return Math.sqrt(dx * dx + dy * dy); };
+const STEP = 6; // the taking is calculated every 6 ticks (0.1 s)
+
+/** One tick of the house rules: taking (every STEP ticks), points of this tick, the income bonus. */
+export function houseStep(b, ev) {
+  const h = b.hz;
+  if (!h || !h.ids.length) return;
+  const city = b.city, n = h.ids.length, zone = HOUSE.zone;
+  if (b.tick % STEP === 0) {
+    const dt = STEP * DT, cnt = [new Array(n).fill(0), new Array(n).fill(0)];
+    for (const u of b.units) {
+      if (!taker(u)) continue;
+      for (let k = 0; k < n; k++) {
+        const c = city[h.ids[k]];
+        if (Math.abs(u.x - c.x) > c.hw + zone || Math.abs(u.y - c.y) > c.hh + zone) continue;
+        if (gap(c, u.x, u.y) <= zone) cnt[u.team][k]++;
+      }
+    }
+    for (let k = 0; k < n; k++) {
+      const a = cnt[0][k], e = cnt[1][k];
+      if (a && e) continue; // contested: nothing moves
+      if (!a && !e) { if (h.cs[k] > 0) { h.cs[k] = Math.max(0, h.cs[k] - dt * 0.5); if (!h.cs[k]) h.ct[k] = -1; } continue; } // nobody there: the progress fades slowly
+      const t = a ? 0 : 1;
+      if (h.own[k] === t) { h.cs[k] = 0; h.ct[k] = -1; continue; }
+      if (h.ct[k] !== t) { h.ct[k] = t; h.cs[k] = 0; }
+      h.cs[k] += dt;
+      if (h.cs[k] >= HOUSE.secs - 1e-6) {
+        h.own[k] = t; h.ct[k] = -1; h.cs[k] = 0; h.kn[t][k] = t;
+        const c = city[h.ids[k]];
+        ev.push({ k: "take", team: t, house: h.ids[k], x: c.x, y: c.y });
+      }
+    }
+    h.n = [0, 0];
+    for (let k = 0; k < n; k++) if (h.own[k] >= 0) h.n[h.own[k]]++;
+    h.mult = [0, 1].map((t) => { const s = h.n[t] / n; for (const [th, m] of HOUSE.bonus) if (s > th) return m; return 1; });
+    b.holder = h.n[0] > h.n[1] ? 0 : h.n[1] > h.n[0] ? 1 : null;
+    b.bonusOf = [b.holder === 0, b.holder === 1];
+  }
+  for (const t of [0, 1]) b.town[t] += (h.n[t] * HOUSE.pts * h.mult[t]) / 60;
+}
+
+/** What each side knows of the owners of the houses: updated while it sees the house (its own half of the field is always seen; a GNSS licence shows everything). */
+export function houseKnow(b) {
+  const h = b.hz;
+  if (!h || !h.ids.length || b.tick % 15 !== 0) return;
+  const reach = (b.fogD ??= fogReach(b.city ?? [], b.w));
+  for (const t of [0, 1]) {
+    const eyes = b.gnss?.[t] ? null : b.units.filter((u) => u.team === t && !u.dead && !u.home && u.t !== "mgx").map((u) => ({ x: u.x, y: u.y, r: 0.8 * revealRadius(u, b.city) }));
+    const s = t === 0 ? 1 : -1;
+    for (let k = 0; k < h.ids.length; k++) {
+      const c = b.city[h.ids[k]];
+      if (h.own[k] === t) { h.kn[t][k] = t; continue; }
+      if (!eyes || (c.x - b.w / 2) * s + reach <= 80 || eyes.some((e) => gap(c, e.x, e.y) <= e.r)) h.kn[t][k] = h.own[k];
+    }
+  }
+}
+
+/** The house a unit heads for: the nearest one that its side does not know as its own (houses behind it count less), with a little spread by unit id so a group does not pile up on one.
+ *  Returns { k, x, y, hold } (the point to walk to; `hold` once it stands in the area), or null when it knows no house to take (then it marches on to the enemy base). */
+export function houseGoal(b, u) {
+  const h = b.hz;
+  if (!h || !h.ids.length || !taker(u)) return null;
+  let g = u.hg;
+  if (!g || b.tick >= g.until || h.kn[u.team][g.k] === u.team) {
+    let best = -1, bc = 1e9;
+    for (let k = 0; k < h.ids.length; k++) {
+      if (h.kn[u.team][k] === u.team) continue;
+      const c = b.city[h.ids[k]], fw = u.team === 0 ? c.x - u.x : u.x - c.x;
+      const cost = gap(c, u.x, u.y) + (fw < -150 ? 700 : 0) + ((u.id * 31 + k * 17) % 97) * 3;
+      if (cost < bc) { bc = cost; best = k; }
+    }
+    g = best < 0 ? null : { k: best, until: b.tick + 90 + (u.id % 30) };
+    u.hg = g;
+  }
+  if (!g) return null;
+  const c = b.city[h.ids[g.k]], nx = Math.max(c.x - c.hw, Math.min(c.x + c.hw, u.x)), ny = Math.max(c.y - c.hh, Math.min(c.y + c.hh, u.y));
+  let dx = u.x - nx, dy = u.y - ny, d = Math.sqrt(dx * dx + dy * dy);
+  if (d < 1) { dx = u.team === 0 ? -1 : 1; dy = 0; d = 1; }
+  const stand = 50;
+  return { k: g.k, x: nx + (dx / d) * stand, y: ny + (dy / d) * stand, hold: d <= HOUSE.zone - 15 };
+}
+
+/** What the top bar shows a side: [houses it holds, houses it knows the enemy holds, all houses]. It only knows what it has seen (fog); a spectator (team null) sees the truth. */
+export function houseCounts(b, team) {
+  const h = b?.hz;
+  if (!h || !h.ids.length) return [0, 0, 0];
+  if (team !== 0 && team !== 1) return [h.n[0], h.n[1], h.ids.length];
+  let mine = 0, foe = 0;
+  for (let k = 0; k < h.ids.length; k++) { const o = h.kn[team][k]; if (o === team) mine++; else if (o === 1 - team) foe++; }
+  return [mine, foe, h.ids.length];
+}

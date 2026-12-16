@@ -41,7 +41,7 @@ describe("camp formation", () => {
 
 describe("camp in the simulation", () => {
   const mk = () => {
-    const b: any = createRt(7);
+    const b: any = createRt(7, { houses: false });
     b.rt = true;
     return b;
   };
@@ -73,7 +73,7 @@ describe("camp in the simulation", () => {
 // the whole thing in a real match setup (town, oil, spawn ticks): watched 17.12.2026, units walked back and forth, circled their places and stood about doing nothing
 describe("camp in a real match", () => {
   const match = (seed: number, x: number) => {
-    const b: any = createRt(seed); b.money = [9e7, 9e7]; b.oil = [9999, 9999];
+    const b: any = createRt(seed, { houses: false }); b.money = [9e7, 9e7]; b.oil = [9999, 9999];
     const q = (key: string, n: number) => { for (let i = 0; i < n; i++) rtApply(b, 0, { type: "queue", key, d: 1 }); };
     q("uzi", 3); q("ak", 3); q("flame", 2); q("gl", 2); q("snp", 1); q("tec", 2); q("kol", 2); q("mini", 2); q("dro", 1); q("mas", 1);
     rtAdvance(b, b.tick + 60 * 33);
@@ -114,7 +114,7 @@ describe("camp in a real match", () => {
 // a camp inside the town (17.12.2026, Ben: "innerhalb der Stadt funktioniert das nicht"): the men take cover at house corners instead of rows
 describe("camp inside the town", () => {
   const run = () => {
-    const b: any = createRt(11); b.money = [9e7, 9e7]; b.oil = [9999, 9999];
+    const b: any = createRt(11, { houses: false }); b.money = [9e7, 9e7]; b.oil = [9999, 9999];
     const q = (key: string, n: number) => { for (let i = 0; i < n; i++) rtApply(b, 0, { type: "queue", key, d: 1 }); };
     q("uzi", 3); q("ak", 3); q("tec", 2); q("kol", 2);
     rtAdvance(b, b.tick + 60 * 60);
@@ -170,7 +170,7 @@ describe("camp: the men are not stiff", () => {
     return f;
   };
   it("outside the town: they kneel, look round, change places and turn through several sectors", () => {
-    const b: any = createRt(11); b.money = [9e7, 9e7]; b.oil = [9999, 9999];
+    const b: any = createRt(11, { houses: false }); b.money = [9e7, 9e7]; b.oil = [9999, 9999];
     for (let i = 0; i < 8; i++) rtApply(b, 0, { type: "queue", key: i % 2 ? "ak" : "uzi", d: 1 });
     rtAdvance(b, b.tick + 60 * 30);
     expect(rtApply(b, 0, { type: "fort", key: "camp", x: 1500, y: RT.h / 2 })).toBeNull();
@@ -183,7 +183,7 @@ describe("camp: the men are not stiff", () => {
   });
   it("is deterministic", () => {
     const go = () => {
-      const b: any = createRt(11); b.money = [9e7, 9e7]; b.oil = [9999, 9999];
+      const b: any = createRt(11, { houses: false }); b.money = [9e7, 9e7]; b.oil = [9999, 9999];
       for (let i = 0; i < 6; i++) rtApply(b, 0, { type: "queue", key: "ak", d: 1 });
       rtAdvance(b, b.tick + 60 * 30); rtApply(b, 0, { type: "fort", key: "camp", x: 1500, y: RT.h / 2 }); rtAdvance(b, b.tick + 60 * 90);
       return JSON.stringify(b.units.map((u: any) => [u.id, u.x, u.y, u.a, u.cs ?? 0, u.lk ?? 0, u.sx ?? null]));
@@ -195,7 +195,7 @@ describe("camp: the men are not stiff", () => {
 // Ben 17.12.2026: units ran into the range of a camp in the town and stopped at once where they stood; now they walk on to cover or a spread-out spot
 describe("camp in the town: no stopping at the edge of the range", () => {
   it("a man who enters at the edge of the range gets a place a good walk further in, and the places are spread out", () => {
-    const b: any = createRt(7); b.rt = true; b.units = [];
+    const b: any = createRt(7, { houses: false }); b.rt = true; b.units = [];
     const cx = W / 2 - 700;
     const camp = simUnit(b, { id: 1, t: "camp", team: 0, x: cx, y: 2500 }, 0);
     b.units.push(camp);

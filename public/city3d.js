@@ -493,10 +493,47 @@ export function buildCity(city) {
     hb.position.copy(f2w(c.x, c.y)); root.add(hb); // the wind material: washing, awnings and cloths on the houses sway
     items.push({ c, hb, rb: null });
   }
+  // flags: every house carries a mark of who holds it (docs/packages/haeuser-flaggen.md): a flag on a pole, a hanging banner or a striped awning on the roof, a fallen house a flag on its heap.
+  // The cloth is cream while nobody holds the house and takes the colour of the side that took it (what the viewer last saw of it, fog).
+  const FM = { none: new THREE.MeshLambertMaterial({ color: 0xe6dcc0, side: THREE.DoubleSide }), own: new THREE.MeshLambertMaterial({ color: 0x5aa9ff, side: THREE.DoubleSide }), foe: new THREE.MeshLambertMaterial({ color: 0xff6f66, side: THREE.DoubleSide }), wood: new THREE.MeshLambertMaterial({ color: 0x4a3a2a }) };
+  const flagG = new THREE.Group(), flagOf = new Map(), FLAGH = 0.78; root.add(flagG);
+  const cloth = (w, h, m) => { const g = new THREE.PlaneGeometry(w, h, 4, 1); g.translate(w / 2, 0, 0); const o = new THREE.Mesh(g, m); o.castShadow = true; return o; };
+  const bar = (w, h, d, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), FM.wood); o.position.set(x, y, z); o.castShadow = true; return o; };
+  items.forEach((it, id) => {
+    const c = it.c; if (c.stall) return;
+    const r = seeded(c.seed + 311), kind = Math.floor(r() * 3), g = new THREE.Group(), sx = (r() < 0.5 ? -1 : 1) * c.hw * 0.55 * WS, sz = (r() < 0.5 ? -1 : 1) * c.hh * 0.55 * WS;
+    const top = c.fl * FL * S + 0.05, rec = { g, kind, ph: r() * 6.28, sx, sz, top, mats: [], sw: null, pole: null };
+    if (kind === 0) { // flag on a pole
+      g.add(bar(0.025, FLAGH, 0.025, 0, FLAGH / 2, 0)); const f = cloth(0.62, 0.4, FM.none); f.position.y = FLAGH - 0.22; g.add(f); rec.sw = f; rec.cl = [f];
+    } else if (kind === 1) { // banner hanging from an arm
+      g.add(bar(0.025, FLAGH * 0.9, 0.025, 0, FLAGH * 0.45, 0)); g.add(bar(0.3, 0.02, 0.02, 0.15, FLAGH * 0.88, 0));
+      const f = cloth(0.34, 0.64, FM.none); f.position.set(0.02, FLAGH * 0.88 - 0.33, 0.0); g.add(f); rec.sw = f; rec.cl = [f];
+    } else { // awning: slanted stripes in turn cloth colour and cream, two short posts
+      const w = Math.min(c.hw * 1.1, 110) * WS, n = 6, sw = w / n; rec.cl = [];
+      for (let i = 0; i < n; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(sw * 0.98, 0.02, 0.4), i % 2 ? FM.none : FM.none); m.position.set(-w / 2 + sw * (i + 0.5), 0.22, 0); m.rotation.x = 0.35; m.castShadow = true; m.userData.stripe = i % 2; g.add(m); rec.cl.push(m); }
+      g.add(bar(0.02, 0.26, 0.02, -w / 2 + 0.02, 0.13, -0.17)); g.add(bar(0.02, 0.26, 0.02, w / 2 - 0.02, 0.13, -0.17));
+    }
+    g.position.copy(it.hb.position); flagG.add(g); flagOf.set(id, rec);
+  });
   const smoke = fires.length ? smokeSources(fires) : null;
   if (smoke) root.add(smoke.points);
   return {
     root, relief,
+    /** Colours and places of the flags. hz: the houses of the battle (houses.js); know: the side whose knowledge is shown (null: the truth, for spectators); me: the viewer's side (own colour); cols: { own, enemy }. */
+    flags(hz, know, me, now, cols) {
+      flagG.visible = !!hz;
+      if (!hz) return;
+      FM.own.color.set(cols.own); FM.foe.color.set(cols.enemy);
+      hz.ids.forEach((id, k) => {
+        const f = flagOf.get(id), it = items[id]; if (!f) return;
+        const o = know === 0 || know === 1 ? hz.kn[know][k] : hz.own[k], m = o < 0 ? FM.none : o === me ? FM.own : FM.foe, c = it.c;
+        if (c.dead) { f.g.position.set(it.hb.position.x, it.hb.position.y + 0.12, it.hb.position.z); f.g.rotation.set(0.15, f.ph, 0.28); f.g.scale.setScalar(0.8); }
+        else { f.g.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top, it.hb.position.z + f.sz); f.g.rotation.set(0, f.kind === 2 ? 0 : 0, 0); f.g.scale.setScalar(1); }
+        for (const o2 of f.cl) o2.material = f.kind === 2 && o2.userData.stripe ? FM.none : m;
+        if (f.sw) f.sw.rotation.y = Math.sin(now / 1000 * 2.2 + f.ph) * 0.3;
+        f.g.visible = !(it.hb.visible === false && !c.dead && !it.gone);
+      });
+    },
     /** `tick` is the tick of the battle: a house that fell shakes, sinks and is replaced by its rubble within 1.5 s. */
     update(tick, onDust) { // onDust(house, strength 0..1): called while a falling house throws up dust
       PL.WIND.t.value = performance.now() / 1000; // the palms and the grass sway (picture only)

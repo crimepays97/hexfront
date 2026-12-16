@@ -1,0 +1,135 @@
+// Houses as the objective (docs/packages/haeuser-flaggen.md): taking, points, bonuses, ruins, fog knowledge, breakthrough, target.
+import { describe, expect, it } from "vitest";
+// @ts-ignore rt.js has no type file
+import { createRt, rtAdvance, rtApply, RT, strength } from "../public/rt.js";
+// @ts-ignore
+import { HOUSE, houseGoal } from "../public/houses.js";
+
+const run = (b: any, secs: number) => rtAdvance(b, b.tick + Math.round(secs * 60));
+/** A match without start nests; the house in the middle of the town is the test house. */
+function world(seed = 7) {
+  const b: any = createRt(seed);
+  b.units = [];
+  const mid = RT.w / 2;
+  const k = b.hz.ids.reduce((best: number, id: number, i: number) => (Math.abs(b.city[id].x - mid) < Math.abs(b.city[b.hz.ids[best]].x - mid) ? i : best), 0);
+  return { b, k, c: b.city[b.hz.ids[k]] };
+}
+const man = (b: any, team: number, x: number, y: number) => {
+  const u: any = { id: b.nid++, t: "sol", w: "ak", team, x, y, hp: 1e7, mh: 1e7, cd: 999, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false };
+  b.units.push(u);
+  return u;
+};
+const at = (c: any) => [c.x, c.y + c.hh + 40]; // inside the area: 40 from the wall
+
+describe("houses", () => {
+  it("there are houses to take, no stalls", () => {
+    const { b } = world();
+    expect(b.hz.ids.length).toBeGreaterThan(30);
+    expect(b.hz.ids.every((id: number) => !b.city[id].stall)).toBe(true);
+  });
+  it("a side alone in the area takes the house after 3 s, not before; it then pays a point per second", () => {
+    const { b, k, c } = world();
+    const [x, y] = at(c);
+    man(b, 0, x, y);
+    run(b, 2.5);
+    expect(b.hz.own[k]).toBe(-1);
+    run(b, 1);
+    expect(b.hz.own[k]).toBe(0);
+    expect(b.hz.n[0]).toBeGreaterThanOrEqual(1); // the area can reach a neighbouring house as well
+    expect(b.hz.n[1]).toBe(0);
+    const p = b.town[0], held = b.hz.n[0];
+    run(b, 10);
+    expect(b.town[0] - p).toBeGreaterThanOrEqual(10 * held - 0.5);
+    expect(b.town[1]).toBe(0);
+  });
+  it("units of both sides in the area: the counter stands still, nobody takes it", () => {
+    const { b, k, c } = world();
+    const [x, y] = at(c);
+    man(b, 0, x, y); man(b, 1, x + 10, y + 10);
+    run(b, 6);
+    expect(b.hz.own[k]).toBe(-1);
+  });
+  it("the enemy takes it over, also when it has fallen in (the flag then stands on the heap)", () => {
+    const { b, k, c } = world();
+    const [x, y] = at(c);
+    const a = man(b, 0, x, y);
+    run(b, 3.5);
+    expect(b.hz.own[k]).toBe(0);
+    a.dead = true;
+    c.dead = true; c.dieTick = b.tick;
+    man(b, 1, x, y);
+    run(b, 3.5);
+    expect(b.hz.own[k]).toBe(1);
+  });
+  it("outside the area nothing counts", () => {
+    const { b, k, c } = world();
+    man(b, 0, c.x, c.y + c.hh + HOUSE.zone + 30);
+    run(b, 6);
+    expect(b.hz.own[k]).toBe(-1);
+  });
+  it("more than 50 % of the houses: +10 % points; more than 80 %: +20 %; the side with more houses gets the income bonus", () => {
+    const { b } = world();
+    const n = b.hz.ids.length;
+    const set = (own0: number) => { b.hz.own.fill(-1); for (let k = 0; k < own0; k++) b.hz.own[k] = 0; };
+    const rate = () => { b.town = [0, 0]; b.over = false; run(b, 5); return b.town[0] / 5; };
+    set(Math.floor(n * 0.4)); const r40 = rate();
+    expect(b.hz.mult[0]).toBe(1);
+    set(Math.floor(n * 0.6)); const r60 = rate();
+    expect(b.hz.mult[0]).toBe(1.1);
+    expect(Math.abs(r60 - Math.floor(n * 0.6) * 1.1)).toBeLessThan(1.5);
+    set(Math.floor(n * 0.9)); rate();
+    expect(b.hz.mult[0]).toBe(1.2);
+    expect(Math.abs(r40 - Math.floor(n * 0.4))).toBeLessThan(1.5);
+    expect(b.holder).toBe(0);
+    expect(b.bonusOf).toEqual([true, false]);
+    b.hz.own.fill(-1); run(b, 1);
+    expect(b.holder).toBeNull();
+  });
+  it("the first side to 1000 points wins; the higher one when both are over", () => {
+    const { b } = world();
+    b.town = [HOUSE.target - 0.01, 10];
+    b.hz.own[0] = 0; b.hz.n = [1, 0];
+    run(b, 1);
+    expect(b.over).toBe(true);
+    expect(b.winner).toBe(0);
+    expect(strength(b).town[0]).toBeGreaterThanOrEqual(HOUSE.target);
+  });
+  it("the owner of a far house stays unknown to the enemy while it is in the fog, and is learnt when a unit sees it", () => {
+    const { b, k, c } = world();
+    b.gnss = [false, false];
+    const [x, y] = at(c);
+    man(b, 1, x, y); // the enemy (team 1) takes it
+    run(b, 3.5);
+    expect(b.hz.own[k]).toBe(1);
+    expect(b.hz.kn[1][k]).toBe(1);
+    expect(b.hz.kn[0][k]).toBe(-1); // team 0 has not seen it
+    b.units = [];
+    man(b, 0, c.x, c.y + c.hh + 300); // a unit of team 0 sees it from near
+    run(b, 1);
+    expect(b.hz.kn[0][k]).toBe(1);
+  });
+  it("a unit with no enemy in sight walks to a house it does not hold and stays in its area until it is taken", () => {
+    const { b, k, c } = world(9);
+    const u = man(b, 0, c.x - 900, c.y);
+    u.cd = 0.5; // can shoot, nobody to shoot at
+    run(b, 40);
+    expect(b.hz.own.filter((o: number) => o === 0).length).toBeGreaterThanOrEqual(1);
+    expect(u.home).toBe(false);
+  });
+  it("a ground unit that gets into the enemy end strip is used up and pays by tier; aircraft cannot", () => {
+    const { b } = world();
+    b.hz.ids.length = 0; // no house to take: it marches on
+    const u = man(b, 0, RT.w - RT.zone - 400, RT.h / 2 + 900);
+    run(b, 20);
+    expect(u.home).toBe(true);
+    expect(b.town[0]).toBeGreaterThanOrEqual(HOUSE.through[1]);
+    expect(b.over).toBe(false);
+  });
+  it("houseGoal needs a taker: aircraft and emplacements get none", () => {
+    const { b } = world();
+    const u: any = man(b, 0, 1000, 1000);
+    expect(houseGoal(b, u)).not.toBeNull();
+    u.t = "mg";
+    expect(houseGoal(b, u)).toBeNull();
+  });
+});

@@ -4,7 +4,7 @@ import { createRt, RT, rtApply, rtStep } from "../public/rt.js";
 
 /** Both sides order, then play until the first bounty is paid. */
 function until(key0: string, key1: string) {
-  const b = createRt(3);
+  const b = createRt(3, { houses: false });
   b.money = [20_000_000, 20_000_000]; b.chips = [1e6, 1e6];
   rtApply(b, 0, { type: "queue", key: key0, d: 1, n: 4 });
   rtApply(b, 1, { type: "queue", key: key1, d: 1, n: 4 });
@@ -32,7 +32,7 @@ describe("kill bounty", () => {
     expect(paid[0].amount).toBe(RT.bounty[2]);
   });
   it("pays nothing for kills by a tactic", () => {
-    const b = createRt(1);
+    const b = createRt(1, { houses: false });
     b.money = [5_000_000, 5_000_000]; b.chips = [1e6, 1e6];
     rtApply(b, 1, { type: "queue", key: "ak", d: 1, n: 3 });
     for (let i = 0; i <= RT.ticks; i++) rtStep(b, []);

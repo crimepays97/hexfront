@@ -3,11 +3,11 @@
 // rt = { lang, screen: gate|lobby|play|over|spect, seat, me, names[2], online[2], money, rate, bonus, foeBonus, tickIn, tickSecs,
 //        countdown, alive[2], won, winner, mute, inviteUrl, flat }
 export const TEXT = {
-  de: { money: 'GELD', income: 'EINNAHMEN/S.', bonus: '+10 %', units: 'Kampfkraft', town: 'Stadt', townTip: 'Stadtpunkte: jede Sekunde 1 Punkt, aber nur für den, der allein in der Stadt ist (keine Gegner darin)', townWarn: 'Punkte zählen nicht: Gegner sind in der Stadt', timeAria: 'Restzeit', oil: 'Öl', chips: 'Chips', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'Du', foe: 'Gegner',
+  de: { money: 'GELD', income: 'EINNAHMEN/S.', bonus: '+10 %', units: 'Kampfkraft', town: 'Punkte', townTip: 'Punkte: jedes gehaltene Haus bringt 1 Punkt pro Sekunde (über 50 % der Häuser +10 %, über 80 % +20 %), dazu Einheiten, die bis zur Basis durchkommen. Wer zuerst das Ziel erreicht, gewinnt.', townWarn: '', houses: 'Häuser', housesTip: 'Häuser unter deiner Kontrolle · unbekannt oder neutral · beim Gegner (nur was du gesehen hast). Im Nebel siehst du nicht, ob der Gegner ein Haus eingenommen hat.', timeAria: 'Restzeit', oil: 'Öl', chips: 'Chips', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'Du', foe: 'Gegner',
     lobby: 'wartet auf Mitspieler', spect: 'Zuschauer', won: 'du hast gewonnen', lost: 'du hast verloren', over: 'Spiel vorbei', online: 'online', offline: 'offline',
     bonusTip: 'hält die Stadt: +10 % Einkommen', incomeAria: 'Einnahmen pro Sekunde', moneyAria: 'Geld',
     ovWon: 'SIEG', ovLost: 'NIEDERLAGE', ovOver: 'SPIEL VORBEI', ovVs: (n) => `gegen ${n}`, again: 'Nochmal spielen', menu: 'Hauptmenü' },
-  en: { money: 'CASH', income: 'INCOME/S.', bonus: '+10 %', units: 'Strength', town: 'Town', townTip: 'Town points: 1 point per second, but only for the side that is alone in the town (no enemies inside)', townWarn: 'Points do not count: enemies are in the town', timeAria: 'Time left', oil: 'Oil', chips: 'Chips', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'You', foe: 'Enemy',
+  en: { money: 'CASH', income: 'INCOME/S.', bonus: '+10 %', units: 'Strength', town: 'Points', townTip: 'Points: every house you hold pays 1 point per second (over 50 % of the houses +10 %, over 80 % +20 %), plus units that get through to the base. The first to the target wins.', townWarn: '', houses: 'Houses', housesTip: 'Houses under your control · unknown or neutral · held by the enemy (only what you have seen). In the fog you cannot tell whether the enemy has taken a house.', timeAria: 'Time left', oil: 'Oil', chips: 'Chips', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'You', foe: 'Enemy',
     lobby: 'waiting for opponent', spect: 'Spectating', won: 'you won', lost: 'you lost', over: 'Game over', online: 'online', offline: 'offline',
     bonusTip: 'holds the town: +10 % income', incomeAria: 'Income per second', moneyAria: 'Cash',
     ovWon: 'VICTORY', ovLost: 'DEFEAT', ovOver: 'GAME OVER', ovVs: (n) => `vs ${n}`, again: 'Play again', menu: 'Main menu' },
@@ -43,7 +43,7 @@ export function scoreModel(rt) {
   const s = Math.max(0, Math.ceil(num(rt.timeLeft))), sum = u.me + u.foe;
   return {
     time: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, timeAria: t.timeAria, urgent: s <= 60,
-    units: u.label, me: u.me, foe: u.foe, share: sum ? u.me / sum : 0.5, town: t.town, townTip: t.townTip, tMe: Math.floor(num(tw[me])), tFoe: Math.floor(num(tw[1 - me])), hold: hd === me ? 'me' : hd === 1 - me && (hd === 0 || hd === 1) ? 'foe' : '', contest: !!rt.contest, warn: t.townWarn,
+    units: u.label, me: u.me, foe: u.foe, share: sum ? u.me / sum : 0.5, town: t.town, townTip: t.townTip, tMe: Math.floor(num(tw[me])), tFoe: Math.floor(num(tw[1 - me])), target: num(rt.target) || 1000, housesL: t.houses, housesTip: t.housesTip, hMe: num(rt.houses?.[0]), hFoe: num(rt.houses?.[1]), hNone: Math.max(0, num(rt.houses?.[2]) - num(rt.houses?.[0]) - num(rt.houses?.[1])), hasHouses: !!(rt.houses && rt.houses[2] > 0), hold: hd === me ? 'me' : hd === 1 - me && (hd === 0 || hd === 1) ? 'foe' : '', contest: !!rt.contest, warn: t.townWarn,
   };
 }
 

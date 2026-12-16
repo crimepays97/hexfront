@@ -52,7 +52,7 @@ describe("fog grid", () => {
 
 describe("fog in the rules", () => {
   it("a house in the line hides an enemy that stands in range; without the house it is seen; the fog begins at the edge of the town", () => {
-    const b: any = createRt(41); b.units.length = 0; b.fogD = fogReach(b.city, RT.w); // the real town fixes the reach; a test wall replaces the houses below
+    const b: any = createRt(41, { houses: false }); b.units.length = 0; b.fogD = fogReach(b.city, RT.w); // the real town fixes the reach; a test wall replaces the houses below
     const add = (id: number, team: number, x: number, y: number) => { const u = simUnit(b, { id, hp: 1e6, t: "sol", w: "snp", team, x, y }, 0); u.cd = 1e9; b.units.push(u); return u; };
     const box = cityBox(b.city), y = 2500;
     const eye = add(1, 0, box.x0 - 200, y), foe = add(2, 1, box.x0 + 700, y); // foe: in the fog zone of team 0

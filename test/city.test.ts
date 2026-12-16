@@ -4,7 +4,7 @@ import { cityBlocked, cityBox, makeCity } from "../public/city.js";
 import { createRt, RT, rtAdvance, rtStep } from "../public/rt.js";
 import { hbOf, simUnit, stepBattle, UNITS } from "../public/sim.js";
 
-const fresh = (seed = 5) => { const b: any = createRt(seed); b.units.length = 0; b.money = [1e9, 1e9]; return b; };
+const fresh = (seed = 5) => { const b: any = createRt(seed, { houses: false }); b.units.length = 0; b.money = [1e9, 1e9]; return b; };
 const put = (b: any, o: any) => { const u = simUnit(b, { id: b.nid++, hp: 1, ...o }, 0); b.units.push(u); return u; };
 const run = (b: any, secs: number, ev: any[] = []) => { for (let i = 0; i < secs * 60 && !b.over; i++) rtStep(b, ev); return ev; };
 
@@ -172,14 +172,14 @@ describe("fighting in town", () => {
     expect(moved / 25).toBeGreaterThan(55); // faster than its own speed on average, although it stops
   });
   it("is deterministic: the same orders give the same town", () => {
-    const go = () => { const b: any = createRt(9); b.money = [1e9, 1e9]; for (const k of ["ak", "kol", "gl"]) { b.money = [1e9, 1e9]; } rtAdvance(b, 60 * 5); return JSON.stringify(b.city.map((c: any) => [c.hp, c.dead])); };
+    const go = () => { const b: any = createRt(9, { houses: false }); b.money = [1e9, 1e9]; for (const k of ["ak", "kol", "gl"]) { b.money = [1e9, 1e9]; } rtAdvance(b, 60 * 5); return JSON.stringify(b.city.map((c: any) => [c.hp, c.dead])); };
     expect(go()).toBe(go());
   });
 });
 
 describe("technical in town", () => {
   it("drives round the houses instead of flattening them", () => {
-    const b: any = createRt(3);
+    const b: any = createRt(3, { houses: false });
     const houses = () => b.city.filter((c: any) => !c.dead).length;
     const n = houses();
     b.units = [{ id: 1, t: "tec", team: 0, x: 3600, y: 1500, hp: 350, mh: 350, cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false }];
@@ -197,7 +197,7 @@ describe("technical in town", () => {
 describe("Mastodon in town", () => {
   it("finds its way through on either side", () => {
     for (const team of [0, 1]) for (const y of [600, 2500, 4400]) {
-      const b: any = createRt(3);
+      const b: any = createRt(3, { houses: false });
       b.units = [{ id: 1, t: "mas", team, x: team ? 7800 : 3600, y, hp: 3600, mh: 3600, cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false }];
       b.dry = [false, false];
       b.oil = [1000, 1000];

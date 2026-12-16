@@ -3,6 +3,7 @@
 import { createBattle, DT, EMP, GUNSHIP, gunShells, NUKE, H, HB, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
 import { facMods } from "./factions.js";
 import { cityBox, makeCity } from "./city.js";
+import { HOUSE, houseStep, makeHouses, houseKnow } from "./houses.js";
 import { cardPrice, chipPrice, FORT_CARDS, placesOf, REK, TIER, UNIT_CARDS, UNIT_FACTION } from "./rt-cards.js";
 
 export const RT = {
@@ -16,7 +17,6 @@ export const RT = {
   ticks: Math.round(20 / DT),
   income: 1_500, // money per second, +bonus while holding the middle
   bonus: 0.1,
-  townRate: 1, // points per second for the side that holds the town (more tier value inside it)
   start: 250_000,
   city: true, // a town in the middle: houses block the way and the line of fire, shells and tanks bring them down
   nestRows: [0.25, 0.75], // the two start nests of a side stand at these fractions of the field width
@@ -136,7 +136,8 @@ export function createRt(seed, opts = {}) {
   b.money = [RT.start, RT.start];
   b.queue = [{}, {}];
   b.bonusOf = [false, false];
-  b.town = [0, 0]; // town points collected so far (added up at the end)
+  b.town = [0, 0]; // points collected so far (houses and breakthroughs; the first to HOUSE.target wins)
+  b.hz = makeHouses(opts.houses === false ? [] : b.city); // who holds which house (houses.js; `houses: false` only for tests of other rules)
   b.dc = {}; // decoration the vehicles have flattened: id -> tick + 1 (deco.js, sim.js decoStep)
   b.townAlone = null; // the side that is alone in the town (only that side collects town points, Ben 17.12.2026: no stacking at the edge)
   b.townContest = false; // units of both sides are in the town: nobody collects
@@ -183,7 +184,7 @@ export function createRt(seed, opts = {}) {
 
 /** Units that never cross the last line (aircraft and the biker): they patrol in front of it. */
 const noEnd = (u) => UNITS[u.t].air || UNITS[u.t].noEnd;
-const mobile = (u) => !u.dead && !u.empty && !UNITS[u.t].bld && !UNITS[u.t].immobile;
+const mobile = (u) => !u.dead && !u.home && !u.empty && !UNITS[u.t].bld && !UNITS[u.t].immobile;
 const fortCount = (b, team) => b.units.filter((u) => u.team === team && !u.dead && UNITS[u.t].bld && u.t !== "mgx").length; // the start nests are not placed, they do not use up the limit
 
 /** Would this emplacement be accepted? Error code or null (the client uses it to refuse a click before sending). */
@@ -624,39 +625,35 @@ export function rtStep(b, ev = []) {
       else { b.gnss[team] = false; ev.push({ k: "gnssOff", team }); }
     }
   }
-  if (b.tick % 15 === 0) {
-    const h = townHolder(b);
-    b.holder = h;
-    b.bonusOf = [h === 0, h === 1];
-    const n = townCount(b);
-    b.townAlone = n[0] > 0 && n[1] === 0 ? 0 : n[1] > 0 && n[0] === 0 ? 1 : null;
-    b.townContest = n[0] > 0 && n[1] > 0;
-  }
-  if (b.townAlone === 0 || b.townAlone === 1) b.town[b.townAlone] += RT.townRate / 60; // points count only for the side that is alone in the town
+  houseStep(b, ev); // taking houses, points per second, the share of houses decides the income bonus (b.holder, b.bonusOf)
+  houseKnow(b); // what each side knows of the owners of houses (the fog hides who took a house)
   if (b.tick % RT.sampleTicks === 0) b.series.push(sample(b));
   if (b.tick % RT.ticks === 0) {
     expire(b, ev);
     for (const team of [0, 1]) spawnQueue(b, team, ev);
   }
-  // the first unit inside the enemy end strip wins; with both in the same tick the deeper one
-  const depth = [0, 0];
+  // a ground unit that gets into the enemy end strip is used up and scores points by its tier (no longer ends the match)
   for (const u of b.units) {
-    if (!mobile(u) || noEnd(u)) continue;
-    const d = u.team === 0 ? u.x - (RT.w - RT.zone) : RT.zone - u.x;
-    if (d > depth[u.team]) depth[u.team] = d;
+    if (!mobile(u) || noEnd(u) || u.cons > 0) continue;
+    if ((u.team === 0 ? u.x - (RT.w - RT.zone) : RT.zone - u.x) <= 0) continue;
+    const p = HOUSE.through[tierPoints(u)] ?? 0;
+    b.town[u.team] += p;
+    u.home = true; u.through = true;
+    ev.push({ k: "home", u }, { k: "through", team: u.team, pts: p, x: u.x, y: u.y });
   }
-  // time limit: more town points win; level: whose foremost ground unit is closer to the enemy end; level again: the higher combat strength, then team 0
-  if (depth[0] <= 0 && depth[1] <= 0 && b.tick >= RT.timeLimit) {
+  // the first side to HOUSE.target points wins (both in the same tick: the higher); at the time limit the higher score wins; level: whose foremost ground unit is closer to the enemy end; level again: the higher combat strength, then team 0
+  if (b.town[0] >= HOUSE.target || b.town[1] >= HOUSE.target) {
+    b.winner = b.town[0] >= b.town[1] ? 0 : 1;
+    b.over = true;
+    ev.push({ k: "win", team: b.winner });
+    return;
+  }
+  if (b.tick >= RT.timeLimit) {
     const f = front(b), s = strength(b).total;
     b.winner = b.town[0] !== b.town[1] ? (b.town[0] > b.town[1] ? 0 : 1) : f[0] !== f[1] ? (f[0] > f[1] ? 0 : 1) : s[0] >= s[1] ? 0 : 1;
     b.over = true;
     ev.push({ k: "win", team: b.winner, time: true });
     return;
-  }
-  if (depth[0] > 0 || depth[1] > 0) {
-    b.winner = depth[0] >= depth[1] ? 0 : 1;
-    b.over = true;
-    ev.push({ k: "win", team: b.winner });
   }
 }
 
