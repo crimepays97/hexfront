@@ -32,6 +32,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Befestigungskarte `wire` (40.000, zählt zu den 10 / 4 je Art). 300 lang, Drehung `r` 0..3 (45°-Schritte, Taste R beim Platzieren, Geistvorschau dreht mit); mindestens `WIRE.gap` 100 zwischen zwei Barrikaden (`fortCheck`, Fehler `gap`). Geometrie in `wire.js`.
 - Nie Ziel, nimmt nie Schaden (`damage` und `target` in `sim.js`). Infanterie und leichte Fahrzeuge (Technical, Biker, LKW) werden aus der Wand geschoben (`wireStep`) und laufen außen herum; schwere Fahrzeuge (`heavyVeh`: gepanzert, nicht `light`, nicht Luft) zerstören sie beim Überfahren (`home = true`). Modell `model-wire.js`.
 
+## Haus-Ausbau (seit 17.12.2026, Paket `docs/packages/haus-ausbau.md`)
+
+- Klick auf ein Haus öffnet ein Fenster (`house-win.js`) mit Leben und fünf Ausbauten (Aktion `houseup {i,key}`, `house-up.js`): Mörser, MG-Nest, Panzerabwehr auf dem Dach (Kartenpreis, je Art einmal), Sammellager (bis 5 eigene Infanteristen ziehen ein) und Bunker (150.000, doppelte HP, Stahlplatten). Nur gehaltene Häuser. Dachstellungen haben +200 Reichweite, zählen nicht zu den 10 Befestigungen; Bodeneinheiten schießen nicht aufs Dach (nur Hubschrauber), sie nehmen das Haus ein: Dachstellungen wechseln dann den Besitzer, Besatzung wird frei. Stürzt das Haus ein, sind Dachstellungen und Besatzung zerstört.
+
 ## Scorcher (seit 13.12.2026, `WEAPONS.flame`)
 
 - Karte 50.000, 180 HP, Reichweite 600. Alle 0,1 s 6 Schaden aufs Ziel und 50 % davon auf gegnerische Bodeneinheiten im Umkreis 60. Trifft keine Lufteinheiten.
