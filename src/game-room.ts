@@ -95,7 +95,7 @@ function cleanDetail(x: unknown): string | null {
 }
 
 /** Bumped when the rules change: a stored match of an older version restarts with the same players. */
-export const VERSION = 214; // house upgrades (roof guns, garrison, bunker), barbed-wire barricade, fort limits 10/4
+export const VERSION = 215; // fortification levels 2/3 (research), research tabs, chips sellable, one roof emplacement + bunker 200k, fort limits 10/3, sound slider
 /** Countdown between "both players are here" and tick 0. */
 export const COUNTDOWN_MS = 3_000;
 /** Time to choose a faction after both are ready. */
