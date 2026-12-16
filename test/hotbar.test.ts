@@ -13,7 +13,7 @@ const el = (key: string) => ({ closest: () => ({ dataset: { card: key } }), data
 
 describe("rt-cards", () => {
   it("lists and prices (plan A8)", () => {
-    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "gl", "snp", "tec", "jav", "bik", "rek", "pio", "med", "rad", "mini", "kol", "dro", "mas"]);
+    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "gl", "snp", "tec", "jav", "bik", "rek", "pio", "med", "rad", "mini", "kol", "dro", "mas", "bmb"]);
     expect(FORT_CARDS).toEqual(["mor", "mg", "pak", "camp", "wire"]);
     expect(cardPrice("camp")).toBe(100_000);
     expect(cardPrice("ak")).toBe(60_000);
@@ -98,15 +98,15 @@ describe("hotbar", () => {
   });
   it("shows the chip price of the cards that have one, and locks them without chips", () => {
     const h = hotbar(ctx({ money: 9e9, chips: 0 }));
-    expect(h.match(/class="hb-chip hb-short"/g)?.length).toBe(5); // jav, kol, mini, dro, mas
-    expect(h.match(/class="hb-chip/g)?.length).toBe(5);
-    expect(hotbar(ctx({ money: 9e9, chips: 125 })).match(/hb-short/g)).toBeNull();
-    expect(hotbar(ctx({ money: 9e9, chips: 50 })).match(/hb-short/g)?.length).toBe(1); // only the Mastodon (125) is out of reach
+    expect(h.match(/class="hb-chip hb-short"/g)?.length).toBe(6); // jav, kol, mini, dro, mas, bmb
+    expect(h.match(/class="hb-chip/g)?.length).toBe(6);
+    expect(hotbar(ctx({ money: 9e9, chips: 150 })).match(/hb-short/g)).toBeNull();
+    expect(hotbar(ctx({ money: 9e9, chips: 50 })).match(/hb-short/g)?.length).toBe(2); // the Mastodon (125) and the Bomber (150) are out of reach
   });
   it("marks unaffordable and not-live cards as off", () => {
-    expect(hotbar(ctx({ money: 0 })).match(/hb-off/g)?.length).toBe(11);
-    expect(hotbar(ctx({ money: 100_000 })).match(/hb-off/g)?.length).toBe(7);
-    expect(hotbar(ctx({ live: false })).match(/hb-off/g)?.length).toBe(11);
+    expect(hotbar(ctx({ money: 0 })).match(/hb-off/g)?.length).toBe(12);
+    expect(hotbar(ctx({ money: 100_000 })).match(/hb-off/g)?.length).toBe(8);
+    expect(hotbar(ctx({ live: false })).match(/hb-off/g)?.length).toBe(12);
   });
 });
 

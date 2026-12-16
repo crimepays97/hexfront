@@ -4,9 +4,9 @@ import { UNITS, WEAPONS } from './sim.js';
 import { TEXT } from './base.js';
 import { facMods } from './factions.js';
 
-export const UNIT_CARDS = ['uzi', 'ak', 'flame', 'gl', 'snp', 'tec', 'jav', 'bik', 'rek', 'pio', 'med', 'rad', 'mini', 'kol', 'dro', 'mas']; // from the cheapest to the dearest
+export const UNIT_CARDS = ['uzi', 'ak', 'flame', 'gl', 'snp', 'tec', 'jav', 'bik', 'rek', 'pio', 'med', 'rad', 'mini', 'kol', 'dro', 'mas', 'bmb']; // from the cheapest to the dearest
 /** Tier of every unit: it is worth that many points in the balance of forces (TIERS in the unit bar). */
-export const TIER = { uzi: 1, ak: 1, flame: 1, gl: 1, snp: 1, tec: 2, jav: 2, bik: 1, rek: 1, pio: 1, med: 1, rad: 1, mini: 3, kol: 3, dro: 3, mas: 4 };
+export const TIER = { uzi: 1, ak: 1, flame: 1, gl: 1, snp: 1, tec: 2, jav: 2, bik: 1, rek: 1, pio: 1, med: 1, rad: 1, mini: 3, kol: 3, dro: 3, mas: 4, bmb: 4 };
 /** Deployment points a unit of a tier takes in the standing order (RT.maxQueue of them). The score of a breakthrough goes by TIER. */
 export const TIER_PLACES = [0, 1, 3, 5, 10];
 export const placesOf = (key) => TIER_PLACES[TIER[key] ?? 1];
@@ -34,13 +34,13 @@ export function cardPrice(key) {
 }
 
 /** Microchips a card costs on top of its price in money (Ben 16.12.2026, docs/packages/mikrochips.md). Set per unit, not derived from the tier: ask the human before giving or taking a chip price. Paid once when the card is ordered, 90 % back when it is taken out. */
-export const CHIP_PRICE = { jav: 10, mini: 40, kol: 40, dro: 50, mas: 125 };
+export const CHIP_PRICE = { jav: 10, mini: 40, kol: 40, dro: 50, mas: 125, bmb: 150 };
 export const chipPrice = (key) => CHIP_PRICE[key] ?? 0;
 /** What a side pays for a unit card: its faction can give a discount (Freiheitskämpfer: 10 %, money and chips). The base price stays in cardPrice/chipPrice. */
 export const unitPrice = (key, fac) => Math.round(cardPrice(key) * facMods(fac).disc);
 export const unitChips = (key, fac) => Math.round(chipPrice(key) * facMods(fac).disc);
 
-const OWN = { de: { ak: 'Sturm\u00adsoldat', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grena\u00addier', jav: 'Javelin', tec: 'Technical', bik: 'Guerilla-Biker', rek: 'Rekruten-Trupp', pio: 'Pionier', med: 'Sanitäts-LKW', rad: 'Radar-LKW', sg: 'Schrot', dro: 'Cobra', mini: 'Mosquito', pak: 'Panzer\u00adabwehr', strike: 'Luft\u00adschlag', emp: 'EMP', gunship: 'Gunship', nuke: 'Atom\u00adbombe', flame: 'Scorcher', snp: 'Scharf\u00adschütze', mgx: 'Befestigtes MG-Nest', camp: 'Sammellager', wire: 'Stacheldraht' }, en: { wire: 'Barbed wire', nuke: 'Atom bomb', gunship: 'Gunship', emp: 'EMP', mgx: 'Fortified MG nest', ak: 'Assault trooper', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grenadier', dro: 'Cobra', mini: 'Mosquito', jav: 'Javelin', tec: 'Technical', bik: 'Guerrilla Biker', rek: 'Recruit squad', pio: 'Pioneer', med: 'Field ambulance', rad: 'Radar truck', sg: 'Shotgun', strike: 'Air strike', flame: 'Scorcher', snp: 'Sniper', camp: 'Rally camp' } };
+const OWN = { de: { ak: 'Sturm\u00adsoldat', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grena\u00addier', jav: 'Javelin', tec: 'Technical', bik: 'Guerilla-Biker', rek: 'Rekruten-Trupp', pio: 'Pionier', med: 'Sanitäts-LKW', rad: 'Radar-LKW', sg: 'Schrot', bmb: 'Bomber', dro: 'Cobra', mini: 'Mosquito', pak: 'Panzer\u00adabwehr', strike: 'Luft\u00adschlag', emp: 'EMP', gunship: 'Gunship', nuke: 'Atom\u00adbombe', flame: 'Scorcher', snp: 'Scharf\u00adschütze', mgx: 'Befestigtes MG-Nest', camp: 'Sammellager', wire: 'Stacheldraht' }, en: { wire: 'Barbed wire', nuke: 'Atom bomb', gunship: 'Gunship', emp: 'EMP', mgx: 'Fortified MG nest', ak: 'Assault trooper', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grenadier', bmb: 'Bomber', dro: 'Cobra', mini: 'Mosquito', jav: 'Javelin', tec: 'Technical', bik: 'Guerrilla Biker', rek: 'Recruit squad', pio: 'Pioneer', med: 'Field ambulance', rad: 'Radar truck', sg: 'Shotgun', strike: 'Air strike', flame: 'Scorcher', snp: 'Sniper', camp: 'Rally camp' } };
 
 /** The look a unit is drawn with: what `buildUnit` gets as weapon. The five recruits of one squad are Hoodlum soldiers in four different outfits (by id). */
 export const skinOf = (u) => (u.card === 'rek' ? 'rek' + (u.id % 4) : (u.roof !== undefined ? 'roof' : '') + (u.lv > 1 ? 'L' + u.lv : '') || u.w); // 'roof': the compact model of an emplacement on a house
@@ -55,4 +55,4 @@ export function cardName(key, lang) {
 }
 
 /** Card key -> icon name of tablet-icons.js. */
-export const CARD_ICON = { wire: 'bunker', ak: 'ak47', pzf: 'pzf', sg: 'shotgun', uzi: 'uzi', gl: 'grenade', jav: 'javelin', flame: 'flame', strike: 'airstrike', emp: 'emp', gunship: 'gunship', nuke: 'nuke', snp: 'sniper', kol: 'tank', mas: 'mastodon', dro: 'helicopter', mini: 'minigun_tank', tec: 'technical', bik: 'motorbike', rek: 'recruit', pio: 'pioneer', med: 'ambulance', rad: 'radar_truck', mor: 'artillery', mgx: 'mgnest', mg: 'mgnest', pak: 'atgun', camp: 'camp' };
+export const CARD_ICON = { wire: 'bunker', ak: 'ak47', pzf: 'pzf', sg: 'shotgun', uzi: 'uzi', gl: 'grenade', jav: 'javelin', flame: 'flame', strike: 'airstrike', emp: 'emp', gunship: 'gunship', nuke: 'nuke', snp: 'sniper', kol: 'tank', mas: 'mastodon', dro: 'helicopter', bmb: 'airstrike', mini: 'minigun_tank', tec: 'technical', bik: 'motorbike', rek: 'recruit', pio: 'pioneer', med: 'ambulance', rad: 'radar_truck', mor: 'artillery', mgx: 'mgnest', mg: 'mgnest', pak: 'atgun', camp: 'camp' };

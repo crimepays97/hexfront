@@ -75,6 +75,9 @@ export const UNITS = {
   mor: { c: 400000, hp: 750, d: 120, r: 1750, min: 750, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 250, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
   dro: { fuel: 1.5, c: 600000, hp: 650, d: 20, r: 650, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
+  // Bomber (Tier IV, docs/packages/bomber.md; model: Boeing B-17): no gun. It flies bombing runs on ground targets (`bomberStep`): in at speed s, drops a bomb (BMB) when the
+  // target is one fall's flight ahead, flies straight on, swings round on a wide circle (BMB.R) and comes in again. Never crosses the last line (`noEnd`, patrols in front of it).
+  bmb: { fuel: 4, c: 1_970_000, hp: 1500, d: 0, r: 700, s: 173, cd: 3, rad: 20, air: 1, noEnd: 1, noAir: 1, crew: 3, bomber: 1, look: 300 },
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
   mini: { fuel: 0.6, c: 480000, hp: 900, d: 3.75, r: 800, s: 85, cd: 0.05, bs: 3164, spread: 0.07, rad: 12, armor: 1, crew: 2 },
   mg: { c: 200000, hp: 600, d: 13, r: 900, s: 0, immobile: 1, cd: 0.2, bs: 2109, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
@@ -219,7 +222,7 @@ function withSpeed(d, k) {
  *  with that many hit points and `atk` of its damage, and is gone completely when destroyed or when the time is up. `reach`: how far he repairs, `search`: how far he looks for a wreck. */
 export const PIO = { rate: 100, share: 0.8, atk: 0.8, life: 60, reach: 250, search: 1800 };
 /** Vehicles that leave a wreck a pioneer can repair. */
-export const REPAIRABLE = new Set(["kol", "mas", "tec", "mini", "med", "rad", "bik"]);
+export const REPAIRABLE = new Set(["kol", "mas", "tec", "mini", "med", "rad", "bik", "bmb"]);
 /** Fortification levels (research Befestigungen Stufe 2 and 3, docs/packages/befestigungs-level.md): factors on health (applied once to the standing emplacements, rt.js), damage, range and fire rate. */
 export const FORT_LV = [null, { hp: 1, d: 1, r: 1, cd: 1 }, { hp: 1.35, d: 1.2, r: 1.08, cd: 1 }, { hp: 1.8, d: 1.45, r: 1.16, cd: 0.9 }];
 export const FORT_KINDS = new Set(["mor", "mg", "pak"]);
@@ -920,18 +923,19 @@ export function stepBattle(b, ev) {
     // real-time match: with less than 1 oil in the storage motorized units stand (they still fight)
     const stuck = !!(d.fuel && b.dry?.[u.team]) || u.gar !== undefined; // (the garrison stands, too)
     const e = target(b, u);
-    const fast = d.s + MARCH_ADD * (jam ? EMP.slow : 1); // marching speed; the EMP slows the bonus as well
+    const fast = d.bomber ? d.s : d.s + MARCH_ADD * (jam ? EMP.slow : 1); // marching speed (the bomber keeps its cruising speed: its turning circle is fixed); the EMP slows the bonus as well
     const townFast = d.s + (u.t === "sol" ? MARCH_ADD_TOWN_SOL : MARCH_ADD_TOWN) * (jam ? EMP.slow : 1); // the same in the town: the boost shrinks to MARCH_ADD_TOWN
     if (b.rt && u.cp !== undefined && campHold(b, u, d, e, fast, stuck, dt)) continue; // member of a rally camp: holds its place
     if (b.rt && u.w === "pio" && pioStep(b, u, fast, dt, ev)) continue; // the pioneer goes for a wreck and repairs it
     if (b.rt && d.support) { if (!stuck) supportStep(b, u, d, fast, dt); continue; } // the ambulance and the radar truck never fight: they drive in the middle of the own army
     if (u.t === "bik" && b.rt && !stuck && (e || u.bk) && bikeCharge(b, u, e, d, dt, ev)) continue; // the machete charge: its own way of closing in
+    if (u.t === "bmb" && b.rt && (stuck || bomberStep(b, u, e, d, dt, ev))) continue; // the bombing run: its own way of closing in
     if (u.bsp && !e && !u.bk) delete u.bsp; // no enemy in sight: the next charge winds up from the marching speed again
     const slides = u.t === "tec" && drive(u, e, e ? len(e.x - u.x, e.y - u.y) : 0, stuck, d, fast, dt);
     // real-time match: aircraft cannot take the base; at the line in front of it they patrol until an enemy is in range
     if (b.rt && (d.air || d.noEnd)) { // the biker, too, never crosses the last line: it patrols in front of it like the helicopter
       if (d.noEnd) { // the biker starts to turn in early, one turning circle before the line, so that it arrives on it already heading along it
-        const sp = e && len(e.x - u.x, e.y - u.y) <= d.r + MARCH_GAP ? d.s : fast, R = sp / bikeRate(d, sp);
+        const sp = e && len(e.x - u.x, e.y - u.y) <= d.r + MARCH_GAP ? d.s : fast, R = sp / airRate(d, sp);
         if (u.team === 0 ? u.x >= b.w - b.airLine - R : u.x <= b.airLine + R) u.pat = true;
         if (u.pat && (!e || len(e.x - u.x, e.y - u.y) > d.r)) { if (!stuck) bikePatrol(b, u, d, sp, dt); continue; }
       } else if (u.team === 0 ? u.x >= b.w - b.airLine : u.x <= b.airLine) u.pat = true;
@@ -1012,6 +1016,7 @@ export function stepBattle(b, ev) {
   moveBullets(b, dt, ev);
   moveNades(b, dt, ev);
   moveMissiles(b, dt, ev);
+  moveDrops(b, dt, ev);
   checkEnd(b);
 }
 /** The nearest repairable wreck of any side within PIO.search that is still lying there; null when there is none. */
@@ -1093,7 +1098,73 @@ function drive(u, e, dist, stuck, d, fast, dt) {
 export const BIKE = { pass: 30, hitF: 15, tHit: 0.18, tSwing: 0.4, dF: 26, dR: 14, gas: 3, accel: 420, lined: 0.8, turn: 3.4, outT: 1.0, bank: 1.5, r0: 60 };
 /** Turn rate (rad/s) of the biker at speed sp: the turning circle grows with the square of the speed (what the tyres can hold sideways stays the same),
  *  radius r0 at its base speed, 4 x as wide at twice that; never faster than BIKE.turn. */
+/** The bomber (docs/packages/bomber.md). R: radius of its turning circle (turn rate = speed / R, so the circle grows with the speed), fall: seconds a bomb falls (it keeps the
+ *  speed of the plane, so it lands speed x fall ahead of the release), h: release height, ring / outer: radius of the full / the weak damage (d1 / d2), house: damage to houses,
+ *  leg: how many turning circles it flies straight on after a drop before it swings round, relF / relR: how exact the release has to be (along / across). */
+export const BMB = { R: 420, fall: 0.9, h: 70, ring: 100, outer: 150, d1: 1500, d2: 500, house: 1500, leg: 2.4, relF: 45, relR: 40 };
+/** Turn rate (rad/s) of an aircraft with a fixed turning circle (the bomber), else the biker's. */
+const airRate = (d, sp) => (d.bomber ? sp / BMB.R : bikeRate(d, sp));
 const bikeRate = (d, sp) => Math.min(BIKE.turn, (d.s * d.s) / (BIKE.r0 * Math.max(sp, 1)));
+/** One step of a bombing run. Phase 'out': it flies straight on after a drop (or after it flew past the target) for `leg` turning circles, so that the turn back ends far enough
+ *  away to line up; near the edge of the field or the last line it swings in early. Otherwise it steers at the target at its turn rate; when the target is one bomb's flight ahead
+ *  (speed x fall) and on the line of flight and the bomb bay is ready, the bomb goes. A target that is passed without a drop sends it round again. Returns true: it has moved. */
+function bomberStep(b, u, e, d, dt, ev) {
+  let k = u.bm;
+  if (!e && !k) return false;
+  u.hd ??= u.a ?? (u.team === 0 ? 0 : PI);
+  const sp = d.s, rate = sp / BMB.R, hx = dcos(u.hd), hy = dsin(u.hd);
+  let want = u.hd;
+  const leg = () => ({ ph: "out", t: 0, T: (BMB.leg * BMB.R) / sp, a0: u.hd, lx: e?.x ?? k?.lx, ly: e?.y ?? k?.ly });
+  if (k && k.ph === "seek" && e) k = u.bm = undefined; // the target is in sight again
+  if (k && k.ph === "out") {
+    k.t += dt;
+    if (e) { k.lx = e.x; k.ly = e.y; }
+    want = k.a0;
+    const px = u.x + hx * BMB.R * 1.3, py = u.y + hy * BMB.R * 1.3, lo = 60, hi = b.w - 60;
+    const past = u.team === 0 ? px > b.w - b.airLine - 40 : px < b.airLine + 40;
+    if (past || px < lo || px > hi || py < 60 || py > H - 60) want = datan2(H / 2 - u.y, b.w / 2 - u.x); // too close to an edge: swing in towards the middle
+    else k.a0 = u.hd;
+    if (k.t >= k.T) u.bm = k.lx === undefined ? undefined : { ph: "seek", t: 0, lx: k.lx, ly: k.ly };
+  } else if (k) { // seek: back to where the target was last seen (it is out of sight after the long leg), until it shows again or the place is reached
+    k.t += dt;
+    want = datan2(k.ly - u.y, k.lx - u.x);
+    if (len(k.lx - u.x, k.ly - u.y) < 2 * BMB.R || k.t > 40) u.bm = undefined;
+  } else if (e) {
+    const dx = e.x + (e.vx || 0) * BMB.fall - u.x, dy = e.y + (e.vy || 0) * BMB.fall - u.y, dist = len(dx, dy) || 1; // aims where the target will be when the bomb lands
+    want = datan2(dy, dx);
+    const f = dx * hx + dy * hy, r = -dx * hy + dy * hx; // target ahead (f) and to the right (r)
+    if (u.cd <= 0 && Math.abs(f - sp * BMB.fall) <= BMB.relF && Math.abs(r) <= BMB.relR) {
+      const x1 = u.x + hx * sp * BMB.fall, y1 = u.y + hy * sp * BMB.fall;
+      (b.drops ??= []).push({ x0: u.x, y0: u.y, x1, y1, t: 0, T: BMB.fall, team: u.team, src: u.id });
+      ev.push({ k: "bmbdrop", x: u.x, y: u.y, x1, y1, z0: BMB.h, T: BMB.fall, team: u.team, src: u.id });
+      u.cd = d.cd;
+      u.rc = 1; // the bay doors (drawn)
+      u.bm = leg();
+    } else if (dist < 1.9 * BMB.R && f < dist * 0.85) u.bm = leg(); // inside the circle it cannot turn into (or flew past): fly straight on, open the distance, come in again
+  }
+  u.a = roll(u, dcos(want) * sp, dsin(want) * sp, dt, rate);
+  return true;
+}
+/** The bombs in the air: on landing, full damage within BMB.ring, the weak damage out to BMB.outer, to every ground unit and emplacement and to the houses. */
+function moveDrops(b, dt, ev) {
+  if (!b.drops?.length) return;
+  for (const s of b.drops) {
+    s.t += dt;
+    if (s.t < s.T) continue;
+    s.done = 1;
+    ev.push({ k: "bmbhit", x: s.x1, y: s.y1, r1: BMB.ring, r2: BMB.outer, team: s.team });
+    cityBlast(b, s.x1, s.y1, BMB.outer, BMB.house, ev);
+    for (const o of b.units) {
+      if (o.team === s.team || o.dead || o.home || UNITS[o.t].air) continue;
+      const dd = len(o.x - s.x1, o.y - s.y1) - UNITS[o.t].rad * 0.5;
+      if (dd > BMB.outer) continue;
+      damage(b, o, dd <= BMB.ring ? BMB.d1 : BMB.d2, "bomb" + s.team + ":" + s.src);
+      o.lh = { x: s.x1, y: s.y1 };
+      if (o.t === "sol" && o.hp <= 0) o.blown = { x: s.x1, y: s.y1 };
+    }
+  }
+  b.drops = b.drops.filter((s) => !s.done);
+}
 function bikeCharge(b, u, e, d, dt, ev) {
   u.hd ??= u.a ?? (u.team === 0 ? 0 : PI);
   let k = u.bk;
@@ -1142,7 +1213,7 @@ function turn(u, want, dt, rate) {
   let df = want - u.hd;
   while (df > PI) df -= 2 * PI;
   while (df < -PI) df += 2 * PI;
-  const m = (rate ?? (u.t === "sol" ? TURN_MAN : u.t === "mas" ? MAS.drive : u.t === "bik" ? bikeRate(UNITS.bik, Math.max(len(u.vx ?? 0, u.vy ?? 0), UNITS.bik.s)) : TURN_MACHINE)) * dt; // the biker: the faster he rides, the wider his circle
+  const m = (rate ?? (u.t === "bmb" ? UNITS.bmb.s / BMB.R : u.t === "sol" ? TURN_MAN : u.t === "mas" ? MAS.drive : u.t === "bik" ? bikeRate(UNITS.bik, Math.max(len(u.vx ?? 0, u.vy ?? 0), UNITS.bik.s)) : TURN_MACHINE)) * dt; // the biker: the faster he rides, the wider his circle
   u.hd = Math.abs(df) <= m ? want : u.hd + (df > 0 ? m : -m);
   return u.hd;
 }
@@ -1378,7 +1449,7 @@ function healStep(b, dt) {
 /** The biker's patrol in front of the last line: it rides up and down along it on a real turning circle (no corners), and where the field ends it turns round on the
  *  side of its own base, in a half circle, never over the line. */
 function bikePatrol(b, u, d, sp, dt) {
-  const rate = bikeRate(d, sp), R = sp / rate, edge = 2 * R + 100;
+  const rate = airRate(d, sp), R = sp / rate, edge = 2 * R + 100;
   u.pd ??= u.y < H / 2 ? 1 : -1;
   if (u.y > H - edge) u.pd = -1;
   else if (u.y < edge) u.pd = 1;

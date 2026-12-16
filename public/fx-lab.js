@@ -8,6 +8,7 @@ import { buildUnit, poseUnit, f2w, WS } from './models3d.js';
 import { createShotFx } from './shot-fx.js';
 import { UNITS, WEAPONS } from './sim.js';
 import { RT } from './rt.js';
+import { createBombFx } from './bomb-fx.js';
 
 const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? Number(q.get(k)) : d), $ = (id) => document.getElementById(id);
 const GUNS = { ak: ['sol', 'ak'], uzi: ['sol', 'uzi'], snp: ['sol', 'snp'], gl: ['sol', 'gl'], jav: ['sol', 'jav'], kol: ['kol'], mini: ['mini'], mas: ['mas'], tec: ['tec'], dro: ['dro'], mg: ['mg'], mgx: ['mgx'], pak: ['pak'] };
@@ -27,6 +28,7 @@ cv.addEventListener('pointermove', (e) => { if (e.buttons) { yaw -= e.movementX 
 cv.addEventListener('wheel', (e) => { zoom *= e.deltaY > 0 ? 0.9 : 1.1; });
 
 const unitMap = new Map(), shot = createShotFx({ dyn, unitMap, flash() {} });
+const bomb = createBombFx(dyn, f2w, () => {}), bombQ = []; // bomber bomb: 'bmbdrop' now, 'bmbhit' after T seconds (bomb-fx.js; in the game they come from sim.js)
 const b = { bullets: [], nades: [], missiles: [] };
 let me = null, foe = null, key = '', cd = 0, simT = 0, shots = 0;
 function setup() {
@@ -47,7 +49,14 @@ function fire() {
   else b.bullets.push({ x: me.x + 20, y: me.y, z: z0, vx: sp, vy: 0, vz: (((foe.z || 0) + 10 - z0) / d) * sp, tl: d / sp, l: d / sp, src: me.id, tg: foe.id, big: me.t === 'kol' || me.t === 'mas' || me.t === 'pak', mas: me.t === 'mas', mini: me.t === 'mini' });
   if (e) follow = null;
 }
+function dropBomb() {
+  const mx = (me.x + foe.x) / 2, ev = { k: 'bmbdrop', x: mx - 380, y: Y0 - 40, x1: mx, y1: Y0 + 20, z0: 70, T: 0.9, team: 0 };
+  bomb.drop(ev, '#2f78ff'); bombQ.push({ t: ev.T, hit: { k: 'bmbhit', x: ev.x1, y: ev.y1, r1: 100, r2: 150, team: 0 } });
+}
 function stepSim(dt) {
+  for (const o of bombQ) { o.t -= dt; if (o.t <= 0) { bomb.hit(o.hit); o.done = 1; } }
+  for (let i = bombQ.length - 1; i >= 0; i--) if (bombQ[i].done) bombQ.splice(i, 1);
+  bomb.step(dt);
   simT += dt; cd -= dt; me.rc = Math.max(0, me.rc - dt * 4);
   if ($('auto').checked && cd <= 0) { fire(); cd = Math.max(0.12, Math.min(2.5, stat().cd || 1)); }
   for (const o of b.bullets) { if (o.l < 0) continue; o.l -= dt; o.x += o.vx * dt; o.z += o.vz * dt; if (o.l <= 0) { o.x = foe.x; o.z = (foe.z || 0) + 10; o.l = -1; o.gone = simT; shot.ev({ k: 'hit', x: o.x, y: o.y, z: o.z, big: o.big, tank: foe.t === 'kol', mas: o.mas, team: 0 }); } }
@@ -73,10 +82,10 @@ function frame(now) {
   $('info').textContent = `Schüsse ${shots} · Quads ${shot.stats.add + shot.stats.solid} · Partikel ${shot.stats.parts}`;
   r.render(sc, cam); requestAnimationFrame(frame);
 }
-$('gun').onchange = setup; $('tgt').onchange = setup; $('fire').onclick = fire;
+$('gun').onchange = setup; $('tgt').onchange = setup; $('fire').onclick = fire; $('bomb').onclick = dropBomb;
 $('freeze').onclick = () => { $('rate').value = Number($('rate').value) > 0 ? 0 : 1; };
 $('step').onclick = () => { $('rate').value = 0; stepOnce = true; };
 $('dark').onchange = () => { ground.material.color.set($('dark').checked ? '#2b2f33' : '#cdb98c'); document.body.style.background = $('dark').checked ? '#2b2f33' : '#cdb98c'; };
-addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); fire(); } else if (e.key === 'f') $('freeze').onclick(); else if (e.key === '.') $('step').onclick(); });
-window.lab = { fire, setup, shot, b, get me() { return me; }, table: () => shot.table() };
+addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); fire(); } else if (e.key === 'b') dropBomb(); else if (e.key === 'f') $('freeze').onclick(); else if (e.key === '.') $('step').onclick(); });
+window.lab = { fire, dropBomb, bomb, setup, shot, b, get me() { return me; }, table: () => shot.table() };
 setup(); requestAnimationFrame(frame);

@@ -21,6 +21,7 @@ import { buildCity, paintTown } from './city3d.js';
 import { createStrikeFx } from './strike-fx.js';
 import { createGunshipFx } from './gunship-fx.js';
 import { createNukeFx } from './nuke-fx.js';
+import { createBombFx } from './bomb-fx.js';
 import { GUN_LENGTH } from './model-heli.js';
 import { tyreTracks } from './tyre-tracks.js';
 import { createShotFx } from './shot-fx.js';
@@ -577,6 +578,7 @@ export function createRenderer(cv) {
   const ringMat = () => new THREE.MeshBasicMaterial({ color: 0xffebbe, transparent: true, depthWrite: false, side: THREE.DoubleSide });
   const shells = new Map();
   const strikeFx = createStrikeFx(dyn), gunshipFx = createGunshipFx(dyn), nukeFx = createNukeFx(dyn);
+  const bombFx = createBombFx(dyn, f2w, (...a) => flashLight(...a)); // the bomber's bombs and their explosions (bomb-fx.js)
   const shot = createShotFx({ dyn, unitMap, flash: (...a) => flashLight(...a) }); // muzzle anchors, flashes, tracers, casings, impacts (shot-fx.js)
   // the yard: workers at their work site (yard-crew.js) and the traffic between the buildings (yard-life.js); ?old=workers shows the former figures
   const OLD_CREW = (new URLSearchParams(location.search).get('old') || '').split(',').includes('workers');
@@ -1074,7 +1076,7 @@ export function createRenderer(cv) {
         unitFade(e, st.fade ? st.fade.get(u) ?? 1 : 1);
         if (u.t === 'tec' && !u.yard) tyres.drive(e, u, t, PT);
         // a helicopter flies higher than it used to and climbs over a house under it (looks only: the rules let aircraft fly over houses)
-        if (u.t === 'dro' && !u.yard) {
+        if ((u.t === 'dro' || u.t === 'bmb') && !u.yard) {
           let top = 0;
           for (const c of st.city || []) if (!c.dead && Math.abs(u.x - c.x) < c.hw + HELI_PAD && Math.abs(u.y - c.y) < c.hh + HELI_PAD) top = Math.max(top, (2 + c.fl * 58) * Q * WS + (c.stall ? 0 : 0.3)); // storeys and roof fittings
           const want = Math.max(HELI_UP, top + HELI_CLEAR - HELI_BASE), nt = performance.now();
@@ -1133,6 +1135,7 @@ export function createRenderer(cv) {
       empFx3(S.ph === 'bat' ? st.emps : null, st.ctick || 0);
       strikeFx(S.ph === 'bat' ? st.air : null, ME, (a, c) => { beam(glowBeams, a, c, 9 * WS, rgb('255,140,40')); beam(coreBeams, a, c, 3.5 * WS); });
       nukeFx(S.ph === 'bat' ? st.nukes : null, st.tick, now);
+      bombFx.update(now, shot.slow);
       gunshipFx(S.ph === 'bat' ? st.gunship : null, ME, (a, c, q) => { beam(glowBeams, a, c, 4 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 1.5 * q * WS); });
       if (S.ph === 'bat' && S.bu && !shot.bullets(S.bu, dt * shot.slow)) for (const b of S.bu) { // the former beams, only with ?fxold=1
         const a = f2w(b.x - b.vx * b.tl, b.y - b.vy * b.tl, b.z - (b.vz || 0) * b.tl), c = f2w(b.x, b.y, b.z);
@@ -1177,7 +1180,7 @@ export function createRenderer(cv) {
   composer.addPass(tilt);
   composer.addPass(new OutputPass());
   applySkin(); // the saved choice
-  R.flash = flashLight; R.shot = shot;
+  R.flash = flashLight; R.shot = shot; R.bomb = bombFx;
   R.debris = debris.burst; R.debrisClear = debris.clear;
   window.__hf3d = { R, camera, cam, HG, K, HGY, ZG, def, tcam, renderer, corpses, scene, lodPx: (v) => (v === undefined ? LOD_PX : (LOD_PX = v)) }; // measuring hook for tests and the camera tools
   R.resize();

@@ -14,6 +14,7 @@ import { buildBiker } from './model-biker.js';
 import { buildMedic } from './model-medic.js';
 import { buildRadar, poseRadar } from './model-radar.js';
 import { buildApache } from './model-heli.js';
+import { buildBomber } from './model-bomber.js';
 import { buildArtillery } from './model-artillery.js';
 import { parts } from './model-parts.js';
 import { buildPak } from './model-pak.js';
@@ -170,7 +171,7 @@ function buildMgNest({ g, ghost, sh }) {
 // ---------- units ----------
 // Returns {group, dyn}; group origin is the unit's ground point, group.rotation.y = -heading.
 export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
-  const r = UNITS[k].rad;
+  const r = (UNITS[k] || UNITS.dro).rad; // (bmb: until the rules know the bomber, the helicopter's radius stands in)
   const g = new THREE.Group();
   const sh = teamShades(en ? current.enemy : current.own); // every part in the team colour (default: blue = mine, red = enemy)
   const C = sh.C;
@@ -237,6 +238,8 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     Object.assign(dyn, { tg, bg, ec, es });
   } else if (k === 'dro') {
     Object.assign(dyn, buildApache({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'bmb') { // heavy bomber, see model-bomber.js
+    Object.assign(dyn, buildBomber({ g, mat: (col) => mat(col, ghost), S, sh }));
   }
   if (k === 'sol' && !ghost) skinify(g);
   return { group: g, dyn };
@@ -244,7 +247,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
 
 // The burnt-out body of a destroyed ground vehicle: its own model, slumped and charred, the turret blown off its ring.
 // seed (0..1) makes every wreck lie a little differently.
-export const HAS_WRECK = { mas: 1, kol: 1, mini: 1, tec: 1, bik: 1, med: 1, rad: 1, dro: 1, mor: 1, pak: 1, mg: 1 };
+export const HAS_WRECK = { mas: 1, kol: 1, mini: 1, tec: 1, bik: 1, med: 1, rad: 1, dro: 1, bmb: 1, mor: 1, pak: 1, mg: 1 };
 const charred = ['#1d1a18', '#2b2522', '#3a2a20'].map((c) => new THREE.MeshLambertMaterial({ color: c }));
 export function buildWreck(kind, seed) {
   const { group, dyn } = buildUnit(kind, false), s = seed < 0.5 ? -1 : 1;
@@ -256,7 +259,7 @@ export function buildWreck(kind, seed) {
   burnt.traverse((o) => { if (o.isMesh) { o.material = charred[n++ % charred.length]; o.castShadow = o.receiveShadow = true; } });
   const body = new THREE.Group(), wreck = new THREE.Group();
   body.add(...group.children);
-  const air = kind === 'dro', fort = !!dyn.nest || kind === 'mor';
+  const air = kind === 'dro', plane = kind === 'bmb', fort = !!dyn.nest || kind === 'mor';
   body.scale.set(1, fort ? 0.85 : 0.62, 1.06); // caved in (an emplacement only sags)
   body.rotation.set(0.07 * s, 0, -0.05 - 0.05 * seed);
   if (air) { // the helicopter lies on its side where it came down: nose dug in, tail up, the rotor bent, a blade torn off
@@ -271,6 +274,7 @@ export function buildWreck(kind, seed) {
     dyn.nest.gun.rotation.z = -0.3; dyn.nest.gun.position.y -= 1.2 * S;
   }
   if (kind === 'mor' && dyn.bg) { dyn.bg.rotation.z = -0.95 - 0.1 * seed; dyn.tg.rotation.x = 0.12 * s; } // the barrel dropped on the trail
+  if (plane) crashBomber(body, dyn, s, seed);
   wreck.add(body);
   if (dyn.tg && !fort) { // the turret sits askew beside its ring, the gun hanging
     dyn.tg.position.x += (seed * 6 - 5) * S;
@@ -287,6 +291,28 @@ export function buildWreck(kind, seed) {
     m.material = charred[i % charred.length];
   }
   return wreck;
+}
+
+// The bomber came down on its belly: the fuselage broke in two behind the wings, the nose dug into the ground, one wing was torn off
+// and lies beside it, the propellers are bent or gone, a bay door hangs loose. (body = the wreck's group, dyn = buildBomber's parts)
+function crashBomber(body, dyn, s, seed) {
+  const sec = dyn.sec, S_ = S;
+  body.scale.set(1, 1, 1);
+  body.position.set(0, -23.5 * S_, 0); // the belly ended up almost on the ground
+  body.rotation.set(0.1 * s, 0, -0.14 - 0.06 * seed); // nose down, a little rolled
+  sec.tail.holder.rotation.set(-0.35 * s, 0.22 * s, 0.34 + 0.1 * seed); // the tail snapped off, kinked up and turned
+  sec.tail.holder.position.y += 1.2 * S_;
+  const lost = sec.wing[s].holder, kept = sec.wing[-s].holder; // one wing torn off at the root and thrown aside
+  lost.rotation.set(0.28 * s, 0.35 * s, -0.12);
+  lost.position.set(lost.position.x - 6 * S_, lost.position.y + 5 * S_, lost.position.z + s * 19 * S_);
+  kept.rotation.set(0, 0, 0.1);
+  dyn.props.forEach((p, i) => { // bent, twisted or gone
+    p.userData.crew = false;
+    if (i % 3 === 1) { p.visible = false; return; }
+    p.rotation.set(i * 1.9, 0.3 * (i % 2 ? 1 : -1), 0.35 + 0.1 * i);
+    p.scale.set(1, 0.75, 0.55 + 0.15 * (i % 2));
+  });
+  dyn.bay[0].rotation.x = 0.9; dyn.bay[1].rotation.x = -0.25; // one door hangs open, one is crooked
 }
 
 // A worker with a yellow helmet, the rock in front of them and a pickaxe that swings (arm.rotation.z).
@@ -345,6 +371,10 @@ export function poseUnit(m, u, t) {
     const vg = [[0.006, 0.06], [0.004, 0.085], [0.008, 0.045], [0.005, 0.07], [0.007, 0.055]][(m.gv || 0) % 5]; // five ways to roll over the ground
     gp.rotation.z = clamp(acc * 0.0005, 0.045) + mk * vg[0] * Math.sin(dist * vg[1]); // nose up when speeding up, down when braking; a slow swell over the ground
     gp.rotation.x = clamp(yr * 0.04, 0.04); // leans out of a turn
+  }
+  if (u.t === 'bmb') { // aeroplane: steady flight, banks into a turn (more than a helicopter), nose a touch up when speeding up, no hovering bob
+    gp.rotation.z = clamp(acc * 0.0003, 0.03);
+    gp.rotation.x = clamp(yr * 0.5, 0.5);
   }
   if (u.t === 'dro') { // helicopter: nose down in fast flight, banks into a turn, hovers with a slow, small bob
     gp.rotation.z = -Math.min(0.2, mv / 110 * 0.2) + clamp(acc * 0.0006, 0.06);

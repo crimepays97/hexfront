@@ -9,13 +9,14 @@
 // window.props() measures every variant: height, head, legs, shoulders, hips, weapon (field units and share of the height).
 // cycle=8: one soldier in 8 phases of one stride, frozen; k=mg|mgx|tec shows that unit instead (its gunners use the same body); calls=1 logs draw calls.
 import * as THREE from 'three';
-import { buildUnit, poseUnit } from './models3d.js';
+import { buildUnit, poseUnit, buildWreck } from './models3d.js';
 import { improvise } from './model-improv.js';
 
 const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
 const CYC = num('cycle', 0); // cycle=6: one soldier (w=) in 6 phases of one step, side by side, time frozen
 const STRIP = num('strip', 0), STEP = num('step', 0.25), T0 = num('t0', 0), SPEED = num('speed', 1), SEED = num('seed', 0), VR = q.has('vr') ? num('vr', -1) : undefined;
-const FLAIL = num('flail', 0), CX = num('cx', 0), CY = num('cy', 0.07); // cx, cy: the point the camera looks at (close-ups: cy=0.16 is the head)
+const UNIT0 = q.get('k') || 'sol';
+const FLAIL = num('flail', 0), CX = num('cx', 0), CY = num('cy', UNIT0 === 'bmb' ? 0.3 : 0.07); // cx, cy: the point the camera looks at (close-ups: cy=0.16 is the head)
 const KEYS = FLAIL ? Array(FLAIL).fill((q.get('w') || 'ak').split(',')[0]) : STRIP ? Array(STRIP).fill((q.get('w') || 'ak').split(',')[0]) : CYC ? Array(CYC).fill((q.get('w') || 'ak').split(',')[0]) : q.get('w') ? q.get('w').split(',') : ['uzi', 'ak', 'snp', 'gl', 'flame', 'jav'];
 const cv = document.getElementById('cv'), r = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
 r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.shadowMap.enabled = true;
@@ -26,15 +27,16 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(10, 4), new THREE.MeshLamb
 const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 100);
 const GAP = CYC || STRIP || FLAIL ? 0.3 : 0.2; // one soldier is about 0.18 tall (field units * S)
 const UNIT = q.get('k') || 'sol', TURN = num('turn', 0), MV = num('mv', 30);
+const WRECK = num('wreck', 0); // wreck=1: the burnt-out wreck of a vehicle (buildWreck), wreck=0.7 another seed; yr=0.8: turning rate for the bank of an aircraft
 const RV = num('rv', 0); // rv=1: a vehicle stood up again by a pioneer (model-improv.js); k=kol,mas,tec shows several side by side
 const LIST = UNIT === 'sol' ? KEYS : UNIT.split(',');
 const men = LIST.map((w, i) => {
-  const m = UNIT === 'sol' ? buildUnit('sol', q.get('team') === '1', false, w !== 'none', w === 'none' ? '' : w) : buildUnit(w, q.get('team') === '1', false, true, q.get('s') || undefined);
+  const m = WRECK && UNIT !== 'sol' ? { group: buildWreck(w, WRECK), dyn: {} } : UNIT === 'sol' ? buildUnit('sol', q.get('team') === '1', false, w !== 'none', w === 'none' ? '' : w) : buildUnit(w, q.get('team') === '1', false, true, q.get('s') || undefined);
   if (RV && UNIT !== 'sol') improvise(m.group, num('seed', 3) + i);
   m.group.rotation.y = TURN;
   m.group.position.x = (i - (LIST.length - 1) / 2) * (UNIT === 'sol' ? GAP : num('gap', 0.5)); m.w = w; sc.add(m.group); return m;
 });
-let yaw = num('yaw', 0.5), pitch = num('pitch', 0.25), zoom = num('zoom', 1);
+let yaw = num('yaw', 0.5), pitch = num('pitch', 0.25), zoom = num('zoom', UNIT === 'bmb' ? 0.4 : 1);
 cv.addEventListener('pointermove', (e) => { if (e.buttons) { yaw -= e.movementX * 0.01; pitch = Math.max(0, Math.min(1.3, pitch + e.movementY * 0.008)); } });
 cv.addEventListener('wheel', (e) => { zoom *= e.deltaY > 0 ? 1.1 : 0.9; });
 const walk = num('walk', 0), look = num('look', 0), aim = num('aim', 0);
@@ -48,7 +50,7 @@ const frame = (real) => {
   cam.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, 0.07 + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist); cam.position.x += CX; cam.position.y += CY - 0.07; cam.lookAt(CX, CY, 0);
   men.forEach((m, i) => {
     const t = now / 1000 + i * 0.37;
-    m.mv = walk ? MV : 0; m.dist = walk ? t * MV : 0; m.gph = CYC ? (i / CYC) * 6.2832 : undefined; m.vr = VR;
+    m.yr = num('yr', 0); m.mv = walk ? MV : 0; m.dist = walk ? t * MV : 0; m.gph = CYC ? (i / CYC) * 6.2832 : undefined; m.vr = VR;
     m.s1 = CYC ? 0 : STRIP ? rnd(0, 1) : SEED ? rnd(i, 1) : (i * 0.37) % 1; m.s2 = CYC ? 0.5 : STRIP ? rnd(0, 2) : SEED ? rnd(i, 2) : (i * 0.61) % 1; m.gv = CYC ? 0 : STRIP ? SEED : i + SEED;
     if (FLAIL) { // flung by a tank shell: the same limb values as flail() in render3d.js (kept in step by hand), the body turns over twice and comes to rest on its back
       const HURL = 0.55, BOUNCE = 0.35, a = i * STEP, d = m.dyn, sd = [1, 2, 3, 4, 5, 6, 7, 8].map((k) => rnd(SEED, k));

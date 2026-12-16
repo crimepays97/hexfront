@@ -43,7 +43,8 @@ export function improvise(group, seed) {
     const host = hh.host, pw = new THREE.Quaternion(); host.getWorldQuaternion(pw);
     obj.position.copy(host.worldToLocal(hh.p.clone().addScaledVector(n, stand))); obj.quaternion.copy(pw.invert().multiply(q)); host.add(obj);
   };
-  const F = (v) => v * h;
+  const plane = sz.z > 2.2 * sz.y; // an aeroplane (the bomber): far wider than high, so the parts are sized to half its height, and no tyres, sandbags or slat armour on it
+  const F = (v) => v * (plane ? h * 0.5 : h);
   // ---- parts, built with the front of the part along +z ----
   const panel = () => {
     const g = new THREE.Group(), w = F(rr(0.14, 0.32)), ht = F(rr(0.1, 0.2)), col = pick(PRIMER);
@@ -66,15 +67,17 @@ export function improvise(group, seed) {
   const coil = () => { const g = new THREE.Group(), t = part(TOR(), mat('#8a7a52'), F(0.07), F(0.07), F(0.18)); t.position.z = F(0.03); g.add(t); g.add(box('#8a7a52', F(0.1), F(0.012), F(0.012), 0, -F(0.07), F(0.05))); return g; };
   const planks = () => { const g = new THREE.Group(), n = 3 + Math.floor(r() * 2); for (let i = 0; i < n; i++) { const p = box(pick(['#8a6a3a', '#7a5a30', '#9a7a48']), F(rr(0.3, 0.5)), F(0.02), F(0.07), rr(-0.04, 0.04) * h, F(0.018) * i, (i - n / 2) * F(0.075)); p.rotation.y = rr(-0.25, 0.25); g.add(p); } for (const x of [-0.12, 0.12]) g.add(box('#7a5a30', F(0.012), F(0.012 + 0.02 * n), F(0.2), x * h, F(0.02) * n / 2, 0)); return g; };
   // ---- placing ----
-  const nPanels = 14 + Math.floor(r() * 6);
+  const nPanels = (plane ? 26 : 14) + Math.floor(r() * 6);
   for (let i = 0; i < nPanels; i++) { const hh = hit(r() < 0.6 ? 'side' : r() < 0.7 ? 'top' : r() < 0.5 ? 'rear' : 'front'); if (hh) put(hh, panel(), F(0.004), hh.n.y > 0.8 ? rr(0, 6.28) : rr(-0.18, 0.18)); }
-  for (let i = 0; i < 3; i++) { const hh = hit('side'); if (hh && Math.abs(hh.n.y) < 0.5) put(hh, tyre(), F(0.05), rr(0, 6.28)); }
-  { const hh = hit('rear'); if (hh) put(hh, tyre(), F(0.05), rr(0, 6.28)); }
-  for (let i = 0; i < 2; i++) { const hh = hit('top'); if (hh && hh.n.y > 0.6) put(hh, sandbags(), 0, rr(-0.5, 0.5)); }
+  if (!plane) {
+    for (let i = 0; i < 3; i++) { const hh = hit('side'); if (hh && Math.abs(hh.n.y) < 0.5) put(hh, tyre(), F(0.05), rr(0, 6.28)); }
+    { const hh = hit('rear'); if (hh) put(hh, tyre(), F(0.05), rr(0, 6.28)); }
+    for (let i = 0; i < 2; i++) { const hh = hit('top'); if (hh && hh.n.y > 0.6) put(hh, sandbags(), 0, rr(-0.5, 0.5)); }
+  }
   for (let i = 0; i < 3; i++) { const hh = hit(r() < 0.5 ? 'rear' : 'side'); if (hh && Math.abs(hh.n.y) < 0.6) put(hh, jerry(), F(0.012), rr(-0.15, 0.15)); }
-  { const hh = hit('top'); if (hh && hh.n.y > 0.6) put(hh, barrel(), 0, rr(0, 6.28)); }
+  if (!plane) { const hh = hit('top'); if (hh && hh.n.y > 0.6) put(hh, barrel(), 0, rr(0, 6.28)); }
   { const hh = hit('top'); if (hh && hh.n.y > 0.6) put(hh, planks(), F(0.01), rr(0, 6.28)); }
-  for (let i = 0; i < 2; i++) { const hh = hit(i ? 'rear' : 'side'); if (hh && Math.abs(hh.n.y) < 0.5) put(hh, slats(), F(0.035), 0); }
+  if (!plane) for (let i = 0; i < 2; i++) { const hh = hit(i ? 'rear' : 'side'); if (hh && Math.abs(hh.n.y) < 0.5) put(hh, slats(), F(0.035), 0); }
   { const hh = hit('top'); if (hh && hh.n.y > 0.6) put(hh, light(), 0, rr(0, 6.28)); }
   for (let i = 0; i < 2; i++) { const hh = hit('side'); if (hh && Math.abs(hh.n.y) < 0.5) put(hh, chain(), F(0.02), 0); }
   { const hh = hit('side'); if (hh && Math.abs(hh.n.y) < 0.5) put(hh, coil(), F(0.02), 0); }

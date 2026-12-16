@@ -25,7 +25,7 @@ const draft = (id, name, k, build, style) => ({ id, name, kind: 'unit', k, w: ''
 const base = (id, name, key, lv = 1) => ({ id, name, kind: 'base', key, lv });
 export const ITEMS = [
   unit('sol', 'Sturmsoldat', 'ak'), unit('sol', 'Hoodlum', 'uzi'), unit('sol', 'Scharfschütze', 'snp'), unit('sol', 'Grenadier', 'gl'), unit('sol', 'Scorcher', 'flame'), unit('sol', 'Javelin', 'jav'),
-  unit('tec', 'Technical'), unit('kol', 'Kampfpanzer'), unit('mini', 'Mosquito'), unit('mas', 'Mastodon'), unit('dro', 'Cobra'),
+  unit('tec', 'Technical'), unit('kol', 'Kampfpanzer'), unit('mini', 'Mosquito'), unit('mas', 'Mastodon'), unit('dro', 'Cobra'), unit('bmb', 'Bomber'),
   unit('mor', 'Artillerie'), unit('mg', 'MG-Nest'), unit('camp', 'Sammellager'), unit('pak', 'Panzerabwehr'), unit('mgx', 'Befestigtes Nest'),
   draft('mor-accent', 'Artillerie neu: Akzent', 'mor', buildArtillery, 'accent'), draft('mor-team', 'Artillerie neu: Teamfarbe', 'mor', buildArtillery, 'team'), draft('mor-camo', 'Artillerie neu: Tarnflecken', 'mor', buildArtillery, 'camo'),
   base('barracks', 'Kaserne', 'barracks'), base('oil1', 'Ölturm 1', 'oil', 1), base('oil2', 'Ölturm 2', 'oil', 2), base('oil3', 'Ölturm 3', 'oil', 3), base('oil4', 'Ölturm 4', 'oil', 4),
@@ -33,7 +33,7 @@ export const ITEMS = [
 ];
 const SETS = {
   row: ['ak', 'tec', 'kol', 'mini', 'mas', 'dro', 'mor', 'mg', 'pak', 'barracks', 'oil3', 'chip', 'lab', 'sat'],
-  units: ['tec', 'kol', 'mini', 'mas', 'dro'], forts: ['mor', 'mg', 'pak', 'camp', 'mgx'], soldiers: ['uzi', 'ak', 'snp', 'gl', 'flame', 'jav'],
+  units: ['tec', 'kol', 'mini', 'mas', 'dro', 'bmb'], forts: ['mor', 'mg', 'pak', 'camp', 'mgx'], soldiers: ['uzi', 'ak', 'snp', 'gl', 'flame', 'jav'],
   buildings: ['barracks', 'oil1', 'oil3', 'oil6', 'chip', 'lab', 'sat'], oil: ['oil1', 'oil2', 'oil3', 'oil4', 'oil5', 'oil6'],
   art: ['mor-accent', 'mor-team', 'mor-camo'],
   all: ITEMS.map((i) => i.id),
