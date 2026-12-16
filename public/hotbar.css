@@ -122,3 +122,30 @@
   #bars .hb-card.hb-u .hb-img{height:28px}
   #bars .hb-card.hb-u .hb-img svg{width:28px;height:28px}
 }
+
+/* Unit bar: the three tiers as a stack of keys; a tier's cards roll out to the right of its key. */
+#bars #hotbar .hb-cards{flex-direction:column;flex-wrap:nowrap;gap:4px;align-items:stretch}
+#bars #hotbar{position:relative;z-index:2}
+#bars #hotbar .hb-tier{position:relative;display:block;flex:none}
+.hb-tb{display:flex;align-items:center;gap:6px;width:100%;min-width:132px;height:36px;box-sizing:border-box;padding:2px 8px;cursor:pointer;font:inherit;font-size:13px;color:var(--k-tx);
+  background:linear-gradient(180deg,#4c4028,#2d2517);border:1px solid #75623a;box-shadow:inset 0 1px 0 rgba(255,238,190,.24),0 1px 0 #120d06}
+.hb-tb:hover{border-color:#e3cd94}
+.hb-ti{display:inline-flex;color:var(--k-hi)}
+.hb-tb .hb-tier-l{border:0;background:none !important;box-shadow:none !important;font-size:13px;color:var(--k-hi);writing-mode:horizontal-tb !important;transform:none !important}
+.hb-tn{margin-left:auto;min-width:18px;padding:0 3px;font-size:12px;line-height:16px;background:#ffb21a;color:#1d1306;text-shadow:none !important}
+.hb-arrow{margin-left:auto;font-size:9px;opacity:.7;transition:transform .18s}
+.hb-tn+.hb-arrow{margin-left:0}
+.hb-open .hb-tb{border-color:#ffe9a8;background:linear-gradient(180deg,#6d5a34,#55452a)}
+.hb-open .hb-arrow{transform:translateX(3px);opacity:1}
+#bars #hotbar .hb-row{position:absolute;left:calc(100% + 10px);bottom:-1px;width:max-content;gap:4px;padding:5px;box-sizing:border-box;background:linear-gradient(180deg,#3d3321,#211b10);border:1px solid #8a7440;box-shadow:0 10px 20px rgba(0,0,0,.5);
+  visibility:hidden;clip-path:inset(-20px 100% -20px -2px);transition:clip-path .18s ease-out,visibility 0s .18s}
+#bars #hotbar .hb-open .hb-row{visibility:visible;clip-path:inset(-20px -20px -20px -2px);transition:clip-path .22s ease-out}
+/* unit cards with a picture, the price on a dark strip along the bottom */
+#bars #hotbar .hb-card.hb-u{flex:0 0 auto;width:92px;min-width:0;height:74px;padding:0;justify-content:flex-end;overflow:hidden;background:linear-gradient(180deg,#8f7a55 0,#b79a66 52%,#8a6c3c 53%,#5c4524 100%) !important}
+#bars #hotbar .hb-u .hb-art{position:absolute;left:0;right:0;top:0;bottom:17px;background-position:center;background-size:contain;background-repeat:no-repeat;pointer-events:none}
+#bars #hotbar .hb-u .hb-img{position:absolute;left:0;right:0;top:16px;justify-content:center}
+#bars #hotbar .hb-u .hb-price{position:relative;width:100%;height:17px;line-height:17px;text-align:center;font-size:13px;background:rgba(16,11,4,.82)}
+#bars #hotbar .hb-u .hb-chip{position:absolute;left:auto;top:auto;right:1px;bottom:18px;width:auto;background:rgba(16,11,4,.82);padding:0 2px}
+#bars #hotbar .hb-u.hb-off .hb-art{filter:grayscale(.9) brightness(.85)}
+#bars #hotbar .hb-u.hb-on .hb-price{box-shadow:inset 0 -3px 0 #ffb21a}
+@media (prefers-reduced-motion:reduce){#bars #hotbar .hb-row,#bars #hotbar .hb-open .hb-row{transition:none}}

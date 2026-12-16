@@ -27,6 +27,8 @@ const queueSum = (q) => Object.entries(q || {}).reduce((a, [k, v]) => a + (v > 0
 /** Keyboard shortcuts of the unit bar: the key recruits one (Shift: five). */
 export const HOTKEY = { uzi: '1', ak: '2' };
 
+const TIER_ICON = { 1: CARD_ICON.ak, 2: CARD_ICON.kol, 3: CARD_ICON.mas };
+
 export function hotbar(ctx) {
   const lang = ctx.lang === 'de' ? 'de' : 'en';
   const t = T[lang];
@@ -40,14 +42,17 @@ export function hotbar(ctx) {
     const name = cardName(key, lang);
     const why = !ctx.live ? t.off : noRoom ? t.full : poor ? t.need : noChips ? t.needChips : `${t.places(placesOf(key))} · ${t.tip}`;
     return `<button type="button" class="hb-card hb-u${SPECIAL[key] ? ' hb-gold' : ''}${off ? ' hb-off' : ''}${n > 0 ? ' hb-on' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${name} · ${SPECIAL[key] ? `${lang === 'de' ? 'Spezialeinheit der' : 'Special Unit of the'} ${SPECIAL[key]} · ` : ''}${num(price, lang)} $${cp ? ` · ${t.chipsAria(cp)}` : ''} · ${why}`)}">` +
-      `<span class="hb-img">${icon(CARD_ICON[key], { size: 30 })}</span>` + // no name on the card: it stands in the hover window and in the aria label
+      `<span class="hb-art" aria-hidden="true"></span><span class="hb-img">${icon(CARD_ICON[key], { size: 30 })}</span>` + // the picture (card-art, game.js) covers the icon; no name on the card: it stands in the hover window and in the aria label
       `<span class="hb-price">${priceK(price, lang)}</span>` +
       (cp ? `<i class="hb-chip${noChips ? ' hb-short' : ''}">${icon('chip', { size: 11 })}${cp}</i>` : '') +
       (n > 0 ? `<b class="hb-count">${n}</b>` : '') + (SPECIAL[key] ? STAR : '') + `</button>`;
   };
   const cards = [1, 2, 3].map((tier) => {
     const keys = UNIT_CARDS.filter((k) => TIER[k] === tier && (!UNIT_FACTION[k] || UNIT_FACTION[k] === ctx.faction));
-    return `<div class="hb-tier" style="--n:${keys.length}"><div class="hb-tier-h" title="${esc(`Tier ${'I'.repeat(tier)}: ${t.places(TIER_PLACES[tier])}`)}"><span class="hb-tier-l">Tier ${'I'.repeat(tier)}</span><b class="hb-pts hb-pts${tier}">+${TIER_PLACES[tier]}</b></div><div class="hb-row">${keys.map(card).join('')}</div></div>`;
+    const open = ctx.open === tier, ordered = keys.reduce((a, k) => a + (q[k] > 0 ? q[k] : 0), 0), label = `Tier ${'I'.repeat(tier)}`;
+    return `<div class="hb-tier${open ? ' hb-open' : ''}"><button type="button" class="hb-tb" data-tier="${tier}" aria-expanded="${open}" title="${esc(`${label}: ${t.places(TIER_PLACES[tier])}`)}">` +
+      `<span class="hb-ti">${icon(TIER_ICON[tier], { size: 24 })}</span><span class="hb-tier-l">${label}</span><b class="hb-pts hb-pts${tier}">+${TIER_PLACES[tier]}</b>` +
+      (ordered ? `<b class="hb-tn">${ordered}</b>` : '') + `<span class="hb-arrow" aria-hidden="true">▶</span></button><div class="hb-row">${keys.map(card).join('')}</div></div>`;
   }).join('');
   const head = max > 0 ? `<div class="hb-tick hb-fort${full ? ' hb-full' : ''}" title="${esc(full ? t.full : t.title)}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts">${total}/${max}</b></div>` : '';
   return head + `<div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;

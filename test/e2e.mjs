@@ -34,6 +34,7 @@ try {
 
   // the bars are there and the card counter follows the click
   for (const p of [a, b]) await until(p, () => document.querySelectorAll("#hotbar .hb-card").length === 11 && document.querySelectorAll("#fortbar .hb-card").length === 3 && document.querySelectorAll("#tacbar .hb-card").length === 1 && document.querySelectorAll("#yardbar .hb-card").length === 5);
+  await a.click('#hotbar [data-tier="1"]');
   await a.click('#hotbar [data-card="ak"]');
   await a.click('#hotbar [data-card="ak"]');
   await a.click('#hotbar [data-card="pzf"]');

@@ -2,13 +2,13 @@
    The cyan of the interface already turns into sand gold through the colour shift (colors.js, DESERT_UI); this file adds the type, the plates and the money display. */
 @font-face{font-family:'KenPixel';src:url(/fonts/kenpixel.ttf);font-display:swap} /* Kenney Pixel, CC0 (public domain) */
 
-/* Type: wide blocky pixel letters with a hard dark outline, like an 80s computer screen */
+/* Type: a narrow, clear engineering letter (the look of stencilled field equipment, but readable); the pixel font stays for the title only */
 html[data-skin="desert"] body *:not(canvas):not(svg):not(path){
-  font-family:'KenPixel','Courier New',monospace !important;
-  -webkit-font-smoothing:none;font-smooth:never;
-  text-shadow:1px 0 0 #1d1306,-1px 0 0 #1d1306,0 1px 0 #1d1306,0 -1px 0 #1d1306,1px 1px 0 #1d1306,-1px -1px 0 #1d1306,1px -1px 0 #1d1306,-1px 1px 0 #1d1306;
+  font-family:'Bahnschrift','DIN Alternate','Roboto Condensed','Arial Narrow',system-ui,sans-serif !important;
+  text-shadow:0 1px 1px rgba(20,12,4,.85);
 }
-html[data-skin="desert"] :is(button,.cl,#start .st-n,#start .st-t,#start .st-pre,#start .st-sl,#scTime,#tickT,.bonus,#incBonus){text-transform:uppercase;letter-spacing:.09em}
+html[data-skin="desert"] body #start .st-t{font-family:'KenPixel','Courier New',monospace !important;text-shadow:2px 2px 0 #1d1306}
+html[data-skin="desert"] :is(button,.cl,#start .st-n,#start .st-t,#start .st-pre,#start .st-sl,#scTime,#tickT,.bonus,#incBonus){text-transform:uppercase;letter-spacing:.04em}
 html[data-skin="desert"] #start .st-t{letter-spacing:.2em;font-size:clamp(34px,6.4vw,72px)}
 
 /* Plates: square steel plates with a bevel and four rivets instead of glass with corner brackets */
@@ -39,8 +39,6 @@ html[data-skin="desert"] #incT{color:#ffb21a;font-size:18px;letter-spacing:.1em}
 /* ---- Layered plate (15.12.2026, docs/packages/ui-wueste-ausgereift.md): depth and material for every panel of the desert look.
    Only colour, gradient and shadow; no sizes, so no layout moves. One material: a plate with a soft gradient, a light edge on top,
    an inner shadow and a soft drop shadow. Cards and buttons are keys that rise on hover and sink when pressed. ---- */
-/* The pixel type has no lower-case umlauts: capitals everywhere, so that Ä, Ö and Ü appear */
-html:root[data-skin="desert"] body *:not(canvas):not(svg):not(path):not(.bf):not(.bf *){text-transform:uppercase}
 /* The console is only a stack: the oil module and the money panel are two plates of the same material */
 html:root[data-skin="desert"] #console:not(.flat){background:none;border:0;box-shadow:none}
 html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar,#yardwin,#cardtip,#pausebox,#unitbox,#scorebox,#oilbox),

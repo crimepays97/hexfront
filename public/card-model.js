@@ -5,6 +5,7 @@ import { UNITS, WEAPONS } from './sim.js';
 import { buildUnit, poseUnit } from './models3d.js';
 
 const W = 220, H = 118; // css pixels of the canvas
+const PW = 138, PH = 86; // a card picture: the shape of the picture area of a card
 
 /** Which model a card shows: a soldier with this weapon, or the machine itself; null = none. */
 export function modelOf(key) {
@@ -58,6 +59,27 @@ export function createCardModel() {
       dist = (size.length() / 2) * 0.78 / Math.sin((cam.fov * Math.PI) / 360);
       if (!raf) { t0 = performance.now(); raf = requestAnimationFrame(draw); }
       return true;
+    },
+    /** A still picture of a card's model (transparent PNG data URL) for the card face; '' when the card has no model. */
+    portrait(key) {
+      const m = modelOf(key);
+      if (!m) return '';
+      const o = buildUnit(m.k, false, false, true, m.w), view = new THREE.PerspectiveCamera(26, PW / PH, 0.01, 50), mid = new THREE.Vector3(), one = new THREE.Scene();
+      one.add(new THREE.HemisphereLight('#fff1d6', '#4a3418', 1.6));
+      const sun = new THREE.DirectionalLight('#ffffff', 2.4); sun.position.set(-3, 6, 4); one.add(sun, o.group);
+      if (UNITS[m.k]?.s > 0) { o.mv = 30; o.dist = 8; }
+      poseUnit(o, { t: m.k, ang: 0, ta: 0, rc: 0 }, 1000);
+      o.group.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(o.group), size = box.getSize(new THREE.Vector3()), d = ((size.length() / 2) * (m.k === 'sol' ? 0.56 : 0.8)) / Math.sin((view.fov * Math.PI) / 360); // soldiers closer: head, torso and weapon
+      box.getCenter(mid);
+      if (m.k === 'sol') mid.y += size.y * 0.14;
+      view.position.set(mid.x + Math.cos(0.75) * Math.cos(0.3) * d, mid.y + Math.sin(0.3) * d, mid.z + Math.sin(0.75) * Math.cos(0.3) * d);
+      view.lookAt(mid);
+      r.setSize(PW, PH, false);
+      r.render(one, view);
+      const url = canvas.toDataURL('image/png'); // same task as the draw: the buffer is still there
+      r.setSize(W, H, false);
+      return url;
     },
     hide() { if (cur) sc.remove(cur.group); cur = null; if (raf) cancelAnimationFrame(raf); raf = 0; },
   };
