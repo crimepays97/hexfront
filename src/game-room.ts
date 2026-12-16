@@ -95,7 +95,7 @@ function cleanDetail(x: unknown): string | null {
 }
 
 /** Bumped when the rules change: a stored match of an older version restarts with the same players. */
-export const VERSION = 215; // fortification levels 2/3 (research), research tabs, chips sellable, one roof emplacement + bunker 200k, fort limits 10/3, sound slider
+export const VERSION = 216; // admin page /admin (Discord, ADMIN_UIDS), live matches, fortification levels 2/3, research tabs, chips sellable
 /** Countdown between "both players are here" and tick 0. */
 export const COUNTDOWN_MS = 3_000;
 /** Time to choose a faction after both are ready. */
