@@ -152,6 +152,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - **Spezialeinheiten der anderen drei Fraktionen (seit 17.12.2026, Paket `docs/packages/spezialeinheiten-krasny-aegis-aurora.md`, alle Tier I, goldene Karte, nur mit der eigenen Fraktion bestellbar):** Krasny Vektor `rek` Rekruten-Trupp (100.000, eine Karte = 5 Soldaten mit der Hoodlum-Waffe, je 40 HP, vier zusammengewürfelte Ausstattungen `REKS` in `model-soldier.js`, `skinOf` in `rt-cards.js`, Erscheinen in `spawnQueue`/`REK.off`); Aegis `med` Sanitäts-LKW (100.000, Tempo 80, Reichweite 400, heilt alle eigenen Einheiten und Stellungen darin 20 HP/s, nicht gestapelt, `healStep` in `sim.js`); AURORA `rad` Radar-LKW (180.000, Reichweite 1400, Drehstrahl alle 4 s, Pings auch im Nebel: `radar.js` rechnet, `radar-fx.js` zeichnet, nur Darstellung). Beide LKW greifen nie an, fahren in die Mitte des eigenen Heeres (`supportStep`), treten keinem Sammellager bei, zählen nicht als Durchbruch (`noEnd`). Der Bot kauft sie nicht.
 
+## Tutorial (Stand 17.12.2026)
+
+`tutorial.js` folgt den heutigen Regeln (Häuser und Punkte, fünf Fraktionen, Sturmsoldat statt Hoodlum, Forschung 30 s). Abgeschlossen ist es, wenn man `WIN_POINTS` (200) Punkte hat; das Match wird nicht zu Ende gespielt. Ändert sich eine Regel oder Zahl, die im Tutorial steht, den Text mitändern.
+
 ## Tests
 
 - `npx vitest run` — Echtzeit-Regeln, Sitzung, Leisten, Konsole, alte Regeltests (schnell, vor jedem Push).
