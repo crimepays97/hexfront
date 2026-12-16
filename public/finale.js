@@ -27,8 +27,9 @@ export function runFinale(o) {
     o.R.finale(null); o.R.sim(0);
     o.onDone(skipped);
   }
-  const onKey = (e) => { if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); end(true); } };
-  addEventListener('keydown', onKey); root.addEventListener('click', () => end(true));
+  const born = performance.now(), early = () => performance.now() - born < 600; // the press that skipped the analysis must not skip this too
+  const onKey = (e) => { if (early()) return; if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); end(true); } };
+  addEventListener('keydown', onKey); root.addEventListener('click', () => { if (!early()) end(true); });
   function frame(ms) {
     if (over) return;
     if (t0 === null) t0 = ms;

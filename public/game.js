@@ -105,7 +105,8 @@ const names=[nameOf(0),nameOf(1)],colors=[0,1].map(t=>t===ME?barColor(COL.own,tr
 // the key moment is looked for while the briefing runs
 const prepared=prepareHighlight(SESS.seed,b.log,b.tick,SESS.factions).catch(e=>(console.error(e),null));
 TALLY=runTally({b,lang:LANG,names,colors,
-project:(x,y,z)=>R.projC(x,y,z),sim:k=>R.sim(k),focus:(x,y,z)=>R.focus(x,y,z),sound:tallySound,onDone:skipped=>{TALLY=null;R.reset();if(skipped)return showEnd();keyMoment(prepared,names,colors)}})}
+project:(x,y,z)=>R.projC(x,y,z),sim:k=>R.sim(k),focus:(x,y,z)=>R.focus(x,y,z),sound:tallySound,onDone:skipped=>{TALLY=null;R.reset();if(skipped)return finale(); // skipping the analysis still plays the closing scene
+keyMoment(prepared,names,colors)}})}
 function keyMoment(prepared,names,colors){
 HL=runHighlight({lang:LANG,names,colors,winner:B()?.winner??0,prepared,sim:k=>R.sim(k),sound:tallySound,
 field:{show:b=>{resetField();SESS.film(b)},seek:t=>SESS.seek(t),clear:()=>{if(SESS.real){resetField();SESS.film(null)}}},
