@@ -1,7 +1,7 @@
 // color-picker.js - colour wheel in the options menu (gear): one small swatch per colour (UI, own, enemy);
 // a click on a swatch opens the wheel under the rows. Angle = hue, distance from the centre = saturation, slider = brightness.
 // The UI colour only uses hue and saturation (the theme keeps its own lightness), so its slider stays hidden.
-import { current, DEFAULTS, setColor, resetColor, toHsv, fromHsv, onChange } from './colors.js';
+import { current, DEFAULTS, setColor, resetColor, toHsv, fromHsv, onChange, isEnemyFixed, fixEnemy } from './colors.js';
 
 const $ = (id) => document.getElementById(id);
 const SIZE = 132, C = SIZE / 2, R = C - 6;
@@ -46,6 +46,8 @@ export function mountColorPickers(store) {
     hsv = toHsv(current[k]);
     if (k === 'ui') hsv.v = UI_V;
     valRow.hidden = k === 'ui';
+    $('colFixRow').hidden = k !== 'enemy';
+    $('colFix').checked = isEnemyFixed();
     slider.value = String(Math.round(hsv.v * 100));
     pop.hidden = false;
     draw(); sync();
@@ -69,6 +71,7 @@ export function mountColorPickers(store) {
   cv.onpointermove = (e) => { if (cv.hasPointerCapture(e.pointerId)) pick(e); };
   slider.oninput = () => { hsv.v = Number(slider.value) / 100; draw(); apply(); };
   $('colReset').onclick = () => { if (!kind) return; resetColor(kind, store); open(kind); };
+  $('colFix').onchange = () => fixEnemy($('colFix').checked, store);
   onChange(sync);
   sync();
 }

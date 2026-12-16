@@ -14,7 +14,9 @@ interface Attachment {
 }
 
 type ClientMessage =
-  | { type: "join"; name?: string; token?: string }
+  | { type: "join"; name?: string; token?: string; color?: string }
+  /** The colour this seat chose for its own side; the opponent sees it in that colour by default. */
+  | { type: "color"; color: string }
   /** The faction of this seat, once, while the pick screen is up (after both are ready). */
   | { type: "faction"; faction: string }
   | { type: "name"; name: string }
@@ -36,6 +38,7 @@ type ClientMessage =
 interface Player {
   name: string;
   token: string;
+  color?: string;
   bot?: "easy" | "medium" | "hard" | "veryhard" | "tutorial";
   /** Signed-in account (Discord) and its picture, for the statistics and the ready screen. */
   uid?: string;
@@ -91,6 +94,7 @@ export const NAME_LENGTH = 16;
 const MAX_LOG = 6000;
 
 const cleanName = (n: unknown) => (typeof n === "string" ? n.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, NAME_LENGTH) : "");
+const cleanColor = (c: unknown) => (typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : undefined);
 const fresh = (): Stored => ({ v: VERSION, phase: "lobby", players: [null, null], seed: 0, startAt: 0, log: [], winner: null, endTick: 0, ready: [false, false] });
 
 /**
@@ -133,6 +137,7 @@ export class GameRoom extends DurableObject<Env> {
       const att = ws.deserializeAttachment() as Attachment;
       const seat = this.join(g, cleanName(msg.name) || cleanName(att.uname), msg.token, att);
       ws.serializeAttachment({ ...att, seat } satisfies Attachment);
+      if (seat !== null && cleanColor(msg.color)) g.players[seat]!.color = cleanColor(msg.color);
       send(ws, { type: "joined", seat, token: seat === null ? undefined : g.players[seat]!.token });
       this.startIfFull(g);
       await this.persist(g);
@@ -145,6 +150,15 @@ export class GameRoom extends DurableObject<Env> {
 
     if (msg?.type === "name") {
       g.players[seat]!.name = cleanName(msg.name);
+      await this.persist(g);
+      this.broadcast();
+      return;
+    }
+
+    if (msg?.type === "color") {
+      const color = cleanColor(msg.color);
+      if (!color || g.players[seat]!.color === color) return;
+      g.players[seat]!.color = color;
       await this.persist(g);
       this.broadcast();
       return;
@@ -446,7 +460,7 @@ export class GameRoom extends DurableObject<Env> {
           type: "state",
           state: {
             v: g.v, ph: g.phase, seat, seed: g.seed, startAt: g.startAt, now: Date.now(), log: g.log,
-            names: g.players.map((p) => p?.name ?? null), bots: g.players.map((p) => !!p?.bot), botLv: g.players.map((p) => p?.bot ?? null), online,
+            names: g.players.map((p) => p?.name ?? null), colors: g.players.map((p) => p?.color ?? null), bots: g.players.map((p) => !!p?.bot), botLv: g.players.map((p) => p?.bot ?? null), online,
             factions: g.phase === "pick" ? (g.picks ?? [null, null]).map((p, i) => (i === seat ? p : null)) : g.factions ?? [null, null], picked: (g.picks ?? [null, null]).map(Boolean), pickEnd: g.pickEnd ?? 0, ready: g.ready ?? [false, false], avatars: g.players.map((p) => p?.avatar ?? null), accounts: g.players.map((p) => !!p?.uid),
             winner: g.winner, endTick: g.endTick, pausedAt: g.pausedAt ?? 0, pauseMax: this.botMatch(g) ? 0 : PAUSE_MS,
             speed: g.speed ?? 1, speedAt: g.speedAt ?? 0, speedTick: g.speedTick ?? 0, votes: g.votes ?? [1, 1],
