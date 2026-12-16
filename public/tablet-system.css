@@ -27,10 +27,11 @@
 #colReset{min-height:28px;padding:0 12px;font:700 13px/1 'Courier New',ui-monospace,monospace;color:#e7d9b8;background:#141a28;border:1px solid #6f80a8;border-radius:0;cursor:pointer}
 #colReset:hover{background:#2a3350}
 /* The radio: which track is on, pause and next. Right under the tools, over the help window. */
-#radio{position:fixed;top:calc(env(safe-area-inset-top,0px) + 48px);right:8px;z-index:3;display:flex;align-items:stretch;gap:4px;height:28px;font-family:'Courier New',ui-monospace,monospace;pointer-events:auto}
-#radio[hidden]{display:none}
-#radio .rd-t{display:flex;align-items:center;max-width:250px;padding:0 9px;font:700 12px/1 'Courier New',ui-monospace,monospace;color:#e7d9b8;background:rgba(20,26,40,.78);border:1px solid #6f80a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#radio{position:fixed;top:calc(env(safe-area-inset-top,0px) + 48px);right:8px;z-index:6;display:none;flex-direction:column;gap:8px;width:230px;padding:10px;font-family:'Courier New',ui-monospace,monospace;pointer-events:auto;background:rgba(20,26,40,.94);border:1px solid #6f80a8}
+#radio.open{display:flex}
+#radio .rd-t{display:block;font:700 12px/1.3 'Courier New',ui-monospace,monospace;color:#e7d9b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 #radio[data-off="1"] .rd-t{opacity:.6}
-#radio button{display:grid;place-items:center;width:30px;padding:0;color:#e7d9b8;background:rgba(20,26,40,.88);border:1px solid #6f80a8;border-radius:0;cursor:pointer}
+#radio .rd-b{display:flex;justify-content:center;gap:6px}
+#radio button{display:grid;place-items:center;width:44px;height:30px;padding:0;color:#e7d9b8;background:rgba(20,26,40,.88);border:1px solid #6f80a8;border-radius:0;cursor:pointer}
 #radio button:hover{background:#2a3350}
-@media (max-width:640px){#radio .rd-t{max-width:110px}}
+#radio .rd-v{width:100%;margin:0;accent-color:#e7d9b8;cursor:pointer}

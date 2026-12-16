@@ -49,6 +49,11 @@ export function createMusic() {
     silence(); offset = 0;
     if (paused) tell(); else play(0);
   }
+  function prev() {
+    index = (index + TRACKS.length - 1) % TRACKS.length;
+    silence(); offset = 0;
+    if (paused) tell(); else play(0);
+  }
   return {
     /** Volume 0..1 (0 while muted). */
     volume(v) { level = v; apply(); },
@@ -67,6 +72,8 @@ export function createMusic() {
     },
     /** The next track (also while paused: it then waits for the button). */
     next() { if (started) next(); },
+    /** The track before (also while paused). */
+    prev() { if (started) prev(); },
     /** f(info) on every change; called once at once. */
     onChange(f) { listeners.add(f); f(info()); return () => listeners.delete(f); },
     info,

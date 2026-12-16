@@ -27,7 +27,7 @@ export default {
     const t = T[m.lang] || T.de;
     const set = (id, text, title) => { const el = $(id); if (el.textContent !== text) el.textContent = text; el.title = title; };
     set('langBtn', m.lang.toUpperCase() + ' ▾', t.lang);
-    set('sn', '♪ ' + (m.mute ? t.off : t.on), t.sn + ': ' + (m.mute ? t.off : t.on));
+    { const b = $('sn'), k = m.mute ? '0' : '1'; if (b.dataset.k !== k) { b.dataset.k = k; b.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 6h3l4-3.500v11L5 10H2z" fill="currentColor"/>' + (m.mute ? '<path d="M11 5.500l4 5M15 5.500l-4 5" stroke="currentColor" stroke-width="1.500" fill="none"/>' : '<path d="M11 5.500q2 2.500 0 5M12.800 3.500q4 4.500 0 9" stroke="currentColor" stroke-width="1.400" fill="none"/>') + '</svg>'; } b.title = t.sn; }
     $('optBtn').title = t.opt;
     for (const s of $('optMenu').querySelectorAll('[data-t]')) if (s.textContent !== t[s.dataset.t]) s.textContent = t[s.dataset.t];
     for (const b of $('langMenu').children) b.classList.toggle('sel', b.dataset.l === m.lang);

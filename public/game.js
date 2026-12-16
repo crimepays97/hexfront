@@ -222,7 +222,7 @@ TB.addEventListener('contextmenu',e=>{e.preventDefault();PLACING=null;renderBars
 function screenId(){if(GATE)return'gate';if(SEAT===null&&SESS.ph==='lobby')return'lobby';if(SEAT===null)return'spect';return{lobby:'lobby',play:'play',over:'over'}[SESS.ph]||'lobby'}
 function ui(){const b=B(),v=view(),off=SEAT!==null&&S.ph!=='lobby'&&!SESS.online[1-ME];
 
-spdUpdate();tabUpdate({facs:b&&b.factions,lang:LANG,screen:screenId(),seat:SEAT,me:ME,spect:SEAT===null&&SESS.ph!=='lobby',names:[nameOf(0),nameOf(1)],online:SESS.online,money:SEAT===null||!b?null:v.money,rate:b?rate(b,ME)-(b.gnss&&b.gnss[ME]?gnssPrice(b,ME):0):0,bonus:!!b&&b.bonusOf[ME],foeBonus:!!b&&b.bonusOf[1-ME],tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs,oil:b?b.oil[ME]:0,chips:b?(v.p||b).chips[ME]:0,chipLv:b?(v.p||b).chipLv[ME]:0,chipIn:b?chipRate(v.p||b,ME):0,oilIn:b?oilRate(b,ME):0,oilOut:b?oilDemand(b,ME):0,dry:!!b&&b.dry[ME],countdown:SESS.countdown(),alive:b?points(b):[0,0],timeLeft:b?Math.max(0,(RT.timeLimit-Math.max(0,b.tick))/60):RT.timeLimit/60,town:b&&b.town?[...b.town]:[0,0],holder:b?b.holder??null:null,won:SESS.winner===ME,winner:SESS.winner,mute:MUTE,inviteUrl:location.href,flat:isFlat(),off,keys:{}});
+spdUpdate();tabUpdate({facs:b&&b.factions,lang:LANG,screen:screenId(),seat:SEAT,me:ME,spect:SEAT===null&&SESS.ph!=='lobby',names:[nameOf(0),nameOf(1)],online:SESS.online,money:SEAT===null||!b?null:v.money,rate:b?rate(b,ME)-(b.gnss&&b.gnss[ME]?gnssPrice(b,ME):0):0,bonus:!!b&&b.bonusOf[ME],foeBonus:!!b&&b.bonusOf[1-ME],tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs,oil:b?b.oil[ME]:0,chips:b?(v.p||b).chips[ME]:0,chipLv:b?(v.p||b).chipLv[ME]:0,chipIn:b?chipRate(v.p||b,ME):0,oilIn:b?oilRate(b,ME):0,oilOut:b?oilDemand(b,ME):0,dry:!!b&&b.dry[ME],countdown:SESS.countdown(),alive:b?points(b):[0,0],timeLeft:b?Math.max(0,(RT.timeLimit-Math.max(0,b.tick))/60):RT.timeLimit/60,town:b&&b.town?[...b.town]:[0,0],holder:b?b.holder??null:null,won:SESS.winner===ME,winner:SESS.winner,mute:MUTE||OPT.music<=0,inviteUrl:location.href,flat:isFlat(),off,keys:{}});
 vsRefresh();gateRefresh();replayHud(SESS.replaying,LANG,toMenu);menuBtn();renderBars()}
 function gateRefresh(){const foe=1-ME;
 gateUpdate({show:GATE,lang:LANG,onMenu:toMenu,onDone:n=>{store.set('wf_name',n);GATE=false;ui();connect()}});
@@ -402,7 +402,8 @@ tn(MG,t+1.45,.35,90,40,.22);nz(MG,t+1.45,.25,'lowpass',300,.18)}
 function drumroll(){if(MUTE||!AC||!MG)return;const t=AC.currentTime+.01;for(let i=0;i<20;i++){const at=t+i*.032;nz(MG,at,.05,'highpass',1800,.1+i*.011);tn(MG,at,.03,230,170,.05)}
 nz(MG,t+.68,.22,'highpass',1400,.6);tn(MG,t+.68,.16,240,120,.3)}
 addEventListener('pointerdown',()=>{if(!MUTE)au()});
-$('sn').onclick=()=>{MUTE=!MUTE;mix();ui();if(!MUTE)au()};
+$('sn').onclick=e=>{e.stopPropagation();au();RADIO.classList.toggle('open')}; // the speaker opens the music panel (no longer mutes)
+addEventListener('pointerdown',e=>{if(RADIO.classList.contains('open')&&!e.target.closest('#radio,#sn'))RADIO.classList.remove('open')});
 // test cheats: +/-1,000,000 $ for the own side (a logged action, the opponent sees it too)
 const CHB=$('cheat'),CHM=$('cheatm');for(const [el,amount] of [[CHB,1_000_000],[CHM,-1_000_000]])el.onclick=()=>{if(SEAT===null)return;au();order({type:'give',res:'money',amount,to:ME});if(amount>0)order({type:'give',res:'chips',amount:500,to:ME})};
 // speed of the match (1x, 2x, 3x): against the bot at once, against a human once both chose the same
@@ -420,15 +421,16 @@ const num=(k,d)=>{const v=parseFloat(store.get(k));return v>=0&&v<=1?v:d};
 const OPT={music:num('wf_vol_music',.6),fx:num('wf_vol_fx',1),res:num('wf_res',1)||1,shadows:store.get('wf_shadows')!=='0'};
 function mix(){MUSIC.volume(MUTE?0:OPT.music);if(MG)MG.gain.value=.5*OPT.fx}
 // the radio in the top right corner: which track is on, pause and next
-const RADIO=document.createElement('div');RADIO.id='radio';RADIO.hidden=true;RADIO.innerHTML='<span class="rd-t" aria-live="off"></span><button type="button" class="rd-p"></button><button type="button" class="rd-n" title="Next track" aria-label="Next track"></button>';($('hud')||document.body).appendChild(RADIO);
-const RD_PLAY='<svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 2.500v11l9-5.500z" fill="currentColor"/></svg>',RD_PAUSE='<svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.500 2h3.200v12H3.500zM9.300 2h3.200v12H9.300z" fill="currentColor"/></svg>',RD_NEXT='<svg viewBox="0 0 16 16" width="14" height="14"><path d="M2.500 2.500v11l8-5.500zM11.500 2.500h2.500v11h-2.500z" fill="currentColor"/></svg>';
-RADIO.querySelector('.rd-n').innerHTML=RD_NEXT;
-MUSIC.onChange(i=>{RADIO.hidden=!i.on;RADIO.querySelector('.rd-t').textContent='\u266a '+i.name;RADIO.querySelector('.rd-t').title=i.artist+' \u2013 '+i.name;const p=RADIO.querySelector('.rd-p');p.innerHTML=i.paused?RD_PLAY:RD_PAUSE;const l=i.paused?(LANG==='de'?'Radio weiter':'Resume radio'):(LANG==='de'?'Radio anhalten':'Pause radio');p.title=p.ariaLabel=l;RADIO.querySelector('.rd-n').title=RADIO.querySelector('.rd-n').ariaLabel=LANG==='de'?'Nächster Titel':'Next track';RADIO.dataset.off=i.paused?'1':''});
-RADIO.querySelector('.rd-p').onclick=()=>{au();MUSIC.toggle()};RADIO.querySelector('.rd-n').onclick=()=>{au();MUSIC.next()};
+const RADIO=document.createElement('div');RADIO.id='radio';RADIO.innerHTML='<span class="rd-t" aria-live="off">\u266a</span><div class="rd-b"><button type="button" class="rd-b0"></button><button type="button" class="rd-p"></button><button type="button" class="rd-n"></button></div><input type="range" class="rd-v" min="0" max="100" step="1" aria-label="Music volume">';($('hud')||document.body).appendChild(RADIO);
+const RD_PLAY='<svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 2.500v11l9-5.500z" fill="currentColor"/></svg>',RD_PAUSE='<svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.500 2h3.200v12H3.500zM9.300 2h3.200v12H9.300z" fill="currentColor"/></svg>',RD_PREV='<svg viewBox="0 0 16 16" width="14" height="14"><path d="M13.500 2.500v11l-8-5.500zM4.500 2.500H2v11h2.500z" fill="currentColor"/></svg>',RD_NEXT='<svg viewBox="0 0 16 16" width="14" height="14"><path d="M2.500 2.500v11l8-5.500zM11.500 2.500h2.500v11h-2.500z" fill="currentColor"/></svg>';
+RADIO.querySelector('.rd-n').innerHTML=RD_NEXT;RADIO.querySelector('.rd-b0').innerHTML=RD_PREV;
+MUSIC.onChange(i=>{RADIO.querySelector('.rd-t').textContent='\u266a '+i.name;RADIO.querySelector('.rd-t').title=i.artist+' \u2013 '+i.name;const p=RADIO.querySelector('.rd-p');p.innerHTML=i.paused?RD_PLAY:RD_PAUSE;const l=i.paused?(LANG==='de'?'Radio weiter':'Resume radio'):(LANG==='de'?'Radio anhalten':'Pause radio');p.title=p.ariaLabel=l;RADIO.querySelector('.rd-n').title=RADIO.querySelector('.rd-n').ariaLabel=LANG==='de'?'Nächster Titel':'Next track';RADIO.querySelector('.rd-b0').title=RADIO.querySelector('.rd-b0').ariaLabel=LANG==='de'?'Vorheriger Titel':'Previous track';RADIO.querySelector('.rd-v').ariaLabel=RADIO.querySelector('.rd-v').title=LANG==='de'?'Lautstärke Musik':'Music volume';RADIO.dataset.off=i.paused?'1':''});
+RADIO.querySelector('.rd-b0').onclick=()=>{au();MUSIC.prev()};RADIO.querySelector('.rd-p').onclick=()=>{au();MUSIC.toggle()};
+const RV=RADIO.querySelector('.rd-v');RV.value=Math.round(OPT.music*100);RV.oninput=e=>{OPT.music=e.target.value/100;store.set('wf_vol_music',OPT.music);const o=$('volMusic');if(o)o.value=e.target.value;mix();ui()};RADIO.querySelector('.rd-n').onclick=()=>{au();MUSIC.next()};
 function gfx(){R.setQuality({scale:OPT.res,shadows:OPT.shadows})}
 function initOptions(){
 $('volMusic').value=Math.round(OPT.music*100);$('volFx').value=Math.round(OPT.fx*100);$('gfxRes').value=String(OPT.res);$('gfxShadows').checked=OPT.shadows;
-$('volMusic').oninput=e=>{OPT.music=e.target.value/100;store.set('wf_vol_music',OPT.music);mix()};
+$('volMusic').oninput=e=>{RV.value=e.target.value;OPT.music=e.target.value/100;store.set('wf_vol_music',OPT.music);mix()};
 $('volFx').oninput=e=>{OPT.fx=e.target.value/100;store.set('wf_vol_fx',OPT.fx);mix()};
 $('gfxRes').onchange=e=>{OPT.res=Number(e.target.value);store.set('wf_res',OPT.res);gfx()};
 $('gfxShadows').onchange=e=>{OPT.shadows=e.target.checked;store.set('wf_shadows',OPT.shadows?'1':'0');gfx()};

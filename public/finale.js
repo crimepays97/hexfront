@@ -11,25 +11,22 @@ const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x
 export function runFinale(o) {
   const t = TXT[o.lang] || TXT.en, total = PRE + FINALE.total;
   const root = document.createElement('div');
-  root.className = 'fin'; root.style.cssText = 'position:fixed;inset:0;z-index:70;pointer-events:auto;cursor:pointer';
+  root.className = 'fin'; root.style.cssText = 'position:fixed;inset:0;z-index:70;pointer-events:auto;cursor:default'; // it is short: nothing skips it
   root.innerHTML = '<div data-fade style="position:absolute;inset:0;background:#000;opacity:0"></div>' +
     '<div data-title style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;opacity:0;color:#e8d8b0;text-align:center">' +
     `<b style="font:700 clamp(28px,5vw,56px)/1.1 'Courier New',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase">${t.title}</b>` +
     `<span style="font:14px/1 'Courier New',ui-monospace,monospace;letter-spacing:.2em;color:#a69468;text-transform:uppercase">${t.sub}</span></div>` +
-    `<div style="position:absolute;right:14px;bottom:10px;font:12px/1 'Courier New',ui-monospace,monospace;color:rgba(232,216,176,.55)">${t.skip}</div>`;
+    '';
   document.body.append(root); document.body.classList.add('finale');
   if (!document.getElementById('finaleCss')) { const st = document.createElement('style'); st.id = 'finaleCss'; st.textContent = 'body.finale>*:not(#cv):not(.fin){visibility:hidden}'; document.head.append(st); }
   const fade = root.querySelector('[data-fade]'), title = root.querySelector('[data-title]');
   let raf = 0, t0 = null, over = false, wiped = false, laughed = false, rumbled = false;
   function end(skipped) {
     if (over) return; over = true; cancelAnimationFrame(raf);
-    removeEventListener('keydown', onKey); root.remove(); document.body.classList.remove('finale');
+    root.remove(); document.body.classList.remove('finale');
     o.R.finale(null); o.R.sim(0);
     o.onDone(skipped);
   }
-  const born = performance.now(), early = () => performance.now() - born < 600; // the press that skipped the analysis must not skip this too
-  const onKey = (e) => { if (early()) return; if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); end(true); } };
-  addEventListener('keydown', onKey); root.addEventListener('click', () => { if (!early()) end(true); });
   function frame(ms) {
     if (over) return;
     if (t0 === null) t0 = ms;
@@ -49,5 +46,5 @@ export function runFinale(o) {
   }
   raf = requestAnimationFrame(frame);
   /** Cancels without going on to the statistics (the player left the match). */
-  return { stop() { if (over) return; over = true; cancelAnimationFrame(raf); removeEventListener('keydown', onKey); root.remove(); document.body.classList.remove('finale'); o.R.finale(null); o.R.sim(0); } };
+  return { stop() { if (over) return; over = true; cancelAnimationFrame(raf); root.remove(); document.body.classList.remove('finale'); o.R.finale(null); o.R.sim(0); } };
 }
