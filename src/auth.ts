@@ -53,6 +53,7 @@ export async function verifySession(secret: string | undefined, token: string | 
 }
 
 /** Account ids ("d<discord id>") that may open the admin page: the text variable ADMIN_UIDS, comma separated. Nobody when it is not set. */
+export const cheatsOn = (env: Env) => env.STAGING === "1" || env.DISCORD_FAKE === "1";
 export const isAdmin = (env: Env, uid: string) => (env.ADMIN_UIDS ?? "").split(/[\s,;]+/).filter(Boolean).includes(uid);
 
 export function cookieOf(request: Request, name: string): string | null {
@@ -82,7 +83,7 @@ export async function handleAuth(request: Request, env: Env, ver = 0): Promise<R
     const user = await userOf(request, env);
     if (user) await stats().seen(user.uid).catch(() => {}); // for the admin page: when was whom last here
     const profile = user ? await stats().profile(user.uid) : null;
-    return Response.json({ user, stats: profile, discord: !!(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET && env.SESSION_SECRET), fake: env.DISCORD_FAKE === "1" && !!env.SESSION_SECRET }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ user, stats: profile, cheats: env.STAGING === "1" || env.DISCORD_FAKE === "1", discord: !!(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET && env.SESSION_SECRET), fake: env.DISCORD_FAKE === "1" && !!env.SESSION_SECRET }, { headers: { "Cache-Control": "no-store" } });
   }
 
   // the statistics page: my numbers in full, and the board of everybody (for comparing among friends)

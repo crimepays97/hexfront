@@ -2,12 +2,20 @@
 
 Zwei Leute entwickeln hier gemeinsam: Bene (Repo-Besitzer) und Ben (Mitarbeiter). Jeder arbeitet mit eigenem Claude. Diese Datei sorgt dafür, dass sich niemand gegenseitig überschreibt, ohne dass jemand etwas Besonderes tun muss.
 
+## Zweige: Gepusht wird NUR auf `staging` (seit 17.12.2026, verbindlich für Bene und Ben und beide Claudes)
+
+- **Nie direkt auf `main` pushen.** `main` ist die Live-Seite und ändert sich nur durch das Rüberziehen von `staging` (Ben sagt es seinem Claude: „Staging auf Live ziehen“; das ist ein Fast-Forward oder Merge `staging` → `main`, danach Live-Build).
+- Arbeiten: `git fetch origin`, auf `staging` aufbauen (`git log HEAD..origin/staging` leer oder erst mergen), Tests grün, dann `git push origin HEAD:staging`. Cloudflare baut daraus das Testsystem `hexfront-staging` (nur für Bene und Ben per Discord offen, mit Test-Cheats). Dort wird probiert, auch gegeneinander.
+- Die Seite `/admin` (Live und Test) zeigt ganz oben „Offene Änderungen“: alles, was auf `staging` liegt und noch nicht auf `main`.
+- Der Test-Zweig hat die Cheats (+/− 1 Mio $), Live nicht: der Server lässt `give` nur mit `STAGING=1` zu.
+- Neue Version (`VERSION` in `src/game-room.ts`) hochzählen wie bisher, auf `staging`.
+
 ## Vor jeder Arbeit und vor jedem Push (verbindlich)
 
-1. `git fetch origin` und `git log --oneline HEAD..origin/main`. Steht dort etwas, erst `git merge origin/main` (oder `git pull`), Konflikte lösen, Tests laufen lassen, dann weiterarbeiten.
-2. **Nie `git push --force` oder `--force-with-lease` auf `main`.** Ist ein Push abgelehnt, heißt das: erst mergen, nicht erzwingen.
-3. **Konflikte nie pauschal für die eigene Seite lösen** (kein `-X ours`/`theirs`, kein „meine Version übernehmen"). Beide Änderungen lesen und beide behalten. Beispiel: ändert die eine Seite Preise oder Regeln in `src/game/rules.ts` und die andere die Anzeige in `public/`, müssen beide Teile am Ende zusammenpassen.
-4. Jeder Push auf `main` baut die Live-Seite (`hexfront.benedict-moebius.workers.dev`, Cloudflare Workers Builds). Pushe nur, wenn `npx vitest run` grün ist.
+1. `git fetch origin` und `git log --oneline HEAD..origin/staging`. Steht dort etwas, erst `git merge origin/staging` (oder `git pull`), Konflikte lösen, Tests laufen lassen, dann weiterarbeiten.
+2. **Nie `git push --force` oder `--force-with-lease` auf `staging` oder `main`.** Ist ein Push abgelehnt, heißt das: erst mergen, nicht erzwingen.
+3. **Konflikte nie pauschal für die eigene Seite lösen** (kein `-X ours`/`theirs`, kein „meine Version übernehmen“). Beide Änderungen lesen und beide behalten. Beispiel: ändert die eine Seite Preise oder Regeln in `src/game/rules.ts` und die andere die Anzeige in `public/`, müssen beide Teile am Ende zusammenpassen.
+4. Jeder Push auf `main` baut die Live-Seite, jeder Push auf `staging` das Testsystem (Cloudflare Workers Builds, Adressen: Ben hält sie im Cloudflare-Konto fest). Pushe nur, wenn `npx vitest run` grün ist.
 5. Löschst oder ersetzt du eine Funktion, die der andere gebaut hat, frage vorher den Menschen, mit dem du arbeitest.
 
 ## Echtzeit-Spiel (seit 13.12.2026, Plan: `docs/packages/echtzeit-umbau-plan.md`)
@@ -246,3 +254,8 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 
 - `/admin` (Seite `public/admin-page.html`, Daten `/api/admin`) zeigt laufende Spiele, Konten mit Discord (zuletzt aktiv), Fraktions-Quoten, Einheiten-Nutzung mit Schaden, Spieler und die Gesamt-Match-Historie. Zugang nur für Discord-Konten in der **Text-Variable `ADMIN_UIDS`** des Workers (`d<Discord-ID>`, kommagetrennt; keine IDs im Repo; ohne Eintrag kommt niemand hinein). Ein nicht freigegebenes Konto sieht seine eigene ID zum Eintragen. Lokal: `ADMIN_UIDS=fake:ada` in `.dev.vars`; `.dev.vars` ändert sich nur mit Neustart von `wrangler dev`.
 - Laufende Spiele melden `begin()` in `game-room.ts` an `Stats.liveStart`, das Ende `settle()` an `liveEnd`; `first_seen`/`last_seen` je Konto (`seen` bei `/api/me`).
+
+## Testsystem (Staging) und Admin-Zugang (seit 17.12.2026, Paket `docs/packages/staging.md`)
+
+- Zweiter Worker `hexfront-staging` (`wrangler.jsonc` `env.staging`, Deploy mit `npx wrangler deploy --env staging`) mit eigener Datenbank. `STAGING=1`: die ganze Seite (Spiel, Lobby, Websocket) ist nur für die Discord-Konten in `ADMIN_UIDS` offen (`src/index.ts`), die Test-Cheats sind an (`/api/me` liefert `cheats`, `game.js` zeigt die Knöpfe nur dann). Auf Live (ohne `STAGING`) lehnt `game-room.ts` die Aktion `give` ab.
+- `/api/admin/pending` (GitHub-Vergleich `main...staging`, Repo öffentlich, 2 Minuten zwischengespeichert; optional Secret `GITHUB_TOKEN` nur lesend gegen die Abfragegrenze) füttert das Feld „Offene Änderungen“ oben auf `/admin`.

@@ -442,10 +442,11 @@ addEventListener('pointerdown',()=>{if(!MUTE)au()});
 $('sn').onclick=e=>{e.stopPropagation();au();RADIO.classList.toggle('open')}; // the speaker opens the music panel (no longer mutes)
 addEventListener('pointerdown',e=>{if(RADIO.classList.contains('open')&&!e.target.closest('#radio,#sn'))RADIO.classList.remove('open')});
 // test cheats: +/-1,000,000 $ for the own side (a logged action, the opponent sees it too)
+let CHEATS=false;import('./account.js').then(m=>m.loadMe()).then(me=>{CHEATS=!!me.cheats}).catch(()=>{}); // the test buttons only where the server allows them (test worker, local)
 const CHB=$('cheat'),CHM=$('cheatm');for(const [el,amount] of [[CHB,1_000_000],[CHM,-1_000_000]])el.onclick=()=>{if(SEAT===null)return;au();order({type:'give',res:'money',amount,to:ME});if(amount>0)order({type:'give',res:'chips',amount:500,to:ME})};
 // speed of the match (1x, 2x, 3x): against the bot at once, against a human once both chose the same
 const SPDB=$('spd');SPDB.onclick=()=>{if(SESS.ph!=='play'||SEAT===null)return;const mine=SPDV&&SPDV.at>Date.now()-1500?SPDV.v:SESS.votes[SEAT]||1;const v=SPEEDS[(SPEEDS.indexOf(mine)+1)%SPEEDS.length];SPDV={v,at:Date.now()};au();send({type:'speed',v})};let SPDV=null;
-function spdUpdate(){const show=SESS.ph==='play'&&SEAT!==null;if(SPDB.hidden===show)SPDB.hidden=!show;if(CHB.hidden===show)CHB.hidden=CHM.hidden=!show;if(!show)return;const sp=SESS.speed||1,mine=SESS.votes[SEAT]||1,foe=SESS.votes[1-SEAT]||1,bot=SESS.bots.some(Boolean);
+function spdUpdate(){const show=SESS.ph==='play'&&SEAT!==null;if(SPDB.hidden===show)SPDB.hidden=!show;const cs=show&&CHEATS;if(CHB.hidden===cs)CHB.hidden=CHM.hidden=!cs;if(!show)return;const sp=SESS.speed||1,mine=SESS.votes[SEAT]||1,foe=SESS.votes[1-SEAT]||1,bot=SESS.bots.some(Boolean);
 const txt='⏩ '+sp+'×'+(mine!==sp?' → '+mine+'×?':(!bot&&foe!==sp?' ('+foe+'×?)':''));if(SPDB.textContent!==txt)SPDB.textContent=txt;
 SPDB.title=LANG==='de'?(mine!==sp?'Tempo '+mine+'×: wartet auf den Gegner':!bot&&foe!==sp?'Der Gegner möchte '+foe+'×: klicken bis '+foe+'× zum Annehmen':'Spieltempo (klicken: 1×, 2×, 3×)'):(mine!==sp?'Speed '+mine+'×: waiting for the opponent':!bot&&foe!==sp?'The opponent wants '+foe+'×: click to '+foe+'× to accept':'Game speed (click: 1×, 2×, 3×)');SPDB.classList.toggle('on',sp>1)}
 addEventListener('keydown',()=>{if(!MUTE)au()});

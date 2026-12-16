@@ -53,6 +53,7 @@
   <span id="err"></span>
 </header>
 <main>
+  <section id="pendSec"><h2>Offene Änderungen · Staging, noch nicht auf Live</h2><div id="pend"><div class="empty">lädt …</div></div></section>
   <section><h2>Überblick</h2><div class="cards" id="cards"></div></section>
   <section><h2>Läuft gerade</h2><div id="live"></div></section>
   <div class="grid3">
@@ -207,6 +208,18 @@ function render() {
     ms.map((m) => '<tr><td>' + dt(m.ts) + '</td><td class="' + (m.winner === 0 ? 'win' : '') + '">' + esc(m.names[0] || '?') + ' <span class="dim">' + esc(facName(m.facs[0])) + '</span></td><td class="' + (m.winner === 1 ? 'win' : '') + '">' + esc(m.names[1] || '?') + ' <span class="dim">' + esc(facName(m.facs[1])) + '</span></td><td>' + (m.winner < 0 ? '–' : esc(m.names[m.winner] || '?')) + '</td><td>' + esc(m.kind) + '</td><td class="n">' + (m.dur ? mmss(m.dur) : '–') + '</td><td class="n">' + (m.ver ?? '') + '</td></tr>')) : '<div class="empty">Noch keine Spiele.</div>';
 }
 
+function renderPending(p) {
+  const host = location.host, isStaging = host.startsWith('hexfront-staging'), other = isStaging ? host.replace('hexfront-staging', 'hexfront') : host.replace(/^hexfront/, 'hexfront-staging');
+  const links = '<div class="note">' + (isStaging ? 'Das hier ist das Testsystem. Live: ' : 'Das hier ist das Live-System. Testsystem (nur für euch): ') + '<a style="color:var(--acc)" href="https://' + esc(other) + '/" target="_blank" rel="noopener">' + esc(other) + '</a></div>';
+  if (!p.ok) { $('pend').innerHTML = '<div class="empty">' + esc(p.error) + '</div>' + links; return; }
+  const head = '<div class="cards" style="margin-bottom:10px"><div class="card"><b>' + p.ahead + '</b><span>Änderungen nur auf Staging</span></div><div class="card"><b>' + p.files + '</b><span>Dateien geändert</span></div><div class="card"><b><span class="win">+' + num(p.add) + '</span> <span class="lose">−' + num(p.del) + '</span></b><span>Zeilen</span></div><div class="card"><b class="' + (p.behind ? 'warn' : '') + '">' + p.behind + '</b><span>nur auf Live, nicht auf Staging' + (p.behind ? ' (erst nachziehen!)' : '') + '</span></div></div>';
+  const list = p.ahead ? table([{ t: 'Commit' }, { t: 'Änderung' }, { t: 'Von' }, { t: 'Wann' }], p.commits.map((c) => '<tr><td><a style="color:var(--acc)" href="' + esc(c.url) + '" target="_blank" rel="noopener">' + esc(c.sha) + '</a></td><td style="white-space:normal">' + esc(c.msg) + '</td><td>' + esc(c.who) + '</td><td>' + dt(Date.parse(c.at)) + '</td></tr>')) : '<div class="empty">Alles, was auf Staging ist, ist auch live.</div>';
+  $('pend').innerHTML = head + list + (p.ahead ? '<div class="note">Zum Rüberziehen: Claude sagen „Staging auf Live ziehen“. Vorher auf dem Testsystem ausprobieren.</div>' : '') + links;
+}
+async function loadPending() {
+  try { const r = await fetch('/api/admin/pending', { cache: 'no-store' }); if (r.ok) renderPending(await r.json()); } catch (e) { /* the rest of the page does not depend on it */ }
+}
+
 async function load() {
   try {
     const r = await fetch('/api/admin', { cache: 'no-store' });
@@ -216,7 +229,7 @@ async function load() {
 }
 document.addEventListener('click', (e) => { const th = e.target.closest('th[data-k]'); if (th && th.dataset.k && D) { sortKey[th.dataset.t] = th.dataset.k; render(); } });
 $('kindSel').addEventListener('change', (e) => { kind = e.target.value; if (D) render(); });
-load(); setInterval(load, 15000);
+load(); loadPending(); setInterval(load, 15000); setInterval(loadPending, 120000);
 </script>
 </body>
 </html>

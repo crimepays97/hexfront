@@ -20,5 +20,33 @@
     { "tag": "v2", "new_sqlite_classes": ["Lobby"] },
     { "tag": "v3", "new_sqlite_classes": ["Stats"] }
   ],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+
+  // Test system (docs/packages/staging.md): a second worker "hexfront-staging" with its own address and its own Durable Objects (so test
+  // matches never touch the live statistics). Deployed from the branch `staging` with `npx wrangler deploy --env staging`. STAGING=1 closes
+  // the whole site to the Discord accounts in ADMIN_UIDS and switches the test cheats (+/-1 Mio $) on.
+  "env": {
+    "staging": {
+      "name": "hexfront-staging",
+      "vars": { "STAGING": "1" },
+      "assets": {
+        "directory": "./public",
+        "binding": "ASSETS",
+        "run_worker_first": ["/*"]
+      },
+      "durable_objects": {
+        "bindings": [
+          { "name": "GAME_ROOM", "class_name": "GameRoom" },
+          { "name": "LOBBY", "class_name": "Lobby" },
+          { "name": "STATS", "class_name": "Stats" }
+        ]
+      },
+      "migrations": [
+        { "tag": "v1", "new_sqlite_classes": ["GameRoom"] },
+        { "tag": "v2", "new_sqlite_classes": ["Lobby"] },
+        { "tag": "v3", "new_sqlite_classes": ["Stats"] }
+      ],
+      "observability": { "enabled": true }
+    }
+  }
 }

@@ -255,6 +255,8 @@ export class GameRoom extends DurableObject<Env> {
       }
       const last = g.log.length ? g.log[g.log.length - 1].tick : 0;
       const tick = Math.max(last, Math.floor(clockTick(g, Date.now())) + LEAD, LEAD);
+      // the test cheats (+/- money) exist only on the test worker and locally: on the live site they never reach the log
+      if ((msg.action as { type?: string } | undefined)?.type === "give" && this.env.STAGING !== "1" && this.env.DISCORD_FAKE !== "1") return send(ws, { type: "error", code: "bad" });
       const entry = rtEntry(tick, team, msg.action);
       if (!entry) return send(ws, { type: "error", code: "bad" });
       g.log.push(entry);

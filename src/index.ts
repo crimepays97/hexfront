@@ -8,6 +8,36 @@ export { Stats } from "./stats";
 
 const GAME_ID = /^[a-z0-9]{6,32}$/;
 
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+/** The page for a signed-in account that is not on the list: it shows its own id, so that it can be entered in ADMIN_UIDS. */
+const denied = (name: string, uid: string) => new Response(`<!doctype html><meta charset=utf-8><title>Kein Zugang</title><body style="font:16px system-ui;background:#10151a;color:#cfd8dc;padding:40px;max-width:560px"><h2>Kein Zugang</h2><p>Du bist als <b>${esc(name)}</b> angemeldet, aber dieses Konto ist nicht freigegeben.</p><p>Deine Konto-ID: <code style="background:#1d262e;padding:2px 6px">${esc(uid)}</code></p><p>Zum Freigeben diese ID in die Worker-Variable <code>ADMIN_UIDS</code> eintragen.</p>`, { status: 403, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+
+const REPO = "crimepays97/hexfront";
+/** What is on the branch staging and not yet on main (GitHub compare, the repo is public); cached for two minutes against the rate limit. */
+async function pending(env: Env): Promise<unknown> {
+  const cache = caches.default, key = new Request("https://cache.hexfront.invalid/pending");
+  const hit = await cache.match(key);
+  if (hit) return hit.json();
+  const headers: Record<string, string> = { "User-Agent": "hexfront-admin", Accept: "application/vnd.github+json" };
+  if (env.GITHUB_TOKEN) headers.Authorization = `Bearer ${env.GITHUB_TOKEN}`;
+  let out: unknown;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/compare/main...staging?per_page=100`, { headers });
+    if (r.status === 404) out = { ok: false, error: "Der Zweig staging fehlt auf GitHub." };
+    else if (!r.ok) out = { ok: false, error: "GitHub antwortet mit " + r.status + (r.status === 403 ? " (Abfragegrenze, gleich wieder)" : "") };
+    else {
+      const j = (await r.json()) as { ahead_by: number; behind_by: number; html_url: string; commits: { sha: string; html_url: string; commit: { message: string; author: { name: string; date: string } } }[]; files?: { additions: number; deletions: number }[] };
+      out = {
+        ok: true, ahead: j.ahead_by, behind: j.behind_by, url: j.html_url, files: j.files?.length ?? 0,
+        add: (j.files ?? []).reduce((a, f) => a + f.additions, 0), del: (j.files ?? []).reduce((a, f) => a + f.deletions, 0),
+        commits: j.commits.slice().reverse().map((c) => ({ sha: c.sha.slice(0, 7), url: c.html_url, msg: c.commit.message.split("\n")[0].slice(0, 160), who: c.commit.author.name, at: c.commit.author.date })),
+      };
+    }
+  } catch { out = { ok: false, error: "GitHub nicht erreichbar" }; }
+  await cache.put(key, new Response(JSON.stringify(out), { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=120" } }));
+  return out;
+}
+
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
@@ -16,16 +46,20 @@ export default {
     const auth = await handleAuth(request, env, VERSION);
     if (auth) return auth;
 
+    // The test worker (STAGING=1) is closed to the accounts in ADMIN_UIDS: nobody else sees the page, the lobby or a match.
+    if (env.STAGING === "1") {
+      const who = await userOf(request, env);
+      if (!who) return url.pathname.startsWith("/api/") ? Response.json({ error: "signed-out" }, { status: 401 }) : Response.redirect(`${url.origin}/api/auth/discord/login`, 302);
+      if (!isAdmin(env, who.uid)) return url.pathname.startsWith("/api/") ? Response.json({ error: "forbidden" }, { status: 403 }) : denied(who.name, who.uid);
+    }
+
     // Admin page and its data: only for the Discord accounts in ADMIN_UIDS.
-    if (url.pathname === "/admin" || url.pathname === "/admin.html" || url.pathname === "/api/admin") {
+    if (url.pathname === "/admin" || url.pathname === "/admin.html" || url.pathname === "/api/admin" || url.pathname === "/api/admin/pending") {
       const user = await userOf(request, env);
-      const api = url.pathname === "/api/admin";
+      const api = url.pathname.startsWith("/api/");
       if (!user) return api ? Response.json({ error: "signed-out" }, { status: 401 }) : Response.redirect(`${url.origin}/api/auth/discord/login?next=admin`, 302);
-      if (!isAdmin(env, user.uid)) {
-        if (api) return Response.json({ error: "forbidden" }, { status: 403 });
-        const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-        return new Response(`<!doctype html><meta charset=utf-8><title>Kein Zugang</title><body style="font:16px system-ui;background:#10151a;color:#cfd8dc;padding:40px;max-width:560px"><h2>Kein Zugang</h2><p>Du bist als <b>${esc(user.name)}</b> angemeldet, aber dieses Konto ist nicht freigegeben.</p><p>Deine Konto-ID: <code style="background:#1d262e;padding:2px 6px">${esc(user.uid)}</code></p><p>Zum Freigeben diese ID in die Worker-Variable <code>ADMIN_UIDS</code> eintragen.</p>`, { status: 403, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
-      }
+      if (!isAdmin(env, user.uid)) return api ? Response.json({ error: "forbidden" }, { status: 403 }) : denied(user.name, user.uid);
+      if (url.pathname === "/api/admin/pending") return Response.json(await pending(env), { headers: { "Cache-Control": "no-store" } });
       if (api) {
         const data = await env.STATS.get(env.STATS.idFromName("main")).admin();
         return Response.json({ ...data, version: VERSION, me: user.uid }, { headers: { "Cache-Control": "no-store" } });
