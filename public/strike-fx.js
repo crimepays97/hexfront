@@ -45,7 +45,7 @@ export function rocketsAt(strike, t) {
 
 // the former block model, kept for comparison: ?old=jet
 const OLD_JET = typeof location !== 'undefined' && (new URLSearchParams(location.search).get('old') || '').split(',').includes('jet');
-function fineJet(color) { // faceted fighter-bomber, see model-jet.js
+export function fineJet(color) { // faceted fighter-bomber, see model-jet.js
   const g = new THREE.Group(), in1 = new THREE.Group();
   in1.position.y = -9.5 * WS; g.add(in1); // model-jet.js stands on its ventral fin: put the fuselage axis back on the flight path
   g.userData.glow = buildFineJet({ g: in1, mat: (c) => unitMat(c, false), S: WS, sh: teamShades(color) }).glow;

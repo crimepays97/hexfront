@@ -12,7 +12,7 @@ export function shipAt(g, tick) {
   return { x: RT.w / 2 + Math.cos(a) * RT.w * 0.4, y: RT.h / 2 + Math.sin(a) * RT.h * 0.62, z: HEIGHT, a };
 }
 
-function buildPlane(color) {
+export function buildPlane(color) {
   const g = new THREE.Group(), S = WS;
   const mat = (c) => { return new THREE.MeshLambertMaterial({ color: c }); };
   const body = mat(color), dark = mat('#1b222b');
