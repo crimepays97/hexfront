@@ -34,10 +34,10 @@ function look(name, state) {
   return { ...s, face: ui(s.face), edge: ui(s.edge), ink: ui(s.ink), pressed: !!s.pressed, lit: !!s.lit, breathe: !!s.breathe, locked: !STYLE[k] || k === 'locked' };
 }
 
-function bevelPath(g, x, y, w, h, ct, cb) { // rectangle with chamfered corners (top ct, bottom cb)
+export function bevelPath(g, x, y, w, h, ct, cb) { // rectangle with chamfered corners (top ct, bottom cb)
   g.beginPath(); g.moveTo(x + ct, y); g.lineTo(x + w - ct, y); g.lineTo(x + w, y + ct); g.lineTo(x + w, y + h - cb); g.lineTo(x + w - cb, y + h); g.lineTo(x + cb, y + h); g.lineTo(x, y + h - cb); g.lineTo(x, y + ct); g.closePath();
 }
-function cornerMarks(g, x, y, w, h, len) { // four short L brackets at the corners of a box
+export function cornerMarks(g, x, y, w, h, len) { // four short L brackets at the corners of a box
   g.beginPath();
   for (const [cx, cy, sx, sy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x + w, y + h, -1, -1], [x, y + h, 1, -1]]) { g.moveTo(cx + sx * len, cy); g.lineTo(cx, cy); g.lineTo(cx, cy + sy * len); }
   g.stroke();

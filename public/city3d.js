@@ -362,11 +362,27 @@ export function paintTown(ctx, city, k) {
     ctx.fillStyle = q < 0.5 ? `rgba(52,36,20,${0.12 + r() * 0.14})` : q < 0.8 ? `rgba(120,92,58,${0.12 + r() * 0.12})` : `rgba(232,208,160,${0.1 + r() * 0.12})`;
     ctx.beginPath(); ctx.ellipse(x, y, s, s * (0.5 + r() * 0.5), r() * 3, 0, 6.283); ctx.fill();
   }
-  for (const a of city.avenues || []) { // trodden lanes: a little smoother, with two wheel ruts
-    const vert = a.hh > a.hw;
-    ctx.fillStyle = 'rgba(52,36,20,.34)'; ctx.fillRect(a.x - a.hw, a.y - a.hh, 2 * a.hw, 2 * a.hh); // the lanes are the darkest ground of the town
-    ctx.fillStyle = 'rgba(34,22,12,.26)';
-    for (const s of [-1, 1]) { if (vert) ctx.fillRect(a.x + s * 30 - 5, a.y - a.hh, 10, 2 * a.hh); else ctx.fillRect(a.x - a.hw, a.y + s * 30 - 5, 2 * a.hw, 10); }
+  { // trodden lanes: a little smoother, with two wheel ruts. Every spot is painted once (a crossing does not get darker where two lanes meet) and the ends fade out
+    // into the sand like a track that gets lost in it, instead of stopping at the edge of the town
+    const av = city.avenues || [], FADE = 600, OUT = 250;
+    const lane = (a, vert, pad, alpha, color, ruts) => {
+      const L0 = vert ? a.y - a.hh : a.x - a.hw, L1 = vert ? a.y + a.hh : a.x + a.hw, e0 = L0 - OUT, e1 = L1 + OUT, hw = (vert ? a.hw : a.hh) + pad;
+      const g = vert ? ctx.createLinearGradient(0, e0, 0, e1) : ctx.createLinearGradient(e0, 0, e1, 0), q = Math.min(0.49, FADE / (e1 - e0));
+      for (const [at, k] of [[0, 0], [q, 1], [1 - q, 1], [1, 0]]) g.addColorStop(at, color.replace('A', String(alpha * k)));
+      // the other direction takes the crossings: this lane leaves them out (the cross lane paints them in full)
+      const cuts = !vert ? [] : av.filter((b) => (b.hh > b.hw) !== vert && (vert ? Math.abs(b.y - a.y) < a.hh + b.hh && Math.abs(a.x - b.x) < a.hw + b.hw + 1 : Math.abs(b.x - a.x) < a.hw + b.hw && Math.abs(a.y - b.y) < a.hh + b.hh + 1))
+        .map((b) => (vert ? [b.y - b.hh - 10, b.y + b.hh + 10] : [b.x - b.hw - 10, b.x + b.hw + 10])).sort((p, q2) => p[0] - q2[0]);
+      let from = e0; const parts = [];
+      for (const [c0, c1] of cuts) { if (c0 > from) parts.push([from, Math.min(c0, e1)]); from = Math.max(from, c1); }
+      if (from < e1) parts.push([from, e1]);
+      ctx.fillStyle = g;
+      for (const [p0, p1] of parts) for (const off of ruts ? [-30, 30] : [0]) {
+        const w = ruts ? 5 + pad : hw;
+        if (vert) ctx.fillRect(a.x + off - w, p0, 2 * w, p1 - p0); else ctx.fillRect(p0, a.y + off - w, p1 - p0, 2 * w);
+      }
+    };
+    const order = [...av.filter((a) => a.hw > a.hh), ...av.filter((a) => a.hh >= a.hw)]; // along the field first: its crossings are painted in full
+    for (const a of order) { const vert = a.hh > a.hw; lane(a, vert, 12, 0.1, 'rgba(52,36,20,A)'); lane(a, vert, 0, 0.24, 'rgba(52,36,20,A)'); lane(a, vert, 0, 0.26, 'rgba(34,22,12,A)', true); }
   }
   for (const side of [-1, 1]) { // beyond both ends: footpaths that wander out of the town, ripples of blown sand, patches of scrub
     const edgeX = side < 0 ? h0 : h1, lanes = (city.avenues || []).filter((a) => a.hw > a.hh).map((a) => a.y);
@@ -443,6 +459,8 @@ export function buildCity(city) {
         if (onDust) { const d = fallDust(it, age); if (d > 0) onDust(c, d); }
       }
     },
+    /** The same town of another match: the houses of that match take the places of the old ones, all standing again. */
+    rebind(next) { items.forEach((it, i) => { it.c = next[i]; it.gone = false; }); },
     dispose() { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); WM.dispose(); },
   };
 }

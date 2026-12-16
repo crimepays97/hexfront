@@ -29,6 +29,7 @@ import{FLAT_BELOW}from'./console.js';
 import{showBanner}from'./banner.js';
 import{matchStats}from'./match-stats.js';
 import{showMatchEnd,hideMatchEnd}from'./stats-view.js';
+import{DEMO}from'./menu-demo.js';
 import{runTally}from'./tally.js';
 import{prepareHighlight,runHighlight}from'./highlight.js';
 import{createGunshipView}from'./gunship.js';
@@ -74,8 +75,11 @@ function setLang(l){if(!I18N[l])return;LANG=l;try{localStorage.setItem('wf_lang'
 function msg(k){MK=k;const el=$('msg');if(el)el.textContent=tr(k)||tr('bad');clearTimeout(MSGT);if(k!=='disc')MSGT=setTimeout(()=>{MK=null;if(el)el.textContent=''},3000)}
 
 // ---------- connection ----------
+// the backdrop of the menu and the lobby: a real field with a bot battle (menu-demo.js), only for people (not for automated browsers, unless ?start or ?demo)
+const DEMO_OK=!(navigator.webdriver&&!/[?&](start|demo)\b/.test(location.search))&&!/[?&]nodemo\b/.test(location.search);
 async function boot(){let id=location.hash.slice(1).toLowerCase();
-if(!/^[a-z0-9]{6,32}$/.test(id)){const ch=window.HFStart?await window.HFStart():{mode:'invite'};
+if(DEMO_OK)DEMO.start();
+if(!/^[a-z0-9]{6,32}$/.test(id)){document.body.classList.add('menu');const ch=window.HFStart?await window.HFStart():{mode:'invite'};document.body.classList.remove('menu');
 const r=await fetch(ch.mode==='match'?'/api/match':'/api/games',{method:'POST'});id=(await r.json()).id;if(ch.mode==='bot')BOTREQ=ch.level;if(ch.mode==='tutorial'){BOTREQ='tutorial';TUTNAME=ch.name||'Spieler'}history.replaceState(null,'','#'+id)}
 GAME=id;
 if(store.get('wf_name')||BOTREQ==='tutorial'){connect();return}
@@ -336,7 +340,7 @@ let AC=null,NB=null,MG=null,MUTE=false;const LS={},NT={uzi:55,stg:200,gl:120,nad
 function au(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate,b=AC.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;NB=b;MG=AC.createGain();MG.gain.value=.5;const cp=AC.createDynamicsCompressor();MG.connect(cp);cp.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();if(AC){MG.gain.value=.5*OPT.fx;MUSIC.start(AC)}return AC}
 function nz(o,t0,dur,type,f,g,q){const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(fl);fl.connect(ga);ga.connect(o);s.start(t0,Math.random()*.5);s.stop(t0+dur+.02)}
 function tn(o,t0,dur,f0,f1,g,type){const s=AC.createOscillator();s.type=type||'sine';s.frequency.setValueAtTime(f0,t0);s.frequency.exponentialRampToValueAtTime(f1,t0+dur);const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(ga);ga.connect(o);s.start(t0);s.stop(t0+dur+.02)}
-function sfx(k,x,y,T){if(MUTE||!AC||!MG)return;const now=AC.currentTime;if(now-(LS[k]||-9)<NT[k]/1000)return;LS[k]=now;
+function sfx(k,x,y,T){if(MUTE||!AC||!MG||(!B()&&DEMO.b))return;const now=AC.currentTime;if(now-(LS[k]||-9)<NT[k]/1000)return;LS[k]=now;
 const sp=R.projC(x,y),sx=sp[0],sy=sp[1],vw=cv.clientWidth,vh=cv.clientHeight,on=sx>=0&&sx<=vw&&sy>=0&&sy<=vh,o=AC.createGain();o.gain.value=on?1:.3;const pn=AC.createStereoPanner();pn.pan.value=Math.max(-1,Math.min(1,(sx-vw/2)/(vw/2)))*.7;o.connect(pn);pn.connect(MG);const t=now+.005;
 if(k==='pick'){o.gain.value*=.55*(T??1);const f=1700+Math.random()*500;nz(o,t,.025,'highpass',3200,.3);tn(o,t,.09,f,f*.92,.16,'triangle');nz(o,t+.012,.07,'bandpass',700,.22,1.5)} // pickaxe on rock
 else if(k==='ham'){for(const at of[0,.11]){nz(o,t+at,.03,'highpass',2400,.3);tn(o,t+at,.07,480,190,.22,'square');nz(o,t+at,.06,'bandpass',900,.25,2)}}
@@ -466,9 +470,9 @@ function killerOf(u){const lh=u.lh,b=B();if(lh?.by)return lh.by;if(!lh||!b)retur
 function mkCp(u){const lh=u.lh,fd=(lh?Math.atan2(u.y-lh.y,u.x-lh.x):Math.random()*6.283)+(Math.random()-.5)*.7;if(CP.length>200)CP.shift();return{t:B()?.tick??0,x:u.x,y:u.y,team:u.team,w:skinOf(u),by:killerOf(u),fd,t0:performance.now(),R:12+Math.random()*7,s:Array.from({length:8},()=>Math.random()),br:Array.from({length:12},()=>.72+Math.random()*.55)}}
 
 // ---------- the field: follows the server clock, effects from the simulation's events ----------
-function frameStep(dt){const b=B();if(!b)return;
+function frameStep(dt){let b=B(),demo=false;if(b&&DEMO.b)DEMO.stop();if(!b){b=DEMO.b;demo=true;if(!b)return}if(MG){const g=demo?0:.5*OPT.fx;if(MG.gain.value!==g)MG.gain.value=g}/* menu backdrop: no battle sound, only the music */
 if(SEAT!==null&&S.ph==='bat'&&b.dry[ME]&&!WASDRY)msg('dry');WASDRY=b.dry[ME];
-const lag=SESS.ph==='play'?SESS.target()-b.tick:0,quiet=lag>30,ev=SESS.advance();
+const lag=SESS.ph==='play'?SESS.target()-b.tick:0,quiet=lag>30,ev=demo?DEMO.step(dt):SESS.advance();
 if(quiet){for(const e of ev)if(e.k==='death'){if(e.u.t==='sol')CP.push(mkCp(e.u));else WR.push(wreck(e.u))}}
 else{ev.forEach(effect);GUNV?.events(ev);if(HL){HL.events(ev);SHK=JSHK=0}for(const u of b.units)dustOf(u,dt);for(const u of b.units)if(u.t!=='sol'&&!u.dead&&!u.home&&!HID.has(u)&&u.hp<.4*u.mh)damaged(u,dt)}
 if(S.fl.size){const at=new Map(b.units.map(u=>[u.id,u]));for(const[id,f]of S.fl){f.l-=dt;const s=at.get(id),t=at.get(f.tg);if(f.l<=0||!s||s.dead){S.fl.delete(id);continue}f.x=s.x;f.y=s.y;if(t&&!t.dead){f.x2=t.x;f.y2=t.y}f.hide=!!FOG&&s.team!==ME&&fogged(s.x,s.y)}}
@@ -636,9 +640,10 @@ for(const p of RPING)out.pings.push({x:p.x,y:p.y,k:(now-p.t0)/life});
 return out}
 // the ambulance heals: green pluses rise from what it has just healed
 function healFx(b,dt){if(!b)return;for(const u of b.units){if(u.hlt===undefined||b.tick-u.hlt>3||u.dead||PT.length>520)continue;if(Math.random()<dt*2.2)PT.push({x:u.x+(Math.random()-.5)*20,y:u.y+(Math.random()-.5)*14,vx:0,vy:0,h:2,vh:20,l:1.1,m:1.1,s:9,c:'120,235,140'})}}
+let DCX=RT.w/2;const demoCam=()=>{const t=performance.now(),b=DEMO.b;let sx=0,n=0;if(b)for(const u of b.units)if(!u.dead&&!u.home&&u.t==='sol'){sx+=u.x;n++}if(n>3)DCX+=(sx/n-DCX)*.01;R.orbit(Math.sin(t/11000)*.2);R.focus(DCX,RT.h*.5+Math.sin(t/13000)*400,3.1)}; // the backdrop follows the fighting, closely, swaying slowly
 let LT=performance.now(),LUI=0;
 (function loop(){const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;
-try{frameStep(dt);S.sites=siteList();healFx(B(),dt);const b=B();fogUpdate(b);gunView();viewBtn(b);{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
+try{frameStep(dt);S.sites=siteList();healFx(B(),dt);const b=B()||DEMO.b;if(!B()&&b)demoCam();fogUpdate(b);gunView();viewBtn(b);{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
 R.frame({radar:radarView(b,now),TR,S,ME,city:b?b.city:null,ctick:b?b.tick:0,emps:b?b.emps:null,fog:FOG&&FOG.front===undefined?FOG:null,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],yard:b?{dry:b.dry||[false,false],works:(b.works||[{},{}]).map((w,i)=>i===ME||!yardHid()?w:{})}:null,speed:SESS.speed||1,air:strikes(b),gunship:gunshipAir(b),nukes:b?b.nukes:null,tick:b?b.tick:0,boom:boomShake(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);bounties(L);drawArrow();unitWindow();countdownUi();pauseUi();
 pickSounds();R.setBuildings(b?fogMask(b.oilLv):[0,0],b?[b.chip,b.lab,b.sat].map(fogMask):undefined);
 if(now-LUI>250){LUI=now;botTurn();TUT.update();ui()}}catch(err){console.error(err)}

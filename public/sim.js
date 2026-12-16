@@ -1198,11 +1198,15 @@ function supportStep(b, u, d, fast, dt) {
     if (Math.abs(f.x - u.x) < 1300 && Math.abs(f.y - u.y) < 1300) { sx += f.x; sy += f.y; n++; }
   }
   if (!an) return;
-  const gx = (n ? sx / n : ax / an) - dir * 110, gy = n ? sy / n : ay / an;
-  const dx = gx - u.x, dy = gy - u.y, l = len(dx, dy);
-  if (l < 130) { u.a = turn(u, datan2(0, dir), dt); return; } // there: stands, facing the enemy
+  const rx = (n ? sx / n : ax / an) - dir * 110, ry = n ? sy / n : ay / an;
+  // the goal follows the army slowly (a low-pass), so that it does not jump when single units come and go; and a stop has a wide gap before it drives again
+  if (u.sgx === undefined) { u.sgx = rx; u.sgy = ry; } else { const k = Math.min(1, 0.5 * dt); u.sgx += (rx - u.sgx) * k; u.sgy += (ry - u.sgy) * k; }
+  const gx = u.sgx, gy = u.sgy, dx = gx - u.x, dy = gy - u.y, l = len(dx, dy);
+  if (l < 240) u.park = 1; else if (l > 520) u.park = 0;
+  if (u.park) { u.a = turn(u, datan2(0, dir), dt); return; } // there: stands, facing the enemy
   let wx = dx / l, wy = dy / l;
   if (b.city?.length && cityBlocked(b.city, u.x, u.y, gx, gy, hbOf(u) + 3)) { // in the town: the street, not the straight line (the way leads towards the enemy end)
+    if ((gx - u.x) * dir < 0) { u.a = turn(u, datan2(0, dir), dt); return; } // the streets only lead towards the enemy: when the army is behind, it waits in the town (it used to crawl along the field's edge)
     const t = cityWay(b, u, townClass(u.t));
     if (t?.inside) { const tx = t.x - u.x, ty = t.y - u.y, tl = len(tx, ty) || 1; wx = tx / tl; wy = ty / tl; }
   }

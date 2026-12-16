@@ -237,7 +237,7 @@ export function createRenderer(cv) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.setClearColor(0x010204);
+  renderer.setClearColor(0x1c150c); // warm dark like the page behind it: no blue flash before the first picture
   let shadowTick = 0;
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x010204, 70, 150);
@@ -588,8 +588,10 @@ export function createRenderer(cv) {
 
   // the town in the middle: built once per match (and per skin), the falls are played from the tick of the battle
   let cityG = null;
+  const sameTown = (a, b) => a.length === b.length && a[0].x === b[0].x && a[0].y === b[0].y && a[a.length - 1].x === b[b.length - 1].x && a[a.length - 1].seed === b[b.length - 1].seed;
   function syncCity(city, tick, PT, dt) {
     const key = city && city.length ? city : null, sk = 1;
+    if (cityG && key && cityKey && cityKey !== key && cityG.sk === sk && sameTown(cityKey, key)) { cityG.rebind(key); cityKey = key; } // the same town of another match (the menu backdrop -> the match): no rebuild, the houses stand again
     if (cityG && (cityKey !== key || cityG.sk !== sk)) { ZG.remove(cityG.root); cityG.dispose(); cityG = null; }
     if (!cityG && key) { cityG = buildCity(key); cityG.sk = sk; ZG.add(cityG.root); }
     if (cityKey !== key) { cityKey = key; repaint(); } // the ground of the town is part of the ground texture

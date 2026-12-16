@@ -11,12 +11,18 @@ const lang = () => {
   try { const v = localStorage.getItem('wf_lang'); if (v === 'de' || v === 'en') return v; } catch (e) {}
   return (navigator.language || '').toLowerCase().startsWith('de') ? 'de' : 'en';
 };
+// pixel pictures (seit 17.12.2026): drawn square by square, like the letters of the menu; '#' = filled
 const ICON = {
-  find: '<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21M11 7v8M7 11h8"/>',
-  inv: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
-  bot: '<rect x="5" y="8" width="14" height="11" rx="1"/><path d="M12 8V4M9 13h.01M15 13h.01M9 16h6M3 12v3M21 12v3"/>',
+  find: ['...#####.....', '..#.....#....', '.#...#...#...', '.#...#...#...', '.#.#####.#...', '.#...#...#...', '.#...#...#...', '..#.....#....', '...#####.....', '........##...', '.........##..', '..........##.', '...........##'],
+  inv: ['..#####...#####..', '.#.....#.#.....#.', '#.......#.......#', '#...#########...#', '#.......#.......#', '.#.....#.#.....#.', '..#####...#####..'],
+  bot: ['......#......', '......#......', '..#########..', '.#.........#.', '.#..##.##..#.', '##..##.##..##', '##.........##', '.#..#####..#.', '.#.........#.', '..#########..'],
 };
-const svg = (k) => `<svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true">${ICON[k]}</svg>`;
+const svg = (k) => {
+  const rows = ICON[k];
+  let r = '';
+  rows.forEach((row, y) => { for (const m of row.matchAll(/#+/g)) r += `<rect x="${m.index}" y="${y}" width="${m[0].length}" height="1"/>`; });
+  return `<svg class="st-i" viewBox="0 0 ${rows[0].length} ${rows.length}" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+};
 const corners = '<i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i class="c c4"></i>';
 
 window.HFStart = function () {

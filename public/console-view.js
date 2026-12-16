@@ -53,7 +53,7 @@ export function resourceModel(rt) {
   const t = txt(rt.lang), balance = Math.round((num(rt.oilIn) - num(rt.oilOut)) * 10) / 10;
   const b = balance ? `${balance > 0 ? '+' : '−'}${Math.abs(balance).toLocaleString(rt.lang === 'en' ? 'en' : 'de')}/s` : '';
   const cr = num(rt.chipIn), chipBal = cr ? `+${(Math.round(cr * 100) / 100).toLocaleString(rt.lang === 'en' ? 'en' : 'de')}/s` : '';
-  return { label: t.oil, oil: String(Math.floor(num(rt.oil))), balance: b, chips: String(Math.floor(num(rt.chips))), chipBal, chipsLabel: t.chips, showChips: num(rt.chipLv) > 0 || num(rt.chips) > 0, dry: !!rt.dry };
+  return { label: t.oil, oilN: Math.floor(num(rt.oil)), oilRate: balance, chipN: Math.floor(num(rt.chips)), chipRate: Math.round(cr * 100) / 100, oil: String(Math.floor(num(rt.oil))), balance: b, chips: String(Math.floor(num(rt.chips))), chipBal, chipsLabel: t.chips, showChips: num(rt.chipLv) > 0 || num(rt.chips) > 0, dry: !!rt.dry };
 }
 
 /** Income box: integer per second and whether the +10 % sign shows. Spectators have no money, so no rate either (null). */

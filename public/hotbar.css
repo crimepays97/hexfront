@@ -111,3 +111,14 @@
 #pausebox.timed .pb-s{font-size:28px}
 #pausebox .pb-go{font:inherit;cursor:pointer;padding:6px 18px;color:hsl(calc(188 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 90%);background:hsl(calc(190 + var(--ui-dh,0)) calc(80% * var(--ui-sat,1)) 50% / 0.15);border:1px solid hsl(calc(190 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 55%)}
 #pausebox .pb-go:hover{background:hsl(calc(190 + var(--ui-dh,0)) calc(80% * var(--ui-sat,1)) 50% / 0.3)}
+
+/* unit cards without a name (17.12.2026): bigger picture, the price below it, tier II and III add the microchip price in a line of its own */
+.hb-card.hb-u{justify-content:center;gap:2px}
+.hb-card.hb-u .hb-img{height:30px}
+.hb-card.hb-u .hb-price{text-align:center}
+.hb-card.hb-u .hb-chip{position:static;justify-content:center;width:100%;font-size:12px;line-height:12px}
+@media (min-width:821px){
+  #bars .hb-card.hb-u{height:60px;min-width:62px;padding:3px 6px}
+  #bars .hb-card.hb-u .hb-img{height:28px}
+  #bars .hb-card.hb-u .hb-img svg{width:28px;height:28px}
+}

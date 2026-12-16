@@ -4,6 +4,7 @@
 // Zustands-, Sprach-, Groessen- oder Schriftaenderung. Texte und Zahlen kommen aus console-view.js (rein, ohne DOM).
 // Dieses Modul setzt auch das Layout: Eck-Layout ab 780 px Fensterbreite, sonst flat (am unteren Rand, ueber dem Tablet).
 import * as INS from './instruments3d.js';
+import { drawLedInt } from './instruments.js';
 import { uiKey, onChange, ui } from './colors.js';
 import { skin } from './skin.js';
 import { FACTIONS, logoSvg } from './factions.js';
@@ -11,6 +12,8 @@ import { txt, playerRows, resourceModel, scoreModel, incomeModel, moneyValue, ti
 
 export const FLAT_BELOW = 780; // window width below which tablet and console lie flat at the bottom edge (tablet never smaller than 440 px wide)
 const clamp = (lo, v, hi) => Math.min(hi, Math.max(lo, v));
+const RES_W = 340, RES_H = 60; // the resource faces: half the size of the money face
+let lastRes = null;
 const MONEY_W = 680, MONEY_H = 120; // logical drawing sizes: the faces are drawn as designed, then scaled onto the canvas
 let lang = 'de', scale = 1, last = null;
 const sig = new WeakMap();
@@ -61,10 +64,58 @@ function drawIncome(value) {
   if (sig.get(cv) === s) return; sig.set(cv, s);
   paint(cv, MONEY_W, MONEY_H, (g, w, h) => cleanFace(g, w, h, value, lang, true));
 }
+/** One pixel picture: rows of '#' (light), 'o' (dim) and '.' (empty), drawn square by square so it matches the pixel face of the letters. */
+const PIX = {
+  oil: ['.....#.....', '....###....', '....###....', '...#####...', '...#####...', '..#######..', '..##oo###..', '.###o######', '.###o######', '.##########', '.##########', '..########.', '...#####...'].map((r) => r.padEnd(11, '.').slice(0, 11)),
+  chip: ['..#.#.#.#..', '.#########.', '##ooooooo##', '.#o#####o#.', '##o#...#o##', '.#o#...#o#.', '##o#...#o##', '.#o#####o#.', '##ooooooo##', '.#########.', '..#.#.#.#..'],
+};
+const ARROW = { up: ['..#..', '.###.', '#####'], down: ['#####', '.###.', '..#..'] };
+function pixels(g, rows, x, y, p, hi, dim) {
+  rows.forEach((row, r) => { for (let c = 0; c < row.length; c++) { const k = row[c]; if (k === '.') continue; g.fillStyle = k === 'o' ? dim : hi; g.fillRect(x + c * p, y + r * p, p, p); } });
+}
+/** A resource face (oil, microchips): pixel picture in front, the number in the digits of the money face, smaller; the change per second beside the picture
+ *  (a pixel arrow up in light, down in red, a dash when nothing changes). */
+function resFace(g, w, h, kind, value, rate, dry, lang) {
+  if (skin() === 'desert' && hasFaces()) return resLed(g, w, h, kind, value, rate, dry, lang);
+  const hi = ui('#e8fbff'), dim = ui('#6cc8de'), bad = '#ff9d96', base = h * 0.8, font = (px) => `${px}px ShareTechMono, 'Courier New', monospace`, loc = lang === 'en' ? 'en-US' : 'de-DE';
+  const rows = PIX[kind], p = Math.max(2, Math.floor((h * 0.74) / rows.length));
+  pixels(g, rows, 8, (h - rows.length * p) / 2 - 1, p, dry && kind === 'oil' ? bad : hi, dry && kind === 'oil' ? '#a8564f' : dim);
+  g.textBaseline = 'alphabetic';
+  g.font = font(h * 0.86); g.fillStyle = dry && kind === 'oil' ? bad : hi; g.textAlign = 'right';
+  g.fillText(value === null ? '—' : Math.floor(value).toLocaleString(loc), w - 8, base);
+  const x0 = 8 + 11 * p + 12, ap = Math.max(2, Math.round(h * 0.07)), col = rate < 0 ? bad : rate > 0 ? hi : dim;
+  if (rate) pixels(g, rate > 0 ? ARROW.up : ARROW.down, x0, base - 3 * ap - h * 0.05, ap, col, col); else { g.fillStyle = dim; g.fillRect(x0, base - ap * 1.6 - h * 0.05, ap * 5, ap); }
+  g.font = font(h * 0.34); g.fillStyle = col; g.textAlign = 'left';
+  g.fillText(rate ? Math.abs(rate).toLocaleString(loc) + '/s' : '0/s', x0 + 5 * ap + 6, base - h * 0.05);
+}
+/** Desert skin: the same face as the money (dark glass with scanlines, amber seven-segment digits), smaller; the pixel picture stands where the $ stands. */
+function resLed(g, w, h, kind, value, rate, dry, lang) {
+  const on = dry && kind === 'oil' ? '#ff6a5a' : AMBER.on, off = dry && kind === 'oil' ? 'rgba(255,106,90,0.08)' : AMBER.off, loc = lang === 'en' ? 'en-US' : 'de-DE';
+  INS.bevelPath(g, 2, 2, w - 4, h - 4, 8, 5); g.fillStyle = ui('#021019'); g.fill();
+  g.save(); g.clip(); g.fillStyle = 'rgba(79,230,255,.06)'; for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
+  const cells = 6, dh = h * 0.6, cw = 21;
+  g.shadowColor = on; g.shadowBlur = 5; drawLedInt(g, value, w - 12, (h - dh) / 2, cw, dh, cells, on, off); g.shadowBlur = 0;
+  g.restore();
+  g.strokeStyle = ui('#2cc4e6'); g.lineWidth = 2; g.save(); g.shadowColor = ui('#2cc4e6'); g.shadowBlur = 6; INS.bevelPath(g, 2, 2, w - 4, h - 4, 8, 5); g.stroke(); g.restore();
+  const rows = PIX[kind], p = Math.max(2, Math.floor((h * 0.7) / rows.length)), bad = '#ff9d96', hi = AMBER.on;
+  pixels(g, rows, 10, (h - rows.length * p) / 2, p, dry && kind === 'oil' ? bad : hi, dry && kind === 'oil' ? '#a8564f' : '#a86f10');
+  const x0 = 10 + 11 * p + 12, ap = 3, col = rate < 0 ? bad : rate > 0 ? hi : '#a86f10', base = h * 0.66;
+  if (rate) pixels(g, rate > 0 ? ARROW.up : ARROW.down, x0, base - 3 * ap, ap, col, col); else { g.fillStyle = col; g.fillRect(x0, base - 2 * ap, ap * 5, ap); }
+  g.font = `${h * 0.3}px ShareTechMono, 'Courier New', monospace`; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = col;
+  g.fillText(rate ? Math.abs(rate).toLocaleString(loc) + '/s' : '0/s', x0 + 5 * ap + 6, base);
+}
+function drawRes(id, kind, value, rate, dry) {
+  const cv = document.getElementById(id);
+  if (!cv || !cv.offsetWidth) return;
+  const s = [value, rate, dry, lang, cv.offsetWidth, scale, window.devicePixelRatio, uiKey()].join('|');
+  if (sig.get(cv) === s) return; sig.set(cv, s);
+  paint(cv, RES_W, RES_H, (g, w, h) => resFace(g, w, h, kind, value, rate, dry, lang));
+}
 function redraw() {
   if (!last) return;
   drawMoney(last.money);
   drawIncome(last.income);
+  if (lastRes) { drawRes('oilCv', 'oil', lastRes.oil, lastRes.oilRate, lastRes.dry); drawRes('chipCv', 'chip', lastRes.chips, lastRes.chipRate, false); }
 }
 
 onChange((k) => { if (k === 'ui') redraw(); });
@@ -85,15 +136,15 @@ export function mount() {
   const c = document.getElementById('console');
   c.innerHTML = '<div class="cpanel" id="cMain"><div id="cStat">' +
     '<div id="tick" data-mode="idle"><i id="wheel" aria-hidden="true"></i><div id="tickT"></div></div></div>' +
-    '<div id="cMoney"><span class="cl" id="lMoney"></span><canvas id="moneyCv" role="img"></canvas><div id="cInc"><span id="incBonus" hidden></span><span id="incT"></span></div></div></div>';
+    '<div id="cMoney"><canvas id="moneyCv" role="img"></canvas><div id="cInc"><span id="incBonus" hidden></span><span id="incT"></span></div></div></div>';
   // time left and the balance of power sit at the top centre
   const score = document.createElement('div'); score.id = 'scorebox'; score.hidden = true;
   score.innerHTML = '<div class="sc-top"><span class="sc-nm me" id="scNmMe"></span><div id="scTime" role="timer"></div><span class="sc-nm foe" id="scNmFoe"></span></div><div class="sc-row"><b class="me" id="scMe"></b><div id="scBar" role="img"><i id="scFill"></i></div><b class="foe" id="scFoe"></b></div><div class="sc-town" id="scTown"><span id="scTownL"></span> <b class="me" id="scTMe"><span id="scTMeN"></span></b> : <b class="foe" id="scTFoe"><span id="scTFoeN"></span></b></div>' +
     '<div id="scTick" role="timer" hidden><i id="scTickFill"></i><span id="scTickT"></span></div>'; // the 20 s ticker: a bar running through without steps
   (document.getElementById('hud') || document.body).append(score);
   // oil (and microchips): a small module of its own right under the money
-  const oil = document.createElement('div'); oil.id = 'oilbox'; oil.className = 'cpanel'; oil.hidden = true;
-  oil.innerHTML = '<div class="ob-col"><div class="ob-line"><svg viewBox="0 0 24 30" width="26" height="33" aria-hidden="true"><defs><radialGradient id="oilg" cx="36%" cy="58%" r="70%"><stop offset="0" stop-color="#5a6470"/><stop offset=".35" stop-color="#14181d"/><stop offset="1" stop-color="#000"/></radialGradient></defs><path d="M12 1C12 1 2.5 13 2.5 19.5a9.5 9.5 0 0 0 19 0C21.5 13 12 1 12 1z" fill="url(#oilg)" stroke="#9fdcec" stroke-width="1"/><path d="M6.5 19c0-3 1.6-5.6 3.6-8.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/><circle cx="7.4" cy="23" r="1.2" fill="#fff" opacity=".7"/></svg><b id="resOil"></b><span id="resBal"></span></div><div class="ob-line ob-chips" hidden><svg class="ob-chipicon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><defs><linearGradient id="chipg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a6470"/><stop offset=".45" stop-color="#14181d"/><stop offset="1" stop-color="#000"/></linearGradient></defs><g stroke="#9fdcec" stroke-width="1.3" stroke-linecap="round"><path d="M9 6V2.5M12 6V2.5M15 6V2.5M9 18v3.5M12 18v3.5M15 18v3.5M6 9H2.5M6 12H2.5M6 15H2.5M18 9h3.5M18 12h3.5M18 15h3.5"/></g><rect x="6" y="6" width="12" height="12" rx="1.8" fill="url(#chipg)" stroke="#9fdcec" stroke-width="1.2"/><rect x="9.4" y="9.4" width="5.2" height="5.2" rx=".8" fill="none" stroke="#fff" stroke-width="1.3" opacity=".85"/><circle cx="7.9" cy="7.9" r=".9" fill="#fff" opacity=".8"/></svg><b id="resChips"></b><span id="resChipBal"></span></div></div>';
+  const oil = document.createElement('div'); oil.id = 'oilbox'; oil.className = 'cpanel';
+  oil.innerHTML = '<canvas id="oilCv" role="img"></canvas><canvas id="chipCv" role="img"></canvas>';
   c.append(oil);
   window.addEventListener('resize', layout);
   window.addEventListener('orientationchange', layout);
@@ -169,11 +220,9 @@ export function update(rt) {
   lastTown = [sc.tMe, sc.tFoe];
   document.getElementById('scFill').style.width = (sc.share * 100).toFixed(1) + '%';
   const bar = document.getElementById('scBar'); bar.title = sc.units; bar.setAttribute('aria-label', `${sc.units} ${sc.me} : ${sc.foe}`);
-  const res = resourceModel(rt), box = document.getElementById('oilbox');
-  box.hidden = !res; box.classList.toggle('dry', !!res?.dry); box.title = res ? res.label : '';
-  setText('resOil', res ? res.oil : ''); setText('resBal', res ? res.balance : '');
-  const cl = document.querySelector('#oilbox .ob-chips'); cl.hidden = !res?.showChips;
-  cl.title = res ? res.chipsLabel : ''; setText('resChips', res ? res.chips : ''); setText('resChipBal', res ? res.chipBal : '');
+  const res = resourceModel(rt);
+  lastRes = res ? { oil: res.oilN, oilRate: res.oilRate, chips: res.chipN, chipRate: res.chipRate, dry: res.dry, oilLabel: res.label, chipLabel: res.chipsLabel } : { oil: null, oilRate: 0, chips: null, chipRate: 0, dry: false, oilLabel: t.oil, chipLabel: t.chips };
+  document.getElementById('oilCv').title = lastRes.oilLabel; document.getElementById('chipCv').title = lastRes.chipLabel;
   const tk = tickModel(rt), el = document.getElementById('tick'), wheel = document.getElementById('wheel');
   if (el.dataset.mode !== tk.mode) el.dataset.mode = tk.mode;
   setText('tickT', tk.mode === 'tick' ? tk.secs + ' s' : tk.text);
@@ -190,7 +239,6 @@ export function update(rt) {
     setText('scTickT', tk.secs + ' s'); st.title = tk.text;
   }
   lastTickFrac = tk.frac;
-  setText('lMoney', t.money);
   const b = document.getElementById('incBonus'); b.hidden = !inc.bonus; setText('incBonus', t.bonus); b.title = t.bonusTip;
   const it = document.getElementById('incT'); it.hidden = inc.value === null;
   setText('incT', inc.value === null ? '' : (inc.value < 0 ? '− ' : '+ ') + Math.abs(inc.value).toLocaleString(lang === 'en' ? 'en-US' : 'de-DE') + ' $/s'); it.classList.toggle('neg', inc.value < 0); it.title = t.incomeAria;

@@ -75,3 +75,14 @@
 #start .st-tut:hover,#start .st-tut:focus-visible{border-color:var(--ac);outline:2px solid var(--ac);outline-offset:3px}
 #start .st-tut .st-n{font-size:clamp(15px,1.6vw,19px);letter-spacing:.2em;text-transform:uppercase}
 #start .st-tut .st-d{font-size:12px;opacity:.75}
+
+/* Menu (seit 17.12.2026): Sprache, Einstellungen, Musik und Hilfe oben rechts bleiben klickbar (ueber dem Menue, #start liegt auf z 9);
+   die Spiel-Konsole und die Leisten gehoeren nicht ins Menue. Dahinter laeuft das Demo-Gefecht (menu-demo.js). */
+#tools,#helpBtn{z-index:12}
+#helpBtn{pointer-events:auto}
+body.menu #bottom,body.menu #bars{display:none!important}
+#start{background:rgba(22,15,8,.5);backdrop-filter:none}
+
+/* the lobby overlay (waiting.js) lies over everything at z 55: the tools stay usable above it */
+body:has(#wwait) :is(#hud,#helpBtn){z-index:60}
+body.menu #hud{z-index:12}

@@ -66,6 +66,18 @@ function drawChar(ctx, ch, x, y, w, h, on, off) {
   }
 }
 
+/** A whole number in `cells` seven-segment cells, right aligned at x = right (leading cells stay dark); for the small resource faces. */
+export function drawLedInt(ctx, value, right, y, cw, dh, cells, on, off) {
+  const str = value === null ? '' : String(Math.max(0, Math.floor(value))).slice(-cells), gap = cw * 0.12;
+  ctx.save();
+  ctx.translate(0, y + dh); ctx.transform(1, 0, -SLANT, 1, 0, 0); ctx.translate(0, -(y + dh));
+  for (let i = 0; i < cells; i++) {
+    const k = i - (cells - str.length);
+    drawChar(ctx, k >= 0 ? str[k] : '', right - (cells - i) * cw, y, cw - gap, dh, value === null ? off : on, off);
+  }
+  ctx.restore();
+}
+
 /** Draws 8 seven-segment digits (whole dollars) behind a LED dollar sign; small dots group them by thousands. */
 export function drawSegments(ctx, w, h, value, opts = {}) {
   const { digits, off: isOff } = splitMoney(value);

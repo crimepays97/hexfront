@@ -39,11 +39,10 @@ export function hotbar(ctx) {
     const off = !ctx.live || poor || noChips || noRoom;
     const name = cardName(key, lang);
     const why = !ctx.live ? t.off : noRoom ? t.full : poor ? t.need : noChips ? t.needChips : `${t.places(placesOf(key))} · ${t.tip}`;
-    return `<button type="button" class="hb-card${SPECIAL[key] ? ' hb-gold' : ''}${off ? ' hb-off' : ''}${n > 0 ? ' hb-on' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${name} · ${SPECIAL[key] ? `${lang === 'de' ? 'Spezialeinheit der' : 'Special Unit of the'} ${SPECIAL[key]} · ` : ''}${num(price, lang)} $${cp ? ` · ${t.chipsAria(cp)}` : ''} · ${why}`)}">` +
-      `<span class="hb-img">${icon(CARD_ICON[key], { size: 26 })}</span>` +
-      `<span class="hb-name">${esc(name)}</span>` +
+    return `<button type="button" class="hb-card hb-u${SPECIAL[key] ? ' hb-gold' : ''}${off ? ' hb-off' : ''}${n > 0 ? ' hb-on' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${name} · ${SPECIAL[key] ? `${lang === 'de' ? 'Spezialeinheit der' : 'Special Unit of the'} ${SPECIAL[key]} · ` : ''}${num(price, lang)} $${cp ? ` · ${t.chipsAria(cp)}` : ''} · ${why}`)}">` +
+      `<span class="hb-img">${icon(CARD_ICON[key], { size: 30 })}</span>` + // no name on the card: it stands in the hover window and in the aria label
       `<span class="hb-price">${priceK(price, lang)}</span>` +
-      (cp ? `<i class="hb-chip${noChips ? ' hb-short' : ''}">${icon('chip', { size: 9 })}${cp}</i>` : '') +
+      (cp ? `<i class="hb-chip${noChips ? ' hb-short' : ''}">${icon('chip', { size: 11 })}${cp}</i>` : '') +
       (n > 0 ? `<b class="hb-count">${n}</b>` : '') + (SPECIAL[key] ? STAR : '') + `</button>`;
   };
   const cards = [1, 2, 3].map((tier) => {
