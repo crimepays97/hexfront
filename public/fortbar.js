@@ -36,7 +36,7 @@ const cooling = (c, key) => (key === 'strike' ? c.strikeCd : key === 'emp' ? c.e
 export function tacbar(ctx) {
   const lang = ctx.lang === 'de' ? 'de' : 'en', t = TT[lang], money = Number(ctx.money) || 0;
   const cards = TAC_CARDS.map((key) => {
-    const price = cardPrice(key), sel = ctx.placing === key, cd = cooling(ctx, key), off = !ctx.live || cd > 0 || (money < price && !sel), name = cardName(key, lang);
+    const price = ctx.tacPrices?.[key] ?? cardPrice(key), sel = ctx.placing === key, cd = cooling(ctx, key), off = !ctx.live || cd > 0 || (money < price && !sel), name = cardName(key, lang);
     const why = !ctx.live ? t.off : cd > 0 ? t.cool(cd) : sel ? t.put : money < price ? t.need : key === 'gunship' ? NOW[lang] : t.aim;
     return `<button type="button" class="hb-card hb-u${off ? ' hb-off' : ''}${sel ? ' hb-sel' : ''}" data-card="${key}" aria-disabled="${off}"${sel ? ' aria-pressed="true"' : ''} aria-label="${esc(`${name} · ${num(price, lang)} $ · ${why}`)}">` +
       `<span class="hb-art"></span><span class="hb-img">${icon(CARD_ICON[key], { size: 26 })}</span><span class="hb-name">${esc(name)}</span><span class="hb-price">${cd > 0 ? `${cd} s` : priceK(price, lang)}</span></button>`;
@@ -51,6 +51,6 @@ export function fortbarClick(ctx, el) {
   if (!ctx.live || !(FORT_CARDS.includes(key) || TAC_CARDS.includes(key))) return null;
   if (ctx.placing === key) return { type: 'fortSel', key };
   if (cooling(ctx, key) > 0) return null;
-  if ((!TAC_CARDS.includes(key) && (isFull(ctx) || (ctx.kinds?.[key] || 0) >= 2)) || (Number(ctx.money) || 0) < cardPrice(key)) return null;
+  if ((!TAC_CARDS.includes(key) && (isFull(ctx) || (ctx.kinds?.[key] || 0) >= 2)) || (Number(ctx.money) || 0) < (ctx.tacPrices?.[key] ?? cardPrice(key))) return null;
   return { type: 'fortSel', key };
 }

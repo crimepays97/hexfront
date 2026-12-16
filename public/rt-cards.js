@@ -6,7 +6,7 @@ import { facMods } from './factions.js';
 
 export const UNIT_CARDS = ['uzi', 'ak', 'flame', 'gl', 'snp', 'tec', 'jav', 'bik', 'rek', 'pio', 'med', 'rad', 'mini', 'kol', 'dro', 'mas']; // from the cheapest to the dearest
 /** Tier of every unit: it is worth that many points in the balance of forces (TIERS in the unit bar). */
-export const TIER = { uzi: 1, ak: 1, flame: 1, gl: 1, snp: 1, tec: 2, jav: 1, bik: 1, rek: 1, pio: 1, med: 1, rad: 1, mini: 3, kol: 3, dro: 3, mas: 4 };
+export const TIER = { uzi: 1, ak: 1, flame: 1, gl: 1, snp: 1, tec: 2, jav: 2, bik: 1, rek: 1, pio: 1, med: 1, rad: 1, mini: 3, kol: 3, dro: 3, mas: 4 };
 /** Deployment points a unit of a tier takes in the standing order (RT.maxQueue of them). The score of a breakthrough goes by TIER. */
 export const TIER_PLACES = [0, 1, 3, 5, 7];
 export const placesOf = (key) => TIER_PLACES[TIER[key] ?? 1];
@@ -24,8 +24,8 @@ export const FORT_CARDS = ['mor', 'mg', 'pak', 'camp'];
 /** Price of one card: soldier + weapon for ak/pzf/sg; otherwise the machine plus its crew at the soldier price (A8). */
 export function cardPrice(key) {
   if (key === 'strike' || key === 'emp') return 250_000;
-  if (key === 'gunship') return 500_000;
-  if (key === 'nuke') return 750_000;
+  if (key === 'gunship') return 1_500_000;
+  if (key === 'nuke') return 1_000_000;
   if (SOLDIER_PRICE[key]) return SOLDIER_PRICE[key];
   if (WEAPONS[key]) return UNITS.sol.c + WEAPONS[key].c;
   const u = UNITS[key];
@@ -34,7 +34,7 @@ export function cardPrice(key) {
 }
 
 /** Microchips a card costs on top of its price in money (Ben 16.12.2026, docs/packages/mikrochips.md). Set per unit, not derived from the tier: ask the human before giving or taking a chip price. Paid once when the card is ordered, 90 % back when it is taken out. */
-export const CHIP_PRICE = { mini: 40, kol: 40, dro: 50, mas: 125 };
+export const CHIP_PRICE = { jav: 10, mini: 40, kol: 40, dro: 50, mas: 125 };
 export const chipPrice = (key) => CHIP_PRICE[key] ?? 0;
 /** What a side pays for a unit card: its faction can give a discount (Freiheitskämpfer: 10 %, money and chips). The base price stays in cardPrice/chipPrice. */
 export const unitPrice = (key, fac) => Math.round(cardPrice(key) * facMods(fac).disc);

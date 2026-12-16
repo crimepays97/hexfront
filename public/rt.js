@@ -44,6 +44,7 @@ export const RT = {
   buildCost: { chip: 150_000, lab: 200_000, sat: 500_000 },
   bounty: [0, 100, 500, 1000, 2000], // paid for a unit that kills an enemy, by the tier of the dead one
   strikeCool: 60 * 60,
+  tacGrow: 1.5, // gunship and atom bomb: every use makes the next one of this side 50 % dearer (tacPrice)
   gunCool: 90 * 60, // ticks between two gunships of a team
   nukeCool: 180 * 60, // ticks between two atom bombs of a team
   empCool: 60 * 60,
@@ -104,6 +105,8 @@ const newStats = () => ({
   bought: [{}, {}], spawned: [{}, {}], placed: [{}, {}], byCard: [{}, {}],
   hired: [0, 0], income: [0, 0], oilSales: [0, 0], oilSold: [0, 0], oilMade: [0, 0], oilUsed: [0, 0], given: [0, 0], gnssPaid: [0, 0],
 });
+/** What the next gunship or atom bomb costs this side: the card price, times RT.tacGrow for every one it has already called in. */
+export const tacPrice = (b, team, key) => Math.round(cardPrice(key) * RT.tacGrow ** (b?.st?.placed?.[team]?.[key] ?? 0));
 const bumpKey = (arr, team, key, n = 1) => arr.map((o, i) => (i === team ? { ...o, [key]: (o[key] ?? 0) + n } : o));
 const bumpNum = (arr, team, n) => arr.map((v, i) => (i === team ? v + n : v));
 /** Adds what a unit that leaves the match did (damage, kills, lost) to the totals of its card. */
@@ -276,9 +279,9 @@ function applyOne(b, team, a) {
   }
   if (a?.type === "gunship") {
     if (b.tick - b.gunAt[team] < RT.gunCool) return "cool";
-    if (b.money[team] < cardPrice("gunship")) return "money";
+    if (b.money[team] < tacPrice(b, team, "gunship")) return "money";
     b.gunAt = b.gunAt.map((v, i) => (i === team ? b.tick : v)); // new arrays: rtPreview works on a shallow copy
-    b.money[team] -= cardPrice("gunship");
+    b.money[team] -= tacPrice(b, team, "gunship");
     b.st = { ...b.st, placed: bumpKey(b.st.placed, team, "gunship", 1) };
     b.gunships = [...b.gunships.filter((g) => b.tick < g.until), { id: b.nid++, team, tick: b.tick, until: b.tick + GUNSHIP.secs * 60, next: [0, 0] }];
     return null;
@@ -286,9 +289,9 @@ function applyOne(b, team, a) {
   if (a?.type === "nuke") {
     if (!Number.isFinite(a.x) || !Number.isFinite(a.y)) return "bad";
     if (b.tick - b.nukeAt[team] < RT.nukeCool) return "cool";
-    if (b.money[team] < cardPrice("nuke")) return "money";
+    if (b.money[team] < tacPrice(b, team, "nuke")) return "money";
     b.nukeAt = b.nukeAt.map((v, i) => (i === team ? b.tick : v)); // new arrays: rtPreview works on a shallow copy
-    b.money[team] -= cardPrice("nuke");
+    b.money[team] -= tacPrice(b, team, "nuke");
     b.st = { ...b.st, placed: bumpKey(b.st.placed, team, "nuke", 1) };
     b.nukes = [...b.nukes.filter((n) => (b.tick - n.tick) * DT <= NUKE.delay + NUKE.secs), { id: b.nid++, team, x: a.x, y: a.y, tick: b.tick }];
     return null;

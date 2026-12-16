@@ -13,12 +13,12 @@ const run = (b: any, n: number) => { const ev: any[] = []; for (let i = 0; i < n
 const soldiers = (b: any) => { rtApply(b, 1, { type: "queue", key: "ak", d: 1, n: 3 }); run(b, RT.ticks + 1); return b.units.filter((u: any) => u.team === 1 && u.card === "ak"); };
 
 describe("gunship", () => {
-  it("costs 1,000,000, can only shoot while it is there and has to reload", () => {
+  it("costs 1,500,000, can only shoot while it is there and has to reload", () => {
     const b = started();
     expect(rtApply(b, 0, { type: "shot", gun: 0, x: 100, y: 100 })).toBe("bad");
     const before = b.money[0];
     expect(rtApply(b, 0, { type: "gunship" })).toBeNull();
-    expect(before - b.money[0]).toBe(500_000);
+    expect(before - b.money[0]).toBe(1_500_000);
     expect(rtApply(b, 0, { type: "gunship" })).toBe("cool");
     expect(rtApply(b, 0, { type: "shot", gun: 1, x: 100, y: 100 })).toBeNull();
     expect(rtApply(b, 0, { type: "shot", gun: 1, x: 100, y: 100 })).toBe("cool");
