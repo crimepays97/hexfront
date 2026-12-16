@@ -531,6 +531,31 @@ export function buildCity(city) {
     sp.scale.setScalar(1.8); sp.renderOrder = 20; sp.visible = false; parent.add(sp);
     r = { sp, cv, t, last: -1, col: '' }; ringOf.set(k, r); return r;
   };
+  // the area in which a house is taken (HOUSE.zone round its walls, all buildings of the complex), as a glowing outline on the ground while it is being taken
+  const zoneOf = new Map();
+  const zoneFor = (k, hz, col) => {
+    let z = zoneOf.get(k);
+    const Z = HOUSE.zone, bb = hz.bb[k], x0 = bb[0] - Z - 6, y0 = bb[2] - Z - 6, w = bb[1] - bb[0] + 2 * Z + 12, h = bb[3] - bb[2] + 2 * Z + 12, px = Math.min(6, 360 / Math.max(w, h));
+    if (!z) {
+      const cv = document.createElement('canvas'); cv.width = Math.ceil(w * px); cv.height = Math.ceil(h * px);
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w * WS, h * WS), mat); m.rotation.x = -Math.PI / 2; m.renderOrder = 4; m.visible = false;
+      const c0 = f2w(x0 + w / 2, y0 + h / 2); m.position.set(c0.x, 0.05, c0.z); flagG.add(m);
+      z = { cv, t, m, col: '', x0, y0, px }; zoneOf.set(k, z);
+    }
+    if (z.col !== col) {
+      z.col = col; const g = z.cv.getContext('2d'), T = (r, d) => [(r.x - r.hw - d - z.x0) * z.px, (r.y - r.hh - d - z.y0) * z.px, (2 * (r.hw + d)) * z.px, (2 * (r.hh + d)) * z.px];
+      const path = (c, d) => { c.beginPath(); for (const i of hz.mem[k]) { const r = city[i], a = T(r, d); c.roundRect(a[0], a[1], a[2], a[3], Math.max(1, d * z.px)); } };
+      g.clearRect(0, 0, z.cv.width, z.cv.height);
+      g.globalAlpha = 0.2; g.fillStyle = col; path(g, Z); g.fill(); // the area, softly filled
+      g.globalAlpha = 1; // and its edge: the union filled, then the inside taken out again
+      const o = document.createElement('canvas'); o.width = z.cv.width; o.height = z.cv.height; const og = o.getContext('2d');
+      og.fillStyle = col; path(og, Z); og.fill(); og.globalCompositeOperation = 'destination-out'; path(og, Z - 8); og.fill();
+      g.drawImage(o, 0, 0); z.t.needsUpdate = true;
+    }
+    return z;
+  };
   const ease = (x) => x * x * (3 - 2 * x), clamp01 = (x) => Math.max(0, Math.min(1, x)), HOIST = 1500; // ms for a hoist / unrolling
   const smoke = fires.length ? smokeSources(fires) : null;
   if (smoke) root.add(smoke.points);
@@ -569,6 +594,8 @@ export function buildCity(city) {
           if (qq !== rg.last || col !== rg.col) { rg.last = qq; rg.col = col; drawRing(rg, q, col); }
           rg.sp.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top + FLAGH + 1.0, it.hb.position.z + f.sz); rg.sp.visible = true;
         } else rg.sp.visible = false;
+        const zn = showRing ? zoneFor(k, hz, '#' + (tk === me ? FM.own : FM.foe).color.getHexString()) : zoneOf.get(k);
+        if (zn) { zn.m.visible = showRing; if (showRing) zn.m.material.opacity = 0.72 + 0.28 * Math.sin(now / 260); } // the edge breathes while it is taken
         f.g.visible = !(it.hb.visible === false && !c.dead && !it.gone);
       });
     },
