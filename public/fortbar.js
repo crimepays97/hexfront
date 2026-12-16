@@ -5,23 +5,24 @@ import { FORT_CARDS, CARD_ICON, cardName, cardPrice } from './rt-cards.js';
 import { esc, num, priceK } from './hotbar.js';
 
 const T = {
-  de: { title: 'Befestigungen', full: 'Höchstzahl erreicht', need: 'zu teuer', kind: 'höchstens 2 je Art', off: 'nicht im Kampf', pick: 'Klick, dann bis zur eigenen Front setzen', aim: 'Klick, dann das Ziel anklicken', put: 'wird gesetzt' },
-  en: { title: 'Fortifications', full: 'limit reached', need: 'too expensive', kind: 'at most 2 of a kind', off: 'not in battle', pick: 'Click, then place up to your front', aim: 'Click, then click the target', put: 'placing' },
+  de: { title: 'Befestigungen', full: 'Höchstzahl erreicht', need: 'zu teuer', kind: 'höchstens 4 je Art', off: 'nicht im Kampf', pick: 'Klick, dann bis zur eigenen Front setzen', aim: 'Klick, dann das Ziel anklicken', put: 'wird gesetzt' },
+  en: { title: 'Fortifications', full: 'limit reached', need: 'too expensive', kind: 'at most 4 of a kind', off: 'not in battle', pick: 'Click, then place up to your front', aim: 'Click, then click the target', put: 'placing' },
 };
-const isFull = (c) => (Number(c.forts) || 0) >= (Number(c.maxForts) || 5);
+const isFull = (c) => (Number(c.forts) || 0) >= (Number(c.maxForts) || 10);
+const perKind = (c) => Number(c.maxPerFort) || 4;
 
 export function fortbar(ctx) {
   const lang = ctx.lang === 'de' ? 'de' : 'en';
   const t = T[lang];
-  const max = Number(ctx.maxForts) || 5, n = Number(ctx.forts) || 0, full = isFull(ctx), money = Number(ctx.money) || 0;
+  const max = Number(ctx.maxForts) || 10, n = Number(ctx.forts) || 0, full = isFull(ctx), money = Number(ctx.money) || 0;
   const cards = FORT_CARDS.map((key) => {
     const price = cardPrice(key), sel = ctx.placing === key;
-    const many = (ctx.kinds?.[key] || 0) >= 2;
+    const have = ctx.kinds?.[key] || 0, many = have >= perKind(ctx);
     const off = !ctx.live || full || many || (money < price && !sel);
     const name = cardName(key, lang);
     const why = !ctx.live ? t.off : full ? t.full : many ? t.kind : money < price ? t.need : sel ? t.put : t.pick;
     return `<button type="button" class="hb-card hb-u${off ? ' hb-off' : ''}${sel ? ' hb-sel' : ''}" data-card="${key}" aria-disabled="${off}"${sel ? ' aria-pressed="true"' : ''} aria-label="${esc(`${name} · ${num(price, lang)} $ · ${why}`)}">` +
-      `<span class="hb-art"></span><span class="hb-img">${icon(CARD_ICON[key], { size: 26 })}</span><span class="hb-name">${esc(name)}</span><span class="hb-price">${priceK(price, lang)}</span></button>`;
+      `<span class="hb-art"></span><span class="hb-img">${icon(CARD_ICON[key], { size: 26 })}</span><span class="hb-name">${esc(name)}</span><span class="hb-price">${priceK(price, lang)}</span><b class="hb-count hb-of">${have}/${perKind(ctx)}</b></button>`;
   }).join('');
   return `<div class="hb-tick hb-fort${full ? ' hb-full' : ''}" title="${esc(full ? t.full : t.title)}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts">${n}/${max}</b></div>` +
     `<div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;
@@ -51,6 +52,6 @@ export function fortbarClick(ctx, el) {
   if (!ctx.live || !(FORT_CARDS.includes(key) || TAC_CARDS.includes(key))) return null;
   if (ctx.placing === key) return { type: 'fortSel', key };
   if (cooling(ctx, key) > 0) return null;
-  if ((!TAC_CARDS.includes(key) && (isFull(ctx) || (ctx.kinds?.[key] || 0) >= 2)) || (Number(ctx.money) || 0) < (ctx.tacPrices?.[key] ?? cardPrice(key))) return null;
+  if ((!TAC_CARDS.includes(key) && (isFull(ctx) || (ctx.kinds?.[key] || 0) >= perKind(ctx))) || (Number(ctx.money) || 0) < (ctx.tacPrices?.[key] ?? cardPrice(key))) return null;
   return { type: 'fortSel', key };
 }
