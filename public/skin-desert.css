@@ -162,3 +162,7 @@ html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb
 html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-tier-h{background:rgba(0,0,0,.26);box-shadow:inset 0 1px 3px rgba(0,0,0,.55);border-color:rgba(138,116,64,.5)}
 html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-tier-h .hb-tier-l{background:none;box-shadow:none}
 html:root[data-skin="desert"] #help.panel{line-height:1.6;color:#e4d3a8;padding:10px 12px}
+/* the oil row lives inside the money panel (18.12.2026): no plate of its own */
+html:root[data-skin="desert"] #cMain #oilbox{background:none;border:0;border-bottom:2px groove #14100a;box-shadow:none;border-radius:0;padding:0 0 8px}
+html:root[data-skin="desert"] #oilbox .rinc{color:#ffb21a;font-size:12px;letter-spacing:.1em}
+html:root[data-skin="desert"] #oilbox .rinc.neg{color:#ff9d96}

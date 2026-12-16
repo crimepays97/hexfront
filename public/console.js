@@ -12,7 +12,7 @@ import { txt, playerRows, resourceModel, scoreModel, incomeModel, moneyValue, ti
 
 export const FLAT_BELOW = 780; // window width below which tablet and console lie flat at the bottom edge (tablet never smaller than 440 px wide)
 const clamp = (lo, v, hi) => Math.min(hi, Math.max(lo, v));
-const RES_W = 340, RES_H = 60; // the resource faces: half the size of the money face
+const RES_W = 230, RES_H = 56; // the resource faces: a third of the money face (oil and chips side by side above it, in one panel)
 let lastRes = null;
 const MONEY_W = 680, MONEY_H = 120; // logical drawing sizes: the faces are drawn as designed, then scaled onto the canvas
 let lang = 'de', scale = 1, last = null;
@@ -83,26 +83,18 @@ function resFace(g, w, h, kind, value, rate, dry, lang) {
   g.textBaseline = 'alphabetic';
   g.font = font(h * 0.86); g.fillStyle = dry && kind === 'oil' ? bad : hi; g.textAlign = 'right';
   g.fillText(value === null ? '—' : Math.floor(value).toLocaleString(loc), w - 8, base);
-  const x0 = 8 + 11 * p + 12, ap = Math.max(2, Math.round(h * 0.07)), col = rate < 0 ? bad : rate > 0 ? hi : dim;
-  if (rate) pixels(g, rate > 0 ? ARROW.up : ARROW.down, x0, base - 3 * ap - h * 0.05, ap, col, col); else { g.fillStyle = dim; g.fillRect(x0, base - ap * 1.6 - h * 0.05, ap * 5, ap); }
-  g.font = font(h * 0.34); g.fillStyle = col; g.textAlign = 'left';
-  g.fillText(rate ? Math.abs(rate).toLocaleString(loc) + '/s' : '0/s', x0 + 5 * ap + 6, base - h * 0.05);
 }
 /** Desert skin: the same face as the money (dark glass with scanlines, amber seven-segment digits), smaller; the pixel picture stands where the $ stands. */
 function resLed(g, w, h, kind, value, rate, dry, lang) {
   const on = dry && kind === 'oil' ? '#ff6a5a' : AMBER.on, off = dry && kind === 'oil' ? 'rgba(255,106,90,0.08)' : AMBER.off, loc = lang === 'en' ? 'en-US' : 'de-DE';
   INS.bevelPath(g, 2, 2, w - 4, h - 4, 8, 5); g.fillStyle = ui('#021019'); g.fill();
   g.save(); g.clip(); g.fillStyle = 'rgba(79,230,255,.06)'; for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
-  const cells = 6, dh = h * 0.6, cw = 21;
+  const cells = 5, dh = h * 0.62, cw = 24;
   g.shadowColor = on; g.shadowBlur = 5; drawLedInt(g, value, w - 12, (h - dh) / 2, cw, dh, cells, on, off); g.shadowBlur = 0;
   g.restore();
   g.strokeStyle = ui('#2cc4e6'); g.lineWidth = 2; g.save(); g.shadowColor = ui('#2cc4e6'); g.shadowBlur = 6; INS.bevelPath(g, 2, 2, w - 4, h - 4, 8, 5); g.stroke(); g.restore();
   const rows = PIX[kind], p = Math.max(2, Math.floor((h * 0.7) / rows.length)), bad = '#ff9d96', hi = AMBER.on;
   pixels(g, rows, 10, (h - rows.length * p) / 2, p, dry && kind === 'oil' ? bad : hi, dry && kind === 'oil' ? '#a8564f' : '#a86f10');
-  const x0 = 10 + 11 * p + 12, ap = 3, col = rate < 0 ? bad : rate > 0 ? hi : '#a86f10', base = h * 0.66;
-  if (rate) pixels(g, rate > 0 ? ARROW.up : ARROW.down, x0, base - 3 * ap, ap, col, col); else { g.fillStyle = col; g.fillRect(x0, base - 2 * ap, ap * 5, ap); }
-  g.font = `${h * 0.3}px ShareTechMono, 'Courier New', monospace`; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = col;
-  g.fillText(rate ? Math.abs(rate).toLocaleString(loc) + '/s' : '0/s', x0 + 5 * ap + 6, base);
 }
 function drawRes(id, kind, value, rate, dry) {
   const cv = document.getElementById(id);
@@ -136,16 +128,14 @@ export function mount() {
   const c = document.getElementById('console');
   c.innerHTML = '<div class="cpanel" id="cMain"><div id="cStat">' +
     '<div id="tick" data-mode="idle"><i id="wheel" aria-hidden="true"></i><div id="tickT"></div></div></div>' +
+    '<div id="oilbox"><div class="rbox"><canvas id="oilCv" role="img"></canvas><div class="rinc" id="oilInc"></div></div><div class="rbox"><canvas id="chipCv" role="img"></canvas><div class="rinc" id="chipInc"></div></div></div>' +
     '<div id="cMoney"><canvas id="moneyCv" role="img"></canvas><div id="cInc"><span id="incBonus" hidden></span><span id="incT"></span></div></div></div>';
   // time left and the balance of power sit at the top centre
   const score = document.createElement('div'); score.id = 'scorebox'; score.hidden = true;
   score.innerHTML = '<div class="sc-top"><span class="sc-nm me" id="scNmMe"></span><div id="scTime" role="timer"></div><span class="sc-nm foe" id="scNmFoe"></span></div><div class="sc-row"><b class="me" id="scMe"></b><div id="scBar" role="img"><i id="scFill"></i></div><b class="foe" id="scFoe"></b></div><div class="sc-town" id="scTown"><span id="scTownL"></span> <b class="me" id="scTMe"><span id="scTMeN"></span></b> : <b class="foe" id="scTFoe"><span id="scTFoeN"></span></b></div>' +
     '<div id="scTick" role="timer" hidden><i id="scTickFill"></i><span id="scTickT"></span></div>'; // the 20 s ticker: a bar running through without steps
   (document.getElementById('hud') || document.body).append(score);
-  // oil (and microchips): a small module of its own right under the money
-  const oil = document.createElement('div'); oil.id = 'oilbox'; oil.className = 'cpanel';
-  oil.innerHTML = '<canvas id="oilCv" role="img"></canvas><canvas id="chipCv" role="img"></canvas>';
-  c.append(oil);
+  // oil and microchips sit in the same panel as the money (the row `#oilbox` above it), smaller
   window.addEventListener('resize', layout);
   window.addEventListener('orientationchange', layout);
   layout();
@@ -223,6 +213,8 @@ export function update(rt) {
   const res = resourceModel(rt);
   lastRes = res ? { oil: res.oilN, oilRate: res.oilRate, chips: res.chipN, chipRate: res.chipRate, dry: res.dry, oilLabel: res.label, chipLabel: res.chipsLabel } : { oil: null, oilRate: 0, chips: null, chipRate: 0, dry: false, oilLabel: t.oil, chipLabel: t.chips };
   document.getElementById('oilCv').title = lastRes.oilLabel; document.getElementById('chipCv').title = lastRes.chipLabel;
+  const loc = lang === 'en' ? 'en-US' : 'de-DE', rate = (id, r, v) => { const e = document.getElementById(id), tx = v === null ? '' : (r < 0 ? '− ' : '+ ') + Math.abs(r).toLocaleString(loc) + '/s'; setText(id, tx); e.classList.toggle('neg', r < 0); };
+  rate('oilInc', lastRes.oilRate, lastRes.oil); rate('chipInc', lastRes.chipRate, lastRes.chips);
   const tk = tickModel(rt), el = document.getElementById('tick'), wheel = document.getElementById('wheel');
   if (el.dataset.mode !== tk.mode) el.dataset.mode = tk.mode;
   setText('tickT', tk.mode === 'tick' ? tk.secs + ' s' : tk.text);
