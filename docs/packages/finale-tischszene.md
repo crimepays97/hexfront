@@ -26,3 +26,6 @@ Siehe Commit. Fertig, wenn die Bildfolge stimmt, Esc überspringt, die Statistik
 
 ## Nachtrag 17.12.2026
 Die Generäle sind keine Eigenbau-Klötze mehr, sondern die Soldatenfiguren des Spiels (`buildSoldier` mit Parameter `general` in `model-soldier.js`: Schirmmütze, Schulterstücke, Orden, Schärpe, Gürtel, Armbinde in Teamfarbe, lachender Mund, Schnurrbart bzw. weiße Koteletten). Die Hände liegen per Greif-Ziel auf dem Tisch; Kamera und Auflösung unverändert (von Ben abgenommen).
+
+## Nachtrag 18.12.2026
+Der Titel „No Man's Table“ steht auf Schwarz rund 3 s (Gesamtdauer der Szene 11,9 s statt 9,2 s, `FINALE.total`), blendet am Ende weich aus, dann folgt die Statistik. Die Szene ist nicht überspringbar.

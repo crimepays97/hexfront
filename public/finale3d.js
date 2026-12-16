@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { buildSoldier, poseSoldier } from './model-soldier.js';
 import { teamShades } from './colors.js';
 
-export const FINALE = { total: 9.2, rise: 2.0, dissolve0: 1.5, dissolve1: 4.1, laugh0: 3.4, fade0: 7.0, fade1: 8.4 }; // seconds
+export const FINALE = { total: 11.9, rise: 2.0, dissolve0: 1.5, dissolve1: 4.1, laugh0: 3.4, fade0: 7.0, fade1: 8.4 }; // seconds
 const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const lerp = (a, b, k) => a + (b - a) * k;
 

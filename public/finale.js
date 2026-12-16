@@ -40,7 +40,7 @@ export function runFinale(o) {
       if (!laughed && f >= FINALE.laugh0) { laughed = true; o.sound('laugh', 1); }
     }
     fade.style.opacity = String(ease((f - FINALE.fade0) / (FINALE.fade1 - FINALE.fade0)));
-    title.style.opacity = String(ease((f - (FINALE.fade1 - 0.2)) / 0.5));
+    title.style.opacity = String(ease((f - (FINALE.fade1 - 0.2)) / 0.5) * (1 - ease((f - (FINALE.total - 0.7)) / 0.6))); // the title stands about 3.5 s, then goes out softly
     if (T >= total) return end(false);
     raf = requestAnimationFrame(frame);
   }
