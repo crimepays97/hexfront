@@ -14,7 +14,7 @@ const el = (key: string) => ({ closest: () => ({ dataset: { card: key } }), data
 describe("rt-cards", () => {
   it("lists and prices (plan A8)", () => {
     expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "gl", "snp", "tec", "jav", "bik", "rek", "pio", "med", "rad", "mini", "kol", "dro", "mas"]);
-    expect(FORT_CARDS).toEqual(["mor", "mg", "pak", "camp"]);
+    expect(FORT_CARDS).toEqual(["mor", "mg", "pak", "camp", "wire"]);
     expect(cardPrice("camp")).toBe(100_000);
     expect(cardPrice("ak")).toBe(60_000);
     expect(cardPrice("flame")).toBe(75_000);
@@ -122,7 +122,7 @@ describe("fortbar", () => {
     expect(fortbarClick(ctx(), el("mor"))).toEqual({ type: "fortSel", key: "mor" });
     expect(fortbarClick(ctx({ placing: "mor" }), el("mor"))).toEqual({ type: "fortSel", key: "mor" });
     expect(fortbarClick(ctx({ forts: 5 }), el("mg"))).toBeNull();
-    expect(fortbar(ctx({ forts: 5 })).match(/hb-off/g)?.length).toBe(4);
+    expect(fortbar(ctx({ forts: 5 })).match(/hb-off/g)?.length).toBe(5);
     expect(fortbar(ctx())).not.toContain('data-card="strike"'); // the air strike has its own tactics menu
     expect(tacbar(ctx())).toContain('data-card="strike"');
     expect(tacbar(ctx())).toContain("Taktik");

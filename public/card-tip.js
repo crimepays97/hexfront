@@ -70,6 +70,7 @@ const DESC = {
     mor: 'Größte Reichweite im Spiel, Flächenschaden; trifft nichts in der Nähe.',
     mg: 'Hält eine Linie: schnelles Dauerfeuer aus fester Stellung.',
     pak: 'Feste Panzerabwehr: stoppt Fahrzeuge und trifft auch Hubschrauber.',
+    wire: 'Hält Infanterie auf: sie muss außen herumlaufen. Panzer überfahren und zerstören sie. Nie Ziel von Beschuss. Mit R drehen, 100 Abstand zur nächsten.',
     camp: 'Schießt nicht. Eigene Einheiten in Reichweite sammeln sich hier, stellen sich nach Typ auf und halten die Stellung.',
   },
   en: {
@@ -95,6 +96,7 @@ const DESC = {
     mor: 'Longest range in the game, area damage; cannot hit anything close by.',
     mg: 'Holds a line: rapid fire from a fixed position.',
     pak: 'Fixed anti-tank gun: stops vehicles and also hits helicopters.',
+    wire: 'Stops infantry: they must walk round it. Tanks drive over and flatten it. Never shot at. Turn with R, 100 clear of the next.',
     camp: 'Does not shoot. Own units in range gather here, form up by type and hold the position.',
   },
 };
@@ -117,6 +119,7 @@ export function cardTip(key, lang, research = {}) {
       (key === 'med' ? row(de ? 'Heilung' : 'Healing', `${u.heal} ${de ? 'Leben/s' : 'HP/s'}`) : row(de ? 'Radar' : 'Radar', de ? `Umdrehung alle ${RADAR.period} s` : `a turn every ${RADAR.period} s`)) +
       row(t.hp, fmt(s.hp, l)) + row(t.range, fmt(s.range, l)) + row(t.speed, fmt(s.speed, l)) + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) + row(t.targets, de ? 'greift nie an' : 'never attacks');
   }
+  if (key === 'wire') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(l === 'de' ? 'Länge' : 'Length', '300');
   if (key === 'camp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l)) + row(l === 'de' ? 'Sammelreichweite' : 'Gathering range', fmt(s.range, l));
   // a value that research has improved is shown in yellow
   const up = (k) => (s[k] !== base[k] ? 'ct-up' : '');

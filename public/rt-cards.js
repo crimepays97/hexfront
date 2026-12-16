@@ -19,7 +19,7 @@ export const UNIT_FACTION = { uzi: 'cartel', bik: 'cartel', rek: 'krasny', pio: 
 export const REK = { hp: 40, off: [[0, 0], [-30, -26], [-30, 26], [-60, -52], [-60, 52]] };
 // card prices of the soldiers in the real-time match
 const SOLDIER_PRICE = { pio: 70_000, rek: 100_000, uzi: 30_000, ak: 60_000, flame: 75_000, gl: 100_000, snp: 130_000, jav: 250_000 };
-export const FORT_CARDS = ['mor', 'mg', 'pak', 'camp'];
+export const FORT_CARDS = ['mor', 'mg', 'pak', 'camp', 'wire'];
 
 /** Price of one card: soldier + weapon for ak/pzf/sg; otherwise the machine plus its crew at the soldier price (A8). */
 export function cardPrice(key) {
@@ -40,7 +40,7 @@ export const chipPrice = (key) => CHIP_PRICE[key] ?? 0;
 export const unitPrice = (key, fac) => Math.round(cardPrice(key) * facMods(fac).disc);
 export const unitChips = (key, fac) => Math.round(chipPrice(key) * facMods(fac).disc);
 
-const OWN = { de: { ak: 'Sturm\u00adsoldat', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grena\u00addier', jav: 'Javelin', tec: 'Technical', bik: 'Guerilla-Biker', rek: 'Rekruten-Trupp', pio: 'Pionier', med: 'Sanitäts-LKW', rad: 'Radar-LKW', sg: 'Schrot', dro: 'Cobra', mini: 'Mosquito', pak: 'Panzer\u00adabwehr', strike: 'Luft\u00adschlag', emp: 'EMP', gunship: 'Gunship', nuke: 'Atom\u00adbombe', flame: 'Scorcher', snp: 'Scharf\u00adschütze', mgx: 'Befestigtes MG-Nest', camp: 'Sammellager' }, en: { nuke: 'Atom bomb', gunship: 'Gunship', emp: 'EMP', mgx: 'Fortified MG nest', ak: 'Assault trooper', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grenadier', dro: 'Cobra', mini: 'Mosquito', jav: 'Javelin', tec: 'Technical', bik: 'Guerrilla Biker', rek: 'Recruit squad', pio: 'Pioneer', med: 'Field ambulance', rad: 'Radar truck', sg: 'Shotgun', strike: 'Air strike', flame: 'Scorcher', snp: 'Sniper', camp: 'Rally camp' } };
+const OWN = { de: { ak: 'Sturm\u00adsoldat', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grena\u00addier', jav: 'Javelin', tec: 'Technical', bik: 'Guerilla-Biker', rek: 'Rekruten-Trupp', pio: 'Pionier', med: 'Sanitäts-LKW', rad: 'Radar-LKW', sg: 'Schrot', dro: 'Cobra', mini: 'Mosquito', pak: 'Panzer\u00adabwehr', strike: 'Luft\u00adschlag', emp: 'EMP', gunship: 'Gunship', nuke: 'Atom\u00adbombe', flame: 'Scorcher', snp: 'Scharf\u00adschütze', mgx: 'Befestigtes MG-Nest', camp: 'Sammellager', wire: 'Stacheldraht' }, en: { wire: 'Barbed wire', nuke: 'Atom bomb', gunship: 'Gunship', emp: 'EMP', mgx: 'Fortified MG nest', ak: 'Assault trooper', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grenadier', dro: 'Cobra', mini: 'Mosquito', jav: 'Javelin', tec: 'Technical', bik: 'Guerrilla Biker', rek: 'Recruit squad', pio: 'Pioneer', med: 'Field ambulance', rad: 'Radar truck', sg: 'Shotgun', strike: 'Air strike', flame: 'Scorcher', snp: 'Sniper', camp: 'Rally camp' } };
 
 /** The look a unit is drawn with: what `buildUnit` gets as weapon. The five recruits of one squad are Hoodlum soldiers in four different outfits (by id). */
 export const skinOf = (u) => (u.card === 'rek' ? 'rek' + (u.id % 4) : u.w);
@@ -55,4 +55,4 @@ export function cardName(key, lang) {
 }
 
 /** Card key -> icon name of tablet-icons.js. */
-export const CARD_ICON = { ak: 'ak47', pzf: 'pzf', sg: 'shotgun', uzi: 'uzi', gl: 'grenade', jav: 'javelin', flame: 'flame', strike: 'airstrike', emp: 'emp', gunship: 'gunship', nuke: 'nuke', snp: 'sniper', kol: 'tank', mas: 'mastodon', dro: 'helicopter', mini: 'minigun_tank', tec: 'technical', bik: 'motorbike', rek: 'recruit', pio: 'pioneer', med: 'ambulance', rad: 'radar_truck', mor: 'artillery', mgx: 'mgnest', mg: 'mgnest', pak: 'atgun', camp: 'camp' };
+export const CARD_ICON = { wire: 'bunker', ak: 'ak47', pzf: 'pzf', sg: 'shotgun', uzi: 'uzi', gl: 'grenade', jav: 'javelin', flame: 'flame', strike: 'airstrike', emp: 'emp', gunship: 'gunship', nuke: 'nuke', snp: 'sniper', kol: 'tank', mas: 'mastodon', dro: 'helicopter', mini: 'minigun_tank', tec: 'technical', bik: 'motorbike', rek: 'recruit', pio: 'pioneer', med: 'ambulance', rad: 'radar_truck', mor: 'artillery', mgx: 'mgnest', mg: 'mgnest', pak: 'atgun', camp: 'camp' };

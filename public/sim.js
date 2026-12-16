@@ -4,6 +4,7 @@
 
 import { cityBlast, cityBlocked, cityBox, cityFirst, cityHit, cityPace, cityPush, cityWay, CITY_PACE, fogReach, townSight } from "./city.js";
 import { decoNear, makeDecoIndex } from "./deco.js";
+import { nearestOnSeg, wireEnds, wirePosts, WIRE } from "./wire.js";
 import { garrisonPlace, garrisonPlan, UP as HUP } from "./house-up.js";
 import { houseGoal } from "./houses.js";
 import { capacity as campCap, roleOf as campRole, slotPos as campSlot } from "./camp-form.js";
@@ -29,7 +30,7 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 /** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
-export const HB = { sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, mas: 41, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
+export const HB = { wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, mas: 41, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 /** The ground a vehicle really takes, as [half length, half width] of its drawn hull (measured at USC 2.88, the gun barrel left out).
  *  Vehicles keep this much room among each other: close side by side, further apart one behind the other. */
@@ -80,6 +81,7 @@ export const UNITS = {
   // Fortified MG nest: only the one every side starts with (it cannot be bought); 50 % more HP and 100 more range than the small nest.
   mgx: { c: 200000, hp: 900, d: 13, r: 1350, s: 0, immobile: 1, fixed: 1, cd: 0.2, bs: 2109, spread: 0.035, rad: 16, noAir: 1, bld: 1, crew: 2 },
   // Rally camp: a small supply depot that does not shoot. Own units that pass within r gather round it in a formation and hold the position (campHold).
+  wire: { c: 40000, hp: 100, d: 0, r: 0, s: 0, immobile: 1, bld: 1, wire: 1, rad: 14, cd: 1 }, // barbed-wire barricade (wire.js): stops infantry, never shot at, rolled flat by heavy vehicles
   camp: { c: 100000, hp: 500, d: 0, r: 650, s: 0, immobile: 1, bld: 1, camp: 1, rad: 14, cd: 1 },
   // Anti-tank emplacement: rockets (see pzf below for `rocketShot`, `ap`, `apLight`, `soft`).
   pak: { c: 250000, hp: 675, d: 200, r: 900, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, bld: 1, crew: 2, rocketShot: 1 },
@@ -484,6 +486,27 @@ function unstick(b, u) {
  *  it or are much slower: it sees that early and goes past at the side. Returns the new velocity, same speed. */
 let blocks = [];
 const vehicle = (u) => !!UNITS[u.t].armor && !UNITS[u.t].air;
+/** A heavy vehicle (tank, assault gun, Mosquito): it rolls over barbed wire. Light ones (technical, motorbike, trucks) and infantry are stopped by it. */
+const heavyVeh = (u) => { const d = UNITS[u.t]; return !!d.armor && !d.air && !d.light && !d.bike; };
+/** Barbed wire stops every body that is not a heavy vehicle (it is pushed out of the wall, so it has to walk round); a heavy vehicle that touches it flattens it. */
+function wireStep(b, ev) {
+  const wires = b.units.filter((w) => w.t === "wire" && !w.dead && !w.home);
+  if (!wires.length) return;
+  for (const u of b.units) {
+    if (u.dead || u.home || u.t === "wire" || u.hp <= 0) continue;
+    const d = UNITS[u.t];
+    if (d.air || d.bld || d.immobile || u.gar !== undefined || u.roof !== undefined) continue;
+    const heavy = heavyVeh(u);
+    for (const w of wires) {
+      if (w.home) continue;
+      const [e0, e1] = wireEnds(w.x, w.y, w.wa), q = nearestOnSeg(e0[0], e0[1], e1[0], e1[1], u.x, u.y), dx = u.x - q[0], dy = u.y - q[1], dd = Math.sqrt(dx * dx + dy * dy), reach = WIRE.thick + hbOf(u) * (heavy ? 0.6 : 0.5);
+      if (dd >= reach) continue;
+      if (heavy) { w.home = true; ev.push({ k: "expire", u: w }); continue; }
+      const nx = dd > 0.01 ? dx / dd : -WIRE.dirs[w.wa & 3][1], ny = dd > 0.01 ? dy / dd : WIRE.dirs[w.wa & 3][0];
+      u.x = q[0] + nx * reach; u.y = q[1] + ny * reach;
+    }
+  }
+}
 /** The decoration of the field (deco.js): palms, trees, groves, wells and boulders are solid and every vehicle drives round them; the rest (barrels, crates, tents, lanterns ...)
  *  is flattened by every vehicle except the motorbike (b.dc: id -> tick + 1). The list comes from the picture code through setDecoSource (the server never loads it). */
 let decoSrc = null, deco = null, decoCity = null;
@@ -504,6 +527,7 @@ function steer(b, u, vx, vy, goal) {
   const spans = []; // how much of the width of the way each of them takes: [from, to], > 0 is left
   for (const f of blocks) {
     if (f === u || f === goal) continue;
+    if (f.wire && heavyVeh(u)) continue; // heavy vehicles drive straight over a barricade
     // a vehicle that drives ahead about as fast as this unit is no obstacle
     if (vehicle(f) && !f.empty && ((f.vx || 0) * vx + (f.vy || 0) * vy) / sp > 0.6 * sp) continue;
     const dx = f.x - u.x, dy = f.y - u.y, c = hbOf(u) + hbOf(f) + SPACING + 14 + (big ? 45 : 0); // a machine gives an emplacement a wider berth and starts bending away earlier (it turns in a wide arc)
@@ -580,7 +604,7 @@ function target(b, u) {
   let best = null;
   let bd = 1e18;
   const look = (e) => {
-    if (e.team === u.team || e.dead || e.home || e.hid) return;
+    if (e.team === u.team || e.dead || e.home || e.hid || UNITS[e.t].wire) return;
     const air = UNITS[e.t].air;
     if (e.roof !== undefined && !UNITS[u.t].air) return; // nobody on the ground shoots up at a roof emplacement; only aircraft do
     if (a.aa && !air) return;
@@ -766,7 +790,7 @@ function fire(b, u, e, dist, ev) {
 
 /** Takes HP and notes who dealt it; overkill does not count. */
 function damage(b, o, amount, src) {
-  if (o.hp <= 0) return;
+  if (o.hp <= 0 || UNITS[o.t].wire) return; // nothing hurts a barricade: only a heavy vehicle takes it away
   const s = (b.stat[src] ??= { dmg: 0, kills: 0 });
   s.dmg += Math.min(o.hp, amount);
   o.hp -= amount;
@@ -850,7 +874,7 @@ export function stepBattle(b, ev) {
   foes = null;
   if (GRID.on && b.rt) buildFoes(b);
   deco = b.rt ? decoFor(b) : null;
-  blocks = b.rt ? b.units.filter((f) => !f.dead && !f.home && (UNITS[f.t].bld || UNITS[f.t].immobile || f.empty || vehicle(f))) : [];
+  blocks = b.rt ? b.units.filter((f) => !f.dead && !f.home && (UNITS[f.t].bld || UNITS[f.t].immobile || f.empty || vehicle(f))).flatMap((f) => (f.t === "wire" ? wirePosts(f.x, f.y, f.wa).map((q) => ({ x: q.x, y: q.y, t: "wire", id: f.id, wire: 1 })) : [f])) : []; // a barricade is a row of posts for the steering
   if (b.rt) hideInFog(b);
   if (b.rt) { campPlan(b); garrisonPlan(b); }
   for (const u of b.units) {
@@ -865,7 +889,7 @@ export function stepBattle(b, ev) {
     if (u.hp <= 0 || u.empty) continue;
     if (u.rv && b.tick >= u.exp) { u.home = true; ev.push({ k: "expire", u }); continue; } // its 60 s are up
     if (u.cons > 0) continue; // still being built (real-time match)
-    if (UNITS[u.t].camp) continue; // the rally camp neither shoots nor moves
+    if (UNITS[u.t].camp || UNITS[u.t].wire) continue; // the rally camp and the barricade neither shoot nor move
     if (u.gar !== undefined && !garrisonPlace(b, u)) continue; // a man in a garrison stands on the roof
     if (u.t !== "sol") {
       if (leaving(u)) {
@@ -955,6 +979,7 @@ export function stepBattle(b, ev) {
   if (b.rt) healStep(b, dt);
   separate(b);
   if (deco) decoStep(b);
+  if (b.rt) wireStep(b, ev);
   if (b.city) for (const u of b.units) {
     if (u.dead || u.home || UNITS[u.t].air || UNITS[u.t].immobile || UNITS[u.t].bld || u.gar !== undefined) continue;
     cityPush(b.city, u, hbOf(u)); // houses are solid for everyone, a tank too (it shoots them down, it does not roll over them); the body is smaller than the clearance of the path field (PADS in city.js), else a unit at a corner is pushed back for ever
@@ -1399,7 +1424,7 @@ function decoStep(b) {
 }
 
 function separate(b) {
-  const alive = b.units.filter((u) => !u.dead && u.hp > 0 && !u.home);
+  const alive = b.units.filter((u) => !u.dead && u.hp > 0 && !u.home && !UNITS[u.t].wire); // a barricade is no body (wireStep)
   spread(alive.filter((u) => !UNITS[u.t].air), b.rt ? SPACING : 0, b.rt ? 2 : 1, b.w ?? W); // bodies are drawn twice as big in the real-time game
   if (b.rt) spread(alive.filter((u) => UNITS[u.t].air), SPACING, 2, b.w);
 }

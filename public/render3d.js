@@ -1093,10 +1093,10 @@ export function createRenderer(cv) {
       if (ghost) {
         const key = ghost.t + (ghost.w || '') + (ghost.team !== ME ? 'e' : 'm'); 
         if (key !== ghostKey) { if (ghostE) dyn.remove(ghostE.group); ghostE = buildUnit(ghost.t, ghost.team !== ME, true, true, ghost.w); ghostKey = key; dyn.add(ghostE.group); ghostE.group.scale.setScalar(USC); }
-        const ang = ghost.team === 1 ? Math.PI : 0;
+        const ang = ghost.ang !== undefined ? ghost.ang : ghost.team === 1 ? Math.PI : 0;
         ghostE.group.visible = true; ghostE.group.position.copy(f2w(ghost.x, ghost.y)); ghostE.group.rotation.y = -ang;
         poseUnit(ghostE, { ang }, t);
-        setRing(ringGhost, ghost.x, ghost.y, statsOf(ghost.t, ghost.w).r);
+        if (ghost.t === 'wire') ringGhost.visible = false; else setRing(ringGhost, ghost.x, ghost.y, statsOf(ghost.t, ghost.w).r);
       } else { if (ghostE) ghostE.group.visible = false; ringGhost.visible = false; }
       if (ring) setRing(ringInfo, ring.x, ring.y, ring.r); else ringInfo.visible = false;
       rangeGlow.visible = !!(ring && st.glow); // only for a selected unit, not for the strike target

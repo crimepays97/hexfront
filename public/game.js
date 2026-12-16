@@ -23,6 +23,7 @@ import{cardTip,buildTip}from'./card-tip.js';
 import{cmdParse}from'./cmd.js';
 import{houseWindow,houseWindowClick}from'./house-win.js';
 import{yardbar,workerCard,yardClick,yardWindow,yardWindowClick,yardText}from'./yard.js';
+import{WIRE}from'./wire.js';
 import{cardPrice,chipPrice,FORT_CARDS,unitPrice,unitChips}from'./rt-cards.js';
 import{createSession}from'./rt-session.js';
 import{botDue,botPeriod,botPlan,botReact}from'./rt-bot.js';
@@ -66,7 +67,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 // ---------- state ----------
 const SESS=createSession();
-let JOINED=false,TUTNAME='',WS=null,GAME=null,SEAT=null,ME=0,GATE=false,BOTREQ=null,PLACING=null,PEND=[],SENT_OVER=false,BOTP=-1,BOTMEMO={},BOTREACT=-1e9,YW=null,SPAWN=null,AD=false,WASDRY=false,MK=null,MSGT=0,LASTSIG='';
+let WROT=0,JOINED=false,TUTNAME='',WS=null,GAME=null,SEAT=null,ME=0,GATE=false,BOTREQ=null,PLACING=null,PEND=[],SENT_OVER=false,BOTP=-1,BOTMEMO={},BOTREACT=-1e9,YW=null,SPAWN=null,AD=false,WASDRY=false,MK=null,MSGT=0,LASTSIG='';
 const S={ph:'lobby',fl:new Map(),fx:[],sh:[],bu:[],up:[],mx:-1,my:-1};
 const B=()=>SESS.b;
 if(location.search.includes('debug'))window.__hf={SESS,B,order:x=>order(x),R:()=>R,houseAt:(x,y)=>houseAt(x,y)}; // development only (?debug): lets a test script look at and drive the running match
@@ -182,7 +183,7 @@ function order(a){if(!live())return false;if(SESS.pausedAt){msg('paused');return
 if(!WS||WS.readyState!==1){msg('disc');return false}
 const err=rtApply(view().p,ME,a);if(err){if(err!=='bad')msg(err);return false}
 PEND.push(a);send({type:'action',action:a});uiSnd(a.type==='queue'?(a.d<0?'unorder':'order'):ORDER_SND[a.type]);renderBars();return true}
-function placeFort(x,y){if(!B()||!PLACING)return;if(order(PLACING==='strike'||PLACING==='emp'||PLACING==='nuke'?{type:PLACING,x:Math.round(x),y:Math.round(y)}:{type:'fort',key:PLACING,x:Math.round(x),y:Math.round(y)})){PLACING=null;renderBars()}}
+function placeFort(x,y){if(!B()||!PLACING)return;if(order(PLACING==='strike'||PLACING==='emp'||PLACING==='nuke'?{type:PLACING,x:Math.round(x),y:Math.round(y)}:{type:'fort',key:PLACING,x:Math.round(x),y:Math.round(y),...(PLACING==='wire'?{r:WROT}:{})})){PLACING=null;renderBars()}}
 // the computer opponent runs here, in the browser of the human; it plays through the same orders (one message per card type)
 function botTurn(){const b=B();if(!b||S.ph!=='bat'||SEAT===null||SESS.bots[ME])return;const bot=SESS.bots[1-ME]?1-ME:-1;if(bot<0)return;
 const lv=SESS.botLv?.[bot]||'easy';if(lv==='tutorial'){for(const a of TUT.enemy(b))send({type:'action',action:a,as:bot});return}
@@ -363,7 +364,7 @@ let ob=null,omv=0;cv.addEventListener('mousedown',e=>{if(e.button===2){ob={x:e.c
 addEventListener('mousemove',e=>{if(!ob)return;const dx=e.clientX-ob.x,dy=e.clientY-ob.y;if(Math.abs(dx)+Math.abs(dy)>4)omv=1;if(omv)R.orbit(ob.yw-dx*.008,ob.tl+dy*.006)});
 addEventListener('mousemove',e=>{if(!pd)return;if(!pd.mv&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)<6)return;pd.mv=true;R.panPx(e.clientX-pd.lx,e.clientY-pd.ly,pd.lx,pd.ly);pd.lx=e.clientX;pd.ly=e.clientY;NOCLICK=performance.now()+400});
 addEventListener('mouseup',()=>{if(pd&&pd.mv)NOCLICK=performance.now()+300;pd=null;ob=null});
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.ctrlKey||e.metaKey)return;const k=e.key.toLowerCase();if(k==='r')R.orbit(R.cam.yawT,R.cam.tiltT+.1);else if(k==='f')R.orbit(R.cam.yawT,R.cam.tiltT-.1)});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.ctrlKey||e.metaKey)return;const k=e.key.toLowerCase();if(k==='r'&&PLACING==='wire')return;if(k==='r')R.orbit(R.cam.yawT,R.cam.tiltT+.1);else if(k==='f')R.orbit(R.cam.yawT,R.cam.tiltT-.1)});
 // ---------- touch camera ----------
 const TP=new Map();let TG=null;
 const canvasPt=e=>({x:e.clientX,y:e.clientY});
@@ -536,7 +537,7 @@ const target=()=>(PLACING==='strike'||PLACING==='emp'||PLACING==='nuke')&&live()
 // where an air strike is about to come down, from the order until the last round has hit: red for an enemy one, blinking white for one's own
 const dangers=b=>b&&SEAT!==null?[...b.nukes.filter(s=>(b.tick-s.tick)*DT<NUKE.delay).map(s=>({x:s.x,y:s.y,r:NUKE.r,own:s.team===ME})),...b.strikes.filter(s=>(b.tick-s.tick)*DT<STRIKE.to+.1).map(s=>({x:s.x,y:s.y,r:STRIKE.r,own:s.team===ME})),...b.emps.filter(s=>(b.tick-s.tick)*DT<EMP.delay).map(s=>({x:s.x,y:s.y,r:EMP.r,own:s.team===ME}))]:[];
 const strikes=b=>b?b.strikes.filter(s=>b.tick-s.tick<720).map(s=>({id:s.id,t:(b.tick-s.tick)/60,bombs:s.bombs})):null;
-const ghost=()=>PLACING&&PLACING!=='strike'&&PLACING!=='emp'&&PLACING!=='nuke'&&live()&&S.mx>=0&&inZone(S.mx,S.my)?{t:PLACING,x:S.mx,y:S.my,team:ME}:null;
+const ghost=()=>PLACING&&PLACING!=='strike'&&PLACING!=='emp'&&PLACING!=='nuke'&&live()&&S.mx>=0&&inZone(S.mx,S.my)?{t:PLACING,x:S.mx,y:S.my,team:ME,...(PLACING==='wire'?{ang:Math.atan2(WIRE.dirs[WROT][1],WIRE.dirs[WROT][0])}:{})}:null;
 // life bars over the units (a flat overlay, always readable)
 // inside a running EMP the picture breaks up like a worn video tape: lines torn sideways, colour fringes, snow and a rolling bar
 function empFx(){const b=B();if(!b?.emps)return;const now=performance.now(),rect=cv.getBoundingClientRect(),k=cv.width/(rect.width||1),R2=Math.random;
@@ -650,7 +651,7 @@ function beep(go){if(MUTE||!AC||!MG)return;const t=AC.currentTime+.01;if(go){tn(
 function countdownUi(){const c=S.ph==='bat'?SESS.countdown():null,v=c===null?null:Math.ceil(c);if(v===CDV)return;CDV=v;
 if(v!==null&&v>0){CDE.textContent=String(v);CDE.hidden=false;CDE.classList.remove('pop');void CDE.offsetWidth;CDE.classList.add('pop');beep(false)}
 else{CDE.hidden=true;if(CDW){CDW=false;beep(true);showBanner({kind:'fight',title:tr('bStart'),sub:'',ms:1400})}}}
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='Escape'){PLACING=null;YW=null;SEL=null;for(const m of['langMenu','optMenu']){const el=$(m);if(el)el.hidden=true}ui()}});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if((e.key==='r'||e.key==='R')&&PLACING==='wire'){WROT=(WROT+1)&3;e.preventDefault();return}if(e.key==='Escape'){PLACING=null;YW=null;SEL=null;for(const m of['langMenu','optMenu']){const el=$(m);if(el)el.hidden=true}ui()}});
 on('helpBtn','onclick',()=>{$('help').hidden=!$('help').hidden});
 on('langBtn','onclick',e=>{e.stopPropagation();const o=$('optMenu');if(o)o.hidden=true;$('langMenu').hidden=!$('langMenu').hidden});
 on('langMenu','onclick',e=>{const b=e.target.closest('button');if(b){$('langMenu').hidden=true;setLang(b.dataset.l)}});

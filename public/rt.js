@@ -5,6 +5,7 @@ import { facMods } from "./factions.js";
 import { cityBox, makeCity } from "./city.js";
 import { HOUSE, houseStep, makeHouses, houseKnow } from "./houses.js";
 import { houseUpBook, houseUpCheck, houseUpStep, UP } from "./house-up.js";
+import { segDist, wireEnds, WIRE } from "./wire.js";
 import { cardPrice, chipPrice, FORT_CARDS, placesOf, REK, TIER, UNIT_CARDS, UNIT_FACTION, unitChips, unitPrice } from "./rt-cards.js";
 
 export const RT = {
@@ -204,6 +205,12 @@ export function fortCheck(b, team, a) {
   const zone = fortZone(b, team);
   if (!zone || a.x < zone[0] || a.x > zone[1] || a.y < 40 || a.y > RT.h - 40) return "half";
   if (b.city?.some((c) => !c.dead && Math.abs(a.x - c.x) < c.hw + (HB[a.key] ?? 30) + 10 && Math.abs(a.y - c.y) < c.hh + (HB[a.key] ?? 30) + 10)) return "half"; // not inside a house
+  if (a.key === "wire") { // barbed wire: at least WIRE.gap between two barricades (and not across a house)
+    const [e0, e1] = wireEnds(a.x, a.y, a.r);
+    if (e0[1] < 40 || e1[1] < 40 || e0[1] > RT.h - 40 || e1[1] > RT.h - 40 || e0[0] < zone[0] - 150 || e1[0] > zone[1] + 150) return "half";
+    for (const w of b.units) if (w.t === "wire" && !w.dead && !w.home) { const [f0, f1] = wireEnds(w.x, w.y, w.wa); if (segDist(e0, e1, f0, f1) < WIRE.gap) return "gap"; }
+    if (b.city?.some((c) => !c.dead && segDist(e0, e1, [c.x - c.hw, c.y - c.hh], [c.x + c.hw, c.y + c.hh]) < Math.min(c.hw, c.hh) * 0.5 + 12)) return "half";
+  }
   if (b.money[team] < cardPrice(a.key)) return "money";
   return null;
 }
@@ -260,11 +267,13 @@ function applyOne(b, team, a) {
   }
   if (a?.type === "fort") {
     if (!FORT_CARDS.includes(a.key) || !Number.isFinite(a.x) || !Number.isFinite(a.y)) return "bad";
+    if (a.key === "wire") a = { ...a, r: (a.r | 0) & 3 };
     const err = fortCheck(b, team, a);
     if (err) return err;
     b.money[team] -= cardPrice(a.key);
     const fort = simUnit(b, { id: b.nid++, t: a.key, team, x: a.x, y: a.y }, b.rng() * 0.5);
     fort.card = a.key;
+    if (a.key === "wire") { fort.wa = (a.r | 0) & 3; const d = WIRE.dirs[fort.wa]; fort.ang = Math.atan2(d[1], d[0]); }
     fort.cons = RT.buildTicks; // ticks of construction left: it neither shoots nor turns until then
     b.units.push(fort);
     b.st = { ...b.st, placed: bumpKey(b.st.placed, team, a.key, 1) };
@@ -753,7 +762,7 @@ export function rtValid(a) {
 export function rtEntry(tick, team, a) {
   if (!rtValid(a) || (team !== 0 && team !== 1)) return null;
   const clean = {
-    fort: () => ({ type: "fort", key: a.key, x: Math.round(a.x), y: Math.round(a.y) }),
+    fort: () => ({ type: "fort", key: a.key, x: Math.round(a.x), y: Math.round(a.y), ...(a.key === "wire" ? { r: (a.r | 0) & 3 } : {}) }),
     queue: () => ({ type: "queue", key: a.key, d: a.d, ...(a.n > 1 ? { n: a.n } : {}) }),
     build: () => ({ type: "build", key: a.key }),
     upgrade: () => ({ type: "upgrade", ...(a.key === "chip" ? { key: "chip" } : {}) }),
