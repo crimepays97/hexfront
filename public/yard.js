@@ -5,10 +5,10 @@ import { RT, workerPrice } from './rt.js';
 import { esc, num, priceK } from './hotbar.js';
 
 const T = {
-  de: { res: { kevlar: ['Kevlar-Weste', 'Infanterie +20 % HP'], diy: ['Handfeuerwaffen DIY Workshop', 'Hoodlum +20 % Feuerrate'], napalm: ['Napalm', 'Feuer-Einheiten +25 % Schaden'], stim: ['Doping', 'Arbeiter +25 % Einkommen'], armor: ['Aktivpanzerung', 'Fahrzeuge +20 % HP'], combat: ['Taktisches Training', 'Sturmsoldat +100 Reichweite, +10 Tempo'], opec: ['OPEC-Deal', 'Ölförderung +50 %'] }, title: 'Gebäude', lab: 'Forschungs\u00adzentrum', sat: 'Satelliten\u00adstation', worker: 'Arbeiter', hire: (n) => `Einstellen: +${n} $/s`, full: 'Höchstzahl erreicht', oil: 'Ölbohrturm', chip: 'Chipfabrik', level: (n) => `Stufe ${n}`, need: 'zu teuer', off: 'nicht im Kampf', build: 'Im Hof bauen', open: 'Öffnen',
+  de: { res: { kevlar: ['Kevlar-Weste', 'Infanterie +20 % HP'], diy: ['Handfeuerwaffen DIY Workshop', 'Hoodlum +20 % Feuerrate'], napalm: ['Napalm', 'Feuer-Einheiten +25 % Schaden'], stim: ['Doping', 'Arbeiter +25 % Einkommen'], armor: ['Aktivpanzerung', 'Fahrzeuge +20 % HP'], combat: ['Taktisches Training', 'Sturmsoldat +100 Reichweite, +10 Tempo'], opec: ['OPEC-Deal', 'Ölförderung +50 %'], fort2: ['Befestigung Stufe 2', 'Alle Stellungen: +35 % HP, +20 % Schaden, +8 % Reichweite, Betonblöcke und Schilde'], fort3: ['Befestigung Stufe 3', 'Alle Stellungen: +80 % HP, +45 % Schaden, +16 % Reichweite, +11 % Feuerrate, Tarndach und Funkmast'] }, tabs: { yard: 'Hinterhof', units: 'Einheiten', forts: 'Befestigung', tactics: 'Taktik' }, noTactics: 'Noch keine Taktik-Upgrades.', needLv2: 'Braucht Stufe 2', title: 'Gebäude', lab: 'Forschungs\u00adzentrum', sat: 'Satelliten\u00adstation', worker: 'Arbeiter', hire: (n) => `Einstellen: +${n} $/s`, full: 'Höchstzahl erreicht', oil: 'Ölbohrturm', chip: 'Chipfabrik', level: (n) => `Stufe ${n}`, need: 'zu teuer', off: 'nicht im Kampf', build: 'Im Hof bauen', open: 'Öffnen',
     out: (n) => `Förderung ${n} Öl/s`, use: (n) => `Verbrauch ${n} Öl/s`, up: (n) => `Ausbau auf Stufe ${n}`, chipOut: (n) => `Produktion ${n} Mikrochips/s`, chipHave: (n) => `Lager ${n}`, max: 'Voll ausgebaut', sell: (n) => `${n} Öl verkaufen`, all: 'Alles verkaufen', close: 'Schließen', later: 'Die Funktion folgt.',
     gnss: 'GNSS-Satellitenlizenz', gnssWhat: 'Hebt den Kriegsnebel über der gegnerischen Hälfte auf, solange sie läuft.', gnssBuy: (n) => `Lizenz kaufen · ${n} $/s`, gnssStop: 'Lizenz kündigen', gnssOn: 'Aktiv: Die gegnerische Hälfte ist aufgeklärt.' },
-  en: { res: { kevlar: ['Kevlar vest', 'Infantry +20 % HP'], diy: ['DIY firearms workshop', 'Hoodlum fire rate +20 %'], napalm: ['Napalm', 'Fire units +25 % damage'], stim: ['Stimulants', 'Workers +25 % income'], armor: ['Active armor', 'Vehicles +20 % HP'], combat: ['Combat training', 'Assault trooper +100 range, +10 speed'], opec: ['Deals with OPEC', 'Oil output +50 %'] }, title: 'Buildings', lab: 'Research center', sat: 'Satellite station', worker: 'Worker', hire: (n) => `Hire: +${n} $/s`, full: 'limit reached', oil: 'Oil tower', chip: 'Chip factory', level: (n) => `Level ${n}`, need: 'too expensive', off: 'not in battle', build: 'Build in the yard', open: 'Open',
+  en: { res: { kevlar: ['Kevlar vest', 'Infantry +20 % HP'], diy: ['DIY firearms workshop', 'Hoodlum fire rate +20 %'], napalm: ['Napalm', 'Fire units +25 % damage'], stim: ['Stimulants', 'Workers +25 % income'], armor: ['Active armor', 'Vehicles +20 % HP'], combat: ['Combat training', 'Assault trooper +100 range, +10 speed'], opec: ['Deals with OPEC', 'Oil output +50 %'], fort2: ['Fortification level 2', 'All emplacements: +35 % HP, +20 % damage, +8 % range, concrete blocks and shields'], fort3: ['Fortification level 3', 'All emplacements: +80 % HP, +45 % damage, +16 % range, +11 % fire rate, camo canopy and radio mast'] }, tabs: { yard: 'Backyard', units: 'Units', forts: 'Fortifications', tactics: 'Tactics' }, noTactics: 'No tactics upgrades yet.', needLv2: 'Needs level 2', title: 'Buildings', lab: 'Research center', sat: 'Satellite station', worker: 'Worker', hire: (n) => `Hire: +${n} $/s`, full: 'limit reached', oil: 'Oil tower', chip: 'Chip factory', level: (n) => `Level ${n}`, need: 'too expensive', off: 'not in battle', build: 'Build in the yard', open: 'Open',
     out: (n) => `Output ${n} oil/s`, use: (n) => `Demand ${n} oil/s`, up: (n) => `Upgrade to level ${n}`, chipOut: (n) => `Output ${n} microchips/s`, chipHave: (n) => `Stock ${n}`, max: 'Fully upgraded', sell: (n) => `Sell ${n} oil`, all: 'Sell all', close: 'Close', later: 'What it does comes later.',
     gnss: 'GNSS satellite licence', gnssWhat: 'Lifts the fog of war over the enemy half while it runs.', gnssBuy: (n) => `Buy licence · ${n} $/s`, gnssStop: 'Cancel licence', gnssOn: 'Active: the enemy half is revealed.' },
 };
@@ -66,20 +66,37 @@ export function yardWindow(ctx, key) {
   const wait = ctx.gnssWait ? ` (${ctx.gnssWait} s)` : ''; // the licence cannot be switched for RT.gnssLock after the last switch
   if (key === 'sat') return `${head}<p><b>${esc(t.gnss)}</b></p><p>${esc(ctx.gnss ? t.gnssOn : t.gnssWhat)}</p>` +
     (ctx.gnss ? button('gnssOff', t.gnssStop + wait, !!ctx.gnssWait) : button('gnssOn', t.gnssBuy(num(ctx.gnssCost ?? RT.gnssCost, ctx.lang)) + wait, !!ctx.gnssWait || ctx.money < (ctx.gnssCost ?? RT.gnssCost)));
-  if (key === 'lab') return head + `<div class="yw-lab">` + Object.entries(RT.research).map(([k, cost]) => {
+  if (key === 'lab') {
+    const tab = ctx.labTab || 'yard', tabs = `<div class="yw-tabs">${LAB_TABS.map((k) => `<button type="button" class="yw-tab${k === tab ? ' on' : ''}" data-act="tab:${k}">${esc(t.tabs[k])}</button>`).join('')}</div>`;
+    const list = Object.entries(RT.research).filter(([k]) => LAB_OF[k] === tab);
+    if (!list.length) return head + tabs + `<p>${esc(t.noTactics)}</p>`;
+    return head + tabs + labGrid(ctx, t, list);
+  }
+  if (key === 'labOld') return head + `<div class="yw-lab">` + Object.entries(RT.research).map(([k, cost]) => {
     const done = !!ctx.research?.[k], left = ctx.study?.[k], off = done || !!left || !ctx.live || ctx.money < cost, [name, what] = t.res[k];
     return `<button type="button" class="yw-res${done ? ' yw-done' : left ? ' yw-busy' : ''}" data-act="res:${k}"${off ? ' disabled' : ''}><span class="res-art" data-res="${k}" aria-hidden="true"></span><b>${esc(name)}</b><span>${esc(what)}</span><i>${done ? '✓' : left ? `${Math.ceil(left / 60)} s` : priceK(cost, ctx.lang)}</i></button>`;
   }).join('') + '</div>';
   if (key === 'chip') {
     const next = RT.chipCost[ctx.chipLv], lv = ctx.chipLv;
     return `${head}<p>${esc(t.chipOut(dec2(RT.chipRate[lv], ctx.lang)))} · ${esc(t.chipHave(Math.floor(ctx.chips ?? 0)))}</p>` +
-      (next === undefined ? `<p>${esc(t.max)}</p>` : button('upgrade', `${t.up(lv + 1)} (+${dec2(RT.chipRate[lv + 1] - RT.chipRate[lv], ctx.lang)} ${ctx.lang === 'de' ? 'Chips/s' : 'chips/s'}) · ${num(next, ctx.lang)} $`, ctx.money < next || !ctx.live));
+      (next === undefined ? `<p>${esc(t.max)}</p>` : button('upgrade', `${t.up(lv + 1)} (+${dec2(RT.chipRate[lv + 1] - RT.chipRate[lv], ctx.lang)} ${ctx.lang === 'de' ? 'Chips/s' : 'chips/s'}) · ${num(next, ctx.lang)} $`, ctx.money < next || !ctx.live)) +
+      `<div class="yw-row">${button('sell', `${ctx.lang === 'de' ? `${RT.sellLot} Chips verkaufen` : `Sell ${RT.sellLot} chips`} · +${num(RT.sellLot * RT.chipPrice, ctx.lang)} $`, Math.floor(ctx.chips ?? 0) < RT.sellLot)}${button('sellAll', t.all, Math.floor(ctx.chips ?? 0) < 1)}</div>`;
   }
   if (key !== 'oil') return `${head}<p>${esc(t.later)}</p>`;
   const mul = ctx.research?.opec ? 1.5 : 1, next = RT.oilCost[ctx.oilLv], have = Math.floor(ctx.oil);
   return `${head}<p>${esc(t.out(dec(RT.oilRate[ctx.oilLv] * mul, ctx.lang)))} · ${esc(t.use(dec(ctx.demand, ctx.lang)))}</p>` +
     (next === undefined ? `<p>${esc(t.max)}</p>` : button('upgrade', `${t.up(ctx.oilLv + 1)} (+${(RT.oilRate[ctx.oilLv + 1] - RT.oilRate[ctx.oilLv]) * mul} Öl/s) · ${num(next, ctx.lang)} $`.replace('Öl', ctx.lang === 'de' ? 'Öl' : 'oil'), ctx.money < next)) +
     `<div class="yw-row">${button('sell', `${t.sell(RT.sellLot)} · +${num(RT.sellLot * RT.oilPrice, ctx.lang)} $`, have < RT.sellLot)}${button('sellAll', t.all, have < 1)}</div>`;
+}
+
+/** The research center sorts its research into four tabs (Ben 17.12.2026); tactics stays empty for now. */
+export const LAB_TABS = ['yard', 'units', 'forts', 'tactics'];
+const LAB_OF = { opec: 'yard', stim: 'yard', kevlar: 'units', diy: 'units', napalm: 'units', armor: 'units', combat: 'units', fort2: 'forts', fort3: 'forts' };
+function labGrid(ctx, t, list) {
+  return `<div class="yw-lab">` + list.map(([k, cost]) => {
+    const done = !!ctx.research?.[k], left = ctx.study?.[k], locked = k === 'fort3' && !ctx.research?.fort2 && !ctx.study?.fort2, off = done || !!left || locked || !ctx.live || ctx.money < cost, [name, what] = t.res[k];
+    return `<button type="button" class="yw-res${done ? ' yw-done' : left ? ' yw-busy' : ''}" data-act="res:${k}"${off ? ' disabled' : ''}><span class="res-art" data-res="${k}" aria-hidden="true"></span><b>${esc(name)}</b><span>${esc(what)}</span><i>${done ? '✓' : left ? `${Math.ceil(left / 60)} s` : locked ? t.needLv2 : priceK(cost, ctx.lang)}</i></button>`;
+  }).join('') + '</div>';
 }
 
 /** Click inside the window -> action for the server, { type:'close' } or null. */
@@ -89,6 +106,7 @@ export function yardWindowClick(ctx, act) {
   if (act?.startsWith('res:')) return { type: 'research', key: act.slice(4) };
   if (act === 'upgrade') return ctx.yw === 'chip' ? { type: 'upgrade', key: 'chip' } : { type: 'upgrade' };
   if (act === 'gnssOn' || act === 'gnssOff') return { type: 'gnss', on: act === 'gnssOn' };
+  if (ctx.yw === 'chip' && (act === 'sell' || act === 'sellAll')) { const have = Math.floor(ctx.chips ?? 0); return act === 'sell' ? { type: 'sell', n: RT.sellLot, res: 'chips' } : have >= 1 ? { type: 'sell', n: have, res: 'chips' } : null; }
   if (act === 'sell') return { type: 'sell', n: RT.sellLot };
   if (act === 'sellAll') return Math.floor(ctx.oil) >= 1 ? { type: 'sell', n: Math.floor(ctx.oil) } : null;
   return null;

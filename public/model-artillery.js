@@ -7,10 +7,11 @@ import * as THREE from 'three';
 import { ART_EL, UNITS } from './sim.js';
 import { parts, PAL, styleOf, noShadow } from './model-parts.js';
 import { buildSoldier, poseSoldier } from './model-soldier.js';
+import { addFortLevel } from './model-fortlv.js';
 
 const PIV = [1.5, 8.6]; // the trunnion: x and height
 
-export function buildArtillery({ g, mat, S, sh, style = styleOf(), compact = false }) { // compact: the roof version, no pit, no bags, no stores (house-up.js)
+export function buildArtillery({ g, mat, S, sh, style = styleOf(), compact = false, lv = 1 }) { // compact: the roof version, no pit, no bags, no stores (house-up.js)
   const ec = Math.cos(ART_EL), es = Math.sin(ART_EL), team = style === 'team', camo = style === 'camo';
   const BODY = team ? sh.T : PAL.OLIVE, BODY_D = team ? sh.D : PAL.OLIVE_D, BODY_L = team ? sh.C : PAL.OLIVE_L;
 
@@ -101,5 +102,6 @@ export function buildArtillery({ g, mat, S, sh, style = styleOf(), compact = fal
     loader.lean.rotation.z = -0.22 * k;
     round.visible = !(since < 1.1); // empty hands right after the shot: the round he held is in the breech
   };
+  if (lv > 1) addFortLevel({ lv, kind: 'mor', compact, base: g, tg, mat, S, sh });
   return { tg, bg, ec, es, slide: 1.7, pose, crew: [layer.d, loader.d] };
 }

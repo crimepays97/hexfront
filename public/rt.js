@@ -1,6 +1,6 @@
 // Real-time match (plan docs/packages/echtzeit-umbau-plan.md). Shared by the server (authority) and the browsers (replay):
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
-import { createBattle, DT, EMP, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
+import { createBattle, DT, EMP, FORT_KINDS, FORT_LV, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
 import { facMods } from "./factions.js";
 import { cityBox, makeCity } from "./city.js";
 import { HOUSE, houseStep, makeHouses, houseKnow } from "./houses.js";
@@ -42,6 +42,7 @@ export const RT = {
   chipRate: [0, 0.75, 1.5, 2.625, 4.5], // microchips per second by level of the chip factory (0 = none built); 75 % of the first proposal (Ben 16.12.2026)
   chipCost: [150_000, 100_000, 200_000, 400_000], // build, then the three upgrades
   oilPrice: 25, // money for one oil sold: 2.500 for a lot of 100
+  chipPrice: 100, // money for one microchip sold: 10.000 for a lot of 100 (Ben 17.12.2026)
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
   buildCost: { chip: 150_000, lab: 200_000, sat: 500_000 },
   bounty: [0, 100, 500, 1000, 2000], // paid for a unit that kills an enemy, by the tier of the dead one
@@ -52,7 +53,7 @@ export const RT = {
   empCool: 60 * 60,
   // research center: every research is bought once per team, takes researchTicks and then works, also on units already in the field
   researchTicks: 30 * 60,
-  research: { kevlar: 500_000, diy: 250_000, napalm: 250_000, stim: 500_000, armor: 750_000, combat: 250_000, opec: 1_000_000 },
+  research: { kevlar: 500_000, diy: 250_000, napalm: 250_000, stim: 500_000, armor: 750_000, combat: 250_000, opec: 1_000_000, fort2: 600_000, fort3: 1_200_000 }, // fort2/fort3: all emplacements to level 2 / 3 (needs fort2), see befestigungs-level.md
   buildTicks: 5 * 60, // emplacements and yard buildings take 5 s to go up
   /** Money is booked every this many ticks (0.1 s). */
   payTicks: 6, // ticks: after an air strike the next one of that team waits 30 s
@@ -91,6 +92,18 @@ function harden(b) {
     u.boost = true;
     u.mh *= 1.2;
     u.hp *= 1.2;
+  }
+}
+/** Fortification level of a team: 1, or 2 / 3 after the research. */
+export const fortLevel = (b, team) => (b.research?.[team]?.fort3 ? 3 : b.research?.[team]?.fort2 ? 2 : 1);
+/** The research lifts every emplacement of the team to the new level, the standing ones and later ones: health grows by the ratio of the levels, once per step (u.lv). */
+function fortLevels(b) {
+  for (const u of b.units) {
+    if (u.dead || !FORT_KINDS.has(u.t) || !UNITS[u.t].bld) continue;
+    const lv = fortLevel(b, u.team), cur = u.lv ?? 1;
+    if (lv === cur) continue;
+    const k = FORT_LV[lv].hp / FORT_LV[cur].hp;
+    u.lv = lv; u.mh *= k; u.hp *= k;
   }
 }
 /** Oil per second the living motorized units of a team burn. */
@@ -338,6 +351,7 @@ function applyOne(b, team, a) {
   }
   if (a?.type === "research") {
     if (!Object.hasOwn(RT.research, a.key) || !b.lab[team]) return "bad";
+    if (a.key === "fort3" && !b.research[team].fort2) return "bad"; // level 3 needs level 2 first
     if (b.research[team][a.key] || b.study[team][a.key]) return "built";
     if (b.money[team] < RT.research[a.key]) return "money";
     b.money[team] -= RT.research[a.key];
@@ -395,6 +409,13 @@ function applyOne(b, team, a) {
     if (b.money[team] < price) return "money";
     b.money[team] -= price;
     b.oilLv[team]++;
+    return null;
+  }
+  if (a?.type === "sell" && a.res === "chips") {
+    const n = Math.min(Math.floor(b.chips[team]), a.n);
+    if (!(n >= 1)) return "chips";
+    b.chips = b.chips.map((v, i) => (i === team ? v - n : v)); // a new array: rtPreview works on a shallow copy
+    b.money[team] += n * RT.chipPrice;
     return null;
   }
   if (a?.type === "sell") {
@@ -653,6 +674,7 @@ export function rtStep(b, ev = []) {
     if (b.tick - e.tick === Math.round(EMP.delay / DT)) ev.push({ k: "emphit", x: e.x, y: e.y, team: e.team });
   }
   harden(b);
+  fortLevels(b);
   const from = ev.length;
   stepBattle(b, ev);
   payBounties(b, ev, from);
@@ -776,7 +798,7 @@ export function rtEntry(tick, team, a) {
     upgrade: () => ({ type: "upgrade", ...(a.key === "chip" ? { key: "chip" } : {}) }),
     gnss: () => ({ type: "gnss", on: a.on }),
     worker: () => ({ type: "worker", ...(a.d === -1 ? { d: -1 } : {}) }),
-    sell: () => ({ type: "sell", n: a.n }),
+    sell: () => ({ type: "sell", n: a.n, ...(a.res === "chips" ? { res: "chips" } : {}) }),
     spawn: () => ({ type: "spawn", y: Math.round(a.y) }),
     demolish: () => ({ type: "demolish", id: a.id }),
     houseup: () => ({ type: "houseup", i: a.i, key: a.key }),

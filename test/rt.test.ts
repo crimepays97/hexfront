@@ -976,3 +976,27 @@ describe("oil of vehicles that are gone", () => {
     expect(b.units).not.toContain(tank);
   });
 });
+
+describe("fortification levels", () => {
+  it("level 3 needs level 2, lifts standing and later emplacements, keeps the price", () => {
+    const b: any = createRt(22, { houses: false });
+    b.money[0] = 50_000_000; b.chips = [1e6, 1e6]; b.lab[0] = true;
+    rtApply(b, 0, { type: "queue", key: "ak", d: 1 });
+    run(b, 20);
+    (b.units.find((x: any) => x.team === 0 && x.t === "sol") as any).x = RT.w - 1000;
+    expect(rtApply(b, 0, { type: "research", key: "fort3" })).toBe("bad"); // level 2 first
+    expect(rtApply(b, 0, { type: "fort", key: "mg", x: RT.w - 1100, y: 800 })).toBeNull();
+    run(b, 5);
+    const nest = () => b.units.find((u: any) => u.t === "mg" && u.team === 0 && !u.dead && UNITS.mg.bld);
+    const hp0 = nest().mh, price = cardPrice("mg");
+    expect(rtApply(b, 0, { type: "research", key: "fort2" })).toBeNull();
+    rtAdvance(b, b.tick + RT.researchTicks + 2);
+    expect(nest().lv).toBe(2);
+    expect(nest().mh).toBeCloseTo(hp0 * 1.35, 3);
+    expect(rtApply(b, 0, { type: "research", key: "fort3" })).toBeNull();
+    rtAdvance(b, b.tick + RT.researchTicks + 2);
+    expect(nest().lv).toBe(3);
+    expect(nest().mh).toBeCloseTo(hp0 * 1.8, 3);
+    expect(cardPrice("mg")).toBe(price);
+  });
+});

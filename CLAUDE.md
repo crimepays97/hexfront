@@ -34,7 +34,12 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Haus-Ausbau (seit 17.12.2026, Paket `docs/packages/haus-ausbau.md`)
 
-- Klick auf ein Haus öffnet ein Fenster (`house-win.js`) mit Leben und fünf Ausbauten (Aktion `houseup {i,key}`, `house-up.js`): Mörser, MG-Nest, Panzerabwehr auf dem Dach (Kartenpreis, je Art einmal), Sammellager (bis 5 eigene Infanteristen ziehen ein) und Bunker (150.000, doppelte HP, Stahlplatten). Nur gehaltene Häuser. Dachstellungen haben +200 Reichweite, zählen nicht zu den 10 Befestigungen; Bodeneinheiten schießen nicht aufs Dach (nur Hubschrauber), sie nehmen das Haus ein: Dachstellungen wechseln dann den Besitzer, Besatzung wird frei. Stürzt das Haus ein, sind Dachstellungen und Besatzung zerstört.
+- Klick auf ein Haus öffnet ein Fenster (`house-win.js`): Abschnitt „Dach · nur eine Stellung“ (Mörser, MG-Nest, Panzerabwehr, Kartenpreis) und getrennt darunter „Befestigung“ mit dem Bunker (200.000, doppelte HP, Stahlplatten; geht immer zusätzlich). Aktion `houseup {i,key}`, `house-up.js`. Kein Sammellager auf Häusern. Nur gehaltene Häuser. Dachstellungen haben +200 Reichweite und zählen zum Limit von 10 / 3 je Art; sie haben kleinere Dach-Modelle (`skinOf` = `roof`, `compact` in `model-mg/pak/artillery.js`). Bodeneinheiten schießen nicht aufs Dach (nur Hubschrauber), sie nehmen das Haus ein: Dachstellungen wechseln dann den Besitzer. Stürzt das Haus ein, sind sie zerstört.
+
+## Befestigungs-Level, Forschungs-Reiter, Chips verkaufen (seit 17.12.2026, Paket `docs/packages/befestigungs-level.md`)
+
+- Forschungsfenster mit Reitern Hinterhof / Einheiten / Befestigung / Taktik (leer) (`LAB_TABS` in `yard.js`, Reiter lokal in `game.js`). Forschungen `fort2` (600.000) und `fort3` (1.200.000, braucht `fort2`): Stufe 2 / 3 für alle eigenen Mörser, MG-Nester, Panzerabwehr (stehende und spätere; HP-Faktor einmal angewandt, `fortLevels` in `rt.js`, Werte `FORT_LV` in `sim.js`). Platzierpreis bleibt. Modelle je Stufe in `model-fortlv.js` (Boden und Dach).
+- Chipfabrik-Fenster verkauft Chips: `sell {n, res:"chips"}`, `RT.chipPrice` 100 (100 Chips = 10.000 $).
 
 ## Scorcher (seit 13.12.2026, `WEAPONS.flame`)
 

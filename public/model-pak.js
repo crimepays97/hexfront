@@ -7,13 +7,14 @@ import * as THREE from 'three';
 import { UNITS } from './sim.js';
 import { parts, PAL, styleOf, noShadow } from './model-parts.js';
 import { buildSoldier, poseSoldier } from './model-soldier.js';
+import { addFortLevel } from './model-fortlv.js';
 
 const GZ = 0.5;      // the ground surface
 const TY = 2.5;      // the tubes sit this far left and right of the axis
 const TZ = 9.6;      // height of the tube axes
 const TX0 = -4.2, TX1 = 13; // the tubes run from the rear nozzle to the mouth
 
-export function buildPak({ g, mat, S, sh, style = styleOf(), compact = false }) { // compact: the roof version, no pit, no bags, no stores (house-up.js)
+export function buildPak({ g, mat, S, sh, style = styleOf(), compact = false, lv = 1 }) { // compact: the roof version, no pit, no bags, no stores (house-up.js)
   const team = style === 'team', camo = style === 'camo';
   const BODY = team ? sh.T : PAL.OLIVE, BODY_D = team ? sh.D : PAL.OLIVE_D, BODY_L = team ? sh.C : PAL.OLIVE_L;
   const base = new THREE.Group(), tg = new THREE.Group(), gun = new THREE.Group();
@@ -136,5 +137,6 @@ export function buildPak({ g, mat, S, sh, style = styleOf(), compact = false }) 
     const empty = fired >= 0 && cd > Math.min(1, CD * 0.4);
     tips.forEach((G, i) => { G.visible = !(empty && i === fired); });
   };
+  if (lv > 1) addFortLevel({ lv, kind: 'pak', compact, base, tg, mat, S, sh });
   return { nest: { base, tg, gun }, crew: [d], pose };
 }

@@ -8,12 +8,13 @@
 import * as THREE from 'three';
 import { parts, PAL, styleOf, noShadow } from './model-parts.js';
 import { buildSoldier, poseSoldier } from './model-soldier.js';
+import { addFortLevel } from './model-fortlv.js';
 
 const GZ = 0.5;   // the ground surface
 const AZ = 8.2;   // height of the bore axis
 const MANX = -8.2; // where the gunner's origin stands
 
-export function buildMg({ g, mat, S, sh, style = styleOf(), compact = false }) { // compact: the roof version, no pit, no bags, no stores (house-up.js)
+export function buildMg({ g, mat, S, sh, style = styleOf(), compact = false, lv = 1 }) { // compact: the roof version, no pit, no bags, no stores (house-up.js)
   const team = style === 'team', camo = style === 'camo';
   const BODY = team ? sh.T : PAL.OLIVE, BODY_D = team ? sh.D : PAL.OLIVE_D;
   const base = new THREE.Group(), tg = new THREE.Group(), gun = new THREE.Group(), belt = new THREE.Group();
@@ -166,5 +167,6 @@ export function buildMg({ g, mat, S, sh, style = styleOf(), compact = false }) {
     belt.rotation.z = 0.025 * k;
   };
   pose();
+  if (lv > 1) addFortLevel({ lv, kind: 'mg', compact, base, tg, mat, S, sh });
   return { nest: { base, tg, gun }, crew: [d], pose };
 }

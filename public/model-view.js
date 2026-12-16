@@ -29,7 +29,7 @@ const UNIT = q.get('k') || 'sol', TURN = num('turn', 0), MV = num('mv', 30);
 const RV = num('rv', 0); // rv=1: a vehicle stood up again by a pioneer (model-improv.js); k=kol,mas,tec shows several side by side
 const LIST = UNIT === 'sol' ? KEYS : UNIT.split(',');
 const men = LIST.map((w, i) => {
-  const m = UNIT === 'sol' ? buildUnit('sol', q.get('team') === '1', false, w !== 'none', w === 'none' ? '' : w) : buildUnit(w, q.get('team') === '1');
+  const m = UNIT === 'sol' ? buildUnit('sol', q.get('team') === '1', false, w !== 'none', w === 'none' ? '' : w) : buildUnit(w, q.get('team') === '1', false, true, q.get('s') || undefined);
   if (RV && UNIT !== 'sol') improvise(m.group, num('seed', 3) + i);
   m.group.rotation.y = TURN;
   m.group.position.x = (i - (LIST.length - 1) / 2) * (UNIT === 'sol' ? GAP : num('gap', 0.5)); m.w = w; sc.add(m.group); return m;

@@ -104,3 +104,15 @@ describe("Mikrochips (docs/packages/mikrochips.md)", () => {
     expect(tier2).toBeGreaterThan(0);
   });
 });
+
+describe("selling chips", () => {
+  it("100 chips bring 10.000 money, like oil but worth more", () => {
+    const b: any = createRt(3, { houses: false });
+    b.chips = [250, 0];
+    const m = b.money[0];
+    expect(rtApply(b, 0, { type: "sell", n: 100, res: "chips" })).toBeNull();
+    expect(b.money[0]).toBe(m + 10_000);
+    expect(b.chips[0]).toBe(150);
+    expect(rtApply(b, 1, { type: "sell", n: 100, res: "chips" })).toBe("chips");
+  });
+});

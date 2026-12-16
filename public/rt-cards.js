@@ -43,7 +43,7 @@ export const unitChips = (key, fac) => Math.round(chipPrice(key) * facMods(fac).
 const OWN = { de: { ak: 'Sturm\u00adsoldat', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grena\u00addier', jav: 'Javelin', tec: 'Technical', bik: 'Guerilla-Biker', rek: 'Rekruten-Trupp', pio: 'Pionier', med: 'Sanitäts-LKW', rad: 'Radar-LKW', sg: 'Schrot', dro: 'Cobra', mini: 'Mosquito', pak: 'Panzer\u00adabwehr', strike: 'Luft\u00adschlag', emp: 'EMP', gunship: 'Gunship', nuke: 'Atom\u00adbombe', flame: 'Scorcher', snp: 'Scharf\u00adschütze', mgx: 'Befestigtes MG-Nest', camp: 'Sammellager', wire: 'Stacheldraht' }, en: { wire: 'Barbed wire', nuke: 'Atom bomb', gunship: 'Gunship', emp: 'EMP', mgx: 'Fortified MG nest', ak: 'Assault trooper', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grenadier', dro: 'Cobra', mini: 'Mosquito', jav: 'Javelin', tec: 'Technical', bik: 'Guerrilla Biker', rek: 'Recruit squad', pio: 'Pioneer', med: 'Field ambulance', rad: 'Radar truck', sg: 'Shotgun', strike: 'Air strike', flame: 'Scorcher', snp: 'Sniper', camp: 'Rally camp' } };
 
 /** The look a unit is drawn with: what `buildUnit` gets as weapon. The five recruits of one squad are Hoodlum soldiers in four different outfits (by id). */
-export const skinOf = (u) => (u.card === 'rek' ? 'rek' + (u.id % 4) : u.roof !== undefined ? 'roof' : u.w); // 'roof': the compact model of an emplacement on a house
+export const skinOf = (u) => (u.card === 'rek' ? 'rek' + (u.id % 4) : (u.roof !== undefined ? 'roof' : '') + (u.lv > 1 ? 'L' + u.lv : '') || u.w); // 'roof': the compact model of an emplacement on a house
 
 /** Display name (de/en only). */
 export function cardName(key, lang) {

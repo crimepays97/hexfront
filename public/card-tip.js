@@ -1,6 +1,6 @@
 // card-tip.js - hologram pop above a card of the unit bar or the fortification bar: damage per shot, health, attack interval,
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
-import { statsFor, STRIKE, EMP, MAS_SPLASH, TANK_SPLASH, UNITS, WEAPONS } from './sim.js';
+import { statsFor, FORT_KINDS, FORT_LV, STRIKE, EMP, MAS_SPLASH, TANK_SPLASH, UNITS, WEAPONS } from './sim.js';
 import { cardName, chipPrice, REK, SPECIAL } from './rt-cards.js';
 import { RADAR } from './radar.js';
 import { esc, num } from './hotbar.js';
@@ -17,10 +17,12 @@ export function cardStats(key, research = {}) {
   if (key === 'rek') { const s = cardStats('uzi', research); return s && { ...s, hp: REK.hp * (research.kevlar ? 1.2 : 1) }; } // the squad: the Hoodlum with 40 HP
   const s = baseStats(key);
   if (!s) return null;
-  const soldier = !!WEAPONS[key], d = statsFor({ research: [research] }, { t: soldier ? 'sol' : key, w: soldier ? key : undefined, team: 0 }), base = statsFor({}, { t: soldier ? 'sol' : key, w: soldier ? key : undefined, team: 0 });
+  const fl = FORT_KINDS.has(key) ? (research.fort3 ? 3 : research.fort2 ? 2 : 1) : undefined; // the level of the emplacements
+  const soldier = !!WEAPONS[key], d = statsFor({ research: [research] }, { t: soldier ? 'sol' : key, w: soldier ? key : undefined, team: 0, lv: fl }), base = statsFor({}, { t: soldier ? 'sol' : key, w: soldier ? key : undefined, team: 0 });
   // only what a research changed is taken over, everything else stays the card's own number
   for (const [own, sim] of [['dmg', 'd'], ['cd', 'cd'], ['range', 'r'], ['speed', 's']]) if (d[sim] !== base[sim]) s[own] = d[sim];
   if (soldier ? research.kevlar : research.armor && VEHICLE[key]) s.hp *= 1.2;
+  if (fl > 1) s.hp = Math.round(s.hp * FORT_LV[fl].hp);
   return s;
 }
 

@@ -220,8 +220,19 @@ function withSpeed(d, k) {
 export const PIO = { rate: 100, share: 0.8, atk: 0.8, life: 60, reach: 250, search: 1800 };
 /** Vehicles that leave a wreck a pioneer can repair. */
 export const REPAIRABLE = new Set(["kol", "mas", "tec", "mini", "med", "rad", "bik"]);
+/** Fortification levels (research Befestigungen Stufe 2 and 3, docs/packages/befestigungs-level.md): factors on health (applied once to the standing emplacements, rt.js), damage, range and fire rate. */
+export const FORT_LV = [null, { hp: 1, d: 1, r: 1, cd: 1 }, { hp: 1.35, d: 1.2, r: 1.08, cd: 1 }, { hp: 1.8, d: 1.45, r: 1.16, cd: 0.9 }];
+export const FORT_KINDS = new Set(["mor", "mg", "pak"]);
+const FORTY = new Map();
+function fortStats(d, lv) {
+  let m = FORTY.get(d); if (!m) FORTY.set(d, (m = new Map()));
+  let o = m.get(lv);
+  if (!o) { const f = FORT_LV[lv]; m.set(lv, (o = { ...d, d: d.d * f.d, r: Math.round(d.r * f.r), cd: d.cd * f.cd })); }
+  return o;
+}
 export function statsFor(b, u) {
   let d = withSpeed(statsOf(u.t, u.w), b.fac?.[u.team]?.spd ?? 1);
+  if (u.lv > 1 && FORT_KINDS.has(u.t)) d = fortStats(d, u.lv);
   if (u.rv && d.d) d = { ...d, d: d.d * PIO.atk }; // a vehicle stood up by a pioneer hits with 80 %
   if (u.roof !== undefined || u.gar !== undefined) d = { ...d, r: d.r + HUP.roofRange }; // high ground
   const r = b.research?.[u.team];
