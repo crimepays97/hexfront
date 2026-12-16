@@ -4,6 +4,8 @@
 import { UNIT_CARDS, FORT_CARDS, CARD_ICON, cardName } from './rt-cards.js';
 import { icon } from './tablet-icons.js';
 import { wireHistory } from './stats-charts.js';
+import { FACTIONS } from './factions.js';
+import { filterRows, aggregate, byFaction, trend, options, isFiltered, DEFAULT_FILTER } from './stats-filter.js';
 
 const T = {
   de: {
@@ -18,6 +20,12 @@ const T = {
     // end of a match
     victory: 'Sieg', defeat: 'Niederlage', over: 'Spiel beendet', duration: 'Dauer', again: 'Nochmal spielen', menu: 'Hauptmenü', replay: 'Replay ansehen', field: 'Spielfeld ansehen', mvp: 'Beste Einheit', placedUnits: 'Einheiten im Einsatz', you2: 'Du',
     hint: 'Alle Zahlen zählen nur für dieses Spiel.',
+    warn: 'Achtung: Die Statistik wird immer wieder zurückgesetzt, weil noch am Spiel gearbeitet wird. Ältere Kämpfe sind für das aktuelle Spiel nur eingeschränkt aussagekräftig.',
+    fPeriod: 'Zeitraum', pAll: 'Alles', pToday: 'Heute', p7: '7 Tage', p30: '30 Tage', fFoe: 'Gegner', fAll: 'Alle', fHuman: 'Menschen', fBot: 'Alle Bots', fResult: 'Ergebnis', rWon: 'Siege', rLost: 'Niederlagen',
+    fFac: 'Meine Fraktion', fOppFac: 'Gegner-Fraktion', fVer: 'Regelversion', vCur: 'Nur aktuelle', fDur: 'Dauer', dShort: 'Kurz (unter 5 min)', dMid: 'Mittel (5 bis 12 min)', dLong: 'Lang (über 12 min)', fName: 'Gegnername', fNameHint: 'Name enthält …', reset: 'Filter zurücksetzen',
+    shown: (n, m) => `${n} von ${m} Spielen`, legacy: (n) => `${n} davon ohne Detailzahlen (zählen nur als Sieg oder Niederlage)`,
+    facs: 'Fraktionen', myFac: 'Siegquote mit meiner Fraktion', theirFac: 'Siegquote gegen die Fraktion', games2: 'Spiele', trendT: 'Verlauf über die Spiele', trendRate: 'Siegquote (gleitend, letzte 10 Spiele)', trendKills: 'Abschüsse je Spiel', trendIncome: 'Einnahmen je Spiel', trendLost: 'Verlorene Einheiten je Spiel',
+    histT: 'Match-Historie', open: 'Auswertung', date: 'Datum', facsC: 'Fraktionen', res: 'Ergebnis', durC: 'Dauer', verC: 'Version', more: 'Mehr anzeigen', noDetail: 'ohne Auswertung', oldVer: 'ältere Regelversion', noneF: 'Keine Spiele mit diesen Filtern.', backHist: 'Zurück zur Historie', loadFail: 'Die Auswertung konnte nicht geladen werden.',
   },
   en: {
     stats: 'Statistics', close: 'Close', loading: 'Loading …', signedOut: 'Please sign in to see your statistics.', failed: 'Could not load the statistics.',
@@ -30,6 +38,12 @@ const T = {
     board: 'Leaderboard', player: 'Player', recent: 'Recent games', won: 'Win', lostG: 'Loss', you: 'You', noGames: 'No counted games yet.', vs: 'vs', botN: { easy: 'Bot easy', medium: 'Bot medium', hard: 'Bot hard', veryhard: 'Bot very hard' },
     victory: 'Victory', defeat: 'Defeat', over: 'Game over', duration: 'Duration', again: 'Play again', menu: 'Main menu', replay: 'Watch replay', field: 'Look at the field', mvp: 'Best unit', placedUnits: 'Units fielded', you2: 'You',
     hint: 'All numbers count for this game only.',
+    warn: 'Warning: the statistics are reset from time to time because the game is still being worked on. Older fights say only so much about the current game.',
+    fPeriod: 'Period', pAll: 'All time', pToday: 'Today', p7: '7 days', p30: '30 days', fFoe: 'Opponent', fAll: 'All', fHuman: 'Humans', fBot: 'All bots', fResult: 'Result', rWon: 'Wins', rLost: 'Losses',
+    fFac: 'My faction', fOppFac: 'Opponent faction', fVer: 'Rules version', vCur: 'Current only', fDur: 'Length', dShort: 'Short (under 5 min)', dMid: 'Medium (5 to 12 min)', dLong: 'Long (over 12 min)', fName: 'Opponent name', fNameHint: 'name contains …', reset: 'Reset filters',
+    shown: (n, m) => `${n} of ${m} games`, legacy: (n) => `${n} of them without detail numbers (they count only as a win or a loss)`,
+    facs: 'Factions', myFac: 'Win rate with my faction', theirFac: 'Win rate against the faction', games2: 'games', trendT: 'Course over the games', trendRate: 'Win rate (rolling, last 10 games)', trendKills: 'Kills per game', trendIncome: 'Income per game', trendLost: 'Units lost per game',
+    histT: 'Match history', open: 'Review', date: 'Date', facsC: 'Factions', res: 'Result', durC: 'Length', verC: 'Version', more: 'Show more', noDetail: 'no review', oldVer: 'older rules version', noneF: 'No games with these filters.', backHist: 'Back to the history', loadFail: 'Could not load the review.',
   },
 };
 const L = (lang) => T[lang === 'de' ? 'de' : 'en'];
@@ -66,7 +80,7 @@ function bars(rows, lang, fmt = (v) => int(v, lang)) {
 }
 
 // ---------------------------------------------------------------- the page in the main menu
-function profileBody(d, lang) {
+function profileBody(d, lang, opt = {}) {
   const t = L(lang), me = d.me, tot = me.totals || {};
   const games = me.wins + me.losses + me.botWins + me.botLosses;
   const wins = me.wins + me.botWins, loss = me.losses + me.botLosses;
@@ -105,7 +119,7 @@ function profileBody(d, lang) {
   const recent = section(t.recent, me.recent.length
     ? `<ul class="sv-rec">${me.recent.map((m) => `<li class="${m.won ? 'w' : 'l'}"><b>${esc(m.won ? t.won : t.lostG)}</b> ${esc(t.vs)} ${m.kind.startsWith('bot') ? esc(t.botN[m.kind.slice(4)] || 'Bot') : esc(m.opp)}${m.dur ? `<small>${dur(m.dur, lang)}</small>` : ''}</li>`).join('')}</ul>`
     : `<p class="sv-none">${esc(t.noGames)}</p>`);
-  return head + `<div class="sv-cols">${overview}${econ}</div>${units}<div class="sv-cols">${fun}${foes}</div>${board}${recent}`;
+  return head + `<div class="sv-cols">${overview}${econ}</div>${units}<div class="sv-cols">${fun}${foes}</div>${board}${opt.noRecent ? '' : recent}`;
 }
 
 /** Table per unit: ordered, came out, kills, damage, lost. */
@@ -119,6 +133,99 @@ function unitTable(tot, lang) {
   }).join('')}</tbody></table>`;
 }
 
+// ---------------------------------------------------------------- filters, faction table, trend and history (Paket spielerstatistik-historie)
+const facName = (id, lang) => (id ? FACTIONS[id]?.[lang === 'de' ? 'de' : 'en']?.name || id : '–');
+const botName = (kind, t) => t.botN[kind.slice(4)] || 'Bot';
+
+/** One select of the filter bar: opts = [[value, label]]. */
+const sel = (key, label, opts, cur) => `<label class="sv-f"><span>${esc(label)}</span><select data-f="${key}">${opts.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+
+function filterBar(rows, f, lang) {
+  const t = L(lang), o = options(rows);
+  const facOpts = (ids) => [['all', t.fAll], ...ids.map((id) => [id, facName(id, lang)])];
+  return `<div class="sv-filters" role="group" aria-label="${esc(t.stats)}">` +
+    sel('period', t.fPeriod, [['all', t.pAll], ['today', t.pToday], ['7d', t.p7], ['30d', t.p30]], f.period) +
+    sel('foe', t.fFoe, [['all', t.fAll], ['human', t.fHuman], ['bot', t.fBot], ...o.bots.map((k) => [k, botName(k, t)])], f.foe) +
+    sel('result', t.fResult, [['all', t.fAll], ['won', t.rWon], ['lost', t.rLost]], f.result) +
+    sel('fac', t.fFac, facOpts(o.facs), f.fac) + sel('oppFac', t.fOppFac, facOpts(o.oppFacs), f.oppFac) +
+    sel('ver', t.fVer, [['all', t.fAll], ['current', t.vCur]], f.ver) +
+    sel('dur', t.fDur, [['all', t.fAll], ['short', t.dShort], ['mid', t.dMid], ['long', t.dLong]], f.dur) +
+    `<label class="sv-f"><span>${esc(t.fName)}</span><input type="search" data-f="opp" value="${esc(f.opp)}" placeholder="${esc(t.fNameHint)}" autocomplete="off"></label>` +
+    `<button type="button" class="sv-b" id="svReset">${esc(t.reset)}</button></div>`;
+}
+
+/** Win rate per faction as bars with the number of games. */
+function facBars(list, lang, title) {
+  const t = L(lang);
+  if (!list.length) return '';
+  return `<div><h3>${esc(title)}</h3><ul class="sv-bars sv-facs">${list.map((e) => `<li><span class="sv-bi"></span><span class="sv-bn">${esc(facName(e.id, lang))}</span><span class="sv-bb"><i style="width:${Math.max(2, Math.round(e.rate * 100))}%"></i></span><b>${Math.round(e.rate * 100)} %</b><small>${e.games} ${esc(t.games2)}</small></li>`).join('')}</ul></div>`;
+}
+
+/** A small line chart (SVG) of one number over the matches, oldest left; dots are green for a win and red for a loss. */
+function line(points, key, lang, { max, fmt = (v) => int(v, lang), title }) {
+  const W = 560, H = 120, P = 6, pts = points.filter((p) => p[key] != null);
+  if (pts.length < 2) return '';
+  const top = max ?? Math.max(1, ...pts.map((p) => p[key]));
+  const xy = pts.map((p, i) => [P + (i / (pts.length - 1)) * (W - 2 * P), H - P - (Math.min(p[key], top) / top) * (H - 2 * P)]);
+  const last = pts[pts.length - 1][key];
+  return `<figure class="sv-line"><figcaption><span>${esc(title)}</span><b>${fmt(last)}</b></figcaption><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(title)}"><polyline points="${xy.map(([x, y]) => x.toFixed(1) + ',' + y.toFixed(1)).join(' ')}"/>${xy.map(([x, y], i) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" class="${pts[i].won ? 'w' : 'l'}"/>`).join('')}</svg></figure>`;
+}
+
+function historyList(rows, shown, curVer, lang) {
+  const t = L(lang), dt = new Intl.DateTimeFormat(nf(lang), { dateStyle: 'short', timeStyle: 'short' });
+  if (!rows.length) return `<p class="sv-none">${esc(t.noneF)}</p>`;
+  const body = rows.slice(0, shown).map((m) => {
+    const bot = m.kind.startsWith('bot'), old = curVer != null && m.ver != null && m.ver !== curVer;
+    const act = m.has ? `<button type="button" class="sv-b sv-mini" data-match="${esc(m.id)}">${esc(t.open)}</button>` : `<small>${esc(t.noDetail)}</small>`;
+    return `<tr class="${m.won ? 'w' : 'l'}"><td>${esc(dt.format(m.ts))}</td><td>${bot ? esc(botName(m.kind, t)) : esc(m.opp)}</td><td>${esc(facName(m.fac, lang))} · ${esc(facName(m.oppFac, lang))}</td><td><b>${esc(m.won ? t.won : t.lostG)}</b></td><td>${m.dur ? dur(m.dur, lang) : '–'}</td><td${old ? ` class="old" title="${esc(t.oldVer)}"` : ''}>${m.ver ?? '–'}</td><td>${act}</td></tr>`;
+  }).join('');
+  return `<div class="sv-scroll"><table class="sv-t sv-hist"><thead><tr><th>${esc(t.date)}</th><th>${esc(t.foe)}</th><th>${esc(t.facsC)}</th><th>${esc(t.res)}</th><th>${esc(t.durC)}</th><th>${esc(t.verC)}</th><th></th></tr></thead><tbody>${body}</tbody></table></div>` +
+    (rows.length > shown ? `<button type="button" class="sv-b" id="svMore">${esc(t.more)} (${rows.length - shown})</button>` : '');
+}
+
+let PS = null; // state of the open page: { d, rows, ver, flt, shown, lang }
+function mainBody() {
+  const { d, rows: all, ver, flt, shown, lang } = PS, t = L(lang);
+  const rows = filterRows(all, flt, Date.now(), ver), on = isFiltered(flt);
+  const agg = aggregate(rows);
+  const me = on ? { ...d.me, ...agg } : d.me;
+  const note = `<p class="sv-count"><b>${esc(t.shown(rows.length, all.length))}</b>${on && agg.detailed < rows.length ? ' · ' + esc(t.legacy(rows.length - agg.detailed)) : ''}</p>`;
+  const facs = rows.some((m) => m.fac || m.oppFac)
+    ? section(t.facs, `<div class="sv-cols">${facBars(byFaction(rows, 'fac'), lang, t.myFac)}${facBars(byFaction(rows, 'oppFac'), lang, t.theirFac)}</div>`) : '';
+  const tr = trend(rows);
+  const charts = tr.length > 1 ? section(t.trendT, `<div class="sv-cols">${line(tr, 'rate', lang, { max: 1, fmt: (v) => Math.round(v * 100) + ' %', title: t.trendRate })}${line(tr, 'kills', lang, { title: t.trendKills })}${line(tr, 'income', lang, { fmt: (v) => big(v, lang) + ' $', title: t.trendIncome })}${line(tr, 'lost', lang, { title: t.trendLost })}</div>`) : '';
+  const hist = section(t.histT, historyList(rows, shown, ver, lang), 'sv-histsec');
+  return note + profileBody({ me, board: d.board, uid: d.uid }, lang, { noRecent: true }) + facs + charts + hist;
+}
+
+function drawMain() {
+  const el = page?.querySelector('#svMain');
+  if (!el || !PS) return;
+  el.innerHTML = mainBody();
+  el.querySelector('#svMore')?.addEventListener('click', () => { PS.shown += 50; drawMain(); });
+}
+
+async function openMatch(id) {
+  const t = L(PS.lang);
+  try {
+    const r = await fetch('/api/stats/match?id=' + encodeURIComponent(id), { cache: 'no-store' });
+    if (!r.ok) throw new Error(String(r.status));
+    const { row, detail } = await r.json();
+    const seat = row.seat === 1 ? 1 : 0, st = detail.stats || [{}, {}], names = detail.names || [];
+    if (page) page.style.display = 'none'; // the review stands alone; "back" brings the list again
+    showMatchEnd({
+      lang: PS.lang, series: detail.series || [], events: detail.events || [], seat, readonly: true,
+      onMenu: () => { if (page) page.style.display = ''; },
+      power: detail.power ? { me: detail.power[seat], foe: detail.power[1 - seat] } : null,
+      kind: row.won ? 'won' : 'lost', me: st[seat] || {}, foe: st[1 - seat] || {},
+      meName: names[seat] || PS.d.me.name, foeName: names[1 - seat] || row.opp, secs: detail.secs || row.dur,
+    });
+  } catch (e) {
+    if (page) page.style.display = '';
+    page?.querySelector('#svMain')?.insertAdjacentHTML('afterbegin', `<p class="sv-none">${esc(t.loadFail)}</p>`);
+  }
+}
+
 let page = null;
 /** The statistics page of the main menu (needs a signed-in player). */
 export async function openProfile(lang) {
@@ -129,7 +236,7 @@ export async function openProfile(lang) {
   page.className = 'sv-over';
   page.setAttribute('role', 'dialog');
   page.setAttribute('aria-modal', 'true');
-  page.innerHTML = `<div class="sv-wrap"><header><h1>${esc(t.stats)}</h1><button type="button" class="sv-x" id="svClose">${esc(t.close)}</button></header><div class="sv-body" id="svBody"><p class="sv-none">${esc(t.loading)}</p></div></div>`;
+  page.innerHTML = `<div class="sv-wrap"><header><h1>${esc(t.stats)}</h1><button type="button" class="sv-x" id="svClose">${esc(t.close)}</button></header><p class="sv-warn" role="alert">${esc(t.warn)}</p><div class="sv-body" id="svBody"><p class="sv-none">${esc(t.loading)}</p></div></div>`;
   document.body.appendChild(page);
   const close = () => closeProfile();
   page.querySelector('#svClose').onclick = close;
@@ -137,16 +244,25 @@ export async function openProfile(lang) {
   page.querySelector('#svClose').focus();
   const body = page.querySelector('#svBody');
   try {
-    const r = await fetch('/api/stats', { cache: 'no-store' });
+    const [r, rm] = await Promise.all([fetch('/api/stats', { cache: 'no-store' }), fetch('/api/stats/matches', { cache: 'no-store' })]);
     if (r.status === 401) { body.innerHTML = `<p class="sv-none">${esc(t.signedOut)}</p>`; return; }
     if (!r.ok) throw new Error(String(r.status));
-    const d = await r.json();
-    if (page) body.innerHTML = profileBody(d, lang);
+    const d = await r.json(), m = rm.ok ? await rm.json() : { rows: [], ver: null };
+    if (!page) return;
+    PS = { d, rows: m.rows || [], ver: m.ver ?? null, flt: { ...DEFAULT_FILTER }, shown: 50, lang };
+    body.innerHTML = '<div id="svBar"></div><div id="svMain"></div>';
+    const bar = body.querySelector('#svBar');
+    const drawBar = () => { bar.innerHTML = filterBar(PS.rows, PS.flt, lang); };
+    drawBar(); drawMain();
+    bar.addEventListener('change', (e) => { const k = e.target?.dataset?.f; if (!k) return; PS.flt[k] = e.target.value; PS.shown = 50; drawMain(); });
+    bar.addEventListener('input', (e) => { if (e.target?.dataset?.f !== 'opp') return; PS.flt.opp = e.target.value; PS.shown = 50; drawMain(); });
+    bar.addEventListener('click', (e) => { if (!e.target.closest('#svReset')) return; PS.flt = { ...DEFAULT_FILTER }; PS.shown = 50; drawBar(); drawMain(); });
+    body.addEventListener('click', (e) => { const b = e.target.closest('[data-match]'); if (b) openMatch(b.dataset.match); });
   } catch (e) {
     if (page) body.innerHTML = `<p class="sv-none">${esc(t.failed)}</p>`;
   }
 }
-export function closeProfile() { if (page) { page.remove(); page = null; } }
+export function closeProfile() { if (page) { page.remove(); page = null; PS = null; } }
 
 // ---------------------------------------------------------------- the page at the end of a match
 let endEl = null;
@@ -199,13 +315,13 @@ export function showMatchEnd(o) {
   endEl.setAttribute('aria-modal', 'true');
   const title = o.kind === 'won' ? t.victory : o.kind === 'lost' ? t.defeat : t.over;
   endEl.innerHTML = `<div class="sv-wrap"><header class="sv-ehead"><h1>${esc(title)}</h1><div class="sv-sub">${esc(o.foeName ? `${t.vs} ${o.foeName}` : '')} · ${esc(t.duration)} ${dur(o.secs, o.lang)}</div></header><div class="sv-body">${o.series?.length > 1 ? `<div class="sv-tabs" role="tablist"><button type="button" class="sv-tab on" role="tab" data-tab="num">${o.lang === 'de' ? 'Zahlen' : 'Numbers'}</button><button type="button" class="sv-tab" role="tab" data-tab="hist">${o.lang === 'de' ? 'Verlauf' : 'Timeline'}</button></div>` : ''}<div id="svNum">${powerBlock(o, t)}${matchBody(o)}</div><div id="svHist" hidden></div></div>` +
-    `<footer class="sv-foot">${o.onAgain ? `<button type="button" class="sv-b main" id="svAgain">${esc(t.again)}</button>` : ''}<button type="button" class="sv-b" id="svReplay">${esc(t.replay)}</button><button type="button" class="sv-b" id="svField">${esc(t.field)}</button><button type="button" class="sv-b" id="svMenu">${esc(t.menu)}</button></footer></div>`;
+    `<footer class="sv-foot">${o.onAgain ? `<button type="button" class="sv-b main" id="svAgain">${esc(t.again)}</button>` : ''}${o.readonly ? '' : `<button type="button" class="sv-b" id="svReplay">${esc(t.replay)}</button><button type="button" class="sv-b" id="svField">${esc(t.field)}</button>`}<button type="button" class="sv-b" id="svMenu">${esc(o.readonly ? t.backHist : t.menu)}</button></footer></div>`;
   document.body.appendChild(endEl);
   const on = (id, fn) => { const b = endEl.querySelector(id); if (b) b.onclick = () => { fn?.(); }; };
   on('#svAgain', () => { hideMatchEnd(); o.onAgain(); });
   on('#svReplay', () => { hideMatchEnd(); o.onReplay?.(); });
   on('#svField', () => { hideMatchEnd(); o.onField?.(); });
-  on('#svMenu', () => o.onMenu?.());
+  on('#svMenu', () => { if (o.readonly) hideMatchEnd(); o.onMenu?.(); });
   let wired = false;
   endEl.querySelectorAll('.sv-tab').forEach((b) => {
     b.onclick = () => {

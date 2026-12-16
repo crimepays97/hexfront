@@ -69,7 +69,8 @@ export async function userOf(request: Request, env: Env): Promise<SessionUser | 
 const clean = (s: unknown, n: number) => (typeof s === "string" ? s.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, n) : "");
 
 /** The /api/auth/* and /api/me routes; null when the path is none of them. */
-export async function handleAuth(request: Request, env: Env): Promise<Response | null> {
+/** `ver`: the rules version of today (game-room.ts VERSION), so that the statistics page can tell current matches from old ones. */
+export async function handleAuth(request: Request, env: Env, ver = 0): Promise<Response | null> {
   const url = new URL(request.url);
   const stats = () => env.STATS.get(env.STATS.idFromName("main"));
 
@@ -85,6 +86,21 @@ export async function handleAuth(request: Request, env: Env): Promise<Response |
     if (!user) return Response.json({ error: "signed-out" }, { status: 401 });
     const [me, board] = await Promise.all([stats().full(user.uid), stats().board()]);
     return Response.json({ me, board, uid: user.uid }, { headers: { "Cache-Control": "no-store" } });
+  }
+
+  // the history of my matches (for the filters) and one match to look at again
+  if (url.pathname === "/api/stats/matches" && request.method === "GET") {
+    const user = await userOf(request, env);
+    if (!user) return Response.json({ error: "signed-out" }, { status: 401 });
+    return Response.json({ rows: await stats().history(user.uid), ver }, { headers: { "Cache-Control": "no-store" } });
+  }
+  if (url.pathname === "/api/stats/match" && request.method === "GET") {
+    const user = await userOf(request, env);
+    if (!user) return Response.json({ error: "signed-out" }, { status: 401 });
+    const id = url.searchParams.get("id") ?? "";
+    if (id.length > 120) return Response.json({ error: "bad" }, { status: 400 });
+    const m = await stats().matchDetail(user.uid, id);
+    return m ? Response.json(m, { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "none" }, { status: 404 });
   }
 
   if (url.pathname === "/api/auth/logout" && request.method === "POST") {
