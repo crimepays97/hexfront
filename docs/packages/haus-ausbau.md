@@ -15,7 +15,7 @@
 
 - Dach-Upgrades: Artillerie, MG-Nest, Panzerabwehr (je Art einmal pro Haus) und Sammellager (Besatzung).
 - Sammellager auf einem Haus: höchstens 5 Infanteristen ziehen ins Haus, stehen auf dem Dach und schießen weiter. Nur Infanterie.
-- Alles auf dem Dach hat +200 Reichweite (Hochpunkt).
+- Alles auf dem Dach hat +100 Reichweite (Hochpunkt; seit 17.12.2026 100, vorher 200).
 - Das Haus zeigt seine HP (Balken im Fenster und über dem Haus). Es nimmt nur Explosionsschaden (bestehende Regel `cityBlast`).
 - Bodeneinheiten schießen nicht aufs Dach. Nur Lufteinheiten (Cobra, Mosquito) greifen Dachstellungen an.
 - Bodeneinheiten des Gegners nehmen das Haus ein wie bisher (3 s allein im Bereich); mit dem Einnehmen geht die Dachstellung an den neuen Halter über. Besatzung verhindert das Einnehmen, solange sie lebt (sie steht im Bereich).
@@ -23,7 +23,7 @@
 
 ## Plan
 
-1. Regeln: `c.up` je Haus (Flags), Aktion `houseup {i, key}`, Dach-Einheiten als `bld`-Einheiten mit `roof`, Reichweite +200, Zielregel (nur Luft), Übergang beim Einnehmen, Einsturz, Besatzung (`c.gar`), Bunker-HP. Tests.
+1. Regeln: `c.up` je Haus (Flags), Aktion `houseup {i, key}`, Dach-Einheiten als `bld`-Einheiten mit `roof`, Reichweite +100, Zielregel (nur Luft), Übergang beim Einnehmen, Einsturz, Besatzung (`c.gar`), Bunker-HP. Tests.
 2. Bedienung: Klick auf ein Haus (Picking in `game.js`), Fenster mit HP und Karten, Aktion senden.
 3. Bild: Dach-Aufbauten und Besatzung auf Dachhöhe, Stahlplatten, HP-Balken.
 4. Abnahme: Screenshot gegen `docs/ui-standard.md`-Stil des Spiels, Tests grün, VERSION anheben.

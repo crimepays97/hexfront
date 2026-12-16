@@ -40,7 +40,7 @@ describe("house upgrades", () => {
     expect(rtApply(b, 0, { type: "houseup", i, key: "mg" })).toBe("built");
     expect(rtApply(b, 0, { type: "houseup", i: -1, key: "mg" })).toBe("bad");
   });
-  it("a roof emplacement sees 200 further, does not count to the limit, and cannot be torn down", () => {
+  it("a roof emplacement sees 100 further, does not count to the limit, and cannot be torn down", () => {
     const { b, i } = world();
     rtApply(b, 0, { type: "houseup", i, key: "mor" });
     run(b, 0.1);

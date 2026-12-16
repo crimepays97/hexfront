@@ -8,7 +8,7 @@ export const UP = {
   keys: ["mor", "mg", "pak", "bunker"], // no rally camp on a house (Ben 17.12.2026); of the three emplacements only ONE per house, the bunker always on top
   bunkerPrice: 200_000, // steel plates round the façade (Ben 17.12.2026)
   bunkerHp: 2, // times the health of the house
-  roofRange: 200, // everything on a roof sees and shoots this much further (high ground)
+  roofRange: 100, // everything on a roof sees and shoots this much further (high ground)
   garrison: 5, // men in one house
   join: 120, // an infantryman this close to the wall of a house with a garrison joins it
   buildTicks: 300, // the same 5 s as every emplacement (RT.buildTicks)
