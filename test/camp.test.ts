@@ -191,3 +191,22 @@ describe("camp: the men are not stiff", () => {
     expect(go()).toBe(go());
   });
 });
+
+// Ben 17.12.2026: units ran into the range of a camp in the town and stopped at once where they stood; now they walk on to cover or a spread-out spot
+describe("camp in the town: no stopping at the edge of the range", () => {
+  it("a man who enters at the edge of the range gets a place a good walk further in, and the places are spread out", () => {
+    const b: any = createRt(7); b.rt = true; b.units = [];
+    const cx = W / 2 - 700;
+    const camp = simUnit(b, { id: 1, t: "camp", team: 0, x: cx, y: 2500 }, 0);
+    b.units.push(camp);
+    for (let i = 0; i < 6; i++) b.units.push(simUnit(b, { id: 10 + i, t: "sol", w: "ak", team: 0, x: cx - 600, y: 2400 + i * 40 }, 0));
+    stepBattle(b, []);
+    const m = b.units.filter((u: any) => u.t === "sol" && u.cp === 1);
+    expect(m.length).toBe(6);
+    for (const u of m) {
+      expect(Math.hypot(u.sx - u.x, u.sy - u.y), "walks on, does not stop where it entered").toBeGreaterThan(120);
+      expect(Math.hypot(u.sx - cx, u.sy - 2500)).toBeLessThanOrEqual(UNITS.camp.r);
+    }
+    for (let i = 0; i < m.length; i++) for (let j = i + 1; j < m.length; j++) expect(Math.hypot(m[i].sx - m[j].sx, m[i].sy - m[j].sy)).toBeGreaterThanOrEqual(59);
+  });
+});

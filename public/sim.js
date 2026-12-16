@@ -1041,22 +1041,37 @@ function campFree(b, p) { // a place must lie on open ground: on the field, outs
 /** A camp in the town: a man (or machine) in its range takes cover instead of a row place: the free corner of a house that he can walk to in a straight line,
  *  within the range, spaced from the others; corners on the side facing his own base come first (the house stands between him and the enemy, he holds the angle
  *  along the street). { x, y } or null. */
+const SPOT8 = [[1, 0], [0.7071, 0.7071], [0, 1], [-0.7071, 0.7071], [-1, 0], [-0.7071, -0.7071], [0, -1], [0.7071, -0.7071]]; // no sin/cos in the sim
 function townSpot(b, c, u, taken) {
   const sol = u.t === "sol", pad = sol ? 22 : 56, R = UNITS[c.t].r * 0.9, dir = u.team === 0 ? 1 : -1, gap = sol ? 60 : 110;
-  let best = null, bs = Infinity;
-  for (const h of b.city) {
-    if (h.dead || h.low || Math.abs(h.x - c.x) > R + h.hw || Math.abs(h.y - c.y) > R + h.hh) continue;
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-      const x = h.x + sx * (h.hw + pad), y = h.y + sy * (h.hh + pad);
-      if (len(x - c.x, y - c.y) > R || x < 60 || x > (b.w ?? W) - 60 || y < 60 || y > H - 60) continue;
-      const d = len(x - u.x, y - u.y);
-      if (d > 340 || cityHit(b.city, x, y, pad - 2) || taken.some((t) => len(t.x - x, t.y - y) < gap) || cityBlocked(b.city, u.x, u.y, x, y, 12)) continue;
-      const score = d + (sx === -dir ? 0 : 140) + (((u.id * 7 + sx * 3 + sy * 5) & 15) + 16) % 16 * 3; // his own taste, the same everywhere
-      if (score < bs) { bs = score; best = { x, y }; }
+  // candidates: the four corners of every house in range and (for men) the middle of each wall: more spots to spread over, and a man who enters at the edge of the range
+  // still finds cover a good walk away instead of stopping where he stands (Ben 17.12.2026: units stopped too soon when they ran into the range)
+  const reach = sol ? 520 : 340;
+  const okAt = (x, y, needLine) => len(x - c.x, y - c.y) <= R && x >= 60 && x <= (b.w ?? W) - 60 && y >= 60 && y <= H - 60 && !cityHit(b.city, x, y, pad - 2) && !taken.some((t) => len(t.x - x, t.y - y) < gap) && !(needLine && cityBlocked(b.city, u.x, u.y, x, y, 12));
+  const search = (needLine) => {
+    let best = null, bs = Infinity;
+    for (const h of b.city) {
+      if (h.dead || h.low || Math.abs(h.x - c.x) > R + h.hw || Math.abs(h.y - c.y) > R + h.hh) continue;
+      const cand = [];
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) cand.push([h.x + sx * (h.hw + pad), h.y + sy * (h.hh + pad), sx, sy]);
+      if (sol) for (const sg of [-1, 1]) { cand.push([h.x + sg * (h.hw + pad), h.y, sg, 0], [h.x, h.y + sg * (h.hh + pad), 0, sg]); }
+      for (const [x, y, sx, sy] of cand) {
+        const d = len(x - u.x, y - u.y);
+        if (d > reach || !okAt(x, y, needLine)) continue;
+        const score = d + (sx === -dir ? 0 : 140) + (((u.id * 7 + sx * 3 + sy * 5) & 15) + 16) % 16 * 3; // his own taste, the same everywhere
+        if (score < bs) { bs = score; best = { x, y }; }
+      }
     }
+    return best;
+  };
+  let best = search(true) || search(false); // the walk round the houses is the unit's own (detour), so a spot behind a wall will do too
+  if (best) return best;
+  if (len(u.x - c.x, u.y - c.y) < 160 && !cityHit(b.city, u.x, u.y, pad) && !taken.some((t) => len(t.x - u.x, t.y - u.y) < gap)) return { x: u.x, y: u.y }; // deep inside already: he holds
+  for (let k = 0; k < 24; k++) { // no cover at all: a spread-out spot inside the range, a walk in from where he came (his own direction and distance)
+    const d = SPOT8[(u.id + k) & 7], rr = 150 + (((u.id >> 1) + (k >> 3)) % 4) * 90, x = c.x + d[0] * rr, y = c.y + d[1] * rr;
+    if (okAt(x, y, false)) return { x, y };
   }
-  if (!best && !cityHit(b.city, u.x, u.y, pad) && !taken.some((t) => len(t.x - u.x, t.y - u.y) < gap)) best = { x: u.x, y: u.y }; // nothing to hide behind: he holds where he stands
-  return best;
+  return null;
 }
 function campLeave(u) { u.cs = 0; u.cp = undefined; u.sk = undefined; u.sx = undefined; u.sy = undefined; u.ar = 0; u.rtn = 0; u.cw = undefined; u.sd = 0; }
 /** Once per step: who belongs to which camp. Own units inside a finished camp's range (and out of the town) join the nearest one and are given a fixed place;

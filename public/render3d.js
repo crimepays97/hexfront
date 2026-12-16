@@ -319,7 +319,8 @@ export function createRenderer(cv) {
         float vis = 1.0;
         if (uGR.z > uGR.x && vF.x >= uGR.x && vF.x <= uGR.z) { vec2 gp = (vF - uGR.xy) / (uGR.zw - uGR.xy) * uGS - 0.5, gi = floor(gp), gf = fract(gp); gf = gf * gf * (3.0 - 2.0 * gf); vis = texture2D(uGrid, (gi + 0.5 + gf) / uGS).r; } // smoothed between the cells, no diamonds // in and around the town: houses cut the view (fog.js)
         else for (int i = 0; i < ${FOG_N}; i++) { if (i >= uN) break; vec3 h = uH[i]; float d = distance(vF, h.xy) * (1.0 + (f - 0.5) * 0.22);
-          vis = min(vis, smoothstep(h.z * 0.5, h.z, d)); } // a soft, wispy clearing around each own unit (the same field as fogAt in game.js)
+          vis = min(vis, smoothstep(h.z * 0.5, max(h.z, 1.0), d)); } // a soft, wispy clearing around each own unit (the same field as fogAt in game.js)
+        vis = clamp(vis, 0.0, 1.0); // a value outside 0..1 made pow() below return NaN (black squares through the bloom)
         float pulse = 0.84 + 0.16 * sin(uT * 8.37758); // the beat of the range glow (seam and stamp only; the fog itself does not pulse)
         float front = uSweep * (${(W / 2 + BASE_DEPTH + 200).toFixed(1)} + uD);
         float gone = uSweep > 0.0 ? smoothstep(front - 260.0, front, into) : 1.0;
@@ -333,7 +334,7 @@ export function createRenderer(cv) {
           float line = (1.0 - smoothstep(3.0, 9.0, abs(into - 4.0))) * step(0.35, fract(vF.y / 110.0));
           col = mix(col, vec3(1.0, 0.8, 0.35), line * (1.0 - step(0.001, uSweep)));
           alpha = max(alpha * edge, line * 0.8 * (1.0 - step(0.001, uSweep)));
-          float rim = pow(4.0 * vis * (1.0 - vis), 3.0) * edge * (1.0 - step(0.001, uSweep)); // the edge of what own units see: a thin orange seam, pulsing like the range glow
+          float rim = pow(max(4.0 * vis * (1.0 - vis), 0.0), 3.0) * edge * (1.0 - step(0.001, uSweep)); // the edge of what own units see: a thin orange seam, pulsing like the range glow
           col = mix(col, vec3(1.0, 0.55, 0.15), rim); alpha = max(alpha, rim * 0.9 * pulse);
           float scan = uSweep > 0.0 ? smoothstep(front - 260.0, front - 10.0, into) * smoothstep(front + 40.0, front - 10.0, into) : 0.0;
           col = mix(col, vec3(1.0, 0.85, 0.45), scan); alpha = max(alpha * vis * gone, scan * 0.85 * step(0.0, into));
@@ -1162,6 +1163,9 @@ export function createRenderer(cv) {
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2 }));
   const renderPass = new RenderPass(scene, camera);
   composer.addPass(renderPass);
+  // a single NaN or infinite pixel (half float buffer) is spread into a black square by the bloom blur: scrub the picture before it
+  composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); if (any(isnan(c)) || any(isinf(c))) c = vec4(0.0, 0.0, 0.0, 1.0); gl_FragColor = vec4(min(c.rgb, vec3(24.0)), c.a); }' }));
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.5, 0.92);
   composer.addPass(bloom);
   // tilt-shift: the picture is sharp in a band across the middle and softly blurred towards the top and bottom edge - the field looks like a model on a table
