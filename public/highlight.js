@@ -3,6 +3,7 @@
 // from its seed and log (the same deterministic sim), so this is what really happened. The picture is the untextured model view
 // (sim-view.js); fire, impacts and losses are drawn on a canvas over it. game.js lets the field follow `playhead`.
 import { createRt, rtAdvance, RT, SCORE } from './rt.js';
+import { mulberry32 } from './sim.js';
 import { cardName, cardPrice } from './rt-cards.js';
 import { CSS } from './tally.js';
 
@@ -18,8 +19,10 @@ const worth = (u) => (keyOf(u) ? cardPrice(keyOf(u)) || 200_000 : 0);
 const pause = () => new Promise((r) => setTimeout(r, 0));
 
 /** The match again up to `tick`, in slices of about SLICE ms so that the page stays alive (a chunk of 1200 ticks froze it for over half a second: measured 578 ms with 83 units); `on` gets the events of each half second. */
-async function rebuild(seed, log, tick, on, factions) {
-  const b = createRt(seed, { factions });
+async function rebuild(seed, log, tick, on, factions, copies) {
+  let b = null;
+  const c = copies && [...copies].reverse().find((k) => k.tick <= tick); // the match was noted while it ran: start from the last copy before the moment
+  if (c) { b = structuredClone(c.b); b.rng = mulberry32(0); b.rng.set(c.rng); } else b = createRt(seed, { factions });
   b.log = log.map((e) => ({ ...e }));
   let ev = [], t0 = performance.now();
   while (b.tick < tick && !b.over) {
@@ -33,9 +36,11 @@ async function rebuild(seed, log, tick, on, factions) {
 }
 
 /** The heaviest moment of the match and the two battles that show it (one from its start, one from just before its core). Null: nothing happened. */
-export async function prepareHighlight(seed, log, end, factions) {
+export async function prepareHighlight(seed, log, end, factions, rec) {
   const losses = [];
-  await rebuild(seed, log, end + 1, (ev, tick) => {
+  if (rec && rec.losses) { // the deaths were noted while the match ran: no second run of the whole match (a 20 minute match took about 3 runs = half a minute; the stamps stay at half a second)
+    for (const l of rec.losses) { const u = { t: l.t, w: l.w }; if (worth(u)) losses.push({ tick: Math.min(Math.ceil(l.tick / 30) * 30, end + 1), x: l.x, y: l.y, team: l.team, val: worth(u), key: keyOf(u) }); }
+  } else await rebuild(seed, log, end + 1, (ev, tick) => {
     for (const e of ev) if (e.k === 'death' && !e.u.abandoned && worth(e.u)) losses.push({ tick, x: e.u.x, y: e.u.y, team: e.u.team, val: worth(e.u), key: keyOf(e.u) });
   }, factions);
   if (!losses.length) return null;
@@ -55,7 +60,7 @@ export async function prepareHighlight(seed, log, end, factions) {
   const close = list.filter((l) => l.tick >= core.tick && l.tick < core.tick + 150);
   const cx = close.reduce((s, l) => s + l.x * l.val, 0) / top, cy = close.reduce((s, l) => s + l.y * l.val, 0) / top;
   const coreFrom = Math.max(1, core.tick - 75);
-  return { x, y, cx, cy, from, to: Math.max(to, from + 5 * 60), coreFrom, coreTo: coreFrom + 4 * 60, list, value, wide: await rebuild(seed, log, from, undefined, factions), near: await rebuild(seed, log, coreFrom, undefined, factions) };
+  return { x, y, cx, cy, from, to: Math.max(to, from + 5 * 60), coreFrom, coreTo: coreFrom + 4 * 60, list, value, wide: await rebuild(seed, log, from, undefined, factions, rec && rec.copies), near: await rebuild(seed, log, coreFrom, undefined, factions, rec && rec.copies) };
 }
 
 /** o: { lang, names, colors, prepared (promise), field: { show(battle), seek(tick), clear() }, camera: { focus, orbit, yaw, project }, sim, sound, onDone } */

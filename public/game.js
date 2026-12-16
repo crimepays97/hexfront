@@ -103,7 +103,7 @@ const stopTally=()=>{TALLY?.stop();TALLY=null;HL?.stop();HL=null;FIN?.stop();FIN
 function tallyEnd(){const b=B();if(!b||SEAT===null)return;if(TUT.active)return showEnd();au();R.reset();R.orbit(R.cam.yawT,.86); // a steeper, map-like view for the briefing
 const names=[nameOf(0),nameOf(1)],colors=[0,1].map(t=>t===ME?barColor(COL.own,true):barColor(COL.enemy,false));
 // the key moment is looked for while the briefing runs
-const prepared=prepareHighlight(SESS.seed,b.log,b.tick,SESS.factions).catch(e=>(console.error(e),null));
+const prepared=prepareHighlight(SESS.seed,b.log,b.tick,SESS.factions,SESS.record(b)).catch(e=>(console.error(e),null));
 TALLY=runTally({b,lang:LANG,names,colors,
 project:(x,y,z)=>R.projC(x,y,z),sim:k=>R.sim(k),focus:(x,y,z)=>R.focus(x,y,z),sound:tallySound,onDone:skipped=>{TALLY=null;R.reset();if(skipped)return finale(); // skipping the analysis still plays the closing scene
 keyMoment(prepared,names,colors)}})}
@@ -113,7 +113,7 @@ field:{show:b=>{resetField();SESS.film(b)},seek:t=>SESS.seek(t),clear:()=>{if(SE
 camera:{focus:(x,y,z)=>R.focus(x,y,z),orbit:(y,t)=>R.orbit(y,t),get yaw(){return R.cam.yawT},project:(x,y,z)=>R.projC(x,y,z)},
 onDone:()=>{HL=null;R.reset();finale()}})}
 // the closing scene (finale.js): the table with the two generals, then the statistics
-function finale(){if(/[?&]nofinale\b/.test(location.search))return showEnd();FIN=runFinale({lang:LANG,R:{finale:(t,c)=>R.finale(t,c),sim:k=>R.sim(k)},colors:[barColor(COL.own,true),barColor(COL.enemy,false)].map((c,i)=>c||[COL.own,COL.enemy][i]),sound:tallySound,onDone:()=>{FIN=null;R.reset();showEnd()}})}
+function finale(){if(/[?&]nofinale\b/.test(location.search))return showEnd();FIN=runFinale({lang:LANG,R:{finale:(t,c)=>R.finale(t,c),sim:k=>R.sim(k)},colors:[barColor(COL.own,true),barColor(COL.enemy,false)].map((c,i)=>c||[COL.own,COL.enemy][i]),sound:tallySound,keep:true,onDone:()=>{FIN=null;showEnd()}})}
 let FIN=null;
 function tallySound(kind,k){if(MUTE||!AC||!MG)return;const t=AC.currentTime+.01,o=AC.createGain();o.connect(MG);
 if(kind==='count'){const f=k>.9?1760:k>.7?1480:1240;tn(o,t,.045,f,f,.09,'sine');nz(o,t,.012,'highpass',6500,.1)} // a data blip
@@ -652,7 +652,7 @@ function healFx(b,dt){if(!b)return;for(const u of b.units){if(u.hlt===undefined|
 let DCX=RT.w/2;const demoCam=()=>{const t=performance.now(),b=DEMO.b;let sx=0,n=0;if(b)for(const u of b.units)if(!u.dead&&!u.home&&u.t==='sol'){sx+=u.x;n++}if(n>3)DCX+=(sx/n-DCX)*.01;R.orbit(Math.sin(t/11000)*.2);R.focus(DCX,RT.h*.5+Math.sin(t/13000)*400,3.1)}; // the backdrop follows the fighting, closely, swaying slowly
 let LT=performance.now(),LUI=0;
 (function loop(){const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;
-try{frameStep(dt);S.sites=siteList();healFx(B(),dt);const b=B()||DEMO.b;if(!B()&&b)demoCam();fogUpdate(b);gunView();viewBtn(b);{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
+try{if(document.body.classList.contains('endscene')&&!document.getElementById('svEnd')){document.body.classList.remove('endscene');R.finale(null);R.reset()}frameStep(dt);S.sites=siteList();healFx(B(),dt);const b=B()||DEMO.b;if(!B()&&b)demoCam();fogUpdate(b);gunView();viewBtn(b);{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
 R.frame({radar:radarView(b,now),TR,S,ME,city:b?b.city:null,ctick:b?b.tick:0,emps:b?b.emps:null,fog:FOG&&FOG.front===undefined?FOG:null,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],yard:b?{dry:b.dry||[false,false],works:(b.works||[{},{}]).map((w,i)=>i===ME||!yardHid()?w:{})}:null,speed:SESS.speed||1,air:strikes(b),gunship:gunshipAir(b),nukes:b?b.nukes:null,tick:b?b.tick:0,boom:boomShake(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);bounties(L);drawArrow();unitWindow();countdownUi();pauseUi();
 pickSounds();R.setBuildings(b?fogMask(b.oilLv):[0,0],b?[b.chip,b.lab,b.sat].map(fogMask):undefined);
 if(now-LUI>250){LUI=now;botTurn();TUT.update();ui()}}catch(err){console.error(err)}

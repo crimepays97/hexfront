@@ -9,6 +9,8 @@ export const DELAY_TICKS = 6;
 export const MAX_STEPS = 240;
 /** A copy of the match state is kept every SNAP ticks (at most KEEP of them), so a late action rebuilds from the last copy before it instead of from tick 0. */
 export const SNAP = 600, KEEP = 40;
+/** For the key moment after the match (highlight.js): the deaths are noted while the match runs (in steps of REC_STEP ticks) and a copy is kept every HSNAP ticks, so the end needs no second run of the whole match. */
+export const REC_STEP = 6, HSNAP = 900;
 
 export function createSession(now = () => Date.now()) {
   const s = {
@@ -59,7 +61,7 @@ export function createSession(now = () => Date.now()) {
       if (entry.tick < b.tick) s.rebuild(entry.tick);
     },
     rebuild(from = 0) {
-      const log = s.b.log, tick = s.b.tick, snaps = s.snaps && s.snapsOf === s.b ? s.snaps : [];
+      const old = s.b, log = s.b.log, tick = s.b.tick, snaps = s.snaps && s.snapsOf === s.b ? s.snaps : [];
       let at = null;
       for (let i = snaps.length - 1; i >= 0; i--) if (snaps[i].tick <= from) { at = snaps[i]; break; }
       const keep = at ? snaps.slice(0, snaps.indexOf(at) + 1) : [];
@@ -67,8 +69,23 @@ export function createSession(now = () => Date.now()) {
       s.b.log = log;
       s.snaps = keep; s.snapsOf = s.b;
       s.resyncs++;
-      rtAdvance(s.b, tick);
+      if (s.rec && s.recOf === old) { const at0 = at ? at.tick : 0; s.rec.losses = s.rec.losses.filter((l) => l.tick <= at0); s.rec.copies = s.rec.copies.filter((c) => c.tick <= at0); s.recOf = s.b; } // what happened after the copy is played again below
+      s.play(s.b, tick, []);
     },
+    /** Advances `b` to `to` in short steps and notes the deaths and a copy now and then (only for a match followed from tick 0; otherwise it is a plain advance). */
+    play(b, to, ev) {
+      if (s.recOf !== b) { if (b.tick === 0 && !s.real && !s.replaying) { s.rec = { losses: [], copies: [] }; s.recOf = b; } else { rtAdvance(b, to, ev); return; } }
+      const rec = s.rec;
+      while (b.tick < to && !b.over) {
+        const part = [];
+        rtAdvance(b, Math.min(to, b.tick + REC_STEP), part);
+        for (const e of part) { ev.push(e); if (e.k === "death" && !e.u.abandoned) rec.losses.push({ tick: b.tick, t: e.u.t, w: e.u.w, x: e.u.x, y: e.u.y, team: e.u.team }); }
+        const last = rec.copies[rec.copies.length - 1];
+        if (b.tick >= HSNAP && (!last || b.tick - last.tick >= HSNAP)) rec.copies.push({ tick: b.tick, b: structuredClone({ ...b, log: null, rng: null }), rng: b.rng.get() });
+      }
+    },
+    /** The notes of the running match, when they cover it from tick 0 (else null: the key moment then rebuilds everything). */
+    record(b) { return b && s.recOf === b && s.rec ? s.rec : null; },
     /** Keeps a copy of the state now and then (never while another state is on the field). */
     snap() {
       const b = s.b;
@@ -94,9 +111,9 @@ export function createSession(now = () => Date.now()) {
       // a browser that is a few ticks behind when the server says the match is over plays on to the end, so it sees the same final state
       const toEnd = s.ph === "over" && !s.replaying && !!b && b.tick > 0 && b.tick < s.endTick && s.endTick - b.tick <= 120;
       if (!b || (s.ph !== "play" && !s.replaying && !toEnd && !s.real)) return ev;
-      if (toEnd) { rtAdvance(b, s.endTick + 1, ev); return ev; }
+      if (toEnd) { s.play(b, s.endTick + 1, ev); return ev; }
       if (s.real) { rtAdvance(b, s.playhead, ev); return ev; }
-      rtAdvance(b, Math.min(s.target(), b.tick + MAX_STEPS), ev);
+      s.play(b, Math.min(s.target(), b.tick + MAX_STEPS), ev);
       s.snap();
       return ev;
     },

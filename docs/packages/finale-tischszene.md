@@ -29,3 +29,6 @@ Die Generäle sind keine Eigenbau-Klötze mehr, sondern die Soldatenfiguren des 
 
 ## Nachtrag 18.12.2026
 Der Titel „No Man's Table“ steht auf Schwarz rund 3 s (Gesamtdauer der Szene 11,9 s statt 9,2 s, `FINALE.total`), blendet am Ende weich aus, dann folgt die Statistik. Die Szene ist nicht überspringbar.
+
+- **17.12.2026 (Ben):** Die Tischszene bleibt hinter der Statistik stehen, abgedunkelt (`keep` in `finale.js`, Klasse `body.endscene`, `#svEnd` 62 % dunkel in `stats-view.css`); sie wird beim Schließen der Statistik wieder abgeräumt (Prüfung im Frame in `game.js`). Gemessen im Browser: Szene sichtbar hinter den Karten, „Spielfeld ansehen“ räumt sie ab.
+- **Rekonstruktion (Schlüsselmoment) schneller:** Die Sitzung notiert Abschüsse und alle 900 Ticks eine Spielstand-Kopie schon im laufenden Spiel (`play`/`record` in `rt-session.js`); `prepareHighlight` (`highlight.js`) braucht danach keinen Lauf über das ganze Match mehr, sondern höchstens 900 Ticks je Ausgangsbild. Vorher: drei Läufe, gemessen in node 12 s je 36.000 Ticks (`node` mit `rtAdvance`, 100 Einheiten), also bei 20 Minuten über 30 s. Ohne Notizen (Zuschauer, die mittendrin einsteigen) bleibt der alte Weg. Test: `test/highlight-rec.test.ts` (gleicher Moment, gleiche Ausgangsbilder wie der volle Neuaufbau).

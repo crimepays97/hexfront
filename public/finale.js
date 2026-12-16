@@ -7,7 +7,7 @@ const PRE = 0.7; // seconds of the wipe into the analysis look before the table 
 const TXT = { de: { title: 'No Man’s Table', sub: 'Das Spiel ist aus.', skip: 'Überspringen (Esc)' }, en: { title: 'No Man’s Table', sub: 'The game is over.', skip: 'Skip (Esc)' } };
 const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 
-/** o: { lang, R: { finale, sim }, colors: [own, enemy], sound(kind), onDone(skipped) } */
+/** o: { lang, R: { finale, sim }, colors: [own, enemy], sound(kind), keep (leave the table standing behind what follows), onDone(skipped) } */
 export function runFinale(o) {
   const t = TXT[o.lang] || TXT.en, total = PRE + FINALE.total;
   const root = document.createElement('div');
@@ -18,13 +18,15 @@ export function runFinale(o) {
     `<span style="font:14px/1 'Courier New',ui-monospace,monospace;letter-spacing:.2em;color:#a69468;text-transform:uppercase">${t.sub}</span></div>` +
     '';
   document.body.append(root); document.body.classList.add('finale');
-  if (!document.getElementById('finaleCss')) { const st = document.createElement('style'); st.id = 'finaleCss'; st.textContent = 'body.finale>*:not(#cv):not(.fin){visibility:hidden}'; document.head.append(st); }
+  if (!document.getElementById('finaleCss')) { const st = document.createElement('style'); st.id = 'finaleCss'; st.textContent = 'body.finale>*:not(#cv):not(.fin){visibility:hidden}body.endscene>*:not(#cv):not(#svEnd):not(#menubtn){visibility:hidden}'; document.head.append(st); }
   const fade = root.querySelector('[data-fade]'), title = root.querySelector('[data-title]');
   let raf = 0, t0 = null, over = false, wiped = false, laughed = false, rumbled = false;
   function end(skipped) {
     if (over) return; over = true; cancelAnimationFrame(raf);
     root.remove(); document.body.classList.remove('finale');
-    o.R.finale(null); o.R.sim(0);
+    if (o.keep && !skipped) document.body.classList.add('endscene'); // the table stays on the field, dimmed, behind the statistics (game.js lets it go when they close)
+    else o.R.finale(null);
+    o.R.sim(0);
     o.onDone(skipped);
   }
   function frame(ms) {
