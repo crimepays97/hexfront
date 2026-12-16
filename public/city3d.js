@@ -519,16 +519,18 @@ export function buildCity(city) {
   });
   // progress ring over a house while it is being taken (Ben 17.12.2026): a billboard with a canvas, drawn only while the progress moves
   const ringOf = new Map(), ringTex = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return { cv, t }; };
+  const RING_STEPS = 6; // the 3 s of taking a house: a tick every half second
   const drawRing = (r, p, col) => {
     const g = r.cv.getContext('2d'); g.clearRect(0, 0, 64, 64);
     g.beginPath(); g.arc(32, 32, 24, 0, 6.2832); g.lineWidth = 11; g.strokeStyle = 'rgba(10,12,14,0.62)'; g.stroke();
-    g.beginPath(); g.arc(32, 32, 24, -1.5708, -1.5708 + 6.2832 * p); g.lineWidth = 8; g.lineCap = 'butt'; g.strokeStyle = col; g.stroke();
+    const N = RING_STEPS, a = 6.2832 / N, gap = 0.16; // it ticks up in steps: one segment lights per step
+    for (let i = 0; i < Math.round(p * N); i++) { g.beginPath(); g.arc(32, 32, 24, -1.5708 + a * i + gap / 2, -1.5708 + a * (i + 1) - gap / 2); g.lineWidth = 8; g.lineCap = 'butt'; g.strokeStyle = col; g.stroke(); }
     r.t.needsUpdate = true;
   };
   const ringFor = (k, parent) => {
     let r = ringOf.get(k); if (r) return r;
     const { cv, t } = ringTex(), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false }));
-    sp.scale.setScalar(1.2); sp.renderOrder = 20; sp.visible = false; parent.add(sp);
+    sp.scale.setScalar(0.8); sp.renderOrder = 20; sp.visible = false; parent.add(sp);
     r = { sp, cv, t, last: -1, col: '' }; ringOf.set(k, r); return r;
   };
   // the area in which a house is taken (HOUSE.zone round its walls, all buildings of the complex), as a glowing outline on the ground while it is being taken
@@ -590,9 +592,9 @@ export function buildCity(city) {
         const tk = hz.ct[k], showRing = !c.dead && hz.cs[k] > 0 && tk >= 0 && (know === null || know === undefined ? true : tk === know) && f.g.visible !== false;
         const rg = ringFor(k, flagG);
         if (showRing) {
-          const q = Math.min(1, hz.cs[k] / HOUSE.secs), col = '#' + (tk === me ? FM.own : FM.foe).color.getHexString(), qq = Math.round(q * 40);
-          if (qq !== rg.last || col !== rg.col) { rg.last = qq; rg.col = col; drawRing(rg, q, col); }
-          rg.sp.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top + FLAGH + 0.75, it.hb.position.z + f.sz); rg.sp.visible = true;
+          const q = Math.min(1, hz.cs[k] / HOUSE.secs), col = '#' + (tk === me ? FM.own : FM.foe).color.getHexString(), qq = Math.min(RING_STEPS, Math.ceil(q * RING_STEPS - 1e-6));
+          if (qq !== rg.last || col !== rg.col) { rg.last = qq; rg.col = col; drawRing(rg, qq / RING_STEPS, col); }
+          rg.sp.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top + FLAGH + 0.6, it.hb.position.z + f.sz); rg.sp.visible = true;
         } else rg.sp.visible = false;
         const zn = showRing ? zoneFor(k, hz, '#' + (tk === me ? FM.own : FM.foe).color.getHexString()) : zoneOf.get(k);
         if (zn) { zn.m.visible = showRing; if (showRing) zn.m.material.opacity = 0.72 + 0.28 * Math.sin(now / 260); } // the edge breathes while it is taken
