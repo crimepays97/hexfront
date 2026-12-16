@@ -165,4 +165,4 @@ html:root[data-skin="desert"] #cMain #oilbox{background:none;border:0;border-bot
 html:root[data-skin="desert"] #oilbox .rinc{color:#ffb21a;font-size:12px;letter-spacing:.1em}
 html:root[data-skin="desert"] #oilbox .rinc.neg{color:#ff9d96}
 html:root[data-skin="desert"] #radio .rd-t{color:#ffe9a8;text-shadow:0 1px 0 #120d06}
-html:root[data-skin="desert"] #radio .rd-v{accent-color:#d9b26a}
+html:root[data-skin="desert"] #radio :is(.rd-v,.rd-f){accent-color:#d9b26a}

@@ -36,4 +36,5 @@
 #radio .rd-b{display:flex;justify-content:center;gap:6px}
 #radio button{display:grid;place-items:center;width:44px;height:30px;padding:0;color:#e7d9b8;background:rgba(43,36,23,.92);border:1px solid #8a7440;border-radius:0;cursor:pointer}
 #radio button:hover{background:#4c4028}
-#radio .rd-v{width:100%;margin:0;accent-color:#e7d9b8;cursor:pointer}
+#radio .rd-v,#radio .rd-f{width:100%;margin:0;accent-color:#e7d9b8;cursor:pointer}
+#radio .rd-l{display:flex;flex-direction:column;gap:2px;font:700 10px/1.2 'Courier New',ui-monospace,monospace;color:#e7d9b8;letter-spacing:.08em;text-transform:uppercase}
