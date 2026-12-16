@@ -72,10 +72,10 @@ html:root[data-skin="desert"] #scBar::after{content:'';position:absolute;inset:0
 html:root[data-skin="desert"] #scTick{background:#120d06;border-color:#5a4a26;box-shadow:inset 0 2px 4px rgba(0,0,0,.8),0 1px 0 rgba(255,238,190,.14)}
 html:root[data-skin="desert"] #scTickFill{background:linear-gradient(180deg,rgba(255,255,255,.22),transparent 50%),linear-gradient(90deg,#7a5e22,#e0b352 92%,#ffe9a8)}
 /* Buttons: window buttons, tools at the top, start menu */
-html:root[data-skin="desert"] :is(#yardwin button,#pausebox .pb-go,#tools>button,#radio>button,#langBtn,#optBtn,#helpBtn,#menubtn,#viewbtn,#start .st-b){background:linear-gradient(180deg,#4c4028,#392f1d 52%,#2d2517);border:1px solid #75623a;color:#f1dfb4;box-shadow:inset 0 1px 0 rgba(255,238,190,.24),inset 0 -2px 0 rgba(0,0,0,.38),0 1px 0 #120d06,0 3px 5px rgba(0,0,0,.42);transition:transform .08s ease-out,border-color .1s,filter .1s}
-html:root[data-skin="desert"] :is(#yardwin button,#pausebox .pb-go,#tools>button,#radio>button,#langBtn,#optBtn,#helpBtn,#menubtn,#viewbtn,#start .st-b):hover:not(:disabled){background:linear-gradient(180deg,#5f5032,#483b24 52%,#372d1b);border-color:#e3cd94;filter:none}
-html:root[data-skin="desert"] :is(#yardwin button,#pausebox .pb-go,#tools>button,#radio>button,#langBtn,#optBtn,#helpBtn,#menubtn,#viewbtn,#start .st-b):active:not(:disabled){transform:translateY(1px);background:linear-gradient(180deg,#261f13,#332a1a);box-shadow:inset 0 2px 5px rgba(0,0,0,.65)}
-html:root[data-skin="desert"] :is(#yardwin button,#pausebox .pb-go,#tools>button,#radio>button,#langBtn,#optBtn,#helpBtn,#menubtn,#viewbtn,#start .st-b):focus-visible{outline:2px solid #ffe9a8;outline-offset:2px}
+html:root[data-skin="desert"] :is(#yardwin button,#pausebox .pb-go,#tools>button,#radio button,#langBtn,#optBtn,#helpBtn,#menubtn,#viewbtn,#start .st-b){background:linear-gradient(180deg,#4c4028,#392f1d 52%,#2d2517);border:1px solid #75623a;color:#f1dfb4;box-shadow:inset 0 1px 0 rgba(255,238,190,.24),inset 0 -2px 0 rgba(0,0,0,.38),0 1px 0 #120d06,0 3px 5px rgba(0,0,0,.42);transition:transform .08s ease-out,border-color .1s,filter .1s}
+html:root[data-skin="desert"] :is(#yardwin button,#pausebox .pb-go,#tools>button,#radio button,#langBtn,#optBtn,#helpBtn,#menubtn,#viewbtn,#start .st-b):hover:not(:disabled){background:linear-gradient(180deg,#5f5032,#483b24 52%,#372d1b);border-color:#e3cd94;filter:none}
+html:root[data-skin="desert"] :is(#yardwin button,#pausebox .pb-go,#tools>button,#radio button,#langBtn,#optBtn,#helpBtn,#menubtn,#viewbtn,#start .st-b):active:not(:disabled){transform:translateY(1px);background:linear-gradient(180deg,#261f13,#332a1a);box-shadow:inset 0 2px 5px rgba(0,0,0,.65)}
+html:root[data-skin="desert"] :is(#yardwin button,#pausebox .pb-go,#tools>button,#radio button,#langBtn,#optBtn,#helpBtn,#menubtn,#viewbtn,#start .st-b):focus-visible{outline:2px solid #ffe9a8;outline-offset:2px}
 html:root[data-skin="desert"] :is(#yardwin button,#start .st-b):disabled:not(.yw-done){opacity:1;filter:saturate(.45) brightness(.7);background:repeating-linear-gradient(135deg,#231d12 0 5px,#1d180e 5px 10px);box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
 html:root[data-skin="desert"] #start .st-top .st-b[aria-pressed="true"]{border-color:#ffe9a8;box-shadow:inset 0 0 0 1px #ffe9a8,0 0 14px rgba(255,214,120,.45)}
 /* Start menu: the big cards lift on hover and sink when pressed; the name field is sunk */
@@ -129,7 +129,7 @@ html:root[data-skin="desert"] .sv-over .sv-b.main{background:linear-gradient(180
 html:root[data-skin="desert"] .sv-over .sv-b.main:hover{background:linear-gradient(180deg,#fbe3a6,#e8c47c 50%,#c99d52);border-color:#fff1c4}
 html:root[data-skin="desert"] .sv-over .sv-b.main:active{background:linear-gradient(180deg,#b98f47,#d0a85f);box-shadow:inset 0 2px 5px rgba(60,40,5,.6)}
 /* ---- Third pass (15.12.2026): the menus at the top right (language, settings, help) leave the blue-grey of the old look ---- */
-html:root[data-skin="desert"] :is(#langMenu,#optMenu,#help.panel){background:repeating-linear-gradient(0deg,rgba(255,238,190,.022) 0 1px,transparent 1px 3px),linear-gradient(180deg,#3d3321,#2b2417 55%,#211b10);border:1px solid #8a7440;border-radius:0;color:#f1dfb4;
+html:root[data-skin="desert"] :is(#langMenu,#optMenu,#help.panel,#radio){background:repeating-linear-gradient(0deg,rgba(255,238,190,.022) 0 1px,transparent 1px 3px),linear-gradient(180deg,#3d3321,#2b2417 55%,#211b10);border:1px solid #8a7440;border-radius:0;color:#f1dfb4;
   box-shadow:inset 0 1px 0 rgba(255,238,190,.2),inset 0 0 0 1px #14100a,0 2px 0 #120d06,0 10px 20px rgba(0,0,0,.5)}
 html:root[data-skin="desert"] #langMenu button{color:#f1dfb4}
 html:root[data-skin="desert"] #langMenu button:hover{background:rgba(255,238,190,.12)}
@@ -166,3 +166,5 @@ html:root[data-skin="desert"] #help.panel{line-height:1.6;color:#e4d3a8;padding:
 html:root[data-skin="desert"] #cMain #oilbox{background:none;border:0;border-bottom:2px groove #14100a;box-shadow:none;border-radius:0;padding:0 0 8px}
 html:root[data-skin="desert"] #oilbox .rinc{color:#ffb21a;font-size:12px;letter-spacing:.1em}
 html:root[data-skin="desert"] #oilbox .rinc.neg{color:#ff9d96}
+html:root[data-skin="desert"] #radio .rd-t{color:#ffe9a8;text-shadow:0 1px 0 #120d06}
+html:root[data-skin="desert"] #radio .rd-v{accent-color:#d9b26a}
