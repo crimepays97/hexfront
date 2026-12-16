@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "hexfront",
+  "name": "nomanstable",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
@@ -22,12 +22,12 @@
   ],
   "observability": { "enabled": true },
 
-  // Test system (docs/packages/staging.md): a second worker "hexfront-staging" with its own address and its own Durable Objects (so test
+  // Test system (docs/packages/staging.md): a second worker "nomanstable-test" with its own address and its own Durable Objects (so test
   // matches never touch the live statistics). Deployed from the branch `staging` with `npx wrangler deploy --env staging`. STAGING=1 closes
   // the whole site to the Discord accounts in ADMIN_UIDS and switches the test cheats (+/-1 Mio $) on.
   "env": {
     "staging": {
-      "name": "hexfront-staging",
+      "name": "nomanstable-test",
       "vars": { "STAGING": "1" },
       "assets": {
         "directory": "./public",

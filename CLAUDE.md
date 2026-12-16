@@ -5,7 +5,7 @@ Zwei Leute entwickeln hier gemeinsam: Bene (Repo-Besitzer) und Ben (Mitarbeiter)
 ## Zweige: Gepusht wird NUR auf `staging` (seit 17.12.2026, verbindlich für Bene und Ben und beide Claudes)
 
 - **Nie direkt auf `main` pushen.** `main` ist die Live-Seite und ändert sich nur durch das Rüberziehen von `staging` (Ben sagt es seinem Claude: „Staging auf Live ziehen“; das ist ein Fast-Forward oder Merge `staging` → `main`, danach Live-Build).
-- Arbeiten: `git fetch origin`, auf `staging` aufbauen (`git log HEAD..origin/staging` leer oder erst mergen), Tests grün, dann `git push origin HEAD:staging`. Cloudflare baut daraus das Testsystem `hexfront-staging` (nur für Bene und Ben per Discord offen, mit Test-Cheats). Dort wird probiert, auch gegeneinander.
+- Arbeiten: `git fetch origin`, auf `staging` aufbauen (`git log HEAD..origin/staging` leer oder erst mergen), Tests grün, dann `git push origin HEAD:staging`. Cloudflare baut daraus das Testsystem `nomanstable-test` (nur für Bene und Ben per Discord offen, mit Test-Cheats). Dort wird probiert, auch gegeneinander.
 - Die Seite `/admin` (Live und Test) zeigt ganz oben „Offene Änderungen“: alles, was auf `staging` liegt und noch nicht auf `main`.
 - Der Test-Zweig hat die Cheats (+/− 1 Mio $), Live nicht: der Server lässt `give` nur mit `STAGING=1` zu.
 - Neue Version (`VERSION` in `src/game-room.ts`) hochzählen wie bisher, auf `staging`.
@@ -257,5 +257,5 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 
 ## Testsystem (Staging) und Admin-Zugang (seit 17.12.2026, Paket `docs/packages/staging.md`)
 
-- Zweiter Worker `hexfront-staging` (`wrangler.jsonc` `env.staging`, Deploy mit `npx wrangler deploy --env staging`) mit eigener Datenbank. `STAGING=1`: die ganze Seite (Spiel, Lobby, Websocket) ist nur für die Discord-Konten in `ADMIN_UIDS` offen (`src/index.ts`), die Test-Cheats sind an (`/api/me` liefert `cheats`, `game.js` zeigt die Knöpfe nur dann). Auf Live (ohne `STAGING`) lehnt `game-room.ts` die Aktion `give` ab.
+- Zweiter Worker `nomanstable-test` (`wrangler.jsonc` `env.staging`, Deploy mit `npx wrangler deploy --env staging`) mit eigener Datenbank. `STAGING=1`: die ganze Seite (Spiel, Lobby, Websocket) ist nur für die Discord-Konten in `ADMIN_UIDS` offen (`src/index.ts`), die Test-Cheats sind an (`/api/me` liefert `cheats`, `game.js` zeigt die Knöpfe nur dann). Auf Live (ohne `STAGING`) lehnt `game-room.ts` die Aktion `give` ab.
 - `/api/admin/pending` (GitHub-Vergleich `main...staging`, Repo öffentlich, 2 Minuten zwischengespeichert; optional Secret `GITHUB_TOKEN` nur lesend gegen die Abfragegrenze) füttert das Feld „Offene Änderungen“ oben auf `/admin`.

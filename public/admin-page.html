@@ -209,7 +209,7 @@ function render() {
 }
 
 function renderPending(p) {
-  const host = location.host, isStaging = host.startsWith('hexfront-staging'), other = isStaging ? host.replace('hexfront-staging', 'hexfront') : host.replace(/^hexfront/, 'hexfront-staging');
+  const host = location.host, isStaging = host.startsWith('nomanstable-test'), other = isStaging ? host.replace('nomanstable-test', 'nomanstable') : host.replace(/^nomanstable/, 'nomanstable-test');
   const links = '<div class="note">' + (isStaging ? 'Das hier ist das Testsystem. Live: ' : 'Das hier ist das Live-System. Testsystem (nur für euch): ') + '<a style="color:var(--acc)" href="https://' + esc(other) + '/" target="_blank" rel="noopener">' + esc(other) + '</a></div>';
   if (!p.ok) { $('pend').innerHTML = '<div class="empty">' + esc(p.error) + '</div>' + links; return; }
   const head = '<div class="cards" style="margin-bottom:10px"><div class="card"><b>' + p.ahead + '</b><span>Änderungen nur auf Staging</span></div><div class="card"><b>' + p.files + '</b><span>Dateien geändert</span></div><div class="card"><b><span class="win">+' + num(p.add) + '</span> <span class="lose">−' + num(p.del) + '</span></b><span>Zeilen</span></div><div class="card"><b class="' + (p.behind ? 'warn' : '') + '">' + p.behind + '</b><span>nur auf Live, nicht auf Staging' + (p.behind ? ' (erst nachziehen!)' : '') + '</span></div></div>';
