@@ -29,7 +29,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Stacheldraht-Barrikade (seit 17.12.2026, Paket `docs/packages/stacheldraht.md`)
 
-- Befestigungskarte `wire` (40.000, zählt zu den 10 / 4 je Art). 300 lang, Drehung `r` 0..3 (45°-Schritte, Taste R beim Platzieren, Geistvorschau dreht mit); mindestens `WIRE.gap` 100 zwischen zwei Barrikaden (`fortCheck`, Fehler `gap`). Geometrie in `wire.js`.
+- Befestigungskarte `wire` (40.000, zählt zu den 10 / 4 je Art). 200 lang, Drehung `r` 0..3 (45°-Schritte, Taste R beim Platzieren, Geistvorschau dreht mit); mindestens `WIRE.gap` 100 zwischen zwei Barrikaden (`fortCheck`, Fehler `gap`). Geometrie in `wire.js`.
 - Nie Ziel, nimmt nie Schaden (`damage` und `target` in `sim.js`). Infanterie und leichte Fahrzeuge (Technical, Biker, LKW) werden aus der Wand geschoben (`wireStep`) und laufen außen herum; schwere Fahrzeuge (`heavyVeh`: gepanzert, nicht `light`, nicht Luft) zerstören sie beim Überfahren (`home = true`). Modell `model-wire.js`.
 
 ## Haus-Ausbau (seit 17.12.2026, Paket `docs/packages/haus-ausbau.md`)

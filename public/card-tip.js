@@ -119,7 +119,7 @@ export function cardTip(key, lang, research = {}) {
       (key === 'med' ? row(de ? 'Heilung' : 'Healing', `${u.heal} ${de ? 'Leben/s' : 'HP/s'}`) : row(de ? 'Radar' : 'Radar', de ? `Umdrehung alle ${RADAR.period} s` : `a turn every ${RADAR.period} s`)) +
       row(t.hp, fmt(s.hp, l)) + row(t.range, fmt(s.range, l)) + row(t.speed, fmt(s.speed, l)) + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) + row(t.targets, de ? 'greift nie an' : 'never attacks');
   }
-  if (key === 'wire') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(l === 'de' ? 'Länge' : 'Length', '300');
+  if (key === 'wire') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(l === 'de' ? 'Länge' : 'Length', '200');
   if (key === 'camp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l)) + row(l === 'de' ? 'Sammelreichweite' : 'Gathering range', fmt(s.range, l));
   // a value that research has improved is shown in yellow
   const up = (k) => (s[k] !== base[k] ? 'ct-up' : '');

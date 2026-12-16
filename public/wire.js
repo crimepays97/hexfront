@@ -2,7 +2,7 @@
 // Pure geometry, shared by the rules (sim.js, rt.js) and the picture. The angle is one of four turns of 45 degrees (key R while placing).
 const Q2 = 0.7071067811865476;
 export const WIRE = {
-  len: 300, // length of one barricade
+  len: 200, // length of one barricade
   gap: 100, // at least this much room between two barricades (nobody can wall the field in)
   thick: 12, // half the thickness of the thing that stops a body
   dirs: [[1, 0], [Q2, Q2], [0, 1], [-Q2, Q2]], // the four turns, as a direction along the barricade
@@ -29,6 +29,6 @@ export function segDist(a, b, c, d) {
 /** Posts along a barricade (as obstacles for the steering of the others): one every 50. */
 export function wirePosts(x, y, r) {
   const d = WIRE.dirs[r & 3], out = [];
-  for (let s = -150; s <= 150; s += 50) out.push({ x: x + d[0] * s, y: y + d[1] * s });
+  for (let s = -100; s <= 100; s += 50) out.push({ x: x + d[0] * s, y: y + d[1] * s });
   return out;
 }

@@ -1,5 +1,5 @@
 // model-wire.js - the barbed-wire barricade (unit 'wire'): a row of crossed sharpened timbers joined by two beams and strung with wire.
-// 300 field units long = about 104 model units (the group is scaled by USC); it lies along the model's x axis, so u.ang turns it.
+// 200 field units long = about 69 model units (the group is scaled by USC); it lies along the model's x axis, so u.ang turns it.
 // Looks only: nothing moves, nothing shoots. Units are model units, z height.
 import * as THREE from 'three';
 import { parts, PAL } from './model-parts.js';
@@ -7,7 +7,7 @@ import { parts, PAL } from './model-parts.js';
 export function buildWire({ g, mat, S }) {
   const base = new THREE.Group();
   g.add(base);
-  const b = parts(S), N = 8, half = 52, step = (2 * half) / N;
+  const b = parts(S), N = 6, half = 35, step = (2 * half) / N;
   for (let i = 0; i <= N; i++) { // an X of two timbers with sharp ends, standing in the ground
     const x = -half + i * step;
     b.tube([x, -5, 0.3], [x, 5, 15], 1.4, 0.15, PAL.WOOD, 5);
