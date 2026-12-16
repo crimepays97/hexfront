@@ -110,7 +110,7 @@ circle.sc-dot.sc-me{fill:var(--sc-me,var(--sv-ac))}circle.sc-dot.sc-foe{fill:var
 .sc-evl.sc-me circle{fill:var(--sc-me,var(--sv-ac))}.sc-evl.sc-foe circle{fill:var(--sc-foe,var(--sv-foe))}
 .sc-evl text{fill:#fff;font:700 9px 'Courier New',ui-monospace,monospace;pointer-events:none}
 .sc-area.sc-me{fill:var(--sc-me,var(--sv-ac))}.sc-area.sc-foe{fill:var(--sc-foe,var(--sv-foe))}
-.sc-area.a0{opacity:.4}.sc-area.a1{opacity:.7}.sc-area.a2{opacity:1}
+.sc-area.a0{opacity:.3}.sc-area.a1{opacity:.52}.sc-area.a2{opacity:.76}.sc-area.a3{opacity:1}
 .sc-card[data-chart=timeline]{grid-column:1/-1}
 /* the closing table scene stays on the field behind the statistics, dimmed (finale.js keep) */
 body.endscene #svEnd{background:rgba(14,10,4,.62)}

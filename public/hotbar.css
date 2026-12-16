@@ -31,7 +31,7 @@
 .hb-tier-h .hb-tier-l{border:0}
 /* what one unit of this tier takes of the deployment points */
 .hb-pts{font:700 12px/12px system-ui,sans-serif;padding:0 2px;white-space:nowrap}
-.hb-pts1{color:#6dff9e}.hb-pts2{color:#ffc247}.hb-pts3{color:#ff6b5c}
+.hb-pts1{color:#6dff9e}.hb-pts2{color:#ffc247}.hb-pts3{color:#ff6b5c}.hb-pts4{color:#e08cff}
 .hb-row{display:flex;justify-content:center;gap:3px}
 .hb-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;flex:1 1 0;min-width:0;max-width:92px;height:78px;box-sizing:border-box;padding:3px 3px 3px;
   font:inherit;font-size:13px;color:var(--k-tx);background:hsl(calc(202.5 + var(--ui-dh,0)) calc(80.00% * var(--ui-sat,1)) 3.92% / .6);border:1px solid var(--k-line-dim);border-radius:0;cursor:pointer;text-shadow:none;transition:border-color .1s,background-color .1s}
@@ -123,7 +123,7 @@
   #bars .hb-card.hb-u .hb-img svg{width:28px;height:28px}
 }
 
-/* Unit bar: the three tiers as a stack of keys; each tier's cards roll out to the right of its key, in its own row. */
+/* Unit bar: the four tiers as a stack of keys; each tier's cards roll out to the right of its key, in its own row. */
 #bars #hotbar .hb-cards{flex-direction:column;flex-wrap:nowrap;gap:4px;align-items:stretch}
 #bars #hotbar .hb-tier{display:flex;flex-direction:row;align-items:stretch;gap:0;flex:none;min-height:66px}
 .hb-tb{position:relative;flex:0 0 66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-sizing:border-box;padding:2px;cursor:pointer;font:inherit;font-size:13px;color:var(--k-tx);

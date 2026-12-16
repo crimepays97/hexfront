@@ -22,7 +22,7 @@ export const RT = {
   nestRows: [0.25, 0.75], // the two start nests of a side stand at these fractions of the field width
   nestX: 2880, // each side starts with a fortified MG nest (mgx, cannot be bought) this far from its own end (rear edge of the front third of its half), in the middle
   maxForts: 5,
-  maxQueue: 30, // deployment points of a player's standing order (what appears at each tick), a unit takes 1, 3 or 5 by its tier (TIER_PLACES); it does not limit what stands on the field
+  maxQueue: 30, // deployment points of a player's standing order (what appears at each tick), a unit takes 1, 3, 5 or 7 by its tier (TIER_PLACES); it does not limit what stands on the field
   maxPerFort: 2, // of each kind of emplacement
   wreckTicks: 60 * 60, // wrecks of vehicles stay 60 s (a pioneer of the Freedom Fighters can repair them meanwhile)
   corpseTicks: 30 * 60, // the dead, wrecks and their fires are cleared away after 30 s (saves work in long matches)
@@ -34,7 +34,7 @@ export const RT = {
   // oil: motorized units burn UNITS[t].fuel per second from spawn until they are destroyed
   oilStart: 200,
   oilRate: [0, 2, 5, 10, 18, 30, 50], // oil per second by level of the oil tower (0 = none built)
-  oilCost: [120_000, 80_000, 120_000, 160_000, 300_000, 500_000], // build, then the five upgrades
+  oilCost: [250_000, 160_000, 240_000, 320_000, 600_000, 1_000_000], // build, then the five upgrades
   sampleTicks: 300, // the statistics graphs: one sample every 5 s
   chipStart: 0,
   chipRate: [0, 0.75, 1.5, 2.625, 4.5], // microchips per second by level of the chip factory (0 = none built); 75 % of the first proposal (Ben 16.12.2026)
@@ -42,7 +42,7 @@ export const RT = {
   oilPrice: 25, // money for one oil sold: 2.500 for a lot of 100
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
   buildCost: { chip: 150_000, lab: 200_000, sat: 500_000 },
-  bounty: [0, 100, 500, 1000], // paid for a unit that kills an enemy, by the tier of the dead one
+  bounty: [0, 100, 500, 1000, 2000], // paid for a unit that kills an enemy, by the tier of the dead one
   strikeCool: 60 * 60,
   gunCool: 90 * 60, // ticks between two gunships of a team
   nukeCool: 180 * 60, // ticks between two atom bombs of a team
@@ -487,10 +487,10 @@ function totals(b, team) {
   return { kills, lost, dmg: Math.round(dmg), spent: Math.round(spent) };
 }
 
-/** One point of the history (what the graphs of the statistics page show), per team: living mobile units by tier [I, II, III] on the field and
+/** One point of the history (what the graphs of the statistics page show), per team: living mobile units by tier [I, II, III, IV] on the field and
  *  inside the town band, combat strength, town points, money, income per second, oil, chips, workers. Pure reading of the state. */
 export function sample(b) {
-  const field = [[0, 0, 0], [0, 0, 0]], town = [[0, 0, 0], [0, 0, 0]];
+  const field = [[0, 0, 0, 0], [0, 0, 0, 0]], town = [[0, 0, 0, 0], [0, 0, 0, 0]];
   const box = b.city?.length ? cityBox(b.city) : null;
   for (const u of b.units) {
     const p = tierPoints(u);

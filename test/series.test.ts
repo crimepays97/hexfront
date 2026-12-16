@@ -17,7 +17,7 @@ describe("statistics history", () => {
     const s = sample(b);
     expect(s.teams).toHaveLength(2);
     expect(s.teams[0].money).toBe(RT.start);
-    expect(s.teams[0].field).toEqual([0, 0, 0]);
+    expect(s.teams[0].field).toEqual([0, 0, 0, 0]);
     expect(Object.keys(s.teams[0]).sort()).toEqual(["chips", "dmg", "field", "inc", "kills", "lost", "money", "oil", "power", "queue", "spent", "town", "townPts", "workers"]);
   });
   it("filters by range and tier and renders svg per chart", () => {

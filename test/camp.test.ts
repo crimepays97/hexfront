@@ -75,7 +75,7 @@ describe("camp in a real match", () => {
   const match = (seed: number, x: number) => {
     const b: any = createRt(seed, { houses: false }); b.money = [9e7, 9e7]; b.oil = [9999, 9999];
     const q = (key: string, n: number) => { for (let i = 0; i < n; i++) rtApply(b, 0, { type: "queue", key, d: 1 }); };
-    q("uzi", 3); q("ak", 3); q("flame", 2); q("gl", 2); q("snp", 1); q("tec", 2); q("kol", 2); q("mini", 2); q("dro", 1); q("mas", 1);
+    q("uzi", 5); q("ak", 3); q("flame", 2); q("gl", 2); q("snp", 1); // 13 men; no chips here, so no vehicles
     rtAdvance(b, b.tick + 60 * 33);
     expect(rtApply(b, 0, { type: "fort", key: "camp", x, y: RT.h / 2 })).toBeNull();
     const sweep = () => { for (const u of b.units) if (u.team === 0 && !u.dead && u.cp === undefined && u.x > x + 900 && u.t !== "mgx") u.dead = true; }; // what passes the camp leaves (a breakthrough would end the match)

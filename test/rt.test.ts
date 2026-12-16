@@ -72,13 +72,13 @@ describe("real-time match: orders, tick, money (E1)", () => {
     expect(cardPrice("sg")).toBe(70_000);
     expect(cardPrice("kol")).toBe(530_000);
   });
-  it("the standing order holds 30 places, a unit takes 1, 3 or 5 by its tier; what stands on the field is not limited", () => {
+  it("the standing order holds 30 places, a unit takes 1, 3, 5 or 7 by its tier; what stands on the field is not limited", () => {
     const b = rt(4);
     b.money[0] = 1e9; b.chips = [1e6, 1e6];
     for (let i = 0; i < 8; i++) expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1 })).toBeNull();
-    for (let i = 0; i < 6; i++) expect(rtApply(b, 0, { type: "queue", key: "kol", d: 1 })).toBeNull(); // tier II: three places each, 26 taken
-    expect(rtApply(b, 0, { type: "queue", key: "mas", d: 1 })).toBe("queue"); // five places do not fit into four
-    for (let i = 0; i < 4; i++) expect(rtApply(b, 0, { type: "queue", key: "uzi", d: 1 })).toBeNull();
+    for (let i = 0; i < 4; i++) expect(rtApply(b, 0, { type: "queue", key: "kol", d: 1 })).toBeNull(); // tier III: five places each, 28 taken
+    expect(rtApply(b, 0, { type: "queue", key: "mas", d: 1 })).toBe("queue"); // seven places do not fit into two
+    for (let i = 0; i < 2; i++) expect(rtApply(b, 0, { type: "queue", key: "uzi", d: 1 })).toBeNull();
     expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1 })).toBe("queue");
     expect(rtApply(b, 0, { type: "queue", key: "kol", d: 1 })).toBe("queue");
     expect(rtApply(b, 0, { type: "queue", key: "ak", d: 1, n: 5 })).toBe("queue"); // one message for several clicks: stops at the limit
@@ -89,7 +89,8 @@ describe("real-time match: orders, tick, money (E1)", () => {
     b.money[0] = 1e9; b.chips = [1e6, 1e6];
     run(b, 20); // the order stays and appears again with every tick: the field fills beyond 30
     run(b, 20);
-    expect(mine(b, 0).length).toBeGreaterThan(30); // 18 units per tick
+    run(b, 20);
+    expect(mine(b, 0).length).toBeGreaterThan(30); // 14 units per tick
   });
   it("tickIn counts down to the next 20 s tick", () => {
     const b = rt(5);
@@ -224,7 +225,7 @@ describe("oil and the yard", () => {
     finish(b);
     for (let i = 0; i < 5; i++) expect(rtApply(b, 0, { type: "upgrade" })).toBeNull();
     expect(rtApply(b, 0, { type: "upgrade" })).toBe("built");
-    expect(10_000_000 - b.money[0]).toBe(1_280_000);
+    expect(10_000_000 - b.money[0]).toBe(2_570_000);
     const m = b.money[0];
     expect(rtApply(b, 0, { type: "sell", n: 500 })).toBeNull(); // only the 200 in storage
     expect(b.money[0] - m).toBe(200 * RT.oilPrice);
@@ -283,17 +284,17 @@ describe("time limit", () => {
   it("the combat strength is tier points times the third reached, the same for both sides, ten for the breakthrough", () => {
     const b: any = createRt(5);
     b.units = [
-      unit(1, "mas", 0, 100), // own third: 3 x 1
-      unit(2, "kol", 0, RT.w / 2), // middle: 2 x 1.5
+      unit(1, "mas", 0, 100), // own third: 4 x 1
+      unit(2, "kol", 0, RT.w / 2), // middle: 3 x 1.5
       unit(3, "sol", 0, RT.w - RT.zone + 1, { w: "uzi" }), // through: 1 x 10
       unit(4, "kol", 1, RT.w / 2),
-      unit(5, "tec", 1, 1000), // enemy third for team 1: 1 x 2
+      unit(5, "tec", 1, 1000), // enemy third for team 1: 2 x 2
       unit(6, "mgx", 1, 9000), // an emplacement does not count
     ];
-    expect(points(b)).toEqual([6, 3]);
-    expect(strength(b).total).toEqual([16, 5]); // nobody has won yet: no bonus
+    expect(points(b)).toEqual([8, 5]);
+    expect(strength(b).total).toEqual([18.5, 8.5]); // nobody has won yet: no bonus
     b.winner = 0;
-    expect(strength(b)).toMatchObject({ total: [26, 5], bonus: [10, 0] });
+    expect(strength(b)).toMatchObject({ total: [28.5, 8.5], bonus: [10, 0] });
     expect(front(b)).toEqual([RT.w - RT.zone + 1, RT.w - 1000]);
   });
 });

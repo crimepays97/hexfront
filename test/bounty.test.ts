@@ -27,9 +27,9 @@ describe("kill bounty", () => {
     expect(ev.some((e) => e.k === "death" && e.u.team !== paid[0].team)).toBe(true);
     expect(b.money[paid[0].team] - before[paid[0].team]).toBeGreaterThanOrEqual(100);
   });
-  it("pays 500 for tier II", () => {
+  it("pays 1000 for tier III", () => {
     const { paid } = until("kol", "kol");
-    expect(paid[0].amount).toBe(RT.bounty[2]);
+    expect(paid[0].amount).toBe(RT.bounty[3]);
   });
   it("pays nothing for kills by a tactic", () => {
     const b = createRt(1, { houses: false });
