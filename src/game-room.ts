@@ -80,7 +80,7 @@ interface Stored {
 }
 
 /** Bumped when the rules change: a stored match of an older version restarts with the same players. */
-export const VERSION = 208; // Ben: houses 1 point per tick, target 5000; merged with Bene's 207
+export const VERSION = 209; // research takes 30 s; Tier IV takes 10 places
 /** Countdown between "both players are here" and tick 0. */
 export const COUNTDOWN_MS = 3_000;
 /** Time to choose a faction after both are ready. */

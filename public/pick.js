@@ -39,7 +39,7 @@ export function pickUpdate(o) {
       '<div class="fc-d"></div><div class="pk-w"></div>';
     document.body.appendChild(el);
     const show = (id) => { hover = id; el.querySelector('.fc-d').style.setProperty('--fc', FACTIONS[id].color); el.querySelector('.fc-d').innerHTML = detail(id, lang); };
-    el.addEventListener('mouseover', (e) => { const b = e.target.closest('[data-fac]'); if (b && !last.chosen) show(b.dataset.fac); });
+    el.addEventListener('mouseover', (e) => { const b = e.target.closest('[data-fac]'); if (b && !b.contains(e.relatedTarget) && !last.chosen) { show(b.dataset.fac); last.onHover?.(b.dataset.fac); } }); // once per card entered, not for every child
     el.addEventListener('focusin', (e) => { const b = e.target.closest('[data-fac]'); if (b && !last.chosen) show(b.dataset.fac); });
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-fac]:not(:disabled)'); if (b && !last.chosen) { show(b.dataset.fac); last.onPick(b.dataset.fac); } });
     el.addEventListener('click', (e) => { const c = e.target.closest('[data-col]:not(:disabled)'); if (c && !last.chosen) last.onColor(c.dataset.col); });

@@ -67,8 +67,8 @@ export function yardWindow(ctx, key) {
   if (key === 'sat') return `${head}<p><b>${esc(t.gnss)}</b></p><p>${esc(ctx.gnss ? t.gnssOn : t.gnssWhat)}</p>` +
     (ctx.gnss ? button('gnssOff', t.gnssStop + wait, !!ctx.gnssWait) : button('gnssOn', t.gnssBuy(num(ctx.gnssCost ?? RT.gnssCost, ctx.lang)) + wait, !!ctx.gnssWait || ctx.money < (ctx.gnssCost ?? RT.gnssCost)));
   if (key === 'lab') return head + `<div class="yw-lab">` + Object.entries(RT.research).map(([k, cost]) => {
-    const done = !!ctx.research?.[k], off = done || !ctx.live || ctx.money < cost, [name, what] = t.res[k];
-    return `<button type="button" class="yw-res${done ? ' yw-done' : ''}" data-act="res:${k}"${off ? ' disabled' : ''}>${icon('r_' + k, { size: 26 })}<b>${esc(name)}</b><span>${esc(what)}</span><i>${done ? '✓' : priceK(cost, ctx.lang)}</i></button>`;
+    const done = !!ctx.research?.[k], left = ctx.study?.[k], off = done || !!left || !ctx.live || ctx.money < cost, [name, what] = t.res[k];
+    return `<button type="button" class="yw-res${done ? ' yw-done' : left ? ' yw-busy' : ''}" data-act="res:${k}"${off ? ' disabled' : ''}><span class="res-art" data-res="${k}" aria-hidden="true"></span><b>${esc(name)}</b><span>${esc(what)}</span><i>${done ? '✓' : left ? `${Math.ceil(left / 60)} s` : priceK(cost, ctx.lang)}</i></button>`;
   }).join('') + '</div>';
   if (key === 'chip') {
     const next = RT.chipCost[ctx.chipLv], lv = ctx.chipLv;

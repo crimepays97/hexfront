@@ -1,6 +1,7 @@
 // menu-demo.js - Der Hintergrund von Menue und Lobby: eine Vorfuehrung auf dem echten Feld (dieselbe Stadt, dieselben Modelle). Kein Bot, kein Warten: feste Bestellungen
 // bringen alle Einheiten, Stellungen und Artillerie ins Bild, lautlos, nur in diesem Browser, endlos. Sie waermt dabei Modelle, Texturen und Shader vor.
 import { createRt, rtStep, rtApply, RT } from './rt.js';
+import { UNIT_CARDS } from './rt-cards.js';
 
 const SPEED = 1.5; // Spielsekunden je echter Sekunde
 const WARM = 900; // so viele Ticks sind beim Erscheinen schon gespielt (ueber die ersten Sekunden verteilt)
@@ -42,7 +43,7 @@ export const DEMO = {
       if (wave !== DEMO.wave) {
         DEMO.wave = wave;
         for (const t of [0, 1]) {
-          if (wave === 0) { for (const k of [...SHOW, SPECIAL[b.factions[t]]]) rtApply(b, t, { type: 'queue', key: k, d: 1 }); }
+          if (wave === 0) { for (const k of [...SHOW, SPECIAL[b.factions[t]]]) if (UNIT_CARDS.includes(k)) b.queue[t][k] = 1; } // written directly: the show wants every kind, more than an order holds
           if (wave >= 1) for (const [k, fx, fy] of FORTS.slice(0, Math.min(FORTS.length, wave + 1))) {
             const x = Math.round(t ? RT.w - fx * RT.w : fx * RT.w), y = Math.round(fy * RT.h);
             if (!(b.units.some((u) => u.team === t && u.t === k && !u.dead && Math.abs(u.x - x) < 200 && Math.abs(u.y - y) < 200))) rtApply(b, t, { type: 'fort', key: k, x, y });

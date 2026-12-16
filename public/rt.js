@@ -48,7 +48,8 @@ export const RT = {
   gunCool: 90 * 60, // ticks between two gunships of a team
   nukeCool: 180 * 60, // ticks between two atom bombs of a team
   empCool: 60 * 60,
-  // research center: every research is bought once per team and works at once, also on units already in the field
+  // research center: every research is bought once per team, takes researchTicks and then works, also on units already in the field
+  researchTicks: 30 * 60,
   research: { kevlar: 500_000, diy: 250_000, napalm: 250_000, stim: 500_000, armor: 750_000, combat: 250_000, opec: 1_000_000 },
   buildTicks: 5 * 60, // emplacements and yard buildings take 5 s to go up
   /** Money is booked every this many ticks (0.1 s). */
@@ -166,6 +167,7 @@ export function createRt(seed, opts = {}) {
   b.nukes = []; // falling or with the ground still contaminated: { id, team, x, y, tick }
   b.gunships = []; // over the map right now: { id, team, tick, until, next: [light, heavy] (tick from which that gun may fire again) } // GNSS licence running (costs gnssPrice(b, team) per second)
   b.research = [{}, {}];
+  b.study = [{}, {}]; // research under way: key -> ticks left
   b.emps = [];
   b.empAt = [-1e9, -1e9];
   b.workers = [0, 0];
@@ -318,10 +320,10 @@ function applyOne(b, team, a) {
   }
   if (a?.type === "research") {
     if (!Object.hasOwn(RT.research, a.key) || !b.lab[team]) return "bad";
-    if (b.research[team][a.key]) return "built";
+    if (b.research[team][a.key] || b.study[team][a.key]) return "built";
     if (b.money[team] < RT.research[a.key]) return "money";
     b.money[team] -= RT.research[a.key];
-    b.research = b.research.map((r, i) => (i === team ? { ...r, [a.key]: true } : r)); // new objects: rtPreview works on a shallow copy
+    b.study = b.study.map((s, i) => (i === team ? { ...s, [a.key]: RT.researchTicks } : s)); // new objects: rtPreview works on a shallow copy
     return null;
   }
   if (a?.type === "build") {
@@ -559,6 +561,12 @@ export const rate = (b, team) => (RT.income + b.workers[team] * RT.workerPay * (
 /** One tick of construction: emplacements become ready, finished yard buildings start to work. */
 function construct(b, ev) {
   for (const u of b.units) if (u.cons > 0 && !u.dead && --u.cons === 0) ev.push({ k: "built", u });
+  for (const team of [0, 1]) for (const key of Object.keys(b.study[team])) {
+    if (--b.study[team][key] > 0) continue;
+    delete b.study[team][key];
+    b.research = b.research.map((r, i) => (i === team ? { ...r, [key]: true } : r));
+    ev.push({ k: "researched", team, key });
+  }
   for (const team of [0, 1]) for (const key of Object.keys(b.works[team])) {
     if (--b.works[team][key] > 0) continue;
     delete b.works[team][key];
@@ -669,7 +677,7 @@ export function rtStep(b, ev = []) {
  *  what the rules would refuse. The match itself is not touched. */
 export function rtPreview(b, team, pending = []) {
   const p = {
-    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], chip: [...b.chip], chips: [...b.chips], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], works: b.works.map((w) => ({ ...w })),
+    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], chip: [...b.chip], chips: [...b.chips], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
     workers: [...b.workers], spawnY: [...b.spawnY], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
   };
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);
