@@ -47,25 +47,6 @@ for (const [g, both] of [[PRISM, false], [PYR, true]]) {
 // field (x, y, height) -> three.js position; the field centre is the scene origin
 export const f2w = (x, y, z = 0) => new THREE.Vector3((x - W / 2) * WS, (z + terrainH(x, y)) * WS, (y - H / 2) * WS); // the ground is not flat (terrain.js): z is the height above it
 
-// Hologram look for the solid world: a cool tint, a glowing rim, faint static scanlines, NO flicker (a pulse at 3-10 Hz strains the eyes).
-// Shapes, colours and shading stay; only the shading of the surface changes.
-export const HOLO = { uTime: { value: 0 }, on: { value: 1 } }; // on: 1 = hologram look, 0 = plain (the desert skin)
-export function holoize(m, tint = 0.42, rim = 0.85) {
-  m.onBeforeCompile = (sh) => {
-    sh.uniforms.uTime = HOLO.uTime; sh.uniforms.uHoloOn = HOLO.on;
-    sh.fragmentShader = "uniform float uTime; uniform float uHoloOn;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", `
-      float hFr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.2);
-      float hScan = 0.97 + 0.03 * sin(gl_FragCoord.y * 1.7); // static and faint: no time term, so nothing moves or pulses (eye strain)
-      float hFl = 1.0;
-      outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.62, 0.98, 1.3) + vec3(0.0, 0.07, 0.11), ${tint.toFixed(3)} * uHoloOn);
-      outgoingLight += vec3(0.1, 0.62, 0.95) * hFr * ${rim.toFixed(3)} * uHoloOn;
-      outgoingLight *= mix(1.0, hScan * hFl, uHoloOn);
-      #include <opaque_fragment>`);
-  };
-  m.customProgramCacheKey = () => "holo" + tint + rim;
-  return m;
-}
-
 const mats = new Map();
 let TINT = false; // while the bases are built in the desert skin, the cold grey-blue building colours turn into sand tones (team colours are saturated and stay)
 const _tc = new THREE.Color(), _hsl = {};
@@ -81,7 +62,7 @@ export function mat(col0, ghost) {
   const key = col + (ghost ? 'g' : '');
   let m = mats.get(key);
   if (!m) {
-    m = holoize(new THREE.MeshLambertMaterial(col === 'vc' ? { vertexColors: true } : { color: col })); // 'vc': the colour comes from the vertices (merged parts)
+    m = new THREE.MeshLambertMaterial(col === 'vc' ? { vertexColors: true } : { color: col }); // 'vc': the colour comes from the vertices (merged parts)
     if (ghost) { m.transparent = true; m.opacity = 0.5; m.depthWrite = false; }
     mats.set(key, m);
   }

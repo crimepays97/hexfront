@@ -1,4 +1,4 @@
-// Hexfront three.js renderer: a floating hologram island projected upwards by a small emitter module in open space.
+// Hexfront three.js renderer: the battlefield as a model on a table in the desert.
 // The rectangular battlefield (W x H field units, exactly as before) sits on the island. Game logic stays in game.js; this file only
 // draws the state it is handed and answers questions about the camera (picking, projection).
 import * as THREE from 'three';
@@ -8,7 +8,6 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { UNITS as U, statsOf, Q, ART_FA } from './sim.js';
 import { RT } from './rt.js';
 import { skinOf } from './rt-cards.js';
@@ -33,7 +32,7 @@ import { fallWrecks } from './wreck-fall.js';
 import { poseDeath } from './soldier-death.js';
 import { animateBases } from './base-anim.js';
 import { terrainH, setFlatSide, getFlatSide } from './terrain.js';
-import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBases, holoize, HOLO, BASE_DEPTH } from './models3d.js';
+import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBases, BASE_DEPTH } from './models3d.js';
 
 // The island has the shape of the field: a rounded rectangle, field plus a margin. Change W / H in sim.js and the island follows.
 const PAD = 90, OX = -BASE_DEPTH, OY = -PAD, GW = W + 2 * BASE_DEPTH, GH = H + 2 * PAD; // room for the building modules behind both bases // margin around the field (field units), ground texture size
@@ -74,28 +73,14 @@ export const ASCEND_MS = 1600; // a unit whose time is up is pulled into the sky
 const USC = 2.88; // scale of the unit bodies against the field (1 = real size; the field itself grew 1.5x in the rules, W and H in sim.js)
 const SHAKE_MAX = 22, SHAKE_GAIN = 0.09; // how hard the table can shake at most, and how far that moves the camera
 const ZMIN = 0.5, ZMAX = 14, FOV = 28, TILT = 0.5; // zoom range (distance factor of the orbit camera), field of view, elevation of the flat (narrow window) view
-// Fixed room: the emitter and the camera never depend on the field. Only the hologram follows W / H and is scaled to fit the footprint.
-const FX = 8.85, FZ = 6.23; // half sizes of the hologram footprint (world units)
-const K = Math.min(FX / HX, FZ / HZ); // hologram scale
-const HGY = 0, EMY = -3.4; // hologram height (y = 0 is the plane of the field), height of the emitter lens below it
-const EMR = 0.3 * HX * K; // radius of the emitter: its diameter is about 30 % of the island width
+// Fixed room: the camera never depends on the field. Only the field follows W / H and is scaled to fit the footprint.
+const FX = 8.85, FZ = 6.23; // half sizes of the field footprint (world units)
+const K = Math.min(FX / HX, FZ / HZ); // field scale
+const HGY = 0; // height of the field plane (y = 0)
 const HL = H / 2 / Q, BACK = (BASE_DEPTH - 30) / Q; // BACK: back line of a base
 
 
-// ---------- ground texture: smooth plain light-grey floor ----------
-function mkbg() {
-  const B = document.createElement('canvas');
-  B.width = TW; B.height = TH;
-  const c = B.getContext('2d');
-  c.scale(TS, TS);
-  c.fillStyle = '#d4d8dc'; c.fillRect(0, 0, GW, GH);
-  c.strokeStyle = 'rgba(30,110,150,0.16)'; c.lineWidth = 2 / TS * 0.5; c.beginPath(); // fine hologram grid, one cell per 100 field units
-  for (let x = 0; x <= W; x += 100) { c.moveTo(x - OX, 0); c.lineTo(x - OX, GH); }
-  for (let y = 0; y <= H; y += 100) { c.moveTo(0, y - OY); c.lineTo(GW, y - OY); }
-  c.stroke();
-  return { canvas: B };
-}
-
+// ---------- ground zones ----------
 function mkzone(col, x0, x1) {
   const z = document.createElement('canvas');
   z.width = Math.round(W * TS); z.height = Math.round(H * TS);
@@ -110,43 +95,6 @@ function mkzone(col, x0, x1) {
   g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.3, '#000'); g.addColorStop(0.7, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
   q.fillStyle = g; q.fillRect(0, 0, W, H);
   return z;
-}
-
-// Draws the ground of the island: desert, zone tints, border, base pads. Own half is blue, enemy half red.
-function paintGround(ctx, bg, ME) {
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(bg, 0, 0);
-  ctx.scale(TS, TS);
-  ctx.translate(-OX, -OY);
-  const own = zoneTint(current.own), foe = zoneTint(current.enemy);
-  ctx.drawImage(mkzone(ME === 0 ? own : foe, 0, W / 2 + 10), 0, 0, W, H);
-  ctx.drawImage(mkzone(ME === 0 ? foe : own, W / 2 - 10, W), 0, 0, W, H);
-  ctx.fillStyle = 'rgba(20,50,75,.30)'; ctx.beginPath(); ctx.rect(-1600, -1600, W + 3200, H + 3200); ctx.rect(0, 0, W, H); ctx.fill('evenodd');
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = 'rgba(30,20,8,.10)'; ctx.lineWidth = 14; ctx.strokeRect(-4, -4, W + 8, H + 8);
-  ctx.strokeStyle = 'rgba(30,20,8,.18)'; ctx.lineWidth = 6; ctx.strokeRect(-1, -1, W + 2, H + 2);
-  ctx.strokeStyle = 'rgba(238,218,168,.42)'; ctx.lineWidth = 1.6; ctx.strokeRect(0, 0, W, H);
-  // target zones: the end strip of each team (RT.zone wide, full width), tinted in the colour of its team; whoever enters the other one wins
-  for (const tm of [0, 1]) {
-    const x0 = tm ? W - RT.zone : 0, col = tm === ME ? own : foe, rgbs = col.replace(/,[^,]*\)$/, '');
-    const g = ctx.createLinearGradient(tm ? W : 0, 0, tm ? W - RT.zone : RT.zone, 0);
-    g.addColorStop(0, rgbs + ',.6)'); g.addColorStop(1, rgbs + ',.16)');
-    ctx.fillStyle = g; ctx.fillRect(x0, 0, RT.zone, H);
-    ctx.strokeStyle = rgbs + ',.75)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(tm ? W - RT.zone : RT.zone, 0); ctx.lineTo(tm ? W - RT.zone : RT.zone, H); ctx.stroke();
-  }
-  ctx.strokeStyle = 'rgba(90,225,255,.55)'; ctx.lineWidth = 3; // centre line between the two halves
-  ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
-  ctx.strokeStyle = 'rgba(110,235,255,.85)'; ctx.lineWidth = 3; ctx.strokeRect(0, 0, W, H);
-  ctx.strokeStyle = 'rgba(110,235,255,.25)'; ctx.lineWidth = 12; ctx.strokeRect(0, 0, W, H);
-  for (const tm of [0, 1]) { // ground pads of the bases (groundBase)
-    const ang = tm ? Math.PI : 0, ca = Math.cos(ang), sa = Math.sin(ang), ox = tm ? W : 0, oy = H / 2;
-    const w = (lx, ly) => [ox + (lx * ca - ly * sa) * Q, oy + (lx * sa + ly * ca) * Q];
-    const path = (pts) => { ctx.beginPath(); pts.forEach((p, i) => { const q = w(p[0], p[1]); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); };
-    const ln = (a, b) => { const p = w(a[0], a[1]), q = w(b[0], b[1]); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); };
-    ctx.fillStyle = 'rgba(60,150,190,.22)'; path([[22, -HL], [22, HL], [-BACK, HL], [-BACK, -HL]]); ctx.fill();
-    ctx.fillStyle = 'rgba(60,150,190,.16)'; path([[22, -14], [130, -14], [130, 14], [22, 14]]); ctx.fill();
-  }
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
 // ---------- small helpers ----------
@@ -171,65 +119,6 @@ const rgb = (s) => new THREE.Color('rgb(' + s + ')');
 const FLAT = new THREE.CircleGeometry(1, 40);
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 
-const VERT = 'varying vec3 vN; varying vec3 vV; varying float vY; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); vY = w.y; gl_Position = projectionMatrix * viewMatrix * w; }';
-const FRAG = 'uniform float uTime; uniform vec3 uColor; uniform float uAlpha; varying vec3 vN; varying vec3 vV; varying float vY; void main(){ float fres = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0); float scan = 0.9 + 0.1 * sin(vY * 9.0); float a = (0.12 + fres * 0.7) * scan * uAlpha; gl_FragColor = vec4(uColor * (0.5 + fres), a); }';
-const holoMat = (color, alpha) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(color) }, uAlpha: { value: alpha } } });
-
-// ---------- space around the platform: stars, a moon and the Earth far away ----------
-function seeded(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
-function moonTexture() {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'), rnd = seeded(11);
-  x.fillStyle = '#8c8e93'; x.fillRect(0, 0, 512, 256);
-  for (let i = 0; i < 26; i++) { x.fillStyle = 'rgba(70,72,80,' + (0.1 + rnd() * 0.16) + ')'; x.beginPath(); x.arc(rnd() * 512, 30 + rnd() * 196, 14 + rnd() * 42, 0, 7); x.fill(); } // dark maria
-  for (let i = 0; i < 260; i++) { const px = rnd() * 512, py = rnd() * 256, rad = 1.5 + Math.pow(rnd(), 2.4) * 15;
-    x.fillStyle = 'rgba(55,57,64,0.45)'; x.beginPath(); x.arc(px, py, rad, 0, 7); x.fill();
-    x.strokeStyle = 'rgba(190,192,198,0.5)'; x.lineWidth = 1; x.beginPath(); x.arc(px - rad * 0.12, py - rad * 0.12, rad, 0, 7); x.stroke(); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-function earthTexture() {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'), rnd = seeded(5);
-  x.fillStyle = '#1d4f8f'; x.fillRect(0, 0, 512, 256);
-  for (let i = 0; i < 16; i++) { const cx = rnd() * 512, cy = 40 + rnd() * 176, n = 7 + (rnd() * 6 | 0); x.fillStyle = rnd() < 0.3 ? '#7d6c42' : '#2c5f33'; x.beginPath();
-    for (let k = 0; k < n; k++) { const a = (k / n) * 6.283, rad = 14 + rnd() * 34; k ? x.lineTo(cx + Math.cos(a) * rad * 1.6, cy + Math.sin(a) * rad) : x.moveTo(cx + Math.cos(a) * rad * 1.6, cy + Math.sin(a) * rad); } x.closePath(); x.fill(); }
-  x.fillStyle = '#e8f0f6'; x.fillRect(0, 0, 512, 12); x.fillRect(0, 244, 512, 12);
-  for (let i = 0; i < 70; i++) { x.fillStyle = 'rgba(255,255,255,' + (0.1 + rnd() * 0.22) + ')'; x.beginPath(); x.ellipse(rnd() * 512, 20 + rnd() * 216, 18 + rnd() * 46, 3 + rnd() * 7, rnd() * 0.5 - 0.25, 0, 7); x.fill(); } // clouds
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-function softDot() { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.18, 'rgba(255,255,255,0.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
-function addSpace(scene) {
-  const dot = softDot(), R = 700, rnd = seeded(2026);
-  const layer = (n, size, bright, pick, tintFn) => { // a cloud of points on a huge sphere
-    const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { const [px, py, pz] = pick(); pos.set([px * R, py * R, pz * R], i * 3); const b = bright(), t = tintFn(); col.set([b * t[0], b * t[1], b * t[2]], i * 3); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const p = new THREE.Points(g, new THREE.PointsMaterial({ size, map: dot, sizeAttenuation: false, vertexColors: true, fog: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending }));
-    p.renderOrder = -10; scene.add(p);
-  };
-  const any = () => { const u = rnd() * 2 - 1, a = rnd() * 6.283, s = Math.sqrt(1 - u * u); return [Math.cos(a) * s, u, Math.sin(a) * s]; };
-  const band = () => { const a = rnd() * 6.283, off = (rnd() + rnd() + rnd() - 1.5) * 0.22, y = off, s = Math.sqrt(1 - y * y); return [Math.cos(a) * s * 0.94 + y * 0.34, y * 0.94 - Math.cos(a) * s * 0.34 * 0.3, Math.sin(a) * s]; }; // a faint milky band
-  const tints = [[1, 1, 1], [0.8, 0.9, 1], [1, 0.93, 0.78]], tint = () => tints[rnd() < 0.6 ? 0 : rnd() < 0.6 ? 1 : 2];
-  layer(6500, 1.6, () => 0.12 + Math.pow(rnd(), 3) * 0.5, any, tint); // many small stars
-  layer(3200, 1.3, () => 0.05 + rnd() * 0.1, band, () => [0.7, 0.85, 1]); // dim band of dust
-  layer(420, 9, () => 0.07 + rnd() * 0.12, any, tint); // soft glow around the brighter ones
-  layer(420, 2.6, () => 0.5 + rnd() * 0.35, any, tint);
-  const L = new THREE.Vector3(0.7, 0.35, 0.6).normalize();
-  const planet = (tex, rad, dist, az, el, fade, atm) => { // far away and faded
-    const grp = new THREE.Group(), d = new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)).multiplyScalar(dist);
-    const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, L: { value: L }, fade: { value: fade } }, fog: false,
-      vertexShader: 'varying vec2 vUv; varying vec3 vN; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform sampler2D map; uniform vec3 L; uniform float fade; varying vec2 vUv; varying vec3 vN; void main(){ float d = clamp(dot(normalize(vN), L), 0.0, 1.0); vec3 c = texture2D(map, vUv).rgb * (0.04 + 0.96 * smoothstep(0.0, 0.6, d)) * fade; gl_FragColor = vec4(c, 1.0); }' });
-    grp.add(new THREE.Mesh(new THREE.SphereGeometry(rad, 64, 40), mat));
-    if (atm) { const am = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide, fog: false, uniforms: { L: { value: L }, fade: { value: fade } },
-      vertexShader: 'varying vec3 vN; void main(){ vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform vec3 L; uniform float fade; varying vec3 vN; void main(){ float k = (0.2 + 0.8 * clamp(dot(vN, L) + 0.4, 0.0, 1.0)) * 0.22 * fade; gl_FragColor = vec4(0.25 * k, 0.55 * k, 1.0 * k, k); }' });
-      grp.add(new THREE.Mesh(new THREE.SphereGeometry(rad * 1.05, 48, 32), am)); }
-    grp.position.copy(d); grp.renderOrder = -9; scene.add(grp); return grp;
-  };
-  planet(earthTexture(), 15, 950, 0.3, -0.385, 0.3, true); // the Earth, tiny and pale, front right
-  planet(moonTexture(), 2.4, 700, 0.235, -0.37, 0.38, false); // the moon in front of it, even smaller
-}
-
 export function createRenderer(cv) {
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
@@ -242,11 +131,9 @@ export function createRenderer(cv) {
   let shadowTick = 0;
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x010204, 70, 150);
-  const holoOnly = []; // parts that exist only in the hologram look: hidden in the desert skin
-  { const n0 = scene.children.length; addSpace(scene); holoOnly.push(...scene.children.slice(n0)); }
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.3, 1500);
-  const HG = new THREE.Group(); // everything that belongs to the hologram turns as one; emitter, room and light stay fixed
-  scene.add(HG); HG.position.y = HGY; // the hologram floats above the emitter
+  const HG = new THREE.Group(); // everything that belongs to the field turns as one; room and light stay fixed
+  scene.add(HG); HG.position.y = HGY; 
   const ZG = new THREE.Group(); // field content (ground, bases, units): fixed in the hologram; the camera orbits around it
   HG.add(ZG);
 
@@ -262,80 +149,15 @@ export function createRenderer(cv) {
   scene.add(sun); scene.add(sun.target);
 
   // ----- island and light cone -----
-  const bgInfo = mkbg();
   const gcv = document.createElement('canvas');
   gcv.width = TW; gcv.height = TH;
   const gctx = gcv.getContext('2d');
   const gtex = new THREE.CanvasTexture(gcv);
   gtex.colorSpace = THREE.SRGBColorSpace; gtex.anisotropy = 8;
   const gg = groundGeometry(), gu = gg.attributes.uv, gp = gg.attributes.position, groundBase = Float32Array.from({ length: gp.count * 2 }, (_, i) => gp.array[3 * (i >> 1) + (i & 1)]);
-  const ground = new THREE.Mesh(gg, detailize(holoize(new THREE.MeshLambertMaterial({ map: gtex }), 0.1, 0.35), 0.45, 2.0, 55, 14, 0.5)); // the desert look adds fine ground detail on top (DETAIL.on)
+  const ground = new THREE.Mesh(gg, detailize(new THREE.MeshLambertMaterial({ map: gtex }), 0.45, 2.0, 55, 14, 0.5)); // the desert look adds fine ground detail on top (DETAIL.on)
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
   ZG.add(ground);
-  // hologram edge: hairlines and corner brackets instead of a glowing ring (colours stay below the bloom threshold)
-  const lineC = new THREE.Color(0.2, 0.62, 0.8), brC = new THREE.Color(0.35, 0.82, 0.95);
-  const rim = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(outline(1, 10).map(([x, z]) => new THREE.Vector3(x, 0, z)), true), 400, 0.016, 6, true), new THREE.MeshBasicMaterial({ color: lineC }));
-  rim.position.y = 0.01;
-  HG.add(rim); holoOnly.push(rim);
-  const skirt = new THREE.Mesh(loft(outline(1, 10), [{ y: -0.3, s: 1 }, { y: 0.3, s: 1 }]), holoMat(0x35c9ff, 0.1)); skirt.material.side = THREE.DoubleSide;
-  skirt.position.y = 0.3;
-  HG.add(skirt); holoOnly.push(skirt);
-  let emSet = () => {}; // brightness of the emitter's glowing parts (0..1), set by the start animation
-  const cones = []; // parts of the light cone and skirt made of own shaders: they cannot be cut by the clip plane, so the start animation fades them by height
-  { // light cone below the island: the field's outline narrows towards the lens of the emitter and fades out (static); part of HG
-    const DG = (HGY - EMY - 0.04) / K, N = 6, LS = (EMR * 0.4) / (HX * K); // depth down to the lens in hologram units, outline scale at the lens
-    for (let i = 0; i < N; i++) {
-      const a = i / N, b = (i + 1) / N, sc = (u) => 1 - (1 - LS) * u, yy = (u) => -0.3 - (DG - 0.3) * u;
-      const m = new THREE.Mesh(loft(outline(1, 10), [{ y: yy(a), s: sc(a) }, { y: yy(b), s: sc(b) }]), holoMat(0x35c9ff, 0.42 * Math.pow(1 - a, 1.4) + 0.05));
-      HG.add(m); holoOnly.push(m); cones.push({ m, a: m.material.uniforms.uAlpha.value, y: HGY + yy((a + b) / 2) * K });
-    }
-  }
-  cones.push({ m: skirt, a: skirt.material.uniforms.uAlpha.value, y: HGY });
-  // start animation: a bright scan ring travels up through the cone and the field (the clip plane cuts everything above it)
-  const bootPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
-  const BOOT_MS = 2800, BDG = (HGY - EMY - 0.04) / K, BLS = (EMR * 0.4) / (HX * K);
-  let bootT0 = null, bootQ = null, bootFog = false; // bootQ: fixed progress 0..1 for tests (null: runs by the clock); bootFog: hide the fog veil while the picture builds up
-  const scan = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(outline(1, 10).map(([x, z]) => new THREE.Vector3(x, 0, z)), true), 400, 0.05, 6, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 1.7, 2.0), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
-  scan.visible = false; HG.add(scan); holoOnly.push(scan);
-  // ----- the emitter: a small technical module under the middle of the field, part of the scene (does not turn with HG) -----
-  // Local y = 0 is the plane of the lens. Dark steel plate with a bevel, a recessed top with a ring and a glowing lens, thin static rays upwards,
-  // a very faint glimmer on nothing below it. All glow colours stay below the bloom threshold; nothing pulses.
-  {
-    const E = new THREE.Group(); E.position.y = EMY; scene.add(E); holoOnly.push(E);
-    const TAU = Math.PI * 2, rnd = seeded(77);
-    const sc = document.createElement('canvas'); sc.width = sc.height = 512; const sg = sc.getContext('2d'); // brushed dark steel with faint turning rings
-    sg.fillStyle = '#4a545d'; sg.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 140; i++) { sg.strokeStyle = `rgba(${rnd() < 0.5 ? '255,255,255' : '0,0,0'},${0.02 + rnd() * 0.04})`; sg.beginPath(); sg.arc(256, 256, 20 + rnd() * 236, 0, TAU); sg.stroke(); }
-    const steelTex = new THREE.CanvasTexture(sc); steelTex.colorSpace = THREE.SRGBColorSpace; steelTex.anisotropy = 8;
-    const steel = new THREE.MeshStandardMaterial({ color: 0x56616b, map: steelTex, metalness: 0.35, roughness: 0.55 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x1b2229, metalness: 0.4, roughness: 0.6 });
-    const part = (geo, mat, y) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; E.add(m); return m; };
-    const LR = EMR * 0.4; // radius of the lens
-    part(new THREE.CylinderGeometry(EMR * 0.88, EMR, 0.32, 96, 1), steel, -0.16); // plate with a bevelled rim
-    part(new THREE.CylinderGeometry(EMR * 0.5, EMR * 0.64, 0.42, 64, 1), dark, -0.53); // neck
-    part(new THREE.CylinderGeometry(EMR * 0.8, EMR * 0.84, 0.16, 64, 1), steel, -0.82); // foot
-    const well = part(new THREE.RingGeometry(LR * 1.35, EMR * 0.78, 96, 1), dark, 0.004); well.rotation.x = -Math.PI / 2; // recessed dark top
-    for (const [r, w] of [[LR * 1.35, 0.03], [EMR * 0.78, 0.03]]) { const m = part(new THREE.TorusGeometry(r, w, 6, 128), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.14, 0.42, 0.56) }), 0.01); m.rotation.x = Math.PI / 2; }
-    const lring = part(new THREE.TorusGeometry(LR * 1.12, 0.07, 8, 128), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 0.82, 0.95) }), 0.03); lring.rotation.x = Math.PI / 2; // glowing ring
-    const lc = document.createElement('canvas'); lc.width = lc.height = 128; const lg = lc.getContext('2d'), gr = lg.createRadialGradient(64, 64, 0, 64, 64, 64);
-    gr.addColorStop(0, 'rgb(150,225,250)'); gr.addColorStop(0.6, 'rgb(70,170,215)'); gr.addColorStop(1, 'rgb(30,100,150)'); lg.fillStyle = gr; lg.fillRect(0, 0, 128, 128);
-    const lt = new THREE.CanvasTexture(lc); lt.colorSpace = THREE.SRGBColorSpace;
-    const lens = part(new THREE.CircleGeometry(LR, 64), new THREE.MeshBasicMaterial({ map: lt, color: new THREE.Color(0.8, 0.8, 0.8) }), 0.025); lens.rotation.x = -Math.PI / 2;
-    for (let i = 0; i < 8; i++) { // eight small status lights on the rim of the plate
-      const a = (i / 8) * TAU + TAU / 16, m = part(new THREE.BoxGeometry(0.2, 0.04, 0.07), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.38, 0.5) }), 0.012);
-      m.position.x = Math.cos(a) * EMR * 0.9; m.position.z = -Math.sin(a) * EMR * 0.9; m.rotation.y = a;
-    }
-    { // rays: thin lines from the ring of the lens up to the field, fading out (static)
-      const pos = [], col = [], n = 28, top = -EMY, ex = HX * K * 0.86, ez = HZ * K * 0.86;
-      for (let i = 0; i < n; i++) { const a = (i / n) * TAU, c = Math.cos(a), s2 = Math.sin(a); pos.push(c * LR * 1.12, 0.04, s2 * LR * 1.12, c * ex, top - 0.05, s2 * ez); col.push(0.14, 0.5, 0.66, 0, 0, 0); }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-      E.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
-    }
-    const glim = part(new THREE.CircleGeometry(EMR * 1.7, 64), new THREE.MeshBasicMaterial({ map: softTex, color: new THREE.Color(0.1, 0.3, 0.4), transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }), -0.92); glim.rotation.x = -Math.PI / 2; // faint glimmer below
-    const emGlow = []; E.traverse((o) => { const m = o.material; if (m && (m.isMeshBasicMaterial || m.isLineBasicMaterial)) emGlow.push({ m, c: m.color.clone(), o: m.opacity }); });
-    emSet = (v) => { for (const g of emGlow) { g.m.color.copy(g.c).multiplyScalar(v); if (g.m.transparent) g.m.opacity = g.o * v; } };
-  }
-
   // ----- the two bases and ruins -----
   let basesG = null, baseSpins = [], basePumps = [];
   let seat = 0, homeYaw = 0;
@@ -355,16 +177,14 @@ export function createRenderer(cv) {
   const KD = { outline, loft, HX, HZ, TS, TW, TH, GW, GH, OX, OY, W, H, RT, Q, HL, BACK, zoneTint, current, mkzone };
   let bgDesert = null, desert = null, cityKey = null; // cityKey: the houses whose ground is painted into the texture
   function repaint() { // the ground in the look that is on now
-    if (skin() === 'desert') { bgDesert = bgDesert || mkbgDesert(KD); paintGroundDesert(gctx, bgDesert.canvas, seat, KD); if (cityKey) paintTown(gctx, cityKey, KD); }
-    else paintGround(gctx, bgInfo.canvas, seat);
+    bgDesert = bgDesert || mkbgDesert(KD); paintGroundDesert(gctx, bgDesert.canvas, seat, KD); if (cityKey) paintTown(gctx, cityKey, KD);
     gtex.needsUpdate = true;
   }
   const holoFog = scene.fog, skyTex = skyTexture(), desertFog = new THREE.Fog(DESERT.fog, 45, 170);
   function applySkin() { // hologram (default) or desert: what is shown, the light, the haze, the ground
     const d = skin() === 'desert';
     if (d && !desert) { desert = buildDesert(KD); ZG.add(desert.field, desert.env); }
-    HOLO.on.value = d ? 0 : 1; DETAIL.on.value = d ? 1 : 0;
-    for (const o of holoOnly) o.visible = !d;
+    DETAIL.on.value = d ? 1 : 0;
     if (desert) desert.field.visible = desert.env.visible = d;
     scene.fog = d ? desertFog : holoFog; scene.background = d ? skyTex : null;
     hemi.color.set(d ? DESERT.sky : 0xcfe6ff); hemi.groundColor.set(d ? DESERT.ground : 0x6b5a3c); hemi.intensity = d ? 1.25 : 1.55;
@@ -1144,30 +964,6 @@ export function createRenderer(cv) {
   const NOOP = () => {};
   // low end GPUs: a smaller picture (without multisampling) and no shadows
   let resScale = 1;
-  function bootStep(now) {
-    if (bootT0 === null) return;
-    const q = bootQ ?? (now - bootT0) / BOOT_MS;
-    if (q >= 1 || skin() === 'desert') {
-      bootT0 = null; bootFog = false; glitch.enabled = false; renderer.clippingPlanes = []; emSet(1); scan.visible = false;
-      for (const c of cones) c.m.material.uniforms.uAlpha.value = c.a;
-      return;
-    }
-    const h = Math.imul(Math.floor(now / 140) + 7, 2654435761) >>> 0, drop = (h % 100) < 18 * (1 - q) * (1 - q) + (q < 0.3 ? 4 : 0); // rare, soft dropouts in 140 ms slots, fewer towards the end
-    glitch.enabled = true; glitch.uniforms.uT.value = now / 1000; glitch.uniforms.uS.value = Math.max(0, 1 - q) * (q < 0.18 ? 0.4 : 1); // sideways line shift, strongest while the picture builds, gone at the end
-    bootFog = q < 0.72;
-    const pw = Math.min(1, q / 0.22); // emitter power
-    emSet(pw * (drop ? 0.6 : 1) * (0.95 + 0.05 * Math.sin(now * 0.01)));
-    const e = (x) => 1 - Math.pow(1 - x, 3);
-    let y = q < 0.18 ? EMY - 1 : q < 0.72 ? EMY - 0.2 + (0.7 - EMY) * e((q - 0.18) / 0.54) : 0.7 + 40 * Math.pow((q - 0.72) / 0.28, 2);
-    if (drop && q > 0.18) y -= 0.25 * (1 - q); // the picture briefly slips back down
-    bootPlane.constant = y; renderer.clippingPlanes = [bootPlane];
-    for (const c of cones) c.m.material.uniforms.uAlpha.value = c.a * Math.min(1, Math.max(0, (y - c.y) / 0.8)) * (drop ? 0.8 : 1);
-    scan.visible = y < HGY + 1.2 && y > EMY;
-    if (scan.visible) {
-      const yl = (y - 0.05 - HGY) / K, s = yl >= -0.3 ? 1 : 1 - (1 - BLS) * Math.min(1, (-0.3 - yl) / (BDG - 0.3));
-      scan.position.y = yl; scan.scale.set(s, 1, s); scan.material.opacity = drop ? 0.7 : 0.95;
-    }
-  }
   const R = {
     setQuality({ scale = 1, shadows = true }) {
       resScale = scale;
@@ -1200,7 +996,6 @@ export function createRenderer(cv) {
     },
     zoomTo(z) { R.zoomAt(innerWidth / 2, innerHeight / 3, z / cam.zoom); },
     focus(x, y, zoom) { const v = f2w(x, y, 0).clone().applyMatrix4(ZG.matrixWorld); cam.zoom = zoom; cam.px = v.x; cam.py = v.z; clampPan(); }, // glide to a field point (the briefing)
-    inHolo() { return true; },
     mode() { return mode; }, // 'wide' (orbit over the emitter, UI on the screen) | 'flat' (window narrower than 700 px: flat view of the field, tablet below)
     // thin stand-ins for the former 3D instruments (the keys and the money are DOM now); game.js may still call them until it is rewired
     setInstruments: NOOP, keyHover: NOOP, keyPress: NOOP, pickKey() { return null; }, keyScreen() { return null; },
@@ -1222,15 +1017,11 @@ export function createRenderer(cv) {
       if (changed) { cam.tiltT = cam.tilt = def.pitch; window.dispatchEvent(new CustomEvent('hexfront-mode', { detail: m })); }
       place();
     },
-    /** Start animation: the emitter powers up with flicker, then a scan ring builds the hologram from the bottom up (about 2.8 s). Hologram skin only. */
-    boot(q = null) { if (skin() !== 'desert') { bootT0 = performance.now(); bootQ = q; } },
     frame(st) {
       const { S, ME, L, ghost, ring, ring2, CR, WR, CP, PT, dt, workers = [0, 0] } = st, now = performance.now(), t = now;
       shake = st.shk; boom = st.boom || 0;
       if (S.ph !== lastPh) { if (S.ph === 'bat') { cam.zoom = 1; cam.px = cam.py = 0; } lastPh = S.ph; } // at the start of a battle the camera glides back to zoom 1 and the middle of the field; the viewing direction stays
       place();
-      HOLO.uTime.value = now / 1000;
-      bootStep(now);
       for (const o of baseSpins) o.rotation.y = -now * o.userData.rate;
       animateBases(basePumps, now / 1000, st.gnss || [false, false], dt);
       if (desert && desert.env.visible) desert.update(now / 1000); // dust drifts over the field
@@ -1318,7 +1109,7 @@ export function createRenderer(cv) {
       radarFx.update(st.radar?.trucks || [], st.radar?.pings || [], now);
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
       syncCity(st.city, st.ctick, PT, dt); syncTracks(st.TR || [], now); stepLights(now);
-      syncDecals(CR, WR); fallWrecks(decals, st.ctick || 0, PT, dt, WS); syncCorpses(CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); if (bootFog) fogShow(false);
+      syncDecals(CR, WR); fallWrecks(decals, st.ctick || 0, PT, dt, WS); syncCorpses(CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME);
       glowBeams.count = coreBeams.count = smokeBeams.count = rocketBeams.count = 0;
       shot.frame(dt);
       if (yardCrew) for (const tm of [0, 1]) { // after shot.frame, which starts the effect quads of this frame: dust and sparks of the yard go into them
@@ -1373,26 +1164,6 @@ export function createRenderer(cv) {
   composer.addPass(renderPass);
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.5, 0.92);
   composer.addPass(bloom);
-  // start animation: horizontal line shift as on a bad hologram feed, on the hologram only (the emitter and the stars stay still). A white silhouette of
-  // the hologram is drawn into a small target; only where it is white the rows of the picture are shifted sideways.
-  const gMat = new THREE.MeshBasicMaterial({ color: 0xffffff }), gBlack = new THREE.Color(0x000000);
-  const gq = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, tMask: { value: null }, uT: { value: 0 }, uS: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: 'uniform sampler2D tDiffuse; uniform sampler2D tMask; uniform float uT; uniform float uS; varying vec2 vUv; float hs(float n){ return fract(sin(n * 91.345) * 47453.5453); } void main(){ float band = floor(vUv.y * 70.0); float slot = floor(uT * 9.0); float on = step(0.86, hs(band + slot * 13.7)); float off = (hs(band * 3.1 + slot) - 0.5) * 0.05 * on; float wob = sin(vUv.y * 40.0 + uT * 6.0) * 0.0015; vec2 uv = vec2(vUv.x + (off + wob) * uS, vUv.y); float m = texture2D(tMask, vUv).r; vec4 c = texture2D(tDiffuse, mix(vUv, uv, step(0.5, m))); float ln = 0.96 + 0.04 * sin(vUv.y * 900.0); c.rgb *= mix(1.0, mix(1.0, ln, uS), step(0.5, m)); gl_FragColor = c; }' }));
-  const gB = new THREE.WebGLRenderTarget(1, 1);
-  const glitch = {
-    enabled: false, needsSwap: true, renderToScreen: false, uniforms: gq.material.uniforms,
-    setSize(w, h) { gB.setSize(w, h); }, dispose() {},
-    render(r, write, read) {
-      if (gB.width !== write.width || gB.height !== write.height) this.setSize(write.width, write.height);
-      const cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(), bg = scene.background, fg = scene.fog;
-      const hid = scene.children.filter((o) => o !== HG && o.visible); for (const o of hid) o.visible = false;
-      scene.overrideMaterial = gMat; scene.background = gBlack; scene.fog = null; r.setClearColor(0x000000, 1);
-      r.setRenderTarget(gB); r.clear(); r.render(scene, camera);
-      scene.overrideMaterial = null; scene.background = bg; scene.fog = fg; for (const o of hid) o.visible = true; r.setClearColor(cc, ca);
-      gq.material.uniforms.tDiffuse.value = read.texture; gq.material.uniforms.tMask.value = gB.texture;
-      r.setRenderTarget(this.renderToScreen ? null : write); gq.render(r);
-    },
-  };
   // tilt-shift: the picture is sharp in a band across the middle and softly blurred towards the top and bottom edge - the field looks like a model on a table
   const tilt = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uPx: { value: new THREE.Vector2(1 / 1000, 1 / 600) }, uAmt: { value: 2.6 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'uniform sampler2D tDiffuse; uniform vec2 uPx; uniform float uAmt; varying vec2 vUv; void main(){ float d = abs(vUv.y - 0.5); float r = smoothstep(0.17, 0.5, d) * uAmt; vec4 c = texture2D(tDiffuse, vUv); if (r < 0.08) { gl_FragColor = c; return; } float n = 1.0; for (int i = 0; i < 12; i++) { float a = float(i) * 0.5236; vec2 o = vec2(cos(a), sin(a)) * r * uPx; c += texture2D(tDiffuse, vUv + o); c += texture2D(tDiffuse, vUv + o * 0.5); n += 2.0; } gl_FragColor = c / n; }' });

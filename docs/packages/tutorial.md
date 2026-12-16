@@ -20,3 +20,4 @@
 ## DoD
 
 - Menü-Knopf; kompletter Durchlauf im Browser bis zum Sieg; Hervorhebungen sitzen auf den richtigen Elementen (Screenshots); `npx vitest run` grün; Test für den festen Gegner (immer derselbe Ablauf).
+- 17.12.2026 Durchsicht gegen den Spielstand: korrigiert Lebensdauer (160 s), Ölpreis (2.500 $ je 100), Luftschlag-Pause (60 s), Wertung nach 20 Minuten (Stadt-Punkte); neu: Schritt Fraktionen, Schritt Mikrochips (Chipfabrik bauen), Bestell-Limit 30 Plätze, Taktik-Menü mit EMP/Gunship/Atombombe. Jetzt 22 Schritte, im Browser bis zum Chip-Schritt durchgeklickt. Nicht gepusht.

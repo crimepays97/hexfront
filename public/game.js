@@ -148,7 +148,7 @@ if(S.ph==='over'&&prev==='lobby'&&!ENDSEEN){ENDSEEN=true;showEnded(false)}
 if(S.ph!=='over'){endedHide();hideMatchEnd();stopTally();ENDWAIT=0;ENDSEEN=true}
 if(S.ph==='over'&&prev==='bat'&&SEAT!==null)ENDWAIT=performance.now()+3100;
 if(S.ph==='bat'&&prev!=='bat'&&isTut())TUT.start();
-if(S.ph==='bat'&&prev!=='bat'){resetField();PEND=[];PLACING=null;YW=null;SPAWN=null;AD=false;SENT_OVER=false;BOTP=-1;BOTMEMO={};BOTREACT=-1e9;CDW=SESS.countdown()!==null;if(CDW)R.boot();if(!CDW)showBanner({kind:'fight',title:tr('bStart'),sub:'',ms:1400});SHK=0;JSHK=0}
+if(S.ph==='bat'&&prev!=='bat'){resetField();PEND=[];PLACING=null;YW=null;SPAWN=null;AD=false;SENT_OVER=false;BOTP=-1;BOTMEMO={};BOTREACT=-1e9;CDW=SESS.countdown()!==null;if(!CDW)showBanner({kind:'fight',title:tr('bStart'),sub:'',ms:1400});SHK=0;JSHK=0}
 if(S.ph==='over'&&prev!=='over'&&prev!=='lobby'&&SEAT!==null){const won=SESS.winner===ME;showBanner({kind:won?'win':'loss',title:tr(won?'bWon':'bLost'),sub:'',ms:3000});if(won)fanfare()}
 ui()}
 const unpend=a=>{const k=PEND.findIndex(p=>p.type===a.type&&p.key===a.key&&p.d===a.d);if(k>=0)PEND.splice(k,1)};
@@ -532,7 +532,7 @@ ox.setTransform(d,0,0,d,0,0);ox.clearRect(0,0,w,h);if(S.ph!=='bat'&&!SESS.replay
 empFx();
 const z=.42*R.cam.zs*R.unitScale;
 const nowB=performance.now();
-for(const u of L){const ba=barAlpha(u,nowB);if(ba<=0.01||!R.inHolo(u.x,u.y))continue;ox.globalAlpha=ba;const p=R.projC(u.x,u.y,U[u.t].air?138:91),f=Math.max(0,u.hp/u.mh);const col=u.team===ME?barColor(COL.own,true):barColor(COL.enemy,false),dark=isDark(col); // a black team colour gets its bar on white
+for(const u of L){const ba=barAlpha(u,nowB);if(ba<=0.01)continue;ox.globalAlpha=ba;const p=R.projC(u.x,u.y,U[u.t].air?138:91),f=Math.max(0,u.hp/u.mh);const col=u.team===ME?barColor(COL.own,true):barColor(COL.enemy,false),dark=isDark(col); // a black team colour gets its bar on white
 const bw=9*z,bh=Math.max(1.5,.8*z),x=p[0]-bw/2; // a short, flat bar
 if(dark){ox.fillStyle='#fff';ox.fillRect(x-1,p[1]-1,bw+2,bh+2)}else{ox.fillStyle='#111';ox.fillRect(x,p[1],bw,bh)}ox.fillStyle=col;ox.fillRect(x,p[1],bw*f,bh)}
 ox.globalAlpha=1;

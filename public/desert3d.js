@@ -103,7 +103,7 @@ function makeDetail() {
     wrap((dx, dy) => { g.fillStyle = 'rgba(40,40,40,.32)'; g.beginPath(); g.ellipse(x + dx + r * 0.35, y + dy + r * 0.35, r, r * 0.8, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(176,176,176,.4)'; g.beginPath(); g.ellipse(x + dx, y + dy, r * 0.9, r * 0.72, 0, 0, 7); g.fill(); }); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
 }
-/** Lay the detail over a material (chained after anything already hooked in, e.g. the hologram tint). s1/s2: tiles per world unit; d1/d2: distance where each layer is gone. */
+/** Lay the detail over a material (chained after anything already hooked in, e.g. the tint). s1/s2: tiles per world unit; d1/d2: distance where each layer is gone. */
 export function detailize(m, s1 = 0.5, s2 = 2.2, d1 = 60, d2 = 16, amt = 0.7) {
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
   m.onBeforeCompile = (sh, r) => {

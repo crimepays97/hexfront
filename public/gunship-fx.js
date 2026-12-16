@@ -2,7 +2,7 @@
 // down. Looks only: rt.js decides when and where they hit. The same place for the same tick on every screen.
 import * as THREE from 'three';
 import { RT } from './rt.js';
-import { f2w, WS, holoize } from './models3d.js';
+import { f2w, WS } from './models3d.js';
 import { current, teamShades } from './colors.js';
 
 const LAP = 40 * 60, HEIGHT = 650; // ticks for one round of the map
@@ -14,7 +14,7 @@ export function shipAt(g, tick) {
 
 function buildPlane(color) {
   const g = new THREE.Group(), S = WS;
-  const mat = (c) => { const m = new THREE.MeshLambertMaterial({ color: c }); holoize(m); return m; };
+  const mat = (c) => { return new THREE.MeshLambertMaterial({ color: c }); };
   const body = mat(color), dark = mat('#1b222b');
   const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x * S, y * S, z * S); g.add(o); return o; };
   const box = (w, h, d, m, x, y, z) => add(new THREE.BoxGeometry(w * S, h * S, d * S), m, x, y, z);

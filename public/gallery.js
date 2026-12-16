@@ -8,7 +8,7 @@
 //   yaw, pitch, zoom  camera; true=1 the same scale in every cell; cols=n; team=1 enemy colour; bare=1 no controls
 // window.__stats lists triangles, draw calls and moving parts per item; window.__ready is set after the first frame.
 import * as THREE from 'three';
-import { buildUnit, poseUnit, buildBases, buildWreck, HAS_WRECK, HOLO, f2w, WS, moduleAt, mat } from './models3d.js';
+import { buildUnit, poseUnit, buildBases, buildWreck, HAS_WRECK, f2w, WS, moduleAt, mat } from './models3d.js';
 import { current, teamShades } from './colors.js';
 import { Q } from './sim.js';
 import { buildArtillery } from './model-artillery.js';
@@ -17,7 +17,6 @@ import { UNITS } from './sim.js';
 import { sitePos } from './rt.js';
 
 const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
-HOLO.on.value = 0; // the desert look of the game: no hologram tint
 
 // ---- what can be shown ----
 const unit = (k, name, w = '') => ({ id: w || k, name, kind: 'unit', k, w });

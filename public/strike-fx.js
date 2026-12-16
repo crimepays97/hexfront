@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { DT } from './sim.js';
 import { RT } from './rt.js';
-import { f2w, WS, holoize, mat as unitMat } from './models3d.js';
+import { f2w, WS, mat as unitMat } from './models3d.js';
 import { buildJet as buildFineJet } from './model-jet.js';
 import { current, teamShades } from './colors.js';
 
@@ -54,7 +54,7 @@ function fineJet(color) { // faceted fighter-bomber, see model-jet.js
 }
 function buildJet(color) {
   const g = new THREE.Group(), S = WS;
-  const mat = (c) => { const m = new THREE.MeshLambertMaterial({ color: c }); holoize(m); return m; };
+  const mat = (c) => { return new THREE.MeshLambertMaterial({ color: c }); };
   const body = mat(color), dark = mat('#20262e');
   const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x * S, y * S, z * S); g.add(o); return o; };
   const box = (w, h, d, m, x, y, z) => add(new THREE.BoxGeometry(w * S, h * S, d * S), m, x, y, z);

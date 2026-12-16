@@ -27,3 +27,5 @@ Branch: `proto/holo-three` (von `main`, Stand `0f064c7`). Nur lokal, nicht gepus
 - Die Darstellung des Spiels (`public/game.js`) müsste auf three.js umgestellt werden. Server, Regeln und `sim.js` bleiben unverändert.
 - Echte Positionen aus der Simulation statt Demo-Schleife, Platzieren per Klick auf das Brett, Touch-Bedienung.
 - Thema klären: Holo-Schach oder zweiter Darstellungsmodus neben dem Wüstenkrieg.
+
+- 17.12.2026 entfernt: Prototyp-Dateien `holo.html`, `holo.js`, `holo-models.js` (Ben: Hologramm-Reste komplett raus; im Git-Verlauf wiederherstellbar).
