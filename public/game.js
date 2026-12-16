@@ -31,6 +31,7 @@ import{matchStats}from'./match-stats.js';
 import{showMatchEnd,hideMatchEnd}from'./stats-view.js';
 import{DEMO}from'./menu-demo.js';
 import{runTally}from'./tally.js';
+import{runFinale}from'./finale.js';
 import{prepareHighlight,runHighlight}from'./highlight.js';
 import{createGunshipView}from'./gunship.js';
 import{createTutorial}from'./tutorial.js';
@@ -97,7 +98,7 @@ function send(m){if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}
 function resetField(){R.debrisClear?.();TR.length=0;LASTTR.clear();WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fl.clear();S.fx=[];S.sh=[];S.bu=[];S.na=[];S.mi=[];S.up=[]}
 let ENDSEEN=false,REPDONE=false,ENDWAIT=0;
 let TALLY=null,HL=null;
-const stopTally=()=>{TALLY?.stop();TALLY=null;HL?.stop();HL=null};
+const stopTally=()=>{TALLY?.stop();TALLY=null;HL?.stop();HL=null;FIN?.stop();FIN=null};
 // after the win banner: the living units are counted on the field, then the page with the figures
 function tallyEnd(){const b=B();if(!b||SEAT===null)return;if(TUT.active)return showEnd();au();R.reset();R.orbit(R.cam.yawT,.86); // a steeper, map-like view for the briefing
 const names=[nameOf(0),nameOf(1)],colors=[0,1].map(t=>t===ME?barColor(COL.own,true):barColor(COL.enemy,false));
@@ -109,12 +110,17 @@ function keyMoment(prepared,names,colors){
 HL=runHighlight({lang:LANG,names,colors,winner:B()?.winner??0,prepared,sim:k=>R.sim(k),sound:tallySound,
 field:{show:b=>{resetField();SESS.film(b)},seek:t=>SESS.seek(t),clear:()=>{if(SESS.real){resetField();SESS.film(null)}}},
 camera:{focus:(x,y,z)=>R.focus(x,y,z),orbit:(y,t)=>R.orbit(y,t),get yaw(){return R.cam.yawT},project:(x,y,z)=>R.projC(x,y,z)},
-onDone:()=>{HL=null;R.reset();showEnd()}})}
+onDone:()=>{HL=null;R.reset();finale()}})}
+// the closing scene (finale.js): the table with the two generals, then the statistics
+function finale(){if(/[?&]nofinale\b/.test(location.search))return showEnd();FIN=runFinale({lang:LANG,R:{finale:(t,c)=>R.finale(t,c),sim:k=>R.sim(k)},colors:[barColor(COL.own,true),barColor(COL.enemy,false)].map((c,i)=>c||[COL.own,COL.enemy][i]),sound:tallySound,onDone:()=>{FIN=null;R.reset();showEnd()}})}
+let FIN=null;
 function tallySound(kind,k){if(MUTE||!AC||!MG)return;const t=AC.currentTime+.01,o=AC.createGain();o.connect(MG);
 if(kind==='count'){const f=k>.9?1760:k>.7?1480:1240;tn(o,t,.045,f,f,.09,'sine');nz(o,t,.012,'highpass',6500,.1)} // a data blip
 else if(kind==='reveal'){tn(o,t,1.8,55,220,.16,'sine');tn(o,t,1.8,110,440,.06,'triangle');nz(o,t,1.9,'bandpass',900,.1,.6);nz(o,t+1.7,.25,'highpass',5000,.08)} // the model being uncovered
 else if(kind==='through'){for(const d of[0,.3])tn(o,t+d,.2,520,515,.16,'square');tn(o,t,1.6,48,30,.8);nz(o,t,.9,'lowpass',220,.5)} // an alert over a deep pulse
 else if(kind==='bonus'){tn(o,t,.12,660,660,.12,'sine');tn(o,t+.14,.3,990,990,.12,'sine');tn(o,t,.6,65,50,.4)} // confirmed
+else if(kind==='finale-dissolve'){nz(o,t,2.4,'bandpass',1800,.12,.8);tn(o,t,2.4,300,900,.05,'sine');for(let i=0;i<14;i++)nz(o,t+i*.17,.04,'highpass',5200,.05)} // the simulation crackles away
+else if(kind==='laugh'){for(const[f,at,vol]of[[150,0,.1],[112,.18,.09]])for(let i=0;i<11;i++){const s=t+at+i*.19+(i>6?.06:0),v=vol*(1-i*.05);tn(o,s,.13,f*(1.15-i*.01),f*.82,v,'sawtooth');nz(o,s,.12,'bandpass',900+(i%3)*160,v*1.1,2.2)}} // two men laughing: bursts of a throat tone through a mouth-shaped filter
 else{for(const f of[65,98,130])tn(o,t,2.6,f,f,.13,'triangle');tn(o,t,.9,70,35,.6);tn(o,t+.05,1.4,523,523,.04,'sine')}} // the finding: a low held chord
 function showEnd(){const b=B();if(!b||SEAT===null)return;if(TUT.active){TUT.finish(SESS.winner===ME);return}const[s0,s1]=matchStats(b);
 const power=strength(b).total;
@@ -627,7 +633,7 @@ boot().catch(err=>{console.error(err);msg('disc')});
 // a hidden tab keeps the match going (requestAnimationFrame stops there)
 setInterval(()=>{if(document.hidden){frameStep(.5);botTurn();ui()}},500);
 // For the browser test (test/e2e.mjs).
-window.hexfront={order,placeFort,get session(){return SESS},get state(){return S},get seat(){return SEAT},get pending(){return PEND},get fortKey(){return PLACING},select:k=>{PLACING=k;renderBars()},get music(){return MUSIC.playing},get quality(){return R.quality()},screen:(x,y)=>R.projC(x,y),camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py})};
+window.hexfront={finale,finaleAt:(t)=>{R.finale(t,[COL.own,COL.enemy]);R.sim(0)},order,order,placeFort,get session(){return SESS},get state(){return S},get seat(){return SEAT},get pending(){return PEND},get fortKey(){return PLACING},select:k=>{PLACING=k;renderBars()},get music(){return MUSIC.playing},get quality(){return R.quality()},screen:(x,y)=>R.projC(x,y),camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py})};
 // radar truck of AURORA (radar.js): pings are computed from the true positions each frame for the ticks that have passed; the disc and the beam are drawn above the fog
 let RLAST=-1;const RPING=[];
 function radarView(b,now){const out={trucks:[],pings:[]};if(!b||SEAT===null||b.over){RLAST=-1;RPING.length=0;return out}

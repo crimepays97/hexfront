@@ -16,6 +16,7 @@ import { createRadarFx } from './radar-fx.js';
 const W = RT.w, H = RT.h; // real-time field (rt.js)
 import { current, onChange, zoneTint } from './colors.js';
 import { skin, onSkin } from './skin.js';
+import { createFinale } from './finale3d.js';
 import { DESERT, DETAIL, detailize, mkbgDesert, paintGroundDesert, buildDesert, skyTexture } from './desert3d.js';
 import { buildCity, paintTown } from './city3d.js';
 import { createStrikeFx } from './strike-fx.js';
@@ -374,6 +375,7 @@ export function createRenderer(cv) {
     repaint();
   }
   onSkin(applySkin);
+  const fin = createFinale({ scene, camera, K, HX, HZ, PY: -0.14, hemi, sun, getDesert: () => desert }); let finT = null; // the closing scene (finale3d.js)
   function rebuildBases() {
     if (basesG) { ZG.remove(basesG); basesG.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     const b = buildBases(seat, oil, ...extra);
@@ -1117,6 +1119,7 @@ export function createRenderer(cv) {
     // a soft, slow sway instead of a new random jump every frame; heavy fire adds up only as far as SHAKE_MAX
     quake += (Math.min(shake, SHAKE_MAX) - quake) * 0.18;
     if (boom > 0) { const t = performance.now() / 1000, amp = boom * 90 * SHAKE_GAIN * WS; camera.position.x += amp * (Math.sin(t * 53) + 0.6 * Math.sin(t * 89 + 2)) / 1.6; camera.position.y += amp * 0.5 * Math.sin(t * 71 + 1); camera.position.z += amp * (Math.sin(t * 61 + 4) + 0.6 * Math.sin(t * 37)) / 1.6; }
+    if (finT !== null) fin.apply(finT, camera);
     if (quake > 0.3) { const t = performance.now() / 1000, amp = quake * SHAKE_GAIN * WS; camera.position.x += amp * (Math.sin(t * 41) + 0.5 * Math.sin(t * 67 + 1.3)) / 1.5; camera.position.z += amp * (Math.sin(t * 47 + 2.1) + 0.5 * Math.sin(t * 29)) / 1.5; camera.lookAt(sp.x, HGY, sp.z); camera.updateMatrixWorld(true); }
   }
   const _pl = new THREE.Plane(), _lv = new THREE.Vector3();
@@ -1357,6 +1360,8 @@ export function createRenderer(cv) {
       else if (simWait >= 0 && unitMap.size && ++simWait > 90) { simWait = -1; simView.draw(0, vw, vh); simView.dispose(); simView.warmEdges(); } // once, 1.5 s into the match: the shaders of the model view compile now, behind a scissor of width 0, not as a 130 ms freeze when the briefing begins
     },
     /** How far the model view is uncovered (0: the game as it is, 1: all of it). */
+    /** The closing scene at time t seconds (null: off, the game's look comes back). colors: [own, enemy] for the armbands. */
+    finale(t, colors) { if (t === null) { if (finT !== null) { finT = null; fin.stop(); applySkin(); } return; } if (finT === null) fin.start(colors); finT = t; },
     sim(k) { if (k > 0) simReveal = k; else if (simReveal) { simReveal = 0; simView.dispose(); } },
   };
   let simReveal = 0, simWait = 0;
