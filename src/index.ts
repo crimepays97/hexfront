@@ -38,6 +38,16 @@ async function pending(env: Env): Promise<unknown> {
   return out;
 }
 
+/** The changes of public/changes.json with their approvals: a change counts as released when `NEED` different admins approved the version it has now. */
+const NEED = 2;
+type Change = { id: string; version: number; status: string };
+async function approvalState(env: Env, origin: string) {
+  const r = await env.ASSETS.fetch(new Request(`${origin}/changes.json`));
+  const items = r.ok ? (((await r.json()) as { items?: Change[] }).items ?? []) : [];
+  const rows = await env.STATS.get(env.STATS.idFromName("main")).approvals();
+  return { items, rows };
+}
+
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
@@ -45,6 +55,14 @@ export default {
     // Sign-in (Discord), the signed-in user and the log-out.
     const auth = await handleAuth(request, env, VERSION);
     if (auth) return auth;
+
+    // Open, read-only summary for the agents that work on the repo (CLAUDE.md): which change is released for live. No names, no texts.
+    if (url.pathname === "/api/approvals" && request.method === "GET") {
+      const { items, rows } = await approvalState(env, url.origin);
+      return Response.json({
+        need: NEED, items: items.map((i) => { const n = new Set(rows.filter((x) => x.id === i.id && x.ver === i.version).map((x) => x.uid)).size; return { id: i.id, version: i.version, status: i.status, approvals: n, ok: i.status === "test" && n >= NEED }; }),
+      }, { headers: { "Cache-Control": "no-store" } });
+    }
 
     // The test worker (STAGING=1) is closed to the accounts in ADMIN_UIDS: nobody else sees the page, the lobby or a match.
     if (env.STAGING === "1") {
@@ -54,12 +72,25 @@ export default {
     }
 
     // Admin page and its data: only for the Discord accounts in ADMIN_UIDS.
-    if (url.pathname === "/admin" || url.pathname === "/admin.html" || url.pathname === "/api/admin" || url.pathname === "/api/admin/pending") {
+    if (url.pathname === "/admin" || url.pathname === "/admin.html" || url.pathname === "/api/admin" || url.pathname === "/api/admin/pending" || url.pathname === "/api/admin/approvals" || url.pathname === "/api/admin/approve") {
       const user = await userOf(request, env);
       const api = url.pathname.startsWith("/api/");
       if (!user) return api ? Response.json({ error: "signed-out" }, { status: 401 }) : Response.redirect(`${url.origin}/api/auth/discord/login?next=admin`, 302);
       if (!isAdmin(env, user.uid)) return api ? Response.json({ error: "forbidden" }, { status: 403 }) : denied(user.name, user.uid);
       if (url.pathname === "/api/admin/pending") return Response.json(await pending(env), { headers: { "Cache-Control": "no-store" } });
+      if (url.pathname === "/api/admin/approvals" && request.method === "GET") {
+        const { items, rows } = await approvalState(env, url.origin);
+        return Response.json({ need: NEED, me: user.uid, items: items.map((i) => ({ id: i.id, version: i.version, by: rows.filter((x) => x.id === i.id && x.ver === i.version).map((x) => ({ uid: x.uid, name: x.name, at: x.at })) })) }, { headers: { "Cache-Control": "no-store" } });
+      }
+      if (url.pathname === "/api/admin/approve" && request.method === "POST") {
+        const body = (await request.json().catch(() => null)) as { id?: string; on?: boolean } | null;
+        const { items } = await approvalState(env, url.origin);
+        const item = items.find((i) => i.id === body?.id);
+        if (!item || item.status !== "test" || typeof body?.on !== "boolean") return Response.json({ error: "bad" }, { status: 400 });
+        await env.STATS.get(env.STATS.idFromName("main")).approve(item.id, item.version, user.uid, user.name, body.on); // the version comes from the server: you approve what is on the test system now
+        return Response.json({ ok: true });
+      }
+      if (url.pathname === "/api/admin/approve" || url.pathname === "/api/admin/approvals") return Response.json({ error: "method" }, { status: 405 });
       if (api) {
         const data = await env.STATS.get(env.STATS.idFromName("main")).admin();
         return Response.json({ ...data, version: VERSION, me: user.uid }, { headers: { "Cache-Control": "no-store" } });
