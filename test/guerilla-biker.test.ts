@@ -11,7 +11,7 @@ const world = (facs = ["cartel", "aegis"]) => {
 const mk = (b, o) => { const u = simUnit(b, { id: b.nid++, ...o }, 0); b.units.push(u); return u; };
 const run = (b, secs, ev = []) => { for (let s = 0; s < secs * 60; s++) rtAdvance(b, b.tick + 1, ev); return ev; };
 
-describe("Guerilla Biker", () => {
+describe("Machete Biker", () => {
   it("has the agreed numbers", () => {
     expect(UNITS.bik).toMatchObject({ c: 70_000, hp: 250, s: 130 });
   });

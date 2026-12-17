@@ -285,7 +285,7 @@ function pushWalls(city, u) {
 }
 const WALL_END = 40;
 export function statsFor(b, u) {
-  let d = withSpeed(statsOf(u.t, u.w), u.t === "bmb" ? 1 : b.fac?.[u.team]?.spd ?? 1); // the bomber always flies at its own speed: no faction multiplier, no march bonus
+  let d = withSpeed(statsOf(u.t, u.w), u.t === "bmb" ? 1 : (b.fac?.[u.team]?.spd ?? 1) * (b.research?.[u.team]?.koks ? KOKS : 1)); // the bomber always flies at its own speed: no faction multiplier, no march bonus, no research
   if (u.card === "rek") d = rekStats(d);
   if (u.lv > 1 && FORT_KINDS.has(u.t)) d = fortStats(d, u.lv);
   if (u.rv && d.d) d = { ...d, d: d.d * PIO.atk }; // a vehicle stood up by a pioneer hits with 80 %
@@ -297,6 +297,8 @@ export function statsFor(b, u) {
   if (r.combat && (u.w === "ak" || u.w === "gue" || u.w === "gur")) return { ...d, r: d.r + 100, s: d.s + 10 };
   return d;
 }
+/** The Cartel's research 'koks' (Auf Koks): every unit 20 % faster (Ben 17.12.2026; not the bomber). */
+export const KOKS = 1.2;
 const PI = Math.PI;
 const TAU = 2 * PI;
 

@@ -1,16 +1,19 @@
 // units-menu.js - "Einheiten" in the main menu: every card of the game with its picture, price and numbers. Everything comes from the game's own data
 // (rt-cards.js, card-tip.js, card-model.js), so a new unit or a changed number shows up here by itself. German and English.
-import { UNIT_CARDS, UNIT_FACTION, FORT_CARDS, TIER, TIER_PLACES, cardPrice, chipPrice, cardName } from './rt-cards.js';
+import { UNIT_CARDS, UNIT_FACTION, FORT_CARDS, TIER, TIER_PLACES, RESEARCH_FACTIONS, cardPrice, chipPrice, cardName } from './rt-cards.js';
+import { RT } from './rt.js';
+import { yardText } from './yard.js';
+import { icon } from './tablet-icons.js';
 import { FACTION_IDS, FACTIONS, logoSvg } from './factions.js';
 import { cardTip, cardStats } from './card-tip.js';
 import { createCardModel } from './card-model.js';
 import { GUNSHIP, NUKE } from './sim.js';
 
 const TEXT = {
-  de: { title: 'Alle Einheiten', close: 'Schließen', tier: 'Tier', overview: 'Einheiten je Fraktion', soon: 'folgt', nothing: 'noch keine Einheit', openAll: 'Alles aufklappen', closeAll: 'Alles zuklappen', hover: 'Tier-Überschrift oder Fraktion anklicken: zu-/aufklappen. Mit der Maus auf eine Karte zeigen: alle Werte. Zahlen auf den Karten: Leben, Schaden pro Schuss, Reichweite.', hp: 'Leben', dmg: 'Schaden', range: 'Reichw.', place: (n) => `belegt ${n} ${n === 1 ? 'Platz' : 'Plätze'}`, forts: 'Befestigungen', tac: 'Taktik', chips: 'Chips',
+  de: { title: 'Alle Einheiten', research: 'Forschung', resAll: 'Für alle Fraktionen', resOwn: 'Nur diese Fraktion', close: 'Schließen', tier: 'Tier', overview: 'Einheiten je Fraktion', soon: 'folgt', nothing: 'noch keine Einheit', openAll: 'Alles aufklappen', closeAll: 'Alles zuklappen', hover: 'Tier-Überschrift oder Fraktion anklicken: zu-/aufklappen. Mit der Maus auf eine Karte zeigen: alle Werte. Zahlen auf den Karten: Leben, Schaden pro Schuss, Reichweite.', hp: 'Leben', dmg: 'Schaden', range: 'Reichw.', place: (n) => `belegt ${n} ${n === 1 ? 'Platz' : 'Plätze'}`, forts: 'Befestigungen', tac: 'Taktik', chips: 'Chips',
     gunship: () => `Flugzeug mit Bordwaffen: du steuerst ${GUNSHIP.secs ?? 30} s lang selbst das Feuer von oben. Jeder Einsatz macht den nächsten 50 % teurer.`,
     nuke: () => `Schlägt nach 5 s ein: ${NUKE.dmg.toLocaleString('de')} Schaden im Radius ${NUKE.r}, auch an eigenen Einheiten. Danach verstrahlt. Jeder Einsatz macht den nächsten 50 % teurer.` },
-  en: { title: 'All units', close: 'Close', tier: 'Tier', overview: 'Units per faction', soon: 'to come', nothing: 'no unit yet', openAll: 'Expand all', closeAll: 'Collapse all', hover: 'Click a tier heading or a faction to fold it. Point at a card for all numbers. Figures on the cards: health, damage per shot, range.', hp: 'Health', dmg: 'Damage', range: 'Range', place: (n) => `takes ${n} ${n === 1 ? 'place' : 'places'}`, forts: 'Emplacements', tac: 'Tactics', chips: 'chips',
+  en: { title: 'All units', research: 'Research', resAll: 'For every faction', resOwn: 'This faction only', close: 'Close', tier: 'Tier', overview: 'Units per faction', soon: 'to come', nothing: 'no unit yet', openAll: 'Expand all', closeAll: 'Collapse all', hover: 'Click a tier heading or a faction to fold it. Point at a card for all numbers. Figures on the cards: health, damage per shot, range.', hp: 'Health', dmg: 'Damage', range: 'Range', place: (n) => `takes ${n} ${n === 1 ? 'place' : 'places'}`, forts: 'Emplacements', tac: 'Tactics', chips: 'chips',
     gunship: () => `An armed plane: you aim its fire from above for ${GUNSHIP.secs ?? 30} s. Every use makes the next one 50% dearer.`,
     nuke: () => `Hits after 5 s: ${NUKE.dmg.toLocaleString('en')} damage within ${NUKE.r}, your own units too. The ground stays irradiated. Every use makes the next one 50% dearer.` },
 };
@@ -42,7 +45,13 @@ export function openUnits(lang, back) {
   // columns = the factions in the order of the faction choice at the start of a match, rows = the tiers from top to bottom
   const head = `<span class="um-corner"></span>${FACTION_IDS.map((f) => `<div class="um-tf um-f-${f}" data-fac="${f}" role="button" tabindex="0" aria-expanded="true" style="--fc:${FACTIONS[f].color}"><i>▾</i>${logoSvg(f)}<b>${FACTIONS[f][l].name}</b><small>${FACTIONS[f][l].tag}</small></div>`).join('')}`;
   const rows = ROMAN.map((r, i) => `<button type="button" class="um-tg" data-tier="${i + 1}" aria-expanded="true"><i>▾</i><span>${t.tier} ${r}<small>${t.place(TIER_PLACES[i + 1])}</small></span></button>` + FACTION_IDS.map((f) => { const ks = of(f, i + 1); return `<div class="um-tc um-f-${f}" data-tier="${i + 1}" data-fac="${f}" style="--fc:${FACTIONS[f].color}"><b class="um-sum">${ks.length || '–'}</b>${ks.length ? ks.map(kc).join('') : `<em>${t.soon}</em>`}</div>`; }).join('')).join('');
-  el.innerHTML = `<header><h2>${t.title}</h2><button type="button" class="um-x">${t.close} ✕</button></header><div class="um-body"><div class="um-tab">${head}${rows}</div><div class="um-hint"><button type="button" class="um-all" data-all="1">${t.openAll}</button><button type="button" class="um-all" data-all="0">${t.closeAll}</button><span>${t.hover}</span></div>${section(t.forts, FORT_CARDS)}${section(t.tac, TACTICS)}</div><div id="um-tip" hidden></div>`;
+  // research: what every faction can do (one band over all columns) and what only one faction can (under its column), prices from the game's own data
+  const RES = yardText(l).res, price = (k) => (RT.research[k] / 1000).toLocaleString(l) + ' K';
+  const rcard = (k) => `<div class="um-r">${icon('r_' + k, { size: 22 })}<b>${RES[k]?.[0] ?? k}</b><em>${price(k)}</em><small>${RES[k]?.[1] ?? ''}</small></div>`;
+  const keys = Object.keys(RT.research), allKeys = keys.filter((k) => !RESEARCH_FACTIONS[k]);
+  const resRows = `<div class="um-rl">${t.research}<small>${t.resAll}</small></div><div class="um-tc um-ra" data-tier="0">${allKeys.map(rcard).join('')}</div>` +
+    `<div class="um-rl">${t.research}<small>${t.resOwn}</small></div>` + FACTION_IDS.map((f) => { const ks = keys.filter((k) => RESEARCH_FACTIONS[k]?.includes(f)); return `<div class="um-tc um-f-${f}" data-tier="0" data-fac="${f}" style="--fc:${FACTIONS[f].color}"><b class="um-sum">${ks.length || '–'}</b>${ks.length ? ks.map(rcard).join('') : '<em class="um-none">–</em>'}</div>`; }).join('');
+  el.innerHTML = `<header><h2>${t.title}</h2><button type="button" class="um-x">${t.close} ✕</button></header><div class="um-body"><div class="um-tab">${head}${rows}${resRows}</div><div class="um-hint"><button type="button" class="um-all" data-all="1">${t.openAll}</button><button type="button" class="um-all" data-all="0">${t.closeAll}</button><span>${t.hover}</span></div>${section(t.forts, FORT_CARDS)}${section(t.tac, TACTICS)}</div><div id="um-tip" hidden></div>`;
   // fold: click a tier heading (whole column) or a faction (whole row); kept between visits
   const tab = el.querySelector('.um-tab');
   let fold = { t: [], f: [] };

@@ -1,9 +1,9 @@
-// Freedom Fighters (docs/packages/freiheitskaempfer.md): 10 % discount on units, wrecks lie 60 s, the pioneer repairs wrecks (any side's) and stands them up at 80 %.
+// Freedom Fighters (docs/packages/freiheitskaempfer.md): no unit discount but two free workers, a research for 20 % cheaper units, wrecks lie 60 s, the pioneer repairs wrecks (any side's) and stands them up at 80 %.
 import { describe, expect, it } from "vitest";
 // @ts-ignore
-import { createRt, rtAdvance, rtApply, RT } from "../public/rt.js";
+import { createRt, rtAdvance, rtApply, RT, workerPrice, rate } from "../public/rt.js";
 // @ts-ignore
-import { cardPrice, chipPrice, unitPrice, unitChips } from "../public/rt-cards.js";
+import { cardPrice, chipPrice, unitPrice, unitChips, researchOpen } from "../public/rt-cards.js";
 // @ts-ignore
 import { PIO, UNITS } from "../public/sim.js";
 
@@ -17,9 +17,9 @@ const put = (b: any, t: string, team: number, x: number, y: number, extra: any =
 const pio = (b: any, team: number, x: number, y: number) => { const u = put(b, "sol", team, x, y, { w: "pio", hp: 100, mh: 100 }); return u; };
 
 describe("Freedom Fighters", () => {
-  it("every unit costs 10 % less in money and chips; others pay full price; taking it back returns 70 % of what was paid", () => {
-    expect(unitPrice("kol", "freedom")).toBe(Math.round(cardPrice("kol") * 0.9));
-    expect(unitChips("kol", "freedom")).toBe(Math.round(chipPrice("kol") * 0.9));
+  it("units cost the full price by default; others pay full price; taking an order back returns 70 % of what was paid", () => {
+    expect(unitPrice("kol", "freedom")).toBe(cardPrice("kol"));
+    expect(unitChips("kol", "freedom")).toBe(chipPrice("kol"));
     expect(unitPrice("kol", "aegis")).toBe(cardPrice("kol"));
     const b = world();
     const m = b.money[0], c = b.chips[0];
@@ -32,7 +32,39 @@ describe("Freedom Fighters", () => {
     rtApply(b, 0, { type: "queue", key: "tec", d: -1 });
     expect(b.money[0]).toBe(m - unitPrice("tec", "freedom") + (unitPrice("tec", "freedom") * 7) / 10);
   });
-  it("the pioneer costs 70.000 (63.000 for the Freedom Fighters), is tier I and only they can order him", () => {
+  it("the research 'Anwerbekampagne' makes every unit 20 % cheaper in money and chips, only for the Rebels", () => {
+    expect(RT.research.recruit).toBe(300_000);
+    expect(researchOpen("recruit", "freedom")).toBe(true);
+    for (const f of ["aegis", "cartel", "aurora", "krasny"]) expect(researchOpen("recruit", f)).toBe(false);
+    const res = { recruit: true };
+    expect(unitPrice("tec", "freedom", res)).toBe(Math.round(cardPrice("tec") * 0.8));
+    expect(unitChips("jav", "freedom", res)).toBe(Math.round(chipPrice("jav") * 0.8));
+    expect(unitPrice("tec", "freedom", {})).toBe(cardPrice("tec"));
+    const b = world(); b.research[0].recruit = true;
+    const m = b.money[0];
+    expect(rtApply(b, 0, { type: "queue", key: "tec", d: 1 })).toBeNull();
+    expect(m - b.money[0]).toBe(unitPrice("tec", "freedom", res));
+    rtApply(b, 0, { type: "queue", key: "tec", d: -1 });
+    expect(b.money[0]).toBe(m - unitPrice("tec", "freedom", res) + (unitPrice("tec", "freedom", res) * 7) / 10);
+  });
+  it("the Rebels start with two workers; the first one bought still costs 20.000, the price climbs as usual, 50 stay the maximum, the free ones cannot be sold", () => {
+    const b = world(); const a = world(["aegis", "freedom"]);
+    expect(b.workers).toEqual([2, 0]); expect(a.workers).toEqual([0, 2]);
+    expect(rate(b, 0) - rate(a, 0)).toBe(2 * RT.workerPay);
+    const m = b.money[0];
+    expect(rtApply(b, 0, { type: "worker" })).toBeNull();
+    expect(m - b.money[0]).toBe(20_000);
+    expect(b.workers[0]).toBe(3);
+    const m2 = b.money[0];
+    expect(rtApply(b, 0, { type: "worker" })).toBeNull();
+    expect(m2 - b.money[0]).toBe(workerPrice(1));
+    for (let i = 0; i < 100; i++) rtApply(b, 0, { type: "worker" });
+    expect(b.workers[0]).toBe(RT.maxWorkers);
+    for (let i = 0; i < 100; i++) rtApply(b, 0, { type: "worker", d: -1 });
+    expect(b.workers[0]).toBe(2); // the two free ones stay
+    expect(rtApply(b, 0, { type: "worker", d: -1 })).toBe("bad");
+  });
+  it("the pioneer costs 70.000, is tier I and only they can order him", () => {
     expect(cardPrice("pio")).toBe(70_000);
     const b = world();
     expect(rtApply(b, 0, { type: "queue", key: "pio", d: 1 })).toBeNull();

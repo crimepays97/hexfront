@@ -10,11 +10,11 @@ const MODS = {
   cartel: { spd: 1.1 },
   aurora: { sat: 0.5, gnss: 0.5 },
   krasny: { oil: 1, oilMax: 7 }, // one derrick upgrade more than everyone else
-  freedom: { disc: 0.9 }, // 10 % off every unit card, in money and in microchips (not the oil burnt)
+  freedom: { startWorkers: 2 }, // two workers from the start (Ben 17.12.2026, replaces the 10 % discount); the first one bought still costs 20.000 and the price climbs as usual, 50 stays the maximum
 };
 
 /** The rule values of a faction id (anything unknown plays like no faction at all). */
-export const facMods = (id) => ({ hp: 1, spd: 1, sat: 1, gnss: 1, oil: 0, oilMax: 6, disc: 1, ...(MODS[id] || {}) });
+export const facMods = (id) => ({ hp: 1, spd: 1, sat: 1, gnss: 1, oil: 0, oilMax: 6, disc: 1, startWorkers: 0, ...(MODS[id] || {}) });
 export const cleanFaction = (id) => (FACTION_IDS.includes(id) ? id : DEFAULT_FACTION);
 
 const LOGO = {
@@ -40,7 +40,7 @@ export const FACTIONS = {
   },
   cartel: {
     color: '#08080a',
-    de: { name: 'Das Drogenkartell', tag: 'Organisierte Kriminalität', desc: 'Platzhalter: Skrupellos, schnell und überall. Das Kartell kauft, was es nicht erobern kann.', perks: ['+10 % Bewegungsgeschwindigkeit für alle Einheiten', 'Platzhalter: weitere Vorteile folgen'], units: 'Hoodlum: billiger Schütze mit Uzi (30.000). Guerilla-Biker: rast mit der Machete an Infanterie vorbei und köpft sie (70.000)', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
+    de: { name: 'Das Drogenkartell', tag: 'Organisierte Kriminalität', desc: 'Platzhalter: Skrupellos, schnell und überall. Das Kartell kauft, was es nicht erobern kann.', perks: ['+10 % Bewegungsgeschwindigkeit für alle Einheiten', 'Platzhalter: weitere Vorteile folgen'], units: 'Hoodlum: billiger Schütze mit Uzi (30.000). Macheten-Biker: rast mit der Machete an Infanterie vorbei und köpft sie (70.000)', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
     en: { name: 'The Drug Cartel', tag: 'Organised crime', desc: 'Placeholder: ruthless, fast and everywhere. The cartel buys what it cannot conquer.', perks: ['+10% movement speed for all units', 'Placeholder: more advantages to come'], units: 'Hoodlum: cheap gunman with an Uzi (30,000). Guerrilla Biker: races past infantry and beheads them with a machete (70,000)', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
   },
   aurora: {
@@ -50,8 +50,8 @@ export const FACTIONS = {
   },
   freedom: {
     color: '#f2cb1d',
-    de: { name: 'Rebellen', tag: 'Widerstandsbewegung', desc: 'Platzhalter: Aus dem Nichts gebaut und aus Schrott geflickt. Wer wenig hat, nutzt alles.', perks: ['10 % Rabatt auf alle Einheiten (Geld und Mikrochips, nicht beim Ölverbrauch)', 'Platzhalter: weitere Vorteile folgen'], units: 'Guerillero: kampferfahrener Zivilist mit M2-Karabiner, Werte wie der Sturmsoldat (60.000). Tunnelgräber: gräbt Tunnel (30.000). Panzerfaust: Lenkrakete gegen Fahrzeuge, billiger Javelin (200.000). Berittener Guerillero: schnell, mit Pferd als Zusatzleben (150.000). Pionier: repariert Wracks, auch gegnerische (70.000). Technical: schnelles Fahrzeug mit MG (180.000). Befestigung Tunnel: Eingang und Ausgang bis 2000 weit, nur für eigene Infanterie, unsichtbar und unzerstörbar', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
-    en: { name: 'Rebels', tag: 'Resistance movement', desc: 'Placeholder: built from nothing and patched up from scrap. Who has little uses everything.', perks: ['10% discount on all units (money and microchips, not the oil burnt)', 'Placeholder: more advantages to come'], units: 'Guerrillero: battle-hardened civilian with an M2 carbine, the numbers of the assault trooper (60,000). Tunnel digger: digs tunnels (30,000). Panzerfaust: guided rocket against vehicles, a cheaper Javelin (200,000). Mounted Guerrillero: fast, the horse as extra health (150,000). Pioneer: repairs wrecks, enemy ones too (70,000). Technical: fast vehicle with a machine gun (180,000). Emplacement Tunnel: entrance and exit up to 2000 apart, own infantry only, unseen and indestructible', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
+    de: { name: 'Rebellen', tag: 'Widerstandsbewegung', desc: 'Platzhalter: Aus dem Nichts gebaut und aus Schrott geflickt. Wer wenig hat, nutzt alles.', perks: ['Zwei Arbeiter von Anfang an (der erste gekaufte kostet trotzdem 20.000)', 'Platzhalter: weitere Vorteile folgen'], units: 'Guerillero: kampferfahrener Zivilist mit M2-Karabiner, Werte wie der Sturmsoldat (60.000). Tunnelgräber: gräbt Tunnel (30.000). Panzerfaust: Lenkrakete gegen Fahrzeuge, billiger Javelin (200.000). Berittener Guerillero: schnell, mit Pferd als Zusatzleben (150.000). Pionier: repariert Wracks, auch gegnerische (70.000). Technical: schnelles Fahrzeug mit MG (180.000). Befestigung Tunnel: Eingang und Ausgang bis 2000 weit, nur für eigene Infanterie, unsichtbar und unzerstörbar', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
+    en: { name: 'Rebels', tag: 'Resistance movement', desc: 'Placeholder: built from nothing and patched up from scrap. Who has little uses everything.', perks: ['Two workers from the start (the first one bought still costs 20,000)', 'Placeholder: more advantages to come'], units: 'Guerrillero: battle-hardened civilian with an M2 carbine, the numbers of the assault trooper (60,000). Tunnel digger: digs tunnels (30,000). Panzerfaust: guided rocket against vehicles, a cheaper Javelin (200,000). Mounted Guerrillero: fast, the horse as extra health (150,000). Pioneer: repairs wrecks, enemy ones too (70,000). Technical: fast vehicle with a machine gun (180,000). Emplacement Tunnel: entrance and exit up to 2000 apart, own infantry only, unseen and indestructible', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
   },
   krasny: {
     color: '#e0302a',

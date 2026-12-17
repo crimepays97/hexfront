@@ -37,7 +37,7 @@ export function hotbar(ctx) {
   const money = Number(ctx.money) || 0, chips = Number(ctx.chips) || 0;
   const max = Number(ctx.maxQueue) || 0, total = queueSum(q), full = max > 0 && total >= max;
   const card = (key) => {
-    const price = unitPrice(key, ctx.faction), n = q[key] || 0, cp = unitChips(key, ctx.faction), poor = money < price, noChips = chips < cp;
+    const price = unitPrice(key, ctx.faction, ctx.research), n = q[key] || 0, cp = unitChips(key, ctx.faction, ctx.research), poor = money < price, noChips = chips < cp;
     const noRoom = max > 0 && total + placesOf(key) > max;
     const off = !ctx.live || poor || noChips || noRoom;
     const name = cardName(key, lang);
@@ -66,6 +66,6 @@ export function hotbarClick(ctx, el, right) {
   if (!ctx.live || !UNIT_CARDS.includes(key)) return null;
   if (right) return (ctx.queue?.[key] || 0) > 0 ? { type: 'queue', key, d: -1 } : null; // with Shift the caller takes five
   if ((Number(ctx.maxQueue) || 0) > 0 && queueSum(ctx.queue) + placesOf(key) > Number(ctx.maxQueue)) return null; // no room left for it
-  if ((Number(ctx.chips) || 0) < unitChips(key, ctx.faction)) return null;
-  return (Number(ctx.money) || 0) >= unitPrice(key, ctx.faction) ? { type: 'queue', key, d: 1 } : null;
+  if ((Number(ctx.chips) || 0) < unitChips(key, ctx.faction, ctx.research)) return null;
+  return (Number(ctx.money) || 0) >= unitPrice(key, ctx.faction, ctx.research) ? { type: 'queue', key, d: 1 } : null;
 }

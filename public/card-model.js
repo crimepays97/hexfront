@@ -120,6 +120,21 @@ const RESEARCH = {
     for (const z of [-0.65, 0.65]) p.cyl(0.05, 0.05, 1.4, '#5d6066', -0.1, 1.25, z);
     return p.g;
   },
+  koks() { // a mirror with white lines, a rolled banknote and a small heap of powder
+    const p = props();
+    p.box(1.3, 0.05, 0.8, '#2c3036', 0, 0.03, 0); p.box(1.2, 0.02, 0.7, '#9fb4c0', 0, 0.07, 0);
+    for (const z of [-0.2, 0, 0.2]) p.box(0.9, 0.025, 0.05, '#f4f6f8', -0.05, 0.1, z);
+    p.cyl(0.05, 0.05, 0.5, '#4c9a56', 0.45, 0.3, 0.25);
+    p.cyl(0.16, 0.34, 0.2, '#f4f6f8', -0.45, 0.17, -0.38);
+    return p.g;
+  },
+  recruit() { // a recruiting poster on two posts: a star, a raised fist block and a row of small helmets
+    const p = props();
+    for (const z of [-0.6, 0.6]) p.cyl(0.05, 0.05, 1.5, '#6b5a3f', 0, 0.75, z);
+    p.box(0.06, 0.95, 1.4, '#d8d1b8', 0, 1.05, 0); p.box(0.07, 0.3, 1.1, '#c0392b', 0, 1.35, 0); p.box(0.075, 0.12, 0.5, '#d8d1b8', 0, 1.35, 0);
+    for (let i = 0; i < 4; i++) p.box(0.075, 0.14, 0.2, '#4d5a3a', 0, 0.8, -0.5 + i * 0.33);
+    return p.g;
+  },
   gazprom() { // share certificates, a rising line of bars and a pile of coins
     const p = props();
     for (const [x, h] of [[-0.55, 0.35], [-0.2, 0.6], [0.15, 0.95], [0.5, 1.35]]) p.box(0.24, h, 0.24, '#2f7fd0', x, h / 2, -0.35);

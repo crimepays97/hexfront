@@ -140,7 +140,7 @@ export function cardTip(key, lang, research = {}, faction) {
   // was: the value without any upgrade; then the current one is yellow and the base stands behind it in grey
   const row = (k, v, was) => `<div class="ct-row"><span>${esc(k)}</span><b${was !== undefined && was !== v ? ` class="ct-up">${esc(v)} <i class="ct-base">(${esc(was)})</i>` : `>${esc(v)}`}</b></div>`;
   const ringText = (r) => r.map(([d, x]) => `${fmt(d, l)} (${t.radius} ${fmt(x, l)})`).join(' · ') + (key === 'strike' ? ` ${t.bomb}` : '');
-  const chips = () => row(l === 'de' ? 'Mikrochips' : 'Microchips', fmt(unitChips(key, faction), l), fmt(chipPrice(key), l));
+  const chips = () => row(l === 'de' ? 'Mikrochips' : 'Microchips', fmt(unitChips(key, faction, research), l), fmt(chipPrice(key), l));
   const rings = cardSplash(key, research);
   const splash = rings ? row(t.splash, ringText(rings), ringText(cardSplash(key))) : '';
   // a row of one of the card's own numbers, with the base value behind it when something changed it
@@ -190,7 +190,7 @@ export function buildTip(key, lang, ctx = {}) {
   const head = `<div class="ct-name">${esc(name)}</div>`;
   if (key === "worker") {
     const n = ctx.workers || 0;
-    return head + row(b.pay, `+${num(RT.workerPay, l)} ${b.unitMoney}`) + row(b.count, `${n}/${RT.maxWorkers}`) + (n >= RT.maxWorkers ? "" : row(b.next, `${num(workerPrice(n), l)} $`)) + row(b.step, b.pct);
+    return head + row(b.pay, `+${num(RT.workerPay, l)} ${b.unitMoney}`) + row(b.count, `${n}/${RT.maxWorkers}`) + (n >= RT.maxWorkers ? "" : row(b.next, `${num(workerPrice(n - (ctx.free || 0)), l)} $`)) + row(b.step, b.pct);
   }
   if (key === "oil") {
     const lv = ctx.oilLv || 0, cost = lv < facMods(ctx.faction).oilMax ? RT.oilCost[lv] : undefined;

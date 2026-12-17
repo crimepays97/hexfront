@@ -749,7 +749,7 @@
           "why": "Die Fraktionen sollen sich nicht nur durch Boni, sondern durch ihre Einheiten unterscheiden.",
           "details": [
             "Terra Firma: Sturmsoldat, Grenadier, Scharfschütze, Sanitäts-LKW, Javelin, Mosquito, Kampfpanzer, Cobra, Mastodon, Bomber.",
-            "Kartell: Hoodlum, Guerilla-Biker. Krasny Vektor: Scorcher, Rekruten-Trupp, Ochotnik, Lobster. Rebellen: Pionier, Technical. AURORA: Radar-LKW.",
+            "Kartell: Hoodlum, Macheten-Biker. Krasny Vektor: Scorcher, Rekruten-Trupp, Ochotnik, Lobster. Rebellen: Pionier, Technical. AURORA: Radar-LKW.",
             "Scharfschütze Terra Firma: Reichweite 1375, Schaden 150. Ochotnik: Reichweite 1250, Schaden 170. Gleicher Preis.",
             "AURORA kann vorerst nichts kämpfen und wird vom Bot nie gezogen; Tier II und III folgen.",
             "Der Lobster bekommt später von Bene einen Flammenwerfer statt der Kanone."
@@ -963,9 +963,9 @@
           "version": 247,
           "theme": "Einheiten",
           "icon": "🏍️",
-          "title": "Guerilla-Biker weicht aus",
+          "title": "Macheten-Biker weicht aus",
           "what": "Der Biker schaut voraus und fährt um Bäume, Kisten und Häuser herum, statt dagegen zu fahren.",
-          "try": "Als Kartell Guerilla-Biker bestellen und in der Stadt und zwischen den Palmen beobachten.",
+          "try": "Als Kartell Macheten-Biker bestellen und in der Stadt und zwischen den Palmen beobachten.",
           "why": "Er stieß an Bäume und wirkte mit der Wegsuche überfordert.",
           "details": [
             "Vor einer engen Kurve bremst er.",

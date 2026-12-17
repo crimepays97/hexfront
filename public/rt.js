@@ -55,7 +55,7 @@ export const RT = {
   empCool: 60 * 60,
   // research center: every research is bought once per team, takes researchTicks and then works, also on units already in the field
   researchTicks: 30 * 60,
-  research: { kevlar: 500_000, diy: 250_000, napalm: 250_000, stim: 500_000, armor: 750_000, combat: 250_000, opec: 1_000_000, gazprom: 500_000, fort2: 600_000, fort3: 1_200_000 }, // fort2/fort3: all emplacements to level 2 / 3 (needs fort2), see befestigungs-level.md
+  research: { kevlar: 500_000, diy: 250_000, napalm: 250_000, stim: 500_000, armor: 750_000, combat: 250_000, opec: 1_000_000, gazprom: 500_000, recruit: 300_000, koks: 300_000, fort2: 600_000, fort3: 1_200_000 }, // fort2/fort3: all emplacements to level 2 / 3 (needs fort2), see befestigungs-level.md
   buildTicks: 5 * 60, // emplacements and yard buildings take 5 s to go up
   /** Money is booked every this many ticks (0.2 s). */
   gazprom: 1_000, // research of Krasny Vektor: money per second for every level of the own oil tower
@@ -201,7 +201,8 @@ export function createRt(seed, opts = {}) {
   b.study = [{}, {}]; // research under way: key -> ticks left
   b.emps = [];
   b.empAt = [-1e9, -1e9];
-  b.workers = [0, 0];
+  b.free = b.factions.map((f) => facMods(f).startWorkers); // workers a faction owns from the start: they count to the 50, but the price steps count only the bought ones
+  b.workers = [...b.free];
   b.dry = [false, false];
   b.spawnY = [RT.h / 2, RT.h / 2];
   b.winner = null;
@@ -260,7 +261,7 @@ export const fortPrice = (a) => (a.key === "tun" ? tunPrice(tunLen(a.x, a.y, a.x
 export const queueTotal = (q) => Object.entries(q || {}).reduce((a, [key, v]) => a + (v > 0 ? v * placesOf(key) : 0), 0);
 
 /** Taking a unit out of the order gives back only half of its price. */
-export const refund = (key, fac) => (unitPrice(key, fac) * 7) / 10; // taking an order back returns 70 % (Bene 17.12.2026; 80 % before)
+export const refund = (key, fac, res) => (unitPrice(key, fac, res) * 7) / 10; // taking an order back returns 70 % (Bene 17.12.2026; 80 % before)
 
 /** Applies one player action now; returns an error code or null. Actions: { type: "queue", key, d } | { type: "fort", key, x, y }. */
 export function rtApply(b, team, a) {
@@ -292,12 +293,12 @@ function applyOne(b, team, a) {
       if (!(q[a.key] > 0)) return "bad";
       q[a.key]--;
       b.st = { ...b.st, bought: bumpKey(b.st.bought, team, a.key, -1) };
-      b.money[team] += refund(a.key, b.factions?.[team]);
-      b.chips[team] += (unitChips(a.key, b.factions?.[team]) * 7) / 10;
+      b.money[team] += refund(a.key, b.factions?.[team], b.research?.[team]);
+      b.chips[team] += (unitChips(a.key, b.factions?.[team], b.research?.[team]) * 7) / 10;
       return null;
     }
     if (queueTotal(q) + placesOf(a.key) > RT.maxQueue) return "queue";
-    const fac = b.factions?.[team], price = unitPrice(a.key, fac), chips = unitChips(a.key, fac);
+    const fac = b.factions?.[team], price = unitPrice(a.key, fac, b.research?.[team]), chips = unitChips(a.key, fac, b.research?.[team]);
     if (b.money[team] < price) return "money";
     if (b.chips[team] < chips) return "chips";
     b.money[team] -= price;
@@ -412,14 +413,14 @@ function applyOne(b, team, a) {
     return null;
   }
   if (a?.type === "worker" && a.d === -1) {
-    if (b.workers[team] <= 0) return "bad";
+    if (b.workers[team] <= b.free[team]) return "bad"; // the free ones cannot be sold
     b.workers[team]--;
-    b.money[team] += Math.round(workerPrice(b.workers[team]) * RT.workerBack);
+    b.money[team] += Math.round(workerPrice(b.workers[team] - b.free[team]) * RT.workerBack);
     return null;
   }
   if (a?.type === "worker") {
     if (b.workers[team] >= RT.maxWorkers) return "workers";
-    const price = workerPrice(b.workers[team]);
+    const price = workerPrice(b.workers[team] - b.free[team]);
     if (b.money[team] < price) return "money";
     b.money[team] -= price;
     b.workers[team]++;
