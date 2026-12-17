@@ -521,8 +521,11 @@ export function buildCity(city) {
   // The cloth is grey while nobody holds the house (Ben 17.12.2026: clearly not taken yet) and takes the colour of the side that took it (what the viewer last saw of it, fog).
   const FM = { none: new THREE.MeshLambertMaterial({ color: 0x7d7d7d, side: THREE.DoubleSide }), grey2: new THREE.MeshLambertMaterial({ color: 0xa9a9a9, side: THREE.DoubleSide }), cream: new THREE.MeshLambertMaterial({ color: 0xe6dcc0, side: THREE.DoubleSide }), own: new THREE.MeshLambertMaterial({ color: 0x5aa9ff, side: THREE.DoubleSide }), foe: new THREE.MeshLambertMaterial({ color: 0xff6f66, side: THREE.DoubleSide }), wood: new THREE.MeshLambertMaterial({ color: 0x4a3a2a }) };
   const flagG = new THREE.Group(), flagOf = new Map(), FLAGH = 0.78; root.add(flagG);
-  const cloth = (w, h, m) => { const g = new THREE.PlaneGeometry(w, h, 4, 1); g.translate(w / 2, 0, 0); const o = new THREE.Mesh(g, m); o.castShadow = true; return o; };
-  const bar = (w, h, d, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), FM.wood); o.position.set(x, y, z); o.castShadow = true; return o; };
+  // poles, cloths and awning stripes are placed and moved as objects of their own in `virt`, which is never drawn: the picture takes them all
+  // from two instanced meshes (boxes and cloths), 2 draw calls instead of some 430
+  const virt = new THREE.Group(), UNITBOX = new THREE.BoxGeometry(1, 1, 1), sized = (o, w, h, d) => { o.userData.dim = new THREE.Vector3(w, h, d); return o; };
+  const cloth = (w, h, m) => { const o = sized(new THREE.Mesh(UNITBOX, m), w, h, 1); o.userData.cloth = true; return o; };
+  const bar = (w, h, d, x, y, z) => { const o = sized(new THREE.Mesh(UNITBOX, FM.wood), w, h, d); o.position.set(x, y, z); return o; };
   const mains = new Set(houseComplexes(city).main); // one flag per complex of houses, on its biggest building
   items.forEach((it, id) => {
     const c = it.c; if (c.stall || !mains.has(id)) return;
@@ -535,11 +538,25 @@ export function buildCity(city) {
       const f = cloth(0.34, 0.64, FM.none); f.position.set(0.02, FLAGH * 0.88 - 0.33, 0.0); g.add(f); rec.sw = f; rec.cl = [f];
     } else { // awning: slanted stripes in turn cloth colour and cream, two short posts
       const w = Math.min(c.hw * 1.1, 110) * WS, n = 6, sw = w / n; rec.cl = [];
-      for (let i = 0; i < n; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(sw * 0.98, 0.02, 0.4), i % 2 ? FM.none : FM.none); m.position.set(-w / 2 + sw * (i + 0.5), 0.22, 0); m.rotation.x = 0.35; m.castShadow = true; m.userData.stripe = i % 2; g.add(m); rec.cl.push(m); }
+      for (let i = 0; i < n; i++) { const m = sized(new THREE.Mesh(UNITBOX, FM.none), sw * 0.98, 0.02, 0.4); m.position.set(-w / 2 + sw * (i + 0.5), 0.22, 0); m.rotation.x = 0.35; m.userData.stripe = i % 2; g.add(m); rec.cl.push(m); }
       g.add(bar(0.02, 0.26, 0.02, -w / 2 + 0.02, 0.13, -0.17)); g.add(bar(0.02, 0.26, 0.02, w / 2 - 0.02, 0.13, -0.17));
     }
-    g.position.copy(it.hb.position); flagG.add(g); flagOf.set(id, rec);
+    g.position.copy(it.hb.position); virt.add(g); flagOf.set(id, rec);
   });
+  const boxParts = [], clothParts = [];
+  for (const rec of flagOf.values()) rec.g.traverse((o) => { if (o.isMesh) (o.userData.cloth ? clothParts : boxParts).push([rec, o]); });
+  const white = new THREE.Color(0xffffff), partM = new THREE.Matrix4();
+  const batch = (geo, parts, side) => {
+    const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ side }), Math.max(1, parts.length));
+    m.setColorAt(0, white); m.count = 0; m.castShadow = true; m.frustumCulled = false; flagG.add(m);
+    return () => {
+      let n = 0;
+      for (const [rec, o] of parts) if (rec.g.visible) { m.setMatrixAt(n, partM.copy(o.matrixWorld).scale(o.userData.dim)); m.setColorAt(n, o.material.color); n++; }
+      m.count = n; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true;
+    };
+  };
+  const clothGeo = new THREE.PlaneGeometry(1, 1, 4, 1); clothGeo.translate(0.5, 0, 0);
+  const drawBoxes = batch(UNITBOX, boxParts, THREE.FrontSide), drawCloths = batch(clothGeo, clothParts, THREE.DoubleSide);
   // progress ring over a house while it is being taken (Ben 17.12.2026): a billboard with a canvas, drawn only while the progress moves
   const ringOf = new Map(), ringTex = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return { cv, t }; };
   const RING_STEPS = 6; // the 3 s of taking a house: a tick every half second
@@ -635,6 +652,7 @@ export function buildCity(city) {
         if (zn) { zn.m.visible = showRing; if (showRing) zn.m.material.opacity = 0.72 + 0.28 * Math.sin(now / 260); } // the edge breathes while it is taken
         f.g.visible = !(it.hb.visible === false && !c.dead && !it.gone);
       });
+      virt.updateMatrixWorld(true); drawBoxes(); drawCloths();
     },
     /** `tick` is the tick of the battle: a house that fell shakes, sinks and is replaced by its rubble within 1.5 s. */
     update(tick, onDust) { // onDust(house, strength 0..1): called while a falling house throws up dust
