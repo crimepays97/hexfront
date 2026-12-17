@@ -674,7 +674,7 @@
     {
       "id": "bereit-fraktionswahl",
       "status": "test",
-      "version": 287,
+      "version": 289,
       "theme": "Menü",
       "icon": "🎖️",
       "title": "Große Fraktionswahl, Bereit auch gegen den Bot",
@@ -688,6 +688,10 @@
         {
           "sha": "694626b",
           "text": "AURORA auf der Fraktionswahl ausgegraut mit Hinweis Bald verfügbar; nicht wählbar, nicht im Los."
+        },
+        {
+          "sha": "d3b7c34",
+          "text": "Einheiten-Übersicht: AURORA-Spalte grau mit Hinweis Bald verfügbar."
         }
       ],
       "why": "Die Fraktion bestimmt die Spielweise, das soll man beim Wählen merken.",
@@ -698,7 +702,7 @@
       "history": [
         {
           "id": "aurora-bald",
-          "version": 287,
+          "version": 289,
           "theme": "Menü",
           "icon": "🎖️",
           "title": "AURORA ist noch nicht dabei: Bald verfügbar",
@@ -708,12 +712,17 @@
           "details": [
             "Die Karte ist grau, mit Band Bald verfügbar, und lässt sich nicht anklicken.",
             "Der Server nimmt AURORA nicht an und lost sie nicht aus; Bots zogen sie schon vorher nie.",
-            "Sobald AURORA fertig ist, genügt es, sie aus der Liste FACTION_SOON in factions.js zu nehmen."
+            "Sobald AURORA fertig ist, genügt es, sie aus der Liste FACTION_SOON in factions.js zu nehmen.",
+            "Auch in der Einheiten-Übersicht ist die AURORA-Spalte grau und trägt Bald verfügbar."
           ],
           "commits": [
             {
               "sha": "694626b",
               "text": "AURORA auf der Fraktionswahl ausgegraut mit Hinweis Bald verfügbar; nicht wählbar, nicht im Los."
+            },
+            {
+              "sha": "d3b7c34",
+              "text": "Einheiten-Übersicht: AURORA-Spalte grau mit Hinweis Bald verfügbar."
             }
           ]
         }
