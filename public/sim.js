@@ -85,6 +85,8 @@ export const UNITS = {
   // strike: bombs of an air strike do this much more damage (artillery cannot hide from the air).
   mor: { c: 400000, hp: 750, d: 120, r: 1750, min: 750, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 250, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
+  // The Rebels' DIY helicopter (tier III): flies like the Cobra (range, speed, oil), shoots like the Mosquito (3.75 every 0.05 s), 500 HP, one pilot; card 450,000.
+  dhe: { fuel: 1.5, c: 440000, hp: 500, d: 3.75, r: 650, s: 130, cd: 0.05, bs: 3164, spread: 0.07, rad: 7, air: 1, crew: 1 },
   dro: { fuel: 1.5, c: 600000, hp: 650, d: 20, r: 650, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
   // Bomber (Tier IV, docs/packages/bomber.md; model: Boeing B-17): no gun. It lays a carpet of bombs from the first enemy it aims at (`bomberStep`), flies home to its own airfield,
   // lands on a free place, loads for BMB.load seconds and takes off again; with no place free it circles over the airfield. Never crosses the enemy's last line (`noEnd`).
@@ -857,7 +859,7 @@ function fire(b, u, e, dist, ev) {
   const d = statsFor(b, u);
   if (d.rockets) { u.sal = { n: 0, t: 0, x: e.x, y: e.y, dm: d.d }; return; } // the salvo aims at where the target stands now (salvoStep)
   u.cd = d.cd;
-  if (u.t === "mini") u.cd -= DT / 2; // the minigun: exactly every 3rd tick, 20 rounds a second
+  if (u.t === "mini" || u.t === "dhe") u.cd -= DT / 2; // the minigun (the DIY helicopter's too): exactly every 3rd tick, 20 rounds a second
   if (d.salvo) { u.sv = (u.sv || d.salvo) - 1; if (u.sv > 0) u.cd = d.gap; } // rounds of a salvo come quickly, the pause after the last
   if ((WEAPONS[u.w] ?? UNITS[u.t]).burn) u.lit = b.tick + 8; // the flame burns oil: until just after the next jet is due (rt.js oilDemand)
   u.rc = u.t === "lob" ? 0 : 1; // recoil, only drawn (decays in stepBattle); a flame tank does not kick
@@ -899,16 +901,16 @@ function fire(b, u, e, dist, ev) {
     damage(b, e, dm, u.id);
     e.lh = { x: u.x, y: u.y };
     ev.push({ k: "flame", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team, id: u.id, tg: e.id, hot: u.t === "lob" });
-  } else if (u.t === "sol" || u.t === "kol" || u.t === "mas" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "tec" || u.t === "pak" || u.t === "btr") {
+  } else if (u.t === "sol" || u.t === "kol" || u.t === "mas" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "dhe" || u.t === "tec" || u.t === "pak" || u.t === "btr") {
     const ms = u.t === "mas", tk = u.t === "kol" || ms; // ms: the Mastodon, a tank gun in every way, only heavier and faster
     const rk = !!d.rocketShot;
     const BS = ms ? 2800 : tk ? 2000 : rk ? 700 : d.bs ?? 1406; // bs: a weapon with its own muzzle velocity
     // every gun fires straight at the unit itself: the bullet follows it (tg) and always hits, no spread, no lead
     const ft = dist / BS;
     const an = datan2(e.y - u.y, e.x - u.x);
-    const mt = u.t === "mini", up = mt && !!UNITS[e.t].air; // the MiG tank's minigun sits high on the turret and tips up at aircraft
+    const dh = u.t === "dhe", mt = u.t === "mini" || dh, up = mt && !!UNITS[e.t].air; // the MiG tank's minigun sits high on the turret and tips up at aircraft
     if (mt) u.up = up;
-    const zm = ms ? 17 : tk ? 11 : up ? 48 : mt ? 37 : u.t === "tec" ? 52 : u.t === "btr" ? 30 : 7;
+    const zm = ms ? 17 : tk ? 11 : dh ? 58 : up ? 48 : mt ? 37 : u.t === "tec" ? 52 : u.t === "btr" ? 30 : 7;
     const ml = Math.min(ms ? 70 : tk ? 40 : mt ? 70 : u.t === "tec" || u.t === "btr" ? 34 : 10, dist * 0.5);
     // the technical's gun stands at the back of the bed, TEC_GUN behind the middle of the truck
     const back = u.t === "tec" ? TEC_GUN : 0, hd = (u.a ?? (u.team === 1 ? PI : 0)) + (u.yaw ?? 0);

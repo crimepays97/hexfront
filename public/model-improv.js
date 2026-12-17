@@ -31,6 +31,7 @@ export function improvise(group, seed) {
     else { const s = face === 'rear' ? -1 : 1; o.set(c.x + s * sz.x, bb.min.y + rr(0.15, 0.8) * h, c.z + rr(-0.35, 0.35) * sz.z); d.set(-s, 0, 0); }
     ray.set(o, d); const hs = ray.intersectObjects(meshes, false); if (!hs.length) return null;
     const x = hs[0], n = x.face.normal.clone().transformDirection(x.object.matrixWorld).normalize();
+    if (x.object.parent?.userData.noJunk) return null; // a turning rotor (the DIY helicopter) gets no junk
     return { p: x.point.clone(), n, host: x.object.parent || group };
   };
   /** A hit whose surface is flat to an axis (so that a part lies flush): up to 6 tries. */

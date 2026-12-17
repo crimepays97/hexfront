@@ -114,6 +114,7 @@ const KINDS = {
   tec: { len: 11, side: 6, top: 8, kw: 1.15, ks: 0.8, plan: { wheel: [2, 2], plate: [2, 2], bent: [1, 2], chunk: [2, 3] } },
   emp: { len: 8, side: 8, top: 4, kw: 1, ks: 0.8, plan: { plate: [2, 2], bent: [1, 1], chunk: [1, 2], sand: [2, 3] } },
   dro: { len: 10, side: 5, top: 8, kw: 1, ks: 0.85, plan: { plate: [2, 2], bent: [1, 2], chunk: [3, 4], blade: [2, 3], fuse: [1, 1] } },
+  dhe: { len: 8, side: 5, top: 8, kw: 1, ks: 0.7, plan: { plate: [1, 2], bent: [2, 3], chunk: [3, 4], blade: [2, 2], fuse: [1, 1] } }, // the DIY helicopter: an open frame, more bent tubes than plates
 };
 const KIND_OF = { mor: 'emp', mg: 'emp', pak: 'emp', mgx: 'emp', camp: 'emp' };
 const SHAPE_OF = { lid: LID, wheel: WHEEL, track: TRACK, plate: PLATE, bent: BENT, chunk: CHUNK, sand: CHUNK, blade: BLADE, fuse: FUSE };
@@ -282,7 +283,7 @@ export function makeDebris(scene, { cap = 160 } = {}) {
         if (type === 'bent') { hs = [1.8, 4.2]; vs = [2.6, 5]; }
         if (type === 'chunk') { hs = [1.2, 4.8]; vs = [2, 5.8]; spin = [6, 16]; sc = K.ks * rr(0.7, 1.3); p.tint.set(r() < 0.45 ? TINT.steel : r() < 0.6 ? TINT.olive : TINT.dark); }
         if (type === 'sand') { hs = [0.8, 2.8]; vs = [1.5, 3.8]; spin = [4, 10]; sc = K.ks * rr(1, 1.5); p.tint.set(TINT.sand); p.heatMax = 0.5; }
-        if (K === KINDS.dro) { vs = [type === 'chunk' ? -0.5 : 0, 2.5]; hs = [1.5, 4]; lz = rr(0, 8); }
+        if (K === KINDS.dro || K === KINDS.dhe) { vs = [type === 'chunk' ? -0.5 : 0, 2.5]; hs = [1.5, 4]; lz = rr(0, 8); }
       }
       if (!q) q = randQ(r);
       const sp = rr(hs[0], hs[1]) * 0.36;

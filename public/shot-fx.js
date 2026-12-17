@@ -131,7 +131,7 @@ const GUNS = {
   btr: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 },
   ak: { fl: 13, lick: 20, smoke: 1, case: 1, sp: 2109 }, grb: { fl: 9, lick: 12, smoke: 0.6, case: 1, sp: 2109 }, gue: { fl: 11, lick: 16, smoke: 0.8, case: 1, sp: 2109 }, gur: { fl: 11, lick: 16, smoke: 0.8, case: 1, sp: 2109 }, uzi: { fl: 9, lick: 12, smoke: 0.6, case: 1, sp: 2109 }, snp: { fl: 22, lick: 40, smoke: 2.4, case: 1, ring: 1, sp: 3164 }, snk: { fl: 22, lick: 40, smoke: 2.4, case: 1, ring: 1, sp: 3164 },
   gl: { fl: 12, lick: 12, smoke: 5, thump: 1 }, rkt: { tube: 1, back: 1.2 }, mol: { fl: 0, lick: 0, smoke: 1, thump: 1 }, flame: {}, jav: { tube: 1, back: 1.3 }, pzf: { tube: 1, back: 1 },
-  mg: { fl: 17, lick: 26, smoke: 1, case: 1 }, mgx: { fl: 17, lick: 26, smoke: 1, case: 1 }, tec: { fl: 18, lick: 28, smoke: 1, case: 1 }, dro: { fl: 15, lick: 22, smoke: 0.6, case: 1 },
+  mg: { fl: 17, lick: 26, smoke: 1, case: 1 }, mgx: { fl: 17, lick: 26, smoke: 1, case: 1 }, tec: { fl: 18, lick: 28, smoke: 1, case: 1 }, dro: { fl: 15, lick: 22, smoke: 0.6, case: 1 }, dhe: { fl: 20, lick: 34, smoke: 0.8, case: 0.5, spin: 1 },
   mini: { fl: 20, lick: 34, smoke: 0.8, case: 0.5, spin: 1 }, kol: { fl: 70, lick: 120, smoke: 14, big: 1 }, mas: { fl: 100, lick: 170, smoke: 22, big: 1.5 },
   pak: { fl: 26, lick: 30, smoke: 6, tube: 1, back: 1 }, mor: { fl: 60, lick: 90, smoke: 16, big: 1.2, up: 1 },
 };
@@ -158,7 +158,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     else if (t === 'tec') par = d.tec?.gun;
     else if (t === 'mg') par = d.nest?.gun;
     else if (t === 'pak') { par = d.nest?.gun; two = true; }
-    else if (t === 'dro') par = d.gun;
+    else if (t === 'dro' || t === 'dhe') par = d.gun;
     else if (t === 'mgx') par = e.group;
     if (!par) return;
     let tp = tips.get(key);
@@ -267,7 +267,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     const p = where(o, new THREE.Vector3()), d = pointing(o, e.mzDir, new THREE.Vector3());
     e.lastMz = { p: p.clone(), d: d.clone(), at: clock };
     if (spec.smoke) puffs(p, Math.min(8, Math.ceil(spec.smoke)), 5 + spec.smoke * 2.2, 6 + spec.smoke * 2, 8, 0.7 + spec.smoke * 0.08, [0.72, 0.7, 0.66], 0.34, CELL.puff, { x: d.x * (20 + spec.smoke * 6), y: d.y * 20 + 4, z: d.z * (20 + spec.smoke * 6) });
-    if (spec.case && (spec.case >= 1 || rnd() < spec.case)) { _w.copy(p).addScaledVector(d, -(e.mzKey === 'mini' ? 16 : 13) * WS * (hit.u.t === 'sol' ? 2.2 : 1.5)); casing(_w, d, hit.u.t !== 'sol'); }
+    if (spec.case && (spec.case >= 1 || rnd() < spec.case)) { _w.copy(p).addScaledVector(d, -(e.mzKey === 'mini' || e.mzKey === 'dhe' ? 16 : 13) * WS * (hit.u.t === 'sol' ? 2.2 : 1.5)); casing(_w, d, hit.u.t !== 'sol'); }
     if (spec.ring) groundRing(p, 6, 34, 0.5, DUST, 0.35);
     if (spec.thump) emit({ x: p.x, y: p.y, z: p.z, vx: d.x * 40, vy: d.y * 40, vz: d.z * 40, life: 0.6, s0: 8, s1: 30, c: [0.93, 0.93, 0.9], a: 0.8, cell: CELL.ring, dr: 3 });
     if (spec.big) { // a cannon: jets out of both sides of the muzzle brake, a smoke ring that runs ahead, the dust under the barrel jumps

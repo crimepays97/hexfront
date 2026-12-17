@@ -11,8 +11,8 @@ import { RT } from './rt.js';
 import { createBombFx } from './bomb-fx.js';
 
 const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? Number(q.get(k)) : d), $ = (id) => document.getElementById(id);
-const GUNS = { ak: ['sol', 'ak'], uzi: ['sol', 'uzi'], snp: ['sol', 'snp'], gl: ['sol', 'gl'], jav: ['sol', 'jav'], kol: ['kol'], mini: ['mini'], mas: ['mas'], tec: ['tec'], dro: ['dro'], mg: ['mg'], mgx: ['mgx'], pak: ['pak'] };
-const NAME = { ak: 'Sturmsoldat', uzi: 'Hoodlum', snp: 'Scharfschütze', gl: 'Grenadier', jav: 'Javelin', kol: 'Kampfpanzer', mini: 'Mosquito', mas: 'Mastodon', tec: 'Technical', dro: 'Cobra', mg: 'MG-Nest', mgx: 'Befestigtes MG-Nest', pak: 'Panzerabwehr' };
+const GUNS = { ak: ['sol', 'ak'], uzi: ['sol', 'uzi'], snp: ['sol', 'snp'], gl: ['sol', 'gl'], jav: ['sol', 'jav'], kol: ['kol'], mini: ['mini'], mas: ['mas'], tec: ['tec'], dro: ['dro'], dhe: ['dhe'], mg: ['mg'], mgx: ['mgx'], pak: ['pak'] };
+const NAME = { ak: 'Sturmsoldat', uzi: 'Hoodlum', snp: 'Scharfschütze', gl: 'Grenadier', jav: 'Javelin', kol: 'Kampfpanzer', mini: 'Mosquito', mas: 'Mastodon', tec: 'Technical', dro: 'Cobra', dhe: 'DIY-Helikopter', mg: 'MG-Nest', mgx: 'Befestigtes MG-Nest', pak: 'Panzerabwehr' };
 for (const k of Object.keys(GUNS)) $('gun').add(new Option(NAME[k], k));
 $('gun').value = GUNS[q.get('w')] ? q.get('w') : 'ak'; if (q.get('tg')) $('tgt').value = q.get('tg');
 $('rate').value = num('rate', 1); $('auto').checked = num('auto', 1) > 0;
