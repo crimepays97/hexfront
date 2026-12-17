@@ -1009,6 +1009,10 @@
         {
           "sha": "60873fe",
           "text": "Schrottpreise verdoppelt: Panzerkarre 1000, Planierpanzer 1200"
+        },
+        {
+          "sha": "12c7192",
+          "text": "DIY-Heli 320.000 + 800 Schrott, Schrottkosten in der Einheiten-Uebersicht"
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -1209,6 +1213,10 @@
             {
               "sha": "60873fe",
               "text": "Schrottpreise verdoppelt: Panzerkarre 1000, Planierpanzer 1200"
+            },
+            {
+              "sha": "12c7192",
+              "text": "DIY-Heli 320.000 + 800 Schrott, Schrottkosten in der Einheiten-Uebersicht"
             }
           ]
         }
