@@ -155,6 +155,15 @@ function carbine(c) {
   c.box(3.5, 1.3, 1.3, 1.1, 4.4, 2, WOODL); // pistol grip
 }
 
+/** The digger's folding spade, in its carried place across his back (the part has its own group: poseSoldier takes it into his hands, see digPose). */
+function diggerSpade(c) {
+  // blade to his left side, handle with a D grip to the right, two straps round it
+  limb2(c, [-2.7, -4.1, 11.8], [-2.7, 3.3, 12.7], 0.45, 0.45, 0.45, 0.45, DIG_WOOD); // handle
+  c.hull([[-2.5, -3.2, 12.9], [-2.5, -3.2, 11.7], [-2.9, -6.6, 12.9], [-2.9, -6.6, 11.7], [-2.7, -7.4, 12.3], [-2.5, -4.0, 14.0], [-2.9, -6.0, 13.7]], STEEL); // the blade, flat against his back
+  limb2(c, [-2.7, 3.0, 12.3], [-2.7, 4.0, 13.5], 0.4, 0.4, 0.4, 0.4, DIG_WOOD); limb2(c, [-2.7, 4.0, 13.5], [-2.7, 3.4, 14.2], 0.4, 0.4, 0.4, 0.4, DIG_WOOD); // D grip
+  for (const y of [-1.4, 1.3]) c.box(-2.75, y, 0.9, 0.9, 11.4, 2.3, '#2a2018'); // straps over the handle
+}
+
 const DIG_JACKET = '#6b5238', DIG_TROUSERS = '#57452f', DIG_GLOVE = '#3a2a1b', DIG_HELMET = '#f0a818', DIG_SCARF = '#8a7c5c', DIG_WOOD = '#8a5a2e';
 /** The Tunnel digger of the rebels (card grb): a miner. Dusty brown work jacket (the base torso) with a belt and pouches, a yellow hard hat with a small head lamp, a scarf over mouth and nose,
  *  leather gloves and a folding spade strapped across his back. The armband in the team colour. */
@@ -167,11 +176,7 @@ function diggerGear(c, hc) {
     limb2(c, [1.7, s * 1.3, 14.4], [1.9, s * 1.9, 10.4], 0.5, 0.35, 0.5, 0.35, '#3d2e1e'); // braces
   }
   c.box(1.45, 0, 0.3, 2.0, 14.2, 0.6, DIG_SCARF); // scarf end at the collar
-  // the folding spade across the back: blade to his left side, handle with a D grip to the right, two straps round it
-  limb2(c, [-2.7, -4.1, 11.8], [-2.7, 3.3, 12.7], 0.45, 0.45, 0.45, 0.45, DIG_WOOD); // handle
-  c.hull([[-2.5, -3.2, 12.9], [-2.5, -3.2, 11.7], [-2.9, -6.6, 12.9], [-2.9, -6.6, 11.7], [-2.7, -7.4, 12.3], [-2.5, -4.0, 14.0], [-2.9, -6.0, 13.7]], STEEL); // the blade, flat against his back
-  limb2(c, [-2.7, 3.0, 12.3], [-2.7, 4.0, 13.5], 0.4, 0.4, 0.4, 0.4, DIG_WOOD); limb2(c, [-2.7, 4.0, 13.5], [-2.7, 3.4, 14.2], 0.4, 0.4, 0.4, 0.4, DIG_WOOD); // D grip
-  for (const y of [-1.4, 1.3]) c.box(-2.75, y, 0.9, 0.9, 11.4, 2.3, '#2a2018'); // straps over the handle
+  // the folding spade across the back is its own part (diggerSpade): he takes it into his hands to dig
   c.box(-2.6, 0, 1.6, 3.0, 10.4, 1.4, '#4a3a26'); // a small roll under the spade
   // head: dusty face, scarf over mouth and nose, yellow hard hat with a lamp
   loft(hc, 0.3, 0, [[15.0, 1.25, 1.45, 0.22], [15.45, 1.8, 2.15, 0.12], [16.1, 2.1, 2.4], [16.6, 2.1, 2.45], [17.3, 1.8, 2.1]], SKIN); // head
@@ -481,10 +486,10 @@ function nearAgain(d) { d.far = false; if (d.fmesh) d.host.remove(d.fmesh); d.ho
  *  The step is driven by the real speed: step length and cadence grow with it (walk, run, sprint with both feet off the ground),
  *  and a foot on the ground moves back exactly as fast as the man moves forward. `dist` is no longer needed (kept for the callers).
  *  Everything here is drawing only: his own values come from s1 and s2 (his id), the changes from the time; the simulation never reads them. */
-export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv = 0, lk = 0, gph, vr, cs = 0) { // cs: 0..1, he kneels (a man in a camp, set by the sim)
+export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv = 0, lk = 0, gph, vr, cs = 0, cw = 0, dg = -1) { // cs: 0..1, he kneels (a man in a camp, set by the sim); cw: 0..1.3, he runs bent over (in a tunnel); dg: 0..1, the digging stroke (-1: not digging)
   const G = GAITS[gv % 5] || GAITS[0], g = d.gang, S = d.S, M = d.mode, Y = d.sty || STYLE.none;
   if (!t) vr = -1; // posed once and never again (men in emplacements, ghosts, the fallen): the plain pose
-  if (d.lod && d.fkey && t && gph === undefined && vr === undefined && !cs && farPose(d, mv, t, s1, s2, aim, gv)) return; // small on the screen: one baked mesh
+  if (d.lod && d.fkey && t && gph === undefined && vr === undefined && !cs && !cw && dg < 0 && farPose(d, mv, t, s1, s2, aim, gv)) return; // small on the screen: one baked mesh
   if (d.far) nearAgain(d);
   const dt = d.lt ? Math.min(0.1, (t - d.lt) / 1000) : 0; d.lt = t;
   d.aimK = (d.aimK || 0) + ((aim ? 1 : 0) - (d.aimK || 0)) * Math.min(1, dt * 7);
@@ -492,6 +497,7 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
   const tr = 1 - Math.exp(-dt * (g ? 22 : 15)), looking = Math.abs(lk) > 0.02 ? 1 : 0;
   d.hl = (d.hl || 0) + (clamp(lk, -1.25, 1.25) - (d.hl || 0)) * tr;
   d.cr = (d.cr || 0) + (Math.max(looking, cs) - (d.cr || 0)) * Math.min(1, dt * 5);
+  d.cwk = (d.cwk || 0) + (cw - (d.cwk || 0)) * Math.min(1, dt * 5); const cwk = d.cwk; // how far he is bent over
   const hl = d.hl, cr = d.cr, ak = d.aimK * d.aimK * (3 - 2 * d.aimK), kick = rc * (d.kick || 0);
 
   // ---- his own values and what he is doing differently right now ----
@@ -517,8 +523,8 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
     d.hph += 6.283185 * v / (18 + 10 * gg) * dt * km; // one stride cycle per (18 to 28) own units
     hp = poseHorse(d.horse, gph !== undefined ? gph * 2 : d.hph, gg, km, t / 1000, s1);
   }
-  const f = (0.91 + 0.18 * s2) * G.cad * Y.cad * (g ? 0.92 : 1) * (1 + 0.2 * eTrot + 0.1 * eTrip - 0.1 * eLong), step = (3.2 + 0.2 * v) / f; // step length; cadence = v / step
-  const reach = Math.min(1.2 * step, (6.3 + 0.032 * v) * G.amp * Y.amp * (0.94 + 0.12 * s1) * (1 - 0.2 * eTrot + 0.1 * eLong)); // how far a foot travels on the ground
+  const f = (0.91 + 0.18 * s2) * G.cad * Y.cad * (g ? 0.92 : 1) * (1 + 0.2 * eTrot + 0.1 * eTrip - 0.1 * eLong) * (1 + 0.45 * cwk), step = (3.2 + 0.2 * v) / f; // step length; cadence = v / step
+  const reach = Math.min(1.2 * step, (6.3 + 0.032 * v) * G.amp * Y.amp * (0.94 + 0.12 * s1) * (1 - 0.2 * eTrot + 0.1 * eLong) * (1 - 0.3 * Math.min(1, cwk))); // how far a foot travels on the ground
   const sf = clamp(reach / (2 * step), 0.22, 0.62), rf = clamp((0.56 - sf) / 0.2, 0, 1) * k; // share on the ground; rf: 0 = walk, 1 = sprint
   if (d.ph === undefined) d.ph = s1 * 6.283;
   d.ph += (Math.PI * v / step) * dt;
@@ -536,7 +542,7 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
   const wp = 6.283 * (s2p - 0.13);
   const bob = G.bob * Y.bob * k * (1 + 0.4 * eTrot) * ((1 - rf) * -0.29 * (Math.cos(wp) + 0.22 * Math.cos(2 * wp)) + rf * -0.36 * Math.cos(6.283 * (s2p - sf)));
   const sink = ((0.4 + 0.18 * rf) * Y.flex * V.flex + 0.38 * eTrip) * k;
-  let hz = 8.12 - 0.07 * (1 - k) - 1.25 * cr * (1 - 0.4 * k) - 0.1 * rf - sink + bob - 0.04 * Math.abs(idle);
+  let hz = 8.12 - 0.07 * (1 - k) - 1.25 * cr * (1 - 0.4 * k) - 0.1 * rf - sink + bob - 0.04 * Math.abs(idle) - 2.3 * cwk; // bent over: deep in the knees
   const wide = 0.7 + Y.wide * (1 - 0.5 * rf);
   const st = g ? [[0.5, -1.45], [-0.3, 1.45]] : d.grip ? [[0.2, -1.0], [0.2, 1.0]] : [[0.95, -1.2], [-1.3, 1.25]]; // standing: left foot, right foot
   const full = L1 + L2 - 0.06 - 0.05 * k; // a leg on the ground is never quite straight
@@ -560,10 +566,11 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
 
   // ---- chest and head ----
   const TH = M === 'throw' ? throwState(d, t, rc) : null;
+  const dgb = dg >= 0 ? 0.14 + 0.14 * Math.cos(6.2832 * (dg - 0.25)) : 0, dgy = dg >= 0 ? -0.5 * bump(clamp((dg - 0.45) / 0.45, 0, 1), 0.4) : 0; // digging: bends over for the stroke, turns to the side to throw the earth
   const P = M && M !== 'gang' ? MODE[M] : null, lean0 = d.lean || 0, glance = eLook * dir * (g ? 0.95 : 0.8);
-  const cYaw = (P ? P.c.chest + (P.a.chest - P.c.chest) * ak : g ? 0.45 * ak : 0) - Y.ctr * tw + hl * (g ? 0.42 : 0.3) + 0.2 * glance + 0.02 * n2 * (1 - ak) + (TH ? 1.0 * TH.sk : 0);
+  const cYaw = (P ? P.c.chest + (P.a.chest - P.c.chest) * ak : g ? 0.45 * ak : 0) - Y.ctr * tw + hl * (g ? 0.42 : 0.3) + 0.2 * glance + 0.02 * n2 * (1 - ak) + (TH ? 1.0 * TH.sk : 0) + dgy;
   const cLean = -0.03 - 0.09 * gg * km - (0.02 + 0.22 * rf * rf) * k - (G.lean + Y.lean + 0.03 * eLong + 0.03 * eTrot + 0.16 * eTrip) * k - (M === 'rifle' ? 0.1 * ak : 0) - 0.2 * cr + 0.07 * kick - (TH ? 0.22 * TH.sk + 0.08 * ak : 0)
-    + (g ? 0.04 * k * (1 - rf) : 0) - lean0 - 0.02 * k * Math.cos(wp) * (1 - 0.5 * rf) + 0.012 * n1 * (1 - ak); // he nods forward a little as each foot lands
+    + (g ? 0.04 * k * (1 - rf) : 0) - lean0 - 0.5 * cwk - dgb - 0.02 * k * Math.cos(wp) * (1 - 0.5 * rf) + 0.012 * n1 * (1 - ak); // he nods forward a little as each foot lands
   const cRoll = -0.7 * pRoll + 0.02 * sw + 0.014 * n2 * (1 - ak) + 0.03 * glance;
   d.up.rotation.set(cRoll, cYaw - (pYaw - tw) * 0.5, cLean);
   vO.set(-0.25 * kick, (1 - k) * 0.05 * Math.sin(t / 430 + s1 * 6) + 0.1 * eShift, 0); // a shot pushes the chest back; breathing at rest; a shrug when he shifts his weapon
@@ -582,7 +589,7 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
   if (d.la) d.la.rotation.set(0, 0, 0);
   const aR = d.arms[0], aL = d.arms[1];
   const swing = (a, amt, up = 0) => { // a free arm: swings against the leg of its side, the elbow bends more the faster he runs (up: he lifts the forearm)
-    const th = -a.side * amt * sw * (0.45 + 0.5 * rf) * G.arm * V.arm * (1 + 0.25 * eLong) + 0.1 * up, el = 0.22 + 1.15 * rf + 0.3 * Math.max(0, th) * k + 0.25 * k + 0.6 * up * (1 - 0.6 * rf);
+    const th = -a.side * amt * (1 - 0.5 * Math.min(1, cwk)) * sw * (0.45 + 0.5 * rf) * G.arm * V.arm * (1 + 0.25 * eLong) + 0.1 * up, el = 0.22 + 0.5 * cwk + 1.15 * rf + 0.3 * Math.max(0, th) * k + 0.25 * k + 0.6 * up * (1 - 0.6 * rf);
     vE.set(a.sho.x + LA * Math.sin(th), a.sho.y - LA * Math.cos(th), a.sho.z + a.side * (0.42 + 0.5 * eTrip * k));
     vH.set(vE.x + LF * Math.sin(th + el), vE.y - LF * Math.cos(th + el), vE.z - a.side * 0.3 * Math.sin(el));
     setArm(a, vE, vH); return th + el;
@@ -615,6 +622,34 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
     vL.copy(d.lrel).applyQuaternion(qW).add(v3);
     armIK(aL, vL, -0.2, -1, -0.7);
   }
+  if (d.sp) { // the digger: spade out of the straps into both hands (digPose), the machine pistol is holstered
+    if (dg >= 0) { digPose(d, dg, toChest, aR, aL); if (d.wg) d.wg.visible = false; }
+    else { d.sp.position.set(0, 0, 0); d.sp.quaternion.identity(); if (d.wg) d.wg.visible = true; }
+  }
+}
+
+// The digging stroke: where the blade tip is (body coordinates: x ahead, y up, z to the right) at phase s = 0..1: raised, stabbed into the ground, levered, lifted to the side, thrown.
+const DG_K = [[0, 6.5, 3.8, 0.3], [0.25, 8.6, 0.3, 0.3], [0.42, 7.6, 0.2, 0.3], [0.62, 5.2, 4.2, 5.0], [0.78, 3.6, 3.2, 8.0], [1, 6.5, 3.8, 0.3]];
+const SPADE_L = 11.4, SPADE_E = [-2.7, 12.3, 4.0]; // length of the spade; its top end in the carried part's own frame (three's order)
+const dE = new THREE.Vector3(), dT = new THREE.Vector3(), dA = new THREE.Vector3(), dC0 = new THREE.Vector3(), dC1 = new THREE.Vector3(), dX = new THREE.Vector3(), dY = new THREE.Vector3(), dZ = new THREE.Vector3(), dR = new THREE.Vector3(), dM = new THREE.Matrix4(), dQ = new THREE.Quaternion();
+const dB = new THREE.Vector3(), dP = new THREE.Vector3(), dRef = new THREE.Vector3(0, 0.6, 1);
+/** Puts the spade into both hands and moves it through the stroke; toChest turns a point of the body frame into the chest's frame (it changes its argument). */
+function digPose(d, s, toChest, aR, aL) {
+  let i = 0; while (i < DG_K.length - 2 && s >= DG_K[i + 1][0]) i++;
+  const a = DG_K[i], b = DG_K[i + 1], w = clamp((s - a[0]) / (b[0] - a[0]), 0, 1), e = w * w * (3 - 2 * w);
+  dT.set(a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e, a[3] + (b[3] - a[3]) * e);
+  dE.set(3.0, 7.0 + 1.2 * clamp(dT.y / 4, 0, 1), 0.4);
+  dB.subVectors(dT, dE).normalize(); // the shaft in body coordinates, from his hands to the blade
+  dC0.copy(dE); toChest(dC0);
+  dC1.copy(dE).add(dB); toChest(dC1); dA.subVectors(dC1, dC0).normalize(); // the same in chest coordinates
+  dR.copy(dE).add(dRef); toChest(dR); dR.sub(dC0); // the blade's broad side faces roughly sideways
+  dZ.copy(dA).negate(); dY.copy(dR).addScaledVector(dA, -dR.dot(dA)).normalize(); dX.crossVectors(dY, dZ);
+  dM.makeBasis(dX, dY, dZ); dQ.setFromRotationMatrix(dM);
+  d.sp.quaternion.copy(dQ);
+  v1.set(SPADE_E[0], SPADE_E[1], SPADE_E[2]).applyQuaternion(dQ); // its top end after the turn
+  d.sp.position.copy(dC0).sub(v1).multiplyScalar(d.S);
+  dP.copy(dE).addScaledVector(dB, 1.2); toChest(dP); armIK(aR, dP, -0.3, -1, 0.6); // both hands lie on the shaft
+  dP.copy(dE).addScaledVector(dB, 5.0); toChest(dP); armIK(aL, dP, -0.3, -1, -0.6);
 }
 
 /** A man who is posed once (the gunner at a grip, a sentry in a nest) still moves his head: a slow drift, and now and then a look to one side.
@@ -874,6 +909,8 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { 
   if (key === 'mol') molGear(tc);
   if (key === 'flame' && gun) flameTanks(tc);
   tc.flush(up.I, mat);
+  let sp = null; // the digger's spade: a part of its own on the chest, carried on his back, in his hands while he digs
+  if (dig) { const spc = collector(S); diggerSpade(spc); const SP = pivotGroup(up.I, [0, 0, 0], [0, 0, 0], S); spc.flush(SP.I, mat); sp = SP.G; }
   const HG = pivotGroup(up.I, NECKP, NECKP, S); hc.flush(HG.I, mat); HG.G.rotation.order = 'YZX'; // the head turns on the neck
   // arms: with a weapon in both hands they share one group with it (hinged between the shoulders); otherwise each arm has its own
   const two = !!gun && !gang && key !== 'mol', shR = [0, SHY, SHZ], shL = [0, -SHY, SHZ], mid = [0, 0, SHZ];
@@ -894,7 +931,7 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { 
     }
     if (H.L) lrel = new THREE.Vector3((H.L[0] - H.R[0]) * H.ws, (H.L[2] - H.R[2]) * H.ws, (H.L[1] - H.R[1]) * H.ws);
   }
-  const d = { legs, pel: pel.G, up: up.G, hd: HG.G, arms, wg, lrel, fl, ws: H ? H.ws : 1, S, ag: A.G, la: LAg ? LAg.G : null, gang, horse, mode: H ? H.mode : '', grip: gun ? null : grip || null, kick: gun ? KICK[key] ?? 1 : 0, sty: STYLE[gun ? key : 'none'] || STYLE.none };
+  const d = { sp, legs, pel: pel.G, up: up.G, hd: HG.G, arms, wg, lrel, fl, ws: H ? H.ws : 1, S, ag: A.G, la: LAg ? LAg.G : null, gang, horse, mode: H ? H.mode : '', grip: gun ? null : grip || null, kick: gun ? KICK[key] ?? 1 : 0, sty: STYLE[gun ? key : 'none'] || STYLE.none };
   d.rig = rig; d.host = g;
   if (!d.grip && !ride) { // a man on his own feet can be drawn as one baked mesh (not the rider: his horse has its own stride) when he is small on the screen
     let m0 = null; rig.traverse((o) => { if (!m0 && o.isMesh) m0 = o; });

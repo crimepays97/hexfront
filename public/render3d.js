@@ -29,6 +29,7 @@ import { createRocketFx } from './rocket-fx.js';
 import { GUN_LENGTH } from './model-heli.js';
 import { tyreTracks } from './tyre-tracks.js';
 import { createShotFx } from './shot-fx.js';
+import { createTunnelView } from './tunnel-view.js';
 import { createYardCrew } from './yard-crew.js';
 import { createYardLife } from './yard-life.js';
 import { makeDebris } from './debris-fx.js';
@@ -216,6 +217,7 @@ export function createRenderer(cv) {
   const dyn = new THREE.Group();
   const tyres = tyreTracks(dyn);
   ZG.add(dyn);
+  const tunnelView = createTunnelView({ dyn, USC }); // the Rebels' tunnel: x-ray outlines of the men underground and the line on the ground (tunnel-view.js)
   const debris = makeDebris(ZG); // solid pieces thrown out by destroyed machines (debris-fx.js): looks only, seeded by the unit id
   const unitMap = new Map();
   // workers of both teams: they stand in three lines behind the factory and hack at rocks
@@ -1148,6 +1150,7 @@ export function createRenderer(cv) {
       syncSites(S.ph === 'bat' ? S.sites : null, PT, dt);
       syncShells(S.sh || [], S.ph === 'bat');
       syncAscend(S.ph === 'bat' ? S.up || [] : [], ME, now, (a, c, q) => { beam(glowBeams, a, c, 9 * q * WS, rgb('120,230,255')); });
+      tunnelView.frame(S.ph === 'bat' ? st.tun || null : null, { PT, dt, now, speed: st.speed || 1, fogAt: st.fogAt });
       const lobNew = S.ph === 'bat' && shot.lobbed(S.na || [], S.mi || [], dt * shot.slow); // grenades and Javelin missiles: shot-fx.js; the former picture with ?fxold=1
       syncLobbed(S.ph === 'bat' && !lobNew ? S.na || [] : [], S.ph !== 'bat' ? [] : lobNew ? (S.mi || []).filter((o) => o.sting) : S.mi || [], (a, c, q) => { beam(glowBeams, a, c, 7 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 2.6 * q * WS); }, stinger);
       empFx3(S.ph === 'bat' ? st.emps : null, st.ctick || 0);
