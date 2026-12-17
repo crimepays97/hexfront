@@ -85,6 +85,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - BTR-97 und Babushka halten sich mit Mitte, Bug und Heck von Häusern fern (`wall`, `long` in `UNITS`, `pushWalls` in `sim.js`; Test `test/long-hull.test.ts`), ihre Modelle sind so groß wie ein Kampfpanzer (`SIZE` 0,57).
 - Danach lädt sie 10 s im Stand (kein Fahren, kein Feuern), dann sucht sie das nächste Ziel. `salvoStep`/`moveRockets` in `sim.js` (`UNITS.bab.rockets`), Modell `model-babushka.js` (Raketen auf den Schienen zeigen den Stand), Flug und Einschläge `rocket-fx.js`, Ladebalken über der Einheit in `game.js`. Test `test/babushka.test.ts`.
 
+## Hinter der Stadt zählt die Ziellinie (Bene 17.12.2026)
+
+- Eine Bodeneinheit, die die Stadt zur Gegnerseite verlassen hat, hat ein oberstes Ziel: die gegnerische Ziellinie. Sie bekämpft nur, was in ihrer Reichweite und nicht hinter ihr steht (`BEHIND` 60), kehrt nie um, verfolgt nicht und läuft keine Häuser an (`breaking` in `sim.js`, wirkt in `target`). Ausgenommen: Flieger, `noEnd`-Einheiten, Stellungen; Sammellager und der Pionier auf Wrack-Suche bleiben. Test `test/breakthrough-goal.test.ts`.
+
 ## Stacheldraht-Barrikade (seit 17.12.2026, Paket `docs/packages/stacheldraht.md`)
 
 - Befestigungskarte `wire` (40.000, zählt zu den 10 / 3 je Art). 200 lang, Drehung `r` 0..3 (45°-Schritte, Taste R beim Platzieren, Geistvorschau dreht mit); mindestens `WIRE.gap` 100 zwischen zwei Barrikaden (`fortCheck`, Fehler `gap`). Geometrie in `wire.js`.

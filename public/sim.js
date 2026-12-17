@@ -738,6 +738,15 @@ function shut(b, u, a, e) {
   return cityBlocked(b.city, u.x, u.y, e.x, e.y);
 }
 
+/** Past the town, in the enemy's field (Bene 17.12.2026): for a ground unit that can break through, nothing comes before the way to the enemy's end
+ *  line. It fights only what stands in range and not behind it; it never turns back, never chases and never goes for a house. */
+export const BEHIND = 60; // an enemy this far back is passed
+function breaking(b, u) {
+  const d = UNITS[u.t];
+  if (!b.rt || !b.city?.length || d.air || d.noEnd || d.immobile || d.bld || u.gar !== undefined) return false;
+  const box = cityBox(b.city);
+  return u.team === 0 ? u.x > box.x1 : u.x < box.x0;
+}
 function target(b, u) {
   const a = statsFor(b, u);
   const r2 = a.r * a.r;
@@ -746,8 +755,10 @@ function target(b, u) {
   const locked = t && !t.dead && !t.home && !t.empty && !t.hid && t.hp > 0 ? t : null;
   // real-time match: artillery cannot fire at anything closer than its minimum range
   const near = (e) => b.rt && a.min && dist2(e) < a.min * a.min;
+  const on = breaking(b, u); // on the way to the line: only what is in the way counts
+  const passed = (e) => on && (dist2(e) > r2 || (e.x - u.x) * (u.team === 0 ? 1 : -1) < -BEHIND);
   const vehFirst = u.t === "pak"; // the anti-tank emplacement takes a vehicle in range before any soldier, however near the soldier stands
-  if (locked && dist2(locked) <= r2 && !near(locked) && !shut(b, u, a, locked) && !(vehFirst && !UNITS[locked.t].armor)) return locked;
+  if (locked && dist2(locked) <= r2 && !passed(locked) && !near(locked) && !shut(b, u, a, locked) && !(vehFirst && !UNITS[locked.t].armor)) return locked;
   let best = null;
   let bd = 1e18;
   const look = (e) => {
@@ -759,7 +770,7 @@ function target(b, u) {
     if (a.noAir && air) return;
     if (a.foot && e.t !== "sol") return; // the biker only goes for infantry
     if (a.armorOnly && !UNITS[e.t].armor && !UNITS[e.t].bld && !(a.antiAir && air)) return;
-    if (near(e)) return;
+    if (near(e) || passed(e)) return;
     // an empty machine counts as twice as far
     const d = dist2(e) * (e.empty ? 4 : 1) + (vehFirst && !(UNITS[e.t].armor && dist2(e) <= r2) ? 1e12 : 0); // 1e12: behind every vehicle that is in range
     if ((d < bd || (d === bd && e.gi < best.gi)) && !shut(b, u, a, e)) {
@@ -775,7 +786,7 @@ function target(b, u) {
   // real-time match: a unit only knows about enemies within its sight (SIGHT times its range); until then it marches on
   const seen = (e) => !b.rt || dist2(e) <= SIGHT * SIGHT * r2;
   // a locked enemy that has left the range is only followed while nothing else is nearer: emplacements count like anyone else
-  if (locked && !inRange && !UNITS[u.t].immobile && !a.bld && seen(locked) && !near(locked) && (!b.rt || dist2(locked) * (locked.empty ? 4 : 1) <= bd)) return locked;
+  if (locked && !inRange && !passed(locked) && !UNITS[u.t].immobile && !a.bld && seen(locked) && !near(locked) && (!b.rt || dist2(locked) * (locked.empty ? 4 : 1) <= bd)) return locked;
   u.tg = inRange && !best.empty ? best : null;
   return best && (UNITS[u.t].fixed ? inRange : seen(best)) ? best : null;
 }
@@ -1100,12 +1111,12 @@ export function stepBattle(b, ev) {
       }
     }
     // town: the tank shoots a house down when an enemy stands behind it that a comrade can see
-    if (!e && (u.t === "kol" || u.t === "mas") && b.city && b.rt && !stuck && houseShot(b, u, d, dt, ev)) continue;
+    if (!e && (u.t === "kol" || u.t === "mas") && b.city && b.rt && !stuck && !breaking(b, u) && houseShot(b, u, d, dt, ev)) continue;
     if (!e && u.t === "mas") rest(u, dt);
     if (!e) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
       if (b.rt && !d.bld && !stuck) {
-        const hg = b.hz && !UNITS[u.t].air ? houseGoal(b, u) : null; // a house this side does not hold yet: walk there and stay in its area until it is taken
+        const hg = b.hz && !UNITS[u.t].air && !breaking(b, u) ? houseGoal(b, u) : null; // a house this side does not hold yet: walk there and stay in its area until it is taken
         if (hg) {
           if (hg.hold) continue;
           const way = cityWay(b, u, townClass(u.t)), hx = hg.x - u.x, hy = hg.y - u.y, hl = len(hx, hy) || 1;
