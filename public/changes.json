@@ -1273,7 +1273,7 @@
     {
       "id": "babushka",
       "status": "test",
-      "version": 274,
+      "version": 279,
       "theme": "Einheiten",
       "icon": "🚀",
       "title": "Neuer Raketenwerfer Babushka",
@@ -1295,6 +1295,10 @@
         {
           "sha": "71a2cf6",
           "text": "Babushka: 50 Schaden je Rakete."
+        },
+        {
+          "sha": "2586ec9",
+          "text": "Babushka 15 % kleiner (im selben Commit: Geld in 0,2-s-Schritten)."
         }
       ],
       "why": "Neue Einheit für Krasny Vektor.",
@@ -1342,6 +1346,25 @@
             {
               "sha": "71a2cf6",
               "text": "Babushka: 50 Schaden je Rakete."
+            }
+          ]
+        },
+        {
+          "id": "babushka-kleiner-2",
+          "version": 279,
+          "theme": "Einheiten",
+          "icon": "🚀",
+          "title": "Babushka nochmal kleiner",
+          "what": "Modell und Trefferfläche sind 15 % kleiner.",
+          "try": "Eine Babushka neben einen Kampfpanzer stellen.",
+          "why": "Sie wirkte zu groß.",
+          "details": [
+            "Abstand zu Häusern unverändert."
+          ],
+          "commits": [
+            {
+              "sha": "2586ec9",
+              "text": "Babushka 15 % kleiner (im selben Commit: Geld in 0,2-s-Schritten)."
             }
           ]
         }
@@ -1409,6 +1432,27 @@
       "details": [
         "500.000 $, Reiter Hinterhof.",
         "+1.000 $/s je Bohrturmstufe."
+      ]
+    },
+    {
+      "id": "geld-takt",
+      "status": "test",
+      "version": 279,
+      "theme": "Spielregeln",
+      "icon": "💵",
+      "title": "Geld zählt in 0,2-s-Schritten",
+      "what": "Das Geld wird 5-mal statt 10-mal pro Sekunde gebucht.",
+      "try": "Im Match die Geldanzeige beobachten.",
+      "why": "Wunsch von Bene.",
+      "details": [
+        "Einnahmen pro Sekunde unverändert.",
+        "Gilt auch für Mikrochips und die GNSS-Lizenz."
+      ],
+      "commits": [
+        {
+          "sha": "2586ec9",
+          "text": "Geld in 0,2-s-Schritten (im selben Commit: Babushka kleiner)."
+        }
       ]
     }
   ]
