@@ -24,6 +24,7 @@ import { createStrikeFx } from './strike-fx.js';
 import { createGunshipFx } from './gunship-fx.js';
 import { createNukeFx } from './nuke-fx.js';
 import { createBombFx } from './bomb-fx.js';
+import { createRocketFx } from './rocket-fx.js';
 import { GUN_LENGTH } from './model-heli.js';
 import { tyreTracks } from './tyre-tracks.js';
 import { createShotFx } from './shot-fx.js';
@@ -583,6 +584,7 @@ export function createRenderer(cv) {
   const shells = new Map();
   const strikeFx = createStrikeFx(dyn), gunshipFx = createGunshipFx(dyn), nukeFx = createNukeFx(dyn);
   const bombFx = createBombFx(dyn, f2w, (...a) => flashLight(...a)); // the bomber's bombs and their explosions (bomb-fx.js)
+  const rocketFx = createRocketFx(dyn, f2w, (...a) => flashLight(...a)); // the rockets of the Babushka (rocket-fx.js)
   const shot = createShotFx({ dyn, unitMap, flash: (...a) => flashLight(...a) }); // muzzle anchors, flashes, tracers, casings, impacts (shot-fx.js)
   // the yard: workers at their work site (yard-crew.js) and the traffic between the buildings (yard-life.js); ?old=workers shows the former figures
   const OLD_CREW = (new URLSearchParams(location.search).get('old') || '').split(',').includes('workers');
@@ -1150,7 +1152,7 @@ export function createRenderer(cv) {
       empFx3(S.ph === 'bat' ? st.emps : null, st.ctick || 0);
       strikeFx(S.ph === 'bat' ? st.air : null, ME, (a, c) => { beam(glowBeams, a, c, 9 * WS, rgb('255,140,40')); beam(coreBeams, a, c, 3.5 * WS); });
       nukeFx(S.ph === 'bat' ? st.nukes : null, st.tick, now);
-      bombFx.update(now, shot.slow);
+      bombFx.update(now, shot.slow); rocketFx.update(now, shot.slow);
       gunshipFx(S.ph === 'bat' ? st.gunship : null, ME, (a, c, q) => { if (PERF.on) return; beam(glowBeams, a, c, 4 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 1.5 * q * WS); });
       if (S.ph === 'bat' && S.bu && !shot.bullets(S.bu, dt * shot.slow) && !PERF.on) for (const b of S.bu) { // the former beams, only with ?fxold=1
         const a = f2w(b.x - b.vx * b.tl, b.y - b.vy * b.tl, b.z - (b.vz || 0) * b.tl), c = f2w(b.x, b.y, b.z);
@@ -1195,7 +1197,7 @@ export function createRenderer(cv) {
   composer.addPass(tilt);
   composer.addPass(new OutputPass());
   applySkin(); // the saved choice
-  R.flash = flashLight; R.shot = shot; R.bomb = bombFx;
+  R.flash = flashLight; R.shot = shot; R.bomb = bombFx; R.rocket = rocketFx;
   R.debris = debris.burst; R.debrisClear = debris.clear;
   window.__hf3d = { R, camera, cam, HG, K, HGY, ZG, def, tcam, renderer, corpses, scene, lodPx: (v) => (v === undefined ? LOD_PX : (LOD_PX = v)) }; // measuring hook for tests and the camera tools
   R.resize();

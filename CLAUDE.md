@@ -77,6 +77,12 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Der Scorcher verbraucht 0,1 Öl/s, nur während er schießt (`burn` in `WEAPONS.flame`, `u.lit`). Ohne Öl schießt er weiter.
 - Kartenfenster: durch Forschung oder Fraktion geänderte Werte gelb, dahinter grau in Klammern der Basiswert (`cardTip(key, lang, research, faction)`). Jeder neue Bonus muss dort ankommen. Test `test/card-base.test.ts`.
 
+## Babushka, Raketenwerfer (Tier III, nur Krasny Vektor, 17.12.2026)
+
+- Karte `bab`: 600.000 $ (Einheit 570.000 + 3 Mann) und 800 HP (**beides von der KI gewählt**), keine Chips, Tempo 90, Öl 2/s, Reichweite 1200, nur Bodenziele.
+- Salve: 16 Raketen im Abstand 0,25 s von der rechten zur linken Schiene, jede zufällig im Radius 500 um den Standort des Ziels beim Salvenbeginn, je 200 Schaden im Umkreis 100 (auch Häuser, kein Eigenbeschuss). Gefeuert wird nur, wenn die Wanne zum Ziel zeigt; über Häuser hinweg.
+- Danach lädt sie 10 s im Stand (kein Fahren, kein Feuern), dann sucht sie das nächste Ziel. `salvoStep`/`moveRockets` in `sim.js` (`UNITS.bab.rockets`), Modell `model-babushka.js` (Raketen auf den Schienen zeigen den Stand), Flug und Einschläge `rocket-fx.js`, Ladebalken über der Einheit in `game.js`. Test `test/babushka.test.ts`.
+
 ## Stacheldraht-Barrikade (seit 17.12.2026, Paket `docs/packages/stacheldraht.md`)
 
 - Befestigungskarte `wire` (40.000, zählt zu den 10 / 3 je Art). 200 lang, Drehung `r` 0..3 (45°-Schritte, Taste R beim Platzieren, Geistvorschau dreht mit); mindestens `WIRE.gap` 100 zwischen zwei Barrikaden (`fortCheck`, Fehler `gap`). Geometrie in `wire.js`.
