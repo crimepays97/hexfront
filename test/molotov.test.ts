@@ -12,7 +12,8 @@ const put = (b: any, w: string, team: number, x: number, y: number, hp = 10000) 
 
 describe("Molotov thrower", () => {
   it("has the Grenadier's numbers, tier I, the Rebels'", () => {
-    for (const k of ["d", "r", "cd", "s", "core", "blast", "edge", "noAir"]) expect(WEAPONS.mol[k]).toBe(WEAPONS.gl[k]);
+    for (const k of ["r", "cd", "s", "core", "blast", "edge", "noAir"]) expect(WEAPONS.mol[k]).toBe(WEAPONS.gl[k]);
+    expect(WEAPONS.mol.d).toBe(30); // the impact: the Grenadier throws 45
     expect(WEAPONS.mol.fire).toBe(1);
     expect(TIER.mol).toBe(1);
     expect(UNIT_FACTION.mol).toBe("freedom");
@@ -42,5 +43,16 @@ describe("Molotov thrower", () => {
     b.fires = [{ x: 2700, y: 2500, r: 150, until: b.tick + 600, team: 0, src: 1 }, { x: 2710, y: 2500, r: 150, until: b.tick + 600, team: 0, src: 1 }];
     rtAdvance(b, b.tick + 60);
     expect(10000 - u.hp).toBeLessThan(0.06 * 10000);
+  });
+  it("the impact (30, splash scaled down) also hurts the thrower's own side", () => {
+    const b = world(); const gun = put(b, "mol", 0, 2000, 2500); gun.cd = 0;
+    const foe = put(b, "ak", 1, 2700, 2500); const mine = put(b, "ak", 0, 2700, 2520);
+    rtAdvance(b, b.tick + 90); // thrown and burst
+    b.fires = []; // put the fire out: what is left is the impact alone
+    const ids = [foe.hp, mine.hp];
+    rtAdvance(b, b.tick + 1);
+    expect([foe.hp, mine.hp]).toEqual(ids);
+    expect(mine.hp).toBeLessThan(mine.mh);
+    expect(foe.hp).toBeLessThan(foe.mh);
   });
 });
