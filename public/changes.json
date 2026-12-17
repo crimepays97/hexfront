@@ -752,7 +752,7 @@
     {
       "id": "einheiten-menue",
       "status": "test",
-      "version": 254,
+      "version": 300,
       "theme": "Menü",
       "icon": "📖",
       "title": "Einheiten-Übersicht und Einheiten je Fraktion",
@@ -766,6 +766,10 @@
         {
           "sha": "1a1a2fc",
           "text": "Neue Zuordnung der Einheitenkarten, Ochotnik (Waffe snk, Modell), Bot und Server angepasst, Übersicht nach Fraktion, Tests."
+        },
+        {
+          "sha": "d74544b",
+          "text": "Kaskaden-Animation und Ton in der Einheiten-Uebersicht"
         }
       ],
       "why": "Damit man alles vor dem Spiel nachsehen kann.",
@@ -794,6 +798,26 @@
             {
               "sha": "1a1a2fc",
               "text": "Neue Zuordnung der Einheitenkarten, Ochotnik (Waffe snk, Modell), Bot und Server angepasst, Übersicht nach Fraktion, Tests."
+            }
+          ]
+        },
+        {
+          "id": "kaskade",
+          "version": 300,
+          "theme": "Menü",
+          "icon": "📖",
+          "title": "Einheiten-Übersicht: Karten kaskadieren herein",
+          "what": "Beim Öffnen steht erst die leere Tabelle da, nach einer halben Sekunde fallen die Karten (Einheiten, Forschungen, Befestigungen) von oben links nach unten rechts herein, dazu ein Kaskaden-Ton.",
+          "try": "Im Hauptmenü auf Einheiten klicken: Tabelle leer, nach 0,5 s regnen die Karten diagonal herein, die Töne steigen dabei an und am Ende klingt ein heller Abschluss.",
+          "why": "Ben wollte, dass sich die Übersicht lebendiger aufbaut.",
+          "details": [
+            "Dauer der Kaskade etwa 1,7 s nach 0,5 s Pause, Töne folgen der Lautstärke der Soundeffekte (wf_vol_fx).",
+            "Mit eingestellter Bewegungsreduzierung (Systemeinstellung) gibt es weder Bewegung noch Ton."
+          ],
+          "commits": [
+            {
+              "sha": "d74544b",
+              "text": "Kaskaden-Animation und Ton in der Einheiten-Uebersicht"
             }
           ]
         }
@@ -927,7 +951,7 @@
     {
       "id": "guerillero",
       "status": "test",
-      "version": 299,
+      "version": 302,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -1029,6 +1053,10 @@
         {
           "sha": "8eee5e1",
           "text": "Zielpunktzahl 4000, neue Punkteanzeige oben, Schrott-Rechnung"
+        },
+        {
+          "sha": "b300b98",
+          "text": "Technical 150.000 + 400 Schrott"
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -1201,7 +1229,7 @@
         },
         {
           "id": "rebellen-schrott",
-          "version": 299,
+          "version": 302,
           "theme": "Spielregeln",
           "icon": "🫡",
           "title": "Rebellen: Schrott statt Pionier, Heckenschütze, Panzerkarre, Planierpanzer",
@@ -1218,7 +1246,8 @@
             "Schrottkosten stehen wie die Mikrochips an anderen Karten: auf der Karte oben rechts mit Zahnrad-Symbol, im Kartenfenster und in der Einheitenübersicht.",
             "Der goldene Stern „Spezialeinheit“ ist bei allen Fraktionen und Einheiten entfernt (Karte, Goldrand, Kartenfenster), weil jede Fraktion ein eigenes Set hat.",
             "Auch die Zeile Spezialeinheiten auf der Fraktionsseite ist entfernt.",
-            "Die Schrott-Anzeige im zweiten Feld über dem Geld zeigt die Rechnung, z. B. „23 × 0,1 = + 2,3/s“ (Infanteristen auf dem Feld mal Schrott pro Sekunde)."
+            "Die Schrott-Anzeige im zweiten Feld über dem Geld zeigt die Rechnung, z. B. „23 × 0,1 = + 2,3/s“ (Infanteristen auf dem Feld mal Schrott pro Sekunde).",
+            "Technical: 150.000 $ + 400 Schrott (vorher 180.000 $). Abbestellen gibt 70 % des Schrotts zurück, wie bei Geld und Chips."
           ],
           "commits": [
             {
@@ -1252,6 +1281,10 @@
             {
               "sha": "8eee5e1",
               "text": "Zielpunktzahl 4000, neue Punkteanzeige oben, Schrott-Rechnung"
+            },
+            {
+              "sha": "b300b98",
+              "text": "Technical 150.000 + 400 Schrott"
             }
           ]
         }
