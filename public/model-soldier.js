@@ -344,6 +344,7 @@ const HOLD = {
   pzf: { ws: 0.62, R: [3, 2.5, 5.2], L: [6.8, 2.5, 7.3], mode: 'tube' },
   jav: { ws: 0.62, R: [2.2, 2.4, 5.4], L: [5.8, 2.4, 6.5], mode: 'tube' },
   uzi: { ws: 0.62, R: [3.1, 1.3, 5.3], mode: 'gang' },
+  rpg: { ws: 0.62, R: [2.2, 2.4, 5.4], L: [5.8, 2.4, 6.5], mode: 'tube' }, // Krasny Vektor's RPG soldier
   rkt: { ws: 0.62, R: [2.2, 2.4, 5.4], L: [5.8, 2.4, 6.5], mode: 'tube' }, // the rebels' Panzerfaust man: held like the Javelin
   grb: { ws: 0.62, R: [3.1, 1.3, 5.3], mode: 'gang' }, // the rebels' Tunnel digger: his machine pistol in one hand like the Hoodlum's SMG
   pio: { ws: 0.6, R: [3.2, 1.3, 5.3], L: [8.6, 1.3, 5.8], mode: 'rifle' },
@@ -356,7 +357,7 @@ const MODE = {
   throw: { c: { p: [3, 2, 11.2], yaw: 0, pitch: 0, roll: 0, chest: -0.15 }, a: { p: [3, 2, 11.2], yaw: 0, pitch: 0, roll: 0, chest: -0.5 } }, // the bottle thrower: the right shoulder goes back for the wind-up
   tube: { c: { p: [1.5, 2.45, 13.55], yaw: 0, pitch: 0.16, roll: 0, chest: -0.3 }, a: { p: [1.7, 2.45, 13.6], yaw: 0, pitch: 0.03, roll: 0, chest: -0.36 } },
 };
-const KICK = { pio: 0.3, ak: 0.8, gue: 0.8, gur: 0.8, snp: 1.5, snk: 1.5, uzi: 0.5, grb: 0.5, gl: 1, mol: 0, pzf: 1.2, jav: 1.2, rkt: 1.3, flame: 0, sg: 1.3 }; // how hard each weapon kicks
+const KICK = { pio: 0.3, ak: 0.8, gue: 0.8, gur: 0.8, snp: 1.5, snk: 1.5, uzi: 0.5, grb: 0.5, gl: 1, mol: 0, pzf: 1.2, jav: 1.2, rkt: 1.3, rpg: 1.3, flame: 0, sg: 1.3 }; // how hard each weapon kicks
 
 // ---- posing ----
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -431,6 +432,7 @@ const STYLE = {
   flame: { tw: 0.8, flex: 1.3, sway: 1.25, bob: 1.2, amp: 0.96, cad: 1.03, wide: 0.15, ctr: 1.25, wob: 0.8, lean: 0.05 }, // the tanks pull at his back
   pzf: { tw: 0.8, flex: 1.3, sway: 1.25, bob: 1.15, amp: 0.95, cad: 0.98, wide: 0.15, ctr: 1.2, wob: 0.7, lean: 0.02 },
   rkt: { tw: 0.78, flex: 1.3, sway: 1.35, bob: 1.2, amp: 0.94, cad: 0.96, wide: 0.18, ctr: 1.15, wob: 0.65, lean: 0.03 }, // heavy warhead on the shoulder: short steps, deep in the knees
+  rpg: { tw: 0.8, flex: 1.25, sway: 1.3, bob: 1.15, amp: 0.95, cad: 0.98, wide: 0.16, ctr: 1.1, wob: 0.65, lean: 0.03 },
   jav: { tw: 0.75, flex: 1.3, sway: 1.4, bob: 1.25, amp: 0.93, cad: 0.94, wide: 0.2, ctr: 1.15, wob: 0.6, lean: 0.03 }, // heavy: short steps, deep in the knees
 };
 const PLAIN = { sd: -1, tw: 1, flex: 1, arm: 1, wob: 0, T: 5, o: 0, f1: 1, f2: 1 };
@@ -824,6 +826,20 @@ function panzerfaust(c) {
   c.box(5.8, Y, 1.0, 1.0, 7.4, 1.8, SANDD); // front hand hold
   c.box(-1.6, Y, 1.6, 1.0, Z + 0.9, 0.5, STEEL); // safety bar
 }
+/** RPG-7 of the rocket soldier of Krasny Vektor (card rpg): olive tube with a wooden heat guard, flared rear nozzle, the fat warhead in front. */
+function rpg7(c) {
+  const OL = '#4d5436', WOOD = '#8a5a32', Y = 2.4, Z = 8.7;
+  const ring = (x, r) => Array.from({ length: 8 }, (_, i) => { const a = (i + 0.5) * Math.PI / 4; return [x, Y + Math.cos(a) * r, Z + Math.sin(a) * r]; });
+  c.tube(-5.4, 11, Y, Z, 0.8, OL); // the tube
+  c.hull([...ring(-8.2, 1.7), ...ring(-5.4, 0.85)], OL); // the flared nozzle
+  c.tube(-1.2, 4.4, Y, Z, 1.12, WOOD); // wooden heat guard
+  c.tube(11, 13, Y, Z, 0.55, DARK); // neck of the rocket
+  c.hull([...ring(13, 0.7), ...ring(15.4, 1.9)], OL);
+  c.hull([...ring(15.4, 1.9), ...ring(19.6, 0.35)], OL); // the pointed warhead
+  c.box(5.6, Y, 0.5, 0.8, Z + 1.3, 1.6, DARK); // sight
+  c.box(1.8, Y, 1.3, 1.0, 6.2, 2.6, BLACK); // grip
+  c.box(5.4, Y, 1.1, 1.0, 6.9, 1.8, WOOD); // front grip
+}
 /** The Molotov cocktail of the rebel thrower (card mol): a green glass bottle with its liquid showing as a band, a rag stuffed in the neck. The flame is a mesh of its own (buildSoldier, flickers in poseSoldier). */
 const MG_GLASS = '#3d6b3f', MG_LIQ = '#c9a23c', MG_CLOTH = '#d6cdb0', MG_CLOTH2 = '#b8ad88', MG_CHAR = '#2b1d14';
 function molotov(c) {
@@ -890,7 +906,7 @@ function molArms(d, TH, ak, k, ph, t, swing, aR, aL) {
   const out = vH.set(3.2 - 4.7 * TH.sk, 12.3 - 0.8 * TH.sk, -2.2 - 1.2 * TH.sk); // the free hand reaches forward for balance, and is pulled back in the throw
   vL.lerp(out, ak); armIK(aL, vL, -0.2, -1, -0.7);
 }
-const GUNS = { pio: pioTool, ak: rifle, uzi: smg, snp: sniper, snk: sniperK, gue: carbine, gur: carbine, rkt: panzerfaust, grb: machinePistol, pzf: stinger, gl: launcher, mol: molotov, jav: javelin, flame, sg: shotgun };
+const GUNS = { pio: pioTool, ak: rifle, uzi: smg, snp: sniper, snk: sniperK, gue: carbine, gur: carbine, rkt: panzerfaust, rpg: rpg7, grb: machinePistol, pzf: stinger, gl: launcher, mol: molotov, jav: javelin, flame, sg: shotgun };
 
 /** Builds one soldier into group g. weapon = key of WEAPONS ('' = no weapon in the hands: arms hang relaxed and swing). */
 export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { // grip: [right hand, left hand] to hold something that is not his own weapon

@@ -1,0 +1,94 @@
+// model-volga.js - the "K2-Volga" (Tier IV, Krasny Vektor), after Bene's picture of a Scud launcher on a MAZ-543: an eight-wheeled carrier with two
+// cabs at the front, a long equipment body, and at the stern the erector arm with the big missile. Driving, the missile lies along the back, nose
+// forward; to fire it is stood upright behind the stern (u.er 0..1, sim.js scudStep). After the shot the cradle is empty until it is reloaded.
+// Units: x forward, y sideways, z height (model units, like buildTank).
+import * as THREE from 'three';
+import { parts, wheelSet } from './model-parts.js';
+import { PERF } from './perf.js';
+
+const HULL = '#47523a', HULL_L = '#576349', HULL_D = '#343d2a', DARK = '#23271e', BLACK = '#141516', RUB = '#222224', STEEL = '#8d949a';
+const GLASS = '#86a9b4', LAMP = '#ffe2a0', TIP = '#d9b72f';
+const both = [-1, 1], PX = -27, PZ = 16; // the hinge of the erector arm
+
+/** Is the missile on its cradle? Gone after the shot until it has been loaded again (the last 12 s of the 20 before the next one). */
+export const hasMissile = (u) => !(u.cd > 12);
+
+export function buildVolga({ g, mat, S, sh }) {
+  const h = parts(S);
+  // ---- chassis and the two cabs side by side at the front ----
+  for (const s of both) h.box(0, s * 5.4, 66, 2.4, 6, 3.6, DARK);
+  h.box(-3, 0, 58, 15, 9, 1.6, HULL_D);
+  for (const s of both) {
+    h.hull([[20, s * 4, 9], [34, s * 4, 9], [34, s * 14, 9], [20, s * 14, 9], [20, s * 4, 22], [30, s * 4, 22], [30, s * 14, 22], [20, s * 14, 22], [34, s * 4, 16], [34, s * 14, 16]], HULL);
+    h.hull([[30.4, s * 5, 21.2], [30.4, s * 13, 21.2], [33.6, s * 5, 16.8], [33.6, s * 13, 16.8], [30.8, s * 5, 21.4], [30.8, s * 13, 21.4], [34, s * 5, 17], [34, s * 13, 17]], GLASS); // windscreen
+    h.box(25, s * 14.1, 6, 0.3, 17, 3.4, GLASS); // side window
+    h.tube([34, s * 11, 11], [34.8, s * 11, 11], 1.3, 1.3, LAMP, 8);
+    h.box(27, s * 14.4, 7, 0.3, 11.4, 2.6, sh.C); // the colour of the side
+  }
+  h.box(28, 0, 9, 7, 9, 8, DARK); // the gap between the cabs: engine grille
+  for (let z = 10.5; z <= 16; z += 1.8) h.box(32.6, 0, 0.3, 6.4, z, 0.7, BLACK);
+  h.box(35.4, 0, 2.4, 29, 6.2, 3, HULL_D); // bumper
+  h.tube([26, -9, 23], [26, -9, 36], 0.25, 0.15, BLACK, 4); // antenna
+  h.tube([29, 9, 22], [29, 9, 25], 0.9, 0.9, DARK, 6); // beacon
+  // ---- equipment body behind the cabs, side boxes, rear deck with the jacks ----
+  h.bev(11.5, 0, 15, 27, 10.6, 7.4, HULL, 0.8);
+  for (let x = 6; x <= 17; x += 5.5) for (const s of both) h.box(x, s * 13.7, 4.2, 0.3, 12, 4.6, HULL_L);
+  for (const s of both) {
+    h.bev(-9, s * 11, 22, 5.6, 9.6, 3.6, HULL_D, 0.4);
+    h.box(-22, s * 11.5, 10, 6, 11.4, 1.6, HULL);
+    h.tube([-31, s * 12.6, 11], [-31, s * 12.6, 1], 1, 1, STEEL, 6); h.box(-31, s * 12.6, 4, 4, 0.4, 1, DARK); // levelling jacks
+    h.box(-9, s * 14, 9, 0.3, 10.4, 2, sh.C);
+  }
+  h.box(PX, 0, 5, 18, 13, 3.6, DARK); // the hinge block
+  h.flush(g, mat);
+
+  // ---- four axles, two ahead and two behind ----
+  const wheels = wheelSet(g, mat, S, both.flatMap((s) => [25, 13, -9, -21].map((x) => ({ x, y: s * 12.6, z: 6.4, r: 6.4 }))), (p) => {
+    p.tube([0, -2.4, 0], [0, 2.4, 0], 6.4, 6.4, RUB, 14); p.tube([0, -2.6, 0], [0, 2.6, 0], 3.2, 3.2, HULL_D, 10); p.tube([0, -3, 0], [0, 3, 0], 1.1, 1.1, DARK, 6);
+    for (let k = 0; k < 10; k++) { const a = (k * Math.PI) / 5; p.tube([Math.cos(a) * 6.3, -2.2, Math.sin(a) * 6.3], [Math.cos(a) * 6.3, 2.2, Math.sin(a) * 6.3], 0.55, 0.55, BLACK, 4); }
+  });
+
+  // ---- erector arm and missile: both in one group turning about the hinge at the stern ----
+  const hinge = (child) => { child.position.set(-PX * S, -PZ * S, 0); }; // the pieces are written in vehicle coordinates
+  const bg = new THREE.Group();
+  bg.position.set(PX * S, PZ * S, 0);
+  g.add(bg);
+  const arm = new THREE.Group(), rocket = new THREE.Group();
+  hinge(arm); hinge(rocket); bg.add(arm, rocket);
+  const a = parts(S);
+  for (const s of both) {
+    a.box(3, s * 5.6, 60, 1.6, PZ, 2, HULL_D); // the two beams of the cradle
+    a.tube([PX, s * 6.6, PZ + 1], [PX, s * 3, PZ + 1], 1.6, 1.6, STEEL, 8);
+  }
+  for (const x of [-16, 2, 20]) { a.box(x, 0, 1.6, 12.8, PZ, 1.6, HULL_D); for (const s of both) a.box(x, s * 5.2, 1.4, 1.2, PZ + 1.6, 4.4, HULL); } // cross bars and clamps
+  a.flush(arm, mat);
+  const r = parts(S), Z = PZ + 7.6, R = 4.4;
+  r.tube([-29, 0, Z], [22, 0, Z], R, R, HULL, 14);
+  r.tube([22, 0, Z], [36, 0, Z], R, 1.2, HULL_L, 14); r.tube([36, 0, Z], [39, 0, Z], 1.2, 0.1, TIP, 10); // the pointed head with its yellow tip
+  for (const x of [-18, 2, 21]) r.tube([x, 0, Z], [x + 1, 0, Z], R + 0.25, R + 0.25, DARK, 14);
+  r.tube([-31, 0, Z], [-29, 0, Z], 2.6, 3.6, BLACK, 10); // nozzle
+  for (const [dy, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) r.hull([0, 1].flatMap((k) => { const t = k ? 0.35 : -0.35, ex = dz ? t : 0, ez = dy ? t : 0; return [[-29, dy * R + ex, Z + dz * R + ez], [-20, dy * R + ex, Z + dz * R + ez], [-29, dy * (R + 4.4) + ex, Z + dz * (R + 4.4) + ez], [-26, dy * (R + 4.4) + ex, Z + dz * (R + 4.4) + ez]]; }), HULL_D); // fins
+  r.tube([-8, 0, Z], [-6, 0, Z], R + 0.2, R + 0.2, sh.C, 14); // a band in the colour of the side
+  r.flush(rocket, mat);
+  // the hydraulic ram that pushes the arm up
+  const ram = new THREE.Group();
+  g.add(ram);
+  const rm = parts(S);
+  rm.tube([0, 0, 0], [1, 0, 0], 1.3, 1.3, STEEL, 8);
+  rm.flush(ram, mat);
+
+  const foot = new THREE.Vector3(-15 * S, 11 * S, 0), head = new THREE.Vector3(), axis = new THREE.Vector3(1, 0, 0);
+  /** Per frame: the wheels turn with the distance, the arm stands as far up as the simulation says. */
+  const pose = (u = {}, time, m = {}) => {
+    const k = Math.max(0, Math.min(1, u.er ?? 0)), e = k * k * (3 - 2 * k), ang = (e * Math.PI) / 2;
+    bg.rotation.z = ang;
+    rocket.visible = hasMissile(u);
+    head.set(PX * S + 14 * S * Math.cos(ang), PZ * S + 14 * S * Math.sin(ang), 0).sub(foot);
+    const len = head.length();
+    ram.position.copy(foot); ram.scale.set(len / S, 1, 1); ram.quaternion.setFromUnitVectors(axis, head.normalize());
+    ram.visible = e > 0.02;
+    if (!PERF.on) wheels.roll(m.dist || 0);
+  };
+  pose();
+  return { bg: new THREE.Group(), ec: 1, es: 0, pose };
+}

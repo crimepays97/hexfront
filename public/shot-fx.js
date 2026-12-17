@@ -130,7 +130,7 @@ const X1 = new THREE.Vector3(1, 0, 0), XN = new THREE.Vector3(-1, 0, 0);
 const GUNS = {
   btr: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 },
   ak: { fl: 13, lick: 20, smoke: 1, case: 1, sp: 2109 }, grb: { fl: 9, lick: 12, smoke: 0.6, case: 1, sp: 2109 }, gue: { fl: 11, lick: 16, smoke: 0.8, case: 1, sp: 2109 }, gur: { fl: 11, lick: 16, smoke: 0.8, case: 1, sp: 2109 }, uzi: { fl: 9, lick: 12, smoke: 0.6, case: 1, sp: 2109 }, snp: { fl: 22, lick: 40, smoke: 2.4, case: 1, ring: 1, sp: 3164 }, snk: { fl: 22, lick: 40, smoke: 2.4, case: 1, ring: 1, sp: 3164 },
-  gl: { fl: 12, lick: 12, smoke: 5, thump: 1 }, rkt: { tube: 1, back: 1.2 }, mol: { fl: 0, lick: 0, smoke: 1, thump: 1 }, flame: {}, jav: { tube: 1, back: 1.3 }, pzf: { tube: 1, back: 1 },
+  gl: { fl: 12, lick: 12, smoke: 5, thump: 1 }, rkt: { tube: 1, back: 1.2 }, rpg: { tube: 1, back: 1.2 }, mol: { fl: 0, lick: 0, smoke: 1, thump: 1 }, flame: {}, jav: { tube: 1, back: 1.3 }, pzf: { tube: 1, back: 1 },
   mg: { fl: 17, lick: 26, smoke: 1, case: 1 }, mgx: { fl: 17, lick: 26, smoke: 1, case: 1 }, tec: { fl: 18, lick: 28, smoke: 1, case: 1 }, dro: { fl: 15, lick: 22, smoke: 0.6, case: 1 }, dhe: { fl: 20, lick: 34, smoke: 0.8, case: 0.5, spin: 1 },
   mini: { fl: 20, lick: 34, smoke: 0.8, case: 0.5, spin: 1 }, kol: { fl: 70, lick: 120, smoke: 14, big: 1 }, zar: { fl: 80, lick: 135, smoke: 16, big: 1 }, mas: { fl: 100, lick: 170, smoke: 22, big: 1.5 },
   pak: { fl: 26, lick: 30, smoke: 6, tube: 1, back: 1 }, mor: { fl: 60, lick: 90, smoke: 16, big: 1.2, up: 1 },
@@ -471,7 +471,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   let lastShooter = null;
   api.ev = (e) => {
     if (OFF) return false;
-    if (e.k === 'fire') { lastShooter = e.u; if (!(e.u.w || '').startsWith('gl') && !(e.u.w || '').startsWith('rkt') && !(e.u.w || '').startsWith('jav') && e.u.t !== 'mor') { fired(e.u); return true; } if ((e.u.w || '').startsWith('gl') || (e.u.w || '').startsWith('rkt')) fired(e.u); return false; }
+    if (e.k === 'fire') { lastShooter = e.u; if (!(e.u.w || '').startsWith('gl') && !(e.u.w || '').startsWith('rkt') && !(e.u.w || '').startsWith('rpg') && !(e.u.w || '').startsWith('jav') && e.u.t !== 'mor') { fired(e.u); return true; } if ((e.u.w || '').startsWith('gl') || (e.u.w || '').startsWith('rkt') || (e.u.w || '').startsWith('rpg')) fired(e.u); return false; }
     if (e.k === 'muzzle') return !!lastShooter;
     if (e.k === 'mortar') { fired(e.u); return false; }
     if (e.k === 'javfire') { if (lastShooter) fired(lastShooter); return false; }

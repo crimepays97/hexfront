@@ -91,7 +91,7 @@ export const workerPrice = (n) => {
   return Math.round(p);
 };
 export const oilRate = (b, team) => RT.oilRate[b.oilLv[team]] * (b.research?.[team]?.opec ? 1.5 : 1);
-export const VEHICLE = { bab: 1, btr: 1, mas: 1, lob: 1, kol: 1, zar: 1, mini: 1, tec: 1, dro: 1, dhe: 1, bmb: 1 }; // the units active armor hardens
+export const VEHICLE = { bab: 1, btr: 1, mas: 1, vol: 1, lob: 1, kol: 1, zar: 1, mini: 1, tec: 1, dro: 1, dhe: 1, bmb: 1 }; // the units active armor hardens
 /** Kevlar (infantry) and active armor (vehicles): 20 % more health, once per unit. Done here, not in the order, so the preview never touches units. */
 function harden(b) {
   for (const u of b.units) {

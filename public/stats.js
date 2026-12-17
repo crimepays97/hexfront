@@ -2,8 +2,8 @@
 import { UNITS } from './sim.js';
 
 const NAMES = {
-  de: { sol: 'Infanterie', kol: 'Kampfpanzer', zar: 'Zarewitsch', mas: 'Mastodon', lob: 'Lobster', btr: 'BTR-97', bab: 'Babushka', mor: 'Artillerie', bmb: 'Bomber', dro: 'Cobra', mg: 'MG-Nest', camp: 'Sammellager', mini: 'Mosquito', tec: 'Technical', bik: 'Guerilla-Biker', med: 'Sanitäts-LKW', rad: 'Radar-LKW', pak: 'Panzerabwehr', strike: 'Luftschlag' },
-  en: { sol: 'Infantry', kol: 'Battle tank', zar: 'Tsarevich', mas: 'Mastodon', lob: 'Lobster', btr: 'BTR-97', bab: 'Babushka', mor: 'Artillery', bmb: 'Bomber', dro: 'Cobra', mg: 'MG nest', camp: 'Rally camp', mini: 'Mosquito', tec: 'Technical', bik: 'Guerrilla Biker', med: 'Field ambulance', rad: 'Radar truck', pak: 'Anti-tank post', strike: 'Air strike' },
+  de: { sol: 'Infanterie', kol: 'Kampfpanzer', zar: 'Zarewitsch', rpg: 'RPG-Schütze', vol: 'K2-Volga', mas: 'Mastodon', lob: 'Lobster', btr: 'BTR-97', bab: 'Babushka', mor: 'Artillerie', bmb: 'Bomber', dro: 'Cobra', mg: 'MG-Nest', camp: 'Sammellager', mini: 'Mosquito', tec: 'Technical', bik: 'Guerilla-Biker', med: 'Sanitäts-LKW', rad: 'Radar-LKW', pak: 'Panzerabwehr', strike: 'Luftschlag' },
+  en: { sol: 'Infantry', kol: 'Battle tank', zar: 'Tsarevich', rpg: 'RPG trooper', vol: 'K2-Volga', mas: 'Mastodon', lob: 'Lobster', btr: 'BTR-97', bab: 'Babushka', mor: 'Artillery', bmb: 'Bomber', dro: 'Cobra', mg: 'MG nest', camp: 'Rally camp', mini: 'Mosquito', tec: 'Technical', bik: 'Guerrilla Biker', med: 'Field ambulance', rad: 'Radar truck', pak: 'Anti-tank post', strike: 'Air strike' },
 };
 const CATS = {
   de: { men: 'Rekruten', weapons: 'Waffen', vehicles: 'Fahrzeuge & Nester', workers: 'Arbeiter', buildings: 'Gebäude', research: 'Forschung', repair: 'Reparatur', strike: 'Luftschläge' },
