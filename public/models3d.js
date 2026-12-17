@@ -8,6 +8,7 @@ import { UNITS, H, Q, ART_EL } from './sim.js';
 import { RT, YARD, YARD_SCALE, WORKS } from './rt.js';
 import { buildBabushka } from './model-babushka.js';
 import { buildVolga } from './model-volga.js';
+import { buildTigr } from './model-tigr.js';
 import { buildBtr } from './model-btr.js';
 import { buildLobster } from './model-lobster.js';
 import { buildFactory, buildAirfield, buildPad } from './base-military.js';
@@ -236,6 +237,8 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     Object.assign(dyn, buildVolga({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'bab') { // rocket truck of Krasny Vektor, see model-babushka.js
     Object.assign(dyn, buildBabushka({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'tgr') { // the jeep of Krasny Vektor, see model-tigr.js
+    Object.assign(dyn, buildTigr({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'btr') { // wheeled troop carrier of Krasny Vektor, see model-btr.js
     Object.assign(dyn, buildBtr({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'mas') {
@@ -271,7 +274,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
 
 // The burnt-out body of a destroyed ground vehicle: its own model, slumped and charred, the turret blown off its ring.
 // seed (0..1) makes every wreck lie a little differently.
-export const HAS_WRECK = { vol: 1, bab: 1, btr: 1, mas: 1, lob: 1, kol: 1, zar: 1, mini: 1, tec: 1, bik: 1, med: 1, rad: 1, dro: 1, dhe: 1, bmb: 1, mor: 1, pak: 1, mg: 1 };
+export const HAS_WRECK = { tgr: 1, vol: 1, bab: 1, btr: 1, mas: 1, lob: 1, kol: 1, zar: 1, mini: 1, tec: 1, bik: 1, med: 1, rad: 1, dro: 1, dhe: 1, bmb: 1, mor: 1, pak: 1, mg: 1 };
 const charred = ['#1d1a18', '#2b2522', '#3a2a20'].map((c) => new THREE.MeshLambertMaterial({ color: c }));
 export function buildWreck(kind, seed) {
   const { group, dyn } = buildUnit(kind, false), s = seed < 0.5 ? -1 : 1;
@@ -392,7 +395,7 @@ export function poseUnit(m, u, t) {
   // Vehicles move calmly and physically: the body dips when it brakes and rises when it speeds up (acc), leans out of a turn (yr), and
   // rolls over the ground very slightly. Rotations are SET every frame (never added up).
   const yr = m.yr || 0, acc = m.acc || 0, clamp = (v, lim) => Math.max(-lim, Math.min(lim, v));
-  if (u.t === 'vol' || u.t === 'bab' || u.t === 'btr' || u.t === 'kol' || u.t === 'zar' || u.t === 'mas' || u.t === 'lob' || u.t === 'mini' || u.t === 'tec' || u.t === 'bik' || u.t === 'med' || u.t === 'rad') {
+  if (u.t === 'tgr' || u.t === 'vol' || u.t === 'bab' || u.t === 'btr' || u.t === 'kol' || u.t === 'zar' || u.t === 'mas' || u.t === 'lob' || u.t === 'mini' || u.t === 'tec' || u.t === 'bik' || u.t === 'med' || u.t === 'rad') {
     const vg = [[0.006, 0.06], [0.004, 0.085], [0.008, 0.045], [0.005, 0.07], [0.007, 0.055]][(m.gv || 0) % 5]; // five ways to roll over the ground
     gp.rotation.z = clamp(acc * 0.0005, 0.045) + mk * vg[0] * Math.sin(dist * vg[1]); // nose up when speeding up, down when braking; a slow swell over the ground
     gp.rotation.x = clamp(yr * 0.04, 0.04); // leans out of a turn
