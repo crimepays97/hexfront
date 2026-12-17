@@ -14,8 +14,7 @@ const run = (b, secs, ev = []) => { for (let s = 0; s < secs * 60; s++) rtAdvanc
 
 describe("Bomber", () => {
   it("has the agreed numbers", () => {
-    expect(UNITS.bmb).toMatchObject({ hp: 1500, s: 225, fuel: 4, air: 1 });
-    expect(UNITS.bmb.s / UNITS.dro.s).toBeCloseTo((4 / 3) * 1.3, 1); // a third faster than the Cobra, plus 30 % (Ben 17.12.2026)
+    expect(UNITS.bmb).toMatchObject({ hp: 1500, s: 250, fuel: 4, air: 1 });
     expect(cardPrice("bmb")).toBe(2_000_000);
     expect(chipPrice("bmb")).toBe(150);
     expect(TIER.bmb).toBe(4);
@@ -24,19 +23,18 @@ describe("Bomber", () => {
     expect(BMB).toMatchObject({ carpet: 8, length: 1000, splash: 125, dmg: 500, load: 5 });
     expect(REPAIRABLE.has("bmb")).toBe(true);
   });
-  it("really flies a third faster than the Cobra plus 30 %, listed and in the field (cruising and in combat)", () => {
-    const fly = (key) => {
-      const b = world();
+  it("always flies at 250: near a foe or far from any, and with the cartel's speed bonus as well", () => {
+    for (const faction of ["aegis", "cartel"]) for (const foe of [0, 2500]) {
+      const b = world([faction, "aegis"]);
       b.units = b.units.filter((u) => !(UNITS[u.t].bld || UNITS[u.t].fixed));
-      const u = mk(b, { t: key, team: 0, x: 1500, y: 2500 });
-      run(b, 3);
+      const u = mk(b, { t: "bmb", team: 0, x: 1500, y: 2500 });
+      if (foe) mk(b, { t: "mas", team: 1, x: 1500 + foe, y: 2500 });
+      b.oil[1] = 0;
+      run(b, 1);
       const x0 = u.x, y0 = u.y;
-      run(b, 2);
-      return Math.hypot(u.x - x0, u.y - y0) / 2;
-    };
-    const dro = fly("dro"), bmb = fly("bmb");
-    expect(bmb / dro).toBeGreaterThan(1.69);
-    expect(bmb / dro).toBeLessThan(1.77);
+      run(b, 1);
+      expect(Math.hypot(u.x - x0, u.y - y0)).toBeCloseTo(250, 0);
+    }
   });
   it("can be ordered by every faction, costs money and chips", () => {
     for (const f of ["aegis", "cartel", "krasny", "aurora", "freedom"]) {
@@ -152,7 +150,7 @@ describe("Bomber", () => {
       if (last !== null && bm.hd !== undefined && !bm.away) { let df = Math.abs(bm.hd - last); if (df > Math.PI) df = 2 * Math.PI - df; worst = Math.max(worst, df * 60); }
       last = bm.hd;
     }
-    expect(worst).toBeLessThanOrEqual((UNITS.bmb.s + 115 * (UNITS.bmb.s / UNITS.dro.s)) / BMB.R + 0.05); // rad/s: the circle stays R at the cruising speed too
+    expect(worst).toBeLessThanOrEqual(UNITS.bmb.s / BMB.R + 0.05); // rad/s: the circle stays R
   });
   it("stays in front of the last line when nothing is in sight", () => {
     const b = world();

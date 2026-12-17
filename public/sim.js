@@ -79,7 +79,7 @@ export const UNITS = {
   dro: { fuel: 1.5, c: 600000, hp: 650, d: 20, r: 650, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
   // Bomber (Tier IV, docs/packages/bomber.md; model: Boeing B-17): no gun. It lays a carpet of bombs from the first enemy it aims at (`bomberStep`), flies home to its own airfield,
   // lands on a free place, loads for BMB.load seconds and takes off again; with no place free it circles over the airfield. Never crosses the enemy's last line (`noEnd`).
-  bmb: { fuel: 4, c: 1_970_000, hp: 1500, d: 0, r: 700, s: 225, cd: 3, rad: 20, air: 1, noEnd: 1, noAir: 1, crew: 3, bomber: 1, look: 300 },
+  bmb: { fuel: 4, c: 1_970_000, hp: 1500, d: 0, r: 700, s: 250, cd: 3, rad: 20, air: 1, noEnd: 1, noAir: 1, crew: 3, bomber: 1, look: 300 },
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
   mini: { fuel: 0.6, c: 480000, hp: 900, d: 3.75, r: 800, s: 85, cd: 0.05, bs: 3164, spread: 0.07, rad: 12, armor: 1, crew: 2 },
   mg: { c: 200000, hp: 600, d: 13, r: 900, s: 0, immobile: 1, cd: 0.2, bs: 2109, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
@@ -236,7 +236,7 @@ function fortStats(d, lv) {
   return o;
 }
 export function statsFor(b, u) {
-  let d = withSpeed(statsOf(u.t, u.w), b.fac?.[u.team]?.spd ?? 1);
+  let d = withSpeed(statsOf(u.t, u.w), u.t === "bmb" ? 1 : b.fac?.[u.team]?.spd ?? 1); // the bomber always flies at its own speed: no faction multiplier, no march bonus
   if (u.lv > 1 && FORT_KINDS.has(u.t)) d = fortStats(d, u.lv);
   if (u.rv && d.d) d = { ...d, d: d.d * PIO.atk }; // a vehicle stood up by a pioneer hits with 80 %
   if (u.roof !== undefined || u.gar !== undefined) d = { ...d, r: d.r + HUP.roofRange }; // high ground
@@ -967,7 +967,7 @@ export function stepBattle(b, ev) {
     // real-time match: with less than 1 oil in the storage motorized units stand (they still fight)
     const stuck = !!(d.fuel && b.dry?.[u.team]) || u.gar !== undefined; // (the garrison stands, too)
     const e = target(b, u);
-    const fast = d.bomber ? d.s + MARCH_ADD * (d.s / UNITS.dro.s) * (jam ? EMP.slow : 1) : d.s + MARCH_ADD * (jam ? EMP.slow : 1); // marching speed (the bomber gets the Cobra's bonus in the same proportion: a third faster than the Cobra in every state); the EMP slows the bonus as well
+    const fast = d.bomber ? d.s : d.s + MARCH_ADD * (jam ? EMP.slow : 1); // marching speed (the bomber has none: one speed, near a foe or not, Bene 17.12.2026); the EMP slows the bonus as well
     const townFast = d.s + (u.t === "sol" ? MARCH_ADD_TOWN_SOL : MARCH_ADD_TOWN) * (jam ? EMP.slow : 1); // the same in the town: the boost shrinks to MARCH_ADD_TOWN
     if (u.away && b.rt) { if (!stuck) bomberHome(b, u, d, dt, fast); continue; } // the bomber on its way home, loading or taking off
     if (b.rt && u.cp !== undefined && campHold(b, u, d, e, fast, stuck, dt)) continue; // member of a rally camp: holds its place
