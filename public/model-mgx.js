@@ -80,7 +80,7 @@ const PILLOW = (() => {
 const BOX = new THREE.BoxGeometry(1, 1, 1), ROD = new THREE.CylinderGeometry(1, 1, 1, 8);
 
 /** g = the unit's group; mat(col, ghost) the shared plain material; S = one kit unit. */
-export function buildFortNest({ g, mat, ghost, S, sh, R }) {
+export function buildFortNest({ g, mat, ghost, S, sh, R, crew: look = '' }) {
   const M = materials(), r = rng(91), P = 0.4;
   const own = (m) => { if (!ghost) return m; const c = m.clone(); c.transparent = true; c.opacity = 0.5; c.depthWrite = false; return c; };
   const put = (geo, m, x, y, z, sx, sy, sz, turn = 0, shadow = true) => {
@@ -127,10 +127,10 @@ export function buildFortNest({ g, mat, ghost, S, sh, R }) {
   if (OLD_FORT) { b2(11, 0, 1.2, 9, P + 7.5, 6.5, mat(sh.D, ghost)); b2(7, 2.8, 3, 2.6, P + 9, 2.6, GR); }
 
   // ---- three men: the gunner, one watching at the side, one at the back
-  const man = (x, y, an, o, par = g) => { const sg = new THREE.Group(); sg.position.set(x * S, P * S, y * S); sg.rotation.y = -an; par.add(sg); const d = buildSoldier({ g: sg, mat: (col) => mat(col, ghost), S, sh, ...o }); poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false); crew.push(d); }, crew = [];
-  man(-4.5, -0.6, 0, { armed: false, grip: [[6.8, 1.3, 11.2], [8.6, -1.4, 11.6]] }, TI);
-  man(2, -15, -1.1, { armed: true, weapon: 'ak' });
-  man(-4, 6.5, 2.6, { armed: true, weapon: 'ak' });
+  const man = (x, y, an, o, par = g) => { const sg = new THREE.Group(); sg.position.set(x * S, P * S, y * S); sg.rotation.y = -an; par.add(sg); sg.userData.crew = true; const d = buildSoldier({ g: sg, mat: (col) => mat(col, ghost), S, sh, ...o }); poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false); crew.push(d); }, crew = [];
+  man(-4.5, -0.6, 0, { armed: false, weapon: look, grip: [[6.8, 1.3, 11.2], [8.6, -1.4, 11.6]] }, TI);
+  man(2, -15, -1.1, { armed: true, weapon: look || 'ak' });
+  man(-4, 6.5, 2.6, { armed: true, weapon: look || 'ak' });
 
   // ---- the net: one sheet on four poles, highest at the poles, sagging between them, with a thick edge in the team colour
   const H0 = 27, X0 = -R - 3, X1 = R + 1, Y0 = -R - 2, Y1 = R + 2, n = 20;

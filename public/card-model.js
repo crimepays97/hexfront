@@ -12,6 +12,7 @@ const W = 220, H = 118; // css pixels of the canvas
 const PW = 138, PH = 86; // a card picture: the shape of the picture area of a card
 
 /** Which model a card shows: a soldier with this weapon, or the machine itself; null = none. */
+const MANNED = new Set(['mg', 'pak', 'mor', 'mgx']); // fortifications with a crew: pictured without the men (the crew on the field is the faction's own)
 export function modelOf(key) {
   if (key === 'rek') return { k: 'sol', w: 'rek0' }; // the squad: one recruit in the picture
   if (WEAPONS[key]) return { k: 'sol', w: key };
@@ -194,7 +195,7 @@ export function createCardModel() {
       if (!m) { this.hide(); return false; }
       if (cur) sc.remove(cur.group);
       cur = cache.get(key);
-      if (!cur) { cur = buildUnit(m.k, false, false, true, m.w); cache.set(key, cur); }
+      if (!cur) { cur = buildUnit(m.k, false, false, true, m.w + (MANNED.has(m.k) ? '@none' : '')); cache.set(key, cur); }
       sc.add(cur.group);
       curK = m.k;
       curMoves = !!(UNITS[m.k] && UNITS[m.k].s > 0);
@@ -211,7 +212,7 @@ export function createCardModel() {
     portrait(key) {
       const x = EXTRA[key]?.(), m = x ? { k: '' } : modelOf(key);
       if (!m) return '';
-      const o = x ? { group: x.o } : buildUnit(m.k, false, false, true, m.w), view = new THREE.PerspectiveCamera(26, PW / PH, 0.01, 50), mid = new THREE.Vector3(), one = new THREE.Scene();
+      const o = x ? { group: x.o } : buildUnit(m.k, false, false, true, m.w + (MANNED.has(m.k) ? '@none' : '')), view = new THREE.PerspectiveCamera(26, PW / PH, 0.01, 50), mid = new THREE.Vector3(), one = new THREE.Scene();
       one.add(new THREE.HemisphereLight('#fff1d6', '#4a3418', 1.6));
       const sun = new THREE.DirectionalLight('#ffffff', 2.4); sun.position.set(-3, 6, 4); one.add(sun, o.group);
       if (UNITS[m.k]?.s > 0) { o.mv = 30; o.dist = 8; }

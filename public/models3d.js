@@ -35,7 +35,7 @@ import { buildChip } from './base-chip.js';
 import { buildLab } from './base-lab.js';
 import { buildOil } from './base-oil.js';
 import { detailSat } from './base-sat.js';
-import { buildSoldier, poseSoldier, poseGunner } from './model-soldier.js';
+import { buildSoldier, poseSoldier, poseGunner, CREW } from './model-soldier.js';
 const W = RT.w; // the real-time field is three times as long as the old one (sim.js W)
 import { current, teamShades } from './colors.js';
 import { skin } from './skin.js';
@@ -188,6 +188,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   const { box } = kit(g, ghost, false, C);
   const T = sh.T, D = sh.D, G = '#2a2822', M = '#161616', TK = '#2b2a26';
   const dyn = {};
+  const facTok = /@(\w*)/.exec(weapon)?.[1] ?? '', crew = CREW[facTok] ?? ''; // '@aurora': the fortifications are manned by that faction's standard man; '@none': no men at all (card pictures)
   if (k === 'sol') {
     Object.assign(dyn, buildSoldier({ g, mat: (col) => mat(col, ghost), S, sh, armed, weapon }));
   } else if ((k === 'mg' || k === 'pak' || k === 'mor') && /roof/.test(weapon)) { // the compact models of the emplacements on a house roof: half the size, no pit around them
@@ -195,10 +196,10 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     g.add(inner);
     inner.scale.setScalar(k === 'mor' ? 0.5 : 0.58);
     const o = { g: inner, mat: (col) => mat(col, ghost), S, sh, compact: true, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) };
-    Object.assign(dyn, k === 'mg' ? buildMg(o) : k === 'pak' ? buildPak(o) : buildArtillery(o));
+    Object.assign(dyn, k === 'mg' ? buildMg({ ...o, crew }) : k === 'pak' ? buildPak({ ...o, crew }) : buildArtillery({ ...o, crew }));
   } else if (k === 'mg' && !OLD.has('mg')) {
     // sandbag horseshoe, water-cooled machine gun on a tripod, seated gunner: model-mg.js (one mesh per rigid part)
-    Object.assign(dyn, buildMg({ g, mat: (col) => mat(col, ghost), S, sh, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) }));
+    Object.assign(dyn, buildMg({ g, mat: (col) => mat(col, ghost), S, sh, crew, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) }));
   } else if (k === 'mg') { // the former nest, kept for comparison (?old=mg)
     Object.assign(dyn, buildMgNest({ g, ghost, sh }));
   } else if (k === 'wire') { // barbed-wire barricade, see model-wire.js
@@ -208,9 +209,9 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   } else if (k === 'camp') { // rally camp: depot with ammunition, lean-to and flag, see model-camp.js
     Object.assign(dyn, buildCamp({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'mgx') { // fortified nest, see model-mgx.js
-    Object.assign(dyn, buildFortNest({ g, mat, ghost, S, sh, R: r + 4 }));
+    Object.assign(dyn, buildFortNest({ g, mat, ghost, S, sh, R: r + 4, crew }));
   } else if (k === 'pak' && !OLD.has('pak')) { // twin missile launcher behind sandbags with its gunner, see model-pak.js
-    Object.assign(dyn, buildPak({ g, mat: (col) => mat(col, ghost), S, sh, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) }));
+    Object.assign(dyn, buildPak({ g, mat: (col) => mat(col, ghost), S, sh, crew, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) }));
   } else if (k === 'pak') { // sandbag half ring, two rocket tubes on a mount with a shield
     for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; if (i > 3 && i < 9) continue; box(Math.cos(an) * r, Math.sin(an) * r, 5, 7, 0, 6, i % 2 ? '#a39373' : '#958668', an); }
     box(0, 0, 4, 4, 0, 7, G); box(2, 0, 3, r * 1.7, 5, 7, D);
@@ -241,7 +242,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
   } else if (k === 'mas') {
     Object.assign(dyn, buildMastodon({ g, mat: (col) => mat(col, ghost), S, sh }), { slide: 2.4 });
   } else if (k === 'mor' && !OLD.has('mor')) { // howitzer in a sandbag pit with its crew, see model-artillery.js
-    Object.assign(dyn, buildArtillery({ g, mat: (col) => mat(col, ghost), S, sh, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) }));
+    Object.assign(dyn, buildArtillery({ g, mat: (col) => mat(col, ghost), S, sh, crew, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) }));
   } else if (k === 'mor') {
     box(0, 0, 2 * r + 22, 2 * r + 22, 0, 2, '#7d776a'); box(0, 0, 2 * r + 4, 2 * r + 4, 2, 3, '#8d8a7c');
     for (let i = 0; i < 14; i++) { const an = (i * Math.PI) / 7; box(Math.cos(an) * (r + 8), Math.sin(an) * (r + 8), 5, 7.5, 2, 5.5, i % 2 ? '#a39373' : '#958668', an); }
@@ -266,6 +267,9 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     Object.assign(dyn, buildBomber({ g, mat: (col) => mat(col, ghost), S, sh }));
   }
   if (k === 'sol' && !ghost) skinify(g);
+  if (facTok === 'none' && dyn.crew) { // card pictures show the fortification without its men
+    const gone = []; g.traverse((o) => { if (o.userData.crew) gone.push(o); }); for (const o of gone) o.removeFromParent(); dyn.crew = [];
+  }
   return { group: g, dyn };
 }
 

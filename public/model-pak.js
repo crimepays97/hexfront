@@ -14,7 +14,7 @@ const TY = 2.5;      // the tubes sit this far left and right of the axis
 const TZ = 9.6;      // height of the tube axes
 const TX0 = -4.2, TX1 = 13; // the tubes run from the rear nozzle to the mouth
 
-export function buildPak({ g, mat, S, sh, style = styleOf(), compact = false, lv = 1 }) { // compact: the roof version, no pit, no bags, no stores (house-up.js)
+export function buildPak({ g, mat, S, sh, style = styleOf(), compact = false, lv = 1, crew = '' }) { // compact: the roof version, no pit, no bags, no stores (house-up.js)
   const team = style === 'team', camo = style === 'camo';
   const BODY = team ? sh.T : PAL.OLIVE, BODY_D = team ? sh.D : PAL.OLIVE_D, BODY_L = team ? sh.C : PAL.OLIVE_L;
   const base = new THREE.Group(), tg = new THREE.Group(), gun = new THREE.Group();
@@ -121,7 +121,7 @@ export function buildPak({ g, mat, S, sh, style = styleOf(), compact = false, lv
   man.position.set(-10.4 * S, mz * S, 0);
   man.add(lean); tg.add(man);
   const gz = 9.4 - mz; // the grip bar relative to his origin
-  const d = buildSoldier({ g: lean, mat, S, sh, armed: false, grip: [[4.8, 2.6, gz], [4.8, -2.6, gz]] });
+  const d = buildSoldier({ g: lean, mat, S, sh, armed: false, weapon: crew, grip: [[4.8, 2.6, gz], [4.8, -2.6, gz]] });
   noShadow(lean); man.userData.crew = true; // a wreck has no crew (buildWreck)
   poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false);
   for (const l of d.legs) { l.hip.rotation.z = 1.4; l.knee.rotation.z = -0.55; l.foot.rotation.z = -0.85; l.hip.rotation.y = -0.28 * l.side; }
