@@ -81,24 +81,24 @@ describe("Freedom Fighters", () => {
   });
   it("the two improvised vehicles cost 150.000 less than their models and scrap instead of chips; without scrap the card is refused, 70 % of the scrap comes back", () => {
     expect(cardPrice("pkr")).toBe(cardPrice("btr") - 150_000);
-    expect(cardPrice("plz")).toBe(cardPrice("zar") - 150_000);
+    expect(cardPrice("plz")).toBe(350_000); // Ben 17.12.2026 (the Zarewitsch costs 530.000)
     expect(chipPrice("pkr")).toBe(0);
     expect(chipPrice("plz")).toBe(0);
-    expect(unitScrap("pkr", "freedom")).toBe(25);
-    expect(unitScrap("plz", "freedom")).toBe(35);
+    expect(unitScrap("pkr", "freedom")).toBe(500);
+    expect(unitScrap("plz", "freedom")).toBe(600);
     expect(UNIT_FACTION.pkr).toBe("freedom");
     expect(UNIT_FACTION.plz).toBe("freedom");
     expect(Math.abs(UNITS.pkr.d / UNITS.pkr.cd - UNITS.btr.d / UNITS.btr.cd)).toBeLessThan(1);
     expect(Math.abs(UNITS.plz.d / UNITS.plz.cd - UNITS.zar.d / UNITS.zar.cd)).toBeLessThan(1);
     const b = world();
     expect(rtApply(b, 0, { type: "queue", key: "pkr", d: 1 })).toBe("scrap");
-    b.scrap[0] = 60;
+    b.scrap[0] = 1000;
     const m = b.money[0];
     expect(rtApply(b, 0, { type: "queue", key: "pkr", d: 1 })).toBeNull();
-    expect(b.scrap[0]).toBe(35);
+    expect(b.scrap[0]).toBe(500);
     expect(m - b.money[0]).toBe(300_000);
     expect(rtApply(b, 0, { type: "queue", key: "pkr", d: -1 })).toBeNull();
-    expect(b.scrap[0]).toBeCloseTo(35 + 17.5, 5);
+    expect(b.scrap[0]).toBeCloseTo(500 + 350, 5);
     expect(rtApply(b, 1, { type: "queue", key: "pkr", d: 1 })).toBe("faction");
   });
   it("the Rebels cannot build a chip factory (they have scrap instead)", () => {
@@ -106,14 +106,14 @@ describe("Freedom Fighters", () => {
     expect(rtApply(b, 0, { type: "build", key: "chip" })).toBe("faction");
     expect(rtApply(b, 1, { type: "build", key: "chip" })).toBeNull();
   });
-  it("a destroyed vehicle leaves a wreck with scrap (its price / 25.000)", () => {
+  it("a destroyed vehicle leaves a wreck with scrap (1 per 10 hit points of the vehicle)", () => {
     const b = world();
     const v = put(b, "btr", 1, 5000, 2000);
     v.hp = 0;
     run(b, 0.3);
     expect(v.dead).toBe(true);
-    expect(v.sc).toBe(scrapOf("btr"));
-    expect(scrapOf("btr")).toBe(Math.round(450_000 / SCRAP.per));
+    expect(v.sc).toBe(150); // 1500 HP
+    expect(scrapOf(1200)).toBe(120);
   });
   it("a Rebel unit with no enemy walks to the nearest wreck (also the enemy's) and takes scrap out of it; the wreck is not stood up again", () => {
     const b = world();
@@ -125,23 +125,22 @@ describe("Freedom Fighters", () => {
     expect(w.dead).toBe(true);
     run(b, 20);
     expect(w.sc).toBe(0);
-    expect(b.scrap[0]).toBeCloseTo(20, 3); // all of it, nothing lost
+    expect(b.scrap[0]).toBeGreaterThanOrEqual(20); // all of it (and the 0.1 per second the man makes himself)
     expect(w.rv).toBeUndefined();
     expect(p.pw).toBe(0);
   });
   it("units of other factions leave the wrecks alone, and a Rebel who has an enemy to fight does not go collecting", () => {
     const b = world(["aegis", "freedom"]);
-    put(b, "kol", 1, 5000, 2000, { hp: 0, dead: true, deadAt: b.tick, sc: 20 });
+    const w0 = put(b, "kol", 1, 5000, 2000, { hp: 0, dead: true, deadAt: b.tick, sc: 20 });
     put(b, "sol", 0, 4400, 2000, { w: "ak", hp: 100, mh: 100 });
     run(b, 12);
-    expect(b.scrap[0]).toBe(0);
-    expect(b.scrap[1]).toBe(0);
+    expect(w0.sc).toBe(20);
     const c = world();
-    put(c, "kol", 1, 5000, 2000, { hp: 0, dead: true, deadAt: c.tick, sc: 20 });
+    const wc = put(c, "kol", 1, 5000, 2000, { hp: 0, dead: true, deadAt: c.tick, sc: 20 });
     put(c, "sol", 1, 4300, 2300, { w: "ak", hp: 100000, mh: 100000 });
     rifle(c, 0, 4000, 2000);
     run(c, 1);
-    expect(c.scrap[0]).toBe(0);
+    expect(wc.sc).toBe(20);
   });
   it("a wreck lies 60 s, then it is cleared away; infantry corpses stay 30 s", () => {
     const b = world();
@@ -152,6 +151,13 @@ describe("Freedom Fighters", () => {
     expect(b.units).not.toContain(m);
     run(b, 25);
     expect(b.units).not.toContain(w);
+  });
+  it("every Rebel infantryman on the field makes 0.1 scrap per second; other factions and vehicles make none", () => {
+    const b = world();
+    rifle(b, 0, 2000, 2000); rifle(b, 0, 2000, 2100); put(b, "tec", 0, 2000, 2200); rifle(b, 1, 9000, 2000);
+    run(b, 10);
+    expect(b.scrap[0]).toBeCloseTo(2, 1);
+    expect(b.scrap[1]).toBe(0);
   });
   it("without a wreck nearby a Rebel rifleman just walks on", () => {
     const b = world();

@@ -927,7 +927,7 @@
     {
       "id": "guerillero",
       "status": "test",
-      "version": 291,
+      "version": 292,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -1173,18 +1173,18 @@
         },
         {
           "id": "rebellen-schrott",
-          "version": 291,
+          "version": 292,
           "theme": "Spielregeln",
           "icon": "🫡",
           "title": "Rebellen: Schrott statt Pionier, Heckenschütze, Panzerkarre, Planierpanzer",
           "what": "Der Pionier ist weg. Die Rebellen sammeln stattdessen Schrott aus Fahrzeugwracks, bezahlen damit zwei selbstgebaute Fahrzeuge und haben einen eigenen Scharfschützen.",
-          "try": "Als Rebellen spielen, mit +1 Mio $ (gibt auch 100 Schrott) in der Tier-III-Zeile die Panzerkarre bestellen: der Schrottpreis steht auf der Karte, der Vorrat im zweiten Feld über dem Geld. Dann ein gegnerisches Fahrzeug abschießen und zusehen, wie Rebelleneinheiten ohne Gegner zum Wrack laufen und der Schrott steigt.",
+          "try": "Als Rebellen spielen, mit +1 Mio $ (gibt auch 100 Schrott; ohne Cheat sammeln die Soldaten 0,1 Schrott/s) in der Tier-III-Zeile die Panzerkarre bestellen: der Schrottpreis steht auf der Karte, der Vorrat im zweiten Feld über dem Geld. Dann ein gegnerisches Fahrzeug abschießen und zusehen, wie Rebelleneinheiten ohne Gegner zum Wrack laufen und der Schrott steigt.",
           "why": "Ben wollte keine Reparatur mehr, sondern eine eigene Rebellen-Ressource, die vom Schlachtfeld kommt.",
           "details": [
             "Pionier entfernt: keine Reparatur, kein Wiederaufstellen von Wracks mehr.",
-            "Schrott ersetzt die Mikrochips der Rebellen (keine Chipfabrik für sie). Jedes Fahrzeug-Wrack hält Schrott (Kartenpreis geteilt durch 25.000, BTR 17, Zarewitsch 20; KI-gewählt). Jede Rebelleneinheit am Boden ohne Gegner läuft zum nächsten Wrack, auch zu gegnerischen, und holt 2 Schrott pro Sekunde heraus.",
-            "Heckenschütze (Tier I, 110.000, 80 HP): alle 1,5 s 40 Schaden, also derselbe Schaden pro Sekunde wie der Scharfschütze, Reichweite 1100 (Preis und Reichweite KI-gewählt).",
-            "Panzerkarre (Tier III, 300.000 + 25 Schrott): wie der BTR-97 bewaffnet, 150.000 billiger, 1300 HP. Planierpanzer (Tier III, 380.000 + 35 Schrott): wie der Zarewitsch, 150.000 billiger, 1100 HP. Beide mit neuen, improvisierten Modellen aus rohen Stahlplatten (Schrottpreise und HP KI-gewählt).",
+            "Schrott ersetzt die Mikrochips der Rebellen (keine Chipfabrik für sie). Jeder Rebellen-Infanterist auf dem Feld macht 0,1 Schrott pro Sekunde. Jedes Fahrzeug-Wrack trägt 1 Schrott je 10 Leben des Fahrzeugs (BTR 150, Zarewitsch 120); jede Rebelleneinheit ohne Gegner läuft zum nächsten Wrack, auch zu gegnerischen, und holt 2 Schrott pro Sekunde heraus (Tempo KI-gewählt).",
+            "Heckenschütze (Tier I, 110.000, 80 HP): alle 1,5 s 40 Schaden, derselbe Schaden pro Sekunde wie der Scharfschütze, Reichweite 1100 (Preis und Reichweite KI-gewählt).",
+            "Panzerkarre (Tier III, 300.000 + 500 Schrott): wie der BTR-97 bewaffnet, 1300 HP. Planierpanzer (Tier III, 350.000 + 600 Schrott): wie der Zarewitsch, 1100 HP. Neue, improvisierte Modelle aus rohen Stahlplatten (HP KI-gewählt).",
             "Abbestellen gibt 70 % des Schrotts zurück; die Anwerbekampagne macht auch den Schrottpreis 20 % billiger."
           ],
           "commits": [

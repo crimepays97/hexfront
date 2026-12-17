@@ -11,10 +11,14 @@
 3. Heckenschütze `rsn`: 40 Schaden alle 1,5 s (Schaden pro Sekunde wie `snp`), 110.000: erledigt.
 4. Panzerkarre `pkr` (300.000, 25 Schrott) und Planierpanzer `plz` (380.000, 35 Schrott): Werte, Modelle (`model-pkr.js`, `model-plz.js`, Wracks, Mündungsfeuer): erledigt.
 
+## Nachtrag Ben (17.12.2026)
+
+Jeder Rebellen-Infanterist auf dem Feld macht 0,1 Schrott/s. Ein Wrack trägt 1 Schrott je 10 Leben des Fahrzeugs (BTR 150). Panzerkarre 300.000 + 500 Schrott, Planierpanzer 350.000 + 600 Schrott.
+
 ## KI-gewählt, nicht von Ben bestätigt
 
-- Schrott je Wrack = Kartenpreis / 25.000 (BTR 17, Zarewitsch 20); Sammeltempo 2 Schrott/s je Einheit; Suchradius 1400.
-- Schrottpreise 25 und 35; HP 1300 und 1100 (etwas weniger als die Vorbilder); Heckenschütze: 110.000, Reichweite 1100.
+- Sammeltempo 2 Schrott/s je Einheit; Suchradius 1400.
+- HP 1300 und 1100 (etwas weniger als die Vorbilder); Heckenschütze: 110.000, Reichweite 1100.
 
 ## DoD
 

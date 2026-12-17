@@ -70,7 +70,7 @@ export const UNITS = {
   // Panzerkarre (Tier III, Rebels, Ben 17.12.2026): the Rebels' answer to the BTR-97, 150.000 cheaper (card 300.000) and it costs scrap instead of chips. Same turret gun and side guns, a little less armour.
   pkr: { fuel: 1, c: 270_000, hp: 1300, d: 30, r: 800, s: 60, cd: 0.3, bs: 2109, rad: 16, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
   // Planierpanzer (Tier III, Rebels): the Rebels' answer to the Zarewitsch, 150.000 cheaper (card 380.000), costs scrap. Same damage per second, a little less armour.
-  plz: { fuel: 1.5, c: 350_000, hp: 1100, d: 480, r: 900, s: 60, cd: 4.12, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
+  plz: { fuel: 1.5, c: 320_000, hp: 1100, d: 480, r: 900, s: 60, cd: 4.12, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
   // Babushka (Tier III, Krasny Vektor only): a rocket truck. One salvo of `rockets.n` rockets, `gap` apart, fired from the right rail to the left, each
   // somewhere within `scatter` of the target, hurting everything on the ground within `splash`. Then it stands and loads for `load` s before it drives on.
   // K2-Volga (Tier IV, Krasny Vektor only, after the Scud on a MAZ-543): it stands, raises the missile (`scud.raise` s), fires every `cd` s at a target
@@ -261,8 +261,8 @@ function withSpeed(d, k) {
 }
 /** Scrap (the Rebels' own resource, Ben 17.12.2026): every ground vehicle leaves a wreck for 60 s with scrap in it (`scrapOf`: its price / `SCRAP.per`). Every Rebel unit with no enemy to fight walks to the nearest
  *  wreck of any side within `search` and takes `rate` scrap per second out of it while it is within `reach`. The numbers are the AI's choice. */
-export const SCRAP = { per: 25_000, rate: 2, reach: 160, search: 1400 };
-export const scrapOf = (t) => Math.max(1, Math.round(((UNITS[t].c ?? 0) + (UNITS[t].crew ?? 0) * UNITS.sol.c) / SCRAP.per));
+export const SCRAP = { hp: 10, rate: 2, reach: 160, search: 1400, passive: 0.1 };
+export const scrapOf = (hp) => Math.max(1, Math.round(hp / SCRAP.hp)); // 1 scrap per 10 hit points of the vehicle (Ben 17.12.2026)
 /** Vehicles that leave a wreck (60 s, scrap in it). */
 export const REPAIRABLE = new Set(["tgr", "vol", "bab", "btr", "pkr", "plz", "kol", "zar", "mas", "lob", "tec", "mini", "med", "rad", "bik", "bmb"]);
 /** Fortification levels (research Befestigungen Stufe 2 and 3, docs/packages/befestigungs-level.md): factors on health (applied once to the standing emplacements, rt.js), damage, range and fire rate. */
@@ -1092,6 +1092,7 @@ export function stepBattle(b, ev) {
       ev.push({ k: "dismount", x: u.x, y: u.y, team: u.team, id: u.id });
       d = statsFor(b, u);
     }
+    if (b.rt && u.t === "sol" && !u.dead && !u.home && b.factions?.[u.team] === "freedom") (b.scrap ??= [0, 0])[u.team] += SCRAP.passive * dt; // every Rebel infantryman on the field makes 0.1 scrap per second (Ben 17.12.2026)
     if (u.hp <= 0 || u.empty) continue;
     if (u.cons > 0) continue; // still being built (real-time match)
     if (UNITS[u.t].camp || UNITS[u.t].wire || UNITS[u.t].tunnel) continue; // the rally camp, the barricade and the tunnel ends neither shoot nor move
@@ -1204,7 +1205,7 @@ export function stepBattle(b, ev) {
     if (u.hp <= 0 && !u.dead) {
       u.dead = true;
       u.deadAt = b.tick;
-      if (REPAIRABLE.has(u.t)) u.sc = scrapOf(u.t); // the wreck holds scrap
+      if (REPAIRABLE.has(u.t)) u.sc = scrapOf(u.mh); // the wreck holds scrap
       ev.push({ k: "death", u });
     }
   }
