@@ -1298,7 +1298,7 @@
     },
     {
       "status": "test",
-      "version": 272,
+      "version": 273,
       "id": "fraktionsfarben",
       "theme": "Darstellung",
       "icon": "🎨",
@@ -1319,7 +1319,7 @@
     },
     {
       "status": "test",
-      "version": 272,
+      "version": 273,
       "id": "gazprom-aktien",
       "theme": "Spielregeln",
       "icon": "📈",
