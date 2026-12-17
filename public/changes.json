@@ -1223,7 +1223,7 @@
     {
       "id": "babushka",
       "status": "test",
-      "version": 264,
+      "version": 274,
       "theme": "Einheiten",
       "icon": "🚀",
       "title": "Neuer Raketenwerfer Babushka",
@@ -1241,6 +1241,10 @@
         {
           "sha": "fdf554c",
           "text": "Babushka kleiner, Streuradius 250, keine Überschneidung mit Häusern."
+        },
+        {
+          "sha": "71a2cf6",
+          "text": "Babushka: 50 Schaden je Rakete."
         }
       ],
       "why": "Neue Einheit für Krasny Vektor.",
@@ -1269,6 +1273,25 @@
             {
               "sha": "fdf554c",
               "text": "Babushka kleiner, Streuradius 250, keine Überschneidung mit Häusern."
+            }
+          ]
+        },
+        {
+          "id": "babushka-schaden-50",
+          "version": 274,
+          "theme": "Einheiten",
+          "icon": "🚀",
+          "title": "Babushka schwächer",
+          "what": "Jede Rakete macht nur noch 50 statt 200 Schaden.",
+          "try": "Babushka-Salve auf eine Einheit schießen lassen.",
+          "why": "Die Salve war zu stark.",
+          "details": [
+            "Volle Salve höchstens 800 statt 3200 gegen ein Ziel."
+          ],
+          "commits": [
+            {
+              "sha": "71a2cf6",
+              "text": "Babushka: 50 Schaden je Rakete."
             }
           ]
         }
