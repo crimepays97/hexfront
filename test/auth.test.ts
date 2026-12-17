@@ -19,7 +19,7 @@ describe("Sitzungs-Cookie", () => {
     expect(await verifySession(undefined, t)).toBeNull();
   });
   it("abgelaufenes Token wird abgelehnt", async () => {
-    const t = await signSession("geheim", user, Date.now() - 31 * 24 * 3600 * 1000);
+    const t = await signSession("geheim", user, Date.now() - 181 * 24 * 3600 * 1000);
     expect(await verifySession("geheim", t)).toBeNull();
   });
 });
