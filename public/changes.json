@@ -103,7 +103,7 @@
     {
       "id": "bomber",
       "status": "test",
-      "version": 237,
+      "version": 252,
       "theme": "Neue Einheit",
       "icon": "✈️",
       "title": "Bomber (Tier IV)",
@@ -125,6 +125,18 @@
         {
           "sha": "a60797c",
           "text": "Tempo des Bombers um 30 % erhöht (`sim.js`), Test angepasst."
+        },
+        {
+          "sha": "0f58216",
+          "text": "Bomber und Flugplatz; derselbe Commit enthält auch den Lobster."
+        },
+        {
+          "sha": "c05d486",
+          "text": "Festes Bomber-Tempo 250."
+        },
+        {
+          "sha": "845e5ea",
+          "text": "Bomber-Tempo auf 350 erhöht."
         }
       ],
       "why": "Eine vierte Stufe, die man sich erst leisten muss, gibt dem späten Spiel ein Ziel und eine neue Bedrohung für große Heere.",
@@ -136,6 +148,53 @@
         "Er ist ein Drittel schneller als die Cobra und jagt Bodenziele im ganzen Feld. Javelin, Mosquito und Cobra können ihn abschießen.",
         "Er hat ein Wrack (60 s liegen, vom Pionier reparierbar), eine Explosion und eigene Bomben-Effekte.",
         "Noch offen: Modellfehler im Detail (Bombenklappen, Cockpit-Glas), Explosion zu groß, Ton nicht gehört."
+      ],
+      "history": [
+        {
+          "id": "bomber-flugplatz",
+          "version": 248,
+          "theme": "Einheiten",
+          "icon": "✈️",
+          "title": "Bomber mit Bombenteppich und Flugplatz-Ausbau",
+          "what": "Der Bomber wirft 8 Bomben in einer Reihe, fliegt heim, landet, lädt 5 Sekunden und startet wieder. Der Flugplatz bekommt bis zu 5 weitere Landeplätze.",
+          "try": "Flugplatz unter „Gebäude“ öffnen, Landeplätze bauen, mehrere Bomber bestellen und im Hof beobachten.",
+          "why": "Der Bomber soll einen Rhythmus bekommen, und Landeplätze sollen eine Entscheidung sein.",
+          "details": [
+            "Jede Bombe: 500 Schaden im Umkreis 125, über 1000 Einheiten Länge.",
+            "Jeder Ausbau kostet 150.000 $.",
+            "Ohne freien Platz kreist der Bomber über dem Flugplatz."
+          ],
+          "commits": [
+            {
+              "sha": "0f58216",
+              "text": "Bomber und Flugplatz; derselbe Commit enthält auch den Lobster."
+            }
+          ]
+        },
+        {
+          "id": "bomber-tempo",
+          "version": 252,
+          "theme": "Einheiten",
+          "icon": "✈️",
+          "title": "Bomber fliegt immer gleich schnell",
+          "what": "Der Bomber hat ein festes Tempo von 350 und bremst vor Gegnern nicht mehr ab.",
+          "try": "Bomber bestellen und beim Anflug auf Gegner beobachten.",
+          "why": "Er ist eine Unterstützungseinheit und soll nicht wie Bodentruppen marschieren und bremsen.",
+          "details": [
+            "Kein Fraktionsbonus auf das Tempo, auch nicht beim Kartell.",
+            "Nur beim Landen und Starten ist er langsamer."
+          ],
+          "commits": [
+            {
+              "sha": "c05d486",
+              "text": "Festes Bomber-Tempo 250."
+            },
+            {
+              "sha": "845e5ea",
+              "text": "Bomber-Tempo auf 350 erhöht."
+            }
+          ]
+        }
       ]
     },
     {
@@ -172,7 +231,7 @@
       "commits": [
         {
           "sha": "1bdfe96",
-          "text": "Derselbe Sammel-Commit wie bei „Analyse orange“. (Auf main nur der Teil dieser Änderung; Analyse-Orange und Krankenwagen folgen nach ihrer Freigabe.)"
+          "text": "Derselbe Sammel-Commit wie bei „Analyse orange“."
         }
       ],
       "why": "Vorschau und gebaute Barrikade sahen unterschiedlich aus. Das war ein Fehler in der Darstellung, nicht in der Spielregel.",
@@ -216,7 +275,7 @@
       "commits": [
         {
           "sha": "1bdfe96",
-          "text": "Derselbe Sammel-Commit wie bei „Analyse orange“. (Auf main nur der Teil dieser Änderung; Analyse-Orange und Krankenwagen folgen nach ihrer Freigabe.)"
+          "text": "Derselbe Sammel-Commit wie bei „Analyse orange“."
         }
       ],
       "why": "Im Forschungszentrum standen Forschungen, die für die eigene Fraktion gar nichts bringen.",
@@ -384,7 +443,7 @@
     {
       "id": "performance-modus",
       "status": "test",
-      "version": 241,
+      "version": 246,
       "theme": "Bedienung",
       "icon": "⚡",
       "title": "Performance-Modus",
@@ -402,6 +461,22 @@
         {
           "sha": "01926ff",
           "text": "Wracks bleiben auch im Performance-Modus sichtbar."
+        },
+        {
+          "sha": "9aa911a",
+          "text": "Die Anzeige oben links."
+        },
+        {
+          "sha": "c75ac87",
+          "text": "Die drei Entlastungen. Der Commit enthält auch die Musik am Spielende."
+        },
+        {
+          "sha": "8ece4c9",
+          "text": "Reparatur: der Kriegsnebel wurde durch den ersten Commit nicht mehr gezeichnet. Gehört zwingend dazu."
+        },
+        {
+          "sha": "2a48d8d",
+          "text": "Die Flaggen werden gebündelt gezeichnet."
         }
       ],
       "why": "Auf schwächeren Rechnern soll das Spiel flüssiger laufen.",
@@ -409,6 +484,72 @@
         "Nur Optik, die Spielregeln bleiben gleich. Jeder stellt es für sich ein, der Browser merkt es sich.",
         "Feuer, Blitze, Explosionen, Blut und der Atompilz bleiben.",
         "Wie viel Bildrate das bringt, ist noch nicht gemessen."
+      ],
+      "history": [
+        {
+          "id": "fps-anzeige",
+          "version": 242,
+          "theme": "Bedienung",
+          "icon": "📈",
+          "title": "FPS-Anzeige",
+          "what": "Oben links steht klein, wie viele Bilder pro Sekunde das Spiel gerade schafft.",
+          "try": "Ein Spiel starten und oben links unter „Menü“ schauen. Mit und ohne Performance-Modus vergleichen.",
+          "why": "So sieht man, ob das Spiel ruckelt und was der Performance-Modus bringt.",
+          "details": [
+            "Mittelwert der letzten halben Sekunde.",
+            "Immer sichtbar, reine Anzeige."
+          ],
+          "commits": [
+            {
+              "sha": "9aa911a",
+              "text": "Die Anzeige oben links."
+            }
+          ]
+        },
+        {
+          "id": "performance-30fps",
+          "version": 245,
+          "theme": "Bedienung",
+          "icon": "🪶",
+          "title": "Performance-Modus: 30 Bilder, keine Schatten, keine Gefallenen",
+          "what": "Der Performance-Modus zeichnet höchstens 30 Bilder pro Sekunde und lässt Schatten, gefallene Soldaten und Blutlachen weg.",
+          "try": "Optionen, Performance-Modus an. Die FPS-Anzeige steht dann bei etwa 30, Gefallene verschwinden sofort.",
+          "why": "Schwächere Rechner sollen das Spiel flüssig spielen können.",
+          "details": [
+            "Der Haken „Schatten“ ist im Performance-Modus gesperrt.",
+            "Wracks bleiben, weil sie zum Spiel gehören."
+          ],
+          "commits": [
+            {
+              "sha": "c75ac87",
+              "text": "Die drei Entlastungen. Der Commit enthält auch die Musik am Spielende."
+            },
+            {
+              "sha": "8ece4c9",
+              "text": "Reparatur: der Kriegsnebel wurde durch den ersten Commit nicht mehr gezeichnet. Gehört zwingend dazu."
+            }
+          ]
+        },
+        {
+          "id": "flaggen-gebuendelt",
+          "version": 246,
+          "theme": "Darstellung",
+          "icon": "🚩",
+          "title": "Flaggen schneller gezeichnet",
+          "what": "Flaggen, Banner und Markisen auf den Häusern werden gebündelt gezeichnet: zwei statt rund 430 Einzelteile. Sie sehen aus wie vorher.",
+          "try": "Ein Haus einnehmen und das Hissen ansehen, ein Haus einstürzen lassen (Flagge auf dem Haufen), dabei auf die FPS oben links achten.",
+          "why": "Weniger Einzelteile entlasten die CPU, mit und ohne Performance-Modus.",
+          "details": [
+            "Reine Darstellung, keine Regeländerung.",
+            "In der Analyse-Ansicht sind die Flaggen grau ohne Kantenlinien."
+          ],
+          "commits": [
+            {
+              "sha": "2a48d8d",
+              "text": "Die Flaggen werden gebündelt gezeichnet."
+            }
+          ]
+        }
       ]
     },
     {
@@ -435,27 +576,6 @@
       ]
     },
     {
-      "id": "fps-anzeige",
-      "status": "test",
-      "version": 242,
-      "theme": "Bedienung",
-      "icon": "📈",
-      "title": "FPS-Anzeige",
-      "what": "Oben links steht klein, wie viele Bilder pro Sekunde das Spiel gerade schafft.",
-      "try": "Ein Spiel starten und oben links unter „Menü“ schauen. Mit und ohne Performance-Modus vergleichen.",
-      "commits": [
-        {
-          "sha": "9aa911a",
-          "text": "Die Anzeige oben links."
-        }
-      ],
-      "why": "So sieht man, ob das Spiel ruckelt und was der Performance-Modus bringt.",
-      "details": [
-        "Mittelwert der letzten halben Sekunde.",
-        "Immer sichtbar, reine Anzeige."
-      ]
-    },
-    {
       "id": "pak-fahrzeuge",
       "status": "test",
       "version": 243,
@@ -475,31 +595,6 @@
         "Gilt für Boden- und Dach-PaK. MG-Nest und die anderen Stellungen wählen weiter das nächste Ziel.",
         "Ist kein Fahrzeug in Reichweite, schießt die PaK auf Soldaten wie bisher. Auch Hubschrauber zählen als Fahrzeug.",
         "Zusammen mit Dach-Sicht (Version 239): Dach-MG und Dach-PaK sahen vorher Gegner dicht am Haus nicht, das ist dort behoben."
-      ]
-    },
-    {
-      "id": "performance-30fps",
-      "status": "test",
-      "version": 245,
-      "theme": "Bedienung",
-      "icon": "🪶",
-      "title": "Performance-Modus: 30 Bilder, keine Schatten, keine Gefallenen",
-      "what": "Der Performance-Modus zeichnet höchstens 30 Bilder pro Sekunde und lässt Schatten, gefallene Soldaten und Blutlachen weg.",
-      "try": "Optionen, Performance-Modus an. Die FPS-Anzeige steht dann bei etwa 30, Gefallene verschwinden sofort.",
-      "commits": [
-        {
-          "sha": "c75ac87",
-          "text": "Die drei Entlastungen. Der Commit enthält auch die Musik am Spielende."
-        },
-        {
-          "sha": "8ece4c9",
-          "text": "Reparatur: der Kriegsnebel wurde durch den ersten Commit nicht mehr gezeichnet. Gehört zwingend dazu."
-        }
-      ],
-      "why": "Schwächere Rechner sollen das Spiel flüssig spielen können.",
-      "details": [
-        "Der Haken „Schatten“ ist im Performance-Modus gesperrt.",
-        "Wracks bleiben, weil sie zum Spiel gehören."
       ]
     },
     {
@@ -526,48 +621,6 @@
         "Vor dem Outro läuft der erste Teil des Stücks im Kreis, solange die Auswertung dauert.",
         "Der Titel stand bisher etwa 3,5 Sekunden.",
         "Wer die Musik im Radio pausiert hat, hört auch am Ende nichts."
-      ]
-    },
-    {
-      "id": "flaggen-gebuendelt",
-      "status": "test",
-      "version": 246,
-      "theme": "Darstellung",
-      "icon": "🚩",
-      "title": "Flaggen schneller gezeichnet",
-      "what": "Flaggen, Banner und Markisen auf den Häusern werden gebündelt gezeichnet: zwei statt rund 430 Einzelteile. Sie sehen aus wie vorher.",
-      "try": "Ein Haus einnehmen und das Hissen ansehen, ein Haus einstürzen lassen (Flagge auf dem Haufen), dabei auf die FPS oben links achten.",
-      "commits": [
-        {
-          "sha": "2a48d8d",
-          "text": "Die Flaggen werden gebündelt gezeichnet."
-        }
-      ],
-      "why": "Weniger Einzelteile entlasten die CPU, mit und ohne Performance-Modus.",
-      "details": [
-        "Reine Darstellung, keine Regeländerung.",
-        "In der Analyse-Ansicht sind die Flaggen grau ohne Kantenlinien."
-      ]
-    },
-    {
-      "id": "biker-ausweichen",
-      "status": "test",
-      "version": 247,
-      "theme": "Einheiten",
-      "icon": "🏍️",
-      "title": "Guerilla-Biker weicht aus",
-      "what": "Der Biker schaut voraus und fährt um Bäume, Kisten und Häuser herum, statt dagegen zu fahren.",
-      "try": "Als Kartell Guerilla-Biker bestellen und in der Stadt und zwischen den Palmen beobachten.",
-      "commits": [
-        {
-          "sha": "fc2201a",
-          "text": "Der Biker fährt um Hindernisse herum."
-        }
-      ],
-      "why": "Er stieß an Bäume und wirkte mit der Wegsuche überfordert.",
-      "details": [
-        "Vor einer engen Kurve bremst er.",
-        "Ganz ohne Berührungen geht es noch nicht."
       ]
     },
     {
@@ -613,37 +666,69 @@
       ]
     },
     {
-      "id": "bomber-flugplatz",
+      "id": "einheiten-menue",
       "status": "test",
-      "version": 248,
-      "theme": "Einheiten",
-      "icon": "✈️",
-      "title": "Bomber mit Bombenteppich und Flugplatz-Ausbau",
-      "what": "Der Bomber wirft 8 Bomben in einer Reihe, fliegt heim, landet, lädt 5 Sekunden und startet wieder. Der Flugplatz bekommt bis zu 5 weitere Landeplätze.",
-      "try": "Flugplatz unter „Gebäude“ öffnen, Landeplätze bauen, mehrere Bomber bestellen und im Hof beobachten.",
+      "version": 254,
+      "theme": "Menü",
+      "icon": "📖",
+      "title": "Einheiten-Übersicht und Einheiten je Fraktion",
+      "what": "Im Hauptmenü gibt es „Einheiten“: alle Einheiten, Befestigungen und Taktik-Karten mit Bild, Preis und Werten.",
+      "try": "Im Hauptmenü auf „Einheiten“ klicken und durchblättern.",
       "commits": [
         {
-          "sha": "0f58216",
-          "text": "Bomber und Flugplatz; derselbe Commit enthält auch den Lobster."
+          "sha": "ff9b2f1",
+          "text": "Einheitenmenü, Bomber-Werte in der Karte; derselbe Commit ändert auch den Lobster."
+        },
+        {
+          "sha": "1a1a2fc",
+          "text": "Neue Zuordnung der Einheitenkarten, Ochotnik (Waffe snk, Modell), Bot und Server angepasst, Übersicht nach Fraktion, Tests."
         }
       ],
-      "why": "Der Bomber soll einen Rhythmus bekommen, und Landeplätze sollen eine Entscheidung sein.",
+      "why": "Damit man alles vor dem Spiel nachsehen kann.",
       "details": [
-        "Jede Bombe: 500 Schaden im Umkreis 125, über 1000 Einheiten Länge.",
-        "Jeder Ausbau kostet 150.000 $.",
-        "Ohne freien Platz kreist der Bomber über dem Flugplatz."
+        "Die Werte kommen direkt aus dem Spiel und bleiben aktuell.",
+        "Die Bomber-Karte zeigt jetzt die Werte des Bombenteppichs."
+      ],
+      "history": [
+        {
+          "id": "einheiten-je-fraktion",
+          "version": 254,
+          "theme": "Spielregeln",
+          "icon": "🪖",
+          "title": "Jede Fraktion hat ihr eigenes Einheiten-Set",
+          "what": "Jede Einheit gehört jetzt genau einer Fraktion und ist nur dort bestellbar. Krasny Vektor hat einen eigenen Scharfschützen („Ochotnik“, mehr Schaden, anderes Aussehen), die Terra Firma den Scharfschützen mit etwas mehr Reichweite. Die Einheiten-Übersicht im Hauptmenü zeigt eine Tabelle Fraktion mal Tier und jede Fraktion mit ihren Karten.",
+          "try": "Im Hauptmenü „Einheiten“ öffnen: oben die Tabelle, darunter je Fraktion die Karten. Ein Spiel gegen den Bot mit verschiedenen Fraktionen starten: die Einheitenleiste zeigt nur die Karten der gewählten Fraktion (Geheimdienst hat vorerst nur den Radar-LKW).",
+          "why": "Die Fraktionen sollen sich nicht nur durch Boni, sondern durch ihre Einheiten unterscheiden.",
+          "details": [
+            "Terra Firma: Sturmsoldat, Grenadier, Scharfschütze, Sanitäts-LKW, Javelin, Mosquito, Kampfpanzer, Cobra, Mastodon, Bomber.",
+            "Kartell: Hoodlum, Guerilla-Biker. Krasny Vektor: Scorcher, Rekruten-Trupp, Ochotnik, Lobster. Rebellen: Pionier, Technical. AURORA: Radar-LKW.",
+            "Scharfschütze Terra Firma: Reichweite 1375, Schaden 150. Ochotnik: Reichweite 1250, Schaden 170. Gleicher Preis.",
+            "AURORA kann vorerst nichts kämpfen und wird vom Bot nie gezogen; Tier II und III folgen.",
+            "Der Lobster bekommt später von Bene einen Flammenwerfer statt der Kanone."
+          ],
+          "commits": [
+            {
+              "sha": "1a1a2fc",
+              "text": "Neue Zuordnung der Einheitenkarten, Ochotnik (Waffe snk, Modell), Bot und Server angepasst, Übersicht nach Fraktion, Tests."
+            }
+          ]
+        }
       ]
     },
     {
-      "id": "lobster-flammpanzer",
+      "id": "terra-firma",
       "status": "test",
-      "version": 249,
-      "theme": "Einheiten",
-      "icon": "🔥",
-      "title": "Lobster: Flammpanzer für Terra Firma",
-      "what": "Neue Tier-IV-Einheit für Terra Firma: ein massiver Räumpanzer mit Flammenwerfer.",
-      "try": "Als Terra Firma spielen und den Lobster bestellen (1.000.000 $, 150 Chips).",
+      "version": 251,
+      "theme": "Fraktionen",
+      "icon": "🛡️",
+      "title": "Terra Firma: Umbenennung und Lobster",
+      "what": "Die Fraktion Aegis Defence Group wurde in Terra Firma umbenannt.",
+      "try": "Ein Spiel starten und die Fraktionswahl ansehen.",
       "commits": [
+        {
+          "sha": "f44cdcf",
+          "text": "Fraktionsname Terra Firma."
+        },
         {
           "sha": "0f58216",
           "text": "Lobster; derselbe Commit enthält auch den Bomber."
@@ -653,77 +738,36 @@
           "text": "Lobster auf 3000 Leben und Tempo 60; derselbe Commit enthält auch das Einheitenmenü."
         }
       ],
-      "why": "Terra Firma bekommt eine schwere Spezialeinheit.",
-      "details": [
-        "Reichweite 800, alle 0,1 Sekunden 10 Schaden, auch auf Gegner direkt daneben.",
-        "Seine Flamme ist heller und breiter als die des Scorchers.",
-        "3000 Leben, Tempo 60."
-      ]
-    },
-    {
-      "id": "einheiten-menue",
-      "status": "test",
-      "version": 249,
-      "theme": "Menü",
-      "icon": "📖",
-      "title": "Einheitenübersicht im Hauptmenü",
-      "what": "Im Hauptmenü gibt es „Einheiten“: alle Einheiten, Befestigungen und Taktik-Karten mit Bild, Preis und Werten.",
-      "try": "Im Hauptmenü auf „Einheiten“ klicken und durchblättern.",
-      "commits": [
-        {
-          "sha": "ff9b2f1",
-          "text": "Einheitenmenü, Bomber-Werte in der Karte; derselbe Commit ändert auch den Lobster."
-        }
-      ],
-      "why": "Damit man alles vor dem Spiel nachsehen kann.",
-      "details": [
-        "Die Werte kommen direkt aus dem Spiel und bleiben aktuell.",
-        "Die Bomber-Karte zeigt jetzt die Werte des Bombenteppichs."
-      ]
-    },
-    {
-      "id": "bomber-tempo",
-      "status": "test",
-      "version": 252,
-      "theme": "Einheiten",
-      "icon": "✈️",
-      "title": "Bomber fliegt immer gleich schnell",
-      "what": "Der Bomber hat ein festes Tempo von 350 und bremst vor Gegnern nicht mehr ab.",
-      "try": "Bomber bestellen und beim Anflug auf Gegner beobachten.",
-      "commits": [
-        {
-          "sha": "c05d486",
-          "text": "Festes Bomber-Tempo 250."
-        },
-        {
-          "sha": "845e5ea",
-          "text": "Bomber-Tempo auf 350 erhöht."
-        }
-      ],
-      "why": "Er ist eine Unterstützungseinheit und soll nicht wie Bodentruppen marschieren und bremsen.",
-      "details": [
-        "Kein Fraktionsbonus auf das Tempo, auch nicht beim Kartell.",
-        "Nur beim Landen und Starten ist er langsamer."
-      ]
-    },
-    {
-      "id": "terra-firma",
-      "status": "test",
-      "version": 251,
-      "theme": "Fraktionen",
-      "icon": "🛡️",
-      "title": "Aegis heißt jetzt Terra Firma",
-      "what": "Die Fraktion Aegis Defence Group wurde in Terra Firma umbenannt.",
-      "try": "Ein Spiel starten und die Fraktionswahl ansehen.",
-      "commits": [
-        {
-          "sha": "f44cdcf",
-          "text": "Fraktionsname Terra Firma."
-        }
-      ],
       "why": "Neuer Name für die Fraktion.",
       "details": [
         "Boni, Logo und Spezialeinheiten bleiben gleich."
+      ],
+      "history": [
+        {
+          "id": "lobster-flammpanzer",
+          "version": 249,
+          "theme": "Einheiten",
+          "icon": "🔥",
+          "title": "Lobster: Flammpanzer für Terra Firma",
+          "what": "Neue Tier-IV-Einheit für Terra Firma: ein massiver Räumpanzer mit Flammenwerfer.",
+          "try": "Als Terra Firma spielen und den Lobster bestellen (1.000.000 $, 150 Chips).",
+          "why": "Terra Firma bekommt eine schwere Spezialeinheit.",
+          "details": [
+            "Reichweite 800, alle 0,1 Sekunden 10 Schaden, auch auf Gegner direkt daneben.",
+            "Seine Flamme ist heller und breiter als die des Scorchers.",
+            "3000 Leben, Tempo 60."
+          ],
+          "commits": [
+            {
+              "sha": "0f58216",
+              "text": "Lobster; derselbe Commit enthält auch den Bomber."
+            },
+            {
+              "sha": "ff9b2f1",
+              "text": "Lobster auf 3000 Leben und Tempo 60; derselbe Commit enthält auch das Einheitenmenü."
+            }
+          ]
+        }
       ]
     },
     {
@@ -750,42 +794,30 @@
       ]
     },
     {
-      "id": "einheiten-je-fraktion",
-      "status": "test",
-      "version": 254,
-      "theme": "Spielregeln",
-      "icon": "🪖",
-      "title": "Jede Fraktion hat ihr eigenes Einheiten-Set",
-      "what": "Jede Einheit gehört jetzt genau einer Fraktion und ist nur dort bestellbar. Krasny Vektor hat einen eigenen Scharfschützen („Ochotnik“, mehr Schaden, anderes Aussehen), die Terra Firma den Scharfschützen mit etwas mehr Reichweite. Die Einheiten-Übersicht im Hauptmenü zeigt eine Tabelle Fraktion mal Tier und jede Fraktion mit ihren Karten.",
-      "try": "Im Hauptmenü „Einheiten“ öffnen: oben die Tabelle, darunter je Fraktion die Karten. Ein Spiel gegen den Bot mit verschiedenen Fraktionen starten: die Einheitenleiste zeigt nur die Karten der gewählten Fraktion (Geheimdienst hat vorerst nur den Radar-LKW).",
-      "commits": [
-        {
-          "sha": "1a1a2fc",
-          "text": "Neue Zuordnung der Einheitenkarten, Ochotnik (Waffe snk, Modell), Bot und Server angepasst, Übersicht nach Fraktion, Tests."
-        }
-      ],
-      "why": "Die Fraktionen sollen sich nicht nur durch Boni, sondern durch ihre Einheiten unterscheiden.",
-      "details": [
-        "Terra Firma: Sturmsoldat, Grenadier, Scharfschütze, Sanitäts-LKW, Javelin, Mosquito, Kampfpanzer, Cobra, Mastodon, Bomber.",
-        "Kartell: Hoodlum, Guerilla-Biker. Krasny Vektor: Scorcher, Rekruten-Trupp, Ochotnik, Lobster. Rebellen: Pionier, Technical. AURORA: Radar-LKW.",
-        "Scharfschütze Terra Firma: Reichweite 1375, Schaden 150. Ochotnik: Reichweite 1250, Schaden 170. Gleicher Preis.",
-        "AURORA kann vorerst nichts kämpfen und wird vom Bot nie gezogen; Tier II und III folgen.",
-        "Der Lobster bekommt später von Bene einen Flammenwerfer statt der Kanone."
-      ]
-    },
-    {
       "id": "guerillero",
       "status": "test",
-      "version": 255,
+      "version": 258,
       "theme": "Spielregeln",
       "icon": "🫡",
-      "title": "Neue Rebellen-Einheit: der Guerillero",
+      "title": "Rebellen: Guerillero, Tunnel, Biker",
       "what": "Die Rebellen bekommen eine zweite Infanterie-Einheit in Tier I: einen kampferfahrenen Zivilisten mit M2-Karabiner. Er hat dieselben Werte und denselben Preis wie der Sturmsoldat, sieht aber aus wie ein Guerillakämpfer: Baskenmütze mit Stern, Vollbart, olivgrüne Feldjacke, Rucksack.",
       "try": "Ein Spiel mit der Fraktion Rebellen starten: in Tier I gibt es jetzt den Guerillero (60.000 $). Im Hauptmenü unter „Einheiten“ steht er in der Zeile der Rebellen.",
       "commits": [
         {
           "sha": "815c73d",
           "text": "Guerillero: Waffe gue wie der Sturmsoldat, nur Rebellen, Modell, Bot, Tests."
+        },
+        {
+          "sha": "fc2201a",
+          "text": "Der Biker fährt um Hindernisse herum."
+        },
+        {
+          "sha": "b92a161",
+          "text": "Tunnel: Regeln, Karte, Zwei-Klick-Platzierung, Modelle, Tunnelgräber, Tests."
+        },
+        {
+          "sha": "ea07ad2",
+          "text": "Berittener Guerillero, Panzerfaust, Molotow-Werfer samt Modellen, Tests und Karten."
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -793,29 +825,72 @@
         "60.000 $, 100 Leben, 15 Schaden alle 0,5 s, Reichweite 700, Tempo 65 wie der Sturmsoldat; nur für Rebellen bestellbar.",
         "Rebellen-Bots kaufen ihn statt des Sturmsoldaten.",
         "Die Forschung „Kampf“ wirkt auch auf ihn."
-      ]
-    },
-    {
-      "id": "rebellen-tunnel",
-      "status": "test",
-      "version": 256,
-      "theme": "Spielregeln",
-      "icon": "🕳️",
-      "title": "Rebellen: Tunnel und Tunnelgräber",
-      "what": "Die Rebellen bekommen die Befestigung „Tunnel“: erst den Eingang setzen, dann den Ausgang (bis 2000 weit). Tunnelgräber graben ihn aus, danach läuft eigene Infanterie unterirdisch und unsichtbar vom Eingang zum Ausgang.",
-      "try": "Als Rebellen spielen, einen Tunnelgräber bestellen (Tier I, 30.000 $), in der Befestigungsleiste „Tunnel“ anklicken, Eingang und Ausgang setzen. Der Gräber geht unter die Erde und gräbt 50 Länge pro Sekunde; danach gehen Soldaten am Eingang hinein und kommen am Ausgang wieder hoch.",
-      "commits": [
-        {
-          "sha": "b92a161",
-          "text": "Tunnel: Regeln, Karte, Zwei-Klick-Platzierung, Modelle, Tunnelgräber, Tests."
-        }
       ],
-      "why": "Die Rebellen sollen einen eigenen Kniff bekommen: Truppen am Gegner vorbeischleusen.",
-      "details": [
-        "Preis 5.000 $ je angefangene 100 Länge, Länge 200 bis 2000, zählt als eine Befestigung (höchstens 3).",
-        "Tunnelgräber: 30.000 $ (Preis geschätzt), Pistole, Reichweite wie der Hoodlum, geht unter die Erde und gräbt 50 Länge pro Sekunde.",
-        "Eigene Infanterie in der Nähe des fertigen Eingangs geht hinein, ist unten unsichtbar und nicht zu treffen und läuft mit normalem Tempo samt Boni; der Ausgang ist mit Brettern getarnt.",
-        "Nur in eine Richtung, nur eigene Infanterie. Unzerstörbar, man kann ihn nur abreißen (50 % zurück)."
+      "history": [
+        {
+          "id": "biker-ausweichen",
+          "version": 247,
+          "theme": "Einheiten",
+          "icon": "🏍️",
+          "title": "Guerilla-Biker weicht aus",
+          "what": "Der Biker schaut voraus und fährt um Bäume, Kisten und Häuser herum, statt dagegen zu fahren.",
+          "try": "Als Kartell Guerilla-Biker bestellen und in der Stadt und zwischen den Palmen beobachten.",
+          "why": "Er stieß an Bäume und wirkte mit der Wegsuche überfordert.",
+          "details": [
+            "Vor einer engen Kurve bremst er.",
+            "Ganz ohne Berührungen geht es noch nicht."
+          ],
+          "commits": [
+            {
+              "sha": "fc2201a",
+              "text": "Der Biker fährt um Hindernisse herum."
+            }
+          ]
+        },
+        {
+          "id": "rebellen-tunnel",
+          "version": 256,
+          "theme": "Spielregeln",
+          "icon": "🕳️",
+          "title": "Rebellen: Tunnel und Tunnelgräber",
+          "what": "Die Rebellen bekommen die Befestigung „Tunnel“: erst den Eingang setzen, dann den Ausgang (bis 2000 weit). Tunnelgräber graben ihn aus, danach läuft eigene Infanterie unterirdisch und unsichtbar vom Eingang zum Ausgang.",
+          "try": "Als Rebellen spielen, einen Tunnelgräber bestellen (Tier I, 30.000 $), in der Befestigungsleiste „Tunnel“ anklicken, Eingang und Ausgang setzen. Der Gräber geht unter die Erde und gräbt 50 Länge pro Sekunde; danach gehen Soldaten am Eingang hinein und kommen am Ausgang wieder hoch.",
+          "why": "Die Rebellen sollen einen eigenen Kniff bekommen: Truppen am Gegner vorbeischleusen.",
+          "details": [
+            "Preis 5.000 $ je angefangene 100 Länge, Länge 200 bis 2000, zählt als eine Befestigung (höchstens 3).",
+            "Tunnelgräber: 30.000 $ (Preis geschätzt), Pistole, Reichweite wie der Hoodlum, geht unter die Erde und gräbt 50 Länge pro Sekunde.",
+            "Eigene Infanterie in der Nähe des fertigen Eingangs geht hinein, ist unten unsichtbar und nicht zu treffen und läuft mit normalem Tempo samt Boni; der Ausgang ist mit Brettern getarnt.",
+            "Nur in eine Richtung, nur eigene Infanterie. Unzerstörbar, man kann ihn nur abreißen (50 % zurück)."
+          ],
+          "commits": [
+            {
+              "sha": "b92a161",
+              "text": "Tunnel: Regeln, Karte, Zwei-Klick-Platzierung, Modelle, Tunnelgräber, Tests."
+            }
+          ]
+        },
+        {
+          "id": "rebellen-einheiten-2",
+          "version": 258,
+          "theme": "Spielregeln",
+          "icon": "🔥",
+          "title": "Rebellen: Reiter, Panzerfaust, Molotow-Werfer",
+          "what": "Drei neue Rebellen-Einheiten: der Berittene Guerillero (Tier II, schnell, mit Pferd als Zusatzleben), die Panzerfaust (Tier II, Lenkrakete gegen Fahrzeuge) und der Molotow-Werfer (Tier I, Grenadier-Werte plus Feuer).",
+          "try": "Als Rebellen spielen und die drei Karten bestellen. Reiter: das Pferd (200 Leben) wird zuerst getroffen, danach kämpft ein normaler Guerillero zu Fuß weiter. Molotow-Werfer: auf eine Gruppe werfen, im Einschlagkreis brennt 5 Sekunden ein Feuer.",
+          "why": "Die Rebellen sollen auf jeder Stufe etwas Eigenes haben.",
+          "details": [
+            "Berittener Guerillero: Tier II, Tempo 110, 300 Leben, davon 200 das Pferd; 150.000 $ (Preis geschätzt).",
+            "Panzerfaust: Tier II, 300 Schaden, Reichweite 900, 200.000 $, wie der Javelin nur billiger und schwächer.",
+            "Molotow-Werfer: Tier I, Werte wie der Grenadier (100.000 $, Preis geschätzt); das Feuer brennt 5 s im ganzen Einschlagkreis, jede Bodeneinheit darin verliert 5 % ihres Maximallebens pro Sekunde, mehrere Feuer stapeln sich nicht, es trifft auch eigene Einheiten.",
+            "Das Feuer hat noch kein eigenes Bild am Boden, nur die Wirkung."
+          ],
+          "commits": [
+            {
+              "sha": "ea07ad2",
+              "text": "Berittener Guerillero, Panzerfaust, Molotow-Werfer samt Modellen, Tests und Karten."
+            }
+          ]
+        }
       ]
     },
     {
@@ -916,29 +991,6 @@
       "why": "Man sieht, was ein Bonus bringt.",
       "details": [
         "Gilt für alle Einheitenkarten im Match."
-      ]
-    },
-    {
-      "id": "rebellen-einheiten-2",
-      "status": "test",
-      "version": 258,
-      "theme": "Spielregeln",
-      "icon": "🔥",
-      "title": "Rebellen: Reiter, Panzerfaust, Molotow-Werfer",
-      "what": "Drei neue Rebellen-Einheiten: der Berittene Guerillero (Tier II, schnell, mit Pferd als Zusatzleben), die Panzerfaust (Tier II, Lenkrakete gegen Fahrzeuge) und der Molotow-Werfer (Tier I, Grenadier-Werte plus Feuer).",
-      "try": "Als Rebellen spielen und die drei Karten bestellen. Reiter: das Pferd (200 Leben) wird zuerst getroffen, danach kämpft ein normaler Guerillero zu Fuß weiter. Molotow-Werfer: auf eine Gruppe werfen, im Einschlagkreis brennt 5 Sekunden ein Feuer.",
-      "commits": [
-        {
-          "sha": "ea07ad2",
-          "text": "Berittener Guerillero, Panzerfaust, Molotow-Werfer samt Modellen, Tests und Karten."
-        }
-      ],
-      "why": "Die Rebellen sollen auf jeder Stufe etwas Eigenes haben.",
-      "details": [
-        "Berittener Guerillero: Tier II, Tempo 110, 300 Leben, davon 200 das Pferd; 150.000 $ (Preis geschätzt).",
-        "Panzerfaust: Tier II, 300 Schaden, Reichweite 900, 200.000 $, wie der Javelin nur billiger und schwächer.",
-        "Molotow-Werfer: Tier I, Werte wie der Grenadier (100.000 $, Preis geschätzt); das Feuer brennt 5 s im ganzen Einschlagkreis, jede Bodeneinheit darin verliert 5 % ihres Maximallebens pro Sekunde, mehrere Feuer stapeln sich nicht, es trifft auch eigene Einheiten.",
-        "Das Feuer hat noch kein eigenes Bild am Boden, nur die Wirkung."
       ]
     },
     {
