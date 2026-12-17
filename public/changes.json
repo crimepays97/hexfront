@@ -2047,6 +2047,28 @@
           "text": "Schmuggler und Schutzgelderpresser: Regeln, Karten, Modelle, Test"
         }
       ]
+    },
+    {
+      "id": "narco-pickup",
+      "status": "test",
+      "version": 307,
+      "theme": "Einheiten",
+      "icon": "🚙",
+      "title": "Kartell: Narco-Pickup",
+      "what": "Neuer blauer Pickup (Ford Ranger) fürs Drogenkartell mit drei Hoodlums: Beifahrer am Fenster, zwei auf der Ladefläche, die sich zu beiden Seiten und nach hinten drehen.",
+      "try": "Als Drogenkartell die Karte Narco-Pickup (Tier II, 250.000 $) bestellen und beobachten: er fährt durch die Gegner hindurch und schießt dabei zur Seite, nach hinten und mit dem Beifahrer in alle Richtungen.",
+      "why": "Das Kartell bekommt ein schnelles Fahrzeug, das im Vorbeifahren viele kleine Schüsse verteilt.",
+      "details": [
+        "250.000 $, 500 HP, Tempo 110, keine Chips, Waffe und Schaden wie der Hoodlum, Reichweite 650",
+        "Beifahrer schießt in jede Richtung (zur Fahrerseite lehnt er sich über das Dach); die zwei auf der Ladefläche je 100° zur Seite und weiter nach hinten",
+        "Von der KI gewählt, nicht bestätigt: Er fährt immer weiter durch den Gegner hindurch statt anzuhalten; Öl 0,4/s; Größe der Trefferfläche"
+      ],
+      "commits": [
+        {
+          "sha": "8bc6463",
+          "text": "Narco-Pickup: Regeln, Karte, Modell mit Wrack, Test"
+        }
+      ]
     }
   ]
 }
