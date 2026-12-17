@@ -123,7 +123,7 @@
           "text": "Flughöhe: fliegt dauerhaft über dem höchsten Haus (gilt dort auch für die Cobra, die schon live ist)."
         },
         {
-          "sha": "(Tempo)",
+          "sha": "a60797c",
           "text": "Tempo des Bombers um 30 % erhöht (`sim.js`), Test angepasst."
         }
       ],
