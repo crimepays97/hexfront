@@ -684,16 +684,20 @@
     {
       "id": "bomber-tempo",
       "status": "test",
-      "version": 250,
+      "version": 252,
       "theme": "Einheiten",
       "icon": "✈️",
       "title": "Bomber fliegt immer gleich schnell",
-      "what": "Der Bomber hat ein festes Tempo von 250 und bremst vor Gegnern nicht mehr ab.",
+      "what": "Der Bomber hat ein festes Tempo von 350 und bremst vor Gegnern nicht mehr ab.",
       "try": "Bomber bestellen und beim Anflug auf Gegner beobachten.",
       "commits": [
         {
           "sha": "c05d486",
           "text": "Festes Bomber-Tempo 250."
+        },
+        {
+          "sha": "845e5ea",
+          "text": "Bomber-Tempo auf 350 erhöht."
         }
       ],
       "why": "Er ist eine Unterstützungseinheit und soll nicht wie Bodentruppen marschieren und bremsen.",

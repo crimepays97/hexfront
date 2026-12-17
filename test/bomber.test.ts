@@ -14,7 +14,7 @@ const run = (b, secs, ev = []) => { for (let s = 0; s < secs * 60; s++) rtAdvanc
 
 describe("Bomber", () => {
   it("has the agreed numbers", () => {
-    expect(UNITS.bmb).toMatchObject({ hp: 1500, s: 250, fuel: 4, air: 1 });
+    expect(UNITS.bmb).toMatchObject({ hp: 1500, s: 350, fuel: 4, air: 1 });
     expect(cardPrice("bmb")).toBe(2_000_000);
     expect(chipPrice("bmb")).toBe(150);
     expect(TIER.bmb).toBe(4);
@@ -23,7 +23,7 @@ describe("Bomber", () => {
     expect(BMB).toMatchObject({ carpet: 8, length: 1000, splash: 125, dmg: 500, load: 5 });
     expect(REPAIRABLE.has("bmb")).toBe(true);
   });
-  it("always flies at 250: near a foe or far from any, and with the cartel's speed bonus as well", () => {
+  it("always flies at 350: near a foe or far from any, and with the cartel's speed bonus as well", () => {
     for (const faction of ["aegis", "cartel"]) for (const foe of [0, 2500]) {
       const b = world([faction, "aegis"]);
       b.units = b.units.filter((u) => !(UNITS[u.t].bld || UNITS[u.t].fixed));
@@ -33,7 +33,7 @@ describe("Bomber", () => {
       run(b, 1);
       const x0 = u.x, y0 = u.y;
       run(b, 1);
-      expect(Math.hypot(u.x - x0, u.y - y0)).toBeCloseTo(250, 0);
+      expect(Math.hypot(u.x - x0, u.y - y0)).toBeCloseTo(350, 0);
     }
   });
   it("can be ordered by every faction, costs money and chips", () => {
