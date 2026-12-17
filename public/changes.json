@@ -951,7 +951,7 @@
     {
       "id": "guerillero",
       "status": "test",
-      "version": 299,
+      "version": 302,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -1225,7 +1225,7 @@
         },
         {
           "id": "rebellen-schrott",
-          "version": 299,
+          "version": 302,
           "theme": "Spielregeln",
           "icon": "🫡",
           "title": "Rebellen: Schrott statt Pionier, Heckenschütze, Panzerkarre, Planierpanzer",
@@ -1242,7 +1242,8 @@
             "Schrottkosten stehen wie die Mikrochips an anderen Karten: auf der Karte oben rechts mit Zahnrad-Symbol, im Kartenfenster und in der Einheitenübersicht.",
             "Der goldene Stern „Spezialeinheit“ ist bei allen Fraktionen und Einheiten entfernt (Karte, Goldrand, Kartenfenster), weil jede Fraktion ein eigenes Set hat.",
             "Auch die Zeile Spezialeinheiten auf der Fraktionsseite ist entfernt.",
-            "Die Schrott-Anzeige im zweiten Feld über dem Geld zeigt die Rechnung, z. B. „23 × 0,1 = + 2,3/s“ (Infanteristen auf dem Feld mal Schrott pro Sekunde)."
+            "Die Schrott-Anzeige im zweiten Feld über dem Geld zeigt die Rechnung, z. B. „23 × 0,1 = + 2,3/s“ (Infanteristen auf dem Feld mal Schrott pro Sekunde).",
+            "Technical: 150.000 $ + 400 Schrott (vorher 180.000 $). Abbestellen gibt 70 % des Schrotts zurück, wie bei Geld und Chips."
           ],
           "commits": [
             {

@@ -23,14 +23,20 @@ describe("Freedom Fighters", () => {
     expect(unitPrice("kol", "aegis")).toBe(cardPrice("kol"));
     const b = world();
     const m = b.money[0], c = b.chips[0];
+    b.scrap[0] = 1000;
+    expect(cardPrice("tec")).toBe(150_000); // Ben 17.12.2026: Technical 150.000 + 400 scrap
+    expect(unitScrap("tec", "freedom")).toBe(400);
+    expect(unitScrap("tec", "aegis")).toBe(0); // scrap only counts for the Rebels
     expect(rtApply(b, 0, { type: "queue", key: "kol", d: 1 })).toBe("faction"); // the tank is Terra Firma's; the Freedom Fighters pay for their own cards
     expect(rtApply(b, 0, { type: "queue", key: "tec", d: 1 })).toBeNull();
     expect(m - b.money[0]).toBe(unitPrice("tec", "freedom"));
     expect(c - b.chips[0]).toBe(unitChips("tec", "freedom"));
+    expect(b.scrap[0]).toBe(600);
     expect(rtApply(b, 1, { type: "queue", key: "kol", d: 1 })).toBeNull();
     expect(9e7 - b.money[1]).toBe(cardPrice("kol"));
     rtApply(b, 0, { type: "queue", key: "tec", d: -1 });
     expect(b.money[0]).toBe(m - unitPrice("tec", "freedom") + (unitPrice("tec", "freedom") * 7) / 10);
+    expect(b.scrap[0]).toBe(600 + 280); // 70 % of the scrap comes back, like the money and the chips
   });
   it("the research 'Anwerbekampagne' makes every unit 20 % cheaper in money and chips, only for the Rebels", () => {
     expect(RT.research.recruit).toBe(300_000);
@@ -40,7 +46,7 @@ describe("Freedom Fighters", () => {
     expect(unitPrice("tec", "freedom", res)).toBe(Math.round(cardPrice("tec") * 0.8));
     expect(unitChips("jav", "freedom", res)).toBe(Math.round(chipPrice("jav") * 0.8));
     expect(unitPrice("tec", "freedom", {})).toBe(cardPrice("tec"));
-    const b = world(); b.research[0].recruit = true;
+    const b = world(); b.research[0].recruit = true; b.scrap[0] = 1000;
     const m = b.money[0];
     expect(rtApply(b, 0, { type: "queue", key: "tec", d: 1 })).toBeNull();
     expect(m - b.money[0]).toBe(unitPrice("tec", "freedom", res));
