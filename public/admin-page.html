@@ -59,6 +59,17 @@
   .chg .ok { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:auto; }
   .chip { font-size:12px; padding:1px 9px; border-radius:10px; border:1px solid var(--line); color:var(--dim); }
   .chip.y { color:var(--good); border-color:var(--good); } .chip.n { color:var(--warn); border-color:var(--warn); }
+  .chg { cursor:pointer; transition:border-color .15s, background .15s; } .chg:hover { border-color:var(--acc); background:#141c22; }
+  .chg .more { font-size:12px; color:var(--acc); }
+  #modal { position:fixed; inset:0; background:rgba(5,9,12,.72); display:none; place-items:center; z-index:20; padding:20px; }
+  #modal.on { display:grid; }
+  #modal .box { background:var(--panel); border:1px solid var(--line); border-radius:8px; max-width:640px; width:100%; max-height:88vh; overflow:auto; padding:20px 24px; position:relative; }
+  #modal .x { position:absolute; top:10px; right:12px; }
+  #modal h3 { margin:2px 0 8px; font-size:19px; }
+  #modal h4 { margin:16px 0 6px; font-size:12px; letter-spacing:.09em; text-transform:uppercase; color:var(--acc); font-weight:600; }
+  #modal ul { margin:0; padding-left:18px; } #modal li { margin:4px 0; }
+  #modal .cm { display:grid; grid-template-columns:78px 1fr; gap:4px 12px; align-items:baseline; }
+  #modal code { background:var(--bg); padding:0 4px; border-radius:3px; font-size:12px; }
   .agree { background:var(--acc); color:#08141b; border:0; font-weight:600; padding:7px 16px; border-radius:5px; cursor:pointer; }
   .agree.on { background:transparent; color:var(--dim); border:1px solid var(--line); font-weight:400; }
   .agree:disabled { opacity:.5; }
@@ -73,6 +84,7 @@
   <small id="meta">lädt …</small>
   <span id="err"></span>
 </header>
+<div id="modal"></div>
 <main>
   <section id="pendSec"><h2>Wartet auf eure Abnahme</h2><div class="sub">Das läuft zurzeit nur auf dem Testsystem. Probiert es aus und klickt dann auf „Zustimmen“. Das zählt für das Konto, mit dem ihr angemeldet seid. Haben beide zugestimmt, zieht der nächste Claude-Agent es ohne Rückfrage auf Live.</div><div id="pend"><div class="empty">lädt …</div></div></section>
   <section><h2>Überblick</h2><div class="cards" id="cards"></div></section>
@@ -250,9 +262,9 @@ function chgCard(i) {
   const names = by.map((x) => '<span class="chip y">✓ ' + esc(x.name) + '</span>').join('');
   const state = live ? '<span class="chip y">ist live</span>' : ok ? '<span class="chip y">beide haben zugestimmt, geht beim nächsten Mal live</span>' : (names || '') + '<span class="chip n">noch ' + Math.max(0, need - by.length) + ' Zustimmung' + (need - by.length === 1 ? '' : 'en') + ' nötig</span>';
   const btn = live ? '' : '<button type="button" class="agree' + (mine ? ' on' : '') + '" data-agree="' + esc(i.id) + '" data-on="' + (mine ? '0' : '1') + '">' + (mine ? 'Zustimmung zurücknehmen' : 'Zustimmen') + '</button>';
-  return '<div class="chg' + (live || ok ? ' done' : '') + '"><div class="top"><div class="ico">' + esc(i.icon) + '</div><div><div class="tag">' + esc(i.theme) + '</div><h3>' + esc(i.title) + '</h3></div></div>' +
+  return '<div class="chg' + (live || ok ? ' done' : '') + '" data-open="' + esc(i.id) + '"><div class="top"><div class="ico">' + esc(i.icon) + '</div><div><div class="tag">' + esc(i.theme) + '</div><h3>' + esc(i.title) + '</h3></div></div>' +
     '<p>' + esc(i.what) + '</p>' + (i.try ? '<div class="try"><b>Ausprobieren:</b> ' + esc(i.try) + '</div>' : '') +
-    '<div class="ok">' + state + '<span class="chip">Version ' + esc(i.version) + '</span></div>' + (btn ? '<div>' + btn + '</div>' : '') + '</div>';
+    '<div class="ok">' + state + '<span class="chip">Version ' + esc(i.version) + '</span></div><div class="more">Details ansehen ›</div>' + (btn ? '<div>' + btn + '</div>' : '') + '</div>';
 }
 function renderPending(p, ch) {
   const items = (ch && ch.items) || [], open = items.filter((i) => i.status !== 'live'), live = items.filter((i) => i.status === 'live');
@@ -265,7 +277,25 @@ function renderPending(p, ch) {
   h += '<details class="tech"><summary>Technische Liste (Commits)</summary>' + renderTech(p) + '</details>';
   $('pend').innerHTML = h;
 }
-let LAST = null;
+let LAST = null, OPEN = null;
+const md = (t) => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>');
+function renderModal() {
+  const m = $('modal'), i = OPEN && LAST && LAST[1] && LAST[1].items.find((x) => x.id === OPEN);
+  if (!i) { m.classList.remove('on'); return; }
+  const cards = chgCard(i).replace(/ data-open="[^"]*"/, '').replace('<div class="more">Details ansehen ›</div>', '');
+  const cm = (i.commits || []).map((c) => typeof c === 'string' ? { sha: c, text: '' } : c);
+  m.innerHTML = '<div class="box"><button type="button" class="x" id="mx">Schließen ✕</button><div class="chg-grid" style="grid-template-columns:1fr">' + cards.replace('class="chg', 'style="cursor:default;border-left-width:0;padding:0;background:none" class="chg') + '</div>' +
+    (i.why ? '<h4>Warum</h4><div>' + md(i.why) + '</div>' : '') +
+    (i.details && i.details.length ? '<h4>Was genau sich ändert</h4><ul>' + i.details.map((d) => '<li>' + md(d) + '</li>').join('') + '</ul>' : '') +
+    (cm.length ? '<h4>Die GitHub-Einträge dazu</h4><div class="cm">' + cm.map((c) => '<a style="color:var(--acc)" href="https://github.com/crimepays97/hexfront/commit/' + esc(c.sha) + '" target="_blank" rel="noopener">' + esc(c.sha) + '</a><span>' + md(c.text) + '</span>').join('') + '</div>' : '') + '</div>';
+  m.classList.add('on');
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('button[data-agree]')) return;
+  if (e.target.id === 'mx' || e.target.id === 'modal') { OPEN = null; renderModal(); return; }
+  const c = e.target.closest('[data-open]'); if (c && !e.target.closest('a') && !e.target.closest('#modal')) { OPEN = c.dataset.open; renderModal(); }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && OPEN) { OPEN = null; renderModal(); } });
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('button[data-agree]'); if (!b) return;
   b.disabled = true;
@@ -276,7 +306,7 @@ async function loadPending() {
   try {
     const [r, c, a] = await Promise.all([fetch('/api/admin/pending', { cache: 'no-store' }), fetch('/changes.json', { cache: 'no-store' }).catch(() => null), fetch('/api/admin/approvals', { cache: 'no-store' }).catch(() => null)]);
     AP = a && a.ok ? await a.json().catch(() => null) : null; LAST = [await r.json(), c && c.ok ? await c.json().catch(() => null) : null];
-    if (r.ok) renderPending(LAST[0], LAST[1]);
+    if (r.ok) { renderPending(LAST[0], LAST[1]); if (OPEN) renderModal(); }
   } catch (e) { /* the rest of the page does not depend on it */ }
 }
 

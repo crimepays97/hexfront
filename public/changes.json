@@ -1,6 +1,6 @@
 {
   "updated": "17.12.2026",
-  "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. Zustimmungen kommen von der Admin-Seite (zwei verschiedene Admin-Konten für die aktuelle version). commits/hint: wo der Agent die Änderung zum Rüberziehen findet.",
+  "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
       "id": "admin-zustimmen",
@@ -11,8 +11,23 @@
       "title": "Admin-Seite: Zustimmen-Knopf",
       "what": "Auf jeder Karte steht „Zustimmen“. Das zählt für das Konto, mit dem man angemeldet ist. Haben zwei verschiedene Konten zugestimmt, darf der nächste Claude-Agent die Änderung nach Live ziehen.",
       "try": "",
-      "commits": [],
-      "hint": "Admin-Ausnahme: ohne Benes Zustimmung direkt live (Ben 17.12.2026)."
+      "commits": [
+        {
+          "sha": "905e4bf",
+          "text": "Der Zustimmen-Knopf und die Abfrage `/api/approvals` für die Agenten."
+        },
+        {
+          "sha": "6f1be0c",
+          "text": "Die Karten selbst (Thema, Erklärung, Ausprobieren)."
+        }
+      ],
+      "why": "Bisher musste einer von euch im Chat „Bene hat zugestimmt“ sagen und die KI musste das glauben. Jetzt steht die Zustimmung nachprüfbar auf dem Server, mit Namen und Version.",
+      "details": [
+        "Der Knopf zählt für das Discord-Konto, mit dem du angemeldet bist. Nochmal klicken nimmt die Zustimmung zurück.",
+        "Gezählt wird je Änderung und je Version: Ändert sich die Änderung später, verfallen die alten Zustimmungen.",
+        "Zwei verschiedene Konten genügen („ok“). Ein Konto kann nicht doppelt zählen.",
+        "Ein Claude-Agent liest ohne Anmeldung `/api/approvals` und sieht nur Zahlen, keine Namen."
+      ]
     },
     {
       "id": "admin-gaeste",
@@ -23,8 +38,19 @@
       "title": "Admin-Seite: Gäste-Spiele und Zuschauen",
       "what": "Neuer Abschnitt „Gäste“ listet jedes beendete Spiel ohne Anmeldung (ab jetzt). Bei jedem laufenden Spiel gibt es den Link „zuschauen“.",
       "try": "",
-      "commits": [],
-      "hint": "Admin-Ausnahme, direkt live."
+      "commits": [
+        {
+          "sha": "16a2bc7",
+          "text": "Gäste-Liste, Zuschauen-Link und die Regel-Ausnahme für die Admin-Seite."
+        }
+      ],
+      "why": "Spiele von Leuten ohne Discord-Anmeldung kamen in der Auswertung gar nicht vor, und ein laufendes Spiel konnte man nicht ansehen.",
+      "details": [
+        "Jedes beendete Spiel mit mindestens einem Gast landet in einer eigenen Liste: Wann, wer, gegen wen oder Bot, Fraktionen, Sieger, Dauer.",
+        "Vor dieser Version gespielte Gast-Spiele sind nicht gespeichert und lassen sich nicht nachtragen.",
+        "Bei jedem laufenden Spiel steht „zuschauen“: Das öffnet das Spiel als Zuschauer (Adresse `/#<Raumname>`).",
+        "Das Tutorial zählt nicht."
+      ]
     },
     {
       "id": "bomber",
@@ -36,10 +62,28 @@
       "what": "Ein großes Militärflugzeug nach dem Vorbild der B-17 mit vier Propellern. Es fliegt Bodenziele an, wirft Bomben, dreht eine weite Kurve und kommt wieder. Jede Bombe macht großen Schaden in der Mitte und weniger am Rand. Er kostet 2 Mio. $ und 150 Chips und verbraucht viel Öl.",
       "try": "Mit dem Cheat Geld und Chips holen, einen Bomber bestellen und zusehen, wie er auf Infanterie in der Feldmitte bombt. Wrack und repariertes Wrack (Pionier) ansehen.",
       "commits": [
-        "64aab03",
-        "e93bda0"
+        {
+          "sha": "64aab03",
+          "text": "Der Bomber selbst: Karte, Flugbahn mit Wendekreis, Bombe, drei Modelle (lebend, Wrack, repariert), Explosion."
+        },
+        {
+          "sha": "e93bda0",
+          "text": "Marschtempo und Jagd: im Verhältnis wie die Cobra, sucht Ziele im ganzen Feld."
+        },
+        {
+          "sha": "88551e7",
+          "text": "Flughöhe: fliegt dauerhaft über dem höchsten Haus (gilt dort auch für die Cobra, die schon live ist)."
+        }
       ],
-      "hint": "Dazu der Bomber-Anteil von 88551e7 (render3d.js, wreck-fall.js: Flughöhe für bmb). Die Cobra-Flughöhe ist schon live. Enthält viele Dateien, mit Konflikten rechnen."
+      "why": "Eine vierte Stufe, die man sich erst leisten muss, gibt dem späten Spiel ein Ziel und eine neue Bedrohung für große Heere.",
+      "details": [
+        "Vorbild ist die Boeing B-17 mit vier Propellern. Er kostet 2 Mio. $ und 150 Chips, hat 1500 Lebenspunkte und braucht 4 Öl pro Sekunde.",
+        "Er fliegt eine weite Kurve, wirft eine Bombe, wenn das Ziel genau vor ihm liegt, und holt wieder aus. Er überquert nie die letzte Linie.",
+        "Bombe: 1500 Schaden in der Mitte (bis 100 Abstand), 500 im Ring bis 150, Häuser bis 150 mit 1500. Kein Schaden an Lufteinheiten und nie an eigenen.",
+        "Er ist ein Drittel schneller als die Cobra und jagt Bodenziele im ganzen Feld. Javelin, Mosquito und Cobra können ihn abschießen.",
+        "Er hat ein Wrack (60 s liegen, vom Pionier reparierbar), eine Explosion und eigene Bomben-Effekte.",
+        "Noch offen: Modellfehler im Detail (Bombenklappen, Cockpit-Glas), Explosion zu groß, Ton nicht gehört."
+      ]
     },
     {
       "id": "analyse-orange",
@@ -51,9 +95,17 @@
       "what": "In der Analyse-Ansicht sind die eigenen Befestigungen (Mörser, MG-Nester, Panzerabwehr, Stacheldraht, Dachstellungen) jetzt immer orange. So findet man sie sofort zwischen den blauen und roten Einheiten.",
       "try": "Ein Match starten, ein paar Stellungen bauen und oben links auf „Analyse“ klicken.",
       "commits": [
-        "1bdfe96"
+        {
+          "sha": "1bdfe96",
+          "text": "Gemeinsamer Commit mit Barrikaden-Drehung, Krankenwagen und Forschungsfilter (alle vier gehören zusammen auf Staging)."
+        }
       ],
-      "hint": "Gemeinsamer Commit mit Barrikaden, Krankenwagen und Forschung. Nur dann nach main, wenn diese vier freigegeben sind, sonst per Hand trennen."
+      "why": "In der Analyse-Ansicht sind alle Modelle grau. Die eigenen Stellungen gingen darin unter.",
+      "details": [
+        "Orange sind Mörser, MG-Nester, Panzerabwehr, die beiden Start-MG-Nester und Stellungen auf Dächern.",
+        "Es gilt nur für deine eigenen Stellungen. Gegner bleiben so gefärbt wie bisher.",
+        "Die Farbe ist ein kräftiges Orange mit leichtem Leuchten und hellen Kanten."
+      ]
     },
     {
       "id": "barrikaden",
@@ -65,9 +117,17 @@
       "what": "Die Vorschau hat sich schon gedreht, die gebaute Barrikade stand aber immer in der Standardrichtung. Jetzt steht sie so, wie sie gesetzt wurde.",
       "try": "Stacheldraht wählen, mit R drehen, setzen und prüfen, dass die gebaute Barrikade genauso schräg liegt wie die Vorschau.",
       "commits": [
-        "1bdfe96"
+        {
+          "sha": "1bdfe96",
+          "text": "Derselbe Sammel-Commit wie bei „Analyse orange“."
+        }
       ],
-      "hint": "siehe analyse-orange"
+      "why": "Vorschau und gebaute Barrikade sahen unterschiedlich aus. Das war ein Fehler in der Darstellung, nicht in der Spielregel.",
+      "details": [
+        "Der Server hat die Drehung gespeichert, aber das Bild las ein anderes Feld und zeichnete die Standardrichtung.",
+        "Jetzt liest die Darstellung die gespeicherte Drehung (`wa`).",
+        "Kein Einfluss auf die Regeln: Wer wo steht, ändert sich nicht, nur das Bild."
+      ]
     },
     {
       "id": "krankenwagen",
@@ -79,9 +139,17 @@
       "what": "Der Sanitätswagen von Aegis heilt jetzt 40 statt 20 Leben pro Sekunde, für alle eigenen Einheiten und Stellungen in seinem Kreis.",
       "try": "Als Aegis spielen, den Krankenwagen bestellen und beobachten, wie schnell beschädigte Einheiten in seiner Nähe heilen.",
       "commits": [
-        "1bdfe96"
+        {
+          "sha": "1bdfe96",
+          "text": "Derselbe Sammel-Commit wie bei „Analyse orange“."
+        }
       ],
-      "hint": "siehe analyse-orange"
+      "why": "Der Sanitätswagen war im Verhältnis zu seinem Preis zu schwach.",
+      "details": [
+        "Heilung steigt von 20 auf 40 Lebenspunkte pro Sekunde.",
+        "Er heilt alle eigenen Einheiten und Stellungen in seinem Kreis (Reichweite 400), auch Stellungen. Mehrere Wagen heilen dasselbe Ziel nicht doppelt.",
+        "Der Kartentext zeigt den neuen Wert."
+      ]
     },
     {
       "id": "forschung-fraktion",
@@ -93,9 +161,18 @@
       "what": "„Handfeuerwaffen DIY“ macht den Hoodlum schneller schießen. Sie erscheint jetzt nur noch beim Drogenkartell und bei Krasny Vektor (dessen Rekruten dieselbe Waffe tragen). Bei den anderen Fraktionen taucht sie gar nicht mehr auf.",
       "try": "Im Forschungszentrum, Reiter „Einheiten“, als Aegis und als Kartell nachsehen. Aegis sollte die Forschung nicht sehen.",
       "commits": [
-        "1bdfe96"
+        {
+          "sha": "1bdfe96",
+          "text": "Derselbe Sammel-Commit wie bei „Analyse orange“."
+        }
       ],
-      "hint": "siehe analyse-orange"
+      "why": "Im Forschungszentrum standen Forschungen, die für die eigene Fraktion gar nichts bringen.",
+      "details": [
+        "„Handfeuerwaffen DIY“ gilt für den Hoodlum und die Uzi-Rekruten, also nur Drogenkartell und Krasny Vektor.",
+        "Der Server lehnt sie bei den anderen mit dem Fehler `faction` ab, nicht nur die Anzeige blendet sie aus.",
+        "Ohne Fraktion (Tutorial) bleibt alles offen.",
+        "Offene Frage an euch: Soll sie nur für das Kartell gelten? Krasny steht drin, weil die Rekruten dieselbe Waffe tragen."
+      ]
     },
     {
       "id": "login",
@@ -105,7 +182,22 @@
       "icon": "🔑",
       "title": "Discord-Anmeldung bleibt gespeichert",
       "what": "Das Anmelde-Cookie hält 180 Tage und wird bei jedem Besuch erneuert. Wenn dein Browser Cookies beim Schließen löscht, hilft das nicht (Ausnahme eintragen).",
-      "try": ""
+      "try": "",
+      "why": "Ben musste sich zu oft neu bei Discord anmelden.",
+      "details": [
+        "Das Anmelde-Cookie hielt 30 Tage und hält jetzt 180 Tage. Es wird bei jedem Besuch erneuert.",
+        "Wenn der Browser Cookies beim Schließen löscht (Edge: „Cookies und andere Websitedaten“ bei „Browserdaten beim Schließen löschen“), hilft das nicht. Dann die Spielseiten bei „Nicht löschen“ eintragen."
+      ],
+      "commits": [
+        {
+          "sha": "0c18f82",
+          "text": "Cookie 180 Tage, bei jedem Besuch erneuert."
+        },
+        {
+          "sha": "b8ea46f",
+          "text": "Test angepasst."
+        }
+      ]
     },
     {
       "id": "dach",
@@ -115,7 +207,27 @@
       "icon": "🏠",
       "title": "Dachstellungen: richtiger Platz, Bonus 100, Panzer schießen aufs Haus",
       "what": "Stellungen auf Häusern stehen auf dem obersten Dach statt im Stockwerk. Ihr Reichweitenbonus ist 100 statt 200. Kampfpanzer und Mastodon beschießen Häuser mit gegnerischer Dachstellung.",
-      "try": ""
+      "try": "",
+      "why": "Stellungen auf Häusern steckten im Haus statt auf dem Dach, und Panzer ignorierten sie.",
+      "details": [
+        "Mörser, MG-Nest und Panzerabwehr stehen auf dem obersten Dach (bei mehrstöckigen Häusern auf der kleineren oberen Etage).",
+        "Der Reichweitenbonus auf dem Dach ist 100 statt 200.",
+        "Kampfpanzer und Mastodon beschießen ein Haus mit gegnerischer Dachstellung, wenn sonst nichts in Reichweite ist. Fällt das Haus, sind die Stellungen weg."
+      ],
+      "commits": [
+        {
+          "sha": "e03056b",
+          "text": "Stellungen und Besatzung auf dem obersten Dach."
+        },
+        {
+          "sha": "676bf3c",
+          "text": "Panzer beschießen Häuser mit gegnerischer Dachstellung."
+        },
+        {
+          "sha": "4b5612f",
+          "text": "Dachbonus 200 auf 100."
+        }
+      ]
     },
     {
       "id": "kleinkram",
@@ -125,7 +237,23 @@
       "icon": "💬",
       "title": "Discord-Knopf im Menü, Pionier 500, Cobra fliegt über den Häusern",
       "what": "Im Startmenü gibt es „Discord-Server beitreten“. Der Pionier hat 500 Reichweite (Waffe und Reparatur). Die Cobra fliegt dauerhaft über dem höchsten Haus.",
-      "try": ""
+      "try": "",
+      "why": "Drei kleine Dinge aus einer Runde.",
+      "details": [
+        "Discord-Knopf im Startmenü: öffnet die Einladung zum Server in einem neuen Tab.",
+        "Pionier: Reichweite 500 für Waffe und Reparatur (vorher 250).",
+        "Die Cobra fliegt dauerhaft über dem höchsten Haus, nicht mehr hindurch."
+      ],
+      "commits": [
+        {
+          "sha": "9c1fa5e",
+          "text": "Discord-Knopf im Startmenü."
+        },
+        {
+          "sha": "fae29df",
+          "text": "Cobra-Flughöhe und Pionier-Reichweite."
+        }
+      ]
     }
   ]
 }
