@@ -1005,6 +1005,10 @@
         {
           "sha": "8a2b9bc",
           "text": "Nachtrag Ben: 0,1 Schrott/s je Infanterist, Wrack 1 Schrott je 10 Leben, Preise 500/600 Schrott"
+        },
+        {
+          "sha": "60873fe",
+          "text": "Schrottpreise verdoppelt: Panzerkarre 1000, Planierpanzer 1200"
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -1199,6 +1203,10 @@
             {
               "sha": "8a2b9bc",
               "text": "Nachtrag Ben: 0,1 Schrott/s je Infanterist, Wrack 1 Schrott je 10 Leben, Preise 500/600 Schrott"
+            },
+            {
+              "sha": "60873fe",
+              "text": "Schrottpreise verdoppelt: Panzerkarre 1000, Planierpanzer 1200"
             }
           ]
         }
