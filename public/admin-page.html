@@ -71,6 +71,7 @@
   .chip { font-size:12px; padding:1px 9px; border-radius:10px; border:1px solid var(--line); color:var(--dim); }
   .chip.y { color:var(--good); border-color:var(--good); } .chip.n { color:var(--warn); border-color:var(--warn); }
   .chg { cursor:pointer; transition:border-color .15s, background .15s; } .chg:hover { border-color:var(--acc); background:#141c22; }
+  #modal .hist { border-left:2px solid var(--line); margin:6px 0 0 4px; padding-left:14px; } #modal .hist > div { margin:0 0 14px; } #modal .hist .tag { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); } #modal .hist b { font-weight:600; }
   .chg .more { font-size:12px; color:var(--acc); }
   #modal { position:fixed; inset:0; background:rgba(5,9,12,.72); display:none; place-items:center; z-index:20; padding:20px; }
   #modal.on { display:grid; }
@@ -324,7 +325,7 @@ function chgCard(i) {
   const cls = live || st === 'ok' ? ' done' : st === 'open' ? '' : ' bad';
   return '<div class="chg' + cls + '" data-open="' + esc(i.id) + '"><div class="top"><div class="ico">' + esc(i.icon) + '</div><div><div class="tag">' + esc(i.theme) + '</div><h3>' + esc(i.title) + '</h3></div></div>' +
     '<p>' + esc(i.what) + '</p>' + (i.try ? '<div class="try"><b>Ausprobieren:</b> ' + esc(i.try) + '</div>' : '') +
-    '<div class="ok">' + state + '<span class="chip">Version ' + esc(i.version) + '</span></div><div class="more">Details ansehen ›</div>' + btn + '</div>';
+    '<div class="ok">' + state + '<span class="chip">Version ' + esc(i.version) + '</span>' + (i.history && i.history.length ? '<span class="chip">Verlauf: ' + i.history.length + ' Nachbesserung' + (i.history.length === 1 ? '' : 'en') + '</span>' : '') + '</div><div class="more">Details ansehen ›</div>' + btn + '</div>';
 }
 const full = (ts) => new Date(ts).toLocaleString('de', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' Uhr';
 async function loadMlog() {
@@ -360,6 +361,7 @@ function renderModal() {
   m.innerHTML = '<div class="box"><button type="button" class="x" id="mx">Schließen ✕</button><div class="chg-grid" style="grid-template-columns:1fr">' + cards.replace('class="chg', 'style="cursor:default;border-left-width:0;padding:0;background:none" class="chg') + '</div>' +
     (i.why ? '<h4>Warum</h4><div>' + md(i.why) + '</div>' : '') +
     (i.details && i.details.length ? '<h4>Was genau sich ändert</h4><ul>' + i.details.map((d) => '<li>' + md(d) + '</li>').join('') + '</ul>' : '') +
+    (i.history && i.history.length ? '<h4>Verlauf: was danach noch dazukam</h4><div class="hist">' + i.history.map((h) => '<div><div class="tag">' + esc(h.theme) + ' · Version ' + esc(h.version) + '</div><b>' + esc(h.icon) + ' ' + esc(h.title) + '</b><div>' + esc(h.what) + '</div>' + (h.try ? '<div class="dim"><b>Ausprobieren:</b> ' + esc(h.try) + '</div>' : '') + (h.details && h.details.length ? '<ul>' + h.details.map((d) => '<li>' + md(d) + '</li>').join('') + '</ul>' : '') + '</div>').join('') + '</div>' : '') +
     (cm.length ? '<h4>Die GitHub-Einträge dazu</h4><div class="cm">' + cm.map((c) => '<a style="color:var(--acc)" href="https://github.com/crimepays97/hexfront/commit/' + esc(c.sha) + '" target="_blank" rel="noopener">' + esc(c.sha) + '</a><span>' + md(c.text) + '</span>').join('') + '</div>' : '') + '</div>';
   m.classList.add('on');
 }
