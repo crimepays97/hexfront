@@ -532,8 +532,38 @@ function decoFor(b) {
   if (decoCity !== key) { decoCity = key; const l = decoSrc(b.city); deco = l ? (deco && deco.list === l ? deco : makeDecoIndex(l)) : null; }
   return deco;
 }
+/** The motorbike cannot flatten anything and its turns are wide at speed, so it does not get pushed round things like the others: it looks ahead and takes the heading nearest to the
+ *  wanted one whose lane is free of scenery and houses (u.av: the side it is passing on, kept until the way is free). `reach`: no need to look further than that. */
+const BIKE_SWERVE = [0.25, 0.5, 0.8, 1.15, 1.5, 1.9, 2.4];
+function bikeWay(b, u, want, sp, reach = 1e9) {
+  const L = Math.min(reach, 50 + sp * 0.7), half = hbOf(u) * 0.6 + 6;
+  const free = (h) => {
+    const cx = dcos(h), cy = dsin(h), ey = u.y + cy * L;
+    let ok = true;
+    if (deco) {
+      const look = (id, d) => {
+        const dx = d.x - u.x, dy = d.y - u.y, along = dx * cx + dy * cy;
+        if (along > 0 && along < L + d.r && Math.abs(dy * cx - dx * cy) < d.r + half) ok = false;
+      };
+      decoNear(deco, deco.solid, u.x + cx * L * 0.5, u.y + cy * L * 0.5, L * 0.5 + half, look);
+      decoNear(deco, deco.soft, u.x + cx * L * 0.5, u.y + cy * L * 0.5, L * 0.5 + half, look);
+    }
+    return ok && !(b.city && cityBlocked(b.city, u.x, u.y, u.x + cx * L, ey, hbOf(u) - 2)); // (less than his body: pressed against a wall he still finds the ways along it)
+  };
+  if (free(want)) { delete u.av; return want; }
+  const side = u.av || (u.id % 2 ? 1 : -1);
+  for (const off of BIKE_SWERVE) for (const k of [side, -side]) if (free(want + k * off)) { u.av = k; return want + k * off; }
+  u.av = side;
+  return want + side * 2.4; // boxed in: turn round on the spot
+}
+/** The speed it swerves at: slow enough for a tight turn. */
+const bikeSlow = (u, sp) => (u.av ? Math.min(sp, UNITS.bik.s * 0.8) : sp);
 function steer(b, u, vx, vy, goal) {
   const sp = len(vx, vy);
+  if (b.rt && sp && UNITS[u.t].bike) {
+    const h = bikeWay(b, u, datan2(vy, vx), sp, goal ? len(goal.x - u.x, goal.y - u.y) : 1e9), v = bikeSlow(u, sp);
+    return [dcos(h) * v, dsin(h) * v];
+  }
   if (!b.rt || !sp || UNITS[u.t].air || (!blocks.length && !(deco && vehicle(u)))) return [vx, vy];
   const nx = -vy / sp, ny = vx / sp; // to the left of the way
   const big = !!UNITS[u.t].armor;
@@ -572,7 +602,6 @@ function steer(b, u, vx, vy, goal) {
     };
     const ax = u.x + (vx / sp) * reach * 0.5, ay = u.y + (vy / sp) * reach * 0.5, ar = reach * 0.6 + 80;
     decoNear(deco, deco.solid, ax, ay, ar, round);
-    if (UNITS[u.t].bike) decoNear(deco, deco.soft, ax, ay, ar, round); // the motorbike cannot flatten the small pieces either: it goes round them like a man
   }
   // (also the ones beside the way: their gap is too small to slip through)
   // several side by side form one wall: their pushes would cancel out, so go round the nearer end of the whole row
@@ -1229,8 +1258,16 @@ function bikeCharge(b, u, e, d, dt, ev) {
       if (k.t >= BIKE.tSwing) u.bk = { ph: "out", t: 0, a0: u.hd };
     }
   }
+  // a house between him and the man: along the paths of the town, not at the wall
+  if (e && b.city && (!u.bk || u.bk.ph !== "swing") && cityBlocked(b.city, u.x, u.y, e.x, e.y, hbOf(u) + 3)) {
+    const way = cityWay(b, u, townClass(u.t));
+    if (way?.inside && u.bk?.ph !== "out") want = datan2(way.y - u.y, way.x - u.x);
+  }
+  // round the palms and the rest; in the swing only what is right in front of the wheel counts, so that the blow stays true
+  want = bikeWay(b, u, want, sp, u.bk?.ph === "swing" ? 40 : e && u.bk?.ph !== "out" ? Math.max(30, len(e.x - u.x, e.y - u.y) - 20) : 1e9);
+  if (u.av) { sp = bikeSlow(u, sp); u.bsp = sp; }
   const v = detour(b, u, dcos(want) * sp, dsin(want) * sp); // houses and walls: round them
-  u.a = roll(u, v[0], v[1], dt, bikeRate(d, sp));
+  u.a = roll(u, v[0], v[1], dt, u.av ? BIKE.turn : bikeRate(d, sp));
   return true;
 }
 
@@ -1241,7 +1278,7 @@ function turn(u, want, dt, rate) {
   let df = want - u.hd;
   while (df > PI) df -= 2 * PI;
   while (df < -PI) df += 2 * PI;
-  const m = (rate ?? (u.t === "bmb" ? UNITS.bmb.s / BMB.R : u.t === "sol" ? TURN_MAN : u.t === "mas" ? MAS.drive : u.t === "bik" ? bikeRate(UNITS.bik, Math.max(len(u.vx ?? 0, u.vy ?? 0), UNITS.bik.s)) : TURN_MACHINE)) * dt; // the biker: the faster he rides, the wider his circle
+  const m = (rate ?? (u.t === "bmb" ? UNITS.bmb.s / BMB.R : u.t === "sol" ? TURN_MAN : u.t === "mas" ? MAS.drive : u.t === "bik" ? u.av ? BIKE.turn : bikeRate(UNITS.bik, Math.max(len(u.vx ?? 0, u.vy ?? 0), UNITS.bik.s)) : TURN_MACHINE)) * dt; // the biker: the faster he rides, the wider his circle
   u.hd = Math.abs(df) <= m ? want : u.hd + (df > 0 ? m : -m);
   return u.hd;
 }
@@ -1487,7 +1524,8 @@ function bikePatrol(b, u, d, sp, dt) {
   while (df > PI) df -= 2 * PI;
   while (df < -PI) df += 2 * PI;
   if (Math.abs(df) > 2.4) want = u.team === 0 ? PI : 0; // about to turn right round: through the own side
-  u.a = roll(u, dcos(want) * sp, dsin(want) * sp, dt, rate);
+  if (d.bike) { want = bikeWay(b, u, want, sp); if (u.av) sp = bikeSlow(u, sp); }
+  u.a = roll(u, dcos(want) * sp, dsin(want) * sp, dt, u.av ? BIKE.turn : rate);
 }
 
 /** Flies up and down in front of the enemy base. */

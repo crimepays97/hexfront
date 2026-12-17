@@ -114,7 +114,7 @@ describe("Befestigung abreissen", () => {
     let maxTurn = 0, last = null, wrongWay = 0, maxX = 0;
     for (let s = 0; s < 60 * 150; s++) {
       rtAdvance(b, b.tick + 1, []);
-      if (last !== null) { let d = bik.hd - last; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; maxTurn = Math.max(maxTurn, Math.abs(d) * 60); }
+      if (last !== null && bik.pat) { let d = bik.hd - last; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; maxTurn = Math.max(maxTurn, Math.abs(d) * 60); }
       last = bik.hd; maxX = Math.max(maxX, bik.x);
       if (bik.pat && bik.x > b.w - b.airLine - 1) wrongWay++;
     }
