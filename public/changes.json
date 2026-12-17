@@ -1013,6 +1013,10 @@
         {
           "sha": "12c7192",
           "text": "DIY-Heli 320.000 + 800 Schrott, Schrottkosten in der Einheiten-Uebersicht"
+        },
+        {
+          "sha": "57742e1",
+          "text": "Stern Spezialeinheit und Goldkarten bei allen Fraktionen entfernt"
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -1218,6 +1222,10 @@
             {
               "sha": "12c7192",
               "text": "DIY-Heli 320.000 + 800 Schrott, Schrottkosten in der Einheiten-Uebersicht"
+            },
+            {
+              "sha": "57742e1",
+              "text": "Stern Spezialeinheit und Goldkarten bei allen Fraktionen entfernt"
             }
           ]
         }
