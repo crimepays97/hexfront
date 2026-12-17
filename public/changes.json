@@ -1559,6 +1559,27 @@
           "text": "RPG-Schütze (im selben Commit: K2-Volga)."
         }
       ]
+    },
+    {
+      "id": "tigr-jeep",
+      "status": "test",
+      "version": 284,
+      "theme": "Einheiten",
+      "icon": "🚙",
+      "title": "Neuer Jeep Tigr",
+      "what": "Krasny Vektor bekommt in Tier II einen Jeep mit MG auf dem Dach.",
+      "try": "Als Krasny Vektor den Tigr bestellen und gegen Soldaten und Helikopter schicken.",
+      "why": "Neue Einheit für Krasny Vektor.",
+      "details": [
+        "220.000 $, keine Mikrochips, 400 Leben, Tempo 90, 1 Öl/s.",
+        "Reichweite 750, 30 Schaden alle 0,35 s, Boden- und Luftziele."
+      ],
+      "commits": [
+        {
+          "sha": "a9a1a69",
+          "text": "Tigr einbauen."
+        }
+      ]
     }
   ]
 }

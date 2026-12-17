@@ -33,11 +33,11 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 /** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
-export const HB = { vol: 44, bab: 26, btr: 30, tun: 30, tux: 30, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, zar: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
+export const HB = { tgr: 28, vol: 44, bab: 26, btr: 30, tun: 30, tux: 30, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, zar: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 /** The ground a vehicle really takes, as [half length, half width] of its drawn hull (measured at USC 2.88, the gun barrel left out).
  *  Vehicles keep this much room among each other: close side by side, further apart one behind the other. */
-export const BODY = { med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], zar: [82, 54], bab: [63, 36], vol: [118, 56], btr: [76, 44], mas: [112, 65], lob: [108, 74] };
+export const BODY = { med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], zar: [82, 54], bab: [63, 36], vol: [118, 56], tgr: [64, 36], btr: [76, 44], mas: [112, 65], lob: [108, 74] };
 export const BODY_GAP = 20;
 /** How two vehicles stand to each other: the hulls as rounded bars along their headings. Returns the free room between them
  *  (negative: they are inside each other) and the direction from a to c in which they part. */
@@ -72,6 +72,8 @@ export const UNITS = {
   // K2-Volga (Tier IV, Krasny Vektor only, after the Scud on a MAZ-543): it stands, raises the missile (`scud.raise` s), fires every `cd` s at a target
   // between `min` and `r`, and drives on only with the missile laid down again. Full damage within `inner`, falling to `edge` x d at `splash`.
   vol: { fuel: 2.5, c: 1_170_000, hp: 900, d: 1000, r: 2000, min: 750, s: 40, cd: 20, rad: 16, noAir: 1, armor: 1, light: 1, crew: 3, wall: 50, long: 65, scud: { raise: 3, flight: 5, splash: 500, inner: 200, edge: 0.4, z: 40, back: 50 } },
+  // Tigr (Tier II, Krasny Vektor only, after the GAZ Tigr): an all-round jeep with a machine gun on the roof, ground and air. Only the gun turns.
+  tgr: { fuel: 1, c: 200_000, hp: 400, d: 30, r: 750, s: 90, cd: 0.35, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
   bab: { fuel: 2, c: 570_000, hp: 800, d: 50, r: 1200, s: 90, cd: 0.25, rad: 14, noAir: 1, armor: 1, light: 1, crew: 3, wall: 44, long: 50, rockets: { n: 16, gap: 0.25, load: 10, scatter: 250, splash: 100, flight: 1.3, z: 29, side: 9 } },
   // Lobster (Tier IV, Aegis only): a heavy flame tank, the Scorcher grown to a Goliath: the jet reaches 800 and burns for 10 every 0.1 s, also 50 % of it within 100 around the target
   lob: { fuel: 2.5, c: 960_000, hp: 3000, d: 10, r: 800, s: 60, cd: 0.1, rad: 20, flame: 1, blast: 100, splash: 0.5, noAir: 1, armor: 1, huge: 1, crew: 4, burn: 0.5 }, // burn: extra oil per second while the flame runs
@@ -257,7 +259,7 @@ function withSpeed(d, k) {
  *  with that many hit points and `atk` of its damage, and is gone completely when destroyed or when the time is up. `reach`: how far he repairs, `search`: how far he looks for a wreck. */
 export const PIO = { rate: 100, share: 0.8, atk: 0.8, life: 60, reach: 500, search: 1800 };
 /** Vehicles that leave a wreck a pioneer can repair. */
-export const REPAIRABLE = new Set(["vol", "bab", "btr", "kol", "zar", "mas", "lob", "tec", "mini", "med", "rad", "bik", "bmb"]);
+export const REPAIRABLE = new Set(["tgr", "vol", "bab", "btr", "kol", "zar", "mas", "lob", "tec", "mini", "med", "rad", "bik", "bmb"]);
 /** Fortification levels (research Befestigungen Stufe 2 and 3, docs/packages/befestigungs-level.md): factors on health (applied once to the standing emplacements, rt.js), damage, range and fire rate. */
 export const FORT_LV = [null, { hp: 1, d: 1, r: 1, cd: 1 }, { hp: 1.35, d: 1.2, r: 1.08, cd: 1 }, { hp: 1.8, d: 1.45, r: 1.16, cd: 0.9 }];
 export const FORT_KINDS = new Set(["mor", "mg", "pak"]);
@@ -949,7 +951,7 @@ function fire(b, u, e, dist, ev) {
     damage(b, e, dm, u.id);
     e.lh = { x: u.x, y: u.y };
     ev.push({ k: "flame", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team, id: u.id, tg: e.id, hot: u.t === "lob" });
-  } else if (u.t === "sol" || u.t === "kol" || u.t === "zar" || u.t === "mas" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "dhe" || u.t === "tec" || u.t === "pak" || u.t === "btr") {
+  } else if (u.t === "sol" || u.t === "kol" || u.t === "zar" || u.t === "mas" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "dhe" || u.t === "tec" || u.t === "pak" || u.t === "btr" || u.t === "tgr") {
     const ms = u.t === "mas", tk = u.t === "kol" || u.t === "zar" || ms; // ms: the Mastodon, a tank gun in every way, only heavier and faster
     const rk = !!d.rocketShot;
     const BS = ms ? 2800 : tk ? 2000 : rk ? 700 : d.bs ?? 1406; // bs: a weapon with its own muzzle velocity
@@ -958,8 +960,8 @@ function fire(b, u, e, dist, ev) {
     const an = datan2(e.y - u.y, e.x - u.x);
     const dh = u.t === "dhe", mt = u.t === "mini" || dh, up = mt && !!UNITS[e.t].air; // the MiG tank's minigun sits high on the turret and tips up at aircraft
     if (mt) u.up = up;
-    const zm = ms ? 17 : tk ? 11 : dh ? 58 : up ? 48 : mt ? 37 : u.t === "tec" ? 52 : u.t === "btr" ? 21 : 7;
-    const ml = Math.min(ms ? 70 : tk ? 40 : mt ? 70 : u.t === "tec" ? 34 : u.t === "btr" ? 24 : 10, dist * 0.5);
+    const zm = ms ? 17 : tk ? 11 : dh ? 58 : up ? 48 : mt ? 37 : u.t === "tec" ? 52 : u.t === "btr" ? 21 : u.t === "tgr" ? 27 : 7;
+    const ml = Math.min(ms ? 70 : tk ? 40 : mt ? 70 : u.t === "tec" ? 34 : u.t === "btr" ? 24 : u.t === "tgr" ? 17 : 10, dist * 0.5);
     // the technical's gun stands at the back of the bed, TEC_GUN behind the middle of the truck
     const back = u.t === "tec" ? TEC_GUN : 0, hd = (u.a ?? (u.team === 1 ? PI : 0)) + (u.yaw ?? 0);
     const mx = u.x - dcos(hd) * back + dcos(an) * ml;
@@ -1164,9 +1166,9 @@ export function stepBattle(b, ev) {
     const dy = e.y - u.y;
     const dist = len(dx, dy) || 1;
     const faces = !d.sp && !UNITS[u.t].fixed; // the fortified nest keeps facing the enemy end
-    if (!faces || u.t === "btr") aim(u, e, dt); // the BTR: only its turret turns to the target, the hull keeps the way (so the side guns are not turned away)
+    if (!faces || u.t === "btr" || u.t === "tgr") aim(u, e, dt); // the BTR: only its turret turns to the target, the hull keeps the way (so the side guns are not turned away)
     else if (u.t === "mas") lay(u, e.x, e.y, dt, dist <= d.r || stuck); // the gun swings only a little: beyond that the whole hull turns, slowly
-    else if ((dist <= d.r || d.bld || stuck) && !slides && u.t !== "btr") u.a = turn(u, datan2(dy, dx), dt); // standing: swings round to the target (not the technical in a fight: only its gun turns)
+    else if ((dist <= d.r || d.bld || stuck) && !slides && u.t !== "btr" && u.t !== "tgr") u.a = turn(u, datan2(dy, dx), dt); // standing: swings round to the target (not the technical in a fight: only its gun turns)
     if (dist <= d.r) {
       if (u.cd <= 0 && (u.t === "mas" ? u.al : !d.sp || u.al) && (!d.rockets || facing(u, dx, dy)) && !(jam && (d.sting || d.jav))) fire(b, u, e, dist, ev);
     } else if (!d.bld && !stuck && !slides) {

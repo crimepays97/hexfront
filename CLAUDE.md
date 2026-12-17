@@ -98,6 +98,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - `vol` K2-Volga (Tier IV, Scud auf MAZ-543): Reichweite 2000, Mindestreichweite 750, Tempo 40, Öl 2,5/s, 20 Chips, alle 20 s eine Rakete mit 1000 Schaden, Radius 500 (voll bis 200, am Rand 40 %), trifft auch Häuser, nur Boden. **Von der KI gewählt:** Preis 1.200.000, HP 900, Aufrichten 3 s, Flugzeit 5 s, der Abfall zum Rand. Sie steht und richtet die Rakete auf (`scudStep` in `sim.js`, `u.er`), Modell `model-volga.js`, Rakete in `rocket-fx.js` (`big`).
 - `rpg` RPG-Schütze (Tier I, 75.000, keine Chips): Reichweite 750, 150 Schaden alle 3,5 s, 150 HP, nur Boden, kleine Sprengwirkung (60). **Fraktion Krasny Vektor, Tempo 60 und Sprengwirkung von der KI gewählt.** Test `test/volga.test.ts`.
 
+## Tigr, Jeep von Krasny Vektor (Tier II, 17.12.2026)
+
+- `tgr` (nach dem GAZ Tigr): 220.000 $ (Einheit 200.000 + 2 Mann), keine Chips, 400 HP, Tempo 90, Reichweite 750, 30 Schaden alle 0,35 s, Öl 1/s, Boden- und Luftziele. Nur das Dach-MG dreht (wie beim BTR). Modell `model-tigr.js`. **Fraktion Krasny Vektor von der KI gewählt.** Test `test/tigr.test.ts`.
+
 ## Stacheldraht-Barrikade (seit 17.12.2026, Paket `docs/packages/stacheldraht.md`)
 
 - Befestigungskarte `wire` (40.000, zählt zu den 10 / 3 je Art). 200 lang, Drehung `r` 0..3 (45°-Schritte, Taste R beim Platzieren, Geistvorschau dreht mit); mindestens `WIRE.gap` 100 zwischen zwei Barrikaden (`fortCheck`, Fehler `gap`). Geometrie in `wire.js`.

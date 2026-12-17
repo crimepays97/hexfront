@@ -107,6 +107,7 @@ const KINDS = {
   lob: { len: 20, side: 14, top: 12, kw: 1, ks: 1.3, plan: { lid: [1, 1], wheel: [3, 4], track: [3, 3], plate: [4, 5], bent: [2, 3], chunk: [3, 4] } },
   vol: { len: 26, side: 13, top: 12, kw: 1, ks: 1.2, plan: { lid: [1, 1], wheel: [4, 7], track: [0, 0], plate: [3, 4], bent: [3, 5], chunk: [3, 4] } },
   bab: { len: 14, side: 9, top: 9, kw: 0.85, ks: 1.05, plan: { lid: [1, 1], wheel: [3, 5], track: [0, 0], plate: [2, 3], bent: [3, 4], chunk: [2, 3] } },
+  tgr: { len: 12, side: 8, top: 9, kw: 0.8, ks: 0.9, plan: { lid: [1, 1], wheel: [2, 4], track: [0, 0], plate: [2, 3], bent: [2, 2], chunk: [1, 2] } },
   btr: { len: 14, side: 9, top: 9, kw: 0.85, ks: 1.05, plan: { lid: [1, 1], wheel: [4, 6], track: [0, 0], plate: [3, 4], bent: [2, 2], chunk: [2, 3] } },
   mas: { len: 21, side: 13, top: 13, kw: 0.95, ks: 1.25, plan: { lid: [1, 1], wheel: [3, 4], track: [3, 3], plate: [4, 5], bent: [2, 3], chunk: [3, 4] } },
   mini: { len: 12, side: 9, top: 9, kw: 1.0, ks: 0.9, plan: { wheel: [4, 4], plate: [2, 3], bent: [1, 2], chunk: [2, 3] } },
