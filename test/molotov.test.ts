@@ -1,4 +1,4 @@
-// The Rebels' Molotov thrower (tier I): the Grenadier's numbers, plus a fire over the blast area (5 s, 5 % max HP/s, no stacking).
+// The Rebels' Molotov thrower (tier I): the Grenadier's numbers, plus a fire over the blast area (5 s, 2 % max HP/s, no stacking).
 import { describe, expect, it } from "vitest";
 // @ts-ignore
 import { createRt, rtAdvance } from "../public/rt.js";
@@ -19,7 +19,7 @@ describe("Molotov thrower", () => {
     expect(UNIT_FACTION.mol).toBe("freedom");
     expect(cardPrice("mol")).toBeGreaterThan(0);
   });
-  it("a fire burns 5 s over the blast area: 5 % of max HP per second, own men too, nothing for the Grenadier", () => {
+  it("a fire burns 5 s over the blast area: 2 % of max HP per second, own men too, nothing for the Grenadier", () => {
     const b = world();
     const gun = put(b, "mol", 0, 2000, 2500); gun.cd = 0;
     const a = put(b, "ak", 1, 2700, 2500), c = put(b, "ak", 1, 2700, 2600); // c is 100 away: inside blast 150
@@ -28,8 +28,8 @@ describe("Molotov thrower", () => {
     b.units = b.units.filter((x: any) => x !== gun); // one throw only
     const hp0 = a.hp;
     rtAdvance(b, b.tick + 60);
-    expect(hp0 - a.hp).toBeGreaterThan(0.04 * 10000);
-    expect(hp0 - a.hp).toBeLessThan(0.06 * 10000 + 5);
+    expect(hp0 - a.hp).toBeGreaterThan(0.016 * 10000);
+    expect(hp0 - a.hp).toBeLessThan(0.024 * 10000 + 5);
     expect(far.hp).toBe(10000);
     rtAdvance(b, b.tick + 60 * (FIRE.secs + 2));
     const after = a.hp; rtAdvance(b, b.tick + 60);
@@ -42,7 +42,7 @@ describe("Molotov thrower", () => {
     const b = world(); const u = put(b, "ak", 1, 2700, 2500);
     b.fires = [{ x: 2700, y: 2500, r: 150, until: b.tick + 600, team: 0, src: 1 }, { x: 2710, y: 2500, r: 150, until: b.tick + 600, team: 0, src: 1 }];
     rtAdvance(b, b.tick + 60);
-    expect(10000 - u.hp).toBeLessThan(0.06 * 10000);
+    expect(10000 - u.hp).toBeLessThan(0.024 * 10000);
   });
   it("the impact (30, splash scaled down) also hurts the thrower's own side", () => {
     const b = world(); const gun = put(b, "mol", 0, 2000, 2500); gun.cd = 0;

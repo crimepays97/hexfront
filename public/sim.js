@@ -560,6 +560,21 @@ function surface(b, u, x, y, ev) {
  *  TUN.dig per second; when the length is dug every digger comes up at the exit. Own infantry near a FINISHED entrance, whose exit lies further towards the enemy,
  *  goes in, walks the tunnel at its own speed (as on the surface, boosts included) and comes up at the exit. Underground a man is out of b.units: nobody sees,
  *  shoots or counts him. Both ends can only be removed by tearing the tunnel down (then everybody inside comes up at the entrance). */
+/** The own entrance that draws this man (TUN.pull): a digger to an unfinished one, other infantry to a finished one whose exit lies ahead; null when none. */
+let tpeKey = null, tpeList = [];
+function tunnelPull(b, u) {
+  if (u.t !== "sol" || u.w === "gur" || u.gar !== undefined || u.flee || u.hp <= 0) return null;
+  if (tpeKey?.b !== b || tpeKey.tick !== b.tick) { tpeKey = { b, tick: b.tick }; tpeList = b.units.filter((e) => e.t === "tun" && !e.dead && !e.home && !(e.cons > 0)); }
+  let best = null, bd = TUN.pull * TUN.pull;
+  for (const e of tpeList) {
+    if (e.team !== u.team) continue;
+    const dir = e.team === 0 ? 1 : -1, done = e.dug >= e.len;
+    if (done ? (e.ex - e.x) * dir < TUN.ahead : u.w !== "grb") continue;
+    const dx = e.x - u.x, dy = e.y - u.y, d2 = dx * dx + dy * dy;
+    if (d2 < bd) { bd = d2; best = e; }
+  }
+  return best;
+}
 function tunnelStep(b, ev) {
   const under = (b.tun ??= []);
   const ends = b.units.filter((u) => u.t === "tun" && !u.dead && !u.home);
@@ -572,8 +587,8 @@ function tunnelStep(b, ev) {
       if (u.team !== e.team || u.t !== "sol" || u.w === "gur" || u.dead || u.home || u.hp <= 0 || u.flee || u.gar !== undefined || take.has(u)) continue;
       const dx = u.x - e.x, dy = u.y - e.y, d2 = dx * dx + dy * dy;
       if (!done) {
-        if (u.w === "grb" && d2 <= TUN.lead * TUN.lead) { take.add(u); under.push({ u, tun: e.id, mode: "dig", ox: u.x, oy: u.y }); ev.push({ k: "tunIn", x: u.x, y: u.y, team: u.team }); }
-      } else if (d2 <= TUN.enter * TUN.enter && !u.tg && (e.ex - e.x) * dir >= TUN.ahead) {
+        if (u.w === "grb" && d2 <= TUN.touch * TUN.touch) { take.add(u); under.push({ u, tun: e.id, mode: "dig", ox: u.x, oy: u.y }); ev.push({ k: "tunIn", x: u.x, y: u.y, team: u.team }); }
+      } else if (d2 <= TUN.touch * TUN.touch && !u.tg && (e.ex - e.x) * dir >= TUN.ahead) {
         take.add(u);
         const d = statsFor(b, u);
         under.push({ u, tun: e.id, mode: "go", p: 0, v: (d.s || 65) + MARCH_ADD, ox: e.x, oy: e.y });
@@ -1105,7 +1120,7 @@ export function stepBattle(b, ev) {
     if (!e) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
       if (b.rt && !d.bld && !stuck) {
-        const hg = b.hz && !UNITS[u.t].air ? houseGoal(b, u) : null; // a house this side does not hold yet: walk there and stay in its area until it is taken
+        const hg = tunnelPull(b, u) ?? (b.hz && !UNITS[u.t].air ? houseGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
         if (hg) {
           if (hg.hold) continue;
           const way = cityWay(b, u, townClass(u.t)), hx = hg.x - u.x, hy = hg.y - u.y, hl = len(hx, hy) || 1;
@@ -1899,7 +1914,7 @@ function moveShells(b, dt, ev) {
   b.shells = b.shells.filter((s) => !s.done);
 }
 
-export const FIRE = { secs: 5, pct: 0.05 }; // Molotov fire: how long it burns, share of a unit's max HP lost per second
+export const FIRE = { secs: 5, pct: 0.02 }; // Molotov fire: how long it burns, share of a unit's max HP lost per second
 export const NADE_SPEED = 787.5;
 const NADE_RISE = 0.19; // seconds on top of the distance: the lob itself
 /** A javelin climbs straight up, then dives onto its target. */

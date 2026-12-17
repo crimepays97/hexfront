@@ -119,14 +119,14 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 ## Tunnel der Rebellen (seit 17.12.2026, V256, Paket `docs/packages/tunnel.md`)
 
 - Befestigungskarte `tun` nur für Rebellen (`FORT_FACTION`/`fortOpen` in `rt-cards.js`): zwei Klicks, erst Eingang (`tun`, in der Bauzone), dann Ausgang (`tux`, getarnt, überall im Feld bis 2000 Länge, Mindestlänge 200); Aktion `fort {key:"tun", x, y, x2, y2}`; Preis 5.000 je angefangene 100 (`tunnel.js`). Zählt als eine Befestigung (nur `tun` hat `bld`), unzerstörbar (`wire`-Flag), Abreißen über `demolish` (auch über den Ausgang), 50 % zurück.
-- Tunnelgräber `grb` (Tier I, 30.000 [Annahme], Rebellen): geht unter die Erde, sobald ein eigener unfertiger Eingang in 500 ist, gräbt dort 50 Länge/s. Fertiger Tunnel: eigene Infanterie in 150 Nähe, ohne Ziel, wenn der Ausgang ≥ 120 weiter Richtung Gegner liegt, geht hinein und kommt am Ausgang hoch. Unter der Erde stehen die Männer in `b.tun` (nicht in `b.units`): unsichtbar, nicht zu treffen (`tunnelStep` in `sim.js`). Test `test/tunnel.test.ts`.
+- Tunnelgräber `grb` (Tier I, 30.000 [Annahme], Rebellen): Der Eingang zieht eigene Gräber (unfertig) und eigene Infanterie ohne Ziel (fertig, Ausgang ≥ 120 weiter Richtung Gegner) aus 500 an (`TUN.pull`, `tunnelPull` in `sim.js`): sie laufen hin und gehen bei 45 Abstand (`TUN.touch`) hinein; Gräber graben 50 Länge/s, die anderen kommen am Ausgang hoch. Unter der Erde stehen die Männer in `b.tun` (nicht in `b.units`): unsichtbar, nicht zu treffen (`tunnelStep` in `sim.js`). Test `test/tunnel.test.ts`.
 
 ## Berittener Guerillero und Panzerfaust (Rebellen, seit 17.12.2026, V257)
 
 - `gur` Berittener Guerillero (Tier II, 3 Plätze, **150.000 [Annahme]**): Werte des Guerilleros, Tempo 110, 300 HP, davon 200 das Pferd (`MOUNT.rider` 1/3 in `sim.js`): fällt die Gesamtzahl auf ein Drittel, steigt der Reiter ab und kämpft als `gue` weiter (100 HP, Tempo 65, Schlag, der das Pferd tötet, geht ganz ins Pferd; Ereignis `dismount`). Reiter gehen nicht in den Tunnel. Test `test/mounted.test.ts`.
 - `rkt` Panzerfaust (Tier II, 3 Plätze, 200.000, Rebellen [Fraktion Annahme]): wie der Javelin (Sturzflug-Rakete, nur Fahrzeuge, Stellungen, Hubschrauber, alle 8 s [Annahme: Feuerrate vom Javelin]), 300 Schaden, Reichweite 900, keine Chips [Annahme]. Test `test/panzerfaust.test.ts`.
 
-- `mol` Molotow-Werfer (Tier I, 100.000 [Annahme: Preis wie Grenadier], Rebellen [Fraktion Annahme]): Werte wie der Grenadier, aber Einschlag nur 30 Schaden (Splash skaliert mit: Rand 60 %), Einschlag trifft auch das eigene Team (`ff`), Feuer 5 s 5 % Maximalleben/s bleibt, eigenes Modell mit Wurfanimation (`molotov` in `model-soldier.js`).
+- `mol` Molotow-Werfer (Tier I, 100.000 [Annahme: Preis wie Grenadier], Rebellen [Fraktion Annahme]): Werte wie der Grenadier, aber Einschlag nur 30 Schaden (Splash skaliert mit: Rand 60 %), Einschlag trifft auch das eigene Team (`ff`), Feuer 5 s 2 % Maximalleben/s (Ben: vorher 5 %), eigenes Modell mit Wurfanimation (`molotov` in `model-soldier.js`).
 
 ## Taktik-Wahl: zwei von vier Schlägen (seit 17.12.2026, V253)
 

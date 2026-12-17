@@ -56,19 +56,32 @@ describe("Rebels' tunnel", () => {
     expect(t.hp).toBe(UNITS.tun.hp);
     expect(foe.tg === null || foe.tg?.t !== "tun").toBe(true);
   });
-  it("a digger who is within range of the unfinished entrance goes under and digs 50 a second", () => {
+  it("a digger at the unfinished entrance goes under and digs 50 a second", () => {
     expect(WEAPONS.grb).toMatchObject({ d: 5, cd: 0.3, r: 500, s: 65 });
     const b = world(); dig(b); run(b, 6); // built
     const e = b.units.find((u: any) => u.t === "tun");
     expect(e.cons).toBe(0);
-    const g = put(b, "grb", 0, 1100, 2500);
+    const g = put(b, "grb", 0, e.x + 20, e.y);
     run(b, 0.2);
     expect(b.units.includes(g)).toBe(false); // underground: out of the list
     run(b, 10);
     expect(e.dug).toBeGreaterThan(450); expect(e.dug).toBeLessThan(550);
-    put(b, "grb", 0, 1100, 2500);
+    put(b, "grb", 0, e.x + 20, e.y);
     const d0 = e.dug; run(b, 1);
     expect(e.dug - d0).toBeGreaterThan(95); // two diggers: 100 a second
+  });
+  it("the entrance draws a digger from 500 away: he walks there, then goes under", () => {
+    const b = world(); dig(b); run(b, 6);
+    const e = b.units.find((u: any) => u.t === "tun");
+    const g = put(b, "grb", 0, e.x + 400, e.y + 100);
+    run(b, 1);
+    expect(b.units.includes(g)).toBe(true); // still walking
+    expect(Math.hypot(g.x - e.x, g.y - e.y)).toBeLessThan(400);
+    run(b, 6);
+    expect(b.units.includes(g)).toBe(false); // underground
+    const far = put(b, "grb", 0, e.x + 900, e.y);
+    run(b, 1);
+    expect(Math.hypot(far.x - e.x, far.y - e.y)).toBeGreaterThan(700); // beyond 500 it is not drawn
   });
   it("when it is dug the diggers come up at the exit, and own infantry now uses it at its own speed", () => {
     const b = world(); dig(b); run(b, 6);
