@@ -184,3 +184,7 @@ body.menu #hud{z-index:12}
 #units .um-f-cartel .fc-logo{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 7px rgba(255,255,255,.45))}
 #units .um-f-cartel.um-tf b{text-shadow:0 0 1px #fff,0 0 2px #fff,0 0 10px rgba(255,255,255,.5)}
 @media (max-height:1000px){#units .um-tf{padding:6px 6px 5px;gap:2px}#units .um-tf .fc-logo{width:40px;height:40px}#units .um-tf b{font-size:14px}#units .um-tf small{font-size:11px}#units .um-tc{padding:5px;gap:5px}}
+
+#units .um-f-aurora{filter:grayscale(1)}
+#units .um-tc.um-f-aurora>*,#units .um-tf.um-f-aurora>:not(.um-soon){opacity:.45}
+#units .um-soon{display:block;margin-top:4px;padding:2px 8px;font-style:normal;font-size:11px;letter-spacing:.2em;text-transform:uppercase;background:#000a;border:1px solid #ffffff66;color:#fff}
