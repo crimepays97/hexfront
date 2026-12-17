@@ -166,23 +166,24 @@ function render() {
   const today = localDay(now), mToday = tl.filter((m) => m[0] >= today).length, m7 = tl.filter((m) => m[0] >= now - 7 * DAY).length;
   const durs = tl.map((m) => m[2]).filter((x) => x > 0).sort((a, b) => a - b), med = durs.length ? durs[Math.floor(durs.length / 2)] : 0;
   // concurrency from sessions
-  const sess = E.sessions.map(([a, b]) => [a, b > 0 ? b : Math.min(now, a + 90 * 60000)]);
+  const LIVE_MAX = 30 * 60000; // a match lasts 20 minutes at most; what is older and was never reported finished was left (tab closed, menu): the server only hears of the end from the browser
+  const sess = E.sessions.map(([a, b]) => [a, b > 0 ? b : Math.min(now, a + LIVE_MAX)]);
   const ev = []; for (const [a, b] of sess) { ev.push([a, 1], [b, -1]); } ev.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
   const peakDay = {}; let cur = 0; for (const [t, dl] of ev) { cur += dl; const k = localDay(t); if (dl > 0) peakDay[k] = Math.max(peakDay[k] || 0, cur); }
   const peak7 = Math.max(0, ...days(7, now).map((t) => peakDay[t] || 0));
-  const startedN = sess.length, finished = E.sessions.filter(([a, b]) => b > 0).length, abandoned = E.sessions.filter(([a, b]) => b === 0 && a < now - 90 * 60000).length;
+  const startedN = sess.length, finished = E.sessions.filter(([a, b]) => b > 0).length, abandoned = E.sessions.filter(([a, b]) => b === 0 && a < now - LIVE_MAX).length;
   const per = E.per, multi = per.filter((p) => p.d >= 2).length, week = per.filter((p) => p.l - p.f >= 7 * DAY).length;
   const newW = E.signups.filter((t) => t >= now - 7 * DAY).length;
   $('cards').innerHTML = [
-    [d.live.length, 'Spiele laufen jetzt (inkl. Gäste)'], [peak7, 'Spitze gleichzeitig, 7 Tage (inkl. Gäste)'], [mToday, 'Spiele heute (nur Angemeldete)'], [m7, 'Spiele in 7 Tagen (nur Angemeldete)'],
+    [d.live.filter((m) => now - m.started <= LIVE_MAX).length, 'Spiele laufen jetzt (inkl. Gäste)'], [peak7, 'Spitze gleichzeitig, 7 Tage (inkl. Gäste)'], [mToday, 'Spiele heute (nur Angemeldete)'], [m7, 'Spiele in 7 Tagen (nur Angemeldete)'],
     [d.users.total, 'Konten mit Discord'], [d.users.day, 'aktiv in 24 h'], [d.users.week, 'aktiv in 7 Tagen'], [newW, 'neue Konten (7 Tage)'],
     [startedN ? pct(finished, startedN) + ' %' : '–', 'gestartete Spiele, die zu Ende gespielt wurden'], [mmss(med), 'mittlere Spieldauer'],
     [per.length ? pct(multi, per.length) + ' %' : '–', 'Spieler an 2+ Tagen aktiv'], [humans + ' / ' + bots, 'gegen Spieler / gegen Bot'],
   ].map(([n, t]) => '<div class="card"><b>' + (typeof n === 'number' ? num(n) : n) + '</b><span>' + esc(t) + '</span></div>').join('');
 
   $('live').innerHTML = d.live.length ? table([{ t: 'Seit' }, { t: 'Spieler' }, { t: 'Art' }, { t: 'Fraktionen' }, { t: 'Version', n: 1 }, { t: 'Zuschauen' }],
-    d.live.map((m) => '<tr><td><span class="pill live">läuft</span> ' + esc(ago(m.started, now)) + '</td><td>' + esc(m.names[0]) + ' <span class="dim">gegen</span> ' + esc(m.names[1]) + '</td><td>' + esc(m.kind) + '</td><td>' + esc(facName(m.facs[0])) + ' · ' + esc(facName(m.facs[1])) + '</td><td class="n">' + (m.ver ?? '') + '</td><td>' + (m.game ? '<a style="color:var(--acc)" href="/#' + esc(m.game) + '" target="_blank" rel="noopener">▶ zuschauen</a>' : '<span class="dim">–</span>') + '</td></tr>'))
-    : '<div class="empty">Im Moment läuft kein Spiel (Tutorial zählt nicht). Abgebrochene Spiele verschwinden nach 90 Minuten.</div>';
+    d.live.map((m) => '<tr><td>' + (now - m.started > LIVE_MAX ? '<span class="pill" title="Nie als beendet gemeldet, älter als 30 Minuten: vermutlich geschlossen oder verlassen">vermutlich verlassen</span>' : '<span class="pill live">läuft</span>') + ' ' + esc(ago(m.started, now)) + '</td><td>' + esc(m.names[0]) + ' <span class="dim">gegen</span> ' + esc(m.names[1]) + '</td><td>' + esc(m.kind) + '</td><td>' + esc(facName(m.facs[0])) + ' · ' + esc(facName(m.facs[1])) + '</td><td class="n">' + (m.ver ?? '') + '</td><td>' + (m.game ? '<a style="color:var(--acc)" href="/#' + esc(m.game) + '" target="_blank" rel="noopener">▶ zuschauen</a>' : '<span class="dim">–</span>') + '</td></tr>'))
+    : '<div class="empty">Im Moment läuft kein Spiel (Tutorial zählt nicht). Verlassene Spiele verschwinden nach 90 Minuten.</div>';
 
   const G = d.guests, mm = (sec) => (sec ? Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') : '–');
   $('guests').innerHTML = '<div class="cards" style="margin-bottom:10px">' + [[G.today, 'Gast-Spiele in 24 h'], [G.week, 'in 7 Tagen'], [G.total, 'insgesamt'], [G.vsBot, 'davon gegen den Bot']].map(([n, t]) => '<div class="card"><b>' + num(n) + '</b><span>' + esc(t) + '</span></div>').join('') + '</div>' +

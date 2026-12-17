@@ -2,6 +2,15 @@
   "note": "Wann sich ändert, was oder wie die Admin-Seite zählt. Zeit = Push auf main (Cloudflare braucht danach etwa 2 bis 4 Minuten bis zum Live-Gang). Neueste zuerst. Jede KI trägt hier eine Zeile ein, sobald sich eine Zählweise ändert (CLAUDE.md, Abschnitt Admin-Seite).",
   "items": [
     {
+      "id": "verlassen",
+      "at": "2026-12-17T14:09:42+01:00",
+      "version": 236,
+      "title": "Verlassene Spiele zählen nicht als laufend",
+      "before": "Ein nie als beendet gemeldetes Spiel zählte 90 Minuten als laufend (Kachel „Spiele laufen jetzt“, Spitze gleichzeitig).",
+      "now": "Nach 30 Minuten gilt es als „vermutlich verlassen“ und zählt nicht mehr.",
+      "note": "Die Spitzenwerte vor diesem Zeitpunkt sind durch verlassene Spiele zu hoch und lassen sich nicht nachrechnen."
+    },
+    {
       "id": "stimmen-global",
       "at": "2026-12-17T14:07:47+01:00",
       "version": 235,
