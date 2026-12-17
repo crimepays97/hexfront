@@ -1,9 +1,10 @@
 // tunnel.js - the Rebels' tunnel (docs/packages/tunnel.md): geometry and prices, shared by the rules (sim.js, rt.js) and the picture.
 // One emplacement with two ends: the entrance `tun` (the card, counts to the limits) and the camouflaged exit `tux`. Nobody can shoot either; only tearing it down removes it.
 export const TUN = {
-  maxLen: 2000, // the tunnel may be this long at most
+  maxLen: 3000, // the tunnel may be this long at most
   minLen: 200, // ... and this long at least
   per100: 5000, // price for every 100 of length, started 100s count in full
+  speed: 1.5, // walking through the finished tunnel: 50 % faster than on the surface
   dig: 50, // length one digger digs per second
   pull: 500, // the entrance draws own diggers (unfinished) and own infantry (finished) from this far: they walk to it
   touch: 45, // ... and go in (dig / walk through) when they stand this close

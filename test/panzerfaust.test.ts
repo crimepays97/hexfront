@@ -12,7 +12,9 @@ const put = (b: any, t: string, w: string | undefined, team: number, x: number, 
 
 describe("Panzerfaust", () => {
   it("has the agreed numbers: tier II, 200K, 300 damage, range 900, a cheaper Javelin", () => {
-    expect(WEAPONS.rkt).toMatchObject({ d: 300, r: 900, jav: 1, armorOnly: 1, antiAir: 1 });
+    expect(WEAPONS.rkt).toMatchObject({ d: 300, r: 900, jav: 1 });
+    expect(WEAPONS.rkt.armorOnly).toBeUndefined(); // it shoots at everything
+    expect(WEAPONS.rkt.blast).toBeGreaterThan(WEAPONS.gl.blast); // a burst like the Grenadier's, only bigger
     expect(WEAPONS.rkt.d).toBeLessThan(WEAPONS.jav.d);
     expect(WEAPONS.rkt.r).toBeLessThan(WEAPONS.jav.r);
     expect(cardPrice("rkt")).toBe(200_000);
@@ -35,12 +37,25 @@ describe("Panzerfaust", () => {
     expect(r.top).toBeLessThan(80); // a slight arch
     expect(j.top).toBeGreaterThan(400); // the Javelin climbs
   });
-  it("hits a vehicle for 300 from 850 away, and ignores soldiers", () => {
+  it("hits a vehicle for 300 from 850 away", () => {
     const b = world(); const gun = put(b, "sol", "rkt", 0, 2000, 2500); gun.cd = 0;
     const tank = put(b, "kol", undefined, 1, 2850, 2500); tank.cd = 999; tank.hp = tank.mh = 5000;
-    const sol = put(b, "sol", "ak", 1, 2600, 2500); sol.cd = 999;
     rtAdvance(b, b.tick + 360);
     expect(5000 - tank.hp).toBeGreaterThanOrEqual(290);
-    expect(sol.hp).toBe(sol.mh);
+  });
+  it("shoots at infantry too, and the burst hits the men round the target like a grenade (full in the core, 60 % at the edge)", () => {
+    const b = world(); const gun = put(b, "sol", "rkt", 0, 2000, 2500); gun.cd = 0;
+    const a = put(b, "sol", "ak", 1, 2800, 2500); a.cd = 999; a.hp = a.mh = 5000;
+    const near = put(b, "sol", "ak", 1, 2830, 2500); near.cd = 999; near.hp = near.mh = 5000; // 30 away: in the core
+    const edge = put(b, "sol", "ak", 1, 2800, 2650); edge.cd = 999; edge.hp = edge.mh = 5000; // 150 away: at the edge
+    const far = put(b, "sol", "ak", 1, 2800, 2900); far.cd = 999; far.hp = far.mh = 5000; // outside
+    const mine = put(b, "sol", "ak", 0, 2800, 2530); mine.cd = 999; mine.hp = mine.mh = 5000;
+    rtAdvance(b, b.tick + 90); b.units = b.units.filter((x: any) => x !== gun);
+    rtAdvance(b, b.tick + 240);
+    expect(5000 - a.hp).toBeGreaterThanOrEqual(290); // the target
+    expect(5000 - near.hp).toBeGreaterThanOrEqual(290); // core
+    const e = 5000 - edge.hp; expect(e).toBeGreaterThan(150); expect(e).toBeLessThan(200); // edge: 60 %
+    expect(far.hp).toBe(5000);
+    expect(mine.hp).toBe(5000); // no friendly fire
   });
 });

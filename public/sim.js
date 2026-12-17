@@ -127,9 +127,9 @@ export const WEAPONS = {
   uzi: { c: 5000, make: 1500, d: 4, r: 500, cd: 0.2, bs: 2109, spread: 0.13, s: 75, hp: 60, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
   // The Rebels' Panzerfaust (tier II): the Javelin's rocket (dives on vehicles, emplacements and helicopters) with 300 damage and 900 range.
-  rkt: { flat: 1, c: 195000, make: 57000, d: 300, r: 900, cd: 8, s: 50, hp: 80, jav: 1, armorOnly: 1, antiAir: 1 },
+  rkt: { flat: 1, c: 195000, make: 57000, d: 300, r: 900, cd: 8, s: 50, hp: 80, jav: 1, core: 70, blast: 200, edge: 0.6 }, // shoots at everything; the burst works like the Grenadier's, only bigger and with the full 300
   // The Rebels' Molotov thrower (tier I): the Grenadier's numbers, a burning bottle instead of a grenade.
-  // The burst also lights a fire over the whole blast area (FIRE): it burns 5 s, every ground unit in it loses 5 % of its max HP per second, fires do not stack.
+  // The burst also lights a fire over the whole blast area (FIRE): it burns 5 s, every ground unit in it loses 15 HP per second (flat, no percent), fires do not stack.
   // Impact 30 (splash scales down with it: edge 60 % of 30), the fire does the real damage; the impact hurts the thrower's own side too (`ff`), the fire always does.
   mol: { c: 120000, make: 36000, d: 30, r: 800, cd: 3.0, s: 65, nade: 1, core: 60, blast: 150, edge: 0.6, noAir: 1, fire: 1, ff: 1 },
   gl: { c: 120000, make: 36000, d: 45, r: 800, cd: 3.0, s: 65, nade: 1, core: 60, blast: 150, edge: 0.6, noAir: 1 },
@@ -594,7 +594,7 @@ function tunnelStep(b, ev) {
       } else if (d2 <= TUN.touch * TUN.touch && !u.tg && (e.ex - e.x) * dir >= TUN.ahead) {
         take.add(u);
         const d = statsFor(b, u);
-        under.push({ u, tun: e.id, mode: "go", p: 0, v: (d.s || 65) + MARCH_ADD, ox: e.x, oy: e.y });
+        under.push({ u, tun: e.id, mode: "go", p: 0, v: ((d.s || 65) + MARCH_ADD) * TUN.speed, ox: e.x, oy: e.y });
         ev.push({ k: "tunIn", x: e.x, y: e.y, team: u.team });
       }
     }
@@ -918,7 +918,7 @@ function fire(b, u, e, dist, ev) {
     const x1 = e.x + dcos(sa) * sr, y1 = e.y + dsin(sa) * sr;
     b.nades.push({ x0: u.x, y0: u.y, x1, y1, t: 0, T: NADE_RISE + len(x1 - u.x, y1 - u.y) / NADE_SPEED, fire: d.fire ? 1 : 0, ff: d.ff ? 1 : 0, dm, core: d.core, blast: d.blast, edge: d.edge, team: u.team, src: u.id });
   } else if (d.jav) {
-    b.missiles.push({ x: u.x, y: u.y, z: 14, t: 0, tg: e.id, dm, team: u.team, src: u.id, ...(d.flat ? { flat: 1, d0: dist } : {}) });
+    b.missiles.push({ x: u.x, y: u.y, z: 14, t: 0, tg: e.id, dm, team: u.team, src: u.id, ...(d.flat ? { flat: 1, d0: dist, core: d.core, blast: d.blast, edge: d.edge } : {}) });
     ev.push({ k: "javfire", x: u.x, y: u.y });
   } else if (d.sting) {
     b.missiles.push({ x: u.x, y: u.y, z: 14, t: 0, v: STINGER.v0, sting: 1, tg: e.id, dm, team: u.team, src: u.id });
@@ -1917,7 +1917,7 @@ function moveShells(b, dt, ev) {
   b.shells = b.shells.filter((s) => !s.done);
 }
 
-export const FIRE = { secs: 5, pct: 0.02 }; // Molotov fire: how long it burns, share of a unit's max HP lost per second
+export const FIRE = { secs: 5, dps: 15 }; // Molotov fire: how long it burns, share of a unit's max HP lost per second
 export const NADE_SPEED = 787.5;
 const NADE_RISE = 0.19; // seconds on top of the distance: the lob itself
 /** A javelin climbs straight up, then dives onto its target. */
@@ -1947,7 +1947,7 @@ function moveNades(b, dt, ev) {
   burnFires(b, dt);
 }
 
-/** Molotov fires: each ground unit standing in any fire loses FIRE.pct of its max HP per second, once however many fires cover it (no stacking). */
+/** Molotov fires: each ground unit standing in any fire loses FIRE.dps (15) HP per second, once however many fires cover it (no stacking). */
 function burnFires(b, dt) {
   if (!b.fires?.length) return;
   b.fires = b.fires.filter((f) => f.until > b.tick);
@@ -1955,7 +1955,7 @@ function burnFires(b, dt) {
     if (o.dead || o.home || UNITS[o.t].air) continue;
     let src = null;
     for (const f of b.fires) if (len(o.x - f.x, o.y - f.y) - UNITS[o.t].rad * 0.5 <= f.r) { src = f.src; break; }
-    if (src !== null) damage(b, o, o.mh * FIRE.pct * dt, src);
+    if (src !== null) damage(b, o, FIRE.dps * dt, src);
   }
 }
 
@@ -1992,7 +1992,7 @@ function moveMissiles(b, dt, ev) {
       // the target is gone: take the nearest other vehicle, or burst where it is
       let bd = 1e18;
       for (const u of b.units) {
-        if (u.team === m.team || u.dead || u.hid || (!UNITS[u.t].air && !UNITS[u.t].armor && !UNITS[u.t].bld)) continue;
+        if (u.team === m.team || u.dead || u.hid || (!UNITS[u.t].air && !UNITS[u.t].armor && !UNITS[u.t].bld && !m.flat)) continue;
         const dd = (u.x - m.x) * (u.x - m.x) + (u.y - m.y) * (u.y - m.y);
         if (dd < bd) { bd = dd; o = u; }
       }
@@ -2007,6 +2007,18 @@ function moveMissiles(b, dt, ev) {
       ev.push({ k: flies ? "airhit" : "javhit", x: tx, y: ty });
       if (!flies) cityBlast(b, tx, ty, 90, m.dm * 0.6, ev);
       if (o) damage(b, o, m.dm, m.src);
+      if (m.blast) { // the burst of the Panzerfaust: the Grenadier's area damage, full in the core and less at the edge, on every enemy ground unit round the impact
+        ev.push({ k: "nade", x: tx, y: ty, r: m.blast });
+        cityBlast(b, tx, ty, m.core, m.dm * 4, ev);
+        for (const q of b.units) {
+          if (q === o || q.team === m.team || q.dead || q.home || UNITS[q.t].air) continue;
+          const dd = len(q.x - tx, q.y - ty) - UNITS[q.t].rad * 0.5;
+          if (dd > m.blast) continue;
+          damage(b, q, dd <= m.core ? m.dm : m.dm * m.edge, m.src);
+          q.lh = { x: tx, y: ty };
+          if (q.t === "sol" && q.hp <= 0) q.blown = { x: tx, y: ty };
+        }
+      }
       continue;
     }
     m.x += (dx / dist) * step;

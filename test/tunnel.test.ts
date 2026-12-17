@@ -25,13 +25,14 @@ const dig = (b: any, x2 = 1900, y2 = 2500, x = 900, y = 2500) => {
 };
 
 describe("Rebels' tunnel", () => {
-  it("is the Rebels' alone, costs 5.000 per started 100, 200 to 2000 long, counts as one emplacement", () => {
+  it("is the Rebels' alone, costs 5.000 per started 100, 200 to 3000 long, counts as one emplacement", () => {
     expect(FORT_CARDS).toContain("tun");
     expect(fortOpen("tun", "freedom")).toBe(true);
     expect(fortOpen("tun", "aegis")).toBe(false);
     expect(fortOpen("tun", undefined)).toBe(false);
     expect(tunPrice(1000)).toBe(50_000);
     expect(tunPrice(2000)).toBe(100_000);
+    expect(tunPrice(3000)).toBe(150_000);
     expect(tunPrice(250)).toBe(15_000);
     const a = world(["aegis", "freedom"]); put(a, "ak", 0, 1200, 2500);
     expect(rtApply(a, 0, { type: "fort", key: "tun", x: 900, y: 2500, x2: 1900, y2: 2500 })).toBe("faction");
@@ -41,7 +42,7 @@ describe("Rebels' tunnel", () => {
     expect(b.units.filter((u: any) => u.t === "tun")).toHaveLength(1);
     expect(b.units.filter((u: any) => u.t === "tux")).toHaveLength(1);
     const c = world(); put(c, "ak", 0, 1200, 2500);
-    expect(rtApply(c, 0, { type: "fort", key: "tun", x: 900, y: 2500, x2: 3000, y2: 2500 })).toBe("long");
+    expect(rtApply(c, 0, { type: "fort", key: "tun", x: 900, y: 2500, x2: 4000, y2: 2500 })).toBe("long");
     expect(rtApply(c, 0, { type: "fort", key: "tun", x: 900, y: 2500, x2: 1000, y2: 2500 })).toBe("short");
     expect(rtValid({ type: "fort", key: "tun", x: 1, y: 1 })).toBe(false);
     expect(rtEntry(1, 0, { type: "fort", key: "tun", x: 900.4, y: 2500, x2: 1900.2, y2: 2500 })).toMatchObject({ a: { x2: 1900, y2: 2500 } });
@@ -95,6 +96,16 @@ describe("Rebels' tunnel", () => {
     const far = put(b, "grb", 0, e.x + 900, e.y);
     run(b, 1);
     expect(Math.hypot(far.x - e.x, far.y - e.y)).toBeGreaterThan(700); // beyond 500 it is not drawn
+  });
+  it("walking through the finished tunnel is 50 % faster than marching on the surface", () => {
+    const b = world(); dig(b); run(b, 6);
+    const e = b.units.find((u: any) => u.t === "tun");
+    put(b, "grb", 0, e.x + 20, e.y); run(b, 30);
+    expect(e.dug).toBe(e.len);
+    const s = put(b, "ak", 0, e.x + 20, e.y); run(b, 0.3);
+    expect(b.tun.length).toBe(1);
+    const surface = 65 + 115; // an assault soldier's pace (65) plus the marching bonus (115)
+    expect(b.tun[0].v).toBeCloseTo(surface * 1.5, 5);
   });
   it("when it is dug the diggers come up at the exit, and own infantry now uses it at its own speed", () => {
     const b = world(); dig(b); run(b, 6);
