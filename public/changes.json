@@ -1786,6 +1786,29 @@
           "text": "Tigr einbauen."
         }
       ]
+    },
+    {
+      "id": "vostok-7",
+      "status": "test",
+      "version": 295,
+      "theme": "Einheiten",
+      "icon": "🚙",
+      "title": "Vostok-7, Kampfhubschrauber (Krasny Vektor, Tier III)",
+      "what": "Neuer Kampfhubschrauber nach dem Mi-24 für Krasny Vektor: Bug-MG und zwei Raketenwerfer an den Seiten.",
+      "try": "Als Krasny Vektor die Karte Vostok-7 bestellen (800.000 $, 30 Chips) und gegen Bodeneinheiten und Hubschrauber schicken: alle 5 s eine Salve aus 4 Raketen.",
+      "why": "Eine Tier-III-Einheit mit viel Feuerkraft gegen Boden und Luft für Krasny Vektor.",
+      "details": [
+        "Tempo 120, Reichweite 800, Öl 2/s, 30 Chips",
+        "Bug-MG: alle 0,1 s 10 Schaden, Boden und Luft",
+        "Raketen: alle 5 s eine Salve aus 4 (abwechselnd links und rechts), je 150 Schaden, Splash 100, Boden und Luft",
+        "Von der KI gewählt: Preis 800.000 $, 900 HP, Raketentempo 1400, nur für Krasny Vektor"
+      ],
+      "commits": [
+        {
+          "sha": "9502132",
+          "text": "Vostok-7: Regeln, Karte, Raketensalven, Modell, Wrack, Test"
+        }
+      ]
     }
   ]
 }
