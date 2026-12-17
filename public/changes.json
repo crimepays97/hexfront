@@ -1065,7 +1065,7 @@
     {
       "id": "btr-97",
       "status": "test",
-      "version": 276,
+      "version": 277,
       "theme": "Einheiten",
       "icon": "🚛",
       "title": "Neuer Truppentransporter BTR-97",
@@ -1099,6 +1099,10 @@
         {
           "sha": "c313a4c",
           "text": "Rekruten-Trupp mit 2 statt 5 Mann."
+        },
+        {
+          "sha": "6fc3bf8",
+          "text": "Rekruten-Trupp mit 3 Mann."
         }
       ],
       "why": "Neue Einheit für Krasny Vektor.",
@@ -1161,11 +1165,11 @@
         },
         {
           "id": "rekruten-zwei",
-          "version": 276,
+          "version": 277,
           "theme": "Einheiten",
           "icon": "🪖",
           "title": "Rekruten-Trupp kleiner",
-          "what": "Eine Karte bringt nur noch 2 Rekruten statt 5.",
+          "what": "Eine Karte bringt nur noch 3 Rekruten statt 5.",
           "try": "Als Krasny Vektor den Rekruten-Trupp bestellen.",
           "why": "Wunsch von Bene.",
           "details": [
@@ -1176,6 +1180,10 @@
             {
               "sha": "c313a4c",
               "text": "Rekruten-Trupp mit 2 statt 5 Mann."
+            },
+            {
+              "sha": "6fc3bf8",
+              "text": "Rekruten-Trupp mit 3 Mann."
             }
           ]
         }
