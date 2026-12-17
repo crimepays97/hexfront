@@ -548,6 +548,69 @@
         "Reine Darstellung, keine Regeländerung.",
         "In der Analyse-Ansicht sind die Flaggen grau ohne Kantenlinien."
       ]
+    },
+    {
+      "id": "biker-ausweichen",
+      "status": "test",
+      "version": 247,
+      "theme": "Einheiten",
+      "icon": "🏍️",
+      "title": "Guerilla-Biker weicht aus",
+      "what": "Der Biker schaut voraus und fährt um Bäume, Kisten und Häuser herum, statt dagegen zu fahren.",
+      "try": "Als Kartell Guerilla-Biker bestellen und in der Stadt und zwischen den Palmen beobachten.",
+      "commits": [
+        {
+          "sha": "fc2201a",
+          "text": "Der Biker fährt um Hindernisse herum."
+        }
+      ],
+      "why": "Er stieß an Bäume und wirkte mit der Wegsuche überfordert.",
+      "details": [
+        "Vor einer engen Kurve bremst er.",
+        "Ganz ohne Berührungen geht es noch nicht."
+      ]
+    },
+    {
+      "id": "bereit-fraktionswahl",
+      "status": "test",
+      "version": 247,
+      "theme": "Menü",
+      "icon": "🎖️",
+      "title": "Große Fraktionswahl, Bereit auch gegen den Bot",
+      "what": "Jede Fraktion hat eine große Karte mit Vorteilen und Spezialeinheiten. Auch gegen den Bot muss man erst „Bereit“ drücken.",
+      "try": "Ein Bot-Spiel starten, „Bereit“ drücken und die fünf Karten ansehen.",
+      "commits": [
+        {
+          "sha": "ee6cc3f",
+          "text": "Bereit-Knopf gegen den Bot und neue Fraktionswahl."
+        }
+      ],
+      "why": "Die Fraktion bestimmt die Spielweise, das soll man beim Wählen merken.",
+      "details": [
+        "Die Texte zu den Spezialeinheiten sind aktualisiert.",
+        "Die Wahlzeit bleibt 20 Sekunden."
+      ]
+    },
+    {
+      "id": "hof-gross",
+      "status": "test",
+      "version": 247,
+      "theme": "Basis",
+      "icon": "🏭",
+      "title": "Größerer Hof mit Waffenfabrik und Flugplatz",
+      "what": "Der Hof reicht viel weiter nach hinten, die Gebäude sind größer, hinten stehen eine Waffenfabrik und ein Flugplatz.",
+      "try": "Ein Spiel starten, in den eigenen Hof zoomen und alle vier Gebäude kaufen.",
+      "commits": [
+        {
+          "sha": "9d3f1c1",
+          "text": "Hof, Gebäude, Waffenfabrik und Flugplatz; VERSION 247."
+        }
+      ],
+      "why": "Die Basis soll nach mehr aussehen.",
+      "details": [
+        "Waffenfabrik und Flugplatz sind nur Kulisse, ohne Preis und Funktion.",
+        "In der Standardansicht wirkt das Spielfeld dadurch etwas kleiner."
+      ]
     }
   ]
 }
