@@ -14,10 +14,26 @@ const PW = 138, PH = 86; // a card picture: the shape of the picture area of a c
 /** Which model a card shows: a soldier with this weapon, or the machine itself; null = none. */
 const MANNED = new Set(['mg', 'pak', 'mor', 'mgx']); // fortifications with a crew: pictured without the men (the crew on the field is the faction's own)
 export function modelOf(key) {
-  if (key === 'rek') return { k: 'sol', w: 'rek0' }; // the squad: one recruit in the picture
+  if (key === 'rek') return { k: 'sol', w: 'rek0', squad: ['rek1', 'rek0', 'rek2'] }; // the squad: three recruits in the picture, as many as one card brings
   if (WEAPONS[key]) return { k: 'sol', w: key };
   if (UNITS[key]) return { k: key, w: '' };
   return null;
+}
+
+/** The model of a card: one unit, or the men of a squad side by side (`turn`: the camera's heading, they stand across it). pose() poses them all. */
+function cardUnit(m, turn) {
+  const one = (w) => buildUnit(m.k, false, false, true, w + (MANNED.has(m.k) ? '@none' : ''));
+  if (!m.squad) { const o = one(m.w); return { ...o, pose: (now) => poseUnit(o, { t: m.k, ang: 0, ta: 0, rc: 0 }, now), men: [o] }; }
+  const group = new THREE.Group(), men = m.squad.map(one);
+  poseUnit(men[0], { t: m.k, ang: 0, ta: 0, rc: 0 }, 1000);
+  men[0].group.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(men[0].group), gap = (b.max.y - b.min.y) * 0.52;
+  men.forEach((o, i) => {
+    const holder = new THREE.Group(), side = i - 1, back = side ? -gap * 0.45 : gap * 0.2; // the middle man a step ahead
+    holder.position.set(Math.sin(turn) * side * gap + Math.cos(turn) * back, 0, -Math.cos(turn) * side * gap + Math.sin(turn) * back);
+    holder.add(o.group); group.add(holder);
+  });
+  return { group, men, pose: (now) => men.forEach((o, i) => poseUnit(o, { t: m.k, ang: 0, ta: 0, rc: 0 }, now + i * 370)) };
 }
 
 /** The EMP has no model on the field: a pulse generator with coil rings and arcs, only for its card. */
@@ -182,8 +198,8 @@ export function createCardModel() {
     const a = ((now - t0) / 1000) * 0.7 + 0.6, e = 0.38;
     cam.position.set(look.x + Math.cos(a) * Math.cos(e) * dist, look.y + Math.sin(e) * dist, look.z + Math.sin(a) * Math.cos(e) * dist);
     cam.lookAt(look);
-    if (curMoves) { cur.mv = 30; cur.dist = ((now - t0) / 1000) * 30; } // the model walks on the spot
-    poseUnit(cur, { t: curK, ang: 0, ta: 0, rc: 0 }, now);
+    if (curMoves) for (const o of cur.men) { o.mv = 30; o.dist = ((now - t0) / 1000) * 30; } // the model walks on the spot
+    cur.pose(now);
     r.render(sc, cam);
     raf = requestAnimationFrame(draw);
   };
@@ -195,12 +211,12 @@ export function createCardModel() {
       if (!m) { this.hide(); return false; }
       if (cur) sc.remove(cur.group);
       cur = cache.get(key);
-      if (!cur) { cur = buildUnit(m.k, false, false, true, m.w + (MANNED.has(m.k) ? '@none' : '')); cache.set(key, cur); }
+      if (!cur) { cur = cardUnit(m, 0.75); cache.set(key, cur); }
       sc.add(cur.group);
       curK = m.k;
       curMoves = !!(UNITS[m.k] && UNITS[m.k].s > 0);
-      if (curMoves) { cur.mv = 30; cur.dist = 0; }
-      poseUnit(cur, { t: curK, ang: 0, ta: 0, rc: 0 }, performance.now()); // measure the model in its real pose (the biker sits and holds the blade; in the bare model he stands and the centre is off)
+      if (curMoves) for (const o of cur.men) { o.mv = 30; o.dist = 0; }
+      cur.pose(performance.now()); // measure the model in its real pose (the biker sits and holds the blade; in the bare model he stands and the centre is off)
       cur.group.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(cur.group), size = box.getSize(new THREE.Vector3());
       box.getCenter(look);
@@ -212,14 +228,14 @@ export function createCardModel() {
     portrait(key) {
       const x = EXTRA[key]?.(), m = x ? { k: '' } : modelOf(key);
       if (!m) return '';
-      const o = x ? { group: x.o } : buildUnit(m.k, false, false, true, m.w + (MANNED.has(m.k) ? '@none' : '')), view = new THREE.PerspectiveCamera(26, PW / PH, 0.01, 50), mid = new THREE.Vector3(), one = new THREE.Scene();
+      const o = x ? { group: x.o, men: [] } : cardUnit(m, 0.75), view = new THREE.PerspectiveCamera(26, PW / PH, 0.01, 50), mid = new THREE.Vector3(), one = new THREE.Scene();
       one.add(new THREE.HemisphereLight('#fff1d6', '#4a3418', 1.6));
       const sun = new THREE.DirectionalLight('#ffffff', 2.4); sun.position.set(-3, 6, 4); one.add(sun, o.group);
-      if (UNITS[m.k]?.s > 0) { o.mv = 30; o.dist = 8; }
-      if (!x) poseUnit(o, { t: m.k, ang: 0, ta: 0, rc: 0 }, 1000);
+      if (UNITS[m.k]?.s > 0) for (const u of o.men) { u.mv = 30; u.dist = 8; }
+      if (!x) o.pose(1000);
       o.group.updateMatrixWorld(true);
       r.clippingPlanes = [];
-      const box = new THREE.Box3().setFromObject(o.group), size = box.getSize(new THREE.Vector3()), fit = x ? x.fit : m.k === 'sol' ? 0.56 : 0.8, turn = x ? x.turn : 0.75;
+      const box = new THREE.Box3().setFromObject(o.group), size = box.getSize(new THREE.Vector3()), fit = x ? x.fit : m.squad ? 0.66 : m.k === 'sol' ? 0.56 : 0.8, turn = x ? x.turn : 0.75;
       if (x?.site) { // only this site's pad of the whole base: clip the rest away and frame what is left
         const { at, half } = x.site;
         r.clippingPlanes = [[1, 0, at.x - half], [-1, 0, -at.x - half], [0, 1, at.z - half], [0, -1, -at.z - half]].map(([nx, nz, edge]) => new THREE.Plane(new THREE.Vector3(nx, 0, nz), -edge));

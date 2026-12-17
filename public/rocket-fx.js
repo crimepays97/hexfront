@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { WS } from './models3d.js';
 import { PERF } from './perf.js';
 
-const ROCKETS = 64, PUFFS = 320, HITS = 40;
+const ROCKETS = 64, PUFFS = 700, HITS = 40;
 
 function softTexture() {
   const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 64;
@@ -34,8 +34,8 @@ export function createRocketFx(scene, f2w, flash) {
     return { g, fire, on: false, t0: 0, T: 1, ev: null, next: 0 };
   });
   const missiles = Array.from({ length: 8 }, () => { // the ballistic missile of the K2-Volga, the same pieces, much larger
-    const g = new THREE.Group(), fire = sprite(true); g.scale.set(3.6, 2.6, 2.6); g.add(new THREE.Mesh(body, dark), new THREE.Mesh(nose, dark)); g.visible = false; scene.add(g);
-    fire.material.color.set(0xffb050); fire.scale.setScalar(150 * WS);
+    const g = new THREE.Group(), fire = sprite(true); g.scale.set(5, 3.8, 3.8); g.add(new THREE.Mesh(body, dark), new THREE.Mesh(nose, dark)); g.visible = false; scene.add(g);
+    fire.material.color.set(0xffb050); fire.scale.setScalar(280 * WS);
     return { g, fire, on: false, t0: 0, T: 1, ev: null, next: 0 };
   });
   let mi = 0;
@@ -55,7 +55,7 @@ export function createRocketFx(scene, f2w, flash) {
   /** where the rocket is after the share k of its flight: straight over the ground, on a parabola in height */
   const at = (e, k) => {
     const g = e.big ? k * k * (3 - 2 * k) : k; // the missile leaves almost straight up and comes down almost straight
-    return [e.x0 + (e.x1 - e.x0) * g, e.y0 + (e.y1 - e.y0) * g, e.z0 * (1 - k) + 4 * k * (1 - k) * (e.big ? 520 + Math.hypot(e.x1 - e.x0, e.y1 - e.y0) * 0.2 : 170 + Math.hypot(e.x1 - e.x0, e.y1 - e.y0) * 0.14)];
+    return [e.x0 + (e.x1 - e.x0) * g, e.y0 + (e.y1 - e.y0) * g, e.z0 * (1 - k) + 4 * k * (1 - k) * (e.big ? 1150 + Math.hypot(e.x1 - e.x0, e.y1 - e.y0) * 0.35 : 170 + Math.hypot(e.x1 - e.x0, e.y1 - e.y0) * 0.14)];
   };
 
   return {
@@ -63,14 +63,20 @@ export function createRocketFx(scene, f2w, flash) {
       const r = ev.big ? missiles[mi++ % missiles.length] : rockets[ri++ % ROCKETS];
       Object.assign(r, { on: true, t0: clk, T: ev.T, ev, next: 0 });
       for (let i = 0; i < 5; i++) puff(ev.x0 + (Math.random() - 0.5) * 26, ev.y0 + (Math.random() - 0.5) * 26, ev.z0 - 6 + Math.random() * 10, 22 + Math.random() * 20, 1.4 + Math.random(), 0xd8cdb4, 16);
-      flash?.(ev.x0, ev.y0, ev.z0, '#ffb050', 9, 0.1);
+      if (ev.big) for (let i = 0; i < 22; i++) puff(ev.x0 + (Math.random() - 0.5) * 150, ev.y0 + (Math.random() - 0.5) * 150, 4 + Math.random() * 30, 60 + Math.random() * 70, 2.8 + Math.random() * 1.6, i % 4 ? 0xd8cdb4 : 0xffc27a, 40);
+      flash?.(ev.x0, ev.y0, ev.z0, '#ffb050', ev.big ? 40 : 9, ev.big ? 0.45 : 0.1);
     },
     hit(ev) {
       const h = hits[hi++ % HITS];
-      Object.assign(h, { on: true, t0: clk, r: ev.r, x: ev.x, y: ev.y });
+      Object.assign(h, { on: true, t0: clk, r: ev.r, x: ev.x, y: ev.y, L: ev.big ? 1.5 : 0.55, big: !!ev.big });
       if (ev.big) for (let i = 0; i < 26; i++) puff(ev.x + (Math.random() - 0.5) * ev.r * 1.2, ev.y + (Math.random() - 0.5) * ev.r * 1.2, 10 + Math.random() * 120, 80 + Math.random() * 90, 2.6 + Math.random() * 2, i % 3 ? 0x54483a : 0xb59a6a, 90);
       for (let i = 0; i < 6; i++) puff(ev.x + (Math.random() - 0.5) * ev.r, ev.y + (Math.random() - 0.5) * ev.r, 6 + Math.random() * 20, 36 + Math.random() * 34, 1.8 + Math.random() * 1.4, i % 2 ? 0x4a4038 : 0x9a8660, 40);
-      flash?.(ev.x, ev.y, 20, '#ff9a40', 14, 0.18);
+      if (ev.big) {
+        for (let i = 0; i < 30; i++) puff(ev.x + (Math.random() - 0.5) * 130, ev.y + (Math.random() - 0.5) * 130, 20 + i * 14, 90 + i * 4 + Math.random() * 60, 3 + Math.random() * 2, i % 3 ? 0x3e352c : 0x8a5a2a, 130, 1.6); // the column
+        for (let i = 0; i < 28; i++) { const a = (i / 28) * 6.283, d = ev.r * (0.55 + Math.random() * 0.4); puff(ev.x + Math.cos(a) * d, ev.y + Math.sin(a) * d, 8, 70 + Math.random() * 60, 2.2 + Math.random(), 0xb59a6c, 30); } // the dust thrown to the rim
+        const second = hits[hi++ % HITS]; Object.assign(second, { on: true, t0: clk + 0.18, r: ev.r * 1.35, x: ev.x, y: ev.y, L: 1.4, big: true });
+      }
+      flash?.(ev.x, ev.y, ev.big ? 90 : 20, ev.big ? '#ffd9a0' : '#ff9a40', ev.big ? 90 : 14, ev.big ? 0.8 : 0.18);
     },
     update(now, slow = 1) {
       const dt = last ? Math.min(0.1, (now - last) / 1000) * slow : 0; last = now; clk += dt;
@@ -82,7 +88,7 @@ export function createRocketFx(scene, f2w, flash) {
         _p.copy(f2w(x, y, z)); r.g.position.copy(_p); _d.copy(f2w(ax, ay, az)).sub(_p);
         if (_d.lengthSq() > 1e-12) r.g.quaternion.setFromUnitVectors(_ax, _d.normalize());
         r.fire.position.copy(_p).addScaledVector(_d, -18 * WS); r.g.visible = r.fire.visible = true;
-        if (k >= r.next) { r.next = k + 0.055; puff(x, y, z, 17 + Math.random() * 9, 1.4, 0xcfc8bc, 6, 3); }
+        if (k >= r.next) { const big = r.ev.big; r.next = k + (big ? 0.018 : 0.055); puff(x, y, z, big ? 55 + Math.random() * 30 : 17 + Math.random() * 9, big ? 3.2 : 1.4, 0xcfc8bc, 6, 3); }
       }
       for (const p of puffs) {
         if (!p.on) continue;
@@ -92,9 +98,10 @@ export function createRocketFx(scene, f2w, flash) {
       }
       for (const h of hits) {
         if (!h.on) continue;
-        const a = (clk - h.t0) / 0.55;
+        const a = (clk - h.t0) / h.L;
+        if (a < 0) { h.ball.visible = h.ring.visible = false; continue; }
         if (a >= 1) { h.on = h.ball.visible = h.ring.visible = false; continue; }
-        h.ball.position.copy(f2w(h.x, h.y, 14 + 20 * a)); h.ball.scale.setScalar(h.r * (0.7 + 1.1 * a) * WS); h.ball.material.opacity = 1 - a * a;
+        h.ball.position.copy(f2w(h.x, h.y, 14 + (h.big ? 220 : 20) * a)); h.ball.scale.setScalar(h.r * (0.7 + 1.1 * a) * WS); h.ball.material.opacity = 1 - a * a;
         h.ball.material.color.setRGB(1, 0.85 - 0.6 * a, 0.5 - 0.45 * a);
         h.ring.position.copy(f2w(h.x, h.y, 6)); h.ring.scale.setScalar(h.r * (0.25 + 0.75 * Math.sqrt(a)) * WS); h.ring.material.opacity = 0.8 * (1 - a);
         h.ball.visible = h.ring.visible = true;
