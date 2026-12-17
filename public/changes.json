@@ -611,6 +611,50 @@
         "Waffenfabrik und Flugplatz sind nur Kulisse, ohne Preis und Funktion.",
         "In der Standardansicht wirkt das Spielfeld dadurch etwas kleiner."
       ]
+    },
+    {
+      "id": "bomber-flugplatz",
+      "status": "test",
+      "version": 248,
+      "theme": "Einheiten",
+      "icon": "✈️",
+      "title": "Bomber mit Bombenteppich und Flugplatz-Ausbau",
+      "what": "Der Bomber wirft 8 Bomben in einer Reihe, fliegt heim, landet, lädt 5 Sekunden und startet wieder. Der Flugplatz bekommt bis zu 5 weitere Landeplätze.",
+      "try": "Flugplatz unter „Gebäude“ öffnen, Landeplätze bauen, mehrere Bomber bestellen und im Hof beobachten.",
+      "commits": [
+        {
+          "sha": "0f58216",
+          "text": "Bomber und Flugplatz; derselbe Commit enthält auch den Lobster."
+        }
+      ],
+      "why": "Der Bomber soll einen Rhythmus bekommen, und Landeplätze sollen eine Entscheidung sein.",
+      "details": [
+        "Jede Bombe: 500 Schaden im Umkreis 125, über 1000 Einheiten Länge.",
+        "Jeder Ausbau kostet 150.000 $.",
+        "Ohne freien Platz kreist der Bomber über dem Flugplatz."
+      ]
+    },
+    {
+      "id": "lobster-flammpanzer",
+      "status": "test",
+      "version": 248,
+      "theme": "Einheiten",
+      "icon": "🔥",
+      "title": "Lobster: Flammpanzer für Aegis",
+      "what": "Neue Tier-IV-Einheit für Aegis Defence Group: ein massiver Räumpanzer mit Flammenwerfer.",
+      "try": "Als Aegis spielen und den Lobster bestellen (1.000.000 $, 150 Chips).",
+      "commits": [
+        {
+          "sha": "0f58216",
+          "text": "Lobster; derselbe Commit enthält auch den Bomber."
+        }
+      ],
+      "why": "Aegis bekommt eine schwere Spezialeinheit.",
+      "details": [
+        "Reichweite 800, alle 0,1 Sekunden 10 Schaden, auch auf Gegner direkt daneben.",
+        "Seine Flamme ist heller und breiter als die des Scorchers.",
+        "Panzerung 3600, Tempo 50 und Ölverbrauch sind noch nicht abgestimmt."
+      ]
     }
   ]
 }
