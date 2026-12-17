@@ -33,11 +33,11 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 /** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
-export const HB = { bab: 30, btr: 30, tun: 30, tux: 30, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, zar: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
+export const HB = { bab: 26, btr: 30, tun: 30, tux: 30, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, zar: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 /** The ground a vehicle really takes, as [half length, half width] of its drawn hull (measured at USC 2.88, the gun barrel left out).
  *  Vehicles keep this much room among each other: close side by side, further apart one behind the other. */
-export const BODY = { med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], zar: [82, 54], bab: [74, 42], btr: [76, 44], mas: [112, 65], lob: [108, 74] };
+export const BODY = { med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], zar: [82, 54], bab: [63, 36], btr: [76, 44], mas: [112, 65], lob: [108, 74] };
 export const BODY_GAP = 20;
 /** How two vehicles stand to each other: the hulls as rounded bars along their headings. Returns the free room between them
  *  (negative: they are inside each other) and the direction from a to c in which they part. */
@@ -69,7 +69,7 @@ export const UNITS = {
   btr: { fuel: 1, c: 420_000, hp: 1500, d: 30, r: 800, s: 60, cd: 0.3, bs: 2109, rad: 16, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
   // Babushka (Tier III, Krasny Vektor only): a rocket truck. One salvo of `rockets.n` rockets, `gap` apart, fired from the right rail to the left, each
   // somewhere within `scatter` of the target, hurting everything on the ground within `splash`. Then it stands and loads for `load` s before it drives on.
-  bab: { fuel: 2, c: 570_000, hp: 800, d: 50, r: 1200, s: 90, cd: 0.25, rad: 14, noAir: 1, armor: 1, light: 1, crew: 3, wall: 44, long: 50, rockets: { n: 16, gap: 0.25, load: 10, scatter: 250, splash: 100, flight: 1.3, z: 34, side: 10 } },
+  bab: { fuel: 2, c: 570_000, hp: 800, d: 50, r: 1200, s: 90, cd: 0.25, rad: 14, noAir: 1, armor: 1, light: 1, crew: 3, wall: 44, long: 50, rockets: { n: 16, gap: 0.25, load: 10, scatter: 250, splash: 100, flight: 1.3, z: 29, side: 9 } },
   // Lobster (Tier IV, Aegis only): a heavy flame tank, the Scorcher grown to a Goliath: the jet reaches 800 and burns for 10 every 0.1 s, also 50 % of it within 100 around the target
   lob: { fuel: 2.5, c: 960_000, hp: 3000, d: 10, r: 800, s: 60, cd: 0.1, rad: 20, flame: 1, blast: 100, splash: 0.5, noAir: 1, armor: 1, huge: 1, crew: 4, burn: 0.5 }, // burn: extra oil per second while the flame runs
   mas: { fuel: 2.5, c: 1560000, hp: 3600, d: 1500, r: 1000, s: 50, cd: 5.8, rad: 20, noAir: 1, armor: 1, huge: 1, crew: 4 },

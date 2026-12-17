@@ -11,11 +11,17 @@ export const MAX_STEPS = 240;
 export const SNAP = 600, KEEP = 40;
 /** For the key moment after the match (highlight.js): the deaths are noted while the match runs (in steps of REC_STEP ticks) and a copy is kept every HSNAP ticks, so the end needs no second run of the whole match. */
 export const REC_STEP = 6, HSNAP = 900;
+/** Once a minute of match time the state is also saved in the browser (snap-store.js), so a reload of the page goes on from there instead of from tick 0. */
+export const SAVE = 3600;
+/** A reload waits at most this long for the saved state (ms). */
+const LOAD_WAIT = 2000;
+/** The actions a state of `tick` can depend on: a saved state is only used while these are still the same. */
+const logKey = (log, tick) => JSON.stringify(log.filter((e) => e.tick <= tick));
 
-export function createSession(now = () => Date.now()) {
+export function createSession(now = () => Date.now(), store = null) {
   const s = {
     b: null, seed: null, startAt: 0, off: 0, ph: "lobby", seat: null, names: [null, null], bots: [false, false], botLv: [null, null], online: [false, false],
-    winner: null, endTick: 0, resyncs: 0, pausedAt: 0, pauseMax: 0, speed: 1, speedAt: 0, speedTick: 0, votes: [1, 1], ready: [false, false], again: [false, false], avatars: [null, null], accounts: [false, false], replaying: false, replayAt: 0,
+    winner: null, endTick: 0, resyncs: 0, pausedAt: 0, pauseMax: 0, speed: 1, speedAt: 0, speedTick: 0, votes: [1, 1], ready: [false, false], again: [false, false], avatars: [null, null], accounts: [false, false], replaying: false, replayAt: 0, loading: false, saved: 0,
     /** Takes a `state` message of the server. */
     setState(st) {
       s.ph = st.ph; s.seat = st.seat; s.names = st.names; s.bots = st.bots; s.botLv = st.botLv || [null, null]; s.online = st.online; s.winner = st.winner; s.endTick = st.endTick;
@@ -33,10 +39,38 @@ export function createSession(now = () => Date.now()) {
         s.factions = st.factions; s.tactics = st.tactics;
         s.b = createRt(st.seed, { factions: s.factions, tactics: s.tactics });
         s.b.log = st.log.map((e) => ({ ...e }));
+        s.saved = 0;
+        if (store && st.ph === "play") s.load(s.b);
       } else if (st.log.length > s.b.log.length) {
         for (const e of st.log.slice(s.b.log.length)) s.push(e);
       }
       s.startAt = st.startAt; // a pause moves the start on
+    },
+    /** Looks for a saved state of this match; until it is there, the fresh state `fresh` is not advanced. */
+    load(fresh) {
+      s.loading = true;
+      const done = () => { if (s.loading === fresh) { s.loading = false; clearTimeout(timer); } };
+      const timer = setTimeout(done, LOAD_WAIT);
+      s.loading = fresh;
+      store.get().then((rec) => { if (s.loading === fresh) s.restore(rec, fresh); }).catch(() => {}).finally(done);
+    },
+    /** Takes a saved state in place of the fresh one, if it belongs to this match and its actions are unchanged. */
+    restore(rec, fresh) {
+      if (!rec || rec.seed !== s.seed || s.b !== fresh || fresh.tick !== 0 || rec.tick > s.target() || rec.log !== logKey(fresh.log, rec.tick)) return false;
+      const b = structuredClone(rec.b);
+      b.rng = mulberry32(0); b.rng.set(rec.rng); b.log = fresh.log;
+      s.b = b; s.saved = Math.floor(rec.tick / SAVE);
+      s.snaps = [{ tick: rec.tick, b: rec.b, rng: rec.rng }]; s.snapsOf = b;
+      s.resyncs++;
+      return true;
+    },
+    /** Saves the state in the browser once per minute of match time. */
+    save() {
+      const b = s.b;
+      if (!store || !b || s.real || s.replaying || b.over || Math.floor(b.tick / SAVE) <= s.saved) return;
+      s.saved = Math.floor(b.tick / SAVE);
+      // the copy is made now: the store writes later, when the match has moved on
+      store.put({ seed: s.seed, tick: b.tick, b: structuredClone({ ...b, log: null, rng: null }), rng: b.rng.get(), log: logKey(b.log, b.tick) })?.catch(() => {});
     },
     /** Plays an ended match again from the start (only watching, only in this browser). */
     startReplay() {
@@ -111,11 +145,13 @@ export function createSession(now = () => Date.now()) {
       const b = s.b;
       // a browser that is a few ticks behind when the server says the match is over plays on to the end, so it sees the same final state
       const toEnd = s.ph === "over" && !s.replaying && !!b && b.tick > 0 && b.tick < s.endTick && s.endTick - b.tick <= 120;
+      if (s.loading) return ev;
       if (!b || (s.ph !== "play" && !s.replaying && !toEnd && !s.real)) return ev;
       if (toEnd) { s.play(b, s.endTick + 1, ev); return ev; }
       if (s.real) { rtAdvance(b, s.playhead, ev); return ev; }
       s.play(b, Math.min(s.target(), b.tick + MAX_STEPS), ev);
       s.snap();
+      s.save();
       return ev;
     },
   };

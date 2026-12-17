@@ -8,7 +8,7 @@ import { PERF } from './perf.js';
 
 const HULL = '#59613f', HULL_L = '#68714b', HULL_D = '#434a31', DARK = '#23261e', BLACK = '#141516', RUB = '#232325', TREAD = '#38383b';
 const RAIL = '#1d1f21', GREY = '#c3c7c4', GREY_D = '#8c9294', RED = '#b8261d', GOLD = '#dba534', LAMP = '#ffe2a0';
-const SIZE = 0.57, both = [-1, 1];
+const SIZE = 0.485, both = [-1, 1];
 export const BAB_ROCKETS = 16;
 const SLOPE = 0.32, railZ = (x) => 34 + (x + 46) * SLOPE; // the rails rise towards the front
 

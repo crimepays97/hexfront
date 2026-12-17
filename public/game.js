@@ -28,6 +28,7 @@ import{WIRE}from'./wire.js';
 import{TUN}from'./tunnel.js';
 import{cardPrice,chipPrice,FORT_CARDS,unitPrice,unitChips}from'./rt-cards.js';
 import{createSession}from'./rt-session.js';
+import{idbStore}from'./snap-store.js';
 import{botDue,botPeriod,botPlan,botReact}from'./rt-bot.js';
 import{hotbar,hotbarClick,HOTKEY}from'./hotbar.js';
 import{fortbar,fortbarClick,tacbar}from'./fortbar.js';
@@ -69,7 +70,7 @@ const isFlat=()=>innerWidth<FLAT_BELOW;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 // ---------- state ----------
-const SESS=createSession();
+const SESS=createSession(undefined,idbStore());
 let WROT=0,JOINED=false,TUTNAME='',WS=null,GAME=null,SEAT=null,ME=0,GATE=false,BOTREQ=null,PLACING=null,PEND=[],SENT_OVER=false,BOTP=-1,BOTMEMO={},BOTREACT=-1e9,YW=null,SPAWN=null,AD=false,WASDRY=false,MK=null,MSGT=0,LASTSIG='';
 const S={ph:'lobby',fl:new Map(),fx:[],sh:[],bu:[],up:[],mx:-1,my:-1};
 const B=()=>SESS.b;
@@ -190,7 +191,7 @@ let TUNP=null; // the entrance of a tunnel being placed (first click); the secon
 const tunExit=(x,y)=>{if(!TUNP)return[x,y];const dx=x-TUNP.x,dy=y-TUNP.y,l=Math.hypot(dx,dy);return l>TUN.maxLen?[TUNP.x+dx/l*TUN.maxLen,TUNP.y+dy/l*TUN.maxLen]:[x,y]};
 function placeFort(x,y){if(!B()||!PLACING)return;if(PLACING==='tun'){if(!TUNP){TUNP={x:Math.round(x),y:Math.round(y)};uiSnd('select');return}const[x2,y2]=tunExit(x,y);if(order({type:'fort',key:'tun',x:TUNP.x,y:TUNP.y,x2:Math.round(x2),y2:Math.round(y2)})){PLACING=null;TUNP=null;renderBars()}return}if(order(PLACING==='strike'||PLACING==='emp'||PLACING==='nuke'?{type:PLACING,x:Math.round(x),y:Math.round(y)}:{type:'fort',key:PLACING,x:Math.round(x),y:Math.round(y),...(PLACING==='wire'?{r:WROT}:{})})){PLACING=null;renderBars()}}
 // the computer opponent runs here, in the browser of the human; it plays through the same orders (one message per card type)
-function botTurn(){const b=B();if(!b||S.ph!=='bat'||SEAT===null||SESS.bots[ME])return;const bot=SESS.bots[1-ME]?1-ME:-1;if(bot<0)return;
+function botTurn(){const b=B();if(!b||SESS.loading||S.ph!=='bat'||SEAT===null||SESS.bots[ME])return;const bot=SESS.bots[1-ME]?1-ME:-1;if(bot<0)return;
 const lv=SESS.botLv?.[bot]||'easy';if(lv==='tutorial'){for(const a of TUT.enemy(b))send({type:'action',action:a,as:bot});return}
 if(b.tick-BOTREACT>=180){BOTREACT=b.tick;for(const a of botReact(b,bot,Math.random,lv,BOTMEMO))send({type:'action',action:a,as:bot})}
 if(!botDue(b)||botPeriod(b)===BOTP)return;BOTP=botPeriod(b);for(const a of botPlan(b,bot,Math.random,lv,BOTMEMO))send({type:'action',action:a,as:bot})}
