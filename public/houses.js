@@ -113,6 +113,39 @@ export function houseKnow(b) {
 /** How far from a unit a house may be for it to head there (Ben 17.12.2026: only houses in its range, so nobody crosses the field sideways; houses out of reach are ignored and the unit marches on to the enemy end). */
 export const houseReach = (u) => Math.max(700, 2.5 * ((u.card === "rek" ? REKGUN.r : u.w && WEAPONS[u.w] ? WEAPONS[u.w].r : UNITS[u.t].r) || 0));
 
+/** The racketeer's goal: the nearest house his side holds that no other racketeer of his side has taken (one man to a house). He stands in its zone and `extortPay` pays him. */
+export function extortGoal(b, u) {
+  const h = b.hz;
+  if (!h || !h.ids.length || !taker(u)) return null;
+  const claimed = (k) => b.units.some((o) => o !== u && !o.dead && !o.home && o.team === u.team && o.xk === k && WEAPONS[o.w]?.extort);
+  if (u.xk !== undefined && (h.own[u.xk] !== u.team || claimed(u.xk))) delete u.xk; // lost the house, or another man was there first
+  if (u.xk === undefined) {
+    let best = -1, bc = 1e9;
+    for (let k = 0; k < h.ids.length; k++) {
+      if (h.own[k] !== u.team || claimed(k)) continue;
+      const g = gapK(b, k, u.x, u.y);
+      if (g < bc) { bc = g; best = k; }
+    }
+    if (best < 0) return null;
+    u.xk = best;
+  }
+  let c = b.city[h.ids[u.xk]], cd = 1e9;
+  for (const i of h.mem[u.xk]) { const m = b.city[i], d = gap(m, u.x, u.y); if (d < cd) { cd = d; c = m; } }
+  const nx = Math.max(c.x - c.hw, Math.min(c.x + c.hw, u.x)), ny = Math.max(c.y - c.hh, Math.min(c.y + c.hh, u.y));
+  let dx = u.x - nx, dy = u.y - ny, d = Math.sqrt(dx * dx + dy * dy);
+  if (d < 1) { dx = u.team === 0 ? -1 : 1; dy = 0; d = 1; }
+  return { k: u.xk, x: nx + (dx / d) * 50, y: ny + (dy / d) * 50, hold: d <= HOUSE.zone - 15 };
+}
+/** Money of the racketeers standing in the zone of a house their side holds: `rate` per second, booked in the 0.2 s pay step. */
+export function extortPay(b, dt, rate) {
+  const h = b.hz;
+  if (!h || !h.ids.length) return;
+  for (const u of b.units) {
+    if (u.xk === undefined || u.dead || u.home || !WEAPONS[u.w]?.extort || h.own[u.xk] !== u.team) continue;
+    if (gapK(b, u.xk, u.x, u.y) > HOUSE.zone) continue;
+    b.money[u.team] += rate * dt; b.st.income[u.team] += rate * dt;
+  }
+}
 export function houseGoal(b, u) {
   const h = b.hz;
   if (!h || !h.ids.length || !taker(u)) return null;

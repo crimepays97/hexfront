@@ -1,9 +1,9 @@
 // Real-time match (plan docs/packages/echtzeit-umbau-plan.md). Shared by the server (authority) and the browsers (replay):
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
-import { createBattle, DT, EMP, FORT_KINDS, FORT_LV, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
+import { createBattle, DT, EMP, EXT, SMUG, FORT_KINDS, FORT_LV, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
 import { facMods } from "./factions.js";
 import { cityBox, makeCity } from "./city.js";
-import { HOUSE, houseStep, makeHouses, houseKnow } from "./houses.js";
+import { HOUSE, extortPay, houseStep, makeHouses, houseKnow } from "./houses.js";
 import { houseUpBook, houseUpCheck, houseUpStep, UP } from "./house-up.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
@@ -745,6 +745,7 @@ export function rtStep(b, ev = []) {
   if (b.tick % RT.payTicks === 0) { // money is booked in steps of 0.2 s: income in, the GNSS licence out
     const dt = RT.payTicks * DT;
     for (const team of [0, 1]) b.chips[team] += chipRate(b, team) * dt; // microchips from the chip factory
+    extortPay(b, dt, EXT.rate); // the Cartel's racketeers at their houses
     for (const team of [0, 1]) { b.money[team] += rate(b, team) * dt; b.st.income[team] += rate(b, team) * dt; }
     for (const team of [0, 1]) if (b.gnss[team]) { // the licence lapses when the money runs out
       if (b.money[team] >= gnssPrice(b, team) * dt) { b.money[team] -= gnssPrice(b, team) * dt; b.st.gnssPaid[team] += gnssPrice(b, team) * dt; }
@@ -764,6 +765,7 @@ export function rtStep(b, ev = []) {
     if ((u.team === 0 ? u.x - (RT.w - RT.zone) : RT.zone - u.x) <= 0) continue;
     const p = u.card === "rek" ? REK.through : HOUSE.through[tierPoints(u)] ?? 0; // a recruit is worth less than his tier: three of them come on one card
     b.town[u.team] += p;
+    if (WEAPONS[u.w]?.smug) { b.money[u.team] += SMUG.pay; ev.push({ k: "bounty", team: u.team, id: u.id, x: u.x, y: u.y, air: 0, amount: SMUG.pay }); } // the Smuggler's cargo is paid
     u.home = true; u.through = true;
     ev.push({ k: "home", u }, { k: "through", team: u.team, pts: p, x: u.x, y: u.y });
   }

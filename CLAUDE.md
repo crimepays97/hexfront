@@ -106,6 +106,13 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - `eli` (nach dem Speznas, ein Soldat mit der Waffe `eli`): 200.000 $, keine Chips (Bene 17.12.2026), 180 HP, Tempo 70, Reichweite 750, Boden und Luft. Dreiersalve zu je 20 Schaden im Abstand 0,1 s, alle 1,5 s eine Salve (`salvo`/`gap` in `WEAPONS.eli`, auf den Tick genau). **Fraktion Krasny Vektor von der KI gewählt.** Modell in `model-soldier.js` (`eliteGear`, `eliRifle`: Tarnuniform, schwarze Weste, Sturmhaube, Baskenmütze, AK mit Zielfernrohr), Test `test/elite.test.ts`.
 
+## Schmuggler und Schutzgelderpresser (Drogenkartell, Tier I, 18.12.2026)
+
+- Beide: Pistole 15 Schaden alle 0,5 s, Reichweite 600, keine Chips (Bene 18.12.2026), nur Kartell (`UNIT_FACTION`). **Preise, HP, Tempo und die Zahlen unten sind von der KI vorgeschlagen, von Bene nicht bestätigt.**
+- `smu` Schmuggler (40.000 $, 100 HP, Tempo 90): ein Läufer. Er bleibt nie stehen und dreht nicht zum Kampf, sondern rennt zum gegnerischen Ende (Haus-Ziele ignoriert er) und schießt nur im Laufen (`d.smug` in `sim.js`). Wird er im Zielstreifen verbraucht, zahlt er `SMUG.pay` 100.000 $ bar (kleines `+N` über ihm) zusätzlich zu den Tier-I-Punkten (`rt.js`).
+- `erp` Schutzgelderpresser (50.000 $, 120 HP, Tempo 70, Sturmhaube): geht zu einem Haus, das seine Seite hält (`extortGoal` in `houses.js`, ein Mann je Haus), bleibt in dessen Bereich und kassiert dort `EXT.rate` 600 $/s (`extortPay`, gebucht im 0,2-s-Zahlschritt; verliert die Seite das Haus oder stirbt er, endet es). Gibt es kein freies eigenes Haus, nimmt er wie jeder andere Häuser ein und marschiert weiter. Bei Feindkontakt kämpft er normal.
+- Rechnung: Der Erpresser lebt höchstens 160 s, nach ca. 40 s Weg stehen etwa 120 s Kassieren (72.000 $) gegen 50.000 $ Preis. Der Schmuggler kostet 40.000 $ und bringt 100.000 $, wenn er durchkommt (Lauf ca. 60 s über das Feld). Modelle `smugglerGear`/`extortGear` in `model-soldier.js`, Test `test/cartel-support.test.ts`.
+
 ## Tigr, Jeep von Krasny Vektor (Tier II, 17.12.2026)
 
 - `tgr` (nach dem GAZ Tigr): 220.000 $ (Einheit 200.000 + 2 Mann), keine Chips, 400 HP, Tempo 90, Reichweite 750, 30 Schaden alle 0,35 s, Öl 1/s, Boden- und Luftziele. Nur das Dach-MG dreht (wie beim BTR). Modell `model-tigr.js`. **Fraktion Krasny Vektor von der KI gewählt.** Test `test/tigr.test.ts`.
