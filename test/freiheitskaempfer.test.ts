@@ -84,21 +84,21 @@ describe("Freedom Fighters", () => {
     expect(cardPrice("plz")).toBe(350_000); // Ben 17.12.2026 (the Zarewitsch costs 530.000)
     expect(chipPrice("pkr")).toBe(0);
     expect(chipPrice("plz")).toBe(0);
-    expect(unitScrap("pkr", "freedom")).toBe(500);
-    expect(unitScrap("plz", "freedom")).toBe(600);
+    expect(unitScrap("pkr", "freedom")).toBe(1000);
+    expect(unitScrap("plz", "freedom")).toBe(1200);
     expect(UNIT_FACTION.pkr).toBe("freedom");
     expect(UNIT_FACTION.plz).toBe("freedom");
     expect(Math.abs(UNITS.pkr.d / UNITS.pkr.cd - UNITS.btr.d / UNITS.btr.cd)).toBeLessThan(1);
     expect(Math.abs(UNITS.plz.d / UNITS.plz.cd - UNITS.zar.d / UNITS.zar.cd)).toBeLessThan(1);
     const b = world();
     expect(rtApply(b, 0, { type: "queue", key: "pkr", d: 1 })).toBe("scrap");
-    b.scrap[0] = 1000;
+    b.scrap[0] = 2000;
     const m = b.money[0];
     expect(rtApply(b, 0, { type: "queue", key: "pkr", d: 1 })).toBeNull();
-    expect(b.scrap[0]).toBe(500);
+    expect(b.scrap[0]).toBe(1000);
     expect(m - b.money[0]).toBe(300_000);
     expect(rtApply(b, 0, { type: "queue", key: "pkr", d: -1 })).toBeNull();
-    expect(b.scrap[0]).toBeCloseTo(500 + 350, 5);
+    expect(b.scrap[0]).toBeCloseTo(1000 + 700, 5);
     expect(rtApply(b, 1, { type: "queue", key: "pkr", d: 1 })).toBe("faction");
   });
   it("the Rebels cannot build a chip factory (they have scrap instead)", () => {

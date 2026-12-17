@@ -54,8 +54,8 @@ export function cardPrice(key) {
 /** Microchips a card costs on top of its price in money (Ben 16.12.2026, docs/packages/mikrochips.md). Set per unit, not derived from the tier: ask the human before giving or taking a chip price. Paid once when the card is ordered, 90 % back when it is taken out. */
 export const CHIP_PRICE = { jav: 10, mini: 40, kol: 40, zar: 20, vol: 100, dro: 50, btr: 20, mas: 125, lob: 150, bmb: 150 };
 export const chipPrice = (key) => CHIP_PRICE[key] ?? 0;
-/** Scrap a card costs on top of its price in money: only the Rebels' improvised vehicles (Ben 17.12.2026). Ben 17.12.2026: Panzerkarre 500, Planierpanzer 600. A wreck holds 1 scrap per 10 hit points of the vehicle (`scrapOf` in sim.js). */
-export const SCRAP_PRICE = { pkr: 500, plz: 600 };
+/** Scrap a card costs on top of its price in money: only the Rebels' improvised vehicles (Ben 17.12.2026). Ben 17.12.2026: Panzerkarre 1000, Planierpanzer 1200. A wreck holds 1 scrap per 10 hit points of the vehicle (`scrapOf` in sim.js). */
+export const SCRAP_PRICE = { pkr: 1000, plz: 1200 };
 export const scrapPrice = (key) => SCRAP_PRICE[key] ?? 0;
 /** What a side pays for a unit card: its faction can give a discount (a faction mod or the Rebels' research: 20 %, money and chips). The base price stays in cardPrice/chipPrice. */
 export const RECRUIT = 0.8; // the Rebels' research 'recruit': every unit card 20 % cheaper, in money and in microchips (Ben 17.12.2026)

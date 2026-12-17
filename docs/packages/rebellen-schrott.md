@@ -13,7 +13,7 @@
 
 ## Nachtrag Ben (17.12.2026)
 
-Jeder Rebellen-Infanterist auf dem Feld macht 0,1 Schrott/s. Ein Wrack trägt 1 Schrott je 10 Leben des Fahrzeugs (BTR 150). Panzerkarre 300.000 + 500 Schrott, Planierpanzer 350.000 + 600 Schrott.
+Jeder Rebellen-Infanterist auf dem Feld macht 0,1 Schrott/s. Ein Wrack trägt 1 Schrott je 10 Leben des Fahrzeugs (BTR 150). Panzerkarre 300.000 + 1000 Schrott, Planierpanzer 350.000 + 1200 Schrott (verdoppelt, Ben 17.12.2026).
 
 ## KI-gewählt, nicht von Ben bestätigt
 
