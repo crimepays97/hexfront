@@ -74,6 +74,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Karte `btr` ("BTR-97", Tier III, nur Krasny Vektor): 450.000 $ (Einheit 420.000 + 3 Mann, **Preis von der KI gewählt**), 20 Chips, HP 1500, Tempo 60, Öl 1/s, nur Bodenziele. Turm-MG 30 alle 0,3 s, Reichweite 800, 360°; es allein bestimmt Ziel und Fahrtrichtung (die Wanne dreht beim Zielen nicht). Seiten-MGs: je 10 alle 0,15 s, 700, 90° je Seite (`BTR.side`, `sideGuns` in `sim.js`). Modell `model-btr.js`, Tests `test/btr.test.ts`.
 - Bohrturm Stufe 7 nur für Krasny Vektor (`oilMax` in `factions.js`): 80 Öl/s für 1.500.000 $ (**beides von der KI gewählt**), Monument-Modell (`monument` in `base-oil.js`).
+- Der Lobster verbraucht 2,5 Öl/s und zusätzlich 0,5, während er schießt (`burn` in `UNITS.lob`).
 - Der Scorcher verbraucht 0,1 Öl/s, nur während er schießt (`burn` in `WEAPONS.flame`, `u.lit`). Ohne Öl schießt er weiter.
 - Kartenfenster: durch Forschung oder Fraktion geänderte Werte gelb, dahinter grau in Klammern der Basiswert (`cardTip(key, lang, research, faction)`). Jeder neue Bonus muss dort ankommen. Test `test/card-base.test.ts`.
 
