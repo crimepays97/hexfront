@@ -752,7 +752,7 @@ export function rtStep(b, ev = []) {
   for (const u of b.units) {
     if (!mobile(u) || noEnd(u) || u.cons > 0) continue;
     if ((u.team === 0 ? u.x - (RT.w - RT.zone) : RT.zone - u.x) <= 0) continue;
-    const p = HOUSE.through[tierPoints(u)] ?? 0;
+    const p = u.card === "rek" ? REK.through : HOUSE.through[tierPoints(u)] ?? 0; // a recruit is worth less than his tier: five of them come on one card
     b.town[u.team] += p;
     u.home = true; u.through = true;
     ev.push({ k: "home", u }, { k: "through", team: u.team, pts: p, x: u.x, y: u.y });

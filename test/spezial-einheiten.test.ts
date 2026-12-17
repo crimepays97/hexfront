@@ -195,6 +195,17 @@ describe("looks and squad shape", () => {
   });
 });
 
+describe("recruits breaking through", () => {
+  it("scores 3 points per man, not the 10 of Tier I", () => {
+    const b = world(["krasny", "cartel"]);
+    b.units = [];
+    const before = b.town[0];
+    for (let i = 0; i < 5; i++) mk(b, { t: "sol", w: "ak", team: 0, x: b.w - 50, y: 1000 + i * 200 }).card = "rek";
+    run(b, 0.1);
+    expect(b.town[0] - before).toBe(15);
+  });
+});
+
 describe("research by faction", () => {
   it("the Hoodlum workshop is only for the cartel and Krasny Vektor; the rest stays open for everyone", async () => {
     // @ts-ignore
