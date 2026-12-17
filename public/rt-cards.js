@@ -11,7 +11,7 @@ export const TIER = { uzi: 1, ak: 1, flame: 1, gl: 1, snp: 1, snk: 1, tec: 2, ja
 export const TIER_PLACES = [0, 1, 3, 5, 10];
 export const placesOf = (key) => TIER_PLACES[TIER[key] ?? 1];
 // special units of a faction (later chosen at the start of a game): a gold star on the card, the faction named in its hover information
-export const SPECIAL = { uzi: 'Drogenkartell', bik: 'Drogenkartell', rek: 'Krasny Vektor', pio: 'Freiheitskämpfer', med: 'Terra Firma', lob: 'Krasny Vektor', rad: 'AURORA Intelligence' };
+export const SPECIAL = { uzi: 'Drogenkartell', bik: 'Drogenkartell', rek: 'Krasny Vektor', pio: 'Rebellen', med: 'Terra Firma', lob: 'Krasny Vektor', rad: 'AURORA Intelligence' };
 /** Every unit card belongs to exactly one faction and only that faction can order it (and only it sees it): card -> faction id (factions.js). [Ben 17.12.2026: Westliche Armee = aegis / Terra Firma, Rebellen = freedom, Kartell = cartel, Geheimdienst = aurora]
  *  Sniper: Terra Firma has the `snp` (more range), Krasny Vektor the `snk` Ochotnik (more damage). */
 export const UNIT_FACTION = {
@@ -50,7 +50,7 @@ export function cardPrice(key) {
 /** Microchips a card costs on top of its price in money (Ben 16.12.2026, docs/packages/mikrochips.md). Set per unit, not derived from the tier: ask the human before giving or taking a chip price. Paid once when the card is ordered, 90 % back when it is taken out. */
 export const CHIP_PRICE = { jav: 10, mini: 40, kol: 40, dro: 50, mas: 125, lob: 150, bmb: 150 };
 export const chipPrice = (key) => CHIP_PRICE[key] ?? 0;
-/** What a side pays for a unit card: its faction can give a discount (Freiheitskämpfer: 10 %, money and chips). The base price stays in cardPrice/chipPrice. */
+/** What a side pays for a unit card: its faction can give a discount (Rebellen: 10 %, money and chips). The base price stays in cardPrice/chipPrice. */
 export const unitPrice = (key, fac) => Math.round(cardPrice(key) * facMods(fac).disc);
 export const unitChips = (key, fac) => Math.round(chipPrice(key) * facMods(fac).disc);
 

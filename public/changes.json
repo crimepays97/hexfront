@@ -767,7 +767,7 @@
       "why": "Die Fraktionen sollen sich nicht nur durch Boni, sondern durch ihre Einheiten unterscheiden.",
       "details": [
         "Terra Firma: Sturmsoldat, Grenadier, Scharfschütze, Sanitäts-LKW, Javelin, Mosquito, Kampfpanzer, Cobra, Mastodon, Bomber.",
-        "Kartell: Hoodlum, Guerilla-Biker. Krasny Vektor: Scorcher, Rekruten-Trupp, Ochotnik, Lobster. Freiheitskämpfer: Pionier, Technical. AURORA: Radar-LKW.",
+        "Kartell: Hoodlum, Guerilla-Biker. Krasny Vektor: Scorcher, Rekruten-Trupp, Ochotnik, Lobster. Rebellen: Pionier, Technical. AURORA: Radar-LKW.",
         "Scharfschütze Terra Firma: Reichweite 1375, Schaden 150. Ochotnik: Reichweite 1250, Schaden 170. Gleicher Preis.",
         "AURORA kann vorerst nichts kämpfen und wird vom Bot nie gezogen; Tier II und III folgen.",
         "Der Lobster bekommt später von Bene einen Flammenwerfer statt der Kanone."
