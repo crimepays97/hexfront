@@ -20,6 +20,9 @@ export const REK = { hp: 40, off: [[0, 0], [-30, -26], [-30, 26], [-60, -52], [-
 // card prices of the soldiers in the real-time match
 const SOLDIER_PRICE = { pio: 70_000, rek: 100_000, uzi: 30_000, ak: 60_000, flame: 75_000, gl: 100_000, snp: 130_000, jav: 250_000 };
 export const FORT_CARDS = ['mor', 'mg', 'pak', 'camp', 'wire'];
+/** Research that only pays for some factions (Ben 17.12.2026): the Hoodlum's workshop helps everyone who fires the Uzi (the cartel and the recruits of Krasny Vektor). Without a faction (tutorial, tests) everything is open. */
+export const RESEARCH_FACTIONS = { diy: ['cartel', 'krasny'] };
+export const researchOpen = (key, faction) => !RESEARCH_FACTIONS[key] || !faction || RESEARCH_FACTIONS[key].includes(faction);
 
 /** Price of one card: soldier + weapon for ak/pzf/sg; otherwise the machine plus its crew at the soldier price (A8). */
 export function cardPrice(key) {

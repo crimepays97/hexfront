@@ -2,6 +2,7 @@
 // Pure HTML-string functions plus click functions, like hotbar.js. ctx = { lang, money, live, oil, oilLv, chip, rate, demand }.
 import { icon } from './tablet-icons.js';
 import { RT, workerPrice } from './rt.js';
+import { researchOpen } from './rt-cards.js';
 import { esc, num, priceK } from './hotbar.js';
 
 const T = {
@@ -68,7 +69,7 @@ export function yardWindow(ctx, key) {
     (ctx.gnss ? button('gnssOff', t.gnssStop + wait, !!ctx.gnssWait) : button('gnssOn', t.gnssBuy(num(ctx.gnssCost ?? RT.gnssCost, ctx.lang)) + wait, !!ctx.gnssWait || ctx.money < (ctx.gnssCost ?? RT.gnssCost)));
   if (key === 'lab') {
     const tab = ctx.labTab || 'yard', tabs = `<div class="yw-tabs">${LAB_TABS.map((k) => `<button type="button" class="yw-tab${k === tab ? ' on' : ''}" data-act="tab:${k}">${esc(t.tabs[k])}</button>`).join('')}</div>`;
-    const list = Object.entries(RT.research).filter(([k]) => LAB_OF[k] === tab);
+    const list = Object.entries(RT.research).filter(([k]) => LAB_OF[k] === tab && researchOpen(k, ctx.faction));
     if (!list.length) return head + tabs + `<p>${esc(t.noTactics)}</p>`;
     return head + tabs + labGrid(ctx, t, list);
   }

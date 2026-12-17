@@ -191,3 +191,25 @@ describe("looks and squad shape", () => {
     for (const [ox, oy] of REK.off) expect(Math.hypot(ox, oy)).toBeLessThan(100);
   });
 });
+
+describe("research by faction", () => {
+  it("the Hoodlum workshop is only for the cartel and Krasny Vektor; the rest stays open for everyone", async () => {
+    // @ts-ignore
+    const { researchOpen } = await import("../public/rt-cards.js");
+    expect(researchOpen("diy", "cartel")).toBe(true);
+    expect(researchOpen("diy", "krasny")).toBe(true);
+    expect(researchOpen("diy", "aegis")).toBe(false);
+    expect(researchOpen("diy", "freedom")).toBe(false);
+    expect(researchOpen("diy", null)).toBe(true); // tutorial and tests: no faction
+    for (const k of ["kevlar", "napalm", "stim", "armor", "combat", "opec", "fort2", "fort3"]) expect(researchOpen(k, "aegis")).toBe(true);
+  });
+  it("the server side refuses a research of another faction", async () => {
+    // @ts-ignore
+    const { createRt, rtApply } = await import("../public/rt.js");
+    const b: any = createRt(5, { factions: ["aegis", "cartel"] });
+    b.money = [5e6, 5e6]; b.lab = [true, true];
+    expect(rtApply(b, 0, { type: "research", key: "diy" })).toBe("faction");
+    expect(rtApply(b, 1, { type: "research", key: "diy" })).toBeNull();
+    expect(rtApply(b, 0, { type: "research", key: "kevlar" })).toBeNull();
+  });
+});

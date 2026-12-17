@@ -6,7 +6,7 @@ import { cityBox, makeCity } from "./city.js";
 import { HOUSE, houseStep, makeHouses, houseKnow } from "./houses.js";
 import { houseUpBook, houseUpCheck, houseUpStep, UP } from "./house-up.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
-import { cardPrice, chipPrice, FORT_CARDS, placesOf, REK, TIER, UNIT_CARDS, UNIT_FACTION, unitChips, unitPrice } from "./rt-cards.js";
+import { cardPrice, chipPrice, FORT_CARDS, placesOf, researchOpen, REK, TIER, UNIT_CARDS, UNIT_FACTION, unitChips, unitPrice } from "./rt-cards.js";
 
 export const RT = {
   w: 11400, // field length (10368 + 10 % since 15.12.2026; earlier 20 % longer than 8640: the GNSS licence is worth more)
@@ -351,6 +351,7 @@ function applyOne(b, team, a) {
   }
   if (a?.type === "research") {
     if (!Object.hasOwn(RT.research, a.key) || !b.lab[team]) return "bad";
+    if (!researchOpen(a.key, b.factions?.[team])) return "faction"; // a research for other factions' units
     if (a.key === "fort3" && !b.research[team].fort2) return "bad"; // level 3 needs level 2 first
     if (b.research[team][a.key] || b.study[team][a.key]) return "built";
     if (b.money[team] < RT.research[a.key]) return "money";

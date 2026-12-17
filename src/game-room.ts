@@ -98,7 +98,7 @@ function cleanDetail(x: unknown): string | null {
 }
 
 /** Bumped when the rules change: a stored match of an older version restarts with the same players. */
-export const VERSION = 230; // rematch only if both agree; admin page: left matches, global votes, change cards, approvals, guest matches, watch link, matchups, economy, feature use
+export const VERSION = 231; // research by faction (DIY), barricade rotation; rematch only if both agree; admin page: left matches, global votes, change cards, approvals, guest matches, watch link
 /** Countdown between "both players are here" and tick 0. */
 export const COUNTDOWN_MS = 3_000;
 /** Time to choose a faction after both are ready. */

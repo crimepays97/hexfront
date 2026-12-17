@@ -73,6 +73,11 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Forschungsfenster mit Reitern Hinterhof / Einheiten / Befestigung / Taktik (leer) (`LAB_TABS` in `yard.js`, Reiter lokal in `game.js`). Forschungen `fort2` (600.000) und `fort3` (1.200.000, braucht `fort2`): Stufe 2 / 3 für alle eigenen Mörser, MG-Nester, Panzerabwehr (stehende und spätere; HP-Faktor einmal angewandt, `fortLevels` in `rt.js`, Werte `FORT_LV` in `sim.js`). Platzierpreis bleibt. Modelle je Stufe in `model-fortlv.js` (Boden und Dach).
 - Chipfabrik-Fenster verkauft Chips: `sell {n, res:"chips"}`, `RT.chipPrice` 100 (100 Chips = 10.000 $).
 
+## Forschung nach Fraktion, Barrikaden-Drehung (seit 17.12.2026)
+
+- Forschungen, die nur einer Fraktion nützen, erscheinen nur dort (`RESEARCH_FACTIONS`/`researchOpen` in `rt-cards.js`; der Server lehnt sie mit Fehler `faction` ab): Handfeuerwaffen DIY (Hoodlum und Uzi-Rekruten) nur für Drogenkartell und Krasny Vektor. Ohne Fraktion (Tutorial, Tests) ist alles offen.
+- Barrikaden stehen im Bild so gedreht, wie sie gesetzt wurden (`u.wa` in `render3d.js`).
+
 ## Scorcher (seit 13.12.2026, `WEAPONS.flame`)
 
 - Karte 50.000, 180 HP, Reichweite 600. Alle 0,1 s 6 Schaden aufs Ziel und 50 % davon auf gegnerische Bodeneinheiten im Umkreis 60. Trifft keine Lufteinheiten.
