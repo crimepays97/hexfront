@@ -98,7 +98,7 @@ function quadMesh(max, tex, additive) {
     begin() { n = 0; },
     // mode 0: faces the camera, 1: ribbon along (ax, ay, az), 2: flat on the ground
     put(cell, x, y, z, size, rot, r, g, b, a, mode = 0, ax = 0, ay = 0, az = 0) {
-      if (n >= max || a <= 0.004) return;
+      if (n >= max || a <= 0.004 || (PERF.on && cell === CELL.streak)) return; // performance mode: no tracers
       const i3 = n * 3, i4 = n * 4;
       arr.pos[i3] = x; arr.pos[i3 + 1] = y; arr.pos[i3 + 2] = z;
       arr.axis[i4] = ax; arr.axis[i4 + 1] = ay; arr.axis[i4 + 2] = az; arr.axis[i4 + 3] = mode;

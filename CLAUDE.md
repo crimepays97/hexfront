@@ -216,7 +216,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 `tutorial.js` folgt den heutigen Regeln (Häuser und Punkte, fünf Fraktionen, Sturmsoldat statt Hoodlum, Forschung 30 s). Abgeschlossen ist es, wenn man `WIN_POINTS` (200) Punkte hat; das Match wird nicht zu Ende gespielt. Ändert sich eine Regel oder Zahl, die im Tutorial steht, den Text mitändern.
 
 ## Performance-Modus
-Optionen -> Performance-Modus (public/perf.js, PERF.on, gespeichert in wf_perf): kein Rauch, kein Staub, keine Reifenspuren, Raeder und Ketten stehen. Nur Optik. Neue Rauch-/Staubeffekte muessen PERF.on beachten.
+Optionen -> Performance-Modus (public/perf.js, PERF.on, gespeichert in wf_perf): kein Rauch, kein Staub, keine Reifenspuren, keine Leuchtspuren, Raeder, Ketten und Nebel stehen, Deko ohne Spielwirkung fehlt (feste Hindernisse aus deco.js bleiben), Haeuser stuerzen ohne Animation (sofort Truemmerhaufen). Nur Optik. Neue Rauch-/Staubeffekte muessen PERF.on beachten.
 
 ## Tests
 

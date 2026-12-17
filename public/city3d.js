@@ -15,6 +15,7 @@ import { smokeSources } from './world-fx.js';
 import * as PR from './world-props.js';
 import * as PL from './world-plants.js';
 import { KINDS, SOFT_CRUSH } from './deco.js';
+import { PERF } from './perf.js';
 import { HOUSE, houseComplexes } from './houses.js';
 
 const DESERT = {
@@ -465,6 +466,20 @@ export function buildCity(city) {
   const gk = stripKit(S, 1500 / Q), rec = { items: [] }, { cx, cy, fires: gf } = ground(gk, city, P, rec), WM = PL.windMaterial(), stripAt = new Map(gk.keys().map((key, n) => [key, n])); // strips of 1500 field units, so the camera skips what it does not see
   const gInfo = []; // the strips of the scenery stand on the relief (Bene 15.12.): every vertex rises with the ground below it
   for (const g of gk.done()) { const gm = new THREE.Mesh(g, WM); gm.castShadow = gm.receiveShadow = true; gm.position.copy(f2w(cx, cy)); root.add(gm); const gp = gm.geometry.attributes.position; gInfo.push({ gm, gp, gy: Float32Array.from(gp.array.filter((_, j) => j % 3 === 1)), gx0: gm.position.x, gz0: gm.position.z }); }
+  // performance mode: the pieces nothing has to drive round (barrels, crates, ...) are left out of the strips; the solid ones stay, they are obstacles
+  let slim = false;
+  const setSlim = (on) => {
+    slim = on;
+    gInfo.forEach(({ gm }, n) => {
+      const geo = gm.geometry;
+      if (!on) { geo.setIndex(null); return; }
+      const count = geo.attributes.position.count, off = new Uint8Array(count);
+      for (const d of rec.items) if (!d.solid) for (const [key, a, b] of d.rg || []) if (stripAt.get(key) === n) off.fill(1, a * 3, b * 3);
+      const keep = [];
+      for (let j = 0; j < count; j++) if (!off[j]) keep.push(j);
+      geo.setIndex(keep);
+    });
+  };
   const flat = new Map(); // id of a flattened piece -> the functions that stand it up again
   const decoOk = decoLayout(city).length === rec.items.length; // false under ?oldworld=1 (another drawing, other numbers): the picture then stays as it is
   const flatten = (id) => {
@@ -633,7 +648,7 @@ export function buildCity(city) {
         if (!it.rb) { const k = makeWorldKit(S); rubble(k, c, P); it.rb = new THREE.Mesh(k.done(), WM); it.rb.castShadow = it.rb.receiveShadow = true; it.rb.position.copy(it.hb.position); root.add(it.rb); }
         const age = Math.max(0, (tick - c.dieTick) / 60);
         // the fall itself: storey by storey from the top, see house-fall.js (the former squash of the whole house is gone)
-        if (it.gone || !fallHouse(it, age, c, FL * S)) { it.gone = true; it.hb.visible = false; it.rb.visible = true; it.rb.scale.set(1, 1, 1); continue; }
+        if (it.gone || PERF.on || !fallHouse(it, age, c, FL * S)) { it.gone = true; it.hb.visible = false; it.rb.visible = true; it.rb.scale.set(1, 1, 1); continue; }
         it.hb.visible = true;
         if (onDust) { const d = fallDust(it, age); if (d > 0) onDust(c, d); }
       }
@@ -642,6 +657,7 @@ export function buildCity(city) {
     rebind(next) { items.forEach((it, i) => { it.c = next[i]; it.gone = false; }); this.sync(null); },
     /** What the vehicles drove over (dc: id -> tick, from the battle): those pieces lie flat, the others stand (so a rebuilt or a new match is right as well). */
     sync(dc) {
+      if (slim !== PERF.on) setSlim(PERF.on);
       if (!decoOk) return;
       const want = dc || {};
       for (const id of [...flat.keys()]) if (!want[id]) { for (const u of flat.get(id)) u(); flat.delete(id); }

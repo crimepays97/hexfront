@@ -394,7 +394,7 @@ export function createRenderer(cv) {
       const k = (now - fogSweep) / 1400;
       if (k >= 1) { fogSweep = 0; fogShow(false); } else fogU.uSweep.value = Math.max(0.001, k);
     }
-    fogU.uT.value = now / 1000;
+    fogU.uT.value = PERF.on ? 0 : now / 1000; // performance mode: the fog stands still
   }
 
   /** A unit coming out of the fog: its meshes get their own see-through copies of their materials while a < 1, the shared ones again after. */
@@ -845,7 +845,7 @@ export function createRenderer(cv) {
       } else if (f.mg) { // a short burst of small rounds, one behind the other, out of the gun under the helicopter into its target
         if (!f.from) aimGun(f);
         const done = (1 - f.l / f.m) * 1.6, at = (q) => f.from.clone().lerp(f.to, q);
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; !PERF.on && i < 4; i++) {
           const q = done - i * 0.2;
           if (q <= 0 || q > 1) continue;
           const a = at(Math.max(0, q - 0.05)), c = at(q);
@@ -854,7 +854,7 @@ export function createRenderer(cv) {
         if (done < 0.75) beam(glowBeams, f.from, at(0.025), 7 * WS, rgb('255,210,120')); // muzzle flash
       } else if (f.x2 !== undefined) {
         const col = f.c !== ME ? rgb('255,120,80') : rgb('120,180,255');
-        beam(glowBeams, f2w(f.x, f.y, f.z ?? 10), f2w(f.x2, f.y2, f.z ?? 10), 4 * WS * 1.6, col);
+        if (!PERF.on) beam(glowBeams, f2w(f.x, f.y, f.z ?? 10), f2w(f.x2, f.y2, f.z ?? 10), 4 * WS * 1.6, col);
         let e = fxMeshes.get(f);
         if (!e) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: rgb('255,220,140'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); sp.position.copy(f2w(f.x, f.y, f.z ?? 10)); dyn.add(sp); e = { g: sp }; fxMeshes.set(f, e); }
         e.g.scale.setScalar((1 + (5 * f.l) / 0.1) * 2.2 * WS * 1.6);
@@ -1140,8 +1140,8 @@ export function createRenderer(cv) {
       strikeFx(S.ph === 'bat' ? st.air : null, ME, (a, c) => { beam(glowBeams, a, c, 9 * WS, rgb('255,140,40')); beam(coreBeams, a, c, 3.5 * WS); });
       nukeFx(S.ph === 'bat' ? st.nukes : null, st.tick, now);
       bombFx.update(now, shot.slow);
-      gunshipFx(S.ph === 'bat' ? st.gunship : null, ME, (a, c, q) => { beam(glowBeams, a, c, 4 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 1.5 * q * WS); });
-      if (S.ph === 'bat' && S.bu && !shot.bullets(S.bu, dt * shot.slow)) for (const b of S.bu) { // the former beams, only with ?fxold=1
+      gunshipFx(S.ph === 'bat' ? st.gunship : null, ME, (a, c, q) => { if (PERF.on) return; beam(glowBeams, a, c, 4 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 1.5 * q * WS); });
+      if (S.ph === 'bat' && S.bu && !shot.bullets(S.bu, dt * shot.slow) && !PERF.on) for (const b of S.bu) { // the former beams, only with ?fxold=1
         const a = f2w(b.x - b.vx * b.tl, b.y - b.vy * b.tl, b.z - (b.vz || 0) * b.tl), c = f2w(b.x, b.y, b.z);
         beam(glowBeams, a, c, (b.big || b.rk ? 6 : 3.2) * WS * 1.3, rgb(b.rk ? '255,110,30' : '255,170,60')); beam(coreBeams, a, c, (b.big || b.rk ? 2.6 : 1.5) * WS * 1.3);
         if (b.mini) { // the minigun: a whole swarm of tracers round every round (drawn only)
