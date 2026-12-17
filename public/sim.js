@@ -7,7 +7,7 @@ import { decoNear, makeDecoIndex } from "./deco.js";
 import { nearestOnSeg, wireEnds, wirePosts, WIRE } from "./wire.js";
 import { TUN } from "./tunnel.js";
 import { garrisonPlace, garrisonPlan, UP as HUP } from "./house-up.js";
-import { extortGoal, houseGoal } from "./houses.js";
+import { bossGoal, escortGoal, escortFar, bossIn, extortGoal, houseGoal } from "./houses.js";
 import { REKGUN } from "./rek.js";
 import { capacity as campCap, roleOf as campRole, slotPos as campSlot } from "./camp-form.js";
 
@@ -134,6 +134,9 @@ export const WEAPONS = {
   eli: { c: 200000, make: 60000, d: 20, r: 750, cd: 1.3, salvo: 3, gap: 0.1, bs: 2109, spread: 0.07, s: 70, hp: 180 },
   // The Cartel's Smuggler (tier I): a runner. He never stops or turns to fight; he runs for the enemy end and, used up there, pays SMUG.pay in cash (plus the usual tier points).
   // His pistol only fires on the move at whatever is in range.
+  // The Cartel boss (tier III, Bene 18.12.2026): armed like the Smuggler. Five Hoodlums (`esc`) always stand round him. He tries to move into a house his side holds; his guards surround it; after BOSS.secs in its area he has moved in
+  // and while he lives (and the house stays ours) income is +BOSS.income and every unit of his side fires BOSS.fire faster. Only one at a time; the card leaves the order after its first spawn. HP, speed and no-chips are the AI's.
+  bos: { c: 500000, make: 150000, d: 15, r: 600, cd: 0.5, bs: 2109, spread: 0.1, s: 65, hp: 450, boss: 1, noEnd: 1 },
   smu: { c: 40000, make: 12000, d: 15, r: 600, cd: 0.5, bs: 2109, spread: 0.1, s: 90, hp: 100, smug: 1 },
   // The Cartel's Protection racketeer (tier I): he walks to a house his side holds (one man to a house), stands in its zone and collects EXT.rate $/s while it stays ours; a pistol to keep off trouble.
   erp: { c: 50000, make: 15000, d: 15, r: 600, cd: 0.5, bs: 2109, spread: 0.1, s: 70, hp: 120, extort: 1 },
@@ -220,6 +223,7 @@ export function gunShells(team, gun, x, y, tick) {
 }
 /** The atom bomb: `delay` s from the order to the blast, `dmg` to everything within `r` (both sides, houses too); the ground stays
  *  contaminated for `secs` s and takes `hurt` of a unit's full health per second from whoever stands on it. */
+export const BOSS = { secs: 10, income: 0.15, fire: 0.15, guards: 5 }; // moving in takes 10 s; +15 % income; +15 % rate of fire for every unit
 export const EXT = { rate: 600 }; // $/s per racketeer standing at a house of his side (the AI's number, a proposal)
 export const SMUG = { pay: 100_000 }; // cash paid when a Smuggler gets through to the enemy end (Bene 17.12.2026 idea; the number is the AI's)
 export const FALLOUT = { secs: 12, hurt: 0.07 }; // the nuclear warhead of the K2-Volga (research 'warhead'): the ground within the splash radius stays contaminated for secs, as under the atom bomb
@@ -1109,7 +1113,7 @@ export function stepBattle(b, ev) {
     let d = statsFor(b, u);
     const jam = jammed(b, u);
     if (jam) d = { ...d, s: d.s * EMP.slow, rs: d.rs && d.rs * EMP.slow };
-    u.cd -= dt;
+    u.cd -= dt * (bossIn(b, u.team) ? 1 + BOSS.fire : 1); // the Cartel boss at home: every unit fires faster
     if (u.rc) u.rc = Math.max(0, u.rc - dt * 5);
     u.vx = 0;
     u.vy = 0;
@@ -1145,7 +1149,7 @@ export function stepBattle(b, ev) {
     if (d.rockets && b.rt && salvoStep(b, u, d, dt, ev)) continue; // firing or loading: it stands
     if (d.pods && b.rt && u.hp > 0) u.pk ??= { n: 0, at: 0, next: 0, i: 0, id: 0 };
     if (d.scud && b.rt && scudStep(b, u, d, dt, ev)) continue; // aiming or laying the missile down: it stands
-    const e = target(b, u);
+    const e = u.esc !== undefined && escortFar(b, u) ? null : target(b, u); // a guard far from the boss ignores the enemy and goes back
     const fast = d.bomber ? d.s : d.s + MARCH_ADD * (jam ? EMP.slow : 1); // marching speed (the bomber has none: one speed, near a foe or not, Bene 17.12.2026); the EMP slows the bonus as well
     const townFast = d.s + (u.t === "sol" ? MARCH_ADD_TOWN_SOL : MARCH_ADD_TOWN) * (jam ? EMP.slow : 1); // the same in the town: the boost shrinks to MARCH_ADD_TOWN
     if (u.away && b.rt) { if (!stuck) bomberHome(b, u, d, dt, fast); continue; } // the bomber on its way home, loading or taking off
@@ -1172,11 +1176,12 @@ export function stepBattle(b, ev) {
     if (!e && (u.t === "kol" || u.t === "zar" || u.t === "plz" || u.t === "mas") && b.city && b.rt && !stuck && houseShot(b, u, d, dt, ev)) continue;
     if (!e && u.t === "mas") rest(u, dt);
     if (d.pass && b.rt) { if (e) u.ga = datan2(e.y - u.y, e.x - u.x); else delete u.ga; }
-    if ((d.smug || d.pass) && e && b.rt) { const sd = len(e.x - u.x, e.y - u.y); if (sd <= d.r && u.cd <= 0) fire(b, u, e, sd, ev); } // the Smuggler shoots on the run and never stops for it
-    if (!e || ((d.smug || d.pass) && b.rt)) {
+    const run = d.smug || d.pass || (d.boss && b.rt && u.bin > 0); // the boss at his house fires from where he stands
+    if (run && e && b.rt) { const sd = len(e.x - u.x, e.y - u.y); if (sd <= d.r && u.cd <= 0) fire(b, u, e, sd, ev); } // the Smuggler shoots on the run and never stops for it
+    if (!e || (run && b.rt)) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
       if (b.rt && !d.bld && !stuck) {
-        const hg = tunnelPull(b, u) ?? (b.hz && !UNITS[u.t].air && !d.smug && !d.pass ? (d.extort ? extortGoal(b, u) : null) ?? houseGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
+        const hg = tunnelPull(b, u) ?? (b.hz && !UNITS[u.t].air && !d.smug && !d.pass ? (d.extort ? extortGoal(b, u) : d.boss ? bossGoal(b, u) : u.esc !== undefined ? escortGoal(b, u) : null) ?? houseGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
         if (hg) {
           if (hg.hold) continue;
           const way = cityWay(b, u, townClass(u.t)), hx = hg.x - u.x, hy = hg.y - u.y, hl = len(hx, hy) || 1;
@@ -1688,7 +1693,7 @@ let CAMPS = null; // id -> camp of this step (not part of the state)
 let TAKENM = null; // town camp -> the covers in use this step (campPlan), for a man who changes his cover
 let SETTLED = []; // the vehicles of the camps that stand on their places: the others walk round them
 let CAMPBODY = []; // the camps themselves: everybody walks round those
-const campMember = (u) => !u.dead && !u.home && !u.empty && !u.flee && !u.cons && u.hp > 0 && !leaving(u) && !UNITS[u.t].bld && !UNITS[u.t].immobile && !UNITS[u.t].support;
+const campMember = (u) => !u.dead && !u.home && !u.empty && !u.flee && !u.cons && u.hp > 0 && !leaving(u) && !UNITS[u.t].bld && !UNITS[u.t].immobile && !UNITS[u.t].support && !WEAPONS[u.w]?.boss && u.esc === undefined;
 const inTown = (b, x) => { if (!b.city?.length) return false; const t = cityBox(b.city); return x > t.x0 - 40 && x < t.x1 + 40; }; // the town band across the whole field
 function campFree(b, p) { // a place must lie on open ground: on the field, outside the town band and clear of houses
   if (p.x < 60 || p.x > (b.w ?? W) - 60 || p.y < 60 || p.y > H - 60 || inTown(b, p.x)) return false;

@@ -20,7 +20,7 @@ const FLANK = { off: 130, side: 340, gap: 90, back: 100, rows: 3 }; // two place
 const AIR = { ring: 130, cap: 6, step: 80, rings: 2 };
 // directions round the camp, fixed numbers because the sim must not use Math.sin/cos (engines differ): six at 60 degrees, and six turned by 30 for the next ring
 const DIR = [[[1, 0], [0.5, 0.866025], [-0.5, 0.866025], [-1, 0], [-0.5, -0.866025], [0.5, -0.866025]], [[0.866025, 0.5], [0, 1], [-0.866025, 0.5], [-0.866025, -0.5], [0, -1], [0.866025, -0.5]]];
-const ROLE = { bab: 'rear', btr: 'tank', pkr: 'tank', plz: 'tank', kol: 'tank', zar: 'tank', mas: 'heavy', uzi: 'line', ak: 'line', gue: 'line', eli: 'line', smu: 'line', erp: 'line', nar: 'flank', rkt: 'support', rpg: 'support', vol: 'support', tgr: 'flank', mol: 'support', gur: 'flank', grb: 'line', flame: 'line', sg: 'line', tec: 'flank', mini: 'flank', bik: 'flank', gl: 'support', jav: 'support', pzf: 'support', snp: 'rear', snk: 'rear', dro: 'air', dhe: 'air' };
+const ROLE = { bab: 'rear', btr: 'tank', pkr: 'tank', plz: 'tank', kol: 'tank', zar: 'tank', mas: 'heavy', uzi: 'line', ak: 'line', gue: 'line', eli: 'line', smu: 'line', erp: 'line', nar: 'flank', bos: 'line', rkt: 'support', rpg: 'support', vol: 'support', tgr: 'flank', mol: 'support', gur: 'flank', grb: 'line', flame: 'line', sg: 'line', tec: 'flank', mini: 'flank', bik: 'flank', gl: 'support', jav: 'support', pzf: 'support', snp: 'rear', snk: 'rear', dro: 'air', dhe: 'air' };
 
 /** The role of a unit: soldiers by their weapon, machines by their type. */
 export const roleOf = (u) => ROLE[u.t === 'sol' ? u.w : u.t] ?? 'line';

@@ -1,9 +1,9 @@
 // Real-time match (plan docs/packages/echtzeit-umbau-plan.md). Shared by the server (authority) and the browsers (replay):
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
-import { createBattle, DT, EMP, EXT, SMUG, FORT_KINDS, FORT_LV, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
+import { createBattle, DT, EMP, EXT, SMUG, BOSS, FORT_KINDS, FORT_LV, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
 import { facMods } from "./factions.js";
 import { cityBox, makeCity } from "./city.js";
-import { HOUSE, extortPay, houseStep, makeHouses, houseKnow } from "./houses.js";
+import { HOUSE, bossIn, extortPay, houseStep, makeHouses, houseKnow } from "./houses.js";
 import { houseUpBook, houseUpCheck, houseUpStep, UP } from "./house-up.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
@@ -223,7 +223,7 @@ export function createRt(seed, opts = {}) {
 }
 
 /** Units that never cross the last line (aircraft and the biker): they patrol in front of it. */
-const noEnd = (u) => UNITS[u.t].noEnd; // aircraft cross the last line like ground units (used up, tier points); only the bomber, biker and support trucks never do
+const noEnd = (u) => UNITS[u.t].noEnd || WEAPONS[u.w]?.noEnd; // (the Cartel boss never leaves for the enemy end) // aircraft cross the last line like ground units (used up, tier points); only the bomber, biker and support trucks never do
 const mobile = (u) => !u.dead && !u.home && !u.empty && !UNITS[u.t].bld && !UNITS[u.t].immobile;
 /** Roof emplacements that are booked but not yet standing (house-up.js). */
 const roofPending = (b, team, key) => (b.hup ?? []).filter((o) => o.team === team && o.key !== "bunker" && (!key || o.key === key)).length;
@@ -300,6 +300,7 @@ function applyOne(b, team, a) {
       b.scrap[team] += (unitScrap(a.key, b.factions?.[team], b.research?.[team]) * 7) / 10;
       return null;
     }
+    if (a.key === "bos" && ((q.bos ?? 0) > 0 || b.units.some((u) => u.team === team && !u.dead && !u.home && WEAPONS[u.w]?.boss))) return "queue"; // only one Cartel boss at a time
     if (queueTotal(q) + placesOf(a.key) > RT.maxQueue) return "queue";
     const fac = b.factions?.[team], price = unitPrice(a.key, fac, b.research?.[team]), chips = unitChips(a.key, fac, b.research?.[team]), scrap = unitScrap(a.key, fac, b.research?.[team]);
     if (b.money[team] < price) return "money";
@@ -555,8 +556,18 @@ function spawnQueue(b, team, ev) {
         b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
         b.units.push(u);
         ev.push({ k: "spawn", u });
+        if (key === "bos") { // the boss does not run out, and five Hoodlums come with him (free)
+          delete u.born;
+          for (let i = 0; i < BOSS.guards; i++) {
+            const g = simUnit(b, { id: b.nid++, t: "sol", w: "uzi", team, x: x + fwd * (30 + (i % 2) * 30), y: y + (i - 2) * 34 }, b.rng() * 0.5);
+            g.card = "uzi"; g.esc = u.id; g.esi = i;
+            b.units.push(g);
+            ev.push({ k: "spawn", u: g });
+          }
+        }
       }
     }
+    if (key === "bos") b.queue[team].bos = 0; // the card leaves the order after the first spawn; it can be bought again once he is dead
   }
 }
 
@@ -660,7 +671,7 @@ export const buildPrice = (b, team, key) => RT.buildCost[key] * (key === "sat" ?
 export const gnssPrice = (b, team) => RT.gnssCost * (b.fac?.[team]?.gnss ?? 1);
 
 /** Income per second of a team now. */
-export const rate = (b, team) => (RT.income + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1) + (b.research?.[team]?.gazprom ? b.oilLv[team] * RT.gazprom : 0)) * (b.bonusOf[team] ? 1 + RT.bonus : 1);
+export const rate = (b, team) => (RT.income + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1) + (b.research?.[team]?.gazprom ? b.oilLv[team] * RT.gazprom : 0)) * (b.bonusOf[team] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + BOSS.income : 1);
 
 /** One tick of construction: emplacements become ready, finished yard buildings start to work. */
 function construct(b, ev) {

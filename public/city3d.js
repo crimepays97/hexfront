@@ -573,6 +573,16 @@ export function buildCity(city) {
     sp.scale.setScalar(0.8); sp.renderOrder = 20; sp.visible = false; parent.add(sp);
     r = { sp, cv, t, last: -1, col: '' }; ringOf.set(k, r); return r;
   };
+  // the Cartel boss has moved into this house (Bene 18.12.2026): a gold crown on a dark disc over the roof, only for the side it belongs to (the enemy must not see it)
+  const crownOf = new Map(), crownFor = (k, parent) => {
+    let sp = crownOf.get(k); if (sp) return sp;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d');
+    g.fillStyle = 'rgba(10,12,14,0.7)'; g.beginPath(); g.arc(32, 32, 28, 0, 6.2832); g.fill();
+    g.fillStyle = '#e6bf3a'; g.strokeStyle = '#7a5a10'; g.lineWidth = 2; g.beginPath(); g.moveTo(14, 44); g.lineTo(12, 22); g.lineTo(24, 33); g.lineTo(32, 18); g.lineTo(40, 33); g.lineTo(52, 22); g.lineTo(50, 44); g.closePath(); g.fill(); g.stroke();
+    g.fillRect(14, 46, 36, 6);
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+    sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false })); sp.scale.setScalar(0.75); sp.renderOrder = 21; sp.visible = false; parent.add(sp); crownOf.set(k, sp); return sp;
+  };
   // the area in which a house is taken (HOUSE.zone round its walls, all buildings of the complex), as a glowing outline on the ground while it is being taken
   const zoneOf = new Map();
   const zoneFor = (k, hz, col) => {
@@ -648,6 +658,9 @@ export function buildCity(city) {
           if (qq !== rg.last || col !== rg.col) { rg.last = qq; rg.col = col; drawRing(rg, qq / RING_STEPS, col); }
           rg.sp.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top + FLAGH + 0.6, it.hb.position.z + f.sz); rg.sp.visible = true;
         } else rg.sp.visible = false;
+        const bsn = hz.boss && me !== null && me !== undefined ? hz.boss[me] : null, crown = crownFor(k, flagG);
+        crown.visible = !!(bsn && bsn.k === k && !c.dead);
+        if (crown.visible) crown.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top + FLAGH + 1.7, it.hb.position.z + f.sz);
         const zn = showRing ? zoneFor(k, hz, '#' + (tk === me ? FM.own : FM.foe).color.getHexString()) : zoneOf.get(k);
         if (zn) { zn.m.visible = showRing; if (showRing) zn.m.material.opacity = 0.72 + 0.28 * Math.sin(now / 260); } // the edge breathes while it is taken
         f.g.visible = !(it.hb.visible === false && !c.dead && !it.gone);
