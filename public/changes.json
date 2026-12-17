@@ -919,7 +919,7 @@
     {
       "id": "btr-97",
       "status": "test",
-      "version": 257,
+      "version": 261,
       "theme": "Einheiten",
       "icon": "🚛",
       "title": "Neuer Truppentransporter BTR-97",
@@ -933,6 +933,10 @@
         {
           "sha": "888be0a",
           "text": "Zusammengeführt mit dem Stand auf staging."
+        },
+        {
+          "sha": "6bf6bb0",
+          "text": "Neue Waffe und Werte für den Rekruten-Trupp."
         }
       ],
       "why": "Neue Einheit für Krasny Vektor.",
@@ -941,6 +945,29 @@
         "Turm-MG: 30 Schaden alle 0,3 s, Reichweite 800, rundum. Es bestimmt Ziel und Fahrtrichtung.",
         "Seiten-MGs: je 10 Schaden alle 0,15 s, Reichweite 700, je 90 Grad.",
         "Nur Bodenziele."
+      ],
+      "history": [
+        {
+          "id": "rekruten-ak",
+          "version": 261,
+          "theme": "Einheiten",
+          "icon": "🎖️",
+          "title": "Rekruten-Trupp mit AK-47",
+          "what": "Die fünf Rekruten von Krasny Vektor tragen jetzt die AK-47, halten mehr aus und schießen weiter, aber seltener.",
+          "try": "Als Krasny Vektor einen Rekruten-Trupp bestellen und kämpfen lassen.",
+          "why": "Balance.",
+          "details": [
+            "Je Mann 90 Leben, 12 Schaden, Reichweite 700, ein Schuss alle 0,6 Sekunden.",
+            "Die AK-Forschung wirkt jetzt auch auf die Rekruten.",
+            "Handfeuerwaffen DIY gibt es nur noch beim Drogenkartell."
+          ],
+          "commits": [
+            {
+              "sha": "6bf6bb0",
+              "text": "Neue Waffe und Werte für den Rekruten-Trupp."
+            }
+          ]
+        }
       ]
     },
     {
