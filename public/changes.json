@@ -433,6 +433,27 @@
         "Bodentruppen sehen wie bisher: jedes Haus blockiert.",
         "Rechenaufwand: nur die wenigen Dach-Augen prüfen jedes Haus einzeln."
       ]
+    },
+    {
+      "id": "fps-anzeige",
+      "status": "test",
+      "version": 242,
+      "theme": "Bedienung",
+      "icon": "📈",
+      "title": "FPS-Anzeige",
+      "what": "Oben links steht klein, wie viele Bilder pro Sekunde das Spiel gerade schafft.",
+      "try": "Ein Spiel starten und oben links unter „Menü“ schauen. Mit und ohne Performance-Modus vergleichen.",
+      "commits": [
+        {
+          "sha": "9aa911a",
+          "text": "Die Anzeige oben links."
+        }
+      ],
+      "why": "So sieht man, ob das Spiel ruckelt und was der Performance-Modus bringt.",
+      "details": [
+        "Mittelwert der letzten halben Sekunde.",
+        "Immer sichtbar, reine Anzeige."
+      ]
     }
   ]
 }
