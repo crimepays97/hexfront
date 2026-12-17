@@ -85,6 +85,17 @@ describe("Freedom Fighters", () => {
     expect(w.hp).toBeCloseTo(0.8 * w.mh, 0);
     expect(p.pw).toBe(0);
   });
+  it("the pioneer climbs into the vehicle he repaired and is gone: one pioneer wins exactly one vehicle", () => {
+    const b = world();
+    const w1 = put(b, "kol", 1, 5000, 2000, { hp: 0, dead: true, deadAt: b.tick });
+    const w2 = put(b, "kol", 1, 5100, 2100, { hp: 0, dead: true, deadAt: b.tick });
+    const p = pio(b, 0, 4400, 2000);
+    run(b, 16);
+    expect([w1, w2].filter((w) => !w.dead && w.team === 0).length).toBe(1);
+    expect(p.home).toBe(true);
+    run(b, 20);
+    expect([w1, w2].filter((w) => !w.dead && w.team === 0).length).toBe(1); // the second wreck stays a wreck
+  });
   it("a revived vehicle is gone for good after 60 s, and when it is destroyed (no wreck again)", () => {
     const b = world();
     const w = put(b, "kol", 1, 5000, 2000, { hp: 0, dead: true, deadAt: b.tick });

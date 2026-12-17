@@ -4,7 +4,7 @@ export const TUN = {
   maxLen: 3000, // the tunnel may be this long at most
   minLen: 200, // ... and this long at least
   per100: 5000, // price for every 100 of length, started 100s count in full
-  speed: 1.5, // the base speed of a man in the finished tunnel is 50 % higher; on the surface (marching bonus included) it is as usual again
+  speed: 2, // in the finished tunnel the base speed of a man is 100 % higher, and the marching bonus (MARCH_ADD) comes on top: the bonuses add up; on the surface it is as usual again
   dig: 50, // length one digger digs per second
   pull: 500, // the entrance draws own diggers (unfinished) and own infantry (finished) from this far: they walk to it
   touch: 45, // ... and go in (dig / walk through) when they stand this close

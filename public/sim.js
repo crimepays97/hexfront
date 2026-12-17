@@ -603,7 +603,7 @@ function tunnelStep(b, ev) {
       } else if (d2 <= TUN.touch * TUN.touch && !u.tg && (e.ex - e.x) * dir >= TUN.ahead) {
         take.add(u);
         const d = statsFor(b, u);
-        under.push({ u, tun: e.id, mode: "go", p: 0, v: (d.s || 65) * TUN.speed, ox: e.x, oy: e.y });
+        under.push({ u, tun: e.id, mode: "go", p: 0, v: (d.s || 65) * TUN.speed + MARCH_ADD, ox: e.x, oy: e.y });
         ev.push({ k: "tunIn", x: e.x, y: e.y, team: u.team });
       }
     }
@@ -1244,6 +1244,7 @@ function pioStep(b, u, fast, dt, ev) {
     delete w.deadAt; delete w.blown; delete w.tg; delete w.pw;
     ev.push({ k: "revive", u: w, by: u.id });
     u.pw = 0;
+    u.home = true; // he climbs into the vehicle he has welded together and is gone: one pioneer wins exactly one vehicle (Ben 17.12.2026)
   }
   return true;
 }
