@@ -54,10 +54,10 @@ export function cardSplash(key, research = {}) {
 const DESC = {
   de: {
     uzi: 'Der eine arbeitslose Homie.',
-    rek: 'Kanonenfutter: zwei Mann je Karte, schlecht ausgerüstet, aber mit AK-47. Zäh und weitreichend, aber langsam am Abzug.',
+    rek: 'Kanonenfutter: drei Mann je Karte, schlecht ausgerüstet, aber mit AK-47. Zäh und weitreichend, aber langsam am Abzug.',
     med: 'Alter Sanitätswagen: heilt alle eigenen Einheiten und Stellungen in seinem Kreis um 40 Leben pro Sekunde. Greift nie an.',
     rad: 'Radarwagen mit Satellitenschüssel: ein Drehstrahl zeigt dir Gegner im Umkreis als Ping, auch im Nebel. Greift nie an.',
-    rek: 'Kanonenfutter: zwei Mann je Karte, schlecht ausgerüstet, aber mit AK-47. Zäh und weitreichend, aber langsam am Abzug.',
+    rek: 'Kanonenfutter: drei Mann je Karte, schlecht ausgerüstet, aber mit AK-47. Zäh und weitreichend, aber langsam am Abzug.',
     med: 'Alter Sanitätswagen: heilt alle eigenen Einheiten und Stellungen in seinem Kreis um 40 Leben pro Sekunde. Greift nie an.',
     rad: 'Radarwagen mit Satellitenschüssel: ein Drehstrahl zeigt dir Gegner im Umkreis als Ping, auch im Nebel. Greift nie an.',
     bik: 'Fährt mit Vollgas an Infanterie vorbei und schlägt mit der Machete zu: ein Treffer, ein Kopf weniger. Dreht im Bogen und kommt wieder. Gegen Fahrzeuge machtlos.',
@@ -93,10 +93,10 @@ const DESC = {
   },
   en: {
     uzi: 'Street Level OG.',
-    rek: 'Cannon fodder: two men per card, poorly kitted, but with the AK-47. Tough and long-ranged, but slow on the trigger.',
+    rek: 'Cannon fodder: three men per card, poorly kitted, but with the AK-47. Tough and long-ranged, but slow on the trigger.',
     med: 'Old field ambulance: heals every own unit and emplacement in its circle by 40 HP per second. Never attacks.',
     rad: 'Radar truck with a satellite dish: a sweeping beam shows enemies in range as pings, fog or not. Never attacks.',
-    rek: 'Cannon fodder: two men per card, poorly kitted, but with the AK-47. Tough and long-ranged, but slow on the trigger.',
+    rek: 'Cannon fodder: three men per card, poorly kitted, but with the AK-47. Tough and long-ranged, but slow on the trigger.',
     med: 'Old field ambulance: heals every own unit and emplacement in its circle by 40 HP per second. Never attacks.',
     rad: 'Radar truck with a satellite dish: a sweeping beam shows enemies in range as pings, fog or not. Never attacks.',
     bik: 'Full throttle past the infantry, one machete blow, one head less. Swings out in an arc and comes back. Helpless against vehicles.',
