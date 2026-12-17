@@ -57,7 +57,7 @@ export interface AdminData {
   now: number; version: number;
   users: { total: number; day: number; week: number; list: { uid: string; name: string; avatar: string | null; wins: number; losses: number; bot_wins: number; bot_losses: number; first_seen: number | null; last_seen: number | null }[] };
   live: { id: string; started: number; kind: string; names: string[]; facs: (string | null)[]; ver: number | null; game: string | null }[];
-  guests: { today: number; week: number; total: number; vsBot: number; rows: { ts: number; kind: string; names: string[]; guests: number; facs: (string | null)[]; winner: number | null; dur: number | null; ver: number | null }[] };
+  guests: { today: number; week: number; total: number; vsBot: number; /** All guest matches, compact, for the scope switch: [ts, bot?, dur, winner, fac0, fac1, guest seats (-1: unknown), number of guests] */ all: (number | string | null)[][]; rows: { ts: number; kind: string; names: string[]; guests: number; facs: (string | null)[]; winner: number | null; dur: number | null; ver: number | null }[] };
   matches: AdminMatch[]; matchTotal: number; kinds: Record<string, number>; withStats: number;
   factions: Record<string, { played: number; won: number; human: number; humanWon: number }>;
   units: Record<string, { spawned: number; placed: number; dmg: number; kills: number; lost: number; matches: number }>;
@@ -104,6 +104,7 @@ export class Stats extends DurableObject<Env> {
       // matches with at least one player who is not signed in (no account, so no history of their own): one row per match for the admin page
       sql.exec("CREATE TABLE IF NOT EXISTS guest_matches (id TEXT PRIMARY KEY, ts INTEGER NOT NULL, kind TEXT NOT NULL, names TEXT NOT NULL, guests INTEGER NOT NULL, facs TEXT, winner INTEGER, dur INTEGER, ver INTEGER)");
       try { sql.exec("ALTER TABLE live ADD COLUMN game TEXT"); } catch { /* already there */ }
+      try { sql.exec("ALTER TABLE guest_matches ADD COLUMN gmask INTEGER"); } catch { /* already there */ } // which seats had no account (bit 0 = seat 0, bit 1 = seat 1); null for rows from before
       // the approvals of the changes on the admin page (public/changes.json): one row per change and signed-in admin, valid for the version the admin saw
       sql.exec("CREATE TABLE IF NOT EXISTS approvals (id TEXT NOT NULL, uid TEXT NOT NULL, name TEXT NOT NULL, ver INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (id, uid))");
       try { sql.exec("ALTER TABLE approvals ADD COLUMN vote INTEGER NOT NULL DEFAULT 1"); } catch { /* already there */ } // 1 = approve, -1 = reject
@@ -145,8 +146,8 @@ export class Stats extends DurableObject<Env> {
   }
 
   /** A finished match with a player who is not signed in (counted once per match id). */
-  recordGuest(r: { id: string; kind: string; names: string[]; guests: number; facs: (string | null)[]; winner: number; dur: number; ver: number }): void {
-    this.ctx.storage.sql.exec("INSERT OR IGNORE INTO guest_matches (id, ts, kind, names, guests, facs, winner, dur, ver) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", r.id, Date.now(), r.kind, JSON.stringify(r.names), r.guests, JSON.stringify(r.facs), r.winner, Math.max(0, Math.round(r.dur)), r.ver);
+  recordGuest(r: { id: string; kind: string; names: string[]; guests: number; facs: (string | null)[]; winner: number; dur: number; ver: number; mask?: number }): void {
+    this.ctx.storage.sql.exec("INSERT OR IGNORE INTO guest_matches (id, ts, kind, names, guests, facs, winner, dur, ver, gmask) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", r.id, Date.now(), r.kind, JSON.stringify(r.names), r.guests, JSON.stringify(r.facs), r.winner, Math.max(0, Math.round(r.dur)), r.ver, r.mask ?? null);
   }
 
   liveEnd(id: string): void {
@@ -162,8 +163,12 @@ export class Stats extends DurableObject<Env> {
     const live = (sql.exec("SELECT id, started, kind, names, facs, ver, game FROM live WHERE ended = 0 AND started > ? ORDER BY started DESC", now - 90 * 60_000).toArray() as
       { id: string; started: number; kind: string; names: string; facs: string | null; ver: number | null; game: string | null }[]).map((r) => ({ id: r.id, started: r.started, kind: r.kind, names: JSON.parse(r.names) as string[], facs: r.facs ? (JSON.parse(r.facs) as (string | null)[]) : [], ver: r.ver, game: r.game }));
     const grow = sql.exec("SELECT ts, kind, names, guests, facs, winner, dur, ver FROM guest_matches ORDER BY ts DESC LIMIT 200").toArray() as { ts: number; kind: string; names: string; guests: number; facs: string | null; winner: number | null; dur: number | null; ver: number | null }[];
+    const gall = (sql.exec("SELECT ts, kind, dur, winner, facs, gmask, guests FROM guest_matches ORDER BY ts DESC LIMIT 3000").toArray() as { ts: number; kind: string; dur: number | null; winner: number | null; facs: string | null; gmask: number | null; guests: number }[]).map((r) => {
+      const f = r.facs ? (JSON.parse(r.facs) as (string | null)[]) : [];
+      return [r.ts, r.kind.startsWith("bot") ? 1 : 0, r.dur ?? 0, r.winner ?? -1, f[0] ?? null, f[1] ?? null, r.gmask ?? -1, r.guests];
+    });
     const guests = {
-      today: num("SELECT COUNT(*) AS n FROM guest_matches WHERE ts > ?", now - 86_400_000), week: num("SELECT COUNT(*) AS n FROM guest_matches WHERE ts > ?", now - 7 * 86_400_000),
+      all: gall, today: num("SELECT COUNT(*) AS n FROM guest_matches WHERE ts > ?", now - 86_400_000), week: num("SELECT COUNT(*) AS n FROM guest_matches WHERE ts > ?", now - 7 * 86_400_000),
       total: num("SELECT COUNT(*) AS n FROM guest_matches"), vsBot: num("SELECT COUNT(*) AS n FROM guest_matches WHERE kind LIKE 'bot%'"),
       rows: grow.map((r) => ({ ts: r.ts, kind: r.kind, names: JSON.parse(r.names) as string[], guests: r.guests, facs: r.facs ? (JSON.parse(r.facs) as (string | null)[]) : [], winner: r.winner, dur: r.dur, ver: r.ver })),
     };

@@ -2,6 +2,15 @@
   "note": "Wann sich ändert, was oder wie die Admin-Seite zählt. Zeit = Push auf main (Cloudflare braucht danach etwa 2 bis 4 Minuten bis zum Live-Gang). Neueste zuerst. Jede KI trägt hier eine Zeile ein, sobald sich eine Zählweise ändert (CLAUDE.md, Abschnitt Admin-Seite).",
   "items": [
     {
+      "id": "ansicht-umschalter",
+      "at": "2026-12-17T16:52:58+01:00",
+      "version": 247,
+      "title": "Umschalter Angemeldete / Gäste / Alle",
+      "before": "Fraktionen, Fraktion gegen Fraktion, Spiele pro Tag, Auslastung, Dauer und Match-Historie zählten nur Konten mit Discord.",
+      "now": "Oben rechts wählbar: nur Angemeldete (wie bisher), nur Gäste oder beides. Bei „Alle“ zählt ein Spiel Gast gegen Konto einmal, über das Konto; Gast gegen Bot und Gast gegen Gast kommen dazu. Seit diesem Zeitpunkt wird je Gast-Spiel gespeichert, welcher Platz der Gast war.",
+      "note": "Gast-Spiele von vor diesem Zeitpunkt (ab Version 230) kennen den Gast-Platz nicht: bei „Nur Gäste“ zählen dort beide Plätze, bei „Alle“ fehlen sie in den Fraktions-Zahlen. Einheiten, Wirtschaft, Funktionen und Spieler bleiben nur Angemeldete (Gäste haben keine Einzelzahlen)."
+    },
+    {
       "id": "verlassen",
       "at": "2026-12-17T14:09:42+01:00",
       "version": 236,
