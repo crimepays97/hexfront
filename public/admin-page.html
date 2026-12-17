@@ -295,10 +295,12 @@ async function loadMlog() {
 }
 function renderPending(p, ch) {
   const items = (ch && ch.items) || [], open = items.filter((i) => i.status !== 'live'), live = items.filter((i) => i.status === 'live');
+  const warn = AP && AP.down ? '<div class="lose">Live ist gerade nicht erreichbar: die Stimmen werden nicht angezeigt und nicht gespeichert.</div>' : AP && AP.shared === false ? '<div class="lose">Auf dieser Seite zählen die Stimmen nur hier, nicht auf Live (gemeinsame Zählung noch nicht eingerichtet).</div>' : '';
   const cnt = (st) => open.filter((i) => { const ap = AP && AP.items.find((x) => x.id === i.id); return ap && ap.state === st; }).length;
   const both = cnt('ok'), dis = cnt('disputed') + cnt('rejecting'), rej = cnt('rejected');
   let h = '<div class="chg-head"><div><span class="big ' + (open.length ? 'warn' : 'win') + '">' + open.length + '</span> <span class="dim">' + (open.length === 1 ? 'Änderung wartet' : 'Änderungen warten') + '</span></div>' +
     (open.length ? '<div class="dim">davon von beiden abgenommen: <b>' + both + '</b></div>' + (dis ? '<div class="lose">strittig oder abgelehnt, erst reden: <b>' + dis + '</b></div>' : '') + (rej ? '<div class="lose">von beiden abgelehnt: <b>' + rej + '</b></div>' : '') : '<div class="dim">Alles, was auf dem Testsystem liegt, ist auch live.</div>') + '</div>';
+  h += warn;
   h += open.length ? '<div class="chg-grid">' + open.map(chgCard).join('') + '</div>' : '';
   if (live.length) h += '<details class="livelist"><summary>Zuletzt live gegangen (' + live.length + ')</summary><div class="chg-grid">' + live.map(chgCard).join('') + '</div></details>';
   if (ch && ch.updated) h += '<div class="note">Stand der Beschreibungen: ' + esc(ch.updated) + '. Die Texte pflegt Claude beim Veröffentlichen.</div>';

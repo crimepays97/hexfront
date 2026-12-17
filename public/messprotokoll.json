@@ -2,6 +2,15 @@
   "note": "Wann sich ändert, was oder wie die Admin-Seite zählt. Zeit = Push auf main (Cloudflare braucht danach etwa 2 bis 4 Minuten bis zum Live-Gang). Neueste zuerst. Jede KI trägt hier eine Zeile ein, sobald sich eine Zählweise ändert (CLAUDE.md, Abschnitt Admin-Seite).",
   "items": [
     {
+      "id": "stimmen-global",
+      "at": "PLACEHOLDER",
+      "version": 235,
+      "title": "Stimmen zählen auf Live und Test gemeinsam",
+      "before": "Live und Testsystem zählten die Zustimmungen getrennt (jeweils eigene Datenbank).",
+      "now": "Eine Zählung, in der Live-Datenbank. Das Testsystem liest und schreibt sie dort, sobald das gemeinsame Geheimwort in beiden Workern gesetzt ist.",
+      "note": "Stimmen, die vorher nur auf dem Testsystem gegeben wurden, stehen nicht in der Live-Datenbank und müssen neu gegeben werden."
+    },
+    {
       "id": "ablehnen",
       "at": "PLACEHOLDER",
       "version": 234,

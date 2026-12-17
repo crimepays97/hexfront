@@ -328,6 +328,30 @@
           "text": "Ablehnen-Knopf, Stimmenlogik im Server, Bereichs-Marken, Test `test/rt-votes.mjs`."
         }
       ]
+    },
+    {
+      "id": "admin-stimmen-global",
+      "status": "live",
+      "version": 235,
+      "theme": "Bedienung",
+      "icon": "🔗",
+      "title": "Admin-Seite: Stimmen zählen auf Live und Test gemeinsam",
+      "what": "Ob du auf der Live-Admin-Seite oder auf der Test-Admin-Seite zustimmst oder ablehnst, ist egal: Es zählt dieselbe Stimme, und beide Seiten zeigen sie.",
+      "try": "",
+      "why": "Bisher hatte jeder Server seine eigene Zählung, und der Agent liest nur Live.",
+      "details": [
+        "Die Stimmen liegen in der Datenbank des Live-Workers. Das Testsystem liest und schreibt sie dort.",
+        "Der Zugang dafür ist mit einem gemeinsamen Geheimwort (`APPROVAL_SECRET`) gesichert und auf dem Testsystem gesperrt.",
+        "Fehlt das Geheimwort, zählt das Testsystem nur lokal und warnt auf der Seite.",
+        "Ist Live nicht erreichbar, speichert das Testsystem keine Stimme, damit die Zählungen nicht auseinanderlaufen.",
+        "Jede Karte muss auf `main` und `staging` stehen, mit gleicher id und Version."
+      ],
+      "commits": [
+        {
+          "sha": "(dieser Commit)",
+          "text": "Abgleich-Endpunkt auf Live, Testsystem leitet Stimmen dorthin, Hinweis auf der Seite, Test `test/rt-votes-shared.mjs`."
+        }
+      ]
     }
   ]
 }
