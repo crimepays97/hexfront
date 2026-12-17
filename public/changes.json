@@ -819,7 +819,7 @@
     {
       "id": "guerillero",
       "status": "test",
-      "version": 262,
+      "version": 265,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -841,6 +841,10 @@
         {
           "sha": "ea07ad2",
           "text": "Berittener Guerillero, Panzerfaust, Molotow-Werfer samt Modellen, Tests und Karten."
+        },
+        {
+          "sha": "3ba5e14",
+          "text": "DIY-Helikopter mit Regeln, Modell, Wrack und Tests."
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -911,6 +915,27 @@
             {
               "sha": "ea07ad2",
               "text": "Berittener Guerillero, Panzerfaust, Molotow-Werfer samt Modellen, Tests und Karten."
+            }
+          ]
+        },
+        {
+          "id": "diy-helikopter",
+          "version": 265,
+          "theme": "Spielregeln",
+          "icon": "🚁",
+          "title": "Rebellen: DIY-Helikopter",
+          "what": "Neue Rebellen-Einheit in Tier III: ein selbstgebauter Mini-Hubschrauber mit Minigun.",
+          "try": "Als Rebellen den DIY-Helikopter bestellen (450.000 $): er fliegt wie die Cobra und schießt wie der Mosquito auf Boden und Luft, hat aber nur 500 Leben und einen Piloten.",
+          "why": "Die Rebellen bekommen auch in Tier III etwas Eigenes.",
+          "details": [
+            "450.000 $, 500 Leben, ein Pilot, keine Chips (Annahme).",
+            "Reichweite, Tempo und Ölverbrauch wie die Cobra; Schaden und Feuerrate wie der Mosquito (3,75 Schaden alle 0,05 s).",
+            "Modell nach Foto: Rohrrahmen, offener Motor, sichtbarer Pilot, Minigun unter dem Sitz."
+          ],
+          "commits": [
+            {
+              "sha": "3ba5e14",
+              "text": "DIY-Helikopter mit Regeln, Modell, Wrack und Tests."
             }
           ]
         }
