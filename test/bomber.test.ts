@@ -170,15 +170,12 @@ describe("Bomber", () => {
     expect(ev.filter((e) => e.k === "bmbdrop").length).toBeGreaterThanOrEqual(1);
     expect(foes.filter((f) => f.dead || f.hp <= 0).length).toBeGreaterThanOrEqual(4);
   });
-  it("leaves a wreck a pioneer can repair", () => {
+  it("leaves a wreck with scrap in it", () => {
     const b = world(["freedom", "aegis"]);
     const bm = mk(b, { t: "bmb", team: 1, x: 4000, y: 2500 });
-    const pio = mk(b, { t: "sol", w: "pio", team: 0, x: 3900, y: 2500 });
     bm.hp = 0;
-    run(b, 20);
-    expect(bm.dead === true || bm.rv === 1).toBe(true);
-    run(b, 20);
-    expect(bm.rv).toBe(1); // stood up again for the freedom fighter side
-    expect(bm.team).toBe(0);
+    run(b, 5);
+    expect(bm.dead).toBe(true);
+    expect(bm.sc).toBeGreaterThan(0);
   });
 });

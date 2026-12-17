@@ -129,7 +129,7 @@ const X1 = new THREE.Vector3(1, 0, 0), XN = new THREE.Vector3(-1, 0, 0);
 // what each kind of weapon does when it fires (sizes in field units)
 const GUNS = {
   tgr: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 },
-  btr: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 },
+  btr: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 }, pkr: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 }, plz: { fl: 80, lick: 135, smoke: 16, big: 1 }, rsn: { fl: 17, lick: 28, smoke: 1.2, case: 1, sp: 3164 },
   ak: { fl: 13, lick: 20, smoke: 1, case: 1, sp: 2109 }, grb: { fl: 9, lick: 12, smoke: 0.6, case: 1, sp: 2109 }, gue: { fl: 11, lick: 16, smoke: 0.8, case: 1, sp: 2109 }, gur: { fl: 11, lick: 16, smoke: 0.8, case: 1, sp: 2109 }, uzi: { fl: 9, lick: 12, smoke: 0.6, case: 1, sp: 2109 }, snp: { fl: 22, lick: 40, smoke: 2.4, case: 1, ring: 1, sp: 3164 }, snk: { fl: 22, lick: 40, smoke: 2.4, case: 1, ring: 1, sp: 3164 },
   gl: { fl: 12, lick: 12, smoke: 5, thump: 1 }, rkt: { tube: 1, back: 1.2 }, rpg: { tube: 1, back: 1.2 }, mol: { fl: 0, lick: 0, smoke: 1, thump: 1 }, flame: {}, jav: { tube: 1, back: 1.3 }, pzf: { tube: 1, back: 1 },
   mg: { fl: 17, lick: 26, smoke: 1, case: 1 }, mgx: { fl: 17, lick: 26, smoke: 1, case: 1 }, tec: { fl: 18, lick: 28, smoke: 1, case: 1 }, dro: { fl: 15, lick: 22, smoke: 0.6, case: 1 }, dhe: { fl: 20, lick: 34, smoke: 0.8, case: 0.5, spin: 1 },
@@ -154,7 +154,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     const d = e.dyn, key = gunKey(t, w) + (t === 'sol' ? '' : ':' + t);
     let par = null, dir = X1, two = false;
     if (t === 'sol') par = d.wg;
-    else if (t === 'kol' || t === 'zar' || t === 'mas' || t === 'lob' || t === 'btr' || t === 'tgr' || t === 'mor') { par = d.bg; dir = new THREE.Vector3(d.ec ?? 1, d.es ?? 0, 0); }
+    else if (t === 'kol' || t === 'zar' || t === 'mas' || t === 'lob' || t === 'btr' || t === 'pkr' || t === 'plz' || t === 'tgr' || t === 'mor') { par = d.bg; dir = new THREE.Vector3(d.ec ?? 1, d.es ?? 0, 0); }
     else if (t === 'mini') par = d.gun;
     else if (t === 'tec') par = d.tec?.gun;
     else if (t === 'mg') par = d.nest?.gun;

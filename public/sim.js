@@ -33,11 +33,11 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 /** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
-export const HB = { tgr: 28, vol: 44, bab: 26, btr: 30, tun: 30, tux: 30, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, zar: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
+export const HB = { tgr: 28, vol: 44, bab: 26, btr: 30, pkr: 30, plz: 44, tun: 30, tux: 30, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, zar: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 /** The ground a vehicle really takes, as [half length, half width] of its drawn hull (measured at USC 2.88, the gun barrel left out).
  *  Vehicles keep this much room among each other: close side by side, further apart one behind the other. */
-export const BODY = { med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], zar: [82, 54], bab: [63, 36], vol: [118, 56], tgr: [64, 36], btr: [76, 44], mas: [112, 65], lob: [108, 74] };
+export const BODY = { med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], zar: [82, 54], bab: [63, 36], vol: [118, 56], tgr: [64, 36], btr: [76, 44], pkr: [76, 44], plz: [82, 54], mas: [112, 65], lob: [108, 74] };
 export const BODY_GAP = 20;
 /** How two vehicles stand to each other: the hulls as rounded bars along their headings. Returns the free room between them
  *  (negative: they are inside each other) and the direction from a to c in which they part. */
@@ -67,6 +67,10 @@ export const UNITS = {
   // BTR-97 (Tier III, Krasny Vektor only): wheeled troop carrier. The heavy machine gun on the turret (d, r, cd) turns all round and leads: it picks the target and the way.
   // The men inside fire through the slits of both sides (BTR.side), only as support.
   btr: { fuel: 1, c: 420_000, hp: 1500, d: 30, r: 800, s: 60, cd: 0.3, bs: 2109, rad: 16, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
+  // Panzerkarre (Tier III, Rebels, Ben 17.12.2026): the Rebels' answer to the BTR-97, 150.000 cheaper (card 300.000) and it costs scrap instead of chips. Same turret gun and side guns, a little less armour.
+  pkr: { fuel: 1, c: 270_000, hp: 1300, d: 30, r: 800, s: 60, cd: 0.3, bs: 2109, rad: 16, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
+  // Planierpanzer (Tier III, Rebels): the Rebels' answer to the Zarewitsch, 150.000 cheaper (card 380.000), costs scrap. Same damage per second, a little less armour.
+  plz: { fuel: 1.5, c: 350_000, hp: 1100, d: 480, r: 900, s: 60, cd: 4.12, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
   // Babushka (Tier III, Krasny Vektor only): a rocket truck. One salvo of `rockets.n` rockets, `gap` apart, fired from the right rail to the left, each
   // somewhere within `scatter` of the target, hurting everything on the ground within `splash`. Then it stands and loads for `load` s before it drives on.
   // K2-Volga (Tier IV, Krasny Vektor only, after the Scud on a MAZ-543): it stands, raises the missile (`scud.raise` s), fires every `cd` s at a target
@@ -125,8 +129,6 @@ export const WEAPONS = {
   // RPG soldier of Krasny Vektor: one rocket almost straight at anything on the ground, a small burst.
   rpg: { flat: 1, c: 65000, make: 22000, d: 150, r: 750, cd: 3.5, s: 60, hp: 150, jav: 1, core: 20, blast: 60, edge: 0.6, noAir: 1 },
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
-  // Pioneer of the Freedom Fighters (docs/packages/freiheitskaempfer.md): a weak pistol; range 250 is also how far he repairs a wreck
-  pio: { c: 5000, make: 1500, d: 5, r: 500, cd: 0.6, bs: 2109, spread: 0.1, s: 70, hp: 100, noAir: 1 },
   // The Rebels' mounted Guerillero (tier II): the Guerillero on a horse. 300 HP in all, the horse's 200 are shot first; when they are gone the rider fights on at foot as a
   // normal Guerillero (`gue`: 100 HP, speed 65), see MOUNT. Rides at 110.
   gur: { c: 50000, make: 15000, d: 20, r: 700, cd: 0.4, bs: 2109, spread: 0.09, s: 121, hp: 300 }, // the same gun as the Guerillero; the horse 10 % faster (110 -> 121)
@@ -147,6 +149,8 @@ export const WEAPONS = {
   // Sniper rifle: very long range, slow, one shot drops a soldier. Good against unarmored and lightly armored targets
   // (`apLight`), next to nothing against heavy armor (`ap`), cannot reach aircraft.
   snp: { c: 110000, make: 33000, d: 150, r: 1375, cd: 5.5, bs: 3164, spread: 0.004, s: 50, hp: 80, noAir: 1 }, // Terra Firma's sniper: a little more range than the Ochotnik
+  // The Rebels' sniper (tier I, Ben 17.12.2026): like the sniper, but a shot every 1.5 s for 40 damage (about the same damage per second as `snp`); range and price are the AI's choice
+  rsn: { c: 90000, make: 27000, d: 40, r: 1100, cd: 1.5, bs: 3164, spread: 0.004, s: 50, hp: 80, noAir: 1 },
   snk: { c: 110000, make: 33000, d: 170, r: 1250, cd: 5.5, bs: 3164, spread: 0.004, s: 50, hp: 80, noAir: 1 }, // Krasny Vektor's Ochotnik: a little more damage than the sniper
   // Flamethrower: short range, tough carrier. Every 0.1 s `d` damage on the target and `splash` x d on every enemy soldier
   // within `blast` of it. Weak against emplacements (`soft`) and armor (`ap`), cannot reach aircraft.
@@ -255,11 +259,12 @@ function withSpeed(d, k) {
   let o = m.get(k); if (!o) m.set(k, (o = { ...d, s: d.s * k }));
   return o;
 }
-/** The Freedom Fighters' pioneer (docs/packages/freiheitskaempfer.md): repairs a wreck (any side's) by `rate` HP/s; at `share` of its hit points it stands up again for `life` s
- *  with that many hit points and `atk` of its damage, and is gone completely when destroyed or when the time is up. `reach`: how far he repairs, `search`: how far he looks for a wreck. */
-export const PIO = { rate: 100, share: 0.8, atk: 0.8, life: 60, reach: 500, search: 1800 };
-/** Vehicles that leave a wreck a pioneer can repair. */
-export const REPAIRABLE = new Set(["tgr", "vol", "bab", "btr", "kol", "zar", "mas", "lob", "tec", "mini", "med", "rad", "bik", "bmb"]);
+/** Scrap (the Rebels' own resource, Ben 17.12.2026): every ground vehicle leaves a wreck for 60 s with scrap in it (`scrapOf`: its price / `SCRAP.per`). Every Rebel unit with no enemy to fight walks to the nearest
+ *  wreck of any side within `search` and takes `rate` scrap per second out of it while it is within `reach`. The numbers are the AI's choice. */
+export const SCRAP = { per: 25_000, rate: 2, reach: 160, search: 1400 };
+export const scrapOf = (t) => Math.max(1, Math.round(((UNITS[t].c ?? 0) + (UNITS[t].crew ?? 0) * UNITS.sol.c) / SCRAP.per));
+/** Vehicles that leave a wreck (60 s, scrap in it). */
+export const REPAIRABLE = new Set(["tgr", "vol", "bab", "btr", "pkr", "plz", "kol", "zar", "mas", "lob", "tec", "mini", "med", "rad", "bik", "bmb"]);
 /** Fortification levels (research Befestigungen Stufe 2 and 3, docs/packages/befestigungs-level.md): factors on health (applied once to the standing emplacements, rt.js), damage, range and fire rate. */
 export const FORT_LV = [null, { hp: 1, d: 1, r: 1, cd: 1 }, { hp: 1.35, d: 1.2, r: 1.08, cd: 1 }, { hp: 1.8, d: 1.45, r: 1.16, cd: 0.9 }];
 export const FORT_KINDS = new Set(["mor", "mg", "pak"]);
@@ -295,7 +300,6 @@ export function statsFor(b, u) {
   let d = withSpeed(statsOf(u.t, u.w), u.t === "bmb" ? 1 : (b.fac?.[u.team]?.spd ?? 1) * (b.research?.[u.team]?.koks ? KOKS : 1)); // the bomber always flies at its own speed: no faction multiplier, no march bonus, no research
   if (u.card === "rek") d = rekStats(d);
   if (u.lv > 1 && FORT_KINDS.has(u.t)) d = fortStats(d, u.lv);
-  if (u.rv && d.d) d = { ...d, d: d.d * PIO.atk }; // a vehicle stood up by a pioneer hits with 80 %
   if (u.roof !== undefined || u.gar !== undefined) d = { ...d, r: d.r + HUP.roofRange }; // high ground
   const r = b.research?.[u.team];
   if (!r) return d;
@@ -951,8 +955,8 @@ function fire(b, u, e, dist, ev) {
     damage(b, e, dm, u.id);
     e.lh = { x: u.x, y: u.y };
     ev.push({ k: "flame", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team, id: u.id, tg: e.id, hot: u.t === "lob" });
-  } else if (u.t === "sol" || u.t === "kol" || u.t === "zar" || u.t === "mas" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "dhe" || u.t === "tec" || u.t === "pak" || u.t === "btr" || u.t === "tgr") {
-    const ms = u.t === "mas", tk = u.t === "kol" || u.t === "zar" || ms; // ms: the Mastodon, a tank gun in every way, only heavier and faster
+  } else if (u.t === "sol" || u.t === "kol" || u.t === "zar" || u.t === "mas" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "dhe" || u.t === "tec" || u.t === "pak" || u.t === "btr" || u.t === "pkr" || u.t === "plz" || u.t === "tgr") {
+    const ms = u.t === "mas", tk = u.t === "kol" || u.t === "zar" || u.t === "plz" || ms; // ms: the Mastodon, a tank gun in every way, only heavier and faster
     const rk = !!d.rocketShot;
     const BS = ms ? 2800 : tk ? 2000 : rk ? 700 : d.bs ?? 1406; // bs: a weapon with its own muzzle velocity
     // every gun fires straight at the unit itself: the bullet follows it (tg) and always hits, no spread, no lead
@@ -960,8 +964,8 @@ function fire(b, u, e, dist, ev) {
     const an = datan2(e.y - u.y, e.x - u.x);
     const dh = u.t === "dhe", mt = u.t === "mini" || dh, up = mt && !!UNITS[e.t].air; // the MiG tank's minigun sits high on the turret and tips up at aircraft
     if (mt) u.up = up;
-    const zm = ms ? 17 : tk ? 11 : dh ? 58 : up ? 48 : mt ? 37 : u.t === "tec" ? 52 : u.t === "btr" ? 21 : u.t === "tgr" ? 27 : 7;
-    const ml = Math.min(ms ? 70 : tk ? 40 : mt ? 70 : u.t === "tec" ? 34 : u.t === "btr" ? 24 : u.t === "tgr" ? 17 : 10, dist * 0.5);
+    const zm = ms ? 17 : tk ? 11 : dh ? 58 : up ? 48 : mt ? 37 : u.t === "tec" ? 52 : (u.t === "btr" || u.t === "pkr") ? 21 : u.t === "tgr" ? 27 : 7;
+    const ml = Math.min(ms ? 70 : tk ? 40 : mt ? 70 : u.t === "tec" ? 34 : (u.t === "btr" || u.t === "pkr") ? 24 : u.t === "tgr" ? 17 : 10, dist * 0.5);
     // the technical's gun stands at the back of the bed, TEC_GUN behind the middle of the truck
     const back = u.t === "tec" ? TEC_GUN : 0, hd = (u.a ?? (u.team === 1 ? PI : 0)) + (u.yaw ?? 0);
     const mx = u.x - dcos(hd) * back + dcos(an) * ml;
@@ -1089,7 +1093,6 @@ export function stepBattle(b, ev) {
       d = statsFor(b, u);
     }
     if (u.hp <= 0 || u.empty) continue;
-    if (u.rv && b.tick >= u.exp) { u.home = true; ev.push({ k: "expire", u }); continue; } // its 60 s are up
     if (u.cons > 0) continue; // still being built (real-time match)
     if (UNITS[u.t].camp || UNITS[u.t].wire || UNITS[u.t].tunnel) continue; // the rally camp, the barricade and the tunnel ends neither shoot nor move
     if (u.gar !== undefined && !garrisonPlace(b, u)) continue; // a man in a garrison stands on the roof
@@ -1110,7 +1113,7 @@ export function stepBattle(b, ev) {
     }
     // real-time match: with less than 1 oil in the storage motorized units stand (they still fight)
     const stuck = !!(d.fuel && b.dry?.[u.team]) || u.gar !== undefined; // (the garrison stands, too)
-    if (u.t === "btr" && b.rt) sideGuns(b, u, dt, ev);
+    if ((u.t === "btr" || u.t === "pkr") && b.rt) sideGuns(b, u, dt, ev);
     if (d.rockets && b.rt && salvoStep(b, u, d, dt, ev)) continue; // firing or loading: it stands
     if (d.scud && b.rt && scudStep(b, u, d, dt, ev)) continue; // aiming or laying the missile down: it stands
     const e = target(b, u);
@@ -1118,7 +1121,7 @@ export function stepBattle(b, ev) {
     const townFast = d.s + (u.t === "sol" ? MARCH_ADD_TOWN_SOL : MARCH_ADD_TOWN) * (jam ? EMP.slow : 1); // the same in the town: the boost shrinks to MARCH_ADD_TOWN
     if (u.away && b.rt) { if (!stuck) bomberHome(b, u, d, dt, fast); continue; } // the bomber on its way home, loading or taking off
     if (b.rt && u.cp !== undefined && campHold(b, u, d, e, fast, stuck, dt)) continue; // member of a rally camp: holds its place
-    if (b.rt && u.w === "pio" && pioStep(b, u, fast, dt, ev)) continue; // the pioneer goes for a wreck and repairs it
+    if (b.rt && !e && scrapStep(b, u, d, fast, dt)) continue; // a Rebel with nothing to fight walks to the nearest wreck and takes its scrap
     if (b.rt && d.support) { if (!stuck) supportStep(b, u, d, fast, dt); continue; } // the ambulance and the radar truck never fight: they drive in the middle of the own army
     if (u.t === "bik" && b.rt && !stuck && (e || u.bk) && bikeCharge(b, u, e, d, dt, ev)) continue; // the machete charge: its own way of closing in
     if (u.t === "bmb" && b.rt && (stuck || bomberStep(b, u, e || bomberHunt(b, u), d, dt, ev, fast))) continue; // the bombing run: its own way of closing in
@@ -1137,7 +1140,7 @@ export function stepBattle(b, ev) {
       }
     }
     // town: the tank shoots a house down when an enemy stands behind it that a comrade can see
-    if (!e && (u.t === "kol" || u.t === "zar" || u.t === "mas") && b.city && b.rt && !stuck && houseShot(b, u, d, dt, ev)) continue;
+    if (!e && (u.t === "kol" || u.t === "zar" || u.t === "plz" || u.t === "mas") && b.city && b.rt && !stuck && houseShot(b, u, d, dt, ev)) continue;
     if (!e && u.t === "mas") rest(u, dt);
     if (!e) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
@@ -1166,9 +1169,9 @@ export function stepBattle(b, ev) {
     const dy = e.y - u.y;
     const dist = len(dx, dy) || 1;
     const faces = !d.sp && !UNITS[u.t].fixed; // the fortified nest keeps facing the enemy end
-    if (!faces || u.t === "btr" || u.t === "tgr") aim(u, e, dt); // the BTR: only its turret turns to the target, the hull keeps the way (so the side guns are not turned away)
+    if (!faces || u.t === "btr" || u.t === "pkr" || u.t === "tgr") aim(u, e, dt); // the BTR: only its turret turns to the target, the hull keeps the way (so the side guns are not turned away)
     else if (u.t === "mas") lay(u, e.x, e.y, dt, dist <= d.r || stuck); // the gun swings only a little: beyond that the whole hull turns, slowly
-    else if ((dist <= d.r || d.bld || stuck) && !slides && u.t !== "btr" && u.t !== "tgr") u.a = turn(u, datan2(dy, dx), dt); // standing: swings round to the target (not the technical in a fight: only its gun turns)
+    else if ((dist <= d.r || d.bld || stuck) && !slides && u.t !== "btr" && u.t !== "pkr" && u.t !== "tgr") u.a = turn(u, datan2(dy, dx), dt); // standing: swings round to the target (not the technical in a fight: only its gun turns)
     if (dist <= d.r) {
       if (u.cd <= 0 && (u.t === "mas" ? u.al : !d.sp || u.al) && (!d.rockets || facing(u, dx, dy)) && !(jam && (d.sting || d.jav))) fire(b, u, e, dist, ev);
     } else if (!d.bld && !stuck && !slides) {
@@ -1199,9 +1202,9 @@ export function stepBattle(b, ev) {
     if (b.rt && !u.away && (UNITS[u.t].air || UNITS[u.t].noEnd)) u.x = u.team === 0 ? Math.min(u.x, b.w - b.airLine) : Math.max(u.x, b.airLine);
     u.y = Math.max(5, Math.min(H - 5, u.y));
     if (u.hp <= 0 && !u.dead) {
-      if (u.rv) { u.home = true; ev.push({ k: "expire", u }); continue; } // a vehicle that was stood up again is gone completely when destroyed
       u.dead = true;
       u.deadAt = b.tick;
+      if (REPAIRABLE.has(u.t)) u.sc = scrapOf(u.t); // the wreck holds scrap
       ev.push({ k: "death", u });
     }
   }
@@ -1213,39 +1216,35 @@ export function stepBattle(b, ev) {
   moveRockets(b, dt, ev);
   checkEnd(b);
 }
-/** The nearest repairable wreck of any side within PIO.search that is still lying there; null when there is none. */
+/** The nearest wreck with scrap in it, of any side, within SCRAP.search; null when there is none. */
 function wreckFor(b, u) {
-  let best = null, bd = PIO.search * PIO.search;
+  let best = null, bd = SCRAP.search * SCRAP.search;
   for (const w of b.units) {
-    if (!w.dead || w.home || !REPAIRABLE.has(w.t) || w.deadAt === undefined || w.blown?.nuke) continue;
+    if (!w.dead || w.home || !(w.sc > 0) || w.deadAt === undefined || w.blown?.nuke) continue;
     const dx = w.x - u.x, dy = w.y - u.y, q = dx * dx + dy * dy;
     if (q < bd) { bd = q; best = w; }
   }
   return best;
 }
-/** One step of a pioneer: walk to the wreck, then repair it (100 HP/s, several pioneers add up). Returns true while he is busy with a wreck. */
-function pioStep(b, u, fast, dt, ev) {
+/** One step of a Rebel unit that has no enemy: walk to the wreck, then take SCRAP.rate scrap per second out of it (the units add up). Returns true while it is busy with a wreck. */
+function scrapStep(b, u, d, fast, dt) {
+  if (b.factions?.[u.team] !== "freedom" || d.air || d.immobile || d.support || d.camp || d.wire || d.tunnel || d.fixed || u.t === "grb" || u.gar !== undefined || u.roof !== undefined || u.flee) return false;
   if (u.pw === undefined || b.tick % 30 === u.id % 30) { const w = wreckFor(b, u); u.pw = w ? w.id : 0; }
   if (!u.pw) return false;
   const w = b.units.find((o) => o.id === u.pw);
-  if (!w || !w.dead || w.home) { u.pw = 0; return false; }
+  if (!w || !w.dead || w.home || !(w.sc > 0)) { u.pw = 0; return false; }
   const dx = w.x - u.x, dy = w.y - u.y, dist = len(dx, dy) || 1;
-  if (dist > PIO.reach * 0.85) {
+  if (dist > SCRAP.reach) {
     let ux = dx / dist, uy = dy / dist;
     if (b.city?.length && cityBlocked(b.city, u.x, u.y, w.x, w.y, hbOf(u) + 3)) { const way = cityWay(b, u, 0); if (way) { const wx = way.x - u.x, wy = way.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; } }
     u.a = roll(u, ...steer(b, u, ...detour(b, u, ux * fast, uy * fast), null), dt);
     return true;
   }
   u.a = turn(u, datan2(dy, dx), dt);
-  u.rpr = b.tick; // the picture: sparks while he works
-  w.rep = (w.rep ?? 0) + PIO.rate * dt;
-  if (w.rep >= PIO.share * w.mh) {
-    w.dead = false; w.team = u.team; w.hp = PIO.share * w.mh; w.rv = 1; w.rep = 0; w.exp = b.tick + PIO.life * 60; w.born = b.tick; w.cd = 1; w.empty = false; w.flee = false; w.vx = w.vy = 0;
-    delete w.deadAt; delete w.blown; delete w.tg; delete w.pw;
-    ev.push({ k: "revive", u: w, by: u.id });
-    u.pw = 0;
-    u.home = true; // he climbs into the vehicle he has welded together and is gone: one pioneer wins exactly one vehicle (Ben 17.12.2026)
-  }
+  u.rpr = b.tick; // the picture: sparks while it works
+  const take = Math.min(w.sc, SCRAP.rate * dt);
+  w.sc -= take;
+  (b.scrap ??= [0, 0])[u.team] += take;
   return true;
 }
 
@@ -1326,7 +1325,7 @@ function sideGuns(b, u, dt, ev) {
     u.sg[k] = S.cd - DT / 2; // also with nothing in the arc: the next look is one shot later
     if (!foe) continue;
     const x = u.x + nx * S.out, y = u.y + ny * S.out, an = datan2(foe.y - y, foe.x - x), BS = 2109;
-    b.bullets.push({ x, y, px: x, py: y, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm: S.d * (u.rv ? PIO.atk : 1), l: (reach * 1.25) / BS, z: 20, ng: true, tl: 12.6 / BS, tg: foe.id });
+    b.bullets.push({ x, y, px: x, py: y, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm: S.d, l: (reach * 1.25) / BS, z: 20, ng: true, tl: 12.6 / BS, tg: foe.id });
     ev.push({ k: "muzzle", x, y, z: 20, a: an, side: true, team: u.team });
   }
 }

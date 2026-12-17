@@ -1,7 +1,7 @@
 // card-tip.js - hologram pop above a card of the unit bar or the fortification bar: damage per shot, health, attack interval,
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
 import { statsFor, FORT_KINDS, FORT_LV, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS } from './sim.js';
-import { cardName, chipPrice, unitChips, REK, SPECIAL } from './rt-cards.js';
+import { cardName, chipPrice, unitChips, unitScrap, scrapPrice, REK, SPECIAL } from './rt-cards.js';
 import { RADAR } from './radar.js';
 import { esc, num } from './hotbar.js';
 import { facMods } from './factions.js';
@@ -44,7 +44,7 @@ export function cardSplash(key, research = {}) {
   if (w) return null;
   if (u?.spl) return [[u.d, u.sp], [u.d * u.splF, u.spl]];
   if (u?.burst) return [[u.d, u.burst]];
-  if (key === 'kol' || key === 'zar') return [[u.d * TANK_SPLASH.share, TANK_SPLASH.r]];
+  if (key === 'kol' || key === 'zar' || key === 'plz') return [[u.d * TANK_SPLASH.share, TANK_SPLASH.r]];
   if (key === 'lob') return [[u.d * u.splash, u.blast]];
   if (key === 'mas') return [[u.d * MAS_SPLASH.share, MAS_SPLASH.r]];
   return null;
@@ -76,6 +76,9 @@ const DESC = {
     jav: 'Lenkrakete gegen Fahrzeuge, Stellungen und Hubschrauber.',
     flame: 'Brennt auf kurze Distanz alles nieder und trifft auch Gegner daneben.',
     snp: 'Größte Reichweite der Infanterie: erledigt Schützen, bevor sie feuern können. Etwas mehr Reichweite als der Ochotnik.',
+    rsn: 'Der Heckenschütze der Rebellen: schießt alle 1,5 s für 40 Schaden statt alle 5,5 s für 150, also fast dieselbe Wirkung, aber viel öfter und mit etwas weniger Reichweite.',
+    pkr: 'Selbstgebaute Panzerkarre der Rebellen: 150.000 billiger als der BTR-97, ähnlich bewaffnet, aber auch Schrott aus Wracks kostet sie.',
+    plz: 'Selbstgebauter Planierpanzer der Rebellen: 150.000 billiger als der Zarewitsch, derselbe Schaden pro Sekunde, aber auch Schrott aus Wracks kostet er.',
     snk: 'Der Scharfschütze von Krasny Vektor: etwas mehr Schaden als sein westliches Gegenstück, dafür etwas weniger Reichweite.',
     tec: 'Umgebauter Pickup mit MG: sehr schnell, jagt Infanterie, hält selbst wenig aus.',
     kol: 'Schwere Panzerung, schwere Kanone: rollt durch Infanterie.',
@@ -118,6 +121,9 @@ const DESC = {
     jav: 'Guided missile against vehicles, emplacements and helicopters.',
     flame: 'Burns down everything at close range and catches enemies next to the target.',
     snp: 'Longest infantry range: picks off shooters before they can fire. A little more range than the Ochotnik.',
+    rsn: "The Rebels' marksman: a shot every 1.5 s for 40 damage instead of every 5.5 s for 150, so nearly the same effect, but far more often and with a little less range.",
+    pkr: "The Rebels' home-built armoured jalopy: 150,000 cheaper than the BTR-97 and armed alike, but it also costs scrap from wrecks.",
+    plz: "The Rebels' home-built dozer tank: 150,000 cheaper than the Zarewitsch with the same damage per second, but it also costs scrap from wrecks.",
     snk: "Krasny Vektor's sniper: a little more damage than its western counterpart, a little less range.",
     tec: 'Converted pickup with a machine gun: very fast, hunts infantry, takes little punishment.',
     kol: 'Heavy armour, heavy gun: rolls through infantry.',
@@ -178,8 +184,9 @@ export function cardTip(key, lang, research = {}, faction) {
   if (key === 'camp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l)) + row(l === 'de' ? 'Sammelreichweite' : 'Gathering range', fmt(s.range, l));
   const html = `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(DESC[l][key])}</div>` : '') + (SPECIAL[key] ? `<div class="ct-special">★ ${l === 'de' ? 'Spezialeinheit der' : 'Special Unit of the'} <em>${esc(SPECIAL[key])}</em></div>` : '') +
     up(t.dmg, 'dmg') + splash + up(t.hp, 'hp') + up(t.cd, 'cd', ` ${t.s}`) +
-    up(t.range, 'range') + (key === 'btr' ? row(l === 'de' ? 'Seiten-MGs (je 90°)' : 'Side guns (90° each)', `${BTR.side.d} / ${fmt(BTR.side.cd, l)} ${t.s} · ${fmt(BTR.side.r, l)}`) : '') + (s.min ? row(t.minr, fmt(s.min, l)) : '') + (s.speed ? up(t.speed, 'speed') : '') + (key === 'rek' ? row(l === 'de' ? 'Trupp' : 'Squad', l === 'de' ? '5 Mann je Karte' : '5 men per card') : '') + (s.fuel ? row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}${WEAPONS[key]?.burn ? (l === 'de' ? ' beim Schießen' : ' while shooting') : ''}${s.burn ? ` + ${fmt(s.burn, l)} ${l === 'de' ? 'beim Schießen' : 'while shooting'}` : ''}`) : '') + row(t.targets, t[s.hits]);
-  return html + (chipPrice(key) ? chips() : ''); // tier III and IV: the chips come on top of the price (rt-cards.js)
+    up(t.range, 'range') + ((key === 'btr' || key === 'pkr') ? row(l === 'de' ? 'Seiten-MGs (je 90°)' : 'Side guns (90° each)', `${BTR.side.d} / ${fmt(BTR.side.cd, l)} ${t.s} · ${fmt(BTR.side.r, l)}`) : '') + (s.min ? row(t.minr, fmt(s.min, l)) : '') + (s.speed ? up(t.speed, 'speed') : '') + (key === 'rek' ? row(l === 'de' ? 'Trupp' : 'Squad', l === 'de' ? '5 Mann je Karte' : '5 men per card') : '') + (s.fuel ? row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}${WEAPONS[key]?.burn ? (l === 'de' ? ' beim Schießen' : ' while shooting') : ''}${s.burn ? ` + ${fmt(s.burn, l)} ${l === 'de' ? 'beim Schießen' : 'while shooting'}` : ''}`) : '') + row(t.targets, t[s.hits]);
+  const scrap = () => row(l === 'de' ? 'Schrott' : 'Scrap', fmt(unitScrap(key, faction, research), l), fmt(scrapPrice(key), l));
+  return html + (chipPrice(key) ? chips() : '') + (scrapPrice(key) ? scrap() : ''); // tier III and IV: the chips come on top of the price (rt-cards.js)
 }
 
 const B = {

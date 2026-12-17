@@ -380,7 +380,7 @@ const HOLD = {
   agt: { ws: 0.62, R: [3.1, 1.3, 5.3], mode: 'gang' }, // AURORA's agent (crew look; he holds a small machine pistol if armed)
   ama: { ws: 0.56, R: [3.4, 1.3, 5.4], L: [9.6, 1.3, 6.2], mode: 'rifle' }, // Krasny Vektor's amateur
   grb: { ws: 0.62, R: [3.1, 1.3, 5.3], mode: 'gang' }, // the rebels' Tunnel digger: his machine pistol in one hand like the Hoodlum's SMG
-  pio: { ws: 0.6, R: [3.2, 1.3, 5.3], L: [8.6, 1.3, 5.8], mode: 'rifle' },
+  rsn: { ws: 0.52, R: [2.6, 1.3, 5.3], L: [9.4, 1.3, 6.5], mode: 'rifle' }, // the rebels' sniper: held like snp
 };
 // carrying (c) and aiming (a): where the grip is (body coordinates, heights of the rest pose), the weapon's yaw (+ = muzzle to the left),
 // pitch (+ = muzzle up) and roll, and how far the chest turns (- = left shoulder forward)
@@ -390,7 +390,7 @@ const MODE = {
   throw: { c: { p: [3, 2, 11.2], yaw: 0, pitch: 0, roll: 0, chest: -0.15 }, a: { p: [3, 2, 11.2], yaw: 0, pitch: 0, roll: 0, chest: -0.5 } }, // the bottle thrower: the right shoulder goes back for the wind-up
   tube: { c: { p: [1.5, 2.45, 13.55], yaw: 0, pitch: 0.16, roll: 0, chest: -0.3 }, a: { p: [1.7, 2.45, 13.6], yaw: 0, pitch: 0.03, roll: 0, chest: -0.36 } },
 };
-const KICK = { pio: 0.3, ak: 0.8, gue: 0.8, gur: 0.8, snp: 1.5, snk: 1.5, uzi: 0.5, grb: 0.5, gl: 1, mol: 0, pzf: 1.2, jav: 1.2, rkt: 1.3, rpg: 1.3, flame: 0, sg: 1.3 }; // how hard each weapon kicks
+const KICK = { rsn: 1,  ak: 0.8, gue: 0.8, gur: 0.8, snp: 1.5, snk: 1.5, uzi: 0.5, grb: 0.5, gl: 1, mol: 0, pzf: 1.2, jav: 1.2, rkt: 1.3, rpg: 1.3, flame: 0, sg: 1.3 }; // how hard each weapon kicks
 
 // ---- posing ----
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -459,6 +459,7 @@ const STYLE = {
   grb: { tw: 1.3, flex: 0.9, sway: 1.35, bob: 1.1, amp: 1, cad: 1.04, wide: 0.22, ctr: 1.75, wob: 1.6, lean: 0 }, // same gait as uzi
   sg: { tw: 1, flex: 1, sway: 1, bob: 1, amp: 1, cad: 1.02, wide: 0, ctr: 1.5, wob: 1, lean: 0 },
   snp: { tw: 0.85, flex: 1.3, sway: 0.8, bob: 0.75, amp: 0.97, cad: 0.95, wide: 0, ctr: 1.3, wob: 0.6, lean: 0.01 }, // careful, low, the long rifle kept still
+  rsn: { tw: 0.85, flex: 1.3, sway: 0.8, bob: 0.75, amp: 0.97, cad: 0.95, wide: 0, ctr: 1.3, wob: 0.6, lean: 0.01 }, // the rebels' sniper: the same careful gait as snp
   snk: { tw: 0.85, flex: 1.3, sway: 0.8, bob: 0.75, amp: 0.97, cad: 0.95, wide: 0, ctr: 1.3, wob: 0.6, lean: 0.01 }, // same careful gait as snp
   mol: { tw: 1, flex: 1.08, sway: 1.05, bob: 1.02, amp: 1, cad: 1, wide: 0.05, ctr: 1.2, wob: 1, lean: 0 }, // a bit lower and looser than ak: he carries fire in front of him
   gl: { tw: 0.95, flex: 1.1, sway: 1.1, bob: 1.05, amp: 0.98, cad: 0.97, wide: 0.05, ctr: 1.4, wob: 0.9, lean: 0.01 },
@@ -825,22 +826,6 @@ function shotgun(c) {
   c.box(3.2, 1.3, 1.4, 1.1, 4.4, 1.8, BLACK);
 }
 
-/** The pioneer's tool (Freedom Fighters): a welding torch with a gas bottle strapped on, orange as the rest of his kit. */
-function pioTool(c) {
-  c.box(4.6, 1.3, 6, 1.6, 6, 2.0, DARK); // body
-  c.tube(4, 11, 1.3, 7.6, 0.75, ORANGE); // the gas bottle along the top
-  c.box(8.0, 1.3, 1.2, 1.4, 6.6, 1.0, STEEL); // its valve
-  c.tube(11, 17, 1.3, 6.3, 0.35, STEEL); // nozzle
-  c.box(17.1, 1.3, 0.9, 0.9, 6.3, 0.9, ORANGE); // the flame tip
-  c.box(3.6, 1.3, 1.4, 1.2, 4.4, 2, BLACK); // grip
-}
-/** Hard hat and hi-vis stripes of the pioneer. */
-const PIO_HAT = '#e0b020';
-function pioGear(c) {
-  for (const z of [11.6, 12.6]) c.box(2.1, 0, 0.3, 4.7, z, 0.4, ORANGE); // reflective stripes across the vest
-  c.box(1.2, 4.6, 1.2, 1.4, 9.2, 1.6, DARK); // tool pouch on the belt
-  limb2(c, [1.2, 5.5, 8.4], [1.2, 5.9, 11.0], 0.35, 0.45, 0.35, 0.45, STEEL); // a spanner hanging there
-}
 /** Panzerfaust of the rebel rocket man (card rkt): a long thin sand coloured tube on the shoulder, a fat conical warhead that sticks out far past the muzzle, flip-up sight and a firing bar. */
 function panzerfaust(c) {
   const SAND = '#a08a5c', SANDD = '#87724a', Y = 2.4, Z = 8.7;
@@ -939,7 +924,7 @@ function molArms(d, TH, ak, k, ph, t, swing, aR, aL) {
   const out = vH.set(3.2 - 4.7 * TH.sk, 12.3 - 0.8 * TH.sk, -2.2 - 1.2 * TH.sk); // the free hand reaches forward for balance, and is pulled back in the throw
   vL.lerp(out, ak); armIK(aL, vL, -0.2, -1, -0.7);
 }
-const GUNS = { agt: machinePistol, ama: rifle, pio: pioTool, ak: rifle, uzi: smg, snp: sniper, snk: sniperK, gue: carbine, gur: carbine, rkt: panzerfaust, rpg: rpg7, grb: machinePistol, pzf: stinger, gl: launcher, mol: molotov, jav: javelin, flame, sg: shotgun };
+const GUNS = { agt: machinePistol, ama: rifle, rsn: sniper, ak: rifle, uzi: smg, snp: sniper, snk: sniperK, gue: carbine, gur: carbine, rkt: panzerfaust, rpg: rpg7, grb: machinePistol, pzf: stinger, gl: launcher, mol: molotov, jav: javelin, flame, sg: shotgun };
 
 /** Builds one soldier into group g. weapon = key of WEAPONS ('' = no weapon in the hands: arms hang relaxed and swing). */
 /** The standard man of each faction, the crew of its fortifications: '' = the plain soldier. */
@@ -947,7 +932,7 @@ export const CREW = { aegis: '', cartel: 'uzi', aurora: 'agt', krasny: 'ama', fr
 export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { // grip: [right hand, left hand] to hold something that is not his own weapon
   const rk = weapon && weapon.startsWith('rek') ? (+weapon.slice(3) || 0) % REKS.length : -1, rek = general || (rk >= 0 ? REKS[rk] : null); // 'rek0'..'rek3': a recruit of Krasny Vektor, the Hoodlum's weapon in another outfit
   const key = rek ? (general ? 'uzi' : 'ak') : weapon ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
-  const ride = key === 'gur', che = key === 'gue' || key === 'rkt' || key === 'mol' || ride, dig = key === 'grb', agt = key === 'agt', ama = key === 'ama', gang = key === 'uzi' || dig || agt, gun = armed && key ? GUNS[key] : null, H = gun ? HOLD[key] : null;
+  const ride = key === 'gur', che = key === 'gue' || key === 'rsn' || key === 'rkt' || key === 'mol' || ride, dig = key === 'grb', agt = key === 'agt', ama = key === 'ama', gang = key === 'uzi' || dig || agt, gun = armed && key ? GUNS[key] : null, H = gun ? HOLD[key] : null;
   const rig = new THREE.Group(); g.add(rig); // the whole jointed body in one group, so that it can be swapped for one baked mesh far from the camera
   const pel = pivotGroup(rig, [0, 0, HIPZ], [0, 0, HIPZ], S), pc = collector(S); // the pelvis carries the legs and the chest
   pelvis(pc, rek ? rek.trousers : che ? CHE_TROUSERS : dig ? DIG_TROUSERS : agt ? AG_SUIT : sh.T, gang && !dig || agt); pc.flush(pel.I, mat);
@@ -955,8 +940,7 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { 
   const legs = legRig(pel.I, mat, S, rek ? rek.trousers : che ? CHE_TROUSERS : dig ? DIG_TROUSERS : agt ? AG_SUIT : sh.T, gang && !dig || agt);
   const up = pivotGroup(pel.I, [0, 0, WAISTZ], [0, 0, WAISTZ], S); up.G.rotation.order = 'YZX'; // the chest turns, leans and rolls at the waist
   const tc = collector(S), hc = collector(S);
-  torso(tc, rek ? rek.shirt : che ? CHE_SHIRT : dig ? DIG_JACKET : agt ? AG_SHIRT : sh.T, sh.C, key === 'pio' ? PIO_HAT : sh.D, gang, hc, key !== 'flame', rek, key === 'snk', che, dig, agt, ama); // the Scorcher carries his tanks instead of the backpack; the pioneer a yellow hard hat
-  if (key === 'pio') pioGear(tc);
+  torso(tc, rek ? rek.shirt : che ? CHE_SHIRT : dig ? DIG_JACKET : agt ? AG_SHIRT : sh.T, sh.C, sh.D, gang, hc, key !== 'flame', rek, key === 'snk', che, dig, agt, ama); // the Scorcher carries his tanks instead of the backpack; the pioneer a yellow hard hat
   if (key === 'mol') molGear(tc);
   if (key === 'flame' && gun) flameTanks(tc);
   tc.flush(up.I, mat);

@@ -13,7 +13,7 @@ const LIFE = 60 * 600; // the show never needs a new start: orders go on, units 
 const SHOW = ['uzi', 'ak', 'flame', 'gl', 'snp', 'jav', 'tec', 'mini', 'tank', 'dro', 'mas', 'bmb'];
 const FORTS = [['mor', 0.28, 0.3], ['mg', 0.31, 0.72], ['pak', 0.22, 0.5], ['mor', 0.26, 0.7], ['mg', 0.3, 0.28]]; // key, share of the field length from the own end, share of the width
 const FACS = [['aurora', 'aegis'], ['cartel', 'krasny'], ['aegis', 'cartel'], ['krasny', 'aurora']];
-const SPECIAL = { freedom: 'pio', aurora: 'rad', aegis: 'med', cartel: 'bik', krasny: 'rek' };
+const SPECIAL = { freedom: 'rsn', aurora: 'rad', aegis: 'med', cartel: 'bik', krasny: 'rek' };
 let n = 0;
 export const DEMO = {
   b: null, on: false,

@@ -78,7 +78,7 @@ const medianY = (ys, d) => (ys.length ? ys[Math.floor(ys.length / 2)] : d);
 /** Weights of the cards: the level's base mix, bent towards what beats the enemy army. */
 function weights(L, I, faction) {
   const w = { ...L.base }, n = Math.max(1, I.enN), c = L.counter;
-  const sh = (k) => (I.en[k] ?? 0) / n, shSnp = ((I.en.snp ?? 0) + (I.en.snk ?? 0)) / n; // both snipers count
+  const sh = (k) => (I.en[k] ?? 0) / n, shSnp = ((I.en.snp ?? 0) + (I.en.snk ?? 0) + (I.en.rsn ?? 0)) / n; // both snipers count
   const add = (k, v) => { if (v > 0) w[k] = (w[k] ?? 0) + v * c; };
   add("ak", 9 * sh("uzi")); // assault rifle beats submachine gun
   add("uzi", 9 * shSnp); // submachine gun beats sniper
@@ -86,6 +86,7 @@ function weights(L, I, faction) {
   if (I.enArmor >= 2) add("jav", 40 * (I.enArmor / n));
   if (I.enAir >= 2) { add("jav", 15 * (I.enAir / n)); add("ak", 4 * (I.enAir / n)); }
   if (faction === "freedom" && w.ak) { w.gue = (w.gue ?? 0) + w.ak; delete w.ak; } // the Rebels field the Guerillero instead of the assault trooper
+  if (faction === "freedom" && w.snp) { w.rsn = (w.rsn ?? 0) + w.snp; delete w.snp; } // the Rebels field their own sniper
   if (faction === "krasny" && w.snp) { w.snk = (w.snk ?? 0) + w.snp; delete w.snp; } // Krasny Vektor fields the Ochotnik instead of the sniper
   if (faction) for (const k of Object.keys(w)) if (!unitOpen(k, faction)) delete w[k]; // every card belongs to one faction
   return Object.entries(w).filter(([, v]) => v > 0);
@@ -118,7 +119,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   }
   // the chip factory: tier II and III cards cost microchips; built once the money allows it, upgraded while the chips are what holds the army back
   const chipPriceNow = b.chipLv[team] ? chipNext(b, team) : RT.chipCost[0];
-  if (chipPriceNow !== null && !b.works?.[team]?.chip && !danger && budget >= chipPriceNow + 150_000 && (b.chipLv[team] ? b.chips[team] < 125 && b.chipLv[team] < 3 + (level === "hard" ? 1 : 0) : b.money[team] >= 300_000)) {
+  if (b.factions?.[team] !== "freedom" && chipPriceNow !== null && !b.works?.[team]?.chip && !danger && budget >= chipPriceNow + 150_000 && (b.chipLv[team] ? b.chips[team] < 125 && b.chipLv[team] < 3 + (level === "hard" ? 1 : 0) : b.money[team] >= 300_000)) {
     out.push(b.chipLv[team] ? { type: "upgrade", key: "chip" } : { type: "build", key: "chip" });
     budget -= chipPriceNow;
   }

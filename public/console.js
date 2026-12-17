@@ -67,6 +67,7 @@ function drawIncome(value) {
 /** One pixel picture: rows of '#' (light), 'o' (dim) and '.' (empty), drawn square by square so it matches the pixel face of the letters. */
 const PIX = {
   oil: ['.....#.....', '....###....', '....###....', '...#####...', '...#####...', '..#######..', '..##oo###..', '.###o######', '.###o######', '.##########', '.##########', '..########.', '...#####...'].map((r) => r.padEnd(11, '.').slice(0, 11)),
+  scrap: ['....#..#....', '...###.###...', '..#########..', '.###.###.###.', '#####...#####', '.###.###.###.', '..#########..', '...###.###...', '....#..#....'],
   chip: ['..#.#.#.#..', '.#########.', '##ooooooo##', '.#o#####o#.', '##o#...#o##', '.#o#...#o#.', '##o#...#o##', '.#o#####o#.', '##ooooooo##', '.#########.', '..#.#.#.#..'],
 };
 const ARROW = { up: ['..#..', '.###.', '#####'], down: ['#####', '.###.', '..#..'] };
@@ -107,7 +108,7 @@ function redraw() {
   if (!last) return;
   drawMoney(last.money);
   drawIncome(last.income);
-  if (lastRes) { drawRes('oilCv', 'oil', lastRes.oil, lastRes.oilRate, lastRes.dry); drawRes('chipCv', 'chip', lastRes.chips, lastRes.chipRate, false); }
+  if (lastRes) { drawRes('oilCv', 'oil', lastRes.oil, lastRes.oilRate, lastRes.dry); drawRes('chipCv', lastRes.chipKind || 'chip', lastRes.chips, lastRes.chipRate, false); }
 }
 
 onChange((k) => { if (k === 'ui') redraw(); });
@@ -215,7 +216,7 @@ export function update(rt) {
   document.getElementById('scFill').style.width = (sc.share * 100).toFixed(1) + '%';
   const bar = document.getElementById('scBar'); bar.title = sc.units; bar.setAttribute('aria-label', `${sc.units} ${sc.me} : ${sc.foe}`);
   const res = resourceModel(rt);
-  lastRes = res ? { oil: res.oilN, oilRate: res.oilRate, chips: res.chipN, chipRate: res.chipRate, dry: res.dry, oilLabel: res.label, chipLabel: res.chipsLabel } : { oil: null, oilRate: 0, chips: null, chipRate: 0, dry: false, oilLabel: t.oil, chipLabel: t.chips };
+  lastRes = res ? { oil: res.oilN, oilRate: res.oilRate, chips: res.chipN, chipKind: res.chipKind, chipRate: res.chipRate, dry: res.dry, oilLabel: res.label, chipLabel: res.chipsLabel } : { oil: null, oilRate: 0, chips: null, chipRate: 0, dry: false, oilLabel: t.oil, chipLabel: t.chips };
   document.getElementById('oilCv').title = lastRes.oilLabel; document.getElementById('chipCv').title = lastRes.chipLabel;
   const loc = lang === 'en' ? 'en-US' : 'de-DE', rate = (id, r, v) => { const e = document.getElementById(id), tx = v === null ? '' : (r < 0 ? '− ' : '+ ') + Math.abs(r).toLocaleString(loc) + '/s'; setText(id, tx); e.classList.toggle('neg', r < 0); };
   rate('oilInc', lastRes.oilRate, lastRes.oil); rate('chipInc', lastRes.chipRate, lastRes.chips);

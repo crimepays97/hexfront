@@ -7,7 +7,7 @@ import { HOUSE, houseStep, makeHouses, houseKnow } from "./houses.js";
 import { houseUpBook, houseUpCheck, houseUpStep, UP } from "./house-up.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
-import { cardPrice, chipPrice, FORT_CARDS, fortOpen, placesOf, researchOpen, REK, TIER, UNIT_CARDS, unitOpen, unitChips, unitPrice } from "./rt-cards.js";
+import { cardPrice, chipPrice, FORT_CARDS, fortOpen, placesOf, researchOpen, REK, TIER, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
 
 export const RT = {
   w: 11400, // field length (10368 + 10 % since 15.12.2026; earlier 20 % longer than 8640: the GNSS licence is worth more)
@@ -27,7 +27,7 @@ export const RT = {
   maxForts: 10, // Ben 17.12.2026 (before 5)
   maxQueue: 30, // deployment points of a player's standing order (what appears at each tick), a unit takes 1, 3, 5 or 7 by its tier (TIER_PLACES); it does not limit what stands on the field
   maxPerFort: 3, // of each kind of emplacement, roof guns included (Ben 17.12.2026, before 2, then 4)
-  wreckTicks: 60 * 60, // wrecks of vehicles stay 60 s (a pioneer of the Freedom Fighters can repair them meanwhile)
+  wreckTicks: 60 * 60, // wrecks of vehicles stay 60 s (the Rebels take scrap out of them meanwhile)
   corpseTicks: 30 * 60, // the dead, wrecks and their fires are cleared away after 30 s (saves work in long matches)
   lifeCycles: 8, // every spawned unit leaves after this many ticks (emplacements stay)
   spawnHalf: 260, // half the width of a wave: the arrow keeps this distance to the sides, so nobody is pushed off the field
@@ -185,6 +185,7 @@ export function createRt(seed, opts = {}) {
   b.chip = [false, false];
   b.chips = [RT.chipStart, RT.chipStart]; // microchips in the storage
   b.chipLv = [0, 0]; // level of the chip factory
+  b.scrap = [0, 0]; // scrap, the Rebels' own resource (instead of microchips): taken out of wrecks, see SCRAP in sim.js
   b.events = []; // marks for the statistics page: { t, team, k, key }
   b.series = []; // one sample every RT.sampleTicks ticks for the graphs of the statistics page (sample())
   b.lab = [false, false];
@@ -295,14 +296,17 @@ function applyOne(b, team, a) {
       b.st = { ...b.st, bought: bumpKey(b.st.bought, team, a.key, -1) };
       b.money[team] += refund(a.key, b.factions?.[team], b.research?.[team]);
       b.chips[team] += (unitChips(a.key, b.factions?.[team], b.research?.[team]) * 7) / 10;
+      b.scrap[team] += (unitScrap(a.key, b.factions?.[team], b.research?.[team]) * 7) / 10;
       return null;
     }
     if (queueTotal(q) + placesOf(a.key) > RT.maxQueue) return "queue";
-    const fac = b.factions?.[team], price = unitPrice(a.key, fac, b.research?.[team]), chips = unitChips(a.key, fac, b.research?.[team]);
+    const fac = b.factions?.[team], price = unitPrice(a.key, fac, b.research?.[team]), chips = unitChips(a.key, fac, b.research?.[team]), scrap = unitScrap(a.key, fac, b.research?.[team]);
     if (b.money[team] < price) return "money";
     if (b.chips[team] < chips) return "chips";
+    if (b.scrap[team] < scrap) return "scrap";
     b.money[team] -= price;
     b.chips[team] -= chips;
+    b.scrap[team] -= scrap;
     q[a.key] = (q[a.key] ?? 0) + 1;
     b.st = { ...b.st, bought: bumpKey(b.st.bought, team, a.key, 1) };
     return null;
@@ -394,6 +398,7 @@ function applyOne(b, team, a) {
   }
   if (a?.type === "build") {
     if (!Object.hasOwn(YARD, a.key)) return "bad";
+    if (a.key === "chip" && b.factions?.[team] === "freedom") return "faction"; // the Rebels have no microchips: they collect scrap
     if (b.works[team][a.key] || (a.key === "oil" ? b.oilLv[team] > 0 : b[a.key][team])) return "built";
     const price = a.key === "oil" ? RT.oilCost[0] : buildPrice(b, team, a.key);
     if (b.money[team] < price) return "money";
@@ -403,12 +408,13 @@ function applyOne(b, team, a) {
     return null;
   }
   if (a?.type === "give") {
-    if ((a.res !== "money" && a.res !== "oil" && a.res !== "chips") || !Number.isInteger(a.amount) || a.amount === 0 || (a.res !== "money" && a.amount < 0) || (a.to !== 0 && a.to !== 1)) return "bad";
+    if ((a.res !== "money" && a.res !== "oil" && a.res !== "chips" && a.res !== "scrap") || !Number.isInteger(a.amount) || a.amount === 0 || (a.res !== "money" && a.amount < 0) || (a.to !== 0 && a.to !== 1)) return "bad";
     if (a.res === "money") {
       const n = Math.max(a.amount, -Math.max(0, b.money[a.to])); // taking money away stops at an empty account
       b.money[a.to] += n; b.st = { ...b.st, given: bumpNum(b.st.given, a.to, n) };
     }
     else if (a.res === "chips") b.chips[a.to] += a.amount;
+    else if (a.res === "scrap") b.scrap[a.to] += a.amount;
     else b.oil[a.to] += a.amount;
     return null;
   }
@@ -782,7 +788,7 @@ export function rtStep(b, ev = []) {
  *  what the rules would refuse. The match itself is not touched. */
 export function rtPreview(b, team, pending = []) {
   const p = {
-    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], airLv: [...b.airLv], chip: [...b.chip], chips: [...b.chips], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
+    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], airLv: [...b.airLv], chip: [...b.chip], chips: [...b.chips], scrap: [...b.scrap], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
     workers: [...b.workers], spawnY: [...b.spawnY], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
   };
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);
@@ -829,7 +835,7 @@ export function rtValid(a) {
   if (a?.type === "worker") return true;
   if (a?.type === "gnss") return a.on === true || a.on === false;
   if (a?.type === "sell") return Number.isInteger(a.n) && a.n >= 1 && a.n <= 1_000_000;
-  if (a?.type === "give") return (a.res === "money" || a.res === "oil" || a.res === "chips") && Number.isInteger(a.amount) && a.amount !== 0 && (a.res === "money" || a.amount > 0) && Math.abs(a.amount) <= 1_000_000_000 && (a.to === 0 || a.to === 1);
+  if (a?.type === "give") return (a.res === "money" || a.res === "oil" || a.res === "chips" || a.res === "scrap") && Number.isInteger(a.amount) && a.amount !== 0 && (a.res === "money" || a.amount > 0) && Math.abs(a.amount) <= 1_000_000_000 && (a.to === 0 || a.to === 1);
   if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "demolish") return Number.isInteger(a.id);
   if (a?.type === "houseup") return Number.isInteger(a.i) && a.i >= 0 && UP.keys.includes(a.key);
