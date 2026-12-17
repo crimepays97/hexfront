@@ -12,3 +12,4 @@ Nach `main` (Live, `nomanstable.winningson.workers.dev`) geht nur, was auf dem T
 | 17.12.2026 | 224 | Admin-Seite: Änderungs-Karten, Zustimmen-Knopf, Gäste-Spiele, Zuschauen-Link (Admin-Ausnahme: Admin-Seite verwaltet nur Ben, laut Ben im Chat direkt auf main) | ja | nicht nötig (Admin-Ausnahme) |
 | 17.12.2026 | 225 | Admin-Seite: Karten klickbar mit Detailfenster (Admin-Ausnahme, direkt auf main laut Ben im Chat) | ja | nicht nötig (Admin-Ausnahme) |
 | 17.12.2026 | 226 | Admin-Seite: Messprotokoll mit Datum und Uhrzeit, Zählbeginn der Gäste (Admin-Ausnahme, direkt auf main laut Ben im Chat) | ja | nicht nötig (Admin-Ausnahme) |
+| 17.12.2026 | 227 | Admin-Seite: Ablehnen neben Zustimmen, Bereichs-Marken (Admin-Ausnahme, direkt auf main laut Ben im Chat) | ja | nicht nötig (Admin-Ausnahme) |

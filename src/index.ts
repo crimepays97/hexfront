@@ -41,6 +41,14 @@ async function pending(env: Env): Promise<unknown> {
 /** The changes of public/changes.json with their approvals: a change counts as released when `NEED` different admins approved the version it has now. */
 const NEED = 2;
 type Change = { id: string; version: number; status: string };
+/** Where a change stands: ok = at least NEED approvals and no rejection; rejected = NEED rejections; disputed = both sides have a vote (the two have to talk); rejecting = one rejection, the other has not voted. */
+function verdict(rows: { id: string; uid: string; ver: number; vote: number }[], id: string, ver: number) {
+  const mine = rows.filter((x) => x.id === id && x.ver === ver);
+  const yes = new Set(mine.filter((x) => x.vote === 1).map((x) => x.uid)).size, no = new Set(mine.filter((x) => x.vote === -1).map((x) => x.uid)).size;
+  const state = no >= NEED ? "rejected" : no >= 1 && yes >= 1 ? "disputed" : no >= 1 ? "rejecting" : yes >= NEED ? "ok" : "open";
+  return { yes, no, state };
+}
+
 async function approvalState(env: Env, origin: string) {
   const r = await env.ASSETS.fetch(new Request(`${origin}/changes.json`));
   const items = r.ok ? (((await r.json()) as { items?: Change[] }).items ?? []) : [];
@@ -60,7 +68,7 @@ export default {
     if (url.pathname === "/api/approvals" && request.method === "GET") {
       const { items, rows } = await approvalState(env, url.origin);
       return Response.json({
-        need: NEED, items: items.map((i) => { const n = new Set(rows.filter((x) => x.id === i.id && x.ver === i.version).map((x) => x.uid)).size; return { id: i.id, version: i.version, status: i.status, approvals: n, ok: i.status === "test" && n >= NEED }; }),
+        need: NEED, items: items.map((i) => { const v = verdict(rows, i.id, i.version); return { id: i.id, version: i.version, status: i.status, approvals: v.yes, rejections: v.no, state: v.state, ok: i.status === "test" && v.state === "ok" }; }),
       }, { headers: { "Cache-Control": "no-store" } });
     }
 
@@ -80,14 +88,15 @@ export default {
       if (url.pathname === "/api/admin/pending") return Response.json(await pending(env), { headers: { "Cache-Control": "no-store" } });
       if (url.pathname === "/api/admin/approvals" && request.method === "GET") {
         const { items, rows } = await approvalState(env, url.origin);
-        return Response.json({ need: NEED, me: user.uid, items: items.map((i) => ({ id: i.id, version: i.version, by: rows.filter((x) => x.id === i.id && x.ver === i.version).map((x) => ({ uid: x.uid, name: x.name, at: x.at })) })) }, { headers: { "Cache-Control": "no-store" } });
+        return Response.json({ need: NEED, me: user.uid, items: items.map((i) => ({ id: i.id, version: i.version, ...verdict(rows, i.id, i.version), by: rows.filter((x) => x.id === i.id && x.ver === i.version).map((x) => ({ uid: x.uid, name: x.name, at: x.at, vote: x.vote })) })) }, { headers: { "Cache-Control": "no-store" } });
       }
       if (url.pathname === "/api/admin/approve" && request.method === "POST") {
-        const body = (await request.json().catch(() => null)) as { id?: string; on?: boolean } | null;
+        const body = (await request.json().catch(() => null)) as { id?: string; on?: boolean; vote?: number } | null;
+        const vote = typeof body?.vote === "number" ? body.vote : body?.on === true ? 1 : body?.on === false ? 0 : NaN; // `on` is the old form of the same call
         const { items } = await approvalState(env, url.origin);
         const item = items.find((i) => i.id === body?.id);
-        if (!item || item.status !== "test" || typeof body?.on !== "boolean") return Response.json({ error: "bad" }, { status: 400 });
-        await env.STATS.get(env.STATS.idFromName("main")).approve(item.id, item.version, user.uid, user.name, body.on); // the version comes from the server: you approve what is on the test system now
+        if (!item || item.status !== "test" || ![1, 0, -1].includes(vote)) return Response.json({ error: "bad" }, { status: 400 });
+        await env.STATS.get(env.STATS.idFromName("main")).approve(item.id, item.version, user.uid, user.name, vote); // the version comes from the server: you approve what is on the test system now
         return Response.json({ ok: true });
       }
       if (url.pathname === "/api/admin/approve" || url.pathname === "/api/admin/approvals") return Response.json({ error: "method" }, { status: 405 });

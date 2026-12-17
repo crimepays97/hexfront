@@ -106,6 +106,7 @@ export class Stats extends DurableObject<Env> {
       try { sql.exec("ALTER TABLE live ADD COLUMN game TEXT"); } catch { /* already there */ }
       // the approvals of the changes on the admin page (public/changes.json): one row per change and signed-in admin, valid for the version the admin saw
       sql.exec("CREATE TABLE IF NOT EXISTS approvals (id TEXT NOT NULL, uid TEXT NOT NULL, name TEXT NOT NULL, ver INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (id, uid))");
+      try { sql.exec("ALTER TABLE approvals ADD COLUMN vote INTEGER NOT NULL DEFAULT 1"); } catch { /* already there */ } // 1 = approve, -1 = reject
       for (const col of ["first_seen INTEGER", "last_seen INTEGER"]) {
         try { sql.exec(`ALTER TABLE users ADD COLUMN ${col}`); } catch { /* already there */ }
       }
@@ -121,13 +122,13 @@ export class Stats extends DurableObject<Env> {
   }
 
   /** All approvals given so far (admin page and the open summary). */
-  approvals(): { id: string; uid: string; name: string; ver: number; at: number }[] {
-    return this.ctx.storage.sql.exec("SELECT id, uid, name, ver, at FROM approvals").toArray() as { id: string; uid: string; name: string; ver: number; at: number }[];
+  approvals(): { id: string; uid: string; name: string; ver: number; at: number; vote: number }[] {
+    return this.ctx.storage.sql.exec("SELECT id, uid, name, ver, at, vote FROM approvals").toArray() as { id: string; uid: string; name: string; ver: number; at: number; vote: number }[];
   }
 
-  /** An admin approves a change in the version he saw, or takes the approval back. */
-  approve(id: string, ver: number, uid: string, name: string, on: boolean): void {
-    if (on) this.ctx.storage.sql.exec("INSERT OR REPLACE INTO approvals (id, uid, name, ver, at) VALUES (?, ?, ?, ?, ?)", id, uid, name, ver, Date.now());
+  /** An admin approves (vote 1) or rejects (vote -1) a change in the version he saw, or takes his vote back (vote 0). */
+  approve(id: string, ver: number, uid: string, name: string, vote: number): void {
+    if (vote === 1 || vote === -1) this.ctx.storage.sql.exec("INSERT OR REPLACE INTO approvals (id, uid, name, ver, at, vote) VALUES (?, ?, ?, ?, ?, ?)", id, uid, name, ver, Date.now(), vote);
     else this.ctx.storage.sql.exec("DELETE FROM approvals WHERE id = ? AND uid = ?", id, uid);
   }
 
