@@ -41,7 +41,7 @@ export const FACTIONS = {
   cartel: {
     color: '#08080a',
     de: { name: 'Das Drogenkartell', tag: 'Organisierte Kriminalität', desc: 'Platzhalter: Skrupellos, schnell und überall. Das Kartell kauft, was es nicht erobern kann.', perks: ['+10 % Bewegungsgeschwindigkeit für alle Einheiten', 'Platzhalter: weitere Vorteile folgen'], units: 'Hoodlum: billiger Schütze mit Uzi (30.000). Macheten-Biker: rast mit der Machete an Infanterie vorbei und köpft sie (70.000)', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
-    en: { name: 'The Drug Cartel', tag: 'Organised crime', desc: 'Placeholder: ruthless, fast and everywhere. The cartel buys what it cannot conquer.', perks: ['+10% movement speed for all units', 'Placeholder: more advantages to come'], units: 'Hoodlum: cheap gunman with an Uzi (30,000). Guerrilla Biker: races past infantry and beheads them with a machete (70,000)', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
+    en: { name: 'The Drug Cartel', tag: 'Organised crime', desc: 'Placeholder: ruthless, fast and everywhere. The cartel buys what it cannot conquer.', perks: ['+10% movement speed for all units', 'Placeholder: more advantages to come'], units: 'Hoodlum: cheap gunman with an Uzi (30,000). Machete Biker: races past infantry and beheads them with a machete (70,000)', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
   },
   aurora: {
     color: '#3558b0',

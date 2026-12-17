@@ -891,7 +891,7 @@
     {
       "id": "guerillero",
       "status": "test",
-      "version": 281,
+      "version": 283,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -949,6 +949,10 @@
         {
           "sha": "4bf0e20",
           "text": "Tunnel als Geist, auch vor Einheiten setzbar; Guerillero 20 Schaden alle 0,4 s, Pferd 10 % schneller, Berittener 130.000."
+        },
+        {
+          "sha": "10ba687",
+          "text": "Rebellen: zwei Arbeiter zum Start statt Rabatt, Forschung Anwerbekampagne (20 % billiger, 300.000); Kartell: Forschung Auf Koks (20 % schneller, 300.000); Macheten-Biker; Forschung in der Einheiten-Übersicht."
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -1045,12 +1049,12 @@
         },
         {
           "id": "rebellen-nachbesserung-3",
-          "version": 281,
+          "version": 283,
           "theme": "Spielregeln",
           "icon": "🕳️",
           "title": "Rebellen: Tunnel sichtbar, Anziehung 500, Molotow-Flammen, Pilot",
           "what": "Der Tunnel ist besser zu sehen und zieht Einheiten an; das Molotow-Feuer sieht aus wie viele kleine Flammen.",
-          "try": "Als Rebellen einen Tunnel setzen und Tunnelgräber bestellen: Sie laufen aus bis zu 500 Entfernung zum Eingang und graben. Im fertigen Tunnel sieht man die eigenen Männer als Umrisse unter dem Boden. Molotow-Werfer: Das Feuer zieht 15 Leben pro Sekunde ab. Panzerfaust auf Infanterie feuern: Sprengwirkung wie eine große Granate. Tunnel weit vor deinen Einheiten setzen und zusehen, wie er erst mit dem Gräber fest wird.",
+          "try": "Als Rebellen einen Tunnel setzen und Tunnelgräber bestellen: Sie laufen aus bis zu 500 Entfernung zum Eingang und graben. Im fertigen Tunnel sieht man die eigenen Männer als Umrisse unter dem Boden. Molotow-Werfer: Das Feuer zieht 15 Leben pro Sekunde ab. Panzerfaust auf Infanterie feuern: Sprengwirkung wie eine große Granate. Tunnel weit vor deinen Einheiten setzen und zusehen, wie er erst mit dem Gräber fest wird. Als Rebellen starten und die zwei Arbeiter sehen; im Forschungszentrum (Reiter Einheiten) die Anwerbekampagne kaufen.",
           "why": "Der Tunnel soll im Spiel lesbar sein, und das Feuer soll nach Feuer aussehen, nicht nach Bodenfleck.",
           "details": [
             "Eingang zieht eigene Gräber und Infanterie aus 500 an, sie gehen bei 45 Abstand hinein.",
@@ -1064,7 +1068,10 @@
             "Im fertigen Tunnel ist das Grundtempo der Männer 50 % höher (nur dort, am Ausgang gilt wieder das normale Tempo); der Tunnel darf bis 3000 lang sein (vorher 2000).",
             "Panzerfaust schießt auf alles, auch Infanterie, und sprengt wie die Granate, nur größer (Kern 70 voll, Rand 200 mit 60 %, kein Eigenbeschuss).",
             "Tunnel: darf auch vor den eigenen Einheiten gesetzt werden. Bis ein Gräber drin ist, ist der Eingang nur ein Geist (halbtransparent, nur für dich sichtbar, nicht zu treffen); der Ausgang bleibt Geist, bis der Tunnel durch ist. Stirbt der Eingang vor dem Durchbruch, stirbt der Gräber mit.",
-            "Guerillero (und damit der Berittene): 20 Schaden alle 0,4 s statt 15 alle 0,5 s. Das Pferd ist 10 % schneller (121). Der Berittene kostet 130.000 $."
+            "Guerillero (und damit der Berittene): 20 Schaden alle 0,4 s statt 15 alle 0,5 s. Das Pferd ist 10 % schneller (121). Der Berittene kostet 130.000 $.",
+            "Rebellen: kein 10-%-Rabatt mehr, dafür zwei Arbeiter von Anfang an (der erste gekaufte kostet trotzdem 20.000, 50 bleibt das Maximum, die zwei freien lassen sich nicht verkaufen).",
+            "Neue Forschung für die Rebellen „Anwerbekampagne“ (300.000): alle Einheiten 20 % billiger in Geld und Mikrochips. Neue Forschung fürs Drogenkartell „Auf Koks“ (300.000): alle Einheiten 20 % schneller.",
+            "Der Guerilla-Biker heißt jetzt Macheten-Biker. Die Einheiten-Übersicht zeigt auch die Forschungen: oben die für alle Fraktionen, darunter die der einzelnen Fraktion in ihrer Spalte."
           ],
           "commits": [
             {
@@ -1098,6 +1105,10 @@
             {
               "sha": "4bf0e20",
               "text": "Tunnel als Geist, auch vor Einheiten setzbar; Guerillero 20 Schaden alle 0,4 s, Pferd 10 % schneller, Berittener 130.000."
+            },
+            {
+              "sha": "10ba687",
+              "text": "Rebellen: zwei Arbeiter zum Start statt Rabatt, Forschung Anwerbekampagne (20 % billiger, 300.000); Kartell: Forschung Auf Koks (20 % schneller, 300.000); Macheten-Biker; Forschung in der Einheiten-Übersicht."
             }
           ]
         }
