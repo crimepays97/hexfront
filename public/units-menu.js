@@ -39,24 +39,25 @@ export function openUnits(lang, back) {
     const row = (lab, v) => `<span><em>${lab}</em><b>${v}</b></span>`;
     return `<article class="um-k" data-k="${key}" tabindex="0"><div class="um-pic"></div><div class="um-kn">${cardName(key, l).replace(/\u00ad/g, '')}</div><div class="um-kp">${(cardPrice(key) / 1000).toLocaleString(l)} K${ch ? `<i>${ch} ${t.chips}</i>` : ''}</div>${st ? row(t.hp, K(Math.round(st.hp))) + (st.dmg ? row(t.dmg, K(Math.round(st.dmg))) : '') + (st.range ? row(t.range, K(Math.round(st.range))) : '') : ''}</article>`;
   };
-  const head = `<div class="um-tr um-th"><span></span>${ROMAN.map((r) => `<button type="button" class="um-tg" data-tier="${ROMAN.indexOf(r) + 1}" aria-expanded="true"><i>▾</i><span>${t.tier} ${r}<small>${t.place(TIER_PLACES[ROMAN.indexOf(r) + 1])}</small></span></button>`).join('')}</div>`;
-  const rows = FACTION_IDS.map((f) => `<div class="um-tr" id="um-${f}" style="--fc:${FACTIONS[f].color}"><div class="um-tf" data-fac="${f}" role="button" tabindex="0" aria-expanded="true"><i>▾</i>${logoSvg(f)}<b>${FACTIONS[f][l].name}</b><small>${FACTIONS[f][l].tag}</small></div>${ROMAN.map((r, i) => { const ks = of(f, i + 1); return `<div class="um-tc" data-tier="${i + 1}"><b class="um-sum">${ks.length || '–'}</b>${ks.length ? ks.map(kc).join('') : `<em>${t.soon}</em>`}</div>`; }).join('')}</div>`).join('');
+  // columns = the factions in the order of the faction choice at the start of a match, rows = the tiers from top to bottom
+  const head = `<span class="um-corner"></span>${FACTION_IDS.map((f) => `<div class="um-tf um-f-${f}" data-fac="${f}" role="button" tabindex="0" aria-expanded="true" style="--fc:${FACTIONS[f].color}"><i>▾</i>${logoSvg(f)}<b>${FACTIONS[f][l].name}</b><small>${FACTIONS[f][l].tag}</small></div>`).join('')}`;
+  const rows = ROMAN.map((r, i) => `<button type="button" class="um-tg" data-tier="${i + 1}" aria-expanded="true"><i>▾</i><span>${t.tier} ${r}<small>${t.place(TIER_PLACES[i + 1])}</small></span></button>` + FACTION_IDS.map((f) => { const ks = of(f, i + 1); return `<div class="um-tc um-f-${f}" data-tier="${i + 1}" data-fac="${f}" style="--fc:${FACTIONS[f].color}"><b class="um-sum">${ks.length || '–'}</b>${ks.length ? ks.map(kc).join('') : `<em>${t.soon}</em>`}</div>`; }).join('')).join('');
   el.innerHTML = `<header><h2>${t.title}</h2><button type="button" class="um-x">${t.close} ✕</button></header><div class="um-body"><div class="um-tab">${head}${rows}</div><div class="um-hint"><button type="button" class="um-all" data-all="1">${t.openAll}</button><button type="button" class="um-all" data-all="0">${t.closeAll}</button><span>${t.hover}</span></div>${section(t.forts, FORT_CARDS)}${section(t.tac, TACTICS)}</div><div id="um-tip" hidden></div>`;
   // fold: click a tier heading (whole column) or a faction (whole row); kept between visits
   const tab = el.querySelector('.um-tab');
   let fold = { t: [], f: [] };
   try { fold = { ...fold, ...JSON.parse(localStorage.um_fold || '{}') }; } catch { /* keep default */ }
   const applyFold = () => {
-    const cols = [1, 2, 3, 4].map((n) => (fold.t.includes(n) ? '44px' : n === 1 ? 'minmax(min-content,4fr)' : n === 2 ? 'minmax(min-content,1.3fr)' : n === 3 ? 'minmax(min-content,3fr)' : 'minmax(min-content,2fr)')).join(' ');
-    for (const r of tab.querySelectorAll('.um-tr')) {
-      r.style.gridTemplateColumns = '128px ' + cols;
-      const f = r.querySelector('.um-tf')?.dataset.fac, off = f && fold.f.includes(f);
-      r.classList.toggle('off', !!off);
-      r.querySelector('.um-tf')?.setAttribute('aria-expanded', String(!off));
-      for (const c of r.querySelectorAll('.um-tc')) c.classList.toggle('off', fold.t.includes(+c.dataset.tier));
+    tab.style.gridTemplateColumns = '104px ' + FACTION_IDS.map((f) => (fold.f.includes(f) ? '56px' : 'minmax(168px,1fr)')).join(' ');
+    for (const c of tab.querySelectorAll('.um-tc')) c.classList.toggle('off', fold.t.includes(+c.dataset.tier) || fold.f.includes(c.dataset.fac));
+    for (const f of tab.querySelectorAll('.um-tf')) {
+      const o = fold.f.includes(f.dataset.fac);
+      f.classList.toggle('off', o); f.setAttribute('aria-expanded', String(!o)); f.querySelector('i').textContent = o ? '▸' : '▾';
     }
-    for (const b of tab.querySelectorAll('.um-tg')) { const o = fold.t.includes(+b.dataset.tier); b.classList.toggle('off', o); b.setAttribute('aria-expanded', String(!o)); b.querySelector('i').textContent = o ? '▸' : '▾'; }
-    for (const f of tab.querySelectorAll('.um-tf')) f.querySelector('i').textContent = fold.f.includes(f.dataset.fac) ? '▸' : '▾';
+    for (const g of tab.querySelectorAll('.um-tg')) {
+      const o = fold.t.includes(+g.dataset.tier);
+      g.classList.toggle('off', o); g.setAttribute('aria-expanded', String(!o)); g.querySelector('i').textContent = o ? '▸' : '▾';
+    }
     try { localStorage.um_fold = JSON.stringify(fold); } catch { /* private mode */ }
   };
   const flip = (a, v) => { const i = a.indexOf(v); if (i < 0) a.push(v); else a.splice(i, 1); applyFold(); };
