@@ -384,16 +384,20 @@
     {
       "id": "performance-modus",
       "status": "test",
-      "version": 238,
+      "version": 240,
       "theme": "Bedienung",
       "icon": "⚡",
       "title": "Performance-Modus",
-      "what": "Neuer Haken in den Optionen: ohne Rauch, Staub und Reifenspuren, Räder und Panzerketten stehen still.",
+      "what": "Neuer Haken in den Optionen: ohne Rauch, Staub, Reifenspuren, Leuchtspuren und Deko, die keine Hindernisse sind; Räder, Panzerketten und Nebel stehen still, Häuser stürzen ohne Animation ein.",
       "try": "Im Spiel auf ⚙, „Performance-Modus“ anhaken und ein paar Fahrzeuge fahren und kämpfen lassen.",
       "commits": [
         {
           "sha": "c0de600",
           "text": "Der Haken in den Optionen und das Abschalten der Effekte."
+        },
+        {
+          "sha": "a9492df",
+          "text": "Dazu: keine Leuchtspuren, Nebel steht still, keine Deko ohne Spielwirkung, Häuser ohne Einsturzanimation."
         }
       ],
       "why": "Auf schwächeren Rechnern soll das Spiel flüssiger laufen.",
