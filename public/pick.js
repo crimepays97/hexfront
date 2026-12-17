@@ -18,7 +18,7 @@ const card = (id, lang, i) => {
   const sec = (head, body) => `<span class="fc-s"><em>${head}</em>${body}</span>`;
   const lock = FACTION_SOON.includes(id);
   return `<button type="button" class="fc-b${lock ? ' fc-lock' : ''}" role="radio" data-fac="${id}"${lock ? ' disabled' : ''} style="--fc:${F.color}">${lock ? `<span class="fc-ribbon">${x.lock}</span>` : ''}${logoSvg(id)}<span class="fc-n">${t.name}</span><span class="fc-t">${t.tag}</span><span class="fc-p">${t.desc.replace(/^(Platzhalter|Placeholder): (.)/, (m, a, c) => c.toUpperCase())}</span>` +
-    sec(x.perks, `<span class="fc-l">${t.perks.filter((p) => !open(p)).map((p) => `<span>${p}</span>`).join('')}</span>`) + sec(x.units, one(t.units)) + sec(x.res, one(t.res)) + sec(x.bld, one(t.bld)) +
+    sec(x.perks, `<span class="fc-l">${t.perks.filter((p) => !open(p)).map((p) => `<span>${p}</span>`).join('')}</span>`) + sec(x.res, one(t.res)) + sec(x.bld, one(t.bld)) +
     `<span class="fc-go">${lock ? x.lock : `${x.go} <kbd>${i + 1}</kbd>`}</span></button>`;
 };
 
