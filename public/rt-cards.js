@@ -52,7 +52,7 @@ export function cardPrice(key) {
 }
 
 /** Microchips a card costs on top of its price in money (Ben 16.12.2026, docs/packages/mikrochips.md). Set per unit, not derived from the tier: ask the human before giving or taking a chip price. Paid once when the card is ordered, 90 % back when it is taken out. */
-export const CHIP_PRICE = { jav: 10, mini: 40, kol: 40, zar: 20, vol: 20, dro: 50, btr: 20, mas: 125, lob: 150, bmb: 150 };
+export const CHIP_PRICE = { jav: 10, mini: 40, kol: 40, zar: 20, vol: 100, dro: 50, btr: 20, mas: 125, lob: 150, bmb: 150 };
 export const chipPrice = (key) => CHIP_PRICE[key] ?? 0;
 /** Scrap a card costs on top of its price in money: only the Rebels' improvised vehicles (Ben 17.12.2026). The numbers are the AI's choice (a wreck holds its price / 25.000 scrap, `scrapOf` in sim.js: a BTR wreck 17, a Zarewitsch wreck 20). */
 export const SCRAP_PRICE = { pkr: 25, plz: 35 };
