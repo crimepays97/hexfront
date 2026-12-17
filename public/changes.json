@@ -1,0 +1,59 @@
+{
+  "updated": "17.12.2026",
+  "note": "Von Hand gepflegt (docs: CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. ben/bene: hat die Änderung angesehen und freigegeben.",
+  "items": [
+    {
+      "id": "bomber", "status": "test", "version": 227, "theme": "Neue Einheit", "icon": "✈️",
+      "title": "Bomber (Tier IV)",
+      "what": "Ein großes Militärflugzeug nach dem Vorbild der B-17 mit vier Propellern. Es fliegt Bodenziele an, wirft Bomben, dreht eine weite Kurve und kommt wieder. Jede Bombe macht großen Schaden in der Mitte und weniger am Rand. Er kostet 2 Mio. $ und 150 Chips und verbraucht viel Öl.",
+      "try": "Mit dem Cheat Geld und Chips holen, einen Bomber bestellen und zusehen, wie er auf Infanterie in der Feldmitte bombt. Wrack und repariertes Wrack (Pionier) ansehen.",
+      "ben": false, "bene": false
+    },
+    {
+      "id": "analyse-orange", "status": "test", "version": 226, "theme": "Ansicht", "icon": "🟠",
+      "title": "Analyse: eigene Stellungen leuchten orange",
+      "what": "In der Analyse-Ansicht sind die eigenen Befestigungen (Mörser, MG-Nester, Panzerabwehr, Stacheldraht, Dachstellungen) jetzt immer orange. So findet man sie sofort zwischen den blauen und roten Einheiten.",
+      "try": "Ein Match starten, ein paar Stellungen bauen und oben links auf „Analyse“ klicken.",
+      "ben": false, "bene": false
+    },
+    {
+      "id": "barrikaden", "status": "test", "version": 226, "theme": "Fehler behoben", "icon": "🚧",
+      "title": "Stacheldraht steht richtig gedreht",
+      "what": "Die Vorschau hat sich schon gedreht, die gebaute Barrikade stand aber immer in der Standardrichtung. Jetzt steht sie so, wie sie gesetzt wurde.",
+      "try": "Stacheldraht wählen, mit R drehen, setzen und prüfen, dass die gebaute Barrikade genauso schräg liegt wie die Vorschau.",
+      "ben": false, "bene": false
+    },
+    {
+      "id": "krankenwagen", "status": "test", "version": 226, "theme": "Balance", "icon": "🚑",
+      "title": "Krankenwagen heilt doppelt so schnell",
+      "what": "Der Sanitätswagen von Aegis heilt jetzt 40 statt 20 Leben pro Sekunde, für alle eigenen Einheiten und Stellungen in seinem Kreis.",
+      "try": "Als Aegis spielen, den Krankenwagen bestellen und beobachten, wie schnell beschädigte Einheiten in seiner Nähe heilen.",
+      "ben": false, "bene": false
+    },
+    {
+      "id": "forschung-fraktion", "status": "test", "version": 226, "theme": "Bedienung", "icon": "🔬",
+      "title": "Forschung nur für die passende Fraktion",
+      "what": "„Handfeuerwaffen DIY“ macht den Hoodlum schneller schießen. Sie erscheint jetzt nur noch beim Drogenkartell und bei Krasny Vektor (dessen Rekruten dieselbe Waffe tragen). Bei den anderen Fraktionen taucht sie gar nicht mehr auf.",
+      "try": "Im Forschungszentrum, Reiter „Einheiten“, als Aegis und als Kartell nachsehen. Aegis sollte die Forschung nicht sehen.",
+      "ben": false, "bene": false
+    },
+    {
+      "id": "login", "status": "live", "version": 223, "theme": "Bedienung", "icon": "🔑",
+      "title": "Discord-Anmeldung bleibt gespeichert",
+      "what": "Das Anmelde-Cookie hält 180 Tage und wird bei jedem Besuch erneuert. Wenn dein Browser Cookies beim Schließen löscht, hilft das nicht (Ausnahme eintragen).",
+      "try": "", "ben": true, "bene": true
+    },
+    {
+      "id": "dach", "status": "live", "version": 222, "theme": "Balance", "icon": "🏠",
+      "title": "Dachstellungen: richtiger Platz, Bonus 100, Panzer schießen aufs Haus",
+      "what": "Stellungen auf Häusern stehen auf dem obersten Dach statt im Stockwerk. Ihr Reichweitenbonus ist 100 statt 200. Kampfpanzer und Mastodon beschießen Häuser mit gegnerischer Dachstellung.",
+      "try": "", "ben": true, "bene": true
+    },
+    {
+      "id": "kleinkram", "status": "live", "version": 222, "theme": "Bedienung", "icon": "💬",
+      "title": "Discord-Knopf im Menü, Pionier 500, Cobra fliegt über den Häusern",
+      "what": "Im Startmenü gibt es „Discord-Server beitreten“. Der Pionier hat 500 Reichweite (Waffe und Reparatur). Die Cobra fliegt dauerhaft über dem höchsten Haus.",
+      "try": "", "ben": true, "bene": true
+    }
+  ]
+}
