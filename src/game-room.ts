@@ -469,7 +469,7 @@ export class GameRoom extends DurableObject<Env> {
     const guests = humans.filter((i) => !uids[i]).length;
     if (guests > 0) {
       try {
-        await this.env.STATS.get(this.env.STATS.idFromName("main")).recordGuest({ id: `${this.ctx.id.toString()}:${g.seed}`, kind: bot ? `bot:${bot.bot}` : "human", names: [g.players[0]?.name ?? "", g.players[1]?.name ?? ""], guests, facs: g.factions ?? [null, null], winner: g.winner, dur: Math.round(g.endTick / 60), ver: VERSION });
+        await this.env.STATS.get(this.env.STATS.idFromName("main")).recordGuest({ mask: humans.reduce<number>((m, i) => (uids[i] ? m : m | (1 << i)), 0), id: `${this.ctx.id.toString()}:${g.seed}`, kind: bot ? `bot:${bot.bot}` : "human", names: [g.players[0]?.name ?? "", g.players[1]?.name ?? ""], guests, facs: g.factions ?? [null, null], winner: g.winner, dur: Math.round(g.endTick / 60), ver: VERSION });
       } catch (e) { console.error("guest", e); }
     }
     if (!uids[0] && !uids[1]) return;

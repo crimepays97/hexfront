@@ -14,7 +14,18 @@
   header small { color:var(--dim); }
   main { padding:18px 22px 60px; display:grid; gap:18px; max-width:1300px; margin:0 auto; }
   section { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:14px 16px; }
-  h2 { font-size:13px; margin:0 0 10px; text-transform:uppercase; letter-spacing:.09em; color:var(--acc); font-weight:600; }
+  h2 { font-size:13px; margin:0 0 10px; text-transform:uppercase; letter-spacing:.09em; color:var(--acc); font-weight:600; display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+  h2 .scope, h2 select { margin-left:auto; }
+  h2 .scope + select { margin-left:0; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:5px; overflow:hidden; }
+  .seg button { border:0; border-radius:0; background:var(--bg); color:var(--dim); padding:4px 12px; cursor:pointer; }
+  .seg button + button { border-left:1px solid var(--line); }
+  .seg button.on { background:var(--acc); color:#08141b; font-weight:600; }
+  .scopebar { display:flex; gap:10px; align-items:center; margin-left:auto; font-size:12px; color:var(--dim); }
+  .scope.sw { color:var(--acc); border-color:var(--acc); } .scn { font-style:normal; }
+  .mlog-item { padding:9px 0; border-bottom:1px solid var(--line); } .mlog-item:last-child { border-bottom:0; }
+  .mlog-item .tag { font-size:11px; letter-spacing:.06em; color:var(--dim); text-transform:uppercase; }
+  .mlog-item h3 { margin:2px 0 4px; font-size:14px; font-weight:600; } .mlog-item p { margin:2px 0; font-size:13px; }
   .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
   .card { background:var(--bg); border:1px solid var(--line); border-radius:5px; padding:10px 12px; }
   .card b { display:block; font-size:26px; font-weight:600; font-variant-numeric:tabular-nums; }
@@ -71,7 +82,7 @@
   #modal .cm { display:grid; grid-template-columns:78px 1fr; gap:4px 12px; align-items:baseline; }
   #modal code { background:var(--bg); padding:0 4px; border-radius:3px; font-size:12px; }
   .agree { background:var(--acc); color:#08141b; border:0; font-weight:600; padding:7px 16px; border-radius:5px; cursor:pointer; }
-  .scope { display:inline-block; margin-left:10px; padding:0 8px; border-radius:9px; font-size:11px; letter-spacing:.04em; text-transform:none; font-weight:500; vertical-align:1px; border:1px solid var(--line); color:var(--dim); }
+  .scope { display:inline-block; padding:0 8px; border-radius:9px; font-size:11px; letter-spacing:.04em; text-transform:none; font-weight:500; vertical-align:1px; border:1px solid var(--line); color:var(--dim); }
   .scope.g { color:var(--good); border-color:var(--good); } .scope.o { color:var(--warn); border-color:var(--warn); }
   .votes { display:flex; gap:8px; flex-wrap:wrap; }
   .agree.no { background:transparent; color:var(--bad); border:1px solid var(--bad); }
@@ -90,6 +101,7 @@
   <h1>NO MAN'S TABLE · ADMIN</h1>
   <small id="meta">lädt …</small>
   <span id="err"></span>
+  <div class="scopebar">Zahlen von <div class="seg" id="scopeSeg"><button type="button" data-sc="reg">Angemeldete</button><button type="button" data-sc="guest">Gäste</button><button type="button" data-sc="all">Alle</button></div></div>
 </header>
 <div id="modal"></div>
 <main>
@@ -97,20 +109,20 @@
   <section><h2>Überblick</h2><div class="cards" id="cards"></div></section>
   <section><h2>Läuft gerade<span class="scope g">inkl. Gäste</span></h2><div id="live"></div></section>
   <section><h2>Gäste · Spiele ohne Anmeldung<span class="scope o">nur Gäste</span></h2><div class="sub">Wer nicht mit Discord angemeldet ist, hat keine eigene Statistik. Hier steht trotzdem jedes beendete Spiel mit mindestens einem Gast (Tutorial nicht). <b id="guestSince"></b></div><div id="guests"></div></section>
-  <section><h2>Messprotokoll · wann sich die Zählweise geändert hat</h2><div class="sub">Für die Auswertung: ab wann wird etwas anders gezählt, und wie war es davor. Neueste zuerst.</div><div id="mlog"></div></section>
+  <section><h2>Messprotokoll · wann sich die Zählweise geändert hat</h2><div class="sub">Für die Auswertung: ab wann wird etwas anders gezählt, und wie war es davor. Die drei neuesten stehen oben, ältere klappen auf.</div><div id="mlog"></div></section>
   <div class="grid3">
-    <section><h2>Spiele pro Tag · letzte 30 Tage<span class="scope a">nur Angemeldete</span></h2><div id="chDay"></div><div class="legend"><span><i style="background:var(--acc)"></i>gegen Spieler</span><span><i style="background:#4a6272"></i>gegen Bot</span></div></section>
+    <section><h2>Spiele pro Tag · letzte 30 Tage<span class="scope sw"><i class="scn"></i></span></h2><div id="chDay"></div><div class="legend"><span><i style="background:var(--acc)"></i>gegen Spieler</span><span><i style="background:#4a6272"></i>gegen Bot</span></div></section>
     <section><h2>Gleichzeitig laufende Spiele · Spitze je Tag<span class="scope g">inkl. Gäste</span></h2><div id="chPeak"></div><div class="sub">Aus Start und Ende jedes Spiels (nur Spiele, die ein Ende gemeldet haben). Gäste und Bot-Spiele zählen mit, das Tutorial nicht.</div></section>
     <section><h2>Neue Konten pro Tag<span class="scope a">nur Angemeldete</span></h2><div id="chSign"></div></section>
   </div>
   <div class="grid3">
-    <section><h2>Auslastung · Wochentag und Uhrzeit<span class="scope a">nur Angemeldete</span></h2><div id="heat"></div><div class="sub">Spielstart (Ende minus Dauer), letzte 3000 Spiele, Ortszeit deines Browsers. Heller = mehr Spiele.</div></section>
-    <section><h2>Wie lange dauern Spiele<span class="scope a">nur Angemeldete</span></h2><div id="dur"></div><div class="sub" id="durNote"></div></section>
+    <section><h2>Auslastung · Wochentag und Uhrzeit<span class="scope sw"><i class="scn"></i></span></h2><div id="heat"></div><div class="sub">Spielstart (Ende minus Dauer), letzte 3000 Spiele, Ortszeit deines Browsers. Heller = mehr Spiele.</div></section>
+    <section><h2>Wie lange dauern Spiele<span class="scope sw"><i class="scn"></i></span></h2><div id="dur"></div><div class="sub" id="durNote"></div></section>
     <section><h2>Kommen Spieler wieder?<span class="scope a">nur Angemeldete</span></h2><div id="ret"></div><div class="sub" id="retNote"></div></section>
   </div>
   <div class="row2">
-    <section><h2>Fraktionen · Spielhäufigkeit und Siegquote<span class="scope a">nur Angemeldete</span></h2><div id="fac"></div><div class="note" id="facNote"></div></section>
-    <section><h2>Fraktion gegen Fraktion · Siegquote der Zeile<span class="scope a">nur Angemeldete</span></h2><div id="matrix"></div><div class="note">Zelle: Siegquote der Fraktion links gegen die Fraktion oben, darunter die Anzahl Spiele. Grün = Zeile gewinnt öfter, rot = verliert öfter. Unter 5 Spiele blass.</div></section>
+    <section><h2>Fraktionen · Spielhäufigkeit und Siegquote<span class="scope sw"><i class="scn"></i></span></h2><div id="fac"></div><div class="note" id="facNote"></div></section>
+    <section><h2>Fraktion gegen Fraktion · Siegquote der Zeile<span class="scope sw"><i class="scn"></i></span></h2><div id="matrix"></div><div class="note">Zelle: Siegquote der Fraktion links gegen die Fraktion oben, darunter die Anzahl Spiele. Grün = Zeile gewinnt öfter, rot = verliert öfter. Unter 5 Spiele blass.</div></section>
   </div>
   <section><h2>Wirtschaft und Kampf je Fraktion · Durchschnitt pro Spiel<span class="scope a">nur Angemeldete</span></h2><div class="wrap" id="econ"></div></section>
   <div class="row2">
@@ -119,7 +131,7 @@
   </div>
   <section><h2>Einheiten und Befestigungen · Nutzung und Schaden<span class="scope a">nur Angemeldete</span></h2><div class="wrap" id="units"></div><div class="note">Summe über alle Spiele mit übereinstimmenden Zahlen beider Browser. „Schaden je Stück“ = Schaden ÷ erschienene Einheiten (Befestigungen: ÷ gesetzte). „Siegquote wenn genutzt“ ist ein Hinweis, kein Beweis: wer gewinnt, kauft oft mehr. Klick auf eine Spaltenüberschrift sortiert.</div></section>
   <section><h2>Spieler<span class="scope a">nur Angemeldete</span></h2><div class="wrap" id="players"></div></section>
-  <section><h2>Match-Historie <span class="scope a">nur Angemeldete</span><select id="kindSel"><option value="">alle</option><option value="human">nur Spieler gegen Spieler</option><option value="bot">nur gegen Bot</option></select></h2><div class="wrap" id="matches"></div></section>
+  <section><h2>Match-Historie <span class="scope sw"><i class="scn"></i></span><select id="kindSel"><option value="">alle</option><option value="human">nur Spieler gegen Spieler</option><option value="bot">nur gegen Bot</option></select></h2><div class="wrap" id="matches"></div></section>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -134,6 +146,31 @@ const dt = (ts) => (ts ? new Date(ts).toLocaleString('de', { day: '2-digit', mon
 const ago = (ts, now) => { if (!ts) return '–'; const s = Math.max(0, Math.round((now - ts) / 1000)); return s < 90 ? 'gerade eben' : s < 5400 ? Math.round(s / 60) + ' min' : s < 172800 ? Math.round(s / 3600) + ' h' : Math.round(s / 86400) + ' Tage'; };
 const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
 let D = null, sortKey = { units: 'dmg' }, kind = '';
+let SC = (() => { try { return localStorage.getItem('adm_scope') || 'reg'; } catch (e) { return 'reg'; } })();
+const SCN = { reg: 'nur Angemeldete', guest: 'nur Gäste', all: 'Angemeldete + Gäste' };
+/** Zahlen nach Auswahl: Angemeldete (Konten), Gäste (guests.all) oder beides. Gast-Zeile: [ts, Bot, Dauer, Sieger, Fraktion 0, Fraktion 1, Gast-Plätze (-1 unbekannt), Anzahl Gäste]. */
+function scoped(d) {
+  const gm = d.guests.all || [];
+  const tl = SC === 'guest' ? [] : d.timeline.slice();
+  const fac = {}, mat = {};
+  if (SC !== 'guest') { for (const [k, v] of Object.entries(d.factions)) fac[k] = { ...v }; for (const [r, row] of Object.entries(d.matrix)) { mat[r] = {}; for (const [o, c] of Object.entries(row)) mat[r][o] = [c[0], c[1]]; } }
+  if (SC !== 'reg') for (const g of gm) {
+    const [ts, bot, dur, win, f0, f1, mask, gc] = g;
+    if (SC === 'guest' || bot || gc === 2) tl.push([ts, bot, dur, win]); // in "Alle" zählt ein Spiel Gast gegen Konto schon über das Konto
+    if (SC === 'all' && mask < 0) continue;
+    for (const s of [0, 1]) {
+      if (mask >= 0 && !(mask & (1 << s))) continue;
+      const f = s ? f1 : f0, o = s ? f0 : f1, won = win === s ? 1 : 0;
+      if (!f) continue;
+      const x = (fac[f] ??= { played: 0, won: 0, human: 0, humanWon: 0 });
+      x.played++; x.won += won; if (!bot) { x.human++; x.humanWon += won; }
+      if (o) { const c = ((mat[f] ??= {})[o] ??= [0, 0]); c[0]++; c[1] += won; }
+    }
+  }
+  tl.sort((a, b) => b[0] - a[0]);
+  return { tl, fac, mat };
+}
+function setScope(v) { SC = v; try { localStorage.setItem('adm_scope', v); } catch (e) { /* ohne Speicher */ } if (D) render(); }
 
 function table(head, rows, id) {
   return '<table><thead><tr>' + head.map((h) => `<th class="${h.n ? 'n' : ''}" data-k="${h.k || ''}" data-t="${id || ''}">${esc(h.t)}</th>`).join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>';
@@ -160,11 +197,13 @@ const RESN = { kevlar: 'Kevlar-Weste', diy: 'DIY Workshop', napalm: 'Napalm', st
 const featName = (k) => FEATN[k] ?? (k.startsWith('research.') ? 'Forschung: ' + (RESN[k.slice(9)] ?? k.slice(9)) : k);
 
 function render() {
-  const d = D, now = d.now, tl = d.timeline, E = d.engage;
+  const d = D, now = d.now, E = d.engage, SD = scoped(d), tl = SD.tl;
+  for (const b of document.querySelectorAll('#scopeSeg button')) b.classList.toggle('on', b.dataset.sc === SC);
+  for (const e of document.querySelectorAll('.scn')) e.textContent = SCN[SC];
   $('meta').textContent = 'Stand ' + new Date(now).toLocaleTimeString('de') + ' · Regelversion ' + d.version + ' · aktualisiert alle 15 s';
   const humans = d.kinds.human || 0, bots = d.kinds.bot || 0;
-  const today = localDay(now), mToday = tl.filter((m) => m[0] >= today).length, m7 = tl.filter((m) => m[0] >= now - 7 * DAY).length;
-  const durs = tl.map((m) => m[2]).filter((x) => x > 0).sort((a, b) => a - b), med = durs.length ? durs[Math.floor(durs.length / 2)] : 0;
+  const today = localDay(now), mToday = d.timeline.filter((m) => m[0] >= today).length, m7 = d.timeline.filter((m) => m[0] >= now - 7 * DAY).length;
+  const durs = d.timeline.map((m) => m[2]).filter((x) => x > 0).sort((a, b) => a - b), med = durs.length ? durs[Math.floor(durs.length / 2)] : 0;
   // concurrency from sessions
   const LIVE_MAX = 30 * 60000; // a match lasts 20 minutes at most; what is older and was never reported finished was left (tab closed, menu): the server only hears of the end from the browser
   const sess = E.sessions.map(([a, b]) => [a, b > 0 ? b : Math.min(now, a + LIVE_MAX)]);
@@ -220,12 +259,12 @@ function render() {
   $('retNote').textContent = per.length ? per.length + ' Spieler mit gezähltem Spiel · Ø ' + (per.reduce((a, p) => a + p.n, 0) / per.length).toFixed(1) + ' Spiele je Spieler · an 2+ verschiedenen Tagen: ' + pct(multi, per.length) + ' % · mehr als 7 Tage nach dem ersten Spiel noch aktiv: ' + pct(week, per.length) + ' %' : 'Noch keine Spieler.';
 
   // factions
-  const fs = Object.entries(d.factions).sort((a, b) => b[1].played - a[1].played), maxP = Math.max(1, ...fs.map(([, f]) => f.played));
+  const fs = Object.entries(SD.fac).sort((a, b) => b[1].played - a[1].played), maxP = Math.max(1, ...fs.map(([, f]) => f.played));
   $('fac').innerHTML = fs.length ? table([{ t: 'Fraktion' }, { t: 'Gespielt', n: 1 }, { t: '' }, { t: 'Siegquote', n: 1 }, { t: 'nur gegen Spieler', n: 1 }],
     fs.map(([k, f]) => { const w = pct(f.won, f.played), wh = pct(f.humanWon, f.human), off = (w !== null && f.played >= 10 && Math.abs(w - 50) >= 15) ? 'warn' : ''; return '<tr><td>' + esc(facName(k)) + '</td><td class="n">' + f.played + '</td><td><span class="bar" style="width:' + Math.round(f.played / maxP * 110) + 'px"></span></td><td class="n ' + off + '">' + w + '%</td><td class="n dim">' + (wh === null ? '–' : wh + '% (' + f.human + ')') + '</td></tr>'; })) : '<div class="empty">Noch keine Spiele mit Fraktion.</div>';
   $('facNote').textContent = 'Gelb: mindestens 10 Spiele und mehr als 15 Punkte neben 50 %. Eine Siegquote ist ohne Gegenfraktion nur ein Hinweis (gegen Bot zählt mit).';
   const fk = Object.keys(FAC);
-  $('matrix').innerHTML = '<table class="hm"><thead><tr><th></th>' + fk.map((o) => '<th>' + esc(facName(o).split(' ')[0]) + '</th>').join('') + '</tr></thead><tbody>' + fk.map((r) => '<tr><th style="text-align:left">' + esc(facName(r).split(' ')[0]) + '</th>' + fk.map((o) => { const c = (d.matrix[r] || {})[o]; if (!c || !c[0]) return '<td class="dim">–</td>'; const w = pct(c[1], c[0]); return '<td style="background:' + divColor(w, c[0]) + '">' + w + ' %<small>' + c[0] + '</small></td>'; }).join('') + '</tr>').join('') + '</tbody></table>';
+  $('matrix').innerHTML = '<table class="hm"><thead><tr><th></th>' + fk.map((o) => '<th>' + esc(facName(o).split(' ')[0]) + '</th>').join('') + '</tr></thead><tbody>' + fk.map((r) => '<tr><th style="text-align:left">' + esc(facName(r).split(' ')[0]) + '</th>' + fk.map((o) => { const c = (SD.mat[r] || {})[o]; if (!c || !c[0]) return '<td class="dim">–</td>'; const w = pct(c[1], c[0]); return '<td style="background:' + divColor(w, c[0]) + '">' + w + ' %<small>' + c[0] + '</small></td>'; }).join('') + '</tr>').join('') + '</tbody></table>';
 
   // economy per faction
   const EC = [['g.income', 'Einnahmen'], ['g.spent', 'Ausgegeben'], ['g.workers', 'Arbeiter'], ['g.units', 'Einheiten'], ['g.forts', 'Stellungen'], ['g.builds', 'Gebäude'], ['g.dmg', 'Schaden'], ['g.kills', 'Abschüsse'], ['g.lost', 'Verluste'], ['g.oilsold', 'Öl verkauft']];
@@ -252,9 +291,11 @@ function render() {
   $('players').innerHTML = pl.length ? table([{ t: 'Name' }, { t: 'ID' }, { t: 'Zuletzt da' }, { t: 'Seit' }, { t: 'Siege', n: 1 }, { t: 'Niederlagen', n: 1 }, { t: 'gegen Bot (S/N)', n: 1 }],
     pl.map((p) => '<tr><td>' + esc(p.name) + '</td><td class="dim">' + esc(p.uid) + '</td><td>' + esc(ago(p.last_seen, now)) + '</td><td>' + dt(p.first_seen) + '</td><td class="n win">' + p.wins + '</td><td class="n lose">' + p.losses + '</td><td class="n dim">' + p.bot_wins + ' / ' + p.bot_losses + '</td></tr>')) : '<div class="empty">Noch niemand angemeldet.</div>';
 
-  const ms = d.matches.filter((m) => !kind || (kind === 'bot') === m.kind.startsWith('bot'));
+  const gAs = G.rows.map((r) => ({ ts: r.ts, kind: r.kind, dur: r.dur || 0, ver: r.ver, names: r.names, facs: r.facs, winner: r.winner === null ? -1 : r.winner, g: r.guests }));
+  const hist = (SC === 'guest' ? gAs : SC === 'all' ? d.matches.concat(gAs.filter((m) => m.kind.startsWith('bot') || m.g === 2)) : d.matches).slice().sort((a, b) => b.ts - a.ts);
+  const ms = hist.filter((m) => !kind || (kind === 'bot') === m.kind.startsWith('bot'));
   $('matches').innerHTML = ms.length ? table([{ t: 'Wann' }, { t: 'Spieler 1' }, { t: 'Spieler 2' }, { t: 'Sieger' }, { t: 'Art' }, { t: 'Dauer', n: 1 }, { t: 'Version', n: 1 }],
-    ms.map((m) => '<tr><td>' + dt(m.ts) + '</td><td class="' + (m.winner === 0 ? 'win' : '') + '">' + esc(m.names[0] || '?') + ' <span class="dim">' + esc(facName(m.facs[0])) + '</span></td><td class="' + (m.winner === 1 ? 'win' : '') + '">' + esc(m.names[1] || '?') + ' <span class="dim">' + esc(facName(m.facs[1])) + '</span></td><td>' + (m.winner < 0 ? '–' : esc(m.names[m.winner] || '?')) + '</td><td>' + esc(m.kind) + '</td><td class="n">' + (m.dur ? mmss(m.dur) : '–') + '</td><td class="n">' + (m.ver ?? '') + '</td></tr>')) : '<div class="empty">Noch keine Spiele.</div>';
+    ms.map((m) => '<tr><td>' + dt(m.ts) + '</td><td class="' + (m.winner === 0 ? 'win' : '') + '">' + esc(m.names[0] || '?') + ' <span class="dim">' + esc(facName(m.facs[0])) + '</span></td><td class="' + (m.winner === 1 ? 'win' : '') + '">' + esc(m.names[1] || '?') + ' <span class="dim">' + esc(facName(m.facs[1])) + '</span></td><td>' + (m.winner < 0 ? '–' : esc(m.names[m.winner] || '?')) + '</td><td>' + esc(m.kind) + (m.g ? ' <span class="pill">Gast</span>' : '') + '</td><td class="n">' + (m.dur ? mmss(m.dur) : '–') + '</td><td class="n">' + (m.ver ?? '') + '</td></tr>')) : '<div class="empty">Noch keine Spiele.</div>';
 }
 
 function renderTech(p) {
@@ -290,7 +331,8 @@ async function loadMlog() {
   try {
     const r = await fetch('/messprotokoll.json', { cache: 'no-store' }); if (!r.ok) return;
     const j = await r.json(), items = (j.items || []).slice().sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-    $('mlog').innerHTML = items.length ? '<div class="chg-grid" style="grid-template-columns:1fr">' + items.map((m) => '<div class="chg done" style="cursor:default"><div class="top"><div><div class="tag">' + esc(full(Date.parse(m.at))) + ' · Version ' + esc(m.version) + '</div><h3>' + esc(m.title) + '</h3></div></div><p><b>Vorher:</b> ' + esc(m.before) + '</p><p><b>Jetzt:</b> ' + esc(m.now) + '</p>' + (m.note ? '<div class="try">' + esc(m.note) + '</div>' : '') + '</div>').join('') + '</div><div class="note">' + esc(j.note || '') + '</div>' : '<div class="empty">Noch keine Einträge.</div>';
+    const mItem = (m) => '<div class="mlog-item"><div class="tag">' + esc(full(Date.parse(m.at))) + ' · Version ' + esc(m.version) + '</div><h3>' + esc(m.title) + '</h3><p><b>Vorher:</b> ' + esc(m.before) + '</p><p><b>Jetzt:</b> ' + esc(m.now) + '</p>' + (m.note ? '<p class="dim">' + esc(m.note) + '</p>' : '') + '</div>';
+    $('mlog').innerHTML = items.length ? items.slice(0, 3).map(mItem).join('') + (items.length > 3 ? '<details class="livelist"><summary>Ältere Einträge anzeigen (' + (items.length - 3) + ')</summary>' + items.slice(3).map(mItem).join('') + '</details>' : '') + '<div class="note">' + esc(j.note || '') + '</div>' : '<div class="empty">Noch keine Einträge.</div>';
     const g = items.find((m) => m.id === 'gaeste'); if (g) $('guestSince').textContent = 'Gezählt ab ' + full(Date.parse(g.at)) + ' (Version ' + g.version + ').';
   } catch (e) { /* the rest of the page does not depend on it */ }
 }
@@ -349,6 +391,7 @@ async function load() {
   } catch (e) { $('err').textContent = 'Verbindung gestört'; }
 }
 document.addEventListener('click', (e) => { const th = e.target.closest('th[data-k]'); if (th && th.dataset.k && D) { sortKey[th.dataset.t] = th.dataset.k; render(); } });
+document.addEventListener('click', (e) => { const b = e.target.closest('#scopeSeg button'); if (b) setScope(b.dataset.sc); });
 $('kindSel').addEventListener('change', (e) => { kind = e.target.value; if (D) render(); });
 load(); loadPending(); loadMlog(); setInterval(load, 15000); setInterval(loadPending, 120000);
 </script>
