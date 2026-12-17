@@ -77,7 +77,7 @@
     },
     {
       "id": "rematch",
-      "status": "test",
+      "status": "live",
       "version": 233,
       "theme": "Bedienung",
       "icon": "🔁",
@@ -95,7 +95,7 @@
       ],
       "commits": [
         {
-          "sha": "(dieser Commit)",
+          "sha": "c88a817",
           "text": "Server: Angebot je Spieler (`again`), Start erst bei beiden. Auswertungsseite: Hinweis, Annehmen, Warten. Test `test/rt-rematch.mjs`."
         }
       ]
@@ -162,7 +162,7 @@
     },
     {
       "id": "barrikaden",
-      "status": "test",
+      "status": "live",
       "version": 226,
       "theme": "Fehler behoben",
       "icon": "🚧",
@@ -206,7 +206,7 @@
     },
     {
       "id": "forschung-fraktion",
-      "status": "test",
+      "status": "live",
       "version": 226,
       "theme": "Bedienung",
       "icon": "🔬",
