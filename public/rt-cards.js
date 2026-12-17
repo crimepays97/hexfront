@@ -11,8 +11,6 @@ export const TIER = { uzi: 1, ak: 1, flame: 1, gl: 1, snp: 1, snk: 1, rsn: 1, gu
 /** Deployment points a unit of a tier takes in the standing order (RT.maxQueue of them). The score of a breakthrough goes by TIER. */
 export const TIER_PLACES = [0, 1, 3, 5, 10];
 export const placesOf = (key) => TIER_PLACES[TIER[key] ?? 1];
-// special units of a faction (later chosen at the start of a game): a gold star on the card, the faction named in its hover information
-export const SPECIAL = { uzi: 'Drogenkartell', bik: 'Drogenkartell', rek: 'Krasny Vektor', btr: 'Krasny Vektor', bab: 'Krasny Vektor', zar: 'Krasny Vektor', vol: 'Krasny Vektor', vos: 'Krasny Vektor', tgr: 'Krasny Vektor', rpg: 'Krasny Vektor', rsn: 'Rebellen', med: 'Terra Firma', lob: 'Krasny Vektor', rad: 'AURORA Intelligence' };
 /** Every unit card belongs to exactly one faction and only that faction can order it (and only it sees it): card -> faction id (factions.js). [Ben 17.12.2026: Westliche Armee = aegis / Terra Firma, Rebellen = freedom, Kartell = cartel, Geheimdienst = aurora]
  *  Sniper: Terra Firma has the `snp` (more range), Krasny Vektor the `snk` Ochotnik (more damage). */
 export const UNIT_FACTION = {

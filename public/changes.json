@@ -927,7 +927,7 @@
     {
       "id": "guerillero",
       "status": "test",
-      "version": 294,
+      "version": 296,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -1185,7 +1185,7 @@
         },
         {
           "id": "rebellen-schrott",
-          "version": 294,
+          "version": 296,
           "theme": "Spielregeln",
           "icon": "🫡",
           "title": "Rebellen: Schrott statt Pionier, Heckenschütze, Panzerkarre, Planierpanzer",
@@ -1199,7 +1199,8 @@
             "Panzerkarre (Tier III, 300.000 + 1000 Schrott): wie der BTR-97 bewaffnet, 1300 HP. Planierpanzer (Tier III, 350.000 + 1200 Schrott): wie der Zarewitsch, 1100 HP. Neue, improvisierte Modelle aus rohen Stahlplatten (HP KI-gewählt).",
             "Abbestellen gibt 70 % des Schrotts zurück; die Anwerbekampagne macht auch den Schrottpreis 20 % billiger.",
             "DIY-Helikopter: 320.000 + 800 Schrott (vorher 450.000 Geld).",
-            "Schrottkosten stehen wie die Mikrochips an anderen Karten: auf der Karte oben rechts mit Zahnrad-Symbol, im Kartenfenster und in der Einheitenübersicht."
+            "Schrottkosten stehen wie die Mikrochips an anderen Karten: auf der Karte oben rechts mit Zahnrad-Symbol, im Kartenfenster und in der Einheitenübersicht.",
+            "Der goldene Stern „Spezialeinheit“ ist bei allen Fraktionen und Einheiten entfernt (Karte, Goldrand, Kartenfenster), weil jede Fraktion ein eigenes Set hat."
           ],
           "commits": [
             {

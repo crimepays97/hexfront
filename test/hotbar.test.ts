@@ -31,10 +31,12 @@ describe("rt-cards", () => {
     expect(cardPrice("mg")).toBe(220_000);
     expect(cardPrice("pak")).toBe(270_000);
   });
-  it("marks the special units with a star", () => {
-    const html = hotbar(ctx());
-    expect(html.match(/hb-star/g)).toHaveLength(1);
-    expect(html.split('data-card="uzi"')[1].split("</button>")[0]).toContain("hb-star");
+  it("has no star and no gold mark on any card (Ben 17.12.2026: every faction has its own set now)", () => {
+    for (const f of [undefined, "aegis", "cartel", "aurora", "krasny", "freedom"]) {
+      const html = hotbar(ctx(f ? { faction: f } : {}));
+      expect(html).not.toContain("hb-star");
+      expect(html).not.toContain("hb-gold");
+    }
   });
   it("names in de and en", () => {
     expect(cardName("ak", "de")).toBe("Sturm\u00adsoldat");
@@ -61,16 +63,16 @@ describe("hotbar", () => {
     expect(hotbar(ctx({ faction: "aegis" }))).not.toContain('data-card="bik"');
     expect(hotbar(ctx())).not.toContain('data-card="bik"');
     const h = hotbar(ctx({ faction: "cartel" }));
-    expect(h).toContain('hb-gold" data-card="bik"');
+    expect(h).toContain('data-card="bik"');
     expect(h.indexOf('data-card="bik"')).toBeGreaterThan(h.indexOf('data-card="uzi"'));
     expect(h).not.toContain('data-card="jav"'); // the Javelin is Terra Firma's
   });
-  it("shows each special unit only to its faction, in gold, last in tier I (before tier II)", () => {
+  it("shows each special unit only to its faction, last in tier I (before tier II)", () => {
     for (const [k, f] of [["rek", "krasny"], ["med", "aegis"], ["rad", "aurora"]] as const) {
       for (const other of ["aegis", "cartel", "aurora", "krasny"]) if (other !== f) expect(hotbar(ctx({ faction: other }))).not.toContain(`data-card="${k}"`);
       expect(hotbar(ctx())).not.toContain(`data-card="${k}"`);
       const h = hotbar(ctx({ faction: f }));
-      expect(h).toContain(`hb-gold" data-card="${k}"`);
+      expect(h).toContain(`data-card="${k}"`);
     }
   });
   it("shows the counter only above 0 and no timer (the timer lives in the console)", () => {

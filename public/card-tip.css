@@ -17,9 +17,5 @@
 @media (prefers-reduced-motion:reduce){#cardtip{animation:none}}
 #cardtip canvas.ct-model{position:static;inset:auto;width:220px;height:118px;display:block;margin:0 auto 4px;pointer-events:none}
 #cardtip .ct-desc{margin:2px 0 6px;max-width:250px;font-style:italic;white-space:normal;line-height:1.3;color:hsl(calc(190 + var(--ui-dh,0)) calc(40% * var(--ui-sat,1)) 82%)}
-/* a faction's special unit: its own gold serif, the faction in red. The id beats the pixel type of the desert look. */
-html body #cardtip .ct-special,html body #cardtip .ct-special *{font-family:Georgia,'Times New Roman',serif !important;-webkit-font-smoothing:antialiased;text-shadow:0 1px 2px #000 !important}
-#cardtip .ct-special{margin:-2px 0 8px;font-size:14px;font-style:italic;white-space:nowrap;color:#ffcc33}
-#cardtip .ct-special em{font-style:normal;font-weight:700;font-size:17px;letter-spacing:.14em;text-transform:uppercase;color:#ff4438}
 /* the pop sits clear of the bar's head line (title and counter), not on it: game.js puts it 10 px above the card, the head line is higher than that (16.12.2026) */
 #cardtip{margin-top:-34px}
