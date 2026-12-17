@@ -614,7 +614,8 @@ function target(b, u) {
   const locked = t && !t.dead && !t.home && !t.empty && !t.hid && t.hp > 0 ? t : null;
   // real-time match: artillery cannot fire at anything closer than its minimum range
   const near = (e) => b.rt && a.min && dist2(e) < a.min * a.min;
-  if (locked && dist2(locked) <= r2 && !near(locked) && !shut(b, u, a, locked)) return locked;
+  const vehFirst = u.t === "pak"; // the anti-tank emplacement takes a vehicle in range before any soldier, however near the soldier stands
+  if (locked && dist2(locked) <= r2 && !near(locked) && !shut(b, u, a, locked) && !(vehFirst && !UNITS[locked.t].armor)) return locked;
   let best = null;
   let bd = 1e18;
   const look = (e) => {
@@ -627,7 +628,7 @@ function target(b, u) {
     if (a.armorOnly && !UNITS[e.t].armor && !UNITS[e.t].bld && !(a.antiAir && air)) return;
     if (near(e)) return;
     // an empty machine counts as twice as far
-    const d = dist2(e) * (e.empty ? 4 : 1);
+    const d = dist2(e) * (e.empty ? 4 : 1) + (vehFirst && !(UNITS[e.t].armor && dist2(e) <= r2) ? 1e12 : 0); // 1e12: behind every vehicle that is in range
     if ((d < bd || (d === bd && e.gi < best.gi)) && !shut(b, u, a, e)) {
       bd = d;
       best = e;
