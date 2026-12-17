@@ -868,7 +868,7 @@
     {
       "id": "guerillero",
       "status": "test",
-      "version": 270,
+      "version": 272,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -910,6 +910,10 @@
         {
           "sha": "b04f9a8",
           "text": "Panzerfaust fliegt fast gerade mit leichtem Bogen."
+        },
+        {
+          "sha": "fd4bb43",
+          "text": "Tunneleingang beschiessbar (100 HP), Figuren in Einheitengröße, Gräber rückt mit dem Fortschritt vor, Pferd läuft weicher."
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -1006,7 +1010,7 @@
         },
         {
           "id": "rebellen-nachbesserung-3",
-          "version": 270,
+          "version": 272,
           "theme": "Spielregeln",
           "icon": "🕳️",
           "title": "Rebellen: Tunnel sichtbar, Anziehung 500, Molotow-Flammen, Pilot",
@@ -1018,7 +1022,10 @@
             "Eigene Männer im Tunnel als Röntgen-Umrisse, gebückter Gang, Grabanimation, Linie am Boden von Eingang zu Ausgang (der Gegner sieht sie nicht).",
             "Molotow-Feuer: viele kleine Flammen ohne Bodentextur, 2 % Maximalleben pro Sekunde (vorher 5 %).",
             "Pilot des DIY-Helikopters im Look der Rebellen-Infanterie.",
-            "Panzerfaust: Rakete fliegt fast gerade zum Ziel mit leichtem Bogen, nicht wie der Javelin hoch und im Sturzflug."
+            "Panzerfaust: Rakete fliegt fast gerade zum Ziel mit leichtem Bogen, nicht wie der Javelin hoch und im Sturzflug.",
+            "Der Tunneleingang hat 100 Leben und kann zerstört werden: dann ist der ganze Tunnel weg.",
+            "Röntgenfiguren so groß wie normale Einheiten; der grabende Tunnelgräber rückt mit dem Grabfortschritt Richtung Ausgang vor.",
+            "Das Pferd des berittenen Guerilleros läuft weicher (Rumpf rollt, Wirbelsäule dreht, Kopf und Schwanz schwingen)."
           ],
           "commits": [
             {
@@ -1036,6 +1043,10 @@
             {
               "sha": "b04f9a8",
               "text": "Panzerfaust fliegt fast gerade mit leichtem Bogen."
+            },
+            {
+              "sha": "fd4bb43",
+              "text": "Tunneleingang beschiessbar (100 HP), Figuren in Einheitengröße, Gräber rückt mit dem Fortschritt vor, Pferd läuft weicher."
             }
           ]
         }

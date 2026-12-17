@@ -101,7 +101,7 @@ export const UNITS = {
   // Rally camp: a small supply depot that does not shoot. Own units that pass within r gather round it in a formation and hold the position (campHold).
   wire: { c: 40000, hp: 100, d: 0, r: 0, s: 0, immobile: 1, bld: 1, wire: 1, rad: 14, cd: 1 }, // barbed-wire barricade (wire.js): stops infantry, never shot at, rolled flat by heavy vehicles
   // Rebels' tunnel (tunnel.js): entrance (counts as the emplacement) and exit (the other end, camouflaged). Never shot at, no body; c = the price of the first 100 of length.
-  tun: { c: 5000, hp: 100, d: 0, r: 0, s: 0, immobile: 1, bld: 1, wire: 1, tunnel: 1, rad: 14, cd: 1 },
+  tun: { c: 5000, hp: 100, d: 0, r: 0, s: 0, immobile: 1, bld: 1, tunnel: 1, rad: 14, cd: 1 }, // the entrance can be shot (100 HP): destroyed, the whole tunnel is gone (tunnelStep); the camouflaged exit cannot
   tux: { c: 0, hp: 100, d: 0, r: 0, s: 0, immobile: 1, wire: 1, tunnel: 1, rad: 14, cd: 1 },
   camp: { c: 100000, hp: 500, d: 0, r: 650, s: 0, immobile: 1, bld: 1, camp: 1, rad: 14, cd: 1 },
   // Anti-tank emplacement: rockets (see pzf below for `rocketShot`, `ap`, `apLight`, `soft`).
@@ -578,6 +578,7 @@ function tunnelPull(b, u) {
   return best;
 }
 function tunnelStep(b, ev) {
+  for (const x of b.units) if (x.t === "tux" && !x.home && !x.dead) { const en = b.units.find((q) => q.id === x.pair); if (!en || en.dead || en.home || en.hp <= 0) x.home = true; } // the entrance is shot down or torn down: the exit goes with it
   const under = (b.tun ??= []);
   const ends = b.units.filter((u) => u.t === "tun" && !u.dead && !u.home);
   if (!ends.length && !under.length) return;
@@ -1072,7 +1073,7 @@ export function stepBattle(b, ev) {
     if (u.hp <= 0 || u.empty) continue;
     if (u.rv && b.tick >= u.exp) { u.home = true; ev.push({ k: "expire", u }); continue; } // its 60 s are up
     if (u.cons > 0) continue; // still being built (real-time match)
-    if (UNITS[u.t].camp || UNITS[u.t].wire) continue; // the rally camp and the barricade neither shoot nor move
+    if (UNITS[u.t].camp || UNITS[u.t].wire || UNITS[u.t].tunnel) continue; // the rally camp, the barricade and the tunnel ends neither shoot nor move
     if (u.gar !== undefined && !garrisonPlace(b, u)) continue; // a man in a garrison stands on the roof
     if (u.t !== "sol") {
       if (leaving(u)) {
@@ -1840,7 +1841,7 @@ function decoStep(b) {
 }
 
 function separate(b) {
-  const alive = b.units.filter((u) => !u.dead && u.hp > 0 && !u.home && !UNITS[u.t].wire); // a barricade is no body (wireStep)
+  const alive = b.units.filter((u) => !u.dead && u.hp > 0 && !u.home && !UNITS[u.t].wire && !UNITS[u.t].tunnel); // a barricade is no body (wireStep)
   spread(alive.filter((u) => !UNITS[u.t].air), b.rt ? SPACING : 0, b.rt ? 2 : 1, b.w ?? W); // bodies are drawn twice as big in the real-time game
   if (b.rt) spread(alive.filter((u) => UNITS[u.t].air && !u.away), SPACING, 2, b.w);
 }

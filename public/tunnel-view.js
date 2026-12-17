@@ -10,7 +10,7 @@ import { statsOf } from './sim.js';
 import { current } from './colors.js';
 import { f2w, buildUnit, poseUnit } from './models3d.js';
 
-const SINK = 5, BIG = globalThis.__xbig ?? 2.6; // BIG: the outlines are drawn larger than the men on the surface so that they read at a glance // field units: the figures stand this far below the ground
+const SINK = 5, BIG = globalThis.__xbig ?? 1; // BIG: the outlines are drawn larger than the men on the surface so that they read at a glance // field units: the figures stand this far below the ground
 const POOL_MAX = 12; // kept for later: building a soldier with its outlines costs a few milliseconds
 const WHITE = new THREE.Color(1, 1, 1);
 const smooth = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };

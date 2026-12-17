@@ -46,15 +46,28 @@ describe("Rebels' tunnel", () => {
     expect(rtValid({ type: "fort", key: "tun", x: 1, y: 1 })).toBe(false);
     expect(rtEntry(1, 0, { type: "fort", key: "tun", x: 900.4, y: 2500, x2: 1900.2, y2: 2500 })).toMatchObject({ a: { x2: 1900, y2: 2500 } });
   });
-  it("is never a target, takes no damage, and is not an obstacle", () => {
-    expect(UNITS.tun.wire).toBe(1);
+  it("the entrance can be shot (100 HP) and takes the whole tunnel with it; the exit cannot be shot", () => {
+    expect(UNITS.tun.hp).toBe(100);
+    expect(UNITS.tun.wire).toBeUndefined();
     expect(UNITS.tux.wire).toBe(1);
-    const b = world(); dig(b);
-    const foe = put(b, "ak", 1, 1500, 2500, { cd: 0 });
-    run(b, 20);
-    const t = b.units.find((u: any) => u.t === "tun");
-    expect(t.hp).toBe(UNITS.tun.hp);
-    expect(foe.tg === null || foe.tg?.t !== "tun").toBe(true);
+    const b = world(); dig(b); run(b, 6);
+    const e = b.units.find((u: any) => u.t === "tun"), x = b.units.find((u: any) => u.t === "tux");
+    const dg = put(b, "grb", 0, e.x + 20, e.y); run(b, 1); // a digger inside
+    const foe = put(b, "ak", 1, e.x + 400, e.y, { cd: 0 });
+    run(b, 10);
+    expect(e.hp <= 0 || e.dead || e.home).toBe(true); // shot down
+    run(b, 0.5);
+    expect(x.home || x.dead).toBe(true); // the exit goes with it
+    expect(b.tun.length).toBe(0);
+    expect(b.units.includes(dg)).toBe(true); // the man inside came up where he went in
+    expect(foe.hp).toBeGreaterThan(0);
+  });
+  it("an enemy near only the exit does not shoot it", () => {
+    const b = world(); dig(b); run(b, 6);
+    const x = b.units.find((u: any) => u.t === "tux");
+    put(b, "ak", 1, x.x + 300, x.y, { cd: 0 });
+    run(b, 15);
+    expect(x.hp).toBe(UNITS.tux.hp);
   });
   it("a digger at the unfinished entrance goes under and digs 50 a second", () => {
     expect(WEAPONS.grb).toMatchObject({ d: 5, cd: 0.3, r: 500, s: 65 });
