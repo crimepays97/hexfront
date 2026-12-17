@@ -2,14 +2,18 @@
 // swings out, the simulation dissolves, the table with the two laughing generals appears, then it goes dark, the name stands there, and the
 // statistics page follows (onDone). Esc, a click or a key skips it. The pictures come from finale3d.js through R.finale(t).
 import { FINALE } from './finale3d.js';
+import { OUTRO } from './music.js';
 
 const PRE = 0.7; // seconds of the wipe into the analysis look before the table scene begins
+/** When the title comes in, seconds after the start of the scene; it then stands for exactly as long as the piano outro. */
+export const TITLE_AT = PRE + FINALE.fade1 - 0.2;
+export const FINALE_LENGTH = TITLE_AT + (OUTRO.to - OUTRO.from);
 const TXT = { de: { title: 'No Man’s Table', sub: 'Das Spiel ist aus.', skip: 'Überspringen (Esc)' }, en: { title: 'No Man’s Table', sub: 'The game is over.', skip: 'Skip (Esc)' } };
 const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 
 /** o: { lang, R: { finale, sim }, colors: [own, enemy], sound(kind), keep (leave the table standing behind what follows), onDone(skipped) } */
 export function runFinale(o) {
-  const t = TXT[o.lang] || TXT.en, total = PRE + FINALE.total;
+  const t = TXT[o.lang] || TXT.en, total = FINALE_LENGTH;
   const root = document.createElement('div');
   root.className = 'fin'; root.style.cssText = 'position:fixed;inset:0;z-index:70;pointer-events:auto;cursor:default'; // it is short: nothing skips it
   root.innerHTML = '<div data-fade style="position:absolute;inset:0;background:#000;opacity:0"></div>' +
@@ -36,13 +40,13 @@ export function runFinale(o) {
     if (!rumbled) { rumbled = true; o.sound('reveal', 1); }
     if (T < PRE) o.R.sim(Math.max(0.001, ease(T / PRE))); // into the analysis look again
     else {
-      o.R.finale(f, o.colors);
+      o.R.finale(Math.min(f, FINALE.total), o.colors); // the table scene is over long before the music is
       o.R.sim(f < 1.0 ? 1 : Math.max(0, 1 - ease((f - 1.0) / 2.4))); // the model view runs back to the left while the world dissolves into the table
       if (!wiped && f >= FINALE.dissolve0) { wiped = true; o.sound('finale-dissolve', 1); }
       if (!laughed && f >= FINALE.laugh0) { laughed = true; o.sound('laugh', 1); }
     }
     fade.style.opacity = String(ease((f - FINALE.fade0) / (FINALE.fade1 - FINALE.fade0)));
-    title.style.opacity = String(ease((f - (FINALE.fade1 - 0.2)) / 0.5) * (1 - ease((f - (FINALE.total - 0.7)) / 0.6))); // the title stands about 3.5 s, then goes out softly
+    title.style.opacity = String(ease((T - TITLE_AT) / 0.5) * (1 - ease((T - (total - 1)) / 0.9))); // in with the outro, out as it dies away
     if (T >= total) return end(false);
     raf = requestAnimationFrame(frame);
   }

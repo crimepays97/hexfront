@@ -37,7 +37,7 @@ import{matchStats}from'./match-stats.js';
 import{showMatchEnd,hideMatchEnd,setMatchAgain}from'./stats-view.js';
 import{DEMO}from'./menu-demo.js';
 import{runTally}from'./tally.js';
-import{runFinale}from'./finale.js';
+import{runFinale,TITLE_AT}from'./finale.js';
 import{prepareHighlight,runHighlight}from'./highlight.js';
 import{createGunshipView}from'./gunship.js';
 import{createTutorial}from'./tutorial.js';
@@ -104,9 +104,9 @@ function send(m){if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}
 function resetField(){R.debrisClear?.();R.bomb?.clear();TR.length=0;LASTTR.clear();WR.length=0;CR.length=0;CP.length=0;PT.length=0;S.fl.clear();S.fx=[];S.sh=[];S.bu=[];S.na=[];S.mi=[];S.up=[]}
 let ENDSEEN=false,REPDONE=false,ENDWAIT=0;
 let TALLY=null,HL=null;
-const stopTally=()=>{TALLY?.stop();TALLY=null;HL?.stop();HL=null;FIN?.stop();FIN=null};
+const stopTally=()=>{MUSIC.endLeave();TALLY?.stop();TALLY=null;HL?.stop();HL=null;FIN?.stop();FIN=null};
 // after the win banner: the living units are counted on the field, then the page with the figures
-function tallyEnd(){const b=B();if(!b||SEAT===null)return;if(TUT.active)return showEnd();au();R.reset();R.orbit(R.cam.yawT,.86); // a steeper, map-like view for the briefing
+function tallyEnd(){const b=B();if(!b||SEAT===null)return;if(TUT.active)return showEnd();au();MUSIC.endBriefing();R.reset();R.orbit(R.cam.yawT,.86); // a steeper, map-like view for the briefing
 const names=[nameOf(0),nameOf(1)],colors=[0,1].map(t=>t===ME?barColor(COL.own,true):barColor(COL.enemy,false));
 // the key moment is looked for while the briefing runs
 const prepared=prepareHighlight(SESS.seed,b.log,b.tick,SESS.factions,SESS.record(b)).catch(e=>(console.error(e),null));
@@ -119,7 +119,7 @@ field:{show:b=>{resetField();SESS.film(b)},seek:t=>SESS.seek(t),clear:()=>{if(SE
 camera:{focus:(x,y,z)=>R.focus(x,y,z),orbit:(y,t)=>R.orbit(y,t),get yaw(){return R.cam.yawT},project:(x,y,z)=>R.projC(x,y,z)},
 onDone:()=>{HL=null;R.reset();finale()}})}
 // the closing scene (finale.js): the table with the two generals, then the statistics
-function finale(){if(/[?&]nofinale\b/.test(location.search))return showEnd();FIN=runFinale({lang:LANG,R:{finale:(t,c)=>R.finale(t,c),sim:k=>R.sim(k)},colors:[barColor(COL.own,true),barColor(COL.enemy,false)].map((c,i)=>c||[COL.own,COL.enemy][i]),sound:tallySound,keep:true,onDone:()=>{FIN=null;showEnd()}})}
+function finale(){if(/[?&]nofinale\b/.test(location.search)){MUSIC.endLeave();return showEnd()}MUSIC.endTitle(TITLE_AT);FIN=runFinale({lang:LANG,R:{finale:(t,c)=>R.finale(t,c),sim:k=>R.sim(k)},colors:[barColor(COL.own,true),barColor(COL.enemy,false)].map((c,i)=>c||[COL.own,COL.enemy][i]),sound:tallySound,keep:true,onDone:()=>{FIN=null;showEnd()}})}
 let FIN=null;
 function tallySound(kind,k){if(MUTE||!AC||!MG)return;const t=AC.currentTime+.01,o=AC.createGain();o.connect(MG);
 if(kind==='count'){const f=k>.9?1760:k>.7?1480:1240;tn(o,t,.045,f,f,.09,'sine');nz(o,t,.012,'highpass',6500,.1)} // a data blip
@@ -472,9 +472,9 @@ MUSIC.onChange(i=>{RADIO.querySelector('.rd-t').textContent='\u266a '+i.name;RAD
 RADIO.querySelector('.rd-b0').onclick=()=>{au();MUSIC.prev()};RADIO.querySelector('.rd-p').onclick=()=>{au();MUSIC.toggle()};
 const RV=RADIO.querySelector('.rd-v');RV.value=Math.round(OPT.music*100);RV.oninput=e=>{OPT.music=e.target.value/100;store.set('wf_vol_music',OPT.music);const o=$('volMusic');if(o)o.value=e.target.value;mix();ui()};RADIO.querySelector('.rd-n').onclick=()=>{au();MUSIC.next()};
 const RF=RADIO.querySelector('.rd-f');RF.value=Math.round(OPT.fx*100);RF.oninput=e=>{OPT.fx=e.target.value/100;store.set('wf_vol_fx',OPT.fx);const o=$('volFx');if(o)o.value=e.target.value;mix();if(au())uiSnd('open')};
-function gfx(){R.setQuality({scale:OPT.res,shadows:OPT.shadows})}
+function gfx(){R.setQuality({scale:OPT.res,shadows:OPT.shadows&&!OPT.perf});$('gfxShadows').disabled=OPT.perf}
 function initOptions(){
-$('volMusic').value=Math.round(OPT.music*100);$('volFx').value=Math.round(OPT.fx*100);$('gfxRes').value=String(OPT.res);$('gfxShadows').checked=OPT.shadows;$('gfxPerf').checked=OPT.perf;$('gfxPerf').onchange=e=>{OPT.perf=PERF.on=e.target.checked;store.set('wf_perf',OPT.perf?'1':'0')};
+$('volMusic').value=Math.round(OPT.music*100);$('volFx').value=Math.round(OPT.fx*100);$('gfxRes').value=String(OPT.res);$('gfxShadows').checked=OPT.shadows;$('gfxPerf').checked=OPT.perf;$('gfxPerf').onchange=e=>{OPT.perf=PERF.on=e.target.checked;store.set('wf_perf',OPT.perf?'1':'0');gfx()};
 $('volMusic').oninput=e=>{RV.value=e.target.value;OPT.music=e.target.value/100;store.set('wf_vol_music',OPT.music);mix()};
 $('volFx').oninput=e=>{RF.value=e.target.value;OPT.fx=e.target.value/100;store.set('wf_vol_fx',OPT.fx);mix()};
 $('gfxRes').onchange=e=>{OPT.res=Number(e.target.value);store.set('wf_res',OPT.res);gfx()};
@@ -707,7 +707,8 @@ let LT=performance.now(),LUI=0;
 let LFAIL=0;function loopFail(err){LFAIL++;if(LFAIL>3||document.getElementById('hfErr'))return;const d=document.createElement('div');d.id='hfErr';d.style.cssText='position:fixed;left:8px;bottom:8px;max-width:60vw;z-index:99999;background:#300;color:#fdd;font:12px monospace;padding:6px 10px;border:1px solid #f66;pointer-events:none';const b=B();d.textContent='Fehler in Tick '+(b?b.tick:'?')+': '+(err&&err.message||err)+' ('+((err&&err.stack||'').split('\n')[1]||'').trim()+')';document.body.appendChild(d)}
 /* small frame rate readout, top left under the menu buttons; averaged over half a second */
 const FPSEL=document.body.appendChild(Object.assign(document.createElement('div'),{id:'fps'}));FPSEL.style.cssText='position:fixed;left:8px;top:48px;z-index:30;pointer-events:none;font:11px ui-monospace,Consolas,monospace;color:#f3e7c4;background:rgba(20,16,10,.55);padding:2px 6px;border-radius:3px';let fpsN=0,fpsT=performance.now();
-(function loop(){const now=performance.now(),dt=Math.min(.05,(now-LT)/1000);LT=now;fpsN++;if(now-fpsT>=500){FPSEL.textContent=Math.round(fpsN*1000/(now-fpsT))+" FPS";fpsN=0;fpsT=now}
+/* performance mode draws 30 pictures a second at most (the threshold lets every second frame of a 60 Hz screen through) */
+(function loop(){const now=performance.now();if(PERF.on&&now-LT<30){requestAnimationFrame(loop);return}const dt=Math.min(.05,(now-LT)/1000);LT=now;fpsN++;if(now-fpsT>=500){FPSEL.textContent=Math.round(fpsN*1000/(now-fpsT))+" FPS";fpsN=0;fpsT=now}
 try{if(document.body.classList.contains('endscene')&&!document.getElementById('svEnd')){document.body.classList.remove('endscene');R.finale(null);R.reset()}frameStep(dt);S.sites=siteList();healFx(B(),dt);const b=B()||DEMO.b;if(!B()&&b)demoCam();fogUpdate(b);gunView();viewBtn(b);{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)):[];
 R.frame({radar:radarView(b,now),TR,S,ME,city:b?b.city:null,dc:b?b.dc:null,hz:b?b.hz:null,hk:SEAT===null?null:ME,ctick:b?b.tick:0,emps:b?b.emps:null,fog:FOG&&FOG.front===undefined?FOG:null,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],yard:b?{dry:b.dry||[false,false],works:(b.works||[{},{}]).map((w,i)=>i===ME||!yardHid()?w:{})}:null,speed:SESS.speed||1,air:strikes(b),gunship:gunshipAir(b),nukes:b?b.nukes:null,tick:b?b.tick:0,boom:boomShake(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost()});bars(L);bounties(L);drawArrow();unitWindow();countdownUi();pauseUi();
 pickSounds();stepSounds();R.setBuildings(b?fogMask(b.oilLv):[0,0],b?[b.chip,b.lab,b.sat].map(fogMask):undefined);

@@ -224,7 +224,11 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 `tutorial.js` folgt den heutigen Regeln (Häuser und Punkte, fünf Fraktionen, Sturmsoldat statt Hoodlum, Forschung 30 s). Abgeschlossen ist es, wenn man `WIN_POINTS` (200) Punkte hat; das Match wird nicht zu Ende gespielt. Ändert sich eine Regel oder Zahl, die im Tutorial steht, den Text mitändern.
 
 ## Performance-Modus
-Optionen -> Performance-Modus (public/perf.js, PERF.on, gespeichert in wf_perf): kein Rauch, kein Staub, keine Reifenspuren, keine Leuchtspuren, Raeder, Ketten und Nebel stehen, Deko ohne Spielwirkung fehlt (feste Hindernisse aus deco.js bleiben), Haeuser stuerzen ohne Animation (sofort Truemmerhaufen). Nur Optik. Neue Rauch-/Staubeffekte muessen PERF.on beachten.
+Optionen -> Performance-Modus (public/perf.js, PERF.on, gespeichert in wf_perf): kein Rauch, kein Staub, keine Reifenspuren, keine Leuchtspuren, Raeder, Ketten und Nebel stehen, Deko ohne Spielwirkung fehlt (feste Hindernisse aus deco.js bleiben), Haeuser stuerzen ohne Animation (sofort Truemmerhaufen), hoechstens 30 Bilder pro Sekunde, keine Schatten, keine Gefallenen. Nur Optik. Neue Rauch-/Staubeffekte muessen PERF.on beachten.
+
+## Musik am Spielende
+
+Zusammenfassung und Abspann laufen immer mit „Frenemies“ (`END_TRACK`, `OUTRO` in `music.js`): in der Auswertung dreht der Teil vor dem Piano-Outro im Kreis (`endBriefing`), beim Start der Tischszene springt die Musik so, dass das Outro (ab 52,36 s) genau mit dem Titel „No Man's Table“ beginnt (`endTitle`), und der Titel steht so lange wie das Outro (`TITLE_AT`, `FINALE_LENGTH` in `finale.js`). Ein neuer Track oder ein anderer Schnitt braucht neue Werte in `OUTRO`.
 
 ## Tests
 

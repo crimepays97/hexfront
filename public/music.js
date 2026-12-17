@@ -8,12 +8,17 @@ const TRACKS = [
   { name: 'When Diplomacy Fails', url: '/audio/diplomacy-fails.m4a', gain: 0.8 },
   { name: 'Frenemies', url: '/audio/frenemies.m4a', gain: 0.87 },
 ];
+/* the end of a match belongs to Frenemies: its piano outro runs from OUTRO.from to OUTRO.to (measured in the decoded file: from
+   52.36 s on the drums are gone). The briefing loops what comes before, the closing scene (finale.js) puts the outro under its title. */
+export const END_TRACK = 'Frenemies';
+export const OUTRO = { from: 52.36, to: 69.9 };
+const FADE = 0.8; // seconds of cross fade when the end of a match takes the radio over
 const ARTIST = 'crimepays97';
 const MASTER = 0.49; // the master peaks near 0 dB; this keeps the loudness of the old track
 
 export function createMusic() {
   let ac = null, master = null, started = false, level = 0, index = 0;
-  let src = null, trackGain = null, startedAt = 0, offset = 0, paused = false, run = 0;
+  let src = null, trackGain = null, startedAt = 0, offset = 0, paused = false, run = 0, loopEnd = 0; // loopEnd > 0: the track turns round there
   const buffers = new Map(), listeners = new Set();
   const apply = () => { if (master) master.gain.value = level * MASTER; };
   const info = () => ({ name: TRACKS[index].name, artist: ARTIST, index, count: TRACKS.length, paused, on: started });
@@ -22,12 +27,18 @@ export function createMusic() {
     if (!buffers.has(i)) buffers.set(i, fetch(TRACKS[i].url).then((r) => r.arrayBuffer()).then((b) => ac.decodeAudioData(b)).catch((e) => { buffers.delete(i); throw e; }));
     return buffers.get(i);
   };
-  const silence = () => {
+  const silence = (fade = 0) => {
     run++; // whatever is still loading or about to end belongs to a track that is no longer the current one
-    if (src) { src.onended = null; try { src.stop(); } catch { /* already over */ } src.disconnect(); src = null; }
+    if (!src) return;
+    const old = src, g = trackGain.gain;
+    src = null; old.onended = null;
+    if (fade) { g.setValueAtTime(g.value, ac.currentTime); g.linearRampToValueAtTime(0, ac.currentTime + fade); }
+    try { old.stop(ac.currentTime + fade); } catch { /* already over */ }
+    if (!fade) old.disconnect();
   };
-  async function play(at = 0) {
-    const me = ++run, t = TRACKS[index];
+  /** moving: the position asked for runs on while the track is still loading */
+  async function play(at = 0, fade = 0, moving = false) {
+    const me = ++run, t = TRACKS[index], asked = ac.currentTime;
     let buffer;
     try { buffer = await load(index); } catch { started = false; return; } // try again on the next click
     if (me !== run) return;
@@ -36,25 +47,40 @@ export function createMusic() {
     src.buffer = buffer;
     trackGain = ac.createGain();
     trackGain.gain.value = t.gain;
+    if (fade) { trackGain.gain.setValueAtTime(0, ac.currentTime); trackGain.gain.linearRampToValueAtTime(t.gain, ac.currentTime + fade); }
     src.connect(trackGain); trackGain.connect(master);
-    offset = Math.min(at, length - 0.05);
+    offset = Math.min(at + (moving ? ac.currentTime - asked : 0), (loopEnd || length) - 0.05);
     startedAt = ac.currentTime - offset;
     src.onended = () => { if (me === run && !paused) next(); };
-    src.start(0, from + offset, length - offset);
+    if (loopEnd) { src.loop = true; src.loopStart = from; src.loopEnd = from + loopEnd; src.start(0, from + offset); }
+    else src.start(0, from + offset, length - offset);
     me === run && TRACKS.length > 1 && setTimeout(() => me === run && load((index + 1) % TRACKS.length).catch(() => {}), 8000); // the next one ready in good time
     tell();
   }
   function next() {
     index = (index + 1) % TRACKS.length;
-    silence(); offset = 0;
+    silence(); offset = 0; loopEnd = 0;
     if (paused) tell(); else play(0);
   }
   function prev() {
     index = (index + TRACKS.length - 1) % TRACKS.length;
-    silence(); offset = 0;
+    silence(); offset = 0; loopEnd = 0;
     if (paused) tell(); else play(0);
   }
+  /** Puts the end track on at position `at`, with a cross fade; a paused radio stays paused and only remembers the place. */
+  function cue(at, loop, moving) {
+    const end = TRACKS.findIndex((t) => t.name === END_TRACK);
+    if (!started) return;
+    silence(FADE); index = end; offset = at; loopEnd = loop;
+    if (paused) tell(); else play(at, FADE, moving);
+  }
   return {
+    /** The match is over: Frenemies from the start, going round before the outro for as long as the briefing takes. */
+    endBriefing() { cue(0, OUTRO.from, false); },
+    /** The closing scene begins and its title comes in `lead` seconds: the piano outro starts with it. */
+    endTitle(lead) { cue(Math.max(0, OUTRO.from - lead), 0, true); },
+    /** The end of the match was left early: the track plays on like any other. */
+    endLeave() { if (started && loopEnd) { const at = (ac.currentTime - startedAt) % loopEnd; loopEnd = 0; if (paused) return; silence(FADE); play(at, FADE, true); } },
     /** Volume 0..1 (0 while muted). */
     volume(v) { level = v; apply(); },
     /** Call from a user gesture with the running AudioContext; only the first call does anything. */
@@ -68,7 +94,7 @@ export function createMusic() {
     /** Stops or goes on where it stopped. */
     toggle() {
       if (!started) return;
-      if (paused) { paused = false; play(offset); } else { offset = ac.currentTime - startedAt; paused = true; silence(); tell(); }
+      if (paused) { paused = false; play(offset); } else { offset = ac.currentTime - startedAt; if (loopEnd) offset %= loopEnd; paused = true; silence(); tell(); }
     },
     /** The next track (also while paused: it then waits for the button). */
     next() { if (started) next(); },
