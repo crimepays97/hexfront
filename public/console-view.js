@@ -2,6 +2,7 @@
 // game.js reicht pro Aenderung ein Zustandsobjekt rt an tablet.js update(rt); dieses Modul macht daraus Texte und Zahlen:
 // rt = { lang, screen: gate|lobby|play|over|spect, seat, me, names[2], online[2], money, rate, bonus, foeBonus, tickIn, tickSecs,
 //        countdown, alive[2], won, winner, mute, inviteUrl, flat }
+import { SCRAP } from './sim.js';
 export const TEXT = {
   de: { money: 'GELD', income: 'EINNAHMEN/S.', bonus: '+10 %', units: 'Kampfkraft', town: 'Punkte', townTip: 'Punkte: jedes gehaltene Haus bringt 0,05 Punkte pro Sekunde, ausgezahlt alle 20 Sekunden (1 Punkt) (über 50 % der Häuser +10 %, über 80 % +20 %), dazu Einheiten, die bis zur Basis durchkommen. Wer zuerst das Ziel erreicht, gewinnt.', townWarn: '', houses: 'Häuser', housesTip: 'Häuser unter deiner Kontrolle · noch frei · beim Gegner. Die Zahlen stimmen immer, auch im Nebel; welche Häuser es sind, siehst du nur dort, wo gerade eine Einheit hinsieht.', timeAria: 'Restzeit', oil: 'Öl', chips: 'Chips', scrap: 'Schrott', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'Du', foe: 'Gegner',
     lobby: 'wartet auf Mitspieler', spect: 'Zuschauer', won: 'du hast gewonnen', lost: 'du hast verloren', over: 'Spiel vorbei', online: 'online', offline: 'offline',
@@ -53,8 +54,8 @@ export function resourceModel(rt) {
   const t = txt(rt.lang), balance = Math.round((num(rt.oilIn) - num(rt.oilOut)) * 10) / 10;
   const b = balance ? `${balance > 0 ? '+' : '−'}${Math.abs(balance).toLocaleString(rt.lang === 'en' ? 'en' : 'de')}/s` : '';
   const sc = !!rt.freedom; // the Rebels: scrap instead of microchips
-  const cr = sc ? 0 : num(rt.chipIn), chipBal = cr ? `+${(Math.round(cr * 100) / 100).toLocaleString(rt.lang === 'en' ? 'en' : 'de')}/s` : '';
-  return { label: t.oil, oilN: Math.floor(num(rt.oil)), oilRate: balance, chipN: Math.floor(num(sc ? rt.scrap : rt.chips)), chipKind: sc ? 'scrap' : 'chip', chipRate: Math.round(cr * 100) / 100, oil: String(Math.floor(num(rt.oil))), balance: b, chips: String(Math.floor(num(rt.chips))), chipBal, chipsLabel: sc ? t.scrap : t.chips, showChips: num(rt.chipLv) > 0 || num(rt.chips) > 0, dry: !!rt.dry };
+  const men = sc ? Math.max(0, Math.floor(num(rt.scrapMen))) : 0, cr = sc ? Math.round(men * SCRAP.passive * 100) / 100 : num(rt.chipIn), chipBal = cr ? `+${(Math.round(cr * 100) / 100).toLocaleString(rt.lang === 'en' ? 'en' : 'de')}/s` : '';
+  return { label: t.oil, oilN: Math.floor(num(rt.oil)), oilRate: balance, chipN: Math.floor(num(sc ? rt.scrap : rt.chips)), chipKind: sc ? 'scrap' : 'chip', chipRate: Math.round(cr * 100) / 100, scrapMen: men, scrapPer: SCRAP.passive, oil: String(Math.floor(num(rt.oil))), balance: b, chips: String(Math.floor(num(rt.chips))), chipBal, chipsLabel: sc ? t.scrap : t.chips, showChips: num(rt.chipLv) > 0 || num(rt.chips) > 0, dry: !!rt.dry };
 }
 
 /** Income box: integer per second and whether the +10 % sign shows. Spectators have no money, so no rate either (null). */

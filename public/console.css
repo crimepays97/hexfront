@@ -170,3 +170,29 @@
 #scorebox .sc-prog.foe .sc-track i{background:var(--tx-foe,#ff6f66)}
 #scorebox .sc-town .sc-prog b{min-width:4.5ch;text-align:right;line-height:13px}
 #scorebox .sc-town .sc-prog .plus{left:auto;right:0;margin:0}
+
+/* score box redesign (Ben 17.12.2026): wider, no strength bar any more; the points and the houses are the two central blocks, each in its own frame, the 20 s ticker bigger underneath */
+#scorebox{display:flex;flex-direction:column;gap:8px;width:clamp(460px,46vw,780px);padding:8px 14px 10px}
+@media (min-width:901px) and (max-width:1580px){#scorebox{width:clamp(420px,calc(100vw - 660px),780px)}}
+#scorebox .sc-top{order:0}
+#scTime{font-size:30px}
+#scorebox #scTown{order:1;margin:0;padding:8px 12px 9px;background:rgba(255,255,255,.05);border:1px solid rgba(255,238,190,.28);box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
+#scorebox .sc-houses{order:2;padding:7px 12px 9px;background:rgba(255,255,255,.05);border:1px solid rgba(255,238,190,.28);box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
+#scorebox .sc-houses[hidden]{display:none}
+#scTick{order:3;margin:0;height:22px}
+#scTickT{font-size:14px;line-height:22px;letter-spacing:.1em}
+#scorebox .sc-pts{font-size:16px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:4px}
+#scorebox .sc-goal{font-size:14px;opacity:.7}
+#scorebox .sc-prog{gap:10px;margin-top:5px}
+#scorebox .sc-track{height:18px}
+#scorebox .sc-town .sc-prog b{min-width:5ch;font-size:26px;line-height:22px;font-weight:700}
+#scorebox .sc-cap{display:block;font-size:14px;letter-spacing:.12em;text-transform:uppercase;opacity:.85;margin-bottom:5px}
+#scorebox .sc-hrow{display:flex;align-items:center;gap:10px}
+#scorebox .sc-hrow>b{min-width:3ch;font-size:26px;line-height:24px;font-weight:700}
+#scorebox .sc-hbar{flex:1;display:flex;gap:2px;height:24px;background:rgba(0,0,0,.55);box-shadow:inset 0 0 0 1px rgba(255,238,190,.2)}
+#scorebox .sc-hbar i{display:flex;align-items:center;justify-content:center;flex:1 1 0;min-width:0;overflow:hidden;transition:flex-grow .4s}
+#scorebox .sc-hbar i.me{background:var(--tx-own,#5aa9ff)}
+#scorebox .sc-hbar i.foe{background:var(--tx-foe,#ff6f66)}
+#scorebox .sc-hbar i.none{background:rgba(190,180,150,.35)}
+#scorebox .sc-hbar i b{font-size:15px;color:#f1e9d2;text-shadow:0 0 3px #000}
+body:has(#scorebox:not([hidden])) #wspect{top:230px}
