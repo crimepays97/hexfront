@@ -772,6 +772,28 @@
         "AURORA kann vorerst nichts kämpfen und wird vom Bot nie gezogen; Tier II und III folgen.",
         "Der Lobster bekommt später von Bene einen Flammenwerfer statt der Kanone."
       ]
+    },
+    {
+      "id": "guerillero",
+      "status": "test",
+      "version": 255,
+      "theme": "Spielregeln",
+      "icon": "🫡",
+      "title": "Neue Rebellen-Einheit: der Guerillero",
+      "what": "Die Rebellen bekommen eine zweite Infanterie-Einheit in Tier I: einen kampferfahrenen Zivilisten mit M2-Karabiner. Er hat dieselben Werte und denselben Preis wie der Sturmsoldat, sieht aber aus wie ein Guerillakämpfer: Baskenmütze mit Stern, Vollbart, olivgrüne Feldjacke, Rucksack.",
+      "try": "Ein Spiel mit der Fraktion Rebellen starten: in Tier I gibt es jetzt den Guerillero (60.000 $). Im Hauptmenü unter „Einheiten“ steht er in der Zeile der Rebellen.",
+      "commits": [
+        {
+          "sha": "815c73d",
+          "text": "Guerillero: Waffe gue wie der Sturmsoldat, nur Rebellen, Modell, Bot, Tests."
+        }
+      ],
+      "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
+      "details": [
+        "60.000 $, 100 Leben, 15 Schaden alle 0,5 s, Reichweite 700, Tempo 65 wie der Sturmsoldat; nur für Rebellen bestellbar.",
+        "Rebellen-Bots kaufen ihn statt des Sturmsoldaten.",
+        "Die Forschung „Kampf“ wirkt auch auf ihn."
+      ]
     }
   ]
 }
