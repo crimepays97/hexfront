@@ -527,6 +527,27 @@
         "Der Titel stand bisher etwa 3,5 Sekunden.",
         "Wer die Musik im Radio pausiert hat, hört auch am Ende nichts."
       ]
+    },
+    {
+      "id": "flaggen-gebuendelt",
+      "status": "test",
+      "version": 246,
+      "theme": "Darstellung",
+      "icon": "🚩",
+      "title": "Flaggen schneller gezeichnet",
+      "what": "Flaggen, Banner und Markisen auf den Häusern werden gebündelt gezeichnet: zwei statt rund 430 Einzelteile. Sie sehen aus wie vorher.",
+      "try": "Ein Haus einnehmen und das Hissen ansehen, ein Haus einstürzen lassen (Flagge auf dem Haufen), dabei auf die FPS oben links achten.",
+      "commits": [
+        {
+          "sha": "2a48d8d",
+          "text": "Die Flaggen werden gebündelt gezeichnet."
+        }
+      ],
+      "why": "Weniger Einzelteile entlasten die CPU, mit und ohne Performance-Modus.",
+      "details": [
+        "Reine Darstellung, keine Regeländerung.",
+        "In der Analyse-Ansicht sind die Flaggen grau ohne Kantenlinien."
+      ]
     }
   ]
 }
