@@ -128,7 +128,8 @@ function tipOf(group, dir, pick) {
 const X1 = new THREE.Vector3(1, 0, 0), XN = new THREE.Vector3(-1, 0, 0);
 // what each kind of weapon does when it fires (sizes in field units)
 const GUNS = {
-  ak: { fl: 13, lick: 20, smoke: 1, case: 1, sp: 2109 }, gur: { fl: 11, lick: 16, smoke: 0.8, case: 1, sp: 2109 }, grb: { fl: 9, lick: 12, smoke: 0.6, case: 1, sp: 2109 }, gue: { fl: 11, lick: 16, smoke: 0.8, case: 1, sp: 2109 }, uzi: { fl: 9, lick: 12, smoke: 0.6, case: 1, sp: 2109 }, snp: { fl: 22, lick: 40, smoke: 2.4, case: 1, ring: 1, sp: 3164 }, snk: { fl: 22, lick: 40, smoke: 2.4, case: 1, ring: 1, sp: 3164 },
+  btr: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 },
+  ak: { fl: 13, lick: 20, smoke: 1, case: 1, sp: 2109 }, grb: { fl: 9, lick: 12, smoke: 0.6, case: 1, sp: 2109 }, gue: { fl: 11, lick: 16, smoke: 0.8, case: 1, sp: 2109 }, gur: { fl: 11, lick: 16, smoke: 0.8, case: 1, sp: 2109 }, uzi: { fl: 9, lick: 12, smoke: 0.6, case: 1, sp: 2109 }, snp: { fl: 22, lick: 40, smoke: 2.4, case: 1, ring: 1, sp: 3164 }, snk: { fl: 22, lick: 40, smoke: 2.4, case: 1, ring: 1, sp: 3164 },
   gl: { fl: 12, lick: 12, smoke: 5, thump: 1 }, rkt: { tube: 1, back: 1.2 }, mol: { fl: 0, lick: 0, smoke: 1, thump: 1 }, flame: {}, jav: { tube: 1, back: 1.3 }, pzf: { tube: 1, back: 1 },
   mg: { fl: 17, lick: 26, smoke: 1, case: 1 }, mgx: { fl: 17, lick: 26, smoke: 1, case: 1 }, tec: { fl: 18, lick: 28, smoke: 1, case: 1 }, dro: { fl: 15, lick: 22, smoke: 0.6, case: 1 },
   mini: { fl: 20, lick: 34, smoke: 0.8, case: 0.5, spin: 1 }, kol: { fl: 70, lick: 120, smoke: 14, big: 1 }, mas: { fl: 100, lick: 170, smoke: 22, big: 1.5 },
@@ -152,7 +153,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     const d = e.dyn, key = gunKey(t, w) + (t === 'sol' ? '' : ':' + t);
     let par = null, dir = X1, two = false;
     if (t === 'sol') par = d.wg;
-    else if (t === 'kol' || t === 'mas' || t === 'lob' || t === 'mor') { par = d.bg; dir = new THREE.Vector3(d.ec ?? 1, d.es ?? 0, 0); }
+    else if (t === 'kol' || t === 'mas' || t === 'lob' || t === 'btr' || t === 'mor') { par = d.bg; dir = new THREE.Vector3(d.ec ?? 1, d.es ?? 0, 0); }
     else if (t === 'mini') par = d.gun;
     else if (t === 'tec') par = d.tec?.gun;
     else if (t === 'mg') par = d.nest?.gun;
@@ -310,7 +311,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
 
   // ----- rounds in flight: drawn from the muzzle of the model to the body of the target -----
   const rounds = new Map();
-  const bodyHigh = (u) => (UNITS[u.t].air ? 26 * Q : u.t === 'sol' ? 10 : u.t === 'mas' || u.t === 'lob' ? 16 : 11) * 2.2; // where a round strikes: about the middle of the drawn body (field units over the ground)
+  const bodyHigh = (u) => (UNITS[u.t].air ? 26 * Q : u.t === 'sol' ? 10 : u.t === 'mas' || u.t === 'lob' || u.t === 'btr' ? 16 : 11) * 2.2; // where a round strikes: about the middle of the drawn body (field units over the ground)
   const hash3 = (a, b) => { const h = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return h - Math.floor(h); };
   const _p = new THREE.Vector3(), _t = new THREE.Vector3(), _o = new THREE.Vector3(), _dir = new THREE.Vector3(), _tail = new THREE.Vector3();
   /** Draws all rounds; false when the former beams shall be drawn instead (?fxold=1). */

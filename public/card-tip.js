@@ -1,9 +1,10 @@
 // card-tip.js - hologram pop above a card of the unit bar or the fortification bar: damage per shot, health, attack interval,
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
-import { statsFor, FORT_KINDS, FORT_LV, STRIKE, EMP, MAS_SPLASH, BMB, TANK_SPLASH, UNITS, WEAPONS } from './sim.js';
-import { cardName, chipPrice, REK, SPECIAL } from './rt-cards.js';
+import { statsFor, FORT_KINDS, FORT_LV, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS } from './sim.js';
+import { cardName, chipPrice, unitChips, REK, SPECIAL } from './rt-cards.js';
 import { RADAR } from './radar.js';
 import { esc, num } from './hotbar.js';
+import { facMods } from './factions.js';
 import { RT, VEHICLE, workerPrice } from './rt.js';
 import { yardText } from './yard.js';
 
@@ -13,22 +14,23 @@ const T = {
 };
 
 /** Numbers of one card (unit or fortification) with what the own team has researched. */
-export function cardStats(key, research = {}) {
-  if (key === 'rek') { const s = cardStats('uzi', research); return s && { ...s, hp: REK.hp * (research.kevlar ? 1.2 : 1) }; } // the squad: the Hoodlum with 40 HP
+export function cardStats(key, research = {}, faction) {
+  if (key === 'rek') { const s = cardStats('uzi', research, faction); return s && { ...s, hp: REK.hp * (research.kevlar ? 1.2 : 1) * facMods(faction).hp }; } // the squad: the Hoodlum with 40 HP
   const s = baseStats(key);
   if (!s) return null;
   const fl = FORT_KINDS.has(key) ? (research.fort3 ? 3 : research.fort2 ? 2 : 1) : undefined; // the level of the emplacements
-  const soldier = !!WEAPONS[key], d = statsFor({ research: [research] }, { t: soldier ? 'sol' : key, w: soldier ? key : undefined, team: 0, lv: fl }), base = statsFor({}, { t: soldier ? 'sol' : key, w: soldier ? key : undefined, team: 0 });
-  // only what a research changed is taken over, everything else stays the card's own number
+  const soldier = !!WEAPONS[key], d = statsFor({ research: [research], fac: [facMods(faction)] }, { t: soldier ? 'sol' : key, w: soldier ? key : undefined, team: 0, lv: fl }), base = statsFor({}, { t: soldier ? 'sol' : key, w: soldier ? key : undefined, team: 0 });
+  // only what a research or the faction changed is taken over, everything else stays the card's own number
   for (const [own, sim] of [['dmg', 'd'], ['cd', 'cd'], ['range', 'r'], ['speed', 's']]) if (d[sim] !== base[sim]) s[own] = d[sim];
   if (soldier ? research.kevlar : research.armor && VEHICLE[key]) s.hp *= 1.2;
   if (fl > 1) s.hp = Math.round(s.hp * FORT_LV[fl].hp);
+  s.hp *= facMods(faction).hp;
   return s;
 }
 
 function baseStats(key) {
   const w = WEAPONS[key], u = UNITS[key];
-  if (w) return { dmg: w.d, hp: w.hp ?? UNITS.sol.hp, cd: w.cd, range: w.r, speed: w.s ?? UNITS.sol.s, hits: w.aa ? 'air' : w.armorOnly ? (w.antiAir ? 'vehair' : 'veh') : w.noAir ? 'ground' : 'both' };
+  if (w) return { dmg: w.d, hp: w.hp ?? UNITS.sol.hp, cd: w.cd, range: w.r, speed: w.s ?? UNITS.sol.s, fuel: w.burn, hits: w.aa ? 'air' : w.armorOnly ? (w.antiAir ? 'vehair' : 'veh') : w.noAir ? 'ground' : 'both' };
   if (!u) return null;
   return { dmg: u.d, hp: u.hp, cd: u.cd, range: u.r, min: u.min, speed: u.s, fuel: u.fuel, hits: u.aa ? 'air' : u.noAir ? 'ground' : 'both' };
 }
@@ -75,6 +77,7 @@ const DESC = {
     tec: 'Umgebauter Pickup mit MG: sehr schnell, jagt Infanterie, hält selbst wenig aus.',
     kol: 'Schwere Panzerung, schwere Kanone: rollt durch Infanterie.',
     lob: 'Massiver Räumpanzer mit Flammenwerfer',
+    btr: 'Gepanzerter Truppentransporter: das schwere MG führt, die Männer im Inneren schießen durch die Seitenschlitze mit.',
     mas: 'Ein Schuss, ein Kampfpanzer: langsam, durstig und gegen Luftziele wehrlos.',
     dro: 'Schnell und wendig aus der Luft, fliegt über jedes Hindernis.',
     bmb: 'Legt ab dem ersten anvisierten Gegner einen Teppich aus 8 Bomben (je 500 Schaden), auch gegen Häuser. Fliegt danach zum Flugplatz und lädt 5 s nach.',
@@ -110,6 +113,7 @@ const DESC = {
     tec: 'Converted pickup with a machine gun: very fast, hunts infantry, takes little punishment.',
     kol: 'Heavy armour, heavy gun: rolls through infantry.',
     lob: 'Massive clearance tank with a flamethrower',
+    btr: 'Armoured personnel carrier: the heavy machine gun leads, the men inside add fire through the side slits.',
     mas: 'One shot, one battle tank: slow, thirsty and helpless against aircraft.',
     dro: 'Fast and agile from the air, flies over every obstacle.',
     bmb: 'Lays a carpet of 8 bombs (500 damage each) from the first enemy it aims at, houses too. Then flies home to the airfield and reloads for 5 s.',
@@ -125,35 +129,38 @@ const DESC = {
 const fmt = (v, lang) => (Math.round(v * 100) / 100).toLocaleString(lang === 'de' ? 'de' : 'en');
 
 /** Inner HTML of the pop; '' for an unknown card. */
-export function cardTip(key, lang, research = {}) {
+export function cardTip(key, lang, research = {}, faction) {
   const t = T[lang === 'de' ? 'de' : 'en'], l = lang === 'de' ? 'de' : 'en';
-  const row = (k, v, cls = '') => `<div class="ct-row"><span>${esc(k)}</span><b${cls ? ` class="${cls}"` : ''}>${esc(v)}</b></div>`;
+  // was: the value without any upgrade; then the current one is yellow and the base stands behind it in grey
+  const row = (k, v, was) => `<div class="ct-row"><span>${esc(k)}</span><b${was !== undefined && was !== v ? ` class="ct-up">${esc(v)} <i class="ct-base">(${esc(was)})</i>` : `>${esc(v)}`}</b></div>`;
+  const ringText = (r) => r.map(([d, x]) => `${fmt(d, l)} (${t.radius} ${fmt(x, l)})`).join(' · ') + (key === 'strike' ? ` ${t.bomb}` : '');
+  const chips = () => row(l === 'de' ? 'Mikrochips' : 'Microchips', fmt(unitChips(key, faction), l), fmt(chipPrice(key), l));
   const rings = cardSplash(key, research);
-  const splash = rings ? row(t.splash, rings.map(([d, r]) => `${fmt(d, l)} (${t.radius} ${fmt(r, l)})`).join(' · ') + (key === 'strike' ? ` ${t.bomb}` : ''), WEAPONS[key]?.flame && research.napalm ? 'ct-up' : '') : '';
+  const splash = rings ? row(t.splash, ringText(rings), ringText(cardSplash(key))) : '';
+  // a row of one of the card's own numbers, with the base value behind it when something changed it
+  const up = (label, k, unit = '') => row(label, `${fmt(s[k], l)}${unit}`, `${fmt(base[k], l)}${unit}`);
   if (key === 'strike') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `${STRIKE.bombs} Bomben auf das angeklickte Gebiet. Verheerend gegen Ungepanzertes.` : `${STRIKE.bombs} bombs on the clicked area. Devastating against anything unarmored.`}</div>` + splash;
   if (key === 'emp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Schlägt nach ${EMP.delay} s ein und wirkt ${EMP.secs} s: alle Einheiten im Kreis (Radius ${EMP.r}) sind 75 % langsamer, Javelins feuern nicht. 60 s Abklingzeit.` : `Hits after ${EMP.delay} s and lasts ${EMP.secs} s: every unit in the circle (radius ${EMP.r}) is 75 % slower, Javelins cannot fire. 60 s cooldown.`}</div>`;
-  const s = cardStats(key, research), base = cardStats(key);
+  const s = cardStats(key, research, faction), base = cardStats(key);
   if (!s) return '';
   if (key === 'med' || key === 'rad') { // no weapon: the tip shows what the truck does instead of a damage of 0
     const de = l === 'de', u = UNITS[key];
     return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + `<div class="ct-special">★ ${de ? 'Spezialeinheit der' : 'Special Unit of the'} <em>${esc(SPECIAL[key])}</em></div>` +
       (key === 'med' ? row(de ? 'Heilung' : 'Healing', `${u.heal} ${de ? 'Leben/s' : 'HP/s'}`) : row(de ? 'Radar' : 'Radar', de ? `Umdrehung alle ${RADAR.period} s` : `a turn every ${RADAR.period} s`)) +
-      row(t.hp, fmt(s.hp, l)) + row(t.range, fmt(s.range, l)) + row(t.speed, fmt(s.speed, l)) + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) + row(t.targets, de ? 'greift nie an' : 'never attacks');
+      up(t.hp, 'hp') + row(t.range, fmt(s.range, l)) + up(t.speed, 'speed') + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) + row(t.targets, de ? 'greift nie an' : 'never attacks');
   }
   if (key === 'bmb') { // no gun: the numbers of its carpet of bombs instead
     const de = l === 'de';
     return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.dmg, `${BMB.carpet} × ${fmt(BMB.dmg, l)}`) + row(t.splash, `${fmt(BMB.dmg, l)} (${t.radius} ${fmt(BMB.splash, l)})`) +
-      row(t.hp, fmt(s.hp, l), s.hp !== base.hp ? 'ct-up' : '') + row(de ? 'Nachladen am Boden' : 'Reload on the ground', `${BMB.load} ${t.s}`) + row(t.speed, fmt(s.speed, l)) + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) + row(t.targets, de ? 'nur Bodeneinheiten' : 'ground units only') + row(de ? 'Mikrochips' : 'Microchips', fmt(chipPrice(key), l));
+      up(t.hp, 'hp') + row(de ? 'Nachladen am Boden' : 'Reload on the ground', `${BMB.load} ${t.s}`) + up(t.speed, 'speed') + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) + row(t.targets, de ? 'nur Bodeneinheiten' : 'ground units only') + chips();
   }
   if (key === 'tun') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(l === 'de' ? 'Länge' : 'Length', l === 'de' ? '200 bis 2000' : '200 to 2000') + row(l === 'de' ? 'Preis je 100' : 'Price per 100', '5.000');
   if (key === 'wire') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(l === 'de' ? 'Länge' : 'Length', '200');
-  if (key === 'camp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l)) + row(l === 'de' ? 'Sammelreichweite' : 'Gathering range', fmt(s.range, l));
-  // a value that research has improved is shown in yellow
-  const up = (k) => (s[k] !== base[k] ? 'ct-up' : '');
+  if (key === 'camp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l)) + row(l === 'de' ? 'Sammelreichweite' : 'Gathering range', fmt(s.range, l));
   const html = `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(DESC[l][key])}</div>` : '') + (SPECIAL[key] ? `<div class="ct-special">★ ${l === 'de' ? 'Spezialeinheit der' : 'Special Unit of the'} <em>${esc(SPECIAL[key])}</em></div>` : '') +
-    row(t.dmg, fmt(s.dmg, l), up('dmg')) + splash + row(t.hp, fmt(s.hp, l), up('hp')) + row(t.cd, `${fmt(s.cd, l)} ${t.s}`, up('cd')) +
-    row(t.range, fmt(s.range, l), up('range')) + (s.min ? row(t.minr, fmt(s.min, l)) : '') + (s.speed ? row(t.speed, fmt(s.speed, l), up('speed')) : '') + (key === 'rek' ? row(l === 'de' ? 'Trupp' : 'Squad', l === 'de' ? '5 Mann je Karte' : '5 men per card') : '') + (key === 'rek' ? row(l === 'de' ? 'Trupp' : 'Squad', l === 'de' ? '5 Mann je Karte' : '5 men per card') : '') + (s.fuel ? row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) : '') + row(t.targets, t[s.hits], 'ct-' + s.hits);
-  return html + (chipPrice(key) ? row(l === 'de' ? 'Mikrochips' : 'Microchips', fmt(chipPrice(key), l)) : ''); // tier III and IV: the chips come on top of the price (rt-cards.js)
+    up(t.dmg, 'dmg') + splash + up(t.hp, 'hp') + up(t.cd, 'cd', ` ${t.s}`) +
+    up(t.range, 'range') + (key === 'btr' ? row(l === 'de' ? 'Seiten-MGs (je 90°)' : 'Side guns (90° each)', `${BTR.side.d} / ${fmt(BTR.side.cd, l)} ${t.s} · ${fmt(BTR.side.r, l)}`) : '') + (s.min ? row(t.minr, fmt(s.min, l)) : '') + (s.speed ? up(t.speed, 'speed') : '') + (key === 'rek' ? row(l === 'de' ? 'Trupp' : 'Squad', l === 'de' ? '5 Mann je Karte' : '5 men per card') : '') + (s.fuel ? row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}${WEAPONS[key]?.burn ? (l === 'de' ? ' beim Schießen' : ' while shooting') : ''}`) : '') + row(t.targets, t[s.hits]);
+  return html + (chipPrice(key) ? chips() : ''); // tier III and IV: the chips come on top of the price (rt-cards.js)
 }
 
 const B = {
@@ -173,8 +180,8 @@ export function buildTip(key, lang, ctx = {}) {
     return head + row(b.pay, `+${num(RT.workerPay, l)} ${b.unitMoney}`) + row(b.count, `${n}/${RT.maxWorkers}`) + (n >= RT.maxWorkers ? "" : row(b.next, `${num(workerPrice(n), l)} $`)) + row(b.step, b.pct);
   }
   if (key === "oil") {
-    const lv = ctx.oilLv || 0, cost = RT.oilCost[lv];
-    return head + row(b.level, lv > 0 ? `${lv}/${RT.oilRate.length - 1}` : "0") + row(b.out, `${lv > 0 ? RT.oilRate[lv] : 0} ${b.unitOil}`) + row(b.outAll, RT.oilRate.slice(1).join(" / ") + " " + b.unitOil) +
+    const lv = ctx.oilLv || 0, cost = lv < facMods(ctx.faction).oilMax ? RT.oilCost[lv] : undefined;
+    return head + row(b.level, lv > 0 ? `${lv}/${facMods(ctx.faction).oilMax}` : "0") + row(b.out, `${lv > 0 ? RT.oilRate[lv] : 0} ${b.unitOil}`) + row(b.outAll, RT.oilRate.slice(1, facMods(ctx.faction).oilMax + 1).join(" / ") + " " + b.unitOil) +
       row(b.up, cost === undefined ? b.maxed : `${num(cost, l)} $`) + row(b.sell, `${RT.oilPrice} $ ${b.perOil}`);
   }
   if (key === 'air') return head + row(l === 'de' ? 'Landeplätze' : 'Landing places', `${1 + (ctx.airLv || 0)}/${1 + RT.airMax}`) + ((ctx.airLv || 0) >= RT.airMax ? '' : row(b.up, `${num(RT.airCost, l)} $`)) + row(b.fn, l === 'de' ? 'Bomber laden nach' : 'Bombers reload');

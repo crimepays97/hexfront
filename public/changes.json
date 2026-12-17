@@ -819,9 +819,109 @@
       ]
     },
     {
-      "id": "rebellen-einheiten-2",
+      "id": "btr-97",
       "status": "test",
       "version": 257,
+      "theme": "Einheiten",
+      "icon": "🚛",
+      "title": "Neuer Truppentransporter BTR-97",
+      "what": "Krasny Vektor bekommt in Tier III den BTR-97: schweres MG auf dem Turm, leichte MGs an beiden Seiten.",
+      "try": "Krasny Vektor wählen, Chipfabrik bauen und den BTR-97 in Tier III bestellen.",
+      "commits": [
+        {
+          "sha": "635baa2",
+          "text": "BTR-97 mit Modell und Regeln. (Der Commit enthält vier Änderungen.)"
+        },
+        {
+          "sha": "888be0a",
+          "text": "Zusammengeführt mit dem Stand auf staging."
+        }
+      ],
+      "why": "Neue Einheit für Krasny Vektor.",
+      "details": [
+        "450.000 $ und 20 Mikrochips, 1500 Leben, Tempo 60, 1 Öl/s.",
+        "Turm-MG: 30 Schaden alle 0,3 s, Reichweite 800, rundum. Es bestimmt Ziel und Fahrtrichtung.",
+        "Seiten-MGs: je 10 Schaden alle 0,15 s, Reichweite 700, je 90 Grad.",
+        "Nur Bodenziele."
+      ]
+    },
+    {
+      "id": "bohrturm-stufe-7",
+      "status": "test",
+      "version": 257,
+      "theme": "Gebäude",
+      "icon": "🛢️",
+      "title": "Siebte Bohrturmstufe für Krasny Vektor",
+      "what": "Nur Krasny Vektor kann den Bohrturm ein weiteres Mal ausbauen; der Turm wird dabei zum Monument.",
+      "try": "Als Krasny Vektor den Bohrturm bis Stufe 7 ausbauen.",
+      "commits": [
+        {
+          "sha": "635baa2",
+          "text": "Bohrturm Stufe 7 mit Modell. (Der Commit enthält vier Änderungen.)"
+        },
+        {
+          "sha": "888be0a",
+          "text": "Zusammengeführt mit dem Stand auf staging."
+        }
+      ],
+      "why": "Vorteil für Krasny Vektor.",
+      "details": [
+        "80 Öl/s für 1.500.000 $."
+      ]
+    },
+    {
+      "id": "scorcher-oel",
+      "status": "test",
+      "version": 257,
+      "theme": "Einheiten",
+      "icon": "🔥",
+      "title": "Scorcher verbraucht Öl",
+      "what": "Der Scorcher verbraucht 0,1 Öl/s, solange er schießt.",
+      "try": "Als Krasny Vektor Scorcher ins Gefecht schicken und den Ölstand ansehen.",
+      "commits": [
+        {
+          "sha": "635baa2",
+          "text": "Scorcher-Ölverbrauch. (Der Commit enthält vier Änderungen.)"
+        },
+        {
+          "sha": "888be0a",
+          "text": "Zusammengeführt mit dem Stand auf staging."
+        }
+      ],
+      "why": "Balance.",
+      "details": [
+        "Ohne Öl schießt er weiter.",
+        "Steht auch im Kartenfenster."
+      ]
+    },
+    {
+      "id": "basiswerte-grau",
+      "status": "test",
+      "version": 257,
+      "theme": "Oberfläche",
+      "icon": "🔢",
+      "title": "Basiswerte neben verbesserten Werten",
+      "what": "Ist ein Wert durch Forschung oder Fraktion verändert, steht er gelb da und dahinter grau der Grundwert.",
+      "try": "Als Terra Firma eine Einheitenkarte mit der Maus ansehen (Leben).",
+      "commits": [
+        {
+          "sha": "635baa2",
+          "text": "Grundwert in Klammern. (Der Commit enthält vier Änderungen.)"
+        },
+        {
+          "sha": "888be0a",
+          "text": "Zusammengeführt mit dem Stand auf staging."
+        }
+      ],
+      "why": "Man sieht, was ein Bonus bringt.",
+      "details": [
+        "Gilt für alle Einheitenkarten im Match."
+      ]
+    },
+    {
+      "id": "rebellen-einheiten-2",
+      "status": "test",
+      "version": 258,
       "theme": "Spielregeln",
       "icon": "🔥",
       "title": "Rebellen: Reiter, Panzerfaust, Molotow-Werfer",

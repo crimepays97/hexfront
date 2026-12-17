@@ -154,6 +154,46 @@ export function buildOil({ P, g, A, tm, lv, S, mat, fx, machine }) {
     return (t) => { const u = (((t + ph * 3.7) % 16) + 16) % 16 / 16; grp.position.set(cx * S, (Z + lerp(lo, hi, 0.5 - 0.5 * Math.cos(u * 2 * PI))) * S, cy * S); };
   });
 
+  // ---------- level 7: the monument around the great derrick: red and gold bands, buttresses, gilded pylons, a star on the crown ----------
+  function monument(top) {
+    const GOLD = '#e0ae38', GOLD_D = '#a87c22', RED = '#a8281f', RED_D = '#771a14', STONE = '#8f8577';
+    // a stepped red plinth with gilded edges round the well
+    for (const [r, z, h, col] of [[62, 0, 3, STONE], [56, 3, 2.4, RED_D]]) for (const s of [-1, 1]) { bx(0, s * r, 2 * r, 7, z, h, col); bx(s * r, 0, 7, 2 * r, z, h, col); }
+    for (const s of [-1, 1]) { bx(0, s * 56, 112, 1.4, 5.4, 1.2, GOLD); bx(s * 56, 0, 1.4, 112, 5.4, 1.2, GOLD); }
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      // flying buttress from a gilded pylon to the tower
+      const px = sx * 56, py = sy * 56;
+      bv(px, py, 13, 13, 0, 46, RED, 2); bx(px, py, 15, 15, 46, 3, GOLD); bx(px, py, 14, 14, 14, 2.4, GOLD_D);
+      tb([px, py, 49], [px, py, 76], 4.6, 0.6, GOLD, 4);
+      tb([px, py, 44], [sx * 33, sy * 33, 118], 2.6, 2.2, RED, 6); tb([px, py, 46], [sx * 33, sy * 33, 121], 0.9, 0.9, GOLD, 4);
+      fx.pulse(px, py, Z + 80, 5, 12, '#ffae40', tm + sx + sy * 0.5);
+      // gilded corner ribs up the whole tower
+      tb([sx * 47, sy * 47, 0], [sx * 17.4, sy * 17.4, top - 6], 2.4, 1.6, GOLD, 6);
+    }
+    // two wide bands with galleries
+    for (const u of [0.36, 0.68]) {
+      const r = lerp(46, 16, u) + 5, z = top * u;
+      for (const s of [-1, 1]) {
+        bx(0, s * r, 2 * r, 3, z, 11, RED); bx(s * r, 0, 3, 2 * r, z, 11, RED);
+        bx(0, s * r, 2 * r + 4, 4, z + 11, 1.8, GOLD); bx(s * r, 0, 4, 2 * r + 4, z + 11, 1.8, GOLD);
+        bx(0, s * r, 2 * r + 4, 4, z - 1.8, 1.8, GOLD); bx(s * r, 0, 4, 2 * r + 4, z - 1.8, 1.8, GOLD);
+        dc(s * (r + 1.8), 0, z + 2.5, 6, 3.4, GOLD, 4); dc(0, s * (r + 1.8), z + 2.5, 6, 3.4, GOLD, 4);
+      }
+      for (const [sx, sy] of [[-1, -1], [1, 1]]) fx.blink(sx * r, sy * r, Z + z + 17, '#ffd75a', u * 5 + sx);
+    }
+    // the crown: a golden drum, a spire and the red star
+    dc(0, 0, top + 9, 9, 15, GOLD_D, 8); dc(0, 0, top + 18, 3, 17, GOLD, 8); dc(0, 0, top + 21, 12, 12, RED, 8, 7);
+    tb([0, 0, top + 33], [0, 0, top + 58], 2.6, 1.2, GOLD, 6);
+    const cz = top + 74, star = (i, r) => { const a = PI / 2 + (i * PI) / 5; return [Math.cos(a) * r, cz + Math.sin(a) * r]; };
+    for (let i = 0; i < 5; i++) { // five points, each a flat wedge
+      const tip = star(2 * i, 20), l = star(2 * i - 1, 8), r = star(2 * i + 1, 8);
+      P.hull([[3.6, 0, Z + cz], [-3.6, 0, Z + cz], ...[tip, l, r].flatMap(([y, z]) => [[0.6, y, Z + z], [-0.6, y, Z + z]])], "#d9281e");
+    }
+    for (const s of [-1, 1]) dc(s * 3.6, 0, cz - 2.5, 5, 2.6, GOLD, 8);
+    fx.blink(0, 0, Z + cz + 24, '#ff3b2a', 0.2);
+    fx.pulse(0, 0, Z + cz, 14, 34, '#ff5a30', tm + 2.2);
+  }
+
   // ---------- pump jack: static frame + two moving groups (walking beam with horsehead, crank with counterweights) ----------
   const PZ = 36, CZ = 13, GX = -26;
   const jack = (x, y, ang, ph) => {
@@ -192,8 +232,10 @@ export function buildOil({ P, g, A, tm, lv, S, mat, fx, machine }) {
   // =============================== LEVEL 1 ===============================
   // the derrick (levels 1 and 2: shorter, level 3 and up: taller with the block); well, jack, tank, shed, drums
   const tall = lv >= 3;
-  const D = derrick(0, 0, tall ? 170 : 112, 28, tall ? 12 : 11, tall ? 4 : 3, tm, tall);
+  const great = lv >= 7; // Krasny Vektor's last upgrade: the central derrick becomes a monument
+  const D = great ? derrick(0, 0, 330, 46, 16, 7, tm, true) : derrick(0, 0, tall ? 170 : 112, 28, tall ? 12 : 11, tall ? 4 : 3, tm, tall);
   if (tall) blockMachine(0, 0, D.z0, D.top, tm);
+  if (great) monument(D.top);
   run([[0, -6, 6], [0, -48, 6]], 1.5, K.RUST);                                              // wellhead to the tank
   jack(63, -52, PI, tm);
   run([[33, -52, 9], [33, -48, 6], [-72, -48, 6]], 1.5, K.RUST);                            // flow line to the tank

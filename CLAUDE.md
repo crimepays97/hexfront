@@ -70,6 +70,13 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Karte `lob`: 1.000.000 $ (Einheit 960.000 + 4 Mann), 150 Chips, nur mit Terra Firma. „Massiver Räumpanzer mit Flammenwerfer“: Reichweite 800, alle 0,1 s 10 Schaden, dazu 50 % davon im Umkreis 100 ums Ziel, nur Boden. HP 3000, Tempo 60 (Bene 17.12.2026, VERSION 249). **Öl 2,5/s und der Umkreis sind von der KI gewählt, von Bene noch nicht bestätigt.** Kein Rammsporn-Effekt. Heißere Flamme: `hot` am Ereignis `flame` (`syncFlames` in `render3d.js`). Modell `model-lobster.js`, Test `test/lobster.test.ts`.
 
+## BTR-97, Bohrturm Stufe 7, Scorcher-Öl, Basiswerte (17.12.2026)
+
+- Karte `btr` ("BTR-97", Tier III, nur Krasny Vektor): 450.000 $ (Einheit 420.000 + 3 Mann, **Preis von der KI gewählt**), 20 Chips, HP 1500, Tempo 60, Öl 1/s, nur Bodenziele. Turm-MG 30 alle 0,3 s, Reichweite 800, 360°; es allein bestimmt Ziel und Fahrtrichtung (die Wanne dreht beim Zielen nicht). Seiten-MGs: je 10 alle 0,15 s, 700, 90° je Seite (`BTR.side`, `sideGuns` in `sim.js`). Modell `model-btr.js`, Tests `test/btr.test.ts`.
+- Bohrturm Stufe 7 nur für Krasny Vektor (`oilMax` in `factions.js`): 80 Öl/s für 1.500.000 $ (**beides von der KI gewählt**), Monument-Modell (`monument` in `base-oil.js`).
+- Der Scorcher verbraucht 0,1 Öl/s, nur während er schießt (`burn` in `WEAPONS.flame`, `u.lit`). Ohne Öl schießt er weiter.
+- Kartenfenster: durch Forschung oder Fraktion geänderte Werte gelb, dahinter grau in Klammern der Basiswert (`cardTip(key, lang, research, faction)`). Jeder neue Bonus muss dort ankommen. Test `test/card-base.test.ts`.
+
 ## Stacheldraht-Barrikade (seit 17.12.2026, Paket `docs/packages/stacheldraht.md`)
 
 - Befestigungskarte `wire` (40.000, zählt zu den 10 / 3 je Art). 200 lang, Drehung `r` 0..3 (45°-Schritte, Taste R beim Platzieren, Geistvorschau dreht mit); mindestens `WIRE.gap` 100 zwischen zwei Barrikaden (`fortCheck`, Fehler `gap`). Geometrie in `wire.js`.
