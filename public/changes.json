@@ -454,6 +454,28 @@
         "Mittelwert der letzten halben Sekunde.",
         "Immer sichtbar, reine Anzeige."
       ]
+    },
+    {
+      "id": "pak-fahrzeuge",
+      "status": "test",
+      "version": 243,
+      "theme": "Spielregeln",
+      "icon": "🎯",
+      "title": "Panzerabwehr nimmt Fahrzeuge zuerst",
+      "what": "Die Panzerabwehr-Stellung (PaK) schießt auf ein Fahrzeug in Reichweite, bevor sie auf Soldaten schießt, auch wenn die Soldaten viel näher stehen.",
+      "try": "Eine PaK bauen, einen Soldaten nah davor und einen Panzer oder Technical in Reichweite stellen: sie nimmt das Fahrzeug.",
+      "commits": [
+        {
+          "sha": "04e40ff",
+          "text": "Zielwahl der PaK: Fahrzeuge in Reichweite vor allem anderen."
+        }
+      ],
+      "why": "Die PaK ist gegen Fahrzeuge gebaut; ein Soldat davor hielt sie vom Panzer ab.",
+      "details": [
+        "Gilt für Boden- und Dach-PaK. MG-Nest und die anderen Stellungen wählen weiter das nächste Ziel.",
+        "Ist kein Fahrzeug in Reichweite, schießt die PaK auf Soldaten wie bisher. Auch Hubschrauber zählen als Fahrzeug.",
+        "Zusammen mit Dach-Sicht (Version 239): Dach-MG und Dach-PaK sahen vorher Gegner dicht am Haus nicht, das ist dort behoben."
+      ]
     }
   ]
 }
