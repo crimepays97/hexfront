@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { clockTick, LEAD, rtEntry, SPEEDS, TACTICS, type RtLogEntry } from "../public/rt.js";
 import { canon, cleanFlat, type Flat } from "../public/match-stats.js";
-import { FACTION_IDS } from "../public/factions.js";
+import { FACTION_IDS, PLAYABLE_IDS } from "../public/factions.js";
 
 type Team = 0 | 1;
 
@@ -197,7 +197,7 @@ export class GameRoom extends DurableObject<Env> {
     }
 
     if (msg?.type === "faction") {
-      if (g.phase !== "pick" || !g.picks || g.picks[seat] || !FACTION_IDS.includes(msg.faction)) return; // one choice, final
+      if (g.phase !== "pick" || !g.picks || g.picks[seat] || !PLAYABLE_IDS.includes(msg.faction)) return; // one choice, final (not a faction that is still to come)
       g.picks = [...g.picks] as [string | null, string | null];
       g.picks[seat] = msg.faction;
       if (cleanColor(msg.color)) g.players[seat]!.color = cleanColor(msg.color);
@@ -453,7 +453,7 @@ export class GameRoom extends DurableObject<Env> {
 
   /** From the faction pick to the tactics screen: whoever has not chosen a faction gets one by lot; bots choose their two strikes at once. */
   private toTactics(g: Stored): void {
-    g.factions = (g.picks ?? [null, null]).map((p) => p ?? FACTION_IDS[Math.floor(Math.random() * FACTION_IDS.length)]) as [string | null, string | null];
+    g.factions = (g.picks ?? [null, null]).map((p) => p ?? PLAYABLE_IDS[Math.floor(Math.random() * PLAYABLE_IDS.length)]) as [string | null, string | null];
     g.picks = undefined; g.pickEnd = 0;
     g.phase = "tac";
     g.tacEnd = Date.now() + TAC_MS;
@@ -464,7 +464,7 @@ export class GameRoom extends DurableObject<Env> {
   /** Starts the match from the tactics screen (or from the lobby in the tutorial): whoever has not chosen gets two strikes by lot. */
   private begin(g: Stored): void {
     const tutorial = g.players.some((p) => p?.bot === "tutorial");
-    if (g.phase !== "tac") g.factions = (g.picks ?? [null, null]).map((p) => (tutorial ? null : p ?? FACTION_IDS[Math.floor(Math.random() * FACTION_IDS.length)])) as [string | null, string | null];
+    if (g.phase !== "tac") g.factions = (g.picks ?? [null, null]).map((p) => (tutorial ? null : p ?? PLAYABLE_IDS[Math.floor(Math.random() * PLAYABLE_IDS.length)])) as [string | null, string | null];
     g.tactics = tutorial ? [null, null] : (g.tacPicks ?? [null, null]).map((p) => p ?? twoOf()) as [string[] | null, string[] | null];
     g.picks = undefined; g.pickEnd = 0; g.tacPicks = undefined; g.tacEnd = 0;
     g.phase = "play";

@@ -1,10 +1,10 @@
 // pick.js - Fraktionswahl nach "Bereit" (Server-Phase "pick"): ein Overlay über dem sichtbaren Spielfeld, 20 s Zeit.
 // Wer bis dahin nicht gewählt hat, bekommt vom Server eine zufällige Fraktion; dann beginnt das Spiel.
-import { FACTION_IDS, FACTIONS, logoSvg } from './factions.js';
+import { FACTION_IDS, FACTION_SOON, FACTIONS, logoSvg } from './factions.js';
 
 const T = {
-  de: { head: 'Wähle deine Fraktion', sub: 'Sie bestimmt, wie du dieses Spiel spielst.', go: 'Wählen', soon: 'Folgt noch', perks: 'Vorteile', units: 'Spezialeinheiten', res: 'Eigene Ressource', bld: 'Eigene Gebäude', wait: 'Gewählt. Warte auf den Gegner …', rnd: 'Ohne Wahl entscheidet das Los.', s: 's', col: 'Deine Farbe', own: 'Eigene Mischung', first: 'Erst die Farbe wählen, dann die Fraktion. Im Spiel bleibt sie fest.' },
-  en: { head: 'Choose your faction', sub: 'It decides how you play this game.', go: 'Choose', soon: 'Still to come', perks: 'Advantages', units: 'Special units', res: 'Own resource', bld: 'Own buildings', wait: 'Chosen. Waiting for the opponent …', rnd: 'Without a choice, lots are drawn.', s: 's', col: 'Your colour', own: 'Custom mix', first: 'Choose the colour first, then the faction. It stays fixed during the game.' },
+  de: { head: 'Wähle deine Fraktion', sub: 'Sie bestimmt, wie du dieses Spiel spielst.', go: 'Wählen', soon: 'Folgt noch', lock: 'Bald verfügbar', perks: 'Vorteile', units: 'Spezialeinheiten', res: 'Eigene Ressource', bld: 'Eigene Gebäude', wait: 'Gewählt. Warte auf den Gegner …', rnd: 'Ohne Wahl entscheidet das Los.', s: 's', col: 'Deine Farbe', own: 'Eigene Mischung', first: 'Erst die Farbe wählen, dann die Fraktion. Im Spiel bleibt sie fest.' },
+  en: { head: 'Choose your faction', sub: 'It decides how you play this game.', go: 'Choose', soon: 'Still to come', lock: 'Coming soon', perks: 'Advantages', units: 'Special units', res: 'Own resource', bld: 'Own buildings', wait: 'Chosen. Waiting for the opponent …', rnd: 'Without a choice, lots are drawn.', s: 's', col: 'Your colour', own: 'Custom mix', first: 'Choose the colour first, then the faction. It stays fixed during the game.' },
 };
 export const PICK_SECONDS = 20;
 // the own colour is chosen here, before the game, and nowhere else; the last one used is preselected
@@ -16,9 +16,10 @@ const card = (id, lang, i) => {
   const F = FACTIONS[id], t = F[lang], x = T[lang];
   const open = (v) => /^(Platzhalter|Placeholder)/.test(v), one = (v) => (open(v) ? `<span class="fc-soon">${x.soon}</span>` : `<span>${v}</span>`);
   const sec = (head, body) => `<span class="fc-s"><em>${head}</em>${body}</span>`;
-  return `<button type="button" class="fc-b" role="radio" data-fac="${id}" style="--fc:${F.color}">${logoSvg(id)}<span class="fc-n">${t.name}</span><span class="fc-t">${t.tag}</span><span class="fc-p">${t.desc.replace(/^(Platzhalter|Placeholder): (.)/, (m, a, c) => c.toUpperCase())}</span>` +
+  const lock = FACTION_SOON.includes(id);
+  return `<button type="button" class="fc-b${lock ? ' fc-lock' : ''}" role="radio" data-fac="${id}"${lock ? ' disabled' : ''} style="--fc:${F.color}">${lock ? `<span class="fc-ribbon">${x.lock}</span>` : ''}${logoSvg(id)}<span class="fc-n">${t.name}</span><span class="fc-t">${t.tag}</span><span class="fc-p">${t.desc.replace(/^(Platzhalter|Placeholder): (.)/, (m, a, c) => c.toUpperCase())}</span>` +
     sec(x.perks, `<span class="fc-l">${t.perks.filter((p) => !open(p)).map((p) => `<span>${p}</span>`).join('')}</span>`) + sec(x.units, one(t.units)) + sec(x.res, one(t.res)) + sec(x.bld, one(t.bld)) +
-    `<span class="fc-go">${x.go} <kbd>${i + 1}</kbd></span></button>`;
+    `<span class="fc-go">${lock ? x.lock : `${x.go} <kbd>${i + 1}</kbd>`}</span></button>`;
 };
 
 function close() {
@@ -58,7 +59,7 @@ export function pickUpdate(o) {
   const k = (o.chosen || '') + '|' + lang + '|' + o.color;
   if (k !== shown) {
     shown = k;
-    el.querySelectorAll('[data-fac]').forEach((b) => { b.setAttribute('aria-checked', String(b.dataset.fac === o.chosen)); b.disabled = !!o.chosen; });
+    el.querySelectorAll('[data-fac]').forEach((b) => { b.setAttribute('aria-checked', String(b.dataset.fac === o.chosen)); b.disabled = !!o.chosen || FACTION_SOON.includes(b.dataset.fac); });
     el.querySelectorAll('[data-col]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.col === o.color)); b.disabled = !!o.chosen; });
     const own = el.querySelector('.pk-own'); own.value = o.color; own.disabled = !!o.chosen; own.classList.toggle('on', !PICK_COLORS.includes(o.color));
     el.querySelector('.pk-w').textContent = o.chosen ? x.wait : `${x.first} ${x.rnd}`;
@@ -69,5 +70,5 @@ function onKey(e) {
   if (!el) { removeEventListener('keydown', onKey); return; }
   if (e.ctrlKey || e.metaKey || e.altKey || last.chosen) return;
   const i = Number(e.key) - 1;
-  if (i >= 0 && i < FACTION_IDS.length) { e.preventDefault(); e.stopPropagation(); last.onPick(FACTION_IDS[i]); }
+  if (i >= 0 && i < FACTION_IDS.length && !FACTION_SOON.includes(FACTION_IDS[i])) { e.preventDefault(); e.stopPropagation(); last.onPick(FACTION_IDS[i]); }
 }

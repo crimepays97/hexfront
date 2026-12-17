@@ -3,6 +3,8 @@
 
 export const FACTION_IDS = ['aegis', 'cartel', 'aurora', 'krasny', 'freedom'];
 export const DEFAULT_FACTION = 'aegis';
+export const FACTION_SOON = ['aurora']; // shown greyed out as "coming soon": nobody can pick it, the lot and the bots skip it (Ben 17.12.2026)
+export const PLAYABLE_IDS = FACTION_IDS.filter((f) => !FACTION_SOON.includes(f));
 
 /** Rule changes of a faction: hp and spd multiply, sat / gnss multiply the price of the satellite station / of the GNSS licence, oil: starts with that oil tower level. */
 const MODS = {

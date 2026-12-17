@@ -61,3 +61,12 @@ describe("factions", () => {
     expect(gnssPrice(b, 0)).toBe(RT.gnssCost)
   })
 })
+
+import { PLAYABLE_IDS, FACTION_SOON, FACTION_IDS as ALL_FACTIONS } from "../public/factions.js";
+describe("factions still to come", () => {
+  it("AURORA is shown but cannot be picked, drawn by lot or played by a bot", () => {
+    expect(FACTION_SOON).toEqual(["aurora"]);
+    expect(PLAYABLE_IDS).not.toContain("aurora");
+    expect(PLAYABLE_IDS.length).toBe(ALL_FACTIONS.length - 1);
+  });
+});

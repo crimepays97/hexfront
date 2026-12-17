@@ -82,3 +82,8 @@
 #pick .fc-b[data-fac="cartel"]:not(:disabled):hover, #pick .fc-b[data-fac="cartel"]:not(:disabled):focus-visible, #pick .fc-b[data-fac="cartel"][aria-checked="true"] { border-color: #d9dbe0; box-shadow: 0 0 34px rgba(255,255,255,.3); }
 #pick .fc-b[data-fac="cartel"]:not(:disabled):hover .fc-go, #pick .fc-b[data-fac="cartel"]:not(:disabled):focus-visible .fc-go, #pick .fc-b[data-fac="cartel"][aria-checked="true"] .fc-go { background: var(--fc); color: #fff; }
 .fac[data-fac="cartel"] { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 7px rgba(255,255,255,.45)); }
+
+#pick .fc-lock{filter:grayscale(1);cursor:not-allowed;position:relative}
+#pick .fc-lock>:not(.fc-ribbon){opacity:.4}
+#pick .fc-ribbon{position:absolute;left:0;right:0;top:34%;z-index:2;padding:10px 0;background:#000c;border-block:1px solid #ffffff66;color:#fff;text-transform:uppercase;letter-spacing:.3em;font-size:clamp(14px,1.3vw,22px);text-align:center;opacity:1}
+#pick .fc-lock .fc-go{border-style:dashed;background:none;color:inherit}
