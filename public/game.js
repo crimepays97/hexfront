@@ -33,7 +33,7 @@ import{update as tabUpdate}from'./tablet.js';
 import{FLAT_BELOW}from'./console.js';
 import{showBanner}from'./banner.js';
 import{matchStats}from'./match-stats.js';
-import{showMatchEnd,hideMatchEnd}from'./stats-view.js';
+import{showMatchEnd,hideMatchEnd,setMatchAgain}from'./stats-view.js';
 import{DEMO}from'./menu-demo.js';
 import{runTally}from'./tally.js';
 import{runFinale}from'./finale.js';
@@ -128,10 +128,10 @@ else if(kind==='bonus'){tn(o,t,.12,660,660,.12,'sine');tn(o,t+.14,.3,990,990,.12
 else if(kind==='finale-dissolve'){nz(o,t,2.4,'bandpass',1800,.12,.8);tn(o,t,2.4,300,900,.05,'sine');for(let i=0;i<14;i++)nz(o,t+i*.17,.04,'highpass',5200,.05)} // the simulation crackles away
 else if(kind==='laugh'){for(const[f,at,vol]of[[150,0,.1],[112,.18,.09]])for(let i=0;i<11;i++){const s=t+at+i*.19+(i>6?.06:0),v=vol*(1-i*.05);tn(o,s,.13,f*(1.15-i*.01),f*.82,v,'sawtooth');nz(o,s,.12,'bandpass',900+(i%3)*160,v*1.1,2.2)}} // two men laughing: bursts of a throat tone through a mouth-shaped filter
 else{for(const f of[65,98,130])tn(o,t,2.6,f,f,.13,'triangle');tn(o,t,.9,70,35,.6);tn(o,t+.05,1.4,523,523,.04,'sine')}} // the finding: a low held chord
-function showEnd(){const b=B();if(!b||SEAT===null)return;if(TUT.active){TUT.finish(SESS.winner===ME);return}const[s0,s1]=matchStats(b);
+function showEnd(){AGK='';const b=B();if(!b||SEAT===null)return;if(TUT.active){TUT.finish(SESS.winner===ME);return}const[s0,s1]=matchStats(b);
 const power=strength(b).total;
 showMatchEnd({lang:LANG,series:[...b.series,sample(b)],events:b.events,seat:ME,power:{me:power[ME],foe:power[1-ME]},kind:SESS.winner===ME?'won':SESS.winner===null?'over':'lost',me:ME?s1:s0,foe:ME?s0:s1,meName:nameOf(ME),foeName:nameOf(1-ME),secs:b.tick/60,
-onAgain:()=>{if(S.ph==='over')send({type:'restart'})},onMenu:toMenu,onReplay:()=>{if(SESS.startReplay()){resetField();CDW=false}},onField:()=>{}})}
+keep:!SESS.bots.some(Boolean),onAgain:()=>{if(S.ph==='over')send({type:'restart',cancel:!!SESS.again[SEAT]})},onMenu:toMenu,onReplay:()=>{if(SESS.startReplay()){resetField();CDW=false}},onField:()=>{}})}
 const toMenu=()=>location.assign(location.pathname+location.search);
 // always there outside the start menu (top left, above every overlay); in a running match the first click only asks
 const MB=document.createElement('button');MB.id='menubtn';MB.type='button';MB.hidden=true;document.body.append(MB);let MBASK=0;
@@ -147,7 +147,7 @@ const t='◧ '+(LANG==='de'?'Analyse':'Analysis');if(t!==VBT){VBT=t;VB.textConte
 const w=MB.offsetWidth;if(w!==VBW){VBW=w;VB.style.left=(MB.offsetLeft+w+8)+'px'}}
 const winnerName=()=>SESS.winner===0||SESS.winner===1?nameOf(SESS.winner):'';
 function showEnded(done){endedShow({lang:LANG,replayDone:done,winner:winnerName(),onMenu:toMenu,onReplay:()=>{REPDONE=false;if(SESS.startReplay()){resetField();CDW=false}}})}
-function onState(st){const prev=S.ph;if(st.ph==='lobby'&&prev==='over')newMatchColors();setFoeColor(st.colors?.[st.seat===1?0:1]);SESS.setState(st);S.ph=SESS.ph==='play'?'bat':SESS.ph;
+function onState(st){const prev=S.ph;if((st.ph==='lobby'||st.ph==='pick')&&prev==='over')newMatchColors();setFoeColor(st.colors?.[st.seat===1?0:1]);SESS.setState(st);S.ph=SESS.ph==='play'?'bat':SESS.ph;
 // an old address of a finished game: ask first, nothing starts by itself
 if(S.ph==='over'&&prev==='lobby'&&!ENDSEEN){ENDSEEN=true;showEnded(false)}
 if(S.ph!=='over'){endedHide();hideMatchEnd();stopTally();ENDWAIT=0;ENDSEEN=true}
@@ -257,7 +257,9 @@ function screenId(){if(GATE)return'gate';if(SEAT===null&&SESS.ph==='lobby')retur
 function ui(){const b=B(),v=view(),off=SEAT!==null&&S.ph!=='lobby'&&!SESS.online[1-ME];
 
 spdUpdate();tabUpdate({facs:b&&b.factions,lang:LANG,screen:screenId(),seat:SEAT,me:ME,spect:SEAT===null&&SESS.ph!=='lobby',names:[nameOf(0),nameOf(1)],online:SESS.online,money:SEAT===null||!b?null:v.money,rate:b?rate(b,ME)-(b.gnss&&b.gnss[ME]?gnssPrice(b,ME):0):0,bonus:!!b&&b.bonusOf[ME],foeBonus:!!b&&b.bonusOf[1-ME],tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs,oil:b?b.oil[ME]:0,chips:b?(v.p||b).chips[ME]:0,chipLv:b?(v.p||b).chipLv[ME]:0,chipIn:b?chipRate(v.p||b,ME):0,oilIn:b?oilRate(b,ME):0,oilOut:b?oilDemand(b,ME):0,dry:!!b&&b.dry[ME],countdown:SESS.countdown(),alive:b?points(b):[0,0],timeLeft:b?Math.max(0,(RT.timeLimit-Math.max(0,b.tick))/60):RT.timeLimit/60,town:b&&b.town?[...b.town]:[0,0],target:HOUSE.target,houses:houseCounts(b,SEAT===null?null:ME),holder:b?b.holder??null:null,alone:b?b.townAlone??null:null,contest:b?!!b.townContest:false,won:SESS.winner===ME,winner:SESS.winner,mute:MUTE||OPT.music<=0,inviteUrl:location.href,flat:isFlat(),off,keys:{}});
-vsRefresh();gateRefresh();replayHud(SESS.replaying,LANG,toMenu);menuBtn();renderBars()}
+vsRefresh();gateRefresh();againRefresh();replayHud(SESS.replaying,LANG,toMenu);menuBtn();renderBars()}
+// a rematch against a human needs both: the end page stays, only its footer says who asked (changes only when the answer changes)
+let AGK='';function againRefresh(){if(S.ph!=='over'||SEAT===null||SESS.bots.some(Boolean)){AGK='';return}const me=SEAT,foe=1-SEAT,st={lang:LANG,foeName:nameOf(foe),mine:!!SESS.again[me],theirs:!!SESS.again[foe],foeGone:!SESS.online[foe]},k=JSON.stringify(st);if(k===AGK)return;AGK=k;setMatchAgain(st)}
 function gateRefresh(){const foe=1-ME;
 gateUpdate({show:GATE,lang:LANG,onMenu:toMenu,onDone:n=>{store.set('wf_name',n);GATE=false;ui();connect()}});
 waitUpdate({show:!GATE&&SEAT!==null&&SESS.ph==='lobby'&&!SESS.names[foe]&&!BOTREQ&&!SESS.bots[foe],lang:LANG,meName:SESS.names[ME]||store.get('wf_name')||'',meAvatar:SESS.avatars[ME],url:location.href,onCopy:()=>$('inv').click(),onMenu:toMenu});

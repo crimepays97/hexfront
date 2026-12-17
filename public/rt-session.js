@@ -15,7 +15,7 @@ export const REC_STEP = 6, HSNAP = 900;
 export function createSession(now = () => Date.now()) {
   const s = {
     b: null, seed: null, startAt: 0, off: 0, ph: "lobby", seat: null, names: [null, null], bots: [false, false], botLv: [null, null], online: [false, false],
-    winner: null, endTick: 0, resyncs: 0, pausedAt: 0, pauseMax: 0, speed: 1, speedAt: 0, speedTick: 0, votes: [1, 1], ready: [false, false], avatars: [null, null], accounts: [false, false], replaying: false, replayAt: 0,
+    winner: null, endTick: 0, resyncs: 0, pausedAt: 0, pauseMax: 0, speed: 1, speedAt: 0, speedTick: 0, votes: [1, 1], ready: [false, false], again: [false, false], avatars: [null, null], accounts: [false, false], replaying: false, replayAt: 0,
     /** Takes a `state` message of the server. */
     setState(st) {
       s.ph = st.ph; s.seat = st.seat; s.names = st.names; s.bots = st.bots; s.botLv = st.botLv || [null, null]; s.online = st.online; s.winner = st.winner; s.endTick = st.endTick;
@@ -23,7 +23,7 @@ export function createSession(now = () => Date.now()) {
       s.facs = st.factions || [null, null]; // what the seats chose (lobby) or play with (match)
       s.pausedAt = st.pausedAt || 0; s.pauseMax = st.pauseMax || 0;
       s.speed = st.speed || 1; s.speedAt = st.speedAt || 0; s.speedTick = st.speedTick || 0; s.votes = st.votes || [1, 1];
-      s.ready = st.ready || [false, false]; s.avatars = st.avatars || [null, null]; s.accounts = st.accounts || [false, false];
+      s.again = st.again || [false, false]; s.ready = st.ready || [false, false]; s.avatars = st.avatars || [null, null]; s.accounts = st.accounts || [false, false];
       if (st.ph !== "over") { s.replaying = false; s.film(null); }
       s.pickEnd = st.pickEnd || 0; s.picked = st.picked || [false, false];
       if (st.ph === "lobby" || st.ph === "pick") { s.b = null; s.seed = null; return; }

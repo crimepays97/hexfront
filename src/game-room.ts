@@ -26,7 +26,8 @@ type ClientMessage =
   | { type: "action"; action: unknown; as?: number }
   /** A browser saw a unit enter the enemy strip; the first claim ends the match. */
   | { type: "over"; winner: number; tick: number; stats?: unknown; detail?: unknown }
-  | { type: "restart" }
+  /** After the end: "play again". Against a human both have to send it (cancel: true takes it back); against the bot it starts at once. */
+  | { type: "restart"; cancel?: boolean }
   /** "I am ready": against a human the match starts when both seats sent it. */
   | { type: "ready" }
   /** P: halts the match for both (against a human at most PAUSE_MS at a time); resume goes on. */
@@ -79,6 +80,8 @@ interface Stored {
   cstats?: [[Flat, Flat] | null, [Flat, Flat] | null];
   /** The result was counted (or disputed): never again. */
   counted?: boolean;
+  /** After the end, against a human: who asked for a rematch. It starts when both did; nobody is pulled off the end page before. */
+  again?: [boolean, boolean];
 }
 
 /** The end-page data a browser reports (series, events, strength, names ...): only plain JSON of a sane size, else nothing is kept. */
@@ -95,7 +98,7 @@ function cleanDetail(x: unknown): string | null {
 }
 
 /** Bumped when the rules change: a stored match of an older version restarts with the same players. */
-export const VERSION = 232; // staging worker, cheats only on staging, open-changes list; admin page: activity, load, retention, matchups, economy, feature use; fortification levels 2/3
+export const VERSION = 233; // staging worker, cheats only on staging, open-changes list; admin page: activity, load, retention, matchups, economy, feature use; fortification levels 2/3
 /** Countdown between "both players are here" and tick 0. */
 export const COUNTDOWN_MS = 3_000;
 /** Time to choose a faction after both are ready. */
@@ -293,8 +296,16 @@ export class GameRoom extends DurableObject<Env> {
 
     if (msg?.type === "restart") {
       if (g.phase !== "over") return;
+      if (!this.botMatch(g)) {
+        // against a human a rematch needs both: one click is only an offer, the other one keeps looking at the statistics and answers when he wants
+        const again = [...(g.again ?? [false, false])] as [boolean, boolean];
+        again[seat] = msg.cancel !== true;
+        g.again = again;
+        if (!(again[0] && again[1])) { await this.persist(g); this.broadcast(); return; }
+      }
+      g.again = [false, false];
       g.phase = "lobby";
-      g.ready = [false, false]; // a new round: both click ready again
+      g.ready = [true, true]; // asking for / accepting the rematch is the ready click
       g.log = []; g.winner = null; g.endTick = 0;
       this.startIfFull(g);
       await this.persist(g);
@@ -311,6 +322,11 @@ export class GameRoom extends DurableObject<Env> {
     }
     const g = await this.load();
     const att = ws.deserializeAttachment() as Attachment | null;
+    if (g.phase === "over" && att && att.seat !== null && g.again?.[att.seat] && !this.online(ws)[att.seat]) {
+      g.again = [...g.again] as [boolean, boolean];
+      g.again[att.seat] = false; // whoever left no longer offers a rematch
+      await this.persist(g);
+    }
     if (g.phase === "lobby" && att && att.seat !== null && g.ready?.[att.seat] && !this.online(ws)[att.seat]) {
       g.ready = [...g.ready] as [boolean, boolean];
       g.ready[att.seat] = false; // whoever left is no longer ready
@@ -504,7 +520,7 @@ export class GameRoom extends DurableObject<Env> {
           state: {
             v: g.v, ph: g.phase, seat, seed: g.seed, startAt: g.startAt, now: Date.now(), log: g.log,
             names: g.players.map((p) => p?.name ?? null), colors: g.players.map((p) => p?.color ?? null), bots: g.players.map((p) => !!p?.bot), botLv: g.players.map((p) => p?.bot ?? null), online,
-            factions: g.phase === "pick" ? (g.picks ?? [null, null]).map((p, i) => (i === seat ? p : null)) : g.factions ?? [null, null], picked: (g.picks ?? [null, null]).map(Boolean), pickEnd: g.pickEnd ?? 0, ready: g.ready ?? [false, false], avatars: g.players.map((p) => p?.avatar ?? null), accounts: g.players.map((p) => !!p?.uid),
+            factions: g.phase === "pick" ? (g.picks ?? [null, null]).map((p, i) => (i === seat ? p : null)) : g.factions ?? [null, null], picked: (g.picks ?? [null, null]).map(Boolean), pickEnd: g.pickEnd ?? 0, ready: g.ready ?? [false, false], again: g.again ?? [false, false], avatars: g.players.map((p) => p?.avatar ?? null), accounts: g.players.map((p) => !!p?.uid),
             winner: g.winner, endTick: g.endTick, pausedAt: g.pausedAt ?? 0, pauseMax: this.botMatch(g) ? 0 : PAUSE_MS,
             speed: g.speed ?? 1, speedAt: g.speedAt ?? 0, speedTick: g.speedTick ?? 0, votes: g.votes ?? [1, 1],
           },
