@@ -466,7 +466,7 @@
       "try": "Eine PaK bauen, einen Soldaten nah davor und einen Panzer oder Technical in Reichweite stellen: sie nimmt das Fahrzeug.",
       "commits": [
         {
-          "sha": "(dieser Commit)",
+          "sha": "04e40ff",
           "text": "Zielwahl der PaK: Fahrzeuge in Reichweite vor allem anderen."
         }
       ],
