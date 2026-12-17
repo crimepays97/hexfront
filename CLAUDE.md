@@ -89,6 +89,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Karte `zar` (nach dem T-90): wie der Kampfpanzer (530.000 $, HP 1200, Reichweite 900), aber Schaden 480, ein Schuss alle 4,12 s (15 % weniger Feuerrate), Öl 1,5/s, 20 Chips, Tempo 60. Überall wie `kol` behandelt (Panzergranate, Häuser unter Dachstellungen). Modell `model-zar.js`.
 
+## Forschung „Gazprom-Aktien kaufen“ (nur Krasny Vektor, 17.12.2026)
+
+- 500.000 $ im Forschungszentrum (Reiter Hinterhof): +1.000 $/s für jede Stufe des eigenen Bohrturms (`RT.gazprom`, `rate` in `rt.js`). Test `test/gazprom.test.ts`.
+
 ## Stacheldraht-Barrikade (seit 17.12.2026, Paket `docs/packages/stacheldraht.md`)
 
 - Befestigungskarte `wire` (40.000, zählt zu den 10 / 3 je Art). 200 lang, Drehung `r` 0..3 (45°-Schritte, Taste R beim Platzieren, Geistvorschau dreht mit); mindestens `WIRE.gap` 100 zwischen zwei Barrikaden (`fortCheck`, Fehler `gap`). Geometrie in `wire.js`.

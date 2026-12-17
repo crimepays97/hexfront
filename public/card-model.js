@@ -120,6 +120,13 @@ const RESEARCH = {
     for (const z of [-0.65, 0.65]) p.cyl(0.05, 0.05, 1.4, '#5d6066', -0.1, 1.25, z);
     return p.g;
   },
+  gazprom() { // share certificates, a rising line of bars and a pile of coins
+    const p = props();
+    for (const [x, h] of [[-0.55, 0.35], [-0.2, 0.6], [0.15, 0.95], [0.5, 1.35]]) p.box(0.24, h, 0.24, '#2f7fd0', x, h / 2, -0.35);
+    p.box(1.1, 0.04, 0.8, '#e8e2cc', -0.15, 0.04, 0.45); p.box(0.8, 0.05, 0.1, '#2f7fd0', -0.15, 0.05, 0.2);
+    for (const [x, z, n] of [[0.6, 0.45, 5], [0.45, 0.8, 3]]) for (let i = 0; i < n; i++) p.cyl(0.18, 0.18, 0.08, i % 2 ? '#d9a62e' : '#f0c33c', x, 0.05 + i * 0.1, z);
+    return p.g;
+  },
   opec() {
     const p = props();
     barrel(p, '#27282b', -0.25, -0.62); barrel(p, '#33353a', -0.3, 0.14); barrel(p, '#27282b', -0.25, -0.24, 0.98);

@@ -194,7 +194,7 @@ function bars(labels, series, colors, h = 120) {
 const heatColor = (v, mx) => { const a = mx ? v / mx : 0; return 'rgba(111,183,214,' + (0.08 + a * 0.85).toFixed(2) + ')'; };
 const divColor = (w, n) => { if (w === null) return 'transparent'; const d = (w - 50) / 50, a = Math.min(1, Math.abs(d) * 1.6) * Math.min(1, 0.25 + n / 12); return d >= 0 ? 'rgba(123,196,127,' + a.toFixed(2) + ')' : 'rgba(224,122,106,' + a.toFixed(2) + ')'; };
 const FEATN = { strike: 'Luftschlag', nuke: 'Atombombe', gunship: 'Gunship', emp: 'EMP', gnss: 'GNSS-Lizenz', oil: 'Ölturm ausgebaut', 'build.oil': 'Bau: Ölbohrturm', 'build.chip': 'Bau: Chipfabrik', 'build.lab': 'Bau: Forschungszentrum', 'build.sat': 'Bau: Satellitenstation', 'upgrade.chip': 'Chipfabrik ausgebaut', research: 'Forschung (irgendeine)' };
-const RESN = { kevlar: 'Kevlar-Weste', diy: 'DIY Workshop', napalm: 'Napalm', stim: 'Doping', armor: 'Aktivpanzerung', combat: 'Taktisches Training', opec: 'OPEC-Deal', fort2: 'Befestigung Stufe 2', fort3: 'Befestigung Stufe 3' };
+const RESN = { kevlar: 'Kevlar-Weste', diy: 'DIY Workshop', napalm: 'Napalm', stim: 'Doping', armor: 'Aktivpanzerung', combat: 'Taktisches Training', opec: 'OPEC-Deal', gazprom: 'Gazprom-Aktien', fort2: 'Befestigung Stufe 2', fort3: 'Befestigung Stufe 3' };
 const featName = (k) => FEATN[k] ?? (k.startsWith('research.') ? 'Forschung: ' + (RESN[k.slice(9)] ?? k.slice(9)) : k);
 
 function render() {
