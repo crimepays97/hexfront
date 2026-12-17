@@ -71,7 +71,7 @@ export const UNITS = {
   // somewhere within `scatter` of the target, hurting everything on the ground within `splash`. Then it stands and loads for `load` s before it drives on.
   // K2-Volga (Tier IV, Krasny Vektor only, after the Scud on a MAZ-543): it stands, raises the missile (`scud.raise` s), fires every `cd` s at a target
   // between `min` and `r`, and drives on only with the missile laid down again. Full damage within `inner`, falling to `edge` x d at `splash`.
-  vol: { fuel: 2.5, c: 1_170_000, hp: 900, d: 1000, r: 2000, min: 750, s: 40, cd: 20, rad: 16, noAir: 1, armor: 1, light: 1, crew: 3, wall: 50, long: 65, scud: { raise: 3, flight: 5, splash: 500, inner: 200, edge: 0.4, z: 40, back: 50 } },
+  vol: { fuel: 2.5, c: 1_170_000, hp: 900, d: 1000, r: 2000, min: 750, s: 40, cd: 20, rad: 16, noAir: 1, armor: 1, light: 1, crew: 3, wall: 50, long: 65, scud: { raise: 3, flight: 5, splash: 600, inner: 200, edge: 0.4, z: 40, back: 50 } },
   // Tigr (Tier II, Krasny Vektor only, after the GAZ Tigr): an all-round jeep with a machine gun on the roof, ground and air. Only the gun turns.
   tgr: { fuel: 1, c: 200_000, hp: 400, d: 30, r: 750, s: 90, cd: 0.35, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
   bab: { fuel: 2, c: 570_000, hp: 800, d: 50, r: 1200, s: 90, cd: 0.25, rad: 14, noAir: 1, armor: 1, light: 1, crew: 3, wall: 44, long: 50, rockets: { n: 16, gap: 0.25, load: 10, scatter: 250, splash: 100, flight: 1.3, z: 29, side: 9 } },

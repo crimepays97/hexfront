@@ -8,7 +8,7 @@ export const DELAY_TICKS = 6;
 /** At most this many ticks are simulated per call; the rest is caught up on the next calls (a tab in the background). */
 export const MAX_STEPS = 240;
 /** A copy of the match state is kept every SNAP ticks (at most KEEP of them), so a late action rebuilds from the last copy before it instead of from tick 0. */
-export const SNAP = 600, KEEP = 40;
+export const SNAP = 120, KEEP = 60;
 /** For the key moment after the match (highlight.js): the deaths are noted while the match runs (in steps of REC_STEP ticks) and a copy is kept every HSNAP ticks, so the end needs no second run of the whole match. */
 export const REC_STEP = 6, HSNAP = 900;
 /** Once a minute of match time the state is also saved in the browser (snap-store.js), so a reload of the page goes on from there instead of from tick 0. */
