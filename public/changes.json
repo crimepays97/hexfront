@@ -1057,6 +1057,10 @@
         {
           "sha": "b300b98",
           "text": "Technical 150.000 + 400 Schrott"
+        },
+        {
+          "sha": "ad32408",
+          "text": "Panzerfaust Sprengradius halbiert, Molotow Reichweite 500"
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -1286,6 +1290,10 @@
             {
               "sha": "b300b98",
               "text": "Technical 150.000 + 400 Schrott"
+            },
+            {
+              "sha": "ad32408",
+              "text": "Panzerfaust Sprengradius halbiert, Molotow Reichweite 500"
             }
           ]
         }
