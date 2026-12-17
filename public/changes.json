@@ -868,7 +868,7 @@
     {
       "id": "guerillero",
       "status": "test",
-      "version": 275,
+      "version": 278,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -918,6 +918,10 @@
         {
           "sha": "65f1f85",
           "text": "Tunnel 50 % schneller und bis 3000 lang, Feuer 15 Leben pro Sekunde, Panzerfaust schießt auf alles mit Granaten-Burst."
+        },
+        {
+          "sha": "c615be3",
+          "text": "Tunnel: Grundtempo mal 1,5 nur im Tunnel, danach wieder normal."
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -1014,7 +1018,7 @@
         },
         {
           "id": "rebellen-nachbesserung-3",
-          "version": 275,
+          "version": 278,
           "theme": "Spielregeln",
           "icon": "🕳️",
           "title": "Rebellen: Tunnel sichtbar, Anziehung 500, Molotow-Flammen, Pilot",
@@ -1030,7 +1034,7 @@
             "Der Tunneleingang hat 100 Leben und kann zerstört werden: dann ist der ganze Tunnel weg.",
             "Röntgenfiguren so groß wie normale Einheiten; der grabende Tunnelgräber rückt mit dem Grabfortschritt Richtung Ausgang vor.",
             "Das Pferd des berittenen Guerilleros läuft weicher (Rumpf rollt, Wirbelsäule dreht, Kopf und Schwanz schwingen).",
-            "Im fertigen Tunnel laufen die Männer 50 % schneller; der Tunnel darf bis 3000 lang sein (vorher 2000).",
+            "Im fertigen Tunnel ist das Grundtempo der Männer 50 % höher (nur dort, am Ausgang gilt wieder das normale Tempo); der Tunnel darf bis 3000 lang sein (vorher 2000).",
             "Panzerfaust schießt auf alles, auch Infanterie, und sprengt wie die Granate, nur größer (Kern 70 voll, Rand 200 mit 60 %, kein Eigenbeschuss)."
           ],
           "commits": [
@@ -1057,6 +1061,10 @@
             {
               "sha": "65f1f85",
               "text": "Tunnel 50 % schneller und bis 3000 lang, Feuer 15 Leben pro Sekunde, Panzerfaust schießt auf alles mit Granaten-Burst."
+            },
+            {
+              "sha": "c615be3",
+              "text": "Tunnel: Grundtempo mal 1,5 nur im Tunnel, danach wieder normal."
             }
           ]
         }
