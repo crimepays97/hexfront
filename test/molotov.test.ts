@@ -12,8 +12,9 @@ const put = (b: any, w: string, team: number, x: number, y: number, hp = 10000) 
 
 describe("Molotov thrower", () => {
   it("has the Grenadier's numbers, tier I, the Rebels'", () => {
-    for (const k of ["r", "cd", "s", "core", "blast", "edge", "noAir"]) expect(WEAPONS.mol[k]).toBe(WEAPONS.gl[k]);
+    for (const k of ["cd", "s", "core", "blast", "edge", "noAir"]) expect(WEAPONS.mol[k]).toBe(WEAPONS.gl[k]);
     expect(WEAPONS.mol.d).toBe(30); // the impact: the Grenadier throws 45
+    expect(WEAPONS.mol.r).toBe(500); // Ben 17.12.2026 (the Grenadier: 800)
     expect(WEAPONS.mol.fire).toBe(1);
     expect(TIER.mol).toBe(1);
     expect(UNIT_FACTION.mol).toBe("freedom");
@@ -22,8 +23,8 @@ describe("Molotov thrower", () => {
   it("a fire burns 5 s over the blast area: 15 HP per second (flat), own men too, nothing for the Grenadier", () => {
     const b = world();
     const gun = put(b, "mol", 0, 2000, 2500); gun.cd = 0;
-    const a = put(b, "ak", 1, 2700, 2500), c = put(b, "ak", 1, 2700, 2600); // c is 100 away: inside blast 150
-    const far = put(b, "ak", 1, 2700, 2900); // outside
+    const a = put(b, "ak", 1, 2400, 2500), c = put(b, "ak", 1, 2400, 2600); // c is 100 away: inside blast 150
+    const far = put(b, "ak", 1, 2400, 2900); // outside
     rtAdvance(b, b.tick + 90); // thrown and burst
     b.units = b.units.filter((x: any) => x !== gun); // one throw only
     const hp0 = a.hp;
@@ -34,19 +35,19 @@ describe("Molotov thrower", () => {
     rtAdvance(b, b.tick + 60 * (FIRE.secs + 2));
     const after = a.hp; rtAdvance(b, b.tick + 60);
     expect(a.hp).toBe(after); // the fire is out
-    const g = world(); const gg = put(g, "gl", 0, 2000, 2500); gg.cd = 0; const t = put(g, "ak", 1, 2700, 2500);
+    const g = world(); const gg = put(g, "gl", 0, 2000, 2500); gg.cd = 0; const t = put(g, "ak", 1, 2400, 2500);
     rtAdvance(g, g.tick + 90); const t0 = t.hp; rtAdvance(g, g.tick + 60);
     expect(t.hp).toBe(t0); // no fire from a grenade
   });
   it("fires do not stack", () => {
-    const b = world(); const u = put(b, "ak", 1, 2700, 2500);
-    b.fires = [{ x: 2700, y: 2500, r: 150, until: b.tick + 600, team: 0, src: 1 }, { x: 2710, y: 2500, r: 150, until: b.tick + 600, team: 0, src: 1 }];
+    const b = world(); const u = put(b, "ak", 1, 2400, 2500);
+    b.fires = [{ x: 2400, y: 2500, r: 150, until: b.tick + 600, team: 0, src: 1 }, { x: 2410, y: 2500, r: 150, until: b.tick + 600, team: 0, src: 1 }];
     rtAdvance(b, b.tick + 60);
     expect(10000 - u.hp).toBeLessThan(16);
   });
   it("the impact (30, splash scaled down) also hurts the thrower's own side", () => {
     const b = world(); const gun = put(b, "mol", 0, 2000, 2500); gun.cd = 0;
-    const foe = put(b, "ak", 1, 2700, 2500); const mine = put(b, "ak", 0, 2700, 2520);
+    const foe = put(b, "ak", 1, 2400, 2500); const mine = put(b, "ak", 0, 2400, 2520);
     rtAdvance(b, b.tick + 90); // thrown and burst
     b.fires = []; // put the fire out: what is left is the impact alone
     const ids = [foe.hp, mine.hp];

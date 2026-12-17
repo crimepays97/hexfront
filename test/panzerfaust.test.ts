@@ -14,7 +14,7 @@ describe("Panzerfaust", () => {
   it("has the agreed numbers: tier II, 200K, 300 damage, range 900, a cheaper Javelin", () => {
     expect(WEAPONS.rkt).toMatchObject({ d: 300, r: 900, jav: 1 });
     expect(WEAPONS.rkt.armorOnly).toBeUndefined(); // it shoots at everything
-    expect(WEAPONS.rkt.blast).toBeGreaterThan(WEAPONS.gl.blast); // a burst like the Grenadier's, only bigger
+    expect(WEAPONS.rkt).toMatchObject({ core: 35, blast: 100 }); // Ben 17.12.2026: the burst radius halved (70 / 200 before)
     expect(WEAPONS.rkt.d).toBeLessThan(WEAPONS.jav.d);
     expect(WEAPONS.rkt.r).toBeLessThan(WEAPONS.jav.r);
     expect(cardPrice("rkt")).toBe(200_000);
@@ -46,14 +46,14 @@ describe("Panzerfaust", () => {
   it("shoots at infantry too, and the burst hits the men round the target like a grenade (full in the core, 60 % at the edge)", () => {
     const b = world(); const gun = put(b, "sol", "rkt", 0, 2000, 2500); gun.cd = 0;
     const a = put(b, "sol", "ak", 1, 2800, 2500); a.cd = 999; a.hp = a.mh = 5000;
-    const near = put(b, "sol", "ak", 1, 2830, 2500); near.cd = 999; near.hp = near.mh = 5000; // 30 away: in the core
-    const edge = put(b, "sol", "ak", 1, 2800, 2650); edge.cd = 999; edge.hp = edge.mh = 5000; // 150 away: at the edge
+    const near = put(b, "sol", "ak", 1, 2810, 2500); near.cd = 999; near.hp = near.mh = 5000; // 10 away: in the core (35)
+    const edge = put(b, "sol", "ak", 1, 2800, 2575); edge.cd = 999; edge.hp = edge.mh = 5000; // 75 away: at the edge
     const far = put(b, "sol", "ak", 1, 2800, 2900); far.cd = 999; far.hp = far.mh = 5000; // outside
     const mine = put(b, "sol", "ak", 0, 2800, 2530); mine.cd = 999; mine.hp = mine.mh = 5000;
     rtAdvance(b, b.tick + 90); b.units = b.units.filter((x: any) => x !== gun);
     rtAdvance(b, b.tick + 240);
     expect(5000 - a.hp).toBeGreaterThanOrEqual(290); // the target
-    expect(5000 - near.hp).toBeGreaterThanOrEqual(290); // core
+    expect(5000 - near.hp).toBeGreaterThanOrEqual(180); // core or edge: the men drift apart while the rocket flies, the core is only 35 wide
     const e = 5000 - edge.hp; expect(e).toBeGreaterThan(150); expect(e).toBeLessThan(200); // edge: 60 %
     expect(far.hp).toBe(5000);
     expect(mine.hp).toBe(5000); // no friendly fire

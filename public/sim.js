@@ -139,11 +139,11 @@ export const WEAPONS = {
   uzi: { c: 5000, make: 1500, d: 4, r: 500, cd: 0.2, bs: 2109, spread: 0.13, s: 75, hp: 60, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
   // The Rebels' Panzerfaust (tier II): the Javelin's rocket (dives on vehicles, emplacements and helicopters) with 300 damage and 900 range.
-  rkt: { flat: 1, c: 195000, make: 57000, d: 300, r: 900, cd: 8, s: 50, hp: 80, jav: 1, core: 70, blast: 200, edge: 0.6 }, // shoots at everything; the burst works like the Grenadier's, only bigger and with the full 300
+  rkt: { flat: 1, c: 195000, make: 57000, d: 300, r: 900, cd: 8, s: 50, hp: 80, jav: 1, core: 35, blast: 100, edge: 0.6 }, // shoots at everything; the burst works like the Grenadier's, only bigger and with the full 300
   // The Rebels' Molotov thrower (tier I): the Grenadier's numbers, a burning bottle instead of a grenade.
   // The burst also lights a fire over the whole blast area (FIRE): it burns 5 s, every ground unit in it loses 15 HP per second (flat, no percent), fires do not stack.
   // Impact 30 (splash scales down with it: edge 60 % of 30), the fire does the real damage; the impact hurts the thrower's own side too (`ff`), the fire always does.
-  mol: { c: 120000, make: 36000, d: 30, r: 800, cd: 3.0, s: 65, nade: 1, core: 60, blast: 150, edge: 0.6, noAir: 1, fire: 1, ff: 1 },
+  mol: { c: 120000, make: 36000, d: 30, r: 500, cd: 3.0, s: 65, nade: 1, core: 60, blast: 150, edge: 0.6, noAir: 1, fire: 1, ff: 1 },
   gl: { c: 120000, make: 36000, d: 45, r: 800, cd: 3.0, s: 65, nade: 1, core: 60, blast: 150, edge: 0.6, noAir: 1 },
   // Javelin: fire-and-forget missile against vehicles, emplacements and helicopters; a heavy hit (450).
   jav: { c: 290000, make: 57000, d: 450, r: 1000, cd: 8, s: 50, hp: 80, jav: 1, armorOnly: 1, antiAir: 1 }, // antiAir: helicopters count although they are not armored

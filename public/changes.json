@@ -951,7 +951,7 @@
     {
       "id": "guerillero",
       "status": "test",
-      "version": 302,
+      "version": 303,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -1229,7 +1229,7 @@
         },
         {
           "id": "rebellen-schrott",
-          "version": 302,
+          "version": 303,
           "theme": "Spielregeln",
           "icon": "🫡",
           "title": "Rebellen: Schrott statt Pionier, Heckenschütze, Panzerkarre, Planierpanzer",
@@ -1247,7 +1247,8 @@
             "Der goldene Stern „Spezialeinheit“ ist bei allen Fraktionen und Einheiten entfernt (Karte, Goldrand, Kartenfenster), weil jede Fraktion ein eigenes Set hat.",
             "Auch die Zeile Spezialeinheiten auf der Fraktionsseite ist entfernt.",
             "Die Schrott-Anzeige im zweiten Feld über dem Geld zeigt die Rechnung, z. B. „23 × 0,1 = + 2,3/s“ (Infanteristen auf dem Feld mal Schrott pro Sekunde).",
-            "Technical: 150.000 $ + 400 Schrott (vorher 180.000 $). Abbestellen gibt 70 % des Schrotts zurück, wie bei Geld und Chips."
+            "Technical: 150.000 $ + 400 Schrott (vorher 180.000 $). Abbestellen gibt 70 % des Schrotts zurück, wie bei Geld und Chips.",
+            "Panzerfaust: Sprengradius halbiert (Kern 35, Rand 100). Molotow-Werfer: Reichweite 500 statt 800."
           ],
           "commits": [
             {
