@@ -3,6 +3,7 @@
 import { UNITS, WEAPONS } from './sim.js';
 import { TEXT } from './base.js';
 import { facMods } from './factions.js';
+import { REKGUN } from './rek.js';
 
 export const UNIT_CARDS = ['uzi', 'ak', 'flame', 'gl', 'snp', 'snk', 'gue', 'gur', 'grb', 'mol', 'rkt', 'tec', 'jav', 'bik', 'rek', 'pio', 'med', 'rad', 'btr', 'mini', 'kol', 'bab', 'dro', 'mas', 'lob', 'bmb']; // from the cheapest to the dearest
 /** Tier of every unit: it is worth that many points in the balance of forces (TIERS in the unit bar). */
@@ -25,9 +26,9 @@ export const UNIT_FACTION = {
 const NEEDS_FACTION = new Set(['bik', 'rek', 'btr', 'bab', 'pio', 'med', 'lob', 'rad', 'snk', 'gue', 'gur', 'grb', 'mol', 'rkt']);
 /** May a side with this faction order this card? */
 export const unitOpen = (key, faction) => !UNIT_FACTION[key] || (faction ? UNIT_FACTION[key] === faction : !NEEDS_FACTION.has(key));
-/** The squad of Krasny Vektor (docs/packages/spezialeinheiten-krasny-aegis-aurora.md): one card buys five poorly kitted soldiers with the Hoodlum's weapon, 40 HP each.
+/** The squad of Krasny Vektor (docs/packages/spezialeinheiten-krasny-aegis-aurora.md): one card buys five poorly kitted soldiers with the AK-47, 40 HP each.
  *  off: where the men stand behind the leader (forward is negative = behind, y sideways, field units). */
-export const REK = { hp: 40, off: [[0, 0], [-30, -26], [-30, 26], [-60, -52], [-60, 52]] };
+export const REK = { ...REKGUN, off: [[0, 0], [-30, -26], [-30, 26], [-60, -52], [-60, 52]] };
 // card prices of the soldiers in the real-time match
 const SOLDIER_PRICE = { pio: 70_000, rek: 100_000, uzi: 30_000, ak: 60_000, gue: 60_000, gur: 150_000, mol: 100_000, rkt: 200_000, grb: 30_000, flame: 75_000, gl: 100_000, snp: 130_000, snk: 130_000, jav: 250_000 };
 export const FORT_CARDS = ['mor', 'mg', 'pak', 'camp', 'wire', 'tun'];
@@ -35,7 +36,7 @@ export const FORT_CARDS = ['mor', 'mg', 'pak', 'camp', 'wire', 'tun'];
 export const FORT_FACTION = { tun: 'freedom' };
 export const fortOpen = (key, faction) => !FORT_FACTION[key] || FORT_FACTION[key] === faction;
 /** Research that only pays for some factions (Ben 17.12.2026): the Hoodlum's workshop helps everyone who fires the Uzi (the cartel and the recruits of Krasny Vektor). Without a faction (tutorial, tests) everything is open. */
-export const RESEARCH_FACTIONS = { diy: ['cartel', 'krasny'] };
+export const RESEARCH_FACTIONS = { diy: ['cartel'] };
 export const researchOpen = (key, faction) => !RESEARCH_FACTIONS[key] || !faction || RESEARCH_FACTIONS[key].includes(faction);
 
 /** Price of one card: soldier + weapon for ak/pzf/sg; otherwise the machine plus its crew at the soldier price (A8). */

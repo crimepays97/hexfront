@@ -15,7 +15,7 @@ const T = {
 
 /** Numbers of one card (unit or fortification) with what the own team has researched. */
 export function cardStats(key, research = {}, faction) {
-  if (key === 'rek') { const s = cardStats('uzi', research, faction); return s && { ...s, hp: REK.hp * (research.kevlar ? 1.2 : 1) * facMods(faction).hp }; } // the squad: the Hoodlum with 40 HP
+  if (key === 'rek') { const s = cardStats('ak', research, faction); return s && { ...s, dmg: REK.d, range: REK.r + (research.combat ? 100 : 0), cd: REK.cd, hp: REK.hp * (research.kevlar ? 1.2 : 1) * facMods(faction).hp }; } // the squad: the AK with its own HP, range and rate of fire
   const s = baseStats(key);
   if (!s) return null;
   const fl = FORT_KINDS.has(key) ? (research.fort3 ? 3 : research.fort2 ? 2 : 1) : undefined; // the level of the emplacements
@@ -54,10 +54,10 @@ export function cardSplash(key, research = {}) {
 const DESC = {
   de: {
     uzi: 'Der eine arbeitslose Homie.',
-    rek: 'Kanonenfutter: fünf Mann je Karte, schlecht ausgerüstet, aber mit der Waffe des Hoodlums. Halten wenig aus, kommen in Masse.',
+    rek: 'Kanonenfutter: fünf Mann je Karte, schlecht ausgerüstet, aber mit AK-47. Zäh und weitreichend, aber langsam am Abzug.',
     med: 'Alter Sanitätswagen: heilt alle eigenen Einheiten und Stellungen in seinem Kreis um 40 Leben pro Sekunde. Greift nie an.',
     rad: 'Radarwagen mit Satellitenschüssel: ein Drehstrahl zeigt dir Gegner im Umkreis als Ping, auch im Nebel. Greift nie an.',
-    rek: 'Kanonenfutter: fünf Mann je Karte, schlecht ausgerüstet, aber mit der Waffe des Hoodlums. Halten wenig aus, kommen in Masse.',
+    rek: 'Kanonenfutter: fünf Mann je Karte, schlecht ausgerüstet, aber mit AK-47. Zäh und weitreichend, aber langsam am Abzug.',
     med: 'Alter Sanitätswagen: heilt alle eigenen Einheiten und Stellungen in seinem Kreis um 40 Leben pro Sekunde. Greift nie an.',
     rad: 'Radarwagen mit Satellitenschüssel: ein Drehstrahl zeigt dir Gegner im Umkreis als Ping, auch im Nebel. Greift nie an.',
     bik: 'Fährt mit Vollgas an Infanterie vorbei und schlägt mit der Machete zu: ein Treffer, ein Kopf weniger. Dreht im Bogen und kommt wieder. Gegen Fahrzeuge machtlos.',
@@ -91,10 +91,10 @@ const DESC = {
   },
   en: {
     uzi: 'Street Level OG.',
-    rek: 'Cannon fodder: five men per card, poorly kitted, but with the Hoodlum\'s weapon. Fragile, they come in numbers.',
+    rek: 'Cannon fodder: five men per card, poorly kitted, but with the AK-47. Tough and long-ranged, but slow on the trigger.',
     med: 'Old field ambulance: heals every own unit and emplacement in its circle by 40 HP per second. Never attacks.',
     rad: 'Radar truck with a satellite dish: a sweeping beam shows enemies in range as pings, fog or not. Never attacks.',
-    rek: 'Cannon fodder: five men per card, poorly kitted, but with the Hoodlum\'s weapon. Fragile, they come in numbers.',
+    rek: 'Cannon fodder: five men per card, poorly kitted, but with the AK-47. Tough and long-ranged, but slow on the trigger.',
     med: 'Old field ambulance: heals every own unit and emplacement in its circle by 40 HP per second. Never attacks.',
     rad: 'Radar truck with a satellite dish: a sweeping beam shows enemies in range as pings, fog or not. Never attacks.',
     bik: 'Full throttle past the infantry, one machete blow, one head less. Swings out in an arc and comes back. Helpless against vehicles.',

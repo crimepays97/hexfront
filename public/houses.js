@@ -6,6 +6,7 @@
 import { DT, UNITS, WEAPONS, revealRadius } from "./sim.js";
 import { fogReach } from "./city.js";
 import { TIER } from "./rt-cards.js";
+import { REKGUN } from "./rek.js";
 import { houseTaken } from "./house-up.js";
 
 /** The numbers (kept here, not in RT, so that houses.js does not import rt.js: sim.js imports this file). */
@@ -110,7 +111,7 @@ export function houseKnow(b) {
 /** The house a unit heads for: the nearest one that its side does not know as its own (houses behind it count less), with a little spread by unit id so a group does not pile up on one.
  *  Returns { k, x, y, hold } (the point to walk to; `hold` once it stands in the area), or null when it knows no house to take (then it marches on to the enemy base). */
 /** How far from a unit a house may be for it to head there (Ben 17.12.2026: only houses in its range, so nobody crosses the field sideways; houses out of reach are ignored and the unit marches on to the enemy end). */
-export const houseReach = (u) => Math.max(700, 2.5 * ((u.w && WEAPONS[u.w] ? WEAPONS[u.w].r : UNITS[u.t].r) || 0));
+export const houseReach = (u) => Math.max(700, 2.5 * ((u.card === "rek" ? REKGUN.r : u.w && WEAPONS[u.w] ? WEAPONS[u.w].r : UNITS[u.t].r) || 0));
 
 export function houseGoal(b, u) {
   const h = b.hz;

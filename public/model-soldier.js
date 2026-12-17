@@ -860,7 +860,7 @@ const GUNS = { pio: pioTool, ak: rifle, uzi: smg, snp: sniper, snk: sniperK, gue
 /** Builds one soldier into group g. weapon = key of WEAPONS ('' = no weapon in the hands: arms hang relaxed and swing). */
 export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { // grip: [right hand, left hand] to hold something that is not his own weapon
   const rk = weapon && weapon.startsWith('rek') ? (+weapon.slice(3) || 0) % REKS.length : -1, rek = general || (rk >= 0 ? REKS[rk] : null); // 'rek0'..'rek3': a recruit of Krasny Vektor, the Hoodlum's weapon in another outfit
-  const key = rek ? 'uzi' : weapon ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
+  const key = rek ? (general ? 'uzi' : 'ak') : weapon ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
   const ride = key === 'gur', che = key === 'gue' || key === 'rkt' || key === 'mol' || ride, dig = key === 'grb', gang = key === 'uzi' || dig, gun = armed && key ? GUNS[key] : null, H = gun ? HOLD[key] : null;
   const rig = new THREE.Group(); g.add(rig); // the whole jointed body in one group, so that it can be swapped for one baked mesh far from the camera
   const pel = pivotGroup(rig, [0, 0, HIPZ], [0, 0, HIPZ], S), pc = collector(S); // the pelvis carries the legs and the chest

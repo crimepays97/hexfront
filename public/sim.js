@@ -8,6 +8,7 @@ import { nearestOnSeg, wireEnds, wirePosts, WIRE } from "./wire.js";
 import { TUN } from "./tunnel.js";
 import { garrisonPlace, garrisonPlan, UP as HUP } from "./house-up.js";
 import { houseGoal } from "./houses.js";
+import { REKGUN } from "./rek.js";
 import { capacity as campCap, roleOf as campRole, slotPos as campSlot } from "./camp-form.js";
 
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
@@ -258,8 +259,16 @@ function fortStats(d, lv) {
   if (!o) { const f = FORT_LV[lv]; m.set(lv, (o = { ...d, d: d.d * f.d, r: Math.round(d.r * f.r), cd: d.cd * f.cd })); }
   return o;
 }
+/** The recruits of Krasny Vektor carry the AK, but with their own range and rate of fire (Bene 17.12.2026). */
+const REKD = new WeakMap();
+function rekStats(d) {
+  let o = REKD.get(d);
+  if (!o) REKD.set(d, (o = { ...d, d: REKGUN.d, r: REKGUN.r, cd: REKGUN.cd }));
+  return o;
+}
 export function statsFor(b, u) {
   let d = withSpeed(statsOf(u.t, u.w), u.t === "bmb" ? 1 : b.fac?.[u.team]?.spd ?? 1); // the bomber always flies at its own speed: no faction multiplier, no march bonus
+  if (u.card === "rek") d = rekStats(d);
   if (u.lv > 1 && FORT_KINDS.has(u.t)) d = fortStats(d, u.lv);
   if (u.rv && d.d) d = { ...d, d: d.d * PIO.atk }; // a vehicle stood up by a pioneer hits with 80 %
   if (u.roof !== undefined || u.gar !== undefined) d = { ...d, r: d.r + HUP.roofRange }; // high ground
@@ -975,7 +984,7 @@ function walkHome(u, speed, dt, ev) {
 export const FOG_SIGHT = 2.4;
 /** Eye height of a unit on a roof (emplacement or garrison man), 0 for everyone else: from up there the view only stops at houses higher than the line of sight. */
 export const roofEye = (u) => (u.roof !== undefined || u.gar !== undefined) && u.rz ? u.rz + 8 : 0;
-export const revealRadius = (u, city = []) => FOG_SIGHT * townSight(city, u.x) * (UNITS[u.t].look ?? Math.min(1000, Math.max(250, (u.w && WEAPONS[u.w] ? WEAPONS[u.w].r : UNITS[u.t].r) || 0)));
+export const revealRadius = (u, city = []) => FOG_SIGHT * townSight(city, u.x) * (UNITS[u.t].look ?? Math.min(1000, Math.max(250, (u.card === "rek" ? REKGUN.r : u.w && WEAPONS[u.w] ? WEAPONS[u.w].r : UNITS[u.t].r) || 0)));
 /** Looking round pays: while a soldier turns his head to the side (u.lk, set in lookRound), he sees further in the direction of the head: a second, forward clearing
  *  (centre GAZE.at r ahead, radius GAZE.r r, so up to 35 % further than normal). It grows with how far the head is turned. Screen (game.js) and rules (hideInFog) use the same. */
 export const GAZE = { min: 0.25, full: 0.6, at: 0.55, r: 0.8 };
