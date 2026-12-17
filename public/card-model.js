@@ -137,6 +137,13 @@ const RESEARCH = {
     for (const z of [-0.65, 0.65]) p.cyl(0.05, 0.05, 1.4, '#5d6066', -0.1, 1.25, z);
     return p.g;
   },
+  warhead() { // a nuclear warhead on a small stand: a fat dark body, a yellow trefoil band and a red tip
+    const p = props();
+    p.box(1.1, 0.1, 0.8, '#2c3036', 0, 0.05, 0);
+    p.cyl(0.38, 0.38, 0.9, '#4c5448', 0, 0.55, 0); p.cyl(0.05, 0.38, 0.45, '#b02a20', 0, 1.2, 0);
+    p.cyl(0.4, 0.4, 0.14, '#e3c22a', 0, 0.55, 0);
+    return p.g;
+  },
   koks() { // a mirror with white lines, a rolled banknote and a small heap of powder
     const p = props();
     p.box(1.3, 0.05, 0.8, '#2c3036', 0, 0.03, 0); p.box(1.2, 0.02, 0.7, '#9fb4c0', 0, 0.07, 0);

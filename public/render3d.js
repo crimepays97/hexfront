@@ -23,6 +23,7 @@ import { buildCity, paintTown } from './city3d.js';
 import { createStrikeFx } from './strike-fx.js';
 import { createGunshipFx } from './gunship-fx.js';
 import { createNukeFx } from './nuke-fx.js';
+import { createFalloutFx } from './fallout-fx.js';
 import { createBombFx } from './bomb-fx.js';
 import { createMolotovFx } from './molotov-fx.js';
 import { createRocketFx } from './rocket-fx.js';
@@ -585,7 +586,7 @@ export function createRenderer(cv) {
   const blastTex = gradTex([[0, 'rgba(255,200,90,1)'], [1, 'rgba(255,90,20,0)']]);
   const ringMat = () => new THREE.MeshBasicMaterial({ color: 0xffebbe, transparent: true, depthWrite: false, side: THREE.DoubleSide });
   const shells = new Map();
-  const strikeFx = createStrikeFx(dyn), gunshipFx = createGunshipFx(dyn), nukeFx = createNukeFx(dyn), molotovFx = createMolotovFx(dyn, f2w); // the fire of the Molotov thrower (molotov-fx.js)
+  const strikeFx = createStrikeFx(dyn), gunshipFx = createGunshipFx(dyn), nukeFx = createNukeFx(dyn), falloutFx = createFalloutFx(dyn), molotovFx = createMolotovFx(dyn, f2w); // the fire of the Molotov thrower (molotov-fx.js)
   const bombFx = createBombFx(dyn, f2w, (...a) => flashLight(...a)); // the bomber's bombs and their explosions (bomb-fx.js)
   const rocketFx = createRocketFx(dyn, f2w, (...a) => flashLight(...a)); // the rockets of the Babushka (rocket-fx.js)
   const shot = createShotFx({ dyn, unitMap, flash: (...a) => flashLight(...a) }); // muzzle anchors, flashes, tracers, casings, impacts (shot-fx.js)
@@ -1156,6 +1157,7 @@ export function createRenderer(cv) {
       empFx3(S.ph === 'bat' ? st.emps : null, st.ctick || 0);
       strikeFx(S.ph === 'bat' ? st.air : null, ME, (a, c) => { beam(glowBeams, a, c, 9 * WS, rgb('255,140,40')); beam(coreBeams, a, c, 3.5 * WS); });
       nukeFx(S.ph === 'bat' ? st.nukes : null, st.tick, now);
+      falloutFx(S.ph === 'bat' ? st.fallout : null, st.tick, now);
       molotovFx.update(S.ph === 'bat' ? st.fires : null, st.ctick || 0, now, st.fogAt);
       bombFx.update(now, shot.slow); rocketFx.update(now, shot.slow);
       gunshipFx(S.ph === 'bat' ? st.gunship : null, ME, (a, c, q) => { if (PERF.on) return; beam(glowBeams, a, c, 4 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 1.5 * q * WS); });

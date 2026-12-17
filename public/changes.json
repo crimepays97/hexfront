@@ -1736,7 +1736,7 @@
     },
     {
       "status": "test",
-      "version": 290,
+      "version": 300,
       "theme": "Einheiten",
       "id": "k2-volga",
       "icon": "🚀",
@@ -1760,6 +1760,10 @@
         {
           "sha": "82c08a1",
           "text": "Chips 100, Explosion über dem Nebel."
+        },
+        {
+          "sha": "3da4662",
+          "text": "Forschung Nuklearer Sprengkopf: Modell, 12 s Verseuchung, Test"
         }
       ],
       "history": [
@@ -1800,6 +1804,27 @@
             {
               "sha": "82c08a1",
               "text": "Chips und Explosion über dem Nebel."
+            }
+          ]
+        },
+        {
+          "id": "volga-atom",
+          "version": 300,
+          "theme": "Einheiten",
+          "icon": "🚀",
+          "title": "Nuklearer Sprengkopf für die K2-Volga",
+          "what": "Neue Forschung für Krasny Vektor (500.000 $): die K2-Volga bekommt einen Atomsprengkopf.",
+          "try": "Als Krasny Vektor im Forschungszentrum (Reiter Einheiten) „Nuklearer Sprengkopf“ erforschen, eine K2-Volga schießen lassen: andere Rakete, nach dem Einschlag leuchtet das Gebiet 12 s grün und schadet allem darin.",
+          "why": "Die K2-Volga bekommt eine zweite, mächtigere Ausbaustufe.",
+          "details": [
+            "Schadensradius 600 wird 12 s verseucht (7 % der vollen Leben pro Sekunde, auch für Eigene, wie bei der Atombombe)",
+            "Einschlagschaden bleibt 1000",
+            "Von der KI gewählt: Forschung steht im Forschungszentrum, weil die Waffenfabrik nur Kulisse ist"
+          ],
+          "commits": [
+            {
+              "sha": "3da4662",
+              "text": "Nuklearer Sprengkopf"
             }
           ]
         }
@@ -1889,6 +1914,27 @@
         {
           "sha": "8eee5e1",
           "text": "Zielpunktzahl 4000, neue Punkteanzeige oben, Schrott-Rechnung"
+        }
+      ]
+    },
+    {
+      "id": "luft-durchbruch",
+      "status": "test",
+      "version": 300,
+      "theme": "Spielregeln",
+      "icon": "💵",
+      "title": "Luft und Biker überqueren die Endlinie",
+      "what": "Lufteinheiten und der Macheten-Biker patrouillieren nicht mehr vor der gegnerischen Linie: sie fliegen/fahren hinein, werden verbraucht und bringen die Punkte ihres Tiers.",
+      "try": "Einen Hubschrauber oder Biker ohne Gegner losschicken: am gegnerischen Ende verschwindet er und die Punkte steigen (Cobra 60).",
+      "why": "Luft und Biker sollen Punkte holen können wie Bodeneinheiten.",
+      "details": [
+        "Bomber und Support-LKW überqueren die Linie weiterhin nie",
+        "Beim Gleichstand am Zeitlimit zählen Lufteinheiten bei der vordersten Einheit mit"
+      ],
+      "commits": [
+        {
+          "sha": "3da4662",
+          "text": "Luft und Biker werden im Zielstreifen verbraucht"
         }
       ]
     }

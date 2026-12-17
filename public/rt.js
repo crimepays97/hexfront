@@ -55,7 +55,7 @@ export const RT = {
   empCool: 60 * 60,
   // research center: every research is bought once per team, takes researchTicks and then works, also on units already in the field
   researchTicks: 30 * 60,
-  research: { kevlar: 500_000, diy: 250_000, napalm: 250_000, stim: 500_000, armor: 750_000, combat: 250_000, opec: 1_000_000, gazprom: 500_000, recruit: 300_000, koks: 300_000, fort2: 600_000, fort3: 1_200_000 }, // fort2/fort3: all emplacements to level 2 / 3 (needs fort2), see befestigungs-level.md
+  research: { kevlar: 500_000, diy: 250_000, napalm: 250_000, stim: 500_000, armor: 750_000, combat: 250_000, opec: 1_000_000, gazprom: 500_000, recruit: 300_000, koks: 300_000, warhead: 500_000, fort2: 600_000, fort3: 1_200_000 }, // fort2/fort3: all emplacements to level 2 / 3 (needs fort2), see befestigungs-level.md
   buildTicks: 5 * 60, // emplacements and yard buildings take 5 s to go up
   /** Money is booked every this many ticks (0.2 s). */
   gazprom: 1_000, // research of Krasny Vektor: money per second for every level of the own oil tower
@@ -196,6 +196,7 @@ export function createRt(seed, opts = {}) {
   b.strikeAt = [-1e9, -1e9]; // tick of the last air strike per team (cooldown RT.strikeCool)
   b.gunAt = [-1e9, -1e9];
   b.nukeAt = [-1e9, -1e9];
+  b.fallout = []; // ground a nuclear warhead of the K2-Volga has contaminated: { id, team, x, y, r, tick } (sim.js falloutStep)
   b.nukes = []; // falling or with the ground still contaminated: { id, team, x, y, tick }
   b.gunships = []; // over the map right now: { id, team, tick, until, next: [light, heavy] (tick from which that gun may fire again) } // GNSS licence running (costs gnssPrice(b, team) per second)
   b.research = [{}, {}];
@@ -222,7 +223,7 @@ export function createRt(seed, opts = {}) {
 }
 
 /** Units that never cross the last line (aircraft and the biker): they patrol in front of it. */
-const noEnd = (u) => UNITS[u.t].air || UNITS[u.t].noEnd;
+const noEnd = (u) => UNITS[u.t].noEnd; // aircraft cross the last line like ground units (used up, tier points); only the bomber, biker and support trucks never do
 const mobile = (u) => !u.dead && !u.home && !u.empty && !UNITS[u.t].bld && !UNITS[u.t].immobile;
 /** Roof emplacements that are booked but not yet standing (house-up.js). */
 const roofPending = (b, team, key) => (b.hup ?? []).filter((o) => o.team === team && o.key !== "bunker" && (!key || o.key === key)).length;

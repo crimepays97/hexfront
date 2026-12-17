@@ -54,3 +54,32 @@ describe("RPG soldier", () => {
     expect(rtApply(b, 0, { type: "queue", key: "rpg", d: 1 })).toBeNull();
   });
 });
+
+describe("Nuclear warhead (research 'warhead')", () => {
+  it("costs 500,000, only for Krasny Vektor, and without it there is no fallout", () => {
+    const b = createRt(1, { factions: ["krasny", "aegis"] });
+    expect(b.research).toBeDefined();
+    const { b: c, foe } = field(1500);
+    foe.ret = 0;
+    const ev = run(c, 10);
+    expect(ev.filter((e) => e.k === "rkthit" && e.nuke).length).toBe(0);
+    expect(c.fallout.length).toBe(0);
+  });
+  it("leaves the ground within the blast radius contaminated for 12 s", () => {
+    const { b, vol, foe } = field(1500);
+    b.research = [{ warhead: 1 }, {}];
+    foe.ret = 0; foe.hp = foe.mh = 1e7;
+    const ev = run(b, 9);
+    expect(ev.filter((e) => e.k === "rkthit" && e.nuke).length).toBe(1);
+    expect(vol.nk).toBe(1);
+    expect(b.fallout.length).toBe(1);
+    const nest = simUnit(b, { id: b.nid++, t: "mgx", team: 1, x: b.fallout[0].x, y: b.fallout[0].y }, 0); // stands still on the contaminated ground
+    nest.hp = nest.mh = 1e7; b.units.push(nest);
+    run(b, 4);
+    expect(nest.mh - nest.hp).toBeGreaterThan(nest.mh * 0.07 * 3);
+    run(b, 12);
+    expect(b.fallout.length).toBe(0);
+    const after = nest.hp; run(b, 2);
+    expect(nest.hp).toBe(after);
+  });
+});

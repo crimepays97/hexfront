@@ -64,12 +64,19 @@ export function buildVolga({ g, mat, S, sh }) {
   a.flush(arm, mat);
   const r = parts(S), Z = PZ + 7.6, R = 4.4;
   r.tube([-29, 0, Z], [22, 0, Z], R, R, HULL, 14);
-  r.tube([22, 0, Z], [36, 0, Z], R, 1.2, HULL_L, 14); r.tube([36, 0, Z], [39, 0, Z], 1.2, 0.1, TIP, 10); // the pointed head with its yellow tip
   for (const x of [-18, 2, 21]) r.tube([x, 0, Z], [x + 1, 0, Z], R + 0.25, R + 0.25, DARK, 14);
   r.tube([-31, 0, Z], [-29, 0, Z], 2.6, 3.6, BLACK, 10); // nozzle
   for (const [dy, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) r.hull([0, 1].flatMap((k) => { const t = k ? 0.35 : -0.35, ex = dz ? t : 0, ez = dy ? t : 0; return [[-29, dy * R + ex, Z + dz * R + ez], [-20, dy * R + ex, Z + dz * R + ez], [-29, dy * (R + 4.4) + ex, Z + dz * (R + 4.4) + ez], [-26, dy * (R + 4.4) + ex, Z + dz * (R + 4.4) + ez]]; }), HULL_D); // fins
   r.tube([-8, 0, Z], [-6, 0, Z], R + 0.2, R + 0.2, sh.C, 14); // a band in the colour of the side
   r.flush(rocket, mat);
+  const headA = new THREE.Group(), headB = new THREE.Group(), hp = parts(S), hn = parts(S); // conventional head / nuclear head (u.nk, research 'warhead'), one of them shows
+  hinge(headA); hinge(headB); rocket.add(headA, headB);
+  hp.tube([22, 0, Z], [36, 0, Z], R, 1.2, HULL_L, 14); hp.tube([36, 0, Z], [39, 0, Z], 1.2, 0.1, TIP, 10); // the pointed head with its yellow tip
+  hp.flush(headA, mat);
+  hn.tube([22, 0, Z], [26, 0, Z], R, R + 2.2, DARK, 16); hn.tube([26, 0, Z], [35, 0, Z], R + 2.2, R + 2.2, STEEL, 16); // the fat warhead
+  hn.tube([29, 0, Z], [31, 0, Z], R + 2.4, R + 2.4, TIP, 16); hn.tube([33, 0, Z], [34, 0, Z], R + 2.4, R + 2.4, BLACK, 16); // hazard bands
+  hn.tube([35, 0, Z], [40, 0, Z], R + 2.2, 0.2, '#b02a20', 16); // red tip
+  hn.flush(headB, mat);
   // the hydraulic ram that pushes the arm up
   const ram = new THREE.Group();
   g.add(ram);
@@ -83,6 +90,7 @@ export function buildVolga({ g, mat, S, sh }) {
     const k = Math.max(0, Math.min(1, u.er ?? 0)), e = k * k * (3 - 2 * k), ang = (e * Math.PI) / 2;
     bg.rotation.z = ang;
     rocket.visible = hasMissile(u);
+    headA.visible = !u.nk; headB.visible = !!u.nk;
     head.set(PX * S + 14 * S * Math.cos(ang), PZ * S + 14 * S * Math.sin(ang), 0).sub(foot);
     const len = head.length();
     ram.position.copy(foot); ram.scale.set(len / S, 1, 1); ram.quaternion.setFromUnitVectors(axis, head.normalize());

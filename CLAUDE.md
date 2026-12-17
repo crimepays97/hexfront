@@ -98,6 +98,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - `vol` K2-Volga (Tier IV, Scud auf MAZ-543): Reichweite 2000, Mindestreichweite 750, Tempo 40, Öl 2,5/s, 100 Chips (Bene 17.12.2026, vorher 20), alle 20 s eine Rakete mit 1000 Schaden, Radius 600 (Bene 17.12.2026, vorher 500; voll bis 200, am Rand 40 %), trifft auch Häuser, nur Boden. **Von der KI gewählt:** Preis 1.200.000, HP 900, Aufrichten 3 s, Flugzeit 5 s, der Abfall zum Rand. Sie steht und richtet die Rakete auf (`scudStep` in `sim.js`, `u.er`), Modell `model-volga.js`, Rakete in `rocket-fx.js` (`big`).
 - `rpg` RPG-Schütze (Tier I, 75.000, keine Chips): Reichweite 750, 150 Schaden alle 3,5 s, 150 HP, nur Boden, kleine Sprengwirkung (60). **Fraktion Krasny Vektor, Tempo 60 und Sprengwirkung von der KI gewählt.** Test `test/volga.test.ts`.
 
+## Nuklearer Sprengkopf (Forschung, nur Krasny Vektor, 17.12.2026)
+
+- Forschung `warhead` (500.000 $, Forschungszentrum, Reiter Einheiten; Bene nannte „Waffenfabrik“, die ist aber nur Kulisse, **Ort von der KI gewählt**): die K2-Volga trägt dann einen Atomsprengkopf (anderes Modell: dicker Kopf mit Warnbändern und roter Spitze, `u.nk`). Beim Einschlag bleibt der Schadensradius der Rakete (600) 12 s verseucht (`FALLOUT`, `b.fallout`, `falloutStep` in `sim.js`, 7 % der vollen HP je Sekunde für alles darin, auch Eigene, wie bei der Atombombe; Bild `fallout-fx.js`, Blitz beim Einschlag). Der Einschlagschaden bleibt 1000. Test `test/volga.test.ts`.
+
 ## Tigr, Jeep von Krasny Vektor (Tier II, 17.12.2026)
 
 - `tgr` (nach dem GAZ Tigr): 220.000 $ (Einheit 200.000 + 2 Mann), keine Chips, 400 HP, Tempo 90, Reichweite 750, 30 Schaden alle 0,35 s, Öl 1/s, Boden- und Luftziele. Nur das Dach-MG dreht (wie beim BTR). Modell `model-tigr.js`. **Fraktion Krasny Vektor von der KI gewählt.** Test `test/tigr.test.ts`.
@@ -105,6 +109,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 ## Vostok-7, Kampfhubschrauber von Krasny Vektor (Tier III, 17.12.2026)
 
 - `vos` (nach dem Mi-24): Tempo 120, Reichweite 800, Öl 2/s, 30 Chips, Boden und Luft. Bug-MG alle 0,1 s 10 Schaden. Zwei Raketenwerfer an den Seiten: alle 5 s eine Salve aus 4 Raketen im Abstand 0,15 s (abwechselnd links und rechts), je 150 Schaden, Splash 100 (voll bis 30, am Rand 40 %), trifft Boden und Luft, die Rakete fliegt zum Ort, an dem das Ziel beim Einschlag steht (`podStep`, `moveRockets` mit `tg`/`all` in `sim.js`, `UNITS.vos.pods`). **Von der KI gewählt:** Preis 800.000 (Einheit 780.000 + 2 Mann), 900 HP, Fraktion Krasny Vektor, Raketengeschwindigkeit 1400. Modell `model-vostok.js`, Test `test/vostok.test.ts`.
+
+## Luft und Macheten-Biker überqueren die Linie (seit 17.12.2026, Bene)
+
+- Lufteinheiten und der Macheten-Biker patrouillieren nicht mehr vor der gegnerischen Endlinie: überqueren sie den Zielstreifen, werden sie verbraucht und bringen die Durchbruch-Punkte ihres Tiers (`noEnd` in `rt.js` gilt nur noch für Bomber und die Support-LKW). Für die Gleichstands-Wertung am Zeitlimit (`front()`) zählen Lufteinheiten mit.
 
 ## Stacheldraht-Barrikade (seit 17.12.2026, Paket `docs/packages/stacheldraht.md`)
 
