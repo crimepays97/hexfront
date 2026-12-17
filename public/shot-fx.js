@@ -311,7 +311,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
 
   // ----- rounds in flight: drawn from the muzzle of the model to the body of the target -----
   const rounds = new Map();
-  const bodyHigh = (u) => (UNITS[u.t].air ? 26 * Q : u.t === 'sol' ? 10 : u.t === 'mas' || u.t === 'lob' || u.t === 'btr' ? 16 : 11) * 2.2; // where a round strikes: about the middle of the drawn body (field units over the ground)
+  const bodyHigh = (u) => (UNITS[u.t].air ? 26 * Q : u.t === 'sol' ? 10 : u.t === 'mas' || u.t === 'lob' || u.t === 'btr' || u.t === 'bab' ? 16 : 11) * 2.2; // where a round strikes: about the middle of the drawn body (field units over the ground)
   const hash3 = (a, b) => { const h = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return h - Math.floor(h); };
   const _p = new THREE.Vector3(), _t = new THREE.Vector3(), _o = new THREE.Vector3(), _dir = new THREE.Vector3(), _tail = new THREE.Vector3();
   /** Draws all rounds; false when the former beams shall be drawn instead (?fxold=1). */

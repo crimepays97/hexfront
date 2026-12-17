@@ -77,6 +77,7 @@ const DESC = {
     tec: 'Umgebauter Pickup mit MG: sehr schnell, jagt Infanterie, hält selbst wenig aus.',
     kol: 'Schwere Panzerung, schwere Kanone: rollt durch Infanterie.',
     lob: 'Massiver Räumpanzer mit Flammenwerfer',
+    bab: 'Raketenwerfer: eine Salve von 16 Raketen über ein großes Gebiet, dann 10 s Nachladen im Stand.',
     btr: 'Gepanzerter Truppentransporter: das schwere MG führt, die Männer im Inneren schießen durch die Seitenschlitze mit.',
     mas: 'Ein Schuss, ein Kampfpanzer: langsam, durstig und gegen Luftziele wehrlos.',
     dro: 'Schnell und wendig aus der Luft, fliegt über jedes Hindernis.',
@@ -113,6 +114,7 @@ const DESC = {
     tec: 'Converted pickup with a machine gun: very fast, hunts infantry, takes little punishment.',
     kol: 'Heavy armour, heavy gun: rolls through infantry.',
     lob: 'Massive clearance tank with a flamethrower',
+    bab: 'Rocket launcher: a salvo of 16 rockets over a wide area, then it stands and loads for 10 s.',
     btr: 'Armoured personnel carrier: the heavy machine gun leads, the men inside add fire through the side slits.',
     mas: 'One shot, one battle tank: slow, thirsty and helpless against aircraft.',
     dro: 'Fast and agile from the air, flies over every obstacle.',
@@ -155,6 +157,13 @@ export function cardTip(key, lang, research = {}, faction) {
       up(t.hp, 'hp') + row(de ? 'Nachladen am Boden' : 'Reload on the ground', `${BMB.load} ${t.s}`) + up(t.speed, 'speed') + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) + row(t.targets, de ? 'nur Bodeneinheiten' : 'ground units only') + chips();
   }
   if (key === 'tun') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(l === 'de' ? 'Länge' : 'Length', l === 'de' ? '200 bis 2000' : '200 to 2000') + row(l === 'de' ? 'Preis je 100' : 'Price per 100', '5.000');
+  if (key === 'bab') { // no gun: the numbers of its salvo
+    const de = l === 'de', R = UNITS.bab.rockets;
+    return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div><div class="ct-special">★ ${de ? 'Spezialeinheit der' : 'Special Unit of the'} <em>${esc(SPECIAL[key])}</em></div>` +
+      row(t.dmg, `${R.n} × ${fmt(s.dmg, l)}`) + row(t.splash, `${fmt(s.dmg, l)} (${t.radius} ${fmt(R.splash, l)})`) + row(de ? 'Streuung' : 'Scatter', `${t.radius} ${fmt(R.scatter, l)}`) +
+      up(t.hp, 'hp') + up(t.range, 'range') + row(de ? 'Salve / Nachladen' : 'Salvo / reload', `${fmt(R.n * R.gap, l)} ${t.s} / ${fmt(R.load, l)} ${t.s}`) + up(t.speed, 'speed') +
+      row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) + row(t.targets, t[s.hits]);
+  }
   if (key === 'wire') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(l === 'de' ? 'Länge' : 'Length', '200');
   if (key === 'camp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l)) + row(l === 'de' ? 'Sammelreichweite' : 'Gathering range', fmt(s.range, l));
   const html = `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(DESC[l][key])}</div>` : '') + (SPECIAL[key] ? `<div class="ct-special">★ ${l === 'de' ? 'Spezialeinheit der' : 'Special Unit of the'} <em>${esc(SPECIAL[key])}</em></div>` : '') +
