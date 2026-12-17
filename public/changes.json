@@ -927,7 +927,7 @@
     {
       "id": "guerillero",
       "status": "test",
-      "version": 298,
+      "version": 299,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -1025,6 +1025,10 @@
         {
           "sha": "5b3152d",
           "text": "Schrott sammeln: 10 je 0,1 s je Einheit"
+        },
+        {
+          "sha": "8eee5e1",
+          "text": "Zielpunktzahl 4000, neue Punkteanzeige oben, Schrott-Rechnung"
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -1197,7 +1201,7 @@
         },
         {
           "id": "rebellen-schrott",
-          "version": 298,
+          "version": 299,
           "theme": "Spielregeln",
           "icon": "🫡",
           "title": "Rebellen: Schrott statt Pionier, Heckenschütze, Panzerkarre, Planierpanzer",
@@ -1213,7 +1217,8 @@
             "DIY-Helikopter: 320.000 + 800 Schrott (vorher 450.000 Geld).",
             "Schrottkosten stehen wie die Mikrochips an anderen Karten: auf der Karte oben rechts mit Zahnrad-Symbol, im Kartenfenster und in der Einheitenübersicht.",
             "Der goldene Stern „Spezialeinheit“ ist bei allen Fraktionen und Einheiten entfernt (Karte, Goldrand, Kartenfenster), weil jede Fraktion ein eigenes Set hat.",
-            "Auch die Zeile Spezialeinheiten auf der Fraktionsseite ist entfernt."
+            "Auch die Zeile Spezialeinheiten auf der Fraktionsseite ist entfernt.",
+            "Die Schrott-Anzeige im zweiten Feld über dem Geld zeigt die Rechnung, z. B. „23 × 0,1 = + 2,3/s“ (Infanteristen auf dem Feld mal Schrott pro Sekunde)."
           ],
           "commits": [
             {
@@ -1243,6 +1248,10 @@
             {
               "sha": "5b3152d",
               "text": "Schrott sammeln: 10 je 0,1 s je Einheit"
+            },
+            {
+              "sha": "8eee5e1",
+              "text": "Zielpunktzahl 4000, neue Punkteanzeige oben, Schrott-Rechnung"
             }
           ]
         }
@@ -1833,6 +1842,29 @@
         {
           "sha": "9502132",
           "text": "Vostok-7: Regeln, Karte, Raketensalven, Modell, Wrack, Test"
+        }
+      ]
+    },
+    {
+      "id": "punkte-ziel-anzeige",
+      "status": "test",
+      "version": 299,
+      "theme": "Spielregeln",
+      "icon": "💵",
+      "title": "Zielpunktzahl 4000 und neue Punkteanzeige oben",
+      "what": "Ein Match endet jetzt bei 4000 statt 5000 Punkten. Die Anzeige oben in der Mitte ist breiter: Punkte und Häuserverteilung stehen getrennt im Mittelpunkt, die Einheitenverteilung ist weg, die 20-Sekunden-Leiste ist größer.",
+      "try": "Ein Spiel gegen den Bot starten und oben auf die Anzeige schauen: oben die Punkte beider Seiten als Balken bis 4000, darunter ein Balken mit den Häusern (meine, freie, gegnerische), darunter die größere Leiste bis zum nächsten Tick.",
+      "why": "Ben wollte kürzere Matches und eine übersichtlichere Anzeige, in der Punkte und Häuser die zentralen Elemente sind.",
+      "details": [
+        "Zielpunktzahl 4000 (vorher 5000).",
+        "Die Anzeige der Kampfkraft/Einheitenverteilung ist entfernt.",
+        "Anzeige breiter; Punkte und Häuser je in eigenem Rahmen; Häuser als Balken in drei Farben (meine, freie, gegnerische).",
+        "20-Sekunden-Leiste höher und mit größerer Schrift."
+      ],
+      "commits": [
+        {
+          "sha": "8eee5e1",
+          "text": "Zielpunktzahl 4000, neue Punkteanzeige oben, Schrott-Rechnung"
         }
       ]
     }
