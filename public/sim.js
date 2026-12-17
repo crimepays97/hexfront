@@ -125,7 +125,7 @@ export const WEAPONS = {
   uzi: { c: 5000, make: 1500, d: 4, r: 500, cd: 0.2, bs: 2109, spread: 0.13, s: 75, hp: 60, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
   // The Rebels' Panzerfaust (tier II): the Javelin's rocket (dives on vehicles, emplacements and helicopters) with 300 damage and 900 range.
-  rkt: { c: 195000, make: 57000, d: 300, r: 900, cd: 8, s: 50, hp: 80, jav: 1, armorOnly: 1, antiAir: 1 },
+  rkt: { flat: 1, c: 195000, make: 57000, d: 300, r: 900, cd: 8, s: 50, hp: 80, jav: 1, armorOnly: 1, antiAir: 1 },
   // The Rebels' Molotov thrower (tier I): the Grenadier's numbers, a burning bottle instead of a grenade.
   // The burst also lights a fire over the whole blast area (FIRE): it burns 5 s, every ground unit in it loses 5 % of its max HP per second, fires do not stack.
   // Impact 30 (splash scales down with it: edge 60 % of 30), the fire does the real damage; the impact hurts the thrower's own side too (`ff`), the fire always does.
@@ -915,7 +915,7 @@ function fire(b, u, e, dist, ev) {
     const x1 = e.x + dcos(sa) * sr, y1 = e.y + dsin(sa) * sr;
     b.nades.push({ x0: u.x, y0: u.y, x1, y1, t: 0, T: NADE_RISE + len(x1 - u.x, y1 - u.y) / NADE_SPEED, fire: d.fire ? 1 : 0, ff: d.ff ? 1 : 0, dm, core: d.core, blast: d.blast, edge: d.edge, team: u.team, src: u.id });
   } else if (d.jav) {
-    b.missiles.push({ x: u.x, y: u.y, z: 14, t: 0, tg: e.id, dm, team: u.team, src: u.id });
+    b.missiles.push({ x: u.x, y: u.y, z: 14, t: 0, tg: e.id, dm, team: u.team, src: u.id, ...(d.flat ? { flat: 1, d0: dist } : {}) });
     ev.push({ k: "javfire", x: u.x, y: u.y });
   } else if (d.sting) {
     b.missiles.push({ x: u.x, y: u.y, z: 14, t: 0, v: STINGER.v0, sting: 1, tg: e.id, dm, team: u.team, src: u.id });
@@ -1919,6 +1919,8 @@ export const NADE_SPEED = 787.5;
 const NADE_RISE = 0.19; // seconds on top of the distance: the lob itself
 /** A javelin climbs straight up, then dives onto its target. */
 export const JAV = { climb: 0.9, up: 520, speed: 1200 };
+/** The Panzerfaust's flight: no climb and dive like the Javelin, a nearly straight line with a slight arch. */
+export const FLAT = { arch: 0.05, max: 45 };
 
 function moveNades(b, dt, ev) {
   for (const s of b.nades) {
@@ -1978,7 +1980,7 @@ function moveMissiles(b, dt, ev) {
   for (const m of b.missiles) {
     m.t += dt;
     if (m.sting) { moveStinger(b, m, dt, ev); continue; }
-    if (m.t < JAV.climb) {
+    if (!m.flat && m.t < JAV.climb) {
       m.z += (JAV.up / JAV.climb) * dt;
       continue;
     }
@@ -2006,7 +2008,10 @@ function moveMissiles(b, dt, ev) {
     }
     m.x += (dx / dist) * step;
     m.y += (dy / dist) * step;
-    m.z += (dz / dist) * step;
+    if (m.flat) { // the Panzerfaust: almost a straight line to the target, only a slight arch (height FLAT.arch of the way, at most FLAT.max)
+      const k = Math.min(1, Math.max(0, 1 - (dist - step) / Math.max(1, m.d0))), h = Math.min(FLAT.max, m.d0 * FLAT.arch);
+      m.z = 14 + (tz - 14) * k + 4 * h * k * (1 - k);
+    } else m.z += (dz / dist) * step;
   }
   b.missiles = b.missiles.filter((m) => !m.done);
 }

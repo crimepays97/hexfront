@@ -124,7 +124,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 ## Berittener Guerillero und Panzerfaust (Rebellen, seit 17.12.2026, V257)
 
 - `gur` Berittener Guerillero (Tier II, 3 Plätze, **150.000 [Annahme]**): Werte des Guerilleros, Tempo 110, 300 HP, davon 200 das Pferd (`MOUNT.rider` 1/3 in `sim.js`): fällt die Gesamtzahl auf ein Drittel, steigt der Reiter ab und kämpft als `gue` weiter (100 HP, Tempo 65, Schlag, der das Pferd tötet, geht ganz ins Pferd; Ereignis `dismount`). Reiter gehen nicht in den Tunnel. Test `test/mounted.test.ts`.
-- `rkt` Panzerfaust (Tier II, 3 Plätze, 200.000, Rebellen [Fraktion Annahme]): wie der Javelin (Sturzflug-Rakete, nur Fahrzeuge, Stellungen, Hubschrauber, alle 8 s [Annahme: Feuerrate vom Javelin]), 300 Schaden, Reichweite 900, keine Chips [Annahme]. Test `test/panzerfaust.test.ts`.
+- `rkt` Panzerfaust (Tier II, 3 Plätze, 200.000, Rebellen [Fraktion Annahme]): wie der Javelin (Sturzflug-Rakete, nur Fahrzeuge, Stellungen, Hubschrauber, alle 8 s [Annahme: Feuerrate vom Javelin]), 300 Schaden, Reichweite 900, keine Chips [Annahme]. Flugbahn (Ben 17.12.2026): fast gerade zum Ziel mit leichtem Bogen (`flat` in `WEAPONS.rkt`, `FLAT` in `sim.js`: kein Steigflug, Bogenhöhe 5 % der Strecke, höchstens 45), nicht wie der Javelin. Test `test/panzerfaust.test.ts`.
 
 - `mol` Molotow-Werfer (Tier I, 100.000 [Annahme: Preis wie Grenadier], Rebellen [Fraktion Annahme]): Werte wie der Grenadier, aber Einschlag nur 30 Schaden (Splash skaliert mit: Rand 60 %), Einschlag trifft auch das eigene Team (`ff`), Feuer 5 s 2 % Maximalleben/s (Ben: vorher 5 %), eigenes Modell mit Wurfanimation (`molotov` in `model-soldier.js`).
 

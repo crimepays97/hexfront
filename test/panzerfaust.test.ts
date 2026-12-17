@@ -22,6 +22,19 @@ describe("Panzerfaust", () => {
     expect(placesOf("rkt")).toBe(3);
     expect(UNIT_FACTION.rkt).toBe("freedom");
   });
+  it("flies almost straight at its target with a slight arch, unlike the Javelin's climb and dive", () => {
+    const flight = (w: string) => {
+      const b = world(); const gun = put(b, "sol", w, 0, 2000, 2500); gun.cd = 0;
+      const tank = put(b, "kol", undefined, 1, 2850, 2500); tank.cd = 999; tank.hp = tank.mh = 5000;
+      let top = 0, seen = 0;
+      for (let i = 0; i < 360; i++) { rtAdvance(b, b.tick + 1); for (const m of b.missiles) { top = Math.max(top, m.z); seen++; } }
+      return { top, seen };
+    };
+    const r = flight("rkt"), j = flight("jav");
+    expect(r.seen).toBeGreaterThan(5);
+    expect(r.top).toBeLessThan(80); // a slight arch
+    expect(j.top).toBeGreaterThan(400); // the Javelin climbs
+  });
   it("hits a vehicle for 300 from 850 away, and ignores soldiers", () => {
     const b = world(); const gun = put(b, "sol", "rkt", 0, 2000, 2500); gun.cd = 0;
     const tank = put(b, "kol", undefined, 1, 2850, 2500); tank.cd = 999; tank.hp = tank.mh = 5000;
