@@ -1163,7 +1163,7 @@
     {
       "id": "btr-97",
       "status": "test",
-      "version": 277,
+      "version": 288,
       "theme": "Einheiten",
       "icon": "🚛",
       "title": "Neuer Truppentransporter BTR-97",
@@ -1201,6 +1201,10 @@
         {
           "sha": "6fc3bf8",
           "text": "Rekruten-Trupp mit 3 Mann."
+        },
+        {
+          "sha": "5f49fdd",
+          "text": "Kartenbild des Rekruten-Trupps (im selben Commit: Volga, Zwischenkopien)."
         }
       ],
       "why": "Neue Einheit für Krasny Vektor.",
@@ -1282,6 +1286,25 @@
             {
               "sha": "6fc3bf8",
               "text": "Rekruten-Trupp mit 3 Mann."
+            }
+          ]
+        },
+        {
+          "version": 288,
+          "theme": "Einheiten",
+          "id": "rekruten-bild",
+          "icon": "🪖",
+          "title": "Rekruten-Karte zeigt drei Mann",
+          "what": "Das Bild des Rekruten-Trupps zeigt jetzt drei Soldaten.",
+          "try": "Im Einheiten-Menü den Rekruten-Trupp ansehen.",
+          "why": "Die Karte bringt drei Soldaten.",
+          "details": [
+            "Gilt für Kartenbild und Einheiten-Übersicht."
+          ],
+          "commits": [
+            {
+              "sha": "5f49fdd",
+              "text": "Kartenbild des Rekruten-Trupps (im selben Commit: Volga, Zwischenkopien)."
             }
           ]
         }
@@ -1548,7 +1571,7 @@
     {
       "id": "spielstand-neuladen",
       "status": "test",
-      "version": 280,
+      "version": 288,
       "theme": "Technik",
       "icon": "💾",
       "title": "Schneller zurück nach dem Neuladen",
@@ -1562,12 +1585,37 @@
         {
           "sha": "fd69dd2",
           "text": "Spielstand speichern (im selben Commit: Siegerkür)."
+        },
+        {
+          "sha": "5f49fdd",
+          "text": "Zwischenkopien alle 2 s (im selben Commit: Volga, Rekruten-Bild)."
+        }
+      ],
+      "history": [
+        {
+          "version": 288,
+          "theme": "Technik",
+          "id": "kopien-2s",
+          "icon": "⏱️",
+          "title": "Kürzeres Nachrechnen im Multiplayer",
+          "what": "Muss der Browser nachrechnen, beginnt er bei einer höchstens 2 Sekunden alten Kopie.",
+          "try": "Im Multiplayer bauen, forschen und bestellen und auf Hänger achten.",
+          "why": "Das Bild blieb teilweise stehen; ob das die Ursache ist, ist noch offen.",
+          "details": [
+            "Zwischenkopien alle 2 s statt alle 10 s."
+          ],
+          "commits": [
+            {
+              "sha": "5f49fdd",
+              "text": "Zwischenkopien alle 2 s (im selben Commit: Volga, Rekruten-Bild)."
+            }
+          ]
         }
       ]
     },
     {
       "status": "test",
-      "version": 282,
+      "version": 288,
       "theme": "Einheiten",
       "id": "k2-volga",
       "icon": "🚀",
@@ -1583,6 +1631,32 @@
         {
           "sha": "c325169",
           "text": "K2-Volga (im selben Commit: RPG-Schütze)."
+        },
+        {
+          "sha": "5f49fdd",
+          "text": "Flug, Einschlag und Radius (der Commit enthält auch Rekruten-Bild und Zwischenkopien)."
+        }
+      ],
+      "history": [
+        {
+          "version": 288,
+          "theme": "Einheiten",
+          "id": "volga-wucht",
+          "icon": "🚀",
+          "title": "K2-Volga: höherer Flug, wuchtigerer Einschlag",
+          "what": "Die Rakete fliegt höher und schlägt sichtbar schwerer ein, der Schadensradius ist größer.",
+          "try": "Die K2-Volga feuern lassen und Flug und Einschlag ansehen.",
+          "why": "Wunsch von Bene.",
+          "details": [
+            "Schadensradius 600 statt 500.",
+            "Rauchsäule, zwei Druckringe, Krater, Wackeln, tiefer Knall."
+          ],
+          "commits": [
+            {
+              "sha": "5f49fdd",
+              "text": "Flug, Einschlag und Radius (der Commit enthält auch Rekruten-Bild und Zwischenkopien)."
+            }
+          ]
         }
       ]
     },
