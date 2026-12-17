@@ -76,6 +76,31 @@
       ]
     },
     {
+      "id": "rematch",
+      "status": "test",
+      "version": 233,
+      "theme": "Bedienung",
+      "icon": "🔁",
+      "title": "Revanche nur, wenn beide wollen",
+      "what": "Wer nach einem Spiel gegen einen Menschen auf „Nochmal spielen“ klickt, macht nur ein Angebot. Der andere bleibt auf seiner Auswertung, bis er selbst „Annehmen“ klickt oder ins Hauptmenü geht.",
+      "try": "Zu zweit ein Spiel beenden. Einer klickt „Nochmal spielen“, der andere sollte seine Auswertung behalten und unten den Hinweis „… möchte noch einmal spielen“ mit „Annehmen“ sehen.",
+      "why": "Bisher hat der Klick eines Spielers beide sofort in die nächste Runde gezogen, auch wenn der andere noch die Statistik las.",
+      "details": [
+        "Gegen einen Menschen braucht eine Revanche beide Klicks. Der erste Klick ist ein Angebot, der Knopf zeigt „Warte auf Gegner … (abbrechen)“, und ein zweiter Klick nimmt das Angebot zurück.",
+        "Der andere sieht unten auf der Auswertung den Hinweis und den Knopf „Annehmen“. Nichts reißt ihn von der Seite weg, er kann sich beliebig lange Zeit lassen.",
+        "Stimmen beide zu, geht es direkt in die Fraktionswahl. Annehmen ist der Bereit-Klick, es gibt keine zusätzliche Lobby mehr.",
+        "Verlässt der Anbieter den Raum, verschwindet sein Angebot. Verlässt der Gegner den Raum, ist „Nochmal spielen“ gesperrt und der Hinweis sagt es.",
+        "Gegen den Bot ändert sich nichts: Der Klick startet sofort.",
+        "Nebenbei: Die Farbwahl für die nächste Runde wird jetzt auch gegen den Bot zurückgesetzt, wenn es direkt in die Fraktionswahl geht."
+      ],
+      "commits": [
+        {
+          "sha": "(dieser Commit)",
+          "text": "Server: Angebot je Spieler (`again`), Start erst bei beiden. Auswertungsseite: Hinweis, Annehmen, Warten. Test `test/rt-rematch.mjs`."
+        }
+      ]
+    },
+    {
       "id": "bomber",
       "status": "test",
       "version": 227,
