@@ -168,7 +168,7 @@ export function createRenderer(cv) {
   let oil = [0, 0];
   let extra = [[false, false], [false, false], [false, false]]; // chip factory, research center, satellite station
   // yard buildings of both teams; rebuilt only when something was built or upgraded
-  function setBuildings(o, e = [[false, false], [false, false], [false, false]]) {
+  function setBuildings(o, e = [[false, false], [false, false], [false, false], [0, 0]]) {
     if (o[0] === oil[0] && o[1] === oil[1] && String(e) === String(extra)) return;
     oil = [...o]; extra = e.map((x) => [...x]);
     rebuildBases();
@@ -725,32 +725,35 @@ export function createRenderer(cv) {
       const dx = f.x2 - f.x, dy = f.y2 - f.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, a = Math.min(1, f.l / 0.18);
       const nz = shot.nozzle(f.id), sx = nz ? nz.x : f.x + ux * 14, sy = nz ? nz.y : f.y + uy * 14, h0 = nz ? nz.h : 14, len = Math.max(1, Math.hypot(f.x2 - sx, f.y2 - sy)); // out of the nozzle of the model (shot-fx.js)
       f.reach = Math.min(len, (f.reach || 0) + Math.min(0.05, now - (f.at || now)) * FIRE_SPEED); f.at = now;
-      const front = f.reach / len, n = Math.min(most, Math.max(10, Math.round(len / 18))), flow = (now * 1100 * n / len / 3) % 1;
+      const hot = f.hot ? 1 : 0, big = hot ? 1.55 : 1; // the Lobster's jet: broader, denser and whiter, it burns hotter than the Scorcher's
+      const front = f.reach / len, n = Math.min(most, Math.max(10, Math.round(len / (hot ? 15 : 18)))), flow = (now * 1100 * n / len / 3) % 1;
       for (let k = 0; k < n; k++) {
         const q = (k + flow) / n;
         if (q > front) break;
         const wob = (Math.sin(now * 11 + k * 1.7 + f.seed) + 0.6 * Math.sin(now * 23 - k * 2.9)) * q * 11;
         const x = sx + ux * len * q - uy * wob, y = sy + uy * len * q + ux * wob, h = h0 + (9 - h0) * q + Math.sin(now * 9 + k * 1.3 + f.seed) * q * 7;
         const tip = front < 1 ? 1 + 0.8 * Math.max(0, 1 - (front - q) * 5) : 1; // the front rolls up while it is still flying
-        const size = (9 + 50 * Math.pow(q, 0.8)) * tip, rot = k * 1.9 + now * (k % 2 ? 2.2 : -1.8), soft = a * Math.min(1, 0.35 + k / 3);
-        puff(x, y, h, size * 1.5, 1, 0.4 - 0.3 * q, 0.03, soft * 0.16, true, -rot); // warm haze around the stream
-        puff(x, y, h, size, 1, 0.66 - 0.5 * q, 0.06 - 0.04 * q, soft * (0.66 - 0.28 * q), false, rot); // orange to deep red
+        const size = (9 + 50 * Math.pow(q, 0.8)) * tip * big, rot = k * 1.9 + now * (k % 2 ? 2.2 : -1.8), soft = a * Math.min(1, 0.35 + k / 3);
+        puff(x, y, h, size * 1.5, 1, 0.4 - 0.3 * q + hot * 0.12, 0.03, soft * (hot ? 0.24 : 0.16), true, -rot); // warm haze around the stream
+        puff(x, y, h, size, 1, 0.66 - 0.5 * q + hot * 0.16, 0.06 - 0.04 * q, soft * (0.66 - 0.28 * q), false, rot); // orange to deep red
         if (q < 0.7) puff(x, y, h + 1, size * 0.55, 1, 0.82 - 0.4 * q, 0.45 - 0.5 * q, soft * (0.75 - q), true, rot * 1.4); // bright core
+        if (hot && q < 0.8) puff(x, y, h + 2, size * 0.36, 1, 0.97 - 0.2 * q, 0.85 - 0.6 * q, soft * (0.9 - q), true, -rot * 1.8); // white heat
+        if (hot && q < 0.2) puff(x, y, h + 2, size * 0.5, 0.35, 0.6, 1, soft * (0.8 - q * 3), true, rot * 2); // blue root
       }
-      puff(sx, sy, 14, 15, 1, 0.75, 0.45, a * 0.8, true, now * 6); // glow at the nozzle
+      puff(sx, sy, 14, 15 * big, 1, 0.75 + hot * 0.15, 0.45 + hot * 0.35, a * 0.8, true, now * 6); // glow at the nozzle
       const hit = Math.max(0, Math.min(1, (front - 0.85) / 0.15)) * a; // the burst only once the fire has arrived
       if (hit <= 0) continue;
       const beat = 1 + 0.1 * Math.sin(now * 13 + f.seed);
-      puff(f.x2, f.y2, 8, 150 * beat, 1, 0.4, 0.06, hit * 0.26, true, now * 0.5); // glow on the ground
+      puff(f.x2, f.y2, 8, 150 * beat * big, 1, 0.4 + hot * 0.15, 0.06, hit * 0.26, true, now * 0.5); // glow on the ground
       for (let i = 0; i < 7; i++) { // clouds of fire rolling up around the target
         const up = (now * 1.3 + i / 7 + f.seed) % 1, an = i * 0.9 + now * 1.4, fade = Math.sin(Math.PI * Math.min(1, up * 0.9 + 0.1));
-        puff(f.x2 + Math.cos(an) * 20 * (0.5 + up), f.y2 + Math.sin(an) * 20 * (0.5 + up), 8 + up * 70, (30 + 34 * up) * beat, 1, 0.55 - 0.42 * up, 0.03, hit * fade * 0.6, false, an);
+        puff(f.x2 + Math.cos(an) * 20 * (0.5 + up), f.y2 + Math.sin(an) * 20 * (0.5 + up), 8 + up * 70, (30 + 34 * up) * beat * big, 1, 0.55 - 0.42 * up + hot * 0.14, 0.03, hit * fade * 0.6, false, an);
       }
       for (let i = 0; !PERF.on && i < 3; i++) { // thin smoke drifting off
         const up = (now * 0.6 + i / 3 + f.seed * 0.37) % 1;
         puff(f.x2 + up * 34, f.y2 - up * 20, 40 + up * 90, 30 + 40 * up, 0.16, 0.13, 0.12, hit * 0.3 * Math.sin(Math.PI * up), false, i * 2 + now * 0.4);
       }
-      puff(f.x2, f.y2, 14, 36 * beat, 1, 0.75, 0.35, hit * 0.6, true, -now * 3);
+      puff(f.x2, f.y2, 14, 36 * beat * big, 1, 0.75 + hot * 0.2, 0.35 + hot * 0.4, hit * (hot ? 0.8 : 0.6), true, -now * 3);
     }
     for (let i = used; i < fire.length; i++) fire[i].visible = false;
   }
@@ -1086,7 +1089,8 @@ export function createRenderer(cv) {
           const want = airLift(), nt = performance.now();
           e.lift ??= want;
           e.lift += (want - e.lift) * Math.min(1, ((nt - (e.lt ?? nt)) / 1000) * (want > e.lift ? 3.5 : 1.8)); e.lt = nt;
-          e.group.position.y += e.lift;
+          const alt = u.alt ?? 1; // a bomber on its airfield sits on the ground (sim.js: u.alt)
+          e.group.position.y += e.lift * alt - (1 - alt) * 20 * Q * WS * USC;
         }
         // a helicopter comes down when its crew has to get out
         const down = u.evac;

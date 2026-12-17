@@ -6,7 +6,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { UNITS, H, Q, ART_EL } from './sim.js';
 import { RT, YARD, YARD_SCALE, WORKS } from './rt.js';
-import { buildFactory, buildAirfield } from './base-military.js';
+import { buildLobster } from './model-lobster.js';
+import { buildFactory, buildAirfield, buildPad } from './base-military.js';
+import { AIRFIELD } from './sim.js';
 import { terrainH } from './terrain.js';
 import { buildTank, buildAmx } from './model-tank.js';
 import { buildFortNest } from './model-mgx.js';
@@ -218,6 +220,8 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     Object.assign(dyn, buildAmx({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'kol') {
     Object.assign(dyn, buildTank({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'lob') { // Aegis flame tank, see model-lobster.js
+    Object.assign(dyn, buildLobster({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'mas') {
     Object.assign(dyn, buildMastodon({ g, mat: (col) => mat(col, ghost), S, sh }), { slide: 2.4 });
   } else if (k === 'mor' && !OLD.has('mor')) { // howitzer in a sandbag pit with its crew, see model-artillery.js
@@ -249,7 +253,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
 
 // The burnt-out body of a destroyed ground vehicle: its own model, slumped and charred, the turret blown off its ring.
 // seed (0..1) makes every wreck lie a little differently.
-export const HAS_WRECK = { mas: 1, kol: 1, mini: 1, tec: 1, bik: 1, med: 1, rad: 1, dro: 1, bmb: 1, mor: 1, pak: 1, mg: 1 };
+export const HAS_WRECK = { mas: 1, lob: 1, kol: 1, mini: 1, tec: 1, bik: 1, med: 1, rad: 1, dro: 1, bmb: 1, mor: 1, pak: 1, mg: 1 };
 const charred = ['#1d1a18', '#2b2522', '#3a2a20'].map((c) => new THREE.MeshLambertMaterial({ color: c }));
 export function buildWreck(kind, seed) {
   const { group, dyn } = buildUnit(kind, false), s = seed < 0.5 ? -1 : 1;
@@ -369,7 +373,7 @@ export function poseUnit(m, u, t) {
   // Vehicles move calmly and physically: the body dips when it brakes and rises when it speeds up (acc), leans out of a turn (yr), and
   // rolls over the ground very slightly. Rotations are SET every frame (never added up).
   const yr = m.yr || 0, acc = m.acc || 0, clamp = (v, lim) => Math.max(-lim, Math.min(lim, v));
-  if (u.t === 'kol' || u.t === 'mas' || u.t === 'mini' || u.t === 'tec' || u.t === 'bik' || u.t === 'med' || u.t === 'rad') {
+  if (u.t === 'kol' || u.t === 'mas' || u.t === 'lob' || u.t === 'mini' || u.t === 'tec' || u.t === 'bik' || u.t === 'med' || u.t === 'rad') {
     const vg = [[0.006, 0.06], [0.004, 0.085], [0.008, 0.045], [0.005, 0.07], [0.007, 0.055]][(m.gv || 0) % 5]; // five ways to roll over the ground
     gp.rotation.z = clamp(acc * 0.0005, 0.045) + mk * vg[0] * Math.sin(dist * vg[1]); // nose up when speeding up, down when braking; a slow swell over the ground
     gp.rotation.x = clamp(yr * 0.04, 0.04); // leans out of a turn
@@ -423,14 +427,14 @@ export const moduleAt = (name, team) => {
 // factories: level of each team's weapons factory, 0 = none; ecos: who has an economy building
 /** One yard building at level 1 for the picture on its card: the whole base plus where this site's pad lies (the camera clips the rest away). */
 export function siteModel(key) {
-  const { root } = buildBases(0, [1, 0], [true, false], [true, false], [true, false]), { back, side } = YARD[key];
-  return { root, at: f2w(-back, H / 2 + side), half: 122 * S * YARD_SCALE };
+  const { root } = buildBases(0, [1, 0], [true, false], [true, false], [true, false]), air = key === 'air', { back, side } = air ? WORKS.airfield : YARD[key];
+  return { root, at: f2w(-back, H / 2 + side), half: (air ? 230 : 122) * S * YARD_SCALE };
 }
 export function buildBases(...args) {
   TINT = skin() === 'desert';
   try { return buildBasesInner(...args); } finally { TINT = false; }
 }
-function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, false], sat = [false, false]) {
+function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, false], sat = [false, false], air = [0, 0]) {
   const root = new THREE.Group(), movers = []; // movers: the moving parts of the oil rigs (pump jacks, travelling block)
   const SAND = '#dfe6ec', SD = '#b9c4cd', CON = '#cfd8df', DK = '#4a5864', SL = '#93a1ad', WN = '#22313d', ACC = [current.own, current.enemy], CC = ['#c7d1d9', '#b4c0ca', '#d6dee4', '#a9b6c1', '#bec9d2'];
   for (const tm of [0, 1]) {
@@ -614,6 +618,11 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
         k.box((edge + half) / 2, 0, edge - half, 44, 0, 1.6, skin() === 'desert' ? '#a98c60' : CON);
         make({ P: parts(S), g, A, tm, S, mat, fx: fxOf(g) });
       });
+    }
+    // the landing places of the bombers: one stands from the start, each upgrade of the airfield adds one
+    for (let i = 0; i <= (air[tm] || 0); i++) {
+      const { back, side } = AIRFIELD.pads[i];
+      add(-back / Q, side / Q, (k, g) => buildPad({ P: parts(S), g, A, i, mat, fx: fxOf(g) }));
     }
     // ground fence: posts and two wires (groundBase)
     const HL = H / 2 / Q, back = (BASE_DEPTH - 30) / Q;

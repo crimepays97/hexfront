@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { createRt, rtAdvance, rtApply, RT } from "../public/rt.js";
 import { cardPrice, chipPrice, placesOf, TIER } from "../public/rt-cards.js";
-import { simUnit, UNITS, BMB, REPAIRABLE } from "../public/sim.js";
+import { simUnit, UNITS, BMB, REPAIRABLE, AIRFIELD, airPlace } from "../public/sim.js";
 
 const world = (facs = ["aegis", "cartel"]) => {
   const b = createRt(3, { factions: facs, houses: false }); b.money = [9e8, 9e8]; b.oil = [9999, 9999]; b.chips = [999, 999];
@@ -21,7 +21,7 @@ describe("Bomber", () => {
     expect(TIER.bmb).toBe(4);
     expect(placesOf("bmb")).toBe(10);
     expect(UNITS.bmb.fuel).toBeGreaterThan(UNITS.mas.fuel); // thirstier than the Mastodon
-    expect(BMB).toMatchObject({ d1: 1500, d2: 500, ring: 100, outer: 150 });
+    expect(BMB).toMatchObject({ carpet: 8, length: 1000, splash: 125, dmg: 500, load: 5 });
     expect(REPAIRABLE.has("bmb")).toBe(true);
   });
   it("really flies a third faster than the Cobra plus 30 %, listed and in the field (cruising and in combat)", () => {
@@ -57,25 +57,20 @@ describe("Bomber", () => {
     expect(ev.some((e) => e.k === "bmbdrop")).toBe(true);
     const hit = ev.find((e) => e.k === "bmbhit");
     expect(hit).toBeTruthy();
-    expect(hit.r1).toBe(100);
-    expect(hit.r2).toBe(150);
+    expect(hit.r2).toBe(125);
     expect(near.hp).toBeLessThan(near.mh); // the tank (1200 hp) took the bomb
   });
-  it("damage bands: 1500 inside 100, 500 between 100 and 150, none beyond (tank, tough enough to survive both)", () => {
+  it("every bomb does 500 within 125 of its impact, nothing beyond", () => {
     const b = world();
-    const bm = mk(b, { t: "bmb", team: 0, x: 3000, y: 2500 });
-    bm.cd = 99; // no automatic drop; drop by hand
-    const half = UNITS.mas.rad * 0.5; // the distance is taken to the edge of the body
-    const offs = [0, BMB.ring + half + 15, BMB.outer + half + 15]; // three tanks (3600 hp each) far apart, each with its own bomb
+    const bm = mk(b, { t: "bmb", team: 0, x: 3000, y: 2500 }); bm.cd = 99;
+    const half = UNITS.mas.rad * 0.5;
+    const offs = [0, BMB.splash + half - 5, BMB.splash + half + 15];
     const mas = offs.map((_, i) => mk(b, { t: "mas", team: 1, x: 5000, y: 600 + i * 1400 }));
-    run(b, 0.1); // let them settle, then aim each bomb at its own distance from where the tank really stands
+    run(b, 0.1);
     b.drops = mas.map((m, i) => ({ x0: m.x - offs[i], y0: m.y, x1: m.x - offs[i], y1: m.y, t: 0, T: 0.01, team: 0, src: bm.id }));
     const hp0 = mas.map((m) => m.hp);
     rtAdvance(b, b.tick + 1, []);
-    const lost = mas.map((m, i) => Math.round(hp0[i] - m.hp));
-    expect(lost[0]).toBe(1500);
-    expect(lost[1]).toBe(500);
-    expect(lost[2]).toBe(0);
+    expect(mas.map((m, i) => Math.round(hp0[i] - m.hp))).toEqual([500, 500, 0]);
   });
   it("never hurts its own side or aircraft", () => {
     const b = world();
@@ -91,13 +86,59 @@ describe("Bomber", () => {
     run(c, 0.2);
     expect(heli.hp).toBe(heli.mh);
   });
-  it("comes round for the next run on a wide circle and drops again", () => {
+  it("lays 8 bombs over 1000 units from the first enemy on", () => {
     const b = world();
     mk(b, { t: "bmb", team: 0, x: 3000, y: 2500 });
-    b.oil[1] = 0; // no oil on the other side: its tank stands still
-    mk(b, { t: "mas", team: 1, x: 4200, y: 2500 }); // 3600 hp: survives the first bombs
-    const ev = run(b, 60);
-    expect(ev.filter((e) => e.k === "bmbdrop").length).toBeGreaterThanOrEqual(2);
+    b.oil[1] = 0;
+    const t = mk(b, { t: "mas", team: 1, x: 4200, y: 2500 });
+    const ev = [];
+    for (let s = 0; s < 12 * 60; s++) rtAdvance(b, b.tick + 1, ev);
+    const d = ev.filter((e) => e.k === "bmbdrop");
+    expect(d.length).toBe(8);
+    expect(Math.hypot(d[0].x1 - t.x, d[0].y1 - t.y)).toBeLessThan(90);
+    expect(Math.hypot(d[7].x1 - d[0].x1, d[7].y1 - d[0].y1)).toBeCloseTo(1000, 0);
+  });
+  const pad = (b, team, i) => airPlace(b, team, AIRFIELD.pads[i]);
+  const onGround = (u) => u.bm?.ph === "load";
+  it("flies home after the carpet, loads 5 s on a free place and goes out again", () => {
+    for (const team of [0, 1]) {
+      const b = world();
+      const x = team ? b.w - 3000 : 3000;
+      const bm = mk(b, { t: "bmb", team, x, y: 2500 });
+      b.oil[1 - team] = 0;
+      mk(b, { t: "mas", team: 1 - team, x: team ? x - 1200 : x + 1200, y: 2500 }).hp = 1e6;
+      const ev = [];
+      let landed = -1, left = -1, drops = 0;
+      for (let s = 0; s < 120 * 60; s++) {
+        rtAdvance(b, b.tick + 1, ev);
+        if (landed < 0 && onGround(bm)) { landed = s; drops = ev.filter((e) => e.k === "bmbdrop").length; expect(bm.x).toBeCloseTo(pad(b, team, 0).x, 0); expect(bm.y).toBeCloseTo(pad(b, team, 0).y, 0); }
+        if (landed >= 0 && left < 0 && !onGround(bm)) left = s;
+      }
+      expect(drops).toBe(8);
+      expect((left - landed) / 60).toBeCloseTo(5, 0);
+      expect(ev.filter((e) => e.k === "bmbdrop").length).toBeGreaterThanOrEqual(16);
+      expect(bm.dead).toBeFalsy();
+    }
+  });
+  it("circles the airfield when no place is free; an upgrade costs 150.000 and adds one, up to five", () => {
+    const b = world();
+    const planes = [0, 1, 2].map((i) => { const u = mk(b, { t: "bmb", team: 0, x: 900, y: 2000 + i * 500 }); u.bm = { ph: "home", t: 0 }; u.away = true; return u; });
+    let most = 0;
+    const watch = (secs) => { for (let s = 0; s < secs * 60; s++) { rtAdvance(b, b.tick + 1, []); most = Math.max(most, planes.filter(onGround).length); } };
+    watch(60);
+    expect(most).toBe(1);
+    const m0 = b.money[0];
+    expect(rtApply(b, 0, { type: "upgrade", key: "air" })).toBeNull();
+    expect(m0 - b.money[0]).toBe(150_000);
+    for (let i = 1; i < 5; i++) expect(rtApply(b, 0, { type: "upgrade", key: "air" })).toBeNull();
+    expect(rtApply(b, 0, { type: "upgrade", key: "air" })).toBe("bad");
+    expect(b.airLv).toEqual([5, 0]);
+    const q = world(); q.airLv = [2, 0];
+    const more = [0, 1, 2, 3].map((i) => { const u = mk(q, { t: "bmb", team: 0, x: 900, y: 1500 + i * 500 }); u.bm = { ph: "home", t: 0 }; u.away = true; return u; });
+    let max = 0; const seen = new Set();
+    for (let s = 0; s < 90 * 60; s++) { rtAdvance(q, q.tick + 1, []); const g = more.filter(onGround); max = Math.max(max, g.length); g.forEach((u) => seen.add(u.id)); expect(new Set(g.map((u) => u.pad)).size).toBe(g.length); }
+    expect(max).toBeLessThanOrEqual(3);
+    expect(seen.size).toBe(4);
   });
   it("turns on a circle that fits its speed: never tighter than R, no snapping", () => {
     const b = world();
@@ -108,7 +149,7 @@ describe("Bomber", () => {
     for (let s = 0; s < 40 * 60; s++) {
       rtAdvance(b, b.tick + 1, []);
       if (bm.dead) break;
-      if (last !== null && bm.hd !== undefined) { let df = Math.abs(bm.hd - last); if (df > Math.PI) df = 2 * Math.PI - df; worst = Math.max(worst, df * 60); }
+      if (last !== null && bm.hd !== undefined && !bm.away) { let df = Math.abs(bm.hd - last); if (df > Math.PI) df = 2 * Math.PI - df; worst = Math.max(worst, df * 60); }
       last = bm.hd;
     }
     expect(worst).toBeLessThanOrEqual((UNITS.bmb.s + 115 * (UNITS.bmb.s / UNITS.dro.s)) / BMB.R + 0.05); // rad/s: the circle stays R at the cruising speed too

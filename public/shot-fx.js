@@ -152,7 +152,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     const d = e.dyn, key = gunKey(t, w) + (t === 'sol' ? '' : ':' + t);
     let par = null, dir = X1, two = false;
     if (t === 'sol') par = d.wg;
-    else if (t === 'kol' || t === 'mas' || t === 'mor') { par = d.bg; dir = new THREE.Vector3(d.ec ?? 1, d.es ?? 0, 0); }
+    else if (t === 'kol' || t === 'mas' || t === 'lob' || t === 'mor') { par = d.bg; dir = new THREE.Vector3(d.ec ?? 1, d.es ?? 0, 0); }
     else if (t === 'mini') par = d.gun;
     else if (t === 'tec') par = d.tec?.gun;
     else if (t === 'mg') par = d.nest?.gun;
@@ -310,7 +310,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
 
   // ----- rounds in flight: drawn from the muzzle of the model to the body of the target -----
   const rounds = new Map();
-  const bodyHigh = (u) => (UNITS[u.t].air ? 26 * Q : u.t === 'sol' ? 10 : u.t === 'mas' ? 16 : 11) * 2.2; // where a round strikes: about the middle of the drawn body (field units over the ground)
+  const bodyHigh = (u) => (UNITS[u.t].air ? 26 * Q : u.t === 'sol' ? 10 : u.t === 'mas' || u.t === 'lob' ? 16 : 11) * 2.2; // where a round strikes: about the middle of the drawn body (field units over the ground)
   const hash3 = (a, b) => { const h = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return h - Math.floor(h); };
   const _p = new THREE.Vector3(), _t = new THREE.Vector3(), _o = new THREE.Vector3(), _dir = new THREE.Vector3(), _tail = new THREE.Vector3();
   /** Draws all rounds; false when the former beams shall be drawn instead (?fxold=1). */

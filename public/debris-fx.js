@@ -103,6 +103,7 @@ const hashStr = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) 
 // kw = scale of the wheels (real wheel radius against the 3.8 of the shape), ks = scale of everything else
 const KINDS = {
   kol: { len: 17, side: 11, top: 11, kw: 0.8, ks: 1, plan: { lid: [1, 1], wheel: [2, 3], track: [2, 2], plate: [2, 3], bent: [1, 2], chunk: [2, 3] } },
+  lob: { len: 22, side: 16, top: 13, kw: 1, ks: 1.3, plan: { lid: [1, 1], wheel: [3, 4], track: [3, 3], plate: [4, 5], bent: [2, 3], chunk: [3, 4] } },
   mas: { len: 21, side: 13, top: 13, kw: 0.95, ks: 1.25, plan: { lid: [1, 1], wheel: [3, 4], track: [3, 3], plate: [4, 5], bent: [2, 3], chunk: [3, 4] } },
   mini: { len: 12, side: 9, top: 9, kw: 1.0, ks: 0.9, plan: { wheel: [4, 4], plate: [2, 3], bent: [1, 2], chunk: [2, 3] } },
   bik: { len: 8, side: 4, top: 6, kw: 1.0, ks: 0.7, plan: { wheel: [2, 2], plate: [1, 2], bent: [1, 2], chunk: [1, 2] } },

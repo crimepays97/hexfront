@@ -138,7 +138,7 @@ const EXTRA = {
   worker: () => ({ o: buildWorker(), fit: 0.66, turn: 0.75 }),
 };
 for (const [k, make] of Object.entries(RESEARCH)) EXTRA['r_' + k] = () => ({ o: make(), fit: 0.74, turn: 0.28 });
-for (const key of ['oil', 'chip', 'lab', 'sat']) EXTRA[key] = () => { const s = siteModel(key); return { o: s.root, fit: 0.62, turn: 0.75, site: s }; };
+for (const key of ['oil', 'chip', 'lab', 'sat', 'air']) EXTRA[key] = () => { const s = siteModel(key); return { o: s.root, fit: 0.62, turn: 0.75, site: s }; };
 
 export function createCardModel() {
   const canvas = document.createElement('canvas');

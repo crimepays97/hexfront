@@ -41,6 +41,7 @@ export const RT = {
   chipStart: 0,
   chipRate: [0, 0.75, 1.5, 2.625, 4.5], // microchips per second by level of the chip factory (0 = none built); 75 % of the first proposal (Ben 16.12.2026)
   chipCost: [150_000, 100_000, 200_000, 400_000], // build, then the three upgrades
+  airCost: 150_000, airMax: 5, // airfield: every upgrade adds one landing place for the bombers (one stands from the start)
   oilPrice: 25, // money for one oil sold: 2.500 for a lot of 100
   chipPrice: 100, // money for one microchip sold: 10.000 for a lot of 100 (Ben 17.12.2026)
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
@@ -76,6 +77,8 @@ export const YARD_SCALE = 1.5;
 export const WORKS = { factory: { back: 1800, side: -900 }, airfield: { back: 1850, side: 780 } };
 /** Field position of a building site of a team. */
 export const sitePos = (team, key) => ({ x: team === 0 ? -YARD[key].back : RT.w + YARD[key].back, y: RT.h / 2 + (team === 0 ? 1 : -1) * YARD[key].side });
+/** Field position of one of the two works at the back. */
+export const worksPos = (team, key) => ({ x: team === 0 ? -WORKS[key].back : RT.w + WORKS[key].back, y: RT.h / 2 + (team === 0 ? 1 : -1) * WORKS[key].side });
 /** Where a wave can be centred (the whole row stays on the field). */
 export const clampSpawnY = (y) => Math.max(RT.spawnHalf, Math.min(RT.h - RT.spawnHalf, y));
 
@@ -86,7 +89,7 @@ export const workerPrice = (n) => {
   return Math.round(p);
 };
 export const oilRate = (b, team) => RT.oilRate[b.oilLv[team]] * (b.research?.[team]?.opec ? 1.5 : 1);
-export const VEHICLE = { mas: 1, kol: 1, mini: 1, tec: 1, dro: 1, bmb: 1 }; // the units active armor hardens
+export const VEHICLE = { mas: 1, lob: 1, kol: 1, mini: 1, tec: 1, dro: 1, bmb: 1 }; // the units active armor hardens
 /** Kevlar (infantry) and active armor (vehicles): 20 % more health, once per unit. Done here, not in the order, so the preview never touches units. */
 function harden(b) {
   for (const u of b.units) {
@@ -162,6 +165,7 @@ export function createRt(seed, opts = {}) {
   b.queue = [{}, {}];
   b.bonusOf = [false, false];
   b.town = [0, 0]; // points collected so far (houses and breakthroughs; the first to HOUSE.target wins)
+  b.airLv = [0, 0]; // airfield upgrades (landing places beyond the first)
   b.hup = []; // upgrades of houses ordered and not yet built (house-up.js)
   b.hcamp = []; // buildings with a garrison
   b.hz = makeHouses(opts.houses === false ? [] : b.city); // who holds which house (houses.js; `houses: false` only for tests of other rules)
@@ -246,7 +250,7 @@ export const refund = (key, fac) => (unitPrice(key, fac) * 7) / 10; // taking an
 export function rtApply(b, team, a) {
   const err = applyOne(b, team, a);
   const k = err === null && a ? EVENT_KIND[a.type] : null;
-  if (k && !(a.type === "gnss" && !a.on)) b.events = [...b.events, { t: b.tick, team, k: a.type === "upgrade" && a.key !== "chip" ? "oil" : k, key: a.key }]; // a NEW array: rtPreview runs orders on a shallow copy
+  if (k && !(a.type === "gnss" && !a.on) && a.key !== "air") b.events = [...b.events, { t: b.tick, team, k: a.type === "upgrade" && a.key !== "chip" ? "oil" : k, key: a.key }]; // a NEW array: rtPreview runs orders on a shallow copy
   return err;
 }
 /** Orders that show up as marks on the time axis of the statistics page. */
@@ -396,6 +400,13 @@ function applyOne(b, team, a) {
     b.money[team] -= price;
     b.workers[team]++;
     b.st = { ...b.st, hired: bumpNum(b.st.hired, team, 1) };
+    return null;
+  }
+  if (a?.type === "upgrade" && a.key === "air") {
+    if (b.airLv[team] >= RT.airMax) return "bad";
+    if (b.money[team] < RT.airCost) return "money";
+    b.money[team] -= RT.airCost;
+    b.airLv = b.airLv.map((v, i) => (i === team ? v + 1 : v)); // a new array: rtPreview works on a shallow copy
     return null;
   }
   if (a?.type === "upgrade" && a.key === "chip") {
@@ -739,7 +750,7 @@ export function rtStep(b, ev = []) {
  *  what the rules would refuse. The match itself is not touched. */
 export function rtPreview(b, team, pending = []) {
   const p = {
-    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], chip: [...b.chip], chips: [...b.chips], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
+    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], airLv: [...b.airLv], chip: [...b.chip], chips: [...b.chips], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
     workers: [...b.workers], spawnY: [...b.spawnY], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
   };
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);
@@ -782,7 +793,7 @@ export function rtValid(a) {
   if (a?.type === "gunship") return true;
   if (a?.type === "nuke") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "shot") return (a.gun === 0 || a.gun === 1) && Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
-  if (a?.type === "upgrade") return a.key === undefined || a.key === "chip";
+  if (a?.type === "upgrade") return a.key === undefined || a.key === "chip" || a.key === "air";
   if (a?.type === "worker") return true;
   if (a?.type === "gnss") return a.on === true || a.on === false;
   if (a?.type === "sell") return Number.isInteger(a.n) && a.n >= 1 && a.n <= 1_000_000;
@@ -800,7 +811,7 @@ export function rtEntry(tick, team, a) {
     fort: () => ({ type: "fort", key: a.key, x: Math.round(a.x), y: Math.round(a.y), ...(a.key === "wire" ? { r: (a.r | 0) & 3 } : {}) }),
     queue: () => ({ type: "queue", key: a.key, d: a.d, ...(a.n > 1 ? { n: a.n } : {}) }),
     build: () => ({ type: "build", key: a.key }),
-    upgrade: () => ({ type: "upgrade", ...(a.key === "chip" ? { key: "chip" } : {}) }),
+    upgrade: () => ({ type: "upgrade", ...(a.key === "chip" || a.key === "air" ? { key: a.key } : {}) }),
     gnss: () => ({ type: "gnss", on: a.on }),
     worker: () => ({ type: "worker", ...(a.d === -1 ? { d: -1 } : {}) }),
     sell: () => ({ type: "sell", n: a.n, ...(a.res === "chips" ? { res: "chips" } : {}) }),

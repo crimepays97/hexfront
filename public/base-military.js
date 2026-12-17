@@ -97,3 +97,17 @@ export function buildAirfield({ P, g, A, tm, mat, fx }) {
   P.box(185, 540, 3, 3, 2, 84, K.STEEL_D); fx.flag(185, 540, 74, 44, 16, 0, tm + 1.5);
   P.flush(g, mat);
 }
+
+/** A landing place of the bombers (i = 0..5): a concrete square with its ring, number bars, lights and a small service shed. */
+export function buildPad({ P, g, A, i, mat, fx }) {
+  P.bev(0, 0, 262, 262, 0, 2.4, K.APRON);
+  for (const s of [-1, 1]) { P.box(s * 128, 0, 5, 262, 2.4, 1.2, A); P.box(0, s * 128, 262, 5, 2.4, 1.2, A); }
+  P.disc(0, 0, 2.4, 0.6, 96, K.ASPHALT, 24); P.disc(0, 0, 3, 0.3, 82, K.PAINT, 24); P.disc(0, 0, 3.3, 0.3, 76, K.ASPHALT, 24);
+  P.box(0, 0, 150, 6, 3.6, 0.4, K.YEL); // the line to line up on
+  for (let n = 0; n <= i; n++) P.box(96, -((i * 14) / 2) + n * 14, 34, 7, 2.6, 0.8, K.PAINT); // its number, as bars
+  P.bev(-104, -96, 34, 44, 2.4, 24, K.WALL, 1); P.box(-104, -96, 38, 48, 26.4, 4, A); // service shed
+  for (let n = 0; n < 3; n++) P.disc(-108 + n * 12, -58, 2.4, 14, 5, n % 2 ? K.OLIVE : K.YEL, 8);
+  P.box(-116, 112, 3, 3, 2.4, 60, K.STEEL_D); P.box(-112, 112, 10, 14, 60, 6, K.DARK); // flood light
+  for (const [x, y] of [[-118, -118], [118, -118], [118, 118], [-118, 118]]) fx.blink(x, y, 8, '#ffd75a', i + x * 0.01);
+  P.flush(g, mat);
+}

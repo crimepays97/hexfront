@@ -43,6 +43,7 @@ export function cardSplash(key, research = {}) {
   if (u?.spl) return [[u.d, u.sp], [u.d * u.splF, u.spl]];
   if (u?.burst) return [[u.d, u.burst]];
   if (key === 'kol') return [[u.d * TANK_SPLASH.share, TANK_SPLASH.r]];
+  if (key === 'lob') return [[u.d * u.splash, u.blast]];
   if (key === 'mas') return [[u.d * MAS_SPLASH.share, MAS_SPLASH.r]];
   return null;
 }
@@ -66,9 +67,10 @@ const DESC = {
     snp: 'Größte Reichweite der Infanterie: erledigt Schützen, bevor sie feuern können.',
     tec: 'Umgebauter Pickup mit MG: sehr schnell, jagt Infanterie, hält selbst wenig aus.',
     kol: 'Schwere Panzerung, schwere Kanone: rollt durch Infanterie.',
+    lob: 'Massiver Räumpanzer mit Flammenwerfer',
     mas: 'Ein Schuss, ein Kampfpanzer: langsam, durstig und gegen Luftziele wehrlos.',
     dro: 'Schnell und wendig aus der Luft, fliegt über jedes Hindernis.',
-    bmb: 'Fliegt Bombenangriffe auf Bodenziele: 1500 Schaden im Kern, 500 am Rand, auch gegen Häuser. Braucht nach jedem Abwurf eine große Runde, durstig und teuer.',
+    bmb: 'Legt ab dem ersten anvisierten Gegner einen Teppich aus 8 Bomben (je 500 Schaden), auch gegen Häuser. Fliegt danach zum Flugplatz und lädt 5 s nach.',
     mini: 'Minigun: mäht Infanterie nieder und holt Hubschrauber herunter.',
     mor: 'Größte Reichweite im Spiel, Flächenschaden; trifft nichts in der Nähe.',
     mg: 'Hält eine Linie: schnelles Dauerfeuer aus fester Stellung.',
@@ -93,9 +95,10 @@ const DESC = {
     snp: 'Longest infantry range: picks off shooters before they can fire.',
     tec: 'Converted pickup with a machine gun: very fast, hunts infantry, takes little punishment.',
     kol: 'Heavy armour, heavy gun: rolls through infantry.',
+    lob: 'Massive clearance tank with a flamethrower',
     mas: 'One shot, one battle tank: slow, thirsty and helpless against aircraft.',
     dro: 'Fast and agile from the air, flies over every obstacle.',
-    bmb: 'Flies bombing runs on ground targets: 1500 damage in the core, 500 at the edge, houses too. Needs a wide circle after every drop; thirsty and expensive.',
+    bmb: 'Lays a carpet of 8 bombs (500 damage each) from the first enemy it aims at, houses too. Then flies home to the airfield and reloads for 5 s.',
     mini: 'Minigun: mows infantry down and shoots helicopters.',
     mor: 'Longest range in the game, area damage; cannot hit anything close by.',
     mg: 'Holds a line: rapid fire from a fixed position.',
@@ -154,5 +157,6 @@ export function buildTip(key, lang, ctx = {}) {
     return head + row(b.level, lv > 0 ? `${lv}/${RT.oilRate.length - 1}` : "0") + row(b.out, `${lv > 0 ? RT.oilRate[lv] : 0} ${b.unitOil}`) + row(b.outAll, RT.oilRate.slice(1).join(" / ") + " " + b.unitOil) +
       row(b.up, cost === undefined ? b.maxed : `${num(cost, l)} $`) + row(b.sell, `${RT.oilPrice} $ ${b.perOil}`);
   }
+  if (key === 'air') return head + row(l === 'de' ? 'Landeplätze' : 'Landing places', `${1 + (ctx.airLv || 0)}/${1 + RT.airMax}`) + ((ctx.airLv || 0) >= RT.airMax ? '' : row(b.up, `${num(RT.airCost, l)} $`)) + row(b.fn, l === 'de' ? 'Bomber laden nach' : 'Bombers reload');
   return head + row(b.price, `${num(ctx.prices?.[key] ?? RT.buildCost[key], l)} $`) + row(b.built, ctx[key] ? b.yes : b.no) + row(b.fn, key === 'sat' ? (l === 'de' ? `GNSS-Lizenz, ${num(ctx.gnssCost ?? RT.gnssCost, l)} $/s` : `GNSS licence, ${num(ctx.gnssCost ?? RT.gnssCost, l)} $/s`) : key === 'lab' ? (l === 'de' ? '7 Forschungen (anklicken)' : '7 researches (click)') : b.later);
 }
