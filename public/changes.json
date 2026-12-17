@@ -927,7 +927,7 @@
     {
       "id": "guerillero",
       "status": "test",
-      "version": 292,
+      "version": 293,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -1005,6 +1005,10 @@
         {
           "sha": "8a2b9bc",
           "text": "Nachtrag Ben: 0,1 Schrott/s je Infanterist, Wrack 1 Schrott je 10 Leben, Preise 500/600 Schrott"
+        },
+        {
+          "sha": "60873fe",
+          "text": "Schrottpreise verdoppelt: Panzerkarre 1000, Planierpanzer 1200"
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -1177,7 +1181,7 @@
         },
         {
           "id": "rebellen-schrott",
-          "version": 292,
+          "version": 293,
           "theme": "Spielregeln",
           "icon": "🫡",
           "title": "Rebellen: Schrott statt Pionier, Heckenschütze, Panzerkarre, Planierpanzer",
@@ -1188,7 +1192,7 @@
             "Pionier entfernt: keine Reparatur, kein Wiederaufstellen von Wracks mehr.",
             "Schrott ersetzt die Mikrochips der Rebellen (keine Chipfabrik für sie). Jeder Rebellen-Infanterist auf dem Feld macht 0,1 Schrott pro Sekunde. Jedes Fahrzeug-Wrack trägt 1 Schrott je 10 Leben des Fahrzeugs (BTR 150, Zarewitsch 120); jede Rebelleneinheit ohne Gegner läuft zum nächsten Wrack, auch zu gegnerischen, und holt 2 Schrott pro Sekunde heraus (Tempo KI-gewählt).",
             "Heckenschütze (Tier I, 110.000, 80 HP): alle 1,5 s 40 Schaden, derselbe Schaden pro Sekunde wie der Scharfschütze, Reichweite 1100 (Preis und Reichweite KI-gewählt).",
-            "Panzerkarre (Tier III, 300.000 + 500 Schrott): wie der BTR-97 bewaffnet, 1300 HP. Planierpanzer (Tier III, 350.000 + 600 Schrott): wie der Zarewitsch, 1100 HP. Neue, improvisierte Modelle aus rohen Stahlplatten (HP KI-gewählt).",
+            "Panzerkarre (Tier III, 300.000 + 1000 Schrott): wie der BTR-97 bewaffnet, 1300 HP. Planierpanzer (Tier III, 350.000 + 1200 Schrott): wie der Zarewitsch, 1100 HP. Neue, improvisierte Modelle aus rohen Stahlplatten (HP KI-gewählt).",
             "Abbestellen gibt 70 % des Schrotts zurück; die Anwerbekampagne macht auch den Schrottpreis 20 % billiger."
           ],
           "commits": [
@@ -1199,6 +1203,10 @@
             {
               "sha": "8a2b9bc",
               "text": "Nachtrag Ben: 0,1 Schrott/s je Infanterist, Wrack 1 Schrott je 10 Leben, Preise 500/600 Schrott"
+            },
+            {
+              "sha": "60873fe",
+              "text": "Schrottpreise verdoppelt: Panzerkarre 1000, Planierpanzer 1200"
             }
           ]
         }
