@@ -279,6 +279,11 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 - `/admin` (Seite `public/admin-page.html`, Daten `/api/admin`) zeigt laufende Spiele, Konten mit Discord (zuletzt aktiv), Fraktions-Quoten, Einheiten-Nutzung mit Schaden, Spieler und die Gesamt-Match-Historie. Zugang nur für Discord-Konten in der **Text-Variable `ADMIN_UIDS`** des Workers (`d<Discord-ID>`, kommagetrennt; keine IDs im Repo; ohne Eintrag kommt niemand hinein). Ein nicht freigegebenes Konto sieht seine eigene ID zum Eintragen. Lokal: `ADMIN_UIDS=fake:ada` in `.dev.vars`; `.dev.vars` ändert sich nur mit Neustart von `wrangler dev`.
 - Laufende Spiele melden `begin()` in `game-room.ts` an `Stats.liveStart`, das Ende `settle()` an `liveEnd`; `first_seen`/`last_seen` je Konto (`seen` bei `/api/me`).
 
+## Admin-Seite: Karten statt Commit-Liste (seit 17.12.2026)
+
+- Das Feld oben auf `/admin` zeigt die noch nicht abgenommenen Änderungen als Karten mit Thema, Symbol, kurzer Erklärung in Alltagssprache, „Ausprobieren“ und den Häkchen von Ben und Bene (`public/changes.json`, Darstellung in `admin-page.html`); die technische Commit-Liste steckt darunter zugeklappt.
+- **Pflicht für jede KI:** Jede Änderung, die auf `staging` geht, bekommt in `public/changes.json` einen Eintrag (`status: "test"`, `version`, `theme`, `icon`, `title`, `what` und `try` in einfachen Worten, `ben`/`bene` auf `false`). Sagt ein Mensch „angesehen, ja“, setzt sie das Häkchen. Geht die Änderung nach `main`, wird der Eintrag dort mit `status: "live"` und beiden Häkchen eingetragen.
+
 ## Testsystem (Staging) und Admin-Zugang (seit 17.12.2026, Paket `docs/packages/staging.md`)
 
 - Zweiter Worker `nomanstable-test` (`wrangler.jsonc` `env.staging`, Deploy mit `npx wrangler deploy --env staging`) mit eigener Datenbank. `STAGING=1`: die ganze Seite (Spiel, Lobby, Websocket) ist nur für die Discord-Konten in `ADMIN_UIDS` offen (`src/index.ts`), die Test-Cheats sind an (`/api/me` liefert `cheats`, `game.js` zeigt die Knöpfe nur dann). Auf Live (ohne `STAGING`) lehnt `game-room.ts` die Aktion `give` ab.
