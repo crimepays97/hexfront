@@ -31,7 +31,7 @@
 | Runde | Inhalt | Beleg |
 |---|---|---|
 | 1 Regeln, Karten | Werte `UNITS.med/rad`, `REK`, Karten rek/med/rad in Tier I, Fraktionssperre, Preise, Namen, Karteninfo de/en, Symbole | `test/hotbar.test.ts`, `test/spezial-einheiten.test.ts` (Fraktionssperre, Preise, 5 Mann, 40 HP, +10 % Aegis = 44) |
-| 2 Mechanik | `healStep` (20 HP/s, nie gestapelt, nicht Bau/leer/Basis/tot), `supportStep` (fährt in die Heeresmitte, 110 dahinter, Stadtweg, nie Angriff), Lager-Ausschluss, `radar.js` (Drehwinkel in ganzen Ticks, genau ein Ping je Umdrehung und Gegner, Reichweite, nur Lebende) | 15 Tests in `spezial-einheiten.test.ts`; Messwert: 2 Panzer + Sanitäter schlagen 2 Panzer (1 Überlebender, 18 s statt 14 s) |
+| 2 Mechanik | `healStep` (40 HP/s, vorher 20, nie gestapelt, nicht Bau/leer/Basis/tot), `supportStep` (fährt in die Heeresmitte, 110 dahinter, Stadtweg, nie Angriff), Lager-Ausschluss, `radar.js` (Drehwinkel in ganzen Ticks, genau ein Ping je Umdrehung und Gegner, Reichweite, nur Lebende) | 15 Tests in `spezial-einheiten.test.ts`; Messwert: 2 Panzer + Sanitäter schlagen 2 Panzer (1 Überlebender, 18 s statt 14 s) |
 | 3 Aussehen | `model-medic.js`, `model-radar.js` (Hilfsagenten, von mir verdrahtet), Rekruten in vier Ausstattungen (Stahlhelm, Strickmütze, Schirmmütze, Kopftuch; zu große Jacke, Zivilhose, ein Patronengurt, Armbinde in Teamfarbe), Trümmer, Lenkung, Schüssel dreht mit dem Strahl | Ansicht im Spiel (Bot-Partie) und `model-view.html?w=rek0,rek1,rek2,rek3,uzi` |
 | 4 Anzeige | `radar-fx.js`: grüne Scheibe in Reichweite, Drehstrahl mit Schweif, Pings (Punkt plus sich weitender Ring, 3,5 s) über dem Nebel; grüne Plus-Zeichen beim Heilen | Bildschirmfoto: Scheibe, Schweif, Pings sichtbar; 13 Meshes gezählt |
 | 5 Prüfung | Vollsuite 317/317; Live-Bestellung: 2 Karten ergaben 10 Mann mit 40 HP | `npx vitest run` |
@@ -47,7 +47,7 @@
 
 1. **Wertung des Trupps:** jeder der 5 Männer zählt als 1 Punkt (Tier I) in Kampfkraft und Gebietswertung, also 5 Punkte für 100.000 gegenüber 3,3 beim Hoodlum. Alternative: der ganze Trupp zählt 2 bis 3 Punkte. Empfehlung: erst spielen, dann nachziehen.
 2. **Bestellplatz:** ein Trupp belegt 1 von 30 Plätzen, bringt aber 5 Männer. Alternative: 2 Plätze.
-3. **Heilung in großen Haufen:** 20 HP/s gilt je Einheit, ein Sanitäter heilt einen Haufen von 10 also mit 200 HP/s. Wenn das zu stark ist: Obergrenze der Geheilten je Wagen.
+3. **Heilung in großen Haufen:** 40 HP/s (seit 17.12.2026, vorher 20) gilt je Einheit, ein Sanitäter heilt einen Haufen von 10 also mit 200 HP/s. Wenn das zu stark ist: Obergrenze der Geheilten je Wagen.
 4. **Radar-Umdrehung** (4 s) und **Ping-Dauer** (3,5 s) sind meine Annahmen.
 
 ### Nicht gemacht

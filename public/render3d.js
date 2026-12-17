@@ -10,7 +10,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UNITS as U, statsOf, Q, ART_FA } from './sim.js';
 import { RT } from './rt.js';
-import { skinOf } from './rt-cards.js';
+import { skinOf, FORT_CARDS } from './rt-cards.js';
+import { WIRE } from './wire.js';
 import { createRadarFx } from './radar-fx.js';
 const W = RT.w, H = RT.h; // real-time field (rt.js)
 import { current, onChange, zoneTint } from './colors.js';
@@ -1043,7 +1044,8 @@ export function createRenderer(cv) {
         const wk = skinOf(u), kind = u.t + (wk || '') + (u.rv ? '+rv' : '');
         if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { if (e) dyn.remove(e.group); e = buildUnit(u.t, en, false, u.t !== 'sol' || !!u.w, wk); if (u.rv) improvise(e.group, u.id); e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(USC); unitMap.set(u, e); shot.rig(e, u.t, u.w); }
         seen.add(u);
-        u.ang = u.a !== undefined ? u.a : u.team === 1 ? Math.PI : 0;
+        u.ang = u.a !== undefined ? u.a : u.t === 'wire' && u.wa !== undefined ? Math.atan2(WIRE.dirs[u.wa & 3][1], WIRE.dirs[u.wa & 3][0]) : u.team === 1 ? Math.PI : 0; // a barricade lies as it was turned when it was placed
+        e.fort = !en && (FORT_CARDS.includes(u.card) || u.t === 'mgx' || u.roof !== undefined); // an own emplacement: orange in the analysis view
         e.group.scale.setScalar(u.yard ? USC * (u.t === 'sol' ? 1.2 : 1.6) : USC); // the base is drawn larger, to see and click who is there
         if (u.cons > 0) e.group.scale.y *= 0.08 + 0.92 * (1 - u.cons / RT.buildTicks); // an emplacement under construction rises out of the ground
         e.group.position.copy(f2w(u.x, u.y, u.rz || 0)); e.group.rotation.set(0, -(u.ang + (u.yaw || 0)), 0); // start level every frame, poseUnit adds pitch and roll

@@ -58,7 +58,7 @@ describe("recruit squad (Krasny Vektor)", () => {
 });
 
 describe("field ambulance (Aegis)", () => {
-  it("heals every own unit within 400, 20 HP per second: soldiers, vehicles and emplacements; not the enemy, not beyond", () => {
+  it("heals every own unit within 400, 40 HP per second: soldiers, vehicles and emplacements; not the enemy, not beyond", () => {
     const b = world(["aegis", "cartel"]);
     const med = mk(b, { t: "med", team: 0, x: 3000, y: 2500 });
     const sol = mk(b, { t: "sol", w: "ak", team: 0, x: 3100, y: 2500 });
@@ -72,9 +72,9 @@ describe("field ambulance (Aegis)", () => {
     const NOW = b.tick;
     for (let i = 0; i < 60; i++) stepBattle(b, []);
     // exactly one second: +20 for those in range
-    expect(sol.hp - h0[0]).toBeCloseTo(20, 1);
-    expect(tank.hp - h0[1]).toBeCloseTo(20, 1);
-    expect(nest.hp - h0[2]).toBeCloseTo(20, 1);
+    expect(sol.hp - h0[0]).toBeCloseTo(40, 1);
+    expect(tank.hp - h0[1]).toBeCloseTo(40, 1);
+    expect(nest.hp - h0[2]).toBeCloseTo(40, 1);
     expect(far.hp).toBe(h0[3]);
     expect(foe.hp).toBe(h0[4]);
     expect(med.hp).toBe(med.mh);
@@ -89,7 +89,7 @@ describe("field ambulance (Aegis)", () => {
     expect(sol.hp).toBe(sol.mh);
     sol.hp = sol.mh * 0.1; const h = sol.hp;
     for (let i = 0; i < 60; i++) stepBattle(b, []);
-    expect(sol.hp - h).toBeCloseTo(20, 1); // one second, once
+    expect(sol.hp - h).toBeCloseTo(40, 1); // one second, once
   });
   it("does not heal the dead, what is being built or an empty vehicle; a dead ambulance heals nobody", () => {
     const b = world(["aegis", "cartel"]);
@@ -105,7 +105,7 @@ describe("field ambulance (Aegis)", () => {
   });
   it("has no weapon, and stays behind the middle of the own army", () => {
     const b = world(["aegis", "cartel"]);
-    expect(UNITS.med).toMatchObject({ d: 0, r: 400, s: 80, c: 100_000, heal: 20 });
+    expect(UNITS.med).toMatchObject({ d: 0, r: 400, s: 80, c: 100_000, heal: 40 });
     const med = mk(b, { t: "med", team: 0, x: 2700, y: 2500 });
     const men = [0, 1, 2, 3].map((i) => mk(b, { t: "sol", w: "ak", team: 0, x: 3200 + i * 20, y: 2300 + i * 120 }));
     run(b, 25);
@@ -189,5 +189,27 @@ describe("looks and squad shape", () => {
     expect(REK.off.length).toBe(5);
     expect(new Set(REK.off.map((o) => o.join(","))).size).toBe(5);
     for (const [ox, oy] of REK.off) expect(Math.hypot(ox, oy)).toBeLessThan(100);
+  });
+});
+
+describe("research by faction", () => {
+  it("the Hoodlum workshop is only for the cartel and Krasny Vektor; the rest stays open for everyone", async () => {
+    // @ts-ignore
+    const { researchOpen } = await import("../public/rt-cards.js");
+    expect(researchOpen("diy", "cartel")).toBe(true);
+    expect(researchOpen("diy", "krasny")).toBe(true);
+    expect(researchOpen("diy", "aegis")).toBe(false);
+    expect(researchOpen("diy", "freedom")).toBe(false);
+    expect(researchOpen("diy", null)).toBe(true); // tutorial and tests: no faction
+    for (const k of ["kevlar", "napalm", "stim", "armor", "combat", "opec", "fort2", "fort3"]) expect(researchOpen(k, "aegis")).toBe(true);
+  });
+  it("the server side refuses a research of another faction", async () => {
+    // @ts-ignore
+    const { createRt, rtApply } = await import("../public/rt.js");
+    const b: any = createRt(5, { factions: ["aegis", "cartel"] });
+    b.money = [5e6, 5e6]; b.lab = [true, true];
+    expect(rtApply(b, 0, { type: "research", key: "diy" })).toBe("faction");
+    expect(rtApply(b, 1, { type: "research", key: "diy" })).toBeNull();
+    expect(rtApply(b, 0, { type: "research", key: "kevlar" })).toBeNull();
   });
 });
