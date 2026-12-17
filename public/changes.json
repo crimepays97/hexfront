@@ -819,7 +819,7 @@
     {
       "id": "guerillero",
       "status": "test",
-      "version": 258,
+      "version": 262,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -904,8 +904,8 @@
           "details": [
             "Berittener Guerillero: Tier II, Tempo 110, 300 Leben, davon 200 das Pferd; 150.000 $ (Preis geschätzt).",
             "Panzerfaust: Tier II, 300 Schaden, Reichweite 900, 200.000 $, wie der Javelin nur billiger und schwächer.",
-            "Molotow-Werfer: Tier I, Werte wie der Grenadier (100.000 $, Preis geschätzt); das Feuer brennt 5 s im ganzen Einschlagkreis, jede Bodeneinheit darin verliert 5 % ihres Maximallebens pro Sekunde, mehrere Feuer stapeln sich nicht, es trifft auch eigene Einheiten.",
-            "Das Feuer hat noch kein eigenes Bild am Boden, nur die Wirkung."
+            "Molotow-Werfer: Tier I, Werte wie der Grenadier (100.000 $, Preis geschätzt), aber der Einschlag macht nur 30 Schaden (der Flächenschaden sinkt mit) und trifft auch eigene Einheiten; das Feuer brennt 5 s im ganzen Einschlagkreis, jede Bodeneinheit darin (auch eigene) verliert 5 % ihres Maximallebens pro Sekunde, mehrere Feuer stapeln sich nicht.",
+            "Das Feuer ist am Boden zu sehen: verkohlte Fläche mit glühenden Rissen, Flammen, Funken und Rauch, in den letzten Sekunden klingt es aus; im gegnerischen Nebel bleibt es unsichtbar."
           ],
           "commits": [
             {
