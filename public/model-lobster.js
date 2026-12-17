@@ -1,6 +1,6 @@
 // model-lobster.js - the heavy breakthrough tank "Lobster" (Tier IV), after Bene's concept sheet: a long, very broad hull of bolted
 // armour blocks, four claw prongs as a ram at the bow, skirt blocks with a hooked spur, eight road wheels a side, a faceted turret far
-// back with the lobster on its flanks and a long sleeved gun. In the game the Aegis flame tank `lob`: the jet comes out of the muzzle of that gun.
+// back with Krasny Vektor's emblem on its flanks and a long sleeved gun. In the game the Aegis flame tank `lob`: the jet comes out of the muzzle of that gun.
 // Look at it: /gallery.html?k=lob,mas&true=1
 // Units are field units: x forward, y sideways, z height. Same interface as buildTank: { tg, bg, ec, es, pose }.
 import * as THREE from 'three';
@@ -9,7 +9,7 @@ import { PERF } from './perf.js';
 
 const HULL = '#3d3a37', BLOCK = '#57514b', BARE = '#80766a', DARK = '#2a2827', BLACK = '#141414', TRACK = '#35302c', CLEAT = '#544a40';
 const RUB = '#1c1c1d', RUST = '#6b4128', LAMP = '#ffd98a', GLASS = '#c9932e', WHITE = '#e6e1d6';
-const SIZE = 0.72;
+const SIZE = 0.648;
 
 const both = [-1, 1];
 /** a block between the sides ya and yb (mirrored by s), side profile [[x, z], ...] */
@@ -27,20 +27,18 @@ function prong(p, s, yc, w, tip, high, col, plate) {
   for (let i = 0; i < 3; i++) { const x = 45 + i * 4.4, z = 6.4 - i * 1.25; p.hull([...q(x - 1.3, z, h * 0.35), ...q(x + 1.3, z - 0.3, h * 0.35), [x + 0.9, s * yc, z - 2.6]], BARE); } // teeth
 }
 
-/** The lobster emblem on a turret flank. face(u, v, lift) gives the 3D point of the flank at u along x, v up. */
-function emblem(p, face) {
+/** The emblem of Krasny Vektor on a turret flank, after its logo (factions.js, 64 x 64): the shield, the star and the arrow under it.
+ *  face(u, v, lift) gives the 3D point of the flank at u along x, v up; s mirrors it so it reads the same way on both sides. */
+function emblem(p, face, s) {
+  const K = 0.175, at = ([x, y]) => [s * (x - 32) * K, 2.2 + (32 - y) * K]; // above the twin barrels of the side pods
   const poly = (pts) => p.hull([...pts.map(([u, v]) => face(u, v, 0.1)), ...pts.map(([u, v]) => face(u, v, 0.55))], WHITE);
-  const bar = (u0, v0, u1, v1, t) => { const dx = u1 - u0, dy = v1 - v0, L = Math.hypot(dx, dy), nx = (-dy / L) * t, ny = (dx / L) * t; poly([[u0 + nx, v0 + ny], [u0 - nx, v0 - ny], [u1 - nx, v1 - ny], [u1 + nx, v1 + ny]]); };
-  poly([[-1.5, -0.3], [-1.1, 1.8], [1.1, 1.8], [1.5, -0.3], [0.8, -1.3], [-0.8, -1.3]]); // body
-  for (const [v, h] of [[-1.7, 1.1], [-2.7, 0.9], [-3.6, 0.7]]) poly([[-h, v + 0.3], [h, v + 0.3], [h * 0.8, v - 0.45], [-h * 0.8, v - 0.45]]); // tail rings
-  poly([[0, -4], [1.7, -5.2], [-1.7, -5.2]]); // tail fan
-  for (const k of both) {
-    bar(k * 0.9, 1.2, k * 3, 2.4, 0.42); // arm
-    poly([[k * 2.4, 2.2], [k * 4.2, 2.8], [k * 4, 4.6], [k * 3, 5.3], [k * 2.2, 4]]); // claw
-    poly([[k * 1.7, 3.6], [k * 2.2, 3.3], [k * 2.3, 5.2]]); // its thumb
-    bar(k * 0.4, 1.8, k * 1.2, 4.4, 0.13); // feeler
-    for (const [v, e] of [[0.4, -0.3], [-0.6, -1.7], [-1.5, -3]]) bar(k * 1.2, v, k * 3.4, e, 0.22); // legs
-  }
+  const bar = (a, b) => { const [u0, v0] = at(a), [u1, v1] = at(b), dx = u1 - u0, dy = v1 - v0, L = Math.hypot(dx, dy), nx = (-dy / L) * 0.36, ny = (dx / L) * 0.36; poly([[u0 + nx, v0 + ny], [u0 - nx, v0 - ny], [u1 - nx, v1 - ny], [u1 + nx, v1 + ny]]); };
+  const shield = [[32, 3], [56, 17], [56, 47], [32, 61], [8, 47], [8, 17]];
+  shield.forEach((q, i) => bar(q, shield[(i + 1) % 6]));
+  const star = [[32, 14], [36.4, 23.2], [46.5, 24.5], [39.1, 31.5], [41, 41.5], [32, 36.5], [23, 41.5], [24.9, 31.5], [17.5, 24.5], [27.6, 23.2]];
+  poly([1, 3, 5, 7, 9].map((i) => at(star[i]))); // the heart of the star, then its five points
+  for (let i = 0; i < 10; i += 2) poly([star[i], star[(i + 9) % 10], star[(i + 1) % 10]].map(at));
+  bar([15, 52], [49, 52]); bar([44, 47], [50, 52]); bar([50, 52], [44, 57]); // the arrow
 }
 
 const ax = (s, a, b) => [[0, s * a, 0], [0, s * b, 0]];
@@ -125,7 +123,7 @@ export function buildLobster({ g, mat, S, sh }) {
   const road = wheelSet(g, mat, S, xs.map((x) => ({ x, y: 0, z: 5.6, r: 4.3 })), roadDraw);
   const cogs = wheelSet(g, mat, S, [{ x: SX, y: 0, z: CZ, r: 5.6 }, { x: IX, y: 0, z: CZ, r: 5.6 }], cogDraw);
 
-  // ---- the turret: faceted, far back, the lobster on both flanks ----
+  // ---- the turret: faceted, far back, Krasny Vektor's emblem on both flanks ----
   const OX = -12, tg = new THREE.Group();
   tg.position.set(OX * S, 0, 0);
   g.add(tg);
@@ -140,11 +138,11 @@ export function buildLobster({ g, mat, S, sh }) {
     panel([[-20.5, 23], [-4, 23], [-5, 35.4], [-19.5, 35.4]], sh.C, 0.1); // the coloured flank
     panel([[-22, 23], [-20.8, 23], [-20, 35.4], [-21, 35.4]], BARE, 0.35);
     panel([[-3.6, 23], [-2.4, 23], [-3.6, 35.4], [-4.6, 35.4]], BARE, 0.35);
-    emblem(t, face);
+    emblem(t, face, s);
     t.hull([[-2, s * 17.5, 23.5], [7.5, s * 9, 23.5], [2, s * 7, 35], [-4, s * 13.8, 35], [1, s * 14.6, 28]], sh.D); // cheek armour
     t.bev(-27.5, s * 12.5, 9, 7, 24, 7, BLOCK, 0.8); // side pods with their twin barrels
-    for (const dz of [26, 28.8]) { t.tube([-24, s * 16.6, dz], [-15.5 + 22, s * 16.6, dz], 0.7, 0.7, DARK, 6); t.tube([5.5, s * 16.6, dz], [8, s * 16.6, dz], 1, 1, BLACK, 6); }
-    t.box(-22, s * 16.4, 6, 3, 24.8, 5.4, DARK);
+    for (const dz of [23.4, 25.2]) { t.tube([-24, s * 16.6, dz], [-15.5 + 22, s * 16.6, dz], 0.7, 0.7, DARK, 6); t.tube([5.5, s * 16.6, dz], [8, s * 16.6, dz], 1, 1, BLACK, 6); }
+    t.box(-22, s * 16.4, 6, 3, 22.4, 4, DARK);
     t.tube([-25, s * 9, 36], [-25.5, s * 9, 52], 0.3, 0.22, BLACK, 4); // antennas
   }
   t.bev(-24, 0, 10, 17, 36, 2.6, BLOCK, 0.8); t.box(-25, 0, 5, 9, 38.6, 0.8, sh.D);

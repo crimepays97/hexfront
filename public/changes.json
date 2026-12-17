@@ -718,7 +718,7 @@
     {
       "id": "terra-firma",
       "status": "test",
-      "version": 260,
+      "version": 267,
       "theme": "Fraktionen",
       "icon": "🛡️",
       "title": "Terra Firma: Umbenennung und Lobster",
@@ -740,6 +740,10 @@
         {
           "sha": "25a367f",
           "text": "Zusätzlicher Ölverbrauch des Lobsters beim Schießen."
+        },
+        {
+          "sha": "39722a9",
+          "text": "Lobster 10 % kleiner, Logo von Krasny Vektor statt des Hummers."
         }
       ],
       "why": "Neuer Name für die Fraktion.",
@@ -788,6 +792,26 @@
             {
               "sha": "25a367f",
               "text": "Zusätzlicher Ölverbrauch des Lobsters beim Schießen."
+            }
+          ]
+        },
+        {
+          "id": "lobster-logo",
+          "version": 267,
+          "theme": "Einheiten",
+          "icon": "📏",
+          "title": "Lobster kleiner, mit dem Logo von Krasny Vektor",
+          "what": "Der Lobster ist 10 % kleiner und trägt an den Turmseiten das Logo von Krasny Vektor.",
+          "try": "Als Krasny Vektor einen Lobster bestellen und von der Seite ansehen.",
+          "why": "Größe und Zugehörigkeit zur Fraktion.",
+          "details": [
+            "Modell und Trefferfläche 10 % kleiner.",
+            "Seitliche Rohre tiefer gesetzt, damit das Logo frei ist."
+          ],
+          "commits": [
+            {
+              "sha": "39722a9",
+              "text": "Lobster 10 % kleiner, Logo von Krasny Vektor statt des Hummers."
             }
           ]
         }
@@ -944,7 +968,7 @@
     {
       "id": "btr-97",
       "status": "test",
-      "version": 264,
+      "version": 268,
       "theme": "Einheiten",
       "icon": "🚛",
       "title": "Neuer Truppentransporter BTR-97",
@@ -970,6 +994,10 @@
         {
           "sha": "fdf554c",
           "text": "BTR-97 kleiner, keine Überschneidung mit Häusern."
+        },
+        {
+          "sha": "b4764e8",
+          "text": "Rekruten: 3 Durchbruch-Punkte je Mann."
         }
       ],
       "why": "Neue Einheit für Krasny Vektor.",
@@ -982,7 +1010,7 @@
       "history": [
         {
           "id": "rekruten-ak",
-          "version": 263,
+          "version": 268,
           "theme": "Einheiten",
           "icon": "🎖️",
           "title": "Rekruten-Trupp mit AK-47",
@@ -992,7 +1020,8 @@
           "details": [
             "Je Mann 80 Leben, 12 Schaden, Reichweite 700, ein Schuss alle 0,7 Sekunden.",
             "Die AK-Forschung wirkt jetzt auch auf die Rekruten.",
-            "Handfeuerwaffen DIY gibt es nur noch beim Drogenkartell."
+            "Handfeuerwaffen DIY gibt es nur noch beim Drogenkartell.",
+            "Beim Übertreten der gegnerischen Linie 3 Punkte je Mann statt 10."
           ],
           "commits": [
             {
@@ -1002,6 +1031,10 @@
             {
               "sha": "87dbf10",
               "text": "Rekruten: 80 Leben, ein Schuss alle 0,7 Sekunden."
+            },
+            {
+              "sha": "b4764e8",
+              "text": "Rekruten: 3 Durchbruch-Punkte je Mann."
             }
           ]
         },
