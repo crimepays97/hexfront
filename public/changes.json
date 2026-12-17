@@ -927,7 +927,7 @@
     {
       "id": "guerillero",
       "status": "test",
-      "version": 296,
+      "version": 297,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -1017,6 +1017,10 @@
         {
           "sha": "57742e1",
           "text": "Stern Spezialeinheit und Goldkarten bei allen Fraktionen entfernt"
+        },
+        {
+          "sha": "f4df180",
+          "text": "Fraktionsseite ohne Block Spezialeinheiten"
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -1189,7 +1193,7 @@
         },
         {
           "id": "rebellen-schrott",
-          "version": 296,
+          "version": 297,
           "theme": "Spielregeln",
           "icon": "🫡",
           "title": "Rebellen: Schrott statt Pionier, Heckenschütze, Panzerkarre, Planierpanzer",
@@ -1204,7 +1208,8 @@
             "Abbestellen gibt 70 % des Schrotts zurück; die Anwerbekampagne macht auch den Schrottpreis 20 % billiger.",
             "DIY-Helikopter: 320.000 + 800 Schrott (vorher 450.000 Geld).",
             "Schrottkosten stehen wie die Mikrochips an anderen Karten: auf der Karte oben rechts mit Zahnrad-Symbol, im Kartenfenster und in der Einheitenübersicht.",
-            "Der goldene Stern „Spezialeinheit“ ist bei allen Fraktionen und Einheiten entfernt (Karte, Goldrand, Kartenfenster), weil jede Fraktion ein eigenes Set hat."
+            "Der goldene Stern „Spezialeinheit“ ist bei allen Fraktionen und Einheiten entfernt (Karte, Goldrand, Kartenfenster), weil jede Fraktion ein eigenes Set hat.",
+            "Auch die Zeile Spezialeinheiten auf der Fraktionsseite ist entfernt."
           ],
           "commits": [
             {
@@ -1226,6 +1231,10 @@
             {
               "sha": "57742e1",
               "text": "Stern Spezialeinheit und Goldkarten bei allen Fraktionen entfernt"
+            },
+            {
+              "sha": "f4df180",
+              "text": "Fraktionsseite ohne Block Spezialeinheiten"
             }
           ]
         }
