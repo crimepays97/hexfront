@@ -7,10 +7,10 @@ import { createCardModel } from './card-model.js';
 import { GUNSHIP, NUKE } from './sim.js';
 
 const TEXT = {
-  de: { title: 'Alle Einheiten', close: 'Schließen', tier: 'Tier', overview: 'Einheiten je Fraktion', soon: 'folgt', nothing: 'noch keine Einheit', hover: 'Mit der Maus auf eine Karte zeigen: alle Werte. Zahlen auf den Karten: Leben, Schaden pro Schuss, Reichweite.', hp: 'Leben', dmg: 'Schaden', range: 'Reichw.', place: (n) => `belegt ${n} ${n === 1 ? 'Platz' : 'Plätze'}`, forts: 'Befestigungen', tac: 'Taktik', chips: 'Chips',
+  de: { title: 'Alle Einheiten', close: 'Schließen', tier: 'Tier', overview: 'Einheiten je Fraktion', soon: 'folgt', nothing: 'noch keine Einheit', openAll: 'Alles aufklappen', closeAll: 'Alles zuklappen', hover: 'Tier-Überschrift oder Fraktion anklicken: zu-/aufklappen. Mit der Maus auf eine Karte zeigen: alle Werte. Zahlen auf den Karten: Leben, Schaden pro Schuss, Reichweite.', hp: 'Leben', dmg: 'Schaden', range: 'Reichw.', place: (n) => `belegt ${n} ${n === 1 ? 'Platz' : 'Plätze'}`, forts: 'Befestigungen', tac: 'Taktik', chips: 'Chips',
     gunship: () => `Flugzeug mit Bordwaffen: du steuerst ${GUNSHIP.secs ?? 30} s lang selbst das Feuer von oben. Jeder Einsatz macht den nächsten 50 % teurer.`,
     nuke: () => `Schlägt nach 5 s ein: ${NUKE.dmg.toLocaleString('de')} Schaden im Radius ${NUKE.r}, auch an eigenen Einheiten. Danach verstrahlt. Jeder Einsatz macht den nächsten 50 % teurer.` },
-  en: { title: 'All units', close: 'Close', tier: 'Tier', overview: 'Units per faction', soon: 'to come', nothing: 'no unit yet', hover: 'Point at a card for all numbers. Figures on the cards: health, damage per shot, range.', hp: 'Health', dmg: 'Damage', range: 'Range', place: (n) => `takes ${n} ${n === 1 ? 'place' : 'places'}`, forts: 'Emplacements', tac: 'Tactics', chips: 'chips',
+  en: { title: 'All units', close: 'Close', tier: 'Tier', overview: 'Units per faction', soon: 'to come', nothing: 'no unit yet', openAll: 'Expand all', closeAll: 'Collapse all', hover: 'Click a tier heading or a faction to fold it. Point at a card for all numbers. Figures on the cards: health, damage per shot, range.', hp: 'Health', dmg: 'Damage', range: 'Range', place: (n) => `takes ${n} ${n === 1 ? 'place' : 'places'}`, forts: 'Emplacements', tac: 'Tactics', chips: 'chips',
     gunship: () => `An armed plane: you aim its fire from above for ${GUNSHIP.secs ?? 30} s. Every use makes the next one 50% dearer.`,
     nuke: () => `Hits after 5 s: ${NUKE.dmg.toLocaleString('en')} damage within ${NUKE.r}, your own units too. The ground stays irradiated. Every use makes the next one 50% dearer.` },
 };
@@ -39,9 +39,34 @@ export function openUnits(lang, back) {
     const row = (lab, v) => `<span><em>${lab}</em><b>${v}</b></span>`;
     return `<article class="um-k" data-k="${key}" tabindex="0"><div class="um-pic"></div><div class="um-kn">${cardName(key, l).replace(/\u00ad/g, '')}</div><div class="um-kp">${(cardPrice(key) / 1000).toLocaleString(l)} K${ch ? `<i>${ch} ${t.chips}</i>` : ''}</div>${st ? row(t.hp, K(Math.round(st.hp))) + (st.dmg ? row(t.dmg, K(Math.round(st.dmg))) : '') + (st.range ? row(t.range, K(Math.round(st.range))) : '') : ''}</article>`;
   };
-  const head = `<div class="um-tr um-th"><span></span>${ROMAN.map((r) => `<span>${t.tier} ${r}<small>${t.place(TIER_PLACES[ROMAN.indexOf(r) + 1])}</small></span>`).join('')}</div>`;
-  const rows = FACTION_IDS.map((f) => `<div class="um-tr" id="um-${f}" style="--fc:${FACTIONS[f].color}"><div class="um-tf">${logoSvg(f)}<b>${FACTIONS[f][l].name}</b><small>${FACTIONS[f][l].tag}</small></div>${ROMAN.map((r, i) => { const ks = of(f, i + 1); return `<div class="um-tc">${ks.length ? ks.map(kc).join('') : `<em>${t.soon}</em>`}</div>`; }).join('')}</div>`).join('');
-  el.innerHTML = `<header><h2>${t.title}</h2><button type="button" class="um-x">${t.close} ✕</button></header><div class="um-body"><div class="um-tab">${head}${rows}</div><div class="um-hint">${t.hover}</div>${section(t.forts, FORT_CARDS)}${section(t.tac, TACTICS)}</div><div id="um-tip" hidden></div>`;
+  const head = `<div class="um-tr um-th"><span></span>${ROMAN.map((r) => `<button type="button" class="um-tg" data-tier="${ROMAN.indexOf(r) + 1}" aria-expanded="true"><i>▾</i><span>${t.tier} ${r}<small>${t.place(TIER_PLACES[ROMAN.indexOf(r) + 1])}</small></span></button>`).join('')}</div>`;
+  const rows = FACTION_IDS.map((f) => `<div class="um-tr" id="um-${f}" style="--fc:${FACTIONS[f].color}"><div class="um-tf" data-fac="${f}" role="button" tabindex="0" aria-expanded="true"><i>▾</i>${logoSvg(f)}<b>${FACTIONS[f][l].name}</b><small>${FACTIONS[f][l].tag}</small></div>${ROMAN.map((r, i) => { const ks = of(f, i + 1); return `<div class="um-tc" data-tier="${i + 1}"><b class="um-sum">${ks.length || '–'}</b>${ks.length ? ks.map(kc).join('') : `<em>${t.soon}</em>`}</div>`; }).join('')}</div>`).join('');
+  el.innerHTML = `<header><h2>${t.title}</h2><button type="button" class="um-x">${t.close} ✕</button></header><div class="um-body"><div class="um-tab">${head}${rows}</div><div class="um-hint"><button type="button" class="um-all" data-all="1">${t.openAll}</button><button type="button" class="um-all" data-all="0">${t.closeAll}</button><span>${t.hover}</span></div>${section(t.forts, FORT_CARDS)}${section(t.tac, TACTICS)}</div><div id="um-tip" hidden></div>`;
+  // fold: click a tier heading (whole column) or a faction (whole row); kept between visits
+  const tab = el.querySelector('.um-tab');
+  let fold = { t: [], f: [] };
+  try { fold = { ...fold, ...JSON.parse(localStorage.um_fold || '{}') }; } catch { /* keep default */ }
+  const applyFold = () => {
+    const cols = [1, 2, 3, 4].map((n) => (fold.t.includes(n) ? '44px' : n === 1 ? 'minmax(min-content,4fr)' : n === 2 ? 'minmax(min-content,1.3fr)' : n === 3 ? 'minmax(min-content,3fr)' : 'minmax(min-content,2fr)')).join(' ');
+    for (const r of tab.querySelectorAll('.um-tr')) {
+      r.style.gridTemplateColumns = '128px ' + cols;
+      const f = r.querySelector('.um-tf')?.dataset.fac, off = f && fold.f.includes(f);
+      r.classList.toggle('off', !!off);
+      r.querySelector('.um-tf')?.setAttribute('aria-expanded', String(!off));
+      for (const c of r.querySelectorAll('.um-tc')) c.classList.toggle('off', fold.t.includes(+c.dataset.tier));
+    }
+    for (const b of tab.querySelectorAll('.um-tg')) { const o = fold.t.includes(+b.dataset.tier); b.classList.toggle('off', o); b.setAttribute('aria-expanded', String(!o)); b.querySelector('i').textContent = o ? '▸' : '▾'; }
+    for (const f of tab.querySelectorAll('.um-tf')) f.querySelector('i').textContent = fold.f.includes(f.dataset.fac) ? '▸' : '▾';
+    try { localStorage.um_fold = JSON.stringify(fold); } catch { /* private mode */ }
+  };
+  const flip = (a, v) => { const i = a.indexOf(v); if (i < 0) a.push(v); else a.splice(i, 1); applyFold(); };
+  tab.addEventListener('click', (e) => {
+    const g = e.target.closest('.um-tg'), f = e.target.closest('.um-tf');
+    if (g) flip(fold.t, +g.dataset.tier); else if (f) flip(fold.f, f.dataset.fac);
+  });
+  tab.addEventListener('keydown', (e) => { const f = e.target.closest('.um-tf'); if (f && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); flip(fold.f, f.dataset.fac); } });
+  for (const b of el.querySelectorAll('.um-all')) b.addEventListener('click', () => { fold = b.dataset.all === '1' ? { t: [], f: [] } : { t: [1, 2, 3, 4], f: [...FACTION_IDS] }; applyFold(); });
+  applyFold();
   const tip = el.querySelector('#um-tip');
   const showTip = (k) => {
     tip.innerHTML = cardTip(k.dataset.k, l); tip.hidden = false;
