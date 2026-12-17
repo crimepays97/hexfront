@@ -718,7 +718,7 @@
     {
       "id": "terra-firma",
       "status": "test",
-      "version": 251,
+      "version": 260,
       "theme": "Fraktionen",
       "icon": "🛡️",
       "title": "Terra Firma: Umbenennung und Lobster",
@@ -736,6 +736,10 @@
         {
           "sha": "ff9b2f1",
           "text": "Lobster auf 3000 Leben und Tempo 60; derselbe Commit enthält auch das Einheitenmenü."
+        },
+        {
+          "sha": "25a367f",
+          "text": "Zusätzlicher Ölverbrauch des Lobsters beim Schießen."
         }
       ],
       "why": "Neuer Name für die Fraktion.",
@@ -765,6 +769,25 @@
             {
               "sha": "ff9b2f1",
               "text": "Lobster auf 3000 Leben und Tempo 60; derselbe Commit enthält auch das Einheitenmenü."
+            }
+          ]
+        },
+        {
+          "id": "lobster-oel-schiessen",
+          "version": 260,
+          "theme": "Einheiten",
+          "icon": "🦞",
+          "title": "Lobster verbraucht beim Schießen mehr Öl",
+          "what": "Der Lobster verbraucht 2,5 Öl/s und zusätzlich 0,5 Öl/s, solange er schießt.",
+          "try": "Als Krasny Vektor einen Lobster ins Gefecht schicken und den Ölstand ansehen.",
+          "why": "Balance.",
+          "details": [
+            "Steht auch im Kartenfenster."
+          ],
+          "commits": [
+            {
+              "sha": "25a367f",
+              "text": "Zusätzlicher Ölverbrauch des Lobsters beim Schießen."
             }
           ]
         }
