@@ -97,7 +97,7 @@ export const UNITS = {
   mor: { c: 400000, hp: 750, d: 120, r: 1750, min: 750, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 250, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
   // The Rebels' DIY helicopter (tier III): flies like the Cobra (range, speed, oil), shoots like the Mosquito (3.75 every 0.05 s), 500 HP, one pilot; card 450,000.
-  dhe: { fuel: 1.5, c: 440000, hp: 500, d: 3.75, r: 650, s: 130, cd: 0.05, bs: 3164, spread: 0.07, rad: 7, air: 1, crew: 1 },
+  dhe: { fuel: 1.5, c: 310000, hp: 500, d: 3.75, r: 650, s: 130, cd: 0.05, bs: 3164, spread: 0.07, rad: 7, air: 1, crew: 1 },
   dro: { fuel: 1.5, c: 600000, hp: 650, d: 20, r: 650, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
   // Bomber (Tier IV, docs/packages/bomber.md; model: Boeing B-17): no gun. It lays a carpet of bombs from the first enemy it aims at (`bomberStep`), flies home to its own airfield,
   // lands on a free place, loads for BMB.load seconds and takes off again; with no place free it circles over the airfield. Never crosses the enemy's last line (`noEnd`).

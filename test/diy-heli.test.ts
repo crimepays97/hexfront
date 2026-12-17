@@ -5,7 +5,7 @@ import { createRt, rtAdvance } from "../public/rt.js";
 // @ts-ignore
 import { simUnit, UNITS } from "../public/sim.js";
 // @ts-ignore
-import { TIER, cardPrice, chipPrice, unitOpen } from "../public/rt-cards.js";
+import { TIER, cardPrice, chipPrice, scrapPrice, unitOpen } from "../public/rt-cards.js";
 
 const world = () => { const b: any = createRt(5, { factions: ["freedom", "aegis"], houses: false, city: false }); b.units = []; b.money = [9e8, 9e8]; b.oil = [9999, 9999]; return b; };
 const put = (b: any, t: string, w: string | undefined, team: number, x: number, y: number) => { const u: any = simUnit(b, { id: b.nid++, t, w, team, x, y }, 0); u.born = b.tick; b.units.push(u); return u; };
@@ -13,7 +13,8 @@ const put = (b: any, t: string, w: string | undefined, team: number, x: number, 
 describe("DIY helicopter", () => {
   it("has the agreed numbers", () => {
     const d = UNITS.dhe;
-    expect(cardPrice("dhe")).toBe(450_000);
+    expect(cardPrice("dhe")).toBe(320_000); // Ben 17.12.2026: 320.000 + 800 scrap (was 450.000)
+    expect(scrapPrice("dhe")).toBe(800);
     expect(d).toMatchObject({ hp: 500, air: 1, d: UNITS.mini.d, cd: UNITS.mini.cd, r: UNITS.dro.r, s: UNITS.dro.s, fuel: UNITS.dro.fuel });
     expect(TIER.dhe).toBe(3);
     expect(unitOpen("dhe", "freedom")).toBe(true);
