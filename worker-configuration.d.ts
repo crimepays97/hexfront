@@ -17,6 +17,10 @@ interface __BaseEnv_Env {
 	STAGING?: string;
 	/** Optional: a read-only GitHub token, only to lift the rate limit of the "open changes" list on /admin. */
 	GITHUB_TOKEN?: string;
+	/** Shared secret of live and test worker: the votes of the admin page are kept on live and the test worker reads and writes them there. */
+	APPROVAL_SECRET?: string;
+	/** Origin of the live worker for that (default: the public address). */
+	LIVE_ORIGIN?: string;
 }
 declare namespace Cloudflare {
 	interface GlobalProps {

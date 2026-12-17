@@ -49,11 +49,22 @@ function verdict(rows: { id: string; uid: string; ver: number; vote: number }[],
   return { yes, no, state };
 }
 
+type Vote = { id: string; uid: string; name: string; ver: number; at: number; vote: number };
+const LIVE = "https://nomanstable.winningson.workers.dev";
+/** The test worker keeps no votes of its own when APPROVAL_SECRET is set: they live on the live worker, so a vote counts on both pages. */
+const shared = (env: Env) => env.STAGING === "1" && !!env.APPROVAL_SECRET;
+const liveSync = (env: Env, init?: RequestInit) => fetch(`${env.LIVE_ORIGIN || LIVE}/api/approvals-sync`, { ...init, headers: { "x-approval-secret": env.APPROVAL_SECRET!, "Content-Type": "application/json" } });
+/** Compares two strings in constant time. */
+function same(a: string, b: string): boolean { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
+
 async function approvalState(env: Env, origin: string) {
   const r = await env.ASSETS.fetch(new Request(`${origin}/changes.json`));
   const items = r.ok ? (((await r.json()) as { items?: Change[] }).items ?? []) : [];
-  const rows = await env.STATS.get(env.STATS.idFromName("main")).approvals();
-  return { items, rows };
+  let rows: Vote[] = [], down = false;
+  if (shared(env)) {
+    try { const l = await liveSync(env); if (l.ok) rows = (await l.json()) as Vote[]; else down = true; } catch { down = true; }
+  } else rows = await env.STATS.get(env.STATS.idFromName("main")).approvals();
+  return { items, rows, shared: shared(env), down };
 }
 
 export default {
@@ -72,6 +83,20 @@ export default {
       }, { headers: { "Cache-Control": "no-store" } });
     }
 
+    // The test worker reads and writes the votes here (shared secret, only on the live worker).
+    if (url.pathname === "/api/approvals-sync") {
+      if (env.STAGING === "1" || !env.APPROVAL_SECRET || !same(request.headers.get("x-approval-secret") ?? "", env.APPROVAL_SECRET)) return Response.json({ error: "forbidden" }, { status: 403 });
+      const stats = env.STATS.get(env.STATS.idFromName("main"));
+      if (request.method === "GET") return Response.json(await stats.approvals(), { headers: { "Cache-Control": "no-store" } });
+      if (request.method === "POST") {
+        const b = (await request.json().catch(() => null)) as { id?: string; ver?: number; uid?: string; name?: string; vote?: number } | null;
+        if (!b || typeof b.id !== "string" || typeof b.ver !== "number" || typeof b.uid !== "string" || typeof b.name !== "string" || ![1, 0, -1].includes(b.vote as number)) return Response.json({ error: "bad" }, { status: 400 });
+        await stats.approve(b.id, b.ver, b.uid, b.name.slice(0, 80), b.vote as number);
+        return Response.json({ ok: true });
+      }
+      return Response.json({ error: "method" }, { status: 405 });
+    }
+
     // The test worker (STAGING=1) is closed to the accounts in ADMIN_UIDS: nobody else sees the page, the lobby or a match.
     if (env.STAGING === "1") {
       const who = await userOf(request, env);
@@ -87,8 +112,8 @@ export default {
       if (!isAdmin(env, user.uid)) return api ? Response.json({ error: "forbidden" }, { status: 403 }) : denied(user.name, user.uid);
       if (url.pathname === "/api/admin/pending") return Response.json(await pending(env), { headers: { "Cache-Control": "no-store" } });
       if (url.pathname === "/api/admin/approvals" && request.method === "GET") {
-        const { items, rows } = await approvalState(env, url.origin);
-        return Response.json({ need: NEED, me: user.uid, items: items.map((i) => ({ id: i.id, version: i.version, ...verdict(rows, i.id, i.version), by: rows.filter((x) => x.id === i.id && x.ver === i.version).map((x) => ({ uid: x.uid, name: x.name, at: x.at, vote: x.vote })) })) }, { headers: { "Cache-Control": "no-store" } });
+        const { items, rows, shared: sh, down } = await approvalState(env, url.origin);
+        return Response.json({ need: NEED, me: user.uid, shared: env.STAGING !== "1" || sh, down, items: items.map((i) => ({ id: i.id, version: i.version, ...verdict(rows, i.id, i.version), by: rows.filter((x) => x.id === i.id && x.ver === i.version).map((x) => ({ uid: x.uid, name: x.name, at: x.at, vote: x.vote })) })) }, { headers: { "Cache-Control": "no-store" } });
       }
       if (url.pathname === "/api/admin/approve" && request.method === "POST") {
         const body = (await request.json().catch(() => null)) as { id?: string; on?: boolean; vote?: number } | null;
@@ -96,7 +121,10 @@ export default {
         const { items } = await approvalState(env, url.origin);
         const item = items.find((i) => i.id === body?.id);
         if (!item || item.status !== "test" || ![1, 0, -1].includes(vote)) return Response.json({ error: "bad" }, { status: 400 });
-        await env.STATS.get(env.STATS.idFromName("main")).approve(item.id, item.version, user.uid, user.name, vote); // the version comes from the server: you approve what is on the test system now
+        if (shared(env)) { // the vote is kept on live; if live cannot be reached, nothing is saved here (otherwise the two counts would drift apart)
+          const l = await liveSync(env, { method: "POST", body: JSON.stringify({ id: item.id, ver: item.version, uid: user.uid, name: user.name, vote }) }).catch(() => null);
+          if (!l || !l.ok) return Response.json({ error: "live-unreachable" }, { status: 502 });
+        } else await env.STATS.get(env.STATS.idFromName("main")).approve(item.id, item.version, user.uid, user.name, vote); // the version comes from the server: you approve what is on the test system now
         return Response.json({ ok: true });
       }
       if (url.pathname === "/api/admin/approve" || url.pathname === "/api/admin/approvals") return Response.json({ error: "method" }, { status: 405 });
