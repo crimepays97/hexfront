@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { collector, pivotGroup } from './model-tank.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { buildHorse, poseHorse, SEAT_HIP, RIDE } from './model-horse.js';
 
 const BLACK = '#17191a', DARK = '#2a2e30', STEEL = '#4a5257', OLIVE = '#4a5238', TAN = '#8a7a58', SKIN = '#c9a07e', GLASS = '#1d3a46', ORANGE = '#ff9b3d', RED = '#d32f2f';
 
@@ -330,12 +331,15 @@ const HOLD = {
   snp: { ws: 0.52, R: [2.6, 1.3, 5.3], L: [9.4, 1.3, 6.5], mode: 'rifle' },
   snk: { ws: 0.52, R: [2.6, 1.3, 5.3], L: [9.4, 1.3, 6.5], mode: 'rifle' }, // Krasny Vektor's sniper: held like snp
   gue: { ws: 0.56, R: [3.4, 1.3, 5.4], L: [9.6, 1.3, 6.2], mode: 'rifle' }, // the rebels' Guerrilla: held like ak
+  gur: { ws: 0.56, R: [3.4, 1.3, 5.4], L: [9.6, 1.3, 6.2], mode: 'rifle' }, // the mounted Guerrillero: the same carbine, held the same way, from the saddle
   gl: { ws: 0.6, R: [3.2, 1.3, 5.2], L: [8.6, 1.3, 5.8], mode: 'rifle' },
+  mol: { ws: 0.7, R: [3, 1.3, 5.3], mode: 'throw' }, // the rebels' Molotov thrower: a burning bottle in the right hand, thrown overarm
   sg: { ws: 0.6, R: [3.2, 1.3, 5.2], L: [9.6, 1.3, 5.7], mode: 'rifle' },
   flame: { ws: 0.64, R: [3.6, 1.3, 5.2], L: [9.4, 1.3, 6.6], mode: 'hip' },
   pzf: { ws: 0.62, R: [3, 2.5, 5.2], L: [6.8, 2.5, 7.3], mode: 'tube' },
   jav: { ws: 0.62, R: [2.2, 2.4, 5.4], L: [5.8, 2.4, 6.5], mode: 'tube' },
   uzi: { ws: 0.62, R: [3.1, 1.3, 5.3], mode: 'gang' },
+  rkt: { ws: 0.62, R: [2.2, 2.4, 5.4], L: [5.8, 2.4, 6.5], mode: 'tube' }, // the rebels' Panzerfaust man: held like the Javelin
   grb: { ws: 0.62, R: [3.1, 1.3, 5.3], mode: 'gang' }, // the rebels' Tunnel digger: his machine pistol in one hand like the Hoodlum's SMG
   pio: { ws: 0.6, R: [3.2, 1.3, 5.3], L: [8.6, 1.3, 5.8], mode: 'rifle' },
 };
@@ -344,9 +348,10 @@ const HOLD = {
 const MODE = {
   rifle: { c: { p: [1.9, 1.75, 11.3], yaw: 0.42, pitch: -0.62, roll: 0, chest: -0.2 }, a: { p: [2.3, 0.95, 14.0], yaw: 0, pitch: 0, roll: 0, chest: -0.58 } },
   hip: { c: { p: [2.1, 1.75, 10.9], yaw: 0.12, pitch: -0.2, roll: 0, chest: -0.25 }, a: { p: [1.9, 1.7, 11.3], yaw: 0, pitch: 0.02, roll: 0, chest: -0.3 } },
+  throw: { c: { p: [3, 2, 11.2], yaw: 0, pitch: 0, roll: 0, chest: -0.15 }, a: { p: [3, 2, 11.2], yaw: 0, pitch: 0, roll: 0, chest: -0.5 } }, // the bottle thrower: the right shoulder goes back for the wind-up
   tube: { c: { p: [1.5, 2.45, 13.55], yaw: 0, pitch: 0.16, roll: 0, chest: -0.3 }, a: { p: [1.7, 2.45, 13.6], yaw: 0, pitch: 0.03, roll: 0, chest: -0.36 } },
 };
-const KICK = { pio: 0.3, ak: 0.8, gue: 0.8, snp: 1.5, snk: 1.5, uzi: 0.5, grb: 0.5, gl: 1, pzf: 1.2, jav: 1.2, flame: 0, sg: 1.3 }; // how hard each weapon kicks
+const KICK = { pio: 0.3, ak: 0.8, gue: 0.8, gur: 0.8, snp: 1.5, snk: 1.5, uzi: 0.5, grb: 0.5, gl: 1, mol: 0, pzf: 1.2, jav: 1.2, rkt: 1.3, flame: 0, sg: 1.3 }; // how hard each weapon kicks
 
 // ---- posing ----
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -411,13 +416,16 @@ const STYLE = {
   uzi: { tw: 1.3, flex: 0.9, sway: 1.35, bob: 1.1, amp: 1, cad: 1.04, wide: 0.22, ctr: 1.75, wob: 1.6, lean: 0 }, // loose, swaggering
   ak: { tw: 1, flex: 1, sway: 1, bob: 1, amp: 1, cad: 1, wide: 0, ctr: 1.6, wob: 1, lean: 0 },
   gue: { tw: 1, flex: 1, sway: 1, bob: 1, amp: 1, cad: 1, wide: 0, ctr: 1.6, wob: 1, lean: 0 }, // same gait as ak
+  gur: { tw: 1, flex: 1, sway: 1, bob: 1, amp: 1, cad: 1, wide: 0, ctr: 1.6, wob: 1, lean: 0 }, // the rider: the horse sets the gait (poseHorse), these values only matter for the upper body
   grb: { tw: 1.3, flex: 0.9, sway: 1.35, bob: 1.1, amp: 1, cad: 1.04, wide: 0.22, ctr: 1.75, wob: 1.6, lean: 0 }, // same gait as uzi
   sg: { tw: 1, flex: 1, sway: 1, bob: 1, amp: 1, cad: 1.02, wide: 0, ctr: 1.5, wob: 1, lean: 0 },
   snp: { tw: 0.85, flex: 1.3, sway: 0.8, bob: 0.75, amp: 0.97, cad: 0.95, wide: 0, ctr: 1.3, wob: 0.6, lean: 0.01 }, // careful, low, the long rifle kept still
   snk: { tw: 0.85, flex: 1.3, sway: 0.8, bob: 0.75, amp: 0.97, cad: 0.95, wide: 0, ctr: 1.3, wob: 0.6, lean: 0.01 }, // same careful gait as snp
+  mol: { tw: 1, flex: 1.08, sway: 1.05, bob: 1.02, amp: 1, cad: 1, wide: 0.05, ctr: 1.2, wob: 1, lean: 0 }, // a bit lower and looser than ak: he carries fire in front of him
   gl: { tw: 0.95, flex: 1.1, sway: 1.1, bob: 1.05, amp: 0.98, cad: 0.97, wide: 0.05, ctr: 1.4, wob: 0.9, lean: 0.01 },
   flame: { tw: 0.8, flex: 1.3, sway: 1.25, bob: 1.2, amp: 0.96, cad: 1.03, wide: 0.15, ctr: 1.25, wob: 0.8, lean: 0.05 }, // the tanks pull at his back
   pzf: { tw: 0.8, flex: 1.3, sway: 1.25, bob: 1.15, amp: 0.95, cad: 0.98, wide: 0.15, ctr: 1.2, wob: 0.7, lean: 0.02 },
+  rkt: { tw: 0.78, flex: 1.3, sway: 1.35, bob: 1.2, amp: 0.94, cad: 0.96, wide: 0.18, ctr: 1.15, wob: 0.65, lean: 0.03 }, // heavy warhead on the shoulder: short steps, deep in the knees
   jav: { tw: 0.75, flex: 1.3, sway: 1.4, bob: 1.25, amp: 0.93, cad: 0.94, wide: 0.2, ctr: 1.15, wob: 0.6, lean: 0.03 }, // heavy: short steps, deep in the knees
 };
 const PLAIN = { sd: -1, tw: 1, flex: 1, arm: 1, wob: 0, T: 5, o: 0, f1: 1, f2: 1 };
@@ -500,7 +508,15 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
   eShift *= quiet; eLook *= quiet;
 
   // ---- the step ----
-  const k = d.grip ? 0 : Math.min(1, mv / 14), v = mv / FIELD; // k: 0 = standing, 1 = moving
+  const rid = !!d.horse; // the mounted Guerrillero: the horse walks, the man sits (k = 0 for him), see poseHorse in model-horse.js
+  const k = d.grip || rid ? 0 : Math.min(1, mv / 14), v = mv / FIELD; // k: 0 = standing, 1 = moving
+  let hp = null, gg = 0, km = 0;
+  if (rid) {
+    km = Math.min(1, mv / 14); gg = clamp((mv - 50) / 80, 0, 1); // gg: 0 = walk, 1 = gallop
+    if (d.hph === undefined) d.hph = s1 * 6.283;
+    d.hph += 6.283185 * v / (18 + 10 * gg) * dt * km; // one stride cycle per (18 to 28) own units
+    hp = poseHorse(d.horse, gph !== undefined ? gph * 2 : d.hph, gg, km, t / 1000, s1);
+  }
   const f = (0.91 + 0.18 * s2) * G.cad * Y.cad * (g ? 0.92 : 1) * (1 + 0.2 * eTrot + 0.1 * eTrip - 0.1 * eLong), step = (3.2 + 0.2 * v) / f; // step length; cadence = v / step
   const reach = Math.min(1.2 * step, (6.3 + 0.032 * v) * G.amp * Y.amp * (0.94 + 0.12 * s1) * (1 - 0.2 * eTrot + 0.1 * eLong)); // how far a foot travels on the ground
   const sf = clamp(reach / (2 * step), 0.22, 0.62), rf = clamp((0.56 - sf) / 0.2, 0, 1) * k; // share on the ground; rf: 0 = walk, 1 = sprint
@@ -513,7 +529,7 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
   // pelvis: turns with the leg that swings forward (the hip twist), drops a little on that side, shifts over the standing foot
   const sway = G.sway * Y.sway, idle = (1 - k) * (eTrot + eLong) * dir; // standing, two of the changes become a shift of his weight
   const tw = (0.33 + 0.1 * rf) * Y.tw * V.tw * (1 + 0.25 * eLong) * sw;
-  const pYaw = tw + (M === 'rifle' || M === 'hip' ? -0.12 * (1 - k) : 0), pRoll = 0.1 * sway * air * (1 - 0.4 * rf) + 0.05 * idle;
+  const pYaw = tw + (!rid && (M === 'rifle' || M === 'hip') ? -0.12 * (1 - k) : 0), pRoll = 0.1 * sway * air * (1 - 0.4 * rf) + 0.05 * idle;
   const sy = -0.42 * sway * air * (1 - 0.6 * rf) + 0.32 * idle, s2p = (2 * pR) % 1;
   // up and down. Walking: lowest just after a foot has touched down (he gives in the knee), highest as the other leg passes.
   // Running: lowest in the middle of the stance, highest in flight. On top he sits a little into his knees all the time.
@@ -531,10 +547,11 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
     hz = smin(hz, o.tz + free + Math.sqrt(Math.max(0.1, full * full - o.tx * o.tx - (o.ty - side * HIPY - sy) ** 2)), 0.14);
   }
   if (d.grip) hz = HIPZ;
-  d.pel.rotation.set(pRoll, pYaw, 0);
-  d.pel.position.set(0, hz * S, sy * S);
+  d.pel.rotation.set(rid ? 0 : pRoll, pYaw, rid ? hp.pitch : 0);
+  d.pel.position.set(0, (rid ? SEAT_HIP + hp.bob : hz) * S, rid ? 0 : sy * S);
   qPi.copy(d.pel.quaternion).invert();
   for (const l of d.legs) {
+    if (rid) { l.hip.rotation.set(0, -l.side * RIDE.yaw, RIDE.hip); l.knee.rotation.z = RIDE.knee; l.foot.rotation.set(0, l.side * RIDE.toe, -(RIDE.hip + RIDE.knee) + 0.1); continue; } // in the saddle: thighs forward and out, boots in the stirrups
     const o = FT[l.side < 0 ? 0 : 1];
     v1.set(o.tx, o.tz - hz, o.ty - sy).applyQuaternion(qPi); // the ankle as the pelvis sees it
     legIK(l, v1.x, v1.z, v1.y + HIPZ, o.tp);
@@ -542,9 +559,10 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
   }
 
   // ---- chest and head ----
+  const TH = M === 'throw' ? throwState(d, t, rc) : null;
   const P = M && M !== 'gang' ? MODE[M] : null, lean0 = d.lean || 0, glance = eLook * dir * (g ? 0.95 : 0.8);
-  const cYaw = (P ? P.c.chest + (P.a.chest - P.c.chest) * ak : g ? 0.45 * ak : 0) - Y.ctr * tw + hl * (g ? 0.42 : 0.3) + 0.2 * glance + 0.02 * n2 * (1 - ak);
-  const cLean = -0.03 - (0.02 + 0.22 * rf * rf) * k - (G.lean + Y.lean + 0.03 * eLong + 0.03 * eTrot + 0.16 * eTrip) * k - (M === 'rifle' ? 0.1 * ak : 0) - 0.2 * cr + 0.07 * kick
+  const cYaw = (P ? P.c.chest + (P.a.chest - P.c.chest) * ak : g ? 0.45 * ak : 0) - Y.ctr * tw + hl * (g ? 0.42 : 0.3) + 0.2 * glance + 0.02 * n2 * (1 - ak) + (TH ? 1.0 * TH.sk : 0);
+  const cLean = -0.03 - 0.09 * gg * km - (0.02 + 0.22 * rf * rf) * k - (G.lean + Y.lean + 0.03 * eLong + 0.03 * eTrot + 0.16 * eTrip) * k - (M === 'rifle' ? 0.1 * ak : 0) - 0.2 * cr + 0.07 * kick - (TH ? 0.22 * TH.sk + 0.08 * ak : 0)
     + (g ? 0.04 * k * (1 - rf) : 0) - lean0 - 0.02 * k * Math.cos(wp) * (1 - 0.5 * rf) + 0.012 * n1 * (1 - ak); // he nods forward a little as each foot lands
   const cRoll = -0.7 * pRoll + 0.02 * sw + 0.014 * n2 * (1 - ak) + 0.03 * glance;
   d.up.rotation.set(cRoll, cYaw - (pYaw - tw) * 0.5, cLean);
@@ -573,6 +591,7 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
     armIK(aR, toChest(vG.set(d.grip[0][0], d.grip[0][2], d.grip[0][1])), -0.3, -1, 0.6);
     armIK(aL, toChest(vG.set(d.grip[1][0], d.grip[1][2], d.grip[1][1])), -0.3, -1, -0.6);
   } else if (!d.wg) { swing(aR, 1); swing(aL, 1); // no weapon: both arms swing
+  } else if (TH) { molArms(d, TH, ak, k, ph, t, swing, aR, aL);
   } else if (g) { // the Hoodlum: SMG in the right hand, the arm swings; to fire he stretches it out at shoulder height, the gun on its side
     swing(aL, 1.25); const fe = swing(aR, 1.25, eShift); // now and then he lifts the gun and has a look at it
     qW.setFromEuler(eu.set(-0.3, 0, clamp(fe - 1.15, -1, 0.15) + 0.1 * kick)); // carried: the muzzle points down and ahead
@@ -752,41 +771,132 @@ function pioGear(c) {
   c.box(1.2, 4.6, 1.2, 1.4, 9.2, 1.6, DARK); // tool pouch on the belt
   limb2(c, [1.2, 5.5, 8.4], [1.2, 5.9, 11.0], 0.35, 0.45, 0.35, 0.45, STEEL); // a spanner hanging there
 }
-const GUNS = { pio: pioTool, ak: rifle, uzi: smg, snp: sniper, snk: sniperK, gue: carbine, grb: machinePistol, pzf: stinger, gl: launcher, jav: javelin, flame, sg: shotgun };
+/** Panzerfaust of the rebel rocket man (card rkt): a long thin sand coloured tube on the shoulder, a fat conical warhead that sticks out far past the muzzle, flip-up sight and a firing bar. */
+function panzerfaust(c) {
+  const SAND = '#a08a5c', SANDD = '#87724a', Y = 2.4, Z = 8.7;
+  const cone = (x, r) => Array.from({ length: 8 }, (_, i) => { const a = (i + 0.5) * Math.PI / 4; return [x, Y + Math.cos(a) * r, Z + Math.sin(a) * r]; });
+  c.tube(-6, 12, Y, Z, 0.85, SAND); // the long thin launch tube
+  c.tube(-6.4, -5.6, Y, Z, 1.0, SANDD); // rear lip
+  c.tube(11.4, 12.6, Y, Z, 1.05, SANDD); // joint to the warhead
+  c.hull([...cone(12.6, 1.2), ...cone(13.6, 2.3), ...cone(15.0, 2.55)], SAND); // the warhead swells to its rim
+  c.hull([...cone(14.6, 2.7), ...cone(16.0, 2.7)], SANDD); // fat rim ring
+  c.hull([...cone(16.0, 2.2), ...cone(18.2, 1.5), ...cone(19.6, 0.9)], SAND); // blunt cone with a flat tip
+  c.box(8.2, Y, 2.8, 1.5, Z + 0.9, 0.5, SANDD); // flip-up sight, base
+  c.box(8.9, Y, 0.5, 1.2, Z + 1.6, 1.4, SANDD); // its leaf with the notch
+  c.box(10.6, Y, 0.5, 0.6, Z + 1.2, 1.0, SANDD); // front post
+  c.box(2.6, Y, 1.6, 1.0, 6.7, 2.4, DARK); // firing mechanism under the tube
+  c.box(2.2, Y, 1.3, 1.0, 5.2, 2.0, BLACK); // grip
+  c.box(5.8, Y, 1.0, 1.0, 7.4, 1.8, SANDD); // front hand hold
+  c.box(-1.6, Y, 1.6, 1.0, Z + 0.9, 0.5, STEEL); // safety bar
+}
+/** The Molotov cocktail of the rebel thrower (card mol): a green glass bottle with its liquid showing as a band, a rag stuffed in the neck. The flame is a mesh of its own (buildSoldier, flickers in poseSoldier). */
+const MG_GLASS = '#3d6b3f', MG_LIQ = '#c9a23c', MG_CLOTH = '#d6cdb0', MG_CLOTH2 = '#b8ad88', MG_CHAR = '#2b1d14';
+function molotov(c) {
+  loft(c, 3, 1.3, [[3.6, 2.3, 2.3], [4.0, 2.55, 2.55], [6.5, 2.55, 2.55], [6.9, 2.3, 2.3]], MG_GLASS); // the bottle
+  loft(c, 3, 1.3, [[4.1, 2.64, 2.64], [6.0, 2.64, 2.64]], MG_LIQ); // the liquid, seen through the glass
+  loft(c, 3, 1.3, [[6.8, 2.4, 2.4], [7.6, 1.9, 1.9], [8.3, 1.1, 1.1]], MG_GLASS); // shoulder
+  loft(c, 3, 1.3, [[8.2, 1.1, 1.1], [9.9, 1.0, 1.0]], MG_GLASS); // neck
+  loft(c, 3, 1.3, [[9.6, 1.45, 1.45], [10.1, 1.45, 1.45]], '#2f4f31'); // lip
+  c.box(3.9, 1.3, 0.35, 0.5, 4.4, 2.0, '#9fd0a0'); // glint on the glass
+  c.limb([3.0, 1.3, 9.4], [3.15, 1.3, 11.3], 0.95, MG_CLOTH); // the rag in the neck
+  c.limb([3.1, 1.3, 10.9], [3.2, 1.3, 11.6], 1.05, MG_CHAR); // scorched end
+  c.limb([3.4, 1.9, 10.3], [4.6, 2.7, 7.9], 0.6, MG_CLOTH2); // a loose end hanging down
+}
+/** His flame: its own little mesh at the top of the bottle (own group, drawn unlit), so that it can be scaled and swayed every frame. */
+function molFlame(c) {
+  loft(c, 3.2, 1.3, [[11.3, 1.7, 1.7], [12.2, 3.0, 3.0], [13.4, 2.5, 2.5], [14.6, 1.3, 1.3], [15.7, 0.1, 0.1]], '#ff7a1a');
+  loft(c, 3.2, 1.3, [[11.5, 1.1, 1.1], [12.3, 1.8, 1.8], [13.2, 1.2, 1.2], [14.2, 0.1, 0.1]], '#ffd23f');
+}
+let FLAME_MAT = null;
+/** What he carries besides the bottle in his hand: a second bottle at the right hip with a rag in its neck, and a rag tucked into the belt. */
+function molGear(c) {
+  c.post(-1.0, 3.25, 0.85, 7.9, 2.3, MG_GLASS);
+  c.post(-1.0, 3.25, 0.88, 8.4, 1.0, MG_LIQ);
+  c.post(-1.0, 3.25, 0.4, 10.2, 1.0, MG_GLASS);
+  c.limb([-1.0, 3.25, 10.7], [-0.9, 3.3, 12.0], 0.6, MG_CLOTH);
+  c.limb([-0.6, 3.5, 10.5], [0.3, 3.7, 8.6], 0.5, MG_CLOTH2);
+  c.limb([1.0, -2.3, 9.8], [1.3, -2.6, 7.7], 0.75, MG_CLOTH); // a rag hanging from the belt
+}
+const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+/** The throw, from the recoil value (rc jumps to 1 with every shot and decays in 0.2 s, too short for a gesture: the moment it rises starts his own clock d.tt). */
+function throwState(d, t, rc) {
+  if (!t) { d.tt = undefined; d.rp = 0; return { T: 9, sk: 0 }; }
+  if (rc > (d.rp || 0) + 0.05) d.tt = t;
+  d.rp = rc;
+  const T = d.tt === undefined ? 9 : (t - d.tt) / 1000;
+  return { T, sk: T < 0.1 ? smooth(T / 0.1) : T < 0.45 ? 1 - smooth((T - 0.1) / 0.35) : 0 }; // sk: how far the body has turned into the throw
+}
+// hand keyframes in chest coordinates (x ahead, y up, z right) and the tilt of the bottle (+ = neck back)
+const MKF = { C: [3.0, 11.2, 2.0, -0.3], W: [-2.8, 16.6, 3.9, 0.95], R: [4.6, 13.4, 1.7, -0.7], F: [4.4, 8.8, 0.6, -1.7], G: [-0.6, 9.4, 3.1, 0.2] };
+const mix4 = (a, b, e) => a.map((v, i) => v + (b[i] - v) * e);
+/** Arms of the thrower: carries the burning bottle in front of him while walking; aiming, he winds up behind the shoulder; at the shot the arm swings
+ *  forward, the bottle is gone from his hand, the hand goes to the hip bottle and brings out a new one (T = seconds since the throw). */
+function molArms(d, TH, ak, k, ph, t, swing, aR, aL) {
+  const T = TH.T, S = d.S;
+  let base = mix4(MKF.C, MKF.W, ak); base[1] += 0.15 * Math.sin(ph * 2 + 1) * k;
+  let h = base, aw = ak;
+  if (T < 0.1) { h = mix4(base, MKF.R, smooth(T / 0.1)); aw = 1; }
+  else if (T < 0.3) { h = mix4(MKF.R, MKF.F, smooth((T - 0.1) / 0.2)); aw = 1 - smooth((T - 0.1) / 0.2); }
+  else if (T < 0.55) { h = mix4(MKF.F, MKF.G, smooth((T - 0.3) / 0.25)); aw = 0; }
+  else if (T < 0.8) { h = MKF.G.slice(); h[1] += 0.25 * Math.sin((T - 0.55) * 30); aw = 0; }
+  else if (T < 1.1) { const e = smooth((T - 0.8) / 0.3); h = mix4(MKF.G, base, e); aw = e * ak; }
+  vH.set(h[0], h[1], h[2]);
+  armIK(aR, vH, -0.2 * aw, -1 + 1.2 * aw, 0.6 + 0.4 * aw);
+  d.wg.visible = T < 0.07 || T >= 0.8;
+  d.wg.scale.setScalar(Math.max(0.001, d.ws * (T >= 0.8 && T < 1.0 ? smooth((T - 0.8) / 0.2) : 1)));
+  d.wg.position.copy(v3).multiplyScalar(S);
+  d.wg.quaternion.setFromEuler(eu.set(0, 0, h[3]));
+  if (d.fl) { // the flame: never still
+    const f1 = Math.sin(t / 41), f2 = Math.sin(t / 23 + 1.7), f3 = Math.sin(t / 67 + 0.6), stretch = T < 0.07 ? 1.3 : 1;
+    d.fl.scale.set(0.92 + 0.12 * f2, (1 + 0.22 * f1 + 0.1 * f2) * stretch, 0.92 + 0.12 * f3);
+    d.fl.rotation.set(0.14 * f3, 0, 0.14 * f2 - 0.2 * k);
+  }
+  swing(aL, 0.9); vL.copy(vH);
+  const out = vH.set(3.2 - 4.7 * TH.sk, 12.3 - 0.8 * TH.sk, -2.2 - 1.2 * TH.sk); // the free hand reaches forward for balance, and is pulled back in the throw
+  vL.lerp(out, ak); armIK(aL, vL, -0.2, -1, -0.7);
+}
+const GUNS = { pio: pioTool, ak: rifle, uzi: smg, snp: sniper, snk: sniperK, gue: carbine, gur: carbine, rkt: panzerfaust, grb: machinePistol, pzf: stinger, gl: launcher, mol: molotov, jav: javelin, flame, sg: shotgun };
 
 /** Builds one soldier into group g. weapon = key of WEAPONS ('' = no weapon in the hands: arms hang relaxed and swing). */
 export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { // grip: [right hand, left hand] to hold something that is not his own weapon
   const rk = weapon && weapon.startsWith('rek') ? (+weapon.slice(3) || 0) % REKS.length : -1, rek = general || (rk >= 0 ? REKS[rk] : null); // 'rek0'..'rek3': a recruit of Krasny Vektor, the Hoodlum's weapon in another outfit
   const key = rek ? 'uzi' : weapon ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
-  const dig = key === 'grb', gang = key === 'uzi' || dig, gun = armed && key ? GUNS[key] : null, H = gun ? HOLD[key] : null;
+  const ride = key === 'gur', che = key === 'gue' || key === 'rkt' || key === 'mol' || ride, dig = key === 'grb', gang = key === 'uzi' || dig, gun = armed && key ? GUNS[key] : null, H = gun ? HOLD[key] : null;
   const rig = new THREE.Group(); g.add(rig); // the whole jointed body in one group, so that it can be swapped for one baked mesh far from the camera
   const pel = pivotGroup(rig, [0, 0, HIPZ], [0, 0, HIPZ], S), pc = collector(S); // the pelvis carries the legs and the chest
-  pelvis(pc, rek ? rek.trousers : key === 'gue' ? CHE_TROUSERS : dig ? DIG_TROUSERS : sh.T, gang && !dig); pc.flush(pel.I, mat);
-  const legs = legRig(pel.I, mat, S, rek ? rek.trousers : key === 'gue' ? CHE_TROUSERS : dig ? DIG_TROUSERS : sh.T, gang && !dig);
+  pelvis(pc, rek ? rek.trousers : che ? CHE_TROUSERS : dig ? DIG_TROUSERS : sh.T, gang && !dig); pc.flush(pel.I, mat);
+  const horse = ride ? buildHorse({ parent: rig, mat, S }) : null; // the mounted Guerrillero: his horse stands in the same rig (it is posed with him)
+  const legs = legRig(pel.I, mat, S, rek ? rek.trousers : che ? CHE_TROUSERS : dig ? DIG_TROUSERS : sh.T, gang && !dig);
   const up = pivotGroup(pel.I, [0, 0, WAISTZ], [0, 0, WAISTZ], S); up.G.rotation.order = 'YZX'; // the chest turns, leans and rolls at the waist
   const tc = collector(S), hc = collector(S);
-  torso(tc, rek ? rek.shirt : key === 'gue' ? CHE_SHIRT : dig ? DIG_JACKET : sh.T, sh.C, key === 'pio' ? PIO_HAT : sh.D, gang, hc, key !== 'flame', rek, key === 'snk', key === 'gue', dig); // the Scorcher carries his tanks instead of the backpack; the pioneer a yellow hard hat
+  torso(tc, rek ? rek.shirt : che ? CHE_SHIRT : dig ? DIG_JACKET : sh.T, sh.C, key === 'pio' ? PIO_HAT : sh.D, gang, hc, key !== 'flame', rek, key === 'snk', che, dig); // the Scorcher carries his tanks instead of the backpack; the pioneer a yellow hard hat
   if (key === 'pio') pioGear(tc);
+  if (key === 'mol') molGear(tc);
   if (key === 'flame' && gun) flameTanks(tc);
   tc.flush(up.I, mat);
   const HG = pivotGroup(up.I, NECKP, NECKP, S); hc.flush(HG.I, mat); HG.G.rotation.order = 'YZX'; // the head turns on the neck
   // arms: with a weapon in both hands they share one group with it (hinged between the shoulders); otherwise each arm has its own
-  const two = !!gun && !gang, shR = [0, SHY, SHZ], shL = [0, -SHY, SHZ], mid = [0, 0, SHZ];
+  const two = !!gun && !gang && key !== 'mol', shR = [0, SHY, SHZ], shL = [0, -SHY, SHZ], mid = [0, 0, SHZ];
   const A = pivotGroup(up.I, two ? mid : shR, two ? mid : shR, S), LAg = two ? null : pivotGroup(up.I, shL, shL, S);
   const hand = dig ? DIG_GLOVE : gang ? SKIN : BLACK;
-  const cap = rek ? rek.jacket : key === 'gue' ? CHE_JACKET : dig ? DIG_JACKET : sh.C;
-  const sleeve = rek ? rek.jacket : key === 'gue' ? CHE_JACKET : dig ? DIG_JACKET : gang ? sh.C : sh.T, band = rek ? sh.C : key === 'snk' ? KRED : key === 'gue' || dig ? sh.C : null;
+  const cap = rek ? rek.jacket : che ? CHE_JACKET : dig ? DIG_JACKET : sh.C;
+  const sleeve = rek ? rek.jacket : che ? CHE_JACKET : dig ? DIG_JACKET : gang ? sh.C : sh.T, band = rek ? sh.C : key === 'snk' ? KRED : che || dig ? sh.C : null;
   const arms = [armRig(A.I, 1, mat, S, sleeve, cap, hand, !gang, band), armRig((LAg || A).I, -1, mat, S, sleeve, cap, hand, !gang, band)];
-  let wg = null, lrel = null;
+  let wg = null, lrel = null, fl = null;
   if (gun) {
     const wc = collector(S); gun(wc);
     const W = pivotGroup(A.I, H.R, H.R, S); // hinged at the grip; poseSoldier puts it into the right hand
     wc.flush(W.I, mat); wg = W.G; wg.scale.setScalar(H.ws);
+    if (key === 'mol') { // the flame on the bottle: its own group, drawn unlit
+      const F = pivotGroup(W.I, [3.2, 1.3, 11.3], [3.2, 1.3, 11.3], S), fc = collector(S); molFlame(fc);
+      FLAME_MAT = FLAME_MAT || new THREE.MeshBasicMaterial({ vertexColors: true });
+      fc.flush(F.I, () => FLAME_MAT); F.I.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = false; }); fl = F.G;
+    }
     if (H.L) lrel = new THREE.Vector3((H.L[0] - H.R[0]) * H.ws, (H.L[2] - H.R[2]) * H.ws, (H.L[1] - H.R[1]) * H.ws);
   }
-  const d = { legs, pel: pel.G, up: up.G, hd: HG.G, arms, wg, lrel, S, ag: A.G, la: LAg ? LAg.G : null, gang, mode: H ? H.mode : '', grip: gun ? null : grip || null, kick: gun ? KICK[key] ?? 1 : 0, sty: STYLE[gun ? key : 'none'] || STYLE.none };
+  const d = { legs, pel: pel.G, up: up.G, hd: HG.G, arms, wg, lrel, fl, ws: H ? H.ws : 1, S, ag: A.G, la: LAg ? LAg.G : null, gang, horse, mode: H ? H.mode : '', grip: gun ? null : grip || null, kick: gun ? KICK[key] ?? 1 : 0, sty: STYLE[gun ? key : 'none'] || STYLE.none };
   d.rig = rig; d.host = g;
-  if (!d.grip) { // a man on his own feet can be drawn as one baked mesh when he is small on the screen
+  if (!d.grip && !ride) { // a man on his own feet can be drawn as one baked mesh (not the rider: his horse has its own stride) when he is small on the screen
     let m0 = null; rig.traverse((o) => { if (!m0 && o.isMesh) m0 = o; });
     if (m0) { d.fmat = m0.material; d.fshadow = m0.castShadow; d.fkey = [key, rk, armed ? 1 : 0, S, sh.T, sh.C, sh.D, m0.material.uuid].join('|'); }
   }
