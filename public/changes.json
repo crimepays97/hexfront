@@ -843,7 +843,7 @@
     {
       "id": "guerillero",
       "status": "test",
-      "version": 265,
+      "version": 269,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -869,6 +869,18 @@
         {
           "sha": "3ba5e14",
           "text": "DIY-Helikopter mit Regeln, Modell, Wrack und Tests."
+        },
+        {
+          "sha": "d1dcdc5",
+          "text": "Tunnel zieht aus 500 an; Molotow-Feuer 2 % pro Sekunde und viele kleine Flammen."
+        },
+        {
+          "sha": "e0504eb",
+          "text": "Röntgen-Umrisse im Tunnel, gebückter Gang, Grabanimation, Tunnellinie, Staubpuffs."
+        },
+        {
+          "sha": "647feb3",
+          "text": "Pilot des DIY-Helikopters im Rebellen-Look."
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -932,7 +944,7 @@
           "details": [
             "Berittener Guerillero: Tier II, Tempo 110, 300 Leben, davon 200 das Pferd; 150.000 $ (Preis geschätzt).",
             "Panzerfaust: Tier II, 300 Schaden, Reichweite 900, 200.000 $, wie der Javelin nur billiger und schwächer.",
-            "Molotow-Werfer: Tier I, Werte wie der Grenadier (100.000 $, Preis geschätzt), aber der Einschlag macht nur 30 Schaden (der Flächenschaden sinkt mit) und trifft auch eigene Einheiten; das Feuer brennt 5 s im ganzen Einschlagkreis, jede Bodeneinheit darin (auch eigene) verliert 5 % ihres Maximallebens pro Sekunde, mehrere Feuer stapeln sich nicht.",
+            "Molotow-Werfer: Tier I, Werte wie der Grenadier (100.000 $, Preis geschätzt), aber der Einschlag macht nur 30 Schaden (der Flächenschaden sinkt mit) und trifft auch eigene Einheiten; das Feuer brennt 5 s im ganzen Einschlagkreis, jede Bodeneinheit darin (auch eigene) verliert 2 % ihres Maximallebens pro Sekunde, mehrere Feuer stapeln sich nicht.",
             "Das Feuer ist am Boden zu sehen: verkohlte Fläche mit glühenden Rissen, Flammen, Funken und Rauch, in den letzten Sekunden klingt es aus; im gegnerischen Nebel bleibt es unsichtbar."
           ],
           "commits": [
@@ -960,6 +972,36 @@
             {
               "sha": "3ba5e14",
               "text": "DIY-Helikopter mit Regeln, Modell, Wrack und Tests."
+            }
+          ]
+        },
+        {
+          "id": "rebellen-nachbesserung-3",
+          "version": 269,
+          "theme": "Spielregeln",
+          "icon": "🕳️",
+          "title": "Rebellen: Tunnel sichtbar, Anziehung 500, Molotow-Flammen, Pilot",
+          "what": "Der Tunnel ist besser zu sehen und zieht Einheiten an; das Molotow-Feuer sieht aus wie viele kleine Flammen.",
+          "try": "Als Rebellen einen Tunnel setzen und Tunnelgräber bestellen: Sie laufen aus bis zu 500 Entfernung zum Eingang und graben. Im fertigen Tunnel sieht man die eigenen Männer als Umrisse unter dem Boden. Molotow-Werfer: Feuer zieht nur noch 2 % Leben pro Sekunde ab.",
+          "why": "Der Tunnel soll im Spiel lesbar sein, und das Feuer soll nach Feuer aussehen, nicht nach Bodenfleck.",
+          "details": [
+            "Eingang zieht eigene Gräber und Infanterie aus 500 an, sie gehen bei 45 Abstand hinein.",
+            "Eigene Männer im Tunnel als Röntgen-Umrisse, gebückter Gang, Grabanimation, Linie am Boden von Eingang zu Ausgang (der Gegner sieht sie nicht).",
+            "Molotow-Feuer: viele kleine Flammen ohne Bodentextur, 2 % Maximalleben pro Sekunde (vorher 5 %).",
+            "Pilot des DIY-Helikopters im Look der Rebellen-Infanterie."
+          ],
+          "commits": [
+            {
+              "sha": "d1dcdc5",
+              "text": "Tunnel zieht aus 500 an; Molotow-Feuer 2 % pro Sekunde und viele kleine Flammen."
+            },
+            {
+              "sha": "e0504eb",
+              "text": "Röntgen-Umrisse im Tunnel, gebückter Gang, Grabanimation, Tunnellinie, Staubpuffs."
+            },
+            {
+              "sha": "647feb3",
+              "text": "Pilot des DIY-Helikopters im Rebellen-Look."
             }
           ]
         }
