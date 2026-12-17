@@ -1025,6 +1025,10 @@
         {
           "sha": "5b3152d",
           "text": "Schrott sammeln: 10 je 0,1 s je Einheit"
+        },
+        {
+          "sha": "8eee5e1",
+          "text": "Zielpunktzahl 4000, neue Punkteanzeige oben, Schrott-Rechnung"
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -1244,6 +1248,10 @@
             {
               "sha": "5b3152d",
               "text": "Schrott sammeln: 10 je 0,1 s je Einheit"
+            },
+            {
+              "sha": "8eee5e1",
+              "text": "Zielpunktzahl 4000, neue Punkteanzeige oben, Schrott-Rechnung"
             }
           ]
         }
@@ -1853,7 +1861,12 @@
         "Anzeige breiter; Punkte und Häuser je in eigenem Rahmen; Häuser als Balken in drei Farben (meine, freie, gegnerische).",
         "20-Sekunden-Leiste höher und mit größerer Schrift."
       ],
-      "commits": []
+      "commits": [
+        {
+          "sha": "8eee5e1",
+          "text": "Zielpunktzahl 4000, neue Punkteanzeige oben, Schrott-Rechnung"
+        }
+      ]
     }
   ]
 }
