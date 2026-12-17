@@ -17,7 +17,7 @@ const CYC = num('cycle', 0); // cycle=6: one soldier (w=) in 6 phases of one ste
 const STRIP = num('strip', 0), STEP = num('step', 0.25), T0 = num('t0', 0), SPEED = num('speed', 1), SEED = num('seed', 0), VR = q.has('vr') ? num('vr', -1) : undefined;
 const UNIT0 = q.get('k') || 'sol';
 const FLAIL = num('flail', 0), CX = num('cx', 0), CY = num('cy', UNIT0 === 'bmb' ? 0.3 : 0.07); // cx, cy: the point the camera looks at (close-ups: cy=0.16 is the head)
-const KEYS = FLAIL ? Array(FLAIL).fill((q.get('w') || 'ak').split(',')[0]) : STRIP ? Array(STRIP).fill((q.get('w') || 'ak').split(',')[0]) : CYC ? Array(CYC).fill((q.get('w') || 'ak').split(',')[0]) : q.get('w') ? q.get('w').split(',') : ['uzi', 'ak', 'snp', 'snk', 'gue', 'gl', 'flame', 'jav'];
+const KEYS = FLAIL ? Array(FLAIL).fill((q.get('w') || 'ak').split(',')[0]) : STRIP ? Array(STRIP).fill((q.get('w') || 'ak').split(',')[0]) : CYC ? Array(CYC).fill((q.get('w') || 'ak').split(',')[0]) : q.get('w') ? q.get('w').split(',') : ['uzi', 'ak', 'snp', 'snk', 'gue', 'grb', 'gl', 'flame', 'jav'];
 const cv = document.getElementById('cv'), r = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
 r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.shadowMap.enabled = true;
 const sc = new THREE.Scene(); sc.background = new THREE.Color('#d8c9a8');
@@ -73,7 +73,7 @@ const frame = (real) => {
   });
   r.render(sc, cam); if (q.has('calls')) document.title = 'calls ' + r.info.render.calls + ' tris ' + r.info.render.triangles; requestAnimationFrame(frame);
 };
-window.props = () => ['uzi', 'ak', 'snp', 'snk', 'gue', 'gl', 'flame', 'jav', 'none'].map((w) => {
+window.props = () => ['uzi', 'ak', 'snp', 'snk', 'gue', 'grb', 'gl', 'flame', 'jav', 'none'].map((w) => {
   const m = buildUnit('sol', false, false, w !== 'none', w === 'none' ? '' : w), d = m.dyn, S = d.S, r2 = (x) => Math.round(x * 100) / 100, pc = (x, h) => Math.round(x / h * 1000) / 10;
   m.group.updateMatrixWorld(true);
   let gun = 0;

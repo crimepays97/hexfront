@@ -13,8 +13,8 @@ const el = (key: string) => ({ closest: () => ({ dataset: { card: key } }), data
 
 describe("rt-cards", () => {
   it("lists and prices (plan A8)", () => {
-    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "gl", "snp", "snk", "gue", "tec", "jav", "bik", "rek", "pio", "med", "rad", "mini", "kol", "dro", "mas", "lob", "bmb"]);
-    expect(FORT_CARDS).toEqual(["mor", "mg", "pak", "camp", "wire"]);
+    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "gl", "snp", "snk", "gue", "grb", "tec", "jav", "bik", "rek", "pio", "med", "rad", "mini", "kol", "dro", "mas", "lob", "bmb"]);
+    expect(FORT_CARDS).toEqual(["mor", "mg", "pak", "camp", "wire", "tun"]);
     expect(cardPrice("camp")).toBe(100_000);
     expect(cardPrice("ak")).toBe(60_000);
     expect(cardPrice("flame")).toBe(75_000);
@@ -109,8 +109,9 @@ describe("hotbar", () => {
 
 describe("fortbar", () => {
   it("renders the three cards and marks the chosen one", () => {
-    const h = fortbar(ctx({ placing: "mg", forts: 2 }));
+    const h = fortbar(ctx({ placing: "mg", forts: 2, faction: "freedom" }));
     for (const k of FORT_CARDS) expect(h).toContain(`data-card="${k}"`);
+    expect(fortbar(ctx({ faction: "aegis" }))).not.toContain('data-card="tun"'); // the tunnel is the Rebels' alone
     expect(h.match(/hb-sel/g)?.length).toBe(1);
     expect(h).toContain("2/5");
     expect(fortbar(ctx({ lang: "en" }))).toContain("Fortifications");

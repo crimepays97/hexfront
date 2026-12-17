@@ -6,7 +6,8 @@ import { cityBox, makeCity } from "./city.js";
 import { HOUSE, houseStep, makeHouses, houseKnow } from "./houses.js";
 import { houseUpBook, houseUpCheck, houseUpStep, UP } from "./house-up.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
-import { cardPrice, chipPrice, FORT_CARDS, placesOf, researchOpen, REK, TIER, UNIT_CARDS, unitOpen, unitChips, unitPrice } from "./rt-cards.js";
+import { TUN, tunLen, tunPrice } from "./tunnel.js";
+import { cardPrice, chipPrice, FORT_CARDS, fortOpen, placesOf, researchOpen, REK, TIER, UNIT_CARDS, unitOpen, unitChips, unitPrice } from "./rt-cards.js";
 
 export const RT = {
   w: 11400, // field length (10368 + 10 % since 15.12.2026; earlier 20 % longer than 8640: the GNSS licence is worth more)
@@ -239,9 +240,20 @@ export function fortCheck(b, team, a) {
     for (const w of b.units) if (w.t === "wire" && !w.dead && !w.home) { const [f0, f1] = wireEnds(w.x, w.y, w.wa); if (segDist(e0, e1, f0, f1) < WIRE.gap) return "gap"; }
     if (b.city?.some((c) => !c.dead && segDist(e0, e1, [c.x - c.hw, c.y - c.hh], [c.x + c.hw, c.y + c.hh]) < Math.min(c.hw, c.hh) * 0.5 + 12)) return "half";
   }
-  if (b.money[team] < cardPrice(a.key)) return "money";
+  if (a.key === "tun") { // the Rebels' tunnel: the exit anywhere on the field (not in a house), 200 to 2000 away from the entrance
+    if (!Number.isFinite(a.x2) || !Number.isFinite(a.y2)) return "bad";
+    const len = tunLen(a.x, a.y, a.x2, a.y2);
+    if (len > TUN.maxLen + 0.5) return "long";
+    if (len < TUN.minLen - 0.5) return "short";
+    if (a.x2 < 200 || a.x2 > RT.w - 200 || a.y2 < 40 || a.y2 > RT.h - 40) return "half";
+    if (b.city?.some((c) => !c.dead && Math.abs(a.x2 - c.x) < c.hw + 40 && Math.abs(a.y2 - c.y) < c.hh + 40)) return "half";
+  }
+  if (!fortOpen(a.key, b.factions?.[team])) return "faction";
+  if (b.money[team] < fortPrice(a)) return "money";
   return null;
 }
+/** What an emplacement costs; the tunnel by its length (tunnel.js). */
+export const fortPrice = (a) => (a.key === "tun" ? tunPrice(tunLen(a.x, a.y, a.x2, a.y2)) : cardPrice(a.key));
 
 /** The places a standing order takes: every unit as many as its tier. */
 export const queueTotal = (q) => Object.entries(q || {}).reduce((a, [key, v]) => a + (v > 0 ? v * placesOf(key) : 0), 0);
@@ -298,9 +310,15 @@ function applyOne(b, team, a) {
     if (a.key === "wire") a = { ...a, r: (a.r | 0) & 3 };
     const err = fortCheck(b, team, a);
     if (err) return err;
-    b.money[team] -= cardPrice(a.key);
+    b.money[team] -= fortPrice(a);
     const fort = simUnit(b, { id: b.nid++, t: a.key, team, x: a.x, y: a.y }, b.rng() * 0.5);
     fort.card = a.key;
+    if (a.key === "tun") { // the exit is a second, camouflaged unit; the entrance carries the numbers (length, dug so far, price)
+      const exit = simUnit(b, { id: b.nid++, t: "tux", team, x: a.x2, y: a.y2 }, 0);
+      exit.pair = fort.id;
+      b.units.push(exit);
+      Object.assign(fort, { len: tunLen(a.x, a.y, a.x2, a.y2), ex: a.x2, ey: a.y2, dug: 0, paid: fortPrice(a), pair: exit.id });
+    }
     if (a.key === "wire") { fort.wa = (a.r | 0) & 3; const d = WIRE.dirs[fort.wa]; fort.ang = Math.atan2(d[1], d[0]); }
     fort.cons = RT.buildTicks; // ticks of construction left: it neither shoots nor turns until then
     b.units.push(fort);
@@ -457,8 +475,9 @@ function applyOne(b, team, a) {
     return null;
   }
   if (a?.type === "demolish") { // tear down an own emplacement: gone with the next step, the team gets RT.demolishBack of its price
-    const u = b.units.find((q) => q.id === a.id);
-    if (!u || u.team !== team || u.dead || !UNITS[u.t].bld || u.t === "mgx" || !FORT_CARDS.includes(u.t) || u.roof !== undefined) return "bad";
+    let u = b.units.find((q) => q.id === a.id);
+    if (u?.t === "tux") u = b.units.find((q) => q.id === u.pair); // either end tears the whole tunnel down
+    if (!u || u.team !== team || u.dead || u.home || !UNITS[u.t].bld || u.t === "mgx" || !FORT_CARDS.includes(u.t) || u.roof !== undefined) return "bad";
     if ((b.raze ?? []).includes(u.id)) return "bad";
     b.raze = [...(b.raze ?? []), u.id]; // a new array: rtPreview works on a shallow copy and must not touch the real state
     return null;
@@ -673,7 +692,13 @@ function tearDown(b) {
   for (const id of b.raze) {
     const u = b.units.find((q) => q.id === id);
     if (!u || u.dead) continue;
-    b.money[u.team] += cardPrice(u.t) * RT.demolishBack;
+    b.money[u.team] += (u.paid ?? cardPrice(u.t)) * RT.demolishBack;
+    if (u.t === "tun") { // gone at once, both ends; the men inside come up (tunnelStep)
+      u.home = true;
+      const exit = b.units.find((q) => q.id === u.pair);
+      if (exit) exit.home = true;
+      continue;
+    }
     u.hp = 0;
   }
   b.raze = [];
@@ -789,7 +814,7 @@ export function clockTick(c, t) {
 /** Cheap shape check of an action (the rules check the rest when it is applied). */
 export function rtValid(a) {
   if (a?.type === "queue") return UNIT_CARDS.includes(a.key) && (a.d === 1 || a.d === -1) && (a.n === undefined || (Number.isInteger(a.n) && a.n >= 1 && a.n <= 1000));
-  if (a?.type === "fort") return FORT_CARDS.includes(a.key) && Number.isFinite(a.x) && Number.isFinite(a.y);
+  if (a?.type === "fort") return FORT_CARDS.includes(a.key) && Number.isFinite(a.x) && Number.isFinite(a.y) && (a.key !== "tun" || (Number.isFinite(a.x2) && Number.isFinite(a.y2)));
   if (a?.type === "build") return Object.hasOwn(YARD, a.key);
   if (a?.type === "strike") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "emp") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
@@ -812,7 +837,7 @@ export function rtValid(a) {
 export function rtEntry(tick, team, a) {
   if (!rtValid(a) || (team !== 0 && team !== 1)) return null;
   const clean = {
-    fort: () => ({ type: "fort", key: a.key, x: Math.round(a.x), y: Math.round(a.y), ...(a.key === "wire" ? { r: (a.r | 0) & 3 } : {}) }),
+    fort: () => ({ type: "fort", key: a.key, x: Math.round(a.x), y: Math.round(a.y), ...(a.key === "wire" ? { r: (a.r | 0) & 3 } : {}), ...(a.key === "tun" ? { x2: Math.round(a.x2), y2: Math.round(a.y2) } : {}) }),
     queue: () => ({ type: "queue", key: a.key, d: a.d, ...(a.n > 1 ? { n: a.n } : {}) }),
     build: () => ({ type: "build", key: a.key }),
     upgrade: () => ({ type: "upgrade", ...(a.key === "chip" || a.key === "air" ? { key: a.key } : {}) }),

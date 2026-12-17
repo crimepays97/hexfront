@@ -1,7 +1,7 @@
 // fortbar.js - second menu next to the unit bar: emplacements (click card, then click own half). Same look as hotbar.js.
 // ctx = { L, lang, money, live, forts, maxForts, placing } ; hook data-card="KEY" on .hb-card (delegation on #fortbar).
 import { icon } from './tablet-icons.js';
-import { FORT_CARDS, CARD_ICON, cardName, cardPrice } from './rt-cards.js';
+import { FORT_CARDS, CARD_ICON, cardName, cardPrice, fortOpen } from './rt-cards.js';
 import { esc, num, priceK } from './hotbar.js';
 
 const T = {
@@ -15,7 +15,7 @@ export function fortbar(ctx) {
   const lang = ctx.lang === 'de' ? 'de' : 'en';
   const t = T[lang];
   const max = Number(ctx.maxForts) || 10, n = Number(ctx.forts) || 0, full = isFull(ctx), money = Number(ctx.money) || 0;
-  const cards = FORT_CARDS.map((key) => {
+  const cards = FORT_CARDS.filter((k) => fortOpen(k, ctx.faction)).map((key) => {
     const price = cardPrice(key), sel = ctx.placing === key;
     const have = ctx.kinds?.[key] || 0, many = have >= perKind(ctx);
     const off = !ctx.live || full || many || (money < price && !sel);

@@ -95,6 +95,11 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Lobster gehört jetzt Krasny Vektor. Offen (Bene baut): am Lobster-Modell statt der Kanone einen Flammenwerfer anbauen.
 - Die Einheiten-Übersicht im Hauptmenü (`units-menu.js`) ist eine Tabelle: eine Zeile je Fraktion, die Tiers von links nach rechts, kleine Karten (Leben, Schaden, Reichweite), alle Werte beim Daraufzeigen (`#um-tip`); passt auf 1600x900.
 
+## Tunnel der Rebellen (seit 17.12.2026, V256, Paket `docs/packages/tunnel.md`)
+
+- Befestigungskarte `tun` nur für Rebellen (`FORT_FACTION`/`fortOpen` in `rt-cards.js`): zwei Klicks, erst Eingang (`tun`, in der Bauzone), dann Ausgang (`tux`, getarnt, überall im Feld bis 2000 Länge, Mindestlänge 200); Aktion `fort {key:"tun", x, y, x2, y2}`; Preis 5.000 je angefangene 100 (`tunnel.js`). Zählt als eine Befestigung (nur `tun` hat `bld`), unzerstörbar (`wire`-Flag), Abreißen über `demolish` (auch über den Ausgang), 50 % zurück.
+- Tunnelgräber `grb` (Tier I, 30.000 [Annahme], Rebellen): geht unter die Erde, sobald ein eigener unfertiger Eingang in 500 ist, gräbt dort 50 Länge/s. Fertiger Tunnel: eigene Infanterie in 150 Nähe, ohne Ziel, wenn der Ausgang ≥ 120 weiter Richtung Gegner liegt, geht hinein und kommt am Ausgang hoch. Unter der Erde stehen die Männer in `b.tun` (nicht in `b.units`): unsichtbar, nicht zu treffen (`tunnelStep` in `sim.js`). Test `test/tunnel.test.ts`.
+
 ## Taktik-Wahl: zwei von vier Schlägen (seit 17.12.2026, V253)
 
 - Nach der Fraktionswahl kommt die Server-Phase `tac` (`TAC_MS` 15 s, `toTactics`/`begin` in `game-room.ts`, Nachricht `tactics {keys:[a,b]}`, zwei verschiedene aus `TACTICS` in `rt.js`); wer nichts bestätigt, bekommt zwei per Los (`twoOf`), Bots wählen sofort. Die Wahl liegt in `state.tactics` und geht als `createRt(seed, {factions, tactics})` in die Simulation: `rtApply` lehnt einen nicht gewählten Schlag mit Fehler `tactic` ab, die Leiste zeigt nur die zwei (`tacbar`). Tutorial und Tests ohne Angabe: alle vier offen. Wahlbild `tac-pick.js` (Stile am Ende von `pick.css`). Wer eine Wiedergabe baut (`highlight.js`, `rt-session.js`), muss `tactics` mitgeben, sonst weicht die Simulation ab. Tests: `test/tactics.test.ts`, `node test/rt-tactics-room.mjs`.

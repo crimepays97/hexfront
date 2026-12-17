@@ -23,6 +23,7 @@ import { buildArtillery } from './model-artillery.js';
 import { parts } from './model-parts.js';
 import { buildPak } from './model-pak.js';
 import { buildWire } from './model-wire.js';
+import { buildTunnel } from './model-tunnel.js';
 import { buildCamp } from './model-camp.js';
 import { buildMg } from './model-mg.js';
 import { buildChip } from './base-chip.js';
@@ -197,6 +198,8 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     Object.assign(dyn, buildMgNest({ g, ghost, sh }));
   } else if (k === 'wire') { // barbed-wire barricade, see model-wire.js
     Object.assign(dyn, buildWire({ g, mat: (col) => mat(col, ghost), S }));
+  } else if (k === 'tun' || k === 'tux') { // the Rebels' tunnel: entrance (tun) and camouflaged exit (tux), see model-tunnel.js
+    Object.assign(dyn, buildTunnel({ g, mat: (col) => mat(col, ghost), S, sh, exit: k === 'tux' }));
   } else if (k === 'camp') { // rally camp: depot with ammunition, lean-to and flag, see model-camp.js
     Object.assign(dyn, buildCamp({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'mgx') { // fortified nest, see model-mgx.js

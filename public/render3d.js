@@ -236,7 +236,7 @@ export function createRenderer(cv) {
       if (hits > w.userData.hits) { w.userData.hits = hits; const dist2 = 420 + (i % 5) * 70; if (picks.length < 60) picks.push({ x: team ? W + dist2 : -dist2, y: H / 2 + (team ? -off : off) }); }
     });
   }
-  let ghostE = null, ghostKey = '';
+  let ghostE = null, ghostKey = '', ghost2E = null, ghost2Key = ''; // the second ghost: the entrance of a tunnel while its exit is being placed
   const ringCache = new Map();
   const mkRing = (col, op = 0.9) => {
     const m = new THREE.LineLoop(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: col, dashSize: 8 * WS, gapSize: 6 * WS, transparent: true, opacity: op }));
@@ -1031,7 +1031,7 @@ export function createRenderer(cv) {
       place();
     },
     frame(st) {
-      const { S, ME, L, ghost, ring, ring2, CR, WR, CP, PT, dt, workers = [0, 0] } = st, now = performance.now(), t = now;
+      const { S, ME, L, ghost, ghost2, ring, ring2, CR, WR, CP, PT, dt, workers = [0, 0] } = st, now = performance.now(), t = now;
       shake = st.shk; boom = st.boom || 0;
       if (S.ph !== lastPh) { if (S.ph === 'bat') { cam.zoom = 1; cam.px = cam.py = 0; } lastPh = S.ph; } // at the start of a battle the camera glides back to zoom 1 and the middle of the field; the viewing direction stays
       place();
@@ -1108,6 +1108,13 @@ export function createRenderer(cv) {
         poseUnit(ghostE, { ang }, t);
         if (ghost.t === 'wire') ringGhost.visible = false; else setRing(ringGhost, ghost.x, ghost.y, statsOf(ghost.t, ghost.w).r);
       } else { if (ghostE) ghostE.group.visible = false; ringGhost.visible = false; }
+      if (ghost2) {
+        const key = ghost2.t + (ghost2.team !== ME ? 'e' : 'm');
+        if (key !== ghost2Key) { if (ghost2E) dyn.remove(ghost2E.group); ghost2E = buildUnit(ghost2.t, ghost2.team !== ME, true, true); ghost2Key = key; dyn.add(ghost2E.group); ghost2E.group.scale.setScalar(USC); }
+        const ang = ghost2.team === 1 ? Math.PI : 0;
+        ghost2E.group.visible = true; ghost2E.group.position.copy(f2w(ghost2.x, ghost2.y)); ghost2E.group.rotation.y = -ang;
+        poseUnit(ghost2E, { ang }, t);
+      } else if (ghost2E) ghost2E.group.visible = false;
       if (ring) setRing(ringInfo, ring.x, ring.y, ring.r); else ringInfo.visible = false;
       rangeGlow.visible = !!(ring && st.glow); // only for a selected unit, not for the strike target
       if (rangeGlow.visible) { rangeGlow.position.copy(f2w(ring.x, ring.y, 1.5)); rangeGlow.scale.setScalar(ring.r * WS); rangeGlow.material.uniforms.uT.value = now / 1000; rangeGlow.material.uniforms.uL.value = ring.r / 9; rangeGlow.material.uniforms.uIn.value = (ring.min || 0) / ring.r; }

@@ -8,7 +8,7 @@ import { FACTION_IDS } from "../public/factions.js";
 
 const SETS: Record<string, string[]> = {
   cartel: ["uzi", "bik"],
-  freedom: ["pio", "tec", "gue"],
+  freedom: ["pio", "tec", "gue", "grb"],
   krasny: ["flame", "rek", "snk", "lob"],
   aegis: ["ak", "gl", "snp", "med", "jav", "mini", "kol", "dro", "mas", "bmb"],
   aurora: ["rad"],
@@ -21,7 +21,7 @@ describe("unit sets per faction", () => {
   it("opens a card only to its faction; without a faction the old open set stays", () => {
     for (const k of UNIT_CARDS) for (const f of FACTION_IDS) expect(unitOpen(k, f)).toBe(UNIT_FACTION[k] === f);
     for (const k of ["ak", "kol", "tec", "snp", "flame", "uzi"]) expect(unitOpen(k, null)).toBe(true);
-    for (const k of ["bik", "rek", "pio", "med", "lob", "rad", "snk", "gue"]) expect(unitOpen(k, null)).toBe(false);
+    for (const k of ["bik", "rek", "pio", "med", "lob", "rad", "snk", "gue", "grb"]) expect(unitOpen(k, null)).toBe(false);
   });
   it("refuses a foreign card at the order", () => {
     const b: any = createRt(3, { factions: ["krasny", "aegis"], houses: false }); b.money = [9e8, 9e8]; b.chips = [999, 999];

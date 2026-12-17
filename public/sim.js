@@ -5,6 +5,7 @@
 import { cityBlast, cityBlocked, cityBlockedHigh, cityBox, cityFirst, cityHit, cityPace, cityPush, cityWay, CITY_PACE, fogReach, townSight } from "./city.js";
 import { decoNear, makeDecoIndex } from "./deco.js";
 import { nearestOnSeg, wireEnds, wirePosts, WIRE } from "./wire.js";
+import { TUN } from "./tunnel.js";
 import { garrisonPlace, garrisonPlan, UP as HUP } from "./house-up.js";
 import { houseGoal } from "./houses.js";
 import { capacity as campCap, roleOf as campRole, slotPos as campSlot } from "./camp-form.js";
@@ -30,7 +31,7 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 /** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
-export const HB = { wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, mas: 41, lob: 48, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
+export const HB = { tun: 30, tux: 30, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, mas: 41, lob: 48, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 /** The ground a vehicle really takes, as [half length, half width] of its drawn hull (measured at USC 2.88, the gun barrel left out).
  *  Vehicles keep this much room among each other: close side by side, further apart one behind the other. */
@@ -87,6 +88,9 @@ export const UNITS = {
   mgx: { c: 200000, hp: 900, d: 13, r: 1350, s: 0, immobile: 1, fixed: 1, cd: 0.2, bs: 2109, spread: 0.035, rad: 16, noAir: 1, bld: 1, crew: 2 },
   // Rally camp: a small supply depot that does not shoot. Own units that pass within r gather round it in a formation and hold the position (campHold).
   wire: { c: 40000, hp: 100, d: 0, r: 0, s: 0, immobile: 1, bld: 1, wire: 1, rad: 14, cd: 1 }, // barbed-wire barricade (wire.js): stops infantry, never shot at, rolled flat by heavy vehicles
+  // Rebels' tunnel (tunnel.js): entrance (counts as the emplacement) and exit (the other end, camouflaged). Never shot at, no body; c = the price of the first 100 of length.
+  tun: { c: 5000, hp: 100, d: 0, r: 0, s: 0, immobile: 1, bld: 1, wire: 1, tunnel: 1, rad: 14, cd: 1 },
+  tux: { c: 0, hp: 100, d: 0, r: 0, s: 0, immobile: 1, wire: 1, tunnel: 1, rad: 14, cd: 1 },
   camp: { c: 100000, hp: 500, d: 0, r: 650, s: 0, immobile: 1, bld: 1, camp: 1, rad: 14, cd: 1 },
   // Anti-tank emplacement: rockets (see pzf below for `rocketShot`, `ap`, `apLight`, `soft`).
   pak: { c: 250000, hp: 675, d: 200, r: 900, s: 0, immobile: 1, cd: 2.4, spread: 0.015, rad: 12, bld: 1, crew: 2, rocketShot: 1 },
@@ -104,6 +108,7 @@ export const WEAPONS = {
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
   // Pioneer of the Freedom Fighters (docs/packages/freiheitskaempfer.md): a weak pistol; range 250 is also how far he repairs a wreck
   pio: { c: 5000, make: 1500, d: 5, r: 500, cd: 0.6, bs: 2109, spread: 0.1, s: 70, hp: 100, noAir: 1 },
+  grb: { c: 5000, make: 1500, d: 5, r: 500, cd: 0.3, bs: 2109, spread: 0.13, s: 65, hp: 100, noAir: 1 }, // the Rebels' tunnel digger: a pistol with the Hoodlum's range, walks like the assault trooper
   uzi: { c: 5000, make: 1500, d: 4, r: 500, cd: 0.2, bs: 2109, spread: 0.13, s: 75, hp: 60, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
   gl: { c: 120000, make: 36000, d: 45, r: 800, cd: 3.0, s: 65, nade: 1, core: 60, blast: 150, edge: 0.6, noAir: 1 },
@@ -504,6 +509,59 @@ function unstick(b, u) {
  *  it or are much slower: it sees that early and goes past at the side. Returns the new velocity, same speed. */
 let blocks = [];
 const vehicle = (u) => !!UNITS[u.t].armor && !UNITS[u.t].air;
+/** Brings a man up from the tunnel at (x, y). */
+function surface(b, u, x, y, ev) {
+  u.x = x; u.y = y; u.vx = 0; u.vy = 0; u.tg = null; u.dg = undefined;
+  b.units.push(u);
+  ev.push({ k: "tunOut", x, y, team: u.team });
+}
+/** The Rebels' tunnels (tunnel.js, docs/packages/tunnel.md). A digger that comes within his range of an unfinished own entrance goes under at once and digs
+ *  TUN.dig per second; when the length is dug every digger comes up at the exit. Own infantry near a FINISHED entrance, whose exit lies further towards the enemy,
+ *  goes in, walks the tunnel at its own speed (as on the surface, boosts included) and comes up at the exit. Underground a man is out of b.units: nobody sees,
+ *  shoots or counts him. Both ends can only be removed by tearing the tunnel down (then everybody inside comes up at the entrance). */
+function tunnelStep(b, ev) {
+  const under = (b.tun ??= []);
+  const ends = b.units.filter((u) => u.t === "tun" && !u.dead && !u.home);
+  if (!ends.length && !under.length) return;
+  const dt = DT, take = new Set();
+  for (const e of ends) {
+    if (e.cons > 0) continue; // still being built
+    const done = e.dug >= e.len, dir = e.team === 0 ? 1 : -1;
+    for (const u of b.units) {
+      if (u.team !== e.team || u.t !== "sol" || u.dead || u.home || u.hp <= 0 || u.flee || u.gar !== undefined || take.has(u)) continue;
+      const dx = u.x - e.x, dy = u.y - e.y, d2 = dx * dx + dy * dy;
+      if (!done) {
+        if (u.w === "grb" && d2 <= TUN.lead * TUN.lead) { take.add(u); under.push({ u, tun: e.id, mode: "dig", ox: u.x, oy: u.y }); ev.push({ k: "tunIn", x: u.x, y: u.y, team: u.team }); }
+      } else if (d2 <= TUN.enter * TUN.enter && !u.tg && (e.ex - e.x) * dir >= TUN.ahead) {
+        take.add(u);
+        const d = statsFor(b, u);
+        under.push({ u, tun: e.id, mode: "go", p: 0, v: (d.s || 65) + MARCH_ADD, ox: e.x, oy: e.y });
+        ev.push({ k: "tunIn", x: e.x, y: e.y, team: u.team });
+      }
+    }
+  }
+  if (take.size) b.units = b.units.filter((u) => !take.has(u));
+  if (!under.length) return;
+  const byId = new Map(ends.map((e) => [e.id, e]));
+  const keep = [];
+  const digging = new Map();
+  for (const m of under) {
+    const e = byId.get(m.tun);
+    if (!e) { surface(b, m.u, m.ox, m.oy, ev); continue; } // the tunnel was torn down: up where he went in
+    if (m.mode === "dig") {
+      if (e.dug >= e.len) { surface(b, m.u, e.ex + ((m.u.id * 37) % 7 - 3) * 10, e.ey + ((m.u.id * 53) % 7 - 3) * 10, ev); continue; }
+      digging.set(e, (digging.get(e) ?? 0) + 1);
+      keep.push(m);
+    } else {
+      m.p += m.v * dt;
+      if (m.p >= e.len) surface(b, m.u, e.ex + ((m.u.id * 37) % 7 - 3) * 10, e.ey + ((m.u.id * 53) % 7 - 3) * 10, ev);
+      else keep.push(m);
+    }
+  }
+  for (const [e, n] of digging) e.dug = Math.min(e.len, e.dug + n * TUN.dig * dt);
+  b.tun = keep;
+}
+
 /** A heavy vehicle (tank, assault gun, Mosquito): it rolls over barbed wire. Light ones (technical, motorbike, trucks) and infantry are stopped by it. */
 const heavyVeh = (u) => { const d = UNITS[u.t]; return !!d.armor && !d.air && !d.light && !d.bike; };
 /** Barbed wire stops every body that is not a heavy vehicle (it is pushed out of the wall, so it has to walk round); a heavy vehicle that touches it flattens it. */
@@ -934,7 +992,7 @@ export function stepBattle(b, ev) {
   foes = null;
   if (GRID.on && b.rt) buildFoes(b);
   deco = b.rt ? decoFor(b) : null;
-  blocks = b.rt ? b.units.filter((f) => !f.dead && !f.home && (UNITS[f.t].bld || UNITS[f.t].immobile || f.empty || vehicle(f))).flatMap((f) => (f.t === "wire" ? wirePosts(f.x, f.y, f.wa).map((q) => ({ x: q.x, y: q.y, t: "wire", id: f.id, wire: 1 })) : [f])) : []; // a barricade is a row of posts for the steering
+  blocks = b.rt ? b.units.filter((f) => !f.dead && !f.home && (!UNITS[f.t].tunnel && (UNITS[f.t].bld || UNITS[f.t].immobile || f.empty || vehicle(f)))).flatMap((f) => (f.t === "wire" ? wirePosts(f.x, f.y, f.wa).map((q) => ({ x: q.x, y: q.y, t: "wire", id: f.id, wire: 1 })) : [f])) : []; // a barricade is a row of posts for the steering
   if (b.rt) hideInFog(b);
   if (b.rt) { campPlan(b); garrisonPlan(b); }
   for (const u of b.units) {
@@ -1042,6 +1100,7 @@ export function stepBattle(b, ev) {
   separate(b);
   if (deco) decoStep(b);
   if (b.rt) wireStep(b, ev);
+  if (b.rt) tunnelStep(b, ev);
   if (b.city) for (const u of b.units) {
     if (u.dead || u.home || UNITS[u.t].air || UNITS[u.t].immobile || UNITS[u.t].bld || u.gar !== undefined) continue;
     cityPush(b.city, u, hbOf(u)); // houses are solid for everyone, a tank too (it shoots them down, it does not roll over them); the body is smaller than the clearance of the path field (PADS in city.js), else a unit at a corner is pushed back for ever

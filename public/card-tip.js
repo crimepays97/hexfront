@@ -60,6 +60,8 @@ const DESC = {
     rad: 'Radarwagen mit Satellitenschüssel: ein Drehstrahl zeigt dir Gegner im Umkreis als Ping, auch im Nebel. Greift nie an.',
     bik: 'Fährt mit Vollgas an Infanterie vorbei und schlägt mit der Machete zu: ein Treffer, ein Kopf weniger. Dreht im Bogen und kommt wieder. Gegen Fahrzeuge machtlos.',
     ak: 'Billiges Rückgrat jeder Welle: schnelles Feuer, solide Reichweite.',
+    grb: 'Gräbt für die Rebellen Tunnel: ist ein eigener Tunneleingang in Reichweite, geht er unter die Erde und gräbt dort 50 Länge pro Sekunde. Handfeuerwaffe, Reichweite wie der Hoodlum.',
+    tun: 'Zwei Klicks: erst den Eingang setzen, dann den Ausgang (bis 2000 weit). 5.000 je 100 Länge. Tunnelgräber graben ihn aus, danach nutzt ihn nur eigene Infanterie in einer Richtung, unterirdisch und unsichtbar. Unzerstörbar, nur Abreißen.',
     gue: 'Kampferfahrener Zivilist der Rebellen mit M2-Karabiner: dieselben Werte wie der Sturmsoldat, aber ohne Uniform und mit viel Erfahrung.',
     pzf: 'Holt Hubschrauber vom Himmel.',
     gl: 'Flächenschaden: sprengt dichte Infanteriegruppen auseinander.',
@@ -90,6 +92,8 @@ const DESC = {
     rad: 'Radar truck with a satellite dish: a sweeping beam shows enemies in range as pings, fog or not. Never attacks.',
     bik: 'Full throttle past the infantry, one machete blow, one head less. Swings out in an arc and comes back. Helpless against vehicles.',
     ak: 'Cheap backbone of every wave: fast fire, solid range.',
+    grb: 'Digs tunnels for the Rebels: with an own tunnel entrance in range he goes underground and digs 50 length per second. Sidearm, range of the Hoodlum.',
+    tun: 'Two clicks: place the entrance, then the exit (up to 2000 away). 5,000 per 100 of length. Tunnel diggers dig it out; then only own infantry uses it, one way, underground and unseen. Indestructible, can only be torn down.',
     gue: "Battle-hardened civilian of the Rebels with an M2 carbine: the same numbers as the assault trooper, but no uniform and plenty of experience.",
     pzf: 'Brings helicopters down.',
     gl: 'Area damage: blows tight infantry groups apart.',
@@ -135,6 +139,7 @@ export function cardTip(key, lang, research = {}) {
     return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.dmg, `${BMB.carpet} × ${fmt(BMB.dmg, l)}`) + row(t.splash, `${fmt(BMB.dmg, l)} (${t.radius} ${fmt(BMB.splash, l)})`) +
       row(t.hp, fmt(s.hp, l), s.hp !== base.hp ? 'ct-up' : '') + row(de ? 'Nachladen am Boden' : 'Reload on the ground', `${BMB.load} ${t.s}`) + row(t.speed, fmt(s.speed, l)) + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) + row(t.targets, de ? 'nur Bodeneinheiten' : 'ground units only') + row(de ? 'Mikrochips' : 'Microchips', fmt(chipPrice(key), l));
   }
+  if (key === 'tun') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(l === 'de' ? 'Länge' : 'Length', l === 'de' ? '200 bis 2000' : '200 to 2000') + row(l === 'de' ? 'Preis je 100' : 'Price per 100', '5.000');
   if (key === 'wire') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(l === 'de' ? 'Länge' : 'Length', '200');
   if (key === 'camp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l)) + row(l === 'de' ? 'Sammelreichweite' : 'Gathering range', fmt(s.range, l));
   // a value that research has improved is shown in yellow

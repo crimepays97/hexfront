@@ -199,7 +199,7 @@ function restP(P, s, back) {
   }
 }
 
-const BULLETS = new Set(['ak', 'gue', 'uzi', 'mg', 'mgx', 'mini', 'tec', '']);
+const BULLETS = new Set(['ak', 'gue', 'grb', 'uzi', 'mg', 'mgx', 'mini', 'tec', '']);
 
 // ---- scratch objects ----
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
