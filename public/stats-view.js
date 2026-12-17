@@ -18,7 +18,7 @@ const T = {
     fastest: 'Schnellster Sieg', longest: 'Längstes Spiel', kd: 'Abschüsse je verlorene Einheit', fodder: 'Meiste Verluste', none: 'noch nichts',
     board: 'Rangliste', player: 'Spieler', recent: 'Letzte Spiele', won: 'Sieg', lostG: 'Niederlage', you: 'Du', noGames: 'Noch keine gezählten Spiele.', vs: 'gegen', botN: { easy: 'Bot leicht', medium: 'Bot mittel', hard: 'Bot schwer', veryhard: 'Bot sehr schwer' },
     // end of a match
-    victory: 'Sieg', defeat: 'Niederlage', over: 'Spiel beendet', duration: 'Dauer', again: 'Nochmal spielen', menu: 'Hauptmenü', replay: 'Replay ansehen', field: 'Spielfeld ansehen', mvp: 'Beste Einheit', placedUnits: 'Einheiten im Einsatz', you2: 'Du',
+    victory: 'Sieg', defeat: 'Niederlage', over: 'Spiel beendet', duration: 'Dauer', again: 'Nochmal spielen', againWait: 'Warte auf {n} … (abbrechen)', againAccept: 'Annehmen', againOffer: '{n} möchte noch einmal spielen. Du kannst dir in Ruhe die Auswertung ansehen.', againMine: 'Du hast eine Revanche angeboten. Das Spiel startet, wenn {n} zustimmt.', againGone: '{n} hat das Spiel verlassen.', menu: 'Hauptmenü', replay: 'Replay ansehen', field: 'Spielfeld ansehen', mvp: 'Beste Einheit', placedUnits: 'Einheiten im Einsatz', you2: 'Du',
     hint: 'Alle Zahlen zählen nur für dieses Spiel.',
     warn: 'Achtung: Die Statistik wird immer wieder zurückgesetzt, weil noch am Spiel gearbeitet wird. Ältere Kämpfe sind für das aktuelle Spiel nur eingeschränkt aussagekräftig.',
     fPeriod: 'Zeitraum', pAll: 'Alles', pToday: 'Heute', p7: '7 Tage', p30: '30 Tage', fFoe: 'Gegner', fAll: 'Alle', fHuman: 'Menschen', fBot: 'Alle Bots', fResult: 'Ergebnis', rWon: 'Siege', rLost: 'Niederlagen',
@@ -36,7 +36,7 @@ const T = {
     fun: 'Records and trivia', fav: 'Favourite unit', topKiller: 'Most kills with', bestDmg: 'Most damage in one game', bestKills: 'Most kills in one game', bestIncome: 'Most income in one game',
     fastest: 'Fastest win', longest: 'Longest game', kd: 'Kills per unit lost', fodder: 'Most units lost', none: 'nothing yet',
     board: 'Leaderboard', player: 'Player', recent: 'Recent games', won: 'Win', lostG: 'Loss', you: 'You', noGames: 'No counted games yet.', vs: 'vs', botN: { easy: 'Bot easy', medium: 'Bot medium', hard: 'Bot hard', veryhard: 'Bot very hard' },
-    victory: 'Victory', defeat: 'Defeat', over: 'Game over', duration: 'Duration', again: 'Play again', menu: 'Main menu', replay: 'Watch replay', field: 'Look at the field', mvp: 'Best unit', placedUnits: 'Units fielded', you2: 'You',
+    victory: 'Victory', defeat: 'Defeat', over: 'Game over', duration: 'Duration', again: 'Play again', againWait: 'Waiting for {n} … (cancel)', againAccept: 'Accept', againOffer: '{n} wants to play again. Take all the time you need for the statistics.', againMine: 'You offered a rematch. The match starts when {n} agrees.', againGone: '{n} has left the match.', menu: 'Main menu', replay: 'Watch replay', field: 'Look at the field', mvp: 'Best unit', placedUnits: 'Units fielded', you2: 'You',
     hint: 'All numbers count for this game only.',
     warn: 'Warning: the statistics are reset from time to time because the game is still being worked on. Older fights say only so much about the current game.',
     fPeriod: 'Period', pAll: 'All time', pToday: 'Today', p7: '7 days', p30: '30 days', fFoe: 'Opponent', fAll: 'All', fHuman: 'Humans', fBot: 'All bots', fResult: 'Result', rWon: 'Wins', rLost: 'Losses',
@@ -315,10 +315,10 @@ export function showMatchEnd(o) {
   endEl.setAttribute('aria-modal', 'true');
   const title = o.kind === 'won' ? t.victory : o.kind === 'lost' ? t.defeat : t.over;
   endEl.innerHTML = `<div class="sv-wrap"><header class="sv-ehead"><h1>${esc(title)}</h1><div class="sv-sub">${esc(o.foeName ? `${t.vs} ${o.foeName}` : '')} · ${esc(t.duration)} ${dur(o.secs, o.lang)}</div></header><div class="sv-body">${o.series?.length > 1 ? `<div class="sv-tabs" role="tablist"><button type="button" class="sv-tab on" role="tab" data-tab="num">${o.lang === 'de' ? 'Zahlen' : 'Numbers'}</button><button type="button" class="sv-tab" role="tab" data-tab="hist">${o.lang === 'de' ? 'Verlauf' : 'Timeline'}</button></div>` : ''}<div id="svNum">${powerBlock(o, t)}${matchBody(o)}</div><div id="svHist" hidden></div></div>` +
-    `<footer class="sv-foot">${o.onAgain ? `<button type="button" class="sv-b main" id="svAgain">${esc(t.again)}</button>` : ''}${o.readonly ? '' : `<button type="button" class="sv-b" id="svReplay">${esc(t.replay)}</button><button type="button" class="sv-b" id="svField">${esc(t.field)}</button>`}<button type="button" class="sv-b" id="svMenu">${esc(o.readonly ? t.backHist : t.menu)}</button></footer></div>`;
+    `<footer class="sv-foot"><span class="sv-note" id="svAgainNote"></span>${o.onAgain ? `<button type="button" class="sv-b main" id="svAgain">${esc(t.again)}</button>` : ''}${o.readonly ? '' : `<button type="button" class="sv-b" id="svReplay">${esc(t.replay)}</button><button type="button" class="sv-b" id="svField">${esc(t.field)}</button>`}<button type="button" class="sv-b" id="svMenu">${esc(o.readonly ? t.backHist : t.menu)}</button></footer></div>`;
   document.body.appendChild(endEl);
   const on = (id, fn) => { const b = endEl.querySelector(id); if (b) b.onclick = () => { fn?.(); }; };
-  on('#svAgain', () => { hideMatchEnd(); o.onAgain(); });
+  on('#svAgain', () => { if (!o.keep) hideMatchEnd(); o.onAgain(); }); // against a human the page stays: the rematch needs both and nobody is pulled away
   on('#svReplay', () => { hideMatchEnd(); o.onReplay?.(); });
   on('#svField', () => { hideMatchEnd(); o.onField?.(); });
   on('#svMenu', () => { if (o.readonly) hideMatchEnd(); o.onMenu?.(); });
@@ -335,5 +335,18 @@ export function showMatchEnd(o) {
   });
   (endEl.querySelector('#svAgain') || endEl.querySelector('#svMenu')).focus();
 }
+/** Against a human: shows who asked for a rematch. st: { lang, foeName, mine, theirs, foeGone }. Only changes the footer, the page stays as it is. */
+export function setMatchAgain(st) {
+  if (!endEl) return;
+  const t = L(st.lang), b = endEl.querySelector('#svAgain'), note = endEl.querySelector('#svAgainNote');
+  if (!b || !note) return;
+  const n = st.foeName || '', fill = (s) => s.replace('{n}', n);
+  b.disabled = !!st.foeGone && !st.mine;
+  b.classList.toggle('main', !st.mine);
+  b.textContent = st.mine ? fill(t.againWait) : st.theirs ? t.againAccept : t.again;
+  note.textContent = st.foeGone ? fill(t.againGone) : st.mine ? fill(t.againMine) : st.theirs ? fill(t.againOffer) : '';
+  note.classList.toggle('on', !!note.textContent);
+}
+
 export function hideMatchEnd() { if (endEl) { endEl.remove(); endEl = null; } }
 export const matchEndOpen = () => !!endEl;
