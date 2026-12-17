@@ -100,6 +100,8 @@ export class Stats extends DurableObject<Env> {
       sql.exec("CREATE TABLE IF NOT EXISTS match_data (id TEXT PRIMARY KEY, ts INTEGER NOT NULL, data TEXT NOT NULL)");
       // admin page: matches that are running now, and when a player was first and last seen
       sql.exec("CREATE TABLE IF NOT EXISTS live (id TEXT PRIMARY KEY, started INTEGER NOT NULL, kind TEXT NOT NULL, names TEXT NOT NULL, facs TEXT, ver INTEGER, ended INTEGER NOT NULL DEFAULT 0)");
+      // the approvals of the changes on the admin page (public/changes.json): one row per change and signed-in admin, valid for the version the admin saw
+      sql.exec("CREATE TABLE IF NOT EXISTS approvals (id TEXT NOT NULL, uid TEXT NOT NULL, name TEXT NOT NULL, ver INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (id, uid))");
       for (const col of ["first_seen INTEGER", "last_seen INTEGER"]) {
         try { sql.exec(`ALTER TABLE users ADD COLUMN ${col}`); } catch { /* already there */ }
       }
@@ -112,6 +114,17 @@ export class Stats extends DurableObject<Env> {
       "INSERT INTO users (uid, name, avatar, first_seen, last_seen) VALUES (?, ?, ?, ?, ?) ON CONFLICT(uid) DO UPDATE SET name = excluded.name, avatar = excluded.avatar, first_seen = COALESCE(first_seen, excluded.first_seen), last_seen = excluded.last_seen",
       uid, name, avatar, now, now,
     );
+  }
+
+  /** All approvals given so far (admin page and the open summary). */
+  approvals(): { id: string; uid: string; name: string; ver: number; at: number }[] {
+    return this.ctx.storage.sql.exec("SELECT id, uid, name, ver, at FROM approvals").toArray() as { id: string; uid: string; name: string; ver: number; at: number }[];
+  }
+
+  /** An admin approves a change in the version he saw, or takes the approval back. */
+  approve(id: string, ver: number, uid: string, name: string, on: boolean): void {
+    if (on) this.ctx.storage.sql.exec("INSERT OR REPLACE INTO approvals (id, uid, name, ver, at) VALUES (?, ?, ?, ?, ?)", id, uid, name, ver, Date.now());
+    else this.ctx.storage.sql.exec("DELETE FROM approvals WHERE id = ? AND uid = ?", id, uid);
   }
 
   /** A signed-in player opened the game (at most one write per 10 minutes). */
