@@ -34,7 +34,7 @@ export const FORT_CARDS = ['mor', 'mg', 'pak', 'camp', 'wire', 'tun'];
 export const FORT_FACTION = { tun: 'freedom' };
 export const fortOpen = (key, faction) => !FORT_FACTION[key] || FORT_FACTION[key] === faction;
 /** Research that only pays for some factions (Ben 17.12.2026): the Hoodlum's workshop helps everyone who fires the Uzi (the cartel and the recruits of Krasny Vektor). Without a faction (tutorial, tests) everything is open. */
-export const RESEARCH_FACTIONS = { diy: ['cartel'], gazprom: ['krasny'], recruit: ['freedom'], koks: ['cartel'] };
+export const RESEARCH_FACTIONS = { diy: ['cartel'], gazprom: ['krasny'], recruit: ['freedom'], koks: ['cartel'], warhead: ['krasny'] };
 export const researchOpen = (key, faction) => !RESEARCH_FACTIONS[key] || !faction || RESEARCH_FACTIONS[key].includes(faction);
 
 /** Price of one card: soldier + weapon for ak/pzf/sg; otherwise the machine plus its crew at the soldier price (A8). */

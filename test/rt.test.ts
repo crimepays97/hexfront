@@ -247,23 +247,17 @@ describe("oil and the yard", () => {
 });
 
 describe("aircraft and the victory line", () => {
-  it("a helicopter never wins: it stays in front of the enemy base and patrols there", () => {
+  it("a helicopter that crosses the last line is used up and scores its tier points", () => {
     for (const team of [0, 1] as const) {
       const b = createRt(21);
       b.money[team] = 10_000_000; b.chips[team] = 1e6;
       rtApply(b, team, { type: "build", key: "oil" });
       rtApply(b, team, { type: "queue", key: "dro", d: 1 });
-      run(b, 20 + 75);
-      const h = mine(b, team)[0];
+      run(b, 20 + 120);
+      const used = b.units.filter((u: any) => u.team === team && u.through);
+      expect(used.length).toBeGreaterThan(0); // they flew over the line and are used up
+      expect(b.town[team]).toBe(60 * used.length); // tier III: 60 points each
       expect(b.over).toBe(false);
-      expect(h.x).toBeCloseTo(team === 0 ? RT.w - RT.zone - RT.airGap : RT.zone + RT.airGap, 0); // they jostle each other a little at the line
-      let way = 0; // summed in short steps: it may turn around at the side of the field
-      for (let i = 0; i < 4; i++) {
-        const y = h.y;
-        run(b, 0.5);
-        way += Math.abs(h.y - y);
-      }
-      expect(way).toBeGreaterThan(150);
     }
   });
 });
@@ -272,14 +266,14 @@ describe("time limit", () => {
   const unit = (id: number, t: string, team: number, x: number, extra: object = {}) =>
     ({ id, t, team, x, y: 100 + id * 60, hp: 1e9, mh: 1e9, cd: 1e9, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, ...extra });
 
-  it("at the time limit the foremost ground unit wins, not the number of units; helicopters do not count", () => {
+  it("at the time limit the foremost ground unit wins, not the number of units; a helicopter ahead counts too", () => {
     const b: any = createRt(5);
     b.city = null;
     b.units = [unit(1, "kol", 0, 6000), unit(2, "kol", 0, 6100), unit(3, "kol", 0, 6200), unit(4, "tec", 1, RT.w - 7000), unit(5, "dro", 0, 10000)];
     b.tick = RT.timeLimit - 1;
     rtStep(b);
     expect(b.over).toBe(true);
-    expect(b.winner).toBe(1);
+    expect(b.winner).toBe(0);
   });
 
   it("the combat strength is tier points times the third reached, the same for both sides, ten for the breakthrough", () => {

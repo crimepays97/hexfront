@@ -87,7 +87,7 @@ export const UNITS = {
   // Guerilla biker (special unit of the cartel): a motorcycle with a machete, no firearm. It charges infantry (`foot`: it ignores everything else), gives it full
   // throttle at the end, passes close beside the target and cuts it down in one blow (d is a little over the HP of an infantryman with the Aegis bonus), then swings out
   // in an arc and goes for the next one (`bikeCharge`). `r` is only how far it sees to charge (sight = 4 x r); the blow is judged by BIKE.dF / dR around the blade line.
-  bik: { fuel: 0.15, c: 70000, hp: 250, noEnd: 1, d: 115, r: 300, s: 130, cd: 0.1, rad: 9, noAir: 1, armor: 1, light: 1, bike: 1, foot: 1 },
+  bik: { fuel: 0.15, c: 70000, hp: 250, d: 115, r: 300, s: 130, cd: 0.1, rad: 9, noAir: 1, armor: 1, light: 1, bike: 1, foot: 1 },
   // Field ambulance (special unit of Aegis, docs/packages/spezialeinheiten-krasny-aegis-aurora.md): no weapon. Every own unit within r (vehicles and emplacements too) gets `heal` HP per second back
   // (`healStep`, never stacked). It follows the own army and stands in its middle (`supportStep`). `look`: how far it clears the fog (a truck sees little).
   med: { fuel: 0.2, c: 100000, hp: 450, d: 0, r: 400, s: 80, cd: 1, rad: 11, noAir: 1, armor: 1, light: 1, noEnd: 1, support: 1, heal: 40, look: 300 },
@@ -210,6 +210,15 @@ export function gunShells(team, gun, x, y, tick) {
 }
 /** The atom bomb: `delay` s from the order to the blast, `dmg` to everything within `r` (both sides, houses too); the ground stays
  *  contaminated for `secs` s and takes `hurt` of a unit's full health per second from whoever stands on it. */
+export const FALLOUT = { secs: 12, hurt: 0.07 }; // the nuclear warhead of the K2-Volga (research 'warhead'): the ground within the splash radius stays contaminated for secs, as under the atom bomb
+function falloutStep(b) {
+  b.fallout = b.fallout.filter((s) => (b.tick - s.tick) * DT <= FALLOUT.secs);
+  if (b.tick % 15) return;
+  for (const s of b.fallout) for (const o of b.units) {
+    if (o.dead || o.home || len(o.x - s.x, o.y - s.y) > s.r) continue;
+    damage(b, o, o.mh * FALLOUT.hurt * 15 * DT, "nuke" + s.team);
+  }
+}
 export const NUKE = { r: 900, delay: 5, dmg: 10000, secs: 20, hurt: 0.07 };
 function nukeStep(b, ev) {
   for (const s of b.nukes) {
@@ -1075,6 +1084,7 @@ export function stepBattle(b, ev) {
   while (b.next < b.cmds.length && b.cmds[b.next].tick <= b.tick) command(b, b.cmds[b.next++], ev);
   while (b.bomb < b.bombs.length && b.bombs[b.bomb].tick <= b.tick) explodeBomb(b, b.bombs[b.bomb++], ev);
   if (b.nukes?.length) nukeStep(b, ev);
+  if (b.fallout?.length) falloutStep(b);
   foes = null;
   if (GRID.on && b.rt) buildFoes(b);
   deco = b.rt ? decoFor(b) : null;
@@ -1133,7 +1143,7 @@ export function stepBattle(b, ev) {
     if (u.bsp && !e && !u.bk) delete u.bsp; // no enemy in sight: the next charge winds up from the marching speed again
     const slides = u.t === "tec" && drive(u, e, e ? len(e.x - u.x, e.y - u.y) : 0, stuck, d, fast, dt);
     // real-time match: aircraft cannot take the base; at the line in front of it they patrol until an enemy is in range
-    if (b.rt && (d.air || d.noEnd)) { // the biker, too, never crosses the last line: it patrols in front of it like the helicopter
+    if (b.rt && d.noEnd) { // the biker, too, never crosses the last line: it patrols in front of it like the helicopter
       if (d.noEnd) { // the biker starts to turn in early, one turning circle before the line, so that it arrives on it already heading along it
         const sp = e && len(e.x - u.x, e.y - u.y) <= d.r + MARCH_GAP ? d.s : fast, R = sp / airRate(d, sp);
         if (u.team === 0 ? u.x >= b.w - b.airLine - R : u.x <= b.airLine + R) u.pat = true;
@@ -1205,7 +1215,7 @@ export function stepBattle(b, ev) {
   for (const u of b.units) {
     if (u.home) continue;
     if (!u.away) u.x = Math.max(28, Math.min((b.w ?? W) - 28, u.x));
-    if (b.rt && !u.away && (UNITS[u.t].air || UNITS[u.t].noEnd)) u.x = u.team === 0 ? Math.min(u.x, b.w - b.airLine) : Math.max(u.x, b.airLine);
+    if (b.rt && !u.away && UNITS[u.t].noEnd) u.x = u.team === 0 ? Math.min(u.x, b.w - b.airLine) : Math.max(u.x, b.airLine);
     u.y = Math.max(5, Math.min(H - 5, u.y));
     if (u.hp <= 0 && !u.dead) {
       u.dead = true;
@@ -1492,13 +1502,15 @@ function podStep(b, u, d, e, dist, ev) {
 }
 function scudStep(b, u, d, dt, ev) {
   const S = d.scud, e = u.gar === undefined ? target(b, u) : null, dist = e ? len(e.x - u.x, e.y - u.y) : 0;
+  const nk = b.research?.[u.team]?.warhead ? 1 : 0; // the research 'warhead': a nuclear head (the model shows it)
+  if (u.nk !== nk) u.nk = nk;
   if (e && dist <= d.r && dist >= d.min) {
     u.er = Math.min(1, (u.er ?? 0) + dt / S.raise);
     if (u.er >= 1 && !(u.cd > 0)) {
       const a = u.a ?? (u.team === 1 ? PI : 0), x0 = u.x - dcos(a) * S.back, y0 = u.y - dsin(a) * S.back;
       u.cd = d.cd;
-      (b.rockets ??= []).push({ x1: e.x, y1: e.y, t: 0, T: S.flight, dm: d.d, splash: S.splash, inner: S.inner, edge: S.edge, big: 1, team: u.team, src: u.id });
-      ev.push({ k: "rkt", x0, y0, x1: e.x, y1: e.y, z0: S.z, T: S.flight, big: 1, team: u.team, src: u.id });
+      (b.rockets ??= []).push({ x1: e.x, y1: e.y, t: 0, T: S.flight, dm: d.d, splash: S.splash, inner: S.inner, edge: S.edge, big: 1, nuke: nk, team: u.team, src: u.id });
+      ev.push({ k: "rkt", x0, y0, x1: e.x, y1: e.y, z0: S.z, T: S.flight, big: 1, nuke: nk, team: u.team, src: u.id });
     }
     return true;
   }
@@ -1513,7 +1525,8 @@ function moveRockets(b, dt, ev) {
     if (s.t < s.T) continue;
     s.done = 1;
     if (s.tg !== undefined) { const f = b.units.find((o) => o.id === s.tg); if (f && !f.dead) { s.x1 = f.x; s.y1 = f.y; } } // a rocket of the Vostok-7 lands where its target is now
-    ev.push({ k: "rkthit", x: s.x1, y: s.y1, r: s.splash, team: s.team, big: s.big });
+    ev.push({ k: "rkthit", x: s.x1, y: s.y1, r: s.splash, team: s.team, big: s.big, nuke: s.nuke });
+    if (s.nuke) (b.fallout ??= []).push({ id: b.nid++, team: s.team, x: s.x1, y: s.y1, r: s.splash, tick: b.tick });
     cityBlast(b, s.x1, s.y1, s.splash, s.dm, ev);
     for (const o of b.units) {
       if (o.team === s.team || o.dead || o.home || (UNITS[o.t].air && !s.all) || UNITS[o.t].wire) continue;
