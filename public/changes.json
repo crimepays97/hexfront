@@ -1955,6 +1955,29 @@
           "text": "Luft und Biker werden im Zielstreifen verbraucht"
         }
       ]
+    },
+    {
+      "id": "elitesoldat",
+      "status": "test",
+      "version": 304,
+      "theme": "Einheiten",
+      "icon": "🚙",
+      "title": "Neuer Elitesoldat (Krasny Vektor, Tier II)",
+      "what": "Spezialeinheit nach dem Speznas: gepanzert, schnelle Dreiersalven auf Boden und Luft.",
+      "try": "Als Krasny Vektor die Karte Elitesoldat bestellen (200.000 $, keine Chips): alle 1,5 s eine Salve aus 3 Schuss, auch gegen Hubschrauber.",
+      "why": "Eine robuste Tier-II-Infanterie für Krasny Vektor.",
+      "details": [
+        "180 HP, Tempo 70, Reichweite 750",
+        "Dreiersalve zu je 20 Schaden, 0,1 s Abstand, alle 1,5 s",
+        "Breitere Körperpanzerung, Sturmhaube, Baskenmütze",
+        "Von der KI gewählt: nur für Krasny Vektor"
+      ],
+      "commits": [
+        {
+          "sha": "3f24d18",
+          "text": "Elitesoldat: Regeln, Karte, Modell, Test"
+        }
+      ]
     }
   ]
 }
