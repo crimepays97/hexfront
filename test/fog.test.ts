@@ -89,3 +89,30 @@ describe("looking round pays", () => {
     expect(gazeEye(u(0), [])).toBeNull();
   });
 });
+
+describe("fog from a roof", () => {
+  const house = (x: number, y: number, fl: number) => ({ x, y, hw: 60, hh: 200, fl });
+  const setup = (city: any[], eyeRoof: boolean) => {
+    const b: any = createRt(41, { houses: false }); b.units.length = 0; b.fogD = 1e9;
+    const box = cityBox(makeCity(RT.w, RT.h, RT.nestX)), y = 2500;
+    const mk = (id: number, team: number, x: number, t = "sol") => { const u = simUnit(b, { id, hp: 1e6, t, w: "snp", team, x, y }, 0); u.cd = 1e9; b.units.push(u); return u; };
+    const own = house(box.x0 + 100, y, 2);
+    const eye: any = mk(1, 0, own.x); if (eyeRoof) { eye.roof = 0; eye.rz = 1.15 * (2 + 2 * 58 + 1.5); }
+    const foe = mk(2, 1, box.x0 + 900);
+    b.city = [own, ...city];
+    return { b, foe, box, y };
+  };
+  it("a unit on a roof sees out of its own house; one on the ground inside it does not", () => {
+    const roof = setup([], true); rtStep(roof.b, []); expect(roof.foe.hid).toBe(false);
+    const ground = setup([], false); rtStep(ground.b, []); expect(ground.foe.hid).toBe(true);
+  });
+  it("it looks over a low house but not through a high one in the line", () => {
+    const low = setup([], true); low.b.city.push(house(low.box.x0 + 250, low.y, 1)); rtStep(low.b, []); expect(low.foe.hid).toBe(false); // 1 storey: top below the sight line
+    const tall = setup([], true); tall.b.city.push(house(tall.box.x0 + 250, tall.y, 4)); rtStep(tall.b, []); expect(tall.foe.hid).toBe(true); // 4 storeys stand above the roof
+  });
+  it("the fog grid is cleared the same way", () => {
+    const own: any = house(1500, 1000, 2), tall = house(2000, 1000, 4), lowH = house(2000, 1000, 1), z = 1.15 * (2 + 2 * 58 + 1.5) + 8;
+    expect(clearAt(buildFogGrid([own, lowH], [[1500, 1000, 2000, z, own]], 11400, 5064), 2500, 1000)).toBeGreaterThan(0.1);
+    expect(clearAt(buildFogGrid([own, tall], [[1500, 1000, 2000, z, own]], 11400, 5064), 2500, 1000)).toBeLessThan(0.1);
+  });
+});

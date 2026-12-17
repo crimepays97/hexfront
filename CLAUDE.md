@@ -80,6 +80,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Forschungsfenster mit Reitern Hinterhof / Einheiten / Befestigung / Taktik (leer) (`LAB_TABS` in `yard.js`, Reiter lokal in `game.js`). Forschungen `fort2` (600.000) und `fort3` (1.200.000, braucht `fort2`): Stufe 2 / 3 für alle eigenen Mörser, MG-Nester, Panzerabwehr (stehende und spätere; HP-Faktor einmal angewandt, `fortLevels` in `rt.js`, Werte `FORT_LV` in `sim.js`). Platzierpreis bleibt. Modelle je Stufe in `model-fortlv.js` (Boden und Dach).
 - Chipfabrik-Fenster verkauft Chips: `sell {n, res:"chips"}`, `RT.chipPrice` 100 (100 Chips = 10.000 $).
 
+## Sicht vom Dach (seit 17.12.2026, V239)
+
+- Stellungen und Besatzungen auf einem Dach (`u.roof`, `u.gar`, `u.rz`) sehen aus Dachhöhe + 8 (`roofEye` in `sim.js`). `cityBlockedHigh` in `city.js` lässt ein Haus nur blockieren, wenn seine Oberkante (`houseTop`) über der Sichtlinie liegt; das eigene Haus blockiert nie. Regeln (`hideInFog`), Bild (`game.js` Löcher mit Höhe und eigenem Haus) und Nebelraster (`fog.js`) rechnen gleich. Bodentruppen unverändert. Test: `test/fog.test.ts` „fog from a roof“.
+
 ## Forschung nach Fraktion, Analyse-Orange (seit 17.12.2026)
 
 - Forschungen, die nur einer Fraktion nützen, erscheinen nur dort (`RESEARCH_FACTIONS`/`researchOpen` in `rt-cards.js`; der Server lehnt sie mit Fehler `faction` ab): Handfeuerwaffen DIY (Hoodlum und Uzi-Rekruten) nur für Drogenkartell und Krasny Vektor. Ohne Fraktion (Tutorial, Tests) ist alles offen.

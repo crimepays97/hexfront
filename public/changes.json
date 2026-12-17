@@ -402,6 +402,29 @@
         "Feuer, Blitze, Explosionen, Blut und der Atompilz bleiben.",
         "Wie viel Bildrate das bringt, ist noch nicht gemessen."
       ]
+    },
+    {
+      "id": "dach-sicht",
+      "status": "test",
+      "version": 239,
+      "theme": "Spielregeln",
+      "icon": "🔭",
+      "title": "Dach-Stellungen decken Sicht auf",
+      "what": "Stellungen und Besatzungen auf einem Dach klären jetzt den Nebel und sehen Gegner. Häuser in der Sichtlinie blockieren nur, wenn sie höher sind als die Sichtlinie.",
+      "try": "Ein Haus ausbauen (MG-Nest, Mörser oder Pak aufs Dach) und prüfen, ob der Nebel davor aufgeht. Ein niedriges Haus davor ändert nichts, ein vierstöckiges verdeckt dahinter.",
+      "commits": [
+        {
+          "sha": "(dieser Commit)",
+          "text": "Höhenprüfung der Sichtlinie für Dach-Augen in Regeln, Bild und Test."
+        }
+      ],
+      "why": "Bisher stand die Dach-Stellung mitten im eigenen Haus, und dieses Haus nahm ihr die ganze Sicht.",
+      "details": [
+        "Die Augenhöhe ist die Dachhöhe plus 8. Das eigene Haus blockiert nie.",
+        "Ein Haus blockiert, wenn seine Oberkante über der Sichtlinie liegt, dort wo sie das Haus kreuzt. Die Sichtlinie fällt zum Boden hin ab, deshalb sieht man von einem Dach über niedrige Häuser nahe am Haus hinweg, weiter weg schon nicht mehr.",
+        "Bodentruppen sehen wie bisher: jedes Haus blockiert.",
+        "Rechenaufwand: nur die wenigen Dach-Augen prüfen jedes Haus einzeln."
+      ]
     }
   ]
 }
