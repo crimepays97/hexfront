@@ -23,13 +23,14 @@ describe("Freedom Fighters", () => {
     expect(unitPrice("kol", "aegis")).toBe(cardPrice("kol"));
     const b = world();
     const m = b.money[0], c = b.chips[0];
-    expect(rtApply(b, 0, { type: "queue", key: "kol", d: 1 })).toBeNull();
-    expect(m - b.money[0]).toBe(unitPrice("kol", "freedom"));
-    expect(c - b.chips[0]).toBe(unitChips("kol", "freedom"));
+    expect(rtApply(b, 0, { type: "queue", key: "kol", d: 1 })).toBe("faction"); // the tank is Terra Firma's; the Freedom Fighters pay for their own cards
+    expect(rtApply(b, 0, { type: "queue", key: "tec", d: 1 })).toBeNull();
+    expect(m - b.money[0]).toBe(unitPrice("tec", "freedom"));
+    expect(c - b.chips[0]).toBe(unitChips("tec", "freedom"));
     expect(rtApply(b, 1, { type: "queue", key: "kol", d: 1 })).toBeNull();
     expect(9e7 - b.money[1]).toBe(cardPrice("kol"));
-    rtApply(b, 0, { type: "queue", key: "kol", d: -1 });
-    expect(b.money[0]).toBe(m - unitPrice("kol", "freedom") + (unitPrice("kol", "freedom") * 7) / 10);
+    rtApply(b, 0, { type: "queue", key: "tec", d: -1 });
+    expect(b.money[0]).toBe(m - unitPrice("tec", "freedom") + (unitPrice("tec", "freedom") * 7) / 10);
   });
   it("the pioneer costs 70.000 (63.000 for the Freedom Fighters), is tier I and only they can order him", () => {
     expect(cardPrice("pio")).toBe(70_000);

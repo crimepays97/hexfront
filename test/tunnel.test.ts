@@ -1,0 +1,116 @@
+// The Rebels' tunnel (docs/packages/tunnel.md): entrance + exit as one emplacement, dug by diggers, used by own infantry only, one way, nobody can shoot it.
+import { describe, expect, it } from "vitest";
+// @ts-ignore
+import { createRt, rtAdvance, rtApply, rtEntry, rtValid, RT, fortCheck } from "../public/rt.js";
+// @ts-ignore
+import { simUnit, UNITS, WEAPONS } from "../public/sim.js";
+// @ts-ignore
+import { TUN, tunPrice } from "../public/tunnel.js";
+// @ts-ignore
+import { FORT_CARDS, UNIT_FACTION, fortOpen } from "../public/rt-cards.js";
+
+const run = (b: any, secs: number) => rtAdvance(b, b.tick + Math.round(secs * 60));
+const world = (facs: any = ["freedom", "aegis"]) => { const b: any = createRt(5, { factions: facs, houses: false, city: false }); b.units = []; b.money = [9e8, 9e8]; b.chips = [1e6, 1e6]; b.oil = [9999, 9999]; return b; };
+const put = (b: any, w: string, team: number, x: number, y: number, extra: any = {}) => {
+  const u: any = simUnit(b, { id: b.nid++, t: "sol", w, team, x, y }, 0);
+  u.born = b.tick; u.cd = 999; Object.assign(u, extra);
+  b.units.push(u);
+  return u;
+};
+const dig = (b: any, x2 = 1900, y2 = 2500, x = 900, y = 2500) => {
+  // a unit of team 0 first, so that the build zone reaches the entrance
+  put(b, "ak", 0, x + 300, y);
+  const err = rtApply(b, 0, { type: "fort", key: "tun", x, y, x2, y2 });
+  return err;
+};
+
+describe("Rebels' tunnel", () => {
+  it("is the Rebels' alone, costs 5.000 per started 100, 200 to 2000 long, counts as one emplacement", () => {
+    expect(FORT_CARDS).toContain("tun");
+    expect(fortOpen("tun", "freedom")).toBe(true);
+    expect(fortOpen("tun", "aegis")).toBe(false);
+    expect(fortOpen("tun", undefined)).toBe(false);
+    expect(tunPrice(1000)).toBe(50_000);
+    expect(tunPrice(2000)).toBe(100_000);
+    expect(tunPrice(250)).toBe(15_000);
+    const a = world(["aegis", "freedom"]); put(a, "ak", 0, 1200, 2500);
+    expect(rtApply(a, 0, { type: "fort", key: "tun", x: 900, y: 2500, x2: 1900, y2: 2500 })).toBe("faction");
+    const b = world(); const m = b.money[0];
+    expect(dig(b)).toBeNull();
+    expect(m - b.money[0]).toBe(50_000);
+    expect(b.units.filter((u: any) => u.t === "tun")).toHaveLength(1);
+    expect(b.units.filter((u: any) => u.t === "tux")).toHaveLength(1);
+    const c = world(); put(c, "ak", 0, 1200, 2500);
+    expect(rtApply(c, 0, { type: "fort", key: "tun", x: 900, y: 2500, x2: 3000, y2: 2500 })).toBe("long");
+    expect(rtApply(c, 0, { type: "fort", key: "tun", x: 900, y: 2500, x2: 1000, y2: 2500 })).toBe("short");
+    expect(rtValid({ type: "fort", key: "tun", x: 1, y: 1 })).toBe(false);
+    expect(rtEntry(1, 0, { type: "fort", key: "tun", x: 900.4, y: 2500, x2: 1900.2, y2: 2500 })).toMatchObject({ a: { x2: 1900, y2: 2500 } });
+  });
+  it("is never a target, takes no damage, and is not an obstacle", () => {
+    expect(UNITS.tun.wire).toBe(1);
+    expect(UNITS.tux.wire).toBe(1);
+    const b = world(); dig(b);
+    const foe = put(b, "ak", 1, 1500, 2500, { cd: 0 });
+    run(b, 20);
+    const t = b.units.find((u: any) => u.t === "tun");
+    expect(t.hp).toBe(UNITS.tun.hp);
+    expect(foe.tg === null || foe.tg?.t !== "tun").toBe(true);
+  });
+  it("a digger who is within range of the unfinished entrance goes under and digs 50 a second", () => {
+    expect(WEAPONS.grb).toMatchObject({ d: 5, cd: 0.3, r: 500, s: 65 });
+    const b = world(); dig(b); run(b, 6); // built
+    const e = b.units.find((u: any) => u.t === "tun");
+    expect(e.cons).toBe(0);
+    const g = put(b, "grb", 0, 1100, 2500);
+    run(b, 0.2);
+    expect(b.units.includes(g)).toBe(false); // underground: out of the list
+    run(b, 10);
+    expect(e.dug).toBeGreaterThan(450); expect(e.dug).toBeLessThan(550);
+    put(b, "grb", 0, 1100, 2500);
+    const d0 = e.dug; run(b, 1);
+    expect(e.dug - d0).toBeGreaterThan(95); // two diggers: 100 a second
+  });
+  it("when it is dug the diggers come up at the exit, and own infantry now uses it at its own speed", () => {
+    const b = world(); dig(b); run(b, 6);
+    const e = b.units.find((u: any) => u.t === "tun");
+    const g = put(b, "grb", 0, 1100, 2500);
+    run(b, 21); // 1000 at 50 a second
+    expect(e.dug).toBe(e.len);
+    expect(g.dead).toBe(false);
+    expect(b.units.includes(g)).toBe(true);
+    expect(g.x).toBeGreaterThan(1850); // up at the exit (and already on the way on)
+    const s = put(b, "ak", 0, 950, 2500); // walks into the entrance
+    run(b, 0.3);
+    expect(b.units.includes(s)).toBe(false);
+    run(b, 7); // 1000 at 65 + 115 = 180 a second: 5.6 s
+    expect(b.units.includes(s)).toBe(true);
+    expect(s.x).toBeGreaterThan(1800);
+  });
+  it("nobody can hit a man underground, and the enemy cannot use the tunnel or go the other way", () => {
+    const b = world(); dig(b); run(b, 6);
+    const e = b.units.find((u: any) => u.t === "tun");
+    put(b, "grb", 0, 1100, 2500); run(b, 21);
+    const foe = put(b, "ak", 1, 950, 2500);
+    run(b, 1);
+    expect(b.units.includes(foe)).toBe(true); // an enemy walks past the entrance, not into it
+    const back = put(b, "ak", 0, 1900, 2500); // at the exit: no way back
+    run(b, 1);
+    expect(b.units.includes(back)).toBe(true);
+    b.units = b.units.filter((u: any) => u !== foe);
+    const s = put(b, "ak", 0, 950, 2500); run(b, 0.3);
+    const sx = b.tun.length; expect(sx).toBe(1);
+    expect(b.units.some((u: any) => u === s)).toBe(false);
+    expect(b.tun[0].u.hp).toBeGreaterThan(0);
+  });
+  it("tearing it down returns half the price, takes both ends away and brings the men up at the entrance", () => {
+    const b = world(); dig(b); run(b, 6);
+    const e = b.units.find((u: any) => u.t === "tun"), x = b.units.find((u: any) => u.t === "tux");
+    const g = put(b, "grb", 0, 1100, 2500); run(b, 1);
+    const m = b.money[0];
+    expect(rtApply(b, 0, { type: "demolish", id: x.id })).toBeNull(); // the exit counts too
+    run(b, 1);
+    expect(e.home).toBe(true); expect(x.home).toBe(true);
+    expect(b.money[0] - m).toBeGreaterThanOrEqual(25_000);
+    expect(b.units.includes(g)).toBe(true);
+  });
+});

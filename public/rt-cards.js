@@ -4,22 +4,36 @@ import { UNITS, WEAPONS } from './sim.js';
 import { TEXT } from './base.js';
 import { facMods } from './factions.js';
 
-export const UNIT_CARDS = ['uzi', 'ak', 'flame', 'gl', 'snp', 'tec', 'jav', 'bik', 'rek', 'pio', 'med', 'rad', 'btr', 'mini', 'kol', 'dro', 'mas', 'lob', 'bmb']; // from the cheapest to the dearest
+export const UNIT_CARDS = ['uzi', 'ak', 'flame', 'gl', 'snp', 'snk', 'gue', 'grb', 'tec', 'jav', 'bik', 'rek', 'pio', 'med', 'rad', 'btr', 'mini', 'kol', 'dro', 'mas', 'lob', 'bmb']; // from the cheapest to the dearest
 /** Tier of every unit: it is worth that many points in the balance of forces (TIERS in the unit bar). */
-export const TIER = { uzi: 1, ak: 1, flame: 1, gl: 1, snp: 1, tec: 2, jav: 2, btr: 3, bik: 1, rek: 1, pio: 1, med: 1, rad: 1, mini: 3, kol: 3, dro: 3, mas: 4, lob: 4, bmb: 4 };
+export const TIER = { uzi: 1, ak: 1, flame: 1, gl: 1, snp: 1, snk: 1, gue: 1, grb: 1, tec: 2, jav: 2, btr: 3, bik: 1, rek: 1, pio: 1, med: 1, rad: 1, mini: 3, kol: 3, dro: 3, mas: 4, lob: 4, bmb: 4 };
 /** Deployment points a unit of a tier takes in the standing order (RT.maxQueue of them). The score of a breakthrough goes by TIER. */
 export const TIER_PLACES = [0, 1, 3, 5, 10];
 export const placesOf = (key) => TIER_PLACES[TIER[key] ?? 1];
 // special units of a faction (later chosen at the start of a game): a gold star on the card, the faction named in its hover information
-export const SPECIAL = { uzi: 'Drogenkartell', bik: 'Drogenkartell', rek: 'Krasny Vektor', btr: 'Krasny Vektor', pio: 'Freiheitskämpfer', med: 'Terra Firma', lob: 'Terra Firma', rad: 'AURORA Intelligence' };
-/** Cards that only one faction can order (and only it sees): card -> faction id (factions.js). */
-export const UNIT_FACTION = { uzi: 'cartel', bik: 'cartel', rek: 'krasny', btr: 'krasny', pio: 'freedom', med: 'aegis', lob: 'aegis', rad: 'aurora' };
+export const SPECIAL = { uzi: 'Drogenkartell', bik: 'Drogenkartell', rek: 'Krasny Vektor', btr: 'Krasny Vektor', pio: 'Rebellen', med: 'Terra Firma', lob: 'Krasny Vektor', rad: 'AURORA Intelligence' };
+/** Every unit card belongs to exactly one faction and only that faction can order it (and only it sees it): card -> faction id (factions.js). [Ben 17.12.2026: Westliche Armee = aegis / Terra Firma, Rebellen = freedom, Kartell = cartel, Geheimdienst = aurora]
+ *  Sniper: Terra Firma has the `snp` (more range), Krasny Vektor the `snk` Ochotnik (more damage). */
+export const UNIT_FACTION = {
+  uzi: 'cartel', bik: 'cartel',
+  pio: 'freedom', tec: 'freedom', gue: 'freedom', grb: 'freedom',
+  rek: 'krasny', btr: 'krasny', snk: 'krasny', flame: 'krasny', lob: 'krasny',
+  rad: 'aurora',
+  ak: 'aegis', gl: 'aegis', snp: 'aegis', med: 'aegis', jav: 'aegis', mini: 'aegis', kol: 'aegis', dro: 'aegis', mas: 'aegis', bmb: 'aegis',
+};
+/** Without a faction (tutorial, tests) the old open set stays: these cards need a faction. */
+const NEEDS_FACTION = new Set(['bik', 'rek', 'btr', 'pio', 'med', 'lob', 'rad', 'snk', 'gue', 'grb']);
+/** May a side with this faction order this card? */
+export const unitOpen = (key, faction) => !UNIT_FACTION[key] || (faction ? UNIT_FACTION[key] === faction : !NEEDS_FACTION.has(key));
 /** The squad of Krasny Vektor (docs/packages/spezialeinheiten-krasny-aegis-aurora.md): one card buys five poorly kitted soldiers with the Hoodlum's weapon, 40 HP each.
  *  off: where the men stand behind the leader (forward is negative = behind, y sideways, field units). */
 export const REK = { hp: 40, off: [[0, 0], [-30, -26], [-30, 26], [-60, -52], [-60, 52]] };
 // card prices of the soldiers in the real-time match
-const SOLDIER_PRICE = { pio: 70_000, rek: 100_000, uzi: 30_000, ak: 60_000, flame: 75_000, gl: 100_000, snp: 130_000, jav: 250_000 };
-export const FORT_CARDS = ['mor', 'mg', 'pak', 'camp', 'wire'];
+const SOLDIER_PRICE = { pio: 70_000, rek: 100_000, uzi: 30_000, ak: 60_000, gue: 60_000, grb: 30_000, flame: 75_000, gl: 100_000, snp: 130_000, snk: 130_000, jav: 250_000 };
+export const FORT_CARDS = ['mor', 'mg', 'pak', 'camp', 'wire', 'tun'];
+/** Emplacements that only one faction can place (the Rebels' tunnel). Without a faction (tutorial, tests) they are closed. */
+export const FORT_FACTION = { tun: 'freedom' };
+export const fortOpen = (key, faction) => !FORT_FACTION[key] || FORT_FACTION[key] === faction;
 /** Research that only pays for some factions (Ben 17.12.2026): the Hoodlum's workshop helps everyone who fires the Uzi (the cartel and the recruits of Krasny Vektor). Without a faction (tutorial, tests) everything is open. */
 export const RESEARCH_FACTIONS = { diy: ['cartel', 'krasny'] };
 export const researchOpen = (key, faction) => !RESEARCH_FACTIONS[key] || !faction || RESEARCH_FACTIONS[key].includes(faction);
@@ -39,11 +53,11 @@ export function cardPrice(key) {
 /** Microchips a card costs on top of its price in money (Ben 16.12.2026, docs/packages/mikrochips.md). Set per unit, not derived from the tier: ask the human before giving or taking a chip price. Paid once when the card is ordered, 90 % back when it is taken out. */
 export const CHIP_PRICE = { jav: 10, mini: 40, kol: 40, dro: 50, btr: 20, mas: 125, lob: 150, bmb: 150 };
 export const chipPrice = (key) => CHIP_PRICE[key] ?? 0;
-/** What a side pays for a unit card: its faction can give a discount (Freiheitskämpfer: 10 %, money and chips). The base price stays in cardPrice/chipPrice. */
+/** What a side pays for a unit card: its faction can give a discount (Rebellen: 10 %, money and chips). The base price stays in cardPrice/chipPrice. */
 export const unitPrice = (key, fac) => Math.round(cardPrice(key) * facMods(fac).disc);
 export const unitChips = (key, fac) => Math.round(chipPrice(key) * facMods(fac).disc);
 
-const OWN = { de: { ak: 'Sturm\u00adsoldat', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grena\u00addier', jav: 'Javelin', tec: 'Technical', bik: 'Guerilla-Biker', rek: 'Rekruten-Trupp', lob: 'Lobster', btr: 'BTR-97', pio: 'Pionier', med: 'Sanitäts-LKW', rad: 'Radar-LKW', sg: 'Schrot', bmb: 'Bomber', dro: 'Cobra', mini: 'Mosquito', pak: 'Panzer\u00adabwehr', strike: 'Luft\u00adschlag', emp: 'EMP', gunship: 'Gunship', nuke: 'Atom\u00adbombe', flame: 'Scorcher', snp: 'Scharf\u00adschütze', mgx: 'Befestigtes MG-Nest', camp: 'Sammellager', wire: 'Stacheldraht' }, en: { wire: 'Barbed wire', nuke: 'Atom bomb', gunship: 'Gunship', emp: 'EMP', mgx: 'Fortified MG nest', ak: 'Assault trooper', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grenadier', bmb: 'Bomber', dro: 'Cobra', mini: 'Mosquito', jav: 'Javelin', tec: 'Technical', bik: 'Guerrilla Biker', rek: 'Recruit squad', pio: 'Pioneer', med: 'Field ambulance', rad: 'Radar truck', sg: 'Shotgun', strike: 'Air strike', flame: 'Scorcher', snp: 'Sniper', camp: 'Rally camp' } };
+const OWN = { de: { ak: 'Sturm\u00adsoldat', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grena\u00addier', jav: 'Javelin', tec: 'Technical', bik: 'Guerilla-Biker', snk: 'Ochotnik', gue: 'Guerillero', grb: 'Tunnelgräber', tun: 'Tunnel', tux: 'Tunnelausgang', rek: 'Rekruten-Trupp', lob: 'Lobster', btr: 'BTR-97', pio: 'Pionier', med: 'Sanitäts-LKW', rad: 'Radar-LKW', sg: 'Schrot', bmb: 'Bomber', dro: 'Cobra', mini: 'Mosquito', pak: 'Panzer\u00adabwehr', strike: 'Luft\u00adschlag', emp: 'EMP', gunship: 'Gunship', nuke: 'Atom\u00adbombe', flame: 'Scorcher', snp: 'Scharf\u00adschütze', mgx: 'Befestigtes MG-Nest', camp: 'Sammellager', wire: 'Stacheldraht' }, en: { wire: 'Barbed wire', nuke: 'Atom bomb', gunship: 'Gunship', emp: 'EMP', mgx: 'Fortified MG nest', ak: 'Assault trooper', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grenadier', bmb: 'Bomber', dro: 'Cobra', mini: 'Mosquito', jav: 'Javelin', tec: 'Technical', bik: 'Guerrilla Biker', snk: 'Ochotnik', gue: 'Guerrillero', grb: 'Tunnel digger', tun: 'Tunnel', tux: 'Tunnel exit', rek: 'Recruit squad', btr: 'BTR-97', pio: 'Pioneer', med: 'Field ambulance', rad: 'Radar truck', sg: 'Shotgun', strike: 'Air strike', flame: 'Scorcher', snp: 'Sniper', camp: 'Rally camp' } };
 
 /** The look a unit is drawn with: what `buildUnit` gets as weapon. The five recruits of one squad are Hoodlum soldiers in four different outfits (by id). */
 export const skinOf = (u) => (u.card === 'rek' ? 'rek' + (u.id % 4) : (u.roof !== undefined ? 'roof' : '') + (u.lv > 1 ? 'L' + u.lv : '') || u.w); // 'roof': the compact model of an emplacement on a house
@@ -58,4 +72,4 @@ export function cardName(key, lang) {
 }
 
 /** Card key -> icon name of tablet-icons.js. */
-export const CARD_ICON = { btr: 'tank', lob: 'flame', wire: 'bunker', ak: 'ak47', pzf: 'pzf', sg: 'shotgun', uzi: 'uzi', gl: 'grenade', jav: 'javelin', flame: 'flame', strike: 'airstrike', emp: 'emp', gunship: 'gunship', nuke: 'nuke', snp: 'sniper', kol: 'tank', mas: 'mastodon', dro: 'helicopter', bmb: 'airstrike', mini: 'minigun_tank', tec: 'technical', bik: 'motorbike', rek: 'recruit', pio: 'pioneer', med: 'ambulance', rad: 'radar_truck', mor: 'artillery', mgx: 'mgnest', mg: 'mgnest', pak: 'atgun', camp: 'camp' };
+export const CARD_ICON = { snk: 'sniper', gue: 'ak47', grb: 'uzi', tun: 'bunker', btr: 'tank', lob: 'flame', wire: 'bunker', ak: 'ak47', pzf: 'pzf', sg: 'shotgun', uzi: 'uzi', gl: 'grenade', jav: 'javelin', flame: 'flame', strike: 'airstrike', emp: 'emp', gunship: 'gunship', nuke: 'nuke', snp: 'sniper', kol: 'tank', mas: 'mastodon', dro: 'helicopter', bmb: 'airstrike', mini: 'minigun_tank', tec: 'technical', bik: 'motorbike', rek: 'recruit', pio: 'pioneer', med: 'ambulance', rad: 'radar_truck', mor: 'artillery', mgx: 'mgnest', mg: 'mgnest', pak: 'atgun', camp: 'camp' };

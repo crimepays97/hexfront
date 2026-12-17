@@ -62,11 +62,15 @@ const DESC = {
     rad: 'Radarwagen mit Satellitenschüssel: ein Drehstrahl zeigt dir Gegner im Umkreis als Ping, auch im Nebel. Greift nie an.',
     bik: 'Fährt mit Vollgas an Infanterie vorbei und schlägt mit der Machete zu: ein Treffer, ein Kopf weniger. Dreht im Bogen und kommt wieder. Gegen Fahrzeuge machtlos.',
     ak: 'Billiges Rückgrat jeder Welle: schnelles Feuer, solide Reichweite.',
+    grb: 'Gräbt für die Rebellen Tunnel: ist ein eigener Tunneleingang in Reichweite, geht er unter die Erde und gräbt dort 50 Länge pro Sekunde. Handfeuerwaffe, Reichweite wie der Hoodlum.',
+    tun: 'Zwei Klicks: erst den Eingang setzen, dann den Ausgang (bis 2000 weit). 5.000 je 100 Länge. Tunnelgräber graben ihn aus, danach nutzt ihn nur eigene Infanterie in einer Richtung, unterirdisch und unsichtbar. Unzerstörbar, nur Abreißen.',
+    gue: 'Kampferfahrener Zivilist der Rebellen mit M2-Karabiner: dieselben Werte wie der Sturmsoldat, aber ohne Uniform und mit viel Erfahrung.',
     pzf: 'Holt Hubschrauber vom Himmel.',
     gl: 'Flächenschaden: sprengt dichte Infanteriegruppen auseinander.',
     jav: 'Lenkrakete gegen Fahrzeuge, Stellungen und Hubschrauber.',
     flame: 'Brennt auf kurze Distanz alles nieder und trifft auch Gegner daneben.',
-    snp: 'Größte Reichweite der Infanterie: erledigt Schützen, bevor sie feuern können.',
+    snp: 'Größte Reichweite der Infanterie: erledigt Schützen, bevor sie feuern können. Etwas mehr Reichweite als der Ochotnik.',
+    snk: 'Der Scharfschütze von Krasny Vektor: etwas mehr Schaden als sein westliches Gegenstück, dafür etwas weniger Reichweite.',
     tec: 'Umgebauter Pickup mit MG: sehr schnell, jagt Infanterie, hält selbst wenig aus.',
     kol: 'Schwere Panzerung, schwere Kanone: rollt durch Infanterie.',
     lob: 'Massiver Räumpanzer mit Flammenwerfer',
@@ -91,11 +95,15 @@ const DESC = {
     rad: 'Radar truck with a satellite dish: a sweeping beam shows enemies in range as pings, fog or not. Never attacks.',
     bik: 'Full throttle past the infantry, one machete blow, one head less. Swings out in an arc and comes back. Helpless against vehicles.',
     ak: 'Cheap backbone of every wave: fast fire, solid range.',
+    grb: 'Digs tunnels for the Rebels: with an own tunnel entrance in range he goes underground and digs 50 length per second. Sidearm, range of the Hoodlum.',
+    tun: 'Two clicks: place the entrance, then the exit (up to 2000 away). 5,000 per 100 of length. Tunnel diggers dig it out; then only own infantry uses it, one way, underground and unseen. Indestructible, can only be torn down.',
+    gue: "Battle-hardened civilian of the Rebels with an M2 carbine: the same numbers as the assault trooper, but no uniform and plenty of experience.",
     pzf: 'Brings helicopters down.',
     gl: 'Area damage: blows tight infantry groups apart.',
     jav: 'Guided missile against vehicles, emplacements and helicopters.',
     flame: 'Burns down everything at close range and catches enemies next to the target.',
-    snp: 'Longest infantry range: picks off shooters before they can fire.',
+    snp: 'Longest infantry range: picks off shooters before they can fire. A little more range than the Ochotnik.',
+    snk: "Krasny Vektor's sniper: a little more damage than its western counterpart, a little less range.",
     tec: 'Converted pickup with a machine gun: very fast, hunts infantry, takes little punishment.',
     kol: 'Heavy armour, heavy gun: rolls through infantry.',
     lob: 'Massive clearance tank with a flamethrower',
@@ -140,6 +148,7 @@ export function cardTip(key, lang, research = {}, faction) {
     return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.dmg, `${BMB.carpet} × ${fmt(BMB.dmg, l)}`) + row(t.splash, `${fmt(BMB.dmg, l)} (${t.radius} ${fmt(BMB.splash, l)})`) +
       up(t.hp, 'hp') + row(de ? 'Nachladen am Boden' : 'Reload on the ground', `${BMB.load} ${t.s}`) + up(t.speed, 'speed') + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) + row(t.targets, de ? 'nur Bodeneinheiten' : 'ground units only') + chips();
   }
+  if (key === 'tun') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(l === 'de' ? 'Länge' : 'Length', l === 'de' ? '200 bis 2000' : '200 to 2000') + row(l === 'de' ? 'Preis je 100' : 'Price per 100', '5.000');
   if (key === 'wire') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(l === 'de' ? 'Länge' : 'Length', '200');
   if (key === 'camp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l)) + row(l === 'de' ? 'Sammelreichweite' : 'Gathering range', fmt(s.range, l));
   const html = `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(DESC[l][key])}</div>` : '') + (SPECIAL[key] ? `<div class="ct-special">★ ${l === 'de' ? 'Spezialeinheit der' : 'Special Unit of the'} <em>${esc(SPECIAL[key])}</em></div>` : '') +

@@ -26,11 +26,12 @@ export function createSession(now = () => Date.now()) {
       s.again = st.again || [false, false]; s.ready = st.ready || [false, false]; s.avatars = st.avatars || [null, null]; s.accounts = st.accounts || [false, false];
       if (st.ph !== "over") { s.replaying = false; s.film(null); }
       s.pickEnd = st.pickEnd || 0; s.picked = st.picked || [false, false];
-      if (st.ph === "lobby" || st.ph === "pick") { s.b = null; s.seed = null; return; }
+      s.tacEnd = st.tacEnd || 0; s.tacPicked = st.tacPicked || [false, false]; s.tacChosen = st.tacChosen || null; s.tacs = st.tactics || [null, null];
+      if (st.ph === "lobby" || st.ph === "pick" || st.ph === "tac") { s.b = null; s.seed = null; return; }
       if (!s.b || s.seed !== st.seed) {
         s.seed = st.seed; s.startAt = st.startAt;
-        s.factions = st.factions;
-        s.b = createRt(st.seed, { factions: s.factions });
+        s.factions = st.factions; s.tactics = st.tactics;
+        s.b = createRt(st.seed, { factions: s.factions, tactics: s.tactics });
         s.b.log = st.log.map((e) => ({ ...e }));
       } else if (st.log.length > s.b.log.length) {
         for (const e of st.log.slice(s.b.log.length)) s.push(e);
@@ -41,7 +42,7 @@ export function createSession(now = () => Date.now()) {
     startReplay() {
       if (s.ph !== "over" || !s.seed || !s.b) return false;
       const log = s.b.log.map((e) => ({ ...e }));
-      s.b = createRt(s.seed, { factions: s.factions });
+      s.b = createRt(s.seed, { factions: s.factions, tactics: s.tactics });
       s.b.log = log;
       s.replaying = true;
       s.replayAt = now() + 800;
@@ -65,7 +66,7 @@ export function createSession(now = () => Date.now()) {
       let at = null;
       for (let i = snaps.length - 1; i >= 0; i--) if (snaps[i].tick <= from) { at = snaps[i]; break; }
       const keep = at ? snaps.slice(0, snaps.indexOf(at) + 1) : [];
-      if (at) { s.b = structuredClone(at.b); s.b.rng = mulberry32(0); s.b.rng.set(at.rng); } else { s.b = createRt(s.seed, { factions: s.factions }); }
+      if (at) { s.b = structuredClone(at.b); s.b.rng = mulberry32(0); s.b.rng.set(at.rng); } else { s.b = createRt(s.seed, { factions: s.factions, tactics: s.tactics }); }
       s.b.log = log;
       s.snaps = keep; s.snapsOf = s.b;
       s.resyncs++;

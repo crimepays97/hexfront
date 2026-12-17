@@ -1,5 +1,5 @@
 {
-  "updated": "17.12.2026",
+  "updated": "2026-12-17",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
@@ -724,6 +724,98 @@
       "why": "Neuer Name für die Fraktion.",
       "details": [
         "Boni, Logo und Spezialeinheiten bleiben gleich."
+      ]
+    },
+    {
+      "id": "taktik-wahl",
+      "status": "test",
+      "version": 253,
+      "theme": "Spielregeln",
+      "icon": "🎖️",
+      "title": "Zwei von vier Taktikschlägen wählen",
+      "what": "Nach Fraktion und Farbe bekommt jeder die vier Taktikschläge (Luftschlag, EMP, Gunship, Atombombe) vorgeschlagen und wählt zwei davon. Nur diese beiden gelten im ganzen Spiel. 15 Sekunden Zeit; wer nichts bestätigt, bekommt zwei per Los.",
+      "try": "Gegen den Bot ein Spiel starten, Bereit, Fraktion wählen: danach erscheint die Taktik-Wahl. Zwei Karten anklicken (oder Tasten 1 bis 4), „Bestätigen“ (Enter). Im Spiel stehen im Taktik-Menü nur diese zwei. Einmal 15 s nichts tun: es werden zwei zufällige gewählt.",
+      "commits": [
+        {
+          "sha": "5a14419",
+          "text": "Neue Phase „tac“ im Raum, Wahlbild, Sperre der anderen Schläge in der Simulation, Tests."
+        }
+      ],
+      "why": "Jede Partie soll mit einer bewussten Taktik-Entscheidung beginnen, und die vier Schläge sollen sich nicht alle im selben Spiel ballen.",
+      "details": [
+        "Preise, Wirkung und Abklingzeiten der Schläge bleiben unverändert.",
+        "Die Wahl ist endgültig und gilt für das ganze Spiel; der Gegner sieht erst im Spiel, was du gewählt hast.",
+        "Gegen den Bot wählt der Bot zwei zufällige; im Tutorial bleiben alle vier offen.",
+        "Wer nicht bestätigt (auch mit nur einer angeklickten Karte), bekommt zwei per Los."
+      ]
+    },
+    {
+      "id": "einheiten-je-fraktion",
+      "status": "test",
+      "version": 254,
+      "theme": "Spielregeln",
+      "icon": "🪖",
+      "title": "Jede Fraktion hat ihr eigenes Einheiten-Set",
+      "what": "Jede Einheit gehört jetzt genau einer Fraktion und ist nur dort bestellbar. Krasny Vektor hat einen eigenen Scharfschützen („Ochotnik“, mehr Schaden, anderes Aussehen), die Terra Firma den Scharfschützen mit etwas mehr Reichweite. Die Einheiten-Übersicht im Hauptmenü zeigt eine Tabelle Fraktion mal Tier und jede Fraktion mit ihren Karten.",
+      "try": "Im Hauptmenü „Einheiten“ öffnen: oben die Tabelle, darunter je Fraktion die Karten. Ein Spiel gegen den Bot mit verschiedenen Fraktionen starten: die Einheitenleiste zeigt nur die Karten der gewählten Fraktion (Geheimdienst hat vorerst nur den Radar-LKW).",
+      "commits": [
+        {
+          "sha": "1a1a2fc",
+          "text": "Neue Zuordnung der Einheitenkarten, Ochotnik (Waffe snk, Modell), Bot und Server angepasst, Übersicht nach Fraktion, Tests."
+        }
+      ],
+      "why": "Die Fraktionen sollen sich nicht nur durch Boni, sondern durch ihre Einheiten unterscheiden.",
+      "details": [
+        "Terra Firma: Sturmsoldat, Grenadier, Scharfschütze, Sanitäts-LKW, Javelin, Mosquito, Kampfpanzer, Cobra, Mastodon, Bomber.",
+        "Kartell: Hoodlum, Guerilla-Biker. Krasny Vektor: Scorcher, Rekruten-Trupp, Ochotnik, Lobster. Rebellen: Pionier, Technical. AURORA: Radar-LKW.",
+        "Scharfschütze Terra Firma: Reichweite 1375, Schaden 150. Ochotnik: Reichweite 1250, Schaden 170. Gleicher Preis.",
+        "AURORA kann vorerst nichts kämpfen und wird vom Bot nie gezogen; Tier II und III folgen.",
+        "Der Lobster bekommt später von Bene einen Flammenwerfer statt der Kanone."
+      ]
+    },
+    {
+      "id": "guerillero",
+      "status": "test",
+      "version": 255,
+      "theme": "Spielregeln",
+      "icon": "🫡",
+      "title": "Neue Rebellen-Einheit: der Guerillero",
+      "what": "Die Rebellen bekommen eine zweite Infanterie-Einheit in Tier I: einen kampferfahrenen Zivilisten mit M2-Karabiner. Er hat dieselben Werte und denselben Preis wie der Sturmsoldat, sieht aber aus wie ein Guerillakämpfer: Baskenmütze mit Stern, Vollbart, olivgrüne Feldjacke, Rucksack.",
+      "try": "Ein Spiel mit der Fraktion Rebellen starten: in Tier I gibt es jetzt den Guerillero (60.000 $). Im Hauptmenü unter „Einheiten“ steht er in der Zeile der Rebellen.",
+      "commits": [
+        {
+          "sha": "815c73d",
+          "text": "Guerillero: Waffe gue wie der Sturmsoldat, nur Rebellen, Modell, Bot, Tests."
+        }
+      ],
+      "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
+      "details": [
+        "60.000 $, 100 Leben, 15 Schaden alle 0,5 s, Reichweite 700, Tempo 65 wie der Sturmsoldat; nur für Rebellen bestellbar.",
+        "Rebellen-Bots kaufen ihn statt des Sturmsoldaten.",
+        "Die Forschung „Kampf“ wirkt auch auf ihn."
+      ]
+    },
+    {
+      "id": "rebellen-tunnel",
+      "status": "test",
+      "version": 256,
+      "theme": "Spielregeln",
+      "icon": "🕳️",
+      "title": "Rebellen: Tunnel und Tunnelgräber",
+      "what": "Die Rebellen bekommen die Befestigung „Tunnel“: erst den Eingang setzen, dann den Ausgang (bis 2000 weit). Tunnelgräber graben ihn aus, danach läuft eigene Infanterie unterirdisch und unsichtbar vom Eingang zum Ausgang.",
+      "try": "Als Rebellen spielen, einen Tunnelgräber bestellen (Tier I, 30.000 $), in der Befestigungsleiste „Tunnel“ anklicken, Eingang und Ausgang setzen. Der Gräber geht unter die Erde und gräbt 50 Länge pro Sekunde; danach gehen Soldaten am Eingang hinein und kommen am Ausgang wieder hoch.",
+      "commits": [
+        {
+          "sha": "b92a161",
+          "text": "Tunnel: Regeln, Karte, Zwei-Klick-Platzierung, Modelle, Tunnelgräber, Tests."
+        }
+      ],
+      "why": "Die Rebellen sollen einen eigenen Kniff bekommen: Truppen am Gegner vorbeischleusen.",
+      "details": [
+        "Preis 5.000 $ je angefangene 100 Länge, Länge 200 bis 2000, zählt als eine Befestigung (höchstens 3).",
+        "Tunnelgräber: 30.000 $ (Preis geschätzt), Pistole, Reichweite wie der Hoodlum, geht unter die Erde und gräbt 50 Länge pro Sekunde.",
+        "Eigene Infanterie in der Nähe des fertigen Eingangs geht hinein, ist unten unsichtbar und nicht zu treffen und läuft mit normalem Tempo samt Boni; der Ausgang ist mit Brettern getarnt.",
+        "Nur in eine Richtung, nur eigene Infanterie. Unzerstörbar, man kann ihn nur abreißen (50 % zurück)."
       ]
     }
   ]

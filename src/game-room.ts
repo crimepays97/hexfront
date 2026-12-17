@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { clockTick, LEAD, rtEntry, SPEEDS, type RtLogEntry } from "../public/rt.js";
+import { clockTick, LEAD, rtEntry, SPEEDS, TACTICS, type RtLogEntry } from "../public/rt.js";
 import { canon, cleanFlat, type Flat } from "../public/match-stats.js";
 import { FACTION_IDS } from "../public/factions.js";
 
@@ -19,6 +19,8 @@ type ClientMessage =
   | { type: "color"; color: string }
   /** The faction of this seat, once, while the pick screen is up (after both are ready). */
   | { type: "faction"; faction: string; color?: string }
+  /** The two tactical strikes this seat takes into the match (after the faction, while the tactics screen is up). */
+  | { type: "tactics"; keys: string[] }
   | { type: "name"; name: string }
   /** Play against the computer: it takes the free seat (lobby only). The human's browser plays the bot. */
   | { type: "bot"; level?: string; lang?: string }
@@ -49,7 +51,7 @@ interface Player {
 /** What the Durable Object stores. */
 interface Stored {
   v: number;
-  phase: "lobby" | "pick" | "play" | "over";
+  phase: "lobby" | "pick" | "tac" | "play" | "over";
   players: [Player | null, Player | null];
   seed: number;
   /** Server time (ms) at which tick 0 of the match happens. */
@@ -70,6 +72,11 @@ interface Stored {
   /** The pick screen (after both are ready): what each seat chose so far and when the 20 s are over (the rest is drawn by lot). */
   picks?: [string | null, string | null];
   pickEnd?: number;
+  /** The tactics screen (after the faction pick): the two strikes each seat chose so far and when the 15 s are over (the rest is drawn by lot). */
+  tacPicks?: [string[] | null, string[] | null];
+  tacEnd?: number;
+  /** The two tactical strikes each seat plays with (fixed at the start; null: all four, as in the tutorial). */
+  tactics?: [string[] | null, string[] | null];
   /** Seats that clicked "ready" (human matches only). */
   ready?: [boolean, boolean];
   /** The winner each seat reported at the end; the result counts for the statistics when both agree. */
@@ -98,11 +105,15 @@ function cleanDetail(x: unknown): string | null {
 }
 
 /** Bumped when the rules change: a stored match of an older version restarts with the same players. */
-export const VERSION = 252; // bomber speed 350; Aegis Defence Group is now Terra Firma; the bomber always flies at 250; units overview in the main menu; Lobster 3000 HP, speed 60; bomber carpet, landing and airfield upgrades; Lobster flame tank for Aegis; the motorbike steers round things; ready click against the bot too; large faction choice; deeper yard with weapons factory and airfield; flags, banners and awnings are drawn as two instanced meshes; fog is drawn again; performance mode: 30 fps, no shadows, no bodies; match end runs on Frenemies, piano outro under the title; anti-tank emplacement prefers vehicles; fps readout; performance mode keeps the wrecks; performance mode: tracers, fog, scenery, falls; roof emplacements and garrisons reveal fog (over low houses); performance mode; staging worker, cheats only on staging, open-changes list; admin page: activity, load, retention, matchups, economy, feature use; fortification levels 2/3
+export const VERSION = 257; // BTR-97 and a seventh oil tower level for Krasny Vektor; the Scorcher burns oil while shooting; card tips show the base value in grey; Rebels' tunnel and tunnel digger; every unit card belongs to one faction, Krasny Vektor's Ochotnik sniper, overview per faction; tactical strikes: two of four chosen before the match (15 s, else by lot); bomber speed 350; Aegis Defence Group is now Terra Firma; the bomber always flies at 250; units overview in the main menu; Lobster 3000 HP, speed 60; bomber carpet, landing and airfield upgrades; Lobster flame tank for Aegis; the motorbike steers round things; ready click against the bot too; large faction choice; deeper yard with weapons factory and airfield; flags, banners and awnings are drawn as two instanced meshes; fog is drawn again; performance mode: 30 fps, no shadows, no bodies; match end runs on Frenemies, piano outro under the title; anti-tank emplacement prefers vehicles; fps readout; performance mode keeps the wrecks; performance mode: tracers, fog, scenery, falls; roof emplacements and garrisons reveal fog (over low houses); performance mode; staging worker, cheats only on staging, open-changes list; admin page: activity, load, retention, matchups, economy, feature use; fortification levels 2/3
 /** Countdown between "both players are here" and tick 0. */
 export const COUNTDOWN_MS = 3_000;
 /** Time to choose a faction after both are ready. */
 export const PICK_MS = 20_000;
+export const TAC_MS = 15_000;
+/** A bot never draws AURORA: it has only the radar truck, which attacks nothing and the bot does not buy. */
+const BOT_FACTIONS = FACTION_IDS.filter((f: string) => f !== "aurora");
+const twoOf = (): string[] => { const k = [...TACTICS]; const a = k.splice(Math.floor(Math.random() * k.length), 1)[0]; return [a, k[Math.floor(Math.random() * k.length)]]; };
 /** Against a human a pause lasts at most this long at a time; against the bot it lasts until resumed. */
 export const PAUSE_MS = 30_000;
 /** Matches without activity and without connections are deleted after this time. */
@@ -190,7 +201,18 @@ export class GameRoom extends DurableObject<Env> {
       g.picks = [...g.picks] as [string | null, string | null];
       g.picks[seat] = msg.faction;
       if (cleanColor(msg.color)) g.players[seat]!.color = cleanColor(msg.color);
-      if (g.picks[0] && g.picks[1]) this.begin(g);
+      if (g.picks[0] && g.picks[1]) this.toTactics(g);
+      await this.persist(g);
+      this.broadcast();
+      return;
+    }
+
+    if (msg?.type === "tactics") {
+      const keys = Array.isArray(msg.keys) ? msg.keys : [];
+      if (g.phase !== "tac" || !g.tacPicks || g.tacPicks[seat] || keys.length !== 2 || keys[0] === keys[1] || !keys.every((k) => TACTICS.includes(k))) return; // one choice, final: exactly two different strikes
+      g.tacPicks = [...g.tacPicks] as [string[] | null, string[] | null];
+      g.tacPicks[seat] = [...keys];
+      if (g.tacPicks[0] && g.tacPicks[1]) this.begin(g);
       await this.persist(g);
       this.broadcast();
       return;
@@ -342,7 +364,13 @@ export class GameRoom extends DurableObject<Env> {
   /** The only alarm: the clean-up of an abandoned match. */
   async alarm(): Promise<void> {
     const g = await this.load();
-    if (g.phase === "pick" && g.pickEnd && Date.now() >= g.pickEnd) { // the 20 s are over: the rest is drawn by lot, the match starts
+    if (g.phase === "pick" && g.pickEnd && Date.now() >= g.pickEnd) { // the 20 s are over: the factions are drawn by lot, the tactics screen follows
+      this.toTactics(g);
+      await this.persist(g);
+      this.broadcast();
+      return;
+    }
+    if (g.phase === "tac" && g.tacEnd && Date.now() >= g.tacEnd) { // the 15 s are over: the strikes are drawn by lot, the match starts
       this.begin(g);
       await this.persist(g);
       this.broadcast();
@@ -420,14 +448,25 @@ export class GameRoom extends DurableObject<Env> {
     if (tutorial) { g.picks = [null, null]; this.begin(g); return; } // the tutorial has no factions
     g.phase = "pick";
     g.pickEnd = Date.now() + PICK_MS;
-    g.picks = [0, 1].map((i) => (g.players[i]!.bot ? FACTION_IDS[Math.floor(Math.random() * FACTION_IDS.length)] : null)) as [string | null, string | null];
+    g.picks = [0, 1].map((i) => (g.players[i]!.bot ? BOT_FACTIONS[Math.floor(Math.random() * BOT_FACTIONS.length)] : null)) as [string | null, string | null];
   }
 
-  /** Starts the match from the pick screen: whoever has not chosen gets a faction by lot. */
+  /** From the faction pick to the tactics screen: whoever has not chosen a faction gets one by lot; bots choose their two strikes at once. */
+  private toTactics(g: Stored): void {
+    g.factions = (g.picks ?? [null, null]).map((p) => p ?? FACTION_IDS[Math.floor(Math.random() * FACTION_IDS.length)]) as [string | null, string | null];
+    g.picks = undefined; g.pickEnd = 0;
+    g.phase = "tac";
+    g.tacEnd = Date.now() + TAC_MS;
+    g.tacPicks = [0, 1].map((i) => (g.players[i]!.bot ? twoOf() : null)) as [string[] | null, string[] | null];
+    if (g.tacPicks[0] && g.tacPicks[1]) this.begin(g);
+  }
+
+  /** Starts the match from the tactics screen (or from the lobby in the tutorial): whoever has not chosen gets two strikes by lot. */
   private begin(g: Stored): void {
     const tutorial = g.players.some((p) => p?.bot === "tutorial");
-    g.factions = (g.picks ?? [null, null]).map((p) => (tutorial ? null : p ?? FACTION_IDS[Math.floor(Math.random() * FACTION_IDS.length)])) as [string | null, string | null];
-    g.picks = undefined; g.pickEnd = 0;
+    if (g.phase !== "tac") g.factions = (g.picks ?? [null, null]).map((p) => (tutorial ? null : p ?? FACTION_IDS[Math.floor(Math.random() * FACTION_IDS.length)])) as [string | null, string | null];
+    g.tactics = tutorial ? [null, null] : (g.tacPicks ?? [null, null]).map((p) => p ?? twoOf()) as [string[] | null, string[] | null];
+    g.picks = undefined; g.pickEnd = 0; g.tacPicks = undefined; g.tacEnd = 0;
     g.phase = "play";
     g.claims = [null, null];
     g.cstats = [null, null];
@@ -504,7 +543,7 @@ export class GameRoom extends DurableObject<Env> {
   private async persist(g: Stored): Promise<void> {
     this.g = g;
     await this.ctx.storage.put({ game: g, touched: Date.now() });
-    await this.ctx.storage.setAlarm(g.phase === "pick" && g.pickEnd ? g.pickEnd + 200 : Date.now() + EXPIRE_MS);
+    await this.ctx.storage.setAlarm(g.phase === "pick" && g.pickEnd ? g.pickEnd + 200 : g.phase === "tac" && g.tacEnd ? g.tacEnd + 200 : Date.now() + EXPIRE_MS);
   }
 
   /** Everything a browser needs to run the match itself: seed, start time, the log of actions, and the server clock. */
@@ -521,7 +560,7 @@ export class GameRoom extends DurableObject<Env> {
           state: {
             v: g.v, ph: g.phase, seat, seed: g.seed, startAt: g.startAt, now: Date.now(), log: g.log,
             names: g.players.map((p) => p?.name ?? null), colors: g.players.map((p) => p?.color ?? null), bots: g.players.map((p) => !!p?.bot), botLv: g.players.map((p) => p?.bot ?? null), online,
-            factions: g.phase === "pick" ? (g.picks ?? [null, null]).map((p, i) => (i === seat ? p : null)) : g.factions ?? [null, null], picked: (g.picks ?? [null, null]).map(Boolean), pickEnd: g.pickEnd ?? 0, ready: g.ready ?? [false, false], again: g.again ?? [false, false], avatars: g.players.map((p) => p?.avatar ?? null), accounts: g.players.map((p) => !!p?.uid),
+            factions: g.phase === "pick" ? (g.picks ?? [null, null]).map((p, i) => (i === seat ? p : null)) : g.factions ?? [null, null], picked: (g.picks ?? [null, null]).map(Boolean), pickEnd: g.pickEnd ?? 0, tacEnd: g.tacEnd ?? 0, tacPicked: (g.tacPicks ?? [null, null]).map(Boolean), tacChosen: g.tacPicks?.[seat ?? 0] ?? null, tactics: g.tactics ?? [null, null], ready: g.ready ?? [false, false], again: g.again ?? [false, false], avatars: g.players.map((p) => p?.avatar ?? null), accounts: g.players.map((p) => !!p?.uid),
             winner: g.winner, endTick: g.endTick, pausedAt: g.pausedAt ?? 0, pauseMax: this.botMatch(g) ? 0 : PAUSE_MS,
             speed: g.speed ?? 1, speedAt: g.speedAt ?? 0, speedTick: g.speedTick ?? 0, votes: g.votes ?? [1, 1],
           },

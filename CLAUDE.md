@@ -95,6 +95,22 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - `target` in `sim.js`: die PaK (`pak`, am Boden und auf dem Dach) wählt ein Fahrzeug in Reichweite (`armor`, auch Hubschrauber) vor jedem Soldaten, auch wenn der näher steht; ein gesperrtes Ziel (`locked`), das kein Fahrzeug ist, wird dafür verlassen. Ohne Fahrzeug in Reichweite wie bisher das nächste Ziel. Test: `test/pak-target.test.ts`.
 
+## Einheiten je Fraktion (seit 17.12.2026, V254)
+
+- Jede Einheitenkarte gehört genau einer Fraktion (`UNIT_FACTION` in `rt-cards.js`, `unitOpen(key, faction)`; die Simulation lehnt fremde Karten mit Fehler `faction` ab, die Leiste zeigt sie nicht, der Bot kauft sie nicht). Terra Firma (`aegis`, "Westliche Armee"): Sturmsoldat, Grenadier, Scharfschütze, Sanitäts-LKW, Javelin, Mosquito, Kampfpanzer, Cobra, Mastodon, Bomber. Kartell: Hoodlum, Guerilla-Biker. Krasny Vektor: Scorcher, Rekruten-Trupp, Ochotnik, Lobster. Rebellen (früher Freiheitskämpfer, id `freedom`): Pionier, Technical, Guerillero (`gue`, seit V255: Werte und Preis wie der Sturmsoldat, M2-Karabiner, Baskenmütze, Vollbart, olivgrüne Feldjacke; Modell in `model-soldier.js`, `guerrillaGear`). AURORA (Geheimdienst): Radar-LKW, sonst noch nichts (Tier II und III folgen); Bots ziehen AURORA nie (`BOT_FACTIONS`). Ohne Fraktion (Tutorial, Tests) gilt der alte offene Satz (nicht: bik, rek, pio, med, lob, rad, snk). Test: `test/unit-sets.test.ts`.
+- Zwei Scharfschützen: `snp` (Terra Firma) Reichweite 1375, Schaden 150; `snk` "Ochotnik" (Krasny Vektor) Reichweite 1250, Schaden 170, gleicher Preis und Tier; eigenes Modell (Pelzmütze, roter Schal, Bullpup-Gewehr) in `model-soldier.js`.
+- Lobster gehört jetzt Krasny Vektor. Offen (Bene baut): am Lobster-Modell statt der Kanone einen Flammenwerfer anbauen.
+- Die Einheiten-Übersicht im Hauptmenü (`units-menu.js`) ist eine Tabelle: eine Zeile je Fraktion, die Tiers von links nach rechts, kleine Karten (Leben, Schaden, Reichweite), alle Werte beim Daraufzeigen (`#um-tip`); passt auf 1600x900.
+
+## Tunnel der Rebellen (seit 17.12.2026, V256, Paket `docs/packages/tunnel.md`)
+
+- Befestigungskarte `tun` nur für Rebellen (`FORT_FACTION`/`fortOpen` in `rt-cards.js`): zwei Klicks, erst Eingang (`tun`, in der Bauzone), dann Ausgang (`tux`, getarnt, überall im Feld bis 2000 Länge, Mindestlänge 200); Aktion `fort {key:"tun", x, y, x2, y2}`; Preis 5.000 je angefangene 100 (`tunnel.js`). Zählt als eine Befestigung (nur `tun` hat `bld`), unzerstörbar (`wire`-Flag), Abreißen über `demolish` (auch über den Ausgang), 50 % zurück.
+- Tunnelgräber `grb` (Tier I, 30.000 [Annahme], Rebellen): geht unter die Erde, sobald ein eigener unfertiger Eingang in 500 ist, gräbt dort 50 Länge/s. Fertiger Tunnel: eigene Infanterie in 150 Nähe, ohne Ziel, wenn der Ausgang ≥ 120 weiter Richtung Gegner liegt, geht hinein und kommt am Ausgang hoch. Unter der Erde stehen die Männer in `b.tun` (nicht in `b.units`): unsichtbar, nicht zu treffen (`tunnelStep` in `sim.js`). Test `test/tunnel.test.ts`.
+
+## Taktik-Wahl: zwei von vier Schlägen (seit 17.12.2026, V253)
+
+- Nach der Fraktionswahl kommt die Server-Phase `tac` (`TAC_MS` 15 s, `toTactics`/`begin` in `game-room.ts`, Nachricht `tactics {keys:[a,b]}`, zwei verschiedene aus `TACTICS` in `rt.js`); wer nichts bestätigt, bekommt zwei per Los (`twoOf`), Bots wählen sofort. Die Wahl liegt in `state.tactics` und geht als `createRt(seed, {factions, tactics})` in die Simulation: `rtApply` lehnt einen nicht gewählten Schlag mit Fehler `tactic` ab, die Leiste zeigt nur die zwei (`tacbar`). Tutorial und Tests ohne Angabe: alle vier offen. Wahlbild `tac-pick.js` (Stile am Ende von `pick.css`). Wer eine Wiedergabe baut (`highlight.js`, `rt-session.js`), muss `tactics` mitgeben, sonst weicht die Simulation ab. Tests: `test/tactics.test.ts`, `node test/rt-tactics-room.mjs`.
+
 ## Sicht vom Dach (seit 17.12.2026, V239)
 
 - Stellungen und Besatzungen auf einem Dach (`u.roof`, `u.gar`, `u.rz`) sehen aus Dachhöhe + 8 (`roofEye` in `sim.js`). `cityBlockedHigh` in `city.js` lässt ein Haus nur blockieren, wenn seine Oberkante (`houseTop`) über der Sichtlinie liegt; das eigene Haus blockiert nie. Regeln (`hideInFog`), Bild (`game.js` Löcher mit Höhe und eigenem Haus) und Nebelraster (`fog.js`) rechnen gleich. Bodentruppen unverändert. Test: `test/fog.test.ts` „fog from a roof“.
