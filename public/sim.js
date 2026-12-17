@@ -33,11 +33,11 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 /** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
-export const HB = { bab: 26, btr: 30, tun: 30, tux: 30, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, zar: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
+export const HB = { vol: 44, bab: 26, btr: 30, tun: 30, tux: 30, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, zar: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 /** The ground a vehicle really takes, as [half length, half width] of its drawn hull (measured at USC 2.88, the gun barrel left out).
  *  Vehicles keep this much room among each other: close side by side, further apart one behind the other. */
-export const BODY = { med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], zar: [82, 54], bab: [63, 36], btr: [76, 44], mas: [112, 65], lob: [108, 74] };
+export const BODY = { med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], zar: [82, 54], bab: [63, 36], vol: [118, 56], btr: [76, 44], mas: [112, 65], lob: [108, 74] };
 export const BODY_GAP = 20;
 /** How two vehicles stand to each other: the hulls as rounded bars along their headings. Returns the free room between them
  *  (negative: they are inside each other) and the direction from a to c in which they part. */
@@ -69,6 +69,9 @@ export const UNITS = {
   btr: { fuel: 1, c: 420_000, hp: 1500, d: 30, r: 800, s: 60, cd: 0.3, bs: 2109, rad: 16, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
   // Babushka (Tier III, Krasny Vektor only): a rocket truck. One salvo of `rockets.n` rockets, `gap` apart, fired from the right rail to the left, each
   // somewhere within `scatter` of the target, hurting everything on the ground within `splash`. Then it stands and loads for `load` s before it drives on.
+  // K2-Volga (Tier IV, Krasny Vektor only, after the Scud on a MAZ-543): it stands, raises the missile (`scud.raise` s), fires every `cd` s at a target
+  // between `min` and `r`, and drives on only with the missile laid down again. Full damage within `inner`, falling to `edge` x d at `splash`.
+  vol: { fuel: 2.5, c: 1_170_000, hp: 900, d: 1000, r: 2000, min: 750, s: 40, cd: 20, rad: 16, noAir: 1, armor: 1, light: 1, crew: 3, wall: 50, long: 65, scud: { raise: 3, flight: 5, splash: 500, inner: 200, edge: 0.4, z: 40, back: 50 } },
   bab: { fuel: 2, c: 570_000, hp: 800, d: 50, r: 1200, s: 90, cd: 0.25, rad: 14, noAir: 1, armor: 1, light: 1, crew: 3, wall: 44, long: 50, rockets: { n: 16, gap: 0.25, load: 10, scatter: 250, splash: 100, flight: 1.3, z: 29, side: 9 } },
   // Lobster (Tier IV, Aegis only): a heavy flame tank, the Scorcher grown to a Goliath: the jet reaches 800 and burns for 10 every 0.1 s, also 50 % of it within 100 around the target
   lob: { fuel: 2.5, c: 960_000, hp: 3000, d: 10, r: 800, s: 60, cd: 0.1, rad: 20, flame: 1, blast: 100, splash: 0.5, noAir: 1, armor: 1, huge: 1, crew: 4, burn: 0.5 }, // burn: extra oil per second while the flame runs
@@ -117,6 +120,8 @@ export const WEAPONS = {
   ak: { c: 50000, make: 15000, d: 15, r: 700, cd: 0.5, bs: 2109, spread: 0.09, s: 65 },
   gue: { c: 50000, make: 15000, d: 20, r: 700, cd: 0.4, bs: 2109, spread: 0.09, s: 65 }, // the Rebels' Guerillero (M2 carbine): 20 damage a shot, one shot every 0.4 s (Ben 17.12.2026)
   pzf: { c: 100000, make: 30000, d: 200, r: 800, cd: 5, spread: 0.02, rocketShot: 1, aa: 1, sting: 1, s: 50 }, // Stinger: aircraft only, a lock-on missile (see STINGER)
+  // RPG soldier of Krasny Vektor: one rocket almost straight at anything on the ground, a small burst.
+  rpg: { flat: 1, c: 65000, make: 22000, d: 150, r: 750, cd: 3.5, s: 60, hp: 150, jav: 1, core: 20, blast: 60, edge: 0.6, noAir: 1 },
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
   // Pioneer of the Freedom Fighters (docs/packages/freiheitskaempfer.md): a weak pistol; range 250 is also how far he repairs a wreck
   pio: { c: 5000, make: 1500, d: 5, r: 500, cd: 0.6, bs: 2109, spread: 0.1, s: 70, hp: 100, noAir: 1 },
@@ -252,7 +257,7 @@ function withSpeed(d, k) {
  *  with that many hit points and `atk` of its damage, and is gone completely when destroyed or when the time is up. `reach`: how far he repairs, `search`: how far he looks for a wreck. */
 export const PIO = { rate: 100, share: 0.8, atk: 0.8, life: 60, reach: 500, search: 1800 };
 /** Vehicles that leave a wreck a pioneer can repair. */
-export const REPAIRABLE = new Set(["bab", "btr", "kol", "zar", "mas", "lob", "tec", "mini", "med", "rad", "bik", "bmb"]);
+export const REPAIRABLE = new Set(["vol", "bab", "btr", "kol", "zar", "mas", "lob", "tec", "mini", "med", "rad", "bik", "bmb"]);
 /** Fortification levels (research Befestigungen Stufe 2 and 3, docs/packages/befestigungs-level.md): factors on health (applied once to the standing emplacements, rt.js), damage, range and fire rate. */
 export const FORT_LV = [null, { hp: 1, d: 1, r: 1, cd: 1 }, { hp: 1.35, d: 1.2, r: 1.08, cd: 1 }, { hp: 1.8, d: 1.45, r: 1.16, cd: 0.9 }];
 export const FORT_KINDS = new Set(["mor", "mg", "pak"]);
@@ -899,6 +904,7 @@ function rest(u, dt) {
 
 function fire(b, u, e, dist, ev) {
   const d = statsFor(b, u);
+  if (d.scud) return; // the K2-Volga fires in scudStep, with the missile raised
   if (d.rockets) { u.sal = { n: 0, t: 0, x: e.x, y: e.y, dm: d.d }; return; } // the salvo aims at where the target stands now (salvoStep)
   u.cd = d.cd;
   if (u.t === "mini" || u.t === "dhe") u.cd -= DT / 2; // the minigun (the DIY helicopter's too): exactly every 3rd tick, 20 rounds a second
@@ -1104,6 +1110,7 @@ export function stepBattle(b, ev) {
     const stuck = !!(d.fuel && b.dry?.[u.team]) || u.gar !== undefined; // (the garrison stands, too)
     if (u.t === "btr" && b.rt) sideGuns(b, u, dt, ev);
     if (d.rockets && b.rt && salvoStep(b, u, d, dt, ev)) continue; // firing or loading: it stands
+    if (d.scud && b.rt && scudStep(b, u, d, dt, ev)) continue; // aiming or laying the missile down: it stands
     const e = target(b, u);
     const fast = d.bomber ? d.s : d.s + MARCH_ADD * (jam ? EMP.slow : 1); // marching speed (the bomber has none: one speed, near a foe or not, Bene 17.12.2026); the EMP slows the bonus as well
     const townFast = d.s + (u.t === "sol" ? MARCH_ADD_TOWN_SOL : MARCH_ADD_TOWN) * (jam ? EMP.slow : 1); // the same in the town: the boost shrinks to MARCH_ADD_TOWN
@@ -1457,18 +1464,36 @@ function salvoStep(b, u, d, dt, ev) {
   if (u.load > 0) { u.load = Math.max(0, u.load - dt); return true; }
   return false;
 }
+/** The K2-Volga: with a target between `min` and `r` it stands and raises the missile; up and loaded it fires. True while it may not drive. */
+function scudStep(b, u, d, dt, ev) {
+  const S = d.scud, e = u.gar === undefined ? target(b, u) : null, dist = e ? len(e.x - u.x, e.y - u.y) : 0;
+  if (e && dist <= d.r && dist >= d.min) {
+    u.er = Math.min(1, (u.er ?? 0) + dt / S.raise);
+    if (u.er >= 1 && !(u.cd > 0)) {
+      const a = u.a ?? (u.team === 1 ? PI : 0), x0 = u.x - dcos(a) * S.back, y0 = u.y - dsin(a) * S.back;
+      u.cd = d.cd;
+      (b.rockets ??= []).push({ x1: e.x, y1: e.y, t: 0, T: S.flight, dm: d.d, splash: S.splash, inner: S.inner, edge: S.edge, big: 1, team: u.team, src: u.id });
+      ev.push({ k: "rkt", x0, y0, x1: e.x, y1: e.y, z0: S.z, T: S.flight, big: 1, team: u.team, src: u.id });
+    }
+    return true;
+  }
+  if (!(u.er > 0)) return false;
+  u.er = Math.max(0, u.er - dt / S.raise);
+  return true;
+}
 function moveRockets(b, dt, ev) {
   if (!b.rockets?.length) return;
   for (const s of b.rockets) {
     s.t += dt;
     if (s.t < s.T) continue;
     s.done = 1;
-    ev.push({ k: "rkthit", x: s.x1, y: s.y1, r: s.splash, team: s.team });
+    ev.push({ k: "rkthit", x: s.x1, y: s.y1, r: s.splash, team: s.team, big: s.big });
     cityBlast(b, s.x1, s.y1, s.splash, s.dm, ev);
     for (const o of b.units) {
       if (o.team === s.team || o.dead || o.home || UNITS[o.t].air || UNITS[o.t].wire) continue;
-      if (len(o.x - s.x1, o.y - s.y1) - UNITS[o.t].rad * 0.5 > s.splash) continue;
-      damage(b, o, s.dm, s.src);
+      const gap = len(o.x - s.x1, o.y - s.y1) - UNITS[o.t].rad * 0.5;
+      if (gap > s.splash) continue;
+      damage(b, o, s.edge === undefined || gap <= s.inner ? s.dm : s.dm * (1 - ((1 - s.edge) * (gap - s.inner)) / (s.splash - s.inner)), s.src);
       o.lh = { x: s.x1, y: s.y1 };
       if (o.t === "sol" && o.hp <= 0) o.blown = { x: s.x1, y: s.y1 };
     }

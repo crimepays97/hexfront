@@ -1507,6 +1507,47 @@
           "text": "Spielstand speichern (im selben Commit: Siegerkür)."
         }
       ]
+    },
+    {
+      "status": "test",
+      "version": 282,
+      "theme": "Einheiten",
+      "id": "k2-volga",
+      "icon": "🚀",
+      "title": "Neuer Scud-Werfer K2-Volga",
+      "what": "Krasny Vektor bekommt in Tier IV einen Raketenwerfer, der aus 2000 Einheiten eine große Rakete abschießt.",
+      "try": "Als Krasny Vektor die K2-Volga bestellen und auf eine gegnerische Gruppe schießen lassen.",
+      "why": "Neue Einheit für Krasny Vektor.",
+      "details": [
+        "1.200.000 $, 20 Mikrochips, 900 Leben, Tempo 40, 2,5 Öl/s.",
+        "Alle 20 s 1000 Schaden im Radius 500, Mindestreichweite 750."
+      ],
+      "commits": [
+        {
+          "sha": "c325169",
+          "text": "K2-Volga (im selben Commit: RPG-Schütze)."
+        }
+      ]
+    },
+    {
+      "status": "test",
+      "version": 282,
+      "theme": "Einheiten",
+      "id": "rpg-schuetze",
+      "icon": "🎯",
+      "title": "Neuer RPG-Schütze",
+      "what": "Ein Raketenschütze mit RPG in Tier I für Krasny Vektor.",
+      "try": "Als Krasny Vektor den RPG-Schützen bestellen.",
+      "why": "Wunsch von Bene.",
+      "details": [
+        "75.000 $, Reichweite 750, 150 Schaden alle 3,5 s, 150 Leben."
+      ],
+      "commits": [
+        {
+          "sha": "c325169",
+          "text": "RPG-Schütze (im selben Commit: K2-Volga)."
+        }
+      ]
     }
   ]
 }

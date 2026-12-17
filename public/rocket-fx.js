@@ -27,11 +27,18 @@ export function createRocketFx(scene, f2w, flash) {
   const body = new THREE.CylinderGeometry(3.2 * WS, 3.2 * WS, 26 * WS, 8); body.rotateZ(-Math.PI / 2);
   const nose = new THREE.ConeGeometry(3.2 * WS, 9 * WS, 8); nose.rotateZ(-Math.PI / 2); nose.translate(17.5 * WS, 0, 0);
   const grey = new THREE.MeshLambertMaterial({ color: 0xc3c7c4, emissive: 0x2a2a28 });
+  const dark = new THREE.MeshLambertMaterial({ color: 0x46523a, emissive: 0x161a10 });
   const rockets = Array.from({ length: ROCKETS }, () => { // drawn a little larger than on the rails, so that the salvo reads from far away
     const g = new THREE.Group(), fire = sprite(true); g.scale.setScalar(1.6); g.add(new THREE.Mesh(body, grey), new THREE.Mesh(nose, grey)); g.visible = false; scene.add(g);
     fire.material.color.set(0xffa040); fire.scale.setScalar(56 * WS);
     return { g, fire, on: false, t0: 0, T: 1, ev: null, next: 0 };
   });
+  const missiles = Array.from({ length: 8 }, () => { // the ballistic missile of the K2-Volga, the same pieces, much larger
+    const g = new THREE.Group(), fire = sprite(true); g.scale.set(3.6, 2.6, 2.6); g.add(new THREE.Mesh(body, dark), new THREE.Mesh(nose, dark)); g.visible = false; scene.add(g);
+    fire.material.color.set(0xffb050); fire.scale.setScalar(150 * WS);
+    return { g, fire, on: false, t0: 0, T: 1, ev: null, next: 0 };
+  });
+  let mi = 0;
   const puffs = Array.from({ length: PUFFS }, () => ({ s: sprite(false), on: false, t0: 0, L: 1, sz: 1, grow: 1, up: 0, x: 0, y: 0, z: 0 }));
   const flatRing = new THREE.RingGeometry(0.86, 1, 40);
   const hits = Array.from({ length: HITS }, () => {
@@ -46,11 +53,14 @@ export function createRocketFx(scene, f2w, flash) {
   };
   const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _ax = new THREE.Vector3(1, 0, 0);
   /** where the rocket is after the share k of its flight: straight over the ground, on a parabola in height */
-  const at = (e, k) => [e.x0 + (e.x1 - e.x0) * k, e.y0 + (e.y1 - e.y0) * k, e.z0 * (1 - k) + 4 * k * (1 - k) * (170 + Math.hypot(e.x1 - e.x0, e.y1 - e.y0) * 0.14)];
+  const at = (e, k) => {
+    const g = e.big ? k * k * (3 - 2 * k) : k; // the missile leaves almost straight up and comes down almost straight
+    return [e.x0 + (e.x1 - e.x0) * g, e.y0 + (e.y1 - e.y0) * g, e.z0 * (1 - k) + 4 * k * (1 - k) * (e.big ? 520 + Math.hypot(e.x1 - e.x0, e.y1 - e.y0) * 0.2 : 170 + Math.hypot(e.x1 - e.x0, e.y1 - e.y0) * 0.14)];
+  };
 
   return {
     launch(ev) {
-      const r = rockets[ri++ % ROCKETS];
+      const r = ev.big ? missiles[mi++ % missiles.length] : rockets[ri++ % ROCKETS];
       Object.assign(r, { on: true, t0: clk, T: ev.T, ev, next: 0 });
       for (let i = 0; i < 5; i++) puff(ev.x0 + (Math.random() - 0.5) * 26, ev.y0 + (Math.random() - 0.5) * 26, ev.z0 - 6 + Math.random() * 10, 22 + Math.random() * 20, 1.4 + Math.random(), 0xd8cdb4, 16);
       flash?.(ev.x0, ev.y0, ev.z0, '#ffb050', 9, 0.1);
@@ -58,12 +68,13 @@ export function createRocketFx(scene, f2w, flash) {
     hit(ev) {
       const h = hits[hi++ % HITS];
       Object.assign(h, { on: true, t0: clk, r: ev.r, x: ev.x, y: ev.y });
+      if (ev.big) for (let i = 0; i < 26; i++) puff(ev.x + (Math.random() - 0.5) * ev.r * 1.2, ev.y + (Math.random() - 0.5) * ev.r * 1.2, 10 + Math.random() * 120, 80 + Math.random() * 90, 2.6 + Math.random() * 2, i % 3 ? 0x54483a : 0xb59a6a, 90);
       for (let i = 0; i < 6; i++) puff(ev.x + (Math.random() - 0.5) * ev.r, ev.y + (Math.random() - 0.5) * ev.r, 6 + Math.random() * 20, 36 + Math.random() * 34, 1.8 + Math.random() * 1.4, i % 2 ? 0x4a4038 : 0x9a8660, 40);
       flash?.(ev.x, ev.y, 20, '#ff9a40', 14, 0.18);
     },
     update(now, slow = 1) {
       const dt = last ? Math.min(0.1, (now - last) / 1000) * slow : 0; last = now; clk += dt;
-      for (const r of rockets) {
+      for (const r of [...rockets, ...missiles]) {
         if (!r.on) continue;
         const k = (clk - r.t0) / r.T;
         if (k >= 1) { r.on = r.g.visible = r.fire.visible = false; continue; }
@@ -90,7 +101,7 @@ export function createRocketFx(scene, f2w, flash) {
       }
     },
     clear() {
-      for (const r of rockets) r.on = r.g.visible = r.fire.visible = false;
+      for (const r of [...rockets, ...missiles]) r.on = r.g.visible = r.fire.visible = false;
       for (const p of puffs) p.on = p.s.visible = false;
       for (const h of hits) h.on = h.ball.visible = h.ring.visible = false;
     },
