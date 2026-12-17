@@ -1053,6 +1053,10 @@
         {
           "sha": "8eee5e1",
           "text": "Zielpunktzahl 4000, neue Punkteanzeige oben, Schrott-Rechnung"
+        },
+        {
+          "sha": "b300b98",
+          "text": "Technical 150.000 + 400 Schrott"
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -1277,6 +1281,10 @@
             {
               "sha": "8eee5e1",
               "text": "Zielpunktzahl 4000, neue Punkteanzeige oben, Schrott-Rechnung"
+            },
+            {
+              "sha": "b300b98",
+              "text": "Technical 150.000 + 400 Schrott"
             }
           ]
         }
