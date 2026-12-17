@@ -35,8 +35,8 @@ export const RT = {
   fortMargin: 200, // fixed emplacements keep this far away from the middle line and from the ends
   // oil: motorized units burn UNITS[t].fuel per second from spawn until they are destroyed
   oilStart: 200,
-  oilRate: [0, 2, 5, 10, 18, 30, 50], // oil per second by level of the oil tower (0 = none built)
-  oilCost: [250_000, 160_000, 240_000, 320_000, 600_000, 1_000_000], // build, then the five upgrades
+  oilRate: [0, 2, 5, 10, 18, 30, 50, 80], // (level 7: Krasny Vektor only, `oilMax` in factions.js) oil per second by level of the oil tower (0 = none built)
+  oilCost: [250_000, 160_000, 240_000, 320_000, 600_000, 1_000_000, 1_500_000], // build, then the upgrades; the last one is Krasny Vektor's
   sampleTicks: 300, // the statistics graphs: one sample every 5 s
   chipStart: 0,
   chipRate: [0, 0.75, 1.5, 2.625, 4.5], // microchips per second by level of the chip factory (0 = none built); 75 % of the first proposal (Ben 16.12.2026)
@@ -89,7 +89,7 @@ export const workerPrice = (n) => {
   return Math.round(p);
 };
 export const oilRate = (b, team) => RT.oilRate[b.oilLv[team]] * (b.research?.[team]?.opec ? 1.5 : 1);
-export const VEHICLE = { mas: 1, lob: 1, kol: 1, mini: 1, tec: 1, dro: 1, bmb: 1 }; // the units active armor hardens
+export const VEHICLE = { btr: 1, mas: 1, lob: 1, kol: 1, mini: 1, tec: 1, dro: 1, bmb: 1 }; // the units active armor hardens
 /** Kevlar (infantry) and active armor (vehicles): 20 % more health, once per unit. Done here, not in the order, so the preview never touches units. */
 function harden(b) {
   for (const u of b.units) {
@@ -114,9 +114,9 @@ function fortLevels(b) {
   }
 }
 /** Oil per second the living motorized units of a team burn. */
-export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (u.team === team && !u.dead && !u.home && !u.empty ? (UNITS[u.t].fuel ?? 0) : 0), 0); // home: gone (reached the enemy base, a revived wreck whose time is up)
+export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (u.team === team && !u.dead && !u.home && !u.empty ? (UNITS[u.t].fuel ?? 0) + (u.lit > b.tick ? WEAPONS[u.w].burn : 0) : 0), 0); // lit: a flamethrower that is shooting // home: gone (reached the enemy base, a revived wreck whose time is up)
 /** Price of the next level of the oil tower, or null at the highest one. */
-export const oilNext = (b, team) => RT.oilCost[b.oilLv[team]] ?? null;
+export const oilNext = (b, team) => (b.oilLv[team] < facMods(b.factions?.[team]).oilMax ? RT.oilCost[b.oilLv[team]] ?? null : null);
 export const chipRate = (b, team) => RT.chipRate[b.chipLv[team]];
 export const chipNext = (b, team) => RT.chipCost[b.chipLv[team]] ?? null;
 

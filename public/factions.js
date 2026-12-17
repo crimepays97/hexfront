@@ -9,12 +9,12 @@ const MODS = {
   aegis: { hp: 1.1 },
   cartel: { spd: 1.1 },
   aurora: { sat: 0.5, gnss: 0.5 },
-  krasny: { oil: 1 },
+  krasny: { oil: 1, oilMax: 7 }, // one derrick upgrade more than everyone else
   freedom: { disc: 0.9 }, // 10 % off every unit card, in money and in microchips (not the oil burnt)
 };
 
 /** The rule values of a faction id (anything unknown plays like no faction at all). */
-export const facMods = (id) => ({ hp: 1, spd: 1, sat: 1, gnss: 1, oil: 0, disc: 1, ...(MODS[id] || {}) });
+export const facMods = (id) => ({ hp: 1, spd: 1, sat: 1, gnss: 1, oil: 0, oilMax: 6, disc: 1, ...(MODS[id] || {}) });
 export const cleanFaction = (id) => (FACTION_IDS.includes(id) ? id : DEFAULT_FACTION);
 
 const LOGO = {
@@ -55,7 +55,7 @@ export const FACTIONS = {
   },
   krasny: {
     color: '#d0473b',
-    de: { name: 'Krasny Vektor', tag: 'Private Militärfirma, osteuropäisch', desc: 'Platzhalter: Rau, genügsam und gut versorgt. Krasny Vektor lebt vom Öl und vom langen Atem.', perks: ['Startet mit Bohrturm Stufe 1', 'Platzhalter: weitere Vorteile folgen'], units: 'Rekruten-Trupp: eine Bestellung bringt gleich 5 Soldaten (100.000)', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
-    en: { name: 'Krasny Vektor', tag: 'Private military company, eastern European', desc: 'Placeholder: rough, frugal and well supplied. Krasny Vektor lives on oil and a long breath.', perks: ['Starts with oil tower level 1', 'Placeholder: more advantages to come'], units: 'Recruit squad: one order brings 5 soldiers at once (100,000)', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
+    de: { name: 'Krasny Vektor', tag: 'Private Militärfirma, osteuropäisch', desc: 'Platzhalter: Rau, genügsam und gut versorgt. Krasny Vektor lebt vom Öl und vom langen Atem.', perks: ['Startet mit Bohrturm Stufe 1', 'Eine Bohrturmstufe mehr als alle anderen: Stufe 7 mit 80 Öl/s'], units: 'Rekruten-Trupp: eine Bestellung bringt gleich 5 Soldaten (100.000) · BTR-97: gepanzerter Truppentransporter mit schwerem MG und Schützen an beiden Seiten (Tier III)', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
+    en: { name: 'Krasny Vektor', tag: 'Private military company, eastern European', desc: 'Placeholder: rough, frugal and well supplied. Krasny Vektor lives on oil and a long breath.', perks: ['Starts with oil tower level 1', 'One oil tower upgrade more than anyone else: level 7 with 80 oil/s'], units: 'Recruit squad: one order brings 5 soldiers at once (100,000) · BTR-97: armoured personnel carrier with a heavy machine gun and riflemen on both sides (Tier III)', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
   },
 };

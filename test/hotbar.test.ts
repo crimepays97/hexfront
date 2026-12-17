@@ -13,7 +13,7 @@ const el = (key: string) => ({ closest: () => ({ dataset: { card: key } }), data
 
 describe("rt-cards", () => {
   it("lists and prices (plan A8)", () => {
-    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "gl", "snp", "tec", "jav", "bik", "rek", "pio", "med", "rad", "mini", "kol", "dro", "mas", "lob", "bmb"]);
+    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "gl", "snp", "tec", "jav", "bik", "rek", "pio", "med", "rad", "btr", "mini", "kol", "dro", "mas", "lob", "bmb"]);
     expect(FORT_CARDS).toEqual(["mor", "mg", "pak", "camp", "wire"]);
     expect(cardPrice("camp")).toBe(100_000);
     expect(cardPrice("ak")).toBe(60_000);
@@ -52,7 +52,7 @@ describe("rt-cards", () => {
 describe("hotbar", () => {
   it("renders every card with texts in both languages", () => {
     for (const lang of ["de", "en"]) {
-      const own: Record<string, string> = { bik: "cartel", lob: "aegis", rek: "krasny", pio: "freedom", med: "aegis", rad: "aurora" };
+      const own: Record<string, string> = { bik: "cartel", lob: "aegis", btr: "krasny", rek: "krasny", pio: "freedom", med: "aegis", rad: "aurora" };
       for (const k of UNIT_CARDS) { const h = hotbar(ctx({ lang, L: TEXT[lang as "de"], faction: own[k] })); expect(h).toContain(`data-card="${k}"`); expect(h).toContain(cardName(k, lang)); }
     }
     expect(hotbar(ctx())).toContain("530.000");
@@ -187,7 +187,7 @@ describe("building tip", () => {
 describe("card tip with research", () => {
   it("shows the improved value in yellow and only that one", async () => {
     const { cardTip } = await import("../public/card-tip.js");
-    const up = (key: string, research: object) => [...cardTip(key, "de", research).matchAll(/<b class="ct-up">([^<]*)<\/b>/g)].map((m) => m[1]);
+    const up = (key: string, research: object) => [...cardTip(key, "de", research).matchAll(/<b class="ct-up">([^<]*) <i /g)].map((m) => m[1]);
     expect(up("uzi", {})).toEqual([]);
     expect(up("uzi", { diy: true })).toEqual(["0,17 s"]);
     expect(up("ak", { combat: true })).toEqual(["800", "75"]);
