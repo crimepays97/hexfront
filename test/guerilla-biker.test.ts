@@ -32,7 +32,6 @@ describe("Guerilla Biker", () => {
   });
   it("swings out and strikes again", () => {
     const b = world();
-    b.city = []; b.hz = null; // open field: in a town match the soldiers would leave it and march on past the biker (test/breakthrough-goal.test.ts)
     mk(b, { t: "bik", team: 0, x: 3000, y: 2500 });
     for (const [x, y] of [[4300, 2500], [4450, 2700]]) mk(b, { t: "sol", w: "uzi", team: 1, x, y });
     const ev = run(b, 20);

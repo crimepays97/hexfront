@@ -33,11 +33,11 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 /** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
-export const HB = { bab: 30, btr: 30, tun: 30, tux: 30, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, mas: 41, lob: 48, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
+export const HB = { bab: 30, btr: 30, tun: 30, tux: 30, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 /** The ground a vehicle really takes, as [half length, half width] of its drawn hull (measured at USC 2.88, the gun barrel left out).
  *  Vehicles keep this much room among each other: close side by side, further apart one behind the other. */
-export const BODY = { med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], bab: [74, 42], btr: [76, 44], mas: [112, 65], lob: [120, 82] };
+export const BODY = { med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], bab: [74, 42], btr: [76, 44], mas: [112, 65], lob: [108, 74] };
 export const BODY_GAP = 20;
 /** How two vehicles stand to each other: the hulls as rounded bars along their headings. Returns the free room between them
  *  (negative: they are inside each other) and the direction from a to c in which they part. */
@@ -738,15 +738,6 @@ function shut(b, u, a, e) {
   return cityBlocked(b.city, u.x, u.y, e.x, e.y);
 }
 
-/** Past the town, in the enemy's field (Bene 17.12.2026): for a ground unit that can break through, nothing comes before the way to the enemy's end
- *  line. It fights only what stands in range and not behind it; it never turns back, never chases and never goes for a house. */
-export const BEHIND = 60; // an enemy this far back is passed
-function breaking(b, u) {
-  const d = UNITS[u.t];
-  if (!b.rt || !b.city?.length || d.air || d.noEnd || d.immobile || d.bld || u.gar !== undefined) return false;
-  const box = cityBox(b.city);
-  return u.team === 0 ? u.x > box.x1 : u.x < box.x0;
-}
 function target(b, u) {
   const a = statsFor(b, u);
   const r2 = a.r * a.r;
@@ -755,10 +746,8 @@ function target(b, u) {
   const locked = t && !t.dead && !t.home && !t.empty && !t.hid && t.hp > 0 ? t : null;
   // real-time match: artillery cannot fire at anything closer than its minimum range
   const near = (e) => b.rt && a.min && dist2(e) < a.min * a.min;
-  const on = breaking(b, u); // on the way to the line: only what is in the way counts
-  const passed = (e) => on && (dist2(e) > r2 || (e.x - u.x) * (u.team === 0 ? 1 : -1) < -BEHIND);
   const vehFirst = u.t === "pak"; // the anti-tank emplacement takes a vehicle in range before any soldier, however near the soldier stands
-  if (locked && dist2(locked) <= r2 && !passed(locked) && !near(locked) && !shut(b, u, a, locked) && !(vehFirst && !UNITS[locked.t].armor)) return locked;
+  if (locked && dist2(locked) <= r2 && !near(locked) && !shut(b, u, a, locked) && !(vehFirst && !UNITS[locked.t].armor)) return locked;
   let best = null;
   let bd = 1e18;
   const look = (e) => {
@@ -770,7 +759,7 @@ function target(b, u) {
     if (a.noAir && air) return;
     if (a.foot && e.t !== "sol") return; // the biker only goes for infantry
     if (a.armorOnly && !UNITS[e.t].armor && !UNITS[e.t].bld && !(a.antiAir && air)) return;
-    if (near(e) || passed(e)) return;
+    if (near(e)) return;
     // an empty machine counts as twice as far
     const d = dist2(e) * (e.empty ? 4 : 1) + (vehFirst && !(UNITS[e.t].armor && dist2(e) <= r2) ? 1e12 : 0); // 1e12: behind every vehicle that is in range
     if ((d < bd || (d === bd && e.gi < best.gi)) && !shut(b, u, a, e)) {
@@ -786,7 +775,7 @@ function target(b, u) {
   // real-time match: a unit only knows about enemies within its sight (SIGHT times its range); until then it marches on
   const seen = (e) => !b.rt || dist2(e) <= SIGHT * SIGHT * r2;
   // a locked enemy that has left the range is only followed while nothing else is nearer: emplacements count like anyone else
-  if (locked && !inRange && !passed(locked) && !UNITS[u.t].immobile && !a.bld && seen(locked) && !near(locked) && (!b.rt || dist2(locked) * (locked.empty ? 4 : 1) <= bd)) return locked;
+  if (locked && !inRange && !UNITS[u.t].immobile && !a.bld && seen(locked) && !near(locked) && (!b.rt || dist2(locked) * (locked.empty ? 4 : 1) <= bd)) return locked;
   u.tg = inRange && !best.empty ? best : null;
   return best && (UNITS[u.t].fixed ? inRange : seen(best)) ? best : null;
 }
@@ -1111,12 +1100,12 @@ export function stepBattle(b, ev) {
       }
     }
     // town: the tank shoots a house down when an enemy stands behind it that a comrade can see
-    if (!e && (u.t === "kol" || u.t === "mas") && b.city && b.rt && !stuck && !breaking(b, u) && houseShot(b, u, d, dt, ev)) continue;
+    if (!e && (u.t === "kol" || u.t === "mas") && b.city && b.rt && !stuck && houseShot(b, u, d, dt, ev)) continue;
     if (!e && u.t === "mas") rest(u, dt);
     if (!e) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
       if (b.rt && !d.bld && !stuck) {
-        const hg = b.hz && !UNITS[u.t].air && !breaking(b, u) ? houseGoal(b, u) : null; // a house this side does not hold yet: walk there and stay in its area until it is taken
+        const hg = b.hz && !UNITS[u.t].air ? houseGoal(b, u) : null; // a house this side does not hold yet: walk there and stay in its area until it is taken
         if (hg) {
           if (hg.hold) continue;
           const way = cityWay(b, u, townClass(u.t)), hx = hg.x - u.x, hy = hg.y - u.y, hl = len(hx, hy) || 1;

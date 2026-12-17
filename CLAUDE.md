@@ -68,7 +68,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Lobster, Flammpanzer (Tier IV, nur Aegis, seit 17.12.2026, VERSION 248)
 
-- Karte `lob`: 1.000.000 $ (Einheit 960.000 + 4 Mann), 150 Chips, nur mit Terra Firma. „Massiver Räumpanzer mit Flammenwerfer“: Reichweite 800, alle 0,1 s 10 Schaden, dazu 50 % davon im Umkreis 100 ums Ziel, nur Boden. HP 3000, Tempo 60 (Bene 17.12.2026, VERSION 249). **Öl 2,5/s und der Umkreis sind von der KI gewählt, von Bene noch nicht bestätigt.** Kein Rammsporn-Effekt. Heißere Flamme: `hot` am Ereignis `flame` (`syncFlames` in `render3d.js`). Modell `model-lobster.js`, Test `test/lobster.test.ts`.
+- Karte `lob`: 1.000.000 $ (Einheit 960.000 + 4 Mann), 150 Chips, nur mit Terra Firma. „Massiver Räumpanzer mit Flammenwerfer“: Reichweite 800, alle 0,1 s 10 Schaden, dazu 50 % davon im Umkreis 100 ums Ziel, nur Boden. HP 3000, Tempo 60 (Bene 17.12.2026, VERSION 249). **Öl 2,5/s und der Umkreis sind von der KI gewählt, von Bene noch nicht bestätigt.** Kein Rammsporn-Effekt. An den Turmseiten das Logo von Krasny Vektor, Modell `SIZE` 0,648 (17.12.2026, 10 % kleiner). Heißere Flamme: `hot` am Ereignis `flame` (`syncFlames` in `render3d.js`). Modell `model-lobster.js`, Test `test/lobster.test.ts`.
 
 ## BTR-97, Bohrturm Stufe 7, Scorcher-Öl, Basiswerte (17.12.2026)
 
@@ -84,10 +84,6 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Salve: 16 Raketen im Abstand 0,25 s von der rechten zur linken Schiene, jede zufällig im Radius 250 um den Standort des Ziels beim Salvenbeginn, je 200 Schaden im Umkreis 100 (auch Häuser, kein Eigenbeschuss). Gefeuert wird nur, wenn die Wanne zum Ziel zeigt; über Häuser hinweg.
 - BTR-97 und Babushka halten sich mit Mitte, Bug und Heck von Häusern fern (`wall`, `long` in `UNITS`, `pushWalls` in `sim.js`; Test `test/long-hull.test.ts`), ihre Modelle sind so groß wie ein Kampfpanzer (`SIZE` 0,57).
 - Danach lädt sie 10 s im Stand (kein Fahren, kein Feuern), dann sucht sie das nächste Ziel. `salvoStep`/`moveRockets` in `sim.js` (`UNITS.bab.rockets`), Modell `model-babushka.js` (Raketen auf den Schienen zeigen den Stand), Flug und Einschläge `rocket-fx.js`, Ladebalken über der Einheit in `game.js`. Test `test/babushka.test.ts`.
-
-## Hinter der Stadt zählt die Ziellinie (Bene 17.12.2026)
-
-- Eine Bodeneinheit, die die Stadt zur Gegnerseite verlassen hat, hat ein oberstes Ziel: die gegnerische Ziellinie. Sie bekämpft nur, was in ihrer Reichweite und nicht hinter ihr steht (`BEHIND` 60), kehrt nie um, verfolgt nicht und läuft keine Häuser an (`breaking` in `sim.js`, wirkt in `target`). Ausgenommen: Flieger, `noEnd`-Einheiten, Stellungen; Sammellager und der Pionier auf Wrack-Suche bleiben. Test `test/breakthrough-goal.test.ts`.
 
 ## Stacheldraht-Barrikade (seit 17.12.2026, Paket `docs/packages/stacheldraht.md`)
 
