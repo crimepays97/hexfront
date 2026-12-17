@@ -919,7 +919,7 @@
     {
       "id": "btr-97",
       "status": "test",
-      "version": 261,
+      "version": 263,
       "theme": "Einheiten",
       "icon": "🚛",
       "title": "Neuer Truppentransporter BTR-97",
@@ -937,6 +937,10 @@
         {
           "sha": "6bf6bb0",
           "text": "Neue Waffe und Werte für den Rekruten-Trupp."
+        },
+        {
+          "sha": "87dbf10",
+          "text": "Rekruten: 80 Leben, ein Schuss alle 0,7 Sekunden."
         }
       ],
       "why": "Neue Einheit für Krasny Vektor.",
@@ -949,7 +953,7 @@
       "history": [
         {
           "id": "rekruten-ak",
-          "version": 261,
+          "version": 263,
           "theme": "Einheiten",
           "icon": "🎖️",
           "title": "Rekruten-Trupp mit AK-47",
@@ -957,7 +961,7 @@
           "try": "Als Krasny Vektor einen Rekruten-Trupp bestellen und kämpfen lassen.",
           "why": "Balance.",
           "details": [
-            "Je Mann 90 Leben, 12 Schaden, Reichweite 700, ein Schuss alle 0,6 Sekunden.",
+            "Je Mann 80 Leben, 12 Schaden, Reichweite 700, ein Schuss alle 0,7 Sekunden.",
             "Die AK-Forschung wirkt jetzt auch auf die Rekruten.",
             "Handfeuerwaffen DIY gibt es nur noch beim Drogenkartell."
           ],
@@ -965,6 +969,10 @@
             {
               "sha": "6bf6bb0",
               "text": "Neue Waffe und Werte für den Rekruten-Trupp."
+            },
+            {
+              "sha": "87dbf10",
+              "text": "Rekruten: 80 Leben, ein Schuss alle 0,7 Sekunden."
             }
           ]
         }
