@@ -766,6 +766,10 @@
         {
           "sha": "1a1a2fc",
           "text": "Neue Zuordnung der Einheitenkarten, Ochotnik (Waffe snk, Modell), Bot und Server angepasst, Übersicht nach Fraktion, Tests."
+        },
+        {
+          "sha": "d74544b",
+          "text": "Kaskaden-Animation und Ton in der Einheiten-Uebersicht"
         }
       ],
       "why": "Damit man alles vor dem Spiel nachsehen kann.",
@@ -810,7 +814,12 @@
             "Dauer der Kaskade etwa 1,7 s nach 0,5 s Pause, Töne folgen der Lautstärke der Soundeffekte (wf_vol_fx).",
             "Mit eingestellter Bewegungsreduzierung (Systemeinstellung) gibt es weder Bewegung noch Ton."
           ],
-          "commits": []
+          "commits": [
+            {
+              "sha": "d74544b",
+              "text": "Kaskaden-Animation und Ton in der Einheiten-Uebersicht"
+            }
+          ]
         }
       ]
     },
