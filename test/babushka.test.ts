@@ -19,14 +19,14 @@ const run = (b: any, secs: number) => { const ev: any[] = []; for (let i = 0; i 
 
 describe("Babushka", () => {
   it("has the stats of the order", () => {
-    expect(UNITS.bab).toMatchObject({ d: 200, r: 1200, s: 90, fuel: 2, noAir: 1, rockets: { n: 16, scatter: 500, splash: 100, load: 10 } });
+    expect(UNITS.bab).toMatchObject({ d: 200, r: 1200, s: 90, fuel: 2, noAir: 1, rockets: { n: 16, scatter: 250, splash: 100, load: 10 } });
     expect([cardPrice("bab"), chipPrice("bab"), placesOf("bab"), UNIT_FACTION.bab]).toEqual([600_000, 0, 5, "krasny"]);
   });
-  it("fires 16 rockets within 4 s, right to left, scattered within 500 of the target", () => {
+  it("fires 16 rockets within 4 s, right to left, scattered within 250 of the target", () => {
     const { b, bab, foe } = field(), at = { x: foe.x, y: foe.y };
     const ev = run(b, 4.2), shots = ev.filter((e) => e.k === "rkt");
     expect(shots.length).toBe(16);
-    for (const s of shots) expect(Math.hypot(s.x1 - at.x, s.y1 - at.y)).toBeLessThanOrEqual(520);
+    for (const s of shots) expect(Math.hypot(s.x1 - at.x, s.y1 - at.y)).toBeLessThanOrEqual(270);
     expect(shots[0].y0).toBeGreaterThan(bab.y); // heading +x: right is +y
     expect(shots[15].y0).toBeLessThan(bab.y);
   });

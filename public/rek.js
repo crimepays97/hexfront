@@ -1,2 +1,2 @@
 // rek.js - the numbers of the recruits of Krasny Vektor where they differ from their weapon (WEAPONS.ak). No imports: sim.js, houses.js and rt-cards.js all read it.
-export const REKGUN = { hp: 90, d: 12, r: 700, cd: 0.6 };
+export const REKGUN = { hp: 80, d: 12, r: 700, cd: 0.7 };

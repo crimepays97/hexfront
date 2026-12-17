@@ -33,11 +33,11 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 /** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
-export const HB = { bab: 38, btr: 40, tun: 30, tux: 30, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, mas: 41, lob: 48, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
+export const HB = { bab: 30, btr: 30, tun: 30, tux: 30, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, mas: 41, lob: 48, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 /** The ground a vehicle really takes, as [half length, half width] of its drawn hull (measured at USC 2.88, the gun barrel left out).
  *  Vehicles keep this much room among each other: close side by side, further apart one behind the other. */
-export const BODY = { med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], bab: [102, 56], btr: [104, 60], mas: [112, 65], lob: [120, 82] };
+export const BODY = { med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], bab: [74, 42], btr: [76, 44], mas: [112, 65], lob: [120, 82] };
 export const BODY_GAP = 20;
 /** How two vehicles stand to each other: the hulls as rounded bars along their headings. Returns the free room between them
  *  (negative: they are inside each other) and the direction from a to c in which they part. */
@@ -64,10 +64,10 @@ export const UNITS = {
   // Mastodon: the heavy tank. One shot kills a battle tank; slow, thirsty, blind to aircraft. `huge`: needs the widest way through the town.
   // BTR-97 (Tier III, Krasny Vektor only): wheeled troop carrier. The heavy machine gun on the turret (d, r, cd) turns all round and leads: it picks the target and the way.
   // The men inside fire through the slits of both sides (BTR.side), only as support.
-  btr: { fuel: 1, c: 420_000, hp: 1500, d: 30, r: 800, s: 60, cd: 0.3, bs: 2109, rad: 16, noAir: 1, armor: 1, crew: 3 },
+  btr: { fuel: 1, c: 420_000, hp: 1500, d: 30, r: 800, s: 60, cd: 0.3, bs: 2109, rad: 16, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
   // Babushka (Tier III, Krasny Vektor only): a rocket truck. One salvo of `rockets.n` rockets, `gap` apart, fired from the right rail to the left, each
   // somewhere within `scatter` of the target, hurting everything on the ground within `splash`. Then it stands and loads for `load` s before it drives on.
-  bab: { fuel: 2, c: 570_000, hp: 800, d: 200, r: 1200, s: 90, cd: 0.25, rad: 14, noAir: 1, armor: 1, light: 1, crew: 3, rockets: { n: 16, gap: 0.25, load: 10, scatter: 500, splash: 100, flight: 1.3, z: 48, side: 14 } },
+  bab: { fuel: 2, c: 570_000, hp: 800, d: 200, r: 1200, s: 90, cd: 0.25, rad: 14, noAir: 1, armor: 1, light: 1, crew: 3, wall: 44, long: 50, rockets: { n: 16, gap: 0.25, load: 10, scatter: 250, splash: 100, flight: 1.3, z: 34, side: 10 } },
   // Lobster (Tier IV, Aegis only): a heavy flame tank, the Scorcher grown to a Goliath: the jet reaches 800 and burns for 10 every 0.1 s, also 50 % of it within 100 around the target
   lob: { fuel: 2.5, c: 960_000, hp: 3000, d: 10, r: 800, s: 60, cd: 0.1, rad: 20, flame: 1, blast: 100, splash: 0.5, noAir: 1, armor: 1, huge: 1, crew: 4, burn: 0.5 }, // burn: extra oil per second while the flame runs
   mas: { fuel: 2.5, c: 1560000, hp: 3600, d: 1500, r: 1000, s: 50, cd: 5.8, rad: 20, noAir: 1, armor: 1, huge: 1, crew: 4 },
@@ -268,6 +268,20 @@ function rekStats(d) {
   if (!o) REKD.set(d, (o = { ...d, d: REKGUN.d, r: REKGUN.r, cd: REKGUN.cd }));
   return o;
 }
+/** Keeps a unit out of the houses. The long hulls (`long`: BTR-97, Babushka) are drawn far longer than their round hit area: their nose and tail
+ *  are kept out as well. `wall` stays below the clearance of the path field (PADS in city.js). */
+function pushWalls(city, u) {
+  const d = UNITS[u.t];
+  cityPush(city, u, d.wall ?? hbOf(u));
+  if (!d.long) return;
+  const a = u.a ?? (u.team === 1 ? PI : 0), dx = dcos(a) * d.long, dy = dsin(a) * d.long;
+  for (const s of [1, -1]) {
+    const x = u.x + s * dx, y = u.y + s * dy, p = { x, y };
+    cityPush(city, p, WALL_END);
+    u.x += p.x - x; u.y += p.y - y;
+  }
+}
+const WALL_END = 40;
 export function statsFor(b, u) {
   let d = withSpeed(statsOf(u.t, u.w), u.t === "bmb" ? 1 : b.fac?.[u.team]?.spd ?? 1); // the bomber always flies at its own speed: no faction multiplier, no march bonus
   if (u.card === "rek") d = rekStats(d);
@@ -910,8 +924,8 @@ function fire(b, u, e, dist, ev) {
     const an = datan2(e.y - u.y, e.x - u.x);
     const dh = u.t === "dhe", mt = u.t === "mini" || dh, up = mt && !!UNITS[e.t].air; // the MiG tank's minigun sits high on the turret and tips up at aircraft
     if (mt) u.up = up;
-    const zm = ms ? 17 : tk ? 11 : dh ? 58 : up ? 48 : mt ? 37 : u.t === "tec" ? 52 : u.t === "btr" ? 30 : 7;
-    const ml = Math.min(ms ? 70 : tk ? 40 : mt ? 70 : u.t === "tec" || u.t === "btr" ? 34 : 10, dist * 0.5);
+    const zm = ms ? 17 : tk ? 11 : dh ? 58 : up ? 48 : mt ? 37 : u.t === "tec" ? 52 : u.t === "btr" ? 21 : 7;
+    const ml = Math.min(ms ? 70 : tk ? 40 : mt ? 70 : u.t === "tec" ? 34 : u.t === "btr" ? 24 : 10, dist * 0.5);
     // the technical's gun stands at the back of the bed, TEC_GUN behind the middle of the truck
     const back = u.t === "tec" ? TEC_GUN : 0, hd = (u.a ?? (u.team === 1 ? PI : 0)) + (u.yaw ?? 0);
     const mx = u.x - dcos(hd) * back + dcos(an) * ml;
@@ -1139,7 +1153,7 @@ export function stepBattle(b, ev) {
   if (b.rt) tunnelStep(b, ev);
   if (b.city) for (const u of b.units) {
     if (u.dead || u.home || UNITS[u.t].air || UNITS[u.t].immobile || UNITS[u.t].bld || u.gar !== undefined) continue;
-    cityPush(b.city, u, hbOf(u)); // houses are solid for everyone, a tank too (it shoots them down, it does not roll over them); the body is smaller than the clearance of the path field (PADS in city.js), else a unit at a corner is pushed back for ever
+    pushWalls(b.city, u); // houses are solid for everyone, a tank too (it shoots them down, it does not roll over them); the body is smaller than the clearance of the path field (PADS in city.js), else a unit at a corner is pushed back for ever
   }
   if (b.rt) for (const u of b.units) { unstick(b, u); if (u.lk && (!u.pz || b.tick >= u.pz.until)) u.lk = 0; }
   for (const u of b.units) {
@@ -1253,7 +1267,7 @@ export const AIRFIELD = {
 };
 export const airPlace = (b, team, p) => ({ x: team === 0 ? -p.back : b.w + p.back, y: H / 2 + (team === 0 ? 1 : -1) * p.side });
 /** The side guns of the BTR: damage, range, rate of fire and half the angle each side covers (90 degrees in all). */
-export const BTR = { side: { d: 10, r: 700, cd: 0.15, half: PI / 4, out: 24 } };
+export const BTR = { side: { d: 10, r: 700, cd: 0.15, half: PI / 4, out: 17 } };
 /** One gun per side, each on the nearest enemy on the ground inside its own arc; it never turns or stops the carrier. */
 function sideGuns(b, u, dt, ev) {
   const S = BTR.side, hd = u.a ?? (u.team === 1 ? PI : 0), reach = S.r + (u.roof !== undefined ? HUP.roofRange : 0), cone = dcos(S.half);

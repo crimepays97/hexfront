@@ -7,7 +7,7 @@ import { PERF } from './perf.js';
 
 const HULL = '#56603f', HULL_L = '#667049', HULL_D = '#414a30', DARK = '#272a22', BLACK = '#131413', RUB = '#232325', TREAD = '#37373a';
 const RUST = '#6f4527', STEEL = '#60666a', LAMP = '#ffe2a0', WHITE = '#e8e6da', WOOD = '#b08a42';
-const SIZE = 0.82, both = [-1, 1];
+const SIZE = 0.57, both = [-1, 1];
 /** where the two side guns stick out (kit units; y is mirrored) */
 export const BTR_PORT = { x: -4, y: 19, z: 20 };
 
