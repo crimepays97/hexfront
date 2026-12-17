@@ -9,3 +9,4 @@ Nach `main` (Live, `nomanstable.winningson.workers.dev`) geht nur, was auf dem T
 | 17.12.2026 | 221 | Kampfpanzer und Mastodon beschießen Häuser, auf denen eine gegnerische Dachstellung steht | ja (Ben, im Chat) | ja (laut Ben im Chat; nur per Test belegt, nicht im Spiel gesehen) |
 | 17.12.2026 | 222 | Dachbonus der Reichweite 200 auf 100; Pionier Reichweite 500; Cobra fliegt dauerhaft über dem höchsten Haus (ohne Bomber) | ja (Ben, im Chat) | ja (laut Ben im Chat; Flughöhe und Dach nur per Test/Bild grob belegt) |
 | 17.12.2026 | 223 | Discord-Anmeldung bleibt im Browser: Cookie 180 Tage, bei jedem Besuch erneuert | ja (Ben, im Chat) | **ja** (Bene hat zugestimmt, laut Ben im Chat; Ben legt Wert darauf, dass das hier festgehalten ist) |
+| 17.12.2026 | 224 | Admin-Seite: Änderungs-Karten, Zustimmen-Knopf, Gäste-Spiele, Zuschauen-Link (Admin-Ausnahme: Admin-Seite verwaltet nur Ben, laut Ben im Chat direkt auf main) | ja | nicht nötig (Admin-Ausnahme) |
