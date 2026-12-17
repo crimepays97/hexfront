@@ -868,7 +868,7 @@
     {
       "id": "guerillero",
       "status": "test",
-      "version": 272,
+      "version": 275,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -914,6 +914,10 @@
         {
           "sha": "fd4bb43",
           "text": "Tunneleingang beschiessbar (100 HP), Figuren in Einheitengröße, Gräber rückt mit dem Fortschritt vor, Pferd läuft weicher."
+        },
+        {
+          "sha": "65f1f85",
+          "text": "Tunnel 50 % schneller und bis 3000 lang, Feuer 15 Leben pro Sekunde, Panzerfaust schießt auf alles mit Granaten-Burst."
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -1010,22 +1014,24 @@
         },
         {
           "id": "rebellen-nachbesserung-3",
-          "version": 272,
+          "version": 275,
           "theme": "Spielregeln",
           "icon": "🕳️",
           "title": "Rebellen: Tunnel sichtbar, Anziehung 500, Molotow-Flammen, Pilot",
           "what": "Der Tunnel ist besser zu sehen und zieht Einheiten an; das Molotow-Feuer sieht aus wie viele kleine Flammen.",
-          "try": "Als Rebellen einen Tunnel setzen und Tunnelgräber bestellen: Sie laufen aus bis zu 500 Entfernung zum Eingang und graben. Im fertigen Tunnel sieht man die eigenen Männer als Umrisse unter dem Boden. Molotow-Werfer: Feuer zieht nur noch 2 % Leben pro Sekunde ab.",
+          "try": "Als Rebellen einen Tunnel setzen und Tunnelgräber bestellen: Sie laufen aus bis zu 500 Entfernung zum Eingang und graben. Im fertigen Tunnel sieht man die eigenen Männer als Umrisse unter dem Boden. Molotow-Werfer: Das Feuer zieht 15 Leben pro Sekunde ab. Panzerfaust auf Infanterie feuern: Sprengwirkung wie eine große Granate.",
           "why": "Der Tunnel soll im Spiel lesbar sein, und das Feuer soll nach Feuer aussehen, nicht nach Bodenfleck.",
           "details": [
             "Eingang zieht eigene Gräber und Infanterie aus 500 an, sie gehen bei 45 Abstand hinein.",
             "Eigene Männer im Tunnel als Röntgen-Umrisse, gebückter Gang, Grabanimation, Linie am Boden von Eingang zu Ausgang (der Gegner sieht sie nicht).",
-            "Molotow-Feuer: viele kleine Flammen ohne Bodentextur, 2 % Maximalleben pro Sekunde (vorher 5 %).",
+            "Molotow-Feuer: viele kleine Flammen ohne Bodentextur, 5 Sekunden lang 15 Leben pro Sekunde (fest, keine Prozente).",
             "Pilot des DIY-Helikopters im Look der Rebellen-Infanterie.",
             "Panzerfaust: Rakete fliegt fast gerade zum Ziel mit leichtem Bogen, nicht wie der Javelin hoch und im Sturzflug.",
             "Der Tunneleingang hat 100 Leben und kann zerstört werden: dann ist der ganze Tunnel weg.",
             "Röntgenfiguren so groß wie normale Einheiten; der grabende Tunnelgräber rückt mit dem Grabfortschritt Richtung Ausgang vor.",
-            "Das Pferd des berittenen Guerilleros läuft weicher (Rumpf rollt, Wirbelsäule dreht, Kopf und Schwanz schwingen)."
+            "Das Pferd des berittenen Guerilleros läuft weicher (Rumpf rollt, Wirbelsäule dreht, Kopf und Schwanz schwingen).",
+            "Im fertigen Tunnel laufen die Männer 50 % schneller; der Tunnel darf bis 3000 lang sein (vorher 2000).",
+            "Panzerfaust schießt auf alles, auch Infanterie, und sprengt wie die Granate, nur größer (Kern 70 voll, Rand 200 mit 60 %, kein Eigenbeschuss)."
           ],
           "commits": [
             {
@@ -1047,6 +1053,10 @@
             {
               "sha": "fd4bb43",
               "text": "Tunneleingang beschiessbar (100 HP), Figuren in Einheitengröße, Gräber rückt mit dem Fortschritt vor, Pferd läuft weicher."
+            },
+            {
+              "sha": "65f1f85",
+              "text": "Tunnel 50 % schneller und bis 3000 lang, Feuer 15 Leben pro Sekunde, Panzerfaust schießt auf alles mit Granaten-Burst."
             }
           ]
         }
