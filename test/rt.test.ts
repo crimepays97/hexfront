@@ -618,12 +618,12 @@ describe("speed of the match", () => {
   });
 });
 
-describe("money in steps of 0.1 s", () => {
+describe("money in steps of 0.2 s", () => {
   it("books the income every RT.payTicks ticks, not in between", () => {
     const b = createMatch(9);
     let last = b.money[0], changes = 0;
     for (let i = 0; i < 60; i++) { rtStep(b); if (b.money[0] !== last) { changes++; last = b.money[0]; } }
-    expect(changes).toBe(60 / RT.payTicks); // ten bookings in one second
+    expect(changes).toBe(60 / RT.payTicks); // five bookings in one second
   });
 });
 

@@ -57,9 +57,9 @@ export const RT = {
   researchTicks: 30 * 60,
   research: { kevlar: 500_000, diy: 250_000, napalm: 250_000, stim: 500_000, armor: 750_000, combat: 250_000, opec: 1_000_000, gazprom: 500_000, fort2: 600_000, fort3: 1_200_000 }, // fort2/fort3: all emplacements to level 2 / 3 (needs fort2), see befestigungs-level.md
   buildTicks: 5 * 60, // emplacements and yard buildings take 5 s to go up
-  /** Money is booked every this many ticks (0.1 s). */
+  /** Money is booked every this many ticks (0.2 s). */
   gazprom: 1_000, // research of Krasny Vektor: money per second for every level of the own oil tower
-  payTicks: 6, // ticks: after an air strike the next one of that team waits 30 s
+  payTicks: 12, // ticks: after an air strike the next one of that team waits 30 s
   gnssLock: 60 * 60, // ticks after ordering or cancelling the licence before it can be switched again
   gnssCost: 2_500, // money per second for the GNSS satellite licence (satellite station): it lifts the fog over the enemy half
   sellLot: 100,
@@ -733,7 +733,7 @@ export function rtStep(b, ev = []) {
       return false;
     });
   }
-  if (b.tick % RT.payTicks === 0) { // money is booked in steps of 0.1 s: income in, the GNSS licence out
+  if (b.tick % RT.payTicks === 0) { // money is booked in steps of 0.2 s: income in, the GNSS licence out
     const dt = RT.payTicks * DT;
     for (const team of [0, 1]) b.chips[team] += chipRate(b, team) * dt; // microchips from the chip factory
     for (const team of [0, 1]) { b.money[team] += rate(b, team) * dt; b.st.income[team] += rate(b, team) * dt; }
