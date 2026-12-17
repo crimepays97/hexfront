@@ -16,7 +16,7 @@ interface Session extends SessionUser {
 export const COOKIE = "hf_session";
 const STATE_COOKIE = "hf_state";
 const NEXT_COOKIE = "hf_next";
-const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
+const SESSION_MS = 180 * 24 * 60 * 60 * 1000; // half a year, and every visit (/api/me) starts it anew: whoever plays now and then stays signed in
 const enc = new TextEncoder();
 
 const b64 = (s: string) => btoa(String.fromCharCode(...enc.encode(s))).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
@@ -83,7 +83,9 @@ export async function handleAuth(request: Request, env: Env, ver = 0): Promise<R
     const user = await userOf(request, env);
     if (user) await stats().seen(user.uid).catch(() => {}); // for the admin page: when was whom last here
     const profile = user ? await stats().profile(user.uid) : null;
-    return Response.json({ user, stats: profile, cheats: env.STAGING === "1" || env.DISCORD_FAKE === "1", discord: !!(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET && env.SESSION_SECRET), fake: env.DISCORD_FAKE === "1" && !!env.SESSION_SECRET }, { headers: { "Cache-Control": "no-store" } });
+    const headers = new Headers({ "Cache-Control": "no-store" });
+    if (user && env.SESSION_SECRET) headers.append("Set-Cookie", setCookie(COOKIE, await signSession(env.SESSION_SECRET, user), request, SESSION_MS / 1000)); // the sign-in is kept in the browser and renewed at every visit
+    return Response.json({ user, stats: profile, cheats: env.STAGING === "1" || env.DISCORD_FAKE === "1", discord: !!(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET && env.SESSION_SECRET), fake: env.DISCORD_FAKE === "1" && !!env.SESSION_SECRET }, { headers });
   }
 
   // the statistics page: my numbers in full, and the board of everybody (for comparing among friends)
