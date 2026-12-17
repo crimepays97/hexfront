@@ -414,7 +414,7 @@
       "try": "Ein Haus ausbauen (MG-Nest, Mörser oder Pak aufs Dach) und prüfen, ob der Nebel davor aufgeht. Ein niedriges Haus davor ändert nichts, ein vierstöckiges verdeckt dahinter.",
       "commits": [
         {
-          "sha": "(dieser Commit)",
+          "sha": "aa5e43c",
           "text": "Höhenprüfung der Sichtlinie für Dach-Augen in Regeln, Bild und Test."
         }
       ],
