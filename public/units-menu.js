@@ -21,6 +21,51 @@ const TACTICS = ['strike', 'emp', 'gunship', 'nuke'];
 let models = null;
 const pictures = new Map();
 
+const CASCADE = { wait: 0.5, total: 1.7, step: 0.045, rise: 22 }; // seconds; the step shrinks when there are many cards so that the whole rain lasts at most `total`
+let sndCtx = null;
+
+/** A soft rain of ticks: pitch climbs with the diagonal position, the notes come from a pentatonic scale; a low sweep at the start and a bright one when it settles. */
+function cascadeSound(times) {
+  let vol = 1;
+  try { const v = localStorage.getItem('wf_vol_fx'); if (v !== null && !Number.isNaN(+v)) vol = Math.max(0, Math.min(1, +v)); } catch { /* private mode */ }
+  if (!vol) return;
+  try {
+    sndCtx ??= new (window.AudioContext || window.webkitAudioContext)();
+    const ac = sndCtx; if (ac.state === 'suspended') ac.resume();
+    const out = ac.createGain(); out.gain.value = 0.16 * vol; out.connect(ac.destination);
+    const t0 = ac.currentTime, SCALE = [0, 2, 4, 7, 9]; // major pentatonic
+    const tone = (at, dur, f0, f1, g, type) => {
+      const o = ac.createOscillator(), e = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(f0, t0 + at); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t0 + at + dur);
+      e.gain.setValueAtTime(0.0001, t0 + at); e.gain.exponentialRampToValueAtTime(g, t0 + at + 0.006); e.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
+      o.connect(e); e.connect(out); o.start(t0 + at); o.stop(t0 + at + dur + 0.02);
+    };
+    const n = times.length, first = times[0] ?? CASCADE.wait, last = times[n - 1] ?? first;
+    tone(CASCADE.wait - 0.05, 0.28, 140, 260, 0.5, 'sine'); // the shutter goes up
+    times.forEach((at, i) => {
+      if (i % 2 && n > 28) return; // with many cards only every second one sounds, otherwise it turns into a buzz
+      const k = Math.floor((i / Math.max(1, n - 1)) * 15), deg = SCALE[k % 5] + 12 * Math.floor(k / 5);
+      tone(at, 0.11, 523.25 * 2 ** (deg / 12), 523.25 * 2 ** (deg / 12), 0.22, 'triangle');
+    });
+    tone(last + 0.08, 0.5, 1046.5, 1046.5, 0.3, 'sine'); tone(last + 0.08, 0.6, 1568, 1568, 0.16, 'sine'); // settles
+  } catch { /* no audio: the picture alone is fine */ }
+}
+
+/** The cards of the table (units, research) fall in one after the other along the diagonal from the top left; frames, headings and columns stay put. */
+function cascade(el) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const tab = el.querySelector('.um-tab'), cards = [...el.querySelectorAll('.um-k, .um-r, .um-c')].filter((c) => c.offsetWidth > 0);
+  if (!cards.length || !tab.animate) return;
+  const o = tab.getBoundingClientRect(), W = Math.max(1, o.width), H = Math.max(1, o.height);
+  const ranked = cards.map((c) => { const r = c.getBoundingClientRect(); return { c, d: (r.left - o.left) / W + (r.top - o.top) / H * 1.4 }; }).sort((a, b) => a.d - b.d);
+  const step = Math.min(CASCADE.step, CASCADE.total / ranked.length), times = [];
+  ranked.forEach(({ c }, i) => {
+    const delay = CASCADE.wait + i * step; times.push(delay);
+    c.animate([{ opacity: 0, transform: `translateY(-${CASCADE.rise}px)` }, { opacity: 1, transform: 'translateY(0)' }], { duration: 380, delay: delay * 1000, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+  });
+  cascadeSound(times);
+}
+
 export function openUnits(lang, back) {
   const l = lang === 'de' ? 'de' : 'en', t = TEXT[l];
   const el = document.createElement('div');
@@ -93,6 +138,7 @@ export function openUnits(lang, back) {
   el.querySelector('.um-x').addEventListener('click', close);
   el.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); e.stopPropagation(); });
   el.querySelector('.um-x').focus();
+  cascade(el); // the empty table first, after half a second the cards rain down from the top left to the bottom right (Ben 17.12.2026)
   // the pictures one per frame, so that the menu opens at once
   const todo = [...el.querySelectorAll('.um-c, .um-k')];
   const paint = () => {
