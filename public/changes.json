@@ -380,6 +380,28 @@
           "text": "Grenze 30 Minuten auf der Admin-Seite."
         }
       ]
+    },
+    {
+      "id": "performance-modus",
+      "status": "test",
+      "version": 238,
+      "theme": "Bedienung",
+      "icon": "⚡",
+      "title": "Performance-Modus",
+      "what": "Neuer Haken in den Optionen: ohne Rauch, Staub und Reifenspuren, Räder und Panzerketten stehen still.",
+      "try": "Im Spiel auf ⚙, „Performance-Modus“ anhaken und ein paar Fahrzeuge fahren und kämpfen lassen.",
+      "commits": [
+        {
+          "sha": "c0de600",
+          "text": "Der Haken in den Optionen und das Abschalten der Effekte."
+        }
+      ],
+      "why": "Auf schwächeren Rechnern soll das Spiel flüssiger laufen.",
+      "details": [
+        "Nur Optik, die Spielregeln bleiben gleich. Jeder stellt es für sich ein, der Browser merkt es sich.",
+        "Feuer, Blitze, Explosionen, Blut und der Atompilz bleiben.",
+        "Wie viel Bildrate das bringt, ist noch nicht gemessen."
+      ]
     }
   ]
 }
