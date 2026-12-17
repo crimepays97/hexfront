@@ -16,3 +16,4 @@ Nach `main` (Live, `nomanstable.winningson.workers.dev`) geht nur, was auf dem T
 | 17.12.2026 | 227 | Admin-Seite: fehlende Karten vom Testsystem auf Live ergaenzt, nur public/changes.json und Regel in der CLAUDE.md (Admin-Ausnahme, direkt auf main laut Ben im Chat) | ja | nicht nötig (Admin-Ausnahme) |
 | 17.12.2026 | 228 | Admin-Seite: Stimmen zählen auf Live und Test gemeinsam (Admin-Ausnahme, direkt auf main laut Ben im Chat) | ja | nicht nötig (Admin-Ausnahme) |
 | 17.12.2026 | 229 | Admin-Seite: verlassene Spiele (über 30 Min ohne Ende) zählen nicht als laufend (Admin-Ausnahme, direkt auf main laut Ben im Chat) | ja | nicht nötig (Admin-Ausnahme) |
+| 17.12.2026 | 229 | Admin-Seite: Bomber-Karte auf Version 237 angeglichen (nur public/changes.json, Bomber-Code bleibt auf staging; Admin-Ausnahme) | ja | nicht nötig (Admin-Ausnahme) |
