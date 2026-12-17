@@ -34,6 +34,6 @@ describe('music at the end of a match', () => {
     m.endTitle(8.9); await settle();
     s = started.at(-1);
     expect(s.loop).toBe(false);
-    expect(s.at).toBeCloseTo(OUTRO.from - 8.9);
+    expect(s.at).toBeCloseTo(OUTRO.to - OUTRO.hold - 8.9);
   });
 });

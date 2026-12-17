@@ -44,7 +44,7 @@ export function cardSplash(key, research = {}) {
   if (w) return null;
   if (u?.spl) return [[u.d, u.sp], [u.d * u.splF, u.spl]];
   if (u?.burst) return [[u.d, u.burst]];
-  if (key === 'kol') return [[u.d * TANK_SPLASH.share, TANK_SPLASH.r]];
+  if (key === 'kol' || key === 'zar') return [[u.d * TANK_SPLASH.share, TANK_SPLASH.r]];
   if (key === 'lob') return [[u.d * u.splash, u.blast]];
   if (key === 'mas') return [[u.d * MAS_SPLASH.share, MAS_SPLASH.r]];
   return null;
@@ -76,6 +76,7 @@ const DESC = {
     snk: 'Der Scharfschütze von Krasny Vektor: etwas mehr Schaden als sein westliches Gegenstück, dafür etwas weniger Reichweite.',
     tec: 'Umgebauter Pickup mit MG: sehr schnell, jagt Infanterie, hält selbst wenig aus.',
     kol: 'Schwere Panzerung, schwere Kanone: rollt durch Infanterie.',
+    zar: 'Der Kampfpanzer von Krasny Vektor: härterer Schuss, langsameres Laden, mehr Durst.',
     lob: 'Massiver Räumpanzer mit Flammenwerfer',
     bab: 'Raketenwerfer: eine Salve von 16 Raketen über ein großes Gebiet, dann 10 s Nachladen im Stand.',
     btr: 'Gepanzerter Truppentransporter: das schwere MG führt, die Männer im Inneren schießen durch die Seitenschlitze mit.',
@@ -114,6 +115,7 @@ const DESC = {
     snk: "Krasny Vektor's sniper: a little more damage than its western counterpart, a little less range.",
     tec: 'Converted pickup with a machine gun: very fast, hunts infantry, takes little punishment.',
     kol: 'Heavy armour, heavy gun: rolls through infantry.',
+    zar: "Krasny Vektor's battle tank: a harder shot, a slower load, a bigger thirst.",
     lob: 'Massive clearance tank with a flamethrower',
     bab: 'Rocket launcher: a salvo of 16 rockets over a wide area, then it stands and loads for 10 s.',
     btr: 'Armoured personnel carrier: the heavy machine gun leads, the men inside add fire through the side slits.',

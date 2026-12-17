@@ -85,6 +85,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - BTR-97 und Babushka halten sich mit Mitte, Bug und Heck von Häusern fern (`wall`, `long` in `UNITS`, `pushWalls` in `sim.js`; Test `test/long-hull.test.ts`), ihre Modelle sind so groß wie ein Kampfpanzer (`SIZE` 0,57).
 - Danach lädt sie 10 s im Stand (kein Fahren, kein Feuern), dann sucht sie das nächste Ziel. `salvoStep`/`moveRockets` in `sim.js` (`UNITS.bab.rockets`), Modell `model-babushka.js` (Raketen auf den Schienen zeigen den Stand), Flug und Einschläge `rocket-fx.js`, Ladebalken über der Einheit in `game.js`. Test `test/babushka.test.ts`.
 
+## Zarewitsch, Kampfpanzer von Krasny Vektor (Tier III, 17.12.2026)
+
+- Karte `zar` (nach dem T-90): wie der Kampfpanzer (530.000 $, HP 1200, Reichweite 900), aber Schaden 480, ein Schuss alle 4,12 s (15 % weniger Feuerrate), Öl 1,5/s, 20 Chips, Tempo 60. Überall wie `kol` behandelt (Panzergranate, Häuser unter Dachstellungen). Modell `model-zar.js`.
+
 ## Stacheldraht-Barrikade (seit 17.12.2026, Paket `docs/packages/stacheldraht.md`)
 
 - Befestigungskarte `wire` (40.000, zählt zu den 10 / 3 je Art). 200 lang, Drehung `r` 0..3 (45°-Schritte, Taste R beim Platzieren, Geistvorschau dreht mit); mindestens `WIRE.gap` 100 zwischen zwei Barrikaden (`fortCheck`, Fehler `gap`). Geometrie in `wire.js`.
@@ -283,7 +287,7 @@ Optionen -> Performance-Modus (public/perf.js, PERF.on, gespeichert in wf_perf):
 
 ## Musik am Spielende
 
-Zusammenfassung und Abspann laufen immer mit „Frenemies“ (`END_TRACK`, `OUTRO` in `music.js`): in der Auswertung dreht der Teil vor dem Piano-Outro im Kreis (`endBriefing`), beim Start der Tischszene springt die Musik so, dass das Outro (ab 52,36 s) genau mit dem Titel „No Man's Table“ beginnt (`endTitle`), und der Titel steht so lange wie das Outro (`TITLE_AT`, `FINALE_LENGTH` in `finale.js`). Ein neuer Track oder ein anderer Schnitt braucht neue Werte in `OUTRO`.
+Zusammenfassung und Abspann laufen immer mit „Frenemies“ (`END_TRACK`, `OUTRO` in `music.js`): in der Auswertung dreht der Teil vor dem Piano-Outro im Kreis (`endBriefing`), beim Start der Tischszene springt die Musik so, dass unter dem Titel „No Man's Table“ die letzten 8 s des Outros laufen (`endTitle`, `OUTRO.hold`), nach 8 s folgt die Statistik (Bene 17.12.2026; `TITLE_AT`, `FINALE_LENGTH` in `finale.js`). Ein neuer Track oder ein anderer Schnitt braucht neue Werte in `OUTRO`.
 
 ## Tests
 

@@ -13,6 +13,7 @@ import { buildFactory, buildAirfield, buildPad } from './base-military.js';
 import { AIRFIELD } from './sim.js';
 import { terrainH } from './terrain.js';
 import { buildTank, buildAmx } from './model-tank.js';
+import { buildZar } from './model-zar.js';
 import { buildFortNest } from './model-mgx.js';
 import { buildMastodon } from './model-mastodon.js';
 import { buildTechnical, poseTechnical } from './model-technical.js';
@@ -226,6 +227,8 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     Object.assign(dyn, buildAmx({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'kol') {
     Object.assign(dyn, buildTank({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'zar') { // the T-90 of Krasny Vektor, see model-zar.js
+    Object.assign(dyn, buildZar({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'lob') { // Aegis flame tank, see model-lobster.js
     Object.assign(dyn, buildLobster({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'bab') { // rocket truck of Krasny Vektor, see model-babushka.js
@@ -265,7 +268,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
 
 // The burnt-out body of a destroyed ground vehicle: its own model, slumped and charred, the turret blown off its ring.
 // seed (0..1) makes every wreck lie a little differently.
-export const HAS_WRECK = { bab: 1, btr: 1, mas: 1, lob: 1, kol: 1, mini: 1, tec: 1, bik: 1, med: 1, rad: 1, dro: 1, dhe: 1, bmb: 1, mor: 1, pak: 1, mg: 1 };
+export const HAS_WRECK = { bab: 1, btr: 1, mas: 1, lob: 1, kol: 1, zar: 1, mini: 1, tec: 1, bik: 1, med: 1, rad: 1, dro: 1, dhe: 1, bmb: 1, mor: 1, pak: 1, mg: 1 };
 const charred = ['#1d1a18', '#2b2522', '#3a2a20'].map((c) => new THREE.MeshLambertMaterial({ color: c }));
 export function buildWreck(kind, seed) {
   const { group, dyn } = buildUnit(kind, false), s = seed < 0.5 ? -1 : 1;
@@ -386,7 +389,7 @@ export function poseUnit(m, u, t) {
   // Vehicles move calmly and physically: the body dips when it brakes and rises when it speeds up (acc), leans out of a turn (yr), and
   // rolls over the ground very slightly. Rotations are SET every frame (never added up).
   const yr = m.yr || 0, acc = m.acc || 0, clamp = (v, lim) => Math.max(-lim, Math.min(lim, v));
-  if (u.t === 'bab' || u.t === 'btr' || u.t === 'kol' || u.t === 'mas' || u.t === 'lob' || u.t === 'mini' || u.t === 'tec' || u.t === 'bik' || u.t === 'med' || u.t === 'rad') {
+  if (u.t === 'bab' || u.t === 'btr' || u.t === 'kol' || u.t === 'zar' || u.t === 'mas' || u.t === 'lob' || u.t === 'mini' || u.t === 'tec' || u.t === 'bik' || u.t === 'med' || u.t === 'rad') {
     const vg = [[0.006, 0.06], [0.004, 0.085], [0.008, 0.045], [0.005, 0.07], [0.007, 0.055]][(m.gv || 0) % 5]; // five ways to roll over the ground
     gp.rotation.z = clamp(acc * 0.0005, 0.045) + mk * vg[0] * Math.sin(dist * vg[1]); // nose up when speeding up, down when braking; a slow swell over the ground
     gp.rotation.x = clamp(yr * 0.04, 0.04); // leans out of a turn
@@ -401,7 +404,7 @@ export function poseUnit(m, u, t) {
     gp.position.y += Math.sin(t / (950 + 80 * ((m.gv || 0) % 5)) + (m.gv || 0)) * 0.35 * S * sc;
   }
   // every other unit rocks back a little on each shot: tanks and launchers hard, machine guns only a twitch
-  const kv = d.legs ? 0 : { tec: 0.15, kol: 1, mini: 0.45, dro: 0.4, dhe: 0.25, mgx: 0.2, pak: 0.7, mor: 0.5 }[u.t] || 0;
+  const kv = d.legs ? 0 : { tec: 0.15, kol: 1, zar: 1, mini: 0.45, dro: 0.4, dhe: 0.25, mgx: 0.2, pak: 0.7, mor: 0.5 }[u.t] || 0;
   if (kv && u.rc) { gp.rotation.z += 0.03 * kv * u.rc; gp.translateX(-1.4 * kv * u.rc * S * sc); }
   if (u.t === 'mas' && u.cd > 4.2) { // the Mastodon's own recoil: the shot throws the whole hull back, then it creeps forward again
     const age = UNITS.mas.cd - u.cd, k = age < 0.12 ? age / 0.12 : Math.max(0, 1 - (age - 0.12) / 1.45) ** 2, a = d.tg.rotation.y;

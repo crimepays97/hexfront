@@ -9,7 +9,7 @@ import { FACTION_IDS } from "../public/factions.js";
 const SETS: Record<string, string[]> = {
   cartel: ["uzi", "bik"],
   freedom: ["pio", "tec", "gue", "gur", "grb", "mol", "rkt", "dhe"],
-  krasny: ["flame", "rek", "snk", "lob", "btr", "bab"],
+  krasny: ["flame", "rek", "snk", "lob", "btr", "bab", "zar"],
   aegis: ["ak", "gl", "snp", "med", "jav", "mini", "kol", "dro", "mas", "bmb"],
   aurora: ["rad"],
 };
