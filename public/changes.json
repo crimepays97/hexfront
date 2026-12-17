@@ -103,7 +103,7 @@
     {
       "id": "bomber",
       "status": "test",
-      "version": 227,
+      "version": 237,
       "theme": "Neue Einheit",
       "icon": "✈️",
       "title": "Bomber (Tier IV)",
@@ -121,10 +121,15 @@
         {
           "sha": "88551e7",
           "text": "Flughöhe: fliegt dauerhaft über dem höchsten Haus (gilt dort auch für die Cobra, die schon live ist)."
+        },
+        {
+          "sha": "(Tempo)",
+          "text": "Tempo des Bombers um 30 % erhöht (`sim.js`), Test angepasst."
         }
       ],
       "why": "Eine vierte Stufe, die man sich erst leisten muss, gibt dem späten Spiel ein Ziel und eine neue Bedrohung für große Heere.",
       "details": [
+        "Tempo seit Version 237: 30 % schneller (225 statt 173 auf der Karte, im Marsch rund 424 statt 326). Die Kurven bleiben gleich weit, er fliegt sie nur schneller, und die Bombe fällt entsprechend weiter voraus.",
         "Vorbild ist die Boeing B-17 mit vier Propellern. Er kostet 2 Mio. $ und 150 Chips, hat 1500 Lebenspunkte und braucht 4 Öl pro Sekunde.",
         "Er fliegt eine weite Kurve, wirft eine Bombe, wenn das Ziel genau vor ihm liegt, und holt wieder aus. Er überquert nie die letzte Linie.",
         "Bombe: 1500 Schaden in der Mitte (bis 100 Abstand), 500 im Ring bis 150, Häuser bis 150 mit 1500. Kein Schaden an Lufteinheiten und nie an eigenen.",

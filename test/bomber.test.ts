@@ -14,8 +14,8 @@ const run = (b, secs, ev = []) => { for (let s = 0; s < secs * 60; s++) rtAdvanc
 
 describe("Bomber", () => {
   it("has the agreed numbers", () => {
-    expect(UNITS.bmb).toMatchObject({ hp: 1500, s: 173, fuel: 4, air: 1 });
-    expect(UNITS.bmb.s / UNITS.dro.s).toBeCloseTo(4 / 3, 1); // a third faster than the Cobra
+    expect(UNITS.bmb).toMatchObject({ hp: 1500, s: 225, fuel: 4, air: 1 });
+    expect(UNITS.bmb.s / UNITS.dro.s).toBeCloseTo((4 / 3) * 1.3, 1); // a third faster than the Cobra, plus 30 % (Ben 17.12.2026)
     expect(cardPrice("bmb")).toBe(2_000_000);
     expect(chipPrice("bmb")).toBe(150);
     expect(TIER.bmb).toBe(4);
@@ -24,7 +24,7 @@ describe("Bomber", () => {
     expect(BMB).toMatchObject({ d1: 1500, d2: 500, ring: 100, outer: 150 });
     expect(REPAIRABLE.has("bmb")).toBe(true);
   });
-  it("really flies a third faster than the Cobra, listed and in the field (cruising and in combat)", () => {
+  it("really flies a third faster than the Cobra plus 30 %, listed and in the field (cruising and in combat)", () => {
     const fly = (key) => {
       const b = world();
       b.units = b.units.filter((u) => !(UNITS[u.t].bld || UNITS[u.t].fixed));
@@ -35,8 +35,8 @@ describe("Bomber", () => {
       return Math.hypot(u.x - x0, u.y - y0) / 2;
     };
     const dro = fly("dro"), bmb = fly("bmb");
-    expect(bmb / dro).toBeGreaterThan(1.3);
-    expect(bmb / dro).toBeLessThan(1.37);
+    expect(bmb / dro).toBeGreaterThan(1.69);
+    expect(bmb / dro).toBeLessThan(1.77);
   });
   it("can be ordered by every faction, costs money and chips", () => {
     for (const f of ["aegis", "cartel", "krasny", "aurora", "freedom"]) {

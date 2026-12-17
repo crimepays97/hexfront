@@ -6,7 +6,7 @@
 
 ## Entschieden (Ben, 17.12.2026)
 - **Vorbild:** Boeing B-17 (vier Propellertriebwerke, zwei je Tragfläche; Ben hatte erst „je eines links und rechts“ gesagt, dann „nimm die B-17“: es werden vier, wie beim Vorbild; Änderung auf zwei ist eine Zeile).
-- **Karte:** Tier IV (10 Bestellplätze), 2.000.000 $ (Einheit 1.970.000 + 3 Mann Besatzung je 10.000), 150 Chips, 1500 HP, **Tempo 173** (ein Drittel schneller als die Cobra mit 130), **Öl 4/s** (Cobra 1,5, Mastodon 2,5), für alle Fraktionen bestellbar.
+- **Karte:** Tier IV (10 Bestellplätze), 2.000.000 $ (Einheit 1.970.000 + 3 Mann Besatzung je 10.000), 150 Chips, 1500 HP, **Tempo 225** (seit 17.12.2026 VERSION 237 ein Drittel schneller als die Cobra plus 30 %, vorher 173 mit 130), **Öl 4/s** (Cobra 1,5, Mastodon 2,5), für alle Fraktionen bestellbar.
 - **Bombe:** 1500 Schaden bis 100 vom Einschlag, 500 im Ring 100–150 (Ring außen, bestätigt), trifft Bodeneinheiten und Befestigungen, beschädigt Häuser wie Artillerie; keine Lufteinheiten, kein Eigenbeschuss. Flugbahn: fällt mit Vorwärtsschwung (Parabel), Fallzeit 0,9 s; Abwurf bei etwa 156 Abstand (Tempo × Fallzeit), Bombenschacht öffnet sich.
 - **Verhalten:** Anflug auf das nächste Bodenziel in Sicht, Abwurf, dann Geradeausflug („Ausholen“, 2,4 Wendekreise), weiter Bogen, neuer Anflug; Wendekreis R = 420 (Drehrate = Tempo / R, also wächst der Kreis mit dem Tempo). Ohne Ziel: weiter Patrouillen-Bogen vor der letzten Linie wie beim Biker, nie über die Linie.
 - **Drei Modelle (gilt für alle Fahrzeuge):** lebend (`model-bomber.js`), Wrack (`buildWreck`, abgestürzte Maschine), repariert durch den Pionier (`improvise`, Flickwerk). Der Bomber ist reparierbar (`REPAIRABLE`), er stürzt ab und bleibt 60 s als Wrack liegen.
