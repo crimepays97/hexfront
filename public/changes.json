@@ -637,7 +637,7 @@
     {
       "id": "lobster-flammpanzer",
       "status": "test",
-      "version": 248,
+      "version": 249,
       "theme": "Einheiten",
       "icon": "🔥",
       "title": "Lobster: Flammpanzer für Aegis",
@@ -647,13 +647,38 @@
         {
           "sha": "0f58216",
           "text": "Lobster; derselbe Commit enthält auch den Bomber."
+        },
+        {
+          "sha": "ff9b2f1",
+          "text": "Lobster auf 3000 Leben und Tempo 60; derselbe Commit enthält auch das Einheitenmenü."
         }
       ],
       "why": "Aegis bekommt eine schwere Spezialeinheit.",
       "details": [
         "Reichweite 800, alle 0,1 Sekunden 10 Schaden, auch auf Gegner direkt daneben.",
         "Seine Flamme ist heller und breiter als die des Scorchers.",
-        "Panzerung 3600, Tempo 50 und Ölverbrauch sind noch nicht abgestimmt."
+        "3000 Leben, Tempo 60."
+      ]
+    },
+    {
+      "id": "einheiten-menue",
+      "status": "test",
+      "version": 249,
+      "theme": "Menü",
+      "icon": "📖",
+      "title": "Einheitenübersicht im Hauptmenü",
+      "what": "Im Hauptmenü gibt es „Einheiten“: alle Einheiten, Befestigungen und Taktik-Karten mit Bild, Preis und Werten.",
+      "try": "Im Hauptmenü auf „Einheiten“ klicken und durchblättern.",
+      "commits": [
+        {
+          "sha": "ff9b2f1",
+          "text": "Einheitenmenü, Bomber-Werte in der Karte; derselbe Commit ändert auch den Lobster."
+        }
+      ],
+      "why": "Damit man alles vor dem Spiel nachsehen kann.",
+      "details": [
+        "Die Werte kommen direkt aus dem Spiel und bleiben aktuell.",
+        "Die Bomber-Karte zeigt jetzt die Werte des Bombenteppichs."
       ]
     }
   ]
