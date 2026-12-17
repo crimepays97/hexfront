@@ -51,9 +51,11 @@ describe("Rebels' tunnel", () => {
     expect(UNITS.tun.hp).toBe(100);
     expect(UNITS.tun.wire).toBeUndefined();
     expect(UNITS.tux.wire).toBe(1);
-    const b = world(); dig(b); run(b, 6);
+    const b = world(); dig(b);
     const e = b.units.find((u: any) => u.t === "tun"), x = b.units.find((u: any) => u.t === "tux");
-    const dg = put(b, "grb", 0, e.x + 20, e.y); run(b, 1); // a digger inside
+    e.dug = e.len; delete x.ghost; delete e.ghost; // a finished tunnel
+    const dg = put(b, "ak", 0, e.x + 20, e.y); run(b, 1); // a man inside, walking
+    expect(b.tun.length).toBe(1);
     const foe = put(b, "ak", 1, e.x + 400, e.y, { cd: 0 });
     run(b, 10);
     expect(e.hp <= 0 || e.dead || e.home).toBe(true); // shot down
@@ -61,6 +63,44 @@ describe("Rebels' tunnel", () => {
     expect(x.home || x.dead).toBe(true); // the exit goes with it
     expect(b.tun.length).toBe(0);
     expect(b.units.includes(dg)).toBe(true); // the man inside came up where he went in
+    expect(foe.hp).toBeGreaterThan(0);
+  });
+  it("a digger dies with the entrance when it is shot down before the tunnel is through", () => {
+    const b = world(); dig(b);
+    const e = b.units.find((u: any) => u.t === "tun");
+    const dg = put(b, "grb", 0, e.x + 20, e.y); run(b, 1);
+    expect(b.tun.length).toBe(1);
+    expect(e.dug).toBeLessThan(e.len);
+    put(b, "ak", 1, e.x + 400, e.y, { cd: 0 });
+    run(b, 10);
+    expect(e.hp <= 0 || e.dead).toBe(true);
+    expect(b.tun.length).toBe(0);
+    expect(b.units.includes(dg)).toBe(false); // gone for good, not up at the entrance
+  });
+  it("tearing the unfinished tunnel down lets the digger come up again", () => {
+    const b = world(); dig(b);
+    const e = b.units.find((u: any) => u.t === "tun");
+    const dg = put(b, "grb", 0, e.x + 20, e.y); run(b, 1);
+    expect(rtApply(b, 0, { type: "demolish", id: e.id })).toBeNull();
+    run(b, 0.5);
+    expect(b.units.includes(dg)).toBe(true);
+  });
+  it("the entrance may be placed ahead of every own unit; both ends are a ghost until the digger is in and the tunnel is through", () => {
+    const b = world(); // no own unit at all
+    expect(rtApply(b, 0, { type: "fort", key: "tun", x: 5000, y: 2500, x2: 6000, y2: 2500 })).toBeNull();
+    const e = b.units.find((u: any) => u.t === "tun"), x = b.units.find((u: any) => u.t === "tux");
+    expect(e.ghost).toBe(true); expect(x.ghost).toBe(true);
+    expect(e.cons ?? 0).toBe(0);
+    const foe = put(b, "ak", 1, e.x + 300, e.y, { cd: 0 });
+    run(b, 10);
+    expect(e.hp).toBe(UNITS.tun.hp); // a ghost cannot be hit
+    const g = put(b, "grb", 0, e.x + 20, e.y); run(b, 1);
+    expect(e.ghost).toBeUndefined(); // the digger is in: built
+    expect(x.ghost).toBe(true); // the exit not yet
+    run(b, 25);
+    expect(e.dug).toBe(e.len);
+    expect(x.ghost).toBeUndefined();
+    expect(b.units.includes(g)).toBe(true);
     expect(foe.hp).toBeGreaterThan(0);
   });
   it("an enemy near only the exit does not shoot it", () => {
@@ -72,9 +112,9 @@ describe("Rebels' tunnel", () => {
   });
   it("a digger at the unfinished entrance goes under and digs 50 a second", () => {
     expect(WEAPONS.grb).toMatchObject({ d: 5, cd: 0.3, r: 500, s: 65 });
-    const b = world(); dig(b); run(b, 6); // built
+    const b = world(); dig(b);
     const e = b.units.find((u: any) => u.t === "tun");
-    expect(e.cons).toBe(0);
+    expect(e.ghost).toBe(true); // built only when the digger is in
     const g = put(b, "grb", 0, e.x + 20, e.y);
     run(b, 0.2);
     expect(b.units.includes(g)).toBe(false); // underground: out of the list

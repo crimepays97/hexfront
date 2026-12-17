@@ -11,15 +11,15 @@ const world = () => { const b: any = createRt(5, { factions: ["freedom", "aegis"
 const put = (b: any, w: string, team: number, x: number, y: number) => { const u: any = simUnit(b, { id: b.nid++, t: "sol", w, team, x, y }, 0); u.born = b.tick; u.cd = 999; b.units.push(u); return u; };
 
 describe("mounted Guerillero", () => {
-  it("is tier II, the Rebels', rides at 110 and has 300 HP (200 of them the horse's)", () => {
+  it("is tier II, the Rebels', rides at 121 and has 300 HP (200 of them the horse's)", () => {
     expect(TIER.gur).toBe(2);
     expect(placesOf("gur")).toBe(3);
     expect(UNIT_FACTION.gur).toBe("freedom");
     expect(cardPrice("gur")).toBeGreaterThan(cardPrice("gue"));
-    expect(WEAPONS.gur).toMatchObject({ s: 110, hp: 300, d: WEAPONS.gue.d, r: WEAPONS.gue.r, cd: WEAPONS.gue.cd });
+    expect(WEAPONS.gur).toMatchObject({ s: 121, hp: 300, d: WEAPONS.gue.d, r: WEAPONS.gue.r, cd: WEAPONS.gue.cd });
     const b = world(); const u = put(b, "gur", 0, 2000, 2500);
     expect(u.hp).toBe(300);
-    expect(statsFor(b, u).s).toBe(110);
+    expect(statsFor(b, u).s).toBe(121);
   });
   it("when the horse is dead the rider stands up as a plain Guerillero at full 100 HP and speed 65", () => {
     const b = world(); const u = put(b, "gur", 0, 2000, 2500);

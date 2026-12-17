@@ -233,7 +233,7 @@ export function fortCheck(b, team, a) {
   if (fortCount(b, team) >= RT.maxForts) return "forts";
   if (kindCount(b, team, a.key) >= RT.maxPerFort) return "kind";
   const zone = fortZone(b, team);
-  if (!zone || a.x < zone[0] || a.x > zone[1] || a.y < 40 || a.y > RT.h - 40) return "half";
+  if (a.key === "tun" ? a.x < 200 || a.x > RT.w - 200 || a.y < 40 || a.y > RT.h - 40 : !zone || a.x < zone[0] || a.x > zone[1] || a.y < 40 || a.y > RT.h - 40) return "half"; // the tunnel entrance may also lie ahead of the own units (Ben 17.12.2026)
   if (b.city?.some((c) => !c.dead && Math.abs(a.x - c.x) < c.hw + (HB[a.key] ?? 30) + 10 && Math.abs(a.y - c.y) < c.hh + (HB[a.key] ?? 30) + 10)) return "half"; // not inside a house
   if (a.key === "wire") { // barbed wire: at least WIRE.gap between two barricades (and not across a house)
     const [e0, e1] = wireEnds(a.x, a.y, a.r);
@@ -241,7 +241,7 @@ export function fortCheck(b, team, a) {
     for (const w of b.units) if (w.t === "wire" && !w.dead && !w.home) { const [f0, f1] = wireEnds(w.x, w.y, w.wa); if (segDist(e0, e1, f0, f1) < WIRE.gap) return "gap"; }
     if (b.city?.some((c) => !c.dead && segDist(e0, e1, [c.x - c.hw, c.y - c.hh], [c.x + c.hw, c.y + c.hh]) < Math.min(c.hw, c.hh) * 0.5 + 12)) return "half";
   }
-  if (a.key === "tun") { // the Rebels' tunnel: the exit anywhere on the field (not in a house), 200 to 2000 away from the entrance
+  if (a.key === "tun") { // the Rebels' tunnel: the exit anywhere on the field (not in a house), 200 to 3000 away from the entrance
     if (!Number.isFinite(a.x2) || !Number.isFinite(a.y2)) return "bad";
     const len = tunLen(a.x, a.y, a.x2, a.y2);
     if (len > TUN.maxLen + 0.5) return "long";
@@ -317,11 +317,12 @@ function applyOne(b, team, a) {
     if (a.key === "tun") { // the exit is a second, camouflaged unit; the entrance carries the numbers (length, dug so far, price)
       const exit = simUnit(b, { id: b.nid++, t: "tux", team, x: a.x2, y: a.y2 }, 0);
       exit.pair = fort.id;
+      exit.ghost = true; fort.ghost = true; // both ends are only a ghost (own side sees it, nobody can hit it) until a digger is in (entrance) and the tunnel is through (exit)
       b.units.push(exit);
       Object.assign(fort, { len: tunLen(a.x, a.y, a.x2, a.y2), ex: a.x2, ey: a.y2, dug: 0, paid: fortPrice(a), pair: exit.id });
     }
     if (a.key === "wire") { fort.wa = (a.r | 0) & 3; const d = WIRE.dirs[fort.wa]; fort.ang = Math.atan2(d[1], d[0]); }
-    fort.cons = RT.buildTicks; // ticks of construction left: it neither shoots nor turns until then
+    if (a.key !== "tun") fort.cons = RT.buildTicks; // ticks of construction left: it neither shoots nor turns until then (the tunnel is built by its digger, not by time)
     b.units.push(fort);
     b.st = { ...b.st, placed: bumpKey(b.st.placed, team, a.key, 1) };
     return null;
@@ -695,7 +696,7 @@ function tearDown(b) {
     if (!u || u.dead) continue;
     b.money[u.team] += (u.paid ?? cardPrice(u.t)) * RT.demolishBack;
     if (u.t === "tun") { // gone at once, both ends; the men inside come up (tunnelStep)
-      u.home = true;
+      u.home = true; u.torn = true;
       const exit = b.units.find((q) => q.id === u.pair);
       if (exit) exit.home = true;
       continue;

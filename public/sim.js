@@ -115,14 +115,14 @@ export const WEAPONS = {
   // Panzerfaust: a slow rocket a little further than a tank gun. `ap` = share against heavy armor, `apLight` against light
   // armor, `soft` against everything without armor. Hits helicopters with full damage, MG nests 50 % harder.
   ak: { c: 50000, make: 15000, d: 15, r: 700, cd: 0.5, bs: 2109, spread: 0.09, s: 65 },
-  gue: { c: 50000, make: 15000, d: 15, r: 700, cd: 0.5, bs: 2109, spread: 0.09, s: 65 }, // the Rebels' Guerillero (M2 carbine): the numbers of the assault trooper
+  gue: { c: 50000, make: 15000, d: 20, r: 700, cd: 0.4, bs: 2109, spread: 0.09, s: 65 }, // the Rebels' Guerillero (M2 carbine): 20 damage a shot, one shot every 0.4 s (Ben 17.12.2026)
   pzf: { c: 100000, make: 30000, d: 200, r: 800, cd: 5, spread: 0.02, rocketShot: 1, aa: 1, sting: 1, s: 50 }, // Stinger: aircraft only, a lock-on missile (see STINGER)
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
   // Pioneer of the Freedom Fighters (docs/packages/freiheitskaempfer.md): a weak pistol; range 250 is also how far he repairs a wreck
   pio: { c: 5000, make: 1500, d: 5, r: 500, cd: 0.6, bs: 2109, spread: 0.1, s: 70, hp: 100, noAir: 1 },
   // The Rebels' mounted Guerillero (tier II): the Guerillero on a horse. 300 HP in all, the horse's 200 are shot first; when they are gone the rider fights on at foot as a
   // normal Guerillero (`gue`: 100 HP, speed 65), see MOUNT. Rides at 110.
-  gur: { c: 50000, make: 15000, d: 15, r: 700, cd: 0.5, bs: 2109, spread: 0.09, s: 110, hp: 300 },
+  gur: { c: 50000, make: 15000, d: 20, r: 700, cd: 0.4, bs: 2109, spread: 0.09, s: 121, hp: 300 }, // the same gun as the Guerillero; the horse 10 % faster (110 -> 121)
   grb: { c: 5000, make: 1500, d: 5, r: 500, cd: 0.3, bs: 2109, spread: 0.13, s: 65, hp: 100, noAir: 1 }, // the Rebels' tunnel digger: a pistol with the Hoodlum's range, walks like the assault trooper
   uzi: { c: 5000, make: 1500, d: 4, r: 500, cd: 0.2, bs: 2109, spread: 0.13, s: 75, hp: 60, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
@@ -580,7 +580,7 @@ function tunnelPull(b, u) {
 function tunnelStep(b, ev) {
   for (const x of b.units) if (x.t === "tux" && !x.home && !x.dead) { const en = b.units.find((q) => q.id === x.pair); if (!en || en.dead || en.home || en.hp <= 0) x.home = true; } // the entrance is shot down or torn down: the exit goes with it
   const under = (b.tun ??= []);
-  const ends = b.units.filter((u) => u.t === "tun" && !u.dead && !u.home);
+  const ends = b.units.filter((u) => u.t === "tun" && !u.dead && !u.home && u.hp > 0);
   if (!ends.length && !under.length) return;
   const dt = DT, take = new Set();
   for (const e of ends) {
@@ -590,7 +590,7 @@ function tunnelStep(b, ev) {
       if (u.team !== e.team || u.t !== "sol" || u.w === "gur" || u.dead || u.home || u.hp <= 0 || u.flee || u.gar !== undefined || take.has(u)) continue;
       const dx = u.x - e.x, dy = u.y - e.y, d2 = dx * dx + dy * dy;
       if (!done) {
-        if (u.w === "grb" && d2 <= TUN.touch * TUN.touch) { take.add(u); under.push({ u, tun: e.id, mode: "dig", ox: u.x, oy: u.y }); ev.push({ k: "tunIn", x: u.x, y: u.y, team: u.team }); }
+        if (u.w === "grb" && d2 <= TUN.touch * TUN.touch) { take.add(u); delete e.ghost; /* the digger is in: the entrance now counts as built */ under.push({ u, tun: e.id, mode: "dig", ox: u.x, oy: u.y }); ev.push({ k: "tunIn", x: u.x, y: u.y, team: u.team }); }
       } else if (d2 <= TUN.touch * TUN.touch && !u.tg && (e.ex - e.x) * dir >= TUN.ahead) {
         take.add(u);
         const d = statsFor(b, u);
@@ -606,7 +606,12 @@ function tunnelStep(b, ev) {
   const digging = new Map();
   for (const m of under) {
     const e = byId.get(m.tun);
-    if (!e) { surface(b, m.u, m.ox, m.oy, ev); continue; } // the tunnel was torn down: up where he went in
+    if (!e) {
+      const q = b.units.find((o) => o.id === m.tun);
+      if (m.mode === "dig" && !q?.home && !q?.torn) continue; // the entrance was shot down before the tunnel was through: the digger dies with it
+      surface(b, m.u, m.ox, m.oy, ev); // the tunnel was torn down (or was finished): up where he went in
+      continue;
+    }
     if (m.mode === "dig") {
       if (e.dug >= e.len) { surface(b, m.u, e.ex + ((m.u.id * 37) % 7 - 3) * 10, e.ey + ((m.u.id * 53) % 7 - 3) * 10, ev); continue; }
       digging.set(e, (digging.get(e) ?? 0) + 1);
@@ -617,7 +622,10 @@ function tunnelStep(b, ev) {
       else keep.push(m);
     }
   }
-  for (const [e, n] of digging) e.dug = Math.min(e.len, e.dug + n * TUN.dig * dt);
+  for (const [e, n] of digging) {
+    e.dug = Math.min(e.len, e.dug + n * TUN.dig * dt);
+    if (e.dug >= e.len) { const x = b.units.find((q) => q.id === e.pair); if (x) delete x.ghost; } // through: the exit counts as built
+  }
   b.tun = keep;
 }
 
@@ -769,7 +777,7 @@ function target(b, u) {
   let best = null;
   let bd = 1e18;
   const look = (e) => {
-    if (e.team === u.team || e.dead || e.home || e.hid || UNITS[e.t].wire) return;
+    if (e.team === u.team || e.dead || e.home || e.hid || e.ghost || UNITS[e.t].wire) return;
     if (e.away && (e.x < 0 || e.x > b.w)) return; // over its own airfield, behind the end line: out of reach
     const air = UNITS[e.t].air;
     if (e.roof !== undefined && !UNITS[u.t].air) return; // nobody on the ground shoots up at a roof emplacement; only aircraft do
@@ -967,7 +975,7 @@ function fire(b, u, e, dist, ev) {
 
 /** Takes HP and notes who dealt it; overkill does not count. */
 function damage(b, o, amount, src) {
-  if (o.hp <= 0 || UNITS[o.t].wire) return; // nothing hurts a barricade: only a heavy vehicle takes it away
+  if (o.hp <= 0 || UNITS[o.t].wire || o.ghost) return; // nothing hurts a barricade (nor a tunnel end that is only a ghost): only a heavy vehicle takes it away
   const s = (b.stat[src] ??= { dmg: 0, kills: 0 });
   s.dmg += Math.min(o.hp, amount);
   o.hp -= amount;
@@ -1066,7 +1074,7 @@ export function stepBattle(b, ev) {
     u.vx = 0;
     u.vy = 0;
     if (u.w === "gur" && u.hp > 0 && u.hp <= u.mh * MOUNT.rider) { // the horse is dead: the rider stands up as a plain Guerillero (the killing blow went into the horse)
-      u.mh *= MOUNT.rider; u.hp = u.mh; u.w = "gue"; u.cd = Math.max(u.cd, 0.5); u.tg = null;
+      u.mh *= MOUNT.rider; u.hp = u.mh; u.w = "gue"; u.cd = Math.max(u.cd, 0.4); u.tg = null;
       ev.push({ k: "dismount", x: u.x, y: u.y, team: u.team, id: u.id });
       d = statsFor(b, u);
     }
