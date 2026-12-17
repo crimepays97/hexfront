@@ -1021,6 +1021,10 @@
         {
           "sha": "f4df180",
           "text": "Fraktionsseite ohne Block Spezialeinheiten"
+        },
+        {
+          "sha": "5b3152d",
+          "text": "Schrott sammeln: 10 je 0,1 s je Einheit"
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -1235,6 +1239,10 @@
             {
               "sha": "f4df180",
               "text": "Fraktionsseite ohne Block Spezialeinheiten"
+            },
+            {
+              "sha": "5b3152d",
+              "text": "Schrott sammeln: 10 je 0,1 s je Einheit"
             }
           ]
         }
