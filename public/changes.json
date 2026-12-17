@@ -480,7 +480,7 @@
     {
       "id": "performance-30fps",
       "status": "test",
-      "version": 244,
+      "version": 245,
       "theme": "Bedienung",
       "icon": "🪶",
       "title": "Performance-Modus: 30 Bilder, keine Schatten, keine Gefallenen",
@@ -490,6 +490,10 @@
         {
           "sha": "c75ac87",
           "text": "Die drei Entlastungen. Der Commit enthält auch die Musik am Spielende."
+        },
+        {
+          "sha": "8ece4c9",
+          "text": "Reparatur: der Kriegsnebel wurde durch den ersten Commit nicht mehr gezeichnet. Gehört zwingend dazu."
         }
       ],
       "why": "Schwächere Rechner sollen das Spiel flüssig spielen können.",
@@ -501,7 +505,7 @@
     {
       "id": "musik-spielende",
       "status": "test",
-      "version": 244,
+      "version": 245,
       "theme": "Darstellung",
       "icon": "🎹",
       "title": "Spielende: immer Frenemies, Outro unter dem Titel",
@@ -511,6 +515,10 @@
         {
           "sha": "c75ac87",
           "text": "Musiksteuerung am Spielende. Der Commit enthält auch den Performance-Modus."
+        },
+        {
+          "sha": "8ece4c9",
+          "text": "Reparatur: der Kriegsnebel wurde durch den ersten Commit nicht mehr gezeichnet. Gehört zwingend dazu."
         }
       ],
       "why": "Musik und Schlussbild sollen zusammen wirken.",
