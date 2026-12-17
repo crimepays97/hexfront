@@ -3,6 +3,7 @@
 // moves the PICTURE of a round from the muzzle of the model to the body of its target and never tells the rules anything.
 // Everything is drawn with two instanced meshes (one adding light, one solid), so a thousand sparks cost two draw calls.
 // Development: ?fxold=1 switches all of it off (the former beams), ?fxmark=1 shows a dot at every anchor.
+import { PERF } from './perf.js';
 import * as THREE from 'three';
 import { WS, f2w } from './models3d.js';
 import { Q, UNITS } from './sim.js';
@@ -186,6 +187,8 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   const rnd = Math.random; // looks only: nothing here is compared between the two browsers
   /** One particle; positions in drawing coordinates, speeds and sizes in field units (per second). */
   function emit(p) {
+    // performance mode: no smoke and no dust (blood and fire stay)
+    if (PERF.on && !p.add && (p.c === DUST || ((p.cell === CELL.smoke || p.cell === CELL.dust || p.cell === CELL.puff) && p.c[1] > 0.2))) return null;
     if (living >= FX_LIMITS.pool) { if (!p.keep) return null; }
     for (let i = 0; i < pool.length; i++) {
       const o = pool[(cursor + i) % pool.length];

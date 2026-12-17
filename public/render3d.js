@@ -1,6 +1,7 @@
 // Hexfront three.js renderer: the battlefield as a model on a table in the desert.
 // The rectangular battlefield (W x H field units, exactly as before) sits on the island. Game logic stays in game.js; this file only
 // draws the state it is handed and answers questions about the camera (picking, projection).
+import { PERF } from './perf.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { createSimView } from './sim-view.js';
@@ -440,7 +441,7 @@ export function createRenderer(cv) {
       _tq.setFromAxisAngle(_ax, -t.a); _ts.set(24 * WS, 1, 9 * WS); _tm.compose(f2w(t.x, t.y, 0.9), _tq, _ts); TRK.setMatrixAt(n, _tm);
       _tc.copy(TRK_DARK).lerp(TRK_SAND, Math.min(1, age / 26)); TRK.setColorAt(n, _tc); n++;
     }
-    TRK.count = n; TRK.instanceMatrix.needsUpdate = true; if (TRK.instanceColor) TRK.instanceColor.needsUpdate = true;
+    TRK.count = PERF.on ? 0 : n; TRK.instanceMatrix.needsUpdate = true; if (TRK.instanceColor) TRK.instanceColor.needsUpdate = true;
   }
 
   // light of explosions and gunfire: a small pool of point lights, always in the scene (so the shaders never change); intensity 0 when idle
@@ -607,7 +608,7 @@ export function createRenderer(cv) {
     const T = (o.trail ??= []), p = f2w(o.x, o.y, o.z), last = T[T.length - 1];
     if (!last || !last.equals(p)) T.push(p);
     if (T.length > 24) T.shift();
-    for (let i = 1; i < T.length; i++) beam(smokeBeams, T[i - 1], T[i], (3 + 9 * (1 - i / T.length)) * WS);
+    for (let i = 1; !PERF.on && i < T.length; i++) beam(smokeBeams, T[i - 1], T[i], (3 + 9 * (1 - i / T.length)) * WS);
     if (T.length < 2) return;
     const dir = p.clone().sub(T[T.length - 2]).normalize(), at = (d) => p.clone().addScaledVector(dir, d * WS);
     beam(rocketBeams, at(-14), at(10), 7 * WS, rgb('40,48,58'));
@@ -745,7 +746,7 @@ export function createRenderer(cv) {
         const up = (now * 1.3 + i / 7 + f.seed) % 1, an = i * 0.9 + now * 1.4, fade = Math.sin(Math.PI * Math.min(1, up * 0.9 + 0.1));
         puff(f.x2 + Math.cos(an) * 20 * (0.5 + up), f.y2 + Math.sin(an) * 20 * (0.5 + up), 8 + up * 70, (30 + 34 * up) * beat, 1, 0.55 - 0.42 * up, 0.03, hit * fade * 0.6, false, an);
       }
-      for (let i = 0; i < 3; i++) { // thin smoke drifting off
+      for (let i = 0; !PERF.on && i < 3; i++) { // thin smoke drifting off
         const up = (now * 0.6 + i / 3 + f.seed * 0.37) % 1;
         puff(f.x2 + up * 34, f.y2 - up * 20, 40 + up * 90, 30 + 40 * up, 0.16, 0.13, 0.12, hit * 0.3 * Math.sin(Math.PI * up), false, i * 2 + now * 0.4);
       }
@@ -869,7 +870,7 @@ export function createRenderer(cv) {
       if (p.k) { p.vx *= kd; p.vy *= kd; p.vh -= 140 * dt; if (p.h <= 1) p.vh = 0; }
       else if (p.vh > 3) p.vh *= Math.pow(0.97, dt * 60);
     }
-    for (let i = PT.length - 1; i >= 0; i--) if (PT[i].l <= 0) PT.splice(i, 1);
+    for (let i = PT.length - 1; i >= 0; i--) if (PT[i].l <= 0 || (PERF.on && !PT[i].k && !PT[i].burn && PT[i].c !== '120,235,140')) PT.splice(i, 1); // performance mode: smoke and dust go, healing stays
     if (PT.length > 700) PT.splice(0, PT.length - 700);
     for (let i = 0; i < NP; i++) {
       const s = parts[i], p = PT[i];

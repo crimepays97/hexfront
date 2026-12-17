@@ -2,6 +2,7 @@
 // wedge turret with cheek armour, long smoothbore gun with bore evacuator, remote weapon station, commander's sight, smoke
 // dischargers, two antenna masts and a digital camouflage in the team colours.
 // Units are field units, like models3d.js: x forward, y sideways, z height. All parts are merged per colour (a few draw calls).
+import { PERF } from './perf.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
@@ -285,8 +286,8 @@ export function buildTank({ g, mat, S, sh }) {
   /** Per frame (after poseUnit): wheels, sprockets and rollers turn with the distance, the links run round the loop, the road wheels bounce a little. */
   const pose = (u = {}, tt = 0, m = {}) => {
     const dist = m.dist || 0, mv = Math.min(1, (m.mv || 0) / 8);
-    tracks.run(dist); sprSet.roll(dist); rolSet.roll(dist);
-    roadSet.roll(dist, (i) => (i % 7 === 6 ? 0 : -mv * 0.22 * (0.5 + 0.5 * Math.sin(dist * 0.12 + i * 2.1))));
+    if (!PERF.on) { tracks.run(dist); sprSet.roll(dist); rolSet.roll(dist); }
+    if (!PERF.on) roadSet.roll(dist, (i) => (i % 7 === 6 ? 0 : -mv * 0.22 * (0.5 + 0.5 * Math.sin(dist * 0.12 + i * 2.1))));
     poseCommander(cmd, S, u, tt, 0.7);
   };
   return { tg, bg, ec: 1, es: 0, pose };

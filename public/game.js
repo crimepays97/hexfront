@@ -2,6 +2,7 @@
 // The server (Durable Object) is only a relay: it keeps seed, start time and the log of orders. Both browsers run the same
 // deterministic simulation (rt.js, sim.js) from that, so the field needs no per-frame traffic. Orders: click a card (hotbar.js),
 // the units appear at the barracks every 20 s; emplacements (fortbar.js) are placed at once on the own half.
+import{PERF}from'./perf.js';
 import{ASCEND_MS,createRenderer}from'./render3d.js';
 import{unitStats}from'./unit-stats.js';
 import{cardName,skinOf}from'./rt-cards.js';
@@ -461,7 +462,7 @@ addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagN
 // ---------- options: volume and graphics, remembered in this browser ----------
 const MUSIC=createMusic();
 const num=(k,d)=>{const v=parseFloat(store.get(k));return v>=0&&v<=1?v:d};
-const OPT={music:num('wf_vol_music',.6),fx:num('wf_vol_fx',1),res:num('wf_res',1)||1,shadows:store.get('wf_shadows')!=='0'};
+const OPT={music:num('wf_vol_music',.6),fx:num('wf_vol_fx',1),res:num('wf_res',1)||1,shadows:store.get('wf_shadows')!=='0',perf:store.get('wf_perf')==='1'};PERF.on=OPT.perf;
 function mix(){MUSIC.volume(MUTE?0:OPT.music);if(MG)MG.gain.value=.5*OPT.fx}
 // the radio in the top right corner: which track is on, pause and next
 const RADIO=document.createElement('div');RADIO.id='radio';RADIO.innerHTML='<span class="rd-t" aria-live="off">\u266a</span><div class="rd-b"><button type="button" class="rd-b0"></button><button type="button" class="rd-p"></button><button type="button" class="rd-n"></button></div><label class="rd-l"><span class="rd-n1"></span><input type="range" class="rd-v" min="0" max="100" step="1" aria-label="Music volume"></label><label class="rd-l"><span class="rd-n2"></span><input type="range" class="rd-f" min="0" max="100" step="1" aria-label="Effects volume"></label>';($('hud')||document.body).appendChild(RADIO);
@@ -473,7 +474,7 @@ const RV=RADIO.querySelector('.rd-v');RV.value=Math.round(OPT.music*100);RV.onin
 const RF=RADIO.querySelector('.rd-f');RF.value=Math.round(OPT.fx*100);RF.oninput=e=>{OPT.fx=e.target.value/100;store.set('wf_vol_fx',OPT.fx);const o=$('volFx');if(o)o.value=e.target.value;mix();if(au())uiSnd('open')};
 function gfx(){R.setQuality({scale:OPT.res,shadows:OPT.shadows})}
 function initOptions(){
-$('volMusic').value=Math.round(OPT.music*100);$('volFx').value=Math.round(OPT.fx*100);$('gfxRes').value=String(OPT.res);$('gfxShadows').checked=OPT.shadows;
+$('volMusic').value=Math.round(OPT.music*100);$('volFx').value=Math.round(OPT.fx*100);$('gfxRes').value=String(OPT.res);$('gfxShadows').checked=OPT.shadows;$('gfxPerf').checked=OPT.perf;$('gfxPerf').onchange=e=>{OPT.perf=PERF.on=e.target.checked;store.set('wf_perf',OPT.perf?'1':'0')};
 $('volMusic').oninput=e=>{RV.value=e.target.value;OPT.music=e.target.value/100;store.set('wf_vol_music',OPT.music);mix()};
 $('volFx').oninput=e=>{RF.value=e.target.value;OPT.fx=e.target.value/100;store.set('wf_vol_fx',OPT.fx);mix()};
 $('gfxRes').onchange=e=>{OPT.res=Number(e.target.value);store.set('wf_res',OPT.res);gfx()};

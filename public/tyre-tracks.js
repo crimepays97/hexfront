@@ -1,4 +1,5 @@
 // tyre-tracks.js - what a technical leaves behind: two tyre tracks in the ground that fade after a few seconds, and dust off its wheels.
+import { PERF } from './perf.js';
 import * as THREE from 'three';
 import { f2w, WS } from './models3d.js';
 
@@ -14,6 +15,7 @@ export function tyreTracks(parent) {
   return {
     /** e = the drawn unit (keeps where its wheels were), u = the game unit, PT = the particle list of the field. */
     drive(e, u, t, PT) {
+      if (PERF.on) { e.tyres = null; return; }
       const h = (u.ang || 0) + (u.yaw || 0), cx = Math.cos(h), cy = Math.sin(h);
       const now = [-1, 1].map((s) => [u.x - cx * BACK - cy * s * SIDE, u.y - cy * BACK + cx * s * SIDE]);
       const old = e.tyres;
@@ -36,6 +38,7 @@ export function tyreTracks(parent) {
       while (marks.length > MAX) marks.shift();
     },
     draw(t) {
+      if (PERF.on) marks.length = 0;
       while (marks.length && t - marks[0].t > LIFE) marks.shift();
       marks.forEach((m, i) => {
         const k = Math.min(1, (LIFE - (t - m.t)) / 2000); // the last two seconds the track narrows away

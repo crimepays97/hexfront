@@ -2,8 +2,8 @@
 // Sprache (kleines Menue DE/EN), Optionen (Lautstaerke, Grafik), Ton (#sn). #find und #inv bleiben unsichtbar im DOM: game.js haengt die Handler daran (die Lobby-Karte "Kopieren" klickt #inv), sie stehen nicht mehr in der Leiste.
 // Die Handler haengt game.js an die Ids; hier steht nur das DOM und die kurzen Beschriftungen (mit Tooltip).
 const T = {
-  de: { opt: 'Optionen', music: 'Musik', fx: 'Effekte', res: 'Auflösung', shadows: 'Schatten', cUi: 'UI-Farbe', cOwn: 'Eigene Farbe', cEnemy: 'Gegnerfarbe', cBright: 'Helligkeit', cReset: 'Zurücksetzen', cFix: 'Immer als Gegnerfarbe verwenden', lang: 'Sprache', sn: 'Ton', on: 'an', off: 'aus' },
-  en: { opt: 'Options', music: 'Music', fx: 'Effects', res: 'Resolution', shadows: 'Shadows', cUi: 'UI colour', cOwn: 'Own colour', cEnemy: 'Enemy colour', cBright: 'Brightness', cReset: 'Reset', cFix: 'Always use as enemy colour', lang: 'Language', sn: 'Sound', on: 'on', off: 'off' },
+  de: { opt: 'Optionen', music: 'Musik', fx: 'Effekte', res: 'Auflösung', shadows: 'Schatten', perf: 'Performance-Modus', cUi: 'UI-Farbe', cOwn: 'Eigene Farbe', cEnemy: 'Gegnerfarbe', cBright: 'Helligkeit', cReset: 'Zurücksetzen', cFix: 'Immer als Gegnerfarbe verwenden', lang: 'Sprache', sn: 'Ton', on: 'an', off: 'aus' },
+  en: { opt: 'Options', music: 'Music', fx: 'Effects', res: 'Resolution', shadows: 'Shadows', perf: 'Performance mode', cUi: 'UI colour', cOwn: 'Own colour', cEnemy: 'Enemy colour', cBright: 'Brightness', cReset: 'Reset', cFix: 'Always use as enemy colour', lang: 'Language', sn: 'Sound', on: 'on', off: 'off' },
 };
 export const LANGS = [['de', 'Deutsch'], ['en', 'English']];
 const $ = (id) => document.getElementById(id);
@@ -19,6 +19,7 @@ export default {
       '<label><span data-t="fx"></span><input id="volFx" type="range" min="0" max="100" step="5"></label>' +
       '<label><span data-t="res"></span><select id="gfxRes"><option value="1">100 %</option><option value="0.75">75 %</option><option value="0.5">50 %</option></select></label>' +
       '<label><span data-t="shadows"></span><input id="gfxShadows" type="checkbox"></label>' +
+      '<label><span data-t="perf"></span><input id="gfxPerf" type="checkbox"></label>' +
       [['ui', 'cUi'], ['enemy', 'cEnemy']].map(([k, t]) => `<div class="colRow"><span data-t="${t}"></span><button class="sw" data-k="${k}" aria-haspopup="true"></button></div>`).join('') +
       '<div id="colPop" hidden><canvas id="colWheel" width="132" height="132"></canvas><label id="colVal"><span data-t="cBright"></span><input id="colV" type="range" min="30" max="100" step="1"></label><label id="colFixRow" hidden><input id="colFix" type="checkbox"><span data-t="cFix"></span></label><button id="colReset" data-t="cReset"></button></div></div></div>' +
       '<button id="cheat" hidden title="Test: +1.000.000 $">+1 Mio $</button><button id="cheatm" hidden title="Test: −1.000.000 $">−1 Mio $</button><button id="spd" hidden></button><button id="sn"></button><button id="find" hidden></button><button id="inv" hidden></button>';

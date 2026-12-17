@@ -1,6 +1,7 @@
 // Hexfront 3D models. Every number comes from the former canvas drawing code in game.js
 // (drawUnit, mkbase, groundBase), so sizes stay exactly as they were. Units are in field
 // units; local x points forward, local y sideways, z is the height (as in bx()).
+import { PERF } from './perf.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { UNITS, H, Q, ART_EL } from './sim.js';
@@ -363,7 +364,7 @@ export function poseUnit(m, u, t) {
   const mv = m.mv || 0, dist = m.dist || 0, gp = m.group, sc = gp.scale.x, mk = Math.min(1, mv / 8);
   if (d.legs) d.lod = !!m.lod;
   if (d.legs) poseSoldier(d, mv, m.gait ?? dist, u.rc || 0, t, m.s1 || 0, m.s2 || 0, !!u.tg || (u.rc || 0) > 0.05, m.gv || 0, u.lk || 0, m.gph, m.vr, u.cs || 0); // walking soldier, aiming while he has a target
-  if (d.wheels) for (const w of d.wheels) w.rotation.z = -dist / 5; // wheels roll with the ground
+  if (d.wheels && !PERF.on) for (const w of d.wheels) w.rotation.z = -dist / 5; // wheels roll with the ground
   // Vehicles move calmly and physically: the body dips when it brakes and rises when it speeds up (acc), leans out of a turn (yr), and
   // rolls over the ground very slightly. Rotations are SET every frame (never added up).
   const yr = m.yr || 0, acc = m.acc || 0, clamp = (v, lim) => Math.max(-lim, Math.min(lim, v));

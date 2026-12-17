@@ -3,6 +3,7 @@
 //   smokeSources(list)            { points, update(t, alive) }: thin smoke over chimneys, ovens and fires (positions in world units)
 //   buildLife(HX, HZ, py)         { group, update(t) }: cloud shadows, circling birds, dust whirls and sand drifting low over the ground
 // Everything runs on the time handed in and on fixed seeds; nothing uses Math.random, so the motion is the same on every screen.
+import { PERF } from './perf.js';
 import * as THREE from 'three';
 import { rng } from './world-kit.js';
 
@@ -44,6 +45,8 @@ export function smokeSources(list, wind = [0.94, 0.34]) {
     points: P.points,
     /** t in seconds; alive(i) false: this source is out (its house fell). */
     update(t, alive) {
+      P.points.visible = !PERF.on;
+      if (PERF.on) return;
       let n = 0;
       for (let i = 0; i < list.length; i++) {
         if (alive && !alive(i)) continue;
@@ -100,6 +103,8 @@ export function buildLife(HX, HZ, py) {
         put(o, 0, -9, 0); put(o + 3, 0, -9, 0); put(o + 6, 0, -9, 0); o += 9;
       }
       bgeo.attributes.position.needsUpdate = true;
+      P.points.visible = !PERF.on;
+      if (PERF.on) return;
       let n = 0;
       whirl.forEach((w, wi) => { // a whirl: a leaning column of puffs turning round its axis; it wanders along the long side outside the fence and comes and goes
         const life = Math.max(0, Math.sin(t * 0.045 + wi * 2.4)), wx = Math.sin(t * 0.021 + w.ax) * HX * 0.9, wz = w.side * (HZ + 9 + Math.sin(t * 0.033 + w.az) * 5);
