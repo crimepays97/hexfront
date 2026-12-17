@@ -384,7 +384,7 @@
     {
       "id": "performance-modus",
       "status": "test",
-      "version": 238,
+      "version": 240,
       "theme": "Bedienung",
       "icon": "⚡",
       "title": "Performance-Modus",
@@ -394,6 +394,10 @@
         {
           "sha": "c0de600",
           "text": "Der Haken in den Optionen und das Abschalten der Effekte."
+        },
+        {
+          "sha": "a9492df",
+          "text": "Dazu: keine Leuchtspuren, Nebel steht still, keine Deko ohne Spielwirkung, Häuser ohne Einsturzanimation."
         }
       ],
       "why": "Auf schwächeren Rechnern soll das Spiel flüssiger laufen.",
