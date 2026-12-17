@@ -2024,6 +2024,29 @@
           "text": "Haus-Klick vor Hof-Gebäude"
         }
       ]
+    },
+    {
+      "id": "kartell-support",
+      "status": "test",
+      "version": 306,
+      "theme": "Einheiten",
+      "icon": "🚙",
+      "title": "Kartell: Schmuggler und Schutzgelderpresser",
+      "what": "Zwei Geld-Einheiten für das Drogenkartell: der Schmuggler rennt durch und zahlt am Ziel Bargeld, der Schutzgelderpresser kassiert an eigenen Häusern.",
+      "try": "Als Drogenkartell beide Karten bestellen (Tier I). Schmuggler: läuft ohne zu kämpfen zum gegnerischen Ende, +100.000 $ bei Ankunft. Erpresser: geht zu einem eigenen Haus und bringt dort 600 $/s ein.",
+      "why": "Das Kartell bekommt eine Wirtschafts-Rolle: Risiko gegen Geld.",
+      "details": [
+        "Beide: Pistole 15 Schaden alle 0,5 s, Reichweite 600, keine Chips",
+        "Schmuggler 40.000 $, 100 HP, Tempo 90; Auszahlung 100.000 $ plus Tier-I-Punkte",
+        "Schutzgelderpresser 50.000 $, 120 HP, Tempo 70, Sturmhaube; 600 $/s, ein Mann je Haus",
+        "Von der KI vorgeschlagen, nicht bestätigt: Preise, HP, Tempo, Auszahlung 100.000 und 600 $/s"
+      ],
+      "commits": [
+        {
+          "sha": "edbe28b",
+          "text": "Schmuggler und Schutzgelderpresser: Regeln, Karten, Modelle, Test"
+        }
+      ]
     }
   ]
 }
