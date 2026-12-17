@@ -33,11 +33,11 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 /** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
-export const HB = { tgr: 28, vol: 44, bab: 26, btr: 30, pkr: 30, plz: 44, tun: 30, tux: 30, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, zar: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
+export const HB = { nar: 30, tgr: 28, vol: 44, bab: 26, btr: 30, pkr: 30, plz: 44, tun: 30, tux: 30, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, zar: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 /** The ground a vehicle really takes, as [half length, half width] of its drawn hull (measured at USC 2.88, the gun barrel left out).
  *  Vehicles keep this much room among each other: close side by side, further apart one behind the other. */
-export const BODY = { med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], zar: [82, 54], bab: [63, 36], vol: [118, 56], tgr: [64, 36], btr: [76, 44], pkr: [76, 44], plz: [82, 54], mas: [112, 65], lob: [108, 74] };
+export const BODY = { nar: [80, 40], med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], zar: [82, 54], bab: [63, 36], vol: [118, 56], tgr: [64, 36], btr: [76, 44], pkr: [76, 44], plz: [82, 54], mas: [112, 65], lob: [108, 74] };
 export const BODY_GAP = 20;
 /** How two vehicles stand to each other: the hulls as rounded bars along their headings. Returns the free room between them
  *  (negative: they are inside each other) and the direction from a to c in which they part. */
@@ -77,6 +77,9 @@ export const UNITS = {
   // between `min` and `r`, and drives on only with the missile laid down again. Full damage within `inner`, falling to `edge` x d at `splash`.
   vol: { fuel: 2.5, c: 1_170_000, hp: 900, d: 1000, r: 2000, min: 750, s: 40, cd: 20, rad: 16, noAir: 1, armor: 1, light: 1, crew: 3, wall: 50, long: 65, scud: { raise: 3, flight: 5, splash: 600, inner: 200, edge: 0.4, z: 40, back: 50 } },
   // Tigr (Tier II, Krasny Vektor only, after the GAZ Tigr): an all-round jeep with a machine gun on the roof, ground and air. Only the gun turns.
+  // Narco-Pickup (tier II, Cartel, Bene 18.12.2026): a blue double-cab pickup that DRIVES ON through the enemy (`pass`) and never stops for a fight. The passenger (the main weapon: Hoodlum's Uzi, range 650) fires at
+  // the nearest target in every direction; two Hoodlums in the bed (`NAR`, `narGuns`) cover each side (100 degrees) and the rear. Price 250.000, 500 HP, speed 110, no chips. Oil use, hit size and light/armor flags are the AI's.
+  nar: { fuel: 0.4, c: 250_000, hp: 500, d: 4, r: 650, s: 110, cd: 0.2, bs: 2109, spread: 0.13, rad: 12, noAir: 1, armor: 1, light: 1, pass: 1 },
   tgr: { fuel: 1, c: 200_000, hp: 400, d: 30, r: 750, s: 90, cd: 0.35, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
   bab: { fuel: 2, c: 570_000, hp: 800, d: 50, r: 1200, s: 90, cd: 0.25, rad: 14, noAir: 1, armor: 1, light: 1, crew: 3, wall: 44, long: 50, rockets: { n: 16, gap: 0.25, load: 10, scatter: 250, splash: 100, flight: 1.3, z: 29, side: 9 } },
   // Lobster (Tier IV, Aegis only): a heavy flame tank, the Scorcher grown to a Goliath: the jet reaches 800 and burns for 10 every 0.1 s, also 50 % of it within 100 around the target
@@ -285,7 +288,7 @@ function withSpeed(d, k) {
 export const SCRAP = { hp: 10, rate: 100, reach: 160, search: 1400, passive: 0.1 };
 export const scrapOf = (hp) => Math.max(1, Math.round(hp / SCRAP.hp)); // 1 scrap per 10 hit points of the vehicle (Ben 17.12.2026)
 /** Vehicles that leave a wreck (60 s, scrap in it). */
-export const REPAIRABLE = new Set(["tgr", "vol", "bab", "btr", "pkr", "plz", "kol", "zar", "mas", "lob", "tec", "mini", "med", "rad", "bik", "bmb"]);
+export const REPAIRABLE = new Set(["nar", "tgr", "vol", "bab", "btr", "pkr", "plz", "kol", "zar", "mas", "lob", "tec", "mini", "med", "rad", "bik", "bmb"]);
 /** Fortification levels (research Befestigungen Stufe 2 and 3, docs/packages/befestigungs-level.md): factors on health (applied once to the standing emplacements, rt.js), damage, range and fire rate. */
 export const FORT_LV = [null, { hp: 1, d: 1, r: 1, cd: 1 }, { hp: 1.35, d: 1.2, r: 1.08, cd: 1 }, { hp: 1.8, d: 1.45, r: 1.16, cd: 0.9 }];
 export const FORT_KINDS = new Set(["mor", "mg", "pak"]);
@@ -986,8 +989,8 @@ function fire(b, u, e, dist, ev) {
     const an = datan2(e.y - u.y, e.x - u.x);
     const dh = u.t === "dhe", mt = u.t === "mini" || dh, up = mt && !!UNITS[e.t].air; // the MiG tank's minigun sits high on the turret and tips up at aircraft
     if (mt) u.up = up;
-    const zm = ms ? 17 : tk ? 11 : dh ? 58 : up ? 48 : mt ? 37 : u.t === "tec" ? 52 : (u.t === "btr" || u.t === "pkr") ? 21 : u.t === "tgr" ? 27 : 7;
-    const ml = Math.min(ms ? 70 : tk ? 40 : mt ? 70 : u.t === "tec" ? 34 : (u.t === "btr" || u.t === "pkr") ? 24 : u.t === "tgr" ? 17 : 10, dist * 0.5);
+    const zm = ms ? 17 : tk ? 11 : dh ? 58 : up ? 48 : mt ? 37 : u.t === "tec" ? 52 : (u.t === "btr" || u.t === "pkr") ? 21 : u.t === "tgr" ? 27 : u.t === "nar" ? 16 : 7;
+    const ml = Math.min(ms ? 70 : tk ? 40 : mt ? 70 : u.t === "tec" ? 34 : (u.t === "btr" || u.t === "pkr") ? 24 : u.t === "tgr" ? 17 : u.t === "nar" ? 12 : 10, dist * 0.5);
     // the technical's gun stands at the back of the bed, TEC_GUN behind the middle of the truck
     const back = u.t === "tec" ? TEC_GUN : 0, hd = (u.a ?? (u.team === 1 ? PI : 0)) + (u.yaw ?? 0);
     const mx = u.x - dcos(hd) * back + dcos(an) * ml;
@@ -1138,6 +1141,7 @@ export function stepBattle(b, ev) {
     // real-time match: with less than 1 oil in the storage motorized units stand (they still fight)
     const stuck = !!(d.fuel && b.dry?.[u.team]) || u.gar !== undefined; // (the garrison stands, too)
     if ((u.t === "btr" || u.t === "pkr") && b.rt) sideGuns(b, u, dt, ev);
+    if (u.t === "nar" && b.rt) narGuns(b, u, dt, ev);
     if (d.rockets && b.rt && salvoStep(b, u, d, dt, ev)) continue; // firing or loading: it stands
     if (d.pods && b.rt && u.hp > 0) u.pk ??= { n: 0, at: 0, next: 0, i: 0, id: 0 };
     if (d.scud && b.rt && scudStep(b, u, d, dt, ev)) continue; // aiming or laying the missile down: it stands
@@ -1167,11 +1171,12 @@ export function stepBattle(b, ev) {
     // town: the tank shoots a house down when an enemy stands behind it that a comrade can see
     if (!e && (u.t === "kol" || u.t === "zar" || u.t === "plz" || u.t === "mas") && b.city && b.rt && !stuck && houseShot(b, u, d, dt, ev)) continue;
     if (!e && u.t === "mas") rest(u, dt);
-    if (d.smug && e && b.rt) { const sd = len(e.x - u.x, e.y - u.y); if (sd <= d.r && u.cd <= 0) fire(b, u, e, sd, ev); } // the Smuggler shoots on the run and never stops for it
-    if (!e || (d.smug && b.rt)) {
+    if (d.pass && b.rt) { if (e) u.ga = datan2(e.y - u.y, e.x - u.x); else delete u.ga; }
+    if ((d.smug || d.pass) && e && b.rt) { const sd = len(e.x - u.x, e.y - u.y); if (sd <= d.r && u.cd <= 0) fire(b, u, e, sd, ev); } // the Smuggler shoots on the run and never stops for it
+    if (!e || ((d.smug || d.pass) && b.rt)) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
       if (b.rt && !d.bld && !stuck) {
-        const hg = tunnelPull(b, u) ?? (b.hz && !UNITS[u.t].air && !d.smug ? (d.extort ? extortGoal(b, u) : null) ?? houseGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
+        const hg = tunnelPull(b, u) ?? (b.hz && !UNITS[u.t].air && !d.smug && !d.pass ? (d.extort ? extortGoal(b, u) : null) ?? houseGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
         if (hg) {
           if (hg.hold) continue;
           const way = cityWay(b, u, townClass(u.t)), hx = hg.x - u.x, hy = hg.y - u.y, hl = len(hx, hy) || 1;
@@ -1331,6 +1336,8 @@ export const AIRFIELD = {
 };
 export const airPlace = (b, team, p) => ({ x: team === 0 ? -p.back : b.w + p.back, y: H / 2 + (team === 0 ? 1 : -1) * p.side });
 /** The side guns of the BTR: damage, range, rate of fire and half the angle each side covers (90 degrees in all). */
+/** The Narco-Pickup's two bed gunners: each covers his side (100 degrees from `from` 40 to 140) and goes on round to the rear (to 180); Uzi shots. */
+export const NAR = { d: 4, r: 650, cd: 0.2, from: (40 * PI) / 180, out: 14 };
 export const BTR = { side: { d: 10, r: 700, cd: 0.15, half: PI / 4, out: 17 } };
 /** One gun per side, each on the nearest enemy on the ground inside its own arc; it never turns or stops the carrier. */
 function sideGuns(b, u, dt, ev) {
@@ -1354,6 +1361,34 @@ function sideGuns(b, u, dt, ev) {
     const x = u.x + nx * S.out, y = u.y + ny * S.out, an = datan2(foe.y - y, foe.x - x), BS = 2109;
     b.bullets.push({ x, y, px: x, py: y, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm: S.d, l: (reach * 1.25) / BS, z: 20, ng: true, tl: 12.6 / BS, tg: foe.id });
     ev.push({ k: "muzzle", x, y, z: 20, a: an, side: true, team: u.team });
+  }
+}
+/** The bed gunners of the Narco-Pickup: the left one takes the nearest enemy to the left and behind, the right one to the right and behind; `u.na[k]` is the angle he fires at (for the model). */
+function narGuns(b, u, dt, ev) {
+  const S = NAR, hd = u.a ?? (u.team === 1 ? PI : 0), reach = S.r;
+  u.sg ??= [0, 0];
+  u.na ??= [undefined, undefined];
+  for (let k = 0; k < 2; k++) {
+    u.sg[k] = Math.max(0, u.sg[k] - dt);
+    if (u.sg[k] > 1e-9) continue;
+    const side = k ? -1 : 1;
+    let foe = null, best = reach;
+    for (const o of b.units) {
+      if (o.team === u.team || o.dead || o.home || o.hid || o.away || UNITS[o.t].air || UNITS[o.t].wire) continue;
+      const dx = o.x - u.x, dy = o.y - u.y;
+      if (dx > best || dx < -best || dy > best || dy < -best) continue;
+      const l = len(dx, dy);
+      if (l > best) continue;
+      const rel = datan2(dy, dx) - hd, r = side * datan2(dsin(rel), dcos(rel));
+      if (r < S.from || (b.city && cityBlocked(b.city, u.x, u.y, o.x, o.y))) continue;
+      foe = o; best = l;
+    }
+    u.sg[k] = S.cd - DT / 2;
+    if (!foe) { u.na[k] = undefined; continue; }
+    const an = datan2(foe.y - u.y, foe.x - u.x), x = u.x + dcos(an) * S.out, y = u.y + dsin(an) * S.out, BS = 2109;
+    u.na[k] = an;
+    b.bullets.push({ x, y, px: x, py: y, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm: S.d, l: (reach * 1.25) / BS, z: 16, ng: true, tl: 12.6 / BS, tg: foe.id });
+    ev.push({ k: "muzzle", x, y, z: 16, a: an, side: true, team: u.team });
   }
 }
 /** A bomber on its way home, on the ground or taking off again. Returns true: it has moved (or stands). */

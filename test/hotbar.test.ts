@@ -13,7 +13,7 @@ const el = (key: string) => ({ closest: () => ({ dataset: { card: key } }), data
 
 describe("rt-cards", () => {
   it("lists and prices (plan A8)", () => {
-    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "rpg", "gl", "snp", "snk", "rsn", "gue", "gur", "grb", "mol", "rkt", "tec", "smu", "erp", "tgr", "eli", "jav", "bik", "rek", "med", "rad", "btr", "pkr", "dhe", "mini", "kol", "zar", "plz", "bab", "dro", "vos", "mas", "lob", "vol", "bmb"]);
+    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "rpg", "gl", "snp", "snk", "rsn", "gue", "gur", "grb", "mol", "rkt", "tec", "smu", "erp", "tgr", "nar", "eli", "jav", "bik", "rek", "med", "rad", "btr", "pkr", "dhe", "mini", "kol", "zar", "plz", "bab", "dro", "vos", "mas", "lob", "vol", "bmb"]);
     expect(FORT_CARDS).toEqual(["mor", "mg", "pak", "camp", "wire", "tun"]);
     expect(cardPrice("camp")).toBe(100_000);
     expect(cardPrice("ak")).toBe(60_000);
