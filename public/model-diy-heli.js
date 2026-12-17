@@ -12,7 +12,8 @@ const Z = 26; // flying height (as the Cobra: the wreck and the flight height of
 const RX = -3.5, RZ = 22.8, R = 15; // main rotor: x of the mast, height of the hub, radius
 const TX = -31.6, TZ = 12.2; // tail rotor hub
 const GX = 9, GZ = 3.0; // pivot of the minigun
-const GLASS = '#14181c', SHIRT = '#eeeeea', JEANS = '#2f4a78', BOOT = '#1c1a18', SKIN = '#d6a47c', HELM = '#f3f3f0';
+// the pilot dresses like the Rebels' infantry (the Guerrilla, model-soldier.js guerrillaGear): light shirt, olive field jacket, dark trousers, curly hair, full beard, black beret with a red star
+const GLASS = '#14181c', SHIRT = '#cfc9b6', JEANS = '#3b4048', BOOT = '#1c1a18', SKIN = '#d6a47c', HELM = '#1b1411', JACKET = '#59623f', BERET = '#0d0d0d', STAR = '#b02a24', GOLD = '#e8c040';
 const SAND = '#a99a6a', OLV = '#5b6146', BRN = '#6b4a2a', CAN = '#8a2f22';
 
 /** Builds the helicopter into group g. Returns { rg, tr, gun, spin } and pose(u, t, m). */
@@ -111,11 +112,17 @@ export function buildDiyHeli({ g, mat, S, sh }) {
     q.bev(hip[0] - 0.1, 0, 3.0, 4.2, 7.2, 6.8, SHIRT, 0.7); // torso
     q.bev(hip[0] - 0.1, 0, 2.6, 4.0, 7.0, 1.4, JEANS, 0.4); // belt line
     q.tube([hip[0], 0, 13.8], [hip[0], 0, 14.6], 0.8, 0.7, SKIN, 6); // neck
-    q.bev(hip[0] + 0.5, 0, 4.0, 3.8, 14.3, 3.6, HELM, 1.1); // helmet shell
-    q.bev(hip[0] + 2.3, 0, 1.0, 3.2, 15.0, 1.6, GLASS, 0.3); // visor
-    q.box(hip[0] + 1.6, 0, 0.8, 3.4, 14.5, 0.35, HELM); // chin guard
+    q.bev(hip[0] + 0.5, 0, 3.4, 3.4, 14.3, 3.3, SKIN, 1.0); // head
+    q.bev(hip[0] + 0.2, 0, 3.8, 3.8, 16.4, 1.5, HELM, 0.6); // thick dark hair under the beret
+    q.bev(hip[0] - 0.4, 0, 3.4, 3.8, 14.8, 2.4, HELM, 0.8); // curls at the back
+    q.bev(hip[0] + 1.9, 0, 1.6, 3.0, 14.2, 1.7, HELM, 0.5); // full beard
+    q.box(hip[0] + 2.4, 0, 0.5, 2.2, 15.6, 0.5, HELM); // moustache
+    for (const s of [-1, 1]) q.box(hip[0] + 2.3, s * 0.9, 0.5, 0.7, 16.3, 0.5, GLASS); // eyes
+    q.bev(hip[0] + 0.1, 0.2, 4.6, 4.8, 17.2, 1.3, BERET, 0.5); // black beret, wide and flat, pushed back
+    q.box(hip[0] + 2.5, 0, 0.5, 0.7, 17.6, 0.7, STAR); q.box(hip[0] + 2.6, 0, 0.3, 0.3, 17.6, 0.3, GOLD); // small star badge
+    for (const s of [-1, 1]) q.bev(hip[0] - 0.1, s * 1.65, 3.3, 2.0, 7.3, 6.0, JACKET, 0.4); // open olive field jacket, two halves
     for (const s of [-1, 1]) {
-      q.tube([hip[0], s * 2.2, 12.5], [hip[0] + 2.2, s * 2.5, 10.8], 0.85, 0.7, SHIRT, 6); // upper arm
+      q.tube([hip[0], s * 2.2, 12.5], [hip[0] + 2.2, s * 2.5, 10.8], 0.85, 0.7, JACKET, 6); // upper arm
     }
     q.tube([hip[0] + 2.2, 2.5, 10.8], [5.2, 0.5, 11.6], 0.62, 0.55, SKIN, 6); // right forearm to the stick
     q.tube([hip[0] + 2.2, -2.5, 10.8], [1.9, -3.2, 9.6], 0.62, 0.55, SKIN, 6); // left forearm to the lever
