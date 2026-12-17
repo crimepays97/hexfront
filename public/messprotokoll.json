@@ -1,0 +1,23 @@
+{
+  "note": "Wann sich ändert, was oder wie die Admin-Seite zählt. Zeit = Push auf main (Cloudflare braucht danach etwa 2 bis 4 Minuten bis zum Live-Gang). Neueste zuerst. Jede KI trägt hier eine Zeile ein, sobald sich eine Zählweise ändert (CLAUDE.md, Abschnitt Admin-Seite).",
+  "items": [
+    {
+      "id": "zustimmungen", "at": "2026-12-17T02:34:49+01:00", "version": 224, "title": "Zustimmungen werden auf der Admin-Seite gezählt",
+      "before": "Eine Zustimmung gab es nur als Satz im Chat („Bene hat zugestimmt“), festgehalten von Hand in docs/abnahme.md.",
+      "now": "Jede Karte hat einen Zustimmen-Knopf. Gezählt wird je Änderung, Discord-Konto und Version. Zwei verschiedene Konten gelten als abgenommen. Ändert sich die Version einer Änderung, verfallen ihre Zustimmungen.",
+      "note": "Zustimmungen aus dem Chat vor diesem Zeitpunkt stehen nur in docs/abnahme.md, nicht in der Datenbank."
+    },
+    {
+      "id": "gaeste", "at": "2026-12-17T02:34:49+01:00", "version": 224, "title": "Spiele ohne Anmeldung werden gespeichert",
+      "before": "Ein beendetes Spiel, in dem kein Spieler angemeldet war, wurde nirgends gespeichert. In gemischten Spielen zählte nur das Konto des angemeldeten Spielers.",
+      "now": "Jedes beendete Spiel mit mindestens einem Gast steht in der Gäste-Liste (Wann, Spieler, Art, Fraktionen, Sieger, Dauer). Es zählt erst, wenn beide Browser dasselbe Ergebnis gemeldet haben. Das Tutorial zählt nicht.",
+      "note": "Frühere Gast-Spiele sind nicht nachzutragen. Auf dem Testsystem können nur Admin-Konten spielen, dort gibt es keine Gäste."
+    },
+    {
+      "id": "login180", "at": "2026-12-17T02:16:45+01:00", "version": 223, "title": "Anmeldung bleibt 180 statt 30 Tage",
+      "before": "Das Discord-Cookie lief nach 30 Tagen ab und wurde nicht erneuert.",
+      "now": "Es läuft 180 Tage und wird bei jedem Besuch erneuert (bei „/api/me“).",
+      "note": "Wirkt auf „zuletzt aktiv“ und auf Wiederkehrer-Zahlen: Wer früher nach 30 Tagen abgemeldet war, kam als neue Anmeldung zurück."
+    }
+  ]
+}

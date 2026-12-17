@@ -53,6 +53,29 @@
       ]
     },
     {
+      "id": "admin-messprotokoll",
+      "status": "live",
+      "version": 232,
+      "theme": "Bedienung",
+      "icon": "🕒",
+      "title": "Admin-Seite: Messprotokoll mit Datum und Uhrzeit",
+      "what": "Neuer Abschnitt „Messprotokoll“ zeigt, ab wann etwas anders gezählt wird und wie es davor war. Im Gäste-Abschnitt steht jetzt, ab welchem Datum und welcher Uhrzeit Gäste gezählt werden.",
+      "try": "",
+      "why": "Für die Auswertung muss nachvollziehbar bleiben, ab wann sich eine Zählweise geändert hat.",
+      "details": [
+        "Jeder Eintrag hat Zeit (Push auf main), Version, „Vorher“, „Jetzt“ und eine Anmerkung für die Auswertung.",
+        "Eingetragen sind: Zustimmungen (17.12.2026, 02:34 Uhr), Gäste-Spiele (17.12.2026, 02:34 Uhr) und die 180-Tage-Anmeldung (17.12.2026, 02:16 Uhr).",
+        "Jede KI trägt künftig bei einer geänderten Zählweise eine Zeile in  ein.",
+        "Die Zeit ist der Push auf main. Cloudflare braucht danach etwa 2 bis 4 Minuten bis zum Live-Gang."
+      ],
+      "commits": [
+        {
+          "sha": "(dieser Commit)",
+          "text": "Messprotokoll, Zeitpunkt im Gäste-Abschnitt, Regel in der CLAUDE.md."
+        }
+      ]
+    },
+    {
       "id": "bomber",
       "status": "test",
       "version": 227,

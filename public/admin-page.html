@@ -89,7 +89,8 @@
   <section id="pendSec"><h2>Wartet auf eure Abnahme</h2><div class="sub">Das läuft zurzeit nur auf dem Testsystem. Probiert es aus und klickt dann auf „Zustimmen“. Das zählt für das Konto, mit dem ihr angemeldet seid. Haben beide zugestimmt, zieht der nächste Claude-Agent es ohne Rückfrage auf Live.</div><div id="pend"><div class="empty">lädt …</div></div></section>
   <section><h2>Überblick</h2><div class="cards" id="cards"></div></section>
   <section><h2>Läuft gerade</h2><div id="live"></div></section>
-  <section><h2>Gäste · Spiele ohne Anmeldung</h2><div class="sub">Wer nicht mit Discord angemeldet ist, hat keine eigene Statistik. Hier steht trotzdem jedes beendete Spiel mit mindestens einem Gast (Tutorial nicht).</div><div id="guests"></div></section>
+  <section><h2>Gäste · Spiele ohne Anmeldung</h2><div class="sub">Wer nicht mit Discord angemeldet ist, hat keine eigene Statistik. Hier steht trotzdem jedes beendete Spiel mit mindestens einem Gast (Tutorial nicht). <b id="guestSince"></b></div><div id="guests"></div></section>
+  <section><h2>Messprotokoll · wann sich die Zählweise geändert hat</h2><div class="sub">Für die Auswertung: ab wann wird etwas anders gezählt, und wie war es davor. Neueste zuerst.</div><div id="mlog"></div></section>
   <div class="grid3">
     <section><h2>Spiele pro Tag · letzte 30 Tage</h2><div id="chDay"></div><div class="legend"><span><i style="background:var(--acc)"></i>gegen Spieler</span><span><i style="background:#4a6272"></i>gegen Bot</span></div></section>
     <section><h2>Gleichzeitig laufende Spiele · Spitze je Tag</h2><div id="chPeak"></div><div class="sub">Aus Start und Ende jedes Spiels (nur Spiele, die ein Ende gemeldet haben). Gäste und Bot-Spiele zählen mit, das Tutorial nicht.</div></section>
@@ -180,7 +181,7 @@ function render() {
   $('guests').innerHTML = '<div class="cards" style="margin-bottom:10px">' + [[G.today, 'Gast-Spiele in 24 h'], [G.week, 'in 7 Tagen'], [G.total, 'insgesamt'], [G.vsBot, 'davon gegen den Bot']].map(([n, t]) => '<div class="card"><b>' + num(n) + '</b><span>' + esc(t) + '</span></div>').join('') + '</div>' +
     (G.rows.length ? table([{ t: 'Wann' }, { t: 'Spieler' }, { t: 'Art' }, { t: 'Fraktionen' }, { t: 'Sieger' }, { t: 'Dauer', n: 1 }, { t: 'Version', n: 1 }],
       G.rows.map((r) => '<tr><td>' + dt(r.ts) + '</td><td>' + esc(r.names[0]) + ' <span class="dim">gegen</span> ' + esc(r.names[1]) + ' <span class="pill">' + (r.guests === 2 ? 'beide Gast' : 'ein Gast') + '</span></td><td>' + esc(r.kind) + '</td><td>' + esc(facName(r.facs[0])) + ' · ' + esc(facName(r.facs[1])) + '</td><td>' + (r.winner === null ? '–' : esc(r.names[r.winner])) + '</td><td class="n">' + mm(r.dur) + '</td><td class="n">' + (r.ver ?? '') + '</td></tr>'))
-      : '<div class="empty">Noch kein beendetes Gast-Spiel aufgezeichnet. Ab dieser Version werden sie gezählt; frühere Spiele ohne Anmeldung sind nicht gespeichert.</div>');
+      : '<div class="empty">Noch kein beendetes Gast-Spiel aufgezeichnet seit dem Beginn der Zählung (siehe oben). Frühere Spiele ohne Anmeldung sind nicht gespeichert.</div>');
 
   const d30 = days(30, now), lab30 = d30.map(dlab);
   const cnt = (arr) => d30.map((t) => arr.filter((m) => m >= t && m < t + DAY).length);
@@ -266,6 +267,15 @@ function chgCard(i) {
     '<p>' + esc(i.what) + '</p>' + (i.try ? '<div class="try"><b>Ausprobieren:</b> ' + esc(i.try) + '</div>' : '') +
     '<div class="ok">' + state + '<span class="chip">Version ' + esc(i.version) + '</span></div><div class="more">Details ansehen ›</div>' + (btn ? '<div>' + btn + '</div>' : '') + '</div>';
 }
+const full = (ts) => new Date(ts).toLocaleString('de', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+async function loadMlog() {
+  try {
+    const r = await fetch('/messprotokoll.json', { cache: 'no-store' }); if (!r.ok) return;
+    const j = await r.json(), items = (j.items || []).slice().sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+    $('mlog').innerHTML = items.length ? '<div class="chg-grid" style="grid-template-columns:1fr">' + items.map((m) => '<div class="chg done" style="cursor:default"><div class="top"><div><div class="tag">' + esc(full(Date.parse(m.at))) + ' · Version ' + esc(m.version) + '</div><h3>' + esc(m.title) + '</h3></div></div><p><b>Vorher:</b> ' + esc(m.before) + '</p><p><b>Jetzt:</b> ' + esc(m.now) + '</p>' + (m.note ? '<div class="try">' + esc(m.note) + '</div>' : '') + '</div>').join('') + '</div><div class="note">' + esc(j.note || '') + '</div>' : '<div class="empty">Noch keine Einträge.</div>';
+    const g = items.find((m) => m.id === 'gaeste'); if (g) $('guestSince').textContent = 'Gezählt ab ' + full(Date.parse(g.at)) + ' (Version ' + g.version + ').';
+  } catch (e) { /* the rest of the page does not depend on it */ }
+}
 function renderPending(p, ch) {
   const items = (ch && ch.items) || [], open = items.filter((i) => i.status !== 'live'), live = items.filter((i) => i.status === 'live');
   const both = open.filter((i) => { const ap = AP && AP.items.find((x) => x.id === i.id); return ap && ap.by.length >= AP.need; }).length;
@@ -319,7 +329,7 @@ async function load() {
 }
 document.addEventListener('click', (e) => { const th = e.target.closest('th[data-k]'); if (th && th.dataset.k && D) { sortKey[th.dataset.t] = th.dataset.k; render(); } });
 $('kindSel').addEventListener('change', (e) => { kind = e.target.value; if (D) render(); });
-load(); loadPending(); setInterval(load, 15000); setInterval(loadPending, 120000);
+load(); loadPending(); loadMlog(); setInterval(load, 15000); setInterval(loadPending, 120000);
 </script>
 </body>
 </html>
