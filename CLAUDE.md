@@ -102,6 +102,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - `tgr` (nach dem GAZ Tigr): 220.000 $ (Einheit 200.000 + 2 Mann), keine Chips, 400 HP, Tempo 90, Reichweite 750, 30 Schaden alle 0,35 s, Öl 1/s, Boden- und Luftziele. Nur das Dach-MG dreht (wie beim BTR). Modell `model-tigr.js`. **Fraktion Krasny Vektor von der KI gewählt.** Test `test/tigr.test.ts`.
 
+## Vostok-7, Kampfhubschrauber von Krasny Vektor (Tier III, 17.12.2026)
+
+- `vos` (nach dem Mi-24): Tempo 120, Reichweite 800, Öl 2/s, 30 Chips, Boden und Luft. Bug-MG alle 0,1 s 10 Schaden. Zwei Raketenwerfer an den Seiten: alle 5 s eine Salve aus 4 Raketen im Abstand 0,15 s (abwechselnd links und rechts), je 150 Schaden, Splash 100 (voll bis 30, am Rand 40 %), trifft Boden und Luft, die Rakete fliegt zum Ort, an dem das Ziel beim Einschlag steht (`podStep`, `moveRockets` mit `tg`/`all` in `sim.js`, `UNITS.vos.pods`). **Von der KI gewählt:** Preis 800.000 (Einheit 780.000 + 2 Mann), 900 HP, Fraktion Krasny Vektor, Raketengeschwindigkeit 1400. Modell `model-vostok.js`, Test `test/vostok.test.ts`.
+
 ## Stacheldraht-Barrikade (seit 17.12.2026, Paket `docs/packages/stacheldraht.md`)
 
 - Befestigungskarte `wire` (40.000, zählt zu den 10 / 3 je Art). 200 lang, Drehung `r` 0..3 (45°-Schritte, Taste R beim Platzieren, Geistvorschau dreht mit); mindestens `WIRE.gap` 100 zwischen zwei Barrikaden (`fortCheck`, Fehler `gap`). Geometrie in `wire.js`.

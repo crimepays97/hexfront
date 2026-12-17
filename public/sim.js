@@ -98,6 +98,9 @@ export const UNITS = {
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
   // The Rebels' DIY helicopter (tier III): flies like the Cobra (range, speed, oil), shoots like the Mosquito (3.75 every 0.05 s), 500 HP, one pilot; card 450,000.
   dhe: { fuel: 1.5, c: 310000, hp: 500, d: 3.75, r: 650, s: 130, cd: 0.05, bs: 3164, spread: 0.07, rad: 7, air: 1, crew: 1 },
+  // Vostok-7 (Tier III, Krasny Vektor only, after the Mi-24): a gunship with a chin machine gun (10 every 0.1 s, ground and air, range 800) and two rocket pods:
+  // every 5 s a volley of 4 rockets 0.15 s apart, alternately left and right, at the target in front of it (ground and air, range 800), each 150 with a splash of 100 (podStep).
+  vos: { fuel: 2, c: 780000, hp: 900, d: 10, r: 800, s: 120, cd: 0.1, rad: 7, air: 1, crew: 2, pods: { n: 4, gap: 0.15, cd: 5, d: 150, splash: 100, inner: 30, edge: 0.4, speed: 1400, side: 11, out: 8, z: 60 } },
   dro: { fuel: 1.5, c: 600000, hp: 650, d: 20, r: 650, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // a salvo of three rounds 0.1 s apart (20 each, 60 in all), then 0.5 s pause
   // Bomber (Tier IV, docs/packages/bomber.md; model: Boeing B-17): no gun. It lays a carpet of bombs from the first enemy it aims at (`bomberStep`), flies home to its own airfield,
   // lands on a free place, loads for BMB.load seconds and takes off again; with no place free it circles over the airfield. Never crosses the enemy's last line (`noEnd`).
@@ -913,7 +916,7 @@ function fire(b, u, e, dist, ev) {
   if (d.scud) return; // the K2-Volga fires in scudStep, with the missile raised
   if (d.rockets) { u.sal = { n: 0, t: 0, x: e.x, y: e.y, dm: d.d }; return; } // the salvo aims at where the target stands now (salvoStep)
   u.cd = d.cd;
-  if (u.t === "mini" || u.t === "dhe") u.cd -= DT / 2; // the minigun (the DIY helicopter's too): exactly every 3rd tick, 20 rounds a second
+  if (u.t === "mini" || u.t === "dhe" || u.t === "vos") u.cd -= DT / 2; // the minigun (the DIY helicopter's too): exactly every 3rd tick, 20 rounds a second
   if (d.salvo) { u.sv = (u.sv || d.salvo) - 1; if (u.sv > 0) u.cd = d.gap; } // rounds of a salvo come quickly, the pause after the last
   if ((WEAPONS[u.w] ?? UNITS[u.t]).burn) u.lit = b.tick + 8; // the flame burns oil: until just after the next jet is due (rt.js oilDemand)
   u.rc = u.t === "lob" ? 0 : 1; // recoil, only drawn (decays in stepBattle); a flame tank does not kick
@@ -1116,6 +1119,7 @@ export function stepBattle(b, ev) {
     const stuck = !!(d.fuel && b.dry?.[u.team]) || u.gar !== undefined; // (the garrison stands, too)
     if ((u.t === "btr" || u.t === "pkr") && b.rt) sideGuns(b, u, dt, ev);
     if (d.rockets && b.rt && salvoStep(b, u, d, dt, ev)) continue; // firing or loading: it stands
+    if (d.pods && b.rt && u.hp > 0) u.pk ??= { n: 0, at: 0, next: 0, i: 0, id: 0 };
     if (d.scud && b.rt && scudStep(b, u, d, dt, ev)) continue; // aiming or laying the missile down: it stands
     const e = target(b, u);
     const fast = d.bomber ? d.s : d.s + MARCH_ADD * (jam ? EMP.slow : 1); // marching speed (the bomber has none: one speed, near a foe or not, Bene 17.12.2026); the EMP slows the bonus as well
@@ -1174,6 +1178,7 @@ export function stepBattle(b, ev) {
     else if (u.t === "mas") lay(u, e.x, e.y, dt, dist <= d.r || stuck); // the gun swings only a little: beyond that the whole hull turns, slowly
     else if ((dist <= d.r || d.bld || stuck) && !slides && u.t !== "btr" && u.t !== "pkr" && u.t !== "tgr") u.a = turn(u, datan2(dy, dx), dt); // standing: swings round to the target (not the technical in a fight: only its gun turns)
     if (dist <= d.r) {
+      if (d.pods && b.rt) podStep(b, u, d, e, dist, ev);
       if (u.cd <= 0 && (u.t === "mas" ? u.al : !d.sp || u.al) && (!d.rockets || facing(u, dx, dy)) && !(jam && (d.sting || d.jav))) fire(b, u, e, dist, ev);
     } else if (!d.bld && !stuck && !slides) {
       // town: a line to the target that grazes a wall cannot be walked (the man would be pushed off the corner for ever): follow the paths round the houses instead
@@ -1468,6 +1473,23 @@ function salvoStep(b, u, d, dt, ev) {
   return false;
 }
 /** The K2-Volga: with a target between `min` and `r` it stands and raises the missile; up and loaded it fires. True while it may not drive. */
+/** The Vostok-7's rocket pods: a volley of `n` rockets `gap` apart every `cd` seconds while a target stands within range, left pod, right pod, left ... The rocket flies to where the target is
+ * when it lands (`tg`), hits ground and air units in the splash (`all`). */
+function podStep(b, u, d, e, dist, ev) {
+  const P = d.pods, k = u.pk ?? (u.pk = { n: 0, at: 0, next: 0, i: 0, id: 0 });
+  if (k.n === 0) {
+    if (b.tick < k.next) return;
+    k.n = P.n; k.i = 0; k.at = b.tick; k.id = e.id; k.next = b.tick + Math.round(P.cd * 60);
+  }
+  if (b.tick < k.at) return;
+  const foe = k.id === e.id ? e : b.units.find((o) => o.id === k.id && !o.dead && o.hp > 0) ?? e;
+  const a = u.a ?? (u.team === 1 ? PI : 0), off = (k.i % 2 ? -1 : 1) * P.side;
+  const x0 = u.x + dcos(a) * P.out - dsin(a) * off, y0 = u.y + dsin(a) * P.out + dcos(a) * off, T = Math.max(0.2, len(foe.x - x0, foe.y - y0) / P.speed);
+  (b.rockets ??= []).push({ x1: foe.x, y1: foe.y, tg: foe.id, t: 0, T, dm: P.d, splash: P.splash, inner: P.inner, edge: P.edge, all: 1, team: u.team, src: u.id });
+  ev.push({ k: "rkt", x0, y0, x1: foe.x, y1: foe.y, z0: P.z, z1: UNITS[foe.t].air ? P.z : 6, flat: 1, T, team: u.team, src: u.id });
+  u.rc = 1;
+  k.i++; k.n--; k.at = b.tick + Math.round(P.gap * 60);
+}
 function scudStep(b, u, d, dt, ev) {
   const S = d.scud, e = u.gar === undefined ? target(b, u) : null, dist = e ? len(e.x - u.x, e.y - u.y) : 0;
   if (e && dist <= d.r && dist >= d.min) {
@@ -1490,10 +1512,11 @@ function moveRockets(b, dt, ev) {
     s.t += dt;
     if (s.t < s.T) continue;
     s.done = 1;
+    if (s.tg !== undefined) { const f = b.units.find((o) => o.id === s.tg); if (f && !f.dead) { s.x1 = f.x; s.y1 = f.y; } } // a rocket of the Vostok-7 lands where its target is now
     ev.push({ k: "rkthit", x: s.x1, y: s.y1, r: s.splash, team: s.team, big: s.big });
     cityBlast(b, s.x1, s.y1, s.splash, s.dm, ev);
     for (const o of b.units) {
-      if (o.team === s.team || o.dead || o.home || UNITS[o.t].air || UNITS[o.t].wire) continue;
+      if (o.team === s.team || o.dead || o.home || (UNITS[o.t].air && !s.all) || UNITS[o.t].wire) continue;
       const gap = len(o.x - s.x1, o.y - s.y1) - UNITS[o.t].rad * 0.5;
       if (gap > s.splash) continue;
       damage(b, o, s.edge === undefined || gap <= s.inner ? s.dm : s.dm * (1 - ((1 - s.edge) * (gap - s.inner)) / (s.splash - s.inner)), s.src);
