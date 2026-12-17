@@ -600,7 +600,7 @@
     {
       "id": "musik-spielende",
       "status": "test",
-      "version": 271,
+      "version": 280,
       "theme": "Darstellung",
       "icon": "🎹",
       "title": "Spielende: immer Frenemies, Outro unter dem Titel",
@@ -618,6 +618,10 @@
         {
           "sha": "935d629",
           "text": "Abspanntitel 8 Sekunden (im selben Commit: Zarewitsch)."
+        },
+        {
+          "sha": "fd69dd2",
+          "text": "Siegerkür im Lagebriefing (im selben Commit: Spielstand speichern)."
         }
       ],
       "why": "Musik und Schlussbild sollen zusammen wirken.",
@@ -643,6 +647,25 @@
             {
               "sha": "935d629",
               "text": "Abspanntitel 8 Sekunden (im selben Commit: Zarewitsch)."
+            }
+          ]
+        },
+        {
+          "id": "siegerkuer",
+          "version": 280,
+          "theme": "Darstellung",
+          "icon": "🏆",
+          "title": "Siegerkür nach der Auswertung",
+          "what": "Nach dem Zusammenzählen erscheint der Sieger groß in der Bildmitte.",
+          "try": "Ein Match zu Ende spielen.",
+          "why": "Der Sieger soll deutlich gekürt werden.",
+          "details": [
+            "Fraktionslogo, Name in Teamfarbe, Punktestand."
+          ],
+          "commits": [
+            {
+              "sha": "fd69dd2",
+              "text": "Siegerkür im Lagebriefing (im selben Commit: Spielstand speichern)."
             }
           ]
         }
@@ -1452,6 +1475,26 @@
         {
           "sha": "2586ec9",
           "text": "Geld in 0,2-s-Schritten (im selben Commit: Babushka kleiner)."
+        }
+      ]
+    },
+    {
+      "id": "spielstand-neuladen",
+      "status": "test",
+      "version": 280,
+      "theme": "Technik",
+      "icon": "💾",
+      "title": "Schneller zurück nach dem Neuladen",
+      "what": "Jede Spielminute wird ein Spielstand im Browser gespeichert; nach dem Neuladen geht es von dort weiter.",
+      "try": "Nach ein paar Minuten Spiel die Seite neu laden.",
+      "why": "Die ganze Partie neu zu rechnen dauerte zu lange.",
+      "details": [
+        "Passt der Stand nicht, wird wie früher von vorne gerechnet."
+      ],
+      "commits": [
+        {
+          "sha": "fd69dd2",
+          "text": "Spielstand speichern (im selben Commit: Siegerkür)."
         }
       ]
     }
