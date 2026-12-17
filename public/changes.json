@@ -718,7 +718,7 @@
     {
       "id": "terra-firma",
       "status": "test",
-      "version": 260,
+      "version": 267,
       "theme": "Fraktionen",
       "icon": "🛡️",
       "title": "Terra Firma: Umbenennung und Lobster",
@@ -740,6 +740,10 @@
         {
           "sha": "25a367f",
           "text": "Zusätzlicher Ölverbrauch des Lobsters beim Schießen."
+        },
+        {
+          "sha": "39722a9",
+          "text": "Lobster 10 % kleiner, Logo von Krasny Vektor statt des Hummers."
         }
       ],
       "why": "Neuer Name für die Fraktion.",
@@ -788,6 +792,26 @@
             {
               "sha": "25a367f",
               "text": "Zusätzlicher Ölverbrauch des Lobsters beim Schießen."
+            }
+          ]
+        },
+        {
+          "id": "lobster-logo",
+          "version": 267,
+          "theme": "Einheiten",
+          "icon": "📏",
+          "title": "Lobster kleiner, mit dem Logo von Krasny Vektor",
+          "what": "Der Lobster ist 10 % kleiner und trägt an den Turmseiten das Logo von Krasny Vektor.",
+          "try": "Als Krasny Vektor einen Lobster bestellen und von der Seite ansehen.",
+          "why": "Größe und Zugehörigkeit zur Fraktion.",
+          "details": [
+            "Modell und Trefferfläche 10 % kleiner.",
+            "Seitliche Rohre tiefer gesetzt, damit das Logo frei ist."
+          ],
+          "commits": [
+            {
+              "sha": "39722a9",
+              "text": "Lobster 10 % kleiner, Logo von Krasny Vektor statt des Hummers."
             }
           ]
         }
@@ -1152,28 +1176,6 @@
             }
           ]
         }
-      ]
-    },
-    {
-      "id": "ziellinie-vorrang",
-      "status": "test",
-      "version": 266,
-      "theme": "Spielregeln",
-      "icon": "🏁",
-      "title": "Hinter der Stadt zählt die Ziellinie",
-      "what": "Wer die Stadt zur Gegnerseite verlassen hat, fährt zur Ziellinie und kehrt nicht mehr um.",
-      "try": "Einheiten durch die Stadt bis ins gegnerische Feld schicken und zusehen, ob sie weiterfahren.",
-      "commits": [
-        {
-          "sha": "074617c",
-          "text": "Vorrang zur gegnerischen Ziellinie hinter der Stadt."
-        }
-      ],
-      "why": "Einheiten blieben vor der Linie hängen.",
-      "details": [
-        "Bekämpft wird nur, was in Reichweite und nicht hinter der Einheit steht.",
-        "Kein Verfolgen, kein Umkehren, keine Häuser.",
-        "Gilt nicht für Flieger, Biker, Sanitäts- und Radar-LKW und Stellungen."
       ]
     }
   ]
