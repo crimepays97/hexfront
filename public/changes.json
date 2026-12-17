@@ -917,6 +917,29 @@
       "details": [
         "Gilt für alle Einheitenkarten im Match."
       ]
+    },
+    {
+      "id": "rebellen-einheiten-2",
+      "status": "test",
+      "version": 258,
+      "theme": "Spielregeln",
+      "icon": "🔥",
+      "title": "Rebellen: Reiter, Panzerfaust, Molotow-Werfer",
+      "what": "Drei neue Rebellen-Einheiten: der Berittene Guerillero (Tier II, schnell, mit Pferd als Zusatzleben), die Panzerfaust (Tier II, Lenkrakete gegen Fahrzeuge) und der Molotow-Werfer (Tier I, Grenadier-Werte plus Feuer).",
+      "try": "Als Rebellen spielen und die drei Karten bestellen. Reiter: das Pferd (200 Leben) wird zuerst getroffen, danach kämpft ein normaler Guerillero zu Fuß weiter. Molotow-Werfer: auf eine Gruppe werfen, im Einschlagkreis brennt 5 Sekunden ein Feuer.",
+      "commits": [
+        {
+          "sha": "ea07ad2",
+          "text": "Berittener Guerillero, Panzerfaust, Molotow-Werfer samt Modellen, Tests und Karten."
+        }
+      ],
+      "why": "Die Rebellen sollen auf jeder Stufe etwas Eigenes haben.",
+      "details": [
+        "Berittener Guerillero: Tier II, Tempo 110, 300 Leben, davon 200 das Pferd; 150.000 $ (Preis geschätzt).",
+        "Panzerfaust: Tier II, 300 Schaden, Reichweite 900, 200.000 $, wie der Javelin nur billiger und schwächer.",
+        "Molotow-Werfer: Tier I, Werte wie der Grenadier (100.000 $, Preis geschätzt); das Feuer brennt 5 s im ganzen Einschlagkreis, jede Bodeneinheit darin verliert 5 % ihres Maximallebens pro Sekunde, mehrere Feuer stapeln sich nicht, es trifft auch eigene Einheiten.",
+        "Das Feuer hat noch kein eigenes Bild am Boden, nur die Wirkung."
+      ]
     }
   ]
 }
