@@ -23,6 +23,20 @@ describe("Scorcher oil", () => {
   });
 });
 
+describe("Lobster oil", () => {
+  it("burns 2.5 oil/s, and 0.5 more while shooting", () => {
+    const b = createRt(3, { factions: ["krasny", "cartel"], houses: false, city: false });
+    b.units = [];
+    const mk = (spec: any) => { const u = simUnit(b, spec, 0); b.units.push(u); return u; };
+    mk({ t: "lob", team: 0, x: 3000, y: 2500 });
+    expect(oilDemand(b, 0)).toBeCloseTo(2.5);
+    const foe = mk({ t: "mas", team: 1, x: 3500, y: 2500 }); foe.cd = 999;
+    for (let i = 0; i < 120; i++) stepBattle(b, []);
+    expect(oilDemand(b, 0)).toBeCloseTo(3);
+    expect(cardTip("lob", "de")).toContain("2,5 Öl/s + 0,5 beim Schießen");
+  });
+});
+
 describe("card tip", () => {
   it("shows the oil use of the Scorcher", () => {
     expect(cardTip("flame", "de")).toContain("0,1 Öl/s beim Schießen");

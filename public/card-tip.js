@@ -32,7 +32,7 @@ function baseStats(key) {
   const w = WEAPONS[key], u = UNITS[key];
   if (w) return { dmg: w.d, hp: w.hp ?? UNITS.sol.hp, cd: w.cd, range: w.r, speed: w.s ?? UNITS.sol.s, fuel: w.burn, hits: w.aa ? 'air' : w.armorOnly ? (w.antiAir ? 'vehair' : 'veh') : w.noAir ? 'ground' : 'both' };
   if (!u) return null;
-  return { dmg: u.d, hp: u.hp, cd: u.cd, range: u.r, min: u.min, speed: u.s, fuel: u.fuel, hits: u.aa ? 'air' : u.noAir ? 'ground' : 'both' };
+  return { dmg: u.d, hp: u.hp, cd: u.cd, range: u.r, min: u.min, speed: u.s, fuel: u.fuel, burn: u.burn, hits: u.aa ? 'air' : u.noAir ? 'ground' : 'both' };
 }
 
 /** Splash of one card as [damage, radius] rings, inner first; null when it only hurts its target. */
@@ -168,7 +168,7 @@ export function cardTip(key, lang, research = {}, faction) {
   if (key === 'camp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l)) + row(l === 'de' ? 'Sammelreichweite' : 'Gathering range', fmt(s.range, l));
   const html = `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(DESC[l][key])}</div>` : '') + (SPECIAL[key] ? `<div class="ct-special">★ ${l === 'de' ? 'Spezialeinheit der' : 'Special Unit of the'} <em>${esc(SPECIAL[key])}</em></div>` : '') +
     up(t.dmg, 'dmg') + splash + up(t.hp, 'hp') + up(t.cd, 'cd', ` ${t.s}`) +
-    up(t.range, 'range') + (key === 'btr' ? row(l === 'de' ? 'Seiten-MGs (je 90°)' : 'Side guns (90° each)', `${BTR.side.d} / ${fmt(BTR.side.cd, l)} ${t.s} · ${fmt(BTR.side.r, l)}`) : '') + (s.min ? row(t.minr, fmt(s.min, l)) : '') + (s.speed ? up(t.speed, 'speed') : '') + (key === 'rek' ? row(l === 'de' ? 'Trupp' : 'Squad', l === 'de' ? '5 Mann je Karte' : '5 men per card') : '') + (s.fuel ? row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}${WEAPONS[key]?.burn ? (l === 'de' ? ' beim Schießen' : ' while shooting') : ''}`) : '') + row(t.targets, t[s.hits]);
+    up(t.range, 'range') + (key === 'btr' ? row(l === 'de' ? 'Seiten-MGs (je 90°)' : 'Side guns (90° each)', `${BTR.side.d} / ${fmt(BTR.side.cd, l)} ${t.s} · ${fmt(BTR.side.r, l)}`) : '') + (s.min ? row(t.minr, fmt(s.min, l)) : '') + (s.speed ? up(t.speed, 'speed') : '') + (key === 'rek' ? row(l === 'de' ? 'Trupp' : 'Squad', l === 'de' ? '5 Mann je Karte' : '5 men per card') : '') + (s.fuel ? row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}${WEAPONS[key]?.burn ? (l === 'de' ? ' beim Schießen' : ' while shooting') : ''}${s.burn ? ` + ${fmt(s.burn, l)} ${l === 'de' ? 'beim Schießen' : 'while shooting'}` : ''}`) : '') + row(t.targets, t[s.hits]);
   return html + (chipPrice(key) ? chips() : ''); // tier III and IV: the chips come on top of the price (rt-cards.js)
 }
 
