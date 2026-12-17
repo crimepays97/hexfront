@@ -352,6 +352,29 @@
           "text": "Abgleich-Endpunkt auf Live, Testsystem leitet Stimmen dorthin, Hinweis auf der Seite, Test `test/rt-votes-shared.mjs`."
         }
       ]
+    },
+    {
+      "id": "admin-verlassen",
+      "status": "live",
+      "version": 236,
+      "theme": "Fehler behoben",
+      "icon": "🧹",
+      "title": "Admin-Seite: verlassene Spiele zählen nicht mehr als laufend",
+      "what": "Ein Spiel, das älter als 30 Minuten und nie als beendet gemeldet ist, steht jetzt als „vermutlich verlassen“ da und zählt nicht mehr bei „Spiele laufen jetzt“ und bei der Spitze gleichzeitiger Spiele.",
+      "try": "",
+      "why": "Ein Spiel dauert höchstens 20 Minuten. Der Server erfährt das Ende nur vom Browser: Wer das Fenster schließt oder das Match verlässt, meldet nichts, und der Eintrag blieb 90 Minuten als „läuft“ stehen.",
+      "details": [
+        "Grenze: 30 Minuten (20 Minuten Spielzeit plus Zähler, Fraktionswahl und Pause).",
+        "Die Zeile bleibt in der Liste (bis 90 Minuten), mit grauer Marke „vermutlich verlassen“.",
+        "Auch die Spitze gleichzeitig laufender Spiele rechnet ein nie beendetes Spiel nur noch 30 statt 90 Minuten.",
+        "Ursache selbst (Ende wird nur vom Browser gemeldet) bleibt: Das Spiel zu ändern wäre eine Spieländerung und braucht Benes Zustimmung."
+      ],
+      "commits": [
+        {
+          "sha": "(dieser Commit)",
+          "text": "Grenze 30 Minuten auf der Admin-Seite."
+        }
+      ]
     }
   ]
 }
