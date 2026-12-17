@@ -384,7 +384,7 @@
     {
       "id": "performance-modus",
       "status": "test",
-      "version": 240,
+      "version": 241,
       "theme": "Bedienung",
       "icon": "⚡",
       "title": "Performance-Modus",
@@ -398,6 +398,10 @@
         {
           "sha": "a9492df",
           "text": "Dazu: keine Leuchtspuren, Nebel steht still, keine Deko ohne Spielwirkung, Häuser ohne Einsturzanimation."
+        },
+        {
+          "sha": "01926ff",
+          "text": "Wracks bleiben auch im Performance-Modus sichtbar."
         }
       ],
       "why": "Auf schwächeren Rechnern soll das Spiel flüssiger laufen.",
