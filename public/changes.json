@@ -476,6 +476,49 @@
         "Ist kein Fahrzeug in Reichweite, schießt die PaK auf Soldaten wie bisher. Auch Hubschrauber zählen als Fahrzeug.",
         "Zusammen mit Dach-Sicht (Version 239): Dach-MG und Dach-PaK sahen vorher Gegner dicht am Haus nicht, das ist dort behoben."
       ]
+    },
+    {
+      "id": "performance-30fps",
+      "status": "test",
+      "version": 244,
+      "theme": "Bedienung",
+      "icon": "🪶",
+      "title": "Performance-Modus: 30 Bilder, keine Schatten, keine Gefallenen",
+      "what": "Der Performance-Modus zeichnet höchstens 30 Bilder pro Sekunde und lässt Schatten, gefallene Soldaten und Blutlachen weg.",
+      "try": "Optionen, Performance-Modus an. Die FPS-Anzeige steht dann bei etwa 30, Gefallene verschwinden sofort.",
+      "commits": [
+        {
+          "sha": "c75ac87",
+          "text": "Die drei Entlastungen. Der Commit enthält auch die Musik am Spielende."
+        }
+      ],
+      "why": "Schwächere Rechner sollen das Spiel flüssig spielen können.",
+      "details": [
+        "Der Haken „Schatten“ ist im Performance-Modus gesperrt.",
+        "Wracks bleiben, weil sie zum Spiel gehören."
+      ]
+    },
+    {
+      "id": "musik-spielende",
+      "status": "test",
+      "version": 244,
+      "theme": "Darstellung",
+      "icon": "🎹",
+      "title": "Spielende: immer Frenemies, Outro unter dem Titel",
+      "what": "Auswertung und Abspann laufen immer mit „Frenemies“. Der Titel „No Man’s Table – Das Spiel ist aus“ kommt genau mit dem Piano-Outro und steht so lange wie dieses (etwa 17 Sekunden).",
+      "try": "Ein Spiel zu Ende spielen, Ton an. Auf den Moment achten, in dem der Titel erscheint.",
+      "commits": [
+        {
+          "sha": "c75ac87",
+          "text": "Musiksteuerung am Spielende. Der Commit enthält auch den Performance-Modus."
+        }
+      ],
+      "why": "Musik und Schlussbild sollen zusammen wirken.",
+      "details": [
+        "Vor dem Outro läuft der erste Teil des Stücks im Kreis, solange die Auswertung dauert.",
+        "Der Titel stand bisher etwa 3,5 Sekunden.",
+        "Wer die Musik im Radio pausiert hat, hört auch am Ende nichts."
+      ]
     }
   ]
 }
