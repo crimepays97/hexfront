@@ -680,6 +680,27 @@
         "Die Werte kommen direkt aus dem Spiel und bleiben aktuell.",
         "Die Bomber-Karte zeigt jetzt die Werte des Bombenteppichs."
       ]
+    },
+    {
+      "id": "bomber-tempo",
+      "status": "test",
+      "version": 250,
+      "theme": "Einheiten",
+      "icon": "✈️",
+      "title": "Bomber fliegt immer gleich schnell",
+      "what": "Der Bomber hat ein festes Tempo von 250 und bremst vor Gegnern nicht mehr ab.",
+      "try": "Bomber bestellen und beim Anflug auf Gegner beobachten.",
+      "commits": [
+        {
+          "sha": "c05d486",
+          "text": "Festes Bomber-Tempo 250."
+        }
+      ],
+      "why": "Er ist eine Unterstützungseinheit und soll nicht wie Bodentruppen marschieren und bremsen.",
+      "details": [
+        "Kein Fraktionsbonus auf das Tempo, auch nicht beim Kartell.",
+        "Nur beim Landen und Starten ist er langsamer."
+      ]
     }
   ]
 }
