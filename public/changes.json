@@ -65,7 +65,7 @@
       "details": [
         "Jeder Eintrag hat Zeit (Push auf main), Version, „Vorher“, „Jetzt“ und eine Anmerkung für die Auswertung.",
         "Eingetragen sind: Zustimmungen (17.12.2026, 02:34 Uhr), Gäste-Spiele (17.12.2026, 02:34 Uhr) und die 180-Tage-Anmeldung (17.12.2026, 02:16 Uhr).",
-        "Jede KI trägt künftig bei einer geänderten Zählweise eine Zeile in  ein.",
+        "Jede KI trägt künftig bei einer geänderten Zählweise eine Zeile in `public/messprotokoll.json` ein.",
         "Die Zeit ist der Push auf main. Cloudflare braucht danach etwa 2 bis 4 Minuten bis zum Live-Gang."
       ],
       "commits": [
