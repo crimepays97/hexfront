@@ -19,7 +19,7 @@ const run = (b: any, secs: number) => { const ev: any[] = []; for (let i = 0; i 
 
 describe("Babushka", () => {
   it("has the stats of the order", () => {
-    expect(UNITS.bab).toMatchObject({ d: 200, r: 1200, s: 90, fuel: 2, noAir: 1, rockets: { n: 16, scatter: 250, splash: 100, load: 10 } });
+    expect(UNITS.bab).toMatchObject({ d: 50, r: 1200, s: 90, fuel: 2, noAir: 1, rockets: { n: 16, scatter: 250, splash: 100, load: 10 } });
     expect([cardPrice("bab"), chipPrice("bab"), placesOf("bab"), UNIT_FACTION.bab]).toEqual([600_000, 0, 5, "krasny"]);
   });
   it("fires 16 rockets within 4 s, right to left, scattered within 250 of the target", () => {
@@ -41,9 +41,9 @@ describe("Babushka", () => {
     run(b, 3);
     expect(bab.x).toBeGreaterThan(x + 20);
   });
-  it("hurts everything on the ground within 100 of a hit by 200", () => {
+  it("hurts everything on the ground within 100 of a hit by 50", () => {
     const { b, foe } = field(), hp = foe.hp;
     const ev = run(b, 6), near = ev.filter((e) => e.k === "rkthit" && Math.hypot(e.x - foe.x, e.y - foe.y) - UNITS.mas.rad * 0.5 <= 100).length;
-    expect(hp - foe.hp).toBe(near * 200);
+    expect(hp - foe.hp).toBe(near * 50);
   });
 });

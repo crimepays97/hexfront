@@ -81,7 +81,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 ## Babushka, Raketenwerfer (Tier III, nur Krasny Vektor, 17.12.2026)
 
 - Karte `bab`: 600.000 $ (Einheit 570.000 + 3 Mann) und 800 HP (**beides von der KI gewählt**), keine Chips, Tempo 90, Öl 2/s, Reichweite 1200, nur Bodenziele.
-- Salve: 16 Raketen im Abstand 0,25 s von der rechten zur linken Schiene, jede zufällig im Radius 250 um den Standort des Ziels beim Salvenbeginn, je 200 Schaden im Umkreis 100 (auch Häuser, kein Eigenbeschuss). Gefeuert wird nur, wenn die Wanne zum Ziel zeigt; über Häuser hinweg.
+- Salve: 16 Raketen im Abstand 0,25 s von der rechten zur linken Schiene, jede zufällig im Radius 250 um den Standort des Ziels beim Salvenbeginn, je 50 Schaden (Bene 17.12.2026, vorher 200) im Umkreis 100 (auch Häuser, kein Eigenbeschuss). Gefeuert wird nur, wenn die Wanne zum Ziel zeigt; über Häuser hinweg.
 - BTR-97 und Babushka halten sich mit Mitte, Bug und Heck von Häusern fern (`wall`, `long` in `UNITS`, `pushWalls` in `sim.js`; Test `test/long-hull.test.ts`), ihre Modelle sind so groß wie ein Kampfpanzer (`SIZE` 0,57).
 - Danach lädt sie 10 s im Stand (kein Fahren, kein Feuern), dann sucht sie das nächste Ziel. `salvoStep`/`moveRockets` in `sim.js` (`UNITS.bab.rockets`), Modell `model-babushka.js` (Raketen auf den Schienen zeigen den Stand), Flug und Einschläge `rocket-fx.js`, Ladebalken über der Einheit in `game.js`. Test `test/babushka.test.ts`.
 
