@@ -120,7 +120,8 @@ export default {
       const stub = env.GAME_ROOM.get(env.GAME_ROOM.idFromName(gameId));
       // The room learns who is signed in only from here: headers the browser sent itself are dropped first.
       const headers = new Headers(request.headers);
-      for (const h of ["x-hf-uid", "x-hf-name", "x-hf-avatar"]) headers.delete(h);
+      for (const h of ["x-hf-uid", "x-hf-name", "x-hf-avatar", "x-hf-game"]) headers.delete(h);
+      headers.set("x-hf-game", gameId);
       const user = await userOf(request, env);
       if (user) { headers.set("x-hf-uid", user.uid); headers.set("x-hf-name", encodeURIComponent(user.name)); if (user.avatar) headers.set("x-hf-avatar", user.avatar); }
       return stub.fetch(new Request(request, { headers }));

@@ -77,6 +77,7 @@
   <section id="pendSec"><h2>Wartet auf eure Abnahme</h2><div class="sub">Das läuft zurzeit nur auf dem Testsystem. Probiert es aus und klickt dann auf „Zustimmen“. Das zählt für das Konto, mit dem ihr angemeldet seid. Haben beide zugestimmt, zieht der nächste Claude-Agent es ohne Rückfrage auf Live.</div><div id="pend"><div class="empty">lädt …</div></div></section>
   <section><h2>Überblick</h2><div class="cards" id="cards"></div></section>
   <section><h2>Läuft gerade</h2><div id="live"></div></section>
+  <section><h2>Gäste · Spiele ohne Anmeldung</h2><div class="sub">Wer nicht mit Discord angemeldet ist, hat keine eigene Statistik. Hier steht trotzdem jedes beendete Spiel mit mindestens einem Gast (Tutorial nicht).</div><div id="guests"></div></section>
   <div class="grid3">
     <section><h2>Spiele pro Tag · letzte 30 Tage</h2><div id="chDay"></div><div class="legend"><span><i style="background:var(--acc)"></i>gegen Spieler</span><span><i style="background:#4a6272"></i>gegen Bot</span></div></section>
     <section><h2>Gleichzeitig laufende Spiele · Spitze je Tag</h2><div id="chPeak"></div><div class="sub">Aus Start und Ende jedes Spiels (nur Spiele, die ein Ende gemeldet haben). Gäste und Bot-Spiele zählen mit, das Tutorial nicht.</div></section>
@@ -159,9 +160,15 @@ function render() {
     [per.length ? pct(multi, per.length) + ' %' : '–', 'Spieler an 2+ Tagen aktiv'], [humans + ' / ' + bots, 'gegen Spieler / gegen Bot'],
   ].map(([n, t]) => '<div class="card"><b>' + (typeof n === 'number' ? num(n) : n) + '</b><span>' + esc(t) + '</span></div>').join('');
 
-  $('live').innerHTML = d.live.length ? table([{ t: 'Seit' }, { t: 'Spieler' }, { t: 'Art' }, { t: 'Fraktionen' }, { t: 'Version', n: 1 }],
-    d.live.map((m) => '<tr><td><span class="pill live">läuft</span> ' + esc(ago(m.started, now)) + '</td><td>' + esc(m.names[0]) + ' <span class="dim">gegen</span> ' + esc(m.names[1]) + '</td><td>' + esc(m.kind) + '</td><td>' + esc(facName(m.facs[0])) + ' · ' + esc(facName(m.facs[1])) + '</td><td class="n">' + (m.ver ?? '') + '</td></tr>'))
+  $('live').innerHTML = d.live.length ? table([{ t: 'Seit' }, { t: 'Spieler' }, { t: 'Art' }, { t: 'Fraktionen' }, { t: 'Version', n: 1 }, { t: 'Zuschauen' }],
+    d.live.map((m) => '<tr><td><span class="pill live">läuft</span> ' + esc(ago(m.started, now)) + '</td><td>' + esc(m.names[0]) + ' <span class="dim">gegen</span> ' + esc(m.names[1]) + '</td><td>' + esc(m.kind) + '</td><td>' + esc(facName(m.facs[0])) + ' · ' + esc(facName(m.facs[1])) + '</td><td class="n">' + (m.ver ?? '') + '</td><td>' + (m.game ? '<a style="color:var(--acc)" href="/#' + esc(m.game) + '" target="_blank" rel="noopener">▶ zuschauen</a>' : '<span class="dim">–</span>') + '</td></tr>'))
     : '<div class="empty">Im Moment läuft kein Spiel (Tutorial zählt nicht). Abgebrochene Spiele verschwinden nach 90 Minuten.</div>';
+
+  const G = d.guests, mm = (sec) => (sec ? Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') : '–');
+  $('guests').innerHTML = '<div class="cards" style="margin-bottom:10px">' + [[G.today, 'Gast-Spiele in 24 h'], [G.week, 'in 7 Tagen'], [G.total, 'insgesamt'], [G.vsBot, 'davon gegen den Bot']].map(([n, t]) => '<div class="card"><b>' + num(n) + '</b><span>' + esc(t) + '</span></div>').join('') + '</div>' +
+    (G.rows.length ? table([{ t: 'Wann' }, { t: 'Spieler' }, { t: 'Art' }, { t: 'Fraktionen' }, { t: 'Sieger' }, { t: 'Dauer', n: 1 }, { t: 'Version', n: 1 }],
+      G.rows.map((r) => '<tr><td>' + dt(r.ts) + '</td><td>' + esc(r.names[0]) + ' <span class="dim">gegen</span> ' + esc(r.names[1]) + ' <span class="pill">' + (r.guests === 2 ? 'beide Gast' : 'ein Gast') + '</span></td><td>' + esc(r.kind) + '</td><td>' + esc(facName(r.facs[0])) + ' · ' + esc(facName(r.facs[1])) + '</td><td>' + (r.winner === null ? '–' : esc(r.names[r.winner])) + '</td><td class="n">' + mm(r.dur) + '</td><td class="n">' + (r.ver ?? '') + '</td></tr>'))
+      : '<div class="empty">Noch kein beendetes Gast-Spiel aufgezeichnet. Ab dieser Version werden sie gezählt; frühere Spiele ohne Anmeldung sind nicht gespeichert.</div>');
 
   const d30 = days(30, now), lab30 = d30.map(dlab);
   const cnt = (arr) => d30.map((t) => arr.filter((m) => m >= t && m < t + DAY).length);
