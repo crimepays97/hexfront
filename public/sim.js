@@ -264,7 +264,7 @@ function withSpeed(d, k) {
 }
 /** Scrap (the Rebels' own resource, Ben 17.12.2026): every ground vehicle leaves a wreck for 60 s with scrap in it (`scrapOf`: its price / `SCRAP.per`). Every Rebel unit with no enemy to fight walks to the nearest
  *  wreck of any side within `search` and takes `rate` scrap per second out of it while it is within `reach`. The numbers are the AI's choice. */
-export const SCRAP = { hp: 10, rate: 2, reach: 160, search: 1400, passive: 0.1 };
+export const SCRAP = { hp: 10, rate: 100, reach: 160, search: 1400, passive: 0.1 };
 export const scrapOf = (hp) => Math.max(1, Math.round(hp / SCRAP.hp)); // 1 scrap per 10 hit points of the vehicle (Ben 17.12.2026)
 /** Vehicles that leave a wreck (60 s, scrap in it). */
 export const REPAIRABLE = new Set(["tgr", "vol", "bab", "btr", "pkr", "plz", "kol", "zar", "mas", "lob", "tec", "mini", "med", "rad", "bik", "bmb"]);

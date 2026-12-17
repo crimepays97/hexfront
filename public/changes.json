@@ -927,7 +927,7 @@
     {
       "id": "guerillero",
       "status": "test",
-      "version": 297,
+      "version": 298,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -1193,7 +1193,7 @@
         },
         {
           "id": "rebellen-schrott",
-          "version": 297,
+          "version": 298,
           "theme": "Spielregeln",
           "icon": "🫡",
           "title": "Rebellen: Schrott statt Pionier, Heckenschütze, Panzerkarre, Planierpanzer",
@@ -1202,7 +1202,7 @@
           "why": "Ben wollte keine Reparatur mehr, sondern eine eigene Rebellen-Ressource, die vom Schlachtfeld kommt.",
           "details": [
             "Pionier entfernt: keine Reparatur, kein Wiederaufstellen von Wracks mehr.",
-            "Schrott ersetzt die Mikrochips der Rebellen (keine Chipfabrik für sie). Jeder Rebellen-Infanterist auf dem Feld macht 0,1 Schrott pro Sekunde. Jedes Fahrzeug-Wrack trägt 1 Schrott je 10 Leben des Fahrzeugs (BTR 150, Zarewitsch 120); jede Rebelleneinheit ohne Gegner läuft zum nächsten Wrack, auch zu gegnerischen, und holt 2 Schrott pro Sekunde heraus (Tempo KI-gewählt).",
+            "Schrott ersetzt die Mikrochips der Rebellen (keine Chipfabrik für sie). Jeder Rebellen-Infanterist auf dem Feld macht 0,1 Schrott pro Sekunde. Jedes Fahrzeug-Wrack trägt 1 Schrott je 10 Leben des Fahrzeugs (BTR 150, Zarewitsch 120); jede Rebelleneinheit ohne Gegner läuft zum nächsten Wrack, auch zu gegnerischen, und holt 10 Schrott je 0,1 s heraus, mehrere Einheiten an einem Wrack addieren sich.",
             "Heckenschütze (Tier I, 110.000, 80 HP): alle 1,5 s 40 Schaden, derselbe Schaden pro Sekunde wie der Scharfschütze, Reichweite 1100 (Preis und Reichweite KI-gewählt).",
             "Panzerkarre (Tier III, 300.000 + 1000 Schrott): wie der BTR-97 bewaffnet, 1300 HP. Planierpanzer (Tier III, 350.000 + 1200 Schrott): wie der Zarewitsch, 1100 HP. Neue, improvisierte Modelle aus rohen Stahlplatten (HP KI-gewählt).",
             "Abbestellen gibt 70 % des Schrotts zurück; die Anwerbekampagne macht auch den Schrottpreis 20 % billiger.",

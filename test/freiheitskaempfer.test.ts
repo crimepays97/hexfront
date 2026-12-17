@@ -129,6 +129,20 @@ describe("Freedom Fighters", () => {
     expect(w.rv).toBeUndefined();
     expect(p.pw).toBe(0);
   });
+  it("a unit at a wreck takes 10 scrap per 0.1 s, several units at one wreck add up", () => {
+    const one = world();
+    const w1 = put(one, "kol", 1, 5000, 2000, { hp: 0, dead: true, deadAt: one.tick, sc: 1000 });
+    rifle(one, 0, 4900, 2000);
+    run(one, 2);
+    const left1 = w1.sc;
+    const many = world();
+    const w3 = put(many, "kol", 1, 5000, 2000, { hp: 0, dead: true, deadAt: many.tick, sc: 1000 });
+    rifle(many, 0, 4900, 2000); rifle(many, 0, 4900, 2050); rifle(many, 0, 4900, 1950);
+    run(many, 2);
+    expect(1000 - left1).toBeGreaterThan(100); // one man: 100 per second
+    expect(1000 - left1).toBeLessThanOrEqual(200);
+    expect(1000 - w3.sc).toBeGreaterThan((1000 - left1) * 2.4); // three men: about three times as much
+  });
   it("units of other factions leave the wrecks alone, and a Rebel who has an enemy to fight does not go collecting", () => {
     const b = world(["aegis", "freedom"]);
     const w0 = put(b, "kol", 1, 5000, 2000, { hp: 0, dead: true, deadAt: b.tick, sc: 20 });
