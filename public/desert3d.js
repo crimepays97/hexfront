@@ -288,7 +288,7 @@ export function buildDesert(k) {
     const hull = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.55, 1.2), wreckMat); hull.position.y = 0.35; w.add(hull);
     const tur = new THREE.Mesh(new THREE.BoxGeometry(1, 0.4, 0.9), rustMat); tur.position.set(-0.2, 0.75, 0.1); tur.rotation.set(0.15, 0.2, 0.12); w.add(tur);
     const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 6), wreckMat); gun.position.set(0.9, 0.82, 0.1); gun.rotation.set(0.1, 0.2, Math.PI / 2 - 0.3); w.add(gun);
-    w.position.set(x, PY, z); w.scale.setScalar(0.55); w.rotation.y = an + rnd() * 1.5; w.traverse((o) => { o.castShadow = true; }); deko.add(w);
+    w.position.set(x, PY, z); w.scale.setScalar(0.55); w.rotation.y = an + rnd() * 1.5; w.traverse((o) => { o.castShadow = true; }); env.add(w);
   }
   // dust drifting across the field: a few hundred soft motes
   const NDU = 280, dpos = new Float32Array(NDU * 3), dseed = [];
