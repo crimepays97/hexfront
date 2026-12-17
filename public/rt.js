@@ -69,7 +69,11 @@ export const RT = {
 };
 
 /** The fixed building sites in the yard behind the barracks: `back` behind the own end line, `side` seen from the own end. */
-export const YARD = { oil: { back: 560, side: -630 }, chip: { back: 560, side: -300 }, lab: { back: 560, side: 300 }, sat: { back: 560, side: 630 } };
+export const YARD = { oil: { back: 720, side: -1150 }, chip: { back: 720, side: -540 }, lab: { back: 720, side: 540 }, sat: { back: 720, side: 1150 } };
+/** The buildings of the yard are drawn this much larger than their kit sizes (looks only). */
+export const YARD_SCALE = 1.5;
+/** The two works at the back of every yard (base-military.js): scenery, they cannot be bought, hit or used. */
+export const WORKS = { factory: { back: 1800, side: -900 }, airfield: { back: 1850, side: 780 } };
 /** Field position of a building site of a team. */
 export const sitePos = (team, key) => ({ x: team === 0 ? -YARD[key].back : RT.w + YARD[key].back, y: RT.h / 2 + (team === 0 ? 1 : -1) * YARD[key].side });
 /** Where a wave can be centred (the whole row stays on the field). */

@@ -111,39 +111,39 @@ export function createYardLife({ parent, usc, fx }) {
       const built = k === 'oil' ? st.oil > 0 : !!st[k], building = !!(st.works && st.works[k] > 0);
       let M = T.masts[k];
       if (!built && !building) { if (M) M.g.visible = false; continue; }
-      if (!M) { M = T.masts[k] = mast(m); T.g.add(M.g); M.g.position.copy(f2w(X(team, YARD[k].back - 150), Y(team, YARD[k].side + (YARD[k].side < 0 ? 128 : -128)), 0)); }
+      if (!M) { M = T.masts[k] = mast(m); T.g.add(M.g); M.g.position.copy(f2w(X(team, YARD[k].back - 240), Y(team, YARD[k].side + (YARD[k].side < 0 ? 190 : -190)), 0)); }
       M.g.visible = true;
       const mode = building ? 'build' : (k === 'oil' && st.dry) || (k === 'sat' && !st.gnss) ? 'stop' : 'run', blink = mode === 'run' ? 1 : frac(tt * (mode === 'stop' ? 1.6 : 1.1)) < 0.5 ? 1 : 0;
       M.lamp.material.color.copy(blink ? LAMP[mode] : LAMP.off); M.lamp.scale.setScalar(blink && mode !== 'run' ? 1.25 : 1);
     }
-    // tank lorries: rig (v = -630) <-> the lane in front of the barracks; they stand while there is no oil left
+    // tank lorries: rig (v = -1150) <-> the lane in front of the barracks; they stand while there is no oil left
     const nL = st.oil > 0 ? (st.oil >= 4 ? 2 : 1) : 0;
     while (T.lorries.length > nL) T.g.remove(T.lorries.pop().g);
     while (T.lorries.length < nL) { const g = lorry(team, team === me); g.scale.setScalar(usc * 0.8); T.g.add(g); T.lorries.push({ g, T0: null, held: 0 }); }
     T.lorries.forEach((L, i) => {
-      const u0 = 318, u1 = 388, v0 = -520, v1 = 330, len = trackLen(u0, u1, v0, v1), fill = Math.abs(v1 - v0) + Math.PI * 35 + 90; // it fills up on the way back, near the rig
+      const u0 = 318, u1 = 388, v0 = -1040, v1 = 330, len = trackLen(u0, u1, v0, v1), fill = Math.abs(v1 - v0) + Math.PI * 35 + 90; // it fills up on the way back, near the rig
       if (st.dry) L.held += tt - (L.last ?? tt); L.last = tt; // the time it stood does not count: it goes on where it stopped
       const q = withStops(tt - L.held + i * 17, 74, len, [fill, 120], 3.2), [u, v, du, dv] = track(u0, u1, v0, v1, q.s);
       place(team, L.g, u, v, du, dv);
       L.g.position.y = q.stopped < 0 && !st.dry ? 0.25 * WS * Math.sin(tt * 23 + i) : 0; // it shakes a little while it drives
       if (fx && q.stopped < 0 && !st.dry && Math.floor(tt * 7 + i) !== L.puff) { L.puff = Math.floor(tt * 7 + i); fx.kit.puffs(f2w(X(team, u - du * 40), Y(team, v - dv * 40), 3), 1, 13, 8, 10, 0.9, [0.66, 0.57, 0.42], 0.4, fx.CELL.dust); }
     });
-    // fork lift: chip factory (v = -300) -> stack at the barracks, the crate goes up at one end and down at the other
+    // fork lift: chip factory (v = -540) -> stack at the barracks, the crate goes up at one end and down at the other
     if (!st.chip && T.lift) { T.g.remove(T.lift.g); T.lift = null; }
     if (st.chip && !T.lift) { T.lift = forklift(); T.lift.g.scale.setScalar(usc * 0.85); T.g.add(T.lift.g); }
     if (T.lift) {
-      const u0 = 300, u1 = 268, v0 = -330, v1 = -150, len = trackLen(u0, u1, v0, v1), drop = Math.abs(v1 - v0) - 8;
+      const u0 = 300, u1 = 268, v0 = -540, v1 = -150, len = trackLen(u0, u1, v0, v1), drop = Math.abs(v1 - v0) - 8;
       const q = withStops(tt + 3, 38, len, [6, drop], 2.6), [u, v, du, dv] = track(u0, u1, v0, v1, q.s);
       place(team, T.lift.g, u, v, du, dv);
       const loaded = (q.s >= 6 && q.s < drop) || (q.stopped === 0 && q.k > 0.5) || (q.stopped === 1 && q.k < 0.5), up = q.stopped >= 0 ? Math.sin(q.k * Math.PI) : 0;
       T.lift.forks.position.y = (0.9 + (loaded ? 1.6 : 0) + 4.6 * up) * S; T.lift.crate.visible = loaded;
     }
-    // people in white coats between the research centre (v = 300) and the satellite station (v = 630); a technician at the dish while the licence runs
+    // people in white coats between the research centre (v = 540) and the satellite station (v = 1150); a technician at the dish while the licence runs
     const nW = (st.lab ? 2 : 0) + (st.sat && st.gnss ? 1 : 0);
     while (T.walkers.length > nW) T.g.remove(T.walkers.pop().g);
     while (T.walkers.length < nW) { const i = T.walkers.length, w = man(i < 2 && st.lab ? COAT : TECH); T.g.add(w.g); T.walkers.push(w); }
     T.walkers.forEach((w, i) => {
-      const u0 = 402 + i * 9, u1 = 420 + i * 9, v0 = i === 2 ? 560 : 250, v1 = i === 2 ? 700 : 600, len = trackLen(u0, u1, v0, v1);
+      const u0 = 402 + i * 9, u1 = 420 + i * 9, v0 = i === 2 ? 1000 : 460, v1 = i === 2 ? 1300 : 1100, len = trackLen(u0, u1, v0, v1);
       const q = withStops(tt + i * 11, 34 + 5 * i, len, [Math.abs(v1 - v0) * 0.5, Math.abs(v1 - v0) + 30], 3.5), [u, v, du, dv] = track(u0, u1, v0, v1, q.s), stop = q.stopped >= 0;
       place(team, w.g, u, v, du, dv);
       poseSoldier(w.d, stop ? 0 : 34 + 5 * i, 0, 0, t, hsh(i, 1), hsh(i, 2), false, i % 5, stop ? 0.9 * Math.sin(q.k * Math.PI * 2) : 0, undefined, -1); // standing he looks round

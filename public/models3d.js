@@ -5,7 +5,8 @@ import { PERF } from './perf.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { UNITS, H, Q, ART_EL } from './sim.js';
-import { RT, YARD } from './rt.js';
+import { RT, YARD, YARD_SCALE, WORKS } from './rt.js';
+import { buildFactory, buildAirfield } from './base-military.js';
 import { terrainH } from './terrain.js';
 import { buildTank, buildAmx } from './model-tank.js';
 import { buildFortNest } from './model-mgx.js';
@@ -409,7 +410,7 @@ export function poseUnit(m, u, t) {
 // machine(make) = moving parts: make(group) builds them at the site after baking and returns tick(t, dt, on). ?old=chip shows the old one.
 const NEW_SITE = { chip: buildChip, lab: buildLab, oil: buildOil };
 const EXTRA_SITE = { sat: detailSat }; // finer detail added to a building that keeps its model
-export const BASE_DEPTH = 900; // the yard behind the barracks
+export const BASE_DEPTH = 2350; // the yard behind the barracks
 export const MODULES = {
   barracks: { x: 170, y: 0, w: 200, d: H - 80, h: 105 }, // spans the whole width of the field
 };
@@ -423,7 +424,7 @@ export const moduleAt = (name, team) => {
 /** One yard building at level 1 for the picture on its card: the whole base plus where this site's pad lies (the camera clips the rest away). */
 export function siteModel(key) {
   const { root } = buildBases(0, [1, 0], [true, false], [true, false], [true, false]), { back, side } = YARD[key];
-  return { root, at: f2w(-back, H / 2 + side), half: 122 * S };
+  return { root, at: f2w(-back, H / 2 + side), half: 122 * S * YARD_SCALE };
 }
 export function buildBases(...args) {
   TINT = skin() === 'desert';
@@ -479,11 +480,13 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
     const site = (key, build) => {
       const { back, side } = YARD[key];
       add(-back / Q, side / Q, (k, g) => {
+        g.scale.setScalar(YARD_SCALE);
         const ds = skin() === 'desert'; // packed earth instead of grey-blue slabs in the desert
         k.box(0, 0, 250, 250, 0, 3, ds ? '#b59a6e' : SD);
         k.box(0, 0, 254, 254, 0, 1.2, A);
         k.box(0, 0, 232, 232, 3, 0.6, ds ? (build ? '#c4ae85' : '#a8916a') : (build ? CON : '#8b9aa6'));
-        k.box((back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / 2 + 62, 0, (back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q - 125, 30, 0, 2, ds ? '#a98c60' : CON); // road to the barracks
+        const road = (back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / YARD_SCALE; // to the barracks, in the (scaled) units of the site
+        k.box(road / 2 + 62, 0, road - 125, 30, 0, 2, ds ? '#a98c60' : CON); // road to the barracks
         const fine = build && !OLD.has(key) && (globalThis.__siteDraft?.[key] || NEW_SITE[key]); // __siteDraft: a building not wired in yet (gallery)
         if (fine) { const P = parts(S); fine({ P, g, A, tm, lv: oil[tm], S, mat, fx: fxOf(g), machine: (make) => movers.push({ kind: 'fn', g, team: tm, make }) }); P.flush(g, mat); }
         else build?.(k, g);
@@ -602,6 +605,16 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.4; beam(el, L(Math.cos(a) * R * 0.82, D * 0.67 + 12, Math.sin(a) * R * 0.82), L(0, 120, 0), 2.4, WH); } // the four feed legs
       const feed = new THREE.Mesh(BOX, mat(DK, false)); feed.scale.set(12 * S, 14 * S, 12 * S); feed.position.y = 124 * S; el.add(feed);
     } : null);
+    // the weapons factory and the airfield at the back, each with its road to the barracks
+    for (const [key, make] of [['factory', buildFactory], ['airfield', buildAirfield]]) {
+      const { back, side } = WORKS[key];
+      add(-back / Q, side / Q, (k, g) => {
+        g.scale.setScalar(YARD_SCALE);
+        const edge = (back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / YARD_SCALE, half = 215;
+        k.box((edge + half) / 2, 0, edge - half, 44, 0, 1.6, skin() === 'desert' ? '#a98c60' : CON);
+        make({ P: parts(S), g, A, tm, S, mat, fx: fxOf(g) });
+      });
+    }
     // ground fence: posts and two wires (groundBase)
     const HL = H / 2 / Q, back = (BASE_DEPTH - 30) / Q;
     for (let ly = -HL + 2; ly <= HL - 2; ly += 26) add(-back, ly, (k) => { k.box(0, 0, 2, 2, 0, 11, '#7c8a96'); });
@@ -615,11 +628,11 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
   const pumps = movers.map((p) => { // added after baking, so they stay free to move
     if (FX_KINDS.has(p.kind)) return makeFx(p, out);
     if (p.kind === 'fn') { // a building's own machinery (base-*.js): make(group) builds it at the site after baking and returns tick(t, dt, on)
-      const at = new THREE.Group(); at.position.copy(p.g.position); at.quaternion.copy(p.g.quaternion); out.add(at);
+      const at = new THREE.Group(); at.position.copy(p.g.position); at.quaternion.copy(p.g.quaternion); at.scale.copy(p.g.scale); out.add(at);
       return { kind: 'fn', team: p.team, tick: p.make(at) };
     }
     const at = new THREE.Group(), part = new THREE.Group();
-    at.position.copy(p.g.localToWorld(new THREE.Vector3(p.x * S, 0, p.y * S))); at.quaternion.copy(p.g.quaternion);
+    at.position.copy(p.g.localToWorld(new THREE.Vector3(p.x * S, 0, p.y * S))); at.quaternion.copy(p.g.quaternion); at.scale.copy(p.g.scale);
     at.add(part); out.add(at);
     if (p.kind === 'dish') { at.position.copy(p.g.position); p.az.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); part.add(p.az); return { ...p, part }; }
     const k = kit(part, false), rod = kit(at, false).box(p.kind === 'pump' ? 42 : 0, 0, 3, 3, 0, 1, '#93a1ad');
@@ -635,7 +648,7 @@ const FX_KINDS = new Set(['flag', 'rotor', 'blink', 'pulse', 'steam']);
 const PUFF = new THREE.SphereGeometry(1, 8, 6), LIGHT = new THREE.BoxGeometry(1, 1, 1);
 function makeFx(p, out) {
   const at = new THREE.Group();
-  at.position.copy(p.g.localToWorld(new THREE.Vector3(p.x * S, p.z * S, p.y * S))); at.quaternion.copy(p.g.quaternion);
+  at.position.copy(p.g.localToWorld(new THREE.Vector3(p.x * S, p.z * S, p.y * S))); at.quaternion.copy(p.g.quaternion); at.scale.copy(p.g.scale);
   out.add(at);
   if (p.kind === 'flag') { // a cloth on a grid: the wave runs along it, growing towards the free end
     const geo = new THREE.PlaneGeometry(p.len * S, p.hgt * S, 10, 4);
