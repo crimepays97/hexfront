@@ -1089,7 +1089,7 @@ export function createRenderer(cv) {
         unitFade(e, st.fade ? st.fade.get(u) ?? 1 : 1);
         if (u.t === 'tec' && !u.yard) tyres.drive(e, u, t, PT);
         // a helicopter flies higher than it used to and climbs over a house under it (looks only: the rules let aircraft fly over houses)
-        if ((u.t === 'dro' || u.t === 'dhe' || u.t === 'bmb') && !u.yard) {
+        if ((u.t === 'dro' || u.t === 'dhe' || u.t === 'vos' || u.t === 'bmb') && !u.yard) {
           if (airT !== t) { airT = t; airTop = 0; for (const c of st.city || []) if (!c.dead) airTop = Math.max(airTop, (2 + c.fl * 58) * Q * WS + (c.stall ? 0 : 0.3)); } // storeys and roof fittings of the highest house
           const want = airLift(), nt = performance.now();
           e.lift ??= want;

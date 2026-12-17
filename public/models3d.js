@@ -9,6 +9,7 @@ import { RT, YARD, YARD_SCALE, WORKS } from './rt.js';
 import { buildBabushka } from './model-babushka.js';
 import { buildVolga } from './model-volga.js';
 import { buildTigr } from './model-tigr.js';
+import { buildVostok } from './model-vostok.js';
 import { buildBtr } from './model-btr.js';
 import { buildLobster } from './model-lobster.js';
 import { buildFactory, buildAirfield, buildPad } from './base-military.js';
@@ -270,6 +271,8 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     Object.assign(dyn, { tg, bg, ec, es });
   } else if (k === 'dro') {
     Object.assign(dyn, buildApache({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'vos') { // the gunship of Krasny Vektor, see model-vostok.js
+    Object.assign(dyn, buildVostok({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'dhe') { // the Rebels' DIY helicopter: tube frame, seated pilot, rotary minigun, see model-diy-heli.js
     Object.assign(dyn, buildDiyHeli({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'bmb') { // heavy bomber, see model-bomber.js
@@ -284,7 +287,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
 
 // The burnt-out body of a destroyed ground vehicle: its own model, slumped and charred, the turret blown off its ring.
 // seed (0..1) makes every wreck lie a little differently.
-export const HAS_WRECK = { tgr: 1, vol: 1, bab: 1, btr: 1, pkr: 1, plz: 1, mas: 1, lob: 1, kol: 1, zar: 1, mini: 1, tec: 1, bik: 1, med: 1, rad: 1, dro: 1, dhe: 1, bmb: 1, mor: 1, pak: 1, mg: 1 };
+export const HAS_WRECK = { vos: 1, tgr: 1, vol: 1, bab: 1, btr: 1, pkr: 1, plz: 1, mas: 1, lob: 1, kol: 1, zar: 1, mini: 1, tec: 1, bik: 1, med: 1, rad: 1, dro: 1, dhe: 1, bmb: 1, mor: 1, pak: 1, mg: 1 };
 const charred = ['#1d1a18', '#2b2522', '#3a2a20'].map((c) => new THREE.MeshLambertMaterial({ color: c }));
 export function buildWreck(kind, seed) {
   const { group, dyn } = buildUnit(kind, false), s = seed < 0.5 ? -1 : 1;
@@ -296,7 +299,7 @@ export function buildWreck(kind, seed) {
   burnt.traverse((o) => { if (o.isMesh) { o.material = charred[n++ % charred.length]; o.castShadow = o.receiveShadow = true; } });
   const body = new THREE.Group(), wreck = new THREE.Group();
   body.add(...group.children);
-  const air = kind === 'dro' || kind === 'dhe', plane = kind === 'bmb', fort = !!dyn.nest || kind === 'mor';
+  const air = kind === 'dro' || kind === 'dhe' || kind === 'vos', plane = kind === 'bmb', fort = !!dyn.nest || kind === 'mor';
   body.scale.set(1, fort ? 0.85 : 0.62, 1.06); // caved in (an emplacement only sags)
   body.rotation.set(0.07 * s, 0, -0.05 - 0.05 * seed);
   if (air) { // the helicopter lies on its side where it came down: nose dug in, tail up, the rotor bent, a blade torn off
@@ -414,13 +417,13 @@ export function poseUnit(m, u, t) {
     gp.rotation.z = clamp(acc * 0.0003, 0.03);
     gp.rotation.x = clamp(yr * 0.5, 0.5);
   }
-  if (u.t === 'dro' || u.t === 'dhe') { // helicopter: nose down in fast flight, banks into a turn, hovers with a slow, small bob
+  if (u.t === 'dro' || u.t === 'dhe' || u.t === 'vos') { // helicopter: nose down in fast flight, banks into a turn, hovers with a slow, small bob
     gp.rotation.z = -Math.min(0.2, mv / 110 * 0.2) + clamp(acc * 0.0006, 0.06);
     gp.rotation.x = clamp(yr * 0.22, 0.3);
     gp.position.y += Math.sin(t / (950 + 80 * ((m.gv || 0) % 5)) + (m.gv || 0)) * 0.35 * S * sc;
   }
   // every other unit rocks back a little on each shot: tanks and launchers hard, machine guns only a twitch
-  const kv = d.legs ? 0 : { tec: 0.15, kol: 1, zar: 1, plz: 1, mini: 0.45, dro: 0.4, dhe: 0.25, mgx: 0.2, pak: 0.7, mor: 0.5 }[u.t] || 0;
+  const kv = d.legs ? 0 : { tec: 0.15, kol: 1, zar: 1, plz: 1, mini: 0.45, dro: 0.4, vos: 0.3, dhe: 0.25, mgx: 0.2, pak: 0.7, mor: 0.5 }[u.t] || 0;
   if (kv && u.rc) { gp.rotation.z += 0.03 * kv * u.rc; gp.translateX(-1.4 * kv * u.rc * S * sc); }
   if (u.t === 'mas' && u.cd > 4.2) { // the Mastodon's own recoil: the shot throws the whole hull back, then it creeps forward again
     const age = UNITS.mas.cd - u.cd, k = age < 0.12 ? age / 0.12 : Math.max(0, 1 - (age - 0.12) / 1.45) ** 2, a = d.tg.rotation.y;
