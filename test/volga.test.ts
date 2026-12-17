@@ -17,7 +17,7 @@ const run = (b: any, s: number) => { const ev: any[] = []; for (let i = 0; i < s
 describe("K2-Volga", () => {
   it("is a Tier IV card of Krasny Vektor with the agreed numbers", () => {
     expect(UNITS.vol).toMatchObject({ d: 1000, r: 2000, min: 750, s: 40, cd: 20, fuel: 2.5, noAir: 1, scud: { splash: 600 } });
-    expect([TIER.vol, chipPrice("vol"), cardPrice("vol")]).toEqual([4, 20, 1_200_000]);
+    expect([TIER.vol, chipPrice("vol"), cardPrice("vol")]).toEqual([4, 100, 1_200_000]);
     expect(unitOpen("vol", "krasny") && !unitOpen("vol", "aegis")).toBe(true);
   });
   it("raises the missile, fires every 20 s and hits for 1000", () => {
@@ -29,6 +29,15 @@ describe("K2-Volga", () => {
     expect(ev.filter((e) => e.k === "rkthit").length).toBe(1);
     expect(hp - foe.hp).toBeGreaterThan(400);
     expect(Math.abs(vol.x - x)).toBeLessThan(5);
+  });
+  it("bursts where it lands even when nobody is there any more", () => {
+    const { b, foe } = field(1500);
+    foe.ret = 0;
+    run(b, 4);
+    foe.dead = true; foe.hp = 0; b.units = b.units.filter((u) => u !== foe);
+    const hit = run(b, 5).filter((e) => e.k === "rkthit");
+    expect(hit.length).toBe(1);
+    expect(hit[0]).toMatchObject({ r: 600, big: 1 });
   });
   it("does not fire below the minimum range", () => {
     const { b } = field(500);

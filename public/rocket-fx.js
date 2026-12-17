@@ -46,10 +46,10 @@ export function createRocketFx(scene, f2w, flash) {
     ring.rotation.x = -Math.PI / 2; ring.visible = false; scene.add(ring);
     return { ball: sprite(true), ring, on: false, t0: 0, r: 100, x: 0, y: 0 };
   });
-  const puff = (x, y, z, sz, L, col, up = 30, grow = 2.2) => {
+  const puff = (x, y, z, sz, L, col, up = 30, grow = 2.2, top = false) => { // top: drawn over everything, also over the fog (the blast of the K2-Volga is seen where it lands)
     if (PERF.on) return;
     const p = puffs[pi++ % PUFFS];
-    Object.assign(p, { on: true, t0: clk, L, sz, grow, up, x, y, z }); p.s.material.color.set(col);
+    Object.assign(p, { on: true, t0: clk, L, sz, grow, up, x, y, z }); p.s.material.color.set(col); p.s.material.depthTest = !top;
   };
   const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _ax = new THREE.Vector3(1, 0, 0);
   /** where the rocket is after the share k of its flight: straight over the ground, on a parabola in height */
@@ -63,18 +63,18 @@ export function createRocketFx(scene, f2w, flash) {
       const r = ev.big ? missiles[mi++ % missiles.length] : rockets[ri++ % ROCKETS];
       Object.assign(r, { on: true, t0: clk, T: ev.T, ev, next: 0 });
       for (let i = 0; i < 5; i++) puff(ev.x0 + (Math.random() - 0.5) * 26, ev.y0 + (Math.random() - 0.5) * 26, ev.z0 - 6 + Math.random() * 10, 22 + Math.random() * 20, 1.4 + Math.random(), 0xd8cdb4, 16);
-      if (ev.big) for (let i = 0; i < 22; i++) puff(ev.x0 + (Math.random() - 0.5) * 150, ev.y0 + (Math.random() - 0.5) * 150, 4 + Math.random() * 30, 60 + Math.random() * 70, 2.8 + Math.random() * 1.6, i % 4 ? 0xd8cdb4 : 0xffc27a, 40);
+      if (ev.big) for (let i = 0; i < 22; i++) puff(ev.x0 + (Math.random() - 0.5) * 150, ev.y0 + (Math.random() - 0.5) * 150, 4 + Math.random() * 30, 60 + Math.random() * 70, 2.8 + Math.random() * 1.6, i % 4 ? 0xd8cdb4 : 0xffc27a, 40, 2.2, true);
       flash?.(ev.x0, ev.y0, ev.z0, '#ffb050', ev.big ? 40 : 9, ev.big ? 0.45 : 0.1);
     },
     hit(ev) {
       const h = hits[hi++ % HITS];
-      Object.assign(h, { on: true, t0: clk, r: ev.r, x: ev.x, y: ev.y, L: ev.big ? 1.5 : 0.55, big: !!ev.big });
+      Object.assign(h, { on: true, t0: clk, r: ev.r, x: ev.x, y: ev.y, L: ev.big ? 1.5 : 0.55, big: !!ev.big }); h.ball.material.depthTest = h.ring.material.depthTest = !ev.big;
       if (ev.big) for (let i = 0; i < 26; i++) puff(ev.x + (Math.random() - 0.5) * ev.r * 1.2, ev.y + (Math.random() - 0.5) * ev.r * 1.2, 10 + Math.random() * 120, 80 + Math.random() * 90, 2.6 + Math.random() * 2, i % 3 ? 0x54483a : 0xb59a6a, 90);
       for (let i = 0; i < 6; i++) puff(ev.x + (Math.random() - 0.5) * ev.r, ev.y + (Math.random() - 0.5) * ev.r, 6 + Math.random() * 20, 36 + Math.random() * 34, 1.8 + Math.random() * 1.4, i % 2 ? 0x4a4038 : 0x9a8660, 40);
       if (ev.big) {
-        for (let i = 0; i < 30; i++) puff(ev.x + (Math.random() - 0.5) * 130, ev.y + (Math.random() - 0.5) * 130, 20 + i * 14, 90 + i * 4 + Math.random() * 60, 3 + Math.random() * 2, i % 3 ? 0x3e352c : 0x8a5a2a, 130, 1.6); // the column
-        for (let i = 0; i < 28; i++) { const a = (i / 28) * 6.283, d = ev.r * (0.55 + Math.random() * 0.4); puff(ev.x + Math.cos(a) * d, ev.y + Math.sin(a) * d, 8, 70 + Math.random() * 60, 2.2 + Math.random(), 0xb59a6c, 30); } // the dust thrown to the rim
-        const second = hits[hi++ % HITS]; Object.assign(second, { on: true, t0: clk + 0.18, r: ev.r * 1.35, x: ev.x, y: ev.y, L: 1.4, big: true });
+        for (let i = 0; i < 30; i++) puff(ev.x + (Math.random() - 0.5) * 130, ev.y + (Math.random() - 0.5) * 130, 20 + i * 14, 90 + i * 4 + Math.random() * 60, 3 + Math.random() * 2, i % 3 ? 0x3e352c : 0x8a5a2a, 130, 1.6, true); // the column
+        for (let i = 0; i < 28; i++) { const a = (i / 28) * 6.283, d = ev.r * (0.55 + Math.random() * 0.4); puff(ev.x + Math.cos(a) * d, ev.y + Math.sin(a) * d, 8, 70 + Math.random() * 60, 2.2 + Math.random(), 0xb59a6c, 30, 2.2, true); } // the dust thrown to the rim
+        const second = hits[hi++ % HITS]; Object.assign(second, { on: true, t0: clk + 0.18, r: ev.r * 1.35, x: ev.x, y: ev.y, L: 1.4, big: true }); second.ball.material.depthTest = second.ring.material.depthTest = false;
       }
       flash?.(ev.x, ev.y, ev.big ? 90 : 20, ev.big ? '#ffd9a0' : '#ff9a40', ev.big ? 90 : 14, ev.big ? 0.8 : 0.18);
     },

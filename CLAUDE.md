@@ -95,7 +95,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## K2-Volga und RPG-Schütze (Krasny Vektor, 17.12.2026)
 
-- `vol` K2-Volga (Tier IV, Scud auf MAZ-543): Reichweite 2000, Mindestreichweite 750, Tempo 40, Öl 2,5/s, 20 Chips, alle 20 s eine Rakete mit 1000 Schaden, Radius 600 (Bene 17.12.2026, vorher 500; voll bis 200, am Rand 40 %), trifft auch Häuser, nur Boden. **Von der KI gewählt:** Preis 1.200.000, HP 900, Aufrichten 3 s, Flugzeit 5 s, der Abfall zum Rand. Sie steht und richtet die Rakete auf (`scudStep` in `sim.js`, `u.er`), Modell `model-volga.js`, Rakete in `rocket-fx.js` (`big`).
+- `vol` K2-Volga (Tier IV, Scud auf MAZ-543): Reichweite 2000, Mindestreichweite 750, Tempo 40, Öl 2,5/s, 100 Chips (Bene 17.12.2026, vorher 20), alle 20 s eine Rakete mit 1000 Schaden, Radius 600 (Bene 17.12.2026, vorher 500; voll bis 200, am Rand 40 %), trifft auch Häuser, nur Boden. **Von der KI gewählt:** Preis 1.200.000, HP 900, Aufrichten 3 s, Flugzeit 5 s, der Abfall zum Rand. Sie steht und richtet die Rakete auf (`scudStep` in `sim.js`, `u.er`), Modell `model-volga.js`, Rakete in `rocket-fx.js` (`big`).
 - `rpg` RPG-Schütze (Tier I, 75.000, keine Chips): Reichweite 750, 150 Schaden alle 3,5 s, 150 HP, nur Boden, kleine Sprengwirkung (60). **Fraktion Krasny Vektor, Tempo 60 und Sprengwirkung von der KI gewählt.** Test `test/volga.test.ts`.
 
 ## Tigr, Jeep von Krasny Vektor (Tier II, 17.12.2026)
