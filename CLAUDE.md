@@ -102,6 +102,12 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Lobster gehört jetzt Krasny Vektor. Offen (Bene baut): am Lobster-Modell statt der Kanone einen Flammenwerfer anbauen.
 - Die Einheiten-Übersicht im Hauptmenü (`units-menu.js`) ist eine Tabelle: eine Zeile je Fraktion, die Tiers von links nach rechts, kleine Karten (Leben, Schaden, Reichweite), alle Werte beim Daraufzeigen (`#um-tip`); passt auf 1600x900.
 
+## Admin-Seite folgt dem Spiel (Regel von Ben, 17.12.2026, gilt nur für Ben und die KI, Bene muss das nicht tun)
+
+- Jede Änderung am Spiel, die die Admin-Seite berührt (neue Einheit oder Befestigung, neue Fraktion, neue Forschung, neue Taktik, geänderte Zählung), baut die KI **im selben Zug** auf `staging` in die Admin-Seite ein: Namen in `CARD`/`FAC` in `public/admin-page.html`, Zählung in `src/stats.ts`, Messprotokoll bei geänderter Zählregel. Der Test `test/admin-names.test.ts` schlägt an, wenn eine Karte in `UNIT_CARDS`/`FORT_CARDS` auf der Admin-Seite keinen Namen hat.
+- Diese Admin-Teile gehen **zusammen mit dem Spielinhalt** auf `main`, nicht früher und nicht später: Wird eine Änderung nach der Abnahme nach `main` gezogen, zieht die KI den dazugehörigen Admin-Teil im selben Schritt mit. (Reine Admin-Verbesserungen ohne Spielbezug gehen weiter direkt auf `staging` und `main`, siehe Admin-Ausnahme.)
+- Die KI prüft die Admin-Seite regelmäßig: bei jedem Abschluss einer Spieländerung `npx vitest run` (enthält den Namenstest) und gelegentlich die Seite lokal im Browser ansehen (`wrangler dev`, `.dev.vars` mit `fake:ada`), ob neue Einheiten, Fraktionen und Karten sauber erscheinen.
+
 ## Tunnel der Rebellen (seit 17.12.2026, V256, Paket `docs/packages/tunnel.md`)
 
 - Befestigungskarte `tun` nur für Rebellen (`FORT_FACTION`/`fortOpen` in `rt-cards.js`): zwei Klicks, erst Eingang (`tun`, in der Bauzone), dann Ausgang (`tux`, getarnt, überall im Feld bis 2000 Länge, Mindestlänge 200); Aktion `fort {key:"tun", x, y, x2, y2}`; Preis 5.000 je angefangene 100 (`tunnel.js`). Zählt als eine Befestigung (nur `tun` hat `bld`), unzerstörbar (`wire`-Flag), Abreißen über `demolish` (auch über den Ausgang), 50 % zurück.
