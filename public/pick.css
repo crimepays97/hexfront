@@ -49,3 +49,28 @@
 #pick .pk-own.on{outline:3px solid #fff;outline-offset:2px}
 #pick [data-col]:disabled,#pick .pk-own:disabled{cursor:default;opacity:.5}
 #pick [data-col][aria-pressed=true]:disabled{opacity:1}
+
+/* Taktik-Wahl (tac-pick.js): vier Karten, zwei werden gewählt, 15 s */
+#tacpick{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2vh,24px);padding:clamp(56px,7vh,72px) clamp(10px,2vw,32px) 20px;overflow:auto;background:rgba(5,8,13,.86);font-family:'ShareTechMono','Courier New',monospace;color:#e8edf3;animation:pk-in .3s ease-out both}
+#tacpick .tp-top{display:flex;align-items:center;gap:24px;width:min(1400px,100%)}
+#tacpick .tp-h{flex:0 0 auto;display:flex;flex-direction:column;gap:4px;text-transform:uppercase}
+#tacpick .tp-h b{font-size:clamp(20px,2.4vw,34px);letter-spacing:.14em;color:#e3cd94}
+#tacpick .tp-h span{font-size:clamp(11px,1vw,14px);letter-spacing:.18em;opacity:.75}
+#tacpick .tp-bar{flex:1;height:10px;background:rgba(255,255,255,.12);overflow:hidden}
+#tacpick .tp-bar i{display:block;height:100%;width:100%;background:#e3cd94;transform-origin:left}
+#tacpick .tp-s{flex:0 0 auto;font-size:clamp(24px,2.6vw,38px);min-width:3ch;text-align:right}
+#tacpick .tp-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1vw,18px);width:min(1400px,100%)}
+#tacpick .tp-c{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.2vh,14px);padding:clamp(14px,3vh,36px) clamp(10px,1.1vw,20px) clamp(10px,2vh,20px);text-align:center;color:inherit;font:inherit;cursor:pointer;background:rgba(10,16,26,.92);border:2px solid rgba(227,205,148,.3);border-top:6px solid #e3cd94;transition:border-color .15s,box-shadow .15s,transform .15s}
+#tacpick .tp-c:not(:disabled):hover{transform:translateY(-4px);border-color:#e3cd94}
+#tacpick .tp-c[aria-checked="true"]{border-color:#e3cd94;box-shadow:0 0 36px rgba(227,205,148,.45),inset 0 0 0 2px #e3cd94;background:rgba(40,34,16,.92)}
+#tacpick .tp-c:disabled:not([aria-checked="true"]){opacity:.35;cursor:default}
+#tacpick .tp-i{color:#e3cd94;display:grid;place-items:center;height:clamp(64px,12vh,110px)}
+#tacpick .tp-n{font-size:clamp(16px,1.5vw,26px);letter-spacing:.08em;text-transform:uppercase;color:#e3cd94}
+#tacpick .tp-d{font-size:clamp(12px,.95vw,15px);line-height:1.45;opacity:.85}
+#tacpick .tp-m{display:flex;flex-direction:column;gap:3px;align-self:stretch;margin-top:auto;padding-top:10px;border-top:1px solid rgba(227,205,148,.3);font-size:clamp(12px,.9vw,14px);text-align:left}
+#tacpick .tp-m span{display:flex;justify-content:space-between}
+#tacpick .tp-c kbd{position:absolute;top:8px;right:10px;font:inherit;font-size:12px;opacity:.5}
+#tacpick .tp-ok{padding:12px 44px;font:inherit;font-size:clamp(13px,1.1vw,17px);letter-spacing:.2em;text-transform:uppercase;color:#06090e;background:#e3cd94;border:0;cursor:pointer}
+#tacpick .tp-ok:disabled{background:transparent;color:#e3cd94;border:1px solid rgba(227,205,148,.4);cursor:default}
+#tacpick .tp-w{font-size:12px;opacity:.75;letter-spacing:.1em;text-transform:uppercase;text-align:center}
+@media (max-width:900px){#tacpick .tp-row{grid-template-columns:repeat(2,minmax(0,1fr))}}

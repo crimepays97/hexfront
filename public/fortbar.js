@@ -36,7 +36,7 @@ const cooling = (c, key) => (key === 'strike' ? c.strikeCd : key === 'emp' ? c.e
 /** Third menu: tactics (for now only the air strike: click, then click the target). Never counts towards the emplacements. */
 export function tacbar(ctx) {
   const lang = ctx.lang === 'de' ? 'de' : 'en', t = TT[lang], money = Number(ctx.money) || 0;
-  const cards = TAC_CARDS.map((key) => {
+  const cards = TAC_CARDS.filter((key) => !ctx.tactics || ctx.tactics.includes(key)).map((key) => { // only the two strikes chosen before the match
     const price = ctx.tacPrices?.[key] ?? cardPrice(key), sel = ctx.placing === key, cd = cooling(ctx, key), off = !ctx.live || cd > 0 || (money < price && !sel), name = cardName(key, lang);
     const why = !ctx.live ? t.off : cd > 0 ? t.cool(cd) : sel ? t.put : money < price ? t.need : key === 'gunship' ? NOW[lang] : t.aim;
     return `<button type="button" class="hb-card hb-u${off ? ' hb-off' : ''}${sel ? ' hb-sel' : ''}" data-card="${key}" aria-disabled="${off}"${sel ? ' aria-pressed="true"' : ''} aria-label="${esc(`${name} · ${num(price, lang)} $ · ${why}`)}">` +

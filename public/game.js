@@ -43,6 +43,7 @@ import{createGunshipView}from'./gunship.js';
 import{createTutorial}from'./tutorial.js';
 import{gateUpdate,waitUpdate,spectUpdate}from'./waiting.js';
 import{pickUpdate}from'./pick.js';
+import{tacUpdate}from'./tac-pick.js';
 import{vsUpdate,endedShow,endedHide,endedOpen,replayHud}from'./flow.js';
 import{createMusic}from'./music.js';
 
@@ -109,7 +110,7 @@ const stopTally=()=>{MUSIC.endLeave();TALLY?.stop();TALLY=null;HL?.stop();HL=nul
 function tallyEnd(){const b=B();if(!b||SEAT===null)return;if(TUT.active)return showEnd();au();MUSIC.endBriefing();R.reset();R.orbit(R.cam.yawT,.86); // a steeper, map-like view for the briefing
 const names=[nameOf(0),nameOf(1)],colors=[0,1].map(t=>t===ME?barColor(COL.own,true):barColor(COL.enemy,false));
 // the key moment is looked for while the briefing runs
-const prepared=prepareHighlight(SESS.seed,b.log,b.tick,SESS.factions,SESS.record(b)).catch(e=>(console.error(e),null));
+const prepared=prepareHighlight(SESS.seed,b.log,b.tick,{factions:SESS.factions,tactics:SESS.tactics},SESS.record(b)).catch(e=>(console.error(e),null));
 TALLY=runTally({b,lang:LANG,names,colors,
 project:(x,y,z)=>R.projC(x,y,z),sim:k=>R.sim(k),focus:(x,y,z)=>R.focus(x,y,z),sound:tallySound,onDone:skipped=>{TALLY=null;R.reset();if(skipped)return finale(); // skipping the analysis still plays the closing scene
 keyMoment(prepared,names,colors)}})}
@@ -148,7 +149,7 @@ const t='◧ '+(LANG==='de'?'Analyse':'Analysis');if(t!==VBT){VBT=t;VB.textConte
 const w=MB.offsetWidth;if(w!==VBW){VBW=w;VB.style.left=(MB.offsetLeft+w+8)+'px'}}
 const winnerName=()=>SESS.winner===0||SESS.winner===1?nameOf(SESS.winner):'';
 function showEnded(done){endedShow({lang:LANG,replayDone:done,winner:winnerName(),onMenu:toMenu,onReplay:()=>{REPDONE=false;if(SESS.startReplay()){resetField();CDW=false}}})}
-function onState(st){const prev=S.ph;if((st.ph==='lobby'||st.ph==='pick')&&prev==='over')newMatchColors();setFoeColor(st.colors?.[st.seat===1?0:1]);SESS.setState(st);S.ph=SESS.ph==='play'?'bat':SESS.ph;
+function onState(st){const prev=S.ph;if((st.ph==='lobby'||st.ph==='pick'||st.ph==='tac')&&prev==='over')newMatchColors();setFoeColor(st.colors?.[st.seat===1?0:1]);SESS.setState(st);S.ph=SESS.ph==='play'?'bat':SESS.ph;
 // an old address of a finished game: ask first, nothing starts by itself
 if(S.ph==='over'&&prev==='lobby'&&!ENDSEEN){ENDSEEN=true;showEnded(false)}
 if(S.ph!=='over'){endedHide();hideMatchEnd();stopTally();ENDWAIT=0;ENDSEEN=true}
@@ -198,7 +199,7 @@ let unitsOpen=false;const artCss=document.createElement('style'),artDone=new Set
 let artModel=null;function cardArt(){for(const c of BARS.querySelectorAll('#hotbar .hb-open [data-card],#hotbar .hb-open [data-build],#sidebars [data-card],#sidebars [data-build]')){const k=c.dataset.card||c.dataset.build;if(artDone.has(k))continue;artDone.add(k);try{artModel??=createCardModel();const url=artModel.portrait(k);if(url)artCss.textContent+=`#bars :is([data-card="${k}"],[data-build="${k}"]) .hb-art{background-image:url(${url})}#bars :is([data-card="${k}"],[data-build="${k}"]) .hb-img{display:none}`}catch(err){console.warn('card picture',k,err)}}}
 const hctx=()=>{const v=view(),b=B();return{lead:workerCard(fctx()),open:unitsOpen?[1,2,3,4]:[],faction:b?.factions?.[ME],noHood:!!SESS.botLv?.includes('tutorial'),lang:LANG,money:v.money,chips:v.p?v.p.chips[ME]:0,queue:v.q,maxQueue:RT.maxQueue,live:live(),tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs}};
 let LABTAB='yard';
-const fctx=()=>{const v=view(),b=v.p;return{faction:b?.factions?.[ME],labTab:LABTAB,tacPrices:b?{gunship:tacPrice(b,ME,'gunship'),nuke:tacPrice(b,ME,'nuke')}:undefined,prices:b?{chip:buildPrice(b,ME,'chip'),lab:buildPrice(b,ME,'lab'),sat:buildPrice(b,ME,'sat')}:undefined,gnssCost:b?gnssPrice(b,ME):undefined,lang:LANG,money:v.money,live:live(),forts:fortsOf(b),kinds:b?b.units.reduce((k,u)=>{if(u.team===ME&&!u.dead&&U[u.t].bld)k[u.t]=(k[u.t]||0)+1;return k},{}):{},maxForts:RT.maxForts,maxPerFort:RT.maxPerFort,placing:PLACING,oil:b?b.oil[ME]:0,oilLv:b?b.oilLv[ME]:0,chips:v.p?v.p.chips[ME]:0,chipLv:b?b.chipLv[ME]:0,airLv:b?b.airLv[ME]:0,chip:!!b&&b.chip[ME],lab:!!b&&b.lab[ME],study:b?b.study[ME]:{},research:b?b.research[ME]:{},sat:!!b&&b.sat[ME],gnss:!!b&&!!b.gnss&&b.gnss[ME],gnssWait:b&&b.gnssAt?Math.max(0,Math.ceil((b.gnssAt[ME]+RT.gnssLock-b.tick)/60)):0,research:b?b.research[ME]:{},empCd:b&&b.empAt?Math.max(0,Math.ceil((b.empAt[ME]+RT.empCool-b.tick)/60)):0,gunCd:b&&b.gunAt?Math.max(0,Math.ceil((b.gunAt[ME]+RT.gunCool-b.tick)/60)):0,nukeCd:b&&b.nukeAt?Math.max(0,Math.ceil((b.nukeAt[ME]+RT.nukeCool-b.tick)/60)):0,strikeCd:b&&b.strikeAt?Math.max(0,Math.ceil((b.strikeAt[ME]+RT.strikeCool-b.tick)/60)):0,workers:b?b.workers[ME]:0,works:b?b.works[ME]:{},demand:b?oilDemand(b,ME):0}};
+const fctx=()=>{const v=view(),b=v.p;return{faction:b?.factions?.[ME],tactics:b?.tactics?.[ME]||null,labTab:LABTAB,tacPrices:b?{gunship:tacPrice(b,ME,'gunship'),nuke:tacPrice(b,ME,'nuke')}:undefined,prices:b?{chip:buildPrice(b,ME,'chip'),lab:buildPrice(b,ME,'lab'),sat:buildPrice(b,ME,'sat')}:undefined,gnssCost:b?gnssPrice(b,ME):undefined,lang:LANG,money:v.money,live:live(),forts:fortsOf(b),kinds:b?b.units.reduce((k,u)=>{if(u.team===ME&&!u.dead&&U[u.t].bld)k[u.t]=(k[u.t]||0)+1;return k},{}):{},maxForts:RT.maxForts,maxPerFort:RT.maxPerFort,placing:PLACING,oil:b?b.oil[ME]:0,oilLv:b?b.oilLv[ME]:0,chips:v.p?v.p.chips[ME]:0,chipLv:b?b.chipLv[ME]:0,airLv:b?b.airLv[ME]:0,chip:!!b&&b.chip[ME],lab:!!b&&b.lab[ME],study:b?b.study[ME]:{},research:b?b.research[ME]:{},sat:!!b&&b.sat[ME],gnss:!!b&&!!b.gnss&&b.gnss[ME],gnssWait:b&&b.gnssAt?Math.max(0,Math.ceil((b.gnssAt[ME]+RT.gnssLock-b.tick)/60)):0,research:b?b.research[ME]:{},empCd:b&&b.empAt?Math.max(0,Math.ceil((b.empAt[ME]+RT.empCool-b.tick)/60)):0,gunCd:b&&b.gunAt?Math.max(0,Math.ceil((b.gunAt[ME]+RT.gunCool-b.tick)/60)):0,nukeCd:b&&b.nukeAt?Math.max(0,Math.ceil((b.nukeAt[ME]+RT.nukeCool-b.tick)/60)):0,strikeCd:b&&b.strikeAt?Math.max(0,Math.ceil((b.strikeAt[ME]+RT.strikeCool-b.tick)/60)):0,workers:b?b.workers[ME]:0,works:b?b.works[ME]:{},demand:b?oilDemand(b,ME):0}};
 // research under way: one line each over the unit bar, and a short notice in the middle of the screen when it is through
 const ST=document.createElement('div');ST.id='study';BARS.append(ST);const DONE=document.createElement('div');DONE.id='studydone';DONE.setAttribute('role','status');document.body.append(DONE);let doneTimer=0;const studyArt=new Set();
 function researchArt(k){if(studyArt.has(k))return;studyArt.add(k);try{artModel??=createCardModel();const url=artModel.portrait('r_'+k);if(url)artCss.textContent+=`.res-art[data-res="${k}"]::after{background-image:url(${url})}`}catch(err){console.warn('research picture',k,err)}}
@@ -268,6 +269,7 @@ spectUpdate({show:JOINED&&!GATE&&SEAT===null&&!SESS.replaying,lang:LANG,names:[n
 function vsRefresh(){const me=ME,foe=1-ME,bot=!!SESS.bots[foe],show=SEAT!==null&&SESS.ph==='lobby'&&!GATE&&!!SESS.names[0]&&!!SESS.names[1];
 if(show&&bot&&!SESS.ready[me]&&navigator.webdriver&&!/[?&]pick\b/.test(location.search))send({type:'ready'}); // automated browsers are ready at once
 pickUpdate({show:SEAT!==null&&SESS.ph==='pick'&&!GATE,lang:LANG,endAt:SESS.pickEnd-SESS.off,chosen:SESS.facs&&SESS.facs[ME]||null,color:COL.own,onHover:()=>{if(au()&&!MUTE){const t=AC.currentTime;tn(MG,t,.035,2100,1500,.14,'square');tn(MG,t,.05,320,200,.12,'triangle')}},onColor:c=>{setColor('own',c,store);ui()},onPick:f=>send({type:'faction',faction:f,color:COL.own})});
+tacUpdate({show:SEAT!==null&&SESS.ph==='tac'&&!GATE,lang:LANG,endAt:SESS.tacEnd-SESS.off,chosen:SESS.tacChosen||null,onPick:k=>send({type:'tactics',keys:k})});
 vsUpdate({show,lang:LANG,meName:SESS.names[me]||'',foeName:SESS.names[foe]||'',meAvatar:SESS.avatars[me],foeAvatar:SESS.avatars[foe],meReady:!!SESS.ready[me],foeReady:bot||!!SESS.ready[foe],foeOnline:bot||!!SESS.online[foe],onReady:()=>send({type:'ready'})})}
 
 // ---------- effects: the simulation's events become sound, particles and wrecks ----------

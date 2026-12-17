@@ -130,6 +130,8 @@ const newStats = () => ({
   hired: [0, 0], income: [0, 0], oilSales: [0, 0], oilSold: [0, 0], oilMade: [0, 0], oilUsed: [0, 0], given: [0, 0], gnssPaid: [0, 0],
 });
 /** What the next gunship or atom bomb costs this side: the card price, times RT.tacGrow for every one it has already called in. */
+/** The four tactical strikes; each side takes two of them into the match (`opts.tactics`, chosen after the faction). */
+export const TACTICS = ["strike", "emp", "gunship", "nuke"];
 export const tacPrice = (b, team, key) => Math.round(cardPrice(key) * RT.tacGrow ** (b?.st?.placed?.[team]?.[key] ?? 0));
 const bumpKey = (arr, team, key, n = 1) => arr.map((o, i) => (i === team ? { ...o, [key]: (o[key] ?? 0) + n } : o));
 const bumpNum = (arr, team, n) => arr.map((v, i) => (i === team ? v + n : v));
@@ -174,6 +176,7 @@ export function createRt(seed, opts = {}) {
   b.townContest = false; // units of both sides are in the town: nobody collects
   b.holder = null;
   b.oil = [RT.oilStart, RT.oilStart];
+  b.tactics = [opts.tactics?.[0] ?? null, opts.tactics?.[1] ?? null]; // the two strikes each side may use (null: all four)
   b.factions = [opts.factions?.[0] ?? null, opts.factions?.[1] ?? null]; // what each side chose before the match (factions.js)
   b.fac = b.factions.map(facMods);
   b.oilLv = b.fac.map((f) => f.oil);
@@ -304,6 +307,7 @@ function applyOne(b, team, a) {
     b.st = { ...b.st, placed: bumpKey(b.st.placed, team, a.key, 1) };
     return null;
   }
+  if (TACTICS.includes(a?.type) && b.tactics?.[team] && !b.tactics[team].includes(a.type)) return "tactic"; // not one of the two chosen strikes
   if (a?.type === "strike") {
     if (!Number.isFinite(a.x) || !Number.isFinite(a.y)) return "bad";
     if (b.tick - b.strikeAt[team] < RT.strikeCool) return "cool";

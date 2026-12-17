@@ -26,6 +26,7 @@ export function fortCheck(b: RtMatch, team: 0 | 1, a: { key: string; x: number; 
 export function rtApply(b: RtMatch, team: 0 | 1, a: unknown): string | null;
 export const LEAD: number;
 export const SPEEDS: number[];
+export const TACTICS: string[];
 export function clockTick(c: { startAt: number; speed?: number; speedAt?: number; speedTick?: number }, t: number): number;
 export function rtValid(a: unknown): boolean;
 export function rtEntry(tick: number, team: number, a: unknown): RtLogEntry | null;
