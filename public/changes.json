@@ -1624,7 +1624,7 @@
     },
     {
       "status": "test",
-      "version": 288,
+      "version": 290,
       "theme": "Einheiten",
       "id": "k2-volga",
       "icon": "🚀",
@@ -1644,6 +1644,10 @@
         {
           "sha": "5f49fdd",
           "text": "Flug, Einschlag und Radius (der Commit enthält auch Rekruten-Bild und Zwischenkopien)."
+        },
+        {
+          "sha": "82c08a1",
+          "text": "Chips 100, Explosion über dem Nebel."
         }
       ],
       "history": [
@@ -1664,6 +1668,26 @@
             {
               "sha": "5f49fdd",
               "text": "Flug, Einschlag und Radius (der Commit enthält auch Rekruten-Bild und Zwischenkopien)."
+            }
+          ]
+        },
+        {
+          "id": "volga-chips-nebel",
+          "version": 290,
+          "theme": "Einheiten",
+          "icon": "🚀",
+          "title": "K2-Volga: 100 Chips, Explosion im Nebel sichtbar",
+          "what": "Die K2-Volga kostet 100 Mikrochips, und ihre Explosion ist auch im Nebel zu sehen.",
+          "try": "Die Volga in ein Gebiet schießen lassen, das keine eigene Einheit sieht.",
+          "why": "Wunsch von Bene.",
+          "details": [
+            "Mikrochips 100 statt 20.",
+            "Feuerball, Rauch und Druckring werden über dem Nebel gezeichnet."
+          ],
+          "commits": [
+            {
+              "sha": "82c08a1",
+              "text": "Chips und Explosion über dem Nebel."
             }
           ]
         }
