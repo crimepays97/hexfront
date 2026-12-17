@@ -891,7 +891,7 @@
     {
       "id": "guerillero",
       "status": "test",
-      "version": 283,
+      "version": 285,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -953,6 +953,10 @@
         {
           "sha": "10ba687",
           "text": "Rebellen: zwei Arbeiter zum Start statt Rabatt, Forschung Anwerbekampagne (20 % billiger, 300.000); Kartell: Forschung Auf Koks (20 % schneller, 300.000); Macheten-Biker; Forschung in der Einheiten-Übersicht."
+        },
+        {
+          "sha": "01e1516",
+          "text": "Besatzung der Befestigungen trägt das Standardmännchen der Fraktion (Agent für AURORA, Amateur für Krasny Vektor); Karten zeigen Befestigungen ohne Männchen."
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -1049,12 +1053,12 @@
         },
         {
           "id": "rebellen-nachbesserung-3",
-          "version": 283,
+          "version": 285,
           "theme": "Spielregeln",
           "icon": "🕳️",
           "title": "Rebellen: Tunnel sichtbar, Anziehung 500, Molotow-Flammen, Pilot",
           "what": "Der Tunnel ist besser zu sehen und zieht Einheiten an; das Molotow-Feuer sieht aus wie viele kleine Flammen.",
-          "try": "Als Rebellen einen Tunnel setzen und Tunnelgräber bestellen: Sie laufen aus bis zu 500 Entfernung zum Eingang und graben. Im fertigen Tunnel sieht man die eigenen Männer als Umrisse unter dem Boden. Molotow-Werfer: Das Feuer zieht 15 Leben pro Sekunde ab. Panzerfaust auf Infanterie feuern: Sprengwirkung wie eine große Granate. Tunnel weit vor deinen Einheiten setzen und zusehen, wie er erst mit dem Gräber fest wird. Als Rebellen starten und die zwei Arbeiter sehen; im Forschungszentrum (Reiter Einheiten) die Anwerbekampagne kaufen.",
+          "try": "Als Rebellen einen Tunnel setzen und Tunnelgräber bestellen: Sie laufen aus bis zu 500 Entfernung zum Eingang und graben. Im fertigen Tunnel sieht man die eigenen Männer als Umrisse unter dem Boden. Molotow-Werfer: Das Feuer zieht 15 Leben pro Sekunde ab. Panzerfaust auf Infanterie feuern: Sprengwirkung wie eine große Granate. Tunnel weit vor deinen Einheiten setzen und zusehen, wie er erst mit dem Gräber fest wird. Als Rebellen starten und die zwei Arbeiter sehen; im Forschungszentrum (Reiter Einheiten) die Anwerbekampagne kaufen. Mit AURORA oder Krasny Vektor ein MG-Nest oder die Artillerie setzen und die Besatzung ansehen.",
           "why": "Der Tunnel soll im Spiel lesbar sein, und das Feuer soll nach Feuer aussehen, nicht nach Bodenfleck.",
           "details": [
             "Eingang zieht eigene Gräber und Infanterie aus 500 an, sie gehen bei 45 Abstand hinein.",
@@ -1071,7 +1075,8 @@
             "Guerillero (und damit der Berittene): 20 Schaden alle 0,4 s statt 15 alle 0,5 s. Das Pferd ist 10 % schneller (121). Der Berittene kostet 130.000 $.",
             "Rebellen: kein 10-%-Rabatt mehr, dafür zwei Arbeiter von Anfang an (der erste gekaufte kostet trotzdem 20.000, 50 bleibt das Maximum, die zwei freien lassen sich nicht verkaufen).",
             "Neue Forschung für die Rebellen „Anwerbekampagne“ (300.000): alle Einheiten 20 % billiger in Geld und Mikrochips. Neue Forschung fürs Drogenkartell „Auf Koks“ (300.000): alle Einheiten 20 % schneller.",
-            "Der Guerilla-Biker heißt jetzt Macheten-Biker. Die Einheiten-Übersicht zeigt auch die Forschungen: oben die für alle Fraktionen, darunter die der einzelnen Fraktion in ihrer Spalte."
+            "Der Guerilla-Biker heißt jetzt Macheten-Biker. Die Einheiten-Übersicht zeigt auch die Forschungen: oben die für alle Fraktionen, darunter die der einzelnen Fraktion in ihrer Spalte.",
+            "Jede Fraktion hat ein Standardmännchen als Besatzung der Befestigungen: Terra Firma der normale Soldat, Kartell der Hoodlum, Rebellen der Guerillero, AURORA ein Agent im Smoking mit Fliege, Krasny Vektor ein Amateur mit dünner Weste, Knieschonern und altem Stahlhelm. In den Karten und der Einheiten-Übersicht stehen die Befestigungen ohne Männchen, auf dem Schlachtfeld sitzen die der eigenen Fraktion drin."
           ],
           "commits": [
             {
@@ -1109,6 +1114,10 @@
             {
               "sha": "10ba687",
               "text": "Rebellen: zwei Arbeiter zum Start statt Rabatt, Forschung Anwerbekampagne (20 % billiger, 300.000); Kartell: Forschung Auf Koks (20 % schneller, 300.000); Macheten-Biker; Forschung in der Einheiten-Übersicht."
+            },
+            {
+              "sha": "01e1516",
+              "text": "Besatzung der Befestigungen trägt das Standardmännchen der Fraktion (Agent für AURORA, Amateur für Krasny Vektor); Karten zeigen Befestigungen ohne Männchen."
             }
           ]
         }
