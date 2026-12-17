@@ -107,7 +107,7 @@ body.menu #hud{z-index:12}
 #units .ct-row b{font-weight:normal;color:#eef5fa;text-align:right}
 #units .um-foot{margin-top:auto;padding-top:10px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
 #units .um-foot b{font-size:18px;color:#ffd23f;font-weight:600}
-#units .um-foot .um-chips{color:#7fd8ff}
+#units .um-foot .um-chips{color:#7fd8ff;white-space:nowrap;font-size:15px}
 #units .um-foot span{margin-left:auto;color:#8fa3b3}
 
 /* "All units": one table, a row per faction, the tiers left to right, small cards (units-menu.js) */
@@ -117,7 +117,7 @@ body.menu #hud{z-index:12}
 #units .um-k .um-pic{height:62px;margin:0 0 2px}
 #units .um-kn{font-size:13px;color:#fff;letter-spacing:.02em;line-height:1.15;min-height:15px}
 #units .um-kp{color:#ffd23f;font-weight:600;font-size:12.5px}
-#units .um-kp i{font-style:normal;color:#7fd8ff;font-weight:400;margin-left:6px;font-size:11px}
+#units .um-kp i{display:block;font-style:normal;color:#7fd8ff;font-weight:400;margin-left:0;font-size:11px;white-space:nowrap}
 #units .um-k>span{display:flex;justify-content:space-between;color:#8fa3b3}
 #units .um-k>span em{font-style:normal}
 #units .um-k>span b{font-weight:400;color:#e6eef4}
