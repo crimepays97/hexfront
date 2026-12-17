@@ -748,6 +748,30 @@
         "Gegen den Bot wählt der Bot zwei zufällige; im Tutorial bleiben alle vier offen.",
         "Wer nicht bestätigt (auch mit nur einer angeklickten Karte), bekommt zwei per Los."
       ]
+    },
+    {
+      "id": "einheiten-je-fraktion",
+      "status": "test",
+      "version": 254,
+      "theme": "Spielregeln",
+      "icon": "🪖",
+      "title": "Jede Fraktion hat ihr eigenes Einheiten-Set",
+      "what": "Jede Einheit gehört jetzt genau einer Fraktion und ist nur dort bestellbar. Krasny Vektor hat einen eigenen Scharfschützen („Ochotnik“, mehr Schaden, anderes Aussehen), die Terra Firma den Scharfschützen mit etwas mehr Reichweite. Die Einheiten-Übersicht im Hauptmenü zeigt eine Tabelle Fraktion mal Tier und jede Fraktion mit ihren Karten.",
+      "try": "Im Hauptmenü „Einheiten“ öffnen: oben die Tabelle, darunter je Fraktion die Karten. Ein Spiel gegen den Bot mit verschiedenen Fraktionen starten: die Einheitenleiste zeigt nur die Karten der gewählten Fraktion (Geheimdienst hat vorerst nur den Radar-LKW).",
+      "commits": [
+        {
+          "sha": "1a1a2fc",
+          "text": "Neue Zuordnung der Einheitenkarten, Ochotnik (Waffe snk, Modell), Bot und Server angepasst, Übersicht nach Fraktion, Tests."
+        }
+      ],
+      "why": "Die Fraktionen sollen sich nicht nur durch Boni, sondern durch ihre Einheiten unterscheiden.",
+      "details": [
+        "Terra Firma: Sturmsoldat, Grenadier, Scharfschütze, Sanitäts-LKW, Javelin, Mosquito, Kampfpanzer, Cobra, Mastodon, Bomber.",
+        "Kartell: Hoodlum, Guerilla-Biker. Krasny Vektor: Scorcher, Rekruten-Trupp, Ochotnik, Lobster. Freiheitskämpfer: Pionier, Technical. AURORA: Radar-LKW.",
+        "Scharfschütze Terra Firma: Reichweite 1375, Schaden 150. Ochotnik: Reichweite 1250, Schaden 170. Gleicher Preis.",
+        "AURORA kann vorerst nichts kämpfen und wird vom Bot nie gezogen; Tier II und III folgen.",
+        "Der Lobster bekommt später von Bene einen Flammenwerfer statt der Kanone."
+      ]
     }
   ]
 }
