@@ -1284,6 +1284,48 @@
         "480 Schaden alle 4,1 Sekunden, 1,5 Öl/s.",
         "Nur Bodenziele."
       ]
+    },
+    {
+      "status": "test",
+      "version": 272,
+      "id": "fraktionsfarben",
+      "theme": "Darstellung",
+      "icon": "🎨",
+      "title": "Neue Fraktionsfarben",
+      "what": "Rebellen gelb, Krasny Vektor rot, Terra Firma grün, AURORA marineblau, Drogenkartell schwarz.",
+      "try": "Die Fraktionswahl und die Einheiten-Übersicht ansehen.",
+      "commits": [
+        {
+          "sha": "d5db3c3",
+          "text": "Fraktionsfarben (im selben Commit: Gazprom-Forschung)."
+        }
+      ],
+      "why": "Wunsch von Bene.",
+      "details": [
+        "Schwarz hat einen weißen Rand, damit es auf dunklem Grund lesbar ist.",
+        "Die Spielerfarben im Match sind unverändert."
+      ]
+    },
+    {
+      "status": "test",
+      "version": 272,
+      "id": "gazprom-aktien",
+      "theme": "Spielregeln",
+      "icon": "📈",
+      "title": "Forschung „Gazprom-Aktien kaufen“",
+      "what": "Krasny Vektor kann für 500.000 $ Aktien kaufen und bekommt je Bohrturmstufe 1.000 $/s mehr.",
+      "try": "Als Krasny Vektor im Forschungszentrum forschen und die Einnahmen ansehen.",
+      "commits": [
+        {
+          "sha": "d5db3c3",
+          "text": "Gazprom-Forschung (im selben Commit: Fraktionsfarben)."
+        }
+      ],
+      "why": "Eigene Forschung für Krasny Vektor.",
+      "details": [
+        "500.000 $, Reiter Hinterhof.",
+        "+1.000 $/s je Bohrturmstufe."
+      ]
     }
   ]
 }
