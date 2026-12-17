@@ -110,21 +110,47 @@ body.menu #hud{z-index:12}
 #units .um-foot .um-chips{color:#7fd8ff}
 #units .um-foot span{margin-left:auto;color:#8fa3b3}
 
-/* "All units": one table of the five factions by tier, then each faction with its cards */
-#units .um-ov{display:grid;gap:1px;background:#ffffff1a;border:1px solid #ffffff22}
-#units .um-ovr{display:grid;grid-template-columns:90px repeat(5,minmax(0,1fr));gap:1px}
-#units .um-ovr>*{background:#1b242d;padding:8px 10px;min-width:0}
-#units .um-ovf{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;color:var(--fc);text-decoration:none;border-top:4px solid var(--fc);font-size:14px;letter-spacing:.04em}
-#units .um-ovf:hover,#units .um-ovf:focus-visible{background:#222e39}
-#units .um-ovf .fc-logo{width:38px;height:38px}
-#units .um-ovt{color:#8fa3b3;font-size:13px;letter-spacing:.12em;text-transform:uppercase;display:flex;align-items:center}
-#units .um-ovc{display:flex;flex-wrap:wrap;align-content:flex-start;gap:5px}
-#units .um-ovc i{font-style:normal;font-size:13px;padding:2px 8px;border:1px solid color-mix(in srgb,var(--fc) 55%,transparent);color:#e6eef4;background:color-mix(in srgb,var(--fc) 12%,transparent)}
-#units .um-ovc em{color:#ffffff55;font-size:13px}
-#units .um-f{margin-top:26px;border-top:4px solid var(--fc);padding-top:4px}
-#units h3.um-fh{display:flex;align-items:center;gap:12px;margin:10px 0 4px;color:var(--fc)}
-#units h3.um-fh .fc-logo{width:44px;height:44px}
-#units h3.um-fh small{margin-left:8px;font-size:13px;letter-spacing:.08em;color:#8fa3b3;text-transform:none}
-#units h4{margin:14px 0 8px;font-weight:400;font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:#8fa3b3}
-#units .um-none{color:#ffffff66;padding:8px 0}
-@media (max-width:900px){#units .um-ovr{grid-template-columns:70px repeat(5,minmax(0,1fr))}#units .um-ovc i,#units .um-ovf b{font-size:11px}}
+/* "All units": one table, a row per faction, the tiers left to right, small cards (units-menu.js) */
+#units .um-body{padding-top:14px}
+#units .um-tab{display:grid;gap:1px;background:#ffffff1a;border:1px solid #ffffff22;min-width:min-content}
+#units .um-tr{display:grid;grid-template-columns:128px minmax(min-content,4fr) minmax(min-content,1.3fr) minmax(min-content,3fr) minmax(min-content,2fr);gap:1px}
+#units .um-tr>*{background:#1b242d;min-width:0}
+#units .um-th>span{padding:8px 10px;color:#8fa3b3;font-size:13px;letter-spacing:.14em;text-transform:uppercase;display:flex;flex-direction:column;gap:1px}
+#units .um-th small{font-size:11px;letter-spacing:.04em;text-transform:none;opacity:.7}
+#units .um-tf{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 6px;text-align:center;color:var(--fc);border-left:4px solid var(--fc)}
+#units .um-tf .fc-logo{width:42px;height:42px}
+#units .um-tf b{font-weight:600;font-size:14px;letter-spacing:.04em;line-height:1.15}
+#units .um-tf small{font-size:11px;color:#8fa3b3;line-height:1.2}
+#units .um-tc{display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;padding:8px}
+#units .um-tc>em{color:#ffffff44;font-size:13px;align-self:center;margin:auto}
+#units .um-k{width:116px;display:flex;flex-direction:column;gap:2px;padding:6px 7px 7px;background:#222e39;border:1px solid color-mix(in srgb,var(--fc) 40%,transparent);border-top:3px solid var(--fc);font-size:11.5px;line-height:1.3;cursor:default;outline:0}
+#units .um-k:hover,#units .um-k:focus-visible{background:#2b3a48;border-color:var(--fc)}
+#units .um-k .um-pic{height:62px;margin:0 0 2px}
+#units .um-kn{font-size:13px;color:#fff;letter-spacing:.02em;line-height:1.15;min-height:15px}
+#units .um-kp{color:#ffd23f;font-weight:600;font-size:12.5px}
+#units .um-kp i{font-style:normal;color:#7fd8ff;font-weight:400;margin-left:6px;font-size:11px}
+#units .um-k>span{display:flex;justify-content:space-between;color:#8fa3b3}
+#units .um-k>span em{font-style:normal}
+#units .um-k>span b{font-weight:400;color:#e6eef4}
+#units .um-hint{margin:8px 0 0;color:#8fa3b3;font-size:12px}
+#um-tip{position:fixed;z-index:90;width:300px;pointer-events:none;background:#1e2831;border:1px solid #ffffff55;padding:10px 14px 12px;box-shadow:0 8px 28px #000a;font-size:13.5px;line-height:1.35;color:#dfe8ef}
+#um-tip[hidden]{display:none}
+#um-tip .ct-name{font-size:18px;letter-spacing:.06em;color:#fff;padding-bottom:4px;border-bottom:1px solid #ffffff2e;margin-bottom:6px}
+#um-tip .ct-desc,#um-tip .ct-note{color:#b9c8d4;margin-bottom:8px}
+#um-tip .ct-special{color:#ffcc33;font-style:italic;margin-bottom:8px}
+#um-tip .ct-special em{font-style:normal;font-weight:700;color:#ff6a5e}
+#um-tip .ct-row{display:flex;justify-content:space-between;gap:12px;color:#8fa3b3}
+#um-tip .ct-row b{font-weight:normal;color:#eef5fa;text-align:right}
+@media (max-width:1100px){#units .um-tab{overflow-x:auto}}
+/* tighter, so five faction rows fit a 1600x900 screen */
+#units header{padding:8px 20px}
+#units h2{font-size:20px}
+#units .um-body{padding:8px 16px 16px}
+#units .um-th>span{padding:4px 8px}
+#units .um-tf{padding:4px}
+#units .um-tf .fc-logo{width:30px;height:30px}
+#units .um-tf small{display:none}
+#units .um-tc{padding:5px;gap:5px}
+#units .um-k{width:104px;padding:4px 6px 5px;font-size:11px;line-height:1.2}
+#units .um-k .um-pic{height:40px}
+#units .um-kn{font-size:12px}

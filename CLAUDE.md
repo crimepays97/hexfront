@@ -93,7 +93,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Jede Einheitenkarte gehört genau einer Fraktion (`UNIT_FACTION` in `rt-cards.js`, `unitOpen(key, faction)`; die Simulation lehnt fremde Karten mit Fehler `faction` ab, die Leiste zeigt sie nicht, der Bot kauft sie nicht). Terra Firma (`aegis`, "Westliche Armee"): Sturmsoldat, Grenadier, Scharfschütze, Sanitäts-LKW, Javelin, Mosquito, Kampfpanzer, Cobra, Mastodon, Bomber. Kartell: Hoodlum, Guerilla-Biker. Krasny Vektor: Scorcher, Rekruten-Trupp, Ochotnik, Lobster. Freiheitskämpfer (Rebellen): Pionier, Technical. AURORA (Geheimdienst): Radar-LKW, sonst noch nichts (Tier II und III folgen); Bots ziehen AURORA nie (`BOT_FACTIONS`). Ohne Fraktion (Tutorial, Tests) gilt der alte offene Satz (nicht: bik, rek, pio, med, lob, rad, snk). Test: `test/unit-sets.test.ts`.
 - Zwei Scharfschützen: `snp` (Terra Firma) Reichweite 1375, Schaden 150; `snk` "Ochotnik" (Krasny Vektor) Reichweite 1250, Schaden 170, gleicher Preis und Tier; eigenes Modell (Pelzmütze, roter Schal, Bullpup-Gewehr) in `model-soldier.js`.
 - Lobster gehört jetzt Krasny Vektor. Offen (Bene baut): am Lobster-Modell statt der Kanone einen Flammenwerfer anbauen.
-- Die Einheiten-Übersicht im Hauptmenü (`units-menu.js`) zeigt oben eine Tabelle Fraktion mal Tier, darunter jede Fraktion mit ihren Karten.
+- Die Einheiten-Übersicht im Hauptmenü (`units-menu.js`) ist eine Tabelle: eine Zeile je Fraktion, die Tiers von links nach rechts, kleine Karten (Leben, Schaden, Reichweite), alle Werte beim Daraufzeigen (`#um-tip`); passt auf 1600x900.
 
 ## Taktik-Wahl: zwei von vier Schlägen (seit 17.12.2026, V253)
 
