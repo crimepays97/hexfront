@@ -1001,6 +1001,10 @@
         {
           "sha": "77e0815",
           "text": "Rebellen: Schrott statt Pionier, Heckenschütze, Panzerkarre, Planierpanzer"
+        },
+        {
+          "sha": "8a2b9bc",
+          "text": "Nachtrag Ben: 0,1 Schrott/s je Infanterist, Wrack 1 Schrott je 10 Leben, Preise 500/600 Schrott"
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -1191,6 +1195,10 @@
             {
               "sha": "77e0815",
               "text": "Pionier entfernt, Schrott als Ressource, Heckenschütze, Panzerkarre, Planierpanzer"
+            },
+            {
+              "sha": "8a2b9bc",
+              "text": "Nachtrag Ben: 0,1 Schrott/s je Infanterist, Wrack 1 Schrott je 10 Leben, Preise 500/600 Schrott"
             }
           ]
         }
