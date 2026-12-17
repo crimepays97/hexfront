@@ -843,7 +843,7 @@
     {
       "id": "guerillero",
       "status": "test",
-      "version": 269,
+      "version": 270,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -881,6 +881,10 @@
         {
           "sha": "647feb3",
           "text": "Pilot des DIY-Helikopters im Rebellen-Look."
+        },
+        {
+          "sha": "b04f9a8",
+          "text": "Panzerfaust fliegt fast gerade mit leichtem Bogen."
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -977,7 +981,7 @@
         },
         {
           "id": "rebellen-nachbesserung-3",
-          "version": 269,
+          "version": 270,
           "theme": "Spielregeln",
           "icon": "🕳️",
           "title": "Rebellen: Tunnel sichtbar, Anziehung 500, Molotow-Flammen, Pilot",
@@ -988,7 +992,8 @@
             "Eingang zieht eigene Gräber und Infanterie aus 500 an, sie gehen bei 45 Abstand hinein.",
             "Eigene Männer im Tunnel als Röntgen-Umrisse, gebückter Gang, Grabanimation, Linie am Boden von Eingang zu Ausgang (der Gegner sieht sie nicht).",
             "Molotow-Feuer: viele kleine Flammen ohne Bodentextur, 2 % Maximalleben pro Sekunde (vorher 5 %).",
-            "Pilot des DIY-Helikopters im Look der Rebellen-Infanterie."
+            "Pilot des DIY-Helikopters im Look der Rebellen-Infanterie.",
+            "Panzerfaust: Rakete fliegt fast gerade zum Ziel mit leichtem Bogen, nicht wie der Javelin hoch und im Sturzflug."
           ],
           "commits": [
             {
@@ -1002,6 +1007,10 @@
             {
               "sha": "647feb3",
               "text": "Pilot des DIY-Helikopters im Rebellen-Look."
+            },
+            {
+              "sha": "b04f9a8",
+              "text": "Panzerfaust fliegt fast gerade mit leichtem Bogen."
             }
           ]
         }
