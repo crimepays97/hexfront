@@ -1153,6 +1153,28 @@
           ]
         }
       ]
+    },
+    {
+      "id": "ziellinie-vorrang",
+      "status": "test",
+      "version": 266,
+      "theme": "Spielregeln",
+      "icon": "🏁",
+      "title": "Hinter der Stadt zählt die Ziellinie",
+      "what": "Wer die Stadt zur Gegnerseite verlassen hat, fährt zur Ziellinie und kehrt nicht mehr um.",
+      "try": "Einheiten durch die Stadt bis ins gegnerische Feld schicken und zusehen, ob sie weiterfahren.",
+      "commits": [
+        {
+          "sha": "074617c",
+          "text": "Vorrang zur gegnerischen Ziellinie hinter der Stadt."
+        }
+      ],
+      "why": "Einheiten blieben vor der Linie hängen.",
+      "details": [
+        "Bekämpft wird nur, was in Reichweite und nicht hinter der Einheit steht.",
+        "Kein Verfolgen, kein Umkehren, keine Häuser.",
+        "Gilt nicht für Flieger, Biker, Sanitäts- und Radar-LKW und Stellungen."
+      ]
     }
   ]
 }
