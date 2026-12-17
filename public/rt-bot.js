@@ -82,9 +82,10 @@ function weights(L, I, faction) {
   const add = (k, v) => { if (v > 0) w[k] = (w[k] ?? 0) + v * c; };
   add("ak", 9 * sh("uzi")); // assault rifle beats submachine gun
   add("uzi", 9 * shSnp); // submachine gun beats sniper
-  add("snp", 9 * sh("ak")); // sniper beats assault rifle
+  add("snp", 9 * (sh("ak") + sh("gue"))); // sniper beats assault rifle
   if (I.enArmor >= 2) add("jav", 40 * (I.enArmor / n));
   if (I.enAir >= 2) { add("jav", 15 * (I.enAir / n)); add("ak", 4 * (I.enAir / n)); }
+  if (faction === "freedom" && w.ak) { w.gue = (w.gue ?? 0) + w.ak; delete w.ak; } // the Rebels field the Guerillero instead of the assault trooper
   if (faction === "krasny" && w.snp) { w.snk = (w.snk ?? 0) + w.snp; delete w.snp; } // Krasny Vektor fields the Ochotnik instead of the sniper
   if (faction) for (const k of Object.keys(w)) if (!unitOpen(k, faction)) delete w[k]; // every card belongs to one faction
   return Object.entries(w).filter(([, v]) => v > 0);

@@ -99,6 +99,7 @@ export const WEAPONS = {
   // Panzerfaust: a slow rocket a little further than a tank gun. `ap` = share against heavy armor, `apLight` against light
   // armor, `soft` against everything without armor. Hits helicopters with full damage, MG nests 50 % harder.
   ak: { c: 50000, make: 15000, d: 15, r: 700, cd: 0.5, bs: 2109, spread: 0.09, s: 65 },
+  gue: { c: 50000, make: 15000, d: 15, r: 700, cd: 0.5, bs: 2109, spread: 0.09, s: 65 }, // the Rebels' Guerillero (M2 carbine): the numbers of the assault trooper
   pzf: { c: 100000, make: 30000, d: 200, r: 800, cd: 5, spread: 0.02, rocketShot: 1, aa: 1, sting: 1, s: 50 }, // Stinger: aircraft only, a lock-on missile (see STINGER)
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
   // Pioneer of the Freedom Fighters (docs/packages/freiheitskaempfer.md): a weak pistol; range 250 is also how far he repairs a wreck
@@ -245,7 +246,7 @@ export function statsFor(b, u) {
   if (!r) return d;
   if (r.napalm && d.flame) return { ...d, d: d.d * 1.25 };
   if (r.diy && u.w === "uzi") return { ...d, cd: d.cd / 1.2 };
-  if (r.combat && u.w === "ak") return { ...d, r: d.r + 100, s: d.s + 10 };
+  if (r.combat && (u.w === "ak" || u.w === "gue")) return { ...d, r: d.r + 100, s: d.s + 10 };
   return d;
 }
 const PI = Math.PI;

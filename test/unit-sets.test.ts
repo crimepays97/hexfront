@@ -1,14 +1,14 @@
 // Every unit card belongs to exactly one faction (Ben 17.12.2026); the two snipers differ: Terra Firma's has more range, Krasny Vektor's Ochotnik more damage.
 import { describe, expect, it } from "vitest";
 import { createRt, rtApply, rtAdvance, RT } from "../public/rt.js";
-import { UNIT_CARDS, UNIT_FACTION, unitOpen, TIER } from "../public/rt-cards.js";
+import { UNIT_CARDS, UNIT_FACTION, unitOpen, TIER, cardPrice } from "../public/rt-cards.js";
 import { botPlan } from "../public/rt-bot.js";
 import { WEAPONS } from "../public/sim.js";
 import { FACTION_IDS } from "../public/factions.js";
 
 const SETS: Record<string, string[]> = {
   cartel: ["uzi", "bik"],
-  freedom: ["pio", "tec"],
+  freedom: ["pio", "tec", "gue"],
   krasny: ["flame", "rek", "snk", "lob"],
   aegis: ["ak", "gl", "snp", "med", "jav", "mini", "kol", "dro", "mas", "bmb"],
   aurora: ["rad"],
@@ -21,7 +21,7 @@ describe("unit sets per faction", () => {
   it("opens a card only to its faction; without a faction the old open set stays", () => {
     for (const k of UNIT_CARDS) for (const f of FACTION_IDS) expect(unitOpen(k, f)).toBe(UNIT_FACTION[k] === f);
     for (const k of ["ak", "kol", "tec", "snp", "flame", "uzi"]) expect(unitOpen(k, null)).toBe(true);
-    for (const k of ["bik", "rek", "pio", "med", "lob", "rad", "snk"]) expect(unitOpen(k, null)).toBe(false);
+    for (const k of ["bik", "rek", "pio", "med", "lob", "rad", "snk", "gue"]) expect(unitOpen(k, null)).toBe(false);
   });
   it("refuses a foreign card at the order", () => {
     const b: any = createRt(3, { factions: ["krasny", "aegis"], houses: false }); b.money = [9e8, 9e8]; b.chips = [999, 999];
@@ -34,6 +34,11 @@ describe("unit sets per faction", () => {
     expect(WEAPONS.snp.r).toBeGreaterThan(WEAPONS.snk.r);
     expect(WEAPONS.snk.d).toBeGreaterThan(WEAPONS.snp.d);
     expect(TIER.snk).toBe(TIER.snp);
+  });
+  it("the Rebels' Guerillero has the numbers of the assault trooper and costs the same, tier I", () => {
+    for (const f of ["d", "r", "cd", "s", "bs", "spread", "hp"]) expect((WEAPONS as any).gue[f]).toEqual((WEAPONS as any).ak[f]);
+    expect(cardPrice("gue")).toBe(cardPrice("ak"));
+    expect(TIER.gue).toBe(1);
   });
   it("a bot only orders cards of its own faction", () => {
     for (const f of FACTION_IDS.filter((x) => x !== "aurora")) for (const level of ["easy", "medium", "hard", "veryhard"]) {
