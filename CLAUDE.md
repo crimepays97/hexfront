@@ -102,6 +102,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Forschung `warhead` (500.000 $, Forschungszentrum, Reiter Einheiten; Bene nannte „Waffenfabrik“, die ist aber nur Kulisse, **Ort von der KI gewählt**): die K2-Volga trägt dann einen Atomsprengkopf (anderes Modell: dicker Kopf mit Warnbändern und roter Spitze, `u.nk`). Beim Einschlag bleibt der Schadensradius der Rakete (600) 12 s verseucht (`FALLOUT`, `b.fallout`, `falloutStep` in `sim.js`, 7 % der vollen HP je Sekunde für alles darin, auch Eigene, wie bei der Atombombe; Bild `fallout-fx.js`, Blitz beim Einschlag). Der Einschlagschaden bleibt 1000. Test `test/volga.test.ts`.
 
+## Elitesoldat, Spezialeinheit von Krasny Vektor (Tier II, 17.12.2026)
+
+- `eli` (nach dem Speznas, ein Soldat mit der Waffe `eli`): 200.000 $, keine Chips (Bene 17.12.2026), 180 HP, Tempo 70, Reichweite 750, Boden und Luft. Dreiersalve zu je 20 Schaden im Abstand 0,1 s, alle 1,5 s eine Salve (`salvo`/`gap` in `WEAPONS.eli`, auf den Tick genau). **Fraktion Krasny Vektor von der KI gewählt.** Modell in `model-soldier.js` (`eliteGear`, `eliRifle`: Tarnuniform, schwarze Weste, Sturmhaube, Baskenmütze, AK mit Zielfernrohr), Test `test/elite.test.ts`.
+
 ## Tigr, Jeep von Krasny Vektor (Tier II, 17.12.2026)
 
 - `tgr` (nach dem GAZ Tigr): 220.000 $ (Einheit 200.000 + 2 Mann), keine Chips, 400 HP, Tempo 90, Reichweite 750, 30 Schaden alle 0,35 s, Öl 1/s, Boden- und Luftziele. Nur das Dach-MG dreht (wie beim BTR). Modell `model-tigr.js`. **Fraktion Krasny Vektor von der KI gewählt.** Test `test/tigr.test.ts`.
