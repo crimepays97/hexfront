@@ -17,7 +17,7 @@ const CYC = num('cycle', 0); // cycle=6: one soldier (w=) in 6 phases of one ste
 const STRIP = num('strip', 0), STEP = num('step', 0.25), T0 = num('t0', 0), SPEED = num('speed', 1), SEED = num('seed', 0), VR = q.has('vr') ? num('vr', -1) : undefined;
 const UNIT0 = q.get('k') || 'sol';
 const FLAIL = num('flail', 0), CX = num('cx', 0), CY = num('cy', UNIT0 === 'bmb' ? 0.3 : 0.07); // cx, cy: the point the camera looks at (close-ups: cy=0.16 is the head)
-const KEYS = FLAIL ? Array(FLAIL).fill((q.get('w') || 'ak').split(',')[0]) : STRIP ? Array(STRIP).fill((q.get('w') || 'ak').split(',')[0]) : CYC ? Array(CYC).fill((q.get('w') || 'ak').split(',')[0]) : q.get('w') ? q.get('w').split(',') : ['uzi', 'ak', 'snp', 'snk', 'gue', 'grb', 'gl', 'flame', 'jav'];
+const KEYS = FLAIL ? Array(FLAIL).fill((q.get('w') || 'ak').split(',')[0]) : STRIP ? Array(STRIP).fill((q.get('w') || 'ak').split(',')[0]) : CYC ? Array(CYC).fill((q.get('w') || 'ak').split(',')[0]) : q.get('w') ? q.get('w').split(',') : ['uzi', 'ak', 'snp', 'snk', 'gue', 'gur', 'rkt', 'grb', 'gl', 'flame', 'jav'];
 const cv = document.getElementById('cv'), r = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
 r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.shadowMap.enabled = true;
 const sc = new THREE.Scene(); sc.background = new THREE.Color('#d8c9a8');
@@ -26,6 +26,7 @@ const dl = new THREE.DirectionalLight('#ffffff', 2.4); dl.position.set(-3, 6, 4)
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(10, 4), new THREE.MeshLambertMaterial({ color: '#c9b78e' })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; sc.add(ground);
 const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 100);
 const GAP = CYC || STRIP || FLAIL ? 0.3 : 0.2; // one soldier is about 0.18 tall (field units * S)
+const gapOf = (w) => (w === 'gur' ? 0.46 : GAP); // the mounted Guerrillero (gur) is a horse long, side by side he needs more room
 const UNIT = q.get('k') || 'sol', TURN = num('turn', 0), MV = num('mv', 30);
 const WRECK = num('wreck', 0); // wreck=1: the burnt-out wreck of a vehicle (buildWreck), wreck=0.7 another seed; yr=0.8: turning rate for the bank of an aircraft
 const RV = num('rv', 0); // rv=1: a vehicle stood up again by a pioneer (model-improv.js); k=kol,mas,tec shows several side by side
@@ -34,7 +35,7 @@ const men = LIST.map((w, i) => {
   const m = WRECK && UNIT !== 'sol' ? { group: buildWreck(w, WRECK), dyn: {} } : UNIT === 'sol' ? buildUnit('sol', q.get('team') === '1', false, w !== 'none', w === 'none' ? '' : w) : buildUnit(w, q.get('team') === '1', false, true, q.get('s') || undefined);
   if (RV && UNIT !== 'sol') improvise(m.group, num('seed', 3) + i);
   m.group.rotation.y = TURN;
-  m.group.position.x = (i - (LIST.length - 1) / 2) * (UNIT === 'sol' ? GAP : num('gap', 0.5)); m.w = w; sc.add(m.group); return m;
+  m.group.position.x = UNIT === 'sol' ? LIST.slice(0, i).reduce((a, x) => a + gapOf(x), 0) + gapOf(w) / 2 - LIST.reduce((a, x) => a + gapOf(x), 0) / 2 : (i - (LIST.length - 1) / 2) * num('gap', 0.5); m.w = w; sc.add(m.group); return m;
 });
 let yaw = num('yaw', 0.5), pitch = num('pitch', 0.25), zoom = num('zoom', UNIT === 'bmb' ? 0.4 : 1);
 cv.addEventListener('pointermove', (e) => { if (e.buttons) { yaw -= e.movementX * 0.01; pitch = Math.max(0, Math.min(1.3, pitch + e.movementY * 0.008)); } });
@@ -42,11 +43,11 @@ cv.addEventListener('wheel', (e) => { zoom *= e.deltaY > 0 ? 1.1 : 0.9; });
 const walk = num('walk', 0), look = num('look', 0), aim = num('aim', 0);
 const rnd = (i, k) => { const h = Math.sin((i + SEED * 7.31) * 12.9898 + k * 78.233) * 43758.5453; return h - Math.floor(h); };
 // aim=1: a target swinging to both sides (the fortified nest turns to it)
-const uOf = (now, i) => ({ ang: 0, ta: 0, rc: num('rc', 0), bk: q.has('sw') ? { ph: 'swing', t: (num('sw', 0) + now / 1000) % num('loop', 1.2) } : undefined, x: 0, y: 0, tg: aim ? { x: 100 * Math.cos(1.1 * Math.sin(now / 1500)), y: 100 * Math.sin(1.1 * Math.sin(now / 1500)) } : undefined, lk: look ? look * Math.sin(now / 900 + i) : 0 });
+const uOf = (now, i) => ({ ang: 0, ta: 0, rc: q.has('shoot') ? Math.max(0, 1 - 5 * ((now / 1000) % num('shoot', 2))) : num('rc', 0), bk: q.has('sw') ? { ph: 'swing', t: (num('sw', 0) + now / 1000) % num('loop', 1.2) } : undefined, x: 0, y: 0, tg: aim ? { x: 100 * Math.cos(1.1 * Math.sin(now / 1500)), y: 100 * Math.sin(1.1 * Math.sin(now / 1500)) } : undefined, lk: look ? look * Math.sin(now / 900 + i) : 0 });
 const frame = (real) => {
   const now = real * SPEED;
   const W = innerWidth, H = innerHeight; r.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix();
-  const span = Math.max(0.3, KEYS.length * GAP), dist = (span * 1.1 + 0.3) / zoom;
+  const span = Math.max(0.3, KEYS.reduce((a, x) => a + gapOf(x), 0)), dist = (span * 1.1 + 0.3) / zoom;
   cam.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, 0.07 + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist); cam.position.x += CX; cam.position.y += CY - 0.07; cam.lookAt(CX, CY, 0);
   men.forEach((m, i) => {
     const t = now / 1000 + i * 0.37;
@@ -73,7 +74,7 @@ const frame = (real) => {
   });
   r.render(sc, cam); if (q.has('calls')) document.title = 'calls ' + r.info.render.calls + ' tris ' + r.info.render.triangles; requestAnimationFrame(frame);
 };
-window.props = () => ['uzi', 'ak', 'snp', 'snk', 'gue', 'grb', 'gl', 'flame', 'jav', 'none'].map((w) => {
+window.props = () => ['uzi', 'ak', 'snp', 'snk', 'gue', 'rkt', 'grb', 'gl', 'flame', 'jav', 'none'].map((w) => {
   const m = buildUnit('sol', false, false, w !== 'none', w === 'none' ? '' : w), d = m.dyn, S = d.S, r2 = (x) => Math.round(x * 100) / 100, pc = (x, h) => Math.round(x / h * 1000) / 10;
   m.group.updateMatrixWorld(true);
   let gun = 0;

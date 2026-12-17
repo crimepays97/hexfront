@@ -13,6 +13,7 @@ import { capacity as campCap, roleOf as campRole, slotPos as campSlot } from "./
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
 export const H = 5064; // front line: 50 % wider than 3376 (docs/packages/feld-breiter.md)
 export const DT = 1 / 60;
+export const MOUNT = { rider: 1 / 3 }; // of a mounted Guerillero's HP this part is the rider's: the horse (the other two thirds) is hit first
 export const MARCH_ADD = 115; // real-time match: far from any enemy a unit moves this much faster (on top of its own speed) ...
 export const MARCH_ADD_TOWN_SOL = 85; // soldiers: a little more, they stop at corners now (cityPace)
 export const MARCH_ADD_TOWN = 50; // ... but inside the town only this much (streets and corners: no rushing through at full pace)
@@ -114,9 +115,17 @@ export const WEAPONS = {
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
   // Pioneer of the Freedom Fighters (docs/packages/freiheitskaempfer.md): a weak pistol; range 250 is also how far he repairs a wreck
   pio: { c: 5000, make: 1500, d: 5, r: 500, cd: 0.6, bs: 2109, spread: 0.1, s: 70, hp: 100, noAir: 1 },
+  // The Rebels' mounted Guerillero (tier II): the Guerillero on a horse. 300 HP in all, the horse's 200 are shot first; when they are gone the rider fights on at foot as a
+  // normal Guerillero (`gue`: 100 HP, speed 65), see MOUNT. Rides at 110.
+  gur: { c: 50000, make: 15000, d: 15, r: 700, cd: 0.5, bs: 2109, spread: 0.09, s: 110, hp: 300 },
   grb: { c: 5000, make: 1500, d: 5, r: 500, cd: 0.3, bs: 2109, spread: 0.13, s: 65, hp: 100, noAir: 1 }, // the Rebels' tunnel digger: a pistol with the Hoodlum's range, walks like the assault trooper
   uzi: { c: 5000, make: 1500, d: 4, r: 500, cd: 0.2, bs: 2109, spread: 0.13, s: 75, hp: 60, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
+  // The Rebels' Panzerfaust (tier II): the Javelin's rocket (dives on vehicles, emplacements and helicopters) with 300 damage and 900 range.
+  rkt: { c: 195000, make: 57000, d: 300, r: 900, cd: 8, s: 50, hp: 80, jav: 1, armorOnly: 1, antiAir: 1 },
+  // The Rebels' Molotov thrower (tier I): the Grenadier's numbers, a burning bottle instead of a grenade.
+  // The burst also lights a fire over the whole blast area (FIRE): it burns 5 s, every ground unit in it loses 5 % of its max HP per second, fires do not stack.
+  mol: { c: 120000, make: 36000, d: 45, r: 800, cd: 3.0, s: 65, nade: 1, core: 60, blast: 150, edge: 0.6, noAir: 1, fire: 1 },
   gl: { c: 120000, make: 36000, d: 45, r: 800, cd: 3.0, s: 65, nade: 1, core: 60, blast: 150, edge: 0.6, noAir: 1 },
   // Javelin: fire-and-forget missile against vehicles, emplacements and helicopters; a heavy hit (450).
   jav: { c: 290000, make: 57000, d: 450, r: 1000, cd: 8, s: 50, hp: 80, jav: 1, armorOnly: 1, antiAir: 1 }, // antiAir: helicopters count although they are not armored
@@ -257,7 +266,7 @@ export function statsFor(b, u) {
   if (!r) return d;
   if (r.napalm && d.flame) return { ...d, d: d.d * 1.25 };
   if (r.diy && u.w === "uzi") return { ...d, cd: d.cd / 1.2 };
-  if (r.combat && (u.w === "ak" || u.w === "gue")) return { ...d, r: d.r + 100, s: d.s + 10 };
+  if (r.combat && (u.w === "ak" || u.w === "gue" || u.w === "gur")) return { ...d, r: d.r + 100, s: d.s + 10 };
   return d;
 }
 const PI = Math.PI;
@@ -534,7 +543,7 @@ function tunnelStep(b, ev) {
     if (e.cons > 0) continue; // still being built
     const done = e.dug >= e.len, dir = e.team === 0 ? 1 : -1;
     for (const u of b.units) {
-      if (u.team !== e.team || u.t !== "sol" || u.dead || u.home || u.hp <= 0 || u.flee || u.gar !== undefined || take.has(u)) continue;
+      if (u.team !== e.team || u.t !== "sol" || u.w === "gur" || u.dead || u.home || u.hp <= 0 || u.flee || u.gar !== undefined || take.has(u)) continue;
       const dx = u.x - e.x, dy = u.y - e.y, d2 = dx * dx + dy * dy;
       if (!done) {
         if (u.w === "grb" && d2 <= TUN.lead * TUN.lead) { take.add(u); under.push({ u, tun: e.id, mode: "dig", ox: u.x, oy: u.y }); ev.push({ k: "tunIn", x: u.x, y: u.y, team: u.team }); }
@@ -863,7 +872,7 @@ function fire(b, u, e, dist, ev) {
   } else if (d.nade) {
     const sa = b.rng() * 6.283, sr = Math.sqrt(b.rng()) * (8 + dist * 0.03);
     const x1 = e.x + dcos(sa) * sr, y1 = e.y + dsin(sa) * sr;
-    b.nades.push({ x0: u.x, y0: u.y, x1, y1, t: 0, T: NADE_RISE + len(x1 - u.x, y1 - u.y) / NADE_SPEED, dm, core: d.core, blast: d.blast, edge: d.edge, team: u.team, src: u.id });
+    b.nades.push({ x0: u.x, y0: u.y, x1, y1, t: 0, T: NADE_RISE + len(x1 - u.x, y1 - u.y) / NADE_SPEED, fire: d.fire ? 1 : 0, dm, core: d.core, blast: d.blast, edge: d.edge, team: u.team, src: u.id });
   } else if (d.jav) {
     b.missiles.push({ x: u.x, y: u.y, z: 14, t: 0, tg: e.id, dm, team: u.team, src: u.id });
     ev.push({ k: "javfire", x: u.x, y: u.y });
@@ -1012,6 +1021,11 @@ export function stepBattle(b, ev) {
     if (u.rc) u.rc = Math.max(0, u.rc - dt * 5);
     u.vx = 0;
     u.vy = 0;
+    if (u.w === "gur" && u.hp > 0 && u.hp <= u.mh * MOUNT.rider) { // the horse is dead: the rider stands up as a plain Guerillero (the killing blow went into the horse)
+      u.mh *= MOUNT.rider; u.hp = u.mh; u.w = "gue"; u.cd = Math.max(u.cd, 0.5); u.tg = null;
+      ev.push({ k: "dismount", x: u.x, y: u.y, team: u.team, id: u.id });
+      d = statsFor(b, u);
+    }
     if (u.hp <= 0 || u.empty) continue;
     if (u.rv && b.tick >= u.exp) { u.home = true; ev.push({ k: "expire", u }); continue; } // its 60 s are up
     if (u.cons > 0) continue; // still being built (real-time match)
@@ -1859,6 +1873,7 @@ function moveShells(b, dt, ev) {
   b.shells = b.shells.filter((s) => !s.done);
 }
 
+export const FIRE = { secs: 5, pct: 0.05 }; // Molotov fire: how long it burns, share of a unit's max HP lost per second
 export const NADE_SPEED = 787.5;
 const NADE_RISE = 0.19; // seconds on top of the distance: the lob itself
 /** A javelin climbs straight up, then dives onto its target. */
@@ -1870,6 +1885,7 @@ function moveNades(b, dt, ev) {
     if (s.t < s.T) continue;
     s.done = 1;
     ev.push({ k: "nade", x: s.x1, y: s.y1, r: s.blast });
+    if (s.fire) { (b.fires ||= []).push({ x: s.x1, y: s.y1, r: s.blast, until: b.tick + FIRE.secs * 60, team: s.team, src: s.src }); ev.push({ k: "molfire", x: s.x1, y: s.y1, r: s.blast, T: FIRE.secs }); }
     cityBlast(b, s.x1, s.y1, s.core, s.dm * 4, ev);
     for (const o of b.units) {
       if (o.team === s.team || o.dead || o.home || UNITS[o.t].air) continue;
@@ -1882,6 +1898,19 @@ function moveNades(b, dt, ev) {
     }
   }
   b.nades = b.nades.filter((s) => !s.done);
+  burnFires(b, dt);
+}
+
+/** Molotov fires: each ground unit standing in any fire loses FIRE.pct of its max HP per second, once however many fires cover it (no stacking). */
+function burnFires(b, dt) {
+  if (!b.fires?.length) return;
+  b.fires = b.fires.filter((f) => f.until > b.tick);
+  for (const o of b.units) {
+    if (o.dead || o.home || UNITS[o.t].air) continue;
+    let src = null;
+    for (const f of b.fires) if (len(o.x - f.x, o.y - f.y) - UNITS[o.t].rad * 0.5 <= f.r) { src = f.src; break; }
+    if (src !== null) damage(b, o, o.mh * FIRE.pct * dt, src);
+  }
 }
 
 // lock-on missile: leaves the tube slowly and climbs, then lights its motor and runs its target down. z = height over the field
