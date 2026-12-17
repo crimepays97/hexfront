@@ -127,17 +127,26 @@ const OFF = { walk: { FL: 0, HR: 0.25, FR: 0.5, HL: 0.75 }, gallop: { HL: 0, HR:
  *  Returns how far the saddle rises (bob, field units) and how much the horse pitches (rad); the rider follows both. */
 export function poseHorse(h, ph, gg, k, ts, s1 = 0) {
   const A = (0.3 + 0.34 * gg) * k, B = (0.55 + 0.55 * gg) * k;
+  const sm = (x) => x * x * (3 - 2 * x); // ease in and out
   for (const l of h.legs) {
     const key = (l.hind ? 'H' : 'F') + (l.side < 0 ? 'L' : 'R'), off = OFF.walk[key] + (OFF.gallop[key] - OFF.walk[key]) * gg, th = ph + TAU * off;
-    const swing = Math.max(0, -Math.sin(th)), a = A * Math.cos(th); // swinging forward: the leg lifts and folds
-    if (l.hind) { l.up.rotation.z = 0.9 * a + 0.04 * gg * k; l.lo.rotation.z = B * swing * 1.15; }
-    else { l.up.rotation.z = a - 0.03 * gg * k; l.lo.rotation.z = -B * swing * 1.25; }
+    const u = ((th / TAU) % 1 + 1) % 1; // 0 = leg at its front, then the stance (back), from 0.5 the swing forward again
+    // the stance sweeps back at an even pace (the hoof does not slide); the swing is quick, with a pause at either end
+    const sw = u < 0.5 ? 0 : Math.sin(Math.PI * (u - 0.5) * 2), lift = Math.pow(sw, 0.8), lag = Math.sin(Math.PI * clamp((u - 0.5) * 2 - 0.08, 0, 1)); // the lower leg folds a moment after the upper one lifts
+    const lead = u < 0.5 ? 0 : sm(clamp((u - 0.5) * 2, 0, 1));
+    const fwd = u < 0.5 ? A * (1 - 4 * u) : A * (-1 + 2 * lead);
+    if (l.hind) { l.up.rotation.z = 0.9 * fwd + 0.04 * gg * k; l.lo.rotation.z = B * lag * 1.15; }
+    else { l.up.rotation.z = fwd - 0.03 * gg * k - 0.12 * k * lift; l.lo.rotation.z = -B * lag * 1.25; }
   }
-  const idle = 1 - k;
-  h.neck.rotation.z = 0.035 * Math.sin(ts * 0.9 + s1 * 6) * idle + k * (0.06 + 0.08 * gg) * Math.sin(ph + 1.3) - 0.05 * gg * k; // the head nods in step, a little lower at a gallop
+  const idle = 1 - k, br = Math.sin(ts * 1.6 + s1 * 5) * idle; // idle: the flanks breathe
+  const nod = k * (0.06 + 0.08 * gg), headLag = k * 0.05 * Math.sin(ph + 0.4 - 1.0);
+  h.neck.rotation.z = 0.035 * Math.sin(ts * 0.9 + s1 * 6) * idle + nod * Math.sin(ph + 1.3) + headLag - 0.05 * gg * k + 0.012 * br; // the head nods in step, a little lower at a gallop
+  h.neck.rotation.y = 0.05 * k * Math.sin(ph * 0.5 + 0.6) + 0.04 * Math.sin(ts * 0.5 + s1 * 3) * idle; // and turns a little from side to side
   h.tail.rotation.z = -0.1 - 0.3 * gg * k + 0.08 * Math.sin(ts * 1.3 + s1 * 9) + k * 0.12 * Math.sin(2 * ph + 0.7); // streams back, swings with the stride
-  h.tail.rotation.y = 0.12 * Math.sin(ts * 1.7 + s1 * 5) * (0.4 + idle);
+  h.tail.rotation.y = 0.12 * Math.sin(ts * 1.7 + s1 * 5) * (0.4 + idle) + 0.22 * k * (1 - 0.6 * gg) * Math.sin(ph - 0.5); // sways from side to side against the hips
   const bob = k * (0.18 + 0.6 * gg) * Math.cos(2 * ph - 0.6), pitch = k * (0.02 + 0.045 * gg) * Math.sin(ph + 0.4);
   h.root.position.y = (SEAT_Z + bob) * h.S; h.root.rotation.z = pitch;
+  h.root.rotation.x = k * (0.035 - 0.015 * gg) * Math.sin(ph + 0.2) + 0.006 * br; // the barrel rolls over the standing legs
+  h.root.rotation.y = k * (0.03 - 0.012 * gg) * Math.sin(ph + 1.6); // the spine twists a little, the quarters swing against the shoulders
   return { bob, pitch };
 }
