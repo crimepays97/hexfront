@@ -794,6 +794,29 @@
         "Rebellen-Bots kaufen ihn statt des Sturmsoldaten.",
         "Die Forschung „Kampf“ wirkt auch auf ihn."
       ]
+    },
+    {
+      "id": "rebellen-tunnel",
+      "status": "test",
+      "version": 256,
+      "theme": "Spielregeln",
+      "icon": "🕳️",
+      "title": "Rebellen: Tunnel und Tunnelgräber",
+      "what": "Die Rebellen bekommen die Befestigung „Tunnel“: erst den Eingang setzen, dann den Ausgang (bis 2000 weit). Tunnelgräber graben ihn aus, danach läuft eigene Infanterie unterirdisch und unsichtbar vom Eingang zum Ausgang.",
+      "try": "Als Rebellen spielen, einen Tunnelgräber bestellen (Tier I, 30.000 $), in der Befestigungsleiste „Tunnel“ anklicken, Eingang und Ausgang setzen. Der Gräber geht unter die Erde und gräbt 50 Länge pro Sekunde; danach gehen Soldaten am Eingang hinein und kommen am Ausgang wieder hoch.",
+      "commits": [
+        {
+          "sha": "b92a161",
+          "text": "Tunnel: Regeln, Karte, Zwei-Klick-Platzierung, Modelle, Tunnelgräber, Tests."
+        }
+      ],
+      "why": "Die Rebellen sollen einen eigenen Kniff bekommen: Truppen am Gegner vorbeischleusen.",
+      "details": [
+        "Preis 5.000 $ je angefangene 100 Länge, Länge 200 bis 2000, zählt als eine Befestigung (höchstens 3).",
+        "Tunnelgräber: 30.000 $ (Preis geschätzt), Pistole, Reichweite wie der Hoodlum, geht unter die Erde und gräbt 50 Länge pro Sekunde.",
+        "Eigene Infanterie in der Nähe des fertigen Eingangs geht hinein, ist unten unsichtbar und nicht zu treffen und läuft mit normalem Tempo samt Boni; der Ausgang ist mit Brettern getarnt.",
+        "Nur in eine Richtung, nur eigene Infanterie. Unzerstörbar, man kann ihn nur abreißen (50 % zurück)."
+      ]
     }
   ]
 }
