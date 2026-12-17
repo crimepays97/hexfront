@@ -1017,6 +1017,10 @@
         {
           "sha": "57742e1",
           "text": "Stern Spezialeinheit und Goldkarten bei allen Fraktionen entfernt"
+        },
+        {
+          "sha": "f4df180",
+          "text": "Fraktionsseite ohne Block Spezialeinheiten"
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -1227,6 +1231,10 @@
             {
               "sha": "57742e1",
               "text": "Stern Spezialeinheit und Goldkarten bei allen Fraktionen entfernt"
+            },
+            {
+              "sha": "f4df180",
+              "text": "Fraktionsseite ohne Block Spezialeinheiten"
             }
           ]
         }
