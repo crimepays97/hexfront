@@ -701,6 +701,26 @@
         "Kein Fraktionsbonus auf das Tempo, auch nicht beim Kartell.",
         "Nur beim Landen und Starten ist er langsamer."
       ]
+    },
+    {
+      "id": "terra-firma",
+      "status": "test",
+      "version": 251,
+      "theme": "Fraktionen",
+      "icon": "🛡️",
+      "title": "Aegis heißt jetzt Terra Firma",
+      "what": "Die Fraktion Aegis Defence Group wurde in Terra Firma umbenannt.",
+      "try": "Ein Spiel starten und die Fraktionswahl ansehen.",
+      "commits": [
+        {
+          "sha": "f44cdcf",
+          "text": "Fraktionsname Terra Firma."
+        }
+      ],
+      "why": "Neuer Name für die Fraktion.",
+      "details": [
+        "Boni, Logo und Spezialeinheiten bleiben gleich."
+      ]
     }
   ]
 }
