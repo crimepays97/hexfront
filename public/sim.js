@@ -594,7 +594,7 @@ function tunnelStep(b, ev) {
       } else if (d2 <= TUN.touch * TUN.touch && !u.tg && (e.ex - e.x) * dir >= TUN.ahead) {
         take.add(u);
         const d = statsFor(b, u);
-        under.push({ u, tun: e.id, mode: "go", p: 0, v: ((d.s || 65) + MARCH_ADD) * TUN.speed, ox: e.x, oy: e.y });
+        under.push({ u, tun: e.id, mode: "go", p: 0, v: (d.s || 65) * TUN.speed, ox: e.x, oy: e.y });
         ev.push({ k: "tunIn", x: e.x, y: e.y, team: u.team });
       }
     }

@@ -97,17 +97,16 @@ describe("Rebels' tunnel", () => {
     run(b, 1);
     expect(Math.hypot(far.x - e.x, far.y - e.y)).toBeGreaterThan(700); // beyond 500 it is not drawn
   });
-  it("walking through the finished tunnel is 50 % faster than marching on the surface", () => {
+  it("in the finished tunnel the base speed is 50 % higher (only there, not afterwards)", () => {
     const b = world(); dig(b); run(b, 6);
     const e = b.units.find((u: any) => u.t === "tun");
     put(b, "grb", 0, e.x + 20, e.y); run(b, 30);
     expect(e.dug).toBe(e.len);
     const s = put(b, "ak", 0, e.x + 20, e.y); run(b, 0.3);
     expect(b.tun.length).toBe(1);
-    const surface = 65 + 115; // an assault soldier's pace (65) plus the marching bonus (115)
-    expect(b.tun[0].v).toBeCloseTo(surface * 1.5, 5);
+    expect(b.tun[0].v).toBeCloseTo(65 * 1.5, 5); // an assault soldier's base speed (65) times 1.5, without the marching bonus
   });
-  it("when it is dug the diggers come up at the exit, and own infantry now uses it at its own speed", () => {
+  it("when it is dug the diggers come up at the exit, and own infantry now uses it at 1.5 times its base speed", () => {
     const b = world(); dig(b); run(b, 6);
     const e = b.units.find((u: any) => u.t === "tun");
     const g = put(b, "grb", 0, 1100, 2500);
@@ -119,7 +118,7 @@ describe("Rebels' tunnel", () => {
     const s = put(b, "ak", 0, 950, 2500); // walks into the entrance
     run(b, 0.3);
     expect(b.units.includes(s)).toBe(false);
-    run(b, 7); // 1000 at 65 + 115 = 180 a second: 5.6 s
+    run(b, 11); // 1000 at 65 x 1.5 = 97.5 a second: 10.3 s
     expect(b.units.includes(s)).toBe(true);
     expect(s.x).toBeGreaterThan(1800);
   });
