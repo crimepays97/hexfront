@@ -122,7 +122,7 @@ export const chipRate = (b, team) => RT.chipRate[b.chipLv[team]];
 export const chipNext = (b, team) => RT.chipCost[b.chipLv[team]] ?? null;
 
 /** What a unit card spawns. */
-export const spawnOf = (key) => (key === "rek" ? { t: "sol", w: "uzi", hpMax: REK.hp } : WEAPONS[key] ? { t: "sol", w: key } : { t: key });
+export const spawnOf = (key) => (key === "rek" ? { t: "sol", w: "ak", hpMax: REK.hp } : WEAPONS[key] ? { t: "sol", w: key } : { t: key });
 
 /** Counters of the match (what the statistics page shows). Orders change them by building NEW objects (rtPreview runs orders on a shallow copy);
  *  the step of the match, which only runs on the real match, may count in place. */

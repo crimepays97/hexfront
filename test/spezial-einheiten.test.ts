@@ -1,3 +1,5 @@
+// @ts-ignore
+import { statsFor } from "../public/sim.js";
 // @ts-nocheck
 // the special units of Krasny Vektor (recruit squad), Aegis (field ambulance) and AURORA (radar truck): docs/packages/spezialeinheiten-krasny-aegis-aurora.md
 import { describe, expect, it } from "vitest";
@@ -32,25 +34,26 @@ describe("faction gate and prices", () => {
 });
 
 describe("recruit squad (Krasny Vektor)", () => {
-  it("one card spawns five soldiers with the Hoodlum's weapon and 40 HP each, one place of the order", () => {
+  it("one card spawns five soldiers with the AK and 90 HP each, one place of the order", () => {
     const b = world(["krasny", "cartel"]);
     expect(rtApply(b, 0, { type: "queue", key: "rek", d: 1 })).toBeNull();
     run(b, 21);
     const men = b.units.filter((u) => u.team === 0 && u.card === "rek");
     expect(men.length).toBe(5);
-    for (const u of men) { expect(u.t).toBe("sol"); expect(u.w).toBe("uzi"); expect(u.mh).toBe(40); }
+    for (const u of men) { expect(u.t).toBe("sol"); expect(u.w).toBe("ak"); expect(u.mh).toBe(90); }
     expect(new Set(men.map((u) => u.id)).size).toBe(5);
     expect(b.units.filter((u) => u.team === 0 && u.card === "uzi").length).toBe(0);
   });
-  it("shoots like a Hoodlum (same damage, range, rate)", () => {
+  it("carries the AK with its own range, rate and HP", () => {
     const b = world(["krasny", "cartel"]);
     rtApply(b, 0, { type: "queue", key: "rek", d: 1 }); run(b, 21);
     const rek = b.units.find((u) => u.card === "rek");
-    const hood = mk(b, { t: "sol", w: "uzi", team: 0, x: 500, y: 500 });
+    const hood = mk(b, { t: "sol", w: "ak", team: 0, x: 500, y: 500 });
     expect(rek.w).toBe(hood.w);
-    expect(rek.mh).toBeLessThan(hood.mh);
+    expect(statsFor(b, rek)).toMatchObject({ d: 12, r: 700, cd: 0.6 });
+    expect(rek.mh).toBe(90);
   });
-  it("Aegis bonus (+10 % HP) applies on top: 44", () => {
+  it("Aegis bonus (+10 % HP) applies on top: 99", () => {
     const b = world(["aegis", "cartel"]);
     const u = simUnit(b, { id: 1, t: "sol", w: "uzi", hpMax: 40, team: 0, x: 0, y: 0 }, 0);
     expect(u.mh).toBeCloseTo(44, 5);
@@ -197,7 +200,7 @@ describe("research by faction", () => {
     // @ts-ignore
     const { researchOpen } = await import("../public/rt-cards.js");
     expect(researchOpen("diy", "cartel")).toBe(true);
-    expect(researchOpen("diy", "krasny")).toBe(true);
+    expect(researchOpen("diy", "krasny")).toBe(false);
     expect(researchOpen("diy", "aegis")).toBe(false);
     expect(researchOpen("diy", "freedom")).toBe(false);
     expect(researchOpen("diy", null)).toBe(true); // tutorial and tests: no faction
