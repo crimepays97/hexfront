@@ -112,7 +112,8 @@ export const WEAPONS = {
   sg: { c: 60000, make: 18000, d: 25, r: 77, cd: 1.2, spread: 0, s: 88, hp: 65 },
   // Sniper rifle: very long range, slow, one shot drops a soldier. Good against unarmored and lightly armored targets
   // (`apLight`), next to nothing against heavy armor (`ap`), cannot reach aircraft.
-  snp: { c: 110000, make: 33000, d: 150, r: 1250, cd: 5.5, bs: 3164, spread: 0.004, s: 50, hp: 80, noAir: 1 },
+  snp: { c: 110000, make: 33000, d: 150, r: 1375, cd: 5.5, bs: 3164, spread: 0.004, s: 50, hp: 80, noAir: 1 }, // Terra Firma's sniper: a little more range than the Ochotnik
+  snk: { c: 110000, make: 33000, d: 170, r: 1250, cd: 5.5, bs: 3164, spread: 0.004, s: 50, hp: 80, noAir: 1 }, // Krasny Vektor's Ochotnik: a little more damage than the sniper
   // Flamethrower: short range, tough carrier. Every 0.1 s `d` damage on the target and `splash` x d on every enemy soldier
   // within `blast` of it. Weak against emplacements (`soft`) and armor (`ap`), cannot reach aircraft.
   flame: { c: 40000, make: 33000, d: 5, r: 600, cd: 0.1, s: 60, hp: 180, flame: 1, blast: 60, splash: 0.5, noAir: 1 },

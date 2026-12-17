@@ -41,7 +41,7 @@ function pelvis(c, u, gang) {
 
 /** Chest, backpack, neck (c) and the head (hc, its own group on the neck). u = uniform, v = vest, h = helmet.
  *  gang: the Hoodlum - open jacket instead of plate carrier and backpack, bare head with short hair, sunglasses, a cloth over mouth and nose. */
-function torso(c, u, v, h, gang, hc, pack = true, rek = null) {
+function torso(c, u, v, h, gang, hc, pack = true, rek = null, ush = false) {
   loft(c, 0, 0, [[9.8, 3.5, 2.3], [11.2, 3.9, 2.6], [12.7, 4.9, 3.15], [13.8, 5.1, 3.05], [14.6, 3.9, 2.2]], u); // narrow at the waist, broad at the shoulders, sloping to the neck
   limb2(c, [0.05, 0, 14.3], [0.25, 0, 15.3], 1.5, 1.5, 1.3, 1.3, SKIN); // neck
   if (rek) { rekTorso(c, hc, rek); return; }
@@ -85,9 +85,23 @@ function torso(c, u, v, h, gang, hc, pack = true, rek = null) {
   loft(hc, 0.3, 0, [[16.36, 2.24, 2.56], [16.62, 2.24, 2.58]], DARK); // their strap round the head
   for (const s of [-1, 1]) limb2(hc, [0.45, s * 1.08, 16.6], [1.0, s * 0.72, 15.2], 0.14, 0.34, 0.14, 0.3, DARK); // chin strap down both cheeks
   hc.box(1.22, 0, 0.5, 1.2, 14.98, 0.3, DARK); // and its cup under the chin
+  if (ush) { krasnyHead(c, hc); return; }
   loft(hc, 0.2, 0, [[16.55, 2.75, 3.1], [17.25, 2.8, 3.2], [17.85, 2.3, 2.65], [18.15, 1.3, 1.5]], h); // helmet shell
   hc.box(1.55, 0, 0.5, 2.3, 16.85, 0.28, DARK); // helmet front edge
   loft(hc, -0.95, 0, [[15.95, 2.3, 0.8], [16.6, 2.5, 1.0]], DARK); // helmet rear with the strap
+}
+
+const KRED = '#c4161c', FUR = '#2b2420', FURL = '#443830', WOOD = '#4a2a16';
+/** Krasny Vektor sniper: a dark fur ushanka (ear flaps tied up, red star badge) instead of the western helmet, and a red scarf at the neck. */
+function krasnyHead(c, hc) {
+  loft(hc, 0.15, 0, [[16.45, 2.9, 3.25], [17.2, 3.0, 3.4], [17.95, 2.7, 3.0], [18.45, 1.7, 1.9]], FUR); // fat fur crown, taller than a helmet
+  loft(hc, 0.55, 0, [[16.5, 2.7, 0.9], [17.1, 2.8, 1.0]], FURL); // fur band over the brow
+  for (const s of [-1, 1]) loft(hc, -0.1, s * 1.5, [[16.6, 0.9, 1.7], [17.5, 1.1, 2.0]], FURL); // ear flaps tied up at the sides
+  hc.box(1.9, 0, 0.3, 0.7, 17.15, 0.7, KRED); // red star badge on the front
+  hc.box(1.95, 0, 0.2, 0.3, 17.15, 0.35, '#e8c040');
+  hc.box(1.28, 0, 0.5, 1.2, 14.98, 0.3, DARK); // chin
+  loft(c, 0.3, 0, [[14.0, 3.7, 2.7], [14.9, 3.1, 2.4], [15.35, 2.2, 2.0]], KRED); // thick red scarf round the neck and shoulders
+  c.box(1.25, 0, 0.5, 1.6, 14.0, 1.0, KRED); // its end hanging on the chest
 }
 
 /** The recruits of Krasny Vektor (card rek): four mismatched outfits, handed out by unit id. Surplus field jacket a size too big, civilian trousers, no plate carrier, a single
@@ -216,6 +230,7 @@ export const GAITS = [
 const HOLD = {
   ak: { ws: 0.56, R: [3.4, 1.3, 5.4], L: [9.6, 1.3, 6.2], mode: 'rifle' },
   snp: { ws: 0.52, R: [2.6, 1.3, 5.3], L: [9.4, 1.3, 6.5], mode: 'rifle' },
+  snk: { ws: 0.52, R: [2.6, 1.3, 5.3], L: [9.4, 1.3, 6.5], mode: 'rifle' }, // Krasny Vektor's sniper: held like snp
   gl: { ws: 0.6, R: [3.2, 1.3, 5.2], L: [8.6, 1.3, 5.8], mode: 'rifle' },
   sg: { ws: 0.6, R: [3.2, 1.3, 5.2], L: [9.6, 1.3, 5.7], mode: 'rifle' },
   flame: { ws: 0.64, R: [3.6, 1.3, 5.2], L: [9.4, 1.3, 6.6], mode: 'hip' },
@@ -231,7 +246,7 @@ const MODE = {
   hip: { c: { p: [2.1, 1.75, 10.9], yaw: 0.12, pitch: -0.2, roll: 0, chest: -0.25 }, a: { p: [1.9, 1.7, 11.3], yaw: 0, pitch: 0.02, roll: 0, chest: -0.3 } },
   tube: { c: { p: [1.5, 2.45, 13.55], yaw: 0, pitch: 0.16, roll: 0, chest: -0.3 }, a: { p: [1.7, 2.45, 13.6], yaw: 0, pitch: 0.03, roll: 0, chest: -0.36 } },
 };
-const KICK = { pio: 0.3, ak: 0.8, snp: 1.5, uzi: 0.5, gl: 1, pzf: 1.2, jav: 1.2, flame: 0, sg: 1.3 }; // how hard each weapon kicks
+const KICK = { pio: 0.3, ak: 0.8, snp: 1.5, snk: 1.5, uzi: 0.5, gl: 1, pzf: 1.2, jav: 1.2, flame: 0, sg: 1.3 }; // how hard each weapon kicks
 
 // ---- posing ----
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -297,6 +312,7 @@ const STYLE = {
   ak: { tw: 1, flex: 1, sway: 1, bob: 1, amp: 1, cad: 1, wide: 0, ctr: 1.6, wob: 1, lean: 0 },
   sg: { tw: 1, flex: 1, sway: 1, bob: 1, amp: 1, cad: 1.02, wide: 0, ctr: 1.5, wob: 1, lean: 0 },
   snp: { tw: 0.85, flex: 1.3, sway: 0.8, bob: 0.75, amp: 0.97, cad: 0.95, wide: 0, ctr: 1.3, wob: 0.6, lean: 0.01 }, // careful, low, the long rifle kept still
+  snk: { tw: 0.85, flex: 1.3, sway: 0.8, bob: 0.75, amp: 0.97, cad: 0.95, wide: 0, ctr: 1.3, wob: 0.6, lean: 0.01 }, // same careful gait as snp
   gl: { tw: 0.95, flex: 1.1, sway: 1.1, bob: 1.05, amp: 0.98, cad: 0.97, wide: 0.05, ctr: 1.4, wob: 0.9, lean: 0.01 },
   flame: { tw: 0.8, flex: 1.3, sway: 1.25, bob: 1.2, amp: 0.96, cad: 1.03, wide: 0.15, ctr: 1.25, wob: 0.8, lean: 0.05 }, // the tanks pull at his back
   pzf: { tw: 0.8, flex: 1.3, sway: 1.25, bob: 1.15, amp: 0.95, cad: 0.98, wide: 0.15, ctr: 1.2, wob: 0.7, lean: 0.02 },
@@ -533,6 +549,24 @@ function sniper(c) {
   c.box(2.8, 1.3, 1.4, 1.1, 4.4, 1.8, BLACK); c.box(5.6, 1.3, 2.2, 1.1, 4.8, 1.4, DARK); // grip (behind the action, in reach of the shoulder), magazine
 }
 
+/** Bullpup sniper rifle (Krasny Vektor): short heavy dark-wood body with the magazine behind the grip, stubby barrel with a big slotted brake, slim long scope on a high mount. */
+function sniperK(c) {
+  loft(c, 3.0, 1.3, [[5.0, 1.4, 12.0], [6.2, 1.7, 12.0], [7.0, 1.4, 11.0]], WOOD); // one long wooden body from the shoulder to the handguard
+  c.box(-3.3, 1.3, 0.8, 1.5, 5.8, 2.9, BLACK); // butt pad, with the cheek riser above
+  c.box(-1.2, 1.3, 4.5, 1.4, 7.6, 0.9, WOOD);
+  c.box(9.6, 1.3, 4.2, 1.6, 6.0, 1.7, DARK); // handguard cap
+  c.tube(11.5, 17.5, 1.3, 6.2, 0.5, BLACK); // short stubby barrel
+  c.tube(17.5, 20.8, 1.3, 6.2, 0.95, STEEL); // fat muzzle brake
+  for (const x of [18.2, 19.3]) c.box(x, 1.3, 0.35, 2.0, 6.2, 2.0, BLACK); // its slots
+  c.box(0.2, 1.3, 5.5, 1.3, 4.4, 2.8, DARK); // magazine behind the grip (bullpup)
+  c.box(3.0, 1.3, 1.4, 1.1, 4.4, 1.8, BLACK); // grip
+  c.box(4.4, 1.3, 2.5, 1.2, 7.3, 1.1, BLACK); // scope mount rail, high
+  c.tube(2.0, 8.6, 1.3, 8.4, 0.5, BLACK); // slim PSO scope, set far back
+  c.box(8.9, 1.3, 1.0, 1.4, 8.4, 1.4, DARK); // its sunshade hood
+  c.box(1.6, 1.3, 0.7, 1.0, 8.4, 1.0, GLASS); // eyepiece
+  c.prism([[12.8, 6.2], [13.4, 6.2], [14.8, 3.2], [14.2, 3.2]], 0.4, 0.8, STEEL); c.prism([[12.8, 6.2], [13.4, 6.2], [14.8, 3.2], [14.2, 3.2]], 1.8, 2.2, STEEL); // folded bipod legs
+}
+
 /** Stinger (Luftabwehr): shoulder tube with a seeker head, grip stock and sight. */
 function stinger(c) {
   c.tube(-4, 12, 2.5, 8.7, 1.25, OLIVE); // launch tube on the shoulder
@@ -616,7 +650,7 @@ function pioGear(c) {
   c.box(1.2, 4.6, 1.2, 1.4, 9.2, 1.6, DARK); // tool pouch on the belt
   limb2(c, [1.2, 5.5, 8.4], [1.2, 5.9, 11.0], 0.35, 0.45, 0.35, 0.45, STEEL); // a spanner hanging there
 }
-const GUNS = { pio: pioTool, ak: rifle, uzi: smg, snp: sniper, pzf: stinger, gl: launcher, jav: javelin, flame, sg: shotgun };
+const GUNS = { pio: pioTool, ak: rifle, uzi: smg, snp: sniper, snk: sniperK, pzf: stinger, gl: launcher, jav: javelin, flame, sg: shotgun };
 
 /** Builds one soldier into group g. weapon = key of WEAPONS ('' = no weapon in the hands: arms hang relaxed and swing). */
 export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { // grip: [right hand, left hand] to hold something that is not his own weapon
@@ -629,7 +663,7 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { 
   const legs = legRig(pel.I, mat, S, rek ? rek.trousers : sh.T, gang);
   const up = pivotGroup(pel.I, [0, 0, WAISTZ], [0, 0, WAISTZ], S); up.G.rotation.order = 'YZX'; // the chest turns, leans and rolls at the waist
   const tc = collector(S), hc = collector(S);
-  torso(tc, rek ? rek.shirt : sh.T, sh.C, key === 'pio' ? PIO_HAT : sh.D, gang, hc, key !== 'flame', rek); // the Scorcher carries his tanks instead of the backpack; the pioneer a yellow hard hat
+  torso(tc, rek ? rek.shirt : sh.T, sh.C, key === 'pio' ? PIO_HAT : sh.D, gang, hc, key !== 'flame', rek, key === 'snk'); // the Scorcher carries his tanks instead of the backpack; the pioneer a yellow hard hat
   if (key === 'pio') pioGear(tc);
   if (key === 'flame' && gun) flameTanks(tc);
   tc.flush(up.I, mat);
@@ -638,7 +672,7 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { 
   const two = !!gun && !gang, shR = [0, SHY, SHZ], shL = [0, -SHY, SHZ], mid = [0, 0, SHZ];
   const A = pivotGroup(up.I, two ? mid : shR, two ? mid : shR, S), LAg = two ? null : pivotGroup(up.I, shL, shL, S);
   const hand = gang ? SKIN : BLACK;
-  const sleeve = rek ? rek.jacket : gang ? sh.C : sh.T, band = rek ? sh.C : null;
+  const sleeve = rek ? rek.jacket : gang ? sh.C : sh.T, band = rek ? sh.C : key === 'snk' ? KRED : null;
   const arms = [armRig(A.I, 1, mat, S, sleeve, rek ? rek.jacket : sh.C, hand, !gang, band), armRig((LAg || A).I, -1, mat, S, sleeve, rek ? rek.jacket : sh.C, hand, !gang, band)];
   let wg = null, lrel = null;
   if (gun) {

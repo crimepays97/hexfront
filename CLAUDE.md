@@ -88,6 +88,13 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - `target` in `sim.js`: die PaK (`pak`, am Boden und auf dem Dach) wählt ein Fahrzeug in Reichweite (`armor`, auch Hubschrauber) vor jedem Soldaten, auch wenn der näher steht; ein gesperrtes Ziel (`locked`), das kein Fahrzeug ist, wird dafür verlassen. Ohne Fahrzeug in Reichweite wie bisher das nächste Ziel. Test: `test/pak-target.test.ts`.
 
+## Einheiten je Fraktion (seit 17.12.2026, V254)
+
+- Jede Einheitenkarte gehört genau einer Fraktion (`UNIT_FACTION` in `rt-cards.js`, `unitOpen(key, faction)`; die Simulation lehnt fremde Karten mit Fehler `faction` ab, die Leiste zeigt sie nicht, der Bot kauft sie nicht). Terra Firma (`aegis`, "Westliche Armee"): Sturmsoldat, Grenadier, Scharfschütze, Sanitäts-LKW, Javelin, Mosquito, Kampfpanzer, Cobra, Mastodon, Bomber. Kartell: Hoodlum, Guerilla-Biker. Krasny Vektor: Scorcher, Rekruten-Trupp, Ochotnik, Lobster. Freiheitskämpfer (Rebellen): Pionier, Technical. AURORA (Geheimdienst): Radar-LKW, sonst noch nichts (Tier II und III folgen); Bots ziehen AURORA nie (`BOT_FACTIONS`). Ohne Fraktion (Tutorial, Tests) gilt der alte offene Satz (nicht: bik, rek, pio, med, lob, rad, snk). Test: `test/unit-sets.test.ts`.
+- Zwei Scharfschützen: `snp` (Terra Firma) Reichweite 1375, Schaden 150; `snk` "Ochotnik" (Krasny Vektor) Reichweite 1250, Schaden 170, gleicher Preis und Tier; eigenes Modell (Pelzmütze, roter Schal, Bullpup-Gewehr) in `model-soldier.js`.
+- Lobster gehört jetzt Krasny Vektor. Offen (Bene baut): am Lobster-Modell statt der Kanone einen Flammenwerfer anbauen.
+- Die Einheiten-Übersicht im Hauptmenü (`units-menu.js`) zeigt oben eine Tabelle Fraktion mal Tier, darunter jede Fraktion mit ihren Karten.
+
 ## Taktik-Wahl: zwei von vier Schlägen (seit 17.12.2026, V253)
 
 - Nach der Fraktionswahl kommt die Server-Phase `tac` (`TAC_MS` 15 s, `toTactics`/`begin` in `game-room.ts`, Nachricht `tactics {keys:[a,b]}`, zwei verschiedene aus `TACTICS` in `rt.js`); wer nichts bestätigt, bekommt zwei per Los (`twoOf`), Bots wählen sofort. Die Wahl liegt in `state.tactics` und geht als `createRt(seed, {factions, tactics})` in die Simulation: `rtApply` lehnt einen nicht gewählten Schlag mit Fehler `tactic` ab, die Leiste zeigt nur die zwei (`tacbar`). Tutorial und Tests ohne Angabe: alle vier offen. Wahlbild `tac-pick.js` (Stile am Ende von `pick.css`). Wer eine Wiedergabe baut (`highlight.js`, `rt-session.js`), muss `tactics` mitgeben, sonst weicht die Simulation ab. Tests: `test/tactics.test.ts`, `node test/rt-tactics-room.mjs`.

@@ -36,11 +36,12 @@ describe("Bomber", () => {
       expect(Math.hypot(u.x - x0, u.y - y0)).toBeCloseTo(350, 0);
     }
   });
-  it("can be ordered by every faction, costs money and chips", () => {
-    for (const f of ["aegis", "cartel", "krasny", "aurora", "freedom"]) {
+  it("is Terra Firma's alone (every other faction is refused), costs money and chips", () => {
+    for (const f of ["cartel", "krasny", "aurora", "freedom"]) {
       const b = world([f, "aegis"]);
-      expect(rtApply(b, 0, { type: "queue", key: "bmb", d: 1 })).toBeNull();
+      expect(rtApply(b, 0, { type: "queue", key: "bmb", d: 1 })).toBe("faction");
     }
+    expect(rtApply(world(["aegis", "cartel"]), 0, { type: "queue", key: "bmb", d: 1 })).toBeNull();
     const b = world();
     const m0 = b.money[0], c0 = b.chips[0];
     expect(rtApply(b, 0, { type: "queue", key: "bmb", d: 1 })).toBeNull();

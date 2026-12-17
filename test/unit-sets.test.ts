@@ -1,0 +1,47 @@
+// Every unit card belongs to exactly one faction (Ben 17.12.2026); the two snipers differ: Terra Firma's has more range, Krasny Vektor's Ochotnik more damage.
+import { describe, expect, it } from "vitest";
+import { createRt, rtApply, rtAdvance, RT } from "../public/rt.js";
+import { UNIT_CARDS, UNIT_FACTION, unitOpen, TIER } from "../public/rt-cards.js";
+import { botPlan } from "../public/rt-bot.js";
+import { WEAPONS } from "../public/sim.js";
+import { FACTION_IDS } from "../public/factions.js";
+
+const SETS: Record<string, string[]> = {
+  cartel: ["uzi", "bik"],
+  freedom: ["pio", "tec"],
+  krasny: ["flame", "rek", "snk", "lob"],
+  aegis: ["ak", "gl", "snp", "med", "jav", "mini", "kol", "dro", "mas", "bmb"],
+  aurora: ["rad"],
+};
+describe("unit sets per faction", () => {
+  it("assigns every unit card to exactly one faction, as agreed", () => {
+    for (const k of UNIT_CARDS) expect(FACTION_IDS).toContain(UNIT_FACTION[k]);
+    for (const f of FACTION_IDS) expect(UNIT_CARDS.filter((k) => UNIT_FACTION[k] === f).sort()).toEqual([...SETS[f]].sort());
+  });
+  it("opens a card only to its faction; without a faction the old open set stays", () => {
+    for (const k of UNIT_CARDS) for (const f of FACTION_IDS) expect(unitOpen(k, f)).toBe(UNIT_FACTION[k] === f);
+    for (const k of ["ak", "kol", "tec", "snp", "flame", "uzi"]) expect(unitOpen(k, null)).toBe(true);
+    for (const k of ["bik", "rek", "pio", "med", "lob", "rad", "snk"]) expect(unitOpen(k, null)).toBe(false);
+  });
+  it("refuses a foreign card at the order", () => {
+    const b: any = createRt(3, { factions: ["krasny", "aegis"], houses: false }); b.money = [9e8, 9e8]; b.chips = [999, 999];
+    expect(rtApply(b, 0, { type: "queue", key: "kol", d: 1 })).toBe("faction");
+    expect(rtApply(b, 0, { type: "queue", key: "snk", d: 1 })).toBeNull();
+    expect(rtApply(b, 1, { type: "queue", key: "snk", d: 1 })).toBe("faction");
+    expect(rtApply(b, 1, { type: "queue", key: "snp", d: 1 })).toBeNull();
+  });
+  it("snipers: Terra Firma a little more range, Krasny Vektor a little more damage, same price and tier", () => {
+    expect(WEAPONS.snp.r).toBeGreaterThan(WEAPONS.snk.r);
+    expect(WEAPONS.snk.d).toBeGreaterThan(WEAPONS.snp.d);
+    expect(TIER.snk).toBe(TIER.snp);
+  });
+  it("a bot only orders cards of its own faction", () => {
+    for (const f of FACTION_IDS.filter((x) => x !== "aurora")) for (const level of ["easy", "medium", "hard", "veryhard"]) {
+      const b: any = createRt(11, { factions: [f, "aegis"], houses: false }); b.money = [5e7, 5e7]; b.chips = [999, 999]; b.oil = [9999, 9999];
+      rtAdvance(b, 600, []);
+      let n = 0;
+      for (const a of botPlan(b, 0, Math.random, level, {}) as any[]) if (a.type === "queue" && a.d > 0) { n++; expect(unitOpen(a.key, f)).toBe(true); }
+      expect(n).toBeGreaterThan(0);
+    }
+  });
+});

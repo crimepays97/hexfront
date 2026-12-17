@@ -3,7 +3,7 @@
 // Hooks (delegation on #hotbar): data-card="KEY" on each .hb-card; left click -> hotbarClick(ctx, el, false), contextmenu -> hotbarClick(ctx, el, true).
 // Stylesheet: hotbar.css (+ tablet-kit.css variables). Locked cards stay buttons (no `disabled`) so the right click still reaches us to take an order back.
 import { icon } from './tablet-icons.js';
-import { UNIT_FACTION, UNIT_CARDS, CARD_ICON, TIER, TIER_PLACES, placesOf, SPECIAL, cardName, cardPrice, chipPrice, unitPrice, unitChips } from './rt-cards.js';
+import { UNIT_FACTION, UNIT_CARDS, CARD_ICON, TIER, TIER_PLACES, placesOf, SPECIAL, unitOpen, cardName, cardPrice, chipPrice, unitPrice, unitChips } from './rt-cards.js';
 
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 export const num = (v, lang) => Math.round(v).toLocaleString(lang === 'de' ? 'de' : 'en');
@@ -49,7 +49,7 @@ export function hotbar(ctx) {
       (n > 0 ? `<b class="hb-count">${n}</b>` : '') + (SPECIAL[key] ? STAR : '') + `</button>`;
   };
   const cards = [1, 2, 3, 4].map((tier) => {
-    const keys = UNIT_CARDS.filter((k) => TIER[k] === tier && (!UNIT_FACTION[k] || UNIT_FACTION[k] === ctx.faction || (k === 'uzi' && !ctx.faction && !ctx.noHood)));
+    const keys = UNIT_CARDS.filter((k) => TIER[k] === tier && unitOpen(k, ctx.faction) && !(k === 'uzi' && !ctx.faction && ctx.noHood));
     const open = !!ctx.open?.includes(tier), ordered = keys.reduce((a, k) => a + (q[k] > 0 ? q[k] : 0), 0), label = `Tier ${ROMAN[tier]}`;
     return `<div class="hb-tier${open ? ' hb-open' : ''}"><button type="button" class="hb-tb" data-tier="${tier}" aria-expanded="${open}" title="${esc(`${label}: ${t.places(TIER_PLACES[tier])}`)}">` +
       `<span class="hb-ti">${icon(TIER_ICON[tier], { size: 24 })}</span><span class="hb-tier-l">${label}</span><b class="hb-pts hb-pts${tier}">+${TIER_PLACES[tier]}</b>` +

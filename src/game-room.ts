@@ -105,12 +105,14 @@ function cleanDetail(x: unknown): string | null {
 }
 
 /** Bumped when the rules change: a stored match of an older version restarts with the same players. */
-export const VERSION = 253; // tactical strikes: two of four chosen before the match (15 s, else by lot); bomber speed 350; Aegis Defence Group is now Terra Firma; the bomber always flies at 250; units overview in the main menu; Lobster 3000 HP, speed 60; bomber carpet, landing and airfield upgrades; Lobster flame tank for Aegis; the motorbike steers round things; ready click against the bot too; large faction choice; deeper yard with weapons factory and airfield; flags, banners and awnings are drawn as two instanced meshes; fog is drawn again; performance mode: 30 fps, no shadows, no bodies; match end runs on Frenemies, piano outro under the title; anti-tank emplacement prefers vehicles; fps readout; performance mode keeps the wrecks; performance mode: tracers, fog, scenery, falls; roof emplacements and garrisons reveal fog (over low houses); performance mode; staging worker, cheats only on staging, open-changes list; admin page: activity, load, retention, matchups, economy, feature use; fortification levels 2/3
+export const VERSION = 254; // every unit card belongs to one faction, Krasny Vektor's Ochotnik sniper, overview per faction; tactical strikes: two of four chosen before the match (15 s, else by lot); bomber speed 350; Aegis Defence Group is now Terra Firma; the bomber always flies at 250; units overview in the main menu; Lobster 3000 HP, speed 60; bomber carpet, landing and airfield upgrades; Lobster flame tank for Aegis; the motorbike steers round things; ready click against the bot too; large faction choice; deeper yard with weapons factory and airfield; flags, banners and awnings are drawn as two instanced meshes; fog is drawn again; performance mode: 30 fps, no shadows, no bodies; match end runs on Frenemies, piano outro under the title; anti-tank emplacement prefers vehicles; fps readout; performance mode keeps the wrecks; performance mode: tracers, fog, scenery, falls; roof emplacements and garrisons reveal fog (over low houses); performance mode; staging worker, cheats only on staging, open-changes list; admin page: activity, load, retention, matchups, economy, feature use; fortification levels 2/3
 /** Countdown between "both players are here" and tick 0. */
 export const COUNTDOWN_MS = 3_000;
 /** Time to choose a faction after both are ready. */
 export const PICK_MS = 20_000;
 export const TAC_MS = 15_000;
+/** A bot never draws AURORA: it has only the radar truck, which attacks nothing and the bot does not buy. */
+const BOT_FACTIONS = FACTION_IDS.filter((f: string) => f !== "aurora");
 const twoOf = (): string[] => { const k = [...TACTICS]; const a = k.splice(Math.floor(Math.random() * k.length), 1)[0]; return [a, k[Math.floor(Math.random() * k.length)]]; };
 /** Against a human a pause lasts at most this long at a time; against the bot it lasts until resumed. */
 export const PAUSE_MS = 30_000;
@@ -446,7 +448,7 @@ export class GameRoom extends DurableObject<Env> {
     if (tutorial) { g.picks = [null, null]; this.begin(g); return; } // the tutorial has no factions
     g.phase = "pick";
     g.pickEnd = Date.now() + PICK_MS;
-    g.picks = [0, 1].map((i) => (g.players[i]!.bot ? FACTION_IDS[Math.floor(Math.random() * FACTION_IDS.length)] : null)) as [string | null, string | null];
+    g.picks = [0, 1].map((i) => (g.players[i]!.bot ? BOT_FACTIONS[Math.floor(Math.random() * BOT_FACTIONS.length)] : null)) as [string | null, string | null];
   }
 
   /** From the faction pick to the tactics screen: whoever has not chosen a faction gets one by lot; bots choose their two strikes at once. */

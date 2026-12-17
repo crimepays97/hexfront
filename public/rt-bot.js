@@ -10,7 +10,7 @@
 //  - waves that leave the barracks at random places arrive one by one: one lane, one mass.
 import { chipNext, fortCheck, fortZone, oilDemand, oilNext, oilRate, queueTotal, RT, rtSchedule, workerPrice } from "./rt.js";
 import { UNITS } from "./sim.js";
-import { cardPrice, chipPrice, placesOf, TIER } from "./rt-cards.js";
+import { cardPrice, chipPrice, placesOf, TIER, unitOpen } from "./rt-cards.js";
 
 /** Ticks before the spawn tick from which the bot orders. */
 export const BOT_LEAD_TICKS = 4 * 60;
@@ -78,14 +78,15 @@ const medianY = (ys, d) => (ys.length ? ys[Math.floor(ys.length / 2)] : d);
 /** Weights of the cards: the level's base mix, bent towards what beats the enemy army. */
 function weights(L, I, faction) {
   const w = { ...L.base }, n = Math.max(1, I.enN), c = L.counter;
-  const sh = (k) => (I.en[k] ?? 0) / n;
+  const sh = (k) => (I.en[k] ?? 0) / n, shSnp = ((I.en.snp ?? 0) + (I.en.snk ?? 0)) / n; // both snipers count
   const add = (k, v) => { if (v > 0) w[k] = (w[k] ?? 0) + v * c; };
   add("ak", 9 * sh("uzi")); // assault rifle beats submachine gun
-  add("uzi", 9 * sh("snp")); // submachine gun beats sniper
+  add("uzi", 9 * shSnp); // submachine gun beats sniper
   add("snp", 9 * sh("ak")); // sniper beats assault rifle
   if (I.enArmor >= 2) add("jav", 40 * (I.enArmor / n));
   if (I.enAir >= 2) { add("jav", 15 * (I.enAir / n)); add("ak", 4 * (I.enAir / n)); }
-  if (faction && faction !== "cartel") delete w.uzi; // the Hoodlum is the cartel's
+  if (faction === "krasny" && w.snp) { w.snk = (w.snk ?? 0) + w.snp; delete w.snp; } // Krasny Vektor fields the Ochotnik instead of the sniper
+  if (faction) for (const k of Object.keys(w)) if (!unitOpen(k, faction)) delete w[k]; // every card belongs to one faction
   return Object.entries(w).filter(([, v]) => v > 0);
 }
 

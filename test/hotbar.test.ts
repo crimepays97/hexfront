@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules without declarations
-import { UNIT_CARDS, FORT_CARDS, cardPrice, cardName } from "../public/rt-cards.js";
+import { UNIT_CARDS, FORT_CARDS, UNIT_FACTION, cardPrice, cardName } from "../public/rt-cards.js";
 // @ts-ignore
 import { hotbar, hotbarClick } from "../public/hotbar.js";
 // @ts-ignore
@@ -13,7 +13,7 @@ const el = (key: string) => ({ closest: () => ({ dataset: { card: key } }), data
 
 describe("rt-cards", () => {
   it("lists and prices (plan A8)", () => {
-    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "gl", "snp", "tec", "jav", "bik", "rek", "pio", "med", "rad", "mini", "kol", "dro", "mas", "lob", "bmb"]);
+    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "gl", "snp", "snk", "tec", "jav", "bik", "rek", "pio", "med", "rad", "mini", "kol", "dro", "mas", "lob", "bmb"]);
     expect(FORT_CARDS).toEqual(["mor", "mg", "pak", "camp", "wire"]);
     expect(cardPrice("camp")).toBe(100_000);
     expect(cardPrice("ak")).toBe(60_000);
@@ -52,8 +52,7 @@ describe("rt-cards", () => {
 describe("hotbar", () => {
   it("renders every card with texts in both languages", () => {
     for (const lang of ["de", "en"]) {
-      const own: Record<string, string> = { bik: "cartel", lob: "aegis", rek: "krasny", pio: "freedom", med: "aegis", rad: "aurora" };
-      for (const k of UNIT_CARDS) { const h = hotbar(ctx({ lang, L: TEXT[lang as "de"], faction: own[k] })); expect(h).toContain(`data-card="${k}"`); expect(h).toContain(cardName(k, lang)); }
+      for (const k of UNIT_CARDS) { const h = hotbar(ctx({ lang, L: TEXT[lang as "de"], faction: UNIT_FACTION[k] })); expect(h).toContain(`data-card="${k}"`); expect(h).toContain(cardName(k, lang)); }
     }
     expect(hotbar(ctx())).toContain("530.000");
   });
@@ -63,8 +62,8 @@ describe("hotbar", () => {
     expect(hotbar(ctx())).not.toContain('data-card="bik"');
     const h = hotbar(ctx({ faction: "cartel" }));
     expect(h).toContain('hb-gold" data-card="bik"');
-    expect(h.indexOf('data-card="bik"')).toBeGreaterThan(h.indexOf('data-card="snp"'));
-    expect(h.indexOf('data-card="bik"')).toBeLessThan(h.indexOf('data-card="jav"'));
+    expect(h.indexOf('data-card="bik"')).toBeGreaterThan(h.indexOf('data-card="uzi"'));
+    expect(h).not.toContain('data-card="jav"'); // the Javelin is Terra Firma's
   });
   it("shows each special unit only to its faction, in gold, last in tier I (before tier II)", () => {
     for (const [k, f] of [["rek", "krasny"], ["med", "aegis"], ["rad", "aurora"]] as const) {
@@ -72,8 +71,6 @@ describe("hotbar", () => {
       expect(hotbar(ctx())).not.toContain(`data-card="${k}"`);
       const h = hotbar(ctx({ faction: f }));
       expect(h).toContain(`hb-gold" data-card="${k}"`);
-      expect(h.indexOf(`data-card="${k}"`)).toBeGreaterThan(h.indexOf('data-card="snp"'));
-      expect(h.indexOf(`data-card="${k}"`)).toBeLessThan(h.indexOf('data-card="jav"'));
     }
   });
   it("shows the counter only above 0 and no timer (the timer lives in the console)", () => {

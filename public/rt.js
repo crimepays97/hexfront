@@ -6,7 +6,7 @@ import { cityBox, makeCity } from "./city.js";
 import { HOUSE, houseStep, makeHouses, houseKnow } from "./houses.js";
 import { houseUpBook, houseUpCheck, houseUpStep, UP } from "./house-up.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
-import { cardPrice, chipPrice, FORT_CARDS, placesOf, researchOpen, REK, TIER, UNIT_CARDS, UNIT_FACTION, unitChips, unitPrice } from "./rt-cards.js";
+import { cardPrice, chipPrice, FORT_CARDS, placesOf, researchOpen, REK, TIER, UNIT_CARDS, unitOpen, unitChips, unitPrice } from "./rt-cards.js";
 
 export const RT = {
   w: 11400, // field length (10368 + 10 % since 15.12.2026; earlier 20 % longer than 8640: the GNSS licence is worth more)
@@ -273,7 +273,7 @@ function applyOne(b, team, a) {
   if (a?.type === "queue") {
     if (!UNIT_CARDS.includes(a.key) || (a.d !== 1 && a.d !== -1)) return "bad";
     // a special unit: only its faction can order it. The Hoodlum is the cartel's too, but without any faction (tutorial, tests) everyone has him.
-    if (UNIT_FACTION[a.key] && b.factions?.[team] !== UNIT_FACTION[a.key] && !(a.key === "uzi" && !b.factions?.[team])) return "faction";
+    if (!unitOpen(a.key, b.factions?.[team])) return "faction"; // a card of another faction
     const q = b.queue[team];
     if (a.d === -1) {
       if (!(q[a.key] > 0)) return "bad";

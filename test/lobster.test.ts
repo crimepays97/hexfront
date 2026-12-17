@@ -11,11 +11,11 @@ describe("Lobster, the flame tank of Aegis", () => {
     expect(cardPrice("lob")).toBe(1_000_000);
     expect(chipPrice("lob")).toBe(150);
     expect(placesOf("lob")).toBe(10);
-    expect(UNIT_FACTION.lob).toBe("aegis");
+    expect(UNIT_FACTION.lob).toBe("krasny");
     expect(UNITS.lob).toMatchObject({ d: 10, cd: 0.1, r: 800, flame: 1 });
   });
-  it("only Aegis can order it, and it appears with the next tick", () => {
-    const b = createRt(3, { factions: ["aegis", "cartel"], houses: false });
+  it("only Krasny Vektor can order it, and it appears with the next tick", () => {
+    const b = createRt(3, { factions: ["krasny", "cartel"], houses: false });
     b.money = [9e8, 9e8]; b.chips = [999, 999];
     expect(rtApply(b, 1, { type: "queue", key: "lob", d: 1 })).toBe("faction");
     expect(rtApply(b, 0, { type: "queue", key: "lob", d: 1 })).toBeNull();

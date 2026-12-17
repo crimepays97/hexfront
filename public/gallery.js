@@ -24,7 +24,7 @@ const unit = (k, name, w = '') => ({ id: w || k, name, kind: 'unit', k, w });
 const draft = (id, name, k, build, style) => ({ id, name, kind: 'unit', k, w: '', build: (en) => { const g = new THREE.Group(); return { group: g, dyn: build({ g, mat: (col) => mat(col), S: Q * WS, sh: teamShades(en ? current.enemy : current.own), style }) }; } });
 const base = (id, name, key, lv = 1) => ({ id, name, kind: 'base', key, lv });
 export const ITEMS = [
-  unit('sol', 'Sturmsoldat', 'ak'), unit('sol', 'Hoodlum', 'uzi'), unit('sol', 'Scharfschütze', 'snp'), unit('sol', 'Grenadier', 'gl'), unit('sol', 'Scorcher', 'flame'), unit('sol', 'Javelin', 'jav'),
+  unit('sol', 'Sturmsoldat', 'ak'), unit('sol', 'Hoodlum', 'uzi'), unit('sol', 'Scharfschütze', 'snp'), unit('sol', 'Ochotnik', 'snk'), unit('sol', 'Grenadier', 'gl'), unit('sol', 'Scorcher', 'flame'), unit('sol', 'Javelin', 'jav'),
   unit('tec', 'Technical'), unit('kol', 'Kampfpanzer'), unit('mini', 'Mosquito'), unit('mas', 'Mastodon'), unit('lob', 'Lobster'), unit('dro', 'Cobra'), unit('bmb', 'Bomber'),
   unit('mor', 'Artillerie'), unit('mg', 'MG-Nest'), unit('camp', 'Sammellager'), unit('pak', 'Panzerabwehr'), unit('mgx', 'Befestigtes Nest'),
   draft('mor-accent', 'Artillerie neu: Akzent', 'mor', buildArtillery, 'accent'), draft('mor-team', 'Artillerie neu: Teamfarbe', 'mor', buildArtillery, 'team'), draft('mor-camo', 'Artillerie neu: Tarnflecken', 'mor', buildArtillery, 'camo'),
