@@ -919,7 +919,7 @@
     {
       "id": "btr-97",
       "status": "test",
-      "version": 263,
+      "version": 264,
       "theme": "Einheiten",
       "icon": "🚛",
       "title": "Neuer Truppentransporter BTR-97",
@@ -941,6 +941,10 @@
         {
           "sha": "87dbf10",
           "text": "Rekruten: 80 Leben, ein Schuss alle 0,7 Sekunden."
+        },
+        {
+          "sha": "fdf554c",
+          "text": "BTR-97 kleiner, keine Überschneidung mit Häusern."
         }
       ],
       "why": "Neue Einheit für Krasny Vektor.",
@@ -973,6 +977,26 @@
             {
               "sha": "87dbf10",
               "text": "Rekruten: 80 Leben, ein Schuss alle 0,7 Sekunden."
+            }
+          ]
+        },
+        {
+          "id": "btr-kleiner",
+          "icon": "📏",
+          "title": "BTR-97 kleiner, bleibt aus den Häusern",
+          "what": "Das Modell ist so groß wie ein Kampfpanzer und ragt nicht mehr in Gebäude.",
+          "try": "Einen BTR-97 durch die Stadt fahren lassen.",
+          "why": "Er war viel größer als andere Tier-III-Fahrzeuge.",
+          "details": [
+            "Modell 30 % kleiner, Trefferfläche passend.",
+            "Bug und Heck halten Abstand zu Häusern."
+          ],
+          "version": 264,
+          "theme": "Einheiten",
+          "commits": [
+            {
+              "sha": "fdf554c",
+              "text": "BTR-97 kleiner, keine Überschneidung mit Häusern."
             }
           ]
         }
@@ -1054,7 +1078,7 @@
     {
       "id": "babushka",
       "status": "test",
-      "version": 259,
+      "version": 264,
       "theme": "Einheiten",
       "icon": "🚀",
       "title": "Neuer Raketenwerfer Babushka",
@@ -1068,14 +1092,41 @@
         {
           "sha": "1927516",
           "text": "Zusammengeführt mit dem Stand auf staging."
+        },
+        {
+          "sha": "fdf554c",
+          "text": "Babushka kleiner, Streuradius 250, keine Überschneidung mit Häusern."
         }
       ],
       "why": "Neue Einheit für Krasny Vektor.",
       "details": [
         "600.000 $, keine Mikrochips, 800 Leben, Tempo 90, 2 Öl/s, nur Bodenziele.",
-        "16 Raketen in 4 Sekunden, Reichweite 1200, verstreut im Radius 500 ums Ziel.",
+        "16 Raketen in 4 Sekunden, Reichweite 1200, verstreut im Radius 250 ums Ziel.",
         "Jede Rakete: 200 Schaden im Umkreis 100.",
         "Danach 10 Sekunden Nachladen im Stand."
+      ],
+      "history": [
+        {
+          "id": "babushka-kleiner",
+          "icon": "📏",
+          "title": "Babushka kleiner, streut enger, bleibt aus den Häusern",
+          "what": "Das Modell ist so groß wie ein Kampfpanzer, ragt nicht mehr in Gebäude, und die Raketen schlagen dichter ums Ziel ein.",
+          "try": "Eine Babushka durch die Stadt fahren und eine Salve schießen lassen.",
+          "why": "Größe und Balance.",
+          "details": [
+            "Modell 30 % kleiner, Trefferfläche passend.",
+            "Streuradius der Salve 250 statt 500.",
+            "Bug und Heck halten Abstand zu Häusern."
+          ],
+          "version": 264,
+          "theme": "Einheiten",
+          "commits": [
+            {
+              "sha": "fdf554c",
+              "text": "Babushka kleiner, Streuradius 250, keine Überschneidung mit Häusern."
+            }
+          ]
+        }
       ]
     }
   ]
