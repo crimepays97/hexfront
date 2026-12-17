@@ -1,5 +1,5 @@
 {
-  "updated": "17.12.2026",
+  "updated": "2026-12-17",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
@@ -724,6 +724,29 @@
       "why": "Neuer Name für die Fraktion.",
       "details": [
         "Boni, Logo und Spezialeinheiten bleiben gleich."
+      ]
+    },
+    {
+      "id": "taktik-wahl",
+      "status": "test",
+      "version": 253,
+      "theme": "Spielregeln",
+      "icon": "🎖️",
+      "title": "Zwei von vier Taktikschlägen wählen",
+      "what": "Nach Fraktion und Farbe bekommt jeder die vier Taktikschläge (Luftschlag, EMP, Gunship, Atombombe) vorgeschlagen und wählt zwei davon. Nur diese beiden gelten im ganzen Spiel. 15 Sekunden Zeit; wer nichts bestätigt, bekommt zwei per Los.",
+      "try": "Gegen den Bot ein Spiel starten, Bereit, Fraktion wählen: danach erscheint die Taktik-Wahl. Zwei Karten anklicken (oder Tasten 1 bis 4), „Bestätigen“ (Enter). Im Spiel stehen im Taktik-Menü nur diese zwei. Einmal 15 s nichts tun: es werden zwei zufällige gewählt.",
+      "commits": [
+        {
+          "sha": "5a14419",
+          "text": "Neue Phase „tac“ im Raum, Wahlbild, Sperre der anderen Schläge in der Simulation, Tests."
+        }
+      ],
+      "why": "Jede Partie soll mit einer bewussten Taktik-Entscheidung beginnen, und die vier Schläge sollen sich nicht alle im selben Spiel ballen.",
+      "details": [
+        "Preise, Wirkung und Abklingzeiten der Schläge bleiben unverändert.",
+        "Die Wahl ist endgültig und gilt für das ganze Spiel; der Gegner sieht erst im Spiel, was du gewählt hast.",
+        "Gegen den Bot wählt der Bot zwei zufällige; im Tutorial bleiben alle vier offen.",
+        "Wer nicht bestätigt (auch mit nur einer angeklickten Karte), bekommt zwei per Los."
       ]
     }
   ]

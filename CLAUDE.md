@@ -88,6 +88,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - `target` in `sim.js`: die PaK (`pak`, am Boden und auf dem Dach) wählt ein Fahrzeug in Reichweite (`armor`, auch Hubschrauber) vor jedem Soldaten, auch wenn der näher steht; ein gesperrtes Ziel (`locked`), das kein Fahrzeug ist, wird dafür verlassen. Ohne Fahrzeug in Reichweite wie bisher das nächste Ziel. Test: `test/pak-target.test.ts`.
 
+## Taktik-Wahl: zwei von vier Schlägen (seit 17.12.2026, V253)
+
+- Nach der Fraktionswahl kommt die Server-Phase `tac` (`TAC_MS` 15 s, `toTactics`/`begin` in `game-room.ts`, Nachricht `tactics {keys:[a,b]}`, zwei verschiedene aus `TACTICS` in `rt.js`); wer nichts bestätigt, bekommt zwei per Los (`twoOf`), Bots wählen sofort. Die Wahl liegt in `state.tactics` und geht als `createRt(seed, {factions, tactics})` in die Simulation: `rtApply` lehnt einen nicht gewählten Schlag mit Fehler `tactic` ab, die Leiste zeigt nur die zwei (`tacbar`). Tutorial und Tests ohne Angabe: alle vier offen. Wahlbild `tac-pick.js` (Stile am Ende von `pick.css`). Wer eine Wiedergabe baut (`highlight.js`, `rt-session.js`), muss `tactics` mitgeben, sonst weicht die Simulation ab. Tests: `test/tactics.test.ts`, `node test/rt-tactics-room.mjs`.
+
 ## Sicht vom Dach (seit 17.12.2026, V239)
 
 - Stellungen und Besatzungen auf einem Dach (`u.roof`, `u.gar`, `u.rz`) sehen aus Dachhöhe + 8 (`roofEye` in `sim.js`). `cityBlockedHigh` in `city.js` lässt ein Haus nur blockieren, wenn seine Oberkante (`houseTop`) über der Sichtlinie liegt; das eigene Haus blockiert nie. Regeln (`hideInFog`), Bild (`game.js` Löcher mit Höhe und eigenem Haus) und Nebelraster (`fog.js`) rechnen gleich. Bodentruppen unverändert. Test: `test/fog.test.ts` „fog from a roof“.
