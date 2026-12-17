@@ -97,7 +97,7 @@ export const WEAPONS = {
   pzf: { c: 100000, make: 30000, d: 200, r: 800, cd: 5, spread: 0.02, rocketShot: 1, aa: 1, sting: 1, s: 50 }, // Stinger: aircraft only, a lock-on missile (see STINGER)
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
   // Pioneer of the Freedom Fighters (docs/packages/freiheitskaempfer.md): a weak pistol; range 250 is also how far he repairs a wreck
-  pio: { c: 5000, make: 1500, d: 5, r: 250, cd: 0.6, bs: 2109, spread: 0.1, s: 70, hp: 100, noAir: 1 },
+  pio: { c: 5000, make: 1500, d: 5, r: 500, cd: 0.6, bs: 2109, spread: 0.1, s: 70, hp: 100, noAir: 1 },
   uzi: { c: 5000, make: 1500, d: 4, r: 500, cd: 0.2, bs: 2109, spread: 0.13, s: 75, hp: 60, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
   gl: { c: 120000, make: 36000, d: 45, r: 800, cd: 3.0, s: 65, nade: 1, core: 60, blast: 150, edge: 0.6, noAir: 1 },
@@ -217,7 +217,7 @@ function withSpeed(d, k) {
 }
 /** The Freedom Fighters' pioneer (docs/packages/freiheitskaempfer.md): repairs a wreck (any side's) by `rate` HP/s; at `share` of its hit points it stands up again for `life` s
  *  with that many hit points and `atk` of its damage, and is gone completely when destroyed or when the time is up. `reach`: how far he repairs, `search`: how far he looks for a wreck. */
-export const PIO = { rate: 100, share: 0.8, atk: 0.8, life: 60, reach: 250, search: 1800 };
+export const PIO = { rate: 100, share: 0.8, atk: 0.8, life: 60, reach: 500, search: 1800 };
 /** Vehicles that leave a wreck a pioneer can repair. */
 export const REPAIRABLE = new Set(["kol", "mas", "tec", "mini", "med", "rad", "bik"]);
 /** Fortification levels (research Befestigungen Stufe 2 and 3, docs/packages/befestigungs-level.md): factors on health (applied once to the standing emplacements, rt.js), damage, range and fire rate. */
