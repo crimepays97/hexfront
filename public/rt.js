@@ -55,9 +55,10 @@ export const RT = {
   empCool: 60 * 60,
   // research center: every research is bought once per team, takes researchTicks and then works, also on units already in the field
   researchTicks: 30 * 60,
-  research: { kevlar: 500_000, diy: 250_000, napalm: 250_000, stim: 500_000, armor: 750_000, combat: 250_000, opec: 1_000_000, fort2: 600_000, fort3: 1_200_000 }, // fort2/fort3: all emplacements to level 2 / 3 (needs fort2), see befestigungs-level.md
+  research: { kevlar: 500_000, diy: 250_000, napalm: 250_000, stim: 500_000, armor: 750_000, combat: 250_000, opec: 1_000_000, gazprom: 500_000, fort2: 600_000, fort3: 1_200_000 }, // fort2/fort3: all emplacements to level 2 / 3 (needs fort2), see befestigungs-level.md
   buildTicks: 5 * 60, // emplacements and yard buildings take 5 s to go up
   /** Money is booked every this many ticks (0.1 s). */
+  gazprom: 1_000, // research of Krasny Vektor: money per second for every level of the own oil tower
   payTicks: 6, // ticks: after an air strike the next one of that team waits 30 s
   gnssLock: 60 * 60, // ticks after ordering or cancelling the licence before it can be switched again
   gnssCost: 2_500, // money per second for the GNSS satellite licence (satellite station): it lifts the fog over the enemy half
@@ -650,7 +651,7 @@ export const buildPrice = (b, team, key) => RT.buildCost[key] * (key === "sat" ?
 export const gnssPrice = (b, team) => RT.gnssCost * (b.fac?.[team]?.gnss ?? 1);
 
 /** Income per second of a team now. */
-export const rate = (b, team) => (RT.income + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1)) * (b.bonusOf[team] ? 1 + RT.bonus : 1);
+export const rate = (b, team) => (RT.income + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1) + (b.research?.[team]?.gazprom ? b.oilLv[team] * RT.gazprom : 0)) * (b.bonusOf[team] ? 1 + RT.bonus : 1);
 
 /** One tick of construction: emplacements become ready, finished yard buildings start to work. */
 function construct(b, ev) {

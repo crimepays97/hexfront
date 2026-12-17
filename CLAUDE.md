@@ -81,13 +81,17 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 ## Babushka, Raketenwerfer (Tier III, nur Krasny Vektor, 17.12.2026)
 
 - Karte `bab`: 600.000 $ (Einheit 570.000 + 3 Mann) und 800 HP (**beides von der KI gewählt**), keine Chips, Tempo 90, Öl 2/s, Reichweite 1200, nur Bodenziele.
-- Salve: 16 Raketen im Abstand 0,25 s von der rechten zur linken Schiene, jede zufällig im Radius 250 um den Standort des Ziels beim Salvenbeginn, je 200 Schaden im Umkreis 100 (auch Häuser, kein Eigenbeschuss). Gefeuert wird nur, wenn die Wanne zum Ziel zeigt; über Häuser hinweg.
+- Salve: 16 Raketen im Abstand 0,25 s von der rechten zur linken Schiene, jede zufällig im Radius 250 um den Standort des Ziels beim Salvenbeginn, je 50 Schaden (Bene 17.12.2026, vorher 200) im Umkreis 100 (auch Häuser, kein Eigenbeschuss). Gefeuert wird nur, wenn die Wanne zum Ziel zeigt; über Häuser hinweg.
 - BTR-97 und Babushka halten sich mit Mitte, Bug und Heck von Häusern fern (`wall`, `long` in `UNITS`, `pushWalls` in `sim.js`; Test `test/long-hull.test.ts`), ihre Modelle sind so groß wie ein Kampfpanzer (`SIZE` 0,57).
 - Danach lädt sie 10 s im Stand (kein Fahren, kein Feuern), dann sucht sie das nächste Ziel. `salvoStep`/`moveRockets` in `sim.js` (`UNITS.bab.rockets`), Modell `model-babushka.js` (Raketen auf den Schienen zeigen den Stand), Flug und Einschläge `rocket-fx.js`, Ladebalken über der Einheit in `game.js`. Test `test/babushka.test.ts`.
 
 ## Zarewitsch, Kampfpanzer von Krasny Vektor (Tier III, 17.12.2026)
 
 - Karte `zar` (nach dem T-90): wie der Kampfpanzer (530.000 $, HP 1200, Reichweite 900), aber Schaden 480, ein Schuss alle 4,12 s (15 % weniger Feuerrate), Öl 1,5/s, 20 Chips, Tempo 60. Überall wie `kol` behandelt (Panzergranate, Häuser unter Dachstellungen). Modell `model-zar.js`.
+
+## Forschung „Gazprom-Aktien kaufen“ (nur Krasny Vektor, 17.12.2026)
+
+- 500.000 $ im Forschungszentrum (Reiter Hinterhof): +1.000 $/s für jede Stufe des eigenen Bohrturms (`RT.gazprom`, `rate` in `rt.js`). Test `test/gazprom.test.ts`.
 
 ## Stacheldraht-Barrikade (seit 17.12.2026, Paket `docs/packages/stacheldraht.md`)
 

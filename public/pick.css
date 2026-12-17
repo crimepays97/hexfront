@@ -74,3 +74,11 @@
 #tacpick .tp-ok:disabled{background:transparent;color:#e3cd94;border:1px solid rgba(227,205,148,.4);cursor:default}
 #tacpick .tp-w{font-size:12px;opacity:.75;letter-spacing:.1em;text-transform:uppercase;text-align:center}
 @media (max-width:900px){#tacpick .tp-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* the cartel is black: on the dark glass it gets a white rim, so it can be read (Bene 17.12.2026) */
+#pick .fc-b[data-fac="cartel"] .fc-logo { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 7px rgba(255,255,255,.45)); }
+#pick .fc-b[data-fac="cartel"] .fc-n, #pick .fc-b[data-fac="cartel"] .fc-s em { text-shadow: 0 0 1px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 10px rgba(255,255,255,.5); }
+#pick .fc-b[data-fac="cartel"] .fc-go { border-color: #d9dbe0; }
+#pick .fc-b[data-fac="cartel"]:not(:disabled):hover, #pick .fc-b[data-fac="cartel"]:not(:disabled):focus-visible, #pick .fc-b[data-fac="cartel"][aria-checked="true"] { border-color: #d9dbe0; box-shadow: 0 0 34px rgba(255,255,255,.3); }
+#pick .fc-b[data-fac="cartel"]:not(:disabled):hover .fc-go, #pick .fc-b[data-fac="cartel"]:not(:disabled):focus-visible .fc-go, #pick .fc-b[data-fac="cartel"][aria-checked="true"] .fc-go { background: var(--fc); color: #fff; }
+.fac[data-fac="cartel"] { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 7px rgba(255,255,255,.45)); }

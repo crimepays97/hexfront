@@ -179,3 +179,8 @@ body.menu #hud{z-index:12}
 #units .um-tg i,#units .um-tf i{font-size:20px;line-height:1;opacity:.9;color:#ffcc55}
 #units .um-tf>i{top:2px;right:5px}
 #units .um-tg{align-items:center}
+
+/* the cartel is black: a white rim on the dark menu */
+#units #um-cartel .um-tf { border-left-color: #d9dbe0; }
+#units #um-cartel .um-tf .fc-logo { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 7px rgba(255,255,255,.45)); }
+#units #um-cartel .um-tf b { text-shadow: 0 0 1px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 10px rgba(255,255,255,.5); }
