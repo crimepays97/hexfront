@@ -11,7 +11,7 @@ export const TIER = { uzi: 1, ak: 1, flame: 1, gl: 1, snp: 1, tec: 2, jav: 2, bi
 export const TIER_PLACES = [0, 1, 3, 5, 10];
 export const placesOf = (key) => TIER_PLACES[TIER[key] ?? 1];
 // special units of a faction (later chosen at the start of a game): a gold star on the card, the faction named in its hover information
-export const SPECIAL = { uzi: 'Drogenkartell', bik: 'Drogenkartell', rek: 'Krasny Vektor', pio: 'Freiheitskämpfer', med: 'Aegis Defence Group', lob: 'Aegis Defence Group', rad: 'AURORA Intelligence' };
+export const SPECIAL = { uzi: 'Drogenkartell', bik: 'Drogenkartell', rek: 'Krasny Vektor', pio: 'Freiheitskämpfer', med: 'Terra Firma', lob: 'Terra Firma', rad: 'AURORA Intelligence' };
 /** Cards that only one faction can order (and only it sees): card -> faction id (factions.js). */
 export const UNIT_FACTION = { uzi: 'cartel', bik: 'cartel', rek: 'krasny', pio: 'freedom', med: 'aegis', lob: 'aegis', rad: 'aurora' };
 /** The squad of Krasny Vektor (docs/packages/spezialeinheiten-krasny-aegis-aurora.md): one card buys five poorly kitted soldiers with the Hoodlum's weapon, 40 HP each.

@@ -35,8 +35,8 @@ export const logoSvg = (id) => `<svg class="fc-logo" viewBox="0 0 64 64" aria-hi
 export const FACTIONS = {
   aegis: {
     color: '#5b86c9',
-    de: { name: 'Aegis Defence Group', tag: 'Private Militärfirma, westlicher Stil', desc: 'Platzhalter: Eine professionelle, gut ausgerüstete Söldnerfirma. Schwer zu brechen, teuer im Unterhalt.', perks: ['+10 % Lebenspunkte für alle Einheiten', 'Platzhalter: weitere Vorteile folgen'], units: 'Sanitäts-LKW: heilt alle eigenen Einheiten und Stellungen in seiner Nähe um 40 HP pro Sekunde (100.000)', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
-    en: { name: 'Aegis Defence Group', tag: 'Private military company, western style', desc: 'Placeholder: a professional, well equipped mercenary firm. Hard to break, expensive to keep.', perks: ['+10% hit points for all units', 'Placeholder: more advantages to come'], units: 'Medic truck: heals all own units and emplacements around it by 40 HP per second (100,000)', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
+    de: { name: 'Terra Firma', tag: 'Private Militärfirma, westlicher Stil', desc: 'Platzhalter: Eine professionelle, gut ausgerüstete Söldnerfirma. Schwer zu brechen, teuer im Unterhalt.', perks: ['+10 % Lebenspunkte für alle Einheiten', 'Platzhalter: weitere Vorteile folgen'], units: 'Sanitäts-LKW: heilt alle eigenen Einheiten und Stellungen in seiner Nähe um 40 HP pro Sekunde (100.000)', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
+    en: { name: 'Terra Firma', tag: 'Private military company, western style', desc: 'Placeholder: a professional, well equipped mercenary firm. Hard to break, expensive to keep.', perks: ['+10% hit points for all units', 'Placeholder: more advantages to come'], units: 'Medic truck: heals all own units and emplacements around it by 40 HP per second (100,000)', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
   },
   cartel: {
     color: '#c9a23a',

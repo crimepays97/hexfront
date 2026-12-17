@@ -189,8 +189,8 @@
       "theme": "Balance",
       "icon": "🚑",
       "title": "Krankenwagen heilt doppelt so schnell",
-      "what": "Der Sanitätswagen von Aegis heilt jetzt 40 statt 20 Leben pro Sekunde, für alle eigenen Einheiten und Stellungen in seinem Kreis.",
-      "try": "Als Aegis spielen, den Krankenwagen bestellen und beobachten, wie schnell beschädigte Einheiten in seiner Nähe heilen.",
+      "what": "Der Sanitätswagen von Terra Firma heilt jetzt 40 statt 20 Leben pro Sekunde, für alle eigenen Einheiten und Stellungen in seinem Kreis.",
+      "try": "Als Terra Firma spielen, den Krankenwagen bestellen und beobachten, wie schnell beschädigte Einheiten in seiner Nähe heilen.",
       "commits": [
         {
           "sha": "1bdfe96",
@@ -212,7 +212,7 @@
       "icon": "🔬",
       "title": "Forschung nur für die passende Fraktion",
       "what": "„Handfeuerwaffen DIY“ macht den Hoodlum schneller schießen. Sie erscheint jetzt nur noch beim Drogenkartell und bei Krasny Vektor (dessen Rekruten dieselbe Waffe tragen). Bei den anderen Fraktionen taucht sie gar nicht mehr auf.",
-      "try": "Im Forschungszentrum, Reiter „Einheiten“, als Aegis und als Kartell nachsehen. Aegis sollte die Forschung nicht sehen.",
+      "try": "Im Forschungszentrum, Reiter „Einheiten“, als Terra Firma und als Kartell nachsehen. Terra Firma sollte die Forschung nicht sehen.",
       "commits": [
         {
           "sha": "1bdfe96",
@@ -640,9 +640,9 @@
       "version": 249,
       "theme": "Einheiten",
       "icon": "🔥",
-      "title": "Lobster: Flammpanzer für Aegis",
-      "what": "Neue Tier-IV-Einheit für Aegis Defence Group: ein massiver Räumpanzer mit Flammenwerfer.",
-      "try": "Als Aegis spielen und den Lobster bestellen (1.000.000 $, 150 Chips).",
+      "title": "Lobster: Flammpanzer für Terra Firma",
+      "what": "Neue Tier-IV-Einheit für Terra Firma: ein massiver Räumpanzer mit Flammenwerfer.",
+      "try": "Als Terra Firma spielen und den Lobster bestellen (1.000.000 $, 150 Chips).",
       "commits": [
         {
           "sha": "0f58216",
@@ -653,7 +653,7 @@
           "text": "Lobster auf 3000 Leben und Tempo 60; derselbe Commit enthält auch das Einheitenmenü."
         }
       ],
-      "why": "Aegis bekommt eine schwere Spezialeinheit.",
+      "why": "Terra Firma bekommt eine schwere Spezialeinheit.",
       "details": [
         "Reichweite 800, alle 0,1 Sekunden 10 Schaden, auch auf Gegner direkt daneben.",
         "Seine Flamme ist heller und breiter als die des Scorchers.",
