@@ -1,6 +1,6 @@
 // card-tip.js - hologram pop above a card of the unit bar or the fortification bar: damage per shot, health, attack interval,
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
-import { statsFor, FORT_KINDS, FORT_LV, STRIKE, EMP, MAS_SPLASH, TANK_SPLASH, UNITS, WEAPONS } from './sim.js';
+import { statsFor, FORT_KINDS, FORT_LV, STRIKE, EMP, MAS_SPLASH, BMB, TANK_SPLASH, UNITS, WEAPONS } from './sim.js';
 import { cardName, chipPrice, REK, SPECIAL } from './rt-cards.js';
 import { RADAR } from './radar.js';
 import { esc, num } from './hotbar.js';
@@ -125,6 +125,11 @@ export function cardTip(key, lang, research = {}) {
     return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + `<div class="ct-special">★ ${de ? 'Spezialeinheit der' : 'Special Unit of the'} <em>${esc(SPECIAL[key])}</em></div>` +
       (key === 'med' ? row(de ? 'Heilung' : 'Healing', `${u.heal} ${de ? 'Leben/s' : 'HP/s'}`) : row(de ? 'Radar' : 'Radar', de ? `Umdrehung alle ${RADAR.period} s` : `a turn every ${RADAR.period} s`)) +
       row(t.hp, fmt(s.hp, l)) + row(t.range, fmt(s.range, l)) + row(t.speed, fmt(s.speed, l)) + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) + row(t.targets, de ? 'greift nie an' : 'never attacks');
+  }
+  if (key === 'bmb') { // no gun: the numbers of its carpet of bombs instead
+    const de = l === 'de';
+    return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.dmg, `${BMB.carpet} × ${fmt(BMB.dmg, l)}`) + row(t.splash, `${fmt(BMB.dmg, l)} (${t.radius} ${fmt(BMB.splash, l)})`) +
+      row(t.hp, fmt(s.hp, l), s.hp !== base.hp ? 'ct-up' : '') + row(de ? 'Nachladen am Boden' : 'Reload on the ground', `${BMB.load} ${t.s}`) + row(t.speed, fmt(s.speed, l)) + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) + row(t.targets, de ? 'nur Bodeneinheiten' : 'ground units only') + row(de ? 'Mikrochips' : 'Microchips', fmt(chipPrice(key), l));
   }
   if (key === 'wire') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(l === 'de' ? 'Länge' : 'Length', '200');
   if (key === 'camp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l)) + row(l === 'de' ? 'Sammelreichweite' : 'Gathering range', fmt(s.range, l));

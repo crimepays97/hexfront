@@ -87,3 +87,25 @@ body.menu #bottom,body.menu #bars{display:none!important}
 /* the lobby overlay (waiting.js) lies over everything at z 55: the tools stay usable above it */
 body:has(#wwait) :is(#hud,#helpBtn){z-index:60}
 body.menu #hud{z-index:12}
+
+/* "All units" (units-menu.js): a full-screen list of every card, over the start menu */
+#units{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;background:#141b22f7;color:#dfe8ef;font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif}
+#units header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 24px;border-bottom:1px solid #ffffff22}
+#units h2{margin:0;font-weight:400;font-size:26px;letter-spacing:.18em;text-transform:uppercase}
+#units .um-x{font:inherit;font-size:15px;color:inherit;background:none;border:1px solid #ffffff44;padding:8px 16px;cursor:pointer}
+#units .um-x:hover,#units .um-x:focus-visible{border-color:#fff;background:#ffffff14}
+#units .um-body{flex:1;overflow:auto;padding:0 24px 32px}
+#units h3{margin:22px 0 10px;font-weight:400;font-size:18px;letter-spacing:.16em;text-transform:uppercase;color:#ffcc55}
+#units .um-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+#units .um-c{display:flex;flex-direction:column;background:#1e2831;border:1px solid #ffffff22;padding:10px 14px 12px;font-size:13.5px;line-height:1.35}
+#units .um-pic{height:130px;background:center/contain no-repeat;margin-bottom:6px}
+#units .ct-name{font-size:19px;letter-spacing:.06em;color:#fff;padding-bottom:4px;border-bottom:1px solid #ffffff2e;margin-bottom:6px}
+#units .ct-desc,#units .ct-note{color:#b9c8d4;margin-bottom:8px}
+#units .ct-special{color:#ffcc33;font-style:italic;margin-bottom:8px}
+#units .ct-special em{font-style:normal;font-weight:700;color:#ff6a5e}
+#units .ct-row{display:flex;justify-content:space-between;gap:12px;color:#8fa3b3}
+#units .ct-row b{font-weight:normal;color:#eef5fa;text-align:right}
+#units .um-foot{margin-top:auto;padding-top:10px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+#units .um-foot b{font-size:18px;color:#ffd23f;font-weight:600}
+#units .um-foot .um-chips{color:#7fd8ff}
+#units .um-foot span{margin-left:auto;color:#8fa3b3}

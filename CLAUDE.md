@@ -68,7 +68,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Lobster, Flammpanzer (Tier IV, nur Aegis, seit 17.12.2026, VERSION 248)
 
-- Karte `lob`: 1.000.000 $ (Einheit 960.000 + 4 Mann), 150 Chips, nur mit Aegis Defence Group. „Massiver Räumpanzer mit Flammenwerfer“: Reichweite 800, alle 0,1 s 10 Schaden, dazu 50 % davon im Umkreis 100 ums Ziel, nur Boden. **HP 3600, Tempo 50, Öl 2,5/s und der Umkreis sind von der KI wie beim Mastodon bzw. Scorcher gewählt, von Bene noch nicht bestätigt.** Kein Rammsporn-Effekt. Heißere Flamme: `hot` am Ereignis `flame` (`syncFlames` in `render3d.js`). Modell `model-lobster.js`, Test `test/lobster.test.ts`.
+- Karte `lob`: 1.000.000 $ (Einheit 960.000 + 4 Mann), 150 Chips, nur mit Aegis Defence Group. „Massiver Räumpanzer mit Flammenwerfer“: Reichweite 800, alle 0,1 s 10 Schaden, dazu 50 % davon im Umkreis 100 ums Ziel, nur Boden. HP 3000, Tempo 60 (Bene 17.12.2026, VERSION 249). **Öl 2,5/s und der Umkreis sind von der KI gewählt, von Bene noch nicht bestätigt.** Kein Rammsporn-Effekt. Heißere Flamme: `hot` am Ereignis `flame` (`syncFlames` in `render3d.js`). Modell `model-lobster.js`, Test `test/lobster.test.ts`.
 
 ## Stacheldraht-Barrikade (seit 17.12.2026, Paket `docs/packages/stacheldraht.md`)
 
