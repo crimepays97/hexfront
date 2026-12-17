@@ -1892,7 +1892,7 @@
     {
       "id": "vostok-7",
       "status": "test",
-      "version": 295,
+      "version": 305,
       "theme": "Einheiten",
       "icon": "🚙",
       "title": "Vostok-7, Kampfhubschrauber (Krasny Vektor, Tier III)",
@@ -1901,14 +1901,40 @@
       "why": "Eine Tier-III-Einheit mit viel Feuerkraft gegen Boden und Luft für Krasny Vektor.",
       "details": [
         "Tempo 120, Reichweite 800, Öl 2/s, 30 Chips",
-        "Bug-MG: alle 0,1 s 10 Schaden, Boden und Luft",
-        "Raketen: alle 5 s eine Salve aus 4 (abwechselnd links und rechts), je 150 Schaden, Splash 100, Boden und Luft",
+        "Bug-MG: alle 0,1 s 5 Schaden, Boden und Luft",
+        "Raketen: alle 5 s eine Salve aus 4 (abwechselnd links und rechts), je 125 Schaden, Splash 100, Boden und Luft",
         "Von der KI gewählt: Preis 800.000 $, 900 HP, Raketentempo 1400, nur für Krasny Vektor"
       ],
       "commits": [
         {
           "sha": "9502132",
           "text": "Vostok-7: Regeln, Karte, Raketensalven, Modell, Wrack, Test"
+        },
+        {
+          "sha": "d46f542",
+          "text": "Vostok-7: Raketen 125 Schaden, MG 5 Schaden"
+        }
+      ],
+      "history": [
+        {
+          "id": "vostok-werte",
+          "version": 305,
+          "theme": "Einheiten",
+          "icon": "🚙",
+          "title": "Vostok-7: Raketen 125, MG 5",
+          "what": "Schaden angepasst: jede Rakete 125 (vorher 150), das Bug-MG 5 pro Schuss (vorher 10).",
+          "try": "Vostok-7 gegen Einheiten schicken: Raketen schlagen etwas schwächer ein, das MG deutlich weniger.",
+          "why": "Balance (Bene).",
+          "details": [
+            "Raketen: 125 Schaden, Splash 100 unverändert",
+            "MG: 5 Schaden alle 0,1 s"
+          ],
+          "commits": [
+            {
+              "sha": "d46f542",
+              "text": "Vostok-7 Werte"
+            }
+          ]
         }
       ]
     },
@@ -1976,6 +2002,26 @@
         {
           "sha": "3f24d18",
           "text": "Elitesoldat: Regeln, Karte, Modell, Test"
+        }
+      ]
+    },
+    {
+      "id": "haus-klick-krasny",
+      "status": "test",
+      "version": 305,
+      "theme": "Bedienung",
+      "icon": "🚙",
+      "title": "Hausklick öffnet bei Krasny Vektor das Haus-Menü",
+      "what": "Ein Klick auf ein Haus öffnete bei Krasny Vektor das Bohrturm-Fenster. Jetzt öffnet sich das Haus-Menü mit den Stellungen.",
+      "try": "Als Krasny Vektor ein Haus anklicken: Dach-Stellungen und Bunker erscheinen. Der Bohrturm im Hof öffnet weiter sein eigenes Fenster.",
+      "why": "Krasny Vektor startet mit Bohrturm; dessen großer Klickbereich verdeckte Häuser dahinter.",
+      "details": [
+        "Liegt der Klick auf einem Haus im Feld, gewinnt das Haus"
+      ],
+      "commits": [
+        {
+          "sha": "d46f542",
+          "text": "Haus-Klick vor Hof-Gebäude"
         }
       ]
     }
