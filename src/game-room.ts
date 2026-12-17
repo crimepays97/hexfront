@@ -95,7 +95,7 @@ function cleanDetail(x: unknown): string | null {
 }
 
 /** Bumped when the rules change: a stored match of an older version restarts with the same players. */
-export const VERSION = 229; // staging worker, cheats only on staging, open-changes list; admin page: activity, load, retention, matchups, economy, feature use; fortification levels 2/3
+export const VERSION = 230; // staging worker, cheats only on staging, open-changes list; admin page: activity, load, retention, matchups, economy, feature use; fortification levels 2/3
 /** Countdown between "both players are here" and tick 0. */
 export const COUNTDOWN_MS = 3_000;
 /** Time to choose a faction after both are ready. */
@@ -120,12 +120,15 @@ const fresh = (): Stored => ({ v: VERSION, phase: "lobby", players: [null, null]
  */
 export class GameRoom extends DurableObject<Env> {
   private g: Stored | null = null;
+  /** Name of this room (the part after #/ in the link), told by index.ts: the admin page links to it so that a running match can be watched. */
+  private gameName: string | null = null;
 
   async fetch(request: Request): Promise<Response> {
     if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected WebSocket", { status: 426 });
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
+    this.gameName = request.headers.get("x-hf-game") ?? this.gameName;
     const uid = request.headers.get("x-hf-uid") ?? undefined;
     let uname: string | undefined;
     try { uname = decodeURIComponent(request.headers.get("x-hf-name") ?? "") || undefined; } catch { uname = undefined; }
@@ -429,7 +432,7 @@ export class GameRoom extends DurableObject<Env> {
       if (tutorial) return;
       const bot = g.players.find((p) => p?.bot);
       await this.env.STATS.get(this.env.STATS.idFromName("main")).liveStart(`${this.ctx.id.toString()}:${g.seed}`, bot ? `bot:${bot.bot}` : "human",
-        [g.players[0]?.name ?? "", g.players[1]?.name ?? ""], g.factions ?? [null, null], VERSION);
+        [g.players[0]?.name ?? "", g.players[1]?.name ?? ""], g.factions ?? [null, null], VERSION, this.gameName);
     } catch (e) { console.error("live", e); }
   }
 
@@ -445,6 +448,13 @@ export class GameRoom extends DurableObject<Env> {
     g.counted = true;
     if (bot?.bot === "tutorial") return; // the tutorial does not count
     const uids = g.players.map((p) => p?.uid ?? null) as [string | null, string | null];
+    // a match with a player who is not signed in goes to the guest list of the admin page (no account, so no statistics of their own)
+    const guests = humans.filter((i) => !uids[i]).length;
+    if (guests > 0) {
+      try {
+        await this.env.STATS.get(this.env.STATS.idFromName("main")).recordGuest({ id: `${this.ctx.id.toString()}:${g.seed}`, kind: bot ? `bot:${bot.bot}` : "human", names: [g.players[0]?.name ?? "", g.players[1]?.name ?? ""], guests, facs: g.factions ?? [null, null], winner: g.winner, dur: Math.round(g.endTick / 60), ver: VERSION });
+      } catch (e) { console.error("guest", e); }
+    }
     if (!uids[0] && !uids[1]) return;
     try {
       // statistics count only when every human browser reported the same numbers for both teams
