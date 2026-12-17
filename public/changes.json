@@ -940,6 +940,33 @@
         "Molotow-Werfer: Tier I, Werte wie der Grenadier (100.000 $, Preis geschätzt); das Feuer brennt 5 s im ganzen Einschlagkreis, jede Bodeneinheit darin verliert 5 % ihres Maximallebens pro Sekunde, mehrere Feuer stapeln sich nicht, es trifft auch eigene Einheiten.",
         "Das Feuer hat noch kein eigenes Bild am Boden, nur die Wirkung."
       ]
+    },
+    {
+      "id": "babushka",
+      "status": "test",
+      "version": 259,
+      "theme": "Einheiten",
+      "icon": "🚀",
+      "title": "Neuer Raketenwerfer Babushka",
+      "what": "Krasny Vektor bekommt in Tier III die Babushka: eine Salve aus 16 Raketen über große Entfernung, danach lädt sie nach.",
+      "try": "Krasny Vektor wählen, die Babushka in Tier III bestellen und eine Salve ansehen.",
+      "commits": [
+        {
+          "sha": "e91bb0c",
+          "text": "Babushka mit Modell, Regeln, Raketen und Ladebalken."
+        },
+        {
+          "sha": "1927516",
+          "text": "Zusammengeführt mit dem Stand auf staging."
+        }
+      ],
+      "why": "Neue Einheit für Krasny Vektor.",
+      "details": [
+        "600.000 $, keine Mikrochips, 800 Leben, Tempo 90, 2 Öl/s, nur Bodenziele.",
+        "16 Raketen in 4 Sekunden, Reichweite 1200, verstreut im Radius 500 ums Ziel.",
+        "Jede Rakete: 200 Schaden im Umkreis 100.",
+        "Danach 10 Sekunden Nachladen im Stand."
+      ]
     }
   ]
 }
