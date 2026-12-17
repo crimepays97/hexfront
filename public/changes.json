@@ -302,6 +302,32 @@
           "text": "Cobra-Flughöhe und Pionier-Reichweite."
         }
       ]
+    },
+    {
+      "id": "admin-ablehnen",
+      "status": "live",
+      "version": 234,
+      "theme": "Bedienung",
+      "icon": "✋",
+      "title": "Admin-Seite: Ablehnen und Bereichs-Marken",
+      "what": "Jede Karte hat neben „Zustimmen“ einen Knopf „Ablehnen“. Eine abgelehnte Änderung bleibt in der Liste. Zustimmung und Ablehnung zusammen heißt „strittig“: sie geht nicht live, ihr redet darüber. Jede Überschrift sagt jetzt, ob sie Gäste mitzählt.",
+      "try": "",
+      "why": "Wer etwas nicht live haben will, soll das sichtbar sagen können, statt nur nicht zuzustimmen.",
+      "details": [
+        "Zwei Zustimmungen ohne Ablehnung: geht beim nächsten Mal live.",
+        "Eine Zustimmung und eine Ablehnung: „strittig“, geht nicht live.",
+        "Zwei Ablehnungen: „von beiden abgelehnt“, bleibt auf dem Testsystem in der Liste.",
+        "Eine Ablehnung allein: geht nicht live, die zweite Stimme fehlt noch.",
+        "Jede Stimme lässt sich zurücknehmen. Ändert sich die Version der Änderung, verfallen alle Stimmen.",
+        "Marken an den Überschriften: „nur Angemeldete“, „inkl. Gäste“ (Läuft gerade, Spitze gleichzeitig) und „nur Gäste“ (Gäste-Abschnitt).",
+        "Der offene Abruf `/api/approvals` liefert zusätzlich `rejections` und `state`."
+      ],
+      "commits": [
+        {
+          "sha": "(dieser Commit)",
+          "text": "Ablehnen-Knopf, Stimmenlogik im Server, Bereichs-Marken, Test `test/rt-votes.mjs`."
+        }
+      ]
     }
   ]
 }
