@@ -33,11 +33,11 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 /** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
-export const HB = { bab: 30, btr: 30, tun: 30, tux: 30, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
+export const HB = { bab: 30, btr: 30, tun: 30, tux: 30, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, zar: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 /** The ground a vehicle really takes, as [half length, half width] of its drawn hull (measured at USC 2.88, the gun barrel left out).
  *  Vehicles keep this much room among each other: close side by side, further apart one behind the other. */
-export const BODY = { med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], bab: [74, 42], btr: [76, 44], mas: [112, 65], lob: [108, 74] };
+export const BODY = { med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], zar: [82, 54], bab: [74, 42], btr: [76, 44], mas: [112, 65], lob: [108, 74] };
 export const BODY_GAP = 20;
 /** How two vehicles stand to each other: the hulls as rounded bars along their headings. Returns the free room between them
  *  (negative: they are inside each other) and the direction from a to c in which they part. */
@@ -61,6 +61,8 @@ export function hullRoom(a, c) {
 export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
   kol: { fuel: 1, c: 500000, hp: 1200, d: 400, r: 900, s: 70, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3 },
+  // Zarewitsch (Tier III, Krasny Vektor only, after the T-90): the battle tank with 20 % more damage, a 15 % lower rate of fire (cd 3.5 / 0.85), 0.5 more oil, slower
+  zar: { fuel: 1.5, c: 500000, hp: 1200, d: 480, r: 900, s: 60, cd: 4.12, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
   // Mastodon: the heavy tank. One shot kills a battle tank; slow, thirsty, blind to aircraft. `huge`: needs the widest way through the town.
   // BTR-97 (Tier III, Krasny Vektor only): wheeled troop carrier. The heavy machine gun on the turret (d, r, cd) turns all round and leads: it picks the target and the way.
   // The men inside fire through the slits of both sides (BTR.side), only as support.
@@ -250,7 +252,7 @@ function withSpeed(d, k) {
  *  with that many hit points and `atk` of its damage, and is gone completely when destroyed or when the time is up. `reach`: how far he repairs, `search`: how far he looks for a wreck. */
 export const PIO = { rate: 100, share: 0.8, atk: 0.8, life: 60, reach: 500, search: 1800 };
 /** Vehicles that leave a wreck a pioneer can repair. */
-export const REPAIRABLE = new Set(["bab", "btr", "kol", "mas", "lob", "tec", "mini", "med", "rad", "bik", "bmb"]);
+export const REPAIRABLE = new Set(["bab", "btr", "kol", "zar", "mas", "lob", "tec", "mini", "med", "rad", "bik", "bmb"]);
 /** Fortification levels (research Befestigungen Stufe 2 and 3, docs/packages/befestigungs-level.md): factors on health (applied once to the standing emplacements, rt.js), damage, range and fire rate. */
 export const FORT_LV = [null, { hp: 1, d: 1, r: 1, cd: 1 }, { hp: 1.35, d: 1.2, r: 1.08, cd: 1 }, { hp: 1.8, d: 1.45, r: 1.16, cd: 0.9 }];
 export const FORT_KINDS = new Set(["mor", "mg", "pak"]);
@@ -931,8 +933,8 @@ function fire(b, u, e, dist, ev) {
     damage(b, e, dm, u.id);
     e.lh = { x: u.x, y: u.y };
     ev.push({ k: "flame", x: u.x, y: u.y, x2: e.x, y2: e.y, team: u.team, id: u.id, tg: e.id, hot: u.t === "lob" });
-  } else if (u.t === "sol" || u.t === "kol" || u.t === "mas" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "dhe" || u.t === "tec" || u.t === "pak" || u.t === "btr") {
-    const ms = u.t === "mas", tk = u.t === "kol" || ms; // ms: the Mastodon, a tank gun in every way, only heavier and faster
+  } else if (u.t === "sol" || u.t === "kol" || u.t === "zar" || u.t === "mas" || u.t === "mg" || u.t === "mgx" || u.t === "mini" || u.t === "dhe" || u.t === "tec" || u.t === "pak" || u.t === "btr") {
+    const ms = u.t === "mas", tk = u.t === "kol" || u.t === "zar" || ms; // ms: the Mastodon, a tank gun in every way, only heavier and faster
     const rk = !!d.rocketShot;
     const BS = ms ? 2800 : tk ? 2000 : rk ? 700 : d.bs ?? 1406; // bs: a weapon with its own muzzle velocity
     // every gun fires straight at the unit itself: the bullet follows it (tg) and always hits, no spread, no lead
@@ -1116,7 +1118,7 @@ export function stepBattle(b, ev) {
       }
     }
     // town: the tank shoots a house down when an enemy stands behind it that a comrade can see
-    if (!e && (u.t === "kol" || u.t === "mas") && b.city && b.rt && !stuck && houseShot(b, u, d, dt, ev)) continue;
+    if (!e && (u.t === "kol" || u.t === "zar" || u.t === "mas") && b.city && b.rt && !stuck && houseShot(b, u, d, dt, ev)) continue;
     if (!e && u.t === "mas") rest(u, dt);
     if (!e) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base

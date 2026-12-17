@@ -5,9 +5,9 @@ import { FINALE } from './finale3d.js';
 import { OUTRO } from './music.js';
 
 const PRE = 0.7; // seconds of the wipe into the analysis look before the table scene begins
-/** When the title comes in, seconds after the start of the scene; it then stands for exactly as long as the piano outro. */
+/** When the title comes in, seconds after the start of the scene; it then stands OUTRO.hold seconds, then the statistics follow. */
 export const TITLE_AT = PRE + FINALE.fade1 - 0.2;
-export const FINALE_LENGTH = TITLE_AT + (OUTRO.to - OUTRO.from);
+export const FINALE_LENGTH = TITLE_AT + OUTRO.hold;
 const TXT = { de: { title: 'No Man’s Table', sub: 'Das Spiel ist aus.', skip: 'Überspringen (Esc)' }, en: { title: 'No Man’s Table', sub: 'The game is over.', skip: 'Skip (Esc)' } };
 const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 

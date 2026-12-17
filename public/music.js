@@ -11,7 +11,7 @@ const TRACKS = [
 /* the end of a match belongs to Frenemies: its piano outro runs from OUTRO.from to OUTRO.to (measured in the decoded file: from
    52.36 s on the drums are gone). The briefing loops what comes before, the closing scene (finale.js) puts the outro under its title. */
 export const END_TRACK = 'Frenemies';
-export const OUTRO = { from: 52.36, to: 69.9 };
+export const OUTRO = { from: 52.36, to: 69.9, hold: 8 }; // hold: seconds the title of the closing scene stands; the track is started so that it ends with it (Bene 17.12.2026)
 const FADE = 0.8; // seconds of cross fade when the end of a match takes the radio over
 const ARTIST = 'crimepays97';
 const MASTER = 0.49; // the master peaks near 0 dB; this keeps the loudness of the old track
@@ -77,8 +77,8 @@ export function createMusic() {
   return {
     /** The match is over: Frenemies from the start, going round before the outro for as long as the briefing takes. */
     endBriefing() { cue(0, OUTRO.from, false); },
-    /** The closing scene begins and its title comes in `lead` seconds: the piano outro starts with it. */
-    endTitle(lead) { cue(Math.max(0, OUTRO.from - lead), 0, true); },
+    /** The closing scene begins and its title comes in `lead` seconds: the last `hold` seconds of the piano outro play under it. */
+    endTitle(lead) { cue(Math.max(0, OUTRO.to - OUTRO.hold - lead), 0, true); },
     /** The end of the match was left early: the track plays on like any other. */
     endLeave() { if (started && loopEnd) { const at = (ac.currentTime - startedAt) % loopEnd; loopEnd = 0; if (paused) return; silence(FADE); play(at, FADE, true); } },
     /** Volume 0..1 (0 while muted). */

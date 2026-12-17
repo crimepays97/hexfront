@@ -600,7 +600,7 @@
     {
       "id": "musik-spielende",
       "status": "test",
-      "version": 245,
+      "version": 271,
       "theme": "Darstellung",
       "icon": "🎹",
       "title": "Spielende: immer Frenemies, Outro unter dem Titel",
@@ -614,6 +614,10 @@
         {
           "sha": "8ece4c9",
           "text": "Reparatur: der Kriegsnebel wurde durch den ersten Commit nicht mehr gezeichnet. Gehört zwingend dazu."
+        },
+        {
+          "sha": "935d629",
+          "text": "Abspanntitel 8 Sekunden (im selben Commit: Zarewitsch)."
         }
       ],
       "why": "Musik und Schlussbild sollen zusammen wirken.",
@@ -621,6 +625,27 @@
         "Vor dem Outro läuft der erste Teil des Stücks im Kreis, solange die Auswertung dauert.",
         "Der Titel stand bisher etwa 3,5 Sekunden.",
         "Wer die Musik im Radio pausiert hat, hört auch am Ende nichts."
+      ],
+      "history": [
+        {
+          "id": "abspann-8s",
+          "version": 271,
+          "theme": "Darstellung",
+          "icon": "⏱️",
+          "title": "Abspann kürzer",
+          "what": "Nach „Das Spiel ist aus“ kommt nach 8 Sekunden die Statistik; die Musik endet gleichzeitig.",
+          "try": "Ein Match zu Ende spielen.",
+          "why": "Das Warten auf das Ende der Musik dauerte zu lange.",
+          "details": [
+            "Titel steht 8 statt rund 17 Sekunden."
+          ],
+          "commits": [
+            {
+              "sha": "935d629",
+              "text": "Abspanntitel 8 Sekunden (im selben Commit: Zarewitsch)."
+            }
+          ]
+        }
       ]
     },
     {
@@ -1236,6 +1261,28 @@
             }
           ]
         }
+      ]
+    },
+    {
+      "id": "zarewitsch",
+      "status": "test",
+      "version": 271,
+      "theme": "Einheiten",
+      "icon": "🛡️",
+      "title": "Neuer Kampfpanzer Zarewitsch",
+      "what": "Krasny Vektor bekommt in Tier III einen eigenen Kampfpanzer nach dem Vorbild des T-90.",
+      "try": "Als Krasny Vektor den Zarewitsch bestellen und gegen einen Kampfpanzer antreten lassen.",
+      "commits": [
+        {
+          "sha": "935d629",
+          "text": "Zarewitsch mit Modell und Werten (im selben Commit: kürzerer Abspann)."
+        }
+      ],
+      "why": "Neue Einheit für Krasny Vektor.",
+      "details": [
+        "530.000 $, 20 Mikrochips, 1200 Leben, Reichweite 900, Tempo 60.",
+        "480 Schaden alle 4,1 Sekunden, 1,5 Öl/s.",
+        "Nur Bodenziele."
       ]
     }
   ]
