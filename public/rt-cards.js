@@ -26,9 +26,9 @@ export const UNIT_FACTION = {
 const NEEDS_FACTION = new Set(['bik', 'rek', 'btr', 'bab', 'zar', 'pio', 'med', 'lob', 'rad', 'snk', 'gue', 'gur', 'grb', 'mol', 'rkt', 'dhe']);
 /** May a side with this faction order this card? */
 export const unitOpen = (key, faction) => !UNIT_FACTION[key] || (faction ? UNIT_FACTION[key] === faction : !NEEDS_FACTION.has(key));
-/** The squad of Krasny Vektor (docs/packages/spezialeinheiten-krasny-aegis-aurora.md): one card buys five poorly kitted soldiers with the AK-47, 40 HP each.
+/** The squad of Krasny Vektor (docs/packages/spezialeinheiten-krasny-aegis-aurora.md): one card buys three poorly kitted soldiers with the AK-47 (five until 17.12.2026).
  *  off: where the men stand behind the leader (forward is negative = behind, y sideways, field units). */
-export const REK = { ...REKGUN, off: [[0, 0], [-30, -26], [-30, 26], [-60, -52], [-60, 52]] };
+export const REK = { ...REKGUN, off: [[0, 0], [-30, -26], [-30, 26]] };
 // card prices of the soldiers in the real-time match
 const SOLDIER_PRICE = { pio: 70_000, rek: 100_000, uzi: 30_000, ak: 60_000, gue: 60_000, gur: 150_000, mol: 100_000, rkt: 200_000, grb: 30_000, flame: 75_000, gl: 100_000, snp: 130_000, snk: 130_000, jav: 250_000 };
 export const FORT_CARDS = ['mor', 'mg', 'pak', 'camp', 'wire', 'tun'];
@@ -60,7 +60,7 @@ export const unitChips = (key, fac) => Math.round(chipPrice(key) * facMods(fac).
 
 const OWN = { de: { ak: 'Sturm\u00adsoldat', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grena\u00addier', jav: 'Javelin', tec: 'Technical', bik: 'Guerilla-Biker', snk: 'Ochotnik', gue: 'Guerillero', dhe: 'DIY-Helikopter', gur: 'Berittener Guerillero', mol: 'Molotow-Werfer', rkt: 'Panzerfaust', grb: 'Tunnelgräber', tun: 'Tunnel', tux: 'Tunnelausgang', rek: 'Rekruten-Trupp', lob: 'Lobster', btr: 'BTR-97', bab: 'Babushka', zar: 'Zarewitsch', pio: 'Pionier', med: 'Sanitäts-LKW', rad: 'Radar-LKW', sg: 'Schrot', bmb: 'Bomber', dro: 'Cobra', mini: 'Mosquito', pak: 'Panzer\u00adabwehr', strike: 'Luft\u00adschlag', emp: 'EMP', gunship: 'Gunship', nuke: 'Atom\u00adbombe', flame: 'Scorcher', snp: 'Scharf\u00adschütze', mgx: 'Befestigtes MG-Nest', camp: 'Sammellager', wire: 'Stacheldraht' }, en: { wire: 'Barbed wire', nuke: 'Atom bomb', gunship: 'Gunship', emp: 'EMP', mgx: 'Fortified MG nest', ak: 'Assault trooper', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grenadier', bmb: 'Bomber', dro: 'Cobra', mini: 'Mosquito', jav: 'Javelin', tec: 'Technical', bik: 'Guerrilla Biker', snk: 'Ochotnik', gue: 'Guerrillero', dhe: 'DIY helicopter', gur: 'Mounted Guerrillero', mol: 'Molotov thrower', rkt: 'Panzerfaust', grb: 'Tunnel digger', tun: 'Tunnel', tux: 'Tunnel exit', rek: 'Recruit squad', btr: 'BTR-97', bab: 'Babushka', zar: 'Zarewitsch', pio: 'Pioneer', med: 'Field ambulance', rad: 'Radar truck', sg: 'Shotgun', strike: 'Air strike', flame: 'Scorcher', snp: 'Sniper', camp: 'Rally camp' } };
 
-/** The look a unit is drawn with: what `buildUnit` gets as weapon. The five recruits of one squad are Hoodlum soldiers in four different outfits (by id). */
+/** The look a unit is drawn with: what `buildUnit` gets as weapon. The recruits are Hoodlum soldiers in four different outfits (by id). */
 export const skinOf = (u) => (u.card === 'rek' ? 'rek' + (u.id % 4) : (u.roof !== undefined ? 'roof' : '') + (u.lv > 1 ? 'L' + u.lv : '') || u.w); // 'roof': the compact model of an emplacement on a house
 
 /** Display name (de/en only). */
