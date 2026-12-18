@@ -2783,6 +2783,30 @@
       ]
     },
     {
+      "id": "kasernenlinie-feiner",
+      "status": "test",
+      "version": 400,
+      "theme": "Optik",
+      "icon": "⛺",
+      "title": "Kasernenlinie: jedes Modul feiner und mit Deko",
+      "what": "Die Gebäudereihe, aus der die Einheiten kommen, ist überarbeitet (Wüsten-Design). Zelte haben Nähte, eine Firststange, einen Vorbau mit Tür und ein Ofenrohr. Laster, Panzer und Stahlcontainer sind feiner. Jedes der 14 Module hat eigene Deko bekommen: Dachbrüstungen, Klimageräte, Laternen, Antennen, Wäscheleinen, Töpfe, Bänke, Feuerstellen, Kanister, Reifenstapel und Schilder in der Farbe der Seite.",
+      "try": "Im Spiel an die eigene Basis heranzoomen und die Reihe von links nach rechts abfahren. Auch die Reihe des Gegners ansehen. Achten auf: hängt etwas in der Luft, steckt etwas ineinander, ruckelt es beim Vorbeifahren?",
+      "why": "Die Reihe war gröber als die Häuser in der Stadt. Alles im Spiel soll gleich sorgfältig aussehen.",
+      "details": [
+        "Reine Optik: keine Hindernisse, keine Trefferboxen, keine Werte, keine Spielregeln geändert.",
+        "Drei Fehler behoben: Fenster am Kommandohaus hingen neben der Wand in der Luft, Fenster im Hofhaus standen quer aus der Wand, Zelttüren ragten durch die Dachschräge.",
+        "Beide Basen zusammen: vorher 86408 Dreiecke, jetzt 183696. Bildzeit mit 150 Einheiten: 5,0 ms je Bild; im Testspiel 60 Bilder je Sekunde.",
+        "Das Hologramm-Design zeigt weiter den grauen Block.",
+        "Bilder: docs/packages/img/modell-ueberarbeitung/kaserne/ (vorher-nachher.jpg, reihe-1.jpg bis reihe-3.jpg, im-spiel.jpg)."
+      ],
+      "commits": [
+        {
+          "sha": "a97997b",
+          "text": "Feinere Zelte, Laster, Panzer und Container; eigene Deko für alle 14 Module; drei Fehler behoben."
+        }
+      ]
+    },
+    {
       "id": "einsturz-kippt",
       "status": "test",
       "version": 372,

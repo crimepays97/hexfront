@@ -83,5 +83,10 @@ for (const [name, x, y] of lying) {
   await p.waitForTimeout(2500); await shot("7-" + name);
 }
 console.log("lying", lying.map((l) => l[0]).join(" ") || "none");
+// BASEROW=1: the own barracks row from close by, five places along it (own side = the lower x of the field for team 0)
+if (process.env.BASEROW) for (const [i, off] of [-1900, -950, 0, 950, 1900].entries()) {
+  await p.evaluate((o) => window.__hf3d.R.focus(170, 5064 / 2 + o, 11), off);
+  await p.waitForTimeout(1800); await shot("8-baserow-" + i);
+}
 console.log(JSON.stringify(await info()), log.length ? [...new Set(log)].join("\n") : "errors none");
 await browser.close();
