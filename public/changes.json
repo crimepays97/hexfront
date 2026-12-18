@@ -3273,6 +3273,28 @@
           "text": "Forschung fertig: Upgrade-Sound mit Funkrauschen"
         }
       ]
+    },
+    {
+      "id": "nachladebalken",
+      "status": "test",
+      "version": 351,
+      "theme": "Anzeige",
+      "icon": "bar",
+      "title": "Nachladebalken unter der Gesundheitsanzeige",
+      "what": "Einheiten mit einer Nachladezeit über 0,3 s zeigen unter der Gesundheitsanzeige einen dünnen weißen Balken. Er füllt sich nach jedem Schuss flüssig bis zum nächsten Schuss.",
+      "try": "Ein MG, einen Ochotnik oder einen Panzer feuern lassen und unter der Gesundheitsanzeige den weißen Balken beobachten.",
+      "why": "Bene: Nachladezeit sichtbar machen.",
+      "details": [
+        "Nur Einheiten mit Nachladezeit über 0,3 s",
+        "Halb so dick wie die Gesundheitsanzeige, direkt angesetzt",
+        "Verschwindet, sobald die Einheit wieder schussbereit ist"
+      ],
+      "commits": [
+        {
+          "sha": "9b06567",
+          "text": "Nachladebalken unter der Gesundheitsanzeige"
+        }
+      ]
     }
   ]
 }
