@@ -334,3 +334,10 @@ Bilder: `hq-texturen/fahnen-gewebe.jpg`, `hq-texturen/schatten-normal-gegen-hq.j
 2. **Für den Neubau der Kaserne:** Die Zuordnung hängt am Farbwert. Bleiben die Palette-Konstanten oben in `desert-barracks.js` (`SD`, `CV`, `BAG`, `EARTH`, `RUST`), greift sie von selbst. Jede neue Farbe braucht eine Zeile in `CAMP`, sonst rät die Faustregel.
 3. **Geprüft:** vier Nahaufnahmen der Reihe im HQ-Modus, Konsole ohne Fehler; `node test/hq-switch.mjs` ohne Fehler.
 4. **Offen:** nach dem Neubau der anderen Sitzung die Farben neu abgleichen.
+
+## Nachtrag zu Stufe 10 und Stand für die anderen Sitzungen (18.12.2026)
+
+1. **Drei neue Kasernen-Farben** der Modell-Sitzung stehen in `CAMP` (`public/hq-base.js`): `a8643c` Tontöpfe = Ton, `e8d9a0` Lampenglas = ohne Bild, `7d6a48` Ölflecken am Boden = Sand (behält die Körnung des Bodens darunter; von der KI gewählt). Die Farben des Drogenlabors sind noch nicht abgeglichen.
+2. **Eckschatten und Wolkenschatten sind gesichert:** Commit `b81b371` (`public/cloud-shade.js`, `public/render3d.js`), Boden `5fe93b2` (`public/hq-ground.js`), Kaserne `36af71a`; alle lokal auf `feature/stadt-und-effekte`, nicht gepusht.
+3. **Fassadentiefe, was schon gebaut ist:** Jedes HQ-Bild hat eine Unebenheits-Karte (512 × 512, zweiter Bildstapel `tHqN` in `hq-tex.js`), die nach der Lage der Fläche aufgelegt wird und die Flächenrichtung fürs Licht kippt (`NORMAL_F`, Stärke je Material in `world-mats.js` Spalte `bump`); der Boden nutzt dieselben Karten (`hq-ground.js`). **Nicht gebaut:** Parallax-Mapping, Höhenkarten, Selbstverschattung der Fugen. Die Bildstapel enthalten keine Höhe; dafür wären neue Bilder oder ein dritter Stapel nötig (Download: erst Ben fragen).
+4. **Für Parallax auf `hq-tex.js`:** Die Gebäude haben keine Texturkoordinaten, die Lage kommt aus Position und Flächenrichtung (drei Achsen). Wer dort Parallax einbaut, muss den Versatz je Achse rechnen; bitte in `COLOR_F`/`NORMAL_F` ergänzen statt sie zu ersetzen, und danach `node test/hq-switch.mjs` und `node test/hq-game.mjs <ordner>` laufen lassen.
