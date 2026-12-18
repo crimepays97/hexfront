@@ -12,6 +12,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UNITS as U, statsOf, Q, ART_FA } from './sim.js';
 import { RT } from './rt.js';
 import { skinOf, FORT_CARDS } from './rt-cards.js';
@@ -33,6 +34,8 @@ import { createRocketFx } from './rocket-fx.js';
 import { GUN_LENGTH } from './model-heli.js';
 import { tyreTracks } from './tyre-tracks.js';
 import { footTracks } from './foot-tracks.js';
+import { cloudShade } from './cloud-shade.js';
+import { hqGround } from './hq-ground.js';
 import { createShotFx } from './shot-fx.js';
 import { createTunnelView } from './tunnel-view.js';
 import { createYardCrew } from './yard-crew.js';
@@ -183,6 +186,7 @@ export function createRenderer(cv) {
   gtex.colorSpace = THREE.SRGBColorSpace; gtex.anisotropy = 8;
   const gg = groundGeometry(), gu = gg.attributes.uv, gp = gg.attributes.position, groundBase = Float32Array.from({ length: gp.count * 2 }, (_, i) => gp.array[3 * (i >> 1) + (i & 1)]);
   const ground = new THREE.Mesh(gg, detailize(new THREE.MeshLambertMaterial({ map: gtex }), 0.45, 2.0, 55, 14, 0.5)); // the desert look adds fine ground detail on top (DETAIL.on)
+  const groundHq = hqGround(ground.material); // high-quality mode: sand and packed earth in the sharpness of the houses (hq-ground.js)
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
   ZG.add(ground);
   // ----- the two bases and ruins -----
@@ -237,6 +241,7 @@ export function createRenderer(cv) {
   // ----- dynamic content -----
   const dyn = new THREE.Group();
   const tyres = tyreTracks(dyn), feet = footTracks(dyn, f2w(0, 0, 0.8).y, f2w(0, 0, 0), f2w(W, H, 0)); // footprints of the infantry (foot-tracks.js)
+  const clouds = cloudShade(dyn, f2w(0, 0, 0).y + 4.5, f2w(0, 0, 0), f2w(W, H, 0)); // high-quality mode: shadows of drifting clouds (cloud-shade.js)
   ZG.add(dyn);
   const tunnelView = createTunnelView({ dyn, USC }); // the Rebels' tunnel: x-ray outlines of the men underground and the line on the ground (tunnel-view.js)
   const debris = makeDebris(ZG); // solid pieces thrown out by destroyed machines (debris-fx.js): looks only, seeded by the unit id
@@ -1122,7 +1127,7 @@ export function createRenderer(cv) {
       if (hq !== hqWanted()) { if (!hq) hqBases(basesG, false); hqSet(hq, { anisotropy: renderer.capabilities.getMaxAnisotropy() }).then((ok) => { if (ok) hqBases(basesG, true); }); } // asked of hq-tex.js itself, not of HQ.on: the options set HQ.on before they call this (game.js), so a comparison with HQ.on never saw a change and the surfaces never loaded in the real game (found 18.12.2026) // real surfaces on the buildings (hq-tex.js): fetched on first use, freed when the mode goes off
       sun.castShadow = shadows;
       hqFxSet(hq); // hq-fx: every effect of the high-quality mode goes on or off with it
-      const samples = scale < 1 ? 0 : hq ? 4 : 2;
+      const samples = scale < 1 ? 0 : hq ? 4 : 2; ao.enabled = hq;
       for (const t of [composer.renderTarget1, composer.renderTarget2]) if (t.samples !== samples) { t.samples = samples; t.dispose(); }
       if (hqChanged || hq) { const an = hq ? renderer.capabilities.getMaxAnisotropy() : 0; scene.traverse((o) => { if (!o.isMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) for (const k of ['map', 'normalMap', 'roughnessMap', 'bumpMap']) { const t = m?.[k]; if (t && t.anisotropy !== (hq ? an : Math.min(t.anisotropy, 8))) { t.anisotropy = hq ? an : 8; t.needsUpdate = true; } } }); }
       R.resize();
@@ -1252,7 +1257,7 @@ export function createRenderer(cv) {
         const down = u.evac;
         if (down !== undefined && U[u.t].air) e.group.position.y = -Math.min(1, down / 1.5) * 24 * Q * WS;
       }
-      tyres.draw(t); feet.draw(t / 1000, st.tick || 0);
+      tyres.draw(t); feet.draw(t / 1000, st.tick || 0); clouds.draw(t / 1000, skin() === 'desert' && simReveal <= 0); groundHq();
       for (const [u, e] of unitMap) if (!seen.has(u)) { unitFade(e, 1); dyn.remove(e.group); freeUnit(e); unitMap.delete(u); }
       { let se = null; if (st.sel != null) for (const [u, e] of unitMap) if (u.id === st.sel) { se = e; break; } selLit(se, now); }
       // placement preview
@@ -1344,9 +1349,24 @@ export function createRenderer(cv) {
   const simView = createSimView({ renderer, scene, camera, parent: ZG, f2w, flashLights: () => LIGHTS.map((s) => s.l), units: () => unitMap.values(), houses: () => (cityG ? cityG.owned() : []) });
 
   // post: bloom only on really bright things (rim, projector, sparks)
+  const AO = { radius: 0.08, strength: 0.85, size: 0.5, clear: 0.92 }; // world units (a house is about 0.3 high), how dark, share of the picture's size, what counts as unshaded
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2 }));
   const renderPass = new RenderPass(scene, camera);
   composer.addPass(renderPass);
+  // High-quality mode only (Ben 18.12.2026: what else makes it look better): soft shade where things meet - under eaves, in corners, at the foot of walls,
+  // under vehicles and crates (ambient occlusion from the depth of the picture, GTAOPass of three.js). Worked out at half the size of the picture.
+  // See-through things (fog, tracks, glows, smoke) and sprites are left out of its depth picture, or they would cast such shade themselves.
+  const ao = new GTAOPass(scene, camera, 1, 1, undefined, { radius: AO.radius, distanceExponent: 1, thickness: 0.6, distanceFallOff: 1, scale: 1, samples: 12, screenSpaceRadius: false }); ao.blendIntensity = AO.strength; ao.enabled = HQ.on;
+  // open, flat ground comes out of the pass a little grey (about 5 %); everything lighter than AO.clear counts as unshaded, so only real corners darken
+  ao.blendMaterial.fragmentShader = 'uniform float intensity; uniform sampler2D tDiffuse; varying vec2 vUv; void main() { float a = clamp(texture2D(tDiffuse, vUv).r / ' + AO.clear.toFixed(2) + ', 0.0, 1.0); gl_FragColor = vec4(vec3(mix(1.0, a * a, intensity)), 1.0); }';
+  { const size = ao.setSize.bind(ao); ao.setSize = (w, h) => size(Math.max(1, Math.round(w * AO.size)), Math.max(1, Math.round(h * AO.size)));
+    // only lit, solid bodies with normals go into its depth picture: overlays, glows, fog, tracks, sprites and things placed by a shader of their own stay out
+    const hide = ao.overrideVisibility.bind(ao), body = (m) => m && (m.isMeshLambertMaterial || m.isMeshStandardMaterial || m.isMeshPhongMaterial) && !m.transparent && m.depthWrite && m.depthTest && m.visible && m.colorWrite;
+    let sky = null; const show = ao.restoreVisibility.bind(ao); ao.restoreVisibility = () => { show(); scene.background = sky; }; // the picture of the sky is drawn as a plane standing at the middle of the field when every material is swapped: it has to be out for this pass
+    ao.overrideVisibility = () => { hide(); sky = scene.background; scene.background = null; scene.traverse((o) => { if (!o.visible || !(o.isMesh || o.isSprite)) return; if (o.isSprite || o.isInstancedMesh || !o.geometry.attributes.normal || !(Array.isArray(o.material) ? o.material.some(body) : body(o.material))) o.visible = false; }); }; }
+  // some flat pieces of the town carry normals of length zero (lit evenly on purpose): as a direction that is no number at all, and the shade pass would blacken the whole piece. They count as facing the camera.
+  ao.normalMaterial.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('gl_FragColor = vec4( packNormalToRGB( normal )', 'if (!(dot(vNormal, vNormal) > 1e-8) || !(dot(normal, normal) > 0.5)) normal = vec3(0.0, 0.0, 1.0);\n gl_FragColor = vec4( packNormalToRGB( normal )'); };
+  composer.addPass(ao);
   // a single NaN or infinite pixel (half float buffer) is spread into a black square by the bloom blur: scrub the picture before it
   composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); if (any(isnan(c)) || any(isinf(c))) c = vec4(0.0, 0.0, 0.0, 1.0); gl_FragColor = vec4(min(c.rgb, vec3(24.0)), c.a); }' }));
@@ -1357,7 +1377,7 @@ export function createRenderer(cv) {
     fragmentShader: 'uniform sampler2D tDiffuse; uniform vec2 uPx; uniform float uAmt; varying vec2 vUv; void main(){ float d = abs(vUv.y - 0.5); float r = smoothstep(0.17, 0.5, d) * uAmt; vec4 c = texture2D(tDiffuse, vUv); if (r < 0.08) { gl_FragColor = c; return; } float n = 1.0; for (int i = 0; i < 12; i++) { float a = float(i) * 0.5236; vec2 o = vec2(cos(a), sin(a)) * r * uPx; c += texture2D(tDiffuse, vUv + o); c += texture2D(tDiffuse, vUv + o * 0.5); n += 2.0; } gl_FragColor = c / n; }' });
   composer.addPass(tilt);
   composer.addPass(new OutputPass());
-  hqFxAttach({ THREE, renderer, scene, camera, composer, sun, hemi, ZG, dyn, f2w, skin, cam, lightParent: ZG, flashLights: LIGHTS, units: () => unitMap, following: () => FL, anchors: { bloom, tilt }, W, H }); // hq-fx: what the effects may touch
+  hqFxAttach({ THREE, renderer, scene, camera, composer, sun, hemi, ZG, dyn, f2w, skin, cam, lightParent: ZG, flashLights: LIGHTS, units: () => unitMap, following: () => FL, anchors: { bloom, tilt, ao }, W, H }); // hq-fx: what the effects may touch
   applySkin(); // the saved choice
   R.flash = flashLight; R.shot = shot; R.bomb = bombFx; R.rocket = rocketFx;
   R.debris = debris.burst; R.debrisClear = debris.clear;
