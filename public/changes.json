@@ -4508,6 +4508,26 @@
           "text": "Mosquito: Minigun-Ton, 15 Schuss/s, Warmlaufen"
         }
       ]
+    },
+    {
+      "id": "einheitenmenue-offen",
+      "status": "test",
+      "version": 407,
+      "theme": "Oberfläche",
+      "icon": "menu",
+      "title": "Einheitenmenü startet ausgeklappt",
+      "what": "Die Einheiten-Leiste unten links im Spiel (Tier I bis IV zum Rekrutieren) ist beim Spielstart ausgeklappt. Ein Klick auf einen Tier-Knopf klappt sie weiter zu und wieder auf.",
+      "try": "Ein Spiel starten: alle vier Tier-Zeilen sind sofort offen.",
+      "why": "Bene: Standard soll ausgeklappt sein.",
+      "details": [
+        "unitsOpen startet mit true in game.js"
+      ],
+      "commits": [
+        {
+          "sha": "3d58869",
+          "text": "Einheitenmenü startet ausgeklappt"
+        }
+      ]
     }
   ]
 }
