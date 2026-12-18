@@ -46,6 +46,7 @@ import { fallWrecks } from './wreck-fall.js';
 import { poseDeath } from './soldier-death.js';
 import { animateBases } from './base-anim.js';
 import { terrainH, setFlatSide, getFlatSide } from './terrain.js';
+import { onFlags } from './flag-skin.js';
 import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBases, BASE_DEPTH } from './models3d.js';
 
 // The island has the shape of the field: a rounded rectangle, field plus a margin. Change W / H in sim.js and the island follows.
@@ -236,6 +237,7 @@ export function createRenderer(cv) {
   const t0 = performance.now(); setSeat(0); window.__hfGroundMs = performance.now() - t0; window.__hfGroundPx = [TW, TH];
   let cver = 0; // bumps when a team colour changes: units and the placement ghost are rebuilt in the new colour
   onChange((k) => { if (k === 'own' || k === 'enemy') { cver++; ghostKey = ''; setSeat(seat); } });
+  onFlags(() => rebuildBases()); // a player's own flag appears or changes: the flags of the bases are made anew (the cloths on the houses read the same picture by themselves)
 
   // ----- dynamic content -----
   const dyn = new THREE.Group();
@@ -1377,7 +1379,7 @@ export function createRenderer(cv) {
   applySkin(); // the saved choice
   R.flash = flashLight; R.shot = shot; R.bomb = bombFx; R.rocket = rocketFx;
   R.debris = debris.burst; R.debrisClear = debris.clear;
-  window.__hf3d = { R, camera, cam, HG, K, HGY, ZG, def, tcam, renderer, corpses, scene, lodPx: (v) => (v === undefined ? LOD_PX : (LOD_PX = v)) }; // measuring hook for tests and the camera tools
+  window.__hf3d = { R, camera, cam, HG, K, HGY, ZG, def, tcam, renderer, corpses, decals, scene, lodPx: (v) => (v === undefined ? LOD_PX : (LOD_PX = v)) }; // measuring hook for tests and the camera tools
   R.resize();
   return R;
 }

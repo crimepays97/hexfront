@@ -2,52 +2,167 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
-      "v": 400, "date": "2026-12-18", "live": false,
+      "v": 409,
+      "date": "2026-12-18",
+      "live": false,
       "items": [
-        { "k": "new", "de": "Neuigkeiten im Hauptmenü: Hier steht, was in jeder Version dazukam.", "en": "News in the main menu: what each version added." },
-        { "k": "new", "de": "Folgen: Hubschrauber aus dem Cockpit des Piloten, mit Scheiben, Instrumenten und Händen.", "en": "Follow: helicopters from the pilot's cockpit, with glass, instruments and hands." },
-        { "k": "chg", "de": "Folgen: Bei Befestigungen siehst du die Waffe, mit der du schießt. Soldaten schauen höher.", "en": "Follow: in emplacements you see the weapon you fire. Soldiers look higher." },
-        { "k": "chg", "de": "Folgen: Die Einheit wird dabei abgewählt, der orange Umriss verschwindet.", "en": "Follow: the unit is deselected, the orange outline disappears." },
-        { "k": "chg", "de": "Macheten-Biker weichen gegnerischen Panzern aus und bremsen auf dem Marsch nicht mehr.", "en": "Machete bikers go round enemy tanks and no longer brake on the march." }
+        {
+          "k": "new",
+          "de": "HQ-Modus: weiche Schatten in Ecken und ziehende Wolkenschatten.",
+          "en": "HQ mode: soft shade in corners and drifting cloud shadows."
+        },
+        {
+          "k": "new",
+          "de": "HQ-Modus: Boden und Wege scharf, mit Kiessand und rissiger Erde.",
+          "en": "HQ mode: sharp ground and lanes, with gravelly sand and cracked earth."
+        },
+        {
+          "k": "new",
+          "de": "Infanterie hinterlässt Fußspuren; viel begangener Boden wird dunkler.",
+          "en": "Infantry leaves foot tracks; much-trodden ground turns darker."
+        },
+        {
+          "k": "chg",
+          "de": "Deko auf den Dächern feiner: Antenne, Schüssel, Solar, Pergola, Plane.",
+          "en": "Finer roof clutter: aerial, dish, solar panel, pergola, tarp."
+        }
       ]
     },
     {
-      "v": 399, "date": "2026-12-18", "live": false,
+      "v": 400,
+      "date": "2026-12-18",
+      "live": false,
       "items": [
-        { "k": "chg", "de": "Luftschlag: Radius +50 %.", "en": "Air strike: radius +50%." },
-        { "k": "chg", "de": "Uzi deutlich leiser, Artillerie etwas lauter.", "en": "Uzi much quieter, artillery a little louder." }
+        {
+          "k": "new",
+          "de": "Neuigkeiten im Hauptmenü: Hier steht, was in jeder Version dazukam.",
+          "en": "News in the main menu: what each version added."
+        },
+        {
+          "k": "new",
+          "de": "Folgen: Hubschrauber aus dem Cockpit des Piloten, mit Scheiben, Instrumenten und Händen.",
+          "en": "Follow: helicopters from the pilot's cockpit, with glass, instruments and hands."
+        },
+        {
+          "k": "chg",
+          "de": "Folgen: Bei Befestigungen siehst du die Waffe, mit der du schießt. Soldaten schauen höher.",
+          "en": "Follow: in emplacements you see the weapon you fire. Soldiers look higher."
+        },
+        {
+          "k": "chg",
+          "de": "Folgen: Die Einheit wird dabei abgewählt, der orange Umriss verschwindet.",
+          "en": "Follow: the unit is deselected, the orange outline disappears."
+        },
+        {
+          "k": "chg",
+          "de": "Macheten-Biker weichen gegnerischen Panzern aus und bremsen auf dem Marsch nicht mehr.",
+          "en": "Machete bikers go round enemy tanks and no longer brake on the march."
+        }
       ]
     },
     {
-      "v": 396, "date": "2026-12-18", "live": false,
+      "v": 399,
+      "date": "2026-12-18",
+      "live": false,
       "items": [
-        { "k": "chg", "de": "Der Zarewitsch heißt jetzt Zar und hat ein eigenes Schussgeräusch.", "en": "The Zarewitsch is now called Zar and has its own gun sound." },
-        { "k": "new", "de": "Artillerie: eigene Geräusche für Abschuss, Pfeifen im Flug und Einschlag.", "en": "Artillery: own sounds for the shot, the whistle in flight and the impact." }
+        {
+          "k": "chg",
+          "de": "Luftschlag: Radius +50 %.",
+          "en": "Air strike: radius +50%."
+        },
+        {
+          "k": "chg",
+          "de": "Uzi deutlich leiser, Artillerie etwas lauter.",
+          "en": "Uzi much quieter, artillery a little louder."
+        }
       ]
     },
     {
-      "v": 393, "date": "2026-12-18", "live": false,
+      "v": 396,
+      "date": "2026-12-18",
+      "live": false,
       "items": [
-        { "k": "chg", "de": "Schutzgelderpresser: 100 Leben, +N über dem Kopf alle 5 s.", "en": "Racketeer: 100 HP, +N over his head every 5 s." },
-        { "k": "chg", "de": "Welt feiner: Fässer, Kisten, Körbe, Krüge, Reifen, Markisen.", "en": "Finer world: barrels, crates, baskets, jars, tyres, awnings." },
-        { "k": "chg", "de": "Fahnen und Banner wehen wie sie befestigt sind.", "en": "Flags and banners move the way they are fastened." }
+        {
+          "k": "chg",
+          "de": "Der Zarewitsch heißt jetzt Zar und hat ein eigenes Schussgeräusch.",
+          "en": "The Zarewitsch is now called Zar and has its own gun sound."
+        },
+        {
+          "k": "new",
+          "de": "Artillerie: eigene Geräusche für Abschuss, Pfeifen im Flug und Einschlag.",
+          "en": "Artillery: own sounds for the shot, the whistle in flight and the impact."
+        }
       ]
     },
     {
-      "v": 385, "date": "2026-12-18", "live": false,
+      "v": 393,
+      "date": "2026-12-18",
+      "live": false,
       "items": [
-        { "k": "chg", "de": "Wegfindung und Zielwahl: Sicht = Reichweite + 400, Umwege um Häuser.", "en": "Pathfinding and targeting: sight = range + 400, ways round houses." },
-        { "k": "new", "de": "Radio: neuer Titel „Krasny 01“.", "en": "Radio: new track “Krasny 01”." }
+        {
+          "k": "chg",
+          "de": "Schutzgelderpresser: 100 Leben, +N über dem Kopf alle 5 s.",
+          "en": "Racketeer: 100 HP, +N over his head every 5 s."
+        },
+        {
+          "k": "chg",
+          "de": "Welt feiner: Fässer, Kisten, Körbe, Krüge, Reifen, Markisen.",
+          "en": "Finer world: barrels, crates, baskets, jars, tyres, awnings."
+        },
+        {
+          "k": "chg",
+          "de": "Fahnen und Banner wehen wie sie befestigt sind.",
+          "en": "Flags and banners move the way they are fastened."
+        }
       ]
     },
     {
-      "v": 323, "date": "2026-12-18", "live": true,
+      "v": 385,
+      "date": "2026-12-18",
+      "live": false,
       "items": [
-        { "k": "new", "de": "Kartell: Drogenlabor (2 Mio. $, 15.000 $/s), Kartellboss mit SUV, Narco-Pickup.", "en": "Cartel: drug lab (2M $, 15,000 $/s), cartel boss with an SUV, Narco pickup." },
-        { "k": "new", "de": "Kartell Tier III: Búfalo, Matador und Halcón (bestochenes Militär).", "en": "Cartel Tier III: Búfalo, Matador and Halcón (bribed military)." },
-        { "k": "new", "de": "Rebellen: Großer Tunnelausgang als Spawn-Punkt.", "en": "Rebels: large tunnel exit as a spawn point." },
-        { "k": "new", "de": "Die Version steht unten links im Hauptmenü.", "en": "The version is shown bottom left in the main menu." },
-        { "k": "chg", "de": "Schutzgelderpresser 500 $/s, Kartellboss +20 % Einkommen, mehr Leben für die Tier-III-Fahrzeuge.", "en": "Racketeer 500 $/s, boss +20% income, more HP for the Tier III vehicles." }
+        {
+          "k": "chg",
+          "de": "Wegfindung und Zielwahl: Sicht = Reichweite + 400, Umwege um Häuser.",
+          "en": "Pathfinding and targeting: sight = range + 400, ways round houses."
+        },
+        {
+          "k": "new",
+          "de": "Radio: neuer Titel „Krasny 01“.",
+          "en": "Radio: new track “Krasny 01”."
+        }
+      ]
+    },
+    {
+      "v": 323,
+      "date": "2026-12-18",
+      "live": true,
+      "items": [
+        {
+          "k": "new",
+          "de": "Kartell: Drogenlabor (2 Mio. $, 15.000 $/s), Kartellboss mit SUV, Narco-Pickup.",
+          "en": "Cartel: drug lab (2M $, 15,000 $/s), cartel boss with an SUV, Narco pickup."
+        },
+        {
+          "k": "new",
+          "de": "Kartell Tier III: Búfalo, Matador und Halcón (bestochenes Militär).",
+          "en": "Cartel Tier III: Búfalo, Matador and Halcón (bribed military)."
+        },
+        {
+          "k": "new",
+          "de": "Rebellen: Großer Tunnelausgang als Spawn-Punkt.",
+          "en": "Rebels: large tunnel exit as a spawn point."
+        },
+        {
+          "k": "new",
+          "de": "Die Version steht unten links im Hauptmenü.",
+          "en": "The version is shown bottom left in the main menu."
+        },
+        {
+          "k": "chg",
+          "de": "Schutzgelderpresser 500 $/s, Kartellboss +20 % Einkommen, mehr Leben für die Tier-III-Fahrzeuge.",
+          "en": "Racketeer 500 $/s, boss +20% income, more HP for the Tier III vehicles."
+        }
       ]
     }
   ]

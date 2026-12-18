@@ -105,11 +105,18 @@ export default {
     }
 
     // Admin page and its data: only for the Discord accounts in ADMIN_UIDS.
-    if (url.pathname === "/admin" || url.pathname === "/admin.html" || url.pathname === "/api/admin" || url.pathname === "/api/admin/pending" || url.pathname === "/api/admin/approvals" || url.pathname === "/api/admin/approve") {
+    if (url.pathname === "/admin" || url.pathname === "/admin.html" || url.pathname === "/api/admin" || url.pathname === "/api/admin/pending" || url.pathname === "/api/admin/approvals" || url.pathname === "/api/admin/approve" || url.pathname === "/api/admin/rank-ban") {
       const user = await userOf(request, env);
       const api = url.pathname.startsWith("/api/");
       if (!user) return api ? Response.json({ error: "signed-out" }, { status: 401 }) : Response.redirect(`${url.origin}/api/auth/discord/login?next=admin`, 302);
       if (!isAdmin(env, user.uid)) return api ? Response.json({ error: "forbidden" }, { status: 403 }) : denied(user.name, user.uid);
+      if (url.pathname === "/api/admin/rank-ban") { // takes an account out of the leaderboard (or back in) and calculates everybody's points anew
+        if (request.method !== "POST") return Response.json({ error: "method" }, { status: 405 });
+        const body = (await request.json().catch(() => null)) as { uid?: string; on?: boolean } | null;
+        if (!body || typeof body.uid !== "string" || body.uid.length > 80 || typeof body.on !== "boolean") return Response.json({ error: "bad" }, { status: 400 });
+        await env.STATS.get(env.STATS.idFromName("main")).rankBan(body.uid, body.on);
+        return Response.json({ ok: true });
+      }
       if (url.pathname === "/api/admin/pending") return Response.json(await pending(env), { headers: { "Cache-Control": "no-store" } });
       if (url.pathname === "/api/admin/approvals" && request.method === "GET") {
         const { items, rows, shared: sh, down } = await approvalState(env, url.origin);
@@ -146,6 +153,13 @@ export default {
       const own = url.searchParams.get("own");
       if (own !== null && !GAME_ID.test(own)) return new Response("Invalid game id", { status: 400 });
       const lobby = env.LOBBY.get(env.LOBBY.idFromName("main"));
+      if (url.searchParams.get("ranked") === "1") { // ranked: only for signed-in players, never as a guest
+        const user = await userOf(request, env);
+        if (!user) return Response.json({ error: "signed-out" }, { status: 401 });
+        const r = await env.STATS.get(env.STATS.idFromName("main")).rating(user.uid);
+        if (!r) return Response.json({ error: "banned" }, { status: 403 });
+        return Response.json({ id: await lobby.matchRanked(own, user.uid, r.rating), ranked: true });
+      }
       return Response.json({ id: await lobby.match(own) });
     }
 

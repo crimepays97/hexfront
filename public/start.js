@@ -4,10 +4,11 @@ import { skin, setSkin } from './skin.js';
 import { loadMe, login, fakeLogin, logout } from './account.js';
 import { openProfile } from './stats-view.js';
 import { changelogText } from './changelog-menu.js';
+import { openBoard } from './leaderboard.js';
 const DISCORD_INVITE = 'https://discord.gg/hT69A5XD2'; // the community server (an invite that never expires)
 const TEXT = {
-  de: { note: 'Hi, danke dass du No Man\'s Table spielst und für uns testest. Falls das dein erstes Mal ist, empfehlen wir dir, das Tutorial zu absolvieren und anschließend gegen einen leichten Bot einzusteigen, um dich mit den Spielmechaniken vertraut zu machen. Wir hoffen, du hast Spaß!', sign: 'LG, Ben & Benedict', pre: 'Winning Son Studios presents', find: 'Gegner suchen', findD: 'Zufälliger Spieler', inv: 'Einladungslink', invD: 'Link an Freunde schicken', bot: 'Gegen Bot', botD: 'Allein spielen und testen', easy: 'leicht', medium: 'mittel', hard: 'schwer', veryhard: 'sehr schwer', soon: 'bald', units: 'Einheiten', unitsD: 'Alle Einheiten mit Preisen und Werten', tut: 'Tutorial', tutD: 'Schritt für Schritt lernen, gegen einen festen Gegner', dc: 'Discord-Server beitreten', dcD: 'Mitspielen, Rückmeldung geben, Gegner finden', skin: 'Design', holo: 'Hologramm', desert: 'Wüste', name: 'Dein Name', nameH: 'Name eingeben, dann geht es los', discord: 'Mit Discord anmelden', as: 'Angemeldet als', out: 'Abmelden', stats: 'Statistik', wins: 'Siege', losses: 'Niederlagen', vsBot: 'gegen Bot', none: 'Noch keine Spiele. Angemeldet zählen deine Spiele hier.', won: 'Sieg', lost: 'Niederlage', test: 'Test-Anmeldung', recent: 'Letzte Spiele', guest: 'Ohne Anmeldung zählt nichts in der Statistik.' },
-  en: { note: 'Hi, thanks for playing No Man\'s Table and testing it for us. If this is your first time, we recommend doing the tutorial and then starting out against an easy bot to get familiar with the game mechanics. We hope you have fun!', sign: 'Best, Ben & Benedict', pre: 'Winning Son Studios presents', find: 'Find opponent', findD: 'Random player', inv: 'Invite link', invD: 'Send a link to a friend', bot: 'Versus bot', botD: 'Play alone and test', easy: 'easy', medium: 'medium', hard: 'hard', veryhard: 'very hard', soon: 'soon', units: 'Units', unitsD: 'Every unit with price and numbers', tut: 'Tutorial', tutD: 'Learn step by step against a fixed opponent', dc: 'Join our Discord server', dcD: 'Play along, give feedback, find opponents', skin: 'Design', holo: 'Hologram', desert: 'Desert', name: 'Your name', nameH: 'Enter a name to start', discord: 'Sign in with Discord', as: 'Signed in as', out: 'Sign out', stats: 'Statistics', wins: 'Wins', losses: 'Losses', vsBot: 'vs bot', none: 'No matches yet. When signed in, your matches count here.', won: 'Win', lost: 'Loss', test: 'Test sign-in', recent: 'Recent matches', guest: 'Without signing in nothing is counted.' },
+  de: { flags: 'Flaggen-Designer', flagsD: 'Gestalte dein eigenes Logo für Fahnen und Häuser', note: 'Hi, danke dass du No Man\'s Table spielst und für uns testest. Falls das dein erstes Mal ist, empfehlen wir dir, das Tutorial zu absolvieren und anschließend gegen einen leichten Bot einzusteigen, um dich mit den Spielmechaniken vertraut zu machen. Wir hoffen, du hast Spaß!', sign: 'LG, Ben & Benedict', pre: 'Winning Son Studios presents', find: 'Gegner suchen', findD: 'Zufälliger Spieler', inv: 'Einladungslink', invD: 'Link an Freunde schicken · immer Unranked', board: 'Rangliste', rkT: 'Wie möchtest du spielen?', rkR: 'Ranked', rkRD: 'Zählt für Kampfkraft und Rangliste. Nur mit Discord-Anmeldung. Gegen dasselbe Gegnerkonto höchstens 3 Ranked-Spiele pro Tag: Wundere dich nicht, wenn du dann keinen Gegner findest, spiele danach Unranked.', rkRoff: 'Nur mit Discord-Anmeldung', rkU: 'Unranked', rkUD: 'Zufälliger Gegner, zählt nicht für die Rangliste.', rkX: 'Abbrechen', bot: 'Gegen Bot', botD: 'Allein spielen und testen', easy: 'leicht', medium: 'mittel', hard: 'schwer', veryhard: 'sehr schwer', soon: 'bald', units: 'Einheiten', unitsD: 'Alle Einheiten mit Preisen und Werten', tut: 'Tutorial', tutD: 'Schritt für Schritt lernen, gegen einen festen Gegner', dc: 'Discord-Server beitreten', dcD: 'Mitspielen, Rückmeldung geben, Gegner finden', skin: 'Design', holo: 'Hologramm', desert: 'Wüste', name: 'Dein Name', nameH: 'Name eingeben, dann geht es los', discord: 'Mit Discord anmelden', as: 'Angemeldet als', out: 'Abmelden', stats: 'Statistik', wins: 'Siege', losses: 'Niederlagen', vsBot: 'gegen Bot', none: 'Noch keine Spiele. Angemeldet zählen deine Spiele hier.', won: 'Sieg', lost: 'Niederlage', test: 'Test-Anmeldung', recent: 'Letzte Spiele', guest: 'Ohne Anmeldung zählt nichts in der Statistik.' },
+  en: { flags: 'Flag designer', flagsD: 'Design your own emblem for your flags and houses', note: 'Hi, thanks for playing No Man\'s Table and testing it for us. If this is your first time, we recommend doing the tutorial and then starting out against an easy bot to get familiar with the game mechanics. We hope you have fun!', sign: 'Best, Ben & Benedict', pre: 'Winning Son Studios presents', find: 'Find opponent', findD: 'Random player', inv: 'Invite link', invD: 'Send a link to a friend · always unranked', board: 'Leaderboard', rkT: 'How do you want to play?', rkR: 'Ranked', rkRD: 'Counts for combat power and the leaderboard. Needs a Discord sign-in. At most 3 ranked matches per day against the same opponent account: do not be surprised if you find nobody then, play unranked instead.', rkRoff: 'Needs a Discord sign-in', rkU: 'Unranked', rkUD: 'Random opponent, does not count for the leaderboard.', rkX: 'Cancel', bot: 'Versus bot', botD: 'Play alone and test', easy: 'easy', medium: 'medium', hard: 'hard', veryhard: 'very hard', soon: 'soon', units: 'Units', unitsD: 'Every unit with price and numbers', tut: 'Tutorial', tutD: 'Learn step by step against a fixed opponent', dc: 'Join our Discord server', dcD: 'Play along, give feedback, find opponents', skin: 'Design', holo: 'Hologram', desert: 'Desert', name: 'Your name', nameH: 'Enter a name to start', discord: 'Sign in with Discord', as: 'Signed in as', out: 'Sign out', stats: 'Statistics', wins: 'Wins', losses: 'Losses', vsBot: 'vs bot', none: 'No matches yet. When signed in, your matches count here.', won: 'Win', lost: 'Loss', test: 'Test sign-in', recent: 'Recent matches', guest: 'Without signing in nothing is counted.' },
 };
 const lang = () => {
   try { const v = localStorage.getItem('wf_lang'); if (v === 'de' || v === 'en') return v; } catch (e) {}
@@ -51,6 +52,7 @@ window.HFStart = function () {
       `<button type="button" class="st-b" data-mode="bot" data-level="veryhard">${L.veryhard}</button></div></div>` +
       `<button type="button" class="st-tut" data-changes="1"><span class="st-n">${CL.btn}<span class="cl-new" hidden>${CL.neu}</span></span><span class="st-d">${CL.btnD(0)}</span></button>` +
       `<button type="button" class="st-tut" data-units="1"><span class="st-n">${L.units}</span><span class="st-d">${L.unitsD}</span></button>` +
+      `<button type="button" class="st-tut" data-flags="1"><span class="st-n">${L.flags}</span><span class="st-d">${L.flagsD}</span></button>` +
       `<button type="button" class="st-tut" data-mode="tutorial"><span class="st-n">${L.tut}</span><span class="st-d">${L.tutD}</span></button>` +
       `<a class="st-tut st-dc" href="${DISCORD_INVITE}" target="_blank" rel="noopener noreferrer"><span class="st-n">${L.dc}</span><span class="st-d">${L.dcD}</span></a>` +
       `<p class="st-note">${L.note}<br><b>${L.sign.replace('&', '&amp;')}</b></p>` +
@@ -69,12 +71,14 @@ window.HFStart = function () {
     (getName() ? keys()[0] : nm).focus();
     const acc = el.querySelector('#stAcc');
     const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    let signedIn = false;
     const paintMe = (me) => {
+      signedIn = !!me.user;
       if (me.user) {
         if (!getName() || nm.dataset.auto === '1') { nm.value = me.user.name; nm.dataset.auto = '1'; gate(); }
-        acc.innerHTML = `<span class="st-who">${me.user.avatar ? `<img src="${esc(me.user.avatar)}" alt="" width="22" height="22">` : ''}${L.as} <b>${esc(me.user.name)}</b></span><button type="button" class="st-b" data-acc="stats">${L.stats}</button><button type="button" class="st-b" data-acc="out">${L.out}</button>`;
+        acc.innerHTML = `<span class="st-who">${me.user.avatar ? `<img src="${esc(me.user.avatar)}" alt="" width="22" height="22">` : ''}${L.as} <b>${esc(me.user.name)}</b></span><button type="button" class="st-b" data-acc="stats">${L.stats}</button><button type="button" class="st-b" data-acc="board">${L.board}</button><button type="button" class="st-b" data-acc="out">${L.out}</button>`;
       } else {
-        acc.innerHTML = (me.discord ? `<button type="button" class="st-b st-dc" data-acc="in">${L.discord}</button>` : '') + (me.fake && !me.discord ? `<button type="button" class="st-b" data-acc="fake">${L.test}</button>` : '') + (me.discord || me.fake ? '' : '') + `<span class="st-g0">${L.guest}</span>`;
+        acc.innerHTML = (me.discord ? `<button type="button" class="st-b st-dc" data-acc="in">${L.discord}</button>` : '') + (me.fake && !me.discord ? `<button type="button" class="st-b" data-acc="fake">${L.test}</button>` : '') + (me.discord || me.fake ? '' : '') + `<button type="button" class="st-b" data-acc="board">${L.board}</button><span class="st-g0">${L.guest}</span>`;
       }
     };
     loadMe().then(paintMe);
@@ -88,13 +92,22 @@ window.HFStart = function () {
     loadMe().then((m) => { if (m?.version) { const v = document.createElement('div'); v.className = 'st-ver'; v.textContent = 'v' + m.version; v.title = L.ver || 'Version'; el.appendChild(v); } }); // the rules version, bottom left of the main menu (Bene 18.12.2026)
     nm.addEventListener('keydown', (e) => { if (e.key === 'Enter' && getName()) { e.preventDefault(); keys().find((b) => b.dataset.mode)?.focus(); } e.stopPropagation(); });
     nm.addEventListener('input', () => { nm.dataset.auto = '0'; });
+    const choose = () => { // after "find opponent": ranked or unranked
+      const c = document.createElement('div');
+      c.className = 'st-rk';
+      c.setAttribute('role', 'dialog');
+      c.innerHTML = `<div class="st-rkb"><h2>${L.rkT}</h2><button type="button" class="st-c" data-mode="match" data-ranked="1"${signedIn ? '' : ' disabled'}><span class="st-n">${L.rkR}</span><span class="st-d">${signedIn ? L.rkRD : L.rkRoff}</span></button><button type="button" class="st-c" data-mode="match" data-ranked="0"><span class="st-n">${L.rkU}</span><span class="st-d">${L.rkUD}</span></button><button type="button" class="st-b" data-rkx="1">${L.rkX}</button></div>`;
+      el.appendChild(c);
+      c.querySelector('button:not(:disabled)').focus();
+    };
     const pick = (b) => {
       const name = getName();
       if (!name && b.dataset.mode !== 'tutorial') { nm.focus(); return; }
+      if (b.dataset.mode === 'match' && b.dataset.ranked === undefined) { choose(); return; }
       try { if (name) localStorage.setItem('wf_name', name); } catch (e) {}
       el.removeEventListener('keydown', onKey);
       el.remove();
-      resolve({ mode: b.dataset.mode, level: b.dataset.level, name });
+      resolve({ mode: b.dataset.mode, level: b.dataset.level, name, ranked: b.dataset.ranked === '1' });
     };
     el.addEventListener('click', (e) => {
       const b = e.target.closest('button:not(:disabled)');
@@ -102,13 +115,17 @@ window.HFStart = function () {
       else if (b && b.dataset.acc === 'fake') fakeLogin(getName());
       else if (b && b.dataset.acc === 'out') logout().then(() => loadMe(true).then(paintMe));
       else if (b && b.dataset.acc === 'stats') openProfile(lang());
+      else if (b && b.dataset.acc === 'board') openBoard(lang());
+      else if (b && b.dataset.rkx) el.querySelector('.st-rk')?.remove();
       else if (b && b.dataset.skin) { setSkin(b.dataset.skin); paintSkin(); }
       else if (b && b.dataset.changes) import('./changelog-menu.js').then((m) => m.openChangelog(lang(), el.dataset.test === '1'));
+      else if (b && b.dataset.flags) import('./flag-designer.js').then((m) => m.openFlagDesigner(lang()));
       else if (b && b.dataset.units) import('./units-menu.js').then((m) => m.openUnits(lang(), b));
       else if (b && b.dataset.mode) pick(b);
     });
     function onKey(e) {
       if (e.target === nm) return;
+      if (el.querySelector('.st-rk')) { if (e.key === 'Escape') el.querySelector('.st-rk').remove(); return; } // the ranked/unranked box is open
       const k = keys();
       const i = k.indexOf(document.activeElement);
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { k[(i + 1) % k.length].focus(); e.preventDefault(); }

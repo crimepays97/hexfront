@@ -71,8 +71,8 @@ export function parts(S, ox = 0) {
     profile(pts, y0, y1, col) { H(pts.flatMap(([x, z]) => [[x, y0, z], [x, y1, z]]), col); },
     /** a sandbag lying at (x, y, z), its long side turned by ang: flat underneath, bulging in the middle */
     bag(x, y, z, ang, col, L = 8.6, W = 5, hh = 3.1) {
-      const K = Math.cos(Math.PI / 8), p = [];
-      for (const [zz, fl, fw] of [[0, 0.8, 0.72], [hh * 0.45, 1, 1], [hh, 0.76, 0.66]]) for (let i = 0; i < 8; i++) { const a = ((i + 0.5) * Math.PI) / 4; p.push([(Math.cos(a) * L * fl) / 2 / K, (Math.sin(a) * W * fw) / 2 / K, zz]); }
+      const N = 12, K = Math.cos(Math.PI / N), p = [], sq = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e); // twelve sides, five levels, a squared-off outline: a filled bag, not a cut stone
+      for (const [zz, fl, fw] of [[0, 0.8, 0.72], [hh * 0.14, 0.94, 0.9], [hh * 0.45, 1, 1], [hh * 0.8, 0.93, 0.88], [hh, 0.72, 0.62]]) for (let i = 0; i < N; i++) { const a = ((i + 0.5) * 2 * Math.PI) / N; p.push([(sq(Math.cos(a), 0.7) * L * fl) / 2 / K, (sq(Math.sin(a), 0.8) * W * fw) / 2 / K, zz]); }
       P.at(x, y, ang, z, () => H(p, col));
     },
     /** a wooden crate with a lid and two iron bands */
