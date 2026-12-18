@@ -585,16 +585,23 @@ function unstick(b, u) {
   if (!b.rt || d.air || d.bld || d.immobile || u.dead || u.home) return;
   if (b.tick - (u.mv ?? -1e9) > 3 || u.empty || !u.wd) { u.wk = null; return; } // it is not trying to walk (fighting, waiting, fallen)
   if (!u.wk) { u.wk = { x: u.x, y: u.y, t: b.tick }; return; }
-  if (b.tick - u.wk.t < 120) return; // look every 2 s
+  if (b.tick - u.wk.t < 60) return; // look every second (docs/packages/pathfinding-targeting.md, stuck stages)
   const moved = len(u.x - u.wk.x, u.y - u.wk.y);
   u.wk.x = u.x; u.wk.y = u.y; u.wk.t = b.tick;
-  if (moved >= 14) { u.sn = 0; if (moved > 60) u.dn = Math.max(0, (u.dn || 0) - 0.25); return; }
+  if (moved >= 8) { u.sn = 0; if (moved > 30) u.dn = Math.max(0, (u.dn || 0) - 0.25); return; }
   if (u.dt && b.tick < u.dt.until) return; // already turning
-  u.sn = (u.sn || 0) + 1;
-  if (u.sn < 4) return; // 8 s in the same place
-  u.sn = 0; u.dn = (u.dn || 0) + 1;
-  const a = datan2(-u.wd[1], -u.wd[0]) + ((u.id + u.dn) % 2 ? 0.87 : -0.87);
-  u.dt = { x: dcos(a), y: dsin(a), until: b.tick + Math.round(60 * (2.5 + Math.min(u.dn, 6) * 1.2)) };
+  u.sn = (u.sn || 0) + 1; // seconds in the same place although it tries to walk
+  if (u.sn === 1) { if (u.hg) u.hgx = { k: u.hg.k, until: b.tick + 1800 }; u.hg = null; return; } // stage 1 (1 s): drop the house goal, pick another house (the old one is barred for 30 s)
+  if (u.sn === 2) { // stage 2 (2 s): a quarter turn to the freer side for 1.5 s
+    const sx = -u.wd[1], sy = u.wd[0], free = (k) => { const px = u.x + sx * k * 140, py = u.y + sy * k * 140; return b.city?.length && cityBlocked(b.city, u.x, u.y, px, py, 18) ? 0 : 1; };
+    const f1 = free(1), f2 = free(-1), side = f1 !== f2 ? (f1 ? 1 : -1) : ((u.id + (u.dn | 0)) % 2 ? 1 : -1);
+    u.dt = { x: sx * side, y: sy * side, until: b.tick + 90 };
+    return;
+  }
+  if (u.sn < 4) return;
+  u.sn = 0; u.dn = (u.dn || 0) + 1; // stage 3 (4 s): back up about 150, then find the way again (each failure backs up longer)
+  const a = datan2(-u.wd[1], -u.wd[0]) + ((u.id + u.dn) % 2 ? 0.35 : -0.35);
+  u.dt = { x: dcos(a), y: dsin(a), until: b.tick + Math.round(90 + Math.min(u.dn, 6) * 40) };
 }
 
 /** Real-time match: a walking unit bends round emplacements (and abandoned machines) in its way instead of pushing into them;

@@ -296,6 +296,7 @@ export function houseGoal(b, u) {
     let best = -1, bc = 1e9;
     for (let k = 0; k < h.ids.length; k++) {
       if (h.kn[u.team][k] === u.team) continue;
+      if (u.hgx && u.hgx.k === k && b.tick < u.hgx.until) continue; // it got stuck on the way to this one a moment ago (stage 1 of unstick): another house first
       if (gapK(b, k, u.x, u.y) > reach) continue;
       const cost = gapK(b, k, u.x, u.y) + ((u.id * 31 + k * 17) % 97) * 0.3; // the nearest house first (a few units of spread by id only break ties, so a group does not pile up on one)
       if (cost < bc) { bc = cost; best = k; }
