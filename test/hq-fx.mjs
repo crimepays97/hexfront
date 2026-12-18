@@ -31,6 +31,9 @@ if (mode === "self") {
   });
   const a = await snap(); check("off at the start: no pooled lights, probe asleep", a.lights === 0 && a.probe.init === 0, a);
   await page.evaluate(() => window.__hf3d.R.setQuality({ hq: true })); await wait(1500);
+  // the self-test checks the frame alone: the real effects (all.js) take the same slots and hold the depth pass, so they sleep here
+  await page.waitForFunction(() => window.__hqfx.list().length > 1, null, { timeout: 15000 }).catch(() => {});
+  await page.evaluate(() => { for (const n of window.__hqfx.list()) if (n !== "probe") window.__hqfx.enable(n, false); }); await wait(500);
   await page.waitForFunction(() => window.__probe.update > 5, null, { timeout: 30000 }).catch(() => {}); // the first frames of the mode compile its shaders
   const b = await snap();
   check("on: probe built once and updated", b.probe.init === 1 && b.probe.update > 5, b.probe);
