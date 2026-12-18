@@ -26,7 +26,11 @@ const bags = (k, x, y, L, W, z = 2) => {
 const crate = (k, x, y, s, z, col) => { k.box(x, y, s, s * 1.1, z, s, col); k.box(x, y, s + 0.8, s * 1.1 + 0.8, z + s - 2.2, 2.2, SD4); for (const d of [-0.3, 0.3]) k.box(x, y + d * s * 1.1, s + 0.7, 1.4, z, s - 2.2, DK); }; // s about 14: a lid and two battens
 const barrel = (k, x, y, z, col) => { k.cyl(x, y, 5.5, z, 17, col); for (const h of [3.5, 8, 12.5]) k.cyl(x, y, 5.8, z + h, 1.1, '#2a2620'); k.cyl(x, y, 4.6, z + 17, 0.5, '#2a2620'); k.cyl(x + 2.4, y + 1.2, 0.9, z + 17.4, 0.9, POLE); }; // three hoops, a sunk lid, a bung
 const pole = (k, x, y, z, hh, r = 1.4) => k.cyl(x, y, r, z, hh, POLE);
+// Every door and window reports where it sits (test/barracks-openings.test.ts checks: on a wall, inside its edges, not over a neighbour).
+// kind, wall face x (or y for 'winY'), from..to along the wall without and with frame/shutters, z from..to. Only filled while a test listens.
+const note = (o) => { globalThis.__campOpenings?.push(o); };
 const door = (k, x, y, wd = 24, hh = DOOR, z = 2) => { // a plank door in a frame, with a lintel, a step and a handle
+  note({ kind: 'door', x, y, a0: y - wd / 2, a1: y + wd / 2, f0: y - wd / 2 - 3.2, f1: y + wd / 2 + 3.2, z0: z, z1: z + hh + 4 });
   k.box(x, y, 1.6, wd, z, hh, DK); k.box(x + 0.4, y, 1.8, wd + 6, z + hh, 4, SD4);
   for (const s of [-1, 1]) k.box(x + 0.5, y + s * (wd / 2 + 1.6), 2, 3.2, z, hh, SD4);
   for (const d of [-0.25, 0, 0.25]) k.box(x + 0.9, y + d * wd, 0.5, 0.9, z + 1, hh - 2, '#2a2620');
@@ -39,8 +43,9 @@ const win = (k, x, y, z, wd = 13, hh = 22, da = 0, shut = true) => {
   const ca = Math.cos(da), sa = Math.sin(da), b = (dx, dy, L, W, zz, h, col) => k.box(x + dx * ca - dy * sa, y + dx * sa + dy * ca, L, W, zz, h, col, da);
   b(0, 0, 1.4, wd, z, hh, '#2a2620'); b(0.5, 0, 2.4, wd + 5, z - 2.5, 2.5, SD4); b(0.4, 0, 1.8, wd + 3, z + hh, 2.2, SD4);
   b(0.9, 0, 0.5, 0.9, z, hh, POLE); b(0.9, 0, 0.5, wd, z + hh * 0.55, 0.9, POLE);
-  const pick4 = Math.abs(Math.round(x * 3 + y * 7 + z)) % 4;
-  if (!shut || pick4 === 3) return;
+  const pick4 = Math.abs(Math.round(x * 3 + y * 7 + z)) % 4, leaves = shut && pick4 !== 3, ext = leaves ? wd + 1.7 : wd / 2 + 2.5;
+  note({ kind: 'win', x, y, da, a0: y - wd / 2, a1: y + wd / 2, f0: y - ext, f1: y + ext, z0: z - 2.5, z1: z + hh + 2.2 });
+  if (!leaves) return;
   const col = pick4 === 1 ? RUST : GRN, lw = wd / 2;
   for (const s of [-1, 1]) {
     const closed = pick4 === 2 && s > 0, cy = closed ? s * lw / 2 : s * (wd / 2 + lw / 2 + 1.7), dx = closed ? 1.5 : 1.2;
@@ -73,6 +78,7 @@ const ribs = (k, x, y, L, W, z, hh) => { // corrugated steel box: ribs on all fo
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) k.box(x + sx * (L / 2 - 1), y + sy * (W / 2 - 1), 2.8, 2.8, z, hh, RIB);
 };
 const winY = (k, x, y, z, wd, hh, out) => { // a window in a wall that runs along x; out = +1 / -1: the side the wall looks to
+  note({ kind: 'winY', x, y, out, a0: x - wd / 2, a1: x + wd / 2, f0: x - wd / 2 - 2.5, f1: x + wd / 2 + 2.5, z0: z - 2.5, z1: z + hh + 2.2 });
   k.box(x, y, wd, 1.4, z, hh, INK); k.box(x, y + out * 0.5, wd + 5, 2.4, z - 2.5, 2.5, SD4); k.box(x, y + out * 0.4, wd + 3, 1.8, z + hh, 2.2, SD4);
   k.box(x, y + out * 0.9, 0.9, 0.5, z, hh, POLE); k.box(x, y + out * 0.9, wd, 0.5, z + hh * 0.55, 0.9, POLE);
 };

@@ -33,6 +33,8 @@ const info = () => p.evaluate(() => {
 await shot("1-start");
 // units are ordered through the test handle (the tier menu opens fly-outs); the test money button pays for one of every kind
 for (let i = 0; i < 6; i++) await p.click("#cheat").catch(() => {});
+// GIVE=1: the test order "give" (the same one the money button uses) also fills oil and scrap, so aircraft fly and the Rebels can pay their scrap units
+if (process.env.GIVE) await p.evaluate(() => { const me = window.hexfront.seat ?? 0; for (const res of ["oil", "scrap", "chips"]) window.hexfront.order({ type: "give", res, amount: 20000, to: me }); });
 await p.waitForTimeout(1500);
 const ordered = await p.evaluate(async (want) => {
   const { UNIT_CARDS } = await import("/rt-cards.js"), ok = [];
