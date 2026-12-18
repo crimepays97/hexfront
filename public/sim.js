@@ -1178,7 +1178,7 @@ export function stepBattle(b, ev) {
     if (!e && (u.t === "kol" || u.t === "zar" || u.t === "plz" || u.t === "mas") && b.city && b.rt && !stuck && houseShot(b, u, d, dt, ev)) continue;
     if (!e && u.t === "mas") rest(u, dt);
     if (d.pass && b.rt) { if (e) u.ga = datan2(e.y - u.y, e.x - u.x); else delete u.ga; }
-    const run = d.smug || d.pass || (d.boss && b.rt && u.bin > 0); // the boss at his house fires from where he stands
+    const run = d.smug || d.pass || (d.boss && b.rt); // the boss does not stop to fight: he walks to his house and fires on the way, and from where he stands at it
     if (run && e && b.rt) { const sd = len(e.x - u.x, e.y - u.y); if (sd <= d.r && u.cd <= 0) fire(b, u, e, sd, ev); } // the Smuggler shoots on the run and never stops for it
     if (!e || (run && b.rt)) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
