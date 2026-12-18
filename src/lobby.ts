@@ -1,8 +1,16 @@
 import { DurableObject } from "cloudflare:workers";
+// @ts-ignore plain JS module, shared with the browser and the tests
+import { RANK, windowFor } from "../public/rank.js";
 
 interface Waiting {
   id: string;
   at: number;
+}
+
+/** Someone waiting in the ranked search. */
+interface RankedWaiting extends Waiting {
+  uid: string;
+  rating: number;
 }
 
 /** A new host needs a moment to open its WebSocket. */
@@ -27,6 +35,45 @@ export class Lobby extends DurableObject<Env> {
       await this.ctx.storage.put("waiting", { id, at: Date.now() } satisfies Waiting);
       return id;
     });
+  }
+
+  /**
+   * The ranked search (signed-in players only; the caller checks that). A waiting player is paired when the points are within the window that
+   * grows with the waiting time (public/rank.js) and the two have not reached the limit of ranked matches per day. Returns the match to join
+   * or the caller's own (which then waits). The ids of paired matches are kept: only the lobby, never the browser, says what is ranked.
+   */
+  async matchRanked(own: string | null, uid: string, rating: number): Promise<string> {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const now = Date.now();
+      const stats = this.env.STATS.get(this.env.STATS.idFromName("main"));
+      const kept: RankedWaiting[] = [];
+      let mine: RankedWaiting | null = null;
+      for (const w of (await this.ctx.storage.get<RankedWaiting[]>("rq")) ?? []) {
+        if (w.uid === uid) { if (own && w.id === own) mine = { ...w, rating }; continue; } // the same player again: keeps the waiting time of the open room
+        if (await this.isOpen(w)) kept.push(w);
+      }
+      let best: RankedWaiting | null = null, bestDiff = Infinity;
+      for (const w of kept) {
+        const diff = Math.abs(w.rating - rating);
+        const reach = Math.max(windowFor(now - w.at), mine ? windowFor(now - mine.at) : 0);
+        if (diff > reach || diff >= bestDiff) continue;
+        if ((await stats.pairCount(uid, w.uid)) >= RANK.pairMax) continue;
+        best = w; bestDiff = diff;
+      }
+      if (best) {
+        await this.ctx.storage.put("rq", kept.filter((w) => w !== best));
+        await this.ctx.storage.put(`ranked:${best.id}`, now);
+        return best.id;
+      }
+      const id = mine?.id ?? own ?? newGameId();
+      await this.ctx.storage.put("rq", [...kept, mine ?? { id, at: now, uid, rating }]);
+      return id;
+    });
+  }
+
+  /** Whether this match came from the ranked search. */
+  async wasRanked(id: string): Promise<boolean> {
+    return (await this.ctx.storage.get(`ranked:${id}`)) !== undefined;
   }
 
   private async isOpen(w: Waiting): Promise<boolean> {

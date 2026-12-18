@@ -199,3 +199,9 @@ body.menu #hud{z-index:12}
 #start .st-note b{letter-spacing:.06em}
 #units .um-lore .lore-style,#units .um-lore .lore-style .hl{font-weight:700}
 #units .um-lore .lore-style{color:#e6eef4}
+/* Ranked / Unranked nach "Gegner suchen" */
+.st-rk{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(4,8,12,.86)}
+.st-rkb{display:flex;flex-direction:column;gap:12px;max-width:520px;width:92%}
+.st-rkb h2{margin:0 0 4px;font-weight:600;letter-spacing:.04em}
+#start .st-rkb .st-c{width:100%;text-align:left;min-height:0;align-items:flex-start}
+#start .st-rkb .st-c:disabled{opacity:.5;cursor:not-allowed}

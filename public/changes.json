@@ -3,6 +3,32 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "ranking",
+      "status": "test",
+      "version": 401,
+      "theme": "Spielmodus",
+      "icon": "🏆",
+      "title": "Ranked, Kampfkraft und Rangliste",
+      "what": "Bei „Gegner suchen“ wählt man jetzt Ranked oder Unranked. Ranked zählt nur mit Discord-Anmeldung, gegen einen Menschen. Wer gewinnt, bekommt Kampfkraft, der Verlierer verliert genauso viel. Im Hauptmenü gibt es eine Rangliste (ab 5 Ranked-Spielen). Der Einladungslink ist immer Unranked und sagt es auch. Alle bisherigen Spiele Mensch gegen Mensch mit zwei Konten wurden einmal nachgerechnet.",
+      "try": "Zwei Konten (Discord) wählen „Gegner suchen“, dann „Ranked“: nach dem Spiel steht in „Statistik“ die Kampfkraft und in der Historie „Ranked +n“. Im Menü „Rangliste“ ansehen. In der Historie nach „Wertung“ filtern.",
+      "why": "Ben wollte ein spielübergreifendes Ranking, das mit wenigen und vielen Spielern fair bleibt, mit der Zeit langsamer wird und nicht inflationiert.",
+      "details": [
+        "Start 1000 Punkte. Sieg gegen einen Gleichen bringt am Anfang +32, nach 50 Spielen +10, später +8 (Elo, K fällt mit der Spielzahl).",
+        "Platzierung: 5 Ranked-Spiele, bis dahin „Platzierung n/5“ statt Rang.",
+        "Dasselbe Paar: höchstens 3 gewertete Ranked-Spiele in 24 Stunden, weitere zählen nicht; der Hinweis steht bei der Auswahl.",
+        "Suche: Punkte-Fenster ±100, alle 10 s +50, nach 60 s jeder Gegner.",
+        "Bot, Tutorial, Gast und Einladungslink ändern nie Punkte. Der Raum erfährt „ranked“ nur von der Lobby, nie vom Browser.",
+        "Admin-Seite: Abschnitt „Rangliste“, Konten aus der Rangliste nehmen rechnet alle Punkte ohne deren Spiele neu.",
+        "Noch nicht dabei: Aufgeben-Knopf mit Bestätigung, Sieg bei Trennung nach 1 Minute, Server-Disconnect nicht werten, Punkteänderung auf der Endseite."
+      ],
+      "commits": [
+        {
+          "sha": "b821e6f",
+          "text": "Rangpunkte (public/rank.js), Ranked-Suche in der Lobby, Wertung im Raum, Leaderboard-Seite, Nachrechnen aus den bisherigen Spielen, Admin-Sperre, Tests."
+        }
+      ]
+    },
+    {
       "id": "admin-zustimmen",
       "status": "live",
       "version": 230,
