@@ -623,7 +623,7 @@ describe("money in steps of 0.2 s", () => {
 
 describe("infantry always hits", () => {
   it("every rifle and Hoodlum bullet hits a target standing at the edge of range", () => {
-    for (const [w, dist, dmg, cd] of [["ak", 480, 15, 0.5], ["uzi", 290, 3, 0.1]] as const) {
+    for (const [w, dist, dmg, cd] of [["ak", 480, 15, 0.5], ["uzi", 290, 4, 0.1]] as const) {
       const b = createMatch(3); b.units = [];
       const base = { cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, hp: 1e6, mh: 1e6 };
       b.units.push({ ...base, id: 1, t: "sol", w, team: 0, x: 4000, y: 1600 });
