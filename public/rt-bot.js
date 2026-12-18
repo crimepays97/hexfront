@@ -103,7 +103,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   const danger = I.enFront !== null && (team === 0 ? I.enFront.x < L.danger : I.enFront.x > RT.w - L.danger);
   // economy: a few workers per wave while they pay back quickly and do not eat the army's money
   const start = budget;
-  for (let g = 0; g < Math.round(L.hire) && !danger; g++) {
+  for (let g = 0; g < Math.round(L.hire) && !danger && !b.fac?.[team]?.noWorkers; g++) { // the Cartel hires none
     const have = b.workers[team] + g;
     const hire = workerPrice(have - (b.free?.[team] ?? 0));
     if (have >= L.workers || hire > start * L.hireShare || hire > budget || hire / RT.workerPay > L.payback) break;

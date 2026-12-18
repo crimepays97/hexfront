@@ -106,6 +106,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - `eli` (nach dem Speznas, ein Soldat mit der Waffe `eli`): 200.000 $, keine Chips (Bene 17.12.2026), 180 HP, Tempo 70, Reichweite 750, Boden und Luft. Dreiersalve zu je 20 Schaden im Abstand 0,1 s, alle 1,5 s eine Salve (`salvo`/`gap` in `WEAPONS.eli`, auf den Tick genau). **Fraktion Krasny Vektor von der KI gewählt.** Modell in `model-soldier.js` (`eliteGear`, `eliRifle`: Tarnuniform, schwarze Weste, Sturmhaube, Baskenmütze, AK mit Zielfernrohr), Test `test/elite.test.ts`.
 
+## Drogenkartell: keine Arbeiter, mehr Grundeinkommen (18.12.2026, Bene)
+
+- Das Kartell kann keine Arbeiter anwerben (`noWorkers` in `MODS.cartel`, `factions.js`; die Aktion `worker` gibt Fehler `faction`, die Arbeiter-Karte fehlt in der Tier-I-Zeile, `lead` in `hctx` in `game.js`; der Bot stellt keine ein). Dafür +2.000 $/s Grundeinkommen (`income` in `MODS.cartel`, `rate` in `rt.js`), also 3.500 statt 1.500 $/s. **Von der KI gewählt:** die Forschung „Doping“ (`stim`, Arbeiter +25 %) ist für das Kartell gesperrt (`RESEARCH_NOT` in `rt-cards.js`), weil sie ohne Arbeiter nichts bringt. Test `test/cartel-economy.test.ts`.
+
 ## Schmuggler und Schutzgelderpresser (Drogenkartell, Tier I, 18.12.2026)
 
 - Beide: Pistole 15 Schaden alle 0,5 s, Reichweite 600, keine Chips (Bene 18.12.2026), nur Kartell (`UNIT_FACTION`). **Preise, HP, Tempo und die Zahlen unten sind von der KI vorgeschlagen, von Bene nicht bestätigt.**
