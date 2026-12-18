@@ -68,7 +68,7 @@ const OPAQUE_F = `
       hqSh = receiveShadow ? getShadow(directionalShadowMap[0], hqS.shadowMapSize, hqS.shadowIntensity, hqS.shadowBias, hqS.shadowRadius, vDirectionalShadowCoord[0]) : 1.0;
     #endif
     outgoingLight += directionalLights[0].color * f0 * (hqGloss * nl * (sh + 8.0) * 0.0398 * pow(nh, sh)) * hqSh;
-    if (hqIsGlass > 0.5) { float fr = pow(1.0 - max(dot(normal, hqE), 0.0), 3.0); outgoingLight += vec3(0.42, 0.52, 0.62) * (0.06 + 0.5 * fr); }
+    if (hqIsGlass > 0.5) { float fr = pow(1.0 - max(dot(normal, hqE), 0.0), 3.0); outgoingLight += vec3(0.42, 0.52, 0.62) * (0.015 + 0.28 * fr); }
   }
   #endif
   #include <opaque_fragment>`;

@@ -14,14 +14,14 @@ export const TEX = ['clay_plaster', 'rough_plaster_broken', 'cracked_concrete', 
 //            key            picture                          tile  bump  detail gloss rough
 const TABLE = [
   ['none', null, 1, 0, 0, 0, 0],
-  ['plaster', 'clay_plaster', 120, 1.0, 0.85, 0.0, 0.0], // mud or lime plaster of a house wall in good repair
-  ['plasterOld', 'rough_plaster_broken', 150, 1.0, 0.9, 0.0, 0.0], // plaster that flakes off: patches, plinths, old walls
-  ['plasterCrack', 'cracked_concrete', 130, 1.0, 0.8, 0.0, 0.05], // cracked render: parapets, stair walls, ruins
-  ['mudbrick', 'white_sandstone_bricks_03', 70, 1.0, 0.9, 0.0, 0.0], // sun-dried bricks: garden walls, bare patches, wall stumps
-  ['sandstone', 'sandstone_blocks_05', 90, 1.0, 0.85, 0.0, 0.0], // dressed stone: trims, sills, steps, wells
-  ['rock', 'sandstone_cracks', 80, 1.0, 0.9, 0.0, 0.0], // rocks, boulders, lumps of rubble
-  ['concrete', 'dirty_concrete', 160, 0.8, 0.8, 0.02, 0.0], // walls of the base
-  ['concreteFloor', 'concrete_floor_worn_001', 180, 0.7, 0.8, 0.03, 0.0], // slabs, pads, roads of the base
+  ['plaster', 'clay_plaster', 70, 1.0, 0.85, 0.0, 0.0], // mud or lime plaster of a house wall in good repair
+  ['plasterOld', 'rough_plaster_broken', 90, 1.0, 0.9, 0.0, 0.0], // plaster that flakes off: patches, plinths, old walls
+  ['plasterCrack', 'cracked_concrete', 80, 1.0, 0.8, 0.0, 0.05], // cracked render: parapets, stair walls, ruins
+  ['mudbrick', 'white_sandstone_bricks_03', 50, 1.0, 0.9, 0.0, 0.0], // sun-dried bricks: garden walls, bare patches, wall stumps
+  ['sandstone', 'sandstone_blocks_05', 60, 1.0, 0.85, 0.0, 0.0], // dressed stone: trims, sills, steps, wells
+  ['rock', 'sandstone_cracks', 60, 1.0, 0.9, 0.0, 0.0], // rocks, boulders, lumps of rubble
+  ['concrete', 'dirty_concrete', 100, 0.8, 0.8, 0.02, 0.0], // walls of the base
+  ['concreteFloor', 'concrete_floor_worn_001', 110, 0.7, 0.8, 0.03, 0.0], // slabs, pads, roads of the base
   ['woodOld', 'weathered_planks', 46, 1.0, 0.9, 0.0, 0.0], // grey boards: doors, beams, carts, fences
   ['woodPlank', 'weathered_brown_planks', 40, 1.0, 0.9, 0.0, 0.0], // brown boards: crates, stalls, benches
   ['woodNew', 'raw_plank_wall', 52, 0.9, 0.85, 0.02, 0.0], // fresh timber: pallets, ammunition boxes, scaffolds
@@ -33,10 +33,10 @@ const TABLE = [
   ['rust', 'rusty_metal_02', 50, 1.0, 0.95, 0.2, 0.1], // rusted iron: hoops, wrecks, drums
   ['corrugated', 'corrugated_iron_02', 34, 1.0, 0.85, 0.45, 0.0], // corrugated sheet: roofs of sheds and halls
   ['steel', 'rusty_metal_sheet', 70, 0.7, 0.8, 0.6, -0.05], // bare or galvanised steel: plates, girders, pipes, dishes
-  ['roofFlat', 'dry_ground_01', 110, 1.0, 0.85, 0.0, 0.0], // the flat mud roofs
+  ['roofFlat', 'dry_ground_01', 70, 1.0, 0.85, 0.0, 0.0], // the flat mud roofs
   ['rooftile', 'clay_roof_tiles_02', 44, 1.0, 0.85, 0.03, 0.0], // fired clay tiles
   ['clay', 'clay_plaster', 30, 0.6, 0.6, 0.06, -0.1], // fired clay: pots, jars, ovens
-  ['sand', 'gravelly_sand', 90, 1.0, 0.8, 0.0, 0.0], // sand drifts, packed earth, heaps
+  ['sand', 'gravelly_sand', 70, 1.0, 0.8, 0.0, 0.0], // sand drifts, packed earth, heaps
   ['paving', 'cobblestone_floor_08', 60, 1.0, 0.85, 0.0, 0.0], // stone paving, well rims, fire rings
   ['leather', 'brown_leather', 24, 0.8, 0.7, 0.12, 0.0], // leather: saddles, straps, seats
   ['straw', 'thatch_roof_angled', 30, 1.0, 0.9, 0.0, 0.0], // straw, reed, wicker, rope, nets
@@ -44,7 +44,7 @@ const TABLE = [
   ['bark', 'palm_tree_bark', 28, 1.0, 0.9, 0.0, 0.0], // trunks
   ['leaf', 'thatch_roof_angled', 20, 0.4, 0.35, 0.05, 0.0], // leaves and fronds: only a hint of fibre
   ['glass', null, 1, 0, 0, 1, 0], // panes: no picture, only gloss and a reflection of the sky
-  ['ash', 'dry_ground_01', 70, 0.8, 0.8, 0.0, 0.0], // burnt ground and soot
+  ['ash', 'dry_ground_01', 60, 0.8, 0.8, 0.0, 0.0], // burnt ground and soot
 ];
 /** key -> number, as mt() takes it. */
 export const M = Object.fromEntries(TABLE.map((t, i) => [t[0], i]));
