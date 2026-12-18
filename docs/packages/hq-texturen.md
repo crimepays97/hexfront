@@ -247,6 +247,19 @@ Nicht gebaut: Lichtschein der Laternen auf Boden und Wand. Grund: Die Szene spie
 
 Von der KI gewählt: alle Profile, Seitenzahlen und Glanzwerte.
 
+## Deko-Paket Stufe 4: Fässer, Kisten, Körbe (18.12.2026, Ben)
+
+Gebaut, in allen Modi (`world-props.js`):
+- Holzfass: 12 Seiten statt 8, runderer Bauch, vier Reifen statt zwei, überstehender Rand und Spund auf dem Deckel.
+- Ölfass: 12 Seiten, gerollter Rand, Spund und Entlüftung auf dem Deckel.
+- Kiste: vier Latten je Seite statt drei, zwei Querleisten mit Nagelköpfen auf dem Deckel.
+- Korb: 10 Seiten, geflochtene Bänder, gerollter Rand.
+- Der Marktstand ist unverändert: er zieht seine Zufallszahlen aus dem Strom der Stadt, eine Änderung würde alles dahinter verschieben.
+
+Beleg, dass die Simulation unberührt ist: Die Deko-Liste, die die Simulation liest (`decoLayout` in `city3d.js`), ist gegenüber dem Stand vor allen Deko-Änderungen (`71c3c4a`) gleich: 1286 Einträge, Prüfsumme `fc3285b` vorher und nachher (im Browser auf `world-view.html` gerechnet).
+
+Zahlen: Geometrie-Prüfsumme `7c3f7cc0`, 804.250 Dreiecke in der Stadt (`node test/hq-geo.mjs`). Bildzeit Stadt mit 150 Einheiten, 1600 × 900: Median 5,6 / 4,8 / 4,8 ms (`node test/world-shots.mjs perf`). Bild: `hq-texturen/deko-faesser-kisten.jpg`.
+
 ## DoD
 
 - Tests grün (`npx vitest run`).

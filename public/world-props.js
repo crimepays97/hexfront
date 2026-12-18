@@ -135,21 +135,23 @@ function spokeWheel(k, C, ax, R, r, wood, iron) {
 }
 
 // ---------------------------------------------------------------- barrels
-const BARREL_PROF = [[7.1, 0], [8.4, 4.6], [8.9, 9], [8.4, 13.4], [7.1, 18]];
+const BARREL_PROF = [[7.1, 0], [7.9, 2.4], [8.5, 5], [8.85, 7.6], [8.9, 9], [8.85, 10.4], [8.5, 13], [7.9, 15.6], [7.1, 18]]; // a rounder belly (Ben 18.12.2026: finer small decoration)
 function woodBarrel(k, x, y, z, r, o = {}) {
-  const col = o.col || pick(r, WOODC), lying = o.lying !== undefined, seg = o.seg || 8, prof = o.simple ? [[7.1, 0], [8.7, 9], [7.1, 18]] : BARREL_PROF, H = 18;
+  const col = o.col || pick(r, WOODC), lying = o.lying !== undefined, seg = o.seg || (o.simple ? 8 : 12), prof = o.simple ? [[7.1, 0], [8.7, 9], [7.1, 18]] : BARREL_PROF, H = 18;
   const ax = lying ? [Math.cos(o.lying), Math.sin(o.lying), 0] : [0, 0, 1], org = lying ? [x - (ax[0] * H) / 2, y - (ax[1] * H) / 2, z + 8.9] : [x, y, z];
   const L = (p, c, ex = {}) => lathe(k, org, p, c, r, { seg, ax, rot: o.water ? 0 : 0.2, ...ex });
   mt(M.woodOld); L(prof, col, { v: 0.22, cap: o.open ? null : mixc(col, '#b89868', 0.3), bot: lying ? shade(col, 0.9) : null });
-  mt(M.rust); for (const h of o.simple ? [3.2] : [2.2, 15.6]) L([[radAt(prof, h - 0.8) + 0.3, h - 0.8], [radAt(prof, h + 0.8) + 0.3, h + 0.8]], IRON, { v: 0.1, g: [0.9, 1] });
+  mt(M.rust); for (const h of o.simple ? [3.2] : [1.8, 6.2, 11.8, 16.2]) L([[radAt(prof, h - 0.7) + 0.3, h - 0.7], [radAt(prof, h + 0.7) + 0.3, h + 0.7]], IRON, { v: 0.1, g: [0.9, 1] }); // four hoops
+  if (!o.simple && !lying && !o.open) { mt(M.woodOld); L([[7.1, 18], [7.3, 18.6], [6.5, 18.6], [6.3, 17.7]], shade(col, 0.85), { v: 0.1 }); k.box(x + 3.2, y + 1.4, 1.5, 1.5, z + 17.7, 0.9, shade(col, 0.6), 0.4); } // the chime standing over the head, and the bung
   mt(M.none); if (o.water) k.disc(x, y, z + 15.6, radAt(prof, 15.6) - 0.6, '#33403f', seg);
 }
 function oilDrum(k, x, y, z, r, o = {}) {
-  const m = o.col || pick(r, METAL), seg = o.seg || 8, lying = o.lying !== undefined, H = 19, rust = '#7a4020';
+  const m = o.col || pick(r, METAL), seg = o.seg || (o.cheap ? 8 : 12), lying = o.lying !== undefined, H = 19, rust = '#7a4020';
   const prof = o.cheap ? [[6.9, 0], [7.5, 1.2], [7.5, 17.8], [6.9, 19]] : [[6.9, 0], [7.5, 1.3], [7.5, 9], [6.9, 10.2], [7.5, 11.4], [7.5, 17.6], [6.9, 19]];
   const cols = o.cheap ? [mixc(m, rust, r() * 0.5), m, shade(m, 1.06)] : [mixc(m, rust, 0.2 + r() * 0.4), mixc(m, rust, r() * 0.3), m, m, m, shade(m, 1.08)];
   const ax = lying ? [Math.cos(o.lying), Math.sin(o.lying), 0] : [0, 0, 1], org = lying ? [x - (ax[0] * H) / 2, y - (ax[1] * H) / 2, z + 7.5] : [x, y, z];
   mt(o.cheap ? M.metalPaint : M.rust); lathe(k, org, prof, cols, r, { seg, ax, rot: 0.2, v: 0.14, cap: shade(m, 0.8), bot: lying ? shade(m, 0.8) : null });
+  if (!o.cheap && !lying) { mt(M.rust); lathe(k, [x, y, z], [[6.9, 19], [7.2, 19.5], [6.4, 19.5], [6.2, 18.9]], shade(m, 0.9), r, { seg, rot: 0.2, v: 0.1 }); plate(k, [x + 3.4, y + 1.6, z + 19.15], [0, 0, 1], 1.2, 6, shade(m, 0.55), 0.2); plate(k, [x - 3.6, y - 2.2, z + 19.1], [0, 0, 1], 0.6, 5, shade(m, 0.6), 0.1); } // the rolled rim, the bung and the vent
   if (!o.cheap && !lying) { const t = r() * TAU; k.quad([x + Math.cos(t - 0.4) * 7.6, y + Math.sin(t - 0.4) * 7.6, z + 3], [x + Math.cos(t + 0.4) * 7.6, y + Math.sin(t + 0.4) * 7.6, z + 3], [x + Math.cos(t + 0.4) * 7.6, y + Math.sin(t + 0.4) * 7.6, z + 7.5], [x + Math.cos(t - 0.4) * 7.6, y + Math.sin(t - 0.4) * 7.6, z + 7.5], mixc(rust, '#2a1a10', 0.4)); }
 }
 export function barrel(k, x, y, r, o = {}) {
@@ -164,7 +166,7 @@ export function barrel(k, x, y, r, o = {}) {
 // ---------------------------------------------------------------- crates
 /** A slatted box: a dark core with slats, corner strips and a brace laid on its faces (flat strips, so a crate costs about 60 triangles). */
 function slatBox(k, x, y, z, W, D, H, a, r, o = {}) {
-  const col = o.col || pick(r, WOODC), f = frame(x, y, a), ns = o.slats || 3, FACES = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  const col = o.col || pick(r, WOODC), f = frame(x, y, a), ns = o.slats || 4, FACES = [[1, 0], [0, 1], [-1, 0], [0, -1]];
   mt(M.woodPlank); k.box(x, y, W - 0.8, D - 0.8, z, H, '#35271a', a);
   for (let s = 0; s < 4; s++) {
     const [nu, nv] = FACES[s], cu = (nu * W) / 2, cv = (nv * D) / 2, tu = -nv, tv = nu, hw = (nu ? D : W) / 2;
@@ -180,6 +182,7 @@ function slatBox(k, x, y, z, W, D, H, a, r, o = {}) {
     const u0 = -W / 2 + 0.6 + (j * (W - 1.2)) / 3, u1 = u0 + (W - 1.2) / 3 - 0.7, zt = z + H + 0.35, c = shade(col, 1.02 + (r() - 0.5) * 0.2);
     k.quad(f(u0, -D / 2 + 0.2, zt), f(u1, -D / 2 + 0.2, zt), f(u1, D / 2 - 0.2, zt), f(u0, D / 2 - 0.2, zt), c);
   }
+  if (o.top !== false && !o.noBrace) for (const sg of [-1, 1]) { const v0 = sg * (D / 2 - 2.6), zt = z + H + 0.7, c = shade(col, 0.82); k.quad(f(-W / 2 + 0.3, v0 - 0.9, zt), f(W / 2 - 0.3, v0 - 0.9, zt), f(W / 2 - 0.3, v0 + 0.9, zt), f(-W / 2 + 0.3, v0 + 0.9, zt), c); mt(M.rust); for (const su of [-1, 0, 1]) { const p = f(su * (W / 2 - 2), v0, zt + 0.12); k.quad([p[0] - 0.3, p[1] - 0.3, p[2]], [p[0] + 0.3, p[1] - 0.3, p[2]], [p[0] + 0.3, p[1] + 0.3, p[2]], [p[0] - 0.3, p[1] + 0.3, p[2]], '#2e2a26'); } mt(M.woodPlank); } // battens and nails
 }
 export function crate(k, x, y, r, o = {}) {
   const t = r(), W = rr(r, 14.5, 18), H = rr(r, 12, 15), a = r() * TAU, kind = o.kind || (t < 0.3 ? 'single' : t < 0.55 ? 'stack' : t < 0.75 ? 'open' : t < 0.88 ? 'tarp' : 'single');
@@ -275,7 +278,7 @@ export function baskets(k, x, y, r) {
   for (let i = 0; i < n; i++) {
     let p = [x, y]; for (let t = 0; t < 14; t++) { const a = r() * TAU, d = i ? 11 + r() * 5 : 0; p = [x + Math.cos(a) * d, y + Math.sin(a) * d]; if (placed.every((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) > 12.6)) break; } placed.push(p);
     const big = 0.9 + r() * 0.3, [kind, kc] = pick(r, kinds);
-    mt(M.straw); lathe(k, [p[0], p[1], 0], [[4.2 * big, 0], [5.8 * big, 3.8 * big], [6.4 * big, 7.2 * big]], [weave[0], weave[1]], r, { seg: 6, rot: r(), v: 0.14, cap: shade(kc, 0.75) });
+    mt(M.straw); lathe(k, [p[0], p[1], 0], [[4.2, 0], [4.9, 1.4], [5.5, 2.9], [5.9, 4.3], [6.2, 5.6], [6.4, 6.6], [6.9, 6.9], [6.8, 7.4], [6.3, 7.2]].map(([a, b]) => [a * big, b * big]), [weave[0], weave[1], weave[0], weave[1], weave[0], shade(weave[1], 0.85), shade(weave[0], 1.1), weave[1]], r, { seg: 10, rot: r(), v: 0.2, cap: shade(kc, 0.75) });
     const hz = 7.2 * big;
     mt(kind === 'spice' ? M.none : M.leaf); if (kind === 'spice') lathe(k, [p[0], p[1], hz - 1], [[5.6 * big, 0], [0, 4.2]], kc, r, { seg: 6, rot: 0.3, v: 0.1 });
     else for (let j = 0; j < 2; j++) lump(k, [p[0] + (j ? 2 : -2), p[1] + (j ? -1.2 : 1.4), hz + 0.7], 3, 3, 2.5, 0, vary(kc, r, 0.2), r, { low: true, jit: 0.2, g: 0.2 });
