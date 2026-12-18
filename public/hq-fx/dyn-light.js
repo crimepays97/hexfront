@@ -11,14 +11,14 @@ import { register } from './index.js';
 
 // kind of a flash by its original strength i (render3d.js flashLight): peak gain, reach in world units, fall-off exponent over its life
 const KINDS = [
-  { max: 12, gain: 1.7, dist: 2.4, pow: 1.6, glow: 0 }, // side guns, big muzzles, ground hits: small and short
-  { max: 35, gain: 1.0, dist: 5.5, pow: 1.5, glow: 1.4 }, // deaths, guns, falling houses, grenades, tank shells
-  { max: 100, gain: 0.55, dist: 9, pow: 1.4, glow: 2.6 }, // bombs, rockets, Javelin: strong, the peak is tamed (it burnt the roofs white), the tail is long
-  { max: 1e9, gain: 0.45, dist: 12, pow: 1.3, glow: 3.5 }, // nuclear
+  { max: 12, gain: 0.5, dist: 1.4, pow: 1.6, glow: 0 }, // side guns, big muzzles, ground hits: small and short
+  { max: 35, gain: 0.4, dist: 3.2, pow: 1.5, glow: 1.4 }, // deaths, guns, falling houses, grenades, tank shells
+  { max: 100, gain: 0.3, dist: 5, pow: 1.4, glow: 2.6 }, // bombs, rockets, Javelin: strong, the peak is tamed (it burnt the roofs white), the tail is long
+  { max: 1e9, gain: 0.3, dist: 8, pow: 1.3, glow: 3.5 }, // nuclear
 ];
 const kindOf = (i) => KINDS.find((k) => i <= k.max);
 // the muzzle flash of a small weapon (taken from the units: shot-fx.js leaves e.lastMz on a unit when it ignites a flash)
-const MZ = { peak: 9, dist: 2.2, tau: 0.045, life: 0.16, color: 0xffc47a };
+const MZ = { peak: 0.35, dist: 1.2, tau: 0.045, life: 0.16, color: 0xffc47a };
 const NO_MZ = new Set(['kol', 'zar', 'shm', 'mas', 'plz', 'mor', 'jav', 'rkt', 'rpg', 'pzf', 'pak', 'flame', 'mol']); // big guns and tubes: their own flash light / backblast
 const GLOW_COLOR = 0xff8a3c;
 const hash = (n) => { let h = (n ^ 0x9e3779b9) >>> 0; h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0; h = Math.imul(h ^ (h >>> 12), 0x297a2d39) >>> 0; return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
@@ -33,7 +33,7 @@ const EVENT_FLASH = {
 
 register('dyn-light', {
   skins: ['desert'],
-  cost: 0,
+  cost: 0.2, // ms per frame, node test/hq-fx.mjs cost <name>, 1600x900, 18.12.2026, under load of 7 parallel agents (the main session re-measures)
   init(ctx) {
     const st = { ctx, t0: ctx.flashLights.map((s) => s.t0), glows: [], mz: new Map(), seen: new WeakMap(), n: 0, tap: null, dist0: ctx.flashLights.map((s) => s.l.distance) };
     st.tap = (e) => {
@@ -52,7 +52,7 @@ register('dyn-light', {
     ctx.flashLights.forEach((s, k) => {
       if (s.t0 !== st.t0[k]) { // a new flash in this slot
         st.t0[k] = s.t0; const kd = kindOf(s.i);
-        if (kd.glow) st.glows.push({ key: 'g' + (st.n++), p: s.l.position.clone(), t0: now, peak: Math.min(7, 0.09 * s.i + 1.2), tau: kd.glow / 3, life: kd.glow * 1.3, dist: Math.min(7, 2.5 + s.i * 0.08), seed: st.n * 7919 });
+        if (kd.glow) st.glows.push({ key: 'g' + (st.n++), p: s.l.position.clone(), t0: now, peak: Math.min(2.2, 0.03 * s.i + 0.4), tau: kd.glow / 3, life: kd.glow * 1.3, dist: Math.min(4.5, 1.6 + s.i * 0.05), seed: st.n * 7919 });
       }
       const u = (now - s.t0) / (s.d * 1000), kd = kindOf(s.i);
       s.l.distance = kd.dist;

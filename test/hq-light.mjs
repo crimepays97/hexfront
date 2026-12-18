@@ -19,6 +19,10 @@ export const SCENES = {
   grenade: { fx: "dyn-light", view: { x: 5075, y: 3398, zoom: 11, yaw: 0.4, tilt: 0.42 }, units: [["sol", "ak", 5110, 3440, 3.14], ["sol", "ak", 5090, 3350, 3.14]], act: "nade:5070:3398", frames: [1, 9, 30] },
   bomb: { fx: "dyn-light", view: { x: 5075, y: 3398, zoom: 9, yaw: 0.4, tilt: 0.45 }, units: [["sol", "ak", 5160, 3460, 3.14], ["sol", "ak", 5140, 3340, 3.14]], act: "bomb:5090:3398", frames: [1, 9, 40] },
   javelin: { fx: "dyn-light", view: { x: 5075, y: 3398, zoom: 10, yaw: 0.4, tilt: 0.42 }, units: [["sol", "ak", 5150, 3470, 3.14]], act: "javhit:5075:3398", frames: [1, 9, 40] },
+  // point 18 (lamps.js): the avenue of the town has a lantern every 230 units; a burning vehicle wreck stands in the lane
+  lantern: { fx: "lamps", view: { x: 5700, y: 3225, zoom: 13, yaw: 0.4, tilt: 0.42 }, units: [], act: "none", frames: [20] },
+  wreck: { fx: "lamps", view: { x: 5700, y: 3225, zoom: 13, yaw: 0.4, tilt: 0.42 }, units: [], act: "wreck:5700:3225", frames: [20, 90] },
+  fire: { fx: "lamps", view: { x: 4361, y: 2980, zoom: 13, yaw: 0.4, tilt: 0.42 }, units: [], act: "none", frames: [20] },
 };
 
 const clockScript = () => {
@@ -48,7 +52,7 @@ async function stage(page, sc) {
     const place = [];
     for (const [t, w, x, y, a] of units) { const u = take(t, w); if (!u) continue; u.x = u.x0 = x; u.y = y; u.a = a; if (w) u.w = w; place.push(u); }
     for (const q of us) if (!used.has(q)) { q.x = q.x0 = -3000; q.y = -3000; }
-    window.__stage = place;
+    window.__stage = place; window.__WR = [];
   }, sc);
   await aim(page, sc.view);
 }
@@ -70,6 +74,7 @@ async function act(page, a) {
     if (k === "fireAll") for (const u of us) { R.shot.ev({ k: "fire", u }); if (u.t === "kol") { const mx = u.x + Math.cos(u.a) * 70, my = u.y + Math.sin(u.a) * 70; R.shot.ev({ k: "muzzle", x: mx, y: my, z: 22, big: true, a: u.a, team: u.team }); R.flash(mx, my, 22, "#ffd9a0", 10, 0.09); } }
     else if (k === "nade") R.shot.ev({ k: "nade", x: X, y: Y, r: 150 });
     else if (k === "bomb") R.bomb.hit({ k: "bmbhit", x: X, y: Y, r1: 100, r2: 150, team: 0 });
+    else if (k === "wreck") window.__WR = [{ x: X, y: Y, kind: "kol", fire: true, a: 0.5, team: 0 }];
     else if (k === "javhit") R.shot.ev({ k: "javhit", x: X, y: Y, z: 8 });
   }, a);
 }
@@ -98,6 +103,33 @@ if (mode === "shots" || mode === "lum") {
       console.log(name, on ? "on " : "off", JSON.stringify(lums));
     }
   }
+  check("no page errors", page.errors.length === 0, page.errors.slice(0, 4));
+}
+
+if (mode === "count") { // a busy fight: five shooters fire every 3 frames, a grenade and a bomb go off, the wreck burns; never more than MAX lights granted
+  const page = await open(browser); let max = 0, asked = 0, maxLit = 0;
+  await stage(page, SCENES.muzzle); await act(page, "wreck:5700:3225");
+  for (let i = 0; i < 40; i++) {
+    if (i % 3 === 0) await act(page, "fireAll"); if (i === 10) await act(page, "nade:5070:3398"); if (i === 20) await act(page, "bomb:5090:3398");
+    await step(page, 3);
+    const r = await page.evaluate(() => { const l = window.__hqfx.lights(), ZG = window.__hf3d.ZG; return { l, lit: ZG.children.filter((o) => o.userData.hqfx && o.intensity > 0.001).length, total: ZG.children.filter((o) => o.userData.hqfx).length }; });
+    max = Math.max(max, r.l.granted); asked = Math.max(asked, r.l.asked); maxLit = Math.max(maxLit, r.lit); if (i === 0) check("pool size is fixed", r.total === r.l.max, r.total);
+  }
+  const total = await page.evaluate(() => window.__hf3d.ZG.children.filter((o) => o.userData.hqfx).length);
+  check("never more than MAX lights granted", max <= 8 && max > 0, { asked, granted: max, lit: maxLit });
+  check("pool size unchanged after the fight (no shader change)", total === 8, total);
+  check("no page errors", page.errors.length === 0, page.errors.slice(0, 4));
+}
+if (mode === "sim") { // the analysis view (sim-view.js) must not be lit by the pooled lights: with the effects on or off the picture is the same
+  const page = await open(browser); const lums = [];
+  for (const on of [false, true]) {
+    for (const fx of ["dyn-light", "lamps"]) await page.evaluate(({ fx, on }) => window.__hqfx.enable(fx, on), { fx, on });
+    await stage(page, SCENES.muzzle); await step(page, 60); await act(page, "wreck:5700:3225"); await act(page, "fireAll");
+    await page.evaluate(() => window.__hf3d.R.sim(1)); await step(page, 3);
+    lums.push(await lumOf(await page.screenshot({ type: "png" }), { left: 400, top: 200, width: 800, height: 500 }));
+    await page.evaluate(() => window.__hf3d.R.sim(0)); await step(page, 3);
+  }
+  check("analysis view: same brightness with the light effects off and on", Math.abs(lums[0] - lums[1]) < 0.5, lums);
   check("no page errors", page.errors.length === 0, page.errors.slice(0, 4));
 }
 await browser.close();

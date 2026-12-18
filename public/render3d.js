@@ -1346,7 +1346,7 @@ export function createRenderer(cv) {
     sim(k) { if (k > 0) simReveal = k; else if (simReveal) { simReveal = 0; simView.dispose(); } },
   };
   let simReveal = 0, simWait = 0;
-  const simView = createSimView({ renderer, scene, camera, parent: ZG, f2w, flashLights: () => LIGHTS.map((s) => s.l), units: () => unitMap.values(), houses: () => (cityG ? cityG.owned() : []) });
+  const simView = createSimView({ renderer, scene, camera, parent: ZG, f2w, flashLights: () => LIGHTS.map((s) => s.l).concat(ZG.children.filter((o) => o.userData.hqfx)), units: () => unitMap.values(), houses: () => (cityG ? cityG.owned() : []) });
 
   // post: bloom only on really bright things (rim, projector, sparks)
   const AO = { radius: 0.08, strength: 0.85, size: 0.5, clear: 0.92 }; // world units (a house is about 0.3 high), how dark, share of the picture's size, what counts as unshaded

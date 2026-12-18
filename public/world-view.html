@@ -42,7 +42,7 @@ function loop(now) {
   const dt = (now - last) / 1000; gap.push(now - last); last = now;
   for (const u of L) if (u.walk) { const sp = UNITS[u.t].s; if (sp) u.x = u.x0 + u.dir * (((now - t0) / 1000 * sp * 0.25) % 26); }
   const a = performance.now();
-  R.frame({ S, ME: num('seat', 0), workers: [0, 0], air: null, L, CR: [], WR: [], CP: [], PT: [], dt, shk: 0, ring: null, ghost: null, city, ctick: FALLAT === null ? 0 : Math.round(FALLAT * 60), hz, hk: 0 });
+  R.frame({ S, ME: num('seat', 0), workers: [0, 0], air: null, L, CR: [], WR: window.__WR || [], CP: [], PT: [], dt, shk: 0, ring: null, ghost: null, city, ctick: FALLAT === null ? 0 : Math.round(FALLAT * 60), hz, hk: 0 });
   cpu.push(performance.now() - a);
   requestAnimationFrame(loop);
 }
