@@ -30,6 +30,10 @@ Weiteres:
 - Das Testsystem hat die Cheats (+/− 1 Mio $), Live nicht: der Server lässt `give` nur mit `STAGING=1` zu.
 - `VERSION` in `src/game-room.ts` hochzählen wie bisher, auf `staging`.
 
+## Version im Hauptmenü (seit 18.12.2026, Bene)
+
+- Unten links im Hauptmenü steht immer die laufende `VERSION` (`.st-ver` in `start.js`, der Wert kommt als `version` aus `/api/me`, `src/auth.ts`). Es ist immer dieselbe Zahl wie `VERSION` in `src/game-room.ts`; wird sie hochgezählt, ändert sich die Anzeige von selbst.
+
 ## Vor jeder Arbeit und vor jedem Push (verbindlich)
 
 1. `git fetch origin` und `git log --oneline HEAD..origin/staging`. Steht dort etwas, erst `git merge origin/staging` (oder `git pull`), Konflikte lösen, Tests laufen lassen, dann weiterarbeiten.
@@ -113,7 +117,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 ## Schmuggler und Schutzgelderpresser (Drogenkartell, Tier I, 18.12.2026)
 
 - Beide: Pistole 15 Schaden alle 0,5 s, Reichweite 600, keine Chips (Bene 18.12.2026), nur Kartell (`UNIT_FACTION`). **Preise, HP, Tempo und die Zahlen unten sind von der KI vorgeschlagen, von Bene nicht bestätigt.**
-- `smu` Schmuggler (40.000 $, 100 HP, Tempo 90): ein Läufer. Er bleibt nie stehen und dreht nicht zum Kampf, sondern rennt zum gegnerischen Ende (Häuser nimmt er auf dem Weg ein, Bene 18.12.2026, und rennt dann weiter) und schießt nur im Laufen (`d.smug` in `sim.js`). Wird er im Zielstreifen verbraucht, zahlt er `SMUG.pay` 100.000 $ bar (kleines `+N` über ihm) zusätzlich zu den Tier-I-Punkten (`rt.js`).
+- `smu` Schmuggler (40.000 $, 100 HP, Tempo 90): ein Läufer. Er bleibt nie stehen und dreht nicht zum Kampf, sondern rennt zum gegnerischen Ende (Häuser nimmt er nicht ein und hält nie an, Bene 18.12.2026: das Rennen ist gewollt) und schießt nur im Laufen (`d.smug` in `sim.js`). Wird er im Zielstreifen verbraucht, zahlt er `SMUG.pay` 100.000 $ bar (kleines `+N` über ihm) zusätzlich zu den Tier-I-Punkten (`rt.js`).
 - `erp` Schutzgelderpresser (50.000 $, 120 HP, Tempo 70, Sturmhaube): geht zu einem Haus, das seine Seite hält (`extortGoal` in `houses.js`, ein Mann je Haus), bleibt in dessen Bereich und kassiert dort `EXT.rate` 600 $/s (`extortPay`, gebucht im 0,2-s-Zahlschritt; verliert die Seite das Haus oder stirbt er, endet es). Gibt es kein freies eigenes Haus, nimmt er wie jeder andere Häuser ein und marschiert weiter. Bei Feindkontakt kämpft er normal.
 - Rechnung: Der Erpresser lebt höchstens 160 s, nach ca. 40 s Weg stehen etwa 120 s Kassieren (72.000 $) gegen 50.000 $ Preis. Der Schmuggler kostet 40.000 $ und bringt 100.000 $, wenn er durchkommt (Lauf ca. 60 s über das Feld). Modelle `smugglerGear`/`extortGear` in `model-soldier.js`, Test `test/cartel-support.test.ts`.
 
@@ -183,7 +187,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Befestigungskarte `tex` ("Großer Tunnelausgang", nur Rebellen, 500.000, ein Klick, 1000 HP, `UNITS.tex` in `sim.js`): höchstens einer je Seite (Fehler `kind`), setzbar bis zur eigenen Stadtgrenze, aber weiter nur hinter den eigenen Einheiten (`fortZoneFor` in `rt.js`, Grenze = `cityBox` Kante der eigenen Seite). Nach 5 s Bauzeit (`cons`) ist er der neue Spawn-Punkt: alle Bestellungen erscheinen an seiner Stelle statt an der Basis (`spawnExit`, `spawnQueue`; Reihen nach hinten, auf Feldgrenzen geklemmt, der Spawn-Pfeil gilt dann nicht). Der Gegner kann ihn zerstören, dann spawnt man wieder an der Basis; er läuft nie ab. Modell (seit V319, Ben): eine große Rampe aus der Erde für Fahrzeuge, 34 breit und 62 lang, `bigExit` in `model-tunnel.js`: Holzwände mit Sandsäcken steigen zum schwarzen Portal an, Boden aus Planken dunkelt dorthin ab, Fahrspuren, Flagge in Teamfarbe; ohne Animation. Test `test/tunnel-big.test.ts`. **Annahmen (von Ben bestätigt):** nur einer je Seite, spawnt erst nach 5 s Bau.
 
-## Kartell Tier III: bestochenes Militär (18.12.2026, V319, Ben)
+## Kartell Tier III: bestochenes Militär (18.12.2026, V321, Ben)
 
 - Story: die Tier-III-Einheiten des Kartells sind bestochenes Militär. Gegenstücke zu Mosquito, Kampfpanzer und Cobra, nur Kartell (`UNIT_FACTION`), Tier III, Bestellplätze 5.
 - `apc` **Búfalo** (nach dem M113A2; Name KI-gewählt): 500.000 $ (Einheit 480.000 + 2 Mann) + 40 Chips, HP 900, Tempo 80, Öl 1,2/s, Dach-MG gegen Boden und Luft, Reichweite 700, 15 Schaden alle 0,2 s (Ben 18.12.2026). Verhält sich wie der Tigr (nur die Kuppel dreht, Wanne behält die Fahrt). Modell `model-apc.js`.

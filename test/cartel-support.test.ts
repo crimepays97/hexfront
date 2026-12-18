@@ -48,7 +48,7 @@ describe("Smuggler and Protection racketeer (Drug Cartel)", () => {
 });
 
 describe("Smuggler and houses", () => {
-  it("takes a house on his way, then runs on to the enemy end", async () => {
+  it("runs on past houses without stopping (Bene 18.12.2026)", async () => {
     // @ts-ignore
     const { createRt, rtStep } = await import("../public/rt.js");
     // @ts-ignore
@@ -58,11 +58,9 @@ describe("Smuggler and houses", () => {
     const c = b.city[b.hz.ids[0]];
     const u = simUnit(b, { id: b.nid++, t: "sol", w: "smu", team: 0, x: c.x - c.hw - 150, y: c.y }, 0);
     b.units.push(u);
-    let took = false;
-    for (let i = 0; i < 60 * 40 && !took; i++) { rtStep(b); took = b.hz.own[0] === 0; }
-    expect(took).toBe(true);
-    const x0 = u.x;
-    for (let i = 0; i < 60 * 10; i++) rtStep(b);
-    expect(u.x).toBeGreaterThan(x0 + 100); // on his way again
+    let x = u.x, still = 0;
+    for (let i = 0; i < 60 * 20; i++) { rtStep(b); if (Math.abs(u.x - x) < 0.2) still++; x = u.x; }
+    expect(still).toBeLessThan(30);
+    expect(u.x).toBeGreaterThan(c.x + 500);
   });
 });
