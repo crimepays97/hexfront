@@ -4756,7 +4756,7 @@
     {
       "id": "forschungsbaeume",
       "status": "test",
-      "version": 416,
+      "version": 419,
       "theme": "Forschung",
       "icon": "flask",
       "title": "Forschungsbäume je Fraktion",
@@ -4767,7 +4767,11 @@
         "research-tree.js (Daten und Regeln), research-view.js (Fenster)",
         "Effekte in rt.js, sim.js, rt-cards.js, houses.js",
         "Viele Texte und Zahlen ohne Vorgabe von der KI gewählt",
-        "Waffenfabrik: kaufbar (400.000 $), drei Stufen (Ausbau 500.000 $ und 1.000.000 $) mit immer größeren Modellen; die Stufe schaltet Forschungen frei (Feuerleitrechner und Automatlader 1, ERA 2, Schwerer Stahl und Ölwalze 3); Tier-IV-Karten kosten je Stufe 10 % weniger Geld"
+        "Waffenfabrik mit drei Stufen (Ausbau 500.000 und 1.000.000 $); die Stufe schaltet Forschungen frei (Feuerleitrechner und Automatlader 1, ERA 2, Schwerer Stahl und Ölwalze 3); Tier-IV-Karten kosten je Stufe 10 % weniger Geld",
+        "Das Forschungszentrum ist gestrichen: geforscht wird im Baum des Hauptgebäudes, ohne Gebäude",
+        "Waffenfabrik und Flugplatz muss jede Fraktion erst kaufen: 250.000 $, Kartell und Rebellen 150.000 $; die Modelle erscheinen erst nach dem Kauf",
+        "Eigene Modelle für Kartell (getarnter Verpackungsbetrieb, großes Heli-Pad unter Tarnnetzen) und Rebellen (Schrott-Werkstatt, Sand-Flugplatz mit billigen Fliegern)",
+        "Luft-Forschungen brauchen den Flugplatz; beim Kartell brauchen Capo-Dekret, Pax Mafiosa und Narco-Junta das Drogenlabor"
       ],
       "commits": [
         {
@@ -4789,6 +4793,10 @@
         {
           "sha": "b55974a",
           "text": "Waffenfabrik: drei Stufen, Modelle, Forschungs-Stufen, Tier-IV-Rabatt"
+        },
+        {
+          "sha": "35fb711",
+          "text": "Forschungszentrum gestrichen, Fabrik und Flugplatz kaufen, Modelle für Kartell und Rebellen"
         }
       ]
     },
