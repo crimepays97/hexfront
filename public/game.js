@@ -15,7 +15,7 @@ import{tigrShot,preloadTigr}from'./tigr-sfx.js';
 import{rekShot,preloadRek}from'./rek-sfx.js';
 import{playUpgrade,preloadUpgrade,UPGRADE_SECS,UPGRADE_STATIC_OUT}from'./upgrade-sfx.js';
 import{ASCEND_MS,createRenderer}from'./render3d.js';
-import{unitStats}from'./unit-stats.js';
+import{unitStats,CAMERA_ICON}from'./unit-stats.js';
 import{cardName,skinOf}from'./rt-cards.js';
 import{RADAR,beamAngle,radarScan,radarTrucks}from'./radar.js';
 import{loadSkin}from'./skin.js';
@@ -603,7 +603,8 @@ let BOUNTY=[];
 function bounties(L){const now=performance.now();if(HL||S.ph!=='bat'&&!SESS.replaying){BOUNTY=[];return}BOUNTY=BOUNTY.filter(q=>now-q.t<1300);if(!BOUNTY.length)return;ox.save();ox.font='400 '+Math.round(Math.max(8,Math.min(11,6.5*R.cam.zs)))+"px 'ShareTechMono','Cascadia Mono',Consolas,monospace";ox.textAlign='center';ox.textBaseline='bottom';ox.lineWidth=2.5;ox.lineJoin='round';
 for(const q of BOUNTY){const u=L.find(v=>v.id===q.id),k=(now-q.t)/1300,p=R.projC(u?u.x:q.x,u?u.y:q.y,q.air?150:100),y=p[1]-4-18*k;ox.globalAlpha=Math.min(1,k*8,(1-k)*2.5);ox.strokeStyle='rgba(0,20,0,.85)';ox.strokeText('+'+q.amount,p[0],y);ox.fillStyle='#5dff8a';ox.fillText('+'+q.amount,p[0],y)}ox.restore()}
 // health bars of units: only after damage (2 s, then they fade out over 0.6 s), or while the mouse is over the unit or it is selected (Ben 16.12.)
-const DMG=new WeakMap();const RLD=new WeakMap(); // RLD: when a unit last fired (the white reload bar under its health bar)let HOV=null;const BAR_HOLD=2000,BAR_FADE=600;
+const DMG=new WeakMap();const RLD=new WeakMap(); // RLD: when a unit last fired (the white reload bar under its health bar)
+let HOV=null;const BAR_HOLD=2000,BAR_FADE=600;
 function barAlpha(u,now){let m=DMG.get(u);if(!m){m={hp:u.hp,t:-1e9};DMG.set(u,m)}else{if(u.hp<m.hp)m.t=now;m.hp=u.hp}
 if(u.id===SEL||u.id===HOV)return 1;const age=now-m.t;return age<BAR_HOLD?1:age<BAR_HOLD+BAR_FADE?1-(age-BAR_HOLD)/BAR_FADE:0}
 function bars(L){const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio||1,2);
@@ -662,11 +663,15 @@ addEventListener('mousemove',e=>{if(AD)arrowDrag(e)});addEventListener('mouseup'
 cv.onmouseleave=()=>{S.mx=S.my=-1;HOV=null};
 cv.oncontextmenu=e=>{e.preventDefault();if(!omv&&!TP.size){PLACING=null;ui()}};
 let SEL=null; // id of the unit on the field whose range circle and statistics are shown
-function unitWindow(){const b=B(),u=SEL!=null&&b&&looking()?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home&&!HID.has(q)):null;if(!u)return unitStats(null);
+let FOLLOW=null,followBar=null; // the camera rides in this unit (render3d followStep); Esc or the bar ends it
+function followEnd(){FOLLOW=null;if(followBar)followBar.hidden=true}
+function followStart(id){const b=B(),u=b&&b.units.find(q=>q.id===id&&!q.dead&&!q.home);if(!u||u.t==='wire'||u.ghost)return;FOLLOW=id;R.follow(u);unitStats(null);if(!followBar){followBar=document.createElement('button');followBar.id='followbar';followBar.type='button';document.body.append(followBar);followBar.onclick=()=>R.follow(null)}followBar.innerHTML=CAMERA_ICON+'<span>'+(LANG==='de'?'Folgen beenden · Esc':'Stop following · Esc')+'</span>';followBar.hidden=false}
+addEventListener('hexfront-follow-end',followEnd);addEventListener('keydown',e=>{if(FOLLOW!==null&&e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();R.follow(null)}},true);
+function unitWindow(){if(FOLLOW!==null)return unitStats(null);const b=B(),u=SEL!=null&&b&&looking()?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home&&!HID.has(q)):null;if(!u)return unitStats(null);
 const p=R.projC(u.x,u.y,U[u.t].air?100:40),s=b.stat[u.id]||{dmg:0,kills:0},total=RT.lifeCycles*RT.ticks;
 const d=statsFor(b,u);
 const ent=u.t==='tux'?b.units.find(q=>q.id===u.pair)||u:u,mine=SEAT!==null&&u.team===ME&&(FORT_CARDS.includes(ent.t))&&ent.t!=='mgx'&&!(b.raze||[]).includes(ent.id)&&live(),back=mine?(ent.paid??cardPrice(ent.t))*RT.demolishBack:undefined;
-unitStats({name:cardName(u.w||u.t,LANG),id:u.id,raze:back,hp:u.hp,mh:u.mh,range:d.r,min:d.min||0,dmg:s.dmg,kills:s.kills,left:u.born===undefined?null:(u.born+total-b.tick)/60,total:total/60,x:p[0],y:p[1],lang:LANG},id=>order({type:'demolish',id}))}
+unitStats({name:cardName(u.w||u.t,LANG),id:u.id,raze:back,hp:u.hp,mh:u.mh,range:d.r,min:d.min||0,dmg:s.dmg,kills:s.kills,left:u.born===undefined?null:(u.born+total-b.tick)/60,total:total/60,x:p[0],y:p[1],lang:LANG,follow:u.t!=='wire'&&!u.ghost},id=>order({type:'demolish',id}),followStart)}
 const selRing=()=>{const b=B(),u=SEL!=null&&b?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home&&!HID.has(q)):null;if(!u){SEL=null;return null}const r=statsFor(b,u).r;return{x:u.x,y:u.y,r,min:UNITS[u.t].min||0}};
 const selSight=()=>{const q=selRing(),u=q&&B().units.find(v=>v.id===SEL);return q&&!U[u.t].fixed?{x:q.x,y:q.y,r:q.r*SIGHT}:null}; // the fortified nest has no sight
 // a click counts anywhere on the model, not only on the ground it stands on: measured on screen against the line from its feet to its top
@@ -723,7 +728,7 @@ boot().catch(err=>{console.error(err);msg('disc')});
 // a hidden tab keeps the match going (requestAnimationFrame stops there)
 setInterval(()=>{if(document.hidden){frameStep(.5);botTurn();ui()}},500);
 // For the browser test (test/e2e.mjs).
-window.hexfront={finale,finaleAt:(t)=>{R.finale(t,[COL.own,COL.enemy]);R.sim(0)},order,order,placeFort,get session(){return SESS},get state(){return S},get seat(){return SEAT},get pending(){return PEND},get fortKey(){return PLACING},select:k=>{PLACING=k;renderBars()},get music(){return MUSIC.playing},get quality(){return R.quality()},screen:(x,y)=>R.projC(x,y),camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py})};
+window.hexfront={pick:id=>{SEL=id},follow:id=>id==null?R.follow(null):followStart(id),finale,finaleAt:(t)=>{R.finale(t,[COL.own,COL.enemy]);R.sim(0)},order,order,placeFort,get session(){return SESS},get state(){return S},get seat(){return SEAT},get pending(){return PEND},get fortKey(){return PLACING},select:k=>{PLACING=k;renderBars()},get music(){return MUSIC.playing},get quality(){return R.quality()},screen:(x,y)=>R.projC(x,y),camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py})};
 // radar truck of AURORA (radar.js): pings are computed from the true positions each frame for the ticks that have passed; the disc and the beam are drawn above the fog
 let RLAST=-1;const RPING=[];
 // the Rebels' tunnel for the picture (tunnel-view.js): only the own side, never for spectators; men underground are in b.tun, not in b.units

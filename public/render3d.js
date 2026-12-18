@@ -944,6 +944,31 @@ export function createRenderer(cv) {
     def.D = d; def.pitch = pitch; def.shift = cyT - (y0 + y1) / 2;
     camera.setViewOffset(vw, vh, 0, (def.shift * vh) / 2, vw, vh); // shifts the whole picture up (positive) without turning the camera: orbit stays around the middle of the field
   }
+  // ----- follow: the camera sits in the unit (spectator behind a soldier's eyes, driver seat of a vehicle) and looks where it looks or shoots -----
+  let FL = null; const _fb = new THREE.Box3(), _fv = new THREE.Vector3(), _fp = new THREE.Vector3(), _fq = new THREE.Vector3();
+  const FOLLOW_FOV = 72, angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+  function endFollow() { if (!FL) return; const e = unitMap.get(FL.u); if (e) e.group.visible = true; FL = null; camera.near = 0.3; R.resize(); window.dispatchEvent(new CustomEvent('hexfront-follow-end')); }
+  function followStep(dt) {
+    if (!FL) return;
+    const u = FL.u, e = unitMap.get(u);
+    if (!e || u.dead || u.home) { endFollow(); return; }
+    const air = !!U[u.t]?.air, sol = u.t === 'sol';
+    if (FL.h === undefined) { e.group.visible = true; e.group.updateMatrixWorld(true); _fb.setFromObject(e.group); FL.h = Math.max(0.01, _fb.max.y - _fb.min.y); FL.len = Math.max(_fb.max.x - _fb.min.x, _fb.max.z - _fb.min.z); }
+    e.group.getWorldPosition(_fp); e.group.visible = false;
+    const tg = u.tg && !u.tg.dead ? u.tg : null, mv = Math.hypot(e.vx || 0, e.vy || 0);
+    const head = sol && mv > 12 ? Math.atan2(e.vy, e.vx) : u.ang + (u.yaw || 0); // where it faces: a walking soldier looks along his path
+    let want = tg ? Math.atan2(tg.y - u.y, tg.x - u.x) : head + (sol ? u.lk || 0 : 0), pit = air ? -0.1 : -0.03;
+    if (tg) { const d = Math.max(60, Math.hypot(tg.x - u.x, tg.y - u.y)), dz = (U[tg.t]?.air ? 100 : 0) - (air ? 100 : 0); pit = Math.max(-0.45, Math.min(0.45, Math.atan2(dz, d) - (dz ? 0 : 0.02))); }
+    if (FL.yaw === undefined) { FL.yaw = want; FL.pit = pit; }
+    const k = 1 - Math.pow(1 - (sol ? 0.14 : 0.1), Math.min(0.1, dt || 0.016) * 60);
+    FL.yaw += angDiff(want, FL.yaw) * k; FL.pit += (pit - FL.pit) * k;
+    const hx = Math.cos(u.ang + (u.yaw || 0)), hz = Math.sin(u.ang + (u.yaw || 0)), fw = sol ? 0.12 * FL.len : 0.2 * FL.len;
+    camera.position.set(_fp.x + hx * fw, _fp.y + FL.h * (sol ? 0.9 : air ? 0.55 : 0.68), _fp.z + hz * fw);
+    _fv.set(Math.cos(FL.yaw) * Math.cos(FL.pit), Math.sin(FL.pit), Math.sin(FL.yaw) * Math.cos(FL.pit));
+    camera.lookAt(camera.position.x + _fv.x, camera.position.y + _fv.y, camera.position.z + _fv.z);
+    if (camera.fov !== FOLLOW_FOV || camera.near > 0.05) { camera.fov = FOLLOW_FOV; camera.near = 0.02; camera.updateProjectionMatrix(); }
+    tilt.uniforms.uAmt.value = 0; camera.updateMatrixWorld(true);
+  }
   const wrapYaw = (y, ref) => y + Math.PI * 2 * Math.round((ref - y) / (Math.PI * 2));
   function place() {
     HG.rotation.y = 0; HG.scale.setScalar(K); HG.updateMatrixWorld(true);
@@ -1013,6 +1038,8 @@ export function createRenderer(cv) {
       if (P) { for (let i = 0; i < 3; i++) { wantedPose(); const P2 = groundAt(tcam, n); if (!P2) break; cam.px += P.x - P2.x; cam.py += P.z - P2.z; clampPan(); } }
       if (f < 1 && z1 < 1) { const k0 = (Math.min(z0, 1) - ZMIN) / (1 - ZMIN), k1 = (z1 - ZMIN) / (1 - ZMIN); if (k0 > 0) { cam.px *= k1 / k0; cam.py *= k1 / k0; } } // zooming out below 1 draws the view back to the centre of the picture
     },
+    follow(u) { if (!u) { endFollow(); return; } FL = { u }; camera.near = 0.02; }, // the camera rides in this unit until endFollow / R.follow(null)
+    following: () => (FL ? FL.u : null),
     zoomTo(z) { R.zoomAt(innerWidth / 2, innerHeight / 3, z / cam.zoom); },
     focus(x, y, zoom) { const v = f2w(x, y, 0).clone().applyMatrix4(ZG.matrixWorld); cam.zoom = zoom; cam.px = v.x; cam.py = v.z; clampPan(); }, // glide to a field point (the briefing)
     mode() { return mode; }, // 'wide' (orbit over the emitter, UI on the screen) | 'flat' (window narrower than 700 px: flat view of the field, tablet below)
@@ -1177,6 +1204,7 @@ export function createRenderer(cv) {
       shot.flush();
       for (const m of [glowBeams, coreBeams, smokeBeams, rocketBeams]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
       renderer.shadowMap.needsUpdate = (shadowTick++ & 1) === 0; // the shadow map is redrawn every second frame: half the shadow cost, nobody sees the lag
+      followStep(dt);
       if (simReveal < 1) composer.render();
       if (simReveal > 0) simView.draw(simReveal, vw, vh); // the briefing at the end: the scene as an untextured model
       else if (simWait >= 0 && unitMap.size && ++simWait > 90) { simWait = -1; simView.draw(0, vw, vh); simView.dispose(); simView.warmEdges(); } // once, 1.5 s into the match: the shaders of the model view compile now, behind a scissor of width 0, not as a 130 ms freeze when the briefing begins
