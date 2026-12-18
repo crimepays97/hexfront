@@ -3680,7 +3680,7 @@
     {
       "id": "hq-modus",
       "status": "test",
-      "version": 382,
+      "version": 384,
       "theme": "Optionen",
       "icon": "✨",
       "title": "High-Quality-Modus",
@@ -3712,6 +3712,10 @@
         {
           "sha": "1f61a69",
           "text": "Fehler behoben: Im echten Spiel wurden die Oberflächen-Bilder beim Einschalten nie geladen. Dazu eine Entwickler-Anzeige und ein Test im echten Spiel."
+        },
+        {
+          "sha": "744a9c0",
+          "text": "Wände im HQ-Modus einheitlich statt fleckig; aufliegende Flicken in Lagen, damit sie nicht ineinander flackern."
         }
       ],
       "history": [
@@ -3804,6 +3808,28 @@
             {
               "sha": "1f61a69",
               "text": "Fehler behoben: Im echten Spiel wurden die Oberflächen-Bilder beim Einschalten nie geladen. Dazu eine Entwickler-Anzeige und ein Test im echten Spiel."
+            }
+          ]
+        },
+        {
+          "id": "hq-einheitlich",
+          "version": 384,
+          "theme": "Optionen",
+          "icon": "🧱",
+          "title": "High-Quality-Modus: Wände einheitlich statt fleckig, kein Flackern der Flicken",
+          "what": "Bisher war die Hauswand im High-Quality-Modus glatt und nur einzelne Rechtecke zeigten kräftigen Stein. Jetzt hat die ganze Wand Struktur, die Flicken fügen sich ein. Flicken, die aufeinander liegen, sollen nicht mehr ineinander flackern.",
+          "try": "High-Quality-Modus an, nah an ein Haus zoomen und die Kamera langsam bewegen: Die Wand zeigt überall Putz, Flicken stechen nicht mehr heraus und flackern nicht.",
+          "why": "Ben: die Texturen wirken fleckenhaft und flackern teilweise ineinander.",
+          "details": [
+            "Ursache Flecken: glatter Putz zeigte fast kein Bild, Flickputz und Ziegel ein sehr kräftiges",
+            "Jedes Material zeigt jetzt eine feste Stärke, egal welches Bild es trägt",
+            "Eine gemeinsame weiche Tönung verbindet Wand und Flicken eines Hauses",
+            "Flicken liegen in Lagen, die der HQ-Modus voneinander abhebt; ob das Flackern in Bewegung ganz weg ist, bitte im Testsystem ansehen"
+          ],
+          "commits": [
+            {
+              "sha": "744a9c0",
+              "text": "Wände im HQ-Modus einheitlich statt fleckig; aufliegende Flicken in Lagen, damit sie nicht ineinander flackern."
             }
           ]
         }

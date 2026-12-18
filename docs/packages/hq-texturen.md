@@ -175,6 +175,28 @@ Pixel-Differenz (Anteil der Pixel mit mehr als 12 von 255 Abweichung, 1600 × 90
 - Die Stadt lag in den Bildern großteils unter dem Nebel; ein Bild mit eigenen Einheiten in der Stadt fehlt.
 - Nicht eigens belegt: Häuser in der Fern-Stufe, ein Haus, das bei eingeschaltetem HQ einstürzt, und die Gegenprobe Normal- und Performance-Modus im echten Spiel (im Weltbetrachter belegt).
 
+## Fleckige Wände und Flackern (18.12.2026, Ben nach dem ersten Blick im Testsystem)
+
+**Problem:** Die Bilder wirkten „nur so fleckenhaft“: glatte Wand, darauf einzelne Rechtecke mit kräftigem Stein. Außerdem flackerten Flicken ineinander. **Intent:** einheitliche, schöne Flächen, mehr Vielfalt. **Goal:** Wand und Flicken eines Hauses wirken wie eine Fläche; kein Flackern.
+
+**Ursache Flecken (gemessen):** Die Stärke von Hell und Dunkel der Bilder liegt weit auseinander: glatter Putz 0,04 (beige_wall_001 sogar 0,006), Flickputz 0,26 bis 0,34, Ziegel bis 0,58 (Standardabweichung der Helligkeit durch Mittelwert, 128 × 128, Tabelle `CONTRAST` in `world-mats.js`). Die Wand blieb also flach, die Flicken sprangen heraus.
+
+**Korrektur:**
+- Jedes Material hat eine Soll-Stärke (`EVEN` in `world-mats.js`: Hausputz 0,12, Flickputz 0,15, Ziegel 0,19, Flachdach 0,17, Stoff 0,07 …); der Anteil des Farbdetails wird je Fassung so gesetzt, dass jedes Bild sie erreicht (höchstens 2,8-fach).
+- Eine gemeinsame weiche Tönung über die ganze Wand eines Hauses (dasselbe Bild für Wand und Flicken) bindet beides zusammen (`wash` in `hq-tex.js`).
+- Vielfalt: dritte Putz-Fassung trägt gemusterten Lehm statt des fast leeren beige_wall_001 (das liegt jetzt auf Tontöpfen), dritte Dach-Fassung Lehmputz.
+
+**Ursache Flackern:** Flicken, Ziegel und Risse liegen nur 0,3 bis 0,6 Bau-Einheiten vor der Wand, Flicken untereinander im selben Abstand. Der Tiefenpuffer (nah 0,3, fern 1500) kann das auf Entfernung nicht trennen. Im Normalmodus fiel es nicht auf, weil die Farben fast gleich sind.
+
+**Korrektur:** Aufliegende Teile tragen eine Lage 1 bis 3 (`ly()` in `world-kit.js`, Attribut `aLay`, gesetzt in `world-house.js`); der HQ-Shader hebt jede Lage entlang der Flächennormale ab, mit der Entfernung wachsend. Die Geometrie selbst ist unverändert (Prüfsumme `1b726d69`), der Normalmodus liest `aLay` nicht.
+
+Bild: `hq-texturen/flecken-vorher-nachher.jpg` (links vorher, rechts nachher).
+
+**Offen:**
+- Das Flackern ist an Standbildern nicht messbar; ob es in Bewegung weg ist, muss Ben im Testsystem ansehen.
+- Straße und Boden des Schlachtfelds gehören nicht zum Baukasten der Gebäude und tragen kein HQ-Bild.
+- Mehr verschiedene Bilder (weitere Stoffe, Dächer, Böden) wären ein neuer Download.
+
 ## DoD
 
 - Tests grün (`npx vitest run`).
