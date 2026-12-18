@@ -2785,7 +2785,7 @@
     {
       "id": "hoodlum-sound",
       "status": "test",
-      "version": 346,
+      "version": 347,
       "theme": "Ton",
       "icon": "sound",
       "title": "Neues Hoodlum-Waffengeräusch",
@@ -2849,6 +2849,10 @@
         {
           "sha": "d48997f",
           "text": "Tigr: Maschinengewehr-Geräusch"
+        },
+        {
+          "sha": "3274fcf",
+          "text": "Tigr: Feuerrate passend zum MG-Geräusch"
         }
       ],
       "history": [
@@ -3042,6 +3046,27 @@
             {
               "sha": "d48997f",
               "text": "Tigr: Maschinengewehr-Geräusch"
+            }
+          ]
+        },
+        {
+          "id": "tigr-feuerrate",
+          "version": 347,
+          "theme": "Sound",
+          "icon": "mg",
+          "title": "Tigr: Feuerrate passend zum MG-Geräusch",
+          "what": "Der Tigr feuert jetzt 8,6 Schuss pro Sekunde (alle 0,1167 s) mit je 10 Schaden, genau wie das Browning-MG in der Aufnahme. Pro Schuss spielt ein echter Einzelschuss. Die Schadensrate bleibt gleich (vorher 30 Schaden alle 0,35 s).",
+          "try": "Tigr feuern lassen: Mündungsfeuer, Treffer und Ton laufen im selben Takt.",
+          "why": "Bene: Feuerrate soll zum Schussgeräusch passen.",
+          "details": [
+            "cd 0,35 → 0,1167 s (7 Ticks)",
+            "Schaden 30 → 10, Schaden pro Sekunde fast gleich (86)",
+            "16 Einzelschüsse statt acht Dreier-Ausschnitten"
+          ],
+          "commits": [
+            {
+              "sha": "3274fcf",
+              "text": "Tigr: Feuerrate passend zum MG-Geräusch"
             }
           ]
         }
