@@ -19,7 +19,7 @@ import{fogReach}from'./city.js';
 import{buildFogGrid,fogGridAt}from'./fog.js';
 import{createCardModel}from'./card-model.js';
 import{TIER,placesOf}from'./rt-cards.js';
-import{queueTotal,refund,RT,fortCheck,points,front,strength,rtApply,rtPreview,fortZone,tickIn,rate,oilDemand,oilRate,chipRate,sample,sitePos,worksPos,clampSpawnY,SPEEDS,buildPrice,gnssPrice,tacPrice}from'./rt.js';
+import{queueTotal,refund,RT,fortCheck,points,front,strength,rtApply,rtPreview,fortZone,fortZoneFor,tickIn,rate,oilDemand,oilRate,chipRate,sample,sitePos,worksPos,clampSpawnY,SPEEDS,buildPrice,gnssPrice,tacPrice}from'./rt.js';
 import{cardTip,buildTip}from'./card-tip.js';
 import{cmdParse}from'./cmd.js';
 import{houseWindow,houseWindowClick}from'./house-win.js';
@@ -550,7 +550,7 @@ S.sh=b.shells;S.bu=b.bullets;S.na=b.nades;S.mi=b.missiles;S.fx.forEach(f=>f.l-=d
 if(SESS.replaying&&b.over&&!REPDONE){REPDONE=true;SESS.replaying=false;showEnded(true)}
 if(ENDWAIT&&b.over&&S.ph==='over'&&!SESS.replaying&&performance.now()>=ENDWAIT){ENDWAIT=0;tallyEnd()}
 if(b.over&&(S.ph==='bat'||S.ph==='over')&&!SESS.replaying&&SEAT!==null&&!SENT_OVER){SENT_OVER=true;const ms=matchStats(b),pw=strength(b).total;send({type:'over',winner:b.winner,tick:b.tick,stats:ms,detail:{series:[...b.series,sample(b)],events:b.events,power:[pw[0],pw[1]],secs:b.tick/60,names:[nameOf(0),nameOf(1)],facs:b.factions??null,stats:ms}})}}
-const inZone=(x,y)=>{const b=B(),z=b&&fortZone(b,ME);return!!z&&x>=z[0]&&x<=z[1]&&y>=40&&y<=RT.h-40};
+const inZone=(x,y)=>{const b=B(),z=b&&fortZoneFor(b,ME,PLACING);return!!z&&x>=z[0]&&x<=z[1]&&y>=40&&y<=RT.h-40};
 const ghost2=()=>PLACING==='tun'&&TUNP&&live()?{t:'tun',x:TUNP.x,y:TUNP.y,team:ME}:null;
 const target=()=>PLACING==='tun'&&TUNP&&live()?{x:TUNP.x,y:TUNP.y,r:TUN.maxLen}:(PLACING==='strike'||PLACING==='emp'||PLACING==='nuke')&&live()&&S.mx>=0?{x:S.mx,y:S.my,r:PLACING==='emp'?EMP.r:PLACING==='nuke'?NUKE.r:STRIKE.r}:null;
 // where an air strike is about to come down, from the order until the last round has hit: red for an enemy one, blinking white for one's own

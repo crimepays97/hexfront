@@ -235,7 +235,8 @@ const kindCount = (b, team, key) => b.units.filter((u) => u.team === team && !u.
 export function fortCheck(b, team, a) {
   if (fortCount(b, team) >= RT.maxForts) return "forts";
   if (kindCount(b, team, a.key) >= RT.maxPerFort) return "kind";
-  const zone = fortZone(b, team);
+  if (a.key === "tex" && kindCount(b, team, "tex") >= 1) return "kind"; // one large exit per side (Ben 17.12.2026)
+  const zone = fortZoneFor(b, team, a.key);
   if (a.key === "tun" ? a.x < 200 || a.x > RT.w - 200 || a.y < 40 || a.y > RT.h - 40 : !zone || a.x < zone[0] || a.x > zone[1] || a.y < 40 || a.y > RT.h - 40) return "half"; // the tunnel entrance may also lie ahead of the own units (Ben 17.12.2026)
   if (b.city?.some((c) => !c.dead && Math.abs(a.x - c.x) < c.hw + (HB[a.key] ?? 30) + 10 && Math.abs(a.y - c.y) < c.hh + (HB[a.key] ?? 30) + 10)) return "half"; // not inside a house
   if (a.key === "wire") { // barbed wire: at least WIRE.gap between two barricades (and not across a house)
@@ -550,10 +551,11 @@ function spawnQueue(b, team, ev) {
       const row = Math.floor(j / RT.rowSize);
       const col = j % RT.rowSize;
       const fwd = team === 0 ? 1 : -1;
-      const x = (team === 0 ? RT.inset : RT.w - RT.inset) - fwd * row * 80;
+      const ex = spawnExit(b, team); // a finished large tunnel exit is the new spawn point
+      const x = ex ? Math.max(60, Math.min(RT.w - 60, ex.x - fwd * row * 80)) : (team === 0 ? RT.inset : RT.w - RT.inset) - fwd * row * 80;
       // each row is centred on the arrow, also a row that is not full
       const inRow = Math.min(RT.rowSize, total - row * RT.rowSize);
-      const y = b.spawnY[team] + (col - (inRow - 1) / 2) * 84;
+      const y = ex ? Math.max(60, Math.min(RT.h - 60, ex.y + (col - (inRow - 1) / 2) * 84)) : b.spawnY[team] + (col - (inRow - 1) / 2) * 84;
       for (const [ox, oy] of key === "rek" ? REK.off : [[0, 0]]) { // the squad of Krasny Vektor: three men round the place of one
         const u = simUnit(b, { id: b.nid++, ...spawnOf(key), team, x: x + fwd * ox, y: y + oy }, b.rng() * 0.5);
         u.born = b.tick;
@@ -674,6 +676,17 @@ export function fortZone(b, team) { // up to the foremost own ground unit, the b
   const [lo, hi] = team === 0 ? [RT.fortMargin, front] : [front, RT.w - RT.fortMargin];
   return lo <= hi ? [lo, hi] : null;
 }
+
+/** The zone for one kind of emplacement: the large tunnel exit may go no further than the own edge of the town (Ben 17.12.2026). */
+export function fortZoneFor(b, team, key) {
+  const z = fortZone(b, team);
+  if (!z || key !== "tex" || !b.city?.length) return z;
+  const box = cityBox(b.city);
+  const [lo, hi] = team === 0 ? [z[0], Math.min(z[1], box.x0)] : [Math.max(z[0], box.x1), z[1]];
+  return lo <= hi ? [lo, hi] : null;
+}
+/** Where the own units appear: the finished large tunnel exit, else null (the barracks). */
+export const spawnExit = (b, team) => b.units.find((u) => u.team === team && u.t === "tex" && !u.dead && !u.home && !(u.cons > 0)) ?? null;
 
 /** What a yard building costs this team (a faction can make it cheaper). */
 export const buildPrice = (b, team, key) => RT.buildCost[key] * (key === "sat" ? (b.fac?.[team]?.sat ?? 1) : 1);
