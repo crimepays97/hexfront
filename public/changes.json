@@ -3846,6 +3846,28 @@
           "text": "Radio: Krasny 01, Urheber CRIMEPAYS97"
         }
       ]
+    },
+    {
+      "id": "erpresser-anzeige-5s",
+      "status": "test",
+      "version": 388,
+      "theme": "Kartell",
+      "icon": "money",
+      "title": "Erpresser: Geld-Anzeige alle 5 Sekunden",
+      "what": "Das grüne „+N“ über dem Schutzgelderpresser erscheint nicht mehr jede Sekunde mit +500, sondern alle 5 Sekunden als Summe dieser 5 Sekunden (+2.500). Das Einkommen selbst bleibt bei 500 $/s und wird weiter jede Sekunde gebucht.",
+      "try": "Als Kartell einen Erpresser an ein eigenes Haus schicken: alle 5 Sekunden steigt über ihm ein „+2.500“ auf; die Einnahmen/s oben zeigen weiter +500 je Erpresser.",
+      "why": "Bene: weniger Zahlen-Geflimmer, nur die Anzeige ändert sich.",
+      "details": [
+        "Nur Darstellung: Schwelle in extortPay (houses.js, EXT_SHOW 5 s)",
+        "Rechnung: 5 s × 500 $/s = 2.500; Bene nannte 1.500, das passt nicht zu 500 $/s, darum steht die echte Summe da (leicht zu ändern)",
+        "Test kartellboss-ui angepasst"
+      ],
+      "commits": [
+        {
+          "sha": "c979755",
+          "text": "Erpresser: Geld-Anzeige alle 5 Sekunden"
+        }
+      ]
     }
   ]
 }
