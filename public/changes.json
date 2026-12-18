@@ -2762,7 +2762,7 @@
     {
       "id": "hoodlum-sound",
       "status": "test",
-      "version": 338,
+      "version": 339,
       "theme": "Ton",
       "icon": "sound",
       "title": "Neues Hoodlum-Waffengeräusch",
@@ -2806,6 +2806,14 @@
         {
           "sha": "d851ba9",
           "text": "M16-Schussgeräusche für den Sturmsoldat"
+        },
+        {
+          "sha": "29b0b55",
+          "text": "FAL-Schussgeräusch Guerilleros"
+        },
+        {
+          "sha": "29b0b55",
+          "text": "AK-47-Schussgeräusch Elitesoldat"
         }
       ],
       "history": [
@@ -2898,6 +2906,45 @@
             {
               "sha": "d851ba9",
               "text": "M16-Schussgeräusche für den Sturmsoldat"
+            }
+          ]
+        },
+        {
+          "theme": "Ton",
+          "icon": "sound",
+          "why": "Bene lieferte die Aufnahme.",
+          "id": "fal-sound",
+          "title": "FAL-Schussgeräusch für die Guerilleros",
+          "what": "Der Guerillero und der Berittene Guerillero (Rebellen) schießen jetzt mit zwölf echten FN-FAL-Schüssen. Bei jedem Schuss wird einer zufällig gewählt, nie zweimal derselbe hintereinander, mit leicht zufälliger Tonhöhe und Lautstärke.",
+          "try": "Guerilleros schießen lassen: abwechslungsreiche Gewehrschüsse. Gilt auch nach dem Absteigen des Berittenen.",
+          "details": [
+            "Bis die Datei geladen ist, spielt der alte Knall"
+          ],
+          "version": 339,
+          "commits": [
+            {
+              "sha": "29b0b55",
+              "text": "FAL-Schussgeräusch Guerilleros"
+            }
+          ]
+        },
+        {
+          "theme": "Ton",
+          "icon": "sound",
+          "why": "Bene lieferte die Aufnahme.",
+          "id": "elite-sound",
+          "title": "AK-47-Schussgeräusch für den Elitesoldaten",
+          "what": "Der Elitesoldat (Krasny Vektor) schießt mit einem echten AK-47-Schuss. Weil nur ein Schuss geliefert wurde, variiert jeder Schuss zufällig in Tonhöhe, Lautstärke und Helligkeit, ab und zu mit leisem Raumecho.",
+          "try": "Elitesoldaten schießen lassen: der Schuss klingt jedes Mal etwas anders.",
+          "details": [
+            "Eine Aufnahme, Zufall macht die Abwechslung",
+            "Bis die Datei geladen ist, spielt der alte Knall"
+          ],
+          "version": 339,
+          "commits": [
+            {
+              "sha": "29b0b55",
+              "text": "AK-47-Schussgeräusch Elitesoldat"
             }
           ]
         }
