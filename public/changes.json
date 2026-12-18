@@ -3680,7 +3680,7 @@
     {
       "id": "hq-modus",
       "status": "test",
-      "version": 389,
+      "version": 391,
       "theme": "Optionen",
       "icon": "✨",
       "title": "High-Quality-Modus",
@@ -3724,6 +3724,10 @@
         {
           "sha": "44b0c6d",
           "text": "Fahnen und Banner bewegen sich passend zu ihrer Befestigung, mit beleuchteten Falten, Ösen und Knauf. Laternen leuchten im HQ-Modus selbst."
+        },
+        {
+          "sha": "6ce0abb",
+          "text": "Tontöpfe, Reifen, Blumentöpfe und Markisen feiner gebaut; im HQ-Modus mehr Glanz auf Ton, Gummi und Eisen."
         }
       ],
       "history": [
@@ -3881,6 +3885,28 @@
             {
               "sha": "44b0c6d",
               "text": "Fahnen und Banner bewegen sich passend zu ihrer Befestigung, mit beleuchteten Falten, Ösen und Knauf. Laternen leuchten im HQ-Modus selbst."
+            }
+          ]
+        },
+        {
+          "id": "deko-toepfe-reifen-markisen",
+          "version": 391,
+          "theme": "Welt",
+          "icon": "🏺",
+          "title": "Töpfe, Reifen und Markisen feiner",
+          "what": "Tontöpfe sind runder und haben Fuß, bemaltes Band und Lippe. Reifen sind rund und haben Profil. Blumentöpfe haben einen Rand und Erde. Markisen hängen durch, haben eine Zackenkante, eine Stange und Streben. Im High-Quality-Modus glänzen Ton, Gummi und Eisen leicht.",
+          "try": "In der Stadt nah an Töpfe, einen Reifenstapel und eine Markise über einer Tür zoomen, mit und ohne High-Quality-Modus.",
+          "why": "Ben: kleine Deko soll zum High-Quality-Modus passen und detaillierter sein.",
+          "details": [
+            "Formen gelten in allen Modi, der Glanz nur im High-Quality-Modus",
+            "Alles steht am alten Platz, Regeln unverändert",
+            "Bildzeit in der Stadt rund 5 ms",
+            "Kein Lichtkreis unter den Laternen: bei Tageslicht wäre er falsch"
+          ],
+          "commits": [
+            {
+              "sha": "6ce0abb",
+              "text": "Tontöpfe, Reifen, Blumentöpfe und Markisen feiner gebaut; im HQ-Modus mehr Glanz auf Ton, Gummi und Eisen."
             }
           ]
         }
