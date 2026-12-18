@@ -69,4 +69,16 @@ describe("research trees (concept 18.12.2026)", () => {
     expect(typeof researchIncome(b, 0)).toBe("number");
     expect(unitPrice("tec", "freedom", { recruit: true })).toBeGreaterThan(0);
   });
+  it("the armour branch needs the weapons factory (400,000)", () => {
+    const b = createRt(1, { factions: ["aegis", "krasny"], houses: false });
+    b.lab[0] = true; b.money[0] = 9e9;
+    expect(RT.buildCost.fact).toBe(400_000);
+    expect(rtApply(b, 0, { type: "research", key: "feuerleit" })).toBe("fact");
+    expect(rtApply(b, 0, { type: "build", key: "fact" })).toBeNull();
+    expect(rtApply(b, 0, { type: "build", key: "fact" })).toBe("built");
+    rtAdvance(b, b.tick + RT.buildTicks + 2);
+    expect(b.fact[0]).toBe(true);
+    expect(rtApply(b, 0, { type: "research", key: "feuerleit" })).toBeNull();
+    expect(rtApply(b, 0, { type: "research", key: "kevlar" })).toBeNull(); // the rest needs no factory
+  });
 });

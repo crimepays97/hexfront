@@ -491,7 +491,7 @@ export const moduleAt = (name, team) => {
 // factories: level of each team's weapons factory, 0 = none; ecos: who has an economy building
 /** One yard building at level 1 for the picture on its card: the whole base plus where this site's pad lies (the camera clips the rest away). */
 export function siteModel(key) {
-  const { root } = buildBases(0, [1, 0], [true, false], [true, false], [true, false], [0, 0], [true, false]), air = key === 'air', { back, side } = air ? WORKS.airfield : YARD[key];
+  const { root } = buildBases(0, [1, 0], [true, false], [true, false], [true, false], [0, 0], [true, false]), air = key === 'air', { back, side } = air ? WORKS.airfield : key === 'fact' ? WORKS.factory : YARD[key];
   return { root, at: f2w(-back, H / 2 + side), half: (air ? 230 : 122) * S * YARD_SCALE };
 }
 export function buildBases(...args) {

@@ -7,7 +7,7 @@ import { HOUSE, bossCarStep, bossIn, extortPay, extortRate, houseStep, makeHouse
 import { houseUpBook, houseUpCheck, houseUpStep, UP } from "./house-up.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
-import { researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
+import { NEEDS_FACT, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
 import { cardPrice, chipPrice, FORT_CARDS, fortOpen, placesOf, researchOpen, REK, TIER, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
 
 export const RT = {
@@ -47,7 +47,7 @@ export const RT = {
   oilPrice: 25, // money for one oil sold: 2.500 for a lot of 100
   chipPrice: 100, // money for one microchip sold: 10.000 for a lot of 100 (Ben 17.12.2026)
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
-  buildCost: { chip: 150_000, lab: 200_000, sat: 500_000, meth: 2_000_000 }, // meth: the drug lab, only the Cartel (Bene 18.12.2026)
+  buildCost: { chip: 150_000, lab: 200_000, sat: 500_000, meth: 2_000_000, fact: 400_000 }, // meth: the drug lab, only the Cartel (Bene 18.12.2026)
   methRate: 15_000, // $/s of a standing drug lab
   strikeCool: 60 * 60,
   tacGrow: 1.5, // gunship and atom bomb: every use makes the next one of this side 50 % dearer (tacPrice)
@@ -210,6 +210,7 @@ export function createRt(seed, opts = {}) {
   b.lab = [false, false];
   b.sat = [false, false];
   b.meth = [false, false]; // the drug lab of the Cartel
+  b.fact = [false, false]; // the weapons factory (400,000): the armour research needs it (Bene 18.12.2026)
   b.gnss = [false, false];
   b.gnssAt = [-1e9, -1e9]; // tick of the last order or cancellation (RT.gnssLock)
   b.works = [{}, {}]; // yard buildings going up: key -> ticks left
@@ -417,6 +418,7 @@ function applyOne(b, team, a) {
     if (b.research[team][a.key] || b.study[team][a.key]) return "built";
     const why = researchBlock(a.key, fac, b.research[team], b.study[team]); // a precondition is missing, or the other top of the fork was chosen
     if (why) return why;
+    if (NEEDS_FACT.has(a.key) && !b.fact?.[team]) return "fact"; // the weapons factory must stand
     if (a.key === "herrschaft" && b.airLv[team] < 2) return "air"; // air supremacy needs three landing places
     const cost = researchCost(a.key, fac);
     if (b.money[team] < cost) return "money";
@@ -425,7 +427,7 @@ function applyOne(b, team, a) {
     return null;
   }
   if (a?.type === "build") {
-    if (!Object.hasOwn(YARD, a.key)) return "bad";
+    if (!Object.hasOwn(YARD, a.key) && a.key !== "fact") return "bad";
     if (a.key === "meth" && b.factions?.[team] !== "cartel") return "faction"; // the drug lab is exclusive to the Cartel
     if (a.key === "chip" && b.factions?.[team] === "freedom") return "faction"; // the Rebels have no microchips: they collect scrap
     if (b.works[team][a.key] || (a.key === "oil" ? b.oilLv[team] > 0 : b[a.key][team])) return "built";
@@ -853,7 +855,7 @@ export function rtStep(b, ev = []) {
  *  what the rules would refuse. The match itself is not touched. */
 export function rtPreview(b, team, pending = []) {
   const p = {
-    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], airLv: [...b.airLv], chip: [...b.chip], chips: [...b.chips], scrap: [...b.scrap], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], meth: [...b.meth], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
+    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], airLv: [...b.airLv], chip: [...b.chip], chips: [...b.chips], scrap: [...b.scrap], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], meth: [...b.meth], fact: [...b.fact], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
     workers: [...b.workers], spawnY: [...b.spawnY], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
   };
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);
@@ -889,7 +891,7 @@ export function clockTick(c, t) {
 export function rtValid(a) {
   if (a?.type === "queue") return UNIT_CARDS.includes(a.key) && (a.d === 1 || a.d === -1) && (a.n === undefined || (Number.isInteger(a.n) && a.n >= 1 && a.n <= 1000));
   if (a?.type === "fort") return FORT_CARDS.includes(a.key) && Number.isFinite(a.x) && Number.isFinite(a.y) && (a.key !== "tun" || (Number.isFinite(a.x2) && Number.isFinite(a.y2)));
-  if (a?.type === "build") return Object.hasOwn(YARD, a.key);
+  if (a?.type === "build") return Object.hasOwn(YARD, a.key) || a.key === "fact";
   if (a?.type === "strike") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "emp") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "research") return Object.hasOwn(RT.research, a.key);

@@ -1,14 +1,14 @@
 // research-view.js - the research tree of the head quarters: a big window that opens when the own head quarters (or the research centre) is clicked.
 // Pure HTML-string functions plus the line drawing (SVG over the tree), like yard.js. ctx = { lang, faction, research, study, money, live, lab, airLv, radar }.
 import { FACTIONS, logoSvg } from './factions.js';
-import { BRANCHES, nodesOf, researchBlock, forkOther, researchCost, researchTime } from './research-tree.js';
+import { BRANCHES, NEEDS_FACT, nodesOf, researchBlock, forkOther, researchCost, researchTime } from './research-tree.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const money = (n, lang) => `${Math.round(n).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US')} $`;
 const T = {
-  de: { title: 'Forschung', hq: 'Hauptgebäude', close: 'Schließen', done: 'erforscht', req: 'braucht', fork: 'Weiche', or: 'oder', lock: 'gesperrt', noLab: 'Forschungszentrum fehlt (Gebäude-Menü)', air: 'braucht 3 Landeplätze am Flugplatz', poor: 'zu wenig Geld', go: 'Erforschen', sec: 's', tier: ['Stufe I', 'Stufe II', 'Stufe III'],
+  de: { title: 'Forschung', hq: 'Hauptgebäude', close: 'Schließen', done: 'erforscht', req: 'braucht', fork: 'Weiche', or: 'oder', lock: 'gesperrt', noLab: 'Forschungszentrum fehlt (Gebäude-Menü)', noFact: 'Waffenfabrik fehlt (Gebäude-Menü, 400.000 $)', air: 'braucht 3 Landeplätze am Flugplatz', poor: 'zu wenig Geld', go: 'Erforschen', sec: 's', tier: ['Stufe I', 'Stufe II', 'Stufe III'],
     hint: 'Eine Weiche ist endgültig: von den zwei Spitzen mit „Weiche“ kann nur eine erforscht werden.', radio: 'Funkaufklärung: Taktiken des Gegners', none: 'noch nichts bekannt', cd: 's Abklingzeit', ready: 'bereit', tact: { strike: 'Luftschlag', emp: 'EMP', gunship: 'Gunship', nuke: 'Atombombe' } },
-  en: { title: 'Research', hq: 'Head quarters', close: 'Close', done: 'researched', req: 'needs', fork: 'Fork', or: 'or', lock: 'locked', noLab: 'Research centre missing (building menu)', air: 'needs 3 landing places at the airfield', poor: 'not enough money', go: 'Research', sec: 's', tier: ['Tier I', 'Tier II', 'Tier III'],
+  en: { title: 'Research', hq: 'Head quarters', close: 'Close', done: 'researched', req: 'needs', fork: 'Fork', or: 'or', lock: 'locked', noLab: 'Research centre missing (building menu)', noFact: 'Weapons factory missing (building menu, $400,000)', air: 'needs 3 landing places at the airfield', poor: 'not enough money', go: 'Research', sec: 's', tier: ['Tier I', 'Tier II', 'Tier III'],
     hint: 'A fork is final: of the two tops marked “Fork” only one can be researched.', radio: 'Signals intelligence: enemy tactics', none: 'nothing known yet', cd: 's cooldown', ready: 'ready', tact: { strike: 'Air strike', emp: 'EMP', gunship: 'Gunship', nuke: 'Nuke' } },
 };
 export const researchText = (lang) => (lang === 'de' ? T.de : T.en);
@@ -21,6 +21,7 @@ export function nodeState(nd, ctx) {
   if (why) return why;
   if (nd.k === 'herrschaft' && (ctx.airLv || 0) < 2) return 'air';
   if (!ctx.lab) return 'nolab';
+  if (NEEDS_FACT.has(nd.k) && !ctx.fact) return 'fact';
   if (ctx.money < researchCost(nd.k, ctx.faction)) return 'poor';
   return 'ready';
 }
@@ -29,7 +30,7 @@ function nodeHtml(nd, ctx, t) {
   const l = ctx.lang === 'de' ? 0 : 1, st = nodeState(nd, ctx), cost = researchCost(nd.k, ctx.faction), secs = researchTime(nd.k, ctx.faction) / 60;
   const left = ctx.study?.[nd.k], pct = left !== undefined ? Math.round(100 * (1 - left / (secs * 60))) : 0;
   const other = nd.fork ? forkOther(nd.k, ctx.faction) : null;
-  const note = st === 'req' ? `${t.req}: ${nd.req.filter((k) => !ctx.research?.[k]).map((k) => nodesOf(ctx.faction).find((o) => o.k === k)?.nm[l] ?? k).join(', ')}` : st === 'fork' ? `${t.lock}: ${other?.nm[l] ?? ''}` : st === 'air' ? t.air : st === 'nolab' ? t.noLab : st === 'poor' ? t.poor : '';
+  const note = st === 'req' ? `${t.req}: ${nd.req.filter((k) => !ctx.research?.[k]).map((k) => nodesOf(ctx.faction).find((o) => o.k === k)?.nm[l] ?? k).join(', ')}` : st === 'fork' ? `${t.lock}: ${other?.nm[l] ?? ''}` : st === 'air' ? t.air : st === 'nolab' ? t.noLab : st === 'fact' ? t.noFact : st === 'poor' ? t.poor : '';
   const off = st !== 'ready' || !ctx.live;
   return `<button type="button" class="rv-n rv-${st}${nd.fork ? ' rv-top' : ''}" data-act="res:${nd.k}" data-k="${nd.k}" data-req="${nd.req.join(',')}" data-fork="${other ? other.k : ''}"${off ? ' disabled' : ''} title="${esc(nd.wh[l])}">` +
     `<span class="rv-tier">${t.tier[nd.t - 1]}${nd.fork ? ` · <em>${t.fork}${other ? ` ${t.or} ${esc(other.nm[l])}` : ''}</em>` : ''}</span>` +

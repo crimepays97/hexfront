@@ -89,6 +89,8 @@ export const TREES = {
 const ALL = new Map(); // key -> the node as the concept lists it for a faction without an override
 for (const nd of COMMON) ALL.set(nd.k, nd);
 for (const list of Object.values(TREES)) for (const nd of list) if (!ALL.has(nd.k)) ALL.set(nd.k, nd);
+/** Researches that need the weapons factory (concept section 6): the whole armour branch of Terra Firma, the autoloader and the oil steamroller of Krasny Vektor. */
+export const NEEDS_FACT = new Set(['feuerleit', 'era', 'stahl', 'lader', 'walze']);
 export const RESEARCH_BASE = Object.fromEntries([...ALL.values()].map((nd) => [nd.k, nd.c])); // the base price of every key (RT.research)
 export const RESEARCH_KEYS = [...ALL.keys()];
 
