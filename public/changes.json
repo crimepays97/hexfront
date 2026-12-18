@@ -3432,7 +3432,7 @@
     {
       "id": "folgen-kamera",
       "status": "test",
-      "version": 359,
+      "version": 400,
       "theme": "Kamera",
       "icon": "🎥",
       "title": "Folgen: aus der Einheit schauen",
@@ -3450,6 +3450,10 @@
         {
           "sha": "0afd529",
           "text": "Folgen-Knopf und Ego-Kamera (unit-stats.js, render3d.js, game.js)"
+        },
+        {
+          "sha": "f839b72",
+          "text": "Pilotenansicht der Helis (Cockpit, Scheiben), Waffenkamera der Befestigungen, Soldat schaut höher und wird abgewählt."
         }
       ],
       "history": [
@@ -3457,6 +3461,11 @@
           "version": 359,
           "text": "Soldat: Ego-Blick mit Händen und ganzer Waffe, die unten aus dem Bild läuft (Innenseiten des Modells werden gezeichnet, Kamera dreht sich zum Waffengriff). Roter Bildschirmrand bei Treffern, schwach pulsierend unter 30 % HP. Knopf „Folgen“ auch im Fenster von Befestigungen auf Hausdächern.",
           "sha": "e39703a"
+        },
+        {
+          "version": 400,
+          "text": "Hubschrauber (Cobra, Vostok-7, Halcón, DIY-Heli): die Kamera sitzt am Augpunkt des Piloten und neigt sich mit dem Rumpf; die Scheiben des Modells sind offen, davor liegt eine dünne Frontscheibe, dazu Instrumententafel, Steuerknüppel und Hände (der offene DIY-Heli zeigt nur Minigun und Rahmen). Befestigungen (MG-Nest, Panzerabwehr): Blick über die Schulter des Schützen auf die Waffe, mit der man schießt. Soldaten schauen etwas höher. Die Einheit wird beim Folgen abgewählt, der orange Umriss entfällt.",
+          "sha": "f839b72"
         }
       ]
     },
@@ -4147,7 +4156,7 @@
     {
       "id": "wegfindung-zielwahl",
       "status": "test",
-      "version": 385,
+      "version": 400,
       "theme": "Spielgefühl",
       "icon": "🧭",
       "title": "Wegfindung und Zielwahl: Sicht, Häuser, Festhängen",
@@ -4180,6 +4189,17 @@
         {
           "sha": "b838919",
           "text": "Motorrad schaut im Stadtweg weiter voraus."
+        },
+        {
+          "sha": "f839b72",
+          "text": "Macheten-Biker: weichen gegnerischen Panzern aus, schauen einen Wendekreis weit voraus, bremsen auf dem Marsch nicht, nehmen keine Häuser ein."
+        }
+      ],
+      "history": [
+        {
+          "version": 400,
+          "text": "Macheten-Biker: nehmen keine Häuser gezielt ein und reagieren nur auf Infanterie; gegnerischen Panzern in Sichtweite weichen sie aus; sie fahren nicht in Häuserwände, bremsen im Marsch nicht ab und planen den Weg mit ihrem Kurvenradius. Nur der Angriffsbogen nach einem Schlag bremst weiter wie bisher.",
+          "sha": "f839b72"
         }
       ]
     },
@@ -4256,7 +4276,7 @@
     {
       "id": "artillerie-ton",
       "status": "test",
-      "version": 395,
+      "version": 398,
       "theme": "Ton",
       "icon": "sound",
       "title": "Artillerie: Abschuss, Pfeifen und Knall",
@@ -4277,6 +4297,14 @@
         {
           "sha": "eb7bf27",
           "text": "Echtes Schussgeräusch der Artillerie"
+        },
+        {
+          "sha": "77d1f8b",
+          "text": "Artillerie viel lauter"
+        },
+        {
+          "sha": "89d9600",
+          "text": "Uzi wesentlich leiser, Artillerie etwas lauter"
         }
       ],
       "history": [
@@ -4297,6 +4325,45 @@
             {
               "sha": "eb7bf27",
               "text": "Echtes Schussgeräusch der Artillerie"
+            }
+          ]
+        },
+        {
+          "id": "artillerie-ton-3",
+          "version": 397,
+          "theme": "Ton",
+          "icon": "sound",
+          "title": "Artillerie viel lauter",
+          "what": "Abschuss, Pfeifen und Knall der Artillerie sind etwa doppelt so laut. Das Uzi-Geräusch (Hoodlum, Narco-Pickup) ist etwas leiser (Pegel 0,75 auf 0,55).",
+          "try": "Artillerie und Hoodlums gleichzeitig feuern lassen und die Lautstärken vergleichen.",
+          "why": "Bene: Artillerie ging unter, die Uzi war zu laut.",
+          "details": [
+            "Abschuss 0,8 auf 1,6, Pfeifen 1,4 auf 2,8, Knall 0,75 auf 1,5 (game.js)",
+            "Der Master-Kompressor fängt Spitzen ab; im Spiel nicht angehört"
+          ],
+          "commits": [
+            {
+              "sha": "77d1f8b",
+              "text": "Artillerie viel lauter"
+            }
+          ]
+        },
+        {
+          "id": "artillerie-ton-4",
+          "version": 398,
+          "theme": "Ton",
+          "icon": "sound",
+          "title": "Uzi wesentlich leiser, Artillerie etwas lauter",
+          "what": "Ersetzt die vorige Lautstärke-Änderung: Die Artillerie ist nur etwa 25 % lauter als zuerst (Abschuss 1, Pfeifen 1,75, Knall 0,95), das Uzi-Geräusch (Hoodlum, Narco-Pickup) ist wesentlich leiser (Pegel 0,75 auf 0,3).",
+          "try": "Artillerie und Hoodlums gleichzeitig feuern lassen: die Uzi darf nicht mehr übertönen.",
+          "why": "Bene: Uzi zu laut, Artillerie nur ein bisschen lauter; die vorige Anweisung ist verworfen.",
+          "details": [
+            "Werte in game.js; im Spiel nicht angehört"
+          ],
+          "commits": [
+            {
+              "sha": "89d9600",
+              "text": "Uzi wesentlich leiser, Artillerie etwas lauter"
             }
           ]
         }
@@ -4321,6 +4388,50 @@
         {
           "sha": "88799df",
           "text": "Zarewitsch heißt jetzt Zar, neues Schussgeräusch"
+        }
+      ]
+    },
+    {
+      "id": "luftschlag-radius",
+      "status": "test",
+      "version": 399,
+      "theme": "Taktik",
+      "icon": "strike",
+      "title": "Luftschlag: Schadensradius +50 %",
+      "what": "Jedes Geschoss des Luftschlags trifft in einem um die Hälfte größeren Umkreis (83 statt 55). Zielkreis, Zahl der Geschosse (40) und Schaden (200) bleiben.",
+      "try": "Luftschlag auf eine Gruppe Soldaten setzen: Einheiten am Rand des Zielkreises, die vorher knapp verschont blieben, werden jetzt eher getroffen.",
+      "why": "Bene: der Luftschlag soll mehr treffen.",
+      "details": [
+        "STRIKE.splash 55 auf 83 (sim.js); „Schadensradius“ als Radius, in dem ein Geschoss schadet, gelesen, nicht als Zielkreis (230)",
+        "Soll stattdessen der Zielkreis um 50 % wachsen, ist es STRIKE.r (230 auf 345); dann sind die 40 Geschosse dünner verteilt"
+      ],
+      "commits": [
+        {
+          "sha": "e1492d6",
+          "text": "Luftschlag: Schadensradius +50 %"
+        }
+      ]
+    },
+    {
+      "id": "neuigkeiten-menue",
+      "status": "test",
+      "version": 400,
+      "theme": "Menü",
+      "icon": "📰",
+      "title": "Neuigkeiten im Hauptmenü",
+      "what": "Im Hauptmenü gibt es den Knopf „Neuigkeiten“. Dort steht pro Version extrem kurz, was dazugekommen ist, mit Datum.",
+      "try": "Hauptmenü öffnen, „Neuigkeiten“ drücken. Auf dem Testsystem stehen alle kleinen Versionen, auf Live später nur die großen Pushes. Ein „NEU“ am Knopf zeigt, dass es etwas Ungelesenes gibt.",
+      "why": "Ben: Spieler sollen sehen können, was neu ist, ohne im Discord zu suchen; das Testsystem zeigt alle kleinen Versionen, damit ihr seht, wie es wirkt.",
+      "details": [
+        "Daten in public/changelog.json, von Hand gepflegt, Deutsch und Englisch, jeder Punkt höchstens 110 Zeichen",
+        "Testsystem erkennt man an den Cheats (/api/me): dort alle Einträge, auf Live nur live:true",
+        "Beim Rüberziehen nach main fasst die KI die kleinen Einträge zu einem Live-Eintrag zusammen (Regel in CLAUDE.md)",
+        "Der Eintrag für Live (v323) ist aus den Notizen der Version geschrieben"
+      ],
+      "commits": [
+        {
+          "sha": "f839b72",
+          "text": "Knopf, Fenster, Datei changelog.json, Test und Regel in CLAUDE.md."
         }
       ]
     }

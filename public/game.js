@@ -446,7 +446,7 @@ else if(k==='bomb'){nz(o,t,.06,'highpass',1800,.5);nz(o,t,1.9,'lowpass',480,1);t
 else if(k==='nade'){nz(o,t,.04,'highpass',1800,.25);nz(o,t,.45,'lowpass',600,.55);tn(o,t,.3,110,40,.4)}
 else if(k==='stg'){nz(o,t,.12,'highpass',1800,.3);nz(o,t,.8,'bandpass',900,.4,.8);tn(o,t,.5,300,900,.08,'sawtooth')}
 else if(k==='jav'){nz(o,t,.1,'lowpass',500,.9);tn(o,t+.25,.5,160,60,.3,'sawtooth');nz(o,t+.25,1.4,'bandpass',700,.45,.6);nz(o,t+.25,1.2,'highpass',2400,.12);tn(o,t,.2,90,40,.5)}
-else if(k==='uzi'){if(!uziFire(AC,MG,x,y,o.gain.value*.75,pn.pan.value)){nz(o,t,.035,'highpass',2800,.22);nz(o,t,.07,'bandpass',1500,.2,1.4);tn(o,t,.05,260,120,.07,'square')}} // the recording loops while the group keeps firing (uzi-sfx.js); the synth is the fallback until it is loaded
+else if(k==='uzi'){if(!uziFire(AC,MG,x,y,o.gain.value*.3,pn.pan.value)){nz(o,t,.035,'highpass',2800,.22);nz(o,t,.07,'bandpass',1500,.2,1.4);tn(o,t,.05,260,120,.07,'square')}} // the recording loops while the group keeps firing (uzi-sfx.js); the synth is the fallback until it is loaded
 else if(k==='sol'){nz(o,t,.07,'highpass',2200,.25);nz(o,t,.12,'bandpass',1100,.18,1);tn(o,t,.08,240,70,.12)}
 else if(k==='rpgf'){if(!rpgFire(AC,o,t,.9)){nz(o,t,.12,'highpass',1800,.3);nz(o,t,.8,'bandpass',900,.4,.8);tn(o,t,.5,300,900,.08,'sawtooth')}} // the launch of a real RPG recording (rpg-sfx.js); the old sound is the fallback until loaded
 else if(k==='rpgx'){if(!rpgBoom(AC,o,t,1)){nz(o,t,.1,'highpass',1500,.4);nz(o,t,1.2,'lowpass',700,.9)}} // the burst of the shell: the RPG hits a vehicle or a building
@@ -468,9 +468,9 @@ else if(k==='empset'){tn(o,t,.09,880,880,.18,'square');tn(o,t+.14,.16,1320,1320,
 else if(k==='emphit'){tn(o,t,.55,90,1900,.3,'sawtooth');tn(o,t+.05,.55,140,2600,.14,'sine');tn(o,t+.5,.9,1500,38,.4,'sine');nz(o,t,.5,'bandpass',600,.3,3);nz(o,t+.5,.8,'lowpass',500,.55)} // warp: the field is sucked up and drops
 else if(k==='alarm'){for(const d of[0,.075,.15])tn(o,t+d,.055,2450,2450,.2,'square')} // an enemy air strike: the same beep, higher and faster
 else if(k==='jet'){for(const[d,f,l]of[[0,1250,.07],[.11,1250,.07],[.22,1250,.07],[.34,1900,.28]])tn(o,t+d,l,f,f,.16,'square')} // target acquired: three short beeps and a long higher one
-else if(k==='mor'){if(!mortarFire(AC,o,t,.8)){nz(o,t,.06,'highpass',1200,.25);nz(o,t,.7,'lowpass',450,.7);tn(o,t,.65,70,24,.65);nz(o,t+.12,.5,'lowpass',250,.3)}} // the shot of the artillery: the pop of the tube from a real recording (mortar-sfx.js), the synth until it is loaded
-else if(k==='mfall'){if(!mortarFall(AC,o,t,1.4,T||1))sfx('whi',x,y,T)} // the falling shell: the whistle ends with the flight
-else if(k==='mbang'){if(!mortarBang(AC,o,t,.75)){nz(o,t,.9,'lowpass',900,.8);tn(o,t,.7,65,20,.7);nz(o,t,.12,'highpass',900,.3)}} // the impact: the loud bang of the recording on the explosion
+else if(k==='mor'){if(!mortarFire(AC,o,t,1)){nz(o,t,.06,'highpass',1200,.25);nz(o,t,.7,'lowpass',450,.7);tn(o,t,.65,70,24,.65);nz(o,t+.12,.5,'lowpass',250,.3)}} // the shot of the artillery: the pop of the tube from a real recording (mortar-sfx.js), the synth until it is loaded
+else if(k==='mfall'){if(!mortarFall(AC,o,t,1.75,T||1))sfx('whi',x,y,T)} // the falling shell: the whistle ends with the flight
+else if(k==='mbang'){if(!mortarBang(AC,o,t,.95)){nz(o,t,.9,'lowpass',900,.8);tn(o,t,.7,65,20,.7);nz(o,t,.12,'highpass',900,.3)}} // the impact: the loud bang of the recording on the explosion
 else if(k==='imp'){nz(o,t,.9,'lowpass',900,.8);tn(o,t,.7,65,20,.7);nz(o,t,.12,'highpass',900,.3);for(let i=0;i<5;i++)nz(o,t+.1+Math.random()*.35,.07,'bandpass',2500,.1,1)}
 else if(k==='tex'){nz(o,t,.08,'highpass',1300,.35);nz(o,t,.55,'lowpass',800,.75);tn(o,t,.45,80,26,.6);for(let i=0;i<3;i++)nz(o,t+.08+Math.random()*.25,.05,'bandpass',2400,.09,1)}
 else if(k==='boom'){const m=T||1;nz(o,t,.1,'highpass',1500,.4);nz(o,t,1.2*m,'lowpass',700,.9*m);tn(o,t,1*m,60,18,.85*m);nz(o,t+.08,.5,'lowpass',1800,.35);nz(o,t+.35,.45,'lowpass',500,.45);tn(o,t+.35,.15,600,200,.1,'square');for(let i=0;i<6;i++)nz(o,t+.2+Math.random()*.7,.06,'bandpass',2200+Math.random()*1500,.09,1)}
