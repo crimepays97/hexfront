@@ -5,6 +5,7 @@
 import{PERF}from'./perf.js';
 import{uziFire,preloadUzi}from'./uzi-sfx.js';
 import{pistolShot,preloadPistol}from'./pistol-sfx.js';
+import{fleshHit,preloadFlesh}from'./flesh-sfx.js';
 import{ASCEND_MS,createRenderer}from'./render3d.js';
 import{unitStats}from'./unit-stats.js';
 import{cardName,skinOf}from'./rt-cards.js';
@@ -333,7 +334,7 @@ else if(e.k==='impact'){sfx('imp',e.x,e.y);SHK=Math.min(e.air?14:22,SHK+(e.air?3
 else{S.fx.push({x:e.x,y:e.y,sp:U.mor.sp,l:.3});S.fx.push({x:e.x,y:e.y,spl:U.mor.spl,l:.7,m:.7});S.fx.push({x:e.x,y:e.y,wave:U.mor.spl,l:.7,m:.7});CR[CR.length-1].r=19+Math.random()*5;for(let i=0;i<5;i++)S.fx.push({x:e.x+(Math.random()-.5)*70,y:e.y+(Math.random()-.5)*70,dust:1,l:.1})}} // artillery: a pressure wave out to the edge of the area damage, a big crater, a cloud of earth
 else if(e.k==='ground'){explode(e.x,e.y);R.flash(e.x,e.y,30,'#ffa050',10,.3)}
 else if(e.k==='bld'){houseFall(e);R.flash(e.x,e.y,70,'#ffb066',34,.9)} // a house of the town comes down
-else if(e.k==='hit'){if(e.mas)masHit(e.x,e.y);else if(e.tank)shellHit(e.x,e.y);else if(e.big)explode(e.x,e.y);else NEW||S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,z:e.z,l:.05,c:e.team})}}
+else if(e.k==='hit'){if(e.sm)sfx('fle',e.x,e.y);if(e.mas)masHit(e.x,e.y);else if(e.tank)shellHit(e.x,e.y);else if(e.big)explode(e.x,e.y);else NEW||S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,z:e.z,l:.05,c:e.team})}}
 // a house falls: a rumble, the walls sink in about 1.5 s (city3d.js), and a cloud of dust and splinters rolls out over its plot
 function houseFall(e){const R=Math.random;sfx('boom',e.x,e.y,1.6);SHK=Math.min(20,SHK+9);CR.push({x:e.x,y:e.y,r:Math.min(e.hw,e.hh)*.9});if(CR.length>160)CR.shift();
 for(let w=0;w<7;w++)setTimeout(()=>{for(let i=0;i<10;i++){const x=e.x+(R()-.5)*e.hw*2,y=e.y+(R()-.5)*e.hh*2,a=Math.atan2(y-e.y,x-e.x);PT.push({x,y,vx:Math.cos(a)*(30+R()*70),vy:Math.sin(a)*(30+R()*70)*.8,h:20+R()*70,vh:10+R()*50,l:2.2+R()*2.2,m:4.4,s:50+R()*60,k:0})}
@@ -396,8 +397,8 @@ function touchEnd(e){if(AD&&e.pointerType!=='mouse')return arrowDrop();if(!TP.de
 cv.addEventListener('pointerup',touchEnd);cv.addEventListener('pointercancel',touchEnd);
 
 // ---------- audio ----------
-let AC=null,NB=null,MG=null,MUTE=false;const LS={},NT={bomb:60,uzi:55,stg:200,gl:120,nade:90,jav:300,snp:200,flame:130,sol:45,dro:90,heli:70,kol:70,mas:200,masx:200,mor:110,imp:45,tex:60,whi:180,die:50,boom:60,shell:90,javx:200,jet:500,alarm:500,ham:230,site:400,pick:90,step:65,pis:60};
-function au(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate,b=AC.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;NB=b;preloadUzi(AC);preloadPistol(AC);MG=AC.createGain();MG.gain.value=.5;const cp=AC.createDynamicsCompressor();MG.connect(cp);cp.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();if(AC){MG.gain.value=.5*OPT.fx;MUSIC.start(AC)}return AC}
+let AC=null,NB=null,MG=null,MUTE=false;const LS={},NT={bomb:60,uzi:55,stg:200,gl:120,nade:90,jav:300,snp:200,flame:130,sol:45,dro:90,heli:70,kol:70,mas:200,masx:200,mor:110,imp:45,tex:60,whi:180,die:50,boom:60,shell:90,javx:200,jet:500,alarm:500,ham:230,site:400,pick:90,step:65,pis:60,fle:35};
+function au(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate,b=AC.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;NB=b;preloadUzi(AC);preloadPistol(AC);preloadFlesh(AC);MG=AC.createGain();MG.gain.value=.5;const cp=AC.createDynamicsCompressor();MG.connect(cp);cp.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();if(AC){MG.gain.value=.5*OPT.fx;MUSIC.start(AC)}return AC}
 function nz(o,t0,dur,type,f,g,q){const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(fl);fl.connect(ga);ga.connect(o);s.start(t0,Math.random()*.5);s.stop(t0+dur+.02)}
 function tn(o,t0,dur,f0,f1,g,type){const s=AC.createOscillator();s.type=type||'sine';s.frequency.setValueAtTime(f0,t0);s.frequency.exponentialRampToValueAtTime(f1,t0+dur);const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(ga);ga.connect(o);s.start(t0);s.stop(t0+dur+.02)}
 function sfx(k,x,y,T){if(MUTE||!AC||!MG||(!B()&&DEMO.b))return;const now=AC.currentTime;if(now-(LS[k]||-9)<NT[k]/1000)return;LS[k]=now;
@@ -406,6 +407,7 @@ if(k==='step'){o.gain.value*=.5*(T??1);const f=380+Math.random()*260;nz(o,t,.055
 if(k==='pick'){o.gain.value*=.55*(T??1);const f=1700+Math.random()*500;nz(o,t,.025,'highpass',3200,.3);tn(o,t,.09,f,f*.92,.16,'triangle');nz(o,t+.012,.07,'bandpass',700,.22,1.5)} // pickaxe on rock
 else if(k==='ham'){for(const at of[0,.11]){nz(o,t+at,.03,'highpass',2400,.3);tn(o,t+at,.07,480,190,.22,'square');nz(o,t+at,.06,'bandpass',900,.25,2)}}
 else if(k==='site'){o.gain.value*=.6;const f=(TOCK=!TOCK)?2300:2900;nz(o,t,.012,'bandpass',f,.35,6);tn(o,t,.022,f*1.5,f*1.4,.05)} // under construction: the soft ticking of a pocket watch
+else if(k==='fle'){fleshHit(AC,o,t,.7)} // a small-calibre bullet in a body: 13 real impacts, drawn at random (flesh-sfx.js)
 else if(k==='pis'){if(!pistolShot(AC,o,t,.8)){nz(o,t,.03,'highpass',2400,.3);nz(o,t,.08,'bandpass',1300,.25,1.2);tn(o,t,.06,240,100,.1,'square')}} // ten real pistol shots, one drawn at random (pistol-sfx.js); the synth is the fallback until loaded
 else if(k==='flame'){nz(o,t,.2,'bandpass',600,.2,.7);nz(o,t,.18,'highpass',2600,.07)}
 else if(k==='snp'){nz(o,t,.07,'highpass',2600,.7);nz(o,t,.9,'lowpass',750,.6);nz(o,t+.09,.6,'lowpass',420,.3);tn(o,t,.4,120,34,.45)}

@@ -2244,7 +2244,7 @@ function moveBullets(b, dt, ev) {
           damage(b, o, s.dm, s.src);
           o.lh = { x: o.x - s.vx, y: o.y - s.vy };
           if (s.big) { thrown(o, o.x, o.y); splash(b, s, o.x, o.y, o, ev); } // a tank shell still bursts around the target
-          ev.push({ k: "hit", x: ix, y: iy, z: s.zt ?? 10, big: s.big || s.rk, tank: s.big, mas: s.mas, team: s.team });
+          ev.push({ k: "hit", x: ix, y: iy, z: s.zt ?? 10, big: s.big || s.rk, tank: s.big, mas: s.mas, team: s.team, sm: !s.big && !s.rk && !s.mas && !UNITS[o.t].armor ? 1 : undefined }); // sm: a small-calibre bullet in an unarmoured body (the sound of the hit)
           continue;
         }
         s.vx = (dx / dd) * sp; s.vy = (dy / dd) * sp;
@@ -2293,7 +2293,7 @@ function moveBullets(b, dt, ev) {
       o.lh = { x: o.x - s.vx, y: o.y - s.vy };
       if (s.big) { thrown(o, hx, hy); splash(b, s, hx, hy, o, ev); }
       s.l = -1;
-      ev.push({ k: "hit", x: hx, y: hy, big: s.big || s.rk, mas: s.mas, team: s.team });
+      ev.push({ k: "hit", x: hx, y: hy, big: s.big || s.rk, mas: s.mas, team: s.team, sm: !s.big && !s.rk && !s.mas && !UNITS[o.t].armor ? 1 : undefined });
       break;
     }
   }

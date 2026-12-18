@@ -201,6 +201,11 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - `uzi-sfx.js`: eine Stimme je Schützengruppe (Abstand < 400 Feldeinheiten, höchstens 3). Solange Feuer-Ereignisse kommen, läuft Anfang + Schleife; 0,14 s nach dem letzten blendet sie aus und der Ausklang spielt. Bis die Datei geladen ist (beim Start des Tons), gilt die alte synthetische Uzi. Das Tempo der Aufnahme (ca. 25 Schuss/s) ist schneller als die echte Feuerrate (10/s seit 18.12.2026, vorher 5/s); gewollt als Vollauto-Klang.
 - Quelldatei wird nicht im Repo abgelegt (nur das geschnittene WAV).
 
+## Kugeleinschlag-Geräusch (seit 18.12.2026, Bene)
+
+- Trifft eine Kleinkaliberkugel (Pistole, Uzi, Sturmgewehr, Scharfschütze, MG usw., also alles außer Panzergranaten, Raketen und Mastodon) einen **ungepanzerten** Körper (Ziel ohne `armor`), trägt das `hit`-Ereignis `sm: 1` (zwei Stellen in `sim.js`), und `game.js` spielt `sfx('fle')`. Gepanzerte Fahrzeuge bekommen es nicht (Fleisch-Geräusch auf Blech wäre falsch; falls Bene es auch dort will: das `!UNITS[o.t].armor` weglassen).
+- 13 echte Einschläge aus Benes Datei „Bullet hit flesh - Sound Effect.mp3“, geschnitten zu `public/audio/flesh-hits.wav` (Mono, 367 KB, je 0,32 s, gleicher Pegel). `flesh-sfx.js` zieht je Treffer einen zufälligen (nie zweimal derselbe hintereinander), Tonhöhe ±4 %, Lautstärke ±20 %; höchstens alle 35 ms. Vor dem Laden der Datei bleibt es still (wie früher).
+
 ## Pistolen-Geräusch (seit 18.12.2026, Bene)
 
 - `sfx('pis')` in `game.js` für alle Pistolen-Träger: Schmuggler, Schutzgelderpresser, Kartellboss (`smu`, `erp`, `bos`) und den Tunnelgräber der Rebellen (`grb`). Zehn echte Schüsse aus Benes Datei „beretta.wav“, geschnitten zu `public/audio/pistol-shots.wav` (Mono, 44,1 kHz, 370 KB, je 0,42 s, alle auf gleichen Spitzenpegel); `pistol-sfx.js` zieht für jeden Schuss einen zufälligen, nie zweimal denselben hintereinander, mit leicht zufälliger Tonhöhe (±3 %) und Lautstärke (±15 %). Bis die Datei geladen ist, gilt ein kurzer synthetischer Ersatz. Die Quelldatei liegt nicht im Repo.
