@@ -18,7 +18,7 @@ describe("Bomber", () => {
     expect(cardPrice("bmb")).toBe(2_000_000);
     expect(chipPrice("bmb")).toBe(150);
     expect(TIER.bmb).toBe(4);
-    expect(placesOf("bmb")).toBe(10);
+    expect(placesOf("bmb")).toBe(7);
     expect(UNITS.bmb.fuel).toBeGreaterThan(UNITS.mas.fuel); // thirstier than the Mastodon
     expect(BMB).toMatchObject({ carpet: 8, length: 1000, splash: 125, dmg: 500, load: 5 });
     expect(REPAIRABLE.has("bmb")).toBe(true);

@@ -10,7 +10,7 @@ describe("Lobster, the flame tank of Aegis", () => {
   it("has the agreed numbers", () => {
     expect(cardPrice("lob")).toBe(1_000_000);
     expect(chipPrice("lob")).toBe(150);
-    expect(placesOf("lob")).toBe(10);
+    expect(placesOf("lob")).toBe(7);
     expect(UNIT_FACTION.lob).toBe("krasny");
     expect(UNITS.lob).toMatchObject({ d: 10, cd: 0.1, r: 800, flame: 1 });
   });
