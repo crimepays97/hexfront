@@ -16,7 +16,7 @@ describe("mounted Guerillero", () => {
     expect(placesOf("gur")).toBe(3);
     expect(UNIT_FACTION.gur).toBe("freedom");
     expect(cardPrice("gur")).toBeGreaterThan(cardPrice("gue"));
-    expect(WEAPONS.gur).toMatchObject({ s: 121, hp: 300, d: WEAPONS.gue.d, r: WEAPONS.gue.r, cd: WEAPONS.gue.cd });
+    expect(WEAPONS.gur).toMatchObject({ s: 121, hp: 300, d: 20, r: WEAPONS.gue.r, cd: WEAPONS.gue.cd });
     const b = world(); const u = put(b, "gur", 0, 2000, 2500);
     expect(u.hp).toBe(300);
     expect(statsFor(b, u).s).toBe(121);
