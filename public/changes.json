@@ -3099,7 +3099,7 @@
     {
       "id": "zoom-lautstaerke",
       "status": "test",
-      "version": 333,
+      "version": 349,
       "theme": "Ton",
       "icon": "sound",
       "title": "Je weiter herausgezoomt, desto leiser",
@@ -3114,6 +3114,32 @@
         {
           "sha": "a9b4b4e",
           "text": "Feldgeräusche leiser beim Herauszoomen"
+        },
+        {
+          "sha": "ecf792b",
+          "text": "Zoom-Lautstärke: früher und stärker"
+        }
+      ],
+      "history": [
+        {
+          "id": "zoom-lautstaerke-2",
+          "version": 349,
+          "theme": "Sound",
+          "icon": "volume",
+          "title": "Zoom-Lautstärke: früher und stärker",
+          "what": "Die Geräusche auf dem Spielfeld werden beim Herauszoomen früher und stärker leiser. Volle Lautstärke gibt es nur noch ab Zoom 1,6 und näher; bei Zoom 1 sind es 39 %, beim weitesten Zoom 10 %.",
+          "try": "Langsam herauszoomen und auf die Schüsse achten: ab mittlerem Zoom ist es schon deutlich leiser, ganz weit draußen kaum noch hörbar.",
+          "why": "Bene: das Leiserwerden muss stärker sein und früher beginnen.",
+          "details": [
+            "Faktor min(1, Zoom / 1,6)², vorher min(1, Zoom)^1,4",
+            "Zoom 1: 100 % → 39 %, Zoom 0,5: 38 % → 10 %"
+          ],
+          "commits": [
+            {
+              "sha": "ecf792b",
+              "text": "Zoom-Lautstärke: früher und stärker"
+            }
+          ]
         }
       ]
     },
