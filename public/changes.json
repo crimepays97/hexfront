@@ -2644,7 +2644,7 @@
     {
       "id": "hoodlum-sound",
       "status": "test",
-      "version": 330,
+      "version": 331,
       "theme": "Ton",
       "icon": "sound",
       "title": "Neues Hoodlum-Waffengeräusch",
@@ -2680,20 +2680,24 @@
         {
           "sha": "079c349",
           "text": "Hoodlum 80 HP, Reichweite 600"
+        },
+        {
+          "sha": "9b70bd7",
+          "text": "Hoodlum 5 Schaden"
         }
       ],
       "history": [
         {
           "id": "hoodlum-feuerrate",
-          "version": 330,
+          "version": 331,
           "theme": "Einheiten",
           "icon": "uzi",
-          "title": "Hoodlum: 4 Schaden alle 0,1 s, 80 HP, Reichweite 600",
-          "what": "Der Hoodlum feuert doppelt so schnell (alle 0,1 s statt 0,2 s) bei 4 Schaden, hat 80 statt 60 HP und 600 statt 500 Reichweite.",
+          "title": "Hoodlum: 5 Schaden alle 0,1 s, 80 HP, Reichweite 600",
+          "what": "Der Hoodlum feuert doppelt so schnell (alle 0,1 s statt 0,2 s) bei 5 statt 4 Schaden, hat 80 statt 60 HP und 600 statt 500 Reichweite. Das sind 50 Schaden pro Sekunde statt 20.",
           "try": "Hoodlum-Karte ansehen: Feuerrate 0,1 s, Schaden 3. Im Gefecht feuert er sichtbar schneller.",
           "why": "Bene: Balance.",
           "details": [
-            "Feuerrate 0,2 → 0,1 s, Schaden bleibt 4",
+            "Feuerrate 0,2 → 0,1 s, Schaden 4 → 5",
             "HP 60 → 80, Reichweite 500 → 600",
             "DIY-Forschung: +20 % Feuerrate wie bisher"
           ],
@@ -2709,6 +2713,10 @@
             {
               "sha": "079c349",
               "text": "Hoodlum 80 HP, Reichweite 600"
+            },
+            {
+              "sha": "9b70bd7",
+              "text": "Hoodlum 5 Schaden"
             }
           ]
         },
