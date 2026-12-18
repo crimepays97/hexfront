@@ -945,16 +945,16 @@ export function createRenderer(cv) {
     camera.setViewOffset(vw, vh, 0, (def.shift * vh) / 2, vw, vh); // shifts the whole picture up (positive) without turning the camera: orbit stays around the middle of the field
   }
   // ----- follow: the camera sits in the unit (spectator behind a soldier's eyes, driver seat of a vehicle) and looks where it looks or shoots -----
-  let FL = null; const _fb = new THREE.Box3(), _fv = new THREE.Vector3(), _fp = new THREE.Vector3(), _fq = new THREE.Vector3();
+  let FL = null; const _fb = new THREE.Box3(), _fv = new THREE.Vector3(), _fw = new THREE.Vector3(), _fp = new THREE.Vector3(), _fq = new THREE.Vector3();
   const FOLLOW_FOV = 72, angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-  function endFollow() { if (!FL) return; const e = unitMap.get(FL.u); if (e) e.group.visible = true; FL = null; camera.near = 0.3; R.resize(); window.dispatchEvent(new CustomEvent('hexfront-follow-end')); }
+  function endFollow() { if (!FL) return; const e = unitMap.get(FL.u); if (e) e.group.visible = true; for (const [m, sd] of FL.dbl || []) { m.side = sd; m.needsUpdate = true; } FL = null; camera.near = 0.3; R.resize(); window.dispatchEvent(new CustomEvent('hexfront-follow-end')); }
   function followStep(dt) {
     if (!FL) return;
     const u = FL.u, e = unitMap.get(u);
     if (!e || u.dead || u.home) { endFollow(); return; }
     const air = !!U[u.t]?.air, sol = u.t === 'sol';
-    if (FL.h === undefined) { e.group.visible = true; e.group.updateMatrixWorld(true); _fb.setFromObject(e.group); FL.h = Math.max(0.01, _fb.max.y - _fb.min.y); FL.len = Math.max(_fb.max.x - _fb.min.x, _fb.max.z - _fb.min.z); }
-    e.group.getWorldPosition(_fp); e.group.visible = false;
+    if (FL.h === undefined) { e.group.visible = true; e.group.updateMatrixWorld(true); _fb.setFromObject(e.group); FL.h = Math.max(0.01, _fb.max.y - _fb.min.y); FL.len = Math.max(_fb.max.x - _fb.min.x, _fb.max.z - _fb.min.z); if (sol && e.dyn?.S) { const mw = e.group.matrixWorld.elements; FL.h = 18 * e.dyn.S * Math.hypot(mw[4], mw[5], mw[6]); FL.len = FL.h; } /* a soldier: his real height (the box above may be the baked far body) */ }
+    e.group.getWorldPosition(_fp); e.group.visible = true; // the model stays: from the eye only the hands, the weapon and the barrel are in view (the inside of the hull is not drawn)
     const tg = u.tg && !u.tg.dead ? u.tg : null, mv = Math.hypot(e.vx || 0, e.vy || 0);
     const head = sol && mv > 12 ? Math.atan2(e.vy, e.vx) : u.ang + (u.yaw || 0); // where it faces: a walking soldier looks along his path
     let want = tg ? Math.atan2(tg.y - u.y, tg.x - u.x) : head + (sol ? u.lk || 0 : 0), pit = air ? -0.1 : -0.03;
@@ -962,9 +962,16 @@ export function createRenderer(cv) {
     if (FL.yaw === undefined) { FL.yaw = want; FL.pit = pit; }
     const k = 1 - Math.pow(1 - (sol ? 0.14 : 0.1), Math.min(0.1, dt || 0.016) * 60);
     FL.yaw += angDiff(want, FL.yaw) * k; FL.pit += (pit - FL.pit) * k;
-    const hx = Math.cos(u.ang + (u.yaw || 0)), hz = Math.sin(u.ang + (u.yaw || 0)), fw = sol ? 0.12 * FL.len : 0.2 * FL.len;
-    camera.position.set(_fp.x + hx * fw, _fp.y + FL.h * (sol ? 0.9 : air ? 0.55 : 0.68), _fp.z + hz * fw);
-    _fv.set(Math.cos(FL.yaw) * Math.cos(FL.pit), Math.sin(FL.pit), Math.sin(FL.yaw) * Math.cos(FL.pit));
+    const hy = sol ? FL.yaw : u.ang + (u.yaw || 0), hx = Math.cos(hy), hz = Math.sin(hy), fw = sol ? 0.1 * FL.h : 0.2 * FL.len;
+    if (!FL.dbl) { FL.dbl = []; e.group.traverse((o) => { if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && m.side !== THREE.DoubleSide && !FL.dbl.some((q) => q[0] === m)) { FL.dbl.push([m, m.side]); m.side = THREE.DoubleSide; m.needsUpdate = true; } }); } // from inside the body the inner faces would not be drawn (parts of arm and weapon vanished): both sides are drawn while following
+    camera.position.set(_fp.x + hx * fw, _fp.y + FL.h * ((sol ? 0.95 : air ? 0.55 : 0.68)), _fp.z + hz * fw);
+    let pv = FL.pit + (sol ? -0.04 : -0.05), yv = FL.yaw;
+    if (sol && e.dyn?.wg?.getWorldPosition) { // the camera turns about half way towards the grip of the weapon: the gun, the hands and the arms lie in the lower part of the picture and run out of its edge
+      e.dyn.wg.getWorldPosition(_fw); _fw.sub(camera.position);
+      const wy = Math.atan2(_fw.z, _fw.x), wp = Math.atan2(_fw.y, Math.hypot(_fw.x, _fw.z));
+      FL.ky = (FL.ky ?? 0) + (angDiff(wy, FL.yaw) * 0.3 - (FL.ky ?? 0)) * 0.1; FL.kp = (FL.kp ?? 0) + ((wp - pv) * 0.3 - (FL.kp ?? 0)) * 0.1; // smoothed against the sway of the walk
+      yv += Math.max(-0.7, Math.min(0.7, FL.ky)); pv += Math.max(-0.6, Math.min(0.6, FL.kp));
+    } /* looks a little down: the weapon is in the picture */ _fv.set(Math.cos(yv) * Math.cos(pv), Math.sin(pv), Math.sin(yv) * Math.cos(pv));
     camera.lookAt(camera.position.x + _fv.x, camera.position.y + _fv.y, camera.position.z + _fv.z);
     if (camera.fov !== FOLLOW_FOV || camera.near > 0.05) { camera.fov = FOLLOW_FOV; camera.near = 0.02; camera.updateProjectionMatrix(); }
     tilt.uniforms.uAmt.value = 0; camera.updateMatrixWorld(true);
@@ -986,6 +993,19 @@ export function createRenderer(cv) {
     for (let i = n; i < GLOW.pool.length; i++) GLOW.pool[i].visible = false;
   }
   const wrapYaw = (y, ref) => y + Math.PI * 2 * Math.round((ref - y) / (Math.PI * 2));
+  // the free camera does not go through houses: if it ends up inside a building it is lifted above the roof (it glides on over the house), the view stays on the same point
+  let colCity = null; const _cw = new THREE.Vector3();
+  function camHouses() {
+    if (!colCity || FL) return;
+    const k = WS * K, m = 16 * k, p = camera.position; let lift = -1; // k: field unit -> scene unit (the field group HG is scaled by K)
+    for (const c of colCity) {
+      if (c.dead || c.stall) continue;
+      _cw.set((c.x - W / 2) * WS, 0, (c.y - H / 2) * WS); HG.localToWorld(_cw);
+      const top = _cw.y + ((2 + c.fl * 58) * Q * WS + 0.3) * K + m;
+      if (p.y < top && Math.abs(p.x - _cw.x) < c.hw * k + m && Math.abs(p.z - _cw.z) < c.hh * k + m && top > lift) lift = top;
+    }
+    if (lift > 0) { p.y = lift; camera.lookAt(sp.x, HGY, sp.z); camera.updateMatrixWorld(true); }
+  }
   function place() {
     HG.rotation.y = 0; HG.scale.setScalar(K); HG.updateMatrixWorld(true);
     const tNow = performance.now(), fdt = Math.min(0.5, (tNow - (render3dLast || tNow)) / 1000); render3dLast = tNow;
@@ -996,6 +1016,7 @@ export function createRenderer(cv) {
     cam.yaw = sm(cam.yaw, cam.yawT, 0.2, 1e-4); cam.tilt = sm(cam.tilt, cam.tiltT, 0.2, 1e-4); cam.zs = sm(cam.zs, cam.zoom, 0.12, 5e-4);
     sp.x = sm(sp.x, cam.px, 0.18, 1e-4); sp.z = sm(sp.z, cam.py, 0.18, 1e-4);
     poseCam(camera, cam.yaw, cam.tilt, cam.zs, sp.x, sp.z);
+    camHouses();
     // a soft, slow sway instead of a new random jump every frame; heavy fire adds up only as far as SHAKE_MAX
     quake += (Math.min(shake, SHAKE_MAX) - quake) * 0.18;
     if (boom > 0) { const t = performance.now() / 1000, amp = boom * 90 * SHAKE_GAIN * WS; camera.position.x += amp * (Math.sin(t * 53) + 0.6 * Math.sin(t * 89 + 2)) / 1.6; camera.position.y += amp * 0.5 * Math.sin(t * 71 + 1); camera.position.z += amp * (Math.sin(t * 61 + 4) + 0.6 * Math.sin(t * 37)) / 1.6; }
@@ -1082,7 +1103,7 @@ export function createRenderer(cv) {
     },
     frame(st) {
       const { S, ME, L, ghost, ghost2, ring, ring2, CR, WR, CP, PT, dt, workers = [0, 0], fac } = st, now = performance.now(), t = now;
-      shake = st.shk; boom = st.boom || 0;
+      shake = st.shk; boom = st.boom || 0; colCity = st.city || null;
       if (S.ph !== lastPh) { if (S.ph === 'bat') { cam.zoom = 1; cam.px = cam.py = 0; } lastPh = S.ph; } // at the start of a battle the camera glides back to zoom 1 and the middle of the field; the viewing direction stays
       place();
       for (const o of baseSpins) o.rotation.y = -now * o.userData.rate;
@@ -1127,7 +1148,7 @@ export function createRenderer(cv) {
           const mw = e.group.matrixWorld.elements, wy = Math.hypot(mw[4], mw[5], mw[6]), wd = Math.hypot(mw[12] - camera.position.x, mw[13] - camera.position.y, mw[14] - camera.position.z); // his height and distance in the world, from the last frame
           const px = (18 * e.dyn.S * wy * (cv.height / renderer.getPixelRatio())) * camera.projectionMatrix.elements[5] / (2 * wd);
           lodV.set(mw[12], mw[13], mw[14]).project(camera); // outside the picture he is not posed either
-          const far = u.id !== st.sel && ((e.lod ? px < LOD_PX + 6 : px < LOD_PX) || Math.abs(lodV.x) > 1.2 || Math.abs(lodV.y) > 1.3);
+          const far = u.id !== st.sel && !(FL && FL.u === u) && ((e.lod ? px < LOD_PX + 6 : px < LOD_PX) || Math.abs(lodV.x) > 1.2 || Math.abs(lodV.y) > 1.3);
           if (far !== !!e.lod) { e.lod = far; if (e.fm) unitFade(e, 1); } // a fading unit gets its see-through materials anew for the other body
         }
         poseUnit(e, u, t);
