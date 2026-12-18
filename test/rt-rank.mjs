@@ -1,6 +1,6 @@
 // Server test of the rank points: two signed-in players (test login, needs DISCORD_FAKE=1 and ADMIN_UIDS=fake:ada in .dev.vars) use the ranked search.
 // Ranked: the winner gains points, the loser loses the same; an invite match never changes points; a guest cannot search ranked;
-// the same pair gets only 3 ranked matches per day (the 4th search finds nobody); a player is on the leaderboard after 5 ranked matches;
+// the same pair has no daily limit any more (the 4th search pairs; each repeat counts half); a player is on the leaderboard after 5 ranked matches;
 // the recalculation (admin ban and unban) gives exactly the points of the live calculation.
 // Usage: BASE_URL=http://localhost:8801 node test/rt-rank.mjs
 import assert from "node:assert/strict";
@@ -64,8 +64,9 @@ assert.equal((await rows(ca)).filter((r) => r.ranked).length, 3);
 console.log(`OK drei Ranked-Spiele: A ${A.rank.rating}, B ${B.rank.rating}`);
 
 const wa = await search(ca); const wb = await search(cb);
-assert.notEqual(wb.id, wa.id, "limit reached: no pairing");
-console.log("OK Tageslimit je Paar: kein vierter Ranked-Treffer");
+const gap = Math.abs(A.rank.rating - B.rank.rating);
+if (gap < 95) { assert.equal(wb.id, wa.id, "no pair limit any more: the fourth search pairs"); console.log("OK kein Tageslimit je Paar: vierter Ranked-Treffer kommt zustande"); }
+else console.log(`HINWEIS: Punkteabstand ${gap} liegt am Rand des Suchfensters 100: der vierte Treffer kommt hier nur durch das Fenster nicht zustande (Limit gibt es keines mehr; geprueft in test/rank.test.ts)`);
 
 const before = A.rank.rating;
 await play(Math.random().toString(36).slice(2, 12), na, ca, nb, cb, true);

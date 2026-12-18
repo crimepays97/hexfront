@@ -3,10 +3,10 @@ import { RANK } from './rank.js';
 const TXT = {
   de: { title: 'Rangliste', close: 'Schließen', loading: 'Lade …', fail: 'Die Rangliste konnte nicht geladen werden.', place: 'Platz', player: 'Spieler', power: 'Kampfkraft', wl: 'Siege : Niederlagen', games: 'Spiele', empty: 'Noch niemand in der Rangliste.',
     me: 'Du', placing: (n, t) => `Platzierung: noch ${n} von ${t} Ranked-Spielen, dann stehst du in der Rangliste.`, you: (r, p, g) => `Deine Kampfkraft: ${r} · Platz ${p} · ${g} Ranked-Spiele`,
-    rules: `Nur Ranked-Spiele Mensch gegen Mensch zählen, mit Discord-Anmeldung. Einladungslink, Bot und Tutorial sind immer Unranked. Dasselbe Paar: höchstens ${RANK.pairMax} Ranked-Spiele pro 24 Stunden, weitere laufen unranked. Pro Sieg gibt es anfangs viele Punkte, mit jedem Spiel weniger.`, total: (n) => `${n} in der Rangliste` },
+    rules: `Nur Ranked-Spiele Mensch gegen Mensch zählen, mit Discord-Anmeldung. Einladungslink, Bot und Tutorial sind immer Unranked. Dasselbe Paar: kein Tageslimit, aber jedes weitere Ranked-Spiel innerhalb von 24 Stunden zählt nur halb so viel wie das vorige. Pro Sieg gibt es anfangs viele Punkte, mit jedem Spiel weniger.`, total: (n) => `${n} in der Rangliste` },
   en: { title: 'Leaderboard', close: 'Close', loading: 'Loading …', fail: 'The leaderboard could not be loaded.', place: 'Place', player: 'Player', power: 'Combat power', wl: 'Wins : losses', games: 'Matches', empty: 'Nobody on the leaderboard yet.',
     me: 'You', placing: (n, t) => `Placement: ${n} of ${t} ranked matches still to play, then you are on the leaderboard.`, you: (r, p, g) => `Your combat power: ${r} · place ${p} · ${g} ranked matches`,
-    rules: `Only ranked matches, human against human, signed in with Discord count. Invite link, bot and tutorial are always unranked. The same pair: at most ${RANK.pairMax} ranked matches per 24 hours, more run unranked. A win gives many points at first, fewer with every match.`, total: (n) => `${n} on the leaderboard` },
+    rules: `Only ranked matches, human against human, signed in with Discord count. Invite link, bot and tutorial are always unranked. The same pair: no daily limit, but every further ranked match within 24 hours counts half as much as the one before. A win gives many points at first, fewer with every match.`, total: (n) => `${n} on the leaderboard` },
 };
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let page = null;
