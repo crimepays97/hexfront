@@ -3106,6 +3106,27 @@
           "text": "Gegner am selben Haus suchen sich, vorsichtig ums Gebäude"
         }
       ]
+    },
+    {
+      "id": "forschung-20s",
+      "status": "test",
+      "version": 344,
+      "theme": "Wirtschaft",
+      "icon": "flask",
+      "title": "Forschung dauert 20 Sekunden",
+      "what": "Jede Forschung im Forschungszentrum ist nach 20 statt 30 Sekunden fertig.",
+      "try": "Eine Forschung kaufen und die Zeit am Balken über dem Einheitenmenü beobachten.",
+      "why": "Bene: Balance.",
+      "details": [
+        "30 s → 20 s",
+        "Tutorial-Text angepasst"
+      ],
+      "commits": [
+        {
+          "sha": "88f034f",
+          "text": "Forschungsdauer 20 s"
+        }
+      ]
     }
   ]
 }
