@@ -2783,6 +2783,29 @@
       ]
     },
     {
+      "id": "einsturz-kippt",
+      "status": "test",
+      "version": 372,
+      "theme": "Optik",
+      "icon": "🏚️",
+      "title": "Hauseinsturz: Dach sackt, Geschosse kippen",
+      "what": "Wenn ein Haus fällt, sackt zuerst die Dachkante ungleichmäßig ab. Dann geben die Geschosse von oben nach unten nach, jedes kippt dabei zu einer Seite, statt gerade nach unten zu fallen. Staub und Trümmerhaufen wie bisher.",
+      "try": "Mit schwerem Gerät (Artillerie, Bomber, Lobster) ein Haus in der Stadt zerstören und nah heranzoomen. Am besten ein Haus mit drei Geschossen.",
+      "why": "Der Einsturz sah aus wie ein Aufzug nach unten. Ein Haus, das zu einer Seite wegknickt, wirkt glaubwürdiger.",
+      "details": [
+        "Reine Optik: Das Haus ist für die Spielregeln wie bisher sofort weg, Dauer des Einsturzes unverändert (rund 1,5 Sekunden).",
+        "Beide Spieler sehen denselben Fall.",
+        "Im Performance-Modus erscheint wie bisher sofort der Trümmerhaufen.",
+        "Bildfolge für drei Haustypen: docs/packages/img/modell-ueberarbeitung/w4-einsturz-folge.png."
+      ],
+      "commits": [
+        {
+          "sha": "1d5d330",
+          "text": "Vorschaden an der Dachkante, kippende Geschosse, Bildfolge; dazu Notizen in CLAUDE.md."
+        }
+      ]
+    },
+    {
       "id": "ein-wind",
       "status": "test",
       "version": 370,
@@ -3738,7 +3761,7 @@
     {
       "id": "menue-tester-hinweis",
       "status": "test",
-      "version": null,
+      "version": 373,
       "theme": "Menü",
       "icon": "info",
       "title": "Hauptmenü: Hinweis an Tester",
