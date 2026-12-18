@@ -3868,7 +3868,7 @@
     {
       "id": "fraktionen-spielstil",
       "status": "test",
-      "version": 378,
+      "version": 379,
       "theme": "Menü",
       "icon": "info",
       "title": "Neue Spielstil-Beschreibungen der Fraktionen",
@@ -3883,6 +3883,32 @@
         {
           "sha": "cd236aa",
           "text": "Neue Spielstil-Beschreibungen der Fraktionen"
+        },
+        {
+          "sha": "0c53683",
+          "text": "Spielstil fett, eine Leerzeile Abstand"
+        }
+      ],
+      "history": [
+        {
+          "id": "fraktionen-spielstil-2",
+          "version": 379,
+          "theme": "Menü",
+          "icon": "info",
+          "title": "Spielstil fett, eine Leerzeile Abstand",
+          "what": "In der Fraktionsauswahl und im Einheitenmenü steht der Spielstil-Satz jetzt fett, mit einer Leerzeile Abstand zur Beschreibung der Fraktion.",
+          "try": "Fraktionsauswahl und Einheitenmenü öffnen: Beschreibung, Leerzeile, dann „Spielstil: …“ in Fett.",
+          "why": "Bene: Beschreibung und Spielstil besser formatieren.",
+          "details": [
+            "loreHtml in factions.js teilt am Wort „Spielstil“/„Playstyle“",
+            "Im Einheitenmenü im Browser geprüft, die Fraktionsauswahl nicht"
+          ],
+          "commits": [
+            {
+              "sha": "0c53683",
+              "text": "Spielstil fett, eine Leerzeile Abstand"
+            }
+          ]
         }
       ]
     }
