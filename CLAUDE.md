@@ -203,6 +203,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Eine Aufnahme `public/audio/tigr-mg.wav` (mono 44,1 kHz, 16 Einzelschüsse zu je 0,1167 s = die Schussfolge der Aufnahme (8,6 Schuss/s); das Nachladen am Anfang der Quelldatei ist nicht enthalten), Modul `public/tigr-sfx.js` (`tigrShot`, `preloadTigr`; ein Schuss je Feuer-Ereignis, nie zweimal derselbe hintereinander, Höhe ±3 %, Lautstärke ±10 %). Schlüssel `tgr` für `u.t==='tgr'` (nur der Tigr; der APC bleibt beim alten `sol`), Drossel 120 ms. **Feuerrate des Tigr passend dazu: `cd 0.1167` (7 Ticks), Schaden 10 statt 30 alle 0,35 s** (gleiche Schadensrate von rund 86/s). Quell-MP3 nicht im Repo.
 
+## Spawnpfeil: keine Linie quer übers Feld mehr (18.12.2026, Bene)
+
+- Ursache: Liegt die eigene Endlinie hinter der Kamera (stark hineingezoomt oder gedreht), liefert `projC` (three.js `project`) gespiegelte Pixel mit riesigen Werten, und der Pfeil wurde als eine einzige lange Linie durchs Bild gezeichnet. `projC` gibt jetzt als dritten Wert die Tiefe `v.z` mit (außerhalb von −1 bis 1 = hinter der Kamera); `arrowPts` in `game.js` liefert `ok` (Pfeilspitze, -ende und Breitenbalken alle vor der Kamera und nicht länger als das Vierfache des Bildschirms), sonst wird der Pfeil weder gezeichnet noch zum Ziehen getroffen (`drawArrow`, `arrowHit`).
+
 ## Nachladebalken unter der Gesundheitsanzeige (18.12.2026, Bene)
 
 - Ein erster Versuch (Fire-Ereignisse, `performance.now()`) wurde wieder entfernt und neu gebaut: Jede Einheit, deren Nachladezeit **ab 0,5 s** liegt, bekommt direkt unter der Gesundheitsanzeige einen winzigen weißen Balken: **genauso lang** wie die Gesundheitsanzeige (`9 * z`), aber viel schmaler (35 % ihrer Dicke, mindestens 0,8 px), an deren Unterkante angeheftet, mit einer leisen dunklen Spur in voller Länge. Er läuft flüssig von leer bis voll und verschwindet, sobald die Einheit wieder schussbereit ist.

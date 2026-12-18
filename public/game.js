@@ -640,11 +640,14 @@ function buildSounds(){const b=B();if(!b||b.tick===BUILDTICK||S.ph!=='bat')retur
 // ---------- where the next wave comes out: an arrow on the own end line, dragged with the mouse ----------
 // SPAWN holds the dragged position until the match itself has it (the order applies half a second later)
 const spawnY=()=>{const b=B();if(!AD&&b&&SPAWN===b.spawnY[ME])SPAWN=null;return SPAWN??(b?b.spawnY[ME]:RT.h/2)};
-const arrowPts=()=>{const y=spawnY(),x=ME?RT.w:0,d=ME?-1:1;return{y,x,d,tail:R.projC(x-d*150,y),tip:R.projC(x+d*130,y)}};
-function arrowHit(e){if(!live())return false;const{tail,tip}=arrowPts(),dx=tip[0]-tail[0],dy=tip[1]-tail[1],t=Math.max(0,Math.min(1,((e.clientX-tail[0])*dx+(e.clientY-tail[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(e.clientX-tail[0]-dx*t,e.clientY-tail[1]-dy*t)<22}
+const inFront=(p)=>p[2]===undefined||(p[2]>-1&&p[2]<1); // a point behind the camera projects to mirrored pixels
+const arrowPts=()=>{const y=spawnY(),x=ME?RT.w:0,d=ME?-1:1,tail=R.projC(x-d*150,y),tip=R.projC(x+d*130,y),l0=R.projC(x,y-RT.spawnHalf),l1=R.projC(x,y+RT.spawnHalf);
+// ok: the arrow and its bar are all in front of the camera and not absurdly long on the screen (Bene 18.12.2026: with the own end line behind the camera the arrow was one line across the whole field)
+const ok=[tail,tip,l0,l1].every(inFront)&&Math.hypot(tip[0]-tail[0],tip[1]-tail[1])<Math.max(cv.clientWidth,cv.clientHeight)*4;return{y,x,d,tail,tip,l0,l1,ok}};
+function arrowHit(e){if(!live())return false;const{tail,tip,ok}=arrowPts();if(!ok)return false;const dx=tip[0]-tail[0],dy=tip[1]-tail[1],t=Math.max(0,Math.min(1,((e.clientX-tail[0])*dx+(e.clientY-tail[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(e.clientX-tail[0]-dx*t,e.clientY-tail[1]-dy*t)<22}
 function arrowDrag(e){const p=R.pick(e.clientX,e.clientY);if(p)SPAWN=Math.round(clampSpawnY(p[1]))}
 function arrowDrop(){AD=false;NOCLICK=performance.now()+300;const b=B();if(!b||SPAWN===null)return;if(SPAWN===view().p.spawnY[ME]||!order({type:'spawn',y:SPAWN}))SPAWN=null}
-function drawArrow(){if(!live())return;const{y,x,d,tail,tip}=arrowPts(),r=R.canvasRect?R.canvasRect():cv.getBoundingClientRect();
+function drawArrow(){if(!live())return;const{y,x,d,tail,tip,ok}=arrowPts();if(!ok)return;const r=R.canvasRect?R.canvasRect():cv.getBoundingClientRect();
 const P=(p)=>[p[0]-r.left,p[1]-r.top],a=P(tail),b=P(tip),vx=b[0]-a[0],vy=b[1]-a[1],n=Math.hypot(vx,vy)||1,ux=vx/n,uy=vy/n,h=Math.max(10,Math.min(20,n*.45)),w=h*.62;
 // the width of the wave as a bar on the end line
 const l0=P(R.projC(x,y-RT.spawnHalf)),l1=P(R.projC(x,y+RT.spawnHalf));ox.save();ox.lineCap='round';

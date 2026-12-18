@@ -976,7 +976,7 @@ export function createRenderer(cv) {
   }
   function projC(x, y, z = 0) { // field point -> client pixel
     const r = cv.getBoundingClientRect(), v = f2w(x, y, z).applyMatrix4(ZG.matrixWorld).project(camera);
-    return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height];
+    return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height, v.z]; // v.z outside -1..1: the point is behind the camera (or past its far plane), its pixels are mirrored nonsense (Bene 18.12.2026: the spawn arrow drew a line across the field)
   }
   function homeView() { cam.yawT = wrapYaw(homeYaw, cam.yawT); cam.tiltT = def.pitch; cam.zoom = 1; cam.px = cam.py = 0; }
   window.addEventListener('keydown', (e) => { if (e.key === 'Home' && !e.ctrlKey && !e.metaKey && !(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) { homeView(); e.preventDefault(); } });
