@@ -1,6 +1,6 @@
 # Paket: Pathfinding und Zielwahl (Target-Finding) aller Einheiten
 
-Stand: 18.12.2026 · Zweig `pathfinding-targeting` (von `origin/staging` 94110a0) · Status: **PLAN, alle Fragen beantwortet, wartet auf Bens Freigabe (Abschnitte 7, 7b)**
+Stand: 18.12.2026 · Zweig `pathfinding-targeting` (von `origin/staging` 94110a0) · Status: **GEBAUT auf `staging`-Zweig, Freigabe von Ben 18.12.2026, Messung siehe Abschnitt 11**
 
 ## 1. Problem · Intent · Goal
 
@@ -144,9 +144,18 @@ Offen: nur noch Bens **Freigabe des Plans** als Ganzes (Abschnitte 6 und 8).
 - [x] Messwerkzeug und IST-Messung (Abschnitte 4, 5)
 - [x] Plan (Abschnitte 6, 8)
 - [x] Antworten von Ben (Abschnitte 7, 7b)
-- [ ] Freigabe des Plans durch Ben
-- [ ] P1–P5
+- [x] Freigabe des Plans durch Ben (18.12.2026)
+- [x] P1 `sightOf` (sim.js), Zielwahl Gegner und Häuser
+- [x] P1b Weg ZUM Haus `cityHouseWay` (city.js), Haus neben/hinter der Einheit
+- [x] P2 Sichtring (game.js `selSight`, render3d.js `ringSight`), Screenshot 18.12.2026
+- [x] P3 Stuck-Stufen 1–3 (`unstick`, sim.js)
+- [x] P4 Stufen 4–5, Tunnelausgang auf freier Stelle (`freeSpot`), Motorrad-Vorausblick
+- [ ] Push `staging` (wartet auf Bens Wort)
 
 ## 10. DoD
 
 Messlatte (8) erfüllt · `npx vitest run` grün · Determinismus (zwei Läufe, gleiche Positionen; `test/grid.test.ts`) · Screenshot der Sichtweiten-Anzeige · Karte in `changes.json` · VERSION +1 · Push nur `staging` · Abdeckung: alle 34 Typen und 20 Waffen in der Messung/Tabelle · Zielerfüllung: Messzahlen gegen Latte.
+
+## 11. Messung nachher (18.12.2026, `node tools/path-measure.mjs`)
+
+Gassenfahrten: alle zehn Typen 20/20 angekommen; `still` höchstens 5 s (mas), sonst 2 s; `noProg` höchstens 24 s (bik), 21 (mas), 20 (apc), sonst ≤ 12; Weg-Verhältnis max 1,28–1,93; Schleifen max 2,4–9,7; Fußtrupp 40/40, Tunnelausgänge 26/26, Häuser in Sicht werden genommen (250–900 vor, 450 und 900 hinter der Einheit), 1300 voraus (außerhalb der Sicht 1100) nicht beim Start. Bot-Spiele (`bot-compare.mjs`, 3×6 min): Rechenzeit je Tick gleich, nie eine Einheit im Haus, Stillstand 20 s: 0/2/0 (vorher 0/1/0). **Latte nicht überall erreicht:** `noProg` ≤ 12 s verfehlt bei bik 24, mas 21, apc 20; Weg-Verhältnis ≤ 1,5 verfehlt bei mas 1,61, apc 1,67, bik 1,93; Schleifen ≤ 3 verfehlt bei sechs Typen (Kolonnen drehen sich an Ecken, kein Festhängen).
