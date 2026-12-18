@@ -2134,7 +2134,7 @@
     {
       "id": "elitesoldat",
       "status": "live",
-      "version": 334,
+      "version": 342,
       "theme": "Einheiten",
       "icon": "🚙",
       "title": "Neuer Elitesoldat (Krasny Vektor, Tier II)",
@@ -2155,6 +2155,10 @@
         {
           "sha": "23ff6f0",
           "text": "Elitesoldat 250.000"
+        },
+        {
+          "sha": "a148dc1",
+          "text": "Elitesoldat 28 Schaden pro Schuss"
         }
       ],
       "history": [
@@ -2174,6 +2178,25 @@
             {
               "sha": "23ff6f0",
               "text": "Elitesoldat 250.000"
+            }
+          ]
+        },
+        {
+          "id": "eli-28",
+          "version": 342,
+          "theme": "Einheiten",
+          "icon": "ak47",
+          "title": "Elitesoldat: 28 Schaden pro Schuss",
+          "what": "Jeder Schuss der Dreiersalve des Elitesoldaten macht 28 statt 20 Schaden. Eine Salve trifft also mit bis zu 84.",
+          "try": "Elitesoldat Gegner beschießen lassen: Salven wirken deutlich stärker.",
+          "why": "Bene: Balance.",
+          "details": [
+            "Schaden je Schuss 20 → 28 (Salve 60 → 84)"
+          ],
+          "commits": [
+            {
+              "sha": "a148dc1",
+              "text": "Elitesoldat 28 Schaden pro Schuss"
             }
           ]
         }
