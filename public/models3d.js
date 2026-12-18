@@ -2,6 +2,8 @@
 // (drawUnit, mkbase, groundBase), so sizes stay exactly as they were. Units are in field
 // units; local x points forward, local y sideways, z is the height (as in bx()).
 import { PERF } from './perf.js';
+import { FLAGS } from './flag-skin.js';
+import { flagRect } from './flag-design.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { UNITS, H, Q, ART_EL } from './sim.js';
@@ -502,7 +504,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
     const ang = tm ? Math.PI : 0, ca = Math.cos(ang), sa = Math.sin(ang), ax = tm ? W : 0, ay = H / 2, A = ACC[tm === ME ? 0 : 1];
     // small moving parts, created after baking (see below): flags that wave, rotors, blinking lights, flames, steam
     const fxOf = (g) => ({
-      flag: (x, y, z, len, hgt, dir = 0, phase = 0) => movers.push({ kind: 'flag', g, x, y, z, len, hgt, dir, phase, col: A }),
+      flag: (x, y, z, len, hgt, dir = 0, phase = 0) => movers.push({ kind: 'flag', g, x, y, z, len, hgt, dir, phase, col: A, team: tm }),
       rotor: (x, y, z, len, rate, shape = 'cross') => movers.push({ kind: 'rotor', g, x, y, z, len, rate, shape }),
       blink: (x, y, z, col2, phase = 0) => movers.push({ kind: 'blink', g, x, y, z, col2, phase }),
       pulse: (x, y, z, wd, hgt, col2, phase = 0) => movers.push({ kind: 'pulse', g, x, y, z, wd, hgt, col2, phase }),
@@ -775,7 +777,12 @@ function makeFx(p, out) {
   if (p.kind === 'flag') { // a cloth on a grid: the wave runs along it, growing towards the free end
     const geo = new THREE.PlaneGeometry(p.len * S, p.hgt * S, 10, 4);
     geo.translate((p.len * S) / 2, (-p.hgt * S) / 2, 0);
-    const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: p.col, side: THREE.DoubleSide }));
+    const own = FLAGS.design[p.team], mat = new THREE.MeshLambertMaterial({ color: own ? 0xffffff : p.col, side: THREE.DoubleSide });
+    if (own) { // the player's own design (flag-skin.js): the picture of the atlas, cut from the middle to the proportion of this flag
+      mat.map = FLAGS.atlas; const [u0, u1, v0, v1] = flagRect(p.team, p.len / p.hgt), uv = geo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0));
+    }
+    const mesh = new THREE.Mesh(geo, mat);
     mesh.rotation.y = p.dir; mesh.castShadow = true; at.add(mesh);
     return { kind: 'flag', mesh, base: geo.attributes.position.array.slice(), phase: p.phase, len: p.len * S, hgt: p.hgt * S };
   }

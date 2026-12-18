@@ -2,6 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { clockTick, LEAD, rtEntry, SPEEDS, TACTICS, type RtLogEntry } from "../public/rt.js";
 import { canon, cleanFlat, type Flat } from "../public/match-stats.js";
 import { FACTION_IDS, PLAYABLE_IDS } from "../public/factions.js";
+import { cleanDesign } from "../public/flag-design.js";
 
 type Team = 0 | 1;
 
@@ -17,6 +18,8 @@ type ClientMessage =
   | { type: "join"; name?: string; token?: string; color?: string }
   /** The colour this seat chose for its own side; the opponent sees it in that colour by default. */
   | { type: "color"; color: string }
+  /** The seat's own flag design (public/flag-design.js), or null to take it away. */
+  | { type: "flag"; flag: unknown }
   /** The faction of this seat, once, while the pick screen is up (after both are ready). */
   | { type: "faction"; faction: string; color?: string }
   /** The two tactical strikes this seat takes into the match (after the faction, while the tactics screen is up). */
@@ -41,6 +44,8 @@ type ClientMessage =
 interface Player {
   name: string;
   token: string;
+  /** The flag design the player made (public/flag-design.js, checked by cleanDesign). */
+  flag?: { b: string; l: unknown[] };
   color?: string;
   bot?: "easy" | "medium" | "hard" | "veryhard" | "tutorial";
   /** Signed-in account (Discord) and its picture, for the statistics and the ready screen. */
@@ -183,6 +188,15 @@ export class GameRoom extends DurableObject<Env> {
 
     if (msg?.type === "name") {
       g.players[seat]!.name = cleanName(msg.name);
+      await this.persist(g);
+      this.broadcast();
+      return;
+    }
+
+    if (msg?.type === "flag") { // the player's own flag design (flag-designer): checked and bounded, both sides see it; null takes it away
+      const flag = msg.flag === null ? null : cleanDesign(msg.flag);
+      if (flag === undefined || (msg.flag !== null && !flag) || JSON.stringify(flag ?? null) === JSON.stringify(g.players[seat]!.flag ?? null)) return;
+      if (flag) g.players[seat]!.flag = flag; else delete g.players[seat]!.flag;
       await this.persist(g);
       this.broadcast();
       return;
@@ -568,7 +582,7 @@ export class GameRoom extends DurableObject<Env> {
           type: "state",
           state: {
             v: g.v, ph: g.phase, seat, seed: g.seed, startAt: g.startAt, now: Date.now(), log: g.log,
-            names: g.players.map((p) => p?.name ?? null), colors: g.players.map((p) => p?.color ?? null), bots: g.players.map((p) => !!p?.bot), botLv: g.players.map((p) => p?.bot ?? null), online,
+            names: g.players.map((p) => p?.name ?? null), colors: g.players.map((p) => p?.color ?? null), flags: g.players.map((p) => p?.flag ?? null), bots: g.players.map((p) => !!p?.bot), botLv: g.players.map((p) => p?.bot ?? null), online,
             factions: g.phase === "pick" ? (g.picks ?? [null, null]).map((p, i) => (i === seat ? p : null)) : g.factions ?? [null, null], picked: (g.picks ?? [null, null]).map(Boolean), pickEnd: g.pickEnd ?? 0, tacEnd: g.tacEnd ?? 0, tacPicked: (g.tacPicks ?? [null, null]).map(Boolean), tacChosen: g.tacPicks?.[seat ?? 0] ?? null, tactics: g.tactics ?? [null, null], ready: g.ready ?? [false, false], again: g.again ?? [false, false], avatars: g.players.map((p) => p?.avatar ?? null), accounts: g.players.map((p) => !!p?.uid),
             winner: g.winner, endTick: g.endTick, pausedAt: g.pausedAt ?? 0, pauseMax: this.botMatch(g) ? 0 : PAUSE_MS,
             speed: g.speed ?? 1, speedAt: g.speedAt ?? 0, speedTick: g.speedTick ?? 0, votes: g.votes ?? [1, 1],

@@ -8,6 +8,7 @@ import { terrainH } from './terrain.js';
 import { WS } from './models3d.js';
 import { Q, H } from './sim.js';
 import { RT } from './rt.js';
+import { FLAGS, hasFlag } from './flag-skin.js';
 import { cityHit } from './city.js';
 import { makeWorldKit, farKit, stripKit, scaled, shade, rng as seeded, mt } from './world-kit.js';
 import { M } from './world-mats.js';
@@ -548,6 +549,7 @@ export function buildCity(city) {
   // flags: every house carries a mark of who holds it (docs/packages/haeuser-flaggen.md): a flag on a pole, a hanging banner or a striped awning on the roof, a fallen house a flag on its heap.
   // The cloth is grey while nobody holds the house (Ben 17.12.2026: clearly not taken yet) and takes the colour of the side that took it (what the viewer last saw of it, fog).
   const FM = { none: new THREE.MeshLambertMaterial({ color: 0x7d7d7d, side: THREE.DoubleSide }), grey2: new THREE.MeshLambertMaterial({ color: 0xa9a9a9, side: THREE.DoubleSide }), cream: new THREE.MeshLambertMaterial({ color: 0xe6dcc0, side: THREE.DoubleSide }), own: new THREE.MeshLambertMaterial({ color: 0x5aa9ff, side: THREE.DoubleSide }), foe: new THREE.MeshLambertMaterial({ color: 0xff6f66, side: THREE.DoubleSide }), wood: new THREE.MeshLambertMaterial({ color: 0x4a3a2a }) };
+  FM.white = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }); // a cloth with the player's own design: the picture is not tinted
   const flagG = new THREE.Group(), flagOf = new Map(), FLAGH = 0.78; root.add(flagG);
   // poles, cloths and awning stripes are placed and moved as objects of their own in `virt`, which is never drawn: the picture takes them all
   // from two instanced meshes (boxes and cloths), 2 draw calls instead of some 430
@@ -589,7 +591,8 @@ export function buildCity(city) {
         // A BANNER hangs from its arm by the upper edge: it swings like a pendulum, more the lower down, twists a little round its middle,
         // bellies in a gust, and small ripples run down it. The folds are lit: the normal follows the slope of the cloth.
         // Which of the two a cloth is, the shader reads from its shape (a banner is taller than wide).
-        sh.vertexShader = `uniform float uWT; uniform float uWG;
+        sh.uniforms.uLg = { value: FLAGS.atlas };
+        sh.vertexShader = `uniform float uWT; uniform float uWG; attribute float aLogo; varying float vLogo; varying vec2 vLg;
           float flagF(vec2 p, float ph, float ban) {
             float g = (0.4 + 0.6 * uWG) * step(0.001, uWG);
             if (ban > 0.5) { float t = max(0.0, 0.5 - p.y);
@@ -601,20 +604,25 @@ export function buildCity(city) {
           #ifdef USE_INSTANCING
             flagPh = instanceMatrix[3].x * 7.0 + instanceMatrix[3].z * 5.0; flagBan = step(length(instanceMatrix[0].xyz) * 1.2, length(instanceMatrix[1].xyz));
           #endif
+          // the player's own design (flag-skin.js): aLogo 0 none, 1 and 2 the picture of team 0 / 1 in the left / right half of the atlas; a banner shows the middle third of it
+          vLogo = aLogo; vLg = vec2((0.5 + (clamp(uv.x, 0.004, 0.996) - 0.5) * mix(1.0, 0.343, flagBan) + max(aLogo - 1.0, 0.0)) * 0.5, clamp(uv.y, 0.004, 0.996));
           float flagZ = flagF(position.xy, flagPh, flagBan);
           objectNormal = normalize(vec3(-(flagF(position.xy + vec2(0.02, 0.0), flagPh, flagBan) - flagZ) * 50.0, -(flagF(position.xy + vec2(0.0, 0.02), flagPh, flagBan) - flagZ) * 50.0, 1.0));`).replace('#include <begin_vertex>', `#include <begin_vertex>
           transformed.z += flagZ;
           transformed.y -= position.x * position.x * (0.12 + 0.10 * (0.5 - position.y)) * max(0.0, 1.0 - uWG) * step(0.001, uWG) * (1.0 - flagBan);`);
+        sh.fragmentShader = 'uniform sampler2D uLg; varying float vLogo; varying vec2 vLg;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n if (vLogo > 0.5) diffuseColor.rgb = texture2D(uLg, vLg).rgb;');
       };
-      mt.customProgramCacheKey = () => 'flagwave2';
+      mt.customProgramCacheKey = () => 'flagwave3';
       hqCloth(mt); // high-quality mode: a weave on the cloth; the colour stays the instance colour (team colour, free colours)
     }
+    const lgA = wave ? new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, parts.length)), 1) : null; // which design a cloth shows (0 none, 1 / 2 team 0 / 1)
+    if (lgA) geo.setAttribute('aLogo', lgA);
     const m = new THREE.InstancedMesh(geo, mt, Math.max(1, parts.length));
     m.setColorAt(0, white); m.count = 0; m.castShadow = true; m.frustumCulled = false; flagG.add(m);
     return () => {
       let n = 0;
-      for (const [rec, o] of parts) if (rec.g.visible && o.visible && o.parent.visible) { m.setMatrixAt(n, partM.copy(o.matrixWorld).scale(o.userData.dim)); m.setColorAt(n, o.material.color); n++; }
-      m.count = n; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true;
+      for (const [rec, o] of parts) if (rec.g.visible && o.visible && o.parent.visible) { m.setMatrixAt(n, partM.copy(o.matrixWorld).scale(o.userData.dim)); m.setColorAt(n, o.material.color); if (lgA) lgA.setX(n, o.userData.logo || 0); n++; }
+      m.count = n; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; if (lgA) lgA.needsUpdate = true;
     };
   };
   const clothGeo = new THREE.PlaneGeometry(1, 1, 16, 6); clothGeo.translate(0.5, 0, 0); // fine enough for the folds
@@ -696,13 +704,15 @@ export function buildCity(city) {
         const f = flagOf.get(id), it = items[id]; if (!f) return;
         const o = know === 0 || know === 1 ? hz.kn[know][k] : hz.own[k], m = o < 0 ? FM.none : o === me ? FM.own : FM.foe, c = it.c;
         if (f.prev === undefined) f.prev = o; // the first picture is not an event
-        else if (f.prev !== o) { f.from = f.prev === -1 ? FM.none : f.prev === me ? FM.own : FM.foe; f.t0 = now; f.prev = o; } // a new holder: the cloth comes down and the new one goes up
+        else if (f.prev !== o) { f.from = f.prev === -1 ? FM.none : f.prev === me ? FM.own : FM.foe; f.old = f.prev; f.t0 = now; f.prev = o; } // a new holder: the cloth comes down and the new one goes up
         const p = f.t0 === undefined || PERF.on ? 1 : clamp01((now - f.t0) / HOIST); // performance mode: no hoisting animation
         if (c.dead) { f.g.position.set(it.hb.position.x, it.hb.position.y + 0.12, it.hb.position.z); f.g.rotation.set(0.15, f.ph, 0.28); f.g.scale.setScalar(0.8); }
         else { f.g.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top, it.hb.position.z + f.sz); f.g.rotation.set(0, f.kind === 2 ? 0 : 0, 0); f.g.scale.setScalar(1); }
         const early = p < 0.4, mat0 = early && f.from ? f.from : m; // first half: the old cloth, second half: the new one
-        if (f.alt) { const pf = PERF.on; f.alt.visible = pf; for (const o of f.stat) o.visible = !pf; f.altCl.material = m; if (pf) f.altCl.rotation.y = 0; }
+        const own0 = early && f.from ? f.old : o, L = own0 >= 0 && hasFlag(own0) ? own0 + 1 : 0; // the side whose cloth is up now, and its own design (flag-skin.js)
+        if (f.alt) { const pf = PERF.on || L > 0; f.alt.visible = pf; for (const o of f.stat) o.visible = !pf; f.altCl.material = L ? FM.white : m; f.altCl.userData.logo = L; if (pf) f.altCl.rotation.y = 0; } // an awning gives way to a flag on a pole when the holder has its own design
         for (const o2 of f.cl) o2.material = f.kind === 2 && o2.userData.stripe ? (o < 0 ? FM.grey2 : FM.cream) : mat0;
+        if (f.kind !== 2) for (const o2 of f.cl) { o2.userData.logo = L; if (L) o2.material = FM.white; }
         if (f.sw) f.sw.rotation.y = PERF.on ? 0 : Math.sin(now / 1000 * 2.2 + f.ph) * 0.3 * (0.35 + 0.65 * PL.WIND.gust.value); // performance mode: the cloth hangs still
         if (f.kind === 0 && f.sw) { // flag: the old one slides down the pole, the new one is hoisted
           const hi = FLAGH - 0.22, lo = 0.12, y = p >= 1 ? hi : early ? hi - (hi - lo) * ease(p / 0.4) : lo + (hi - lo) * ease((p - 0.4) / 0.6);

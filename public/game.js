@@ -65,6 +65,8 @@ import{pickUpdate}from'./pick.js';
 import{tacUpdate}from'./tac-pick.js';
 import{vsUpdate,endedShow,endedHide,endedOpen,replayHud}from'./flow.js';
 import{createMusic}from'./music.js';
+import{selectedDesign}from'./flag-design.js';
+import{setFlag}from'./flag-skin.js';
 
 const I18N={
 de:{title:'No Man\'s Table',helpBtn:'Hilfe',
@@ -113,7 +115,7 @@ GAME=id;
 if(store.get('wf_name')||BOTREQ==='tutorial'){connect();return}
 GATE=true;ui()}
 function connect(){const proto=location.protocol==='https:'?'wss':'ws';WS=new WebSocket(`${proto}://${location.host}/api/games/${GAME}/ws`);
-WS.onopen=()=>WS.send(JSON.stringify({type:'join',color:COL.own,name:store.get('wf_name')||TUTNAME||'',token:store.get('wf_token:'+GAME)||undefined}));
+WS.onopen=()=>{WS.send(JSON.stringify({type:'join',color:COL.own,name:store.get('wf_name')||TUTNAME||'',token:store.get('wf_token:'+GAME)||undefined}));const fd=selectedDesign();if(fd)WS.send(JSON.stringify({type:'flag',flag:fd}))};
 WS.onmessage=e=>{const m=JSON.parse(e.data);
 if(m.type==='joined'){JOINED=true;if(BOTREQ&&m.seat!==null){send({type:'bot',level:BOTREQ,lang:LANG});BOTREQ=null}if(m.token)store.set('wf_token:'+GAME,m.token);SEAT=m.seat;ME=SEAT===null?0:SEAT;R.snapYaw(baseYaw());R.setSeat(ME);if(MK==='disc'){MK=null;$('msg').textContent=''}}
 else if(m.type==='state')onState(m.state);
@@ -169,7 +171,7 @@ const t='◧ '+(LANG==='de'?'Analyse':'Analysis');if(t!==VBT){VBT=t;VB.textConte
 const w=MB.offsetWidth;if(w!==VBW){VBW=w;VB.style.left=(MB.offsetLeft+w+8)+'px'}}
 const winnerName=()=>SESS.winner===0||SESS.winner===1?nameOf(SESS.winner):'';
 function showEnded(done){endedShow({lang:LANG,replayDone:done,winner:winnerName(),onMenu:toMenu,onReplay:()=>{REPDONE=false;if(SESS.startReplay()){resetField();CDW=false}}})}
-function onState(st){const prev=S.ph;if((st.ph==='lobby'||st.ph==='pick'||st.ph==='tac')&&prev==='over')newMatchColors();setFoeColor(st.colors?.[st.seat===1?0:1]);SESS.setState(st);S.ph=SESS.ph==='play'?'bat':SESS.ph;
+function onState(st){const prev=S.ph;if((st.ph==='lobby'||st.ph==='pick'||st.ph==='tac')&&prev==='over')newMatchColors();setFoeColor(st.colors?.[st.seat===1?0:1]);{const me=st.seat===1?1:0,fs=st.flags||[];setFlag(me,fs[me]||selectedDesign());setFlag(1-me,fs[1-me]||null)}SESS.setState(st);S.ph=SESS.ph==='play'?'bat':SESS.ph;
 // an old address of a finished game: ask first, nothing starts by itself
 if(S.ph==='over'&&prev==='lobby'&&!ENDSEEN){ENDSEEN=true;showEnded(false)}
 if(S.ph!=='over'){endedHide();hideMatchEnd();stopTally();ENDWAIT=0;ENDSEEN=true}

@@ -613,3 +613,11 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 ## Einheitenmenü standardmäßig ausgeklappt (seit 18.12.2026, Bene)
 
 - `unitsOpen` in `game.js` startet mit `true`: alle vier Tier-Zeilen der Einheiten-Leiste sind beim Spielstart offen; ein Klick auf einen Tier-Knopf klappt sie weiter zu und wieder auf.
+
+## Flaggen-Designer (seit 18.12.2026, Bene)
+
+- Hauptmenü-Punkt „Flaggen-Designer“ (`flag-designer.js`, Stile am Ende von `start.css`): Fläche 620 × 400 (31:20 = die Fahne auf den Häusern, `FLAG_W`/`FLAG_H`), 25 geometrische Formen (`SHAPES` in `flag-design.js`), je Ebene Lage, Breite, Höhe, Drehung, Verzerrung (Scherung), Farbe, Deckkraft; bis zu 20 Ebenen (`MAX_LAYERS`), Ziehen auf der Fläche verschiebt, Klick wählt die oberste Ebene darunter; 5 Speicherplätze (`SLOTS`, localStorage `wf_flags` = `{slots, sel}`), „Im Spiel verwenden“ wählt den Platz.
+- Daten ohne DOM in `flag-design.js` (`cleanDesign` prüft und begrenzt, der Server nutzt es auch). Ein Entwurf ist `{b: Hintergrund, l: [[form, x, y, w, h, rot, schräg, farbe, deckkraft], …]}`.
+- Mehrspieler: Nachricht `flag` (Entwurf oder `null`) beim Beitreten und im Spiel; der Raum speichert ihn je Platz (`Player.flag`) und schickt `state.flags`; beide Seiten sehen die Flagge des anderen (`onState` in `game.js` → `setFlag(team, entwurf)`). Ohne Entwurf bleibt die Teamfarbe.
+- Darstellung (`flag-skin.js`): ein Atlas (links Team 0, rechts Team 1) als Canvas-Textur. Fahnen der Basis (`makeFx` in `models3d.js`): Material mit Bild, UV aus der Mitte auf das Seitenverhältnis zugeschnitten (`flagRect`), Basis wird neu gebaut (`onFlags` in `render3d.js`). Häuser (`city3d.js`): Instanz-Attribut `aLogo` (0 keins, 1/2 Team 0/1), im Shader `diffuseColor` aus dem Atlas (Programmschlüssel `flagwave3`); das Banner zeigt das mittlere Drittel; eine Markise wird bei eigener Flagge zur Fahne am Mast (wie im Performance-Modus). Gilt für Häuser, die die Seite hält (Halter-Wechsel blendet wie bisher über).
+- Test `test/flag-design.test.ts`. **Von der KI gewählt:** Formenauswahl, Größen und Grenzen der Regler, Zuschnitt aus der Mitte, Markise → Fahne, Speicher im Browser (nicht am Konto).
