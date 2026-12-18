@@ -93,3 +93,4 @@
 #pick .fc-lock>:not(.fc-ribbon){opacity:.4}
 #pick .fc-ribbon{position:absolute;left:0;right:0;top:34%;z-index:2;padding:10px 0;background:#000c;border-block:1px solid #ffffff66;color:#fff;text-transform:uppercase;letter-spacing:.3em;font-size:clamp(14px,1.3vw,22px);text-align:center;opacity:1}
 #pick .fc-lock .fc-go{border-style:dashed;background:none;color:inherit}
+#pick .fc-p .lore-style,#pick .fc-p .lore-style .hl{font-weight:700}

@@ -3864,6 +3864,53 @@
           "text": "Hauptmenü: Hinweis an Tester"
         }
       ]
+    },
+    {
+      "id": "fraktionen-spielstil",
+      "status": "test",
+      "version": 379,
+      "theme": "Menü",
+      "icon": "info",
+      "title": "Neue Spielstil-Beschreibungen der Fraktionen",
+      "what": "Die Spielstil-Sätze der vier Fraktionen in der Fraktionsauswahl und im Einheitenmenü sind neu: Terra Firma „solider Allrounder, einsteigerfreundlich, hochtechnologisiert und rohstoffintensiv“, Drogenkartell „schnelle, billige Einheiten, früh Geld horten, abhängig von Stadtkontrolle“, Krasny Vektor „schwere Fahrzeuge, rohe Feuerkraft, alles rollt, solange das Öl fließt“, Rebellen „taktisch, infanterielastig, Gegner überlisten“. Deutsch und Englisch.",
+      "try": "Fraktionsauswahl und Einheitenmenü öffnen: bei jeder Fraktion steht der neue Spielstil-Satz.",
+      "why": "Bene: neue Beschreibungen der Spielstile.",
+      "details": [
+        "LORE in public/factions.js, nur der Spielstil-Satz ersetzt, die Mechanik-Beschreibung bleibt",
+        "Nicht im Browser geprüft"
+      ],
+      "commits": [
+        {
+          "sha": "cd236aa",
+          "text": "Neue Spielstil-Beschreibungen der Fraktionen"
+        },
+        {
+          "sha": "0c53683",
+          "text": "Spielstil fett, eine Leerzeile Abstand"
+        }
+      ],
+      "history": [
+        {
+          "id": "fraktionen-spielstil-2",
+          "version": 379,
+          "theme": "Menü",
+          "icon": "info",
+          "title": "Spielstil fett, eine Leerzeile Abstand",
+          "what": "In der Fraktionsauswahl und im Einheitenmenü steht der Spielstil-Satz jetzt fett, mit einer Leerzeile Abstand zur Beschreibung der Fraktion.",
+          "try": "Fraktionsauswahl und Einheitenmenü öffnen: Beschreibung, Leerzeile, dann „Spielstil: …“ in Fett.",
+          "why": "Bene: Beschreibung und Spielstil besser formatieren.",
+          "details": [
+            "loreHtml in factions.js teilt am Wort „Spielstil“/„Playstyle“",
+            "Im Einheitenmenü im Browser geprüft, die Fraktionsauswahl nicht"
+          ],
+          "commits": [
+            {
+              "sha": "0c53683",
+              "text": "Spielstil fett, eine Leerzeile Abstand"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
