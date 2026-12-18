@@ -230,7 +230,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Lautstärke und Zoom (seit 18.12.2026, Bene)
 
-- Alle Geräusche auf dem Spielfeld (`sfx()` in `game.js`) werden leiser, je weiter die Kamera herausgezoomt ist: Faktor `min(1, cam.zoom)^1.4` (Zoom 1 und näher = volle Lautstärke, weitester Zoom 0,5 = 38 %). Gilt beim Entstehen des Geräuschs (auch für die Schleifen-Stimme der Uzi, die ihre Lautstärke bei jedem Schuss nachzieht). Musik und Oberflächen-Töne bleiben unberührt.
+- Alle Geräusche auf dem Spielfeld (`sfx()` in `game.js`) werden leiser, je weiter die Kamera herausgezoomt ist: Faktor `min(1, cam.zoom / 1.6)^2` (seit 18.12.2026 stärker und früher: ab Zoom 1,6 und näher volle Lautstärke, Zoom 1 = 39 %, Zoom 0,7 = 19 %, weitester Zoom 0,5 = 10 %; vorher `min(1, zoom)^1.4`: ab Zoom 1, weitester 38 %). Gilt beim Entstehen des Geräuschs (auch für die Schleifen-Stimme der Uzi, die ihre Lautstärke bei jedem Schuss nachzieht). Musik und Oberflächen-Töne bleiben unberührt.
 
 ## Sturmsoldat-Schussgeräusch (seit 18.12.2026, Bene)
 
