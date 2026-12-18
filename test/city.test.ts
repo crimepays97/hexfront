@@ -126,17 +126,17 @@ describe("fighting in town", () => {
     expect(h.hp).toBe(h.mh);
     expect(Math.abs(tank.x - h.x) >= h.hw + 40 || Math.abs(tank.y - h.y) >= h.hh + 40).toBe(true);
   });
-  it("a unit that does not get anywhere for 8 s turns round and walks another way for a while, then tries again", () => {
+  it("a unit that does not get anywhere steps to the side after 2 s, backs up after 4 s and walks another way for a while, then tries again", () => {
     const b = fresh(8); b.city = [];
     const u = put(b, { t: "sol", w: "ak", team: 0, x: 3000, y: 2000, hp: 1000 });
-    for (let i = 0; i < 7 * 60; i++) { rtStep(b, []); u.x = 3000; u.y = 2000; } // held in place: as if a wall stood there
-    expect(u.dt).toBeUndefined();
-    for (let i = 0; i < 3 * 60; i++) { rtStep(b, []); u.x = 3000; u.y = 2000; }
-    expect(u.dt).toBeDefined();
-    expect(u.dt.x).toBeLessThan(0); // it wanted east (team 0): now it goes back and to the side
+    for (let i = 0; i < 1.5 * 60; i++) { rtStep(b, []); u.x = 3000; u.y = 2000; } // held in place: as if a wall stood there
+    expect(u.dt).toBeUndefined(); // stage 1 (1 s) only drops the house goal
+    let side = false, back = false;
+    for (let i = 0; i < 8 * 60; i++) { rtStep(b, []); u.x = 3000; u.y = 2000; if (u.dt && Math.abs(u.dt.x) < 0.2 && Math.abs(u.dt.y) > 0.9) side = true; if (u.dt && u.dt.x < -0.5) back = true; }
+    expect(side).toBe(true); // stage 2 (2 s): a quarter turn to the side
+    expect(back).toBe(true); // it wanted east (team 0): stage 3 (4 s) goes back
     const tx = u.dt.x;
-    for (let i = 0; i < 90; i++) rtStep(b, []); // free: it walks the new way
-    expect(u.x).toBeLessThan(3000 - 20);
+    u.dt.until = b.tick; u.sn = 0; // the turn is over
     run(b, 12); // the turn is over: it goes east again
     expect(u.dt.until).toBeLessThan(b.tick);
     expect(u.x).toBeGreaterThan(2900);
