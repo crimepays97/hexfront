@@ -976,7 +976,7 @@
     {
       "id": "guerillero",
       "status": "test",
-      "version": 303,
+      "version": 315,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -1086,6 +1086,10 @@
         {
           "sha": "ad32408",
           "text": "Panzerfaust Sprengradius halbiert, Molotow Reichweite 500"
+        },
+        {
+          "sha": "41479b9",
+          "text": "Grosser Tunnelausgang der Rebellen"
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -1319,6 +1323,28 @@
             {
               "sha": "ad32408",
               "text": "Panzerfaust Sprengradius halbiert, Molotow Reichweite 500"
+            }
+          ]
+        },
+        {
+          "id": "grosser-tunnelausgang",
+          "version": 315,
+          "theme": "Spielregeln",
+          "icon": "🫡",
+          "title": "Großer Tunnelausgang der Rebellen",
+          "what": "Neue Befestigung für die Rebellen: ein großer Tunnelausgang für 500.000 $. Ist er gebaut, erscheinen alle neuen Einheiten dort statt an der eigenen Basis.",
+          "try": "Als Rebellen im Befestigungs-Menü die Karte \"Großer Tunnelausgang\" wählen und einmal hinter den eigenen Einheiten klicken, höchstens bis zur eigenen Stadtgrenze. Nach 5 Sekunden Bau beim nächsten Tick schauen, wo die Einheiten erscheinen. Dann ihn vom Gegner zerstören lassen: danach erscheinen sie wieder an der Basis.",
+          "why": "Ben wollte den Rebellen einen vorgeschobenen Spawn-Punkt geben, der angreifbar ist.",
+          "details": [
+            "500.000 $, 1000 Leben, nur ein Ausgang je Seite.",
+            "Setzbar nur hinter den eigenen Einheiten und höchstens bis zur eigenen Stadtgrenze.",
+            "Nach 5 Sekunden Bauzeit der neue Spawn-Punkt aller eigenen Einheiten (statt der Basis).",
+            "Der Gegner kann ihn zerstören; er läuft nie ab. Danach wieder Spawn an der Basis."
+          ],
+          "commits": [
+            {
+              "sha": "41479b9",
+              "text": "Grosser Tunnelausgang der Rebellen"
             }
           ]
         }

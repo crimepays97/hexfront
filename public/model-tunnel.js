@@ -15,12 +15,13 @@ function board(b, p0, p1, w, t, col) {
   b.hull(pts, col);
 }
 
-export function buildTunnel({ g, mat, S, sh, exit }) {
+export function buildTunnel({ g, mat, S, sh, exit, big }) {
   const base = new THREE.Group();
   g.add(base);
   const b = parts(S);
   if (!exit) entrance(b, sh); else hidden(b);
   b.flush(base, mat);
+  if (big) base.scale.setScalar(1.9); // the large exit (tex): the same timber mouth, nearly twice as big
   return {};
 }
 
