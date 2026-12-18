@@ -23,7 +23,7 @@ export function buildHalcon({ g, mat, S, sh }) {
 
   P.at(0, 0, 0, Z, () => {
     // ---- fuselage: nose, cabin, then the boom ----
-    loft([[14, 0.5, 2.0, 3.8], [13, 1.3, 1.5, 5.0], [11.6, 2.1, 1.15, 6.6], [9.6, 2.8, 1.0, 8.2], [6, 3.1, 1.0, 8.8], [1.5, 3.2, 1.1, 9.0], [-3, 3.15, 1.3, 8.9], [-7, 2.85, 1.9, 8.4], [-9.6, 2.3, 2.9, 7.8]], HULL);
+    loft([[9.6, 2.8, 1.0, 8.2], [6, 3.1, 1.0, 8.8], [1.5, 3.2, 1.1, 9.0], [-3, 3.15, 1.3, 8.9], [-7, 2.85, 1.9, 8.4], [-9.6, 2.3, 2.9, 7.8]], HULL);
     loft([[-9.6, 2.3, 2.9, 7.8], [-12.4, 1.5, 3.8, 7.2], [-17, 1.05, 4.4, 6.7], [-21, 0.85, 4.5, 6.5], [-25, 0.7, 4.5, 6.4]], HULL);
     P.hull([[12, -1.1, 1.0], [12, 1.1, 1.0], [-6, -1.4, 1.2], [-6, 1.4, 1.2], [11, -1.0, 1.35], [11, 1.0, 1.35], [-6, -1.2, 1.55], [-6, 1.2, 1.55]], DARK); // belly panel
     // ---- engine deck: a wide hump with two intakes, a gearbox fairing and the exhausts ----
@@ -35,10 +35,19 @@ export function buildHalcon({ g, mat, S, sh }) {
       for (const x of [2, -1.4, -4.8]) P.box(x, s * 2.1, 0.5, 1.6, 10.1, 0.12, DARK); // louvres
     }
     // ---- glazing: windscreen, roof windows, chin windows, big cabin windows ----
-    P.hull([[11.8, -1.4, 3.6], [11.8, 1.4, 3.6], [9.8, -2.5, 3.4], [9.8, 2.5, 3.4], [11.2, -0.9, 5.4], [11.2, 0.9, 5.4], [8.8, -2.5, 8.35], [8.8, 2.5, 8.35]], GLASS);
-    P.box(10.1, 0, 0.35, 5.2, 5.4, 3.2, HULL_D); // the central windscreen post
+    // the nose: a hull below, the whole upper nose is one big windscreen of glass (no hull behind it), slim posts at the edges and in the middle
+    const NS = [[14.2, 0.3, 2.5, 3.5], [13.6, 0.85, 1.9, 4.4], [12.8, 1.4, 1.5, 5.3], [11.6, 2.1, 1.15, 6.6], [9.6, 2.8, 1.0, 8.2]];
+    const lo = (x, hw, zb, zt) => { const h = zt - zb; return [[x, -hw * 0.6, zb], [x, hw * 0.6, zb], [x, -hw, zb + 0.28 * h], [x, hw, zb + 0.28 * h], [x, -hw, zb + 0.5 * h], [x, hw, zb + 0.5 * h]]; };
+    const up = (x, hw, zb, zt) => { const h = zt - zb; return [[x, -hw, zb + 0.5 * h], [x, hw, zb + 0.5 * h], [x, -hw, zb + 0.7 * h], [x, hw, zb + 0.7 * h], [x, -hw * 0.7, zt], [x, hw * 0.7, zt]]; };
+    for (let i = 0; i < NS.length - 1; i++) { P.hull([...lo(...NS[i]), ...lo(...NS[i + 1])], HULL); P.hull([...up(...NS[i]), ...up(...NS[i + 1])], GLASS); }
+    for (let i = 0; i < NS.length - 1; i++) for (const s of [-1, 1]) { // the posts: one at each edge of the glass, one over the middle
+      const a = NS[i], b = NS[i + 1], za = a[2] + 0.7 * (a[3] - a[2]), zb = b[2] + 0.7 * (b[3] - b[2]);
+      P.tube([a[0], s * a[1] * 1.01, za], [b[0], s * b[1] * 1.01, zb], 0.17, 0.17, HULL_D, 5);
+      P.tube([a[0], s * a[1] * 0.7, a[3] + 0.05], [b[0], s * b[1] * 0.7, b[3] + 0.05], 0.15, 0.15, HULL_D, 5);
+    }
+    P.tube([13.8, 0, 3.55], [9.6, 0, 8.3], 0.16, 0.16, HULL_D, 5); // centre post
+    P.tube([11.9, -1.7, 5.0], [11.9, 1.7, 5.0], 0.13, 0.13, HULL_D, 5); // one cross brace low in the glass
     for (const s of [-1, 1]) {
-      P.hull([[11.6, s * 1.6, 2.0], [11.6, s * 2.0, 2.4], [9.2, s * 2.9, 1.9], [9.2, s * 2.9, 3.4], [11.6, s * 1.6, 3.2]], GLASS); // chin windows
       patch(s, 2.85, [[9.2, 3.2], [8.2, 3.0], [8.0, 7.6], [9.4, 7.0]], GLASS); // cockpit side window
       patch(s, 3.17, [[6.4, 4.4], [2.0, 4.4], [2.0, 7.4], [6.4, 7.4]], GLASS_L); // cabin window front
       patch(s, 3.2, [[-1.0, 4.5], [-5.2, 4.6], [-5.2, 7.3], [-1.0, 7.4]], GLASS_L); // cabin window rear (sliding door)
