@@ -2640,6 +2640,28 @@
           "text": "Búfalo, Matador, Halcón: HP und Reichweite"
         }
       ]
+    },
+    {
+      "id": "hoodlum-sound",
+      "status": "test",
+      "version": 324,
+      "theme": "Ton",
+      "icon": "sound",
+      "title": "Neues Hoodlum-Waffengeräusch",
+      "what": "Das Geräusch der Hoodlum-Uzi ist jetzt eine echte Aufnahme. Feuert eine Gruppe lange ohne Pause, läuft sie nahtlos in einer Schleife; am Ende klingt der letzte Schuss aus.",
+      "try": "Mehrere Hoodlums lange feuern lassen: dichter Dauerfeuer-Klang ohne Knackser. Kurzes Feuern endet mit einem Ausklang. Gilt auch für die Schützen auf dem Narco-Pickup.",
+      "why": "Bene lieferte die Aufnahme.",
+      "details": [
+        "Eine Stimme je Schützengruppe, höchstens 3 gleichzeitig",
+        "Bis die Datei geladen ist, spielt der alte synthetische Klang",
+        "Die Aufnahme ist schneller als die echte Feuerrate (Vollauto-Klang)"
+      ],
+      "commits": [
+        {
+          "sha": "04d8cfe",
+          "text": "Hoodlum-Waffengeräusch als nahtlose Schleife"
+        }
+      ]
     }
   ]
 }
