@@ -3,7 +3,7 @@
 // as the camera comes closer (a model photographed from near has a shallow depth of field, from far it has none). Far out the picture is
 // untouched and the tilt-shift of render3d.js gives the table-model look as before; while zooming in the tilt-shift is faded out and this
 // pass takes over, both as smooth functions of the zoom. In the follow view the focus lies on the target of the unit or, without one, on
-// what the middle of the picture shows (an autofocus that settles softly).
+// what the middle of the picture shows, a little above the horizon line so that the ground in front of the lens does not pull the focus down, sky and far things count as 40 (an autofocus that settles softly).
 // How it is drawn (after Jimenez 2014 / the usual half-resolution gather): 1) half resolution: colour and signed circle of confusion, the
 // four pixels weighted so that sharp foreground does not leak into the blurred background; 2) a gather over a disc of 101 fixed taps that
 // behaves like a scatter: a tap only counts where its own circle reaches the pixel, near and far field are summed apart, the near field
@@ -16,9 +16,10 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 const SCALE = 34; // circle radius in pixels at 900 px height per (1 / world unit) of focus difference, at the field of view of the orbit camera
 const ZOOM_IN = [1.5, 5]; // orbit camera: below zoom 1.5 the pass is off, from zoom 5 on it has its full strength
 const TILT_OUT = [2.5, 8]; // the tilt-shift of render3d.js fades out between these zooms
-const MAX_FAR = 14, MAX_NEAR = 14, MAX_NEAR_FOLLOW = 5; // largest circle radius in pixels at 900 px height (the own weapon in the follow view stays readable)
-const FOLLOW_GAIN = 1.5; // the follow view has a wide lens (72 degrees), which alone would blur very little
+const MAX_FAR = 14, MAX_NEAR = 14, MAX_NEAR_FOLLOW = 3; // largest circle radius in pixels at 900 px height (the own weapon in the follow view stays readable)
+const FOLLOW_GAIN = 0.7; // the follow view has a wide lens (72 degrees), which alone would blur very little
 const FOCUS_RANGE = [0.35, 40]; // the autofocus of the follow view stays between these distances (world units)
+const AUTO_MIN = 1.4, AUTO_MAX = 14; // follow view: nearest distance the autofocus looks at and farthest (sky and far streets count as this); world units, the own gun is nearer
 const RINGS = 5;
 
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
@@ -43,7 +44,7 @@ register('dof', {
     // the focus distance, kept in one pixel: the wanted value comes from the camera (uCpu) or from the depth around the middle of the picture, and is followed softly
     const mFocus = mat({ tPrev: { value: null }, uCpu: { value: 5 }, uUseCpu: { value: 1 }, uK: { value: 1 }, uRange: { value: new T.Vector2(FOCUS_RANGE[0], FOCUS_RANGE[1]) } },
       'uniform sampler2D tDepth; uniform sampler2D tPrev; uniform float uCpu; uniform float uUseCpu; uniform float uK; uniform vec2 uRange;\n' +
-      'void main(){ float s = 0.0, w = 0.0; for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) { float k = 1.0 / (1.0 + float(i * i + j * j)); s += k / max(texture2D(tDepth, vec2(0.5) + vec2(float(i) * 0.018, float(j) * 0.028)).r, 0.01); w += k; }\n' +
+      'void main(){ float s = 0.0, w = 0.0; for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) { float k = 1.0 / (1.0 + float(i * i + j * j)); s += k / clamp(texture2D(tDepth, vec2(0.5, 0.56) + vec2(float(i) * 0.018, float(j) * 0.028)).r, uRange.x, uRange.y); w += k; }\n' +
       '  float want = mix(clamp(w / max(s, 1e-6), uRange.x, uRange.y), uCpu, uUseCpu); float prev = texture2D(tPrev, vec2(0.5)).r;\n' +
       '  float o = prev > 0.0 ? 1.0 / mix(1.0 / prev, 1.0 / want, uK) : want; gl_FragColor = vec4(clamp(o, 0.01, 2000.0), 0.0, 0.0, 1.0); }');
     // 1) half resolution: colour and circle. Of the four pixels the one that decides is the farthest from the focus (the near field wins a tie);
@@ -121,6 +122,7 @@ register('dof', {
       const tg = FL.u && FL.u.tg && !FL.u.tg.dead ? FL.u.tg : null;
       if (tg) { s.p.copy(ctx.f2w(tg.x, tg.y, 12)).applyMatrix4(ctx.ZG.matrixWorld).sub(cam.position); const d = s.p.dot(s.dir); if (d > FOCUS_RANGE[0]) { cpu = Math.min(FOCUS_RANGE[1], d); use = 1; } }
     } else if (s.dir.y < -0.02) { cpu = Math.max(0.05, -cam.position.y / s.dir.y); use = 1; } // orbit: the point of the field plane the camera looks at
+    mFocus.uniforms.uRange.value.set(follow ? AUTO_MIN : FOCUS_RANGE[0], follow ? AUTO_MAX : FOCUS_RANGE[1]); // without a target the autofocus ignores what is closer than this: the own weapon and body in the lens
     mFocus.uniforms.uCpu.value = cpu || 5; mFocus.uniforms.uUseCpu.value = use;
     mFocus.uniforms.uK.value = !follow || s.wasFollow !== follow ? 1 : 1 - Math.exp(-Math.min(0.1, frame.dt || 0.016) * 5); // the orbit zoom is smooth already; in the follow view the focus settles
     s.wasFollow = follow;
@@ -132,6 +134,6 @@ register('dof', {
     const u = ctx.anchors.tilt.uniforms.uAmt; if (s.tiltBase !== null && u.value === s.tiltSet) u.value = s.tiltBase;
     ctx.post.remove(s.pass); s.depth.release();
   },
-  cost: null,
+  cost: 0.65, // ms, median of two runs, 7 agents on the GPU at once (node test/hq-post2.mjs cost dof)
   skins: ['desert'],
 });
