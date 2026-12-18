@@ -34,13 +34,13 @@ describe("faction gate and prices", () => {
 });
 
 describe("recruit squad (Krasny Vektor)", () => {
-  it("one card spawns three soldiers with the AK and 80 HP each, one place of the order", () => {
+  it("one card spawns three soldiers with the AK and 100 HP each, one place of the order", () => {
     const b = world(["krasny", "cartel"]);
     expect(rtApply(b, 0, { type: "queue", key: "rek", d: 1 })).toBeNull();
     run(b, 21);
     const men = b.units.filter((u) => u.team === 0 && u.card === "rek");
     expect(men.length).toBe(3);
-    for (const u of men) { expect(u.t).toBe("sol"); expect(u.w).toBe("ak"); expect(u.mh).toBe(80); }
+    for (const u of men) { expect(u.t).toBe("sol"); expect(u.w).toBe("ak"); expect(u.mh).toBe(100); }
     expect(new Set(men.map((u) => u.id)).size).toBe(3);
     expect(b.units.filter((u) => u.team === 0 && u.card === "uzi").length).toBe(0);
   });
@@ -51,7 +51,7 @@ describe("recruit squad (Krasny Vektor)", () => {
     const hood = mk(b, { t: "sol", w: "ak", team: 0, x: 500, y: 500 });
     expect(rek.w).toBe(hood.w);
     expect(statsFor(b, rek)).toMatchObject({ d: 12, r: 700, cd: 0.7 });
-    expect(rek.mh).toBe(80);
+    expect(rek.mh).toBe(100);
   });
   it("Aegis bonus (+10 % HP) applies on top: 88", () => {
     const b = world(["aegis", "cartel"]);
