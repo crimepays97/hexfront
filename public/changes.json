@@ -2028,7 +2028,7 @@
     {
       "id": "kartell-support",
       "status": "test",
-      "version": 306,
+      "version": 310,
       "theme": "Einheiten",
       "icon": "🚙",
       "title": "Kartell: Schmuggler und Schutzgelderpresser",
@@ -2045,6 +2045,34 @@
         {
           "sha": "edbe28b",
           "text": "Schmuggler und Schutzgelderpresser: Regeln, Karten, Modelle, Test"
+        },
+        {
+          "sha": "875296b",
+          "text": "Kartell kann keine Arbeiter anwerben, dafür +2.000 $/s Grundeinkommen"
+        }
+      ],
+      "history": [
+        {
+          "id": "kartell-keine-arbeiter",
+          "version": 310,
+          "theme": "Fraktionen",
+          "icon": "worker",
+          "title": "Kartell: keine Arbeiter, mehr Grundeinkommen",
+          "what": "Das Drogenkartell kann keine Arbeiter mehr anwerben. Dafür verdient es von Anfang an 2.000 $ pro Sekunde mehr: 3.500 statt 1.500 $/s.",
+          "try": "Ein Match als Kartell starten: Die Arbeiter-Karte fehlt in der Tier-I-Zeile, unter dem Geld steht + 3.500 $/s. Im Forschungszentrum fehlt das Doping für Arbeiter.",
+          "why": "Bene: neue Regel fürs Kartell, kein Arbeiter-Aufbau, dafür sofort mehr Geld.",
+          "details": [
+            "Keine Arbeiter: Karte weg, der Server lehnt das Anwerben ab, der Bot versucht es nicht",
+            "+2.000 $/s Grundeinkommen ab Spielbeginn (alle Boni wie Häuser-Mehrheit und Kartellboss rechnen darauf)",
+            "Von der KI gewählt: die Forschung „Doping“ (Arbeiter +25 %) ist für das Kartell gesperrt, weil sie ohne Arbeiter nichts bringt",
+            "Im Fraktions-Auswahlbild steht der Vorteil beim Kartell"
+          ],
+          "commits": [
+            {
+              "sha": "875296b",
+              "text": "Kartell kann keine Arbeiter anwerben, dafür +2.000 $/s Grundeinkommen"
+            }
+          ]
         }
       ]
     },
