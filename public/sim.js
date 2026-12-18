@@ -1186,7 +1186,7 @@ export function stepBattle(b, ev) {
     if (!e || (run && b.rt)) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
       if (b.rt && !d.bld && !stuck) {
-        const hg = tunnelPull(b, u) ?? (b.hz && !UNITS[u.t].air && !d.smug ? (u.t === "bsv" ? bossCarGoal(b, u) : d.extort ? extortGoal(b, u) : d.boss ? bossGoal(b, u) : u.esc !== undefined ? escortGoal(b, u) : null) ?? houseGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
+        const hg = tunnelPull(b, u) ?? (b.hz && !UNITS[u.t].air ? (u.t === "bsv" ? bossCarGoal(b, u) : d.extort ? extortGoal(b, u) : d.boss ? bossGoal(b, u) : u.esc !== undefined ? escortGoal(b, u) : null) ?? houseGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
         if (hg) {
           if (hg.hold) continue;
           const way = cityWay(b, u, townClass(u.t)), hx = hg.x - u.x, hy = hg.y - u.y, hl = len(hx, hy) || 1;
@@ -1375,24 +1375,31 @@ function sideGuns(b, u, dt, ev) {
 }
 /** The bed gunners of the Narco-Pickup: the left one takes the nearest enemy to the left and behind, the right one to the right and behind; `u.na[k]` is the angle he fires at (for the model). */
 function narGuns(b, u, dt, ev) {
-  const S = NAR, hd = (u.a ?? (u.team === 1 ? PI : 0)) + (u.yaw ?? 0), reach = S.r; // the body as it stands, drift (yaw) included
+  const S = NAR, reach = S.r;
   u.sg ??= [0, 0];
   u.na ??= [undefined, undefined];
   for (let k = 0; k < 2; k++) {
     u.sg[k] = Math.max(0, u.sg[k] - dt);
     if (u.sg[k] > 1e-9) continue;
-    const side = k ? -1 : 1;
-    let foe = null, best = reach;
-    for (const o of b.units) {
-      if (o.team === u.team || o.dead || o.home || o.hid || o.away || UNITS[o.t].air || UNITS[o.t].wire) continue;
-      const dx = o.x - u.x, dy = o.y - u.y;
-      if (dx > best || dx < -best || dy > best || dy < -best) continue;
-      const l = len(dx, dy);
-      if (l > best) continue;
-      const rel = datan2(dy, dx) - hd, r = side * datan2(dsin(rel), dcos(rel));
-      if (r < S.from || (b.city && cityBlocked(b.city, u.x, u.y, o.x, o.y))) continue;
-      foe = o; best = l;
+    // 360 degrees (Bene 18.12.2026): each gunner picks his own target, independent of the other: he keeps his target while it is in range and in sight,
+    // and otherwise takes the nearest one the other does not shoot at (with only one foe both shoot it)
+    u.nt ??= [undefined, undefined];
+    const ok = (o) => o && !o.dead && !o.home && !o.hid && !o.away && o.team !== u.team && !UNITS[o.t].air && !UNITS[o.t].wire && len(o.x - u.x, o.y - u.y) <= reach && !(b.city && cityBlocked(b.city, u.x, u.y, o.x, o.y));
+    let foe = u.nt[k] !== undefined ? b.units.find((o) => o.id === u.nt[k]) : null;
+    if (!ok(foe)) {
+      foe = null;
+      let best = 1e9, other = u.nt[1 - k];
+      for (const o of b.units) {
+        if (o.team === u.team || o.dead || o.home || o.hid || o.away || UNITS[o.t].air || UNITS[o.t].wire) continue;
+        const dx = o.x - u.x, dy = o.y - u.y;
+        if (dx > reach || dx < -reach || dy > reach || dy < -reach) continue;
+        const l = len(dx, dy);
+        if (l > reach || (b.city && cityBlocked(b.city, u.x, u.y, o.x, o.y))) continue;
+        const c = l + (o.id === other ? 200 : 0);
+        if (c < best) { foe = o; best = c; }
+      }
     }
+    u.nt[k] = foe ? foe.id : undefined;
     u.sg[k] = S.cd - DT / 2;
     if (!foe) { u.na[k] = undefined; continue; }
     const an = datan2(foe.y - u.y, foe.x - u.x), x = u.x + dcos(an) * S.out, y = u.y + dsin(an) * S.out, BS = 2109;
