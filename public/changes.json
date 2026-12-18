@@ -4626,6 +4626,29 @@
           ]
         }
       ]
+    },
+    {
+      "id": "fraktions-hauptgebaeude",
+      "status": "test",
+      "version": 412,
+      "theme": "Basis",
+      "icon": "building",
+      "title": "Hauptgebäude für jede Fraktion",
+      "what": "Jede Basis hat ein eigenes Hauptgebäude, passend zur gewählten Fraktion: Terra Firma ein UNO-Hochhaus, Krasny Vektor zwei verspiegelte Glaszylinder nach dem Wagner-Center, das Kartell eine Hacienda mit Pool und Goons, die auf dem Anwesen patrouillieren, die Rebellen ein Tunnel im Erdhügel mit Sandsäcken, Kisten und Fässern davor. Reine Kulisse.",
+      "try": "Ein Spiel gegen den Bot mit je einer Fraktion starten und zur eigenen Basis zoomen: das Hauptgebäude steht hinter den Hofgebäuden, vor der Waffenfabrik. Alle vier sieht man auch in der Modell-Galerie.",
+      "why": "Bene: jede Fraktion soll ein eigenes Hauptgebäude haben.",
+      "details": [
+        "base-hq.js, Platz HQ_AT in rt.js",
+        "Fraktion wird an die Basis durchgereicht",
+        "Goons laufen Runden (animiert)",
+        "Maße und Ausstattung von der KI gewählt"
+      ],
+      "commits": [
+        {
+          "sha": "8b3e399",
+          "text": "Hauptgebäude für jede Fraktion"
+        }
+      ]
     }
   ]
 }
