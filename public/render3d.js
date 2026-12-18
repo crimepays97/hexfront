@@ -175,9 +175,11 @@ export function createRenderer(cv) {
   let oil = [0, 0];
   let extra = [[false, false], [false, false], [false, false]]; // chip factory, research center, satellite station
   // yard buildings of both teams; rebuilt only when something was built or upgraded
-  function setBuildings(o, e = [[false, false], [false, false], [false, false], [0, 0]]) {
-    if (o[0] === oil[0] && o[1] === oil[1] && String(e) === String(extra)) return;
-    oil = [...o]; extra = e.map((x) => [...x]);
+  let facs = [null, null]; // the faction of each team: its head quarters (base-hq.js)
+  function setBuildings(o, e = [[false, false], [false, false], [false, false], [0, 0]], f = [null, null]) {
+    const fk = String([f?.[0] ?? '', f?.[1] ?? '']);
+    if (o[0] === oil[0] && o[1] === oil[1] && String(e) === String(extra) && fk === String(facs)) return;
+    oil = [...o]; extra = e.map((x) => [...x]); facs = [f?.[0] ?? null, f?.[1] ?? null];
     rebuildBases();
   }
   function setSeat(me) {
@@ -209,7 +211,7 @@ export function createRenderer(cv) {
   const fin = createFinale({ scene, camera, K, HX, HZ, PY: -0.14, hemi, sun, getDesert: () => desert }); let finT = null; // the closing scene (finale3d.js)
   function rebuildBases() {
     if (basesG) { ZG.remove(basesG); basesG.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
-    const b = buildBases(seat, oil, ...extra);
+    const b = buildBases(seat, oil, extra[0], extra[1], extra[2], extra[3], extra[4], facs);
     basesG = b.root; baseSpins = b.spins; basePumps = b.pumps;
     if (hqReady()) hqBases(basesG, true);
     ZG.add(basesG);

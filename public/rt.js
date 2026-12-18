@@ -75,12 +75,13 @@ export const RT = {
 export const YARD = { oil: { back: 720, side: -1150 }, chip: { back: 720, side: -540 }, lab: { back: 720, side: 540 }, sat: { back: 720, side: 1150 }, meth: { back: 720, side: 0 } };
 /** The buildings of the yard are drawn this much larger than their kit sizes (looks only). */
 export const YARD_SCALE = 1.5;
+export const HQ_AT = { back: 1180, side: -800 }; // the head quarters of the faction (base-hq.js), between the yard and the weapons factory
 /** The two works at the back of every yard (base-military.js): scenery, they cannot be bought, hit or used. */
 export const WORKS = { factory: { back: 1800, side: -900 }, airfield: { back: 1850, side: 780 } };
 /** Field position of a building site of a team. */
 export const sitePos = (team, key) => ({ x: team === 0 ? -YARD[key].back : RT.w + YARD[key].back, y: RT.h / 2 + (team === 0 ? 1 : -1) * YARD[key].side });
 /** Field position of one of the two works at the back. */
-export const worksPos = (team, key) => ({ x: team === 0 ? -WORKS[key].back : RT.w + WORKS[key].back, y: RT.h / 2 + (team === 0 ? 1 : -1) * WORKS[key].side });
+export const worksPos = (team, key) => { const W = WORKS[key] ?? HQ_AT; return { x: team === 0 ? -W.back : RT.w + W.back, y: RT.h / 2 + (team === 0 ? 1 : -1) * W.side }; };
 /** Where a wave can be centred (the whole row stays on the field). */
 export const clampSpawnY = (y) => Math.max(RT.spawnHalf, Math.min(RT.h - RT.spawnHalf, y));
 
