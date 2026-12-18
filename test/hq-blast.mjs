@@ -1,5 +1,6 @@
 // hq-blast.mjs - the effect `blast` of the high-quality mode (public/hq-fx/blast.js): explosions and hits.
 //   node test/hq-blast.mjs shots [outDir]   three pictures in a row, effect off and on, of: grenade, tank shell on a vehicle, bomb
+//   node test/hq-blast.mjs death [outDir]   four pictures each, effect off and on, of a destroyed tank, a destroyed light vehicle and a helicopter crash (event 'death' with the type of the unit; the unit of world-view stays standing as the stand-in of the wreck)
 //   node test/hq-blast.mjs cost              frame time with the effect on and off while explosions happen (a salvo every 600 ms), median / p95
 //   node test/hq-blast.mjs switch            on and off at run time leaves nothing behind (meshes, draw calls, programs, event listener), pools stay fixed
 // Needs the dev server (BASE_URL, default http://127.0.0.1:8923). 1600 x 900. The events are the ones of the simulation (nade, hit, bmbhit)
@@ -29,6 +30,9 @@ const SCENES = {
   shell: { at: "kol", zoom: 10, tilt: 0.3, ev: (p) => [{ k: "hit", x: p.x, y: p.y, z: 20, big: true, tank: true, team: 0 }, { k: "hit", x: p.x + 20, y: p.y + 15, z: 14, team: 0 }, { k: "hit", x: p.x - 18, y: p.y - 10, z: 12, team: 0 }, { k: "hit", x: p.x + 5, y: p.y - 24, z: 16, team: 0 }] },
   bomb: { at: "kol", zoom: 6, tilt: 0.3, ev: (p) => [{ k: "bmbhit", x: p.x + 60, y: p.y + 40, z: 4 }] },
 };
+SCENES.dtank = { at: "kol", zoom: 10, tilt: 0.3, death: { t: "kol", mh: 1200 } };
+SCENES.dlight = { at: "kol", zoom: 10, tilt: 0.3, death: { t: "tgr", mh: 400 } };
+SCENES.dheli = { at: "kol", zoom: 8, tilt: 0.25, death: { t: "dro", mh: 650 } };
 const setup = (sc0) => page.evaluate(({ sc }) => {
   // the units of world-view stand all over the town; for the pictures a tank and three soldiers are put on open sand (looks only, world-view has no rules)
   const { R } = window.__hf3d, units = [...window.__hqfx.ctx().units().keys()], OX = 1500, OY = 2500;
@@ -40,7 +44,7 @@ const setup = (sc0) => page.evaluate(({ sc }) => {
   return { x: u.x, y: u.y, t: u.t };
 }, { sc: { at: sc0.at, zoom: sc0.zoom, tilt: sc0.tilt } });
 const fire = (sc, p) => page.evaluate(({ sc, p }) => {
-  const { R } = window.__hf3d; const evs = new Function("p", "return (" + sc.ev + ")(p)")(p);
+  const { R } = window.__hf3d; const evs = sc.death ? [{ k: "death", u: { ...sc.death, id: 4711, x: p.x, y: p.y, team: 0, dead: true } }] : new Function("p", "return (" + sc.ev + ")(p)")(p);
   for (const e of evs) { R.shot.ev(e); if (e.k === "bmbhit") R.bomb.hit({ ...e, x1: e.x, y1: e.y }); if (e.k === "nade" || e.k === "hit" && e.big) R.flash(e.x, e.y, e.k === "nade" ? 16 : 40, "#ffb060", 10, 0.4); }
   return performance.now();
 }, { sc: { ...sc, ev: sc.ev.toString() }, p });
@@ -57,6 +61,21 @@ if (which === "shots") {
       const t0 = await fire(sc, p), times = [];
       for (let i = 0; i < 3; i++) { await page.waitForTimeout(i === 0 ? 40 : 160); await save(`${OUT}/${name}-${mode}-${i + 1}.jpg`); times.push(Math.round(await page.evaluate((t) => performance.now() - t, t0))); }
       console.log(name, mode, "pictures at ms after the event:", times.join(", "), "| stats", JSON.stringify(await page.evaluate(() => { const c = window.__hqfx.ctx(); return window.__blastStats ? window.__blastStats() : null; })));
+      await page.evaluate(() => { window.__hf3d.R.shot.slow = 1; }); await page.waitForTimeout(2500);
+    }
+  }
+} else if (which === "death") {
+  const OUTD = process.argv[3] ?? "docs/packages/aaa-grafik/blast"; mkdirSync(OUTD, { recursive: true });
+  await open();
+  for (const name of ["dtank", "dlight", "dheli"]) {
+    const sc = SCENES[name];
+    for (const mode of ["off", "on"]) {
+      await page.evaluate((m) => window.__hqfx.enable("blast", m === "on"), mode);
+      const p = await setup(sc); await page.waitForTimeout(1800);
+      await page.evaluate((v) => { window.__hf3d.R.shot.slow = v; }, SLOW);
+      const t0 = await fire({ ...sc, ev: () => [] }, p), times = [];
+      for (let i = 0; i < 4; i++) { await page.waitForTimeout(i === 0 ? 40 : 330); await save(`${OUTD}/death-${name.slice(1)}-${mode}-${i + 1}.jpg`); times.push(Math.round(await page.evaluate((t) => performance.now() - t, t0))); }
+      console.log(name, mode, "pictures at ms after the event:", times.join(", "));
       await page.evaluate(() => { window.__hf3d.R.shot.slow = 1; }); await page.waitForTimeout(2500);
     }
   }
@@ -98,6 +117,14 @@ if (which === "shots") {
   await page.evaluate(() => window.__hqfx.enable("blast", true)); await page.waitForTimeout(500);
   const bursts = await page.evaluate(async () => { const { R } = window.__hf3d, k = [...window.__hqfx.ctx().units().keys()][0]; for (let i = 0; i < 400; i++) R.shot.ev({ k: "bmbhit", x: k.x + (i % 20) * 7, y: k.y + (i % 13) * 9, z: 4 }); await new Promise((r) => setTimeout(r, 120)); let n = 0; window.__hf3d.scene.traverse((o) => { if (o.name === "hq-blast-puffs") n = o.geometry.instanceCount; if (o.name === "hq-blast-streaks") n += 1000 * o.geometry.instanceCount; }); return n; });
   check("a flood of 400 bombs keeps the pools at their ceilings (puffs <= 360, streaks <= 260)", bursts % 1000 <= 360 && Math.floor(bursts / 1000) <= 260, bursts);
+  // 60 vehicles die in the same tick (an atomic bomb): the pools stay at their ceilings, nobody throws, soldiers get nothing
+  await page.evaluate(() => window.__hqfx.enable("blast", false)); await page.evaluate(() => window.__hqfx.enable("blast", true)); await page.waitForTimeout(500);
+  const crowd = await page.evaluate(async () => { const { R } = window.__hf3d, k = [...window.__hqfx.ctx().units().keys()][0], ts = ["kol", "tgr", "dro", "mas", "bmb", "sol"];
+    for (let i = 0; i < 60; i++) R.shot.ev({ k: "death", u: { t: ts[i % ts.length], id: 100 + i, mh: 1200, x: k.x + (i % 10) * 12, y: k.y + Math.floor(i / 10) * 12, blown: i % 3 === 0 ? { nuke: 1 } : undefined } });
+    let max = 0; for (let j = 0; j < 12; j++) { await new Promise((r) => setTimeout(r, 60)); let n = 0; window.__hf3d.scene.traverse((o) => { if (o.name === "hq-blast-puffs") n = Math.max(n, o.geometry.instanceCount); if (o.name === "hq-blast-streaks") n = Math.max(n, 0); }); max = Math.max(max, n); }
+    let sk = 0; window.__hf3d.scene.traverse((o) => { if (o.name === "hq-blast-streaks") sk = o.geometry.instanceCount; });
+    return { puffs: max, streaks: sk }; });
+  check("60 vehicles die in one tick: puffs <= 360, streaks <= 260", crowd.puffs <= 360 && crowd.puffs > 0 && crowd.streaks <= 260, crowd);
   await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false })); await page.waitForTimeout(800);
   const d = await snap(); check("mode off: nothing of the effect left", d.names.length === 0 && !d.live, d);
 }

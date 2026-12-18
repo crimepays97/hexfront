@@ -5,6 +5,10 @@
 // Size follows the weapon: grenade small, tank shell medium, artillery / bomb / Javelin / rocket large (SIZE below).
 // Source: the same events of the simulation that dyn-light.js listens to (ctx.events: nade, hit, javhit, rkthit, impact, bmbhit, airhit, gunhit).
 // The ground shock ring and the rising sand cloud at an impact are made by dust.js already; they are NOT repeated here.
+// A vehicle that is destroyed (event 'death' of the simulation, game.js effect(e) hands it on through R.shot.ev) gets its own, larger stage: a tongue of flame, a fireball,
+// splinters and a rain of sparks, a small second bang after 0.2 to 0.5 s (a helicopter or plane: the fall, the second bang is the impact on the ground), a pressure wave.
+// Size by class (DEATH below, from UNITS hp / light / huge / bomber / air): light vehicle < tank < tier IV vehicle / bomber. Soldiers get nothing. The wreck and its smoke are made by game.js and smoke.js.
+// Many deaths in one tick (an atomic bomb): the 5 nearest to the camera get the full stage, the next 12 a short one, the rest nothing; the pools below stay fixed.
 // Two instanced draw calls with fixed pools (puffs MAXP, streaks MAXS; the oldest is overwritten first), premultiplied blending (fire adds light,
 // smoke covers), puffs fade softly against the depth of the scene (ctx.depth). Every output is clamped for the half-float buffers.
 // Looks only: reads events and the unit entries, writes nothing of the game; the randomness is a small generator of its own (looks only).
@@ -16,6 +20,10 @@ const MAXP = 360, MAXS = 260; // fixed ceilings (puffs, streaks) alive at once
 const QUEUE = 24, HITS_PER_FRAME = 6;
 // size factor by event; "s" scales radii, counts and lifetimes
 const SIZE = { nade: 0.4, airhit: 0.3, hit_small_big: 0.5, hit_tank: 0.8, hit_mas: 1.05, javhit: 1.3, rkt_big: 1.3, rkt: 0.6, impact: 1.2, impact_air: 0.35, bmbhit: 1.55, gunhit: 0.9 };
+const DEATH = { light: 1.4, tank: 1.8, air: 1.7, big: 2.4 }; // size factors of a destroyed vehicle (a tank shell is 0.8, a bomb 1.55)
+const DEATH_FULL = 5, DEATH_LITE = 12, DEATH_QUEUE = 96, LATER_MAX = 48, WAVES_MAX = 24; // how many deaths of one frame are drawn, caps of the queues
+// a stable number 0..1 from an id and a salt: the same vehicle looks the same for both players (looks only, no Math.random)
+const hash01 = (n, salt) => { let h = Math.imul((n | 0) ^ salt, 0x9e3779b1); h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
 const G = 520; // gravity of the splinters, field units / s^2
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -109,7 +117,7 @@ register('blast', {
     const F = (n) => new Float32Array(n);
     const P = { x: F(MAXP), y: F(MAXP), z: F(MAXP), vx: F(MAXP), vy: F(MAXP), vz: F(MAXP), age: F(MAXP).fill(1e9), life: F(MAXP).fill(1), s0: F(MAXP), s1: F(MAXP), seed: F(MAXP), a0: F(MAXP), type: F(MAXP), fire: F(MAXP), sand: F(MAXP), delay: F(MAXP) };
     const S = { x: F(MAXS), y: F(MAXS), z: F(MAXS), vx: F(MAXS), vy: F(MAXS), vz: F(MAXS), age: F(MAXS).fill(1e9), life: F(MAXS).fill(1), w: F(MAXS), b: F(MAXS), heat: F(MAXS), bounced: new Uint8Array(MAXS) };
-    const st = { ctx, meshP, meshS, mp, ms, gp, gs, depth, aPos, aD, aK, aA, aB, aC, P, S, hp: 0, hs: 0, q: [], hitQ: [], tap: null, rnd: 98765, sun: new T.Vector3(), tgt: new T.Vector3(), cp: new T.Vector3(), cq: new T.Vector3(), order: new Uint16Array(MAXP), key: new Float32Array(MAXP), waves: [] };
+    const st = { ctx, meshP, meshS, mp, ms, gp, gs, depth, aPos, aD, aK, aA, aB, aC, P, S, hp: 0, hs: 0, q: [], hitQ: [], tap: null, rnd: 98765, clock: 0, deathQ: [], later: [], recent: [], deaths: 0, sun: new T.Vector3(), tgt: new T.Vector3(), cp: new T.Vector3(), cq: new T.Vector3(), order: new Uint16Array(MAXP), key: new Float32Array(MAXP), waves: [] };
     st.tap = (e) => {
       let s = 0;
       switch (e.k) {
@@ -124,6 +132,14 @@ register('blast', {
           if (e.mas) s = SIZE.hit_mas; else if (e.tank) s = SIZE.hit_tank; else if (e.big) s = SIZE.hit_small_big;
           else { if (st.hitQ.length < 32) st.hitQ.push({ x: e.x, y: e.y, z: e.z || 12, sm: !!e.sm }); return; }
           break;
+        case 'death': {
+          const u = e.u, d = u && UNITS[u.t];
+          if (!d || u.t === 'sol' || !(d.crew || d.air) || st.deathQ.length >= DEATH_QUEUE) return;
+          const mh = u.mh || d.hp || 1000;
+          const k = d.air && !d.bomber ? DEATH.air : (d.huge || d.bomber || mh >= 2500) ? DEATH.big : (d.light || mh < 700) ? DEATH.light : DEATH.tank;
+          st.deathQ.push({ x: u.x, y: u.y, id: u.id | 0, k: u.abandoned ? k * 0.6 : k, air: !!d.air, armoured: !!d.armor, nuke: !!(u.blown && u.blown.nuke) });
+          return;
+        }
         default: return;
       }
       if (st.q.length < QUEUE) st.q.push({ x: e.x, y: e.y, z: e.z || (e.k === 'bmbhit' ? 4 : 10), s, sk: e.k });
@@ -145,32 +161,67 @@ register('blast', {
     // armoured body near a point (the events do not say what was hit): the nearest unit within 45 field units
     const armoured = (x, y) => { let best = 45 * 45, hit = null; for (const [u] of ctx.units()) { const dx = u.x - x, dy = u.y - y, d = dx * dx + dy * dy; if (d < best) { best = d; hit = u; } } return hit ? !!(UNITS[hit.t] && UNITS[hit.t].armor) : false; };
     const wx = WIND.dir.value.x * 20 * WIND.gust.value, wy = WIND.dir.value.y * 20 * WIND.gust.value;
-    // --- explosions of this frame ---
-    for (const e of s.q) {
-      const k = e.s, metal = armoured(e.x, e.y);
-      // core: a short flash
-      puff(e.x, e.y, e.z + 6 * k, 0, 0, 20 * k, 16 * k, 52 * k, 0.16 + 0.1 * k, 1, 0, 0.5, 0);
-      // fireball: hot puffs that rise, burn down and turn into dark smoke
-      const nf = Math.round(3 + 5 * k);
+    // one explosion: core (a short flash), fireball, smoke, splinters, pressure wave. o.noCore: a core of the same blast is there already; o.lite: the short stage of a crowd of deaths
+    const boom = (x, y, z, k, metal, o = {}) => {
+      const kc = Math.min(k, o.kcMax ?? 1.7), lite = !!o.lite, sz = o.sz ?? 1;
+      if (!o.noCore) puff(x, y, z + 6 * kc, 0, 0, 20 * kc, 16 * kc, 52 * kc, 0.16 + 0.1 * kc, o.core ?? 1, 0, 0.5, 0);
+      const nf = Math.round((3 + 5 * k) * (lite ? 0.5 : 1));
       for (let i = 0; i < nf; i++) {
         const an = rand() * 6.283, rr = rand() * 9 * k;
-        puff(e.x + Math.cos(an) * rr, e.y + Math.sin(an) * rr, e.z * 0.5 + 4 + rand() * 8 * k, Math.cos(an) * 20 * k * rand(), Math.sin(an) * 20 * k * rand(), (30 + 70 * rand()) * (0.5 + 0.5 * k),
-          (11 + 5 * rand()) * k + 6, (30 + 16 * rand()) * k + 12, (1.3 + 1.1 * rand()) * (0.7 + 0.45 * k), 0.8, 1, 0.22 + 0.12 * rand(), 0, 0.02 * i);
+        puff(x + Math.cos(an) * rr, y + Math.sin(an) * rr, z * 0.5 + 4 + rand() * 8 * k, Math.cos(an) * 20 * k * rand(), Math.sin(an) * 20 * k * rand(), (30 + 70 * rand()) * (0.5 + 0.5 * k),
+          ((11 + 5 * rand()) * k + 6) * sz, ((30 + 16 * rand()) * k + 12) * sz, (1.3 + 1.1 * rand()) * (0.7 + 0.45 * k), 0.8, 1, 0.22 + 0.12 * rand(), 0, 0.02 * i);
       }
       // dark smoke on top of the fireball (low count: smoke.js owns the columns)
-      const ns = Math.round(1 + 3 * k);
+      const ns = Math.round((1 + 3 * k) * (lite ? 0.5 : 1));
       for (let i = 0; i < ns; i++) {
         const an = rand() * 6.283;
-        puff(e.x + Math.cos(an) * 6 * k, e.y + Math.sin(an) * 6 * k, e.z * 0.5 + 8 + rand() * 10, Math.cos(an) * 12, Math.sin(an) * 12, (35 + 40 * rand()) * (0.6 + 0.4 * k), (12 + 5 * rand()) * k + 6, (26 + 14 * rand()) * k + 10, (2.2 + 1.2 * rand()) * (0.7 + 0.4 * k), 0.5, 1, 0.02, 0.05, 0.25);
+        puff(x + Math.cos(an) * 6 * k, y + Math.sin(an) * 6 * k, z * 0.5 + 8 + rand() * 10, Math.cos(an) * 12, Math.sin(an) * 12, (35 + 40 * rand()) * (0.6 + 0.4 * k), (12 + 5 * rand()) * k + 6, (26 + 14 * rand()) * k + 10, (2.2 + 1.2 * rand()) * (0.7 + 0.4 * k), 0.5, 1, 0.02, 0.05, 0.25);
       }
       // splinters: glowing, ballistic, with a short streak; more on armour
-      const nsp = Math.round((6 + 10 * k) * (metal ? 1.3 : 1));
+      const nsp = Math.round((6 + 10 * Math.min(k, 1.6)) * (metal ? 1.3 : 1) * (lite ? 0.4 : 1));
       for (let i = 0; i < nsp; i++) {
-        const an = rand() * 6.283, sp = (120 + 260 * rand()) * (0.55 + 0.45 * k), up = (110 + 260 * rand()) * (0.6 + 0.4 * k);
-        streak(e.x, e.y, e.z + 4, Math.cos(an) * sp, Math.sin(an) * sp, up, 0.55 + 0.6 * rand(), 1.0 + 0.7 * k, 1.5 + 1.0 * rand(), 1);
+        const an = rand() * 6.283, sp = (120 + 260 * rand()) * (0.55 + 0.45 * Math.min(k, 1.6)), up = (110 + 260 * rand()) * (0.6 + 0.4 * Math.min(k, 1.6));
+        streak(x, y, z + 4, Math.cos(an) * sp, Math.sin(an) * sp, up, 0.55 + 0.6 * rand(), 1.0 + 0.7 * Math.min(k, 1.6), 1.5 + 1.0 * rand(), 1);
       }
       // pressure wave: a short burst of air distortion (heat.js owns the pass)
-      s.waves.push({ x: e.x, y: e.y, z: e.z + 8, age: 0, str: 1.2 + 1.2 * k, rad: 0.12 + 0.2 * k, life: 0.3 + 0.2 * k });
+      if (!lite && s.waves.length < WAVES_MAX) { const kw = Math.min(k, 1.6); s.waves.push({ x, y, z: z + 8, age: 0, str: 1.2 + 1.2 * kw, rad: 0.12 + 0.2 * kw, life: 0.3 + 0.2 * kw }); }
+    };
+    // --- explosions of this frame ---
+    s.clock += step;
+    for (const e of s.q) { boom(e.x, e.y, e.z, e.s, armoured(e.x, e.y)); s.recent.push({ x: e.x, y: e.y, t: s.clock, s: e.s }); }
+    s.recent = s.recent.filter((r) => s.clock - r.t < 0.6).slice(-48);
+    // --- destroyed vehicles of this frame: the nearest to the camera first, the crowd gets the short stage or nothing ---
+    if (s.deathQ.length) {
+      const cam0 = ctx.camera.position;
+      for (const d of s.deathQ) d.dist = ctx.f2w(d.x, d.y, 0).distanceToSquared(cam0);
+      s.deathQ.sort((a, b) => a.dist - b.dist);
+      s.deathQ.forEach((d, n) => {
+        if (n >= DEATH_FULL + DEATH_LITE) return;
+        const lite = n >= DEATH_FULL || d.nuke, k = d.k * (d.nuke ? 0.6 : lite ? 0.75 : 1), zz = d.air ? 55 : 10;
+        const keep = s.rnd; s.rnd = Math.floor(hash01(d.id, 0x51) * 2147483645) + 1; // the same numbers for the same vehicle
+        // a bigger blast at the same place and moment (bomb, Javelin, big rocket, artillery) already shows the main fireball: then only the sparks and the second bang follow
+        const cover = s.recent.some((r) => r.s >= 1.2 && (r.x - d.x) ** 2 + (r.y - d.y) ** 2 < 70 * 70);
+        const core = s.recent.some((r) => (r.x - d.x) ** 2 + (r.y - d.y) ** 2 < 40 * 40);
+        if (!cover) boom(d.x, d.y, zz, k, d.armoured, { lite, noCore: core, core: 0.5, kcMax: 1.0, sz: 0.75 });
+        if (!lite) {
+          // the tongue of flame: narrow, fast, rises out of the hull
+          const nt = 4 + Math.round(2 * k);
+          for (let i = 0; i < nt; i++) puff(d.x + (rand() - 0.5) * 8 * k, d.y + (rand() - 0.5) * 8 * k, zz * 0.4 + 4 + i * 3, (rand() - 0.5) * 14, (rand() - 0.5) * 14, (110 + 90 * rand()) * (0.6 + 0.3 * k),
+            7 * k + 4, 15 * k + 8, 0.9 + 0.5 * rand(), 0.8, 1, 0.5, 0, 0.03 * i);
+          // the rain of sparks: slow, thin, long-lived
+          const nr = Math.round(8 + 8 * k);
+          for (let i = 0; i < nr; i++) { const an = rand() * 6.283, sp = 50 + 150 * rand(); streak(d.x, d.y, zz + 6, Math.cos(an) * sp, Math.sin(an) * sp, 230 + 250 * rand(), 0.9 + 0.7 * rand(), 0.8, 1.2 + 1.0 * rand(), 1); }
+          // the second, small bang (a helicopter or plane: the impact on the ground) after 0.2 to 0.5 s
+          if (s.later.length < LATER_MAX) s.later.push({ t: 0.2 + 0.3 * hash01(d.id, 0x77), x: d.x + (hash01(d.id, 0x91) - 0.5) * 28, y: d.y + (hash01(d.id, 0xa3) - 0.5) * 28, z: d.air ? 6 : 14, k: Math.min(1.0, (d.air ? 0.55 : 0.4) * k), id: d.id, metal: d.armoured });
+        }
+        s.rnd = keep; s.deaths++;
+      });
+      s.deathQ.length = 0;
+    }
+    for (let i = s.later.length - 1; i >= 0; i--) {
+      const l = s.later[i]; l.t -= step; if (l.t > 0) continue;
+      const keep = s.rnd; s.rnd = Math.floor(hash01(l.id, 0x33) * 2147483645) + 1;
+      boom(l.x, l.y, l.z, l.k, l.metal, { core: 0.5, kcMax: 0.9, sz: 0.8 }); s.rnd = keep; s.later.splice(i, 1);
     }
     s.q.length = 0;
     // --- hits of small arms: sparks on metal, a puff of dust elsewhere ---
@@ -236,10 +287,10 @@ register('blast', {
     s.mp.uniforms.uSunV.value.copy(s.sun).sub(s.tgt).normalize().transformDirection(ctx.camera.matrixWorldInverse);
     const d = s.depth;
     if (d.texture && d.target) { s.mp.uniforms.tDepth.value = d.texture; s.mp.uniforms.uRes.value.set(d.target.width, d.target.height); s.mp.uniforms.uHaveDepth.value = 1; }
-    s.stats = { puffs: np, streaks: ns };
+    s.stats = { puffs: np, streaks: ns, deaths: s.deaths, later: s.later.length, waves: s.waves.length };
   },
   dispose(s, ctx) {
-    ctx.events && ctx.events.off(s.tap);
+    ctx.events && ctx.events.off(s.tap); s.deathQ.length = 0; s.later.length = 0;
     ctx.dyn.remove(s.meshP); ctx.dyn.remove(s.meshS);
     s.gp.dispose(); s.gs.dispose(); s.mp.dispose(); s.ms.dispose(); s.depth.release();
   },
