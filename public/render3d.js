@@ -1380,6 +1380,7 @@ export function createRenderer(cv) {
   hqFxAttach({ THREE, renderer, scene, camera, composer, sun, hemi, ZG, dyn, f2w, skin, cam, lightParent: ZG, flashLights: LIGHTS, units: () => unitMap, following: () => FL, anchors: { bloom, tilt, ao }, W, H }); // hq-fx: what the effects may touch
   applySkin(); // the saved choice
   R.flash = flashLight; R.shot = shot; R.bomb = bombFx; R.rocket = rocketFx;
+  { const ev0 = shot.ev, taps = []; shot.ev = (e) => { for (const f of taps) f(e); return ev0(e); }; window.__hqfx.ctx().events = { on: (f) => taps.push(f), off: (f) => { const k = taps.indexOf(f); if (k >= 0) taps.splice(k, 1); } }; } // hq-fx: dyn-light.js listens to the events of the simulation (grenade, Javelin, shell hits) that have no light of their own; with no listener nothing changes
   R.debris = debris.burst; R.debrisClear = debris.clear;
   window.__hf3d = { R, camera, cam, HG, K, HGY, ZG, def, tcam, renderer, corpses, scene, lodPx: (v) => (v === undefined ? LOD_PX : (LOD_PX = v)) }; // measuring hook for tests and the camera tools
   R.resize();
