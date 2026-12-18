@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17",
+  "updated": "2026-12-18",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
@@ -2783,6 +2783,79 @@
       ]
     },
     {
+      "id": "ein-wind",
+      "status": "test",
+      "version": 370,
+      "theme": "Optik",
+      "icon": "🌬️",
+      "title": "Ein Wind für alles: Fahnen wehen, Böen kommen und gehen",
+      "what": "Es gibt jetzt einen gemeinsamen Wind mit langsamen Böen. Palmen, Gras, Wäsche, Markisen, die Fahnen auf den Häusern, die Fahnen in der Basis und der Rauch aus den Schornsteinen bewegen sich alle in dieselbe Richtung und werden gemeinsam stärker und schwächer. Die Fahnen auf den Häusern sind kein steifes Brett mehr: Der Stoff schlägt Wellen, das freie Ende flattert am stärksten.",
+      "try": "In die Stadt zoomen und eine Minute zusehen: Fahnen, Wäsche und Palmen bewegen sich gemeinsam, mal stärker, mal schwächer. Dann in den Optionen den Performance-Modus einschalten: Alles steht still.",
+      "why": "Vorher bewegte sich jedes Ding für sich und immer gleich stark. Ein gemeinsamer Wind lässt die Welt wie einen Ort wirken.",
+      "details": [
+        "Reine Optik: Der Wind hängt an der Uhr des Browsers, nicht am Spiel. An den Spielregeln ändert sich nichts.",
+        "Bildrate in der Stadt mit 150 Einheiten gemessen: vorher 4,6 ms je Bild, nachher 4,4 bis 4,8 ms (kein messbarer Unterschied).",
+        "Die Fahnen wehen in der Grafikkarte, nicht einzeln im Prozessor. Im Performance-Modus ist der Wind aus.",
+        "Bestandsaufnahme der ganzen Welt (164 Arten von Gebäuden und Dingen) steht in docs/packages/modell-ueberarbeitung.md."
+      ],
+      "commits": [
+        {
+          "sha": "8693c3e",
+          "text": "Gemeinsamer Wind mit Böen, Stoffwelle der Haus-Fahnen, Rauch und Basis-Fahnen folgen dem Wind."
+        }
+      ]
+    },
+    {
+      "id": "modelle-aus-einem-guss",
+      "status": "test",
+      "version": 367,
+      "theme": "Optik",
+      "icon": "🛠️",
+      "title": "Einheiten-Modelle: aus einem Guss (Teil 1)",
+      "what": "Der Tigr, der Sanitäts-LKW und der Boss-SUV haben mehr Einzelheiten bekommen (Griffe, Reserverad, Kanister, Fahrwerk, Dachträger). Der Schütze im Tigr trägt jetzt die Farbe seiner Seite. Zerstörte Technicals, Tigr und Biker zeigen keine Besatzung mehr auf dem Wrack. Bei der K2-Volga liegt keine Raketenspitze mehr vor dem Wagen.",
+      "try": "In der Einheiten-Übersicht Tigr, Sanitäts-LKW und Boss-SUV ansehen. Im Spiel einen Tigr und einen Technical abschießen lassen: Auf dem Wrack steht kein Schütze mehr. Eine K2-Volga bestellen: Die Rakete hat ihre Spitze, vor dem Wagen liegt nichts.",
+      "why": "Viele Einheiten sind in kurzer Zeit dazugekommen. Einige waren deutlich gröber als die anderen oder hatten Teile, die in der Luft hingen. Alle sollen gleich sorgfältig aussehen.",
+      "details": [
+        "Reine Optik: keine Werte geändert (Lebenspunkte, Schaden, Preis, Reichweite), nichts an der Spiellogik.",
+        "Tigr: vorher 2752 Dreiecke, jetzt 6060 (Vergleich BTR-97: 5916). Sanitäts-LKW: 2940 auf 4252. Boss-SUV: 2622 auf 3776.",
+        "Kartellboss: Die Glut der Zigarre sitzt an der Zigarre. Schmuggler: Naht und Geldbündel sitzen am Rucksack.",
+        "Weitere Einheiten folgen in dieser Karte. Der Stand je Einheit steht in docs/packages/modell-ueberarbeitung.md."
+      ],
+      "commits": [
+        {
+          "sha": "5c809a9",
+          "text": "Tigr, Sanitäts-LKW und Boss-SUV feiner, Wracks ohne Besatzung, Volga-Raketenspitze, Boss und Schmuggler."
+        },
+        {
+          "sha": "f911865",
+          "text": "K2-Volga feiner, Korn von Sturmgewehr und Karabiner, Tabelle aller Einheiten."
+        }
+      ],
+      "history": [
+        {
+          "id": "modelle-aus-einem-guss-2",
+          "version": 367,
+          "theme": "Optik",
+          "icon": "🛠️",
+          "title": "K2-Volga feiner, Gewehr-Korn sitzt auf",
+          "what": "Die K2-Volga hat Türen, Griffe, Spiegel, Tanks, Achsen, Auspuff, Seilwinde und ein Tarnnetz bekommen. Beim Sturmgewehr schwebte das Korn (das kleine Visierteil vorn) über der Waffe; es steht jetzt darauf.",
+          "try": "Eine K2-Volga bestellen und nah heranzoomen. Einen Sturmsoldaten oder Rekruten nah ansehen: Über dem Gewehr schwebt kein kleines schwarzes Teil mehr.",
+          "why": "Gleiche Sorgfalt bei allen Einheiten.",
+          "details": [
+            "K2-Volga: vorher 3400 Dreiecke, jetzt 5148.",
+            "Alle 34 Einheitentypen sind gesichtet und in docs/packages/modell-ueberarbeitung.md eingetragen.",
+            "Bildrate mit 150 Einheiten gemessen: 5,5 ms je Bild, vorher 5,6 ms."
+          ],
+          "commits": [
+            {
+              "sha": "f911865",
+              "text": "K2-Volga feiner, Korn von Sturmgewehr und Karabiner, Tabelle aller Einheiten."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "hoodlum-sound",
       "status": "test",
       "version": 348,
@@ -3416,7 +3489,7 @@
     {
       "id": "performance-modus-effekte",
       "status": "test",
-      "version": 363,
+      "version": 366,
       "theme": "Optik",
       "icon": "gauge",
       "title": "Performance-Modus: weniger Effekte, einfarbiger Boden",
@@ -3436,6 +3509,10 @@
         {
           "sha": "1427ece",
           "text": "Performance-Modus: ohne Rückstoß, Markisen und Haus-Deko, schlichtere Palmen"
+        },
+        {
+          "sha": "0f54db4",
+          "text": "Performance-Modus: Animationen nur noch 20 FPS"
         }
       ],
       "history": [
@@ -3457,6 +3534,27 @@
             {
               "sha": "1427ece",
               "text": "Performance-Modus: ohne Rückstoß, Markisen und Haus-Deko, schlichtere Palmen"
+            }
+          ]
+        },
+        {
+          "id": "performance-modus-effekte-3",
+          "version": 366,
+          "theme": "Optik",
+          "icon": "gauge",
+          "title": "Performance-Modus: Animationen nur noch 20 FPS",
+          "what": "Im Performance-Modus bewegen sich Einheiten und Effekte nur noch 20-mal pro Sekunde (vorher 30). Das Bild und die Kamera werden weiter mit bis zu 60 FPS gezeichnet.",
+          "try": "Performance-Modus an: Einheitenbewegungen laufen etwas ruckeliger, die Kamera bleibt flüssig.",
+          "why": "Bene: noch mehr Leistung.",
+          "details": [
+            "Palmen: Stamm ganz, von der Krone jedes zweite Dreieckspaar",
+            "Rückstoß: u.rc wird im Renderer auf 0 gesetzt (nur Optik)",
+            "Nicht im Browser geprüft"
+          ],
+          "commits": [
+            {
+              "sha": "0f54db4",
+              "text": "Performance-Modus: Animationen nur noch 20 FPS"
             }
           ]
         }
@@ -3549,6 +3647,72 @@
         "Realistische Gebäudetexturen folgen in einer eigenen Sitzung"
       ],
       "commits": []
+    },
+    {
+      "id": "luftverkehr-ausweichen",
+      "status": "test",
+      "version": 369,
+      "theme": "Gefecht",
+      "icon": "plane",
+      "title": "Flugzeuge weichen einander aus",
+      "what": "Bomber, Hubschrauber und Drohnen schauen einige Sekunden voraus (Bomber 9 s) und drehen rechtzeitig weg, wenn sie sonst zu dicht aneinander vorbeikämen. Das gilt auch für eigene Flugzeuge. Bei Frontalkurs drehen beide zur selben Seite wie beim Rechtsfahrgebot, so dass sie sich trennen.",
+      "try": "Zwei Bomber (oder Bomber und Hubschrauber) auf Gegenkurs schicken: sie schwenken früh aus und fliegen mit Abstand aneinander vorbei.",
+      "why": "Bene: Flugzeuge müssen einander rechtzeitig ohne Kollision ausweichen können.",
+      "details": [
+        "airAvoid in sim.js, aufgerufen aus roll()",
+        "Gelandete oder rollende Bomber zählen nicht",
+        "Test: test/air-avoid.test.ts",
+        "Nicht im Spiel angesehen"
+      ],
+      "commits": [
+        {
+          "sha": "dd9368b",
+          "text": "Flugzeuge weichen einander aus"
+        }
+      ]
+    },
+    {
+      "id": "leichter-bot-dummy",
+      "status": "test",
+      "version": 369,
+      "theme": "Bot",
+      "icon": "robot",
+      "title": "Leichter Bot ist ein Dummy zum Lernen",
+      "what": "Der leichte Bot gibt nur noch etwa ein Drittel seines Geldes pro Welle aus (vorher 85 %), hält höchstens 8 Plätze im Dauerauftrag, stellt höchstens 2 Arbeiter ein und kauft nur billige Infanterie (keine Fahrzeuge, Hubschrauber oder Artillerie mehr).",
+      "try": "Gegen den leichten Bot spielen: er schickt deutlich weniger und schwächere Einheiten und ist einfach zu schlagen.",
+      "why": "Bene: der leichte Bot muss viel leichter zu spielen sein, ein Dummy zum Lernen.",
+      "details": [
+        "spend 0,85 → 0,3, cap 8, workers 8 → 2",
+        "Mittel, schwer und sehr schwer unverändert",
+        "Nicht im Spiel gespielt"
+      ],
+      "commits": [
+        {
+          "sha": "dd9368b",
+          "text": "Leichter Bot ist ein Dummy zum Lernen"
+        }
+      ]
+    },
+    {
+      "id": "sanitaets-lkw-tier2",
+      "status": "test",
+      "version": 369,
+      "theme": "Balance",
+      "icon": "cross",
+      "title": "Sanitäts-LKW: Tier II, 150.000 $",
+      "what": "Der Sanitäts-LKW von Terra Firma ist jetzt eine Tier-II-Karte und kostet 150.000 $ statt 100.000 $. Mikrochips braucht er weiterhin keine.",
+      "try": "Terra Firma: Karte des Sanitäts-LKW sitzt jetzt bei Tier II, Preis 150.000 $.",
+      "why": "Bene: Sanitäts-LKW in Tier II, Kosten 150k.",
+      "details": [
+        "TIER.med 1 → 2, UNITS.med.c 100000 → 150000",
+        "Tests angepasst"
+      ],
+      "commits": [
+        {
+          "sha": "dd9368b",
+          "text": "Sanitäts-LKW: Tier II, 150.000 $"
+        }
+      ]
     }
   ]
 }

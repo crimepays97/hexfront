@@ -107,7 +107,7 @@ export function buildTechnical({ g, mat, S, sh }) {
   // the gunner stands on the bed behind the gun, both hands on the grips
   const man = new THREE.Group();
   man.position.set(-6.4 * S, 7.4 * S, 0);
-  tg.add(man);
+  tg.add(man); man.userData.crew = true; // a wreck has no crew (buildWreck)
   const d = buildSoldier({ g: man, mat, S, sh, armed: false, grip: [[2.6, 1.3, 10.6], [2.6, -1.3, 10.6]] });
   poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false);
   return { tec: { tg, gun, aim: null, lt: 0 }, wheels, steer, crew: [d] };

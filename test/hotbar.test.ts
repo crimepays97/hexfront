@@ -23,7 +23,7 @@ describe("rt-cards", () => {
     expect(cardPrice("kol")).toBe(530_000);
     expect(cardPrice("mas")).toBe(1_600_000);
     expect(cardPrice("rek")).toBe(100_000); // the squad of three
-    expect(cardPrice("med")).toBe(100_000);
+    expect(cardPrice("med")).toBe(150_000);
     expect(cardPrice("rad")).toBe(180_000);
     expect(cardPrice("dro")).toBe(620_000);
     expect(cardPrice("mini")).toBe(500_000);

@@ -1,16 +1,20 @@
 // base-anim.js - the bases at work, frame by frame: flags, rotors, lights, flames, steam, pump jacks, the block in the derrick, the dish,
 // and the machinery the buildings bring themselves (kind 'fn', see base-*.js). Called by render3d.js and by the model gallery.
 import { WS } from './models3d.js';
+import { WIND } from './world-plants.js';
+import { PERF } from './perf.js';
 
 const swing = [0, 0]; // how long each dish has been swinging
 export function animateBases(list, t, gnss, dt) {
+  const G = WIND.gust.value, amp = 0.4 + 0.6 * G, sag = 0.1 + 0.14 * Math.max(0, 1 - G); // the one wind of the picture: a gust lifts the cloth and makes it beat harder, in a lull it hangs lower
   for (const p of list) {
-    if (p.kind === 'flag') { // the wave runs from the pole to the free end and grows on the way
+    if (p.kind === 'flag') {
+      if (PERF.on) { if (p.still) continue; p.still = true; } else p.still = false; // performance mode: one last pose, then the flag stands still (no vertex work per frame) // the wave runs from the pole to the free end and grows on the way
       const a = p.mesh.geometry.attributes.position, b = p.base;
       for (let i = 0; i < a.count; i++) {
         const u = b[i * 3] / p.len;
-        a.setZ(i, (Math.sin(t * 4.2 - u * 7 + p.phase) * 0.2 + Math.sin(t * 2.3 - u * 3 + p.phase * 1.7) * 0.07) * p.hgt * u);
-        a.setY(i, b[i * 3 + 1] - u * u * 0.1 * p.hgt);
+        a.setZ(i, (Math.sin(t * 4.2 - u * 7 + p.phase) * 0.2 + Math.sin(t * 2.3 - u * 3 + p.phase * 1.7) * 0.07 + Math.sin(t * 9.1 - u * 13 + p.phase * 2.3) * 0.05 * u * u) * amp * p.hgt * u); // the free end also flutters fast, the edge at the pole stays put
+        a.setY(i, b[i * 3 + 1] - u * u * sag * p.hgt);
       }
       a.needsUpdate = true; p.mesh.geometry.computeVertexNormals();
       continue;

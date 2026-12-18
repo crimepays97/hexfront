@@ -6,8 +6,21 @@
 import * as THREE from 'three';
 import { mixc, shade, pick, mt } from './world-kit.js';
 import { M } from './world-mats.js';
+import { PERF } from './perf.js';
 
 export const WIND = { t: { value: 0 }, dir: { value: new THREE.Vector2(0.94, 0.34) }, gust: { value: 1 } };
+const WIND_A = Math.atan2(0.34, 0.94); // the prevailing direction
+/** The one wind of the whole picture (docs/packages/modell-ueberarbeitung.md, part "Welt"): call once a frame. Time, slow gusts (strength 0.1 .. 1.5,
+ *  periods of 20 s to two minutes) and a direction that veers a little. Palms, grass, washing, awnings, the base flags, the house flags and the
+ *  smoke all read WIND. Picture only: the time is the clock of the browser, never the state of the match. Performance mode: no wind at all. */
+export function tickWind(now = performance.now()) {
+  const t = now / 1000;
+  WIND.t.value = t;
+  if (PERF.on) { WIND.gust.value = 0; return; }
+  WIND.gust.value = Math.max(0.1, 0.8 + 0.38 * Math.sin(t * 0.11) + 0.22 * Math.sin(t * 0.047 + 1.3) + 0.12 * Math.sin(t * 0.31 + 0.6));
+  const a = WIND_A + 0.3 * Math.sin(t * 0.031) + 0.08 * Math.sin(t * 0.17 + 2);
+  WIND.dir.value.set(Math.cos(a), Math.sin(a));
+}
 /** Vertex colours, both sides drawn (leaves are single faces), corners swaying by aWind. Set WIND.t.value to the time in seconds once a frame. */
 export function windMaterial() {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
