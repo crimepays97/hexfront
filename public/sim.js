@@ -1110,6 +1110,7 @@ export function stepBattle(b, ev) {
   if (b.nukes?.length) nukeStep(b, ev);
   if (b.fallout?.length) falloutStep(b);
   foes = null;
+  AIRS = b.rt ? b.units.filter((o) => !o.dead && !o.home && o.hp > 0 && UNITS[o.t].air && !o.away) : []; // the aircraft in the air this tick (for `airAvoid`)
   if (GRID.on && b.rt) buildFoes(b);
   deco = b.rt ? decoFor(b) : null;
   blocks = b.rt ? b.units.filter((f) => !f.dead && !f.home && (!UNITS[f.t].tunnel && (UNITS[f.t].bld || UNITS[f.t].immobile || f.empty || vehicle(f)))).flatMap((f) => (f.t === "wire" ? wirePosts(f.x, f.y, f.wa).map((q) => ({ x: q.x, y: q.y, t: "wire", id: f.id, wire: 1 })) : [f])) : []; // a barricade is a row of posts for the steering
@@ -1723,7 +1724,40 @@ function turn(u, want, dt, rate) {
   return u.hd;
 }
 // moves a unit on towards the wanted velocity, turning into it little by little
+/** Aircraft in the air this tick (set by stepBattle). */
+let AIRS = [];
+/** Air traffic (Bene 18.12.2026): aircraft see each other early and dodge in time, without a collision. Looks `AIR_AVOID.look` seconds ahead at every other aircraft in the air
+ *  (also a friendly one) on the course it flies now; when the two would pass closer than `gap` it turns the wanted course away from it, the stronger the closer the pass and the
+ *  sooner it comes. The rule of the road: with the other on the left it turns right, on the right it turns left, dead ahead both turn right, so the two turn apart. A bomber has
+ *  a wide turning circle: its `look` and `gap` are bigger. Plain integer-free maths from the state (heading, nominal speed), so every machine gets the same. */
+export const AIR_AVOID = { look: 6, gap: 70, gapBomber: 190, lookBomber: 9, maxTurn: 1.3 };
+/** Not on the ground, not rolling out or landing on a place of the airfield. */
+const inAir = (u) => u.alt !== 0 && u.pad === undefined && !(u.bm && (u.bm.ph === "load" || u.bm.ph === "up"));
+function airAvoid(u, vx, vy) {
+  const sp = len(vx, vy);
+  if (sp < 1 || AIRS.length < 2 || !inAir(u)) return [vx, vy];
+  const bm = !!UNITS[u.t].bomber, look = bm ? AIR_AVOID.lookBomber : AIR_AVOID.look;
+  let worst = 0, side = 0, wt = 0;
+  for (const o of AIRS) {
+    if (o === u || !inAir(o)) continue;
+    const od = UNITS[o.t], ob = !!od.bomber, ox = o.x - u.x, oy = o.y - u.y;
+    const far = (sp + od.s) * Math.max(look, ob ? AIR_AVOID.lookBomber : 0) + 400;
+    if (ox > far || ox < -far || oy > far || oy < -far) continue;
+    const h = o.hd ?? o.a ?? 0, ovx = dcos(h) * od.s, ovy = dsin(h) * od.s, rx = ovx - vx, ry = ovy - vy, r2 = rx * rx + ry * ry;
+    const gap = (bm || ob ? AIR_AVOID.gapBomber : AIR_AVOID.gap) + ((UNITS[u.t].rad ?? 7) + (od.rad ?? 7)) * 1.5;
+    let t = r2 > 1e-6 ? -(ox * rx + oy * ry) / r2 : 0;
+    t = Math.max(0, Math.min(look, t));
+    const mx = ox + rx * t, my = oy + ry * t, miss = len(mx, my);
+    if (miss >= gap) continue;
+    const urg = (1 - miss / gap) * (1.2 - t / look); // closer pass and nearer in time: stronger
+    if (urg > worst) { worst = urg; wt = t; side = vx * oy - vy * ox; } // cross > 0: the other is on the left
+  }
+  if (worst <= 0) return [vx, vy];
+  const ang = Math.min(AIR_AVOID.maxTurn, 0.5 + worst * 1.2) * (side > 0 ? -1 : 1), c = dcos(ang), s = dsin(ang);
+  return [vx * c - vy * s, vx * s + vy * c];
+}
 function roll(u, vx, vy, dt, rate) {
+  if (AIRS.length > 1 && UNITS[u.t].air) [vx, vy] = airAvoid(u, vx, vy);
   const h = turn(u, datan2(vy, vx), dt, rate), sp = len(vx, vy);
   u.vx = dcos(h) * sp;
   u.vy = dsin(h) * sp;
