@@ -8,6 +8,7 @@
 // Used by test/world-shots.mjs for the before/after pictures of houses, props, palms, sky and ground and for the frame time.
 //   ?n=150      units (0 = none), spread over the lanes of the town, half of them walking on the spot
 //   ?x=&y=      field point the camera looks at (default: the middle), ?zoom= (1..14), ?yaw= ?tilt= (radians)
+//   ?hq=1       high-quality mode, ?perf=1 performance mode
 //   ?seat=1     look from the other side, ?fall=1 a few houses lie in ruins, ?flags=1 houses held by the two sides
 // window.__perf() frame times, window.__stats() draw calls and triangles of what is visible, window.__go({x,y,zoom,yaw,tilt}) moves the camera.
 import * as THREE from 'three';
@@ -28,6 +29,8 @@ for (let tries = 0; L.length < N && tries < 20000; tries++) { // free spots in a
   L.push({ id: id++, t: k[0], team, x, y, w: k[1], hp: 50, mh: 50, a: team ? Math.PI : 0, x0: x, dir: team ? -1 : 1, walk: L.length % 4 < 2 });
 }
 R.setSeat(num('seat', 0));
+if (q.get('hq') === '1') { R.setQuality({ hq: true }); await (await import('/hq-tex.js')).hqSet(true); } // ?hq=1: the high-quality mode (real surfaces, hq-tex.js); waits for the pictures
+if (q.get('perf') === '1') { const { PERF } = await import('/perf.js'); PERF.on = true; }
 const hz = makeHouses(city); // ?flags=1: the houses are held in turn by nobody, side 0 and side 1 (the flags on the roofs)
 if (q.get('flags') === '1') { hz.own = hz.own.map((_, k) => (k % 3) - 1); hz.kn = [hz.own.slice(), hz.own.slice()]; }
 window.__hz = hz; // dev: change who holds a house to see the hoist, set hz.ct[k]/hz.cs[k] for the progress ring

@@ -2,6 +2,8 @@
 // The rectangular battlefield (W x H field units, exactly as before) sits on the island. Game logic stays in game.js; this file only
 // draws the state it is handed and answers questions about the camera (picking, projection).
 import { PERF, HQ } from './perf.js';
+import { hqSet, hqReady } from './hq-tex.js';
+import { hqBases } from './hq-base.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { createSimView } from './sim-view.js';
@@ -208,6 +210,7 @@ export function createRenderer(cv) {
     if (basesG) { ZG.remove(basesG); basesG.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     const b = buildBases(seat, oil, ...extra);
     basesG = b.root; baseSpins = b.spins; basePumps = b.pumps;
+    if (hqReady()) hqBases(basesG, true);
     ZG.add(basesG);
   }
   const t0 = performance.now(); setSeat(0); window.__hfGroundMs = performance.now() - t0; window.__hfGroundPx = [TW, TH];
@@ -1050,6 +1053,7 @@ export function createRenderer(cv) {
   const R = {
     setQuality({ scale = 1, shadows = true, hq = false }) {
       const hqChanged = hq !== HQ.on; HQ.on = hq; resScale = scale;
+      if (hqChanged) { if (!hq) hqBases(basesG, false); hqSet(hq, { anisotropy: renderer.capabilities.getMaxAnisotropy() }).then((ok) => { if (ok) hqBases(basesG, true); }); } // real surfaces on the buildings (hq-tex.js): fetched on first use, freed when the mode goes off
       sun.castShadow = shadows;
       const samples = scale < 1 ? 0 : hq ? 4 : 2;
       for (const t of [composer.renderTarget1, composer.renderTarget2]) if (t.samples !== samples) { t.samples = samples; t.dispose(); }

@@ -15,6 +15,11 @@ export const shade = (c, f) => { c = rgb(c); return [c[0] * f, c[1] * f, c[2] * 
 export const vary = (c, r, amt = 0.12) => shade(c, 1 + (r() - 0.5) * amt);
 export const rng = (seed) => { let s = seed >>> 0; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; };
 export const pick = (r, a) => a[Math.floor(r() * a.length)];
+// What a face is made of (world-mats.js, M.plaster, M.wood ...): one number per corner (attribute aMat). Only the high-quality mode reads it
+// (hq-tex.js lays a real surface over the vertex colour); everywhere else it is not used. mt(id) sets the material of everything drawn from
+// now on and returns the one before, so a helper can put it back: const was = mt(M.wood); ...; mt(was).
+let CUR = 0;
+export const mt = (id) => { const was = CUR; CUR = id | 0; return was; };
 
 // an icosahedron (12 corners, 20 faces) and an octahedron for the round things
 const T = (1 + Math.sqrt(5)) / 2, IL = Math.hypot(1, T);
@@ -24,7 +29,7 @@ const OCT_V = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -
 const OCT_F = [[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]];
 
 export function makeWorldKit(S) {
-  const P = [], N = [], C = [], W = [];
+  const P = [], N = [], C = [], W = [], MT = [];
   let windy = false;
   const k = {
     phase: 0, count: 0, S,
@@ -40,7 +45,7 @@ export function makeWorldKit(S) {
       P.push(ax, ay, az, bx, by, bz, cx, cy, cz); N.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
       C.push(ca[0], ca[1], ca[2], cb[0], cb[1], cb[2], cc[0], cc[1], cc[2]);
       if (wa || wb || wc) windy = true;
-      W.push(wa, k.phase, wb, k.phase, wc, k.phase); k.count++;
+      W.push(wa, k.phase, wb, k.phase, wc, k.phase); MT.push(CUR, CUR, CUR); k.count++;
     },
     quad(a, b, c, d, col, ref, cols) { k.tri(a, b, c, col, ref, cols && [cols[0], cols[1], cols[2]]); k.tri(a, c, d, col, ref, cols && [cols[0], cols[2], cols[3]]); },
     /** A flat many-cornered face round its first point. */
@@ -85,6 +90,7 @@ export function makeWorldKit(S) {
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N), 3));
       g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(C), 3));
       if (windy) g.setAttribute('aWind', new THREE.BufferAttribute(new Float32Array(W), 2));
+      g.setAttribute('aMat', new THREE.BufferAttribute(new Uint8Array(MT), 1));
       g.computeBoundingSphere(); g.computeBoundingBox();
       return g;
     },

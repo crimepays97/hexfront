@@ -4,7 +4,8 @@
 //   buildOutskirts(k)    { group, update(t) }: crescent dunes, stone fields, dry plants and palms outside the fence, cloud shadows, birds
 // Everything is placed by fixed seeds (never Math.random), so both players see the same world. Nothing here is known to the simulation.
 import * as THREE from 'three';
-import { stripKit, makeWorldKit, rng, mixc, shade, pick } from './world-kit.js';
+import { stripKit, makeWorldKit, rng, mixc, shade, pick, mt } from './world-kit.js';
+import { M } from './world-mats.js';
 import * as PL from './world-plants.js';
 import * as PR from './world-props.js';
 
@@ -112,6 +113,7 @@ export function buildSky() {
 // one dune: a long low back whose top is pushed downwind (+x of the dune), so the wind side climbs gently and the lee side drops steeply.
 // Built as rings round the middle, so the foot is one clean line on the plain.
 function dune(k, x, y, z, L, Wd, H, ang, r) { // a crescent dune (barchan): a long gentle back up the wind, a sharp crest, a short steep slip face in its lee, two horns pointing down the wind
+  mt(M.sand);
   const NU = 16, NV = 12, ca = Math.cos(ang), sa = Math.sin(ang), G = [];
   const LIGHT = '#d9c090', DARK = '#b3966a', FOOT = '#cbb085', bow = 0.42 + r() * 0.2, skew = (r() - 0.5) * 0.3, wv = r() * 6.28;
   const sm = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));

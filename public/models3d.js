@@ -84,6 +84,7 @@ export function mat(col0, ghost) {
   let m = mats.get(key);
   if (!m) {
     m = new THREE.MeshLambertMaterial(col === 'vc' ? { vertexColors: true } : { color: col }); // 'vc': the colour comes from the vertices (merged parts)
+    m.userData.src = col0; // the colour as the model names it, before the desert tint (hq-base.js reads the material from it)
     if (ghost) { m.transparent = true; m.opacity = 0.5; m.depthWrite = false; }
     mats.set(key, m);
   }
