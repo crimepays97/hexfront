@@ -3680,7 +3680,7 @@
     {
       "id": "hq-modus",
       "status": "test",
-      "version": 393,
+      "version": 395,
       "theme": "Optionen",
       "icon": "✨",
       "title": "High-Quality-Modus",
@@ -3732,6 +3732,10 @@
         {
           "sha": "2f2aaac",
           "text": "Holzfässer, Ölfässer, Kisten und Körbe feiner gebaut."
+        },
+        {
+          "sha": "a143b26",
+          "text": "HQ-Modus Stufe 5: Gewebe auf Fahnen und Dach-Markisen, Dach-Deko feiner, Schatten, Nebel"
         }
       ],
       "history": [
@@ -3933,6 +3937,29 @@
             {
               "sha": "2f2aaac",
               "text": "Holzfässer, Ölfässer, Kisten und Körbe feiner gebaut."
+            }
+          ]
+        },
+        {
+          "id": "gewebe-schatten-nebel",
+          "version": 395,
+          "theme": "Optionen",
+          "icon": "✨",
+          "title": "Fahnen mit Gewebe, schärfere Schatten, Nebel mit Schwaden",
+          "what": "Im High-Quality-Modus haben die Fahnen, Banner und Dach-Markisen, die den Besitzer eines Hauses zeigen, jetzt ein sichtbares Gewebe in der Teamfarbe. Schatten sind dort schärfer und länger, und der Nebel hat Schwaden, die sich bewegen. Wassertank und Klimagerät auf den Dächern sind in allen Modi feiner gebaut.",
+          "try": "Spiel gegen den Bot starten, in den Optionen den High-Quality-Modus einschalten. Nah an ein Haus mit Fahne zoomen: Sieht man das Gewebe? Dann die Schatten der Häuser ansehen und auf die Nebelseite schauen: Bewegt sich der Nebel und wirkt er dicker als ohne den Modus?",
+          "why": "Ben fand Fahnen, Dach-Deko, Schatten und Nebel im High-Quality-Modus noch zu schlicht.",
+          "details": [
+            "Gewebe auf Fahnen, Bannern und Dach-Markisen, die Teamfarbe bleibt (nur High-Quality-Modus)",
+            "Wassertank und Klimagerät auf den Dächern mit mehr Einzelteilen (alle Modi)",
+            "Dach-Deko steht nicht mehr im Platz der Fahne oder Markise; einzelne Dach-Teile stehen dadurch woanders (alle Modi)",
+            "Sonne steht im High-Quality-Modus tiefer, Schatten sind länger und schärfer",
+            "Nebel im High-Quality-Modus: mehr Schichten, Schwaden, Licht von der Seite, mehr Bewegung"
+          ],
+          "commits": [
+            {
+              "sha": "a143b26",
+              "text": "HQ-Modus Stufe 5: Gewebe auf Fahnen und Dach-Markisen, Dach-Deko feiner, Schatten, Nebel"
             }
           ]
         }
