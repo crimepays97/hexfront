@@ -1,4 +1,4 @@
-// model-zar.js - the battle tank "Zarewitsch" (Tier III, Krasny Vektor), after the T-90M in Bene's picture: a low flat hull with a glacis full of
+// model-zar.js - the battle tank "Zar" (Tier III, Krasny Vektor), after the T-90M in Bene's picture: a low flat hull with a glacis full of
 // armour blocks, broad front mudguards, six road wheels behind tiled side skirts, slat armour round the stern, a low wide turret whose
 // arrow-shaped armour points forward, a long 125 mm gun with a yellow muzzle cap, sights and a remote machine gun on the roof.
 // Same size and interface as buildTank in model-tank.js: { tg, bg, ec, es, pose }. Units: x forward, y sideways, z height.

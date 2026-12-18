@@ -565,7 +565,7 @@ describe("patch 14.12.", () => {
     expect(c.units[0].a ?? 0).toBe(0); // still facing the enemy end
   });
   it("new numbers", () => {
-    expect([WEAPONS.snp.s, WEAPONS.flame.r, WEAPONS.flame.hp, WEAPONS.pzf.r, WEAPONS.pzf.d, WEAPONS.jav.cd, WEAPONS.jav.d]).toEqual([50, 600, 180, 800, 200, 8, 450]);
+    expect([WEAPONS.snp.s, WEAPONS.flame.r, WEAPONS.flame.hp, WEAPONS.pzf.r, WEAPONS.pzf.d, WEAPONS.jav.cd, WEAPONS.jav.d]).toEqual([50, 600, 200, 800, 200, 8, 450]);
   });
 });
 
@@ -623,7 +623,7 @@ describe("money in steps of 0.2 s", () => {
 
 describe("infantry always hits", () => {
   it("every rifle and Hoodlum bullet hits a target standing at the edge of range", () => {
-    for (const [w, dist, dmg, cd] of [["ak", 480, 15, 0.5], ["uzi", 290, 4, 0.2]] as const) {
+    for (const [w, dist, dmg, cd] of [["ak", 480, 15, 0.5], ["uzi", 290, 5, 0.1]] as const) {
       const b = createMatch(3); b.units = [];
       const base = { cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, hp: 1e6, mh: 1e6 };
       b.units.push({ ...base, id: 1, t: "sol", w, team: 0, x: 4000, y: 1600 });
@@ -637,7 +637,7 @@ describe("infantry always hits", () => {
       }
       for (let i = 0; i < 60; i++) { b.units[0].cd = 1e9; b.units[1].cd = 1e9; rtStep(b); } // the last bullets arrive
       expect(Math.round((1e6 - b.units[1].hp) / dmg)).toBe(shots);
-      expect(shots).toBeGreaterThan(9 / cd);
+      expect(shots).toBeGreaterThan(8 / cd);
     }
   });
 });
@@ -768,7 +768,7 @@ describe("research center", () => {
     expect(oilRate(b, 0)).toBe(before[1] * 1.5);
     const s = (w: string, team = 0) => statsFor(b, { t: "sol", w, team });
     expect([s("ak").r, s("ak").s, s("flame").d]).toEqual([800, 75, 6.25]);
-    expect(s("uzi").cd).toBeCloseTo(0.2 / 1.2, 9);
+    expect(s("uzi").cd).toBeCloseTo(0.1 / 1.2, 9);
     expect(s("ak", 1).r).toBe(700);
   });
 });

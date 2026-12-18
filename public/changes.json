@@ -3632,7 +3632,7 @@
     {
       "id": "fraktions-lore",
       "status": "test",
-      "version": 359,
+      "version": 364,
       "theme": "Menü",
       "icon": "📖",
       "title": "Fraktionen: Lore und Schwierigkeit",
@@ -3649,12 +3649,19 @@
           "sha": "e39703a",
           "text": "LORE in factions.js, Kopf in units-menu.js"
         }
+      ],
+      "history": [
+        {
+          "version": 364,
+          "text": "Lore und Schwierigkeitspunkte stehen jetzt auch auf den Karten der Fraktionswahl am Matchanfang; die Wahlzeit beträgt 30 statt 20 Sekunden.",
+          "sha": ""
+        }
       ]
     },
     {
       "id": "deploy-ohne-abbruch",
       "status": "test",
-      "version": 360,
+      "version": 361,
       "theme": "Technik",
       "icon": "🔁",
       "title": "Neue Version bricht laufende Spiele nicht mehr ab",
@@ -3665,9 +3672,271 @@
         "Der Raum leitet nur weiter, die Regeln liegen in den Browsern; deshalb bleibt das Spiel, solange kein Browser neu lädt",
         "Wer mitten im Spiel neu lädt, bekommt die neue Version: bei geänderten Regeln läuft das Spiel dann auseinander",
         "Statistik zählt das Spiel mit der Startversion",
-        "Spiele in Lobby oder nach dem Ende werden wie bisher auf die neue Version gesetzt"
+        "Spiele in Lobby oder nach dem Ende werden wie bisher auf die neue Version gesetzt",
+        "Hinweisleiste „Neue Version online · erst nach dem Spiel neu laden“ (Klick lädt neu), prüft alle 45 s"
       ],
       "commits": []
+    },
+    {
+      "id": "hq-modus",
+      "status": "test",
+      "version": 393,
+      "theme": "Optionen",
+      "icon": "✨",
+      "title": "High-Quality-Modus",
+      "what": "Neue Option neben dem Performance-Modus: schärferes Bild für starke Rechner.",
+      "try": "Optionen: „High-Quality-Modus“ einschalten (der Performance-Modus geht dabei aus).",
+      "why": "Ben: Gegenpol zum Performance-Modus, später mit realistischen Texturen.",
+      "details": [
+        "Auflösung bis Pixelverhältnis 2,5 statt 1,5 (Grenze 6,5 Mio. Pixel statt 2,4)",
+        "4-fache Kantenglättung statt 2-fach",
+        "Volle anisotrope Filterung aller Texturen (schärfer bei flachem Blick)"
+      ],
+      "commits": [
+        {
+          "sha": "c0e6441",
+          "text": "Unterbau: jede Fläche der Stadt kennt ihr Material, Shader für den HQ-Modus, Zuordnung für die Basis, Prüfwerkzeuge. Ohne HQ ändert sich nichts."
+        },
+        {
+          "sha": "ea84233",
+          "text": "Die 27 Oberflächen-Bilder (Poly Haven, CC0), Feinschliff an Größe und Glas, Belegbilder Normal gegen HQ."
+        },
+        {
+          "sha": "292804c",
+          "text": "Vier Fassungen je Haus, Verwitterung an Wänden, Stoffe nur als Helligkeit, Gewebe auf den Fahnen, drei Szenen-Ansichten für die Abnahme."
+        },
+        {
+          "sha": "87ba1fd",
+          "text": "15 weitere Oberflächen aus Bens Auswahl geladen und verbaut; Unebenheits-Karten kleiner, damit der Speicher reicht."
+        },
+        {
+          "sha": "1f61a69",
+          "text": "Fehler behoben: Im echten Spiel wurden die Oberflächen-Bilder beim Einschalten nie geladen. Dazu eine Entwickler-Anzeige und ein Test im echten Spiel."
+        },
+        {
+          "sha": "744a9c0",
+          "text": "Wände im HQ-Modus einheitlich statt fleckig; aufliegende Flicken in Lagen, damit sie nicht ineinander flackern."
+        },
+        {
+          "sha": "3ea60e3",
+          "text": "Büsche neu gebaut, in allen Modi: Zweige mit vielen kleinen Blättern statt grüner Klumpen. Tontöpfe im HQ-Modus mit Lehm-Oberfläche."
+        },
+        {
+          "sha": "44b0c6d",
+          "text": "Fahnen und Banner bewegen sich passend zu ihrer Befestigung, mit beleuchteten Falten, Ösen und Knauf. Laternen leuchten im HQ-Modus selbst."
+        },
+        {
+          "sha": "6ce0abb",
+          "text": "Tontöpfe, Reifen, Blumentöpfe und Markisen feiner gebaut; im HQ-Modus mehr Glanz auf Ton, Gummi und Eisen."
+        },
+        {
+          "sha": "2f2aaac",
+          "text": "Holzfässer, Ölfässer, Kisten und Körbe feiner gebaut."
+        }
+      ],
+      "history": [
+        {
+          "id": "hq-oberflaechen",
+          "version": 376,
+          "theme": "Optionen",
+          "icon": "🧱",
+          "title": "High-Quality-Modus: echte Oberflächen an allen Gebäuden",
+          "what": "Im High-Quality-Modus zeigen Häuser, Dächer, Türen, Kisten, Stoffe, Blech und die Gebäude der Basis echte Oberflächen: Putz mit Rissen, Lehmziegel, Holzmaserung, Gewebe, Rost, Beton.",
+          "try": "Optionen: „High-Quality-Modus“ einschalten und in die Stadt zoomen (Zoom 10 bis 14). Wieder ausschalten: Das Bild muss ohne Neuladen aussehen wie vorher.",
+          "why": "Ben: Die Gebäude wirkten flach; im HQ-Modus sollen sie wie echte Materialien aussehen, ohne dass der normale oder der Performance-Modus etwas davon merkt.",
+          "details": [
+            "27 frei nutzbare Oberflächen von Poly Haven (Lizenz CC0), zusammen 18,8 MB, werden erst beim Einschalten geladen",
+            "Die Farben der Häuser, Teamfarben und Markierungen bleiben; das Bild legt nur Korn, Unebenheit und Glanz darüber",
+            "Normaler Modus und Performance-Modus laden nichts und sehen aus wie vorher",
+            "Texturspeicher im HQ-Modus: 288 MB",
+            "Noch flach: drehende Teile der Basis, MG-Nester und Lager der Einheiten, der Boden"
+          ],
+          "commits": [
+            {
+              "sha": "c0e6441",
+              "text": "Unterbau: jede Fläche der Stadt kennt ihr Material, Shader für den HQ-Modus, Zuordnung für die Basis, Prüfwerkzeuge. Ohne HQ ändert sich nichts."
+            },
+            {
+              "sha": "ea84233",
+              "text": "Die 27 Oberflächen-Bilder (Poly Haven, CC0), Feinschliff an Größe und Glas, Belegbilder Normal gegen HQ."
+            }
+          ]
+        },
+        {
+          "id": "hq-varianz",
+          "version": 377,
+          "theme": "Optionen",
+          "icon": "🏘️",
+          "title": "High-Quality-Modus: Häuser unterscheiden sich, Wände verwittern",
+          "what": "Im High-Quality-Modus trägt jedes Haus eine von vier Fassungen von Wand, Dach, Holz und Stoff; Nachbarn sehen verschieden aus. Wände haben Schmutz am Fuß, Laufspuren und hellere Oberkanten.",
+          "try": "High-Quality-Modus an, flach in eine Gasse schauen (Zoom 12 bis 14) und Nachbarhäuser vergleichen. Im Zahnrad-Menü die Teamfarbe ändern: Fahnen und Markisen-Streifen wechseln sofort die Farbe.",
+          "why": "Ben: Es soll nicht gleich oder billig aussehen; Stoffe in Teamfarbe müssen weiter funktionieren.",
+          "details": [
+            "Die Fassung eines Hauses ergibt sich aus seiner Lage: Es nimmt die, die seine vier nächsten Nachbarn am wenigsten tragen",
+            "Stoffbilder geben nur Gewebe und Schmutz, nie Farbe: jede Stofffarbe bleibt frei",
+            "Dach, Wand, Sockel und Boden tragen verschiedene Bilder"
+          ],
+          "commits": [
+            {
+              "sha": "292804c",
+              "text": "Vier Fassungen je Haus, Verwitterung an Wänden, Stoffe nur als Helligkeit, Gewebe auf den Fahnen, drei Szenen-Ansichten für die Abnahme."
+            }
+          ]
+        },
+        {
+          "id": "hq-auswahl",
+          "version": 380,
+          "theme": "Optionen",
+          "icon": "🎨",
+          "title": "High-Quality-Modus: die ganze Materialauswahl ist verbaut",
+          "what": "Im High-Quality-Modus tragen die Häuser jetzt 42 statt 27 Oberflächen: gelber, glatter und abgeplatzter Putz, alte Ziegel, große Sandsteinblöcke, gemusterter Lehm, Tor- und Ladenholz.",
+          "try": "High-Quality-Modus an und durch die Stadt zoomen: Nachbarhäuser haben sichtbar verschiedene Wände (glatt, rissig, mit freiliegenden Ziegeln).",
+          "why": "Ben: die ganze Breite der Auswahl nutzen, überall passende Sachen.",
+          "details": [
+            "15 weitere Bilder von Poly Haven (Lizenz CC0); im Repo jetzt 26,5 MB",
+            "Texturspeicher im HQ-Modus 280 MB",
+            "Jedes Bild hat einen Einsatzort; die Tabelle steht in docs/packages/hq-texturen.md",
+            "Die glatten Wände der Basis-Gebäude haben ein eigenes Bild"
+          ],
+          "commits": [
+            {
+              "sha": "87ba1fd",
+              "text": "15 weitere Oberflächen aus Bens Auswahl geladen und verbaut; Unebenheits-Karten kleiner, damit der Speicher reicht."
+            }
+          ]
+        },
+        {
+          "id": "hq-laedt-im-spiel",
+          "version": 382,
+          "theme": "Optionen",
+          "icon": "🛠️",
+          "title": "High-Quality-Modus: die Oberflächen erscheinen jetzt wirklich im Spiel",
+          "what": "Bisher hat der High-Quality-Modus im Spiel nur das Bild geschärft: die neuen Oberflächen der Häuser wurden wegen eines Fehlers nie geladen. Jetzt laden sie beim Einschalten und auch, wenn der Modus beim Start schon an war.",
+          "try": "Spiel gegen den Bot starten, nah an ein Haus zoomen, im Zahnrad den High-Quality-Modus an- und ausschalten: Dach und Wände wechseln sichtbar (körniges Lehmdach, Putz mit Flecken). Für Entwickler: in der Browser-Konsole window.__hq eingeben, dort muss bilderGeladen 42 stehen.",
+          "why": "Ben sah im Testsystem keinen Unterschied an den Gebäuden.",
+          "details": [
+            "Ursache: Das Spiel hat den Schalter gesetzt, bevor der Renderer den Wechsel prüfte, also hat dieser nie einen Wechsel gesehen",
+            "Im Weltbetrachter fiel es nicht auf, weil der die Bilder direkt lädt",
+            "Neuer Test spielt Bens Fall im echten Spiel nach (node test/hq-game.mjs)",
+            "Bei normalem Zoom bleibt der Unterschied schwach; nah ist er deutlich"
+          ],
+          "commits": [
+            {
+              "sha": "1f61a69",
+              "text": "Fehler behoben: Im echten Spiel wurden die Oberflächen-Bilder beim Einschalten nie geladen. Dazu eine Entwickler-Anzeige und ein Test im echten Spiel."
+            }
+          ]
+        },
+        {
+          "id": "hq-einheitlich",
+          "version": 384,
+          "theme": "Optionen",
+          "icon": "🧱",
+          "title": "High-Quality-Modus: Wände einheitlich statt fleckig, kein Flackern der Flicken",
+          "what": "Bisher war die Hauswand im High-Quality-Modus glatt und nur einzelne Rechtecke zeigten kräftigen Stein. Jetzt hat die ganze Wand Struktur, die Flicken fügen sich ein. Flicken, die aufeinander liegen, sollen nicht mehr ineinander flackern.",
+          "try": "High-Quality-Modus an, nah an ein Haus zoomen und die Kamera langsam bewegen: Die Wand zeigt überall Putz, Flicken stechen nicht mehr heraus und flackern nicht.",
+          "why": "Ben: die Texturen wirken fleckenhaft und flackern teilweise ineinander.",
+          "details": [
+            "Ursache Flecken: glatter Putz zeigte fast kein Bild, Flickputz und Ziegel ein sehr kräftiges",
+            "Jedes Material zeigt jetzt eine feste Stärke, egal welches Bild es trägt",
+            "Eine gemeinsame weiche Tönung verbindet Wand und Flicken eines Hauses",
+            "Flicken liegen in Lagen, die der HQ-Modus voneinander abhebt; ob das Flackern in Bewegung ganz weg ist, bitte im Testsystem ansehen"
+          ],
+          "commits": [
+            {
+              "sha": "744a9c0",
+              "text": "Wände im HQ-Modus einheitlich statt fleckig; aufliegende Flicken in Lagen, damit sie nicht ineinander flackern."
+            }
+          ]
+        },
+        {
+          "id": "buesche-neu",
+          "version": 386,
+          "theme": "Welt",
+          "icon": "🌿",
+          "title": "Büsche neu gebaut (in allen Modi)",
+          "what": "Die Büsche waren grüne Klumpen. Jetzt haben sie Zweige mit vielen kleinen Blättern, einzelne trockene Blätter dazwischen, und bewegen sich im Wind. Das gilt in jedem Modus, nicht nur im High-Quality-Modus.",
+          "try": "An den Stadtrand oder in die Stadt zoomen und einen Busch ansehen, mit und ohne High-Quality-Modus.",
+          "why": "Ben: Büsche und kleine Deko brechen das Bild; die Büsche sollen wie die Palmen überall fein sein.",
+          "details": [
+            "Etwa 330 Dreiecke je Busch; die Bildzeit in der Stadt bleibt bei rund 4,5 ms",
+            "Alles andere steht am alten Platz, Hindernisse und Regeln sind unverändert",
+            "Im Performance-Modus fehlt weiche Deko wie bisher",
+            "Laternen, Markisen, Töpfe und Topfpflanzen sind noch nicht überarbeitet"
+          ],
+          "commits": [
+            {
+              "sha": "3ea60e3",
+              "text": "Büsche neu gebaut, in allen Modi: Zweige mit vielen kleinen Blättern statt grüner Klumpen. Tontöpfe im HQ-Modus mit Lehm-Oberfläche."
+            }
+          ]
+        },
+        {
+          "id": "fahnen-banner-laternen",
+          "version": 389,
+          "theme": "Welt",
+          "icon": "🚩",
+          "title": "Fahnen, Banner und Laternen",
+          "what": "Fahnen wehen vom Mast weg, die untere Ecke hängt nach, bei Flaute hängen sie durch. Banner hängen am Arm und pendeln, unten stärker. Die Falten werfen Licht und Schatten. Am Mast sieht man Knauf und Bindungen, am Banner Ösen und eine Strebe. Im High-Quality-Modus leuchten die Laternen von selbst.",
+          "try": "Auf ein Hausdach mit Fahne oder Banner zoomen und einige Sekunden zusehen; im High-Quality-Modus eine Laterne im Schatten ansehen.",
+          "why": "Ben: Banner und Flaggen sollen sich richtig bewegen, passend zu ihrer Befestigung; kleine Deko soll zum High-Quality-Modus passen.",
+          "details": [
+            "Gilt in allen Modi; im Performance-Modus stehen die Tücher still wie bisher",
+            "Teamfarbe der Tücher unverändert",
+            "Reifen, Tontöpfe, Markisen und Topfpflanzen sind noch nicht überarbeitet"
+          ],
+          "commits": [
+            {
+              "sha": "44b0c6d",
+              "text": "Fahnen und Banner bewegen sich passend zu ihrer Befestigung, mit beleuchteten Falten, Ösen und Knauf. Laternen leuchten im HQ-Modus selbst."
+            }
+          ]
+        },
+        {
+          "id": "deko-toepfe-reifen-markisen",
+          "version": 392,
+          "theme": "Welt",
+          "icon": "🏺",
+          "title": "Töpfe, Reifen und Markisen feiner",
+          "what": "Tontöpfe sind runder und haben Fuß, bemaltes Band und Lippe. Reifen sind rund und haben Profil. Blumentöpfe haben einen Rand und Erde. Markisen hängen durch, haben eine Zackenkante, eine Stange und Streben. Im High-Quality-Modus glänzen Ton, Gummi und Eisen leicht.",
+          "try": "In der Stadt nah an Töpfe, einen Reifenstapel und eine Markise über einer Tür zoomen, mit und ohne High-Quality-Modus.",
+          "why": "Ben: kleine Deko soll zum High-Quality-Modus passen und detaillierter sein.",
+          "details": [
+            "Formen gelten in allen Modi, der Glanz nur im High-Quality-Modus",
+            "Alles steht am alten Platz, Regeln unverändert",
+            "Bildzeit in der Stadt rund 5 ms",
+            "Kein Lichtkreis unter den Laternen: bei Tageslicht wäre er falsch"
+          ],
+          "commits": [
+            {
+              "sha": "6ce0abb",
+              "text": "Tontöpfe, Reifen, Blumentöpfe und Markisen feiner gebaut; im HQ-Modus mehr Glanz auf Ton, Gummi und Eisen."
+            }
+          ]
+        },
+        {
+          "id": "deko-faesser-kisten-koerbe",
+          "version": 393,
+          "theme": "Welt",
+          "icon": "🛢️",
+          "title": "Fässer, Kisten und Körbe feiner",
+          "what": "Holzfässer sind runder und haben vier Eisenreifen und einen Spund. Ölfässer haben einen gerollten Rand und einen Verschluss. Kisten haben mehr Latten und Querleisten mit Nägeln. Körbe sind rund geflochten mit Rand.",
+          "try": "In der Stadt nah an ein Fass, einen Kistenstapel und Körbe zoomen, mit und ohne High-Quality-Modus.",
+          "why": "Ben: kleine Deko soll detaillierter sein und zum High-Quality-Modus passen.",
+          "details": [
+            "Gilt in allen Modi",
+            "Alles steht am alten Platz; die Hindernis-Liste der Regeln ist nachweislich gleich (1286 Einträge)",
+            "Bildzeit in der Stadt rund 5,6 ms",
+            "Der Marktstand ist unverändert"
+          ],
+          "commits": [
+            {
+              "sha": "2f2aaac",
+              "text": "Holzfässer, Ölfässer, Kisten und Körbe feiner gebaut."
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "luftverkehr-ausweichen",
@@ -3772,7 +4041,6 @@
       ],
       "commits": [
         {
-          "sha": "ed0535c",
           "text": "Hauptmenü: Hinweis an Tester"
         }
       ]
@@ -3846,6 +4114,45 @@
               "text": "Fraktionstexte größer, fett nur beim Spielstil"
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "wegfindung-zielwahl",
+      "status": "test",
+      "version": 385,
+      "theme": "Spielgefühl",
+      "icon": "🧭",
+      "title": "Wegfindung und Zielwahl: Sicht, Häuser, Festhängen",
+      "what": "Jede Einheit sieht jetzt Reichweite plus 400 (Flugzeuge plus 800), Gegner und Häuser gleich. Nur Häuser, die ohne Besitzer oder feindlich sind und in dieser Sicht liegen, werden angesteuert, das nächste zuerst; Gegner gehen vor. Beim Anklicken zeigt ein dünner kühler Ring die Sicht. Wer festhängt, kommt schneller frei: nach 1 s neues Hausziel, 2 s Seitenschritt, 4 s zurücksetzen, 8 s dürfen Fahrzeuge schmale Wege, 12 s letzter Ausweg auf eine freie Stelle.",
+      "try": "Eine Einheit anklicken: oranger Schimmer = Reichweite, dünner kühler Ring = Sicht. Panzer und Motorräder durch die Stadt schicken: niemand steht länger als ein paar Sekunden fest oder kreist.",
+      "why": "Einheiten liefen an Häusern vorbei, die sie sahen, oder zu Häusern, die sie nicht sehen konnten; große Panzer und Motorräder hingen in der Stadt oft 8 bis 140 Sekunden fest.",
+      "details": [
+        "Spielgefühl-Änderung (Sichtweite 4-fache Reichweite wird Reichweite plus 400): nur auf dem Testsystem, Ben und Bene entscheiden über live. Werte (Leben, Schaden, Preis, Reichweite) sind unverändert.",
+        "Messung vorher/nachher mit tools/path-measure.mjs (alle Fahrzeug-Gassen, Fußtrupp, Tunnelausgänge, Häuser vor/hinter der Einheit): Gassenfahrten 20 von 20 angekommen (vorher 16 bis 19), längster Stillstand 2 s (vorher 7 bis 17 s), längster Fortschrittsstopp 5 bis 24 s (vorher 15 bis 142 s).",
+        "Bot-Spiele (3 Stufen, 6 Minuten): Rechenzeit je Tick gleich, nie eine Einheit im Haus.",
+        "Paket: docs/packages/pathfinding-targeting.md."
+      ],
+      "commits": [
+        {
+          "sha": "f27b3eb",
+          "text": "Sichtweite Reichweite plus 400 für Gegner und Häuser, kühler Sichtring."
+        },
+        {
+          "sha": "8e14616",
+          "text": "Weg um die Wände zum Haus."
+        },
+        {
+          "sha": "d859b45",
+          "text": "Festhänge-Stufen 1 bis 3."
+        },
+        {
+          "sha": "950ff85",
+          "text": "Stufen 4 und 5, Tunnelausgang auf freier Stelle."
+        },
+        {
+          "sha": "b838919",
+          "text": "Motorrad schaut im Stadtweg weiter voraus."
         }
       ]
     },

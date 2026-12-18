@@ -131,8 +131,8 @@ describe("houses", () => {
     const u: any = man(b, 0, c.x, c.y - c.hh - 40);
     expect(houseGoal(b, u)).not.toBeNull();
     const far: any = man(b, 0, -400, RT.h / 2);
-    expect(houseReach(far)).toBeLessThan(3000);
-    for (const id of b.hz.ids) { const h = b.city[id]; if (Math.hypot(h.x - far.x, h.y - far.y) <= houseReach(far) + 600) b.hz.kn[0][b.hz.ids.indexOf(id)] = 0; }
+    expect(houseReach(b, far)).toBeLessThan(3000);
+    for (const id of b.hz.ids) { const h = b.city[id]; if (Math.hypot(h.x - far.x, h.y - far.y) <= houseReach(b, far) + 600) b.hz.kn[0][b.hz.ids.indexOf(id)] = 0; }
     expect(houseGoal(b, far)).toBeNull();
   });
   it("houseGoal needs a taker: aircraft and emplacements get none", () => {
@@ -175,5 +175,21 @@ describe("complexes (Ben 17.12.2026: a plot of several buildings is taken once a
     man(b, 1, c.x, c.y + c.hh + 40);
     run(b, 3.5);
     expect(b.hz.own[k]).toBe(1);
+  });
+});
+
+describe("two enemies in the area of one house (Bene 18.12.2026)", () => {
+  it("do not wait: each goes for the other until one has fallen", () => {
+    const { b, k, c } = world();
+    const a = man(b, 0, c.x - c.hw - 60, c.y), e = man(b, 1, c.x + c.hw + 60, c.y); // opposite sides of the house: the walls hide them from each other
+    a.hp = e.hp = 60; a.mh = e.mh = 60; a.cd = e.cd = 0; // they can die now
+    a.hf = e.hf = null;
+    const x0 = [a.x, e.x];
+    run(b, 1);
+    expect(b.hz.cm[k]).toBe(true); // contested
+    let moved = false;
+    for (let i = 0; i < 60 * 40 && !(a.dead || e.dead); i++) { rtAdvance(b, b.tick + 1); if (Math.abs(a.x - x0[0]) > 40 || Math.abs(e.x - x0[1]) > 40 || Math.abs(a.y - c.y) > 40) moved = true; }
+    expect(moved).toBe(true);
+    expect(a.dead || e.dead).toBe(true);
   });
 });

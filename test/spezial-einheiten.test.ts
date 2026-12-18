@@ -25,7 +25,7 @@ describe("faction gate and prices", () => {
     }
   });
   it("prices: 100.000, 100.000, 180.000, charged once", () => {
-    for (const [key, fac, price] of [["rek", "krasny", 100_000], ["med", "aegis", 100_000], ["rad", "aurora", 180_000]]) {
+    for (const [key, fac, price] of [["rek", "krasny", 100_000], ["med", "aegis", 150_000], ["rad", "aurora", 180_000]]) {
       const b = world([fac, "cartel"]); const m0 = b.money[0];
       expect(rtApply(b, 0, { type: "queue", key, d: 1 })).toBeNull();
       expect(m0 - b.money[0]).toBe(price);
@@ -34,13 +34,13 @@ describe("faction gate and prices", () => {
 });
 
 describe("recruit squad (Krasny Vektor)", () => {
-  it("one card spawns three soldiers with the AK and 80 HP each, one place of the order", () => {
+  it("one card spawns three soldiers with the AK and 100 HP each, one place of the order", () => {
     const b = world(["krasny", "cartel"]);
     expect(rtApply(b, 0, { type: "queue", key: "rek", d: 1 })).toBeNull();
     run(b, 21);
     const men = b.units.filter((u) => u.team === 0 && u.card === "rek");
     expect(men.length).toBe(3);
-    for (const u of men) { expect(u.t).toBe("sol"); expect(u.w).toBe("ak"); expect(u.mh).toBe(80); }
+    for (const u of men) { expect(u.t).toBe("sol"); expect(u.w).toBe("ak"); expect(u.mh).toBe(100); }
     expect(new Set(men.map((u) => u.id)).size).toBe(3);
     expect(b.units.filter((u) => u.team === 0 && u.card === "uzi").length).toBe(0);
   });
@@ -51,7 +51,7 @@ describe("recruit squad (Krasny Vektor)", () => {
     const hood = mk(b, { t: "sol", w: "ak", team: 0, x: 500, y: 500 });
     expect(rek.w).toBe(hood.w);
     expect(statsFor(b, rek)).toMatchObject({ d: 12, r: 700, cd: 0.7 });
-    expect(rek.mh).toBe(80);
+    expect(rek.mh).toBe(100);
   });
   it("Aegis bonus (+10 % HP) applies on top: 88", () => {
     const b = world(["aegis", "cartel"]);
@@ -108,7 +108,7 @@ describe("field ambulance (Aegis)", () => {
   });
   it("has no weapon, and stays behind the middle of the own army", () => {
     const b = world(["aegis", "cartel"]);
-    expect(UNITS.med).toMatchObject({ d: 0, r: 400, s: 80, c: 100_000, heal: 40 });
+    expect(UNITS.med).toMatchObject({ d: 0, r: 400, s: 80, c: 150_000, heal: 40 });
     const med = mk(b, { t: "med", team: 0, x: 2700, y: 2500 });
     const men = [0, 1, 2, 3].map((i) => mk(b, { t: "sol", w: "ak", team: 0, x: 3200 + i * 20, y: 2300 + i * 120 }));
     run(b, 25);

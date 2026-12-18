@@ -48,14 +48,13 @@ export const RT = {
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
   buildCost: { chip: 150_000, lab: 200_000, sat: 500_000, meth: 2_000_000 }, // meth: the drug lab, only the Cartel (Bene 18.12.2026)
   methRate: 15_000, // $/s of a standing drug lab
-  bounty: [0, 100, 500, 1000, 2000], // paid for a unit that kills an enemy, by the tier of the dead one
   strikeCool: 60 * 60,
   tacGrow: 1.5, // gunship and atom bomb: every use makes the next one of this side 50 % dearer (tacPrice)
   gunCool: 90 * 60, // ticks between two gunships of a team
   nukeCool: 180 * 60, // ticks between two atom bombs of a team
   empCool: 60 * 60,
   // research center: every research is bought once per team, takes researchTicks and then works, also on units already in the field
-  researchTicks: 30 * 60,
+  researchTicks: 20 * 60,
   research: { kevlar: 500_000, diy: 250_000, napalm: 250_000, stim: 500_000, armor: 750_000, combat: 250_000, opec: 1_000_000, gazprom: 500_000, recruit: 300_000, koks: 300_000, warhead: 500_000, fort2: 600_000, fort3: 1_200_000 }, // fort2/fort3: all emplacements to level 2 / 3 (needs fort2), see befestigungs-level.md
   buildTicks: 5 * 60, // emplacements and yard buildings take 5 s to go up
   /** Money is booked every this many ticks (0.2 s). */
@@ -719,21 +718,6 @@ function construct(b, ev) {
   }
 }
 
-/** Every unit of the enemy that a unit has killed in this step pays its team. Emplacements and abandoned vehicles pay nothing,
- *  nor do kills by air strike, gunship or atom bomb. */
-function payBounties(b, ev, from) {
-  for (let i = from; i < ev.length; i++) {
-    const v = ev[i].k === "death" ? ev[i].u : null;
-    if (!v || typeof v.killer !== "number" || v.empty || UNITS[v.t].bld || UNITS[v.t].immobile) continue;
-    const amount = RT.bounty[TIER[v.w || v.t] ?? (v.t === "sol" ? 1 : 0)];
-    const k = amount && b.units.find((u) => u.id === v.killer);
-    if (!k || k.team === v.team) continue;
-    b.money[k.team] += amount;
-    b.st.income[k.team] += amount;
-    ev.push({ k: "bounty", team: k.team, id: k.id, x: k.x, y: k.y, air: UNITS[k.t].air ? 1 : 0, amount });
-  }
-}
-
 /** One simulation tick (1/60 s): the sim, income, the 20-second spawn, the middle bonus and the win check. */
 /** Emplacements ordered torn down die now (no one gets a bounty for it); the team gets part of the price back. */
 function tearDown(b) {
@@ -769,9 +753,7 @@ export function rtStep(b, ev = []) {
   }
   harden(b);
   fortLevels(b);
-  const from = ev.length;
   stepBattle(b, ev);
-  payBounties(b, ev, from);
   if (b.tick % 60 === 0) {
     for (const u of b.units) if (u.dead && u.deadAt === undefined) u.deadAt = b.tick;
     b.units = b.units.filter((u) => {

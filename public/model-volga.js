@@ -40,6 +40,34 @@ export function buildVolga({ g, mat, S, sh }) {
     h.box(-9, s * 14, 9, 0.3, 10.4, 2, sh.C);
   }
   h.box(PX, 0, 5, 18, 13, 3.6, DARK); // the hinge block
+  // ---- detail at the level of the reference vehicles (docs/packages/modell-ueberarbeitung.md) ----
+  for (const s of both) {
+    h.box(22.6, s * 14.2, 0.4, 0.3, 9.6, 12, HULL_D); h.box(29.4, s * 14.2, 0.4, 0.3, 9.6, 7, HULL_D); // door seams
+    h.box(28.4, s * 14.4, 1.8, 0.5, 15, 0.6, BLACK); for (const z of [10.6, 19]) h.box(22.6, s * 14.3, 0.9, 0.5, z, 1.4, DARK); // door handle and hinges
+    h.box(27, s * 14.9, 6, 2, 7.4, 0.5, DARK); h.box(27, s * 14.9, 6, 2, 4.6, 0.5, DARK); // cab steps
+    h.tube([31.4, s * 14, 19], [33.4, s * 17.4, 19.6], 0.3, 0.3, BLACK, 4); h.box(33.4, s * 17.6, 0.6, 1.8, 17.6, 4, BLACK); // mirror on its arm
+    h.bev(25, s * 9, 5, 5, 22, 1, HULL_D, 0.3); h.box(25, s * 9, 2, 0.5, 23, 0.5, BLACK); // roof hatch with its handle
+    for (const x of [21.4, 28.6]) for (const y of [5, 13]) h.box(x, s * y, 0.5, 0.5, 22, 0.3, HULL_L); // bolts on the cab roof
+    h.tube([34.6, s * 7.6, 10.4], [35.2, s * 7.6, 10.4], 0.8, 0.8, '#d98a2a', 6); // indicator
+    h.box(36.7, s * 9, 0.3, 3, 7, 1.6, '#d9d6c8'); // marker plates on the bumper
+    h.tube([36.6, s * 12, 7.6], [39, s * 12, 7.6], 0.5, 0.5, STEEL, 5); // tow pins
+    for (let x = 6; x <= 17; x += 5.5) { h.box(x, s * 13.9, 0.8, 0.3, 14, 0.5, BLACK); for (const z of [12.4, 16.2]) h.box(x - 1.8, s * 13.9, 0.5, 0.3, z, 0.6, DARK); } // locker handles and hinges
+    for (let x = -18; x <= 0; x += 4.5) h.box(x, s * 13.9, 0.4, 0.3, 9.8, 3.2, DARK); // ribs of the side boxes
+    h.tube([-1.6, s * 12.4, 5.2], [5.4, s * 12.4, 5.2], 2, 2, STEEL, 8); for (const x of [-0.4, 3.6]) h.tube([x, s * 12.4, 5.2], [x + 0.6, s * 12.4, 5.2], 2.2, 2.2, DARK, 8); // fuel tank with straps
+    h.tube([-31, s * 12.6, 11], [-31, s * 12.6, 12.6], 1.5, 1.5, DARK, 6); h.tube([-31, s * 12.6, 6], [-31, s * 12.6, 6.6], 1.3, 1.3, DARK, 6); // jack housings
+    h.box(-35.6, s * 12, 0.6, 2.6, 9, 2.2, '#7c2a22'); h.box(-34, s * 14, 0.5, 4.6, 2, 6, BLACK); // tail lights, mud flaps
+    h.box(-16, s * 8.6, 26, 0.5, 10.6, 0.5, STEEL); // hydraulic lines along the deck
+    for (const x of [25, 13, -9, -21]) { h.tube([x - 4.4, s * 10, 5.6], [x + 4.4, s * 10, 5.6], 0.5, 0.5, STEEL, 5); } // leaf springs
+    h.hull([[-28, s * 14.1, 9.7], [-20, s * 14.1, 9.7], [-23, s * 14.1, 12.4]], '#8f8a72'); h.hull([[18, s * 14.15, 9.2], [22, s * 14.15, 9.2], [20.4, s * 14.15, 12.6]], '#8f8a72'); // dust behind the wheels
+  }
+  for (const x of [25, 13, -9, -21]) h.tube([x, -12, 6.4], [x, 12, 6.4], 1.1, 1.1, DARK, 6); // the four axles
+  h.tube([-21, 0, 6.4], [25, 0, 6.4], 0.7, 0.7, STEEL, 6); // drive shaft
+  h.tube([20, -3.2, 17], [20, -3.2, 26], 1, 1, DARK, 6); h.tube([20, -3.2, 26], [20, -3.2, 27], 1.3, 1.3, BLACK, 6); // exhaust stack between the cabs
+  h.bev(11.5, 0, 9, 12, 18, 1.2, HULL_D, 0.3); for (const y of [-3.6, 0, 3.6]) h.box(11.5, y, 7.6, 1.6, 19.2, 0.25, BLACK); // ventilator grille on the equipment body
+  h.crate(11.5, -9.6, 18, 0, 6, 3.4, 2.6, HULL_D, DARK); // tool box on the roof of the body
+  h.bev(11.5, 9.4, 12, 3.4, 18, 2, '#8c8663', 0.8); for (const x of [7.5, 15.5]) h.box(x, 9.4, 0.7, 3.8, 18, 2.2, BLACK); // rolled camouflage net, strapped
+  h.tube([36.6, -3, 8.6], [36.6, 3, 8.6], 1.4, 1.4, STEEL, 8); h.box(36.2, 0, 1.8, 8, 9.9, 0.5, DARK); // winch on the bumper
+  for (const x of [-26, -14, -2]) h.box(x, 0, 1, 14.6, 10.6, 0.5, HULL_L); // cross members of the deck
   h.flush(g, mat);
 
   // ---- four axles, two ahead and two behind ----
@@ -70,7 +98,7 @@ export function buildVolga({ g, mat, S, sh }) {
   r.tube([-8, 0, Z], [-6, 0, Z], R + 0.2, R + 0.2, sh.C, 14); // a band in the colour of the side
   r.flush(rocket, mat);
   const headA = new THREE.Group(), headB = new THREE.Group(), hp = parts(S), hn = parts(S); // conventional head / nuclear head (u.nk, research 'warhead'), one of them shows
-  hinge(headA); hinge(headB); rocket.add(headA, headB);
+  rocket.add(headA, headB); // the rocket group is already moved to the hinge: its heads must not be moved again (they lay on the ground ahead of the truck)
   hp.tube([22, 0, Z], [36, 0, Z], R, 1.2, HULL_L, 14); hp.tube([36, 0, Z], [39, 0, Z], 1.2, 0.1, TIP, 10); // the pointed head with its yellow tip
   hp.flush(headA, mat);
   hn.tube([22, 0, Z], [26, 0, Z], R, R + 2.2, DARK, 16); hn.tube([26, 0, Z], [35, 0, Z], R + 2.2, R + 2.2, STEEL, 16); // the fat warhead

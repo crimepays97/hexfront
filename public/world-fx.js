@@ -6,6 +6,7 @@
 import { PERF } from './perf.js';
 import * as THREE from 'three';
 import { rng } from './world-kit.js';
+import { WIND } from './world-plants.js';
 
 let puffTex = null;
 function softTex() {
@@ -39,7 +40,7 @@ export function makePuffs(max, color = 0xffffff) {
 }
 
 /** Thin smoke rising from fixed places. list: [{ x, y, z, s }] in the units of the parent (s: strength, 1 = a kitchen chimney). */
-export function smokeSources(list, wind = [0.94, 0.34]) {
+export function smokeSources(list) { // the smoke drifts with the one wind of the picture (WIND of world-plants.js): its direction, and farther in a gust
   const PER = 7, P = makePuffs(Math.max(1, list.length * PER), 0xd8d0c4);
   return {
     points: P.points,
@@ -48,6 +49,7 @@ export function smokeSources(list, wind = [0.94, 0.34]) {
       P.points.visible = !PERF.on;
       if (PERF.on) return;
       let n = 0;
+      const g = 0.45 + 0.55 * WIND.gust.value, wind = [WIND.dir.value.x * g, WIND.dir.value.y * g];
       for (let i = 0; i < list.length; i++) {
         if (alive && !alive(i)) continue;
         const s = list[i], k = s.s || 1;

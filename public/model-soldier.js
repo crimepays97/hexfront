@@ -187,9 +187,9 @@ function smugglerGear(c, hc) {
   c.box(2.0, 0, 0.3, 0.8, 11.4, 0.5, '#d9b441'); // gold chain
   limb2(c, [-2.8, -2.9, 12.4], [-2.8, 2.9, 12.4], 0.9, 0.9, 0.9, 0.9, SMU_BAG); // handles over the shoulders
   loft(c, -3.0, 0, [[8.6, 3.4, 1.9], [10.0, 4.0, 2.3], [12.8, 4.1, 2.35], [13.6, 3.3, 1.9]], SMU_BAG); // the duffel bag, fat
-  c.box(-5.0, 0, 0.6, 3.6, 12.4, 0.6, '#444f43'); c.box(-5.1, 0, 0.5, 2.4, 9.4, 1.2, '#2f3a2e'); // its zipper seam and pocket
+  c.box(-4.05, 0, 0.6, 3.6, 12.4, 0.6, '#444f43'); c.box(-4.1, 0, 0.5, 2.4, 9.4, 1.2, '#2f3a2e'); // its zipper seam and pocket, on the bag's back face (the bag ends at x = -4.18)
   for (const y of [-1.2, 0, 1.2]) c.box(-3.3, y, 1.0, 0.9, 12.9, 1.0, CASH); // bundles of banknotes sticking out of the top
-  c.box(-4.9, 0, 0.35, 3.2, 11.0, 0.6, CASH); // a band of notes on the side
+  c.box(-4.2, 0, 0.35, 3.2, 11.0, 0.6, CASH); // a band of notes under the flap
   // head: sunglasses, a short beard shadow, dark fedora
   loft(hc, 0.3, 0, [[15.0, 1.25, 1.45, 0.22], [15.45, 1.8, 2.15, 0.12], [16.1, 2.1, 2.4], [16.6, 2.1, 2.45], [17.4, 1.8, 2.1], [17.75, 1.1, 1.3]], SKIN);
   face(hc, SKIN);
@@ -227,7 +227,7 @@ function bossGear(c, hc) {
   face(hc, SKIN);
   hc.box(1.42, 0, 0.3, 1.9, 16.35, 0.46, BLACK); // sunglasses
   for (const s of [-1, 1]) hc.box(0.75, s * 1.06, 1.3, 0.1, 16.5, 0.14, BLACK);
-  hc.box(1.5, 0.9, 2.6, 0.7, 15.1, 0.7, '#6b4a2a'); hc.box(4.1, 0.9, 0.9, 0.5, 15.1, 0.5, '#e07b2a'); // the cigar and its glowing end
+  hc.box(2.6, 0.9, 2.2, 0.6, 15.1, 0.6, '#6b4a2a'); hc.box(3.72, 0.9, 0.12, 0.64, 15.08, 0.64, '#b9b1a4'); hc.box(3.95, 0.9, 0.4, 0.5, 15.15, 0.5, '#e07b2a'); // the cigar between his lips, its ash ring and the glowing end (all three touch: nothing hangs in the air)
   loft(hc, 0.1, 0, [[17.0, 2.5, 2.7], [18.1, 2.2, 2.4], [18.7, 1.4, 1.6]], BOSS_HAT); // crown of the panama
   loft(hc, 0.1, 0, [[17.0, 4.3, 4.5], [17.3, 4.1, 4.3]], BOSS_HAT); // wide brim
   loft(hc, 0.1, 0, [[17.25, 2.55, 2.75], [17.65, 2.5, 2.7]], BLACK); // black hat band
@@ -269,7 +269,7 @@ function carbine(c) {
   c.box(-1.7, 1.3, 0.7, 1.3, 5.8, 2.3, STEEL); // butt plate
   limb2(c, [8.0, 1.3, 6.2], [13.2, 1.3, 6.2], 1.5, 1.3, 1.3, 1.2, WOODL); // wooden handguard
   c.tube(13, 18.2, 1.3, 6.9, 0.32, BLACK); // short slim barrel
-  c.box(17.8, 1.3, 0.5, 0.5, 7.4, 0.5, STEEL); // front sight
+  c.box(17.8, 1.3, 0.5, 0.5, 7.1, 0.8, STEEL); // front sight (stands on the barrel)
   c.box(6.6, 1.3, 0.9, 0.9, 7.2, 0.5, STEEL); // rear sight
   c.prism([[5.8, 5.9], [7.3, 5.9], [8.2, 3.7], [6.9, 3.7]], 0.85, 1.75, DARK); // curved magazine
   c.box(3.5, 1.3, 1.3, 1.1, 4.4, 2, WOODL); // pistol grip
@@ -817,7 +817,7 @@ function rifle(c) {
   c.box(3.6, 1.3, 1.4, 1.2, 4.4, 2, BLACK); // pistol grip
   c.box(6.2, 1.3, 3.4, 1.1, 8.1, 0.9, BLACK); // optic
   c.box(6.2, 1.3, 1, 0.9, 9, 0.7, GLASS);
-  c.box(13, 1.3, 0.6, 0.6, 7.7, 0.9, BLACK); // front sight
+  c.box(13, 1.3, 0.6, 0.6, 6.9, 1.7, BLACK); // front sight: a post standing on the handguard (it used to float 0.7 above it)
 }
 
 /** Submachine gun (Hoodlum): short boxy body, short barrel, straight magazine, wire stock. */
@@ -910,6 +910,26 @@ function flame(c) {
   c.box(18.8, 1.3, 1, 1.1, 6.8, 1, '#ffd36b');
   c.box(3.6, 1.3, 1.4, 1.1, 4.4, 1.8, BLACK); // grip
   c.limb([2.9, 1.3, 6.9], [0.4, 2.3, 5.4], 0.6, BLACK); c.limb([0.4, 2.3, 5.4], [-2.6, 1.6, 7.4], 0.6, BLACK); // hose, sagging back to the tanks
+}
+
+/** The Scorcher's armour (Bene 18.12.2026): a heavy fireproof cuirass in dark grey steel with an orange hazard band, big shoulder pauldrons, a groin apron, a neck collar,
+ *  and a closed helmet with a dark visor and a glowing orange slit. Drawn over the plain uniform (chest group c, head group hc). */
+function scorcherArmor(c, hc) {
+  const PL = '#5b6065', PD = '#35393d', HZ = '#c8641e';
+  loft(c, 0.16, 0, [[9.6, 5.0, 4.0], [11.6, 6.1, 4.7], [13.6, 6.2, 4.5], [14.5, 4.4, 3.1]], PL); // cuirass: broader and deeper than the plain vest
+  c.box(3.2, 0, 0.7, 5.6, 9.8, 4.3, PD); // front plate
+  c.box(3.65, 0, 0.45, 5.0, 11.7, 0.8, HZ); // orange hazard band across the plate
+  for (const s of [-1, 1]) {
+    loft(c, 0.1, s * 5.5, [[11.5, 1.7, 2.5], [13.6, 1.9, 2.6], [14.5, 1.3, 1.8]], PL); // pauldrons
+    c.box(0.2, s * 5.6, 1.3, 1.1, 13.9, 0.8, PD); // rim on the pauldron
+  }
+  c.box(2.6, 0, 0.8, 4.2, 6.9, 3.0, PD); // groin apron
+  c.box(-0.5, 0, 1.7, 4.8, 14.1, 0.9, PD); // collar
+  loft(c, -1.7, 0, [[10.2, 3.3, 1.1], [13.6, 3.5, 1.2]], PL); // back plate (the tanks sit on it)
+  loft(hc, 0.25, 0, [[15.1, 2.45, 2.7], [16.2, 2.8, 3.0], [17.5, 2.7, 2.9], [18.3, 1.7, 1.9]], PL); // closed helmet over the whole head
+  hc.box(2.55, 0, 0.7, 4.0, 15.7, 1.7, '#14171a'); // dark visor
+  hc.box(2.95, 0, 0.2, 3.2, 16.25, 0.45, '#ff9b3d'); // glowing slit
+  hc.box(2.4, 0, 0.9, 2.4, 15.0, 0.9, PD); // respirator
 }
 
 /** The flamethrower's two fuel tanks, worn on the back (drawn with the chest). */
@@ -1047,7 +1067,7 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { 
   const tc = collector(S), hc = collector(S);
   torso(tc, rek ? rek.shirt : smu ? smuC : eli ? ELI_CAM : che ? CHE_SHIRT : dig ? DIG_JACKET : agt ? AG_SHIRT : sh.T, sh.C, sh.D, gang, hc, key !== 'flame', rek, key === 'snk', che, dig, agt, ama, eli, smu); // the Scorcher carries his tanks instead of the backpack; the pioneer a yellow hard hat
   if (key === 'mol') molGear(tc);
-  if (key === 'flame' && gun) flameTanks(tc);
+  if (key === 'flame' && gun) { flameTanks(tc); scorcherArmor(tc, hc); }
   tc.flush(up.I, mat);
   let sp = null; // the digger's spade: a part of its own on the chest, carried on his back, in his hands while he digs
   if (dig) { const spc = collector(S); diggerSpade(spc); const SP = pivotGroup(up.I, [0, 0, 0], [0, 0, 0], S); spc.flush(SP.I, mat); sp = SP.G; }

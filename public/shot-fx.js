@@ -258,7 +258,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   const flashes = [];
   /** A unit fired: remembered until the models are posed, then the flash is put on its muzzle (frame()). */
   const pending = [];
-  function fired(u, extra) { if (!OFF && pending.length < 200) pending.push({ u, ...extra }); }
+  function fired(u, extra) { if (!OFF && !PERF.on && pending.length < 200) pending.push({ u, ...extra }); } // performance mode (Bene 18.12.2026): no muzzle flash, no smoke and casings at the barrel
   function ignite(f) {
     const hit = entry(f.u.id), e = hit?.e;
     if (!e || !e.mz || !e.mz.length || e.group.visible === false) return;
@@ -344,7 +344,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
       st.last.copy(_p); st.gone = (st.gone || 0) + moved / WS;
       const tl = Math.min(sp * (b.big ? 0.045 : b.rk ? 0.02 : 0.05), st.gone + 6) * WS; // as long as its speed, never longer than the way it has come
       _tail.copy(_p).addScaledVector(_dir, -tl * 0.5);
-      if (b.big) { // a tank shell: a glowing base, a short white streak, gas and smoke behind it
+      if (PERF.on) { /* performance mode (Bene 18.12.2026): no round in flight, only what it does on arrival */ } else if (b.big) { // a tank shell: a glowing base, a short white streak, gas and smoke behind it
         const m = b.mas ? 1.5 : 1, BL = 16 * m * WS;
         SOL.put(CELL.streak, _tail.x, _tail.y, _tail.z, 6 * m * WS, 0, 1, 0.7, 0.3, 0.85, 1, _dir.x * tl, _dir.y * tl, _dir.z * tl); // the glowing wake, solid over bright ground
         SOL.put(CELL.rocket, _p.x, _p.y, _p.z, 6.5 * m * WS, 0, 0.42, 0.36, 0.26, 1, 1, _dir.x * BL, _dir.y * BL, _dir.z * BL); // the shell itself
@@ -399,6 +399,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   /** Draws grenades and Javelin missiles (not the Stinger's, which keeps its own picture); false with ?fxold=1. */
   function lobbed(nades, missiles, dt) {
     if (OFF) return false;
+    if (PERF.on) { lob.clear(); return true; } // performance mode (Bene 18.12.2026): no grenades and missiles in flight
     const seen = new Set();
     for (const o of nades) { // a grenade: a small dark body that tumbles through a flat lob, a thin grey thread behind it
       seen.add(o);
@@ -452,6 +453,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
 
   /** A shell bursts: white-hot core, sparks, splinters thrown out, earth and dust, smoke that stays and drifts. */
   function burst(x, y, z, k) {
+    if (PERF.on) return; // performance mode (Bene 18.12.2026): no explosions
     const p = f2w(x, y, Math.max(4, z)), g = { x: p.x, y: 2 * WS, z: p.z };
     emit({ x: p.x, y: p.y, z: p.z, life: 0.12, s0: 30 * k, s1: 70 * k, c: [1, 0.97, 0.85], a: 1, add: true, cell: CELL.blast });
     emit({ x: p.x, y: p.y, z: p.z, life: 0.3, s0: 20 * k, s1: 60 * k, c: [1, 0.7, 0.3], c1: [0.8, 0.2, 0.05], a: 0.8, add: true, cell: CELL.puff });

@@ -1,7 +1,9 @@
 // Hexfront three.js renderer: the battlefield as a model on a table in the desert.
 // The rectangular battlefield (W x H field units, exactly as before) sits on the island. Game logic stays in game.js; this file only
 // draws the state it is handed and answers questions about the camera (picking, projection).
-import { PERF } from './perf.js';
+import { PERF, HQ } from './perf.js';
+import { hqSet, hqReady, hqWanted } from './hq-tex.js';
+import { hqBases } from './hq-base.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { createSimView } from './sim-view.js';
@@ -208,6 +210,7 @@ export function createRenderer(cv) {
     if (basesG) { ZG.remove(basesG); basesG.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     const b = buildBases(seat, oil, ...extra);
     basesG = b.root; baseSpins = b.spins; basePumps = b.pumps;
+    if (hqReady()) hqBases(basesG, true);
     ZG.add(basesG);
   }
   const t0 = performance.now(); setSeat(0); window.__hfGroundMs = performance.now() - t0; window.__hfGroundPx = [TW, TH];
@@ -249,7 +252,10 @@ export function createRenderer(cv) {
     dyn.add(m);
     return m;
   };
-  const ringInfo = mkRing(0xffffff), ringSight = mkRing(0xffffff, 0.4), ringGhost = mkRing(0xfff0b4);
+  const ringInfo = mkRing(0xffffff), ringGhost = mkRing(0xfff0b4);
+  // the sight of the selected unit (Ben 18.12.2026): a thin, cool, solid ring that does not pulse, so it cannot be mistaken for the warm orange range glow
+  const ringSight = new THREE.LineLoop(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x8fd6ff, transparent: true, opacity: 0.8 }));
+  ringSight.visible = false; ringSight.renderOrder = 5; dyn.add(ringSight);
   // inside the range of the selected unit the table glows orange: a warm gradient laid over the field (like an overlay layer),
   // a little stronger towards the edge, with soft bands drifting slowly outwards (a slow shimmer, no flicker)
   const rangeGlow = new THREE.Mesh(new THREE.CircleGeometry(1, 96), new THREE.ShaderMaterial({
@@ -452,6 +458,7 @@ export function createRenderer(cv) {
   // light of explosions and gunfire: a small pool of point lights, always in the scene (so the shaders never change); intensity 0 when idle
   const LIGHTS = Array.from({ length: 5 }, () => { const l = new THREE.PointLight(0xffaa55, 0, 10, 2); ZG.add(l); return { l, i: 0, t0: 0, d: 1 }; });
   function flashLight(x, y, z, col, inten, dur) {
+    if (PERF.on) return; // performance mode (Bene 18.12.2026): no light flashes of muzzles and explosions
     const now = performance.now(); let best = null, bv = 1e9;
     for (const s of LIGHTS) { const cur = s.i * Math.max(0, 1 - (now - s.t0) / (s.d * 1000)); if (cur < bv) { bv = cur; best = s; } }
     if (!best || bv >= inten) return;
@@ -805,21 +812,22 @@ export function createRenderer(cv) {
     const live = new Set(S.fx);
     for (const [f, e] of fxMeshes) if (!live.has(f)) { dyn.remove(e.g); fxMeshes.delete(f); }
     for (const f of S.fx) {
+      if (PERF.on && !f.wave && (f.sp || f.spl || f.dust)) continue; // performance mode (Bene 18.12.2026): no explosions, smoke and dust, only the grey ring of the splash
       if (f.wave) { // pressure wave of a grenade: a ring racing out to the edge of the area damage
         const a = Math.max(0, f.l / f.m), R = f.wave * (0.15 + 0.85 * (1 - a * a * a));
         if (!f.p) {
           f.p = 1;
-          for (let i = 0; i < 18; i++) { const an = (i / 18) * 6.283 + Math.random() * 0.3, v = f.wave * (2 + Math.random()); PT.push({ x: f.x, y: f.y, vx: Math.cos(an) * v, vy: Math.sin(an) * v, l: 0.45, m: 0.45, s: 6, k: 0, c: '190,160,120', flat: 1 }); }
+          if (!PERF.on) for (let i = 0; i < 18; i++) { const an = (i / 18) * 6.283 + Math.random() * 0.3, v = f.wave * (2 + Math.random()); PT.push({ x: f.x, y: f.y, vx: Math.cos(an) * v, vy: Math.sin(an) * v, l: 0.45, m: 0.45, s: 6, k: 0, c: '190,160,120', flat: 1 }); }
         }
         let e = fxMeshes.get(f);
         if (!e) {
           const g = new THREE.Group(), mat = (color) => new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-          const fill = new THREE.Mesh(FLAT, mat(0xffa040)), ring = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 48), mat(0xfff0d0)), edge = new THREE.Mesh(new THREE.RingGeometry(1, 1.1, 48), mat(0x40240c));
+          const gr = PERF.on, fill = new THREE.Mesh(FLAT, mat(gr ? 0x808080 : 0xffa040)), ring = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 48), mat(gr ? 0xb4b4b4 : 0xfff0d0)), edge = new THREE.Mesh(new THREE.RingGeometry(1, 1.1, 48), mat(gr ? 0x4a4a4a : 0x40240c)); // performance mode: the ring is grey
           for (const o of [fill, ring, edge]) o.rotation.x = -Math.PI / 2;
           g.add(fill, ring, edge); g.position.copy(f2w(f.x, f.y, 2)); dyn.add(g); e = { g, fill, ring, edge }; fxMeshes.set(f, e);
         }
         for (const o of [e.fill, e.ring, e.edge]) o.scale.setScalar(R * WS);
-        e.fill.material.opacity = 0.25 * a; e.ring.material.opacity = a; e.edge.material.opacity = 0.6 * a;
+        e.fill.material.opacity = (PERF.on ? 0 : 0.25) * a; e.ring.material.opacity = a; e.edge.material.opacity = 0.6 * a;
       } else if (f.dust) { // dust thrown up where a round went into the ground: it billows out, rises and settles
         if (!f.p) {
           f.p = 1;
@@ -944,7 +952,68 @@ export function createRenderer(cv) {
     def.D = d; def.pitch = pitch; def.shift = cyT - (y0 + y1) / 2;
     camera.setViewOffset(vw, vh, 0, (def.shift * vh) / 2, vw, vh); // shifts the whole picture up (positive) without turning the camera: orbit stays around the middle of the field
   }
+  // ----- follow: the camera sits in the unit (spectator behind a soldier's eyes, driver seat of a vehicle) and looks where it looks or shoots -----
+  let FL = null; const _fb = new THREE.Box3(), _fv = new THREE.Vector3(), _fw = new THREE.Vector3(), _fp = new THREE.Vector3(), _fq = new THREE.Vector3();
+  const FOLLOW_FOV = 72, angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+  function endFollow() { if (!FL) return; const e = unitMap.get(FL.u); if (e) e.group.visible = true; for (const [m, sd] of FL.dbl || []) { m.side = sd; m.needsUpdate = true; } FL = null; camera.near = 0.3; R.resize(); window.dispatchEvent(new CustomEvent('hexfront-follow-end')); }
+  function followStep(dt) {
+    if (!FL) return;
+    const u = FL.u, e = unitMap.get(u);
+    if (!e || u.dead || u.home) { endFollow(); return; }
+    const air = !!U[u.t]?.air, sol = u.t === 'sol';
+    if (FL.h === undefined) { e.group.visible = true; e.group.updateMatrixWorld(true); _fb.setFromObject(e.group); FL.h = Math.max(0.01, _fb.max.y - _fb.min.y); FL.len = Math.max(_fb.max.x - _fb.min.x, _fb.max.z - _fb.min.z); if (sol && e.dyn?.S) { const mw = e.group.matrixWorld.elements; FL.h = 18 * e.dyn.S * Math.hypot(mw[4], mw[5], mw[6]); FL.len = FL.h; } /* a soldier: his real height (the box above may be the baked far body) */ }
+    e.group.getWorldPosition(_fp); e.group.visible = true; // the model stays: from the eye only the hands, the weapon and the barrel are in view (the inside of the hull is not drawn)
+    const tg = u.tg && !u.tg.dead ? u.tg : null, mv = Math.hypot(e.vx || 0, e.vy || 0);
+    const head = sol && mv > 12 ? Math.atan2(e.vy, e.vx) : u.ang + (u.yaw || 0); // where it faces: a walking soldier looks along his path
+    let want = tg ? Math.atan2(tg.y - u.y, tg.x - u.x) : head + (sol ? u.lk || 0 : 0), pit = air ? -0.1 : -0.03;
+    if (tg) { const d = Math.max(60, Math.hypot(tg.x - u.x, tg.y - u.y)), dz = (U[tg.t]?.air ? 100 : 0) - (air ? 100 : 0); pit = Math.max(-0.45, Math.min(0.45, Math.atan2(dz, d) - (dz ? 0 : 0.02))); }
+    if (FL.yaw === undefined) { FL.yaw = want; FL.pit = pit; }
+    const k = 1 - Math.pow(1 - (sol ? 0.14 : 0.1), Math.min(0.1, dt || 0.016) * 60);
+    FL.yaw += angDiff(want, FL.yaw) * k; FL.pit += (pit - FL.pit) * k;
+    const hy = sol ? FL.yaw : u.ang + (u.yaw || 0), hx = Math.cos(hy), hz = Math.sin(hy), fw = sol ? 0.1 * FL.h : 0.2 * FL.len;
+    if (!FL.dbl) { FL.dbl = []; e.group.traverse((o) => { if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && m.side !== THREE.DoubleSide && !FL.dbl.some((q) => q[0] === m)) { FL.dbl.push([m, m.side]); m.side = THREE.DoubleSide; m.needsUpdate = true; } }); } // from inside the body the inner faces would not be drawn (parts of arm and weapon vanished): both sides are drawn while following
+    camera.position.set(_fp.x + hx * fw, _fp.y + FL.h * ((sol ? 0.95 : air ? 0.55 : 0.68)), _fp.z + hz * fw);
+    let pv = FL.pit + (sol ? -0.04 : -0.05), yv = FL.yaw;
+    if (sol && e.dyn?.wg?.getWorldPosition) { // the camera turns about half way towards the grip of the weapon: the gun, the hands and the arms lie in the lower part of the picture and run out of its edge
+      e.dyn.wg.getWorldPosition(_fw); _fw.sub(camera.position);
+      const wy = Math.atan2(_fw.z, _fw.x), wp = Math.atan2(_fw.y, Math.hypot(_fw.x, _fw.z));
+      FL.ky = (FL.ky ?? 0) + (angDiff(wy, FL.yaw) * 0.3 - (FL.ky ?? 0)) * 0.1; FL.kp = (FL.kp ?? 0) + ((wp - pv) * 0.3 - (FL.kp ?? 0)) * 0.1; // smoothed against the sway of the walk
+      yv += Math.max(-0.7, Math.min(0.7, FL.ky)); pv += Math.max(-0.6, Math.min(0.6, FL.kp));
+    } /* looks a little down: the weapon is in the picture */ _fv.set(Math.cos(yv) * Math.cos(pv), Math.sin(pv), Math.sin(yv) * Math.cos(pv));
+    camera.lookAt(camera.position.x + _fv.x, camera.position.y + _fv.y, camera.position.z + _fv.z);
+    if (camera.fov !== FOLLOW_FOV || camera.near > 0.05) { camera.fov = FOLLOW_FOV; camera.near = 0.02; camera.updateProjectionMatrix(); }
+    tilt.uniforms.uAmt.value = 0; camera.updateMatrixWorld(true);
+  }
+  // ----- glows: pulsing light over a unit or a building (empty oil, a purchase that failed for lack of a resource) -----
+  const GLOW = { pool: [], once: [], tex: null };
+  function glowSprite(i) {
+    if (!GLOW.tex) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); GLOW.tex = new THREE.CanvasTexture(c); }
+    if (!GLOW.pool[i]) { const m = new THREE.SpriteMaterial({ map: GLOW.tex, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending }), s = new THREE.Sprite(m); s.renderOrder = 20; dyn.add(s); GLOW.pool[i] = s; }
+    return GLOW.pool[i];
+  }
+  function glowStep(list, now) {
+    const all = [];
+    if (list) { const k = 0.5 + 0.5 * Math.sin((now / 1000) * Math.PI * 2 - Math.PI / 2); for (const g of list) all.push({ ...g, a: 0.15 + 0.85 * k }); }
+    GLOW.once = GLOW.once.filter((o) => now - o.t0 < o.dur);
+    for (const o of GLOW.once) all.push({ x: o.x, y: o.y, z: o.z, size: o.size, col: o.col, a: Math.sin(Math.PI * ((now - o.t0) / o.dur)) });
+    const n = Math.min(all.length, 60);
+    for (let i = 0; i < n; i++) { const g = all[i], s = glowSprite(i); s.visible = true; s.position.copy(f2w(g.x, g.y, g.z || 20)); s.scale.setScalar(g.size * WS * 1.6); s.material.color.set(g.col); s.material.opacity = Math.max(0, Math.min(1, g.a)); }
+    for (let i = n; i < GLOW.pool.length; i++) GLOW.pool[i].visible = false;
+  }
   const wrapYaw = (y, ref) => y + Math.PI * 2 * Math.round((ref - y) / (Math.PI * 2));
+  // the free camera does not go through houses: if it ends up inside a building it is lifted above the roof (it glides on over the house), the view stays on the same point
+  let colCity = null; const _cw = new THREE.Vector3();
+  function camHouses() {
+    if (!colCity || FL) return;
+    const k = WS * K, m = 16 * k, p = camera.position; let lift = -1; // k: field unit -> scene unit (the field group HG is scaled by K)
+    for (const c of colCity) {
+      if (c.dead || c.stall) continue;
+      _cw.set((c.x - W / 2) * WS, 0, (c.y - H / 2) * WS); HG.localToWorld(_cw);
+      const top = _cw.y + ((2 + c.fl * 58) * Q * WS + 0.3) * K + m;
+      if (p.y < top && Math.abs(p.x - _cw.x) < c.hw * k + m && Math.abs(p.z - _cw.z) < c.hh * k + m && top > lift) lift = top;
+    }
+    if (lift > 0) { p.y = lift; camera.lookAt(sp.x, HGY, sp.z); camera.updateMatrixWorld(true); }
+  }
   function place() {
     HG.rotation.y = 0; HG.scale.setScalar(K); HG.updateMatrixWorld(true);
     const tNow = performance.now(), fdt = Math.min(0.5, (tNow - (render3dLast || tNow)) / 1000); render3dLast = tNow;
@@ -955,6 +1024,7 @@ export function createRenderer(cv) {
     cam.yaw = sm(cam.yaw, cam.yawT, 0.2, 1e-4); cam.tilt = sm(cam.tilt, cam.tiltT, 0.2, 1e-4); cam.zs = sm(cam.zs, cam.zoom, 0.12, 5e-4);
     sp.x = sm(sp.x, cam.px, 0.18, 1e-4); sp.z = sm(sp.z, cam.py, 0.18, 1e-4);
     poseCam(camera, cam.yaw, cam.tilt, cam.zs, sp.x, sp.z);
+    camHouses();
     // a soft, slow sway instead of a new random jump every frame; heavy fire adds up only as far as SHAKE_MAX
     quake += (Math.min(shake, SHAKE_MAX) - quake) * 0.18;
     if (boom > 0) { const t = performance.now() / 1000, amp = boom * 90 * SHAKE_GAIN * WS; camera.position.x += amp * (Math.sin(t * 53) + 0.6 * Math.sin(t * 89 + 2)) / 1.6; camera.position.y += amp * 0.5 * Math.sin(t * 71 + 1); camera.position.z += amp * (Math.sin(t * 61 + 4) + 0.6 * Math.sin(t * 37)) / 1.6; }
@@ -976,7 +1046,7 @@ export function createRenderer(cv) {
   }
   function projC(x, y, z = 0) { // field point -> client pixel
     const r = cv.getBoundingClientRect(), v = f2w(x, y, z).applyMatrix4(ZG.matrixWorld).project(camera);
-    return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height];
+    return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height, v.z]; // v.z outside -1..1: the point is behind the camera (or past its far plane), its pixels are mirrored nonsense (Bene 18.12.2026: the spawn arrow drew a line across the field)
   }
   function homeView() { cam.yawT = wrapYaw(homeYaw, cam.yawT); cam.tiltT = def.pitch; cam.zoom = 1; cam.px = cam.py = 0; }
   window.addEventListener('keydown', (e) => { if (e.key === 'Home' && !e.ctrlKey && !e.metaKey && !(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) { homeView(); e.preventDefault(); } });
@@ -984,11 +1054,13 @@ export function createRenderer(cv) {
   // low end GPUs: a smaller picture (without multisampling) and no shadows
   let resScale = 1;
   const R = {
-    setQuality({ scale = 1, shadows = true }) {
-      resScale = scale;
+    setQuality({ scale = 1, shadows = true, hq = false }) {
+      const hqChanged = hq !== HQ.on; HQ.on = hq; resScale = scale;
+      if (hq !== hqWanted()) { if (!hq) hqBases(basesG, false); hqSet(hq, { anisotropy: renderer.capabilities.getMaxAnisotropy() }).then((ok) => { if (ok) hqBases(basesG, true); }); } // asked of hq-tex.js itself, not of HQ.on: the options set HQ.on before they call this (game.js), so a comparison with HQ.on never saw a change and the surfaces never loaded in the real game (found 18.12.2026) // real surfaces on the buildings (hq-tex.js): fetched on first use, freed when the mode goes off
       sun.castShadow = shadows;
-      const samples = scale < 1 ? 0 : 2;
+      const samples = scale < 1 ? 0 : hq ? 4 : 2;
       for (const t of [composer.renderTarget1, composer.renderTarget2]) if (t.samples !== samples) { t.samples = samples; t.dispose(); }
+      if (hqChanged || hq) { const an = hq ? renderer.capabilities.getMaxAnisotropy() : 0; scene.traverse((o) => { if (!o.isMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) for (const k of ['map', 'normalMap', 'roughnessMap', 'bumpMap']) { const t = m?.[k]; if (t && t.anisotropy !== (hq ? an : Math.min(t.anisotropy, 8))) { t.anisotropy = hq ? an : 8; t.needsUpdate = true; } } }); }
       R.resize();
     },
     quality: () => ({ scale: resScale, shadows: sun.castShadow, pixelRatio: renderer.getPixelRatio() }),
@@ -1013,6 +1085,9 @@ export function createRenderer(cv) {
       if (P) { for (let i = 0; i < 3; i++) { wantedPose(); const P2 = groundAt(tcam, n); if (!P2) break; cam.px += P.x - P2.x; cam.py += P.z - P2.z; clampPan(); } }
       if (f < 1 && z1 < 1) { const k0 = (Math.min(z0, 1) - ZMIN) / (1 - ZMIN), k1 = (z1 - ZMIN) / (1 - ZMIN); if (k0 > 0) { cam.px *= k1 / k0; cam.py *= k1 / k0; } } // zooming out below 1 draws the view back to the centre of the picture
     },
+    pulse(x, y, size, col = '#ff6a3a', dur = 900, z = 30) { GLOW.once.push({ x, y, z, size, col, dur, t0: performance.now() }); }, // one soft flash over a field point
+    follow(u) { if (!u) { endFollow(); return; } FL = { u }; camera.near = 0.02; }, // the camera rides in this unit until endFollow / R.follow(null)
+    following: () => (FL ? FL.u : null),
     zoomTo(z) { R.zoomAt(innerWidth / 2, innerHeight / 3, z / cam.zoom); },
     focus(x, y, zoom) { const v = f2w(x, y, 0).clone().applyMatrix4(ZG.matrixWorld); cam.zoom = zoom; cam.px = v.x; cam.py = v.z; clampPan(); }, // glide to a field point (the briefing)
     mode() { return mode; }, // 'wide' (orbit over the emitter, UI on the screen) | 'flat' (window narrower than 700 px: flat view of the field, tablet below)
@@ -1025,7 +1100,7 @@ export function createRenderer(cv) {
     resize() {
       vw = cv.clientWidth || 1050; vh = cv.clientHeight || 600;
       // keep the GPU buffers within a budget: big windows / browser zoom must not exhaust video memory (black patches)
-      const pr = Math.max(0.5, Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(2400000 / (vw * vh)))) * resScale;
+      const pr = Math.max(0.5, Math.min(devicePixelRatio || 1, HQ.on ? 2.5 : 1.5, Math.sqrt((HQ.on ? 6500000 : 2400000) / (vw * vh)))) * resScale;
       renderer.setPixelRatio(pr); composer.setPixelRatio(pr);
       renderer.setSize(vw, vh, false); composer.setSize(vw, vh); bloom.setSize(vw, vh);
       tilt.uniforms.uPx.value.set(1 / (vw * pr), 1 / (vh * pr)); tilt.uniforms.uAmt.value = 2.6 * pr * Math.max(0.6, vh / 800);
@@ -1036,19 +1111,29 @@ export function createRenderer(cv) {
       if (changed) { cam.tiltT = cam.tilt = def.pitch; window.dispatchEvent(new CustomEvent('hexfront-mode', { detail: m })); }
       place();
     },
+    /** Performance mode (Bene 18.12.2026): the picture is drawn at up to 60 a second, but everything that is animated (units, effects) only moves in every second frame, 30 a second.
+     *  A frame in between does just this: the camera moves on and the scene is drawn again as it stands. */
+    camFrame(st) {
+      shake = st.shk; boom = st.boom || 0;
+      place();
+      followStep(st.dt || 0);
+      if (simReveal < 1) composer.render();
+    },
     frame(st) {
       const { S, ME, L, ghost, ghost2, ring, ring2, CR, WR, CP, PT, dt, workers = [0, 0], fac } = st, now = performance.now(), t = now;
-      shake = st.shk; boom = st.boom || 0;
+      shake = st.shk; boom = st.boom || 0; colCity = st.city || null;
       if (S.ph !== lastPh) { if (S.ph === 'bat') { cam.zoom = 1; cam.px = cam.py = 0; } lastPh = S.ph; } // at the start of a battle the camera glides back to zoom 1 and the middle of the field; the viewing direction stays
       place();
       for (const o of baseSpins) o.rotation.y = -now * o.userData.rate;
       animateBases(basePumps, now / 1000, st.gnss || [false, false], dt);
+      DETAIL.on.value = skin() === 'desert' && !PERF.on ? 1 : 0; // performance mode: no fine ground detail texture
       if (desert && desert.env.visible) desert.update(now / 1000); // dust drifts over the field
       if (!yardCrew) syncWorkers(0, st.workers[0], t);
       if (!yardCrew) syncWorkers(1, st.workers[1], t);
       // units
       const seen = new Set();
       for (const u of L) {
+        if (PERF.on && u.rc) u.rc = 0; // performance mode (Bene 18.12.2026): no recoil animation when a unit fires (rc is only drawn)
         const en = u.team !== ME;
         let e = unitMap.get(u);
         const wk = skinOf(u) + (MANNED.has(u.t) ? '@' + (fac?.[u.team] || '') : ''), kind = u.t + (wk || '') + (u.ghost ? '+g' : ''); // a tunnel end that is not built yet is drawn as a ghost
@@ -1083,7 +1168,7 @@ export function createRenderer(cv) {
           const mw = e.group.matrixWorld.elements, wy = Math.hypot(mw[4], mw[5], mw[6]), wd = Math.hypot(mw[12] - camera.position.x, mw[13] - camera.position.y, mw[14] - camera.position.z); // his height and distance in the world, from the last frame
           const px = (18 * e.dyn.S * wy * (cv.height / renderer.getPixelRatio())) * camera.projectionMatrix.elements[5] / (2 * wd);
           lodV.set(mw[12], mw[13], mw[14]).project(camera); // outside the picture he is not posed either
-          const far = u.id !== st.sel && ((e.lod ? px < LOD_PX + 6 : px < LOD_PX) || Math.abs(lodV.x) > 1.2 || Math.abs(lodV.y) > 1.3);
+          const far = u.id !== st.sel && !(FL && FL.u === u) && ((e.lod ? px < LOD_PX + 6 : px < LOD_PX) || Math.abs(lodV.x) > 1.2 || Math.abs(lodV.y) > 1.3);
           if (far !== !!e.lod) { e.lod = far; if (e.fm) unitFade(e, 1); } // a fading unit gets its see-through materials anew for the other body
         }
         poseUnit(e, u, t);
@@ -1177,6 +1262,8 @@ export function createRenderer(cv) {
       shot.flush();
       for (const m of [glowBeams, coreBeams, smokeBeams, rocketBeams]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
       renderer.shadowMap.needsUpdate = (shadowTick++ & 1) === 0; // the shadow map is redrawn every second frame: half the shadow cost, nobody sees the lag
+      glowStep(st.glows, now);
+      followStep(dt);
       if (simReveal < 1) composer.render();
       if (simReveal > 0) simView.draw(simReveal, vw, vh); // the briefing at the end: the scene as an untextured model
       else if (simWait >= 0 && unitMap.size && ++simWait > 90) { simWait = -1; simView.draw(0, vw, vh); simView.dispose(); simView.warmEdges(); } // once, 1.5 s into the match: the shaders of the model view compile now, behind a scissor of width 0, not as a 130 ms freeze when the briefing begins
@@ -1187,7 +1274,7 @@ export function createRenderer(cv) {
     sim(k) { if (k > 0) simReveal = k; else if (simReveal) { simReveal = 0; simView.dispose(); } },
   };
   let simReveal = 0, simWait = 0;
-  const simView = createSimView({ renderer, scene, camera, parent: ZG, f2w, units: () => unitMap.values(), houses: () => (cityG ? cityG.owned() : []) });
+  const simView = createSimView({ renderer, scene, camera, parent: ZG, f2w, flashLights: () => LIGHTS.map((s) => s.l), units: () => unitMap.values(), houses: () => (cityG ? cityG.owned() : []) });
 
   // post: bloom only on really bright things (rim, projector, sparks)
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2 }));
