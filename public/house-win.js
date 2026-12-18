@@ -1,6 +1,7 @@
 // house-win.js - the small window of a clicked house: health, who holds it, and the upgrades (house-up.js). Same look as the building windows (yard.css).
 import { esc, num, priceK } from './hotbar.js';
 import { icon } from './tablet-icons.js';
+import { CAMERA_ICON } from './unit-stats.js';
 import { CARD_ICON, cardName } from './rt-cards.js';
 import { bossBonusText } from './houses.js';
 import { UP, upPrice, upsOf, complexOf } from './house-up.js';
@@ -38,12 +39,14 @@ export function houseWindow(ctx) {
     return `<button type="button" class="hb-card hb-u hw-up${key === 'bunker' ? ' hw-bunker' : ''}${off ? ' hb-off' : ''}${done ? ' hb-on' : ''}" data-act="up:${key}"${off ? ' disabled' : ''} title="${esc(t.hint[key])}" aria-label="${esc(`${name} · ${num(price, ctx.lang)} $ · ${why}`)}">` +
       `<span class="hb-img">${icon(key === 'bunker' ? 'bunker' : CARD_ICON[key], { size: 26 })}</span><span class="hb-name">${esc(name)}</span><span class="hb-price">${done ? '✓' : priceK(price, ctx.lang)}</span></button>`;
   };
-  return head + hp + boss + `<p class="hw-line"><b>${esc(t.roof)}</b></p><div class="hw-ups">${ROOF.map(card).join('')}</div><p class="hw-line hw-sep"><b>${esc(t.fort)}</b></p><div class="hw-ups hw-ups1">${card('bunker')}</div><p class="hw-note">${esc(t.note)}</p>`;
+  const rf = b.units?.find((u) => u.roof === ctx.i && !u.dead && ROOF.includes(u.t)), follow = rf ? `<button type="button" class="hw-follow" data-act="follow:${rf.id}">${CAMERA_ICON}<span>${ctx.lang === 'de' ? 'Folgen' : 'Follow'}</span></button>` : ''; // the emplacement on this roof: the camera rides in it
+  return head + hp + boss + `<p class="hw-line"><b>${esc(t.roof)}</b></p><div class="hw-ups">${ROOF.map(card).join('')}</div>${follow}<p class="hw-line hw-sep"><b>${esc(t.fort)}</b></p><div class="hw-ups hw-ups1">${card('bunker')}</div><p class="hw-note">${esc(t.note)}</p>`;
 }
 
 /** Click in the window -> { type:'close' } | { type:'houseup', i, key } | null. */
 export function houseWindowClick(ctx, act) {
   if (act === 'close') return { type: 'close' };
+  if (act?.startsWith('follow:')) return { type: 'follow', id: Number(act.slice(7)) };
   if (!ctx.live || !act?.startsWith('up:')) return null;
   const key = act.slice(3);
   return ORDER.includes(key) ? { type: 'houseup', i: ctx.i, key } : null;

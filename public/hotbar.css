@@ -91,6 +91,8 @@
 #unitbox .ub-raze{pointer-events:auto;cursor:pointer;margin-top:8px;width:100%;padding:5px 8px;background:rgba(120,30,20,.55);border:1px solid #c0564a;color:#ffd9d3;font:inherit;text-align:center}
 #unitbox .ub-follow{pointer-events:auto;cursor:pointer;margin-top:8px;width:100%;padding:5px 8px;display:flex;align-items:center;justify-content:center;gap:7px;background:rgba(20,80,110,.55);border:1px solid hsl(calc(190 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 55%);color:#d9f4ff;font:inherit;text-transform:uppercase;letter-spacing:.06em}
 #unitbox .ub-follow:hover{background:rgba(30,120,160,.75)}
+#yardwin .hw-follow,.hw-follow{cursor:pointer;margin-top:8px;width:100%;padding:5px 8px;display:flex;align-items:center;justify-content:center;gap:7px;background:rgba(20,80,110,.55);border:1px solid hsl(calc(190 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 55%);color:#d9f4ff;font:inherit;text-transform:uppercase;letter-spacing:.06em}
+.hw-follow:hover{background:rgba(30,120,160,.75)}
 #followbar{position:fixed;z-index:36;left:50%;top:150px;transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:6px 12px;background:rgba(8,22,32,.88);border:1px solid hsl(calc(190 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 55%);color:#d9f4ff;font:inherit;text-transform:uppercase;letter-spacing:.06em;cursor:pointer}
 #followbar[hidden]{display:none}
 #followbar:hover{background:rgba(30,120,160,.75)}

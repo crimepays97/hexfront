@@ -2,7 +2,7 @@
 // The server (Durable Object) is only a relay: it keeps seed, start time and the log of orders. Both browsers run the same
 // deterministic simulation (rt.js, sim.js) from that, so the field needs no per-frame traffic. Orders: click a card (hotbar.js),
 // the units appear at the barracks every 20 s; emplacements (fortbar.js) are placed at once on the own half.
-import{PERF}from'./perf.js';
+import{PERF,HQ}from'./perf.js';
 import{uziFire,preloadUzi}from'./uzi-sfx.js';
 import{pistolShot,preloadPistol}from'./pistol-sfx.js';
 import{fleshHit,preloadFlesh}from'./flesh-sfx.js';
@@ -206,10 +206,17 @@ PEND.push(a);send({type:'action',action:a});uiSnd(a.type==='queue'?(a.d<0?'unord
 const nf=n=>Math.round(n).toLocaleString(LANG==='de'?'de-DE':'en-US');
 function lackMsg(err,a){if(!LACK_RES[err]){msg(err);return}let miss='';try{const b=view().p,f=b.factions?.[ME],rs=b.research?.[ME];if(a.type==='queue'&&a.key){const m=err==='money'?unitPrice(a.key,f,rs)-b.money[ME]:err==='chips'?unitChips(a.key,f,rs)-b.chips[ME]:unitScrap(a.key,f,rs)-b.scrap[ME];if(m>0)miss=(LANG==='de'?'es fehlen ':'missing ')+nf(m)+(err==='money'?' $':err==='scrap'?' '+(LANG==='de'?'Schrott':'scrap'):' '+(LANG==='de'?'Mikrochips':'microchips'))}}catch(e){}msg(err,miss);lackPulse(err)}
 const resEl=r=>r==='money'?$('cMoney'):r==='oil'?$('oilCv')?.parentElement:$('chipCv')?.parentElement; // scrap sits in the microchip slot of the Rebels
-function lackPulse(res){const el=resEl(res);if(el){el.classList.remove('lack-pulse');void el.offsetWidth;el.classList.add('lack-pulse')}uiSnd('lack');const b=B();if(res==='chips'&&b&&b.chip?.[ME]){const p=sitePos(ME,'chip');R.pulse(p.x,p.y,460,'#5fe0ff',900,40)}}
+// the building card of the producing building flashes in the building menu (Web Animations: survives the menu redraw, which keeps the element)
+function flashCard(key,col){const el=document.querySelector('#sidebars [data-build="'+key+'"]');if(el)el.animate([{boxShadow:'0 0 0 0 '+col+'00',filter:'none'},{boxShadow:'0 0 28px 10px '+col,filter:'brightness(2.1) saturate(1.5)',offset:.28},{boxShadow:'0 0 0 0 '+col+'00',filter:'none'}],{duration:850,easing:'ease-out'})}
+function lackPulse(res){const el=resEl(res);if(el){el.classList.remove('lack-pulse');void el.offsetWidth;el.classList.add('lack-pulse')}uiSnd('lack');if(res==='chips')flashCard('chip','#5fe0ff');const b=B();if(res==='chips'&&b&&b.chip?.[ME]){const p=sitePos(ME,'chip');R.pulse(p.x,p.y,460,'#5fe0ff',900,40)}}
 // oil empty: every 2 s a signal, the oil display and the oil tower pulse, own vehicles that stand glow (b.dry, see burn() in rt.js)
+// hurt: while following, the screen edge flashes red when the unit takes damage (and glows faintly when it is nearly dead)
+let HURT=null,HURTV=0,HURTHP=null,HURTID=null;
+function hurtWatch(b){if(FOLLOW===null||!b){HURTHP=null;HURTID=null;HURTV=0;if(HURT)HURT.style.opacity=0;return}const u=b.units.find(q=>q.id===FOLLOW);if(!u)return;if(!HURT){HURT=document.createElement('div');HURT.id='hurt';document.body.append(HURT)}
+if(HURTID!==FOLLOW){HURTID=FOLLOW;HURTHP=u.hp}if(u.hp<HURTHP)HURTV=Math.min(1,Math.max(HURTV,.45+1.6*(HURTHP-u.hp)/Math.max(1,u.mh)));HURTHP=u.hp;const now=performance.now(),dt=Math.min(.1,(now-(hurtWatch.t||now))/1000);hurtWatch.t=now;HURTV=Math.max(0,HURTV-dt*1.3);
+const low=u.hp/u.mh<.3?.22+.14*Math.sin(now/260):0;HURT.style.opacity=Math.max(HURTV,low).toFixed(3)}
 let DRYAT=0,DRYON=false;
-function dryWatch(b){const on=SEAT!==null&&S.ph==='bat'&&!!b&&!!b.dry?.[ME],now=performance.now();if(on&&now-DRYAT>=2000){DRYAT=now;uiSnd('alarm')}if(!on)DRYAT=0;if(on!==DRYON){DRYON=on;resEl('oil')?.classList.toggle('dryp',on)}}
+function dryWatch(b){const on=SEAT!==null&&S.ph==='bat'&&!!b&&!!b.dry?.[ME],now=performance.now();if(on&&now-DRYAT>=2000){DRYAT=now;uiSnd('alarm')}if(on&&now-(dryWatch.f||0)>=1000){dryWatch.f=now;flashCard('oil','#ffb43a')}if(!on)DRYAT=0;if(on!==DRYON){DRYON=on;resEl('oil')?.classList.toggle('dryp',on)}}
 function glowList(b){if(!DRYON||!b)return null;const out=[];if(b.oilLv?.[ME]>0){const p=sitePos(ME,'oil');out.push({x:p.x,y:p.y,z:40,size:520,col:'#ffb43a'})}for(const u of b.units)if(u.team===ME&&!u.dead&&!u.home&&UNITS[u.t].fuel&&!UNITS[u.t].air&&!HID.has(u))out.push({x:u.x,y:u.y,z:24,size:u.t==='mas'||u.t==='lob'?210:150,col:'#ff6a3a'});return out}
 let TUNP=null; // the entrance of a tunnel being placed (first click); the second click sets the exit
 const tunExit=(x,y)=>{if(!TUNP)return[x,y];const dx=x-TUNP.x,dy=y-TUNP.y,l=Math.hypot(dx,dy);return l>TUN.maxLen?[TUNP.x+dx/l*TUN.maxLen,TUNP.y+dy/l*TUN.maxLen]:[x,y]};
@@ -259,7 +266,7 @@ function dcToggle(on){DC.hidden=!on;if(on)DCI.focus();else DCI.blur()}
 DCI.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')return dcToggle(false);if(e.key!=='Enter')return;const line=DCI.value;DCI.value='';if(!line.trim())return;dcSay('> '+line);const r=cmdParse(line,[nameOf(0),nameOf(1)],LANG);if(r.error)dcSay(r.error,true);else{send({type:'action',action:r.action});dcSay(r.text)}});
 addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='c'||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;if(S.ph!=='bat'||SEAT===null)return;e.preventDefault();dcToggle(DC.hidden)});
 const poor=k=>{if(live())msg(TIER[k]&&queueTotal(view().q)+placesOf(k)>(B()?maxQueueOf(B(),ME):RT.maxQueue)?'queue':(view().p?.chips[ME]??0)<unitChips(k,B()?.factions?.[ME],B()?.research?.[ME])&&view().money>=unitPrice(k,B()?.factions?.[ME],B()?.research?.[ME])?'chips':(view().p?.scrap?.[ME]??0)<unitScrap(k,B()?.factions?.[ME],B()?.research?.[ME])&&view().money>=unitPrice(k,B()?.factions?.[ME],B()?.research?.[ME])?'scrap':'money')};
-YP.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;if(YW==='house'){const a=houseWindowClick(hctxw(),el.dataset.act);if(!a)return;au();if(a.type==='close'){YW=null;HWI=null}else order(a);renderYard();return}if(el.dataset.act?.startsWith('tab:')){LABTAB=el.dataset.act.slice(4);au();renderYard();return}const a=yardWindowClick({...fctx(),yw:YW},el.dataset.act);if(!a)return;au();if(a.type==='close')YW=null;else order(a);renderYard()});
+YP.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;if(YW==='house'){const a=houseWindowClick(hctxw(),el.dataset.act);if(!a)return;au();if(a.type==='close'){YW=null;HWI=null}else if(a.type==='follow'){followStart(a.id);return}else order(a);renderYard();return}if(el.dataset.act?.startsWith('tab:')){LABTAB=el.dataset.act.slice(4);au();renderYard();return}const a=yardWindowClick({...fctx(),yw:YW},el.dataset.act);if(!a)return;au();if(a.type==='close')YW=null;else order(a);renderYard()});
 function yardCard(key){const c=fctx();if(c.works[key])return;const a=yardClick(c,key);if(!a){if(live())msg(key==='worker'&&c.workers>=RT.maxWorkers?'workers':'money');return}au();PLACING=null;if(a.type==='open')YW=YW===key?null:key;else order(a);renderBars()}
 function renderBars(){if(PLACING!=='tun')TUNP=null;renderStudy();renderYard();cv.style.cursor=PLACING?'crosshair':'';const show=S.ph==='bat'&&SEAT!==null;HB.hidden=FB.hidden=TB.hidden=YB.hidden=!show;if(!show){HB.innerHTML=FB.innerHTML=TB.innerHTML=YB.innerHTML='';HB.dataset.h=FB.dataset.h=TB.dataset.h=YB.dataset.h='';return}
 const a=hotbar(hctx()),c=fortbar(fctx());if(HB.dataset.h!==a){morph(HB,a);HB.dataset.h=a}if(FB.dataset.h!==c){morph(FB,c);FB.dataset.h=c}const tb=tacbar(fctx());if(TB.dataset.h!==tb){morph(TB,tb);TB.dataset.h=tb}const y=yardbar(fctx());if(YB.dataset.h!==y){morph(YB,y);YB.dataset.h=y}cardArt()}
@@ -492,6 +499,9 @@ addEventListener('pointerdown',()=>{if(!MUTE)au()});
 $('sn').onclick=e=>{e.stopPropagation();au();RADIO.classList.toggle('open')}; // the speaker opens the music panel (no longer mutes)
 addEventListener('pointerdown',e=>{if(RADIO.classList.contains('open')&&!e.target.closest('#radio,#sn'))RADIO.classList.remove('open')});
 // test cheats: +/-1,000,000 $ for the own side (a logged action, the opponent sees it too)
+// a new version went live while this one runs: a running match goes on with the old rules (game-room.ts load); a notice says so, a click reloads
+let VER0=null,NEWV=null;async function verCheck(){try{const r=await fetch('/api/me',{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).version;if(!v)return;if(VER0===null){VER0=v;return}if(v===VER0||NEWV)return;NEWV=document.createElement('button');NEWV.id='newver';NEWV.type='button';NEWV.textContent=LANG==='de'?'Neue Version online · erst nach dem Spiel neu laden · hier klicken zum Neuladen':'New version online · reload after the match · click to reload now';NEWV.onclick=()=>location.reload();document.body.append(NEWV)}catch(e){}}
+verCheck();setInterval(verCheck,45000);
 let CHEATS=false;import('./account.js').then(m=>m.loadMe()).then(me=>{CHEATS=!!me.cheats}).catch(()=>{}); // the test buttons only where the server allows them (test worker, local)
 const CHB=$('cheat'),CHM=$('cheatm');for(const [el,amount] of [[CHB,1_000_000],[CHM,-1_000_000]])el.onclick=()=>{if(SEAT===null)return;au();order({type:'give',res:'money',amount,to:ME});if(amount>0){order({type:'give',res:'chips',amount:500,to:ME});order({type:'give',res:'scrap',amount:100,to:ME})}};
 // speed of the match (1x, 2x, 3x): against the bot at once, against a human once both chose the same
@@ -506,7 +516,7 @@ addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagN
 // ---------- options: volume and graphics, remembered in this browser ----------
 const MUSIC=createMusic();
 const num=(k,d)=>{const v=parseFloat(store.get(k));return v>=0&&v<=1?v:d};
-const OPT={music:num('wf_vol_music',.6),fx:num('wf_vol_fx',1),res:num('wf_res',1)||1,shadows:store.get('wf_shadows')!=='0',perf:store.get('wf_perf')==='1'};PERF.on=OPT.perf;
+const OPT={music:num('wf_vol_music',.6),fx:num('wf_vol_fx',1),res:num('wf_res',1)||1,shadows:store.get('wf_shadows')!=='0',perf:store.get('wf_perf')==='1',hq:store.get('wf_hq')==='1'&&store.get('wf_perf')!=='1'};PERF.on=OPT.perf;HQ.on=OPT.hq;
 function mix(){MUSIC.volume(MUTE?0:OPT.music);if(MG)MG.gain.value=.5*OPT.fx}
 // the radio in the top right corner: which track is on, pause and next
 const RADIO=document.createElement('div');RADIO.id='radio';RADIO.innerHTML='<span class="rd-t" aria-live="off">\u266a</span><div class="rd-b"><button type="button" class="rd-b0"></button><button type="button" class="rd-p"></button><button type="button" class="rd-n"></button></div><label class="rd-l"><span class="rd-n1"></span><input type="range" class="rd-v" min="0" max="100" step="1" aria-label="Music volume"></label><label class="rd-l"><span class="rd-n2"></span><input type="range" class="rd-f" min="0" max="100" step="1" aria-label="Effects volume"></label>';($('hud')||document.body).appendChild(RADIO);
@@ -516,9 +526,9 @@ MUSIC.onChange(i=>{RADIO.querySelector('.rd-t').textContent='\u266a '+i.name;RAD
 RADIO.querySelector('.rd-b0').onclick=()=>{au();MUSIC.prev()};RADIO.querySelector('.rd-p').onclick=()=>{au();MUSIC.toggle()};
 const RV=RADIO.querySelector('.rd-v');RV.value=Math.round(OPT.music*100);RV.oninput=e=>{OPT.music=e.target.value/100;store.set('wf_vol_music',OPT.music);const o=$('volMusic');if(o)o.value=e.target.value;mix();ui()};RADIO.querySelector('.rd-n').onclick=()=>{au();MUSIC.next()};
 const RF=RADIO.querySelector('.rd-f');RF.value=Math.round(OPT.fx*100);RF.oninput=e=>{OPT.fx=e.target.value/100;store.set('wf_vol_fx',OPT.fx);const o=$('volFx');if(o)o.value=e.target.value;mix();if(au())uiSnd('open')};
-function gfx(){R.setQuality({scale:OPT.res,shadows:OPT.shadows&&!OPT.perf});$('gfxShadows').disabled=OPT.perf}
+function gfx(){R.setQuality({scale:OPT.res,shadows:OPT.shadows&&!OPT.perf,hq:OPT.hq});$('gfxShadows').disabled=OPT.perf}
 function initOptions(){
-$('volMusic').value=Math.round(OPT.music*100);$('volFx').value=Math.round(OPT.fx*100);$('gfxRes').value=String(OPT.res);$('gfxShadows').checked=OPT.shadows;$('gfxPerf').checked=OPT.perf;$('gfxPerf').onchange=e=>{OPT.perf=PERF.on=e.target.checked;store.set('wf_perf',OPT.perf?'1':'0');gfx()};
+$('volMusic').value=Math.round(OPT.music*100);$('volFx').value=Math.round(OPT.fx*100);$('gfxRes').value=String(OPT.res);$('gfxShadows').checked=OPT.shadows;$('gfxPerf').checked=OPT.perf;$('gfxHq').checked=OPT.hq;$('gfxPerf').onchange=e=>{OPT.perf=PERF.on=e.target.checked;store.set('wf_perf',OPT.perf?'1':'0');if(OPT.perf&&OPT.hq){OPT.hq=HQ.on=false;$('gfxHq').checked=false;store.set('wf_hq','0')}gfx()};$('gfxHq').onchange=e=>{OPT.hq=HQ.on=e.target.checked;store.set('wf_hq',OPT.hq?'1':'0');if(OPT.hq&&OPT.perf){OPT.perf=PERF.on=false;$('gfxPerf').checked=false;store.set('wf_perf','0')}gfx()};
 $('volMusic').oninput=e=>{RV.value=e.target.value;OPT.music=e.target.value/100;store.set('wf_vol_music',OPT.music);mix()};
 $('volFx').oninput=e=>{RF.value=e.target.value;OPT.fx=e.target.value/100;store.set('wf_vol_fx',OPT.fx);mix()};
 $('gfxRes').onchange=e=>{OPT.res=Number(e.target.value);store.set('wf_res',OPT.res);gfx()};
@@ -571,7 +581,7 @@ function mkCp(u){const lh=u.lh,fd=(lh?Math.atan2(u.y-lh.y,u.x-lh.x):Math.random(
 // a short two-note chime each time a 20 s tick is through (not while catching up, replaying or after the end)
 let chimeFor=null,chimeAt=0;function tickChime(b,quiet){const n=Math.floor(Math.max(0,b.tick)/RT.ticks),fresh=chimeFor!==b;if(!fresh&&n>chimeAt&&!quiet&&!SESS.replaying&&!b.over&&!MUTE&&AC&&MG){const t=AC.currentTime;tn(MG,t,.16,880,880,.13);tn(MG,t+.1,.3,1318,1318,.1)}chimeFor=b;chimeAt=n}
 function frameStep(dt){let b=B(),demo=false;if(b&&DEMO.b)DEMO.stop();if(!b){b=DEMO.b;demo=true;if(!b)return}if(MG){const g=demo?0:.5*OPT.fx;if(MG.gain.value!==g)MG.gain.value=g}/* menu backdrop: no battle sound, only the music */
-if(SEAT!==null&&S.ph==='bat'&&b.dry[ME]&&!WASDRY)msg('dry');WASDRY=b.dry[ME];dryWatch(b);
+if(SEAT!==null&&S.ph==='bat'&&b.dry[ME]&&!WASDRY)msg('dry');WASDRY=b.dry[ME];dryWatch(b);hurtWatch(b);
 const lag=SESS.ph==='play'?SESS.target()-b.tick:0,quiet=lag>30,ev=demo?DEMO.step(dt):SESS.advance();if(!demo)tickChime(b,quiet);
 if(quiet){for(const e of ev)if(e.k==='death'){if(e.u.t==='sol')CP.push(mkCp(e.u));else WR.push(wreck(e.u))}}
 else{ev.forEach(PERF.on?e=>{const n=PT.length;effect(e);if(EXPL.has(e.k)&&PT.length>n)PT.length=n}:effect);GUNV?.events(ev);if(HL){HL.events(ev);SHK=JSHK=0}for(const u of b.units)dustOf(u,dt);for(const u of b.units)if(u.t!=='sol'&&!u.dead&&!u.home&&!HID.has(u)&&u.hp<.4*u.mh)damaged(u,dt)}
@@ -679,7 +689,7 @@ cv.onmouseleave=()=>{S.mx=S.my=-1;HOV=null};
 cv.oncontextmenu=e=>{e.preventDefault();if(!omv&&!TP.size){PLACING=null;ui()}};
 let SEL=null; // id of the unit on the field whose range circle and statistics are shown
 let FOLLOW=null,followBar=null; // the camera rides in this unit (render3d followStep); Esc or the bar ends it
-function followEnd(){FOLLOW=null;if(followBar)followBar.hidden=true}
+function followEnd(){FOLLOW=null;if(HURT)HURT.style.opacity=0;if(followBar)followBar.hidden=true}
 function followStart(id){const b=B(),u=b&&b.units.find(q=>q.id===id&&!q.dead&&!q.home);if(!u||u.t==='wire'||u.ghost)return;FOLLOW=id;R.follow(u);unitStats(null);if(!followBar){followBar=document.createElement('button');followBar.id='followbar';followBar.type='button';document.body.append(followBar);followBar.onclick=()=>R.follow(null)}followBar.innerHTML=CAMERA_ICON+'<span>'+(LANG==='de'?'Folgen beenden · Esc':'Stop following · Esc')+'</span>';followBar.hidden=false}
 addEventListener('hexfront-follow-end',followEnd);addEventListener('keydown',e=>{if(FOLLOW!==null&&e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();R.follow(null)}},true);
 function unitWindow(){if(FOLLOW!==null)return unitStats(null);const b=B(),u=SEL!=null&&b&&looking()?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home&&!HID.has(q)):null;if(!u)return unitStats(null);
@@ -743,7 +753,7 @@ boot().catch(err=>{console.error(err);msg('disc')});
 // a hidden tab keeps the match going (requestAnimationFrame stops there)
 setInterval(()=>{if(document.hidden){frameStep(.5);botTurn();ui()}},500);
 // For the browser test (test/e2e.mjs).
-window.hexfront={pick:id=>{SEL=id},follow:id=>id==null?R.follow(null):followStart(id),finale,finaleAt:(t)=>{R.finale(t,[COL.own,COL.enemy]);R.sim(0)},order,order,placeFort,get session(){return SESS},get state(){return S},get seat(){return SEAT},get pending(){return PEND},get fortKey(){return PLACING},select:k=>{PLACING=k;renderBars()},get music(){return MUSIC.playing},get quality(){return R.quality()},screen:(x,y)=>R.projC(x,y),camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py})};
+window.hexfront={lack:r=>lackPulse(r),pick:id=>{SEL=id},follow:id=>id==null?R.follow(null):followStart(id),finale,finaleAt:(t)=>{R.finale(t,[COL.own,COL.enemy]);R.sim(0)},order,order,placeFort,get session(){return SESS},get state(){return S},get seat(){return SEAT},get pending(){return PEND},get fortKey(){return PLACING},select:k=>{PLACING=k;renderBars()},get music(){return MUSIC.playing},get quality(){return R.quality()},screen:(x,y)=>R.projC(x,y),camera:()=>({zoom:R.cam.zoom,yaw:R.cam.yawT,tilt:R.cam.tiltT,px:R.cam.px,py:R.cam.py})};
 // radar truck of AURORA (radar.js): pings are computed from the true positions each frame for the ticks that have passed; the disc and the beam are drawn above the fog
 let RLAST=-1;const RPING=[];
 // the Rebels' tunnel for the picture (tunnel-view.js): only the own side, never for spectators; men underground are in b.tun, not in b.units

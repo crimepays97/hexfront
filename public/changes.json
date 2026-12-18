@@ -3312,7 +3312,7 @@
     {
       "id": "folgen-kamera",
       "status": "test",
-      "version": 355,
+      "version": 359,
       "theme": "Kamera",
       "icon": "🎥",
       "title": "Folgen: aus der Einheit schauen",
@@ -3331,12 +3331,19 @@
           "sha": "0afd529",
           "text": "Folgen-Knopf und Ego-Kamera (unit-stats.js, render3d.js, game.js)"
         }
+      ],
+      "history": [
+        {
+          "version": 359,
+          "text": "Soldat: Ego-Blick mit Händen und ganzer Waffe, die unten aus dem Bild läuft (Innenseiten des Modells werden gezeichnet, Kamera dreht sich zum Waffengriff). Roter Bildschirmrand bei Treffern, schwach pulsierend unter 30 % HP. Knopf „Folgen“ auch im Fenster von Befestigungen auf Hausdächern.",
+          "sha": "e39703a"
+        }
       ]
     },
     {
       "id": "mangel-signale",
       "status": "test",
-      "version": 355,
+      "version": 359,
       "theme": "Oberfläche",
       "icon": "🛢️",
       "title": "Mangel-Signale: Öl leer und fehlende Ressourcen",
@@ -3354,6 +3361,13 @@
         {
           "sha": "455d2e6",
           "text": "Mangel-Signale (game.js, render3d.js, tablet-head.css)"
+        }
+      ],
+      "history": [
+        {
+          "version": 359,
+          "text": "Fehlt eine Ressource, blinkt jetzt auch die Karte des produzierenden Gebäudes im Gebäudemenü (Chips: Chipfabrik, Öl leer: Ölbohrturm), nicht nur die Anzeige.",
+          "sha": "e39703a"
         }
       ]
     },
@@ -3420,6 +3434,87 @@
           "text": "Performance-Modus: weniger Effekte, einfarbiger Boden"
         }
       ]
+    },
+    {
+      "id": "kamera-haeuser",
+      "status": "test",
+      "version": 359,
+      "theme": "Kamera",
+      "icon": "🎥",
+      "title": "Freie Kamera prallt an Häusern ab",
+      "what": "Die Kamera gerät nicht mehr in Häuser hinein, sie hebt sich über das Dach und gleitet weiter.",
+      "try": "Stark hineinzoomen, tief neigen und um ein Haus drehen oder darüber schwenken.",
+      "why": "Ben: man konnte sich in Häuser hineinbuggen.",
+      "details": [
+        "Prüft jedes Bild alle stehenden Häuser (ohne Marktstände)",
+        "Liegt die Kamera in einer Hausbox, steigt sie bis über das Dach plus Abstand; der Blickpunkt bleibt gleich",
+        "Gilt nicht in der Folgen-Ansicht"
+      ],
+      "commits": [
+        {
+          "sha": "e39703a",
+          "text": "camHouses in render3d.js"
+        }
+      ]
+    },
+    {
+      "id": "fraktions-lore",
+      "status": "test",
+      "version": 359,
+      "theme": "Menü",
+      "icon": "📖",
+      "title": "Fraktionen: Lore und Schwierigkeit",
+      "what": "In der Einheiten-Übersicht stehen über jeder Fraktion drei Punkte für die Schwierigkeit und ein kurzer Text mit Hintergrund, Besonderheiten (farbig) und Spielstil.",
+      "try": "Hauptmenü, „Einheiten“: Köpfe der Spalten lesen.",
+      "why": "Ben: Spieler sollen wissen, was jede Fraktion ausmacht.",
+      "details": [
+        "Schwierigkeit: Terra Firma 1 Punkt (leicht), Rebellen und Krasny Vektor 2 (mittel), Kartell 3 (schwer); AURORA ohne Wertung",
+        "Farben: Geld grün, Öl gelb, Schrott orange, Leben rot, Heilung türkis, Tempo blau, Tunnel/Aufklärung lila",
+        "Die Hintergrundgeschichten schreibt die KI als Entwurf, von Ben und Bene nicht bestätigt"
+      ],
+      "commits": [
+        {
+          "sha": "e39703a",
+          "text": "LORE in factions.js, Kopf in units-menu.js"
+        }
+      ]
+    },
+    {
+      "id": "deploy-ohne-abbruch",
+      "status": "test",
+      "version": 361,
+      "theme": "Technik",
+      "icon": "🔁",
+      "title": "Neue Version bricht laufende Spiele nicht mehr ab",
+      "what": "Ein Deploy setzt ein laufendes Spiel (Wahl, Taktik, Kampf) nicht mehr zurück. Beide spielen auf der Version zu Ende, mit der sie gestartet sind.",
+      "try": "Ein Spiel starten, während jemand auf staging pusht, und nicht neu laden: es läuft weiter.",
+      "why": "Ben: Pushes unterbrachen Spiele, die der andere gerade testete.",
+      "details": [
+        "Der Raum leitet nur weiter, die Regeln liegen in den Browsern; deshalb bleibt das Spiel, solange kein Browser neu lädt",
+        "Wer mitten im Spiel neu lädt, bekommt die neue Version: bei geänderten Regeln läuft das Spiel dann auseinander",
+        "Statistik zählt das Spiel mit der Startversion",
+        "Spiele in Lobby oder nach dem Ende werden wie bisher auf die neue Version gesetzt",
+        "Hinweisleiste „Neue Version online · erst nach dem Spiel neu laden“ (Klick lädt neu), prüft alle 45 s"
+      ],
+      "commits": []
+    },
+    {
+      "id": "hq-modus",
+      "status": "test",
+      "version": 362,
+      "theme": "Optionen",
+      "icon": "✨",
+      "title": "High-Quality-Modus",
+      "what": "Neue Option neben dem Performance-Modus: schärferes Bild für starke Rechner.",
+      "try": "Optionen: „High-Quality-Modus“ einschalten (der Performance-Modus geht dabei aus).",
+      "why": "Ben: Gegenpol zum Performance-Modus, später mit realistischen Texturen.",
+      "details": [
+        "Auflösung bis Pixelverhältnis 2,5 statt 1,5 (Grenze 6,5 Mio. Pixel statt 2,4)",
+        "4-fache Kantenglättung statt 2-fach",
+        "Volle anisotrope Filterung aller Texturen (schärfer bei flachem Blick)",
+        "Realistische Gebäudetexturen folgen in einer eigenen Sitzung"
+      ],
+      "commits": []
     }
   ]
 }

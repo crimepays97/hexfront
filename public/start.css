@@ -149,6 +149,13 @@ body.menu #hud{z-index:12}
 #units .um-tf:hover,#units .um-tf:focus-visible{border-color:var(--fc);box-shadow:0 0 22px color-mix(in srgb,var(--fc) 40%,transparent);outline:0}
 #units .um-tf .fc-logo{width:64px;height:64px;color:var(--fc);filter:drop-shadow(0 0 14px color-mix(in srgb,var(--fc) 45%,transparent))}
 #units .um-tf b{font-weight:600;font-size:16px;letter-spacing:.06em;line-height:1.15;color:#fff}
+#units .um-diff{display:flex;align-items:center;gap:5px;margin-top:2px}
+#units .um-diff i{width:11px;height:11px;border-radius:50%;border:1.5px solid #8a9aa6;background:transparent}
+#units .um-diff i.on{background:#f1c24a;border-color:#f1c24a;box-shadow:0 0 8px rgba(241,194,74,.55)}
+#units .um-diff em{font-style:normal;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#cfd9e0;margin-left:3px}
+#units .um-lore{margin:6px 0 0;font-size:12px;line-height:1.4;color:#c4d0d9;text-align:left;font-weight:400}
+#units .um-lore .hl{font-weight:600}
+#units .hl-money{color:#7fe08a}#units .hl-oil{color:#ffb43a}#units .hl-scrap{color:#e9863a}#units .hl-life{color:#ff7b86}#units .hl-heal{color:#6fe3c1}#units .hl-speed{color:#7ec8ff}#units .hl-tun{color:#d6b4ff}
 #units .um-tf small{font-size:12px;color:#9fb2c1;line-height:1.25}
 #units .um-tf>i,#units .um-tg i{font-style:normal;font-size:20px;line-height:1;color:#ffcc55;opacity:.9}
 #units .um-tf>i{position:absolute;top:2px;right:6px}

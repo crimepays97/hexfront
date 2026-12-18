@@ -4,7 +4,7 @@ import { UNIT_CARDS, UNIT_FACTION, FORT_CARDS, TIER, TIER_PLACES, RESEARCH_FACTI
 import { RT } from './rt.js';
 import { yardText } from './yard.js';
 import { icon } from './tablet-icons.js';
-import { FACTION_IDS, FACTION_SOON, FACTIONS, logoSvg } from './factions.js';
+import { FACTION_IDS, FACTION_SOON, FACTIONS, LORE, DIFF_TXT, loreHtml, logoSvg } from './factions.js';
 import { cardTip, cardStats } from './card-tip.js';
 import { createCardModel } from './card-model.js';
 import { GUNSHIP, NUKE } from './sim.js';
@@ -88,7 +88,7 @@ export function openUnits(lang, back) {
     return `<article class="um-k" data-k="${key}" tabindex="0"><div class="um-pic"></div><div class="um-kn">${cardName(key, l).replace(/\u00ad/g, '')}</div><div class="um-kp">${(cardPrice(key) / 1000).toLocaleString(l)} K${ch ? `<i>${ch} ${t.chips}</i>` : ''}${sc ? `<i>${sc} ${t.scrap}</i>` : ''}</div>${st ? row(t.hp, K(Math.round(st.hp))) + (st.dmg ? row(t.dmg, K(Math.round(st.dmg))) : '') + (st.range ? row(t.range, K(Math.round(st.range))) : '') : ''}</article>`;
   };
   // columns = the factions in the order of the faction choice at the start of a match, rows = the tiers from top to bottom
-  const head = `<span class="um-corner"></span>${FACTION_IDS.map((f) => `<div class="um-tf um-f-${f}" data-fac="${f}" role="button" tabindex="0" aria-expanded="true" style="--fc:${FACTIONS[f].color}"><i>▾</i>${logoSvg(f)}<b>${FACTIONS[f][l].name}</b><small>${FACTIONS[f][l].tag}</small>${FACTION_SOON.includes(f) ? `<em class="um-soon">${t.lock}</em>` : ''}</div>`).join('')}`;
+  const head = `<span class="um-corner"></span>${FACTION_IDS.map((f) => `<div class="um-tf um-f-${f}" data-fac="${f}" role="button" tabindex="0" aria-expanded="true" style="--fc:${FACTIONS[f].color}"><i>▾</i>${logoSvg(f)}<b>${FACTIONS[f][l].name}</b><small>${FACTIONS[f][l].tag}</small>${LORE[f].diff ? `<span class="um-diff" title="${DIFF_TXT[l][LORE[f].diff]}">${[1, 2, 3].map((n) => `<i class="${n <= LORE[f].diff ? 'on' : ''}"></i>`).join('')}<em>${DIFF_TXT[l][LORE[f].diff]}</em></span>` : ''}<p class="um-lore">${loreHtml(LORE[f][l])}</p>${FACTION_SOON.includes(f) ? `<em class="um-soon">${t.lock}</em>` : ''}</div>`).join('')}`;
   const rows = ROMAN.map((r, i) => `<button type="button" class="um-tg" data-tier="${i + 1}" aria-expanded="true"><i>▾</i><span>${t.tier} ${r}<small>${t.place(TIER_PLACES[i + 1])}</small></span></button>` + FACTION_IDS.map((f) => { const ks = of(f, i + 1); return `<div class="um-tc um-f-${f}" data-tier="${i + 1}" data-fac="${f}" style="--fc:${FACTIONS[f].color}"><b class="um-sum">${ks.length || '–'}</b>${ks.length ? ks.map(kc).join('') : `<em>${t.soon}</em>`}</div>`; }).join('')).join('');
   // research: what every faction can do (one band over all columns) and what only one faction can (under its column), prices from the game's own data
   const RES = yardText(l).res, price = (k) => (RT.research[k] / 1000).toLocaleString(l) + ' K';
