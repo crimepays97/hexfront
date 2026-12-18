@@ -325,8 +325,8 @@ const wreck0=u=>({id:u.id,x:u.x,y:u.y,kind:u.t,a:u.a??(u.team===1?Math.PI:0),tea
 const flame=(x,y)=>{const smoke=Math.random()<.25;return{x:x+(Math.random()-.5)*22,y:y+(Math.random()-.5)*16,vx:(Math.random()-.5)*12,vy:-6-Math.random()*10,h:smoke?30:16,vh:smoke?26:55,l:smoke?1.6:.6,m:smoke?1.6:.6,s:smoke?10:15,k:smoke?0:1,burn:!smoke}};
 // a damaged machine keeps working: below 40 % of its health it smokes, below 20 % it burns as well (looks only)
 function damaged(u,dt){const up=U[u.t].air?62:0,put=p=>{p.h+=up;PT.push(p)};
-if(Math.random()<.3*dt*60)put({x:u.x+(Math.random()-.5)*18,y:u.y+(Math.random()-.5)*14,vx:(Math.random()-.5)*10,vy:-8-Math.random()*8,h:55,vh:100+Math.random()*50,l:1.8,m:1.8,s:24,k:0});
-if(u.hp<.2*u.mh){for(let i=0;i<3;i++)if(Math.random()<.6*dt*60){const f=flame(u.x,u.y);f.s*=2.4;f.h+=40;f.vh+=45;put(f)}}}
+if(!window.__hqSmoke&&Math.random()<.3*dt*60)put({x:u.x+(Math.random()-.5)*18,y:u.y+(Math.random()-.5)*14,vx:(Math.random()-.5)*10,vy:-8-Math.random()*8,h:55,vh:100+Math.random()*50,l:1.8,m:1.8,s:24,k:0});
+if(!window.__hqSmoke&&u.hp<.2*u.mh){for(let i=0;i<3;i++)if(Math.random()<.6*dt*60){const f=flame(u.x,u.y);f.s*=2.4;f.h+=40;f.vh+=45;put(f)}}}
 // a destroyed machine blows up: a flash, a ball of fire, sparks flying off and a column of black smoke
 function blowUp(u){const up=U[u.t].air?62:0,R=Math.random,put=(n,p)=>{for(let i=0;i<n;i++){const a=R()*6.283,q=p(Math.cos(a),Math.sin(a));PT.push({x:u.x+(R()-.5)*24,y:u.y+(R()-.5)*18,...q,h:q.h+up,m:q.l})}};
 put(1,()=>({vx:0,vy:0,h:35,vh:0,l:.3,s:190,k:1}));
