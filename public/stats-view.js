@@ -21,7 +21,7 @@ const T = {
     victory: 'Sieg', defeat: 'Niederlage', over: 'Spiel beendet', duration: 'Dauer', again: 'Nochmal spielen', againWait: 'Warte auf {n} … (abbrechen)', againAccept: 'Annehmen', againOffer: '{n} möchte noch einmal spielen. Du kannst dir in Ruhe die Auswertung ansehen.', againMine: 'Du hast eine Revanche angeboten. Das Spiel startet, wenn {n} zustimmt.', againGone: '{n} hat das Spiel verlassen.', menu: 'Hauptmenü', replay: 'Replay ansehen', field: 'Spielfeld ansehen', mvp: 'Beste Einheit', placedUnits: 'Einheiten im Einsatz', you2: 'Du',
     hint: 'Alle Zahlen zählen nur für dieses Spiel.',
     warn: 'Achtung: Die Statistik wird immer wieder zurückgesetzt, weil noch am Spiel gearbeitet wird. Ältere Kämpfe sind für das aktuelle Spiel nur eingeschränkt aussagekräftig.',
-    fPeriod: 'Zeitraum', pAll: 'Alles', pToday: 'Heute', p7: '7 Tage', p30: '30 Tage', fFoe: 'Gegner', fAll: 'Alle', fHuman: 'Menschen', fBot: 'Alle Bots', fResult: 'Ergebnis', rWon: 'Siege', rLost: 'Niederlagen',
+    fRank: 'Wertung', rkAll: 'Alle', rkRanked: 'Ranked', rkUnranked: 'Unranked', rkC: 'Wertung', rkTag: 'Ranked', rkNone: 'Unranked', rkTitle: 'Kampfkraft', rkPlace: 'Platz', rkPlacing: 'Platzierung', rkOf: 'von', rkGames: 'Ranked-Spiele', fPeriod: 'Zeitraum', pAll: 'Alles', pToday: 'Heute', p7: '7 Tage', p30: '30 Tage', fFoe: 'Gegner', fAll: 'Alle', fHuman: 'Menschen', fBot: 'Alle Bots', fResult: 'Ergebnis', rWon: 'Siege', rLost: 'Niederlagen',
     fFac: 'Meine Fraktion', fOppFac: 'Gegner-Fraktion', fVer: 'Regelversion', vCur: 'Nur aktuelle', fDur: 'Dauer', dShort: 'Kurz (unter 5 min)', dMid: 'Mittel (5 bis 12 min)', dLong: 'Lang (über 12 min)', fName: 'Gegnername', fNameHint: 'Name enthält …', reset: 'Filter zurücksetzen',
     shown: (n, m) => `${n} von ${m} Spielen`, legacy: (n) => `${n} davon ohne Detailzahlen (zählen nur als Sieg oder Niederlage)`,
     facs: 'Fraktionen', myFac: 'Siegquote mit meiner Fraktion', theirFac: 'Siegquote gegen die Fraktion', games2: 'Spiele', trendT: 'Verlauf über die Spiele', trendRate: 'Siegquote (gleitend, letzte 10 Spiele)', trendKills: 'Abschüsse je Spiel', trendIncome: 'Einnahmen je Spiel', trendLost: 'Verlorene Einheiten je Spiel',
@@ -39,7 +39,7 @@ const T = {
     victory: 'Victory', defeat: 'Defeat', over: 'Game over', duration: 'Duration', again: 'Play again', againWait: 'Waiting for {n} … (cancel)', againAccept: 'Accept', againOffer: '{n} wants to play again. Take all the time you need for the statistics.', againMine: 'You offered a rematch. The match starts when {n} agrees.', againGone: '{n} has left the match.', menu: 'Main menu', replay: 'Watch replay', field: 'Look at the field', mvp: 'Best unit', placedUnits: 'Units fielded', you2: 'You',
     hint: 'All numbers count for this game only.',
     warn: 'Warning: the statistics are reset from time to time because the game is still being worked on. Older fights say only so much about the current game.',
-    fPeriod: 'Period', pAll: 'All time', pToday: 'Today', p7: '7 days', p30: '30 days', fFoe: 'Opponent', fAll: 'All', fHuman: 'Humans', fBot: 'All bots', fResult: 'Result', rWon: 'Wins', rLost: 'Losses',
+    fRank: 'Rating', rkAll: 'All', rkRanked: 'Ranked', rkUnranked: 'Unranked', rkC: 'Rating', rkTag: 'Ranked', rkNone: 'Unranked', rkTitle: 'Combat power', rkPlace: 'Place', rkPlacing: 'Placement', rkOf: 'of', rkGames: 'Ranked matches', fPeriod: 'Period', pAll: 'All time', pToday: 'Today', p7: '7 days', p30: '30 days', fFoe: 'Opponent', fAll: 'All', fHuman: 'Humans', fBot: 'All bots', fResult: 'Result', rWon: 'Wins', rLost: 'Losses',
     fFac: 'My faction', fOppFac: 'Opponent faction', fVer: 'Rules version', vCur: 'Current only', fDur: 'Length', dShort: 'Short (under 5 min)', dMid: 'Medium (5 to 12 min)', dLong: 'Long (over 12 min)', fName: 'Opponent name', fNameHint: 'name contains …', reset: 'Reset filters',
     shown: (n, m) => `${n} of ${m} games`, legacy: (n) => `${n} of them without detail numbers (they count only as a win or a loss)`,
     facs: 'Factions', myFac: 'Win rate with my faction', theirFac: 'Win rate against the faction', games2: 'games', trendT: 'Course over the games', trendRate: 'Win rate (rolling, last 10 games)', trendKills: 'Kills per game', trendIncome: 'Income per game', trendLost: 'Units lost per game',
@@ -146,6 +146,7 @@ function filterBar(rows, f, lang) {
   return `<div class="sv-filters" role="group" aria-label="${esc(t.stats)}">` +
     sel('period', t.fPeriod, [['all', t.pAll], ['today', t.pToday], ['7d', t.p7], ['30d', t.p30]], f.period) +
     sel('foe', t.fFoe, [['all', t.fAll], ['human', t.fHuman], ['bot', t.fBot], ...o.bots.map((k) => [k, botName(k, t)])], f.foe) +
+    sel('rank', t.fRank, [['all', t.rkAll], ['ranked', t.rkRanked], ['unranked', t.rkUnranked]], f.rank) +
     sel('result', t.fResult, [['all', t.fAll], ['won', t.rWon], ['lost', t.rLost]], f.result) +
     sel('fac', t.fFac, facOpts(o.facs), f.fac) + sel('oppFac', t.fOppFac, facOpts(o.oppFacs), f.oppFac) +
     sel('ver', t.fVer, [['all', t.fAll], ['current', t.vCur]], f.ver) +
@@ -177,9 +178,9 @@ function historyList(rows, shown, curVer, lang) {
   const body = rows.slice(0, shown).map((m) => {
     const bot = m.kind.startsWith('bot'), old = curVer != null && m.ver != null && m.ver !== curVer;
     const act = m.has ? `<button type="button" class="sv-b sv-mini" data-match="${esc(m.id)}">${esc(t.open)}</button>` : `<small>${esc(t.noDetail)}</small>`;
-    return `<tr class="${m.won ? 'w' : 'l'}"><td>${esc(dt.format(m.ts))}</td><td>${bot ? esc(botName(m.kind, t)) : esc(m.opp)}</td><td>${esc(facName(m.fac, lang))} · ${esc(facName(m.oppFac, lang))}</td><td><b>${esc(m.won ? t.won : t.lostG)}</b></td><td>${m.dur ? dur(m.dur, lang) : '–'}</td><td${old ? ` class="old" title="${esc(t.oldVer)}"` : ''}>${m.ver ?? '–'}</td><td>${act}</td></tr>`;
+    return `<tr class="${m.won ? 'w' : 'l'}"><td>${esc(dt.format(m.ts))}</td><td>${bot ? esc(botName(m.kind, t)) : esc(m.opp)}</td><td>${esc(facName(m.fac, lang))} · ${esc(facName(m.oppFac, lang))}</td><td><b>${esc(m.won ? t.won : t.lostG)}</b></td><td>${m.ranked ? `<b>${esc(t.rkTag)}</b> ${m.rdelta == null ? '' : `<span class="${m.rdelta >= 0 ? 'rk-up' : 'rk-dn'}">${m.rdelta >= 0 ? '+' : '−'}${Math.abs(Math.round(m.rdelta))}</span>`}` : `<small>${esc(t.rkNone)}</small>`}</td><td>${m.dur ? dur(m.dur, lang) : '–'}</td><td${old ? ` class="old" title="${esc(t.oldVer)}"` : ''}>${m.ver ?? '–'}</td><td>${act}</td></tr>`;
   }).join('');
-  return `<div class="sv-scroll"><table class="sv-t sv-hist"><thead><tr><th>${esc(t.date)}</th><th>${esc(t.foe)}</th><th>${esc(t.facsC)}</th><th>${esc(t.res)}</th><th>${esc(t.durC)}</th><th>${esc(t.verC)}</th><th></th></tr></thead><tbody>${body}</tbody></table></div>` +
+  return `<div class="sv-scroll"><table class="sv-t sv-hist"><thead><tr><th>${esc(t.date)}</th><th>${esc(t.foe)}</th><th>${esc(t.facsC)}</th><th>${esc(t.res)}</th><th>${esc(t.rkC)}</th><th>${esc(t.durC)}</th><th>${esc(t.verC)}</th><th></th></tr></thead><tbody>${body}</tbody></table></div>` +
     (rows.length > shown ? `<button type="button" class="sv-b" id="svMore">${esc(t.more)} (${rows.length - shown})</button>` : '');
 }
 
@@ -226,6 +227,14 @@ async function openMatch(id) {
   }
 }
 
+/** Rank points of the signed-in player: the number and the place, or how many placement matches are still missing. */
+export function rankLine(r, lang) {
+  const t = L(lang);
+  if (!r) return '';
+  if (r.place == null) return `<b>${esc(t.rkTitle)}</b> · ${esc(t.rkPlacing)}: ${r.games}/${r.games + r.need}`;
+  return `<b>${esc(t.rkTitle)} ${r.rating}</b> · ${esc(t.rkPlace)} ${r.place} · ${r.games} ${esc(t.rkGames)}`;
+}
+
 let page = null;
 /** The statistics page of the main menu (needs a signed-in player). */
 export async function openProfile(lang) {
@@ -250,7 +259,7 @@ export async function openProfile(lang) {
     const d = await r.json(), m = rm.ok ? await rm.json() : { rows: [], ver: null };
     if (!page) return;
     PS = { d, rows: m.rows || [], ver: m.ver ?? null, flt: { ...DEFAULT_FILTER }, shown: 50, lang };
-    body.innerHTML = '<div id="svBar"></div><div id="svMain"></div>';
+    body.innerHTML = `<div class="sv-rankline">${rankLine(d.me.rank, lang)}</div><div id="svBar"></div><div id="svMain"></div>`;
     const bar = body.querySelector('#svBar');
     const drawBar = () => { bar.innerHTML = filterBar(PS.rows, PS.flt, lang); };
     drawBar(); drawMain();

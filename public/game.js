@@ -106,7 +106,7 @@ const DEMO_OK=!(navigator.webdriver&&!/[?&](start|demo)\b/.test(location.search)
 async function boot(){let id=location.hash.slice(1).toLowerCase();
 if(DEMO_OK)DEMO.start();
 requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.add('ready')));setTimeout(()=>document.documentElement.classList.add('ready'),4000);/* interface appears once the page is built (index.html) */if(!/^[a-z0-9]{6,32}$/.test(id)){document.body.classList.add('menu');const ch=window.HFStart?await window.HFStart():{mode:'invite'};document.body.classList.remove('menu');
-const r=await fetch(ch.mode==='match'?'/api/match':'/api/games',{method:'POST'});id=(await r.json()).id;if(ch.mode==='bot')BOTREQ=ch.level;if(ch.mode==='tutorial'){BOTREQ='tutorial';TUTNAME=ch.name||'Spieler'}history.replaceState(null,'','#'+id)}
+try{sessionStorage.setItem('hf_ranked',ch.mode==='match'&&ch.ranked?'1':'0')}catch(e){}const r=await fetch(ch.mode==='match'?'/api/match'+(ch.ranked?'?ranked=1':''):'/api/games',{method:'POST'});const rj=await r.json();if(!rj.id){alert(ch.ranked?'Ranked ist mit diesem Konto nicht möglich. / Ranked is not available for this account.':'Error');location.reload();throw new Error('match')}id=rj.id;if(ch.mode==='bot')BOTREQ=ch.level;if(ch.mode==='tutorial'){BOTREQ='tutorial';TUTNAME=ch.name||'Spieler'}history.replaceState(null,'','#'+id)}
 GAME=id;
 if(store.get('wf_name')||BOTREQ==='tutorial'){connect();return}
 GATE=true;ui()}
@@ -739,7 +739,7 @@ on('finAgain','onclick',()=>{if(S.ph==='over')send({type:'restart'})});
 addEventListener('hf-end-stats',showEnd);
 on('finMenu','onclick',()=>{location.assign(location.pathname+location.search)});
 on('inv','onclick',()=>{const url=location.href;const fb=()=>window.prompt(tr('inv'),url);if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>msg('copied'),fb);else fb()});
-on('find','onclick',async()=>{try{const own=SESS.ph==='lobby'&&SEAT!==null?'?own='+GAME:'';const r=await fetch('/api/match'+own,{method:'POST'});const{id}=await r.json();if(id===GAME)msg('searching');else location.hash=id}catch(e){msg('disc')}});
+on('find','onclick',async()=>{try{const own=SESS.ph==='lobby'&&SEAT!==null?'own='+GAME:'';let rk='';try{rk=sessionStorage.getItem('hf_ranked')==='1'?'ranked=1':''}catch(e){}const r=await fetch('/api/match'+(own||rk?'?':'')+[own,rk].filter(Boolean).join('&'),{method:'POST'});const{id}=await r.json();if(id===GAME)msg('searching');else location.hash=id}catch(e){msg('disc')}});
 addEventListener('hashchange',()=>location.reload());
 
 // ---------- tutorial (tutorial.js): the opponent is the bot level 'tutorial', played from a fixed schedule ----------

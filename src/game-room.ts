@@ -143,6 +143,7 @@ export class GameRoom extends DurableObject<Env> {
     const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
     this.gameName = request.headers.get("x-hf-game") ?? this.gameName;
+    if (this.gameName) this.ctx.waitUntil(this.ctx.storage.put("gameName", this.gameName)); // kept, because the room may sleep before the end of the match
     const uid = request.headers.get("x-hf-uid") ?? undefined;
     let uname: string | undefined;
     try { uname = decodeURIComponent(request.headers.get("x-hf-name") ?? "") || undefined; } catch { uname = undefined; }
@@ -522,10 +523,17 @@ export class GameRoom extends DurableObject<Env> {
         oppUids: [g.players[1]?.uid ?? null, g.players[0]?.uid ?? null],
         names: [g.players[0]?.name ?? "", g.players[1]?.name ?? ""], kind: bot ? `bot:${bot.bot}` : "human",
         facs: g.factions ?? [null, null], ver: g.v, detail: stats ? g.detail ?? null : null,
+        ranked: !bot && !!uids[0] && !!uids[1] && (await this.isRankedRoom()), // the lobby says it, never a browser
       });
     } catch (e) {
       console.error("stats", e);
     }
+  }
+
+  /** Whether the ranked search paired this match (the lobby remembers it by the id of the match). */
+  private async isRankedRoom(): Promise<boolean> {
+    const name = this.gameName ?? (await this.ctx.storage.get<string>("gameName")) ?? null;
+    return name ? this.env.LOBBY.get(this.env.LOBBY.idFromName("main")).wasRanked(name) : false;
   }
 
   private async load(): Promise<Stored> {
