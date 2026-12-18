@@ -3922,7 +3922,7 @@
     {
       "id": "artillerie-ton",
       "status": "test",
-      "version": 397,
+      "version": 398,
       "theme": "Ton",
       "icon": "sound",
       "title": "Artillerie: Abschuss, Pfeifen und Knall",
@@ -3947,6 +3947,10 @@
         {
           "sha": "77d1f8b",
           "text": "Artillerie viel lauter"
+        },
+        {
+          "sha": "89d9600",
+          "text": "Uzi wesentlich leiser, Artillerie etwas lauter"
         }
       ],
       "history": [
@@ -3987,6 +3991,25 @@
             {
               "sha": "77d1f8b",
               "text": "Artillerie viel lauter"
+            }
+          ]
+        },
+        {
+          "id": "artillerie-ton-4",
+          "version": 398,
+          "theme": "Ton",
+          "icon": "sound",
+          "title": "Uzi wesentlich leiser, Artillerie etwas lauter",
+          "what": "Ersetzt die vorige Lautstärke-Änderung: Die Artillerie ist nur etwa 25 % lauter als zuerst (Abschuss 1, Pfeifen 1,75, Knall 0,95), das Uzi-Geräusch (Hoodlum, Narco-Pickup) ist wesentlich leiser (Pegel 0,75 auf 0,3).",
+          "try": "Artillerie und Hoodlums gleichzeitig feuern lassen: die Uzi darf nicht mehr übertönen.",
+          "why": "Bene: Uzi zu laut, Artillerie nur ein bisschen lauter; die vorige Anweisung ist verworfen.",
+          "details": [
+            "Werte in game.js; im Spiel nicht angehört"
+          ],
+          "commits": [
+            {
+              "sha": "89d9600",
+              "text": "Uzi wesentlich leiser, Artillerie etwas lauter"
             }
           ]
         }
