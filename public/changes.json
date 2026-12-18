@@ -3251,6 +3251,28 @@
           "text": "Forschungsdauer 20 s"
         }
       ]
+    },
+    {
+      "id": "forschung-sound",
+      "status": "test",
+      "version": 350,
+      "theme": "Sound",
+      "icon": "flask",
+      "title": "Forschung fertig: Upgrade-Sound mit Funkrauschen",
+      "what": "Wenn eine Forschung im Forschungszentrum fertig ist, ertönt auf Deutsch ein Upgrade-Sound. Das Infofenster blendet mit einem Funkrauschen ein und aus.",
+      "try": "Eine Forschung kaufen und abwarten: Sound und Rauschen starten zusammen, das Fenster bleibt für die Länge des Sounds.",
+      "why": "Bene: Sound aus eigener Aufnahme, Funkrauschen als Ein- und Ausblendung.",
+      "details": [
+        "Nur Deutsch; auf Englisch wie bisher ohne Ton und 3 s",
+        "Fenster bleibt 13,8 s, Rauschen am Anfang und ab 11,5 s",
+        "Schnittpunkte aus der Lautstärke geschätzt"
+      ],
+      "commits": [
+        {
+          "sha": "aa72842",
+          "text": "Forschung fertig: Upgrade-Sound mit Funkrauschen"
+        }
+      ]
     }
   ]
 }
