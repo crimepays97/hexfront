@@ -3255,22 +3255,26 @@
     {
       "id": "forschung-sound",
       "status": "test",
-      "version": 350,
+      "version": 352,
       "theme": "Sound",
       "icon": "flask",
       "title": "Forschung fertig: Upgrade-Sound mit Funkrauschen",
-      "what": "Wenn eine Forschung im Forschungszentrum fertig ist, ertönt auf Deutsch ein Upgrade-Sound. Das Infofenster blendet mit einem Funkrauschen ein und aus.",
+      "what": "Wenn eine Forschung im Forschungszentrum fertig ist, ertönt auf Deutsch der neue Upgrade-Sound (2,1 s). Das Infofenster bekommt beim Ein- und Ausblenden einen Rausch-Effekt.",
       "try": "Eine Forschung kaufen und abwarten: Sound und Rauschen starten zusammen, das Fenster bleibt für die Länge des Sounds.",
       "why": "Bene: Sound aus eigener Aufnahme, Funkrauschen als Ein- und Ausblendung.",
       "details": [
-        "Nur Deutsch; auf Englisch wie bisher ohne Ton und 3 s",
-        "Fenster bleibt 13,8 s, Rauschen am Anfang und ab 11,5 s",
-        "Schnittpunkte aus der Lautstärke geschätzt"
+        "Nur Deutsch; auf Englisch wie bisher ohne Ton",
+        "Neue Datei, 2,1 s, ohne Funkteil",
+        "Rausch-Effekt am Anfang und in den letzten 0,6 s des Sounds"
       ],
       "commits": [
         {
           "sha": "aa72842",
           "text": "Forschung fertig: Upgrade-Sound mit Funkrauschen"
+        },
+        {
+          "sha": "0286a60",
+          "text": "Upgrade-Sound: neue Datei"
         }
       ]
     },
