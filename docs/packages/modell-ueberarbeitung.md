@@ -154,10 +154,55 @@ a) Stil und Detailgrad · b) Logik · c) Realismus · d) Bewegung · e) Zuständ
 6. W5 Deko und Befestigungen.
 
 ### Stand Welt
-Noch nicht begonnen (Erweiterung kam am 18.12.2026 während Paket P1).
+W0 (Bestand) fertig, W1 (gemeinsamer Wind) gebaut, 18.12.2026. W2 bis W5 offen.
 
-### Tabelle Welt
-Wird in W0 angelegt.
+Bildrate in der Stadt mit 150 Einheiten (`BASE_URL=http://127.0.0.1:8811 SECS=5 node test/world-shots.mjs perf`, Median je Bild):
+
+| Ansicht | vor W1 | nach W1 |
+|---|---|---|
+| ganzes Feld | 5,2 ms | 5,4 ms |
+| Stadt Zoom 6 | 4,6 ms | 4,8 ms |
+| Stadt Zoom 10 | 4,6 ms | 4,4 ms |
+
+Die Unterschiede liegen in der Streuung der Messung (0,2 ms).
+
+### W1: ein Wind für alles (gebaut)
+- `tickWind()` in `public/world-plants.js` setzt einmal je Bild `WIND.t` (Uhr des Browsers), `WIND.gust` (Stärke 0,1 bis 1,5, langsame Böen mit 20 s bis 2 min Periode) und `WIND.dir` (Richtung pendelt um ±0,3 rad). Kein Spielzustand, kein Zufall der Simulation.
+- Davon lesen: Palmen, Gras, Büsche, Wäsche, Markisen, Pergola, Balkontücher (Vertex-Shader `windMaterial`, schon vorhanden), neu die Haus-Fahnen und Banner (Stoffwelle im Vertex-Shader der einen Instanz-Zeichnung, `city3d.js` `batch(..., wave)`), die Fahnen und der Windsack der Basis (`base-anim.js`, Böe hebt und senkt das Tuch, das freie Ende flattert schneller), der Schornsteinrauch (`world-fx.js`, Richtung und Weite).
+- Performance-Modus: `WIND.gust = 0`. Pflanzen, Tücher und Fahnen stehen still, die Basis-Fahnen rechnen nichts mehr je Bild. Beleg: Bildfolge mit `PERF.on`, 0 veränderte Pixel in 0,6 s.
+- Belege: `img/modell-ueberarbeitung/w1-stadt-wind-1..3.png` (drei Bilder im Abstand 0,5 s, 34998 und 31472 veränderte Pixel gegen Bild 1), `w1-basis-fahnen-1..3.png` (10438 und 10559). Werkzeug: `node test/seq-shots.mjs`.
+- Von der KI gewählt: Böen-Perioden, Stärke-Bereich, Wellenform der Fahnen.
+- Noch nicht am Wind: Staubteilchen und Staubwirbel der Wüste (`desert3d.js`, `world-fx.js`), Zelte der Kaserne (verschmolzenes Mesh ohne Windwert).
+
+### Tabelle Welt (Bestand aus dem Code, 164 Arten: Basis 40, Stadt 37, Befestigungen 13, Gelände und Deko 64, Zerstörung 10)
+
+Gezählt sind Arten (Bau-Funktionen), nicht Stückzahlen. Untervarianten (19 Dachaufbauten, 7 Fensterarten, 4 Palmen) stehen in einer Zeile. Spalte „Stand“: geprüft = im Bild gegen die Checkliste gesehen; offen = noch nicht einzeln abgenommen.
+
+| Gruppe | Art (Anzahl) | Datei | Bewegt sich | Stand |
+|---|---|---|---|---|
+| Basis | Kaserne Wüste, 14 Bauten (14) | `desert-barracks.js:238` | 5 Fahnen (jetzt im Wind), Blinklichter, Radar | Fahnen geprüft (`w1-basis-fahnen`), Rest offen |
+| Basis | Kaserne Hologramm (1), Sockelplatten (1), leere Bauplatte (1), Bodenzaun (1) | `models3d.js:503-545, 696` | nein | offen |
+| Basis | Ölturm Stufe 1 bis 7 (7) | `base-oil.js:50` | Pumpen, Block im Bohrturm, Tankwagen, Fahne, Flamme, Dampf, Lüfter | Fahne geprüft, Rest offen |
+| Basis | Chipfabrik (1) | `base-chip.js:28` | Rolltor, Gabelstapler, Leuchte, Lüfter, Dampf, Fahne | Fahne geprüft, Rest offen; Förderband und Roboterarm fehlen |
+| Basis | Labor (1) | `base-lab.js:20` | Scanner, Instrument, Portalwagen, Fahne, Lüfter | offen |
+| Basis | Satellitenstation (1) | `models3d.js:651`, `base-sat.js:10` | Schüssel schwenkt bei Lizenz, Blinklichter | offen |
+| Basis | Drogenlabor (1) | `models3d.js:634` | Blinklicht, Rauch | offen |
+| Basis | Waffenfabrik (1), Flugfeld (1), Bomber-Landeplätze (1) | `base-military.js:34, 70, 102` | Dampf, Blinker, Fahne, Pistenfeuer, Radar, Windsack (im Wind) | offen |
+| Basis | Hof: Signalmast, Tankwagen, Gabelstapler, Arbeitsplätze, Schubkarre, Arbeiter, Gerüst der Befestigungen, Hof-Deko (8) | `yard-life.js`, `yard-crew.js`, `render3d.js:770`, `world-desert.js:181` | Lampe, Fahrt, Gabel, Posen, Gerüst wächst, Deko im Wind | offen; Gerüste für Basisgebäude gibt es nicht |
+| Stadt | Hausblock mit 1 bis 3 Geschossen, Sockel und Putz, Dach in 4 Stilen, Wasserspeier, Tür, Fenster (7 Arten), Balkon, Markise, Außentreppe, Sandwehe (10) | `world-house.js:124-294` | Markise und Balkontuch im Wind | offen |
+| Stadt | Dachaufbauten (19): Tank, Antenne, Klimagerät, Schüssel, Solar, Lüfter, Teppich, Topf, Verschlag, Brennholz, Krüge, Tisch, Plane, Luke, Wäsche, Pergola, Hütte, Schornstein, Kisten | `world-house.js:28-121, 303` | Wäsche und Pergola im Wind, Schornstein raucht | offen |
+| Stadt | Marktstand (1) | `world-props.js:286` | Markisenrand im Wind | offen |
+| Stadt | Haus-Fahne, Banner, Dach-Markise (3) | `city3d.js:535` | jetzt Stoffwelle im Wind, Hissen | geprüft (`w1-stadt-wind`) |
+| Stadt | Bunker-Stahlplatten, Krone, Einnahme-Ring, Einnahme-Zone (4) | `city3d.js:31, 576-594` | Ring tickt, Zone atmet | offen |
+| Befestigungen | Stacheldraht, 3 Tunnel, Sammellager, MG-Nest, Raketen-Nest, Artillerie, Befestigtes Nest, Stufe 2/3, Dachvarianten, Tunnel-Ansicht (13) | `model-*.js`, `models3d.js:203` | Waffen drehen und feuern | Modelle im Einheiten-Teil geprüft; Draht schwingt nicht, Tunnelklappe bewegt sich nicht: offen |
+| Gelände | Pflanzen (12): 4 Palmen, Gras, Busch, Dornbusch, Agave, Opuntie, Akazie, Felsen, Hain | `world-plants.js` | alle im Wind | geprüft (`w1-stadt-wind`) |
+| Gelände | Requisiten (31): Fass, Kiste, Krüge, Säcke, Laterne, Feuerstelle, Trog, Körbe, Stand, Brunnen, Karren, Sandsäcke, Lehmmauer, Lager, Teppichständer, Wäscheleine, Lehmofen, Hühnerstall, Planendach, Schild, Heu, Reifen, Autowrack, Ölfässer, Paletten, Munitionskisten, Kanister, Hesco, Flutlicht, Panzersperre, Tisch | `world-props.js:154-657` | Teppich, Wäsche, Plane im Wind; Feuer und Ofen rauchen | offen |
+| Gelände | Wüste (21): Wall, Drahtzaun, Felsbrocken, Felsmassive, Dornsträucher, tote Bäume, 4 Zaun-Requisiten, Wrackhüllen, Staub, Ebene, Dünen, Himmel, Wolkenschatten, Vögel, Staubwirbel, Sandtreiben, Rauch, Mauerrest | `desert3d.js`, `world-desert.js`, `world-fx.js` | Staub, Vögel, Wolken, Rauch (im Wind) | offen; Staub folgt dem Wind noch nicht |
+| Zerstörung | Hauseinsturz, Trümmerhaufen, Einsturz-Staub, plattgefahrene Deko, Fahrzeugwrack, Bomber-Wrack, Heli-Absturz, Krater, Brandfleck, fliegender Schutt (10) | `house-fall.js`, `city3d.js:103`, `models3d.js:307` | Einsturz in 1,55 s (Geschosse sacken von oben), Staub | offen; Risse, lose Teile, rollender Schutt fehlen; Basisgebäude haben kein Wrack |
+
+Nicht im Code vorhanden (Wunschliste der Erweiterung, wäre Neues, nur gemeldet): Stadttore, Zäune, Hofmauern als eigenes Objekt, Windmühlen, Hunde, Zivilisten, Förderband und Roboterarm der Chipfabrik, Gerüste und Kräne für Basisgebäude, Start und Landung am Flugfeld als Bildfolge, HP-abhängige Schadensstufen an Häusern, Einschusslöcher.
+
+Nicht anfassen (Hindernisse und Treffer): `city.js` (`cityHit`, `cityBlocked`, `cityPush`, `cityBlast`), `house-up.js`, `deco.js`, die Zufallsfolge in `world-house.js:292-294`, `decoLayout` in `city3d.js:452`.
 
 ## DoD
 1. Jede der 34 Zeilen und jede Waffen-Zeile hat Befund, Änderung, Belegbild, Rest.
