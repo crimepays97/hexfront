@@ -4229,7 +4229,7 @@
     {
       "id": "artillerie-ton",
       "status": "test",
-      "version": 394,
+      "version": 395,
       "theme": "Ton",
       "icon": "sound",
       "title": "Artillerie: Abschuss, Pfeifen und Knall",
@@ -4246,6 +4246,32 @@
         {
           "sha": "27c0a4c",
           "text": "Artillerie: Abschuss, Pfeifen und Knall"
+        },
+        {
+          "sha": "eb7bf27",
+          "text": "Echtes Schussgeräusch der Artillerie"
+        }
+      ],
+      "history": [
+        {
+          "id": "artillerie-ton-2",
+          "version": 395,
+          "theme": "Ton",
+          "icon": "sound",
+          "title": "Echtes Schussgeräusch der Artillerie",
+          "what": "Der Abschuss der Artillerie klingt jetzt nach einer echten Aufnahme eines Geschützschusses (statt des Plopps aus der ersten Aufnahme). Pfeifen und Knall am Einschlag bleiben.",
+          "try": "Eine Artilleriestellung feuern lassen: lauter Schuss, dann Pfeifen, dann der Knall auf dem Einschlag.",
+          "why": "Bene: die zweite Aufnahme ist das eigentliche Schussgeräusch.",
+          "details": [
+            "Datei public/audio/mortar-shot.mp3 (157 KB, erster Schuss der Aufnahme, 3,9 s)",
+            "Beginn des Schusses wird im geladenen Ton gesucht; Offline-Test grün, Pegel (0,8) nach Gehör geschätzt, im Spiel nicht angehört"
+          ],
+          "commits": [
+            {
+              "sha": "eb7bf27",
+              "text": "Echtes Schussgeräusch der Artillerie"
+            }
+          ]
         }
       ]
     }
