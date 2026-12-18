@@ -2905,6 +2905,26 @@
           "text": "Ochotnik Tier II 180.000"
         }
       ]
+    },
+    {
+      "id": "rekruten-100hp",
+      "status": "test",
+      "version": 335,
+      "theme": "Einheiten",
+      "icon": "ak47",
+      "title": "Rekruten-Trupp: 100 HP je Mann",
+      "what": "Jeder Rekrut des Rekruten-Trupps (Krasny Vektor) hat 100 statt 80 Leben.",
+      "try": "Rekruten-Trupp bestellen und beschießen lassen: jeder Mann hält 100 Schaden aus.",
+      "why": "Bene: Balance.",
+      "details": [
+        "HP 80 → 100 je Rekrut"
+      ],
+      "commits": [
+        {
+          "sha": "d1e2dcb",
+          "text": "Rekruten 100 HP"
+        }
+      ]
     }
   ]
 }
