@@ -2785,7 +2785,7 @@
     {
       "id": "hoodlum-sound",
       "status": "test",
-      "version": 339,
+      "version": 343,
       "theme": "Ton",
       "icon": "sound",
       "title": "Neues Hoodlum-Waffengeräusch",
@@ -2837,6 +2837,10 @@
         {
           "sha": "29b0b55",
           "text": "AK-47-Schussgeräusch Elitesoldat"
+        },
+        {
+          "sha": "80c8ca8",
+          "text": "RPG-Schütze: Abfeuer- und Einschlagsgeräusch"
         }
       ],
       "history": [
@@ -2968,6 +2972,27 @@
             {
               "sha": "29b0b55",
               "text": "AK-47-Schussgeräusch Elitesoldat"
+            }
+          ]
+        },
+        {
+          "id": "rpg-sound",
+          "version": 343,
+          "theme": "Sound",
+          "icon": "rocket",
+          "title": "RPG-Schütze: Abfeuer- und Einschlagsgeräusch",
+          "what": "Der RPG-Schütze feuert mit einem echten Raketenwerfer-Startgeräusch. Trifft die Rakete ein Fahrzeug oder ein Gebäude, ertönt die Granatenexplosion aus derselben Aufnahme.",
+          "try": "RPG-Schützen auf ein Fahrzeug schießen lassen: Abschuss, dann Explosion beim Einschlag. Treffer auf Soldaten klingen wie bisher.",
+          "why": "Bene: Sound aus eigener Aufnahme.",
+          "details": [
+            "Eine Datei, zwei Teile: Start 0,9 s, Explosion 1,7 s",
+            "Leichte Zufallshöhe und Lautstärke",
+            "Panzerfaust, Raketenwerfer und Javelin unverändert"
+          ],
+          "commits": [
+            {
+              "sha": "80c8ca8",
+              "text": "RPG-Schütze: Abfeuer- und Einschlagsgeräusch"
             }
           ]
         }
