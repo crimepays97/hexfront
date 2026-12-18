@@ -976,8 +976,8 @@ function fire(b, u, e, dist, ev) {
     const x1 = e.x + dcos(sa) * sr, y1 = e.y + dsin(sa) * sr;
     b.nades.push({ x0: u.x, y0: u.y, x1, y1, t: 0, T: NADE_RISE + len(x1 - u.x, y1 - u.y) / NADE_SPEED, fire: d.fire ? 1 : 0, ff: d.ff ? 1 : 0, dm, core: d.core, blast: d.blast, edge: d.edge, team: u.team, src: u.id });
   } else if (d.jav) {
-    b.missiles.push({ x: u.x, y: u.y, z: 14, t: 0, tg: e.id, dm, team: u.team, src: u.id, ...(d.flat ? { flat: 1, d0: dist, core: d.core, blast: d.blast, edge: d.edge } : {}) });
-    ev.push({ k: "javfire", x: u.x, y: u.y });
+    b.missiles.push({ x: u.x, y: u.y, z: 14, t: 0, tg: e.id, dm, team: u.team, src: u.id, ...(u.w === "rpg" ? { rpg: 1 } : {}), ...(d.flat ? { flat: 1, d0: dist, core: d.core, blast: d.blast, edge: d.edge } : {}) });
+    ev.push({ k: "javfire", x: u.x, y: u.y, rpg: u.w === "rpg" ? 1 : undefined });
   } else if (d.sting) {
     b.missiles.push({ x: u.x, y: u.y, z: 14, t: 0, v: STINGER.v0, sting: 1, tg: e.id, dm, team: u.team, src: u.id });
     ev.push({ k: "stfire", x: u.x, y: u.y });
@@ -2175,7 +2175,7 @@ function moveMissiles(b, dt, ev) {
     const step = JAV.speed * dt;
     if (dist <= step) {
       m.done = 1;
-      ev.push({ k: flies ? "airhit" : "javhit", x: tx, y: ty });
+      ev.push({ k: flies ? "airhit" : "javhit", x: tx, y: ty, rpg: m.rpg && o && o.t !== "sol" ? 1 : undefined }); // rpg: the RPG hit a vehicle or a building (the sound of the burst)
       if (!flies) cityBlast(b, tx, ty, 90, m.dm * 0.6, ev);
       if (o) damage(b, o, m.dm, m.src);
       if (m.blast) { // the burst of the Panzerfaust: the Grenadier's area damage, full in the core and less at the edge, on every enemy ground unit round the impact

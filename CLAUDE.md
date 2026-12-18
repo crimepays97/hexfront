@@ -195,6 +195,11 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - `hal` **Halcón** (nach dem H145M, ohne Hoheitszeichen, Tarnfarben): **Werte von Ben nicht genannt, von der KI an der Cobra orientiert: 600.000 $ (Einheit 580.000 + 2 Mann), 50 Chips, HP 750 (Bene 18.12.2026, vorher 650), Tempo 130, Reichweite 650, MG-Dreiersalve, Boden und Luft, Öl 1,5/s; Name KI-gewählt.** Modell `model-halcon.js`.
 - Alle drei haben Modell und Wrack, Karten-Texte, Admin-Namen. Test `test/cartel-military.test.ts`. Bene baut parallel weitere Kartell-Einheiten: Überschneidungen gemeinsam prüfen.
 
+## RPG-Schütze: Abfeuer- und Einschlagsgeräusch (18.12.2026, Bene)
+
+- Eine Aufnahme `public/audio/rpg.wav` (mono 44,1 kHz, Startschuss 0–0,9 s, Granatenexplosion ab 0,9 s, 1,7 s lang), Modul `public/rpg-sfx.js` (`rpgFire`, `rpgBoom`, `preloadRpg`; leichte Zufallshöhe ±4 %, Lautstärke ±12 %). Schlüssel `rpgf` (Abschuss, ersetzt für `u.w==='rpg'` das alte `stg`; `javfire` spielt für den RPG nicht mehr das `jav`-Geräusch) und `rpgx` (Einschlag).
+- Einschlag: `javhit` trägt `rpg: 1`, wenn die Rakete vom RPG-Schützen ist und das Ziel kein Soldat ist (Fahrzeug, Stellung, Gebäude). Dann spielt `javHit` nur `rpgx` statt `javx` und `boom`. Treffer auf Soldaten bleiben beim alten Klang. Panzerfaust, Raketenwerfer und Javelin sind unverändert. Test: `test/rpg-sound.test.ts`. Quell-MP3 liegt nicht im Repo.
+
 ## Gegner im selben Haus-Gebiet suchen sich (18.12.2026, Bene)
 
 - Stehen Einheiten beider Seiten im Gebiet desselben Hauses (`h.cm[k]`, in `houseStep` gesetzt), bleibt keiner mehr stehen: `houseGoal` gibt dann nur dann ein Suchziel zurück, wenn `foeAtHouse` einen Gegner im selben Gebiet findet (wird 1 s gemerkt). Das Suchziel (`circleGoal`, Bene 18.12.2026) sieht aus wie ein **taktisch vorsichtiges Umlaufen des Gebäudes**: der nächste Punkt liegt 0,45 rad weiter herum auf einem Rechteck 55 Einheiten um das Haus (Team 0 läuft herum in die eine, Team 1 in die andere Richtung, damit sie sich treffen statt zu jagen), mit 55 % Tempo (`slow` in `sim.js`), bis die beiden sich sehen und der normale Kampf übernimmt (ohne Sicht wird `houseGoal` ohnehin weiter gefragt). Vorher haben sich Männer an gegenüberliegenden Hausseiten, durch die Wände unsichtbar, beide beim Einnehmen blockiert (Streit: nichts bewegt sich) und warteten, bis andere kamen.
