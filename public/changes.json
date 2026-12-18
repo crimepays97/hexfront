@@ -4410,7 +4410,7 @@
     {
       "id": "erpresser-anzeige-5s",
       "status": "test",
-      "version": 391,
+      "version": 420,
       "theme": "Kartell",
       "icon": "money",
       "title": "Erpresser: Geld-Anzeige alle 5 Sekunden",
@@ -4430,6 +4430,10 @@
         {
           "sha": "cc07bac",
           "text": "Erpresser 100 statt 120 HP"
+        },
+        {
+          "sha": "e0812d8",
+          "text": "Erpresser 200 $/s statt 500"
         }
       ],
       "history": [
@@ -4449,6 +4453,27 @@
             {
               "sha": "cc07bac",
               "text": "Erpresser 100 statt 120 HP"
+            }
+          ]
+        },
+        {
+          "id": "erpresser-anzeige-5s-3",
+          "version": 420,
+          "theme": "Kartell",
+          "icon": "money",
+          "title": "Erpresser kassiert 200 statt 500 $/s",
+          "what": "Der Schutzgelderpresser bringt an einem eroberten Haus nur noch 200 $/s statt 500 $/s. Das grüne „+N“ über ihm zeigt damit alle 5 Sekunden +1.000.",
+          "try": "Als Kartell einen Erpresser an ein eigenes Haus schicken: alle 5 Sekunden steigt über ihm ein „+1.000“ auf; die Einnahmen/s oben steigen um 200 je Erpresser.",
+          "why": "Bene: der Erpresser war zu stark.",
+          "details": [
+            "EXT.rate 200 in sim.js; die Anzeige rechnet Rate × 5 s",
+            "Von der KI mitskaliert: Erpresserring 280 statt 700 $/s, Pax Mafiosa 400 statt 1.000 $/s",
+            "Kartentexte angepasst"
+          ],
+          "commits": [
+            {
+              "sha": "e0812d8",
+              "text": "Erpresser 200 $/s statt 500"
             }
           ]
         }
