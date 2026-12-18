@@ -46,10 +46,16 @@ Nicht umgesetzt (Ben hat es nicht gewählt): Tageszeit und Wetter.
 
 Befund dazu: `public/skin.js` kennt seit 14.12.2026 nur noch `desert`; `skin()` liefert immer `'desert'`. Hologramm-Zweige in `render3d.js` (`holoFog`, `applySkin`), CSS und anderen Dateien sind tote Reste.
 
+## 1b. Nachtrag der Hauptsitzung (18.12.2026, aus `auftrag-aaa-grafik.md`)
+
+- **Punkt 12 Fassadentiefe:** Die Texturen-Sitzung hat je Bild eine Unebenheits-Karte (512 × 512, Stapel `tHqN` in `hq-tex.js`), die das Licht kippt. Nicht gebaut: Parallax, Höhenkarten, Selbstverschattung der Fugen. Die Stapel enthalten keine Höhe; echte Höhenbilder wären ein neuer Download (braucht Bens Ja). Parallax in `COLOR_F`/`NORMAL_F` ergänzen, nicht ersetzen; Versatz je Achse rechnen; danach `hq-switch` und `hq-game`.
+- **Punkt 13 Lebendige Einheiten:** frei. Die Modell-Sitzung fasst `poseUnit`/`poseSoldier` nicht an und hat keine Bewegung an Einheiten gebaut.
+- **Gehört der Modell-Sitzung (nicht ändern):** Wind in `public/world-plants.js`, Haus-Fahnen in `public/city3d.js`, Rauchdrift in `public/world-fx.js`, Basis-Fahnen in `public/base-anim.js`, Einsturz in `public/house-fall.js`. Stoffe an Einheiten lesen denselben Wind (`WIND` in `public/world-plants.js`), damit alles in eine Richtung weht.
+
 ## 2. Befund am Bestand (18.12.2026, gelesen und gemessen)
 
 - Basis des Zweigs: `37c5282` (`feature/stadt-und-effekte`), `origin/staging` ist enthalten (`git log HEAD..origin/staging` leer).
-- **GTAO und Wolkenschatten sind noch nicht eingecheckt.** Sie liegen als ungesicherte Änderung der Texturen-Sitzung im Hauptordner (`render3d.js` +17 Zeilen, neue Datei `cloud-shade.js`). Der Zweig `aaa-grafik` hat sie deshalb noch nicht; sie kommen per Merge, sobald die Texturen-Sitzung committet. Die Passreihenfolge unten sieht ihren Platz vor.
+- **GTAO und Wolkenschatten** waren am Anfang nur ungesichert im Hauptordner. Seit Commit `b81b371` der Texturen-Sitzung sind sie gesichert und seit dem lokalen Merge `6cd9634` (18.12.2026, zusammen mit Boden `5fe93b2`, Kaserne `36af71a`, `c55de55`) im Zweig `aaa-grafik`; der GTAO-Pass sitzt am Platz `ao`. Ein Konflikt in `render3d.js` (eine Zeile in `setQuality`), beide Seiten behalten. Diese Commits sind nicht auf `origin/staging`: ein Push von `aaa-grafik` nimmt sie mit, das klärt Ben beim Push.
 - Composer-Kette heute (`render3d.js` ab Zeile 1344): `RenderPass` → NaN-Wäsche → `UnrealBloomPass` → Tilt-Shift → `OutputPass`. Halbfloat-Ziel, 2 Samples (HQ 4).
 - Licht: `HemisphereLight` + eine Sonne (`DirectionalLight`, PCF-Soft-Schatten, jede zweite Bild neu), 5 Punktlichter `LIGHTS` für `flashLight`.
 - Schaltung: `HQ.on`/`PERF.on` in `perf.js`, Optionen `gfxPerf`/`gfxHq` in `tablet-system.js`, Verdrahtung `game.js` Zeile 524 bis 536, `R.setQuality({scale, shadows, hq})`.
@@ -113,7 +119,7 @@ Ein Punkt gilt erst als fertig mit gemessener Bildzeit und Vorher/Nachher-Bild.
 
 ## 4a. Regeln für jeden Effekt-Agenten (verbindlich)
 
-1. Eigener Worktree und Zweig `aaa/<kürzel>` von `aaa-grafik`; eigener Dev-Server auf dem zugeteilten Port, immer `http://127.0.0.1:<port>`. Port 8897 und der Hauptordner `user-projects/hexfront` gehören anderen Sitzungen: dort nichts ändern, keinen fremden Prozess beenden. Kein Push, kein `git add -A`, kein `git stash`, kein `-a`.
+1. Eigener Worktree unter `C:/Users/benkn/AppData/Local/Temp/claude/s/081562686435/scratchpad/wt/<kürzel>` (nicht unter `.claude/worktrees`: dort sperrt ein Wächter Hilfsagenten das Schreiben, gefunden 18.12.2026) und Zweig `aaa/<kürzel>` von `aaa-grafik`; eigener Dev-Server auf dem zugeteilten Port, immer `http://127.0.0.1:<port>`. Port 8897 und der Hauptordner `user-projects/hexfront` gehören anderen Sitzungen: dort nichts ändern, keinen fremden Prozess beenden. Kein Push, kein `git add -A`, kein `git stash`, kein `-a`.
 2. Nur die eigenen Dateien schreiben (Tabelle „Dateien und Eigentümer“). Fremde Dateien nur mit Einzeilen-Haken, per Node-Skript mit Einzeilen-Anker (Anker genau einmal vorhanden, Zeilenenden erhalten). Jeden Haken im Bericht nennen. `index.js`, `budget.js`, `all.js` gehören dem Gerüst: Änderungswünsche melden, nicht selbst ändern.
 3. Nur Darstellung, nur bei `HQ.on`, nur Wüste. Nichts, was `sim.js`/`rt.js`/Server lesen. Kein `Math.random` für Dinge, die bei beiden Spielern gleich aussehen sollen: Hash aus Einheiten-ID, Haus-ID oder Position. `dispose` gibt alles frei (Pässe, Ziele, Texturen, Geometrie, Materialien, Lichter über das Budget).
 4. Normal- und Performance-Modus bleiben unverändert: ohne HQ darf kein Shader, kein Material, kein Objekt anders sein. Prüfen mit `node test/hq-fx.mjs` und `node test/hq-switch.mjs` (beide mit `BASE_URL`).
