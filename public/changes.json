@@ -1528,7 +1528,7 @@
     {
       "id": "scorcher-oel",
       "status": "live",
-      "version": 334,
+      "version": 337,
       "theme": "Einheiten",
       "icon": "🔥",
       "title": "Scorcher verbraucht Öl",
@@ -1546,6 +1546,10 @@
         {
           "sha": "23ff6f0",
           "text": "Scorcher gepanzert, Tier II, 180.000, 200 HP"
+        },
+        {
+          "sha": "1599655",
+          "text": "Wieder Tier I, Preise bleiben"
         }
       ],
       "why": "Balance.",
@@ -1559,19 +1563,23 @@
           "icon": "ak47",
           "why": "Bene: Balance.",
           "id": "scorcher-t2",
-          "title": "Scorcher: gepanzert, Tier II, 180.000, 200 HP",
-          "what": "Der Scorcher bekommt ein gepanzertes Modell (Stahl-Kürass mit orangem Warnstreifen, Schulterpanzer, Helm mit Visier), ist jetzt Tier II (3 Bestellplätze) für 180.000 und hat 200 HP statt 180.",
+          "title": "Scorcher: gepanzert, 180.000, 200 HP (Tier I)",
+          "what": "Der Scorcher bekommt ein gepanzertes Modell (Stahl-Kürass mit orangem Warnstreifen, Schulterpanzer, Helm mit Visier), kostet 180.000 statt 75.000 und hat 200 HP statt 180. Er bleibt Tier I.",
           "try": "Scorcher bestellen: neues Aussehen, Karte Tier II für 180.000, 200 HP.",
           "details": [
-            "Tier I → II, 75.000 → 180.000",
+            "Tier II war kurz, jetzt wieder Tier I, 75.000 → 180.000",
             "HP 180 → 200",
             "Neues 3D-Modell mit Panzerung"
           ],
-          "version": 334,
+          "version": 337,
           "commits": [
             {
               "sha": "23ff6f0",
               "text": "Scorcher gepanzert, Tier II, 180.000, 200 HP"
+            },
+            {
+              "sha": "1599655",
+              "text": "Wieder Tier I, Preise bleiben"
             }
           ]
         }
@@ -1929,7 +1937,7 @@
     },
     {
       "status": "live",
-      "version": 334,
+      "version": 337,
       "theme": "Einheiten",
       "id": "rpg-schuetze",
       "icon": "🎯",
@@ -1948,6 +1956,10 @@
         {
           "sha": "23ff6f0",
           "text": "RPG-Schütze Tier II 150.000"
+        },
+        {
+          "sha": "1599655",
+          "text": "Wieder Tier I, Preise bleiben"
         }
       ],
       "history": [
@@ -1956,18 +1968,22 @@
           "icon": "ak47",
           "why": "Bene: Balance.",
           "id": "rpg-tier2",
-          "title": "RPG-Schütze: Tier II, 150.000",
-          "what": "Der RPG-Schütze ist jetzt eine Tier-II-Einheit (3 Bestellplätze) und kostet 150.000 statt 75.000.",
+          "title": "RPG-Schütze: 150.000 (Tier I)",
+          "what": "Der RPG-Schütze kostet 150.000 statt 75.000 und bleibt Tier I (1 Bestellplatz).",
           "try": "Karte im Einheitenmenü: Tier II, 150.000.",
           "details": [
-            "Tier I → II",
+            "Tier II war kurz, jetzt wieder Tier I",
             "75.000 → 150.000"
           ],
-          "version": 334,
+          "version": 337,
           "commits": [
             {
               "sha": "23ff6f0",
               "text": "RPG-Schütze Tier II 150.000"
+            },
+            {
+              "sha": "1599655",
+              "text": "Wieder Tier I, Preise bleiben"
             }
           ]
         }
@@ -2886,23 +2902,27 @@
       ]
     },
     {
-      "id": "ochotnik-tier2",
+      "id": "ochotnik-180",
       "status": "test",
-      "version": 334,
+      "version": 337,
       "theme": "Einheiten",
       "icon": "sniper",
-      "title": "Ochotnik: Tier II, 180.000",
-      "what": "Der Ochotnik (Scharfschütze von Krasny Vektor) ist jetzt eine Tier-II-Einheit (3 Bestellplätze) und kostet 180.000 statt 130.000.",
-      "try": "Karte im Einheitenmenü: Tier II, 180.000.",
+      "title": "Ochotnik: 180.000 (Tier I)",
+      "what": "Der Ochotnik (Scharfschütze von Krasny Vektor) kostet 180.000 statt 130.000 und bleibt Tier I (1 Bestellplatz).",
+      "try": "Karte im Einheitenmenü: Tier I, 180.000.",
       "why": "Bene: Balance.",
       "details": [
-        "Tier I → II",
-        "130.000 → 180.000"
+        "130.000 → 180.000",
+        "Tier bleibt I"
       ],
       "commits": [
         {
           "sha": "23ff6f0",
           "text": "Ochotnik Tier II 180.000"
+        },
+        {
+          "sha": "1599655",
+          "text": "Wieder Tier I, Preise bleiben"
         }
       ]
     },
