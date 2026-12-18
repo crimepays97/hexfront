@@ -201,6 +201,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - `uzi-sfx.js`: eine Stimme je Schützengruppe (Abstand < 400 Feldeinheiten, höchstens 3). Solange Feuer-Ereignisse kommen, läuft Anfang + Schleife; 0,14 s nach dem letzten blendet sie aus und der Ausklang spielt. Bis die Datei geladen ist (beim Start des Tons), gilt die alte synthetische Uzi. Das Tempo der Aufnahme (ca. 25 Schuss/s) ist schneller als die echte Feuerrate (10/s seit 18.12.2026, vorher 5/s); gewollt als Vollauto-Klang.
 - Quelldatei wird nicht im Repo abgelegt (nur das geschnittene WAV).
 
+## Pistolen-Geräusch (seit 18.12.2026, Bene)
+
+- `sfx('pis')` in `game.js` für alle Pistolen-Träger: Schmuggler, Schutzgelderpresser, Kartellboss (`smu`, `erp`, `bos`) und den Tunnelgräber der Rebellen (`grb`). Zehn echte Schüsse aus Benes Datei „beretta.wav“, geschnitten zu `public/audio/pistol-shots.wav` (Mono, 44,1 kHz, 370 KB, je 0,42 s, alle auf gleichen Spitzenpegel); `pistol-sfx.js` zieht für jeden Schuss einen zufälligen, nie zweimal denselben hintereinander, mit leicht zufälliger Tonhöhe (±3 %) und Lautstärke (±15 %). Bis die Datei geladen ist, gilt ein kurzer synthetischer Ersatz. Die Quelldatei liegt nicht im Repo.
+
 ## Drogenlabor (Kartell-Gebäude, 18.12.2026, Bene)
 
 - Fünftes Hof-Gebäude (`meth`), **nur Kartell** (`rtApply` build gibt sonst "faction"; Karte nur dort in `yardCards`): 2.000.000 $ (`RT.buildCost.meth`), 5 s Bauzeit, danach `RT.methRate` **15.000 $/s** als Teil von `rate()` (kein Bonus darauf, Einnahmen-Anzeige zeigt es mit). Platz `YARD.meth` (hinten, Mitte, side 0).
