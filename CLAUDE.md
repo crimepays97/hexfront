@@ -263,7 +263,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 ## Kugeleinschlag-Geräusch (seit 18.12.2026, Bene)
 
 - Trifft eine Kleinkaliberkugel (Pistole, Uzi, Sturmgewehr, Scharfschütze, MG usw., also alles außer Panzergranaten, Raketen und Mastodon) einen **ungepanzerten** Körper (Ziel ohne `armor`), trägt das `hit`-Ereignis `sm: 1` (zwei Stellen in `sim.js`), und `game.js` spielt `sfx('fle')`. Gepanzerte Fahrzeuge bekommen es nicht (Fleisch-Geräusch auf Blech wäre falsch; falls Bene es auch dort will: das `!UNITS[o.t].armor` weglassen).
-- 13 echte Einschläge aus Benes Datei „Bullet hit flesh - Sound Effect.mp3“, geschnitten zu `public/audio/flesh-hits.wav` (Mono, 367 KB, je 0,32 s, gleicher Pegel). `flesh-sfx.js` zieht je Treffer einen zufälligen (nie zweimal derselbe hintereinander), Tonhöhe ±4 %, Lautstärke ±20 %, Grundlautstärke 0,28 (Bene 18.12.2026: leiser, erst 0,7, dann 0,35); höchstens alle 35 ms. Vor dem Laden der Datei bleibt es still (wie früher).
+- 13 echte Einschläge aus Benes Datei „Bullet hit flesh - Sound Effect.mp3“, geschnitten zu `public/audio/flesh-hits.wav` (Mono, 367 KB, je 0,32 s, gleicher Pegel). `flesh-sfx.js` zieht je Treffer einen zufälligen (nie zweimal derselbe hintereinander), Tonhöhe ±4 %, Lautstärke ±20 %, Grundlautstärke 0,14 (Bene 18.12.2026: leiser, erst 0,7, dann 0,35, dann 0,28, dann halbiert); höchstens alle 35 ms. Vor dem Laden der Datei bleibt es still (wie früher).
 
 ## Pistolen-Geräusch (seit 18.12.2026, Bene)
 
