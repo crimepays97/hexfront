@@ -3460,7 +3460,7 @@
     {
       "id": "fraktions-lore",
       "status": "test",
-      "version": 359,
+      "version": 363,
       "theme": "Menü",
       "icon": "📖",
       "title": "Fraktionen: Lore und Schwierigkeit",
@@ -3476,6 +3476,13 @@
         {
           "sha": "e39703a",
           "text": "LORE in factions.js, Kopf in units-menu.js"
+        }
+      ],
+      "history": [
+        {
+          "version": 363,
+          "text": "Lore und Schwierigkeitspunkte stehen jetzt auch auf den Karten der Fraktionswahl am Matchanfang; die Wahlzeit beträgt 30 statt 20 Sekunden.",
+          "sha": ""
         }
       ]
     },
