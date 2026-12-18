@@ -414,7 +414,7 @@ Ben: Neue Modelle dürfen nicht in einen Cartoon-Stil kippen. Alles im Spiel mus
 
 ## Tutorial (Stand 17.12.2026)
 
-`tutorial.js` folgt den heutigen Regeln (Häuser und Punkte, fünf Fraktionen, Sturmsoldat statt Hoodlum, Forschung 30 s). Abgeschlossen ist es, wenn man `WIN_POINTS` (200) Punkte hat; das Match wird nicht zu Ende gespielt. Ändert sich eine Regel oder Zahl, die im Tutorial steht, den Text mitändern.
+`tutorial.js` folgt den heutigen Regeln (Häuser und Punkte, fünf Fraktionen, Sturmsoldat statt Hoodlum, Forschung 20 s). Abgeschlossen ist es, wenn man `WIN_POINTS` (200) Punkte hat; das Match wird nicht zu Ende gespielt. Ändert sich eine Regel oder Zahl, die im Tutorial steht, den Text mitändern.
 
 ## Performance-Modus
 Optionen -> Performance-Modus (public/perf.js, PERF.on, gespeichert in wf_perf): kein Rauch, kein Staub, keine Reifenspuren, keine Leuchtspuren, Raeder, Ketten und Nebel stehen, Deko ohne Spielwirkung fehlt (feste Hindernisse aus deco.js bleiben), Haeuser stuerzen ohne Animation (sofort Truemmerhaufen), hoechstens 30 Bilder pro Sekunde, keine Schatten, keine Gefallenen. Nur Optik. Neue Rauch-/Staubeffekte muessen PERF.on beachten.
@@ -436,7 +436,7 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 - **MG-Nest (kaufbar, `mg`):** Sandsackwall und Munitionskisten stehen fest, Dreibein, wassergekühltes MG und sitzender Schütze drehen sich weich zum Ziel (`buildMgNest`, `d.nest` in `models3d.js`).
 - **Zerstörte Maschinen** explodieren (`blowUp` in `game.js`). Kampfpanzer und Mosquito bleiben 30 s als ausgebrannte, zusammengefallene Karosserie liegen (`buildWreck`/`HAS_WRECK` in `models3d.js`); ein neues Bodenfahrzeug dort eintragen.
 - **Mosquito-Minigun:** 20 Schuss/s mit je 3,75 Schaden (genau alle 3 Takte), dazu rein gezeichnete zusätzliche Leuchtspuren (`b.mini` in `render3d.js`).
-- **Forschungszentrum:** 7 Forschungen (`RT.research` in `rt.js`, Fenster in `yard.js`), seit 17.12.2026 VERSION 209 mit 30 s Forschungszeit (`RT.researchTicks`, `b.study`; Zeilen mit Balken über der Einheiten-Leiste, `#study`; Ereignis `researched` zeigt `#studydone` in der Bildmitte; Bilder `r_*` in `card-model.js`), dann wirksam auch auf Einheiten im Feld (`statsFor` in `sim.js`, HP in `harden`). Icons sind Platzhalter. Der Bot forscht nicht.
+- **Forschungszentrum:** 7 Forschungen (`RT.research` in `rt.js`, Fenster in `yard.js`), seit 17.12.2026 VERSION 209 mit 30 s Forschungszeit, seit 18.12.2026 **20 s** (`RT.researchTicks`, `b.study`; Zeilen mit Balken über der Einheiten-Leiste, `#study`; Ereignis `researched` zeigt `#studydone` in der Bildmitte; Bilder `r_*` in `card-model.js`), dann wirksam auch auf Einheiten im Feld (`statsFor` in `sim.js`, HP in `harden`). Icons sind Platzhalter. Der Bot forscht nicht.
 - **EMP** (Taktik, 250.000, 60 s Abklingzeit, `EMP` in `sim.js`): Radius 345, schlägt nach 3 s ein, 15 s lang 75 % langsamer, Javelins feuern nicht. Störbild: `empFx` in `game.js`. Der Bot nutzt ihn nicht.
 - Shift+Rechtsklick auf eine Einheitenkarte nimmt 5 aus der Dauerbestellung. Kampfpanzer Tempo 50.
 - Durch Forschung verbesserte Werte zeigt die Karten-Info beim Hovern gelb an (`cardTip(key, lang, research)`, Klasse `ct-up`).
