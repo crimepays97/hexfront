@@ -499,6 +499,9 @@ addEventListener('pointerdown',()=>{if(!MUTE)au()});
 $('sn').onclick=e=>{e.stopPropagation();au();RADIO.classList.toggle('open')}; // the speaker opens the music panel (no longer mutes)
 addEventListener('pointerdown',e=>{if(RADIO.classList.contains('open')&&!e.target.closest('#radio,#sn'))RADIO.classList.remove('open')});
 // test cheats: +/-1,000,000 $ for the own side (a logged action, the opponent sees it too)
+// a new version went live while this one runs: a running match goes on with the old rules (game-room.ts load); a notice says so, a click reloads
+let VER0=null,NEWV=null;async function verCheck(){try{const r=await fetch('/api/me',{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).version;if(!v)return;if(VER0===null){VER0=v;return}if(v===VER0||NEWV)return;NEWV=document.createElement('button');NEWV.id='newver';NEWV.type='button';NEWV.textContent=LANG==='de'?'Neue Version online · erst nach dem Spiel neu laden · hier klicken zum Neuladen':'New version online · reload after the match · click to reload now';NEWV.onclick=()=>location.reload();document.body.append(NEWV)}catch(e){}}
+verCheck();setInterval(verCheck,45000);
 let CHEATS=false;import('./account.js').then(m=>m.loadMe()).then(me=>{CHEATS=!!me.cheats}).catch(()=>{}); // the test buttons only where the server allows them (test worker, local)
 const CHB=$('cheat'),CHM=$('cheatm');for(const [el,amount] of [[CHB,1_000_000],[CHM,-1_000_000]])el.onclick=()=>{if(SEAT===null)return;au();order({type:'give',res:'money',amount,to:ME});if(amount>0){order({type:'give',res:'chips',amount:500,to:ME});order({type:'give',res:'scrap',amount:100,to:ME})}};
 // speed of the match (1x, 2x, 3x): against the bot at once, against a human once both chose the same

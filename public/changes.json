@@ -3482,7 +3482,7 @@
     {
       "id": "deploy-ohne-abbruch",
       "status": "test",
-      "version": 360,
+      "version": 361,
       "theme": "Technik",
       "icon": "🔁",
       "title": "Neue Version bricht laufende Spiele nicht mehr ab",
@@ -3493,7 +3493,8 @@
         "Der Raum leitet nur weiter, die Regeln liegen in den Browsern; deshalb bleibt das Spiel, solange kein Browser neu lädt",
         "Wer mitten im Spiel neu lädt, bekommt die neue Version: bei geänderten Regeln läuft das Spiel dann auseinander",
         "Statistik zählt das Spiel mit der Startversion",
-        "Spiele in Lobby oder nach dem Ende werden wie bisher auf die neue Version gesetzt"
+        "Spiele in Lobby oder nach dem Ende werden wie bisher auf die neue Version gesetzt",
+        "Hinweisleiste „Neue Version online · erst nach dem Spiel neu laden“ (Klick lädt neu), prüft alle 45 s"
       ],
       "commits": []
     }
