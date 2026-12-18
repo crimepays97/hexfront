@@ -28,7 +28,7 @@ export const unitOpen = (key, faction) => !UNIT_FACTION[key] || (faction ? UNIT_
  *  off: where the men stand behind the leader (forward is negative = behind, y sideways, field units). */
 export const REK = { ...REKGUN, off: [[0, 0], [-30, -26], [-30, 26]] };
 // card prices of the soldiers in the real-time match
-const SOLDIER_PRICE = { bos: 350_000, erp: 50_000, smu: 40_000, eli: 250_000, rsn: 110_000, rek: 100_000, uzi: 30_000, ak: 60_000, gue: 60_000, gur: 130_000, mol: 100_000, rkt: 200_000, rpg: 150_000, grb: 30_000, flame: 180_000, gl: 100_000, snp: 130_000, snk: 180_000, jav: 250_000 };
+const SOLDIER_PRICE = { bos: 350_000, erp: 50_000, smu: 40_000, eli: 250_000, rsn: 110_000, rek: 100_000, uzi: 30_000, ak: 60_000, gue: 60_000, gur: 110_000, mol: 100_000, rkt: 200_000, rpg: 150_000, grb: 30_000, flame: 180_000, gl: 100_000, snp: 130_000, snk: 180_000, jav: 250_000 };
 export const FORT_CARDS = ['mor', 'mg', 'pak', 'camp', 'wire', 'tun', 'tex'];
 /** Emplacements that only one faction can place (the Rebels' tunnel). Without a faction (tutorial, tests) they are closed. */
 export const FORT_FACTION = { tun: 'freedom', tex: 'freedom' };

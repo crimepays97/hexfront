@@ -20,16 +20,16 @@ describe("rank", () => {
     expect(windowFor(25_000)).toBe(200);
     expect(windowFor(60_000)).toBe(Infinity);
   });
-  it("pair limit: three per 24 h, the weight halves per repeat", () => {
-    expect([0, 1, 2].map(pairWeight)).toEqual([1, 0.5, 0.25]);
-    expect(pairWeight(3)).toBeNull();
+  it("no pair limit (Ben 19.12.2026): the weight halves per repeat, never null", () => {
+    expect([0, 1, 2, 3].map(pairWeight)).toEqual([1, 0.5, 0.25, 0.125]);
+    expect(pairWeight(50)).not.toBeNull();
   });
-  it("replay: deterministic, only the first three games of a pair in 24 h count, banned accounts do not", () => {
+  it("replay: deterministic, every game of a pair counts (halving weight), banned accounts do not", () => {
     const g = (i: number, a: string, b: string, aWon: boolean, ts = 1000 + i) => ({ id: "m" + i, ts, a, b, aWon });
     const games = [0, 1, 2, 3, 4].map((i) => g(i, "A", "B", true));
     const x = replay(games);
-    expect(x.results.map((r: any) => r.ranked)).toEqual([true, true, true, false, false]);
-    expect(x.players.get("A").n).toBe(3);
+    expect(x.results.map((r: any) => r.ranked)).toEqual([true, true, true, true, true]);
+    expect(x.players.get("A").n).toBe(5);
     expect(x.players.get("A").r).toBeGreaterThan(1000);
     expect(x.players.get("A").r + x.players.get("B").r).toBeCloseTo(2000, 6);
     const again = replay(games);

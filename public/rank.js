@@ -7,7 +7,7 @@ export const RANK = {
   kExtra: 48,        // zusaetzlicher K am Anfang (K(0) = 64)
   kDecay: 20,        // Spiele, nach denen der Zusatz auf 1/e faellt
   idleMs: 60 * 86_400_000, // Pause, nach der K wieder steigt (Spielzahl wird halbiert), kein Punktabzug
-  pairMax: 3,        // gewertete Ranked-Spiele je Paar und 24 h (Ben 18.12.2026)
+  pairMax: Infinity, // kein Tageslimit je Paar mehr (Ben 19.12.2026: die Spielerbasis ist noch zu klein; vorher 3 je Paar und 24 h); jedes weitere Spiel zaehlt nur halb so viel wie das vorige (pairWeight)
   pairMs: 86_400_000,
   window0: 100,      // Suchfenster der Gegnersuche, Punkte
   windowStep: 50,    // wachsen alle windowEvery ms um diesen Wert
@@ -47,7 +47,7 @@ export const pairWeight = (k) => (k >= RANK.pairMax ? null : 0.5 ** k);
 /**
  * Ein gewertetes Spiel aus Sicht beider Spieler. sa, sb: { r, n, last } (last = Zeit des letzten Ranked-Spiels oder 0),
  * kPair: wie viele gewertete Spiele dieses Paar in den letzten 24 h schon hatte. Liefert { ranked, da, db }.
- * ranked = false: das Paar hat sein Tageslimit erreicht, das Spiel aendert nichts.
+ * ranked = false nur, wenn pairMax endlich ist und erreicht wurde (heute Infinity: jedes Spiel zaehlt, mit halbem Gewicht je Wiederholung).
  */
 export function rankStep(sa, sb, aWon, kPair, now) {
   const w = pairWeight(kPair);

@@ -58,3 +58,11 @@ Mit ins Pult: Tick-Klang (`tickChime`), Countdown, Mangel-Signale (`lack`, `alar
 - `game.js` ist eine Riesen-Zeile je Zweig; Eingriff nur am Ausgang, sonst kollidiert es mit Benes parallelen Sound-Änderungen (Merge-Konflikt-Gefahr hoch: Bene ändert dieselbe Zeile 434 ff.). Gegenmittel: erst `git fetch`, kleine Commits, Trim als eine eingefügte Zeile.
 - Seite darf nie auf Live erreichbar sein: Test prüft 404 ohne `STAGING`.
 - Uzi-Schleife und Pfeifen (`mfall`) haben Lebensdauer; die Bühne muss sie stoppen können.
+
+## Stand 18.12.2026 abends (Bau, Zweig `sound-bau`, nicht gepusht)
+- Schritt 1 Register: fertig (`public/sound-registry.js`, `tools/sound-scan.mjs`, Test misst `kind` gegen `game.js`); Ereignisse um Fanfare, Satellit an/aus, Trommelwirbel, Auswertung (5) und Countdown-Start ergänzt.
+- Schritt 2 Pegel-Schicht: fertig. `public/sound-levels.js` (ein Bus je Kanal `fn:key`, Trim/Stumm/Solo/Pegelanzeige), in `game.js` nur Einzeilen-Anker (`kb(...)`), Hook `window.hexfront.sound`; Server `sound_levels` in `Stats`, `GET /api/sound-levels`, `POST /api/sound/apply`, `GET /api/sound/export`. Test „0 dB = unverändert“: `test/sound-levels.test.ts`. Gemessen im Browser: Zoom 0,5 ≈ −21 dB gegenüber 1,6; +6 dB und Stumm wirken.
+- Schritt 3+4 Seite und Bühne: fertig (`public/sound-page.html`, `sound-page.js`, Route `/sound` nur `STAGING=1` + Admin; Live 404, gemessen mit `curl` auf `--var STAGING:0`).
+- Schritt 5 Selbst-Erweiterung: `tools/audio-index.mjs` schreibt `public/audio/index.json`, `test/audio-index.test.ts` schlägt an, wenn sie veraltet ist; Zuordnung einer neuen Datei zu einem Schlüssel geschieht nicht auf der Seite (nur Anhören).
+- Abweichung vom Entwurf: Stadt/Freifläche ändern den Klang nicht (das Spiel kennt keinen Hall); die Seite sagt das. Die 3D-Ansicht der Mitte ist ein Porträt (`card-model.js`), kein laufendes Modell.
+- Offen: Abnahme auf `nomanstable-test` mit Bens Konto (braucht Push auf `staging`); Screenshot nur bei 1280×720 geprüft (Pane zeigt nur diesen Ausschnitt), Layout-Maße bei 1600×900 per Skript.

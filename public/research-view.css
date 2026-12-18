@@ -35,7 +35,7 @@
 #rtree .rv-busy{border-color:#6fd28a}
 #rtree .rv-req,#rtree .rv-fork,#rtree .rv-air{opacity:.5}
 #rtree .rv-fork{border-style:dashed}
-#rtree .rv-nolab,#rtree .rv-fact,#rtree .rv-poor{opacity:.78}
+#rtree .rv-meth,#rtree .rv-airf,#rtree .rv-fact,#rtree .rv-poor{opacity:.78}
 #rtree .rv-top{box-shadow:inset 3px 0 0 #ff6b5a}
 #rtree .rv-foot{display:flex;gap:18px;align-items:center;padding:8px 18px 12px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;opacity:.85;flex-wrap:wrap}
 #rtree .rv-radio{display:flex;gap:10px;align-items:center;margin-left:auto}

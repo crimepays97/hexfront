@@ -5,7 +5,7 @@
     {
       "id": "ranking",
       "status": "test",
-      "version": 401,
+      "version": 420,
       "theme": "Spielmodus",
       "icon": "🏆",
       "title": "Ranked, Kampfkraft und Rangliste",
@@ -25,6 +25,33 @@
         {
           "sha": "b821e6f",
           "text": "Rangpunkte (public/rank.js), Ranked-Suche in der Lobby, Wertung im Raum, Leaderboard-Seite, Nachrechnen aus den bisherigen Spielen, Admin-Sperre, Tests."
+        },
+        {
+          "sha": "361e9e2",
+          "text": "Ranked ohne Tageslimit je Paar"
+        }
+      ],
+      "history": [
+        {
+          "id": "ranking-paarlimit",
+          "version": 420,
+          "theme": "Spielmodus",
+          "icon": "🏆",
+          "title": "Ranked: kein Tageslimit gegen dasselbe Konto",
+          "what": "Gegen denselben Spieler zählt jedes Ranked-Spiel, auch das vierte am Tag. Jede Wiederholung zählt nur halb so viel wie die davor.",
+          "try": "Zwei Konten spielen mehr als dreimal hintereinander Ranked gegeneinander: das vierte Spiel wird wieder gewertet, mit einem Achtel der Punkte.",
+          "why": "Die Spielerbasis ist noch zu klein für ein Limit je Paar.",
+          "details": [
+            "Das Limit von 3 Spielen je Paar und 24 Stunden ist weg.",
+            "Das Gewicht halbiert sich weiter mit jeder Wiederholung (1, 1/2, 1/4, 1/8, …).",
+            "Texte im Ranked-Menü und in der Rangliste angepasst."
+          ],
+          "commits": [
+            {
+              "sha": "361e9e2",
+              "text": "Ranked ohne Tageslimit je Paar"
+            }
+          ]
         }
       ]
     },
@@ -1002,7 +1029,7 @@
     {
       "id": "guerillero",
       "status": "live",
-      "version": 410,
+      "version": 321,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -1116,10 +1143,6 @@
         {
           "sha": "41479b9",
           "text": "Grosser Tunnelausgang der Rebellen"
-        },
-        {
-          "sha": "0fba481",
-          "text": "Bis zu 3 große Tunnelausgänge, Klick wählt den Spawn-Punkt"
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -1376,27 +1399,6 @@
             {
               "sha": "41479b9",
               "text": "Grosser Tunnelausgang der Rebellen"
-            }
-          ]
-        },
-        {
-          "id": "grosser-tunnelausgang-spawnwahl",
-          "version": 410,
-          "theme": "Spielregeln",
-          "icon": "🫡",
-          "title": "Bis zu 3 große Tunnelausgänge, Spawn-Punkt wählbar",
-          "what": "Die Rebellen können bis zu drei große Tunnelausgänge bauen. Ein Klick auf einen fertigen Ausgang macht ihn zum Spawn-Punkt.",
-          "try": "Als Rebellen drei große Tunnelausgänge bauen (je 500.000, nach 5 s fertig), einen anklicken, „Als Spawn-Punkt wählen“ drücken, Einheiten bestellen und beim nächsten Tick sehen, wo sie erscheinen. Dann einen anderen wählen.",
-          "why": "Mehr Flexibilität: der Spawn-Ort lässt sich im Spiel wechseln, ohne neu zu bauen.",
-          "details": [
-            "Bis zu 3 Ausgänge je Seite (vorher 1); der vierte wird abgelehnt.",
-            "Ohne Wahl gilt der erste fertige Ausgang.",
-            "Fällt der gewählte Ausgang, übernimmt der nächste fertige, sonst die Basis."
-          ],
-          "commits": [
-            {
-              "sha": "0fba481",
-              "text": "Bis zu 3 große Tunnelausgänge, Klick wählt den Spawn-Punkt"
             }
           ]
         }
@@ -4408,7 +4410,7 @@
     {
       "id": "erpresser-anzeige-5s",
       "status": "test",
-      "version": 391,
+      "version": 420,
       "theme": "Kartell",
       "icon": "money",
       "title": "Erpresser: Geld-Anzeige alle 5 Sekunden",
@@ -4428,6 +4430,10 @@
         {
           "sha": "cc07bac",
           "text": "Erpresser 100 statt 120 HP"
+        },
+        {
+          "sha": "e0812d8",
+          "text": "Erpresser 200 $/s statt 500"
         }
       ],
       "history": [
@@ -4447,6 +4453,27 @@
             {
               "sha": "cc07bac",
               "text": "Erpresser 100 statt 120 HP"
+            }
+          ]
+        },
+        {
+          "id": "erpresser-anzeige-5s-3",
+          "version": 420,
+          "theme": "Kartell",
+          "icon": "money",
+          "title": "Erpresser kassiert 200 statt 500 $/s",
+          "what": "Der Schutzgelderpresser bringt an einem eroberten Haus nur noch 200 $/s statt 500 $/s. Das grüne „+N“ über ihm zeigt damit alle 5 Sekunden +1.000.",
+          "try": "Als Kartell einen Erpresser an ein eigenes Haus schicken: alle 5 Sekunden steigt über ihm ein „+1.000“ auf; die Einnahmen/s oben steigen um 200 je Erpresser.",
+          "why": "Bene: der Erpresser war zu stark.",
+          "details": [
+            "EXT.rate 200 in sim.js; die Anzeige rechnet Rate × 5 s",
+            "Von der KI mitskaliert: Erpresserring 280 statt 700 $/s, Pax Mafiosa 400 statt 1.000 $/s",
+            "Kartentexte angepasst"
+          ],
+          "commits": [
+            {
+              "sha": "e0812d8",
+              "text": "Erpresser 200 $/s statt 500"
             }
           ]
         }
@@ -4781,7 +4808,7 @@
     {
       "id": "forschungsbaeume",
       "status": "test",
-      "version": 416,
+      "version": 419,
       "theme": "Forschung",
       "icon": "flask",
       "title": "Forschungsbäume je Fraktion",
@@ -4792,7 +4819,11 @@
         "research-tree.js (Daten und Regeln), research-view.js (Fenster)",
         "Effekte in rt.js, sim.js, rt-cards.js, houses.js",
         "Viele Texte und Zahlen ohne Vorgabe von der KI gewählt",
-        "Waffenfabrik: kaufbar (400.000 $), drei Stufen (Ausbau 500.000 $ und 1.000.000 $) mit immer größeren Modellen; die Stufe schaltet Forschungen frei (Feuerleitrechner und Automatlader 1, ERA 2, Schwerer Stahl und Ölwalze 3); Tier-IV-Karten kosten je Stufe 10 % weniger Geld"
+        "Waffenfabrik mit drei Stufen (Ausbau 500.000 und 1.000.000 $); die Stufe schaltet Forschungen frei (Feuerleitrechner und Automatlader 1, ERA 2, Schwerer Stahl und Ölwalze 3); Tier-IV-Karten kosten je Stufe 10 % weniger Geld",
+        "Das Forschungszentrum ist gestrichen: geforscht wird im Baum des Hauptgebäudes, ohne Gebäude",
+        "Waffenfabrik und Flugplatz muss jede Fraktion erst kaufen: 250.000 $, Kartell und Rebellen 150.000 $; die Modelle erscheinen erst nach dem Kauf",
+        "Eigene Modelle für Kartell (getarnter Verpackungsbetrieb, großes Heli-Pad unter Tarnnetzen) und Rebellen (Schrott-Werkstatt, Sand-Flugplatz mit billigen Fliegern)",
+        "Luft-Forschungen brauchen den Flugplatz; beim Kartell brauchen Capo-Dekret, Pax Mafiosa und Narco-Junta das Drogenlabor"
       ],
       "commits": [
         {
@@ -4814,6 +4845,95 @@
         {
           "sha": "b55974a",
           "text": "Waffenfabrik: drei Stufen, Modelle, Forschungs-Stufen, Tier-IV-Rabatt"
+        },
+        {
+          "sha": "35fb711",
+          "text": "Forschungszentrum gestrichen, Fabrik und Flugplatz kaufen, Modelle für Kartell und Rebellen"
+        }
+      ]
+    },
+    {
+      "id": "sound-mixer",
+      "status": "test",
+      "version": 418,
+      "theme": "Ton",
+      "icon": "sound",
+      "title": "Sound-Seite: Mischpult und Bühne (nur Testsystem)",
+      "what": "Neue Seite /sound (nur auf dem Testsystem): unten ein Mischpult mit einem Regler je Geräusch (−24 bis +12 dB, alle auf 0), Pegelanzeige mit Spitzenwert, Stumm und Solo, Marke 8-BIT für Platzhalter und AUFNAHME für echte Aufnahmen; oben die Bühne zum Anhören jeder Einheit in fünf Entfernungen. „Übernehmen“ speichert die Pegel in der Test-Datenbank, das Testsystem spielt sofort damit.",
+      "try": "/sound auf dem Testsystem öffnen, Einheit anklicken (Ton startet), Regler ziehen, „Alle Stufen durchspielen“ drücken, „Übernehmen“ klicken, dann ein Spiel starten und hören, ob der Pegel gilt.",
+      "why": "Ben und Bene sollen alle Geräusche im Verhältnis einpegeln und sehen, wo noch ein 8-Bit-Platzhalter steht.",
+      "details": [
+        "Auf Live gibt es die Seite nicht (404); Live bleibt bei 0 dB für alle Geräusche",
+        "Stand 0 dB = Spiel klingt exakt wie vorher: ein Bus je Geräusch, die festen Zahlen in game.js bleiben",
+        "Stadt und Freifläche klingen im Spiel gleich (kein Hall); die Seite spielt nichts vor, was das Spiel nicht tut",
+        "Neue Dateien in public/audio erscheinen als „Neue Datei, noch nicht zugeordnet“ (node tools/audio-index.mjs)"
+      ],
+      "commits": [
+        {
+          "sha": "780c4b4",
+          "text": "Pegel-Schicht: ein Bus je Geräusch, Hook für die Seite"
+        },
+        {
+          "sha": "a2b7f89",
+          "text": "Server: Tabelle, /api/sound-levels, apply, export, Route /sound nur Staging"
+        },
+        {
+          "sha": "dd96a73",
+          "text": "Seite, Test, audio/index.json, VERSION 410"
+        }
+      ]
+    },
+    {
+      "id": "grosser-tunnelausgang-spawnwahl",
+      "status": "test",
+      "version": 417,
+      "theme": "Spielregeln",
+      "icon": "🫡",
+      "title": "Bis zu 3 große Tunnelausgänge, Spawn-Punkt wählbar",
+      "what": "Die Rebellen können bis zu drei große Tunnelausgänge bauen. Ein Klick auf einen fertigen Ausgang macht ihn zum Spawn-Punkt.",
+      "try": "Als Rebellen drei große Tunnelausgänge bauen (je 500.000, nach 5 s fertig), einen anklicken, „Als Spawn-Punkt wählen“ drücken, Einheiten bestellen und beim nächsten Tick sehen, wo sie erscheinen. Dann einen anderen wählen.",
+      "why": "Mehr Flexibilität: der Spawn-Ort lässt sich im Spiel wechseln, ohne neu zu bauen.",
+      "details": [
+        "Bis zu 3 Ausgänge je Seite (vorher 1); der vierte wird abgelehnt.",
+        "Ohne Wahl gilt der erste fertige Ausgang.",
+        "Fällt der gewählte Ausgang, übernimmt der nächste fertige, sonst die Basis."
+      ],
+      "commits": [
+        {
+          "sha": "0fba481",
+          "text": "Bis zu 3 große Tunnelausgänge, Klick wählt den Spawn-Punkt"
+        }
+      ]
+    },
+    {
+      "id": "rebellen-reichweite-werte",
+      "version": 422,
+      "theme": "Spielregeln",
+      "icon": "🫡",
+      "title": "Rebellen: mehr Reichweite, mehr Schaden",
+      "what": "Jede Rebellen-Einheit hat 200 Reichweite mehr. Der Guerillero macht 10 Schaden mehr je Schuss, der Heckenschütze 20 mehr, der Berittene kostet nur noch 110.000.",
+      "try": "Mit Rebellen gegen den Bot spielen: Einheiten feuern deutlich früher. Im Kartenfenster stehen die neuen Werte gelb.",
+      "why": "Mehr Eigenart und Stärke für die Rebellen.",
+      "details": [
+        "Reichweite +200 für alle Einheiten der Rebellen (nicht für Stellungen).",
+        "Guerillero 30 statt 20 Schaden, Heckenschütze 60 statt 40.",
+        "Berittener Guerillero 110.000 statt 130.000 und 30 statt 20 Schaden (wie der Guerillero)."
+      ],
+      "commits": [],
+      "history": [
+        {
+          "id": "rebellen-reichweite-werte",
+          "version": 422,
+          "theme": "Spielregeln",
+          "icon": "🫡",
+          "title": "Berittener Guerillero: 30 Schaden",
+          "what": "Der Berittene macht 30 statt 20 Schaden je Schuss, wie der Guerillero.",
+          "try": "Berittenen bestellen und mit dem Guerillero vergleichen: gleicher Schaden.",
+          "why": "Ben: der Berittene ist im Grunde ein Guerillero.",
+          "details": [
+            "Schaden 30 statt 20."
+          ],
+          "commits": []
         }
       ]
     }

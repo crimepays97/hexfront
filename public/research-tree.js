@@ -45,11 +45,11 @@ export const TREES = {
   ],
   cartel: [
     n('schmier', 'street', 1, 400_000, [], ['Schmiergeld-Netz', 'Bribe network'], ['+60 $/s je gehaltenem Haus (höchstens +3.000 $/s).', '+60 $/s per held house (at most +3,000 $/s).']),
-    n('erpresserring', 'street', 2, 450_000, ['schmier'], ['Erpresserring', 'Racketeering ring'], ['Schutzgelderpresser kassieren 700 statt 500 $/s.', 'Racketeers collect 700 instead of 500 $/s.']),
+    n('erpresserring', 'street', 2, 450_000, ['schmier'], ['Erpresserring', 'Racketeering ring'], ['Schutzgelderpresser kassieren 280 statt 200 $/s.', 'Racketeers collect 280 instead of 200 $/s.']),
     n('pakt', 'street', 3, 900_000, ['erpresserring'], ['Hausbesitzer-Pakt', 'Landlord pact'], ['Gegner brauchen 4,5 statt 3 s, um deine Häuser einzunehmen, du nur 2 s.', 'Enemies need 4.5 instead of 3 s to take your houses, you only 2 s.']),
     n('konto', 'hoard', 1, 500_000, [], ['Schwarzgeld-Konto', 'Black money account'], ['Zins: +0,15 % des Kontostands pro Sekunde, höchstens +2.000 $/s.', 'Interest: +0.15 % of the balance per second, at most +2,000 $/s.']),
     n('fracht', 'hoard', 2, 300_000, ['konto'], ['Doppelte Fracht', 'Double freight'], ['Schmuggler zahlt 150.000 statt 100.000 beim Durchbruch, +10 Tempo.', 'Smuggler pays 150,000 instead of 100,000 on breakthrough, +10 speed.']),
-    n('pax', 'hoard', 3, 1_200_000, ['erpresserring', 'konto'], ['Pax Mafiosa', 'Pax Mafiosa'], ['Erpresser 1.000 $/s, Schmiergeld +100 $/s je Haus, Zins bis +3.000 $/s.', 'Racketeers 1,000 $/s, bribes +100 $/s per house, interest up to +3,000 $/s.'], 'top'),
+    n('pax', 'hoard', 3, 1_200_000, ['erpresserring', 'konto'], ['Pax Mafiosa', 'Pax Mafiosa'], ['Erpresser 400 $/s, Schmiergeld +100 $/s je Haus, Zins bis +3.000 $/s.', 'Racketeers 400 $/s, bribes +100 $/s per house, interest up to +3,000 $/s.'], 'top'),
     n('diy', 'fight', 1, 250_000, [], ['Handfeuerwaffen DIY', 'DIY firearms'], ['Hoodlum +20 % Feuerrate.', 'Hoodlum +20 % fire rate.']),
     n('westen', 'fight', 2, 300_000, ['diy'], ['Schwarzmarkt-Westen', 'Black market vests'], ['Hoodlum, Schmuggler, Erpresser und Biker +30 % Leben.', 'Hoodlum, smuggler, racketeer and biker +30 % health.']),
     n('koks', 'veh', 1, 300_000, [], ['Auf Koks', 'On coke'], ['Alle Einheiten +20 % Tempo.', 'All units +20 % speed.']),
@@ -90,7 +90,20 @@ const ALL = new Map(); // key -> the node as the concept lists it for a faction 
 for (const nd of COMMON) ALL.set(nd.k, nd);
 for (const list of Object.values(TREES)) for (const nd of list) if (!ALL.has(nd.k)) ALL.set(nd.k, nd);
 /** Researches that need the weapons factory (concept section 6): the whole armour branch of Terra Firma, the autoloader and the oil steamroller of Krasny Vektor. */
-export const NEEDS_FACT = { feuerleit: 1, lader: 1, era: 2, stahl: 3, walze: 3 }; // research -> level of the weapons factory it needs (Bene 18.12.2026)
+export const NEEDS_BUILD = { // research -> [building, level]: the weapons factory ('fact', level 1 to 3) or the airfield ('air', built) must stand (Bene 18.12.2026)
+  feuerleit: ['fact', 1], era: ['fact', 2], stahl: ['fact', 3], lader: ['fact', 1], walze: ['fact', 3],
+  logistik: ['air', 1], luftkampf: ['air', 1], herrschaft: ['air', 1],
+  pax: ['meth', 1], capo: ['meth', 1], junta: ['meth', 1], // the Cartel: its take-off is the drug lab (Bene 18.12.2026)
+};
+/** Factions that build the weapons factory and the airfield (all of them, the Cartel and the Rebels with their own improvised models and for 150,000 instead of 250,000). */
+export const CHEAP_WORKS = ['cartel', 'freedom'];
+export const WORKS_FACTIONS = ['aegis', 'krasny', 'aurora', 'cartel', 'freedom'];
+/** Why a research is blocked by a missing building: '' | 'fact' | 'airf' | 'meth'. built: { fact: level, air: 0|1, meth: 0|1 }. */
+export const buildBlock = (key, faction, built) => {
+  const n = NEEDS_BUILD[key];
+  if (!n || (n[0] === 'meth' ? faction !== 'cartel' : faction && !WORKS_FACTIONS.includes(faction))) return '';
+  return (built?.[n[0]] ?? 0) >= n[1] ? '' : n[0] === 'fact' ? 'fact' : n[0] === 'air' ? 'airf' : 'meth';
+};
 export const RESEARCH_BASE = Object.fromEntries([...ALL.values()].map((nd) => [nd.k, nd.c])); // the base price of every key (RT.research)
 export const RESEARCH_KEYS = [...ALL.keys()];
 

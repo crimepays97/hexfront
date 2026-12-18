@@ -7,7 +7,7 @@ import { HOUSE, bossCarStep, bossIn, extortPay, extortRate, houseStep, makeHouse
 import { houseUpBook, houseUpCheck, houseUpStep, UP } from "./house-up.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
-import { NEEDS_FACT, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
+import { buildBlock, CHEAP_WORKS, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
 import { cardPrice, chipPrice, FORT_CARDS, fortOpen, placesOf, researchOpen, REK, TIER, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
 
 export const RT = {
@@ -48,7 +48,7 @@ export const RT = {
   oilPrice: 25, // money for one oil sold: 2.500 for a lot of 100
   chipPrice: 100, // money for one microchip sold: 10.000 for a lot of 100 (Ben 17.12.2026)
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
-  buildCost: { chip: 150_000, lab: 200_000, sat: 500_000, meth: 2_000_000, fact: 400_000 }, // meth: the drug lab, only the Cartel (Bene 18.12.2026)
+  buildCost: { chip: 150_000, lab: 200_000, sat: 500_000, meth: 2_000_000, fact: 250_000, air: 250_000 }, buildCostCheap: 150_000, // meth: the drug lab, only the Cartel (Bene 18.12.2026)
   methRate: 15_000, // $/s of a standing drug lab
   strikeCool: 60 * 60,
   tacGrow: 1.5, // gunship and atom bomb: every use makes the next one of this side 50 % dearer (tacPrice)
@@ -212,6 +212,7 @@ export function createRt(seed, opts = {}) {
   b.sat = [false, false];
   b.meth = [false, false]; // the drug lab of the Cartel
   b.factLv = [0, 0]; // level of the weapons factory, 0 = not built
+  b.air = [false, false]; // the airfield: 250,000, for the Cartel and the Rebels 150,000 (their own improvised models)
   b.fact = [false, false]; // the weapons factory (400,000): the armour research needs it (Bene 18.12.2026)
   b.gnss = [false, false];
   b.gnssAt = [-1e9, -1e9]; // tick of the last order or cancellation (RT.gnssLock)
@@ -414,14 +415,15 @@ function applyOne(b, team, a) {
     return null;
   }
   if (a?.type === "research") {
-    if (!Object.hasOwn(RT.research, a.key) || !b.lab[team]) return "bad";
+    if (!Object.hasOwn(RT.research, a.key)) return "bad"; // since 18.12.2026 no research building: the head quarters orders it
     if (!researchOpen(a.key, b.factions?.[team])) return "faction"; // a research for other factions' units
     const fac = b.factions?.[team];
     if (a.key === "fort3" && !b.research[team].fort2) return "bad"; // level 3 needs level 2 first
     if (b.research[team][a.key] || b.study[team][a.key]) return "built";
     const why = researchBlock(a.key, fac, b.research[team], b.study[team]); // a precondition is missing, or the other top of the fork was chosen
     if (why) return why;
-    if (NEEDS_FACT[a.key] && (b.factLv?.[team] ?? 0) < NEEDS_FACT[a.key]) return "fact"; // the weapons factory must stand
+    const bb = buildBlock(a.key, fac, { fact: b.factLv?.[team] ?? 0, air: b.air?.[team] ? 1 : 0, meth: b.meth?.[team] ? 1 : 0 }); // the weapons factory or the airfield must stand
+    if (bb) return bb;
     if (a.key === "herrschaft" && b.airLv[team] < 2) return "air"; // air supremacy needs three landing places
     const cost = researchCost(a.key, fac);
     if (b.money[team] < cost) return "money";
@@ -430,7 +432,8 @@ function applyOne(b, team, a) {
     return null;
   }
   if (a?.type === "build") {
-    if (!Object.hasOwn(YARD, a.key) && a.key !== "fact") return "bad";
+    if (a.key === "lab") return "bad"; // the research center is gone (Bene 18.12.2026)
+    if (!Object.hasOwn(YARD, a.key) && a.key !== "fact" && a.key !== "air") return "bad";
     if (a.key === "meth" && b.factions?.[team] !== "cartel") return "faction"; // the drug lab is exclusive to the Cartel
     if (a.key === "chip" && b.factions?.[team] === "freedom") return "faction"; // the Rebels have no microchips: they collect scrap
     if (b.works[team][a.key] || (a.key === "oil" ? b.oilLv[team] > 0 : b[a.key][team])) return "built";
@@ -478,7 +481,7 @@ function applyOne(b, team, a) {
     return null;
   }
   if (a?.type === "upgrade" && a.key === "air") {
-    if (b.airLv[team] >= RT.airMax) return "bad";
+    if (!b.air[team] || b.airLv[team] >= RT.airMax) return "bad";
     if (b.money[team] < RT.airCost) return "money";
     b.money[team] -= RT.airCost;
     b.airLv = b.airLv.map((v, i) => (i === team ? v + 1 : v)); // a new array: rtPreview works on a shallow copy
@@ -739,7 +742,7 @@ export const spawnExit = (b, team) => {
 };
 
 /** What a yard building costs this team (a faction can make it cheaper). */
-export const buildPrice = (b, team, key) => RT.buildCost[key] * (key === "sat" ? (b.fac?.[team]?.sat ?? 1) : 1);
+export const buildPrice = (b, team, key) => ((key === "fact" || key === "air") && CHEAP_WORKS.includes(b.factions?.[team] ?? "") ? RT.buildCostCheap : RT.buildCost[key]) * (key === "sat" ? (b.fac?.[team]?.sat ?? 1) : 1);
 /** Money per second of the GNSS licence for this team. */
 export const gnssPrice = (b, team) => RT.gnssCost * (b.fac?.[team]?.gnss ?? 1) * (b.research?.[team]?.uplink ? 0.6 : 1); // uplink (Satelliten-Uplink): −40 %
 /** Ticks the GNSS licence cannot be switched after an order (30 s with the uplink). */
@@ -760,7 +763,7 @@ export function researchIncome(b, team) {
   if (r.konto) m += Math.min(r.pax ? 3000 : 2000, Math.max(0, b.money[team]) * 0.0015); // Schwarzgeld-Konto: 0.15 % of the balance per second
   return m;
 }
-export const extortPer = (b, team) => (b.research?.[team]?.pax ? 1000 : b.research?.[team]?.erpresserring ? 700 : EXT.rate);
+export const extortPer = (b, team) => (b.research?.[team]?.pax ? 400 : b.research?.[team]?.erpresserring ? 280 : EXT.rate);
 export const bossIncome = (b, team) => (b.research?.[team]?.capo ? 0.3 : BOSS.income);
 export const rate = (b, team) => (RT.income + (b.fac?.[team]?.income ?? 0) + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1) + (b.research?.[team]?.gazprom ? b.oilLv[team] * RT.gazprom : 0) + researchIncome(b, team)) * (b.bonusOf[team] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) + (b.meth?.[team] ? RT.methRate : 0); // the drug lab and the racketeers' take is part of the income (no bonus on it)
 
@@ -877,7 +880,7 @@ export function rtStep(b, ev = []) {
  *  what the rules would refuse. The match itself is not touched. */
 export function rtPreview(b, team, pending = []) {
   const p = {
-    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], airLv: [...b.airLv], factLv: [...b.factLv], chip: [...b.chip], chips: [...b.chips], scrap: [...b.scrap], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], meth: [...b.meth], fact: [...b.fact], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
+    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], airLv: [...b.airLv], air: [...b.air], factLv: [...b.factLv], chip: [...b.chip], chips: [...b.chips], scrap: [...b.scrap], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], meth: [...b.meth], fact: [...b.fact], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
     workers: [...b.workers], spawnY: [...b.spawnY], exitSel: [...(b.exitSel ?? [null, null])], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
   };
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);
@@ -913,7 +916,7 @@ export function clockTick(c, t) {
 export function rtValid(a) {
   if (a?.type === "queue") return UNIT_CARDS.includes(a.key) && (a.d === 1 || a.d === -1) && (a.n === undefined || (Number.isInteger(a.n) && a.n >= 1 && a.n <= 1000));
   if (a?.type === "fort") return FORT_CARDS.includes(a.key) && Number.isFinite(a.x) && Number.isFinite(a.y) && (a.key !== "tun" || (Number.isFinite(a.x2) && Number.isFinite(a.y2)));
-  if (a?.type === "build") return Object.hasOwn(YARD, a.key) || a.key === "fact";
+  if (a?.type === "build") return a.key !== "lab" && (Object.hasOwn(YARD, a.key) || a.key === "fact" || a.key === "air");
   if (a?.type === "strike") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "emp") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "research") return Object.hasOwn(RT.research, a.key);
