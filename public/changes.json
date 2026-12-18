@@ -2481,6 +2481,26 @@
           ]
         }
       ]
+    },
+    {
+      "id": "version-anzeige",
+      "status": "test",
+      "version": 320,
+      "theme": "Oberfläche",
+      "icon": "info",
+      "title": "Version im Hauptmenü",
+      "what": "Unten links im Hauptmenü steht klein die Spielversion (z. B. v320).",
+      "try": "Das Hauptmenü öffnen und unten links nachsehen. Test und Live zeigen jeweils ihre eigene Version.",
+      "why": "Bene: man soll sofort sehen, welcher Stand läuft.",
+      "details": [
+        "Kommt vom Server (/api/me), zeigt immer die gerade laufende Version"
+      ],
+      "commits": [
+        {
+          "sha": "870edf4",
+          "text": "Version unten links im Hauptmenü"
+        }
+      ]
     }
   ]
 }
