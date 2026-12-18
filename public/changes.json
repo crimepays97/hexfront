@@ -4225,6 +4225,29 @@
           ]
         }
       ]
+    },
+    {
+      "id": "artillerie-ton",
+      "status": "test",
+      "version": 394,
+      "theme": "Ton",
+      "icon": "sound",
+      "title": "Artillerie: Abschuss, Pfeifen und Knall",
+      "what": "Die Artilleriestellung hat neue Geräusche aus einer echten Aufnahme: beim Abschuss der Plopp des Rohrs, dann das Pfeifen des fallenden Geschosses, das genau mit dem Einschlag endet, und im Moment des Einschlags der laute Knall.",
+      "try": "Eine Artilleriestellung (oder Dachstellung) feuern lassen und die Kamera nah halten: Plopp, Pfeifen, Knall auf der Explosion. Luftschlag-Einschläge klingen wie vorher.",
+      "why": "Bene: Artillerie soll echt klingen, der Knall muss zur Explosion passen.",
+      "details": [
+        "Datei public/audio/mortar.mp3 (245 KB, aus der Aufnahme ab ca. 9 s geschnitten), Modul public/mortar-sfx.js",
+        "Der Knall spielt beim Einschlag-Ereignis, das Pfeifen endet nach der Flugzeit des Geschosses; ist die Flugzeit kürzer als das Pfeifen, setzt es mittendrin ein",
+        "Knall-Beginn wird im geladenen Ton gesucht; im Offline-Test lag er innerhalb von etwa 50 ms am vorgesehenen Zeitpunkt",
+        "Pegel nach Gehör geschätzt, im Spiel nicht angehört"
+      ],
+      "commits": [
+        {
+          "sha": "27c0a4c",
+          "text": "Artillerie: Abschuss, Pfeifen und Knall"
+        }
+      ]
     }
   ]
 }
