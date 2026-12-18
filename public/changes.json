@@ -4532,7 +4532,7 @@
     {
       "id": "flaggen-designer",
       "status": "test",
-      "version": 408,
+      "version": 409,
       "theme": "Oberfläche",
       "icon": "flag",
       "title": "Flaggen-Designer: eigene Flagge",
@@ -4548,6 +4548,32 @@
         {
           "sha": "209411f",
           "text": "Flaggen-Designer: eigene Flagge"
+        },
+        {
+          "sha": "61f54a0",
+          "text": "Designer-Nachtrag: Reset, Undo/Redo, Banner gedreht"
+        }
+      ],
+      "history": [
+        {
+          "id": "flaggen-designer-2",
+          "version": 409,
+          "theme": "Oberfläche",
+          "icon": "flag",
+          "title": "Designer: Reset, Rückgängig, Banner gedreht",
+          "what": "Doppelklick auf einen Regler setzt ihn zurück; Rückgängig und Wiederholen (Knöpfe, Strg+Z, Strg+Y). Auf hochkantigen Bannern sitzt das Bild jetzt richtig: das ganze Bild um 90° im Uhrzeigersinn gedreht.",
+          "try": "Im Designer einen Regler ändern und doppelklicken, Strg+Z/Strg+Y. Im Spiel ein gehaltenes Haus mit Banner ansehen.",
+          "why": "Bene: beim Playtest stimmte hochkant die Position nicht.",
+          "details": [
+            "Undo bis 100 Schritte",
+            "Banner-Mapping im Shader"
+          ],
+          "commits": [
+            {
+              "sha": "61f54a0",
+              "text": "Designer-Nachtrag"
+            }
+          ]
         }
       ]
     }
