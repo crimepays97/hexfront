@@ -2925,6 +2925,27 @@
           "text": "Rekruten 100 HP"
         }
       ]
+    },
+    {
+      "id": "tier4-plaetze",
+      "status": "test",
+      "version": 336,
+      "theme": "Balance",
+      "icon": "tank",
+      "title": "Tier IV belegt 7 Plätze",
+      "what": "Eine Tier-IV-Einheit belegt in der Dauerbestellung nur noch 7 statt 10 Plätze. Es passen also mehr davon in die Bestellung (Limit 30).",
+      "try": "Eine Tier-IV-Einheit (z. B. Mastodon, Bomber, Lobster) bestellen: Das Plätze-Zähler im Einheitenmenü steigt um 7. Die Tier-Leiste zeigt +7.",
+      "why": "Bene: Balance.",
+      "details": [
+        "Plätze Tier IV: 10 → 7",
+        "Tier I 1, II 3, III 5 unverändert"
+      ],
+      "commits": [
+        {
+          "sha": "c0b07b7",
+          "text": "Tier IV belegt 7 Plätze"
+        }
+      ]
     }
   ]
 }
