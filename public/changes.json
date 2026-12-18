@@ -600,7 +600,7 @@
     {
       "id": "musik-spielende",
       "status": "test",
-      "version": 280,
+      "version": 311,
       "theme": "Darstellung",
       "icon": "🎹",
       "title": "Spielende: immer Frenemies, Outro unter dem Titel",
@@ -622,6 +622,10 @@
         {
           "sha": "fd69dd2",
           "text": "Siegerkür im Lagebriefing (im selben Commit: Spielstand speichern)."
+        },
+        {
+          "sha": "becd50b",
+          "text": "Neue Abmischung des Main Theme; der leere Boss-SUV bleibt stehen, bis der Boss stirbt"
         }
       ],
       "why": "Musik und Schlussbild sollen zusammen wirken.",
@@ -666,6 +670,27 @@
             {
               "sha": "fd69dd2",
               "text": "Siegerkür im Lagebriefing (im selben Commit: Spielstand speichern)."
+            }
+          ]
+        },
+        {
+          "id": "main-theme-v3",
+          "theme": "Musik",
+          "icon": "music",
+          "title": "Neue Abmischung des Main Theme",
+          "what": "Im Radio läuft das Main Theme jetzt in Benes neuer Abmischung (2:19 lang), ganz von vorn bis hinten.",
+          "try": "Ein Match starten und im Musik-Fenster oben rechts das Main Theme laufen lassen.",
+          "why": "Bene hat das Main Theme neu abgemischt.",
+          "details": [
+            "Datei public/audio/soundtrack.m4a ersetzt (AAC, 192 kbit/s)",
+            "Spielt die ganze Datei, kein Ausschnitt mehr wie beim alten Stück",
+            "Lautstärke wie bisher (gain 1); nicht gegen die anderen Titel nachgemessen"
+          ],
+          "version": 311,
+          "commits": [
+            {
+              "sha": "becd50b",
+              "text": "Neue Abmischung des Main Theme; der leere Boss-SUV bleibt stehen, bis der Boss stirbt"
             }
           ]
         }
@@ -2130,7 +2155,7 @@
     {
       "id": "kartellboss",
       "status": "test",
-      "version": 309,
+      "version": 311,
       "theme": "Einheiten",
       "icon": "🚙",
       "title": "Kartell: Kartellboss",
@@ -2151,6 +2176,10 @@
         {
           "sha": "4768e3c",
           "text": "Narco-Pickup fährt wie der Technical (weiß, drei Waffen, nimmt Häuser), Kartellboss fährt im schwarzen SUV"
+        },
+        {
+          "sha": "becd50b",
+          "text": "Neue Abmischung des Main Theme; der leere Boss-SUV bleibt stehen, bis der Boss stirbt"
         }
       ],
       "history": [
@@ -2174,6 +2203,27 @@
             {
               "sha": "4768e3c",
               "text": "Narco-Pickup fährt wie der Technical (weiß, drei Waffen, nimmt Häuser), Kartellboss fährt im schwarzen SUV"
+            }
+          ]
+        },
+        {
+          "id": "kartellboss-suv-bleibt",
+          "theme": "Einheiten",
+          "icon": "tank",
+          "title": "Boss-SUV bleibt stehen, bis der Boss stirbt",
+          "what": "Der leere schwarze SUV fährt nicht mehr nach 30 s weg. Er bleibt mit offenen Türen vor dem Haus stehen, solange der Kartellboss lebt, und verschwindet sofort, wenn er stirbt.",
+          "try": "Als Kartell den Kartellboss bestellen und einziehen lassen: Der SUV steht auch Minuten später noch am Haus. Den Boss sterben lassen: Der Wagen ist im selben Moment weg.",
+          "why": "Bene: Der leere Wagen vom Boss bleibt stehen, bis der Boss stirbt.",
+          "details": [
+            "Kein Ablauf mehr für den geparkten SUV",
+            "Stirbt der Boss, wird der Wagen sofort abgezogen (wie eine abgelaufene Einheit)",
+            "Wird der SUV vorher zerstört, bleibt wie jedes Fahrzeug ein Wrack"
+          ],
+          "version": 311,
+          "commits": [
+            {
+              "sha": "becd50b",
+              "text": "Neue Abmischung des Main Theme; der leere Boss-SUV bleibt stehen, bis der Boss stirbt"
             }
           ]
         }
