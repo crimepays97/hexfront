@@ -1002,7 +1002,7 @@
     {
       "id": "guerillero",
       "status": "live",
-      "version": 410,
+      "version": 321,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -1116,10 +1116,6 @@
         {
           "sha": "41479b9",
           "text": "Grosser Tunnelausgang der Rebellen"
-        },
-        {
-          "sha": "0fba481",
-          "text": "Bis zu 3 große Tunnelausgänge, Klick wählt den Spawn-Punkt"
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -1376,27 +1372,6 @@
             {
               "sha": "41479b9",
               "text": "Grosser Tunnelausgang der Rebellen"
-            }
-          ]
-        },
-        {
-          "id": "grosser-tunnelausgang-spawnwahl",
-          "version": 410,
-          "theme": "Spielregeln",
-          "icon": "🫡",
-          "title": "Bis zu 3 große Tunnelausgänge, Spawn-Punkt wählbar",
-          "what": "Die Rebellen können bis zu drei große Tunnelausgänge bauen. Ein Klick auf einen fertigen Ausgang macht ihn zum Spawn-Punkt.",
-          "try": "Als Rebellen drei große Tunnelausgänge bauen (je 500.000, nach 5 s fertig), einen anklicken, „Als Spawn-Punkt wählen“ drücken, Einheiten bestellen und beim nächsten Tick sehen, wo sie erscheinen. Dann einen anderen wählen.",
-          "why": "Mehr Flexibilität: der Spawn-Ort lässt sich im Spiel wechseln, ohne neu zu bauen.",
-          "details": [
-            "Bis zu 3 Ausgänge je Seite (vorher 1); der vierte wird abgelehnt.",
-            "Ohne Wahl gilt der erste fertige Ausgang.",
-            "Fällt der gewählte Ausgang, übernimmt der nächste fertige, sonst die Basis."
-          ],
-          "commits": [
-            {
-              "sha": "0fba481",
-              "text": "Bis zu 3 große Tunnelausgänge, Klick wählt den Spawn-Punkt"
             }
           ]
         }
@@ -4845,6 +4820,28 @@
         {
           "sha": "dd96a73",
           "text": "Seite, Test, audio/index.json, VERSION 410"
+        }
+      ]
+    },
+    {
+      "id": "grosser-tunnelausgang-spawnwahl",
+      "status": "test",
+      "version": 417,
+      "theme": "Spielregeln",
+      "icon": "🫡",
+      "title": "Bis zu 3 große Tunnelausgänge, Spawn-Punkt wählbar",
+      "what": "Die Rebellen können bis zu drei große Tunnelausgänge bauen. Ein Klick auf einen fertigen Ausgang macht ihn zum Spawn-Punkt.",
+      "try": "Als Rebellen drei große Tunnelausgänge bauen (je 500.000, nach 5 s fertig), einen anklicken, „Als Spawn-Punkt wählen“ drücken, Einheiten bestellen und beim nächsten Tick sehen, wo sie erscheinen. Dann einen anderen wählen.",
+      "why": "Mehr Flexibilität: der Spawn-Ort lässt sich im Spiel wechseln, ohne neu zu bauen.",
+      "details": [
+        "Bis zu 3 Ausgänge je Seite (vorher 1); der vierte wird abgelehnt.",
+        "Ohne Wahl gilt der erste fertige Ausgang.",
+        "Fällt der gewählte Ausgang, übernimmt der nächste fertige, sonst die Basis."
+      ],
+      "commits": [
+        {
+          "sha": "0fba481",
+          "text": "Bis zu 3 große Tunnelausgänge, Klick wählt den Spawn-Punkt"
         }
       ]
     }
