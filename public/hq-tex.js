@@ -24,7 +24,7 @@ ${attr ? 'varying float vHqM;' : 'uniform float uHqM;'}
 const float HQ_LAYER[${MATS.length * 4}] = float[${MATS.length * 4}](${MATS.flatMap((m) => m.layers).map(f).join(', ')});
 ${arr('HQ_WALL', (m) => m.wall)} ${arr('HQ_GREY', (m) => m.grey)} ${arr('HQ_TILE', (m) => 1 / m.tile)} ${arr('HQ_BUMP', (m) => m.bump)}
 const float HQ_DET[${MATS.length * 4}] = float[${MATS.length * 4}](${MATS.flatMap((m) => m.details).map(f).join(', ')}); ${arr('HQ_GLOSS', (m) => m.gloss)} ${arr('HQ_ROUGH', (m) => m.rough)}
-float hqRough = 1.0, hqGloss = 0.0, hqIsGlass = 0.0;
+float hqRough = 1.0, hqGloss = 0.0, hqIsGlass = 0.0, hqLamp = 0.0;
 const float HQ_VTILE[4] = float[4](1.0, 1.3, 0.82, 1.12); // a variant also lays its picture larger or smaller
 const vec3 HQ_VTINT[4] = vec3[4](vec3(1.0), vec3(1.05, 1.0, 0.93), vec3(0.95, 0.97, 1.0), vec3(0.97, 0.93, 0.88)); // and tints walls and roofs a little
 vec3 hqUnpack(vec4 n, float bump) { vec2 xy = (n.xy * 2.0 - 1.0) * bump; return vec3(xy, sqrt(max(0.05, 1.0 - dot(xy, xy)))); }
@@ -33,6 +33,9 @@ vec3 hqUnpack(vec4 n, float bump) { vec2 xy = (n.xy * 2.0 - 1.0) * bump; return 
 const COLOR_F = (attr) => `#include <color_fragment>
   int hqRaw = int(${attr ? 'vHqM' : 'uHqM'} + 0.5), hqM = hqRaw & 63, hqV = hqRaw >> 6;
   vec3 hqNo = normalize(vHqO), hqNew = hqNo;
+  #ifdef USE_COLOR
+  if (hqM == 0 && vColor.r > 0.9 && vColor.g > 0.72 && vColor.b < 0.78) hqLamp = 1.0; // the lit panes of lanterns and lamps
+  #endif
   if (hqM == ${GLASS}) { hqIsGlass = 1.0; hqRough = 0.12; hqGloss = 1.0; }
   else if (hqM > 0) {
     float L = HQ_LAYER[hqM * 4 + hqV], bump = HQ_BUMP[hqM];
@@ -84,6 +87,9 @@ const OPAQUE_F = `
     outgoingLight += directionalLights[0].color * f0 * (hqGloss * nl * (sh + 8.0) * 0.0398 * pow(nh, sh)) * hqSh;
     if (hqIsGlass > 0.5) { float fr = pow(1.0 - max(dot(normal, hqE), 0.0), 3.0); outgoingLight += vec3(0.42, 0.52, 0.62) * (0.015 + 0.28 * fr); }
   }
+  #endif
+  #ifdef USE_COLOR
+  if (hqLamp > 0.5) outgoingLight = max(outgoingLight, vColor.rgb * 1.1 + vec3(0.08, 0.04, 0.0)); // a lamp shines by itself: as bright in the shade as in the sun
   #endif
   #include <opaque_fragment>`;
 

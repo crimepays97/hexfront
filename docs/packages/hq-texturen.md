@@ -211,6 +211,27 @@ Bild: `hq-texturen/flecken-vorher-nachher.jpg` (links vorher, rechts nachher).
 
 **Offen:** Laternen, Markisen, Tontöpfe, Topfpflanzen und weitere kleine Deko sind noch nicht überarbeitet. Im Performance-Modus fehlt die weiche Deko ohnehin.
 
+## Deko-Paket: Fahnen, Banner, Laternen (18.12.2026, Ben)
+
+**Problem:** Kleine Deko, Fahnen und Banner wirken unfertig; Banner bewegen sich nicht passend zu ihrer Befestigung. **Intent:** Der HQ-Modus soll wie ein echter High-Quality-Grafikmodus wirken. **Goal:** Jede Deko-Art hat Oberfläche, Licht und Bewegung, die zum Rest passen.
+
+Plan in Stufen:
+1. Fahnen und Banner bewegen sich nach ihrer Befestigung (gebaut, dieser Abschnitt).
+2. Laternen leuchten im HQ-Modus selbst (gebaut).
+3. Oberflächen und feinere Modelle für Reifen, Tontöpfe, Markisen, Topfpflanzen, Kisten, Fässer (offen).
+4. Lichtschein der Laternen auf Boden und Wand, Glanz auf Metall der Deko (offen).
+
+Gebaut (`city3d.js`, gilt in allen Modi außer Performance, dort stehen die Tücher still wie bisher):
+- Fahne: an einer Kante am Mast fest. Wellen laufen vom Mast zum freien Ende, schräg (die untere Ecke hängt nach), das ganze Tuch schwenkt langsam um den Mast, bei Flaute hängt es durch.
+- Banner: an der Oberkante am Arm fest. Es pendelt, unten stärker, verdreht sich leicht, bläht sich in der Böe, kleine Wellen laufen nach unten.
+- Die Falten werden beleuchtet (die Flächenrichtung folgt der Welle). Tuch feiner geteilt (16 × 6 statt 8 × 2 Felder).
+- Befestigung sichtbar: Knauf, zwei Bindungen und Fuß am Fahnenmast; drei Ösen, Endknauf, Strebe und Fuß am Banner.
+- Ob ein Tuch Fahne oder Banner ist, liest der Shader aus der Form (höher als breit = Banner). Während des Ein- und Ausrollens kann ein Banner kurz als Fahne zählen.
+- Laternen und Lampen (`hq-tex.js`): die hellen Scheiben leuchten im HQ-Modus selbst, im Schatten so hell wie in der Sonne. Erkannt an der Farbe (Material ohne Bild, warmes Hellgelb).
+- Bilder: `hq-texturen/fahnen-laternen.jpg`, `hq-texturen/banner-hq-gegen-normal.jpg`.
+
+Von der KI gewählt: alle Wellenzahlen, Pendelweiten, Maße der Befestigungsteile, die Farbschwelle für Lampen.
+
 ## DoD
 
 - Tests grün (`npx vitest run`).

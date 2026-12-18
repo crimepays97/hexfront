@@ -561,9 +561,11 @@ export function buildCity(city) {
     const top = c.fl * FL * S + 0.05, rec = { g, kind, ph: r() * 6.28, sx, sz, top, mats: [], sw: null, pole: null };
     if (kind === 0) { // flag on a pole
       g.add(bar(0.025, FLAGH, 0.025, 0, FLAGH / 2, 0)); const f = cloth(0.62, 0.4, FM.none); f.position.y = FLAGH - 0.22; g.add(f); rec.sw = f; rec.cl = [f];
+      g.add(bar(0.05, 0.035, 0.05, 0, FLAGH + 0.017, 0)); g.add(bar(0.04, 0.014, 0.04, 0, FLAGH - 0.03, 0)); g.add(bar(0.04, 0.014, 0.04, 0, FLAGH - 0.41, 0)); g.add(bar(0.045, 0.03, 0.045, 0, 0.015, 0)); // knob on top, the two ties of the cloth, a foot
     } else if (kind === 1) { // banner hanging from an arm
       g.add(bar(0.025, FLAGH * 0.9, 0.025, 0, FLAGH * 0.45, 0)); g.add(bar(0.3, 0.02, 0.02, 0.15, FLAGH * 0.88, 0));
       const f = cloth(0.34, 0.64, FM.none); f.position.set(0.02, FLAGH * 0.88 - 0.33, 0.0); g.add(f); rec.sw = f; rec.cl = [f];
+      for (const rx of [0.045, 0.19, 0.335]) g.add(bar(0.012, 0.034, 0.03, rx, FLAGH * 0.88 - 0.006, 0)); g.add(bar(0.03, 0.03, 0.03, 0.305, FLAGH * 0.88, 0)); { const st = bar(0.2, 0.012, 0.012, 0.09, FLAGH * 0.8, 0); st.rotation.z = 0.72; g.add(st); } g.add(bar(0.045, 0.03, 0.045, 0, 0.015, 0)); // three rings on the arm, its end knob, a strut under the arm, a foot
     } else { // awning: slanted stripes in turn cloth colour and cream, two short posts
       const w = Math.min(c.hw * 1.1, 110) * WS, n = 6, sw = w / n; rec.cl = [];
       for (let i = 0; i < n; i++) { const m = sized(new THREE.Mesh(UNITBOX, FM.none), sw * 0.98, 0.02, 0.4); m.position.set(-w / 2 + sw * (i + 0.5), 0.22, 0); m.rotation.x = 0.35; m.userData.stripe = i % 2; g.add(m); rec.cl.push(m); }
@@ -582,15 +584,29 @@ export function buildCity(city) {
     if (wave) { // the cloths wave in the one wind of the picture (PL.WIND), in the vertex shader: nothing per flag on the CPU. The wave runs from the pole (x = 0) to the free end and grows on the way, the end also flutters fast; a gust makes it beat harder; performance mode (gust 0): the cloth is flat and still.
       mt.onBeforeCompile = (sh) => {
         sh.uniforms.uWT = PL.WIND.t; sh.uniforms.uWG = PL.WIND.gust;
-        sh.vertexShader = 'uniform float uWT; uniform float uWG;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-          { float u = position.x, ph = 0.0;
-            #ifdef USE_INSTANCING
-              ph = instanceMatrix[3].x * 7.0 + instanceMatrix[3].z * 5.0;
-            #endif
-            transformed.z += (sin(uWT * 4.2 - u * 7.0 + ph) * 0.075 + sin(uWT * 2.3 - u * 3.0 + ph * 1.7) * 0.03 + sin(uWT * 9.1 - u * 13.0 + ph * 2.3) * 0.025 * u) * u * (0.4 + 0.6 * uWG) * step(0.001, uWG);
-            transformed.y -= u * u * 0.12 * max(0.0, 1.0 - uWG) * step(0.001, uWG); }`);
+        // Ben 18.12.2026: the cloths move the way they are fastened. A FLAG is tied to its pole along one edge (x = 0): waves run from the pole to the
+        // free end and grow on the way, slanted, because the lower corner lags; the whole cloth swings slowly round the pole; in a lull it sags.
+        // A BANNER hangs from its arm by the upper edge: it swings like a pendulum, more the lower down, twists a little round its middle,
+        // bellies in a gust, and small ripples run down it. The folds are lit: the normal follows the slope of the cloth.
+        // Which of the two a cloth is, the shader reads from its shape (a banner is taller than wide).
+        sh.vertexShader = `uniform float uWT; uniform float uWG;
+          float flagF(vec2 p, float ph, float ban) {
+            float g = (0.4 + 0.6 * uWG) * step(0.001, uWG);
+            if (ban > 0.5) { float t = max(0.0, 0.5 - p.y);
+              float sw = sin(uWT * 1.3 + ph) * 0.10 + sin(uWT * 2.9 + ph * 1.7) * 0.045 * uWG;
+              return (sw * pow(t, 1.4) + sin(uWT * 5.0 - t * 6.0 + ph) * 0.016 * t + (p.x - 0.5) * sin(uWT * 1.9 + ph * 2.1) * 0.10 * t + sin(3.1416 * p.x) * t * 0.05 * uWG) * g; }
+            float u = p.x, a = pow(u, 1.25);
+            return ((sin(uWT * 5.2 - u * 8.0 - p.y * 2.2 + ph) * 0.07 + sin(uWT * 3.1 - u * 4.3 + p.y * 1.3 + ph * 1.7) * 0.045 + sin(uWT * 10.5 - u * 15.0 - p.y * 4.0 + ph * 2.3) * 0.02 * u) * a + sin(uWT * 0.8 + ph) * 0.16 * u) * g; }
+          float flagPh = 0.0, flagBan = 0.0;\n` + sh.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+          #ifdef USE_INSTANCING
+            flagPh = instanceMatrix[3].x * 7.0 + instanceMatrix[3].z * 5.0; flagBan = step(length(instanceMatrix[0].xyz) * 1.2, length(instanceMatrix[1].xyz));
+          #endif
+          float flagZ = flagF(position.xy, flagPh, flagBan);
+          objectNormal = normalize(vec3(-(flagF(position.xy + vec2(0.02, 0.0), flagPh, flagBan) - flagZ) * 50.0, -(flagF(position.xy + vec2(0.0, 0.02), flagPh, flagBan) - flagZ) * 50.0, 1.0));`).replace('#include <begin_vertex>', `#include <begin_vertex>
+          transformed.z += flagZ;
+          transformed.y -= position.x * position.x * (0.12 + 0.10 * (0.5 - position.y)) * max(0.0, 1.0 - uWG) * step(0.001, uWG) * (1.0 - flagBan);`);
       };
-      mt.customProgramCacheKey = () => 'flagwave';
+      mt.customProgramCacheKey = () => 'flagwave2';
       hqCloth(mt); // high-quality mode: a weave on the cloth; the colour stays the instance colour (team colour, free colours)
     }
     const m = new THREE.InstancedMesh(geo, mt, Math.max(1, parts.length));
@@ -601,7 +617,7 @@ export function buildCity(city) {
       m.count = n; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true;
     };
   };
-  const clothGeo = new THREE.PlaneGeometry(1, 1, 8, 2); clothGeo.translate(0.5, 0, 0);
+  const clothGeo = new THREE.PlaneGeometry(1, 1, 16, 6); clothGeo.translate(0.5, 0, 0); // fine enough for the folds
   const drawBoxes = batch(UNITBOX, boxParts, THREE.FrontSide), drawCloths = batch(clothGeo, clothParts, THREE.DoubleSide, true);
   // progress ring over a house while it is being taken (Ben 17.12.2026): a billboard with a canvas, drawn only while the progress moves
   const ringOf = new Map(), ringTex = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return { cv, t }; };
