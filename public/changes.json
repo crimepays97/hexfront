@@ -3680,7 +3680,7 @@
     {
       "id": "hq-modus",
       "status": "test",
-      "version": 391,
+      "version": 392,
       "theme": "Optionen",
       "icon": "✨",
       "title": "High-Quality-Modus",
@@ -3890,7 +3890,7 @@
         },
         {
           "id": "deko-toepfe-reifen-markisen",
-          "version": 391,
+          "version": 392,
           "theme": "Welt",
           "icon": "🏺",
           "title": "Töpfe, Reifen und Markisen feiner",
@@ -4156,7 +4156,7 @@
     {
       "id": "erpresser-anzeige-5s",
       "status": "test",
-      "version": 388,
+      "version": 391,
       "theme": "Kartell",
       "icon": "money",
       "title": "Erpresser: Geld-Anzeige alle 5 Sekunden",
@@ -4172,6 +4172,31 @@
         {
           "sha": "c979755",
           "text": "Erpresser: Geld-Anzeige alle 5 Sekunden"
+        },
+        {
+          "sha": "cc07bac",
+          "text": "Erpresser 100 statt 120 HP"
+        }
+      ],
+      "history": [
+        {
+          "id": "erpresser-anzeige-5s-2",
+          "version": 391,
+          "theme": "Kartell",
+          "icon": "money",
+          "title": "Erpresser 100 statt 120 HP",
+          "what": "Der Schutzgelderpresser (Kartell) hat nur noch 100 Lebenspunkte statt 120.",
+          "try": "Als Kartell einen Erpresser bestellen und auf den Gegner schießen lassen: er fällt etwas schneller; im Einheitenmenü steht Leben 100.",
+          "why": "Bene: der Erpresser soll empfindlicher sein.",
+          "details": [
+            "hp 100 in UNITS.erp (sim.js)"
+          ],
+          "commits": [
+            {
+              "sha": "cc07bac",
+              "text": "Erpresser 100 statt 120 HP"
+            }
+          ]
         }
       ]
     }
