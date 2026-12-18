@@ -52,6 +52,11 @@ Befund dazu: `public/skin.js` kennt seit 14.12.2026 nur noch `desert`; `skin()` 
 - **Punkt 13 Lebendige Einheiten:** frei. Die Modell-Sitzung fasst `poseUnit`/`poseSoldier` nicht an und hat keine Bewegung an Einheiten gebaut.
 - **Gehört der Modell-Sitzung (nicht ändern):** Wind in `public/world-plants.js`, Haus-Fahnen in `public/city3d.js`, Rauchdrift in `public/world-fx.js`, Basis-Fahnen in `public/base-anim.js`, Einsturz in `public/house-fall.js`. Stoffe an Einheiten lesen denselben Wind (`WIND` in `public/world-plants.js`), damit alles in eine Richtung weht.
 
+## 1c. Stand nach dem Limit-Abbruch (18.12.2026 abends)
+
+- **`origin/staging` ist 191 Commits weiter** (Spitze `76c6295`, VERSION 408; Befehl: `git log --oneline HEAD..origin/staging | wc -l`). Ein Probe-Merge in `aaa-grafik` gab sechs Konflikte: `public/changes.json`, `public/city3d.js`, `public/start.css`, `public/start.js`, `public/world-props.js`, `src/game-room.ts`. Keiner liegt in den Dateien dieses Pakets; sie entstehen zwischen `feature/stadt-und-effekte` und `staging`. In `world-props.js` stehen zwei verschiedene Sandsack-Modelle gegeneinander (`bag` gegen `sack`): das entscheidet die Modell-Sitzung. Der Merge ist abgebrochen (`git merge --abort`), `aaa-grafik` steht unverändert auf `7b123a3`. Offen: `staging` mergen, sobald `feature/stadt-und-effekte` es aufgenommen hat, spätestens vor Welle Z.
+- **Alle Agenten-Worktrees liegen jetzt im Scratchpad** (`wt/menu`, `wt/post2`, `wt/light`, `wt/ground`, `wt/units`, `post1/wt`, `mat/wt`); alle sieben Agenten sind nach dem Limit fortgesetzt.
+
 ## 2. Befund am Bestand (18.12.2026, gelesen und gemessen)
 
 - Basis des Zweigs: `37c5282` (`feature/stadt-und-effekte`), `origin/staging` ist enthalten (`git log HEAD..origin/staging` leer).
