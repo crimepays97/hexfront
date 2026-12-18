@@ -14,6 +14,8 @@ import { capacity as campCap, roleOf as campRole, slotPos as campSlot } from "./
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
 export const H = 5064; // front line: 50 % wider than 3376 (docs/packages/feld-breiter.md)
 export const DT = 1 / 60;
+/** The Mosquito's minigun must spin up before it fires (Bene 18.12.2026): `warm` ticks (1.5 s) at the first shot and whenever more than `gap` ticks (3 s) passed since it last had a target in range. */
+export const MINI = { warm: 90, gap: 180 };
 export const MOUNT = { rider: 1 / 3 }; // of a mounted Guerillero's HP this part is the rider's: the horse (the other two thirds) is hit first
 export const MARCH_ADD = 115; // real-time match: far from any enemy a unit moves this much faster (on top of its own speed) ...
 export const MARCH_ADD_TOWN_SOL = 85; // soldiers: a little more, they stop at corners now (cityPace)
@@ -115,8 +117,9 @@ export const UNITS = {
   // Bomber (Tier IV, docs/packages/bomber.md; model: Boeing B-17): no gun. It lays a carpet of bombs from the first enemy it aims at (`bomberStep`), flies home to its own airfield,
   // lands on a free place, loads for BMB.load seconds and takes off again; with no place free it circles over the airfield. Never crosses the enemy's last line (`noEnd`).
   bmb: { fuel: 4, c: 1_970_000, hp: 1500, d: 0, r: 700, s: 350, cd: 3, rad: 20, air: 1, noEnd: 1, noAir: 1, crew: 3, bomber: 1, look: 300 },
+  // Mosquito minigun (Bene 18.12.2026): 15 rounds a second (every 4th tick, the pulse of the recording) with 5 damage = the old 20 x 3.75 = 75 a second; it must run up first (MINI).
   // Anti-infantry tank with a minigun: fast, shreds soldiers and light vehicles, almost nothing against a battle tank.
-  mini: { fuel: 0.6, c: 480000, hp: 900, d: 3.75, r: 800, s: 85, cd: 0.05, bs: 3164, spread: 0.07, rad: 12, armor: 1, crew: 2 },
+  mini: { fuel: 0.6, c: 480000, hp: 900, d: 5, r: 800, s: 85, cd: 1 / 15, bs: 3164, spread: 0.07, rad: 12, armor: 1, crew: 2 },
   mg: { c: 200000, hp: 600, d: 13, r: 900, s: 0, immobile: 1, cd: 0.2, bs: 2109, spread: 0.035, rad: 12, noAir: 1, bld: 1, crew: 2 },
   // Fortified MG nest: only the one every side starts with (it cannot be bought); 50 % more HP and 100 more range than the small nest.
   mgx: { c: 200000, hp: 900, d: 13, r: 1350, s: 0, immobile: 1, fixed: 1, cd: 0.2, bs: 2109, spread: 0.035, rad: 16, noAir: 1, bld: 1, crew: 2 },
@@ -971,15 +974,23 @@ function rest(u, dt) {
   if (u.a !== undefined) u.ta = u.a + u.go;
 }
 
+/** The Mosquito has a target in range: starts the run-up when it has had none for MINI.gap ticks (or never), the barrels turn from then on (`spn`, only drawn). */
+function miniWarm(b, u, ev) {
+  if (u.lt === undefined || b.tick - u.lt > MINI.gap) { u.wu = b.tick + MINI.warm; ev.push({ k: "spin", u }); }
+  u.lt = b.tick;
+  if (b.tick < u.wu) u.spn = 1;
+}
+
 function fire(b, u, e, dist, ev) {
   const d = statsFor(b, u);
   if (d.scud) return; // the K2-Volga fires in scudStep, with the missile raised
   if (d.rockets) { u.sal = { n: 0, t: 0, x: e.x, y: e.y, dm: d.d }; return; } // the salvo aims at where the target stands now (salvoStep)
   u.cd = d.cd;
-  if (u.t === "mini" || u.t === "dhe" || u.t === "vos") u.cd -= DT / 2; // the minigun (the DIY helicopter's too): exactly every 3rd tick, 20 rounds a second
+  if (u.t === "mini" || u.t === "dhe" || u.t === "vos") u.cd -= DT / 2; // the minigun (the DIY helicopter's too): DIY heli and Vostok: exactly every 3rd tick, 20 rounds a second; the Mosquito (cd 1/15) every 4th, 15 a second
   if (d.salvo) { u.sv = (u.sv || d.salvo) - 1; if (u.sv > 0) u.cd = d.gap; } // rounds of a salvo come quickly, the pause after the last
   if (u.t === "sol" && d.salvo) u.cd -= DT / 2; // the Elite soldier's burst: exactly every 6th tick inside it, every 90th from burst to burst
   if ((WEAPONS[u.w] ?? UNITS[u.t]).burn) u.lit = b.tick + 8; // the flame burns oil: until just after the next jet is due (rt.js oilDemand)
+  if (u.t === "mini") u.spn = 1; // the barrels keep turning a while after the last shot
   u.rc = u.t === "lob" ? 0 : 1; // recoil, only drawn (decays in stepBattle); a flame tank does not kick
   if (!d.flame) ev.push({ k: "fire", u });
   const dm = d.d;
@@ -1151,6 +1162,7 @@ export function stepBattle(b, ev) {
     if (jam) d = { ...d, s: d.s * EMP.slow, rs: d.rs && d.rs * EMP.slow };
     u.cd -= dt * (bossIn(b, u.team) ? 1 + BOSS.fire : 1); // the Cartel boss at home: every unit fires faster
     if (u.rc) u.rc = Math.max(0, u.rc - dt * 5);
+    if (u.spn) u.spn = Math.max(0, u.spn - dt * 0.7); // the minigun's barrels run down in about 1.4 s
     u.vx = 0;
     u.vy = 0;
     if (u.w === "gur" && u.hp > 0 && u.hp <= u.mh * MOUNT.rider) { // the horse is dead: the rider stands up as a plain Guerillero (the killing blow went into the horse)
@@ -1247,7 +1259,8 @@ export function stepBattle(b, ev) {
     else if ((dist <= d.r || d.bld || stuck) && !slides && u.t !== "btr" && u.t !== "pkr" && (u.t !== "tgr" && u.t !== "apc")) u.a = turn(u, datan2(dy, dx), dt); // standing: swings round to the target (not the technical in a fight: only its gun turns)
     if (dist <= d.r) {
       if (d.pods && b.rt) podStep(b, u, d, e, dist, ev);
-      if (u.cd <= 0 && (u.t === "mas" ? u.al : !d.sp || u.al) && (!d.rockets || facing(u, dx, dy)) && !(jam && (d.sting || d.jav))) fire(b, u, e, dist, ev);
+      if (u.t === "mini" && b.rt) miniWarm(b, u, ev); // only in the real-time game (the old round mode has no run-up)
+      if (u.cd <= 0 && (u.t === "mas" ? u.al : !d.sp || u.al) && (!d.rockets || facing(u, dx, dy)) && !(jam && (d.sting || d.jav)) && !(u.t === "mini" && b.rt && b.tick < u.wu)) fire(b, u, e, dist, ev);
     } else if (!d.bld && !stuck && !slides) {
       // town: a line to the target that grazes a wall cannot be walked (the man would be pushed off the corner for ever): follow the paths round the houses instead
       const town = b.city && !UNITS[u.t].air ? cityWay(b, u, townClass(u.t, u, b)) : null;

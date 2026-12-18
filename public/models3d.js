@@ -459,7 +459,7 @@ export function poseUnit(m, u, t) {
   if (d.rg) d.rg.rotation.y = -t / 35;
   if (d.tr) d.tr.rotation.z = t / 25;
   if ((u.t === 'mini' || u.t === 'dhe') && d.gun) { // the minigun: barrels turn while it fires; raised for an aircraft, level for ground targets (the helicopter's looks down at the ground)
-    if ((u.rc || 0) > 0.02) d.spin.rotation.x = t / 30;
+    if ((u.rc || 0) > 0.02 || (u.spn || 0) > 0.02) d.spin.rotation.x = t / 30; // also while it runs up and runs down (u.spn)
     const want = u.up && u.cd > 0 ? 0.45 : u.t === 'dhe' ? -0.12 : 0;
     d.gun.rotation.z += (want - d.gun.rotation.z) * 0.15;
   }
