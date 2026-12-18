@@ -94,7 +94,8 @@ const baseYaw=()=>ME?Math.PI:0;
 function applyLang(){document.documentElement.lang=LANG;document.title=tr('title');$('help').innerHTML=tr('help')+'<br>'+tr('touch');const h=$('helpBtn');if(h)h.title=tr('helpBtn');ui()}
 function setLang(l){if(!I18N[l])return;LANG=l;try{localStorage.setItem('wf_lang',l)}catch(e){}applyLang()}
 // Messages are toasts in the tablet head; they fade after about 3 s.
-function msg(k){MK=k;const el=$('msg');if(el)el.textContent=tr(k)||tr('bad');clearTimeout(MSGT);if(k!=='disc')MSGT=setTimeout(()=>{MK=null;if(el)el.textContent=''},3000)}
+function msg(k,extra){MK=k;const el=$('msg');if(el){el.textContent=extra?(tr(k)||tr('bad')).replace(/\.$/,'')+' · '+extra:(tr(k)||tr('bad'));el.className=(LACK_RES[k]?'lack ':'')+'res-'+k;void el.offsetWidth;el.classList.add('pop')}clearTimeout(MSGT);if(k!=='disc')MSGT=setTimeout(()=>{MK=null;if(el){el.textContent='';el.className=''}},LACK_RES[k]||k==='dry'?3600:3200)}
+const LACK_RES={money:1,chips:1,scrap:1}; // an order that failed for lack of this resource: the message names it and the amount, the display and the producing building flash once
 
 // ---------- connection ----------
 // the backdrop of the menu and the lobby: a real field with a bot battle (menu-demo.js), only for people (not for automated browsers, unless ?start or ?demo)
@@ -192,13 +193,23 @@ else if(k==='close'){nz(MG,t,.16,'bandpass',650,.13,1.2);n(.15,520,230,.09)}
 else if(k==='research'){[660,880,1175,1568].forEach((f,i)=>n(.14,f,f,.085,'triangle',i*.07))}
 else if(k==='build'){for(const at of[0,.14]){nz(MG,t+at,.07,'bandpass',1300,.3,2);n(.12,190,90,.22,'triangle',at)}}
 else if(k==='select'){n(.05,900,900,.1,'triangle');n(.07,1350,1350,.07,'triangle',.035)}
-else if(k==='cash'){n(.08,1760,1760,.09,'triangle');n(.18,2350,2350,.08,'triangle',.07)}}
+else if(k==='cash'){n(.08,1760,1760,.09,'triangle');n(.18,2350,2350,.08,'triangle',.07)}
+else if(k==='lack'){n(.09,880,880,.16,'square');n(.12,660,660,.16,'square',.1)} // one failed purchase: two quick falling beeps
+else if(k==='alarm'){n(.1,1320,1320,.17,'square');n(.1,1320,1320,.17,'square',.16)}} // oil is empty: two sharp beeps, repeated every 2 s
 const ORDER_SND={research:'research',build:'build',upgrade:'build',fort:'build',worker:'order',strike:'select',emp:'select',nuke:'select',gunship:'select',sell:'cash',gnss:'select'};
 function hoverSnd(e){const c=e.target.closest('[data-card],[data-build],[data-tier],[data-act]');if(c===hoverEl)return;hoverEl=c;if(c)uiSnd('hover')}
 function order(a){if(!live())return false;if(SESS.pausedAt){msg('paused');return false}
 if(!WS||WS.readyState!==1){msg('disc');return false}
-const err=rtApply(view().p,ME,a);if(err){if(err!=='bad')msg(err);return false}
+const err=rtApply(view().p,ME,a);if(err){if(err!=='bad')lackMsg(err,a);return false}
 PEND.push(a);send({type:'action',action:a});uiSnd(a.type==='queue'?(a.d<0?'unorder':'order'):ORDER_SND[a.type]);renderBars();return true}
+const nf=n=>Math.round(n).toLocaleString(LANG==='de'?'de-DE':'en-US');
+function lackMsg(err,a){if(!LACK_RES[err]){msg(err);return}let miss='';try{const b=view().p,f=b.factions?.[ME],rs=b.research?.[ME];if(a.type==='queue'&&a.key){const m=err==='money'?unitPrice(a.key,f,rs)-b.money[ME]:err==='chips'?unitChips(a.key,f,rs)-b.chips[ME]:unitScrap(a.key,f,rs)-b.scrap[ME];if(m>0)miss=(LANG==='de'?'es fehlen ':'missing ')+nf(m)+(err==='money'?' $':err==='scrap'?' '+(LANG==='de'?'Schrott':'scrap'):' '+(LANG==='de'?'Mikrochips':'microchips'))}}catch(e){}msg(err,miss);lackPulse(err)}
+const resEl=r=>r==='money'?$('cMoney'):r==='oil'?$('oilCv')?.parentElement:$('chipCv')?.parentElement; // scrap sits in the microchip slot of the Rebels
+function lackPulse(res){const el=resEl(res);if(el){el.classList.remove('lack-pulse');void el.offsetWidth;el.classList.add('lack-pulse')}uiSnd('lack');const b=B();if(res==='chips'&&b&&b.chip?.[ME]){const p=sitePos(ME,'chip');R.pulse(p.x,p.y,460,'#5fe0ff',900,40)}}
+// oil empty: every 2 s a signal, the oil display and the oil tower pulse, own vehicles that stand glow (b.dry, see burn() in rt.js)
+let DRYAT=0,DRYON=false;
+function dryWatch(b){const on=SEAT!==null&&S.ph==='bat'&&!!b&&!!b.dry?.[ME],now=performance.now();if(on&&now-DRYAT>=2000){DRYAT=now;uiSnd('alarm')}if(!on)DRYAT=0;if(on!==DRYON){DRYON=on;resEl('oil')?.classList.toggle('dryp',on)}}
+function glowList(b){if(!DRYON||!b)return null;const out=[];if(b.oilLv?.[ME]>0){const p=sitePos(ME,'oil');out.push({x:p.x,y:p.y,z:40,size:520,col:'#ffb43a'})}for(const u of b.units)if(u.team===ME&&!u.dead&&!u.home&&UNITS[u.t].fuel&&!UNITS[u.t].air&&!HID.has(u))out.push({x:u.x,y:u.y,z:24,size:u.t==='mas'||u.t==='lob'?210:150,col:'#ff6a3a'});return out}
 let TUNP=null; // the entrance of a tunnel being placed (first click); the second click sets the exit
 const tunExit=(x,y)=>{if(!TUNP)return[x,y];const dx=x-TUNP.x,dy=y-TUNP.y,l=Math.hypot(dx,dy);return l>TUN.maxLen?[TUNP.x+dx/l*TUN.maxLen,TUNP.y+dy/l*TUN.maxLen]:[x,y]};
 function placeFort(x,y){if(!B()||!PLACING)return;if(PLACING==='tun'){if(!TUNP){TUNP={x:Math.round(x),y:Math.round(y)};uiSnd('select');return}const[x2,y2]=tunExit(x,y);if(order({type:'fort',key:'tun',x:TUNP.x,y:TUNP.y,x2:Math.round(x2),y2:Math.round(y2)})){PLACING=null;TUNP=null;renderBars()}return}if(order(PLACING==='strike'||PLACING==='emp'||PLACING==='nuke'?{type:PLACING,x:Math.round(x),y:Math.round(y)}:{type:'fort',key:PLACING,x:Math.round(x),y:Math.round(y),...(PLACING==='wire'?{r:WROT}:{})})){PLACING=null;renderBars()}}
@@ -558,7 +569,7 @@ function mkCp(u){const lh=u.lh,fd=(lh?Math.atan2(u.y-lh.y,u.x-lh.x):Math.random(
 // a short two-note chime each time a 20 s tick is through (not while catching up, replaying or after the end)
 let chimeFor=null,chimeAt=0;function tickChime(b,quiet){const n=Math.floor(Math.max(0,b.tick)/RT.ticks),fresh=chimeFor!==b;if(!fresh&&n>chimeAt&&!quiet&&!SESS.replaying&&!b.over&&!MUTE&&AC&&MG){const t=AC.currentTime;tn(MG,t,.16,880,880,.13);tn(MG,t+.1,.3,1318,1318,.1)}chimeFor=b;chimeAt=n}
 function frameStep(dt){let b=B(),demo=false;if(b&&DEMO.b)DEMO.stop();if(!b){b=DEMO.b;demo=true;if(!b)return}if(MG){const g=demo?0:.5*OPT.fx;if(MG.gain.value!==g)MG.gain.value=g}/* menu backdrop: no battle sound, only the music */
-if(SEAT!==null&&S.ph==='bat'&&b.dry[ME]&&!WASDRY)msg('dry');WASDRY=b.dry[ME];
+if(SEAT!==null&&S.ph==='bat'&&b.dry[ME]&&!WASDRY)msg('dry');WASDRY=b.dry[ME];dryWatch(b);
 const lag=SESS.ph==='play'?SESS.target()-b.tick:0,quiet=lag>30,ev=demo?DEMO.step(dt):SESS.advance();if(!demo)tickChime(b,quiet);
 if(quiet){for(const e of ev)if(e.k==='death'){if(e.u.t==='sol')CP.push(mkCp(e.u));else WR.push(wreck(e.u))}}
 else{ev.forEach(effect);GUNV?.events(ev);if(HL){HL.events(ev);SHK=JSHK=0}for(const u of b.units)dustOf(u,dt);for(const u of b.units)if(u.t!=='sol'&&!u.dead&&!u.home&&!HID.has(u)&&u.hp<.4*u.mh)damaged(u,dt)}
@@ -752,7 +763,7 @@ const FPSEL=document.body.appendChild(Object.assign(document.createElement('div'
 /* performance mode draws 30 pictures a second at most (the threshold lets every second frame of a 60 Hz screen through) */
 (function loop(){const now=performance.now();if(PERF.on&&now-LT<30){requestAnimationFrame(loop);return}const dt=Math.min(.05,(now-LT)/1000);LT=now;fpsN++;if(now-fpsT>=500){FPSEL.textContent=Math.round(fpsN*1000/(now-fpsT))+" FPS";fpsN=0;fpsT=now}
 try{if(document.body.classList.contains('endscene')&&!document.getElementById('svEnd')){document.body.classList.remove('endscene');R.finale(null);R.reset()}frameStep(dt);S.sites=siteList();healFx(B(),dt);const b=B()||DEMO.b;if(!B()&&b)demoCam();fogUpdate(b);gunView();viewBtn(b);{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)&&!(u.ghost&&u.team!==ME)):[];
-R.frame({fac:b?b.factions:null,tun:tunView(b),radar:radarView(b,now),fires:b?b.fires:null,fogAt,TR,S,ME,city:b?b.city:null,dc:b?b.dc:null,hz:b?b.hz:null,hk:SEAT===null?null:ME,ctick:b?b.tick:0,emps:b?b.emps:null,fog:FOG&&FOG.front===undefined?FOG:null,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],yard:b?{dry:b.dry||[false,false],works:(b.works||[{},{}]).map((w,i)=>i===ME||!yardHid()?w:{})}:null,speed:SESS.speed||1,air:strikes(b),gunship:gunshipAir(b),nukes:b?b.nukes:null,fallout:b?b.fallout:null,tick:b?b.tick:0,boom:boomShake(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost(),ghost2:ghost2()});bars(L);bounties(L);drawArrow();unitWindow();countdownUi();pauseUi();
+R.frame({glows:glowList(b),fac:b?b.factions:null,tun:tunView(b),radar:radarView(b,now),fires:b?b.fires:null,fogAt,TR,S,ME,city:b?b.city:null,dc:b?b.dc:null,hz:b?b.hz:null,hk:SEAT===null?null:ME,ctick:b?b.tick:0,emps:b?b.emps:null,fog:FOG&&FOG.front===undefined?FOG:null,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],yard:b?{dry:b.dry||[false,false],works:(b.works||[{},{}]).map((w,i)=>i===ME||!yardHid()?w:{})}:null,speed:SESS.speed||1,air:strikes(b),gunship:gunshipAir(b),nukes:b?b.nukes:null,fallout:b?b.fallout:null,tick:b?b.tick:0,boom:boomShake(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:null,glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,ghost:ghost(),ghost2:ghost2()});bars(L);bounties(L);drawArrow();unitWindow();countdownUi();pauseUi();
 pickSounds();stepSounds();R.setBuildings(b?fogMask(b.oilLv):[0,0],b?[b.chip,b.lab,b.sat,b.airLv,b.meth||[false,false]].map(fogMask):undefined);
 if(now-LUI>250){LUI=now;botTurn();TUT.update();ui()}}catch(err){console.error(err);loopFail(err)}
 SHK=SHK>.2?SHK*.86:0;JSHK=JSHK>.2?JSHK*.9:0;yardPos();requestAnimationFrame(loop)})();

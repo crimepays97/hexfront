@@ -969,6 +969,22 @@ export function createRenderer(cv) {
     if (camera.fov !== FOLLOW_FOV || camera.near > 0.05) { camera.fov = FOLLOW_FOV; camera.near = 0.02; camera.updateProjectionMatrix(); }
     tilt.uniforms.uAmt.value = 0; camera.updateMatrixWorld(true);
   }
+  // ----- glows: pulsing light over a unit or a building (empty oil, a purchase that failed for lack of a resource) -----
+  const GLOW = { pool: [], once: [], tex: null };
+  function glowSprite(i) {
+    if (!GLOW.tex) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); GLOW.tex = new THREE.CanvasTexture(c); }
+    if (!GLOW.pool[i]) { const m = new THREE.SpriteMaterial({ map: GLOW.tex, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending }), s = new THREE.Sprite(m); s.renderOrder = 20; dyn.add(s); GLOW.pool[i] = s; }
+    return GLOW.pool[i];
+  }
+  function glowStep(list, now) {
+    const all = [];
+    if (list) { const k = 0.5 + 0.5 * Math.sin((now / 1000) * Math.PI * 2 - Math.PI / 2); for (const g of list) all.push({ ...g, a: 0.15 + 0.85 * k }); }
+    GLOW.once = GLOW.once.filter((o) => now - o.t0 < o.dur);
+    for (const o of GLOW.once) all.push({ x: o.x, y: o.y, z: o.z, size: o.size, col: o.col, a: Math.sin(Math.PI * ((now - o.t0) / o.dur)) });
+    const n = Math.min(all.length, 60);
+    for (let i = 0; i < n; i++) { const g = all[i], s = glowSprite(i); s.visible = true; s.position.copy(f2w(g.x, g.y, g.z || 20)); s.scale.setScalar(g.size * WS * 1.6); s.material.color.set(g.col); s.material.opacity = Math.max(0, Math.min(1, g.a)); }
+    for (let i = n; i < GLOW.pool.length; i++) GLOW.pool[i].visible = false;
+  }
   const wrapYaw = (y, ref) => y + Math.PI * 2 * Math.round((ref - y) / (Math.PI * 2));
   function place() {
     HG.rotation.y = 0; HG.scale.setScalar(K); HG.updateMatrixWorld(true);
@@ -1038,6 +1054,7 @@ export function createRenderer(cv) {
       if (P) { for (let i = 0; i < 3; i++) { wantedPose(); const P2 = groundAt(tcam, n); if (!P2) break; cam.px += P.x - P2.x; cam.py += P.z - P2.z; clampPan(); } }
       if (f < 1 && z1 < 1) { const k0 = (Math.min(z0, 1) - ZMIN) / (1 - ZMIN), k1 = (z1 - ZMIN) / (1 - ZMIN); if (k0 > 0) { cam.px *= k1 / k0; cam.py *= k1 / k0; } } // zooming out below 1 draws the view back to the centre of the picture
     },
+    pulse(x, y, size, col = '#ff6a3a', dur = 900, z = 30) { GLOW.once.push({ x, y, z, size, col, dur, t0: performance.now() }); }, // one soft flash over a field point
     follow(u) { if (!u) { endFollow(); return; } FL = { u }; camera.near = 0.02; }, // the camera rides in this unit until endFollow / R.follow(null)
     following: () => (FL ? FL.u : null),
     zoomTo(z) { R.zoomAt(innerWidth / 2, innerHeight / 3, z / cam.zoom); },
@@ -1204,6 +1221,7 @@ export function createRenderer(cv) {
       shot.flush();
       for (const m of [glowBeams, coreBeams, smokeBeams, rocketBeams]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
       renderer.shadowMap.needsUpdate = (shadowTick++ & 1) === 0; // the shadow map is redrawn every second frame: half the shadow cost, nobody sees the lag
+      glowStep(st.glows, now);
       followStep(dt);
       if (simReveal < 1) composer.render();
       if (simReveal > 0) simView.draw(simReveal, vw, vh); // the briefing at the end: the scene as an untextured model
