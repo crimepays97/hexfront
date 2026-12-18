@@ -70,7 +70,7 @@ export function buildVolga({ g, mat, S, sh }) {
   r.tube([-8, 0, Z], [-6, 0, Z], R + 0.2, R + 0.2, sh.C, 14); // a band in the colour of the side
   r.flush(rocket, mat);
   const headA = new THREE.Group(), headB = new THREE.Group(), hp = parts(S), hn = parts(S); // conventional head / nuclear head (u.nk, research 'warhead'), one of them shows
-  hinge(headA); hinge(headB); rocket.add(headA, headB);
+  rocket.add(headA, headB); // the rocket group is already moved to the hinge: its heads must not be moved again (they lay on the ground ahead of the truck)
   hp.tube([22, 0, Z], [36, 0, Z], R, 1.2, HULL_L, 14); hp.tube([36, 0, Z], [39, 0, Z], 1.2, 0.1, TIP, 10); // the pointed head with its yellow tip
   hp.flush(headA, mat);
   hn.tube([22, 0, Z], [26, 0, Z], R, R + 2.2, DARK, 16); hn.tube([26, 0, Z], [35, 0, Z], R + 2.2, R + 2.2, STEEL, 16); // the fat warhead

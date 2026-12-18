@@ -25,8 +25,10 @@ const draft = (id, name, k, build, style) => ({ id, name, kind: 'unit', k, w: ''
 const base = (id, name, key, lv = 1) => ({ id, name, kind: 'base', key, lv });
 export const ITEMS = [
   unit('sol', 'Sturmsoldat', 'ak'), unit('sol', 'Hoodlum', 'uzi'), unit('sol', 'Scharfschütze', 'snp'), unit('sol', 'Ochotnik', 'snk'), unit('sol', 'Grenadier', 'gl'), unit('sol', 'Scorcher', 'flame'), unit('sol', 'Javelin', 'jav'),
+  unit('sol', 'Elitesoldat', 'eli'), unit('sol', 'Kartellboss', 'bos'), unit('sol', 'Schmuggler', 'smu'), unit('sol', 'Erpresser', 'erp'), unit('sol', 'Guerillero', 'gue'), unit('sol', 'RPG-Schütze', 'rpg'), unit('sol', 'Berittener', 'gur'), unit('sol', 'Tunnelgräber', 'grb'), unit('sol', 'Panzerfaust', 'rkt'), unit('sol', 'Molotow', 'mol'), unit('sol', 'Heckenschütze', 'rsn'), unit('sol', 'Stinger', 'pzf'), unit('sol', 'Schrot', 'sg'),
   unit('tec', 'Technical'), unit('kol', 'Kampfpanzer'), unit('zar', 'Zarewitsch'), unit('vol', 'K2-Volga'), unit('tgr', 'Tigr'), unit('apc', 'Búfalo'), unit('shm', 'Matador'), unit('hal', 'Halcón'), unit('nar', 'Narco-Pickup'), unit('vos', 'Vostok-7'), unit('mini', 'Mosquito'), unit('mas', 'Mastodon'), unit('lob', 'Lobster'), unit('btr', 'BTR-97'), unit('bab', 'Babushka'), unit('dro', 'Cobra'), unit('dhe', 'DIY-Helikopter'), unit('bmb', 'Bomber'),
-  unit('mor', 'Artillerie'), unit('mg', 'MG-Nest'), unit('camp', 'Sammellager'), unit('pak', 'Panzerabwehr'), unit('mgx', 'Befestigtes Nest'),
+  unit('pkr', 'Panzerkarre'), unit('plz', 'Planierpanzer'), unit('bsv', 'Boss-SUV'), unit('bik', 'Macheten-Biker'), unit('med', 'Sanitäts-LKW'), unit('rad', 'Radar-LKW'),
+  unit('mor', 'Artillerie'), unit('mg', 'MG-Nest'), unit('camp', 'Sammellager'), unit('pak', 'Panzerabwehr'), unit('mgx', 'Befestigtes Nest'), unit('wire', 'Stacheldraht'), unit('tun', 'Tunneleingang'), unit('tux', 'Tunnelausgang'), unit('tex', 'Großer Tunnelausgang'),
   draft('mor-accent', 'Artillerie neu: Akzent', 'mor', buildArtillery, 'accent'), draft('mor-team', 'Artillerie neu: Teamfarbe', 'mor', buildArtillery, 'team'), draft('mor-camo', 'Artillerie neu: Tarnflecken', 'mor', buildArtillery, 'camo'),
   base('barracks', 'Kaserne', 'barracks'), base('oil1', 'Ölturm 1', 'oil', 1), base('oil2', 'Ölturm 2', 'oil', 2), base('oil3', 'Ölturm 3', 'oil', 3), base('oil4', 'Ölturm 4', 'oil', 4),
   base('oil5', 'Ölturm 5', 'oil', 5), base('oil6', 'Ölturm 6', 'oil', 6), base('chip', 'Chipfabrik', 'chip'), base('lab', 'Forschung', 'lab'), base('sat', 'Satellit', 'sat'), base('meth', 'Drogenlabor', 'meth'),
@@ -69,8 +71,8 @@ function make(item, slot) {
   if (item.kind === 'unit') {
     const en = q.get('team') === '1';
     if (state === 'dead' && HAS_WRECK[item.k]) { c.wreck = buildWreck(item.k, 0.37); holder.add(c.wreck); c.stats = measure(c.wreck, {}); }
-    else { c.m = item.build ? item.build(en) : item.k === 'sol' ? buildUnit('sol', en, false, true, item.w) : buildUnit(item.k, en); holder.add(c.m.group); c.stats = measure(c.m.group, c.m.dyn); }
-    const box = new THREE.Box3().setFromObject(holder), s = box.getSize(new THREE.Vector3());
+    else { c.m = item.build ? item.build(en) : item.k === 'sol' ? buildUnit('sol', en, false, true, item.w) : buildUnit(item.k, en); holder.add(c.m.group); c.m.group.traverse((o) => { if (o.isSkinnedMesh) o.frustumCulled = false; }); c.stats = measure(c.m.group, c.m.dyn); }
+    holder.position.x = 0; holder.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(holder), s = box.getSize(new THREE.Vector3()); holder.position.x = slot * SLOT; // measured at the origin: a skinned soldier's bounds follow its bones and would count the slot twice
     c.focus.set(slot * SLOT, (box.max.y + Math.max(0, box.min.y)) / 2, 0); c.rad = Math.max(s.x, s.y, s.z) * 0.62;
   } else {
     const on = (key) => [item.key === key, false], b = buildBases(0, [item.key === 'oil' ? item.lv : 0, 0], on('chip'), on('lab'), on('sat'), [0, 0], on('meth'));

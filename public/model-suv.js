@@ -43,6 +43,30 @@ export function buildSuv({ g, mat, S, sh }) {
   h.box(28, 0, 2, 19, 4.6, 3, PAINT); h.box(28.9, 0, 0.3, 14, 5.4, 0.6, CHROME); // bumper with a chrome strip
   h.box(-27.6, 0, 1, 12, 7, 6, PAINT); h.box(-28.2, 0, 0.3, 6, 11, 1.2, CHROME); h.box(-28.2, 0, 1.8, 19, 4.4, 2.6, PAINT); // tailgate, handle, rear bumper
   h.box(-10, 0, 8, 6, 24.4, 0.3, sh.C); // the team colour on the roof
+  // ---- detail at the level of the reference vehicles (docs/packages/modell-ueberarbeitung.md) ----
+  for (const s of both) {
+    h.rod([27.4, s * 9.2, 5.2], [29.2, s * 7.4, 5.2], 1.5, 1.5, PAINT, 6); h.rod([-27.4, s * 9.2, 5], [-29, s * 7.6, 5], 1.4, 1.4, PAINT, 6); // rounded bumper corners
+    h.box(29.1, s * 6.6, 0.4, 2.4, 4.9, 1, LED); h.box(29, s * 6.6, 0.5, 3, 4.7, 1.4, TRIM); // fog lamps in the bumper
+    h.box(27.9, s * 8.2, 0.7, 0.5, 13.7, 0.5, '#d98a2a'); // indicator above the lamp
+    h.limb([12.6, s * 7.6, 14.5], [11.2, s * 2.2, 15.1], 0.3, TRIM); // wiper
+    h.box(20, s * 4.9, 13, 0.3, 14.7, 0.25, PAINT_L); // crease lines of the bonnet
+    h.box(1.2, s * 9.5, 22.4, 0.25, 13.9, 0.35, CHROME); h.box(-18.4, s * 9.5, 13, 0.25, 15, 0.3, CHROME); h.box(-18.4, s * 9.5, 13, 0.25, 21.5, 0.3, CHROME); // chrome frames of the side glass
+    h.box(11.6, s * 11.6, 1.6, 0.3, 15.8, 1.6, CHROME); h.limb([11.6, s * 9.4, 15.4], [11.6, s * 10.4, 16.2], 0.5, TRIM); // mirror cap and stalk
+    for (const x of [-22, -12, -2, 8]) h.box(x, s * 10.5, 1.4, 2.5, 5.32, 0.12, TRIM); // rubber treads on the running board
+    h.rod([-25, s * 5.4, 3.6], [-29.4, s * 5.4, 3.6], 0.9, 1, CHROME, 8); h.rod([-29.3, s * 5.4, 3.6], [-29.5, s * 5.4, 3.6], 0.7, 0.7, TRIM, 8); // twin exhaust tips
+    for (const x of WX) { h.box(x, s * 7.4, 3.2, 3.6, R - 0.6, 1.2, TRIM); h.limb([x + 1.6, s * 8.2, R + 0.4], [x + 1.2, s * 8.2, 11], 0.8, '#3a3d41'); h.box(x, s * 9.3, 4.6, 0.5, R - 2.2, 4.4, '#8e2a20'); } // hub carrier, damper, red brake caliper behind the rim
+    h.box(-27.35, s * 8.4, 0.6, 1.5, 9.4, 0.3, TRIM); h.box(-27.35, s * 8.4, 0.6, 1.5, 15, 0.3, TRIM); h.box(-27.35, s * 8.4, 0.6, 1.5, 20.6, 0.3, TRIM); // the tail lamps in three sections
+    h.box(-24, s * 9.62, 2.6, 0.2, 9, 2.6, TRIM); // fuel flap (left) and its twin panel
+  }
+  for (const x of [-22, -8, 6]) { h.box(x, 0, 1.2, 15.6, 24.9, 0.5, CHROME); for (const s of both) h.box(x, s * 7.4, 1.6, 1, 24.4, 0.6, TRIM); } // cross bars of the roof rack
+  h.box(-2, 0, 9, 9.6, 24.42, 0.12, GLASS); h.box(-2, 0, 9.6, 10.2, 24.4, 0.08, TRIM); // tinted sunroof
+  h.hull([[-23, -0.5, 24.4], [-23, 0.5, 24.4], [-20, -0.4, 24.4], [-20, 0.4, 24.4], [-23.4, 0, 26.2]], TRIM); // shark-fin antenna
+  h.box(-27.1, 0, 0.5, 8, 23.2, 0.7, RED); h.limb([-27, -5.4, 15.2], [-27.2, 1.6, 15.6], 0.3, TRIM); // high brake light, rear wiper
+  h.box(29.15, 0, 0.2, 5.2, 3.3, 1.5, '#d9d6c8'); h.box(-29.2, 0, 0.2, 5.2, 6.6, 1.5, '#d9d6c8'); // number plates
+  h.box(27.2, 0, 4, 12, 2.9, 0.8, '#8c9096'); for (const y of [-3, 0, 3]) h.box(28.2, y, 1.6, 0.5, 3.1, 0.7, TRIM); // skid plate under the nose
+  h.box(-29.6, 0, 1.6, 1.6, 3.6, 1.2, '#8c9096'); h.rod([-30.4, 0, 4.8], [-30.4, 0, 5.8], 0.7, 0.7, CHROME, 6); // tow hitch with its ball
+  for (const x of WX) h.rod([x, -9, R], [x, 9, R], 0.8, 0.8, '#3a3d41', 6); // axles
+  h.rod([-16.4, 0, R], [17.6, 0, R], 0.6, 0.6, '#3a3d41', 6); h.box(-16.4, 0, 3.6, 3.4, R - 1.6, 3.2, '#3a3d41'); // drive shaft and differential
   h.flush(g, mat);
   // ---- four doors, hinged at the front edge: they swing out when the six get out ----
   const doors = [];
