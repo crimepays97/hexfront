@@ -62,7 +62,9 @@ export const scrapPrice = (key) => SCRAP_PRICE[key] ?? 0;
 export const RECRUIT = 0.85; // the Rebels' research 'recruit': every unit card 15 % cheaper, in money, chips and scrap (concept 18.12.2026: was 20 % for 300,000, now 15 % for 500,000)
 const JUNTA = new Set(['apc', 'shm', 'hal']); // the Cartel's research 'junta': these three cost 15 % less
 const cut = (key, res) => (res?.recruit ? RECRUIT : 1) * (res?.junta && JUNTA.has(key) ? 0.85 : 1);
-export const unitPrice = (key, fac, res) => Math.round(cardPrice(key) * facMods(fac).disc * cut(key, res));
+/** Weapons factory (res.fd = its level): Tier IV cards cost 10 % less per level, money only (Bene 18.12.2026). */
+const factCut = (key, res) => (TIER[key] === 4 && res?.fd ? 1 - 0.1 * res.fd : 1);
+export const unitPrice = (key, fac, res) => Math.round(cardPrice(key) * facMods(fac).disc * cut(key, res) * factCut(key, res));
 export const unitScrap = (key, fac, res) => fac !== 'freedom' ? 0 : Math.round(scrapPrice(key) * facMods(fac).disc * cut(key, res) * (res?.koenige && SCRAP_VEH.has(key) ? 0.75 : 1)); // 'koenige' (Schrottkönige): vehicle cards 25 % less scrap
 const SCRAP_VEH = new Set(['tec', 'pkr', 'plz', 'dhe']);
 export const unitChips = (key, fac, res) => Math.round(chipPrice(key) * facMods(fac).disc * cut(key, res) * (res?.liefer ? 0.85 : 1)); // 'liefer' (Lieferverträge): all chip prices −15 %

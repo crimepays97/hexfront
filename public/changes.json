@@ -3835,7 +3835,7 @@
     {
       "id": "hq-modus",
       "status": "test",
-      "version": 415,
+      "version": 417,
       "theme": "Optionen",
       "icon": "✨",
       "title": "High-Quality-Modus",
@@ -4124,7 +4124,7 @@
         },
         {
           "id": "aaa-grafik",
-          "version": 415,
+          "version": 417,
           "theme": "Optionen",
           "icon": "🎬",
           "title": "HQ-Modus: Effekte und Grafik-Menü",
@@ -4781,7 +4781,7 @@
     {
       "id": "forschungsbaeume",
       "status": "test",
-      "version": 414,
+      "version": 416,
       "theme": "Forschung",
       "icon": "flask",
       "title": "Forschungsbäume je Fraktion",
@@ -4792,7 +4792,7 @@
         "research-tree.js (Daten und Regeln), research-view.js (Fenster)",
         "Effekte in rt.js, sim.js, rt-cards.js, houses.js",
         "Viele Texte und Zahlen ohne Vorgabe von der KI gewählt",
-        "Waffenfabrik ist jetzt ein kaufbares Gebäude (400.000 $) und Voraussetzung für den Panzer-Zweig (Terra Firma) sowie Automatlader und Ölwalze (Krasny Vektor)"
+        "Waffenfabrik: kaufbar (400.000 $), drei Stufen (Ausbau 500.000 $ und 1.000.000 $) mit immer größeren Modellen; die Stufe schaltet Forschungen frei (Feuerleitrechner und Automatlader 1, ERA 2, Schwerer Stahl und Ölwalze 3); Tier-IV-Karten kosten je Stufe 10 % weniger Geld"
       ],
       "commits": [
         {
@@ -4802,6 +4802,18 @@
         {
           "sha": "1c2c10d",
           "text": "Waffenfabrik als Gebäude, Voraussetzung für Panzer-Forschungen"
+        },
+        {
+          "sha": "b3372ec",
+          "text": "Waffenfabrik mit drei Stufen und Modellen"
+        },
+        {
+          "sha": "e39b644",
+          "text": "Fabrik-Rabatt auf Tier-IV-Karten"
+        },
+        {
+          "sha": "b55974a",
+          "text": "Waffenfabrik: drei Stufen, Modelle, Forschungs-Stufen, Tier-IV-Rabatt"
         }
       ]
     }
