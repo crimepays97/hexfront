@@ -1,6 +1,5 @@
 // start.js - Startbildschirm vor dem Spiel (nur ohne Einladungs-Hash; game.js boot() ruft window.HFStart()).
 // Antwort: {mode:'match'} | {mode:'invite'} | {mode:'bot', level:'easy'|'medium'|'hard'|'veryhard'}. Nur Deutsch und Englisch.
-import { skin, setSkin } from './skin.js';
 import { loadMe, login, fakeLogin, logout } from './account.js';
 import { openProfile } from './stats-view.js';
 import { changelogText } from './changelog-menu.js';
@@ -59,8 +58,6 @@ window.HFStart = function () {
       '</div>';
     document.body.appendChild(el);
     import('./benchmark.js').then((m) => m.mountBenchButton(el)); // "Grafik testen" (AAA graphics point 19)
-    const paintSkin = () => el.querySelectorAll('[data-skin]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.skin === skin())));
-    paintSkin();
     const nm = el.querySelector('#stName');
     const getName = () => nm.value.trim().slice(0, 16);
     const modes = () => [...el.querySelectorAll('[data-mode]')];
@@ -118,7 +115,6 @@ window.HFStart = function () {
       else if (b && b.dataset.acc === 'stats') openProfile(lang());
       else if (b && b.dataset.acc === 'board') openBoard(lang());
       else if (b && b.dataset.rkx) el.querySelector('.st-rk')?.remove();
-      else if (b && b.dataset.skin) { setSkin(b.dataset.skin); paintSkin(); }
       else if (b && b.dataset.changes) import('./changelog-menu.js').then((m) => m.openChangelog(lang(), el.dataset.test === '1'));
       else if (b && b.dataset.flags) import('./flag-designer.js').then((m) => m.openFlagDesigner(lang()));
       else if (b && b.dataset.units) import('./units-menu.js').then((m) => m.openUnits(lang(), b));
