@@ -421,6 +421,17 @@ Ben: Neue Modelle dürfen nicht in einen Cartoon-Stil kippen. Alles im Spiel mus
 6. **Beweglich ist, was am Vorbild beweglich ist** (Turm, Rohr, Rückstoß, Räder und Ketten rollen mit `m.dist`, Rotoren) und jedes Fahrzeug hat ein **Wrack** (`HAS_WRECK`), siehe Bomber-Abschnitt.
 7. **Abnahme vor dem Push:** echter Screenshot des Modells (lebend und `&wreck=1`) in `/model-view.html`, nahe genug (zoom 2) und neben dem vorhandenen Gegenstück verglichen; wirkt es einfacher, glatter, bunter oder runder als das Vergleichsmodell, ist es nicht fertig. Konsole ohne Fehler. Die Abnahme steht im Paket des Modells.
 
+
+### Modell-Überarbeitung 18.12.2026: von der KI gewählt (Paket `docs/packages/modell-ueberarbeitung.md`)
+Reine Optik, keine Werte. Diese Annahmen hat die KI ohne Vorlage getroffen; Ben oder Bene dürfen sie jederzeit ändern:
+- **Tigr:** Reserverad und zwei Kanister am Heck, Seilwinde vorn, Plane und Schaufel, Schutzschild am MG, Schütze in Teamfarbe (Figur des Panzerkommandanten). Maße nach Augenmaß, keine Quelle.
+- **Sanitäts-LKW:** Dachlaterne (rot/gelb), Schild mit Kreuz über dem Fahrerhaus, Tragen auf dem Dach, Kanister am Trittbrett.
+- **Boss-SUV:** Dachträger mit Querstreben, Schiebedach, rote Bremssättel, Doppelauspuff, Anhängerkupplung. Die Karosserie bleibt glatt.
+- **K2-Volga:** Tanks zwischen den Achsen, Auspuff zwischen den Kabinen, Tarnnetz und Werkzeugkiste auf dem Geräteaufbau, Winde an der Stoßstange.
+- **Wind (`tickWind` in `world-plants.js`):** Stärke 0,1 bis 1,5, Böen mit Perioden von 20 s bis 2 min, Richtung pendelt um ±0,3 rad. Wellenform der Haus-Fahnen. Im Performance-Modus ist der Wind aus.
+- **Hauseinsturz (`house-fall.js`):** Vor dem Fall sackt die Dachkante um 3 bis 8 % eines Geschosses, jedes Geschoss kippt beim Sacken um bis zu 30 % seiner Höhe zur schwachen Seite. Dauer unverändert.
+- **Messung:** Dev-Server immer über `http://127.0.0.1:<port>` ansprechen, nicht `localhost` (am 18.12.2026 lauschte ein zweiter Server einer anderen Sitzung auf demselben Port und lieferte alte Dateien).
+
 ## Folgen-Kamera (seit 18.12.2026, Ben)
 
 - Im Fenster einer angeklickten Einheit (`unit-stats.js`) steht der Knopf „Folgen“ mit Kamerasymbol (nicht bei `wire` und Geistern). `followStart` in `game.js`, die Kamera selbst in `render3d.js` (`followStep`, `R.follow(u)`, `R.following()`): Augenhöhe aus der Modellhöhe, Soldat 0,9, Fahrzeug 0,68, Hubschrauber 0,55; Blick zum Ziel (`u.tg`), sonst Gehrichtung (Soldat, plus Umschau `u.lk`) oder Fahrtrichtung; weiches Nachführen; eigenes Modell ausgeblendet, Sichtfeld 72°, `near` 0,02, Tilt-Shift aus. Ende: Esc, Balken `#followbar`, Tod oder Ablauf der Einheit (Ereignis `hexfront-follow-end`). `window.hexfront.follow(id)` und `.pick(id)` sind Testhaken.
@@ -579,3 +590,5 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 - **Luftverkehr [Bene 18.12.2026]:** Flugzeuge (Bomber, Hubschrauber, Drohnen) weichen einander rechtzeitig aus: `airAvoid` in sim.js (aus `roll()`), schaut `AIR_AVOID.look` s (Bomber 9 s) voraus auf jedes andere Luftfahrzeug (auch eigene), und dreht den Kurs weg, wenn der Abstand unter `gap` (Bomber 190) fallen wuerde; Rechtsfahrgebot, bei Frontalkurs drehen beide. Gelandete und rollende Bomber zaehlen nicht (`inAir`). Test: test/air-avoid.test.ts.
 - **Leichter Bot [Bene 18.12.2026]:** ein Dummy zum Lernen: `spend` 0.3, hoechstens `cap` 8 Plaetze im Dauerauftrag, hoechstens 2 Arbeiter, nur billige Infanterie (`BOT_TUNE.easy` in rt-bot.js).
 - **Sanitaets-LKW (`med`, Terra Firma) [Bene 18.12.2026]:** jetzt Tier II (`TIER.med`) und 150.000 $ (`UNITS.med.c`), vorher Tier I und 100.000 $. Chips weiter keine (je Einheit entschieden, nicht aus dem Tier abgeleitet).
+- **Weisses Flackern im Lagebriefing [Bene 18.12.2026]:** Die Blitzlichter von Schuessen und Explosionen (`LIGHTS` in render3d.js, bis zu 220 stark) leuchteten das matte graue Modell der Sim-Ansicht (`sim-view.js`) bei jedem Schuss weiss aus. `draw()` setzt ihre Staerke fuer die Dauer des Zeichnens auf 0 (`kit.flashLights`; Intensitaet statt `visible`, damit nicht alle Shader neu kompiliert werden). Ursache nur aus dem Code geschlossen, nicht am Bild bestaetigt.
+- **Hinweis im Hauptmenue [Bene 18.12.2026]:** unter "Discord-Server beitreten" steht ein Hinweistext an Tester (Tutorial, dann leichter Bot; Gruss von Ben & Benedict): `note` und `sign` in `public/start.js` (de/en), Stil `.st-note` in start.css.

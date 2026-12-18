@@ -154,7 +154,9 @@ a) Stil und Detailgrad · b) Logik · c) Realismus · d) Bewegung · e) Zuständ
 6. W5 Deko und Befestigungen.
 
 ### Stand Welt
-W0 (Bestand) fertig, W1 (gemeinsamer Wind) gebaut, 18.12.2026. W2 bis W5 offen.
+W0 (Bestand) fertig, W1 (gemeinsamer Wind) gebaut und auf `staging` (VERSION 370, Karte `ein-wind`), W4 (Einsturz) erster Schritt gebaut, 18.12.2026. W2, W3, W5 offen.
+
+**W4 Einsturz, erster Schritt:** `house-fall.js` hatte schon Ruck, Sacken der Geschosse von oben, seitliches Rutschen, Staub und Trümmerhaufen. Neu: Vor dem Fall sackt die Dachkante ungleichmäßig (Risse), und jedes Geschoss kippt beim Sacken zur schwachen Seite, alles darüber kippt mit. Dauer und Zeitpunkte unverändert, weiter eine reine Funktion von (Alter, Haus-Nummer): beide Spieler sehen denselben Fall. Beleg: `img/modell-ueberarbeitung/w4-einsturz-folge.png` (Zeilen: Haus mit 1, 2, 3 Geschossen; Spalten: 0,05 s, 0,3 s, 0,6 s, 0,9 s, 1,3 s, 2,5 s nach dem Fall; aufgenommen mit `/world-view.html?fall=1&fallat=<s>`). Schwäche des Belegs: In Zeile 1 und 2 steht das Haus am linken Bildrand, Spalte 1 ist vor dem Kameraschwenk aufgenommen. Offen: lose Teile, die einzeln fallen, rollender Schutt, Einschusslöcher, Schadensstufen nach Lebenspunkten.
 
 Bildrate in der Stadt mit 150 Einheiten (`BASE_URL=http://127.0.0.1:8811 SECS=5 node test/world-shots.mjs perf`, Median je Bild):
 
