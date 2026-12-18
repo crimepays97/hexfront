@@ -2182,7 +2182,7 @@
     {
       "id": "narco-pickup",
       "status": "test",
-      "version": 314,
+      "version": 317,
       "theme": "Einheiten",
       "icon": "🚙",
       "title": "Kartell: Narco-Pickup",
@@ -2206,6 +2206,10 @@
         {
           "sha": "2bba0d0",
           "text": "Narco-Pickup fährt Angriffsläufe wie der Biker"
+        },
+        {
+          "sha": "ba6cd89",
+          "text": "Narco-Pickup 750 HP"
         }
       ],
       "history": [
@@ -2250,6 +2254,25 @@
             {
               "sha": "2bba0d0",
               "text": "Narco-Pickup fährt Angriffsläufe wie der Biker"
+            }
+          ]
+        },
+        {
+          "id": "narco-750hp",
+          "version": 317,
+          "theme": "Einheiten",
+          "icon": "tank",
+          "title": "Narco-Pickup hat 750 HP",
+          "what": "Der Narco-Pickup hält jetzt 750 statt 500 Leben aus.",
+          "try": "Narco-Pickup anklicken: HP 750. Kartenbeschreibung nennt ihn jetzt weiß und mit Angriffsläufen.",
+          "why": "Bene.",
+          "details": [
+            "HP 500 → 750"
+          ],
+          "commits": [
+            {
+              "sha": "ba6cd89",
+              "text": "Narco-Pickup 750 HP"
             }
           ]
         }
