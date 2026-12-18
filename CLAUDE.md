@@ -30,6 +30,10 @@ Weiteres:
 - Das Testsystem hat die Cheats (+/− 1 Mio $), Live nicht: der Server lässt `give` nur mit `STAGING=1` zu.
 - `VERSION` in `src/game-room.ts` hochzählen wie bisher, auf `staging`.
 
+## Version im Hauptmenü (seit 18.12.2026, Bene)
+
+- Unten links im Hauptmenü steht immer die laufende `VERSION` (`.st-ver` in `start.js`, der Wert kommt als `version` aus `/api/me`, `src/auth.ts`). Es ist immer dieselbe Zahl wie `VERSION` in `src/game-room.ts`; wird sie hochgezählt, ändert sich die Anzeige von selbst.
+
 ## Vor jeder Arbeit und vor jedem Push (verbindlich)
 
 1. `git fetch origin` und `git log --oneline HEAD..origin/staging`. Steht dort etwas, erst `git merge origin/staging` (oder `git pull`), Konflikte lösen, Tests laufen lassen, dann weiterarbeiten.
