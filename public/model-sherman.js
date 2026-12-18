@@ -59,25 +59,33 @@ export function buildSherman({ g, mat, S, sh }) {
   h.disc(17.2, -5.4, 8.2, 1.0, 1.4, DARK, 8); h.tube([17.2, -5.4, 8.7], [20.4, -5.4, 8.7], 0.3, 0.3, BLACK, 5);
   h.flush(g, mat);
 
-  // ---- running gear: three bogies with a pair of wheels each, return rollers on top, sprocket in front, idler behind ----
-  const path = [[-19.6, ZW + 6.2], [19, ZW + 6.2]];
-  for (const a of [60, 30, 0, -30, -60, -90]) path.push([19 + 3.4 * Math.cos((a * Math.PI) / 180), ZW + 0.4 + 3.4 * Math.sin((a * Math.PI) / 180)]);
-  for (const a of [-90, -120, -150, -180, -210, -240]) path.push([-19 + 3.2 * Math.cos((a * Math.PI) / 180), ZW + 0.4 + 3.2 * Math.sin((a * Math.PI) / 180)]);
+  // ---- running gear: sprocket in front, idler behind, six road wheels in three bogies, small return rollers; the track wraps exactly round all of them ----
+  const SR = 3.4, SZ = ZW + 0.5, SX = 19.5, IX = -19.5, WR = 2.9; // sprocket / idler radius and centre height, road wheel radius
+  const path = [[IX, SZ + SR], [SX, SZ + SR]];
+  for (const a of [60, 30, 0, -30, -60, -90]) path.push([SX + SR * Math.cos((a * Math.PI) / 180), SZ + SR * Math.sin((a * Math.PI) / 180)]);
+  for (const a of [-90, -120, -150, -180, -210, -240]) path.push([IX + SR * Math.cos((a * Math.PI) / 180), SZ + SR * Math.sin((a * Math.PI) / 180)]);
   const tracks = trackSet(g, mat, S, path, [-TY, TY], 2.3, (p) => p.slab([-0.9, 0.9, -2.3, 2.3, -0.3], [-0.6, 0.6, -2, 2, 0.45], TRACK));
-  const road = both.flatMap((s) => [-13, -8, -1.5, 3.5, 10, 15].map((x) => ({ x, y: s * TY, z: ZW, r: 2.9 })).concat([[-17, 0], [-3.4, 0], [8, 0]].map(([x]) => ({ x, y: s * TY, z: ZW + 5.6, r: 1.5 }))));
+  const WX = [-13.4, -8, -2.6, 2.8, 8.2, 13.6]; // the road wheels sit inside the loop: bottom of the wheel on the lower run of the track
+  const road = both.flatMap((s) => WX.map((x) => ({ x, y: s * TY, z: SZ - SR + WR, r: WR })));
   const roadSet = wheelSet(g, mat, S, road, (p) => {
     p.tube([0, -1.7, 0], [0, 1.7, 0], 2.9, 2.9, RUB, 12); p.tube([0, -2.0, 0], [0, 2.0, 0], 1.9, 1.9, HULL_D, 10); p.tube([0, -2.2, 0], [0, 2.2, 0], 0.6, 0.6, BLACK, 6);
     for (let k = 0; k < 6; k++) { const a = (k * Math.PI) / 3; p.tube([Math.cos(a) * 1.3, -2.1, Math.sin(a) * 1.3], [Math.cos(a) * 1.3, -2.45, Math.sin(a) * 1.3], 0.18, 0.18, STEEL, 4); }
     p.tube([0, -1.5, 0], [0, 1.5, 0], 2.55, 2.55, '#1b1b1d', 12);
   });
-  const sprSet = wheelSet(g, mat, S, both.map((s) => ({ x: 19, y: s * TY, z: ZW + 0.4, r: 3.3 })), (p) => {
+  const rolSet = wheelSet(g, mat, S, both.flatMap((s) => [-9, 2.6, 11].map((x) => ({ x, y: s * TY, z: SZ + SR - 1.35 - 0.4, r: 1.35 }))), (p) => {
+    p.tube([0, -1.2, 0], [0, 1.2, 0], 1.35, 1.35, RUB, 8); p.tube([0, -1.4, 0], [0, 1.4, 0], 0.8, 0.8, HULL_D, 8);
+  });
+  const sprSet = wheelSet(g, mat, S, both.map((s) => ({ x: SX, y: s * TY, z: SZ, r: SR })), (p) => {
     p.tube([0, -1.4, 0], [0, 1.4, 0], 1.9, 1.9, HULL_D, 8);
     for (let k = 0; k < 11; k++) { const a = (k * 2 * Math.PI) / 11; p.tube([Math.cos(a) * 1.8, 0, Math.sin(a) * 1.8], [Math.cos(a) * 3.2, 0, Math.sin(a) * 3.2], 0.5, 0.4, STEEL, 4); }
   });
+  const idlSet = wheelSet(g, mat, S, both.map((s) => ({ x: IX, y: s * TY, z: SZ, r: SR })), (p) => {
+    p.tube([0, -1.5, 0], [0, 1.5, 0], 3.2, 3.2, RUB, 14); p.tube([0, -1.8, 0], [0, 1.8, 0], 2.2, 2.2, HULL_D, 10); p.tube([0, -2.0, 0], [0, 2.0, 0], 0.7, 0.7, BLACK, 6);
+  });
   // the bogie frames (do not turn)
   const fr = parts(S);
-  for (const s of both) for (const x of [-10.5, 0.5, 12.5]) { fr.bev(x, s * (TY + 0.2), 6.4, 1.4, ZW + 1.6, 2.4, HULL_D, 0.4); fr.tube([x - 2.4, s * (TY + 0.6), ZW + 3.2], [x + 2.4, s * (TY + 0.6), ZW + 3.2], 0.5, 0.5, DARK, 6); }
-  for (const s of both) for (const x of [-10.5, 0.5, 12.5]) { // volute springs and the bogie arms
+  for (const s of both) for (const x of [-10.7, 0.1, 10.9]) { fr.bev(x, s * (TY + 0.2), 6.4, 1.4, ZW + 1.6, 2.4, HULL_D, 0.4); fr.tube([x - 2.4, s * (TY + 0.6), ZW + 3.2], [x + 2.4, s * (TY + 0.6), ZW + 3.2], 0.5, 0.5, DARK, 6); }
+  for (const s of both) for (const x of [-10.7, 0.1, 10.9]) { // volute springs and the bogie arms
     for (let k = 0; k < 4; k++) fr.disc(x - 1.2 + k * 0.8, s * (TY + 1.2), ZW + 4.0, 2.0 - k * 0.1, 0.8 + 0.05 * k, STEEL, 6);
     fr.tube([x - 2.5, s * (TY + 0.9), ZW + 0.9], [x + 2.5, s * (TY + 0.9), ZW + 0.9], 0.45, 0.45, DARK, 6);
   }
@@ -130,6 +138,6 @@ export function buildSherman({ g, mat, S, sh }) {
   gn.bev(9.8, 0, 1.4, 11, Z - 2.4, 0.9, HULL_D, 0.3); // the mantlet cover
   gn.flush(bg, mat);
 
-  const pose = (u = {}, tt = 0, m = {}) => { if (PERF.on) return; const dist = m.dist || 0; tracks.run(dist); roadSet.roll(dist); sprSet.roll(dist); };
+  const pose = (u = {}, tt = 0, m = {}) => { if (PERF.on) return; const dist = m.dist || 0; tracks.run(dist); roadSet.roll(dist); sprSet.roll(dist); idlSet.roll(dist); rolSet.roll(dist); };
   return { tg, bg, ec: 1, es: 0, pose };
 }
