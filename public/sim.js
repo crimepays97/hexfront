@@ -2,7 +2,7 @@
 // Deterministic: only +, -, *, / and sqrt plus the trig functions below, because
 // Math.sin/cos/atan2/hypot may differ between JavaScript engines.
 
-import { cityBlast, cityBlocked, cityBlockedHigh, cityBox, cityFirst, cityHit, cityPace, cityPush, cityWay, CITY_PACE, fogReach, townSight } from "./city.js";
+import { cityBlast, cityBlocked, cityBlockedHigh, cityBox, cityFirst, cityHit, cityHouseWay, cityPace, cityPush, cityWay, CITY_PACE, fogReach, townSight } from "./city.js";
 import { decoNear, makeDecoIndex } from "./deco.js";
 import { nearestOnSeg, wireEnds, wirePosts, WIRE } from "./wire.js";
 import { TUN } from "./tunnel.js";
@@ -1197,7 +1197,7 @@ export function stepBattle(b, ev) {
           if (hg.hold) continue;
           const way = cityWay(b, u, townClass(u.t)), hx = hg.x - u.x, hy = hg.y - u.y, hl = len(hx, hy) || 1;
           let ux = hx / hl, uy = hy / hl;
-          if (way?.inside && b.city?.length && cityBlocked(b.city, u.x, u.y, hg.x, hg.y, hbOf(u) + 3)) { const wx = way.x - u.x, wy = way.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; }
+          if (b.city?.length && cityBlocked(b.city, u.x, u.y, hg.x, hg.y, hbOf(u) + 3)) { const hw = typeof hg.k === "number" && !UNITS[u.t].air ? cityHouseWay(b, u, townClass(u.t), hg.k) : null, w = hw ?? (way?.inside ? way : null); if (w) { const wx = w.x - u.x, wy = w.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; } } // a wall in the line: the way round the houses TO the house (cityHouseWay), else the way to the enemy end
           const pace = way?.inside && u.t === "sol" && !d.smug ? cityPace(b, u) : CITY_PACE, sp = (u.t === "tec" ? (way?.inside ? d.s : u.v) : way?.inside ? townFast * pace : fast) * (hg.slow ? 0.55 : 1); // slow: the careful walk round the house when an enemy stands in the same area
           u.a = roll(u, ...steer(b, u, ...detour(b, u, ux * sp, uy * sp), null), dt);
           if (u.t === "sol" && u.pz && b.tick < u.pz.until) lookRound(b, u);
