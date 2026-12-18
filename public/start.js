@@ -75,6 +75,7 @@ window.HFStart = function () {
       }
     };
     loadMe().then(paintMe);
+    loadMe().then((m) => { if (m?.version) { const v = document.createElement('div'); v.className = 'st-ver'; v.textContent = 'v' + m.version; v.title = L.ver || 'Version'; el.appendChild(v); } }); // the rules version, bottom left of the main menu (Bene 18.12.2026)
     nm.addEventListener('keydown', (e) => { if (e.key === 'Enter' && getName()) { e.preventDefault(); keys().find((b) => b.dataset.mode)?.focus(); } e.stopPropagation(); });
     nm.addEventListener('input', () => { nm.dataset.auto = '0'; });
     const pick = (b) => {

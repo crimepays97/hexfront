@@ -184,3 +184,5 @@ body.menu #hud{z-index:12}
 #units .um-f-aurora{filter:grayscale(1)}
 #units .um-tc.um-f-aurora>*,#units .um-tf.um-f-aurora>:not(.um-soon){opacity:.45}
 #units .um-soon{display:block;margin-top:4px;padding:2px 8px;font-style:normal;font-size:11px;letter-spacing:.2em;text-transform:uppercase;background:#000a;border:1px solid #ffffff66;color:#fff}
+
+#start .st-ver{position:absolute;left:14px;bottom:10px;font-size:11px;letter-spacing:.12em;opacity:.55;pointer-events:none}
