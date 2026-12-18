@@ -26,16 +26,17 @@ if (mode === "self") {
     const { register } = await import("/hq-fx/index.js"), THREE = await import("three"), { ShaderPass } = await import("three/addons/postprocessing/ShaderPass.js");
     window.__probe = { init: 0, update: 0, dispose: 0 };
     const copy = { uniforms: { tDiffuse: { value: null } }, vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ gl_FragColor = texture2D(tDiffuse, vUv); }" };
-    register("probe", { init(c) { window.__probe.init++; const pass = new ShaderPass(copy); c.post.add("grade", pass); const early = new ShaderPass(copy); c.post.add("heat", early); return { pass, early, p: new THREE.Vector3(0, 1, 0) }; },
-      update(s) { window.__probe.update++; }, dispose(s, c) { window.__probe.dispose++; c.post.remove(s.pass); c.post.remove(s.early); } });
+    register("probe", { init(c) { window.__probe.init++; const pass = new ShaderPass(copy); c.post.add("grade", pass); const early = new ShaderPass(copy); c.post.add("heat", early); const last = new ShaderPass(copy); c.post.add("final", last); return { pass, early, last, p: new THREE.Vector3(0, 1, 0) }; },
+      update(s) { window.__probe.update++; }, dispose(s, c) { window.__probe.dispose++; c.post.remove(s.pass); c.post.remove(s.early); c.post.remove(s.last); } });
   });
   const a = await snap(); check("off at the start: no pooled lights, probe asleep", a.lights === 0 && a.probe.init === 0, a);
   await page.evaluate(() => window.__hf3d.R.setQuality({ hq: true })); await wait(1500);
+  await page.waitForFunction(() => window.__probe.update > 5, null, { timeout: 30000 }).catch(() => {}); // the first frames of the mode compile its shaders
   const b = await snap();
   check("on: probe built once and updated", b.probe.init === 1 && b.probe.update > 5, b.probe);
   check("on: light pool is there", b.lights === 8, b.lights);
   const o = b.passes, ih = o.indexOf("heat"), ib = o.indexOf("bloom"), it = o.indexOf("tilt"), ig = o.indexOf("grade");
-  check("on: order heat < bloom < tilt < grade < output", ih > 0 && ih < ib && ib < it && it < ig && ig === o.length - 2, o);
+  check("on: order heat < bloom < tilt < grade < output < final", ih > 0 && ih < ib && ib < it && it < ig && ig === o.length - 3 && o[o.length - 2] === "output" && o[o.length - 1] === "final", o);
   const dep = await page.evaluate(async () => { const c = window.__hqfx.ctx(), d = c.depth.acquire(); await new Promise((r) => setTimeout(r, 400)); const { renderer, composer } = c; const buf = new Float32Array(8); const tgt = d.target; renderer.readRenderTargetPixels(tgt, tgt.width >> 1, tgt.height >> 1, 1, 1, buf); renderer.readRenderTargetPixels(tgt, tgt.width >> 1, tgt.height - 2, 1, 1, buf.subarray(4)); const o = { order: window.__hqfx.order(), mid: buf[0], top: buf[4], far: d.far, has: !!d.texture }; d.release(); await new Promise((r) => setTimeout(r, 200)); o.after = window.__hqfx.order(); o.left = !!composer.renderTarget1.depthTexture; return o; });
   check("depth: a pass right behind the scene, plausible distances, gone after release", dep.has && dep.order[1] === "depth" && dep.mid > 0.5 && dep.mid < dep.far && !dep.after.includes("depth") && !dep.left, dep);
   await page.evaluate(() => window.__hqfx.enable("probe", false)); await wait(300);

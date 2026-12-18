@@ -18,7 +18,9 @@ import { createLightBudget } from './budget.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 /** The order of the passes between the picture of the scene and the output. 'bloom' and 'tilt' are the two passes render3d.js owns. */
-export const ORDER = ['depth', 'ao', 'heat', 'rays', 'dof', 'bloom', 'tilt', 'lens', 'grade', 'aa'];
+export const ORDER = ['depth', 'ao', 'heat', 'rays', 'dof', 'bloom', 'tilt', 'lens', 'grade', 'aa', 'output', 'final'];
+// 'output' is the OutputPass of render3d.js (tone mapping, sRGB). Everything before it works on linear light that may exceed 1; 'final' comes
+// after it and sees the picture as the screen shows it (0..1, sRGB) - the place for anti-aliasing and sharpening that need display values.
 
 const FX = new Map(); // name -> { def, state, live, off, cpu, n }
 let ctx = null, on = false, skinNow = null, loaded = false;
@@ -49,7 +51,6 @@ const post = {
     const at = ORDER.indexOf(slot); if (at < 0) throw new Error('hq-fx: unknown slot ' + slot);
     const P = ctx.composer.passes; let i = 1; // 0 is the picture of the scene
     for (let k = 1; k < P.length; k++) { const s = slots.get(P[k]); if (s !== undefined && ORDER.indexOf(s) <= at) i = k + 1; else if (s === undefined && k < P.length - 1 && i === k) i = k + 1; } // passes without a slot at the front (the NaN scrub) stay in front
-    i = Math.min(i, P.length - 1); // never behind the output pass
     slots.set(pass, slot); ctx.composer.insertPass(pass, i);
   },
   remove(pass) { if (!slots.has(pass)) return; slots.delete(pass); ctx.composer.removePass(pass); pass.dispose && pass.dispose(); },
@@ -89,6 +90,7 @@ function makeDepth() {
 export function hqFxAttach(c) {
   ctx = c; ctx.post = post; ctx.depth = makeDepth(); ctx.lights = createLightBudget(c.THREE, c.lightParent);
   for (const [slot, pass] of Object.entries(c.anchors || {})) if (pass) slots.set(pass, slot);
+  slots.set(c.composer.passes[c.composer.passes.length - 1], 'output');
   window.__hqfx = { ctx: () => ctx, enable: hqFxEnable, costs: hqFxCosts, list: () => [...FX.keys()], on: () => on, order: () => ctx.composer.passes.map((p) => slots.get(p) || p.constructor.name), lights: () => ctx.lights.stats() };
 }
 
