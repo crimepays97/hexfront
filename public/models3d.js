@@ -696,6 +696,32 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       k.box(60, -30, 22, 30, 4, 1.2, '#55602c'); k.box(60, -30, 26, 34, 4, 0.6, '#8f8a72'); // stained ground where the waste goes
       k.box(-36.4, -70, 1.2, 14, 30, 16, '#d8b53a'); k.box(-37.2, -70, 0.6, 3, 34, 9, DK); // warning sign on the wall
       fx.blink(-14, 20, 125, '#b8e03a', tm + 1.3);
+      const lv = meth[tm] === true ? 1 : meth[tm]; // level of the drug lab (1 camper, 2 adds a container lab with a still, 3 a reaction tower and a crystal vault)
+      const CRY = '#8fe3ff', CRY_D = '#3fa8d8', STEEL = '#8a949b', CONT = '#e9e4d2';
+      if (lv >= 2) { // a white container lab on the right, linked by pipes; three steel vats with glass domes on the left, crates of finished shards
+        k.box(96, -50, 34, 100, 3, 36, CONT); k.box(96, -50, 36, 102, 39, 3, '#cfc9b4'); // container and its roof
+        for (let i = 0; i < 5; i++) k.box(79, -86 + i * 22, 1.4, 12, 18, 12, WN); // windows with blue light behind
+        for (let i = 0; i < 4; i++) k.box(96, -96 + i * 28, 36, 2, 3, 36, '#b5af9a'); // ribs of the container
+        k.box(112, -50, 1.4, 26, 3, 30, DK); k.box(112.8, -50, 0.8, 22, 6, 24, STEEL); // a door
+        k.cyl(96, -2, 7, 39, 22, STEEL); k.cyl(96, -2, 9, 61, 3, DK); fx.steam?.(96, -2, 66, tm + 0.7); // a still on its roof with a vent
+        for (const y of [-80, -30]) { k.cyl(88, y, 6, 42, 8, '#9fd0e8'); k.cyl(88, y, 4, 50, 3, CRY); } // glass domes
+        k.box(70, -50, 30, 2.4, 20, 2.4, STEEL); k.box(56, -50, 2.4, 40, 20, 2.4, STEEL); // pipes to the camper
+        for (const y of [-86, -64, -42]) { k.cyl(-100, y, 12, 3, 40, STEEL); k.cyl(-100, y, 10, 43, 3, DK); k.cyl(-100, y, 7, 46, 8, '#9fd0e8'); k.cyl(-100, y, 12.4, 18, 1.4, DK); k.cyl(-100, y, 12.4, 32, 1.4, DK); } // vats
+        k.box(-100, -20, 4, 80, 14, 3, STEEL); // a pipe along the vats
+        for (let i = 0; i < 3; i++) k.box(96, 22 + i * 12, 14, 10, 3 + (i % 2) * 8, 8, '#8a6a3c'); // crates with the shards
+        for (let i = 0; i < 3; i++) k.cyl(96, 22 + i * 12, 2.4, 11 + (i % 2) * 8, 5, CRY); // a shard on each
+      }
+      if (lv >= 3) { // the reaction tower with blue windows and a glowing crystal on its crown, a vault with a guard post
+        k.cyl(-96, 40, 26, 3, 120, '#aab3b9'); for (const z of [30, 58, 86, 112]) k.cyl(-96, 40, 27, z, 3, DK); // tower and its rings
+        for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; k.box(-96 + Math.cos(a) * 26.6, 40 + Math.sin(a) * 26.6, 1.4, 5, 52, 26, CRY_D); } // lit window strips
+        k.cyl(-96, 40, 22, 123, 4, DK);
+        k.cyl(-96, 40, 4, 127, 7, CRY_D); k.cyl(-96, 40, 8, 134, 8, CRY); k.cyl(-96, 40, 11, 142, 10, CRY); k.cyl(-96, 40, 7, 152, 8, CRY); k.cyl(-96, 40, 3, 160, 8, '#d8f6ff'); // the crystal
+        fx.blink(-96, 40, 172, '#8fe3ff', tm + 2.1); fx.blink(-96, 40, 130, '#8fe3ff', tm + 0.4);
+        k.box(96, 52, 40, 60, 3, 44, '#9aa4aa'); k.box(96, 52, 42, 62, 47, 3, DK); k.box(116.4, 52, 1.4, 26, 3, 32, DK); // the vault
+        for (let i = 0; i < 3; i++) k.box(96, 30 + i * 22, 40, 1.6, 3, 44, '#7a848a');
+        k.box(120, 90, 4, 4, 3, 60, STEEL); k.box(120, 90, 22, 22, 63, 3, DK); k.box(120, 90, 20, 20, 66, 12, '#9aa4aa'); fx.blink(120, 90, 82, '#ff3b2a', tm); // guard tower with a lamp
+        for (const y of [-6, 14]) k.box(110, y, 1.6, 18, 6, 6, '#c9bf9f'); // sandbags
+      }
     });
     site('sat', sat[tm] ? (k, g) => { // satellite station: a radio telescope - truss pedestal with stairs, a yoke, a big tilted dish with a ribbed back and a feed on four legs
       const WH = '#eef2f5', v = (x, y, z) => new THREE.Vector3(x * S, z * S, y * S);

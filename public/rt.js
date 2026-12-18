@@ -48,8 +48,11 @@ export const RT = {
   oilPrice: 25, // money for one oil sold: 2.500 for a lot of 100
   chipPrice: 100, // money for one microchip sold: 10.000 for a lot of 100 (Ben 17.12.2026)
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
-  buildCost: { chip: 150_000, lab: 200_000, sat: 500_000, meth: 2_000_000, fact: 250_000, air: 250_000 }, buildCostCheap: 150_000, // meth: the drug lab, only the Cartel (Bene 18.12.2026)
-  methRate: 15_000, // $/s of a standing drug lab
+  buildCost: { chip: 150_000, lab: 200_000, sat: 500_000, meth: 10_000, fact: 250_000, air: 250_000 }, buildCostCheap: 150_000, // meth: the drug lab, only the Cartel (Bene 18.12.2026)
+  methUpkeep: [0, 500, 1500, 5000], // $/s the drug lab costs to run on level 1, 2, 3 (Bene 19.12.2026, replaces the 15,000 $/s income)
+  methCost: [0, 500_000, 1_200_000], methMax: 3, // upgrade to level 2 and 3
+  shardTicks: [0, 300, 150, 75], // one diamond shard every 5 s on level 1, twice as fast on 2 and again on 3
+  shardValue: 10_000, shardCarry: 10, // a shard pays 10,000 $ when the smuggler gets through; one smuggler takes up to 10 along
   strikeCool: 60 * 60,
   tacGrow: 1.5, // gunship and atom bomb: every use makes the next one of this side 50 % dearer (tacPrice)
   gunCool: 90 * 60, // ticks between two gunships of a team
@@ -211,6 +214,7 @@ export function createRt(seed, opts = {}) {
   b.lab = [false, false];
   b.sat = [false, false];
   b.meth = [false, false]; // the drug lab of the Cartel
+  b.methLv = [0, 0]; b.shards = [0, 0]; // its level and the diamond shards in store (exclusive to the Cartel)
   b.factLv = [0, 0]; // level of the weapons factory, 0 = not built
   b.air = [false, false]; // the airfield: 250,000, for the Cartel and the Rebels 150,000 (their own improvised models)
   b.fact = [false, false]; // the weapons factory (400,000): the armour research needs it (Bene 18.12.2026)
@@ -295,7 +299,7 @@ export const refund = (key, fac, res) => (unitPrice(key, fac, res) * 7) / 10; //
 export function rtApply(b, team, a) {
   const err = applyOne(b, team, a);
   const k = err === null && a ? EVENT_KIND[a.type] : null;
-  if (k && !(a.type === "gnss" && !a.on) && a.key !== "air" && a.key !== "fact") b.events = [...b.events, { t: b.tick, team, k: a.type === "upgrade" && a.key !== "chip" ? "oil" : k, key: a.key }]; // a NEW array: rtPreview runs orders on a shallow copy
+  if (k && !(a.type === "gnss" && !a.on) && a.key !== "air" && a.key !== "fact" && a.key !== "meth") b.events = [...b.events, { t: b.tick, team, k: a.type === "upgrade" && a.key !== "chip" ? "oil" : k, key: a.key }]; // a NEW array: rtPreview runs orders on a shallow copy
   return err;
 }
 /** Orders that show up as marks on the time axis of the statistics page. */
@@ -480,6 +484,14 @@ function applyOne(b, team, a) {
     b.research = b.research.map((r, i) => (i === team ? { ...r, fd: lv + 1 } : r)); // Tier IV cards 10 % cheaper per level
     return null;
   }
+  if (a?.type === "upgrade" && a.key === "meth") {
+    const lv = b.methLv[team];
+    if (!b.meth[team] || lv < 1 || lv >= RT.methMax) return "bad";
+    if (b.money[team] < RT.methCost[lv]) return "money";
+    b.money[team] -= RT.methCost[lv];
+    b.methLv = b.methLv.map((v, i) => (i === team ? v + 1 : v)); // a new array: rtPreview works on a shallow copy
+    return null;
+  }
   if (a?.type === "upgrade" && a.key === "air") {
     if (!b.air[team] || b.airLv[team] >= RT.airMax) return "bad";
     if (b.money[team] < RT.airCost) return "money";
@@ -609,6 +621,7 @@ function spawnQueue(b, team, ev) {
         const u = simUnit(b, { id: b.nid++, ...spawnOf(key), team, x: x + fwd * ox, y: y + oy }, b.rng() * 0.5);
         u.born = b.tick;
         u.card = key;
+        if (u.w === "smu" && b.shards[team] > 0) { u.sh = Math.min(RT.shardCarry, Math.floor(b.shards[team])); b.shards = b.shards.map((v, i) => (i === team ? v - u.sh : v)); } // the smuggler takes up to 10 diamond shards along
         b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
         b.units.push(u);
         ev.push({ k: "spawn", u });
@@ -765,7 +778,7 @@ export function researchIncome(b, team) {
 }
 export const extortPer = (b, team) => (b.research?.[team]?.pax ? 400 : b.research?.[team]?.erpresserring ? 280 : EXT.rate);
 export const bossIncome = (b, team) => (b.research?.[team]?.capo ? 0.3 : BOSS.income);
-export const rate = (b, team) => (RT.income + (b.fac?.[team]?.income ?? 0) + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1) + (b.research?.[team]?.gazprom ? b.oilLv[team] * RT.gazprom : 0) + researchIncome(b, team)) * (b.bonusOf[team] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) + (b.meth?.[team] ? RT.methRate : 0); // the drug lab and the racketeers' take is part of the income (no bonus on it)
+export const rate = (b, team) => (RT.income + (b.fac?.[team]?.income ?? 0) + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1) + (b.research?.[team]?.gazprom ? b.oilLv[team] * RT.gazprom : 0) + researchIncome(b, team)) * (b.bonusOf[team] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
 
 /** One tick of construction: emplacements become ready, finished yard buildings start to work. */
 function construct(b, ev) {
@@ -780,7 +793,7 @@ function construct(b, ev) {
     if (--b.works[team][key] > 0) continue;
     delete b.works[team][key];
     if (key === "oil") b.oilLv[team] = 1;
-    else { b[key][team] = true; if (key === "chip") b.chipLv[team] = 1; if (key === "fact") { b.factLv[team] = 1; b.research = b.research.map((r, i) => (i === team ? { ...r, fd: 1 } : r)); } }
+    else { b[key][team] = true; if (key === "meth") b.methLv[team] = 1; if (key === "chip") b.chipLv[team] = 1; if (key === "fact") { b.factLv[team] = 1; b.research = b.research.map((r, i) => (i === team ? { ...r, fd: 1 } : r)); } }
     ev.push({ k: "built", team, key });
   }
 }
@@ -830,6 +843,7 @@ export function rtStep(b, ev = []) {
       return false;
     });
   }
+  for (const team of [0, 1]) if (b.meth[team] && b.tick % RT.shardTicks[b.methLv[team] || 1] === 0) b.shards[team]++; // the drug lab: a diamond shard every 5 / 2.5 / 1.25 s
   if (b.tick % RT.payTicks === 0) { // money is booked in steps of 0.2 s: income in, the GNSS licence out
     const dt = RT.payTicks * DT;
     for (const team of [0, 1]) b.chips[team] += chipRate(b, team) * dt; // microchips from the chip factory
@@ -854,7 +868,7 @@ export function rtStep(b, ev = []) {
     if ((u.team === 0 ? u.x - (RT.w - RT.zone) : RT.zone - u.x) <= 0) continue;
     const p = u.card === "rek" ? REK.through : HOUSE.through[tierPoints(u)] ?? 0; // a recruit is worth less than his tier: three of them come on one card
     b.town[u.team] += p;
-    if (WEAPONS[u.w]?.smug) { const pay = b.research?.[u.team]?.fracht ? 150_000 : SMUG.pay; b.money[u.team] += pay; ev.push({ k: "bounty", team: u.team, id: u.id, x: u.x, y: u.y, air: 0, amount: pay }); } // the Smuggler's cargo is paid
+    if (WEAPONS[u.w]?.smug) { const pay = (b.research?.[u.team]?.fracht ? 150_000 : SMUG.pay) + (u.sh ?? 0) * RT.shardValue; b.money[u.team] += pay; ev.push({ k: "bounty", team: u.team, id: u.id, x: u.x, y: u.y, air: 0, amount: pay }); } // the Smuggler's cargo is paid
     u.home = true; u.through = true;
     ev.push({ k: "home", u }, { k: "through", team: u.team, pts: p, x: u.x, y: u.y });
   }
@@ -880,7 +894,7 @@ export function rtStep(b, ev = []) {
  *  what the rules would refuse. The match itself is not touched. */
 export function rtPreview(b, team, pending = []) {
   const p = {
-    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], airLv: [...b.airLv], air: [...b.air], factLv: [...b.factLv], chip: [...b.chip], chips: [...b.chips], scrap: [...b.scrap], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], meth: [...b.meth], fact: [...b.fact], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
+    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], airLv: [...b.airLv], air: [...b.air], methLv: [...b.methLv], shards: [...b.shards], factLv: [...b.factLv], chip: [...b.chip], chips: [...b.chips], scrap: [...b.scrap], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], meth: [...b.meth], fact: [...b.fact], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
     workers: [...b.workers], spawnY: [...b.spawnY], exitSel: [...(b.exitSel ?? [null, null])], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
   };
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);
@@ -923,7 +937,7 @@ export function rtValid(a) {
   if (a?.type === "gunship") return true;
   if (a?.type === "nuke") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "shot") return (a.gun === 0 || a.gun === 1) && Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
-  if (a?.type === "upgrade") return a.key === undefined || a.key === "chip" || a.key === "air" || a.key === "fact";
+  if (a?.type === "upgrade") return a.key === undefined || a.key === "chip" || a.key === "air" || a.key === "fact" || a.key === "meth";
   if (a?.type === "worker") return true;
   if (a?.type === "gnss") return a.on === true || a.on === false;
   if (a?.type === "sell") return Number.isInteger(a.n) && a.n >= 1 && a.n <= 1_000_000;
@@ -942,7 +956,7 @@ export function rtEntry(tick, team, a) {
     fort: () => ({ type: "fort", key: a.key, x: Math.round(a.x), y: Math.round(a.y), ...(a.key === "wire" ? { r: (a.r | 0) & 3 } : {}), ...(a.key === "tun" ? { x2: Math.round(a.x2), y2: Math.round(a.y2) } : {}) }),
     queue: () => ({ type: "queue", key: a.key, d: a.d, ...(a.n > 1 ? { n: a.n } : {}) }),
     build: () => ({ type: "build", key: a.key }),
-    upgrade: () => ({ type: "upgrade", ...(a.key === "chip" || a.key === "air" ? { key: a.key } : {}) }),
+    upgrade: () => ({ type: "upgrade", ...(a.key === "chip" || a.key === "air" || a.key === "fact" || a.key === "meth" ? { key: a.key } : {}) }),
     gnss: () => ({ type: "gnss", on: a.on }),
     worker: () => ({ type: "worker", ...(a.d === -1 ? { d: -1 } : {}) }),
     sell: () => ({ type: "sell", n: a.n, ...(a.res === "chips" ? { res: "chips" } : {}) }),
