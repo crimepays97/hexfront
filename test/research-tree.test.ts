@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 // @ts-ignore
 import { nodesOf, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "../public/research-tree.js";
 // @ts-ignore
-import { createRt, rtApply, rtAdvance, RT, hpFactor, rate, researchIncome, extortPer } from "../public/rt.js";
+import { createRt, rtApply, rtAdvance, RT, buildPrice, hpFactor, rate, researchIncome, extortPer } from "../public/rt.js";
 // @ts-ignore
 import { unitPrice } from "../public/rt-cards.js";
 // @ts-ignore
@@ -62,7 +62,6 @@ describe("research trees (concept 18.12.2026)", () => {
     expect(nodeState(tankNode, { ...ctx, factLv: 1 })).toBe("ready");
     expect(nodeState(airNode, ctx)).toBe("airf");
     expect(nodeState(airNode, { ...ctx, air: true })).toBe("ready");
-    expect(nodeState(airNode, { ...ctx, faction: "freedom" })).not.toBe("airf"); // the Rebels have an airfield from the start
     expect(nodeState(first, { ...ctx, research: { [first.k]: true } })).toBe("done");
   });
   it("cartel income researches add money", () => {
@@ -100,18 +99,21 @@ describe("research trees (concept 18.12.2026)", () => {
     expect(unitPrice("mas", "aegis", b.research[0])).toBe(Math.round(unitPrice("mas", "aegis", {}) * 0.7)); // Tier IV −30 % at level 3
     expect(unitPrice("kol", "aegis", b.research[0])).toBe(unitPrice("kol", "aegis", {})); // other tiers unchanged
   });
-  it("the airfield gates the air research; Cartel and Rebels have both from the start", () => {
+  it("the airfield gates the air research; Cartel and Rebels buy both for 150k", () => {
     const b = createRt(1, { factions: ["aegis", "cartel"], houses: false });
     b.money[0] = 9e9; b.money[1] = 9e9;
-    expect(b.air).toEqual([false, false]); // the Cartel has no airfield at all
+    expect(b.air).toEqual([false, false]);
     expect(rtApply(b, 0, { type: "upgrade", key: "air" })).toBe("bad"); // nothing to upgrade yet
     expect(rtApply(b, 0, { type: "research", key: "logistik" })).toBe("airf");
     expect(rtApply(b, 0, { type: "build", key: "air" })).toBeNull();
     rtAdvance(b, b.tick + RT.buildTicks + 2);
     expect(b.air[0]).toBe(true);
     expect(rtApply(b, 0, { type: "research", key: "logistik" })).toBeNull();
-    expect(rtApply(b, 1, { type: "build", key: "air" })).toBe("faction"); // the Cartel never buys it
-    expect(rtApply(b, 1, { type: "build", key: "fact" })).toBe("faction");
+    const mc = b.money[1];
+    expect(rtApply(b, 1, { type: "build", key: "air" })).toBeNull(); // the Cartel buys it too, cheaper
+    expect(mc - b.money[1]).toBe(150_000);
+    expect(buildPrice(b, 0, "fact")).toBe(250_000);
+    expect(buildPrice(createRt(1, { factions: ["freedom", "aegis"] }), 0, "air")).toBe(150_000);
     expect(rtApply(b, 0, { type: "build", key: "lab" })).toBe("bad");
     // the Cartel takes off with the drug lab (2 Mio): the capo, the pact and the junta wait for it
     b.research[1].exp = 1;
@@ -119,6 +121,5 @@ describe("research trees (concept 18.12.2026)", () => {
     expect(rtApply(b, 1, { type: "build", key: "meth" })).toBeNull();
     rtAdvance(b, b.tick + RT.buildTicks + 2);
     expect(rtApply(b, 1, { type: "research", key: "capo" })).toBeNull();
-    expect(createRt(1, { factions: ["freedom", "aegis"] }).air[0]).toBe(true); // the Rebels have the airfield from the start
   });
 });

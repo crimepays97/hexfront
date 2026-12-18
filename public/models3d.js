@@ -15,6 +15,7 @@ import { buildVostok } from './model-vostok.js';
 import { buildBtr } from './model-btr.js';
 import { buildLobster } from './model-lobster.js';
 import { WORKS_FACTIONS } from './research-tree.js';
+import { ALT_FACTORY, ALT_AIRFIELD } from './base-works-alt.js';
 import { buildFactory, buildAirfield, buildPad } from './base-military.js';
 import { buildHq, HQ } from './base-hq.js';
 import { AIRFIELD } from './sim.js';
@@ -727,7 +728,8 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       const feed = new THREE.Mesh(BOX, mat(DK, false)); feed.scale.set(12 * S, 14 * S, 12 * S); feed.position.y = 124 * S; el.add(feed);
     } : null);
     // the weapons factory and the airfield at the back, each with its road to the barracks
-    const mustBuild = WORKS_FACTIONS.includes(facs[tm] ?? '') || facs[tm] === 'cartel'; // Terra Firma and Krasny Vektor see the works only once they have bought them, the Cartel never has them
+    const mustBuild = WORKS_FACTIONS.includes(facs[tm] ?? ''); // the works show only once they have been bought; Cartel and Rebels have their own improvised ones (base-works-alt.js)
+    const altOf = (key) => (key === 'factory' ? ALT_FACTORY : ALT_AIRFIELD)[facs[tm] ?? ''];
     for (const [key, make] of [['factory', buildFactory], ['airfield', buildAirfield]]) {
       if (mustBuild && !(key === 'factory' ? fact?.[tm] > 0 : airB?.[tm])) continue;
       const { back, side } = WORKS[key];
@@ -735,7 +737,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
         g.scale.setScalar(YARD_SCALE);
         const edge = (back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / YARD_SCALE, half = 215;
         k.box((edge + half) / 2, 0, edge - half, 44, 0, 1.6, skin() === 'desert' ? '#a98c60' : CON);
-        make({ P: parts(S), g, A, tm, S, mat, fx: fxOf(g), lv: Math.max(1, fact?.[tm] ?? 0) });
+        (altOf(key) ?? make)({ P: parts(S), g, A, tm, S, mat, fx: fxOf(g), lv: Math.max(1, fact?.[tm] ?? 0) });
       });
     }
     // the head quarters of the faction (base-hq.js), between the yard and the factory; AURORA has none yet
@@ -746,7 +748,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       buildHq(facs[tm], { P: parts(S), g, A, tm, S, mat, fx: fxOf(g), machine: (make) => movers.push({ kind: 'fn', g, team: tm, make }) });
     });
     // the landing places of the bombers: one stands from the start, each upgrade of the airfield adds one
-    for (let i = 0; i <= (air[tm] || 0) && !(mustBuild && !airB?.[tm]); i++) {
+    for (let i = 0; i <= (air[tm] || 0) && !(mustBuild && !airB?.[tm]) && !altOf('airfield'); i++) {
       const { back, side } = AIRFIELD.pads[i];
       add(-back / Q, side / Q, (k, g) => buildPad({ P: parts(S), g, A, i, mat, fx: fxOf(g) }));
     }

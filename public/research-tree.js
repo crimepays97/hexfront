@@ -95,8 +95,9 @@ export const NEEDS_BUILD = { // research -> [building, level]: the weapons facto
   logistik: ['air', 1], luftkampf: ['air', 1], herrschaft: ['air', 1],
   pax: ['meth', 1], capo: ['meth', 1], junta: ['meth', 1], // the Cartel: its take-off is the drug lab (Bene 18.12.2026)
 };
-/** Factions that must build the weapons factory and the airfield first. The Cartel has neither (it grows with the drug lab), the Rebels have both from the start. */
-export const WORKS_FACTIONS = ['aegis', 'krasny', 'aurora'];
+/** Factions that build the weapons factory and the airfield (all of them, the Cartel and the Rebels with their own improvised models and for 150,000 instead of 250,000). */
+export const CHEAP_WORKS = ['cartel', 'freedom'];
+export const WORKS_FACTIONS = ['aegis', 'krasny', 'aurora', 'cartel', 'freedom'];
 /** Why a research is blocked by a missing building: '' | 'fact' | 'airf' | 'meth'. built: { fact: level, air: 0|1, meth: 0|1 }. */
 export const buildBlock = (key, faction, built) => {
   const n = NEEDS_BUILD[key];

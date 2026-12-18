@@ -7,7 +7,7 @@ import { HOUSE, bossCarStep, bossIn, extortPay, extortRate, houseStep, makeHouse
 import { houseUpBook, houseUpCheck, houseUpStep, UP } from "./house-up.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
-import { buildBlock, WORKS_FACTIONS, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
+import { buildBlock, CHEAP_WORKS, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
 import { cardPrice, chipPrice, FORT_CARDS, fortOpen, placesOf, researchOpen, REK, TIER, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
 
 export const RT = {
@@ -48,7 +48,7 @@ export const RT = {
   oilPrice: 25, // money for one oil sold: 2.500 for a lot of 100
   chipPrice: 100, // money for one microchip sold: 10.000 for a lot of 100 (Ben 17.12.2026)
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
-  buildCost: { chip: 150_000, lab: 200_000, sat: 500_000, meth: 2_000_000, fact: 250_000, air: 250_000 }, // meth: the drug lab, only the Cartel (Bene 18.12.2026)
+  buildCost: { chip: 150_000, lab: 200_000, sat: 500_000, meth: 2_000_000, fact: 250_000, air: 250_000 }, buildCostCheap: 150_000, // meth: the drug lab, only the Cartel (Bene 18.12.2026)
   methRate: 15_000, // $/s of a standing drug lab
   strikeCool: 60 * 60,
   tacGrow: 1.5, // gunship and atom bomb: every use makes the next one of this side 50 % dearer (tacPrice)
@@ -212,7 +212,7 @@ export function createRt(seed, opts = {}) {
   b.sat = [false, false];
   b.meth = [false, false]; // the drug lab of the Cartel
   b.factLv = [0, 0]; // level of the weapons factory, 0 = not built
-  b.air = b.factions.map((f) => f === "freedom"); // the airfield (250,000): Terra Firma and Krasny Vektor must build it, the Rebels have one from the start, the Cartel none
+  b.air = [false, false]; // the airfield: 250,000, for the Cartel and the Rebels 150,000 (their own improvised models)
   b.fact = [false, false]; // the weapons factory (400,000): the armour research needs it (Bene 18.12.2026)
   b.gnss = [false, false];
   b.gnssAt = [-1e9, -1e9]; // tick of the last order or cancellation (RT.gnssLock)
@@ -434,7 +434,6 @@ function applyOne(b, team, a) {
   if (a?.type === "build") {
     if (a.key === "lab") return "bad"; // the research center is gone (Bene 18.12.2026)
     if (!Object.hasOwn(YARD, a.key) && a.key !== "fact" && a.key !== "air") return "bad";
-    if ((a.key === "fact" || a.key === "air") && b.factions?.[team] && !WORKS_FACTIONS.includes(b.factions[team])) return "faction"; // Cartel and Rebels build neither
     if (a.key === "meth" && b.factions?.[team] !== "cartel") return "faction"; // the drug lab is exclusive to the Cartel
     if (a.key === "chip" && b.factions?.[team] === "freedom") return "faction"; // the Rebels have no microchips: they collect scrap
     if (b.works[team][a.key] || (a.key === "oil" ? b.oilLv[team] > 0 : b[a.key][team])) return "built";
@@ -743,7 +742,7 @@ export const spawnExit = (b, team) => {
 };
 
 /** What a yard building costs this team (a faction can make it cheaper). */
-export const buildPrice = (b, team, key) => RT.buildCost[key] * (key === "sat" ? (b.fac?.[team]?.sat ?? 1) : 1);
+export const buildPrice = (b, team, key) => ((key === "fact" || key === "air") && CHEAP_WORKS.includes(b.factions?.[team] ?? "") ? RT.buildCostCheap : RT.buildCost[key]) * (key === "sat" ? (b.fac?.[team]?.sat ?? 1) : 1);
 /** Money per second of the GNSS licence for this team. */
 export const gnssPrice = (b, team) => RT.gnssCost * (b.fac?.[team]?.gnss ?? 1) * (b.research?.[team]?.uplink ? 0.6 : 1); // uplink (Satelliten-Uplink): −40 %
 /** Ticks the GNSS licence cannot be switched after an order (30 s with the uplink). */

@@ -4,7 +4,7 @@ import { icon } from './tablet-icons.js';
 import { facMods } from './factions.js';
 import { RT, workerPrice } from './rt.js';
 import { researchOpen } from './rt-cards.js';
-import { RESEARCH_KEYS, nodeOf, WORKS_FACTIONS } from './research-tree.js';
+import { RESEARCH_KEYS, nodeOf } from './research-tree.js';
 import { esc, num, priceK } from './hotbar.js';
 
 const T = {
@@ -43,7 +43,7 @@ export function yardbar(ctx) {
 /** The two building cards. Built ones open their window, the others are bought with one click. */
 export function yardCards(ctx) {
   const t = yardText(ctx.lang);
-  return BUILDINGS.filter((key) => (key !== 'meth' || ctx.faction === 'cartel') && !(key === 'fact' && ctx.faction && !WORKS_FACTIONS.includes(ctx.faction)) && !(key === 'air' && ctx.faction === 'cartel')).map((key) => { // the drug lab belongs to the Cartel alone
+  return BUILDINGS.filter((key) => (key !== 'meth' || ctx.faction === 'cartel')).map((key) => { // the drug lab belongs to the Cartel alone
     const has = built(ctx, key), left = ctx.works?.[key], off = !ctx.live || !!left || (!has && ctx.money < price(key, ctx));
     const under = left ? `${Math.round(100 * (1 - left / RT.buildTicks))} %` : key === 'air' && has ? `${1 + (ctx.airLv || 0)}/${1 + RT.airMax}` : key === 'fact' && has ? `${ctx.factLv || 1}/${RT.factMax}` : has ? (key === 'oil' ? t.level(ctx.oilLv) : key === 'chip' ? t.level(ctx.chipLv) : key === 'sat' && ctx.gnss ? 'GNSS' : '✓') : priceK(price(key, ctx), ctx.lang);
     const why = !ctx.live ? t.off : has ? t.open : ctx.money < price(key, ctx) ? t.need : t.build;
