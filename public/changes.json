@@ -4383,7 +4383,7 @@
     {
       "id": "ranking",
       "status": "test",
-      "version": 401,
+      "version": 420,
       "theme": "Spielmodus",
       "icon": "🏆",
       "title": "Ranked, Kampfkraft und Rangliste",
@@ -4403,6 +4403,33 @@
         {
           "sha": "b821e6f",
           "text": "Rangpunkte (public/rank.js), Ranked-Suche in der Lobby, Wertung im Raum, Leaderboard-Seite, Nachrechnen aus den bisherigen Spielen, Admin-Sperre, Tests."
+        },
+        {
+          "sha": "361e9e2",
+          "text": "Ranked ohne Tageslimit je Paar"
+        }
+      ],
+      "history": [
+        {
+          "id": "ranking-paarlimit",
+          "version": 420,
+          "theme": "Spielmodus",
+          "icon": "🏆",
+          "title": "Ranked: kein Tageslimit gegen dasselbe Konto",
+          "what": "Gegen denselben Spieler zählt jedes Ranked-Spiel, auch das vierte am Tag. Jede Wiederholung zählt nur halb so viel wie die davor.",
+          "try": "Zwei Konten spielen mehr als dreimal hintereinander Ranked gegeneinander: das vierte Spiel wird wieder gewertet, mit einem Achtel der Punkte.",
+          "why": "Die Spielerbasis ist noch zu klein für ein Limit je Paar.",
+          "details": [
+            "Das Limit von 3 Spielen je Paar und 24 Stunden ist weg.",
+            "Das Gewicht halbiert sich weiter mit jeder Wiederholung (1, 1/2, 1/4, 1/8, …).",
+            "Texte im Ranked-Menü und in der Rangliste angepasst."
+          ],
+          "commits": [
+            {
+              "sha": "361e9e2",
+              "text": "Ranked ohne Tageslimit je Paar"
+            }
+          ]
         }
       ]
     },
