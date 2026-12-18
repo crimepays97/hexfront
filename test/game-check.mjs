@@ -71,16 +71,21 @@ for (let i = 0; i < 9; i++) {
   if (i === 4) await shot("5-fight-near");
 }
 await shot("6-fight-close"); await p.waitForTimeout(1500); await shot("6-fight-close-b");
-// corpses and wrecks from close by: the renderer knows where they lie
-const lying = await p.evaluate(() => {
-  const h = window.__hf3d, out = [];
-  const c = [...(h?.corpses?.keys() ?? [])].filter((q) => q && q.x !== undefined).pop(); if (c) out.push(["corpse", c.x, c.y]);
-  const seen = new Set(); h?.scene?.traverse((o) => { const w = o.userData?.fall; if (w && !seen.has(w.kind) && seen.size < 3) { seen.add(w.kind); out.push(["wreck-" + w.kind, w.x, w.y]); } });
-  return out;
-});
-for (const [name, x, y] of lying) {
-  await p.evaluate(([a, b]) => window.__hf3d.R.focus(a, b, 14), [x, y]); // the nearest zoom of the game, centred on the place
-  await p.waitForTimeout(2500); await shot("7-" + name);
+// corpses and wrecks from close by. A body lies only 30 s, so the script watches (LIE_SECS, default 60) and goes there the moment one appears.
+const lying = [], seenKind = new Set();
+for (let i = 0, n = Number(process.env.LIE_SECS ?? 60) / 2; i < n && lying.length < 6; i++) {
+  const found = await p.evaluate((seen) => {
+    const h = window.__hf3d, out = [];
+    if (!seen.includes("corpse")) { const c = [...(h?.corpses?.keys() ?? [])].filter((q) => q && q.x !== undefined).pop(); if (c) out.push(["corpse", c.x, c.y]); }
+    for (const w of h?.decals?.keys() ?? []) if (w && w.kind && !seen.includes("wreck-" + w.kind) && !out.some((o) => o[0] === "wreck-" + w.kind)) out.push(["wreck-" + w.kind, w.x, w.y]);
+    return out.slice(0, 2);
+  }, [...seenKind]);
+  for (const [name, x, y] of found) {
+    seenKind.add(name); lying.push([name]);
+    await p.evaluate(([a, b]) => window.__hf3d.R.focus(a, b, 14), [x, y]); // the nearest zoom of the game, centred on the place
+    await p.waitForTimeout(900); await shot("7-" + name);
+  }
+  if (!found.length) await p.waitForTimeout(2000);
 }
 console.log("lying", lying.map((l) => l[0]).join(" ") || "none");
 // BASEROW=1: the own barracks row from close by, five places along it (own side = the lower x of the field for team 0)
