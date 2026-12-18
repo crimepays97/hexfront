@@ -1348,7 +1348,7 @@ export function createRenderer(cv) {
     sim(k) { if (k > 0) simReveal = k; else if (simReveal) { simReveal = 0; simView.dispose(); } },
   };
   let simReveal = 0, simWait = 0;
-  const simView = createSimView({ renderer, scene, camera, parent: ZG, f2w, flashLights: () => LIGHTS.map((s) => s.l), units: () => unitMap.values(), houses: () => (cityG ? cityG.owned() : []) });
+  const simView = createSimView({ renderer, scene, camera, parent: ZG, f2w, flashLights: () => LIGHTS.map((s) => s.l).concat(ZG.children.filter((o) => o.userData.hqfx)), units: () => unitMap.values(), houses: () => (cityG ? cityG.owned() : []) });
 
   // post: bloom only on really bright things (rim, projector, sparks)
   const AO = { radius: 0.08, strength: 0.85, size: 0.5, clear: 0.92 }; // world units (a house is about 0.3 high), how dark, share of the picture's size, what counts as unshaded
@@ -1382,6 +1382,7 @@ export function createRenderer(cv) {
   hqFxAttach({ THREE, renderer, scene, camera, composer, sun, hemi, ZG, dyn, f2w, skin, cam, lightParent: ZG, flashLights: LIGHTS, units: () => unitMap, following: () => FL, anchors: { bloom, tilt, ao }, W, H }); // hq-fx: what the effects may touch
   applySkin(); // the saved choice
   R.flash = flashLight; R.shot = shot; R.bomb = bombFx; R.rocket = rocketFx;
+  { const ev0 = shot.ev, taps = []; shot.ev = (e) => { for (const f of taps) f(e); return ev0(e); }; window.__hqfx.ctx().events = { on: (f) => taps.push(f), off: (f) => { const k = taps.indexOf(f); if (k >= 0) taps.splice(k, 1); } }; } // hq-fx: dyn-light.js listens to the events of the simulation (grenade, Javelin, shell hits) that have no light of their own; with no listener nothing changes
   R.debris = debris.burst; R.debrisClear = debris.clear;
   window.__hf3d = { R, camera, cam, HG, K, HGY, ZG, def, tcam, renderer, corpses, decals, scene, lodPx: (v) => (v === undefined ? LOD_PX : (LOD_PX = v)) }; // measuring hook for tests and the camera tools
   R.resize();
