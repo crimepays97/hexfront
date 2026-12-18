@@ -19,6 +19,7 @@ const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 } })
 const page = await ctx.newPage(), errors = [];
 page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
 page.on("console", (m) => { if (m.type() === "error") errors.push("console: " + m.text().slice(0, 300)); });
+let fails = 0;
 const wait = (ms) => page.waitForTimeout(ms);
 
 async function open(view) {
@@ -54,6 +55,7 @@ if (mode === "shots") {
     if (fx === "aa") for (const c of CROPS.filter((c) => c[0] === v)) { await crop(off, c.slice(2), `${dir}/${v}-crop-${c[1]}-off.jpg`); await crop(on, c.slice(2), `${dir}/${v}-crop-${c[1]}-on.jpg`); }
     const a = await sharp(off).raw().toBuffer(), b = await sharp(on).raw().toBuffer(); let d = 0, ch = 0; for (let i = 0; i < a.length; i++) { const x = Math.abs(a[i] - b[i]); d += x; if (x > 6) ch++; }
     console.log(v, "mean difference per channel", (d / a.length).toFixed(3), "of 255; share of values changed by more than 6:", (100 * ch / a.length).toFixed(2), "%");
+    if (fx === "grade" && !(d / a.length > 4 && d / a.length < 9.5)) { console.log("FAIL grade: mean difference", v, "should be 4 to 8 (limit 9.5 with the grain)"); fails++; } // visible at a direct comparison, but not heavy-handed
   }
 } else if (mode === "team") {
   await open("town");
@@ -73,7 +75,16 @@ if (mode === "shots") {
     const hue = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (d < 1e-6) return 0; let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return Math.round(((h * 60) + 360) % 360); };
     return names.map((k, i) => { const a = [...data.slice(i * 4, i * 4 + 3)], b = [...out.slice(i * 4, i * 4 + 3)]; return { name: k, before: a.map(enc), after: b.map(enc), hueBefore: hue(...a), hueAfter: hue(...b), finite: b.every(Number.isFinite) }; });
   });
-  for (const r of res) console.log(r.name.padEnd(16), "before", String(r.before).padEnd(12), "after", String(r.after).padEnd(12), "hue", r.hueBefore, "->", r.hueAfter, r.finite ? "" : "NOT FINITE");
+  const dh = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+  for (const r of res) {
+    console.log(r.name.padEnd(16), "before", String(r.before).padEnd(12), "after", String(r.after).padEnd(12), "hue", r.hueBefore, "->", r.hueAfter, r.finite ? "" : "NOT FINITE");
+    if (!r.finite) fails++;
+    if ((r.name === "ownBlue" || r.name === "enemyRed") && dh(r.hueBefore, r.hueAfter) > 6) { console.log("FAIL team colour", r.name, "changes its hue by more than 6 degrees"); fails++; }
+    if (r.name === "enemyRed" && r.after[0] < r.after[2] + 100) { console.log("FAIL red is no longer red"); fails++; }
+    if (r.name === "ownBlue" && r.after[2] < r.after[0] + 100) { console.log("FAIL blue is no longer blue"); fails++; }
+    if (r.name === "black" && r.after.some((c) => c > 12)) { console.log("FAIL black is lifted"); fails++; }
+    if (r.name === "blueShade" && r.after[2] < 60) { console.log("FAIL a dark team shade sinks"); fails++; }
+  }
 } else if (mode === "flicker") {
   for (const v of (process.argv[3] ? process.argv[3].split(",") : ["roofs", "alley"])) {
     await open(v);
@@ -121,4 +132,4 @@ if (mode === "shots") {
 }
 console.log("errors", errors.length ? errors : "none");
 await browser.close();
-process.exit(errors.length ? 1 : 0);
+process.exit(errors.length || fails ? 1 : 0);

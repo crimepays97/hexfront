@@ -90,6 +90,30 @@ if (mode === "shots" || mode === "lum") {
   const page = await open(browser);
   for (const name of names) {
     const sc = SCENES[name], dir = `${OUT}/${sc.fx === "lamps" ? "lamps" : "dyn-light"}`; mkdirSync(dir, { recursive: true });
+    if (sc.fx === "lamps") { // the light of a lantern is steady: both pictures are taken from the same page at nearly the same moment (6 frames apart),
+      // otherwise cloud shadows and the like drift between two runs and drown a difference of a few percent
+      await page.evaluate(() => window.__hqfx.enable("lamps", true));
+      await stage(page, sc); await step(page, 90); await act(page, sc.act);
+      let done = 0;
+      for (const f of sc.frames) {
+        await step(page, f - done); done = f;
+        const pair = {};
+        for (const on of [true, false]) {
+          await page.evaluate((on) => window.__hqfx.enable("lamps", on), on); await step(page, 6); done += 6;
+          const file = `${dir}/${name}-${on ? "on" : "off"}-f${f}.jpg`, png = await shotOf(page, file); pair[on ? "on" : "off"] = png;
+        }
+        const box = { left: 400, top: 200, width: 800, height: 500 }, a = await lumOf(pair.off, box), b = await lumOf(pair.on, box);
+        // the brightest local change: the 40 x 40 block that is brightest on the picture with the light on compared to the same block without it
+        const A = await sharp(pair.off).raw().toBuffer({ resolveWithObject: true }), B = await sharp(pair.on).raw().toBuffer(); let peak = 0, wide = 0, nb = 0;
+        for (let by = 0; by + 40 <= A.info.height; by += 40) for (let bx = 0; bx + 40 <= A.info.width; bx += 40) {
+          let s0 = 0, s1 = 0; for (let y = by; y < by + 40; y++) for (let x = bx; x < bx + 40; x++) { const i = (y * A.info.width + x) * A.info.channels; s0 += A.data[i] + A.data[i + 1] + A.data[i + 2]; s1 += B[i] + B[i + 1] + B[i + 2]; }
+          const rel = (s1 - s0) / Math.max(1, s0); peak = Math.max(peak, rel); wide += Math.max(0, rel); nb++;
+        }
+        console.log(name, `f${f}`, `mean ${a.toFixed(2)} -> ${b.toFixed(2)} (${(100 * (b / a - 1)).toFixed(1)} %)`, `brightest 40x40 block +${(100 * peak).toFixed(1)} %`, `mean of positive block changes +${(100 * wide / nb).toFixed(2)} %`);
+        if (mode === "lum") check(`${name} f${f}: no 40x40 block more than 80 % brighter (the lamp head itself is allowed to glow)`, peak < 0.8 || name === "wreck", +peak.toFixed(3));
+      }
+      continue;
+    }
     for (const on of [false, true]) {
       await page.evaluate(({ fx, on }) => { window.__hqfx.enable(fx, on); }, { fx: sc.fx, on });
       await stage(page, sc); await step(page, 90); // quiet before: old flashes and smoke are gone

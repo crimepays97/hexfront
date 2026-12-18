@@ -14,18 +14,18 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 /** The look per skin. All values chosen by the AI against the pictures in docs/packages/aaa-grafik/grade/ (Ben has not confirmed them). */
 export const LOOKS = {
   desert: {
-    exposure: 1.04,//        overall brightness before the curve
-    contrast: 1.12, //       > 1: steeper around the pivot (1 = unchanged)
-    pivot: 0.17,//           the linear brightness that stays where it is (a little above middle grey: the desert is a bright scene)
-    shadows: [0.82, 0.98, 1.22], //   tint of the dark end: cool, slightly teal
-    lights: [1.07, 0.99, 0.91], //    tint of the bright end: warm, sun on sand
-    balance: 0.22,//         the linear brightness where the tint is neutral
-    tint: 0.6, //           strength of the split toning (0 = none)
-    saturation: 1.06, //     a touch more colour; team blue and red stay apart (measured in test/hq-post1.mjs)
-    shoulder: 0.72, //       from this display value on the lights are rolled off towards 1
+    exposure: 1.0,//         overall brightness before the curve (the curve below keeps the middle where it was, the toning does not change brightness)
+    contrast: 1.15, //       > 1: steeper around the pivot (1 = unchanged); was 1.12, which could not be told from "off" (acceptance 18.12.2026)
+    pivot: 0.2,//            the linear brightness that stays where it is (a little above middle grey: the desert is a bright scene)
+    shadows: [0.74, 0.97, 1.34], //   tint of the dark end: clearly cool, teal-blue
+    lights: [1.09, 1.0, 0.89], //     tint of the bright end: warm, sun on sand
+    balance: 0.2,//          the linear brightness where the tint is neutral
+    tint: 0.8, //           strength of the split toning (0 = none)
+    saturation: 1.1, //      more colour in the middle tones; team blue and red stay apart (measured in test/hq-post1.mjs team)
+    shoulder: 0.76, //       from this display value on the lights are rolled off towards 1
     keepHue: 0.6, //         how much a light above the shoulder keeps its colour instead of turning white (0..1)
-    vignette: 0.17,//       how much darker the outermost corner is (0 = none)
-    vignetteStart: 0.5, //  distance from the middle (0..1, corner = 1) where the darkening begins
+    vignette: 0.3,//       how much darker the outermost corner is (0 = none)
+    vignetteStart: 0.38, //  distance from the middle (0..1, corner = 1) where the darkening begins
     grain: 0.022, //         strength of the grain in display values, strongest in the middle tones
   },
 };

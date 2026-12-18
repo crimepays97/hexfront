@@ -11,13 +11,17 @@ import { decoLayout } from '../city3d.js';
 import { HAS_WRECK } from '../models3d.js';
 
 const hash = (n) => { let h = (n ^ 0x9e3779b9) >>> 0; h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0; h = Math.imul(h ^ (h >>> 12), 0x297a2d39) >>> 0; return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
-// kind -> [colour, strength, reach in world units, priority, height in field units, flicker]
+// kind -> [colour, strength (candela, point light with square falloff and no stronger than at 10 field units; the sun adds about 4 to a surface in light, about 1 in shade), reach in world units (1 = 100 field units
+// = about 5 m), priority, height in field units, flicker]. By day (the only time there is): a lantern is a faint warm breath, a window gives nothing,
+// a fire or a burning wreck glows clearly but only a few metres around it (Ben's acceptance 18.12.2026: houses were burnt out orange by the first values).
 const KIND = {
-  lantern: [0xffc873, 0.6, 1.8, 0.55, 62, 0.06],
-  window: [0xffb55e, 0.16, 1.0, 0.35, 0, 0.03],
-  fire: [0xff9a3a, 0.8, 2.4, 1.0, 14, 0.22],
-  wreck: [0xff7d2a, 1.3, 3.0, 1.15, 16, 0.3],
+  lantern: [0xffd9a0, 0.03, 0.4, 0.55, 62, 0.06],
+  window: [0xffb55e, 0.012, 0.3, 0.35, 0, 0.03],
+  fire: [0xff9a3a, 0.03, 0.6, 1.0, 22, 0.22],
+  wreck: [0xff7d2a, 0.12, 0.9, 1.15, 16, 0.3],
 };
+const DIM = { lantern: 0.03, window: 0.03 };
+const WINDOWS = false; // windows by day: a light just outside a wall at a random place only burns a spot into the plaster (accepted: off; their places stay for a night mode)
 const FIRE_KINDS = new Set(['firePit', 'clayOven']);
 const SEE = 11; // world units around the point the camera looks at: sources farther away are not asked at all (cheap and nothing to see)
 
@@ -37,7 +41,8 @@ register('lamps', {
   skins: ['desert'],
   cost: 1.4, // ms per frame, node test/hq-fx.mjs cost <name>, 1600x900, 18.12.2026, under load of 7 parallel agents (the main session re-measures)
   init(ctx) {
-    return { ctx, city: null, srcs: [], focus: new ctx.THREE.Vector3(), dir: new ctx.THREE.Vector3(), p: new ctx.THREE.Vector3(), keys: new WeakMap(), n: 0 };
+    const T = ctx.THREE, col = {}; for (const k in KIND) col[k] = new T.Color(KIND[k][0]).multiplyScalar(DIM[k] ?? 1); // the budget ignores claims under 0.01: a faint light is claimed with a darker colour
+    return { ctx, col, city: null, srcs: [], focus: new ctx.THREE.Vector3(), dir: new ctx.THREE.Vector3(), p: new ctx.THREE.Vector3(), keys: new WeakMap(), n: 0 };
   },
   update(st, frame) {
     const { ctx } = st, L = ctx.lights, now = frame.now, S = frame.st || {};
@@ -47,7 +52,7 @@ register('lamps', {
         const k = d.kind === 'lantern' ? 'lantern' : FIRE_KINDS.has(d.kind) ? 'fire' : null; if (!k) return;
         st.srcs.push({ key: 'l' + n, kind: k, seed: n * 13 + 5, w: ctx.f2w(d.x, d.y, KIND[k][4]), house: -1 });
       });
-      windowSpots(S.city).forEach((s) => st.srcs.push({ key: 'w' + s.i, kind: 'window', seed: s.seed, w: ctx.f2w(s.x, s.y, s.z), house: s.i }));
+      if (WINDOWS) windowSpots(S.city).forEach((s) => st.srcs.push({ key: 'w' + s.i, kind: 'window', seed: s.seed, w: ctx.f2w(s.x, s.y, s.z), house: s.i }));
     }
     // where the camera looks on the ground
     const cam = ctx.camera; cam.getWorldDirection(st.dir);
@@ -57,7 +62,7 @@ register('lamps', {
     const ask = (key, w, kd, seed, scale = 1) => {
       const d = near(w); if (d > SEE) return;
       const t = now / 1000, k = KIND[kd], fl = 1 + k[5] * (Math.sin(t * 9 + hash(seed) * 6.28) * 0.6 + Math.sin(t * 23 + hash(seed + 1) * 6.28) * 0.4);
-      L.claim(key, w, k[0], k[1] * fl * scale, k[2], k[3] / (1 + d / 5));
+      L.claim(key, w, st.col[kd], k[1] * fl * scale, k[2], k[3] / (1 + d / 5));
     };
     for (const s of st.srcs) { if (s.kind === 'window' && S.city[s.house] && S.city[s.house].dead) continue; ask(s.key, s.w, s.kind, s.seed); }
     for (const w of S.WR || []) { // burning wrecks (the fire of a vehicle that is still burning); wrecks without fire only smoulder: no light
