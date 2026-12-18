@@ -1,0 +1,172 @@
+{
+ "files": [
+  {
+   "file": "ak-shot.wav",
+   "bytes": 114704,
+   "seconds": 1.3,
+   "usedBy": [
+    "eli-sfx.js"
+   ]
+  },
+  {
+   "file": "diplomacy-fails.m4a",
+   "bytes": 3167214,
+   "seconds": null,
+   "usedBy": [
+    "music.js"
+   ]
+  },
+  {
+   "file": "fal-shots.wav",
+   "bytes": 635084,
+   "seconds": 7.2,
+   "usedBy": [
+    "fal-sfx.js"
+   ]
+  },
+  {
+   "file": "flesh-hits.wav",
+   "bytes": 366956,
+   "seconds": 4.16,
+   "usedBy": [
+    "flesh-sfx.js"
+   ]
+  },
+  {
+   "file": "frenemies.m4a",
+   "bytes": 1759178,
+   "seconds": null,
+   "usedBy": [
+    "music.js"
+   ]
+  },
+  {
+   "file": "krasny-01.mp3",
+   "bytes": 4740701,
+   "seconds": null,
+   "usedBy": [
+    "music.js"
+   ]
+  },
+  {
+   "file": "m16-shots.wav",
+   "bytes": 436634,
+   "seconds": 4.95,
+   "usedBy": [
+    "m16-sfx.js"
+   ]
+  },
+  {
+   "file": "m1919-shot.mp3",
+   "bytes": 32392,
+   "seconds": null,
+   "usedBy": [
+    "mg-sfx.js"
+   ]
+  },
+  {
+   "file": "mini-fire.mp3",
+   "bytes": 229878,
+   "seconds": null,
+   "usedBy": [
+    "mini-sfx.js"
+   ]
+  },
+  {
+   "file": "mini-spin.mp3",
+   "bytes": 65828,
+   "seconds": null,
+   "usedBy": [
+    "mini-sfx.js"
+   ]
+  },
+  {
+   "file": "mortar-shot.mp3",
+   "bytes": 156734,
+   "seconds": null,
+   "usedBy": [
+    "mortar-sfx.js"
+   ]
+  },
+  {
+   "file": "mortar.mp3",
+   "bytes": 245551,
+   "seconds": null,
+   "usedBy": [
+    "mortar-sfx.js"
+   ]
+  },
+  {
+   "file": "ochotnik.wav",
+   "bytes": 238184,
+   "seconds": 2.7,
+   "usedBy": [
+    "ochotnik-sfx.js"
+   ]
+  },
+  {
+   "file": "pistol-shots.wav",
+   "bytes": 370484,
+   "seconds": 4.2,
+   "usedBy": [
+    "pistol-sfx.js"
+   ]
+  },
+  {
+   "file": "rek-shots.wav",
+   "bytes": 299924,
+   "seconds": 3.4,
+   "usedBy": [
+    "rek-sfx.js"
+   ]
+  },
+  {
+   "file": "rpg.wav",
+   "bytes": 229364,
+   "seconds": 2.6,
+   "usedBy": [
+    "rpg-sfx.js"
+   ]
+  },
+  {
+   "file": "soundtrack.m4a",
+   "bytes": 3452591,
+   "seconds": null,
+   "usedBy": [
+    "music.js"
+   ]
+  },
+  {
+   "file": "tigr-mg.wav",
+   "bytes": 164716,
+   "seconds": 1.87,
+   "usedBy": [
+    "tigr-sfx.js"
+   ]
+  },
+  {
+   "file": "upgrade.wav",
+   "bytes": 186380,
+   "seconds": 2.11,
+   "usedBy": [
+    "upgrade-sfx.js"
+   ]
+  },
+  {
+   "file": "uzi-loop.wav",
+   "bytes": 253178,
+   "seconds": 2.87,
+   "usedBy": [
+    "uzi-sfx.js"
+   ]
+  },
+  {
+   "file": "zar-shot.mp3",
+   "bytes": 194396,
+   "seconds": null,
+   "usedBy": [
+    "zar-sfx.js"
+   ]
+  }
+ ]
+}

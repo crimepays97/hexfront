@@ -1,7 +1,7 @@
 // Level layer for every sound (Paket docs/packages/sound-mixer.md). Each sound key owns ONE gain node in front of the master
 // (`keyBus`), so a trim in dB, mute/solo and the peak meter of the sound page all live in one place and the game's own numbers
 // (`.85`, `1.75` …) stay untouched. At 0 dB with no meter and no mute the bus IS the master: behaviour is exactly as before.
-// Keys: 'm16' (field sounds, `sfx()`), 'ui.hover' (interface, `uiSnd()`), 'ev.tick' (events: tick, research done, countdown …).
+// Keys are channel ids of sound-registry.js: 'sfx:m16' (field sounds, sfx()), 'ui:hover' (interface, uiSnd()), 'ev:tick' (events with their own function).
 import { byChannel, GROUPS } from './sound-registry.js';
 const groupOf = (k) => byChannel[k]?.group ?? 'events';
 
