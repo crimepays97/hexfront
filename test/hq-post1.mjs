@@ -13,7 +13,7 @@ const BASE = process.env.BASE_URL ?? "http://127.0.0.1:8902", mode = process.arg
 const OUT = process.env.OUT ?? "docs/packages/aaa-grafik";
 const VIEWS = { town: "n=60&x=5300&y=1600&zoom=6", near: "n=60&x=5300&y=1600&zoom=13", overview: "n=60", roofs: "n=0&x=5600&y=2300&zoom=9&yaw=0.6&tilt=0.8", alley: "n=20&x=5000&y=1519&zoom=14&yaw=1.2&tilt=0.14" };
 // crops for aa: [view, name, x, y, w, h] in the 1600 x 900 picture, shown 8 times as large
-const CROPS = (process.env.CROPS ? JSON.parse(process.env.CROPS) : [["roofs", "a", 700, 380, 200, 112], ["alley", "a", 700, 300, 200, 112], ["near", "a", 700, 394, 200, 112], ["town", "a", 700, 394, 200, 112]]);
+const CROPS = (process.env.CROPS ? JSON.parse(process.env.CROPS) : [["roofs", "lamp", 580, 380, 200, 112], ["roofs", "flag", 480, 260, 200, 112], ["alley", "line", 440, 220, 200, 112], ["alley", "lantern", 800, 220, 200, 112]]);
 const browser = await chromium.launch({ channel: "msedge", args: ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"] });
 const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
 const page = await ctx.newPage(), errors = [];

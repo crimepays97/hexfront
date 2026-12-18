@@ -28,7 +28,7 @@ export const LENS = {
   flashMin: 20, //       flash lights weaker than this are muzzle flashes, not explosions
   nearBase: 5, //        an explosion reaches the lens within this distance (world units; the field is 114 wide) ...
   nearPerInt: 0.1, //    ... plus this per unit of its strength (a wreck 26 -> 7.6, an atom bomb 220 -> 27)
-  followSand: 0.6, followDrops: 0.3, // how much dirt the lens of the follow camera always carries (0..1)
+  followSand: 0.8, followDrops: 0.3, // how much dirt the lens of the follow camera always carries (0..1)
   sandFade: 0.16, dropFade: 0.3, //    per second: dirt from an explosion is gone after about 20 s (sand) and 10 s (drops)
 };
 
@@ -43,7 +43,7 @@ function makeDirt(T) {
     const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(W - 1, Math.ceil(cx + r)), y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(H - 1, Math.ceil(cy + r));
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const d = Math.hypot(x - cx, y - cy) / r; if (d >= 1) continue; const v = a * ((1 - d) ** pw + ring * Math.max(0, 1 - Math.abs(d - 0.82) / 0.18) * 0.6); const i = y * W + x; sand[i] = Math.min(1, sand[i] + v); }
   };
-  for (let i = 0; i < 1500; i++) { const [x, y] = place(0.12); blob(x, y, 0.9 + rnd() * rnd() * 3.4, 0.35 + rnd() * 0.65, 1.3, 0); } // grains
+  for (let i = 0; i < 1500; i++) { const [x, y] = place(0.12); blob(x, y, 1.1 + rnd() * rnd() * 4.6, 0.4 + rnd() * 0.6, 1.3, 0); } // grains
   for (let i = 0; i < 46; i++) { const [x, y] = place(0.05); blob(x, y, 7 + rnd() * 20, 0.05 + rnd() * 0.1, 0.5, 1); } // specks out of focus: a soft disc with a slightly brighter ring
   for (let i = 0; i < 26; i++) { // clusters: a gust of sand that stuck
     const [cx, cy] = place(0.05), n = 20 + Math.floor(rnd() * 40), sp = 14 + rnd() * 30;
@@ -81,7 +81,7 @@ void main() {
   vec3 dirt = texture2D(tDirt, vUv).rgb;
   vec2 dn = (dirt.gb - 0.4980) * 2.0; float dm = min(length(dn), 1.0); if (dm < 0.02) { dn = vec2(0.0); dm = 0.0; }
   float wet = uDirt.y;
-  vec2 uv = clamp(vUv - dn * 0.045 * wet, 0.0, 1.0); // a drop is a small lens: it shows what lies towards its far side
+  vec2 uv = clamp(vUv - dn * 0.02 * wet, 0.0, 1.0); // a drop is a small lens: it shows what lies towards its far side
   float rad = uFx.x + edge * uFx.y + dm * wet * 2.5 * uFx.w; // blur radius in pixels
   vec2 ca = p * edge * uFx.z;
   vec3 c = tap(uv, ca);
@@ -101,7 +101,7 @@ void main() {
     vec3 g = texture2D(tDiffuse, clamp(vUv + vec2(0.11, 0.07), 0.0, 1.0)).rgb + texture2D(tDiffuse, clamp(vUv + vec2(-0.09, 0.1), 0.0, 1.0)).rgb
            + texture2D(tDiffuse, clamp(vUv + vec2(0.08, -0.11), 0.0, 1.0)).rgb + texture2D(tDiffuse, clamp(vUv + vec2(-0.1, -0.08), 0.0, 1.0)).rgb;
     float glow = min(dot(clamp(g, 0.0, 24.0), LUM) * 0.25, 2.5) + uDirt.z;
-    c = c * (1.0 - 0.5 * sand) + sand * glow * vec3(0.36, 0.31, 0.24); // a grain shadows the picture and scatters warm light
+    c = c * (1.0 - 0.7 * sand) + sand * glow * vec3(0.36, 0.31, 0.24); // a grain shadows the picture and scatters warm light
     float rimLight = smoothstep(0.55, 0.95, dm) * max(-dn.y * 0.7 - dn.x * 0.4, 0.0); // the upper left rim of a drop catches the sky
     c += rimLight * wet * glow * vec3(0.3);
     c *= 1.0 - 0.12 * wet * smoothstep(0.0, 0.3, dm) * (1.0 - dm); // and its body is a touch darker
