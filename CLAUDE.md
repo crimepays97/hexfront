@@ -195,6 +195,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - `hal` **Halcón** (nach dem H145M, ohne Hoheitszeichen, Tarnfarben): **Werte von Ben nicht genannt, von der KI an der Cobra orientiert: 600.000 $ (Einheit 580.000 + 2 Mann), 50 Chips, HP 750 (Bene 18.12.2026, vorher 650), Tempo 130, Reichweite 650, MG-Dreiersalve, Boden und Luft, Öl 1,5/s; Name KI-gewählt.** Modell `model-halcon.js`.
 - Alle drei haben Modell und Wrack, Karten-Texte, Admin-Namen. Test `test/cartel-military.test.ts`. Bene baut parallel weitere Kartell-Einheiten: Überschneidungen gemeinsam prüfen.
 
+## Tigr: Browning-M1919-Schussgeräusch (18.12.2026, Bene)
+
+- Eine Aufnahme `public/audio/tigr-mg.wav` (mono 44,1 kHz, 8 Ausschnitte zu je 0,4 s Dauerfeuer, je etwa drei Schüsse, an einem Schuss angesetzt; das Nachladen am Anfang der Quelldatei ist nicht enthalten), Modul `public/tigr-sfx.js` (`tigrShot`, `preloadTigr`; ein Ausschnitt je Feuer-Ereignis, nie zweimal derselbe hintereinander, Höhe ±3 %, Lautstärke ±10 %). Schlüssel `tgr` für `u.t==='tgr'` (nur der Tigr; der APC bleibt beim alten `sol`), Drossel 120 ms. Quell-MP3 nicht im Repo.
+
 ## Ochotnik: Scharfschützen-Schuss mit Nachladen (18.12.2026, Bene)
 
 - Eine Aufnahme `public/audio/ochotnik.wav` (mono 44,1 kHz; Repetieren/Verschluss 0–1,1 s, Schuss ab 1,1 s, 1,6 s lang), Modul `public/ochotnik-sfx.js` (`ochotnikShot`, `preloadOchotnik`; Zufallshöhe ±3 %, Lautstärke ±10 %). Schlüssel `och` für `u.w==='snk'` (Ochotnik; der Terra-Firma-Scharfschütze `snp` behält den alten Klang). Der Schuss spielt beim Abfeuern, **0,9 s später** das Repetieren (60 % Lautstärke) als Nachladegeräusch zwischen zwei Schüssen (er schießt nur alle 5,5 s). Quell-MP3 nicht im Repo.
