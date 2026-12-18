@@ -1966,7 +1966,7 @@
     {
       "id": "punkte-ziel-anzeige",
       "status": "test",
-      "version": 299,
+      "version": 304,
       "theme": "Spielregeln",
       "icon": "💵",
       "title": "Zielpunktzahl 4000 und neue Punkteanzeige oben",
@@ -1983,6 +1983,34 @@
         {
           "sha": "8eee5e1",
           "text": "Zielpunktzahl 4000, neue Punkteanzeige oben, Schrott-Rechnung"
+        },
+        {
+          "sha": "ce214d5",
+          "text": "Punkteanzeige schlanker und kleiner"
+        }
+      ],
+      "history": [
+        {
+          "id": "schlank",
+          "version": 304,
+          "theme": "Spielregeln",
+          "icon": "💵",
+          "title": "Punkteanzeige schlanker und kleiner",
+          "what": "Die Anzeige oben in der Mitte ist deutlich schlanker und kleiner. Die Häuserverteilung ist jetzt das große Mittelstück, die Punkte sind nur noch dünne Linien darunter.",
+          "try": "Ein Spiel gegen den Bot starten: oben stehen Namen und Zeit klein, darunter der große Häuserbalken mit den Zahlen links und rechts und einer Mittelmarke, darunter dünne Punktebalken und eine schmale Tick-Leiste.",
+          "why": "Ben fand die Anzeige zu klobig; der Fokus soll auf den Häusern bleiben und schöner aussehen.",
+          "details": [
+            "Breite und Höhe etwa halbiert (gemessen 576 × 135 px bei 1600 × 900, vorher breiter und rund 230 px hoch).",
+            "Häuserbalken mit Farbverlauf, Glanzkante und Mittelmarke, Zahlen groß links (meine) und rechts (gegnerische).",
+            "Punkte nur noch als dünne Balken, meine links, gegnerische rechts; Tick-Leiste 10 px.",
+            "Kein eigener Rahmen mehr um Punkte und Häuser."
+          ],
+          "commits": [
+            {
+              "sha": "ce214d5",
+              "text": "Punkteanzeige schlanker und kleiner"
+            }
+          ]
         }
       ]
     },
