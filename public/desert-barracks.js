@@ -17,9 +17,10 @@ const pick = (r, a) => a[Math.floor(r() * a.length)];
 // a sandbag wall, 23 high: single bags in two courses, the upper one shifted by half a bag (colours only from the palette above, so no extra draw call)
 const bags = (k, x, y, L, W, z = 2) => {
   const along = W >= L, len = along ? W : L, n = Math.max(1, Math.round(len / 15)), step = len / n;
-  for (let c = 0; c < 2; c++) for (let i = 0; i < n - c; i++) {
-    const o = -len / 2 + step * (i + 0.5 + c * 0.5), bl = step - 1.2, bw = (along ? L : W) - c * 3, col = (i + c) % 2 ? BAG : BAG2;
-    along ? k.box(x, y + o, bw, bl, z + c * 12, c ? 10 : 12, col) : k.box(x + o, y, bl, bw, z + c * 12, c ? 10 : 12, col);
+  const put = k.bag || k.box;
+  for (let c = 0; c < 3; c++) for (let i = 0; i < n - (c % 2); i++) { // three courses of filled bags in a bond, each a little turned and shifted
+    const o = -len / 2 + step * (i + 0.5 + (c % 2) * 0.5), bl = step + 1.6, bw = (along ? L : W) - c * 1.2 + 1, col = (i + c) % 2 ? BAG : BAG2, w = Math.sin(i * 12.9 + c * 4.1 + x + y), da = w * 0.07, sh = w * 0.7;
+    along ? put(x + sh, y + o, bw, bl, z + c * 6.9, 8.6, col, da) : put(x + o, y + sh, bl, bw, z + c * 6.9, 8.6, col, da);
   }
 };
 const crate = (k, x, y, s, z, col) => { k.box(x, y, s, s * 1.1, z, s, col); k.box(x, y, s + 0.8, s * 1.1 + 0.8, z + s - 2.2, 2.2, SD4); for (const d of [-0.3, 0.3]) k.box(x, y + d * s * 1.1, s + 0.7, 1.4, z, s - 2.2, DK); }; // s about 14: a lid and two battens
@@ -32,11 +33,20 @@ const door = (k, x, y, wd = 24, hh = DOOR, z = 2) => { // a plank door in a fram
   for (const h of [0.2, 0.72]) k.box(x + 1.1, y, 0.5, wd - 2, z + hh * h, 2.2, '#2a2620');
   k.box(x + 1.6, y + wd * 0.33, 1.2, 1.6, z + hh * 0.46, 1.6, POLE); k.box(x + 4, y, 8, wd + 10, z - 1.5, 2.6, SD4);
 };
-const win = (k, x, y, z, wd = 13, hh = 22) => { // a window: dark opening, sill, lintel, a cross bar, and on some a shutter left ajar
-  k.box(x, y, 1.4, wd, z, hh, '#2a2620'); k.box(x + 0.5, y, 2.4, wd + 5, z - 2.5, 2.5, SD4); k.box(x + 0.4, y, 1.8, wd + 3, z + hh, 2.2, SD4);
-  k.box(x + 0.9, y, 0.5, 0.9, z, hh, POLE); k.box(x + 0.9, y, 0.5, wd, z + hh * 0.55, 0.9, POLE);
-  const pick3 = Math.abs(Math.round(x * 3 + y * 7 + z)) % 4;
-  if (pick3 < 2) { const s = pick3 ? 1 : -1, col = pick3 ? GRN : RUST; k.box(x + 1.3, y + s * (wd / 2 + wd * 0.24), 0.9, wd * 0.48, z, hh, col); for (const h of [0.25, 0.7]) k.box(x + 1.8, y + s * (wd / 2 + wd * 0.24), 0.5, wd * 0.48, z + hh * h, 1, DK); }
+// a window: dark opening, sill, lintel, a cross bar. da turns it with its wall (round tower). Shutters come as a pair, each leaf half the window wide,
+// so they really close it: both open flat on the wall (three in four windows), or one leaf shut over its half of the opening.
+const win = (k, x, y, z, wd = 13, hh = 22, da = 0, shut = true) => {
+  const ca = Math.cos(da), sa = Math.sin(da), b = (dx, dy, L, W, zz, h, col) => k.box(x + dx * ca - dy * sa, y + dx * sa + dy * ca, L, W, zz, h, col, da);
+  b(0, 0, 1.4, wd, z, hh, '#2a2620'); b(0.5, 0, 2.4, wd + 5, z - 2.5, 2.5, SD4); b(0.4, 0, 1.8, wd + 3, z + hh, 2.2, SD4);
+  b(0.9, 0, 0.5, 0.9, z, hh, POLE); b(0.9, 0, 0.5, wd, z + hh * 0.55, 0.9, POLE);
+  const pick4 = Math.abs(Math.round(x * 3 + y * 7 + z)) % 4;
+  if (!shut || pick4 === 3) return;
+  const col = pick4 === 1 ? RUST : GRN, lw = wd / 2;
+  for (const s of [-1, 1]) {
+    const closed = pick4 === 2 && s > 0, cy = closed ? s * lw / 2 : s * (wd / 2 + lw / 2 + 1.7), dx = closed ? 1.5 : 1.2;
+    b(dx, cy, 0.9, lw - 0.3, z, hh, col); for (const h of [0.12, 0.3, 0.48, 0.66, 0.84]) b(dx + 0.5, cy, 0.4, lw - 1.6, z + hh * h, 0.8, DK); // the leaf and its slats
+    for (const h of [0.2, 0.75]) b(dx + 0.5, cy - (closed ? -1 : 1) * s * (lw / 2 - 0.5), 0.5, 1, z + hh * h, 2, '#2a2620'); // hinges on the window side
+  }
 };
 // ---------- deco in the scale of the town houses (all of it scenery: no obstacle, no hit box)
 const parapet = (k, x, y, L, W, z, col = SD2, hh = 7, t = 3) => { // a low wall round a flat roof, two wooden water spouts to the front
@@ -142,8 +152,8 @@ const COMPOUNDS = [
     const th = 170, tx = c.f - 52;
     k.cyl(tx, y, 36, 2, th, SD); k.cyl(tx, y, 41, th + 2, 7, SD2);
     for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283; k.box(tx + Math.cos(a) * 39, y + Math.sin(a) * 39, 8, 8, th + 9, 14, SD3); }
-    door(k, tx + 35, y, 22); for (const a of [0.8, 2.4, 4.1]) win(k, tx + Math.cos(a) * 36, y + Math.sin(a) * 36, 100, 11, 22);
-    win(k, tx + 35, y, 100, 11, 22); k.box(tx + 36, y, 1.5, 32, 60, 3, c.A);
+    door(k, tx + 35, y, 22); for (const a of [0.8, 2.4, 4.1]) win(k, tx + Math.cos(a) * 36, y + Math.sin(a) * 36, 100, 11, 22, a, false); // turned with the round wall, no shutters (a flat leaf would stand off it)
+    win(k, tx + 35, y, 100, 11, 22, 0, false); k.box(tx + 36, y, 1.5, 32, 60, 3, c.A);
     pole(k, tx, y, th + 9, 56, 1.8); c.fx.flag(tx, y, th + 60, 52, 30, -Math.PI / 2, 2); c.fx.blink(tx, y, th + 68, '#ff4a2a', 1);
     bags(k, c.f - 4, y - 56, 12, 40); bags(k, c.f - 4, y + 52, 12, 40);
     tent(k, c.B + 44, y - 66, 80, 60, 50, CV[0]); tent(k, c.B + 42, y + 64, 74, 54, 46, CV[1]);

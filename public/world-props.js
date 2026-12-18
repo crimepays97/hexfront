@@ -356,13 +356,30 @@ export function cart(k, x, y, a, r) {
 }
 
 // ---------------------------------------------------------------- sandbags
+/** A filled sandbag: a pillow with a rounded-rectangle outline, flatter underneath, its ends drooping a little, a tied neck at one end.
+ *  Fine facets and a shade running from the dark underside to the lit top make it read as cloth, not as a stone. */
+function sack(k, C, rx, ry, rz, a, col, r) {
+  const M = 12, N = 6, ca = Math.cos(a), sa = Math.sin(a), sq = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e), rows = [], f = 1 + (r() - 0.5) * 0.1, droop = 0.1 + r() * 0.14;
+  const at = (lx, ly, z) => [C[0] + lx * ca - ly * sa, C[1] + lx * sa + ly * ca, C[2] + z, 0];
+  for (let j = 1; j < N; j++) {
+    const ph = -Math.PI / 2 + (j / N) * Math.PI, cz = Math.pow(Math.cos(ph), 0.55), sz = Math.sin(ph), row = [];
+    for (let i = 0; i < M; i++) {
+      const th = (i / M) * TAU, lx = sq(Math.cos(th), 0.55) * cz * rx, ly = sq(Math.sin(th), 0.7) * cz * ry;
+      row.push({ p: at(lx, ly, (sz < 0 ? sz * 0.7 : sz) * rz - droop * rz * (lx / rx) ** 2), c: shade(col, f * (0.72 + 0.34 * (sz + 1) / 2)) });
+    }
+    rows.push(row);
+  }
+  for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < M; i++) { const A = rows[j][i], B = rows[j][(i + 1) % M], D = rows[j + 1][i], E = rows[j + 1][(i + 1) % M]; k.quad(A.p, B.p, E.p, D.p, col, C, [A.c, B.c, E.c, D.c]); }
+  for (const [row, z, sh] of [[rows[0], -0.7 * rz, 0.72], [rows[rows.length - 1], rz, 1.06]]) { const pole = at(0, 0, z), pc = shade(col, f * sh); for (let i = 0; i < M; i++) { const A = row[i], B = row[(i + 1) % M]; k.tri(pole, A.p, B.p, col, C, [pc, A.c, B.c]); } }
+  const n0 = at(rx * 0.99, 0, -droop * rz); k.box(n0[0], n0[1], 2.2, ry * 0.42, n0[2] - 0.9, 1.8, shade(col, 0.82), a); // the tied neck
+}
 export function sandbags(k, x, y, ang, n, r) {
   const f = frame(x, y, ang), layers = 2 + (r() < 0.4 ? 1 : 0), tone = [pick(r, ['#b7a67a', '#a8976c', '#c2b184']), pick(r, ['#a8976c', '#b7a67a'])];
   mt(M.canvas); for (let L = 0; L < layers; L++) {
     const m = L === 0 ? n : n - (L % 2), off = L % 2 ? 7.5 : 0;
     for (let i = 0; i < m; i++) {
       const p = f((i - (m - 1) / 2) * 14.4 + (L % 2 ? 0 : 0), (L === 2 ? 0.8 : 0) + rr(r, -0.7, 0.7)), c = vary(pick(r, [...tone, '#b9a878']), r, 0.14);
-      lump(k, [p[0], p[1], L * 5.4 + 3.2], 8.3, 5.6, 3.7, ang + rr(r, -0.1, 0.1), c, r, { jit: 0.22, g: 0.2 });
+      sack(k, [p[0], p[1], L * 5.2 + 2.8], 8.2, 5.4, 3.6, ang + rr(r, -0.1, 0.1), c, r);
     }
     void off;
   }

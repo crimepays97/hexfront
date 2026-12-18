@@ -59,6 +59,13 @@ const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL = new THREE.CylinderGeometry(1, 1, 1, 14);
 // roof prism (ridge along the width axis) and pyramid: a box whose top face is pulled together, so it still merges with the other parts
 const PRISM = new THREE.BoxGeometry(1, 1, 1), PYR = new THREE.BoxGeometry(1, 1, 1);
+// a sandbag: a ball squared off towards a box (as in model-mgx.js), so bags lie flat on one another and still look filled
+const BAGGEO = (() => {
+  const geo = new THREE.SphereGeometry(0.5, 8, 5), p = geo.attributes.position, sq = (v, e) => Math.sign(v) * 0.5 * Math.pow(Math.min(1, Math.abs(v) * 2), e);
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, sq(p.getX(i), 0.5), sq(p.getY(i), 0.62), sq(p.getZ(i), 0.62));
+  geo.computeVertexNormals();
+  return geo;
+})();
 for (const [g, both] of [[PRISM, false], [PYR, true]]) {
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { p.setX(i, 0); if (both) p.setZ(i, 0); }
@@ -112,6 +119,7 @@ export function kit(parent, ghost, dyn, force) {
       return m;
     },
     prism(lx, ly, L, Wd, z, h, col, da = 0) { const m = put(PRISM, lx, ly, z, L, Wd, h, col); m.position.y = (z + h / 2) * S; m.rotation.y = -da; return m; },
+    bag(lx, ly, L, Wd, z, h, col, da = 0) { const m = put(BAGGEO, lx, ly, z, L, Wd, h, col); m.position.y = (z + h / 2) * S; m.rotation.y = -da; return m; },
     pyr(lx, ly, L, Wd, z, h, col, da = 0) { const m = put(PYR, lx, ly, z, L, Wd, h, col); m.position.y = (z + h / 2) * S; m.rotation.y = -da; return m; },
     cyl(lx, ly, r, z, h, col) {
       const m = put(CYL, lx, ly, z, r, r, h, col);
