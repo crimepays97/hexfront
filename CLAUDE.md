@@ -421,6 +421,15 @@ Ben: Neue Modelle dürfen nicht in einen Cartoon-Stil kippen. Alles im Spiel mus
 6. **Beweglich ist, was am Vorbild beweglich ist** (Turm, Rohr, Rückstoß, Räder und Ketten rollen mit `m.dist`, Rotoren) und jedes Fahrzeug hat ein **Wrack** (`HAS_WRECK`), siehe Bomber-Abschnitt.
 7. **Abnahme vor dem Push:** echter Screenshot des Modells (lebend und `&wreck=1`) in `/model-view.html`, nahe genug (zoom 2) und neben dem vorhandenen Gegenstück verglichen; wirkt es einfacher, glatter, bunter oder runder als das Vergleichsmodell, ist es nicht fertig. Konsole ohne Fehler. Die Abnahme steht im Paket des Modells.
 
+## Folgen-Kamera (seit 18.12.2026, Ben)
+
+- Im Fenster einer angeklickten Einheit (`unit-stats.js`) steht der Knopf „Folgen“ mit Kamerasymbol (nicht bei `wire` und Geistern). `followStart` in `game.js`, die Kamera selbst in `render3d.js` (`followStep`, `R.follow(u)`, `R.following()`): Augenhöhe aus der Modellhöhe, Soldat 0,9, Fahrzeug 0,68, Hubschrauber 0,55; Blick zum Ziel (`u.tg`), sonst Gehrichtung (Soldat, plus Umschau `u.lk`) oder Fahrtrichtung; weiches Nachführen; eigenes Modell ausgeblendet, Sichtfeld 72°, `near` 0,02, Tilt-Shift aus. Ende: Esc, Balken `#followbar`, Tod oder Ablauf der Einheit (Ereignis `hexfront-follow-end`). `window.hexfront.follow(id)` und `.pick(id)` sind Testhaken.
+
+## Mangel-Signale und große Meldungen (seit 18.12.2026, Ben)
+
+- Alle Meldungen (`msg()` in `game.js`, `#msg` in `tablet-head.css`) stehen groß etwas über der Bildschirmmitte. Scheitert ein Kauf an Geld, Chips oder Schrott, nennt `lackMsg` die Ressource und die fehlende Menge (nur bei Karten; sonst ohne Menge), die Anzeige blinkt einmal (`.lack-pulse`), bei Chips auch die Chipfabrik (`R.pulse`), dazu der Doppelton `uiSnd('lack')`. **Geld und Schrott haben kein Produktionsgebäude und leuchten nur in der Anzeige (Annahme).**
+- Öl leer (`b.dry[ME]`, `dryWatch` in `game.js`): alle 2 s `uiSnd('alarm')`, die Ölanzeige pulsiert (`.dryp`), Leuchten über dem eigenen Ölbohrturm und allen stehenden eigenen Bodenfahrzeugen (`glows` an `R.frame`, Sprites in `render3d.js`).
+
 ## Regeln für die Oberfläche
 
 - Sprachen: nur Deutsch und Englisch. Kein Chinesisch, keine Sprachen auf Vorrat.

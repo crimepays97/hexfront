@@ -3304,6 +3304,54 @@
           "text": "Nachladebalken neu gebaut"
         }
       ]
+    },
+    {
+      "id": "folgen-kamera",
+      "status": "test",
+      "version": 355,
+      "theme": "Kamera",
+      "icon": "🎥",
+      "title": "Folgen: aus der Einheit schauen",
+      "what": "Im Fenster einer angeklickten Einheit gibt es den Knopf „Folgen“ mit Kamerasymbol. Die Kamera sitzt dann in der Einheit.",
+      "try": "Im Spiel eine eigene Einheit anklicken und „Folgen“ drücken. Soldat: du schaust ihm über die Augen und siehst, wohin er blickt. Fahrzeug oder Hubschrauber: Fahrersicht in Schussrichtung. Mit Esc oder dem Balken oben beenden.",
+      "why": "Ben: das Gefecht aus der Sicht der Einheit erleben, wie ein Zuschauer.",
+      "details": [
+        "Soldat: Blick folgt seinem Weg und dreht sich zum Ziel, wenn er schießt",
+        "Fahrzeug, Hubschrauber, Stellung: Blick in Schussrichtung (Ziel), sonst in Fahrtrichtung",
+        "Das eigene Modell ist ausgeblendet, die Kamera hat ein weites Sichtfeld, der Tischkanten-Weichzeichner ist aus",
+        "Endet von selbst, wenn die Einheit stirbt oder abläuft",
+        "Knopf fehlt bei Stacheldraht und Tunnel-Geistern"
+      ],
+      "commits": [
+        {
+          "sha": "0afd529",
+          "text": "Folgen-Knopf und Ego-Kamera (unit-stats.js, render3d.js, game.js)"
+        }
+      ]
+    },
+    {
+      "id": "mangel-signale",
+      "status": "test",
+      "version": 355,
+      "theme": "Oberfläche",
+      "icon": "🛢️",
+      "title": "Mangel-Signale: Öl leer und fehlende Ressourcen",
+      "what": "Öl leer: alle 2 Sekunden ein Signalton, Ölanzeige, Ölbohrturm und stehende eigene Fahrzeuge pulsieren. Ein Kauf, der an einer Ressource scheitert, nennt sie groß in der Bildschirmmitte samt fehlender Menge.",
+      "try": "Öl auf 0 laufen lassen (kein Bohrturm) und Fahrzeuge schicken: Ton, Pulsieren. Dann eine Karte kaufen, die du dir nicht leisten kannst: große Meldung mit „es fehlen …“, die Anzeige (Geld, Chips, Schrott) blitzt einmal, bei Chips auch die Chipfabrik, dazu ein Ton je Versuch.",
+      "why": "Ben: Fehlermeldungen waren klein und leicht zu übersehen.",
+      "details": [
+        "Alle Meldungen (nicht nur Ressourcen) stehen jetzt groß etwas über der Bildschirmmitte",
+        "Geld, Mikrochips, Schrott: Meldung mit fehlender Menge, Farbrand je Ressource",
+        "Je Kaufversuch ein Puls der betroffenen Anzeige, ein Doppelton, bei Chips ein Leuchten über der Chipfabrik",
+        "Öl leer: Doppelton alle 2 s, Ölanzeige pulsiert dauernd, Leuchten über Ölbohrturm und über stehenden Fahrzeugen",
+        "Geld hat kein Produktionsgebäude und leuchtet nur in der Anzeige (Annahme)"
+      ],
+      "commits": [
+        {
+          "sha": "455d2e6",
+          "text": "Mangel-Signale (game.js, render3d.js, tablet-head.css)"
+        }
+      ]
     }
   ]
 }
