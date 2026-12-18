@@ -604,8 +604,9 @@ export function buildCity(city) {
           #ifdef USE_INSTANCING
             flagPh = instanceMatrix[3].x * 7.0 + instanceMatrix[3].z * 5.0; flagBan = step(length(instanceMatrix[0].xyz) * 1.2, length(instanceMatrix[1].xyz));
           #endif
-          // the player's own design (flag-skin.js): aLogo 0 none, 1 and 2 the picture of team 0 / 1 in the left / right half of the atlas; a banner shows the middle third of it
-          vLogo = aLogo; vLg = vec2((0.5 + (clamp(uv.x, 0.004, 0.996) - 0.5) * mix(1.0, 0.343, flagBan) + max(aLogo - 1.0, 0.0)) * 0.5, clamp(uv.y, 0.004, 0.996));
+          // the player's own design (flag-skin.js): aLogo 0 none, 1 and 2 the picture of team 0 / 1 in the left / right half of the atlas; a banner shows all of it turned 90 degrees clockwise
+          vLogo = aLogo; vec2 lgp = clamp(uv, 0.004, 0.996); vec2 lgi = mix(lgp, vec2(1.0 - lgp.y, lgp.x), flagBan); // a hanging banner shows the whole design turned 90 degrees clockwise
+          vLg = vec2((lgi.x + max(aLogo - 1.0, 0.0)) * 0.5, lgi.y);
           float flagZ = flagF(position.xy, flagPh, flagBan);
           objectNormal = normalize(vec3(-(flagF(position.xy + vec2(0.02, 0.0), flagPh, flagBan) - flagZ) * 50.0, -(flagF(position.xy + vec2(0.0, 0.02), flagPh, flagBan) - flagZ) * 50.0, 1.0));`).replace('#include <begin_vertex>', `#include <begin_vertex>
           transformed.z += flagZ;
