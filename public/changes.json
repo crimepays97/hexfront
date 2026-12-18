@@ -2258,7 +2258,7 @@
     {
       "id": "kartellboss",
       "status": "test",
-      "version": 314,
+      "version": 316,
       "theme": "Einheiten",
       "icon": "🚙",
       "title": "Kartell: Kartellboss",
@@ -2291,6 +2291,10 @@
         {
           "sha": "2bba0d0",
           "text": "Boss geht nach zerschossenem SUV zu Fuß zum Haus; Anzeigen"
+        },
+        {
+          "sha": "85995ac",
+          "text": "Boss: Tier II für 350k, Bestell-Limit 40; Pickup und SUV kleiner und stabiler in den Straßen"
         }
       ],
       "history": [
@@ -2376,6 +2380,27 @@
             {
               "sha": "2bba0d0",
               "text": "Boss geht nach zerschossenem SUV zu Fuß zum Haus; Anzeigen"
+            }
+          ]
+        },
+        {
+          "id": "kartellboss-tier2",
+          "version": 316,
+          "theme": "Einheiten",
+          "icon": "uzi",
+          "title": "Boss: Tier II für 350.000, Limit 40, kleinere Autos",
+          "what": "Der Kartellboss ist jetzt eine Tier-II-Einheit für 350.000 (3 Bestellplätze). Solange er eingezogen ist, steigt das Bestell-Limit von 30 auf 40 (die 40 steht gelb im Einheitenmenü). Narco-Pickup und Boss-SUV sind etwas kleiner und kommen sicherer durch die Straßen, ohne in Häuser zu fahren oder hin und her zu rutschen.",
+          "try": "Boss bestellen (Tier II, 350 K), einziehen lassen: im Einheitenmenü steht „n/40“ in Gelb. Narco-Pickup und SUV durch die Stadt fahren lassen.",
+          "why": "Bene: Boss Tier II / 350k; Limit 40 bei aktivem Boss; Autos kleiner und sicherer.",
+          "details": [
+            "Preis 350.000 (vorher 500.000 als Tier III)",
+            "Modelle um etwa 14 % kleiner, Trefferkreis und Rumpf mit",
+            "Pickup und SUV halten mit Bug und Heck Abstand zu Häusern wie der BTR; in den Straßen kein Vollgas"
+          ],
+          "commits": [
+            {
+              "sha": "85995ac",
+              "text": "Boss: Tier II für 350k, Bestell-Limit 40; Pickup und SUV kleiner und stabiler in den Straßen"
             }
           ]
         }
