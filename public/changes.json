@@ -2108,7 +2108,7 @@
     {
       "id": "kartell-support",
       "status": "test",
-      "version": 321,
+      "version": 322,
       "theme": "Einheiten",
       "icon": "🚙",
       "title": "Kartell: Schmuggler und Schutzgelderpresser",
@@ -2141,6 +2141,10 @@
         {
           "sha": "d74fdb1",
           "text": "Schmuggler rennt durch, ohne anzuhalten"
+        },
+        {
+          "sha": "223112a",
+          "text": "Einkommen/s zählt Erpresser mit, Erpresser 250 $/s"
         }
       ],
       "history": [
@@ -2226,6 +2230,27 @@
             {
               "sha": "1f2749c",
               "text": "Kartell Tier III: Búfalo, Matador, Halcón samt Modellen, Regeln, Karten und Test"
+            }
+          ]
+        },
+        {
+          "id": "erpresser-einkommen",
+          "version": 322,
+          "theme": "Einheiten",
+          "icon": "uzi",
+          "title": "Erpresser-Geld im Einkommen, nur noch 250 $/s",
+          "what": "Die Anzeige „+ n $/s“ unter dem Geld enthält jetzt, was die Schutzgelderpresser gerade einbringen (der Kartellboss-Bonus war schon drin). Ein Erpresser kassiert nur noch 250 statt 600 $/s.",
+          "try": "Erpresser an einem eigenen Haus stehen lassen: Das Einkommen/s steigt um 250 pro kassierendem Mann und fällt, wenn er stirbt oder das Haus verliert.",
+          "why": "Bene.",
+          "details": [
+            "Geld wird einmal gebucht, zusammen mit dem Einkommen (nicht doppelt)",
+            "Über dem Kopf steht weiter jede Sekunde +250",
+            "Von der KI: der Erpresser rechnet sich bei 250 $/s erst über mehrere Wellen"
+          ],
+          "commits": [
+            {
+              "sha": "223112a",
+              "text": "Einkommen/s zählt Erpresser mit, Erpresser 250 $/s"
             }
           ]
         }
