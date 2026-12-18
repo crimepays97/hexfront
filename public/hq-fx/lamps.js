@@ -15,14 +15,19 @@ const hash = (n) => { let h = (n ^ 0x9e3779b9) >>> 0; h = Math.imul(h ^ (h >>> 1
 // = about 5 m), priority, height in field units, flicker]. By day (the only time there is): a lantern is a faint warm breath, a window gives nothing,
 // a fire or a burning wreck glows clearly but only a few metres around it (Ben's acceptance 18.12.2026: houses were burnt out orange by the first values).
 const KIND = {
-  lantern: [0xffd9a0, 0.03, 0.4, 0.55, 62, 0.06],
+  lantern: [0xffd9a0, 0.04, 0.4, 0.55, 62, 0.06],
   window: [0xffb55e, 0.012, 0.3, 0.35, 0, 0.03],
-  fire: [0xff9a3a, 0.03, 0.6, 1.0, 22, 0.22],
-  wreck: [0xff7d2a, 0.12, 0.9, 1.15, 16, 0.3],
+  fire: [0xff9a3a, 0.1, 0.9, 3.0, 50, 0.22],
+  wreck: [0xff7d2a, 0.09, 1.1, 4.0, 26, 0.3],
 };
-const DIM = { lantern: 0.03, window: 0.03 };
+const DIM = { lantern: 0.07, window: 0.03 };
 const WINDOWS = false; // windows by day: a light just outside a wall at a random place only burns a spot into the plaster (accepted: off; their places stay for a night mode)
 const FIRE_KINDS = new Set(['firePit', 'clayOven']);
+// A point light has a 1/d^2 fall-off: next to a wall (a fire pit 20 units from a house, measured 18.12.2026: +25 of 255 in red on the whole wall of a house at
+// the picture edge although the strength was only 0.03) it paints the wall orange. So every source is dimmed by the cube of its distance to the nearest
+// house wall (field units) below WALL: the light on the wall itself never gets stronger than a source at WALL units would give it, the ground keeps its glow.
+const WALL = 100;
+const wallScale = (city, x, y) => { let d = 1e9; for (const c of city) { if (c.dead) continue; const dx = Math.max(Math.abs(x - c.x) - c.hw, 0), dy = Math.max(Math.abs(y - c.y) - c.hh, 0); d = Math.min(d, Math.hypot(dx, dy)); } return Math.min(1, (d / WALL) ** 3); };
 const SEE = 11; // world units around the point the camera looks at: sources farther away are not asked at all (cheap and nothing to see)
 
 export function windowSpots(city) { // one window per house, on a wall chosen by a hash of the house's place in the list: [{ x, y, z }] in field units
@@ -50,7 +55,7 @@ register('lamps', {
       st.city = S.city; st.srcs = [];
       decoLayout(S.city).forEach((d, n) => {
         const k = d.kind === 'lantern' ? 'lantern' : FIRE_KINDS.has(d.kind) ? 'fire' : null; if (!k) return;
-        st.srcs.push({ key: 'l' + n, kind: k, seed: n * 13 + 5, w: ctx.f2w(d.x, d.y, KIND[k][4]), house: -1 });
+        st.srcs.push({ key: 'l' + n, kind: k, seed: n * 13 + 5, w: ctx.f2w(d.x, d.y, KIND[k][4]), house: -1, wall: wallScale(S.city, d.x, d.y) });
       });
       if (WINDOWS) windowSpots(S.city).forEach((s) => st.srcs.push({ key: 'w' + s.i, kind: 'window', seed: s.seed, w: ctx.f2w(s.x, s.y, s.z), house: s.i }));
     }
@@ -64,15 +69,15 @@ register('lamps', {
       const t = now / 1000, k = KIND[kd], fl = 1 + k[5] * (Math.sin(t * 9 + hash(seed) * 6.28) * 0.6 + Math.sin(t * 23 + hash(seed + 1) * 6.28) * 0.4);
       L.claim(key, w, st.col[kd], k[1] * fl * scale, k[2], k[3] / (1 + d / 5));
     };
-    for (const s of st.srcs) { if (s.kind === 'window' && S.city[s.house] && S.city[s.house].dead) continue; ask(s.key, s.w, s.kind, s.seed); }
+    for (const s of st.srcs) { if (s.kind === 'window' && S.city[s.house] && S.city[s.house].dead) continue; ask(s.key, s.w, s.kind, s.seed, s.wall ?? 1); }
     for (const w of S.WR || []) { // burning wrecks (the fire of a vehicle that is still burning); wrecks without fire only smoulder: no light
       if (!w.fire || !HAS_WRECK[w.kind]) continue;
-      let lk = st.keys.get(w); if (!lk) st.keys.set(w, lk = { key: 'wr' + st.n++, w: ctx.f2w(w.x, w.y, KIND.wreck[4]), seed: Math.round(w.x * 3 + w.y * 5) });
-      ask(lk.key, lk.w, 'wreck', lk.seed);
+      let lk = st.keys.get(w); if (!lk) st.keys.set(w, lk = { key: 'wr' + st.n++, w: ctx.f2w(w.x, w.y, KIND.wreck[4]), seed: Math.round(w.x * 3 + w.y * 5), wall: S.city ? wallScale(S.city, w.x, w.y) : 1 });
+      ask(lk.key, lk.w, 'wreck', lk.seed, lk.wall);
     }
     for (const f of S.fires || []) { // the Molotov fires on the ground
-      let lk = st.keys.get(f); if (!lk) st.keys.set(f, lk = { key: 'mf' + st.n++, w: ctx.f2w(f.x, f.y, 10), seed: Math.round(f.x * 3 + f.y * 5) });
-      ask(lk.key, lk.w, 'fire', lk.seed, Math.min(1.6, 0.6 + f.r / 150));
+      let lk = st.keys.get(f); if (!lk) st.keys.set(f, lk = { key: 'mf' + st.n++, w: ctx.f2w(f.x, f.y, KIND.fire[4]), seed: Math.round(f.x * 3 + f.y * 5), wall: S.city ? wallScale(S.city, f.x, f.y) : 1 });
+      ask(lk.key, lk.w, 'fire', lk.seed, Math.min(1.6, 0.6 + f.r / 150) * lk.wall);
     }
   },
   dispose(st) { st.srcs = []; st.city = null; /* the lights are the pool's: with no claims they fade out, the pool itself goes with the mode */ },
