@@ -47,7 +47,7 @@ describe("Smuggler and Protection racketeer (Drug Cartel)", () => {
     const base = rate(b, 0); // the income shown includes his take (and only once: booked with the income)
     const holder = [a, c2].find((u) => u.xk === k)!;
     holder.dead = true;
-    expect(base - rate(b, 0)).toBe(EXT.rate);
+    expect(base - rate(b, 0)).toBeCloseTo(EXT.rate, 6);
   });
 });
 

@@ -45,11 +45,11 @@ export const TREES = {
   ],
   cartel: [
     n('schmier', 'street', 1, 400_000, [], ['Schmiergeld-Netz', 'Bribe network'], ['+60 $/s je gehaltenem Haus (höchstens +3.000 $/s).', '+60 $/s per held house (at most +3,000 $/s).']),
-    n('erpresserring', 'street', 2, 450_000, ['schmier'], ['Erpresserring', 'Racketeering ring'], ['Schutzgelderpresser kassieren 700 statt 500 $/s.', 'Racketeers collect 700 instead of 500 $/s.']),
+    n('erpresserring', 'street', 2, 450_000, ['schmier'], ['Erpresserring', 'Racketeering ring'], ['Schutzgelderpresser kassieren 280 statt 200 $/s.', 'Racketeers collect 280 instead of 200 $/s.']),
     n('pakt', 'street', 3, 900_000, ['erpresserring'], ['Hausbesitzer-Pakt', 'Landlord pact'], ['Gegner brauchen 4,5 statt 3 s, um deine Häuser einzunehmen, du nur 2 s.', 'Enemies need 4.5 instead of 3 s to take your houses, you only 2 s.']),
     n('konto', 'hoard', 1, 500_000, [], ['Schwarzgeld-Konto', 'Black money account'], ['Zins: +0,15 % des Kontostands pro Sekunde, höchstens +2.000 $/s.', 'Interest: +0.15 % of the balance per second, at most +2,000 $/s.']),
     n('fracht', 'hoard', 2, 300_000, ['konto'], ['Doppelte Fracht', 'Double freight'], ['Schmuggler zahlt 150.000 statt 100.000 beim Durchbruch, +10 Tempo.', 'Smuggler pays 150,000 instead of 100,000 on breakthrough, +10 speed.']),
-    n('pax', 'hoard', 3, 1_200_000, ['erpresserring', 'konto'], ['Pax Mafiosa', 'Pax Mafiosa'], ['Erpresser 1.000 $/s, Schmiergeld +100 $/s je Haus, Zins bis +3.000 $/s.', 'Racketeers 1,000 $/s, bribes +100 $/s per house, interest up to +3,000 $/s.'], 'top'),
+    n('pax', 'hoard', 3, 1_200_000, ['erpresserring', 'konto'], ['Pax Mafiosa', 'Pax Mafiosa'], ['Erpresser 400 $/s, Schmiergeld +100 $/s je Haus, Zins bis +3.000 $/s.', 'Racketeers 400 $/s, bribes +100 $/s per house, interest up to +3,000 $/s.'], 'top'),
     n('diy', 'fight', 1, 250_000, [], ['Handfeuerwaffen DIY', 'DIY firearms'], ['Hoodlum +20 % Feuerrate.', 'Hoodlum +20 % fire rate.']),
     n('westen', 'fight', 2, 300_000, ['diy'], ['Schwarzmarkt-Westen', 'Black market vests'], ['Hoodlum, Schmuggler, Erpresser und Biker +30 % Leben.', 'Hoodlum, smuggler, racketeer and biker +30 % health.']),
     n('koks', 'veh', 1, 300_000, [], ['Auf Koks', 'On coke'], ['Alle Einheiten +20 % Tempo.', 'All units +20 % speed.']),
