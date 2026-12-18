@@ -1161,9 +1161,10 @@ export function stepBattle(b, ev) {
     if (b.rt && !e && scrapStep(b, u, d, fast, dt)) continue; // a Rebel with nothing to fight walks to the nearest wreck and takes its scrap
     if (b.rt && d.support) { if (!stuck) supportStep(b, u, d, fast, dt); continue; } // the ambulance and the radar truck never fight: they drive in the middle of the own army
     if (u.t === "bik" && b.rt && !stuck && (e || u.bk) && bikeCharge(b, u, e, d, dt, ev)) continue; // the machete charge: its own way of closing in
+    if (u.t === "nar" && b.rt && !stuck && (e || u.nrn) && narRun(b, u, e, d, dt, ev)) continue; // the Narco pickup: attack runs past the enemy, the crew firing as it goes
     if (u.t === "bmb" && b.rt && (stuck || bomberStep(b, u, e || bomberHunt(b, u), d, dt, ev, fast))) continue; // the bombing run: its own way of closing in
     if (u.bsp && !e && !u.bk) delete u.bsp; // no enemy in sight: the next charge winds up from the marching speed again
-    const slides = (u.t === "tec" || u.t === "nar") && drive(u, e, e ? len(e.x - u.x, e.y - u.y) : 0, stuck, d, fast, dt);
+    const slides = u.t === "tec" && drive(u, e, e ? len(e.x - u.x, e.y - u.y) : 0, stuck, d, fast, dt);
     // real-time match: aircraft cannot take the base; at the line in front of it they patrol until an enemy is in range
     if (b.rt && d.noEnd) { // the biker, too, never crosses the last line: it patrols in front of it like the helicopter
       if (d.noEnd) { // the biker starts to turn in early, one turning circle before the line, so that it arrives on it already heading along it
@@ -1191,7 +1192,7 @@ export function stepBattle(b, ev) {
           const way = cityWay(b, u, townClass(u.t)), hx = hg.x - u.x, hy = hg.y - u.y, hl = len(hx, hy) || 1;
           let ux = hx / hl, uy = hy / hl;
           if (way?.inside && b.city?.length && cityBlocked(b.city, u.x, u.y, hg.x, hg.y, hbOf(u) + 3)) { const wx = way.x - u.x, wy = way.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; }
-          const pace = way?.inside && u.t === "sol" ? cityPace(b, u) : CITY_PACE, sp = (u.t === "tec" || u.t === "nar") ? (way?.inside ? d.s : u.v) : way?.inside ? townFast * pace : fast;
+          const pace = way?.inside && u.t === "sol" ? cityPace(b, u) : CITY_PACE, sp = u.t === "tec" ? (way?.inside ? d.s : u.v) : way?.inside ? townFast * pace : fast;
           u.a = roll(u, ...steer(b, u, ...detour(b, u, ux * sp, uy * sp), null), dt);
           if (u.t === "sol" && u.pz && b.tick < u.pz.until) lookRound(b, u);
           continue;
@@ -1201,7 +1202,7 @@ export function stepBattle(b, ev) {
           const dx = way.x - u.x, dy = way.y - u.y, l = len(dx, dy) || 1, pace = u.t === "sol" ? cityPace(b, u) : CITY_PACE, sp = townFast * pace;
           u.a = roll(u, ...steer(b, u, ...detour(b, u, (dx / l) * sp, (dy / l) * sp), null), dt);
           if (u.t === "sol" && b.tick < u.pz.until) lookRound(b, u);
-        } else u.a = roll(u, ...steer(b, u, ...detour(b, u, (u.team === 0 ? 1 : -1) * (u.t === "tec" || u.t === "nar" ? u.v : fast), 0), null), dt);
+        } else u.a = roll(u, ...steer(b, u, ...detour(b, u, (u.team === 0 ? 1 : -1) * (u.t === "tec" ? u.v : fast), 0), null), dt);
       }
       continue;
     }
@@ -1221,7 +1222,7 @@ export function stepBattle(b, ev) {
       let ux = dx / dist, uy = dy / dist;
       if (town?.inside && cityBlocked(b.city, u.x, u.y, e.x, e.y, hbOf(u) + 3)) { const wx = town.x - u.x, wy = town.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; }
       const pace = town?.inside && u.t === "sol" && b.rt && dist > d.r + MARCH_GAP ? cityPace(b, u) : CITY_PACE;
-      const speed = (u.t === "tec" || u.t === "nar") && b.rt ? (town?.inside ? d.s : u.v) : b.rt && dist > d.r + MARCH_GAP ? (town?.inside ? townFast * pace : fast) : d.s;
+      const speed = u.t === "tec" && b.rt ? (town?.inside ? d.s : u.v) : b.rt && dist > d.r + MARCH_GAP ? (town?.inside ? townFast * pace : fast) : d.s;
       const h = roll(u, ...steer(b, u, ...detour(b, u, ux * speed, uy * speed), e), dt);
       if (faces) u.a = h;
       if (u.t === "sol" && u.pz && pace < CITY_PACE && b.tick < u.pz.until) lookRound(b, u);
@@ -1346,7 +1347,7 @@ export const AIRFIELD = {
 export const airPlace = (b, team, p) => ({ x: team === 0 ? -p.back : b.w + p.back, y: H / 2 + (team === 0 ? 1 : -1) * p.side });
 /** The side guns of the BTR: damage, range, rate of fire and half the angle each side covers (90 degrees in all). */
 /** The Narco-Pickup's two bed gunners: each covers his side (100 degrees from `from` 40 to 140) and goes on round to the rear (to 180); Uzi shots. */
-export const NAR = { d: 4, r: 650, cd: 0.2, from: (40 * PI) / 180, out: 14 };
+export const NAR = { pass: 110, gas: 1.6, accel: 240, past: 260, outT: 2, grace: 1.5,  d: 4, r: 650, cd: 0.2, from: (40 * PI) / 180, out: 14 };
 export const BTR = { side: { d: 10, r: 700, cd: 0.15, half: PI / 4, out: 17 } };
 /** One gun per side, each on the nearest enemy on the ground inside its own arc; it never turns or stops the carrier. */
 function sideGuns(b, u, dt, ev) {
@@ -1620,6 +1621,35 @@ function moveDrops(b, dt, ev) {
     }
   }
   b.drops = b.drops.filter((s) => !s.done);
+}
+/** The Narco pickup's attack run (Bene 18.12.2026, like the machete biker but at range and in all directions): with an enemy in sight it does not drift or brake, it speeds up so that the crew is at the
+ *  target as fast as possible, drives past it with its line to one side, the passenger and the two gunners (narGuns) firing at everything in range as it goes. Past the target it swings round in a wide loop
+ *  (`nrn` phase out) and starts the next run. Without an enemy it drives on like everyone (and takes houses). */
+function narRun(b, u, e, d, dt, ev) {
+  u.hd ??= u.a ?? (u.team === 0 ? 0 : PI);
+  let k = u.nrn, want = u.hd, sp = u.bsp ?? d.s + MARCH_ADD;
+  if (e) u.ga = datan2(e.y - u.y, e.x - u.x); else delete u.ga;
+  if (e) { const sd = len(e.x - u.x, e.y - u.y); if (sd <= d.r && u.cd <= 0) fire(b, u, e, sd, ev); } // the passenger shoots on the run
+  if (k && k.ph === "out") {
+    k.t += dt;
+    want = u.hd - 1; // always a bit further to the left: the turn rate makes the loop
+    sp = Math.max(d.s, sp - NAR.accel * dt); // brakes into the loop: the turning circle shrinks with the speed
+    if (k.t >= NAR.outT) { u.nrn = undefined; u.nre = b.tick; k = undefined; } // nre: when the loop ended (the next run is not cut short at once)
+  } else if (e) {
+    const dx = e.x - u.x, dy = e.y - u.y, dist = len(dx, dy) || 1, nx = -dy / dist, ny = dx / dist;
+    const px = e.x - nx * NAR.pass - u.x, py = e.y - ny * NAR.pass - u.y; // aim point left of the target: it passes on the right (all three guns reach both sides)
+    want = datan2(py, px);
+    const top = d.s * NAR.gas;
+    sp = u.bsp = Math.min(top, sp + NAR.accel * dt); // speeds up and keeps going
+    const hx = dcos(u.hd), hy = dsin(u.hd), f = dx * hx + dy * hy;
+    if (f < -20 && dist < NAR.past && b.tick - (u.nre ?? -1e9) > NAR.grace * 60) u.nrn = k = { ph: "out", t: 0, a0: u.hd }; // past it: the loop
+  } else u.nrn = k = undefined;
+  if (!k && !e) return false;
+  u.bsp = sp;
+  want = bikeWay(b, u, want, sp, e ? Math.max(30, len(e.x - u.x, e.y - u.y) - 20) : 1e9);
+  const v = detour(b, u, dcos(want) * sp, dsin(want) * sp);
+  u.a = roll(u, v[0], v[1], dt, bikeRate(d, sp));
+  return true;
 }
 function bikeCharge(b, u, e, d, dt, ev) {
   u.hd ??= u.a ?? (u.team === 0 ? 0 : PI);
