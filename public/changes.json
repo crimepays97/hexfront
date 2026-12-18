@@ -2644,7 +2644,7 @@
     {
       "id": "hoodlum-sound",
       "status": "test",
-      "version": 325,
+      "version": 326,
       "theme": "Ton",
       "icon": "sound",
       "title": "Neues Hoodlum-Waffengeräusch",
@@ -2664,6 +2664,10 @@
         {
           "sha": "1d28029",
           "text": "Hoodlum 3 Schaden alle 0,1 s"
+        },
+        {
+          "sha": "576d1f4",
+          "text": "Pistolen-Geräusch: zehn Schüsse, zufällig"
         }
       ],
       "history": [
@@ -2684,6 +2688,26 @@
             {
               "sha": "1d28029",
               "text": "Hoodlum 3 Schaden alle 0,1 s"
+            }
+          ]
+        },
+        {
+          "id": "pistolen-sound",
+          "version": 326,
+          "theme": "Ton",
+          "icon": "sound",
+          "title": "Neues Pistolen-Geräusch",
+          "what": "Schutzgelderpresser, Schmuggler, Kartellboss und der Tunnelgräber der Rebellen schießen jetzt mit zehn echten Pistolenschüssen. Bei jedem Schuss wird einer zufällig gewählt, nie zweimal derselbe hintereinander.",
+          "try": "Erpresser oder Schmuggler schießen lassen: abwechslungsreiche Pistolenschüsse statt des alten Knalls.",
+          "why": "Bene lieferte die Aufnahme (Beretta).",
+          "details": [
+            "Leicht zufällige Tonhöhe und Lautstärke",
+            "Bis die Datei geladen ist, spielt ein kurzer synthetischer Ersatz"
+          ],
+          "commits": [
+            {
+              "sha": "576d1f4",
+              "text": "Pistolen-Geräusch: zehn Schüsse, zufällig"
             }
           ]
         }
