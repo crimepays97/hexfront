@@ -17,7 +17,7 @@ describe("rt-cards", () => {
     expect(FORT_CARDS).toEqual(["mor", "mg", "pak", "camp", "wire", "tun", "tex"]);
     expect(cardPrice("camp")).toBe(100_000);
     expect(cardPrice("ak")).toBe(60_000);
-    expect(cardPrice("flame")).toBe(75_000);
+    expect(cardPrice("flame")).toBe(180_000);
     expect(cardPrice("jav")).toBe(250_000);
     expect(cardPrice("sg")).toBe(70_000);
     expect(cardPrice("kol")).toBe(530_000);
@@ -104,7 +104,7 @@ describe("hotbar", () => {
   });
   it("marks unaffordable and not-live cards as off", () => {
     expect(hotbar(ctx({ money: 0 })).match(/hb-off/g)?.length).toBe(12);
-    expect(hotbar(ctx({ money: 100_000 })).match(/hb-off/g)?.length).toBe(8);
+    expect(hotbar(ctx({ money: 100_000 })).match(/hb-off/g)?.length).toBe(9);
     expect(hotbar(ctx({ live: false })).match(/hb-off/g)?.length).toBe(12);
   });
 });

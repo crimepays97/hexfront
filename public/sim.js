@@ -177,7 +177,7 @@ export const WEAPONS = {
   snk: { c: 110000, make: 33000, d: 170, r: 1250, cd: 5.5, bs: 3164, spread: 0.004, s: 50, hp: 80, noAir: 1 }, // Krasny Vektor's Ochotnik: a little more damage than the sniper
   // Flamethrower: short range, tough carrier. Every 0.1 s `d` damage on the target and `splash` x d on every enemy soldier
   // within `blast` of it. Weak against emplacements (`soft`) and armor (`ap`), cannot reach aircraft.
-  flame: { c: 40000, make: 33000, d: 5, r: 600, cd: 0.1, s: 60, hp: 180, flame: 1, blast: 60, splash: 0.5, noAir: 1, burn: 0.1 }, // burn: oil per second, only while he shoots
+  flame: { c: 40000, make: 33000, d: 5, r: 600, cd: 0.1, s: 60, hp: 200, flame: 1, blast: 60, splash: 0.5, noAir: 1, burn: 0.1 }, // burn: oil per second, only while he shoots
 };
 /** Upgrades that can be ordered for factory weapons; c is added to the production cost of each one. */
 export const MODS = { scope: { c: 5000 }, rapid: { c: 5000 }, ap: { c: 10000 } };

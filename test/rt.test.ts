@@ -565,7 +565,7 @@ describe("patch 14.12.", () => {
     expect(c.units[0].a ?? 0).toBe(0); // still facing the enemy end
   });
   it("new numbers", () => {
-    expect([WEAPONS.snp.s, WEAPONS.flame.r, WEAPONS.flame.hp, WEAPONS.pzf.r, WEAPONS.pzf.d, WEAPONS.jav.cd, WEAPONS.jav.d]).toEqual([50, 600, 180, 800, 200, 8, 450]);
+    expect([WEAPONS.snp.s, WEAPONS.flame.r, WEAPONS.flame.hp, WEAPONS.pzf.r, WEAPONS.pzf.d, WEAPONS.jav.cd, WEAPONS.jav.d]).toEqual([50, 600, 200, 800, 200, 8, 450]);
   });
 });
 

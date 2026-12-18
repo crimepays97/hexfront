@@ -100,7 +100,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 ## K2-Volga und RPG-Schütze (Krasny Vektor, 17.12.2026)
 
 - `vol` K2-Volga (Tier IV, Scud auf MAZ-543): Reichweite 2000, Mindestreichweite 750, Tempo 40, Öl 2,5/s, 100 Chips (Bene 17.12.2026, vorher 20), alle 20 s eine Rakete mit 1000 Schaden, Radius 600 (Bene 17.12.2026, vorher 500; voll bis 200, am Rand 40 %), trifft auch Häuser, nur Boden. **Von der KI gewählt:** Preis 1.200.000, HP 900, Aufrichten 3 s, Flugzeit 5 s, der Abfall zum Rand. Sie steht und richtet die Rakete auf (`scudStep` in `sim.js`, `u.er`), Modell `model-volga.js`, Rakete in `rocket-fx.js` (`big`).
-- `rpg` RPG-Schütze (Tier I, 75.000, keine Chips): Reichweite 750, 150 Schaden alle 3,5 s, 150 HP, nur Boden, kleine Sprengwirkung (60). **Fraktion Krasny Vektor, Tempo 60 und Sprengwirkung von der KI gewählt.** Test `test/volga.test.ts`.
+- `rpg` RPG-Schütze (Tier II, 150.000, keine Chips; Bene 18.12.2026, vorher Tier I für 75.000): Reichweite 750, 150 Schaden alle 3,5 s, 150 HP, nur Boden, kleine Sprengwirkung (60). **Fraktion Krasny Vektor, Tempo 60 und Sprengwirkung von der KI gewählt.** Test `test/volga.test.ts`.
 
 ## Nuklearer Sprengkopf (Forschung, nur Krasny Vektor, 17.12.2026)
 
@@ -108,7 +108,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Elitesoldat, Spezialeinheit von Krasny Vektor (Tier II, 17.12.2026)
 
-- `eli` (nach dem Speznas, ein Soldat mit der Waffe `eli`): 200.000 $, keine Chips (Bene 17.12.2026), 180 HP, Tempo 70, Reichweite 750, Boden und Luft. Dreiersalve zu je 20 Schaden im Abstand 0,1 s, alle 1,5 s eine Salve (`salvo`/`gap` in `WEAPONS.eli`, auf den Tick genau). **Fraktion Krasny Vektor von der KI gewählt.** Modell in `model-soldier.js` (`eliteGear`, `eliRifle`: Tarnuniform, schwarze Weste, Sturmhaube, Baskenmütze, AK mit Zielfernrohr), Test `test/elite.test.ts`.
+- `eli` (nach dem Speznas, ein Soldat mit der Waffe `eli`): 250.000 $ (Bene 18.12.2026, vorher 200.000), keine Chips (Bene 17.12.2026), 180 HP, Tempo 70, Reichweite 750, Boden und Luft. Dreiersalve zu je 20 Schaden im Abstand 0,1 s, alle 1,5 s eine Salve (`salvo`/`gap` in `WEAPONS.eli`, auf den Tick genau). **Fraktion Krasny Vektor von der KI gewählt.** Modell in `model-soldier.js` (`eliteGear`, `eliRifle`: Tarnuniform, schwarze Weste, Sturmhaube, Baskenmütze, AK mit Zielfernrohr), Test `test/elite.test.ts`.
 
 ## Drogenkartell: keine Arbeiter, mehr Grundeinkommen (18.12.2026, Bene)
 
@@ -168,7 +168,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Keine Sterne und keine goldenen Karten mehr [Ben 17.12.2026, V296]:** Die Markierung „Spezialeinheit“ (goldener Stern und Goldrand auf der Karte, Zeile „Spezialeinheit der …“ im Kartenfenster, `SPECIAL` in `rt-cards.js`) ist entfernt, weil jede Fraktion ein eigenes Einheiten-Set hat. Angaben „goldene Karte“ bei den Spezialeinheiten weiter unten sind überholt. Test `test/hotbar.test.ts`.
 
 - Jede Einheitenkarte gehört genau einer Fraktion (`UNIT_FACTION` in `rt-cards.js`, `unitOpen(key, faction)`; die Simulation lehnt fremde Karten mit Fehler `faction` ab, die Leiste zeigt sie nicht, der Bot kauft sie nicht). Terra Firma (`aegis`, "Westliche Armee"): Sturmsoldat, Grenadier, Scharfschütze, Sanitäts-LKW, Javelin, Mosquito, Kampfpanzer, Cobra, Mastodon, Bomber. Kartell: Hoodlum, Macheten-Biker. Krasny Vektor: Scorcher, Rekruten-Trupp, Ochotnik, Lobster. Rebellen (früher Freiheitskämpfer, id `freedom`): Heckenschütze, Panzerkarre, Planierpanzer, Technical, Guerillero (`gue`, seit V255: Werte und Preis wie der Sturmsoldat, M2-Karabiner, Baskenmütze, Vollbart, olivgrüne Feldjacke; Modell in `model-soldier.js`, `guerrillaGear`). AURORA (Geheimdienst): Radar-LKW, sonst noch nichts (Tier II und III folgen); Bots ziehen AURORA nie (`BOT_FACTIONS`). Ohne Fraktion (Tutorial, Tests) gilt der alte offene Satz (nicht: bik, rek, rsn, med, lob, rad, snk). Test: `test/unit-sets.test.ts`.
-- Zwei Scharfschützen: `snp` (Terra Firma) Reichweite 1375, Schaden 150; `snk` "Ochotnik" (Krasny Vektor) Reichweite 1250, Schaden 170, gleicher Preis und Tier; eigenes Modell (Pelzmütze, roter Schal, Bullpup-Gewehr) in `model-soldier.js`.
+- Zwei Scharfschützen: `snp` (Terra Firma) Reichweite 1375, Schaden 150; `snk` "Ochotnik" (Krasny Vektor) Reichweite 1250, Schaden 170, Ochotnik seit 18.12.2026 (Bene) **Tier II für 180.000** (3 Bestellplätze, vorher Tier I für 130.000 wie der Scharfschütze; erst 150.000, dann 180.000); eigenes Modell (Pelzmütze, roter Schal, Bullpup-Gewehr) in `model-soldier.js`.
 - Lobster gehört jetzt Krasny Vektor. Offen (Bene baut): am Lobster-Modell statt der Kanone einen Flammenwerfer anbauen.
 - Die Einheiten-Übersicht im Hauptmenü (`units-menu.js`) ist eine Tabelle: eine Zeile je Fraktion, die Tiers von links nach rechts, kleine Karten (Leben, Schaden, Reichweite), alle Werte beim Daraufzeigen (`#um-tip`); passt auf 1600x900.
 
@@ -194,6 +194,11 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - `shm` **Matador** (nach dem M4 Sherman; Name KI-gewählt): 500.000 $ (Einheit 470.000 + 3 Mann) + 40 Chips, HP 1200 (Bene 18.12.2026, vorher 1000), 350 Schaden alle 3,5 s, Reichweite 850, Tempo 60, Öl 1/s, nur Boden (Ben 18.12.2026). Überall wie `zar` behandelt (Panzergranate, Häuser unter Dachstellungen, Splash). Modell `model-sherman.js`.
 - `hal` **Halcón** (nach dem H145M, ohne Hoheitszeichen, Tarnfarben): **Werte von Ben nicht genannt, von der KI an der Cobra orientiert: 600.000 $ (Einheit 580.000 + 2 Mann), 50 Chips, HP 750 (Bene 18.12.2026, vorher 650), Tempo 130, Reichweite 650, MG-Dreiersalve, Boden und Luft, Öl 1,5/s; Name KI-gewählt.** Modell `model-halcon.js`.
 - Alle drei haben Modell und Wrack, Karten-Texte, Admin-Namen. Test `test/cartel-military.test.ts`. Bene baut parallel weitere Kartell-Einheiten: Überschneidungen gemeinsam prüfen.
+
+## Scorcher gepanzert, Tier II (18.12.2026, Bene)
+
+- Scorcher (`flame`): **Tier II (3 Bestellplätze), 180.000 $, 200 HP** (vorher Tier I, 75.000, 180 HP). Neues Modell: schwere Feuerschutz-Panzerung (`scorcherArmor` in `model-soldier.js`): Kürass aus dunklem Stahl mit orangem Warnstreifen, Schulterpanzer, Schritt-Schurz, Kragen, geschlossener Helm mit dunklem Visier und glühendem orangem Schlitz, dazu die Tanks auf dem Rücken wie bisher.
+- Am selben Tag Tier-Änderungen: RPG-Schütze Tier II 150.000, Ochotnik Tier II 180.000.
 
 ## Hoodlum-Waffengeräusch (seit 18.12.2026, Bene)
 
@@ -414,7 +419,7 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 - Shift+Rechtsklick auf eine Einheitenkarte nimmt 5 aus der Dauerbestellung. Kampfpanzer Tempo 50.
 - Durch Forschung verbesserte Werte zeigt die Karten-Info beim Hovern gelb an (`cardTip(key, lang, research)`, Klasse `ct-up`).
 - **Nebel gilt in den Regeln** (`hideInFog`/`FOG_SIGHT` 2,4 in `sim.js`): ohne GNSS (2.500 $/s) existiert ein Gegner tief im Nebel für die eigenen Einheiten nicht. Der Bot kauft kein GNSS.
-- Stand Werte: Arbeiter 400 $/s, Kampfpanzer 400 Schaden, 3,5 s, Reichweite 900, Geschosstempo 2000; Cobra 500 HP; Sturmsoldat 60k, Scorcher 75k, Sniper 130k, Mosquito 500k.
+- Stand Werte: Arbeiter 400 $/s, Kampfpanzer 400 Schaden, 3,5 s, Reichweite 900, Geschosstempo 2000; Cobra 500 HP; Sturmsoldat 60k, Scorcher 180k (Tier II, 200 HP seit 18.12.2026), Sniper 130k (Ochotnik 180k Tier II, RPG 150k Tier II), Mosquito 500k.
 - Tötet der Kampfpanzer einen Soldaten (Treffer oder Splash), fliegt er 190-260 weit zurück: zwei Saltos, rudernde Glieder, ein Aufprall (`blown.tank` in `sim.js`, `flail` in `render3d.js`).
 - Feldlänge `RT.w` 11400 (vorher 10368, davor 8640), damit sich das GNSS-Abo mehr lohnt.
 - **Kein Stinger mehr** im Echtzeitspiel (`pzf` bleibt nur im alten Rundenmodus). Die Javelin trifft auch Hubschrauber (`antiAir`). Ältere Stinger-Angaben oben gelten nicht mehr.

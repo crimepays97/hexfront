@@ -33,7 +33,7 @@ describe("unit sets per faction", () => {
   it("snipers: Terra Firma a little more range, Krasny Vektor a little more damage, same price and tier", () => {
     expect(WEAPONS.snp.r).toBeGreaterThan(WEAPONS.snk.r);
     expect(WEAPONS.snk.d).toBeGreaterThan(WEAPONS.snp.d);
-    expect(TIER.snk).toBe(TIER.snp);
+    expect(TIER.snk).toBe(2); // Bene 18.12.2026: the Ochotnik is Tier II (150.000), the sniper stays Tier I
   });
   it("the Rebels' Guerillero has the assault trooper's numbers except the faster, harder gun (20 damage every 0.4 s), costs the same, tier I", () => {
     for (const f of ["r", "s", "bs", "spread", "hp"]) expect((WEAPONS as any).gue[f]).toEqual((WEAPONS as any).ak[f]);

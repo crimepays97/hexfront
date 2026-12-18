@@ -912,6 +912,26 @@ function flame(c) {
   c.limb([2.9, 1.3, 6.9], [0.4, 2.3, 5.4], 0.6, BLACK); c.limb([0.4, 2.3, 5.4], [-2.6, 1.6, 7.4], 0.6, BLACK); // hose, sagging back to the tanks
 }
 
+/** The Scorcher's armour (Bene 18.12.2026): a heavy fireproof cuirass in dark grey steel with an orange hazard band, big shoulder pauldrons, a groin apron, a neck collar,
+ *  and a closed helmet with a dark visor and a glowing orange slit. Drawn over the plain uniform (chest group c, head group hc). */
+function scorcherArmor(c, hc) {
+  const PL = '#5b6065', PD = '#35393d', HZ = '#c8641e';
+  loft(c, 0.16, 0, [[9.6, 5.0, 4.0], [11.6, 6.1, 4.7], [13.6, 6.2, 4.5], [14.5, 4.4, 3.1]], PL); // cuirass: broader and deeper than the plain vest
+  c.box(3.2, 0, 0.7, 5.6, 9.8, 4.3, PD); // front plate
+  c.box(3.65, 0, 0.45, 5.0, 11.7, 0.8, HZ); // orange hazard band across the plate
+  for (const s of [-1, 1]) {
+    loft(c, 0.1, s * 5.5, [[11.5, 1.7, 2.5], [13.6, 1.9, 2.6], [14.5, 1.3, 1.8]], PL); // pauldrons
+    c.box(0.2, s * 5.6, 1.3, 1.1, 13.9, 0.8, PD); // rim on the pauldron
+  }
+  c.box(2.6, 0, 0.8, 4.2, 6.9, 3.0, PD); // groin apron
+  c.box(-0.5, 0, 1.7, 4.8, 14.1, 0.9, PD); // collar
+  loft(c, -1.7, 0, [[10.2, 3.3, 1.1], [13.6, 3.5, 1.2]], PL); // back plate (the tanks sit on it)
+  loft(hc, 0.25, 0, [[15.1, 2.45, 2.7], [16.2, 2.8, 3.0], [17.5, 2.7, 2.9], [18.3, 1.7, 1.9]], PL); // closed helmet over the whole head
+  hc.box(2.55, 0, 0.7, 4.0, 15.7, 1.7, '#14171a'); // dark visor
+  hc.box(2.95, 0, 0.2, 3.2, 16.25, 0.45, '#ff9b3d'); // glowing slit
+  hc.box(2.4, 0, 0.9, 2.4, 15.0, 0.9, PD); // respirator
+}
+
 /** The flamethrower's two fuel tanks, worn on the back (drawn with the chest). */
 function flameTanks(c) {
   for (const s of [-1, 1]) {
@@ -1047,7 +1067,7 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { 
   const tc = collector(S), hc = collector(S);
   torso(tc, rek ? rek.shirt : smu ? smuC : eli ? ELI_CAM : che ? CHE_SHIRT : dig ? DIG_JACKET : agt ? AG_SHIRT : sh.T, sh.C, sh.D, gang, hc, key !== 'flame', rek, key === 'snk', che, dig, agt, ama, eli, smu); // the Scorcher carries his tanks instead of the backpack; the pioneer a yellow hard hat
   if (key === 'mol') molGear(tc);
-  if (key === 'flame' && gun) flameTanks(tc);
+  if (key === 'flame' && gun) { flameTanks(tc); scorcherArmor(tc, hc); }
   tc.flush(up.I, mat);
   let sp = null; // the digger's spade: a part of its own on the chest, carried on his back, in his hands while he digs
   if (dig) { const spc = collector(S); diggerSpade(spc); const SP = pivotGroup(up.I, [0, 0, 0], [0, 0, 0], S); spc.flush(SP.I, mat); sp = SP.G; }
