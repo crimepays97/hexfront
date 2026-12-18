@@ -2953,7 +2953,7 @@
     {
       "id": "hoodlum-sound",
       "status": "test",
-      "version": 348,
+      "version": 404,
       "theme": "Ton",
       "icon": "sound",
       "title": "Neues Hoodlum-Waffengeräusch",
@@ -3025,6 +3025,10 @@
         {
           "sha": "840d40b",
           "text": "Rekruten-Trupp: Schuss-Soundkit"
+        },
+        {
+          "sha": "ce5dc0c",
+          "text": "Treffer-Geräusch halb so laut"
         }
       ],
       "history": [
@@ -3259,6 +3263,25 @@
             {
               "sha": "840d40b",
               "text": "Rekruten-Trupp: Schuss-Soundkit"
+            }
+          ]
+        },
+        {
+          "id": "einschlag-sound-2",
+          "version": 404,
+          "theme": "Ton",
+          "icon": "sound",
+          "title": "Treffer-Geräusch halb so laut",
+          "what": "Das Geräusch, wenn eine Kugel eine ungepanzerte Einheit trifft, ist nur noch halb so laut.",
+          "try": "Infanterie aufeinander schießen lassen: die Einschläge sind leiser als vorher.",
+          "why": "Bene: zu laut neben den Schüssen.",
+          "details": [
+            "Grundlautstärke 0,28 auf 0,14 (game.js)"
+          ],
+          "commits": [
+            {
+              "sha": "ce5dc0c",
+              "text": "Treffer-Geräusch halb so laut"
             }
           ]
         }
