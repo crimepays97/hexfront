@@ -4489,7 +4489,7 @@
     {
       "id": "mosquito-minigun",
       "status": "test",
-      "version": 406,
+      "version": 410,
       "theme": "Einheiten",
       "icon": "unit",
       "title": "Mosquito: Minigun-Ton, 15 Schuss/s, Warmlaufen",
@@ -4506,6 +4506,32 @@
         {
           "sha": "19aa1c8",
           "text": "Mosquito: Minigun-Ton, 15 Schuss/s, Warmlaufen"
+        },
+        {
+          "sha": "bdb8929",
+          "text": "Mosquito: Schwenkbereich 60°"
+        }
+      ],
+      "history": [
+        {
+          "id": "mosquito-schwenk",
+          "version": 410,
+          "theme": "Einheiten",
+          "icon": "tank",
+          "title": "Mosquito: Geschütz schwenkt 60°",
+          "what": "Turm und Minigun des Mosquito schwenken 60° insgesamt (30° je Seite). Liegt das Ziel weiter außerhalb, dreht die Wanne mit.",
+          "try": "Einen Mosquito gegen Gegner von der Seite antreten lassen: erst schwenkt nur der Turm, dann dreht die Wanne.",
+          "why": "Bene: der Mosquito-Turm bekommt einen Schwenkbereich von 60°.",
+          "details": [
+            "MINIG in sim.js, Turm dreht um u.go",
+            "60° als Gesamtbereich gelesen (±30°)"
+          ],
+          "commits": [
+            {
+              "sha": "bdb8929",
+              "text": "Schwenkbereich 60°"
+            }
+          ]
         }
       ]
     },
