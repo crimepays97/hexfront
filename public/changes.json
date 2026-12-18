@@ -3281,22 +3281,27 @@
     {
       "id": "nachladebalken",
       "status": "test",
-      "version": 351,
+      "version": 354,
       "theme": "Anzeige",
       "icon": "bar",
       "title": "Nachladebalken unter der Gesundheitsanzeige",
-      "what": "Einheiten mit einer Nachladezeit über 0,3 s zeigen unter der Gesundheitsanzeige einen dünnen weißen Balken. Er füllt sich nach jedem Schuss flüssig bis zum nächsten Schuss.",
-      "try": "Ein MG, einen Ochotnik oder einen Panzer feuern lassen und unter der Gesundheitsanzeige den weißen Balken beobachten.",
+      "what": "Einheiten mit einer Nachladezeit ab 0,5 s zeigen direkt unter der Gesundheitsanzeige einen winzigen weißen Balken. Er ist genauso lang wie die Gesundheitsanzeige, aber viel schmaler, und läuft nach jedem Schuss flüssig bis zum nächsten Schuss.",
+      "try": "Einen Ochotnik, Panzer oder Artillerie feuern lassen und den weißen Balken unter der Gesundheitsanzeige beobachten.",
       "why": "Bene: Nachladezeit sichtbar machen.",
       "details": [
-        "Nur Einheiten mit Nachladezeit über 0,3 s",
-        "Halb so dick wie die Gesundheitsanzeige, direkt angesetzt",
-        "Verschwindet, sobald die Einheit wieder schussbereit ist"
+        "Ab 0,5 s Nachladezeit",
+        "Genauso lang wie die Gesundheitsanzeige, nur etwa ein Drittel so dick",
+        "Wird aus dem Zustand der Einheit gelesen, nicht aus Ereignissen",
+        "Bleibt sichtbar, auch wenn die Gesundheitsanzeige ausgeblendet ist"
       ],
       "commits": [
         {
           "sha": "9b06567",
           "text": "Nachladebalken unter der Gesundheitsanzeige"
+        },
+        {
+          "sha": "e819724",
+          "text": "Nachladebalken neu gebaut"
         }
       ]
     }
