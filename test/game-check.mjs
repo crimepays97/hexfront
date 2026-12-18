@@ -10,11 +10,18 @@ await ctx.addInitScript(() => { localStorage.setItem("wf_name", "Ben"); localSto
 const p = await ctx.newPage(), log = [];
 p.on("pageerror", (e) => log.push("pageerror " + e.message));
 p.on("console", (m) => { if (m.type() === "error") log.push("console " + m.text().slice(0, 200)); });
-await p.goto(BASE + "/?start");
+const FAC = process.env.FACTION; // aegis | cartel | krasny | freedom; without it the automated browser takes the first
+await p.goto(BASE + "/?start" + (FAC ? "&pick" : ""));
 await p.waitForSelector("#start", { timeout: 30000 });
 await p.waitForTimeout(1200);
 await p.click(`#start .st-b[data-level="${process.env.LEVEL ?? "hard"}"]`);
-await p.waitForSelector("#hotbar .hb-card", { timeout: 60000, state: "attached" });
+if (FAC) {
+  await p.click("#vsGo", { timeout: 60000 }); // with ?pick the lobby waits for "ready"
+  await p.click(`#pick [data-fac="${FAC}"]`, { timeout: 60000 });
+  const tac = await p.waitForSelector("[data-tac]", { timeout: 20000 }).catch(() => null); // the two tactics cards, where the match asks for them
+  if (tac) { const t = await p.$$("[data-tac]"); await t[0].click(); await t[1].click(); await p.click(".tp-ok").catch(() => {}); }
+}
+await p.waitForSelector("#hotbar .hb-card", { timeout: 90000, state: "attached" });
 await p.waitForFunction(() => window.hexfront?.session?.b?.tick > 30, null, { timeout: 60000 });
 const shot = async (n) => { await p.waitForTimeout(700); await p.screenshot({ path: `${OUT}/${n}.jpg`, quality: 85 }); };
 const buy = async () => { for (const c of await p.$$("#hotbar .hb-card[data-card]:not(.hb-off)")) if (await c.isVisible()) await c.click({ timeout: 1500 }).catch(() => {}); };
@@ -64,5 +71,17 @@ for (let i = 0; i < 9; i++) {
   if (i === 4) await shot("5-fight-near");
 }
 await shot("6-fight-close"); await p.waitForTimeout(1500); await shot("6-fight-close-b");
+// corpses and wrecks from close by: the renderer knows where they lie
+const lying = await p.evaluate(() => {
+  const h = window.__hf3d, out = [];
+  const c = [...(h?.corpses?.keys() ?? [])].filter((q) => q && q.x !== undefined).pop(); if (c) out.push(["corpse", c.x, c.y]);
+  const seen = new Set(); h?.scene?.traverse((o) => { const w = o.userData?.fall; if (w && !seen.has(w.kind) && seen.size < 3) { seen.add(w.kind); out.push(["wreck-" + w.kind, w.x, w.y]); } });
+  return out;
+});
+for (const [name, x, y] of lying) {
+  await p.evaluate(([a, b]) => window.__hf3d.R.focus(a, b, 14), [x, y]); // the nearest zoom of the game, centred on the place
+  await p.waitForTimeout(2500); await shot("7-" + name);
+}
+console.log("lying", lying.map((l) => l[0]).join(" ") || "none");
 console.log(JSON.stringify(await info()), log.length ? [...new Set(log)].join("\n") : "errors none");
 await browser.close();
