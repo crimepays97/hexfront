@@ -3,6 +3,7 @@
 // deterministic simulation (rt.js, sim.js) from that, so the field needs no per-frame traffic. Orders: click a card (hotbar.js),
 // the units appear at the barracks every 20 s; emplacements (fortbar.js) are placed at once on the own half.
 import{PERF}from'./perf.js';
+import{uziFire,preloadUzi}from'./uzi-sfx.js';
 import{ASCEND_MS,createRenderer}from'./render3d.js';
 import{unitStats}from'./unit-stats.js';
 import{cardName,skinOf}from'./rt-cards.js';
@@ -395,7 +396,7 @@ cv.addEventListener('pointerup',touchEnd);cv.addEventListener('pointercancel',to
 
 // ---------- audio ----------
 let AC=null,NB=null,MG=null,MUTE=false;const LS={},NT={bomb:60,uzi:55,stg:200,gl:120,nade:90,jav:300,snp:200,flame:130,sol:45,dro:90,heli:70,kol:70,mas:200,masx:200,mor:110,imp:45,tex:60,whi:180,die:50,boom:60,shell:90,javx:200,jet:500,alarm:500,ham:230,site:400,pick:90,step:65};
-function au(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate,b=AC.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;NB=b;MG=AC.createGain();MG.gain.value=.5;const cp=AC.createDynamicsCompressor();MG.connect(cp);cp.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();if(AC){MG.gain.value=.5*OPT.fx;MUSIC.start(AC)}return AC}
+function au(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate,b=AC.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;NB=b;preloadUzi(AC);MG=AC.createGain();MG.gain.value=.5;const cp=AC.createDynamicsCompressor();MG.connect(cp);cp.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();if(AC){MG.gain.value=.5*OPT.fx;MUSIC.start(AC)}return AC}
 function nz(o,t0,dur,type,f,g,q){const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(fl);fl.connect(ga);ga.connect(o);s.start(t0,Math.random()*.5);s.stop(t0+dur+.02)}
 function tn(o,t0,dur,f0,f1,g,type){const s=AC.createOscillator();s.type=type||'sine';s.frequency.setValueAtTime(f0,t0);s.frequency.exponentialRampToValueAtTime(f1,t0+dur);const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(ga);ga.connect(o);s.start(t0);s.stop(t0+dur+.02)}
 function sfx(k,x,y,T){if(MUTE||!AC||!MG||(!B()&&DEMO.b))return;const now=AC.currentTime;if(now-(LS[k]||-9)<NT[k]/1000)return;LS[k]=now;
@@ -411,7 +412,7 @@ else if(k==='bomb'){nz(o,t,.06,'highpass',1800,.5);nz(o,t,1.9,'lowpass',480,1);t
 else if(k==='nade'){nz(o,t,.04,'highpass',1800,.25);nz(o,t,.45,'lowpass',600,.55);tn(o,t,.3,110,40,.4)}
 else if(k==='stg'){nz(o,t,.12,'highpass',1800,.3);nz(o,t,.8,'bandpass',900,.4,.8);tn(o,t,.5,300,900,.08,'sawtooth')}
 else if(k==='jav'){nz(o,t,.1,'lowpass',500,.9);tn(o,t+.25,.5,160,60,.3,'sawtooth');nz(o,t+.25,1.4,'bandpass',700,.45,.6);nz(o,t+.25,1.2,'highpass',2400,.12);tn(o,t,.2,90,40,.5)}
-else if(k==='uzi'){nz(o,t,.035,'highpass',2800,.22);nz(o,t,.07,'bandpass',1500,.2,1.4);tn(o,t,.05,260,120,.07,'square')}
+else if(k==='uzi'){if(!uziFire(AC,MG,x,y,o.gain.value*.75,pn.pan.value)){nz(o,t,.035,'highpass',2800,.22);nz(o,t,.07,'bandpass',1500,.2,1.4);tn(o,t,.05,260,120,.07,'square')}} // the recording loops while the group keeps firing (uzi-sfx.js); the synth is the fallback until it is loaded
 else if(k==='sol'){nz(o,t,.07,'highpass',2200,.25);nz(o,t,.12,'bandpass',1100,.18,1);tn(o,t,.08,240,70,.12)}
 else if(k==='heli'){nz(o,t,.05,'bandpass',1500,.2,2);tn(o,t,.04,260,110,.08,'square')}
 else if(k==='dro'){for(let i=0;i<4;i++){const tt=t+i*.055;nz(o,tt,.04,'bandpass',1700,.16,2);tn(o,tt,.03,300,120,.06,'square')}}

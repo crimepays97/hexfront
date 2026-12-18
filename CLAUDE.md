@@ -195,6 +195,12 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - `hal` **Halcón** (nach dem H145M, ohne Hoheitszeichen, Tarnfarben): **Werte von Ben nicht genannt, von der KI an der Cobra orientiert: 600.000 $ (Einheit 580.000 + 2 Mann), 50 Chips, HP 750 (Bene 18.12.2026, vorher 650), Tempo 130, Reichweite 650, MG-Dreiersalve, Boden und Luft, Öl 1,5/s; Name KI-gewählt.** Modell `model-halcon.js`.
 - Alle drei haben Modell und Wrack, Karten-Texte, Admin-Namen. Test `test/cartel-military.test.ts`. Bene baut parallel weitere Kartell-Einheiten: Überschneidungen gemeinsam prüfen.
 
+## Hoodlum-Waffengeräusch (seit 18.12.2026, Bene)
+
+- Das Geräusch der Uzi (Hoodlum, Narco-Pickup-Schützen: `sfx('uzi')` in `game.js`) ist eine echte Aufnahme aus Benes Datei „UZI sound effects.mp3“, geschnitten zu `public/audio/uzi-loop.wav` (Mono, 44,1 kHz, 253 KB): Anfang 0,517 s, Schleife 1,432 s, Ausklang 0,921 s. Das Schleifenende ist in den Ton vor dem Schleifenanfang übergeblendet (20 ms), also nahtlos über `loopStart`/`loopEnd`.
+- `uzi-sfx.js`: eine Stimme je Schützengruppe (Abstand < 400 Feldeinheiten, höchstens 3). Solange Feuer-Ereignisse kommen, läuft Anfang + Schleife; 0,14 s nach dem letzten blendet sie aus und der Ausklang spielt. Bis die Datei geladen ist (beim Start des Tons), gilt die alte synthetische Uzi. Das Tempo der Aufnahme (ca. 25 Schuss/s) ist schneller als die echte Feuerrate (5/s); gewollt als Vollauto-Klang.
+- Quelldatei wird nicht im Repo abgelegt (nur das geschnittene WAV).
+
 ## Drogenlabor (Kartell-Gebäude, 18.12.2026, Bene)
 
 - Fünftes Hof-Gebäude (`meth`), **nur Kartell** (`rtApply` build gibt sonst "faction"; Karte nur dort in `yardCards`): 2.000.000 $ (`RT.buildCost.meth`), 5 s Bauzeit, danach `RT.methRate` **15.000 $/s** als Teil von `rate()` (kein Bonus darauf, Einnahmen-Anzeige zeigt es mit). Platz `YARD.meth` (hinten, Mitte, side 0).
