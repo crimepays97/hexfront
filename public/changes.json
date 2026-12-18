@@ -102,7 +102,7 @@
     },
     {
       "id": "bomber",
-      "status": "test",
+      "status": "live",
       "version": 252,
       "theme": "Neue Einheit",
       "icon": "✈️",
@@ -199,7 +199,7 @@
     },
     {
       "id": "analyse-orange",
-      "status": "test",
+      "status": "live",
       "version": 226,
       "theme": "Ansicht",
       "icon": "🟠",
@@ -243,7 +243,7 @@
     },
     {
       "id": "krankenwagen",
-      "status": "test",
+      "status": "live",
       "version": 226,
       "theme": "Balance",
       "icon": "🚑",
@@ -442,7 +442,7 @@
     },
     {
       "id": "performance-modus",
-      "status": "test",
+      "status": "live",
       "version": 246,
       "theme": "Bedienung",
       "icon": "⚡",
@@ -554,7 +554,7 @@
     },
     {
       "id": "dach-sicht",
-      "status": "test",
+      "status": "live",
       "version": 239,
       "theme": "Spielregeln",
       "icon": "🔭",
@@ -577,7 +577,7 @@
     },
     {
       "id": "pak-fahrzeuge",
-      "status": "test",
+      "status": "live",
       "version": 243,
       "theme": "Spielregeln",
       "icon": "🎯",
@@ -599,7 +599,7 @@
     },
     {
       "id": "musik-spielende",
-      "status": "test",
+      "status": "live",
       "version": 311,
       "theme": "Darstellung",
       "icon": "🎹",
@@ -698,7 +698,7 @@
     },
     {
       "id": "bereit-fraktionswahl",
-      "status": "test",
+      "status": "live",
       "version": 289,
       "theme": "Menü",
       "icon": "🎖️",
@@ -755,7 +755,7 @@
     },
     {
       "id": "hof-gross",
-      "status": "test",
+      "status": "live",
       "version": 247,
       "theme": "Basis",
       "icon": "🏭",
@@ -776,7 +776,7 @@
     },
     {
       "id": "einheiten-menue",
-      "status": "test",
+      "status": "live",
       "version": 300,
       "theme": "Menü",
       "icon": "📖",
@@ -850,7 +850,7 @@
     },
     {
       "id": "terra-firma",
-      "status": "test",
+      "status": "live",
       "version": 267,
       "theme": "Fraktionen",
       "icon": "🛡️",
@@ -952,7 +952,7 @@
     },
     {
       "id": "taktik-wahl",
-      "status": "test",
+      "status": "live",
       "version": 253,
       "theme": "Spielregeln",
       "icon": "🎖️",
@@ -975,7 +975,7 @@
     },
     {
       "id": "guerillero",
-      "status": "test",
+      "status": "live",
       "version": 321,
       "theme": "Spielregeln",
       "icon": "🫡",
@@ -1353,7 +1353,7 @@
     },
     {
       "id": "btr-97",
-      "status": "test",
+      "status": "live",
       "version": 288,
       "theme": "Einheiten",
       "icon": "🚛",
@@ -1503,7 +1503,7 @@
     },
     {
       "id": "bohrturm-stufe-7",
-      "status": "test",
+      "status": "live",
       "version": 257,
       "theme": "Gebäude",
       "icon": "🛢️",
@@ -1527,7 +1527,7 @@
     },
     {
       "id": "scorcher-oel",
-      "status": "test",
+      "status": "live",
       "version": 257,
       "theme": "Einheiten",
       "icon": "🔥",
@@ -1552,7 +1552,7 @@
     },
     {
       "id": "basiswerte-grau",
-      "status": "test",
+      "status": "live",
       "version": 257,
       "theme": "Oberfläche",
       "icon": "🔢",
@@ -1576,7 +1576,7 @@
     },
     {
       "id": "babushka",
-      "status": "test",
+      "status": "live",
       "version": 279,
       "theme": "Einheiten",
       "icon": "🚀",
@@ -1676,7 +1676,7 @@
     },
     {
       "id": "zarewitsch",
-      "status": "test",
+      "status": "live",
       "version": 271,
       "theme": "Einheiten",
       "icon": "🛡️",
@@ -1697,7 +1697,7 @@
       ]
     },
     {
-      "status": "test",
+      "status": "live",
       "version": 273,
       "id": "fraktionsfarben",
       "theme": "Darstellung",
@@ -1718,7 +1718,7 @@
       ]
     },
     {
-      "status": "test",
+      "status": "live",
       "version": 273,
       "id": "gazprom-aktien",
       "theme": "Spielregeln",
@@ -1740,7 +1740,7 @@
     },
     {
       "id": "geld-takt",
-      "status": "test",
+      "status": "live",
       "version": 279,
       "theme": "Spielregeln",
       "icon": "💵",
@@ -1761,7 +1761,7 @@
     },
     {
       "id": "spielstand-neuladen",
-      "status": "test",
+      "status": "live",
       "version": 288,
       "theme": "Technik",
       "icon": "💾",
@@ -1805,7 +1805,7 @@
       ]
     },
     {
-      "status": "test",
+      "status": "live",
       "version": 300,
       "theme": "Einheiten",
       "id": "k2-volga",
@@ -1901,7 +1901,7 @@
       ]
     },
     {
-      "status": "test",
+      "status": "live",
       "version": 282,
       "theme": "Einheiten",
       "id": "rpg-schuetze",
@@ -1922,7 +1922,7 @@
     },
     {
       "id": "tigr-jeep",
-      "status": "test",
+      "status": "live",
       "version": 284,
       "theme": "Einheiten",
       "icon": "🚙",
@@ -1943,7 +1943,7 @@
     },
     {
       "id": "vostok-7",
-      "status": "test",
+      "status": "live",
       "version": 305,
       "theme": "Einheiten",
       "icon": "🚙",
@@ -1992,7 +1992,7 @@
     },
     {
       "id": "punkte-ziel-anzeige",
-      "status": "test",
+      "status": "live",
       "version": 304,
       "theme": "Spielregeln",
       "icon": "💵",
@@ -2043,7 +2043,7 @@
     },
     {
       "id": "luft-durchbruch",
-      "status": "test",
+      "status": "live",
       "version": 300,
       "theme": "Spielregeln",
       "icon": "💵",
@@ -2064,7 +2064,7 @@
     },
     {
       "id": "elitesoldat",
-      "status": "test",
+      "status": "live",
       "version": 304,
       "theme": "Einheiten",
       "icon": "🚙",
@@ -2087,7 +2087,7 @@
     },
     {
       "id": "haus-klick-krasny",
-      "status": "test",
+      "status": "live",
       "version": 305,
       "theme": "Bedienung",
       "icon": "🚙",
@@ -2107,7 +2107,7 @@
     },
     {
       "id": "kartell-support",
-      "status": "test",
+      "status": "live",
       "version": 323,
       "theme": "Einheiten",
       "icon": "🚙",
@@ -2281,7 +2281,7 @@
     },
     {
       "id": "narco-pickup",
-      "status": "test",
+      "status": "live",
       "version": 318,
       "theme": "Einheiten",
       "icon": "🚙",
@@ -2405,7 +2405,7 @@
     },
     {
       "id": "kartellboss",
-      "status": "test",
+      "status": "live",
       "version": 323,
       "theme": "Einheiten",
       "icon": "🚙",
@@ -2579,7 +2579,7 @@
     },
     {
       "id": "version-anzeige",
-      "status": "test",
+      "status": "live",
       "version": 320,
       "theme": "Oberfläche",
       "icon": "info",
@@ -2599,7 +2599,7 @@
     },
     {
       "id": "drogenlabor",
-      "status": "test",
+      "status": "live",
       "version": 323,
       "theme": "Gebäude",
       "icon": "lab",
@@ -2621,7 +2621,7 @@
     },
     {
       "id": "kartell-militaer-werte",
-      "status": "test",
+      "status": "live",
       "version": 323,
       "theme": "Einheiten",
       "icon": "tank",
