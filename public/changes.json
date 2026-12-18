@@ -2051,7 +2051,7 @@
     {
       "id": "narco-pickup",
       "status": "test",
-      "version": 307,
+      "version": 309,
       "theme": "Einheiten",
       "icon": "🚙",
       "title": "Kartell: Narco-Pickup",
@@ -2067,13 +2067,42 @@
         {
           "sha": "8bc6463",
           "text": "Narco-Pickup: Regeln, Karte, Modell mit Wrack, Test"
+        },
+        {
+          "sha": "4768e3c",
+          "text": "Narco-Pickup fährt wie der Technical (weiß, drei Waffen, nimmt Häuser), Kartellboss fährt im schwarzen SUV"
+        }
+      ],
+      "history": [
+        {
+          "id": "narco-technical",
+          "version": 309,
+          "theme": "Einheiten",
+          "icon": "tank",
+          "title": "Narco-Pickup fährt wie der Technical",
+          "what": "Der Narco-Pickup ist jetzt weiß und sportlicher und verhält sich wie der Technical: Er driftet quer zum Ziel in Stellung, hält, solange Gegner in Reichweite sind, und nimmt Häuser ein. Alle drei Hoodlums schießen.",
+          "try": "Als Kartell einen Narco-Pickup bestellen und gegen ein paar Hoodlums oder Sturmsoldaten fahren lassen: Er driftet quer, der Beifahrer lehnt sich aus dem Fenster und feuert, der Schütze auf der Gegnerseite der Ladefläche dreht sich mit. Danach zusehen, wie er ein Haus einnimmt.",
+          "why": "Bene: „verhält sich im Prinzip wie ein Technical, nur mit mehreren Bordwaffen“; vorher fuhr er nur verwirrt durch und die Zielerfassung ging nicht.",
+          "details": [
+            "Fahren wie der Technical: Drift in die Angriffsstellung, Stillstand im Kampf, Häuser einnehmen",
+            "Beifahrer schießt echte Kugeln (vorher sofortige Treffer); er lehnt sich seitlich aus dem Fenster oder setzt sich zur Fahrerseite auf den Fensterrahmen, nie mehr durchs Dach",
+            "Die Schützen auf der Ladefläche zielen jetzt nach der echten Stellung des Wagens (auch nach der Drift); vorher feuerten sie fast nie",
+            "Modell weiß, sportlich: schwarzes Dach, breite Kotflügel, grobe Reifen, Lichtleiste, Überrollbügel, Streifen in Teamfarbe",
+            "Die Schützen schwanken beim Bremsen, Gasgeben und in Kurven mit, rucken bei jedem Schuss und schauen sich ohne Ziel um"
+          ],
+          "commits": [
+            {
+              "sha": "4768e3c",
+              "text": "Narco-Pickup fährt wie der Technical (weiß, drei Waffen, nimmt Häuser), Kartellboss fährt im schwarzen SUV"
+            }
+          ]
         }
       ]
     },
     {
       "id": "kartellboss",
       "status": "test",
-      "version": 308,
+      "version": 309,
       "theme": "Einheiten",
       "icon": "🚙",
       "title": "Kartell: Kartellboss",
@@ -2090,6 +2119,35 @@
         {
           "sha": "82a60b7",
           "text": "Kartellboss: Regeln, Leibwache, Einzug, Krone über dem Haus, Modell, Test"
+        },
+        {
+          "sha": "4768e3c",
+          "text": "Narco-Pickup fährt wie der Technical (weiß, drei Waffen, nimmt Häuser), Kartellboss fährt im schwarzen SUV"
+        }
+      ],
+      "history": [
+        {
+          "id": "kartellboss-suv",
+          "version": 309,
+          "theme": "Einheiten",
+          "icon": "tank",
+          "title": "Kartellboss fährt im schwarzen SUV",
+          "what": "Der Kartellboss erscheint nicht mehr zu Fuß: Er fährt mit seinen fünf Hoodlums in einem schwarzen SUV zum nächsten eigenen Haus. Dort steigen alle aus, der Boss zieht ein, die Wache umstellt das Haus.",
+          "try": "Als Kartell ein Haus einnehmen, dann den Kartellboss bestellen. Beim nächsten Tick fährt der schwarze SUV los, hält am Haus, die Türen gehen auf, sechs Männer steigen aus; nach 10 s steht die Krone über dem Haus.",
+          "why": "Bene: Der Boss bekommt einen eigenen Wagen und fährt mit seiner Wache vor.",
+          "details": [
+            "Schwarzer Luxus-SUV mit Chromgrill, getönten Scheiben, Dachreling; vier Türen, die beim Aussteigen aufgehen",
+            "Fährt zum nächsten eigenen Haus, sonst zum nächsten freien, sonst zum nächsten überhaupt",
+            "Wird der SUV zerstört, steigen alle an Ort und Stelle aus",
+            "Der leere Wagen bleibt 30 s stehen und verschwindet dann",
+            "Von der KI gewählt: SUV 800 Leben, Tempo 100, ohne Waffe"
+          ],
+          "commits": [
+            {
+              "sha": "4768e3c",
+              "text": "Narco-Pickup fährt wie der Technical (weiß, drei Waffen, nimmt Häuser), Kartellboss fährt im schwarzen SUV"
+            }
+          ]
         }
       ]
     }
