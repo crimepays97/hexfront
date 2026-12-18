@@ -66,4 +66,18 @@ describe("Mosquito minigun", () => {
     expect(Math.abs(c.mini.a)).toBeGreaterThan(0.8);
     expect(shots(ev)).toBeGreaterThan(5);
   });
+  it("the gun swings at half the old speed, softly: it speeds up, slows down and stops without a jerk", () => {
+    expect(MINIG.gun).toBe(1.1);
+    const a = field(); a.mini.a = 0;
+    const f = a.put("sol", 1, 3000, "ak"); f.y = 2500 + 600; f.x = 3000 + 600 * Math.cos(0.5); f.y = 2500 + 600 * Math.sin(0.5); f.hp = f.mh = 1e7; f.cd = 1e9; // 0.5 rad off
+    const go: number[] = [];
+    for (let i = 0; i < 90; i++) { run(a.b, 1); go.push(a.mini.go ?? 0); }
+    const v = go.map((x, i) => (i ? x - go[i - 1] : x) * 60);
+    expect(Math.max(...v)).toBeLessThanOrEqual(1.1 + 1e-6);
+    expect(v[0]).toBeLessThan(0.2); // starts gently
+    expect(go[go.length - 1]).toBeCloseTo(0.5, 2); // arrives on the target
+    const acc = v.slice(1).map((x, i) => Math.abs(x - v[i]) * 60);
+    expect(Math.min(...v)).toBeGreaterThan(-0.05); // never swings back past the target
+    expect(Math.max(...acc)).toBeLessThan(6); // no jumps in speed
+  });
 });

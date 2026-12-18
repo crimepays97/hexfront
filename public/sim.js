@@ -949,8 +949,16 @@ function aim(u, e, dt) {
  *  hull turn, slowly (`hull`, radians per second), until the target is well inside the arc again. `gun`: how fast the gun swings. */
 export const MAS = { arc: (10 * PI) / 180, gun: 0.35, hull: 0.42, drive: 0.9 }; // drive: how fast it turns on the move
 /** The Mosquito's turret (Bene 18.12.2026): the minigun swings 60 degrees in all (30 to either side) against the hull; beyond that the hull turns, at the normal turn rate. */
-export const MINIG = { arc: (30 * PI) / 180, gun: 2.2, hull: 2.2 };
+export const MINIG = { arc: (30 * PI) / 180, gun: 1.1, acc: 4, hull: 2.2 }; // gun: top swing speed (halved, Bene 18.12.2026), acc: how fast it picks up and slows down again (rad/s^2), so the swing starts and ends softly
 const wrapA = (a) => datan2(dsin(a), dcos(a));
+/** The Mosquito's gun swings to `goal` (against the hull) softly: speed builds up at `acc`, and it brakes early enough to arrive at rest (v = sqrt(2 a s)). */
+function swing(u, goal, dt) {
+  const G = MINIG, g = u.go ?? 0, err = goal - g, v = u.gv ?? 0;
+  if (Math.abs(err) < 0.002 && Math.abs(v) < 0.06) { u.go = goal; u.gv = 0; return; }
+  const want = Math.sign(err) * Math.min(G.gun, Math.sqrt(1.2 * G.acc * Math.abs(err))); // brakes a little softer than it speeds up, so it never overshoots
+  u.gv = v + Math.max(-G.acc * dt, Math.min(G.acc * dt, want - v));
+  u.go = g + u.gv * dt;
+}
 /** Lays the Mastodon's gun on (x, y); pivot: it may turn its hull for it (standing, the target in range). Sets u.go (gun against the hull), u.ta, u.al. */
 function lay(u, x, y, dt, pivot) {
   const G = u.t === "mini" ? MINIG : MAS, want = datan2(y - u.y, x - u.x);
@@ -965,14 +973,14 @@ function lay(u, x, y, dt, pivot) {
     off = wrapA(want - u.hd);
   } else if (!pivot) u.pv = false;
   const goal = Math.max(-G.arc, Math.min(G.arc, off)), g = u.go ?? 0, m = G.gun * dt;
-  u.go = Math.abs(goal - g) <= m ? goal : g + Math.sign(goal - g) * m;
+  if (u.t === "mini") swing(u, goal, dt); else u.go = Math.abs(goal - g) <= m ? goal : g + Math.sign(goal - g) * m;
   u.ta = u.hd + u.go;
   u.al = Math.abs(wrapA(want - u.ta)) < (u.t === "mini" ? 0.05 : 0.02);
 }
 /** Nothing to shoot at: the Mastodon's gun swings back to the middle. */
 function rest(u, dt) {
-  const g = u.go ?? 0, m = (u.t === "mini" ? MINIG : MAS).gun * dt;
-  u.go = Math.abs(g) <= m ? 0 : g - Math.sign(g) * m;
+  const g = u.go ?? 0, m = MAS.gun * dt;
+  if (u.t === "mini") swing(u, 0, dt); else u.go = Math.abs(g) <= m ? 0 : g - Math.sign(g) * m;
   u.pv = false; u.al = false;
   if (u.a !== undefined) u.ta = u.a + u.go;
 }
