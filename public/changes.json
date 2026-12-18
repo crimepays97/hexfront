@@ -4152,6 +4152,29 @@
           "text": "Luftschlag: Schadensradius +50 %"
         }
       ]
+    },
+    {
+      "id": "mosquito-minigun",
+      "status": "test",
+      "version": 406,
+      "theme": "Einheiten",
+      "icon": "unit",
+      "title": "Mosquito: Minigun-Ton, 15 Schuss/s, Warmlaufen",
+      "what": "Die Minigun des Mosquito hat eine echte Aufnahme als Geräusch. Sie feuert jetzt 15 Schuss pro Sekunde mit 5 Schaden (vorher 20 mit 3,75): dieselben 75 Schaden pro Sekunde, passend zum Rhythmus des Tons. Neu: Die Minigun muss warmlaufen. Beim ersten Schuss und wenn zwischen zwei Zielen mehr als 3 Sekunden liegen, dauert es 1,5 Sekunden, bis sie wirklich feuert. Die Läufe drehen sich dabei schon, dazu surrt das Anlaufen.",
+      "try": "Einen Mosquito gegen Infanterie schicken: erst Surren und drehende Läufe (1,5 s), dann die Salve, nach dem letzten Schuss läuft sie aus. Gleich das nächste Ziel (unter 3 s später): kein neues Anlaufen. Der DIY-Hubschrauber der Rebellen bleibt wie er war.",
+      "why": "Bene: eine Minigun muss warmlaufen, und Ton und Feuerrate sollen zusammenpassen.",
+      "details": [
+        "Feuerrate 20/s auf 15/s (jeder 4. Tick), Schaden 3,75 auf 5: Schadensrate unverändert 75/s",
+        "Warmlaufen 1,5 s (MINI in sim.js): beim ersten Mal und nach mehr als 3 s ohne Ziel in Reichweite",
+        "Ton: Anlauf, Salve in der Schleife, Ausklang (mini-sfx.js, zwei kurze Mp3-Dateien); Pegel nach Gehör geschätzt",
+        "Nur im Echtzeit-Spiel; der alte Rundenmodus bleibt unverändert"
+      ],
+      "commits": [
+        {
+          "sha": "19aa1c8",
+          "text": "Mosquito: Minigun-Ton, 15 Schuss/s, Warmlaufen"
+        }
+      ]
     }
   ]
 }
