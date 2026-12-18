@@ -39,7 +39,7 @@ async function shot(page, view, name) {
   await css.evaluate((e) => e.remove());
 }
 async function toggle(page) { // the way a player does it: gear, checkbox, gear
-  await page.click("#optBtn"); await page.click("#gfxHq"); await page.click("#optBtn");
+  await page.click("#gfxBtn"); await page.click(`#gfxMenu [data-g="${(await page.getAttribute("#gfxMenu .sel","data-g"))==="hq"?"normal":"hq"}"]`); // dropdown (AAA point 19) replaced the HQ checkbox
   await page.waitForTimeout(6000);
 }
 async function diff(a, b) { // share of pixels that differ by more than 12 of 255 in one channel, and the mean difference

@@ -4,6 +4,7 @@
 // under the nose, stub wings with a gun pod and a rocket pod each, a four-blade main rotor with hub cuffs. Bribed army machine, no national markings.
 // Same return value as model-vostok.js: { rg, tr, gun, pose }. Units are field units (x forward, y sideways, z height); flying height as the Cobra.
 import * as THREE from 'three';
+import { buildCockpit } from './model-cockpit.js';
 import { parts, PAL } from './model-parts.js';
 
 const Z = 26;
@@ -163,5 +164,7 @@ export function buildHalcon({ g, mat, S, sh }) {
   t.flush(tr, mat);
 
   const pose = (u = {}) => { gun.position.x = (GX - 0.8 * Math.min(1, u.rc || 0)) * S; };
-  return { rg, tr, gun, pose };
+  const { eye } = buildCockpit({ g, mat, S, sh, x: 7.3, y: 1.0, z: 6.3 }); // the pilot's eyes, right front seat
+  eye.userData.solid = true; // the cabin skin is a closed solid around the seat: from the inside only its outer faces are drawn, so it does not hide the view
+  return { rg, tr, gun, pose, eye };
 }

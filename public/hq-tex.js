@@ -14,13 +14,15 @@ import { TEX, MATS, GLASS, M } from './world-mats.js';
 const SIZE = 1024, NSIZE = 512, DIR = '/textures/hq/', KIT = 1 / (1.15 * 0.01); // world units -> kit units (Q * WS, models3d.js)
 const U = { tHqC: { value: null }, tHqN: { value: null }, uHqK: { value: KIT } };
 const mats = new Set(), copies = new Map();
+/** An extension of the shader (hq-fx/facade-depth.js): mod(shader, attr) edits the shader of every surface material; key goes into the program key; refresh() recompiles. Null mod = nothing changes. */
+export const hqExt = { mod: null, key: '', refresh() { for (const m of mats) if (m.userData.hqOn) m.needsUpdate = true; } };
 let on = false, want = false, loading = null, anis = 8;
 
 const f = (v) => (Number.isInteger(v) ? v + '.0' : String(v));
 const arr = (name, pick) => `const float ${name}[${MATS.length}] = float[${MATS.length}](${MATS.map((m) => f(pick(m))).join(', ')});`;
-const HEAD_V = (attr) => `varying vec3 vHqP; varying vec3 vHqO; ${attr ? 'attribute float aMat; attribute float aLay; varying float vHqM;' : ''}\n`;
+const HEAD_V = (attr) => `varying vec3 vHqP; varying vec3 vHqO; ${attr ? 'attribute float aMat; attribute float aLay; varying float vHqM; varying float vHqL;' : ''}\n`;
 const HEAD_F = (attr) => `uniform highp sampler2DArray tHqC; uniform highp sampler2DArray tHqN; uniform mat3 normalMatrix; uniform float uHqK; varying vec3 vHqP; varying vec3 vHqO;
-${attr ? 'varying float vHqM;' : 'uniform float uHqM;'}
+${attr ? 'varying float vHqM; varying float vHqL;' : 'uniform float uHqM; const float vHqL = 0.0;'}
 const float HQ_LAYER[${MATS.length * 4}] = float[${MATS.length * 4}](${MATS.flatMap((m) => m.layers).map(f).join(', ')});
 ${arr('HQ_WALL', (m) => m.wall)} ${arr('HQ_GREY', (m) => m.grey)} ${arr('HQ_TILE', (m) => 1 / m.tile)} ${arr('HQ_BUMP', (m) => m.bump)}
 const float HQ_DET[${MATS.length * 4}] = float[${MATS.length * 4}](${MATS.flatMap((m) => m.details).map(f).join(', ')}); ${arr('HQ_GLOSS', (m) => m.gloss)} ${arr('HQ_ROUGH', (m) => m.rough)}
@@ -42,7 +44,7 @@ const COLOR_F = (attr) => `#include <color_fragment>
     vec3 w = pow(abs(hqNo), vec3(8.0)); w /= (w.x + w.y + w.z);
     vec3 pk = vHqP * uHqK, p = pk * (HQ_TILE[hqM] / HQ_VTILE[hqV]) + float(hqV) * 0.37; // pk: kit units, from the foot of the thing
     vec3 gx = dFdx(p), gy = dFdy(p); // the slopes are taken here, outside the branches, so the mip level is right on every pixel
-    vec4 c = vec4(0.0), n = vec4(0.0); vec3 tn = vec3(0.0); float big = 0.0, ws = 0.0;
+    /*HQ_PX*/ vec4 c = vec4(0.0), n = vec4(0.0); vec3 tn = vec3(0.0); float big = 0.0, ws = 0.0;
     if (w.x > 0.02) { vec4 q = textureGrad(tHqN, vec3(p.zy, L), gx.zy, gy.zy); c += textureGrad(tHqC, vec3(p.zy, L), gx.zy, gy.zy) * w.x; n += q * w.x; vec3 t = hqUnpack(q, bump); tn += vec3(t.xy + hqNo.zy, abs(t.z) * hqNo.x).zyx * w.x; big += textureGrad(tHqC, vec3(p.zy * 0.137 + 0.31, L), gx.zy * 0.137, gy.zy * 0.137).g * w.x; ws += w.x; }
     if (w.y > 0.02) { vec4 q = textureGrad(tHqN, vec3(p.xz, L), gx.xz, gy.xz); c += textureGrad(tHqC, vec3(p.xz, L), gx.xz, gy.xz) * w.y; n += q * w.y; vec3 t = hqUnpack(q, bump); tn += vec3(t.xy + hqNo.xz, abs(t.z) * hqNo.y).xzy * w.y; big += textureGrad(tHqC, vec3(p.xz * 0.137 + 0.31, L), gx.xz * 0.137, gy.xz * 0.137).g * w.y; ws += w.y; }
     if (w.z > 0.02) { vec4 q = textureGrad(tHqN, vec3(p.xy, L), gx.xy, gy.xy); c += textureGrad(tHqC, vec3(p.xy, L), gx.xy, gy.xy) * w.z; n += q * w.z; vec3 t = hqUnpack(q, bump); tn += vec3(t.xy + hqNo.xy, abs(t.z) * hqNo.z) * w.z; big += textureGrad(tHqC, vec3(p.xy * 0.137 + 0.31, L), gx.xy * 0.137, gy.xy * 0.137).g * w.z; ws += w.z; }
@@ -50,7 +52,11 @@ const COLOR_F = (attr) => `#include <color_fragment>
     vec3 ratio = c.rgb * c.rgb * 4.0;
     ratio *= mix(1.0, big * big * 4.0, 0.3); // the same picture seven times larger, faint: no two stretches of a wall look alike
     if (HQ_GREY[hqM] > 0.5) ratio = vec3(dot(ratio, vec3(0.3, 0.59, 0.11))); // cloth: weave and dirt as light and dark only, the colour is the cloth's own
-    diffuseColor.rgb *= max(vec3(0.25), mix(vec3(1.0), ratio, HQ_DET[hqM * 4 + hqV])); // per variant: every picture of a material shows the same strength (world-mats.js EVEN)
+    float hqDet = HQ_DET[hqM * 4 + hqV];
+    #ifdef HQ_FLAT
+      hqDet *= 1.5; // the cloths that mark who holds a house: the weave shows clearly, as light and dark of the team colour
+    #endif
+    diffuseColor.rgb *= max(vec3(0.25), mix(vec3(1.0), ratio, hqDet)); // per variant: every picture of a material shows the same strength (world-mats.js EVEN)
     if (HQ_WALL[hqM] > 0.5) { // a wall weathers: dirt thrown up at its foot, runs of rain and dust down its face, tops bleached by the sun
       float side = 1.0 - smoothstep(0.35, 0.8, abs(hqNo.y)), soft = big * big * 4.0;
       float foot = smoothstep(20.0, 2.0, pk.y + (soft - 1.0) * 26.0) * side;
@@ -93,6 +99,7 @@ const OPAQUE_F = `
   #endif
   #include <opaque_fragment>`;
 
+const FLAT_FINE = 0.3; // the weave on flags, banners and roof awnings lies coarser than on the cloth of the houses (about two pictures across a flag): there the threads are thinner than a pixel and the cloth looked plain
 function wrap(m, attr) {
   const before = m.onBeforeCompile, key = m.customProgramCacheKey;
   m.onBeforeCompile = (sh, r) => {
@@ -100,13 +107,19 @@ function wrap(m, attr) {
     if (!m.userData.hqOn) return;
     sh.uniforms.tHqC = U.tHqC; sh.uniforms.tHqN = U.tHqN; sh.uniforms.uHqK = U.uHqK;
     if (!attr) sh.uniforms.uHqM = { value: m.userData.hqId };
-    sh.vertexShader = HEAD_V(attr) + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vHqP = position; vHqO = normal; ${attr ? `vHqM = aMat;
- if (aLay > 0.5) { // thin pieces on a face (world-kit.js ly): each layer is lifted off it, more the farther the camera is, as far as the depth buffer needs to tell them apart (at most 2 kit units a layer)
+    sh.vertexShader = HEAD_V(attr) + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vHqP = position; vHqO = normal;${m.userData.hqFlat ? `
+ #ifdef USE_INSTANCING
+ vHqP = position * vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)) * ${FLAT_FINE.toFixed(1)}; // flags, banners, roof awnings: the weave has one size whatever the size of the cloth (FLAT_FINE)
+ #endif
+` : ''} ${attr ? `vHqM = aMat; vHqL = aLay;
+ if (aLay > 4.5) transformed = vec3(0.0); // patches that differ from their face in tone only (repaired plaster, mended roof decks: ly(5), ly(6) in world-house.js) are not drawn at all in this mode: with a picture on both they read as one see-through picture over another (Ben 18.12.2026: must be gone for sure)
+ else if (aLay > 0.5) { // thin pieces on a face (world-kit.js ly): each layer is lifted off it, more the farther the camera is, as far as the depth buffer needs to tell them apart (at most 2 kit units a layer)
    float hqS = length(modelMatrix[0].xyz), hqD = distance(cameraPosition, (modelMatrix * vec4(position, 1.0)).xyz);
    transformed += normalize(normal) * aLay * clamp(hqD * hqD * 9e-7, 0.006, 0.023) / hqS; }` : ''}`);
-    sh.fragmentShader = HEAD_F(attr) + sh.fragmentShader.replace('#include <color_fragment>', COLOR_F(attr)).replace('#include <normal_fragment_maps>', m.userData.hqFlat ? '#include <normal_fragment_maps>' : NORMAL_F).replace('#include <opaque_fragment>', OPAQUE_F);
+    sh.fragmentShader = (m.userData.hqFlat ? '#define HQ_FLAT\n' : '') + HEAD_F(attr) + sh.fragmentShader.replace('#include <color_fragment>', COLOR_F(attr)).replace('#include <normal_fragment_maps>', m.userData.hqFlat ? '#include <normal_fragment_maps>' : NORMAL_F).replace('#include <opaque_fragment>', OPAQUE_F);
+    if (hqExt.mod) hqExt.mod(sh, attr);
   };
-  m.customProgramCacheKey = () => (key ? key.call(m) : '') + (m.userData.hqOn ? (attr ? '|hqA' : '|hqU' + m.userData.hqId) : '');
+  m.customProgramCacheKey = () => (key ? key.call(m) : '') + (m.userData.hqOn ? (attr ? '|hqA' : '|hqU' + m.userData.hqId + (m.userData.hqFlat ? 'f' : '')) : '') + (m.userData.hqOn && hqExt.mod ? hqExt.key : '');
   mats.add(m);
   if (on) { m.userData.hqOn = true; m.needsUpdate = true; }
   return m;
@@ -128,6 +141,8 @@ export function hqMatAttr(m) {
 /** A weave for an instanced cloth material (the flags of the houses): changed in place, its colour and its own normals stay. */
 export function hqCloth(m) { m.userData.hqId = M.cloth; m.userData.hqFlat = true; return wrap(m, false); }
 export const hqReady = () => on;
+/** The two picture stacks, for a shader that lays them itself (hq-ground.js). Their values are null while the mode is off. */
+export const hqUniforms = U;
 /** What was last asked for (hqSet): on, even while the pictures are still on their way. */
 export const hqWanted = () => want;
 let loaded = 0, failed = '';

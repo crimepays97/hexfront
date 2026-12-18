@@ -19,12 +19,27 @@ const read = (label) => page.evaluate(async (label) => {
   return { label, on: hq.hqReady(), programs: progs.length, programsWithSurfaces: withHq, kitMeshesOn: kit, baseCopies: copies, textureMB: hq.hqMemory(), textures: renderer.info.memory.textures };
 }, label);
 const set = (v) => page.evaluate((v) => { window.__hf3d.R.setQuality({ hq: v }); }, v);
+// Waits for the FINISHED state, not for the first sign of it. (Until 18.12.2026 this was waitForFunction(async () => (await import(...)).hqReady()):
+// Playwright does not await a promise there, a promise is truthy, so the wait returned at once and the first read of "on" caught the pictures
+// still on their way whenever they took longer than the 1.2 s pause of read(); the effect modules (hq-fx/all.js, loaded on first use) joined later still.)
+// Finished = the mode reads as wanted AND the effect modules (hq-fx/all.js) have begun to register AND the state (textures on the card, number of effects) stood still for six samples of 0.3 s.
+async function settle(want, label) {
+  const t0 = Date.now(); let last = "", same = 0, s;
+  while (Date.now() - t0 < 60000) {
+    s = await page.evaluate(() => ({ on: window.__hq.on, wanted: window.__hq.wanted, err: window.__hq.fehler, fx: window.__hqfx ? window.__hqfx.list().length : 0, textures: window.__hf3d.renderer.info.memory.textures }));
+    const done = s.on === want && (!want || s.fx > 0), key = JSON.stringify(s);
+    same = done && key === last ? same + 1 : 0; last = key;
+    if (same >= 6) return s;
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  throw new Error(`hq-switch: "${label}" not settled after 60 s (wanted on=${want}; last state ${JSON.stringify(s)})`);
+}
 const out = [await read("start")];
-await set(true); await page.waitForFunction(async () => (await import("/hq-tex.js")).hqReady(), null, { timeout: 60000 }); out.push(await read("on"));
-await set(false); out.push(await read("off"));
-await set(true); await page.waitForFunction(async () => (await import("/hq-tex.js")).hqReady(), null, { timeout: 60000 }); out.push(await read("on again"));
+await set(true); await settle(true, "on"); out.push(await read("on"));
+await set(false); await settle(false, "off"); out.push(await read("off"));
+await set(true); await settle(true, "on again"); out.push(await read("on again"));
 for (const o of out) console.log(JSON.stringify(o));
-const [a, b, c, d] = out, ok = !a.on && a.programsWithSurfaces === 0 && a.baseCopies === 0 && b.on && b.programsWithSurfaces > 0 && b.baseCopies > 0 && b.textureMB > 0 && !c.on && c.baseCopies === 0 && c.kitMeshesOn === 0 && c.textureMB === 0 && c.textures === a.textures && d.on && d.baseCopies === b.baseCopies;
+const [a, b, c, d] = out, ok = !a.on && a.programsWithSurfaces === 0 && a.baseCopies === 0 && b.on && b.programsWithSurfaces > 0 && b.baseCopies > 0 && b.textureMB > 0 && !c.on && c.baseCopies === 0 && c.kitMeshesOn === 0 && c.textureMB === 0 && c.textures === a.textures && d.on && d.baseCopies === b.baseCopies && d.textures === b.textures && d.textureMB === b.textureMB;
 console.log(ok ? "switch ok" : "switch FAILED");
 console.log(errors.length ? "errors\n" + errors.join("\n") : "errors none");
 await browser.close();

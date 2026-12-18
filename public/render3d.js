@@ -3,6 +3,7 @@
 // draws the state it is handed and answers questions about the camera (picking, projection).
 import { PERF, HQ } from './perf.js';
 import { hqSet, hqReady, hqWanted } from './hq-tex.js';
+import { hqFxAttach, hqFxSet, hqFxFrame } from './hq-fx/index.js'; // picture effects of the high-quality mode (docs/packages/aaa-grafik.md)
 import { hqBases } from './hq-base.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -11,6 +12,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UNITS as U, statsOf, Q, ART_FA } from './sim.js';
 import { RT } from './rt.js';
 import { skinOf, FORT_CARDS } from './rt-cards.js';
@@ -31,6 +33,9 @@ import { createMolotovFx } from './molotov-fx.js';
 import { createRocketFx } from './rocket-fx.js';
 import { GUN_LENGTH } from './model-heli.js';
 import { tyreTracks } from './tyre-tracks.js';
+import { footTracks } from './foot-tracks.js';
+import { cloudShade } from './cloud-shade.js';
+import { hqGround } from './hq-ground.js';
 import { createShotFx } from './shot-fx.js';
 import { createTunnelView } from './tunnel-view.js';
 import { createYardCrew } from './yard-crew.js';
@@ -158,6 +163,21 @@ export function createRenderer(cv) {
   sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.near = 1; sc.far = 60;
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   scene.add(sun); scene.add(sun.target);
+  // High-quality mode (Ben 18.12.2026: shadows sharper and longer): the sun stands lower (HQ_SUN of its height, a little brighter, so the ground
+  // keeps its light) and the shadow map no longer covers the whole field but what the camera looks at: the same 4096 texels on a quarter of the
+  // width when zoomed in. The box grows in steps of root two and its middle moves in whole texels, so the shadow edges do not crawl when the
+  // camera pans. Outside the mode nothing changes: the box is the whole field, the sun stands where setDesign put it.
+  const HQ_SUN = 0.72, HQ_SUN_GAIN = 1.15, sunBase = sun.position.clone(), _sd = new THREE.Vector3(), _sr = new THREE.Vector3(), _su = new THREE.Vector3(), _sc = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _sv = new THREE.Vector3();
+  let sunInt = sun.intensity, shE = ext;
+  function shadowFit(centre, dist) {
+    const hq = HQ.on; _sd.copy(sunBase); if (hq) _sd.y *= HQ_SUN; const len = sunBase.length(); _sd.normalize(); let e = ext; _sc.set(0, 0, 0);
+    if (hq && centre) {
+      e = Math.min(ext, Math.max(ext * 0.22, dist * 1.5)); e = Math.min(ext, ext * Math.pow(2, Math.ceil(Math.log2(e / ext) * 2) / 2));
+      if (e < ext) { _sr.crossVectors(_up, _sd).normalize(); _su.crossVectors(_sd, _sr); const tx = (2 * e) / 4096; _sc.addScaledVector(_sr, Math.round(centre.dot(_sr) / tx) * tx).addScaledVector(_su, Math.round(centre.dot(_su) / tx) * tx); }
+    }
+    sun.target.position.copy(_sc); sun.position.copy(_sc).addScaledVector(_sd, len); sun.target.updateMatrixWorld(); sun.intensity = sunInt * (hq ? HQ_SUN_GAIN : 1);
+    if (e !== shE) { shE = e; sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.updateProjectionMatrix(); }
+  }
 
   // ----- island and light cone -----
   const gcv = document.createElement('canvas');
@@ -167,6 +187,7 @@ export function createRenderer(cv) {
   gtex.colorSpace = THREE.SRGBColorSpace; gtex.anisotropy = 8;
   const gg = groundGeometry(), gu = gg.attributes.uv, gp = gg.attributes.position, groundBase = Float32Array.from({ length: gp.count * 2 }, (_, i) => gp.array[3 * (i >> 1) + (i & 1)]);
   const ground = new THREE.Mesh(gg, detailize(new THREE.MeshLambertMaterial({ map: gtex }), 0.45, 2.0, 55, 14, 0.5)); // the desert look adds fine ground detail on top (DETAIL.on)
+  const groundHq = hqGround(ground.material); // high-quality mode: sand and packed earth in the sharpness of the houses (hq-ground.js)
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
   ZG.add(ground);
   // ----- the two bases and ruins -----
@@ -193,17 +214,16 @@ export function createRenderer(cv) {
     bgDesert = bgDesert || mkbgDesert(KD); paintGroundDesert(gctx, bgDesert.canvas, seat, KD); if (cityKey) paintTown(gctx, cityKey, KD);
     gtex.needsUpdate = true;
   }
-  const holoFog = scene.fog, skyTex = skyTexture(), desertFog = new THREE.Fog(DESERT.fog, 45, 170);
-  function applySkin() { // hologram (default) or desert: what is shown, the light, the haze, the ground
-    const d = skin() === 'desert';
-    if (d && !desert) { desert = buildDesert(KD); ZG.add(desert.field, desert.env); }
-    DETAIL.on.value = d ? 1 : 0;
-    if (desert) desert.field.visible = desert.env.visible = d;
-    scene.fog = d ? desertFog : holoFog; scene.background = d ? skyTex : null;
-    hemi.color.set(d ? DESERT.sky : 0xcfe6ff); hemi.groundColor.set(d ? DESERT.ground : 0x6b5a3c); hemi.intensity = d ? 1.25 : 1.55;
-    sun.color.set(d ? DESERT.sun : 0xfff0d6); sun.intensity = d ? 3.1 : 2.5; sun.position.set(d ? -13 : -9, d ? 11 : 16, d ? -6 : -7);
-    bloom.strength = d ? 0.1 : 0.55;
-    fogU.uCol.value.set(d ? 0xe0d6c2 : 0xcce0ee); // the fog takes the colour of the air: dusty in the desert, cool over the hologram
+  const skyTex = skyTexture(), desertFog = new THREE.Fog(DESERT.fog, 45, 170);
+  function applySkin() { // the desert look: what is shown, the light, the haze, the ground
+    if (!desert) { desert = buildDesert(KD); ZG.add(desert.field, desert.env); }
+    DETAIL.on.value = 1;
+    desert.field.visible = desert.env.visible = true;
+    scene.fog = desertFog; scene.background = skyTex;
+    hemi.color.set(DESERT.sky); hemi.groundColor.set(DESERT.ground); hemi.intensity = 1.25;
+    sun.color.set(DESERT.sun); sun.intensity = 3.1; sun.position.set(-13, 11, -6); sunBase.copy(sun.position); sunInt = sun.intensity;
+    bloom.strength = 0.1;
+    fogU.uCol.value.set(0xe0d6c2); // the fog takes the colour of the air: dusty in the desert
     rebuildBases(); // the barracks looks different in the desert
     repaint();
   }
@@ -223,7 +243,8 @@ export function createRenderer(cv) {
 
   // ----- dynamic content -----
   const dyn = new THREE.Group();
-  const tyres = tyreTracks(dyn);
+  const tyres = tyreTracks(dyn), feet = footTracks(dyn, f2w(0, 0, 0.8).y, f2w(0, 0, 0), f2w(W, H, 0)); // footprints of the infantry (foot-tracks.js)
+  const clouds = cloudShade(dyn, f2w(0, 0, 0).y + 4.5, f2w(0, 0, 0), f2w(W, H, 0)); // high-quality mode: shadows of drifting clouds (cloud-shade.js)
   ZG.add(dyn);
   const tunnelView = createTunnelView({ dyn, USC }); // the Rebels' tunnel: x-ray outlines of the men underground and the line on the ground (tunnel-view.js)
   const debris = makeDebris(ZG); // solid pieces thrown out by destroyed machines (debris-fx.js): looks only, seeded by the unit id
@@ -313,11 +334,12 @@ export function createRenderer(cv) {
   }
   // the veil: white to pale yellow, pulsing in the beat of the range glow (0.75 s); layer 0 lies on the table with the stamp,
   // layers 1..3 float above it as drifting banks of 3D fog
-  const FOG_LIFT = [2.2, 8, 17, 30, 46, 68], FOG_A = [1, 0.3, 0.3, 0.27, 0.24, 0.2]; // layer 0 = mist on the ground, the rest rolling banks above it
+  const FOG_LIFT = [2.2, 8, 17, 30, 46, 68, 5, 12.5, 23, 38], FOG_A = [1, 0.3, 0.3, 0.27, 0.24, 0.2, 0.24, 0.26, 0.24, 0.22], FOG_L = [0, 1, 2, 3, 4, 5, 0.6, 1.5, 2.5, 3.5], FOG_BASE = 6; // the last four lie between the others and are drawn only in the high-quality mode (Ben 18.12.2026: the fog shall look like fog, with more body and more life)
+  // // layer 0 = mist on the ground, the rest rolling banks above it
   const fogU = { uT: { value: 0 }, uH: { value: Array.from({ length: FOG_N }, () => new THREE.Vector3()) }, uN: { value: 0 }, uTex: { value: fogTex },
     uSide: { value: 1 }, uIsl: { value: new THREE.Vector4(-BASE_DEPTH, -PAD, W + BASE_DEPTH, H + PAD) }, uRC: { value: RCF }, uSweep: { value: 0 }, uCol: { value: new THREE.Color(0.8, 0.87, 0.93) },
-    uD: { value: 0 }, uGR: { value: new THREE.Vector4(0, 0, 0, 0) }, uGS: { value: new THREE.Vector2(1, 1) }, uGrid: { value: new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType) } };
-  const fogFrag = `uniform float uT; uniform vec3 uH[${FOG_N}]; uniform int uN; uniform sampler2D uTex; uniform float uSide; uniform vec4 uIsl; uniform float uRC; uniform float uSweep; uniform float uL; uniform float uA; uniform vec3 uCol; uniform float uD; uniform sampler2D uGrid; uniform vec4 uGR; uniform vec2 uGS;
+    uD: { value: 0 }, uGR: { value: new THREE.Vector4(0, 0, 0, 0) }, uGS: { value: new THREE.Vector2(1, 1) }, uGrid: { value: new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType) }, uHq: { value: 0 } };
+  const fogFrag = `uniform float uT; uniform vec3 uH[${FOG_N}]; uniform int uN; uniform sampler2D uTex; uniform float uSide; uniform vec4 uIsl; uniform float uRC; uniform float uSweep; uniform float uL; uniform float uA; uniform vec3 uCol; uniform float uD; uniform sampler2D uGrid; uniform vec4 uGR; uniform vec2 uGS; uniform float uHq;
       varying vec2 vF;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -329,6 +351,7 @@ export function createRenderer(cv) {
         float isl = 1.0 - smoothstep(-60.0, -4.0, dI); // stays on the island
         // rolling fog: four octaves of noise, bent by a slower noise (domain warp), drifting at its own speed on every layer
         vec2 dr = vec2(uT * (0.03 + uL * 0.01), uT * 0.012 * (uL - 2.0));
+        if (uHq > 0.5) dr = dr * 2.2 + vec2(sin(uT * 0.07 + uL * 2.1), cos(uT * 0.053 + uL * 1.3)) * 0.05; // high-quality mode: the banks move faster and sway, each one its own way
         vec2 p = vF / (760.0 + uL * 150.0) + dr + uL * 7.3;
         vec2 wv = vec2(noise(p * 1.7 + uT * 0.02), noise(p * 1.7 + 5.2 - uT * 0.02));
         float f = fbm(p + (wv - 0.5) * 0.9);
@@ -347,6 +370,7 @@ export function createRenderer(cv) {
         float alpha;
         if (uL < 0.5) {
           alpha = mix(0.6, 0.94, n);
+          if (uHq > 0.5) { float lit = clamp(0.5 + (f - fbm(p + (wv - 0.5) * 0.9 + vec2(-0.05, -0.04))) * 4.5, 0.0, 1.0); col *= mix(0.7, 1.08, lit); alpha = mix(0.5, 0.95, smoothstep(0.2, 0.8, f)); } // lit from the side of the sun: the ground mist gets humps and hollows
           vec2 tuv = vec2((vF.x - ${(W / 2).toFixed(1)}) * uSide / ${(W / 2).toFixed(1)}, (uSide > 0.0 ? vF.y : ${H.toFixed(1)} - vF.y) / ${H.toFixed(1)});
           float lab = texture2D(uTex, vec2(tuv.x, 1.0 - tuv.y)).a * step(0.0, tuv.x) * step(tuv.x, 1.0);
           col = mix(col, vec3(0.5, 0.42, 0.25), lab * 0.6); alpha = max(alpha, lab * 0.8 * pulse);
@@ -361,15 +385,24 @@ export function createRenderer(cv) {
           float cloud = smoothstep(0.3, 0.85, f);
           col = mix(uCol * 0.82, vec3(1.0), uL / 6.0); // the higher banks catch more light
           alpha = uA * cloud * edge * vis * gone;
+          if (uHq > 0.5) { // high-quality mode: billows with fine wisps on them that swell and thin out, lit from the side of the sun and dark below
+            float g = fbm(p * 2.6 + (wv - 0.5) * 1.5 + vec2(uT * 0.06, -uT * 0.04) * (1.0 + uL * 0.3) + f);
+            float breath = 0.5 + 0.5 * sin(uT * 0.13 + uL * 1.7 + f * 6.0);
+            float d = f * 0.66 + g * 0.34;
+            cloud = smoothstep(0.36 - 0.07 * breath, 0.78, d);
+            float lit = clamp(0.5 + (f - fbm(p + (wv - 0.5) * 0.9 + vec2(-0.05, -0.04))) * 5.0 + (g - 0.5) * 0.5, 0.0, 1.0);
+            col = mix(uCol * 0.48, min(uCol * 1.12 + 0.08, vec3(1.0)), lit * 0.75 + uL / 6.0 * 0.25);
+            alpha = uA * 0.8 * cloud * (0.7 + 0.6 * g) * edge * vis * gone;
+          }
         }
         gl_FragColor = vec4(col, alpha * isl);
       }`;
   const fogMats = FOG_LIFT.map((_, i) => new THREE.ShaderMaterial({
-    uniforms: { ...fogU, uL: { value: i }, uA: { value: FOG_A[i] } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { ...fogU, uL: { value: FOG_L[i] }, uA: { value: FOG_A[i] } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: 'attribute vec2 fp; varying vec2 vF; void main(){ vF = fp; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: fogFrag,
   }));
-  const fogMeshes = fogMats.map((m, i) => { const o = new THREE.Mesh(new THREE.BufferGeometry(), m); o.visible = false; o.renderOrder = 3 + i * 0.01; o.frustumCulled = false; dyn.add(o); return o; });
+  const fogMeshes = fogMats.map((m, i) => { const o = new THREE.Mesh(new THREE.BufferGeometry(), m); o.visible = false; o.renderOrder = 3 + FOG_L[i] * 0.01; o.frustumCulled = false; dyn.add(o); return o; });
   const fogMat = { uniforms: fogU };
   function reRelief() { // the relief changed (the fogged half went flat): lift ground and scenery anew
     const p = ground.geometry.attributes.position, q = groundBase;
@@ -377,7 +410,7 @@ export function createRenderer(cv) {
     p.needsUpdate = true; ground.geometry.computeVertexNormals(); ground.geometry.computeBoundingSphere();
     if (cityG) cityG.relief();
   }
-  const fogShow = (v) => { for (const o of fogMeshes) o.visible = v; if (!v && getFlatSide()) { setFlatSide(0); reRelief(); } };
+  let fogOn = false; const fogShow = (v) => { fogOn = v; fogMeshes.forEach((o, i) => { o.visible = v && (i < FOG_BASE || HQ.on); }); if (!v && getFlatSide()) { setFlatSide(0); reRelief(); } };
   function fogGeometry(side) { // quads over the enemy half and its yard, side 0: fog right of the middle (x > W/2)
     const x0 = side === 0 ? W / 2 - fogD : -BASE_DEPTH, x1 = side === 0 ? W + BASE_DEPTH : W / 2 + fogD, y0 = -PAD, y1 = H + PAD;
     fogMeshes.forEach((o, i) => {
@@ -410,6 +443,7 @@ export function createRenderer(cv) {
       if (k >= 1) { fogSweep = 0; fogShow(false); } else fogU.uSweep.value = Math.max(0.001, k);
     }
     fogU.uT.value = PERF.on ? 0 : now / 1000; // performance mode: the fog stands still
+    fogU.uHq.value = HQ.on ? 1 : 0; for (let i = FOG_BASE; i < fogMeshes.length; i++) fogMeshes[i].visible = fogOn && HQ.on;
   }
 
   /** A unit coming out of the fog: its meshes get their own see-through copies of their materials while a < 1, the shared ones again after. */
@@ -881,8 +915,8 @@ export function createRenderer(cv) {
         e.g.scale.setScalar((1 + (5 * f.l) / 0.1) * 2.2 * WS * 1.6);
       }
     }
-    if (S.ph === 'bat') for (const w of WR) if (w.fire && Math.random() < 0.4) PT.push({ x: w.x + (Math.random() - 0.5) * 20, y: w.y + (Math.random() - 0.5) * 14, vx: (Math.random() - 0.5) * 10, vy: -8 - Math.random() * 8, h: 12, vh: 50, l: 0.6, m: 0.6, s: 13, k: 1, burn: 1 });
-    if (S.ph === 'bat') for (const w of WR) if (Math.random() < 0.12) PT.push({ x: w.x + (Math.random() - 0.5) * 6, y: w.y, vx: 6 + (Math.random() - 0.5) * 8, vy: -14 - Math.random() * 10, l: 2.2, m: 2.2, s: 4, k: 0 });
+    if (S.ph === 'bat' && !window.__hqSmoke) for (const w of WR) if (w.fire && Math.random() < 0.4) PT.push({ x: w.x + (Math.random() - 0.5) * 20, y: w.y + (Math.random() - 0.5) * 14, vx: (Math.random() - 0.5) * 10, vy: -8 - Math.random() * 8, h: 12, vh: 50, l: 0.6, m: 0.6, s: 13, k: 1, burn: 1 });
+    if (S.ph === 'bat' && !window.__hqSmoke) for (const w of WR) if (Math.random() < 0.12) PT.push({ x: w.x + (Math.random() - 0.5) * 6, y: w.y, vx: 6 + (Math.random() - 0.5) * 8, vy: -14 - Math.random() * 10, l: 2.2, m: 2.2, s: 4, k: 0 });
     // particles: smoke (dark, rises) and fire (additive); positions in field units, one per sprite
     const kd = Math.pow(0.93, dt * 60);
     for (const p of PT) {
@@ -959,7 +993,7 @@ export function createRenderer(cv) {
   // ----- follow: the camera sits in the unit (spectator behind a soldier's eyes, driver seat of a vehicle) and looks where it looks or shoots -----
   let FL = null; const _fb = new THREE.Box3(), _fv = new THREE.Vector3(), _fw = new THREE.Vector3(), _fp = new THREE.Vector3(), _fq = new THREE.Vector3();
   const FOLLOW_FOV = 72, angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-  function endFollow() { if (!FL) return; const e = unitMap.get(FL.u); if (e) e.group.visible = true; for (const [m, sd] of FL.dbl || []) { m.side = sd; m.needsUpdate = true; } FL = null; camera.near = 0.3; R.resize(); window.dispatchEvent(new CustomEvent('hexfront-follow-end')); }
+  function endFollow() { if (!FL) return; const e = unitMap.get(FL.u); if (e) e.group.visible = true; for (const [m, sd] of FL.dbl || []) { m.side = sd; m.needsUpdate = true; } for (const [o, m0] of FL.gl || []) { o.material.dispose?.(); o.material = m0; } FL = null; camera.up.set(0, 1, 0); camera.near = 0.3; R.resize(); window.dispatchEvent(new CustomEvent('hexfront-follow-end')); }
   function followStep(dt) {
     if (!FL) return;
     const u = FL.u, e = unitMap.get(u);
@@ -967,6 +1001,39 @@ export function createRenderer(cv) {
     const air = !!U[u.t]?.air, sol = u.t === 'sol';
     if (FL.h === undefined) { e.group.visible = true; e.group.updateMatrixWorld(true); _fb.setFromObject(e.group); FL.h = Math.max(0.01, _fb.max.y - _fb.min.y); FL.len = Math.max(_fb.max.x - _fb.min.x, _fb.max.z - _fb.min.z); if (sol && e.dyn?.S) { const mw = e.group.matrixWorld.elements; FL.h = 18 * e.dyn.S * Math.hypot(mw[4], mw[5], mw[6]); FL.len = FL.h; } /* a soldier: his real height (the box above may be the baked far body) */ }
     e.group.getWorldPosition(_fp); e.group.visible = true; // the model stays: from the eye only the hands, the weapon and the barrel are in view (the inside of the hull is not drawn)
+    if (air && e.dyn?.eye) { // the pilot's seat: the camera rides on the eye point of the fuselage and banks and pitches with it, a little downward so the panel is in view
+      const eye = e.dyn.eye; eye.updateWorldMatrix(true, false); eye.getWorldPosition(_fp);
+      eye.userData.nose.getWorldPosition(_fw).sub(_fp).normalize(); eye.userData.crown.getWorldPosition(_fv).sub(_fp).normalize();
+      const a = 0.03, ca = Math.cos(a), sa = Math.sin(a);
+      if (!FL.dbl) { FL.dbl = []; if (!eye.userData.solid) e.group.traverse((o) => { if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && m.side !== THREE.DoubleSide && !FL.dbl.some((q) => q[0] === m)) { FL.dbl.push([m, m.side]); m.side = THREE.DoubleSide; m.needsUpdate = true; } }); } // a model whose skin is one closed solid around the seat (Halcon): only the outer faces are drawn, so the skin is see-through from inside
+      if (!FL.gl) { // from inside the glass of the model is not drawn: the windscreen and the windows are open to the eye (the cockpit brings its own thin panes)
+        FL.gl = [];
+        const cut = (m) => { const c = m.clone(); c.vertexColors = true; c.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n if (vColor.b < 0.12 && vColor.b > 2.5 * vColor.r && vColor.b > 1.3 * vColor.g) discard;'); }; c.customProgramCacheKey = () => 'noglass'; return c; };
+        e.group.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.material && !Array.isArray(o.material) && o.material.vertexColors && o.geometry?.attributes?.color) { FL.gl.push([o, o.material]); o.material = cut(o.material); } });
+      }
+      camera.up.copy(_fv); camera.position.copy(_fp);
+      camera.lookAt(_fp.x + _fw.x * ca - _fv.x * sa, _fp.y + _fw.y * ca - _fv.y * sa, _fp.z + _fw.z * ca - _fv.z * sa);
+      if (camera.fov !== FOLLOW_FOV || camera.near > 0.005) { camera.fov = FOLLOW_FOV; camera.near = 0.004; /* the cockpit is only a few hundredths of a world unit in front of the eye */ camera.updateProjectionMatrix(); }
+      tilt.uniforms.uAmt.value = 0; camera.updateMatrixWorld(true); return;
+    }
+    if (e.dyn?.nest?.S) { // an emplacement: the camera sits behind the gun, a little above it, and looks along the barrel
+      const n = e.dyn.nest;
+      n.gun.updateWorldMatrix(true, false); n.gun.getWorldPosition(_fp); { const aim = n.aim ?? u.ang, p0 = f2w(u.x, u.y, 0), p1 = f2w(u.x + Math.cos(aim) * 100, u.y + Math.sin(aim) * 100, 0); _fw.set(p1.x - p0.x, 0, p1.z - p0.z).normalize(); } // the barrel's direction in the world: from the field angle the gun is aiming at
+      _fb.setFromObject(n.gun);
+      if (FL.top === undefined) FL.top = _fb.max.y - _fp.y;
+      if (!FL.dbl) { FL.dbl = []; e.group.traverse((o) => { if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && m.side !== THREE.DoubleSide && !FL.dbl.some((q) => q[0] === m)) { FL.dbl.push([m, m.side]); m.side = THREE.DoubleSide; m.needsUpdate = true; } }); }
+      camera.up.set(0, 1, 0);
+      { // from the real extent of the gun (all eight corners of its box, along the barrel): the camera sits behind and above it and looks to the muzzle
+        let lo = 1e9, hi = -1e9;
+        for (const cx of [_fb.min.x, _fb.max.x]) for (const cz of [_fb.min.z, _fb.max.z]) { const d = (cx - _fp.x) * _fw.x + (cz - _fp.z) * _fw.z; lo = Math.min(lo, d); hi = Math.max(hi, d); }
+        const len = Math.max(0.0001, hi - lo), back = lo + len * 0.02, up = _fb.max.y + len * 0.3;
+        camera.position.set(_fp.x + _fw.x * back, up, _fp.z + _fw.z * back);
+        camera.lookAt(_fp.x + _fw.x * (hi + len * 0.9), _fb.min.y + (_fb.max.y - _fb.min.y) * 0.25, _fp.z + _fw.z * (hi + len * 0.9));
+      }
+      if (camera.fov !== FOLLOW_FOV || camera.near > 0.05) { camera.fov = FOLLOW_FOV; camera.near = 0.02; camera.updateProjectionMatrix(); }
+      tilt.uniforms.uAmt.value = 0; camera.updateMatrixWorld(true); return;
+    }
+    camera.up.set(0, 1, 0);
     const tg = u.tg && !u.tg.dead ? u.tg : null, mv = Math.hypot(e.vx || 0, e.vy || 0);
     const head = sol && mv > 12 ? Math.atan2(e.vy, e.vx) : u.ang + (u.yaw || 0); // where it faces: a walking soldier looks along his path
     let want = tg ? Math.atan2(tg.y - u.y, tg.x - u.x) : head + (sol ? u.lk || 0 : 0), pit = air ? -0.1 : -0.03;
@@ -977,11 +1044,11 @@ export function createRenderer(cv) {
     const hy = sol ? FL.yaw : u.ang + (u.yaw || 0), hx = Math.cos(hy), hz = Math.sin(hy), fw = sol ? 0.1 * FL.h : 0.2 * FL.len;
     if (!FL.dbl) { FL.dbl = []; e.group.traverse((o) => { if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && m.side !== THREE.DoubleSide && !FL.dbl.some((q) => q[0] === m)) { FL.dbl.push([m, m.side]); m.side = THREE.DoubleSide; m.needsUpdate = true; } }); } // from inside the body the inner faces would not be drawn (parts of arm and weapon vanished): both sides are drawn while following
     camera.position.set(_fp.x + hx * fw, _fp.y + FL.h * ((sol ? 0.95 : air ? 0.55 : 0.68)), _fp.z + hz * fw);
-    let pv = FL.pit + (sol ? -0.04 : -0.05), yv = FL.yaw;
+    let pv = FL.pit + (sol ? 0.1 : -0.05), yv = FL.yaw;
     if (sol && e.dyn?.wg?.getWorldPosition) { // the camera turns about half way towards the grip of the weapon: the gun, the hands and the arms lie in the lower part of the picture and run out of its edge
       e.dyn.wg.getWorldPosition(_fw); _fw.sub(camera.position);
       const wy = Math.atan2(_fw.z, _fw.x), wp = Math.atan2(_fw.y, Math.hypot(_fw.x, _fw.z));
-      FL.ky = (FL.ky ?? 0) + (angDiff(wy, FL.yaw) * 0.3 - (FL.ky ?? 0)) * 0.1; FL.kp = (FL.kp ?? 0) + ((wp - pv) * 0.3 - (FL.kp ?? 0)) * 0.1; // smoothed against the sway of the walk
+      FL.ky = (FL.ky ?? 0) + (angDiff(wy, FL.yaw) * 0.3 - (FL.ky ?? 0)) * 0.1; FL.kp = (FL.kp ?? 0) + ((wp - pv) * 0.2 - (FL.kp ?? 0)) * 0.1; // smoothed against the sway of the walk
       yv += Math.max(-0.7, Math.min(0.7, FL.ky)); pv += Math.max(-0.6, Math.min(0.6, FL.kp));
     } /* looks a little down: the weapon is in the picture */ _fv.set(Math.cos(yv) * Math.cos(pv), Math.sin(pv), Math.sin(yv) * Math.cos(pv));
     camera.lookAt(camera.position.x + _fv.x, camera.position.y + _fv.y, camera.position.z + _fv.z);
@@ -1062,7 +1129,8 @@ export function createRenderer(cv) {
       const hqChanged = hq !== HQ.on; HQ.on = hq; resScale = scale;
       if (hq !== hqWanted()) { if (!hq) hqBases(basesG, false); hqSet(hq, { anisotropy: renderer.capabilities.getMaxAnisotropy() }).then((ok) => { if (ok) hqBases(basesG, true); }); } // asked of hq-tex.js itself, not of HQ.on: the options set HQ.on before they call this (game.js), so a comparison with HQ.on never saw a change and the surfaces never loaded in the real game (found 18.12.2026) // real surfaces on the buildings (hq-tex.js): fetched on first use, freed when the mode goes off
       sun.castShadow = shadows;
-      const samples = scale < 1 ? 0 : hq ? 4 : 2;
+      hqFxSet(hq); // hq-fx: every effect of the high-quality mode goes on or off with it
+      const samples = scale < 1 ? 0 : hq ? 4 : 2; ao.enabled = hq; if (!hq) for (const t of [ao.normalRenderTarget, ao.gtaoRenderTarget, ao.pdRenderTarget, ao.gtaoNoiseTexture, ao.pdNoiseTexture]) t && t.dispose(); // the corner-shadow pass makes its targets and noise images on its first picture and keeps them: freed here, made again by the next picture of the mode (found 18.12.2026: 6 textures stayed after the mode went off)
       for (const t of [composer.renderTarget1, composer.renderTarget2]) if (t.samples !== samples) { t.samples = samples; t.dispose(); }
       if (hqChanged || hq) { const an = hq ? renderer.capabilities.getMaxAnisotropy() : 0; scene.traverse((o) => { if (!o.isMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) for (const k of ['map', 'normalMap', 'roughnessMap', 'bumpMap']) { const t = m?.[k]; if (t && t.anisotropy !== (hq ? an : Math.min(t.anisotropy, 8))) { t.anisotropy = hq ? an : 8; t.needsUpdate = true; } } }); }
       R.resize();
@@ -1178,6 +1246,7 @@ export function createRenderer(cv) {
         poseUnit(e, u, t);
         unitFade(e, st.fade ? st.fade.get(u) ?? 1 : 1);
         if ((u.t === 'tec' || u.t === 'nar' || u.t === 'bsv') && !u.yard) tyres.drive(e, u, t, PT);
+        if (!u.yard && !u.rz && !u.roof && !u.gar && !u.ghost && u.hp > 0 && !U[u.t]?.air && (st.fade ? st.fade.get(u) ?? 1 : 1) > 0.999) feet.walk(e, u, t / 1000, u.t !== 'sol'); // soldiers leave prints, every ground unit treads the ground darker; // only on the ground and only who is in full view: prints must not give away a unit in the fog
         // a helicopter flies higher than it used to and climbs over a house under it (looks only: the rules let aircraft fly over houses)
         if ((u.t === 'dro' || u.t === 'dhe' || (u.t === 'vos' || u.t === 'hal') || u.t === 'bmb') && !u.yard) {
           if (airT !== t) { airT = t; airTop = 0; for (const c of st.city || []) if (!c.dead) airTop = Math.max(airTop, (2 + c.fl * 58) * Q * WS + (c.stall ? 0 : 0.3)); } // storeys and roof fittings of the highest house
@@ -1191,7 +1260,7 @@ export function createRenderer(cv) {
         const down = u.evac;
         if (down !== undefined && U[u.t].air) e.group.position.y = -Math.min(1, down / 1.5) * 24 * Q * WS;
       }
-      tyres.draw(t);
+      tyres.draw(t); feet.draw(t / 1000, st.tick || 0); clouds.draw(t / 1000, skin() === 'desert' && simReveal <= 0); groundHq();
       for (const [u, e] of unitMap) if (!seen.has(u)) { unitFade(e, 1); dyn.remove(e.group); freeUnit(e); unitMap.delete(u); }
       { let se = null; if (st.sel != null) for (const [u, e] of unitMap) if (u.id === st.sel) { se = e; break; } selLit(se, now); }
       // placement preview
@@ -1265,9 +1334,11 @@ export function createRenderer(cv) {
       }
       shot.flush();
       for (const m of [glowBeams, coreBeams, smokeBeams, rocketBeams]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+      _sv.set(sp.x, HGY, sp.z); shadowFit(FL ? camera.position : _sv, FL ? 0 : camera.position.distanceTo(_sv));
       renderer.shadowMap.needsUpdate = (shadowTick++ & 1) === 0; // the shadow map is redrawn every second frame: half the shadow cost, nobody sees the lag
       glowStep(st.glows, now);
       followStep(dt);
+      hqFxFrame(st, now, dt, t); // hq-fx: the effects of the high-quality mode, before the picture is drawn
       if (simReveal < 1) composer.render();
       if (simReveal > 0) simView.draw(simReveal, vw, vh); // the briefing at the end: the scene as an untextured model
       else if (simWait >= 0 && unitMap.size && ++simWait > 90) { simWait = -1; simView.draw(0, vw, vh); simView.dispose(); simView.warmEdges(); } // once, 1.5 s into the match: the shaders of the model view compile now, behind a scissor of width 0, not as a 130 ms freeze when the briefing begins
@@ -1278,12 +1349,27 @@ export function createRenderer(cv) {
     sim(k) { if (k > 0) simReveal = k; else if (simReveal) { simReveal = 0; simView.dispose(); } },
   };
   let simReveal = 0, simWait = 0;
-  const simView = createSimView({ renderer, scene, camera, parent: ZG, f2w, flashLights: () => LIGHTS.map((s) => s.l), units: () => unitMap.values(), houses: () => (cityG ? cityG.owned() : []) });
+  const simView = createSimView({ renderer, scene, camera, parent: ZG, f2w, flashLights: () => LIGHTS.map((s) => s.l).concat(ZG.children.filter((o) => o.userData.hqfx)), units: () => unitMap.values(), houses: () => (cityG ? cityG.owned() : []) });
 
   // post: bloom only on really bright things (rim, projector, sparks)
+  const AO = { radius: 0.08, strength: 0.85, size: 0.5, clear: 0.92 }; // world units (a house is about 0.3 high), how dark, share of the picture's size, what counts as unshaded
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2 }));
   const renderPass = new RenderPass(scene, camera);
   composer.addPass(renderPass);
+  // High-quality mode only (Ben 18.12.2026: what else makes it look better): soft shade where things meet - under eaves, in corners, at the foot of walls,
+  // under vehicles and crates (ambient occlusion from the depth of the picture, GTAOPass of three.js). Worked out at half the size of the picture.
+  // See-through things (fog, tracks, glows, smoke) and sprites are left out of its depth picture, or they would cast such shade themselves.
+  const ao = new GTAOPass(scene, camera, 1, 1, undefined, { radius: AO.radius, distanceExponent: 1, thickness: 0.6, distanceFallOff: 1, scale: 1, samples: 12, screenSpaceRadius: false }); ao.blendIntensity = AO.strength; ao.enabled = HQ.on;
+  // open, flat ground comes out of the pass a little grey (about 5 %); everything lighter than AO.clear counts as unshaded, so only real corners darken
+  ao.blendMaterial.fragmentShader = 'uniform float intensity; uniform sampler2D tDiffuse; varying vec2 vUv; void main() { float a = clamp(texture2D(tDiffuse, vUv).r / ' + AO.clear.toFixed(2) + ', 0.0, 1.0); gl_FragColor = vec4(vec3(mix(1.0, a * a, intensity)), 1.0); }';
+  { const size = ao.setSize.bind(ao); ao.setSize = (w, h) => size(Math.max(1, Math.round(w * AO.size)), Math.max(1, Math.round(h * AO.size)));
+    // only lit, solid bodies with normals go into its depth picture: overlays, glows, fog, tracks, sprites and things placed by a shader of their own stay out
+    const hide = ao.overrideVisibility.bind(ao), body = (m) => m && (m.isMeshLambertMaterial || m.isMeshStandardMaterial || m.isMeshPhongMaterial) && !m.transparent && m.depthWrite && m.depthTest && m.visible && m.colorWrite;
+    let sky = null; const show = ao.restoreVisibility.bind(ao); ao.restoreVisibility = () => { show(); scene.background = sky; }; // the picture of the sky is drawn as a plane standing at the middle of the field when every material is swapped: it has to be out for this pass
+    ao.overrideVisibility = () => { hide(); sky = scene.background; scene.background = null; scene.traverse((o) => { if (!o.visible || !(o.isMesh || o.isSprite)) return; if (o.isSprite || o.isInstancedMesh || !o.geometry.attributes.normal || !(Array.isArray(o.material) ? o.material.some(body) : body(o.material))) o.visible = false; }); }; }
+  // some flat pieces of the town carry normals of length zero (lit evenly on purpose): as a direction that is no number at all, and the shade pass would blacken the whole piece. They count as facing the camera.
+  ao.normalMaterial.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('gl_FragColor = vec4( packNormalToRGB( normal )', 'if (!(dot(vNormal, vNormal) > 1e-8) || !(dot(normal, normal) > 0.5)) normal = vec3(0.0, 0.0, 1.0);\n gl_FragColor = vec4( packNormalToRGB( normal )'); };
+  composer.addPass(ao);
   // a single NaN or infinite pixel (half float buffer) is spread into a black square by the bloom blur: scrub the picture before it
   composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); if (any(isnan(c)) || any(isinf(c))) c = vec4(0.0, 0.0, 0.0, 1.0); gl_FragColor = vec4(min(c.rgb, vec3(24.0)), c.a); }' }));
@@ -1294,8 +1380,10 @@ export function createRenderer(cv) {
     fragmentShader: 'uniform sampler2D tDiffuse; uniform vec2 uPx; uniform float uAmt; varying vec2 vUv; void main(){ float d = abs(vUv.y - 0.5); float r = smoothstep(0.17, 0.5, d) * uAmt; vec4 c = texture2D(tDiffuse, vUv); if (r < 0.08) { gl_FragColor = c; return; } float n = 1.0; for (int i = 0; i < 12; i++) { float a = float(i) * 0.5236; vec2 o = vec2(cos(a), sin(a)) * r * uPx; c += texture2D(tDiffuse, vUv + o); c += texture2D(tDiffuse, vUv + o * 0.5); n += 2.0; } gl_FragColor = c / n; }' });
   composer.addPass(tilt);
   composer.addPass(new OutputPass());
+  hqFxAttach({ THREE, renderer, scene, camera, composer, sun, hemi, ZG, dyn, f2w, skin, cam, lightParent: ZG, flashLights: LIGHTS, units: () => unitMap, following: () => FL, anchors: { bloom, tilt, ao }, W, H }); // hq-fx: what the effects may touch
   applySkin(); // the saved choice
   R.flash = flashLight; R.shot = shot; R.bomb = bombFx; R.rocket = rocketFx;
+  { const ev0 = shot.ev, taps = []; shot.ev = (e) => { for (const f of taps) f(e); return ev0(e); }; window.__hqfx.ctx().events = { on: (f) => taps.push(f), off: (f) => { const k = taps.indexOf(f); if (k >= 0) taps.splice(k, 1); } }; } // hq-fx: dyn-light.js listens to the events of the simulation (grenade, Javelin, shell hits) that have no light of their own; with no listener nothing changes
   R.debris = debris.burst; R.debrisClear = debris.clear;
   window.__hf3d = { R, camera, cam, HG, K, HGY, ZG, def, tcam, renderer, corpses, decals, scene, lodPx: (v) => (v === undefined ? LOD_PX : (LOD_PX = v)) }; // measuring hook for tests and the camera tools
   R.resize();

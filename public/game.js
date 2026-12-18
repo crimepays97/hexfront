@@ -36,7 +36,7 @@ import{fogReach}from'./city.js';
 import{buildFogGrid,fogGridAt}from'./fog.js';
 import{createCardModel}from'./card-model.js';
 import{TIER,placesOf}from'./rt-cards.js';
-import{coolOf,gnssLockOf,maxQueueOf,queueTotal,refund,RT,fortCheck,points,front,strength,rtApply,rtPreview,fortZone,fortZoneFor,tickIn,rate,oilDemand,oilRate,chipRate,sample,sitePos,worksPos,clampSpawnY,SPEEDS,buildPrice,gnssPrice,tacPrice}from'./rt.js';
+import{spawnExit,coolOf,gnssLockOf,maxQueueOf,queueTotal,refund,RT,fortCheck,points,front,strength,rtApply,rtPreview,fortZone,fortZoneFor,tickIn,rate,oilDemand,oilRate,chipRate,sample,sitePos,worksPos,clampSpawnY,SPEEDS,buildPrice,gnssPrice,tacPrice}from'./rt.js';
 import{cardTip,buildTip}from'./card-tip.js';
 import{cmdParse}from'./cmd.js';
 import{houseWindow,houseWindowClick}from'./house-win.js';
@@ -69,6 +69,7 @@ import{vsUpdate,endedShow,endedHide,endedOpen,replayHud}from'./flow.js';
 import{createMusic}from'./music.js';
 import{selectedDesign}from'./flag-design.js';
 import{setFlag}from'./flag-skin.js';
+import{initGfxMenu}from'./gfx-menu.js';
 
 const I18N={
 de:{title:'No Man\'s Table',helpBtn:'Hilfe',
@@ -333,8 +334,8 @@ const wreck0=u=>({id:u.id,x:u.x,y:u.y,kind:u.t,a:u.a??(u.team===1?Math.PI:0),tea
 const flame=(x,y)=>{const smoke=Math.random()<.25;return{x:x+(Math.random()-.5)*22,y:y+(Math.random()-.5)*16,vx:(Math.random()-.5)*12,vy:-6-Math.random()*10,h:smoke?30:16,vh:smoke?26:55,l:smoke?1.6:.6,m:smoke?1.6:.6,s:smoke?10:15,k:smoke?0:1,burn:!smoke}};
 // a damaged machine keeps working: below 40 % of its health it smokes, below 20 % it burns as well (looks only)
 function damaged(u,dt){const up=U[u.t].air?62:0,put=p=>{p.h+=up;PT.push(p)};
-if(Math.random()<.3*dt*60)put({x:u.x+(Math.random()-.5)*18,y:u.y+(Math.random()-.5)*14,vx:(Math.random()-.5)*10,vy:-8-Math.random()*8,h:55,vh:100+Math.random()*50,l:1.8,m:1.8,s:24,k:0});
-if(u.hp<.2*u.mh){for(let i=0;i<3;i++)if(Math.random()<.6*dt*60){const f=flame(u.x,u.y);f.s*=2.4;f.h+=40;f.vh+=45;put(f)}}}
+if(!window.__hqSmoke&&Math.random()<.3*dt*60)put({x:u.x+(Math.random()-.5)*18,y:u.y+(Math.random()-.5)*14,vx:(Math.random()-.5)*10,vy:-8-Math.random()*8,h:55,vh:100+Math.random()*50,l:1.8,m:1.8,s:24,k:0});
+if(!window.__hqSmoke&&u.hp<.2*u.mh){for(let i=0;i<3;i++)if(Math.random()<.6*dt*60){const f=flame(u.x,u.y);f.s*=2.4;f.h+=40;f.vh+=45;put(f)}}}
 // a destroyed machine blows up: a flash, a ball of fire, sparks flying off and a column of black smoke
 function blowUp(u){const up=U[u.t].air?62:0,R=Math.random,put=(n,p)=>{for(let i=0;i<n;i++){const a=R()*6.283,q=p(Math.cos(a),Math.sin(a));PT.push({x:u.x+(R()-.5)*24,y:u.y+(R()-.5)*18,...q,h:q.h+up,m:q.l})}};
 put(1,()=>({vx:0,vy:0,h:35,vh:0,l:.3,s:190,k:1}));
@@ -549,7 +550,7 @@ const RV=RADIO.querySelector('.rd-v');RV.value=Math.round(OPT.music*100);RV.onin
 const RF=RADIO.querySelector('.rd-f');RF.value=Math.round(OPT.fx*100);RF.oninput=e=>{OPT.fx=e.target.value/100;store.set('wf_vol_fx',OPT.fx);const o=$('volFx');if(o)o.value=e.target.value;mix();if(au())uiSnd('open')};
 function gfx(){R.setQuality({scale:OPT.res,shadows:OPT.shadows&&!OPT.perf,hq:OPT.hq});$('gfxShadows').disabled=OPT.perf}
 function initOptions(){
-$('volMusic').value=Math.round(OPT.music*100);$('volFx').value=Math.round(OPT.fx*100);$('gfxRes').value=String(OPT.res);$('gfxShadows').checked=OPT.shadows;$('gfxPerf').checked=OPT.perf;$('gfxHq').checked=OPT.hq;$('gfxPerf').onchange=e=>{OPT.perf=PERF.on=e.target.checked;store.set('wf_perf',OPT.perf?'1':'0');if(OPT.perf&&OPT.hq){OPT.hq=HQ.on=false;$('gfxHq').checked=false;store.set('wf_hq','0')}gfx()};$('gfxHq').onchange=e=>{OPT.hq=HQ.on=e.target.checked;store.set('wf_hq',OPT.hq?'1':'0');if(OPT.hq&&OPT.perf){OPT.perf=PERF.on=false;$('gfxPerf').checked=false;store.set('wf_perf','0')}gfx()};
+$('volMusic').value=Math.round(OPT.music*100);$('volFx').value=Math.round(OPT.fx*100);$('gfxRes').value=String(OPT.res);$('gfxShadows').checked=OPT.shadows;initGfxMenu(OPT,gfx,store);
 $('volMusic').oninput=e=>{RV.value=e.target.value;OPT.music=e.target.value/100;store.set('wf_vol_music',OPT.music);mix()};
 $('volFx').oninput=e=>{RF.value=e.target.value;OPT.fx=e.target.value/100;store.set('wf_vol_fx',OPT.fx);mix()};
 $('gfxRes').onchange=e=>{OPT.res=Number(e.target.value);store.set('wf_res',OPT.res);gfx()};
@@ -711,13 +712,13 @@ cv.oncontextmenu=e=>{e.preventDefault();if(!omv&&!TP.size){PLACING=null;ui()}};
 let SEL=null; // id of the unit on the field whose range circle and statistics are shown
 let FOLLOW=null,followBar=null; // the camera rides in this unit (render3d followStep); Esc or the bar ends it
 function followEnd(){FOLLOW=null;if(HURT)HURT.style.opacity=0;if(followBar)followBar.hidden=true}
-function followStart(id){const b=B(),u=b&&b.units.find(q=>q.id===id&&!q.dead&&!q.home);if(!u||u.t==='wire'||u.ghost)return;FOLLOW=id;R.follow(u);unitStats(null);if(!followBar){followBar=document.createElement('button');followBar.id='followbar';followBar.type='button';document.body.append(followBar);followBar.onclick=()=>R.follow(null)}followBar.innerHTML=CAMERA_ICON+'<span>'+(LANG==='de'?'Folgen beenden · Esc':'Stop following · Esc')+'</span>';followBar.hidden=false}
+function followStart(id){const b=B(),u=b&&b.units.find(q=>q.id===id&&!q.dead&&!q.home);if(!u||u.t==='wire'||u.ghost)return;FOLLOW=id;SEL=null;R.follow(u);unitStats(null);if(!followBar){followBar=document.createElement('button');followBar.id='followbar';followBar.type='button';document.body.append(followBar);followBar.onclick=()=>R.follow(null)}followBar.innerHTML=CAMERA_ICON+'<span>'+(LANG==='de'?'Folgen beenden · Esc':'Stop following · Esc')+'</span>';followBar.hidden=false}
 addEventListener('hexfront-follow-end',followEnd);addEventListener('keydown',e=>{if(FOLLOW!==null&&e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();R.follow(null)}},true);
 function unitWindow(){if(FOLLOW!==null)return unitStats(null);const b=B(),u=SEL!=null&&b&&looking()?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home&&!HID.has(q)):null;if(!u)return unitStats(null);
 const p=R.projC(u.x,u.y,U[u.t].air?100:40),s=b.stat[u.id]||{dmg:0,kills:0},total=RT.lifeCycles*RT.ticks;
 const d=statsFor(b,u);
 const ent=u.t==='tux'?b.units.find(q=>q.id===u.pair)||u:u,mine=SEAT!==null&&u.team===ME&&(FORT_CARDS.includes(ent.t))&&ent.t!=='mgx'&&!(b.raze||[]).includes(ent.id)&&live(),back=mine?(ent.paid??cardPrice(ent.t))*RT.demolishBack:undefined;
-unitStats({name:cardName(u.w||u.t,LANG),id:u.id,raze:back,hp:u.hp,mh:u.mh,range:d.r,min:d.min||0,dmg:s.dmg,kills:s.kills,left:u.born===undefined?null:(u.born+total-b.tick)/60,total:total/60,x:p[0],y:p[1],lang:LANG,follow:u.t!=='wire'&&!u.ghost},id=>order({type:'demolish',id}),followStart)}
+unitStats({name:cardName(u.w||u.t,LANG),id:u.id,raze:back,hp:u.hp,mh:u.mh,range:d.r,min:d.min||0,dmg:s.dmg,kills:s.kills,left:u.born===undefined?null:(u.born+total-b.tick)/60,total:total/60,x:p[0],y:p[1],lang:LANG,follow:u.t!=='wire'&&!u.ghost,spawn:u.t==='tex'&&SEAT!==null&&u.team===ME&&!(u.cons>0)&&live()?(spawnExit(b,ME)===u?'on':'off'):undefined},id=>order({type:'demolish',id}),followStart,id=>order({type:'exitsel',id}))}
 const selRing=()=>{const b=B(),u=SEL!=null&&b?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home&&!HID.has(q)):null;if(!u){SEL=null;return null}const r=statsFor(b,u).r;return{x:u.x,y:u.y,r,min:UNITS[u.t].min||0}};
 const selSight=()=>{const q=selRing(),u=q&&B().units.find(v=>v.id===SEL);return q&&!U[u.t].fixed?{x:q.x,y:q.y,r:sightOf(u,statsFor(B(),u))}:null}; // the fortified nest has no sight; the ring is the sight the simulation uses (range + 400, aircraft + 800)
 // a click counts anywhere on the model, not only on the ground it stands on: measured on screen against the line from its feet to its top

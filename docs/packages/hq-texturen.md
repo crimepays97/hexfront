@@ -260,6 +260,40 @@ Beleg, dass die Simulation unberührt ist: Die Deko-Liste, die die Simulation li
 
 Zahlen: Geometrie-Prüfsumme `7c3f7cc0`, 804.250 Dreiecke in der Stadt (`node test/hq-geo.mjs`). Bildzeit Stadt mit 150 Einheiten, 1600 × 900: Median 5,6 / 4,8 / 4,8 ms (`node test/world-shots.mjs perf`). Bild: `hq-texturen/deko-faesser-kisten.jpg`.
 
+## Deko-Paket Stufe 5: Fahnen-Gewebe, Dach-Deko, Schatten, Nebel (18.12.2026)
+
+**Problem:** Fahnen und Dach-Markisen, die den Besitzer eines Hauses zeigen, waren im HQ-Modus glatte Flächen. Wassertank und Klimagerät auf den Dächern waren grob. Dach-Deko steckte in Fahnen und Markisen. Schatten waren weich und kurz, der Nebel sah aus wie flache Scheiben.
+**Intent:** Der HQ-Modus soll auch bei diesen Teilen hochwertig aussehen.
+**Goal:** Gewebe in Teamfarbe sichtbar, Dach-Deko feiner, kein Ineinanderstecken am Fahnenplatz, Schatten schärfer und länger, Nebel mit mehr Körper und Bewegung. Normal- und Performance-Modus bei Schatten, Nebel und Gewebe unverändert.
+
+1. **Gewebe:** Das vorhandene Stoffbild liegt jetzt in fester Größe auf Fahnen, Bannern und den Streifen der Dach-Markisen (`FLAT_FINE` in `hq-tex.js`), nur als Hell und Dunkel, die Teamfarbe bleibt. Die Markisen-Streifen haben dafür einen eigenen Zeichenstapel (`drawStripes` in `city3d.js`). Kein neuer Download.
+2. **Dach-Deko:** Wassertank mit 14 Seiten, Rollrand, Deckel, drei Reifen, Streben, Leiter, Rohr mit Bogen und Überlauf. Klimagerät mit Lamellen, Lüfter, Kabelkanal und Rostfuß (`world-house.js`, alle Modi; die Zahl der Zufallszahlen ist gleich geblieben).
+3. **Fahnenplatz frei:** Der Platz von Fahne, Banner oder Dach-Markise wird beim Verteilen der Dach-Deko freigehalten (`taken` in `world-house.js`, gleiche Zahlen wie `flags` in `city3d.js`). Dadurch stehen einzelne Dach-Teile an anderer Stelle (alle Modi).
+4. **Schatten (nur HQ):** Die Sonne steht tiefer (`HQ_SUN` 0,72 ihrer Höhe, 15 % heller) und die Schattenkarte deckt nur den Bildausschnitt statt das ganze Feld (`shadowFit` in `render3d.js`).
+5. **Nebel (nur HQ):** vier zusätzliche Schichten zwischen den sechs alten, feine Schwaden, die an- und abschwellen, Licht von der Sonnenseite, schnellere und pendelnde Drift (`uHq` im Nebel-Shader, `FOG_BASE`).
+
+Bilder: `hq-texturen/fahnen-gewebe.jpg`, `hq-texturen/schatten-normal-gegen-hq.jpg` (links Normal, rechts HQ), `hq-texturen/nebel-normal-gegen-hq.jpg` (links Normal, rechts HQ).
+
+**Befund Schleier (berichtigt 18.12.2026):** Die blassen, durchscheinenden Rechtecke an Wänden und Dächern waren nicht der Nebel. Es waren Putz- und Dachflicken in einem Nachbarton (`world-house.js`), durch die im HQ-Modus das Bild der Wand ungebrochen weiterlief. Lösung in Stufe 6.
+
+## Deko-Paket Stufe 6: Sandsäcke, Laterne, Dach-Deko, Flicken, Fußspuren (18.12.2026)
+
+- **Problem:** Sandsäcke waren spitze Klumpen, Laterne und Dach-Deko grob; an Wänden und Dächern lagen durchscheinend wirkende Rechtecke; Infanterie hinterließ keine Spuren.
+- **Intent:** Der HQ-Modus soll aus der Nähe sauber wirken, ohne Geisterflächen; Soldaten sollen wie Fahrzeuge eine Spur im Sand lassen.
+- **Goal:** Kissenförmige Sandsäcke, ausgearbeitete Laterne und Dach-Deko in allen Modi; im HQ-Modus keine Ton-Flicken mehr; Fußspuren, die nach 9 s verblassen.
+
+1. **Sandsäcke** (`bag`, `sandbags` in `world-props.js`): Kissen mit Naht an den Enden, in Lagen gestapelt. Gilt für alle Modi.
+2. **Laterne** (`lantern` in `world-props.js`): gedrehter Mast auf Steinfuß, Arm mit Schnörkel, sechsseitige Lampe mit Dach. Gilt für alle Modi.
+3. **Dach-Deko** (`world-house.js`): Lüfter, Taubenschlag, Krüge, Dachluke feiner (Wassertank und Klimagerät aus Stufe 5). Stufe 7 (18.12.2026): auch Antenne (Mast in zwei Teilen, Yagi mit Elementen, Abspannseile mit Ankern), Schüssel (hohle Schale mit Rand, Speisearm auf drei Streben), Solar (Einzelzellen im Rahmen, Gestell mit Streben, liegender Boiler), Brennholz (runde Scheite mit hellen Schnittflächen), Tisch (Planken, Tablett mit Kanne und Gläsern, Stühle mit Lehne und Kissen), Plane (Saum, Kiste und Fass am Rand, Seile zu vier Heringen), Pergola (Steinfüße, Balken, Latten, Streben, niedriger Teetisch). Dafür sind `tube` und `beam` aus `world-props.js` exportiert. Kein zusätzlicher Zufallszug. Gemessen: `node test/hq-geo.mjs` Prüfsumme `35060cf8`, 969.736 Dreiecke; `HQ=1 node test/world-shots.mjs perf` 5,3 / 4,9 / 4,5 ms; Bilder normal, Performance und HQ ohne Fehler.
+4. **Flicken:** Ton-Flicken an Putz und Dach tragen die Lagen 5 und 6 (`ly(5 + (i % 2))`); `hq-tex.js` zeichnet sie im HQ-Modus nicht (`aLay > 4.5`). Normal- und Performance-Modus zeigen sie wie vorher.
+5. **Fußspuren** (`public/foot-tracks.js`, eingehängt in `render3d.js`): jeder Infanterist am Boden setzt alle 17 Feldeinheiten einen Abdruck, links und rechts im Wechsel; nach 30 s weg, die letzten 10 s blenden aus (Ben 18.12.2026: länger sichtbar, vorher 9 s); höchstens 14.000 zugleich; im Performance-Modus aus; nur für Einheiten, die voll sichtbar sind (der Nebel verrät nichts). Gilt für alle Modi außer Performance.
+
+6. **Abgetretener Boden** (`foot-tracks.js`, Ben 18.12.2026): Jede Bodeneinheit, Soldat wie Fahrzeug, dunkelt mit jedem Schritt einen weichen Fleck (etwa 110 Feldeinheiten breit) in einem Bild von 512 × 256 Zellen über dem Feld. Das Bild nimmt über das Match nur zu; am Ende sind die meistbenutzten Wege am dunkelsten. Etwa 60 Soldaten auf einer Spur ergeben die halbe, etwa 200 die volle Abdunklung (50 % dunkler); ein Fahrzeug zählt wie knapp drei Soldaten. Neues Match: Boden wieder frisch. Im Performance-Modus aus. Geprüft im echten Spiel im Zeitraffer (Abnutzung vierzigfach); über ein ganzes 20-Minuten-Match noch nicht angesehen.
+
+**Gemessen (18.12.2026):** `node test/hq-geo.mjs` Prüfsumme `e76124eb` (neu wegen der feineren Deko), 320 Netze, 938.984 Dreiecke; `node test/hq-switch.mjs` ohne Fehler; `HQ=1 node test/world-shots.mjs perf` Bildzeit 4,8 / 4,9 / 4,8 ms (Feld, Zoom 6, Zoom 10, 150 Einheiten). Fußspuren im echten Spiel gesehen (Bild aus `wrangler dev`, vier Sturmsoldaten). `npx vitest run`: 547 von 548, der eine Fehlschlag (`test/guerilla-biker.test.ts`, „swings out and strikes again“) kommt aus einer fremden, ungesicherten Änderung an `public/sim.js`, nicht aus diesem Paket.
+
+**Nicht gepusht:** Auf Bens Wort wird erst gepusht, wenn alles zu den Texturen steht; Karte und VERSION folgen dann.
+
 ## DoD
 
 - Tests grün (`npx vitest run`).
@@ -268,3 +302,42 @@ Zahlen: Geometrie-Prüfsumme `7c3f7cc0`, 804.250 Dreiecke in der Stadt (`node te
 - Bilder normal gegen HQ je Gebäudegruppe, nah und gesamt, Sonne und Schatten.
 - Bildrate in der Stadtmitte bei 1080p und Texturspeicher gemessen und hier notiert.
 - Lizenz je Bild in `docs/lizenzen-texturen.md`.
+
+## Stufe 8: Eckschatten und Wolkenschatten (18.12.2026)
+
+- **Problem:** Der HQ-Modus hatte Bilder und scharfe Schatten, aber das Licht stand still, und Körper wirkten wie auf den Boden gelegt statt hineingestellt.
+- **Intent:** Mehr Tiefe und ein lebendigeres Licht, nur im HQ-Modus, ohne Spielwirkung.
+- **Goal:** Weiche Schatten in Ecken und am Fuß von Körpern; langsam ziehende, leichte Wolkenschatten; Bildzeit weiter unter 16,7 ms.
+
+1. **Eckschatten** (`render3d.js`, `GTAOPass` von three.js zwischen Szene und Leuchten): nur bei `HQ.on`, in halber Bildgröße. Ins Tiefenbild gehen nur beleuchtete, feste Körper mit Flächenrichtung; Überlagerungen, Nebel, Spuren, Sprites und instanzierte Fahnen bleiben draußen. Das Himmelsbild wird für diesen Durchgang abgehängt: three.js zeichnet es sonst als stehende Fläche in der Feldmitte ins Tiefenbild, das gab ein dunkles Rechteck über der Stadt. Flächen mit Richtung der Länge null zählen als zur Kamera gewandt.
+2. **Wolkenschatten** (`public/cloud-shade.js`, eingehängt in `render3d.js`): eine durchsichtige Lage knapp über den Dächern multipliziert das Bild darunter; große weiche Flecken wandern und ändern langsam die Form, leicht kühler als das Sonnenlicht. Nur HQ-Modus, nur Wüsten-Design, nicht in der Analyse-Ansicht; blendet in etwa 1 s ein und aus.
+3. **Gemessen:** `HQ=1 node test/world-shots.mjs perf` 7,4 / 6,8 / 6,3 ms (vorher 5,3 / 4,9 / 4,5); `node test/hq-switch.mjs` ohne Fehler; `node test/hq-game.mjs` ohne Fehler, 280 MB; Bilder normal und Performance ohne Fehler.
+4. **Offen:** Stärke und Tempo der Wolken nach Bens Blick im Spiel; Eckschatten bei 1080p auf Bens Rechner nicht gemessen.
+
+## Stufe 9: Boden und Wege im HQ-Modus (18.12.2026)
+
+- **Problem:** Der Boden ist ein gemaltes Bild über das ganze Feld (höchstens ein halber Bildpunkt je Feldeinheit); neben den Häusern wirkte er im HQ-Modus unscharf.
+- **Intent:** Boden und Wege in der Schärfe der Gebäude, ohne neuen Download.
+- **Goal:** Im HQ-Modus feiner Kiessand und rissige, festgetretene Erde auf den Wegen; Normal- und Performance-Modus unverändert.
+
+1. `public/hq-ground.js` (eingehängt in `render3d.js`, `hqUniforms` aus `hq-tex.js`): die Farben des gemalten Bodens bleiben; darüber liegen nach der Lage die vorhandenen Bilder `gravelly_sand` (überall) und `dry_ground_01` (wo die Malerei dunkel ist: Wege und dunkler Stadtgrund), dazu dasselbe Sandbild groß gegen sichtbare Wiederholung und die Unebenheit fürs Licht. Solange der Modus aus ist, bleibt der Shader der alte.
+2. **Gemessen:** `HQ=1 node test/world-shots.mjs perf` 9,1 / 11,7 / 10,0 ms (Median; ein Lauf, während eine andere Sitzung auf dem Rechner arbeitete); `node test/hq-switch.mjs`, `node test/hq-game.mjs`, Normal- und Performance-Bild ohne Fehler.
+3. **Offen:** Bildzeit bei 1080p auf ruhigem Rechner nachmessen; Stärke und Korngröße nach Bens Blick.
+
+## Stufe 10: Kasernenreihe hinter der eigenen Linie (18.12.2026)
+
+- **Problem:** Die Kaserne trug im HQ-Modus schon Bilder, aber die falschen: ihre Sandtöne liegen so eng beieinander, dass die Faustregel Lehmwände, Sandsäcke und Erdwälle als lackiertes Metall las, Zelte als Stahl, zwei Container als Glas.
+- **Intent:** Jedes Teil der Kaserne zeigt die Oberfläche, aus der es ist; das gilt auch für den feineren Neubau der anderen Sitzung.
+- **Goal:** Wände Lehmputz, Zelte und Sandsäcke Gewebe, Erdfüllung Sand, Container Wellblech.
+
+1. `public/hq-base.js`, Tabelle `CAMP`: die Farben aus `desert-barracks.js` sind nach dem Teil benannt (33 Farbwerte, 7 Materialien). Nur HQ-Modus; die Farbe selbst ändert sich nie.
+2. **Für den Neubau der Kaserne:** Die Zuordnung hängt am Farbwert. Bleiben die Palette-Konstanten oben in `desert-barracks.js` (`SD`, `CV`, `BAG`, `EARTH`, `RUST`), greift sie von selbst. Jede neue Farbe braucht eine Zeile in `CAMP`, sonst rät die Faustregel.
+3. **Geprüft:** vier Nahaufnahmen der Reihe im HQ-Modus, Konsole ohne Fehler; `node test/hq-switch.mjs` ohne Fehler.
+4. **Offen:** nach dem Neubau der anderen Sitzung die Farben neu abgleichen.
+
+## Nachtrag zu Stufe 10 und Stand für die anderen Sitzungen (18.12.2026)
+
+1. **Drei neue Kasernen-Farben** der Modell-Sitzung stehen in `CAMP` (`public/hq-base.js`): `a8643c` Tontöpfe = Ton, `e8d9a0` Lampenglas = ohne Bild, `7d6a48` Ölflecken am Boden = Sand (behält die Körnung des Bodens darunter; von der KI gewählt). Die Farben des Drogenlabors sind noch nicht abgeglichen.
+2. **Eckschatten und Wolkenschatten sind gesichert:** Commit `b81b371` (`public/cloud-shade.js`, `public/render3d.js`), Boden `5fe93b2` (`public/hq-ground.js`), Kaserne `36af71a`; alle lokal auf `feature/stadt-und-effekte`, nicht gepusht.
+3. **Fassadentiefe, was schon gebaut ist:** Jedes HQ-Bild hat eine Unebenheits-Karte (512 × 512, zweiter Bildstapel `tHqN` in `hq-tex.js`), die nach der Lage der Fläche aufgelegt wird und die Flächenrichtung fürs Licht kippt (`NORMAL_F`, Stärke je Material in `world-mats.js` Spalte `bump`); der Boden nutzt dieselben Karten (`hq-ground.js`). **Nicht gebaut:** Parallax-Mapping, Höhenkarten, Selbstverschattung der Fugen. Die Bildstapel enthalten keine Höhe; dafür wären neue Bilder oder ein dritter Stapel nötig (Download: erst Ben fragen).
+4. **Für Parallax auf `hq-tex.js`:** Die Gebäude haben keine Texturkoordinaten, die Lage kommt aus Position und Flächenrichtung (drei Achsen). Wer dort Parallax einbaut, muss den Versatz je Achse rechnen; bitte in `COLOR_F`/`NORMAL_F` ergänzen statt sie zu ersetzen, und danach `node test/hq-switch.mjs` und `node test/hq-game.mjs <ordner>` laufen lassen.

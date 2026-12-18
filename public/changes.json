@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18",
+  "updated": "2026-12-18T22:42:42.685Z",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
@@ -1002,7 +1002,7 @@
     {
       "id": "guerillero",
       "status": "live",
-      "version": 321,
+      "version": 410,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -1116,6 +1116,10 @@
         {
           "sha": "41479b9",
           "text": "Grosser Tunnelausgang der Rebellen"
+        },
+        {
+          "sha": "0fba481",
+          "text": "Bis zu 3 große Tunnelausgänge, Klick wählt den Spawn-Punkt"
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -1372,6 +1376,27 @@
             {
               "sha": "41479b9",
               "text": "Grosser Tunnelausgang der Rebellen"
+            }
+          ]
+        },
+        {
+          "id": "grosser-tunnelausgang-spawnwahl",
+          "version": 410,
+          "theme": "Spielregeln",
+          "icon": "🫡",
+          "title": "Bis zu 3 große Tunnelausgänge, Spawn-Punkt wählbar",
+          "what": "Die Rebellen können bis zu drei große Tunnelausgänge bauen. Ein Klick auf einen fertigen Ausgang macht ihn zum Spawn-Punkt.",
+          "try": "Als Rebellen drei große Tunnelausgänge bauen (je 500.000, nach 5 s fertig), einen anklicken, „Als Spawn-Punkt wählen“ drücken, Einheiten bestellen und beim nächsten Tick sehen, wo sie erscheinen. Dann einen anderen wählen.",
+          "why": "Mehr Flexibilität: der Spawn-Ort lässt sich im Spiel wechseln, ohne neu zu bauen.",
+          "details": [
+            "Bis zu 3 Ausgänge je Seite (vorher 1); der vierte wird abgelehnt.",
+            "Ohne Wahl gilt der erste fertige Ausgang.",
+            "Fällt der gewählte Ausgang, übernimmt der nächste fertige, sonst die Basis."
+          ],
+          "commits": [
+            {
+              "sha": "0fba481",
+              "text": "Bis zu 3 große Tunnelausgänge, Klick wählt den Spawn-Punkt"
             }
           ]
         }
@@ -3553,7 +3578,7 @@
     {
       "id": "folgen-kamera",
       "status": "test",
-      "version": 359,
+      "version": 400,
       "theme": "Kamera",
       "icon": "🎥",
       "title": "Folgen: aus der Einheit schauen",
@@ -3571,6 +3596,10 @@
         {
           "sha": "0afd529",
           "text": "Folgen-Knopf und Ego-Kamera (unit-stats.js, render3d.js, game.js)"
+        },
+        {
+          "sha": "f839b72",
+          "text": "Pilotenansicht der Helis (Cockpit, Scheiben), Waffenkamera der Befestigungen, Soldat schaut höher und wird abgewählt."
         }
       ],
       "history": [
@@ -3578,6 +3607,11 @@
           "version": 359,
           "text": "Soldat: Ego-Blick mit Händen und ganzer Waffe, die unten aus dem Bild läuft (Innenseiten des Modells werden gezeichnet, Kamera dreht sich zum Waffengriff). Roter Bildschirmrand bei Treffern, schwach pulsierend unter 30 % HP. Knopf „Folgen“ auch im Fenster von Befestigungen auf Hausdächern.",
           "sha": "e39703a"
+        },
+        {
+          "version": 400,
+          "text": "Hubschrauber (Cobra, Vostok-7, Halcón, DIY-Heli): die Kamera sitzt am Augpunkt des Piloten und neigt sich mit dem Rumpf; die Scheiben des Modells sind offen, davor liegt eine dünne Frontscheibe, dazu Instrumententafel, Steuerknüppel und Hände (der offene DIY-Heli zeigt nur Minigun und Rahmen). Befestigungen (MG-Nest, Panzerabwehr): Blick über die Schulter des Schützen auf die Waffe, mit der man schießt. Soldaten schauen etwas höher. Die Einheit wird beim Folgen abgewählt, der orange Umriss entfällt.",
+          "sha": "f839b72"
         }
       ]
     },
@@ -3801,7 +3835,7 @@
     {
       "id": "hq-modus",
       "status": "test",
-      "version": 393,
+      "version": 417,
       "theme": "Optionen",
       "icon": "✨",
       "title": "High-Quality-Modus",
@@ -3853,6 +3887,14 @@
         {
           "sha": "2f2aaac",
           "text": "Holzfässer, Ölfässer, Kisten und Körbe feiner gebaut."
+        },
+        {
+          "sha": "a143b26",
+          "text": "HQ-Modus Stufe 5: Gewebe auf Fahnen und Dach-Markisen, Dach-Deko feiner, Schatten, Nebel"
+        },
+        {
+          "sha": "807458a",
+          "text": "HQ-Effekte und Grafik-Menü (Zweig aaa-grafik, viele Einzelcommits; zum Rüberziehen den ganzen Zweig nehmen)."
         }
       ],
       "history": [
@@ -4056,6 +4098,58 @@
               "text": "Holzfässer, Ölfässer, Kisten und Körbe feiner gebaut."
             }
           ]
+        },
+        {
+          "id": "gewebe-schatten-nebel",
+          "version": 395,
+          "theme": "Optionen",
+          "icon": "✨",
+          "title": "Fahnen mit Gewebe, schärfere Schatten, Nebel mit Schwaden",
+          "what": "Im High-Quality-Modus haben die Fahnen, Banner und Dach-Markisen, die den Besitzer eines Hauses zeigen, jetzt ein sichtbares Gewebe in der Teamfarbe. Schatten sind dort schärfer und länger, und der Nebel hat Schwaden, die sich bewegen. Wassertank und Klimagerät auf den Dächern sind in allen Modi feiner gebaut.",
+          "try": "Spiel gegen den Bot starten, in den Optionen den High-Quality-Modus einschalten. Nah an ein Haus mit Fahne zoomen: Sieht man das Gewebe? Dann die Schatten der Häuser ansehen und auf die Nebelseite schauen: Bewegt sich der Nebel und wirkt er dicker als ohne den Modus?",
+          "why": "Ben fand Fahnen, Dach-Deko, Schatten und Nebel im High-Quality-Modus noch zu schlicht.",
+          "details": [
+            "Gewebe auf Fahnen, Bannern und Dach-Markisen, die Teamfarbe bleibt (nur High-Quality-Modus)",
+            "Wassertank und Klimagerät auf den Dächern mit mehr Einzelteilen (alle Modi)",
+            "Dach-Deko steht nicht mehr im Platz der Fahne oder Markise; einzelne Dach-Teile stehen dadurch woanders (alle Modi)",
+            "Sonne steht im High-Quality-Modus tiefer, Schatten sind länger und schärfer",
+            "Nebel im High-Quality-Modus: mehr Schichten, Schwaden, Licht von der Seite, mehr Bewegung"
+          ],
+          "commits": [
+            {
+              "sha": "a143b26",
+              "text": "HQ-Modus Stufe 5: Gewebe auf Fahnen und Dach-Markisen, Dach-Deko feiner, Schatten, Nebel"
+            }
+          ]
+        },
+        {
+          "id": "aaa-grafik",
+          "version": 417,
+          "theme": "Optionen",
+          "icon": "🎬",
+          "title": "HQ-Modus: Effekte und Grafik-Menü",
+          "what": "Oben rechts wählt man Performance, Normal oder HQ. Im HQ-Modus kommen viele neue Effekte dazu: Rauch und Feuer, größere Explosionen, Schäden an Häusern, Leben in der Stadt.",
+          "try": "Bot-Spiel starten, oben rechts „HQ“ wählen. Einen Panzer verlieren (Explosion, Rauch, Ölfleck), ein Haus beschießen (Einschüsse, Risse, Ruß), in die Stadt zoomen (Wäscheleinen, Tauben).",
+          "why": "Ben: beste Grafik für starke Rechner, nur im Wüsten-Design, ohne den Normal-Modus zu verändern.",
+          "details": [
+            "Grafik-Menü oben rechts mit drei Stufen und einem Leistungstest, der eine Stufe vorschlägt.",
+            "Bild: Farbkorrektur, Kantenglättung, Sonnenstrahlen bei Gegenlicht, Hitzeflimmern, Linseneffekte in der Folgen-Ansicht.",
+            "Licht: Schüsse und Explosionen leuchten die Umgebung kurz an, Laternen und Feuer geben einen warmen Schein, weiche Schatten am Fuß von Einheiten und Gegenständen.",
+            "Gefecht: Rauchsäulen und Feuer an Wracks und beschädigten Fahrzeugen, größere Explosionen mit Splittern und Funken, eigene Explosion beim Tod eines Fahrzeugs, Ölfleck unter Wracks, Staubfahnen.",
+            "Stadt: Häuser zeigen Schäden nach ihrem Leben (Einschüsse, Risse, Putzbruch, Ruß); Wäscheleinen, Tauben, Papier im Wind, Sandschleier in den Gassen.",
+            "Einheiten: Fahrzeuge nicken und wanken, Soldaten wirbeln Fußstaub auf. Glas spiegelt den Himmel.",
+            "Reste des alten Hologramm-Designs entfernt (nur Code, der nie mehr lief).",
+            "Vorerst abgeschaltet, weil sie die Bildprüfung nicht bestanden haben: echte Materialien auf Fahrzeugen und die Schärfentiefe.",
+            "Bekannte Mängel aus der Bildprüfung (bleiben an, werden nachgebessert): Licht von Gewehrschüssen zu groß, Staubfahne zu orange, Splitter und Flammen noch flach, Leistungstest zeigt für alle Stufen denselben Wert.",
+            "Von der KI gewählt: alle Stärken, Farben, Größen und Obergrenzen der Effekte, die vier Ideen für die Stadt, die Stufen der Hausschäden, die Größe der Explosionen je Fahrzeugklasse, die Regel für den Vorschlag im Leistungstest.",
+            "Ohne HQ ändert sich am Bild nichts. Keine Spielwerte geändert."
+          ],
+          "commits": [
+            {
+              "sha": "807458a",
+              "text": "Spitze des Zweigs aaa-grafik vor dieser Karte: enthält alle Einzelcommits der Effekte (Unterordner public/hq-fx), das Grafik-Menü und die Prüfskripte."
+            }
+          ]
         }
       ]
     },
@@ -4241,7 +4335,7 @@
     {
       "id": "wegfindung-zielwahl",
       "status": "test",
-      "version": 385,
+      "version": 400,
       "theme": "Spielgefühl",
       "icon": "🧭",
       "title": "Wegfindung und Zielwahl: Sicht, Häuser, Festhängen",
@@ -4274,6 +4368,17 @@
         {
           "sha": "b838919",
           "text": "Motorrad schaut im Stadtweg weiter voraus."
+        },
+        {
+          "sha": "f839b72",
+          "text": "Macheten-Biker: weichen gegnerischen Panzern aus, schauen einen Wendekreis weit voraus, bremsen auf dem Marsch nicht, nehmen keine Häuser ein."
+        }
+      ],
+      "history": [
+        {
+          "version": 400,
+          "text": "Macheten-Biker: nehmen keine Häuser gezielt ein und reagieren nur auf Infanterie; gegnerischen Panzern in Sichtweite weichen sie aus; sie fahren nicht in Häuserwände, bremsen im Marsch nicht ab und planen den Weg mit ihrem Kurvenradius. Nur der Angriffsbogen nach einem Schlag bremst weiter wie bisher.",
+          "sha": "f839b72"
         }
       ]
     },
@@ -4483,6 +4588,29 @@
         {
           "sha": "e1492d6",
           "text": "Luftschlag: Schadensradius +50 %"
+        }
+      ]
+    },
+    {
+      "id": "neuigkeiten-menue",
+      "status": "test",
+      "version": 400,
+      "theme": "Menü",
+      "icon": "📰",
+      "title": "Neuigkeiten im Hauptmenü",
+      "what": "Im Hauptmenü gibt es den Knopf „Neuigkeiten“. Dort steht pro Version extrem kurz, was dazugekommen ist, mit Datum.",
+      "try": "Hauptmenü öffnen, „Neuigkeiten“ drücken. Auf dem Testsystem stehen alle kleinen Versionen, auf Live später nur die großen Pushes. Ein „NEU“ am Knopf zeigt, dass es etwas Ungelesenes gibt.",
+      "why": "Ben: Spieler sollen sehen können, was neu ist, ohne im Discord zu suchen; das Testsystem zeigt alle kleinen Versionen, damit ihr seht, wie es wirkt.",
+      "details": [
+        "Daten in public/changelog.json, von Hand gepflegt, Deutsch und Englisch, jeder Punkt höchstens 110 Zeichen",
+        "Testsystem erkennt man an den Cheats (/api/me): dort alle Einträge, auf Live nur live:true",
+        "Beim Rüberziehen nach main fasst die KI die kleinen Einträge zu einem Live-Eintrag zusammen (Regel in CLAUDE.md)",
+        "Der Eintrag für Live (v323) ist aus den Notizen der Version geschrieben"
+      ],
+      "commits": [
+        {
+          "sha": "f839b72",
+          "text": "Knopf, Fenster, Datei changelog.json, Test und Regel in CLAUDE.md."
         }
       ]
     },

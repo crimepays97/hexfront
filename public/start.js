@@ -1,8 +1,8 @@
 // start.js - Startbildschirm vor dem Spiel (nur ohne Einladungs-Hash; game.js boot() ruft window.HFStart()).
 // Antwort: {mode:'match'} | {mode:'invite'} | {mode:'bot', level:'easy'|'medium'|'hard'|'veryhard'}. Nur Deutsch und Englisch.
-import { skin, setSkin } from './skin.js';
 import { loadMe, login, fakeLogin, logout } from './account.js';
 import { openProfile } from './stats-view.js';
+import { changelogText } from './changelog-menu.js';
 import { openBoard } from './leaderboard.js';
 const DISCORD_INVITE = 'https://discord.gg/hT69A5XD2'; // the community server (an invite that never expires)
 const TEXT = {
@@ -30,7 +30,7 @@ const corners = '<i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i 
 window.HFStart = function () {
   // Automated browsers (webdriver) go straight to a new game, as before, unless the URL has ?start.
   if (navigator.webdriver && !/[?&]start\b/.test(location.search)) return Promise.resolve({ mode: 'invite' });
-  const L = TEXT[lang()];
+  const L = TEXT[lang()], CL = changelogText(lang());
   return new Promise((resolve) => {
     const el = document.createElement('div');
     el.id = 'start';
@@ -49,6 +49,7 @@ window.HFStart = function () {
       `<button type="button" class="st-b" data-mode="bot" data-level="medium">${L.medium}</button>` +
       `<button type="button" class="st-b" data-mode="bot" data-level="hard">${L.hard}</button>` +
       `<button type="button" class="st-b" data-mode="bot" data-level="veryhard">${L.veryhard}</button></div></div>` +
+      `<button type="button" class="st-tut" data-changes="1"><span class="st-n">${CL.btn}<span class="cl-new" hidden>${CL.neu}</span></span><span class="st-d">${CL.btnD(0)}</span></button>` +
       `<button type="button" class="st-tut" data-units="1"><span class="st-n">${L.units}</span><span class="st-d">${L.unitsD}</span></button>` +
       `<button type="button" class="st-tut" data-flags="1"><span class="st-n">${L.flags}</span><span class="st-d">${L.flagsD}</span></button>` +
       `<button type="button" class="st-tut" data-mode="tutorial"><span class="st-n">${L.tut}</span><span class="st-d">${L.tutD}</span></button>` +
@@ -56,8 +57,7 @@ window.HFStart = function () {
       `<p class="st-note">${L.note}<br><b>${L.sign.replace('&', '&amp;')}</b></p>` +
       '</div>';
     document.body.appendChild(el);
-    const paintSkin = () => el.querySelectorAll('[data-skin]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.skin === skin())));
-    paintSkin();
+    import('./benchmark.js').then((m) => m.mountBenchButton(el)); // "Grafik testen" (AAA graphics point 19)
     const nm = el.querySelector('#stName');
     const getName = () => nm.value.trim().slice(0, 16);
     const modes = () => [...el.querySelectorAll('[data-mode]')];
@@ -80,6 +80,13 @@ window.HFStart = function () {
       }
     };
     loadMe().then(paintMe);
+    loadMe().then(async (me) => { // the changes button: newest version of this system in the line below, a marker while the player has not opened it
+      const m = await import('./changelog-menu.js'), rel = m.visibleReleases(await m.loadChangelog(), !!me?.cheats), b = el.querySelector('[data-changes]');
+      el.dataset.test = me?.cheats ? '1' : '';
+      if (!b) return;
+      if (rel[0]) b.querySelector('.st-d').textContent = CL.btnD(rel[0].v);
+      b.querySelector('.cl-new').hidden = !m.hasNew(rel);
+    });
     loadMe().then((m) => { if (m?.version) { const v = document.createElement('div'); v.className = 'st-ver'; v.textContent = 'v' + m.version; v.title = L.ver || 'Version'; el.appendChild(v); } }); // the rules version, bottom left of the main menu (Bene 18.12.2026)
     nm.addEventListener('keydown', (e) => { if (e.key === 'Enter' && getName()) { e.preventDefault(); keys().find((b) => b.dataset.mode)?.focus(); } e.stopPropagation(); });
     nm.addEventListener('input', () => { nm.dataset.auto = '0'; });
@@ -108,7 +115,7 @@ window.HFStart = function () {
       else if (b && b.dataset.acc === 'stats') openProfile(lang());
       else if (b && b.dataset.acc === 'board') openBoard(lang());
       else if (b && b.dataset.rkx) el.querySelector('.st-rk')?.remove();
-      else if (b && b.dataset.skin) { setSkin(b.dataset.skin); paintSkin(); }
+      else if (b && b.dataset.changes) import('./changelog-menu.js').then((m) => m.openChangelog(lang(), el.dataset.test === '1'));
       else if (b && b.dataset.flags) import('./flag-designer.js').then((m) => m.openFlagDesigner(lang()));
       else if (b && b.dataset.units) import('./units-menu.js').then((m) => m.openUnits(lang(), b));
       else if (b && b.dataset.mode) pick(b);

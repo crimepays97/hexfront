@@ -768,7 +768,9 @@ function decoFor(b) {
  *  wanted one whose lane is free of scenery and houses (u.av: the side it is passing on, kept until the way is free). `reach`: no need to look further than that. */
 const BIKE_SWERVE = [0.25, 0.5, 0.8, 1.15, 1.5, 1.9, 2.4];
 function bikeWay(b, u, want, sp, reach = 1e9) {
-  const L = Math.min(reach, 50 + sp * 0.7), half = hbOf(u) * 0.6 + 6;
+  const circle = sp / Math.max(0.5, bikeRate(UNITS[u.t], sp)), L = Math.min(reach, Math.max(50 + sp * 0.7, circle * 1.1 + 40)), half = hbOf(u) * 0.6 + 6; // looks one turning circle ahead: fast, it needs the room to bend round in time
+  const foes = []; // enemy vehicles in sight: the biker goes round them (their guns would kill it); the charge itself goes for infantry only
+  if (b.units) { const sg = sightOf(u, statsFor(b, u)); for (const f of b.units) if (f.team !== u.team && !f.dead && !f.home && !f.ghost && !f.hid && UNITS[f.t].armor && Math.hypot(f.x - u.x, f.y - u.y) < sg) foes.push(f); }
   const free = (h) => {
     const cx = dcos(h), cy = dsin(h), ey = u.y + cy * L;
     let ok = true;
@@ -780,6 +782,7 @@ function bikeWay(b, u, want, sp, reach = 1e9) {
       decoNear(deco, deco.solid, u.x + cx * L * 0.5, u.y + cy * L * 0.5, L * 0.5 + half, look);
       decoNear(deco, deco.soft, u.x + cx * L * 0.5, u.y + cy * L * 0.5, L * 0.5 + half, look);
     }
+    for (const f of foes) { const dx = f.x - u.x, dy = f.y - u.y, along = dx * cx + dy * cy; if (along > -20 && along < L + 60 && Math.abs(dy * cx - dx * cy) < hbOf(f) + 90 + half) ok = false; }
     return ok && !(b.city && cityBlocked(b.city, u.x, u.y, u.x + cx * L, ey, hbOf(u) - 2)); // (less than his body: pressed against a wall he still finds the ways along it)
   };
   if (free(want)) { delete u.av; return want; }
@@ -789,7 +792,8 @@ function bikeWay(b, u, want, sp, reach = 1e9) {
   return want + side * 2.4; // boxed in: turn round on the spot
 }
 /** The speed it swerves at: slow enough for a tight turn. */
-const bikeSlow = (u, sp) => (u.av ? Math.min(sp, UNITS.bik.s * 0.8) : sp);
+const bikeSlow = (u, sp) => sp; // on the march the biker never brakes for a swerve: it looks far enough ahead to take the bend at speed
+const bikeSwing = (u, sp) => (u.av ? Math.min(sp, UNITS.bik.s * 0.8) : sp); // the tight turn of the strike manoeuvre
 function steer(b, u, vx, vy, goal) {
   const sp = len(vx, vy);
   if (b.rt && sp && UNITS[u.t].bike) {
@@ -1278,7 +1282,7 @@ export function stepBattle(b, ev) {
     if (!e || (run && b.rt)) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
       if (b.rt && !d.bld && !stuck) {
-        const hg = tunnelPull(b, u) ?? (b.hz && !UNITS[u.t].air && !d.smug ? (u.t === "bsv" ? bossCarGoal(b, u) : d.extort ? extortGoal(b, u) : d.boss ? bossGoal(b, u) : u.esc !== undefined ? escortGoal(b, u) : null) ?? houseGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
+        const hg = tunnelPull(b, u) ?? (b.hz && !UNITS[u.t].air && !d.smug && !d.bike ? (u.t === "bsv" ? bossCarGoal(b, u) : d.extort ? extortGoal(b, u) : d.boss ? bossGoal(b, u) : u.esc !== undefined ? escortGoal(b, u) : null) ?? houseGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
         if (hg) {
           if (hg.hold) continue;
           const way = cityWay(b, u, townClass(u.t, u, b)), hx = hg.x - u.x, hy = hg.y - u.y, hl = len(hx, hy) || 1;
@@ -1795,7 +1799,7 @@ function bikeCharge(b, u, e, d, dt, ev) {
   }
   // round the palms and the rest; in the swing only what is right in front of the wheel counts, so that the blow stays true
   want = bikeWay(b, u, want, sp, u.bk?.ph === "swing" ? 40 : e && u.bk?.ph !== "out" ? Math.max(30, len(e.x - u.x, e.y - u.y) - 20) : 1e9);
-  if (u.av) { sp = bikeSlow(u, sp); u.bsp = sp; }
+  if (u.av) { sp = bikeSwing(u, sp); u.bsp = sp; } // only the strike manoeuvre (swing out, come back for the next strike) still slows down in a swerve
   const v = detour(b, u, dcos(want) * sp, dsin(want) * sp); // houses and walls: round them
   u.a = roll(u, v[0], v[1], dt, u.av ? BIKE.turn : bikeRate(d, sp));
   return true;

@@ -4,6 +4,7 @@
 // tapered, drooping blades, landing gear with wheels. Built with parts() (faceted hulls, hard edges), see docs/packages/welt-stilsprache.md.
 // Units are field units (x forward, y sideways, z height).
 import * as THREE from 'three';
+import { buildCockpit } from './model-cockpit.js';
 import { parts, PAL } from './model-parts.js';
 
 const Z = 26; // flying height (the same as the former model)
@@ -171,5 +172,6 @@ export function buildApache({ g, mat, S, sh }) {
 
   // called every frame after poseUnit: the chin gun kicks back with a shot (set, never accumulated)
   const pose = (u = {}) => { gun.position.x = (GX - 1.1 * Math.min(1, u.rc || 0)) * S; };
-  return { rg, tr, gun, pose };
+  const { eye } = buildCockpit({ g, mat, S, sh, x: 0.6, z: 7.85 }); // the pilot's eyes, rear seat
+  return { rg, tr, gun, pose, eye };
 }
