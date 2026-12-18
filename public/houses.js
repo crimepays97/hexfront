@@ -3,7 +3,7 @@
 // its flag turns to the team colour. A house that has fallen in stays an objective (the flag then stands on the heap). Each house held pays HOUSE.pts per second;
 // more than 50 % of the houses: +10 % points, more than 80 %: +20 %. The side with more houses gets the income bonus.
 // Fog: who holds a house is known to a side only while it sees the house (or after it was last seen); `kn` keeps what each side last saw.
-import { BOSS, DT, UNITS, WEAPONS, revealRadius, dcos, dsin } from "./sim.js";
+import { BOSS, DT, UNITS, WEAPONS, revealRadius, dcos, dsin, datan2 } from "./sim.js";
 import { fogReach } from "./city.js";
 import { TIER } from "./rt-cards.js";
 import { REKGUN } from "./rek.js";
@@ -277,6 +277,15 @@ function foeAtHouse(b, u, k) {
   return best;
 }
 
+/** Bene 18.12.2026: the search looks like a careful tactical walk round the building (slowly, at a little distance from the walls) until the two see each other.
+ *  The next point lies a few degrees further round the house; team 0 goes one way, team 1 the other, so that they meet and do not chase each other round it. */
+function circleGoal(b, u, k) {
+  const bb = b.hz.bb[k], cx = (bb[0] + bb[1]) / 2, cy = (bb[2] + bb[3]) / 2, hw = (bb[1] - bb[0]) / 2 + 55, hh = (bb[3] - bb[2]) / 2 + 55;
+  const na = datan2(u.y - cy, u.x - cx) + (u.team === 0 ? 0.45 : -0.45), dx = dcos(na), dy = dsin(na);
+  const t = Math.min(hw / (Math.abs(dx) || 1e-6), hh / (Math.abs(dy) || 1e-6));
+  return { k, x: cx + dx * t, y: cy + dy * t, hold: false, hunt: 1, slow: 1 };
+}
+
 export function houseGoal(b, u) {
   const h = b.hz;
   if (!h || !h.ids.length || !taker(u)) return null;
@@ -303,7 +312,7 @@ export function houseGoal(b, u) {
   if (d < 1) { dx = u.team === 0 ? -1 : 1; dy = 0; d = 1; }
   const stand = 50;
   const hold = d <= HOUSE.zone - 15;
-  if (hold && h.cm?.[g.k]) { const f = foeAtHouse(b, u, g.k); if (f) return { k: g.k, x: f.x, y: f.y, hold: false, hunt: 1 }; } // an enemy in the same area: go and get him
+  if (hold && h.cm?.[g.k]) { const f = foeAtHouse(b, u, g.k); if (f) return circleGoal(b, u, g.k); } // an enemy in the same area: look for him, carefully round the house
   return { k: g.k, x: nx + (dx / d) * stand, y: ny + (dy / d) * stand, hold };
 }
 
