@@ -76,7 +76,7 @@ void main(){
 
 register('oil', {
   skins: ['desert'],
-  cost: null,
+  cost: 0.1, // ms, test/hq-ground.mjs cost: median difference of 12 wrecks on and off, 3 rounds (0, 0, 0.1), under load of 7 agents
   init(ctx) {
     const T = ctx.THREE;
     const geo = new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);

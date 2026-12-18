@@ -16,8 +16,8 @@ const SIZEK = { mas: 1.3, lob: 1.2, bik: 0.55, tec: 0.9, med: 0.9, rad: 0.9, nar
 // per class: rate (particles / s at full speed), back (where the wheels / tracks run, field units behind the middle), side, s0/s1 (start and end radius, field units),
 // life (s), up (initial rise, field units / s), alpha
 const CLASS = {
-  tracked: { rate: 34, back: 30, side: 14, s0: 12, s1: 44, life: 2.1, up: 7, alpha: 0.5 },
-  wheeled: { rate: 40, back: 34, side: 10, s0: 9, s1: 38, life: 3.2, up: 12, alpha: 0.36 },
+  tracked: { rate: 34, back: 30, side: 14, s0: 12, s1: 44, life: 2.1, up: 7, alpha: 0.3 },
+  wheeled: { rate: 40, back: 34, side: 10, s0: 9, s1: 38, life: 3.2, up: 12, alpha: 0.24 },
 };
 const WIND_SPEED = 20; // field units / s at gust 1
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -46,7 +46,7 @@ void main(){
   vec2 q = mat2(ca, -sa, sa, ca) * p;
   float n = vn(q * 2.4 + seed * 31.0 + age * 0.8) * 0.65 + vn(q * 5.1 + seed * 7.0 - age * 0.5) * 0.35;
   float dens = smoothstep(1.0, 0.1, sqrt(rr));                     // soft round body
-  float a = smoothstep(0.02, 0.62, dens * (0.45 + 1.0 * n) - 0.3 * age); // ragged, eroding with age
+  float a = smoothstep(0.12, 1.25, dens * (0.3 + 1.05 * n) - 0.3 * age) * 0.85; // ragged, translucent, eroding with age
   vec3 nrm = normalize(vec3(p + (n - 0.5) * 0.5, sqrt(max(1.0 - rr, 0.04))));
   float lam = dot(nrm, uSunV) * 0.5 + 0.5;
   float fwd = pow(max(-uSunV.z, 0.0), 3.0);                         // the sun behind the puff: it glows
@@ -66,7 +66,7 @@ void main(){
 
 register('dust', {
   skins: ['desert'],
-  cost: null,
+  cost: 0.3, // ms, test/hq-ground.mjs cost: 8 driving vehicles, 3 rounds (0, 0, 0; CPU update 0.16 ms), rounded up, under load of 7 agents
   init(ctx) {
     const T = ctx.THREE;
     const base = new T.PlaneGeometry(1, 1), geo = new T.InstancedBufferGeometry();
@@ -119,11 +119,11 @@ register('dust', {
       const nr = Math.round(10 + 8 * k), nc = Math.round(6 + 6 * k);
       for (let i = 0; i < nr; i++) { // the shock: a low ring racing out along the ground
         const an = (i / nr) * 6.283 + rand() * 0.5, v = (50 + 70 * rand()) * (0.6 + 0.5 * k);
-        spawn(fx.x + Math.cos(an) * 5, fx.y + Math.sin(an) * 5, 2 + rand() * 3, Math.cos(an) * v, Math.sin(an) * v, 5 + rand() * 12, (9 + 6 * k) * (0.8 + rand() * 0.4), (34 + 26 * k) * (0.8 + rand() * 0.4), 1.8 + rand() * 1.1, 0.5);
+        spawn(fx.x + Math.cos(an) * 5, fx.y + Math.sin(an) * 5, 2 + rand() * 3, Math.cos(an) * v, Math.sin(an) * v, 5 + rand() * 12, (9 + 6 * k) * (0.8 + rand() * 0.4), (34 + 26 * k) * (0.8 + rand() * 0.4), 1.8 + rand() * 1.1, 0.3);
       }
       for (let i = 0; i < nc; i++) { // the cloud: rises out of the crater, spreads and drifts off
         const an = rand() * 6.283, rr = rand() * 8 * k;
-        spawn(fx.x + Math.cos(an) * rr, fx.y + Math.sin(an) * rr, 4 + rand() * 6, Math.cos(an) * 14 * rand(), Math.sin(an) * 14 * rand(), (40 + 60 * rand()) * (0.6 + 0.4 * k), 14 * (0.8 + rand() * 0.4), (46 + 34 * k) * (0.8 + rand() * 0.4), 2.4 + rand() * 1.4, 0.55);
+        spawn(fx.x + Math.cos(an) * rr, fx.y + Math.sin(an) * rr, 4 + rand() * 6, Math.cos(an) * 14 * rand(), Math.sin(an) * 14 * rand(), (40 + 60 * rand()) * (0.6 + 0.4 * k), 14 * (0.8 + rand() * 0.4), (36 + 22 * k) * (0.8 + rand() * 0.4), 2.4 + rand() * 1.4, 0.34);
       }
     }
     // --- move, age, write the instances (back to front) ---

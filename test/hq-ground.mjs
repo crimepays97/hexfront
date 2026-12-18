@@ -32,7 +32,20 @@ const addWreck = (kind, x, y, a, id) => page.evaluate(([kind, x, y, a, id]) => w
 const clearAll = () => page.evaluate(() => { window.__WR.length = 0; window.__L.length = 0; window.__driven.length = 0; window.__PT.length = 0; window.__S.fx.length = 0; });
 const addUnit = (t, x, y, a, id, vx = 0, vy = 0) => page.evaluate(([t, x, y, a, id, vx, vy]) => { const u = { id, t, team: 0, x, y, w: "ak", hp: 50, mh: 50, a }; window.__L.push(u); if (vx || vy) window.__driven.push({ u, vx, vy, xmin: x - 900, xmax: x + 900 }); }, [t, x, y, a, id, vx, vy]);
 
-if (mode === "oil") {
+if (mode === "cost") {
+  // 12 wrecks and 8 vehicles driving, view over them; frame time (median ms) with the effect on and off, three rounds each, alternating
+  await clearAll(); await go({ x: 2200, y: 2500, zoom: 7, tilt: 0.5, yaw: 0.3 });
+  for (let i = 0; i < 12; i++) await addWreck(["zar", "tec", "btr", "kol"][i % 4], 2000 + (i % 4) * 130, 2420 + Math.floor(i / 4) * 120, i * 0.7, 100 + i);
+  for (let i = 0; i < 8; i++) await addUnit(i % 2 ? "btr" : "zar", 1500 + i * 60, 2450 + i * 25, 0, 20 + i, 170, 0);
+  await wait(8000);
+  const run = async () => { await wait(500); await page.evaluate(() => window.__reset()); await wait(5000); return (await page.evaluate(() => window.__perf())).frameMedian; };
+  const res = {};
+  for (const n of ["oil", "dust"]) { const d = []; for (let k = 0; k < 3; k++) { await fx(n, true); const a = await run(); await fx(n, false); const b = await run(); await fx(n, true); d.push(+(a - b).toFixed(2)); } res[n] = d; console.log(n, "cost per round (ms)", d.join(" ")); }
+  console.log("costs", JSON.stringify(await page.evaluate(() => window.__hqfx.costs())));
+} else if (mode === "oilclose") {
+  await clearAll(); await addWreck("zar", 2200, 2532, 0.4, 101); await go({ x: 2200, y: 2532, zoom: 30, tilt: 0.45, yaw: 0.3 }); await fx("oil", false); await wait(9000); await shot("06-off-close");
+  await fx("oil", true); await wait(1500); await shot("06-on-close");
+} else if (mode === "oil") {
   await clearAll(); await go({ x: 2200, y: 2532, zoom: 13, tilt: 0.55, yaw: 0.3 });
   for (const off of [true, false]) await fx("oil", !off); // warm shaders both ways
   await fx("oil", false); await addWreck("zar", 2200, 2532, 0.4, 101); await wait(1200); await shot("00-off-zar");
@@ -54,15 +67,15 @@ if (mode === "oil") {
   const view = async (v) => { await go(v); await wait(300); };
   // a tank and a jeep driving from left to right, seen from the side
   await addUnit("zar", 1900, 2480, 0, 11, 150, 0); await addUnit("tec", 1700, 2600, 0, 12, 275, 0);
-  await view({ x: 2200, y: 2540, zoom: 8, tilt: 0.4, yaw: 1.5 });
+  await view({ x: 1800, y: 2540, zoom: 11, tilt: 0.45, yaw: 0.3 });
   for (const on of [false, true]) {
-    await fx("dust", on); await page.evaluate(() => { for (const d of window.__driven) { d.u.x = d.xmin + 400; } }); await wait(1800);
+    await fx("dust", on); await page.evaluate(() => { for (const d of window.__driven) { d.u.x = d.xmin + 650; } }); await wait(1800);
     await shot(`01-${on ? "on" : "off"}-side`);
   }
   await clearAll(); for (let i = 0; i < 4; i++) await addUnit(i % 2 ? "btr" : "zar", 1300 + i * 70, 2500 + (i % 2) * 30, 0, 20 + i, 170, 0);
-  await view({ x: 2200, y: 2500, zoom: 4, tilt: 0.6, yaw: 0.2 });
+  await view({ x: 1700, y: 2500, zoom: 9, tilt: 0.5, yaw: 0.3 });
   for (const on of [false, true]) { await fx("dust", on); await page.evaluate(() => { let k = 0; for (const d of window.__driven) { d.u.x = 1300 + k++ * 70; } }); await wait(2600); await shot(`02-${on ? "on" : "off"}-column`); }
-  await clearAll(); await view({ x: 2200, y: 2540, zoom: 8, tilt: 0.5, yaw: 0.3 });
+  await clearAll(); await view({ x: 2200, y: 2400, zoom: 7, tilt: 0.5, yaw: 0.3 });
   for (const on of [false, true]) {
     await fx("dust", on);
     await page.evaluate(() => { window.__S.fx.push({ x: 2200, y: 2540, sp: 150, l: 0.35 }); window.__S.fx.push({ x: 2200, y: 2540, wave: 170, l: 0.5, m: 0.5 }); });
