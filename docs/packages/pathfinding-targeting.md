@@ -1,6 +1,6 @@
 # Paket: Pathfinding und Zielwahl (Target-Finding) aller Einheiten
 
-Stand: 18.12.2026 · Zweig `pathfinding-targeting` (von `origin/staging` 94110a0) · Status: **PLAN, wartet auf Bens Antworten (Abschnitt 7)**
+Stand: 18.12.2026 · Zweig `pathfinding-targeting` (von `origin/staging` 94110a0) · Status: **PLAN, alle Fragen beantwortet, wartet auf Bens Freigabe (Abschnitte 7, 7b)**
 
 ## 1. Problem · Intent · Goal
 
@@ -80,7 +80,7 @@ Reihenfolge je Tick: (1) Gegner in Reichweite/Sicht (`target()`, unverändert in
 
 ### 6.2 Wegfindung (Vorschlag)
 
-Beibehalten: Distanzfeld je Seite und Klasse (Zelle 10, deterministisch, nur bei Hausfall neu). Ergänzen: (a) **Engstellen-Gedächtnis**: Zellen, in denen jemand festhing, werden für 30 s für die ganze Seite teurer (Kosten +), damit Nachfolger anders laufen; (b) Fahrzeuge, die in Klasse 1 (PAD 48) nicht weiterkommen, fahren nach Stuck-Stufe 3 zuerst rückwärts und nehmen danach eine andere Zelle; ob sie danach die schmale Klasse 0 benutzen dürfen, ist offen (Frage 6); (c) Tunnelausgang: beim Auftauchen freie Zelle suchen (nächste unblockierte Zelle der Klasse 0), nicht blind versetzen. Rechenzeit: Distanzfeld bleibt ein Dijkstra pro Hausfall und Klasse; neu nur kleine Zusatzkosten je Tick. Messlatte: ≤ 2× der IST-ms/Tick (Annahme).
+Beibehalten: Distanzfeld je Seite und Klasse (Zelle 10, deterministisch, nur bei Hausfall neu). Ergänzen: (a) **Engstellen-Gedächtnis**: Zellen, in denen jemand festhing, werden für 30 s für die ganze Seite teurer (Kosten +), damit Nachfolger anders laufen; (b) Fahrzeuge, die in Klasse 1 (PAD 48) nicht weiterkommen, fahren nach Stuck-Stufe 3 zuerst rückwärts und nehmen danach eine andere Zelle; die schmale Klasse 0 dürfen sie erst in Stufe 4 nutzen; (c) Tunnelausgang: beim Auftauchen freie Zelle suchen (nächste unblockierte Zelle der Klasse 0), nicht blind versetzen. Rechenzeit: Distanzfeld bleibt ein Dijkstra pro Hausfall und Klasse; neu nur kleine Zusatzkosten je Tick. Messlatte: ≤ 2× der IST-ms/Tick (Annahme).
 
 ### 6.3 Stuck-Erkennung und Befreiung (Vorschlag, Stufen in Ticks, 60 Ticks = 1 s)
 
@@ -92,7 +92,7 @@ Prüfung jede Sekunde statt alle 2 s (kein Fortschritt: < 14 Einheiten in 60 Tic
 | 2 | 120 Ticks (2 s) | Seitenschritt 90° zur Seite, die laut Test frei ist (zuerst die freiere Seite, nicht abwechselnd), 1,5 s |
 | 3 | 240 Ticks (4 s) | Rückwärts/zurück auf dem eigenen Weg etwa 150 Einheiten, dann neu wegsuchen |
 | 4 | 480 Ticks (8 s) | Fahrzeug: Weg der kleineren Klasse zulassen oder Haus als Hindernis beschießen lassen (Panzer, falls Frage 7.6 „ja“) |
-| 5 | 720 Ticks (12 s) | letzte Maßnahme: auf die nächste freie Zelle setzen (Ortskorrektur, nur wenn Ben zustimmt, Frage 7.6) |
+| 5 | 720 Ticks (12 s) | letzte Maßnahme: auf die nächste freie Zelle setzen (Ortskorrektur, von Ben erlaubt) |
 
 Ziel: kein Stand länger als 4 s ohne Grund (Kampf, Warten, Laden); `noProg` ≤ 12 s.
 
@@ -116,12 +116,14 @@ Nur Renderer (`render3d.js`, `game.js`): beim Auswählen einer Einheit ein feine
 4. **Anzeige:** feiner kühler Ring, ohne Pulsieren, getrennt vom orangen Reichweitenschimmer.
 5. *Annahme der KI (von Ben nicht gesagt):* der Mindestwert 700 der Hauswahl entfällt (eine Formel für alle).
 
-## 7b. Offene Fragen an Ben (Block 2, nichts wird geraten)
+## 7b. Entscheidungen von Ben (18.12.2026, Block 2)
 
-1. Spezialeinheiten mit eigener Logik (Boss, Erpresser, Schmuggler, Biker, Narco, Bomber, Sanitäter/Radar): behalten sie ihr Verhalten und bekommen nur die neue Sichtweite für ihre Zielsuche?
-2. Befreiung als letzte Stufe: Ortskorrektur auf die nächste freie Stelle erlaubt? Dürfen Panzer ein blockierendes Haus beschießen?
-3. Tunnelausgang: Männer beim Auftauchen auf freie Stelle setzen (Ausgang wandert um bis zu ca. 30 Einheiten)?
-4. Balancing: Gegner-Sicht sinkt stark (Sturmsoldat heute 2800, künftig 1100; Kampfpanzer heute 3600, künftig 1300). Einheiten laufen länger geradeaus, Gefechte beginnen später: gewollt, und Nebel/GNSS unverändert?
+1. Sonderlogik (Boss, Erpresser, Schmuggler, Biker, Narco, Bomber, Sanitäter/Radar) **bleibt**; sie nutzen nur die neue Sichtweite für Gegner- und Hauswahl.
+2. **Notausgang erlaubt:** letzte Stufe (12 s) setzt die Einheit auf die nächste freie Stelle; ein Panzer schießt kein Haus kaputt.
+3. **Tunnelausgang:** Männer werden beim Auftauchen auf die nächste freie Stelle (bis ca. 30 Einheiten) gesetzt.
+4. **Balancing gewollt**, mit Bot-Check vor dem Push (Dauer, Sieger, Stadtpunkte vorher/nachher; Nebel und GNSS unverändert).
+
+Offen: nur noch Bens **Freigabe des Plans** als Ganzes (Abschnitte 6 und 8).
 
 ## 8. Messlatte (Vorschlag, **Zahlen sind Annahmen**, Ben bestätigt mit dem Plan)
 
@@ -141,7 +143,8 @@ Nur Renderer (`render3d.js`, `game.js`): beim Auswählen einer Einheit ein feine
 - [x] Bestandsaufnahme (Abschnitt 3)
 - [x] Messwerkzeug und IST-Messung (Abschnitte 4, 5)
 - [x] Plan (Abschnitte 6, 8)
-- [ ] Antworten von Ben (Abschnitt 7)
+- [x] Antworten von Ben (Abschnitte 7, 7b)
+- [ ] Freigabe des Plans durch Ben
 - [ ] P1–P5
 
 ## 10. DoD
