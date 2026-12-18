@@ -71,9 +71,9 @@ function lathe(k, org, prof, col, r, o = {}) {
 }
 const radAt = (prof, h) => { for (let i = 0; i < prof.length - 1; i++) if (h <= prof[i + 1][1]) { const t = (h - prof[i][1]) / (prof[i + 1][1] - prof[i][1] || 1); return prof[i][0] + (prof[i + 1][0] - prof[i][0]) * t; } return prof[prof.length - 1][0]; };
 /** A round rod from A to B. */
-function tube(k, A, B, r0, r1, col, r, o = {}) { lathe(k, A, [[r0, 0], [r1, len(sub(B, A))]], col, r, { seg: 6, v: 0.06, g: [0.85, 1], ...o, ax: sub(B, A) }); }
+export function tube(k, A, B, r0, r1, col, r, o = {}) { lathe(k, A, [[r0, 0], [r1, len(sub(B, A))]], col, r, { seg: 6, v: 0.06, g: [0.85, 1], ...o, ax: sub(B, A) }); }
 /** A square beam from A to B (w across, t thick); wd: the direction of the width. */
-function beam(k, A, B, w, t, col, wd) {
+export function beam(k, A, B, w, t, col, wd) {
   const d = sub(B, A), D = norm(d); let s = wd ? norm(wd) : cross(D, [0, 0, 1]); if (len(s) < 0.05) s = [1, 0, 0]; s = norm(s);
   const u = norm(cross(s, D)); k.obox(mul(add(A, B), 0.5), mul(d, 0.5), mul(s, w / 2), mul(u, t / 2), col);
 }
