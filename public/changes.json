@@ -4343,6 +4343,27 @@
           "text": "Zarewitsch heißt jetzt Zar, neues Schussgeräusch"
         }
       ]
+    },
+    {
+      "id": "luftschlag-radius",
+      "status": "test",
+      "version": 399,
+      "theme": "Taktik",
+      "icon": "strike",
+      "title": "Luftschlag: Schadensradius +50 %",
+      "what": "Jedes Geschoss des Luftschlags trifft in einem um die Hälfte größeren Umkreis (83 statt 55). Zielkreis, Zahl der Geschosse (40) und Schaden (200) bleiben.",
+      "try": "Luftschlag auf eine Gruppe Soldaten setzen: Einheiten am Rand des Zielkreises, die vorher knapp verschont blieben, werden jetzt eher getroffen.",
+      "why": "Bene: der Luftschlag soll mehr treffen.",
+      "details": [
+        "STRIKE.splash 55 auf 83 (sim.js); „Schadensradius“ als Radius, in dem ein Geschoss schadet, gelesen, nicht als Zielkreis (230)",
+        "Soll stattdessen der Zielkreis um 50 % wachsen, ist es STRIKE.r (230 auf 345); dann sind die 40 Geschosse dünner verteilt"
+      ],
+      "commits": [
+        {
+          "sha": "e1492d6",
+          "text": "Luftschlag: Schadensradius +50 %"
+        }
+      ]
     }
   ]
 }
