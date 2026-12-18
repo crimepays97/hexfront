@@ -12,16 +12,18 @@ describe("Cartel boss notices", () => {
   it("bonus text names both bonuses", () => {
     expect(bossBonusText("de")).toBe("+20 % Einkommen · +15 % Feuerrate");
   });
-  it("a racketeer shows his take once a second as a bounty event", () => {
+  it("a racketeer shows his take every 5 s as one bounty event (the booking stays per second)", () => {
     const b: any = createRt(5, { factions: ["cartel", "aegis"] });
     const k = 0, c = b.city[b.hz.ids[k]];
     b.hz.own[k] = 0;
     const u = simUnit(b, { id: b.nid++, t: "sol", w: "erp", team: 0, x: c.x, y: c.y + c.hh + 40 }, 0);
     u.xk = k; b.units.push(u);
     const ev: any[] = [];
-    for (let i = 0; i < 5; i++) extortPay(b, 0.2, 600, ev); // five pay steps = one second
+    for (let i = 0; i < 24; i++) extortPay(b, 0.2, 500, ev); // 4.8 s: nothing yet
+    expect(ev.length).toBe(0);
+    extortPay(b, 0.2, 500, ev); // 5 s
     expect(ev.length).toBe(1);
-    expect(ev[0]).toMatchObject({ k: "bounty", team: 0, id: u.id, amount: 600 });
+    expect(ev[0]).toMatchObject({ k: "bounty", team: 0, id: u.id, amount: 2500 });
   });
   it("the house window of the boss's house says so", () => {
     const b: any = createRt(5, { factions: ["cartel", "aegis"] });
