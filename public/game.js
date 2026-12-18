@@ -3,6 +3,7 @@
 // deterministic simulation (rt.js, sim.js) from that, so the field needs no per-frame traffic. Orders: click a card (hotbar.js),
 // the units appear at the barracks every 20 s; emplacements (fortbar.js) are placed at once on the own half.
 import{PERF,HQ}from'./perf.js';
+import{fireKey}from'./sound-keys.js';
 import{uziFire,preloadUzi}from'./uzi-sfx.js';
 import{pistolShot,preloadPistol}from'./pistol-sfx.js';
 import{fleshHit,preloadFlesh}from'./flesh-sfx.js';
@@ -336,7 +337,7 @@ SHK=Math.min(14,SHK+5)}
 // Turns the simulation's events into sound, particles and wrecks.
 const EXPL=new Set(['nade','javhit','airhit','rkthit','gunhit','ground','bld','hit','mortar','masx','death']); // events whose smoke and fireball particles performance mode drops (the grey splash ring stays: it is a map effect, not a particle)
 function effect(e){const u=e.u,NEW=R.shot.ev(e);/* shot-fx.js draws muzzle flash and bullet strike itself */if(e.k==='empset'){sfx('empset',e.x,e.y);return}if(e.k==='emphit'){sfx('emphit',e.x,e.y);SHK=Math.min(14,SHK+3);return}if(e.k==='gnssOff'){if(e.team===ME&&SEAT!==null)msg('gnssOff');return}
-if(e.k==='spin')sfx('minw',u.x,u.y);/* the Mosquito's minigun starts to run up (1.5 s, MINI in sim.js) */if(e.k==='muzzle'&&e.side&&!PERF.on)R.flash(e.x,e.y,e.z,'#ffd9a0',7,.05);if(e.k==='fire'&&u.w==='jav');else if(e.k==='fire'&&u.t==='dhe'&&B()?.tick%12>=3);else if(e.k==='fire')sfx(u.w==='rpg'?'rpgf':(u.w?.startsWith('pzf')||u.w?.startsWith('rkt')||u.w?.startsWith('rpg'))?'stg':u.w?.startsWith('gl')?'gl':u.w?.startsWith('uzi')?'uzi':u.t==='nar'?'uzi':(u.w==='smu'||u.w==='erp'||u.w==='bos'||u.w==='grb')?'pis':(u.w==='ak'&&u.card!=='rek')?'m16':(u.w==='gue'||u.w==='gur')?'fal':u.w==='eli'?'eli':u.card==='rek'?'rek':u.w==='snk'?'och':u.t==='tgr'?'tgr':u.t==='zar'?'zar':u.t==='pak'||(u.t === 'zar' || u.t === 'shm')?'kol':u.t==='mg'||u.t==='mgx'?'mgn':u.t==='tec'||u.t==='btr'||(u.t === 'tgr' || u.t === 'apc')?'sol':u.t==='mini'?'min':u.t==='dhe'?'dro':u.t==='dro'?'heli':(u.w?.startsWith('snp')||u.w?.startsWith('snk'))?'snp':u.t,u.x,u.y);
+if(e.k==='spin')sfx('minw',u.x,u.y);/* the Mosquito's minigun starts to run up (1.5 s, MINI in sim.js) */if(e.k==='muzzle'&&e.side&&!PERF.on)R.flash(e.x,e.y,e.z,'#ffd9a0',7,.05);if(e.k==='fire'&&u.w==='jav');else if(e.k==='fire'&&u.t==='dhe'&&B()?.tick%12>=3);else if(e.k==='fire')sfx(fireKey(u),u.x,u.y);
 else if(e.k==='mortar'){PT.push({x:e.x,y:e.y,vx:0,vy:0,l:.22,m:.22,s:13,k:1});for(let i=0;i<10;i++)PT.push({x:e.x,y:e.y,vx:Math.cos(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,vy:Math.sin(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,l:1.4,m:1.4,s:7,k:0});SHK=Math.min(14,SHK+2);sfx('mfall',e.x1,e.y1,e.T)}
 else if(e.k==='flame'){sfx('flame',e.x,e.y);S.fl.set(e.id,Object.assign(S.fl.get(e.id)??{seed:e.id*1.7},{x:e.x,y:e.y,x2:e.x2,y2:e.y2,tg:e.tg,hot:e.hot,l:.25})); // the same jet goes on, so it keeps how far it has reached // one lasting jet per flame trooper, refreshed by every shot
 if(Math.random()<(e.hot?.45:.22))PT.push(flame(e.x2,e.y2))}
