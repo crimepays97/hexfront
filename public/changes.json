@@ -2107,7 +2107,7 @@
     {
       "id": "kartell-support",
       "status": "test",
-      "version": 312,
+      "version": 318,
       "theme": "Einheiten",
       "icon": "🚙",
       "title": "Kartell: Schmuggler und Schutzgelderpresser",
@@ -2132,6 +2132,10 @@
         {
           "sha": "e75cb80",
           "text": "Kartellboss-Anzeigen (Banner, Haus-Fenster) und Erpresser-Betrag über dem Kopf"
+        },
+        {
+          "sha": "9720eed",
+          "text": "Schmuggler nimmt Häuser auf dem Weg ein"
         }
       ],
       "history": [
@@ -2176,13 +2180,33 @@
               "text": "Kartellboss-Anzeigen (Banner, Haus-Fenster) und Erpresser-Betrag über dem Kopf"
             }
           ]
+        },
+        {
+          "id": "schmuggler-haeuser",
+          "theme": "Einheiten",
+          "icon": "uzi",
+          "title": "Schmuggler nimmt Häuser ein",
+          "what": "Der Schmuggler rennt nicht mehr einfach an Häusern vorbei: Er nimmt ein Haus in Reichweite ein und läuft dann weiter zum gegnerischen Ende.",
+          "try": "Schmuggler bestellen und auf dem Weg beobachten: er hält an einem freien Haus, nimmt es ein und rennt weiter.",
+          "why": "Bene: Schmuggler rennen nur durch.",
+          "details": [
+            "Wie jede Bodeneinheit, danach wieder Lauf zur Linie",
+            "Das Geld bekommt er nur, wenn er die Linie erreicht"
+          ],
+          "version": 318,
+          "commits": [
+            {
+              "sha": "9720eed",
+              "text": "Schmuggler nimmt Häuser auf dem Weg ein"
+            }
+          ]
         }
       ]
     },
     {
       "id": "narco-pickup",
       "status": "test",
-      "version": 317,
+      "version": 318,
       "theme": "Einheiten",
       "icon": "🚙",
       "title": "Kartell: Narco-Pickup",
@@ -2210,6 +2234,10 @@
         {
           "sha": "ba6cd89",
           "text": "Narco-Pickup 750 HP"
+        },
+        {
+          "sha": "9720eed",
+          "text": "Narco-Schützen 360° mit eigenen Zielen"
         }
       ],
       "history": [
@@ -2273,6 +2301,27 @@
             {
               "sha": "ba6cd89",
               "text": "Narco-Pickup 750 HP"
+            }
+          ]
+        },
+        {
+          "id": "narco-360",
+          "theme": "Einheiten",
+          "icon": "tank",
+          "title": "Narcos auf der Ladefläche: 360° und eigene Ziele",
+          "what": "Die zwei Hoodlums hinten auf dem Pickup schießen rundum (360°). Jeder sucht sich unabhängig vom anderen ein Ziel und dreht sich im Modell dorthin.",
+          "try": "Pickup zwischen Gegner fahren lassen: die beiden Schützen drehen sich auf verschiedene Ziele, auch nach vorn.",
+          "why": "Bene.",
+          "details": [
+            "Kein Winkelbereich mehr",
+            "Bleibt am Ziel, solange es in Reichweite und Sicht ist",
+            "Nimmt, wenn möglich, ein anderes Ziel als der andere Schütze"
+          ],
+          "version": 318,
+          "commits": [
+            {
+              "sha": "9720eed",
+              "text": "Narco-Schützen 360° mit eigenen Zielen"
             }
           ]
         }
