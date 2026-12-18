@@ -197,6 +197,20 @@ Bild: `hq-texturen/flecken-vorher-nachher.jpg` (links vorher, rechts nachher).
 - Straße und Boden des Schlachtfelds gehören nicht zum Baukasten der Gebäude und tragen kein HQ-Bild.
 - Mehr verschiedene Bilder (weitere Stoffe, Dächer, Böden) wären ein neuer Download.
 
+## Büsche neu, für alle Modi (18.12.2026, Ben)
+
+**Problem:** Büsche und kleine Deko wirken neben den neuen Oberflächen hässlich und brechen das Bild. **Intent:** Die Deko passt zum Rest. **Goal (dieser Schritt):** Der Busch ist so fein gebaut wie die Palmen, in jedem Modus (Ben: „mach die mal doch für alle Modi … für die Büsche auch“).
+
+- `bush()` in `world-plants.js`: 10 bis 12 Zweige aus einer Wurzel, die sich überneigen, jeder mit kleinen spitzen Blättern beidseits und ein bis zwei Seitentrieben; einzelne trockene Blätter, nach oben heller, bewegt sich im Wind. Etwa 330 Dreiecke (vorher Klumpen).
+- Der Busch nimmt dem Zufallsgeber genau die Zahlen ab, die der alte nahm (der alte wird ins Leere gezeichnet). Darum steht alles, was danach gezeichnet wird, am alten Platz, und die Deko-Liste der Simulation ist unverändert.
+- Der Normalmodus ändert sich damit bewusst (nur die Büsche). Neue Prüfsumme der Geometrie: `e9770a62` (vorher `1b726d69`), `node test/hq-geo.mjs`.
+- Bildzeit Stadt mit 150 Einheiten, 1600 × 900: Median 4,6 / 4,2 / 4,0 ms (ganzes Feld, Zoom 6, Zoom 10), `node test/world-shots.mjs perf`.
+- Tontöpfe tragen im HQ-Modus wieder das Lehmbild (das fast leere glatte Bild liegt auf einer Fassung der Basis-Wand).
+- Bild: `hq-texturen/busch-vorher-nachher.jpg`.
+- Falle beim Prüfen: Auf Port 8811 antwortete unter `127.0.0.1` ein fremder Server mit alten Dateien. Vor Bildern prüfen, ob die ausgelieferte Datei die eigene ist (`curl … | grep`).
+
+**Offen:** Laternen, Markisen, Tontöpfe, Topfpflanzen und weitere kleine Deko sind noch nicht überarbeitet. Im Performance-Modus fehlt die weiche Deko ohnehin.
+
 ## DoD
 
 - Tests grün (`npx vitest run`).

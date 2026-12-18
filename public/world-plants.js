@@ -4,7 +4,7 @@
 // Wind: every corner carries how far it may move (aWind.x, world units) and the phase of its plant (aWind.y); windMaterial() bends them in
 // the vertex shader, so the swaying costs nothing on the CPU. The trunk bends a little, the fronds more towards their tips.
 import * as THREE from 'three';
-import { mixc, shade, pick, mt } from './world-kit.js';
+import { mixc, shade, pick, mt, rng, makeWorldKit } from './world-kit.js';
 import { M } from './world-mats.js';
 import { PERF } from './perf.js';
 
@@ -122,8 +122,39 @@ export function grassTuft(k, x, y, r, n = 6, hgt = 8) {
 /** Dry grass over a round patch of radius R: n tufts. */
 export function grassPatch(k, x, y, R, n, r) { for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * R; grassTuft(k, x + Math.cos(a) * d, y + Math.sin(a) * d, r, 3 + Math.floor(r() * 4), 5 + r() * 6); } }
 
-/** A low desert bush: a few lumps of leaves on bare twigs. */
+/** A low desert bush (Ben 18.12.2026: as finely made as the palms, in every mode): bare twigs that fan out from one root and bend over, each
+ *  set with small pointed leaves on both sides and one or two side shoots; a few dry leaves among the green, lighter towards the top.
+ *  About 330 triangles, 90 in the performance mode. It takes from r() exactly the numbers the old bush of lumps took (that one is still
+ *  drawn, into nothing), so everything the caller draws after it (the palms of a grove ...) stands where it stood. */
 export function bush(k, x, y, r, s = 1) {
+  let seed = 7; const rr = () => { const v = r(); seed = (Math.imul(seed, 31) + Math.floor(v * 65536)) >>> 0; return v; };
+  bushLumps(makeWorldKit(k.S), x, y, rr, s);
+  const q = rng(seed), slim = PERF.on, c = pick(q, OLIVE), c2 = pick(q, OLIVE), W = 0.5 * s * k.S, H = 13 * s, bark = pick(q, ['#6a5a3c', '#75603e', '#5e5038']);
+  k.phase = q() * 6.283;
+  const leaf = (p, a, el, len, wid, col) => { // one leaf: its foot across the twig, its point out and up
+    const dx = Math.cos(a) * Math.cos(el), dy = Math.sin(a) * Math.cos(el), dz = Math.sin(el), ax = -Math.sin(a) * wid, ay = Math.cos(a) * wid, wv = W * (0.6 + 1.8 * p[2] / H);
+    k.tri([p[0] - ax, p[1] - ay, p[2] - wid * 0.3, wv], [p[0] + ax, p[1] + ay, p[2] + wid * 0.3, wv], [p[0] + dx * len, p[1] + dy * len, p[2] + dz * len, wv * 1.25], null, null, [shade(col, 0.68), shade(col, 0.8), shade(col, 1.12)]);
+  };
+  const tone = (z) => { const dry = q() < 0.1; return shade(dry ? pick(q, DRY) : mixc(c, c2, q()), 0.78 + 0.36 * Math.min(1, z / H) + q() * 0.12); };
+  const shoot = (x0, y0, z0, a, el, L, n, th) => { // a twig from a point: bends over towards its tip, leaves on alternate sides
+    const ca = Math.cos(a), sa = Math.sin(a), pt = (t) => [x0 + ca * L * Math.cos(el) * t, y0 + sa * L * Math.cos(el) * t, z0 + L * (Math.sin(el) * t - 0.16 * t * t)];
+    const m = pt(0.55), e = pt(1), wm = W * (0.6 + 1.8 * m[2] / H), we = W * (0.6 + 1.8 * e[2] / H);
+    mt(M.bark); k.tri([x0 - sa * th, y0 + ca * th, z0, W * 1.8 * z0 / H], [x0 + sa * th, y0 - ca * th, z0, W * 1.8 * z0 / H], [m[0], m[1], m[2], wm], bark); k.tri([m[0] - sa * th * 0.6, m[1] + ca * th * 0.6, m[2], wm], [m[0] + sa * th * 0.6, m[1] - ca * th * 0.6, m[2], wm], [e[0], e[1], e[2], we], shade(bark, 1.12));
+    mt(M.leaf);
+    for (let j = 0; j < n; j++) { const t = 0.28 + 0.72 * (j + q() * 0.7) / n, p = pt(Math.min(1, t)); leaf(p, a + (j % 2 ? 1 : -1) * (0.55 + q() * 0.75), 0.15 + q() * 0.75, (2.5 + q() * 1.8) * s * (1.05 - 0.3 * t), (0.8 + q() * 0.45) * s, tone(p[2])); }
+    leaf(e, a + (q() - 0.5) * 0.6, 0.5 + q() * 0.5, (2.4 + q() * 1.2) * s, 0.5 * s, tone(e[2] + 2 * s)); // the tip
+    return pt;
+  };
+  for (let i = 0, n = slim ? 5 : 10 + Math.floor(q() * 3); i < n; i++) {
+    const a = (i / n) * 6.283 + q() * 0.8, el = i % 3 === 0 ? 0.95 + q() * 0.4 : 0.35 + q() * 0.6, L = (8 + q() * 6) * s;
+    const pt = shoot(x + Math.cos(a) * 0.8 * s, y + Math.sin(a) * 0.8 * s, 0, a, el, L, slim ? 6 : 13, 0.45 * s);
+    if (!slim) for (let j = 0, m = 1 + (q() < 0.6 ? 1 : 0); j < m; j++) { const p = pt(0.35 + q() * 0.35); shoot(p[0], p[1], p[2], a + (j ? -1 : 1) * (0.6 + q() * 0.6), el * 0.7 + 0.25, L * (0.4 + q() * 0.2), 5, 0.25 * s); }
+  }
+  mt(M.leaf);
+  for (let i = 0, n = slim ? 4 : 18; i < n; i++) { const a = q() * 6.283, d = q() * 4.5 * s, z = (3.5 + q() * 5.5) * s; leaf([x + Math.cos(a) * d, y + Math.sin(a) * d, z], a + (q() - 0.5), 0.5 + q() * 0.8, (2.8 + q() * 1.8) * s, 0.95 * s, tone(z + 2 * s)); } // the heart of the bush, so one does not look through it from above
+}
+/** The bush as it was until 18.12.2026 (lumps of leaves). Kept only for the random numbers it takes, see bush(). */
+function bushLumps(k, x, y, r, s = 1) {
   k.phase = r() * 6.283;
   mt(M.leaf);
   const n = 5 + Math.floor(r() * 4), c = pick(r, OLIVE), w = 0.5 * s * k.S; // a thorn bush: many small tufts on bare twigs, lighter on top, gaps between them
