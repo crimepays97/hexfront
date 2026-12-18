@@ -14,6 +14,8 @@ import{mortarFire,mortarFall,mortarBang,preloadMortar}from'./mortar-sfx.js';
 import{zarShot,preloadZar}from'./zar-sfx.js';
 import{ochotnikShot,preloadOchotnik}from'./ochotnik-sfx.js';
 import{tigrShot,preloadTigr}from'./tigr-sfx.js';
+import{mgShot,preloadMg}from'./mg-sfx.js';
+import{miniFire,miniSpin,preloadMini}from'./mini-sfx.js';
 import{rekShot,preloadRek}from'./rek-sfx.js';
 import{playUpgrade,preloadUpgrade,UPGRADE_SECS,UPGRADE_STATIC_OUT}from'./upgrade-sfx.js';
 import{reloadFill,newReloadMemory}from'./reload-bar.js';
@@ -63,6 +65,8 @@ import{pickUpdate}from'./pick.js';
 import{tacUpdate}from'./tac-pick.js';
 import{vsUpdate,endedShow,endedHide,endedOpen,replayHud}from'./flow.js';
 import{createMusic}from'./music.js';
+import{selectedDesign}from'./flag-design.js';
+import{setFlag}from'./flag-skin.js';
 
 const I18N={
 de:{title:'No Man\'s Table',helpBtn:'Hilfe',
@@ -106,12 +110,12 @@ const DEMO_OK=!(navigator.webdriver&&!/[?&](start|demo)\b/.test(location.search)
 async function boot(){let id=location.hash.slice(1).toLowerCase();
 if(DEMO_OK)DEMO.start();
 requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.add('ready')));setTimeout(()=>document.documentElement.classList.add('ready'),4000);/* interface appears once the page is built (index.html) */if(!/^[a-z0-9]{6,32}$/.test(id)){document.body.classList.add('menu');const ch=window.HFStart?await window.HFStart():{mode:'invite'};document.body.classList.remove('menu');
-const r=await fetch(ch.mode==='match'?'/api/match':'/api/games',{method:'POST'});id=(await r.json()).id;if(ch.mode==='bot')BOTREQ=ch.level;if(ch.mode==='tutorial'){BOTREQ='tutorial';TUTNAME=ch.name||'Spieler'}history.replaceState(null,'','#'+id)}
+try{sessionStorage.setItem('hf_ranked',ch.mode==='match'&&ch.ranked?'1':'0')}catch(e){}const r=await fetch(ch.mode==='match'?'/api/match'+(ch.ranked?'?ranked=1':''):'/api/games',{method:'POST'});const rj=await r.json();if(!rj.id){alert(ch.ranked?'Ranked ist mit diesem Konto nicht möglich. / Ranked is not available for this account.':'Error');location.reload();throw new Error('match')}id=rj.id;if(ch.mode==='bot')BOTREQ=ch.level;if(ch.mode==='tutorial'){BOTREQ='tutorial';TUTNAME=ch.name||'Spieler'}history.replaceState(null,'','#'+id)}
 GAME=id;
 if(store.get('wf_name')||BOTREQ==='tutorial'){connect();return}
 GATE=true;ui()}
 function connect(){const proto=location.protocol==='https:'?'wss':'ws';WS=new WebSocket(`${proto}://${location.host}/api/games/${GAME}/ws`);
-WS.onopen=()=>WS.send(JSON.stringify({type:'join',color:COL.own,name:store.get('wf_name')||TUTNAME||'',token:store.get('wf_token:'+GAME)||undefined}));
+WS.onopen=()=>{WS.send(JSON.stringify({type:'join',color:COL.own,name:store.get('wf_name')||TUTNAME||'',token:store.get('wf_token:'+GAME)||undefined}));const fd=selectedDesign();if(fd)WS.send(JSON.stringify({type:'flag',flag:fd}))};
 WS.onmessage=e=>{const m=JSON.parse(e.data);
 if(m.type==='joined'){JOINED=true;if(BOTREQ&&m.seat!==null){send({type:'bot',level:BOTREQ,lang:LANG});BOTREQ=null}if(m.token)store.set('wf_token:'+GAME,m.token);SEAT=m.seat;ME=SEAT===null?0:SEAT;R.snapYaw(baseYaw());R.setSeat(ME);if(MK==='disc'){MK=null;$('msg').textContent=''}}
 else if(m.type==='state')onState(m.state);
@@ -167,7 +171,7 @@ const t='◧ '+(LANG==='de'?'Analyse':'Analysis');if(t!==VBT){VBT=t;VB.textConte
 const w=MB.offsetWidth;if(w!==VBW){VBW=w;VB.style.left=(MB.offsetLeft+w+8)+'px'}}
 const winnerName=()=>SESS.winner===0||SESS.winner===1?nameOf(SESS.winner):'';
 function showEnded(done){endedShow({lang:LANG,replayDone:done,winner:winnerName(),onMenu:toMenu,onReplay:()=>{REPDONE=false;if(SESS.startReplay()){resetField();CDW=false}}})}
-function onState(st){const prev=S.ph;if((st.ph==='lobby'||st.ph==='pick'||st.ph==='tac')&&prev==='over')newMatchColors();setFoeColor(st.colors?.[st.seat===1?0:1]);SESS.setState(st);S.ph=SESS.ph==='play'?'bat':SESS.ph;
+function onState(st){const prev=S.ph;if((st.ph==='lobby'||st.ph==='pick'||st.ph==='tac')&&prev==='over')newMatchColors();setFoeColor(st.colors?.[st.seat===1?0:1]);{const me=st.seat===1?1:0,fs=st.flags||[];setFlag(me,fs[me]||selectedDesign());setFlag(1-me,fs[1-me]||null)}SESS.setState(st);S.ph=SESS.ph==='play'?'bat':SESS.ph;
 // an old address of a finished game: ask first, nothing starts by itself
 if(S.ph==='over'&&prev==='lobby'&&!ENDSEEN){ENDSEEN=true;showEnded(false)}
 if(S.ph!=='over'){endedHide();hideMatchEnd();stopTally();ENDWAIT=0;ENDSEEN=true}
@@ -232,7 +236,7 @@ if(!botDue(b)||botPeriod(b)===BOTP)return;BOTP=botPeriod(b);for(const a of botPl
 // ---------- bars (unit bar, emplacement bar) ----------
 const mkBar=id=>{let e=$(id);if(!e){e=document.createElement('div');e.id=id;($('hud')||document.body).appendChild(e)}return e};
 const BARS=mkBar('bars'),HB=mkBar('hotbar'),FB=mkBar('fortbar'),TB=mkBar('tacbar'),YB=mkBar('yardbar');const SIDE=document.createElement('div');SIDE.id='sidebars';SIDE.append(FB,TB,YB);BARS.append(HB,SIDE); // one group at the bottom centre: unit bar, emplacement bar right next to it
-let unitsOpen=false;const artCss=document.createElement('style'),artDone=new Set();document.head.append(artCss);
+let unitsOpen=true;const artCss=document.createElement('style'),artDone=new Set();document.head.append(artCss);
 let artModel=null;function cardArt(){for(const c of BARS.querySelectorAll('#hotbar .hb-open [data-card],#hotbar .hb-open [data-build],#sidebars [data-card],#sidebars [data-build]')){const k=c.dataset.card||c.dataset.build;if(artDone.has(k))continue;artDone.add(k);try{artModel??=createCardModel();const url=artModel.portrait(k);if(url)artCss.textContent+=`#bars :is([data-card="${k}"],[data-build="${k}"]) .hb-art{background-image:url(${url})}#bars :is([data-card="${k}"],[data-build="${k}"]) .hb-img{display:none}`}catch(err){console.warn('card picture',k,err)}}}
 const hctx=()=>{const v=view(),b=B();return{lead:b?.fac?.[ME]?.noWorkers?'':workerCard(fctx()),open:unitsOpen?[1,2,3,4]:[],faction:b?.factions?.[ME],noHood:!!SESS.botLv?.includes('tutorial'),lang:LANG,money:v.money,chips:v.p?v.p.chips[ME]:0,scrap:v.p?.scrap?v.p.scrap[ME]:0,queue:v.q,maxQueue:B()?maxQueueOf(B(),ME):RT.maxQueue,baseQueue:RT.maxQueue,live:live(),tickIn:b?tickIn(b):RT.tickSecs,tickSecs:RT.tickSecs}};
 let LABTAB='yard';
@@ -332,7 +336,7 @@ SHK=Math.min(14,SHK+5)}
 // Turns the simulation's events into sound, particles and wrecks.
 const EXPL=new Set(['nade','javhit','airhit','rkthit','gunhit','ground','bld','hit','mortar','masx','death']); // events whose smoke and fireball particles performance mode drops (the grey splash ring stays: it is a map effect, not a particle)
 function effect(e){const u=e.u,NEW=R.shot.ev(e);/* shot-fx.js draws muzzle flash and bullet strike itself */if(e.k==='empset'){sfx('empset',e.x,e.y);return}if(e.k==='emphit'){sfx('emphit',e.x,e.y);SHK=Math.min(14,SHK+3);return}if(e.k==='gnssOff'){if(e.team===ME&&SEAT!==null)msg('gnssOff');return}
-if(e.k==='muzzle'&&e.side&&!PERF.on)R.flash(e.x,e.y,e.z,'#ffd9a0',7,.05);if(e.k==='fire'&&u.w==='jav');else if(e.k==='fire'&&(u.t==='mini'||u.t==='dhe')&&B()?.tick%12>=3);else if(e.k==='fire')sfx(u.w==='rpg'?'rpgf':(u.w?.startsWith('pzf')||u.w?.startsWith('rkt')||u.w?.startsWith('rpg'))?'stg':u.w?.startsWith('gl')?'gl':u.w?.startsWith('uzi')?'uzi':u.t==='nar'?'uzi':(u.w==='smu'||u.w==='erp'||u.w==='bos'||u.w==='grb')?'pis':(u.w==='ak'&&u.card!=='rek')?'m16':(u.w==='gue'||u.w==='gur')?'fal':u.w==='eli'?'eli':u.card==='rek'?'rek':u.w==='snk'?'och':u.t==='tgr'?'tgr':u.t==='zar'?'zar':u.t==='pak'||(u.t === 'zar' || u.t === 'shm')?'kol':u.t==='mg'||u.t==='mgx'||u.t==='tec'||u.t==='btr'||(u.t === 'tgr' || u.t === 'apc')?'sol':u.t==='mini'||u.t==='dhe'?'dro':u.t==='dro'?'heli':(u.w?.startsWith('snp')||u.w?.startsWith('snk'))?'snp':u.t,u.x,u.y);
+if(e.k==='spin')sfx('minw',u.x,u.y);/* the Mosquito's minigun starts to run up (1.5 s, MINI in sim.js) */if(e.k==='muzzle'&&e.side&&!PERF.on)R.flash(e.x,e.y,e.z,'#ffd9a0',7,.05);if(e.k==='fire'&&u.w==='jav');else if(e.k==='fire'&&u.t==='dhe'&&B()?.tick%12>=3);else if(e.k==='fire')sfx(u.w==='rpg'?'rpgf':(u.w?.startsWith('pzf')||u.w?.startsWith('rkt')||u.w?.startsWith('rpg'))?'stg':u.w?.startsWith('gl')?'gl':u.w?.startsWith('uzi')?'uzi':u.t==='nar'?'uzi':(u.w==='smu'||u.w==='erp'||u.w==='bos'||u.w==='grb')?'pis':(u.w==='ak'&&u.card!=='rek')?'m16':(u.w==='gue'||u.w==='gur')?'fal':u.w==='eli'?'eli':u.card==='rek'?'rek':u.w==='snk'?'och':u.t==='tgr'?'tgr':u.t==='zar'?'zar':u.t==='pak'||(u.t === 'zar' || u.t === 'shm')?'kol':u.t==='mg'||u.t==='mgx'?'mgn':u.t==='tec'||u.t==='btr'||(u.t === 'tgr' || u.t === 'apc')?'sol':u.t==='mini'?'min':u.t==='dhe'?'dro':u.t==='dro'?'heli':(u.w?.startsWith('snp')||u.w?.startsWith('snk'))?'snp':u.t,u.x,u.y);
 else if(e.k==='mortar'){PT.push({x:e.x,y:e.y,vx:0,vy:0,l:.22,m:.22,s:13,k:1});for(let i=0;i<10;i++)PT.push({x:e.x,y:e.y,vx:Math.cos(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,vy:Math.sin(u.ta)*(30+Math.random()*50)+(Math.random()-.5)*30,l:1.4,m:1.4,s:7,k:0});SHK=Math.min(14,SHK+2);sfx('mfall',e.x1,e.y1,e.T)}
 else if(e.k==='flame'){sfx('flame',e.x,e.y);S.fl.set(e.id,Object.assign(S.fl.get(e.id)??{seed:e.id*1.7},{x:e.x,y:e.y,x2:e.x2,y2:e.y2,tg:e.tg,hot:e.hot,l:.25})); // the same jet goes on, so it keeps how far it has reached // one lasting jet per flame trooper, refreshed by every shot
 if(Math.random()<(e.hot?.45:.22))PT.push(flame(e.x2,e.y2))}
@@ -427,8 +431,8 @@ function touchEnd(e){if(AD&&e.pointerType!=='mouse')return arrowDrop();if(!TP.de
 cv.addEventListener('pointerup',touchEnd);cv.addEventListener('pointercancel',touchEnd);
 
 // ---------- audio ----------
-let AC=null,NB=null,MG=null,MUTE=false;const LS={},NT={bomb:60,uzi:55,stg:200,gl:120,nade:90,jav:300,snp:200,flame:130,sol:45,dro:90,heli:70,kol:70,mas:200,masx:200,mor:110,zar:100,mfall:150,mbang:45,imp:45,tex:60,whi:180,die:50,boom:60,shell:90,javx:200,jet:500,alarm:500,ham:230,site:400,pick:90,step:65,pis:60,fle:35,m16:60,fal:60,eli:60,rpgf:120,och:200,tgr:120,rek:60,rpgx:90};
-function au(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate,b=AC.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;NB=b;preloadUzi(AC);preloadPistol(AC);preloadFlesh(AC);preloadM16(AC);preloadFal(AC);preloadEli(AC);preloadRpg(AC);preloadMortar(AC);preloadZar(AC);preloadOchotnik(AC);preloadTigr(AC);preloadRek(AC);preloadUpgrade(AC);MG=AC.createGain();MG.gain.value=.5;const cp=AC.createDynamicsCompressor();MG.connect(cp);cp.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();if(AC){MG.gain.value=.5*OPT.fx;MUSIC.start(AC)}return AC}
+let AC=null,NB=null,MG=null,MUTE=false;const LS={},NT={bomb:60,uzi:55,stg:200,gl:120,nade:90,jav:300,snp:200,flame:130,sol:45,mgn:45,min:30,minw:300,dro:90,heli:70,kol:70,mas:200,masx:200,mor:110,zar:100,mfall:150,mbang:45,imp:45,tex:60,whi:180,die:50,boom:60,shell:90,javx:200,jet:500,alarm:500,ham:230,site:400,pick:90,step:65,pis:60,fle:35,m16:60,fal:60,eli:60,rpgf:120,och:200,tgr:120,rek:60,rpgx:90};
+function au(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate,b=AC.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;NB=b;preloadUzi(AC);preloadPistol(AC);preloadFlesh(AC);preloadM16(AC);preloadFal(AC);preloadEli(AC);preloadRpg(AC);preloadMortar(AC);preloadZar(AC);preloadOchotnik(AC);preloadTigr(AC);preloadMg(AC);preloadMini(AC);preloadRek(AC);preloadUpgrade(AC);MG=AC.createGain();MG.gain.value=.5;const cp=AC.createDynamicsCompressor();MG.connect(cp);cp.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();if(AC){MG.gain.value=.5*OPT.fx;MUSIC.start(AC)}return AC}
 function nz(o,t0,dur,type,f,g,q){const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(fl);fl.connect(ga);ga.connect(o);s.start(t0,Math.random()*.5);s.stop(t0+dur+.02)}
 function tn(o,t0,dur,f0,f1,g,type){const s=AC.createOscillator();s.type=type||'sine';s.frequency.setValueAtTime(f0,t0);s.frequency.exponentialRampToValueAtTime(f1,t0+dur);const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(ga);ga.connect(o);s.start(t0);s.stop(t0+dur+.02)}
 function sfx(k,x,y,T){if(MUTE||!AC||!MG||(!B()&&DEMO.b))return;const now=AC.currentTime;if(now-(LS[k]||-9)<NT[k]/1000)return;LS[k]=now;
@@ -437,7 +441,7 @@ if(k==='step'){o.gain.value*=.5*(T??1);const f=380+Math.random()*260;nz(o,t,.055
 if(k==='pick'){o.gain.value*=.55*(T??1);const f=1700+Math.random()*500;nz(o,t,.025,'highpass',3200,.3);tn(o,t,.09,f,f*.92,.16,'triangle');nz(o,t+.012,.07,'bandpass',700,.22,1.5)} // pickaxe on rock
 else if(k==='ham'){for(const at of[0,.11]){nz(o,t+at,.03,'highpass',2400,.3);tn(o,t+at,.07,480,190,.22,'square');nz(o,t+at,.06,'bandpass',900,.25,2)}}
 else if(k==='site'){o.gain.value*=.6;const f=(TOCK=!TOCK)?2300:2900;nz(o,t,.012,'bandpass',f,.35,6);tn(o,t,.022,f*1.5,f*1.4,.05)} // under construction: the soft ticking of a pocket watch
-else if(k==='fle'){fleshHit(AC,o,t,.28)} // a small-calibre bullet in a body: 13 real impacts, drawn at random (flesh-sfx.js)
+else if(k==='fle'){fleshHit(AC,o,t,.14)} // a small-calibre bullet in a body: 13 real impacts, drawn at random (flesh-sfx.js)
 else if(k==='pis'){if(!pistolShot(AC,o,t,.8)){nz(o,t,.03,'highpass',2400,.3);nz(o,t,.08,'bandpass',1300,.25,1.2);tn(o,t,.06,240,100,.1,'square')}} // ten real pistol shots, one drawn at random (pistol-sfx.js); the synth is the fallback until loaded
 else if(k==='flame'){nz(o,t,.2,'bandpass',600,.2,.7);nz(o,t,.18,'highpass',2600,.07)}
 else if(k==='snp'){nz(o,t,.07,'highpass',2600,.7);nz(o,t,.9,'lowpass',750,.6);nz(o,t+.09,.6,'lowpass',420,.3);tn(o,t,.4,120,34,.45)}
@@ -447,6 +451,7 @@ else if(k==='nade'){nz(o,t,.04,'highpass',1800,.25);nz(o,t,.45,'lowpass',600,.55
 else if(k==='stg'){nz(o,t,.12,'highpass',1800,.3);nz(o,t,.8,'bandpass',900,.4,.8);tn(o,t,.5,300,900,.08,'sawtooth')}
 else if(k==='jav'){nz(o,t,.1,'lowpass',500,.9);tn(o,t+.25,.5,160,60,.3,'sawtooth');nz(o,t+.25,1.4,'bandpass',700,.45,.6);nz(o,t+.25,1.2,'highpass',2400,.12);tn(o,t,.2,90,40,.5)}
 else if(k==='uzi'){if(!uziFire(AC,MG,x,y,o.gain.value*.3,pn.pan.value)){nz(o,t,.035,'highpass',2800,.22);nz(o,t,.07,'bandpass',1500,.2,1.4);tn(o,t,.05,260,120,.07,'square')}} // the recording loops while the group keeps firing (uzi-sfx.js); the synth is the fallback until it is loaded
+else if(k==='mgn'){if(!mgShot(AC,o,t,.7)){nz(o,t,.07,'highpass',2200,.25);nz(o,t,.12,'bandpass',1100,.18,1);tn(o,t,.08,240,70,.12)}} // the MG nests (mg, mgx): the last shot of a real Browning M1919A4 (mg-sfx.js); the old sound until the file is loaded
 else if(k==='sol'){nz(o,t,.07,'highpass',2200,.25);nz(o,t,.12,'bandpass',1100,.18,1);tn(o,t,.08,240,70,.12)}
 else if(k==='rpgf'){if(!rpgFire(AC,o,t,.9)){nz(o,t,.12,'highpass',1800,.3);nz(o,t,.8,'bandpass',900,.4,.8);tn(o,t,.5,300,900,.08,'sawtooth')}} // the launch of a real RPG recording (rpg-sfx.js); the old sound is the fallback until loaded
 else if(k==='rpgx'){if(!rpgBoom(AC,o,t,1)){nz(o,t,.1,'highpass',1500,.4);nz(o,t,1.2,'lowpass',700,.9)}} // the burst of the shell: the RPG hits a vehicle or a building
@@ -457,6 +462,8 @@ else if(k==='eli'){if(!eliShot(AC,o,t,.85)){nz(o,t,.07,'highpass',2200,.25);nz(o
 else if(k==='fal'){if(!falShot(AC,o,t,.85)){nz(o,t,.07,'highpass',2200,.25);nz(o,t,.12,'bandpass',1100,.18,1);tn(o,t,.08,240,70,.12)}} // twelve real FN FAL shots, one drawn at random (fal-sfx.js); the old sound is the fallback until loaded
 else if(k==='m16'){if(!m16Shot(AC,o,t,.85)){nz(o,t,.07,'highpass',2200,.25);nz(o,t,.12,'bandpass',1100,.18,1);tn(o,t,.08,240,70,.12)}} // nine real M16 shots, one drawn at random (m16-sfx.js); the old sound is the fallback until loaded
 else if(k==='heli'){nz(o,t,.05,'bandpass',1500,.2,2);tn(o,t,.04,260,110,.08,'square')}
+else if(k==='min'){if(!miniFire(AC,MG,x,y,o.gain.value*.5,pn.pan.value)){for(let i=0;i<4;i++){const tt=t+i*.055;nz(o,tt,.04,'bandpass',1700,.16,2);tn(o,tt,.03,300,120,.06,'square')}}} // the Mosquito's minigun: a real recording, loops while it fires (mini-sfx.js); the old burst until it is loaded
+else if(k==='minw'){miniSpin(AC,o,t,.7,0)} // the run-up of the minigun
 else if(k==='dro'){for(let i=0;i<4;i++){const tt=t+i*.055;nz(o,tt,.04,'bandpass',1700,.16,2);tn(o,tt,.03,300,120,.06,'square')}}
 else if(k==='zar'){if(!zarShot(AC,o,t,.85)){nz(o,t,.04,'highpass',2600,.55);nz(o,t,.6,'lowpass',900,.8);tn(o,t,.55,150,26,.8)}} // the Zar's gun: a real tank-gun recording (zar-sfx.js), the synth until it is loaded
 else if(k==='kol'){nz(o,t,.04,'highpass',2600,.55);nz(o,t,.6,'lowpass',900,.8);tn(o,t,.55,150,26,.8);tn(o,t,.09,420,70,.3,'square');nz(o,t+.09,.5,'lowpass',260,.35)} // the gun: a hard crack and a deep thud
@@ -739,7 +746,7 @@ on('finAgain','onclick',()=>{if(S.ph==='over')send({type:'restart'})});
 addEventListener('hf-end-stats',showEnd);
 on('finMenu','onclick',()=>{location.assign(location.pathname+location.search)});
 on('inv','onclick',()=>{const url=location.href;const fb=()=>window.prompt(tr('inv'),url);if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>msg('copied'),fb);else fb()});
-on('find','onclick',async()=>{try{const own=SESS.ph==='lobby'&&SEAT!==null?'?own='+GAME:'';const r=await fetch('/api/match'+own,{method:'POST'});const{id}=await r.json();if(id===GAME)msg('searching');else location.hash=id}catch(e){msg('disc')}});
+on('find','onclick',async()=>{try{const own=SESS.ph==='lobby'&&SEAT!==null?'own='+GAME:'';let rk='';try{rk=sessionStorage.getItem('hf_ranked')==='1'?'ranked=1':''}catch(e){}const r=await fetch('/api/match'+(own||rk?'?':'')+[own,rk].filter(Boolean).join('&'),{method:'POST'});const{id}=await r.json();if(id===GAME)msg('searching');else location.hash=id}catch(e){msg('disc')}});
 addEventListener('hashchange',()=>location.reload());
 
 // ---------- tutorial (tutorial.js): the opponent is the bot level 'tutorial', played from a fixed schedule ----------

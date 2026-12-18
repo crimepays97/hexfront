@@ -146,3 +146,12 @@ body.endscene #svEnd{background:rgba(14,10,4,.62)}
 .sv-hist td:nth-child(2),.sv-hist th:nth-child(2),.sv-hist td:nth-child(3),.sv-hist th:nth-child(3){text-align:left}
 .sv-b.sv-mini{min-height:30px;padding:4px 10px;font-size:11px}
 @media (max-width:760px){.sv-filters{position:static}.sv-f{min-width:calc(50% - 8px);flex:1}}
+/* Rangpunkte: Rangliste, Wertungsspalte der Historie */
+.rk-up{color:var(--sv-win)}.rk-dn{color:var(--sv-loss)}
+.sv-rankline{margin:0 0 10px;font-size:15px}
+.lb-t td:nth-child(3){color:var(--sv-ac)}
+.lb-self td{background:hsl(calc(188 + var(--ui-dh,0)) 60% 30% / .35)}
+.lb-me{margin:0 0 10px;font-size:15px}.lb-n{opacity:.7;font-size:12px;margin:8px 0 0}
+.lb-t img{vertical-align:middle;border-radius:50%}
+.lb-rules{margin:0;font-size:13px;opacity:.8}
+.lb-t th,.lb-t td{text-align:left}.lb-t th:nth-child(n+3),.lb-t td:nth-child(n+3){text-align:right}

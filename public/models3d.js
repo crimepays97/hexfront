@@ -2,6 +2,8 @@
 // (drawUnit, mkbase, groundBase), so sizes stay exactly as they were. Units are in field
 // units; local x points forward, local y sideways, z is the height (as in bx()).
 import { PERF } from './perf.js';
+import { FLAGS } from './flag-skin.js';
+import { flagRect } from './flag-design.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { UNITS, H, Q, ART_EL } from './sim.js';
@@ -59,6 +61,13 @@ const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL = new THREE.CylinderGeometry(1, 1, 1, 14);
 // roof prism (ridge along the width axis) and pyramid: a box whose top face is pulled together, so it still merges with the other parts
 const PRISM = new THREE.BoxGeometry(1, 1, 1), PYR = new THREE.BoxGeometry(1, 1, 1);
+// a sandbag: a ball squared off towards a box (as in model-mgx.js), so bags lie flat on one another and still look filled
+const BAGGEO = (() => {
+  const geo = new THREE.SphereGeometry(0.5, 8, 5), p = geo.attributes.position, sq = (v, e) => Math.sign(v) * 0.5 * Math.pow(Math.min(1, Math.abs(v) * 2), e);
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, sq(p.getX(i), 0.5), sq(p.getY(i), 0.62), sq(p.getZ(i), 0.62));
+  geo.computeVertexNormals();
+  return geo;
+})();
 for (const [g, both] of [[PRISM, false], [PYR, true]]) {
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { p.setX(i, 0); if (both) p.setZ(i, 0); }
@@ -112,6 +121,7 @@ export function kit(parent, ghost, dyn, force) {
       return m;
     },
     prism(lx, ly, L, Wd, z, h, col, da = 0) { const m = put(PRISM, lx, ly, z, L, Wd, h, col); m.position.y = (z + h / 2) * S; m.rotation.y = -da; return m; },
+    bag(lx, ly, L, Wd, z, h, col, da = 0) { const m = put(BAGGEO, lx, ly, z, L, Wd, h, col); m.position.y = (z + h / 2) * S; m.rotation.y = -da; return m; },
     pyr(lx, ly, L, Wd, z, h, col, da = 0) { const m = put(PYR, lx, ly, z, L, Wd, h, col); m.position.y = (z + h / 2) * S; m.rotation.y = -da; return m; },
     cyl(lx, ly, r, z, h, col) {
       const m = put(CYL, lx, ly, z, r, r, h, col);
@@ -451,7 +461,7 @@ export function poseUnit(m, u, t) {
   if (d.rg) d.rg.rotation.y = -t / 35;
   if (d.tr) d.tr.rotation.z = t / 25;
   if ((u.t === 'mini' || u.t === 'dhe') && d.gun) { // the minigun: barrels turn while it fires; raised for an aircraft, level for ground targets (the helicopter's looks down at the ground)
-    if ((u.rc || 0) > 0.02) d.spin.rotation.x = t / 30;
+    if ((u.rc || 0) > 0.02 || (u.spn || 0) > 0.02) d.spin.rotation.x = t / 30; // also while it runs up and runs down (u.spn)
     const want = u.up && u.cd > 0 ? 0.45 : u.t === 'dhe' ? -0.12 : 0;
     d.gun.rotation.z += (want - d.gun.rotation.z) * 0.15;
   }
@@ -494,7 +504,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
     const ang = tm ? Math.PI : 0, ca = Math.cos(ang), sa = Math.sin(ang), ax = tm ? W : 0, ay = H / 2, A = ACC[tm === ME ? 0 : 1];
     // small moving parts, created after baking (see below): flags that wave, rotors, blinking lights, flames, steam
     const fxOf = (g) => ({
-      flag: (x, y, z, len, hgt, dir = 0, phase = 0) => movers.push({ kind: 'flag', g, x, y, z, len, hgt, dir, phase, col: A }),
+      flag: (x, y, z, len, hgt, dir = 0, phase = 0) => movers.push({ kind: 'flag', g, x, y, z, len, hgt, dir, phase, col: A, team: tm }),
       rotor: (x, y, z, len, rate, shape = 'cross') => movers.push({ kind: 'rotor', g, x, y, z, len, rate, shape }),
       blink: (x, y, z, col2, phase = 0) => movers.push({ kind: 'blink', g, x, y, z, col2, phase }),
       pulse: (x, y, z, wd, hgt, col2, phase = 0) => movers.push({ kind: 'pulse', g, x, y, z, wd, hgt, col2, phase }),
@@ -767,7 +777,12 @@ function makeFx(p, out) {
   if (p.kind === 'flag') { // a cloth on a grid: the wave runs along it, growing towards the free end
     const geo = new THREE.PlaneGeometry(p.len * S, p.hgt * S, 10, 4);
     geo.translate((p.len * S) / 2, (-p.hgt * S) / 2, 0);
-    const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: p.col, side: THREE.DoubleSide }));
+    const own = FLAGS.design[p.team], mat = new THREE.MeshLambertMaterial({ color: own ? 0xffffff : p.col, side: THREE.DoubleSide });
+    if (own) { // the player's own design (flag-skin.js): the picture of the atlas, cut from the middle to the proportion of this flag
+      mat.map = FLAGS.atlas; const [u0, u1, v0, v1] = flagRect(p.team, p.len / p.hgt), uv = geo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0));
+    }
+    const mesh = new THREE.Mesh(geo, mat);
     mesh.rotation.y = p.dir; mesh.castShadow = true; at.add(mesh);
     return { kind: 'flag', mesh, base: geo.attributes.position.array.slice(), phase: p.phase, len: p.len * S, hgt: p.hgt * S };
   }

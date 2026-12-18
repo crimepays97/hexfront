@@ -78,7 +78,7 @@ function make(item, slot) {
     const on = (key) => [item.key === key, false], b = buildBases(0, [item.key === 'oil' ? item.lv : 0, 0], on('chip'), on('lab'), on('sat'), [item.key === 'airfield' ? 5 : 0, 0], on('meth'));
     holder.add(b.root); c.base = b; c.turn = Math.PI; c.stats = measure(b.root, { p: b.pumps.map((p) => p.part || p.mesh || p.puffs) });
     if (item.key !== 'barracks' && item.key !== 'factory' && item.key !== 'airfield') { EMPTY ??= (() => { const e = buildBases(0); return measure(e.root, { p: e.pumps.map((p) => p.part || p.mesh || p.puffs) }); })(); for (const k of ['tris', 'calls', 'parts']) c.stats[k] -= EMPTY[k]; } // the site alone, without the barracks every base has
-    if (item.key === 'barracks') { const m = moduleAt('barracks', 0); c.focus.copy(f2w(m.fx, m.fy, 60)); c.rad = 3.4; }
+    if (item.key === 'barracks') { const m = moduleAt('barracks', 0); c.focus.copy(f2w(m.fx, m.fy + num('off', 0), 60)); c.rad = num('rad', 3.4); } // off, rad: a close look along the row (development)
     else if (item.key === 'factory' || item.key === 'airfield') { const p = worksPos(0, item.key); c.focus.copy(f2w(p.x, p.y, 60)); c.rad = item.key === 'airfield' ? 5.2 : 5.5; } // they stand in every base, so their numbers are those of the whole base
     else { const p = sitePos(0, item.key), deep = item.key === 'oil' && item.lv >= 5; c.focus.copy(f2w(p.x - (deep ? 100 : 0), p.y, 90)); c.rad = deep ? 3.1 : 2.2; }
     c.focus.x += slot * SLOT;
