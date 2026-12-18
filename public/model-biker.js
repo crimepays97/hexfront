@@ -1,6 +1,7 @@
 // model-biker.js - the "Guerilla Biker", special unit of the cartel: a motorcycle in the style of the first half of the 20th century (flat-twin engine with
 // its cylinders out at the sides, teardrop tank, sprung leather saddle, springer fork, big round lamp, canvas bags on the rack) with a rider in the Hoodlum
 // look who holds a machete instead of a gun. Units are field units like model-technical.js: x forward, y sideways (right +), z height.
+import { PERF } from './perf.js';
 import * as THREE from 'three';
 import { collector, pivotGroup } from './model-tank.js';
 import { buildSoldier, poseSoldier } from './model-soldier.js';
@@ -207,7 +208,7 @@ function swingPose(t) {
 function poseBiker(u, t, m) {
   const d = m.dyn, k = d.bk, S = k.S, dt = k.lt ? Math.min(0.1, (t - k.lt) / 1000) : 0;
   k.lt = t;
-  for (const w of k.wheels) w.rotation.z = -(m.dist || 0) / 3.4;
+  if (!PERF.on) for (const w of k.wheels) w.rotation.z = -(m.dist || 0) / 3.4;
   const yr = m.yr || 0, steer = Math.max(-0.35, Math.min(0.35, -yr * 0.12));
   k.st += (steer - k.st) * Math.min(1, dt * 10);
   k.fk.G.rotation.y = k.st;

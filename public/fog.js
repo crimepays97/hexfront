@@ -2,6 +2,8 @@
 // One low-resolution grid (1 = fogged, 0 = clear) over the town and its surroundings: the screen (render3d.js), the
 // visibility of enemy units (game.js) and the rules (sim.js `hideInFog`, which asks the same walls) agree on it.
 
+import { cityBlockedHigh } from './city.js';
+
 export const FOG_CELL = 80;
 /** What has been explored stays clear for FOG_HOLD seconds after the last unit saw it, then the fog closes again over FOG_FADE seconds. */
 export const FOG_HOLD = 2.5, FOG_FADE = 5;
@@ -31,7 +33,7 @@ export function buildFogGrid(city, holes, w, h, mem = null, dt = 0) {
   const standing = (city || []).filter((c) => !c.dead && !c.low);
   const kept = [];
   for (const hole of [...holes].sort((a, b) => b[2] - a[2])) {
-    const [hx, hy, r] = hole;
+    const [hx, hy, r, hz, own] = hole; // hz: eye height of a unit on a roof (it looks over low houses, never through high ones, nor through its own)
     if (r < 2 || kept.some((q) => q[2] >= r * 0.92 && Math.hypot(q[0] - hx, q[1] - hy) < 90)) continue; // a crowd of units on one spot clears it once
     kept.push(hole);
     const near = standing.filter((c) => c.x + c.hw > hx - r && c.x - c.hw < hx + r && c.y + c.hh > hy - r && c.y - c.hh < hy + r);
@@ -43,7 +45,7 @@ export function buildFogGrid(city, holes, w, h, mem = null, dt = 0) {
       const v = Math.round(sstep(r * 0.5, r, d) * 255), k = j * cols + i;
       if (v >= data[k]) continue; // an earlier unit already clears it better
       let f = 1; // how much of the cell the unit sees: five rays (middle and four corners) so a wall edge fades instead of cutting a step
-      if (near.length) { let seen = 0; for (const [ox, oy] of RAYS) if (!crosses(near, hx, hy, cx + ox, cy + oy)) seen++; f = seen / RAYS.length; if (!f) continue; }
+      if (near.length) { let seen = 0; for (const [ox, oy] of RAYS) if (hz ? !cityBlockedHigh(near, hx, hy, hz, cx + ox, cy + oy, 0, own) : !crosses(near, hx, hy, cx + ox, cy + oy)) seen++; f = seen / RAYS.length; if (!f) continue; }
       const val = Math.round(255 - (255 - v) * f);
       if (val < data[k]) data[k] = val;
     }

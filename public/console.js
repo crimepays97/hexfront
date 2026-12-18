@@ -67,6 +67,7 @@ function drawIncome(value) {
 /** One pixel picture: rows of '#' (light), 'o' (dim) and '.' (empty), drawn square by square so it matches the pixel face of the letters. */
 const PIX = {
   oil: ['.....#.....', '....###....', '....###....', '...#####...', '...#####...', '..#######..', '..##oo###..', '.###o######', '.###o######', '.##########', '.##########', '..########.', '...#####...'].map((r) => r.padEnd(11, '.').slice(0, 11)),
+  scrap: ['....#..#....', '...###.###...', '..#########..', '.###.###.###.', '#####...#####', '.###.###.###.', '..#########..', '...###.###...', '....#..#....'],
   chip: ['..#.#.#.#..', '.#########.', '##ooooooo##', '.#o#####o#.', '##o#...#o##', '.#o#...#o#.', '##o#...#o##', '.#o#####o#.', '##ooooooo##', '.#########.', '..#.#.#.#..'],
 };
 const ARROW = { up: ['..#..', '.###.', '#####'], down: ['#####', '.###.', '..#..'] };
@@ -107,7 +108,7 @@ function redraw() {
   if (!last) return;
   drawMoney(last.money);
   drawIncome(last.income);
-  if (lastRes) { drawRes('oilCv', 'oil', lastRes.oil, lastRes.oilRate, lastRes.dry); drawRes('chipCv', 'chip', lastRes.chips, lastRes.chipRate, false); }
+  if (lastRes) { drawRes('oilCv', 'oil', lastRes.oil, lastRes.oilRate, lastRes.dry); drawRes('chipCv', lastRes.chipKind || 'chip', lastRes.chips, lastRes.chipRate, false); }
 }
 
 onChange((k) => { if (k === 'ui') redraw(); });
@@ -132,7 +133,7 @@ export function mount() {
     '<div id="cMoney"><canvas id="moneyCv" role="img"></canvas><div id="cInc"><span id="incBonus" hidden></span><span id="incT"></span></div></div></div>';
   // time left and the balance of power sit at the top centre
   const score = document.createElement('div'); score.id = 'scorebox'; score.hidden = true;
-  score.innerHTML = '<div class="sc-top"><span class="sc-nm me" id="scNmMe"></span><div id="scTime" role="timer"></div><span class="sc-nm foe" id="scNmFoe"></span></div><div class="sc-row"><b class="me" id="scMe"></b><div id="scBar" role="img"><i id="scFill"></i></div><b class="foe" id="scFoe"></b></div><div class="sc-town" id="scHouses" hidden><span id="scHL"></span> <b class="me" id="scHMe"></b> · <b class="neutral" id="scHNone"></b> · <b class="foe" id="scHFoe"></b></div><div id="scTick" role="timer" hidden><i id="scTickFill"></i><span id="scTickT"></span></div>' + // the 20 s ticker: a bar running through without steps, between the houses and the points (they are paid at every tick)
+  score.innerHTML = '<div class="sc-top"><span class="sc-nm me" id="scNmMe"></span><div id="scTime" role="timer"></div><span class="sc-nm foe" id="scNmFoe"></span></div><div class="sc-houses" id="scHouses" hidden><span class="sc-cap" id="scHL"></span><div class="sc-hrow"><b class="me" id="scHMe"></b><div class="sc-hbar"><i class="me" id="scHBMe"></i><i class="none" id="scHBNone"><b id="scHNone"></b></i><i class="foe" id="scHBFoe"></i></div><b class="foe" id="scHFoe"></b></div></div><div id="scTick" role="timer" hidden><i id="scTickFill"></i><span id="scTickT"></span></div>' + // the 20 s ticker: a bar running through without steps, between the houses and the points (they are paid at every tick)
     '<div class="sc-town" id="scTown"><div class="sc-pts"><i id="scWarn" aria-hidden="true">!</i><span id="scTownL"></span> <span class="sc-goal" id="scGoal"></span></div>' +
     ['Me', 'Foe'].map((w) => `<div class="sc-prog ${w.toLowerCase()}"><div class="sc-track"><i id="scT${w}Fill"></i></div><b class="${w.toLowerCase()}" id="scT${w}"><span id="scT${w}N"></span></b></div>`).join('') + '</div>';
   score.append(score.querySelector("#scTick")); // the 20 s ticker stays at the bottom of the box
@@ -160,7 +161,7 @@ function names(rt) {
     const dot = document.createElement('i'); dot.className = 'dot ' + (r.online ? 'on' : 'off'); dot.title = r.online ? t.online : t.offline; dot.setAttribute('role', 'img'); dot.setAttribute('aria-label', dot.title);
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.name; nm.title = r.name;
     el.append(dot);
-    if (r.fac && FACTIONS[r.fac]) { const f = document.createElement('span'); f.className = 'fac'; f.style.color = FACTIONS[r.fac].color; f.title = FACTIONS[r.fac][rt.lang === 'en' ? 'en' : 'de'].name; f.innerHTML = logoSvg(r.fac); el.append(f); }
+    if (r.fac && FACTIONS[r.fac]) { const f = document.createElement('span'); f.className = 'fac'; f.style.color = FACTIONS[r.fac].color; f.dataset.fac = r.fac; f.title = FACTIONS[r.fac][rt.lang === 'en' ? 'en' : 'de'].name; f.innerHTML = logoSvg(r.fac); el.append(f); }
     el.append(nm);
     if (r.bonus) { const b = document.createElement('span'); b.className = 'bonus'; b.textContent = t.bonus; b.title = t.bonusTip; el.append(b); }
   }
@@ -204,21 +205,24 @@ export function update(rt) {
   const sc = scoreModel(rt), sb = document.getElementById('scorebox');
   sb.hidden = rt.screen !== 'play' && rt.screen !== 'spect'; sb.classList.toggle('urgent', sc.urgent);
   setText('scTime', sc.time); document.getElementById('scTime').title = sc.timeAria;
-  setText('scMe', String(sc.me)); setText('scFoe', String(sc.foe));
   // the town points: the holder's number glows, and every point earned floats up as a +1 (the score box is the one place where the player sees that the town pays)
-  const hs = document.getElementById('scHouses'); hs.hidden = !sc.hasHouses; hs.title = sc.housesTip; setText('scHL', sc.housesL); setText('scHMe', String(sc.hMe)); setText('scHNone', String(sc.hNone)); setText('scHFoe', String(sc.hFoe)); setText('scGoal', '/ ' + sc.target);
+  const hs = document.getElementById('scHouses'); hs.hidden = !sc.hasHouses; hs.title = sc.housesTip; setText('scHL', sc.housesL); setText('scHMe', String(sc.hMe)); setText('scHNone', String(sc.hNone)); setText('scHFoe', String(sc.hFoe));
+  { const tot = Math.max(1, sc.hMe + sc.hNone + sc.hFoe); for (const [id, v] of [['scHBMe', sc.hMe], ['scHBNone', sc.hNone], ['scHBFoe', sc.hFoe]]) document.getElementById(id).style.flexGrow = String(v); document.getElementById('scHouses').style.setProperty('--tot', String(tot)); } setText('scGoal', '/ ' + sc.target);
   setText('scTownL', sc.town); setText('scTMeN', String(sc.tMe)); setText('scTFoeN', String(sc.tFoe));
   const tw = document.getElementById('scTown'); tw.title = sc.contest ? sc.warn : sc.townTip; tw.dataset.hold = sc.hold; tw.dataset.contest = sc.contest ? '1' : '';
   if (lastTown) for (const [id, v, p] of [['scTMe', sc.tMe, lastTown[0]], ['scTFoe', sc.tFoe, lastTown[1]]]) if (v > p && v - p <= 5) { const el = document.createElement('i'); el.className = 'plus'; el.textContent = '+' + (v - p); document.getElementById(id).append(el); setTimeout(() => el.remove(), 1100); }
   lastTown = [sc.tMe, sc.tFoe];
   for (const [id, v] of [['scTMeFill', sc.tMe], ['scTFoeFill', sc.tFoe]]) document.getElementById(id).style.width = Math.min(100, (100 * v) / sc.target).toFixed(1) + '%';
-  document.getElementById('scFill').style.width = (sc.share * 100).toFixed(1) + '%';
-  const bar = document.getElementById('scBar'); bar.title = sc.units; bar.setAttribute('aria-label', `${sc.units} ${sc.me} : ${sc.foe}`);
   const res = resourceModel(rt);
-  lastRes = res ? { oil: res.oilN, oilRate: res.oilRate, chips: res.chipN, chipRate: res.chipRate, dry: res.dry, oilLabel: res.label, chipLabel: res.chipsLabel } : { oil: null, oilRate: 0, chips: null, chipRate: 0, dry: false, oilLabel: t.oil, chipLabel: t.chips };
+  lastRes = res ? { oil: res.oilN, oilRate: res.oilRate, chips: res.chipN, chipKind: res.chipKind, chipRate: res.chipRate, scrapMen: res.scrapMen, scrapPer: res.scrapPer, dry: res.dry, oilLabel: res.label, chipLabel: res.chipsLabel } : { oil: null, oilRate: 0, chips: null, chipRate: 0, dry: false, oilLabel: t.oil, chipLabel: t.chips };
   document.getElementById('oilCv').title = lastRes.oilLabel; document.getElementById('chipCv').title = lastRes.chipLabel;
   const loc = lang === 'en' ? 'en-US' : 'de-DE', rate = (id, r, v) => { const e = document.getElementById(id), tx = v === null ? '' : (r < 0 ? '− ' : '+ ') + Math.abs(r).toLocaleString(loc) + '/s'; setText(id, tx); e.classList.toggle('neg', r < 0); };
   rate('oilInc', lastRes.oilRate, lastRes.oil); rate('chipInc', lastRes.chipRate, lastRes.chips);
+  if (lastRes.chipKind === 'scrap' && lastRes.chips !== null) { // the sum of the Rebels: infantrymen on the field times their scrap per second, as it stands right now
+    const ci = document.getElementById('chipInc'), per = String(lastRes.scrapPer).replace('.', lang === 'en' ? '.' : ',');
+    setText('chipInc', `${lastRes.scrapMen} × ${per} = + ${lastRes.chipRate.toLocaleString(loc)}/s`);
+    ci.title = lang === 'en' ? `${lastRes.scrapMen} infantrymen on the field make ${per} scrap per second each` : `${lastRes.scrapMen} Infanteristen auf dem Feld machen je ${per} Schrott pro Sekunde`;
+  }
   const tk = tickModel(rt), el = document.getElementById('tick'), wheel = document.getElementById('wheel');
   if (el.dataset.mode !== tk.mode) el.dataset.mode = tk.mode;
   setText('tickT', tk.mode === 'tick' ? tk.secs + ' s' : tk.text);

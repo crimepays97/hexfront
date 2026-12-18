@@ -1,30 +1,50 @@
 // Hexfront 3D models. Every number comes from the former canvas drawing code in game.js
 // (drawUnit, mkbase, groundBase), so sizes stay exactly as they were. Units are in field
 // units; local x points forward, local y sideways, z is the height (as in bx()).
+import { PERF } from './perf.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { UNITS, H, Q, ART_EL } from './sim.js';
-import { RT, YARD } from './rt.js';
+import { RT, YARD, YARD_SCALE, WORKS } from './rt.js';
+import { buildBabushka } from './model-babushka.js';
+import { buildVolga } from './model-volga.js';
+import { buildTigr } from './model-tigr.js';
+import { buildVostok } from './model-vostok.js';
+import { buildBtr } from './model-btr.js';
+import { buildLobster } from './model-lobster.js';
+import { buildFactory, buildAirfield, buildPad } from './base-military.js';
+import { AIRFIELD } from './sim.js';
 import { terrainH } from './terrain.js';
 import { buildTank, buildAmx } from './model-tank.js';
+import { buildZar } from './model-zar.js';
+import { buildSherman } from './model-sherman.js';
+import { buildApc } from './model-apc.js';
+import { buildHalcon } from './model-halcon.js';
+import { buildPkr } from './model-pkr.js';
+import { buildPlz } from './model-plz.js';
 import { buildFortNest } from './model-mgx.js';
 import { buildMastodon } from './model-mastodon.js';
 import { buildTechnical, poseTechnical } from './model-technical.js';
+import { buildNarco, poseNarco } from './model-narco.js';
+import { buildSuv, poseSuv } from './model-suv.js';
 import { buildBiker } from './model-biker.js';
 import { buildMedic } from './model-medic.js';
 import { buildRadar, poseRadar } from './model-radar.js';
 import { buildApache } from './model-heli.js';
+import { buildDiyHeli } from './model-diy-heli.js';
+import { buildBomber } from './model-bomber.js';
 import { buildArtillery } from './model-artillery.js';
 import { parts } from './model-parts.js';
 import { buildPak } from './model-pak.js';
 import { buildWire } from './model-wire.js';
+import { buildTunnel } from './model-tunnel.js';
 import { buildCamp } from './model-camp.js';
 import { buildMg } from './model-mg.js';
 import { buildChip } from './base-chip.js';
 import { buildLab } from './base-lab.js';
 import { buildOil } from './base-oil.js';
 import { detailSat } from './base-sat.js';
-import { buildSoldier, poseSoldier, poseGunner } from './model-soldier.js';
+import { buildSoldier, poseSoldier, poseGunner, CREW } from './model-soldier.js';
 const W = RT.w; // the real-time field is three times as long as the old one (sim.js W)
 import { current, teamShades } from './colors.js';
 import { skin } from './skin.js';
@@ -170,13 +190,14 @@ function buildMgNest({ g, ghost, sh }) {
 // ---------- units ----------
 // Returns {group, dyn}; group origin is the unit's ground point, group.rotation.y = -heading.
 export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
-  const r = UNITS[k].rad;
+  const r = (UNITS[k] || UNITS.dro).rad; // (bmb: until the rules know the bomber, the helicopter's radius stands in)
   const g = new THREE.Group();
   const sh = teamShades(en ? current.enemy : current.own); // every part in the team colour (default: blue = mine, red = enemy)
   const C = sh.C;
   const { box } = kit(g, ghost, false, C);
   const T = sh.T, D = sh.D, G = '#2a2822', M = '#161616', TK = '#2b2a26';
   const dyn = {};
+  const facTok = /@(\w*)/.exec(weapon)?.[1] ?? '', crew = CREW[facTok] ?? ''; // '@aurora': the fortifications are manned by that faction's standard man; '@none': no men at all (card pictures)
   if (k === 'sol') {
     Object.assign(dyn, buildSoldier({ g, mat: (col) => mat(col, ghost), S, sh, armed, weapon }));
   } else if ((k === 'mg' || k === 'pak' || k === 'mor') && /roof/.test(weapon)) { // the compact models of the emplacements on a house roof: half the size, no pit around them
@@ -184,25 +205,31 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     g.add(inner);
     inner.scale.setScalar(k === 'mor' ? 0.5 : 0.58);
     const o = { g: inner, mat: (col) => mat(col, ghost), S, sh, compact: true, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) };
-    Object.assign(dyn, k === 'mg' ? buildMg(o) : k === 'pak' ? buildPak(o) : buildArtillery(o));
+    Object.assign(dyn, k === 'mg' ? buildMg({ ...o, crew }) : k === 'pak' ? buildPak({ ...o, crew }) : buildArtillery({ ...o, crew }));
   } else if (k === 'mg' && !OLD.has('mg')) {
     // sandbag horseshoe, water-cooled machine gun on a tripod, seated gunner: model-mg.js (one mesh per rigid part)
-    Object.assign(dyn, buildMg({ g, mat: (col) => mat(col, ghost), S, sh, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) }));
+    Object.assign(dyn, buildMg({ g, mat: (col) => mat(col, ghost), S, sh, crew, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) }));
   } else if (k === 'mg') { // the former nest, kept for comparison (?old=mg)
     Object.assign(dyn, buildMgNest({ g, ghost, sh }));
   } else if (k === 'wire') { // barbed-wire barricade, see model-wire.js
     Object.assign(dyn, buildWire({ g, mat: (col) => mat(col, ghost), S }));
+  } else if (k === 'tun' || k === 'tux' || k === 'tex') { // the Rebels' tunnel: entrance (tun) and camouflaged exit (tux), see model-tunnel.js
+    Object.assign(dyn, buildTunnel({ g, mat: (col) => mat(col, ghost), S, sh, exit: k === 'tux', big: k === 'tex' }));
   } else if (k === 'camp') { // rally camp: depot with ammunition, lean-to and flag, see model-camp.js
     Object.assign(dyn, buildCamp({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'mgx') { // fortified nest, see model-mgx.js
-    Object.assign(dyn, buildFortNest({ g, mat, ghost, S, sh, R: r + 4 }));
+    Object.assign(dyn, buildFortNest({ g, mat, ghost, S, sh, R: r + 4, crew }));
   } else if (k === 'pak' && !OLD.has('pak')) { // twin missile launcher behind sandbags with its gunner, see model-pak.js
-    Object.assign(dyn, buildPak({ g, mat: (col) => mat(col, ghost), S, sh, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) }));
+    Object.assign(dyn, buildPak({ g, mat: (col) => mat(col, ghost), S, sh, crew, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) }));
   } else if (k === 'pak') { // sandbag half ring, two rocket tubes on a mount with a shield
     for (let i = 0; i < 12; i++) { const an = (i * Math.PI) / 6; if (i > 3 && i < 9) continue; box(Math.cos(an) * r, Math.sin(an) * r, 5, 7, 0, 6, i % 2 ? '#a39373' : '#958668', an); }
     box(0, 0, 4, 4, 0, 7, G); box(2, 0, 3, r * 1.7, 5, 7, D);
     for (const s of [-1, 1]) { box(4, s * 4, 22, 3.4, 9, 3.4, T); box(16, s * 4, 5, 4.6, 8.4, 4.6, '#39401f'); box(-8, s * 4, 2, 4, 8.6, 4, M); }
     box(-9, 8, 5, 4, 0, 5, D); box(-9, -8, 5, 4, 0, 5, D);
+  } else if (k === 'bsv') { // the Cartel boss's black SUV, see model-suv.js
+    Object.assign(dyn, buildSuv({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'nar') { // the Cartel's pickup with three Hoodlums, see model-narco.js
+    Object.assign(dyn, buildNarco({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'tec') {
     Object.assign(dyn, buildTechnical({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'bik') { // guerilla biker (cartel special unit), see model-biker.js
@@ -215,10 +242,32 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     Object.assign(dyn, buildAmx({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'kol') {
     Object.assign(dyn, buildTank({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'shm') { // the Sherman of the cartel, see model-sherman.js
+    Object.assign(dyn, buildSherman({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'apc') { // the M113 of the cartel, see model-apc.js
+    Object.assign(dyn, buildApc({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'hal') { // the H145M of the cartel, see model-halcon.js
+    Object.assign(dyn, buildHalcon({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'zar') { // the T-90 of Krasny Vektor, see model-zar.js
+    Object.assign(dyn, buildZar({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'pkr') { // the improvised armoured carrier of the Rebels, see model-pkr.js
+    Object.assign(dyn, buildPkr({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'plz') { // the improvised dozer tank of the Rebels, see model-plz.js
+    Object.assign(dyn, buildPlz({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'lob') { // Aegis flame tank, see model-lobster.js
+    Object.assign(dyn, buildLobster({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'vol') { // the Scud launcher of Krasny Vektor, see model-volga.js
+    Object.assign(dyn, buildVolga({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'bab') { // rocket truck of Krasny Vektor, see model-babushka.js
+    Object.assign(dyn, buildBabushka({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'tgr') { // the jeep of Krasny Vektor, see model-tigr.js
+    Object.assign(dyn, buildTigr({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'btr') { // wheeled troop carrier of Krasny Vektor, see model-btr.js
+    Object.assign(dyn, buildBtr({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'mas') {
     Object.assign(dyn, buildMastodon({ g, mat: (col) => mat(col, ghost), S, sh }), { slide: 2.4 });
   } else if (k === 'mor' && !OLD.has('mor')) { // howitzer in a sandbag pit with its crew, see model-artillery.js
-    Object.assign(dyn, buildArtillery({ g, mat: (col) => mat(col, ghost), S, sh, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) }));
+    Object.assign(dyn, buildArtillery({ g, mat: (col) => mat(col, ghost), S, sh, crew, lv: +(/L(\d)/.exec(weapon)?.[1] ?? 1) }));
   } else if (k === 'mor') {
     box(0, 0, 2 * r + 22, 2 * r + 22, 0, 2, '#7d776a'); box(0, 0, 2 * r + 4, 2 * r + 4, 2, 3, '#8d8a7c');
     for (let i = 0; i < 14; i++) { const an = (i * Math.PI) / 7; box(Math.cos(an) * (r + 8), Math.sin(an) * (r + 8), 5, 7.5, 2, 5.5, i % 2 ? '#a39373' : '#958668', an); }
@@ -237,14 +286,23 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     Object.assign(dyn, { tg, bg, ec, es });
   } else if (k === 'dro') {
     Object.assign(dyn, buildApache({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'vos') { // the gunship of Krasny Vektor, see model-vostok.js
+    Object.assign(dyn, buildVostok({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'dhe') { // the Rebels' DIY helicopter: tube frame, seated pilot, rotary minigun, see model-diy-heli.js
+    Object.assign(dyn, buildDiyHeli({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'bmb') { // heavy bomber, see model-bomber.js
+    Object.assign(dyn, buildBomber({ g, mat: (col) => mat(col, ghost), S, sh }));
   }
   if (k === 'sol' && !ghost) skinify(g);
+  if (facTok === 'none' && dyn.crew) { // card pictures show the fortification without its men
+    const gone = []; g.traverse((o) => { if (o.userData.crew) gone.push(o); }); for (const o of gone) o.removeFromParent(); dyn.crew = [];
+  }
   return { group: g, dyn };
 }
 
 // The burnt-out body of a destroyed ground vehicle: its own model, slumped and charred, the turret blown off its ring.
 // seed (0..1) makes every wreck lie a little differently.
-export const HAS_WRECK = { mas: 1, kol: 1, mini: 1, tec: 1, bik: 1, med: 1, rad: 1, dro: 1, mor: 1, pak: 1, mg: 1 };
+export const HAS_WRECK = { bsv: 1, nar: 1, vos: 1, hal: 1, tgr: 1, apc: 1, vol: 1, bab: 1, btr: 1, pkr: 1, plz: 1, mas: 1, lob: 1, kol: 1, zar: 1, shm: 1, mini: 1, tec: 1, bik: 1, med: 1, rad: 1, dro: 1, dhe: 1, bmb: 1, mor: 1, pak: 1, mg: 1 };
 const charred = ['#1d1a18', '#2b2522', '#3a2a20'].map((c) => new THREE.MeshLambertMaterial({ color: c }));
 export function buildWreck(kind, seed) {
   const { group, dyn } = buildUnit(kind, false), s = seed < 0.5 ? -1 : 1;
@@ -256,7 +314,7 @@ export function buildWreck(kind, seed) {
   burnt.traverse((o) => { if (o.isMesh) { o.material = charred[n++ % charred.length]; o.castShadow = o.receiveShadow = true; } });
   const body = new THREE.Group(), wreck = new THREE.Group();
   body.add(...group.children);
-  const air = kind === 'dro', fort = !!dyn.nest || kind === 'mor';
+  const air = kind === 'dro' || kind === 'dhe' || (kind === 'vos' || kind === 'hal'), plane = kind === 'bmb', fort = !!dyn.nest || kind === 'mor';
   body.scale.set(1, fort ? 0.85 : 0.62, 1.06); // caved in (an emplacement only sags)
   body.rotation.set(0.07 * s, 0, -0.05 - 0.05 * seed);
   if (air) { // the helicopter lies on its side where it came down: nose dug in, tail up, the rotor bent, a blade torn off
@@ -271,6 +329,7 @@ export function buildWreck(kind, seed) {
     dyn.nest.gun.rotation.z = -0.3; dyn.nest.gun.position.y -= 1.2 * S;
   }
   if (kind === 'mor' && dyn.bg) { dyn.bg.rotation.z = -0.95 - 0.1 * seed; dyn.tg.rotation.x = 0.12 * s; } // the barrel dropped on the trail
+  if (plane) crashBomber(body, dyn, s, seed);
   wreck.add(body);
   if (dyn.tg && !fort) { // the turret sits askew beside its ring, the gun hanging
     dyn.tg.position.x += (seed * 6 - 5) * S;
@@ -279,6 +338,7 @@ export function buildWreck(kind, seed) {
     dyn.tg.rotation.set(0.32 * s, s * (0.5 + seed), -0.2);
   }
   if (dyn.gun) dyn.gun.rotation.z = -0.25;
+  if (dyn.rockets) dyn.rockets.count = 0; // fired off or burnt
   if (dyn.wheels) dyn.wheels.forEach((w, i) => { if ((i + Math.floor(seed * 6)) % 3 === 0) { w.rotation.x = (i < 3 ? -1 : 1) * 1.1; w.position.y *= 0.35; } }); // some wheels broken off
   const k = kit(wreck, false, false, '#1d1a18');
   for (let i = 0; i < 7; i++) { // torn plates lying around
@@ -287,6 +347,28 @@ export function buildWreck(kind, seed) {
     m.material = charred[i % charred.length];
   }
   return wreck;
+}
+
+// The bomber came down on its belly: the fuselage broke in two behind the wings, the nose dug into the ground, one wing was torn off
+// and lies beside it, the propellers are bent or gone, a bay door hangs loose. (body = the wreck's group, dyn = buildBomber's parts)
+function crashBomber(body, dyn, s, seed) {
+  const sec = dyn.sec, S_ = S;
+  body.scale.set(1, 1, 1);
+  body.position.set(0, -23.5 * S_, 0); // the belly ended up almost on the ground
+  body.rotation.set(0.1 * s, 0, -0.14 - 0.06 * seed); // nose down, a little rolled
+  sec.tail.holder.rotation.set(-0.35 * s, 0.22 * s, 0.34 + 0.1 * seed); // the tail snapped off, kinked up and turned
+  sec.tail.holder.position.y += 1.2 * S_;
+  const lost = sec.wing[s].holder, kept = sec.wing[-s].holder; // one wing torn off at the root and thrown aside
+  lost.rotation.set(0.28 * s, 0.35 * s, -0.12);
+  lost.position.set(lost.position.x - 6 * S_, lost.position.y + 5 * S_, lost.position.z + s * 19 * S_);
+  kept.rotation.set(0, 0, 0.1);
+  dyn.props.forEach((p, i) => { // bent, twisted or gone
+    p.userData.crew = false;
+    if (i % 3 === 1) { p.visible = false; return; }
+    p.rotation.set(i * 1.9, 0.3 * (i % 2 ? 1 : -1), 0.35 + 0.1 * i);
+    p.scale.set(1, 0.75, 0.55 + 0.15 * (i % 2));
+  });
+  dyn.bay[0].rotation.x = 0.9; dyn.bay[1].rotation.x = -0.25; // one door hangs open, one is crooked
 }
 
 // A worker with a yellow helmet, the rock in front of them and a pickaxe that swings (arm.rotation.z).
@@ -331,28 +413,34 @@ export function poseUnit(m, u, t) {
     n.gun.position.x = -(u.rc || 0) * 0.9 * S; // only the gun kicks back
   }
   if (d.tec) poseTechnical(d, u, t);
+  else if (d.nar) poseNarco(d, u, t, m);
+  else if (d.suv) poseSuv(d, u, t);
   else if (d.steer) for (const w of d.steer) w.rotation.y = Math.max(-0.55, Math.min(0.55, (u.yaw || 0) * 0.55)); // the ambulance and the radar truck steer their front wheels
   if (d.dish) poseRadar(d, u, t);
   if (d.crew && t) for (let i = 0; i < d.crew.length; i++) poseGunner(d.crew[i], t, (m.s1 || 0) * 31.7 + (m.s2 || 0) * 17.3 + i * 5.3, i === 0 && (!!u.tg || (u.rc || 0) > 0.05)); // gunners and sentries move their heads
   const mv = m.mv || 0, dist = m.dist || 0, gp = m.group, sc = gp.scale.x, mk = Math.min(1, mv / 8);
   if (d.legs) d.lod = !!m.lod;
-  if (d.legs) poseSoldier(d, mv, m.gait ?? dist, u.rc || 0, t, m.s1 || 0, m.s2 || 0, !!u.tg || (u.rc || 0) > 0.05, m.gv || 0, u.lk || 0, m.gph, m.vr, u.cs || 0); // walking soldier, aiming while he has a target
-  if (d.wheels) for (const w of d.wheels) w.rotation.z = -dist / 5; // wheels roll with the ground
+  if (d.legs) poseSoldier(d, mv, m.gait ?? dist, u.rc || 0, t, m.s1 || 0, m.s2 || 0, !!u.tg || (u.rc || 0) > 0.05, m.gv || 0, u.lk || 0, m.gph, m.vr, u.cs || 0, m.cw || 0, m.dg ?? -1); // walking soldier, aiming while he has a target
+  if (d.wheels && !PERF.on) for (const w of d.wheels) w.rotation.z = -dist / 5; // wheels roll with the ground
   // Vehicles move calmly and physically: the body dips when it brakes and rises when it speeds up (acc), leans out of a turn (yr), and
   // rolls over the ground very slightly. Rotations are SET every frame (never added up).
   const yr = m.yr || 0, acc = m.acc || 0, clamp = (v, lim) => Math.max(-lim, Math.min(lim, v));
-  if (u.t === 'kol' || u.t === 'mas' || u.t === 'mini' || u.t === 'tec' || u.t === 'bik' || u.t === 'med' || u.t === 'rad') {
+  if (u.t === 'bsv' || u.t === 'nar' || (u.t === 'tgr' || u.t === 'apc') || u.t === 'vol' || u.t === 'bab' || u.t === 'btr' || u.t === 'pkr' || u.t === 'plz' || u.t === 'kol' || (u.t === 'zar' || u.t === 'shm') || u.t === 'mas' || u.t === 'lob' || u.t === 'mini' || u.t === 'tec' || u.t === 'bik' || u.t === 'med' || u.t === 'rad') {
     const vg = [[0.006, 0.06], [0.004, 0.085], [0.008, 0.045], [0.005, 0.07], [0.007, 0.055]][(m.gv || 0) % 5]; // five ways to roll over the ground
     gp.rotation.z = clamp(acc * 0.0005, 0.045) + mk * vg[0] * Math.sin(dist * vg[1]); // nose up when speeding up, down when braking; a slow swell over the ground
     gp.rotation.x = clamp(yr * 0.04, 0.04); // leans out of a turn
   }
-  if (u.t === 'dro') { // helicopter: nose down in fast flight, banks into a turn, hovers with a slow, small bob
+  if (u.t === 'bmb') { // aeroplane: steady flight, banks into a turn (more than a helicopter), nose a touch up when speeding up, no hovering bob
+    gp.rotation.z = clamp(acc * 0.0003, 0.03);
+    gp.rotation.x = clamp(yr * 0.5, 0.5);
+  }
+  if (u.t === 'dro' || u.t === 'dhe' || (u.t === 'vos' || u.t === 'hal')) { // helicopter: nose down in fast flight, banks into a turn, hovers with a slow, small bob
     gp.rotation.z = -Math.min(0.2, mv / 110 * 0.2) + clamp(acc * 0.0006, 0.06);
     gp.rotation.x = clamp(yr * 0.22, 0.3);
     gp.position.y += Math.sin(t / (950 + 80 * ((m.gv || 0) % 5)) + (m.gv || 0)) * 0.35 * S * sc;
   }
   // every other unit rocks back a little on each shot: tanks and launchers hard, machine guns only a twitch
-  const kv = d.legs ? 0 : { tec: 0.15, kol: 1, mini: 0.45, dro: 0.4, mgx: 0.2, pak: 0.7, mor: 0.5 }[u.t] || 0;
+  const kv = d.legs ? 0 : { tec: 0.15, kol: 1, zar: 1, shm: 1, plz: 1, mini: 0.45, dro: 0.4, vos: 0.3, hal: 0.3, dhe: 0.25, mgx: 0.2, pak: 0.7, mor: 0.5 }[u.t] || 0;
   if (kv && u.rc) { gp.rotation.z += 0.03 * kv * u.rc; gp.translateX(-1.4 * kv * u.rc * S * sc); }
   if (u.t === 'mas' && u.cd > 4.2) { // the Mastodon's own recoil: the shot throws the whole hull back, then it creeps forward again
     const age = UNITS.mas.cd - u.cd, k = age < 0.12 ? age / 0.12 : Math.max(0, 1 - (age - 0.12) / 1.45) ** 2, a = d.tg.rotation.y;
@@ -361,9 +449,9 @@ export function poseUnit(m, u, t) {
   }
   if (d.rg) d.rg.rotation.y = -t / 35;
   if (d.tr) d.tr.rotation.z = t / 25;
-  if (u.t === 'mini' && d.gun) { // the minigun: barrels turn while it fires; raised for an aircraft, level for ground targets
+  if ((u.t === 'mini' || u.t === 'dhe') && d.gun) { // the minigun: barrels turn while it fires; raised for an aircraft, level for ground targets (the helicopter's looks down at the ground)
     if ((u.rc || 0) > 0.02) d.spin.rotation.x = t / 30;
-    const want = u.up && u.cd > 0 ? 0.45 : 0;
+    const want = u.up && u.cd > 0 ? 0.45 : u.t === 'dhe' ? -0.12 : 0;
     d.gun.rotation.z += (want - d.gun.rotation.z) * 0.15;
   }
   if (d.radar) d.radar.rotation.y = -t / 400;
@@ -378,7 +466,7 @@ export function poseUnit(m, u, t) {
 // machine(make) = moving parts: make(group) builds them at the site after baking and returns tick(t, dt, on). ?old=chip shows the old one.
 const NEW_SITE = { chip: buildChip, lab: buildLab, oil: buildOil };
 const EXTRA_SITE = { sat: detailSat }; // finer detail added to a building that keeps its model
-export const BASE_DEPTH = 900; // the yard behind the barracks
+export const BASE_DEPTH = 2350; // the yard behind the barracks
 export const MODULES = {
   barracks: { x: 170, y: 0, w: 200, d: H - 80, h: 105 }, // spans the whole width of the field
 };
@@ -391,14 +479,14 @@ export const moduleAt = (name, team) => {
 // factories: level of each team's weapons factory, 0 = none; ecos: who has an economy building
 /** One yard building at level 1 for the picture on its card: the whole base plus where this site's pad lies (the camera clips the rest away). */
 export function siteModel(key) {
-  const { root } = buildBases(0, [1, 0], [true, false], [true, false], [true, false]), { back, side } = YARD[key];
-  return { root, at: f2w(-back, H / 2 + side), half: 122 * S };
+  const { root } = buildBases(0, [1, 0], [true, false], [true, false], [true, false], [0, 0], [true, false]), air = key === 'air', { back, side } = air ? WORKS.airfield : YARD[key];
+  return { root, at: f2w(-back, H / 2 + side), half: (air ? 230 : 122) * S * YARD_SCALE };
 }
 export function buildBases(...args) {
   TINT = skin() === 'desert';
   try { return buildBasesInner(...args); } finally { TINT = false; }
 }
-function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, false], sat = [false, false]) {
+function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, false], sat = [false, false], air = [0, 0], meth = [false, false]) {
   const root = new THREE.Group(), movers = []; // movers: the moving parts of the oil rigs (pump jacks, travelling block)
   const SAND = '#dfe6ec', SD = '#b9c4cd', CON = '#cfd8df', DK = '#4a5864', SL = '#93a1ad', WN = '#22313d', ACC = [current.own, current.enemy], CC = ['#c7d1d9', '#b4c0ca', '#d6dee4', '#a9b6c1', '#bec9d2'];
   for (const tm of [0, 1]) {
@@ -448,11 +536,13 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
     const site = (key, build) => {
       const { back, side } = YARD[key];
       add(-back / Q, side / Q, (k, g) => {
+        g.scale.setScalar(YARD_SCALE);
         const ds = skin() === 'desert'; // packed earth instead of grey-blue slabs in the desert
         k.box(0, 0, 250, 250, 0, 3, ds ? '#b59a6e' : SD);
         k.box(0, 0, 254, 254, 0, 1.2, A);
         k.box(0, 0, 232, 232, 3, 0.6, ds ? (build ? '#c4ae85' : '#a8916a') : (build ? CON : '#8b9aa6'));
-        k.box((back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / 2 + 62, 0, (back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q - 125, 30, 0, 2, ds ? '#a98c60' : CON); // road to the barracks
+        const road = (back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / YARD_SCALE; // to the barracks, in the (scaled) units of the site
+        k.box(road / 2 + 62, 0, road - 125, 30, 0, 2, ds ? '#a98c60' : CON); // road to the barracks
         const fine = build && !OLD.has(key) && (globalThis.__siteDraft?.[key] || NEW_SITE[key]); // __siteDraft: a building not wired in yet (gallery)
         if (fine) { const P = parts(S); fine({ P, g, A, tm, lv: oil[tm], S, mat, fx: fxOf(g), machine: (make) => movers.push({ kind: 'fn', g, team: tm, make }) }); P.flush(g, mat); }
         else build?.(k, g);
@@ -541,6 +631,23 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       k.box(48, -84, 40, 24, 4, 44, DK); k.box(48, -84, 38, 22, 48, 2, A); // equipment shed
       fx.rotor(30, 45, 90, 18, 10, 'cross'); k.box(30, 45, 18, 18, 82, 6, SL); // rooftop fan
     } : null);
+    if (meth[tm]) site('meth', (k, g) => { // drug lab (Cartel only): the cream-and-brown camper from the desert, a chimney with a hood, a lamp, barrels and a canopy
+      const fx = fxOf(g), CREAM = '#e6dcc0', BR = '#7a5a3a', RUST = '#8a4b2a';
+      k.box(0, 0, 66, 150, 14, 52, CREAM); k.box(0, 0, 68, 152, 66, 5, '#d4c9aa'); // body and roof
+      k.box(0, 0, 68, 152, 36, 7, BR); // brown stripe along the side
+      k.box(0, -86, 62, 26, 14, 40, '#d9cfb3'); k.box(0, -99, 56, 4, 30, 18, WN); // cab-over front with a windscreen
+      k.box(0, 80, 56, 12, 14, 52, '#cfc4a5'); // rear
+      for (const s of [-1, 1]) {
+        k.box(s * 34, -10, 2, 34, 40, 20, WN); k.box(s * 34, 38, 2, 22, 40, 20, WN); // windows
+        for (const y of [-52, 48]) k.box(s * 33, y, 8, 26, 4, 22, DK); // wheels
+      }
+      k.box(34, -56, 3, 22, 14, 38, BR); // door
+      k.cyl(-14, 20, 7, 71, 46, '#7f8a92'); k.cyl(-14, 20, 11, 113, 5, '#5a656d'); // chimney pipe and hood
+      k.cyl(20, -30, 9, 71, 7, DK); k.box(16, 48, 24, 24, 71, 10, '#c9bf9f'); // roof vent and air conditioner
+      for (const [x, y, c] of [[-48, 40, RUST], [-52, 56, '#3f6b3a'], [-46, 70, RUST]]) k.cyl(x, y, 9, 4, 22, c); // barrels
+      for (const x of [-40, 40]) k.cyl(x, -112, 2, 4, 40, DK); k.box(0, -112, 90, 26, 44, 3, '#b9b19a'); // canopy over the front
+      fx.blink(-14, 20, 125, '#b8e03a', tm + 1.3);
+    });
     site('sat', sat[tm] ? (k, g) => { // satellite station: a radio telescope - truss pedestal with stairs, a yoke, a big tilted dish with a ribbed back and a feed on four legs
       const WH = '#eef2f5', v = (x, y, z) => new THREE.Vector3(x * S, z * S, y * S);
       const beam = (par, a, b, t, col) => { // a square bar from a to b (vectors in the parent's space)
@@ -571,6 +678,21 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.4; beam(el, L(Math.cos(a) * R * 0.82, D * 0.67 + 12, Math.sin(a) * R * 0.82), L(0, 120, 0), 2.4, WH); } // the four feed legs
       const feed = new THREE.Mesh(BOX, mat(DK, false)); feed.scale.set(12 * S, 14 * S, 12 * S); feed.position.y = 124 * S; el.add(feed);
     } : null);
+    // the weapons factory and the airfield at the back, each with its road to the barracks
+    for (const [key, make] of [['factory', buildFactory], ['airfield', buildAirfield]]) {
+      const { back, side } = WORKS[key];
+      add(-back / Q, side / Q, (k, g) => {
+        g.scale.setScalar(YARD_SCALE);
+        const edge = (back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / YARD_SCALE, half = 215;
+        k.box((edge + half) / 2, 0, edge - half, 44, 0, 1.6, skin() === 'desert' ? '#a98c60' : CON);
+        make({ P: parts(S), g, A, tm, S, mat, fx: fxOf(g) });
+      });
+    }
+    // the landing places of the bombers: one stands from the start, each upgrade of the airfield adds one
+    for (let i = 0; i <= (air[tm] || 0); i++) {
+      const { back, side } = AIRFIELD.pads[i];
+      add(-back / Q, side / Q, (k, g) => buildPad({ P: parts(S), g, A, i, mat, fx: fxOf(g) }));
+    }
     // ground fence: posts and two wires (groundBase)
     const HL = H / 2 / Q, back = (BASE_DEPTH - 30) / Q;
     for (let ly = -HL + 2; ly <= HL - 2; ly += 26) add(-back, ly, (k) => { k.box(0, 0, 2, 2, 0, 11, '#7c8a96'); });
@@ -584,11 +706,11 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
   const pumps = movers.map((p) => { // added after baking, so they stay free to move
     if (FX_KINDS.has(p.kind)) return makeFx(p, out);
     if (p.kind === 'fn') { // a building's own machinery (base-*.js): make(group) builds it at the site after baking and returns tick(t, dt, on)
-      const at = new THREE.Group(); at.position.copy(p.g.position); at.quaternion.copy(p.g.quaternion); out.add(at);
+      const at = new THREE.Group(); at.position.copy(p.g.position); at.quaternion.copy(p.g.quaternion); at.scale.copy(p.g.scale); out.add(at);
       return { kind: 'fn', team: p.team, tick: p.make(at) };
     }
     const at = new THREE.Group(), part = new THREE.Group();
-    at.position.copy(p.g.localToWorld(new THREE.Vector3(p.x * S, 0, p.y * S))); at.quaternion.copy(p.g.quaternion);
+    at.position.copy(p.g.localToWorld(new THREE.Vector3(p.x * S, 0, p.y * S))); at.quaternion.copy(p.g.quaternion); at.scale.copy(p.g.scale);
     at.add(part); out.add(at);
     if (p.kind === 'dish') { at.position.copy(p.g.position); p.az.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); part.add(p.az); return { ...p, part }; }
     const k = kit(part, false), rod = kit(at, false).box(p.kind === 'pump' ? 42 : 0, 0, 3, 3, 0, 1, '#93a1ad');
@@ -604,7 +726,7 @@ const FX_KINDS = new Set(['flag', 'rotor', 'blink', 'pulse', 'steam']);
 const PUFF = new THREE.SphereGeometry(1, 8, 6), LIGHT = new THREE.BoxGeometry(1, 1, 1);
 function makeFx(p, out) {
   const at = new THREE.Group();
-  at.position.copy(p.g.localToWorld(new THREE.Vector3(p.x * S, p.z * S, p.y * S))); at.quaternion.copy(p.g.quaternion);
+  at.position.copy(p.g.localToWorld(new THREE.Vector3(p.x * S, p.z * S, p.y * S))); at.quaternion.copy(p.g.quaternion); at.scale.copy(p.g.scale);
   out.add(at);
   if (p.kind === 'flag') { // a cloth on a grid: the wave runs along it, growing towards the free end
     const geo = new THREE.PlaneGeometry(p.len * S, p.hgt * S, 10, 4);

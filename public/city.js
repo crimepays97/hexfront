@@ -116,6 +116,27 @@ export function cityHit(city, x, y, pad = 0) {
   return null;
 }
 
+/** Height of the top of a house in field units (a kit unit is 1.15 field units, a storey 58, the deck 1.5; the same numbers as roofZ in house-up.js, for the whole footprint). */
+export const houseTop = (c) => 1.15 * (2 + (c.fl || 0) * 58 + 1.5);
+/** Line of sight from a roof: from (ax,ay) at height az to (bx,by) at height bz. A house only blocks when its top is above the line where the line crosses it
+ *  (low houses are looked over, high ones block), the house the eye stands on (own) never does. Plain loop over the houses, only used for the few eyes on roofs. */
+export function cityBlockedHigh(city, ax, ay, az, bx, by, bz = 0, own = null) {
+  const dx = bx - ax, dy = by - ay;
+  for (const c of city) {
+    if (c === own || c.dead || c.low) continue;
+    const x0 = c.x - c.hw, x1 = c.x + c.hw, y0 = c.y - c.hh, y1 = c.y + c.hh;
+    if ((ax < x0 && bx < x0) || (ax > x1 && bx > x1) || (ay < y0 && by < y0) || (ay > y1 && by > y1)) continue;
+    let t0 = 0, t1 = 1;
+    if (Math.abs(dx) < 1e-9) { if (ax < x0 || ax > x1) continue; }
+    else { let a = (x0 - ax) / dx, e = (x1 - ax) / dx; if (a > e) { const t = a; a = e; e = t; } if (a > t0) t0 = a; if (e < t1) t1 = e; if (t0 > t1) continue; }
+    if (Math.abs(dy) < 1e-9) { if (ay < y0 || ay > y1) continue; }
+    else { let a = (y0 - ay) / dy, e = (y1 - ay) / dy; if (a > e) { const t = a; a = e; e = t; } if (a > t0) t0 = a; if (e < t1) t1 = e; if (t0 > t1) continue; }
+    const zIn = az + (bz - az) * t0, zOut = az + (bz - az) * t1;
+    if (houseTop(c) > Math.min(zIn, zOut)) return true;
+  }
+  return false;
+}
+
 /** Does the straight line from (ax,ay) to (bx,by) cross a standing house? Shooters inside a house are not blocked by their own. */
 export function cityBlocked(city, ax, ay, bx, by, pad = 0) {
   return !!cityFirst(city, ax, ay, bx, by, pad, true);

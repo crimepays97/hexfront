@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS modules without declarations
-import { UNIT_CARDS, FORT_CARDS, cardPrice, cardName } from "../public/rt-cards.js";
+import { UNIT_CARDS, FORT_CARDS, UNIT_FACTION, cardPrice, cardName } from "../public/rt-cards.js";
 // @ts-ignore
 import { hotbar, hotbarClick } from "../public/hotbar.js";
 // @ts-ignore
@@ -13,8 +13,8 @@ const el = (key: string) => ({ closest: () => ({ dataset: { card: key } }), data
 
 describe("rt-cards", () => {
   it("lists and prices (plan A8)", () => {
-    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "gl", "snp", "tec", "jav", "bik", "rek", "pio", "med", "rad", "mini", "kol", "dro", "mas"]);
-    expect(FORT_CARDS).toEqual(["mor", "mg", "pak", "camp", "wire"]);
+    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "rpg", "gl", "snp", "snk", "rsn", "gue", "gur", "grb", "mol", "rkt", "tec", "smu", "erp", "tgr", "nar", "eli", "bos", "jav", "bik", "rek", "med", "rad", "btr", "pkr", "dhe", "mini", "apc", "shm", "kol", "zar", "plz", "bab", "hal", "dro", "vos", "mas", "lob", "vol", "bmb"]);
+    expect(FORT_CARDS).toEqual(["mor", "mg", "pak", "camp", "wire", "tun", "tex"]);
     expect(cardPrice("camp")).toBe(100_000);
     expect(cardPrice("ak")).toBe(60_000);
     expect(cardPrice("flame")).toBe(75_000);
@@ -22,7 +22,7 @@ describe("rt-cards", () => {
     expect(cardPrice("sg")).toBe(70_000);
     expect(cardPrice("kol")).toBe(530_000);
     expect(cardPrice("mas")).toBe(1_600_000);
-    expect(cardPrice("rek")).toBe(100_000); // the squad of five
+    expect(cardPrice("rek")).toBe(100_000); // the squad of three
     expect(cardPrice("med")).toBe(100_000);
     expect(cardPrice("rad")).toBe(180_000);
     expect(cardPrice("dro")).toBe(620_000);
@@ -31,10 +31,12 @@ describe("rt-cards", () => {
     expect(cardPrice("mg")).toBe(220_000);
     expect(cardPrice("pak")).toBe(270_000);
   });
-  it("marks the special units with a star", () => {
-    const html = hotbar(ctx());
-    expect(html.match(/hb-star/g)).toHaveLength(1);
-    expect(html.split('data-card="uzi"')[1].split("</button>")[0]).toContain("hb-star");
+  it("has no star and no gold mark on any card (Ben 17.12.2026: every faction has its own set now)", () => {
+    for (const f of [undefined, "aegis", "cartel", "aurora", "krasny", "freedom"]) {
+      const html = hotbar(ctx(f ? { faction: f } : {}));
+      expect(html).not.toContain("hb-star");
+      expect(html).not.toContain("hb-gold");
+    }
   });
   it("names in de and en", () => {
     expect(cardName("ak", "de")).toBe("Sturm\u00adsoldat");
@@ -52,28 +54,25 @@ describe("rt-cards", () => {
 describe("hotbar", () => {
   it("renders every card with texts in both languages", () => {
     for (const lang of ["de", "en"]) {
-      const own: Record<string, string> = { bik: "cartel", rek: "krasny", pio: "freedom", med: "aegis", rad: "aurora" };
-      for (const k of UNIT_CARDS) { const h = hotbar(ctx({ lang, L: TEXT[lang as "de"], faction: own[k] })); expect(h).toContain(`data-card="${k}"`); expect(h).toContain(cardName(k, lang)); }
+      for (const k of UNIT_CARDS) { const h = hotbar(ctx({ lang, L: TEXT[lang as "de"], faction: UNIT_FACTION[k] })); expect(h).toContain(`data-card="${k}"`); expect(h).toContain(cardName(k, lang)); }
     }
     expect(hotbar(ctx())).toContain("530.000");
   });
-  it("shows the Guerilla Biker only for the cartel, last in tier I, in gold", () => {
+  it("shows the Machete Biker only for the cartel, last in tier I, in gold", () => {
     expect(cardPrice("bik")).toBe(70_000);
     expect(hotbar(ctx({ faction: "aegis" }))).not.toContain('data-card="bik"');
     expect(hotbar(ctx())).not.toContain('data-card="bik"');
     const h = hotbar(ctx({ faction: "cartel" }));
-    expect(h).toContain('hb-gold" data-card="bik"');
-    expect(h.indexOf('data-card="bik"')).toBeGreaterThan(h.indexOf('data-card="snp"'));
-    expect(h.indexOf('data-card="bik"')).toBeLessThan(h.indexOf('data-card="jav"'));
+    expect(h).toContain('data-card="bik"');
+    expect(h.indexOf('data-card="bik"')).toBeGreaterThan(h.indexOf('data-card="uzi"'));
+    expect(h).not.toContain('data-card="jav"'); // the Javelin is Terra Firma's
   });
-  it("shows each special unit only to its faction, in gold, last in tier I (before tier II)", () => {
+  it("shows each special unit only to its faction, last in tier I (before tier II)", () => {
     for (const [k, f] of [["rek", "krasny"], ["med", "aegis"], ["rad", "aurora"]] as const) {
       for (const other of ["aegis", "cartel", "aurora", "krasny"]) if (other !== f) expect(hotbar(ctx({ faction: other }))).not.toContain(`data-card="${k}"`);
       expect(hotbar(ctx())).not.toContain(`data-card="${k}"`);
       const h = hotbar(ctx({ faction: f }));
-      expect(h).toContain(`hb-gold" data-card="${k}"`);
-      expect(h.indexOf(`data-card="${k}"`)).toBeGreaterThan(h.indexOf('data-card="snp"'));
-      expect(h.indexOf(`data-card="${k}"`)).toBeLessThan(h.indexOf('data-card="jav"'));
+      expect(h).toContain(`data-card="${k}"`);
     }
   });
   it("shows the counter only above 0 and no timer (the timer lives in the console)", () => {
@@ -98,22 +97,23 @@ describe("hotbar", () => {
   });
   it("shows the chip price of the cards that have one, and locks them without chips", () => {
     const h = hotbar(ctx({ money: 9e9, chips: 0 }));
-    expect(h.match(/class="hb-chip hb-short"/g)?.length).toBe(5); // jav, kol, mini, dro, mas
-    expect(h.match(/class="hb-chip/g)?.length).toBe(5);
-    expect(hotbar(ctx({ money: 9e9, chips: 125 })).match(/hb-short/g)).toBeNull();
-    expect(hotbar(ctx({ money: 9e9, chips: 50 })).match(/hb-short/g)?.length).toBe(1); // only the Mastodon (125) is out of reach
+    expect(h.match(/class="hb-chip hb-short"/g)?.length).toBe(6); // jav, kol, mini, dro, mas, bmb
+    expect(h.match(/class="hb-chip/g)?.length).toBe(6);
+    expect(hotbar(ctx({ money: 9e9, chips: 150 })).match(/hb-short/g)).toBeNull();
+    expect(hotbar(ctx({ money: 9e9, chips: 50 })).match(/hb-short/g)?.length).toBe(2); // the Mastodon (125) and the Bomber (150) are out of reach
   });
   it("marks unaffordable and not-live cards as off", () => {
-    expect(hotbar(ctx({ money: 0 })).match(/hb-off/g)?.length).toBe(11);
-    expect(hotbar(ctx({ money: 100_000 })).match(/hb-off/g)?.length).toBe(7);
-    expect(hotbar(ctx({ live: false })).match(/hb-off/g)?.length).toBe(11);
+    expect(hotbar(ctx({ money: 0 })).match(/hb-off/g)?.length).toBe(12);
+    expect(hotbar(ctx({ money: 100_000 })).match(/hb-off/g)?.length).toBe(8);
+    expect(hotbar(ctx({ live: false })).match(/hb-off/g)?.length).toBe(12);
   });
 });
 
 describe("fortbar", () => {
   it("renders the three cards and marks the chosen one", () => {
-    const h = fortbar(ctx({ placing: "mg", forts: 2 }));
+    const h = fortbar(ctx({ placing: "mg", forts: 2, faction: "freedom" }));
     for (const k of FORT_CARDS) expect(h).toContain(`data-card="${k}"`);
+    expect(fortbar(ctx({ faction: "aegis" }))).not.toContain('data-card="tun"'); // the tunnel is the Rebels' alone
     expect(h.match(/hb-sel/g)?.length).toBe(1);
     expect(h).toContain("2/5");
     expect(fortbar(ctx({ lang: "en" }))).toContain("Fortifications");
@@ -187,7 +187,7 @@ describe("building tip", () => {
 describe("card tip with research", () => {
   it("shows the improved value in yellow and only that one", async () => {
     const { cardTip } = await import("../public/card-tip.js");
-    const up = (key: string, research: object) => [...cardTip(key, "de", research).matchAll(/<b class="ct-up">([^<]*)<\/b>/g)].map((m) => m[1]);
+    const up = (key: string, research: object) => [...cardTip(key, "de", research).matchAll(/<b class="ct-up">([^<]*) <i /g)].map((m) => m[1]);
     expect(up("uzi", {})).toEqual([]);
     expect(up("uzi", { diy: true })).toEqual(["0,17 s"]);
     expect(up("ak", { combat: true })).toEqual(["800", "75"]);

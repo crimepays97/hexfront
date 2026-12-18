@@ -3,7 +3,7 @@
 // Hooks (delegation on #hotbar): data-card="KEY" on each .hb-card; left click -> hotbarClick(ctx, el, false), contextmenu -> hotbarClick(ctx, el, true).
 // Stylesheet: hotbar.css (+ tablet-kit.css variables). Locked cards stay buttons (no `disabled`) so the right click still reaches us to take an order back.
 import { icon } from './tablet-icons.js';
-import { UNIT_FACTION, UNIT_CARDS, CARD_ICON, TIER, TIER_PLACES, placesOf, SPECIAL, cardName, cardPrice, chipPrice, unitPrice, unitChips } from './rt-cards.js';
+import { UNIT_FACTION, UNIT_CARDS, CARD_ICON, TIER, TIER_PLACES, placesOf, unitOpen, cardName, cardPrice, chipPrice, unitPrice, unitChips, unitScrap } from './rt-cards.js';
 
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 export const num = (v, lang) => Math.round(v).toLocaleString(lang === 'de' ? 'de' : 'en');
@@ -14,11 +14,10 @@ export const priceK = (v, lang) => {
   return `${k.toLocaleString(lang === 'de' ? 'de' : 'en', { maximumFractionDigits: 1 })} K`;
 };
 
-const STAR = '<svg class="hb-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3 6.6 7.2.8-5.4 4.8 1.5 7.1L12 17.500l-6.3 3.600 1.500-7.100L1.8 9.2l7.200-.8z"/></svg>';
 
 const T = {
-  de: { tick: 'Nächster Tick', s: 's', title: 'Einheiten', tip: 'Klick: +1 Dauerbestellung (einmal bezahlt, jeder Tick) · Rechtsklick: −1 · mit Shift: 5', need: 'zu teuer', needChips: 'zu wenig Mikrochips', chipsAria: (n) => `${n} Mikrochips`, full: 'Bestellung voll', off: 'nicht im Kampf', places: (n) => (n === 1 ? 'belegt 1 Platz' : `belegt ${n} Plätze`) },
-  en: { tick: 'Next tick', s: 's', title: 'Units', tip: 'Click: +1 standing order (paid once, every tick) · Right click: −1 · with Shift: 5', need: 'too expensive', needChips: 'not enough microchips', chipsAria: (n) => `${n} microchips`, full: 'order full', off: 'not in battle', places: (n) => (n === 1 ? 'takes 1 place' : `takes ${n} places`) },
+  de: { tick: 'Nächster Tick', s: 's', title: 'Einheiten', tip: 'Klick: +1 Dauerbestellung (einmal bezahlt, jeder Tick) · Rechtsklick: −1 · mit Shift: 5', need: 'zu teuer', needChips: 'zu wenig Mikrochips', chipsAria: (n) => `${n} Mikrochips`, needScrap: 'zu wenig Schrott', scrapAria: (n) => `${n} Schrott`, full: 'Bestellung voll', off: 'nicht im Kampf', places: (n) => (n === 1 ? 'belegt 1 Platz' : `belegt ${n} Plätze`) },
+  en: { tick: 'Next tick', s: 's', title: 'Units', tip: 'Click: +1 standing order (paid once, every tick) · Right click: −1 · with Shift: 5', need: 'too expensive', needChips: 'not enough microchips', chipsAria: (n) => `${n} microchips`, needScrap: 'not enough scrap', scrapAria: (n) => `${n} scrap`, full: 'order full', off: 'not in battle', places: (n) => (n === 1 ? 'takes 1 place' : `takes ${n} places`) },
 };
 
 // places the order takes: 1, 3, 5 or 7 by the tier (as queueTotal in rt.js)
@@ -34,28 +33,29 @@ export function hotbar(ctx) {
   const lang = ctx.lang === 'de' ? 'de' : 'en';
   const t = T[lang];
   const q = ctx.queue || {};
-  const money = Number(ctx.money) || 0, chips = Number(ctx.chips) || 0;
+  const money = Number(ctx.money) || 0, chips = Number(ctx.chips) || 0, scrap = Number(ctx.scrap) || 0;
   const max = Number(ctx.maxQueue) || 0, total = queueSum(q), full = max > 0 && total >= max;
   const card = (key) => {
-    const price = unitPrice(key, ctx.faction), n = q[key] || 0, cp = unitChips(key, ctx.faction), poor = money < price, noChips = chips < cp;
+    const price = unitPrice(key, ctx.faction, ctx.research), n = q[key] || 0, cp = unitChips(key, ctx.faction, ctx.research), poor = money < price, noChips = chips < cp, sp = unitScrap(key, ctx.faction, ctx.research), noScrap = scrap < sp;
     const noRoom = max > 0 && total + placesOf(key) > max;
-    const off = !ctx.live || poor || noChips || noRoom;
+    const off = !ctx.live || poor || noChips || noScrap || noRoom;
     const name = cardName(key, lang);
-    const why = !ctx.live ? t.off : noRoom ? t.full : poor ? t.need : noChips ? t.needChips : `${t.places(placesOf(key))} · ${t.tip}`;
-    return `<button type="button" class="hb-card hb-u${SPECIAL[key] ? ' hb-gold' : ''}${off ? ' hb-off' : ''}${n > 0 ? ' hb-on' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${name} · ${SPECIAL[key] ? `${lang === 'de' ? 'Spezialeinheit der' : 'Special Unit of the'} ${SPECIAL[key]} · ` : ''}${num(price, lang)} $${cp ? ` · ${t.chipsAria(cp)}` : ''} · ${why}`)}">` +
+    const why = !ctx.live ? t.off : noRoom ? t.full : poor ? t.need : noChips ? t.needChips : noScrap ? t.needScrap : `${t.places(placesOf(key))} · ${t.tip}`;
+    return `<button type="button" class="hb-card hb-u${off ? ' hb-off' : ''}${n > 0 ? ' hb-on' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${name} · ${num(price, lang)} $${cp ? ` · ${t.chipsAria(cp)}` : ''}${sp ? ` · ${t.scrapAria(sp)}` : ''} · ${why}`)}">` +
       `<span class="hb-art" aria-hidden="true"></span><span class="hb-img">${icon(CARD_ICON[key], { size: 30 })}</span>` + // the picture (card-art, game.js) covers the icon; no name on the card: it stands in the hover window and in the aria label
       `<span class="hb-price">${priceK(price, lang)}</span>` +
       (cp ? `<i class="hb-chip${noChips ? ' hb-short' : ''}">${icon('chip', { size: 11 })}${cp}</i>` : '') +
-      (n > 0 ? `<b class="hb-count">${n}</b>` : '') + (SPECIAL[key] ? STAR : '') + `</button>`;
+      (sp ? `<i class="hb-chip${noScrap ? ' hb-short' : ''}">${icon('scrap', { size: 11 })}${sp}</i>` : '') +
+      (n > 0 ? `<b class="hb-count">${n}</b>` : '') + `</button>`;
   };
   const cards = [1, 2, 3, 4].map((tier) => {
-    const keys = UNIT_CARDS.filter((k) => TIER[k] === tier && (!UNIT_FACTION[k] || UNIT_FACTION[k] === ctx.faction || (k === 'uzi' && !ctx.faction && !ctx.noHood)));
+    const keys = UNIT_CARDS.filter((k) => TIER[k] === tier && unitOpen(k, ctx.faction) && !(k === 'uzi' && !ctx.faction && ctx.noHood));
     const open = !!ctx.open?.includes(tier), ordered = keys.reduce((a, k) => a + (q[k] > 0 ? q[k] : 0), 0), label = `Tier ${ROMAN[tier]}`;
     return `<div class="hb-tier${open ? ' hb-open' : ''}"><button type="button" class="hb-tb" data-tier="${tier}" aria-expanded="${open}" title="${esc(`${label}: ${t.places(TIER_PLACES[tier])}`)}">` +
       `<span class="hb-ti">${icon(TIER_ICON[tier], { size: 24 })}</span><span class="hb-tier-l">${label}</span><b class="hb-pts hb-pts${tier}">+${TIER_PLACES[tier]}</b>` +
       (ordered ? `<b class="hb-tn">${ordered}</b>` : '') + `<span class="hb-arrow" aria-hidden="true">▶</span></button><div class="hb-row">${tier === 1 && ctx.lead ? `<span class="hb-lead">${ctx.lead}<b class="hb-pts hb-zero" title="${esc(t.places(0))}">+0</b></span>` : ''}${keys.map(card).join('')}</div></div>`;
   }).join('');
-  const head = max > 0 ? `<div class="hb-tick hb-fort${full ? ' hb-full' : ''}" title="${esc(full ? t.full : t.title)}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts">${total}/${max}</b></div>` : '';
+  const head = max > 0 ? `<div class="hb-tick hb-fort${full ? ' hb-full' : ''}" title="${esc(full ? t.full : t.title)}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts${max > (Number(ctx.baseQueue) || max) ? ' hb-boss' : ''}">${total}/${max}</b></div>` : '';
   return head + `<div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;
 }
 
@@ -66,6 +66,7 @@ export function hotbarClick(ctx, el, right) {
   if (!ctx.live || !UNIT_CARDS.includes(key)) return null;
   if (right) return (ctx.queue?.[key] || 0) > 0 ? { type: 'queue', key, d: -1 } : null; // with Shift the caller takes five
   if ((Number(ctx.maxQueue) || 0) > 0 && queueSum(ctx.queue) + placesOf(key) > Number(ctx.maxQueue)) return null; // no room left for it
-  if ((Number(ctx.chips) || 0) < unitChips(key, ctx.faction)) return null;
-  return (Number(ctx.money) || 0) >= unitPrice(key, ctx.faction) ? { type: 'queue', key, d: 1 } : null;
+  if ((Number(ctx.chips) || 0) < unitChips(key, ctx.faction, ctx.research)) return null;
+  if ((Number(ctx.scrap) || 0) < unitScrap(key, ctx.faction, ctx.research)) return null;
+  return (Number(ctx.money) || 0) >= unitPrice(key, ctx.faction, ctx.research) ? { type: 'queue', key, d: 1 } : null;
 }

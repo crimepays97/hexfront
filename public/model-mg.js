@@ -14,7 +14,7 @@ const GZ = 0.5;   // the ground surface
 const AZ = 8.2;   // height of the bore axis
 const MANX = -8.2; // where the gunner's origin stands
 
-export function buildMg({ g, mat, S, sh, style = styleOf(), compact = false, lv = 1 }) { // compact: the roof version, no pit, no bags, no stores (house-up.js)
+export function buildMg({ g, mat, S, sh, style = styleOf(), compact = false, lv = 1, crew = '' }) { // compact: the roof version, no pit, no bags, no stores (house-up.js)
   const team = style === 'team', camo = style === 'camo';
   const BODY = team ? sh.T : PAL.OLIVE, BODY_D = team ? sh.D : PAL.OLIVE_D;
   const base = new THREE.Group(), tg = new THREE.Group(), gun = new THREE.Group(), belt = new THREE.Group();
@@ -153,7 +153,7 @@ export function buildMg({ g, mat, S, sh, style = styleOf(), compact = false, lv 
   man.userData.crew = true; // marks the gunner's group for wrecks
   man.add(lean); tg.add(man);
   const gz = AZ + 0.4 - mz, gx = -4.6 - MANX;
-  const d = buildSoldier({ g: lean, mat, S, sh, armed: false, grip: [[gx, 1.4, gz], [gx, -1.4, gz]] });
+  const d = buildSoldier({ g: lean, mat, S, sh, armed: false, weapon: crew, grip: [[gx, 1.4, gz], [gx, -1.4, gz]] });
   noShadow(lean);
   poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false);
   for (const l of d.legs) { l.hip.rotation.z = 1.4; l.knee.rotation.z = -0.55; l.foot.rotation.z = -0.85; l.hip.rotation.y = -0.28 * l.side; }

@@ -1,9 +1,10 @@
 // card-tip.js - hologram pop above a card of the unit bar or the fortification bar: damage per shot, health, attack interval,
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
-import { statsFor, FORT_KINDS, FORT_LV, STRIKE, EMP, MAS_SPLASH, TANK_SPLASH, UNITS, WEAPONS } from './sim.js';
-import { cardName, chipPrice, REK, SPECIAL } from './rt-cards.js';
+import { statsFor, FORT_KINDS, FORT_LV, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS } from './sim.js';
+import { cardName, chipPrice, unitChips, unitScrap, scrapPrice, REK } from './rt-cards.js';
 import { RADAR } from './radar.js';
 import { esc, num } from './hotbar.js';
+import { facMods } from './factions.js';
 import { RT, VEHICLE, workerPrice } from './rt.js';
 import { yardText } from './yard.js';
 
@@ -13,24 +14,25 @@ const T = {
 };
 
 /** Numbers of one card (unit or fortification) with what the own team has researched. */
-export function cardStats(key, research = {}) {
-  if (key === 'rek') { const s = cardStats('uzi', research); return s && { ...s, hp: REK.hp * (research.kevlar ? 1.2 : 1) }; } // the squad: the Hoodlum with 40 HP
+export function cardStats(key, research = {}, faction) {
+  if (key === 'rek') { const s = cardStats('ak', research, faction); return s && { ...s, dmg: REK.d, range: REK.r + (research.combat ? 100 : 0), cd: REK.cd, hp: REK.hp * (research.kevlar ? 1.2 : 1) * facMods(faction).hp }; } // the squad: the AK with its own HP, range and rate of fire
   const s = baseStats(key);
   if (!s) return null;
   const fl = FORT_KINDS.has(key) ? (research.fort3 ? 3 : research.fort2 ? 2 : 1) : undefined; // the level of the emplacements
-  const soldier = !!WEAPONS[key], d = statsFor({ research: [research] }, { t: soldier ? 'sol' : key, w: soldier ? key : undefined, team: 0, lv: fl }), base = statsFor({}, { t: soldier ? 'sol' : key, w: soldier ? key : undefined, team: 0 });
-  // only what a research changed is taken over, everything else stays the card's own number
+  const soldier = !!WEAPONS[key], d = statsFor({ research: [research], fac: [facMods(faction)] }, { t: soldier ? 'sol' : key, w: soldier ? key : undefined, team: 0, lv: fl }), base = statsFor({}, { t: soldier ? 'sol' : key, w: soldier ? key : undefined, team: 0 });
+  // only what a research or the faction changed is taken over, everything else stays the card's own number
   for (const [own, sim] of [['dmg', 'd'], ['cd', 'cd'], ['range', 'r'], ['speed', 's']]) if (d[sim] !== base[sim]) s[own] = d[sim];
   if (soldier ? research.kevlar : research.armor && VEHICLE[key]) s.hp *= 1.2;
   if (fl > 1) s.hp = Math.round(s.hp * FORT_LV[fl].hp);
+  s.hp *= facMods(faction).hp;
   return s;
 }
 
 function baseStats(key) {
   const w = WEAPONS[key], u = UNITS[key];
-  if (w) return { dmg: w.d, hp: w.hp ?? UNITS.sol.hp, cd: w.cd, range: w.r, speed: w.s ?? UNITS.sol.s, hits: w.aa ? 'air' : w.armorOnly ? (w.antiAir ? 'vehair' : 'veh') : w.noAir ? 'ground' : 'both' };
+  if (w) return { dmg: w.d, hp: w.hp ?? UNITS.sol.hp, cd: w.cd, range: w.r, speed: w.s ?? UNITS.sol.s, fuel: w.burn, hits: w.aa ? 'air' : w.armorOnly ? (w.antiAir ? 'vehair' : 'veh') : w.noAir ? 'ground' : 'both' };
   if (!u) return null;
-  return { dmg: u.d, hp: u.hp, cd: u.cd, range: u.r, min: u.min, speed: u.s, fuel: u.fuel, hits: u.aa ? 'air' : u.noAir ? 'ground' : 'both' };
+  return { dmg: u.d, hp: u.hp, cd: u.cd, range: u.r, min: u.min, speed: u.s, fuel: u.fuel, burn: u.burn, hits: u.aa ? 'air' : u.noAir ? 'ground' : 'both' };
 }
 
 /** Splash of one card as [damage, radius] rings, inner first; null when it only hurts its target. */
@@ -42,7 +44,8 @@ export function cardSplash(key, research = {}) {
   if (w) return null;
   if (u?.spl) return [[u.d, u.sp], [u.d * u.splF, u.spl]];
   if (u?.burst) return [[u.d, u.burst]];
-  if (key === 'kol') return [[u.d * TANK_SPLASH.share, TANK_SPLASH.r]];
+  if (key === 'kol' || key === 'zar' || key === 'plz') return [[u.d * TANK_SPLASH.share, TANK_SPLASH.r]];
+  if (key === 'lob') return [[u.d * u.splash, u.blast]];
   if (key === 'mas') return [[u.d * MAS_SPLASH.share, MAS_SPLASH.r]];
   return null;
 }
@@ -51,23 +54,52 @@ export function cardSplash(key, research = {}) {
 const DESC = {
   de: {
     uzi: 'Der eine arbeitslose Homie.',
-    rek: 'Kanonenfutter: fünf Mann je Karte, schlecht ausgerüstet, aber mit der Waffe des Hoodlums. Halten wenig aus, kommen in Masse.',
-    med: 'Alter Sanitätswagen: heilt alle eigenen Einheiten und Stellungen in seinem Kreis um 20 Leben pro Sekunde. Greift nie an.',
+    rek: 'Kanonenfutter: drei Mann je Karte, schlecht ausgerüstet, aber mit AK-47. Zäh und weitreichend, aber langsam am Abzug.',
+    med: 'Alter Sanitätswagen: heilt alle eigenen Einheiten und Stellungen in seinem Kreis um 40 Leben pro Sekunde. Greift nie an.',
     rad: 'Radarwagen mit Satellitenschüssel: ein Drehstrahl zeigt dir Gegner im Umkreis als Ping, auch im Nebel. Greift nie an.',
-    rek: 'Kanonenfutter: fünf Mann je Karte, schlecht ausgerüstet, aber mit der Waffe des Hoodlums. Halten wenig aus, kommen in Masse.',
-    med: 'Alter Sanitätswagen: heilt alle eigenen Einheiten und Stellungen in seinem Kreis um 20 Leben pro Sekunde. Greift nie an.',
+    rek: 'Kanonenfutter: drei Mann je Karte, schlecht ausgerüstet, aber mit AK-47. Zäh und weitreichend, aber langsam am Abzug.',
+    med: 'Alter Sanitätswagen: heilt alle eigenen Einheiten und Stellungen in seinem Kreis um 40 Leben pro Sekunde. Greift nie an.',
     rad: 'Radarwagen mit Satellitenschüssel: ein Drehstrahl zeigt dir Gegner im Umkreis als Ping, auch im Nebel. Greift nie an.',
     bik: 'Fährt mit Vollgas an Infanterie vorbei und schlägt mit der Machete zu: ein Treffer, ein Kopf weniger. Dreht im Bogen und kommt wieder. Gegen Fahrzeuge machtlos.',
     ak: 'Billiges Rückgrat jeder Welle: schnelles Feuer, solide Reichweite.',
+    gur: 'Guerillero zu Pferd: Tempo 110 und das Pferd als Zusatzleben (200), es wird zuerst getroffen. Stirbt das Pferd, kämpft der Reiter zu Fuß weiter, mit den Werten eines normalen Guerilleros.',
+    rkt: 'Panzerfaust der Rebellen: fliegt fast gerade, trifft alles (auch Infanterie) und sprengt wie ein Grenadier, nur größer. Etwas schwächer und kürzer als der Javelin, dafür billiger.',
+    mol: 'Wirft Brandflaschen: Flächenschaden wie der Grenadier, sprengt dichte Infanteriegruppen auseinander. Nur Boden.',
+    grb: 'Gräbt für die Rebellen Tunnel: ist ein eigener Tunneleingang in Reichweite, geht er unter die Erde und gräbt dort 50 Länge pro Sekunde. Handfeuerwaffe, Reichweite wie der Hoodlum.',
+    tex: 'Ein Klick, nur eine Stelle. Bis zur eigenen Stadtgrenze, aber nur hinter deinen Einheiten. Nach 5 s Bau erscheinen alle neuen Einheiten hier statt an deiner Basis. 1000 Leben, kann zerstört werden, läuft nie ab. Fällt er, spawnst du wieder an der Basis.',
+    tun: 'Zwei Klicks: erst den Eingang setzen, dann den Ausgang (bis 3000 weit). 5.000 je 100 Länge. Auch vor deinen Einheiten setzbar, bis ein Gräber drin ist nur ein Geist (Eingang), der Ausgang erst wenn der Tunnel durch ist. Danach nutzt ihn nur eigene Infanterie in einer Richtung, unterirdisch und unsichtbar. Der Eingang hat 100 Leben: stirbt er vor dem Durchbruch, stirbt der Gräber mit.',
+    gue: 'Kampferfahrener Zivilist der Rebellen mit M2-Karabiner: dieselben Werte wie der Sturmsoldat, aber ohne Uniform und mit viel Erfahrung.',
     pzf: 'Holt Hubschrauber vom Himmel.',
+    rpg: 'Raketenschütze mit RPG: trifft alles am Boden mit kleiner Sprengwirkung.',
+    vos: 'Kampfhubschrauber: alle 5 s eine Salve aus 4 Raketen aus den seitlichen Werfern und ein MG unter dem Rumpf, gegen Boden und Luft.',
+    bos: 'Immer von 5 Hoodlums umgeben, Pistole. Zieht in ein eigenes Haus ein (10 s, die Leibwache umstellt es): dann +20 % Einkommen und +15 % Feuerrate für alle. Nur einer gleichzeitig; stirbt er, sind die Boni weg.',
+    nar: 'Weißer Pickup des Kartells mit drei Hoodlums: rast in Angriffsläufen am Gegner vorbei, der Beifahrer schießt in alle Richtungen, die zwei auf der Ladefläche rundum (360°), jeder auf sein eigenes Ziel, dann dreht er eine Runde.',
+    erp: 'Steht in einem eingenommenen Haus und kassiert dort 500 $/s Schutzgeld (ein Mann je Haus). Pistole zur Verteidigung.',
+    smu: 'Läufer des Kartells: kämpft nicht, sondern rennt zum gegnerischen Ende und bringt dort Bargeld (100.000 $) ein. Schießt nur im Laufen mit der Pistole.',
+    eli: 'Spezialeinheit von Krasny Vektor (nach dem Speznas): feuert schnelle Dreiersalven auf Boden- und Luftziele.',
+    apc: 'Schützenpanzer aus bestochenem Militär: Kette, Dach-MG gegen Boden und Luft, hält mehr aus als ein Jeep.',
+    shm: 'Kampfpanzer aus bestochenem Militär (Sherman-Bauart): schwere Granate, nur gegen Boden.',
+    hal: 'Hubschrauber aus bestochenem Militär: schnell, MG-Salven gegen Boden und Luft.',
+    tgr: 'Allzweck-Jeep mit MG auf dem Dach: trifft Boden- und Luftziele.',
+    vol: 'Scud-Werfer: richtet die Rakete auf und schlägt aus großer Ferne ein. Unter 750 kann er nicht feuern.',
     gl: 'Flächenschaden: sprengt dichte Infanteriegruppen auseinander.',
     jav: 'Lenkrakete gegen Fahrzeuge, Stellungen und Hubschrauber.',
     flame: 'Brennt auf kurze Distanz alles nieder und trifft auch Gegner daneben.',
-    snp: 'Größte Reichweite der Infanterie: erledigt Schützen, bevor sie feuern können.',
+    snp: 'Größte Reichweite der Infanterie: erledigt Schützen, bevor sie feuern können. Etwas mehr Reichweite als der Ochotnik.',
+    rsn: 'Der Heckenschütze der Rebellen: schießt alle 1,5 s für 40 Schaden statt alle 5,5 s für 150, also fast dieselbe Wirkung, aber viel öfter und mit etwas weniger Reichweite.',
+    pkr: 'Selbstgebaute Panzerkarre der Rebellen: 150.000 billiger als der BTR-97, ähnlich bewaffnet, aber auch Schrott aus Wracks kostet sie.',
+    plz: 'Selbstgebauter Planierpanzer der Rebellen: 150.000 billiger als der Zarewitsch, derselbe Schaden pro Sekunde, aber auch Schrott aus Wracks kostet er.',
+    snk: 'Der Scharfschütze von Krasny Vektor: etwas mehr Schaden als sein westliches Gegenstück, dafür etwas weniger Reichweite.',
     tec: 'Umgebauter Pickup mit MG: sehr schnell, jagt Infanterie, hält selbst wenig aus.',
     kol: 'Schwere Panzerung, schwere Kanone: rollt durch Infanterie.',
+    zar: 'Der Kampfpanzer von Krasny Vektor: härterer Schuss, langsameres Laden, mehr Durst.',
+    lob: 'Massiver Räumpanzer mit Flammenwerfer',
+    bab: 'Raketenwerfer: eine Salve von 16 Raketen über ein großes Gebiet, dann 10 s Nachladen im Stand.',
+    btr: 'Gepanzerter Truppentransporter: das schwere MG führt, die Männer im Inneren schießen durch die Seitenschlitze mit.',
     mas: 'Ein Schuss, ein Kampfpanzer: langsam, durstig und gegen Luftziele wehrlos.',
+    dhe: 'Selbstgebauter Hubschrauber der Rebellen: fliegt wie die Cobra, schießt mit der Minigun des Mosquito, aber nur 500 Leben und ein Pilot.',
     dro: 'Schnell und wendig aus der Luft, fliegt über jedes Hindernis.',
+    bmb: 'Legt ab dem ersten anvisierten Gegner einen Teppich aus 8 Bomben (je 500 Schaden), auch gegen Häuser. Fliegt danach zum Flugplatz und lädt 5 s nach.',
     mini: 'Minigun: mäht Infanterie nieder und holt Hubschrauber herunter.',
     mor: 'Größte Reichweite im Spiel, Flächenschaden; trifft nichts in der Nähe.',
     mg: 'Hält eine Linie: schnelles Dauerfeuer aus fester Stellung.',
@@ -77,23 +109,52 @@ const DESC = {
   },
   en: {
     uzi: 'Street Level OG.',
-    rek: 'Cannon fodder: five men per card, poorly kitted, but with the Hoodlum\'s weapon. Fragile, they come in numbers.',
-    med: 'Old field ambulance: heals every own unit and emplacement in its circle by 20 HP per second. Never attacks.',
+    rek: 'Cannon fodder: three men per card, poorly kitted, but with the AK-47. Tough and long-ranged, but slow on the trigger.',
+    med: 'Old field ambulance: heals every own unit and emplacement in its circle by 40 HP per second. Never attacks.',
     rad: 'Radar truck with a satellite dish: a sweeping beam shows enemies in range as pings, fog or not. Never attacks.',
-    rek: 'Cannon fodder: five men per card, poorly kitted, but with the Hoodlum\'s weapon. Fragile, they come in numbers.',
-    med: 'Old field ambulance: heals every own unit and emplacement in its circle by 20 HP per second. Never attacks.',
+    rek: 'Cannon fodder: three men per card, poorly kitted, but with the AK-47. Tough and long-ranged, but slow on the trigger.',
+    med: 'Old field ambulance: heals every own unit and emplacement in its circle by 40 HP per second. Never attacks.',
     rad: 'Radar truck with a satellite dish: a sweeping beam shows enemies in range as pings, fog or not. Never attacks.',
     bik: 'Full throttle past the infantry, one machete blow, one head less. Swings out in an arc and comes back. Helpless against vehicles.',
     ak: 'Cheap backbone of every wave: fast fire, solid range.',
+    gur: 'Guerrillero on horseback: speed 110 and the horse as extra health (200), hit first. When the horse dies the rider fights on at foot with the numbers of a plain Guerrillero.',
+    rkt: "The Rebels' Panzerfaust: flies almost straight, hits everything (infantry too) and bursts like a grenade, only bigger. A bit weaker and shorter than the Javelin but cheaper.",
+    mol: 'Throws fire bottles: area damage like the grenadier, breaks up tight infantry groups. Ground only.',
+    grb: 'Digs tunnels for the Rebels: with an own tunnel entrance in range he goes underground and digs 50 length per second. Sidearm, range of the Hoodlum.',
+    tex: 'One click, one only. Up to your own edge of the town, but only behind your units. After 5 s of building every new unit appears here instead of at your base. 1000 HP, can be destroyed, never expires. If it falls you spawn at the base again.',
+    tun: 'Two clicks: place the entrance, then the exit (up to 3000 away). 5,000 per 100 of length. Can be placed ahead of your units too; a ghost (entrance) until a digger is in, the exit until the tunnel is through. Then only own infantry uses it, one way, underground and unseen. The entrance has 100 HP: if it dies before the breakthrough, the digger dies with it.',
+    gue: "Battle-hardened civilian of the Rebels with an M2 carbine: the same numbers as the assault trooper, but no uniform and plenty of experience.",
     pzf: 'Brings helicopters down.',
+    rpg: 'Rocket soldier with an RPG: hits everything on the ground with a small burst.',
+    vos: 'Gunship: every 5 s a volley of 4 rockets from the side pods, and a machine gun under the hull, against ground and air.',
+    bos: 'Always guarded by 5 Hoodlums, pistol. Moves into one of your houses (10 s, the guards surround it): then +20 % income and +15 % rate of fire for all. Only one at a time; if he dies the bonuses are gone.',
+    nar: 'The Cartel\'s white pickup with three Hoodlums: makes attack runs past the enemy; the passenger fires every way, the two in the bed all round (360°), each on his own target, then it loops round.',
+    erp: 'Stands in a captured house and collects 500 $/s protection money (one man per house). A pistol for defence.',
+    smu: "The Cartel's runner: does not fight but runs for the enemy end and brings in cash there (100,000 $). Fires his pistol only on the move.",
+    eli: 'Special forces of Krasny Vektor (after the Spetsnaz): fires fast three-round bursts at ground and air targets.',
+    apc: 'APC from bribed military: tracks, roof machine gun against ground and air, tougher than a jeep.',
+    shm: 'Battle tank from bribed military (Sherman type): heavy shell, ground only.',
+    hal: 'Helicopter from bribed military: fast, machine-gun salvos against ground and air.',
+    tgr: 'All-round jeep with a roof machine gun: hits ground and air targets.',
+    vol: 'Scud launcher: raises its missile and strikes from far away. It cannot fire below 750.',
     gl: 'Area damage: blows tight infantry groups apart.',
     jav: 'Guided missile against vehicles, emplacements and helicopters.',
     flame: 'Burns down everything at close range and catches enemies next to the target.',
-    snp: 'Longest infantry range: picks off shooters before they can fire.',
+    snp: 'Longest infantry range: picks off shooters before they can fire. A little more range than the Ochotnik.',
+    rsn: "The Rebels' marksman: a shot every 1.5 s for 40 damage instead of every 5.5 s for 150, so nearly the same effect, but far more often and with a little less range.",
+    pkr: "The Rebels' home-built armoured jalopy: 150,000 cheaper than the BTR-97 and armed alike, but it also costs scrap from wrecks.",
+    plz: "The Rebels' home-built dozer tank: 150,000 cheaper than the Zarewitsch with the same damage per second, but it also costs scrap from wrecks.",
+    snk: "Krasny Vektor's sniper: a little more damage than its western counterpart, a little less range.",
     tec: 'Converted pickup with a machine gun: very fast, hunts infantry, takes little punishment.',
     kol: 'Heavy armour, heavy gun: rolls through infantry.',
+    zar: "Krasny Vektor's battle tank: a harder shot, a slower load, a bigger thirst.",
+    lob: 'Massive clearance tank with a flamethrower',
+    bab: 'Rocket launcher: a salvo of 16 rockets over a wide area, then it stands and loads for 10 s.',
+    btr: 'Armoured personnel carrier: the heavy machine gun leads, the men inside add fire through the side slits.',
     mas: 'One shot, one battle tank: slow, thirsty and helpless against aircraft.',
+    dhe: "The Rebels' home-built helicopter: flies like the Cobra, fires the Mosquito's minigun, but only 500 health and one pilot.",
     dro: 'Fast and agile from the air, flies over every obstacle.',
+    bmb: 'Lays a carpet of 8 bombs (500 damage each) from the first enemy it aims at, houses too. Then flies home to the airfield and reloads for 5 s.',
     mini: 'Minigun: mows infantry down and shoots helicopters.',
     mor: 'Longest range in the game, area damage; cannot hit anything close by.',
     mg: 'Holds a line: rapid fire from a fixed position.',
@@ -106,29 +167,47 @@ const DESC = {
 const fmt = (v, lang) => (Math.round(v * 100) / 100).toLocaleString(lang === 'de' ? 'de' : 'en');
 
 /** Inner HTML of the pop; '' for an unknown card. */
-export function cardTip(key, lang, research = {}) {
+export function cardTip(key, lang, research = {}, faction) {
   const t = T[lang === 'de' ? 'de' : 'en'], l = lang === 'de' ? 'de' : 'en';
-  const row = (k, v, cls = '') => `<div class="ct-row"><span>${esc(k)}</span><b${cls ? ` class="${cls}"` : ''}>${esc(v)}</b></div>`;
+  // was: the value without any upgrade; then the current one is yellow and the base stands behind it in grey
+  const row = (k, v, was) => `<div class="ct-row"><span>${esc(k)}</span><b${was !== undefined && was !== v ? ` class="ct-up">${esc(v)} <i class="ct-base">(${esc(was)})</i>` : `>${esc(v)}`}</b></div>`;
+  const ringText = (r) => r.map(([d, x]) => `${fmt(d, l)} (${t.radius} ${fmt(x, l)})`).join(' · ') + (key === 'strike' ? ` ${t.bomb}` : '');
+  const chips = () => row(l === 'de' ? 'Mikrochips' : 'Microchips', fmt(unitChips(key, faction, research), l), fmt(chipPrice(key), l));
   const rings = cardSplash(key, research);
-  const splash = rings ? row(t.splash, rings.map(([d, r]) => `${fmt(d, l)} (${t.radius} ${fmt(r, l)})`).join(' · ') + (key === 'strike' ? ` ${t.bomb}` : ''), WEAPONS[key]?.flame && research.napalm ? 'ct-up' : '') : '';
+  const splash = rings ? row(t.splash, ringText(rings), ringText(cardSplash(key))) : '';
+  // a row of one of the card's own numbers, with the base value behind it when something changed it
+  const up = (label, k, unit = '') => row(label, `${fmt(s[k], l)}${unit}`, `${fmt(base[k], l)}${unit}`);
   if (key === 'strike') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `${STRIKE.bombs} Bomben auf das angeklickte Gebiet. Verheerend gegen Ungepanzertes.` : `${STRIKE.bombs} bombs on the clicked area. Devastating against anything unarmored.`}</div>` + splash;
   if (key === 'emp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Schlägt nach ${EMP.delay} s ein und wirkt ${EMP.secs} s: alle Einheiten im Kreis (Radius ${EMP.r}) sind 75 % langsamer, Javelins feuern nicht. 60 s Abklingzeit.` : `Hits after ${EMP.delay} s and lasts ${EMP.secs} s: every unit in the circle (radius ${EMP.r}) is 75 % slower, Javelins cannot fire. 60 s cooldown.`}</div>`;
-  const s = cardStats(key, research), base = cardStats(key);
+  const s = cardStats(key, research, faction), base = cardStats(key);
   if (!s) return '';
   if (key === 'med' || key === 'rad') { // no weapon: the tip shows what the truck does instead of a damage of 0
     const de = l === 'de', u = UNITS[key];
-    return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + `<div class="ct-special">★ ${de ? 'Spezialeinheit der' : 'Special Unit of the'} <em>${esc(SPECIAL[key])}</em></div>` +
+    return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` +
       (key === 'med' ? row(de ? 'Heilung' : 'Healing', `${u.heal} ${de ? 'Leben/s' : 'HP/s'}`) : row(de ? 'Radar' : 'Radar', de ? `Umdrehung alle ${RADAR.period} s` : `a turn every ${RADAR.period} s`)) +
-      row(t.hp, fmt(s.hp, l)) + row(t.range, fmt(s.range, l)) + row(t.speed, fmt(s.speed, l)) + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) + row(t.targets, de ? 'greift nie an' : 'never attacks');
+      up(t.hp, 'hp') + row(t.range, fmt(s.range, l)) + up(t.speed, 'speed') + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) + row(t.targets, de ? 'greift nie an' : 'never attacks');
+  }
+  if (key === 'bmb') { // no gun: the numbers of its carpet of bombs instead
+    const de = l === 'de';
+    return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.dmg, `${BMB.carpet} × ${fmt(BMB.dmg, l)}`) + row(t.splash, `${fmt(BMB.dmg, l)} (${t.radius} ${fmt(BMB.splash, l)})`) +
+      up(t.hp, 'hp') + row(de ? 'Nachladen am Boden' : 'Reload on the ground', `${BMB.load} ${t.s}`) + up(t.speed, 'speed') + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) + row(t.targets, de ? 'nur Bodeneinheiten' : 'ground units only') + chips();
+  }
+  if (key === 'tun') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(l === 'de' ? 'Länge' : 'Length', l === 'de' ? '200 bis 3000' : '200 to 3000') + row(l === 'de' ? 'Preis je 100' : 'Price per 100', '5.000');
+  if (key === 'bab') { // no gun: the numbers of its salvo
+    const de = l === 'de', R = UNITS.bab.rockets;
+    return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` +
+      row(t.dmg, `${R.n} × ${fmt(s.dmg, l)}`) + row(t.splash, `${fmt(s.dmg, l)} (${t.radius} ${fmt(R.splash, l)})`) + row(de ? 'Streuung' : 'Scatter', `${t.radius} ${fmt(R.scatter, l)}`) +
+      up(t.hp, 'hp') + up(t.range, 'range') + row(de ? 'Salve / Nachladen' : 'Salvo / reload', `${fmt(R.n * R.gap, l)} ${t.s} / ${fmt(R.load, l)} ${t.s}`) + up(t.speed, 'speed') +
+      row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) + row(t.targets, t[s.hits]);
   }
   if (key === 'wire') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(l === 'de' ? 'Länge' : 'Length', '200');
-  if (key === 'camp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l)) + row(l === 'de' ? 'Sammelreichweite' : 'Gathering range', fmt(s.range, l));
-  // a value that research has improved is shown in yellow
-  const up = (k) => (s[k] !== base[k] ? 'ct-up' : '');
-  const html = `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(DESC[l][key])}</div>` : '') + (SPECIAL[key] ? `<div class="ct-special">★ ${l === 'de' ? 'Spezialeinheit der' : 'Special Unit of the'} <em>${esc(SPECIAL[key])}</em></div>` : '') +
-    row(t.dmg, fmt(s.dmg, l), up('dmg')) + splash + row(t.hp, fmt(s.hp, l), up('hp')) + row(t.cd, `${fmt(s.cd, l)} ${t.s}`, up('cd')) +
-    row(t.range, fmt(s.range, l), up('range')) + (s.min ? row(t.minr, fmt(s.min, l)) : '') + (s.speed ? row(t.speed, fmt(s.speed, l), up('speed')) : '') + (key === 'rek' ? row(l === 'de' ? 'Trupp' : 'Squad', l === 'de' ? '5 Mann je Karte' : '5 men per card') : '') + (key === 'rek' ? row(l === 'de' ? 'Trupp' : 'Squad', l === 'de' ? '5 Mann je Karte' : '5 men per card') : '') + (s.fuel ? row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`) : '') + row(t.targets, t[s.hits], 'ct-' + s.hits);
-  return html + (chipPrice(key) ? row(l === 'de' ? 'Mikrochips' : 'Microchips', fmt(chipPrice(key), l)) : ''); // tier III and IV: the chips come on top of the price (rt-cards.js)
+  if (key === 'tex') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l));
+  if (key === 'camp') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(DESC[l][key])}</div>` + row(t.hp, fmt(s.hp, l), fmt(base.hp, l)) + row(l === 'de' ? 'Sammelreichweite' : 'Gathering range', fmt(s.range, l));
+  const html = `<div class="ct-name">${esc(cardName(key, l))}</div>` + (DESC[l][key] ? `<div class="ct-desc">${esc(DESC[l][key])}</div>` : '') +
+    up(t.dmg, 'dmg') + splash + up(t.hp, 'hp') + up(t.cd, 'cd', ` ${t.s}`) +
+    up(t.range, 'range') + ((key === 'btr' || key === 'pkr') ? row(l === 'de' ? 'Seiten-MGs (je 90°)' : 'Side guns (90° each)', `${BTR.side.d} / ${fmt(BTR.side.cd, l)} ${t.s} · ${fmt(BTR.side.r, l)}`) : '') + (key === 'vos' ? row(l === 'de' ? 'Raketen' : 'Rockets', `${UNITS.vos.pods.n} × ${fmt(UNITS.vos.pods.d, l)} / ${fmt(UNITS.vos.pods.cd, l)} ${t.s} (${t.radius} ${fmt(UNITS.vos.pods.splash, l)})`) : '') + (s.min ? row(t.minr, fmt(s.min, l)) : '') + (s.speed ? up(t.speed, 'speed') : '') + (key === 'rek' ? row(l === 'de' ? 'Trupp' : 'Squad', l === 'de' ? '5 Mann je Karte' : '5 men per card') : '') + (s.fuel ? row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}${WEAPONS[key]?.burn ? (l === 'de' ? ' beim Schießen' : ' while shooting') : ''}${s.burn ? ` + ${fmt(s.burn, l)} ${l === 'de' ? 'beim Schießen' : 'while shooting'}` : ''}`) : '') + row(t.targets, t[s.hits]);
+  const scrap = () => row(l === 'de' ? 'Schrott' : 'Scrap', fmt(unitScrap(key, faction, research), l), fmt(scrapPrice(key), l));
+  return html + (chipPrice(key) ? chips() : '') + (scrapPrice(key) ? scrap() : ''); // tier III and IV: the chips come on top of the price (rt-cards.js)
 }
 
 const B = {
@@ -145,12 +224,13 @@ export function buildTip(key, lang, ctx = {}) {
   const head = `<div class="ct-name">${esc(name)}</div>`;
   if (key === "worker") {
     const n = ctx.workers || 0;
-    return head + row(b.pay, `+${num(RT.workerPay, l)} ${b.unitMoney}`) + row(b.count, `${n}/${RT.maxWorkers}`) + (n >= RT.maxWorkers ? "" : row(b.next, `${num(workerPrice(n), l)} $`)) + row(b.step, b.pct);
+    return head + row(b.pay, `+${num(RT.workerPay, l)} ${b.unitMoney}`) + row(b.count, `${n}/${RT.maxWorkers}`) + (n >= RT.maxWorkers ? "" : row(b.next, `${num(workerPrice(n - (ctx.free || 0)), l)} $`)) + row(b.step, b.pct);
   }
   if (key === "oil") {
-    const lv = ctx.oilLv || 0, cost = RT.oilCost[lv];
-    return head + row(b.level, lv > 0 ? `${lv}/${RT.oilRate.length - 1}` : "0") + row(b.out, `${lv > 0 ? RT.oilRate[lv] : 0} ${b.unitOil}`) + row(b.outAll, RT.oilRate.slice(1).join(" / ") + " " + b.unitOil) +
+    const lv = ctx.oilLv || 0, cost = lv < facMods(ctx.faction).oilMax ? RT.oilCost[lv] : undefined;
+    return head + row(b.level, lv > 0 ? `${lv}/${facMods(ctx.faction).oilMax}` : "0") + row(b.out, `${lv > 0 ? RT.oilRate[lv] : 0} ${b.unitOil}`) + row(b.outAll, RT.oilRate.slice(1, facMods(ctx.faction).oilMax + 1).join(" / ") + " " + b.unitOil) +
       row(b.up, cost === undefined ? b.maxed : `${num(cost, l)} $`) + row(b.sell, `${RT.oilPrice} $ ${b.perOil}`);
   }
+  if (key === 'air') return head + row(l === 'de' ? 'Landeplätze' : 'Landing places', `${1 + (ctx.airLv || 0)}/${1 + RT.airMax}`) + ((ctx.airLv || 0) >= RT.airMax ? '' : row(b.up, `${num(RT.airCost, l)} $`)) + row(b.fn, l === 'de' ? 'Bomber laden nach' : 'Bombers reload');
   return head + row(b.price, `${num(ctx.prices?.[key] ?? RT.buildCost[key], l)} $`) + row(b.built, ctx[key] ? b.yes : b.no) + row(b.fn, key === 'sat' ? (l === 'de' ? `GNSS-Lizenz, ${num(ctx.gnssCost ?? RT.gnssCost, l)} $/s` : `GNSS licence, ${num(ctx.gnssCost ?? RT.gnssCost, l)} $/s`) : key === 'lab' ? (l === 'de' ? '7 Forschungen (anklicken)' : '7 researches (click)') : b.later);
 }

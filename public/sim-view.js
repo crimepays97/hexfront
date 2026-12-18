@@ -13,8 +13,8 @@ const lines = (color, opacity) => new THREE.LineBasicMaterial({ color, transpare
 export function createSimView(kit) {
   const { renderer, scene, camera } = kit;
   const solid = clay(0x59646d, { emissive: 0x141b22 }), ground = clay(0x141b21), edge = lines(0x9fb6c6, 0.28);
-  const team = [clay(0x4f96e8, { emissive: 0x0c2440 }), clay(0xe86152, { emissive: 0x3a100c })]; // [own, enemy]
-  const teamEdge = [lines(0xd6ebff, 0.35), lines(0xffd9d4, 0.35)];
+  const team = [clay(0x4f96e8, { emissive: 0x0c2440 }), clay(0xe86152, { emissive: 0x3a100c }), clay(0xff8a1f, { emissive: 0x5a2600 })]; // [own, enemy, own emplacement: always orange]
+  const teamEdge = [lines(0xd6ebff, 0.35), lines(0xffd9d4, 0.35), lines(0xffd7a8, 0.55)];
   const WHITE = new THREE.Color(0xffffff), tc = new THREE.Color();
   /** The team colours the player has chosen (colors.js), lightened a little so they stand out on the dark table. */
   function tint() {
@@ -61,7 +61,7 @@ export function createSimView(kit) {
   /** What is drawn how, looked up every time: units come and go while a moment is replayed. */
   function collect() {
     const unitOf = new Map();
-    for (const u of kit.units()) u.group.traverse((o) => unitOf.set(o, u.en ? 1 : 0));
+    for (const u of kit.units()) u.group.traverse((o) => unitOf.set(o, u.en ? 1 : u.fort ? 2 : 0));
     for (const [h, t] of kit.houses ? kit.houses() : []) h.traverse((o) => unitOf.set(o, t)); // the houses of a taken complex in the colour of whoever holds it
     const out = [], t0 = performance.now(); built = false;
     pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pv);

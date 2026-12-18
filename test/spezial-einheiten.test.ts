@@ -1,3 +1,5 @@
+// @ts-ignore
+import { statsFor } from "../public/sim.js";
 // @ts-nocheck
 // the special units of Krasny Vektor (recruit squad), Aegis (field ambulance) and AURORA (radar truck): docs/packages/spezialeinheiten-krasny-aegis-aurora.md
 import { describe, expect, it } from "vitest";
@@ -32,25 +34,26 @@ describe("faction gate and prices", () => {
 });
 
 describe("recruit squad (Krasny Vektor)", () => {
-  it("one card spawns five soldiers with the Hoodlum's weapon and 40 HP each, one place of the order", () => {
+  it("one card spawns three soldiers with the AK and 80 HP each, one place of the order", () => {
     const b = world(["krasny", "cartel"]);
     expect(rtApply(b, 0, { type: "queue", key: "rek", d: 1 })).toBeNull();
     run(b, 21);
     const men = b.units.filter((u) => u.team === 0 && u.card === "rek");
-    expect(men.length).toBe(5);
-    for (const u of men) { expect(u.t).toBe("sol"); expect(u.w).toBe("uzi"); expect(u.mh).toBe(40); }
-    expect(new Set(men.map((u) => u.id)).size).toBe(5);
+    expect(men.length).toBe(3);
+    for (const u of men) { expect(u.t).toBe("sol"); expect(u.w).toBe("ak"); expect(u.mh).toBe(80); }
+    expect(new Set(men.map((u) => u.id)).size).toBe(3);
     expect(b.units.filter((u) => u.team === 0 && u.card === "uzi").length).toBe(0);
   });
-  it("shoots like a Hoodlum (same damage, range, rate)", () => {
+  it("carries the AK with its own range, rate and HP", () => {
     const b = world(["krasny", "cartel"]);
     rtApply(b, 0, { type: "queue", key: "rek", d: 1 }); run(b, 21);
     const rek = b.units.find((u) => u.card === "rek");
-    const hood = mk(b, { t: "sol", w: "uzi", team: 0, x: 500, y: 500 });
+    const hood = mk(b, { t: "sol", w: "ak", team: 0, x: 500, y: 500 });
     expect(rek.w).toBe(hood.w);
-    expect(rek.mh).toBeLessThan(hood.mh);
+    expect(statsFor(b, rek)).toMatchObject({ d: 12, r: 700, cd: 0.7 });
+    expect(rek.mh).toBe(80);
   });
-  it("Aegis bonus (+10 % HP) applies on top: 44", () => {
+  it("Aegis bonus (+10 % HP) applies on top: 88", () => {
     const b = world(["aegis", "cartel"]);
     const u = simUnit(b, { id: 1, t: "sol", w: "uzi", hpMax: 40, team: 0, x: 0, y: 0 }, 0);
     expect(u.mh).toBeCloseTo(44, 5);
@@ -58,7 +61,7 @@ describe("recruit squad (Krasny Vektor)", () => {
 });
 
 describe("field ambulance (Aegis)", () => {
-  it("heals every own unit within 400, 20 HP per second: soldiers, vehicles and emplacements; not the enemy, not beyond", () => {
+  it("heals every own unit within 400, 40 HP per second: soldiers, vehicles and emplacements; not the enemy, not beyond", () => {
     const b = world(["aegis", "cartel"]);
     const med = mk(b, { t: "med", team: 0, x: 3000, y: 2500 });
     const sol = mk(b, { t: "sol", w: "ak", team: 0, x: 3100, y: 2500 });
@@ -72,9 +75,9 @@ describe("field ambulance (Aegis)", () => {
     const NOW = b.tick;
     for (let i = 0; i < 60; i++) stepBattle(b, []);
     // exactly one second: +20 for those in range
-    expect(sol.hp - h0[0]).toBeCloseTo(20, 1);
-    expect(tank.hp - h0[1]).toBeCloseTo(20, 1);
-    expect(nest.hp - h0[2]).toBeCloseTo(20, 1);
+    expect(sol.hp - h0[0]).toBeCloseTo(40, 1);
+    expect(tank.hp - h0[1]).toBeCloseTo(40, 1);
+    expect(nest.hp - h0[2]).toBeCloseTo(40, 1);
     expect(far.hp).toBe(h0[3]);
     expect(foe.hp).toBe(h0[4]);
     expect(med.hp).toBe(med.mh);
@@ -89,7 +92,7 @@ describe("field ambulance (Aegis)", () => {
     expect(sol.hp).toBe(sol.mh);
     sol.hp = sol.mh * 0.1; const h = sol.hp;
     for (let i = 0; i < 60; i++) stepBattle(b, []);
-    expect(sol.hp - h).toBeCloseTo(20, 1); // one second, once
+    expect(sol.hp - h).toBeCloseTo(40, 1); // one second, once
   });
   it("does not heal the dead, what is being built or an empty vehicle; a dead ambulance heals nobody", () => {
     const b = world(["aegis", "cartel"]);
@@ -105,7 +108,7 @@ describe("field ambulance (Aegis)", () => {
   });
   it("has no weapon, and stays behind the middle of the own army", () => {
     const b = world(["aegis", "cartel"]);
-    expect(UNITS.med).toMatchObject({ d: 0, r: 400, s: 80, c: 100_000, heal: 20 });
+    expect(UNITS.med).toMatchObject({ d: 0, r: 400, s: 80, c: 100_000, heal: 40 });
     const med = mk(b, { t: "med", team: 0, x: 2700, y: 2500 });
     const men = [0, 1, 2, 3].map((i) => mk(b, { t: "sol", w: "ak", team: 0, x: 3200 + i * 20, y: 2300 + i * 120 }));
     run(b, 25);
@@ -186,9 +189,20 @@ describe("looks and squad shape", () => {
     expect(skinOf({ id: 1, t: "kol" })).toBeUndefined();
   });
   it("the squad stands in a wedge behind its leader and inside the own end", () => {
-    expect(REK.off.length).toBe(5);
-    expect(new Set(REK.off.map((o) => o.join(","))).size).toBe(5);
+    expect(REK.off.length).toBe(3);
+    expect(new Set(REK.off.map((o) => o.join(","))).size).toBe(3);
     for (const [ox, oy] of REK.off) expect(Math.hypot(ox, oy)).toBeLessThan(100);
+  });
+});
+
+describe("recruits breaking through", () => {
+  it("scores 3 points per man, not the 10 of Tier I", () => {
+    const b = world(["krasny", "cartel"]);
+    b.units = [];
+    const before = b.town[0];
+    for (let i = 0; i < 5; i++) mk(b, { t: "sol", w: "ak", team: 0, x: b.w - 50, y: 1000 + i * 200 }).card = "rek";
+    run(b, 0.1);
+    expect(b.town[0] - before).toBe(15);
   });
 });
 
@@ -197,7 +211,7 @@ describe("research by faction", () => {
     // @ts-ignore
     const { researchOpen } = await import("../public/rt-cards.js");
     expect(researchOpen("diy", "cartel")).toBe(true);
-    expect(researchOpen("diy", "krasny")).toBe(true);
+    expect(researchOpen("diy", "krasny")).toBe(false);
     expect(researchOpen("diy", "aegis")).toBe(false);
     expect(researchOpen("diy", "freedom")).toBe(false);
     expect(researchOpen("diy", null)).toBe(true); // tutorial and tests: no faction

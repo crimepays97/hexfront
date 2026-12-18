@@ -3,6 +3,7 @@
 // seven double road wheels on swing arms, spoked sprocket and idler, spare wheels on the engine deck, track links on the casemate,
 // an MG behind a shield on the roof, smoke dischargers, jerrycans. Old dark green paint, worn and rusty; only a few markings carry the team colour.
 // Units are field units, like model-tank.js: x forward, y sideways, z height. Same interface as buildTank: { tg, bg, ec, es }.
+import { PERF } from './perf.js';
 import * as THREE from 'three';
 import { collector } from './model-tank.js';
 import { wheelSet, trackSet, ROLL } from './model-parts.js';
@@ -203,6 +204,7 @@ export function buildMastodon({ g, mat, S, sh }) {
   /** Called every frame after poseUnit: everything is set from m.dist (field units travelled), m.mv (speed) and t, nothing adds up. */
   const pose = (u, t, m) => {
     const dist = (m && m.dist) || 0, mv = (m && m.mv) || 0, k = Math.min(1, mv / 8), d = dist / ROLL;
+    if (PERF.on) return;
     tracks.run(dist); road.roll(dist, (i) => 0.3 * k * (0.5 + 0.5 * Math.sin(d * 0.35 + i * 1.9))); // wheels only rise, so they never cut through the belt
     rollers.roll(dist); sprocket.roll(dist); idler.roll(dist);
   };

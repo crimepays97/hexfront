@@ -3,6 +3,7 @@
 // moves the PICTURE of a round from the muzzle of the model to the body of its target and never tells the rules anything.
 // Everything is drawn with two instanced meshes (one adding light, one solid), so a thousand sparks cost two draw calls.
 // Development: ?fxold=1 switches all of it off (the former beams), ?fxmark=1 shows a dot at every anchor.
+import { PERF } from './perf.js';
 import * as THREE from 'three';
 import { WS, f2w } from './models3d.js';
 import { Q, UNITS } from './sim.js';
@@ -97,7 +98,7 @@ function quadMesh(max, tex, additive) {
     begin() { n = 0; },
     // mode 0: faces the camera, 1: ribbon along (ax, ay, az), 2: flat on the ground
     put(cell, x, y, z, size, rot, r, g, b, a, mode = 0, ax = 0, ay = 0, az = 0) {
-      if (n >= max || a <= 0.004) return;
+      if (n >= max || a <= 0.004 || (PERF.on && cell === CELL.streak)) return; // performance mode: no tracers
       const i3 = n * 3, i4 = n * 4;
       arr.pos[i3] = x; arr.pos[i3 + 1] = y; arr.pos[i3 + 2] = z;
       arr.axis[i4] = ax; arr.axis[i4 + 1] = ay; arr.axis[i4 + 2] = az; arr.axis[i4 + 3] = mode;
@@ -127,10 +128,12 @@ function tipOf(group, dir, pick) {
 const X1 = new THREE.Vector3(1, 0, 0), XN = new THREE.Vector3(-1, 0, 0);
 // what each kind of weapon does when it fires (sizes in field units)
 const GUNS = {
-  ak: { fl: 13, lick: 20, smoke: 1, case: 1, sp: 2109 }, uzi: { fl: 9, lick: 12, smoke: 0.6, case: 1, sp: 2109 }, snp: { fl: 22, lick: 40, smoke: 2.4, case: 1, ring: 1, sp: 3164 },
-  gl: { fl: 12, lick: 12, smoke: 5, thump: 1 }, flame: {}, jav: { tube: 1, back: 1.3 }, pzf: { tube: 1, back: 1 },
-  mg: { fl: 17, lick: 26, smoke: 1, case: 1 }, mgx: { fl: 17, lick: 26, smoke: 1, case: 1 }, tec: { fl: 18, lick: 28, smoke: 1, case: 1 }, dro: { fl: 15, lick: 22, smoke: 0.6, case: 1 },
-  mini: { fl: 20, lick: 34, smoke: 0.8, case: 0.5, spin: 1 }, kol: { fl: 70, lick: 120, smoke: 14, big: 1 }, mas: { fl: 100, lick: 170, smoke: 22, big: 1.5 },
+  tgr: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 }, apc: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 },
+  btr: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 }, pkr: { fl: 20, lick: 30, smoke: 1.4, case: 1, sp: 2109 }, plz: { fl: 80, lick: 135, smoke: 16, big: 1 }, rsn: { fl: 17, lick: 28, smoke: 1.2, case: 1, sp: 3164 },
+  ak: { fl: 13, lick: 20, smoke: 1, case: 1, sp: 2109 }, grb: { fl: 9, lick: 12, smoke: 0.6, case: 1, sp: 2109 }, gue: { fl: 11, lick: 16, smoke: 0.8, case: 1, sp: 2109 }, bos: { fl: 8, lick: 10, smoke: 0.5, case: 1, sp: 2109 }, nar: { fl: 8, lick: 10, smoke: 0.5, case: 1, sp: 2109 }, erp: { fl: 8, lick: 10, smoke: 0.5, case: 1, sp: 2109 }, smu: { fl: 8, lick: 10, smoke: 0.5, case: 1, sp: 2109 }, eli: { fl: 11, lick: 16, smoke: 0.8, case: 1, sp: 2109 }, gur: { fl: 11, lick: 16, smoke: 0.8, case: 1, sp: 2109 }, uzi: { fl: 9, lick: 12, smoke: 0.6, case: 1, sp: 2109 }, snp: { fl: 22, lick: 40, smoke: 2.4, case: 1, ring: 1, sp: 3164 }, snk: { fl: 22, lick: 40, smoke: 2.4, case: 1, ring: 1, sp: 3164 },
+  gl: { fl: 12, lick: 12, smoke: 5, thump: 1 }, rkt: { tube: 1, back: 1.2 }, rpg: { tube: 1, back: 1.2 }, mol: { fl: 0, lick: 0, smoke: 1, thump: 1 }, flame: {}, jav: { tube: 1, back: 1.3 }, pzf: { tube: 1, back: 1 },
+  mg: { fl: 17, lick: 26, smoke: 1, case: 1 }, mgx: { fl: 17, lick: 26, smoke: 1, case: 1 }, tec: { fl: 18, lick: 28, smoke: 1, case: 1 }, dro: { fl: 15, lick: 22, smoke: 0.6, case: 1 }, vos: { fl: 17, lick: 26, smoke: 0.7, case: 1 }, hal: { fl: 17, lick: 26, smoke: 0.7, case: 1 }, dhe: { fl: 20, lick: 34, smoke: 0.8, case: 0.5, spin: 1 },
+  mini: { fl: 20, lick: 34, smoke: 0.8, case: 0.5, spin: 1 }, kol: { fl: 70, lick: 120, smoke: 14, big: 1 }, zar: { fl: 80, lick: 135, smoke: 16, big: 1 }, shm: { fl: 80, lick: 135, smoke: 16, big: 1 }, mas: { fl: 100, lick: 170, smoke: 22, big: 1.5 },
   pak: { fl: 26, lick: 30, smoke: 6, tube: 1, back: 1 }, mor: { fl: 60, lick: 90, smoke: 16, big: 1.2, up: 1 },
 };
 const gunKey = (t, w) => (t === 'sol' ? Object.keys(GUNS).find((k) => (w || '').startsWith(k)) || 'ak' : t);
@@ -151,12 +154,13 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     const d = e.dyn, key = gunKey(t, w) + (t === 'sol' ? '' : ':' + t);
     let par = null, dir = X1, two = false;
     if (t === 'sol') par = d.wg;
-    else if (t === 'kol' || t === 'mas' || t === 'mor') { par = d.bg; dir = new THREE.Vector3(d.ec ?? 1, d.es ?? 0, 0); }
+    else if (t === 'kol' || (t === 'zar' || t === 'shm') || t === 'mas' || t === 'lob' || t === 'btr' || t === 'pkr' || t === 'plz' || (t === 'tgr' || t === 'apc') || t === 'mor') { par = d.bg; dir = new THREE.Vector3(d.ec ?? 1, d.es ?? 0, 0); }
     else if (t === 'mini') par = d.gun;
     else if (t === 'tec') par = d.tec?.gun;
+    else if (t === 'nar') par = d.nar?.crew?.[2]?.d.wg; // the passenger's Uzi
     else if (t === 'mg') par = d.nest?.gun;
     else if (t === 'pak') { par = d.nest?.gun; two = true; }
-    else if (t === 'dro') par = d.gun;
+    else if (t === 'dro' || t === 'dhe' || (t === 'vos' || t === 'hal')) par = d.gun;
     else if (t === 'mgx') par = e.group;
     if (!par) return;
     let tp = tips.get(key);
@@ -186,6 +190,8 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   const rnd = Math.random; // looks only: nothing here is compared between the two browsers
   /** One particle; positions in drawing coordinates, speeds and sizes in field units (per second). */
   function emit(p) {
+    // performance mode: no smoke and no dust (blood and fire stay)
+    if (PERF.on && !p.add && (p.c === DUST || ((p.cell === CELL.smoke || p.cell === CELL.dust || p.cell === CELL.puff) && p.c[1] > 0.2))) return null;
     if (living >= FX_LIMITS.pool) { if (!p.keep) return null; }
     for (let i = 0; i < pool.length; i++) {
       const o = pool[(cursor + i) % pool.length];
@@ -263,7 +269,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     const p = where(o, new THREE.Vector3()), d = pointing(o, e.mzDir, new THREE.Vector3());
     e.lastMz = { p: p.clone(), d: d.clone(), at: clock };
     if (spec.smoke) puffs(p, Math.min(8, Math.ceil(spec.smoke)), 5 + spec.smoke * 2.2, 6 + spec.smoke * 2, 8, 0.7 + spec.smoke * 0.08, [0.72, 0.7, 0.66], 0.34, CELL.puff, { x: d.x * (20 + spec.smoke * 6), y: d.y * 20 + 4, z: d.z * (20 + spec.smoke * 6) });
-    if (spec.case && (spec.case >= 1 || rnd() < spec.case)) { _w.copy(p).addScaledVector(d, -(e.mzKey === 'mini' ? 16 : 13) * WS * (hit.u.t === 'sol' ? 2.2 : 1.5)); casing(_w, d, hit.u.t !== 'sol'); }
+    if (spec.case && (spec.case >= 1 || rnd() < spec.case)) { _w.copy(p).addScaledVector(d, -(e.mzKey === 'mini' || e.mzKey === 'dhe' ? 16 : 13) * WS * (hit.u.t === 'sol' ? 2.2 : 1.5)); casing(_w, d, hit.u.t !== 'sol'); }
     if (spec.ring) groundRing(p, 6, 34, 0.5, DUST, 0.35);
     if (spec.thump) emit({ x: p.x, y: p.y, z: p.z, vx: d.x * 40, vy: d.y * 40, vz: d.z * 40, life: 0.6, s0: 8, s1: 30, c: [0.93, 0.93, 0.9], a: 0.8, cell: CELL.ring, dr: 3 });
     if (spec.big) { // a cannon: jets out of both sides of the muzzle brake, a smoke ring that runs ahead, the dust under the barrel jumps
@@ -307,7 +313,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
 
   // ----- rounds in flight: drawn from the muzzle of the model to the body of the target -----
   const rounds = new Map();
-  const bodyHigh = (u) => (UNITS[u.t].air ? 26 * Q : u.t === 'sol' ? 10 : u.t === 'mas' ? 16 : 11) * 2.2; // where a round strikes: about the middle of the drawn body (field units over the ground)
+  const bodyHigh = (u) => (UNITS[u.t].air ? 26 * Q : u.t === 'sol' ? 10 : u.t === 'mas' || u.t === 'lob' ? 16 : 11) * 2.2; // where a round strikes: about the middle of the drawn body (field units over the ground)
   const hash3 = (a, b) => { const h = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return h - Math.floor(h); };
   const _p = new THREE.Vector3(), _t = new THREE.Vector3(), _o = new THREE.Vector3(), _dir = new THREE.Vector3(), _tail = new THREE.Vector3();
   /** Draws all rounds; false when the former beams shall be drawn instead (?fxold=1). */
@@ -467,7 +473,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
   let lastShooter = null;
   api.ev = (e) => {
     if (OFF) return false;
-    if (e.k === 'fire') { lastShooter = e.u; if (!(e.u.w || '').startsWith('gl') && !(e.u.w || '').startsWith('jav') && e.u.t !== 'mor') { fired(e.u); return true; } if ((e.u.w || '').startsWith('gl')) fired(e.u); return false; }
+    if (e.k === 'fire') { lastShooter = e.u; if (!(e.u.w || '').startsWith('gl') && !(e.u.w || '').startsWith('rkt') && !(e.u.w || '').startsWith('rpg') && !(e.u.w || '').startsWith('jav') && e.u.t !== 'mor') { fired(e.u); return true; } if ((e.u.w || '').startsWith('gl') || (e.u.w || '').startsWith('rkt') || (e.u.w || '').startsWith('rpg')) fired(e.u); return false; }
     if (e.k === 'muzzle') return !!lastShooter;
     if (e.k === 'mortar') { fired(e.u); return false; }
     if (e.k === 'javfire') { if (lastShooter) fired(lastShooter); return false; }

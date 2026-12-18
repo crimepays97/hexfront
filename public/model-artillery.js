@@ -11,7 +11,7 @@ import { addFortLevel } from './model-fortlv.js';
 
 const PIV = [1.5, 8.6]; // the trunnion: x and height
 
-export function buildArtillery({ g, mat, S, sh, style = styleOf(), compact = false, lv = 1 }) { // compact: the roof version, no pit, no bags, no stores (house-up.js)
+export function buildArtillery({ g, mat, S, sh, style = styleOf(), compact = false, lv = 1, crew = '' }) { // compact: the roof version, no pit, no bags, no stores (house-up.js)
   const ec = Math.cos(ART_EL), es = Math.sin(ART_EL), team = style === 'team', camo = style === 'camo';
   const BODY = team ? sh.T : PAL.OLIVE, BODY_D = team ? sh.D : PAL.OLIVE_D, BODY_L = team ? sh.C : PAL.OLIVE_L;
 
@@ -80,7 +80,7 @@ export function buildArtillery({ g, mat, S, sh, style = styleOf(), compact = fal
   const man = (x, y, ang, z, grip) => {
     const G = new THREE.Group(), lean = new THREE.Group();
     G.position.set((x + 1) * S, z * S, y * S); G.rotation.y = -ang; G.add(lean); tg.add(G);
-    const d = buildSoldier({ g: lean, mat, S, sh, armed: false, grip });
+    const d = buildSoldier({ g: lean, mat, S, sh, armed: false, weapon: crew, grip });
     noShadow(lean); lean.userData.crew = true; // a wreck has no crew (buildWreck)
     poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false);
     return { d, lean };

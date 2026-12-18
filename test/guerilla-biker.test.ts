@@ -11,7 +11,7 @@ const world = (facs = ["cartel", "aegis"]) => {
 const mk = (b, o) => { const u = simUnit(b, { id: b.nid++, ...o }, 0); b.units.push(u); return u; };
 const run = (b, secs, ev = []) => { for (let s = 0; s < secs * 60; s++) rtAdvance(b, b.tick + 1, ev); return ev; };
 
-describe("Guerilla Biker", () => {
+describe("Machete Biker", () => {
   it("has the agreed numbers", () => {
     expect(UNITS.bik).toMatchObject({ c: 70_000, hp: 250, s: 130 });
   });
@@ -57,16 +57,14 @@ describe("Guerilla Biker", () => {
       expect(got, "a blow for " + x + "," + y).toBe(true);
     }
   });
-  it("never crosses the last line: it patrols in front of it like a helicopter", () => {
+  it("crossing the enemy's last line uses it up and scores its tier points", () => {
     const b = world();
     b.units = b.units.filter((u) => u.t !== "mgx"); // the start nests would shoot it down on the way
     const bik = mk(b, { t: "bik", team: 0, x: 3000, y: 2500 });
-    let maxX = 0;
-    for (let s = 0; s < 60 * 120; s++) { rtAdvance(b, b.tick + 1, []); maxX = Math.max(maxX, bik.x); }
-    expect(b.winner == null).toBe(true);
-    expect(maxX).toBeLessThanOrEqual(b.w - b.airLine + 1);
-    expect(maxX).toBeGreaterThan(b.w - b.airLine - 200); // it did get to the line
-    expect(bik.pat).toBe(true);
+    for (let s = 0; s < 60 * 120 && !bik.through; s++) rtAdvance(b, b.tick + 1, []);
+    expect(bik.through).toBe(true);
+    expect(bik.home).toBe(true);
+    expect(b.town[0]).toBeGreaterThan(0);
   });
   it("ignores vehicles", () => {
     const b = world();
@@ -106,21 +104,5 @@ describe("Befestigung abreissen", () => {
     expect(fortZone(b, 0)[1]).toBe(2000); // a helicopter does not count
     const bik = mk(b, { t: "bik", team: 0, x: 4000, y: 2500 });
     expect(fortZone(b, 0)[1]).toBe(bik.x);
-  });
-  it("turns on a real circle: the faster, the wider, and rides along the line without corners", () => {
-    const b = world();
-    b.units = b.units.filter((u) => u.t !== "mgx");
-    const bik = mk(b, { t: "bik", team: 0, x: 3000, y: 2500 });
-    let maxTurn = 0, last = null, wrongWay = 0, maxX = 0;
-    for (let s = 0; s < 60 * 150; s++) {
-      rtAdvance(b, b.tick + 1, []);
-      if (last !== null) { let d = bik.hd - last; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; maxTurn = Math.max(maxTurn, Math.abs(d) * 60); }
-      last = bik.hd; maxX = Math.max(maxX, bik.x);
-      if (bik.pat && bik.x > b.w - b.airLine - 1) wrongWay++;
-    }
-    expect(bik.pat).toBe(true);
-    expect(maxTurn).toBeLessThan(2.4); // at its patrol speed it never turns faster than ~ base speed^2 / (r0 * speed) = 1.0 rad/s (+ margin)
-    expect(maxX).toBeLessThanOrEqual(b.w - b.airLine + 1);
-    expect(bik.y).toBeGreaterThan(0); expect(bik.y).toBeLessThan(b.ch);
   });
 });

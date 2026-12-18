@@ -6,6 +6,7 @@
 //   skyTexture()                the gradient behind everything
 // k carries the numbers and helpers of render3d.js (sizes, outline, loft, zoneTint, current colours), so nothing is defined twice.
 import * as THREE from 'three';
+import { PERF } from './perf.js';
 import { groundDetail, buildSky, buildOutskirts, yardGround, buildYardDeco } from './world-desert.js';
 import { buildLife } from './world-fx.js';
 const OLDW = typeof location !== 'undefined' && /[?&]oldworld=1/.test(location.search); // development: the desert as it was before world-desert.js
@@ -158,6 +159,7 @@ function mergeStill(root) {
 export function buildDesert(k) {
   const { outline, loft, HX, HZ } = k;
   const field = new THREE.Group(), env = new THREE.Group(), rnd = seeded(404);
+  const deko = new THREE.Group(); // scenery nothing in the game touches: hidden in performance mode
   const sand = new THREE.MeshLambertMaterial({ color: 0xc9a468 });
   const dirt = detailize(new THREE.MeshLambertMaterial({ color: 0xa28b62 }), 0.5, 2.2, 60, 16, 0.5);
   const PY = -0.14; // height of the plain under the field
@@ -166,10 +168,11 @@ export function buildDesert(k) {
   const plain = new THREE.Mesh(new THREE.CircleGeometry(1100, 64), detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.12, 0.45, 90, 22, 0.35));
   plain.rotation.x = -Math.PI / 2; plain.position.y = PY; plain.receiveShadow = true; env.add(plain);
   const outs = OLDW ? null : buildOutskirts(k, PY); // dunes, stone fields and plants outside the fence, and the sky dome
-  if (outs) env.add(outs.group, buildSky());
+  if (outs) { deko.add(outs.group); env.add(buildSky()); }
   const life = OLDW ? null : buildLife(HX, HZ, PY); // cloud shadows, birds, dust whirls, sand running low
-  if (life) env.add(life.group);
-  if (!OLDW) field.add(buildYardDeco(k)); // the loose gear of both yards
+  if (life) deko.add(life.group);
+  const gear = OLDW ? null : buildYardDeco(k);
+  if (gear) field.add(gear); // the loose gear of both yards
   // low earth bank around the field (the berm)
   const berm = new THREE.Mesh(loft(outline(1, 14), [{ y: PY, s: 1.02 }, { y: 0.03, s: 1.006 }, { y: 0.07, s: 1.0 }], 0.01, 11), dirt);
   berm.castShadow = true; berm.receiveShadow = true; field.add(berm);
@@ -212,7 +215,7 @@ export function buildDesert(k) {
     q.setFromEuler(new THREE.Euler(rnd() * 6, rnd() * 6, rnd() * 6)); m4.compose(v.set(x, PY + s * 0.2, z), q, sc.set(s * 1.3, s * 0.7, s)); sc.set(1, 1, 1);
     rocks.setMatrixAt(n, m4); rocks.setColorAt(n, new THREE.Color().setHSL(0.09 + rnd() * 0.03, 0.16 + rnd() * 0.1, 0.3 + rnd() * 0.16)); n++;
   }
-  rocks.castShadow = true; env.add(rocks);
+  rocks.castShadow = true; deko.add(rocks);
   const duneMat = detailize(new THREE.MeshLambertMaterial({ color: 0xd0bb92 }), 0.12, 0.6, 200, 60, 0.3);
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * 6.283 + rnd() * 0.3, r = 180 + rnd() * 500;
@@ -243,7 +246,7 @@ export function buildDesert(k) {
     g.add(crag(big, hh, big * (0.6 + rnd() * 0.5), 0.45 + rnd() * 0.3, rnd() * 6));
     for (let j = 0, n = 3 + Math.floor(rnd() * 4); j < n; j++) { const b = crag(3 + rnd() * 7, 2 + rnd() * 7, 3 + rnd() * 6, 0.5 + rnd() * 0.3, rnd() * 6), aa = rnd() * 6.283, dd = big * (0.9 + rnd() * 0.7); b.position.set(Math.cos(aa) * dd, 0, Math.sin(aa) * dd * 0.8); b.rotation.y = rnd() * 6; g.add(b); }
     if (rnd() < 0.6) { const sp = crag(2.5 + rnd() * 2, hh * (0.9 + rnd() * 0.7), 2.5 + rnd() * 2, 0.3, rnd() * 6); sp.position.set(big * 0.9, 0, -big * 0.4); g.add(sp); } // a spire
-    g.position.set(Math.cos(a) * r * 1.3, PY - 0.5, Math.sin(a) * r); g.rotation.y = rnd() * 6.283; g.traverse((o) => { o.castShadow = true; }); env.add(g);
+    g.position.set(Math.cos(a) * r * 1.3, PY - 0.5, Math.sin(a) * r); g.rotation.y = rnd() * 6.283; g.traverse((o) => { o.castShadow = true; }); deko.add(g);
   }
   const bushGeo = new THREE.IcosahedronGeometry(1, 0), bushes = new THREE.InstancedMesh(bushGeo, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), 90);
   for (let i = 0, n = 0; n < 90 && i < 3000; i++) { // dry shrubs
@@ -253,7 +256,7 @@ export function buildDesert(k) {
     q.setFromEuler(new THREE.Euler(0, rnd() * 6, 0)); m4.compose(v.set(x, PY + s * 0.35, z), q, sc.set(s * 1.3, s * 0.7, s)); sc.set(1, 1, 1);
     bushes.setMatrixAt(n, m4); bushes.setColorAt(n, new THREE.Color().setHSL(0.14 + rnd() * 0.05, 0.28 + rnd() * 0.12, 0.26 + rnd() * 0.12)); n++;
   }
-  bushes.castShadow = true; env.add(bushes);
+  bushes.castShadow = true; deko.add(bushes);
   const wood = new THREE.MeshLambertMaterial({ color: 0x6a5842, flatShading: true });
   for (let i = 0, n = 0; n < 12 && i < 400; i++) { // dead trees: a trunk with a few bare branches
     const a = rnd() * 6.283, r = 26 + rnd() * 90, x = Math.cos(a) * r * 1.5, z = Math.sin(a) * r;
@@ -265,10 +268,10 @@ export function buildDesert(k) {
       const bl = 0.25 + rnd() * 0.35, br = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.035, bl, 4), wood);
       br.position.set(Math.cos(b * 2.2) * bl * 0.3, th * (0.55 + rnd() * 0.4), Math.sin(b * 2.2) * bl * 0.3); br.rotation.set(Math.sin(b * 2.2) * 0.9, 0, -Math.cos(b * 2.2) * 0.9); t.add(br);
     }
-    t.position.set(x, PY, z); t.rotation.y = rnd() * 6; t.traverse((o) => { o.castShadow = true; }); env.add(t);
+    t.position.set(x, PY, z); t.rotation.y = rnd() * 6; t.traverse((o) => { o.castShadow = true; }); deko.add(t);
   }
   // props along the fence: barrels, crates, tyres, sandbag heaps, a few burnt-out wrecks
-  const prop = (geo, mat2, count, fn) => { const m = new THREE.InstancedMesh(geo, mat2, count); for (let i = 0; i < count; i++) { fn(i); m.setMatrixAt(i, m4); } m.castShadow = m.receiveShadow = true; env.add(m); return m; };
+  const prop = (geo, mat2, count, fn) => { const m = new THREE.InstancedMesh(geo, mat2, count); for (let i = 0; i < count; i++) { fn(i); m.setMatrixAt(i, m4); } m.castShadow = m.receiveShadow = true; deko.add(m); return m; };
   const spot = () => { // a place outside the fence: [x, z, tangent angle]
     const u = rnd(), p = curve.getPointAt(u), t = curve.getTangentAt(u);
     let nx = t.z, nz = -t.x; if (nx * p.x + nz * p.z < 0) { nx = -nx; nz = -nz; }
@@ -293,9 +296,12 @@ export function buildDesert(k) {
   const dgeo = new THREE.BufferGeometry(); dgeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
   const dc = document.createElement('canvas'); dc.width = dc.height = 32; { const g = dc.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); }
   const dust = new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0xf0dfba, size: 0.45, map: new THREE.CanvasTexture(dc), transparent: true, opacity: 0.16, depthWrite: false }));
-  dust.frustumCulled = false; env.add(dust);
+  dust.frustumCulled = false; deko.add(dust);
   let lastT = 0;
   const update = (t) => {
+    deko.visible = !PERF.on;
+    if (gear) gear.visible = !PERF.on;
+    if (PERF.on) return;
     if (life) life.update(t);
     const dt = Math.min(0.1, t - (lastT || t)); lastT = t;
     for (let i = 0; i < NDU; i++) {
@@ -306,7 +312,7 @@ export function buildDesert(k) {
     }
     dgeo.attributes.position.needsUpdate = true;
   };
-  mergeStill(env);
+  mergeStill(env); mergeStill(deko); env.add(deko);
   field.visible = env.visible = false;
   return { field, env, update };
 }

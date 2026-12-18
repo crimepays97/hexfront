@@ -3,18 +3,20 @@
 
 export const FACTION_IDS = ['aegis', 'cartel', 'aurora', 'krasny', 'freedom'];
 export const DEFAULT_FACTION = 'aegis';
+export const FACTION_SOON = ['aurora']; // shown greyed out as "coming soon": nobody can pick it, the lot and the bots skip it (Ben 17.12.2026)
+export const PLAYABLE_IDS = FACTION_IDS.filter((f) => !FACTION_SOON.includes(f));
 
-/** Rule changes of a faction: hp and spd multiply, sat / gnss multiply the price of the satellite station / of the GNSS licence, oil: starts with that oil tower level. */
+/** Rule changes of a faction: noWorkers: cannot hire workers, income: added to the base income per second; hp and spd multiply, sat / gnss multiply the price of the satellite station / of the GNSS licence, oil: starts with that oil tower level. */
 const MODS = {
   aegis: { hp: 1.1 },
-  cartel: { spd: 1.1 },
+  cartel: { spd: 1.1, noWorkers: 1, income: 2000 }, // no workers at all, for that 2.000 $/s more base income (Bene 18.12.2026)
   aurora: { sat: 0.5, gnss: 0.5 },
-  krasny: { oil: 1 },
-  freedom: { disc: 0.9 }, // 10 % off every unit card, in money and in microchips (not the oil burnt)
+  krasny: { oil: 1, oilMax: 7 }, // one derrick upgrade more than everyone else
+  freedom: { startWorkers: 2 }, // two workers from the start (Ben 17.12.2026, replaces the 10 % discount); the first one bought still costs 20.000 and the price climbs as usual, 50 stays the maximum
 };
 
 /** The rule values of a faction id (anything unknown plays like no faction at all). */
-export const facMods = (id) => ({ hp: 1, spd: 1, sat: 1, gnss: 1, oil: 0, disc: 1, ...(MODS[id] || {}) });
+export const facMods = (id) => ({ hp: 1, spd: 1, sat: 1, gnss: 1, oil: 0, oilMax: 6, disc: 1, startWorkers: 0, noWorkers: 0, income: 0, ...(MODS[id] || {}) });
 export const cleanFaction = (id) => (FACTION_IDS.includes(id) ? id : DEFAULT_FACTION);
 
 const LOGO = {
@@ -34,28 +36,28 @@ export const logoSvg = (id) => `<svg class="fc-logo" viewBox="0 0 64 64" aria-hi
 /** Texts (placeholders apart from the bonus line): name, tag line, description, advantages, special units, own resources, own buildings. */
 export const FACTIONS = {
   aegis: {
-    color: '#5b86c9',
-    de: { name: 'Aegis Defence Group', tag: 'Private Militärfirma, westlicher Stil', desc: 'Platzhalter: Eine professionelle, gut ausgerüstete Söldnerfirma. Schwer zu brechen, teuer im Unterhalt.', perks: ['+10 % Lebenspunkte für alle Einheiten', 'Platzhalter: weitere Vorteile folgen'], units: 'Platzhalter: Spezialeinheiten folgen', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
-    en: { name: 'Aegis Defence Group', tag: 'Private military company, western style', desc: 'Placeholder: a professional, well equipped mercenary firm. Hard to break, expensive to keep.', perks: ['+10% hit points for all units', 'Placeholder: more advantages to come'], units: 'Placeholder: special units to come', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
+    color: '#3fa34d',
+    de: { name: 'Terra Firma', tag: 'Private Militärfirma, westlicher Stil', desc: 'Platzhalter: Eine professionelle, gut ausgerüstete Söldnerfirma. Schwer zu brechen, teuer im Unterhalt.', perks: ['+10 % Lebenspunkte für alle Einheiten', 'Platzhalter: weitere Vorteile folgen'], units: 'Sturmsoldat, Grenadier, Scharfschütze (etwas mehr Reichweite als der Ochotnik), Sanitäts-LKW (heilt 40 HP/s), Javelin, Mosquito, Kampfpanzer, Cobra, Mastodon, Bomber', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
+    en: { name: 'Terra Firma', tag: 'Private military company, western style', desc: 'Placeholder: a professional, well equipped mercenary firm. Hard to break, expensive to keep.', perks: ['+10% hit points for all units', 'Placeholder: more advantages to come'], units: 'Assault trooper, grenadier, sniper (a little more range than the Ochotnik), medic truck (heals 40 HP/s), Javelin, Mosquito, battle tank, Cobra, Mastodon, bomber', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
   },
   cartel: {
-    color: '#c9a23a',
-    de: { name: 'Das Drogenkartell', tag: 'Organisierte Kriminalität', desc: 'Platzhalter: Skrupellos, schnell und überall. Das Kartell kauft, was es nicht erobern kann.', perks: ['+10 % Bewegungsgeschwindigkeit für alle Einheiten', 'Platzhalter: weitere Vorteile folgen'], units: 'Guerilla-Biker: Motorrad mit Machete, Tier I, 50.000, rast an Infanterie vorbei und köpft sie', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
-    en: { name: 'The Drug Cartel', tag: 'Organised crime', desc: 'Placeholder: ruthless, fast and everywhere. The cartel buys what it cannot conquer.', perks: ['+10% movement speed for all units', 'Placeholder: more advantages to come'], units: 'Guerrilla Biker: motorbike with a machete, tier I, 50,000, races past infantry and beheads them', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
+    color: '#08080a',
+    de: { name: 'Das Drogenkartell', tag: 'Organisierte Kriminalität', desc: 'Platzhalter: Skrupellos, schnell und überall. Das Kartell kauft, was es nicht erobern kann.', perks: ['+10 % Bewegungsgeschwindigkeit für alle Einheiten', 'Keine Arbeiter, dafür +2.000 $/s Grundeinkommen', 'Platzhalter: weitere Vorteile folgen'], units: 'Hoodlum: billiger Schütze mit Uzi (30.000). Macheten-Biker: rast mit der Machete an Infanterie vorbei und köpft sie (70.000)', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
+    en: { name: 'The Drug Cartel', tag: 'Organised crime', desc: 'Placeholder: ruthless, fast and everywhere. The cartel buys what it cannot conquer.', perks: ['+10% movement speed for all units', 'No workers, but +2,000 $/s base income', 'Placeholder: more advantages to come'], units: 'Hoodlum: cheap gunman with an Uzi (30,000). Machete Biker: races past infantry and beheads them with a machete (70,000)', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
   },
   aurora: {
-    color: '#47c2a5',
-    de: { name: 'AURORA Intelligence', tag: 'Geheimdienst', desc: 'Platzhalter: Wer alles sieht, muss nicht alles bekämpfen. Aufklärung vor Feuerkraft.', perks: ['Satellitenstation zum halben Preis', 'GNSS-Lizenz zum halben Preis', 'Platzhalter: weitere Vorteile folgen'], units: 'Platzhalter: Spezialeinheiten folgen', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
-    en: { name: 'AURORA Intelligence', tag: 'Intelligence service', desc: 'Placeholder: who sees everything does not have to fight everything. Recon before firepower.', perks: ['Satellite station at half price', 'GNSS licence at half price', 'Placeholder: more advantages to come'], units: 'Placeholder: special units to come', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
+    color: '#3558b0',
+    de: { name: 'AURORA Intelligence', tag: 'Geheimdienst', desc: 'Platzhalter: Wer alles sieht, muss nicht alles bekämpfen. Aufklärung vor Feuerkraft.', perks: ['Satellitenstation zum halben Preis', 'GNSS-Lizenz zum halben Preis', 'Platzhalter: weitere Vorteile folgen'], units: 'Radar-LKW: ortet mit seinem Drehstrahl Gegner bis 1.400 weit, auch im Nebel (180.000). Weitere Einheiten folgen', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
+    en: { name: 'AURORA Intelligence', tag: 'Intelligence service', desc: 'Placeholder: who sees everything does not have to fight everything. Recon before firepower.', perks: ['Satellite station at half price', 'GNSS licence at half price', 'Placeholder: more advantages to come'], units: 'Radar truck: its sweeping beam finds enemies up to 1,400 away, even in the fog (180,000). More units to come', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
   },
   freedom: {
-    color: '#8bb04a',
-    de: { name: 'Freiheitskämpfer', tag: 'Widerstandsbewegung', desc: 'Platzhalter: Aus dem Nichts gebaut und aus Schrott geflickt. Wer wenig hat, nutzt alles.', perks: ['10 % Rabatt auf alle Einheiten (Geld und Mikrochips, nicht beim Ölverbrauch)', 'Platzhalter: weitere Vorteile folgen'], units: 'Pionier: Tier I, 70.000, Reichweite 250, Tempo 70, repariert Wracks (auch gegnerische) und belebt sie zu 80 % wieder', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
-    en: { name: 'Freedom Fighters', tag: 'Resistance movement', desc: 'Placeholder: built from nothing and patched up from scrap. Who has little uses everything.', perks: ['10% discount on all units (money and microchips, not the oil burnt)', 'Placeholder: more advantages to come'], units: 'Pioneer: tier I, 70,000, range 250, speed 70, repairs wrecks (the enemy\'s too) and brings them back at 80%', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
+    color: '#f2cb1d',
+    de: { name: 'Rebellen', tag: 'Widerstandsbewegung', desc: 'Platzhalter: Aus dem Nichts gebaut und aus Schrott geflickt. Wer wenig hat, nutzt alles.', perks: ['Zwei Arbeiter von Anfang an (der erste gekaufte kostet trotzdem 20.000)', 'Platzhalter: weitere Vorteile folgen'], units: 'Guerillero: kampferfahrener Zivilist mit M2-Karabiner, Werte wie der Sturmsoldat (60.000). Tunnelgräber: gräbt Tunnel (30.000). Panzerfaust: Lenkrakete gegen Fahrzeuge, billiger Javelin (200.000). Berittener Guerillero: schnell, mit Pferd als Zusatzleben (150.000). Pionier: repariert Wracks, auch gegnerische (70.000). Technical: schnelles Fahrzeug mit MG (180.000). Befestigung Tunnel: Eingang und Ausgang bis 2000 weit, nur für eigene Infanterie, unsichtbar und unzerstörbar', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
+    en: { name: 'Rebels', tag: 'Resistance movement', desc: 'Placeholder: built from nothing and patched up from scrap. Who has little uses everything.', perks: ['Two workers from the start (the first one bought still costs 20,000)', 'Placeholder: more advantages to come'], units: 'Guerrillero: battle-hardened civilian with an M2 carbine, the numbers of the assault trooper (60,000). Tunnel digger: digs tunnels (30,000). Panzerfaust: guided rocket against vehicles, a cheaper Javelin (200,000). Mounted Guerrillero: fast, the horse as extra health (150,000). Pioneer: repairs wrecks, enemy ones too (70,000). Technical: fast vehicle with a machine gun (180,000). Emplacement Tunnel: entrance and exit up to 2000 apart, own infantry only, unseen and indestructible', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
   },
   krasny: {
-    color: '#d0473b',
-    de: { name: 'Krasny Vektor', tag: 'Private Militärfirma, osteuropäisch', desc: 'Platzhalter: Rau, genügsam und gut versorgt. Krasny Vektor lebt vom Öl und vom langen Atem.', perks: ['Startet mit Bohrturm Stufe 1', 'Platzhalter: weitere Vorteile folgen'], units: 'Platzhalter: Spezialeinheiten folgen', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
-    en: { name: 'Krasny Vektor', tag: 'Private military company, eastern European', desc: 'Placeholder: rough, frugal and well supplied. Krasny Vektor lives on oil and a long breath.', perks: ['Starts with oil tower level 1', 'Placeholder: more advantages to come'], units: 'Placeholder: special units to come', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
+    color: '#e0302a',
+    de: { name: 'Krasny Vektor', tag: 'Private Militärfirma, osteuropäisch', desc: 'Platzhalter: Rau, genügsam und gut versorgt. Krasny Vektor lebt vom Öl und vom langen Atem.', perks: ['Startet mit Bohrturm Stufe 1', 'Eine Bohrturmstufe mehr als alle anderen: Stufe 7 mit 80 Öl/s'], units: 'Rekruten-Trupp: 5 Soldaten pro Bestellung (100.000). Ochotnik: Scharfschütze mit etwas mehr Schaden. Scorcher: Flammenwerfer. Lobster: Flammenpanzer. BTR-97: Truppentransporter mit schwerem MG und Schützen an beiden Seiten. Babushka: Raketenwerfer', res: 'Platzhalter: eigene Ressource folgt', bld: 'Platzhalter: eigenes Gebäude folgt' },
+    en: { name: 'Krasny Vektor', tag: 'Private military company, eastern European', desc: 'Placeholder: rough, frugal and well supplied. Krasny Vektor lives on oil and a long breath.', perks: ['Starts with oil tower level 1', 'One oil tower upgrade more than anyone else: level 7 with 80 oil/s'], units: 'Recruit squad: 5 soldiers per order (100,000). Ochotnik: sniper with a little more damage. Scorcher: flamethrower. Lobster: flame tank. BTR-97: armoured carrier with a heavy machine gun and riflemen on both sides. Babushka: rocket launcher', res: 'Placeholder: own resource to come', bld: 'Placeholder: own building to come' },
   },
 };

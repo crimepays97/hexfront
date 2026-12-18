@@ -15,6 +15,7 @@ import { smokeSources } from './world-fx.js';
 import * as PR from './world-props.js';
 import * as PL from './world-plants.js';
 import { KINDS, SOFT_CRUSH } from './deco.js';
+import { PERF } from './perf.js';
 import { HOUSE, houseComplexes } from './houses.js';
 
 const DESERT = {
@@ -465,6 +466,20 @@ export function buildCity(city) {
   const gk = stripKit(S, 1500 / Q), rec = { items: [] }, { cx, cy, fires: gf } = ground(gk, city, P, rec), WM = PL.windMaterial(), stripAt = new Map(gk.keys().map((key, n) => [key, n])); // strips of 1500 field units, so the camera skips what it does not see
   const gInfo = []; // the strips of the scenery stand on the relief (Bene 15.12.): every vertex rises with the ground below it
   for (const g of gk.done()) { const gm = new THREE.Mesh(g, WM); gm.castShadow = gm.receiveShadow = true; gm.position.copy(f2w(cx, cy)); root.add(gm); const gp = gm.geometry.attributes.position; gInfo.push({ gm, gp, gy: Float32Array.from(gp.array.filter((_, j) => j % 3 === 1)), gx0: gm.position.x, gz0: gm.position.z }); }
+  // performance mode: the pieces nothing has to drive round (barrels, crates, ...) are left out of the strips; the solid ones stay, they are obstacles
+  let slim = false;
+  const setSlim = (on) => {
+    slim = on;
+    gInfo.forEach(({ gm }, n) => {
+      const geo = gm.geometry;
+      if (!on) { geo.setIndex(null); return; }
+      const count = geo.attributes.position.count, off = new Uint8Array(count);
+      for (const d of rec.items) if (!d.solid) for (const [key, a, b] of d.rg || []) if (stripAt.get(key) === n) off.fill(1, a * 3, b * 3);
+      const keep = [];
+      for (let j = 0; j < count; j++) if (!off[j]) keep.push(j);
+      geo.setIndex(keep);
+    });
+  };
   const flat = new Map(); // id of a flattened piece -> the functions that stand it up again
   const decoOk = decoLayout(city).length === rec.items.length; // false under ?oldworld=1 (another drawing, other numbers): the picture then stays as it is
   const flatten = (id) => {
@@ -506,8 +521,11 @@ export function buildCity(city) {
   // The cloth is grey while nobody holds the house (Ben 17.12.2026: clearly not taken yet) and takes the colour of the side that took it (what the viewer last saw of it, fog).
   const FM = { none: new THREE.MeshLambertMaterial({ color: 0x7d7d7d, side: THREE.DoubleSide }), grey2: new THREE.MeshLambertMaterial({ color: 0xa9a9a9, side: THREE.DoubleSide }), cream: new THREE.MeshLambertMaterial({ color: 0xe6dcc0, side: THREE.DoubleSide }), own: new THREE.MeshLambertMaterial({ color: 0x5aa9ff, side: THREE.DoubleSide }), foe: new THREE.MeshLambertMaterial({ color: 0xff6f66, side: THREE.DoubleSide }), wood: new THREE.MeshLambertMaterial({ color: 0x4a3a2a }) };
   const flagG = new THREE.Group(), flagOf = new Map(), FLAGH = 0.78; root.add(flagG);
-  const cloth = (w, h, m) => { const g = new THREE.PlaneGeometry(w, h, 4, 1); g.translate(w / 2, 0, 0); const o = new THREE.Mesh(g, m); o.castShadow = true; return o; };
-  const bar = (w, h, d, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), FM.wood); o.position.set(x, y, z); o.castShadow = true; return o; };
+  // poles, cloths and awning stripes are placed and moved as objects of their own in `virt`, which is never drawn: the picture takes them all
+  // from two instanced meshes (boxes and cloths), 2 draw calls instead of some 430
+  const virt = new THREE.Group(), UNITBOX = new THREE.BoxGeometry(1, 1, 1), sized = (o, w, h, d) => { o.userData.dim = new THREE.Vector3(w, h, d); return o; };
+  const cloth = (w, h, m) => { const o = sized(new THREE.Mesh(UNITBOX, m), w, h, 1); o.userData.cloth = true; return o; };
+  const bar = (w, h, d, x, y, z) => { const o = sized(new THREE.Mesh(UNITBOX, FM.wood), w, h, d); o.position.set(x, y, z); return o; };
   const mains = new Set(houseComplexes(city).main); // one flag per complex of houses, on its biggest building
   items.forEach((it, id) => {
     const c = it.c; if (c.stall || !mains.has(id)) return;
@@ -520,11 +538,25 @@ export function buildCity(city) {
       const f = cloth(0.34, 0.64, FM.none); f.position.set(0.02, FLAGH * 0.88 - 0.33, 0.0); g.add(f); rec.sw = f; rec.cl = [f];
     } else { // awning: slanted stripes in turn cloth colour and cream, two short posts
       const w = Math.min(c.hw * 1.1, 110) * WS, n = 6, sw = w / n; rec.cl = [];
-      for (let i = 0; i < n; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(sw * 0.98, 0.02, 0.4), i % 2 ? FM.none : FM.none); m.position.set(-w / 2 + sw * (i + 0.5), 0.22, 0); m.rotation.x = 0.35; m.castShadow = true; m.userData.stripe = i % 2; g.add(m); rec.cl.push(m); }
+      for (let i = 0; i < n; i++) { const m = sized(new THREE.Mesh(UNITBOX, FM.none), sw * 0.98, 0.02, 0.4); m.position.set(-w / 2 + sw * (i + 0.5), 0.22, 0); m.rotation.x = 0.35; m.userData.stripe = i % 2; g.add(m); rec.cl.push(m); }
       g.add(bar(0.02, 0.26, 0.02, -w / 2 + 0.02, 0.13, -0.17)); g.add(bar(0.02, 0.26, 0.02, w / 2 - 0.02, 0.13, -0.17));
     }
-    g.position.copy(it.hb.position); flagG.add(g); flagOf.set(id, rec);
+    g.position.copy(it.hb.position); virt.add(g); flagOf.set(id, rec);
   });
+  const boxParts = [], clothParts = [];
+  for (const rec of flagOf.values()) rec.g.traverse((o) => { if (o.isMesh) (o.userData.cloth ? clothParts : boxParts).push([rec, o]); });
+  const white = new THREE.Color(0xffffff), partM = new THREE.Matrix4();
+  const batch = (geo, parts, side) => {
+    const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ side }), Math.max(1, parts.length));
+    m.setColorAt(0, white); m.count = 0; m.castShadow = true; m.frustumCulled = false; flagG.add(m);
+    return () => {
+      let n = 0;
+      for (const [rec, o] of parts) if (rec.g.visible) { m.setMatrixAt(n, partM.copy(o.matrixWorld).scale(o.userData.dim)); m.setColorAt(n, o.material.color); n++; }
+      m.count = n; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true;
+    };
+  };
+  const clothGeo = new THREE.PlaneGeometry(1, 1, 4, 1); clothGeo.translate(0.5, 0, 0);
+  const drawBoxes = batch(UNITBOX, boxParts, THREE.FrontSide), drawCloths = batch(clothGeo, clothParts, THREE.DoubleSide);
   // progress ring over a house while it is being taken (Ben 17.12.2026): a billboard with a canvas, drawn only while the progress moves
   const ringOf = new Map(), ringTex = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return { cv, t }; };
   const RING_STEPS = 6; // the 3 s of taking a house: a tick every half second
@@ -540,6 +572,16 @@ export function buildCity(city) {
     const { cv, t } = ringTex(), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false }));
     sp.scale.setScalar(0.8); sp.renderOrder = 20; sp.visible = false; parent.add(sp);
     r = { sp, cv, t, last: -1, col: '' }; ringOf.set(k, r); return r;
+  };
+  // the Cartel boss has moved into this house (Bene 18.12.2026): a gold crown on a dark disc over the roof, only for the side it belongs to (the enemy must not see it)
+  const crownOf = new Map(), crownFor = (k, parent) => {
+    let sp = crownOf.get(k); if (sp) return sp;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d');
+    g.fillStyle = 'rgba(10,12,14,0.7)'; g.beginPath(); g.arc(32, 32, 28, 0, 6.2832); g.fill();
+    g.fillStyle = '#e6bf3a'; g.strokeStyle = '#7a5a10'; g.lineWidth = 2; g.beginPath(); g.moveTo(14, 44); g.lineTo(12, 22); g.lineTo(24, 33); g.lineTo(32, 18); g.lineTo(40, 33); g.lineTo(52, 22); g.lineTo(50, 44); g.closePath(); g.fill(); g.stroke();
+    g.fillRect(14, 46, 36, 6);
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+    sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false })); sp.scale.setScalar(0.75); sp.renderOrder = 21; sp.visible = false; parent.add(sp); crownOf.set(k, sp); return sp;
   };
   // the area in which a house is taken (HOUSE.zone round its walls, all buildings of the complex), as a glowing outline on the ground while it is being taken
   const zoneOf = new Map();
@@ -616,10 +658,14 @@ export function buildCity(city) {
           if (qq !== rg.last || col !== rg.col) { rg.last = qq; rg.col = col; drawRing(rg, qq / RING_STEPS, col); }
           rg.sp.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top + FLAGH + 0.6, it.hb.position.z + f.sz); rg.sp.visible = true;
         } else rg.sp.visible = false;
+        const bsn = hz.boss && me !== null && me !== undefined ? hz.boss[me] : null, crown = crownFor(k, flagG);
+        crown.visible = !!(bsn && bsn.k === k && !c.dead);
+        if (crown.visible) crown.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top + FLAGH + 1.7, it.hb.position.z + f.sz);
         const zn = showRing ? zoneFor(k, hz, '#' + (tk === me ? FM.own : FM.foe).color.getHexString()) : zoneOf.get(k);
         if (zn) { zn.m.visible = showRing; if (showRing) zn.m.material.opacity = 0.72 + 0.28 * Math.sin(now / 260); } // the edge breathes while it is taken
         f.g.visible = !(it.hb.visible === false && !c.dead && !it.gone);
       });
+      virt.updateMatrixWorld(true); drawBoxes(); drawCloths();
     },
     /** `tick` is the tick of the battle: a house that fell shakes, sinks and is replaced by its rubble within 1.5 s. */
     update(tick, onDust) { // onDust(house, strength 0..1): called while a falling house throws up dust
@@ -633,7 +679,7 @@ export function buildCity(city) {
         if (!it.rb) { const k = makeWorldKit(S); rubble(k, c, P); it.rb = new THREE.Mesh(k.done(), WM); it.rb.castShadow = it.rb.receiveShadow = true; it.rb.position.copy(it.hb.position); root.add(it.rb); }
         const age = Math.max(0, (tick - c.dieTick) / 60);
         // the fall itself: storey by storey from the top, see house-fall.js (the former squash of the whole house is gone)
-        if (it.gone || !fallHouse(it, age, c, FL * S)) { it.gone = true; it.hb.visible = false; it.rb.visible = true; it.rb.scale.set(1, 1, 1); continue; }
+        if (it.gone || PERF.on || !fallHouse(it, age, c, FL * S)) { it.gone = true; it.hb.visible = false; it.rb.visible = true; it.rb.scale.set(1, 1, 1); continue; }
         it.hb.visible = true;
         if (onDust) { const d = fallDust(it, age); if (d > 0) onDust(c, d); }
       }
@@ -642,6 +688,7 @@ export function buildCity(city) {
     rebind(next) { items.forEach((it, i) => { it.c = next[i]; it.gone = false; }); this.sync(null); },
     /** What the vehicles drove over (dc: id -> tick, from the battle): those pieces lie flat, the others stand (so a rebuilt or a new match is right as well). */
     sync(dc) {
+      if (slim !== PERF.on) setSlim(PERF.on);
       if (!decoOk) return;
       const want = dc || {};
       for (const id of [...flat.keys()]) if (!want[id]) { for (const u of flat.get(id)) u(); flat.delete(id); }

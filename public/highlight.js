@@ -22,7 +22,7 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
 async function rebuild(seed, log, tick, on, factions, copies) {
   let b = null;
   const c = copies && [...copies].reverse().find((k) => k.tick <= tick); // the match was noted while it ran: start from the last copy before the moment
-  if (c) { b = structuredClone(c.b); b.rng = mulberry32(0); b.rng.set(c.rng); } else b = createRt(seed, { factions });
+  if (c) { b = structuredClone(c.b); b.rng = mulberry32(0); b.rng.set(c.rng); } else b = createRt(seed, factions); // factions = { factions, tactics }
   b.log = log.map((e) => ({ ...e }));
   let ev = [], t0 = performance.now();
   while (b.tick < tick && !b.over) {

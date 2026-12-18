@@ -85,7 +85,7 @@ export async function handleAuth(request: Request, env: Env, ver = 0): Promise<R
     const profile = user ? await stats().profile(user.uid) : null;
     const headers = new Headers({ "Cache-Control": "no-store" });
     if (user && env.SESSION_SECRET) headers.append("Set-Cookie", setCookie(COOKIE, await signSession(env.SESSION_SECRET, user), request, SESSION_MS / 1000)); // the sign-in is kept in the browser and renewed at every visit
-    return Response.json({ user, stats: profile, cheats: env.STAGING === "1" || env.DISCORD_FAKE === "1", discord: !!(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET && env.SESSION_SECRET), fake: env.DISCORD_FAKE === "1" && !!env.SESSION_SECRET }, { headers });
+    return Response.json({ version: ver, user, stats: profile, cheats: env.STAGING === "1" || env.DISCORD_FAKE === "1", discord: !!(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET && env.SESSION_SECRET), fake: env.DISCORD_FAKE === "1" && !!env.SESSION_SECRET }, { headers });
   }
 
   // the statistics page: my numbers in full, and the board of everybody (for comparing among friends)

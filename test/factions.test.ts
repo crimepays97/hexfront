@@ -6,7 +6,7 @@ import { cleanFaction, facMods, FACTION_IDS } from "../public/factions.js"
 const play = (factions: any, n = 0) => {
   const b = createRt(5, { factions })
   b.money = [5e6, 5e6]; b.chips = [1e6, 1e6];
-  for (const t of [0, 1]) rtApply(b, t, { type: "queue", key: "kol", d: 1 })
+  for (const t of [0, 1]) b.queue[t] = { kol: 1 } // written directly: the cards of this test do not belong to every faction
   b.oil = [1000, 1000]
   rtAdvance(b, RT.ticks + 2 + n)
   return b
@@ -61,3 +61,12 @@ describe("factions", () => {
     expect(gnssPrice(b, 0)).toBe(RT.gnssCost)
   })
 })
+
+import { PLAYABLE_IDS, FACTION_SOON, FACTION_IDS as ALL_FACTIONS } from "../public/factions.js";
+describe("factions still to come", () => {
+  it("AURORA is shown but cannot be picked, drawn by lot or played by a bot", () => {
+    expect(FACTION_SOON).toEqual(["aurora"]);
+    expect(PLAYABLE_IDS).not.toContain("aurora");
+    expect(PLAYABLE_IDS.length).toBe(ALL_FACTIONS.length - 1);
+  });
+});

@@ -1,6 +1,7 @@
 // Hexfront three.js renderer: the battlefield as a model on a table in the desert.
 // The rectangular battlefield (W x H field units, exactly as before) sits on the island. Game logic stays in game.js; this file only
 // draws the state it is handed and answers questions about the camera (picking, projection).
+import { PERF } from './perf.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { createSimView } from './sim-view.js';
@@ -10,7 +11,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UNITS as U, statsOf, Q, ART_FA } from './sim.js';
 import { RT } from './rt.js';
-import { skinOf } from './rt-cards.js';
+import { skinOf, FORT_CARDS } from './rt-cards.js';
 import { WIRE } from './wire.js';
 import { createRadarFx } from './radar-fx.js';
 const W = RT.w, H = RT.h; // real-time field (rt.js)
@@ -22,10 +23,16 @@ import { buildCity, paintTown } from './city3d.js';
 import { createStrikeFx } from './strike-fx.js';
 import { createGunshipFx } from './gunship-fx.js';
 import { createNukeFx } from './nuke-fx.js';
+import { createFalloutFx } from './fallout-fx.js';
+import { createBombFx } from './bomb-fx.js';
+import { createMolotovFx } from './molotov-fx.js';
+import { createRocketFx } from './rocket-fx.js';
 import { GUN_LENGTH } from './model-heli.js';
 import { tyreTracks } from './tyre-tracks.js';
 import { createShotFx } from './shot-fx.js';
+import { createTunnelView } from './tunnel-view.js';
 import { createYardCrew } from './yard-crew.js';
+const MANNED = new Set(['mg', 'pak', 'mor', 'mgx']); // fortifications with a crew: it wears its faction's standard man (CREW in model-soldier.js)
 import { createYardLife } from './yard-life.js';
 import { makeDebris } from './debris-fx.js';
 import { createEmpFx } from './emp-fx.js';
@@ -33,7 +40,6 @@ import { fallWrecks } from './wreck-fall.js';
 import { poseDeath } from './soldier-death.js';
 import { animateBases } from './base-anim.js';
 import { terrainH, setFlatSide, getFlatSide } from './terrain.js';
-import { improvise } from './model-improv.js';
 import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBases, BASE_DEPTH } from './models3d.js';
 
 // The island has the shape of the field: a rounded rectangle, field plus a margin. Change W / H in sim.js and the island follows.
@@ -166,7 +172,7 @@ export function createRenderer(cv) {
   let oil = [0, 0];
   let extra = [[false, false], [false, false], [false, false]]; // chip factory, research center, satellite station
   // yard buildings of both teams; rebuilt only when something was built or upgraded
-  function setBuildings(o, e = [[false, false], [false, false], [false, false]]) {
+  function setBuildings(o, e = [[false, false], [false, false], [false, false], [0, 0]]) {
     if (o[0] === oil[0] && o[1] === oil[1] && String(e) === String(extra)) return;
     oil = [...o]; extra = e.map((x) => [...x]);
     rebuildBases();
@@ -212,6 +218,7 @@ export function createRenderer(cv) {
   const dyn = new THREE.Group();
   const tyres = tyreTracks(dyn);
   ZG.add(dyn);
+  const tunnelView = createTunnelView({ dyn, USC }); // the Rebels' tunnel: x-ray outlines of the men underground and the line on the ground (tunnel-view.js)
   const debris = makeDebris(ZG); // solid pieces thrown out by destroyed machines (debris-fx.js): looks only, seeded by the unit id
   const unitMap = new Map();
   // workers of both teams: they stand in three lines behind the factory and hack at rocks
@@ -234,7 +241,7 @@ export function createRenderer(cv) {
       if (hits > w.userData.hits) { w.userData.hits = hits; const dist2 = 420 + (i % 5) * 70; if (picks.length < 60) picks.push({ x: team ? W + dist2 : -dist2, y: H / 2 + (team ? -off : off) }); }
     });
   }
-  let ghostE = null, ghostKey = '';
+  let ghostE = null, ghostKey = '', ghost2E = null, ghost2Key = ''; // the second ghost: the entrance of a tunnel while its exit is being placed
   const ringCache = new Map();
   const mkRing = (col, op = 0.9) => {
     const m = new THREE.LineLoop(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: col, dashSize: 8 * WS, gapSize: 6 * WS, transparent: true, opacity: op }));
@@ -392,7 +399,7 @@ export function createRenderer(cv) {
       const k = (now - fogSweep) / 1400;
       if (k >= 1) { fogSweep = 0; fogShow(false); } else fogU.uSweep.value = Math.max(0.001, k);
     }
-    fogU.uT.value = now / 1000;
+    fogU.uT.value = PERF.on ? 0 : now / 1000; // performance mode: the fog stands still
   }
 
   /** A unit coming out of the fog: its meshes get their own see-through copies of their materials while a < 1, the shared ones again after. */
@@ -439,7 +446,7 @@ export function createRenderer(cv) {
       _tq.setFromAxisAngle(_ax, -t.a); _ts.set(24 * WS, 1, 9 * WS); _tm.compose(f2w(t.x, t.y, 0.9), _tq, _ts); TRK.setMatrixAt(n, _tm);
       _tc.copy(TRK_DARK).lerp(TRK_SAND, Math.min(1, age / 26)); TRK.setColorAt(n, _tc); n++;
     }
-    TRK.count = n; TRK.instanceMatrix.needsUpdate = true; if (TRK.instanceColor) TRK.instanceColor.needsUpdate = true;
+    TRK.count = PERF.on ? 0 : n; TRK.instanceMatrix.needsUpdate = true; if (TRK.instanceColor) TRK.instanceColor.needsUpdate = true;
   }
 
   // light of explosions and gunfire: a small pool of point lights, always in the scene (so the shaders never change); intensity 0 when idle
@@ -481,7 +488,7 @@ export function createRenderer(cv) {
 
   // corpses: a soldier sags at the knees and falls over as a whole body (same size and weapon as alive), lies 30 s, a blood pool grows
   const OLD_DEATH = (new URLSearchParams(location.search).get('old') || '').split(',').includes('death');
-  const HELI_UP = 0.5, HELI_BELLY = 0.55, HELI_CLEAR = 0.4; // world units: extra flying height (least); height of the belly of a helicopter over its own origin; clearance over the highest roof
+  const HELI_UP = 0.5, HELI_BELLY = 0.55, HELI_CLEAR = 0.4; // world units: extra flying height (least); height of the belly of a helicopter / bomber over its own origin; clearance over the highest roof
   let airT = -1, airTop = 0; // the roof of the highest standing house, once per frame (aircraft fly above it all the time)
   const airLift = () => Math.max(HELI_UP, airTop + HELI_CLEAR - HELI_BELLY); // the lift of every aircraft
   const FLY = 0.7; // seconds in the air after a grenade
@@ -579,7 +586,9 @@ export function createRenderer(cv) {
   const blastTex = gradTex([[0, 'rgba(255,200,90,1)'], [1, 'rgba(255,90,20,0)']]);
   const ringMat = () => new THREE.MeshBasicMaterial({ color: 0xffebbe, transparent: true, depthWrite: false, side: THREE.DoubleSide });
   const shells = new Map();
-  const strikeFx = createStrikeFx(dyn), gunshipFx = createGunshipFx(dyn), nukeFx = createNukeFx(dyn);
+  const strikeFx = createStrikeFx(dyn), gunshipFx = createGunshipFx(dyn), nukeFx = createNukeFx(dyn), falloutFx = createFalloutFx(dyn), molotovFx = createMolotovFx(dyn, f2w); // the fire of the Molotov thrower (molotov-fx.js)
+  const bombFx = createBombFx(dyn, f2w, (...a) => flashLight(...a)); // the bomber's bombs and their explosions (bomb-fx.js)
+  const rocketFx = createRocketFx(dyn, f2w, (...a) => flashLight(...a)); // the rockets of the Babushka (rocket-fx.js)
   const shot = createShotFx({ dyn, unitMap, flash: (...a) => flashLight(...a) }); // muzzle anchors, flashes, tracers, casings, impacts (shot-fx.js)
   // the yard: workers at their work site (yard-crew.js) and the traffic between the buildings (yard-life.js); ?old=workers shows the former figures
   const OLD_CREW = (new URLSearchParams(location.search).get('old') || '').split(',').includes('workers');
@@ -605,7 +614,7 @@ export function createRenderer(cv) {
     const T = (o.trail ??= []), p = f2w(o.x, o.y, o.z), last = T[T.length - 1];
     if (!last || !last.equals(p)) T.push(p);
     if (T.length > 24) T.shift();
-    for (let i = 1; i < T.length; i++) beam(smokeBeams, T[i - 1], T[i], (3 + 9 * (1 - i / T.length)) * WS);
+    for (let i = 1; !PERF.on && i < T.length; i++) beam(smokeBeams, T[i - 1], T[i], (3 + 9 * (1 - i / T.length)) * WS);
     if (T.length < 2) return;
     const dir = p.clone().sub(T[T.length - 2]).normalize(), at = (d) => p.clone().addScaledVector(dir, d * WS);
     beam(rocketBeams, at(-14), at(10), 7 * WS, rgb('40,48,58'));
@@ -722,32 +731,35 @@ export function createRenderer(cv) {
       const dx = f.x2 - f.x, dy = f.y2 - f.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, a = Math.min(1, f.l / 0.18);
       const nz = shot.nozzle(f.id), sx = nz ? nz.x : f.x + ux * 14, sy = nz ? nz.y : f.y + uy * 14, h0 = nz ? nz.h : 14, len = Math.max(1, Math.hypot(f.x2 - sx, f.y2 - sy)); // out of the nozzle of the model (shot-fx.js)
       f.reach = Math.min(len, (f.reach || 0) + Math.min(0.05, now - (f.at || now)) * FIRE_SPEED); f.at = now;
-      const front = f.reach / len, n = Math.min(most, Math.max(10, Math.round(len / 18))), flow = (now * 1100 * n / len / 3) % 1;
+      const hot = f.hot ? 1 : 0, big = hot ? 1.55 : 1; // the Lobster's jet: broader, denser and whiter, it burns hotter than the Scorcher's
+      const front = f.reach / len, n = Math.min(most, Math.max(10, Math.round(len / (hot ? 15 : 18)))), flow = (now * 1100 * n / len / 3) % 1;
       for (let k = 0; k < n; k++) {
         const q = (k + flow) / n;
         if (q > front) break;
         const wob = (Math.sin(now * 11 + k * 1.7 + f.seed) + 0.6 * Math.sin(now * 23 - k * 2.9)) * q * 11;
         const x = sx + ux * len * q - uy * wob, y = sy + uy * len * q + ux * wob, h = h0 + (9 - h0) * q + Math.sin(now * 9 + k * 1.3 + f.seed) * q * 7;
         const tip = front < 1 ? 1 + 0.8 * Math.max(0, 1 - (front - q) * 5) : 1; // the front rolls up while it is still flying
-        const size = (9 + 50 * Math.pow(q, 0.8)) * tip, rot = k * 1.9 + now * (k % 2 ? 2.2 : -1.8), soft = a * Math.min(1, 0.35 + k / 3);
-        puff(x, y, h, size * 1.5, 1, 0.4 - 0.3 * q, 0.03, soft * 0.16, true, -rot); // warm haze around the stream
-        puff(x, y, h, size, 1, 0.66 - 0.5 * q, 0.06 - 0.04 * q, soft * (0.66 - 0.28 * q), false, rot); // orange to deep red
+        const size = (9 + 50 * Math.pow(q, 0.8)) * tip * big, rot = k * 1.9 + now * (k % 2 ? 2.2 : -1.8), soft = a * Math.min(1, 0.35 + k / 3);
+        puff(x, y, h, size * 1.5, 1, 0.4 - 0.3 * q + hot * 0.12, 0.03, soft * (hot ? 0.24 : 0.16), true, -rot); // warm haze around the stream
+        puff(x, y, h, size, 1, 0.66 - 0.5 * q + hot * 0.16, 0.06 - 0.04 * q, soft * (0.66 - 0.28 * q), false, rot); // orange to deep red
         if (q < 0.7) puff(x, y, h + 1, size * 0.55, 1, 0.82 - 0.4 * q, 0.45 - 0.5 * q, soft * (0.75 - q), true, rot * 1.4); // bright core
+        if (hot && q < 0.8) puff(x, y, h + 2, size * 0.36, 1, 0.97 - 0.2 * q, 0.85 - 0.6 * q, soft * (0.9 - q), true, -rot * 1.8); // white heat
+        if (hot && q < 0.2) puff(x, y, h + 2, size * 0.5, 0.35, 0.6, 1, soft * (0.8 - q * 3), true, rot * 2); // blue root
       }
-      puff(sx, sy, 14, 15, 1, 0.75, 0.45, a * 0.8, true, now * 6); // glow at the nozzle
+      puff(sx, sy, 14, 15 * big, 1, 0.75 + hot * 0.15, 0.45 + hot * 0.35, a * 0.8, true, now * 6); // glow at the nozzle
       const hit = Math.max(0, Math.min(1, (front - 0.85) / 0.15)) * a; // the burst only once the fire has arrived
       if (hit <= 0) continue;
       const beat = 1 + 0.1 * Math.sin(now * 13 + f.seed);
-      puff(f.x2, f.y2, 8, 150 * beat, 1, 0.4, 0.06, hit * 0.26, true, now * 0.5); // glow on the ground
+      puff(f.x2, f.y2, 8, 150 * beat * big, 1, 0.4 + hot * 0.15, 0.06, hit * 0.26, true, now * 0.5); // glow on the ground
       for (let i = 0; i < 7; i++) { // clouds of fire rolling up around the target
         const up = (now * 1.3 + i / 7 + f.seed) % 1, an = i * 0.9 + now * 1.4, fade = Math.sin(Math.PI * Math.min(1, up * 0.9 + 0.1));
-        puff(f.x2 + Math.cos(an) * 20 * (0.5 + up), f.y2 + Math.sin(an) * 20 * (0.5 + up), 8 + up * 70, (30 + 34 * up) * beat, 1, 0.55 - 0.42 * up, 0.03, hit * fade * 0.6, false, an);
+        puff(f.x2 + Math.cos(an) * 20 * (0.5 + up), f.y2 + Math.sin(an) * 20 * (0.5 + up), 8 + up * 70, (30 + 34 * up) * beat * big, 1, 0.55 - 0.42 * up + hot * 0.14, 0.03, hit * fade * 0.6, false, an);
       }
-      for (let i = 0; i < 3; i++) { // thin smoke drifting off
+      for (let i = 0; !PERF.on && i < 3; i++) { // thin smoke drifting off
         const up = (now * 0.6 + i / 3 + f.seed * 0.37) % 1;
         puff(f.x2 + up * 34, f.y2 - up * 20, 40 + up * 90, 30 + 40 * up, 0.16, 0.13, 0.12, hit * 0.3 * Math.sin(Math.PI * up), false, i * 2 + now * 0.4);
       }
-      puff(f.x2, f.y2, 14, 36 * beat, 1, 0.75, 0.35, hit * 0.6, true, -now * 3);
+      puff(f.x2, f.y2, 14, 36 * beat * big, 1, 0.75 + hot * 0.2, 0.35 + hot * 0.4, hit * (hot ? 0.8 : 0.6), true, -now * 3);
     }
     for (let i = used; i < fire.length; i++) fire[i].visible = false;
   }
@@ -842,7 +854,7 @@ export function createRenderer(cv) {
       } else if (f.mg) { // a short burst of small rounds, one behind the other, out of the gun under the helicopter into its target
         if (!f.from) aimGun(f);
         const done = (1 - f.l / f.m) * 1.6, at = (q) => f.from.clone().lerp(f.to, q);
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; !PERF.on && i < 4; i++) {
           const q = done - i * 0.2;
           if (q <= 0 || q > 1) continue;
           const a = at(Math.max(0, q - 0.05)), c = at(q);
@@ -851,7 +863,7 @@ export function createRenderer(cv) {
         if (done < 0.75) beam(glowBeams, f.from, at(0.025), 7 * WS, rgb('255,210,120')); // muzzle flash
       } else if (f.x2 !== undefined) {
         const col = f.c !== ME ? rgb('255,120,80') : rgb('120,180,255');
-        beam(glowBeams, f2w(f.x, f.y, f.z ?? 10), f2w(f.x2, f.y2, f.z ?? 10), 4 * WS * 1.6, col);
+        if (!PERF.on) beam(glowBeams, f2w(f.x, f.y, f.z ?? 10), f2w(f.x2, f.y2, f.z ?? 10), 4 * WS * 1.6, col);
         let e = fxMeshes.get(f);
         if (!e) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: rgb('255,220,140'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); sp.position.copy(f2w(f.x, f.y, f.z ?? 10)); dyn.add(sp); e = { g: sp }; fxMeshes.set(f, e); }
         e.g.scale.setScalar((1 + (5 * f.l) / 0.1) * 2.2 * WS * 1.6);
@@ -867,7 +879,7 @@ export function createRenderer(cv) {
       if (p.k) { p.vx *= kd; p.vy *= kd; p.vh -= 140 * dt; if (p.h <= 1) p.vh = 0; }
       else if (p.vh > 3) p.vh *= Math.pow(0.97, dt * 60);
     }
-    for (let i = PT.length - 1; i >= 0; i--) if (PT[i].l <= 0) PT.splice(i, 1);
+    for (let i = PT.length - 1; i >= 0; i--) if (PT[i].l <= 0 || (PERF.on && !PT[i].k && !PT[i].burn && PT[i].c !== '120,235,140')) PT.splice(i, 1); // performance mode: smoke and dust go, healing stays
     if (PT.length > 700) PT.splice(0, PT.length - 700);
     for (let i = 0; i < NP; i++) {
       const s = parts[i], p = PT[i];
@@ -1025,7 +1037,7 @@ export function createRenderer(cv) {
       place();
     },
     frame(st) {
-      const { S, ME, L, ghost, ring, ring2, CR, WR, CP, PT, dt, workers = [0, 0] } = st, now = performance.now(), t = now;
+      const { S, ME, L, ghost, ghost2, ring, ring2, CR, WR, CP, PT, dt, workers = [0, 0], fac } = st, now = performance.now(), t = now;
       shake = st.shk; boom = st.boom || 0;
       if (S.ph !== lastPh) { if (S.ph === 'bat') { cam.zoom = 1; cam.px = cam.py = 0; } lastPh = S.ph; } // at the start of a battle the camera glides back to zoom 1 and the middle of the field; the viewing direction stays
       place();
@@ -1039,10 +1051,11 @@ export function createRenderer(cv) {
       for (const u of L) {
         const en = u.team !== ME;
         let e = unitMap.get(u);
-        const wk = skinOf(u), kind = u.t + (wk || '') + (u.rv ? '+rv' : '');
-        if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { if (e) dyn.remove(e.group); e = buildUnit(u.t, en, false, u.t !== 'sol' || !!u.w, wk); if (u.rv) improvise(e.group, u.id); e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(USC); unitMap.set(u, e); shot.rig(e, u.t, u.w); }
+        const wk = skinOf(u) + (MANNED.has(u.t) ? '@' + (fac?.[u.team] || '') : ''), kind = u.t + (wk || '') + (u.ghost ? '+g' : ''); // a tunnel end that is not built yet is drawn as a ghost
+        if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { if (e) dyn.remove(e.group); e = buildUnit(u.t, en, !!u.ghost, u.t !== 'sol' || !!u.w, wk); e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(USC); unitMap.set(u, e); shot.rig(e, u.t, u.w); }
         seen.add(u);
         u.ang = u.a !== undefined ? u.a : u.t === 'wire' && u.wa !== undefined ? Math.atan2(WIRE.dirs[u.wa & 3][1], WIRE.dirs[u.wa & 3][0]) : u.team === 1 ? Math.PI : 0; // a barricade lies as it was turned when it was placed
+        e.fort = !en && (FORT_CARDS.includes(u.card) || u.t === 'mgx' || u.roof !== undefined); // an own emplacement: orange in the analysis view
         e.group.scale.setScalar(u.yard ? USC * (u.t === 'sol' ? 1.2 : 1.6) : USC); // the base is drawn larger, to see and click who is there
         if (u.cons > 0) e.group.scale.y *= 0.08 + 0.92 * (1 - u.cons / RT.buildTicks); // an emplacement under construction rises out of the ground
         e.group.position.copy(f2w(u.x, u.y, u.rz || 0)); e.group.rotation.set(0, -(u.ang + (u.yaw || 0)), 0); // start level every frame, poseUnit adds pitch and roll
@@ -1075,14 +1088,15 @@ export function createRenderer(cv) {
         }
         poseUnit(e, u, t);
         unitFade(e, st.fade ? st.fade.get(u) ?? 1 : 1);
-        if (u.t === 'tec' && !u.yard) tyres.drive(e, u, t, PT);
+        if ((u.t === 'tec' || u.t === 'nar' || u.t === 'bsv') && !u.yard) tyres.drive(e, u, t, PT);
         // a helicopter flies higher than it used to and climbs over a house under it (looks only: the rules let aircraft fly over houses)
-        if (u.t === 'dro' && !u.yard) {
+        if ((u.t === 'dro' || u.t === 'dhe' || (u.t === 'vos' || u.t === 'hal') || u.t === 'bmb') && !u.yard) {
           if (airT !== t) { airT = t; airTop = 0; for (const c of st.city || []) if (!c.dead) airTop = Math.max(airTop, (2 + c.fl * 58) * Q * WS + (c.stall ? 0 : 0.3)); } // storeys and roof fittings of the highest house
           const want = airLift(), nt = performance.now();
           e.lift ??= want;
           e.lift += (want - e.lift) * Math.min(1, ((nt - (e.lt ?? nt)) / 1000) * (want > e.lift ? 3.5 : 1.8)); e.lt = nt;
-          e.group.position.y += e.lift;
+          const alt = u.alt ?? 1; // a bomber on its airfield sits on the ground (sim.js: u.alt)
+          e.group.position.y += e.lift * alt - (1 - alt) * 20 * Q * WS * USC;
         }
         // a helicopter comes down when its crew has to get out
         const down = u.evac;
@@ -1093,13 +1107,20 @@ export function createRenderer(cv) {
       { let se = null; if (st.sel != null) for (const [u, e] of unitMap) if (u.id === st.sel) { se = e; break; } selLit(se, now); }
       // placement preview
       if (ghost) {
-        const key = ghost.t + (ghost.w || '') + (ghost.team !== ME ? 'e' : 'm'); 
-        if (key !== ghostKey) { if (ghostE) dyn.remove(ghostE.group); ghostE = buildUnit(ghost.t, ghost.team !== ME, true, true, ghost.w); ghostKey = key; dyn.add(ghostE.group); ghostE.group.scale.setScalar(USC); }
+        const gw = (ghost.w || '') + (MANNED.has(ghost.t) ? '@' + (fac?.[ghost.team] || '') : ''), key = ghost.t + gw + (ghost.team !== ME ? 'e' : 'm'); 
+        if (key !== ghostKey) { if (ghostE) dyn.remove(ghostE.group); ghostE = buildUnit(ghost.t, ghost.team !== ME, true, true, gw); ghostKey = key; dyn.add(ghostE.group); ghostE.group.scale.setScalar(USC); }
         const ang = ghost.ang !== undefined ? ghost.ang : ghost.team === 1 ? Math.PI : 0;
         ghostE.group.visible = true; ghostE.group.position.copy(f2w(ghost.x, ghost.y)); ghostE.group.rotation.y = -ang;
         poseUnit(ghostE, { ang }, t);
         if (ghost.t === 'wire') ringGhost.visible = false; else setRing(ringGhost, ghost.x, ghost.y, statsOf(ghost.t, ghost.w).r);
       } else { if (ghostE) ghostE.group.visible = false; ringGhost.visible = false; }
+      if (ghost2) {
+        const key = ghost2.t + (ghost2.team !== ME ? 'e' : 'm');
+        if (key !== ghost2Key) { if (ghost2E) dyn.remove(ghost2E.group); ghost2E = buildUnit(ghost2.t, ghost2.team !== ME, true, true); ghost2Key = key; dyn.add(ghost2E.group); ghost2E.group.scale.setScalar(USC); }
+        const ang = ghost2.team === 1 ? Math.PI : 0;
+        ghost2E.group.visible = true; ghost2E.group.position.copy(f2w(ghost2.x, ghost2.y)); ghost2E.group.rotation.y = -ang;
+        poseUnit(ghost2E, { ang }, t);
+      } else if (ghost2E) ghost2E.group.visible = false;
       if (ring) setRing(ringInfo, ring.x, ring.y, ring.r); else ringInfo.visible = false;
       rangeGlow.visible = !!(ring && st.glow); // only for a selected unit, not for the strike target
       if (rangeGlow.visible) { rangeGlow.position.copy(f2w(ring.x, ring.y, 1.5)); rangeGlow.scale.setScalar(ring.r * WS); rangeGlow.material.uniforms.uT.value = now / 1000; rangeGlow.material.uniforms.uL.value = ring.r / 9; rangeGlow.material.uniforms.uIn.value = (ring.min || 0) / ring.r; }
@@ -1115,13 +1136,13 @@ export function createRenderer(cv) {
       radarFx.update(st.radar?.trucks || [], st.radar?.pings || [], now);
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
       syncCity(st.city, st.ctick, PT, dt, st.dc, st.hz, st.hk, st.ME); syncTracks(st.TR || [], now); stepLights(now);
-      syncDecals(CR, WR); fallWrecks(decals, st.ctick || 0, PT, dt, WS, (airLift() - HELI_UP) / WS); syncCorpses(CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME);
+      syncDecals(CR, WR); fallWrecks(decals, st.ctick || 0, PT, dt, WS, (airLift() - HELI_UP) / WS); syncCorpses(PERF.on ? [] : CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); // performance mode: no bodies and no blood pools
       glowBeams.count = coreBeams.count = smokeBeams.count = rocketBeams.count = 0;
       shot.frame(dt);
       if (yardCrew) for (const tm of [0, 1]) { // after shot.frame, which starts the effect quads of this frame: dust and sparks of the yard go into them
         const y = st.yard, yt = ((st.ctick || 0) * 1000) / 60; // the time of the match, so both browsers show the same
         yardCrew.sync(tm, st.workers[tm], yt, camera, ME);
-        yardLife.sync(tm, { oil: oil[tm], chip: extra[0][tm], lab: extra[1][tm], sat: extra[2][tm], gnss: !!(st.gnss && st.gnss[tm]), dry: !!(y && y.dry[tm]), works: y ? y.works[tm] : null }, yt, camera, ME);
+        yardLife.sync(tm, { oil: oil[tm], chip: extra[0][tm], lab: extra[1][tm], sat: extra[2][tm], meth: !!(extra[4] && extra[4][tm]), gnss: !!(st.gnss && st.gnss[tm]), dry: !!(y && y.dry[tm]), works: y ? y.works[tm] : null }, yt, camera, ME);
       }
       syncFx(S, ME, PT, CR, WR, dt);
       for (const l of debris.update(dt, now)) if (PT.length < 520) for (let i = 0; i < (l.big ? 5 : 2); i++) PT.push({ x: l.x + (Math.random() - 0.5) * 14, y: l.y + (Math.random() - 0.5) * 10, vx: (Math.random() - 0.5) * 30, vy: -4 - Math.random() * 8, h: 4, vh: 14 + Math.random() * 16, l: 0.9, m: 0.9, s: l.big ? 22 : 12, c: '201,176,135' }); // a puff of dust where a piece first hits the ground
@@ -1130,13 +1151,17 @@ export function createRenderer(cv) {
       syncSites(S.ph === 'bat' ? S.sites : null, PT, dt);
       syncShells(S.sh || [], S.ph === 'bat');
       syncAscend(S.ph === 'bat' ? S.up || [] : [], ME, now, (a, c, q) => { beam(glowBeams, a, c, 9 * q * WS, rgb('120,230,255')); });
+      tunnelView.frame(S.ph === 'bat' ? st.tun || null : null, { PT, dt, now, speed: st.speed || 1, fogAt: st.fogAt });
       const lobNew = S.ph === 'bat' && shot.lobbed(S.na || [], S.mi || [], dt * shot.slow); // grenades and Javelin missiles: shot-fx.js; the former picture with ?fxold=1
       syncLobbed(S.ph === 'bat' && !lobNew ? S.na || [] : [], S.ph !== 'bat' ? [] : lobNew ? (S.mi || []).filter((o) => o.sting) : S.mi || [], (a, c, q) => { beam(glowBeams, a, c, 7 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 2.6 * q * WS); }, stinger);
       empFx3(S.ph === 'bat' ? st.emps : null, st.ctick || 0);
       strikeFx(S.ph === 'bat' ? st.air : null, ME, (a, c) => { beam(glowBeams, a, c, 9 * WS, rgb('255,140,40')); beam(coreBeams, a, c, 3.5 * WS); });
       nukeFx(S.ph === 'bat' ? st.nukes : null, st.tick, now);
-      gunshipFx(S.ph === 'bat' ? st.gunship : null, ME, (a, c, q) => { beam(glowBeams, a, c, 4 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 1.5 * q * WS); });
-      if (S.ph === 'bat' && S.bu && !shot.bullets(S.bu, dt * shot.slow)) for (const b of S.bu) { // the former beams, only with ?fxold=1
+      falloutFx(S.ph === 'bat' ? st.fallout : null, st.tick, now);
+      molotovFx.update(S.ph === 'bat' ? st.fires : null, st.ctick || 0, now, st.fogAt);
+      bombFx.update(now, shot.slow); rocketFx.update(now, shot.slow);
+      gunshipFx(S.ph === 'bat' ? st.gunship : null, ME, (a, c, q) => { if (PERF.on) return; beam(glowBeams, a, c, 4 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 1.5 * q * WS); });
+      if (S.ph === 'bat' && S.bu && !shot.bullets(S.bu, dt * shot.slow) && !PERF.on) for (const b of S.bu) { // the former beams, only with ?fxold=1
         const a = f2w(b.x - b.vx * b.tl, b.y - b.vy * b.tl, b.z - (b.vz || 0) * b.tl), c = f2w(b.x, b.y, b.z);
         beam(glowBeams, a, c, (b.big || b.rk ? 6 : 3.2) * WS * 1.3, rgb(b.rk ? '255,110,30' : '255,170,60')); beam(coreBeams, a, c, (b.big || b.rk ? 2.6 : 1.5) * WS * 1.3);
         if (b.mini) { // the minigun: a whole swarm of tracers round every round (drawn only)
@@ -1179,7 +1204,7 @@ export function createRenderer(cv) {
   composer.addPass(tilt);
   composer.addPass(new OutputPass());
   applySkin(); // the saved choice
-  R.flash = flashLight; R.shot = shot;
+  R.flash = flashLight; R.shot = shot; R.bomb = bombFx; R.rocket = rocketFx;
   R.debris = debris.burst; R.debrisClear = debris.clear;
   window.__hf3d = { R, camera, cam, HG, K, HGY, ZG, def, tcam, renderer, corpses, scene, lodPx: (v) => (v === undefined ? LOD_PX : (LOD_PX = v)) }; // measuring hook for tests and the camera tools
   R.resize();

@@ -4,12 +4,13 @@
 // A canvas over the field carries the markers, three panels the text; the camera may still be moved.
 import { RT, SCORE, front, strength } from './rt.js';
 import { cardName } from './rt-cards.js';
+import { FACTIONS, logoSvg } from './factions.js';
 
 const TXT = {
-  de: { title: 'LAGEBRIEFING', op: 'Operation No Man’s Table', file: 'Akte', class: 'STRENG VERTRAULICH', feed: 'Objekterfassung', assess: 'Bewertung Kampfkraft', winner: 'Sieger', loser: 'Unterlegen', reveal: 'Simulation wird aufgedeckt', scan: 'Erfasse Verbände', done: 'Auswertung abgeschlossen', front: 'FRONT', through: 'DURCHBRUCH', town: 'STADT (Kontrolle)', bonus: 'Siegbonus', tier: 'Tier', total: 'Kampfkraft', skip: 'Überspringen (Esc)', sector: 'SEKTOR', end: 'Ziel', unit: 'Obj.', verdict: (n, r) => `Befund: Überlegenheit ${n}${r ? ` im Verhältnis ${r} : 1` : ''}`, even: 'Befund: Kräfte ausgeglichen', col: ['ID', 'Objekt', 'Sektor', 'Wert'], houses: 'Häuser' },
-  en: { title: 'SITUATION BRIEFING', op: 'Operation No Man’s Table', file: 'File', class: 'TOP SECRET', feed: 'Objects acquired', assess: 'Combat strength assessment', winner: 'Victor', loser: 'Defeated', reveal: 'Uncovering the simulation', scan: 'Acquiring forces', done: 'Assessment complete', front: 'FRONT', through: 'BREAKTHROUGH', town: 'TOWN (control)', bonus: 'Victory bonus', tier: 'Tier', total: 'Combat strength', skip: 'Skip (Esc)', sector: 'SECTOR', end: 'Goal', unit: 'obj.', verdict: (n, r) => `Finding: ${n} superior${r ? ` at ${r} : 1` : ''}`, even: 'Finding: forces level', col: ['ID', 'Object', 'Sector', 'Value'], houses: 'houses' },
+  de: { title: 'LAGEBRIEFING', op: 'Operation No Man’s Table', file: 'Akte', class: 'STRENG VERTRAULICH', feed: 'Objekterfassung', assess: 'Bewertung Kampfkraft', winner: 'Sieger', loser: 'Unterlegen', reveal: 'Simulation wird aufgedeckt', scan: 'Erfasse Verbände', done: 'Auswertung abgeschlossen', front: 'FRONT', through: 'DURCHBRUCH', town: 'STADT (Kontrolle)', bonus: 'Siegbonus', tier: 'Tier', total: 'Kampfkraft', skip: 'Überspringen (Esc)', sector: 'SEKTOR', end: 'Ziel', unit: 'Obj.', verdict: (n, r) => `Befund: Überlegenheit ${n}${r ? ` im Verhältnis ${r} : 1` : ''}`, even: 'Befund: Kräfte ausgeglichen', col: ['ID', 'Objekt', 'Sektor', 'Wert'], houses: 'Häuser', result: 'Ergebnis der Auswertung', draw: 'Unentschieden', points: 'Punkte' },
+  en: { title: 'SITUATION BRIEFING', op: 'Operation No Man’s Table', file: 'File', class: 'TOP SECRET', feed: 'Objects acquired', assess: 'Combat strength assessment', winner: 'Victor', loser: 'Defeated', reveal: 'Uncovering the simulation', scan: 'Acquiring forces', done: 'Assessment complete', front: 'FRONT', through: 'BREAKTHROUGH', town: 'TOWN (control)', bonus: 'Victory bonus', tier: 'Tier', total: 'Combat strength', skip: 'Skip (Esc)', sector: 'SECTOR', end: 'Goal', unit: 'obj.', verdict: (n, r) => `Finding: ${n} superior${r ? ` at ${r} : 1` : ''}`, even: 'Finding: forces level', col: ['ID', 'Object', 'Sector', 'Value'], houses: 'houses', result: 'Result of the assessment', draw: 'Draw', points: 'Points' },
 };
-const REVEAL = 1.7, INTRO = 0.7, SWEEP = 4.6, BONUS = 1.1, HOLD = 1.1, FINAL = 3.6, FEED = 11; // seconds; rows of the feed
+const REVEAL = 1.7, INTRO = 0.7, SWEEP = 4.6, BONUS = 1.1, HOLD = 1.1, CROWN = 1.3, FINAL = 6.2, FEED = 11; // seconds; rows of the feed
 const INK = '#dbe6ee', MUTED = '#71838f', HAIR = 'rgba(150,180,200,.22)', CYAN = '#6fd0ff', ALERT = '#ff5c4d';
 const SANS = "'Inter','Segoe UI',system-ui,sans-serif", MONO = "'Cascadia Mono',Consolas,'SF Mono',Menlo,monospace";
 export const CSS = `
@@ -51,6 +52,16 @@ html body .bf.bf .cap,html body .bf.bf th,html body .bf.bf .cls,html body .bf.bf
 #bfMain .bar i{display:block;height:100%;width:50%;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
 #bfMain .verdict{height:18px;margin-top:8px;font-size:12px;text-align:center;color:${CYAN}}
 @media (max-width:1100px){#bfFeed{display:none}}
+/* the winner, once the scanner has added everything up: a target lock in the middle of the screen */
+#bfWin{left:50%;top:40%;transform:translate(-50%,-50%);z-index:47;min-width:min(440px,calc(100vw - 32px));padding:22px 46px 20px;text-align:center;background:rgba(7,11,15,.92);overflow:hidden}
+#bfWin::before{content:'';position:absolute;inset:6px;pointer-events:none;background:linear-gradient(var(--c),var(--c)) 0 0/22px 2px,linear-gradient(var(--c),var(--c)) 0 0/2px 22px,linear-gradient(var(--c),var(--c)) 100% 0/22px 2px,linear-gradient(var(--c),var(--c)) 100% 0/2px 22px,linear-gradient(var(--c),var(--c)) 0 100%/22px 2px,linear-gradient(var(--c),var(--c)) 0 100%/2px 22px,linear-gradient(var(--c),var(--c)) 100% 100%/22px 2px,linear-gradient(var(--c),var(--c)) 100% 100%/2px 22px;background-repeat:no-repeat}
+#bfWin::after{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:${CYAN};opacity:0;animation:bfScan 1.1s .1s linear}
+@keyframes bfScan{0%{top:0;opacity:.9}100%{top:100%;opacity:.2}}
+#bfWin .fc-logo{display:block;width:54px;height:54px;margin:10px auto 0;color:var(--c);filter:drop-shadow(0 0 1px rgba(255,255,255,.8))}
+html body .bf.bf#bfWin b{display:block;margin-top:8px;font-size:42px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;line-height:1.1}
+#bfWin .tag{display:inline-block;margin-top:10px;padding:2px 12px;font-size:12px;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:#0a0f14;background:${CYAN}}
+#bfWin .sub{margin-top:10px;font-size:12px;color:${MUTED}}
+#bfWin .rule{height:2px;margin-top:8px;background:var(--c)}
 `;
 
 /** o: { b, lang, names: [a, b], colors: [a, b], project(x, y, z) -> [sx, sy], sim(reveal), focus(x, y, zoom), sound(kind, k), onDone() }. */
@@ -90,11 +101,23 @@ export function runTally(o) {
   let clock = 0, last = null, raf = 0, over = false, phase = 0, finalPlayed = false, heard = -1, heardReveal = false, objects = 0;
   const span = (tm) => INTRO + tm.dur + (tm.town ? BONUS : 0) + (tm.bonus ? BONUS : 0) + HOLD;
   const locks = [];
+  let crowned = null;
+  /** Names the winner of the match (b.winner, not the higher combat strength) in the middle of the screen. */
+  function crown() {
+    const team = b.winner, draw = team !== 0 && team !== 1, fac = draw ? null : b.factions?.[team], colour = draw ? CYAN : o.colors[team];
+    crowned = panel('bfWin', `<span class="cap">${t.result}</span>${FACTIONS[fac] ? logoSvg(fac) : ''}<b></b><span class="tag">${draw ? t.draw : t.winner}</span><div class="rule"></div><div class="sub mono">${t.points} ${Math.floor(b.town[0])} : ${Math.floor(b.town[1])}${FACTIONS[fac] ? ` · ${FACTIONS[fac][o.lang === 'de' ? 'de' : 'en'].name}` : ''}</div>`);
+    crowned.style.setProperty('--c', colour);
+    crowned.querySelector('b').textContent = draw ? `${o.names[0]} · ${o.names[1]}` : o.names[team];
+    const a = draw ? 0 : team; // the winner's points first
+    crowned.querySelector('.sub').textContent = `${t.points} ${Math.floor(b.town[a])} : ${Math.floor(b.town[1 - a])}${FACTIONS[fac] ? ` · ${FACTIONS[fac][o.lang === 'de' ? 'de' : 'en'].name}` : ''}`;
+    document.body.append(crowned);
+    o.sound('total', 1);
+  }
 
   function stop() {
     if (over) return;
     over = true; cancelAnimationFrame(raf); o.sim(0);
-    for (const e of [cv, head, feed, main, style]) e.remove();
+    for (const e of [cv, head, feed, main, style, crowned]) e?.remove();
     document.body.classList.remove('briefing'); removeEventListener('keydown', key, true);
   }
   function finish(skipped) { if (over) return; stop(); o.onDone(skipped); }
@@ -239,6 +262,7 @@ export function runTally(o) {
           teams.forEach((tm, i) => { q(`[data-bar="${i}"]`).style.width = `${sum ? (100 * tm.sum) / sum : 50}%`; });
           q('[data-verdict]').textContent = a === c ? t.even : t.verdict(o.names[teams[top].team], low ? num(Math.max(a, c) / low) : '');
         }
+        if (!crowned && clock - start >= CROWN) crown();
         if (clock - start >= FINAL) return finish();
       }
     }

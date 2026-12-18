@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { collector, pivotGroup } from './model-tank.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { buildHorse, poseHorse, SEAT_HIP, RIDE } from './model-horse.js';
 
 const BLACK = '#17191a', DARK = '#2a2e30', STEEL = '#4a5257', OLIVE = '#4a5238', TAN = '#8a7a58', SKIN = '#c9a07e', GLASS = '#1d3a46', ORANGE = '#ff9b3d', RED = '#d32f2f';
 
@@ -41,10 +42,16 @@ function pelvis(c, u, gang) {
 
 /** Chest, backpack, neck (c) and the head (hc, its own group on the neck). u = uniform, v = vest, h = helmet.
  *  gang: the Hoodlum - open jacket instead of plate carrier and backpack, bare head with short hair, sunglasses, a cloth over mouth and nose. */
-function torso(c, u, v, h, gang, hc, pack = true, rek = null) {
+function torso(c, u, v, h, gang, hc, pack = true, rek = null, ush = false, che = false, dig = false, agt = false, ama = false, eli = false, smu = false) {
   loft(c, 0, 0, [[9.8, 3.5, 2.3], [11.2, 3.9, 2.6], [12.7, 4.9, 3.15], [13.8, 5.1, 3.05], [14.6, 3.9, 2.2]], u); // narrow at the waist, broad at the shoulders, sloping to the neck
   limb2(c, [0.05, 0, 14.3], [0.25, 0, 15.3], 1.5, 1.5, 1.3, 1.3, SKIN); // neck
   if (rek) { rekTorso(c, hc, rek); return; }
+  if (che) { guerrillaGear(c, hc); return; }
+  if (dig) { diggerGear(c, hc); return; }
+  if (agt) { agentGear(c, hc); return; }
+  if (eli) { eliteGear(c, hc); return; }
+  if (smu) { (smu === 'erp' ? extortGear : smu === 'bos' ? bossGear : smugglerGear)(c, hc); return; }
+  if (ama) { amateurGear(c, hc, v); return; }
   if (gang) {
     for (const s of [-1, 1]) loft(c, 0.15, s * 1.45, [[10.1, 2.0, 2.8], [12.6, 2.4, 3.5], [14.0, 2.4, 3.2], [14.55, 1.8, 2.3]], v); // open jacket, two halves
     loft(c, -1.15, 0, [[13.9, 3.2, 1.4], [15.0, 2.4, 1.5]], v); // hood bunched up at the neck
@@ -85,9 +92,248 @@ function torso(c, u, v, h, gang, hc, pack = true, rek = null) {
   loft(hc, 0.3, 0, [[16.36, 2.24, 2.56], [16.62, 2.24, 2.58]], DARK); // their strap round the head
   for (const s of [-1, 1]) limb2(hc, [0.45, s * 1.08, 16.6], [1.0, s * 0.72, 15.2], 0.14, 0.34, 0.14, 0.3, DARK); // chin strap down both cheeks
   hc.box(1.22, 0, 0.5, 1.2, 14.98, 0.3, DARK); // and its cup under the chin
+  if (ush) { krasnyHead(c, hc); return; }
   loft(hc, 0.2, 0, [[16.55, 2.75, 3.1], [17.25, 2.8, 3.2], [17.85, 2.3, 2.65], [18.15, 1.3, 1.5]], h); // helmet shell
   hc.box(1.55, 0, 0.5, 2.3, 16.85, 0.28, DARK); // helmet front edge
   loft(hc, -0.95, 0, [[15.95, 2.3, 0.8], [16.6, 2.5, 1.0]], DARK); // helmet rear with the strap
+}
+
+const KRED = '#c4161c', FUR = '#2b2420', FURL = '#443830', WOOD = '#4a2a16';
+/** Krasny Vektor sniper: a dark fur ushanka (ear flaps tied up, red star badge) instead of the western helmet, and a red scarf at the neck. */
+function krasnyHead(c, hc) {
+  loft(hc, 0.15, 0, [[16.45, 2.9, 3.25], [17.2, 3.0, 3.4], [17.95, 2.7, 3.0], [18.45, 1.7, 1.9]], FUR); // fat fur crown, taller than a helmet
+  loft(hc, 0.55, 0, [[16.5, 2.7, 0.9], [17.1, 2.8, 1.0]], FURL); // fur band over the brow
+  for (const s of [-1, 1]) loft(hc, -0.1, s * 1.5, [[16.6, 0.9, 1.7], [17.5, 1.1, 2.0]], FURL); // ear flaps tied up at the sides
+  hc.box(1.9, 0, 0.3, 0.7, 17.15, 0.7, KRED); // red star badge on the front
+  hc.box(1.95, 0, 0.2, 0.3, 17.15, 0.35, '#e8c040');
+  hc.box(1.28, 0, 0.5, 1.2, 14.98, 0.3, DARK); // chin
+  loft(c, 0.3, 0, [[14.0, 3.7, 2.7], [14.9, 3.1, 2.4], [15.35, 2.2, 2.0]], KRED); // thick red scarf round the neck and shoulders
+  c.box(1.25, 0, 0.5, 1.6, 14.0, 1.0, KRED); // its end hanging on the chest
+}
+
+const CHE_SHIRT = '#cfc9b6', CHE_JACKET = '#59623f', CHE_TROUSERS = '#3b4048', CHE_HAIR = '#1b1411', CHE_STRAP = '#5b4529';
+/** The Guerrilla of the rebels (card gue, a battle-hardened civilian with a touch of Che Guevara): light shirt (the base torso), olive field jacket worn open, crossed rucksack straps with a small
+ *  canvas pack, a thick dark curly mop and a full beard under a black beret with a small red and yellow star. No uniform, no helmet, no plate carrier. */
+function guerrillaGear(c, hc) {
+  for (const s of [-1, 1]) {
+    loft(c, 0.15, s * 1.75, [[9.6, 2.1, 3.2], [11.2, 2.3, 3.55], [12.7, 2.7, 3.75], [13.85, 2.6, 3.4], [14.5, 1.9, 2.4]], CHE_JACKET); // open field jacket, two halves
+    c.box(1.95, s * 1.85, 0.3, 1.2, 11.2, 1.1, CHE_JACKET); c.box(2.0, s * 1.85, 0.2, 1.25, 12.0, 0.25, DARK); // chest pocket with its flap
+    c.box(1.8, s * 1.9, 0.3, 1.4, 9.9, 1.0, '#4a5234'); // hip pocket
+    loft(c, 0.3, s * 1.05, [[14.0, 1.2, 1.9], [14.85, 1.3, 2.0], [15.25, 0.8, 1.3]], CHE_JACKET); // collar, standing up a little
+    limb2(c, [1.9, s * 1.2, 14.4], [2.1, s * 1.95, 10.5], 0.55, 0.45, 0.55, 0.45, CHE_STRAP); // rucksack strap over the shoulder and down the chest
+  }
+  c.box(1.45, 0, 0.3, 1.3, 14.2, 1.7, SKIN); // the open shirt collar: a bit of chest
+  loft(c, -2.4, 0, [[10.6, 3.3, 1.5], [11.4, 3.7, 1.9], [13.0, 3.6, 1.8], [13.5, 3.0, 1.4]], '#6b6246'); // small worn canvas pack, held by the straps
+  c.box(-3.4, 0, 0.5, 2.6, 11.0, 1.2, '#4f4a36'); // its flap pocket
+  limb2(c, [-2.5, -1.9, 13.4], [-2.5, 1.9, 13.4], 0.8, 0.8, 0.8, 0.8, '#4f4a36'); // blanket rolled on top
+  // head: dark curly mop, full beard, black beret
+  loft(hc, 0.3, 0, [[15.0, 1.25, 1.45, 0.22], [15.45, 1.8, 2.15, 0.12], [16.1, 2.1, 2.4], [16.6, 2.1, 2.45], [17.4, 1.8, 2.1], [17.75, 1.1, 1.3]], SKIN); // head
+  face(hc, SKIN);
+  loft(hc, 0.1, 0, [[16.8, 2.6, 2.7], [17.2, 2.95, 3.15], [17.8, 2.6, 2.85], [18.1, 1.7, 1.9]], CHE_HAIR); // thick hair under the beret (a fringe above the brows)
+  loft(hc, -0.2, 0, [[15.3, 2.2, 1.6], [16.3, 2.7, 1.8], [17.0, 2.9, 2.0]], CHE_HAIR); // curls at the back, down to the neck
+  for (const s of [-1, 1]) {
+    for (const [x, z, w] of [[0.35, 16.9, 0.9], [-0.35, 16.3, 1.0], [-0.9, 15.7, 1.0]]) hc.box(x, s * 1.35, 0.9, w, z, 0.8, CHE_HAIR); // curls over the ears
+    hc.box(1.25, s * 1.05, 0.5, 0.5, 16.2, 1.1, CHE_HAIR); // sideburns
+    hc.box(1.42, s * 0.55, 0.3, 0.32, 16.3, 0.3, BLACK); // eyes
+    hc.box(1.45, s * 0.55, 0.3, 0.75, 16.65, 0.2, CHE_HAIR); // strong brows
+  }
+  loft(hc, 0.65, 0, [[14.75, 1.3, 1.5], [15.3, 2.25, 2.1], [15.75, 2.3, 2.15], [15.95, 2.05, 1.9]], CHE_HAIR); // the full beard, fuller at the chin
+  hc.box(1.7, 0, 0.35, 1.5, 15.9, 0.32, CHE_HAIR); // moustache
+  loft(hc, -0.15, 0.3, [[17.0, 3.1, 3.35], [17.5, 3.55, 3.8], [17.95, 3.7, 4.0], [18.25, 3.1, 3.3]], BLACK); // black beret, wide and flat, pushed back
+  loft(hc, 0.1, 0.15, [[16.8, 2.6, 2.95], [17.3, 2.65, 3.0]], BLACK); // its band
+  loft(hc, -0.1, 1.5, [[16.9, 1.7, 2.6], [17.5, 1.9, 2.8]], BLACK); // drooping a little over the right ear
+  hc.box(1.78, 0, 0.3, 0.5, 17.5, 0.5, KRED); // small star badge at the front
+  hc.box(1.83, 0, 0.2, 0.22, 17.5, 0.22, '#e8c040');
+}
+const ELI_CAM = '#596138', ELI_PANTS = '#555a38', ELI_RED = '#86472a', ELI_DK = '#323d22', ELI_VEST = '#1b1d1e', ELI_BALA = '#1e2433', ELI_GLOVE = '#33402b';
+/** The Elite soldier of Krasny Vektor (card eli, after the Spetsnaz): green-brown-red camouflage uniform (the base torso), a black plate carrier with ammunition pouches on the belt,
+ *  fingerless green gloves, a dark balaclava with only the eyes free and a black beret with a small orange badge. */
+function eliteGear(c, hc) {
+  for (const [y, z, w, h] of [[-3.0, 10.4, 1.7, 1.2], [2.2, 11.6, 1.5, 1.4], [-1.2, 13.1, 1.6, 1.0], [3.3, 13.4, 1.2, 0.9]]) c.box(1.25, y, 0.5, w, z, h, y < 0 ? ELI_RED : ELI_DK); // camouflage patches on the chest and waist
+  loft(c, 0.14, 0, [[9.8, 4.9, 3.9], [11.6, 6.0, 4.5], [13.6, 6.1, 4.3], [14.5, 4.3, 3.0]], ELI_VEST); // heavy black body armour: broader and deeper than the plain soldier's vest
+  c.box(3.0, 0, 0.6, 5.2, 9.9, 3.8, '#24272a'); // front plate
+  for (const s of [-1, 1]) {
+    loft(c, 0.1, s * 5.3, [[11.8, 1.3, 1.9], [13.6, 1.5, 2.1], [14.3, 1.1, 1.5]], ELI_VEST); // shoulder pads: the armour reaches out over the shoulders
+  }
+  c.box(-0.6, 0, 1.4, 4.4, 14.1, 0.8, '#24272a'); // neck guard / collar
+  for (const y of [-1.6, 0, 1.6]) c.box(3.5, y, 0.7, 1.3, 10.4, 1.4, '#303437'); // three magazine pouches on the front plate
+  loft(c, 0.1, 0, [[9.2, 3.7, 2.7], [9.9, 3.8, 2.75]], '#2c3022'); // belt
+  for (const y of [-2.6, -1.1, 1.1, 2.6]) c.box(1.9, y, 0.8, 1.3, 9.4, 1.5, y < 0 ? '#6b6648' : '#40482c'); // pouches on the belt
+  loft(c, -1.6, 0, [[10.8, 3.2, 1.0], [13.4, 3.4, 1.1]], ELI_VEST); // the back of the vest
+  for (const s of [-1, 1]) c.box(0.2, s * 5.1, 0.5, 1.0, 13.4, 0.9, s < 0 ? '#2b4a8a' : '#a22a30'); // small flag patch on the shoulder (right side drawn red-white-blue by two boxes)
+  // head: dark balaclava with the eyes free, black beret with an orange badge
+  loft(hc, 0.3, 0, [[15.0, 1.25, 1.45, 0.22], [15.45, 1.8, 2.15, 0.12], [16.1, 2.1, 2.4], [16.6, 2.1, 2.45], [17.4, 1.8, 2.1], [17.75, 1.1, 1.3]], ELI_BALA);
+  hc.box(1.5, 0, 0.3, 1.6, 16.4, 0.55, SKIN); // the eye slit: a band of skin
+  for (const s of [-1, 1]) { hc.box(1.78, s * 0.6, 0.2, 0.34, 16.45, 0.3, BLACK); hc.box(1.8, s * 0.6, 0.2, 0.8, 16.8, 0.2, ELI_BALA); } // eyes and brows
+  loft(hc, -0.15, 0.2, [[17.0, 3.1, 3.35], [17.5, 3.55, 3.8], [17.95, 3.7, 4.0], [18.25, 3.1, 3.3]], BLACK); // black beret
+  loft(hc, 0.1, 0.1, [[16.8, 2.6, 2.95], [17.3, 2.65, 3.0]], BLACK);
+  hc.box(1.78, 0.9, 0.5, 0.55, 17.5, 0.55, '#d9701c'); // orange badge at the front
+}
+/** The Elite soldier's rifle: an AK with wooden furniture and a scope. */
+function eliRifle(c) {
+  rifle(c);
+  c.box(11.9, 1.3, 5.6, 1.7, 6.3, 1.5, '#8a5a2c'); // wooden handguard
+  limb2(c, [-0.2, 1.3, 6.0], [4.4, 1.3, 6.4], 1.1, 1.0, 1.7, 1.2, '#8a5a2c'); // wooden stock
+  c.tube(4.6, 9.2, 1.3, 8.4, 0.62, BLACK); // scope tube on its mount
+  c.box(4.4, 1.3, 0.8, 0.8, 7.5, 0.5, DARK); c.box(8.6, 1.3, 0.8, 0.8, 7.5, 0.5, DARK);
+}
+const SMU_COAT = '#6b5a3c', SMU_COAT_D = '#554730', SMU_PANTS = '#2b2a2e', SMU_HAT = '#2a2522', SMU_BAG = '#3b4a3a', CASH = '#6fa86a';
+/** The Smuggler of the Drug Cartel (card smu): a long brown coat over a light shirt, a dark fedora, sunglasses, a gold chain, and a fat duffel bag stuffed with cash on his back. A small pistol in one hand. */
+function smugglerGear(c, hc) {
+  for (const s of [-1, 1]) loft(c, 0.12, s * 1.7, [[8.0, 2.2, 3.4], [10.0, 2.3, 3.55], [12.6, 2.8, 3.8], [13.9, 2.7, 3.4], [14.5, 1.9, 2.4]], SMU_COAT); // the coat, two halves, reaching down below the waist
+  loft(c, 0.05, 0, [[5.6, 4.6, 3.6], [8.0, 4.3, 3.4]], SMU_COAT_D); // coat skirt over the hips
+  c.box(1.65, 0, 0.3, 1.6, 9.6, 5.0, '#d8d2c0'); // the light shirt between the lapels
+  for (const s of [-1, 1]) limb2(c, [1.95, s * 1.1, 14.3], [2.0, s * 0.45, 9.0], 0.5, 0.4, 0.5, 0.4, SMU_COAT_D); // lapels
+  c.box(2.0, 0, 0.3, 0.8, 11.4, 0.5, '#d9b441'); // gold chain
+  limb2(c, [-2.8, -2.9, 12.4], [-2.8, 2.9, 12.4], 0.9, 0.9, 0.9, 0.9, SMU_BAG); // handles over the shoulders
+  loft(c, -3.0, 0, [[8.6, 3.4, 1.9], [10.0, 4.0, 2.3], [12.8, 4.1, 2.35], [13.6, 3.3, 1.9]], SMU_BAG); // the duffel bag, fat
+  c.box(-5.0, 0, 0.6, 3.6, 12.4, 0.6, '#444f43'); c.box(-5.1, 0, 0.5, 2.4, 9.4, 1.2, '#2f3a2e'); // its zipper seam and pocket
+  for (const y of [-1.2, 0, 1.2]) c.box(-3.3, y, 1.0, 0.9, 12.9, 1.0, CASH); // bundles of banknotes sticking out of the top
+  c.box(-4.9, 0, 0.35, 3.2, 11.0, 0.6, CASH); // a band of notes on the side
+  // head: sunglasses, a short beard shadow, dark fedora
+  loft(hc, 0.3, 0, [[15.0, 1.25, 1.45, 0.22], [15.45, 1.8, 2.15, 0.12], [16.1, 2.1, 2.4], [16.6, 2.1, 2.45], [17.4, 1.8, 2.1], [17.75, 1.1, 1.3]], SKIN);
+  face(hc, SKIN);
+  hc.box(1.42, 0, 0.3, 1.9, 16.35, 0.46, BLACK); // sunglasses
+  for (const s of [-1, 1]) hc.box(0.75, s * 1.06, 1.3, 0.1, 16.5, 0.14, BLACK);
+  loft(hc, 0.55, 0, [[14.8, 1.3, 1.5], [15.4, 2.0, 2.0], [15.75, 1.9, 1.95]], '#3a2c22'); // dark stubble on the chin
+  loft(hc, 0.1, 0, [[17.0, 2.5, 2.7], [18.2, 2.2, 2.4], [18.9, 1.4, 1.6]], SMU_HAT); // the crown of the fedora
+  loft(hc, 0.1, 0, [[17.0, 4.0, 4.2], [17.3, 3.8, 4.0]], SMU_HAT); // its wide brim
+  loft(hc, 0.1, 0, [[17.25, 2.55, 2.75], [17.65, 2.5, 2.7]], '#c9b06a'); // pale hat band
+}
+const ERP_JACKET = '#26262c', ERP_BALA = '#101114', ERP_PANTS = '#34383f';
+/** The Protection racketeer of the Drug Cartel (card erp): a black balaclava with only the eyes free, a black leather jacket over a dark shirt, gold chains and a heavy ring. A pistol in one hand. */
+function extortGear(c, hc) {
+  for (const s of [-1, 1]) loft(c, 0.12, s * 1.7, [[8.4, 2.2, 3.4], [10.0, 2.4, 3.6], [12.6, 2.9, 3.9], [13.9, 2.8, 3.5], [14.5, 1.9, 2.4]], ERP_JACKET); // leather jacket, two halves, short
+  c.box(1.7, 0, 0.3, 1.6, 9.6, 4.8, '#17181b'); // the dark shirt
+  for (const s of [-1, 1]) { limb2(c, [1.95, s * 1.15, 14.3], [2.0, s * 0.5, 9.0], 0.55, 0.45, 0.55, 0.45, '#111214'); c.box(1.9, s * 2.4, 0.3, 1.5, 11.0, 1.0, '#303036'); } // lapels and chest pockets
+  limb2(c, [2.0, -1.6, 13.9], [2.15, 0, 11.8], 0.18, 0.18, 0.18, 0.18, '#d9b441'); limb2(c, [2.15, 0, 11.8], [2.0, 1.6, 13.9], 0.18, 0.18, 0.18, 0.18, '#d9b441'); // thick gold chain
+  c.box(2.2, 0, 0.5, 0.9, 11.4, 0.9, '#d9b441'); // its pendant
+  loft(c, 0.05, 0, [[7.2, 4.4, 3.5], [9.0, 4.2, 3.4]], '#1b1c20'); // belt line and hem
+  // head: black balaclava, eyes free
+  loft(hc, 0.3, 0, [[14.9, 1.35, 1.55, 0.22], [15.45, 1.85, 2.2, 0.12], [16.1, 2.15, 2.45], [16.6, 2.15, 2.5], [17.4, 1.85, 2.15], [17.8, 1.15, 1.35]], ERP_BALA);
+  hc.box(1.5, 0, 0.3, 1.7, 16.38, 0.52, SKIN); // eye slit
+  for (const s of [-1, 1]) { hc.box(1.78, s * 0.6, 0.2, 0.34, 16.45, 0.3, BLACK); hc.box(1.8, s * 0.6, 0.2, 0.8, 16.8, 0.2, ERP_BALA); } // eyes, brows
+}
+const BOSS_SUIT = '#e8e1cc', BOSS_PANTS = '#d9d2bc', BOSS_HAT = '#f1ecdc', GOLD = '#d9b441';
+/** The Cartel boss (card bos): a cream three-piece suit with a dark shirt, wide shoulders, a panama hat with a black band, sunglasses, a gold chain, a thick cigar and gold rings. A pistol in one hand. */
+function bossGear(c, hc) {
+  for (const s of [-1, 1]) loft(c, 0.1, s * 1.85, [[7.6, 2.3, 3.7], [10.0, 2.5, 3.9], [12.6, 3.2, 4.2], [14.0, 3.1, 3.8], [14.6, 2.1, 2.6]], BOSS_SUIT); // broad jacket halves
+  loft(c, 0.05, 0, [[5.4, 4.8, 3.8], [7.8, 4.5, 3.6]], BOSS_SUIT);
+  c.box(1.85, 0, 0.3, 1.8, 9.4, 5.3, '#2a2a30'); // dark shirt
+  for (const s of [-1, 1]) limb2(c, [2.05, s * 1.2, 14.4], [2.1, s * 0.5, 8.8], 0.55, 0.45, 0.55, 0.45, '#cbc3aa'); // lapels
+  c.box(2.15, 0, 0.3, 0.7, 12.4, 3.4, GOLD); // gold tie
+  limb2(c, [2.1, -1.7, 14.0], [2.25, 0, 11.4], 0.2, 0.2, 0.2, 0.2, GOLD); limb2(c, [2.25, 0, 11.4], [2.1, 1.7, 14.0], 0.2, 0.2, 0.2, 0.2, GOLD); // gold chain
+  loft(hc, 0.3, 0, [[15.0, 1.3, 1.5, 0.22], [15.45, 1.85, 2.2, 0.12], [16.1, 2.15, 2.45], [16.6, 2.15, 2.5], [17.4, 1.85, 2.15], [17.8, 1.15, 1.35]], SKIN);
+  face(hc, SKIN);
+  hc.box(1.42, 0, 0.3, 1.9, 16.35, 0.46, BLACK); // sunglasses
+  for (const s of [-1, 1]) hc.box(0.75, s * 1.06, 1.3, 0.1, 16.5, 0.14, BLACK);
+  hc.box(1.5, 0.9, 2.6, 0.7, 15.1, 0.7, '#6b4a2a'); hc.box(4.1, 0.9, 0.9, 0.5, 15.1, 0.5, '#e07b2a'); // the cigar and its glowing end
+  loft(hc, 0.1, 0, [[17.0, 2.5, 2.7], [18.1, 2.2, 2.4], [18.7, 1.4, 1.6]], BOSS_HAT); // crown of the panama
+  loft(hc, 0.1, 0, [[17.0, 4.3, 4.5], [17.3, 4.1, 4.3]], BOSS_HAT); // wide brim
+  loft(hc, 0.1, 0, [[17.25, 2.55, 2.75], [17.65, 2.5, 2.7]], BLACK); // black hat band
+}
+const AG_SUIT = '#1c2231', AG_SHIRT = '#ecebe4', AG_HAIR = '#1b140f';
+/** The standard man of AURORA Intelligence (key agt): a secret agent in a black dinner jacket, white shirt, black bow tie, red pocket square, short combed dark hair. Used as the crew of the fortifications. */
+function agentGear(c, hc) {
+  for (const s of [-1, 1]) loft(c, 0.14, s * 1.6, [[9.7, 2.3, 3.2], [11.3, 2.5, 3.5], [12.8, 2.9, 3.8], [13.9, 2.7, 3.4], [14.5, 1.9, 2.4]], AG_SUIT); // dinner jacket, two halves
+  c.box(1.75, 0, 0.3, 1.9, 12.3, 3.8, AG_SHIRT); // the white shirt front between them
+  for (const s of [-1, 1]) limb2(c, [1.95, s * 1.0, 14.3], [2.0, s * 0.4, 10.8], 0.5, 0.4, 0.5, 0.4, '#0d0f14'); // satin lapels
+  c.box(2.0, 0, 0.5, 1.9, 14.05, 0.7, '#0b0b0d'); c.box(2.05, 0, 0.35, 0.5, 14.05, 0.5, '#2a2a30'); // bow tie and its knot
+  c.box(2.0, 1.7, 0.3, 0.9, 12.7, 0.9, '#b3202a'); // red pocket square
+  loft(hc, 0.3, 0, [[15.0, 1.45, 1.6], [15.7, 1.95, 2.25], [16.6, 2.05, 2.4], [17.3, 1.8, 2.1], [17.65, 1.1, 1.3]], SKIN); // head
+  face(hc, SKIN);
+  for (const s of [-1, 1]) { hc.box(1.42, s * 0.55, 0.3, 0.32, 16.3, 0.3, '#10131a'); hc.box(1.45, s * 0.55, 0.3, 0.75, 16.62 + (s > 0 ? 0.12 : 0), 0.16, AG_HAIR); } // eyes, one brow raised
+  loft(hc, 0.15, 0, [[16.7, 2.3, 2.7], [17.4, 2.25, 2.65], [17.9, 1.7, 2.0], [18.1, 1.0, 1.2]], AG_HAIR); // short dark hair
+  hc.box(0.9, -0.7, 1.5, 0.5, 18.05, 0.3, AG_HAIR); // with a side parting
+}
+/** The standard man of Krasny Vektor (key ama): a would-be soldier, badly equipped. A thin vest patched with tape, a red scarf, an old steel pot too big for him; knee pads stay on his trousers. */
+function amateurGear(c, hc, v) {
+  loft(c, 0.12, 0, [[10.9, 4.0, 3.1], [12.6, 4.8, 3.5], [13.9, 4.6, 3.3], [14.4, 3.5, 2.5]], v); // thin vest
+  c.box(2.0, -1.0, 0.5, 1.0, 11.2, 1.0, DARK); // one single pocket
+  limb2(c, [2.0, -1.8, 13.6], [2.0, 1.8, 11.0], 0.45, 0.2, 0.45, 0.2, TAN); // a patch of tape
+  loft(c, 0.3, 0, [[14.0, 3.5, 2.5], [14.8, 2.9, 2.2]], KRED); // red scarf
+  loft(hc, 0.3, 0, [[15.0, 1.45, 1.6], [15.7, 1.95, 2.25], [16.6, 2.05, 2.4], [17.3, 1.8, 2.1], [17.65, 1.1, 1.3]], SKIN); // head
+  face(hc, SKIN);
+  for (const s of [-1, 1]) hc.box(1.42, s * 0.55, 0.3, 0.32, 16.3, 0.3, DARK); // eyes
+  hc.box(1.3, 0, 0.3, 1.0, 15.45, 0.25, '#5a4a3a'); // stubble
+  loft(hc, 0.2, 0, [[16.45, 3.1, 3.4], [17.2, 3.15, 3.5], [17.85, 2.55, 2.9], [18.3, 1.4, 1.6]], '#66704f'); // old steel pot, a size too big
+  loft(hc, 0.2, 0, [[16.35, 3.7, 3.95], [16.55, 3.7, 3.95]], '#66704f'); // its rim
+  hc.box(1.8, 0, 0.3, 0.5, 17.5, 0.5, KRED); // a hand-painted star
+  for (const s of [-1, 1]) limb2(hc, [0.45, s * 1.08, 16.4], [1.0, s * 0.72, 15.2], 0.14, 0.3, 0.14, 0.26, DARK); // thin chin strap
+}
+/** The M2 carbine of the Guerrilla: short and slim, wooden stock and handguard, short barrel, curved 30-round magazine, no scope. */
+function carbine(c) {
+  const WOODL = '#8a5a2e';
+  c.box(5.0, 1.3, 6, 1.4, 6.2, 1.7, DARK); // receiver
+  limb2(c, [-0.2, 1.3, 5.9], [4.6, 1.3, 6.4], 1.1, 1.0, 1.7, 1.3, WOODL); // wooden stock, tapering to the shoulder
+  c.box(-1.7, 1.3, 0.7, 1.3, 5.8, 2.3, STEEL); // butt plate
+  limb2(c, [8.0, 1.3, 6.2], [13.2, 1.3, 6.2], 1.5, 1.3, 1.3, 1.2, WOODL); // wooden handguard
+  c.tube(13, 18.2, 1.3, 6.9, 0.32, BLACK); // short slim barrel
+  c.box(17.8, 1.3, 0.5, 0.5, 7.4, 0.5, STEEL); // front sight
+  c.box(6.6, 1.3, 0.9, 0.9, 7.2, 0.5, STEEL); // rear sight
+  c.prism([[5.8, 5.9], [7.3, 5.9], [8.2, 3.7], [6.9, 3.7]], 0.85, 1.75, DARK); // curved magazine
+  c.box(3.5, 1.3, 1.3, 1.1, 4.4, 2, WOODL); // pistol grip
+}
+
+/** The digger's folding spade, in its carried place across his back (the part has its own group: poseSoldier takes it into his hands, see digPose). */
+function diggerSpade(c) {
+  // blade to his left side, handle with a D grip to the right, two straps round it
+  limb2(c, [-2.7, -4.1, 11.8], [-2.7, 3.3, 12.7], 0.45, 0.45, 0.45, 0.45, DIG_WOOD); // handle
+  c.hull([[-2.5, -3.2, 12.9], [-2.5, -3.2, 11.7], [-2.9, -6.6, 12.9], [-2.9, -6.6, 11.7], [-2.7, -7.4, 12.3], [-2.5, -4.0, 14.0], [-2.9, -6.0, 13.7]], STEEL); // the blade, flat against his back
+  limb2(c, [-2.7, 3.0, 12.3], [-2.7, 4.0, 13.5], 0.4, 0.4, 0.4, 0.4, DIG_WOOD); limb2(c, [-2.7, 4.0, 13.5], [-2.7, 3.4, 14.2], 0.4, 0.4, 0.4, 0.4, DIG_WOOD); // D grip
+  for (const y of [-1.4, 1.3]) c.box(-2.75, y, 0.9, 0.9, 11.4, 2.3, '#2a2018'); // straps over the handle
+}
+
+const DIG_JACKET = '#6b5238', DIG_TROUSERS = '#57452f', DIG_GLOVE = '#3a2a1b', DIG_HELMET = '#f0a818', DIG_SCARF = '#8a7c5c', DIG_WOOD = '#8a5a2e';
+/** The Tunnel digger of the rebels (card grb): a miner. Dusty brown work jacket (the base torso) with a belt and pouches, a yellow hard hat with a small head lamp, a scarf over mouth and nose,
+ *  leather gloves and a folding spade strapped across his back. The armband in the team colour. */
+function diggerGear(c, hc) {
+  loft(c, 0.1, 0, [[9.7, 4.0, 3.0], [10.4, 4.4, 3.2]], '#5a4630'); // wide work belt over the jacket hem
+  c.box(1.9, 0, 0.5, 1.0, 10.1, 0.9, STEEL); // buckle
+  for (const s of [-1, 1]) {
+    c.box(1.9, s * 1.7, 0.4, 1.5, 11.0, 1.3, '#5d462f'); c.box(1.95, s * 1.7, 0.25, 1.55, 11.8, 0.3, '#3d2e1e'); // chest pockets with flaps
+    c.box(1.7, s * 3.0, 1.4, 1.2, 10.2, 1.7, '#4a3a26'); // pouch on the belt
+    limb2(c, [1.7, s * 1.3, 14.4], [1.9, s * 1.9, 10.4], 0.5, 0.35, 0.5, 0.35, '#3d2e1e'); // braces
+  }
+  c.box(1.45, 0, 0.3, 2.0, 14.2, 0.6, DIG_SCARF); // scarf end at the collar
+  // the folding spade across the back is its own part (diggerSpade): he takes it into his hands to dig
+  c.box(-2.6, 0, 1.6, 3.0, 10.4, 1.4, '#4a3a26'); // a small roll under the spade
+  // head: dusty face, scarf over mouth and nose, yellow hard hat with a lamp
+  loft(hc, 0.3, 0, [[15.0, 1.25, 1.45, 0.22], [15.45, 1.8, 2.15, 0.12], [16.1, 2.1, 2.4], [16.6, 2.1, 2.45], [17.3, 1.8, 2.1]], SKIN); // head
+  face(hc, SKIN);
+  for (const s of [-1, 1]) {
+    hc.box(1.42, s * 0.55, 0.3, 0.34, 16.3, 0.3, BLACK); // eyes
+    hc.box(1.45, s * 0.55, 0.3, 0.75, 16.65, 0.16, '#3a2a1c'); // brows
+    hc.box(1.3, s * 0.9, 0.3, 0.5, 15.9, 0.4, '#a58a68'); // dust on the cheeks
+  }
+  loft(hc, 0.45, 0, [[14.9, 1.65, 1.95], [15.5, 2.2, 2.45], [16.0, 2.2, 2.45]], DIG_SCARF); // the scarf over mouth and nose
+  hc.box(1.5, 0, 0.35, 1.6, 15.75, 0.25, '#6a5e42'); // its top edge, with the nose pushing under it
+  hc.box(1.2, 0, 0.5, 1.6, 14.55, 0.5, DIG_SCARF); // its knotted end under the chin
+  loft(hc, 0.15, 0, [[16.75, 2.85, 3.2], [17.5, 2.95, 3.3], [18.2, 2.45, 2.8], [18.6, 1.4, 1.6]], DIG_HELMET); // hard hat shell
+  hc.box(0.15, 0, 0.35, 1.0, 18.4, 0.4, '#d49010'); // the ridge along the top
+  loft(hc, 0.55, 0, [[16.6, 3.1, 3.7], [16.8, 3.1, 3.7]], DIG_HELMET); // the brim, a little wider in front
+  loft(hc, -0.9, 0, [[16.4, 2.6, 0.9], [16.9, 2.8, 1.0]], '#d49010'); // its neck guard at the back
+  hc.box(1.75, 0, 0.7, 1.4, 17.35, 1.0, '#3d3a30'); // lamp bracket on the front
+  hc.box(2.05, 0, 0.6, 1.0, 17.45, 0.8, '#fff0a0'); // the lamp itself
+  hc.box(1.65, 0, 0.25, 2.2, 17.0, 0.3, '#3d3a30'); // lamp strap round the hat
+}
+/** The digger's machine pistol: short, blocky, a stubby barrel and a straight magazine, folded stock. */
+/** The Smuggler's pistol: a compact semi-automatic, short slide. */
+function pistol(c) {
+  c.box(4.4, 1.3, 4.2, 1.3, 6.3, 1.3, STEEL); // slide
+  c.box(3.9, 1.3, 3.6, 1.2, 5.3, 1.0, BLACK); // frame
+  c.box(2.7, 1.3, 1.1, 1.0, 3.5, 2.2, BLACK); // grip
+  c.tube(6.5, 7.6, 1.3, 6.9, 0.3, BLACK); // barrel
+  c.box(4.2, 1.3, 1.3, 0.6, 5.4, 0.35, DARK); // trigger guard
+}
+function machinePistol(c) {
+  c.box(4.6, 1.3, 4.6, 1.5, 6.2, 1.7, BLACK); // body
+  c.box(7.1, 1.3, 1.0, 1.7, 6.1, 1.9, DARK); // short shroud
+  c.tube(7.4, 8.8, 1.3, 6.9, 0.28, BLACK); // stubby barrel
+  c.box(4.4, 1.3, 1.1, 1.0, 3.4, 2.7, DARK); // straight magazine
+  c.box(2.9, 1.3, 1.3, 1.0, 4.4, 1.8, BLACK); // grip
+  c.box(1.2, 1.3, 2.4, 0.4, 6.8, 0.4, STEEL); // wire stock folded alongside
+  c.box(5.0, 1.3, 1.8, 0.9, 7.1, 0.5, BLACK); // top rail
 }
 
 /** The recruits of Krasny Vektor (card rek): four mismatched outfits, handed out by unit id. Surplus field jacket a size too big, civilian trousers, no plate carrier, a single
@@ -216,22 +462,36 @@ export const GAITS = [
 const HOLD = {
   ak: { ws: 0.56, R: [3.4, 1.3, 5.4], L: [9.6, 1.3, 6.2], mode: 'rifle' },
   snp: { ws: 0.52, R: [2.6, 1.3, 5.3], L: [9.4, 1.3, 6.5], mode: 'rifle' },
+  snk: { ws: 0.52, R: [2.6, 1.3, 5.3], L: [9.4, 1.3, 6.5], mode: 'rifle' }, // Krasny Vektor's sniper: held like snp
+  gue: { ws: 0.56, R: [3.4, 1.3, 5.4], L: [9.6, 1.3, 6.2], mode: 'rifle' }, // the rebels' Guerrilla: held like ak
+  eli: { ws: 0.56, R: [3.4, 1.3, 5.4], L: [9.6, 1.3, 6.2], mode: 'rifle' }, // the Elite soldier of Krasny Vektor: held like ak
+  gur: { ws: 0.56, R: [3.4, 1.3, 5.4], L: [9.6, 1.3, 6.2], mode: 'rifle' }, // the mounted Guerrillero: the same carbine, held the same way, from the saddle
   gl: { ws: 0.6, R: [3.2, 1.3, 5.2], L: [8.6, 1.3, 5.8], mode: 'rifle' },
+  mol: { ws: 0.7, R: [3, 1.3, 5.3], mode: 'throw' }, // the rebels' Molotov thrower: a burning bottle in the right hand, thrown overarm
   sg: { ws: 0.6, R: [3.2, 1.3, 5.2], L: [9.6, 1.3, 5.7], mode: 'rifle' },
   flame: { ws: 0.64, R: [3.6, 1.3, 5.2], L: [9.4, 1.3, 6.6], mode: 'hip' },
   pzf: { ws: 0.62, R: [3, 2.5, 5.2], L: [6.8, 2.5, 7.3], mode: 'tube' },
   jav: { ws: 0.62, R: [2.2, 2.4, 5.4], L: [5.8, 2.4, 6.5], mode: 'tube' },
   uzi: { ws: 0.62, R: [3.1, 1.3, 5.3], mode: 'gang' },
-  pio: { ws: 0.6, R: [3.2, 1.3, 5.3], L: [8.6, 1.3, 5.8], mode: 'rifle' },
+  rpg: { ws: 0.62, R: [2.2, 2.4, 5.4], L: [5.8, 2.4, 6.5], mode: 'tube' }, // Krasny Vektor's RPG soldier
+  rkt: { ws: 0.62, R: [2.2, 2.4, 5.4], L: [5.8, 2.4, 6.5], mode: 'tube' }, // the rebels' Panzerfaust man: held like the Javelin
+  bos: { ws: 0.62, R: [3.1, 1.3, 5.3], mode: 'gang' }, // the Cartel boss
+  smu: { ws: 0.62, R: [3.1, 1.3, 5.3], mode: 'gang' }, // the Cartel's Smuggler: a pistol in one hand
+  erp: { ws: 0.62, R: [3.1, 1.3, 5.3], mode: 'gang' }, // the Cartel's racketeer: the same
+  agt: { ws: 0.62, R: [3.1, 1.3, 5.3], mode: 'gang' }, // AURORA's agent (crew look; he holds a small machine pistol if armed)
+  ama: { ws: 0.56, R: [3.4, 1.3, 5.4], L: [9.6, 1.3, 6.2], mode: 'rifle' }, // Krasny Vektor's amateur
+  grb: { ws: 0.62, R: [3.1, 1.3, 5.3], mode: 'gang' }, // the rebels' Tunnel digger: his machine pistol in one hand like the Hoodlum's SMG
+  rsn: { ws: 0.52, R: [2.6, 1.3, 5.3], L: [9.4, 1.3, 6.5], mode: 'rifle' }, // the rebels' sniper: held like snp
 };
 // carrying (c) and aiming (a): where the grip is (body coordinates, heights of the rest pose), the weapon's yaw (+ = muzzle to the left),
 // pitch (+ = muzzle up) and roll, and how far the chest turns (- = left shoulder forward)
 const MODE = {
   rifle: { c: { p: [1.9, 1.75, 11.3], yaw: 0.42, pitch: -0.62, roll: 0, chest: -0.2 }, a: { p: [2.3, 0.95, 14.0], yaw: 0, pitch: 0, roll: 0, chest: -0.58 } },
   hip: { c: { p: [2.1, 1.75, 10.9], yaw: 0.12, pitch: -0.2, roll: 0, chest: -0.25 }, a: { p: [1.9, 1.7, 11.3], yaw: 0, pitch: 0.02, roll: 0, chest: -0.3 } },
+  throw: { c: { p: [3, 2, 11.2], yaw: 0, pitch: 0, roll: 0, chest: -0.15 }, a: { p: [3, 2, 11.2], yaw: 0, pitch: 0, roll: 0, chest: -0.5 } }, // the bottle thrower: the right shoulder goes back for the wind-up
   tube: { c: { p: [1.5, 2.45, 13.55], yaw: 0, pitch: 0.16, roll: 0, chest: -0.3 }, a: { p: [1.7, 2.45, 13.6], yaw: 0, pitch: 0.03, roll: 0, chest: -0.36 } },
 };
-const KICK = { pio: 0.3, ak: 0.8, snp: 1.5, uzi: 0.5, gl: 1, pzf: 1.2, jav: 1.2, flame: 0, sg: 1.3 }; // how hard each weapon kicks
+const KICK = { rsn: 1, bos: 0.5, smu: 0.5, erp: 0.5, ak: 0.8, eli: 0.8, gue: 0.8, gur: 0.8, snp: 1.5, snk: 1.5, uzi: 0.5, grb: 0.5, gl: 1, mol: 0, pzf: 1.2, jav: 1.2, rkt: 1.3, rpg: 1.3, flame: 0, sg: 1.3 }; // how hard each weapon kicks
 
 // ---- posing ----
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -295,11 +555,23 @@ const STYLE = {
   none: { tw: 1.1, flex: 1, sway: 1, bob: 1, amp: 1, cad: 1, wide: 0, ctr: 1.7, wob: 1, lean: 0 },
   uzi: { tw: 1.3, flex: 0.9, sway: 1.35, bob: 1.1, amp: 1, cad: 1.04, wide: 0.22, ctr: 1.75, wob: 1.6, lean: 0 }, // loose, swaggering
   ak: { tw: 1, flex: 1, sway: 1, bob: 1, amp: 1, cad: 1, wide: 0, ctr: 1.6, wob: 1, lean: 0 },
+  gue: { tw: 1, flex: 1, sway: 1, bob: 1, amp: 1, cad: 1, wide: 0, ctr: 1.6, wob: 1, lean: 0 }, // same gait as ak
+  erp: { tw: 1, flex: 1.1, sway: 1.1, bob: 1, amp: 1, cad: 1, wide: 0.3, ctr: 1.5, wob: 1, lean: 0.02 }, // the racketeer: a swaggering walk
+  bos: { tw: 1, flex: 1, sway: 1.2, bob: 1, amp: 0.95, cad: 0.9, wide: 0.5, ctr: 1.5, wob: 1, lean: 0 }, // the boss: a slow, heavy swagger
+  smu: { tw: 1.1, flex: 1.2, sway: 1.1, bob: 1.1, amp: 1.05, cad: 1.15, wide: 0, ctr: 1.5, wob: 1, lean: 0.03 }, // the Smuggler: a brisk, hurried stride
+  eli: { tw: 0.9, flex: 1.1, sway: 0.85, bob: 0.9, amp: 1, cad: 1, wide: 0, ctr: 1.5, wob: 0.8, lean: 0.01 }, // the Elite soldier: a measured, businesslike stride
+  gur: { tw: 1, flex: 1, sway: 1, bob: 1, amp: 1, cad: 1, wide: 0, ctr: 1.6, wob: 1, lean: 0 }, // the rider: the horse sets the gait (poseHorse), these values only matter for the upper body
+  grb: { tw: 1.3, flex: 0.9, sway: 1.35, bob: 1.1, amp: 1, cad: 1.04, wide: 0.22, ctr: 1.75, wob: 1.6, lean: 0 }, // same gait as uzi
   sg: { tw: 1, flex: 1, sway: 1, bob: 1, amp: 1, cad: 1.02, wide: 0, ctr: 1.5, wob: 1, lean: 0 },
   snp: { tw: 0.85, flex: 1.3, sway: 0.8, bob: 0.75, amp: 0.97, cad: 0.95, wide: 0, ctr: 1.3, wob: 0.6, lean: 0.01 }, // careful, low, the long rifle kept still
+  rsn: { tw: 0.85, flex: 1.3, sway: 0.8, bob: 0.75, amp: 0.97, cad: 0.95, wide: 0, ctr: 1.3, wob: 0.6, lean: 0.01 }, // the rebels' sniper: the same careful gait as snp
+  snk: { tw: 0.85, flex: 1.3, sway: 0.8, bob: 0.75, amp: 0.97, cad: 0.95, wide: 0, ctr: 1.3, wob: 0.6, lean: 0.01 }, // same careful gait as snp
+  mol: { tw: 1, flex: 1.08, sway: 1.05, bob: 1.02, amp: 1, cad: 1, wide: 0.05, ctr: 1.2, wob: 1, lean: 0 }, // a bit lower and looser than ak: he carries fire in front of him
   gl: { tw: 0.95, flex: 1.1, sway: 1.1, bob: 1.05, amp: 0.98, cad: 0.97, wide: 0.05, ctr: 1.4, wob: 0.9, lean: 0.01 },
   flame: { tw: 0.8, flex: 1.3, sway: 1.25, bob: 1.2, amp: 0.96, cad: 1.03, wide: 0.15, ctr: 1.25, wob: 0.8, lean: 0.05 }, // the tanks pull at his back
   pzf: { tw: 0.8, flex: 1.3, sway: 1.25, bob: 1.15, amp: 0.95, cad: 0.98, wide: 0.15, ctr: 1.2, wob: 0.7, lean: 0.02 },
+  rkt: { tw: 0.78, flex: 1.3, sway: 1.35, bob: 1.2, amp: 0.94, cad: 0.96, wide: 0.18, ctr: 1.15, wob: 0.65, lean: 0.03 }, // heavy warhead on the shoulder: short steps, deep in the knees
+  rpg: { tw: 0.8, flex: 1.25, sway: 1.3, bob: 1.15, amp: 0.95, cad: 0.98, wide: 0.16, ctr: 1.1, wob: 0.65, lean: 0.03 },
   jav: { tw: 0.75, flex: 1.3, sway: 1.4, bob: 1.25, amp: 0.93, cad: 0.94, wide: 0.2, ctr: 1.15, wob: 0.6, lean: 0.03 }, // heavy: short steps, deep in the knees
 };
 const PLAIN = { sd: -1, tw: 1, flex: 1, arm: 1, wob: 0, T: 5, o: 0, f1: 1, f2: 1 };
@@ -355,10 +627,10 @@ function nearAgain(d) { d.far = false; if (d.fmesh) d.host.remove(d.fmesh); d.ho
  *  The step is driven by the real speed: step length and cadence grow with it (walk, run, sprint with both feet off the ground),
  *  and a foot on the ground moves back exactly as fast as the man moves forward. `dist` is no longer needed (kept for the callers).
  *  Everything here is drawing only: his own values come from s1 and s2 (his id), the changes from the time; the simulation never reads them. */
-export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv = 0, lk = 0, gph, vr, cs = 0) { // cs: 0..1, he kneels (a man in a camp, set by the sim)
+export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv = 0, lk = 0, gph, vr, cs = 0, cw = 0, dg = -1) { // cs: 0..1, he kneels (a man in a camp, set by the sim); cw: 0..1.3, he runs bent over (in a tunnel); dg: 0..1, the digging stroke (-1: not digging)
   const G = GAITS[gv % 5] || GAITS[0], g = d.gang, S = d.S, M = d.mode, Y = d.sty || STYLE.none;
   if (!t) vr = -1; // posed once and never again (men in emplacements, ghosts, the fallen): the plain pose
-  if (d.lod && d.fkey && t && gph === undefined && vr === undefined && !cs && farPose(d, mv, t, s1, s2, aim, gv)) return; // small on the screen: one baked mesh
+  if (d.lod && d.fkey && t && gph === undefined && vr === undefined && !cs && !cw && dg < 0 && farPose(d, mv, t, s1, s2, aim, gv)) return; // small on the screen: one baked mesh
   if (d.far) nearAgain(d);
   const dt = d.lt ? Math.min(0.1, (t - d.lt) / 1000) : 0; d.lt = t;
   d.aimK = (d.aimK || 0) + ((aim ? 1 : 0) - (d.aimK || 0)) * Math.min(1, dt * 7);
@@ -366,6 +638,7 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
   const tr = 1 - Math.exp(-dt * (g ? 22 : 15)), looking = Math.abs(lk) > 0.02 ? 1 : 0;
   d.hl = (d.hl || 0) + (clamp(lk, -1.25, 1.25) - (d.hl || 0)) * tr;
   d.cr = (d.cr || 0) + (Math.max(looking, cs) - (d.cr || 0)) * Math.min(1, dt * 5);
+  d.cwk = (d.cwk || 0) + (cw - (d.cwk || 0)) * Math.min(1, dt * 5); const cwk = d.cwk; // how far he is bent over
   const hl = d.hl, cr = d.cr, ak = d.aimK * d.aimK * (3 - 2 * d.aimK), kick = rc * (d.kick || 0);
 
   // ---- his own values and what he is doing differently right now ----
@@ -382,9 +655,17 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
   eShift *= quiet; eLook *= quiet;
 
   // ---- the step ----
-  const k = d.grip ? 0 : Math.min(1, mv / 14), v = mv / FIELD; // k: 0 = standing, 1 = moving
-  const f = (0.91 + 0.18 * s2) * G.cad * Y.cad * (g ? 0.92 : 1) * (1 + 0.2 * eTrot + 0.1 * eTrip - 0.1 * eLong), step = (3.2 + 0.2 * v) / f; // step length; cadence = v / step
-  const reach = Math.min(1.2 * step, (6.3 + 0.032 * v) * G.amp * Y.amp * (0.94 + 0.12 * s1) * (1 - 0.2 * eTrot + 0.1 * eLong)); // how far a foot travels on the ground
+  const rid = !!d.horse; // the mounted Guerrillero: the horse walks, the man sits (k = 0 for him), see poseHorse in model-horse.js
+  const k = d.grip || rid ? 0 : Math.min(1, mv / 14), v = mv / FIELD; // k: 0 = standing, 1 = moving
+  let hp = null, gg = 0, km = 0;
+  if (rid) {
+    km = Math.min(1, mv / 14); gg = clamp((mv - 50) / 80, 0, 1); // gg: 0 = walk, 1 = gallop
+    if (d.hph === undefined) d.hph = s1 * 6.283;
+    d.hph += 6.283185 * v / (18 + 10 * gg) * dt * km; // one stride cycle per (18 to 28) own units
+    hp = poseHorse(d.horse, gph !== undefined ? gph * 2 : d.hph, gg, km, t / 1000, s1);
+  }
+  const f = (0.91 + 0.18 * s2) * G.cad * Y.cad * (g ? 0.92 : 1) * (1 + 0.2 * eTrot + 0.1 * eTrip - 0.1 * eLong) * (1 + 0.45 * cwk), step = (3.2 + 0.2 * v) / f; // step length; cadence = v / step
+  const reach = Math.min(1.2 * step, (6.3 + 0.032 * v) * G.amp * Y.amp * (0.94 + 0.12 * s1) * (1 - 0.2 * eTrot + 0.1 * eLong) * (1 - 0.3 * Math.min(1, cwk))); // how far a foot travels on the ground
   const sf = clamp(reach / (2 * step), 0.22, 0.62), rf = clamp((0.56 - sf) / 0.2, 0, 1) * k; // share on the ground; rf: 0 = walk, 1 = sprint
   if (d.ph === undefined) d.ph = s1 * 6.283;
   d.ph += (Math.PI * v / step) * dt;
@@ -395,14 +676,14 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
   // pelvis: turns with the leg that swings forward (the hip twist), drops a little on that side, shifts over the standing foot
   const sway = G.sway * Y.sway, idle = (1 - k) * (eTrot + eLong) * dir; // standing, two of the changes become a shift of his weight
   const tw = (0.33 + 0.1 * rf) * Y.tw * V.tw * (1 + 0.25 * eLong) * sw;
-  const pYaw = tw + (M === 'rifle' || M === 'hip' ? -0.12 * (1 - k) : 0), pRoll = 0.1 * sway * air * (1 - 0.4 * rf) + 0.05 * idle;
+  const pYaw = tw + (!rid && (M === 'rifle' || M === 'hip') ? -0.12 * (1 - k) : 0), pRoll = 0.1 * sway * air * (1 - 0.4 * rf) + 0.05 * idle;
   const sy = -0.42 * sway * air * (1 - 0.6 * rf) + 0.32 * idle, s2p = (2 * pR) % 1;
   // up and down. Walking: lowest just after a foot has touched down (he gives in the knee), highest as the other leg passes.
   // Running: lowest in the middle of the stance, highest in flight. On top he sits a little into his knees all the time.
   const wp = 6.283 * (s2p - 0.13);
   const bob = G.bob * Y.bob * k * (1 + 0.4 * eTrot) * ((1 - rf) * -0.29 * (Math.cos(wp) + 0.22 * Math.cos(2 * wp)) + rf * -0.36 * Math.cos(6.283 * (s2p - sf)));
   const sink = ((0.4 + 0.18 * rf) * Y.flex * V.flex + 0.38 * eTrip) * k;
-  let hz = 8.12 - 0.07 * (1 - k) - 1.25 * cr * (1 - 0.4 * k) - 0.1 * rf - sink + bob - 0.04 * Math.abs(idle);
+  let hz = 8.12 - 0.07 * (1 - k) - 1.25 * cr * (1 - 0.4 * k) - 0.1 * rf - sink + bob - 0.04 * Math.abs(idle) - 2.3 * cwk; // bent over: deep in the knees
   const wide = 0.7 + Y.wide * (1 - 0.5 * rf);
   const st = g ? [[0.5, -1.45], [-0.3, 1.45]] : d.grip ? [[0.2, -1.0], [0.2, 1.0]] : [[0.95, -1.2], [-1.3, 1.25]]; // standing: left foot, right foot
   const full = L1 + L2 - 0.06 - 0.05 * k; // a leg on the ground is never quite straight
@@ -413,10 +694,11 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
     hz = smin(hz, o.tz + free + Math.sqrt(Math.max(0.1, full * full - o.tx * o.tx - (o.ty - side * HIPY - sy) ** 2)), 0.14);
   }
   if (d.grip) hz = HIPZ;
-  d.pel.rotation.set(pRoll, pYaw, 0);
-  d.pel.position.set(0, hz * S, sy * S);
+  d.pel.rotation.set(rid ? 0 : pRoll, pYaw, rid ? hp.pitch : 0);
+  d.pel.position.set(0, (rid ? SEAT_HIP + hp.bob : hz) * S, rid ? 0 : sy * S);
   qPi.copy(d.pel.quaternion).invert();
   for (const l of d.legs) {
+    if (rid) { l.hip.rotation.set(0, -l.side * RIDE.yaw, RIDE.hip); l.knee.rotation.z = RIDE.knee; l.foot.rotation.set(0, l.side * RIDE.toe, -(RIDE.hip + RIDE.knee) + 0.1); continue; } // in the saddle: thighs forward and out, boots in the stirrups
     const o = FT[l.side < 0 ? 0 : 1];
     v1.set(o.tx, o.tz - hz, o.ty - sy).applyQuaternion(qPi); // the ankle as the pelvis sees it
     legIK(l, v1.x, v1.z, v1.y + HIPZ, o.tp);
@@ -424,10 +706,12 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
   }
 
   // ---- chest and head ----
+  const TH = M === 'throw' ? throwState(d, t, rc) : null;
+  const dgb = dg >= 0 ? 0.14 + 0.14 * Math.cos(6.2832 * (dg - 0.25)) : 0, dgy = dg >= 0 ? -0.5 * bump(clamp((dg - 0.45) / 0.45, 0, 1), 0.4) : 0; // digging: bends over for the stroke, turns to the side to throw the earth
   const P = M && M !== 'gang' ? MODE[M] : null, lean0 = d.lean || 0, glance = eLook * dir * (g ? 0.95 : 0.8);
-  const cYaw = (P ? P.c.chest + (P.a.chest - P.c.chest) * ak : g ? 0.45 * ak : 0) - Y.ctr * tw + hl * (g ? 0.42 : 0.3) + 0.2 * glance + 0.02 * n2 * (1 - ak);
-  const cLean = -0.03 - (0.02 + 0.22 * rf * rf) * k - (G.lean + Y.lean + 0.03 * eLong + 0.03 * eTrot + 0.16 * eTrip) * k - (M === 'rifle' ? 0.1 * ak : 0) - 0.2 * cr + 0.07 * kick
-    + (g ? 0.04 * k * (1 - rf) : 0) - lean0 - 0.02 * k * Math.cos(wp) * (1 - 0.5 * rf) + 0.012 * n1 * (1 - ak); // he nods forward a little as each foot lands
+  const cYaw = (P ? P.c.chest + (P.a.chest - P.c.chest) * ak : g ? 0.45 * ak : 0) - Y.ctr * tw + hl * (g ? 0.42 : 0.3) + 0.2 * glance + 0.02 * n2 * (1 - ak) + (TH ? 1.0 * TH.sk : 0) + dgy;
+  const cLean = -0.03 - 0.09 * gg * km - (0.02 + 0.22 * rf * rf) * k - (G.lean + Y.lean + 0.03 * eLong + 0.03 * eTrot + 0.16 * eTrip) * k - (M === 'rifle' ? 0.1 * ak : 0) - 0.2 * cr + 0.07 * kick - (TH ? 0.22 * TH.sk + 0.08 * ak : 0)
+    + (g ? 0.04 * k * (1 - rf) : 0) - lean0 - 0.5 * cwk - dgb - 0.02 * k * Math.cos(wp) * (1 - 0.5 * rf) + 0.012 * n1 * (1 - ak); // he nods forward a little as each foot lands
   const cRoll = -0.7 * pRoll + 0.02 * sw + 0.014 * n2 * (1 - ak) + 0.03 * glance;
   d.up.rotation.set(cRoll, cYaw - (pYaw - tw) * 0.5, cLean);
   vO.set(-0.25 * kick, (1 - k) * 0.05 * Math.sin(t / 430 + s1 * 6) + 0.1 * eShift, 0); // a shot pushes the chest back; breathing at rest; a shrug when he shifts his weapon
@@ -446,7 +730,7 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
   if (d.la) d.la.rotation.set(0, 0, 0);
   const aR = d.arms[0], aL = d.arms[1];
   const swing = (a, amt, up = 0) => { // a free arm: swings against the leg of its side, the elbow bends more the faster he runs (up: he lifts the forearm)
-    const th = -a.side * amt * sw * (0.45 + 0.5 * rf) * G.arm * V.arm * (1 + 0.25 * eLong) + 0.1 * up, el = 0.22 + 1.15 * rf + 0.3 * Math.max(0, th) * k + 0.25 * k + 0.6 * up * (1 - 0.6 * rf);
+    const th = -a.side * amt * (1 - 0.5 * Math.min(1, cwk)) * sw * (0.45 + 0.5 * rf) * G.arm * V.arm * (1 + 0.25 * eLong) + 0.1 * up, el = 0.22 + 0.5 * cwk + 1.15 * rf + 0.3 * Math.max(0, th) * k + 0.25 * k + 0.6 * up * (1 - 0.6 * rf);
     vE.set(a.sho.x + LA * Math.sin(th), a.sho.y - LA * Math.cos(th), a.sho.z + a.side * (0.42 + 0.5 * eTrip * k));
     vH.set(vE.x + LF * Math.sin(th + el), vE.y - LF * Math.cos(th + el), vE.z - a.side * 0.3 * Math.sin(el));
     setArm(a, vE, vH); return th + el;
@@ -455,6 +739,7 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
     armIK(aR, toChest(vG.set(d.grip[0][0], d.grip[0][2], d.grip[0][1])), -0.3, -1, 0.6);
     armIK(aL, toChest(vG.set(d.grip[1][0], d.grip[1][2], d.grip[1][1])), -0.3, -1, -0.6);
   } else if (!d.wg) { swing(aR, 1); swing(aL, 1); // no weapon: both arms swing
+  } else if (TH) { molArms(d, TH, ak, k, ph, t, swing, aR, aL);
   } else if (g) { // the Hoodlum: SMG in the right hand, the arm swings; to fire he stretches it out at shoulder height, the gun on its side
     swing(aL, 1.25); const fe = swing(aR, 1.25, eShift); // now and then he lifts the gun and has a look at it
     qW.setFromEuler(eu.set(-0.3, 0, clamp(fe - 1.15, -1, 0.15) + 0.1 * kick)); // carried: the muzzle points down and ahead
@@ -478,6 +763,34 @@ export function poseSoldier(d, mv, dist, rc, t, s1 = 0, s2 = 0, aim = false, gv 
     vL.copy(d.lrel).applyQuaternion(qW).add(v3);
     armIK(aL, vL, -0.2, -1, -0.7);
   }
+  if (d.sp) { // the digger: spade out of the straps into both hands (digPose), the machine pistol is holstered
+    if (dg >= 0) { digPose(d, dg, toChest, aR, aL); if (d.wg) d.wg.visible = false; }
+    else { d.sp.position.set(0, 0, 0); d.sp.quaternion.identity(); if (d.wg) d.wg.visible = true; }
+  }
+}
+
+// The digging stroke: where the blade tip is (body coordinates: x ahead, y up, z to the right) at phase s = 0..1: raised, stabbed into the ground, levered, lifted to the side, thrown.
+const DG_K = [[0, 6.5, 3.8, 0.3], [0.25, 8.6, 0.3, 0.3], [0.42, 7.6, 0.2, 0.3], [0.62, 5.2, 4.2, 5.0], [0.78, 3.6, 3.2, 8.0], [1, 6.5, 3.8, 0.3]];
+const SPADE_L = 11.4, SPADE_E = [-2.7, 12.3, 4.0]; // length of the spade; its top end in the carried part's own frame (three's order)
+const dE = new THREE.Vector3(), dT = new THREE.Vector3(), dA = new THREE.Vector3(), dC0 = new THREE.Vector3(), dC1 = new THREE.Vector3(), dX = new THREE.Vector3(), dY = new THREE.Vector3(), dZ = new THREE.Vector3(), dR = new THREE.Vector3(), dM = new THREE.Matrix4(), dQ = new THREE.Quaternion();
+const dB = new THREE.Vector3(), dP = new THREE.Vector3(), dRef = new THREE.Vector3(0, 0.6, 1);
+/** Puts the spade into both hands and moves it through the stroke; toChest turns a point of the body frame into the chest's frame (it changes its argument). */
+function digPose(d, s, toChest, aR, aL) {
+  let i = 0; while (i < DG_K.length - 2 && s >= DG_K[i + 1][0]) i++;
+  const a = DG_K[i], b = DG_K[i + 1], w = clamp((s - a[0]) / (b[0] - a[0]), 0, 1), e = w * w * (3 - 2 * w);
+  dT.set(a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e, a[3] + (b[3] - a[3]) * e);
+  dE.set(3.0, 7.0 + 1.2 * clamp(dT.y / 4, 0, 1), 0.4);
+  dB.subVectors(dT, dE).normalize(); // the shaft in body coordinates, from his hands to the blade
+  dC0.copy(dE); toChest(dC0);
+  dC1.copy(dE).add(dB); toChest(dC1); dA.subVectors(dC1, dC0).normalize(); // the same in chest coordinates
+  dR.copy(dE).add(dRef); toChest(dR); dR.sub(dC0); // the blade's broad side faces roughly sideways
+  dZ.copy(dA).negate(); dY.copy(dR).addScaledVector(dA, -dR.dot(dA)).normalize(); dX.crossVectors(dY, dZ);
+  dM.makeBasis(dX, dY, dZ); dQ.setFromRotationMatrix(dM);
+  d.sp.quaternion.copy(dQ);
+  v1.set(SPADE_E[0], SPADE_E[1], SPADE_E[2]).applyQuaternion(dQ); // its top end after the turn
+  d.sp.position.copy(dC0).sub(v1).multiplyScalar(d.S);
+  dP.copy(dE).addScaledVector(dB, 1.2); toChest(dP); armIK(aR, dP, -0.3, -1, 0.6); // both hands lie on the shaft
+  dP.copy(dE).addScaledVector(dB, 5.0); toChest(dP); armIK(aL, dP, -0.3, -1, -0.6);
 }
 
 /** A man who is posed once (the gunner at a grip, a sentry in a nest) still moves his head: a slow drift, and now and then a look to one side.
@@ -531,6 +844,24 @@ function sniper(c) {
   c.box(5.3, 1.3, 0.9, 0.9, 7.8, 1.1, STEEL); c.box(9.2, 1.3, 0.9, 0.9, 7.8, 1.1, STEEL); // rings
   c.prism([[13.4, 6.8], [14.2, 6.8], [15.8, 3.4], [15, 3.4]], 0.4, 0.9, STEEL); c.prism([[13.4, 6.8], [14.2, 6.8], [15.8, 3.4], [15, 3.4]], 1.7, 2.2, STEEL); // bipod
   c.box(2.8, 1.3, 1.4, 1.1, 4.4, 1.8, BLACK); c.box(5.6, 1.3, 2.2, 1.1, 4.8, 1.4, DARK); // grip (behind the action, in reach of the shoulder), magazine
+}
+
+/** Bullpup sniper rifle (Krasny Vektor): short heavy dark-wood body with the magazine behind the grip, stubby barrel with a big slotted brake, slim long scope on a high mount. */
+function sniperK(c) {
+  loft(c, 3.0, 1.3, [[5.0, 1.4, 12.0], [6.2, 1.7, 12.0], [7.0, 1.4, 11.0]], WOOD); // one long wooden body from the shoulder to the handguard
+  c.box(-3.3, 1.3, 0.8, 1.5, 5.8, 2.9, BLACK); // butt pad, with the cheek riser above
+  c.box(-1.2, 1.3, 4.5, 1.4, 7.6, 0.9, WOOD);
+  c.box(9.6, 1.3, 4.2, 1.6, 6.0, 1.7, DARK); // handguard cap
+  c.tube(11.5, 17.5, 1.3, 6.2, 0.5, BLACK); // short stubby barrel
+  c.tube(17.5, 20.8, 1.3, 6.2, 0.95, STEEL); // fat muzzle brake
+  for (const x of [18.2, 19.3]) c.box(x, 1.3, 0.35, 2.0, 6.2, 2.0, BLACK); // its slots
+  c.box(0.2, 1.3, 5.5, 1.3, 4.4, 2.8, DARK); // magazine behind the grip (bullpup)
+  c.box(3.0, 1.3, 1.4, 1.1, 4.4, 1.8, BLACK); // grip
+  c.box(4.4, 1.3, 2.5, 1.2, 7.3, 1.1, BLACK); // scope mount rail, high
+  c.tube(2.0, 8.6, 1.3, 8.4, 0.5, BLACK); // slim PSO scope, set far back
+  c.box(8.9, 1.3, 1.0, 1.4, 8.4, 1.4, DARK); // its sunshade hood
+  c.box(1.6, 1.3, 0.7, 1.0, 8.4, 1.0, GLASS); // eyepiece
+  c.prism([[12.8, 6.2], [13.4, 6.2], [14.8, 3.2], [14.2, 3.2]], 0.4, 0.8, STEEL); c.prism([[12.8, 6.2], [13.4, 6.2], [14.8, 3.2], [14.2, 3.2]], 1.8, 2.2, STEEL); // folded bipod legs
 }
 
 /** Stinger (Luftabwehr): shoulder tube with a seeker head, grip stock and sight. */
@@ -600,56 +931,149 @@ function shotgun(c) {
   c.box(3.2, 1.3, 1.4, 1.1, 4.4, 1.8, BLACK);
 }
 
-/** The pioneer's tool (Freedom Fighters): a welding torch with a gas bottle strapped on, orange as the rest of his kit. */
-function pioTool(c) {
-  c.box(4.6, 1.3, 6, 1.6, 6, 2.0, DARK); // body
-  c.tube(4, 11, 1.3, 7.6, 0.75, ORANGE); // the gas bottle along the top
-  c.box(8.0, 1.3, 1.2, 1.4, 6.6, 1.0, STEEL); // its valve
-  c.tube(11, 17, 1.3, 6.3, 0.35, STEEL); // nozzle
-  c.box(17.1, 1.3, 0.9, 0.9, 6.3, 0.9, ORANGE); // the flame tip
-  c.box(3.6, 1.3, 1.4, 1.2, 4.4, 2, BLACK); // grip
+/** Panzerfaust of the rebel rocket man (card rkt): a long thin sand coloured tube on the shoulder, a fat conical warhead that sticks out far past the muzzle, flip-up sight and a firing bar. */
+function panzerfaust(c) {
+  const SAND = '#a08a5c', SANDD = '#87724a', Y = 2.4, Z = 8.7;
+  const cone = (x, r) => Array.from({ length: 8 }, (_, i) => { const a = (i + 0.5) * Math.PI / 4; return [x, Y + Math.cos(a) * r, Z + Math.sin(a) * r]; });
+  c.tube(-6, 12, Y, Z, 0.85, SAND); // the long thin launch tube
+  c.tube(-6.4, -5.6, Y, Z, 1.0, SANDD); // rear lip
+  c.tube(11.4, 12.6, Y, Z, 1.05, SANDD); // joint to the warhead
+  c.hull([...cone(12.6, 1.2), ...cone(13.6, 2.3), ...cone(15.0, 2.55)], SAND); // the warhead swells to its rim
+  c.hull([...cone(14.6, 2.7), ...cone(16.0, 2.7)], SANDD); // fat rim ring
+  c.hull([...cone(16.0, 2.2), ...cone(18.2, 1.5), ...cone(19.6, 0.9)], SAND); // blunt cone with a flat tip
+  c.box(8.2, Y, 2.8, 1.5, Z + 0.9, 0.5, SANDD); // flip-up sight, base
+  c.box(8.9, Y, 0.5, 1.2, Z + 1.6, 1.4, SANDD); // its leaf with the notch
+  c.box(10.6, Y, 0.5, 0.6, Z + 1.2, 1.0, SANDD); // front post
+  c.box(2.6, Y, 1.6, 1.0, 6.7, 2.4, DARK); // firing mechanism under the tube
+  c.box(2.2, Y, 1.3, 1.0, 5.2, 2.0, BLACK); // grip
+  c.box(5.8, Y, 1.0, 1.0, 7.4, 1.8, SANDD); // front hand hold
+  c.box(-1.6, Y, 1.6, 1.0, Z + 0.9, 0.5, STEEL); // safety bar
 }
-/** Hard hat and hi-vis stripes of the pioneer. */
-const PIO_HAT = '#e0b020';
-function pioGear(c) {
-  for (const z of [11.6, 12.6]) c.box(2.1, 0, 0.3, 4.7, z, 0.4, ORANGE); // reflective stripes across the vest
-  c.box(1.2, 4.6, 1.2, 1.4, 9.2, 1.6, DARK); // tool pouch on the belt
-  limb2(c, [1.2, 5.5, 8.4], [1.2, 5.9, 11.0], 0.35, 0.45, 0.35, 0.45, STEEL); // a spanner hanging there
+/** RPG-7 of the rocket soldier of Krasny Vektor (card rpg): olive tube with a wooden heat guard, flared rear nozzle, the fat warhead in front. */
+function rpg7(c) {
+  const OL = '#4d5436', WOOD = '#8a5a32', Y = 2.4, Z = 8.7;
+  const ring = (x, r) => Array.from({ length: 8 }, (_, i) => { const a = (i + 0.5) * Math.PI / 4; return [x, Y + Math.cos(a) * r, Z + Math.sin(a) * r]; });
+  c.tube(-5.4, 11, Y, Z, 0.8, OL); // the tube
+  c.hull([...ring(-8.2, 1.7), ...ring(-5.4, 0.85)], OL); // the flared nozzle
+  c.tube(-1.2, 4.4, Y, Z, 1.12, WOOD); // wooden heat guard
+  c.tube(11, 13, Y, Z, 0.55, DARK); // neck of the rocket
+  c.hull([...ring(13, 0.7), ...ring(15.4, 1.9)], OL);
+  c.hull([...ring(15.4, 1.9), ...ring(19.6, 0.35)], OL); // the pointed warhead
+  c.box(5.6, Y, 0.5, 0.8, Z + 1.3, 1.6, DARK); // sight
+  c.box(1.8, Y, 1.3, 1.0, 6.2, 2.6, BLACK); // grip
+  c.box(5.4, Y, 1.1, 1.0, 6.9, 1.8, WOOD); // front grip
 }
-const GUNS = { pio: pioTool, ak: rifle, uzi: smg, snp: sniper, pzf: stinger, gl: launcher, jav: javelin, flame, sg: shotgun };
+/** The Molotov cocktail of the rebel thrower (card mol): a green glass bottle with its liquid showing as a band, a rag stuffed in the neck. The flame is a mesh of its own (buildSoldier, flickers in poseSoldier). */
+const MG_GLASS = '#3d6b3f', MG_LIQ = '#c9a23c', MG_CLOTH = '#d6cdb0', MG_CLOTH2 = '#b8ad88', MG_CHAR = '#2b1d14';
+function molotov(c) {
+  loft(c, 3, 1.3, [[3.6, 2.3, 2.3], [4.0, 2.55, 2.55], [6.5, 2.55, 2.55], [6.9, 2.3, 2.3]], MG_GLASS); // the bottle
+  loft(c, 3, 1.3, [[4.1, 2.64, 2.64], [6.0, 2.64, 2.64]], MG_LIQ); // the liquid, seen through the glass
+  loft(c, 3, 1.3, [[6.8, 2.4, 2.4], [7.6, 1.9, 1.9], [8.3, 1.1, 1.1]], MG_GLASS); // shoulder
+  loft(c, 3, 1.3, [[8.2, 1.1, 1.1], [9.9, 1.0, 1.0]], MG_GLASS); // neck
+  loft(c, 3, 1.3, [[9.6, 1.45, 1.45], [10.1, 1.45, 1.45]], '#2f4f31'); // lip
+  c.box(3.9, 1.3, 0.35, 0.5, 4.4, 2.0, '#9fd0a0'); // glint on the glass
+  c.limb([3.0, 1.3, 9.4], [3.15, 1.3, 11.3], 0.95, MG_CLOTH); // the rag in the neck
+  c.limb([3.1, 1.3, 10.9], [3.2, 1.3, 11.6], 1.05, MG_CHAR); // scorched end
+  c.limb([3.4, 1.9, 10.3], [4.6, 2.7, 7.9], 0.6, MG_CLOTH2); // a loose end hanging down
+}
+/** His flame: its own little mesh at the top of the bottle (own group, drawn unlit), so that it can be scaled and swayed every frame. */
+function molFlame(c) {
+  loft(c, 3.2, 1.3, [[11.3, 1.7, 1.7], [12.2, 3.0, 3.0], [13.4, 2.5, 2.5], [14.6, 1.3, 1.3], [15.7, 0.1, 0.1]], '#ff7a1a');
+  loft(c, 3.2, 1.3, [[11.5, 1.1, 1.1], [12.3, 1.8, 1.8], [13.2, 1.2, 1.2], [14.2, 0.1, 0.1]], '#ffd23f');
+}
+let FLAME_MAT = null;
+/** What he carries besides the bottle in his hand: a second bottle at the right hip with a rag in its neck, and a rag tucked into the belt. */
+function molGear(c) {
+  c.post(-1.0, 3.25, 0.85, 7.9, 2.3, MG_GLASS);
+  c.post(-1.0, 3.25, 0.88, 8.4, 1.0, MG_LIQ);
+  c.post(-1.0, 3.25, 0.4, 10.2, 1.0, MG_GLASS);
+  c.limb([-1.0, 3.25, 10.7], [-0.9, 3.3, 12.0], 0.6, MG_CLOTH);
+  c.limb([-0.6, 3.5, 10.5], [0.3, 3.7, 8.6], 0.5, MG_CLOTH2);
+  c.limb([1.0, -2.3, 9.8], [1.3, -2.6, 7.7], 0.75, MG_CLOTH); // a rag hanging from the belt
+}
+const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+/** The throw, from the recoil value (rc jumps to 1 with every shot and decays in 0.2 s, too short for a gesture: the moment it rises starts his own clock d.tt). */
+function throwState(d, t, rc) {
+  if (!t) { d.tt = undefined; d.rp = 0; return { T: 9, sk: 0 }; }
+  if (rc > (d.rp || 0) + 0.05) d.tt = t;
+  d.rp = rc;
+  const T = d.tt === undefined ? 9 : (t - d.tt) / 1000;
+  return { T, sk: T < 0.1 ? smooth(T / 0.1) : T < 0.45 ? 1 - smooth((T - 0.1) / 0.35) : 0 }; // sk: how far the body has turned into the throw
+}
+// hand keyframes in chest coordinates (x ahead, y up, z right) and the tilt of the bottle (+ = neck back)
+const MKF = { C: [3.0, 11.2, 2.0, -0.3], W: [-2.8, 16.6, 3.9, 0.95], R: [4.6, 13.4, 1.7, -0.7], F: [4.4, 8.8, 0.6, -1.7], G: [-0.6, 9.4, 3.1, 0.2] };
+const mix4 = (a, b, e) => a.map((v, i) => v + (b[i] - v) * e);
+/** Arms of the thrower: carries the burning bottle in front of him while walking; aiming, he winds up behind the shoulder; at the shot the arm swings
+ *  forward, the bottle is gone from his hand, the hand goes to the hip bottle and brings out a new one (T = seconds since the throw). */
+function molArms(d, TH, ak, k, ph, t, swing, aR, aL) {
+  const T = TH.T, S = d.S;
+  let base = mix4(MKF.C, MKF.W, ak); base[1] += 0.15 * Math.sin(ph * 2 + 1) * k;
+  let h = base, aw = ak;
+  if (T < 0.1) { h = mix4(base, MKF.R, smooth(T / 0.1)); aw = 1; }
+  else if (T < 0.3) { h = mix4(MKF.R, MKF.F, smooth((T - 0.1) / 0.2)); aw = 1 - smooth((T - 0.1) / 0.2); }
+  else if (T < 0.55) { h = mix4(MKF.F, MKF.G, smooth((T - 0.3) / 0.25)); aw = 0; }
+  else if (T < 0.8) { h = MKF.G.slice(); h[1] += 0.25 * Math.sin((T - 0.55) * 30); aw = 0; }
+  else if (T < 1.1) { const e = smooth((T - 0.8) / 0.3); h = mix4(MKF.G, base, e); aw = e * ak; }
+  vH.set(h[0], h[1], h[2]);
+  armIK(aR, vH, -0.2 * aw, -1 + 1.2 * aw, 0.6 + 0.4 * aw);
+  d.wg.visible = T < 0.07 || T >= 0.8;
+  d.wg.scale.setScalar(Math.max(0.001, d.ws * (T >= 0.8 && T < 1.0 ? smooth((T - 0.8) / 0.2) : 1)));
+  d.wg.position.copy(v3).multiplyScalar(S);
+  d.wg.quaternion.setFromEuler(eu.set(0, 0, h[3]));
+  if (d.fl) { // the flame: never still
+    const f1 = Math.sin(t / 41), f2 = Math.sin(t / 23 + 1.7), f3 = Math.sin(t / 67 + 0.6), stretch = T < 0.07 ? 1.3 : 1;
+    d.fl.scale.set(0.92 + 0.12 * f2, (1 + 0.22 * f1 + 0.1 * f2) * stretch, 0.92 + 0.12 * f3);
+    d.fl.rotation.set(0.14 * f3, 0, 0.14 * f2 - 0.2 * k);
+  }
+  swing(aL, 0.9); vL.copy(vH);
+  const out = vH.set(3.2 - 4.7 * TH.sk, 12.3 - 0.8 * TH.sk, -2.2 - 1.2 * TH.sk); // the free hand reaches forward for balance, and is pulled back in the throw
+  vL.lerp(out, ak); armIK(aL, vL, -0.2, -1, -0.7);
+}
+const GUNS = { bos: pistol, smu: pistol, erp: pistol, agt: machinePistol, ama: rifle, rsn: sniper, ak: rifle, eli: eliRifle, uzi: smg, snp: sniper, snk: sniperK, gue: carbine, gur: carbine, rkt: panzerfaust, rpg: rpg7, grb: machinePistol, pzf: stinger, gl: launcher, mol: molotov, jav: javelin, flame, sg: shotgun };
 
 /** Builds one soldier into group g. weapon = key of WEAPONS ('' = no weapon in the hands: arms hang relaxed and swing). */
+/** The standard man of each faction, the crew of its fortifications: '' = the plain soldier. */
+export const CREW = { aegis: '', cartel: 'uzi', aurora: 'agt', krasny: 'ama', freedom: 'gue' };
 export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { // grip: [right hand, left hand] to hold something that is not his own weapon
   const rk = weapon && weapon.startsWith('rek') ? (+weapon.slice(3) || 0) % REKS.length : -1, rek = general || (rk >= 0 ? REKS[rk] : null); // 'rek0'..'rek3': a recruit of Krasny Vektor, the Hoodlum's weapon in another outfit
-  const key = rek ? 'uzi' : weapon ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
-  const gang = key === 'uzi', gun = armed && key ? GUNS[key] : null, H = gun ? HOLD[key] : null;
+  const key = rek ? (general ? 'uzi' : 'ak') : weapon ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
+  const ride = key === 'gur', che = key === 'gue' || key === 'rsn' || key === 'rkt' || key === 'mol' || ride, dig = key === 'grb', eli = key === 'eli', smu = key === 'smu' ? 'smu' : key === 'erp' ? 'erp' : key === 'bos' ? 'bos' : false, smuC = smu === 'erp' ? ERP_JACKET : smu === 'bos' ? BOSS_SUIT : SMU_COAT, smuP = smu === 'erp' ? ERP_PANTS : smu === 'bos' ? BOSS_PANTS : SMU_PANTS, agt = key === 'agt', ama = key === 'ama', gang = key === 'uzi' || dig || agt || smu, gun = armed && key ? GUNS[key] : null, H = gun ? HOLD[key] : null;
   const rig = new THREE.Group(); g.add(rig); // the whole jointed body in one group, so that it can be swapped for one baked mesh far from the camera
   const pel = pivotGroup(rig, [0, 0, HIPZ], [0, 0, HIPZ], S), pc = collector(S); // the pelvis carries the legs and the chest
-  pelvis(pc, rek ? rek.trousers : sh.T, gang); pc.flush(pel.I, mat);
-  const legs = legRig(pel.I, mat, S, rek ? rek.trousers : sh.T, gang);
+  pelvis(pc, rek ? rek.trousers : smu ? smuP : eli ? ELI_PANTS : che ? CHE_TROUSERS : dig ? DIG_TROUSERS : agt ? AG_SUIT : sh.T, gang && !dig || agt); pc.flush(pel.I, mat);
+  const horse = ride ? buildHorse({ parent: rig, mat, S }) : null; // the mounted Guerrillero: his horse stands in the same rig (it is posed with him)
+  const legs = legRig(pel.I, mat, S, rek ? rek.trousers : smu ? smuP : eli ? ELI_PANTS : che ? CHE_TROUSERS : dig ? DIG_TROUSERS : agt ? AG_SUIT : sh.T, gang && !dig || agt);
   const up = pivotGroup(pel.I, [0, 0, WAISTZ], [0, 0, WAISTZ], S); up.G.rotation.order = 'YZX'; // the chest turns, leans and rolls at the waist
   const tc = collector(S), hc = collector(S);
-  torso(tc, rek ? rek.shirt : sh.T, sh.C, key === 'pio' ? PIO_HAT : sh.D, gang, hc, key !== 'flame', rek); // the Scorcher carries his tanks instead of the backpack; the pioneer a yellow hard hat
-  if (key === 'pio') pioGear(tc);
+  torso(tc, rek ? rek.shirt : smu ? smuC : eli ? ELI_CAM : che ? CHE_SHIRT : dig ? DIG_JACKET : agt ? AG_SHIRT : sh.T, sh.C, sh.D, gang, hc, key !== 'flame', rek, key === 'snk', che, dig, agt, ama, eli, smu); // the Scorcher carries his tanks instead of the backpack; the pioneer a yellow hard hat
+  if (key === 'mol') molGear(tc);
   if (key === 'flame' && gun) flameTanks(tc);
   tc.flush(up.I, mat);
+  let sp = null; // the digger's spade: a part of its own on the chest, carried on his back, in his hands while he digs
+  if (dig) { const spc = collector(S); diggerSpade(spc); const SP = pivotGroup(up.I, [0, 0, 0], [0, 0, 0], S); spc.flush(SP.I, mat); sp = SP.G; }
   const HG = pivotGroup(up.I, NECKP, NECKP, S); hc.flush(HG.I, mat); HG.G.rotation.order = 'YZX'; // the head turns on the neck
   // arms: with a weapon in both hands they share one group with it (hinged between the shoulders); otherwise each arm has its own
-  const two = !!gun && !gang, shR = [0, SHY, SHZ], shL = [0, -SHY, SHZ], mid = [0, 0, SHZ];
+  const two = !!gun && !gang && key !== 'mol', shR = [0, SHY, SHZ], shL = [0, -SHY, SHZ], mid = [0, 0, SHZ];
   const A = pivotGroup(up.I, two ? mid : shR, two ? mid : shR, S), LAg = two ? null : pivotGroup(up.I, shL, shL, S);
-  const hand = gang ? SKIN : BLACK;
-  const sleeve = rek ? rek.jacket : gang ? sh.C : sh.T, band = rek ? sh.C : null;
-  const arms = [armRig(A.I, 1, mat, S, sleeve, rek ? rek.jacket : sh.C, hand, !gang, band), armRig((LAg || A).I, -1, mat, S, sleeve, rek ? rek.jacket : sh.C, hand, !gang, band)];
-  let wg = null, lrel = null;
+  const hand = eli ? ELI_GLOVE : dig ? DIG_GLOVE : gang || agt ? SKIN : BLACK;
+  const cap = rek ? rek.jacket : smu ? smuC : eli ? ELI_CAM : che ? CHE_JACKET : dig ? DIG_JACKET : agt ? AG_SUIT : sh.C;
+  const sleeve = rek ? rek.jacket : smu ? smuC : eli ? ELI_CAM : che ? CHE_JACKET : dig ? DIG_JACKET : agt ? AG_SUIT : gang ? sh.C : sh.T, band = rek ? sh.C : key === 'snk' ? KRED : che || dig ? sh.C : null;
+  const arms = [armRig(A.I, 1, mat, S, sleeve, cap, hand, !gang && !agt, band), armRig((LAg || A).I, -1, mat, S, sleeve, cap, hand, !gang && !agt, band)];
+  let wg = null, lrel = null, fl = null;
   if (gun) {
     const wc = collector(S); gun(wc);
     const W = pivotGroup(A.I, H.R, H.R, S); // hinged at the grip; poseSoldier puts it into the right hand
     wc.flush(W.I, mat); wg = W.G; wg.scale.setScalar(H.ws);
+    if (key === 'mol') { // the flame on the bottle: its own group, drawn unlit
+      const F = pivotGroup(W.I, [3.2, 1.3, 11.3], [3.2, 1.3, 11.3], S), fc = collector(S); molFlame(fc);
+      FLAME_MAT = FLAME_MAT || new THREE.MeshBasicMaterial({ vertexColors: true });
+      fc.flush(F.I, () => FLAME_MAT); F.I.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = false; }); fl = F.G;
+    }
     if (H.L) lrel = new THREE.Vector3((H.L[0] - H.R[0]) * H.ws, (H.L[2] - H.R[2]) * H.ws, (H.L[1] - H.R[1]) * H.ws);
   }
-  const d = { legs, pel: pel.G, up: up.G, hd: HG.G, arms, wg, lrel, S, ag: A.G, la: LAg ? LAg.G : null, gang, mode: H ? H.mode : '', grip: gun ? null : grip || null, kick: gun ? KICK[key] ?? 1 : 0, sty: STYLE[gun ? key : 'none'] || STYLE.none };
+  const d = { sp, legs, pel: pel.G, up: up.G, hd: HG.G, arms, wg, lrel, fl, ws: H ? H.ws : 1, S, ag: A.G, la: LAg ? LAg.G : null, gang, horse, mode: H ? H.mode : '', grip: gun ? null : grip || null, kick: gun ? KICK[key] ?? 1 : 0, sty: STYLE[gun ? key : 'none'] || STYLE.none };
   d.rig = rig; d.host = g;
-  if (!d.grip) { // a man on his own feet can be drawn as one baked mesh when he is small on the screen
+  if (!d.grip && !ride) { // a man on his own feet can be drawn as one baked mesh (not the rider: his horse has its own stride) when he is small on the screen
     let m0 = null; rig.traverse((o) => { if (!m0 && o.isMesh) m0 = o; });
     if (m0) { d.fmat = m0.material; d.fshadow = m0.castShadow; d.fkey = [key, rk, armed ? 1 : 0, S, sh.T, sh.C, sh.D, m0.material.uuid].join('|'); }
   }

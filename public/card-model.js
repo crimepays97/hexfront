@@ -12,11 +12,28 @@ const W = 220, H = 118; // css pixels of the canvas
 const PW = 138, PH = 86; // a card picture: the shape of the picture area of a card
 
 /** Which model a card shows: a soldier with this weapon, or the machine itself; null = none. */
+const MANNED = new Set(['mg', 'pak', 'mor', 'mgx']); // fortifications with a crew: pictured without the men (the crew on the field is the faction's own)
 export function modelOf(key) {
-  if (key === 'rek') return { k: 'sol', w: 'rek0' }; // the squad: one recruit in the picture
+  if (key === 'rek') return { k: 'sol', w: 'rek0', squad: ['rek1', 'rek0', 'rek2'] }; // the squad: three recruits in the picture, as many as one card brings
   if (WEAPONS[key]) return { k: 'sol', w: key };
   if (UNITS[key]) return { k: key, w: '' };
   return null;
+}
+
+/** The model of a card: one unit, or the men of a squad side by side (`turn`: the camera's heading, they stand across it). pose() poses them all. */
+function cardUnit(m, turn) {
+  const one = (w) => buildUnit(m.k, false, false, true, w + (MANNED.has(m.k) ? '@none' : ''));
+  if (!m.squad) { const o = one(m.w); return { ...o, pose: (now) => poseUnit(o, { t: m.k, ang: 0, ta: 0, rc: 0 }, now), men: [o] }; }
+  const group = new THREE.Group(), men = m.squad.map(one);
+  poseUnit(men[0], { t: m.k, ang: 0, ta: 0, rc: 0 }, 1000);
+  men[0].group.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(men[0].group), gap = (b.max.y - b.min.y) * 0.52;
+  men.forEach((o, i) => {
+    const holder = new THREE.Group(), side = i - 1, back = side ? -gap * 0.45 : gap * 0.2; // the middle man a step ahead
+    holder.position.set(Math.sin(turn) * side * gap + Math.cos(turn) * back, 0, -Math.cos(turn) * side * gap + Math.sin(turn) * back);
+    holder.add(o.group); group.add(holder);
+  });
+  return { group, men, pose: (now) => men.forEach((o, i) => poseUnit(o, { t: m.k, ang: 0, ta: 0, rc: 0 }, now + i * 370)) };
 }
 
 /** The EMP has no model on the field: a pulse generator with coil rings and arcs, only for its card. */
@@ -120,6 +137,35 @@ const RESEARCH = {
     for (const z of [-0.65, 0.65]) p.cyl(0.05, 0.05, 1.4, '#5d6066', -0.1, 1.25, z);
     return p.g;
   },
+  warhead() { // a nuclear warhead on a small stand: a fat dark body, a yellow trefoil band and a red tip
+    const p = props();
+    p.box(1.1, 0.1, 0.8, '#2c3036', 0, 0.05, 0);
+    p.cyl(0.38, 0.38, 0.9, '#4c5448', 0, 0.55, 0); p.cyl(0.05, 0.38, 0.45, '#b02a20', 0, 1.2, 0);
+    p.cyl(0.4, 0.4, 0.14, '#e3c22a', 0, 0.55, 0);
+    return p.g;
+  },
+  koks() { // a mirror with white lines, a rolled banknote and a small heap of powder
+    const p = props();
+    p.box(1.3, 0.05, 0.8, '#2c3036', 0, 0.03, 0); p.box(1.2, 0.02, 0.7, '#9fb4c0', 0, 0.07, 0);
+    for (const z of [-0.2, 0, 0.2]) p.box(0.9, 0.025, 0.05, '#f4f6f8', -0.05, 0.1, z);
+    p.cyl(0.05, 0.05, 0.5, '#4c9a56', 0.45, 0.3, 0.25);
+    p.cyl(0.16, 0.34, 0.2, '#f4f6f8', -0.45, 0.17, -0.38);
+    return p.g;
+  },
+  recruit() { // a recruiting poster on two posts: a star, a raised fist block and a row of small helmets
+    const p = props();
+    for (const z of [-0.6, 0.6]) p.cyl(0.05, 0.05, 1.5, '#6b5a3f', 0, 0.75, z);
+    p.box(0.06, 0.95, 1.4, '#d8d1b8', 0, 1.05, 0); p.box(0.07, 0.3, 1.1, '#c0392b', 0, 1.35, 0); p.box(0.075, 0.12, 0.5, '#d8d1b8', 0, 1.35, 0);
+    for (let i = 0; i < 4; i++) p.box(0.075, 0.14, 0.2, '#4d5a3a', 0, 0.8, -0.5 + i * 0.33);
+    return p.g;
+  },
+  gazprom() { // share certificates, a rising line of bars and a pile of coins
+    const p = props();
+    for (const [x, h] of [[-0.55, 0.35], [-0.2, 0.6], [0.15, 0.95], [0.5, 1.35]]) p.box(0.24, h, 0.24, '#2f7fd0', x, h / 2, -0.35);
+    p.box(1.1, 0.04, 0.8, '#e8e2cc', -0.15, 0.04, 0.45); p.box(0.8, 0.05, 0.1, '#2f7fd0', -0.15, 0.05, 0.2);
+    for (const [x, z, n] of [[0.6, 0.45, 5], [0.45, 0.8, 3]]) for (let i = 0; i < n; i++) p.cyl(0.18, 0.18, 0.08, i % 2 ? '#d9a62e' : '#f0c33c', x, 0.05 + i * 0.1, z);
+    return p.g;
+  },
   opec() {
     const p = props();
     barrel(p, '#27282b', -0.25, -0.62); barrel(p, '#33353a', -0.3, 0.14); barrel(p, '#27282b', -0.25, -0.24, 0.98);
@@ -138,7 +184,7 @@ const EXTRA = {
   worker: () => ({ o: buildWorker(), fit: 0.66, turn: 0.75 }),
 };
 for (const [k, make] of Object.entries(RESEARCH)) EXTRA['r_' + k] = () => ({ o: make(), fit: 0.74, turn: 0.28 });
-for (const key of ['oil', 'chip', 'lab', 'sat']) EXTRA[key] = () => { const s = siteModel(key); return { o: s.root, fit: 0.62, turn: 0.75, site: s }; };
+for (const key of ['oil', 'chip', 'lab', 'sat', 'meth', 'air']) EXTRA[key] = () => { const s = siteModel(key); return { o: s.root, fit: 0.62, turn: 0.75, site: s }; };
 
 export function createCardModel() {
   const canvas = document.createElement('canvas');
@@ -159,8 +205,8 @@ export function createCardModel() {
     const a = ((now - t0) / 1000) * 0.7 + 0.6, e = 0.38;
     cam.position.set(look.x + Math.cos(a) * Math.cos(e) * dist, look.y + Math.sin(e) * dist, look.z + Math.sin(a) * Math.cos(e) * dist);
     cam.lookAt(look);
-    if (curMoves) { cur.mv = 30; cur.dist = ((now - t0) / 1000) * 30; } // the model walks on the spot
-    poseUnit(cur, { t: curK, ang: 0, ta: 0, rc: 0 }, now);
+    if (curMoves) for (const o of cur.men) { o.mv = 30; o.dist = ((now - t0) / 1000) * 30; } // the model walks on the spot
+    cur.pose(now);
     r.render(sc, cam);
     raf = requestAnimationFrame(draw);
   };
@@ -172,12 +218,12 @@ export function createCardModel() {
       if (!m) { this.hide(); return false; }
       if (cur) sc.remove(cur.group);
       cur = cache.get(key);
-      if (!cur) { cur = buildUnit(m.k, false, false, true, m.w); cache.set(key, cur); }
+      if (!cur) { cur = cardUnit(m, 0.75); cache.set(key, cur); }
       sc.add(cur.group);
       curK = m.k;
       curMoves = !!(UNITS[m.k] && UNITS[m.k].s > 0);
-      if (curMoves) { cur.mv = 30; cur.dist = 0; }
-      poseUnit(cur, { t: curK, ang: 0, ta: 0, rc: 0 }, performance.now()); // measure the model in its real pose (the biker sits and holds the blade; in the bare model he stands and the centre is off)
+      if (curMoves) for (const o of cur.men) { o.mv = 30; o.dist = 0; }
+      cur.pose(performance.now()); // measure the model in its real pose (the biker sits and holds the blade; in the bare model he stands and the centre is off)
       cur.group.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(cur.group), size = box.getSize(new THREE.Vector3());
       box.getCenter(look);
@@ -189,14 +235,14 @@ export function createCardModel() {
     portrait(key) {
       const x = EXTRA[key]?.(), m = x ? { k: '' } : modelOf(key);
       if (!m) return '';
-      const o = x ? { group: x.o } : buildUnit(m.k, false, false, true, m.w), view = new THREE.PerspectiveCamera(26, PW / PH, 0.01, 50), mid = new THREE.Vector3(), one = new THREE.Scene();
+      const o = x ? { group: x.o, men: [] } : cardUnit(m, 0.75), view = new THREE.PerspectiveCamera(26, PW / PH, 0.01, 50), mid = new THREE.Vector3(), one = new THREE.Scene();
       one.add(new THREE.HemisphereLight('#fff1d6', '#4a3418', 1.6));
       const sun = new THREE.DirectionalLight('#ffffff', 2.4); sun.position.set(-3, 6, 4); one.add(sun, o.group);
-      if (UNITS[m.k]?.s > 0) { o.mv = 30; o.dist = 8; }
-      if (!x) poseUnit(o, { t: m.k, ang: 0, ta: 0, rc: 0 }, 1000);
+      if (UNITS[m.k]?.s > 0) for (const u of o.men) { u.mv = 30; u.dist = 8; }
+      if (!x) o.pose(1000);
       o.group.updateMatrixWorld(true);
       r.clippingPlanes = [];
-      const box = new THREE.Box3().setFromObject(o.group), size = box.getSize(new THREE.Vector3()), fit = x ? x.fit : m.k === 'sol' ? 0.56 : 0.8, turn = x ? x.turn : 0.75;
+      const box = new THREE.Box3().setFromObject(o.group), size = box.getSize(new THREE.Vector3()), fit = x ? x.fit : m.squad ? 0.66 : m.k === 'sol' ? 0.56 : 0.8, turn = x ? x.turn : 0.75;
       if (x?.site) { // only this site's pad of the whole base: clip the rest away and frame what is left
         const { at, half } = x.site;
         r.clippingPlanes = [[1, 0, at.x - half], [-1, 0, -at.x - half], [0, 1, at.z - half], [0, -1, -at.z - half]].map(([nx, nz, edge]) => new THREE.Plane(new THREE.Vector3(nx, 0, nz), -edge));
