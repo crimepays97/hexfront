@@ -2,6 +2,38 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 415,
+      "date": "2026-12-18",
+      "live": false,
+      "items": [
+        {
+          "k": "new",
+          "de": "Grafik-Menü oben rechts: Performance, Normal oder HQ, mit Leistungstest.",
+          "en": "Graphics menu top right: performance, normal or HQ, with a benchmark."
+        },
+        {
+          "k": "new",
+          "de": "HQ: Rauch und Feuer an Wracks, größere Explosionen, Explosion beim Fahrzeug-Tod.",
+          "en": "HQ: smoke and fire on wrecks, bigger blasts, a blast when a vehicle dies."
+        },
+        {
+          "k": "new",
+          "de": "HQ: Häuser zeigen Schäden (Einschüsse, Risse, Ruß) nach ihrem Leben.",
+          "en": "HQ: houses show damage (bullet holes, cracks, soot) by their health."
+        },
+        {
+          "k": "new",
+          "de": "HQ: Wäscheleinen, Tauben und Papier im Wind beleben die Stadt.",
+          "en": "HQ: washing lines, pigeons and paper in the wind bring the town to life."
+        },
+        {
+          "k": "new",
+          "de": "HQ: Licht von Schüssen und Explosionen, Sonnenstrahlen, Hitzeflimmern, Farbkorrektur.",
+          "en": "HQ: light from shots and blasts, sun rays, heat haze, colour grading."
+        }
+      ]
+    },
+    {
       "v": 409,
       "date": "2026-12-18",
       "live": false,

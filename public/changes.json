@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18",
+  "updated": "2026-12-18T22:42:42.685Z",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
@@ -3810,7 +3810,7 @@
     {
       "id": "hq-modus",
       "status": "test",
-      "version": 395,
+      "version": 415,
       "theme": "Optionen",
       "icon": "✨",
       "title": "High-Quality-Modus",
@@ -3866,6 +3866,10 @@
         {
           "sha": "a143b26",
           "text": "HQ-Modus Stufe 5: Gewebe auf Fahnen und Dach-Markisen, Dach-Deko feiner, Schatten, Nebel"
+        },
+        {
+          "sha": "807458a",
+          "text": "HQ-Effekte und Grafik-Menü (Zweig aaa-grafik, viele Einzelcommits; zum Rüberziehen den ganzen Zweig nehmen)."
         }
       ],
       "history": [
@@ -4090,6 +4094,35 @@
             {
               "sha": "a143b26",
               "text": "HQ-Modus Stufe 5: Gewebe auf Fahnen und Dach-Markisen, Dach-Deko feiner, Schatten, Nebel"
+            }
+          ]
+        },
+        {
+          "id": "aaa-grafik",
+          "version": 415,
+          "theme": "Optionen",
+          "icon": "🎬",
+          "title": "HQ-Modus: Effekte und Grafik-Menü",
+          "what": "Oben rechts wählt man Performance, Normal oder HQ. Im HQ-Modus kommen viele neue Effekte dazu: Rauch und Feuer, größere Explosionen, Schäden an Häusern, Leben in der Stadt.",
+          "try": "Bot-Spiel starten, oben rechts „HQ“ wählen. Einen Panzer verlieren (Explosion, Rauch, Ölfleck), ein Haus beschießen (Einschüsse, Risse, Ruß), in die Stadt zoomen (Wäscheleinen, Tauben).",
+          "why": "Ben: beste Grafik für starke Rechner, nur im Wüsten-Design, ohne den Normal-Modus zu verändern.",
+          "details": [
+            "Grafik-Menü oben rechts mit drei Stufen und einem Leistungstest, der eine Stufe vorschlägt.",
+            "Bild: Farbkorrektur, Kantenglättung, Sonnenstrahlen bei Gegenlicht, Hitzeflimmern, Linseneffekte in der Folgen-Ansicht.",
+            "Licht: Schüsse und Explosionen leuchten die Umgebung kurz an, Laternen und Feuer geben einen warmen Schein, weiche Schatten am Fuß von Einheiten und Gegenständen.",
+            "Gefecht: Rauchsäulen und Feuer an Wracks und beschädigten Fahrzeugen, größere Explosionen mit Splittern und Funken, eigene Explosion beim Tod eines Fahrzeugs, Ölfleck unter Wracks, Staubfahnen.",
+            "Stadt: Häuser zeigen Schäden nach ihrem Leben (Einschüsse, Risse, Putzbruch, Ruß); Wäscheleinen, Tauben, Papier im Wind, Sandschleier in den Gassen.",
+            "Einheiten: Fahrzeuge nicken und wanken, Soldaten wirbeln Fußstaub auf. Glas spiegelt den Himmel.",
+            "Reste des alten Hologramm-Designs entfernt (nur Code, der nie mehr lief).",
+            "Vorerst abgeschaltet, weil sie die Bildprüfung nicht bestanden haben: echte Materialien auf Fahrzeugen und die Schärfentiefe.",
+            "Bekannte Mängel aus der Bildprüfung (bleiben an, werden nachgebessert): Licht von Gewehrschüssen zu groß, Staubfahne zu orange, Splitter und Flammen noch flach, Leistungstest zeigt für alle Stufen denselben Wert.",
+            "Von der KI gewählt: alle Stärken, Farben, Größen und Obergrenzen der Effekte, die vier Ideen für die Stadt, die Stufen der Hausschäden, die Größe der Explosionen je Fahrzeugklasse, die Regel für den Vorschlag im Leistungstest.",
+            "Ohne HQ ändert sich am Bild nichts. Keine Spielwerte geändert."
+          ],
+          "commits": [
+            {
+              "sha": "807458a",
+              "text": "Spitze des Zweigs aaa-grafik vor dieser Karte: enthält alle Einzelcommits der Effekte (Unterordner public/hq-fx), das Grafik-Menü und die Prüfskripte."
             }
           ]
         }
