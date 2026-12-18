@@ -3837,7 +3837,7 @@
     {
       "id": "hq-modus",
       "status": "test",
-      "version": 417,
+      "version": 423,
       "theme": "Optionen",
       "icon": "✨",
       "title": "High-Quality-Modus",
@@ -4126,7 +4126,7 @@
         },
         {
           "id": "aaa-grafik",
-          "version": 417,
+          "version": 423,
           "theme": "Optionen",
           "icon": "🎬",
           "title": "HQ-Modus: Effekte und Grafik-Menü",
