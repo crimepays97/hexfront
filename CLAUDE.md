@@ -181,7 +181,15 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Großer Tunnelausgang der Rebellen (seit 17.12.2026, V315, Ben)
 
-- Befestigungskarte `tex` ("Großer Tunnelausgang", nur Rebellen, 500.000, ein Klick, 1000 HP, `UNITS.tex` in `sim.js`): höchstens einer je Seite (Fehler `kind`), setzbar bis zur eigenen Stadtgrenze, aber weiter nur hinter den eigenen Einheiten (`fortZoneFor` in `rt.js`, Grenze = `cityBox` Kante der eigenen Seite). Nach 5 s Bauzeit (`cons`) ist er der neue Spawn-Punkt: alle Bestellungen erscheinen an seiner Stelle statt an der Basis (`spawnExit`, `spawnQueue`; Reihen nach hinten, auf Feldgrenzen geklemmt, der Spawn-Pfeil gilt dann nicht). Der Gegner kann ihn zerstören, dann spawnt man wieder an der Basis; er läuft nie ab. Modell: der Tunneleingang 1,9-fach (`buildTunnel` mit `big`). Test `test/tunnel-big.test.ts`. **Annahmen (von Ben bestätigt):** nur einer je Seite, spawnt erst nach 5 s Bau.
+- Befestigungskarte `tex` ("Großer Tunnelausgang", nur Rebellen, 500.000, ein Klick, 1000 HP, `UNITS.tex` in `sim.js`): höchstens einer je Seite (Fehler `kind`), setzbar bis zur eigenen Stadtgrenze, aber weiter nur hinter den eigenen Einheiten (`fortZoneFor` in `rt.js`, Grenze = `cityBox` Kante der eigenen Seite). Nach 5 s Bauzeit (`cons`) ist er der neue Spawn-Punkt: alle Bestellungen erscheinen an seiner Stelle statt an der Basis (`spawnExit`, `spawnQueue`; Reihen nach hinten, auf Feldgrenzen geklemmt, der Spawn-Pfeil gilt dann nicht). Der Gegner kann ihn zerstören, dann spawnt man wieder an der Basis; er läuft nie ab. Modell (seit V319, Ben): eine große Rampe aus der Erde für Fahrzeuge, 34 breit und 62 lang, `bigExit` in `model-tunnel.js`: Holzwände mit Sandsäcken steigen zum schwarzen Portal an, Boden aus Planken dunkelt dorthin ab, Fahrspuren, Flagge in Teamfarbe; ohne Animation. Test `test/tunnel-big.test.ts`. **Annahmen (von Ben bestätigt):** nur einer je Seite, spawnt erst nach 5 s Bau.
+
+## Kartell Tier III: bestochenes Militär (18.12.2026, V319, Ben)
+
+- Story: die Tier-III-Einheiten des Kartells sind bestochenes Militär. Gegenstücke zu Mosquito, Kampfpanzer und Cobra, nur Kartell (`UNIT_FACTION`), Tier III, Bestellplätze 5.
+- `apc` **Búfalo** (nach dem M113A2; Name KI-gewählt): 500.000 $ (Einheit 480.000 + 2 Mann) + 40 Chips, HP 900, Tempo 80, Öl 1,2/s, Dach-MG gegen Boden und Luft, Reichweite 700, 15 Schaden alle 0,2 s (Ben 18.12.2026). Verhält sich wie der Tigr (nur die Kuppel dreht, Wanne behält die Fahrt). Modell `model-apc.js`.
+- `shm` **Matador** (nach dem M4 Sherman; Name KI-gewählt): 500.000 $ (Einheit 470.000 + 3 Mann) + 40 Chips, HP 1000, 350 Schaden alle 3,5 s, Reichweite 850, Tempo 60, Öl 1/s, nur Boden (Ben 18.12.2026). Überall wie `zar` behandelt (Panzergranate, Häuser unter Dachstellungen, Splash). Modell `model-sherman.js`.
+- `hal` **Halcón** (nach dem H145M, ohne Hoheitszeichen, Tarnfarben): **Werte von Ben nicht genannt, von der KI an der Cobra orientiert: 600.000 $ (Einheit 580.000 + 2 Mann), 50 Chips, HP 650, Tempo 130, Reichweite 650, MG-Dreiersalve, Boden und Luft, Öl 1,5/s; Name KI-gewählt.** Modell `model-halcon.js`.
+- Alle drei haben Modell und Wrack, Karten-Texte, Admin-Namen. Test `test/cartel-military.test.ts`. Bene baut parallel weitere Kartell-Einheiten: Überschneidungen gemeinsam prüfen.
 
 ## Berittener Guerillero und Panzerfaust (Rebellen, seit 17.12.2026, V257)
 
@@ -316,6 +324,18 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Jede Einheit greift den nächsten Gegner an und bleibt an dem ersten, der in Reichweite kommt, bis er ausgeschaltet ist (`target` in `sim.js`). Keine automatische Konter-Wahl, das ist Absicht: Der Spieler soll gut aufstellen. Läuft das Ziel aus der Reichweite, wechselt sie, sobald ein anderer Gegner näher ist (auch eine Stellung).
 - Stinger (nur Luft) und Panzerabwehr treffen Hubschrauber. 
+
+## Neue 3D-Modelle: gleicher Detailgrad, gleicher Realismus, ein Stil [Ben 18.12.2026, gilt für jede KI und jeden Menschen]
+
+Ben: Neue Modelle dürfen nicht in einen Cartoon-Stil kippen. Alles im Spiel muss zusammenpassen, ein Fahrzeug von Bene sieht neben einem von Ben nicht anders aus.
+
+1. **Maßstab sind die vorhandenen Modelle**, nicht der erste Entwurf: Fahrzeuge messen sich an `model-zar.js`, `model-btr.js`, `model-kol`/`model-tank.js`, Hubschrauber an `model-vostok.js` und `model-heli.js`, Soldaten an `model-soldier.js`, Stellungen an `model-mg/pak/artillery.js`. Vor dem Bau eines neuen Modells das ähnlichste vorhandene in `/model-view.html?k=<schlüssel>` ansehen und danach bauen.
+2. **Realismus:** Proportionen, Silhouette und Bauteile folgen einem echten Vorbild (Foto oder bekannte Bauart, die Ben nennt). Keine Spielzeugformen, keine überdicken Rohre, keine übergroßen Räder, keine einfarbigen Klötze. Facettierte Hüllen mit abgeschrägten Kanten, genau nach `docs/packages/welt-stilsprache.md` (Bausteine `model-parts.js`: `hull`, `bev`, `slab`, `tube`, `disc`).
+3. **Mindest-Detailgrad für ein Fahrzeug** (so viel haben die vorhandenen): Wanne und Turm aus mehreren Hüllen mit Schrägen; Laufwerk (Ketten mit Gliedern oder Räder mit Naben und Radbolzen, Antriebs- und Leitrad, Stützrollen oder Federung); Luken und Sichtblöcke; Scheinwerfer mit Schutz; Schweißnähte oder Nietenreihen und Fugen auf jeder Fläche über 6 × 6 Feldeinheiten; Zubehör (Kanister, Plane, Werkzeug, Abschleppseil, Antenne, Ersatzkettenglieder); Gebrauchsspuren (Rost, Schlamm, abgenutzte Kanten, Flicken in anderem Ton); mindestens drei Materialien und nie zwei gleich gefärbte Flächen nebeneinander. Hubschrauber zusätzlich: Mast mit Taumelscheibe, Sensorkugel, Lichter, Pitotrohr, Abgasstutzen, Sitze hinter dem Glas, Kufen mit Streben, Blattspitzen in der Seitenfarbe.
+4. **Ein Stil über alle Fraktionen:** gleiche Palette (`PAL`, dazu gedämpfte, leicht verwitterte Töne, keine Neonfarben, keine Primärfarben außer der Teamfarbe), gleiche Kantenschärfe, gleiche Größenordnung der Details, gleiche Schattierung. Teamfarbe kommt nur aus `sh.C`/`sh.T`/`sh.D`. Fraktionen unterscheiden sich durch Bauart, Bemalung und Zubehör, nicht durch einen anderen Zeichenstil.
+5. **Größe:** Neues Fahrzeug so groß wie das Gegenstück gleichen Tiers (Panzer wie `zar`/`kol`, Jeep wie `tgr`, Hubschrauber wie `vos`/`dro`); `HB`/`BODY` in `sim.js` danach messen.
+6. **Beweglich ist, was am Vorbild beweglich ist** (Turm, Rohr, Rückstoß, Räder und Ketten rollen mit `m.dist`, Rotoren) und jedes Fahrzeug hat ein **Wrack** (`HAS_WRECK`), siehe Bomber-Abschnitt.
+7. **Abnahme vor dem Push:** echter Screenshot des Modells (lebend und `&wreck=1`) in `/model-view.html`, nahe genug (zoom 2) und neben dem vorhandenen Gegenstück verglichen; wirkt es einfacher, glatter, bunter oder runder als das Vergleichsmodell, ist es nicht fertig. Konsole ohne Fehler. Die Abnahme steht im Paket des Modells.
 
 ## Regeln für die Oberfläche
 

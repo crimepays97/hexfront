@@ -1340,7 +1340,7 @@
             "Setzbar nur hinter den eigenen Einheiten und höchstens bis zur eigenen Stadtgrenze.",
             "Nach 5 Sekunden Bauzeit der neue Spawn-Punkt aller eigenen Einheiten (statt der Basis).",
             "Der Gegner kann ihn zerstören; er läuft nie ab. Danach wieder Spawn an der Basis.",
-            "Neues Modell (19.12.: Ben): eine große Rampe aus der Erde für Fahrzeuge, 34 breit und 62 lang, Holzwände mit Sandsäcken, Boden dunkelt zum schwarzen Portal hin, Flagge in Teamfarbe; ohne Animation."
+            "Neues Modell (18.12.2026, Ben): eine große Rampe aus der Erde für Fahrzeuge, 34 breit und 62 lang, Holzwände mit Sandsäcken, Boden dunkelt zum schwarzen Portal hin, Flagge in Teamfarbe; ohne Animation."
           ],
           "commits": [
             {
@@ -2220,7 +2220,7 @@
           ],
           "commits": [
             {
-              "sha": "HEAD",
+              "sha": "1f2749c",
               "text": "Kartell Tier III: Búfalo, Matador, Halcón samt Modellen, Regeln, Karten und Test"
             }
           ]
