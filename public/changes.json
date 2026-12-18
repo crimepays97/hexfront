@@ -2108,7 +2108,7 @@
     {
       "id": "kartell-support",
       "status": "test",
-      "version": 322,
+      "version": 323,
       "theme": "Einheiten",
       "icon": "🚙",
       "title": "Kartell: Schmuggler und Schutzgelderpresser",
@@ -2145,6 +2145,10 @@
         {
           "sha": "223112a",
           "text": "Einkommen/s zählt Erpresser mit, Erpresser 250 $/s"
+        },
+        {
+          "sha": "a1f1dde",
+          "text": "Erpresser 500 $/s"
         }
       ],
       "history": [
@@ -2251,6 +2255,25 @@
             {
               "sha": "223112a",
               "text": "Einkommen/s zählt Erpresser mit, Erpresser 250 $/s"
+            }
+          ]
+        },
+        {
+          "id": "erpresser-500",
+          "theme": "Einheiten",
+          "icon": "uzi",
+          "title": "Erpresser 500 $/s",
+          "what": "Der Schutzgelderpresser kassiert 500 statt 250 $/s.",
+          "try": "Erpresser an einem eigenen Haus: Einkommen/s +500.",
+          "why": "Bene: Balance-Patch.",
+          "details": [
+            "250 → 500 $/s"
+          ],
+          "version": 323,
+          "commits": [
+            {
+              "sha": "a1f1dde",
+              "text": "Erpresser 500 $/s"
             }
           ]
         }
@@ -2383,7 +2406,7 @@
     {
       "id": "kartellboss",
       "status": "test",
-      "version": 316,
+      "version": 323,
       "theme": "Einheiten",
       "icon": "🚙",
       "title": "Kartell: Kartellboss",
@@ -2420,6 +2443,10 @@
         {
           "sha": "85995ac",
           "text": "Boss: Tier II für 350k, Bestell-Limit 40; Pickup und SUV kleiner und stabiler in den Straßen"
+        },
+        {
+          "sha": "a1f1dde",
+          "text": "Boss +20 % Einkommen"
         }
       ],
       "history": [
@@ -2528,6 +2555,25 @@
               "text": "Boss: Tier II für 350k, Bestell-Limit 40; Pickup und SUV kleiner und stabiler in den Straßen"
             }
           ]
+        },
+        {
+          "id": "boss-20",
+          "theme": "Einheiten",
+          "icon": "uzi",
+          "title": "Kartellboss: +20 % Einkommen",
+          "what": "Der aktive Kartellboss erhöht das Einkommen um 20 % statt 15 %.",
+          "try": "Boss einziehen lassen: Banner und Hausfenster zeigen +20 %.",
+          "why": "Bene: Balance-Patch.",
+          "details": [
+            "15 % → 20 %"
+          ],
+          "version": 323,
+          "commits": [
+            {
+              "sha": "a1f1dde",
+              "text": "Boss +20 % Einkommen"
+            }
+          ]
         }
       ]
     },
@@ -2548,6 +2594,50 @@
         {
           "sha": "870edf4",
           "text": "Version unten links im Hauptmenü"
+        }
+      ]
+    },
+    {
+      "id": "drogenlabor",
+      "status": "test",
+      "version": 323,
+      "theme": "Gebäude",
+      "icon": "lab",
+      "title": "Drogenlabor (nur Kartell)",
+      "what": "Neues Hof-Gebäude exklusiv für das Drogenkartell: ein Wohnwagen wie in Breaking Bad, aus dem gelbgrüner Rauch steigt. Kostet 2 Mio. und bringt 15.000 $/s.",
+      "try": "Als Kartell im Gebäude-Menü das Drogenlabor bauen (5 s): das Einkommen/s steigt um 15.000, der Rauch steigt aus dem Schornstein. Andere Fraktionen sehen die Karte nicht.",
+      "why": "Bene: Balance-Patch.",
+      "details": [
+        "2.000.000 $, 5 s Bauzeit",
+        "+15.000 $/s, in der Einnahmen-Anzeige",
+        "Kartell-KI baut es, sobald das Geld da ist"
+      ],
+      "commits": [
+        {
+          "sha": "a1f1dde",
+          "text": "Drogenlabor"
+        }
+      ]
+    },
+    {
+      "id": "kartell-militaer-werte",
+      "status": "test",
+      "version": 323,
+      "theme": "Einheiten",
+      "icon": "tank",
+      "title": "Kartell Tier III: neue Werte",
+      "what": "Búfalo 1000 HP und 800 Reichweite, Matador 1200 HP, Halcón 750 HP.",
+      "try": "Die Karten im Einheitenmenü ansehen: neue HP und Reichweite.",
+      "why": "Bene: Balance-Patch.",
+      "details": [
+        "Búfalo 900 → 1000 HP, Reichweite 700 → 800",
+        "Matador 1000 → 1200 HP",
+        "Halcón 650 → 750 HP"
+      ],
+      "commits": [
+        {
+          "sha": "a1f1dde",
+          "text": "Búfalo, Matador, Halcón: HP und Reichweite"
         }
       ]
     }
