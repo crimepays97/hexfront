@@ -976,7 +976,7 @@
     {
       "id": "guerillero",
       "status": "test",
-      "version": 315,
+      "version": 321,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -1328,7 +1328,7 @@
         },
         {
           "id": "grosser-tunnelausgang",
-          "version": 315,
+          "version": 321,
           "theme": "Spielregeln",
           "icon": "🫡",
           "title": "Großer Tunnelausgang der Rebellen",
@@ -1339,7 +1339,8 @@
             "500.000 $, 1000 Leben, nur ein Ausgang je Seite.",
             "Setzbar nur hinter den eigenen Einheiten und höchstens bis zur eigenen Stadtgrenze.",
             "Nach 5 Sekunden Bauzeit der neue Spawn-Punkt aller eigenen Einheiten (statt der Basis).",
-            "Der Gegner kann ihn zerstören; er läuft nie ab. Danach wieder Spawn an der Basis."
+            "Der Gegner kann ihn zerstören; er läuft nie ab. Danach wieder Spawn an der Basis.",
+            "Neues Modell (18.12.2026, Ben): eine große Rampe aus der Erde für Fahrzeuge, 34 breit und 62 lang, Holzwände mit Sandsäcken, Boden dunkelt zum schwarzen Portal hin, Flagge in Teamfarbe; ohne Animation."
           ],
           "commits": [
             {
@@ -2107,7 +2108,7 @@
     {
       "id": "kartell-support",
       "status": "test",
-      "version": 319,
+      "version": 321,
       "theme": "Einheiten",
       "icon": "🚙",
       "title": "Kartell: Schmuggler und Schutzgelderpresser",
@@ -2202,6 +2203,29 @@
             {
               "sha": "d74fdb1",
               "text": "Schmuggler rennt durch, ohne anzuhalten"
+            }
+          ]
+        },
+        {
+          "id": "kartell-militaer",
+          "version": 321,
+          "theme": "Einheiten",
+          "icon": "🪖",
+          "title": "Kartell: bestochenes Militär (Tier III)",
+          "what": "Drei neue Tier-III-Fahrzeuge fürs Drogenkartell: Schützenpanzer Búfalo (nach dem M113), Kampfpanzer Matador (nach dem Sherman) und Hubschrauber Halcón (nach dem H145M). Die Geschichte dazu: bestochenes Militär.",
+          "try": "Als Drogenkartell im Tier-III-Reiter die drei Karten ansehen und bestellen. Búfalo beschießt Boden und Luft mit dem Dach-MG, Matador feuert schwere Granaten nur auf den Boden, Halcón fliegt schnell und schießt MG-Salven. Im Einheiten-Menü (Hauptmenü) stehen sie in der Kartell-Zeile.",
+          "why": "Ben wollte dem Kartell Gegenstücke zu Mosquito, Kampfpanzer und Cobra geben, mit eigenem Look.",
+          "details": [
+            "Búfalo: 500.000 $ + 40 Chips, 900 HP, Tempo 80, Reichweite 700, Dach-MG 15 Schaden alle 0,2 s, Boden und Luft, Öl 1,2/s",
+            "Matador: 500.000 $ + 40 Chips, 1000 HP, 350 Schaden alle 3,5 s, Reichweite 850, Tempo 60, nur Boden, Öl 1/s",
+            "Halcón: 600.000 $ + 50 Chips, 650 HP, Tempo 130, Reichweite 650, MG-Dreiersalven wie die Cobra, Boden und Luft. Von der KI gewählt, von Ben nicht angegeben: alle Halcón-Werte (an der Cobra orientiert) und die drei Namen",
+            "Neue, detaillierte Modelle samt Wrack (Dach-MG-Kuppel, Panzerturm, Rotor und Heckrotor drehen/zielen), Regel für neue Modelle in CLAUDE.md",
+            "Bene baut gleichzeitig weitere Kartell-Einheiten: Karten und Namen bitte gemeinsam prüfen"
+          ],
+          "commits": [
+            {
+              "sha": "1f2749c",
+              "text": "Kartell Tier III: Búfalo, Matador, Halcón samt Modellen, Regeln, Karten und Test"
             }
           ]
         }

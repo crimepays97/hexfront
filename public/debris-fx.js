@@ -102,12 +102,12 @@ const hashStr = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) 
 // what each kind throws: counts per shape [min, max]; len/side/top = body half length, half width and height in model units;
 // kw = scale of the wheels (real wheel radius against the 3.8 of the shape), ks = scale of everything else
 const KINDS = {
-  zar: { len: 17, side: 11, top: 11, kw: 0.8, ks: 1, plan: { lid: [1, 1], wheel: [2, 3], track: [2, 2], plate: [2, 3], bent: [1, 2], chunk: [2, 3] } },
+  zar: { len: 17, side: 11, top: 11, kw: 0.8, ks: 1, plan: { lid: [1, 1], wheel: [2, 3], track: [2, 2], plate: [2, 3], bent: [1, 2], chunk: [2, 3] } }, shm: { len: 17, side: 11, top: 11, kw: 0.8, ks: 1, plan: { lid: [1, 1], wheel: [2, 3], track: [2, 2], plate: [2, 3], bent: [1, 2], chunk: [2, 3] } },
   kol: { len: 17, side: 11, top: 11, kw: 0.8, ks: 1, plan: { lid: [1, 1], wheel: [2, 3], track: [2, 2], plate: [2, 3], bent: [1, 2], chunk: [2, 3] } },
   lob: { len: 20, side: 14, top: 12, kw: 1, ks: 1.3, plan: { lid: [1, 1], wheel: [3, 4], track: [3, 3], plate: [4, 5], bent: [2, 3], chunk: [3, 4] } },
   vol: { len: 26, side: 13, top: 12, kw: 1, ks: 1.2, plan: { lid: [1, 1], wheel: [4, 7], track: [0, 0], plate: [3, 4], bent: [3, 5], chunk: [3, 4] } },
   bab: { len: 14, side: 9, top: 9, kw: 0.85, ks: 1.05, plan: { lid: [1, 1], wheel: [3, 5], track: [0, 0], plate: [2, 3], bent: [3, 4], chunk: [2, 3] } },
-  tgr: { len: 12, side: 8, top: 9, kw: 0.8, ks: 0.9, plan: { lid: [1, 1], wheel: [2, 4], track: [0, 0], plate: [2, 3], bent: [2, 2], chunk: [1, 2] } },
+  tgr: { len: 12, side: 8, top: 9, kw: 0.8, ks: 0.9, plan: { lid: [1, 1], wheel: [2, 4], track: [0, 0], plate: [2, 3], bent: [2, 2], chunk: [1, 2] } }, apc: { len: 12, side: 8, top: 9, kw: 0.8, ks: 0.9, plan: { lid: [1, 1], wheel: [2, 4], track: [0, 0], plate: [2, 3], bent: [2, 2], chunk: [1, 2] } },
   pkr: { len: 14, side: 9, top: 9, kw: 0.85, ks: 1.05, plan: { lid: [1, 1], wheel: [4, 6], track: [0, 0], plate: [4, 5], bent: [3, 3], chunk: [2, 3] } },
   plz: { len: 17, side: 11, top: 11, kw: 0.8, ks: 1, plan: { lid: [1, 1], wheel: [2, 3], track: [2, 2], plate: [3, 4], bent: [2, 2], chunk: [2, 3] } },
   btr: { len: 14, side: 9, top: 9, kw: 0.85, ks: 1.05, plan: { lid: [1, 1], wheel: [4, 6], track: [0, 0], plate: [3, 4], bent: [2, 2], chunk: [2, 3] } },
@@ -120,7 +120,7 @@ const KINDS = {
   nar: { len: 13, side: 7, top: 9, kw: 1.1, ks: 0.8, plan: { wheel: [2, 4], plate: [2, 3], bent: [1, 2], chunk: [2, 3] } },
   tec: { len: 11, side: 6, top: 8, kw: 1.15, ks: 0.8, plan: { wheel: [2, 2], plate: [2, 2], bent: [1, 2], chunk: [2, 3] } },
   emp: { len: 8, side: 8, top: 4, kw: 1, ks: 0.8, plan: { plate: [2, 2], bent: [1, 1], chunk: [1, 2], sand: [2, 3] } },
-  vos: { len: 12, side: 6, top: 9, kw: 1, ks: 0.9, plan: { plate: [2, 3], bent: [1, 2], chunk: [3, 4], blade: [2, 3], fuse: [1, 1] } },
+  vos: { len: 12, side: 6, top: 9, kw: 1, ks: 0.9, plan: { plate: [2, 3], bent: [1, 2], chunk: [3, 4], blade: [2, 3], fuse: [1, 1] } }, hal: { len: 12, side: 6, top: 9, kw: 1, ks: 0.9, plan: { plate: [2, 3], bent: [1, 2], chunk: [3, 4], blade: [2, 3], fuse: [1, 1] } },
   dro: { len: 10, side: 5, top: 8, kw: 1, ks: 0.85, plan: { plate: [2, 2], bent: [1, 2], chunk: [3, 4], blade: [2, 3], fuse: [1, 1] } },
   dhe: { len: 8, side: 5, top: 8, kw: 1, ks: 0.7, plan: { plate: [1, 2], bent: [2, 3], chunk: [3, 4], blade: [2, 2], fuse: [1, 1] } }, // the DIY helicopter: an open frame, more bent tubes than plates
 };
@@ -291,7 +291,7 @@ export function makeDebris(scene, { cap = 160 } = {}) {
         if (type === 'bent') { hs = [1.8, 4.2]; vs = [2.6, 5]; }
         if (type === 'chunk') { hs = [1.2, 4.8]; vs = [2, 5.8]; spin = [6, 16]; sc = K.ks * rr(0.7, 1.3); p.tint.set(r() < 0.45 ? TINT.steel : r() < 0.6 ? TINT.olive : TINT.dark); }
         if (type === 'sand') { hs = [0.8, 2.8]; vs = [1.5, 3.8]; spin = [4, 10]; sc = K.ks * rr(1, 1.5); p.tint.set(TINT.sand); p.heatMax = 0.5; }
-        if (K === KINDS.dro || K === KINDS.dhe || K === KINDS.vos) { vs = [type === 'chunk' ? -0.5 : 0, 2.5]; hs = [1.5, 4]; lz = rr(0, 8); }
+        if (K === KINDS.dro || K === KINDS.dhe || (K === KINDS.vos || K === KINDS.hal)) { vs = [type === 'chunk' ? -0.5 : 0, 2.5]; hs = [1.5, 4]; lz = rr(0, 8); }
       }
       if (!q) q = randQ(r);
       const sp = rr(hs[0], hs[1]) * 0.36;

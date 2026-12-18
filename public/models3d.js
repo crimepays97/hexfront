@@ -17,6 +17,9 @@ import { AIRFIELD } from './sim.js';
 import { terrainH } from './terrain.js';
 import { buildTank, buildAmx } from './model-tank.js';
 import { buildZar } from './model-zar.js';
+import { buildSherman } from './model-sherman.js';
+import { buildApc } from './model-apc.js';
+import { buildHalcon } from './model-halcon.js';
 import { buildPkr } from './model-pkr.js';
 import { buildPlz } from './model-plz.js';
 import { buildFortNest } from './model-mgx.js';
@@ -239,6 +242,12 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     Object.assign(dyn, buildAmx({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'kol') {
     Object.assign(dyn, buildTank({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'shm') { // the Sherman of the cartel, see model-sherman.js
+    Object.assign(dyn, buildSherman({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'apc') { // the M113 of the cartel, see model-apc.js
+    Object.assign(dyn, buildApc({ g, mat: (col) => mat(col, ghost), S, sh }));
+  } else if (k === 'hal') { // the H145M of the cartel, see model-halcon.js
+    Object.assign(dyn, buildHalcon({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'zar') { // the T-90 of Krasny Vektor, see model-zar.js
     Object.assign(dyn, buildZar({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'pkr') { // the improvised armoured carrier of the Rebels, see model-pkr.js
@@ -293,7 +302,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
 
 // The burnt-out body of a destroyed ground vehicle: its own model, slumped and charred, the turret blown off its ring.
 // seed (0..1) makes every wreck lie a little differently.
-export const HAS_WRECK = { bsv: 1, nar: 1, vos: 1, tgr: 1, vol: 1, bab: 1, btr: 1, pkr: 1, plz: 1, mas: 1, lob: 1, kol: 1, zar: 1, mini: 1, tec: 1, bik: 1, med: 1, rad: 1, dro: 1, dhe: 1, bmb: 1, mor: 1, pak: 1, mg: 1 };
+export const HAS_WRECK = { bsv: 1, nar: 1, vos: 1, hal: 1, tgr: 1, apc: 1, vol: 1, bab: 1, btr: 1, pkr: 1, plz: 1, mas: 1, lob: 1, kol: 1, zar: 1, shm: 1, mini: 1, tec: 1, bik: 1, med: 1, rad: 1, dro: 1, dhe: 1, bmb: 1, mor: 1, pak: 1, mg: 1 };
 const charred = ['#1d1a18', '#2b2522', '#3a2a20'].map((c) => new THREE.MeshLambertMaterial({ color: c }));
 export function buildWreck(kind, seed) {
   const { group, dyn } = buildUnit(kind, false), s = seed < 0.5 ? -1 : 1;
@@ -305,7 +314,7 @@ export function buildWreck(kind, seed) {
   burnt.traverse((o) => { if (o.isMesh) { o.material = charred[n++ % charred.length]; o.castShadow = o.receiveShadow = true; } });
   const body = new THREE.Group(), wreck = new THREE.Group();
   body.add(...group.children);
-  const air = kind === 'dro' || kind === 'dhe' || kind === 'vos', plane = kind === 'bmb', fort = !!dyn.nest || kind === 'mor';
+  const air = kind === 'dro' || kind === 'dhe' || (kind === 'vos' || kind === 'hal'), plane = kind === 'bmb', fort = !!dyn.nest || kind === 'mor';
   body.scale.set(1, fort ? 0.85 : 0.62, 1.06); // caved in (an emplacement only sags)
   body.rotation.set(0.07 * s, 0, -0.05 - 0.05 * seed);
   if (air) { // the helicopter lies on its side where it came down: nose dug in, tail up, the rotor bent, a blade torn off
@@ -416,7 +425,7 @@ export function poseUnit(m, u, t) {
   // Vehicles move calmly and physically: the body dips when it brakes and rises when it speeds up (acc), leans out of a turn (yr), and
   // rolls over the ground very slightly. Rotations are SET every frame (never added up).
   const yr = m.yr || 0, acc = m.acc || 0, clamp = (v, lim) => Math.max(-lim, Math.min(lim, v));
-  if (u.t === 'bsv' || u.t === 'nar' || u.t === 'tgr' || u.t === 'vol' || u.t === 'bab' || u.t === 'btr' || u.t === 'pkr' || u.t === 'plz' || u.t === 'kol' || u.t === 'zar' || u.t === 'mas' || u.t === 'lob' || u.t === 'mini' || u.t === 'tec' || u.t === 'bik' || u.t === 'med' || u.t === 'rad') {
+  if (u.t === 'bsv' || u.t === 'nar' || (u.t === 'tgr' || u.t === 'apc') || u.t === 'vol' || u.t === 'bab' || u.t === 'btr' || u.t === 'pkr' || u.t === 'plz' || u.t === 'kol' || (u.t === 'zar' || u.t === 'shm') || u.t === 'mas' || u.t === 'lob' || u.t === 'mini' || u.t === 'tec' || u.t === 'bik' || u.t === 'med' || u.t === 'rad') {
     const vg = [[0.006, 0.06], [0.004, 0.085], [0.008, 0.045], [0.005, 0.07], [0.007, 0.055]][(m.gv || 0) % 5]; // five ways to roll over the ground
     gp.rotation.z = clamp(acc * 0.0005, 0.045) + mk * vg[0] * Math.sin(dist * vg[1]); // nose up when speeding up, down when braking; a slow swell over the ground
     gp.rotation.x = clamp(yr * 0.04, 0.04); // leans out of a turn
@@ -425,13 +434,13 @@ export function poseUnit(m, u, t) {
     gp.rotation.z = clamp(acc * 0.0003, 0.03);
     gp.rotation.x = clamp(yr * 0.5, 0.5);
   }
-  if (u.t === 'dro' || u.t === 'dhe' || u.t === 'vos') { // helicopter: nose down in fast flight, banks into a turn, hovers with a slow, small bob
+  if (u.t === 'dro' || u.t === 'dhe' || (u.t === 'vos' || u.t === 'hal')) { // helicopter: nose down in fast flight, banks into a turn, hovers with a slow, small bob
     gp.rotation.z = -Math.min(0.2, mv / 110 * 0.2) + clamp(acc * 0.0006, 0.06);
     gp.rotation.x = clamp(yr * 0.22, 0.3);
     gp.position.y += Math.sin(t / (950 + 80 * ((m.gv || 0) % 5)) + (m.gv || 0)) * 0.35 * S * sc;
   }
   // every other unit rocks back a little on each shot: tanks and launchers hard, machine guns only a twitch
-  const kv = d.legs ? 0 : { tec: 0.15, kol: 1, zar: 1, plz: 1, mini: 0.45, dro: 0.4, vos: 0.3, dhe: 0.25, mgx: 0.2, pak: 0.7, mor: 0.5 }[u.t] || 0;
+  const kv = d.legs ? 0 : { tec: 0.15, kol: 1, zar: 1, shm: 1, plz: 1, mini: 0.45, dro: 0.4, vos: 0.3, hal: 0.3, dhe: 0.25, mgx: 0.2, pak: 0.7, mor: 0.5 }[u.t] || 0;
   if (kv && u.rc) { gp.rotation.z += 0.03 * kv * u.rc; gp.translateX(-1.4 * kv * u.rc * S * sc); }
   if (u.t === 'mas' && u.cd > 4.2) { // the Mastodon's own recoil: the shot throws the whole hull back, then it creeps forward again
     const age = UNITS.mas.cd - u.cd, k = age < 0.12 ? age / 0.12 : Math.max(0, 1 - (age - 0.12) / 1.45) ** 2, a = d.tg.rotation.y;
