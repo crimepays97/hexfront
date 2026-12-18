@@ -21,7 +21,8 @@ function begin(it, storey) {
   g0.computeBoundingBox();
   const base = g0.boundingBox.min.y, top = g0.boundingBox.max.y, n = Math.max(1, Math.min(6, Math.round((top - base) / storey)));
   const g = g0.clone(); // only this house's own copy is bent
-  return (it.fall = { mesh, g0, g, src: g0.attributes.position.array, n, base, h: (top - base) / n, lod: it.hb.isLOD ? it.hb.autoUpdate : null });
+  const bb = g0.boundingBox, rad = Math.max(0.01, Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2); // half the width: how far a corner is from the middle
+  return (it.fall = { mesh, g0, g, src: g0.attributes.position.array, n, base, rad, h: (top - base) / n, lod: it.hb.isLOD ? it.hb.autoUpdate : null });
 }
 
 export const fallSecs = (it) => JOLT + ((it.fall ? it.fall.n : 2) - 1) * STEP + DROP + SETTLE;
@@ -38,16 +39,24 @@ export function fallHouse(it, age, c, storey) {
   const f = it.fall || begin(it, storey), total = fallSecs(it);
   if (age >= total) return false;
   if (f.mesh.geometry !== f.g) { f.mesh.geometry = f.g; if (it.hb.isLOD) { it.hb.autoUpdate = false; for (const l of it.hb.levels) l.object.visible = l.object === f.mesh || l === it.hb.levels[0]; } } // the near shape falls, whatever the distance
-  const { n, h, base, src } = f, out = f.g.attributes.position.array, id = c.id || 0;
+  const { n, h, base, src, rad } = f, out = f.g.attributes.position.array, id = c.id || 0;
   // how far each storey has been crushed (0 standing .. 1 flat): the top one starts after the jolt, each lower one STEP later
   const k = [], lift = [0];
   for (let s = 0; s < n; s++) k[s] = ease((age - JOLT - (n - 1 - s) * STEP) / DROP);
   for (let s = 0; s < n; s++) lift[s + 1] = lift[s] + h * (1 - (1 - FLAT) * k[s]); // where storey s + 1 begins now
+  // phases of a real collapse (docs/packages/modell-ueberarbeitung.md, W4): before anything drops the top storey sags and cracks open (crack),
+  // and a storey does not go down level: one side gives way first, so it tips while it is crushed and everything above tips with it (tip)
+  const crack = ease(age / JOLT) * (1 - k[n - 1]), tip = [], tx = [], tz = [];
+  for (let s = 0; s < n; s++) { const a = id * 1.7 + s * 2.3; tip[s] = Math.sin(Math.PI * k[s]) * h * 0.3 + (s > 0 ? tip[s - 1] * 0.6 : 0); tx[s] = Math.cos(a); tz[s] = Math.sin(a); }
   const jolt = Math.max(0, 1 - age / (JOLT + 0.5)) * 0.012, jx = Math.sin(age * 61 + id) * jolt, jz = Math.cos(age * 53 + id * 1.3) * jolt;
   for (let i = 0; i < src.length; i += 3) {
     const y = src[i + 1] - base, s = Math.min(n - 1, Math.max(0, Math.floor(y / h - 1e-4))), ks = k[s];
     // everything above a crushed storey rides down with it; inside the storey the height shrinks towards FLAT
-    const yy = lift[s] + (y - s * h) * (1 - (1 - FLAT) * ks);
+    let yy = lift[s] + (y - s * h) * (1 - (1 - FLAT) * ks);
+    const side = (src[i] * tx[s] + src[i + 2] * tz[s]) / rad; // -1 .. 1 across the house, in the direction this storey gives way
+    yy -= Math.max(0, side) * tip[s] * (0.3 + 0.7 * (y - s * h) / h); // the failing side is lower, most at the top of the storey
+    if (s === n - 1) yy -= crack * h * (0.03 + 0.05 * Math.max(0, Math.sin(i * 7.31 + id))) * ((y - s * h) / h); // the roof edge sags unevenly before the fall: cracks
+    if (yy < 0) yy = 0;
     // the storey slides off its footing and its walls bulge outwards; a little noise per corner breaks the straight edges
     const a = id * 1.7 + s * 2.3, slide = ks * h * 0.22, bulge = 1 + 0.09 * ks, nz = Math.sin(i * 12.9898 + id) * ks * h * 0.05;
     out[i] = src[i] * bulge + Math.cos(a) * slide + jx + nz;
