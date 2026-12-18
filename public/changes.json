@@ -4664,9 +4664,7 @@
         "research-tree.js (Daten und Regeln), research-view.js (Fenster)",
         "Effekte in rt.js, sim.js, rt-cards.js, houses.js",
         "Viele Texte und Zahlen ohne Vorgabe von der KI gewählt",
-        "Waffenfabrik ist jetzt ein kaufbares Gebäude (400.000 $) und Voraussetzung für den Panzer-Zweig (Terra Firma) sowie Automatlader und Ölwalze (Krasny Vektor)",
-        "Waffenfabrik ist jetzt ein kaufbares Gebäude (400.000 $) und Voraussetzung für den Panzer-Zweig (Terra Firma) sowie Automatlader und Ölwalze (Krasny Vektor)",
-        "Waffenfabrik ist jetzt ein kaufbares Gebäude (400.000 $) und Voraussetzung für den Panzer-Zweig (Terra Firma) sowie Automatlader und Ölwalze (Krasny Vektor)"
+        "Waffenfabrik: kaufbar (400.000 $), drei Stufen (Ausbau 500.000 $ und 1.000.000 $) mit immer größeren Modellen; die Stufe schaltet Forschungen frei (Feuerleitrechner und Automatlader 1, ERA 2, Schwerer Stahl und Ölwalze 3); Tier-IV-Karten kosten je Stufe 10 % weniger Geld"
       ],
       "commits": [
         {
@@ -4684,6 +4682,10 @@
         {
           "sha": "e39b644",
           "text": "Fabrik-Rabatt auf Tier-IV-Karten"
+        },
+        {
+          "sha": "b55974a",
+          "text": "Waffenfabrik: drei Stufen, Modelle, Forschungs-Stufen, Tier-IV-Rabatt"
         }
       ]
     }
