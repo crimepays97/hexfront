@@ -3680,7 +3680,7 @@
     {
       "id": "hq-modus",
       "status": "test",
-      "version": 384,
+      "version": 385,
       "theme": "Optionen",
       "icon": "✨",
       "title": "High-Quality-Modus",
@@ -3716,6 +3716,10 @@
         {
           "sha": "744a9c0",
           "text": "Wände im HQ-Modus einheitlich statt fleckig; aufliegende Flicken in Lagen, damit sie nicht ineinander flackern."
+        },
+        {
+          "sha": "3ea60e3",
+          "text": "Büsche neu gebaut, in allen Modi: Zweige mit vielen kleinen Blättern statt grüner Klumpen. Tontöpfe im HQ-Modus mit Lehm-Oberfläche."
         }
       ],
       "history": [
@@ -3830,6 +3834,28 @@
             {
               "sha": "744a9c0",
               "text": "Wände im HQ-Modus einheitlich statt fleckig; aufliegende Flicken in Lagen, damit sie nicht ineinander flackern."
+            }
+          ]
+        },
+        {
+          "id": "buesche-neu",
+          "version": 385,
+          "theme": "Welt",
+          "icon": "🌿",
+          "title": "Büsche neu gebaut (in allen Modi)",
+          "what": "Die Büsche waren grüne Klumpen. Jetzt haben sie Zweige mit vielen kleinen Blättern, einzelne trockene Blätter dazwischen, und bewegen sich im Wind. Das gilt in jedem Modus, nicht nur im High-Quality-Modus.",
+          "try": "An den Stadtrand oder in die Stadt zoomen und einen Busch ansehen, mit und ohne High-Quality-Modus.",
+          "why": "Ben: Büsche und kleine Deko brechen das Bild; die Büsche sollen wie die Palmen überall fein sein.",
+          "details": [
+            "Etwa 330 Dreiecke je Busch; die Bildzeit in der Stadt bleibt bei rund 4,5 ms",
+            "Alles andere steht am alten Platz, Hindernisse und Regeln sind unverändert",
+            "Im Performance-Modus fehlt weiche Deko wie bisher",
+            "Laternen, Markisen, Töpfe und Topfpflanzen sind noch nicht überarbeitet"
+          ],
+          "commits": [
+            {
+              "sha": "3ea60e3",
+              "text": "Büsche neu gebaut, in allen Modi: Zweige mit vielen kleinen Blättern statt grüner Klumpen. Tontöpfe im HQ-Modus mit Lehm-Oberfläche."
             }
           ]
         }
