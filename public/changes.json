@@ -4316,6 +4316,29 @@
           "text": "Hauptgebäude für jede Fraktion"
         }
       ]
+    },
+    {
+      "id": "forschungsbaeume",
+      "status": "test",
+      "version": 413,
+      "theme": "Forschung",
+      "icon": "flask",
+      "title": "Forschungsbäume je Fraktion",
+      "what": "Jede Fraktion (Terra Firma, Kartell, Krasny Vektor, Rebellen) hat einen eigenen Forschungsbaum nach dem Konzept-PDF: drei Stufen (20/30/45 s), Voraussetzungen und eine endgültige Weiche kurz vor der Spitze. Der Baum öffnet sich groß per Klick auf das Hauptgebäude. Dazu die Balance-Änderungen: Gazprom 1 Mio mit Voraussetzung OPEC, Anwerbekampagne 500k für −15 %.",
+      "try": "Gegen den Bot starten, auf das eigene Hauptgebäude klicken: der Baum erscheint. Forschungszentrum bauen, Geld per Cheat geben, etwas erforschen und prüfen, dass die zweite Weichenspitze danach gesperrt ist. Aurora hat noch keinen Baum.",
+      "why": "Bene: Forschungs-Konzept je Fraktion umsetzen.",
+      "details": [
+        "research-tree.js (Daten und Regeln), research-view.js (Fenster)",
+        "Effekte in rt.js, sim.js, rt-cards.js, houses.js",
+        "Waffenfabrik als Voraussetzung und paralleles Forschungslimit noch nicht umgesetzt (Rückfrage)",
+        "Viele Texte und Zahlen ohne Vorgabe von der KI gewählt"
+      ],
+      "commits": [
+        {
+          "sha": "5a4c375",
+          "text": "Forschungsbäume je Fraktion"
+        }
+      ]
     }
   ]
 }
