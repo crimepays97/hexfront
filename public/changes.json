@@ -3624,6 +3624,72 @@
         "Realistische Gebäudetexturen folgen in einer eigenen Sitzung"
       ],
       "commits": []
+    },
+    {
+      "id": "luftverkehr-ausweichen",
+      "status": "test",
+      "version": 369,
+      "theme": "Gefecht",
+      "icon": "plane",
+      "title": "Flugzeuge weichen einander aus",
+      "what": "Bomber, Hubschrauber und Drohnen schauen einige Sekunden voraus (Bomber 9 s) und drehen rechtzeitig weg, wenn sie sonst zu dicht aneinander vorbeikämen. Das gilt auch für eigene Flugzeuge. Bei Frontalkurs drehen beide zur selben Seite wie beim Rechtsfahrgebot, so dass sie sich trennen.",
+      "try": "Zwei Bomber (oder Bomber und Hubschrauber) auf Gegenkurs schicken: sie schwenken früh aus und fliegen mit Abstand aneinander vorbei.",
+      "why": "Bene: Flugzeuge müssen einander rechtzeitig ohne Kollision ausweichen können.",
+      "details": [
+        "airAvoid in sim.js, aufgerufen aus roll()",
+        "Gelandete oder rollende Bomber zählen nicht",
+        "Test: test/air-avoid.test.ts",
+        "Nicht im Spiel angesehen"
+      ],
+      "commits": [
+        {
+          "sha": "dd9368b",
+          "text": "Flugzeuge weichen einander aus"
+        }
+      ]
+    },
+    {
+      "id": "leichter-bot-dummy",
+      "status": "test",
+      "version": 369,
+      "theme": "Bot",
+      "icon": "robot",
+      "title": "Leichter Bot ist ein Dummy zum Lernen",
+      "what": "Der leichte Bot gibt nur noch etwa ein Drittel seines Geldes pro Welle aus (vorher 85 %), hält höchstens 8 Plätze im Dauerauftrag, stellt höchstens 2 Arbeiter ein und kauft nur billige Infanterie (keine Fahrzeuge, Hubschrauber oder Artillerie mehr).",
+      "try": "Gegen den leichten Bot spielen: er schickt deutlich weniger und schwächere Einheiten und ist einfach zu schlagen.",
+      "why": "Bene: der leichte Bot muss viel leichter zu spielen sein, ein Dummy zum Lernen.",
+      "details": [
+        "spend 0,85 → 0,3, cap 8, workers 8 → 2",
+        "Mittel, schwer und sehr schwer unverändert",
+        "Nicht im Spiel gespielt"
+      ],
+      "commits": [
+        {
+          "sha": "dd9368b",
+          "text": "Leichter Bot ist ein Dummy zum Lernen"
+        }
+      ]
+    },
+    {
+      "id": "sanitaets-lkw-tier2",
+      "status": "test",
+      "version": 369,
+      "theme": "Balance",
+      "icon": "cross",
+      "title": "Sanitäts-LKW: Tier II, 150.000 $",
+      "what": "Der Sanitäts-LKW von Terra Firma ist jetzt eine Tier-II-Karte und kostet 150.000 $ statt 100.000 $. Mikrochips braucht er weiterhin keine.",
+      "try": "Terra Firma: Karte des Sanitäts-LKW sitzt jetzt bei Tier II, Preis 150.000 $.",
+      "why": "Bene: Sanitäts-LKW in Tier II, Kosten 150k.",
+      "details": [
+        "TIER.med 1 → 2, UNITS.med.c 100000 → 150000",
+        "Tests angepasst"
+      ],
+      "commits": [
+        {
+          "sha": "dd9368b",
+          "text": "Sanitäts-LKW: Tier II, 150.000 $"
+        }
+      ]
     }
   ]
 }
