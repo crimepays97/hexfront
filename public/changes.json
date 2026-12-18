@@ -600,7 +600,7 @@
     {
       "id": "musik-spielende",
       "status": "test",
-      "version": 280,
+      "version": 311,
       "theme": "Darstellung",
       "icon": "🎹",
       "title": "Spielende: immer Frenemies, Outro unter dem Titel",
@@ -622,6 +622,10 @@
         {
           "sha": "fd69dd2",
           "text": "Siegerkür im Lagebriefing (im selben Commit: Spielstand speichern)."
+        },
+        {
+          "sha": "becd50b",
+          "text": "Neue Abmischung des Main Theme; der leere Boss-SUV bleibt stehen, bis der Boss stirbt"
         }
       ],
       "why": "Musik und Schlussbild sollen zusammen wirken.",
@@ -666,6 +670,27 @@
             {
               "sha": "fd69dd2",
               "text": "Siegerkür im Lagebriefing (im selben Commit: Spielstand speichern)."
+            }
+          ]
+        },
+        {
+          "id": "main-theme-v3",
+          "theme": "Musik",
+          "icon": "music",
+          "title": "Neue Abmischung des Main Theme",
+          "what": "Im Radio läuft das Main Theme jetzt in Benes neuer Abmischung (2:19 lang), ganz von vorn bis hinten.",
+          "try": "Ein Match starten und im Musik-Fenster oben rechts das Main Theme laufen lassen.",
+          "why": "Bene hat das Main Theme neu abgemischt.",
+          "details": [
+            "Datei public/audio/soundtrack.m4a ersetzt (AAC, 192 kbit/s)",
+            "Spielt die ganze Datei, kein Ausschnitt mehr wie beim alten Stück",
+            "Lautstärke wie bisher (gain 1); nicht gegen die anderen Titel nachgemessen"
+          ],
+          "version": 311,
+          "commits": [
+            {
+              "sha": "becd50b",
+              "text": "Neue Abmischung des Main Theme; der leere Boss-SUV bleibt stehen, bis der Boss stirbt"
             }
           ]
         }
@@ -1892,7 +1917,7 @@
     {
       "id": "vostok-7",
       "status": "test",
-      "version": 295,
+      "version": 305,
       "theme": "Einheiten",
       "icon": "🚙",
       "title": "Vostok-7, Kampfhubschrauber (Krasny Vektor, Tier III)",
@@ -1901,14 +1926,40 @@
       "why": "Eine Tier-III-Einheit mit viel Feuerkraft gegen Boden und Luft für Krasny Vektor.",
       "details": [
         "Tempo 120, Reichweite 800, Öl 2/s, 30 Chips",
-        "Bug-MG: alle 0,1 s 10 Schaden, Boden und Luft",
-        "Raketen: alle 5 s eine Salve aus 4 (abwechselnd links und rechts), je 150 Schaden, Splash 100, Boden und Luft",
+        "Bug-MG: alle 0,1 s 5 Schaden, Boden und Luft",
+        "Raketen: alle 5 s eine Salve aus 4 (abwechselnd links und rechts), je 125 Schaden, Splash 100, Boden und Luft",
         "Von der KI gewählt: Preis 800.000 $, 900 HP, Raketentempo 1400, nur für Krasny Vektor"
       ],
       "commits": [
         {
           "sha": "9502132",
           "text": "Vostok-7: Regeln, Karte, Raketensalven, Modell, Wrack, Test"
+        },
+        {
+          "sha": "d46f542",
+          "text": "Vostok-7: Raketen 125 Schaden, MG 5 Schaden"
+        }
+      ],
+      "history": [
+        {
+          "id": "vostok-werte",
+          "version": 305,
+          "theme": "Einheiten",
+          "icon": "🚙",
+          "title": "Vostok-7: Raketen 125, MG 5",
+          "what": "Schaden angepasst: jede Rakete 125 (vorher 150), das Bug-MG 5 pro Schuss (vorher 10).",
+          "try": "Vostok-7 gegen Einheiten schicken: Raketen schlagen etwas schwächer ein, das MG deutlich weniger.",
+          "why": "Balance (Bene).",
+          "details": [
+            "Raketen: 125 Schaden, Splash 100 unverändert",
+            "MG: 5 Schaden alle 0,1 s"
+          ],
+          "commits": [
+            {
+              "sha": "d46f542",
+              "text": "Vostok-7 Werte"
+            }
+          ]
         }
       ]
     },
@@ -1981,6 +2032,228 @@
         {
           "sha": "3da4662",
           "text": "Luft und Biker werden im Zielstreifen verbraucht"
+        }
+      ]
+    },
+    {
+      "id": "elitesoldat",
+      "status": "test",
+      "version": 304,
+      "theme": "Einheiten",
+      "icon": "🚙",
+      "title": "Neuer Elitesoldat (Krasny Vektor, Tier II)",
+      "what": "Spezialeinheit nach dem Speznas: gepanzert, schnelle Dreiersalven auf Boden und Luft.",
+      "try": "Als Krasny Vektor die Karte Elitesoldat bestellen (200.000 $, keine Chips): alle 1,5 s eine Salve aus 3 Schuss, auch gegen Hubschrauber.",
+      "why": "Eine robuste Tier-II-Infanterie für Krasny Vektor.",
+      "details": [
+        "180 HP, Tempo 70, Reichweite 750",
+        "Dreiersalve zu je 20 Schaden, 0,1 s Abstand, alle 1,5 s",
+        "Breitere Körperpanzerung, Sturmhaube, Baskenmütze",
+        "Von der KI gewählt: nur für Krasny Vektor"
+      ],
+      "commits": [
+        {
+          "sha": "3f24d18",
+          "text": "Elitesoldat: Regeln, Karte, Modell, Test"
+        }
+      ]
+    },
+    {
+      "id": "haus-klick-krasny",
+      "status": "test",
+      "version": 305,
+      "theme": "Bedienung",
+      "icon": "🚙",
+      "title": "Hausklick öffnet bei Krasny Vektor das Haus-Menü",
+      "what": "Ein Klick auf ein Haus öffnete bei Krasny Vektor das Bohrturm-Fenster. Jetzt öffnet sich das Haus-Menü mit den Stellungen.",
+      "try": "Als Krasny Vektor ein Haus anklicken: Dach-Stellungen und Bunker erscheinen. Der Bohrturm im Hof öffnet weiter sein eigenes Fenster.",
+      "why": "Krasny Vektor startet mit Bohrturm; dessen großer Klickbereich verdeckte Häuser dahinter.",
+      "details": [
+        "Liegt der Klick auf einem Haus im Feld, gewinnt das Haus"
+      ],
+      "commits": [
+        {
+          "sha": "d46f542",
+          "text": "Haus-Klick vor Hof-Gebäude"
+        }
+      ]
+    },
+    {
+      "id": "kartell-support",
+      "status": "test",
+      "version": 310,
+      "theme": "Einheiten",
+      "icon": "🚙",
+      "title": "Kartell: Schmuggler und Schutzgelderpresser",
+      "what": "Zwei Geld-Einheiten für das Drogenkartell: der Schmuggler rennt durch und zahlt am Ziel Bargeld, der Schutzgelderpresser kassiert an eigenen Häusern.",
+      "try": "Als Drogenkartell beide Karten bestellen (Tier I). Schmuggler: läuft ohne zu kämpfen zum gegnerischen Ende, +100.000 $ bei Ankunft. Erpresser: geht zu einem eigenen Haus und bringt dort 600 $/s ein.",
+      "why": "Das Kartell bekommt eine Wirtschafts-Rolle: Risiko gegen Geld.",
+      "details": [
+        "Beide: Pistole 15 Schaden alle 0,5 s, Reichweite 600, keine Chips",
+        "Schmuggler 40.000 $, 100 HP, Tempo 90; Auszahlung 100.000 $ plus Tier-I-Punkte",
+        "Schutzgelderpresser 50.000 $, 120 HP, Tempo 70, Sturmhaube; 600 $/s, ein Mann je Haus",
+        "Von der KI vorgeschlagen, nicht bestätigt: Preise, HP, Tempo, Auszahlung 100.000 und 600 $/s"
+      ],
+      "commits": [
+        {
+          "sha": "edbe28b",
+          "text": "Schmuggler und Schutzgelderpresser: Regeln, Karten, Modelle, Test"
+        },
+        {
+          "sha": "875296b",
+          "text": "Kartell kann keine Arbeiter anwerben, dafür +2.000 $/s Grundeinkommen"
+        }
+      ],
+      "history": [
+        {
+          "id": "kartell-keine-arbeiter",
+          "version": 310,
+          "theme": "Fraktionen",
+          "icon": "worker",
+          "title": "Kartell: keine Arbeiter, mehr Grundeinkommen",
+          "what": "Das Drogenkartell kann keine Arbeiter mehr anwerben. Dafür verdient es von Anfang an 2.000 $ pro Sekunde mehr: 3.500 statt 1.500 $/s.",
+          "try": "Ein Match als Kartell starten: Die Arbeiter-Karte fehlt in der Tier-I-Zeile, unter dem Geld steht + 3.500 $/s. Im Forschungszentrum fehlt das Doping für Arbeiter.",
+          "why": "Bene: neue Regel fürs Kartell, kein Arbeiter-Aufbau, dafür sofort mehr Geld.",
+          "details": [
+            "Keine Arbeiter: Karte weg, der Server lehnt das Anwerben ab, der Bot versucht es nicht",
+            "+2.000 $/s Grundeinkommen ab Spielbeginn (alle Boni wie Häuser-Mehrheit und Kartellboss rechnen darauf)",
+            "Von der KI gewählt: die Forschung „Doping“ (Arbeiter +25 %) ist für das Kartell gesperrt, weil sie ohne Arbeiter nichts bringt",
+            "Im Fraktions-Auswahlbild steht der Vorteil beim Kartell"
+          ],
+          "commits": [
+            {
+              "sha": "875296b",
+              "text": "Kartell kann keine Arbeiter anwerben, dafür +2.000 $/s Grundeinkommen"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "narco-pickup",
+      "status": "test",
+      "version": 309,
+      "theme": "Einheiten",
+      "icon": "🚙",
+      "title": "Kartell: Narco-Pickup",
+      "what": "Neuer blauer Pickup (Ford Ranger) fürs Drogenkartell mit drei Hoodlums: Beifahrer am Fenster, zwei auf der Ladefläche, die sich zu beiden Seiten und nach hinten drehen.",
+      "try": "Als Drogenkartell die Karte Narco-Pickup (Tier II, 250.000 $) bestellen und beobachten: er fährt durch die Gegner hindurch und schießt dabei zur Seite, nach hinten und mit dem Beifahrer in alle Richtungen.",
+      "why": "Das Kartell bekommt ein schnelles Fahrzeug, das im Vorbeifahren viele kleine Schüsse verteilt.",
+      "details": [
+        "250.000 $, 500 HP, Tempo 110, keine Chips, Waffe und Schaden wie der Hoodlum, Reichweite 650",
+        "Beifahrer schießt in jede Richtung (zur Fahrerseite lehnt er sich über das Dach); die zwei auf der Ladefläche je 100° zur Seite und weiter nach hinten",
+        "Von der KI gewählt, nicht bestätigt: Er fährt immer weiter durch den Gegner hindurch statt anzuhalten; Öl 0,4/s; Größe der Trefferfläche"
+      ],
+      "commits": [
+        {
+          "sha": "8bc6463",
+          "text": "Narco-Pickup: Regeln, Karte, Modell mit Wrack, Test"
+        },
+        {
+          "sha": "4768e3c",
+          "text": "Narco-Pickup fährt wie der Technical (weiß, drei Waffen, nimmt Häuser), Kartellboss fährt im schwarzen SUV"
+        }
+      ],
+      "history": [
+        {
+          "id": "narco-technical",
+          "version": 309,
+          "theme": "Einheiten",
+          "icon": "tank",
+          "title": "Narco-Pickup fährt wie der Technical",
+          "what": "Der Narco-Pickup ist jetzt weiß und sportlicher und verhält sich wie der Technical: Er driftet quer zum Ziel in Stellung, hält, solange Gegner in Reichweite sind, und nimmt Häuser ein. Alle drei Hoodlums schießen.",
+          "try": "Als Kartell einen Narco-Pickup bestellen und gegen ein paar Hoodlums oder Sturmsoldaten fahren lassen: Er driftet quer, der Beifahrer lehnt sich aus dem Fenster und feuert, der Schütze auf der Gegnerseite der Ladefläche dreht sich mit. Danach zusehen, wie er ein Haus einnimmt.",
+          "why": "Bene: „verhält sich im Prinzip wie ein Technical, nur mit mehreren Bordwaffen“; vorher fuhr er nur verwirrt durch und die Zielerfassung ging nicht.",
+          "details": [
+            "Fahren wie der Technical: Drift in die Angriffsstellung, Stillstand im Kampf, Häuser einnehmen",
+            "Beifahrer schießt echte Kugeln (vorher sofortige Treffer); er lehnt sich seitlich aus dem Fenster oder setzt sich zur Fahrerseite auf den Fensterrahmen, nie mehr durchs Dach",
+            "Die Schützen auf der Ladefläche zielen jetzt nach der echten Stellung des Wagens (auch nach der Drift); vorher feuerten sie fast nie",
+            "Modell weiß, sportlich: schwarzes Dach, breite Kotflügel, grobe Reifen, Lichtleiste, Überrollbügel, Streifen in Teamfarbe",
+            "Die Schützen schwanken beim Bremsen, Gasgeben und in Kurven mit, rucken bei jedem Schuss und schauen sich ohne Ziel um"
+          ],
+          "commits": [
+            {
+              "sha": "4768e3c",
+              "text": "Narco-Pickup fährt wie der Technical (weiß, drei Waffen, nimmt Häuser), Kartellboss fährt im schwarzen SUV"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kartellboss",
+      "status": "test",
+      "version": 311,
+      "theme": "Einheiten",
+      "icon": "🚙",
+      "title": "Kartell: Kartellboss",
+      "what": "Neuer Tier-III-Boss des Drogenkartells mit 5 Hoodlums als Leibwache. Er zieht in ein eigenes Haus ein und bringt dann +15 % Einkommen und +15 % Feuerrate für alle eigenen Einheiten.",
+      "try": "Als Kartell ein Haus einnehmen, dann den Kartellboss (500.000 $) bestellen. Er geht mit seinen 5 Hoodlums zum Haus, die Wache umstellt es, nach 10 s ist er eingezogen: Krone über dem Haus (nur für dich), Einkommen +15 %. Ein zweiter Boss lässt sich erst nach seinem Tod bestellen.",
+      "why": "Das Kartell bekommt eine starke Wirtschafts- und Kampfhilfe, die man schützen muss.",
+      "details": [
+        "500.000 $, Pistole des Schmugglers, 5 Hoodlums gratis als Wache",
+        "Einzug nach 10 s im Hausbereich: +15 % Einkommen, +15 % Feuerrate für alle eigenen Einheiten",
+        "Nur einer gleichzeitig, die Karte verlässt nach dem Erscheinen die Bestellung; stirbt er oder geht das Haus verloren, sind die Boni weg",
+        "Von der KI gewählt, nicht bestätigt: 450 HP, Tempo 65, keine Chips, die Wache wird nicht ersetzt"
+      ],
+      "commits": [
+        {
+          "sha": "82a60b7",
+          "text": "Kartellboss: Regeln, Leibwache, Einzug, Krone über dem Haus, Modell, Test"
+        },
+        {
+          "sha": "4768e3c",
+          "text": "Narco-Pickup fährt wie der Technical (weiß, drei Waffen, nimmt Häuser), Kartellboss fährt im schwarzen SUV"
+        },
+        {
+          "sha": "becd50b",
+          "text": "Neue Abmischung des Main Theme; der leere Boss-SUV bleibt stehen, bis der Boss stirbt"
+        }
+      ],
+      "history": [
+        {
+          "id": "kartellboss-suv",
+          "version": 309,
+          "theme": "Einheiten",
+          "icon": "tank",
+          "title": "Kartellboss fährt im schwarzen SUV",
+          "what": "Der Kartellboss erscheint nicht mehr zu Fuß: Er fährt mit seinen fünf Hoodlums in einem schwarzen SUV zum nächsten eigenen Haus. Dort steigen alle aus, der Boss zieht ein, die Wache umstellt das Haus.",
+          "try": "Als Kartell ein Haus einnehmen, dann den Kartellboss bestellen. Beim nächsten Tick fährt der schwarze SUV los, hält am Haus, die Türen gehen auf, sechs Männer steigen aus; nach 10 s steht die Krone über dem Haus.",
+          "why": "Bene: Der Boss bekommt einen eigenen Wagen und fährt mit seiner Wache vor.",
+          "details": [
+            "Schwarzer Luxus-SUV mit Chromgrill, getönten Scheiben, Dachreling; vier Türen, die beim Aussteigen aufgehen",
+            "Fährt zum nächsten eigenen Haus, sonst zum nächsten freien, sonst zum nächsten überhaupt",
+            "Wird der SUV zerstört, steigen alle an Ort und Stelle aus",
+            "Der leere Wagen bleibt 30 s stehen und verschwindet dann",
+            "Von der KI gewählt: SUV 800 Leben, Tempo 100, ohne Waffe"
+          ],
+          "commits": [
+            {
+              "sha": "4768e3c",
+              "text": "Narco-Pickup fährt wie der Technical (weiß, drei Waffen, nimmt Häuser), Kartellboss fährt im schwarzen SUV"
+            }
+          ]
+        },
+        {
+          "id": "kartellboss-suv-bleibt",
+          "theme": "Einheiten",
+          "icon": "tank",
+          "title": "Boss-SUV bleibt stehen, bis der Boss stirbt",
+          "what": "Der leere schwarze SUV fährt nicht mehr nach 30 s weg. Er bleibt mit offenen Türen vor dem Haus stehen, solange der Kartellboss lebt, und verschwindet sofort, wenn er stirbt.",
+          "try": "Als Kartell den Kartellboss bestellen und einziehen lassen: Der SUV steht auch Minuten später noch am Haus. Den Boss sterben lassen: Der Wagen ist im selben Moment weg.",
+          "why": "Bene: Der leere Wagen vom Boss bleibt stehen, bis der Boss stirbt.",
+          "details": [
+            "Kein Ablauf mehr für den geparkten SUV",
+            "Stirbt der Boss, wird der Wagen sofort abgezogen (wie eine abgelaufene Einheit)",
+            "Wird der SUV vorher zerstört, bleibt wie jedes Fahrzeug ein Wrack"
+          ],
+          "version": 311,
+          "commits": [
+            {
+              "sha": "becd50b",
+              "text": "Neue Abmischung des Main Theme; der leere Boss-SUV bleibt stehen, bis der Boss stirbt"
+            }
+          ]
         }
       ]
     }

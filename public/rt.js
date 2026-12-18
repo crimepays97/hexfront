@@ -1,9 +1,9 @@
 // Real-time match (plan docs/packages/echtzeit-umbau-plan.md). Shared by the server (authority) and the browsers (replay):
 // deterministic, driven only by the sim of sim.js plus a log of player actions stamped with the tick they happened at.
-import { createBattle, DT, EMP, FORT_KINDS, FORT_LV, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
+import { createBattle, DT, EMP, EXT, SMUG, BOSS, FORT_KINDS, FORT_LV, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
 import { facMods } from "./factions.js";
 import { cityBox, makeCity } from "./city.js";
-import { HOUSE, houseStep, makeHouses, houseKnow } from "./houses.js";
+import { HOUSE, bossCarStep, bossIn, extortPay, houseStep, makeHouses, houseKnow } from "./houses.js";
 import { houseUpBook, houseUpCheck, houseUpStep, UP } from "./house-up.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
@@ -223,7 +223,7 @@ export function createRt(seed, opts = {}) {
 }
 
 /** Units that never cross the last line (aircraft and the biker): they patrol in front of it. */
-const noEnd = (u) => UNITS[u.t].noEnd; // aircraft cross the last line like ground units (used up, tier points); only the bomber, biker and support trucks never do
+const noEnd = (u) => UNITS[u.t].noEnd || WEAPONS[u.w]?.noEnd; // (the Cartel boss never leaves for the enemy end) // aircraft cross the last line like ground units (used up, tier points); only the bomber, biker and support trucks never do
 const mobile = (u) => !u.dead && !u.home && !u.empty && !UNITS[u.t].bld && !UNITS[u.t].immobile;
 /** Roof emplacements that are booked but not yet standing (house-up.js). */
 const roofPending = (b, team, key) => (b.hup ?? []).filter((o) => o.team === team && o.key !== "bunker" && (!key || o.key === key)).length;
@@ -300,6 +300,7 @@ function applyOne(b, team, a) {
       b.scrap[team] += (unitScrap(a.key, b.factions?.[team], b.research?.[team]) * 7) / 10;
       return null;
     }
+    if (a.key === "bos" && ((q.bos ?? 0) > 0 || b.units.some((u) => u.team === team && !u.dead && !u.home && (WEAPONS[u.w]?.boss || u.cargo?.some((o) => WEAPONS[o.w]?.boss))))) return "queue"; // only one Cartel boss at a time
     if (queueTotal(q) + placesOf(a.key) > RT.maxQueue) return "queue";
     const fac = b.factions?.[team], price = unitPrice(a.key, fac, b.research?.[team]), chips = unitChips(a.key, fac, b.research?.[team]), scrap = unitScrap(a.key, fac, b.research?.[team]);
     if (b.money[team] < price) return "money";
@@ -426,6 +427,7 @@ function applyOne(b, team, a) {
     return null;
   }
   if (a?.type === "worker") {
+    if (b.fac?.[team]?.noWorkers) return "faction"; // the Cartel hires no workers (it has more base income instead)
     if (b.workers[team] >= RT.maxWorkers) return "workers";
     const price = workerPrice(b.workers[team] - b.free[team]);
     if (b.money[team] < price) return "money";
@@ -527,12 +529,16 @@ function expire(b, ev) {
   b.units = b.units.filter((u) => {
     if (u.born === undefined || b.tick - u.born < RT.lifeCycles * RT.ticks) return true;
     if (u.dead && !u.home && REPAIRABLE.has(u.t) && u.deadAt !== undefined && b.tick - u.deadAt < RT.wreckTicks) return true; // a wreck lies its 60 s whatever the age of the unit
-    if (!u.dead && !u.home) ev.push({ k: "expire", u });
-    foldUnit(b.st, u, u.dead && !u.home);
-    foldStat(b, u);
-    u.dead = true; // whoever still aims at it lets go
+    beamAway(b, ev, u);
     return false;
   });
+}
+/** Takes a unit off the field like one whose time is up: counted into the statistics, `expire` event, `dead` so that whoever aims at it lets go (the caller removes it from b.units). */
+function beamAway(b, ev, u) {
+  if (!u.dead && !u.home) ev.push({ k: "expire", u });
+  foldUnit(b.st, u, u.dead && !u.home);
+  foldStat(b, u);
+  u.dead = true;
 }
 
 /** Spawns what is ordered at the barracks of a team (order of the cards, so it is the same everywhere). The order stands: the counters stay, every tick brings the same units again, and the spawn costs nothing (paid once when clicked). */
@@ -555,8 +561,23 @@ function spawnQueue(b, team, ev) {
         b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
         b.units.push(u);
         ev.push({ k: "spawn", u });
+        if (key === "bos") { // the boss does not run out; he and five Hoodlums (free) ride in his black SUV to a house and get out there (bossCarStep)
+          delete u.born;
+          b.units.pop();
+          const car = simUnit(b, { id: b.nid++, t: "bsv", team, x: u.x, y: u.y }, 0);
+          // no born: the car does not run out while it carries them
+          car.cargo = [u];
+          for (let i = 0; i < BOSS.guards; i++) {
+            const g = simUnit(b, { id: b.nid++, t: "sol", w: "uzi", team, x: u.x, y: u.y }, b.rng() * 0.5);
+            g.card = "uzi"; g.esc = u.id; g.esi = i; g.born = b.tick;
+            car.cargo.push(g);
+          }
+          b.units.push(car);
+          ev.push({ k: "spawn", u: car });
+        }
       }
     }
+    if (key === "bos") b.queue[team].bos = 0; // the card leaves the order after the first spawn; it can be bought again once he is dead
   }
 }
 
@@ -660,7 +681,7 @@ export const buildPrice = (b, team, key) => RT.buildCost[key] * (key === "sat" ?
 export const gnssPrice = (b, team) => RT.gnssCost * (b.fac?.[team]?.gnss ?? 1);
 
 /** Income per second of a team now. */
-export const rate = (b, team) => (RT.income + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1) + (b.research?.[team]?.gazprom ? b.oilLv[team] * RT.gazprom : 0)) * (b.bonusOf[team] ? 1 + RT.bonus : 1);
+export const rate = (b, team) => (RT.income + (b.fac?.[team]?.income ?? 0) + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1) + (b.research?.[team]?.gazprom ? b.oilLv[team] * RT.gazprom : 0)) * (b.bonusOf[team] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + BOSS.income : 1);
 
 /** One tick of construction: emplacements become ready, finished yard buildings start to work. */
 function construct(b, ev) {
@@ -745,12 +766,14 @@ export function rtStep(b, ev = []) {
   if (b.tick % RT.payTicks === 0) { // money is booked in steps of 0.2 s: income in, the GNSS licence out
     const dt = RT.payTicks * DT;
     for (const team of [0, 1]) b.chips[team] += chipRate(b, team) * dt; // microchips from the chip factory
+    extortPay(b, dt, EXT.rate); // the Cartel's racketeers at their houses
     for (const team of [0, 1]) { b.money[team] += rate(b, team) * dt; b.st.income[team] += rate(b, team) * dt; }
     for (const team of [0, 1]) if (b.gnss[team]) { // the licence lapses when the money runs out
       if (b.money[team] >= gnssPrice(b, team) * dt) { b.money[team] -= gnssPrice(b, team) * dt; b.st.gnssPaid[team] += gnssPrice(b, team) * dt; }
       else { b.gnss[team] = false; ev.push({ k: "gnssOff", team }); }
     }
   }
+  if (bossCarStep(b, ev)) b.units = b.units.filter((u) => !u.gone || (beamAway(b, ev, u), false)); // the boss and his guards get out of the SUV at their house; the empty car stays until he dies
   houseStep(b, ev); // taking houses, points per second, the share of houses decides the income bonus (b.holder, b.bonusOf)
   houseKnow(b); // what each side knows of the owners of houses (the fog hides who took a house)
   if (b.tick % RT.sampleTicks === 0) b.series.push(sample(b));
@@ -764,6 +787,7 @@ export function rtStep(b, ev = []) {
     if ((u.team === 0 ? u.x - (RT.w - RT.zone) : RT.zone - u.x) <= 0) continue;
     const p = u.card === "rek" ? REK.through : HOUSE.through[tierPoints(u)] ?? 0; // a recruit is worth less than his tier: three of them come on one card
     b.town[u.team] += p;
+    if (WEAPONS[u.w]?.smug) { b.money[u.team] += SMUG.pay; ev.push({ k: "bounty", team: u.team, id: u.id, x: u.x, y: u.y, air: 0, amount: SMUG.pay }); } // the Smuggler's cargo is paid
     u.home = true; u.through = true;
     ev.push({ k: "home", u }, { k: "through", team: u.team, pts: p, x: u.x, y: u.y });
   }

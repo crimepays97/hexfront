@@ -3,7 +3,7 @@
 // its flag turns to the team colour. A house that has fallen in stays an objective (the flag then stands on the heap). Each house held pays HOUSE.pts per second;
 // more than 50 % of the houses: +10 % points, more than 80 %: +20 %. The side with more houses gets the income bonus.
 // Fog: who holds a house is known to a side only while it sees the house (or after it was last seen); `kn` keeps what each side last saw.
-import { DT, UNITS, WEAPONS, revealRadius } from "./sim.js";
+import { DT, UNITS, WEAPONS, revealRadius, dcos, dsin } from "./sim.js";
 import { fogReach } from "./city.js";
 import { TIER } from "./rt-cards.js";
 import { REKGUN } from "./rek.js";
@@ -42,7 +42,7 @@ export function makeHouses(city) {
   const list = city ?? [], cx = list.length ? houseComplexes(list) : { mem: [], main: [] };
   const ids = cx.main, mem = cx.mem, n = ids.length, fill = (v) => new Array(n).fill(v);
   const bb = mem.map((m) => [Math.min(...m.map((i) => list[i].x - list[i].hw)), Math.max(...m.map((i) => list[i].x + list[i].hw)), Math.min(...m.map((i) => list[i].y - list[i].hh)), Math.max(...m.map((i) => list[i].y + list[i].hh))]);
-  return { ids, mem, bb, own: fill(-1), ct: fill(-1), cs: fill(0), n: [0, 0], mult: [1, 1], kn: [fill(-1), fill(-1)] };
+  return { boss: [null, null], ids, mem, bb, own: fill(-1), ct: fill(-1), cs: fill(0), n: [0, 0], mult: [1, 1], kn: [fill(-1), fill(-1)] };
 }
 /** Distance from a point to the nearest wall of a complex. */
 const gapK = (b, k, x, y) => { let d = 1e9; for (const i of b.hz.mem[k]) { const g = gap(b.city[i], x, y); if (g < d) d = g; } return d; };
@@ -58,6 +58,7 @@ export function houseStep(b, ev) {
   const h = b.hz;
   if (!h || !h.ids.length) return;
   const city = b.city, n = h.ids.length, zone = HOUSE.zone;
+  if (b.tick % STEP === 0) bossStep(b);
   if (b.tick % STEP === 0) {
     const dt = STEP * DT, cnt = [new Array(n).fill(0), new Array(n).fill(0)];
     for (const u of b.units) {
@@ -112,6 +113,138 @@ export function houseKnow(b) {
  *  Returns { k, x, y, hold } (the point to walk to; `hold` once it stands in the area), or null when it knows no house to take (then it marches on to the enemy base). */
 /** How far from a unit a house may be for it to head there (Ben 17.12.2026: only houses in its range, so nobody crosses the field sideways; houses out of reach are ignored and the unit marches on to the enemy end). */
 export const houseReach = (u) => Math.max(700, 2.5 * ((u.card === "rek" ? REKGUN.r : u.w && WEAPONS[u.w] ? WEAPONS[u.w].r : UNITS[u.t].r) || 0));
+
+/** The racketeer's goal: the nearest house his side holds that no other racketeer of his side has taken (one man to a house). He stands in its zone and `extortPay` pays him. */
+export function extortGoal(b, u) {
+  const h = b.hz;
+  if (!h || !h.ids.length || !taker(u)) return null;
+  const claimed = (k) => b.units.some((o) => o !== u && !o.dead && !o.home && o.team === u.team && o.xk === k && WEAPONS[o.w]?.extort);
+  if (u.xk !== undefined && (h.own[u.xk] !== u.team || claimed(u.xk))) delete u.xk; // lost the house, or another man was there first
+  if (u.xk === undefined) {
+    let best = -1, bc = 1e9;
+    for (let k = 0; k < h.ids.length; k++) {
+      if (h.own[k] !== u.team || claimed(k)) continue;
+      const g = gapK(b, k, u.x, u.y);
+      if (g < bc) { bc = g; best = k; }
+    }
+    if (best < 0) return null;
+    u.xk = best;
+  }
+  let c = b.city[h.ids[u.xk]], cd = 1e9;
+  for (const i of h.mem[u.xk]) { const m = b.city[i], d = gap(m, u.x, u.y); if (d < cd) { cd = d; c = m; } }
+  const nx = Math.max(c.x - c.hw, Math.min(c.x + c.hw, u.x)), ny = Math.max(c.y - c.hh, Math.min(c.y + c.hh, u.y));
+  let dx = u.x - nx, dy = u.y - ny, d = Math.sqrt(dx * dx + dy * dy);
+  if (d < 1) { dx = u.team === 0 ? -1 : 1; dy = 0; d = 1; }
+  return { k: u.xk, x: nx + (dx / d) * 50, y: ny + (dy / d) * 50, hold: d <= HOUSE.zone - 15 };
+}
+/** Money of the racketeers standing in the zone of a house their side holds: `rate` per second, booked in the 0.2 s pay step. */
+export function extortPay(b, dt, rate) {
+  const h = b.hz;
+  if (!h || !h.ids.length) return;
+  for (const u of b.units) {
+    if (u.xk === undefined || u.dead || u.home || !WEAPONS[u.w]?.extort || h.own[u.xk] !== u.team) continue;
+    if (gapK(b, u.xk, u.x, u.y) > HOUSE.zone) continue;
+    b.money[u.team] += rate * dt; b.st.income[u.team] += rate * dt;
+  }
+}
+/** Is the Cartel boss of this team moved in (alive, in his house, the house still his)? Income and rate of fire read this. */
+export const bossIn = (b, team) => !!b.hz?.boss?.[team];
+/** The boss's goal: the nearest house his side holds. He stands at its wall; `bossStep` counts the 10 s. */
+export function bossGoal(b, u) {
+  const h = b.hz;
+  if (!h || !h.ids.length || !taker(u)) return null;
+  if (u.bk !== undefined && h.own[u.bk] !== u.team) { delete u.bk; u.bin = 0; }
+  if (u.bk === undefined) {
+    let best = -1, bc = 1e9;
+    for (let k = 0; k < h.ids.length; k++) { if (h.own[k] !== u.team) continue; const g = gapK(b, k, u.x, u.y); if (g < bc) { bc = g; best = k; } }
+    if (best < 0) return null;
+    u.bk = best;
+  }
+  let c = b.city[h.ids[u.bk]], cd = 1e9;
+  for (const i of h.mem[u.bk]) { const m = b.city[i], d = gap(m, u.x, u.y); if (d < cd) { cd = d; c = m; } }
+  const nx = Math.max(c.x - c.hw, Math.min(c.x + c.hw, u.x)), ny = Math.max(c.y - c.hh, Math.min(c.y + c.hh, u.y));
+  let dx = u.x - nx, dy = u.y - ny, d = Math.sqrt(dx * dx + dy * dy);
+  if (d < 1) { dx = u.team === 0 ? -1 : 1; dy = 0; d = 1; }
+  return { k: u.bk, x: nx + (dx / d) * 50, y: ny + (dy / d) * 50, hold: d <= HOUSE.zone - 15 };
+}
+const SLOT = [[1, 0], [0.309, 0.951], [-0.809, 0.588], [-0.809, -0.588], [0.309, -0.951]]; // five places round the boss or his house
+const bossOf = (b, u) => b.units.find((o) => o.id === u.esc && !o.dead && !o.home);
+/** Where a guard stands: round the house while the boss is moving in or has moved in, otherwise round the boss. */
+function guardSpot(b, u, o) {
+  const h = b.hz, s = SLOT[(u.esi ?? 0) % 5];
+  if (h && o.bk !== undefined && o.bin > 0 || (h && h.boss[u.team])) {
+    const k = h.boss[u.team]?.k ?? o.bk, bb = h.bb[k], r = Math.hypot(bb[1] - bb[0], bb[3] - bb[2]) / 2 + 70;
+    return { x: (bb[0] + bb[1]) / 2 + s[0] * r, y: (bb[2] + bb[3]) / 2 + s[1] * r };
+  }
+  return { x: o.x + s[0] * 55, y: o.y + s[1] * 55 };
+}
+export function escortGoal(b, u) {
+  const o = bossOf(b, u);
+  if (!o) { delete u.esc; return null; }
+  const g = guardSpot(b, u, o);
+  return { x: g.x, y: g.y, hold: Math.hypot(g.x - u.x, g.y - u.y) < 30 };
+}
+/** A guard farther than 300 from his place ignores the enemy and walks back. */
+export function escortFar(b, u) {
+  const o = bossOf(b, u);
+  if (!o) return false;
+  const g = guardSpot(b, u, o);
+  return Math.hypot(g.x - u.x, g.y - u.y) > 300;
+}
+/** The boss moves in: BOSS.secs in the area of his house. Dead, or the house lost: the bonuses are gone until the next one moves in. */
+export function bossStep(b) {
+  const h = b.hz;
+  for (const team of [0, 1]) {
+    const u = b.units.find((o) => o.team === team && !o.dead && !o.home && WEAPONS[o.w]?.boss);
+    if (!u || u.bk === undefined || h.own[u.bk] !== team) { h.boss[team] = null; if (u) u.bin = 0; continue; }
+    if (gapK(b, u.bk, u.x, u.y) > HOUSE.zone) { u.bin = 0; continue; }
+    u.bin = (u.bin ?? 0) + STEP * DT;
+    if (u.bin >= BOSS_SECS && !h.boss[team]) h.boss[team] = { k: u.bk, id: u.id };
+  }
+}
+const BOSS_SECS = 10;
+/** The boss's SUV drives to the nearest house of its side; with none, to the nearest free one, else to the nearest at all (`u.ck`). */
+export function bossCarGoal(b, u) {
+  const h = b.hz;
+  if (!h || !h.ids.length || !u.cargo) return null;
+  if (u.ck === undefined || b.tick % 30 === 0) {
+    let best = -1, bc = 1e18;
+    for (let k = 0; k < h.ids.length; k++) {
+      const o = h.own[k], cost = gapK(b, k, u.x, u.y) + (o === u.team ? 0 : o < 0 ? 2500 : 6000);
+      if (cost < bc) { bc = cost; best = k; }
+    }
+    u.ck = best;
+  }
+  let c = b.city[h.ids[u.ck]], cd = 1e9;
+  for (const i of h.mem[u.ck]) { const m = b.city[i], d = gap(m, u.x, u.y); if (d < cd) { cd = d; c = m; } }
+  const nx = Math.max(c.x - c.hw, Math.min(c.x + c.hw, u.x)), ny = Math.max(c.y - c.hh, Math.min(c.y + c.hh, u.y));
+  let dx = u.x - nx, dy = u.y - ny, d = Math.sqrt(dx * dx + dy * dy);
+  if (d < 1) { dx = u.team === 0 ? -1 : 1; dy = 0; d = 1; }
+  return { k: u.ck, x: nx + (dx / d) * 60, y: ny + (dy / d) * 60, hold: d <= HOUSE.zone - 10 };
+}
+const DOORS = [[8, 1], [8, -1], [-6, 1], [-6, -1], [-20, 1], [-20, -1]]; // where the six get out: front and rear doors on both sides, two at the tailgate
+/** Everyone gets out of the boss's SUV at its house (or when it is shot to pieces, or without houses at all). The empty car stays parked until the boss dies (Bene 18.12.2026),
+ *  then it fades away at once like a unit whose time is up (`u.gone`; rt.js takes it away). Returns true when a car is to go. */
+export function bossCarStep(b, ev) {
+  let gone = false;
+  for (const u of b.units) {
+    if (u.t === "bsv" && u.empty && !u.dead && !b.units.some((o) => o.id === u.bid && !o.dead && o.hp > 0)) gone = u.gone = true; // the boss is dead: the car goes
+    if (u.t !== "bsv" || !u.cargo) continue;
+    const h = b.hz, at = !h || !h.ids.length || (u.ck !== undefined && gapK(b, u.ck, u.x, u.y) <= HOUSE.zone);
+    if (!u.dead && u.hp > 0 && !at) continue;
+    const a = u.a ?? (u.team === 1 ? Math.PI : 0), ca = dcos(a), sa = dsin(a);
+    u.cargo.forEach((o, i) => {
+      const [fx, side] = DOORS[i % DOORS.length], sy = side * (i >= 4 ? 8 : 26);
+      o.x = u.x + ca * fx - sa * sy; o.y = u.y + sa * fx + ca * sy; o.a = a + side * 1.4; o.out = b.tick; // out through the doors, turned away from the car
+      b.units.push(o);
+      ev.push({ k: "carout", u: o, car: u.id });
+    });
+    u.bid = u.cargo[0]?.id; // the boss rides first
+    u.cargo = null;
+    if (!u.dead && u.hp > 0) { u.empty = true; u.left = b.tick; } // parked until the boss dies (see above)
+  }
+  return gone;
+}
 
 export function houseGoal(b, u) {
   const h = b.hz;
