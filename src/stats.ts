@@ -132,12 +132,38 @@ export class Stats extends DurableObject<Env> {
       sql.exec("CREATE INDEX IF NOT EXISTS users_rating ON users (rating DESC)");
       sql.exec("CREATE INDEX IF NOT EXISTS matches_pair ON matches (uid, opp_uid, ts)");
       sql.exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)");
+      sql.exec("CREATE TABLE IF NOT EXISTS sound_levels (key TEXT PRIMARY KEY, trim_db REAL NOT NULL, updated_at INTEGER NOT NULL, who TEXT NOT NULL)"); // /sound: dB trim per sound key ("m", "g:<group>", channel ids)
       // once: the board is calculated from all matches played so far (human against human, both signed in)
       if (!sql.exec("SELECT v FROM meta WHERE k = 'rank_v1'").toArray().length) {
         this.rankRebuild();
         sql.exec("INSERT INTO meta (k, v) VALUES ('rank_v1', ?)", String(Date.now()));
       }
     });
+  }
+
+  /** The saved sound levels of the test system (see public/sound-levels.js): { trim: {channel: dB}, group: {id: dB}, master: dB }. */
+  soundLevels(): { trim: Record<string, number>; group: Record<string, number>; master: number; at: number } {
+    const rows = this.ctx.storage.sql.exec("SELECT key, trim_db, updated_at FROM sound_levels").toArray() as { key: string; trim_db: number; updated_at: number }[];
+    const out = { trim: {} as Record<string, number>, group: {} as Record<string, number>, master: 0, at: 0 };
+    for (const r of rows) {
+      if (r.key === "m") out.master = r.trim_db; else if (r.key.startsWith("g:")) out.group[r.key.slice(2)] = r.trim_db; else out.trim[r.key] = r.trim_db;
+      out.at = Math.max(out.at, r.updated_at);
+    }
+    return out;
+  }
+
+  /** Replaces all saved levels by these (0 dB entries are not stored). */
+  soundApply(lv: { trim?: Record<string, number>; group?: Record<string, number>; master?: number }, who: string): number {
+    const sql = this.ctx.storage.sql, now = Date.now();
+    const rows: [string, number][] = [];
+    for (const [k, v] of Object.entries(lv.trim ?? {})) rows.push([k, v]);
+    for (const [k, v] of Object.entries(lv.group ?? {})) rows.push(["g:" + k, v]);
+    if (lv.master) rows.push(["m", lv.master]);
+    this.ctx.storage.transactionSync(() => {
+      sql.exec("DELETE FROM sound_levels");
+      for (const [k, v] of rows) if (v) sql.exec("INSERT INTO sound_levels (key, trim_db, updated_at, who) VALUES (?, ?, ?, ?)", k, v, now, who);
+    });
+    return rows.filter(([, v]) => v).length;
   }
 
   upsertUser(uid: string, name: string, avatar: string | null): void {
