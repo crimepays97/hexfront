@@ -7,8 +7,8 @@ import { simUnit, UNITS, NAR } from "../public/sim.js";
 import { cardPrice, chipPrice, unitOpen, TIER } from "../public/rt-cards.js";
 
 describe("Narco-Pickup (Drug Cartel)", () => {
-  it("is a Tier II cartel card: 250.000, 500 HP, speed 110, no chips, Hoodlum weapon, range 650", () => {
-    expect(UNITS.nar).toMatchObject({ s: 110, hp: 500, r: 650, d: 4, cd: 0.2 });
+  it("is a Tier II cartel card: 250.000, 750 HP, speed 110, no chips, Hoodlum weapon, range 650", () => {
+    expect(UNITS.nar).toMatchObject({ s: 110, hp: 750, r: 650, d: 4, cd: 0.2 });
     expect([TIER.nar, cardPrice("nar"), chipPrice("nar")]).toEqual([2, 250_000, 0]);
     expect(NAR).toMatchObject({ r: 650, d: 4, cd: 0.2 });
     expect(unitOpen("nar", "cartel") && !unitOpen("nar", "aegis")).toBe(true);
