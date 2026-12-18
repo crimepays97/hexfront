@@ -71,6 +71,8 @@ export function houseStep(b, ev) {
     }
     for (let k = 0; k < n; k++) {
       const a = cnt[0][k], e = cnt[1][k];
+      h.cm ??= [];
+      h.cm[k] = a > 0 && e > 0; // contested: both sides stand in the area (the units there go for each other, see `foeAtHouse`)
       if (a && e) continue; // contested: nothing moves
       if (!a && !e) { if (h.cs[k] > 0) { h.cs[k] = Math.max(0, h.cs[k] - dt * 0.5); if (!h.cs[k]) h.ct[k] = -1; } continue; } // nobody there: the progress fades slowly
       const t = a ? 0 : 1;
@@ -260,6 +262,21 @@ export function bossCarStep(b, ev) {
   return gone;
 }
 
+/** Bene 18.12.2026: a man who stands in the area of a house together with an enemy does not wait (they often cannot see each other through the walls and both just
+ *  stood there trying to take the house): he goes for the nearest enemy man in the same area until the two see each other and fight. Remembered for a second. */
+function foeAtHouse(b, u, k) {
+  const keep = u.hf && b.tick < u.hf.t ? b.units.find((o) => o.id === u.hf.id) : null;
+  if (keep && !keep.dead && !keep.home && gapK(b, k, keep.x, keep.y) <= HOUSE.zone) return keep;
+  let best = null, bd = 1e9;
+  for (const o of b.units) {
+    if (o.team === u.team || o.dead || o.home || !taker(o) || gapK(b, k, o.x, o.y) > HOUSE.zone) continue; // `hid` (not seen) does not matter: the men in the area are known to the rules, that is the point
+    const d = (o.x - u.x) * (o.x - u.x) + (o.y - u.y) * (o.y - u.y);
+    if (d < bd) { bd = d; best = o; }
+  }
+  u.hf = best ? { id: best.id, t: b.tick + 60 } : null;
+  return best;
+}
+
 export function houseGoal(b, u) {
   const h = b.hz;
   if (!h || !h.ids.length || !taker(u)) return null;
@@ -285,7 +302,9 @@ export function houseGoal(b, u) {
   let dx = u.x - nx, dy = u.y - ny, d = Math.sqrt(dx * dx + dy * dy);
   if (d < 1) { dx = u.team === 0 ? -1 : 1; dy = 0; d = 1; }
   const stand = 50;
-  return { k: g.k, x: nx + (dx / d) * stand, y: ny + (dy / d) * stand, hold: d <= HOUSE.zone - 15 };
+  const hold = d <= HOUSE.zone - 15;
+  if (hold && h.cm?.[g.k]) { const f = foeAtHouse(b, u, g.k); if (f) return { k: g.k, x: f.x, y: f.y, hold: false, hunt: 1 }; } // an enemy in the same area: go and get him
+  return { k: g.k, x: nx + (dx / d) * stand, y: ny + (dy / d) * stand, hold };
 }
 
 /** What the top bar shows a side: [houses it holds, houses the enemy holds, all houses]. The numbers are the truth for everybody, fog or not (Ben 17.12.2026);

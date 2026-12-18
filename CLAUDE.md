@@ -195,6 +195,11 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - `hal` **Halcón** (nach dem H145M, ohne Hoheitszeichen, Tarnfarben): **Werte von Ben nicht genannt, von der KI an der Cobra orientiert: 600.000 $ (Einheit 580.000 + 2 Mann), 50 Chips, HP 750 (Bene 18.12.2026, vorher 650), Tempo 130, Reichweite 650, MG-Dreiersalve, Boden und Luft, Öl 1,5/s; Name KI-gewählt.** Modell `model-halcon.js`.
 - Alle drei haben Modell und Wrack, Karten-Texte, Admin-Namen. Test `test/cartel-military.test.ts`. Bene baut parallel weitere Kartell-Einheiten: Überschneidungen gemeinsam prüfen.
 
+## Gegner im selben Haus-Gebiet suchen sich (18.12.2026, Bene)
+
+- Stehen Einheiten beider Seiten im Gebiet desselben Hauses (`h.cm[k]`, in `houseStep` gesetzt), bleibt keiner mehr stehen: `houseGoal` gibt dann ein Ziel `{ x, y, hold: false, hunt: 1 }` auf den **nächsten Gegner im selben Gebiet** zurück (`foeAtHouse`, wird 1 s gemerkt), bis sich beide sehen und der normale Kampf übernimmt. Vorher haben sich Männer an gegenüberliegenden Hausseiten, durch die Wände unsichtbar, beide beim Einnehmen blockiert (Streit: nichts bewegt sich) und warteten, bis andere kamen.
+- Wichtig: das Ziel ignoriert `hid` (Nebel/nicht gesehen), denn genau diese Männer sehen sich nicht; die Regel kennt alle Männer im Gebiet. Test in `test/houses.test.ts` („two enemies in the area of one house“).
+
 ## Scorcher gepanzert, Tier II (18.12.2026, Bene)
 
 - Scorcher (`flame`): **Tier I (1 Bestellplatz, nach kurzem Tier II wieder zurück, Bene 18.12.2026), 180.000 $, 200 HP** (vorher 75.000, 180 HP). Neues Modell: schwere Feuerschutz-Panzerung (`scorcherArmor` in `model-soldier.js`): Kürass aus dunklem Stahl mit orangem Warnstreifen, Schulterpanzer, Schritt-Schurz, Kragen, geschlossener Helm mit dunklem Visier und glühendem orangem Schlitz, dazu die Tanks auf dem Rücken wie bisher.
