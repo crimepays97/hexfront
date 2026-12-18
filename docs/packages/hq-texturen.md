@@ -323,3 +323,14 @@ Bilder: `hq-texturen/fahnen-gewebe.jpg`, `hq-texturen/schatten-normal-gegen-hq.j
 1. `public/hq-ground.js` (eingehängt in `render3d.js`, `hqUniforms` aus `hq-tex.js`): die Farben des gemalten Bodens bleiben; darüber liegen nach der Lage die vorhandenen Bilder `gravelly_sand` (überall) und `dry_ground_01` (wo die Malerei dunkel ist: Wege und dunkler Stadtgrund), dazu dasselbe Sandbild groß gegen sichtbare Wiederholung und die Unebenheit fürs Licht. Solange der Modus aus ist, bleibt der Shader der alte.
 2. **Gemessen:** `HQ=1 node test/world-shots.mjs perf` 9,1 / 11,7 / 10,0 ms (Median; ein Lauf, während eine andere Sitzung auf dem Rechner arbeitete); `node test/hq-switch.mjs`, `node test/hq-game.mjs`, Normal- und Performance-Bild ohne Fehler.
 3. **Offen:** Bildzeit bei 1080p auf ruhigem Rechner nachmessen; Stärke und Korngröße nach Bens Blick.
+
+## Stufe 10: Kasernenreihe hinter der eigenen Linie (18.12.2026)
+
+- **Problem:** Die Kaserne trug im HQ-Modus schon Bilder, aber die falschen: ihre Sandtöne liegen so eng beieinander, dass die Faustregel Lehmwände, Sandsäcke und Erdwälle als lackiertes Metall las, Zelte als Stahl, zwei Container als Glas.
+- **Intent:** Jedes Teil der Kaserne zeigt die Oberfläche, aus der es ist; das gilt auch für den feineren Neubau der anderen Sitzung.
+- **Goal:** Wände Lehmputz, Zelte und Sandsäcke Gewebe, Erdfüllung Sand, Container Wellblech.
+
+1. `public/hq-base.js`, Tabelle `CAMP`: die Farben aus `desert-barracks.js` sind nach dem Teil benannt (33 Farbwerte, 7 Materialien). Nur HQ-Modus; die Farbe selbst ändert sich nie.
+2. **Für den Neubau der Kaserne:** Die Zuordnung hängt am Farbwert. Bleiben die Palette-Konstanten oben in `desert-barracks.js` (`SD`, `CV`, `BAG`, `EARTH`, `RUST`), greift sie von selbst. Jede neue Farbe braucht eine Zeile in `CAMP`, sonst rät die Faustregel.
+3. **Geprüft:** vier Nahaufnahmen der Reihe im HQ-Modus, Konsole ohne Fehler; `node test/hq-switch.mjs` ohne Fehler.
+4. **Offen:** nach dem Neubau der anderen Sitzung die Farben neu abgleichen.

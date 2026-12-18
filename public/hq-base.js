@@ -21,6 +21,18 @@ const NAMED = {
   sand: 'b59a6e c4ae85',
   none: 'fff1c0',
 };
+// the barracks row of the desert (desert-barracks.js): its sand tones lie so close together that the rule of thumb below took adobe walls, sandbags and
+// heaped earth for painted metal and the tents for steel. Named here by what the part is (walls SD.., tents and bags CV/BAG, earth EARTH, containers).
+const CAMP = {
+  plaster: 'cdb086 bf9f74 d9c096 b39668',
+  canvas: 'a39a6c 7d7a52 c8b98c 8f8a62 b2a57a b9a679 a8956a 7a7752 5d6046 c9b27f',
+  sand: 'b89a6c a98c60 c2a676 9c8157 b3996d',
+  corrugated: 'a9946a 9b6a4a b0a078 5f6f78 4a5d6a 8a7a58',
+  rust: '8a5a3a',
+  woodOld: '6b5a3a',
+  steel: '2a2620',
+};
+for (const [k, v] of Object.entries(CAMP)) for (const h of v.split(' ')) if (M[k] !== undefined && !Object.values(NAMED).join(' ').split(' ').includes(h)) NAMED[k] = NAMED[k] ? NAMED[k] + ' ' + h : h;
 const BY_HEX = new Map(Object.entries(NAMED).flatMap(([k, v]) => v.split(' ').map((h) => [h, M[k]])));
 const _c = new THREE.Color(), _h = {};
 /** What a part of this colour (sRGB hex without #) is most likely made of. */
