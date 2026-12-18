@@ -4,7 +4,7 @@
 // arched doors with steps, balconies, awnings, parapets with horns or merlons, water spouts with their streaks, beam ends, an outside stair,
 // drifts of sand at the foot of the walls and the life on the roofs (tanks, dishes, washing, rugs, pots, a pergola with cushions ...).
 // Everything random comes from c.seed, so both browsers build the same town. Picture only: nothing here is read by the simulation.
-import { mixc, shade, vary, rng, pick, mt } from './world-kit.js';
+import { mixc, shade, vary, rng, pick, mt, ly } from './world-kit.js';
 import { M } from './world-mats.js';
 import { agave } from './world-plants.js';
 import { Q } from './sim.js';
@@ -152,7 +152,7 @@ export function buildHouse(k, c, P, city = []) {
   const pStyle = Math.floor(q() * 4), pCol = mixc(q() < 0.5 ? wall : wall2, P.edge, 0.35 + q() * 0.4), capCol = q() < 0.5 ? P.trim : shade(pCol, 1.15);
   const deck = (x, y, L, Wd, z, walls) => {
     mt(M.roofFlat); k.box(x, y, L - 1, Wd - 1, z, 1.5, roofC);
-    for (let i = 0, n = 2 + Math.floor((L * Wd) / 5000); i < n; i++) { const px = x + (q() - 0.5) * (L - 30), py = y + (q() - 0.5) * (Wd - 30), a = 7 + q() * 12, b = 6 + q() * 10, cc = vary(mixc(roofC, q() < 0.5 ? '#6a5238' : '#b89a6c', 0.4), q, 0.1); k.quad([px - a, py - b, z + 1.75], [px + a * (0.7 + q() * 0.5), py - b * (0.7 + q() * 0.5), z + 1.75], [px + a, py + b, z + 1.75], [px - a * (0.7 + q() * 0.5), py + b * (0.8 + q() * 0.4), z + 1.75], cc, [px, py, z - 9]); }
+    for (let i = 0, n = 2 + Math.floor((L * Wd) / 5000); i < n; i++) { const px = x + (q() - 0.5) * (L - 30), py = y + (q() - 0.5) * (Wd - 30), a = 7 + q() * 12, b = 6 + q() * 10, cc = vary(mixc(roofC, q() < 0.5 ? '#6a5238' : '#b89a6c', 0.4), q, 0.1); ly(1 + (i % 2)); k.quad([px - a, py - b, z + 1.75], [px + a * (0.7 + q() * 0.5), py - b * (0.7 + q() * 0.5), z + 1.75], [px + a, py + b, z + 1.75], [px - a * (0.7 + q() * 0.5), py + b * (0.8 + q() * 0.4), z + 1.75], cc, [px, py, z - 9]); } ly(0);
     const ph = pStyle === 2 ? 5 : 6 + q() * 3, th = 3;
     mt(M.plasterCrack); k.box(x, y - Wd / 2 + th / 2, L, th, z, ph, pCol); k.box(x, y + Wd / 2 - th / 2, L, th, z, ph, pCol); k.box(x - L / 2 + th / 2, y, th, Wd - 2 * th, z, ph, pCol); k.box(x + L / 2 - th / 2, y, th, Wd - 2 * th, z, ph, pCol);
     if (pStyle === 1) for (const sx of [-1, 1]) for (const sy of [-1, 1]) k.frustum(x + sx * (L / 2 - 2.2), y + sy * (Wd / 2 - 2.2), z + ph, 3.4, 0.9, 8 + q() * 3, capCol, 4, { rot: 0.785 }); // horns on the corners
@@ -162,7 +162,7 @@ export function buildHouse(k, c, P, city = []) {
       if (q() < 0.35) continue; const u = (q() - 0.5) * (f.len - 26), wc = f === upper[f.fi] ? wall2 : wall;
       if (blocked(f, u, 4, z / FL - 0.6)) continue;
       mt(M.woodOld); fb(k, f, u, z - 3.4, 2.6, 2, 6 + q() * 3, pick(q, [P.wood, '#8e5535', '#6b6f72']));
-      const len = 16 + q() * 22; mt(M.plaster); k.quad(fp(f, u - 1.6, z - 3.4, 0.3), fp(f, u + 1.6, z - 3.4, 0.3), fp(f, u + 0.6 + q() * 2, z - 3.4 - len, 0.3), fp(f, u - 0.6 - q() * 2, z - 3.4 - len, 0.3), wc, [f.cx, f.cy, z], [shade(wc, 0.7), shade(wc, 0.7), wc, wc]);
+      const len = 16 + q() * 22; mt(M.plaster); ly(1); k.quad(fp(f, u - 1.6, z - 3.4, 0.3), fp(f, u + 1.6, z - 3.4, 0.3), fp(f, u + 0.6 + q() * 2, z - 3.4 - len, 0.3), fp(f, u - 0.6 - q() * 2, z - 3.4 - len, 0.3), wc, [f.cx, f.cy, z], [shade(wc, 0.7), shade(wc, 0.7), wc, wc]); ly(0);
     }
   };
   deck(tx, ty, tw, td, top, fl >= 2 ? upper : lower);
@@ -178,21 +178,23 @@ export function buildHouse(k, c, P, city = []) {
     for (let i = 0, n = Math.floor((f.len * hgt) / 3600) + (q() < 0.6 ? 1 : 0); i < n; i++) {
       const u = (q() - 0.5) * (f.len - 34), z = zb + 6 + q() * Math.max(4, hgt - 40), a = 8 + q() * 16, b = 7 + q() * 14, cc = vary(mixc(wc, pick(q, P.walls), 0.45), q, 0.08);
       if (blocked(f, u, a, z / FL)) continue;
-      mt(M.plasterOld); k.quad(fp(f, u - a, z - b * (0.6 + q() * 0.4), 0.3), fp(f, u + a * (0.7 + q() * 0.3), z - b, 0.3), fp(f, u + a, z + b * (0.6 + q() * 0.4), 0.3), fp(f, u - a * (0.7 + q() * 0.3), z + b, 0.3), cc, [f.cx, f.cy, z]);
+      mt(M.plasterOld); ly(1 + (i % 2)); k.quad(fp(f, u - a, z - b * (0.6 + q() * 0.4), 0.3), fp(f, u + a * (0.7 + q() * 0.3), z - b, 0.3), fp(f, u + a, z + b * (0.6 + q() * 0.4), 0.3), fp(f, u - a * (0.7 + q() * 0.3), z + b, 0.3), cc, [f.cx, f.cy, z]);
     }
+    ly(0);
     if (f.z0 < 1 && q() < 0.45 && f.len > 50) { // bare bricks low on the wall, mostly near a corner
       const u0 = (q() < 0.5 ? -1 : 1) * (f.len / 2 - 14 - q() * 16), z0 = 9 + q() * 16, rows = 3 + Math.floor(q() * 3);
       if (!blocked(f, u0, 14, 0)) {
-        mt(M.mudbrick); k.quad(fp(f, u0 - 13, z0 - 3, 0.35), fp(f, u0 + 12, z0 - 2, 0.35), fp(f, u0 + 9, z0 + rows * 3.4 + 2, 0.35), fp(f, u0 - 10, z0 + rows * 3.4 + 4, 0.35), shade(wc, 0.74), [f.cx, f.cy, z0]);
+        mt(M.mudbrick); ly(2); k.quad(fp(f, u0 - 13, z0 - 3, 0.35), fp(f, u0 + 12, z0 - 2, 0.35), fp(f, u0 + 9, z0 + rows * 3.4 + 2, 0.35), fp(f, u0 - 10, z0 + rows * 3.4 + 4, 0.35), shade(wc, 0.74), [f.cx, f.cy, z0]); ly(3);
         for (let j = 0; j < rows; j++) for (let i = 0, n = 3 + Math.floor(q() * 2); i < n; i++) { const u = u0 - 9 + i * 6.2 + (j % 2) * 3 + q(), z = z0 + j * 3.4; if (q() < 0.2) continue; fq(k, f, u, z, u + 5.2, z + 2.6, 0.6, vary(pick(q, BRICK), q, 0.15)); }
       }
     }
+    ly(0);
     if (q() < 0.4) { // a crack running down from the top
       let u = (q() - 0.5) * (f.len - 30), z = f.z1 - 4; const cc = shade(wc, 0.55);
-      mt(M.none); if (!blocked(f, u, 6, z / FL - 0.3)) for (let i = 0, n = 3 + Math.floor(q() * 3); i < n; i++) { const u1 = u + (q() - 0.5) * 9, z1 = z - (7 + q() * 10), wd = 0.75 - i * 0.1; k.quad(fp(f, u - wd, z, 0.45), fp(f, u + wd, z, 0.45), fp(f, u1 + wd * 0.7, z1, 0.45), fp(f, u1 - wd * 0.7, z1, 0.45), cc, [f.cx, f.cy, z]); u = u1; z = z1; }
+      mt(M.none); ly(3); if (!blocked(f, u, 6, z / FL - 0.3)) for (let i = 0, n = 3 + Math.floor(q() * 3); i < n; i++) { const u1 = u + (q() - 0.5) * 9, z1 = z - (7 + q() * 10), wd = 0.75 - i * 0.1; k.quad(fp(f, u - wd, z, 0.45), fp(f, u + wd, z, 0.45), fp(f, u1 + wd * 0.7, z1, 0.45), fp(f, u1 - wd * 0.7, z1, 0.45), cc, [f.cx, f.cy, z]); u = u1; z = z1; }
     }
   };
-  lower.forEach((f) => skin(f, wall)); upper.forEach((f) => skin(f, wall2));
+  lower.forEach((f) => { skin(f, wall); ly(0); }); upper.forEach((f) => { skin(f, wall2); ly(0); });
 
   // ---- the door (arched or square) with steps, sometimes a lamp, an awning, pots, a bench or a mat
   const free = lower.filter((f) => !f.blk.some((b) => b[0] < 20 && b[1] > -20));

@@ -24,6 +24,11 @@ export const mt = (id) => { const was = CUR; CUR = id | 0; return was; };
 // wood and cloth (hq-tex.js picks another picture, size and tint by it). city3d.js sets it per house; everything else is variant 0.
 let VAR = 0;
 export const mv = (v) => { VAR = (v & 3) << 6; };
+// Thin pieces that lie on a face (plaster patches, bare bricks, cracks, repair patches of a roof) say in which layer they lie: 0 = the face
+// itself, 1..3 above it (attribute aLay). They sit only a third of a unit off the wall, which the depth buffer cannot tell apart from the wall
+// at a distance, so two of them flicker through each other. Only the high-quality mode reads it (hq-tex.js lifts each layer a little).
+let LAY = 0;
+export const ly = (n) => { LAY = n | 0; };
 
 // an icosahedron (12 corners, 20 faces) and an octahedron for the round things
 const T = (1 + Math.sqrt(5)) / 2, IL = Math.hypot(1, T);
@@ -33,7 +38,7 @@ const OCT_V = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -
 const OCT_F = [[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]];
 
 export function makeWorldKit(S) {
-  const P = [], N = [], C = [], W = [], MT = [];
+  const P = [], N = [], C = [], W = [], MT = [], LY = [];
   let windy = false;
   const k = {
     phase: 0, count: 0, S,
@@ -49,7 +54,7 @@ export function makeWorldKit(S) {
       P.push(ax, ay, az, bx, by, bz, cx, cy, cz); N.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
       C.push(ca[0], ca[1], ca[2], cb[0], cb[1], cb[2], cc[0], cc[1], cc[2]);
       if (wa || wb || wc) windy = true;
-      W.push(wa, k.phase, wb, k.phase, wc, k.phase); MT.push(CUR | VAR, CUR | VAR, CUR | VAR); k.count++;
+      W.push(wa, k.phase, wb, k.phase, wc, k.phase); MT.push(CUR | VAR, CUR | VAR, CUR | VAR); LY.push(LAY, LAY, LAY); k.count++;
     },
     quad(a, b, c, d, col, ref, cols) { k.tri(a, b, c, col, ref, cols && [cols[0], cols[1], cols[2]]); k.tri(a, c, d, col, ref, cols && [cols[0], cols[2], cols[3]]); },
     /** A flat many-cornered face round its first point. */
@@ -95,6 +100,7 @@ export function makeWorldKit(S) {
       g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(C), 3));
       if (windy) g.setAttribute('aWind', new THREE.BufferAttribute(new Float32Array(W), 2));
       g.setAttribute('aMat', new THREE.BufferAttribute(new Uint8Array(MT), 1));
+      g.setAttribute('aLay', new THREE.BufferAttribute(new Uint8Array(LY), 1));
       g.computeBoundingSphere(); g.computeBoundingBox();
       return g;
     },
