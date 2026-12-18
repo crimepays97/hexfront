@@ -198,7 +198,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 ## Hoodlum-Waffengeräusch (seit 18.12.2026, Bene)
 
 - Das Geräusch der Uzi (Hoodlum, Narco-Pickup-Schützen: `sfx('uzi')` in `game.js`) ist eine echte Aufnahme aus Benes Datei „UZI sound effects.mp3“, geschnitten zu `public/audio/uzi-loop.wav` (Mono, 44,1 kHz, 253 KB): Anfang 0,517 s, Schleife 1,432 s, Ausklang 0,921 s. Das Schleifenende ist in den Ton vor dem Schleifenanfang übergeblendet (20 ms), also nahtlos über `loopStart`/`loopEnd`.
-- `uzi-sfx.js`: eine Stimme je Schützengruppe (Abstand < 400 Feldeinheiten, höchstens 3). Solange Feuer-Ereignisse kommen, läuft Anfang + Schleife; 0,14 s nach dem letzten blendet sie aus und der Ausklang spielt. Bis die Datei geladen ist (beim Start des Tons), gilt die alte synthetische Uzi. Das Tempo der Aufnahme (ca. 25 Schuss/s) ist schneller als die echte Feuerrate (5/s); gewollt als Vollauto-Klang.
+- `uzi-sfx.js`: eine Stimme je Schützengruppe (Abstand < 400 Feldeinheiten, höchstens 3). Solange Feuer-Ereignisse kommen, läuft Anfang + Schleife; 0,14 s nach dem letzten blendet sie aus und der Ausklang spielt. Bis die Datei geladen ist (beim Start des Tons), gilt die alte synthetische Uzi. Das Tempo der Aufnahme (ca. 25 Schuss/s) ist schneller als die echte Feuerrate (10/s seit 18.12.2026, vorher 5/s); gewollt als Vollauto-Klang.
 - Quelldatei wird nicht im Repo abgelegt (nur das geschnittene WAV).
 
 ## Drogenlabor (Kartell-Gebäude, 18.12.2026, Bene)
@@ -242,7 +242,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Hubschrauber: Dreier-Salve, drei Schüsse zu je 20 im Abstand von 0,1 s (60 je Salve), danach 0,5 s Pause (`salvo`, `gap` in `UNITS.dro`).
 - Reichweiten: Artillerie 1750 (alle 5,33 s, Geschosse 475 px/s, Flächenschaden-Radius 250 mit sichtbarer Druckwelle), Cobra 650, Mosquito 800 (Minigun, Boden und Luft, 15 Schaden alle 0,2 s, Kugeln 3164 px/s; der Lauf hebt sich bei Luftzielen). Eine eigene Flugabwehr-Einheit gibt es seit 14.12.2026 nicht mehr.
 
-- Gangster/Hoodlum (`uzi`, seit 17.12.2026 VERSION 210 nur noch für das Drogenkartell bestellbar; ohne Fraktion, also im Tutorial, für alle): 30.000, 60 HP, 4 Schaden alle 0,2 s, Reichweite 500, Tempo 75, nur Boden (Werte aus `sim.js` gemessen 17.12.2026; die frühere Angabe 300 / 90 war veraltet).
+- Gangster/Hoodlum (`uzi`, seit 17.12.2026 VERSION 210 nur noch für das Drogenkartell bestellbar; ohne Fraktion, also im Tutorial, für alle): 30.000, 60 HP, 3 Schaden alle 0,1 s (Bene 18.12.2026, vorher 4 alle 0,2 s), Reichweite 500, Tempo 75, nur Boden (Werte aus `sim.js` gemessen 17.12.2026; die frühere Angabe 300 / 90 war veraltet).
 
 ## Ablaufdatum (seit 14.12.2026)
 

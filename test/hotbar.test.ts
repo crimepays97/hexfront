@@ -189,7 +189,7 @@ describe("card tip with research", () => {
     const { cardTip } = await import("../public/card-tip.js");
     const up = (key: string, research: object) => [...cardTip(key, "de", research).matchAll(/<b class="ct-up">([^<]*) <i /g)].map((m) => m[1]);
     expect(up("uzi", {})).toEqual([]);
-    expect(up("uzi", { diy: true })).toEqual(["0,17 s"]);
+    expect(up("uzi", { diy: true })).toEqual(["0,08 s"]);
     expect(up("ak", { combat: true })).toEqual(["800", "75"]);
     expect(up("kol", { kevlar: true })).toEqual([]);
     expect(up("kol", { armor: true })).toEqual(["1.440"]);
