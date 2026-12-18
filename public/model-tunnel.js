@@ -19,9 +19,8 @@ export function buildTunnel({ g, mat, S, sh, exit, big }) {
   const base = new THREE.Group();
   g.add(base);
   const b = parts(S);
-  if (!exit) entrance(b, sh); else hidden(b);
+  if (big) bigExit(b, sh); else if (!exit) entrance(b, sh); else hidden(b);
   b.flush(base, mat);
-  if (big) base.scale.setScalar(1.9); // the large exit (tex): the same timber mouth, nearly twice as big
   return {};
 }
 
@@ -79,4 +78,45 @@ function hidden(b) {
   // earth clumps piled on the boards and along the rim, to break the outline
   for (const [x, y, z, l, w, c] of [[-1.0, -3.4, 2.4, 3.2, 2.4, DIRT], [3.0, 2.8, 2.2, 2.6, 2.2, DIRT_D], [-5.8, 2.6, 0.5, 3.4, 2.6, DIRT], [6.4, -6.4, 0.5, 3.0, 2.4, DIRT_D], [-7.4, -5.4, 0.5, 3.4, 2.4, DIRT], [8.0, 4.6, 0.5, 3.0, 2.2, DIRT]]) b.bev(x, y, l, w, GZ + z - 0.5, 1.0, c, 0.35);
   b.bag(8.0, -1.0, GZ, 0.9, '#8f8665', 4.6, 3.0, 1.5); // one old sack half hidden under the earth
+}
+
+/** The large exit (tex, Ben 17.12.2026): a vehicle ramp coming up out of the ground. Earth walls grow from the open front (low) to the black timber portal at the back
+ *  (high), the planked floor darkens towards the portal, so from above it reads as a ramp that runs down under the earth. 34 wide and 62 long, trucks and tanks fit. x forward (towards the enemy). */
+function bigExit(b, sh) {
+  const X0 = -18, X1 = 38, HW = 13.6, WH = 11; // portal at X0, open end at X1, half width, wall height at the portal
+  const hAt = (x) => 1 + (WH - 1) * ((X1 - x) / (X1 - X0)); // wall height along the ramp
+  // earth round the ramp: a low mound behind the portal and flanking banks
+  b.bev(-26, 0, 22, 50, GZ, 9, DIRT_D, 3);
+  for (const sg of [-1, 1]) b.hull([[X1, sg * 17, GZ], [X1, sg * 26, GZ], [X0 - 6, sg * 17, GZ], [X0 - 6, sg * 26, GZ], [X1, sg * 17, GZ + 1.4], [X1, sg * 22, GZ + 1.0], [X0 - 6, sg * 17, GZ + WH - 1], [X0 - 6, sg * 22, GZ + WH - 3]], DIRT);
+  // the planked floor: eight strips, brighter at the open end, nearly black at the portal (it runs down into the dark)
+  const FLOOR = ['#8d7248', '#806741', '#705a38', '#5c4a2f', '#483a25', '#34291a', '#201a11', '#120f0a'];
+  for (let i = 0; i < 8; i++) b.box(X1 - 3.5 - i * 7, 0, 7.1, HW * 2, GZ + 0.08, 0.2, FLOOR[i]);
+  for (let x = X1 - 4; x > X0 + 3; x -= 5.6) b.box(x, 0, 0.9, HW * 2 - 1, GZ + 0.3, 0.22, x > 14 ? BOARD_D : '#1d170f'); // cross planks
+  for (const sg of [-1, 1]) { // two wheel tracks pressed into the planks
+    b.box(8, sg * 6.4, 52, 2.8, GZ + 0.26, 0.06, '#2b2217');
+  }
+  b.box(X1 - 4, 0, 1.2, HW * 2, GZ + 0.34, 0.1, sh.C); b.box(X1 - 8.4, 0, 1.2, HW * 2, GZ + 0.34, 0.1, sh.C); // two bands in the colour of the side across the entrance
+  // the retaining walls: a timber and earth wedge each side, growing towards the portal, posts every 9, logs along the top, sandbags on the crest
+  for (const sg of [-1, 1]) {
+    b.hull([[X1, sg * HW, GZ], [X1, sg * (HW + 2.8), GZ], [X0, sg * HW, GZ], [X0, sg * (HW + 2.8), GZ], [X1, sg * HW, GZ + 1], [X1, sg * (HW + 2.8), GZ + 1], [X0, sg * HW, GZ + WH], [X0, sg * (HW + 2.8), GZ + WH]], PAL.WOOD_D);
+    for (let x = X1 - 3; x >= X0 + 2; x -= 9) {
+      b.tube([x, sg * (HW - 0.2), GZ], [x, sg * (HW - 0.2), GZ + hAt(x) + 0.6], 0.62, 0.55, PAL.WOOD, 6);
+      b.tube([x, sg * (HW - 0.2), GZ + hAt(x) * 0.55], [x - 6, sg * (HW - 0.2), GZ + hAt(x - 6) * 0.55], 0.3, 0.3, PAL.WOOD_D, 5); // a rail between the posts
+    }
+    b.tube([X1, sg * (HW + 1.4), GZ + 1.3], [X0, sg * (HW + 1.4), GZ + WH + 0.4], 0.8, 0.8, PAL.WOOD, 7); // the top log
+    const SB = [PAL.BAG, PAL.BAG_D, PAL.BAG_L];
+    for (let i = 0; i < 7; i++) { const x = X1 - 6 - i * 7.2; b.bag(x, sg * (HW + 1.4), GZ + hAt(x) + 1.1, 0.04 * sg, SB[i % 3], 6.4, 3.4, 2.2); }
+  }
+  // the portal: a black face with a heavy timber frame and a lintel, an earth roof on top
+  b.box(X0 + 0.4, 0, 0.8, HW * 2, GZ + 0.1, WH - 1, PIT);
+  for (const sg of [-1, 1]) b.tube([X0 + 1.6, sg * (HW - 0.4), GZ], [X0 + 1.6, sg * (HW - 0.4), GZ + WH - 1.2], 1.1, 1.0, PAL.WOOD, 7);
+  b.tube([X0 + 1.6, -HW - 0.6, GZ + WH - 1.4], [X0 + 1.6, HW + 0.6, GZ + WH - 1.4], 1.2, 1.2, PAL.WOOD_D, 8);
+  b.tube([X0 + 1.6, -HW, GZ + WH - 4.4], [X0 + 1.6, HW, GZ + WH - 4.4], 0.5, 0.5, PAL.WOOD, 6); // a second beam under the lintel
+  for (const sg of [-1, 1]) b.tube([X0 + 1.6, sg * (HW - 0.4), GZ + 3.4], [X0 + 1.6, sg * 5, GZ + WH - 4.4], 0.35, 0.35, PAL.WOOD_D, 5); // braces
+  b.bev(X0 - 1, 0, 7, HW * 2 + 6, GZ + WH - 1, 2.4, DIRT, 1.2); // the earth roof over the portal
+  // a flag in the colour of the side on a tall pole at the open end, a few crates and barrels
+  b.tube([X1 - 2, HW + 3.4, GZ], [X1 - 2, HW + 3.4, GZ + 26], 0.4, 0.3, PAL.STEEL, 6);
+  b.hull([[X1 - 2, HW + 3.6, 25.6], [X1 - 2, HW + 3.6, 20.6], [X1 - 2, HW + 10.4, 23], [X1 - 2.3, HW + 3.6, 25.6], [X1 - 2.3, HW + 3.6, 20.6], [X1 - 2.3, HW + 10.4, 23]], sh.C);
+  b.crate(X1 - 6, -HW - 5, GZ, 0.2, 5.4, 4.2, 3.4, PAL.WOOD, PAL.WOOD_D); b.crate(X1 - 11, -HW - 4.6, GZ, -0.1, 5.0, 3.8, 3.0, PAL.OLIVE_D, PAL.OLIVE);
+  b.disc(X1 - 14, -HW - 5.4, GZ, 4.8, 1.9, PAL.OLIVE_L, 9);
 }

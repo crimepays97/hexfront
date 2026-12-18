@@ -4,7 +4,7 @@
 //   fallWrecks(decals, tick, PT, dt, WS)  decals: the map of render3d.js (wreck -> group; the hull carries userData.fall = wreck)
 import { DT } from './sim.js';
 
-const AIR = { dro: 62, dhe: 62, vos: 62, bmb: 62 }; // flight height in field units, as drawn in render3d.js
+const AIR = { dro: 62, dhe: 62, vos: 62, hal: 62, bmb: 62 }; // flight height in field units, as drawn in render3d.js
 const DROP = 0.95, BOUNCE = 0.3; // seconds of the fall and of the one bounce after it
 const frac = (v) => v - Math.floor(v);
 
