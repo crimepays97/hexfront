@@ -40,6 +40,13 @@
 #studydone .res-art{width:176px;height:110px}
 #studydone small{text-transform:uppercase;letter-spacing:.16em;color:#6ee7a0;font-weight:700}
 #studydone b{font-size:22px}
+#studydone .res-static{display:none;position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.35) 0 1px,rgba(0,0,0,.45) 1px 2px),repeating-linear-gradient(90deg,rgba(255,255,255,.15) 0 2px,transparent 2px 5px)}
+#studydone.st-in .res-static{display:block;animation:res-static-in .6s steps(6) forwards}
+#studydone.st-out .res-static{display:block;animation:res-static-out .6s steps(6) forwards}
+#studydone.st-in>*:not(.res-static),#studydone.st-out>*:not(.res-static){animation:res-flick .6s steps(4)}
+@keyframes res-static-in{0%{opacity:1;transform:translateX(0)}35%{opacity:.7;transform:translateX(-4px)}70%{opacity:.25;transform:translateX(3px)}100%{opacity:0;transform:none}}
+@keyframes res-static-out{0%{opacity:0}40%{opacity:.9;transform:translateX(4px)}75%{opacity:.6;transform:translateX(-3px)}100%{opacity:1;transform:none}}
+@keyframes res-flick{0%{opacity:.2}50%{opacity:.8}100%{opacity:1}}
 
 /* the window of a clicked house (house-win.js) uses the same frame as the building windows */
 #yardwin .hw-hp{height:10px;border:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73% / .6);background:rgba(0,0,0,.35)}

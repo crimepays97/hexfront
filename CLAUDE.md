@@ -203,6 +203,12 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Eine Aufnahme `public/audio/tigr-mg.wav` (mono 44,1 kHz, 16 Einzelschüsse zu je 0,1167 s = die Schussfolge der Aufnahme (8,6 Schuss/s); das Nachladen am Anfang der Quelldatei ist nicht enthalten), Modul `public/tigr-sfx.js` (`tigrShot`, `preloadTigr`; ein Schuss je Feuer-Ereignis, nie zweimal derselbe hintereinander, Höhe ±3 %, Lautstärke ±10 %). Schlüssel `tgr` für `u.t==='tgr'` (nur der Tigr; der APC bleibt beim alten `sol`), Drossel 120 ms. **Feuerrate des Tigr passend dazu: `cd 0.1167` (7 Ticks), Schaden 10 statt 30 alle 0,35 s** (gleiche Schadensrate von rund 86/s). Quell-MP3 nicht im Repo.
 
+## Forschungs-Abschluss: Upgrade-Sound mit Rausch-Effekt (18.12.2026, Bene)
+
+- Nur **Deutsch** (`LANG=='de'`): wenn eine eigene Forschung fertig ist (`studyDone` in `game.js`, nur für das eigene Team), spielt `public/audio/upgrade.wav` (13,77 s, aus `NMT _ de_upgrade.mp3`, ab 21,5 s geschnitten, Stille vorne weg) über `playUpgrade` in `public/upgrade-sfx.js`.
+- Das Funkrauschen am Anfang (0–1,5 s) und am Ende (ab etwa 11,5 s) blendet das Infofenster `#studydone` mit einem Rausch-Effekt ein und aus: Klasse `st-in` (Start) bzw. `st-out` (ab 11,5 s), CSS-Keyframes `res-static-in/out` und `.res-static` in `yard.css`. Das Fenster bleibt die ganze Länge des Sounds (13,8 s) sichtbar; in anderen Sprachen bleibt es bei 3,2 s und ohne Ton.
+- Ist die Datei noch nicht geladen, bleibt der Ton stumm, das Fenster läuft aber mit der Rauschzeit. Die Schnittpunkte sind aus der Lautstärke geschätzt (Radio-Ende etwa bei 33 s der Quelle); bei Bedarf in `UPGRADE_STATIC_OUT` und `upgrade.wav` nachjustieren.
+
 ## Ochotnik: Scharfschützen-Schuss mit Nachladen (18.12.2026, Bene)
 
 - Eine Aufnahme `public/audio/ochotnik.wav` (mono 44,1 kHz; Repetieren/Verschluss 0–1,1 s, Schuss ab 1,1 s, 1,6 s lang), Modul `public/ochotnik-sfx.js` (`ochotnikShot`, `preloadOchotnik`; Zufallshöhe ±3 %, Lautstärke ±10 %). Schlüssel `och` für `u.w==='snk'` (Ochotnik; der Terra-Firma-Scharfschütze `snp` behält den alten Klang). Der Schuss spielt beim Abfeuern, **0,9 s später** das Repetieren (60 % Lautstärke) als Nachladegeräusch zwischen zwei Schüssen (er schießt nur alle 5,5 s). Quell-MP3 nicht im Repo.
