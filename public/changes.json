@@ -3731,6 +3731,27 @@
           "text": "Lagebriefing: kein weißes Aufflackern mehr"
         }
       ]
+    },
+    {
+      "id": "menue-tester-hinweis",
+      "status": "test",
+      "version": 373,
+      "theme": "Menü",
+      "icon": "info",
+      "title": "Hauptmenü: Hinweis an Tester",
+      "what": "Im Hauptmenü steht unter „Discord-Server beitreten“ ein kurzer Hinweis: Danke fürs Testen, wer zum ersten Mal spielt, soll das Tutorial machen und danach gegen einen leichten Bot spielen. Gruß von Ben & Benedict. Deutsch und Englisch.",
+      "try": "Hauptmenü öffnen und nach unten scrollen: der Text steht klein und mittig unter dem Discord-Knopf.",
+      "why": "Bene: ein Willkommenshinweis für Tester.",
+      "details": [
+        "Text und Gruß in public/start.js (de/en), Stil .st-note in start.css",
+        "Im Browser geprüft (Desktop-Breite)"
+      ],
+      "commits": [
+        {
+          "sha": "ed0535c",
+          "text": "Hauptmenü: Hinweis an Tester"
+        }
+      ]
     }
   ]
 }
