@@ -2644,7 +2644,7 @@
     {
       "id": "hoodlum-sound",
       "status": "test",
-      "version": 326,
+      "version": 327,
       "theme": "Ton",
       "icon": "sound",
       "title": "Neues Hoodlum-Waffengeräusch",
@@ -2668,6 +2668,10 @@
         {
           "sha": "576d1f4",
           "text": "Pistolen-Geräusch: zehn Schüsse, zufällig"
+        },
+        {
+          "sha": "be915b9",
+          "text": "Kugeleinschlag-Geräusch"
         }
       ],
       "history": [
@@ -2708,6 +2712,26 @@
             {
               "sha": "576d1f4",
               "text": "Pistolen-Geräusch: zehn Schüsse, zufällig"
+            }
+          ]
+        },
+        {
+          "id": "einschlag-sound",
+          "version": 327,
+          "theme": "Ton",
+          "icon": "sound",
+          "title": "Kugeleinschlag-Geräusch",
+          "what": "Trifft eine Kleinkaliberkugel (Pistole, Uzi, Sturmgewehr, Scharfschütze, MG) eine ungepanzerte Einheit, ist ein Einschlag zu hören. 13 echte Aufnahmen, bei jedem Treffer zufällig gewählt.",
+          "try": "Infanterie aufeinander schießen lassen: bei Treffern dumpfe Einschläge, jedes Mal etwas anders. Gepanzerte Fahrzeuge machen den Ton nicht.",
+          "why": "Bene lieferte die Aufnahme.",
+          "details": [
+            "Nie zweimal derselbe hintereinander, Tonhöhe und Lautstärke leicht zufällig",
+            "Panzergranaten, Raketen und gepanzerte Ziele bleiben ohne"
+          ],
+          "commits": [
+            {
+              "sha": "be915b9",
+              "text": "Kugeleinschlag-Geräusch"
             }
           ]
         }
