@@ -33,6 +33,23 @@ describe("Narco-Pickup (Drug Cartel)", () => {
     expect(f.hp).toBeLessThan(1e7 - 4 * 10);
     expect(b.bullets.some((p: any) => p.src === nar.id) || f.hp < 1e7).toBe(true);
   });
+  it("makes attack runs: speeds up, never stops or drifts, loops round and comes again", () => {
+    const b: any = createRt(7, { factions: ["cartel", "aegis"], houses: false, city: false });
+    b.units = b.units.filter((u: any) => u.t !== "mgx");
+    const nar = simUnit(b, { id: b.nid++, t: "nar", team: 0, x: 2500, y: 2500 }, 0);
+    nar.hp = nar.mh = 5000; b.units.push(nar);
+    for (const [x, y] of [[4200, 2300], [4300, 2700], [4600, 2500]]) { const f = simUnit(b, { id: b.nid++, t: "sol", w: "uzi", team: 1, x, y }, 0); f.hp = f.mh = 3000; b.units.push(f); }
+    let loops = 0, was = false, slow = 1e9, top = 0, drift = 0;
+    for (let i = 0; i < 60 * 25; i++) {
+      rtStep(b);
+      const out = nar.nrn?.ph === "out"; if (out && !was) loops++; was = out;
+      const sp = Math.hypot(nar.vx || 0, nar.vy || 0); top = Math.max(top, sp); if (i > 60) slow = Math.min(slow, sp); drift += Math.abs(nar.yaw || 0);
+    }
+    expect(top).toBeGreaterThan(UNITS.nar.s * 1.4); // faster than its normal speed
+    expect(slow).toBeGreaterThan(50); // never comes to a halt
+    expect(drift).toBe(0); // no drift
+    expect(loops).toBeGreaterThanOrEqual(2); // a loop and a new run
+  });
   it("takes a house like every ground unit", () => {
     const b: any = createRt(5, { factions: ["cartel", "aegis"] });
     b.units = b.units.filter((u: any) => u.t !== "mgx");
