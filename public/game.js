@@ -62,7 +62,7 @@ import{gateUpdate,waitUpdate,spectUpdate}from'./waiting.js';
 import{pickUpdate}from'./pick.js';
 import{tacUpdate}from'./tac-pick.js';
 import{vsUpdate,endedShow,endedHide,endedOpen,replayHud}from'./flow.js';
-import{createMusic}from'./music.js';
+import{createMusic}from'./music.js';import{initGfxMenu}from'./gfx-menu.js';
 
 const I18N={
 de:{title:'No Man\'s Table',helpBtn:'Hilfe',
@@ -533,7 +533,7 @@ const RV=RADIO.querySelector('.rd-v');RV.value=Math.round(OPT.music*100);RV.onin
 const RF=RADIO.querySelector('.rd-f');RF.value=Math.round(OPT.fx*100);RF.oninput=e=>{OPT.fx=e.target.value/100;store.set('wf_vol_fx',OPT.fx);const o=$('volFx');if(o)o.value=e.target.value;mix();if(au())uiSnd('open')};
 function gfx(){R.setQuality({scale:OPT.res,shadows:OPT.shadows&&!OPT.perf,hq:OPT.hq});$('gfxShadows').disabled=OPT.perf}
 function initOptions(){
-$('volMusic').value=Math.round(OPT.music*100);$('volFx').value=Math.round(OPT.fx*100);$('gfxRes').value=String(OPT.res);$('gfxShadows').checked=OPT.shadows;$('gfxPerf').checked=OPT.perf;$('gfxHq').checked=OPT.hq;$('gfxPerf').onchange=e=>{OPT.perf=PERF.on=e.target.checked;store.set('wf_perf',OPT.perf?'1':'0');if(OPT.perf&&OPT.hq){OPT.hq=HQ.on=false;$('gfxHq').checked=false;store.set('wf_hq','0')}gfx()};$('gfxHq').onchange=e=>{OPT.hq=HQ.on=e.target.checked;store.set('wf_hq',OPT.hq?'1':'0');if(OPT.hq&&OPT.perf){OPT.perf=PERF.on=false;$('gfxPerf').checked=false;store.set('wf_perf','0')}gfx()};
+$('volMusic').value=Math.round(OPT.music*100);$('volFx').value=Math.round(OPT.fx*100);$('gfxRes').value=String(OPT.res);$('gfxShadows').checked=OPT.shadows;initGfxMenu(OPT,gfx,store);
 $('volMusic').oninput=e=>{RV.value=e.target.value;OPT.music=e.target.value/100;store.set('wf_vol_music',OPT.music);mix()};
 $('volFx').oninput=e=>{RF.value=e.target.value;OPT.fx=e.target.value/100;store.set('wf_vol_fx',OPT.fx);mix()};
 $('gfxRes').onchange=e=>{OPT.res=Number(e.target.value);store.set('wf_res',OPT.res);gfx()};
