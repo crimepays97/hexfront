@@ -2785,6 +2785,27 @@
           ]
         }
       ]
+    },
+    {
+      "id": "zoom-lautstaerke",
+      "status": "test",
+      "version": 333,
+      "theme": "Ton",
+      "icon": "sound",
+      "title": "Je weiter herausgezoomt, desto leiser",
+      "what": "Alle Geräusche auf dem Spielfeld werden leiser, je weiter die Kamera herausgezoomt ist. Bei weitestem Zoom sind sie auf etwa 38 % gedämpft.",
+      "try": "Mitten im Gefecht langsam herauszoomen: Schüsse, Einschläge und Explosionen werden stetig leiser. Heranzoomen bringt sie zurück.",
+      "why": "Bene.",
+      "details": [
+        "Normale Zoomstufe und näher: volle Lautstärke",
+        "Musik und Oberflächen-Töne bleiben unverändert"
+      ],
+      "commits": [
+        {
+          "sha": "a9b4b4e",
+          "text": "Feldgeräusche leiser beim Herauszoomen"
+        }
+      ]
     }
   ]
 }
