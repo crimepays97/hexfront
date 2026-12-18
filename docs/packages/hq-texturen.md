@@ -260,6 +260,22 @@ Beleg, dass die Simulation unberührt ist: Die Deko-Liste, die die Simulation li
 
 Zahlen: Geometrie-Prüfsumme `7c3f7cc0`, 804.250 Dreiecke in der Stadt (`node test/hq-geo.mjs`). Bildzeit Stadt mit 150 Einheiten, 1600 × 900: Median 5,6 / 4,8 / 4,8 ms (`node test/world-shots.mjs perf`). Bild: `hq-texturen/deko-faesser-kisten.jpg`.
 
+## Deko-Paket Stufe 5: Fahnen-Gewebe, Dach-Deko, Schatten, Nebel (18.12.2026)
+
+**Problem:** Fahnen und Dach-Markisen, die den Besitzer eines Hauses zeigen, waren im HQ-Modus glatte Flächen. Wassertank und Klimagerät auf den Dächern waren grob. Dach-Deko steckte in Fahnen und Markisen. Schatten waren weich und kurz, der Nebel sah aus wie flache Scheiben.
+**Intent:** Der HQ-Modus soll auch bei diesen Teilen hochwertig aussehen.
+**Goal:** Gewebe in Teamfarbe sichtbar, Dach-Deko feiner, kein Ineinanderstecken am Fahnenplatz, Schatten schärfer und länger, Nebel mit mehr Körper und Bewegung. Normal- und Performance-Modus bei Schatten, Nebel und Gewebe unverändert.
+
+1. **Gewebe:** Das vorhandene Stoffbild liegt jetzt in fester Größe auf Fahnen, Bannern und den Streifen der Dach-Markisen (`FLAT_FINE` in `hq-tex.js`), nur als Hell und Dunkel, die Teamfarbe bleibt. Die Markisen-Streifen haben dafür einen eigenen Zeichenstapel (`drawStripes` in `city3d.js`). Kein neuer Download.
+2. **Dach-Deko:** Wassertank mit 14 Seiten, Rollrand, Deckel, drei Reifen, Streben, Leiter, Rohr mit Bogen und Überlauf. Klimagerät mit Lamellen, Lüfter, Kabelkanal und Rostfuß (`world-house.js`, alle Modi; die Zahl der Zufallszahlen ist gleich geblieben).
+3. **Fahnenplatz frei:** Der Platz von Fahne, Banner oder Dach-Markise wird beim Verteilen der Dach-Deko freigehalten (`taken` in `world-house.js`, gleiche Zahlen wie `flags` in `city3d.js`). Dadurch stehen einzelne Dach-Teile an anderer Stelle (alle Modi).
+4. **Schatten (nur HQ):** Die Sonne steht tiefer (`HQ_SUN` 0,72 ihrer Höhe, 15 % heller) und die Schattenkarte deckt nur den Bildausschnitt statt das ganze Feld (`shadowFit` in `render3d.js`).
+5. **Nebel (nur HQ):** vier zusätzliche Schichten zwischen den sechs alten, feine Schwaden, die an- und abschwellen, Licht von der Sonnenseite, schnellere und pendelnde Drift (`uHq` im Nebel-Shader, `FOG_BASE`).
+
+Bilder: `hq-texturen/fahnen-gewebe.jpg`, `hq-texturen/schatten-normal-gegen-hq.jpg` (links Normal, rechts HQ), `hq-texturen/nebel-normal-gegen-hq.jpg` (links Normal, rechts HQ).
+
+**Befund Schleier:** Die blassen, durchscheinenden Bänder an Häusern sind die flachen Nebelschichten, die durch die Häuser schneiden. Das ist Bauart des Nebels; mit den Zwischenschichten und den Schwaden fällt die einzelne Schicht weniger auf, ganz weg ist es nicht.
+
 ## DoD
 
 - Tests grün (`npx vitest run`).

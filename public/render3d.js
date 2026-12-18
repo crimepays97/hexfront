@@ -157,6 +157,21 @@ export function createRenderer(cv) {
   sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.near = 1; sc.far = 60;
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   scene.add(sun); scene.add(sun.target);
+  // High-quality mode (Ben 18.12.2026: shadows sharper and longer): the sun stands lower (HQ_SUN of its height, a little brighter, so the ground
+  // keeps its light) and the shadow map no longer covers the whole field but what the camera looks at: the same 4096 texels on a quarter of the
+  // width when zoomed in. The box grows in steps of root two and its middle moves in whole texels, so the shadow edges do not crawl when the
+  // camera pans. Outside the mode nothing changes: the box is the whole field, the sun stands where setDesign put it.
+  const HQ_SUN = 0.72, HQ_SUN_GAIN = 1.15, sunBase = sun.position.clone(), _sd = new THREE.Vector3(), _sr = new THREE.Vector3(), _su = new THREE.Vector3(), _sc = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _sv = new THREE.Vector3();
+  let sunInt = sun.intensity, shE = ext;
+  function shadowFit(centre, dist) {
+    const hq = HQ.on; _sd.copy(sunBase); if (hq) _sd.y *= HQ_SUN; const len = sunBase.length(); _sd.normalize(); let e = ext; _sc.set(0, 0, 0);
+    if (hq && centre) {
+      e = Math.min(ext, Math.max(ext * 0.22, dist * 1.5)); e = Math.min(ext, ext * Math.pow(2, Math.ceil(Math.log2(e / ext) * 2) / 2));
+      if (e < ext) { _sr.crossVectors(_up, _sd).normalize(); _su.crossVectors(_sd, _sr); const tx = (2 * e) / 4096; _sc.addScaledVector(_sr, Math.round(centre.dot(_sr) / tx) * tx).addScaledVector(_su, Math.round(centre.dot(_su) / tx) * tx); }
+    }
+    sun.target.position.copy(_sc); sun.position.copy(_sc).addScaledVector(_sd, len); sun.target.updateMatrixWorld(); sun.intensity = sunInt * (hq ? HQ_SUN_GAIN : 1);
+    if (e !== shE) { shE = e; sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.updateProjectionMatrix(); }
+  }
 
   // ----- island and light cone -----
   const gcv = document.createElement('canvas');
@@ -198,7 +213,7 @@ export function createRenderer(cv) {
     if (desert) desert.field.visible = desert.env.visible = d;
     scene.fog = d ? desertFog : holoFog; scene.background = d ? skyTex : null;
     hemi.color.set(d ? DESERT.sky : 0xcfe6ff); hemi.groundColor.set(d ? DESERT.ground : 0x6b5a3c); hemi.intensity = d ? 1.25 : 1.55;
-    sun.color.set(d ? DESERT.sun : 0xfff0d6); sun.intensity = d ? 3.1 : 2.5; sun.position.set(d ? -13 : -9, d ? 11 : 16, d ? -6 : -7);
+    sun.color.set(d ? DESERT.sun : 0xfff0d6); sun.intensity = d ? 3.1 : 2.5; sun.position.set(d ? -13 : -9, d ? 11 : 16, d ? -6 : -7); sunBase.copy(sun.position); sunInt = sun.intensity;
     bloom.strength = d ? 0.1 : 0.55;
     fogU.uCol.value.set(d ? 0xe0d6c2 : 0xcce0ee); // the fog takes the colour of the air: dusty in the desert, cool over the hologram
     rebuildBases(); // the barracks looks different in the desert
@@ -309,11 +324,12 @@ export function createRenderer(cv) {
   }
   // the veil: white to pale yellow, pulsing in the beat of the range glow (0.75 s); layer 0 lies on the table with the stamp,
   // layers 1..3 float above it as drifting banks of 3D fog
-  const FOG_LIFT = [2.2, 8, 17, 30, 46, 68], FOG_A = [1, 0.3, 0.3, 0.27, 0.24, 0.2]; // layer 0 = mist on the ground, the rest rolling banks above it
+  const FOG_LIFT = [2.2, 8, 17, 30, 46, 68, 5, 12.5, 23, 38], FOG_A = [1, 0.3, 0.3, 0.27, 0.24, 0.2, 0.24, 0.26, 0.24, 0.22], FOG_L = [0, 1, 2, 3, 4, 5, 0.6, 1.5, 2.5, 3.5], FOG_BASE = 6; // the last four lie between the others and are drawn only in the high-quality mode (Ben 18.12.2026: the fog shall look like fog, with more body and more life)
+  // // layer 0 = mist on the ground, the rest rolling banks above it
   const fogU = { uT: { value: 0 }, uH: { value: Array.from({ length: FOG_N }, () => new THREE.Vector3()) }, uN: { value: 0 }, uTex: { value: fogTex },
     uSide: { value: 1 }, uIsl: { value: new THREE.Vector4(-BASE_DEPTH, -PAD, W + BASE_DEPTH, H + PAD) }, uRC: { value: RCF }, uSweep: { value: 0 }, uCol: { value: new THREE.Color(0.8, 0.87, 0.93) },
-    uD: { value: 0 }, uGR: { value: new THREE.Vector4(0, 0, 0, 0) }, uGS: { value: new THREE.Vector2(1, 1) }, uGrid: { value: new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType) } };
-  const fogFrag = `uniform float uT; uniform vec3 uH[${FOG_N}]; uniform int uN; uniform sampler2D uTex; uniform float uSide; uniform vec4 uIsl; uniform float uRC; uniform float uSweep; uniform float uL; uniform float uA; uniform vec3 uCol; uniform float uD; uniform sampler2D uGrid; uniform vec4 uGR; uniform vec2 uGS;
+    uD: { value: 0 }, uGR: { value: new THREE.Vector4(0, 0, 0, 0) }, uGS: { value: new THREE.Vector2(1, 1) }, uGrid: { value: new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType) }, uHq: { value: 0 } };
+  const fogFrag = `uniform float uT; uniform vec3 uH[${FOG_N}]; uniform int uN; uniform sampler2D uTex; uniform float uSide; uniform vec4 uIsl; uniform float uRC; uniform float uSweep; uniform float uL; uniform float uA; uniform vec3 uCol; uniform float uD; uniform sampler2D uGrid; uniform vec4 uGR; uniform vec2 uGS; uniform float uHq;
       varying vec2 vF;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -325,6 +341,7 @@ export function createRenderer(cv) {
         float isl = 1.0 - smoothstep(-60.0, -4.0, dI); // stays on the island
         // rolling fog: four octaves of noise, bent by a slower noise (domain warp), drifting at its own speed on every layer
         vec2 dr = vec2(uT * (0.03 + uL * 0.01), uT * 0.012 * (uL - 2.0));
+        if (uHq > 0.5) dr = dr * 2.2 + vec2(sin(uT * 0.07 + uL * 2.1), cos(uT * 0.053 + uL * 1.3)) * 0.05; // high-quality mode: the banks move faster and sway, each one its own way
         vec2 p = vF / (760.0 + uL * 150.0) + dr + uL * 7.3;
         vec2 wv = vec2(noise(p * 1.7 + uT * 0.02), noise(p * 1.7 + 5.2 - uT * 0.02));
         float f = fbm(p + (wv - 0.5) * 0.9);
@@ -343,6 +360,7 @@ export function createRenderer(cv) {
         float alpha;
         if (uL < 0.5) {
           alpha = mix(0.6, 0.94, n);
+          if (uHq > 0.5) { float lit = clamp(0.5 + (f - fbm(p + (wv - 0.5) * 0.9 + vec2(-0.05, -0.04))) * 4.5, 0.0, 1.0); col *= mix(0.7, 1.08, lit); alpha = mix(0.5, 0.95, smoothstep(0.2, 0.8, f)); } // lit from the side of the sun: the ground mist gets humps and hollows
           vec2 tuv = vec2((vF.x - ${(W / 2).toFixed(1)}) * uSide / ${(W / 2).toFixed(1)}, (uSide > 0.0 ? vF.y : ${H.toFixed(1)} - vF.y) / ${H.toFixed(1)});
           float lab = texture2D(uTex, vec2(tuv.x, 1.0 - tuv.y)).a * step(0.0, tuv.x) * step(tuv.x, 1.0);
           col = mix(col, vec3(0.5, 0.42, 0.25), lab * 0.6); alpha = max(alpha, lab * 0.8 * pulse);
@@ -357,15 +375,24 @@ export function createRenderer(cv) {
           float cloud = smoothstep(0.3, 0.85, f);
           col = mix(uCol * 0.82, vec3(1.0), uL / 6.0); // the higher banks catch more light
           alpha = uA * cloud * edge * vis * gone;
+          if (uHq > 0.5) { // high-quality mode: billows with fine wisps on them that swell and thin out, lit from the side of the sun and dark below
+            float g = fbm(p * 2.6 + (wv - 0.5) * 1.5 + vec2(uT * 0.06, -uT * 0.04) * (1.0 + uL * 0.3) + f);
+            float breath = 0.5 + 0.5 * sin(uT * 0.13 + uL * 1.7 + f * 6.0);
+            float d = f * 0.66 + g * 0.34;
+            cloud = smoothstep(0.36 - 0.07 * breath, 0.78, d);
+            float lit = clamp(0.5 + (f - fbm(p + (wv - 0.5) * 0.9 + vec2(-0.05, -0.04))) * 5.0 + (g - 0.5) * 0.5, 0.0, 1.0);
+            col = mix(uCol * 0.48, min(uCol * 1.12 + 0.08, vec3(1.0)), lit * 0.75 + uL / 6.0 * 0.25);
+            alpha = uA * 0.8 * cloud * (0.7 + 0.6 * g) * edge * vis * gone;
+          }
         }
         gl_FragColor = vec4(col, alpha * isl);
       }`;
   const fogMats = FOG_LIFT.map((_, i) => new THREE.ShaderMaterial({
-    uniforms: { ...fogU, uL: { value: i }, uA: { value: FOG_A[i] } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { ...fogU, uL: { value: FOG_L[i] }, uA: { value: FOG_A[i] } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: 'attribute vec2 fp; varying vec2 vF; void main(){ vF = fp; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: fogFrag,
   }));
-  const fogMeshes = fogMats.map((m, i) => { const o = new THREE.Mesh(new THREE.BufferGeometry(), m); o.visible = false; o.renderOrder = 3 + i * 0.01; o.frustumCulled = false; dyn.add(o); return o; });
+  const fogMeshes = fogMats.map((m, i) => { const o = new THREE.Mesh(new THREE.BufferGeometry(), m); o.visible = false; o.renderOrder = 3 + FOG_L[i] * 0.01; o.frustumCulled = false; dyn.add(o); return o; });
   const fogMat = { uniforms: fogU };
   function reRelief() { // the relief changed (the fogged half went flat): lift ground and scenery anew
     const p = ground.geometry.attributes.position, q = groundBase;
@@ -373,7 +400,7 @@ export function createRenderer(cv) {
     p.needsUpdate = true; ground.geometry.computeVertexNormals(); ground.geometry.computeBoundingSphere();
     if (cityG) cityG.relief();
   }
-  const fogShow = (v) => { for (const o of fogMeshes) o.visible = v; if (!v && getFlatSide()) { setFlatSide(0); reRelief(); } };
+  let fogOn = false; const fogShow = (v) => { fogOn = v; fogMeshes.forEach((o, i) => { o.visible = v && (i < FOG_BASE || HQ.on); }); if (!v && getFlatSide()) { setFlatSide(0); reRelief(); } };
   function fogGeometry(side) { // quads over the enemy half and its yard, side 0: fog right of the middle (x > W/2)
     const x0 = side === 0 ? W / 2 - fogD : -BASE_DEPTH, x1 = side === 0 ? W + BASE_DEPTH : W / 2 + fogD, y0 = -PAD, y1 = H + PAD;
     fogMeshes.forEach((o, i) => {
@@ -406,6 +433,7 @@ export function createRenderer(cv) {
       if (k >= 1) { fogSweep = 0; fogShow(false); } else fogU.uSweep.value = Math.max(0.001, k);
     }
     fogU.uT.value = PERF.on ? 0 : now / 1000; // performance mode: the fog stands still
+    fogU.uHq.value = HQ.on ? 1 : 0; for (let i = FOG_BASE; i < fogMeshes.length; i++) fogMeshes[i].visible = fogOn && HQ.on;
   }
 
   /** A unit coming out of the fog: its meshes get their own see-through copies of their materials while a < 1, the shared ones again after. */
@@ -1261,6 +1289,7 @@ export function createRenderer(cv) {
       }
       shot.flush();
       for (const m of [glowBeams, coreBeams, smokeBeams, rocketBeams]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+      _sv.set(sp.x, HGY, sp.z); shadowFit(FL ? camera.position : _sv, FL ? 0 : camera.position.distanceTo(_sv));
       renderer.shadowMap.needsUpdate = (shadowTick++ & 1) === 0; // the shadow map is redrawn every second frame: half the shadow cost, nobody sees the lag
       glowStep(st.glows, now);
       followStep(dt);

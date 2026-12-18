@@ -30,9 +30,12 @@ function tank(k, x, y, z, q, P) {
   const R = 8 + q() * 3, hh = 13 + q() * 5, leg = 8 + q() * 5, c = pick(q, [P.steel, '#7a7468', '#8a8f92', '#5f6a70']);
   mt(M.rust); for (const sx of [-1, 1]) for (const sy of [-1, 1]) post(k, x + sx * R * 0.62, y + sy * R * 0.62, z, leg, 1.1, '#4a443c');
   k.box(x, y, R * 1.5, 1.2, z + leg * 0.5, 1.2, '#4a443c'); k.box(x, y, 1.2, R * 1.5, z + leg * 0.5, 1.2, '#4a443c');
-  mt(M.metalPaint); k.frustum(x, y, z + leg, R, R, hh, shade(c, 0.86), 8, { c1: c, bot: true, cap: false }); k.frustum(x, y, z + leg + hh, R, R * 0.25, 3.5, shade(c, 1.12), 8);
-  mt(M.rust); k.frustum(x, y, z + leg + hh * 0.3, R * 1.04, R * 1.04, 1.2, '#6a4a34', 8, { cap: false }); // a rusty hoop
-  mt(M.steel); k.box(x + R + 1, y, 1.4, 1.4, z, leg + hh * 0.4, '#5a5a58'); // the pipe down
+  // Ben 18.12.2026 (roof things looked rough): fourteen sides, a rolled rim, a lid with a hatch, three hoops, struts between the legs, a ladder, a pipe with an elbow and an overflow
+  mt(M.metalPaint); k.frustum(x, y, z + leg, R, R, hh, shade(c, 0.86), 14, { c1: c, bot: true, cap: false }); k.frustum(x, y, z + leg + hh, R * 1.05, R * 1.05, 0.9, shade(c, 0.95), 14, { cap: false }); k.frustum(x, y, z + leg + hh + 0.9, R * 1.02, R * 0.3, 3.6, shade(c, 1.12), 14, { c1: shade(c, 1.2), cap: false }); k.frustum(x, y, z + leg + hh + 4.5, R * 0.3, R * 0.26, 1.1, shade(c, 0.8), 8);
+  mt(M.rust); for (const t of [0.12, 0.5, 0.86]) k.frustum(x, y, z + leg + hh * t, R * 1.03, R * 1.03, 0.9, '#6a4a34', 14, { cap: false }); // three rusty hoops
+  for (const s of [-1, 1]) { k.box(x, y + s * R * 0.62, R * 1.3, 0.7, z + leg * 0.2, 0.7, '#4a443c'); k.box(x + s * R * 0.62, y, 0.7, R * 1.3, z + leg * 0.2, 0.7, '#4a443c'); }
+  mt(M.steel); k.box(x + R + 1, y, 1.4, 1.4, z, leg + hh * 0.4, '#5a5a58'); k.box(x + R * 0.5 + 0.8, y, R + 1.2, 1.4, z + leg + hh * 0.4, 1.4, '#5a5a58'); k.box(x, y + R + 0.8, 1, 2.4, z + leg + hh * 0.82, 1, '#4f4f4d'); // the pipe down with its elbow into the tank, the overflow
+  for (const s of [-1, 1]) k.box(x - R - 0.9, y + s * 2, 0.6, 0.6, z, leg + hh + 1, '#4f4f4d'); for (let zz = z + 3; zz < z + leg + hh; zz += 3.4) k.box(x - R - 0.9, y, 0.5, 4, zz, 0.5, '#5f5f5d'); // the ladder
 }
 function antenna(k, x, y, z, q) {
   const h = 40 + q() * 18;
@@ -42,8 +45,11 @@ function antenna(k, x, y, z, q) {
 }
 function acUnit(k, x, y, z, q) {
   const a = q() < 0.5 ? 0 : 1.5708, c = pick(q, ['#9b9788', '#a8a498', '#8a8678']);
-  mt(M.metalPaint); k.box(x, y, 13, 10, z + 2, 9, c, a, shade(c, 0.85)); k.box(x, y, 14, 11, z, 2, '#4a443c', a); mt(M.none); k.disc(x, y, z + 11.2, 3.8, '#2a2a28', 8);
+  mt(M.metalPaint); k.box(x, y, 13, 10, z + 2, 9, c, a, shade(c, 0.85)); k.box(x, y, 14, 11, z, 2, '#4a443c', a); mt(M.none); k.disc(x, y, z + 11.2, 3.8, '#2a2a28', 12);
   mt(M.none); k.box(x + (a ? 0 : 7.2), y + (a ? 7.2 : 0), a ? 9 : 0.6, a ? 0.6 : 9, z + 4, 5, '#3a3a38');
+  mt(M.metalPaint); for (let i = 0; i < 5; i++) k.box(x + (a ? 0 : 7.6), y + (a ? 7.6 : 0), a ? 9.4 : 0.5, a ? 0.5 : 9.4, z + 4.3 + i, 0.4, shade(c, 0.78)); // the slats of the grille
+  k.frustum(x, y, z + 11, 4.5, 4.5, 0.9, shade(c, 0.7), 12, { cap: false }); mt(M.steel); k.box(x, y, 7.4, 1.3, z + 11.5, 0.3, '#55585a', 0.5); k.box(x, y, 7.4, 1.3, z + 11.5, 0.3, '#55585a', 2.07); k.frustum(x, y, z + 11.3, 1.1, 1.1, 0.8, '#3a3a38', 6); // the fan: its ring, two blades, the hub
+  k.box(x - (a ? 5 : 0), y - (a ? 0 : 4), 1, 1, z, 6, '#3f3f3d'); mt(M.rust); k.box(x, y, 14.6, 11.6, z, 0.6, '#5a4634', a); // the cable duct, a rusty foot
 }
 function dish(k, x, y, z, q) {
   const a = q() * 6.283, R = 6.5 + q() * 3, ca = Math.cos(a), sa = Math.sin(a), tilt = 0.75, c = pick(q, ['#b8b4a8', '#a8a49a', '#c4beae']);
@@ -305,6 +311,11 @@ export function buildHouse(k, c, P, city = []) {
   const spot = (R, rad) => { for (let i = 0; i < 10; i++) { const x = R.x + (q() - 0.5) * Math.max(0, R.L - 2 * rad - 10), y = R.y + (q() - 0.5) * Math.max(0, R.Wd - 2 * rad - 10); if (R.hole && Math.abs(x - tx) < tw / 2 + rad + 2 && Math.abs(y - ty) < td / 2 + rad + 2) continue; if (taken.some((t) => t[3] === R && Math.hypot(t[0] - x, t[1] - y) < t[2] + rad)) continue; taken.push([x, y, rad, R]); return [x, y]; } return null; };
   for (const key of ['mor', 'mg', 'pak']) { const s = roofSpot(c, key); taken.push([(s.x - c.x) / Q, (s.y - c.y) / Q, 16, regions[0]]); } // the places of the roof emplacements and of the garrison stay free of roof life
   for (let i = 0; i < 5; i++) { const s = garrisonSpot(c, i); taken.push([(s.x - c.x) / Q, (s.y - c.y) / Q, 8, regions[0]]); }
+  { // the place of the mark of who holds the house (flag, banner or roof awning, city3d.js: same numbers from the same seed) stays free too, so no tank or vent sticks through the cloth (Ben 18.12.2026)
+    const fr = rng(c.seed + 311), kind = Math.floor(fr() * 3), fx = ((fr() < 0.5 ? -1 : 1) * c.hw * 0.55) / Q, fy = ((fr() < 0.5 ? -1 : 1) * c.hh * 0.55) / Q;
+    if (kind === 2) { const half = Math.min(c.hw * 1.1, 110) / 2 / Q; for (let i = -2; i <= 2; i++) taken.push([fx + (i * half) / 2, fy, 24 / Q, regions[0]]); }
+    else for (const d of kind ? [0, 20] : [0, 30, 58]) taken.push([fx + d / Q, fy, 9 / Q, regions[0]]);
+  }
   const R0 = regions[0], rz = R0.z; let p;
   switch (c.roof) {
     case 0: if ((p = spot(R0, 12))) tank(k, p[0], p[1], rz, q, P); break;

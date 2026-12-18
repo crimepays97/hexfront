@@ -50,7 +50,11 @@ const COLOR_F = (attr) => `#include <color_fragment>
     vec3 ratio = c.rgb * c.rgb * 4.0;
     ratio *= mix(1.0, big * big * 4.0, 0.3); // the same picture seven times larger, faint: no two stretches of a wall look alike
     if (HQ_GREY[hqM] > 0.5) ratio = vec3(dot(ratio, vec3(0.3, 0.59, 0.11))); // cloth: weave and dirt as light and dark only, the colour is the cloth's own
-    diffuseColor.rgb *= max(vec3(0.25), mix(vec3(1.0), ratio, HQ_DET[hqM * 4 + hqV])); // per variant: every picture of a material shows the same strength (world-mats.js EVEN)
+    float hqDet = HQ_DET[hqM * 4 + hqV];
+    #ifdef HQ_FLAT
+      hqDet *= 1.5; // the cloths that mark who holds a house: the weave shows clearly, as light and dark of the team colour
+    #endif
+    diffuseColor.rgb *= max(vec3(0.25), mix(vec3(1.0), ratio, hqDet)); // per variant: every picture of a material shows the same strength (world-mats.js EVEN)
     if (HQ_WALL[hqM] > 0.5) { // a wall weathers: dirt thrown up at its foot, runs of rain and dust down its face, tops bleached by the sun
       float side = 1.0 - smoothstep(0.35, 0.8, abs(hqNo.y)), soft = big * big * 4.0;
       float foot = smoothstep(20.0, 2.0, pk.y + (soft - 1.0) * 26.0) * side;
@@ -93,6 +97,7 @@ const OPAQUE_F = `
   #endif
   #include <opaque_fragment>`;
 
+const FLAT_FINE = 0.3; // the weave on flags, banners and roof awnings lies coarser than on the cloth of the houses (about two pictures across a flag): there the threads are thinner than a pixel and the cloth looked plain
 function wrap(m, attr) {
   const before = m.onBeforeCompile, key = m.customProgramCacheKey;
   m.onBeforeCompile = (sh, r) => {
@@ -100,13 +105,17 @@ function wrap(m, attr) {
     if (!m.userData.hqOn) return;
     sh.uniforms.tHqC = U.tHqC; sh.uniforms.tHqN = U.tHqN; sh.uniforms.uHqK = U.uHqK;
     if (!attr) sh.uniforms.uHqM = { value: m.userData.hqId };
-    sh.vertexShader = HEAD_V(attr) + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vHqP = position; vHqO = normal; ${attr ? `vHqM = aMat;
+    sh.vertexShader = HEAD_V(attr) + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vHqP = position; vHqO = normal;${m.userData.hqFlat ? `
+ #ifdef USE_INSTANCING
+ vHqP = position * vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)) * ${FLAT_FINE.toFixed(1)}; // flags, banners, roof awnings: the weave has one size whatever the size of the cloth (FLAT_FINE)
+ #endif
+` : ''} ${attr ? `vHqM = aMat;
  if (aLay > 0.5) { // thin pieces on a face (world-kit.js ly): each layer is lifted off it, more the farther the camera is, as far as the depth buffer needs to tell them apart (at most 2 kit units a layer)
    float hqS = length(modelMatrix[0].xyz), hqD = distance(cameraPosition, (modelMatrix * vec4(position, 1.0)).xyz);
    transformed += normalize(normal) * aLay * clamp(hqD * hqD * 9e-7, 0.006, 0.023) / hqS; }` : ''}`);
-    sh.fragmentShader = HEAD_F(attr) + sh.fragmentShader.replace('#include <color_fragment>', COLOR_F(attr)).replace('#include <normal_fragment_maps>', m.userData.hqFlat ? '#include <normal_fragment_maps>' : NORMAL_F).replace('#include <opaque_fragment>', OPAQUE_F);
+    sh.fragmentShader = (m.userData.hqFlat ? '#define HQ_FLAT\n' : '') + HEAD_F(attr) + sh.fragmentShader.replace('#include <color_fragment>', COLOR_F(attr)).replace('#include <normal_fragment_maps>', m.userData.hqFlat ? '#include <normal_fragment_maps>' : NORMAL_F).replace('#include <opaque_fragment>', OPAQUE_F);
   };
-  m.customProgramCacheKey = () => (key ? key.call(m) : '') + (m.userData.hqOn ? (attr ? '|hqA' : '|hqU' + m.userData.hqId) : '');
+  m.customProgramCacheKey = () => (key ? key.call(m) : '') + (m.userData.hqOn ? (attr ? '|hqA' : '|hqU' + m.userData.hqId + (m.userData.hqFlat ? 'f' : '')) : '');
   mats.add(m);
   if (on) { m.userData.hqOn = true; m.needsUpdate = true; }
   return m;

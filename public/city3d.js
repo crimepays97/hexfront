@@ -576,10 +576,10 @@ export function buildCity(city) {
     }
     g.position.copy(it.hb.position); virt.add(g); flagOf.set(id, rec);
   });
-  const boxParts = [], clothParts = [];
-  for (const rec of flagOf.values()) rec.g.traverse((o) => { if (o.isMesh) (o.userData.cloth ? clothParts : boxParts).push([rec, o]); });
+  const boxParts = [], clothParts = [], stripeParts = []; // the stripes of the roof awnings are cloth too: their own batch, so the high-quality mode can lay a weave on them (not on the poles)
+  for (const rec of flagOf.values()) rec.g.traverse((o) => { if (o.isMesh) (o.userData.cloth ? clothParts : o.userData.stripe !== undefined ? stripeParts : boxParts).push([rec, o]); });
   const white = new THREE.Color(0xffffff), partM = new THREE.Matrix4();
-  const batch = (geo, parts, side, wave) => {
+  const batch = (geo, parts, side, wave, weave) => {
     const mt = new THREE.MeshLambertMaterial({ side });
     if (wave) { // the cloths wave in the one wind of the picture (PL.WIND), in the vertex shader: nothing per flag on the CPU. The wave runs from the pole (x = 0) to the free end and grows on the way, the end also flutters fast; a gust makes it beat harder; performance mode (gust 0): the cloth is flat and still.
       mt.onBeforeCompile = (sh) => {
@@ -609,6 +609,7 @@ export function buildCity(city) {
       mt.customProgramCacheKey = () => 'flagwave2';
       hqCloth(mt); // high-quality mode: a weave on the cloth; the colour stays the instance colour (team colour, free colours)
     }
+    if (weave) hqCloth(mt);
     const m = new THREE.InstancedMesh(geo, mt, Math.max(1, parts.length));
     m.setColorAt(0, white); m.count = 0; m.castShadow = true; m.frustumCulled = false; flagG.add(m);
     return () => {
@@ -618,7 +619,7 @@ export function buildCity(city) {
     };
   };
   const clothGeo = new THREE.PlaneGeometry(1, 1, 16, 6); clothGeo.translate(0.5, 0, 0); // fine enough for the folds
-  const drawBoxes = batch(UNITBOX, boxParts, THREE.FrontSide), drawCloths = batch(clothGeo, clothParts, THREE.DoubleSide, true);
+  const drawBoxes = batch(UNITBOX, boxParts, THREE.FrontSide), drawCloths = batch(clothGeo, clothParts, THREE.DoubleSide, true), drawStripes = batch(UNITBOX, stripeParts, THREE.FrontSide, false, true);
   // progress ring over a house while it is being taken (Ben 17.12.2026): a billboard with a canvas, drawn only while the progress moves
   const ringOf = new Map(), ringTex = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return { cv, t }; };
   const RING_STEPS = 6; // the 3 s of taking a house: a tick every half second
@@ -728,7 +729,7 @@ export function buildCity(city) {
         if (zn) { zn.m.visible = showRing; if (showRing) zn.m.material.opacity = 0.72 + 0.28 * Math.sin(now / 260); } // the edge breathes while it is taken
         f.g.visible = !(it.hb.visible === false && !c.dead && !it.gone);
       });
-      virt.updateMatrixWorld(true); drawBoxes(); drawCloths();
+      virt.updateMatrixWorld(true); drawBoxes(); drawCloths(), drawStripes();
     },
     /** `tick` is the tick of the battle: a house that fell shakes, sinks and is replaced by its rubble within 1.5 s. */
     update(tick, onDust) { // onDust(house, strength 0..1): called while a falling house throws up dust
