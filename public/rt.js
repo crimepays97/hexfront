@@ -473,6 +473,7 @@ function applyOne(b, team, a) {
     if (b.money[team] < RT.factCost[lv]) return "money";
     b.money[team] -= RT.factCost[lv];
     b.factLv = b.factLv.map((v, i) => (i === team ? v + 1 : v)); // a new array: rtPreview works on a shallow copy
+    b.research = b.research.map((r, i) => (i === team ? { ...r, fd: lv + 1 } : r)); // Tier IV cards 10 % cheaper per level
     return null;
   }
   if (a?.type === "upgrade" && a.key === "air") {
@@ -765,7 +766,7 @@ function construct(b, ev) {
     if (--b.works[team][key] > 0) continue;
     delete b.works[team][key];
     if (key === "oil") b.oilLv[team] = 1;
-    else { b[key][team] = true; if (key === "chip") b.chipLv[team] = 1; if (key === "fact") b.factLv[team] = 1; }
+    else { b[key][team] = true; if (key === "chip") b.chipLv[team] = 1; if (key === "fact") { b.factLv[team] = 1; b.research = b.research.map((r, i) => (i === team ? { ...r, fd: 1 } : r)); } }
     ev.push({ k: "built", team, key });
   }
 }
