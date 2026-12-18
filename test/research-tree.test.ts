@@ -38,7 +38,7 @@ describe("research trees (concept 18.12.2026)", () => {
   });
   it("research order works through the server rules: tier II waits for tier I", () => {
     const b = createRt(1, { factions: ["krasny", "aegis"], houses: false });
-    b.lab[0] = true; b.money[0] = 9e9;
+    b.money[0] = 9e9;
     expect(rtApply(b, 0, { type: "research", key: "gazprom" })).not.toBeNull();
     expect(rtApply(b, 0, { type: "research", key: "opec" })).not.toBeNull();
     expect(rtApply(b, 0, { type: "research", key: "motoren" })).toBeNull();
@@ -54,10 +54,15 @@ describe("research trees (concept 18.12.2026)", () => {
     expect(hpFactor({ kevlar: 1, westen: 1, kuh: 1, volk: 1 }, { t: "sol", card: "bik", w: "bik" })).toBeLessThanOrEqual(1.75);
   });
   it("tree states for the window", () => {
-    const ctx: any = { faction: "aegis", research: {}, study: {}, money: 1e9, lab: true, live: true };
+    const ctx: any = { faction: "aegis", research: {}, study: {}, money: 1e9, live: true };
     const first = nodesOf("aegis").find((x: any) => x.t === 1 && !x.req.length);
     expect(nodeState(first, ctx)).toBe("ready");
-    expect(nodeState(first, { ...ctx, lab: false })).toBe("nolab");
+    const tankNode = nodesOf("aegis").find((x: any) => x.k === "feuerleit"), airNode = nodesOf("aegis").find((x: any) => x.k === "logistik");
+    expect(nodeState(tankNode, ctx)).toBe("fact");
+    expect(nodeState(tankNode, { ...ctx, factLv: 1 })).toBe("ready");
+    expect(nodeState(airNode, ctx)).toBe("airf");
+    expect(nodeState(airNode, { ...ctx, air: true })).toBe("ready");
+    expect(nodeState(airNode, { ...ctx, faction: "freedom" })).not.toBe("airf"); // the Rebels have an airfield from the start
     expect(nodeState(first, { ...ctx, research: { [first.k]: true } })).toBe("done");
   });
   it("cartel income researches add money", () => {
@@ -69,10 +74,11 @@ describe("research trees (concept 18.12.2026)", () => {
     expect(typeof researchIncome(b, 0)).toBe("number");
     expect(unitPrice("tec", "freedom", { recruit: true })).toBeGreaterThan(0);
   });
-  it("the armour branch needs the weapons factory, its levels gate the tiers (400k / 500k / 1 Mio)", () => {
+  it("the armour branch needs the weapons factory, its levels gate the tiers (250k / 500k / 1 Mio)", () => {
     const b = createRt(1, { factions: ["aegis", "krasny"], houses: false });
-    b.lab[0] = true; b.money[0] = 9e9;
-    expect(RT.buildCost.fact).toBe(400_000);
+    b.money[0] = 9e9;
+    expect(RT.buildCost.fact).toBe(250_000);
+    expect(RT.buildCost.air).toBe(250_000);
     expect(RT.factCost).toEqual([0, 500_000, 1_000_000]);
     expect(rtApply(b, 0, { type: "research", key: "feuerleit" })).toBe("fact");
     expect(rtApply(b, 0, { type: "upgrade", key: "fact" })).toBe("bad"); // not built yet
@@ -93,5 +99,26 @@ describe("research trees (concept 18.12.2026)", () => {
     expect(rtApply(b, 0, { type: "upgrade", key: "fact" })).toBe("bad"); // the top level
     expect(unitPrice("mas", "aegis", b.research[0])).toBe(Math.round(unitPrice("mas", "aegis", {}) * 0.7)); // Tier IV −30 % at level 3
     expect(unitPrice("kol", "aegis", b.research[0])).toBe(unitPrice("kol", "aegis", {})); // other tiers unchanged
+  });
+  it("the airfield gates the air research; Cartel and Rebels have both from the start", () => {
+    const b = createRt(1, { factions: ["aegis", "cartel"], houses: false });
+    b.money[0] = 9e9; b.money[1] = 9e9;
+    expect(b.air).toEqual([false, false]); // the Cartel has no airfield at all
+    expect(rtApply(b, 0, { type: "upgrade", key: "air" })).toBe("bad"); // nothing to upgrade yet
+    expect(rtApply(b, 0, { type: "research", key: "logistik" })).toBe("airf");
+    expect(rtApply(b, 0, { type: "build", key: "air" })).toBeNull();
+    rtAdvance(b, b.tick + RT.buildTicks + 2);
+    expect(b.air[0]).toBe(true);
+    expect(rtApply(b, 0, { type: "research", key: "logistik" })).toBeNull();
+    expect(rtApply(b, 1, { type: "build", key: "air" })).toBe("faction"); // the Cartel never buys it
+    expect(rtApply(b, 1, { type: "build", key: "fact" })).toBe("faction");
+    expect(rtApply(b, 0, { type: "build", key: "lab" })).toBe("bad");
+    // the Cartel takes off with the drug lab (2 Mio): the capo, the pact and the junta wait for it
+    b.research[1].exp = 1;
+    expect(rtApply(b, 1, { type: "research", key: "capo" })).toBe("meth");
+    expect(rtApply(b, 1, { type: "build", key: "meth" })).toBeNull();
+    rtAdvance(b, b.tick + RT.buildTicks + 2);
+    expect(rtApply(b, 1, { type: "research", key: "capo" })).toBeNull();
+    expect(createRt(1, { factions: ["freedom", "aegis"] }).air[0]).toBe(true); // the Rebels have the airfield from the start
   });
 });

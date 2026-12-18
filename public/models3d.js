@@ -14,6 +14,7 @@ import { buildTigr } from './model-tigr.js';
 import { buildVostok } from './model-vostok.js';
 import { buildBtr } from './model-btr.js';
 import { buildLobster } from './model-lobster.js';
+import { WORKS_FACTIONS } from './research-tree.js';
 import { buildFactory, buildAirfield, buildPad } from './base-military.js';
 import { buildHq, HQ } from './base-hq.js';
 import { AIRFIELD } from './sim.js';
@@ -498,7 +499,7 @@ export function buildBases(...args) {
   TINT = skin() === 'desert';
   try { return buildBasesInner(...args); } finally { TINT = false; }
 }
-function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, false], sat = [false, false], air = [0, 0], meth = [false, false], facs = [null, null], fact = [0, 0]) {
+function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, false], sat = [false, false], air = [0, 0], meth = [false, false], facs = [null, null], fact = [0, 0], airB = [true, true]) {
   const root = new THREE.Group(), movers = []; // movers: the moving parts of the oil rigs (pump jacks, travelling block)
   const SAND = '#dfe6ec', SD = '#b9c4cd', CON = '#cfd8df', DK = '#4a5864', SL = '#93a1ad', WN = '#22313d', ACC = [current.own, current.enemy], CC = ['#c7d1d9', '#b4c0ca', '#d6dee4', '#a9b6c1', '#bec9d2'];
   for (const tm of [0, 1]) {
@@ -726,7 +727,9 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       const feed = new THREE.Mesh(BOX, mat(DK, false)); feed.scale.set(12 * S, 14 * S, 12 * S); feed.position.y = 124 * S; el.add(feed);
     } : null);
     // the weapons factory and the airfield at the back, each with its road to the barracks
+    const mustBuild = WORKS_FACTIONS.includes(facs[tm] ?? '') || facs[tm] === 'cartel'; // Terra Firma and Krasny Vektor see the works only once they have bought them, the Cartel never has them
     for (const [key, make] of [['factory', buildFactory], ['airfield', buildAirfield]]) {
+      if (mustBuild && !(key === 'factory' ? fact?.[tm] > 0 : airB?.[tm])) continue;
       const { back, side } = WORKS[key];
       add(-back / Q, side / Q, (k, g) => {
         g.scale.setScalar(YARD_SCALE);
@@ -743,7 +746,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       buildHq(facs[tm], { P: parts(S), g, A, tm, S, mat, fx: fxOf(g), machine: (make) => movers.push({ kind: 'fn', g, team: tm, make }) });
     });
     // the landing places of the bombers: one stands from the start, each upgrade of the airfield adds one
-    for (let i = 0; i <= (air[tm] || 0); i++) {
+    for (let i = 0; i <= (air[tm] || 0) && !(mustBuild && !airB?.[tm]); i++) {
       const { back, side } = AIRFIELD.pads[i];
       add(-back / Q, side / Q, (k, g) => buildPad({ P: parts(S), g, A, i, mat, fx: fxOf(g) }));
     }

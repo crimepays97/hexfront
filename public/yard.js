@@ -4,7 +4,7 @@ import { icon } from './tablet-icons.js';
 import { facMods } from './factions.js';
 import { RT, workerPrice } from './rt.js';
 import { researchOpen } from './rt-cards.js';
-import { RESEARCH_KEYS, nodeOf } from './research-tree.js';
+import { RESEARCH_KEYS, nodeOf, WORKS_FACTIONS } from './research-tree.js';
 import { esc, num, priceK } from './hotbar.js';
 
 const T = {
@@ -19,9 +19,9 @@ for (const k of RESEARCH_KEYS) { const nd = nodeOf(k, undefined); T.de.res[k] = 
 export const yardText = (lang) => (lang === 'de' ? T.de : T.en);
 const dec2 = (v, lang) => (Math.round(v * 100) / 100).toLocaleString(lang === 'de' ? 'de' : 'en');
 const dec = (v, lang) => (Math.round(v * 10) / 10).toLocaleString(lang === 'de' ? 'de' : 'en');
-export const BUILDINGS = ['oil', 'chip', 'lab', 'sat', 'meth', 'fact', 'air']; // 'air': the airfield, it stands from the start and is only upgraded
+export const BUILDINGS = ['oil', 'chip', 'sat', 'meth', 'fact', 'air']; // 'fact' and 'air': weapons factory and airfield, bought first except by the Cartel and the Rebels (the research centre is gone, Bene 18.12.2026)
 const ICONS = { oil: 'oil', chip: 'chip', lab: 'lab', sat: 'sat', meth: 'lab', fact: 'lab', air: 'airstrike' };
-const built = (c, key) => (key === 'air' ? true : key === 'oil' ? c.oilLv > 0 : !!c[key]);
+const built = (c, key) => (key === 'oil' ? c.oilLv > 0 : !!c[key]);
 const price = (key, ctx) => (key === 'oil' ? RT.oilCost[0] : ctx?.prices?.[key] ?? RT.buildCost[key]);
 
 /** The worker card: it stands first in the Tier I row of the unit bar (hotbar.js `ctx.lead`), bought once like before. */
@@ -43,9 +43,9 @@ export function yardbar(ctx) {
 /** The two building cards. Built ones open their window, the others are bought with one click. */
 export function yardCards(ctx) {
   const t = yardText(ctx.lang);
-  return BUILDINGS.filter((key) => key !== 'meth' || ctx.faction === 'cartel').map((key) => { // the drug lab belongs to the Cartel alone
+  return BUILDINGS.filter((key) => (key !== 'meth' || ctx.faction === 'cartel') && !(key === 'fact' && ctx.faction && !WORKS_FACTIONS.includes(ctx.faction)) && !(key === 'air' && ctx.faction === 'cartel')).map((key) => { // the drug lab belongs to the Cartel alone
     const has = built(ctx, key), left = ctx.works?.[key], off = !ctx.live || !!left || (!has && ctx.money < price(key, ctx));
-    const under = left ? `${Math.round(100 * (1 - left / RT.buildTicks))} %` : key === 'air' ? `${1 + (ctx.airLv || 0)}/${1 + RT.airMax}` : key === 'fact' && has ? `${ctx.factLv || 1}/${RT.factMax}` : has ? (key === 'oil' ? t.level(ctx.oilLv) : key === 'chip' ? t.level(ctx.chipLv) : key === 'sat' && ctx.gnss ? 'GNSS' : '✓') : priceK(price(key, ctx), ctx.lang);
+    const under = left ? `${Math.round(100 * (1 - left / RT.buildTicks))} %` : key === 'air' && has ? `${1 + (ctx.airLv || 0)}/${1 + RT.airMax}` : key === 'fact' && has ? `${ctx.factLv || 1}/${RT.factMax}` : has ? (key === 'oil' ? t.level(ctx.oilLv) : key === 'chip' ? t.level(ctx.chipLv) : key === 'sat' && ctx.gnss ? 'GNSS' : '✓') : priceK(price(key, ctx), ctx.lang);
     const why = !ctx.live ? t.off : has ? t.open : ctx.money < price(key, ctx) ? t.need : t.build;
     return `<button type="button" class="hb-card hb-u${off ? ' hb-off' : ''}${has ? ' hb-on' : ''}" data-build="${key}" aria-disabled="${off}" aria-label="${esc(`${t[key]} · ${under} · ${why}`)}">` +
       `<span class="hb-art"></span><span class="hb-img">${icon(ICONS[key], { size: 26 })}</span><span class="hb-name">${esc(t[key])}</span><span class="hb-price">${under}</span></button>`;

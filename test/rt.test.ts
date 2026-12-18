@@ -231,8 +231,9 @@ describe("oil and the yard", () => {
     expect(rtApply(b, 0, { type: "sell", n: 500 })).toBeNull(); // only the 200 in storage
     expect(b.money[0] - m).toBe(200 * RT.oilPrice);
     expect(rtApply(b, 0, { type: "sell", n: 1 })).toBe("oil");
-    for (const key of ["chip", "lab", "sat"]) expect(rtApply(b, 0, { type: "build", key })).toBeNull();
-    expect(rtApply(b, 0, { type: "build", key: "lab" })).toBe("built");
+    for (const key of ["chip", "sat"]) expect(rtApply(b, 0, { type: "build", key })).toBeNull();
+    expect(rtApply(b, 0, { type: "build", key: "chip" })).toBe("built");
+    expect(rtApply(b, 0, { type: "build", key: "lab" })).toBe("bad"); // the research centre is gone
   });
   it("the next wave comes out where the arrow stands, and stays on the field", () => {
     const b = createRt(14);
@@ -707,15 +708,15 @@ describe("construction time", () => {
     b.units.push({ ...base, id: 900, t: "sol", w: "ak", team: 0, x: 2000, y: 1600, cd: 1e9 });
     expect(rtApply(b, 0, { type: "fort", key: "mg", x: 1500, y: 1600 })).toBeNull();
     b.units.push({ ...base, id: 901, t: "sol", w: "ak", team: 1, x: 2100, y: 1600, cd: 1e9 });
-    expect(rtApply(b, 0, { type: "build", key: "lab" })).toBeNull();
+    expect(rtApply(b, 0, { type: "build", key: "chip" })).toBeNull();
     const nest = b.units.find((u: any) => u.t === "mg");
     for (let i = 0; i < RT.buildTicks - 1; i++) rtStep(b);
-    expect([nest.cons, b.lab[0], b.units.find((u: any) => u.id === 901).hp]).toEqual([1, false, 1e6]);
+    expect([nest.cons, b.chip[0], b.units.find((u: any) => u.id === 901).hp]).toEqual([1, false, 1e6]);
     const ev: any[] = [];
     rtStep(b, ev);
     expect(ev.filter((e) => e.k === "built").length).toBe(2);
     for (let i = 0; i < 60; i++) rtStep(b);
-    expect(b.lab[0]).toBe(true);
+    expect(b.chip[0]).toBe(true);
     expect(b.units.find((u: any) => u.id === 901).hp).toBeLessThan(1e6);
   });
 });
@@ -738,8 +739,6 @@ describe("research center", () => {
   it("is bought once, needs the building and works on units already in the field", () => {
     const b: any = createRt(21);
     b.money[0] = 10_000_000; b.chips = [1e6, 1e6];
-    expect(rtApply(b, 0, { type: "research", key: "kevlar" })).toBe("bad"); // no research center yet
-    b.lab[0] = true;
     give(b, 0, "ak", 1);
     give(b, 0, "kol", 1);
     run(b, 20);
