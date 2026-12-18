@@ -3439,7 +3439,7 @@
     {
       "id": "performance-modus-effekte",
       "status": "test",
-      "version": 363,
+      "version": 366,
       "theme": "Optik",
       "icon": "gauge",
       "title": "Performance-Modus: weniger Effekte, einfarbiger Boden",
@@ -3459,6 +3459,10 @@
         {
           "sha": "1427ece",
           "text": "Performance-Modus: ohne Rückstoß, Markisen und Haus-Deko, schlichtere Palmen"
+        },
+        {
+          "sha": "0f54db4",
+          "text": "Performance-Modus: Animationen nur noch 20 FPS"
         }
       ],
       "history": [
@@ -3480,6 +3484,27 @@
             {
               "sha": "1427ece",
               "text": "Performance-Modus: ohne Rückstoß, Markisen und Haus-Deko, schlichtere Palmen"
+            }
+          ]
+        },
+        {
+          "id": "performance-modus-effekte-3",
+          "version": 366,
+          "theme": "Optik",
+          "icon": "gauge",
+          "title": "Performance-Modus: Animationen nur noch 20 FPS",
+          "what": "Im Performance-Modus bewegen sich Einheiten und Effekte nur noch 20-mal pro Sekunde (vorher 30). Das Bild und die Kamera werden weiter mit bis zu 60 FPS gezeichnet.",
+          "try": "Performance-Modus an: Einheitenbewegungen laufen etwas ruckeliger, die Kamera bleibt flüssig.",
+          "why": "Bene: noch mehr Leistung.",
+          "details": [
+            "Palmen: Stamm ganz, von der Krone jedes zweite Dreieckspaar",
+            "Rückstoß: u.rc wird im Renderer auf 0 gesetzt (nur Optik)",
+            "Nicht im Browser geprüft"
+          ],
+          "commits": [
+            {
+              "sha": "0f54db4",
+              "text": "Performance-Modus: Animationen nur noch 20 FPS"
             }
           ]
         }
