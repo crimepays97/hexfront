@@ -166,7 +166,7 @@ describe("Bomber", () => {
     mk(b, { t: "bmb", team: 0, x: 3000, y: 2500 });
     mk(b, { t: "sol", w: "ak", team: 0, x: 5000, y: 2500 }); // an own man that sees the enemy
     const foes = Array.from({ length: 6 }, (_, i) => mk(b, { t: "sol", w: "ak", team: 1, x: 6200 + i * 20, y: 2200 + i * 60 }));
-    const ev = run(b, 60);
+    const ev = run(b, 120); // 120 s: with sight = range + 400 (18.12.2026) the men meet later than with the old 4 x range
     expect(ev.filter((e) => e.k === "bmbdrop").length).toBeGreaterThanOrEqual(1);
     expect(foes.filter((f) => f.dead || f.hp <= 0).length).toBeGreaterThanOrEqual(4);
   });

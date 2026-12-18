@@ -3,7 +3,7 @@
 // its flag turns to the team colour. A house that has fallen in stays an objective (the flag then stands on the heap). Each house held pays HOUSE.pts per second;
 // more than 50 % of the houses: +10 % points, more than 80 %: +20 %. The side with more houses gets the income bonus.
 // Fog: who holds a house is known to a side only while it sees the house (or after it was last seen); `kn` keeps what each side last saw.
-import { BOSS, DT, UNITS, WEAPONS, revealRadius, dcos, dsin, datan2 } from "./sim.js";
+import { BOSS, DT, UNITS, WEAPONS, revealRadius, statsFor, sightOf, dcos, dsin, datan2 } from "./sim.js";
 import { fogReach } from "./city.js";
 import { TIER } from "./rt-cards.js";
 import { REKGUN } from "./rek.js";
@@ -114,7 +114,7 @@ export function houseKnow(b) {
 /** The house a unit heads for: the nearest one that its side does not know as its own (houses behind it count less), with a little spread by unit id so a group does not pile up on one.
  *  Returns { k, x, y, hold } (the point to walk to; `hold` once it stands in the area), or null when it knows no house to take (then it marches on to the enemy base). */
 /** How far from a unit a house may be for it to head there (Ben 17.12.2026: only houses in its range, so nobody crosses the field sideways; houses out of reach are ignored and the unit marches on to the enemy end). */
-export const houseReach = (u) => Math.max(700, 2.5 * ((u.card === "rek" ? REKGUN.r : u.w && WEAPONS[u.w] ? WEAPONS[u.w].r : UNITS[u.t].r) || 0));
+export const houseReach = (b, u) => sightOf(u, statsFor(b, u)); // Ben 18.12.2026: a house is a goal only inside the unit's sight (range + 400, aircraft + 800), the same sight it sees enemies with; houses do not hide each other
 
 /** The racketeer's goal: the nearest house his side holds that no other racketeer of his side has taken (one man to a house). He stands in its zone and `extortPay` pays him. */
 export function extortGoal(b, u) {
@@ -289,16 +289,15 @@ function circleGoal(b, u, k) {
 export function houseGoal(b, u) {
   const h = b.hz;
   if (!h || !h.ids.length || !taker(u)) return null;
-  const reach = houseReach(u);
+  const reach = houseReach(b, u);
   let g = u.hg;
-  if (g && gapK(b, g.k, u.x, u.y) > reach * 1.4) g = null; // drifted out of reach
+  if (g && gapK(b, g.k, u.x, u.y) > reach + 150) g = null; // drifted out of sight
   if (!g || b.tick >= g.until || h.kn[u.team][g.k] === u.team) {
     let best = -1, bc = 1e9;
     for (let k = 0; k < h.ids.length; k++) {
       if (h.kn[u.team][k] === u.team) continue;
       if (gapK(b, k, u.x, u.y) > reach) continue;
-      const c = b.city[h.ids[k]], fw = u.team === 0 ? c.x - u.x : u.x - c.x;
-      const cost = gapK(b, k, u.x, u.y) + (fw < -150 ? 700 : 0) + ((u.id * 31 + k * 17) % 97) * 3;
+      const cost = gapK(b, k, u.x, u.y) + ((u.id * 31 + k * 17) % 97) * 0.3; // the nearest house first (a few units of spread by id only break ties, so a group does not pile up on one)
       if (cost < bc) { bc = cost; best = k; }
     }
     g = best < 0 ? null : { k: best, until: b.tick + 90 + (u.id % 30) };
