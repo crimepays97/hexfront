@@ -2796,7 +2796,7 @@
         "Reine Optik: Das Haus ist für die Spielregeln wie bisher sofort weg, Dauer des Einsturzes unverändert (rund 1,5 Sekunden).",
         "Beide Spieler sehen denselben Fall.",
         "Im Performance-Modus erscheint wie bisher sofort der Trümmerhaufen.",
-        "Bildfolge für drei Haustypen: docs/packages/img/modell-ueberarbeitung/w4-einsturz-folge.png."
+        "Bildfolge für drei Haustypen: docs/packages/img/modell-ueberarbeitung/w4-einsturz-folge.jpg."
       ],
       "commits": [
         {
@@ -2831,7 +2831,7 @@
     {
       "id": "modelle-aus-einem-guss",
       "status": "test",
-      "version": 367,
+      "version": 375,
       "theme": "Optik",
       "icon": "🛠️",
       "title": "Einheiten-Modelle: aus einem Guss (Teil 1)",
@@ -2852,6 +2852,10 @@
         {
           "sha": "f911865",
           "text": "K2-Volga feiner, Korn von Sturmgewehr und Karabiner, Tabelle aller Einheiten."
+        },
+        {
+          "sha": "8918ee3",
+          "text": "Drogenlabor feiner, Galerie um Ölturm 7, Waffenfabrik und Flugfeld erweitert."
         }
       ],
       "history": [
@@ -2873,6 +2877,26 @@
             {
               "sha": "f911865",
               "text": "K2-Volga feiner, Korn von Sturmgewehr und Karabiner, Tabelle aller Einheiten."
+            }
+          ]
+        },
+        {
+          "id": "modelle-aus-einem-guss-3",
+          "version": 375,
+          "theme": "Optik",
+          "icon": "🛠️",
+          "title": "Drogenlabor feiner",
+          "what": "Das Drogenlabor des Kartells war viel gröber gebaut als die anderen Gebäude im Hof. Es hat jetzt Räder mit Felgen, Fensterrahmen, einen Dachträger mit Gasflaschen, einen Kochtisch mit Glasgeräten unter dem Vordach, Fässer, Kanister, Säcke und einen Generator.",
+          "try": "Als Kartell das Drogenlabor bauen und im Hof nah heranzoomen.",
+          "why": "Gleiche Sorgfalt bei allen Gebäuden.",
+          "details": [
+            "Vorher 712 Dreiecke, jetzt 3768 (Chipfabrik: 6804).",
+            "Alle Basisgebäude sind gesichtet; Bilder in docs/packages/img/modell-ueberarbeitung/montage-alle-basisgebaeude.jpg."
+          ],
+          "commits": [
+            {
+              "sha": "8918ee3",
+              "text": "Drogenlabor feiner, Galerie um Ölturm 7, Waffenfabrik und Flugfeld erweitert."
             }
           ]
         }
@@ -3656,7 +3680,7 @@
     {
       "id": "hq-modus",
       "status": "test",
-      "version": 375,
+      "version": 376,
       "theme": "Optionen",
       "icon": "✨",
       "title": "High-Quality-Modus",
@@ -3681,7 +3705,7 @@
       "history": [
         {
           "id": "hq-oberflaechen",
-          "version": 375,
+          "version": 376,
           "theme": "Optionen",
           "icon": "🧱",
           "title": "High-Quality-Modus: echte Oberflächen an allen Gebäuden",
