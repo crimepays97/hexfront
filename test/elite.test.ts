@@ -8,7 +8,7 @@ import { cardPrice, chipPrice, unitOpen, TIER } from "../public/rt-cards.js";
 
 describe("Elite soldier (eli)", () => {
   it("is a Tier II card of Krasny Vektor for 200,000 without chips", () => {
-    expect(WEAPONS.eli).toMatchObject({ d: 20, r: 750, s: 70, hp: 180, salvo: 3 });
+    expect(WEAPONS.eli).toMatchObject({ d: 28, r: 750, s: 70, hp: 180, salvo: 3 });
     expect([TIER.eli, cardPrice("eli"), chipPrice("eli")]).toEqual([2, 250_000, 0]);
     expect(unitOpen("eli", "krasny") && !unitOpen("eli", "aegis")).toBe(true);
     const b = createRt(1, { factions: ["krasny", "aegis"] });
