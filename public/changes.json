@@ -2785,7 +2785,7 @@
     {
       "id": "hoodlum-sound",
       "status": "test",
-      "version": 347,
+      "version": 348,
       "theme": "Ton",
       "icon": "sound",
       "title": "Neues Hoodlum-Waffengeräusch",
@@ -2853,6 +2853,10 @@
         {
           "sha": "3274fcf",
           "text": "Tigr: Feuerrate passend zum MG-Geräusch"
+        },
+        {
+          "sha": "840d40b",
+          "text": "Rekruten-Trupp: Schuss-Soundkit"
         }
       ],
       "history": [
@@ -3067,6 +3071,26 @@
             {
               "sha": "3274fcf",
               "text": "Tigr: Feuerrate passend zum MG-Geräusch"
+            }
+          ]
+        },
+        {
+          "id": "rek-sound",
+          "version": 348,
+          "theme": "Sound",
+          "icon": "ak47",
+          "title": "Rekruten-Trupp: Schuss-Soundkit",
+          "what": "Der Rekruten-Trupp von Krasny Vektor schießt mit den ersten vier Semi-Automatik-Schüssen einer AK-74-Aufnahme, zufällig gezogen, nie zweimal derselbe hintereinander.",
+          "try": "Rekruten-Trupp feuern lassen: einzelne, harte Gewehrschüsse. Die Sturmsoldaten von Terra Firma klingen weiter nach M16.",
+          "why": "Bene: Sound aus eigener Aufnahme.",
+          "details": [
+            "Vier Schüsse, je 0,85 s",
+            "Mehr Zufall bei Tonhöhe (±6 %) und Lautstärke (±15 %), weil es nur vier Schüsse sind"
+          ],
+          "commits": [
+            {
+              "sha": "840d40b",
+              "text": "Rekruten-Trupp: Schuss-Soundkit"
             }
           ]
         }
