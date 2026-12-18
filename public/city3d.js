@@ -552,8 +552,22 @@ export function buildCity(city) {
   const boxParts = [], clothParts = [];
   for (const rec of flagOf.values()) rec.g.traverse((o) => { if (o.isMesh) (o.userData.cloth ? clothParts : boxParts).push([rec, o]); });
   const white = new THREE.Color(0xffffff), partM = new THREE.Matrix4();
-  const batch = (geo, parts, side) => {
-    const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ side }), Math.max(1, parts.length));
+  const batch = (geo, parts, side, wave) => {
+    const mt = new THREE.MeshLambertMaterial({ side });
+    if (wave) { // the cloths wave in the one wind of the picture (PL.WIND), in the vertex shader: nothing per flag on the CPU. The wave runs from the pole (x = 0) to the free end and grows on the way, the end also flutters fast; a gust makes it beat harder; performance mode (gust 0): the cloth is flat and still.
+      mt.onBeforeCompile = (sh) => {
+        sh.uniforms.uWT = PL.WIND.t; sh.uniforms.uWG = PL.WIND.gust;
+        sh.vertexShader = 'uniform float uWT; uniform float uWG;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          { float u = position.x, ph = 0.0;
+            #ifdef USE_INSTANCING
+              ph = instanceMatrix[3].x * 7.0 + instanceMatrix[3].z * 5.0;
+            #endif
+            transformed.z += (sin(uWT * 4.2 - u * 7.0 + ph) * 0.075 + sin(uWT * 2.3 - u * 3.0 + ph * 1.7) * 0.03 + sin(uWT * 9.1 - u * 13.0 + ph * 2.3) * 0.025 * u) * u * (0.4 + 0.6 * uWG) * step(0.001, uWG);
+            transformed.y -= u * u * 0.12 * max(0.0, 1.0 - uWG) * step(0.001, uWG); }`);
+      };
+      mt.customProgramCacheKey = () => 'flagwave';
+    }
+    const m = new THREE.InstancedMesh(geo, mt, Math.max(1, parts.length));
     m.setColorAt(0, white); m.count = 0; m.castShadow = true; m.frustumCulled = false; flagG.add(m);
     return () => {
       let n = 0;
@@ -561,8 +575,8 @@ export function buildCity(city) {
       m.count = n; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true;
     };
   };
-  const clothGeo = new THREE.PlaneGeometry(1, 1, 4, 1); clothGeo.translate(0.5, 0, 0);
-  const drawBoxes = batch(UNITBOX, boxParts, THREE.FrontSide), drawCloths = batch(clothGeo, clothParts, THREE.DoubleSide);
+  const clothGeo = new THREE.PlaneGeometry(1, 1, 8, 2); clothGeo.translate(0.5, 0, 0);
+  const drawBoxes = batch(UNITBOX, boxParts, THREE.FrontSide), drawCloths = batch(clothGeo, clothParts, THREE.DoubleSide, true);
   // progress ring over a house while it is being taken (Ben 17.12.2026): a billboard with a canvas, drawn only while the progress moves
   const ringOf = new Map(), ringTex = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return { cv, t }; };
   const RING_STEPS = 6; // the 3 s of taking a house: a tick every half second
@@ -647,7 +661,7 @@ export function buildCity(city) {
         const early = p < 0.4, mat0 = early && f.from ? f.from : m; // first half: the old cloth, second half: the new one
         if (f.alt) { const pf = PERF.on; f.alt.visible = pf; for (const o of f.stat) o.visible = !pf; f.altCl.material = m; if (pf) f.altCl.rotation.y = 0; }
         for (const o2 of f.cl) o2.material = f.kind === 2 && o2.userData.stripe ? (o < 0 ? FM.grey2 : FM.cream) : mat0;
-        if (f.sw) f.sw.rotation.y = PERF.on ? 0 : Math.sin(now / 1000 * 2.2 + f.ph) * 0.3; // performance mode: the cloth hangs still
+        if (f.sw) f.sw.rotation.y = PERF.on ? 0 : Math.sin(now / 1000 * 2.2 + f.ph) * 0.3 * (0.35 + 0.65 * PL.WIND.gust.value); // performance mode: the cloth hangs still
         if (f.kind === 0 && f.sw) { // flag: the old one slides down the pole, the new one is hoisted
           const hi = FLAGH - 0.22, lo = 0.12, y = p >= 1 ? hi : early ? hi - (hi - lo) * ease(p / 0.4) : lo + (hi - lo) * ease((p - 0.4) / 0.6);
           f.sw.position.y = y;
@@ -676,7 +690,7 @@ export function buildCity(city) {
     },
     /** `tick` is the tick of the battle: a house that fell shakes, sinks and is replaced by its rubble within 1.5 s. */
     update(tick, onDust) { // onDust(house, strength 0..1): called while a falling house throws up dust
-      PL.WIND.t.value = performance.now() / 1000; // the palms and the grass sway (picture only)
+      PL.tickWind(); // the one wind of the picture: palms, grass, cloth, flags, smoke (picture only, the browser's clock)
       if (smoke) smoke.update(PL.WIND.t.value, (i) => !fires[i].c.dead); // a fallen house smokes no more
       for (const it of items) {
         const c = it.c;
