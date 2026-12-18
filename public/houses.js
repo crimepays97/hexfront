@@ -138,13 +138,22 @@ export function extortGoal(b, u) {
   return { k: u.xk, x: nx + (dx / d) * 50, y: ny + (dy / d) * 50, hold: d <= HOUSE.zone - 15 };
 }
 /** Money of the racketeers standing in the zone of a house their side holds: `rate` per second, booked in the 0.2 s pay step. */
+/** Is this racketeer collecting right now (at a house his side holds, in its zone)? */
+const collecting = (b, u) => u.xk !== undefined && !u.dead && !u.home && WEAPONS[u.w]?.extort && b.hz.own[u.xk] === u.team && gapK(b, u.xk, u.x, u.y) <= HOUSE.zone;
+/** What the racketeers of a team bring in per second at this moment: it is part of the income (`rate` in rt.js), so that the display and the booking agree. */
+export function extortRate(b, team, rate) {
+  const h = b.hz;
+  if (!h || !h.ids.length) return 0;
+  let n = 0;
+  for (const u of b.units) if (u.team === team && collecting(b, u)) n++;
+  return n * rate;
+}
+/** The racketeers' take is booked with the income (`rate`); here only the +N over their heads, once a second. */
 export function extortPay(b, dt, rate, ev) {
   const h = b.hz;
   if (!h || !h.ids.length) return;
   for (const u of b.units) {
-    if (u.xk === undefined || u.dead || u.home || !WEAPONS[u.w]?.extort || h.own[u.xk] !== u.team) continue;
-    if (gapK(b, u.xk, u.x, u.y) > HOUSE.zone) continue;
-    b.money[u.team] += rate * dt; b.st.income[u.team] += rate * dt;
+    if (!collecting(b, u)) continue;
     u.xp = (u.xp ?? 0) + rate * dt;
     if (ev && u.xp >= rate - 1e-6) { ev.push({ k: "bounty", team: u.team, id: u.id, x: u.x, y: u.y, air: 0, amount: Math.round(u.xp) }); u.xp = 0; } // the +N over his head, once a second
   }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 // @ts-ignore
-import { createRt, rtApply, rtStep } from "../public/rt.js";
+import { createRt, rtApply, rtStep, rate } from "../public/rt.js";
 // @ts-ignore
 import { simUnit, stepBattle, WEAPONS, SMUG, EXT } from "../public/sim.js";
 // @ts-ignore
@@ -44,6 +44,10 @@ describe("Smuggler and Protection racketeer (Drug Cartel)", () => {
     for (let i = 0; i < 60 * 30; i++) { rtStep(b); b.hz.own[k] = 0; }
     expect([a.xk, c2.xk].filter((v) => v === k).length).toBe(1); // only one of them stands at it
     expect(b.money[0] - m0).toBeGreaterThan(EXT.rate * 8);
+    const base = rate(b, 0); // the income shown includes his take (and only once: booked with the income)
+    const holder = [a, c2].find((u) => u.xk === k)!;
+    holder.dead = true;
+    expect(base - rate(b, 0)).toBe(EXT.rate);
   });
 });
 
