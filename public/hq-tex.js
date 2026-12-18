@@ -138,6 +138,8 @@ export function hqMatAttr(m) {
 /** A weave for an instanced cloth material (the flags of the houses): changed in place, its colour and its own normals stay. */
 export function hqCloth(m) { m.userData.hqId = M.cloth; m.userData.hqFlat = true; return wrap(m, false); }
 export const hqReady = () => on;
+/** The two picture stacks, for a shader that lays them itself (hq-ground.js). Their values are null while the mode is off. */
+export const hqUniforms = U;
 /** What was last asked for (hqSet): on, even while the pictures are still on their way. */
 export const hqWanted = () => want;
 let loaded = 0, failed = '';

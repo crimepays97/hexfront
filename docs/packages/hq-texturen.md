@@ -302,3 +302,42 @@ Bilder: `hq-texturen/fahnen-gewebe.jpg`, `hq-texturen/schatten-normal-gegen-hq.j
 - Bilder normal gegen HQ je Gebäudegruppe, nah und gesamt, Sonne und Schatten.
 - Bildrate in der Stadtmitte bei 1080p und Texturspeicher gemessen und hier notiert.
 - Lizenz je Bild in `docs/lizenzen-texturen.md`.
+
+## Stufe 8: Eckschatten und Wolkenschatten (18.12.2026)
+
+- **Problem:** Der HQ-Modus hatte Bilder und scharfe Schatten, aber das Licht stand still, und Körper wirkten wie auf den Boden gelegt statt hineingestellt.
+- **Intent:** Mehr Tiefe und ein lebendigeres Licht, nur im HQ-Modus, ohne Spielwirkung.
+- **Goal:** Weiche Schatten in Ecken und am Fuß von Körpern; langsam ziehende, leichte Wolkenschatten; Bildzeit weiter unter 16,7 ms.
+
+1. **Eckschatten** (`render3d.js`, `GTAOPass` von three.js zwischen Szene und Leuchten): nur bei `HQ.on`, in halber Bildgröße. Ins Tiefenbild gehen nur beleuchtete, feste Körper mit Flächenrichtung; Überlagerungen, Nebel, Spuren, Sprites und instanzierte Fahnen bleiben draußen. Das Himmelsbild wird für diesen Durchgang abgehängt: three.js zeichnet es sonst als stehende Fläche in der Feldmitte ins Tiefenbild, das gab ein dunkles Rechteck über der Stadt. Flächen mit Richtung der Länge null zählen als zur Kamera gewandt.
+2. **Wolkenschatten** (`public/cloud-shade.js`, eingehängt in `render3d.js`): eine durchsichtige Lage knapp über den Dächern multipliziert das Bild darunter; große weiche Flecken wandern und ändern langsam die Form, leicht kühler als das Sonnenlicht. Nur HQ-Modus, nur Wüsten-Design, nicht in der Analyse-Ansicht; blendet in etwa 1 s ein und aus.
+3. **Gemessen:** `HQ=1 node test/world-shots.mjs perf` 7,4 / 6,8 / 6,3 ms (vorher 5,3 / 4,9 / 4,5); `node test/hq-switch.mjs` ohne Fehler; `node test/hq-game.mjs` ohne Fehler, 280 MB; Bilder normal und Performance ohne Fehler.
+4. **Offen:** Stärke und Tempo der Wolken nach Bens Blick im Spiel; Eckschatten bei 1080p auf Bens Rechner nicht gemessen.
+
+## Stufe 9: Boden und Wege im HQ-Modus (18.12.2026)
+
+- **Problem:** Der Boden ist ein gemaltes Bild über das ganze Feld (höchstens ein halber Bildpunkt je Feldeinheit); neben den Häusern wirkte er im HQ-Modus unscharf.
+- **Intent:** Boden und Wege in der Schärfe der Gebäude, ohne neuen Download.
+- **Goal:** Im HQ-Modus feiner Kiessand und rissige, festgetretene Erde auf den Wegen; Normal- und Performance-Modus unverändert.
+
+1. `public/hq-ground.js` (eingehängt in `render3d.js`, `hqUniforms` aus `hq-tex.js`): die Farben des gemalten Bodens bleiben; darüber liegen nach der Lage die vorhandenen Bilder `gravelly_sand` (überall) und `dry_ground_01` (wo die Malerei dunkel ist: Wege und dunkler Stadtgrund), dazu dasselbe Sandbild groß gegen sichtbare Wiederholung und die Unebenheit fürs Licht. Solange der Modus aus ist, bleibt der Shader der alte.
+2. **Gemessen:** `HQ=1 node test/world-shots.mjs perf` 9,1 / 11,7 / 10,0 ms (Median; ein Lauf, während eine andere Sitzung auf dem Rechner arbeitete); `node test/hq-switch.mjs`, `node test/hq-game.mjs`, Normal- und Performance-Bild ohne Fehler.
+3. **Offen:** Bildzeit bei 1080p auf ruhigem Rechner nachmessen; Stärke und Korngröße nach Bens Blick.
+
+## Stufe 10: Kasernenreihe hinter der eigenen Linie (18.12.2026)
+
+- **Problem:** Die Kaserne trug im HQ-Modus schon Bilder, aber die falschen: ihre Sandtöne liegen so eng beieinander, dass die Faustregel Lehmwände, Sandsäcke und Erdwälle als lackiertes Metall las, Zelte als Stahl, zwei Container als Glas.
+- **Intent:** Jedes Teil der Kaserne zeigt die Oberfläche, aus der es ist; das gilt auch für den feineren Neubau der anderen Sitzung.
+- **Goal:** Wände Lehmputz, Zelte und Sandsäcke Gewebe, Erdfüllung Sand, Container Wellblech.
+
+1. `public/hq-base.js`, Tabelle `CAMP`: die Farben aus `desert-barracks.js` sind nach dem Teil benannt (33 Farbwerte, 7 Materialien). Nur HQ-Modus; die Farbe selbst ändert sich nie.
+2. **Für den Neubau der Kaserne:** Die Zuordnung hängt am Farbwert. Bleiben die Palette-Konstanten oben in `desert-barracks.js` (`SD`, `CV`, `BAG`, `EARTH`, `RUST`), greift sie von selbst. Jede neue Farbe braucht eine Zeile in `CAMP`, sonst rät die Faustregel.
+3. **Geprüft:** vier Nahaufnahmen der Reihe im HQ-Modus, Konsole ohne Fehler; `node test/hq-switch.mjs` ohne Fehler.
+4. **Offen:** nach dem Neubau der anderen Sitzung die Farben neu abgleichen.
+
+## Nachtrag zu Stufe 10 und Stand für die anderen Sitzungen (18.12.2026)
+
+1. **Drei neue Kasernen-Farben** der Modell-Sitzung stehen in `CAMP` (`public/hq-base.js`): `a8643c` Tontöpfe = Ton, `e8d9a0` Lampenglas = ohne Bild, `7d6a48` Ölflecken am Boden = Sand (behält die Körnung des Bodens darunter; von der KI gewählt). Die Farben des Drogenlabors sind noch nicht abgeglichen.
+2. **Eckschatten und Wolkenschatten sind gesichert:** Commit `b81b371` (`public/cloud-shade.js`, `public/render3d.js`), Boden `5fe93b2` (`public/hq-ground.js`), Kaserne `36af71a`; alle lokal auf `feature/stadt-und-effekte`, nicht gepusht.
+3. **Fassadentiefe, was schon gebaut ist:** Jedes HQ-Bild hat eine Unebenheits-Karte (512 × 512, zweiter Bildstapel `tHqN` in `hq-tex.js`), die nach der Lage der Fläche aufgelegt wird und die Flächenrichtung fürs Licht kippt (`NORMAL_F`, Stärke je Material in `world-mats.js` Spalte `bump`); der Boden nutzt dieselben Karten (`hq-ground.js`). **Nicht gebaut:** Parallax-Mapping, Höhenkarten, Selbstverschattung der Fugen. Die Bildstapel enthalten keine Höhe; dafür wären neue Bilder oder ein dritter Stapel nötig (Download: erst Ben fragen).
+4. **Für Parallax auf `hq-tex.js`:** Die Gebäude haben keine Texturkoordinaten, die Lage kommt aus Position und Flächenrichtung (drei Achsen). Wer dort Parallax einbaut, muss den Versatz je Achse rechnen; bitte in `COLOR_F`/`NORMAL_F` ergänzen statt sie zu ersetzen, und danach `node test/hq-switch.mjs` und `node test/hq-game.mjs <ordner>` laufen lassen.
