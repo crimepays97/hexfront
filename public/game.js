@@ -2,7 +2,7 @@
 // The server (Durable Object) is only a relay: it keeps seed, start time and the log of orders. Both browsers run the same
 // deterministic simulation (rt.js, sim.js) from that, so the field needs no per-frame traffic. Orders: click a card (hotbar.js),
 // the units appear at the barracks every 20 s; emplacements (fortbar.js) are placed at once on the own half.
-import{PERF}from'./perf.js';
+import{PERF,HQ}from'./perf.js';
 import{uziFire,preloadUzi}from'./uzi-sfx.js';
 import{pistolShot,preloadPistol}from'./pistol-sfx.js';
 import{fleshHit,preloadFlesh}from'./flesh-sfx.js';
@@ -516,7 +516,7 @@ addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagN
 // ---------- options: volume and graphics, remembered in this browser ----------
 const MUSIC=createMusic();
 const num=(k,d)=>{const v=parseFloat(store.get(k));return v>=0&&v<=1?v:d};
-const OPT={music:num('wf_vol_music',.6),fx:num('wf_vol_fx',1),res:num('wf_res',1)||1,shadows:store.get('wf_shadows')!=='0',perf:store.get('wf_perf')==='1'};PERF.on=OPT.perf;
+const OPT={music:num('wf_vol_music',.6),fx:num('wf_vol_fx',1),res:num('wf_res',1)||1,shadows:store.get('wf_shadows')!=='0',perf:store.get('wf_perf')==='1',hq:store.get('wf_hq')==='1'&&store.get('wf_perf')!=='1'};PERF.on=OPT.perf;HQ.on=OPT.hq;
 function mix(){MUSIC.volume(MUTE?0:OPT.music);if(MG)MG.gain.value=.5*OPT.fx}
 // the radio in the top right corner: which track is on, pause and next
 const RADIO=document.createElement('div');RADIO.id='radio';RADIO.innerHTML='<span class="rd-t" aria-live="off">\u266a</span><div class="rd-b"><button type="button" class="rd-b0"></button><button type="button" class="rd-p"></button><button type="button" class="rd-n"></button></div><label class="rd-l"><span class="rd-n1"></span><input type="range" class="rd-v" min="0" max="100" step="1" aria-label="Music volume"></label><label class="rd-l"><span class="rd-n2"></span><input type="range" class="rd-f" min="0" max="100" step="1" aria-label="Effects volume"></label>';($('hud')||document.body).appendChild(RADIO);
@@ -526,9 +526,9 @@ MUSIC.onChange(i=>{RADIO.querySelector('.rd-t').textContent='\u266a '+i.name;RAD
 RADIO.querySelector('.rd-b0').onclick=()=>{au();MUSIC.prev()};RADIO.querySelector('.rd-p').onclick=()=>{au();MUSIC.toggle()};
 const RV=RADIO.querySelector('.rd-v');RV.value=Math.round(OPT.music*100);RV.oninput=e=>{OPT.music=e.target.value/100;store.set('wf_vol_music',OPT.music);const o=$('volMusic');if(o)o.value=e.target.value;mix();ui()};RADIO.querySelector('.rd-n').onclick=()=>{au();MUSIC.next()};
 const RF=RADIO.querySelector('.rd-f');RF.value=Math.round(OPT.fx*100);RF.oninput=e=>{OPT.fx=e.target.value/100;store.set('wf_vol_fx',OPT.fx);const o=$('volFx');if(o)o.value=e.target.value;mix();if(au())uiSnd('open')};
-function gfx(){R.setQuality({scale:OPT.res,shadows:OPT.shadows&&!OPT.perf});$('gfxShadows').disabled=OPT.perf}
+function gfx(){R.setQuality({scale:OPT.res,shadows:OPT.shadows&&!OPT.perf,hq:OPT.hq});$('gfxShadows').disabled=OPT.perf}
 function initOptions(){
-$('volMusic').value=Math.round(OPT.music*100);$('volFx').value=Math.round(OPT.fx*100);$('gfxRes').value=String(OPT.res);$('gfxShadows').checked=OPT.shadows;$('gfxPerf').checked=OPT.perf;$('gfxPerf').onchange=e=>{OPT.perf=PERF.on=e.target.checked;store.set('wf_perf',OPT.perf?'1':'0');gfx()};
+$('volMusic').value=Math.round(OPT.music*100);$('volFx').value=Math.round(OPT.fx*100);$('gfxRes').value=String(OPT.res);$('gfxShadows').checked=OPT.shadows;$('gfxPerf').checked=OPT.perf;$('gfxHq').checked=OPT.hq;$('gfxPerf').onchange=e=>{OPT.perf=PERF.on=e.target.checked;store.set('wf_perf',OPT.perf?'1':'0');if(OPT.perf&&OPT.hq){OPT.hq=HQ.on=false;$('gfxHq').checked=false;store.set('wf_hq','0')}gfx()};$('gfxHq').onchange=e=>{OPT.hq=HQ.on=e.target.checked;store.set('wf_hq',OPT.hq?'1':'0');if(OPT.hq&&OPT.perf){OPT.perf=PERF.on=false;$('gfxPerf').checked=false;store.set('wf_perf','0')}gfx()};
 $('volMusic').oninput=e=>{RV.value=e.target.value;OPT.music=e.target.value/100;store.set('wf_vol_music',OPT.music);mix()};
 $('volFx').oninput=e=>{RF.value=e.target.value;OPT.fx=e.target.value/100;store.set('wf_vol_fx',OPT.fx);mix()};
 $('gfxRes').onchange=e=>{OPT.res=Number(e.target.value);store.set('wf_res',OPT.res);gfx()};

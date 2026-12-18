@@ -1,7 +1,7 @@
 // Hexfront three.js renderer: the battlefield as a model on a table in the desert.
 // The rectangular battlefield (W x H field units, exactly as before) sits on the island. Game logic stays in game.js; this file only
 // draws the state it is handed and answers questions about the camera (picking, projection).
-import { PERF } from './perf.js';
+import { PERF, HQ } from './perf.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { createSimView } from './sim-view.js';
@@ -1048,11 +1048,12 @@ export function createRenderer(cv) {
   // low end GPUs: a smaller picture (without multisampling) and no shadows
   let resScale = 1;
   const R = {
-    setQuality({ scale = 1, shadows = true }) {
-      resScale = scale;
+    setQuality({ scale = 1, shadows = true, hq = false }) {
+      const hqChanged = hq !== HQ.on; HQ.on = hq; resScale = scale;
       sun.castShadow = shadows;
-      const samples = scale < 1 ? 0 : 2;
+      const samples = scale < 1 ? 0 : hq ? 4 : 2;
       for (const t of [composer.renderTarget1, composer.renderTarget2]) if (t.samples !== samples) { t.samples = samples; t.dispose(); }
+      if (hqChanged || hq) { const an = hq ? renderer.capabilities.getMaxAnisotropy() : 0; scene.traverse((o) => { if (!o.isMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) for (const k of ['map', 'normalMap', 'roughnessMap', 'bumpMap']) { const t = m?.[k]; if (t && t.anisotropy !== (hq ? an : Math.min(t.anisotropy, 8))) { t.anisotropy = hq ? an : 8; t.needsUpdate = true; } } }); }
       R.resize();
     },
     quality: () => ({ scale: resScale, shadows: sun.castShadow, pixelRatio: renderer.getPixelRatio() }),
@@ -1092,7 +1093,7 @@ export function createRenderer(cv) {
     resize() {
       vw = cv.clientWidth || 1050; vh = cv.clientHeight || 600;
       // keep the GPU buffers within a budget: big windows / browser zoom must not exhaust video memory (black patches)
-      const pr = Math.max(0.5, Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(2400000 / (vw * vh)))) * resScale;
+      const pr = Math.max(0.5, Math.min(devicePixelRatio || 1, HQ.on ? 2.5 : 1.5, Math.sqrt((HQ.on ? 6500000 : 2400000) / (vw * vh)))) * resScale;
       renderer.setPixelRatio(pr); composer.setPixelRatio(pr);
       renderer.setSize(vw, vh, false); composer.setSize(vw, vh); bloom.setSize(vw, vh);
       tilt.uniforms.uPx.value.set(1 / (vw * pr), 1 / (vh * pr)); tilt.uniforms.uAmt.value = 2.6 * pr * Math.max(0.6, vh / 800);

@@ -3497,6 +3497,24 @@
         "Hinweisleiste „Neue Version online · erst nach dem Spiel neu laden“ (Klick lädt neu), prüft alle 45 s"
       ],
       "commits": []
+    },
+    {
+      "id": "hq-modus",
+      "status": "test",
+      "version": 362,
+      "theme": "Optionen",
+      "icon": "✨",
+      "title": "High-Quality-Modus",
+      "what": "Neue Option neben dem Performance-Modus: schärferes Bild für starke Rechner.",
+      "try": "Optionen: „High-Quality-Modus“ einschalten (der Performance-Modus geht dabei aus).",
+      "why": "Ben: Gegenpol zum Performance-Modus, später mit realistischen Texturen.",
+      "details": [
+        "Auflösung bis Pixelverhältnis 2,5 statt 1,5 (Grenze 6,5 Mio. Pixel statt 2,4)",
+        "4-fache Kantenglättung statt 2-fach",
+        "Volle anisotrope Filterung aller Texturen (schärfer bei flachem Blick)",
+        "Realistische Gebäudetexturen folgen in einer eigenen Sitzung"
+      ],
+      "commits": []
     }
   ]
 }
