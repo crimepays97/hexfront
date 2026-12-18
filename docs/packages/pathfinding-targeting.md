@@ -91,7 +91,7 @@ Prüfung jede Sekunde statt alle 2 s (kein Fortschritt: < 14 Einheiten in 60 Tic
 | 1 | 60 Ticks (1 s) | Wegpunkt neu wählen: andere Nachbarzelle des Distanzfelds, Zelle als „Engstelle“ merken |
 | 2 | 120 Ticks (2 s) | Seitenschritt 90° zur Seite, die laut Test frei ist (zuerst die freiere Seite, nicht abwechselnd), 1,5 s |
 | 3 | 240 Ticks (4 s) | Rückwärts/zurück auf dem eigenen Weg etwa 150 Einheiten, dann neu wegsuchen |
-| 4 | 480 Ticks (8 s) | Fahrzeug: Weg der kleineren Klasse zulassen oder Haus als Hindernis beschießen lassen (Panzer, falls Frage 7.6 „ja“) |
+| 4 | 480 Ticks (8 s) | Fahrzeug: Weg der kleineren Klasse zulassen (kein Beschuss von Häusern, Bens Entscheidung) |
 | 5 | 720 Ticks (12 s) | letzte Maßnahme: auf die nächste freie Zelle setzen (Ortskorrektur, von Ben erlaubt) |
 
 Ziel: kein Stand länger als 4 s ohne Grund (Kampf, Warten, Laden); `noProg` ≤ 12 s.
