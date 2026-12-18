@@ -10,13 +10,15 @@
 //       cost     the measured frame time in ms (written here by hand from test/hq-fx-cost.mjs), shown by hqFxCosts()
 //       skins    ['desert'] | ['holo'] | both (default): the effect is only alive in these looks
 //   ctx.post.add(slot, pass) / ctx.post.remove(pass)   a pass of the composer at its place in ORDER (below)
+//   ctx.depth.acquire() / .release()                   the depth of the scene as a texture for passes (see makeDepth below)
 //   ctx.lights.claim(...)                              a share of the common light budget (budget.js)
 //   hqFxEnable(name, on)                               one effect on or off while the game runs (kept in wf_hqfx_off)
 //   window.__hqfx                                      the same for the console and the tests
 import { createLightBudget } from './budget.js';
+import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 /** The order of the passes between the picture of the scene and the output. 'bloom' and 'tilt' are the two passes render3d.js owns. */
-export const ORDER = ['ao', 'heat', 'rays', 'dof', 'bloom', 'tilt', 'lens', 'grade', 'aa'];
+export const ORDER = ['depth', 'ao', 'heat', 'rays', 'dof', 'bloom', 'tilt', 'lens', 'grade', 'aa'];
 
 const FX = new Map(); // name -> { def, state, live, off, cpu, n }
 let ctx = null, on = false, skinNow = null, loaded = false;
@@ -53,11 +55,41 @@ const post = {
   remove(pass) { if (!slots.has(pass)) return; slots.delete(pass); ctx.composer.removePass(pass); pass.dispose && pass.dispose(); },
 };
 
+/** The depth of the scene for passes (depth of field, light shafts, heat haze, soft particles). Shared and counted: the first acquire()
+ * gives both targets of the composer a depth texture and puts a small pass right behind the picture of the scene, which writes the
+ * distance from the camera in world units into depth.texture (one float per pixel, .r); the last release() takes all of it away again.
+ * A pass reads it with texture2D(tDepth, vUv).r; depth.near / depth.far are the camera's planes. The sky reads as depth.far. */
+function makeDepth() {
+  const T = ctx.THREE; let refs = 0, pass = null;
+  const api = { texture: null, get near() { return ctx.camera.near; }, get far() { return ctx.camera.far; },
+    acquire() { if (refs++ === 0) build(); return api; },
+    release() { if (refs > 0 && --refs === 0) free(); } };
+  function build() {
+    const c = ctx.composer;
+    for (const t of [c.renderTarget1, c.renderTarget2]) { t.depthTexture = new T.DepthTexture(t.width, t.height); t.depthTexture.type = T.UnsignedIntType; t.dispose(); }
+    const target = new T.WebGLRenderTarget(1, 1, { format: T.RedFormat, type: T.FloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false });
+    const mat = new T.ShaderMaterial({ uniforms: { tDepth: { value: null }, uNear: { value: 0.3 }, uFar: { value: 100 } }, depthTest: false, depthWrite: false,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: '#include <packing>\nuniform sampler2D tDepth; uniform float uNear; uniform float uFar; varying vec2 vUv; void main(){ float d = texture2D(tDepth, vUv).x; gl_FragColor = vec4(d >= 1.0 ? uFar : -perspectiveDepthToViewZ(d, uNear, uFar), 0.0, 0.0, 1.0); }' });
+    const quad = new FullScreenQuad(mat);
+    pass = new Pass(); pass.needsSwap = false;
+    pass.setSize = (w, h) => target.setSize(w, h);
+    pass.render = (renderer, writeBuffer, readBuffer) => { if (!readBuffer.depthTexture) return; mat.uniforms.tDepth.value = readBuffer.depthTexture; mat.uniforms.uNear.value = ctx.camera.near; mat.uniforms.uFar.value = ctx.camera.far; renderer.setRenderTarget(target); quad.render(renderer); };
+    pass.dispose = () => { target.dispose(); mat.dispose(); quad.dispose(); };
+    api.texture = target.texture; api.target = target; slots.set(pass, 'depth'); c.insertPass(pass, 1); // right behind the picture of the scene: the next pass already writes over that depth
+  }
+  function free() {
+    const c = ctx.composer; slots.delete(pass); c.removePass(pass); pass.dispose(); pass = null; api.texture = null; api.target = null;
+    for (const t of [c.renderTarget1, c.renderTarget2]) { if (t.depthTexture) { t.depthTexture.dispose(); t.depthTexture = null; t.dispose(); } }
+  }
+  return api;
+}
+
 /** Called once by render3d.js: what the effects may touch. anchors: { bloom, tilt, ao } passes that already sit in the composer. */
 export function hqFxAttach(c) {
-  ctx = c; ctx.post = post; ctx.lights = createLightBudget(c.THREE, c.lightParent);
+  ctx = c; ctx.post = post; ctx.depth = makeDepth(); ctx.lights = createLightBudget(c.THREE, c.lightParent);
   for (const [slot, pass] of Object.entries(c.anchors || {})) if (pass) slots.set(pass, slot);
-  window.__hqfx = { enable: hqFxEnable, costs: hqFxCosts, list: () => [...FX.keys()], on: () => on, order: () => ctx.composer.passes.map((p) => slots.get(p) || p.constructor.name), lights: () => ctx.lights.stats() };
+  window.__hqfx = { ctx: () => ctx, enable: hqFxEnable, costs: hqFxCosts, list: () => [...FX.keys()], on: () => on, order: () => ctx.composer.passes.map((p) => slots.get(p) || p.constructor.name), lights: () => ctx.lights.stats() };
 }
 
 /** The mode goes on or off (R.setQuality). */
