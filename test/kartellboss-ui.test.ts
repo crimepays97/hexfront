@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-ignore
-import { createRt, rtStep } from "../public/rt.js";
+import { createRt, rtStep, rtApply, maxQueueOf } from "../public/rt.js";
 // @ts-ignore
 import { simUnit } from "../public/sim.js";
 // @ts-ignore
@@ -32,5 +32,20 @@ describe("Cartel boss notices", () => {
     expect(html).toContain("+15 % Einkommen");
     b.hz.boss[0] = null;
     expect(houseWindow({ b, i, team: 0, live: true, money: 0, lang: "de" })).not.toContain("Kartellboss aktiv");
+  });
+});
+
+describe("Cartel boss: deployment limit 40", () => {
+  it("raises the limit from 30 to 40 while he is moved in", () => {
+    const b: any = createRt(5, { factions: ["cartel", "aegis"] });
+    expect(maxQueueOf(b, 0)).toBe(30);
+    b.hz.boss[0] = { k: 0, id: 1 };
+    expect(maxQueueOf(b, 0)).toBe(40);
+    expect(maxQueueOf(b, 1)).toBe(30);
+    b.money[0] = 1e8;
+    for (let i = 0; i < 30; i++) rtApply(b, 0, { type: "queue", key: "uzi", d: 1 });
+    expect(rtApply(b, 0, { type: "queue", key: "uzi", d: 1 })).toBeNull(); // 31st fits now
+    b.hz.boss[0] = null;
+    expect(rtApply(b, 0, { type: "queue", key: "uzi", d: 1 })).toBe("queue");
   });
 });

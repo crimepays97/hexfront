@@ -55,7 +55,7 @@ export function hotbar(ctx) {
       `<span class="hb-ti">${icon(TIER_ICON[tier], { size: 24 })}</span><span class="hb-tier-l">${label}</span><b class="hb-pts hb-pts${tier}">+${TIER_PLACES[tier]}</b>` +
       (ordered ? `<b class="hb-tn">${ordered}</b>` : '') + `<span class="hb-arrow" aria-hidden="true">▶</span></button><div class="hb-row">${tier === 1 && ctx.lead ? `<span class="hb-lead">${ctx.lead}<b class="hb-pts hb-zero" title="${esc(t.places(0))}">+0</b></span>` : ''}${keys.map(card).join('')}</div></div>`;
   }).join('');
-  const head = max > 0 ? `<div class="hb-tick hb-fort${full ? ' hb-full' : ''}" title="${esc(full ? t.full : t.title)}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts">${total}/${max}</b></div>` : '';
+  const head = max > 0 ? `<div class="hb-tick hb-fort${full ? ' hb-full' : ''}" title="${esc(full ? t.full : t.title)}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts${max > (Number(ctx.baseQueue) || max) ? ' hb-boss' : ''}">${total}/${max}</b></div>` : '';
   return head + `<div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;
 }
 

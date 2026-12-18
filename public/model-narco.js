@@ -18,7 +18,7 @@ const norm = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v, l) => Math.max(-l, Math.min(l, v));
 
 export function buildNarco({ g, mat, S, sh }) {
-  S *= 1.1;
+  S *= 0.95; // smaller (Bene 18.12.2026; was 1.1)
   const h = collector(S), both = [-1, 1];
   // ---- chassis, lower body, bonnet ----
   h.box(0, 0, 50, 15, 3.2, 2.4, DARK);

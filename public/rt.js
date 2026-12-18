@@ -301,7 +301,7 @@ function applyOne(b, team, a) {
       return null;
     }
     if (a.key === "bos" && ((q.bos ?? 0) > 0 || b.units.some((u) => u.team === team && !u.dead && !u.home && (WEAPONS[u.w]?.boss || u.cargo?.some((o) => WEAPONS[o.w]?.boss))))) return "queue"; // only one Cartel boss at a time
-    if (queueTotal(q) + placesOf(a.key) > RT.maxQueue) return "queue";
+    if (queueTotal(q) + placesOf(a.key) > maxQueueOf(b, team)) return "queue";
     const fac = b.factions?.[team], price = unitPrice(a.key, fac, b.research?.[team]), chips = unitChips(a.key, fac, b.research?.[team]), scrap = unitScrap(a.key, fac, b.research?.[team]);
     if (b.money[team] < price) return "money";
     if (b.chips[team] < chips) return "chips";
@@ -681,6 +681,8 @@ export const buildPrice = (b, team, key) => RT.buildCost[key] * (key === "sat" ?
 export const gnssPrice = (b, team) => RT.gnssCost * (b.fac?.[team]?.gnss ?? 1);
 
 /** Income per second of a team now. */
+/** The deployment limit of a team: 30, and 40 while its Cartel boss is moved in (Bene 18.12.2026). */
+export const maxQueueOf = (b, team) => RT.maxQueue + (bossIn(b, team) ? BOSS.queue : 0);
 export const rate = (b, team) => (RT.income + (b.fac?.[team]?.income ?? 0) + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1) + (b.research?.[team]?.gazprom ? b.oilLv[team] * RT.gazprom : 0)) * (b.bonusOf[team] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + BOSS.income : 1);
 
 /** One tick of construction: emplacements become ready, finished yard buildings start to work. */

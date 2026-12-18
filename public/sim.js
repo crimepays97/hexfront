@@ -33,11 +33,11 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 /** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
-export const HB = { bsv: 32, nar: 30, tgr: 28, vol: 44, bab: 26, btr: 30, pkr: 30, plz: 44, tun: 30, tux: 30, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, zar: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
+export const HB = { bsv: 28, nar: 26, tgr: 28, vol: 44, bab: 26, btr: 30, pkr: 30, plz: 44, tun: 30, tux: 30, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, zar: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 /** The ground a vehicle really takes, as [half length, half width] of its drawn hull (measured at USC 2.88, the gun barrel left out).
  *  Vehicles keep this much room among each other: close side by side, further apart one behind the other. */
-export const BODY = { bsv: [86, 44], nar: [80, 40], med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], zar: [82, 54], bab: [63, 36], vol: [118, 56], tgr: [64, 36], btr: [76, 44], pkr: [76, 44], plz: [82, 54], mas: [112, 65], lob: [108, 74] };
+export const BODY = { bsv: [74, 38], nar: [68, 34], med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], zar: [82, 54], bab: [63, 36], vol: [118, 56], tgr: [64, 36], btr: [76, 44], pkr: [76, 44], plz: [82, 54], mas: [112, 65], lob: [108, 74] };
 export const BODY_GAP = 20;
 /** How two vehicles stand to each other: the hulls as rounded bars along their headings. Returns the free room between them
  *  (negative: they are inside each other) and the direction from a to c in which they part. */
@@ -79,9 +79,9 @@ export const UNITS = {
   // Tigr (Tier II, Krasny Vektor only, after the GAZ Tigr): an all-round jeep with a machine gun on the roof, ground and air. Only the gun turns.
   // Narco-Pickup (tier II, Cartel, Bene 18.12.2026): a white double-cab pickup that drives like the Technical (drift into the fight, `drive`), only with three guns: the passenger (the main weapon: Hoodlum's Uzi, range 650)
   // fires at its target in every direction; two Hoodlums in the bed (`NAR`, `narGuns`) cover each side (100 degrees) and the rear. Price 250.000, 500 HP, speed 110, no chips. Oil use, hit size and light/armor flags are the AI's.
-  nar: { fuel: 0.4, c: 250_000, hp: 500, d: 4, r: 650, s: 110, cd: 0.2, bs: 2109, spread: 0.13, rad: 12, noAir: 1, armor: 1, light: 1 },
+  nar: { fuel: 0.4, c: 250_000, hp: 500, d: 4, r: 650, s: 110, cd: 0.2, bs: 2109, spread: 0.13, rad: 12, noAir: 1, armor: 1, light: 1, wall: 32, long: 28 },
   // The Cartel boss's black SUV (not a card): carries the boss and his five guards to a house (`bossCarGoal`), where they all get out (`bossCarStep`). No gun. HP and speed are the AI's.
-  bsv: { fuel: 0.5, c: 0, hp: 800, d: 0, r: 0, s: 100, cd: 1, rad: 13, noAir: 1, armor: 1, light: 1, pass: 1, noEnd: 1 },
+  bsv: { fuel: 0.5, c: 0, hp: 800, d: 0, r: 0, s: 100, cd: 1, rad: 12, noAir: 1, armor: 1, light: 1, pass: 1, noEnd: 1, wall: 34, long: 32 },
   tgr: { fuel: 1, c: 200_000, hp: 400, d: 30, r: 750, s: 90, cd: 0.35, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
   bab: { fuel: 2, c: 570_000, hp: 800, d: 50, r: 1200, s: 90, cd: 0.25, rad: 14, noAir: 1, armor: 1, light: 1, crew: 3, wall: 44, long: 50, rockets: { n: 16, gap: 0.25, load: 10, scatter: 250, splash: 100, flight: 1.3, z: 29, side: 9 } },
   // Lobster (Tier IV, Aegis only): a heavy flame tank, the Scorcher grown to a Goliath: the jet reaches 800 and burns for 10 every 0.1 s, also 50 % of it within 100 around the target
@@ -225,7 +225,7 @@ export function gunShells(team, gun, x, y, tick) {
 }
 /** The atom bomb: `delay` s from the order to the blast, `dmg` to everything within `r` (both sides, houses too); the ground stays
  *  contaminated for `secs` s and takes `hurt` of a unit's full health per second from whoever stands on it. */
-export const BOSS = { secs: 10, income: 0.15, fire: 0.15, guards: 5 }; // moving in takes 10 s; +15 % income; +15 % rate of fire for every unit
+export const BOSS = { queue: 10, secs: 10, income: 0.15, fire: 0.15, guards: 5 }; // moving in takes 10 s; +15 % income; +15 % rate of fire for every unit
 export const EXT = { rate: 600 }; // $/s per racketeer standing at a house of his side (the AI's number, a proposal)
 export const SMUG = { pay: 100_000 }; // cash paid when a Smuggler gets through to the enemy end (Bene 17.12.2026 idea; the number is the AI's)
 export const FALLOUT = { secs: 12, hurt: 0.07 }; // the nuclear warhead of the K2-Volga (research 'warhead'): the ground within the splash radius stays contaminated for secs, as under the atom bomb
@@ -1643,6 +1643,7 @@ function narRun(b, u, e, d, dt, ev) {
     if (f < -20 && dist < NAR.past && b.tick - (u.nre ?? -1e9) > NAR.grace * 60) u.nrn = k = { ph: "out", t: 0, a0: u.hd }; // past it: the loop
   } else u.nrn = k = undefined;
   if (!k && !e) return false;
+  if (b.city?.length && cityWay(b, u, townClass(u.t))?.inside) sp = Math.min(sp, d.s); // in the streets no full throttle: it keeps to the paths
   u.bsp = sp;
   want = bikeWay(b, u, want, sp, e ? Math.max(30, len(e.x - u.x, e.y - u.y) - 20) : 1e9);
   const v = detour(b, u, dcos(want) * sp, dsin(want) * sp);
