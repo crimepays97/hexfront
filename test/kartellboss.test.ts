@@ -38,7 +38,12 @@ describe("Cartel boss", () => {
     expect(b.units.filter((u: any) => u.esc === bs.id).length).toBe(BOSS.guards);
     expect(b.queue[0].bos).toBe(0);
     expect(rtApply(b, 0, { type: "queue", key: "bos", d: 1 })).toBe("queue"); // he is alive
+    for (let i = 0; i < 60 * 60; i++) rtStep(b); // a minute later the empty car still stands (Bene 18.12.2026: until the boss dies)
+    expect(b.units.includes(car)).toBe(true);
+    expect(car.dead).toBeFalsy();
     bs.dead = true; bs.hp = 0;
+    for (let i = 0; i < 3; i++) rtStep(b);
+    expect(b.units.includes(car)).toBe(false); // the boss is dead: the car is gone
     expect(rtApply(b, 0, { type: "queue", key: "bos", d: 1 })).toBeNull(); // dead: available again
   });
   it("moves into a held house in 10 s: +15 % income, +15 % rate of fire; dead: gone", () => {

@@ -529,12 +529,16 @@ function expire(b, ev) {
   b.units = b.units.filter((u) => {
     if (u.born === undefined || b.tick - u.born < RT.lifeCycles * RT.ticks) return true;
     if (u.dead && !u.home && REPAIRABLE.has(u.t) && u.deadAt !== undefined && b.tick - u.deadAt < RT.wreckTicks) return true; // a wreck lies its 60 s whatever the age of the unit
-    if (!u.dead && !u.home) ev.push({ k: "expire", u });
-    foldUnit(b.st, u, u.dead && !u.home);
-    foldStat(b, u);
-    u.dead = true; // whoever still aims at it lets go
+    beamAway(b, ev, u);
     return false;
   });
+}
+/** Takes a unit off the field like one whose time is up: counted into the statistics, `expire` event, `dead` so that whoever aims at it lets go (the caller removes it from b.units). */
+function beamAway(b, ev, u) {
+  if (!u.dead && !u.home) ev.push({ k: "expire", u });
+  foldUnit(b.st, u, u.dead && !u.home);
+  foldStat(b, u);
+  u.dead = true;
 }
 
 /** Spawns what is ordered at the barracks of a team (order of the cards, so it is the same everywhere). The order stands: the counters stay, every tick brings the same units again, and the spawn costs nothing (paid once when clicked). */
@@ -769,7 +773,7 @@ export function rtStep(b, ev = []) {
       else { b.gnss[team] = false; ev.push({ k: "gnssOff", team }); }
     }
   }
-  bossCarStep(b, ev, RT.lifeCycles * RT.ticks, 30 * 60); // the boss and his guards get out of the SUV at their house
+  if (bossCarStep(b, ev)) b.units = b.units.filter((u) => !u.gone || (beamAway(b, ev, u), false)); // the boss and his guards get out of the SUV at their house; the empty car stays until he dies
   houseStep(b, ev); // taking houses, points per second, the share of houses decides the income bonus (b.holder, b.bonusOf)
   houseKnow(b); // what each side knows of the owners of houses (the fog hides who took a house)
   if (b.tick % RT.sampleTicks === 0) b.series.push(sample(b));

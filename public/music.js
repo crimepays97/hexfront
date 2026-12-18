@@ -1,10 +1,9 @@
 // The soundtrack: a playlist that plays one track after the other and starts again. The radio in the top right corner
 // (game.js) pauses it or skips to the next track. Every track is loaded when its turn comes (the next one a little ahead),
 // so the first notes do not wait for all of them.
-//   from/length: the first track holds a bit more than one period of its piece; the window [from, from + length] is what plays,
-//   which drops the encoder's padding. gain: levels the tracks to the same loudness (measured RMS against the first one).
+//   from/length (optional): the window [from, from + length] of a track that plays; without them the whole file plays. gain: levels the tracks to the same loudness (measured RMS against the first one).
 const TRACKS = [
-  { name: 'Main Theme', url: '/audio/soundtrack.m4a', from: 1, length: 124.55175, gain: 1 },
+  { name: 'Main Theme', url: '/audio/soundtrack.m4a', gain: 1 }, // new mix (Bene 18.12.2026, 139 s): plays whole
   { name: 'When Diplomacy Fails', url: '/audio/diplomacy-fails.m4a', gain: 0.8 },
   { name: 'Frenemies', url: '/audio/frenemies.m4a', gain: 0.87 },
 ];

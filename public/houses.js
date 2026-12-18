@@ -223,9 +223,12 @@ export function bossCarGoal(b, u) {
   return { k: u.ck, x: nx + (dx / d) * 60, y: ny + (dy / d) * 60, hold: d <= HOUSE.zone - 10 };
 }
 const DOORS = [[8, 1], [8, -1], [-6, 1], [-6, -1], [-20, 1], [-20, -1]]; // where the six get out: front and rear doors on both sides, two at the tailgate
-/** Everyone gets out of the boss's SUV at its house (or when it is shot to pieces, or without houses at all); the empty car stays parked `park` ticks. */
-export function bossCarStep(b, ev, life, park) {
+/** Everyone gets out of the boss's SUV at its house (or when it is shot to pieces, or without houses at all). The empty car stays parked until the boss dies (Bene 18.12.2026),
+ *  then it fades away at once like a unit whose time is up (`u.gone`; rt.js takes it away). Returns true when a car is to go. */
+export function bossCarStep(b, ev) {
+  let gone = false;
   for (const u of b.units) {
+    if (u.t === "bsv" && u.empty && !u.dead && !b.units.some((o) => o.id === u.bid && !o.dead && o.hp > 0)) gone = u.gone = true; // the boss is dead: the car goes
     if (u.t !== "bsv" || !u.cargo) continue;
     const h = b.hz, at = !h || !h.ids.length || (u.ck !== undefined && gapK(b, u.ck, u.x, u.y) <= HOUSE.zone);
     if (!u.dead && u.hp > 0 && !at) continue;
@@ -236,9 +239,11 @@ export function bossCarStep(b, ev, life, park) {
       b.units.push(o);
       ev.push({ k: "carout", u: o, car: u.id });
     });
+    u.bid = u.cargo[0]?.id; // the boss rides first
     u.cargo = null;
-    if (!u.dead && u.hp > 0) { u.empty = true; u.left = b.tick; u.born = b.tick - life + park; } // parked: it fades away after `park`
+    if (!u.dead && u.hp > 0) { u.empty = true; u.left = b.tick; } // parked until the boss dies (see above)
   }
+  return gone;
 }
 
 export function houseGoal(b, u) {
