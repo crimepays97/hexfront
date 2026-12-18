@@ -1,4 +1,4 @@
-// Bene 18.12.2026: the white reload bar under the health bar is read from `u.cd`; only units with a reload from 0.5 s get one.
+// Bene 18.12.2026: the white reload bar under the health bar is read from `u.cd`; only units with a reload from 1.5 s get one.
 import { describe, expect, it } from "vitest";
 // @ts-ignore
 import { reloadFill, newReloadMemory } from "../public/reload-bar.js";
@@ -22,8 +22,8 @@ describe("reload bar fill", () => {
     const s = newReloadMemory(0), u: any = { cd: 0.35 };
     expect(reloadFill(s, u, 0)).toBe(-1);
     u.cd = 0.3; expect(reloadFill(s, u, 16)).toBe(-1);
-    const k = newReloadMemory(0);
-    expect(reloadFill(k, { cd: 0.5 }, 0)).toBeGreaterThanOrEqual(0);
+    expect(reloadFill(newReloadMemory(0), { cd: 1.4 }, 0)).toBe(-1); // below 1.5 s: no bar
+    expect(reloadFill(newReloadMemory(0), { cd: 1.5 }, 0)).toBeGreaterThanOrEqual(0);
   });
   it("a paused game stands still (smoothing at most two ticks)", () => {
     const u: any = { cd: 4 }, m = newReloadMemory(0);
@@ -32,8 +32,8 @@ describe("reload bar fill", () => {
     expect(b).toBeCloseTo(a, 5);
   });
   it("the next shot starts again from empty", () => {
-    const u: any = { cd: 1 }, m = newReloadMemory(0);
+    const u: any = { cd: 2 }, m = newReloadMemory(0);
     reloadFill(m, u, 0); u.cd = 0.01; reloadFill(m, u, 16); u.cd = 0; expect(reloadFill(m, u, 32)).toBe(-1);
-    u.cd = 1; expect(reloadFill(m, u, 48)).toBeCloseTo(0, 5);
+    u.cd = 2; expect(reloadFill(m, u, 48)).toBeCloseTo(0, 5);
   });
 });

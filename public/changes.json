@@ -3281,15 +3281,15 @@
     {
       "id": "nachladebalken",
       "status": "test",
-      "version": 354,
+      "version": 357,
       "theme": "Anzeige",
       "icon": "bar",
       "title": "Nachladebalken unter der Gesundheitsanzeige",
-      "what": "Einheiten mit einer Nachladezeit ab 0,5 s zeigen direkt unter der Gesundheitsanzeige einen winzigen weißen Balken. Er ist genauso lang wie die Gesundheitsanzeige, aber viel schmaler, und läuft nach jedem Schuss flüssig bis zum nächsten Schuss.",
+      "what": "Einheiten mit einer Nachladezeit ab 1,5 s zeigen direkt unter der Gesundheitsanzeige einen winzigen weißen Balken. Er ist genauso lang wie die Gesundheitsanzeige, aber viel schmaler, und läuft nach jedem Schuss flüssig bis zum nächsten Schuss.",
       "try": "Einen Ochotnik, Panzer oder Artillerie feuern lassen und den weißen Balken unter der Gesundheitsanzeige beobachten.",
       "why": "Bene: Nachladezeit sichtbar machen.",
       "details": [
-        "Ab 0,5 s Nachladezeit",
+        "Ab 1,5 s Nachladezeit",
         "Genauso lang wie die Gesundheitsanzeige, nur etwa ein Drittel so dick",
         "Wird aus dem Zustand der Einheit gelesen, nicht aus Ereignissen",
         "Bleibt sichtbar, auch wenn die Gesundheitsanzeige ausgeblendet ist"
@@ -3302,6 +3302,10 @@
         {
           "sha": "e819724",
           "text": "Nachladebalken neu gebaut"
+        },
+        {
+          "sha": "3381372",
+          "text": "Nachladebalken erst ab 1,5 s"
         }
       ]
     },
@@ -3350,6 +3354,70 @@
         {
           "sha": "455d2e6",
           "text": "Mangel-Signale (game.js, render3d.js, tablet-head.css)"
+        }
+      ]
+    },
+    {
+      "id": "spawnpfeil-linie",
+      "status": "test",
+      "version": 356,
+      "theme": "Anzeige",
+      "icon": "arrow",
+      "title": "Spawnpfeil: keine Linie mehr quer übers Feld",
+      "what": "Wenn die eigene Endlinie hinter der Kamera lag, zeichnete der Spawnpfeil eine lange Linie durchs ganze Bild. Jetzt wird der Pfeil in diesem Fall gar nicht gezeichnet und lässt sich auch nicht ziehen.",
+      "try": "Ins Feld hineinzoomen und die Kamera drehen: es erscheint keine rote Linie mehr. Am eigenen Ende ist der Pfeil wie gewohnt da und lässt sich ziehen.",
+      "why": "Bene: seit Anfang ein Grafikfehler.",
+      "details": [
+        "Ursache: Punkte hinter der Kamera wurden gespiegelt projiziert",
+        "Gilt auch fürs Greifen des Pfeils (kein unsichtbarer Griff)"
+      ],
+      "commits": [
+        {
+          "sha": "529b304",
+          "text": "Spawnpfeil nur zeichnen, wenn vor der Kamera"
+        }
+      ]
+    },
+    {
+      "id": "keine-abschusspraemie",
+      "status": "test",
+      "version": 357,
+      "theme": "Wirtschaft",
+      "icon": "coin",
+      "title": "Abschüsse bringen kein Geld mehr",
+      "what": "Wer einen Gegner abschießt, bekommt kein Geld mehr (vorher 100 / 500 / 1.000 / 2.000 $ nach dem Tier des Opfers). Damit entfallen auch die grünen Zahlen über dem Schützen. Das grüne Plus über dem Schutzgelderpresser bleibt, denn das ist sein Einkommen und kein Abschuss.",
+      "try": "Ein paar Einheiten abschießen: das Geld ändert sich nicht, es erscheint nichts über dem Schützen.",
+      "why": "Bene: das System soll weg.",
+      "details": [
+        "Kopfgeld-Berechnung und Test entfernt",
+        "Die Einnahmen des Erpressers und der Schmuggler-Lohn zeigen ihre Zahl weiter"
+      ],
+      "commits": [
+        {
+          "sha": "3381372",
+          "text": "Abschussprämien entfernt"
+        }
+      ]
+    },
+    {
+      "id": "performance-modus-effekte",
+      "status": "test",
+      "version": 358,
+      "theme": "Optik",
+      "icon": "gauge",
+      "title": "Performance-Modus: weniger Effekte, einfarbiger Boden",
+      "what": "Im Performance-Modus gibt es kein Mündungsfeuer, keine fliegenden Geschosse und keine Explosions-, Feuer- und Raucheffekte mehr. Bei Splash-Treffern bleibt nur der graue Ring, der den Wirkungsbereich zeigt. Die Sandebene ist einfarbig (Durchschnitt der Textur), die feine Boden-Detailtextur entfällt. Das Bild wird mit bis zu 60 FPS gezeichnet, alle Animationen laufen aber nur mit 30.",
+      "try": "Optionen → Performance-Modus an, Gefecht starten: Schüsse ohne Blitz und Geschoss, Granaten/Artillerie nur als grauer Ring, Boden ohne Körnung. FPS-Anzeige sollte bis 60 gehen, Einheiten bewegen sich weiter mit 30.",
+      "why": "Bene: mehr Leistung auf schwachen Rechnern, Optik nur noch das Nötigste.",
+      "details": [
+        "Nicht ausgeblendet: Artilleriegranaten und große Raketen (rocket-fx/bomb-fx) sowie Stinger-Raketen",
+        "Jedes zweite Bild zeichnet nur Kamera und Overlays (R.camFrame)",
+        "Nur Optik, keine Spielwirkung; nicht im Browser geprüft"
+      ],
+      "commits": [
+        {
+          "sha": "d790f90",
+          "text": "Performance-Modus: weniger Effekte, einfarbiger Boden"
         }
       ]
     }
