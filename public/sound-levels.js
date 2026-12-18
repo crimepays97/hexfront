@@ -67,7 +67,10 @@ export function resetPeaks() { for (const b of buses.values()) b.hold = -Infinit
 
 /** The levels saved on the test system (GET /api/sound-levels) load at the start and every 60 s; a failure leaves everything at 0 dB. */
 export function initLevels(url = '/api/sound-levels') {
-  const pull = () => fetch(url, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.levels && !window.__soundEdit) setLevels(j.levels); }).catch(() => {});
+  // Baseline: the levels committed with the game (public/sound-levels.json, written by tools/sound-bake.mjs); on every system.
+  fetch('/sound-levels.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && !window.__soundEdit) setLevels(j); }).catch(() => {});
+  // Test system only: the levels saved on /sound overlay the baseline at once (the live server answers { live: true }, which is ignored).
+  const pull = () => fetch(url, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.levels && !j.live && !window.__soundEdit) setLevels(j.levels); }).catch(() => {});
   pull(); setInterval(pull, 60000);
 }
 export { GROUPS };

@@ -186,7 +186,7 @@ $('apply').onclick = async () => {
   const levels = { trim: Object.fromEntries(Object.entries(cur.trim).filter(([, v]) => v)), group: Object.fromEntries(Object.entries(cur.group).filter(([, v]) => v)), master: cur.master };
   $('st').textContent = 'speichere …';
   try { const r = await fetch('/api/sound/apply', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ levels }) }); if (!r.ok) throw new Error(r.status);
-    saved = JSON.parse(JSON.stringify({ ...levels })); $('st').textContent = 'übernommen: wirkt sofort auf dem Testsystem (Spieler laden innerhalb von 60 s)'; for (const id of allIds()) syncUi(id); dirty(); filterMixer();
+    saved = JSON.parse(JSON.stringify({ ...levels })); $('st').textContent = 'übernommen: wirkt sofort auf dem Testsystem (Spieler laden innerhalb von 60 s). Fest ins Spiel: Exportieren, dann node tools/sound-bake.mjs'; for (const id of allIds()) syncUi(id); dirty(); filterMixer();
   } catch (e) { $('st').textContent = 'Fehler beim Speichern: ' + e.message; }
 };
 $('reset').onclick = () => { cur = { trim: { ...saved.trim }, group: { ...saved.group }, master: saved.master || 0 }; hook && hook.levels.setLevels(cur); for (const id of allIds()) syncUi(id); dirty(); filterMixer(); };
