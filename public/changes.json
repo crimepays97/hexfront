@@ -2282,7 +2282,7 @@
     {
       "id": "narco-pickup",
       "status": "live",
-      "version": 318,
+      "version": 332,
       "theme": "Einheiten",
       "icon": "🚙",
       "title": "Kartell: Narco-Pickup",
@@ -2314,6 +2314,10 @@
         {
           "sha": "9720eed",
           "text": "Narco-Schützen 360° mit eigenen Zielen"
+        },
+        {
+          "sha": "44da3fb",
+          "text": "Narco-Pickup: 5 Schaden alle 0,1 s je Insasse"
         }
       ],
       "history": [
@@ -2398,6 +2402,26 @@
             {
               "sha": "9720eed",
               "text": "Narco-Schützen 360° mit eigenen Zielen"
+            }
+          ]
+        },
+        {
+          "id": "narco-hoodlum-werte",
+          "version": 332,
+          "theme": "Einheiten",
+          "icon": "tank",
+          "title": "Narco-Pickup: Waffe wie der Hoodlum",
+          "what": "Jeder der drei Insassen (Beifahrer und die zwei auf der Ladefläche) schießt jetzt wie der Hoodlum: 5 Schaden alle 0,1 s statt 4 alle 0,2 s.",
+          "try": "Pickup in Gegner fahren lassen: deutlich mehr Feuerkraft, jeder Insasse mit 50 Schaden pro Sekunde.",
+          "why": "Bene: soll dem Hoodlum folgen.",
+          "details": [
+            "Schaden 4 → 5, Feuerrate 0,2 → 0,1 s je Insasse",
+            "Reichweite bleibt 650"
+          ],
+          "commits": [
+            {
+              "sha": "44da3fb",
+              "text": "Narco-Pickup: 5 Schaden alle 0,1 s je Insasse"
             }
           ]
         }
