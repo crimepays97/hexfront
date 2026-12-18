@@ -145,6 +145,36 @@ Die vollständige Tabelle (Gebäudeteil, Datei, bisher, Material) steht in `docs
 - Gasse „aus Augenhöhe mit der Folgen-Kamera“: aufgenommen mit flacher freier Kamera (Zoom 14, Neigung 0,14), nicht mit der Folgen-Kamera.
 - Varianten gelten je Haus. Gegenstände am Boden (Kisten, Stände, Mauern) und die Basis tragen immer Fassung 0.
 
+## Fehler: im echten Spiel luden die Bilder nie (18.12.2026, von Ben im Testsystem gefunden)
+
+**Problem:** Ben schaltete im Testsystem den High-Quality-Modus ein und sah an den Gebäuden keinen Unterschied. **Intent:** Mit HQ sehen Wände, Dächer, Holz und Stoff sichtbar anders aus. **Goal:** Bildvergleich desselben Hauses im echten Spiel, HQ aus gegen an.
+
+**Ursache:** `game.js` setzt `HQ.on` selbst (beim Laden und im Schalter der Optionen) und ruft danach `R.setQuality({hq})`. `setQuality` verglich `hq` mit `HQ.on`, sah deshalb nie einen Wechsel und rief `hqSet` nie auf. Der Weltbetrachter und `test/hq-switch.mjs` rufen `hqSet` direkt, darum fiel es dort nicht auf. Meine Abnahme lief nie im echten Spiel.
+
+**Korrektur:** `setQuality` vergleicht jetzt mit dem Zustand von `hq-tex.js` selbst (`hqWanted()`).
+
+**Beleg (`node test/hq-game.mjs <ordner>`, echtes Spiel gegen den leichten Bot über `npx wrangler dev`, Option per Klick):**
+
+| Schritt | vorher (`OLD=1`) | jetzt |
+|---|---|---|
+| Option an: Anfragen nach `/textures/hq/` | 0 | 84, alle Status 200, 26,5 MB |
+| Option an: `window.__hq` | on false, 0 Bilder | on true, 42 Bilder, 75 Materialien mit Bild, 280 MB |
+| Option wieder aus | – | on false, 0 Bilder, 0 MB |
+| Seite mitten im Spiel neu geladen (HQ gespeichert) | on false | on true, 42 Bilder, 75 Materialien |
+| HQ schon vor dem Laden an (`wf_hq=1`) | on false | on true, 42 Bilder, 110 Materialien |
+| Fehler in der Konsole | keine | keine |
+
+Bild: `hq-texturen/spiel-aus-gegen-an.jpg` (oben Zoom 14, unten Zoom 5; links aus, rechts an).
+
+Pixel-Differenz (Anteil der Pixel mit mehr als 12 von 255 Abweichung, 1600 × 900, pausiertes Spiel): nah aus gegen an 19,7 %, zwei Bilder ohne Änderung 1,4 %; normaler Zoom aus gegen an 16,1 %, ohne Änderung 2,9 %. Die Zahl enthält auch das schärfere Bild des HQ-Modus und Wind; „an gegen wieder aus“ weicht nah sogar 40,3 % ab, die Zahl taugt also nur als grober Hinweis, das Bild ist der Beleg.
+
+**Entwickler-Anzeige:** `window.__hq` in der Konsole liefert `{on, wanted, bilderGeladen, materialienMitBild, speicherMB, fehler}`.
+
+**Offen aus dieser Prüfung:**
+- Bei normalem Zoom ist der Unterschied schwach (unteres Bildpaar). Ob die Wirkung dort stärker werden soll, entscheidet Ben.
+- Die Stadt lag in den Bildern großteils unter dem Nebel; ein Bild mit eigenen Einheiten in der Stadt fehlt.
+- Nicht eigens belegt: Häuser in der Fern-Stufe, ein Haus, das bei eingeschaltetem HQ einstürzt, und die Gegenprobe Normal- und Performance-Modus im echten Spiel (im Weltbetrachter belegt).
+
 ## DoD
 
 - Tests grün (`npx vitest run`).
