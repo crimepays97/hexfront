@@ -14,11 +14,11 @@ export function campProblems(w = 200 / 1.15, d = (5064 - 80) / 1.15) {
   const walls = boxes.filter((b) => !b.da && b.h >= 30 && b.L >= 20 && b.Wd >= 20), T = 2.6, out = [];
   const onWall = (o) => {
     if (o.da) return true; // turned with a round wall: checked against the cylinder below
-    if (o.kind === "winY") return walls.some((b) => Math.abs(b.ly - o.out * b.Wd / 2 - o.y) <= T && b.lx - b.L / 2 <= o.f0 + 0.01 && b.lx + b.L / 2 >= o.f1 - 0.01 && b.z <= o.z0 + 3 && b.z + b.h >= o.z1 - 0.01);
+    if (o.kind === "winY") return walls.some((b) => Math.abs(b.ly + o.out * b.Wd / 2 - o.y) <= T && b.lx - b.L / 2 <= o.f0 + 0.01 && b.lx + b.L / 2 >= o.f1 - 0.01 && b.z <= o.z0 + 3 && b.z + b.h >= o.z1 - 0.01);
     if (walls.some((b) => Math.abs(b.lx + b.L / 2 - o.x) <= T && b.ly - b.Wd / 2 <= o.f0 + 0.01 && b.ly + b.Wd / 2 >= o.f1 - 0.01 && b.z <= o.z0 + 3 && b.z + b.h >= o.z1 - 0.01)) return true;
     return cyls.some((c) => c.h >= 30 && Math.abs(Math.hypot(o.x - c.lx, o.y - c.ly) - c.r) <= T && c.z <= o.z0 + 3 && c.z + c.h >= o.z1 - 0.01);
   };
-  const where = (o) => `${o.kind} at x ${o.x.toFixed(0)}, y ${o.y.toFixed(0)}, z ${o.z0.toFixed(0)}`;
+  const where = (o) => `${o.m} ${o.kind} at x ${o.x.toFixed(0)}, y ${o.y.toFixed(0)}, z ${o.z0.toFixed(0)}`;
   for (const o of open) if (!onWall(o)) out.push(`not on a wall (in the air or past an edge): ${where(o)}`);
   for (let i = 0; i < open.length; i++) for (let j = i + 1; j < open.length; j++) {
     const a = open[i], b = open[j];

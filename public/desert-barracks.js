@@ -28,7 +28,7 @@ const barrel = (k, x, y, z, col) => { k.cyl(x, y, 5.5, z, 17, col); for (const h
 const pole = (k, x, y, z, hh, r = 1.4) => k.cyl(x, y, r, z, hh, POLE);
 // Every door and window reports where it sits (test/barracks-openings.test.ts checks: on a wall, inside its edges, not over a neighbour).
 // kind, wall face x (or y for 'winY'), from..to along the wall without and with frame/shutters, z from..to. Only filled while a test listens.
-const note = (o) => { globalThis.__campOpenings?.push(o); };
+const note = (o) => { globalThis.__campOpenings?.push({ ...o, m: globalThis.__campModule }); };
 const door = (k, x, y, wd = 24, hh = DOOR, z = 2) => { // a plank door in a frame, with a lintel, a step and a handle
   note({ kind: 'door', x, y, a0: y - wd / 2, a1: y + wd / 2, f0: y - wd / 2 - 3.2, f1: y + wd / 2 + 3.2, z0: z, z1: z + hh + 4 });
   k.box(x, y, 1.6, wd, z, hh, DK); k.box(x + 0.4, y, 1.8, wd + 6, z + hh, 4, SD4);
@@ -178,8 +178,8 @@ const COMPOUNDS = [
     const hw = c.f - c.B - 36, hx = c.B + hw / 2 + 4, W = L * 0.78;
     k.box(hx, y, hw, W, 2, FLOOR, SD); k.box(hx, y, hw + 4, W + 4, FLOOR + 2, 4, SD2);
     k.box(hx - 16, y - W * 0.1, hw * 0.55, W * 0.55, FLOOR + 6, FLOOR - 4, SD3); k.box(hx - 16, y - W * 0.1, hw * 0.55 + 4, W * 0.55 + 4, 2 * FLOOR + 2, 4, SD2);
-    door(k, hx + hw / 2, y + W * 0.3, 24); for (const dy of [-0.3, -0.05, 0.14]) win(k, hx + hw / 2, y + W * dy, 24);
-    for (const dy of [-0.3, -0.1, 0.1]) win(k, hx - 16 + hw * 0.275, y - W * 0.1 + W * dy * 0.9, FLOOR + 22);
+    door(k, hx + hw / 2, y + W * 0.392, 22); for (const dy of [-0.309, 0, 0.2]) win(k, hx + hw / 2, y + W * dy, 24); // the air conditioner (below) hangs between the first two windows
+    for (const dy of [-0.28, -0.106]) win(k, hx - 16 + hw * 0.275, y + W * dy, FLOOR + 22, 11, 22); // the upper wall is only 0.55 W wide: the terrace door takes the rest
     stairs(k, hx + hw / 2 + 2, y - W * 0.46, 8, 14);
     k.cyl(hx + 14, y + W * 0.3, 11, FLOOR + 6, 26, STEEL);
     k.cyl(hx - 16, y + W * 0.34, 8, 2 * FLOOR + 6, 2, '#c8c2b0'); k.box(hx - 16, y + W * 0.34, 12, 2, 2 * FLOOR + 8, 12, '#c8c2b0'); // dish
@@ -206,7 +206,7 @@ const COMPOUNDS = [
     k.box(hx + 14, y, 96, W * 0.66, FLOOR + 12, 50, SD3); k.box(hx + 14, y, 100, W * 0.66 + 4, FLOOR + 62, 4, SD2);
     dome(k, hx - 36, y - W * 0.22, 26, FLOOR + 12, SD3); dome(k, hx - 36, y + W * 0.22, 18, FLOOR + 12, SD2);
     door(k, hx + 65, y, 30, 46); k.box(hx + 66, y, 3, 44, 50, 5, c.A);
-    for (const s of [-1, 1]) for (let i = 1; i <= 2; i++) { win(k, hx + 65, y + s * W * (0.06 + i * 0.14), 22, 14, 24); win(k, hx + 62, y + s * W * (i * 0.11 - 0.02), FLOOR + 22, 12, 22); } // inside the width of their wall
+    for (const s of [-1, 1]) { for (const o of [0.205, 0.385]) win(k, hx + 65, y + s * W * o, 22, 12, 24); for (const o of [0.083, 0.245]) win(k, hx + 62, y + s * W * o, FLOOR + 22, 11, 22); } // beside the door, and in the upper wall: each with room for its shutters
     for (const sy of [-1, 1]) { pole(k, c.f - 14, y + sy * 52, 2, 96, 2.2); c.fx.rotor(c.f - 14, y + sy * 52, 100, 24, 2.2, 'arm'); }
     pole(k, hx + 20, y + W * 0.4, FLOOR + 62, 120, 2.4); c.fx.flag(hx + 20, y + W * 0.4, FLOOR + 62 + 112, 84, 48, -Math.PI / 2, 1.3); k.cyl(hx + 20, y + W * 0.4, 5.5, FLOOR + 62 + 120, 5.5, '#c9a548');
     k.box(c.f - 12, y - W * 0.46, 34, 22, 2, 24, STEEL); barrel(k, c.f - 14, y - W * 0.46 + 24, 2, RUST); // generator
@@ -218,17 +218,17 @@ const COMPOUNDS = [
     for (const sy of [-1, 1]) { k.box(gx, y + sy * hw, 24, 22, 2, 104, SD); k.box(gx, y + sy * hw, 28, 26, 106, 6, SD2); k.box(gx + 13, y + sy * hw, 2, 16, 50, 14, c.A); }
     k.box(gx, y, 24, hw * 2 + 22, 112, 10, SD3); k.box(gx + 2, y, 3, hw * 1.4, 122, 8, c.A); // arch beam with team sign
     k.box(gx + 6, y - hw * 0.4, 4, hw * 0.8, 24, 4, '#efe8d6'); k.box(gx + 6, y - hw * 0.4 + 8, 4.2, 10, 24, 4, '#c0392b'); // barrier arm
-    k.box(c.f - 62, y - L * 0.38, 44, 34, 2, 62, SD); k.box(c.f - 62, y - L * 0.38, 48, 38, 64, 5, SD2); win(k, c.f - 40, y - L * 0.38, 28, 16, 22); door(k, c.f - 40, y - L * 0.38 + 10, 14, 42);
+    k.box(c.f - 62, y - L * 0.38, 44, 34, 2, 62, SD); k.box(c.f - 62, y - L * 0.38, 48, 38, 64, 5, SD2); door(k, c.f - 40, y - L * 0.38, 16, 42); for (const s of [-1, 1]) winY(k, c.f - 62, y - L * 0.38 + s * 17, 28, 16, 22, s); // the door in the front, a window in each side wall (the front is only 34 wide)
     for (const sy of [-1, 1]) for (let i = 0; i < 4; i++) k.box(c.B + 22 + i * 26, y + sy * (L * 0.44), 22, 11, 2, 23, i % 2 ? SD4 : '#c9b27f'); // hesco wings
     lamp(k, c.fx, c.f - 4, y - L * 0.26, 2, 0); lamp(k, c.fx, c.f - 4, y + L * 0.3, 2, 2);
   },
   function longBarracks(k, c, y, L) { // a long adobe block with a row of windows, an arcade and tarps on the roof
     const hx = c.f - 58, W = L * 0.88;
     k.box(hx, y, 100, W, 2, FLOOR + 4, SD); k.box(hx, y, 104, W + 4, FLOOR + 6, 5, SD2);
-    for (let i = 0; i < 5; i++) win(k, hx + 50, y - W * 0.38 + i * (W * 0.19), 26, 13, 22);
-    door(k, hx + 50, y - W * 0.38 + W * 0.095, 26);
-    for (let i = 0; i < 6; i++) k.box(hx + 56, y - W * 0.46 + i * (W * 0.184), 5, 6, 2, 44, SD3); // arcade pillars
-    k.box(hx + 58, y, 18, W * 0.96, 46, 3, CV[2]); // arcade roof
+    for (const o of [-0.409, -0.083, 0.083, 0.409]) win(k, hx + 50, y + W * o, 26, 13, 22);
+    door(k, hx + 50, y - W * 0.246, 22); // four windows and two doors (the other one in DETAIL), each with its frame and shutters, side by side
+    for (const o of [-0.46, -0.327, -0.167, 0, 0.167, 0.327, 0.46]) k.box(hx + 56, y + W * o, 5, 6, 2, 52, SD3); // arcade pillars (higher than the door lintels), one on each pier between the openings
+    k.box(hx + 58, y, 18, W * 0.96, 54, 3, CV[2]); // arcade roof
     k.prism(hx - 10, y - W * 0.22, 44, 58, FLOOR + 11, 18, CV[0]); k.prism(hx + 8, y + W * 0.26, 36, 62, FLOOR + 11, 16, CV[1]);
     for (let i = 0; i < 3; i++) k.box(hx - 38, y - W * 0.3 + i * 52, 14, 22, FLOOR + 11, 14, '#d8d2c0'); // roof units
     c.fx.blink(hx - 38, y, FLOOR + 30, '#ff6a2a', 1);
@@ -274,14 +274,14 @@ const COMPOUNDS = [
     for (const [dy, hh] of [[-0.34, 190], [0, 230], [0.34, 150]]) { pole(k, c.f - 76, y + L * dy, 2, hh, 2.2); k.box(c.f - 76, y + L * dy, 22, 2.5, hh - 20, 2.5, POLE); c.fx.blink(c.f - 76, y + L * dy, hh + 4, '#ff3b2a', dy * 5); }
     c.fx.rotor(c.f - 76, y, 150, 32, 1.8, 'arm');
     for (const dy of [-0.3, 0.3]) for (const dz of [0, 1]) k.box(c.f - 28, y + L * dy, 70, 30, 2 + dz * 42, 40, dz ? '#4a5d6a' : '#8a7a58');
-    k.box(c.B + 34, y, 52, 58, 2, FLOOR, SD); k.box(c.B + 34, y, 56, 62, FLOOR + 2, 4, SD2); door(k, c.B + 60, y - 14, 22); win(k, c.B + 60, y + 14, 24);
+    k.box(c.B + 34, y, 52, 58, 2, FLOOR, SD); k.box(c.B + 34, y, 56, 62, FLOOR + 2, 4, SD2); door(k, c.B + 60, y - 15.5, 20); win(k, c.B + 60, y + 15, 24, 12, 22); // the hut wall is 58 wide: door and window side by side
   },
   function padHouse(k, c, y, L) { // a building with a helipad on the roof (empty), stairs and a wind sock
     const hx = c.f - 66, W = L * 0.8, top = 2 * FLOOR + 6;
     k.box(hx, y, 120, W, 2, 2 * FLOOR, SD); k.box(hx, y, 124, W + 4, 2 * FLOOR + 2, 5, SD2);
     k.box(hx, y, 104, W * 0.8, top + 2, 1.5, '#9a9282'); k.box(hx - 2, y, 10, 50, top + 4, 0.8, '#efe8d6'); k.box(hx - 2, y - 24, 10, 8, top + 4, 0.8, '#efe8d6'); k.box(hx - 2, y + 24, 10, 8, top + 4, 0.8, '#efe8d6');
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) k.box(hx + sx * 46, y + sy * W * 0.36, 10, 10, top + 3, 1, c.A);
-    for (let i = -1; i <= 1; i++) { win(k, hx + 60, y + i * 44, 26); win(k, hx + 60, y + i * 44, FLOOR + 26); }
+    for (const dy of [-45, 17]) { win(k, hx + 60, y + dy, 26); win(k, hx + 60, y + dy, FLOOR + 26); } // the middle bay is for the air conditioners, the stair is on the left, the door on the right
     door(k, hx + 60, y + W * 0.36, 24); stairs(k, hx + 62, y - W * 0.46, 8, 14, 14);
     pole(k, hx + 44, y + W * 0.42, top + 2, 30, 1.2); c.fx.flag(hx + 44, y + W * 0.42, top + 32, 24, 11, -Math.PI / 2, 4);
     truck(k, c.B + 34, y - L * 0.34, '#7d7a52', true, '#7d7a52'); barrel(k, c.B + 12, y + L * 0.42, 2, RUST);
@@ -325,8 +325,8 @@ const DETAIL = [
   function sandHouse(k, c, y, L) {
     const hw = c.f - c.B - 36, hx = c.B + hw / 2 + 4, W = L * 0.78, T = FLOOR + 6, fx = hx + hw / 2, ux = hx - 16 + hw * 0.275;
     parapet(k, hx, y, hw + 4, W + 4, T); parapet(k, hx - 16, y - W * 0.1, hw * 0.55 + 4, W * 0.55 + 4, 2 * FLOOR + 6);
-    ac(k, fx, y - W * 0.175, 30); lantern(k, fx, y + W * 0.3 + 19, 34); k.box(fx + 1.6, y - W * 0.06, 0.8, 18, T - 12, 16, c.A); // a rug in the colour of the side over the wall
-    k.box(ux, y + W * 0.12, 1.6, 18, T, 40, DK); k.box(ux + 0.4, y + W * 0.12, 1.8, 24, T + 40, 4, SD4); // door onto the terrace
+    ac(k, fx, y - W * 0.16, 30); lantern(k, fx, y + W * 0.392, 50); k.box(fx + 1.6, y - W * 0.06, 0.8, 18, T - 12, 16, c.A); // a rug in the colour of the side over the wall
+    k.box(ux, y + W * 0.08, 1.6, 18, T, 40, DK); k.box(ux + 0.4, y + W * 0.08, 1.8, 24, T + 40, 4, SD4); // door onto the terrace
     table(k, fx - 22, y - W * 0.36, 22, 14, T); bench(k, fx - 22, y - W * 0.36 - 12, 22, false, T); for (const d of [0.44, 0.36, 0.28]) pot(k, fx - 6, y + W * d, T, d > 0.4 ? 1.3 : 1);
     for (const h of [8, 20]) k.cyl(hx + 14, y + W * 0.3, 11.5, T + h, 1.2, POLE); k.cyl(hx + 14, y + W * 0.3, 3, T + 26, 1.5, POLE); k.cyl(hx + 26, y + W * 0.3, 0.9, 2, T + 8, POLE); // hoops, lid and down pipe of the water tank
     line(k, fx - 10, y + W * 0.02, W * 0.3, T, c.A); whip(k, hx - 30, y - W * 0.3, 2 * FLOOR + 6, 44);
@@ -360,7 +360,7 @@ const DETAIL = [
     parapet(k, hx, y, 134, W + 4, T); parapet(k, hx + 14, y, 100, W * 0.66 + 4, FLOOR + 66);
     k.box(fx + 11, y, 22, 60, 2, 1.2, SD4); for (const s of [-1, 1]) { k.cyl(fx + 16, y + s * 24, 3, 3.2, 49, SD3); k.cyl(fx + 16, y + s * 24, 4, 3.2, 4, SD4); k.cyl(fx + 16, y + s * 24, 4, 48, 4, SD4); lantern(k, fx, y + s * 21.5, 34); } // portico: plinth, two columns, lanterns
     k.box(fx + 10, y, 22, 60, 52, 4, SD2); k.box(fx + 10, y, 24, 62, 56, 2, SD4);
-    for (const s of [-1, 1]) { ac(k, hx + 62, y + s * W * 0.27, FLOOR + 24); whip(k, hx + 40, y + s * W * 0.26, FLOOR + 66, 52); pot(k, fx + 24, y + s * 34, 2, 1.4); }
+    for (const s of [-1, 1]) { ac(k, hx + 62, y + s * W * 0.27, FLOOR + 49); whip(k, hx + 40, y + s * W * 0.26, FLOOR + 66, 52); pot(k, fx + 24, y + s * 34, 2, 1.4); }
     dish(k, hx - 10, y - W * 0.2, FLOOR + 66, 11); k.box(hx + 20, y + W * 0.4, 12, 12, FLOOR + 62, 5, SD4); // dish, foot of the flag mast
     for (const s of [-1, 1]) k.box(hx + 30, y + s * W * 0.42, 14, 22, T, 14, PALE); // roof units
     const gx = c.f - 12, gy = y - W * 0.46; k.box(gx, gy, 38, 26, 2, 2, DK); k.cyl(gx - 10, gy - 6, 1.6, 26, 12, POLE); k.box(gx + 17.3, gy, 0.5, 14, 10, 10, INK); k.box(gx + 17.5, gy + 3, 0.5, 3, 15, 3, LAMP); // generator: skid, exhaust, panel
@@ -369,7 +369,7 @@ const DETAIL = [
   },
   function gate(k, c, y, L) {
     const gx = c.f - 12, hw = L * 0.22, hx = c.f - 62, hy = y - L * 0.38;
-    parapet(k, hx, hy, 48, 38, 69, SD2, 5, 2.5); ac(k, hx + 22, hy - 11, 44); lantern(k, hx + 22, hy + 24, 40); whip(k, hx - 12, hy, 69, 36);
+    parapet(k, hx, hy, 48, 38, 69, SD2, 5, 2.5); ac(k, hx + 22, hy, 53); lantern(k, hx + 22, hy + 13.5, 36); whip(k, hx - 12, hy, 69, 36);
     k.box(gx + 6, y - hw * 0.86, 5, 5, 2, 26, STEEL); k.box(gx + 6, y - hw * 0.93, 5.4, 9, 21, 8, INK); k.box(gx + 6, y - hw * 0.4 - 12, 4.2, 10, 24, 4, RED); k.box(gx + 6, y + 2, 4, 4, 2, 24, STEEL); // barrier: post, counterweight, second stripe, rest
     for (const s of [-1, 1]) { k.box(gx, y + s * hw, 8, 8, 112, 5, STEEL); k.box(gx + 4.2, y + s * hw, 0.5, 6, 113, 3, LAMP); lantern(k, gx + 12, y + s * hw, 74); k.box(gx, y + s * hw, 26, 24, 2, 8, SD4); } // floodlights, lanterns, pillar feet
     k.box(c.f - 44, y - hw * 0.5, 8, hw * 0.8, 2, 12, '#c8c2b0'); k.box(c.f - 84, y + hw * 0.5, 8, hw * 0.8, 2, 12, '#c8c2b0'); // concrete blocks: a chicane behind the gate
@@ -380,9 +380,9 @@ const DETAIL = [
   },
   function longBarracks(k, c, y, L) {
     const hx = c.f - 58, W = L * 0.88, fx = hx + 50, R = FLOOR + 11;
-    parapet(k, hx, y, 104, W + 4, R); door(k, fx, y + W * 0.285, 26);
-    for (const d of [-0.19, 0.19]) { k.box(hx + 58, y + W * d, 2, 2, 41, 5, LAMP); k.box(hx + 58, y + W * d, 0.6, 0.6, 46, 0, POLE); bench(k, hx + 66, y + W * (d + 0.02), 28); } // lamps under the arcade, benches in front of it
-    for (let i = 0; i < 6; i += 2) pot(k, hx + 63, y - W * 0.46 + i * (W * 0.184) + 7, 2, 1.2);
+    parapet(k, hx, y, 104, W + 4, R); door(k, fx, y + W * 0.246, 22);
+    for (const d of [-0.083, 0.083]) { k.box(hx + 58, y + W * d, 2, 2, 47, 5, LAMP); k.box(hx + 58, y + W * d, 0.6, 0.6, 52, 2, POLE); bench(k, hx + 66, y + W * (d * 2.3 + 0.02), 28); } // lamps under the arcade, benches in front of it
+    for (const o of [-0.4, -0.25, 0.25, 0.4]) pot(k, hx + 63, y + W * o, 2, 1.2);
     for (let i = 0; i < 3; i++) { const yy = y - W * 0.3 + i * 52; k.box(hx - 30.8, yy, 0.5, 18, R + 3, 8, INK); k.box(hx - 38, yy, 16, 24, R - 1, 1.2, POLE); } // grilles and feet of the roof units
     line(k, hx + 32, y + W * 0.02, W * 0.26, R, c.A); dish(k, hx + 30, y - W * 0.4, R, 9); whip(k, hx - 40, y + W * 0.44, R, 40);
     k.box(hx - 20, y, 0.8, W * 0.9, R + 0.2, 0.8, INK); // cable along the roof
@@ -427,7 +427,7 @@ const DETAIL = [
     }
     for (const dy of [-0.3, 0.3]) for (const dz of [0, 1]) { const yy = y + L * dy, z = 2 + dz * 42; ribs(k, c.f - 28, yy, 70, 30, z, 40); for (const s of [-1, 1]) k.box(c.f + 7.4, yy + s * 5, 0.5, 0.9, z + 4, 32, STEEL); k.box(c.f + 7.5, yy, 0.5, 9, z + 18, 1, STEEL); if (dz) ac(k, c.f + 7, yy + 10, z + 26); } // steel boxes: ribs, door bars
     k.box((mx + sx + 26) / 2, y, mx - sx - 26, 2, 50, 1.2, INK); pole(k, (mx + sx + 26) / 2, y, 2, 48, 0.8); // cable from the masts to the hut
-    parapet(k, sx, y, 56, 62, FLOOR + 6); dish(k, sx - 8, y + 12, FLOOR + 6, 10); lantern(k, sx + 26, y - 32, 34); ac(k, sx + 26, y + 14, 50);
+    parapet(k, sx, y, 56, 62, FLOOR + 6); dish(k, sx - 8, y + 12, FLOOR + 6, 10); lantern(k, sx + 26, y - 15.5, 49); ac(k, sx + 26, y + 14, 50);
     const gy = y + L * 0.4; k.box(sx - 6, gy, 28, 16, 2, 16, GRN); k.box(sx - 6, gy, 30, 18, 2, 2, DK); k.cyl(sx - 14, gy, 1.4, 18, 10, POLE); jerry(k, sx + 14, gy); barrel(k, sx + 26, gy, 2, RUST); // generator
     sign(k, c.f + 4, y, c.A, 20);
   },
@@ -437,7 +437,7 @@ const DETAIL = [
     for (let i = -3; i <= 3; i++) for (const s of [-1, 1]) { pole(k, hx + s * 61, y + (i * W) / 6, top + 1, 10, 0.7); pole(k, hx + i * 20, y + s * (W / 2 + 1), top + 1, 10, 0.7); }
     for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; k.box(hx + Math.cos(a) * 44, y + Math.sin(a) * W * 0.34, 3, 3, top + 3.5, 1.6, LAMP); } // pad lights
     k.box(fx + 7, y + W * 0.36, 14, 36, 48, 2, CV[2]); for (const s of [-1, 1]) pole(k, fx + 12, y + W * 0.36 + s * 16, 2, 46, 0.9); lantern(k, fx, y + W * 0.36 - 19, 32);
-    ac(k, fx, y + 22, 30); ac(k, fx, y - 22, FLOOR + 30); k.box(fx + 0.9, y - 22, 1.6, 6, 14, 10, RED); k.box(fx + 34, y - W * 0.46 + 8.5, 56, 1.2, 2, 50, SD4); // fire extinguisher, closed side of the stair
+    ac(k, fx, y - 14, 30); ac(k, fx, y - 14, FLOOR + 30); k.box(fx + 0.9, y - 14, 1.6, 6, 14, 10, RED); k.box(fx + 34, y - W * 0.46 + 8.5, 56, 1.2, 2, 50, SD4); // fire extinguisher, closed side of the stair
     whip(k, hx - 50, y - W * 0.4, top + 2, 46); k.box(hx - 46, y + W * 0.38, 12, 12, top + 2, 12, SD4); k.box(hx - 39.8, y + W * 0.38, 0.6, 8, top + 2, 10, DK); // roof exit
     for (let i = 0; i < 3; i++) barrel(k, c.B + 26 + i * 12, y + L * 0.42, 2, i ? RUST : STEEL); jerry(k, c.B + 12, y + L * 0.42 - 12); tyres(k, c.B + 14, y - L * 0.1, 2); sign(k, c.f + 2, y, c.A, 20);
   },
@@ -490,6 +490,7 @@ export function desertBarracks(k0, w, d, h, A, gap, fx) {
     const f = w / 2 + FRONT[ci], tone = EARTH[i % EARTH.length];
     k.box(FRONT[ci] * 0.5, yc, w + 6 + Math.abs(FRONT[ci]), L - 6, 2, 0.7, tone); // a ground patch of its own tone, shifted with the compound
     k.box(f - 10, yc + (r() - 0.5) * L * 0.2, 26 + r() * 20, 30 + r() * 30, 2.7, 0.4, '#9c8157'); // worn spot
+    if (globalThis.__campOpenings) globalThis.__campModule = fn.name; // only while a test listens
     fn(k, { B: -w / 2 - 6, w, h, A, fx, f }, yc, L - 8, r);
     if (k !== k0) DETAIL[ci]?.(k0, { B: -w / 2 - 6, w, h, A, fx, f }, yc, L - 8); // the finer layer (not with ?oldworld=1)
     y += L;
