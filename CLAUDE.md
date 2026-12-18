@@ -210,6 +210,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - Alle Geräusche auf dem Spielfeld (`sfx()` in `game.js`) werden leiser, je weiter die Kamera herausgezoomt ist: Faktor `min(1, cam.zoom)^1.4` (Zoom 1 und näher = volle Lautstärke, weitester Zoom 0,5 = 38 %). Gilt beim Entstehen des Geräuschs (auch für die Schleifen-Stimme der Uzi, die ihre Lautstärke bei jedem Schuss nachzieht). Musik und Oberflächen-Töne bleiben unberührt.
 
+## Sturmsoldat-Schussgeräusch (seit 18.12.2026, Bene)
+
+- `sfx('m16')` in `game.js` für Schüsse mit der Waffe `ak` (der Sturmsoldat von Terra Firma; nicht die Rekruten von Krasny Vektor, die `u.card === 'rek'` tragen und beim alten Gewehrknall bleiben). Neun echte Schüsse aus Benes Datei „M16 Gunshot - Sound Effect.mp3“, geschnitten zu `public/audio/m16-shots.wav` (Mono, 44,1 kHz, 437 KB, je 0,55 s, gleicher Spitzenpegel; Schüsse, die in der Aufnahme kurz hintereinander fielen, haben einen kürzeren Nachhall). `m16-sfx.js` zieht je Schuss einen zufälligen, nie zweimal denselben hintereinander, Tonhöhe ±4 %, Lautstärke ±15 %. Bis die Datei geladen ist, gilt der alte Knall. Die Quelldatei liegt nicht im Repo.
+
 ## Kugeleinschlag-Geräusch (seit 18.12.2026, Bene)
 
 - Trifft eine Kleinkaliberkugel (Pistole, Uzi, Sturmgewehr, Scharfschütze, MG usw., also alles außer Panzergranaten, Raketen und Mastodon) einen **ungepanzerten** Körper (Ziel ohne `armor`), trägt das `hit`-Ereignis `sm: 1` (zwei Stellen in `sim.js`), und `game.js` spielt `sfx('fle')`. Gepanzerte Fahrzeuge bekommen es nicht (Fleisch-Geräusch auf Blech wäre falsch; falls Bene es auch dort will: das `!UNITS[o.t].armor` weglassen).
