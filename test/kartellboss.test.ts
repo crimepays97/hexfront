@@ -20,11 +20,19 @@ describe("Cartel boss", () => {
     expect([TIER.bos, cardPrice("bos"), chipPrice("bos"), placesOf("bos")]).toEqual([3, 500_000, 0, 5]);
     expect(unitOpen("bos", "cartel") && !unitOpen("bos", "aegis")).toBe(true);
   });
-  it("comes with five guards, leaves the order after spawning and can only be ordered once at a time", () => {
+  it("rides with five guards in his SUV to a house, all get out there; leaves the order; only one at a time", () => {
     const b = game();
     expect(rtApply(b, 0, { type: "queue", key: "bos", d: 1 })).toBeNull();
     expect(rtApply(b, 0, { type: "queue", key: "bos", d: 1 })).toBe("queue"); // a second one in the order
     for (let i = 0; i < 20 * 60 + 5; i++) rtStep(b);
+    const car = b.units.find((u: any) => u.t === "bsv" && u.team === 0);
+    expect(car.cargo.length).toBe(1 + BOSS.guards);
+    expect(boss(b)).toBeUndefined(); // inside
+    expect(rtApply(b, 0, { type: "queue", key: "bos", d: 1 })).toBe("queue"); // he is on his way
+    for (let i = 0; i < 60 * 90 && car.cargo; i++) rtStep(b);
+    expect(car.cargo).toBeNull();
+    expect(car.empty).toBe(true);
+    expect(Math.min(...b.hz.ids.map((_: any, k: number) => Math.hypot((b.hz.bb[k][0] + b.hz.bb[k][1]) / 2 - car.x, (b.hz.bb[k][2] + b.hz.bb[k][3]) / 2 - car.y)))).toBeLessThan(600); // at a house
     const bs = boss(b);
     expect(bs).toBeTruthy();
     expect(b.units.filter((u: any) => u.esc === bs.id).length).toBe(BOSS.guards);

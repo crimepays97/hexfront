@@ -116,6 +116,7 @@ const KINDS = {
   bik: { len: 8, side: 4, top: 6, kw: 1.0, ks: 0.7, plan: { wheel: [2, 2], plate: [1, 2], bent: [1, 2], chunk: [1, 2] } },
   med: { len: 12, side: 6, top: 8, kw: 1.15, ks: 0.8, plan: { wheel: [2, 2], plate: [2, 3], bent: [1, 2], chunk: [2, 3] } },
   rad: { len: 12, side: 6, top: 9, kw: 1.15, ks: 0.8, plan: { wheel: [2, 2], plate: [2, 3], bent: [1, 2], chunk: [2, 3] } },
+  bsv: { len: 14, side: 8, top: 10, kw: 1.1, ks: 0.8, plan: { wheel: [2, 4], plate: [2, 3], bent: [1, 2], chunk: [2, 3] } },
   nar: { len: 13, side: 7, top: 9, kw: 1.1, ks: 0.8, plan: { wheel: [2, 4], plate: [2, 3], bent: [1, 2], chunk: [2, 3] } },
   tec: { len: 11, side: 6, top: 8, kw: 1.15, ks: 0.8, plan: { wheel: [2, 2], plate: [2, 2], bent: [1, 2], chunk: [2, 3] } },
   emp: { len: 8, side: 8, top: 4, kw: 1, ks: 0.8, plan: { plate: [2, 2], bent: [1, 1], chunk: [1, 2], sand: [2, 3] } },

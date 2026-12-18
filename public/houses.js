@@ -3,7 +3,7 @@
 // its flag turns to the team colour. A house that has fallen in stays an objective (the flag then stands on the heap). Each house held pays HOUSE.pts per second;
 // more than 50 % of the houses: +10 % points, more than 80 %: +20 %. The side with more houses gets the income bonus.
 // Fog: who holds a house is known to a side only while it sees the house (or after it was last seen); `kn` keeps what each side last saw.
-import { DT, UNITS, WEAPONS, revealRadius } from "./sim.js";
+import { DT, UNITS, WEAPONS, revealRadius, dcos, dsin } from "./sim.js";
 import { fogReach } from "./city.js";
 import { TIER } from "./rt-cards.js";
 import { REKGUN } from "./rek.js";
@@ -203,6 +203,44 @@ export function bossStep(b) {
   }
 }
 const BOSS_SECS = 10;
+/** The boss's SUV drives to the nearest house of its side; with none, to the nearest free one, else to the nearest at all (`u.ck`). */
+export function bossCarGoal(b, u) {
+  const h = b.hz;
+  if (!h || !h.ids.length || !u.cargo) return null;
+  if (u.ck === undefined || b.tick % 30 === 0) {
+    let best = -1, bc = 1e18;
+    for (let k = 0; k < h.ids.length; k++) {
+      const o = h.own[k], cost = gapK(b, k, u.x, u.y) + (o === u.team ? 0 : o < 0 ? 2500 : 6000);
+      if (cost < bc) { bc = cost; best = k; }
+    }
+    u.ck = best;
+  }
+  let c = b.city[h.ids[u.ck]], cd = 1e9;
+  for (const i of h.mem[u.ck]) { const m = b.city[i], d = gap(m, u.x, u.y); if (d < cd) { cd = d; c = m; } }
+  const nx = Math.max(c.x - c.hw, Math.min(c.x + c.hw, u.x)), ny = Math.max(c.y - c.hh, Math.min(c.y + c.hh, u.y));
+  let dx = u.x - nx, dy = u.y - ny, d = Math.sqrt(dx * dx + dy * dy);
+  if (d < 1) { dx = u.team === 0 ? -1 : 1; dy = 0; d = 1; }
+  return { k: u.ck, x: nx + (dx / d) * 60, y: ny + (dy / d) * 60, hold: d <= HOUSE.zone - 10 };
+}
+const DOORS = [[8, 1], [8, -1], [-6, 1], [-6, -1], [-20, 1], [-20, -1]]; // where the six get out: front and rear doors on both sides, two at the tailgate
+/** Everyone gets out of the boss's SUV at its house (or when it is shot to pieces, or without houses at all); the empty car stays parked `park` ticks. */
+export function bossCarStep(b, ev, life, park) {
+  for (const u of b.units) {
+    if (u.t !== "bsv" || !u.cargo) continue;
+    const h = b.hz, at = !h || !h.ids.length || (u.ck !== undefined && gapK(b, u.ck, u.x, u.y) <= HOUSE.zone);
+    if (!u.dead && u.hp > 0 && !at) continue;
+    const a = u.a ?? (u.team === 1 ? Math.PI : 0), ca = dcos(a), sa = dsin(a);
+    u.cargo.forEach((o, i) => {
+      const [fx, side] = DOORS[i % DOORS.length], sy = side * (i >= 4 ? 8 : 26);
+      o.x = u.x + ca * fx - sa * sy; o.y = u.y + sa * fx + ca * sy; o.a = a + side * 1.4; o.out = b.tick; // out through the doors, turned away from the car
+      b.units.push(o);
+      ev.push({ k: "carout", u: o, car: u.id });
+    });
+    u.cargo = null;
+    if (!u.dead && u.hp > 0) { u.empty = true; u.left = b.tick; u.born = b.tick - life + park; } // parked: it fades away after `park`
+  }
+}
+
 export function houseGoal(b, u) {
   const h = b.hz;
   if (!h || !h.ids.length || !taker(u)) return null;

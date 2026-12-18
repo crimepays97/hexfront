@@ -23,6 +23,7 @@ import { buildFortNest } from './model-mgx.js';
 import { buildMastodon } from './model-mastodon.js';
 import { buildTechnical, poseTechnical } from './model-technical.js';
 import { buildNarco, poseNarco } from './model-narco.js';
+import { buildSuv, poseSuv } from './model-suv.js';
 import { buildBiker } from './model-biker.js';
 import { buildMedic } from './model-medic.js';
 import { buildRadar, poseRadar } from './model-radar.js';
@@ -222,6 +223,8 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     box(0, 0, 4, 4, 0, 7, G); box(2, 0, 3, r * 1.7, 5, 7, D);
     for (const s of [-1, 1]) { box(4, s * 4, 22, 3.4, 9, 3.4, T); box(16, s * 4, 5, 4.6, 8.4, 4.6, '#39401f'); box(-8, s * 4, 2, 4, 8.6, 4, M); }
     box(-9, 8, 5, 4, 0, 5, D); box(-9, -8, 5, 4, 0, 5, D);
+  } else if (k === 'bsv') { // the Cartel boss's black SUV, see model-suv.js
+    Object.assign(dyn, buildSuv({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'nar') { // the Cartel's pickup with three Hoodlums, see model-narco.js
     Object.assign(dyn, buildNarco({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'tec') {
@@ -290,7 +293,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
 
 // The burnt-out body of a destroyed ground vehicle: its own model, slumped and charred, the turret blown off its ring.
 // seed (0..1) makes every wreck lie a little differently.
-export const HAS_WRECK = { nar: 1, vos: 1, tgr: 1, vol: 1, bab: 1, btr: 1, pkr: 1, plz: 1, mas: 1, lob: 1, kol: 1, zar: 1, mini: 1, tec: 1, bik: 1, med: 1, rad: 1, dro: 1, dhe: 1, bmb: 1, mor: 1, pak: 1, mg: 1 };
+export const HAS_WRECK = { bsv: 1, nar: 1, vos: 1, tgr: 1, vol: 1, bab: 1, btr: 1, pkr: 1, plz: 1, mas: 1, lob: 1, kol: 1, zar: 1, mini: 1, tec: 1, bik: 1, med: 1, rad: 1, dro: 1, dhe: 1, bmb: 1, mor: 1, pak: 1, mg: 1 };
 const charred = ['#1d1a18', '#2b2522', '#3a2a20'].map((c) => new THREE.MeshLambertMaterial({ color: c }));
 export function buildWreck(kind, seed) {
   const { group, dyn } = buildUnit(kind, false), s = seed < 0.5 ? -1 : 1;
@@ -401,7 +404,8 @@ export function poseUnit(m, u, t) {
     n.gun.position.x = -(u.rc || 0) * 0.9 * S; // only the gun kicks back
   }
   if (d.tec) poseTechnical(d, u, t);
-  else if (d.nar) poseNarco(d, u, t);
+  else if (d.nar) poseNarco(d, u, t, m);
+  else if (d.suv) poseSuv(d, u, t);
   else if (d.steer) for (const w of d.steer) w.rotation.y = Math.max(-0.55, Math.min(0.55, (u.yaw || 0) * 0.55)); // the ambulance and the radar truck steer their front wheels
   if (d.dish) poseRadar(d, u, t);
   if (d.crew && t) for (let i = 0; i < d.crew.length; i++) poseGunner(d.crew[i], t, (m.s1 || 0) * 31.7 + (m.s2 || 0) * 17.3 + i * 5.3, i === 0 && (!!u.tg || (u.rc || 0) > 0.05)); // gunners and sentries move their heads
@@ -412,7 +416,7 @@ export function poseUnit(m, u, t) {
   // Vehicles move calmly and physically: the body dips when it brakes and rises when it speeds up (acc), leans out of a turn (yr), and
   // rolls over the ground very slightly. Rotations are SET every frame (never added up).
   const yr = m.yr || 0, acc = m.acc || 0, clamp = (v, lim) => Math.max(-lim, Math.min(lim, v));
-  if (u.t === 'nar' || u.t === 'tgr' || u.t === 'vol' || u.t === 'bab' || u.t === 'btr' || u.t === 'pkr' || u.t === 'plz' || u.t === 'kol' || u.t === 'zar' || u.t === 'mas' || u.t === 'lob' || u.t === 'mini' || u.t === 'tec' || u.t === 'bik' || u.t === 'med' || u.t === 'rad') {
+  if (u.t === 'bsv' || u.t === 'nar' || u.t === 'tgr' || u.t === 'vol' || u.t === 'bab' || u.t === 'btr' || u.t === 'pkr' || u.t === 'plz' || u.t === 'kol' || u.t === 'zar' || u.t === 'mas' || u.t === 'lob' || u.t === 'mini' || u.t === 'tec' || u.t === 'bik' || u.t === 'med' || u.t === 'rad') {
     const vg = [[0.006, 0.06], [0.004, 0.085], [0.008, 0.045], [0.005, 0.07], [0.007, 0.055]][(m.gv || 0) % 5]; // five ways to roll over the ground
     gp.rotation.z = clamp(acc * 0.0005, 0.045) + mk * vg[0] * Math.sin(dist * vg[1]); // nose up when speeding up, down when braking; a slow swell over the ground
     gp.rotation.x = clamp(yr * 0.04, 0.04); // leans out of a turn

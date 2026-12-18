@@ -3,7 +3,7 @@
 import { createBattle, DT, EMP, EXT, SMUG, BOSS, FORT_KINDS, FORT_LV, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
 import { facMods } from "./factions.js";
 import { cityBox, makeCity } from "./city.js";
-import { HOUSE, bossIn, extortPay, houseStep, makeHouses, houseKnow } from "./houses.js";
+import { HOUSE, bossCarStep, bossIn, extortPay, houseStep, makeHouses, houseKnow } from "./houses.js";
 import { houseUpBook, houseUpCheck, houseUpStep, UP } from "./house-up.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
@@ -300,7 +300,7 @@ function applyOne(b, team, a) {
       b.scrap[team] += (unitScrap(a.key, b.factions?.[team], b.research?.[team]) * 7) / 10;
       return null;
     }
-    if (a.key === "bos" && ((q.bos ?? 0) > 0 || b.units.some((u) => u.team === team && !u.dead && !u.home && WEAPONS[u.w]?.boss))) return "queue"; // only one Cartel boss at a time
+    if (a.key === "bos" && ((q.bos ?? 0) > 0 || b.units.some((u) => u.team === team && !u.dead && !u.home && (WEAPONS[u.w]?.boss || u.cargo?.some((o) => WEAPONS[o.w]?.boss))))) return "queue"; // only one Cartel boss at a time
     if (queueTotal(q) + placesOf(a.key) > RT.maxQueue) return "queue";
     const fac = b.factions?.[team], price = unitPrice(a.key, fac, b.research?.[team]), chips = unitChips(a.key, fac, b.research?.[team]), scrap = unitScrap(a.key, fac, b.research?.[team]);
     if (b.money[team] < price) return "money";
@@ -556,14 +556,19 @@ function spawnQueue(b, team, ev) {
         b.st.spawned[team][key] = (b.st.spawned[team][key] ?? 0) + 1;
         b.units.push(u);
         ev.push({ k: "spawn", u });
-        if (key === "bos") { // the boss does not run out, and five Hoodlums come with him (free)
+        if (key === "bos") { // the boss does not run out; he and five Hoodlums (free) ride in his black SUV to a house and get out there (bossCarStep)
           delete u.born;
+          b.units.pop();
+          const car = simUnit(b, { id: b.nid++, t: "bsv", team, x: u.x, y: u.y }, 0);
+          // no born: the car does not run out while it carries them
+          car.cargo = [u];
           for (let i = 0; i < BOSS.guards; i++) {
-            const g = simUnit(b, { id: b.nid++, t: "sol", w: "uzi", team, x: x + fwd * (30 + (i % 2) * 30), y: y + (i - 2) * 34 }, b.rng() * 0.5);
-            g.card = "uzi"; g.esc = u.id; g.esi = i;
-            b.units.push(g);
-            ev.push({ k: "spawn", u: g });
+            const g = simUnit(b, { id: b.nid++, t: "sol", w: "uzi", team, x: u.x, y: u.y }, b.rng() * 0.5);
+            g.card = "uzi"; g.esc = u.id; g.esi = i; g.born = b.tick;
+            car.cargo.push(g);
           }
+          b.units.push(car);
+          ev.push({ k: "spawn", u: car });
         }
       }
     }
@@ -763,6 +768,7 @@ export function rtStep(b, ev = []) {
       else { b.gnss[team] = false; ev.push({ k: "gnssOff", team }); }
     }
   }
+  bossCarStep(b, ev, RT.lifeCycles * RT.ticks, 30 * 60); // the boss and his guards get out of the SUV at their house
   houseStep(b, ev); // taking houses, points per second, the share of houses decides the income bonus (b.holder, b.bonusOf)
   houseKnow(b); // what each side knows of the owners of houses (the fog hides who took a house)
   if (b.tick % RT.sampleTicks === 0) b.series.push(sample(b));

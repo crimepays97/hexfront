@@ -157,6 +157,7 @@ export function createShotFx({ dyn, unitMap, flash, shake }) {
     else if (t === 'kol' || t === 'zar' || t === 'mas' || t === 'lob' || t === 'btr' || t === 'pkr' || t === 'plz' || t === 'tgr' || t === 'mor') { par = d.bg; dir = new THREE.Vector3(d.ec ?? 1, d.es ?? 0, 0); }
     else if (t === 'mini') par = d.gun;
     else if (t === 'tec') par = d.tec?.gun;
+    else if (t === 'nar') par = d.nar?.crew?.[2]?.d.wg; // the passenger's Uzi
     else if (t === 'mg') par = d.nest?.gun;
     else if (t === 'pak') { par = d.nest?.gun; two = true; }
     else if (t === 'dro' || t === 'dhe' || t === 'vos') par = d.gun;

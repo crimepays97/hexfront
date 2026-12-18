@@ -27,10 +27,20 @@ describe("Narco-Pickup (Drug Cartel)", () => {
     for (let i = 0; i < ticks; i++) rtStep(b);
     return { nar, f, b, x0 };
   };
-  it("drives on without stopping while the passenger fires at a target ahead", () => {
-    const { nar, f, x0 } = run({ x: 3500, y: 2500 }, 90);
-    expect(nar.x).toBeGreaterThan(x0 + 100);
-    expect(f.hp).toBeLessThan(1e7);
+  it("drives like the Technical and the passenger fires bullets at a target ahead", () => {
+    const { nar, f, b } = run({ x: 3900, y: 2500 }, 240);
+    expect(nar.dead).toBe(false);
+    expect(f.hp).toBeLessThan(1e7 - 4 * 10);
+    expect(b.bullets.some((p: any) => p.src === nar.id) || f.hp < 1e7).toBe(true);
+  });
+  it("takes a house like every ground unit", () => {
+    const b: any = createRt(5, { factions: ["cartel", "aegis"] });
+    b.units = b.units.filter((u: any) => u.t !== "mgx");
+    const nar = simUnit(b, { id: b.nid++, t: "nar", team: 0, x: 2200, y: 2500 }, 0);
+    b.units.push(nar);
+    let took = false;
+    for (let i = 0; i < 60 * 40 && !took; i++) { rtStep(b); took = b.hz.own.some((o: number) => o === 0); }
+    expect(took).toBe(true);
   });
   it("the bed gunners hit targets at the side and directly behind", () => {
     const side = run({ x: 3000, y: 2900 }, 70).f, behind = run({ x: 2600, y: 2500 }, 40).f;
