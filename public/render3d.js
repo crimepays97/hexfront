@@ -452,6 +452,7 @@ export function createRenderer(cv) {
   // light of explosions and gunfire: a small pool of point lights, always in the scene (so the shaders never change); intensity 0 when idle
   const LIGHTS = Array.from({ length: 5 }, () => { const l = new THREE.PointLight(0xffaa55, 0, 10, 2); ZG.add(l); return { l, i: 0, t0: 0, d: 1 }; });
   function flashLight(x, y, z, col, inten, dur) {
+    if (PERF.on) return; // performance mode (Bene 18.12.2026): no light flashes of muzzles and explosions
     const now = performance.now(); let best = null, bv = 1e9;
     for (const s of LIGHTS) { const cur = s.i * Math.max(0, 1 - (now - s.t0) / (s.d * 1000)); if (cur < bv) { bv = cur; best = s; } }
     if (!best || bv >= inten) return;
@@ -805,21 +806,22 @@ export function createRenderer(cv) {
     const live = new Set(S.fx);
     for (const [f, e] of fxMeshes) if (!live.has(f)) { dyn.remove(e.g); fxMeshes.delete(f); }
     for (const f of S.fx) {
+      if (PERF.on && !f.wave && (f.sp || f.spl || f.dust)) continue; // performance mode (Bene 18.12.2026): no explosions, smoke and dust, only the grey ring of the splash
       if (f.wave) { // pressure wave of a grenade: a ring racing out to the edge of the area damage
         const a = Math.max(0, f.l / f.m), R = f.wave * (0.15 + 0.85 * (1 - a * a * a));
         if (!f.p) {
           f.p = 1;
-          for (let i = 0; i < 18; i++) { const an = (i / 18) * 6.283 + Math.random() * 0.3, v = f.wave * (2 + Math.random()); PT.push({ x: f.x, y: f.y, vx: Math.cos(an) * v, vy: Math.sin(an) * v, l: 0.45, m: 0.45, s: 6, k: 0, c: '190,160,120', flat: 1 }); }
+          if (!PERF.on) for (let i = 0; i < 18; i++) { const an = (i / 18) * 6.283 + Math.random() * 0.3, v = f.wave * (2 + Math.random()); PT.push({ x: f.x, y: f.y, vx: Math.cos(an) * v, vy: Math.sin(an) * v, l: 0.45, m: 0.45, s: 6, k: 0, c: '190,160,120', flat: 1 }); }
         }
         let e = fxMeshes.get(f);
         if (!e) {
           const g = new THREE.Group(), mat = (color) => new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-          const fill = new THREE.Mesh(FLAT, mat(0xffa040)), ring = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 48), mat(0xfff0d0)), edge = new THREE.Mesh(new THREE.RingGeometry(1, 1.1, 48), mat(0x40240c));
+          const gr = PERF.on, fill = new THREE.Mesh(FLAT, mat(gr ? 0x808080 : 0xffa040)), ring = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 48), mat(gr ? 0xb4b4b4 : 0xfff0d0)), edge = new THREE.Mesh(new THREE.RingGeometry(1, 1.1, 48), mat(gr ? 0x4a4a4a : 0x40240c)); // performance mode: the ring is grey
           for (const o of [fill, ring, edge]) o.rotation.x = -Math.PI / 2;
           g.add(fill, ring, edge); g.position.copy(f2w(f.x, f.y, 2)); dyn.add(g); e = { g, fill, ring, edge }; fxMeshes.set(f, e);
         }
         for (const o of [e.fill, e.ring, e.edge]) o.scale.setScalar(R * WS);
-        e.fill.material.opacity = 0.25 * a; e.ring.material.opacity = a; e.edge.material.opacity = 0.6 * a;
+        e.fill.material.opacity = (PERF.on ? 0 : 0.25) * a; e.ring.material.opacity = a; e.edge.material.opacity = 0.6 * a;
       } else if (f.dust) { // dust thrown up where a round went into the ground: it billows out, rises and settles
         if (!f.p) {
           f.p = 1;
@@ -1080,6 +1082,14 @@ export function createRenderer(cv) {
       if (changed) { cam.tiltT = cam.tilt = def.pitch; window.dispatchEvent(new CustomEvent('hexfront-mode', { detail: m })); }
       place();
     },
+    /** Performance mode (Bene 18.12.2026): the picture is drawn at up to 60 a second, but everything that is animated (units, effects) only moves in every second frame, 30 a second.
+     *  A frame in between does just this: the camera moves on and the scene is drawn again as it stands. */
+    camFrame(st) {
+      shake = st.shk; boom = st.boom || 0;
+      place();
+      followStep(st.dt || 0);
+      if (simReveal < 1) composer.render();
+    },
     frame(st) {
       const { S, ME, L, ghost, ghost2, ring, ring2, CR, WR, CP, PT, dt, workers = [0, 0], fac } = st, now = performance.now(), t = now;
       shake = st.shk; boom = st.boom || 0;
@@ -1087,6 +1097,7 @@ export function createRenderer(cv) {
       place();
       for (const o of baseSpins) o.rotation.y = -now * o.userData.rate;
       animateBases(basePumps, now / 1000, st.gnss || [false, false], dt);
+      DETAIL.on.value = skin() === 'desert' && !PERF.on ? 1 : 0; // performance mode: no fine ground detail texture
       if (desert && desert.env.visible) desert.update(now / 1000); // dust drifts over the field
       if (!yardCrew) syncWorkers(0, st.workers[0], t);
       if (!yardCrew) syncWorkers(1, st.workers[1], t);

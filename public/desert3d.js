@@ -167,6 +167,9 @@ export function buildDesert(k) {
   const tile = sandTile(); tile.repeat.set(70, 70);
   const plain = new THREE.Mesh(new THREE.CircleGeometry(1100, 64), detailize(new THREE.MeshLambertMaterial({ map: tile }), 0.12, 0.45, 90, 22, 0.35));
   plain.rotation.x = -Math.PI / 2; plain.position.y = PY; plain.receiveShadow = true; env.add(plain);
+  const plainMap = plain.material.map, plainCol = new THREE.Color(0xc9b087); // performance mode: the plain is one flat colour (the average of the sand tile), no texture is sampled
+  { const c = plainMap.image, g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data; let r = 0, gg = 0, b = 0; const n = d.length / 4; for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; } plainCol.setRGB(r / n / 255, gg / n / 255, b / n / 255, THREE.SRGBColorSpace); }
+  let plainFlat = false;
   const outs = OLDW ? null : buildOutskirts(k, PY); // dunes, stone fields and plants outside the fence, and the sky dome
   if (outs) { deko.add(outs.group); env.add(buildSky()); }
   const life = OLDW ? null : buildLife(HX, HZ, PY); // cloud shadows, birds, dust whirls, sand running low
@@ -300,6 +303,7 @@ export function buildDesert(k) {
   let lastT = 0;
   const update = (t) => {
     deko.visible = !PERF.on;
+    if (plainFlat !== PERF.on) { plainFlat = PERF.on; plain.material.map = plainFlat ? null : plainMap; plain.material.color.set(plainFlat ? plainCol : 0xffffff); plain.material.needsUpdate = true; }
     if (gear) gear.visible = !PERF.on;
     if (PERF.on) return;
     if (life) life.update(t);
