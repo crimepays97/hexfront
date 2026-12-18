@@ -2783,6 +2783,30 @@
       ]
     },
     {
+      "id": "laeden-sandsaecke",
+      "status": "test",
+      "version": 402,
+      "theme": "Optik",
+      "icon": "🪟",
+      "title": "Fensterläden passen zum Fenster, Sandsäcke sind rund",
+      "what": "Fensterläden sind jetzt so breit wie ein halbes Fenster und haben Lamellen, ein Paar kann das Fenster also wirklich schließen. An der Kaserne hängen sie als Paar statt einzeln. Sandsäcke sehen aus wie gefüllte Säcke: runde Kissen statt kantiger Klötze, in der Stadt, an der Kaserne und an den Stellungen.",
+      "try": "In die Stadt und an die Kaserne heranzoomen und Fenster mit Läden ansehen. Sandsack-Haufen am Stadtrand und die Sandsack-Wälle an der Kaserne ansehen. Ein MG-Nest und eine Panzerabwehr bauen und die Säcke aus der Nähe ansehen.",
+      "why": "Ben fand Läden unpassend und die Sandsäcke zu grob: Sie sahen aus wie Steine.",
+      "details": [
+        "Reine Optik: keine Hindernisse, keine Trefferboxen, keine Werte geändert.",
+        "Die Seitenfenster des runden Turms standen quer zur Wand und sind gerichtet.",
+        "Beide Basen zusammen: 183696 auf 222136 Dreiecke. Bildzeit mit 150 Einheiten: 5,1 ms je Bild (vorher 5,0).",
+        "Die Säcke an MG-Nest, Panzerabwehr und Artillerie bleiben kantig geschliffen, sind aber feiner (12 statt 8 Seiten).",
+        "Bild: docs/packages/img/modell-ueberarbeitung/kaserne/laeden-sandsaecke.jpg."
+      ],
+      "commits": [
+        {
+          "sha": "3448f66",
+          "text": "Läden als passende Paare mit Lamellen, runde Sandsäcke in Stadt, Kaserne und Stellungen."
+        }
+      ]
+    },
+    {
       "id": "kasernenlinie-feiner",
       "status": "test",
       "version": 400,
