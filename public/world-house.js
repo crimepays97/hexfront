@@ -4,7 +4,8 @@
 // arched doors with steps, balconies, awnings, parapets with horns or merlons, water spouts with their streaks, beam ends, an outside stair,
 // drifts of sand at the foot of the walls and the life on the roofs (tanks, dishes, washing, rugs, pots, a pergola with cushions ...).
 // Everything random comes from c.seed, so both browsers build the same town. Picture only: nothing here is read by the simulation.
-import { mixc, shade, vary, rng, pick } from './world-kit.js';
+import { mixc, shade, vary, rng, pick, mt } from './world-kit.js';
+import { M } from './world-mats.js';
 import { agave } from './world-plants.js';
 import { Q } from './sim.js';
 import { roofSpot, garrisonSpot } from './house-up.js';
@@ -27,69 +28,69 @@ const wire = (k, a, b, wid, c) => k.quad(a, b, [b[0], b[1], b[2] + wid, b[3] || 
 // ---- things on a roof. (x, y) is the middle of the thing, z the roof it stands on.
 function tank(k, x, y, z, q, P) {
   const R = 8 + q() * 3, hh = 13 + q() * 5, leg = 8 + q() * 5, c = pick(q, [P.steel, '#7a7468', '#8a8f92', '#5f6a70']);
-  for (const sx of [-1, 1]) for (const sy of [-1, 1]) post(k, x + sx * R * 0.62, y + sy * R * 0.62, z, leg, 1.1, '#4a443c');
+  mt(M.rust); for (const sx of [-1, 1]) for (const sy of [-1, 1]) post(k, x + sx * R * 0.62, y + sy * R * 0.62, z, leg, 1.1, '#4a443c');
   k.box(x, y, R * 1.5, 1.2, z + leg * 0.5, 1.2, '#4a443c'); k.box(x, y, 1.2, R * 1.5, z + leg * 0.5, 1.2, '#4a443c');
-  k.frustum(x, y, z + leg, R, R, hh, shade(c, 0.86), 8, { c1: c, bot: true, cap: false }); k.frustum(x, y, z + leg + hh, R, R * 0.25, 3.5, shade(c, 1.12), 8);
-  k.frustum(x, y, z + leg + hh * 0.3, R * 1.04, R * 1.04, 1.2, '#6a4a34', 8, { cap: false }); // a rusty hoop
-  k.box(x + R + 1, y, 1.4, 1.4, z, leg + hh * 0.4, '#5a5a58'); // the pipe down
+  mt(M.metalPaint); k.frustum(x, y, z + leg, R, R, hh, shade(c, 0.86), 8, { c1: c, bot: true, cap: false }); k.frustum(x, y, z + leg + hh, R, R * 0.25, 3.5, shade(c, 1.12), 8);
+  mt(M.rust); k.frustum(x, y, z + leg + hh * 0.3, R * 1.04, R * 1.04, 1.2, '#6a4a34', 8, { cap: false }); // a rusty hoop
+  mt(M.steel); k.box(x + R + 1, y, 1.4, 1.4, z, leg + hh * 0.4, '#5a5a58'); // the pipe down
 }
 function antenna(k, x, y, z, q) {
   const h = 40 + q() * 18;
-  post(k, x, y, z, h, 0.9, '#55585a'); k.box(x, y, 5, 5, z, 1.5, '#4a443c');
+  mt(M.steel); post(k, x, y, z, h, 0.9, '#55585a'); k.box(x, y, 5, 5, z, 1.5, '#4a443c');
   for (let i = 0; i < 4; i++) { const zz = z + h * (0.55 + i * 0.12), L = 15 - i * 2.6; k.box(x, y, L, 0.8, zz, 0.8, '#6b6f72', 0.3); }
   for (let i = 0; i < 3; i++) { const a = i * 2.1 + q(); wire(k, [x, y, z + h * 0.6], [x + Math.cos(a) * 16, y + Math.sin(a) * 16, z + 0.3], 0.35, '#3a3a38'); }
 }
 function acUnit(k, x, y, z, q) {
   const a = q() < 0.5 ? 0 : 1.5708, c = pick(q, ['#9b9788', '#a8a498', '#8a8678']);
-  k.box(x, y, 13, 10, z + 2, 9, c, a, shade(c, 0.85)); k.box(x, y, 14, 11, z, 2, '#4a443c', a); k.disc(x, y, z + 11.2, 3.8, '#2a2a28', 8);
-  k.box(x + (a ? 0 : 7.2), y + (a ? 7.2 : 0), a ? 9 : 0.6, a ? 0.6 : 9, z + 4, 5, '#3a3a38');
+  mt(M.metalPaint); k.box(x, y, 13, 10, z + 2, 9, c, a, shade(c, 0.85)); k.box(x, y, 14, 11, z, 2, '#4a443c', a); mt(M.none); k.disc(x, y, z + 11.2, 3.8, '#2a2a28', 8);
+  mt(M.none); k.box(x + (a ? 0 : 7.2), y + (a ? 7.2 : 0), a ? 9 : 0.6, a ? 0.6 : 9, z + 4, 5, '#3a3a38');
 }
 function dish(k, x, y, z, q) {
   const a = q() * 6.283, R = 6.5 + q() * 3, ca = Math.cos(a), sa = Math.sin(a), tilt = 0.75, c = pick(q, ['#b8b4a8', '#a8a49a', '#c4beae']);
-  post(k, x, y, z, 9, 0.9, '#4a4a48'); k.box(x, y, 5, 5, z, 1.2, '#4a443c');
+  mt(M.steel); post(k, x, y, z, 9, 0.9, '#4a4a48'); k.box(x, y, 5, 5, z, 1.2, '#4a443c');
   const m = [x + ca * 2, y + sa * 2, z + 11], pts = [], rim = [];
   for (let i = 0; i < 8; i++) { const b = (i / 8) * 6.283, u = Math.cos(b) * R, v = Math.sin(b) * R; rim.push([m[0] - sa * u + ca * (-v * Math.sin(tilt)) + ca * 2.2, m[1] + ca * u + sa * (-v * Math.sin(tilt)) + sa * 2.2, m[2] + v * Math.cos(tilt)]); }
-  for (let i = 0; i < 8; i++) { pts.push(rim[i]); k.tri(m, rim[i], rim[(i + 1) % 8], shade(c, 0.8 + (i % 2) * 0.16)); }
-  wire(k, m, [m[0] + ca * 7, m[1] + sa * 7, m[2] + 4], 0.5, '#3a3a38'); k.blob(m[0] + ca * 7, m[1] + sa * 7, m[2] + 4.4, 1, 1, 1, '#2f2f2d', null, 0, true);
+  mt(M.metalPaint); for (let i = 0; i < 8; i++) { pts.push(rim[i]); k.tri(m, rim[i], rim[(i + 1) % 8], shade(c, 0.8 + (i % 2) * 0.16)); }
+  mt(M.steel); wire(k, m, [m[0] + ca * 7, m[1] + sa * 7, m[2] + 4], 0.5, '#3a3a38'); k.blob(m[0] + ca * 7, m[1] + sa * 7, m[2] + 4.4, 1, 1, 1, '#2f2f2d', null, 0, true);
 }
 function solar(k, x, y, z, q) {
   const a = q() < 0.5 ? 0 : 1.5708, ca = Math.cos(a), sa = Math.sin(a), L = 16, Wd = 11, lo = z + 2, hi = z + 10;
   const p = (u, v, zz) => [x + ca * u - sa * v, y + sa * u + ca * v, zz];
-  k.quad(p(-L / 2, -Wd / 2, lo), p(L / 2, -Wd / 2, lo), p(L / 2, Wd / 2, hi), p(-L / 2, Wd / 2, hi), '#27343f', [x, y, z - 20], ['#1f2a34', '#27343f', '#3a4c5a', '#2f3f4c']);
-  k.quad(p(-L / 2, -Wd / 2, lo - 0.6), p(L / 2, -Wd / 2, lo - 0.6), p(L / 2, Wd / 2, hi - 0.6), p(-L / 2, Wd / 2, hi - 0.6), '#5a5a58', [x, y, z + 40]);
+  mt(M.glass); k.quad(p(-L / 2, -Wd / 2, lo), p(L / 2, -Wd / 2, lo), p(L / 2, Wd / 2, hi), p(-L / 2, Wd / 2, hi), '#27343f', [x, y, z - 20], ['#1f2a34', '#27343f', '#3a4c5a', '#2f3f4c']);
+  mt(M.steel); k.quad(p(-L / 2, -Wd / 2, lo - 0.6), p(L / 2, -Wd / 2, lo - 0.6), p(L / 2, Wd / 2, hi - 0.6), p(-L / 2, Wd / 2, hi - 0.6), '#5a5a58', [x, y, z + 40]);
   for (const u of [-L / 2 + 1, L / 2 - 1]) { const b = p(u, Wd / 2 - 1, 0); post(k, b[0], b[1], z, 9.5, 0.6, '#4a4a48'); }
-  const t = p(0, Wd / 2 + 3, 0); k.frustum(t[0] - ca * 7, t[1] - sa * 7, z + 9, 3, 3, 1, '#b8b4a8', 6); k.box(t[0], t[1], a ? 5 : 15, a ? 15 : 5, z + 8, 5, '#b8b4a8', 0, '#9a968c');
+  const t = p(0, Wd / 2 + 3, 0); mt(M.metalPaint); k.frustum(t[0] - ca * 7, t[1] - sa * 7, z + 9, 3, 3, 1, '#b8b4a8', 6); k.box(t[0], t[1], a ? 5 : 15, a ? 15 : 5, z + 8, 5, '#b8b4a8', 0, '#9a968c');
 }
-function vent(k, x, y, z, q) { const h = 7 + q() * 8, c = pick(q, ['#8a8678', '#77736a', '#9b9788']); k.frustum(x, y, z, 2.4, 2.2, h, shade(c, 0.85), 6, { c1: c, cap: false }); k.frustum(x, y, z + h, 3.6, 0.6, 2.6, shade(c, 1.1), 6); }
+function vent(k, x, y, z, q) { const h = 7 + q() * 8, c = pick(q, ['#8a8678', '#77736a', '#9b9788']); mt(M.metalPaint); k.frustum(x, y, z, 2.4, 2.2, h, shade(c, 0.85), 6, { c1: c, cap: false }); k.frustum(x, y, z + h, 3.6, 0.6, 2.6, shade(c, 1.1), 6); }
 function rugFlat(k, x, y, z, q, L = 26, Wd = 15) {
   const a = q() * 3.14, ca = Math.cos(a), sa = Math.sin(a), cs = pick(q, RUGS), n = 5, p = (u, v) => [x + ca * u - sa * v, y + sa * u + ca * v, z + 0.4];
-  for (let i = 0; i < n; i++) { const u0 = -L / 2 + (L * i) / n, u1 = u0 + L / n; k.quad(p(u0, -Wd / 2), p(u1, -Wd / 2), p(u1, Wd / 2), p(u0, Wd / 2), i === 0 || i === n - 1 ? cs[1] : i === 2 ? cs[2] : cs[0], [x, y, z - 9]); }
+  mt(M.rug); for (let i = 0; i < n; i++) { const u0 = -L / 2 + (L * i) / n, u1 = u0 + L / n; k.quad(p(u0, -Wd / 2), p(u1, -Wd / 2), p(u1, Wd / 2), p(u0, Wd / 2), i === 0 || i === n - 1 ? cs[1] : i === 2 ? cs[2] : cs[0], [x, y, z - 9]); }
 }
 function pot(k, x, y, z, q, big = 1) {
   const c = vary(pick(q, CLAY), q, 0.2), R = (2.6 + q() * 1.6) * big, h = (4.5 + q() * 3) * big;
-  k.frustum(x, y, z, R * 0.7, R, h * 0.6, shade(c, 0.85), 6, { c1: c, cap: false }); k.frustum(x, y, z + h * 0.6, R, R * 0.72, h * 0.4, c, 6, { c1: shade(c, 1.1) });
-  if (q() < 0.7) { const o = { phase: k.phase, S: k.S, tri: (a, b, cc, col, ref, cols) => k.tri([a[0], a[1], a[2] + z + h, a[3]], [b[0], b[1], b[2] + z + h, b[3]], [cc[0], cc[1], cc[2] + z + h, cc[3]], col, ref, cols) }; agave(o, x, y, q, 0.55 * big); }
+  mt(M.clay); k.frustum(x, y, z, R * 0.7, R, h * 0.6, shade(c, 0.85), 6, { c1: c, cap: false }); k.frustum(x, y, z + h * 0.6, R, R * 0.72, h * 0.4, c, 6, { c1: shade(c, 1.1) });
+  if (q() < 0.7) { const o = { phase: k.phase, S: k.S, tri: (a, b, cc, col, ref, cols) => k.tri([a[0], a[1], a[2] + z + h, a[3]], [b[0], b[1], b[2] + z + h, b[3]], [cc[0], cc[1], cc[2] + z + h, cc[3]], col, ref, cols) }; mt(M.leaf); agave(o, x, y, q, 0.55 * big); }
 }
 function loft(k, x, y, z, q, wall) { // a pigeon loft: a small hut on stilts with holes and a perch
   const c = vary(wall, q, 0.2);
-  for (const sx of [-1, 1]) for (const sy of [-1, 1]) post(k, x + sx * 5, y + sy * 4, z, 10, 0.8, '#5a3f28');
-  k.box(x, y, 13, 11, z + 10, 10, c, 0, shade(c, 0.85)); k.box(x, y, 15, 13, z + 20, 1.4, '#6b4a2e');
-  for (const u of [-3.5, 0, 3.5]) k.box(x + u, y + 5.6, 2, 0.5, z + 13.5, 2.4, '#1f1a14'); k.box(x, y + 6.6, 12, 1.4, z + 12, 0.6, '#5a3f28');
-  for (let i = 0; i < 3; i++) k.blob(x + (q() - 0.5) * 11, y + (q() - 0.5) * 9, z + 22.6, 1.5, 1, 1.2, pick(q, ['#d8d4cc', '#8a8a90', '#b8b0a8']), null, 0, true); // pigeons
+  mt(M.woodOld); for (const sx of [-1, 1]) for (const sy of [-1, 1]) post(k, x + sx * 5, y + sy * 4, z, 10, 0.8, '#5a3f28');
+  mt(M.plaster); k.box(x, y, 13, 11, z + 10, 10, c, 0, shade(c, 0.85)); mt(M.woodOld); k.box(x, y, 15, 13, z + 20, 1.4, '#6b4a2e');
+  mt(M.none); for (const u of [-3.5, 0, 3.5]) k.box(x + u, y + 5.6, 2, 0.5, z + 13.5, 2.4, '#1f1a14'); mt(M.woodOld); k.box(x, y + 6.6, 12, 1.4, z + 12, 0.6, '#5a3f28');
+  mt(M.none); for (let i = 0; i < 3; i++) k.blob(x + (q() - 0.5) * 11, y + (q() - 0.5) * 9, z + 22.6, 1.5, 1, 1.2, pick(q, ['#d8d4cc', '#8a8a90', '#b8b0a8']), null, 0, true); // pigeons
 }
-function firewood(k, x, y, z, q) { const a = q() < 0.5 ? 0 : 1.5708; for (let row = 0; row < 3; row++) for (let i = 0; i < 4 - row; i++) { const u = (i - (3 - row) / 2) * 3.2; k.box(x + (a ? 0 : u), y + (a ? u : 0), a ? 14 : 3, a ? 3 : 14, z + row * 2.8, 2.8, vary(pick(q, ['#6b4a2e', '#7a5a38', '#5e4128']), q, 0.2)); } }
-function jars(k, x, y, z, q) { for (let i = 0, n = 2 + Math.floor(q() * 3); i < n; i++) { const px = x + (q() - 0.5) * 12, py = y + (q() - 0.5) * 12, c = vary(pick(q, CLAY), q, 0.2), R = 3 + q() * 1.5, h = 7 + q() * 4; k.frustum(px, py, z, R * 0.6, R, h * 0.55, shade(c, 0.85), 6, { c1: c, cap: false }); k.frustum(px, py, z + h * 0.55, R, R * 0.45, h * 0.35, c, 6, { cap: false }); k.frustum(px, py, z + h * 0.9, R * 0.45, R * 0.6, h * 0.1, shade(c, 1.1), 6); } }
+function firewood(k, x, y, z, q) { const a = q() < 0.5 ? 0 : 1.5708; mt(M.woodPlank); for (let row = 0; row < 3; row++) for (let i = 0; i < 4 - row; i++) { const u = (i - (3 - row) / 2) * 3.2; k.box(x + (a ? 0 : u), y + (a ? u : 0), a ? 14 : 3, a ? 3 : 14, z + row * 2.8, 2.8, vary(pick(q, ['#6b4a2e', '#7a5a38', '#5e4128']), q, 0.2)); } }
+function jars(k, x, y, z, q) { mt(M.clay); for (let i = 0, n = 2 + Math.floor(q() * 3); i < n; i++) { const px = x + (q() - 0.5) * 12, py = y + (q() - 0.5) * 12, c = vary(pick(q, CLAY), q, 0.2), R = 3 + q() * 1.5, h = 7 + q() * 4; k.frustum(px, py, z, R * 0.6, R, h * 0.55, shade(c, 0.85), 6, { c1: c, cap: false }); k.frustum(px, py, z + h * 0.55, R, R * 0.45, h * 0.35, c, 6, { cap: false }); k.frustum(px, py, z + h * 0.9, R * 0.45, R * 0.6, h * 0.1, shade(c, 1.1), 6); } }
 function tableSet(k, x, y, z, q) {
-  k.box(x, y, 12, 9, z + 6.5, 1.2, '#7a5a38'); for (const sx of [-1, 1]) for (const sy of [-1, 1]) post(k, x + sx * 5, y + sy * 3.5, z, 6.5, 0.6, '#5a3f28');
-  k.frustum(x + 2, y, z + 7.7, 1.3, 0.9, 2.2, '#c0a060', 6); k.blob(x - 3, y + 1, z + 8.4, 1, 1, 0.7, '#d8d0c0', null, 0, true);
-  for (const s of [-1, 1]) { const cx = x + s * 11, c = pick(q, ['#6b4a2e', '#3f5a6a', '#7a4a32']); k.box(cx, y, 6, 6, z + 4.5, 1, c); for (const sx of [-1, 1]) for (const sy of [-1, 1]) post(k, cx + sx * 2.4, y + sy * 2.4, z, 4.5, 0.5, '#4a3626'); k.box(cx + s * 2.7, y, 0.8, 6, z + 5.5, 6, c); }
+  mt(M.woodPlank); k.box(x, y, 12, 9, z + 6.5, 1.2, '#7a5a38'); for (const sx of [-1, 1]) for (const sy of [-1, 1]) post(k, x + sx * 5, y + sy * 3.5, z, 6.5, 0.6, '#5a3f28');
+  mt(M.steel); k.frustum(x + 2, y, z + 7.7, 1.3, 0.9, 2.2, '#c0a060', 6); mt(M.clay); k.blob(x - 3, y + 1, z + 8.4, 1, 1, 0.7, '#d8d0c0', null, 0, true);
+  mt(M.woodPlank); for (const s of [-1, 1]) { const cx = x + s * 11, c = pick(q, ['#6b4a2e', '#3f5a6a', '#7a4a32']); k.box(cx, y, 6, 6, z + 4.5, 1, c); for (const sx of [-1, 1]) for (const sy of [-1, 1]) post(k, cx + sx * 2.4, y + sy * 2.4, z, 4.5, 0.5, '#4a3626'); k.box(cx + s * 2.7, y, 0.8, 6, z + 5.5, 6, c); }
 }
-function tarp(k, x, y, z, q) { const c = pick(q, ['#6a7a5a', '#8a7a4a', '#5a6a7a', '#9a8a6a']); k.blob(x, y, z + 1, 9 + q() * 4, 7 + q() * 3, 6 + q() * 3, c, q, 0.35, false, 0.2); for (let i = 0; i < 3; i++) k.blob(x + (q() - 0.5) * 22, y + (q() - 0.5) * 18, z + 0.6, 1.6, 1.6, 1.2, '#8a7a66', null, 0, true); }
-function hatch(k, x, y, z, q) { k.box(x, y, 11, 11, z, 2.5, '#5a4630'); k.box(x, y, 9, 9, z + 2.5, 0.8, vary('#7a5a38', q, 0.2)); k.box(x + 3, y, 1, 4, z + 3.3, 1, '#2f2a26'); }
+function tarp(k, x, y, z, q) { const c = pick(q, ['#6a7a5a', '#8a7a4a', '#5a6a7a', '#9a8a6a']); mt(M.canvas); k.blob(x, y, z + 1, 9 + q() * 4, 7 + q() * 3, 6 + q() * 3, c, q, 0.35, false, 0.2); mt(M.rock); for (let i = 0; i < 3; i++) k.blob(x + (q() - 0.5) * 22, y + (q() - 0.5) * 18, z + 0.6, 1.6, 1.6, 1.2, '#8a7a66', null, 0, true); }
+function hatch(k, x, y, z, q) { mt(M.woodOld); k.box(x, y, 11, 11, z, 2.5, '#5a4630'); mt(M.woodPlank); k.box(x, y, 9, 9, z + 2.5, 0.8, vary('#7a5a38', q, 0.2)); mt(M.rust); k.box(x + 3, y, 1, 4, z + 3.3, 1, '#2f2a26'); }
 function washing(k, x, y, z, q, L = 30) {
   const a = q() * 3.14, ca = Math.cos(a), sa = Math.sin(a), hh = 24, S = k.S, e0 = [x - ca * L / 2, y - sa * L / 2], e1 = [x + ca * L / 2, y + sa * L / 2];
-  post(k, e0[0], e0[1], z, hh + 2, 0.8, '#5a4a38'); post(k, e1[0], e1[1], z, hh + 2, 0.8, '#5a4a38');
-  wire(k, [e0[0], e0[1], z + hh], [e1[0], e1[1], z + hh], 0.4, '#d8d0c0');
+  mt(M.woodOld); post(k, e0[0], e0[1], z, hh + 2, 0.8, '#5a4a38'); post(k, e1[0], e1[1], z, hh + 2, 0.8, '#5a4a38');
+  mt(M.cloth); wire(k, [e0[0], e0[1], z + hh], [e1[0], e1[1], z + hh], 0.4, '#d8d0c0');
   for (let u = -L / 2 + 3; u < L / 2 - 4;) { // the washing: shirts, cloths, a sheet; the lower edge moves in the wind
     const wd = 3.5 + q() * 6, len = 6 + q() * 11, c = vary(pick(q, WASH), q, 0.15), sag = 0.6 + q() * 0.6, w = (0.8 + q() * 0.8) * S;
     const p = (uu, zz, ww) => [x + ca * uu, y + sa * uu, zz, ww];
@@ -99,26 +100,26 @@ function washing(k, x, y, z, q, L = 30) {
 }
 function pergola(k, x, y, z, q, L, Wd, P) { // a shade cloth on four posts, sagging; under it rugs, cushions and a tea table
   const hh = 26 + q() * 5, c = pick(q, [...P.cloth, '#b07a3a', '#8a4a3a']), c2 = q() < 0.5 ? PALE : c, S = k.S;
-  for (const sx of [-1, 1]) for (const sy of [-1, 1]) post(k, x + sx * L / 2, y + sy * Wd / 2, z, hh + 1, 1, '#5a4a38');
+  mt(M.woodOld); for (const sx of [-1, 1]) for (const sy of [-1, 1]) post(k, x + sx * L / 2, y + sy * Wd / 2, z, hh + 1, 1, '#5a4a38');
   const n = 4;
-  for (let i = 0; i < n; i++) { // strips across, each sagging in the middle
+  mt(M.cloth); for (let i = 0; i < n; i++) { // strips across, each sagging in the middle
     const u0 = -L / 2 - 2 + ((L + 4) * i) / n, u1 = u0 + (L + 4) / n, sag = (t) => 3.2 * (1 - Math.abs(t)), col = i % 2 ? c2 : c;
     const t0 = (u0 / (L / 2 + 2)), t1 = (u1 / (L / 2 + 2));
     for (const s of [-1, 1]) k.quad([x + u0, y + s * (Wd / 2 + 2), z + hh, 0], [x + u1, y + s * (Wd / 2 + 2), z + hh, 0], [x + u1, y, z + hh - sag(t1), 0.9 * S], [x + u0, y, z + hh - sag(t0), 0.9 * S], col, null, [col, col, shade(col, 0.84), shade(col, 0.84)]);
   }
   rugFlat(k, x, y, z, q, L * 0.8, Wd * 0.7);
-  for (let i = 0; i < 4; i++) k.box(x + (q() - 0.5) * L * 0.7, y + (q() - 0.5) * Wd * 0.6, 5, 4, z + 0.5, 2, pick(q, CLOTH), q() * 3);
-  k.box(x, y, 6, 6, z + 0.5, 3.2, '#7a5a38'); k.frustum(x, y, z + 3.7, 1.2, 0.8, 2, '#c0a060', 6);
+  mt(M.rug); for (let i = 0; i < 4; i++) k.box(x + (q() - 0.5) * L * 0.7, y + (q() - 0.5) * Wd * 0.6, 5, 4, z + 0.5, 2, pick(q, CLOTH), q() * 3);
+  mt(M.woodPlank); k.box(x, y, 6, 6, z + 0.5, 3.2, '#7a5a38'); mt(M.steel); k.frustum(x, y, z + 3.7, 1.2, 0.8, 2, '#c0a060', 6);
 }
 function hut(k, x, y, z, q, P, wall, dome) { // the stair hut: a door, a slit of a window, its own rim, sometimes a dome
   const L = 22 + q() * 4, Wd = 19 + q() * 4, hh = 24 + q() * 5, c = vary(wall, q, 0.12);
-  k.box(x, y, L, Wd, z, hh, c, 0, shade(c, 0.88)); k.box(x, y, L + 2.4, Wd + 2.4, z + hh, 2.4, P.trim);
+  mt(M.plaster); k.box(x, y, L, Wd, z, hh, c, 0, shade(c, 0.88)); mt(M.sandstone); k.box(x, y, L + 2.4, Wd + 2.4, z + hh, 2.4, P.trim);
   const f = mkFace(x, y, L, Wd, Math.floor(q() * 4), z, z + hh);
-  fq(k, f, -5, z, 5, z + 19, 0.4, '#3a2c1e', ['#4a3626', '#4a3626', '#2a2018', '#2a2018']); fb(k, f, 0, z + 19, 13, 2, 1.2, P.wood);
-  if (dome) { const R = Math.min(L, Wd) * 0.42; k.frustum(x, y, z + hh + 2.4, R, R * 0.8, R * 0.42, shade(c, 1.05), 8, { cap: false }); k.frustum(x, y, z + hh + 2.4 + R * 0.42, R * 0.8, R * 0.3, R * 0.34, shade(c, 1.12), 8, { cap: false }); k.frustum(x, y, z + hh + 2.4 + R * 0.76, R * 0.3, 0, R * 0.2, shade(c, 1.18), 8); post(k, x, y, z + hh + 2.4 + R * 0.9, 5, 0.5, '#c0a060'); }
+  mt(M.none); fq(k, f, -5, z, 5, z + 19, 0.4, '#3a2c1e', ['#4a3626', '#4a3626', '#2a2018', '#2a2018']); mt(M.woodOld); fb(k, f, 0, z + 19, 13, 2, 1.2, P.wood);
+  if (dome) { const R = Math.min(L, Wd) * 0.42; mt(M.plaster); k.frustum(x, y, z + hh + 2.4, R, R * 0.8, R * 0.42, shade(c, 1.05), 8, { cap: false }); k.frustum(x, y, z + hh + 2.4 + R * 0.42, R * 0.8, R * 0.3, R * 0.34, shade(c, 1.12), 8, { cap: false }); k.frustum(x, y, z + hh + 2.4 + R * 0.76, R * 0.3, 0, R * 0.2, shade(c, 1.18), 8); mt(M.steel); post(k, x, y, z + hh + 2.4 + R * 0.9, 5, 0.5, '#c0a060'); }
   return [L, Wd, hh];
 }
-function chimney(k, x, y, z, q, wall) { const h = 16 + q() * 10, c = shade(wall, 0.9); k.frustum(x, y, z, 4.4, 3.4, h, shade(c, 0.9), 4, { rot: 0.785, c1: c, cap: false }); k.box(x, y, 7.4, 7.4, z + h, 1.6, '#6a5238'); k.box(x, y, 4, 4, z + h + 1.6, 0.4, '#1f1a14'); return [x, y, z + h + 3]; }
+function chimney(k, x, y, z, q, wall) { const h = 16 + q() * 10, c = shade(wall, 0.9); mt(M.plaster); k.frustum(x, y, z, 4.4, 3.4, h, shade(c, 0.9), 4, { rot: 0.785, c1: c, cap: false }); mt(M.sandstone); k.box(x, y, 7.4, 7.4, z + h, 1.6, '#6a5238'); mt(M.none); k.box(x, y, 4, 4, z + h + 1.6, 0.4, '#1f1a14'); return [x, y, z + h + 3]; }
 
 /** Builds the house c into the kit k (centred on the house). city: all houses (which walls touch a neighbour). Returns { smoke } - where a chimney ends. */
 export function buildHouse(k, c, P, city = []) {
@@ -131,8 +132,8 @@ export function buildHouse(k, c, P, city = []) {
   k.phase = q() * 6.283;
   const hL = 2 + (fl >= 2 ? fl - 1 : fl) * FL, top = 2 + fl * FL, out = { smoke: [] };
   const plinth = mixc(wall, '#7a5c40', 0.3 + q() * 0.2), foot = mixc(SAND, wall, 0.25);
-  k.box(0, 0, w + 1.6, d + 1.6, 0, 7 + q() * 3, plinth, 0, foot);
-  k.box(0, 0, w, d, 5, hL - 5, wall, 0, shade(wall, 0.9));
+  mt(M.plasterOld); k.box(0, 0, w + 1.6, d + 1.6, 0, 7 + q() * 3, plinth, 0, foot);
+  mt(M.plaster); k.box(0, 0, w, d, 5, hL - 5, wall, 0, shade(wall, 0.9));
   if (fl >= 2) k.box(tx, ty, tw, td, hL, FL, wall2, 0, shade(wall2, 0.92));
   // which stretches of the walls touch a neighbour (nothing may stick out there): [u0, u1, storeys of the neighbour]
   const lower = [0, 1, 2, 3].map((fi) => mkFace(0, 0, w, d, fi, 0, hL)), upper = fl >= 2 ? [0, 1, 2, 3].map((fi) => mkFace(tx, ty, tw, td, fi, hL, top)) : [];
@@ -150,26 +151,26 @@ export function buildHouse(k, c, P, city = []) {
   // ---- roofs: a deck with repair patches, a parapet of one of four kinds, water spouts with the streak they leave on the wall
   const pStyle = Math.floor(q() * 4), pCol = mixc(q() < 0.5 ? wall : wall2, P.edge, 0.35 + q() * 0.4), capCol = q() < 0.5 ? P.trim : shade(pCol, 1.15);
   const deck = (x, y, L, Wd, z, walls) => {
-    k.box(x, y, L - 1, Wd - 1, z, 1.5, roofC);
+    mt(M.roofFlat); k.box(x, y, L - 1, Wd - 1, z, 1.5, roofC);
     for (let i = 0, n = 2 + Math.floor((L * Wd) / 5000); i < n; i++) { const px = x + (q() - 0.5) * (L - 30), py = y + (q() - 0.5) * (Wd - 30), a = 7 + q() * 12, b = 6 + q() * 10, cc = vary(mixc(roofC, q() < 0.5 ? '#6a5238' : '#b89a6c', 0.4), q, 0.1); k.quad([px - a, py - b, z + 1.75], [px + a * (0.7 + q() * 0.5), py - b * (0.7 + q() * 0.5), z + 1.75], [px + a, py + b, z + 1.75], [px - a * (0.7 + q() * 0.5), py + b * (0.8 + q() * 0.4), z + 1.75], cc, [px, py, z - 9]); }
     const ph = pStyle === 2 ? 5 : 6 + q() * 3, th = 3;
-    k.box(x, y - Wd / 2 + th / 2, L, th, z, ph, pCol); k.box(x, y + Wd / 2 - th / 2, L, th, z, ph, pCol); k.box(x - L / 2 + th / 2, y, th, Wd - 2 * th, z, ph, pCol); k.box(x + L / 2 - th / 2, y, th, Wd - 2 * th, z, ph, pCol);
+    mt(M.plasterCrack); k.box(x, y - Wd / 2 + th / 2, L, th, z, ph, pCol); k.box(x, y + Wd / 2 - th / 2, L, th, z, ph, pCol); k.box(x - L / 2 + th / 2, y, th, Wd - 2 * th, z, ph, pCol); k.box(x + L / 2 - th / 2, y, th, Wd - 2 * th, z, ph, pCol);
     if (pStyle === 1) for (const sx of [-1, 1]) for (const sy of [-1, 1]) k.frustum(x + sx * (L / 2 - 2.2), y + sy * (Wd / 2 - 2.2), z + ph, 3.4, 0.9, 8 + q() * 3, capCol, 4, { rot: 0.785 }); // horns on the corners
     else if (pStyle === 2) { for (const sy of [-1, 1]) for (let u = -L / 2 + 4; u < L / 2 - 3; u += 12) k.box(x + u, y + sy * (Wd / 2 - th / 2), 6, th, z + ph, 4.5, pCol); for (const sx of [-1, 1]) for (let v = -Wd / 2 + 10; v < Wd / 2 - 9; v += 12) k.box(x + sx * (L / 2 - th / 2), y + v, th, 6, z + ph, 4.5, pCol); } // merlons
-    else if (pStyle === 3) { k.box(x, y - Wd / 2 + th / 2, L + 1.4, th + 1.4, z + ph, 1.3, capCol); k.box(x, y + Wd / 2 - th / 2, L + 1.4, th + 1.4, z + ph, 1.3, capCol); k.box(x - L / 2 + th / 2, y, th + 1.4, Wd - 2 * th, z + ph, 1.3, capCol); k.box(x + L / 2 - th / 2, y, th + 1.4, Wd - 2 * th, z + ph, 1.3, capCol); } // a light coping
+    else if (pStyle === 3) { mt(M.sandstone); k.box(x, y - Wd / 2 + th / 2, L + 1.4, th + 1.4, z + ph, 1.3, capCol); k.box(x, y + Wd / 2 - th / 2, L + 1.4, th + 1.4, z + ph, 1.3, capCol); k.box(x - L / 2 + th / 2, y, th + 1.4, Wd - 2 * th, z + ph, 1.3, capCol); k.box(x + L / 2 - th / 2, y, th + 1.4, Wd - 2 * th, z + ph, 1.3, capCol); } // a light coping
     for (const f of walls) for (let i = 0, n = f.len > 70 ? 2 : 1; i < n; i++) { // spouts
       if (q() < 0.35) continue; const u = (q() - 0.5) * (f.len - 26), wc = f === upper[f.fi] ? wall2 : wall;
       if (blocked(f, u, 4, z / FL - 0.6)) continue;
-      fb(k, f, u, z - 3.4, 2.6, 2, 6 + q() * 3, pick(q, [P.wood, '#8e5535', '#6b6f72']));
-      const len = 16 + q() * 22; k.quad(fp(f, u - 1.6, z - 3.4, 0.3), fp(f, u + 1.6, z - 3.4, 0.3), fp(f, u + 0.6 + q() * 2, z - 3.4 - len, 0.3), fp(f, u - 0.6 - q() * 2, z - 3.4 - len, 0.3), wc, [f.cx, f.cy, z], [shade(wc, 0.7), shade(wc, 0.7), wc, wc]);
+      mt(M.woodOld); fb(k, f, u, z - 3.4, 2.6, 2, 6 + q() * 3, pick(q, [P.wood, '#8e5535', '#6b6f72']));
+      const len = 16 + q() * 22; mt(M.plaster); k.quad(fp(f, u - 1.6, z - 3.4, 0.3), fp(f, u + 1.6, z - 3.4, 0.3), fp(f, u + 0.6 + q() * 2, z - 3.4 - len, 0.3), fp(f, u - 0.6 - q() * 2, z - 3.4 - len, 0.3), wc, [f.cx, f.cy, z], [shade(wc, 0.7), shade(wc, 0.7), wc, wc]);
     }
   };
   deck(tx, ty, tw, td, top, fl >= 2 ? upper : lower);
   const terrace = fl >= 2 && (tw < w - 4 || td < d - 4);
   if (terrace) deck(0, 0, w, d, hL, lower);
   // beam ends under the lower roof line and a light band at the first storey line (as before)
-  if (r() < 0.7) for (const f of [lower[2], lower[3]]) for (let u = -w / 2 + 8; u < w / 2 - 6; u += 13) { if (!blocked(f, u, 2, hL / FL - 0.5)) fb(k, f, u, hL - 8, 3, 3, 3 + q() * 2.5, vary(P.wood, q, 0.25)); }
-  if (fl >= 2 && r() < 0.6) k.box(0, 0, w + 1.2, d + 1.2, 2 + FL - 3, 2, P.trim);
+  mt(M.woodOld); if (r() < 0.7) for (const f of [lower[2], lower[3]]) for (let u = -w / 2 + 8; u < w / 2 - 6; u += 13) { if (!blocked(f, u, 2, hL / FL - 0.5)) fb(k, f, u, hL - 8, 3, 3, 3 + q() * 2.5, vary(P.wood, q, 0.25)); }
+  mt(M.sandstone); if (fl >= 2 && r() < 0.6) k.box(0, 0, w + 1.2, d + 1.2, 2 + FL - 3, 2, P.trim);
 
   // ---- the skin of the walls: plaster patches in a neighbouring tone, bare bricks where it has fallen off, cracks
   const skin = (f, wc) => {
@@ -177,18 +178,18 @@ export function buildHouse(k, c, P, city = []) {
     for (let i = 0, n = Math.floor((f.len * hgt) / 3600) + (q() < 0.6 ? 1 : 0); i < n; i++) {
       const u = (q() - 0.5) * (f.len - 34), z = zb + 6 + q() * Math.max(4, hgt - 40), a = 8 + q() * 16, b = 7 + q() * 14, cc = vary(mixc(wc, pick(q, P.walls), 0.45), q, 0.08);
       if (blocked(f, u, a, z / FL)) continue;
-      k.quad(fp(f, u - a, z - b * (0.6 + q() * 0.4), 0.3), fp(f, u + a * (0.7 + q() * 0.3), z - b, 0.3), fp(f, u + a, z + b * (0.6 + q() * 0.4), 0.3), fp(f, u - a * (0.7 + q() * 0.3), z + b, 0.3), cc, [f.cx, f.cy, z]);
+      mt(M.plasterOld); k.quad(fp(f, u - a, z - b * (0.6 + q() * 0.4), 0.3), fp(f, u + a * (0.7 + q() * 0.3), z - b, 0.3), fp(f, u + a, z + b * (0.6 + q() * 0.4), 0.3), fp(f, u - a * (0.7 + q() * 0.3), z + b, 0.3), cc, [f.cx, f.cy, z]);
     }
     if (f.z0 < 1 && q() < 0.45 && f.len > 50) { // bare bricks low on the wall, mostly near a corner
       const u0 = (q() < 0.5 ? -1 : 1) * (f.len / 2 - 14 - q() * 16), z0 = 9 + q() * 16, rows = 3 + Math.floor(q() * 3);
       if (!blocked(f, u0, 14, 0)) {
-        k.quad(fp(f, u0 - 13, z0 - 3, 0.35), fp(f, u0 + 12, z0 - 2, 0.35), fp(f, u0 + 9, z0 + rows * 3.4 + 2, 0.35), fp(f, u0 - 10, z0 + rows * 3.4 + 4, 0.35), shade(wc, 0.74), [f.cx, f.cy, z0]);
+        mt(M.mudbrick); k.quad(fp(f, u0 - 13, z0 - 3, 0.35), fp(f, u0 + 12, z0 - 2, 0.35), fp(f, u0 + 9, z0 + rows * 3.4 + 2, 0.35), fp(f, u0 - 10, z0 + rows * 3.4 + 4, 0.35), shade(wc, 0.74), [f.cx, f.cy, z0]);
         for (let j = 0; j < rows; j++) for (let i = 0, n = 3 + Math.floor(q() * 2); i < n; i++) { const u = u0 - 9 + i * 6.2 + (j % 2) * 3 + q(), z = z0 + j * 3.4; if (q() < 0.2) continue; fq(k, f, u, z, u + 5.2, z + 2.6, 0.6, vary(pick(q, BRICK), q, 0.15)); }
       }
     }
     if (q() < 0.4) { // a crack running down from the top
       let u = (q() - 0.5) * (f.len - 30), z = f.z1 - 4; const cc = shade(wc, 0.55);
-      if (!blocked(f, u, 6, z / FL - 0.3)) for (let i = 0, n = 3 + Math.floor(q() * 3); i < n; i++) { const u1 = u + (q() - 0.5) * 9, z1 = z - (7 + q() * 10), wd = 0.75 - i * 0.1; k.quad(fp(f, u - wd, z, 0.45), fp(f, u + wd, z, 0.45), fp(f, u1 + wd * 0.7, z1, 0.45), fp(f, u1 - wd * 0.7, z1, 0.45), cc, [f.cx, f.cy, z]); u = u1; z = z1; }
+      mt(M.none); if (!blocked(f, u, 6, z / FL - 0.3)) for (let i = 0, n = 3 + Math.floor(q() * 3); i < n; i++) { const u1 = u + (q() - 0.5) * 9, z1 = z - (7 + q() * 10), wd = 0.75 - i * 0.1; k.quad(fp(f, u - wd, z, 0.45), fp(f, u + wd, z, 0.45), fp(f, u1 + wd * 0.7, z1, 0.45), fp(f, u1 - wd * 0.7, z1, 0.45), cc, [f.cx, f.cy, z]); u = u1; z = z1; }
     }
   };
   lower.forEach((f) => skin(f, wall)); upper.forEach((f) => skin(f, wall2));
@@ -200,65 +201,65 @@ export function buildHouse(k, c, P, city = []) {
   const awnings = [];
   const awning = (f, u, z, wd, dep) => { // striped cloth on two struts, the outer edge moves in the wind
     const c1 = pick(q, CLOTH), c2 = q() < 0.7 ? PALE : pick(q, CLOTH), n = Math.max(3, Math.round(wd / 6)), drop = 6 + q() * 3, wv = 0.7 * S;
-    for (let i = 0; i < n; i++) { const u0 = u - wd / 2 + (wd * i) / n, u1 = u0 + wd / n, col = i % 2 ? c2 : c1; k.quad(fp(f, u0, z, 0.5), fp(f, u1, z, 0.5), fp(f, u1, z - drop, dep, wv), fp(f, u0, z - drop, dep, wv), col); k.quad(fp(f, u0, z - drop, dep, wv), fp(f, u1, z - drop, dep, wv), fp(f, u1, z - drop - 3, dep + 0.3, wv * 1.5), fp(f, u0, z - drop - 3, dep + 0.3, wv * 1.5), shade(col, 0.85)); }
-    for (const s of [-1, 1]) k.tri(fp(f, u + s * wd / 2, z - drop - 4, 0.4), fp(f, u + s * wd / 2, z - drop - 2.6, 0.4), fp(f, u + s * wd / 2, z - drop, dep, wv), '#4a3626');
+    mt(M.cloth); for (let i = 0; i < n; i++) { const u0 = u - wd / 2 + (wd * i) / n, u1 = u0 + wd / n, col = i % 2 ? c2 : c1; k.quad(fp(f, u0, z, 0.5), fp(f, u1, z, 0.5), fp(f, u1, z - drop, dep, wv), fp(f, u0, z - drop, dep, wv), col); k.quad(fp(f, u0, z - drop, dep, wv), fp(f, u1, z - drop, dep, wv), fp(f, u1, z - drop - 3, dep + 0.3, wv * 1.5), fp(f, u0, z - drop - 3, dep + 0.3, wv * 1.5), shade(col, 0.85)); }
+    mt(M.woodOld); for (const s of [-1, 1]) k.tri(fp(f, u + s * wd / 2, z - drop - 4, 0.4), fp(f, u + s * wd / 2, z - drop - 2.6, 0.4), fp(f, u + s * wd / 2, z - drop, dep, wv), '#4a3626');
     awnings.push([f, u, wd]);
   };
   {
     const f = df, arched = q() < 0.55, dw = 20 + q() * 5, dh = arched ? 34 : 41, wood = vary(pick(q, [P.wood, P.shut[0], P.shut[1], '#6b4a2e', '#3f5a6a', '#7a4a32']), q, 0.15), ajar = q() < 0.18;
-    fq(k, f, du - dw / 2, 2, du + dw / 2, dh + 2, 0.5, '#1f1812');
-    const np = 4; for (let i = ajar ? 1 : 0; i < np; i++) fq(k, f, du - dw / 2 + (dw * i) / np + 0.3, 2, du - dw / 2 + (dw * (i + 1)) / np - 0.3, dh + 2, 0.85, shade(wood, 0.9 + (i % 2) * 0.16)); // planks
-    fq(k, f, du - dw / 2 + (ajar ? dw / np : 0), 2 + dh * 0.3, du + dw / 2, 2 + dh * 0.3 + 1.6, 1.0, '#2a2018'); fq(k, f, du - dw / 2 + (ajar ? dw / np : 0), 2 + dh * 0.75, du + dw / 2, 2 + dh * 0.75 + 1.6, 1.0, '#2a2018'); // iron bands
-    fb(k, f, du + dw / 2 - 3.4, 2 + dh * 0.48, 1.3, 1.3, 1, '#c0a060'); // the knob
-    for (const s of [-1, 1]) fb(k, f, du + s * (dw / 2 + 1.6), 2, 3.2, dh, 1.8, P.trim);
+    mt(M.none); fq(k, f, du - dw / 2, 2, du + dw / 2, dh + 2, 0.5, '#1f1812');
+    mt(M.woodOld); const np = 4; for (let i = ajar ? 1 : 0; i < np; i++) fq(k, f, du - dw / 2 + (dw * i) / np + 0.3, 2, du - dw / 2 + (dw * (i + 1)) / np - 0.3, dh + 2, 0.85, shade(wood, 0.9 + (i % 2) * 0.16)); // planks
+    mt(M.rust); fq(k, f, du - dw / 2 + (ajar ? dw / np : 0), 2 + dh * 0.3, du + dw / 2, 2 + dh * 0.3 + 1.6, 1.0, '#2a2018'); fq(k, f, du - dw / 2 + (ajar ? dw / np : 0), 2 + dh * 0.75, du + dw / 2, 2 + dh * 0.75 + 1.6, 1.0, '#2a2018'); // iron bands
+    mt(M.steel); fb(k, f, du + dw / 2 - 3.4, 2 + dh * 0.48, 1.3, 1.3, 1, '#c0a060'); // the knob
+    mt(M.sandstone); for (const s of [-1, 1]) fb(k, f, du + s * (dw / 2 + 1.6), 2, 3.2, dh, 1.8, P.trim);
     if (arched) { // a round arch: the dark of the doorway, the leaf behind it and stones round it
       const R = dw / 2, zc = dh + 2, pts = [fp(f, du, zc, 0.85)], seg = 6;
       for (let i = 0; i <= seg; i++) { const a = (i / seg) * Math.PI; pts.push(fp(f, du + Math.cos(a) * R, zc + Math.sin(a) * R * 0.95, 0.85)); }
-      for (let i = 1; i <= seg; i++) k.tri(pts[0], pts[i], pts[i + 1], shade(wood, 0.82 + (i % 2) * 0.12), [f.cx, f.cy, zc]);
-      for (let i = 0; i < seg; i++) { const a0 = (i / seg) * Math.PI, a1 = ((i + 1) / seg) * Math.PI, R2 = R + 3.4, col = i % 2 ? P.trim : shade(P.trim, 0.86); k.quad(fp(f, du + Math.cos(a0) * R, zc + Math.sin(a0) * R * 0.95, 1.7), fp(f, du + Math.cos(a1) * R, zc + Math.sin(a1) * R * 0.95, 1.7), fp(f, du + Math.cos(a1) * R2, zc + Math.sin(a1) * R2 * 0.95, 1.7), fp(f, du + Math.cos(a0) * R2, zc + Math.sin(a0) * R2 * 0.95, 1.7), col, [f.cx, f.cy, zc]); }
+      mt(M.woodOld); for (let i = 1; i <= seg; i++) k.tri(pts[0], pts[i], pts[i + 1], shade(wood, 0.82 + (i % 2) * 0.12), [f.cx, f.cy, zc]);
+      mt(M.sandstone); for (let i = 0; i < seg; i++) { const a0 = (i / seg) * Math.PI, a1 = ((i + 1) / seg) * Math.PI, R2 = R + 3.4, col = i % 2 ? P.trim : shade(P.trim, 0.86); k.quad(fp(f, du + Math.cos(a0) * R, zc + Math.sin(a0) * R * 0.95, 1.7), fp(f, du + Math.cos(a1) * R, zc + Math.sin(a1) * R * 0.95, 1.7), fp(f, du + Math.cos(a1) * R2, zc + Math.sin(a1) * R2 * 0.95, 1.7), fp(f, du + Math.cos(a0) * R2, zc + Math.sin(a0) * R2 * 0.95, 1.7), col, [f.cx, f.cy, zc]); }
     } else fb(k, f, du, dh + 2, dw + 8, 3.4, 2.4, q() < 0.5 ? P.wood : P.trim);
-    fb(k, f, du, 0, dw + 9, 2.6, 8, P.trim, 0, shade(P.trim, 0.85)); if (q() < 0.5) fb(k, f, du, 0, dw + 16, 1.3, 12, shade(P.trim, 0.9));
+    mt(M.sandstone); fb(k, f, du, 0, dw + 9, 2.6, 8, P.trim, 0, shade(P.trim, 0.85)); if (q() < 0.5) fb(k, f, du, 0, dw + 16, 1.3, 12, shade(P.trim, 0.9));
     const zt = arched ? dh + 2 + dw / 2 + 5 : dh + 8;
-    if (q() < 0.4) { const u = du + (q() < 0.5 ? -1 : 1) * (dw / 2 + 6); fb(k, f, u, zt - 12, 1, 1, 4, '#2f2a26', 0); fb(k, f, u, zt - 18, 3.2, 5.5, 3.2, '#ffd27a', 2.4); fb(k, f, u, zt - 12.5, 4.2, 1, 4.2, '#2a2018', 1.9); } // a lamp beside the door
+    if (q() < 0.4) { const u = du + (q() < 0.5 ? -1 : 1) * (dw / 2 + 6); mt(M.rust); fb(k, f, u, zt - 12, 1, 1, 4, '#2f2a26', 0); mt(M.none); fb(k, f, u, zt - 18, 3.2, 5.5, 3.2, '#ffd27a', 2.4); mt(M.rust); fb(k, f, u, zt - 12.5, 4.2, 1, 4.2, '#2a2018', 1.9); } // a lamp beside the door
     else if (q() < 0.4 && zt + 6 < FL) awning(f, du, zt + 5, dw + 12, 14 + q() * 4);
     for (const s of [-1, 1]) if (q() < 0.45 && !blocked(f, du + s * (dw / 2 + 9), 4, 0)) { const p = fp(f, du + s * (dw / 2 + 8 + q() * 3), 0, 4.5); pot(k, p[0], p[1], 0, q, 1.15); }
-    if (q() < 0.28) { const u = du + (q() < 0.5 ? -1 : 1) * (dw / 2 + 24); if (Math.abs(u) < f.len / 2 - 12 && !blocked(f, u, 12, 0)) { fb(k, f, u, 5.2, 20, 1.4, 6, '#7a5a38', 0.6); fb(k, f, u - 8, 0, 1.6, 5.2, 5, '#5a3f28', 1); fb(k, f, u + 8, 0, 1.6, 5.2, 5, '#5a3f28', 1); } } // a bench
+    if (q() < 0.28) { const u = du + (q() < 0.5 ? -1 : 1) * (dw / 2 + 24); if (Math.abs(u) < f.len / 2 - 12 && !blocked(f, u, 12, 0)) { mt(M.woodPlank); fb(k, f, u, 5.2, 20, 1.4, 6, '#7a5a38', 0.6); fb(k, f, u - 8, 0, 1.6, 5.2, 5, '#5a3f28', 1); fb(k, f, u + 8, 0, 1.6, 5.2, 5, '#5a3f28', 1); } } // a bench
     if (q() < 0.25) { const p = fp(f, du, 0, 16); rugFlat(k, p[0], p[1], 0.1, () => (f.nx ? 0.5 : 0), 13, 9); }
-    for (let i = 0, n = Math.floor(q() * 3); i < n; i++) { const u = du + (q() < 0.5 ? -1 : 1) * (dw / 2 + 12 + q() * 14); if (Math.abs(u) > f.len / 2 - 6 || blocked(f, u, 7, 0)) continue; const p = fp(f, u, 0, 7 + q() * 3), s = 8 + q() * 4, cw = vary(pick(q, ['#7a5a38', '#6b4a2e', '#85633d']), q, 0.2); k.box(p[0], p[1], s, s, 0, s * 0.85, cw, q() * 0.5); k.box(p[0], p[1], s + 0.8, s + 0.8, s * 0.85, 0.9, shade(cw, 1.2), 0); } // crates by the door
+    mt(M.woodPlank); for (let i = 0, n = Math.floor(q() * 3); i < n; i++) { const u = du + (q() < 0.5 ? -1 : 1) * (dw / 2 + 12 + q() * 14); if (Math.abs(u) > f.len / 2 - 6 || blocked(f, u, 7, 0)) continue; const p = fp(f, u, 0, 7 + q() * 3), s = 8 + q() * 4, cw = vary(pick(q, ['#7a5a38', '#6b4a2e', '#85633d']), q, 0.2); k.box(p[0], p[1], s, s, 0, s * 0.85, cw, q() * 0.5); k.box(p[0], p[1], s + 0.8, s + 0.8, s * 0.85, 0.9, shade(cw, 1.2), 0); } // crates by the door
   }
 
   // ---- windows: on every face and storey, each drawn in one of several kinds; one becomes a balcony, a few get an awning or a cooling unit
   const balc = fl >= 2 && q() < 0.55 ? { fi: Math.floor(q() * 4), s: 1 + Math.floor(q() * (fl - 1)) } : null; let balcDone = false, nAwn = 0;
   const balcony = (f, u, zf, wc) => {
     const bw = 26 + q() * 8, dep = 9 + q() * 2, solid = q() < 0.4, rail = vary(pick(q, [P.wood, '#3a3a38', '#6b4a2e']), q, 0.2);
-    fq(k, f, u - 6, zf, u + 6, zf + 36, 0.6, '#1f1812', ['#2a2018', '#2a2018', '#14100c', '#14100c']); fb(k, f, u, zf + 36, 15, 2.4, 1.6, P.wood); // the door to it
-    if (q() < 0.6) fq(k, f, u - 6, zf, u + 0.5, zf + 36, 0.9, vary(pick(q, P.shut), q, 0.2));
-    fb(k, f, u, zf - 2.6, bw, 2.6, dep, shade(wc, 0.82)); for (const s of [-1, 1]) k.tri(fp(f, u + s * (bw / 2 - 3), zf - 2.6, 0.2), fp(f, u + s * (bw / 2 - 3), zf - 11, 0.2), fp(f, u + s * (bw / 2 - 3), zf - 2.6, dep - 1), P.wood); // brackets
-    if (solid) { fb(k, f, u, zf, bw, 12, 1.6, shade(wc, 0.95), dep - 1.6); for (const s of [-1, 1]) fb(k, f, u + s * (bw / 2 - 0.8), zf, 1.6, 12, dep - 1.6, shade(wc, 0.95)); }
-    else { for (let i = 0; i <= 5; i++) fb(k, f, u - bw / 2 + 0.6 + ((bw - 1.2) * i) / 5, zf, 0.9, 13, 0.9, rail, dep - 1); fb(k, f, u, zf + 13, bw, 1.2, 1.4, rail, dep - 1.2); for (const s of [-1, 1]) { fb(k, f, u + s * (bw / 2 - 0.6), zf + 13, 1.2, 1.2, dep - 1, rail); fb(k, f, u + s * (bw / 2 - 0.6), zf + 6, 0.8, 0.8, dep - 1, rail); } }
-    if (q() < 0.6) { const c1 = vary(pick(q, [...WASH, ...CLOTH]), q, 0.1), u0 = u - bw / 2 + 3 + q() * (bw - 16), wd = 7 + q() * 5; k.quad(fp(f, u0, zf + (solid ? 12.2 : 14.4), dep - 0.6), fp(f, u0 + wd, zf + (solid ? 12.2 : 14.4), dep - 0.6), fp(f, u0 + wd, zf + 2, dep + 0.5, 0.7 * S), fp(f, u0, zf + 2, dep + 0.5, 0.7 * S), c1, null, [c1, c1, shade(c1, 0.8), shade(c1, 0.8)]); } // a cloth over the rail
+    mt(M.none); fq(k, f, u - 6, zf, u + 6, zf + 36, 0.6, '#1f1812', ['#2a2018', '#2a2018', '#14100c', '#14100c']); mt(M.woodOld); fb(k, f, u, zf + 36, 15, 2.4, 1.6, P.wood); // the door to it
+    mt(M.woodPaint); if (q() < 0.6) fq(k, f, u - 6, zf, u + 0.5, zf + 36, 0.9, vary(pick(q, P.shut), q, 0.2));
+    mt(M.plaster); fb(k, f, u, zf - 2.6, bw, 2.6, dep, shade(wc, 0.82)); mt(M.woodOld); for (const s of [-1, 1]) k.tri(fp(f, u + s * (bw / 2 - 3), zf - 2.6, 0.2), fp(f, u + s * (bw / 2 - 3), zf - 11, 0.2), fp(f, u + s * (bw / 2 - 3), zf - 2.6, dep - 1), P.wood); // brackets
+    if (solid) { mt(M.plaster); fb(k, f, u, zf, bw, 12, 1.6, shade(wc, 0.95), dep - 1.6); for (const s of [-1, 1]) fb(k, f, u + s * (bw / 2 - 0.8), zf, 1.6, 12, dep - 1.6, shade(wc, 0.95)); }
+    else { mt(M.rust); for (let i = 0; i <= 5; i++) fb(k, f, u - bw / 2 + 0.6 + ((bw - 1.2) * i) / 5, zf, 0.9, 13, 0.9, rail, dep - 1); fb(k, f, u, zf + 13, bw, 1.2, 1.4, rail, dep - 1.2); for (const s of [-1, 1]) { fb(k, f, u + s * (bw / 2 - 0.6), zf + 13, 1.2, 1.2, dep - 1, rail); fb(k, f, u + s * (bw / 2 - 0.6), zf + 6, 0.8, 0.8, dep - 1, rail); } }
+    if (q() < 0.6) { const c1 = vary(pick(q, [...WASH, ...CLOTH]), q, 0.1), u0 = u - bw / 2 + 3 + q() * (bw - 16), wd = 7 + q() * 5; mt(M.cloth); k.quad(fp(f, u0, zf + (solid ? 12.2 : 14.4), dep - 0.6), fp(f, u0 + wd, zf + (solid ? 12.2 : 14.4), dep - 0.6), fp(f, u0 + wd, zf + 2, dep + 0.5, 0.7 * S), fp(f, u0, zf + 2, dep + 0.5, 0.7 * S), c1, null, [c1, c1, shade(c1, 0.8), shade(c1, 0.8)]); } // a cloth over the rail
     if (q() < 0.6) { const p = fp(f, u + (q() < 0.5 ? -1 : 1) * (bw / 2 - 5), zf, dep * 0.5); pot(k, p[0], p[1], zf, q, 0.9); }
   };
   const windowAt = (f, u, z, s, wc, ground) => {
     const kq = q(), ww = q() < 0.3 ? 11 : 13, hh = q() < 0.3 ? 20 : 22, trim = q() < 0.75 ? P.trim : shade(wc, 1.16), glass = q() < 0.3 ? ['#1c242c', '#1c242c', '#34424e', '#2c3944'] : ['#1a140e', '#1a140e', '#2e241a', '#2a2018'];
-    if (kq < 0.07) { fq(k, f, u - ww / 2, z, u + ww / 2, z + hh, 0.5, '#241a12'); for (let i = 0; i < 3; i++) k.quad(fp(f, u - ww / 2 - 1.5, z + 2 + i * 7, 0.9), fp(f, u + ww / 2 + 1.5, z + 4 + i * 7 + (i % 2) * 3, 0.9), fp(f, u + ww / 2 + 1.5, z + 7 + i * 7 + (i % 2) * 3, 0.9), fp(f, u - ww / 2 - 1.5, z + 5 + i * 7, 0.9), vary('#7a5a38', q, 0.25), [f.cx, f.cy, z]); return; } // boarded up
+    if (kq < 0.07) { mt(M.none); fq(k, f, u - ww / 2, z, u + ww / 2, z + hh, 0.5, '#241a12'); mt(M.woodOld); for (let i = 0; i < 3; i++) k.quad(fp(f, u - ww / 2 - 1.5, z + 2 + i * 7, 0.9), fp(f, u + ww / 2 + 1.5, z + 4 + i * 7 + (i % 2) * 3, 0.9), fp(f, u + ww / 2 + 1.5, z + 7 + i * 7 + (i % 2) * 3, 0.9), fp(f, u - ww / 2 - 1.5, z + 5 + i * 7, 0.9), vary('#7a5a38', q, 0.25), [f.cx, f.cy, z]); return; } // boarded up
     if (kq < 0.16 && s >= 1) { // a wooden bay with a lattice, on a corbel, under its own little roof
-      const lat = vary(pick(q, ['#6b4a2e', '#5a3f28', '#7a5a38']), q, 0.15); fb(k, f, u, z - 2, ww + 5, hh + 4, 5, lat, 0, shade(lat, 0.8)); fb(k, f, u, z + hh + 2, ww + 8, 1.6, 7, shade(lat, 0.75)); fb(k, f, u, z - 5, ww + 1, 3, 3, shade(lat, 0.7));
-      for (let i = 0; i < 3; i++) fq(k, f, u - ww / 2 + 1.2 + i * (ww / 3), z + 1, u - ww / 2 + i * (ww / 3) + ww / 3 - 1.2, z + hh - 1, 5.3, '#1f1812'); fq(k, f, u - ww / 2 - 0.5, z + hh * 0.5, u + ww / 2 + 0.5, z + hh * 0.5 + 1.3, 5.5, lat); return;
+      const lat = vary(pick(q, ['#6b4a2e', '#5a3f28', '#7a5a38']), q, 0.15); mt(M.woodPlank); fb(k, f, u, z - 2, ww + 5, hh + 4, 5, lat, 0, shade(lat, 0.8)); fb(k, f, u, z + hh + 2, ww + 8, 1.6, 7, shade(lat, 0.75)); fb(k, f, u, z - 5, ww + 1, 3, 3, shade(lat, 0.7));
+      mt(M.none); for (let i = 0; i < 3; i++) fq(k, f, u - ww / 2 + 1.2 + i * (ww / 3), z + 1, u - ww / 2 + i * (ww / 3) + ww / 3 - 1.2, z + hh - 1, 5.3, '#1f1812'); mt(M.woodPlank); fq(k, f, u - ww / 2 - 0.5, z + hh * 0.5, u + ww / 2 + 0.5, z + hh * 0.5 + 1.3, 5.5, lat); return;
     }
-    fq(k, f, u - ww / 2, z, u + ww / 2, z + hh, 0.5, null, kq > 0.93 ? ['#e8b860', '#e8b860', '#ffd890', '#ffd890'] : glass); // the pane (a few are lit)
-    fb(k, f, u, z - 2.4, ww + 5, 2.4, 2.6, trim, 0, shade(trim, 0.86)); // the sill
-    if (kq > 0.5 && kq < 0.74) { const R = ww / 2, pts = [fp(f, u, z + hh, 0.5)]; for (let i = 0; i <= 4; i++) { const a = (i / 4) * Math.PI; pts.push(fp(f, u + Math.cos(a) * R, z + hh + Math.sin(a) * R * 0.8, 0.5)); } for (let i = 1; i <= 4; i++) k.tri(pts[0], pts[i], pts[i + 1], '#241c14', [f.cx, f.cy, z]); fb(k, f, u, z + hh + R * 0.8, 5, 2, 1.4, trim); } // a round head with a keystone
+    mt(kq > 0.93 ? M.none : M.glass); fq(k, f, u - ww / 2, z, u + ww / 2, z + hh, 0.5, null, kq > 0.93 ? ['#e8b860', '#e8b860', '#ffd890', '#ffd890'] : glass); // the pane (a few are lit)
+    mt(M.sandstone); fb(k, f, u, z - 2.4, ww + 5, 2.4, 2.6, trim, 0, shade(trim, 0.86)); // the sill
+    if (kq > 0.5 && kq < 0.74) { const R = ww / 2, pts = [fp(f, u, z + hh, 0.5)]; for (let i = 0; i <= 4; i++) { const a = (i / 4) * Math.PI; pts.push(fp(f, u + Math.cos(a) * R, z + hh + Math.sin(a) * R * 0.8, 0.5)); } mt(M.none); for (let i = 1; i <= 4; i++) k.tri(pts[0], pts[i], pts[i + 1], '#241c14', [f.cx, f.cy, z]); mt(M.sandstone); fb(k, f, u, z + hh + R * 0.8, 5, 2, 1.4, trim); } // a round head with a keystone
     else fb(k, f, u, z + hh, ww + 4, 2.4, 1.7, q() < 0.5 ? vary(P.wood, q, 0.2) : trim); // the lintel
     const sk = q();
     if (sk < 0.42) { // shutters: flat on the wall, half open, or one gone
       const sh = vary(pick(q, P.shut), q, 0.18), open = q();
-      for (const sd of [-1, 1]) { if (q() < 0.12) continue; if (open < 0.6) { fb(k, f, u + sd * (ww / 2 + 2.6), z, 5, hh, 1, sh, 0.2); fq(k, f, u + sd * (ww / 2 + 2.6) - 2, z + hh * 0.5, u + sd * (ww / 2 + 2.6) + 2, z + hh * 0.5 + 1, 1.35, shade(sh, 0.75)); } else k.quad(fp(f, u + sd * ww / 2, z, 0.6), fp(f, u + sd * (ww / 2 + 2.2), z, 4.6), fp(f, u + sd * (ww / 2 + 2.2), z + hh, 4.6), fp(f, u + sd * ww / 2, z + hh, 0.6), sh, null, [shade(sh, 0.85), sh, sh, shade(sh, 0.85)]); }
-    } else if (sk < 0.6) { for (const o of [-ww / 4, 0, ww / 4]) fq(k, f, u + o - 0.35, z, u + o + 0.35, z + hh, 0.95, '#3a3632'); for (const o of [hh * 0.33, hh * 0.66]) fq(k, f, u - ww / 2, z + o, u + ww / 2, z + o + 0.7, 0.95, '#3a3632'); } // an iron grille
-    else if (sk < 0.74) { const cc = vary(pick(q, [...CLOTH, PALE, PALE]), q, 0.12), part = 0.4 + q() * 0.4; fq(k, f, u - ww / 2 + 0.6, z + hh * (1 - part), u + ww / 2 - 0.6, z + hh - 0.5, 0.75, cc, [shade(cc, 0.8), shade(cc, 0.8), cc, cc]); } // a curtain
-    else if (sk < 0.82) { fb(k, f, u, z - 2.4 + 2.4, ww + 3, 3.2, 3.4, vary('#8e5535', q, 0.2), 0.2); for (let i = 0; i < 4; i++) { const p = fp(f, u - ww / 2 + 1 + i * (ww / 3.2), z + 3.2, 2); k.blob(p[0], p[1], p[2] + 1.6, 2.2, 2.2, 2.2, vary(pick(q, ['#5f7a34', '#6f8a3c', '#b8452f', '#d9a53a']), q, 0.2), q, 0.4, true, 0.2, 0.3 * S); } } // a flower box
+      mt(M.woodPaint); for (const sd of [-1, 1]) { if (q() < 0.12) continue; if (open < 0.6) { fb(k, f, u + sd * (ww / 2 + 2.6), z, 5, hh, 1, sh, 0.2); fq(k, f, u + sd * (ww / 2 + 2.6) - 2, z + hh * 0.5, u + sd * (ww / 2 + 2.6) + 2, z + hh * 0.5 + 1, 1.35, shade(sh, 0.75)); } else k.quad(fp(f, u + sd * ww / 2, z, 0.6), fp(f, u + sd * (ww / 2 + 2.2), z, 4.6), fp(f, u + sd * (ww / 2 + 2.2), z + hh, 4.6), fp(f, u + sd * ww / 2, z + hh, 0.6), sh, null, [shade(sh, 0.85), sh, sh, shade(sh, 0.85)]); }
+    } else if (sk < 0.6) { mt(M.rust); for (const o of [-ww / 4, 0, ww / 4]) fq(k, f, u + o - 0.35, z, u + o + 0.35, z + hh, 0.95, '#3a3632'); for (const o of [hh * 0.33, hh * 0.66]) fq(k, f, u - ww / 2, z + o, u + ww / 2, z + o + 0.7, 0.95, '#3a3632'); } // an iron grille
+    else if (sk < 0.74) { const cc = vary(pick(q, [...CLOTH, PALE, PALE]), q, 0.12), part = 0.4 + q() * 0.4; mt(M.cloth); fq(k, f, u - ww / 2 + 0.6, z + hh * (1 - part), u + ww / 2 - 0.6, z + hh - 0.5, 0.75, cc, [shade(cc, 0.8), shade(cc, 0.8), cc, cc]); } // a curtain
+    else if (sk < 0.82) { mt(M.clay); fb(k, f, u, z - 2.4 + 2.4, ww + 3, 3.2, 3.4, vary('#8e5535', q, 0.2), 0.2); mt(M.leaf); for (let i = 0; i < 4; i++) { const p = fp(f, u - ww / 2 + 1 + i * (ww / 3.2), z + 3.2, 2); k.blob(p[0], p[1], p[2] + 1.6, 2.2, 2.2, 2.2, vary(pick(q, ['#5f7a34', '#6f8a3c', '#b8452f', '#d9a53a']), q, 0.2), q, 0.4, true, 0.2, 0.3 * S); } } // a flower box
     if (ground && nAwn < 2 && q() < 0.16 && !blocked(f, u, ww, 0) && !awnings.some((a) => a[0] === f && Math.abs(a[1] - u) < (a[2] + ww) / 2 + 8)) { nAwn++; awning(f, u, z + hh + 7, ww + 12, 11 + q() * 4); }
-    else if (s >= 1 && q() < 0.09) { fb(k, f, u, z - 11.5, 10, 7, 6, '#9b9788', 0, '#807c70'); fq(k, f, u - 3.5, z - 10.5, u + 3.5, z - 5.5, 6.2, '#3a3a38'); const len = 10 + q() * 12; k.quad(fp(f, u - 1.2, z - 11.5, 0.3), fp(f, u + 1.2, z - 11.5, 0.3), fp(f, u + 1.8, z - 11.5 - len, 0.3), fp(f, u - 1.8, z - 11.5 - len, 0.3), wc, [f.cx, f.cy, z], [shade(wc, 0.72), shade(wc, 0.72), wc, wc]); } // a cooling unit with its drip
+    else if (s >= 1 && q() < 0.09) { mt(M.metalPaint); fb(k, f, u, z - 11.5, 10, 7, 6, '#9b9788', 0, '#807c70'); mt(M.none); fq(k, f, u - 3.5, z - 10.5, u + 3.5, z - 5.5, 6.2, '#3a3a38'); const len = 10 + q() * 12; mt(M.plaster); k.quad(fp(f, u - 1.2, z - 11.5, 0.3), fp(f, u + 1.2, z - 11.5, 0.3), fp(f, u + 1.8, z - 11.5 - len, 0.3), fp(f, u - 1.8, z - 11.5 - len, 0.3), wc, [f.cx, f.cy, z], [shade(wc, 0.72), shade(wc, 0.72), wc, wc]); } // a cooling unit with its drip
   };
   const storeys = (f, s0, s1, wc, isTop) => {
     const nn = Math.max(1, Math.floor(f.len / 34));
@@ -279,14 +280,14 @@ export function buildHouse(k, c, P, city = []) {
     if (f) { const base = (q() - 0.5) * (f.len - 76), endF = [c.x + (f.nx * (f.half + 6) + f.tx * base) * Q, c.y + (f.ny * (f.half + 6) + f.ty * base) * Q];
       if (!blocked(f, base, run / 2 + 6, 0) && !blocked(f, base, run / 2 + 6, 1) && !city.some((o) => o !== c && Math.abs(endF[0] - o.x) < o.hw + 30 && Math.abs(endF[1] - o.y) < o.hh + 30)) {
         const dir = q() < 0.5 ? -1 : 1, sc2 = vary(wall2, q, 0.1);
-        for (let i = 0; i < n; i++) { const u = base + dir * (i - (n - 1) / 2) * 5.2, z = ((i + 1) * (FL - 2)) / n; fb(k, f, u, 0, 5.4, z, 9, sc2, 0, shade(sc2, 0.85)); fb(k, f, u, z, 5.8, 1, 9.6, P.trim); }
-        fb(k, f, base + dir * ((n - 1) / 2 + 1) * 5.2 + dir * 2, 0, 9, FL - 2, 9, sc2, 0, shade(sc2, 0.85)); // the landing
-        k.quad(fp(f, base - dir * run / 2, 0, 9.4), fp(f, base + dir * (run / 2 + 6.5), 0, 9.4), fp(f, base + dir * (run / 2 + 6.5), FL + 8, 9.4), fp(f, base - dir * run / 2, 9, 9.4), shade(sc2, 0.94), [f.cx, f.cy, 20]); // the side wall follows the steps
+        for (let i = 0; i < n; i++) { const u = base + dir * (i - (n - 1) / 2) * 5.2, z = ((i + 1) * (FL - 2)) / n; mt(M.plaster); fb(k, f, u, 0, 5.4, z, 9, sc2, 0, shade(sc2, 0.85)); mt(M.sandstone); fb(k, f, u, z, 5.8, 1, 9.6, P.trim); }
+        mt(M.plaster); fb(k, f, base + dir * ((n - 1) / 2 + 1) * 5.2 + dir * 2, 0, 9, FL - 2, 9, sc2, 0, shade(sc2, 0.85)); // the landing
+        mt(M.plasterCrack); k.quad(fp(f, base - dir * run / 2, 0, 9.4), fp(f, base + dir * (run / 2 + 6.5), 0, 9.4), fp(f, base + dir * (run / 2 + 6.5), FL + 8, 9.4), fp(f, base - dir * run / 2, 9, 9.4), shade(sc2, 0.94), [f.cx, f.cy, 20]); // the side wall follows the steps
       } }
   }
 
   // ---- drifts of sand against the walls
-  for (let i = 0, n = 1 + Math.floor(q() * 3); i < n; i++) { const f = lower[Math.floor(q() * 4)], u = (q() - 0.5) * (f.len - 20); if (blocked(f, u, 14, 0) || (f === df && Math.abs(u - du) < 30)) continue; const p = fp(f, u, 0, 1.5), L = 10 + q() * 12; k.blob(p[0], p[1], -0.8, f.nx ? 7 + q() * 3 : L, f.nx ? L : 7 + q() * 3, 2.2 + q() * 1.6, vary(SAND, q, 0.06), q, 0.25, false, 0.05); }
+  for (let i = 0, n = 1 + Math.floor(q() * 3); i < n; i++) { const f = lower[Math.floor(q() * 4)], u = (q() - 0.5) * (f.len - 20); if (blocked(f, u, 14, 0) || (f === df && Math.abs(u - du) < 30)) continue; const p = fp(f, u, 0, 1.5), L = 10 + q() * 12; mt(M.sand); k.blob(p[0], p[1], -0.8, f.nx ? 7 + q() * 3 : L, f.nx ? L : 7 + q() * 3, 2.2 + q() * 1.6, vary(SAND, q, 0.06), q, 0.25, false, 0.05); }
 
   // ---- life on the roofs: the main thing is the one the house always had (c.roof), smaller things stand round it
   const taken = [], regions = [{ x: tx, y: ty, L: tw, Wd: td, z: top + 1.5 }];
@@ -300,7 +301,7 @@ export function buildHouse(k, c, P, city = []) {
     case 1: if ((p = spot(R0, 9))) antenna(k, p[0], p[1], rz, q); for (let i = 0; i < 2; i++) if ((p = spot(R0, 9))) acUnit(k, p[0], p[1], rz, q); break;
     case 2: { const L = Math.min(46, tw * 0.55), Wd = Math.min(34, td * 0.55); if ((p = spot(R0, Math.max(L, Wd) / 2 + 3))) pergola(k, p[0], p[1], rz, q, L, Wd, P); break; }
     case 3: if ((p = spot(R0, 15))) hut(k, p[0], p[1], rz, q, P, wall2, q() < 0.4); if ((p = spot(R0, 6))) out.smoke.push(chimney(k, p[0], p[1], rz, q, wall)); break;
-    default: if ((p = spot(R0, 17))) washing(k, p[0], p[1], rz, q, Math.min(34, Math.min(tw, td) * 0.6)); for (let i = 0; i < 2; i++) if ((p = spot(R0, 7))) { const s = 9 + q() * 4, cw = vary('#8a6a3a', q, 0.25); k.box(p[0], p[1], s, s, rz, s * 0.8, cw, q() * 0.6); k.box(p[0], p[1], s + 0.8, s + 0.8, rz + s * 0.8, 0.9, shade(cw, 1.2)); }
+    default: if ((p = spot(R0, 17))) washing(k, p[0], p[1], rz, q, Math.min(34, Math.min(tw, td) * 0.6)); for (let i = 0; i < 2; i++) if ((p = spot(R0, 7))) { const s = 9 + q() * 4, cw = vary('#8a6a3a', q, 0.25); mt(M.woodPlank); k.box(p[0], p[1], s, s, rz, s * 0.8, cw, q() * 0.6); k.box(p[0], p[1], s + 0.8, s + 0.8, rz + s * 0.8, 0.9, shade(cw, 1.2)); }
   }
   const EXTRA = [[dish, 9], [solar, 11], [vent, 4], [rugFlat, 14], [pot, 4], [loft, 9], [firewood, 8], [jars, 8], [tableSet, 15], [tarp, 12], [hatch, 7], [washing, 17], [vent, 4], [pot, 4], [acUnit, 9], [chimney, 6]];
   for (const R of regions) for (let i = 0, n = Math.min(6, 1 + Math.floor((R.L * R.Wd) / 4200 + q() * 1.6)); i < n; i++) {
