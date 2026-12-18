@@ -3398,6 +3398,28 @@
           "text": "Abschussprämien entfernt"
         }
       ]
+    },
+    {
+      "id": "performance-modus-effekte",
+      "status": "test",
+      "version": 358,
+      "theme": "Optik",
+      "icon": "gauge",
+      "title": "Performance-Modus: weniger Effekte, einfarbiger Boden",
+      "what": "Im Performance-Modus gibt es kein Mündungsfeuer, keine fliegenden Geschosse und keine Explosions-, Feuer- und Raucheffekte mehr. Bei Splash-Treffern bleibt nur der graue Ring, der den Wirkungsbereich zeigt. Die Sandebene ist einfarbig (Durchschnitt der Textur), die feine Boden-Detailtextur entfällt. Das Bild wird mit bis zu 60 FPS gezeichnet, alle Animationen laufen aber nur mit 30.",
+      "try": "Optionen → Performance-Modus an, Gefecht starten: Schüsse ohne Blitz und Geschoss, Granaten/Artillerie nur als grauer Ring, Boden ohne Körnung. FPS-Anzeige sollte bis 60 gehen, Einheiten bewegen sich weiter mit 30.",
+      "why": "Bene: mehr Leistung auf schwachen Rechnern, Optik nur noch das Nötigste.",
+      "details": [
+        "Nicht ausgeblendet: Artilleriegranaten und große Raketen (rocket-fx/bomb-fx) sowie Stinger-Raketen",
+        "Jedes zweite Bild zeichnet nur Kamera und Overlays (R.camFrame)",
+        "Nur Optik, keine Spielwirkung; nicht im Browser geprüft"
+      ],
+      "commits": [
+        {
+          "sha": "d790f90",
+          "text": "Performance-Modus: weniger Effekte, einfarbiger Boden"
+        }
+      ]
     }
   ]
 }
