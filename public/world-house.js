@@ -67,7 +67,7 @@ function solar(k, x, y, z, q) {
   for (const u of [-L / 2 + 1, L / 2 - 1]) { const b = p(u, Wd / 2 - 1, 0); post(k, b[0], b[1], z, 9.5, 0.6, '#4a4a48'); }
   const t = p(0, Wd / 2 + 3, 0); mt(M.metalPaint); k.frustum(t[0] - ca * 7, t[1] - sa * 7, z + 9, 3, 3, 1, '#b8b4a8', 6); k.box(t[0], t[1], a ? 5 : 15, a ? 15 : 5, z + 8, 5, '#b8b4a8', 0, '#9a968c');
 }
-function vent(k, x, y, z, q) { const h = 7 + q() * 8, c = pick(q, ['#8a8678', '#77736a', '#9b9788']); mt(M.metalPaint); k.frustum(x, y, z, 2.4, 2.2, h, shade(c, 0.85), 6, { c1: c, cap: false }); k.frustum(x, y, z + h, 3.6, 0.6, 2.6, shade(c, 1.1), 6); }
+function vent(k, x, y, z, q) { const h = 7 + q() * 8, c = pick(q, ['#8a8678', '#77736a', '#9b9788']); mt(M.rust); k.frustum(x, y, z, 3.6, 3.2, 0.8, '#5a4a3a', 10, { cap: false }); mt(M.metalPaint); k.frustum(x, y, z + 0.8, 2.4, 2.2, h - 0.8, shade(c, 0.85), 10, { c1: c, cap: false }); k.frustum(x, y, z + h * 0.55, 2.5, 2.5, 0.7, shade(c, 0.7), 10, { cap: false }); k.frustum(x, y, z + h, 2.2, 2.2, 0.4, '#2a2a28', 10); mt(M.steel); for (const [sx, sy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) k.box(x + sx * 1.9, y + sy * 1.9, 0.4, 0.4, z + h, 1.4, '#4a4a48'); mt(M.metalPaint); k.frustum(x, y, z + h + 1.4, 3.9, 3.6, 0.5, shade(c, 0.9), 10, { cap: false }); k.frustum(x, y, z + h + 1.9, 3.6, 0.5, 2.4, shade(c, 1.1), 10); } // a foot flange, a band, an open mouth, a rain cap on four stays
 function rugFlat(k, x, y, z, q, L = 26, Wd = 15) {
   const a = q() * 3.14, ca = Math.cos(a), sa = Math.sin(a), cs = pick(q, RUGS), n = 5, p = (u, v) => [x + ca * u - sa * v, y + sa * u + ca * v, z + 0.4];
   mt(M.rug); for (let i = 0; i < n; i++) { const u0 = -L / 2 + (L * i) / n, u1 = u0 + L / n; k.quad(p(u0, -Wd / 2), p(u1, -Wd / 2), p(u1, Wd / 2), p(u0, Wd / 2), i === 0 || i === n - 1 ? cs[1] : i === 2 ? cs[2] : cs[0], [x, y, z - 9]); }
@@ -78,22 +78,30 @@ function pot(k, x, y, z, q, big = 1) {
   k.frustum(x, y, z + h * 0.9, R * 0.88, R * 0.86, h * 0.1, shade(c, 1.15), 10, { c1: shade(c, 1.2), cap: false }); mt(M.ash); k.frustum(x, y, z + h * 0.86, R * 0.78, R * 0.78, h * 0.06, '#3b2a1c', 10, { c1: '#46301f' }); // the rolled rim, the soil
   if (q() < 0.7) { const o = { phase: k.phase, S: k.S, tri: (a, b, cc, col, ref, cols) => k.tri([a[0], a[1], a[2] + z + h, a[3]], [b[0], b[1], b[2] + z + h, b[3]], [cc[0], cc[1], cc[2] + z + h, cc[3]], col, ref, cols) }; mt(M.leaf); agave(o, x, y, q, 0.55 * big); }
 }
-function loft(k, x, y, z, q, wall) { // a pigeon loft: a small hut on stilts with holes and a perch
-  const c = vary(wall, q, 0.2);
-  mt(M.woodOld); for (const sx of [-1, 1]) for (const sy of [-1, 1]) post(k, x + sx * 5, y + sy * 4, z, 10, 0.8, '#5a3f28');
-  mt(M.plaster); k.box(x, y, 13, 11, z + 10, 10, c, 0, shade(c, 0.85)); mt(M.woodOld); k.box(x, y, 15, 13, z + 20, 1.4, '#6b4a2e');
-  mt(M.none); for (const u of [-3.5, 0, 3.5]) k.box(x + u, y + 5.6, 2, 0.5, z + 13.5, 2.4, '#1f1a14'); mt(M.woodOld); k.box(x, y + 6.6, 12, 1.4, z + 12, 0.6, '#5a3f28');
-  mt(M.none); for (let i = 0; i < 3; i++) k.blob(x + (q() - 0.5) * 11, y + (q() - 0.5) * 9, z + 22.6, 1.5, 1, 1.2, pick(q, ['#d8d4cc', '#8a8a90', '#b8b0a8']), null, 0, true); // pigeons
+function loft(k, x, y, z, q, wall) { // a pigeon loft: a small hut on stilts with braces, a pitched roof, holes with a landing board each, a ladder and a perch
+  const c = vary(wall, q, 0.2), dk = '#5a3f28';
+  mt(M.woodOld); for (const sx of [-1, 1]) for (const sy of [-1, 1]) post(k, x + sx * 5, y + sy * 4, z, 10, 0.8, dk);
+  for (const sy of [-1, 1]) k.box(x, y + sy * 4, 10, 0.6, z + 4.5, 0.6, '#4a3626'); for (const sx of [-1, 1]) k.box(x + sx * 5, y, 0.6, 8, z + 6.5, 0.6, '#4a3626');
+  k.box(x, y, 14, 12, z + 9.4, 0.8, '#6b4a2e'); mt(M.plaster); k.box(x, y, 13, 11, z + 10.2, 9, c, 0, shade(c, 0.85));
+  mt(M.woodPlank); for (const u of [-4.3, 0, 4.3]) k.box(x + u, y + 5.6, 0.5, 0.3, z + 10.4, 8.6, shade(c, 0.7)); // battens over the joints of the front
+  mt(M.woodOld); const rz = z + 19.2, r0 = (u, v, zz) => [x + u, y + v, zz]; // the pitched roof: two boards to a ridge, gables closed
+  k.quad(r0(-7.6, -6.6, rz), r0(7.6, -6.6, rz), r0(7.6, 0, rz + 3.6), r0(-7.6, 0, rz + 3.6), '#6b4a2e', [x, y, z]); k.quad(r0(-7.6, 6.6, rz), r0(7.6, 6.6, rz), r0(7.6, 0, rz + 3.6), r0(-7.6, 0, rz + 3.6), '#7a5a38', [x, y, z]);
+  for (const s of [-1, 1]) k.tri(r0(s * 6.5, -5.5, rz), r0(s * 6.5, 5.5, rz), r0(s * 6.5, 0, rz + 3.4), shade(c, 0.9), [x, y, rz]);
+  k.box(x, y, 15.6, 0.8, rz + 3.3, 0.6, '#4a3626'); // the ridge board
+  mt(M.none); for (const u of [-3.5, 0, 3.5]) { k.box(x + u, y + 5.6, 2, 0.5, z + 13.7, 2.4, '#1f1a14'); k.box(x + u, y + 5.6, 1.4, 0.5, z + 16.1, 0.7, '#1f1a14'); }
+  mt(M.woodOld); for (const u of [-3.5, 0, 3.5]) k.box(x + u, y + 6.5, 2.6, 1.6, z + 13.1, 0.4, dk); k.box(x, y + 7.6, 13, 0.6, z + 11.4, 0.6, dk); for (const u of [-6, 6]) k.box(x + u, y + 6.8, 0.5, 2, z + 11.4, 0.5, dk); // landing boards, the perch on two arms
+  for (const s of [-1, 1]) k.box(x - 7.4, y + s * 1.6, 0.5, 0.5, z, 10.2, '#4a3626'); for (let zz = z + 2; zz < z + 10; zz += 2.4) k.box(x - 7.4, y, 0.4, 3.4, zz, 0.4, dk); // the ladder
+  mt(M.none); for (let i = 0; i < 3; i++) k.blob(x + (q() - 0.5) * 11, y + (q() - 0.5) * 9, z + 23.4, 1.5, 1, 1.2, pick(q, ['#d8d4cc', '#8a8a90', '#b8b0a8']), null, 0, true); // pigeons
 }
 function firewood(k, x, y, z, q) { const a = q() < 0.5 ? 0 : 1.5708; mt(M.woodPlank); for (let row = 0; row < 3; row++) for (let i = 0; i < 4 - row; i++) { const u = (i - (3 - row) / 2) * 3.2; k.box(x + (a ? 0 : u), y + (a ? u : 0), a ? 14 : 3, a ? 3 : 14, z + row * 2.8, 2.8, vary(pick(q, ['#6b4a2e', '#7a5a38', '#5e4128']), q, 0.2)); } }
-function jars(k, x, y, z, q) { mt(M.clay); for (let i = 0, n = 2 + Math.floor(q() * 3); i < n; i++) { const px = x + (q() - 0.5) * 12, py = y + (q() - 0.5) * 12, c = vary(pick(q, CLAY), q, 0.2), R = 3 + q() * 1.5, h = 7 + q() * 4; k.frustum(px, py, z, R * 0.6, R, h * 0.55, shade(c, 0.85), 6, { c1: c, cap: false }); k.frustum(px, py, z + h * 0.55, R, R * 0.45, h * 0.35, c, 6, { cap: false }); k.frustum(px, py, z + h * 0.9, R * 0.45, R * 0.6, h * 0.1, shade(c, 1.1), 6); } }
+function jars(k, x, y, z, q) { mt(M.clay); for (let i = 0, n = 2 + Math.floor(q() * 3); i < n; i++) { const px = x + (q() - 0.5) * 12, py = y + (q() - 0.5) * 12, c = vary(pick(q, CLAY), q, 0.2), R = 3 + q() * 1.5, h = 7 + q() * 4; k.frustum(px, py, z, R * 0.5, R * 0.6, h * 0.06, shade(c, 0.7), 10, { cap: false }); k.frustum(px, py, z + h * 0.06, R * 0.6, R, h * 0.44, shade(c, 0.85), 10, { c1: c, cap: false }); k.frustum(px, py, z + h * 0.5, R, R * 0.82, h * 0.2, c, 10, { c1: shade(c, 1.05), cap: false }); k.frustum(px, py, z + h * 0.56, R * 1.0, R * 0.98, h * 0.04, shade(c, 0.72), 10, { cap: false }); k.frustum(px, py, z + h * 0.7, R * 0.82, R * 0.42, h * 0.18, shade(c, 1.02), 10, { cap: false }); k.frustum(px, py, z + h * 0.88, R * 0.42, R * 0.56, h * 0.1, shade(c, 1.12), 10, { cap: false }); mt(M.none); k.disc(px, py, z + h * 0.95, R * 0.4, '#2a1d14', 10); mt(M.clay); } } // a foot, a belly with a painted band, a shoulder, a neck with a lip, the dark mouth
 function tableSet(k, x, y, z, q) {
   mt(M.woodPlank); k.box(x, y, 12, 9, z + 6.5, 1.2, '#7a5a38'); for (const sx of [-1, 1]) for (const sy of [-1, 1]) post(k, x + sx * 5, y + sy * 3.5, z, 6.5, 0.6, '#5a3f28');
   mt(M.steel); k.frustum(x + 2, y, z + 7.7, 1.3, 0.9, 2.2, '#c0a060', 6); mt(M.clay); k.blob(x - 3, y + 1, z + 8.4, 1, 1, 0.7, '#d8d0c0', null, 0, true);
   mt(M.woodPlank); for (const s of [-1, 1]) { const cx = x + s * 11, c = pick(q, ['#6b4a2e', '#3f5a6a', '#7a4a32']); k.box(cx, y, 6, 6, z + 4.5, 1, c); for (const sx of [-1, 1]) for (const sy of [-1, 1]) post(k, cx + sx * 2.4, y + sy * 2.4, z, 4.5, 0.5, '#4a3626'); k.box(cx + s * 2.7, y, 0.8, 6, z + 5.5, 6, c); }
 }
 function tarp(k, x, y, z, q) { const c = pick(q, ['#6a7a5a', '#8a7a4a', '#5a6a7a', '#9a8a6a']); mt(M.canvas); k.blob(x, y, z + 1, 9 + q() * 4, 7 + q() * 3, 6 + q() * 3, c, q, 0.35, false, 0.2); mt(M.rock); for (let i = 0; i < 3; i++) k.blob(x + (q() - 0.5) * 22, y + (q() - 0.5) * 18, z + 0.6, 1.6, 1.6, 1.2, '#8a7a66', null, 0, true); }
-function hatch(k, x, y, z, q) { mt(M.woodOld); k.box(x, y, 11, 11, z, 2.5, '#5a4630'); mt(M.woodPlank); k.box(x, y, 9, 9, z + 2.5, 0.8, vary('#7a5a38', q, 0.2)); mt(M.rust); k.box(x + 3, y, 1, 4, z + 3.3, 1, '#2f2a26'); }
+function hatch(k, x, y, z, q) { const c = vary('#7a5a38', q, 0.2); mt(M.woodOld); for (const s of [-1, 1]) { k.box(x, y + s * 5, 12, 1.6, z, 2.8, '#5a4630'); k.box(x + s * 5, y, 1.6, 8.4, z, 2.8, '#54412c'); } mt(M.woodPlank); for (let i = 0; i < 4; i++) k.box(x - 3.45 + i * 2.3, y, 2.1, 9.6, z + 2.8, 0.8, shade(c, 0.9 + (i % 2) * 0.14)); mt(M.woodOld); for (const s of [-1, 1]) k.box(x, y + s * 3, 9.4, 1.1, z + 3.6, 0.4, shade(c, 0.72)); mt(M.rust); for (const s of [-1, 1]) k.box(x - 4.4, y + s * 3, 2.2, 0.9, z + 3.7, 0.5, '#2f2a26'); k.box(x + 3.4, y, 0.5, 2.6, z + 4.2, 0.5, '#2f2a26'); for (const s of [-1, 1]) k.box(x + 3.4, y + s * 1.3, 0.5, 0.5, z + 3.6, 0.8, '#2f2a26'); } // a frame of four beams, four planks, two battens, strap hinges, a handle
 function washing(k, x, y, z, q, L = 30) {
   const a = q() * 3.14, ca = Math.cos(a), sa = Math.sin(a), hh = 24, S = k.S, e0 = [x - ca * L / 2, y - sa * L / 2], e1 = [x + ca * L / 2, y + sa * L / 2];
   mt(M.woodOld); post(k, e0[0], e0[1], z, hh + 2, 0.8, '#5a4a38'); post(k, e1[0], e1[1], z, hh + 2, 0.8, '#5a4a38');
@@ -159,7 +167,7 @@ export function buildHouse(k, c, P, city = []) {
   const pStyle = Math.floor(q() * 4), pCol = mixc(q() < 0.5 ? wall : wall2, P.edge, 0.35 + q() * 0.4), capCol = q() < 0.5 ? P.trim : shade(pCol, 1.15);
   const deck = (x, y, L, Wd, z, walls) => {
     mt(M.roofFlat); k.box(x, y, L - 1, Wd - 1, z, 1.5, roofC);
-    for (let i = 0, n = 2 + Math.floor((L * Wd) / 5000); i < n; i++) { const px = x + (q() - 0.5) * (L - 30), py = y + (q() - 0.5) * (Wd - 30), a = 7 + q() * 12, b = 6 + q() * 10, cc = vary(mixc(roofC, q() < 0.5 ? '#6a5238' : '#b89a6c', 0.4), q, 0.1); ly(1 + (i % 2)); k.quad([px - a, py - b, z + 1.75], [px + a * (0.7 + q() * 0.5), py - b * (0.7 + q() * 0.5), z + 1.75], [px + a, py + b, z + 1.75], [px - a * (0.7 + q() * 0.5), py + b * (0.8 + q() * 0.4), z + 1.75], cc, [px, py, z - 9]); } ly(0);
+    for (let i = 0, n = 2 + Math.floor((L * Wd) / 5000); i < n; i++) { const px = x + (q() - 0.5) * (L - 30), py = y + (q() - 0.5) * (Wd - 30), a = 7 + q() * 12, b = 6 + q() * 10, cc = vary(mixc(roofC, q() < 0.5 ? '#6a5238' : '#b89a6c', 0.4), q, 0.1); ly(5 + (i % 2)); /* 5, 6: a patch of tone only, left out in the high-quality mode (hq-tex.js) */ k.quad([px - a, py - b, z + 1.75], [px + a * (0.7 + q() * 0.5), py - b * (0.7 + q() * 0.5), z + 1.75], [px + a, py + b, z + 1.75], [px - a * (0.7 + q() * 0.5), py + b * (0.8 + q() * 0.4), z + 1.75], cc, [px, py, z - 9]); } ly(0);
     const ph = pStyle === 2 ? 5 : 6 + q() * 3, th = 3;
     mt(M.plasterCrack); k.box(x, y - Wd / 2 + th / 2, L, th, z, ph, pCol); k.box(x, y + Wd / 2 - th / 2, L, th, z, ph, pCol); k.box(x - L / 2 + th / 2, y, th, Wd - 2 * th, z, ph, pCol); k.box(x + L / 2 - th / 2, y, th, Wd - 2 * th, z, ph, pCol);
     if (pStyle === 1) for (const sx of [-1, 1]) for (const sy of [-1, 1]) k.frustum(x + sx * (L / 2 - 2.2), y + sy * (Wd / 2 - 2.2), z + ph, 3.4, 0.9, 8 + q() * 3, capCol, 4, { rot: 0.785 }); // horns on the corners
@@ -185,7 +193,7 @@ export function buildHouse(k, c, P, city = []) {
     for (let i = 0, n = Math.floor((f.len * hgt) / 3600) + (q() < 0.6 ? 1 : 0); i < n; i++) {
       const u = (q() - 0.5) * (f.len - 34), z = zb + 6 + q() * Math.max(4, hgt - 40), a = 8 + q() * 16, b = 7 + q() * 14, cc = vary(mixc(wc, pick(q, P.walls), 0.45), q, 0.08);
       if (blocked(f, u, a, z / FL)) continue;
-      mt(M.plasterOld); ly(1 + (i % 2)); k.quad(fp(f, u - a, z - b * (0.6 + q() * 0.4), 0.3), fp(f, u + a * (0.7 + q() * 0.3), z - b, 0.3), fp(f, u + a, z + b * (0.6 + q() * 0.4), 0.3), fp(f, u - a * (0.7 + q() * 0.3), z + b, 0.3), cc, [f.cx, f.cy, z]);
+      mt(M.plasterOld); ly(5 + (i % 2)); /* 5, 6: a patch of tone only, left out in the high-quality mode (hq-tex.js) */ k.quad(fp(f, u - a, z - b * (0.6 + q() * 0.4), 0.3), fp(f, u + a * (0.7 + q() * 0.3), z - b, 0.3), fp(f, u + a, z + b * (0.6 + q() * 0.4), 0.3), fp(f, u - a * (0.7 + q() * 0.3), z + b, 0.3), cc, [f.cx, f.cy, z]);
     }
     ly(0);
     if (f.z0 < 1 && q() < 0.45 && f.len > 50) { // bare bricks low on the wall, mostly near a corner

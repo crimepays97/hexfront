@@ -18,9 +18,9 @@ let on = false, want = false, loading = null, anis = 8;
 
 const f = (v) => (Number.isInteger(v) ? v + '.0' : String(v));
 const arr = (name, pick) => `const float ${name}[${MATS.length}] = float[${MATS.length}](${MATS.map((m) => f(pick(m))).join(', ')});`;
-const HEAD_V = (attr) => `varying vec3 vHqP; varying vec3 vHqO; ${attr ? 'attribute float aMat; attribute float aLay; varying float vHqM;' : ''}\n`;
+const HEAD_V = (attr) => `varying vec3 vHqP; varying vec3 vHqO; ${attr ? 'attribute float aMat; attribute float aLay; varying float vHqM; varying float vHqL;' : ''}\n`;
 const HEAD_F = (attr) => `uniform highp sampler2DArray tHqC; uniform highp sampler2DArray tHqN; uniform mat3 normalMatrix; uniform float uHqK; varying vec3 vHqP; varying vec3 vHqO;
-${attr ? 'varying float vHqM;' : 'uniform float uHqM;'}
+${attr ? 'varying float vHqM; varying float vHqL;' : 'uniform float uHqM; const float vHqL = 0.0;'}
 const float HQ_LAYER[${MATS.length * 4}] = float[${MATS.length * 4}](${MATS.flatMap((m) => m.layers).map(f).join(', ')});
 ${arr('HQ_WALL', (m) => m.wall)} ${arr('HQ_GREY', (m) => m.grey)} ${arr('HQ_TILE', (m) => 1 / m.tile)} ${arr('HQ_BUMP', (m) => m.bump)}
 const float HQ_DET[${MATS.length * 4}] = float[${MATS.length * 4}](${MATS.flatMap((m) => m.details).map(f).join(', ')}); ${arr('HQ_GLOSS', (m) => m.gloss)} ${arr('HQ_ROUGH', (m) => m.rough)}
@@ -109,8 +109,9 @@ function wrap(m, attr) {
  #ifdef USE_INSTANCING
  vHqP = position * vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)) * ${FLAT_FINE.toFixed(1)}; // flags, banners, roof awnings: the weave has one size whatever the size of the cloth (FLAT_FINE)
  #endif
-` : ''} ${attr ? `vHqM = aMat;
- if (aLay > 0.5) { // thin pieces on a face (world-kit.js ly): each layer is lifted off it, more the farther the camera is, as far as the depth buffer needs to tell them apart (at most 2 kit units a layer)
+` : ''} ${attr ? `vHqM = aMat; vHqL = aLay;
+ if (aLay > 4.5) transformed = vec3(0.0); // patches that differ from their face in tone only (repaired plaster, mended roof decks: ly(5), ly(6) in world-house.js) are not drawn at all in this mode: with a picture on both they read as one see-through picture over another (Ben 18.12.2026: must be gone for sure)
+ else if (aLay > 0.5) { // thin pieces on a face (world-kit.js ly): each layer is lifted off it, more the farther the camera is, as far as the depth buffer needs to tell them apart (at most 2 kit units a layer)
    float hqS = length(modelMatrix[0].xyz), hqD = distance(cameraPosition, (modelMatrix * vec4(position, 1.0)).xyz);
    transformed += normalize(normal) * aLay * clamp(hqD * hqD * 9e-7, 0.006, 0.023) / hqS; }` : ''}`);
     sh.fragmentShader = (m.userData.hqFlat ? '#define HQ_FLAT\n' : '') + HEAD_F(attr) + sh.fragmentShader.replace('#include <color_fragment>', COLOR_F(attr)).replace('#include <normal_fragment_maps>', m.userData.hqFlat ? '#include <normal_fragment_maps>' : NORMAL_F).replace('#include <opaque_fragment>', OPAQUE_F);

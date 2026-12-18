@@ -274,7 +274,23 @@ Zahlen: Geometrie-Prüfsumme `7c3f7cc0`, 804.250 Dreiecke in der Stadt (`node te
 
 Bilder: `hq-texturen/fahnen-gewebe.jpg`, `hq-texturen/schatten-normal-gegen-hq.jpg` (links Normal, rechts HQ), `hq-texturen/nebel-normal-gegen-hq.jpg` (links Normal, rechts HQ).
 
-**Befund Schleier:** Die blassen, durchscheinenden Bänder an Häusern sind die flachen Nebelschichten, die durch die Häuser schneiden. Das ist Bauart des Nebels; mit den Zwischenschichten und den Schwaden fällt die einzelne Schicht weniger auf, ganz weg ist es nicht.
+**Befund Schleier (berichtigt 18.12.2026):** Die blassen, durchscheinenden Rechtecke an Wänden und Dächern waren nicht der Nebel. Es waren Putz- und Dachflicken in einem Nachbarton (`world-house.js`), durch die im HQ-Modus das Bild der Wand ungebrochen weiterlief. Lösung in Stufe 6.
+
+## Deko-Paket Stufe 6: Sandsäcke, Laterne, Dach-Deko, Flicken, Fußspuren (18.12.2026)
+
+- **Problem:** Sandsäcke waren spitze Klumpen, Laterne und Dach-Deko grob; an Wänden und Dächern lagen durchscheinend wirkende Rechtecke; Infanterie hinterließ keine Spuren.
+- **Intent:** Der HQ-Modus soll aus der Nähe sauber wirken, ohne Geisterflächen; Soldaten sollen wie Fahrzeuge eine Spur im Sand lassen.
+- **Goal:** Kissenförmige Sandsäcke, ausgearbeitete Laterne und Dach-Deko in allen Modi; im HQ-Modus keine Ton-Flicken mehr; Fußspuren, die nach 9 s verblassen.
+
+1. **Sandsäcke** (`bag`, `sandbags` in `world-props.js`): Kissen mit Naht an den Enden, in Lagen gestapelt. Gilt für alle Modi.
+2. **Laterne** (`lantern` in `world-props.js`): gedrehter Mast auf Steinfuß, Arm mit Schnörkel, sechsseitige Lampe mit Dach. Gilt für alle Modi.
+3. **Dach-Deko** (`world-house.js`): Lüfter, Taubenschlag, Krüge, Dachluke feiner (Wassertank und Klimagerät aus Stufe 5). Offen: Antenne, Schüssel, Solar, Brennholz, Tisch, Plane, Pergola.
+4. **Flicken:** Ton-Flicken an Putz und Dach tragen die Lagen 5 und 6 (`ly(5 + (i % 2))`); `hq-tex.js` zeichnet sie im HQ-Modus nicht (`aLay > 4.5`). Normal- und Performance-Modus zeigen sie wie vorher.
+5. **Fußspuren** (`public/foot-tracks.js`, eingehängt in `render3d.js`): jeder Infanterist am Boden setzt alle 17 Feldeinheiten einen Abdruck, links und rechts im Wechsel; nach 9 s weg, die letzten 3,5 s blenden aus; höchstens 9000 zugleich; im Performance-Modus aus; nur für Einheiten, die voll sichtbar sind (der Nebel verrät nichts). Gilt für alle Modi außer Performance.
+
+**Gemessen (18.12.2026):** `node test/hq-geo.mjs` Prüfsumme `e76124eb` (neu wegen der feineren Deko), 320 Netze, 938.984 Dreiecke; `node test/hq-switch.mjs` ohne Fehler; `HQ=1 node test/world-shots.mjs perf` Bildzeit 4,8 / 4,9 / 4,8 ms (Feld, Zoom 6, Zoom 10, 150 Einheiten). Fußspuren im echten Spiel gesehen (Bild aus `wrangler dev`, vier Sturmsoldaten). `npx vitest run`: 547 von 548, der eine Fehlschlag (`test/guerilla-biker.test.ts`, „swings out and strikes again“) kommt aus einer fremden, ungesicherten Änderung an `public/sim.js`, nicht aus diesem Paket.
+
+**Nicht gepusht:** Auf Bens Wort wird erst gepusht, wenn alles zu den Texturen steht; Karte und VERSION folgen dann.
 
 ## DoD
 

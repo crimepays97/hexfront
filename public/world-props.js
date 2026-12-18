@@ -239,16 +239,21 @@ export function sacks(k, x, y, r, o = {}) {
 }
 
 // ---------------------------------------------------------------- lantern
-export function lantern(k, x, y, ux, uy, r) {
+export function lantern(k, x, y, ux, uy, r) { // Ben 18.12.2026 (worked out finer): a turned post on a stone foot, a scrolled arm, a six-sided lamp hanging from it
   const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l;
-  const metal = pick(r, ['#2f2a26', '#3a342c', '#33302a']), stone = pick(r, STONE);
-  mt(M.rust); lathe(k, [x, y, 0], [[3.6, 0], [2.6, 4.2], [1.2, 6], [0.95, 58]], [stone, metal, metal], r, { seg: 8, rot: 0.39, v: 0.12, g: [0.75, 1.05] });
-  const ax = x + ux * 9, ay = y + uy * 9;
-  beam(k, [x, y, 58], [ax, ay, 58], 1.1, 1.1, metal); tube(k, [x, y, 50], [ax * 0.5 + x * 0.5 + ux * 2, ay * 0.5 + y * 0.5 + uy * 2, 57.5], 0.5, 0.5, metal, r, { seg: 3 });
-  k.box(ax, ay, 5.8, 5.8, 45.2, 0.9, metal, 0); mt(M.none); k.box(ax, ay, 4.6, 4.6, 46.1, 8, '#ffd27a', 0, '#ffe9b0');
-  mt(M.rust); lathe(k, [ax, ay, 54.1], [[3.6, 0], [0.9, 3.3]], shade(metal, 1.3), r, { seg: 4, rot: 0.785, cap: metal });
-  for (const sx of [-1, 1]) for (const sy of [-1, 1]) tube(k, [ax + sx * 2.35, ay + sy * 2.35, 46], [ax + sx * 2.35, ay + sy * 2.35, 54.1], 0.4, 0.4, metal, r, { seg: 3 });
-  tube(k, [ax, ay, 57.4], [ax, ay, 58], 0.5, 0.5, metal, r, { seg: 3 });
+  const metal = pick(r, ['#2f2a26', '#3a342c', '#33302a']), stone = pick(r, STONE), hi = shade(metal, 1.3), rot = 0.31;
+  mt(M.rust); lathe(k, [x, y, 0], [[4.4, 0], [4.4, 1.8], [3.3, 2.6], [2.5, 6.5], [1.5, 8], [1.6, 9], [1.05, 10], [0.95, 39], [1.35, 39.6], [1.35, 40.6], [0.9, 41.4], [0.85, 58], [1.25, 58.5], [0.4, 60.8]],
+    [stone, stone, metal, metal, hi, metal, metal, hi, hi, metal, metal, hi, metal], r, { seg: 10, rot, v: 0.1, g: [0.75, 1.05] });
+  const A = 11.5, ax = x + ux * A, ay = y + uy * A, at = (u, z) => [x + ux * u, y + uy * u, z];
+  beam(k, at(0, 57), at(A + 1.2, 57), 1.1, 1.1, metal); k.box(ax + ux * 1.6, ay + uy * 1.6, 1.5, 1.5, 56.2, 1.6, hi, 0); // the arm and its end knob
+  for (let i = 0; i < 5; i++) { const a0 = (i / 5) * 1.5708, a1 = ((i + 1) / 5) * 1.5708; tube(k, at(8.5 * (1 - Math.cos(a0)), 46.5 + 10.2 * Math.sin(a0)), at(8.5 * (1 - Math.cos(a1)), 46.5 + 10.2 * Math.sin(a1)), 0.5, 0.5, metal, r, { seg: 4 }); } // the scroll under the arm
+  for (let i = 0; i < 4; i++) { const a0 = (i / 4) * 4.4, a1 = ((i + 1) / 4) * 4.4; tube(k, at(3.2 + 1.5 * Math.cos(a0), 53 + 1.5 * Math.sin(a0)), at(3.2 + 1.5 * Math.cos(a1), 53 + 1.5 * Math.sin(a1)), 0.35, 0.35, metal, r, { seg: 3 }); } // and its curl
+  beam(k, [x - uy * 5.5, y + ux * 5.5, 43], [x + uy * 5.5, y - ux * 5.5, 43], 0.8, 0.8, metal); // the bar the lamplighter leans his ladder on
+  tube(k, [ax, ay, 55.4], [ax, ay, 57], 0.35, 0.35, metal, r, { seg: 4 });
+  lathe(k, [ax, ay, 52.4], [[4.3, 0], [4.0, 0.5], [1.5, 2.3], [0.8, 3]], [metal, hi, metal], r, { seg: 6, rot, v: 0.06 }); // the roof of the lamp
+  lathe(k, [ax, ay, 43.4], [[0.3, 0], [0.7, 0.8], [2.3, 1.4], [2.3, 1.9]], [metal, hi, metal], r, { seg: 6, rot, v: 0.06 }); // its foot with a drop below
+  mt(M.none); lathe(k, [ax, ay, 45.3], [[2.1, 0], [3.4, 7.1]], '#ffd27a', null, { seg: 6, rot, v: 0, g: [1, 1] }); k.box(ax, ay, 1.3, 1.3, 46, 3.6, '#ffe9b0', 0); // six panes, wider at the top, and the flame behind them
+  mt(M.rust); for (let i = 0; i < 6; i++) { const t = rot + (i / 6) * TAU, c = Math.cos(t), s = Math.sin(t); tube(k, [ax + c * 2.2, ay + s * 2.2, 45.3], [ax + c * 3.5, ay + s * 3.5, 52.4], 0.3, 0.3, metal, r, { seg: 3 }); } // the bars between the panes
 }
 
 // ---------------------------------------------------------------- fire pit
@@ -356,16 +361,37 @@ export function cart(k, x, y, a, r) {
 }
 
 // ---------------------------------------------------------------- sandbags
+/** A filled bag lying flat (Ben 18.12.2026: the sandbags were lumps with points): a pillow with rounded sides, a flat underside, ends pressed
+ *  flat into a sewn seam, sagging a little at both ends. C centre, L/W/H half sizes, ang the direction of its length. */
+function bag(k, C, L, W, H, ang, col, r, o = {}) {
+  const nu = o.nu || 6, nv = o.nv || 8, ca = Math.cos(ang), sa = Math.sin(ang), sag = o.sag || 0, rings = [], ups = [];
+  const sq = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.62);
+  for (let i = 0; i <= nu; i++) {
+    const t = -1 + (2 * i) / nu, e = Math.abs(t), w = W * (1 - 0.2 * e * e * e), h = H * (1 - 0.76 * e * e * e), zc = C[2] - sag * e * e * H, ring = [];
+    for (let j = 0; j < nv; j++) {
+      const th = (j / nv) * TAU + 0.39, sx = sq(Math.cos(th)), sz = sq(Math.sin(th)), s = 1 + (r() - 0.5) * 0.1, lat = sx * w * s, z = sz * h * (sz < 0 ? 0.8 : 1) * s;
+      ring.push([C[0] + ca * t * L - sa * lat, C[1] + sa * t * L + ca * lat, zc + z, 0]); if (i === 0) ups.push(sz);
+    }
+    rings.push(ring);
+  }
+  for (let i = 0; i < nu; i++) { const e = Math.abs(-1 + (2 * i + 1) / nu), crease = e > 0.7 ? 0.88 : 1; for (let j = 0; j < nv; j++) { const j1 = (j + 1) % nv, f = (1 + (r() - 0.5) * 0.08) * crease, c0 = shade(col, f * (0.74 + 0.15 * (ups[j] + 1))), c1 = shade(col, f * (0.74 + 0.15 * (ups[j1] + 1))); k.quad(rings[i][j], rings[i][j1], rings[i + 1][j1], rings[i + 1][j], c0, C, [c0, c1, c1, c0]); } }
+  for (const s of [-1, 1]) { // the seam at each end: the cloth pressed flat and sewn, a lip that sticks out
+    const ring = rings[s < 0 ? 0 : nu], t0 = s * L, t1 = s * (L + 1.5), w0 = W * 0.8, w1 = W * 0.7, z = C[2] - sag * H, dark = shade(col, 0.78), p = (t, lat, dz) => [C[0] + ca * t - sa * lat, C[1] + sa * t + ca * lat, z + dz, 0];
+    const mid = [C[0] + ca * t0, C[1] + sa * t0, z, 0]; for (let j = 0; j < nv; j++) k.tri(mid, ring[j], ring[(j + 1) % nv], dark, C);
+    k.quad(p(t0, -w0, 0.45), p(t0, w0, 0.45), p(t1, w1, 0.3), p(t1, -w1, 0.3), shade(col, 0.9), [C[0], C[1], z - 9]); k.quad(p(t0, -w0, -0.35), p(t0, w0, -0.35), p(t1, w1, -0.2), p(t1, -w1, -0.2), dark, [C[0], C[1], z + 9]);
+    k.quad(p(t1, -w1, 0.3), p(t1, w1, 0.3), p(t1, w1, -0.2), p(t1, -w1, -0.2), dark, C);
+  }
+}
 export function sandbags(k, x, y, ang, n, r) {
   const f = frame(x, y, ang), layers = 2 + (r() < 0.4 ? 1 : 0), tone = [pick(r, ['#b7a67a', '#a8976c', '#c2b184']), pick(r, ['#a8976c', '#b7a67a'])];
   mt(M.canvas); for (let L = 0; L < layers; L++) {
-    const m = L === 0 ? n : n - (L % 2), off = L % 2 ? 7.5 : 0;
+    const m = L === 0 ? n : n - (L % 2);
     for (let i = 0; i < m; i++) {
-      const p = f((i - (m - 1) / 2) * 14.4 + (L % 2 ? 0 : 0), (L === 2 ? 0.8 : 0) + rr(r, -0.7, 0.7)), c = vary(pick(r, [...tone, '#b9a878']), r, 0.14);
-      lump(k, [p[0], p[1], L * 5.4 + 3.2], 8.3, 5.6, 3.7, ang + rr(r, -0.1, 0.1), c, r, { jit: 0.22, g: 0.2 });
+      const p = f((i - (m - 1) / 2) * 14.6, (L === 2 ? 0.8 : 0) + rr(r, -0.9, 0.9)), c = vary(pick(r, [...tone, '#b9a878']), r, 0.14);
+      bag(k, [p[0], p[1], L * 5.2 + 3.1], 7.6, 5.4, 3.3, ang + rr(r, -0.12, 0.12), c, r, { sag: L ? 0.3 : 0.08 }); // each layer lies in the gaps of the one below and sags into them
     }
-    void off;
   }
+  if (r() < 0.5) { const p = f((n / 2) * 14.6 + 5, rr(r, -2, 2)); bag(k, [p[0], p[1], 3.1], 7.6, 5.4, 3.3, ang + 1.2 + rr(r, -0.3, 0.3), vary(pick(r, tone), r, 0.14), r, { sag: 0.08 }); } // one fallen off the end
 }
 
 // ---------------------------------------------------------------- mud wall
