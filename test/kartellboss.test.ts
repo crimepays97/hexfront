@@ -67,3 +67,19 @@ describe("Cartel boss", () => {
     expect(rate(b, 0)).toBeCloseTo(without, 5);
   });
 });
+
+describe("boss whose SUV was shot up", () => {
+  it("walks on to a free house and takes it with his guards", () => {
+    const b = game();
+    rtApply(b, 0, { type: "queue", key: "bos", d: 1 });
+    for (let i = 0; i < 20 * 60 + 5; i++) rtStep(b);
+    const car = b.units.find((u: any) => u.t === "bsv" && u.team === 0);
+    for (let i = 0; i < 60 * 8; i++) rtStep(b);
+    car.hp = 0; // shot up on the way, before any house is held
+    let bs: any;
+    for (let i = 0; i < 60 * 120 && !b.hz.boss[0]; i++) { rtStep(b); bs = boss(b); }
+    expect(car.cargo).toBeNull();
+    expect(bs && !bs.dead).toBe(true);
+    expect(b.hz.boss[0]).toBeTruthy();
+  });
+});

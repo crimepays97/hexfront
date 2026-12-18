@@ -3,7 +3,7 @@
 // its flag turns to the team colour. A house that has fallen in stays an objective (the flag then stands on the heap). Each house held pays HOUSE.pts per second;
 // more than 50 % of the houses: +10 % points, more than 80 %: +20 %. The side with more houses gets the income bonus.
 // Fog: who holds a house is known to a side only while it sees the house (or after it was last seen); `kn` keeps what each side last saw.
-import { DT, UNITS, WEAPONS, revealRadius, dcos, dsin } from "./sim.js";
+import { BOSS, DT, UNITS, WEAPONS, revealRadius, dcos, dsin } from "./sim.js";
 import { fogReach } from "./city.js";
 import { TIER } from "./rt-cards.js";
 import { REKGUN } from "./rek.js";
@@ -138,28 +138,33 @@ export function extortGoal(b, u) {
   return { k: u.xk, x: nx + (dx / d) * 50, y: ny + (dy / d) * 50, hold: d <= HOUSE.zone - 15 };
 }
 /** Money of the racketeers standing in the zone of a house their side holds: `rate` per second, booked in the 0.2 s pay step. */
-export function extortPay(b, dt, rate) {
+export function extortPay(b, dt, rate, ev) {
   const h = b.hz;
   if (!h || !h.ids.length) return;
   for (const u of b.units) {
     if (u.xk === undefined || u.dead || u.home || !WEAPONS[u.w]?.extort || h.own[u.xk] !== u.team) continue;
     if (gapK(b, u.xk, u.x, u.y) > HOUSE.zone) continue;
     b.money[u.team] += rate * dt; b.st.income[u.team] += rate * dt;
+    u.xp = (u.xp ?? 0) + rate * dt;
+    if (ev && u.xp >= rate - 1e-6) { ev.push({ k: "bounty", team: u.team, id: u.id, x: u.x, y: u.y, air: 0, amount: Math.round(u.xp) }); u.xp = 0; } // the +N over his head, once a second
   }
 }
 /** Is the Cartel boss of this team moved in (alive, in his house, the house still his)? Income and rate of fire read this. */
 export const bossIn = (b, team) => !!b.hz?.boss?.[team];
+/** The boss's bonuses as one line of text for the notices. */
+export const bossBonusText = (lang) => (lang === 'de' ? `+${Math.round(BOSS.income * 100)} % Einkommen · +${Math.round(BOSS.fire * 100)} % Feuerrate` : `+${Math.round(BOSS.income * 100)}% income · +${Math.round(BOSS.fire * 100)}% rate of fire`);
 /** The boss's goal: the nearest house his side holds. He stands at its wall; `bossStep` counts the 10 s. */
 export function bossGoal(b, u) {
   const h = b.hz;
   if (!h || !h.ids.length || !taker(u)) return null;
-  if (u.bk !== undefined && h.own[u.bk] !== u.team) { delete u.bk; u.bin = 0; }
+  if (u.bk !== undefined && h.own[u.bk] >= 0 && h.own[u.bk] !== u.team) { delete u.bk; u.bin = 0; } // lost to the enemy: look again (a free house stays his goal: he and his guards take it)
   if (u.bk === undefined) {
-    let best = -1, bc = 1e9;
-    for (let k = 0; k < h.ids.length; k++) { if (h.own[k] !== u.team) continue; const g = gapK(b, k, u.x, u.y); if (g < bc) { bc = g; best = k; } }
+    let best = -1, bc = 1e18;
+    for (let k = 0; k < h.ids.length; k++) { if (h.own[k] >= 0 && h.own[k] !== u.team) continue; const g = gapK(b, k, u.x, u.y) + (h.own[k] === u.team ? 0 : 2500); if (g < bc) { bc = g; best = k; } } // his own houses first, else the nearest free one (when the SUV was shot up before it got there)
     if (best < 0) return null;
     u.bk = best;
   }
+  if (h.own[u.bk] !== u.team && b.tick % 60 === 0) { let best = u.bk, bc = 1e18; for (let k = 0; k < h.ids.length; k++) if (h.own[k] === u.team) { const g = gapK(b, k, u.x, u.y); if (g < bc) { bc = g; best = k; } } u.bk = best; } // one of his own has come up meanwhile
   let c = b.city[h.ids[u.bk]], cd = 1e9;
   for (const i of h.mem[u.bk]) { const m = b.city[i], d = gap(m, u.x, u.y); if (d < cd) { cd = d; c = m; } }
   const nx = Math.max(c.x - c.hw, Math.min(c.x + c.hw, u.x)), ny = Math.max(c.y - c.hh, Math.min(c.y + c.hh, u.y));
@@ -234,8 +239,8 @@ export function bossCarStep(b, ev) {
     if (!u.dead && u.hp > 0 && !at) continue;
     const a = u.a ?? (u.team === 1 ? Math.PI : 0), ca = dcos(a), sa = dsin(a);
     u.cargo.forEach((o, i) => {
-      const [fx, side] = DOORS[i % DOORS.length], sy = side * (i >= 4 ? 8 : 26);
-      o.x = u.x + ca * fx - sa * sy; o.y = u.y + sa * fx + ca * sy; o.a = a + side * 1.4; o.out = b.tick; // out through the doors, turned away from the car
+      const [fx, side] = DOORS[i % DOORS.length], sy = side * (i >= 4 ? 8 : 26) * (u.dead ? 2.2 : 1), fxx = u.dead ? fx * 1.6 : fx; // out of a wreck they step well clear of it
+      o.x = u.x + ca * fxx - sa * sy; o.y = u.y + sa * fxx + ca * sy; o.a = a + side * 1.4; o.out = b.tick; // out through the doors, turned away from the car
       b.units.push(o);
       ev.push({ k: "carout", u: o, car: u.id });
     });
