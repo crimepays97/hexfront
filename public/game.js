@@ -14,6 +14,7 @@ import{ochotnikShot,preloadOchotnik}from'./ochotnik-sfx.js';
 import{tigrShot,preloadTigr}from'./tigr-sfx.js';
 import{rekShot,preloadRek}from'./rek-sfx.js';
 import{playUpgrade,preloadUpgrade,UPGRADE_SECS,UPGRADE_STATIC_OUT}from'./upgrade-sfx.js';
+import{reloadFill,newReloadMemory}from'./reload-bar.js';
 import{ASCEND_MS,createRenderer}from'./render3d.js';
 import{unitStats}from'./unit-stats.js';
 import{cardName,skinOf}from'./rt-cards.js';
@@ -603,7 +604,7 @@ let BOUNTY=[];
 function bounties(L){const now=performance.now();if(HL||S.ph!=='bat'&&!SESS.replaying){BOUNTY=[];return}BOUNTY=BOUNTY.filter(q=>now-q.t<1300);if(!BOUNTY.length)return;ox.save();ox.font='400 '+Math.round(Math.max(8,Math.min(11,6.5*R.cam.zs)))+"px 'ShareTechMono','Cascadia Mono',Consolas,monospace";ox.textAlign='center';ox.textBaseline='bottom';ox.lineWidth=2.5;ox.lineJoin='round';
 for(const q of BOUNTY){const u=L.find(v=>v.id===q.id),k=(now-q.t)/1300,p=R.projC(u?u.x:q.x,u?u.y:q.y,q.air?150:100),y=p[1]-4-18*k;ox.globalAlpha=Math.min(1,k*8,(1-k)*2.5);ox.strokeStyle='rgba(0,20,0,.85)';ox.strokeText('+'+q.amount,p[0],y);ox.fillStyle='#5dff8a';ox.fillText('+'+q.amount,p[0],y)}ox.restore()}
 // health bars of units: only after damage (2 s, then they fade out over 0.6 s), or while the mouse is over the unit or it is selected (Ben 16.12.)
-const DMG=new WeakMap();let HOV=null;const BAR_HOLD=2000,BAR_FADE=600;
+const DMG=new WeakMap(),RLB=new WeakMap();let HOV=null;const BAR_HOLD=2000,BAR_FADE=600;
 function barAlpha(u,now){let m=DMG.get(u);if(!m){m={hp:u.hp,t:-1e9};DMG.set(u,m)}else{if(u.hp<m.hp)m.t=now;m.hp=u.hp}
 if(u.id===SEL||u.id===HOV)return 1;const age=now-m.t;return age<BAR_HOLD?1:age<BAR_HOLD+BAR_FADE?1-(age-BAR_HOLD)/BAR_FADE:0}
 function bars(L){const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio||1,2);
@@ -616,6 +617,8 @@ for(const u of L){const ba=barAlpha(u,nowB);if(ba<=0.01)continue;ox.globalAlpha=
 const bw=9*z,bh=Math.max(1.5,.8*z),x=p[0]-bw/2; // a short, flat bar
 if(dark){ox.fillStyle='#fff';ox.fillRect(x-1,p[1]-1,bw+2,bh+2)}else{ox.fillStyle='#111';ox.fillRect(x,p[1],bw,bh)}ox.fillStyle=col;ox.fillRect(x,p[1],bw*f,bh)}
 ox.globalAlpha=1;
+// the reload: a tiny white bar pinned right under the health bar, just as long and much thinner; it runs from empty to full between two shots (units with a reload from 0.5 s, reload-bar.js)
+for(const u of L){if(u.load>0||u.sal)continue;let m=RLB.get(u);if(!m){m=newReloadMemory(nowB);RLB.set(u,m)}const q=reloadFill(m,u,nowB);if(q<0)continue;const p=R.projC(u.x,u.y,U[u.t].air?138:91),bw=9*z,bh=Math.max(1.5,.8*z),rh=Math.max(.8,bh*.35),x=p[0]-bw/2,y=p[1]+bh;ox.fillStyle='rgba(0,0,0,.4)';ox.fillRect(x,y,bw,rh);ox.fillStyle='#fff';ox.fillRect(x,y,bw*q,rh)}
 for(const u of L){if(!(u.load>0||u.sal))continue;const p=R.projC(u.x,u.y,138),bw=16*z,bh=Math.max(2.5,1.6*z),x=p[0]-bw/2,y=p[1]+Math.max(3,2.4*z),N=U[u.t].rockets.n;ox.fillStyle='rgba(6,12,18,.85)';ox.fillRect(x-1,y-1,bw+2,bh+2);ox.fillStyle=u.sal?'#ff7a3c':'#ffc94a';ox.fillRect(x,y,bw*(u.sal?1-u.sal.n/N:1-u.load/(u.loadT||1)),bh)}
 for(const s of siteList()){const p=R.projC(s.x,s.y,s.u?135:175),bw=30*z,bh=3.6*z,q=1-s.left/RT.buildTicks;ox.fillStyle='rgba(6,12,18,.85)';ox.fillRect(p[0]-bw/2-1.5,p[1]-1.5,bw+3,bh+3);ox.fillStyle='#ffc94a';ox.fillRect(p[0]-bw/2,p[1],bw*q,bh);ox.strokeStyle='rgba(255,201,74,.8)';ox.lineWidth=1;ox.strokeRect(p[0]-bw/2-1.5,p[1]-1.5,bw+3,bh+3)}}
 // what is going up right now and may be seen: emplacements (u) and yard buildings (key)
