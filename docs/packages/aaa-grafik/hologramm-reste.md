@@ -36,3 +36,8 @@ Zahl je Urteil: **tot 5** (holoFog, Else-Zweige applySkin, paintSkin, Klick-Zwei
 Beleg für „kein Schalter erreicht es": `skin.js:5` `const cur = 'desert'` ist nie neu zugewiesen; `skin.js:12` `setSkin(){}` leer; `index.html:2` `data-skin="desert"`.
 
 Offene Frage an einen Menschen: Sollen die grau-blauen Farb-Else-Zweige in `models3d.js` und die cyanfarbenen Grund-CSS-Regeln (ohne `data-skin`) weg? Das wäre ein Umbau mit Bildvergleich je Regel, kein reines Löschen.
+
+## Entfernt (zweiter Commit)
+
+Alle 5 Einträge mit Urteil „tot": `public/start.js` (−4 Zeilen: Import, `paintSkin`, Klick-Zweig) und `public/render3d.js` (`holoFog` und die Else-Werte in `applySkin`, 11 Zeilen ersetzt durch die Wüstenwerte; −5 netto). Zusammen 10 Einfügungen, 15 Löschungen.
+Geprüft (Port 8933): `npx vitest run` 86 Dateien / 577 Tests grün · `test/hq-geo.mjs` Prüfsumme vorher und nachher `c5ccd199` · `test/hq-fx.mjs` 8/8 · Startmenü und Bot-Spiel 1600x900 vorher/nachher (`hologramm-reste/vorher-*.png`, `nachher-*.png`), gleiches Aussehen (Hintergrund und Spiel laufen weiter, daher keine pixelgleichen Bilder), keine Konsolenfehler.

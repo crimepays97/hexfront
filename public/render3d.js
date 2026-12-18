@@ -212,17 +212,16 @@ export function createRenderer(cv) {
     bgDesert = bgDesert || mkbgDesert(KD); paintGroundDesert(gctx, bgDesert.canvas, seat, KD); if (cityKey) paintTown(gctx, cityKey, KD);
     gtex.needsUpdate = true;
   }
-  const holoFog = scene.fog, skyTex = skyTexture(), desertFog = new THREE.Fog(DESERT.fog, 45, 170);
-  function applySkin() { // hologram (default) or desert: what is shown, the light, the haze, the ground
-    const d = skin() === 'desert';
-    if (d && !desert) { desert = buildDesert(KD); ZG.add(desert.field, desert.env); }
-    DETAIL.on.value = d ? 1 : 0;
-    if (desert) desert.field.visible = desert.env.visible = d;
-    scene.fog = d ? desertFog : holoFog; scene.background = d ? skyTex : null;
-    hemi.color.set(d ? DESERT.sky : 0xcfe6ff); hemi.groundColor.set(d ? DESERT.ground : 0x6b5a3c); hemi.intensity = d ? 1.25 : 1.55;
-    sun.color.set(d ? DESERT.sun : 0xfff0d6); sun.intensity = d ? 3.1 : 2.5; sun.position.set(d ? -13 : -9, d ? 11 : 16, d ? -6 : -7); sunBase.copy(sun.position); sunInt = sun.intensity;
-    bloom.strength = d ? 0.1 : 0.55;
-    fogU.uCol.value.set(d ? 0xe0d6c2 : 0xcce0ee); // the fog takes the colour of the air: dusty in the desert, cool over the hologram
+  const skyTex = skyTexture(), desertFog = new THREE.Fog(DESERT.fog, 45, 170);
+  function applySkin() { // the desert look: what is shown, the light, the haze, the ground
+    if (!desert) { desert = buildDesert(KD); ZG.add(desert.field, desert.env); }
+    DETAIL.on.value = 1;
+    desert.field.visible = desert.env.visible = true;
+    scene.fog = desertFog; scene.background = skyTex;
+    hemi.color.set(DESERT.sky); hemi.groundColor.set(DESERT.ground); hemi.intensity = 1.25;
+    sun.color.set(DESERT.sun); sun.intensity = 3.1; sun.position.set(-13, 11, -6); sunBase.copy(sun.position); sunInt = sun.intensity;
+    bloom.strength = 0.1;
+    fogU.uCol.value.set(0xe0d6c2); // the fog takes the colour of the air: dusty in the desert
     rebuildBases(); // the barracks looks different in the desert
     repaint();
   }
