@@ -117,6 +117,13 @@ export function hqMatAttr(m) {
 /** A weave for an instanced cloth material (the flags of the houses): changed in place, its colour and its own normals stay. */
 export function hqCloth(m) { m.userData.hqId = M.cloth; m.userData.hqFlat = true; return wrap(m, false); }
 export const hqReady = () => on;
+/** What was last asked for (hqSet): on, even while the pictures are still on their way. */
+export const hqWanted = () => want;
+let loaded = 0, failed = '';
+/** For developers, one line in the console (window.__hq): is the mode on, how many pictures are on the graphics card, how many materials of the
+ *  scene wear them, and the last error. Read only. */
+export const hqState = () => ({ on, wanted: want, bilderGeladen: on ? loaded : 0, materialienMitBild: [...mats].filter((m) => m.userData.hqOn).length, speicherMB: hqMemory(), fehler: failed });
+if (typeof window !== 'undefined') Object.defineProperty(window, '__hq', { get: hqState, configurable: true });
 
 async function pixels(url, SIZE) {
   const res = await fetch(url); if (!res.ok) throw new Error(url + ' ' + res.status);
@@ -137,7 +144,7 @@ export function hqSet(v, opts = {}) {
   want = !!v; if (opts.anisotropy) anis = opts.anisotropy;
   if (!want) { apply(false); for (const k of ['tHqC', 'tHqN']) { if (U[k].value) U[k].value.dispose(); U[k].value = null; } return Promise.resolve(false); }
   if (on) return Promise.resolve(true);
-  loading ??= load().then(([c, n]) => { loading = null; if (!want) { c.dispose(); n.dispose(); return false; } U.tHqC.value = c; U.tHqN.value = n; apply(true); return true; }, (e) => { loading = null; console.warn('hq textures: ' + e.message); return false; });
+  loading ??= load().then(([c, n]) => { loading = null; if (!want) { c.dispose(); n.dispose(); return false; } U.tHqC.value = c; U.tHqN.value = n; loaded = TEX.length; failed = ''; apply(true); return true; }, (e) => { loading = null; failed = e.message; console.warn('hq textures: ' + e.message); return false; });
   return loading;
 }
 /** Megabytes the pictures take on the graphics card while the mode is on (with their mipmaps). */

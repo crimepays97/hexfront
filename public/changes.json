@@ -3680,7 +3680,7 @@
     {
       "id": "hq-modus",
       "status": "test",
-      "version": 380,
+      "version": 382,
       "theme": "Optionen",
       "icon": "✨",
       "title": "High-Quality-Modus",
@@ -3708,6 +3708,10 @@
         {
           "sha": "87ba1fd",
           "text": "15 weitere Oberflächen aus Bens Auswahl geladen und verbaut; Unebenheits-Karten kleiner, damit der Speicher reicht."
+        },
+        {
+          "sha": "1f61a69",
+          "text": "Fehler behoben: Im echten Spiel wurden die Oberflächen-Bilder beim Einschalten nie geladen. Dazu eine Entwickler-Anzeige und ein Test im echten Spiel."
         }
       ],
       "history": [
@@ -3778,6 +3782,28 @@
             {
               "sha": "87ba1fd",
               "text": "15 weitere Oberflächen aus Bens Auswahl geladen und verbaut; Unebenheits-Karten kleiner, damit der Speicher reicht."
+            }
+          ]
+        },
+        {
+          "id": "hq-laedt-im-spiel",
+          "version": 382,
+          "theme": "Optionen",
+          "icon": "🛠️",
+          "title": "High-Quality-Modus: die Oberflächen erscheinen jetzt wirklich im Spiel",
+          "what": "Bisher hat der High-Quality-Modus im Spiel nur das Bild geschärft: die neuen Oberflächen der Häuser wurden wegen eines Fehlers nie geladen. Jetzt laden sie beim Einschalten und auch, wenn der Modus beim Start schon an war.",
+          "try": "Spiel gegen den Bot starten, nah an ein Haus zoomen, im Zahnrad den High-Quality-Modus an- und ausschalten: Dach und Wände wechseln sichtbar (körniges Lehmdach, Putz mit Flecken). Für Entwickler: in der Browser-Konsole window.__hq eingeben, dort muss bilderGeladen 42 stehen.",
+          "why": "Ben sah im Testsystem keinen Unterschied an den Gebäuden.",
+          "details": [
+            "Ursache: Das Spiel hat den Schalter gesetzt, bevor der Renderer den Wechsel prüfte, also hat dieser nie einen Wechsel gesehen",
+            "Im Weltbetrachter fiel es nicht auf, weil der die Bilder direkt lädt",
+            "Neuer Test spielt Bens Fall im echten Spiel nach (node test/hq-game.mjs)",
+            "Bei normalem Zoom bleibt der Unterschied schwach; nah ist er deutlich"
+          ],
+          "commits": [
+            {
+              "sha": "1f61a69",
+              "text": "Fehler behoben: Im echten Spiel wurden die Oberflächen-Bilder beim Einschalten nie geladen. Dazu eine Entwickler-Anzeige und ein Test im echten Spiel."
             }
           ]
         }
