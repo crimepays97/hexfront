@@ -433,6 +433,7 @@ Reine Optik, keine Werte. Diese Annahmen hat die KI ohne Vorlage getroffen; Ben 
 - **Messung:** Dev-Server immer über `http://127.0.0.1:<port>` ansprechen, nicht `localhost` (am 18.12.2026 lauschte ein zweiter Server einer anderen Sitzung auf demselben Port und lieferte alte Dateien).
 - **Drogenlabor (`models3d.js`, Baustelle `meth`):** Felgen, Fensterrahmen und Vorhänge, Dachträger mit zwei Gasflaschen, Kochtisch mit Glasgeräten und Brenner unter dem Vordach, zwei Stühle, Fässer mit Deckeln, Kanister, Säcke, Generator, Leiter, Warnschild. Alles von der KI gewählt, 712 → 3768 Dreiecke.
 - **Prüfung im echten Spiel:** `node test/game-check.mjs <ordner>` startet ein Bot-Spiel, bestellt Einheiten über `window.hexfront.order` (Schlüssel aus `UNIT_CARDS`, Auswahl per `KEYS=ak,kol`) und nimmt Feld, Auswahl, Folgen-Ansicht und Nahaufnahme auf.
+- Kasernenlinie (`public/desert-barracks.js`): Die Feinschicht `DETAIL` (eine Funktion je Modulart, gleiche Reihenfolge wie `COMPOUNDS`) legt Deko auf die Module, ohne deren Platz und Größe zu ändern; `?oldworld=1` zeigt die Linie ohne sie. Alle Maße und die Auswahl der Deko (Brüstung 7 hoch, Klimagerät 13 breit, Topf, Kanister, Reifenstapel, Laterne, Sicken der Container alle 9,4 Einheiten, Vorbau der Zelte) sind von der KI gewählt, gemessen nur am Maßstab der Datei (Soldat 35, Tür 42, Geschoss 58). Die Galerie zeigt die Linie nah mit `/gallery.html?k=barracks&off=<Feld-Einheiten entlang der Linie>&rad=1.5`, das Spiel mit `BASEROW=1 node test/game-check.mjs <ordner>`.
 
 ## Folgen-Kamera (seit 18.12.2026, Ben)
 
