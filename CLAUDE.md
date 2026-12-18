@@ -214,6 +214,14 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 - `sfx('m16')` in `game.js` für Schüsse mit der Waffe `ak` (der Sturmsoldat von Terra Firma; nicht die Rekruten von Krasny Vektor, die `u.card === 'rek'` tragen und beim alten Gewehrknall bleiben). Neun echte Schüsse aus Benes Datei „M16 Gunshot - Sound Effect.mp3“, geschnitten zu `public/audio/m16-shots.wav` (Mono, 44,1 kHz, 437 KB, je 0,55 s, gleicher Spitzenpegel; Schüsse, die in der Aufnahme kurz hintereinander fielen, haben einen kürzeren Nachhall). `m16-sfx.js` zieht je Schuss einen zufälligen, nie zweimal denselben hintereinander, Tonhöhe ±4 %, Lautstärke ±15 %. Bis die Datei geladen ist, gilt der alte Knall. Die Quelldatei liegt nicht im Repo.
 
+## Elitesoldat-Schussgeräusch (seit 18.12.2026, Bene)
+
+- `sfx('eli')` in `game.js` für die Waffe `eli` (Elitesoldat, Krasny Vektor). Aus Benes Datei „AK47 Single Shot Sound Effect #shorts.mp3“ gibt es nur **einen** Schuss (`public/audio/ak-shot.wav`, Mono, 115 KB, 1,3 s, hörbar bis etwa 0,25 s). Damit es trotzdem nicht wie ein Sample klingt, variiert `eli-sfx.js` jeden Schuss zufällig: Tonhöhe ±7 %, Lautstärke ±15 %, Helligkeit (Tiefpass 4,5 bis 14 kHz) und in 30 % der Fälle ein leises Raumecho 45 bis 90 ms später. Bis zum Laden der alte Knall.
+
+## Guerillero-Schussgeräusch (seit 18.12.2026, Bene)
+
+- `sfx('fal')` in `game.js` für die Waffen `gue` (Guerillero) und `gur` (Berittener Guerillero, auch nach dem Absteigen) der Rebellen. Zwölf echte FN-FAL-Schüsse aus Benes Datei „Fast And Slow Shooting From Fn Fal (sound Effect).mp3“, geschnitten zu `public/audio/fal-shots.wav` (Mono, 44,1 kHz, 635 KB, je 0,6 s, gleicher Spitzenpegel). `fal-sfx.js` wie bei Pistole und M16: zufälliger Schuss, nie zweimal derselbe hintereinander, Tonhöhe ±4 %, Lautstärke ±15 %; bis zum Laden der alte Knall. Die Quelldatei liegt nicht im Repo.
+
 ## Kugeleinschlag-Geräusch (seit 18.12.2026, Bene)
 
 - Trifft eine Kleinkaliberkugel (Pistole, Uzi, Sturmgewehr, Scharfschütze, MG usw., also alles außer Panzergranaten, Raketen und Mastodon) einen **ungepanzerten** Körper (Ziel ohne `armor`), trägt das `hit`-Ereignis `sm: 1` (zwei Stellen in `sim.js`), und `game.js` spielt `sfx('fle')`. Gepanzerte Fahrzeuge bekommen es nicht (Fleisch-Geräusch auf Blech wäre falsch; falls Bene es auch dort will: das `!UNITS[o.t].armor` weglassen).
