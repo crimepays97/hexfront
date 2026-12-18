@@ -4053,6 +4053,29 @@
           "text": "Motorrad schaut im Stadtweg weiter voraus."
         }
       ]
+    },
+    {
+      "id": "radio-krasny-01",
+      "status": "test",
+      "version": 387,
+      "theme": "Ton",
+      "icon": "music",
+      "title": "Radio: Krasny 01, Urheber CRIMEPAYS97",
+      "what": "Neuer Titel „Krasny 01“ im Radio (oben rechts), nach Frenemies in der Reihenfolge. Bei allen Titeln steht jetzt „CRIMEPAYS97“ als Urheber (Tooltip am Titelnamen).",
+      "try": "Im Spiel das Radio mit „Nächster Titel“ weiterschalten bis „Krasny 01“; mit der Maus über den Titelnamen fahren: „CRIMEPAYS97 – Krasny 01“.",
+      "why": "Bene: neuer Soundtrack-Titel, Urheber überall CRIMEPAYS97.",
+      "details": [
+        "Datei public/audio/krasny-01.mp3 (118 s, MP3 wie geliefert)",
+        "Lautstärke per RMS an den Main Theme angeglichen (Gain 0,93, im Browser gemessen)",
+        "Titelliste und Urheber in public/music.js",
+        "Nicht im Spiel angehört, nur Laden und Pegel geprüft"
+      ],
+      "commits": [
+        {
+          "sha": "3dae4cd",
+          "text": "Radio: Krasny 01, Urheber CRIMEPAYS97"
+        }
+      ]
     }
   ]
 }
