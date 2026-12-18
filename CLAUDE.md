@@ -195,6 +195,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - `hal` **Halcón** (nach dem H145M, ohne Hoheitszeichen, Tarnfarben): **Werte von Ben nicht genannt, von der KI an der Cobra orientiert: 600.000 $ (Einheit 580.000 + 2 Mann), 50 Chips, HP 750 (Bene 18.12.2026, vorher 650), Tempo 130, Reichweite 650, MG-Dreiersalve, Boden und Luft, Öl 1,5/s; Name KI-gewählt.** Modell `model-halcon.js`.
 - Alle drei haben Modell und Wrack, Karten-Texte, Admin-Namen. Test `test/cartel-military.test.ts`. Bene baut parallel weitere Kartell-Einheiten: Überschneidungen gemeinsam prüfen.
 
+## Rekruten-Trupp: Semi-Automatik-Schüsse (18.12.2026, Bene)
+
+- Eine Aufnahme `public/audio/rek-shots.wav` (mono 44,1 kHz, die **ersten vier Einzelschüsse** einer AK-74-Aufnahme, je 0,85 s), Modul `public/rek-sfx.js` (`rekShot`, `preloadRek`; Schlüssel `rek` für `u.card==='rek'`, Drossel 60 ms). Weil es nur vier Schüsse sind, variiert Tonhöhe ±6 % und Lautstärke ±15 %, nie derselbe zweimal hintereinander. Die Terra-Firma-Sturmsoldaten (`m16`) sind davon unberührt. Quell-MP3 nicht im Repo.
+
 ## Tigr: Browning-M1919-Schussgeräusch (18.12.2026, Bene)
 
 - Eine Aufnahme `public/audio/tigr-mg.wav` (mono 44,1 kHz, 16 Einzelschüsse zu je 0,1167 s = die Schussfolge der Aufnahme (8,6 Schuss/s); das Nachladen am Anfang der Quelldatei ist nicht enthalten), Modul `public/tigr-sfx.js` (`tigrShot`, `preloadTigr`; ein Schuss je Feuer-Ereignis, nie zweimal derselbe hintereinander, Höhe ±3 %, Lautstärke ±10 %). Schlüssel `tgr` für `u.t==='tgr'` (nur der Tigr; der APC bleibt beim alten `sol`), Drossel 120 ms. **Feuerrate des Tigr passend dazu: `cd 0.1167` (7 Ticks), Schaden 10 statt 30 alle 0,35 s** (gleiche Schadensrate von rund 86/s). Quell-MP3 nicht im Repo.
@@ -230,7 +234,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Sturmsoldat-Schussgeräusch (seit 18.12.2026, Bene)
 
-- `sfx('m16')` in `game.js` für Schüsse mit der Waffe `ak` (der Sturmsoldat von Terra Firma; nicht die Rekruten von Krasny Vektor, die `u.card === 'rek'` tragen und beim alten Gewehrknall bleiben). Neun echte Schüsse aus Benes Datei „M16 Gunshot - Sound Effect.mp3“, geschnitten zu `public/audio/m16-shots.wav` (Mono, 44,1 kHz, 437 KB, je 0,55 s, gleicher Spitzenpegel; Schüsse, die in der Aufnahme kurz hintereinander fielen, haben einen kürzeren Nachhall). `m16-sfx.js` zieht je Schuss einen zufälligen, nie zweimal denselben hintereinander, Tonhöhe ±4 %, Lautstärke ±15 %. Bis die Datei geladen ist, gilt der alte Knall. Die Quelldatei liegt nicht im Repo.
+- `sfx('m16')` in `game.js` für Schüsse mit der Waffe `ak` (der Sturmsoldat von Terra Firma; nicht die Rekruten von Krasny Vektor, die `u.card === 'rek'` tragen und seit 18.12.2026 ihr eigenes Kit `rek` haben). Neun echte Schüsse aus Benes Datei „M16 Gunshot - Sound Effect.mp3“, geschnitten zu `public/audio/m16-shots.wav` (Mono, 44,1 kHz, 437 KB, je 0,55 s, gleicher Spitzenpegel; Schüsse, die in der Aufnahme kurz hintereinander fielen, haben einen kürzeren Nachhall). `m16-sfx.js` zieht je Schuss einen zufälligen, nie zweimal denselben hintereinander, Tonhöhe ±4 %, Lautstärke ±15 %. Bis die Datei geladen ist, gilt der alte Knall. Die Quelldatei liegt nicht im Repo.
 
 ## Elitesoldat-Schussgeräusch (seit 18.12.2026, Bene)
 
