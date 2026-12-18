@@ -623,3 +623,7 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 - Test `test/flag-design.test.ts`. **Von der KI gewählt:** Formenauswahl, Größen und Grenzen der Regler, Zuschnitt aus der Mitte, Markise → Fahne, Speicher im Browser (nicht am Konto).
 
 - **Flaggen-Designer, Nachtrag (18.12.2026, Bene):** Doppelklick auf einen Schieberegler setzt ihn auf den Standardwert (`DEF`), Rückgängig/Wiederholen als Knöpfe oben und auf Strg+Z / Strg+Y (Shift+Strg+Z auch Wiederholen; je Änderung ein Schritt, ein Reglerzug oder eine Farbwahl zählt als einer, bis 100 Schritte). Das hochkante Banner zeigt jetzt das **ganze** Bild um 90° im Uhrzeigersinn gedreht (statt dem mittleren Drittel) und exakt aufgesetzt (leicht gestaucht, weil 20:31 ≠ 17:32): `lgi` im Vertex-Shader in `city3d.js`; Fahnen bleiben längs.
+
+## Mosquito: Schwenkbereich des Geschützes 60° (18.12.2026, Bene)
+
+- Turm und Minigun des Mosquito schwenken 60° insgesamt (30° je Seite, `MINIG` in `sim.js`, Schwenktempo 2,2 rad/s) gegen die Wanne; liegt das Ziel darüber hinaus, dreht die Wanne mit dem normalen Wendetempo nach (`lay` wie beim Mastodon, `u.go` = Geschütz gegen Wanne), gefeuert wird erst, wenn das Geschütz auf dem Ziel liegt (`u.al`, 0,05 rad). Ohne Ziel schwenkt es zurück in die Mitte. **„60°“ als Gesamtbereich (±30°) von der KI gelesen, Schwenktempo von der KI gewählt.** Modell: `fixed: true` in `buildAmx`, der Turm dreht um `u.go`. Test in `test/mosquito-minigun.test.ts`.

@@ -383,5 +383,5 @@ export function buildAmx({ g, mat, S, sh }) {
     steer.forEach((s, i) => { s.set.roll(dist, () => lift(i + 4)); s.G.rotation.y = st; });
     poseCommander(cmd, S, u, tt, 2.1);
   };
-  return { tg, bg, ec: 1, es: 0, wheels: [], gun: gun.G, spin: spin.G, pose };
+  return { tg, bg, ec: 1, es: 0, wheels: [], gun: gun.G, spin: spin.G, fixed: true, pose }; // fixed: the turret swings against the hull by u.go (sim.js MINIG)
 }

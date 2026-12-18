@@ -948,27 +948,30 @@ function aim(u, e, dt) {
 /** Mastodon: the gun sits in the hull and swings only `arc` to either side (20 degrees in all); a target beyond that makes the whole
  *  hull turn, slowly (`hull`, radians per second), until the target is well inside the arc again. `gun`: how fast the gun swings. */
 export const MAS = { arc: (10 * PI) / 180, gun: 0.35, hull: 0.42, drive: 0.9 }; // drive: how fast it turns on the move
+/** The Mosquito's turret (Bene 18.12.2026): the minigun swings 60 degrees in all (30 to either side) against the hull; beyond that the hull turns, at the normal turn rate. */
+export const MINIG = { arc: (30 * PI) / 180, gun: 2.2, hull: 2.2 };
 const wrapA = (a) => datan2(dsin(a), dcos(a));
 /** Lays the Mastodon's gun on (x, y); pivot: it may turn its hull for it (standing, the target in range). Sets u.go (gun against the hull), u.ta, u.al. */
 function lay(u, x, y, dt, pivot) {
-  const want = datan2(y - u.y, x - u.x);
-  u.hd ??= u.a ?? want;
+  const G = u.t === "mini" ? MINIG : MAS, want = datan2(y - u.y, x - u.x);
+  if (u.t === "mini") u.hd = u.a ?? want; // the Mosquito drives too: the hull heading is its way
+  else u.hd ??= u.a ?? want;
   let off = wrapA(want - u.hd);
-  if (pivot && (u.pv || Math.abs(off) > MAS.arc)) {
-    u.pv = Math.abs(off) > MAS.arc * 0.3; // keeps turning until the target sits near the middle of the arc
-    const m = MAS.hull * dt;
+  if (pivot && (u.pv || Math.abs(off) > G.arc)) {
+    u.pv = Math.abs(off) > G.arc * 0.3; // keeps turning until the target sits near the middle of the arc
+    const m = G.hull * dt;
     u.hd += Math.abs(off) <= m ? off : Math.sign(off) * m;
     u.a = u.hd;
     off = wrapA(want - u.hd);
   } else if (!pivot) u.pv = false;
-  const goal = Math.max(-MAS.arc, Math.min(MAS.arc, off)), g = u.go ?? 0, m = MAS.gun * dt;
+  const goal = Math.max(-G.arc, Math.min(G.arc, off)), g = u.go ?? 0, m = G.gun * dt;
   u.go = Math.abs(goal - g) <= m ? goal : g + Math.sign(goal - g) * m;
   u.ta = u.hd + u.go;
-  u.al = Math.abs(wrapA(want - u.ta)) < 0.02;
+  u.al = Math.abs(wrapA(want - u.ta)) < (u.t === "mini" ? 0.05 : 0.02);
 }
 /** Nothing to shoot at: the Mastodon's gun swings back to the middle. */
 function rest(u, dt) {
-  const g = u.go ?? 0, m = MAS.gun * dt;
+  const g = u.go ?? 0, m = (u.t === "mini" ? MINIG : MAS).gun * dt;
   u.go = Math.abs(g) <= m ? 0 : g - Math.sign(g) * m;
   u.pv = false; u.al = false;
   if (u.a !== undefined) u.ta = u.a + u.go;
@@ -1223,7 +1226,7 @@ export function stepBattle(b, ev) {
     }
     // town: the tank shoots a house down when an enemy stands behind it that a comrade can see
     if (!e && (u.t === "kol" || (u.t === "zar" || u.t === "shm") || u.t === "plz" || u.t === "mas") && b.city && b.rt && !stuck && houseShot(b, u, d, dt, ev)) continue;
-    if (!e && u.t === "mas") rest(u, dt);
+    if (!e && (u.t === "mas" || u.t === "mini")) rest(u, dt);
     if (d.pass && b.rt) { if (e) u.ga = datan2(e.y - u.y, e.x - u.x); else delete u.ga; }
     const run = d.smug || d.pass || (d.boss && b.rt); // the boss does not stop to fight: he walks to his house and fires on the way, and from where he stands at it
     if (run && e && b.rt) { const sd = len(e.x - u.x, e.y - u.y); if (sd <= d.r && u.cd <= 0) fire(b, u, e, sd, ev); } // the Smuggler shoots on the run and never stops for it
@@ -1255,12 +1258,12 @@ export function stepBattle(b, ev) {
     const dist = len(dx, dy) || 1;
     const faces = !d.sp && !UNITS[u.t].fixed; // the fortified nest keeps facing the enemy end
     if (!faces || u.t === "btr" || u.t === "pkr" || (u.t === "tgr" || u.t === "apc")) aim(u, e, dt); // the BTR: only its turret turns to the target, the hull keeps the way (so the side guns are not turned away)
-    else if (u.t === "mas") lay(u, e.x, e.y, dt, dist <= d.r || stuck); // the gun swings only a little: beyond that the whole hull turns, slowly
+    else if (u.t === "mas" || u.t === "mini") lay(u, e.x, e.y, dt, dist <= d.r || stuck); // the gun swings only a little: beyond that the whole hull turns, slowly
     else if ((dist <= d.r || d.bld || stuck) && !slides && u.t !== "btr" && u.t !== "pkr" && (u.t !== "tgr" && u.t !== "apc")) u.a = turn(u, datan2(dy, dx), dt); // standing: swings round to the target (not the technical in a fight: only its gun turns)
     if (dist <= d.r) {
       if (d.pods && b.rt) podStep(b, u, d, e, dist, ev);
       if (u.t === "mini" && b.rt) miniWarm(b, u, ev); // only in the real-time game (the old round mode has no run-up)
-      if (u.cd <= 0 && (u.t === "mas" ? u.al : !d.sp || u.al) && (!d.rockets || facing(u, dx, dy)) && !(jam && (d.sting || d.jav)) && !(u.t === "mini" && b.rt && b.tick < u.wu)) fire(b, u, e, dist, ev);
+      if (u.cd <= 0 && (u.t === "mas" || u.t === "mini" ? u.al : !d.sp || u.al) && (!d.rockets || facing(u, dx, dy)) && !(jam && (d.sting || d.jav)) && !(u.t === "mini" && b.rt && b.tick < u.wu)) fire(b, u, e, dist, ev);
     } else if (!d.bld && !stuck && !slides) {
       // town: a line to the target that grazes a wall cannot be walked (the man would be pushed off the corner for ever): follow the paths round the houses instead
       const town = b.city && !UNITS[u.t].air ? cityWay(b, u, townClass(u.t, u, b)) : null;

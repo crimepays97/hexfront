@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 // @ts-ignore
 import { createRt } from "../public/rt.js";
 // @ts-ignore
-import { simUnit, stepBattle, UNITS, MINI } from "../public/sim.js";
+import { simUnit, stepBattle, UNITS, MINI, MINIG } from "../public/sim.js";
 
 const field = () => {
   const b: any = createRt(1, { factions: ["aegis", "krasny"], houses: false, city: false });
@@ -49,5 +49,21 @@ describe("Mosquito minigun", () => {
     expect(ev3.filter((e) => e.k === "spin").length).toBe(1);
     expect(shots(ev3)).toBe(0);
     expect(mini.wu).toBeGreaterThan(0);
+  });
+  it("the turret swings 60 degrees in all: inside it only the gun turns, beyond it the hull follows", () => {
+    expect(MINIG.arc).toBeCloseTo(Math.PI / 6, 6);
+    const a = field();
+    a.mini.a = 0;
+    const f1 = a.put("sol", 1, 3000 + 600 * Math.cos(0.4), "ak"); f1.y = 2500 + 600 * Math.sin(0.4); f1.hp = f1.mh = 1e7; f1.cd = 1e9; // 23 degrees off the hull: inside the arc
+    run(a.b, 120);
+    expect(Math.abs(a.mini.a ?? 0)).toBeLessThan(0.05);
+    expect(Math.abs(a.mini.go)).toBeGreaterThan(0.3);
+    const c = field();
+    c.mini.a = 0;
+    const f2 = c.put("sol", 1, 3000, "ak"); f2.y = 2500 + 600; f2.hp = f2.mh = 1e7; f2.cd = 1e9; // 90 degrees off: the hull must turn
+    const ev = run(c.b, 300);
+    expect(Math.abs(c.mini.go)).toBeLessThanOrEqual(MINIG.arc + 1e-6);
+    expect(Math.abs(c.mini.a)).toBeGreaterThan(0.8);
+    expect(shots(ev)).toBeGreaterThan(5);
   });
 });
