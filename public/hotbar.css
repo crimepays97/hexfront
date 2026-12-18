@@ -171,3 +171,5 @@ html:root[data-skin="desert"] #bars :is(#fortbar,#tacbar,#yardbar) .hb-card.hb-u
 }
 @media (max-width:820px){#sidebars{display:contents}}
 @media (prefers-reduced-motion:reduce){#bars #hotbar .hb-row,#bars #hotbar .hb-open .hb-row{transition:none}}
+
+.hb-boss{color:#f2cf4a}

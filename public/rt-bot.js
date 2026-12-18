@@ -8,7 +8,7 @@
 //  - cheap infantry is the most cost-efficient army; assault rifle beats submachine gun, submachine gun beats sniper, sniper beats rifle;
 //  - the Javelin only hurts machines and aircraft, anti-aircraft only aircraft: buy them against what the enemy actually has;
 //  - waves that leave the barracks at random places arrive one by one: one lane, one mass.
-import { chipNext, fortCheck, fortZone, oilDemand, oilNext, oilRate, queueTotal, RT, rtSchedule, workerPrice } from "./rt.js";
+import { maxQueueOf, chipNext, fortCheck, fortZone, oilDemand, oilNext, oilRate, queueTotal, RT, rtSchedule, workerPrice } from "./rt.js";
 import { UNITS } from "./sim.js";
 import { cardPrice, chipPrice, placesOf, TIER, unitOpen, unitScrap } from "./rt-cards.js";
 
@@ -139,7 +139,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   const count = {};
   let chips = b.chips[team]; // microchips left for this wave
   let scrap = b.scrap?.[team] ?? 0; // the Rebels' scrap left for this wave
-  const room = RT.maxQueue - queueTotal(b.queue[team]); // the standing order holds at most RT.maxQueue units
+  const room = maxQueueOf(b, team) - queueTotal(b.queue[team]); // the standing order holds at most RT.maxQueue units
   for (let guard = 0; guard < 400; guard++) {
     const left = room - queueTotal(count); // places still free: a unit takes 1, 3 or 5 by its tier
     const affordable = ws.filter(([k]) => cardPrice(k) <= budget && chipPrice(k) <= chips && unitScrap(k, b.factions?.[team]) <= scrap && placesOf(k) <= left && (UNITS[k]?.fuel ?? 0) <= Math.max(0, fuel));

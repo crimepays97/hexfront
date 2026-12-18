@@ -33,11 +33,11 @@ const ASS = 475;
 // bld = never advances; rs = speed when retreating (only needed where s is 0).
 /** Hit body in the real-time game: the radius (field units) of the round body that collides with houses, emplacements and each other, and that
  *  bullets hit. Measured against the drawn models (USC 2.88): a man is 2 x rad, the rest is larger than that. Everything not listed: 2 x rad. */
-export const HB = { bsv: 32, nar: 30, tgr: 28, apc: 28, vol: 44, bab: 26, btr: 30, pkr: 30, plz: 44, tun: 30, tux: 30, tex: 60, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, zar: 44, shm: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
+export const HB = { bsv: 28, nar: 26, tgr: 28, apc: 28, vol: 44, bab: 26, btr: 30, pkr: 30, plz: 44, tun: 30, tux: 30, tex: 60, wire: 32, sol: 16, bik: 18, med: 34, rad: 34, tec: 30, mini: 32, kol: 44, zar: 44, shm: 44, mas: 41, lob: 43, mgx: 75, mg: 55, pak: 42, mor: 55, camp: 55 };
 export const hbOf = (u, rt = true) => (rt ? HB[u.t] ?? UNITS[u.t].rad * 2 : UNITS[u.t].rad);
 /** The ground a vehicle really takes, as [half length, half width] of its drawn hull (measured at USC 2.88, the gun barrel left out).
  *  Vehicles keep this much room among each other: close side by side, further apart one behind the other. */
-export const BODY = { bsv: [86, 44], nar: [80, 40], med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], zar: [82, 54], shm: [82, 54], bab: [63, 36], vol: [118, 56], tgr: [64, 36], apc: [64, 36], btr: [76, 44], pkr: [76, 44], plz: [82, 54], mas: [112, 65], lob: [108, 74] };
+export const BODY = { bsv: [74, 38], nar: [68, 34], med: [89, 43], rad: [89, 43], tec: [77, 40], mini: [66, 46], kol: [82, 54], zar: [82, 54], shm: [82, 54], bab: [63, 36], vol: [118, 56], tgr: [64, 36], apc: [64, 36], btr: [76, 44], pkr: [76, 44], plz: [82, 54], mas: [112, 65], lob: [108, 74] };
 export const BODY_GAP = 20;
 /** How two vehicles stand to each other: the hulls as rounded bars along their headings. Returns the free room between them
  *  (negative: they are inside each other) and the direction from a to c in which they part. */
@@ -79,9 +79,9 @@ export const UNITS = {
   // Tigr (Tier II, Krasny Vektor only, after the GAZ Tigr): an all-round jeep with a machine gun on the roof, ground and air. Only the gun turns.
   // Narco-Pickup (tier II, Cartel, Bene 18.12.2026): a white double-cab pickup that drives like the Technical (drift into the fight, `drive`), only with three guns: the passenger (the main weapon: Hoodlum's Uzi, range 650)
   // fires at its target in every direction; two Hoodlums in the bed (`NAR`, `narGuns`) cover each side (100 degrees) and the rear. Price 250.000, 500 HP, speed 110, no chips. Oil use, hit size and light/armor flags are the AI's.
-  nar: { fuel: 0.4, c: 250_000, hp: 500, d: 4, r: 650, s: 110, cd: 0.2, bs: 2109, spread: 0.13, rad: 12, noAir: 1, armor: 1, light: 1 },
+  nar: { fuel: 0.4, c: 250_000, hp: 750, d: 4, r: 650, s: 110, cd: 0.2, bs: 2109, spread: 0.13, rad: 12, noAir: 1, armor: 1, light: 1, wall: 32, long: 28 },
   // The Cartel boss's black SUV (not a card): carries the boss and his five guards to a house (`bossCarGoal`), where they all get out (`bossCarStep`). No gun. HP and speed are the AI's.
-  bsv: { fuel: 0.5, c: 0, hp: 800, d: 0, r: 0, s: 100, cd: 1, rad: 13, noAir: 1, armor: 1, light: 1, pass: 1, noEnd: 1 },
+  bsv: { fuel: 0.5, c: 0, hp: 800, d: 0, r: 0, s: 100, cd: 1, rad: 12, noAir: 1, armor: 1, light: 1, pass: 1, noEnd: 1, wall: 34, long: 32 },
   apc: { fuel: 1.2, c: 480000, hp: 900, d: 15, r: 700, s: 80, cd: 0.2, bs: 2109, rad: 12, armor: 1, crew: 2 }, // the cartel APC (M113): tracked, roof MG against ground and air
   shm: { fuel: 1, c: 470000, hp: 1000, d: 350, r: 850, s: 60, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 }, // the cartel tank (M4 Sherman)
   hal: { fuel: 1.5, c: 580000, hp: 650, d: 20, r: 650, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // the cartel helicopter (H145M): like the Cobra, a salvo of three rounds
@@ -141,9 +141,9 @@ export const WEAPONS = {
   eli: { c: 200000, make: 60000, d: 20, r: 750, cd: 1.3, salvo: 3, gap: 0.1, bs: 2109, spread: 0.07, s: 70, hp: 180 },
   // The Cartel's Smuggler (tier I): a runner. He never stops or turns to fight; he runs for the enemy end and, used up there, pays SMUG.pay in cash (plus the usual tier points).
   // His pistol only fires on the move at whatever is in range.
-  // The Cartel boss (tier III, Bene 18.12.2026): armed like the Smuggler. Five Hoodlums (`esc`) always stand round him. He tries to move into a house his side holds; his guards surround it; after BOSS.secs in its area he has moved in
+  // The Cartel boss (tier II, 350.000, Bene 18.12.2026): armed like the Smuggler. Five Hoodlums (`esc`) always stand round him. He tries to move into a house his side holds; his guards surround it; after BOSS.secs in its area he has moved in
   // and while he lives (and the house stays ours) income is +BOSS.income and every unit of his side fires BOSS.fire faster. Only one at a time; the card leaves the order after its first spawn. HP, speed and no-chips are the AI's.
-  bos: { c: 500000, make: 150000, d: 15, r: 600, cd: 0.5, bs: 2109, spread: 0.1, s: 65, hp: 450, boss: 1, noEnd: 1 },
+  bos: { c: 350000, make: 105000, d: 15, r: 600, cd: 0.5, bs: 2109, spread: 0.1, s: 65, hp: 450, boss: 1, noEnd: 1 },
   smu: { c: 40000, make: 12000, d: 15, r: 600, cd: 0.5, bs: 2109, spread: 0.1, s: 90, hp: 100, smug: 1 },
   // The Cartel's Protection racketeer (tier I): he walks to a house his side holds (one man to a house), stands in its zone and collects EXT.rate $/s while it stays ours; a pistol to keep off trouble.
   erp: { c: 50000, make: 15000, d: 15, r: 600, cd: 0.5, bs: 2109, spread: 0.1, s: 70, hp: 120, extort: 1 },
@@ -230,7 +230,7 @@ export function gunShells(team, gun, x, y, tick) {
 }
 /** The atom bomb: `delay` s from the order to the blast, `dmg` to everything within `r` (both sides, houses too); the ground stays
  *  contaminated for `secs` s and takes `hurt` of a unit's full health per second from whoever stands on it. */
-export const BOSS = { secs: 10, income: 0.15, fire: 0.15, guards: 5 }; // moving in takes 10 s; +15 % income; +15 % rate of fire for every unit
+export const BOSS = { queue: 10, secs: 10, income: 0.15, fire: 0.15, guards: 5 }; // moving in takes 10 s; +15 % income; +15 % rate of fire for every unit
 export const EXT = { rate: 600 }; // $/s per racketeer standing at a house of his side (the AI's number, a proposal)
 export const SMUG = { pay: 100_000 }; // cash paid when a Smuggler gets through to the enemy end (Bene 17.12.2026 idea; the number is the AI's)
 export const FALLOUT = { secs: 12, hurt: 0.07 }; // the nuclear warhead of the K2-Volga (research 'warhead'): the ground within the splash radius stays contaminated for secs, as under the atom bomb
@@ -1189,7 +1189,7 @@ export function stepBattle(b, ev) {
     if (!e || (run && b.rt)) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
       if (b.rt && !d.bld && !stuck) {
-        const hg = tunnelPull(b, u) ?? (b.hz && !UNITS[u.t].air && !d.smug ? (u.t === "bsv" ? bossCarGoal(b, u) : d.extort ? extortGoal(b, u) : d.boss ? bossGoal(b, u) : u.esc !== undefined ? escortGoal(b, u) : null) ?? houseGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
+        const hg = tunnelPull(b, u) ?? (b.hz && !UNITS[u.t].air ? (u.t === "bsv" ? bossCarGoal(b, u) : d.extort ? extortGoal(b, u) : d.boss ? bossGoal(b, u) : u.esc !== undefined ? escortGoal(b, u) : null) ?? houseGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
         if (hg) {
           if (hg.hold) continue;
           const way = cityWay(b, u, townClass(u.t)), hx = hg.x - u.x, hy = hg.y - u.y, hl = len(hx, hy) || 1;
@@ -1378,24 +1378,31 @@ function sideGuns(b, u, dt, ev) {
 }
 /** The bed gunners of the Narco-Pickup: the left one takes the nearest enemy to the left and behind, the right one to the right and behind; `u.na[k]` is the angle he fires at (for the model). */
 function narGuns(b, u, dt, ev) {
-  const S = NAR, hd = (u.a ?? (u.team === 1 ? PI : 0)) + (u.yaw ?? 0), reach = S.r; // the body as it stands, drift (yaw) included
+  const S = NAR, reach = S.r;
   u.sg ??= [0, 0];
   u.na ??= [undefined, undefined];
   for (let k = 0; k < 2; k++) {
     u.sg[k] = Math.max(0, u.sg[k] - dt);
     if (u.sg[k] > 1e-9) continue;
-    const side = k ? -1 : 1;
-    let foe = null, best = reach;
-    for (const o of b.units) {
-      if (o.team === u.team || o.dead || o.home || o.hid || o.away || UNITS[o.t].air || UNITS[o.t].wire) continue;
-      const dx = o.x - u.x, dy = o.y - u.y;
-      if (dx > best || dx < -best || dy > best || dy < -best) continue;
-      const l = len(dx, dy);
-      if (l > best) continue;
-      const rel = datan2(dy, dx) - hd, r = side * datan2(dsin(rel), dcos(rel));
-      if (r < S.from || (b.city && cityBlocked(b.city, u.x, u.y, o.x, o.y))) continue;
-      foe = o; best = l;
+    // 360 degrees (Bene 18.12.2026): each gunner picks his own target, independent of the other: he keeps his target while it is in range and in sight,
+    // and otherwise takes the nearest one the other does not shoot at (with only one foe both shoot it)
+    u.nt ??= [undefined, undefined];
+    const ok = (o) => o && !o.dead && !o.home && !o.hid && !o.away && o.team !== u.team && !UNITS[o.t].air && !UNITS[o.t].wire && len(o.x - u.x, o.y - u.y) <= reach && !(b.city && cityBlocked(b.city, u.x, u.y, o.x, o.y));
+    let foe = u.nt[k] !== undefined ? b.units.find((o) => o.id === u.nt[k]) : null;
+    if (!ok(foe)) {
+      foe = null;
+      let best = 1e9, other = u.nt[1 - k];
+      for (const o of b.units) {
+        if (o.team === u.team || o.dead || o.home || o.hid || o.away || UNITS[o.t].air || UNITS[o.t].wire) continue;
+        const dx = o.x - u.x, dy = o.y - u.y;
+        if (dx > reach || dx < -reach || dy > reach || dy < -reach) continue;
+        const l = len(dx, dy);
+        if (l > reach || (b.city && cityBlocked(b.city, u.x, u.y, o.x, o.y))) continue;
+        const c = l + (o.id === other ? 200 : 0);
+        if (c < best) { foe = o; best = c; }
+      }
     }
+    u.nt[k] = foe ? foe.id : undefined;
     u.sg[k] = S.cd - DT / 2;
     if (!foe) { u.na[k] = undefined; continue; }
     const an = datan2(foe.y - u.y, foe.x - u.x), x = u.x + dcos(an) * S.out, y = u.y + dsin(an) * S.out, BS = 2109;
@@ -1648,6 +1655,7 @@ function narRun(b, u, e, d, dt, ev) {
     if (f < -20 && dist < NAR.past && b.tick - (u.nre ?? -1e9) > NAR.grace * 60) u.nrn = k = { ph: "out", t: 0, a0: u.hd }; // past it: the loop
   } else u.nrn = k = undefined;
   if (!k && !e) return false;
+  if (b.city?.length && cityWay(b, u, townClass(u.t))?.inside) sp = Math.min(sp, d.s); // in the streets no full throttle: it keeps to the paths
   u.bsp = sp;
   want = bikeWay(b, u, want, sp, e ? Math.max(30, len(e.x - u.x, e.y - u.y) - 20) : 1e9);
   const v = detour(b, u, dcos(want) * sp, dsin(want) * sp);

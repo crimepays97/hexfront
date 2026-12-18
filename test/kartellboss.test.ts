@@ -15,9 +15,9 @@ const game = () => {
 const boss = (b: any, team = 0) => b.units.find((u: any) => u.team === team && !u.dead && WEAPONS[u.w]?.boss);
 
 describe("Cartel boss", () => {
-  it("is a Tier III cartel card for 500.000 with the Smuggler's pistol", () => {
-    expect(WEAPONS.bos).toMatchObject({ d: 15, cd: 0.5, r: 600, c: 500_000 });
-    expect([TIER.bos, cardPrice("bos"), chipPrice("bos"), placesOf("bos")]).toEqual([3, 500_000, 0, 5]);
+  it("is a Tier II cartel card for 350.000 with the Smuggler's pistol", () => {
+    expect(WEAPONS.bos).toMatchObject({ d: 15, cd: 0.5, r: 600, c: 350_000 });
+    expect([TIER.bos, cardPrice("bos"), chipPrice("bos"), placesOf("bos")]).toEqual([2, 350_000, 0, 3]);
     expect(unitOpen("bos", "cartel") && !unitOpen("bos", "aegis")).toBe(true);
   });
   it("rides with five guards in his SUV to a house, all get out there; leaves the order; only one at a time", () => {

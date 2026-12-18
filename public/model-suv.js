@@ -10,7 +10,7 @@ const R = 5.6, WX = [17.6, -16.4], WY = 10;
 const both = [-1, 1];
 
 export function buildSuv({ g, mat, S, sh }) {
-  S *= 1.1;
+  S *= 0.95; // smaller (Bene 18.12.2026; was 1.1)
   const h = collector(S);
   h.box(0, 0, 52, 15, 3.4, 2.4, TRIM); // chassis
   h.box(20.2, 0, 14, 19, 5.2, 8.8, PAINT); // front: wings and nose

@@ -7,8 +7,8 @@ import { simUnit, UNITS, NAR } from "../public/sim.js";
 import { cardPrice, chipPrice, unitOpen, TIER } from "../public/rt-cards.js";
 
 describe("Narco-Pickup (Drug Cartel)", () => {
-  it("is a Tier II cartel card: 250.000, 500 HP, speed 110, no chips, Hoodlum weapon, range 650", () => {
-    expect(UNITS.nar).toMatchObject({ s: 110, hp: 500, r: 650, d: 4, cd: 0.2 });
+  it("is a Tier II cartel card: 250.000, 750 HP, speed 110, no chips, Hoodlum weapon, range 650", () => {
+    expect(UNITS.nar).toMatchObject({ s: 110, hp: 750, r: 650, d: 4, cd: 0.2 });
     expect([TIER.nar, cardPrice("nar"), chipPrice("nar")]).toEqual([2, 250_000, 0]);
     expect(NAR).toMatchObject({ r: 650, d: 4, cd: 0.2 });
     expect(unitOpen("nar", "cartel") && !unitOpen("nar", "aegis")).toBe(true);
@@ -32,6 +32,20 @@ describe("Narco-Pickup (Drug Cartel)", () => {
     expect(nar.dead).toBe(false);
     expect(f.hp).toBeLessThan(1e7 - 4 * 10);
     expect(b.bullets.some((p: any) => p.src === nar.id) || f.hp < 1e7).toBe(true);
+  });
+  it("both bed gunners cover 360 degrees and pick their own targets", () => {
+    const b: any = createRt(7, { factions: ["cartel", "aegis"], houses: false, city: false });
+    b.units = b.units.filter((u: any) => u.t !== "mgx");
+    const nar = simUnit(b, { id: b.nid++, t: "nar", team: 0, x: 2500, y: 2500 }, 0);
+    nar.hp = nar.mh = 1e7; nar.s = 0; b.units.push(nar);
+    const mk = (x: number, y: number) => { const f = simUnit(b, { id: b.nid++, t: "sol", w: "ak", team: 1, x, y }, 0); f.hp = f.mh = 1e7; f.cd = 1e9; f.s = 0; b.units.push(f); return f; };
+    const ahead = mk(2900, 2500), behind = mk(2100, 2500);
+    const seen = [new Set(), new Set()];
+    for (let i = 0; i < 180; i++) { rtStep(b); nar.nt?.forEach((t: any, k: number) => t !== undefined && seen[k].add(t)); }
+    expect(ahead.hp).toBeLessThan(1e7);
+    expect(behind.hp).toBeLessThan(1e7);
+    expect(seen[0].size + seen[1].size).toBeGreaterThanOrEqual(2);
+    expect([...seen[0]].some((t) => seen[1].has(t) === false) || [...seen[1]].some((t) => seen[0].has(t) === false)).toBe(true); // not both on the same one
   });
   it("makes attack runs: speeds up, never stops or drifts, loops round and comes again", () => {
     const b: any = createRt(7, { factions: ["cartel", "aegis"], houses: false, city: false });

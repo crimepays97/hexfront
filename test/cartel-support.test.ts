@@ -46,3 +46,23 @@ describe("Smuggler and Protection racketeer (Drug Cartel)", () => {
     expect(b.money[0] - m0).toBeGreaterThan(EXT.rate * 8);
   });
 });
+
+describe("Smuggler and houses", () => {
+  it("takes a house on his way, then runs on to the enemy end", async () => {
+    // @ts-ignore
+    const { createRt, rtStep } = await import("../public/rt.js");
+    // @ts-ignore
+    const { simUnit } = await import("../public/sim.js");
+    const b: any = createRt(5, { factions: ["cartel", "aegis"] });
+    b.units = [];
+    const c = b.city[b.hz.ids[0]];
+    const u = simUnit(b, { id: b.nid++, t: "sol", w: "smu", team: 0, x: c.x - c.hw - 150, y: c.y }, 0);
+    b.units.push(u);
+    let took = false;
+    for (let i = 0; i < 60 * 40 && !took; i++) { rtStep(b); took = b.hz.own[0] === 0; }
+    expect(took).toBe(true);
+    const x0 = u.x;
+    for (let i = 0; i < 60 * 10; i++) rtStep(b);
+    expect(u.x).toBeGreaterThan(x0 + 100); // on his way again
+  });
+});
