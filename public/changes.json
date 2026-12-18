@@ -4653,7 +4653,7 @@
     {
       "id": "forschungsbaeume",
       "status": "test",
-      "version": 415,
+      "version": 416,
       "theme": "Forschung",
       "icon": "flask",
       "title": "Forschungsbäume je Fraktion",
@@ -4664,6 +4664,7 @@
         "research-tree.js (Daten und Regeln), research-view.js (Fenster)",
         "Effekte in rt.js, sim.js, rt-cards.js, houses.js",
         "Viele Texte und Zahlen ohne Vorgabe von der KI gewählt",
+        "Waffenfabrik ist jetzt ein kaufbares Gebäude (400.000 $) und Voraussetzung für den Panzer-Zweig (Terra Firma) sowie Automatlader und Ölwalze (Krasny Vektor)",
         "Waffenfabrik ist jetzt ein kaufbares Gebäude (400.000 $) und Voraussetzung für den Panzer-Zweig (Terra Firma) sowie Automatlader und Ölwalze (Krasny Vektor)",
         "Waffenfabrik ist jetzt ein kaufbares Gebäude (400.000 $) und Voraussetzung für den Panzer-Zweig (Terra Firma) sowie Automatlader und Ölwalze (Krasny Vektor)"
       ],
@@ -4679,6 +4680,10 @@
         {
           "sha": "b3372ec",
           "text": "Waffenfabrik mit drei Stufen und Modellen"
+        },
+        {
+          "sha": "e39b644",
+          "text": "Fabrik-Rabatt auf Tier-IV-Karten"
         }
       ]
     }
