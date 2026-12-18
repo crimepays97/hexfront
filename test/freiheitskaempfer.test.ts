@@ -38,13 +38,13 @@ describe("Freedom Fighters", () => {
     expect(b.money[0]).toBe(m - unitPrice("tec", "freedom") + (unitPrice("tec", "freedom") * 7) / 10);
     expect(b.scrap[0]).toBe(600 + 280); // 70 % of the scrap comes back, like the money and the chips
   });
-  it("the research 'Anwerbekampagne' makes every unit 20 % cheaper in money and chips, only for the Rebels", () => {
-    expect(RT.research.recruit).toBe(300_000);
+  it("the research 'Anwerbekampagne' makes every unit 15 % cheaper in money and chips, only for the Rebels", () => {
+    expect(RT.research.recruit).toBe(500_000);
     expect(researchOpen("recruit", "freedom")).toBe(true);
     for (const f of ["aegis", "cartel", "aurora", "krasny"]) expect(researchOpen("recruit", f)).toBe(false);
     const res = { recruit: true };
-    expect(unitPrice("tec", "freedom", res)).toBe(Math.round(cardPrice("tec") * 0.8));
-    expect(unitChips("jav", "freedom", res)).toBe(Math.round(chipPrice("jav") * 0.8));
+    expect(unitPrice("tec", "freedom", res)).toBe(Math.round(cardPrice("tec") * 0.85));
+    expect(unitChips("jav", "freedom", res)).toBe(Math.round(chipPrice("jav") * 0.85));
     expect(unitPrice("tec", "freedom", {})).toBe(cardPrice("tec"));
     const b = world(); b.research[0].recruit = true; b.scrap[0] = 1000;
     const m = b.money[0];

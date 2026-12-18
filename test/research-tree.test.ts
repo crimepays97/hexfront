@@ -1,0 +1,84 @@
+import { describe, it, expect } from "vitest";
+// @ts-ignore
+import { nodesOf, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "../public/research-tree.js";
+// @ts-ignore
+import { createRt, rtApply, rtAdvance, RT, hpFactor, rate, researchIncome, extortPer } from "../public/rt.js";
+// @ts-ignore
+import { unitPrice } from "../public/rt-cards.js";
+// @ts-ignore
+import { nodeState } from "../public/research-view.js";
+
+const FAC = ["aegis", "cartel", "krasny", "freedom"];
+describe("research trees (concept 18.12.2026)", () => {
+  it("every faction has a tree with three tiers and exactly one fork of two tops", () => {
+    for (const f of FAC) {
+      const n = nodesOf(f);
+      expect(n.length).toBeGreaterThan(18);
+      expect([1, 2, 3].every((t) => n.some((x: any) => x.t === t))).toBe(true);
+      expect(n.filter((x: any) => x.fork).length).toBe(2);
+      for (const x of n) for (const r of x.req) expect(n.some((y: any) => y.k === r)).toBe(true);
+    }
+  });
+  it("times are 20 / 30 / 45 s by tier", () => {
+    expect([1, 2, 3].map((t) => researchTime(nodesOf("aegis").find((x: any) => x.t === t).k, "aegis"))).toEqual([1200, 1800, 2700]);
+  });
+  it("a fork is final and requirements must be done", () => {
+    const [a, b] = nodesOf("krasny").filter((x: any) => x.fork).map((x: any) => x.k);
+    expect(researchBlock(a, "krasny", {}, {})).toBe("req");
+    const done: any = {}; for (const x of nodesOf("krasny")) if (x.k !== a && x.k !== b) done[x.k] = true;
+    expect(researchBlock(a, "krasny", done, {})).toBe("");
+    expect(researchBlock(b, "krasny", { ...done, [a]: true }, {})).toBe("fork");
+    expect(researchBlock(b, "krasny", done, { [a]: 100 })).toBe("fork");
+  });
+  it("Gazprom 1 Mio needs OPEC (750k), recruit campaign 500k", () => {
+    expect(researchCost("gazprom", "krasny")).toBe(1_000_000);
+    expect(researchCost("opec", "krasny")).toBe(750_000);
+    expect(researchBlock("gazprom", "krasny", {}, {})).toBe("req");
+    expect(RESEARCH_BASE.recruit).toBe(500_000);
+  });
+  it("research order works through the server rules: tier II waits for tier I", () => {
+    const b = createRt(1, { factions: ["krasny", "aegis"], houses: false });
+    b.lab[0] = true; b.money[0] = 9e9;
+    expect(rtApply(b, 0, { type: "research", key: "gazprom" })).not.toBeNull();
+    expect(rtApply(b, 0, { type: "research", key: "opec" })).not.toBeNull();
+    expect(rtApply(b, 0, { type: "research", key: "motoren" })).toBeNull();
+    rtAdvance(b, b.tick + 1300);
+    expect(rtApply(b, 0, { type: "research", key: "opec" })).toBeNull();
+    rtAdvance(b, b.tick + 1900);
+    expect(b.research[0].opec).toBe(true);
+    expect(rtApply(b, 0, { type: "research", key: "gazprom" })).toBeNull();
+  });
+  it("hp factors stack but stay at +75 %", () => {
+    const r = { kevlar: true, westen: true, volk: true };
+    expect(hpFactor(r, { t: "sol", w: "uzi" })).toBeCloseTo(1.2 * 1.3);
+    expect(hpFactor({ kevlar: 1, westen: 1, kuh: 1, volk: 1 }, { t: "sol", card: "bik", w: "bik" })).toBeLessThanOrEqual(1.75);
+  });
+  it("tree states for the window", () => {
+    const ctx: any = { faction: "aegis", research: {}, study: {}, money: 1e9, lab: true, live: true };
+    const first = nodesOf("aegis").find((x: any) => x.t === 1 && !x.req.length);
+    expect(nodeState(first, ctx)).toBe("ready");
+    expect(nodeState(first, { ...ctx, lab: false })).toBe("nolab");
+    expect(nodeState(first, { ...ctx, research: { [first.k]: true } })).toBe("done");
+  });
+  it("cartel income researches add money", () => {
+    const b = createRt(1, { factions: ["cartel", "aegis"] });
+    const before = rate(b, 0);
+    b.research[0].konto = true;
+    expect(rate(b, 0)).toBeGreaterThanOrEqual(before);
+    expect(extortPer(b, 0)).toBeGreaterThan(0);
+    expect(typeof researchIncome(b, 0)).toBe("number");
+    expect(unitPrice("tec", "freedom", { recruit: true })).toBeGreaterThan(0);
+  });
+  it("the armour branch needs the weapons factory (400,000)", () => {
+    const b = createRt(1, { factions: ["aegis", "krasny"], houses: false });
+    b.lab[0] = true; b.money[0] = 9e9;
+    expect(RT.buildCost.fact).toBe(400_000);
+    expect(rtApply(b, 0, { type: "research", key: "feuerleit" })).toBe("fact");
+    expect(rtApply(b, 0, { type: "build", key: "fact" })).toBeNull();
+    expect(rtApply(b, 0, { type: "build", key: "fact" })).toBe("built");
+    rtAdvance(b, b.tick + RT.buildTicks + 2);
+    expect(b.fact[0]).toBe(true);
+    expect(rtApply(b, 0, { type: "research", key: "feuerleit" })).toBeNull();
+    expect(rtApply(b, 0, { type: "research", key: "kevlar" })).toBeNull(); // the rest needs no factory
+  });
+});

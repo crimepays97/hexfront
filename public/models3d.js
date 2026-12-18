@@ -15,6 +15,7 @@ import { buildVostok } from './model-vostok.js';
 import { buildBtr } from './model-btr.js';
 import { buildLobster } from './model-lobster.js';
 import { buildFactory, buildAirfield, buildPad } from './base-military.js';
+import { buildHq, HQ } from './base-hq.js';
 import { AIRFIELD } from './sim.js';
 import { terrainH } from './terrain.js';
 import { buildTank, buildAmx } from './model-tank.js';
@@ -490,14 +491,14 @@ export const moduleAt = (name, team) => {
 // factories: level of each team's weapons factory, 0 = none; ecos: who has an economy building
 /** One yard building at level 1 for the picture on its card: the whole base plus where this site's pad lies (the camera clips the rest away). */
 export function siteModel(key) {
-  const { root } = buildBases(0, [1, 0], [true, false], [true, false], [true, false], [0, 0], [true, false]), air = key === 'air', { back, side } = air ? WORKS.airfield : YARD[key];
+  const { root } = buildBases(0, [1, 0], [true, false], [true, false], [true, false], [0, 0], [true, false]), air = key === 'air', { back, side } = air ? WORKS.airfield : key === 'fact' ? WORKS.factory : YARD[key];
   return { root, at: f2w(-back, H / 2 + side), half: (air ? 230 : 122) * S * YARD_SCALE };
 }
 export function buildBases(...args) {
   TINT = skin() === 'desert';
   try { return buildBasesInner(...args); } finally { TINT = false; }
 }
-function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, false], sat = [false, false], air = [0, 0], meth = [false, false]) {
+function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, false], sat = [false, false], air = [0, 0], meth = [false, false], facs = [null, null]) {
   const root = new THREE.Group(), movers = []; // movers: the moving parts of the oil rigs (pump jacks, travelling block)
   const SAND = '#dfe6ec', SD = '#b9c4cd', CON = '#cfd8df', DK = '#4a5864', SL = '#93a1ad', WN = '#22313d', ACC = [current.own, current.enemy], CC = ['#c7d1d9', '#b4c0ca', '#d6dee4', '#a9b6c1', '#bec9d2'];
   for (const tm of [0, 1]) {
@@ -734,6 +735,13 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
         make({ P: parts(S), g, A, tm, S, mat, fx: fxOf(g) });
       });
     }
+    // the head quarters of the faction (base-hq.js), between the yard and the factory; AURORA has none yet
+    if (facs[tm]) add(-HQ.back / Q, HQ.side / Q, (k, g) => {
+      g.scale.setScalar(YARD_SCALE);
+      const edge = (HQ.back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / YARD_SCALE, half = 150;
+      k.box((edge + half) / 2, 0, edge - half, 44, 0, 1.6, skin() === 'desert' ? '#a98c60' : CON);
+      buildHq(facs[tm], { P: parts(S), g, A, tm, S, mat, fx: fxOf(g), machine: (make) => movers.push({ kind: 'fn', g, team: tm, make }) });
+    });
     // the landing places of the bombers: one stands from the start, each upgrade of the airfield adds one
     for (let i = 0; i <= (air[tm] || 0); i++) {
       const { back, side } = AIRFIELD.pads[i];

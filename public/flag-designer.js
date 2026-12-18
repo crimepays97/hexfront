@@ -3,8 +3,8 @@
 import { FLAG_W, FLAG_H, MAX_LAYERS, SLOTS, SHAPES, SHAPE_IDS, newDesign, newLayer, cleanLayer, drawDesign, loadStore, saveStore } from './flag-design.js';
 
 const T = {
-  de: { title: 'Flaggen-Designer', close: 'Schließen', shapes: 'Formen', layers: 'Ebenen', add: 'Hinzufügen', bg: 'Hintergrund', slots: 'Speicherplätze', save: 'Speichern', load: 'Laden', del: 'Löschen', use: 'Im Spiel verwenden', using: 'Wird im Spiel verwendet', none: 'Keine eigene Flagge im Spiel', empty: 'leer', slot: 'Platz', up: 'Nach vorn', down: 'Nach hinten', dup: 'Doppeln', rm: 'Ebene löschen', clear: 'Neu', full: 'Höchstens 20 Ebenen.', hint: 'Form wählen, dann auf der Fläche ziehen. Ebene 1 liegt unten.', x: 'Links/Rechts', y: 'Oben/Unten', w: 'Breite', h: 'Höhe', rot: 'Drehung', k: 'Verzerrung', o: 'Deckkraft', col: 'Farbe', pick: 'Wähle oder füge eine Form hinzu.', saved: 'Gespeichert in Platz', preview: 'Vorschau auf Fahne' },
-  en: { title: 'Flag designer', close: 'Close', shapes: 'Shapes', layers: 'Layers', add: 'Add', bg: 'Background', slots: 'Save slots', save: 'Save', load: 'Load', del: 'Delete', use: 'Use in match', using: 'Used in matches', none: 'No custom flag in matches', empty: 'empty', slot: 'Slot', up: 'Forward', down: 'Backward', dup: 'Duplicate', rm: 'Delete layer', clear: 'New', full: 'At most 20 layers.', hint: 'Pick a shape, then drag on the canvas. Layer 1 is at the bottom.', x: 'Left/Right', y: 'Up/Down', w: 'Width', h: 'Height', rot: 'Rotation', k: 'Skew', o: 'Opacity', col: 'Colour', pick: 'Pick or add a shape.', saved: 'Saved in slot', preview: 'On a flagpole' },
+  de: { title: 'Flaggen-Designer', close: 'Schließen', shapes: 'Formen', layers: 'Ebenen', add: 'Hinzufügen', bg: 'Hintergrund', slots: 'Speicherplätze', save: 'Speichern', load: 'Laden', del: 'Löschen', use: 'Im Spiel verwenden', using: 'Wird im Spiel verwendet', none: 'Keine eigene Flagge im Spiel', empty: 'leer', slot: 'Platz', up: 'Nach vorn', down: 'Nach hinten', dup: 'Doppeln', rm: 'Ebene löschen', clear: 'Neu', undo: 'Rückgängig (Strg+Z)', redo: 'Wiederholen (Strg+Y)', reset: 'Doppelklick: Standardwert', full: 'Höchstens 20 Ebenen.', hint: 'Form wählen, dann auf der Fläche ziehen. Ebene 1 liegt unten.', x: 'Links/Rechts', y: 'Oben/Unten', w: 'Breite', h: 'Höhe', rot: 'Drehung', k: 'Verzerrung', o: 'Deckkraft', col: 'Farbe', pick: 'Wähle oder füge eine Form hinzu.', saved: 'Gespeichert in Platz', preview: 'Vorschau auf Fahne' },
+  en: { title: 'Flag designer', close: 'Close', shapes: 'Shapes', layers: 'Layers', add: 'Add', bg: 'Background', slots: 'Save slots', save: 'Save', load: 'Load', del: 'Delete', use: 'Use in match', using: 'Used in matches', none: 'No custom flag in matches', empty: 'empty', slot: 'Slot', up: 'Forward', down: 'Backward', dup: 'Duplicate', rm: 'Delete layer', clear: 'New', undo: 'Undo (Ctrl+Z)', redo: 'Redo (Ctrl+Y)', reset: 'Double-click: default', full: 'At most 20 layers.', hint: 'Pick a shape, then drag on the canvas. Layer 1 is at the bottom.', x: 'Left/Right', y: 'Up/Down', w: 'Width', h: 'Height', rot: 'Rotation', k: 'Skew', o: 'Opacity', col: 'Colour', pick: 'Pick or add a shape.', saved: 'Saved in slot', preview: 'On a flagpole' },
 };
 
 export function openFlagDesigner(lang) {
@@ -20,6 +20,7 @@ export function openFlagDesigner(lang) {
       <div class="fz-pv"><canvas width="${FLAG_W / 2}" height="${FLAG_H / 2}" class="fz-pc"></canvas></div><div class="fz-note"></div></section>
     <section class="fz-r"><h3>${t.bg}</h3><label class="fz-c"><input type="color" data-bg>${t.col}</label><div class="fz-ed"></div>
       <h3>${t.slots}</h3><div class="fz-sl"></div><div class="fz-row"><button type="button" data-a="save">${t.save}</button><button type="button" data-a="use">${t.use}</button><button type="button" data-a="clear">${t.clear}</button></div></section></div>`;
+  el.querySelector('header').insertAdjacentHTML('beforeend', `<span class="fz-hs"><button type="button" data-a="undo" title="${t.undo}">↶ ${t.undo.split(" (")[0]}</button><button type="button" data-a="redo" title="${t.redo}">↷ ${t.redo.split(" (")[0]}</button></span>`);
   document.body.appendChild(el);
   const $ = (s) => el.querySelector(s), cv = $('.fz-cv canvas'), g = cv.getContext('2d'), pc = $('.fz-pc'), pg = pc.getContext('2d');
   const thumb = (dz, w = 96, h = 62) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.scale(w / FLAG_W, h / FLAG_H); drawDesign(x, dz); return c; };
@@ -42,8 +43,17 @@ export function openFlagDesigner(lang) {
     $('.fz-note').textContent = note || (store.sel < 0 ? t.none : `${t.using}: ${t.slot} ${store.sel + 1}`);
     paint();
   };
-  const add = (id) => { if (d.l.length >= MAX_LAYERS) { note = t.full; return drawUi(); } note = ''; d.l.push(newLayer(id, ['#e8c33a', '#d8403a', '#f2f2f2', '#2f78ff', '#3aa655'][d.l.length % 5])); cur = d.l.length - 1; drawUi(); };
+  const add = (id) => { if (d.l.length >= MAX_LAYERS) { note = t.full; return drawUi(); } snap(); note = ''; d.l.push(newLayer(id, ['#e8c33a', '#d8403a', '#f2f2f2', '#2f78ff', '#3aa655'][d.l.length % 5])); cur = d.l.length - 1; drawUi(); };
+  // undo / redo: a copy of (design, chosen layer) before every change; a slider drag or a colour pick is one step
+  const past = [], future = [], copy = () => JSON.stringify({ d, cur });
+  const snap = () => { const s = copy(); if (past[past.length - 1] !== s) { past.push(s); if (past.length > 100) past.shift(); } future.length = 0; };
+  const restore = (s) => { const o = JSON.parse(s); d = o.d; cur = o.cur; };
+  const undo = () => { if (!past.length) return; future.push(copy()); restore(past.pop()); drawUi(); };
+  const redo = () => { if (!future.length) return; past.push(copy()); restore(future.pop()); drawUi(); };
+  let gesture = false;
+  const DEF = (a) => [null, 0.5, 0.5, a[0] === 'rect' ? 0.5 : 0.3, a[0] === 'rect' ? 0.35 : 0.46, 0, 0, null, 1];
   const act = {
+    undo, redo,
     up() { if (cur >= 0 && cur < d.l.length - 1) { [d.l[cur], d.l[cur + 1]] = [d.l[cur + 1], d.l[cur]]; cur++; } },
     down() { if (cur > 0) { [d.l[cur], d.l[cur - 1]] = [d.l[cur - 1], d.l[cur]]; cur--; } },
     dup() { if (cur >= 0 && d.l.length < MAX_LAYERS) { const c = cleanLayer([...d.l[cur]]); c[1] += 0.03; c[2] += 0.03; d.l.splice(cur + 1, 0, c); cur++; } },
@@ -53,20 +63,29 @@ export function openFlagDesigner(lang) {
     use() { store.slots[slot] = JSON.parse(JSON.stringify(d)); store.sel = store.sel === slot ? -1 : slot; saveStore(store); note = ''; },
   };
   const close = () => { el.remove(); document.removeEventListener('keydown', onKey, true); };
-  const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  const onKey = (e) => {
+    if (e.key === 'Escape') { e.stopPropagation(); close(); }
+    else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'z' || e.key === 'Z' || e.key === 'y' || e.key === 'Y')) { e.preventDefault(); e.stopPropagation(); (e.key.toLowerCase() === 'y' || e.shiftKey ? redo : undo)(); }
+  };
   document.addEventListener('keydown', onKey, true);
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.classList.contains('fz-x')) return close();
     if (b.dataset.sh) { shape = b.dataset.sh; return add(shape); }
     if (b.dataset.ly) { cur = +b.dataset.ly; return drawUi(); }
-    if (b.dataset.sl) { slot = +b.dataset.sl; const s = store.slots[slot]; if (s) { d = JSON.parse(JSON.stringify(s)); cur = d.l.length - 1; } note = ''; return drawUi(); }
-    if (b.dataset.a) { act[b.dataset.a](); drawUi(); }
+    if (b.dataset.sl) { slot = +b.dataset.sl; const s = store.slots[slot]; if (s) { snap(); d = JSON.parse(JSON.stringify(s)); cur = d.l.length - 1; } note = ''; return drawUi(); }
+    if (b.dataset.a) { if (!['undo', 'redo', 'save', 'use'].includes(b.dataset.a)) snap(); act[b.dataset.a](); if (b.dataset.a !== 'undo' && b.dataset.a !== 'redo') drawUi(); }
   });
   el.addEventListener('input', (e) => {
     const i = e.target;
+    if (!gesture) { snap(); gesture = true; }
     if (i.dataset.bg !== undefined) { d.b = i.value; return paint(); }
     if (i.dataset.f && d.l[cur]) { const n = +i.dataset.f; d.l[cur][n] = n === 7 ? i.value : +i.value; const li = el.querySelector('.fz-ly .on i'); if (li && n === 7) li.style.background = i.value; paint(); }
+  });
+  el.addEventListener('change', () => { gesture = false; });
+  el.addEventListener('dblclick', (e) => { // a slider goes back to its default
+    const i = e.target; if (i.type !== 'range' || !d.l[cur]) return;
+    const n = +i.dataset.f, v = DEF(d.l[cur])[n]; snap(); d.l[cur][n] = v; i.value = v; paint();
   });
   // drag on the canvas: moves the chosen layer; a click picks the top layer under the pointer
   const pos = (e) => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * FLAG_W, ((e.clientY - r.top) / r.height) * FLAG_H]; };
@@ -81,7 +100,7 @@ export function openFlagDesigner(lang) {
   cv.addEventListener('pointerdown', (e) => {
     const [px, py] = pos(e), h = hit(px, py);
     if (h >= 0) cur = h; if (cur < 0 || !d.l[cur]) return drawUi();
-    drag = { px, py, x: d.l[cur][1], y: d.l[cur][2] }; cv.setPointerCapture(e.pointerId); drawUi();
+    snap(); drag = { px, py, x: d.l[cur][1], y: d.l[cur][2] }; cv.setPointerCapture(e.pointerId); drawUi();
   });
   cv.addEventListener('pointermove', (e) => { if (!drag) return; const [px, py] = pos(e); const a = d.l[cur]; a[1] = Math.round((drag.x + (px - drag.px) / FLAG_W) * 1000) / 1000; a[2] = Math.round((drag.y + (py - drag.py) / FLAG_H) * 1000) / 1000; const sx = el.querySelector('[data-f="1"]'), sy = el.querySelector('[data-f="2"]'); if (sx) sx.value = a[1]; if (sy) sy.value = a[2]; paint(); });
   cv.addEventListener('pointerup', () => { drag = null; });

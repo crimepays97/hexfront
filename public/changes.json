@@ -4559,7 +4559,7 @@
     {
       "id": "mosquito-minigun",
       "status": "test",
-      "version": 406,
+      "version": 411,
       "theme": "Einheiten",
       "icon": "unit",
       "title": "Mosquito: Minigun-Ton, 15 Schuss/s, Warmlaufen",
@@ -4576,6 +4576,56 @@
         {
           "sha": "19aa1c8",
           "text": "Mosquito: Minigun-Ton, 15 Schuss/s, Warmlaufen"
+        },
+        {
+          "sha": "bdb8929",
+          "text": "Mosquito: Schwenkbereich 60°"
+        },
+        {
+          "sha": "a9a7690",
+          "text": "Mosquito: Schwenktempo halbiert, weich"
+        }
+      ],
+      "history": [
+        {
+          "id": "mosquito-schwenk",
+          "version": 410,
+          "theme": "Einheiten",
+          "icon": "tank",
+          "title": "Mosquito: Geschütz schwenkt 60°",
+          "what": "Turm und Minigun des Mosquito schwenken 60° insgesamt (30° je Seite). Liegt das Ziel weiter außerhalb, dreht die Wanne mit.",
+          "try": "Einen Mosquito gegen Gegner von der Seite antreten lassen: erst schwenkt nur der Turm, dann dreht die Wanne.",
+          "why": "Bene: der Mosquito-Turm bekommt einen Schwenkbereich von 60°.",
+          "details": [
+            "MINIG in sim.js, Turm dreht um u.go",
+            "60° als Gesamtbereich gelesen (±30°)"
+          ],
+          "commits": [
+            {
+              "sha": "bdb8929",
+              "text": "Schwenkbereich 60°"
+            }
+          ]
+        },
+        {
+          "id": "mosquito-schwenk-weich",
+          "version": 411,
+          "theme": "Einheiten",
+          "icon": "tank",
+          "title": "Mosquito: halbes Schwenktempo, weich",
+          "what": "Das Geschütz des Mosquito schwenkt nur noch halb so schnell, mit leichtem Anfahren und Abbremsen am Anfang und Ende.",
+          "try": "Mosquito gegen Ziele von der Seite: der Turm läuft gleichmäßig an und kommt sanft zum Stehen.",
+          "why": "Bene: Schwenkgeschwindigkeit halbieren, aber flüssig.",
+          "details": [
+            "MINIG.gun 1,1 rad/s, acc 4 rad/s²",
+            "Auch beim Zurückschwenken"
+          ],
+          "commits": [
+            {
+              "sha": "a9a7690",
+              "text": "Schwenktempo weich"
+            }
+          ]
         }
       ]
     },
@@ -4602,7 +4652,7 @@
     {
       "id": "flaggen-designer",
       "status": "test",
-      "version": 408,
+      "version": 409,
       "theme": "Oberfläche",
       "icon": "flag",
       "title": "Flaggen-Designer: eigene Flagge",
@@ -4618,6 +4668,82 @@
         {
           "sha": "209411f",
           "text": "Flaggen-Designer: eigene Flagge"
+        },
+        {
+          "sha": "61f54a0",
+          "text": "Designer-Nachtrag: Reset, Undo/Redo, Banner gedreht"
+        }
+      ],
+      "history": [
+        {
+          "id": "flaggen-designer-2",
+          "version": 409,
+          "theme": "Oberfläche",
+          "icon": "flag",
+          "title": "Designer: Reset, Rückgängig, Banner gedreht",
+          "what": "Doppelklick auf einen Regler setzt ihn zurück; Rückgängig und Wiederholen (Knöpfe, Strg+Z, Strg+Y). Auf hochkantigen Bannern sitzt das Bild jetzt richtig: das ganze Bild um 90° im Uhrzeigersinn gedreht.",
+          "try": "Im Designer einen Regler ändern und doppelklicken, Strg+Z/Strg+Y. Im Spiel ein gehaltenes Haus mit Banner ansehen.",
+          "why": "Bene: beim Playtest stimmte hochkant die Position nicht.",
+          "details": [
+            "Undo bis 100 Schritte",
+            "Banner-Mapping im Shader"
+          ],
+          "commits": [
+            {
+              "sha": "61f54a0",
+              "text": "Designer-Nachtrag"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fraktions-hauptgebaeude",
+      "status": "test",
+      "version": 412,
+      "theme": "Basis",
+      "icon": "building",
+      "title": "Hauptgebäude für jede Fraktion",
+      "what": "Jede Basis hat ein eigenes Hauptgebäude, passend zur gewählten Fraktion: Terra Firma ein UNO-Hochhaus, Krasny Vektor zwei verspiegelte Glaszylinder nach dem Wagner-Center, das Kartell eine Hacienda mit Pool und Goons, die auf dem Anwesen patrouillieren, die Rebellen ein Tunnel im Erdhügel mit Sandsäcken, Kisten und Fässern davor. Reine Kulisse.",
+      "try": "Ein Spiel gegen den Bot mit je einer Fraktion starten und zur eigenen Basis zoomen: das Hauptgebäude steht hinter den Hofgebäuden, vor der Waffenfabrik. Alle vier sieht man auch in der Modell-Galerie.",
+      "why": "Bene: jede Fraktion soll ein eigenes Hauptgebäude haben.",
+      "details": [
+        "base-hq.js, Platz HQ_AT in rt.js",
+        "Fraktion wird an die Basis durchgereicht",
+        "Goons laufen Runden (animiert)",
+        "Maße und Ausstattung von der KI gewählt"
+      ],
+      "commits": [
+        {
+          "sha": "8b3e399",
+          "text": "Hauptgebäude für jede Fraktion"
+        }
+      ]
+    },
+    {
+      "id": "forschungsbaeume",
+      "status": "test",
+      "version": 414,
+      "theme": "Forschung",
+      "icon": "flask",
+      "title": "Forschungsbäume je Fraktion",
+      "what": "Jede Fraktion (Terra Firma, Kartell, Krasny Vektor, Rebellen) hat einen eigenen Forschungsbaum nach dem Konzept-PDF: drei Stufen (20/30/45 s), Voraussetzungen und eine endgültige Weiche kurz vor der Spitze. Der Baum öffnet sich groß per Klick auf das Hauptgebäude. Dazu die Balance-Änderungen: Gazprom 1 Mio mit Voraussetzung OPEC, Anwerbekampagne 500k für −15 %.",
+      "try": "Gegen den Bot starten, auf das eigene Hauptgebäude klicken: der Baum erscheint. Forschungszentrum bauen, Geld per Cheat geben, etwas erforschen und prüfen, dass die zweite Weichenspitze danach gesperrt ist. Aurora hat noch keinen Baum.",
+      "why": "Bene: Forschungs-Konzept je Fraktion umsetzen.",
+      "details": [
+        "research-tree.js (Daten und Regeln), research-view.js (Fenster)",
+        "Effekte in rt.js, sim.js, rt-cards.js, houses.js",
+        "Viele Texte und Zahlen ohne Vorgabe von der KI gewählt",
+        "Waffenfabrik ist jetzt ein kaufbares Gebäude (400.000 $) und Voraussetzung für den Panzer-Zweig (Terra Firma) sowie Automatlader und Ölwalze (Krasny Vektor)"
+      ],
+      "commits": [
+        {
+          "sha": "5a4c375",
+          "text": "Forschungsbäume je Fraktion"
+        },
+        {
+          "sha": "1c2c10d",
+          "text": "Waffenfabrik als Gebäude, Voraussetzung für Panzer-Forschungen"
         }
       ]
     }

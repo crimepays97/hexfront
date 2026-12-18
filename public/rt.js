@@ -7,6 +7,7 @@ import { HOUSE, bossCarStep, bossIn, extortPay, extortRate, houseStep, makeHouse
 import { houseUpBook, houseUpCheck, houseUpStep, UP } from "./house-up.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
+import { NEEDS_FACT, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
 import { cardPrice, chipPrice, FORT_CARDS, fortOpen, placesOf, researchOpen, REK, TIER, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
 
 export const RT = {
@@ -46,7 +47,7 @@ export const RT = {
   oilPrice: 25, // money for one oil sold: 2.500 for a lot of 100
   chipPrice: 100, // money for one microchip sold: 10.000 for a lot of 100 (Ben 17.12.2026)
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
-  buildCost: { chip: 150_000, lab: 200_000, sat: 500_000, meth: 2_000_000 }, // meth: the drug lab, only the Cartel (Bene 18.12.2026)
+  buildCost: { chip: 150_000, lab: 200_000, sat: 500_000, meth: 2_000_000, fact: 400_000 }, // meth: the drug lab, only the Cartel (Bene 18.12.2026)
   methRate: 15_000, // $/s of a standing drug lab
   strikeCool: 60 * 60,
   tacGrow: 1.5, // gunship and atom bomb: every use makes the next one of this side 50 % dearer (tacPrice)
@@ -55,10 +56,10 @@ export const RT = {
   empCool: 60 * 60,
   // research center: every research is bought once per team, takes researchTicks and then works, also on units already in the field
   researchTicks: 20 * 60,
-  research: { kevlar: 500_000, diy: 250_000, napalm: 250_000, stim: 500_000, armor: 750_000, combat: 250_000, opec: 1_000_000, gazprom: 500_000, recruit: 300_000, koks: 300_000, warhead: 500_000, fort2: 600_000, fort3: 1_200_000 }, // fort2/fort3: all emplacements to level 2 / 3 (needs fort2), see befestigungs-level.md
+  research: RESEARCH_BASE, // every key and its base price (research-tree.js: the price can differ per faction, researchCost)
   buildTicks: 5 * 60, // emplacements and yard buildings take 5 s to go up
   /** Money is booked every this many ticks (0.2 s). */
-  gazprom: 1_000, // research of Krasny Vektor: money per second for every level of the own oil tower
+  gazprom: 800, // research of Krasny Vektor: money per second for every level of the own oil tower (concept 18.12.2026: 800 for 1,000,000 with a precondition; was 1,000 for 500,000)
   payTicks: 12, // ticks: after an air strike the next one of that team waits 30 s
   gnssLock: 60 * 60, // ticks after ordering or cancelling the licence before it can be switched again
   gnssCost: 2_500, // money per second for the GNSS satellite licence (satellite station): it lifts the fog over the enemy half
@@ -75,12 +76,13 @@ export const RT = {
 export const YARD = { oil: { back: 720, side: -1150 }, chip: { back: 720, side: -540 }, lab: { back: 720, side: 540 }, sat: { back: 720, side: 1150 }, meth: { back: 720, side: 0 } };
 /** The buildings of the yard are drawn this much larger than their kit sizes (looks only). */
 export const YARD_SCALE = 1.5;
+export const HQ_AT = { back: 1180, side: -800 }; // the head quarters of the faction (base-hq.js), between the yard and the weapons factory
 /** The two works at the back of every yard (base-military.js): scenery, they cannot be bought, hit or used. */
 export const WORKS = { factory: { back: 1800, side: -900 }, airfield: { back: 1850, side: 780 } };
 /** Field position of a building site of a team. */
 export const sitePos = (team, key) => ({ x: team === 0 ? -YARD[key].back : RT.w + YARD[key].back, y: RT.h / 2 + (team === 0 ? 1 : -1) * YARD[key].side });
 /** Field position of one of the two works at the back. */
-export const worksPos = (team, key) => ({ x: team === 0 ? -WORKS[key].back : RT.w + WORKS[key].back, y: RT.h / 2 + (team === 0 ? 1 : -1) * WORKS[key].side });
+export const worksPos = (team, key) => { const W = WORKS[key] ?? HQ_AT; return { x: team === 0 ? -W.back : RT.w + W.back, y: RT.h / 2 + (team === 0 ? 1 : -1) * W.side }; };
 /** Where a wave can be centred (the whole row stays on the field). */
 export const clampSpawnY = (y) => Math.max(RT.spawnHalf, Math.min(RT.h - RT.spawnHalf, y));
 
@@ -92,15 +94,29 @@ export const workerPrice = (n) => {
 };
 export const oilRate = (b, team) => RT.oilRate[b.oilLv[team]] * (b.research?.[team]?.opec ? 1.5 : 1);
 export const VEHICLE = { bab: 1, btr: 1, mas: 1, tgr: 1, apc: 1, vos: 1, hal: 1, vol: 1, lob: 1, kol: 1, zar: 1, shm: 1, mini: 1, tec: 1, dro: 1, dhe: 1, bmb: 1 }; // the units active armor hardens
-/** Kevlar (infantry) and active armor (vehicles): 20 % more health, once per unit. Done here, not in the order, so the preview never touches units. */
+/** The key of a unit in the research rules: its card, or its weapon (soldier) or type. */
+const ukey = (u) => u.card ?? (u.t === "sol" ? u.w : u.t);
+const HP_BY = { // research -> unit keys and the health factor (concept 18.12.2026)
+  stahl: [["mas", 1.25], ["kol", 1.15]], luftkampf: [["mini", 1.15], ["dro", 1.15]], westen: [["uzi", 1.3], ["smu", 1.3], ["erp", 1.3], ["bik", 1.3]], kuh: [["nar", 1.35], ["bik", 1.25]], junta: [["apc", 1.2], ["shm", 1.2], ["hal", 1.2]],
+  walze: [["zar", 1.2], ["btr", 1.2], ["lob", 1.2], ["bab", 1.2]], volk: [["gue", 1.25], ["mol", 1.25], ["rkt", 1.25], ["rsn", 1.25]], platten: [["pkr", 1.2], ["plz", 1.2], ["dhe", 1.2]], kav: [["gur", 1.2]], stuetz: [["tun", 4]],
+};
+/** Health factor of a unit from the research of its team: Kevlar (infantry) and active armor (vehicles) +20 %, plus the ones of HP_BY, together at most +75 %. */
+export function hpFactor(r, u) {
+  if (!r) return 1;
+  let f = u.t === "sol" ? (r.kevlar ? 1.2 : 1) : VEHICLE[u.t] && r.armor ? 1.2 : 1;
+  const k = ukey(u);
+  for (const key in HP_BY) if (r[key]) for (const [c, v] of HP_BY[key]) if (c === k) f *= v;
+  return Math.min(u.t === "tun" ? 4 : 1.75, f); // the tunnel entrance (stuetz) is the one exception
+}
+/** Health from research, once per step: a unit grows by the ratio of the new to the old factor (u.rf), so a later research also lifts the units already in the field. Done here, not in the order, so the preview never touches units. */
 function harden(b) {
   for (const u of b.units) {
-    if (u.boost || u.dead) continue;
-    const r = b.research[u.team];
-    if (u.t === "sol" ? !r.kevlar : !(VEHICLE[u.t] && r.armor)) continue;
-    u.boost = true;
-    u.mh *= 1.2;
-    u.hp *= 1.2;
+    if (u.dead) continue;
+    const f = hpFactor(b.research[u.team], u), cur = u.rf ?? 1;
+    if (f === cur) continue;
+    u.rf = f; u.boost = true;
+    u.mh *= f / cur;
+    u.hp *= f / cur;
   }
 }
 /** Fortification level of a team: 1, or 2 / 3 after the research. */
@@ -116,10 +132,13 @@ function fortLevels(b) {
   }
 }
 /** Oil per second the living motorized units of a team burn. */
-export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (u.team === team && !u.dead && !u.home && !u.empty ? (UNITS[u.t].fuel ?? 0) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0) : 0), 0); // lit: a flamethrower that is shooting // home: gone (reached the enemy base, a revived wreck whose time is up)
+const WALZE = new Set(["zar", "btr", "lob", "bab"]);
+/** Oil use of a vehicle with the research: Sparsame Motoren −20 %, Ölwalze +25 % for its four vehicles. */
+const fuelMul = (r, u) => (r?.motoren ? 0.8 : 1) * (r?.walze && WALZE.has(u.t) ? 1.25 : 1);
+export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (u.team === team && !u.dead && !u.home && !u.empty ? (UNITS[u.t].fuel ?? 0) * fuelMul(b.research?.[team], u) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0) : 0), 0); // lit: a flamethrower that is shooting // home: gone (reached the enemy base, a revived wreck whose time is up)
 /** Price of the next level of the oil tower, or null at the highest one. */
 export const oilNext = (b, team) => (b.oilLv[team] < facMods(b.factions?.[team]).oilMax ? RT.oilCost[b.oilLv[team]] ?? null : null);
-export const chipRate = (b, team) => RT.chipRate[b.chipLv[team]];
+export const chipRate = (b, team) => RT.chipRate[b.chipLv[team]] * (b.research?.[team]?.fabrik ? 1.3 : 1); // fabrik (Fertigungsautomatisierung): +30 %
 export const chipNext = (b, team) => RT.chipCost[b.chipLv[team]] ?? null;
 
 /** What a unit card spawns. */
@@ -191,6 +210,7 @@ export function createRt(seed, opts = {}) {
   b.lab = [false, false];
   b.sat = [false, false];
   b.meth = [false, false]; // the drug lab of the Cartel
+  b.fact = [false, false]; // the weapons factory (400,000): the armour research needs it (Bene 18.12.2026)
   b.gnss = [false, false];
   b.gnssAt = [-1e9, -1e9]; // tick of the last order or cancellation (RT.gnssLock)
   b.works = [{}, {}]; // yard buildings going up: key -> ticks left
@@ -339,7 +359,7 @@ function applyOne(b, team, a) {
   if (TACTICS.includes(a?.type) && b.tactics?.[team] && !b.tactics[team].includes(a.type)) return "tactic"; // not one of the two chosen strikes
   if (a?.type === "strike") {
     if (!Number.isFinite(a.x) || !Number.isFinite(a.y)) return "bad";
-    if (b.tick - b.strikeAt[team] < RT.strikeCool) return "cool";
+    if (b.tick - b.strikeAt[team] < coolOf(b, team, RT.strikeCool)) return "cool";
     if (b.money[team] < cardPrice("strike")) return "money";
     b.strikeAt = b.strikeAt.map((v, i) => (i === team ? b.tick : v)); // new array: rtPreview works on a shallow copy
     b.money[team] -= cardPrice("strike");
@@ -352,7 +372,7 @@ function applyOne(b, team, a) {
     return null;
   }
   if (a?.type === "gunship") {
-    if (b.tick - b.gunAt[team] < RT.gunCool) return "cool";
+    if (b.tick - b.gunAt[team] < coolOf(b, team, RT.gunCool)) return "cool";
     if (b.money[team] < tacPrice(b, team, "gunship")) return "money";
     b.gunAt = b.gunAt.map((v, i) => (i === team ? b.tick : v)); // new arrays: rtPreview works on a shallow copy
     b.money[team] -= tacPrice(b, team, "gunship");
@@ -362,7 +382,7 @@ function applyOne(b, team, a) {
   }
   if (a?.type === "nuke") {
     if (!Number.isFinite(a.x) || !Number.isFinite(a.y)) return "bad";
-    if (b.tick - b.nukeAt[team] < RT.nukeCool) return "cool";
+    if (b.tick - b.nukeAt[team] < coolOf(b, team, RT.nukeCool)) return "cool";
     if (b.money[team] < tacPrice(b, team, "nuke")) return "money";
     b.nukeAt = b.nukeAt.map((v, i) => (i === team ? b.tick : v)); // new arrays: rtPreview works on a shallow copy
     b.money[team] -= tacPrice(b, team, "nuke");
@@ -382,7 +402,7 @@ function applyOne(b, team, a) {
   }
   if (a?.type === "emp") {
     if (!Number.isFinite(a.x) || !Number.isFinite(a.y)) return "bad";
-    if (b.tick - b.empAt[team] < RT.empCool) return "cool";
+    if (b.tick - b.empAt[team] < coolOf(b, team, RT.empCool)) return "cool";
     if (b.money[team] < cardPrice("emp")) return "money";
     b.empAt = b.empAt.map((v, i) => (i === team ? b.tick : v)); // new arrays: rtPreview works on a shallow copy
     b.money[team] -= cardPrice("emp");
@@ -393,15 +413,21 @@ function applyOne(b, team, a) {
   if (a?.type === "research") {
     if (!Object.hasOwn(RT.research, a.key) || !b.lab[team]) return "bad";
     if (!researchOpen(a.key, b.factions?.[team])) return "faction"; // a research for other factions' units
+    const fac = b.factions?.[team];
     if (a.key === "fort3" && !b.research[team].fort2) return "bad"; // level 3 needs level 2 first
     if (b.research[team][a.key] || b.study[team][a.key]) return "built";
-    if (b.money[team] < RT.research[a.key]) return "money";
-    b.money[team] -= RT.research[a.key];
-    b.study = b.study.map((s, i) => (i === team ? { ...s, [a.key]: RT.researchTicks } : s)); // new objects: rtPreview works on a shallow copy
+    const why = researchBlock(a.key, fac, b.research[team], b.study[team]); // a precondition is missing, or the other top of the fork was chosen
+    if (why) return why;
+    if (NEEDS_FACT.has(a.key) && !b.fact?.[team]) return "fact"; // the weapons factory must stand
+    if (a.key === "herrschaft" && b.airLv[team] < 2) return "air"; // air supremacy needs three landing places
+    const cost = researchCost(a.key, fac);
+    if (b.money[team] < cost) return "money";
+    b.money[team] -= cost;
+    b.study = b.study.map((s, i) => (i === team ? { ...s, [a.key]: researchTime(a.key, fac) } : s)); // new objects: rtPreview works on a shallow copy
     return null;
   }
   if (a?.type === "build") {
-    if (!Object.hasOwn(YARD, a.key)) return "bad";
+    if (!Object.hasOwn(YARD, a.key) && a.key !== "fact") return "bad";
     if (a.key === "meth" && b.factions?.[team] !== "cartel") return "faction"; // the drug lab is exclusive to the Cartel
     if (a.key === "chip" && b.factions?.[team] === "freedom") return "faction"; // the Rebels have no microchips: they collect scrap
     if (b.works[team][a.key] || (a.key === "oil" ? b.oilLv[team] > 0 : b[a.key][team])) return "built";
@@ -484,7 +510,7 @@ function applyOne(b, team, a) {
     if (a.on && !b.sat[team]) return "bad";
     if (a.on && b.money[team] < gnssPrice(b, team)) return "money";
     if (a.on === b.gnss[team]) return null;
-    if (b.tick - b.gnssAt[team] < RT.gnssLock) return "gnsslock";
+    if (b.tick - b.gnssAt[team] < gnssLockOf(b, team)) return "gnsslock";
     b.gnssAt = b.gnssAt.map((v, i) => (i === team ? b.tick : v));
     b.gnss = b.gnss.map((v, i) => (i === team ? a.on : v)); // new array: rtPreview works on a shallow copy
     return null;
@@ -558,7 +584,7 @@ function spawnQueue(b, team, ev) {
       // each row is centred on the arrow, also a row that is not full
       const inRow = Math.min(RT.rowSize, total - row * RT.rowSize);
       const y = ex ? Math.max(60, Math.min(RT.h - 60, ex.y + (col - (inRow - 1) / 2) * 84)) : b.spawnY[team] + (col - (inRow - 1) / 2) * 84;
-      for (const [ox, oy] of key === "rek" ? REK.off : [[0, 0]]) { // the squad of Krasny Vektor: three men round the place of one
+      for (const [ox, oy] of key === "rek" ? (b.research[team].wehr ? [...REK.off, [-60, 0]] : REK.off) : [[0, 0]]) { // wehr (Wehrpflicht-Dekret): four men on a card // the squad of Krasny Vektor: three men round the place of one
         const u = simUnit(b, { id: b.nid++, ...spawnOf(key), team, x: x + fwd * ox, y: y + oy }, b.rng() * 0.5);
         u.born = b.tick;
         u.card = key;
@@ -571,7 +597,7 @@ function spawnQueue(b, team, ev) {
           const car = simUnit(b, { id: b.nid++, t: "bsv", team, x: u.x, y: u.y }, 0);
           // no born: the car does not run out while it carries them
           car.cargo = [u];
-          for (let i = 0; i < BOSS.guards; i++) {
+          for (let i = 0; i < BOSS.guards + (b.research?.[team]?.capo ? 2 : 0); i++) { // capo decree: 7 guards
             const g = simUnit(b, { id: b.nid++, t: "sol", w: "uzi", team, x: u.x, y: u.y }, b.rng() * 0.5);
             g.card = "uzi"; g.esc = u.id; g.esi = i; g.born = b.tick;
             car.cargo.push(g);
@@ -693,12 +719,28 @@ export const spawnExit = (b, team) => b.units.find((u) => u.team === team && u.t
 /** What a yard building costs this team (a faction can make it cheaper). */
 export const buildPrice = (b, team, key) => RT.buildCost[key] * (key === "sat" ? (b.fac?.[team]?.sat ?? 1) : 1);
 /** Money per second of the GNSS licence for this team. */
-export const gnssPrice = (b, team) => RT.gnssCost * (b.fac?.[team]?.gnss ?? 1);
+export const gnssPrice = (b, team) => RT.gnssCost * (b.fac?.[team]?.gnss ?? 1) * (b.research?.[team]?.uplink ? 0.6 : 1); // uplink (Satelliten-Uplink): −40 %
+/** Ticks the GNSS licence cannot be switched after an order (30 s with the uplink). */
+export const gnssLockOf = (b, team) => (b.research?.[team]?.uplink ? RT.gnssLock / 2 : RT.gnssLock);
+/** Cooldown of a tactic in ticks: the seasoned staff (stab) takes 25 % off. */
+export const coolOf = (b, team, base) => (b.research?.[team]?.stab ? Math.round(base * 0.75) : base);
 
 /** Income per second of a team now. */
 /** The deployment limit of a team: 30, and 40 while its Cartel boss is moved in (Bene 18.12.2026). */
-export const maxQueueOf = (b, team) => RT.maxQueue + (bossIn(b, team) ? BOSS.queue : 0);
-export const rate = (b, team) => (RT.income + (b.fac?.[team]?.income ?? 0) + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1) + (b.research?.[team]?.gazprom ? b.oilLv[team] * RT.gazprom : 0)) * (b.bonusOf[team] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + BOSS.income : 1) + extortRate(b, team, EXT.rate) + (b.meth?.[team] ? RT.methRate : 0); // the drug lab and the racketeers' take is part of the income (no bonus on it)
+export const maxQueueOf = (b, team) => RT.maxQueue + (bossIn(b, team) ? BOSS.queue : 0) + (b.research?.[team]?.supply ? 4 : 0); // supply (Nachschubkette): +4 places
+/** Money per second from research that depends on the state of the game: bribes (per held house), interest on the balance (concept 18.12.2026). */
+export function researchIncome(b, team) {
+  const r = b.research?.[team];
+  if (!r) return 0;
+  let m = 0;
+  const held = b.hz?.n?.[team] ?? 0;
+  if (r.schmier) m += Math.min(3000, held * (r.pax ? 160 : 60)); // Schmiergeld-Netz: 60 per house (100 more with Pax Mafiosa)
+  if (r.konto) m += Math.min(r.pax ? 3000 : 2000, Math.max(0, b.money[team]) * 0.0015); // Schwarzgeld-Konto: 0.15 % of the balance per second
+  return m;
+}
+export const extortPer = (b, team) => (b.research?.[team]?.pax ? 1000 : b.research?.[team]?.erpresserring ? 700 : EXT.rate);
+export const bossIncome = (b, team) => (b.research?.[team]?.capo ? 0.3 : BOSS.income);
+export const rate = (b, team) => (RT.income + (b.fac?.[team]?.income ?? 0) + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1) + (b.research?.[team]?.gazprom ? b.oilLv[team] * RT.gazprom : 0) + researchIncome(b, team)) * (b.bonusOf[team] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) + (b.meth?.[team] ? RT.methRate : 0); // the drug lab and the racketeers' take is part of the income (no bonus on it)
 
 /** One tick of construction: emplacements become ready, finished yard buildings start to work. */
 function construct(b, ev) {
@@ -766,7 +808,7 @@ export function rtStep(b, ev = []) {
   if (b.tick % RT.payTicks === 0) { // money is booked in steps of 0.2 s: income in, the GNSS licence out
     const dt = RT.payTicks * DT;
     for (const team of [0, 1]) b.chips[team] += chipRate(b, team) * dt; // microchips from the chip factory
-    extortPay(b, dt, EXT.rate, ev); // the Cartel's racketeers at their houses
+    extortPay(b, dt, (t) => extortPer(b, t), ev); // the Cartel's racketeers at their houses
     for (const team of [0, 1]) { b.money[team] += rate(b, team) * dt; b.st.income[team] += rate(b, team) * dt; }
     for (const team of [0, 1]) if (b.gnss[team]) { // the licence lapses when the money runs out
       if (b.money[team] >= gnssPrice(b, team) * dt) { b.money[team] -= gnssPrice(b, team) * dt; b.st.gnssPaid[team] += gnssPrice(b, team) * dt; }
@@ -787,7 +829,7 @@ export function rtStep(b, ev = []) {
     if ((u.team === 0 ? u.x - (RT.w - RT.zone) : RT.zone - u.x) <= 0) continue;
     const p = u.card === "rek" ? REK.through : HOUSE.through[tierPoints(u)] ?? 0; // a recruit is worth less than his tier: three of them come on one card
     b.town[u.team] += p;
-    if (WEAPONS[u.w]?.smug) { b.money[u.team] += SMUG.pay; ev.push({ k: "bounty", team: u.team, id: u.id, x: u.x, y: u.y, air: 0, amount: SMUG.pay }); } // the Smuggler's cargo is paid
+    if (WEAPONS[u.w]?.smug) { const pay = b.research?.[u.team]?.fracht ? 150_000 : SMUG.pay; b.money[u.team] += pay; ev.push({ k: "bounty", team: u.team, id: u.id, x: u.x, y: u.y, air: 0, amount: pay }); } // the Smuggler's cargo is paid
     u.home = true; u.through = true;
     ev.push({ k: "home", u }, { k: "through", team: u.team, pts: p, x: u.x, y: u.y });
   }
@@ -813,7 +855,7 @@ export function rtStep(b, ev = []) {
  *  what the rules would refuse. The match itself is not touched. */
 export function rtPreview(b, team, pending = []) {
   const p = {
-    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], airLv: [...b.airLv], chip: [...b.chip], chips: [...b.chips], scrap: [...b.scrap], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], meth: [...b.meth], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
+    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], airLv: [...b.airLv], chip: [...b.chip], chips: [...b.chips], scrap: [...b.scrap], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], meth: [...b.meth], fact: [...b.fact], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
     workers: [...b.workers], spawnY: [...b.spawnY], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
   };
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);
@@ -849,7 +891,7 @@ export function clockTick(c, t) {
 export function rtValid(a) {
   if (a?.type === "queue") return UNIT_CARDS.includes(a.key) && (a.d === 1 || a.d === -1) && (a.n === undefined || (Number.isInteger(a.n) && a.n >= 1 && a.n <= 1000));
   if (a?.type === "fort") return FORT_CARDS.includes(a.key) && Number.isFinite(a.x) && Number.isFinite(a.y) && (a.key !== "tun" || (Number.isFinite(a.x2) && Number.isFinite(a.y2)));
-  if (a?.type === "build") return Object.hasOwn(YARD, a.key);
+  if (a?.type === "build") return Object.hasOwn(YARD, a.key) || a.key === "fact";
   if (a?.type === "strike") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "emp") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "research") return Object.hasOwn(RT.research, a.key);
