@@ -3680,7 +3680,7 @@
     {
       "id": "hq-modus",
       "status": "test",
-      "version": 386,
+      "version": 389,
       "theme": "Optionen",
       "icon": "✨",
       "title": "High-Quality-Modus",
@@ -3720,6 +3720,10 @@
         {
           "sha": "3ea60e3",
           "text": "Büsche neu gebaut, in allen Modi: Zweige mit vielen kleinen Blättern statt grüner Klumpen. Tontöpfe im HQ-Modus mit Lehm-Oberfläche."
+        },
+        {
+          "sha": "44b0c6d",
+          "text": "Fahnen und Banner bewegen sich passend zu ihrer Befestigung, mit beleuchteten Falten, Ösen und Knauf. Laternen leuchten im HQ-Modus selbst."
         }
       ],
       "history": [
@@ -3856,6 +3860,27 @@
             {
               "sha": "3ea60e3",
               "text": "Büsche neu gebaut, in allen Modi: Zweige mit vielen kleinen Blättern statt grüner Klumpen. Tontöpfe im HQ-Modus mit Lehm-Oberfläche."
+            }
+          ]
+        },
+        {
+          "id": "fahnen-banner-laternen",
+          "version": 389,
+          "theme": "Welt",
+          "icon": "🚩",
+          "title": "Fahnen, Banner und Laternen",
+          "what": "Fahnen wehen vom Mast weg, die untere Ecke hängt nach, bei Flaute hängen sie durch. Banner hängen am Arm und pendeln, unten stärker. Die Falten werfen Licht und Schatten. Am Mast sieht man Knauf und Bindungen, am Banner Ösen und eine Strebe. Im High-Quality-Modus leuchten die Laternen von selbst.",
+          "try": "Auf ein Hausdach mit Fahne oder Banner zoomen und einige Sekunden zusehen; im High-Quality-Modus eine Laterne im Schatten ansehen.",
+          "why": "Ben: Banner und Flaggen sollen sich richtig bewegen, passend zu ihrer Befestigung; kleine Deko soll zum High-Quality-Modus passen.",
+          "details": [
+            "Gilt in allen Modi; im Performance-Modus stehen die Tücher still wie bisher",
+            "Teamfarbe der Tücher unverändert",
+            "Reifen, Tontöpfe, Markisen und Topfpflanzen sind noch nicht überarbeitet"
+          ],
+          "commits": [
+            {
+              "sha": "44b0c6d",
+              "text": "Fahnen und Banner bewegen sich passend zu ihrer Befestigung, mit beleuchteten Falten, Ösen und Knauf. Laternen leuchten im HQ-Modus selbst."
             }
           ]
         }
