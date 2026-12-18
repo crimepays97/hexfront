@@ -2107,7 +2107,7 @@
     {
       "id": "kartell-support",
       "status": "test",
-      "version": 318,
+      "version": 319,
       "theme": "Einheiten",
       "icon": "🚙",
       "title": "Kartell: Schmuggler und Schutzgelderpresser",
@@ -2136,6 +2136,10 @@
         {
           "sha": "9720eed",
           "text": "Schmuggler nimmt Häuser auf dem Weg ein"
+        },
+        {
+          "sha": "d74fdb1",
+          "text": "Schmuggler rennt durch, ohne anzuhalten"
         }
       ],
       "history": [
@@ -2182,22 +2186,22 @@
           ]
         },
         {
-          "id": "schmuggler-haeuser",
+          "id": "schmuggler-rennt",
+          "version": 319,
           "theme": "Einheiten",
           "icon": "uzi",
-          "title": "Schmuggler nimmt Häuser ein",
-          "what": "Der Schmuggler rennt nicht mehr einfach an Häusern vorbei: Er nimmt ein Haus in Reichweite ein und läuft dann weiter zum gegnerischen Ende.",
-          "try": "Schmuggler bestellen und auf dem Weg beobachten: er hält an einem freien Haus, nimmt es ein und rennt weiter.",
-          "why": "Bene: Schmuggler rennen nur durch.",
+          "title": "Schmuggler rennt durch, ohne anzuhalten",
+          "what": "Der Schmuggler nimmt keine Häuser ein und bleibt nie stehen. Auch die kurzen Pausen an Häuserecken in der Stadt fallen weg, die normale Soldaten machen.",
+          "try": "Schmuggler bestellen: er läuft ohne Halt durch die Stadt bis zum gegnerischen Ende.",
+          "why": "Bene: das Rennen ist gewollt.",
           "details": [
-            "Wie jede Bodeneinheit, danach wieder Lauf zur Linie",
-            "Das Geld bekommt er nur, wenn er die Linie erreicht"
+            "Keine Haus-Ziele",
+            "Keine Umschau-Pausen in der Stadt"
           ],
-          "version": 318,
           "commits": [
             {
-              "sha": "9720eed",
-              "text": "Schmuggler nimmt Häuser auf dem Weg ein"
+              "sha": "d74fdb1",
+              "text": "Schmuggler rennt durch, ohne anzuhalten"
             }
           ]
         }
