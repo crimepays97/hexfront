@@ -15,7 +15,7 @@ import { SKY_GLSL } from './sky-env.js';
 import { GLASS } from '../world-mats.js';
 
 // chosen by the AI: mirror strength straight on, how much of the lit pane colour stays, how far the mirrored direction is lifted, strength of the mirror picture
-const F0 = 0.1, KEEP = 0.72, LIFT = 0.9, UP = 0.1, GAIN = 0.95;
+const F0 = 0.1, KEEP = 0.55, LIFT = 0.9, UP = 0.1, GAIN = 0.5;
 const f = (v) => v.toFixed(3);
 const FAKE = /[ \t]*if \(hqIsGlass > 0\.5\) \{ float fr = [^\n]*\n/; // the fixed sky tint of hq-tex.js: replaced, if its text is still the one known here (else both add up, a little brighter)
 const BLOCK = `
@@ -57,7 +57,7 @@ register('glass', {
   init(ctx) { const s = { ctx, hooked: new Map(), n: 0 }; find(s); return s; },
   update(s) { if (++s.n % 45 === 0) find(s); }, // houses and bases are built and rebuilt while the game runs, and the pictures of hq-tex.js arrive late
   dispose(s) {
-    for (const [m, h] of s.hooked) { m.onBeforeCompile = h.prev; m.customProgramCacheKey = h.key; delete m.userData.hqGlass; m.needsUpdate = true; }
+    for (const [m, h] of s.hooked) { m.onBeforeCompile = h.prev; m.customProgramCacheKey = h.key; delete m.userData.hqGlass; m.dispose(); m.needsUpdate = true; } // dispose(): the program with the mirror step is let go at once, also of panes that are not in view (they compile again when drawn)
     s.hooked.clear();
   },
 });

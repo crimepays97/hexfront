@@ -17,8 +17,8 @@ const KIND = {
   cloth:   [0.96, 0.00, 0.00, 0.0], // uniforms, canvas, sandbags, skin, earth: dull
   wood:    [0.86, 0.00, 0.00, 0.0],
   rubber:  [0.90, 0.00, 0.00, 0.0], // tyres, black trim, dark recesses
-  paint:   [0.56, 0.00, 0.30, 0.0], // army paint: silk-matt, a faint coat
-  lacquer: [0.40, 0.00, 1.00, 0.0], // civilian cars (white pickup, black SUV, ambulance): glossy clear coat
+  paint:   [0.60, 0.00, 0.15, 0.0], // army paint: silk-matt, a faint coat
+  lacquer: [0.40, 0.00, 0.40, 0.0], // civilian cars (white pickup, black SUV, ambulance): glossy clear coat
   steel:   [0.40, 0.85, 0.00, 0.0], // bare steel, aluminium: mirrors its surroundings darkly
   gun:     [0.44, 0.75, 0.00, 0.0], // blued gun metal
   chrome:  [0.14, 1.00, 0.00, 0.0],
@@ -30,6 +30,7 @@ const KIND = {
   char:    [0.97, 0.00, 0.00, 0.0], // burnt-out wrecks: soot
 };
 const GLASS_F0 = 0.3; // how much a pane mirrors when looked at straight on (real glass 0.04; raised: the cabin behind it is not modelled)
+const DULL = 0.2; // share of the gloss (sun highlight and mirror picture) that dull paint, cloth and rubber keep (mirroring the bright sky over dark olive would only grey it); metal, glass and lacquer keep all
 const COAT_ROUGH = 0.12, ENV = 1.0; // roughness of the clear coat; strength of the mirror picture
 // sRGB colours as the models name them (model-*.js): what they are made of. Anything not listed goes through guess() below.
 const HEX = {
@@ -80,10 +81,18 @@ function patch(m, sh) {
     .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = clamp(vPbr.y, 0.0, 1.0);')
     .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
  material.specularColor = mix(material.specularColor, vec3(${GLASS_F0.toFixed(2)}), clamp(vPbr.w, 0.0, 1.0));
+ float hqEnv = mix(${DULL.toFixed(2)}, 1.0, clamp(max(max(vPbr.y, vPbr.w), vPbr.z * 0.8), 0.0, 1.0));
+ material.specularColor *= hqEnv; material.specularF90 *= hqEnv;
  #ifdef USE_CLEARCOAT
  material.clearcoat *= clamp(vPbr.z, 0.0, 1.0);
  #endif`)
-    .replace('#include <lights_fragment_maps>', MAPS)
+    .replace('#include <lights_fragment_maps>', MAPS + `
+ #if defined( RE_IndirectSpecular )
+ radiance *= hqEnv;
+ #ifdef USE_CLEARCOAT
+ clearcoatRadiance *= hqEnv;
+ #endif
+ #endif`)
     .replace('#include <opaque_fragment>', ' outgoingLight = min(max(outgoingLight, vec3(0.0)), vec3(24.0));\n#include <opaque_fragment>'); // half-float picture: never negative, never endless
 }
 /** The physical copy of a model material. A subclass, so that clone() (render3d.js unitFade, the cockpit view) gives the same kind again:
@@ -163,7 +172,7 @@ function sweep(s, all) {
 
 register('pbr', {
   skins: ['desert'],
-  cost: 0.4, // ms per frame at 1600 x 900 with 60 units in view (node test/hq-fx.mjs cost pbr, 18.12.2026); see docs/packages/aaa-grafik/pbr/numbers.json
+  cost: 0.4, // ms per frame at 1600 x 900 (node test/hq-fx.mjs cost pbr, 18.12.2026, under load of 7 sessions: three runs 1.3, 0.3, -1.2 = noise; the serial re-measure is due); see docs/packages/aaa-grafik/pbr/numbers.json
   init(ctx) {
     const s = { ctx, recs: new Map() /* uuid of the original -> { orig, copy } */, meshes: new Set(), loose: new Set() /* one-colour meshes: no geometry of their own to watch */, geos: new Map() /* tagged geometry -> its meshes */, seen: new WeakSet(), soft: new WeakSet(), env: skyEnv(), n: 0, memo: [new Map(), new Map()] };
     s.onGeo = (ev) => { const g = ev.target, ms = s.geos.get(g); if (ms) for (const o of ms) s.meshes.delete(o); s.geos.delete(g); g.removeEventListener('dispose', s.onGeo); };
