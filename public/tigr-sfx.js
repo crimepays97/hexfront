@@ -1,7 +1,7 @@
-// tigr-sfx.js - the Tigr's machine gun (Bene 18.12.2026): a Browning M1919A4 in eight slices of one recording (public/audio/tigr-mg.wav, every slice 0.4 s
-// of continuous fire, about three shots, cut at a shot). One slice per fire event (the Tigr fires every 0.35 s), never the same twice in a row, so a long
-// burst sounds like one running gun. A little random pitch and loudness.
-const N = 8, SLOT = 0.4;
+// tigr-sfx.js - the Tigr's machine gun (Bene 18.12.2026): a Browning M1919A4, 16 single shots of one recording (public/audio/tigr-mg.wav, every slot 0.1167 s =
+// the rate of the gun in the recording, 8.6 shots a second, and exactly the Tigr's `cd` of 7 ticks). One shot per fire event, never the same twice in a row,
+// so a long burst sounds like one running gun. A little random pitch and loudness.
+const N = 16, SLOT = 0.1167;
 let buf = null, loading = false, last = -1;
 
 /** Starts loading the recording (called when the audio starts). */

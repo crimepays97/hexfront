@@ -131,7 +131,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Tigr, Jeep von Krasny Vektor (Tier II, 17.12.2026)
 
-- `tgr` (nach dem GAZ Tigr): 220.000 $ (Einheit 200.000 + 2 Mann), keine Chips, 400 HP, Tempo 90, Reichweite 750, 30 Schaden alle 0,35 s, Öl 1/s, Boden- und Luftziele. Nur das Dach-MG dreht (wie beim BTR). Modell `model-tigr.js`. **Fraktion Krasny Vektor von der KI gewählt.** Test `test/tigr.test.ts`.
+- `tgr` (nach dem GAZ Tigr): 220.000 $ (Einheit 200.000 + 2 Mann), keine Chips, 400 HP, Tempo 90, Reichweite 750, 10 Schaden alle 0,1167 s (vorher 30 alle 0,35 s; gleiche Rate, passend zum Schussgeräusch), Öl 1/s, Boden- und Luftziele. Nur das Dach-MG dreht (wie beim BTR). Modell `model-tigr.js`. **Fraktion Krasny Vektor von der KI gewählt.** Test `test/tigr.test.ts`.
 
 ## Vostok-7, Kampfhubschrauber von Krasny Vektor (Tier III, 17.12.2026)
 
@@ -197,7 +197,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Tigr: Browning-M1919-Schussgeräusch (18.12.2026, Bene)
 
-- Eine Aufnahme `public/audio/tigr-mg.wav` (mono 44,1 kHz, 8 Ausschnitte zu je 0,4 s Dauerfeuer, je etwa drei Schüsse, an einem Schuss angesetzt; das Nachladen am Anfang der Quelldatei ist nicht enthalten), Modul `public/tigr-sfx.js` (`tigrShot`, `preloadTigr`; ein Ausschnitt je Feuer-Ereignis, nie zweimal derselbe hintereinander, Höhe ±3 %, Lautstärke ±10 %). Schlüssel `tgr` für `u.t==='tgr'` (nur der Tigr; der APC bleibt beim alten `sol`), Drossel 120 ms. Quell-MP3 nicht im Repo.
+- Eine Aufnahme `public/audio/tigr-mg.wav` (mono 44,1 kHz, 16 Einzelschüsse zu je 0,1167 s = die Schussfolge der Aufnahme (8,6 Schuss/s); das Nachladen am Anfang der Quelldatei ist nicht enthalten), Modul `public/tigr-sfx.js` (`tigrShot`, `preloadTigr`; ein Schuss je Feuer-Ereignis, nie zweimal derselbe hintereinander, Höhe ±3 %, Lautstärke ±10 %). Schlüssel `tgr` für `u.t==='tgr'` (nur der Tigr; der APC bleibt beim alten `sol`), Drossel 120 ms. **Feuerrate des Tigr passend dazu: `cd 0.1167` (7 Ticks), Schaden 10 statt 30 alle 0,35 s** (gleiche Schadensrate von rund 86/s). Quell-MP3 nicht im Repo.
 
 ## Ochotnik: Scharfschützen-Schuss mit Nachladen (18.12.2026, Bene)
 

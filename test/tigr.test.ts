@@ -8,7 +8,7 @@ import { cardPrice, chipPrice, unitOpen, TIER } from "../public/rt-cards.js";
 
 describe("Tigr", () => {
   it("is a Tier II card of Krasny Vektor for 220,000 without chips", () => {
-    expect(UNITS.tgr).toMatchObject({ s: 90, r: 750, hp: 400, fuel: 1, cd: 0.35, d: 30 });
+    expect(UNITS.tgr).toMatchObject({ s: 90, r: 750, hp: 400, fuel: 1, cd: 0.1167, d: 10 });
     expect(UNITS.tgr.noAir).toBeUndefined();
     expect([TIER.tgr, cardPrice("tgr"), chipPrice("tgr")]).toEqual([2, 220_000, 0]);
     expect(unitOpen("tgr", "krasny") && !unitOpen("tgr", "aegis")).toBe(true);
