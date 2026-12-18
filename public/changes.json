@@ -3352,6 +3352,27 @@
           "text": "Mangel-Signale (game.js, render3d.js, tablet-head.css)"
         }
       ]
+    },
+    {
+      "id": "spawnpfeil-linie",
+      "status": "test",
+      "version": 356,
+      "theme": "Anzeige",
+      "icon": "arrow",
+      "title": "Spawnpfeil: keine Linie mehr quer übers Feld",
+      "what": "Wenn die eigene Endlinie hinter der Kamera lag, zeichnete der Spawnpfeil eine lange Linie durchs ganze Bild. Jetzt wird der Pfeil in diesem Fall gar nicht gezeichnet und lässt sich auch nicht ziehen.",
+      "try": "Ins Feld hineinzoomen und die Kamera drehen: es erscheint keine rote Linie mehr. Am eigenen Ende ist der Pfeil wie gewohnt da und lässt sich ziehen.",
+      "why": "Bene: seit Anfang ein Grafikfehler.",
+      "details": [
+        "Ursache: Punkte hinter der Kamera wurden gespiegelt projiziert",
+        "Gilt auch fürs Greifen des Pfeils (kein unsichtbarer Griff)"
+      ],
+      "commits": [
+        {
+          "sha": "529b304",
+          "text": "Spawnpfeil nur zeichnen, wenn vor der Kamera"
+        }
+      ]
     }
   ]
 }
