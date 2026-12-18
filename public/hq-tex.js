@@ -14,6 +14,8 @@ import { TEX, MATS, GLASS, M } from './world-mats.js';
 const SIZE = 1024, NSIZE = 512, DIR = '/textures/hq/', KIT = 1 / (1.15 * 0.01); // world units -> kit units (Q * WS, models3d.js)
 const U = { tHqC: { value: null }, tHqN: { value: null }, uHqK: { value: KIT } };
 const mats = new Set(), copies = new Map();
+/** An extension of the shader (hq-fx/facade-depth.js): mod(shader, attr) edits the shader of every surface material; key goes into the program key; refresh() recompiles. Null mod = nothing changes. */
+export const hqExt = { mod: null, key: '', refresh() { for (const m of mats) if (m.userData.hqOn) m.needsUpdate = true; } };
 let on = false, want = false, loading = null, anis = 8;
 
 const f = (v) => (Number.isInteger(v) ? v + '.0' : String(v));
@@ -42,7 +44,7 @@ const COLOR_F = (attr) => `#include <color_fragment>
     vec3 w = pow(abs(hqNo), vec3(8.0)); w /= (w.x + w.y + w.z);
     vec3 pk = vHqP * uHqK, p = pk * (HQ_TILE[hqM] / HQ_VTILE[hqV]) + float(hqV) * 0.37; // pk: kit units, from the foot of the thing
     vec3 gx = dFdx(p), gy = dFdy(p); // the slopes are taken here, outside the branches, so the mip level is right on every pixel
-    vec4 c = vec4(0.0), n = vec4(0.0); vec3 tn = vec3(0.0); float big = 0.0, ws = 0.0;
+    /*HQ_PX*/ vec4 c = vec4(0.0), n = vec4(0.0); vec3 tn = vec3(0.0); float big = 0.0, ws = 0.0;
     if (w.x > 0.02) { vec4 q = textureGrad(tHqN, vec3(p.zy, L), gx.zy, gy.zy); c += textureGrad(tHqC, vec3(p.zy, L), gx.zy, gy.zy) * w.x; n += q * w.x; vec3 t = hqUnpack(q, bump); tn += vec3(t.xy + hqNo.zy, abs(t.z) * hqNo.x).zyx * w.x; big += textureGrad(tHqC, vec3(p.zy * 0.137 + 0.31, L), gx.zy * 0.137, gy.zy * 0.137).g * w.x; ws += w.x; }
     if (w.y > 0.02) { vec4 q = textureGrad(tHqN, vec3(p.xz, L), gx.xz, gy.xz); c += textureGrad(tHqC, vec3(p.xz, L), gx.xz, gy.xz) * w.y; n += q * w.y; vec3 t = hqUnpack(q, bump); tn += vec3(t.xy + hqNo.xz, abs(t.z) * hqNo.y).xzy * w.y; big += textureGrad(tHqC, vec3(p.xz * 0.137 + 0.31, L), gx.xz * 0.137, gy.xz * 0.137).g * w.y; ws += w.y; }
     if (w.z > 0.02) { vec4 q = textureGrad(tHqN, vec3(p.xy, L), gx.xy, gy.xy); c += textureGrad(tHqC, vec3(p.xy, L), gx.xy, gy.xy) * w.z; n += q * w.z; vec3 t = hqUnpack(q, bump); tn += vec3(t.xy + hqNo.xy, abs(t.z) * hqNo.z) * w.z; big += textureGrad(tHqC, vec3(p.xy * 0.137 + 0.31, L), gx.xy * 0.137, gy.xy * 0.137).g * w.z; ws += w.z; }
@@ -115,8 +117,9 @@ function wrap(m, attr) {
    float hqS = length(modelMatrix[0].xyz), hqD = distance(cameraPosition, (modelMatrix * vec4(position, 1.0)).xyz);
    transformed += normalize(normal) * aLay * clamp(hqD * hqD * 9e-7, 0.006, 0.023) / hqS; }` : ''}`);
     sh.fragmentShader = (m.userData.hqFlat ? '#define HQ_FLAT\n' : '') + HEAD_F(attr) + sh.fragmentShader.replace('#include <color_fragment>', COLOR_F(attr)).replace('#include <normal_fragment_maps>', m.userData.hqFlat ? '#include <normal_fragment_maps>' : NORMAL_F).replace('#include <opaque_fragment>', OPAQUE_F);
+    if (hqExt.mod) hqExt.mod(sh, attr);
   };
-  m.customProgramCacheKey = () => (key ? key.call(m) : '') + (m.userData.hqOn ? (attr ? '|hqA' : '|hqU' + m.userData.hqId + (m.userData.hqFlat ? 'f' : '')) : '');
+  m.customProgramCacheKey = () => (key ? key.call(m) : '') + (m.userData.hqOn ? (attr ? '|hqA' : '|hqU' + m.userData.hqId + (m.userData.hqFlat ? 'f' : '')) : '') + (m.userData.hqOn && hqExt.mod ? hqExt.key : '');
   mats.add(m);
   if (on) { m.userData.hqOn = true; m.needsUpdate = true; }
   return m;
