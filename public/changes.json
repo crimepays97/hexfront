@@ -3680,7 +3680,7 @@
     {
       "id": "hq-modus",
       "status": "test",
-      "version": 376,
+      "version": 377,
       "theme": "Optionen",
       "icon": "✨",
       "title": "High-Quality-Modus",
@@ -3700,6 +3700,10 @@
         {
           "sha": "ea84233",
           "text": "Die 27 Oberflächen-Bilder (Poly Haven, CC0), Feinschliff an Größe und Glas, Belegbilder Normal gegen HQ."
+        },
+        {
+          "sha": "292804c",
+          "text": "Vier Fassungen je Haus, Verwitterung an Wänden, Stoffe nur als Helligkeit, Gewebe auf den Fahnen, drei Szenen-Ansichten für die Abnahme."
         }
       ],
       "history": [
@@ -3727,6 +3731,28 @@
             {
               "sha": "ea84233",
               "text": "Die 27 Oberflächen-Bilder (Poly Haven, CC0), Feinschliff an Größe und Glas, Belegbilder Normal gegen HQ."
+            }
+          ]
+        },
+        {
+          "id": "hq-varianz",
+          "version": 377,
+          "theme": "Optionen",
+          "icon": "🏘️",
+          "title": "High-Quality-Modus: Häuser unterscheiden sich, Wände verwittern",
+          "what": "Im High-Quality-Modus trägt jedes Haus eine von vier Fassungen von Wand, Dach, Holz und Stoff; Nachbarn sehen verschieden aus. Wände haben Schmutz am Fuß, Laufspuren und hellere Oberkanten.",
+          "try": "High-Quality-Modus an, flach in eine Gasse schauen (Zoom 12 bis 14) und Nachbarhäuser vergleichen. Im Zahnrad-Menü die Teamfarbe ändern: Fahnen und Markisen-Streifen wechseln sofort die Farbe.",
+          "why": "Ben: Es soll nicht gleich oder billig aussehen; Stoffe in Teamfarbe müssen weiter funktionieren.",
+          "details": [
+            "Die Fassung eines Hauses ergibt sich aus seiner Lage: Es nimmt die, die seine vier nächsten Nachbarn am wenigsten tragen",
+            "Stoffbilder geben nur Gewebe und Schmutz, nie Farbe: jede Stofffarbe bleibt frei",
+            "Dach, Wand, Sockel und Boden tragen verschiedene Bilder",
+            "15 weitere Bilder aus Bens Auswahl folgen nach seinem Ja zum Download"
+          ],
+          "commits": [
+            {
+              "sha": "292804c",
+              "text": "Vier Fassungen je Haus, Verwitterung an Wänden, Stoffe nur als Helligkeit, Gewebe auf den Fahnen, drei Szenen-Ansichten für die Abnahme."
             }
           ]
         }
