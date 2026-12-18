@@ -3680,7 +3680,7 @@
     {
       "id": "hq-modus",
       "status": "test",
-      "version": 377,
+      "version": 380,
       "theme": "Optionen",
       "icon": "✨",
       "title": "High-Quality-Modus",
@@ -3704,6 +3704,10 @@
         {
           "sha": "292804c",
           "text": "Vier Fassungen je Haus, Verwitterung an Wänden, Stoffe nur als Helligkeit, Gewebe auf den Fahnen, drei Szenen-Ansichten für die Abnahme."
+        },
+        {
+          "sha": "87ba1fd",
+          "text": "15 weitere Oberflächen aus Bens Auswahl geladen und verbaut; Unebenheits-Karten kleiner, damit der Speicher reicht."
         }
       ],
       "history": [
@@ -3746,13 +3750,34 @@
           "details": [
             "Die Fassung eines Hauses ergibt sich aus seiner Lage: Es nimmt die, die seine vier nächsten Nachbarn am wenigsten tragen",
             "Stoffbilder geben nur Gewebe und Schmutz, nie Farbe: jede Stofffarbe bleibt frei",
-            "Dach, Wand, Sockel und Boden tragen verschiedene Bilder",
-            "15 weitere Bilder aus Bens Auswahl folgen nach seinem Ja zum Download"
+            "Dach, Wand, Sockel und Boden tragen verschiedene Bilder"
           ],
           "commits": [
             {
               "sha": "292804c",
               "text": "Vier Fassungen je Haus, Verwitterung an Wänden, Stoffe nur als Helligkeit, Gewebe auf den Fahnen, drei Szenen-Ansichten für die Abnahme."
+            }
+          ]
+        },
+        {
+          "id": "hq-auswahl",
+          "version": 380,
+          "theme": "Optionen",
+          "icon": "🎨",
+          "title": "High-Quality-Modus: die ganze Materialauswahl ist verbaut",
+          "what": "Im High-Quality-Modus tragen die Häuser jetzt 42 statt 27 Oberflächen: gelber, glatter und abgeplatzter Putz, alte Ziegel, große Sandsteinblöcke, gemusterter Lehm, Tor- und Ladenholz.",
+          "try": "High-Quality-Modus an und durch die Stadt zoomen: Nachbarhäuser haben sichtbar verschiedene Wände (glatt, rissig, mit freiliegenden Ziegeln).",
+          "why": "Ben: die ganze Breite der Auswahl nutzen, überall passende Sachen.",
+          "details": [
+            "15 weitere Bilder von Poly Haven (Lizenz CC0); im Repo jetzt 26,5 MB",
+            "Texturspeicher im HQ-Modus 280 MB",
+            "Jedes Bild hat einen Einsatzort; die Tabelle steht in docs/packages/hq-texturen.md",
+            "Die glatten Wände der Basis-Gebäude haben ein eigenes Bild"
+          ],
+          "commits": [
+            {
+              "sha": "87ba1fd",
+              "text": "15 weitere Oberflächen aus Bens Auswahl geladen und verbaut; Unebenheits-Karten kleiner, damit der Speicher reicht."
             }
           ]
         }
