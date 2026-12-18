@@ -150,14 +150,15 @@ export function extortRate(b, team, rate) {
   for (const u of b.units) if (u.team === team && collecting(b, u)) n++;
   return n * rate;
 }
-/** The racketeers' take is booked with the income (`rate`); here only the +N over their heads, once a second. */
+/** The racketeers' take is booked with the income (`rate`, every second); here only the +N over their heads, every 5 s as the sum of those 5 s (Bene 18.12.2026). */
+const EXT_SHOW = 5; // seconds per +N
 export function extortPay(b, dt, rate, ev) {
   const h = b.hz;
   if (!h || !h.ids.length) return;
   for (const u of b.units) {
     if (!collecting(b, u)) continue;
     u.xp = (u.xp ?? 0) + rate * dt;
-    if (ev && u.xp >= rate - 1e-6) { ev.push({ k: "bounty", team: u.team, id: u.id, x: u.x, y: u.y, air: 0, amount: Math.round(u.xp) }); u.xp = 0; } // the +N over his head, once a second
+    if (ev && u.xp >= rate * EXT_SHOW - 1e-6) { ev.push({ k: "bounty", team: u.team, id: u.id, x: u.x, y: u.y, air: 0, amount: Math.round(u.xp) }); u.xp = 0; } // the +N over his head, every 5 s
   }
 }
 /** Is the Cartel boss of this team moved in (alive, in his house, the house still his)? Income and rate of fire read this. */
