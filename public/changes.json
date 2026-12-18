@@ -4528,6 +4528,28 @@
           "text": "Einheitenmenü startet ausgeklappt"
         }
       ]
+    },
+    {
+      "id": "flaggen-designer",
+      "status": "test",
+      "version": 408,
+      "theme": "Oberfläche",
+      "icon": "flag",
+      "title": "Flaggen-Designer: eigene Flagge",
+      "what": "Im Hauptmenü gibt es den Flaggen-Designer: Du baust aus bis zu 20 Ebenen geometrischer Formen (skalieren, verzerren, drehen, Farbe, Deckkraft) ein eigenes Logo auf einer Fläche mit den Maßen der Spielflaggen, speicherst bis zu 5 Entwürfe und wählst einen fürs Spiel. Er erscheint auf den Fahnen deiner Basis und auf den Häusern, die du hältst. Der Gegner sieht deine Flagge und du seine.",
+      "try": "Hauptmenü, Flaggen-Designer öffnen, Formen setzen, Speichern und Im Spiel verwenden. Danach ein Spiel starten und ein paar Häuser einnehmen; im Mehrspieler sieht der andere deine Flagge.",
+      "why": "Bene: eigenes Logo wie der Emblem-Designer in Black Ops.",
+      "details": [
+        "flag-design.js, flag-designer.js, flag-skin.js",
+        "Nachricht flag im Raum, state.flags",
+        "Markise wird bei eigener Flagge zur Fahne"
+      ],
+      "commits": [
+        {
+          "sha": "209411f",
+          "text": "Flaggen-Designer: eigene Flagge"
+        }
+      ]
     }
   ]
 }
