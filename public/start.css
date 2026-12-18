@@ -153,8 +153,8 @@ body.menu #hud{z-index:12}
 #units .um-diff i{width:11px;height:11px;border-radius:50%;border:1.5px solid #8a9aa6;background:transparent}
 #units .um-diff i.on{background:#f1c24a;border-color:#f1c24a;box-shadow:0 0 8px rgba(241,194,74,.55)}
 #units .um-diff em{font-style:normal;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#cfd9e0;margin-left:3px}
-#units .um-lore{margin:6px 0 0;font-size:12px;line-height:1.4;color:#c4d0d9;text-align:left;font-weight:400}
-#units .um-lore .hl{font-weight:600}
+#units .um-lore{margin:6px 0 0;font-size:14.5px;line-height:1.45;color:#c4d0d9;text-align:left;font-weight:400}
+#units .um-lore .hl{font-weight:400}
 #units .hl-money{color:#7fe08a}#units .hl-oil{color:#ffb43a}#units .hl-scrap{color:#e9863a}#units .hl-life{color:#ff7b86}#units .hl-heal{color:#6fe3c1}#units .hl-speed{color:#7ec8ff}#units .hl-tun{color:#d6b4ff}
 #units .um-tf small{font-size:12px;color:#9fb2c1;line-height:1.25}
 #units .um-tf>i,#units .um-tg i{font-style:normal;font-size:20px;line-height:1;color:#ffcc55;opacity:.9}
@@ -197,4 +197,5 @@ body.menu #hud{z-index:12}
 /* notice for testers under the Discord link (Bene 18.12.2026) */
 #start .st-note{grid-column:1/-1;position:sticky;bottom:0;z-index:2;box-sizing:border-box;width:100%;margin:6px auto 0;padding:10px 14px;max-width:640px;background:rgba(8,12,16,.96);border:1px solid var(--ln);text-align:center;font-size:clamp(12px,1.1vw,14px);line-height:1.5;color:var(--tx,#f3e7c4);opacity:.85}
 #start .st-note b{letter-spacing:.06em}
-#units .um-lore .lore-style{font-weight:700;color:#e6eef4}
+#units .um-lore .lore-style,#units .um-lore .lore-style .hl{font-weight:700}
+#units .um-lore .lore-style{color:#e6eef4}

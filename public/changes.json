@@ -3996,7 +3996,7 @@
     {
       "id": "fraktionen-spielstil",
       "status": "test",
-      "version": 379,
+      "version": 390,
       "theme": "Menü",
       "icon": "info",
       "title": "Neue Spielstil-Beschreibungen der Fraktionen",
@@ -4015,6 +4015,10 @@
         {
           "sha": "0c53683",
           "text": "Spielstil fett, eine Leerzeile Abstand"
+        },
+        {
+          "sha": "ae0a540",
+          "text": "Fraktionstexte größer, fett nur beim Spielstil"
         }
       ],
       "history": [
@@ -4035,6 +4039,27 @@
             {
               "sha": "0c53683",
               "text": "Spielstil fett, eine Leerzeile Abstand"
+            }
+          ]
+        },
+        {
+          "id": "fraktionen-spielstil-3",
+          "version": 390,
+          "theme": "Menü",
+          "icon": "info",
+          "title": "Fraktionstexte größer, fett nur beim Spielstil",
+          "what": "Die Beschreibungen in der Einheitenübersicht und in der Fraktionsauswahl sind etwas größer. Hervorgehobene Wörter (z. B. „+10 % Lebenspunkte“) sind nicht mehr fett, nur noch farbig; fett bleibt allein der Spielstil-Satz.",
+          "try": "Hauptmenü, Einheiten öffnen und eine Fraktions-Spalte lesen; ebenso bei der Fraktionswahl vor dem Match.",
+          "why": "Bene: besser lesbar, ruhigeres Bild.",
+          "details": [
+            "Einheitenübersicht 12 auf 14,5 px (start.css)",
+            "Fraktionswahl 12–15 auf 14–18 px, in niedrigen Fenstern 13 und 15 px (pick.css)",
+            "Im Einheitenmenü im Browser geprüft, die Fraktionswahl nicht"
+          ],
+          "commits": [
+            {
+              "sha": "ae0a540",
+              "text": "Fraktionstexte größer, fett nur beim Spielstil"
             }
           ]
         }
