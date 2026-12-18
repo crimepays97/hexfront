@@ -1,12 +1,12 @@
-// pick.js - Fraktionswahl nach "Bereit" (Server-Phase "pick"): ein Overlay über dem sichtbaren Spielfeld, 20 s Zeit.
+// pick.js - Fraktionswahl nach "Bereit" (Server-Phase "pick"): ein Overlay über dem sichtbaren Spielfeld, 30 s Zeit.
 // Wer bis dahin nicht gewählt hat, bekommt vom Server eine zufällige Fraktion; dann beginnt das Spiel.
-import { FACTION_IDS, FACTION_SOON, FACTIONS, logoSvg } from './factions.js';
+import { FACTION_IDS, FACTION_SOON, FACTIONS, LORE, DIFF_TXT, loreHtml, logoSvg } from './factions.js';
 
 const T = {
   de: { head: 'Wähle deine Fraktion', sub: 'Sie bestimmt, wie du dieses Spiel spielst.', go: 'Wählen', soon: 'Folgt noch', lock: 'Bald verfügbar', perks: 'Vorteile', units: 'Spezialeinheiten', res: 'Eigene Ressource', bld: 'Eigene Gebäude', wait: 'Gewählt. Warte auf den Gegner …', rnd: 'Ohne Wahl entscheidet das Los.', s: 's', col: 'Deine Farbe', own: 'Eigene Mischung', first: 'Erst die Farbe wählen, dann die Fraktion. Im Spiel bleibt sie fest.' },
   en: { head: 'Choose your faction', sub: 'It decides how you play this game.', go: 'Choose', soon: 'Still to come', lock: 'Coming soon', perks: 'Advantages', units: 'Special units', res: 'Own resource', bld: 'Own buildings', wait: 'Chosen. Waiting for the opponent …', rnd: 'Without a choice, lots are drawn.', s: 's', col: 'Your colour', own: 'Custom mix', first: 'Choose the colour first, then the faction. It stays fixed during the game.' },
 };
-export const PICK_SECONDS = 20;
+export const PICK_SECONDS = 30;
 // the own colour is chosen here, before the game, and nowhere else; the last one used is preselected
 export const PICK_COLORS = ['#2f78ff', '#ff3b3b', '#22aa44', '#ffaa00', '#a855f7', '#00c2c7', '#ff66b3', '#f4f4f4'];
 let el = null, timer = 0, shown = '', last = null;
@@ -17,7 +17,8 @@ const card = (id, lang, i) => {
   const open = (v) => /^(Platzhalter|Placeholder)/.test(v), one = (v) => (open(v) ? `<span class="fc-soon">${x.soon}</span>` : `<span>${v}</span>`);
   const sec = (head, body) => `<span class="fc-s"><em>${head}</em>${body}</span>`;
   const lock = FACTION_SOON.includes(id);
-  return `<button type="button" class="fc-b${lock ? ' fc-lock' : ''}" role="radio" data-fac="${id}"${lock ? ' disabled' : ''} style="--fc:${F.color}">${lock ? `<span class="fc-ribbon">${x.lock}</span>` : ''}${logoSvg(id)}<span class="fc-n">${t.name}</span><span class="fc-t">${t.tag}</span><span class="fc-p">${t.desc.replace(/^(Platzhalter|Placeholder): (.)/, (m, a, c) => c.toUpperCase())}</span>` +
+  const lore = LORE[id], dots = lore?.diff ? `<span class="fc-diff" title="${DIFF_TXT[lang][lore.diff]}">${[1, 2, 3].map((n) => `<i class="${n <= lore.diff ? 'on' : ''}"></i>`).join('')}<em>${DIFF_TXT[lang][lore.diff]}</em></span>` : '';
+  return `<button type="button" class="fc-b${lock ? ' fc-lock' : ''}" role="radio" data-fac="${id}"${lock ? ' disabled' : ''} style="--fc:${F.color}">${lock ? `<span class="fc-ribbon">${x.lock}</span>` : ''}${logoSvg(id)}<span class="fc-n">${t.name}</span><span class="fc-t">${t.tag}</span>${dots}<span class="fc-p">${lore ? loreHtml(lore[lang]) : t.desc.replace(/^(Platzhalter|Placeholder): (.)/, (m, a, c) => c.toUpperCase())}</span>` +
     sec(x.perks, `<span class="fc-l">${t.perks.filter((p) => !open(p)).map((p) => `<span>${p}</span>`).join('')}</span>`) + sec(x.res, one(t.res)) + sec(x.bld, one(t.bld)) +
     `<span class="fc-go">${lock ? x.lock : `${x.go} <kbd>${i + 1}</kbd>`}</span></button>`;
 };

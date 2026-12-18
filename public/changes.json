@@ -3416,7 +3416,7 @@
     {
       "id": "performance-modus-effekte",
       "status": "test",
-      "version": 358,
+      "version": 363,
       "theme": "Optik",
       "icon": "gauge",
       "title": "Performance-Modus: weniger Effekte, einfarbiger Boden",
@@ -3432,6 +3432,33 @@
         {
           "sha": "d790f90",
           "text": "Performance-Modus: weniger Effekte, einfarbiger Boden"
+        },
+        {
+          "sha": "1427ece",
+          "text": "Performance-Modus: ohne Rückstoß, Markisen und Haus-Deko, schlichtere Palmen"
+        }
+      ],
+      "history": [
+        {
+          "id": "performance-modus-effekte-2",
+          "version": 363,
+          "theme": "Optik",
+          "icon": "gauge",
+          "title": "Performance-Modus: ohne Rückstoß, Markisen und Haus-Deko, schlichtere Palmen",
+          "what": "Im Performance-Modus gibt es keine Rückstoß-Animation beim Feuern mehr. Die Häuser werden immer in der einfachen Fernstufe gezeichnet (ohne Tür-Markisen, Balkone, Töpfe, Lampen). Dach-Markisen sind durch eine ruhige Fahne ersetzt, Fahnen und Banner wehen nicht und werden nicht gehisst. Palmen haben nur noch die halbe Krone.",
+          "try": "Performance-Modus an: Einheiten feuern ohne Zucken, Häuser wirken glatter, Fahnen stehen still, Palmen sind lichter.",
+          "why": "Bene: weitere Leistung im Performance-Modus.",
+          "details": [
+            "Palmen: Stamm ganz, von der Krone jedes zweite Dreieckspaar",
+            "Rückstoß: u.rc wird im Renderer auf 0 gesetzt (nur Optik)",
+            "Nicht im Browser geprüft"
+          ],
+          "commits": [
+            {
+              "sha": "1427ece",
+              "text": "Performance-Modus: ohne Rückstoß, Markisen und Haus-Deko, schlichtere Palmen"
+            }
+          ]
         }
       ]
     },
@@ -3460,7 +3487,7 @@
     {
       "id": "fraktions-lore",
       "status": "test",
-      "version": 359,
+      "version": 364,
       "theme": "Menü",
       "icon": "📖",
       "title": "Fraktionen: Lore und Schwierigkeit",
@@ -3476,6 +3503,13 @@
         {
           "sha": "e39703a",
           "text": "LORE in factions.js, Kopf in units-menu.js"
+        }
+      ],
+      "history": [
+        {
+          "version": 364,
+          "text": "Lore und Schwierigkeitspunkte stehen jetzt auch auf den Karten der Fraktionswahl am Matchanfang; die Wahlzeit beträgt 30 statt 20 Sekunden.",
+          "sha": ""
         }
       ]
     },
@@ -3495,6 +3529,24 @@
         "Statistik zählt das Spiel mit der Startversion",
         "Spiele in Lobby oder nach dem Ende werden wie bisher auf die neue Version gesetzt",
         "Hinweisleiste „Neue Version online · erst nach dem Spiel neu laden“ (Klick lädt neu), prüft alle 45 s"
+      ],
+      "commits": []
+    },
+    {
+      "id": "hq-modus",
+      "status": "test",
+      "version": 362,
+      "theme": "Optionen",
+      "icon": "✨",
+      "title": "High-Quality-Modus",
+      "what": "Neue Option neben dem Performance-Modus: schärferes Bild für starke Rechner.",
+      "try": "Optionen: „High-Quality-Modus“ einschalten (der Performance-Modus geht dabei aus).",
+      "why": "Ben: Gegenpol zum Performance-Modus, später mit realistischen Texturen.",
+      "details": [
+        "Auflösung bis Pixelverhältnis 2,5 statt 1,5 (Grenze 6,5 Mio. Pixel statt 2,4)",
+        "4-fache Kantenglättung statt 2-fach",
+        "Volle anisotrope Filterung aller Texturen (schärfer bei flachem Blick)",
+        "Realistische Gebäudetexturen folgen in einer eigenen Sitzung"
       ],
       "commits": []
     }
