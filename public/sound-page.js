@@ -181,6 +181,9 @@ $('normGroup').onclick = async () => {
   out.append(b);
 };
 
+// ---------- music (off at first; the game's own setting is not touched) ----------
+$('mus').oninput = () => { $('musv').textContent = $('mus').value + ' %'; hook && hook.music($('mus').value / 100); };
+
 // ---------- save / load ----------
 $('apply').onclick = async () => {
   const levels = { trim: Object.fromEntries(Object.entries(cur.trim).filter(([, v]) => v)), group: Object.fromEntries(Object.entries(cur.group).filter(([, v]) => v)), master: cur.master };
@@ -207,7 +210,7 @@ async function newFiles() {
   try { const j = await (await fetch('/api/sound-levels', { cache: 'no-store' })).json(); saved = { trim: j.levels.trim || {}, group: j.levels.group || {}, master: j.levels.master || 0 }; } catch { /* 0 dB */ }
   cur = { trim: { ...saved.trim }, group: { ...saved.group }, master: saved.master };
   for (const id of allIds()) syncUi(id); dirty();
-  hook = await waitHook(); frame.contentWindow.__soundEdit = true; hook.levels.setMeter(true); hook.levels.setLevels(cur);
+  hook = await waitHook(); frame.contentWindow.__soundEdit = true; hook.music(+$('mus').value / 100); hook.levels.setMeter(true); hook.levels.setLevels(cur);
   $('st').textContent = 'Spiel geladen: ein Klick auf ▶ startet den Ton';
   requestAnimationFrame(meterLoop);
 })();

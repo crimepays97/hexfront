@@ -26,6 +26,7 @@ button.on{background:var(--ac);color:#05222f;border-color:var(--ac)}
 #grip{background:#1c2630;cursor:ns-resize;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln)}#grip:hover{background:var(--ac)}
 #mixer{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--pn)}
 #bar{display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--ln)}#bar input[type=search]{background:#0c1116;color:var(--tx);border:1px solid var(--ln);border-radius:5px;padding:4px 8px}
+#foot{flex:none;display:flex;align-items:center;padding:4px 10px;border-top:1px solid var(--ln);background:#131a21}#foot label{display:flex;align-items:center;gap:8px;color:var(--dim)}#foot input{width:160px}#musv{min-width:42px;color:var(--tx)}
 #strips{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;min-height:0}
 .gh{display:flex;flex-direction:column;border-right:2px solid var(--ln);flex:none}
 .gh>.t{display:flex;align-items:center;gap:6px;padding:3px 8px;background:#1d2731;font-weight:700;white-space:nowrap;cursor:pointer}.gh>.t input{width:50px}
@@ -61,7 +62,7 @@ button.on{background:var(--ac);color:#05222f;border-color:var(--ac)}
    <div id="norm" class="dist" style="color:var(--dim);font-size:12px"></div></div>
  </div>
  <div id="grip"></div>
- <div id="mixer"><div id="bar"><input id="q" type="search" placeholder="Suche"><button id="f8" title="nur 8-Bit-Platzhalter">nur Platzhalter</button><button id="fch" title="nur geänderte Kanäle">nur geändert</button><button id="fmx" title="Spitzenwerte zurücksetzen">Spitzen löschen</button><span class="sp" style="flex:1"></span><span id="cnt" style="color:var(--dim)"></span></div><div id="strips"></div></div>
+ <div id="mixer"><div id="bar"><input id="q" type="search" placeholder="Suche"><button id="f8" title="nur 8-Bit-Platzhalter">nur Platzhalter</button><button id="fch" title="nur geänderte Kanäle">nur geändert</button><button id="fmx" title="Spitzenwerte zurücksetzen">Spitzen löschen</button><span class="sp" style="flex:1"></span><span id="cnt" style="color:var(--dim)"></span></div><div id="strips"></div><div id="foot"><label title="Musik des Spiels; steht beim Öffnen auf 0 und ändert nicht deine Einstellung im Spiel">Musik <input id="mus" type="range" min="0" max="100" step="1" value="0"> <span id="musv">0 %</span></label></div></div>
 </div>
 <iframe id="frame" src="/?nodemo"></iframe>
 <script type="module" src="/sound-page.js"></script></body></html>
