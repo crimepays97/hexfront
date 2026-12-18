@@ -2953,7 +2953,7 @@
     {
       "id": "hoodlum-sound",
       "status": "test",
-      "version": 404,
+      "version": 405,
       "theme": "Ton",
       "icon": "sound",
       "title": "Neues Hoodlum-Waffengeräusch",
@@ -3029,6 +3029,10 @@
         {
           "sha": "ce5dc0c",
           "text": "Treffer-Geräusch halb so laut"
+        },
+        {
+          "sha": "0cd6c57",
+          "text": "MG-Stellungen: echter Browning-Schuss"
         }
       ],
       "history": [
@@ -3282,6 +3286,26 @@
             {
               "sha": "ce5dc0c",
               "text": "Treffer-Geräusch halb so laut"
+            }
+          ]
+        },
+        {
+          "id": "mg-nest-ton",
+          "version": 405,
+          "theme": "Ton",
+          "icon": "sound",
+          "title": "MG-Stellungen: echter Browning-Schuss",
+          "what": "MG-Nester (gekauft, auf dem Dach und die befestigten vom Start) klingen jetzt wie ein echtes Browning M1919A4: der letzte Schuss einer Aufnahme, mit leichtem Raumecho.",
+          "try": "Ein MG-Nest oder die Start-Nester feuern lassen: dumpfer Browning-Knall statt des alten Knalls. Technical, BTR und Tigr klingen wie vorher.",
+          "why": "Bene lieferte die Aufnahme.",
+          "details": [
+            "Neues Modul mg-sfx.js, Schlüssel mgn in game.js",
+            "Bis die Datei geladen ist, gilt der alte Knall"
+          ],
+          "commits": [
+            {
+              "sha": "0cd6c57",
+              "text": "MG-Stellungen: echter Browning-Schuss"
             }
           ]
         }
