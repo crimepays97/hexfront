@@ -3,6 +3,9 @@
 // by this table: palette, team colours and the darkening of flattened things stay where they are.
 //   TEX   the pictures (public/textures/hq/<name>_c.webp and <name>_n.jpg), one layer of the texture array each
 //   M     the materials a face can be tagged with (world-kit.js mt(M.wood)); 0 = none (lamps, dark openings, anything that glows)
+//   VARS  per material that a house varies (world-kit.js mv): the picture of each of the four variants; the others wear one picture
+//   WALL  materials that weather like a wall (dirt at the foot, runs, bleached tops);  GREY  cloths: the picture gives weave and dirt only,
+//         never a colour, so the cloth takes any colour it is given (team colours, awnings, washing)
 //   MATS  per material: picture, size of one repeat in kit units (a storey is 58, a door 42), strength of the bumps, how much of the
 //         colour detail shows (0..1), gloss (0 = dull, 1 = bare metal), roughness added to the picture's own
 // Sources and licences of the pictures: docs/lizenzen-texturen.md (all CC0).
@@ -16,7 +19,7 @@ const TABLE = [
   ['none', null, 1, 0, 0, 0, 0],
   ['plaster', 'clay_plaster', 70, 1.0, 0.85, 0.0, 0.0], // mud or lime plaster of a house wall in good repair
   ['plasterOld', 'rough_plaster_broken', 90, 1.0, 0.9, 0.0, 0.0], // plaster that flakes off: patches, plinths, old walls
-  ['plasterCrack', 'cracked_concrete', 80, 1.0, 0.8, 0.0, 0.05], // cracked render: parapets, stair walls, ruins
+  ['plasterCrack', 'cracked_concrete', 55, 1.0, 0.65, 0.0, 0.05], // cracked render: parapets, stair walls, ruins
   ['mudbrick', 'white_sandstone_bricks_03', 50, 1.0, 0.9, 0.0, 0.0], // sun-dried bricks: garden walls, bare patches, wall stumps
   ['sandstone', 'sandstone_blocks_05', 60, 1.0, 0.85, 0.0, 0.0], // dressed stone: trims, sills, steps, wells
   ['rock', 'sandstone_cracks', 60, 1.0, 0.9, 0.0, 0.0], // rocks, boulders, lumps of rubble
@@ -46,8 +49,25 @@ const TABLE = [
   ['glass', null, 1, 0, 0, 1, 0], // panes: no picture, only gloss and a reflection of the sky
   ['ash', 'dry_ground_01', 60, 0.8, 0.8, 0.0, 0.0], // burnt ground and soot
 ];
-/** key -> number, as mt() takes it. */
+// The four variants of the materials a house is made of. Role before material: a wall, a roof, a plinth and the ground never share a picture.
+const VARS = {
+  plaster: ['clay_plaster', 'cracked_concrete', 'clay_plaster', 'rough_plaster_broken'],
+  plasterOld: ['rough_plaster_broken', 'rough_plaster_broken', 'cracked_concrete', 'clay_plaster'],
+  plasterCrack: ['cracked_concrete', 'rough_plaster_broken', 'clay_plaster', 'cracked_concrete'],
+  mudbrick: ['white_sandstone_bricks_03', 'white_sandstone_bricks_03', 'sandstone_blocks_05', 'white_sandstone_bricks_03'],
+  sandstone: ['sandstone_blocks_05', 'sandstone_cracks', 'sandstone_blocks_05', 'white_sandstone_bricks_03'],
+  roofFlat: ['dry_ground_01', 'gravelly_sand', 'dry_ground_01', 'sandstone_cracks'],
+  woodOld: ['weathered_planks', 'weathered_brown_planks', 'weathered_planks', 'raw_plank_wall'],
+  woodPlank: ['weathered_brown_planks', 'raw_plank_wall', 'weathered_planks', 'weathered_brown_planks'],
+  woodPaint: ['wood_peeling_paint_weathered', 'weathered_planks', 'wood_peeling_paint_weathered', 'weathered_brown_planks'],
+  cloth: ['rough_linen', 'hessian_380', 'rough_linen', 'hessian_380'],
+  canvas: ['hessian_380', 'rough_linen', 'hessian_380', 'hessian_380'],
+};
+const WALL = new Set(['plaster', 'plasterOld', 'plasterCrack', 'mudbrick', 'sandstone', 'concrete']);
+const GREY = new Set(['cloth', 'canvas', 'rug']);
+/** key -> number, as mt() takes it (at most 63: the two top bits of aMat are the variant). */
 export const M = Object.fromEntries(TABLE.map((t, i) => [t[0], i]));
-/** number -> { key, layer (-1: none), tile, bump, detail, gloss, rough }. */
-export const MATS = TABLE.map((t) => ({ key: t[0], layer: t[1] ? TEX.indexOf(t[1]) : -1, tile: t[2], bump: t[3], detail: t[4], gloss: t[5], rough: t[6] }));
+/** number -> { key, layers (four, -1: none), tile, bump, detail, gloss, rough, wall, grey }. */
+export const MATS = TABLE.map((t) => ({ key: t[0], layers: (VARS[t[0]] || [t[1], t[1], t[1], t[1]]).map((n) => (n ? TEX.indexOf(n) : -1)), tile: t[2], bump: t[3], detail: t[4], gloss: t[5], rough: t[6], wall: WALL.has(t[0]) ? 1 : 0, grey: GREY.has(t[0]) ? 1 : 0 }));
+for (const m of MATS) if (m.layers.some((l, i) => l < 0 && TABLE[MATS.indexOf(m)][1] !== null)) throw new Error('world-mats: unknown picture in ' + m.key);
 export const GLASS = M.glass;

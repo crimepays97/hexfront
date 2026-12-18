@@ -20,6 +20,10 @@ export const pick = (r, a) => a[Math.floor(r() * a.length)];
 // now on and returns the one before, so a helper can put it back: const was = mt(M.wood); ...; mt(was).
 let CUR = 0;
 export const mt = (id) => { const was = CUR; CUR = id | 0; return was; };
+// The variant of the thing being drawn (0..3, the two top bits of aMat): a whole house wears one, so that neighbours differ in wall, roof,
+// wood and cloth (hq-tex.js picks another picture, size and tint by it). city3d.js sets it per house; everything else is variant 0.
+let VAR = 0;
+export const mv = (v) => { VAR = (v & 3) << 6; };
 
 // an icosahedron (12 corners, 20 faces) and an octahedron for the round things
 const T = (1 + Math.sqrt(5)) / 2, IL = Math.hypot(1, T);
@@ -45,7 +49,7 @@ export function makeWorldKit(S) {
       P.push(ax, ay, az, bx, by, bz, cx, cy, cz); N.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
       C.push(ca[0], ca[1], ca[2], cb[0], cb[1], cb[2], cc[0], cc[1], cc[2]);
       if (wa || wb || wc) windy = true;
-      W.push(wa, k.phase, wb, k.phase, wc, k.phase); MT.push(CUR, CUR, CUR); k.count++;
+      W.push(wa, k.phase, wb, k.phase, wc, k.phase); MT.push(CUR | VAR, CUR | VAR, CUR | VAR); k.count++;
     },
     quad(a, b, c, d, col, ref, cols) { k.tri(a, b, c, col, ref, cols && [cols[0], cols[1], cols[2]]); k.tri(a, c, d, col, ref, cols && [cols[0], cols[2], cols[3]]); },
     /** A flat many-cornered face round its first point. */

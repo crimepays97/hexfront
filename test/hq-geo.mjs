@@ -21,7 +21,7 @@ const out = await page.evaluate(async () => {
   scene.traverse((o) => {
     const g = o.isMesh && o.geometry, m = g && g.attributes.aMat; if (!m) return;
     meshes++; eat(g.attributes.position.array); eat(g.attributes.normal.array); eat(g.attributes.color.array);
-    for (let i = 0; i < m.count; i += 3) { count[m.array[i]]++; tris++; }
+    for (let i = 0; i < m.count; i += 3) { count[m.array[i] & 63]++; tris++; }
   });
   return { hash: h.toString(16), meshes, tris, mats: Object.fromEntries(MATS.map((x, i) => [x.key, count[i]]).filter((x) => x[1])) };
 });

@@ -17,7 +17,8 @@ import * as PR from './world-props.js';
 import * as PL from './world-plants.js';
 import { KINDS, SOFT_CRUSH } from './deco.js';
 import { PERF } from './perf.js';
-import { hqMat } from './hq-tex.js';
+import { hqMat, hqCloth } from './hq-tex.js';
+import { mv } from './world-kit.js';
 import { HOUSE, houseComplexes } from './houses.js';
 
 const DESERT = {
@@ -521,9 +522,20 @@ export function buildCity(city) {
   relief();
   const fires = [], g0 = f2w(cx, cy); // where smoke rises: every third house with a chimney cooks, and the fires and ovens on the ground
   for (const p of gf) fires.push({ x: g0.x + p[0] * S, y: p[2] * S, z: g0.z + p[1] * S, s: 1.2, c: {} });
+  // high-quality mode: every house wears one of four variants of wall, roof, wood and cloth (world-kit.js mv); a house takes the variant its nearest
+  // neighbours use least, so no two houses side by side look the same. From the place and the seed only: the same town, the same variants.
+  const variant = new Map();
   for (const c of city) {
+    const near = [...variant.keys()].map((o) => [Math.hypot(o.x - c.x, o.y - c.y), variant.get(o)]).sort((p, q) => p[0] - q[0]).slice(0, 4), score = [0, 0, 0, 0];
+    near.forEach(([, v], i) => { score[v] += 4 - i; });
+    let best = c.seed & 3; for (let j = 1; j < 4; j++) { const v = (c.seed + j) & 3; if (score[v] < score[best]) best = v; }
+    variant.set(c, best);
+  }
+  for (const c of city) {
+    mv(variant.get(c));
     const k = makeWorldKit(S), far = c.stall || OLDW ? null : farKit(S);
     if (c.stall) { const dh = (c.nx ? c.hw : c.hh) / Q; stall(k, -c.nx * dh, -c.ny * dh, c.nx, c.ny, rng(c.seed)); } else if (OLDW) house(k, c, P); else { const o = buildHouse(k, c, P, city), w = f2w(c.x, c.y); buildHouse(far, c, P, city); if (c.seed % 3 === 0) for (const p of o.smoke) fires.push({ x: w.x + p[0] * S, y: p[2] * S, z: w.z + p[1] * S, s: 1, c }); } // a stall stands on its own spot, back to the wall
+    mv(0);
     const near = new THREE.Mesh(k.done(), WM); near.castShadow = near.receiveShadow = true;
     let hb = near;
     if (far) { // two levels of detail: from FAR_AT world units on (about zoom 2.6 and further out) the house is drawn without its small parts
@@ -579,6 +591,7 @@ export function buildCity(city) {
             transformed.y -= u * u * 0.12 * max(0.0, 1.0 - uWG) * step(0.001, uWG); }`);
       };
       mt.customProgramCacheKey = () => 'flagwave';
+      hqCloth(mt); // high-quality mode: a weave on the cloth; the colour stays the instance colour (team colour, free colours)
     }
     const m = new THREE.InstancedMesh(geo, mt, Math.max(1, parts.length));
     m.setColorAt(0, white); m.count = 0; m.castShadow = true; m.frustumCulled = false; flagG.add(m);

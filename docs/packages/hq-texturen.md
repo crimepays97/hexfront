@@ -44,6 +44,83 @@ Die vollständige Tabelle (Gebäudeteil, Datei, bisher, Material) steht in `docs
 - Basis: Die Zuordnung Farbe → Material ist eine Faustregel; einzelne Teile können das falsche Korn tragen.
 - Karte `hq-modus` steht nur auf `staging`, nicht auf `main` (Auftrag: nie auf `main` pushen).
 
+## Nachträge von Ben (18.12.2026): Varianz, Szenenwirkung, ganze Auswahl, färbbare Stoffe
+
+**Problem:** Eine Oberfläche je Materialname reicht nicht; liegt dasselbe Bild auf Dach, Wand und Boden, wirkt die Stadt wie tapeziert. **Intent:** Jede Fläche zeigt, was sie ist, Nachbarhäuser unterscheiden sich, Stoffe bleiben färbbar. **Goal:** Rolle vor Material, mindestens drei Fassungen je Hauptmaterial, Verwitterung in der Fläche, Abnahme als Szene.
+
+### Gebaut (ohne neue Bilder)
+
+1. **Variante je Haus** (`mv` in `world-kit.js`, zwei Bits in `aMat`): Jedes Haus trägt eine von vier Fassungen. Ein Haus nimmt die Fassung, die seine vier nächsten Nachbarn am wenigsten tragen (`city3d.js`, aus Lage und Seed, kein Zufall). Die Fassung wählt je Material ein anderes Bild, legt es größer oder kleiner (Faktor 1 · 1,3 · 0,82 · 1,12), versetzt es und tönt Wand und Dach leicht.
+2. **Verwitterung in der Fläche** (nur Wand-Materialien): Schmutz am Fuß der Wand mit unruhiger Kante, senkrechte Laufspuren, hellere Oberkanten.
+3. **Stoffe färbbar:** Stoffbilder geben nur Hell und Dunkel (Gewebe, Schmutz), nie Farbe. Die Fahnen der Häuser haben im HQ-Modus ein Gewebe; ihre Farbe bleibt die Teamfarbe. Geprüft mit drei Farbpaaren, zur Laufzeit umgeschaltet (`node test/hq-cloth.mjs <ordner>`, Bild `docs/packages/hq-texturen/stoff-teamfarben.jpg`).
+4. **Szenen:** drei komponierte Ansichten in `test/world-shots.mjs` (`alley`, `roofs`, `market-near`); Montage `docs/packages/hq-texturen/szenen-normal-gegen-hq.jpg`, Gasse groß in `gasse-hq.jpg`.
+
+### Rolle gegen Material (vier Fassungen je Rolle, Kachelgröße in Baukasten-Einheiten; ein Geschoss ist 58)
+
+| Rolle | Material | Bild je Fassung 0 · 1 · 2 · 3 | Kachel |
+|---|---|---|---|
+| Wand (Hausputz) | plaster | clay_plaster · cracked_concrete · clay_plaster · rough_plaster_broken | 70 |
+| Wand alt, Flicken, Sockel | plasterOld | rough_plaster_broken · rough_plaster_broken · cracked_concrete · clay_plaster | 90 |
+| Brüstung, Mauerkrone, Treppenwange | plasterCrack | cracked_concrete · rough_plaster_broken · clay_plaster · cracked_concrete | 55 |
+| Lehmziegel (Gartenmauer, freiliegende Stellen) | mudbrick | white_sandstone_bricks_03 · white_sandstone_bricks_03 · sandstone_blocks_05 · white_sandstone_bricks_03 | 50 |
+| Gewände, Simse, Stufen | sandstone | sandstone_blocks_05 · sandstone_cracks · sandstone_blocks_05 · white_sandstone_bricks_03 | 60 |
+| Flachdach | roofFlat | dry_ground_01 · gravelly_sand · dry_ground_01 · sandstone_cracks | 70 |
+| Boden: Pflaster, Brunnenrand | paving | cobblestone_floor_08 · cobblestone_floor_08 · cobblestone_floor_08 · cobblestone_floor_08 | 60 |
+| Boden: Sand, Sandwehen | sand | gravelly_sand · gravelly_sand · gravelly_sand · gravelly_sand | 70 |
+| Fels, Trümmerbrocken | rock | sandstone_cracks · sandstone_cracks · sandstone_cracks · sandstone_cracks | 60 |
+| Altes Holz (Türen, Balken) | woodOld | weathered_planks · weathered_brown_planks · weathered_planks · raw_plank_wall | 46 |
+| Bretter (Kisten, Stände) | woodPlank | weathered_brown_planks · raw_plank_wall · weathered_planks · weathered_brown_planks | 40 |
+| Bemaltes Holz (Läden) | woodPaint | wood_peeling_paint_weathered · weathered_planks · wood_peeling_paint_weathered · weathered_brown_planks | 44 |
+| Stoff (Markisen, Wäsche, Fahnen) | cloth | rough_linen · hessian_380 · rough_linen · hessian_380 | 14 |
+| Grober Stoff (Zelte, Planen, Säcke) | canvas | hessian_380 · rough_linen · hessian_380 · hessian_380 | 16 |
+
+### Bild gegen Einsatzort (aus `public/world-mats.js` erzeugt)
+
+| Bild | verbaut in Material |
+|---|---|
+| clay_plaster | plaster, plasterOld, plasterCrack, clay |
+| rough_plaster_broken | plaster, plasterOld, plasterCrack |
+| cracked_concrete | plaster, plasterOld, plasterCrack |
+| white_sandstone_bricks_03 | mudbrick, sandstone |
+| sandstone_blocks_05 | mudbrick, sandstone |
+| sandstone_cracks | sandstone, rock, roofFlat |
+| dirty_concrete | concrete |
+| concrete_floor_worn_001 | concreteFloor |
+| weathered_planks | woodOld, woodPlank, woodPaint |
+| weathered_brown_planks | woodOld, woodPlank, woodPaint |
+| raw_plank_wall | woodOld, woodPlank, woodNew |
+| wood_peeling_paint_weathered | woodPaint |
+| rough_linen | cloth, canvas |
+| hessian_380 | cloth, canvas |
+| dirty_carpet | rug |
+| green_metal_rust | metalPaint |
+| rusty_metal_02 | rust |
+| corrugated_iron_02 | corrugated |
+| rusty_metal_sheet | steel |
+| dry_ground_01 | roofFlat, ash |
+| clay_roof_tiles_02 | rooftile |
+| gravelly_sand | roofFlat, sand |
+| cobblestone_floor_08 | paving |
+| brown_leather | leather |
+| thatch_roof_angled | straw, leaf |
+| rubberized_track | rubber |
+| palm_tree_bark | bark |
+
+### Kritische Runde (drei Stellen, die am ehesten billig wirkten)
+
+1. Mauerkronen mit riesigen Rissen wie Marmor: Kachel von 80 auf 55, Farbdetail von 0,8 auf 0,65.
+2. Dächer aller Häuser von oben gleich braun: Dächer werden jetzt je Fassung getönt und tragen drei verschiedene Bilder.
+3. Fensterscheiben zu hell und blau: Himmelsspiegelung halbiert. Bleibt sichtbar bläulicher als im Normalmodus.
+
+### Offen aus den Nachträgen
+
+- 15 Bilder aus Bens Auswahl fehlen noch (worn_cracked_plaster, patterned_clay_wall, damaged_plaster, yellow_plaster, beige_wall_001, plastered_wall_04, large_sandstone_blocks, brick_wall_10, mixed_brick_wall, rough_plaster_brick_04, concrete_wall_008, brown_planks_05, old_planks_02, wooden_gate, wood_shutter): Download 45 Dateien, 24,7 MB, wartet auf Bens Ja. Mit 42 Bildern läge der Texturspeicher bei 448 MB; die Unebenheits-Karten gehen dann auf 512 × 512 (293 MB).
+- Bis dahin teilen sich Wand-Fassungen zum Teil dasselbe Bild (nur Größe, Versatz und Tönung anders).
+- Referenzfoto einer Wüstenstadt fehlt (wäre ein Download).
+- Reihe aller Stoffteile in vier Farben nebeneinander fehlt; belegt sind Fahnen und Markisen-Streifen in drei Farbpaaren.
+- Die Streifen der Fahnen-Markisen und die Fahnenmasten (Sammelnetz aus Quadern) haben kein Gewebe, weil Stoff und Holz dort ein Material teilen.
+- Gasse „aus Augenhöhe mit der Folgen-Kamera“: aufgenommen mit flacher freier Kamera (Zoom 14, Neigung 0,14), nicht mit der Folgen-Kamera.
+
 ## DoD
 
 - Tests grün (`npx vitest run`).
