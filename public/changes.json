@@ -4156,7 +4156,7 @@
     {
       "id": "mosquito-minigun",
       "status": "test",
-      "version": 410,
+      "version": 411,
       "theme": "Einheiten",
       "icon": "unit",
       "title": "Mosquito: Minigun-Ton, 15 Schuss/s, Warmlaufen",
@@ -4177,6 +4177,10 @@
         {
           "sha": "bdb8929",
           "text": "Mosquito: Schwenkbereich 60°"
+        },
+        {
+          "sha": "a9a7690",
+          "text": "Mosquito: Schwenktempo halbiert, weich"
         }
       ],
       "history": [
@@ -4197,6 +4201,26 @@
             {
               "sha": "bdb8929",
               "text": "Schwenkbereich 60°"
+            }
+          ]
+        },
+        {
+          "id": "mosquito-schwenk-weich",
+          "version": 411,
+          "theme": "Einheiten",
+          "icon": "tank",
+          "title": "Mosquito: halbes Schwenktempo, weich",
+          "what": "Das Geschütz des Mosquito schwenkt nur noch halb so schnell, mit leichtem Anfahren und Abbremsen am Anfang und Ende.",
+          "try": "Mosquito gegen Ziele von der Seite: der Turm läuft gleichmäßig an und kommt sanft zum Stehen.",
+          "why": "Bene: Schwenkgeschwindigkeit halbieren, aber flüssig.",
+          "details": [
+            "MINIG.gun 1,1 rad/s, acc 4 rad/s²",
+            "Auch beim Zurückschwenken"
+          ],
+          "commits": [
+            {
+              "sha": "a9a7690",
+              "text": "Schwenktempo weich"
             }
           ]
         }
