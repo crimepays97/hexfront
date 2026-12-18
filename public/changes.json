@@ -1002,7 +1002,7 @@
     {
       "id": "guerillero",
       "status": "live",
-      "version": 410,
+      "version": 321,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: Guerillero, Tunnel, Biker",
@@ -1116,10 +1116,6 @@
         {
           "sha": "41479b9",
           "text": "Grosser Tunnelausgang der Rebellen"
-        },
-        {
-          "sha": "0fba481",
-          "text": "Bis zu 3 große Tunnelausgänge, Klick wählt den Spawn-Punkt"
         }
       ],
       "why": "Die Rebellen hatten nur Pionier und Technical und konnten allein nicht kämpfen.",
@@ -1376,27 +1372,6 @@
             {
               "sha": "41479b9",
               "text": "Grosser Tunnelausgang der Rebellen"
-            }
-          ]
-        },
-        {
-          "id": "grosser-tunnelausgang-spawnwahl",
-          "version": 410,
-          "theme": "Spielregeln",
-          "icon": "🫡",
-          "title": "Bis zu 3 große Tunnelausgänge, Spawn-Punkt wählbar",
-          "what": "Die Rebellen können bis zu drei große Tunnelausgänge bauen. Ein Klick auf einen fertigen Ausgang macht ihn zum Spawn-Punkt.",
-          "try": "Als Rebellen drei große Tunnelausgänge bauen (je 500.000, nach 5 s fertig), einen anklicken, „Als Spawn-Punkt wählen“ drücken, Einheiten bestellen und beim nächsten Tick sehen, wo sie erscheinen. Dann einen anderen wählen.",
-          "why": "Mehr Flexibilität: der Spawn-Ort lässt sich im Spiel wechseln, ohne neu zu bauen.",
-          "details": [
-            "Bis zu 3 Ausgänge je Seite (vorher 1); der vierte wird abgelehnt.",
-            "Ohne Wahl gilt der erste fertige Ausgang.",
-            "Fällt der gewählte Ausgang, übernimmt der nächste fertige, sonst die Basis."
-          ],
-          "commits": [
-            {
-              "sha": "0fba481",
-              "text": "Bis zu 3 große Tunnelausgänge, Klick wählt den Spawn-Punkt"
             }
           ]
         }
@@ -4814,6 +4789,59 @@
         {
           "sha": "b55974a",
           "text": "Waffenfabrik: drei Stufen, Modelle, Forschungs-Stufen, Tier-IV-Rabatt"
+        }
+      ]
+    },
+    {
+      "id": "sound-mixer",
+      "status": "test",
+      "version": 418,
+      "theme": "Ton",
+      "icon": "sound",
+      "title": "Sound-Seite: Mischpult und Bühne (nur Testsystem)",
+      "what": "Neue Seite /sound (nur auf dem Testsystem): unten ein Mischpult mit einem Regler je Geräusch (−24 bis +12 dB, alle auf 0), Pegelanzeige mit Spitzenwert, Stumm und Solo, Marke 8-BIT für Platzhalter und AUFNAHME für echte Aufnahmen; oben die Bühne zum Anhören jeder Einheit in fünf Entfernungen. „Übernehmen“ speichert die Pegel in der Test-Datenbank, das Testsystem spielt sofort damit.",
+      "try": "/sound auf dem Testsystem öffnen, Einheit anklicken (Ton startet), Regler ziehen, „Alle Stufen durchspielen“ drücken, „Übernehmen“ klicken, dann ein Spiel starten und hören, ob der Pegel gilt.",
+      "why": "Ben und Bene sollen alle Geräusche im Verhältnis einpegeln und sehen, wo noch ein 8-Bit-Platzhalter steht.",
+      "details": [
+        "Auf Live gibt es die Seite nicht (404); Live bleibt bei 0 dB für alle Geräusche",
+        "Stand 0 dB = Spiel klingt exakt wie vorher: ein Bus je Geräusch, die festen Zahlen in game.js bleiben",
+        "Stadt und Freifläche klingen im Spiel gleich (kein Hall); die Seite spielt nichts vor, was das Spiel nicht tut",
+        "Neue Dateien in public/audio erscheinen als „Neue Datei, noch nicht zugeordnet“ (node tools/audio-index.mjs)"
+      ],
+      "commits": [
+        {
+          "sha": "780c4b4",
+          "text": "Pegel-Schicht: ein Bus je Geräusch, Hook für die Seite"
+        },
+        {
+          "sha": "a2b7f89",
+          "text": "Server: Tabelle, /api/sound-levels, apply, export, Route /sound nur Staging"
+        },
+        {
+          "sha": "dd96a73",
+          "text": "Seite, Test, audio/index.json, VERSION 410"
+        }
+      ]
+    },
+    {
+      "id": "grosser-tunnelausgang-spawnwahl",
+      "status": "test",
+      "version": 417,
+      "theme": "Spielregeln",
+      "icon": "🫡",
+      "title": "Bis zu 3 große Tunnelausgänge, Spawn-Punkt wählbar",
+      "what": "Die Rebellen können bis zu drei große Tunnelausgänge bauen. Ein Klick auf einen fertigen Ausgang macht ihn zum Spawn-Punkt.",
+      "try": "Als Rebellen drei große Tunnelausgänge bauen (je 500.000, nach 5 s fertig), einen anklicken, „Als Spawn-Punkt wählen“ drücken, Einheiten bestellen und beim nächsten Tick sehen, wo sie erscheinen. Dann einen anderen wählen.",
+      "why": "Mehr Flexibilität: der Spawn-Ort lässt sich im Spiel wechseln, ohne neu zu bauen.",
+      "details": [
+        "Bis zu 3 Ausgänge je Seite (vorher 1); der vierte wird abgelehnt.",
+        "Ohne Wahl gilt der erste fertige Ausgang.",
+        "Fällt der gewählte Ausgang, übernimmt der nächste fertige, sonst die Basis."
+      ],
+      "commits": [
+        {
+          "sha": "0fba481",
+          "text": "Bis zu 3 große Tunnelausgänge, Klick wählt den Spawn-Punkt"
         }
       ]
     }
