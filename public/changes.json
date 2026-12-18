@@ -3036,6 +3036,28 @@
           "text": "Tier IV belegt 7 Plätze"
         }
       ]
+    },
+    {
+      "id": "haus-gegner-suchen",
+      "status": "test",
+      "version": 341,
+      "theme": "Häuser",
+      "icon": "house",
+      "title": "Gegner am selben Haus suchen sich",
+      "what": "Stehen Einheiten beider Seiten im Gebiet desselben Hauses, bleiben sie nicht mehr stehen. Sie laufen vorsichtig und langsam um das Gebäude herum, bis sich beide sehen, und kämpfen dann.",
+      "try": "Zwei Gegner an gegenüberliegenden Seiten eines Hauses: statt beide das Haus zu blockieren, laufen sie auf Abstand zur Wand um das Haus, bis Sichtkontakt besteht.",
+      "why": "Bene: Soldaten blieben an einem Haus stehen und warteten, bis andere kamen.",
+      "details": [
+        "Tempo etwa halb, Abstand zur Wand 55",
+        "Team 1 läuft in die Gegenrichtung zu Team 0, so treffen sie sich",
+        "Funktioniert auch ohne Sicht (Nebel): die Regel kennt alle Männer im Gebiet"
+      ],
+      "commits": [
+        {
+          "sha": "db15c23",
+          "text": "Gegner am selben Haus suchen sich, vorsichtig ums Gebäude"
+        }
+      ]
     }
   ]
 }
