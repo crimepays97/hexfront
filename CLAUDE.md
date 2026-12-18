@@ -134,7 +134,7 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Punkteanzeige oben in der Mitte, Schrott-Anzeige (seit 17.12.2026, V299)
 
-- Das Ziel eines Matches ist 4000 Punkte (`HOUSE.target`). Die Anzeige oben (`scorebox` in `console.js`/`console.css`) hat keine Kampfkraft-/Einheitenverteilung mehr; sie ist breiter, die Punkte beider Seiten (Fortschrittsbalken bis zum Ziel) und die Häuserverteilung (ein Balken: meine · freie · gegnerische Häuser, `sc-hbar`) stehen in je eigenem Rahmen, darunter die 20-s-Leiste, größer als vorher. Die Zeile unter dem Schrott der Rebellen zeigt die Rechnung „n × 0,1 = + x/s“ (n = eigene Infanteristen auf dem Feld, `scrapMen` aus `game.js`, `resourceModel`). Test `test/scrap-income.test.ts`.
+- Das Ziel eines Matches ist 4000 Punkte (`HOUSE.target`). Die Anzeige oben (`scorebox` in `console.js`/`console.css`) hat keine Kampfkraft-/Einheitenverteilung mehr; seit V304 schlank und klein (576 × 135 bei 1600 × 900, Ben 17.12.2026): oben Namen und Zeit, darunter als Mittelstück die Häuserverteilung (ein großer Balken: meine · freie · gegnerische Häuser, `sc-hbar`, Zahlen links und rechts, Mittelmarke), darunter die Punkte beider Seiten als dünne Balken bis zum Ziel, ganz unten die schmale 20-s-Leiste. Die Zeile unter dem Schrott der Rebellen zeigt die Rechnung „n × 0,1 = + x/s“ (n = eigene Infanteristen auf dem Feld, `scrapMen` aus `game.js`, `resourceModel`). Test `test/scrap-income.test.ts`.
 
 ## Einheiten je Fraktion (seit 17.12.2026, V254)
 
