@@ -1129,7 +1129,7 @@ export function createRenderer(cv) {
       if (hq !== hqWanted()) { if (!hq) hqBases(basesG, false); hqSet(hq, { anisotropy: renderer.capabilities.getMaxAnisotropy() }).then((ok) => { if (ok) hqBases(basesG, true); }); } // asked of hq-tex.js itself, not of HQ.on: the options set HQ.on before they call this (game.js), so a comparison with HQ.on never saw a change and the surfaces never loaded in the real game (found 18.12.2026) // real surfaces on the buildings (hq-tex.js): fetched on first use, freed when the mode goes off
       sun.castShadow = shadows;
       hqFxSet(hq); // hq-fx: every effect of the high-quality mode goes on or off with it
-      const samples = scale < 1 ? 0 : hq ? 4 : 2; ao.enabled = hq;
+      const samples = scale < 1 ? 0 : hq ? 4 : 2; ao.enabled = hq; if (!hq) for (const t of [ao.normalRenderTarget, ao.gtaoRenderTarget, ao.pdRenderTarget, ao.gtaoNoiseTexture, ao.pdNoiseTexture]) t && t.dispose(); // the corner-shadow pass makes its targets and noise images on its first picture and keeps them: freed here, made again by the next picture of the mode (found 18.12.2026: 6 textures stayed after the mode went off)
       for (const t of [composer.renderTarget1, composer.renderTarget2]) if (t.samples !== samples) { t.samples = samples; t.dispose(); }
       if (hqChanged || hq) { const an = hq ? renderer.capabilities.getMaxAnisotropy() : 0; scene.traverse((o) => { if (!o.isMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) for (const k of ['map', 'normalMap', 'roughnessMap', 'bumpMap']) { const t = m?.[k]; if (t && t.anisotropy !== (hq ? an : Math.min(t.anisotropy, 8))) { t.anisotropy = hq ? an : 8; t.needsUpdate = true; } } }); }
       R.resize();
