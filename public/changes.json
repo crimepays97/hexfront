@@ -3680,7 +3680,7 @@
     {
       "id": "hq-modus",
       "status": "test",
-      "version": 392,
+      "version": 393,
       "theme": "Optionen",
       "icon": "✨",
       "title": "High-Quality-Modus",
@@ -3728,6 +3728,10 @@
         {
           "sha": "6ce0abb",
           "text": "Tontöpfe, Reifen, Blumentöpfe und Markisen feiner gebaut; im HQ-Modus mehr Glanz auf Ton, Gummi und Eisen."
+        },
+        {
+          "sha": "2f2aaac",
+          "text": "Holzfässer, Ölfässer, Kisten und Körbe feiner gebaut."
         }
       ],
       "history": [
@@ -3907,6 +3911,28 @@
             {
               "sha": "6ce0abb",
               "text": "Tontöpfe, Reifen, Blumentöpfe und Markisen feiner gebaut; im HQ-Modus mehr Glanz auf Ton, Gummi und Eisen."
+            }
+          ]
+        },
+        {
+          "id": "deko-faesser-kisten-koerbe",
+          "version": 393,
+          "theme": "Welt",
+          "icon": "🛢️",
+          "title": "Fässer, Kisten und Körbe feiner",
+          "what": "Holzfässer sind runder und haben vier Eisenreifen und einen Spund. Ölfässer haben einen gerollten Rand und einen Verschluss. Kisten haben mehr Latten und Querleisten mit Nägeln. Körbe sind rund geflochten mit Rand.",
+          "try": "In der Stadt nah an ein Fass, einen Kistenstapel und Körbe zoomen, mit und ohne High-Quality-Modus.",
+          "why": "Ben: kleine Deko soll detaillierter sein und zum High-Quality-Modus passen.",
+          "details": [
+            "Gilt in allen Modi",
+            "Alles steht am alten Platz; die Hindernis-Liste der Regeln ist nachweislich gleich (1286 Einträge)",
+            "Bildzeit in der Stadt rund 5,6 ms",
+            "Der Marktstand ist unverändert"
+          ],
+          "commits": [
+            {
+              "sha": "2f2aaac",
+              "text": "Holzfässer, Ölfässer, Kisten und Körbe feiner gebaut."
             }
           ]
         }
