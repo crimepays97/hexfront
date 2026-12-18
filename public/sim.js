@@ -212,7 +212,7 @@ function weaponStats(kit) {
 export const REPAIR = 0.7;
 /** When one side holds the field alone, it has this long to destroy the abandoned machines the other side left. */
 export const CLEANUP_SECONDS = 12;
-export const STRIKE = { r: 230, splash: 55, dmg: 200, bombs: 40, from: 3.72, to: 4.52 };
+export const STRIKE = { r: 230, splash: 83, dmg: 200, bombs: 40, from: 3.72, to: 4.52 };
 /** The gunship: `secs` over the map, two guns fired by hand. A light burst is `rounds` small shells close together, the heavy gun one
  *  big one. `every`: ticks between two shots of a gun, `flight`: ticks from the shot to the impact. */
 export const GUNSHIP = {
