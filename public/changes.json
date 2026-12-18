@@ -2053,7 +2053,7 @@
     {
       "id": "kartell-support",
       "status": "test",
-      "version": 310,
+      "version": 312,
       "theme": "Einheiten",
       "icon": "🚙",
       "title": "Kartell: Schmuggler und Schutzgelderpresser",
@@ -2074,6 +2074,10 @@
         {
           "sha": "875296b",
           "text": "Kartell kann keine Arbeiter anwerben, dafür +2.000 $/s Grundeinkommen"
+        },
+        {
+          "sha": "e75cb80",
+          "text": "Kartellboss-Anzeigen (Banner, Haus-Fenster) und Erpresser-Betrag über dem Kopf"
         }
       ],
       "history": [
@@ -2096,6 +2100,26 @@
             {
               "sha": "875296b",
               "text": "Kartell kann keine Arbeiter anwerben, dafür +2.000 $/s Grundeinkommen"
+            }
+          ]
+        },
+        {
+          "id": "erpresser-betrag",
+          "theme": "Oberfläche",
+          "icon": "uzi",
+          "title": "Schutzgelderpresser zeigt seine Einnahme",
+          "what": "Über dem Kopf eines Schutzgelderpressers erscheint jede Sekunde der kassierte Betrag (+600), wie bei Abschüssen.",
+          "try": "Einen Schutzgelderpresser an einem eigenen Haus stehen lassen und zusehen.",
+          "why": "Bene: Betrag bei jedem Kassieren sichtbar.",
+          "details": [
+            "Einmal je Sekunde, 600 $",
+            "Nur für den eigenen Spieler"
+          ],
+          "version": 312,
+          "commits": [
+            {
+              "sha": "e75cb80",
+              "text": "Kartellboss-Anzeigen (Banner, Haus-Fenster) und Erpresser-Betrag über dem Kopf"
             }
           ]
         }
@@ -2155,7 +2179,7 @@
     {
       "id": "kartellboss",
       "status": "test",
-      "version": 311,
+      "version": 312,
       "theme": "Einheiten",
       "icon": "🚙",
       "title": "Kartell: Kartellboss",
@@ -2180,6 +2204,10 @@
         {
           "sha": "becd50b",
           "text": "Neue Abmischung des Main Theme; der leere Boss-SUV bleibt stehen, bis der Boss stirbt"
+        },
+        {
+          "sha": "e75cb80",
+          "text": "Kartellboss-Anzeigen (Banner, Haus-Fenster) und Erpresser-Betrag über dem Kopf"
         }
       ],
       "history": [
@@ -2224,6 +2252,27 @@
             {
               "sha": "becd50b",
               "text": "Neue Abmischung des Main Theme; der leere Boss-SUV bleibt stehen, bis der Boss stirbt"
+            }
+          ]
+        },
+        {
+          "id": "kartellboss-anzeigen",
+          "theme": "Oberfläche",
+          "icon": "uzi",
+          "title": "Kartellboss aktiv: Banner und Haus-Fenster",
+          "what": "Ist der Kartellboss eingezogen, blinkt klein in Gelb „Kartellboss aktiv“ mit den Boni (+15 % Einkommen · +15 % Feuerrate) über dem Einheitenfenster. Klickt man sein Haus an, steht dasselbe im Haus-Fenster.",
+          "try": "Als Kartell den Boss einziehen lassen (10 s im Haus): Das Banner erscheint über der Einheitenleiste. Das Haus anklicken: gleiche Anzeige. Stirbt der Boss, verschwindet beides.",
+          "why": "Bene: der Spieler soll sehen, dass die Boni laufen.",
+          "details": [
+            "Nur der eigene Spieler sieht es",
+            "Gelb, klein, blinkend",
+            "Wirkt nur, solange der Boss im Haus wohnt"
+          ],
+          "version": 312,
+          "commits": [
+            {
+              "sha": "e75cb80",
+              "text": "Kartellboss-Anzeigen (Banner, Haus-Fenster) und Erpresser-Betrag über dem Kopf"
             }
           ]
         }
