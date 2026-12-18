@@ -325,8 +325,8 @@ export function cityWay(b, u, cls = 0) {
     return [bi, bj];
   };
   // follow the way down for up to 7 cells and aim at the farthest point that can be walked straight (so the path is smooth, not a staircase of cells)
-  const way = [[ci, cj]];
-  for (let n = 0; n < 7; n++) { const p = way[way.length - 1], q = step(p[0], p[1]); if (q[0] === p[0] && q[1] === p[1]) break; way.push(q); }
+  const way = [[ci, cj]]; // the motorbike turns wide: it aims further ahead, else it circles a point 50 px away
+  for (let n = 0, far = u.t === "bik" ? 18 : 7; n < far; n++) { const p = way[way.length - 1], q = step(p[0], p[1]); if (q[0] === p[0] && q[1] === p[1]) break; way.push(q); }
   let pick = way.length > 1 ? 1 : 0;
   for (let n = way.length - 1; n > 1; n--) {
     const px = f.X0 + (way[n][0] + 0.5) * CELL, py = (way[n][1] + 0.5) * CELL;
@@ -359,4 +359,88 @@ export function cityPace(b, u) {
     return z.creep;
   }
   return CITY_PACE;
+}
+
+// ---- the way to a house (docs/packages/pathfinding-targeting.md, P1b): the fields above lead to the enemy end, so a house beside or behind a unit could not be reached
+// round the walls (the unit followed the field away from it and stood or ran in circles). One field per house and class, found when first asked for and again whenever a
+// house falls, only for a window round the house (the unit sees no further than range + 400), in cells of 20 (deterministic Dijkstra over the free cells).
+const HCELL = 20, HSPAN = 1900, HINF = 65000;
+const hfields = new WeakMap();
+function houseField(b, k, cls) {
+  let m = hfields.get(b);
+  if (!m || m.ver !== (b.cityVer || 0)) { m = { ver: b.cityVer || 0, f: new Map() }; hfields.set(b, m); }
+  const key = k * 4 + cls;
+  if (m.f.has(key)) return m.f.get(key);
+  const PAD = PADS[cls], bb = b.hz.bb[k];
+  const X0 = Math.max(0, Math.floor((bb[0] - HSPAN) / HCELL) * HCELL), X1 = Math.ceil((bb[1] + HSPAN) / HCELL) * HCELL;
+  const Y0 = Math.max(0, Math.floor((bb[2] - HSPAN) / HCELL) * HCELL), Y1 = Math.min(Math.ceil(b.ch / HCELL) * HCELL, Math.ceil((bb[3] + HSPAN) / HCELL) * HCELL);
+  const cols = (X1 - X0) / HCELL, rows = (Y1 - Y0) / HCELL;
+  const blocked = new Uint8Array(cols * rows);
+  for (const c of b.city) {
+    if (c.dead || c.x + c.hw + PAD < X0 || c.x - c.hw - PAD > X1 || c.y + c.hh + PAD < Y0 || c.y - c.hh - PAD > Y1) continue;
+    const i0 = Math.max(0, Math.floor((c.x - c.hw - PAD - X0) / HCELL)), i1 = Math.min(cols - 1, Math.floor((c.x + c.hw + PAD - X0) / HCELL));
+    const j0 = Math.max(0, Math.floor((c.y - c.hh - PAD - Y0) / HCELL)), j1 = Math.min(rows - 1, Math.floor((c.y + c.hh + PAD - Y0) / HCELL));
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const x = X0 + (i + 0.5) * HCELL, y = Y0 + (j + 0.5) * HCELL;
+      if (Math.abs(x - c.x) < c.hw + PAD && Math.abs(y - c.y) < c.hh + PAD) blocked[i * rows + j] = 1;
+    }
+  }
+  const dist = new Uint16Array(cols * rows).fill(HINF), heap = [];
+  const push = (d, i) => { heap.push(d * 1000000 + i); let n = heap.length - 1; while (n) { const p = (n - 1) >> 1; if (heap[p] <= heap[n]) break; [heap[p], heap[n]] = [heap[n], heap[p]]; n = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let n = 0; for (;;) { const l = 2 * n + 1, r = l + 1; let mm = n; if (l < heap.length && heap[l] < heap[mm]) mm = l; if (r < heap.length && heap[r] < heap[mm]) mm = r; if (mm === n) break; [heap[mm], heap[n]] = [heap[n], heap[mm]]; n = mm; } } return top; };
+  let sources = 0;
+  for (const idx of b.hz.mem[k]) { // the free cells right round the buildings of the complex are the goal
+    const c = b.city[idx], reach = PAD + HCELL * 1.5;
+    const i0 = Math.max(0, Math.floor((c.x - c.hw - reach - X0) / HCELL)), i1 = Math.min(cols - 1, Math.floor((c.x + c.hw + reach - X0) / HCELL));
+    const j0 = Math.max(0, Math.floor((c.y - c.hh - reach - Y0) / HCELL)), j1 = Math.min(rows - 1, Math.floor((c.y + c.hh + reach - Y0) / HCELL));
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      if (blocked[i * rows + j] || dist[i * rows + j] === 0) continue;
+      const x = X0 + (i + 0.5) * HCELL, y = Y0 + (j + 0.5) * HCELL;
+      if (Math.hypot(Math.max(Math.abs(x - c.x) - c.hw, 0), Math.max(Math.abs(y - c.y) - c.hh, 0)) <= reach) { dist[i * rows + j] = 0; push(0, i * rows + j); sources++; }
+    }
+  }
+  while (heap.length) {
+    const top = pop(), d = Math.floor(top / 1000000), id = top % 1000000;
+    if (d > dist[id]) continue;
+    const ci = Math.floor(id / rows), cj = id % rows;
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+      if (!di && !dj) continue;
+      const ni = ci + di, nj = cj + dj;
+      if (ni < 0 || nj < 0 || ni >= cols || nj >= rows || blocked[ni * rows + nj]) continue;
+      if (di && dj && (blocked[ci * rows + nj] || blocked[ni * rows + cj])) continue;
+      const nd = d + (di && dj ? 14 : 10), nid = ni * rows + nj;
+      if (nd < HINF && nd < dist[nid]) { dist[nid] = nd; push(nd, nid); }
+    }
+  }
+  const f = sources ? { X0, X1, Y0, Y1, cols, rows, dist, blocked } : null;
+  m.f.set(key, f);
+  return f;
+}
+/** The next point of the shortest way round the houses to the house k (its zone), or null when the unit is outside the window, already at the house, or no way exists. */
+export function cityHouseWay(b, u, cls, k) {
+  if (!b.city?.length || !b.hz?.bb?.[k]) return null;
+  const f = houseField(b, k, cls);
+  if (!f || u.x < f.X0 || u.x >= f.X1 || u.y < f.Y0 || u.y >= f.Y1) return null;
+  const ci = Math.floor((u.x - f.X0) / HCELL), cj = Math.floor((u.y - f.Y0) / HCELL);
+  if (f.dist[ci * f.rows + cj] === 0) return null;
+  const step = (i, j) => {
+    let bi = i, bj = j, bd = f.dist[i * f.rows + j];
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+      const ni = i + di, nj = j + dj;
+      if ((!di && !dj) || ni < 0 || nj < 0 || ni >= f.cols || nj >= f.rows || f.blocked[ni * f.rows + nj]) continue;
+      if (di && dj && (f.blocked[i * f.rows + nj] || f.blocked[ni * f.rows + j])) continue;
+      const d = f.dist[ni * f.rows + nj];
+      if (d < bd) { bd = d; bi = ni; bj = nj; }
+    }
+    return [bi, bj];
+  };
+  const way = [[ci, cj]];
+  for (let n = 0; n < 5; n++) { const p = way[way.length - 1], q = step(p[0], p[1]); if (q[0] === p[0] && q[1] === p[1]) break; way.push(q); }
+  if (way.length < 2) return null;
+  let pick = 1;
+  for (let n = way.length - 1; n > 1; n--) {
+    const px = f.X0 + (way[n][0] + 0.5) * HCELL, py = f.Y0 + (way[n][1] + 0.5) * HCELL;
+    if (!cityBlocked(b.city, u.x, u.y, px, py, PADS[cls] - 2)) { pick = n; break; }
+  }
+  return { x: f.X0 + (way[pick][0] + 0.5) * HCELL, y: f.Y0 + (way[pick][1] + 0.5) * HCELL };
 }

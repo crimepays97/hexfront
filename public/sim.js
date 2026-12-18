@@ -2,7 +2,7 @@
 // Deterministic: only +, -, *, / and sqrt plus the trig functions below, because
 // Math.sin/cos/atan2/hypot may differ between JavaScript engines.
 
-import { cityBlast, cityBlocked, cityBlockedHigh, cityBox, cityFirst, cityHit, cityPace, cityPush, cityWay, CITY_PACE, fogReach, townSight } from "./city.js";
+import { cityBlast, cityBlocked, cityBlockedHigh, cityBox, cityFirst, cityHit, cityHouseWay, cityPace, cityPush, cityWay, CITY_PACE, fogReach, townSight } from "./city.js";
 import { decoNear, makeDecoIndex } from "./deco.js";
 import { nearestOnSeg, wireEnds, wirePosts, WIRE } from "./wire.js";
 import { TUN } from "./tunnel.js";
@@ -19,7 +19,9 @@ export const MARCH_ADD = 115; // real-time match: far from any enemy a unit move
 export const MARCH_ADD_TOWN_SOL = 85; // soldiers: a little more, they stop at corners now (cityPace)
 export const MARCH_ADD_TOWN = 50; // ... but inside the town only this much (streets and corners: no rushing through at full pace)
 export const MARCH_GAP = 300; // ... until an enemy is within its own range plus this
-export const SIGHT = 4; // real-time match: a unit sees enemies up to this many times its range
+export const SIGHT_PAD = 400; // real-time match: sight = range + 400 for everything on the ground, houses and enemies alike (Ben 18.12.2026, docs/packages/pathfinding-targeting.md)
+export const SIGHT_PAD_AIR = 800; // aircraft see further: range + 800
+export const sightOf = (u, a) => a.r + (UNITS[u.t].air ? SIGHT_PAD_AIR : SIGHT_PAD); // `a` = statsFor(b, u); the one place that knows the sight (target(), houseGoal() and the picture read it)
 export const MAX_SECONDS = 90; // longer ways need longer battles
 export const Q = 1.15;
 export const ART_FA = 0.09;
@@ -562,6 +564,19 @@ function scan(b, u, reach, look, best2) {
   }
 }
 
+/** Is (x, y) inside a standing house or closer to one than `pad`? */
+const inWall = (b, x, y, pad) => { for (const c of b.city) if (!c.dead && Math.abs(x - c.x) < c.hw + pad && Math.abs(y - c.y) < c.hh + pad) return true; return false; };
+/** The nearest free spot to (x, y), searched in rings of 20 from `from` outwards, `first` is the direction tried first (deterministic: 16 fixed angles). */
+function freeSpot(b, u, x, y, from = 0, first = 0) {
+  const pad = Math.max(14, hbOf(u) * 0.5);
+  if (!b.city?.length || (!from && !inWall(b, x, y, pad))) return [x, y];
+  for (let r = Math.max(20, from); r <= 400; r += 20) for (let k = 0; k < 16; k++) {
+    const a = first + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 0.3927, px = x + dcos(a) * r, py = y + dsin(a) * r;
+    if (px > 0 && py > 0 && py < b.ch && !inWall(b, px, py, pad)) return [px, py];
+  }
+  return [x, y];
+}
+
 /** A unit that has not got anywhere for 8 s although it kept trying to walk (a corner, a jam, a wall of houses) turns round: for a few seconds it
  *  walks away from where it wanted to go, 50 degrees to one side (the side alternates), then it looks for its way again (path field, steering).
  *  Every failed try makes the turn longer (2.5 s, then 3.7 s, up to 9.7 s); free running forgets the failures again. */
@@ -583,16 +598,28 @@ function unstick(b, u) {
   if (!b.rt || d.air || d.bld || d.immobile || u.dead || u.home) return;
   if (b.tick - (u.mv ?? -1e9) > 3 || u.empty || !u.wd) { u.wk = null; return; } // it is not trying to walk (fighting, waiting, fallen)
   if (!u.wk) { u.wk = { x: u.x, y: u.y, t: b.tick }; return; }
-  if (b.tick - u.wk.t < 120) return; // look every 2 s
+  if (b.tick - u.wk.t < 60) return; // look every second (docs/packages/pathfinding-targeting.md, stuck stages)
   const moved = len(u.x - u.wk.x, u.y - u.wk.y);
   u.wk.x = u.x; u.wk.y = u.y; u.wk.t = b.tick;
-  if (moved >= 14) { u.sn = 0; if (moved > 60) u.dn = Math.max(0, (u.dn || 0) - 0.25); return; }
+  if (moved >= 8) { u.sn = 0; if (moved > 30) u.dn = Math.max(0, (u.dn || 0) - 0.25); return; }
   if (u.dt && b.tick < u.dt.until) return; // already turning
-  u.sn = (u.sn || 0) + 1;
-  if (u.sn < 4) return; // 8 s in the same place
-  u.sn = 0; u.dn = (u.dn || 0) + 1;
-  const a = datan2(-u.wd[1], -u.wd[0]) + ((u.id + u.dn) % 2 ? 0.87 : -0.87);
-  u.dt = { x: dcos(a), y: dsin(a), until: b.tick + Math.round(60 * (2.5 + Math.min(u.dn, 6) * 1.2)) };
+  u.sn = (u.sn || 0) + 1; // seconds in the same place although it tries to walk
+  if (u.sn === 1) { if (u.hg) u.hgx = { k: u.hg.k, until: b.tick + 1800 }; u.hg = null; return; } // stage 1 (1 s): drop the house goal, pick another house (the old one is barred for 30 s)
+  if (u.sn === 2) { // stage 2 (2 s): a quarter turn to the freer side for 1.5 s
+    const sx = -u.wd[1], sy = u.wd[0], free = (k) => { const px = u.x + sx * k * 140, py = u.y + sy * k * 140; return b.city?.length && cityBlocked(b.city, u.x, u.y, px, py, 18) ? 0 : 1; };
+    const f1 = free(1), f2 = free(-1), side = f1 !== f2 ? (f1 ? 1 : -1) : ((u.id + (u.dn | 0)) % 2 ? 1 : -1);
+    u.dt = { x: sx * side, y: sy * side, until: b.tick + 90 };
+    return;
+  }
+  if (u.sn < 4) return;
+  u.sn = 0; u.dn = (u.dn || 0) + 1; // stage 3 (4 s): back up about 150, then find the way again (each failure backs up longer)
+  const a = datan2(-u.wd[1], -u.wd[0]) + ((u.id + u.dn) % 2 ? 0.35 : -0.35);
+  u.dt = { x: dcos(a), y: dsin(a), until: b.tick + Math.round(90 + Math.min(u.dn, 6) * 40) };
+  if (u.dn >= 2 && vehicle(u)) u.nc = b.tick + 600; // stage 4 (8 s): a vehicle tries the narrow paths for 10 s
+  if (u.dn >= 3) { // stage 5 (12 s): the last way out, to the nearest free spot (at least 100 away, towards the enemy end first)
+    const [fx, fy] = freeSpot(b, u, u.x, u.y, 100, u.team === 0 ? 0 : Math.PI);
+    if (fx !== u.x || fy !== u.y) { u.x = fx; u.y = fy; u.vx = 0; u.vy = 0; u.dt = null; u.wk = null; u.dn = 2; }
+  }
 }
 
 /** Real-time match: a walking unit bends round emplacements (and abandoned machines) in its way instead of pushing into them;
@@ -602,7 +629,8 @@ let blocks = [];
 const vehicle = (u) => !!UNITS[u.t].armor && !UNITS[u.t].air;
 /** Brings a man up from the tunnel at (x, y). */
 function surface(b, u, x, y, ev) {
-  u.x = x; u.y = y; u.vx = 0; u.vy = 0; u.tg = null; u.dg = undefined;
+  [u.x, u.y] = freeSpot(b, u, x, y); // never inside a wall: the nearest free spot (the digger comes up where he went in, the exit may lie between houses)
+  x = u.x; y = u.y; u.vx = 0; u.vy = 0; u.tg = null; u.dg = undefined;
   b.units.push(u);
   ev.push({ k: "tunOut", x, y, team: u.team });
 }
@@ -804,7 +832,7 @@ function steer(b, u, vx, vy, goal) {
 
 /** Heavy enough to drive through houses (tanks); everybody else goes round them. */
 /** Which path field of the town a unit follows: on foot, vehicle, or the huge one (PADS in city.js). */
-const townClass = (t) => (UNITS[t].huge ? 2 : UNITS[t].armor && !UNITS[t].bike ? 1 : 0); // the motorcycle takes the narrow paths like a man
+const townClass = (t, u, b) => (u && u.nc > b.tick ? 0 : UNITS[t].huge ? 2 : UNITS[t].armor && !UNITS[t].bike ? 1 : 0); // the motorcycle takes the narrow paths like a man; a vehicle stuck for 8 s (u.nc, stage 4) may try the narrow paths for 10 s
 /** Town: direct fire does not go through a house (lobbed grenades, shells, missiles and aircraft fire over them). */
 function shut(b, u, a, e) {
   if (u.roof !== undefined || u.gar !== undefined || e.gar !== undefined || e.roof !== undefined) return false; // the roof sees over the houses and is seen
@@ -814,7 +842,7 @@ function shut(b, u, a, e) {
 
 function target(b, u) {
   const a = statsFor(b, u);
-  const r2 = a.r * a.r;
+  const r2 = a.r * a.r, sight = sightOf(u, a);
   const dist2 = (e) => (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y);
   const t = u.tg;
   const locked = t && !t.dead && !t.home && !t.empty && !t.hid && t.hp > 0 ? t : null;
@@ -843,11 +871,11 @@ function target(b, u) {
   };
   if (b.rt && foes) {
     // a fixed emplacement (the fortified nest) cannot turn and has no sight: it only knows what is in range
-    scan(b, u, UNITS[u.t].fixed ? a.r : SIGHT * a.r, look, () => bd);
+    scan(b, u, UNITS[u.t].fixed ? a.r : sight, look, () => bd);
   } else for (const e of b.units) look(e);
   const inRange = best && dist2(best) <= r2;
-  // real-time match: a unit only knows about enemies within its sight (SIGHT times its range); until then it marches on
-  const seen = (e) => !b.rt || dist2(e) <= SIGHT * SIGHT * r2;
+  // real-time match: a unit only knows about enemies within its sight (range + 400, aircraft + 800); until then it marches on
+  const seen = (e) => !b.rt || dist2(e) <= sight * sight;
   // a locked enemy that has left the range is only followed while nothing else is nearer: emplacements count like anyone else
   if (locked && !inRange && !UNITS[u.t].immobile && !a.bld && seen(locked) && !near(locked) && (!b.rt || dist2(locked) * (locked.empty ? 4 : 1) <= bd)) return locked;
   u.tg = inRange && !best.empty ? best : null;
@@ -1193,15 +1221,15 @@ export function stepBattle(b, ev) {
         const hg = tunnelPull(b, u) ?? (b.hz && !UNITS[u.t].air && !d.smug ? (u.t === "bsv" ? bossCarGoal(b, u) : d.extort ? extortGoal(b, u) : d.boss ? bossGoal(b, u) : u.esc !== undefined ? escortGoal(b, u) : null) ?? houseGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
         if (hg) {
           if (hg.hold) continue;
-          const way = cityWay(b, u, townClass(u.t)), hx = hg.x - u.x, hy = hg.y - u.y, hl = len(hx, hy) || 1;
+          const way = cityWay(b, u, townClass(u.t, u, b)), hx = hg.x - u.x, hy = hg.y - u.y, hl = len(hx, hy) || 1;
           let ux = hx / hl, uy = hy / hl;
-          if (way?.inside && b.city?.length && cityBlocked(b.city, u.x, u.y, hg.x, hg.y, hbOf(u) + 3)) { const wx = way.x - u.x, wy = way.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; }
+          if (b.city?.length && cityBlocked(b.city, u.x, u.y, hg.x, hg.y, hbOf(u) + 3)) { const hw = typeof hg.k === "number" && !UNITS[u.t].air ? cityHouseWay(b, u, townClass(u.t, u, b), hg.k) : null, w = hw ?? (way?.inside ? way : null); if (w) { const wx = w.x - u.x, wy = w.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; } } // a wall in the line: the way round the houses TO the house (cityHouseWay), else the way to the enemy end
           const pace = way?.inside && u.t === "sol" && !d.smug ? cityPace(b, u) : CITY_PACE, sp = (u.t === "tec" ? (way?.inside ? d.s : u.v) : way?.inside ? townFast * pace : fast) * (hg.slow ? 0.55 : 1); // slow: the careful walk round the house when an enemy stands in the same area
           u.a = roll(u, ...steer(b, u, ...detour(b, u, ux * sp, uy * sp), null), dt);
           if (u.t === "sol" && u.pz && b.tick < u.pz.until) lookRound(b, u);
           continue;
         }
-        const way = !UNITS[u.t].air ? cityWay(b, u, townClass(u.t)) : null;
+        const way = !UNITS[u.t].air ? cityWay(b, u, townClass(u.t, u, b)) : null;
         if (way?.inside) {
           const dx = way.x - u.x, dy = way.y - u.y, l = len(dx, dy) || 1, pace = u.t === "sol" && !d.smug ? cityPace(b, u) : CITY_PACE, sp = townFast * pace;
           u.a = roll(u, ...steer(b, u, ...detour(b, u, (dx / l) * sp, (dy / l) * sp), null), dt);
@@ -1222,7 +1250,7 @@ export function stepBattle(b, ev) {
       if (u.cd <= 0 && (u.t === "mas" ? u.al : !d.sp || u.al) && (!d.rockets || facing(u, dx, dy)) && !(jam && (d.sting || d.jav))) fire(b, u, e, dist, ev);
     } else if (!d.bld && !stuck && !slides) {
       // town: a line to the target that grazes a wall cannot be walked (the man would be pushed off the corner for ever): follow the paths round the houses instead
-      const town = b.city && !UNITS[u.t].air ? cityWay(b, u, townClass(u.t)) : null;
+      const town = b.city && !UNITS[u.t].air ? cityWay(b, u, townClass(u.t, u, b)) : null;
       let ux = dx / dist, uy = dy / dist;
       if (town?.inside && cityBlocked(b.city, u.x, u.y, e.x, e.y, hbOf(u) + 3)) { const wx = town.x - u.x, wy = town.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; }
       const pace = town?.inside && u.t === "sol" && b.rt && dist > d.r + MARCH_GAP ? cityPace(b, u) : CITY_PACE;
@@ -1656,7 +1684,7 @@ function narRun(b, u, e, d, dt, ev) {
     if (f < -20 && dist < NAR.past && b.tick - (u.nre ?? -1e9) > NAR.grace * 60) u.nrn = k = { ph: "out", t: 0, a0: u.hd }; // past it: the loop
   } else u.nrn = k = undefined;
   if (!k && !e) return false;
-  if (b.city?.length && cityWay(b, u, townClass(u.t))?.inside) sp = Math.min(sp, d.s); // in the streets no full throttle: it keeps to the paths
+  if (b.city?.length && cityWay(b, u, townClass(u.t, u, b))?.inside) sp = Math.min(sp, d.s); // in the streets no full throttle: it keeps to the paths
   u.bsp = sp;
   want = bikeWay(b, u, want, sp, e ? Math.max(30, len(e.x - u.x, e.y - u.y) - 20) : 1e9);
   const v = detour(b, u, dcos(want) * sp, dsin(want) * sp);
@@ -1701,7 +1729,7 @@ function bikeCharge(b, u, e, d, dt, ev) {
   }
   // a house between him and the man: along the paths of the town, not at the wall
   if (e && b.city && (!u.bk || u.bk.ph !== "swing") && cityBlocked(b.city, u.x, u.y, e.x, e.y, hbOf(u) + 3)) {
-    const way = cityWay(b, u, townClass(u.t));
+    const way = cityWay(b, u, townClass(u.t, u, b));
     if (way?.inside && u.bk?.ph !== "out") want = datan2(way.y - u.y, way.x - u.x);
   }
   // round the palms and the rest; in the swing only what is right in front of the wheel counts, so that the blow stays true
@@ -1963,7 +1991,7 @@ function supportStep(b, u, d, fast, dt) {
   let wx = dx / l, wy = dy / l;
   if (b.city?.length && cityBlocked(b.city, u.x, u.y, gx, gy, hbOf(u) + 3)) { // in the town: the street, not the straight line (the way leads towards the enemy end)
     if ((gx - u.x) * dir < 0) { u.a = turn(u, datan2(0, dir), dt); return; } // the streets only lead towards the enemy: when the army is behind, it waits in the town (it used to crawl along the field's edge)
-    const t = cityWay(b, u, townClass(u.t));
+    const t = cityWay(b, u, townClass(u.t, u, b));
     if (t?.inside) { const tx = t.x - u.x, ty = t.y - u.y, tl = len(tx, ty) || 1; wx = tx / tl; wy = ty / tl; }
   }
   const sp = l > 400 ? fast : d.s;

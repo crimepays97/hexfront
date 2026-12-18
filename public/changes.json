@@ -3988,6 +3988,45 @@
           ]
         }
       ]
+    },
+    {
+      "id": "wegfindung-zielwahl",
+      "status": "test",
+      "version": 385,
+      "theme": "Spielgefühl",
+      "icon": "🧭",
+      "title": "Wegfindung und Zielwahl: Sicht, Häuser, Festhängen",
+      "what": "Jede Einheit sieht jetzt Reichweite plus 400 (Flugzeuge plus 800), Gegner und Häuser gleich. Nur Häuser, die ohne Besitzer oder feindlich sind und in dieser Sicht liegen, werden angesteuert, das nächste zuerst; Gegner gehen vor. Beim Anklicken zeigt ein dünner kühler Ring die Sicht. Wer festhängt, kommt schneller frei: nach 1 s neues Hausziel, 2 s Seitenschritt, 4 s zurücksetzen, 8 s dürfen Fahrzeuge schmale Wege, 12 s letzter Ausweg auf eine freie Stelle.",
+      "try": "Eine Einheit anklicken: oranger Schimmer = Reichweite, dünner kühler Ring = Sicht. Panzer und Motorräder durch die Stadt schicken: niemand steht länger als ein paar Sekunden fest oder kreist.",
+      "why": "Einheiten liefen an Häusern vorbei, die sie sahen, oder zu Häusern, die sie nicht sehen konnten; große Panzer und Motorräder hingen in der Stadt oft 8 bis 140 Sekunden fest.",
+      "details": [
+        "Spielgefühl-Änderung (Sichtweite 4-fache Reichweite wird Reichweite plus 400): nur auf dem Testsystem, Ben und Bene entscheiden über live. Werte (Leben, Schaden, Preis, Reichweite) sind unverändert.",
+        "Messung vorher/nachher mit tools/path-measure.mjs (alle Fahrzeug-Gassen, Fußtrupp, Tunnelausgänge, Häuser vor/hinter der Einheit): Gassenfahrten 20 von 20 angekommen (vorher 16 bis 19), längster Stillstand 2 s (vorher 7 bis 17 s), längster Fortschrittsstopp 5 bis 24 s (vorher 15 bis 142 s).",
+        "Bot-Spiele (3 Stufen, 6 Minuten): Rechenzeit je Tick gleich, nie eine Einheit im Haus.",
+        "Paket: docs/packages/pathfinding-targeting.md."
+      ],
+      "commits": [
+        {
+          "sha": "f27b3eb",
+          "text": "Sichtweite Reichweite plus 400 für Gegner und Häuser, kühler Sichtring."
+        },
+        {
+          "sha": "8e14616",
+          "text": "Weg um die Wände zum Haus."
+        },
+        {
+          "sha": "d859b45",
+          "text": "Festhänge-Stufen 1 bis 3."
+        },
+        {
+          "sha": "950ff85",
+          "text": "Stufen 4 und 5, Tunnelausgang auf freier Stelle."
+        },
+        {
+          "sha": "b838919",
+          "text": "Motorrad schaut im Stadtweg weiter voraus."
+        }
+      ]
     }
   ]
 }

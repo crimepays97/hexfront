@@ -252,7 +252,10 @@ export function createRenderer(cv) {
     dyn.add(m);
     return m;
   };
-  const ringInfo = mkRing(0xffffff), ringSight = mkRing(0xffffff, 0.4), ringGhost = mkRing(0xfff0b4);
+  const ringInfo = mkRing(0xffffff), ringGhost = mkRing(0xfff0b4);
+  // the sight of the selected unit (Ben 18.12.2026): a thin, cool, solid ring that does not pulse, so it cannot be mistaken for the warm orange range glow
+  const ringSight = new THREE.LineLoop(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x8fd6ff, transparent: true, opacity: 0.8 }));
+  ringSight.visible = false; ringSight.renderOrder = 5; dyn.add(ringSight);
   // inside the range of the selected unit the table glows orange: a warm gradient laid over the field (like an overlay layer),
   // a little stronger towards the edge, with soft bands drifting slowly outwards (a slow shimmer, no flicker)
   const rangeGlow = new THREE.Mesh(new THREE.CircleGeometry(1, 96), new THREE.ShaderMaterial({

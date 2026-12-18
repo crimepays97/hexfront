@@ -131,8 +131,8 @@ describe("houses", () => {
     const u: any = man(b, 0, c.x, c.y - c.hh - 40);
     expect(houseGoal(b, u)).not.toBeNull();
     const far: any = man(b, 0, -400, RT.h / 2);
-    expect(houseReach(far)).toBeLessThan(3000);
-    for (const id of b.hz.ids) { const h = b.city[id]; if (Math.hypot(h.x - far.x, h.y - far.y) <= houseReach(far) + 600) b.hz.kn[0][b.hz.ids.indexOf(id)] = 0; }
+    expect(houseReach(b, far)).toBeLessThan(3000);
+    for (const id of b.hz.ids) { const h = b.city[id]; if (Math.hypot(h.x - far.x, h.y - far.y) <= houseReach(b, far) + 600) b.hz.kn[0][b.hz.ids.indexOf(id)] = 0; }
     expect(houseGoal(b, far)).toBeNull();
   });
   it("houseGoal needs a taker: aircraft and emplacements get none", () => {
