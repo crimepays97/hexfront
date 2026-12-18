@@ -201,6 +201,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - `uzi-sfx.js`: eine Stimme je Schützengruppe (Abstand < 400 Feldeinheiten, höchstens 3). Solange Feuer-Ereignisse kommen, läuft Anfang + Schleife; 0,14 s nach dem letzten blendet sie aus und der Ausklang spielt. Bis die Datei geladen ist (beim Start des Tons), gilt die alte synthetische Uzi. Das Tempo der Aufnahme (ca. 25 Schuss/s) ist schneller als die echte Feuerrate (10/s seit 18.12.2026, vorher 5/s); gewollt als Vollauto-Klang.
 - Quelldatei wird nicht im Repo abgelegt (nur das geschnittene WAV).
 
+## Lautstärke und Zoom (seit 18.12.2026, Bene)
+
+- Alle Geräusche auf dem Spielfeld (`sfx()` in `game.js`) werden leiser, je weiter die Kamera herausgezoomt ist: Faktor `min(1, cam.zoom)^1.4` (Zoom 1 und näher = volle Lautstärke, weitester Zoom 0,5 = 38 %). Gilt beim Entstehen des Geräuschs (auch für die Schleifen-Stimme der Uzi, die ihre Lautstärke bei jedem Schuss nachzieht). Musik und Oberflächen-Töne bleiben unberührt.
+
 ## Kugeleinschlag-Geräusch (seit 18.12.2026, Bene)
 
 - Trifft eine Kleinkaliberkugel (Pistole, Uzi, Sturmgewehr, Scharfschütze, MG usw., also alles außer Panzergranaten, Raketen und Mastodon) einen **ungepanzerten** Körper (Ziel ohne `armor`), trägt das `hit`-Ereignis `sm: 1` (zwei Stellen in `sim.js`), und `game.js` spielt `sfx('fle')`. Gepanzerte Fahrzeuge bekommen es nicht (Fleisch-Geräusch auf Blech wäre falsch; falls Bene es auch dort will: das `!UNITS[o.t].armor` weglassen).
