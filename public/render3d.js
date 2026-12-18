@@ -34,6 +34,7 @@ import { GUN_LENGTH } from './model-heli.js';
 import { tyreTracks } from './tyre-tracks.js';
 import { footTracks } from './foot-tracks.js';
 import { cloudShade } from './cloud-shade.js';
+import { hqGround } from './hq-ground.js';
 import { createShotFx } from './shot-fx.js';
 import { createTunnelView } from './tunnel-view.js';
 import { createYardCrew } from './yard-crew.js';
@@ -184,6 +185,7 @@ export function createRenderer(cv) {
   gtex.colorSpace = THREE.SRGBColorSpace; gtex.anisotropy = 8;
   const gg = groundGeometry(), gu = gg.attributes.uv, gp = gg.attributes.position, groundBase = Float32Array.from({ length: gp.count * 2 }, (_, i) => gp.array[3 * (i >> 1) + (i & 1)]);
   const ground = new THREE.Mesh(gg, detailize(new THREE.MeshLambertMaterial({ map: gtex }), 0.45, 2.0, 55, 14, 0.5)); // the desert look adds fine ground detail on top (DETAIL.on)
+  const groundHq = hqGround(ground.material); // high-quality mode: sand and packed earth in the sharpness of the houses (hq-ground.js)
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
   ZG.add(ground);
   // ----- the two bases and ruins -----
@@ -1253,7 +1255,7 @@ export function createRenderer(cv) {
         const down = u.evac;
         if (down !== undefined && U[u.t].air) e.group.position.y = -Math.min(1, down / 1.5) * 24 * Q * WS;
       }
-      tyres.draw(t); feet.draw(t / 1000, st.tick || 0); clouds.draw(t / 1000, skin() === 'desert' && simReveal <= 0);
+      tyres.draw(t); feet.draw(t / 1000, st.tick || 0); clouds.draw(t / 1000, skin() === 'desert' && simReveal <= 0); groundHq();
       for (const [u, e] of unitMap) if (!seen.has(u)) { unitFade(e, 1); dyn.remove(e.group); freeUnit(e); unitMap.delete(u); }
       { let se = null; if (st.sel != null) for (const [u, e] of unitMap) if (u.id === st.sel) { se = e; break; } selLit(se, now); }
       // placement preview

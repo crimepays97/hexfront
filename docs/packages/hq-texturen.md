@@ -313,3 +313,13 @@ Bilder: `hq-texturen/fahnen-gewebe.jpg`, `hq-texturen/schatten-normal-gegen-hq.j
 2. **Wolkenschatten** (`public/cloud-shade.js`, eingehängt in `render3d.js`): eine durchsichtige Lage knapp über den Dächern multipliziert das Bild darunter; große weiche Flecken wandern und ändern langsam die Form, leicht kühler als das Sonnenlicht. Nur HQ-Modus, nur Wüsten-Design, nicht in der Analyse-Ansicht; blendet in etwa 1 s ein und aus.
 3. **Gemessen:** `HQ=1 node test/world-shots.mjs perf` 7,4 / 6,8 / 6,3 ms (vorher 5,3 / 4,9 / 4,5); `node test/hq-switch.mjs` ohne Fehler; `node test/hq-game.mjs` ohne Fehler, 280 MB; Bilder normal und Performance ohne Fehler.
 4. **Offen:** Stärke und Tempo der Wolken nach Bens Blick im Spiel; Eckschatten bei 1080p auf Bens Rechner nicht gemessen.
+
+## Stufe 9: Boden und Wege im HQ-Modus (18.12.2026)
+
+- **Problem:** Der Boden ist ein gemaltes Bild über das ganze Feld (höchstens ein halber Bildpunkt je Feldeinheit); neben den Häusern wirkte er im HQ-Modus unscharf.
+- **Intent:** Boden und Wege in der Schärfe der Gebäude, ohne neuen Download.
+- **Goal:** Im HQ-Modus feiner Kiessand und rissige, festgetretene Erde auf den Wegen; Normal- und Performance-Modus unverändert.
+
+1. `public/hq-ground.js` (eingehängt in `render3d.js`, `hqUniforms` aus `hq-tex.js`): die Farben des gemalten Bodens bleiben; darüber liegen nach der Lage die vorhandenen Bilder `gravelly_sand` (überall) und `dry_ground_01` (wo die Malerei dunkel ist: Wege und dunkler Stadtgrund), dazu dasselbe Sandbild groß gegen sichtbare Wiederholung und die Unebenheit fürs Licht. Solange der Modus aus ist, bleibt der Shader der alte.
+2. **Gemessen:** `HQ=1 node test/world-shots.mjs perf` 9,1 / 11,7 / 10,0 ms (Median; ein Lauf, während eine andere Sitzung auf dem Rechner arbeitete); `node test/hq-switch.mjs`, `node test/hq-game.mjs`, Normal- und Performance-Bild ohne Fehler.
+3. **Offen:** Bildzeit bei 1080p auf ruhigem Rechner nachmessen; Stärke und Korngröße nach Bens Blick.
