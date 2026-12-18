@@ -766,7 +766,7 @@ export function rtStep(b, ev = []) {
   if (b.tick % RT.payTicks === 0) { // money is booked in steps of 0.2 s: income in, the GNSS licence out
     const dt = RT.payTicks * DT;
     for (const team of [0, 1]) b.chips[team] += chipRate(b, team) * dt; // microchips from the chip factory
-    extortPay(b, dt, EXT.rate); // the Cartel's racketeers at their houses
+    extortPay(b, dt, EXT.rate, ev); // the Cartel's racketeers at their houses
     for (const team of [0, 1]) { b.money[team] += rate(b, team) * dt; b.st.income[team] += rate(b, team) * dt; }
     for (const team of [0, 1]) if (b.gnss[team]) { // the licence lapses when the money runs out
       if (b.money[team] >= gnssPrice(b, team) * dt) { b.money[team] -= gnssPrice(b, team) * dt; b.st.gnssPaid[team] += gnssPrice(b, team) * dt; }

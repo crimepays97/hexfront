@@ -3,7 +3,7 @@
 // its flag turns to the team colour. A house that has fallen in stays an objective (the flag then stands on the heap). Each house held pays HOUSE.pts per second;
 // more than 50 % of the houses: +10 % points, more than 80 %: +20 %. The side with more houses gets the income bonus.
 // Fog: who holds a house is known to a side only while it sees the house (or after it was last seen); `kn` keeps what each side last saw.
-import { DT, UNITS, WEAPONS, revealRadius, dcos, dsin } from "./sim.js";
+import { BOSS, DT, UNITS, WEAPONS, revealRadius, dcos, dsin } from "./sim.js";
 import { fogReach } from "./city.js";
 import { TIER } from "./rt-cards.js";
 import { REKGUN } from "./rek.js";
@@ -138,17 +138,21 @@ export function extortGoal(b, u) {
   return { k: u.xk, x: nx + (dx / d) * 50, y: ny + (dy / d) * 50, hold: d <= HOUSE.zone - 15 };
 }
 /** Money of the racketeers standing in the zone of a house their side holds: `rate` per second, booked in the 0.2 s pay step. */
-export function extortPay(b, dt, rate) {
+export function extortPay(b, dt, rate, ev) {
   const h = b.hz;
   if (!h || !h.ids.length) return;
   for (const u of b.units) {
     if (u.xk === undefined || u.dead || u.home || !WEAPONS[u.w]?.extort || h.own[u.xk] !== u.team) continue;
     if (gapK(b, u.xk, u.x, u.y) > HOUSE.zone) continue;
     b.money[u.team] += rate * dt; b.st.income[u.team] += rate * dt;
+    u.xp = (u.xp ?? 0) + rate * dt;
+    if (ev && u.xp >= rate - 1e-6) { ev.push({ k: "bounty", team: u.team, id: u.id, x: u.x, y: u.y, air: 0, amount: Math.round(u.xp) }); u.xp = 0; } // the +N over his head, once a second
   }
 }
 /** Is the Cartel boss of this team moved in (alive, in his house, the house still his)? Income and rate of fire read this. */
 export const bossIn = (b, team) => !!b.hz?.boss?.[team];
+/** The boss's bonuses as one line of text for the notices. */
+export const bossBonusText = (lang) => (lang === 'de' ? `+${Math.round(BOSS.income * 100)} % Einkommen · +${Math.round(BOSS.fire * 100)} % Feuerrate` : `+${Math.round(BOSS.income * 100)}% income · +${Math.round(BOSS.fire * 100)}% rate of fire`);
 /** The boss's goal: the nearest house his side holds. He stands at its wall; `bossStep` counts the 10 s. */
 export function bossGoal(b, u) {
   const h = b.hz;

@@ -59,3 +59,9 @@
 .hw-bar.low i{background:#e0653a}
 #yardwin.house{width:420px}
 #yardwin .hw-up .hb-name{letter-spacing:0;font-size:9px;hyphens:auto}
+/* Cartel boss: the notice over the unit bar and in the window of his house (small, yellow, blinking) */
+.boss-row,#yardwin .hw-boss{display:flex;flex-direction:column;gap:1px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#f2cf4a}
+.boss-row b,#yardwin .hw-boss b{font-weight:400;animation:bossblink 1.4s ease-in-out infinite}
+.boss-row span,#yardwin .hw-boss span{font-size:10px;opacity:.85;text-transform:none;letter-spacing:.02em}
+#yardwin .hw-boss{margin:6px 0}
+@keyframes bossblink{0%,100%{opacity:1}50%{opacity:.25}}
