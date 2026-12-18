@@ -10,7 +10,7 @@ import { houseWindow } from "../public/house-win.js";
 
 describe("Cartel boss notices", () => {
   it("bonus text names both bonuses", () => {
-    expect(bossBonusText("de")).toBe("+15 % Einkommen · +15 % Feuerrate");
+    expect(bossBonusText("de")).toBe("+20 % Einkommen · +15 % Feuerrate");
   });
   it("a racketeer shows his take once a second as a bounty event", () => {
     const b: any = createRt(5, { factions: ["cartel", "aegis"] });
@@ -29,7 +29,7 @@ describe("Cartel boss notices", () => {
     b.hz.own[k] = 0; b.hz.boss[0] = { k, id: 1 };
     const html = houseWindow({ b, i, team: 0, live: true, money: 0, lang: "de" });
     expect(html).toContain("Kartellboss aktiv");
-    expect(html).toContain("+15 % Einkommen");
+    expect(html).toContain("+20 % Einkommen");
     b.hz.boss[0] = null;
     expect(houseWindow({ b, i, team: 0, live: true, money: 0, lang: "de" })).not.toContain("Kartellboss aktiv");
   });

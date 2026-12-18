@@ -8,10 +8,10 @@ import { cardPrice, chipPrice, unitOpen, TIER } from "../public/rt-cards.js";
 
 describe("Cartel Tier III: bribed military", () => {
   it("has the agreed values and prices", () => {
-    expect(UNITS.apc).toMatchObject({ hp: 900, s: 80, r: 700, cd: 0.2, d: 15, fuel: 1.2 });
+    expect(UNITS.apc).toMatchObject({ hp: 1000, s: 80, r: 800, cd: 0.2, d: 15, fuel: 1.2 });
     expect(UNITS.apc.noAir).toBeUndefined();
-    expect(UNITS.shm).toMatchObject({ hp: 1000, d: 350, cd: 3.5, r: 850, s: 60, fuel: 1, noAir: 1 });
-    expect(UNITS.hal).toMatchObject({ hp: 650, s: 130, r: 650, air: 1, salvo: 3 });
+    expect(UNITS.shm).toMatchObject({ hp: 1200, d: 350, cd: 3.5, r: 850, s: 60, fuel: 1, noAir: 1 });
+    expect(UNITS.hal).toMatchObject({ hp: 750, s: 130, r: 650, air: 1, salvo: 3 });
     expect([cardPrice("apc"), cardPrice("shm")]).toEqual([500_000, 500_000]);
     expect([chipPrice("apc"), chipPrice("shm")]).toEqual([40, 40]);
     for (const k of ["apc", "shm", "hal"]) {

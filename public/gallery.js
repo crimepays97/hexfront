@@ -29,7 +29,7 @@ export const ITEMS = [
   unit('mor', 'Artillerie'), unit('mg', 'MG-Nest'), unit('camp', 'Sammellager'), unit('pak', 'Panzerabwehr'), unit('mgx', 'Befestigtes Nest'),
   draft('mor-accent', 'Artillerie neu: Akzent', 'mor', buildArtillery, 'accent'), draft('mor-team', 'Artillerie neu: Teamfarbe', 'mor', buildArtillery, 'team'), draft('mor-camo', 'Artillerie neu: Tarnflecken', 'mor', buildArtillery, 'camo'),
   base('barracks', 'Kaserne', 'barracks'), base('oil1', 'Ölturm 1', 'oil', 1), base('oil2', 'Ölturm 2', 'oil', 2), base('oil3', 'Ölturm 3', 'oil', 3), base('oil4', 'Ölturm 4', 'oil', 4),
-  base('oil5', 'Ölturm 5', 'oil', 5), base('oil6', 'Ölturm 6', 'oil', 6), base('chip', 'Chipfabrik', 'chip'), base('lab', 'Forschung', 'lab'), base('sat', 'Satellit', 'sat'),
+  base('oil5', 'Ölturm 5', 'oil', 5), base('oil6', 'Ölturm 6', 'oil', 6), base('chip', 'Chipfabrik', 'chip'), base('lab', 'Forschung', 'lab'), base('sat', 'Satellit', 'sat'), base('meth', 'Drogenlabor', 'meth'),
 ];
 const SETS = {
   row: ['ak', 'tec', 'kol', 'mini', 'mas', 'dro', 'mor', 'mg', 'pak', 'barracks', 'oil3', 'chip', 'lab', 'sat'],
@@ -73,7 +73,7 @@ function make(item, slot) {
     const box = new THREE.Box3().setFromObject(holder), s = box.getSize(new THREE.Vector3());
     c.focus.set(slot * SLOT, (box.max.y + Math.max(0, box.min.y)) / 2, 0); c.rad = Math.max(s.x, s.y, s.z) * 0.62;
   } else {
-    const on = (key) => [item.key === key, false], b = buildBases(0, [item.key === 'oil' ? item.lv : 0, 0], on('chip'), on('lab'), on('sat'));
+    const on = (key) => [item.key === key, false], b = buildBases(0, [item.key === 'oil' ? item.lv : 0, 0], on('chip'), on('lab'), on('sat'), [0, 0], on('meth'));
     holder.add(b.root); c.base = b; c.turn = Math.PI; c.stats = measure(b.root, { p: b.pumps.map((p) => p.part || p.mesh || p.puffs) });
     if (item.key !== 'barracks') { EMPTY ??= (() => { const e = buildBases(0); return measure(e.root, { p: e.pumps.map((p) => p.part || p.mesh || p.puffs) }); })(); for (const k of ['tris', 'calls', 'parts']) c.stats[k] -= EMPTY[k]; } // the site alone, without the barracks every base has
     if (item.key === 'barracks') { const m = moduleAt('barracks', 0); c.focus.copy(f2w(m.fx, m.fy, 60)); c.rad = 3.4; }

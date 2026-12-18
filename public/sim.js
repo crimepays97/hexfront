@@ -82,9 +82,9 @@ export const UNITS = {
   nar: { fuel: 0.4, c: 250_000, hp: 750, d: 4, r: 650, s: 110, cd: 0.2, bs: 2109, spread: 0.13, rad: 12, noAir: 1, armor: 1, light: 1, wall: 32, long: 28 },
   // The Cartel boss's black SUV (not a card): carries the boss and his five guards to a house (`bossCarGoal`), where they all get out (`bossCarStep`). No gun. HP and speed are the AI's.
   bsv: { fuel: 0.5, c: 0, hp: 800, d: 0, r: 0, s: 100, cd: 1, rad: 12, noAir: 1, armor: 1, light: 1, pass: 1, noEnd: 1, wall: 34, long: 32 },
-  apc: { fuel: 1.2, c: 480000, hp: 900, d: 15, r: 700, s: 80, cd: 0.2, bs: 2109, rad: 12, armor: 1, crew: 2 }, // the cartel APC (M113): tracked, roof MG against ground and air
-  shm: { fuel: 1, c: 470000, hp: 1000, d: 350, r: 850, s: 60, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 }, // the cartel tank (M4 Sherman)
-  hal: { fuel: 1.5, c: 580000, hp: 650, d: 20, r: 650, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // the cartel helicopter (H145M): like the Cobra, a salvo of three rounds
+  apc: { fuel: 1.2, c: 480000, hp: 1000, d: 15, r: 800, s: 80, cd: 0.2, bs: 2109, rad: 12, armor: 1, crew: 2 }, // the cartel APC (M113): tracked, roof MG against ground and air
+  shm: { fuel: 1, c: 470000, hp: 1200, d: 350, r: 850, s: 60, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 }, // the cartel tank (M4 Sherman)
+  hal: { fuel: 1.5, c: 580000, hp: 750, d: 20, r: 650, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // the cartel helicopter (H145M): like the Cobra, a salvo of three rounds
   tgr: { fuel: 1, c: 200_000, hp: 400, d: 30, r: 750, s: 90, cd: 0.35, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
   bab: { fuel: 2, c: 570_000, hp: 800, d: 50, r: 1200, s: 90, cd: 0.25, rad: 14, noAir: 1, armor: 1, light: 1, crew: 3, wall: 44, long: 50, rockets: { n: 16, gap: 0.25, load: 10, scatter: 250, splash: 100, flight: 1.3, z: 29, side: 9 } },
   // Lobster (Tier IV, Aegis only): a heavy flame tank, the Scorcher grown to a Goliath: the jet reaches 800 and burns for 10 every 0.1 s, also 50 % of it within 100 around the target
@@ -230,8 +230,8 @@ export function gunShells(team, gun, x, y, tick) {
 }
 /** The atom bomb: `delay` s from the order to the blast, `dmg` to everything within `r` (both sides, houses too); the ground stays
  *  contaminated for `secs` s and takes `hurt` of a unit's full health per second from whoever stands on it. */
-export const BOSS = { queue: 10, secs: 10, income: 0.15, fire: 0.15, guards: 5 }; // moving in takes 10 s; +15 % income; +15 % rate of fire for every unit
-export const EXT = { rate: 250 }; // $/s per racketeer standing at a house of his side (Bene 18.12.2026: 250, was 600)
+export const BOSS = { queue: 10, secs: 10, income: 0.2, fire: 0.15, guards: 5 }; // moving in takes 10 s; +15 % income; +15 % rate of fire for every unit
+export const EXT = { rate: 500 }; // $/s per racketeer standing at a house of his side (Bene 18.12.2026: 500; was 600, then 250)
 export const SMUG = { pay: 100_000 }; // cash paid when a Smuggler gets through to the enemy end (Bene 17.12.2026 idea; the number is the AI's)
 export const FALLOUT = { secs: 12, hurt: 0.07 }; // the nuclear warhead of the K2-Volga (research 'warhead'): the ground within the splash radius stays contaminated for secs, as under the atom bomb
 function falloutStep(b) {

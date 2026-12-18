@@ -101,13 +101,13 @@ export function createYardLife({ parent, usc, fx }) {
   function sync(team, st, t, camera, me = 0) {
     const T = teams[team], key = [current.own, current.enemy, me].join();
     if (T.key !== key) { T.g.clear(); T.lorries = []; T.lift = null; T.walkers = []; T.masts = {}; T.key = key; }
-    const any = st.oil > 0 || st.chip || st.lab || st.sat || Object.keys(st.works || {}).length > 0;
+    const any = st.oil > 0 || st.chip || st.lab || st.sat || st.meth || Object.keys(st.works || {}).length > 0;
     T.g.visible = any;
     if (!any) return;
     if (camera) { pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(pm); T.g.updateWorldMatrix(true, false); sphere.center.copy(f2w(X(team, 450), H / 2, 0)).applyMatrix4(T.g.matrixWorld); sphere.radius = 950 * WS * T.g.getWorldScale(_p).x; if (!fr.intersectsSphere(sphere)) { T.g.visible = false; return; } }
     const tt = t / 1000;
     // signal masts
-    for (const k of ['oil', 'chip', 'lab', 'sat']) {
+    for (const k of ['oil', 'chip', 'lab', 'sat', 'meth']) {
       const built = k === 'oil' ? st.oil > 0 : !!st[k], building = !!(st.works && st.works[k] > 0);
       let M = T.masts[k];
       if (!built && !building) { if (M) M.g.visible = false; continue; }
@@ -115,6 +115,11 @@ export function createYardLife({ parent, usc, fx }) {
       M.g.visible = true;
       const mode = building ? 'build' : (k === 'oil' && st.dry) || (k === 'sat' && !st.gnss) ? 'stop' : 'run', blink = mode === 'run' ? 1 : frac(tt * (mode === 'stop' ? 1.6 : 1.1)) < 0.5 ? 1 : 0;
       M.lamp.material.color.copy(blink ? LAMP[mode] : LAMP.off); M.lamp.scale.setScalar(blink && mode !== 'run' ? 1.25 : 1);
+    }
+    // drug lab: yellow-green smoke from the chimney of the camper (the same time in both browsers)
+    if (st.meth && fx) {
+      const n = Math.floor(tt * 5);
+      if (n !== T.methPuff) { T.methPuff = n; fx.kit.puffs(f2w(X(team, YARD.meth.back + 24), Y(team, YARD.meth.side + 34), 205), 2, 26, 8, 30, 2.6, [0.66, 0.78, 0.16], 0.6, fx.CELL.smoke); }
     }
     // tank lorries: rig (v = -1150) <-> the lane in front of the barracks; they stand while there is no oil left
     const nL = st.oil > 0 ? (st.oil >= 4 ? 2 : 1) : 0;

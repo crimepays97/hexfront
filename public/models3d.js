@@ -479,14 +479,14 @@ export const moduleAt = (name, team) => {
 // factories: level of each team's weapons factory, 0 = none; ecos: who has an economy building
 /** One yard building at level 1 for the picture on its card: the whole base plus where this site's pad lies (the camera clips the rest away). */
 export function siteModel(key) {
-  const { root } = buildBases(0, [1, 0], [true, false], [true, false], [true, false]), air = key === 'air', { back, side } = air ? WORKS.airfield : YARD[key];
+  const { root } = buildBases(0, [1, 0], [true, false], [true, false], [true, false], [0, 0], [true, false]), air = key === 'air', { back, side } = air ? WORKS.airfield : YARD[key];
   return { root, at: f2w(-back, H / 2 + side), half: (air ? 230 : 122) * S * YARD_SCALE };
 }
 export function buildBases(...args) {
   TINT = skin() === 'desert';
   try { return buildBasesInner(...args); } finally { TINT = false; }
 }
-function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, false], sat = [false, false], air = [0, 0]) {
+function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, false], sat = [false, false], air = [0, 0], meth = [false, false]) {
   const root = new THREE.Group(), movers = []; // movers: the moving parts of the oil rigs (pump jacks, travelling block)
   const SAND = '#dfe6ec', SD = '#b9c4cd', CON = '#cfd8df', DK = '#4a5864', SL = '#93a1ad', WN = '#22313d', ACC = [current.own, current.enemy], CC = ['#c7d1d9', '#b4c0ca', '#d6dee4', '#a9b6c1', '#bec9d2'];
   for (const tm of [0, 1]) {
@@ -631,6 +631,23 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       k.box(48, -84, 40, 24, 4, 44, DK); k.box(48, -84, 38, 22, 48, 2, A); // equipment shed
       fx.rotor(30, 45, 90, 18, 10, 'cross'); k.box(30, 45, 18, 18, 82, 6, SL); // rooftop fan
     } : null);
+    if (meth[tm]) site('meth', (k, g) => { // drug lab (Cartel only): the cream-and-brown camper from the desert, a chimney with a hood, a lamp, barrels and a canopy
+      const fx = fxOf(g), CREAM = '#e6dcc0', BR = '#7a5a3a', RUST = '#8a4b2a';
+      k.box(0, 0, 66, 150, 14, 52, CREAM); k.box(0, 0, 68, 152, 66, 5, '#d4c9aa'); // body and roof
+      k.box(0, 0, 68, 152, 36, 7, BR); // brown stripe along the side
+      k.box(0, -86, 62, 26, 14, 40, '#d9cfb3'); k.box(0, -99, 56, 4, 30, 18, WN); // cab-over front with a windscreen
+      k.box(0, 80, 56, 12, 14, 52, '#cfc4a5'); // rear
+      for (const s of [-1, 1]) {
+        k.box(s * 34, -10, 2, 34, 40, 20, WN); k.box(s * 34, 38, 2, 22, 40, 20, WN); // windows
+        for (const y of [-52, 48]) k.box(s * 33, y, 8, 26, 4, 22, DK); // wheels
+      }
+      k.box(34, -56, 3, 22, 14, 38, BR); // door
+      k.cyl(-14, 20, 7, 71, 46, '#7f8a92'); k.cyl(-14, 20, 11, 113, 5, '#5a656d'); // chimney pipe and hood
+      k.cyl(20, -30, 9, 71, 7, DK); k.box(16, 48, 24, 24, 71, 10, '#c9bf9f'); // roof vent and air conditioner
+      for (const [x, y, c] of [[-48, 40, RUST], [-52, 56, '#3f6b3a'], [-46, 70, RUST]]) k.cyl(x, y, 9, 4, 22, c); // barrels
+      for (const x of [-40, 40]) k.cyl(x, -112, 2, 4, 40, DK); k.box(0, -112, 90, 26, 44, 3, '#b9b19a'); // canopy over the front
+      fx.blink(-14, 20, 125, '#b8e03a', tm + 1.3);
+    });
     site('sat', sat[tm] ? (k, g) => { // satellite station: a radio telescope - truss pedestal with stairs, a yoke, a big tilted dish with a ribbed back and a feed on four legs
       const WH = '#eef2f5', v = (x, y, z) => new THREE.Vector3(x * S, z * S, y * S);
       const beam = (par, a, b, t, col) => { // a square bar from a to b (vectors in the parent's space)

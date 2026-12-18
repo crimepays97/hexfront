@@ -46,7 +46,8 @@ export const RT = {
   oilPrice: 25, // money for one oil sold: 2.500 for a lot of 100
   chipPrice: 100, // money for one microchip sold: 10.000 for a lot of 100 (Ben 17.12.2026)
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
-  buildCost: { chip: 150_000, lab: 200_000, sat: 500_000 },
+  buildCost: { chip: 150_000, lab: 200_000, sat: 500_000, meth: 2_000_000 }, // meth: the drug lab, only the Cartel (Bene 18.12.2026)
+  methRate: 15_000, // $/s of a standing drug lab
   bounty: [0, 100, 500, 1000, 2000], // paid for a unit that kills an enemy, by the tier of the dead one
   strikeCool: 60 * 60,
   tacGrow: 1.5, // gunship and atom bomb: every use makes the next one of this side 50 % dearer (tacPrice)
@@ -72,7 +73,7 @@ export const RT = {
 };
 
 /** The fixed building sites in the yard behind the barracks: `back` behind the own end line, `side` seen from the own end. */
-export const YARD = { oil: { back: 720, side: -1150 }, chip: { back: 720, side: -540 }, lab: { back: 720, side: 540 }, sat: { back: 720, side: 1150 } };
+export const YARD = { oil: { back: 720, side: -1150 }, chip: { back: 720, side: -540 }, lab: { back: 720, side: 540 }, sat: { back: 720, side: 1150 }, meth: { back: 720, side: 0 } };
 /** The buildings of the yard are drawn this much larger than their kit sizes (looks only). */
 export const YARD_SCALE = 1.5;
 /** The two works at the back of every yard (base-military.js): scenery, they cannot be bought, hit or used. */
@@ -190,6 +191,7 @@ export function createRt(seed, opts = {}) {
   b.series = []; // one sample every RT.sampleTicks ticks for the graphs of the statistics page (sample())
   b.lab = [false, false];
   b.sat = [false, false];
+  b.meth = [false, false]; // the drug lab of the Cartel
   b.gnss = [false, false];
   b.gnssAt = [-1e9, -1e9]; // tick of the last order or cancellation (RT.gnssLock)
   b.works = [{}, {}]; // yard buildings going up: key -> ticks left
@@ -401,6 +403,7 @@ function applyOne(b, team, a) {
   }
   if (a?.type === "build") {
     if (!Object.hasOwn(YARD, a.key)) return "bad";
+    if (a.key === "meth" && b.factions?.[team] !== "cartel") return "faction"; // the drug lab is exclusive to the Cartel
     if (a.key === "chip" && b.factions?.[team] === "freedom") return "faction"; // the Rebels have no microchips: they collect scrap
     if (b.works[team][a.key] || (a.key === "oil" ? b.oilLv[team] > 0 : b[a.key][team])) return "built";
     const price = a.key === "oil" ? RT.oilCost[0] : buildPrice(b, team, a.key);
@@ -696,7 +699,7 @@ export const gnssPrice = (b, team) => RT.gnssCost * (b.fac?.[team]?.gnss ?? 1);
 /** Income per second of a team now. */
 /** The deployment limit of a team: 30, and 40 while its Cartel boss is moved in (Bene 18.12.2026). */
 export const maxQueueOf = (b, team) => RT.maxQueue + (bossIn(b, team) ? BOSS.queue : 0);
-export const rate = (b, team) => (RT.income + (b.fac?.[team]?.income ?? 0) + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1) + (b.research?.[team]?.gazprom ? b.oilLv[team] * RT.gazprom : 0)) * (b.bonusOf[team] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + BOSS.income : 1) + extortRate(b, team, EXT.rate); // the racketeers' take is part of the income (no bonus on it)
+export const rate = (b, team) => (RT.income + (b.fac?.[team]?.income ?? 0) + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1) + (b.research?.[team]?.gazprom ? b.oilLv[team] * RT.gazprom : 0)) * (b.bonusOf[team] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + BOSS.income : 1) + extortRate(b, team, EXT.rate) + (b.meth?.[team] ? RT.methRate : 0); // the drug lab and the racketeers' take is part of the income (no bonus on it)
 
 /** One tick of construction: emplacements become ready, finished yard buildings start to work. */
 function construct(b, ev) {
@@ -828,7 +831,7 @@ export function rtStep(b, ev = []) {
  *  what the rules would refuse. The match itself is not touched. */
 export function rtPreview(b, team, pending = []) {
   const p = {
-    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], airLv: [...b.airLv], chip: [...b.chip], chips: [...b.chips], scrap: [...b.scrap], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
+    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], airLv: [...b.airLv], chip: [...b.chip], chips: [...b.chips], scrap: [...b.scrap], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], meth: [...b.meth], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
     workers: [...b.workers], spawnY: [...b.spawnY], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
   };
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);

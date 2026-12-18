@@ -123,6 +123,11 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
     out.push(b.chipLv[team] ? { type: "upgrade", key: "chip" } : { type: "build", key: "chip" });
     budget -= chipPriceNow;
   }
+  // the drug lab (Cartel only): 15.000 $/s pays back in a few minutes, so it is built as soon as the money is there and it is not in danger
+  if (b.factions?.[team] === "cartel" && !b.meth?.[team] && !b.works?.[team]?.meth && !danger && budget >= RT.buildCost.meth + 100_000) {
+    out.push({ type: "build", key: "meth" });
+    budget -= RT.buildCost.meth;
+  }
   if (b.oil[team] > 500) out.push({ type: "sell", n: Math.floor(b.oil[team]) - 300 });
   // the spawn arrow: one lane towards the enemy mass (hard, medium), or anywhere (easy)
   if (L.spread) out.push({ type: "spawn", y: Math.round(200 + rnd() * (RT.h - 400)) });

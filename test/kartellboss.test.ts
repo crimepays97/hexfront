@@ -46,7 +46,7 @@ describe("Cartel boss", () => {
     expect(b.units.includes(car)).toBe(false); // the boss is dead: the car is gone
     expect(rtApply(b, 0, { type: "queue", key: "bos", d: 1 })).toBeNull(); // dead: available again
   });
-  it("moves into a held house in 10 s: +15 % income, +15 % rate of fire; dead: gone", () => {
+  it("moves into a held house in 10 s: +20 % income, +15 % rate of fire; dead: gone", () => {
     const b = game();
     const k = 0, c = b.city[b.hz.ids[k]];
     b.hz.own[k] = 0;
@@ -60,7 +60,7 @@ describe("Cartel boss", () => {
     b.hz.boss[0] = null;
     const without = rate(b, 0);
     b.hz.boss[0] = saved;
-    expect(withBoss).toBeCloseTo(without * 1.15, 5);
+    expect(withBoss).toBeCloseTo(without * 1.2, 5);
     bs.dead = true; bs.hp = 0;
     for (let i = 0; i < 12; i++) { rtStep(b); b.hz.own[k] = 0; }
     expect(b.hz.boss[0]).toBeNull();
