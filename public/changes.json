@@ -2069,6 +2069,29 @@
           "text": "Narco-Pickup: Regeln, Karte, Modell mit Wrack, Test"
         }
       ]
+    },
+    {
+      "id": "kartellboss",
+      "status": "test",
+      "version": 308,
+      "theme": "Einheiten",
+      "icon": "🚙",
+      "title": "Kartell: Kartellboss",
+      "what": "Neuer Tier-III-Boss des Drogenkartells mit 5 Hoodlums als Leibwache. Er zieht in ein eigenes Haus ein und bringt dann +15 % Einkommen und +15 % Feuerrate für alle eigenen Einheiten.",
+      "try": "Als Kartell ein Haus einnehmen, dann den Kartellboss (500.000 $) bestellen. Er geht mit seinen 5 Hoodlums zum Haus, die Wache umstellt es, nach 10 s ist er eingezogen: Krone über dem Haus (nur für dich), Einkommen +15 %. Ein zweiter Boss lässt sich erst nach seinem Tod bestellen.",
+      "why": "Das Kartell bekommt eine starke Wirtschafts- und Kampfhilfe, die man schützen muss.",
+      "details": [
+        "500.000 $, Pistole des Schmugglers, 5 Hoodlums gratis als Wache",
+        "Einzug nach 10 s im Hausbereich: +15 % Einkommen, +15 % Feuerrate für alle eigenen Einheiten",
+        "Nur einer gleichzeitig, die Karte verlässt nach dem Erscheinen die Bestellung; stirbt er oder geht das Haus verloren, sind die Boni weg",
+        "Von der KI gewählt, nicht bestätigt: 450 HP, Tempo 65, keine Chips, die Wache wird nicht ersetzt"
+      ],
+      "commits": [
+        {
+          "sha": "82a60b7",
+          "text": "Kartellboss: Regeln, Leibwache, Einzug, Krone über dem Haus, Modell, Test"
+        }
+      ]
     }
   ]
 }
