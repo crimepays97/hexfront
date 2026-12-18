@@ -36,7 +36,7 @@ import{fogReach}from'./city.js';
 import{buildFogGrid,fogGridAt}from'./fog.js';
 import{createCardModel}from'./card-model.js';
 import{TIER,placesOf}from'./rt-cards.js';
-import{maxQueueOf,queueTotal,refund,RT,fortCheck,points,front,strength,rtApply,rtPreview,fortZone,fortZoneFor,tickIn,rate,oilDemand,oilRate,chipRate,sample,sitePos,worksPos,clampSpawnY,SPEEDS,buildPrice,gnssPrice,tacPrice}from'./rt.js';
+import{spawnExit,maxQueueOf,queueTotal,refund,RT,fortCheck,points,front,strength,rtApply,rtPreview,fortZone,fortZoneFor,tickIn,rate,oilDemand,oilRate,chipRate,sample,sitePos,worksPos,clampSpawnY,SPEEDS,buildPrice,gnssPrice,tacPrice}from'./rt.js';
 import{cardTip,buildTip}from'./card-tip.js';
 import{cmdParse}from'./cmd.js';
 import{houseWindow,houseWindowClick}from'./house-win.js';
@@ -708,7 +708,7 @@ function unitWindow(){if(FOLLOW!==null)return unitStats(null);const b=B(),u=SEL!
 const p=R.projC(u.x,u.y,U[u.t].air?100:40),s=b.stat[u.id]||{dmg:0,kills:0},total=RT.lifeCycles*RT.ticks;
 const d=statsFor(b,u);
 const ent=u.t==='tux'?b.units.find(q=>q.id===u.pair)||u:u,mine=SEAT!==null&&u.team===ME&&(FORT_CARDS.includes(ent.t))&&ent.t!=='mgx'&&!(b.raze||[]).includes(ent.id)&&live(),back=mine?(ent.paid??cardPrice(ent.t))*RT.demolishBack:undefined;
-unitStats({name:cardName(u.w||u.t,LANG),id:u.id,raze:back,hp:u.hp,mh:u.mh,range:d.r,min:d.min||0,dmg:s.dmg,kills:s.kills,left:u.born===undefined?null:(u.born+total-b.tick)/60,total:total/60,x:p[0],y:p[1],lang:LANG,follow:u.t!=='wire'&&!u.ghost},id=>order({type:'demolish',id}),followStart)}
+unitStats({name:cardName(u.w||u.t,LANG),id:u.id,raze:back,hp:u.hp,mh:u.mh,range:d.r,min:d.min||0,dmg:s.dmg,kills:s.kills,left:u.born===undefined?null:(u.born+total-b.tick)/60,total:total/60,x:p[0],y:p[1],lang:LANG,follow:u.t!=='wire'&&!u.ghost,spawn:u.t==='tex'&&SEAT!==null&&u.team===ME&&!(u.cons>0)&&live()?(spawnExit(b,ME)===u?'on':'off'):undefined},id=>order({type:'demolish',id}),followStart,id=>order({type:'exitsel',id}))}
 const selRing=()=>{const b=B(),u=SEL!=null&&b?b.units.find(q=>q.id===SEL&&!q.dead&&!q.home&&!HID.has(q)):null;if(!u){SEL=null;return null}const r=statsFor(b,u).r;return{x:u.x,y:u.y,r,min:UNITS[u.t].min||0}};
 const selSight=()=>{const q=selRing(),u=q&&B().units.find(v=>v.id===SEL);return q&&!U[u.t].fixed?{x:q.x,y:q.y,r:sightOf(u,statsFor(B(),u))}:null}; // the fortified nest has no sight; the ring is the sight the simulation uses (range + 400, aircraft + 800)
 // a click counts anywhere on the model, not only on the ground it stands on: measured on screen against the line from its feet to its top

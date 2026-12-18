@@ -208,6 +208,7 @@ export function createRt(seed, opts = {}) {
   b.workers = [...b.free];
   b.dry = [false, false];
   b.spawnY = [RT.h / 2, RT.h / 2];
+  b.exitSel = [null, null]; // id of the large tunnel exit each side chose as its spawn point (null: the first finished one)
   b.winner = null;
   b.raze = []; // ids of own emplacements ordered to be torn down (done at the start of the next step)
   b.st = newStats();
@@ -236,7 +237,7 @@ const kindCount = (b, team, key) => b.units.filter((u) => u.team === team && !u.
 export function fortCheck(b, team, a) {
   if (fortCount(b, team) >= RT.maxForts) return "forts";
   if (kindCount(b, team, a.key) >= RT.maxPerFort) return "kind";
-  if (a.key === "tex" && kindCount(b, team, "tex") >= 1) return "kind"; // one large exit per side (Ben 17.12.2026)
+  // up to RT.maxPerFort (3) large exits per side, one of them chosen as the spawn point (Ben 18.12.2026)
   const zone = fortZoneFor(b, team, a.key);
   if (a.key === "tun" ? a.x < 200 || a.x > RT.w - 200 || a.y < 40 || a.y > RT.h - 40 : !zone || a.x < zone[0] || a.x > zone[1] || a.y < 40 || a.y > RT.h - 40) return "half"; // the tunnel entrance may also lie ahead of the own units (Ben 17.12.2026)
   if (b.city?.some((c) => !c.dead && Math.abs(a.x - c.x) < c.hw + (HB[a.key] ?? 30) + 10 && Math.abs(a.y - c.y) < c.hh + (HB[a.key] ?? 30) + 10)) return "half"; // not inside a house
@@ -489,6 +490,12 @@ function applyOne(b, team, a) {
     b.gnss = b.gnss.map((v, i) => (i === team ? a.on : v)); // new array: rtPreview works on a shallow copy
     return null;
   }
+  if (a?.type === "exitsel") { // choose which finished large tunnel exit is the spawn point
+    const u = b.units.find((q) => q.id === a.id);
+    if (!u || u.team !== team || u.t !== "tex" || u.dead || u.home || u.cons > 0) return "bad";
+    b.exitSel = [0, 1].map((i) => (i === team ? u.id : (b.exitSel ?? [null, null])[i])); // a new array: rtPreview works on a shallow copy
+    return null;
+  }
   if (a?.type === "demolish") { // tear down an own emplacement: gone with the next step, the team gets RT.demolishBack of its price
     let u = b.units.find((q) => q.id === a.id);
     if (u?.t === "tux") u = b.units.find((q) => q.id === u.pair); // either end tears the whole tunnel down
@@ -688,7 +695,11 @@ export function fortZoneFor(b, team, key) {
   return lo <= hi ? [lo, hi] : null;
 }
 /** Where the own units appear: the finished large tunnel exit, else null (the barracks). */
-export const spawnExit = (b, team) => b.units.find((u) => u.team === team && u.t === "tex" && !u.dead && !u.home && !(u.cons > 0)) ?? null;
+export const spawnExit = (b, team) => {
+  const own = b.units.filter((u) => u.team === team && u.t === "tex" && !u.dead && !u.home && !(u.cons > 0));
+  const sel = b.exitSel?.[team];
+  return own.find((u) => u.id === sel) ?? own[0] ?? null; // the chosen exit, else the first finished one
+};
 
 /** What a yard building costs this team (a faction can make it cheaper). */
 export const buildPrice = (b, team, key) => RT.buildCost[key] * (key === "sat" ? (b.fac?.[team]?.sat ?? 1) : 1);
@@ -814,7 +825,7 @@ export function rtStep(b, ev = []) {
 export function rtPreview(b, team, pending = []) {
   const p = {
     ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], airLv: [...b.airLv], chip: [...b.chip], chips: [...b.chips], scrap: [...b.scrap], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], meth: [...b.meth], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
-    workers: [...b.workers], spawnY: [...b.spawnY], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
+    workers: [...b.workers], spawnY: [...b.spawnY], exitSel: [...(b.exitSel ?? [null, null])], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
   };
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);
   for (const a of pending) rtApply(p, team, a);
@@ -863,6 +874,7 @@ export function rtValid(a) {
   if (a?.type === "give") return (a.res === "money" || a.res === "oil" || a.res === "chips" || a.res === "scrap") && Number.isInteger(a.amount) && a.amount !== 0 && (a.res === "money" || a.amount > 0) && Math.abs(a.amount) <= 1_000_000_000 && (a.to === 0 || a.to === 1);
   if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "demolish") return Number.isInteger(a.id);
+  if (a?.type === "exitsel") return Number.isInteger(a.id);
   if (a?.type === "houseup") return Number.isInteger(a.i) && a.i >= 0 && UP.keys.includes(a.key);
   return false;
 }
@@ -880,6 +892,7 @@ export function rtEntry(tick, team, a) {
     sell: () => ({ type: "sell", n: a.n, ...(a.res === "chips" ? { res: "chips" } : {}) }),
     spawn: () => ({ type: "spawn", y: Math.round(a.y) }),
     demolish: () => ({ type: "demolish", id: a.id }),
+    exitsel: () => ({ type: "exitsel", id: a.id }),
     houseup: () => ({ type: "houseup", i: a.i, key: a.key }),
     give: () => ({ type: "give", res: a.res, amount: a.amount, to: a.to }),
     emp: () => ({ type: "emp", x: Math.round(a.x), y: Math.round(a.y) }),
