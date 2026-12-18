@@ -2156,7 +2156,7 @@
     {
       "id": "narco-pickup",
       "status": "test",
-      "version": 309,
+      "version": 314,
       "theme": "Einheiten",
       "icon": "🚙",
       "title": "Kartell: Narco-Pickup",
@@ -2176,6 +2176,10 @@
         {
           "sha": "4768e3c",
           "text": "Narco-Pickup fährt wie der Technical (weiß, drei Waffen, nimmt Häuser), Kartellboss fährt im schwarzen SUV"
+        },
+        {
+          "sha": "2bba0d0",
+          "text": "Narco-Pickup fährt Angriffsläufe wie der Biker"
         }
       ],
       "history": [
@@ -2201,13 +2205,34 @@
               "text": "Narco-Pickup fährt wie der Technical (weiß, drei Waffen, nimmt Häuser), Kartellboss fährt im schwarzen SUV"
             }
           ]
+        },
+        {
+          "id": "narco-angriffslauf",
+          "theme": "Einheiten",
+          "icon": "tank",
+          "title": "Narco-Pickup: Angriffsläufe wie der Biker",
+          "what": "Der Narco-Pickup driftet und bremst nicht mehr. Sieht er ein Ziel, beschleunigt er, fährt daran vorbei, während Beifahrer und beide Schützen auf alles in Reichweite feuern, schwenkt in einer Schleife herum und fährt die nächste Anfahrt.",
+          "try": "Narco-Pickup gegen eine Gruppe Soldaten schicken: Er rast hin, feuert im Vorbeifahren aus allen drei Waffen, dreht eine Runde und kommt wieder.",
+          "why": "Bene: ähnlich wie der Macheten-Biker, nur mit Fernkampf und mehreren Schussrichtungen.",
+          "details": [
+            "Kein Drift, kein Abbremsen, hält nie an",
+            "Beschleunigt auf das 1,6-fache Tempo und fährt links am Ziel vorbei (Zahlen von der KI gewählt)",
+            "Ohne Gegner fährt er normal weiter und nimmt Häuser ein"
+          ],
+          "version": 314,
+          "commits": [
+            {
+              "sha": "2bba0d0",
+              "text": "Narco-Pickup fährt Angriffsläufe wie der Biker"
+            }
+          ]
         }
       ]
     },
     {
       "id": "kartellboss",
       "status": "test",
-      "version": 312,
+      "version": 314,
       "theme": "Einheiten",
       "icon": "🚙",
       "title": "Kartell: Kartellboss",
@@ -2236,6 +2261,10 @@
         {
           "sha": "e75cb80",
           "text": "Kartellboss-Anzeigen (Banner, Haus-Fenster) und Erpresser-Betrag über dem Kopf"
+        },
+        {
+          "sha": "2bba0d0",
+          "text": "Boss geht nach zerschossenem SUV zu Fuß zum Haus; Anzeigen"
         }
       ],
       "history": [
@@ -2301,6 +2330,26 @@
             {
               "sha": "e75cb80",
               "text": "Kartellboss-Anzeigen (Banner, Haus-Fenster) und Erpresser-Betrag über dem Kopf"
+            }
+          ]
+        },
+        {
+          "id": "kartellboss-fix-anzeigen",
+          "theme": "Einheiten",
+          "icon": "uzi",
+          "title": "Boss: Anzeigen und Fix für zerschossenen SUV",
+          "what": "Blinkendes gelbes „Kartellboss aktiv“ mit den Boni über dem Einheitenfenster und im Haus-Fenster. Wird der SUV vor dem Haus zerschossen, geht der Boss zu Fuß weiter zum nächsten freien Haus und nimmt es ein (vorher hing er fest); er kämpft nicht mehr, sondern geht zum Haus und schießt im Gehen.",
+          "try": "Den Boss einziehen lassen: Banner erscheint, Haus anklicken zeigt dasselbe. SUV auf dem Weg zerschießen: Boss und Wache laufen zum Haus.",
+          "why": "Bene: Boss steckte nach dem Beschuss im SUV fest und tat nichts.",
+          "details": [
+            "Ausstieg aus einem Wrack weiter vom Wagen weg",
+            "Ohne eigenes Haus ist das nächste freie Haus das Ziel"
+          ],
+          "version": 314,
+          "commits": [
+            {
+              "sha": "2bba0d0",
+              "text": "Boss geht nach zerschossenem SUV zu Fuß zum Haus; Anzeigen"
             }
           ]
         }
