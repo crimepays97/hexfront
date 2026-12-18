@@ -3,6 +3,7 @@
 import { skin, setSkin } from './skin.js';
 import { loadMe, login, fakeLogin, logout } from './account.js';
 import { openProfile } from './stats-view.js';
+import { changelogText } from './changelog-menu.js';
 const DISCORD_INVITE = 'https://discord.gg/hT69A5XD2'; // the community server (an invite that never expires)
 const TEXT = {
   de: { note: 'Hi, danke dass du No Man\'s Table spielst und für uns testest. Falls das dein erstes Mal ist, empfehlen wir dir, das Tutorial zu absolvieren und anschließend gegen einen leichten Bot einzusteigen, um dich mit den Spielmechaniken vertraut zu machen. Wir hoffen, du hast Spaß!', sign: 'LG, Ben & Benedict', pre: 'Winning Son Studios presents', find: 'Gegner suchen', findD: 'Zufälliger Spieler', inv: 'Einladungslink', invD: 'Link an Freunde schicken', bot: 'Gegen Bot', botD: 'Allein spielen und testen', easy: 'leicht', medium: 'mittel', hard: 'schwer', veryhard: 'sehr schwer', soon: 'bald', units: 'Einheiten', unitsD: 'Alle Einheiten mit Preisen und Werten', tut: 'Tutorial', tutD: 'Schritt für Schritt lernen, gegen einen festen Gegner', dc: 'Discord-Server beitreten', dcD: 'Mitspielen, Rückmeldung geben, Gegner finden', skin: 'Design', holo: 'Hologramm', desert: 'Wüste', name: 'Dein Name', nameH: 'Name eingeben, dann geht es los', discord: 'Mit Discord anmelden', as: 'Angemeldet als', out: 'Abmelden', stats: 'Statistik', wins: 'Siege', losses: 'Niederlagen', vsBot: 'gegen Bot', none: 'Noch keine Spiele. Angemeldet zählen deine Spiele hier.', won: 'Sieg', lost: 'Niederlage', test: 'Test-Anmeldung', recent: 'Letzte Spiele', guest: 'Ohne Anmeldung zählt nichts in der Statistik.' },
@@ -29,7 +30,7 @@ const corners = '<i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i 
 window.HFStart = function () {
   // Automated browsers (webdriver) go straight to a new game, as before, unless the URL has ?start.
   if (navigator.webdriver && !/[?&]start\b/.test(location.search)) return Promise.resolve({ mode: 'invite' });
-  const L = TEXT[lang()];
+  const L = TEXT[lang()], CL = changelogText(lang());
   return new Promise((resolve) => {
     const el = document.createElement('div');
     el.id = 'start';
@@ -48,6 +49,7 @@ window.HFStart = function () {
       `<button type="button" class="st-b" data-mode="bot" data-level="medium">${L.medium}</button>` +
       `<button type="button" class="st-b" data-mode="bot" data-level="hard">${L.hard}</button>` +
       `<button type="button" class="st-b" data-mode="bot" data-level="veryhard">${L.veryhard}</button></div></div>` +
+      `<button type="button" class="st-tut" data-changes="1"><span class="st-n">${CL.btn}<span class="cl-new" hidden>${CL.neu}</span></span><span class="st-d">${CL.btnD(0)}</span></button>` +
       `<button type="button" class="st-tut" data-units="1"><span class="st-n">${L.units}</span><span class="st-d">${L.unitsD}</span></button>` +
       `<button type="button" class="st-tut" data-mode="tutorial"><span class="st-n">${L.tut}</span><span class="st-d">${L.tutD}</span></button>` +
       `<a class="st-tut st-dc" href="${DISCORD_INVITE}" target="_blank" rel="noopener noreferrer"><span class="st-n">${L.dc}</span><span class="st-d">${L.dcD}</span></a>` +
@@ -76,6 +78,13 @@ window.HFStart = function () {
       }
     };
     loadMe().then(paintMe);
+    loadMe().then(async (me) => { // the changes button: newest version of this system in the line below, a marker while the player has not opened it
+      const m = await import('./changelog-menu.js'), rel = m.visibleReleases(await m.loadChangelog(), !!me?.cheats), b = el.querySelector('[data-changes]');
+      el.dataset.test = me?.cheats ? '1' : '';
+      if (!b) return;
+      if (rel[0]) b.querySelector('.st-d').textContent = CL.btnD(rel[0].v);
+      b.querySelector('.cl-new').hidden = !m.hasNew(rel);
+    });
     loadMe().then((m) => { if (m?.version) { const v = document.createElement('div'); v.className = 'st-ver'; v.textContent = 'v' + m.version; v.title = L.ver || 'Version'; el.appendChild(v); } }); // the rules version, bottom left of the main menu (Bene 18.12.2026)
     nm.addEventListener('keydown', (e) => { if (e.key === 'Enter' && getName()) { e.preventDefault(); keys().find((b) => b.dataset.mode)?.focus(); } e.stopPropagation(); });
     nm.addEventListener('input', () => { nm.dataset.auto = '0'; });
@@ -94,6 +103,7 @@ window.HFStart = function () {
       else if (b && b.dataset.acc === 'out') logout().then(() => loadMe(true).then(paintMe));
       else if (b && b.dataset.acc === 'stats') openProfile(lang());
       else if (b && b.dataset.skin) { setSkin(b.dataset.skin); paintSkin(); }
+      else if (b && b.dataset.changes) import('./changelog-menu.js').then((m) => m.openChangelog(lang(), el.dataset.test === '1'));
       else if (b && b.dataset.units) import('./units-menu.js').then((m) => m.openUnits(lang(), b));
       else if (b && b.dataset.mode) pick(b);
     });

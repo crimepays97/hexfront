@@ -31,6 +31,7 @@ import { createMolotovFx } from './molotov-fx.js';
 import { createRocketFx } from './rocket-fx.js';
 import { GUN_LENGTH } from './model-heli.js';
 import { tyreTracks } from './tyre-tracks.js';
+import { footTracks } from './foot-tracks.js';
 import { createShotFx } from './shot-fx.js';
 import { createTunnelView } from './tunnel-view.js';
 import { createYardCrew } from './yard-crew.js';
@@ -234,7 +235,7 @@ export function createRenderer(cv) {
 
   // ----- dynamic content -----
   const dyn = new THREE.Group();
-  const tyres = tyreTracks(dyn);
+  const tyres = tyreTracks(dyn), feet = footTracks(dyn, f2w(0, 0, 0.8).y, f2w(0, 0, 0), f2w(W, H, 0)); // footprints of the infantry (foot-tracks.js)
   ZG.add(dyn);
   const tunnelView = createTunnelView({ dyn, USC }); // the Rebels' tunnel: x-ray outlines of the men underground and the line on the ground (tunnel-view.js)
   const debris = makeDebris(ZG); // solid pieces thrown out by destroyed machines (debris-fx.js): looks only, seeded by the unit id
@@ -983,7 +984,7 @@ export function createRenderer(cv) {
   // ----- follow: the camera sits in the unit (spectator behind a soldier's eyes, driver seat of a vehicle) and looks where it looks or shoots -----
   let FL = null; const _fb = new THREE.Box3(), _fv = new THREE.Vector3(), _fw = new THREE.Vector3(), _fp = new THREE.Vector3(), _fq = new THREE.Vector3();
   const FOLLOW_FOV = 72, angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-  function endFollow() { if (!FL) return; const e = unitMap.get(FL.u); if (e) e.group.visible = true; for (const [m, sd] of FL.dbl || []) { m.side = sd; m.needsUpdate = true; } FL = null; camera.near = 0.3; R.resize(); window.dispatchEvent(new CustomEvent('hexfront-follow-end')); }
+  function endFollow() { if (!FL) return; const e = unitMap.get(FL.u); if (e) e.group.visible = true; for (const [m, sd] of FL.dbl || []) { m.side = sd; m.needsUpdate = true; } for (const [o, m0] of FL.gl || []) { o.material.dispose?.(); o.material = m0; } FL = null; camera.up.set(0, 1, 0); camera.near = 0.3; R.resize(); window.dispatchEvent(new CustomEvent('hexfront-follow-end')); }
   function followStep(dt) {
     if (!FL) return;
     const u = FL.u, e = unitMap.get(u);
@@ -991,6 +992,39 @@ export function createRenderer(cv) {
     const air = !!U[u.t]?.air, sol = u.t === 'sol';
     if (FL.h === undefined) { e.group.visible = true; e.group.updateMatrixWorld(true); _fb.setFromObject(e.group); FL.h = Math.max(0.01, _fb.max.y - _fb.min.y); FL.len = Math.max(_fb.max.x - _fb.min.x, _fb.max.z - _fb.min.z); if (sol && e.dyn?.S) { const mw = e.group.matrixWorld.elements; FL.h = 18 * e.dyn.S * Math.hypot(mw[4], mw[5], mw[6]); FL.len = FL.h; } /* a soldier: his real height (the box above may be the baked far body) */ }
     e.group.getWorldPosition(_fp); e.group.visible = true; // the model stays: from the eye only the hands, the weapon and the barrel are in view (the inside of the hull is not drawn)
+    if (air && e.dyn?.eye) { // the pilot's seat: the camera rides on the eye point of the fuselage and banks and pitches with it, a little downward so the panel is in view
+      const eye = e.dyn.eye; eye.updateWorldMatrix(true, false); eye.getWorldPosition(_fp);
+      eye.userData.nose.getWorldPosition(_fw).sub(_fp).normalize(); eye.userData.crown.getWorldPosition(_fv).sub(_fp).normalize();
+      const a = 0.03, ca = Math.cos(a), sa = Math.sin(a);
+      if (!FL.dbl) { FL.dbl = []; if (!eye.userData.solid) e.group.traverse((o) => { if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && m.side !== THREE.DoubleSide && !FL.dbl.some((q) => q[0] === m)) { FL.dbl.push([m, m.side]); m.side = THREE.DoubleSide; m.needsUpdate = true; } }); } // a model whose skin is one closed solid around the seat (Halcon): only the outer faces are drawn, so the skin is see-through from inside
+      if (!FL.gl) { // from inside the glass of the model is not drawn: the windscreen and the windows are open to the eye (the cockpit brings its own thin panes)
+        FL.gl = [];
+        const cut = (m) => { const c = m.clone(); c.vertexColors = true; c.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n if (vColor.b < 0.12 && vColor.b > 2.5 * vColor.r && vColor.b > 1.3 * vColor.g) discard;'); }; c.customProgramCacheKey = () => 'noglass'; return c; };
+        e.group.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.material && !Array.isArray(o.material) && o.material.vertexColors && o.geometry?.attributes?.color) { FL.gl.push([o, o.material]); o.material = cut(o.material); } });
+      }
+      camera.up.copy(_fv); camera.position.copy(_fp);
+      camera.lookAt(_fp.x + _fw.x * ca - _fv.x * sa, _fp.y + _fw.y * ca - _fv.y * sa, _fp.z + _fw.z * ca - _fv.z * sa);
+      if (camera.fov !== FOLLOW_FOV || camera.near > 0.005) { camera.fov = FOLLOW_FOV; camera.near = 0.004; /* the cockpit is only a few hundredths of a world unit in front of the eye */ camera.updateProjectionMatrix(); }
+      tilt.uniforms.uAmt.value = 0; camera.updateMatrixWorld(true); return;
+    }
+    if (e.dyn?.nest?.S) { // an emplacement: the camera sits behind the gun, a little above it, and looks along the barrel
+      const n = e.dyn.nest;
+      n.gun.updateWorldMatrix(true, false); n.gun.getWorldPosition(_fp); { const aim = n.aim ?? u.ang, p0 = f2w(u.x, u.y, 0), p1 = f2w(u.x + Math.cos(aim) * 100, u.y + Math.sin(aim) * 100, 0); _fw.set(p1.x - p0.x, 0, p1.z - p0.z).normalize(); } // the barrel's direction in the world: from the field angle the gun is aiming at
+      _fb.setFromObject(n.gun);
+      if (FL.top === undefined) FL.top = _fb.max.y - _fp.y;
+      if (!FL.dbl) { FL.dbl = []; e.group.traverse((o) => { if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && m.side !== THREE.DoubleSide && !FL.dbl.some((q) => q[0] === m)) { FL.dbl.push([m, m.side]); m.side = THREE.DoubleSide; m.needsUpdate = true; } }); }
+      camera.up.set(0, 1, 0);
+      { // from the real extent of the gun (all eight corners of its box, along the barrel): the camera sits behind and above it and looks to the muzzle
+        let lo = 1e9, hi = -1e9;
+        for (const cx of [_fb.min.x, _fb.max.x]) for (const cz of [_fb.min.z, _fb.max.z]) { const d = (cx - _fp.x) * _fw.x + (cz - _fp.z) * _fw.z; lo = Math.min(lo, d); hi = Math.max(hi, d); }
+        const len = Math.max(0.0001, hi - lo), back = lo + len * 0.02, up = _fb.max.y + len * 0.3;
+        camera.position.set(_fp.x + _fw.x * back, up, _fp.z + _fw.z * back);
+        camera.lookAt(_fp.x + _fw.x * (hi + len * 0.9), _fb.min.y + (_fb.max.y - _fb.min.y) * 0.25, _fp.z + _fw.z * (hi + len * 0.9));
+      }
+      if (camera.fov !== FOLLOW_FOV || camera.near > 0.05) { camera.fov = FOLLOW_FOV; camera.near = 0.02; camera.updateProjectionMatrix(); }
+      tilt.uniforms.uAmt.value = 0; camera.updateMatrixWorld(true); return;
+    }
+    camera.up.set(0, 1, 0);
     const tg = u.tg && !u.tg.dead ? u.tg : null, mv = Math.hypot(e.vx || 0, e.vy || 0);
     const head = sol && mv > 12 ? Math.atan2(e.vy, e.vx) : u.ang + (u.yaw || 0); // where it faces: a walking soldier looks along his path
     let want = tg ? Math.atan2(tg.y - u.y, tg.x - u.x) : head + (sol ? u.lk || 0 : 0), pit = air ? -0.1 : -0.03;
@@ -1001,11 +1035,11 @@ export function createRenderer(cv) {
     const hy = sol ? FL.yaw : u.ang + (u.yaw || 0), hx = Math.cos(hy), hz = Math.sin(hy), fw = sol ? 0.1 * FL.h : 0.2 * FL.len;
     if (!FL.dbl) { FL.dbl = []; e.group.traverse((o) => { if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && m.side !== THREE.DoubleSide && !FL.dbl.some((q) => q[0] === m)) { FL.dbl.push([m, m.side]); m.side = THREE.DoubleSide; m.needsUpdate = true; } }); } // from inside the body the inner faces would not be drawn (parts of arm and weapon vanished): both sides are drawn while following
     camera.position.set(_fp.x + hx * fw, _fp.y + FL.h * ((sol ? 0.95 : air ? 0.55 : 0.68)), _fp.z + hz * fw);
-    let pv = FL.pit + (sol ? -0.04 : -0.05), yv = FL.yaw;
+    let pv = FL.pit + (sol ? 0.1 : -0.05), yv = FL.yaw;
     if (sol && e.dyn?.wg?.getWorldPosition) { // the camera turns about half way towards the grip of the weapon: the gun, the hands and the arms lie in the lower part of the picture and run out of its edge
       e.dyn.wg.getWorldPosition(_fw); _fw.sub(camera.position);
       const wy = Math.atan2(_fw.z, _fw.x), wp = Math.atan2(_fw.y, Math.hypot(_fw.x, _fw.z));
-      FL.ky = (FL.ky ?? 0) + (angDiff(wy, FL.yaw) * 0.3 - (FL.ky ?? 0)) * 0.1; FL.kp = (FL.kp ?? 0) + ((wp - pv) * 0.3 - (FL.kp ?? 0)) * 0.1; // smoothed against the sway of the walk
+      FL.ky = (FL.ky ?? 0) + (angDiff(wy, FL.yaw) * 0.3 - (FL.ky ?? 0)) * 0.1; FL.kp = (FL.kp ?? 0) + ((wp - pv) * 0.2 - (FL.kp ?? 0)) * 0.1; // smoothed against the sway of the walk
       yv += Math.max(-0.7, Math.min(0.7, FL.ky)); pv += Math.max(-0.6, Math.min(0.6, FL.kp));
     } /* looks a little down: the weapon is in the picture */ _fv.set(Math.cos(yv) * Math.cos(pv), Math.sin(pv), Math.sin(yv) * Math.cos(pv));
     camera.lookAt(camera.position.x + _fv.x, camera.position.y + _fv.y, camera.position.z + _fv.z);
@@ -1202,6 +1236,7 @@ export function createRenderer(cv) {
         poseUnit(e, u, t);
         unitFade(e, st.fade ? st.fade.get(u) ?? 1 : 1);
         if ((u.t === 'tec' || u.t === 'nar' || u.t === 'bsv') && !u.yard) tyres.drive(e, u, t, PT);
+        if (!u.yard && !u.rz && !u.roof && !u.gar && !u.ghost && u.hp > 0 && !U[u.t]?.air && (st.fade ? st.fade.get(u) ?? 1 : 1) > 0.999) feet.walk(e, u, t / 1000, u.t !== 'sol'); // soldiers leave prints, every ground unit treads the ground darker; // only on the ground and only who is in full view: prints must not give away a unit in the fog
         // a helicopter flies higher than it used to and climbs over a house under it (looks only: the rules let aircraft fly over houses)
         if ((u.t === 'dro' || u.t === 'dhe' || (u.t === 'vos' || u.t === 'hal') || u.t === 'bmb') && !u.yard) {
           if (airT !== t) { airT = t; airTop = 0; for (const c of st.city || []) if (!c.dead) airTop = Math.max(airTop, (2 + c.fl * 58) * Q * WS + (c.stall ? 0 : 0.3)); } // storeys and roof fittings of the highest house
@@ -1215,7 +1250,7 @@ export function createRenderer(cv) {
         const down = u.evac;
         if (down !== undefined && U[u.t].air) e.group.position.y = -Math.min(1, down / 1.5) * 24 * Q * WS;
       }
-      tyres.draw(t);
+      tyres.draw(t); feet.draw(t / 1000, st.tick || 0);
       for (const [u, e] of unitMap) if (!seen.has(u)) { unitFade(e, 1); dyn.remove(e.group); freeUnit(e); unitMap.delete(u); }
       { let se = null; if (st.sel != null) for (const [u, e] of unitMap) if (u.id === st.sel) { se = e; break; } selLit(se, now); }
       // placement preview

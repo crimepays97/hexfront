@@ -199,3 +199,24 @@ body.menu #hud{z-index:12}
 #start .st-note b{letter-spacing:.06em}
 #units .um-lore .lore-style,#units .um-lore .lore-style .hl{font-weight:700}
 #units .um-lore .lore-style{color:#e6eef4}
+
+/* Neuigkeiten (changelog-menu.js) */
+#start .st-tut .cl-new{margin-left:10px;padding:1px 7px;font-size:10px;letter-spacing:.14em;background:var(--ac);color:#10161c;vertical-align:middle}
+#changes{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;background:#141b22fc;color:#dfe8ef;font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif}
+#changes header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid #ffffff22}
+#changes h2{margin:0;font-weight:400;font-size:26px;letter-spacing:.18em;text-transform:uppercase}
+#changes header small{opacity:.6;font-size:13px;letter-spacing:.06em}
+#changes .cl-x{margin-left:auto;font:inherit;font-size:15px;color:inherit;background:none;border:1px solid #ffffff44;padding:8px 16px;cursor:pointer}
+#changes .cl-x:hover,#changes .cl-x:focus-visible{border-color:#fff;background:#ffffff14}
+#changes .cl-body{flex:1;overflow:auto;padding:8px 24px 40px;max-width:760px;width:100%;box-sizing:border-box;margin:0 auto}
+#changes .cl-r{padding:16px 0 6px;border-bottom:1px solid #ffffff17}
+#changes .cl-r h3{display:flex;align-items:baseline;gap:12px;margin:0 0 8px;font-weight:400}
+#changes .cl-r h3 b{font-size:20px;letter-spacing:.08em;color:#ffcc55}
+#changes .cl-r h3 span{font-size:13px;opacity:.65}
+#changes .cl-r h3 i{font-style:normal;font-size:10px;letter-spacing:.14em;text-transform:uppercase;padding:1px 7px;border:1px solid #ffffff44;opacity:.8}
+#changes .cl-live h3 i{border-color:#6fd08c;color:#6fd08c}
+#changes ul{list-style:none;margin:0 0 8px;padding:0}
+#changes li{display:flex;gap:10px;align-items:baseline;padding:3px 0;font-size:15px;line-height:1.4}
+#changes li em{flex:none;min-width:74px;font-style:normal;font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.9}
+#changes .cl-new{color:#6fd08c}#changes .cl-chg{color:#7fb6ff}#changes .cl-fix{color:#ffb35c}
+#changes .cl-e{opacity:.6;padding:30px 0}

@@ -30,6 +30,12 @@ Weiteres:
 - Das Testsystem hat die Cheats (+/− 1 Mio $), Live nicht: der Server lässt `give` nur mit `STAGING=1` zu.
 - `VERSION` in `src/game-room.ts` hochzählen wie bisher, auf `staging`.
 
+## Changelog im Hauptmenü (seit 18.12.2026, Ben)
+
+- Knopf "Neuigkeiten" im Hauptmenü (`changelog-menu.js`, Daten `public/changelog.json`, von Hand gepflegt, Deutsch und Englisch). Extrem kurz: ein Punkt hoechstens 110 Zeichen, nur was Spieler merken (neue Funktionen, geaenderte Werte, Behobenes); `k`: `new` neu, `chg` geaendert, `fix` behoben. Test `test/changelog.test.ts`.
+- **Testsystem** (`/api/me` meldet `cheats`) zeigt alle Eintraege, auch die kleinen Versionen (`live: false`). **Live** zeigt nur Eintraege mit `live: true`: das sind die grossen Pushes, in denen alles seit dem letzten Live-Stand gebuendelt steht.
+- Regel fuer jede KI: Jede VERSION, die auf `staging` geht und fuer Spieler sichtbar ist, bekommt einen Eintrag (`v` = VERSION, `live: false`). Beim Rueberziehen nach `main` fasst die KI alle `live: false`-Eintraege seit dem letzten Live-Stand zu EINEM Eintrag mit `live: true` (neue VERSION, Datum des Live-Pushs) zusammen und laesst die kleinen Eintraege fuer das Testsystem stehen. Die Datei geht mit dem Spielinhalt nach `main`, nicht frueher.
+
 ## Version im Hauptmenü (seit 18.12.2026, Bene)
 
 - Unten links im Hauptmenü steht immer die laufende `VERSION` (`.st-ver` in `start.js`, der Wert kommt als `version` aus `/api/me`, `src/auth.ts`). Es ist immer dieselbe Zahl wie `VERSION` in `src/game-room.ts`; wird sie hochgezählt, ändert sich die Anzeige von selbst.

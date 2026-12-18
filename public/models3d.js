@@ -411,7 +411,7 @@ export function poseUnit(m, u, t) {
     n.aim += Math.atan2(Math.sin(u.ang - n.aim), Math.cos(u.ang - n.aim)) * (1 - Math.exp(-dt * 12));
     n.base.rotation.y = u.ang - home;
     n.tg.rotation.y = u.ang - n.aim;
-    n.gun.position.x = -(u.rc || 0) * 0.9 * S; // only the gun kicks back
+    n.S = S; n.gun.position.x = -(u.rc || 0) * 0.9 * S; // only the gun kicks back
   }
   if (d.tec) poseTechnical(d, u, t);
   else if (d.nar) poseNarco(d, u, t, m);
