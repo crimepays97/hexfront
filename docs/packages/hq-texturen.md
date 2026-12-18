@@ -232,6 +232,21 @@ Gebaut (`city3d.js`, gilt in allen Modi außer Performance, dort stehen die Tüc
 
 Von der KI gewählt: alle Wellenzahlen, Pendelweiten, Maße der Befestigungsteile, die Farbschwelle für Lampen.
 
+## Deko-Paket Stufe 3: Töpfe, Reifen, Markisen (18.12.2026, Ben)
+
+Gebaut, in allen Modi (Formen) bzw. nur HQ (Glanz):
+- Tontöpfe (`jar` in `world-props.js`): 10 bis 12 Seiten statt 6 bis 8, mit Fuß, Bauch, bemaltem Band, Hals und Lippe.
+- Reifen (`torus`, `tyrePile`): 16 × 6 Felder statt 8 × 4, Profilblöcke auf der Lauffläche, dunklere Innenseite.
+- Blumentopf am Haus (`pot` in `world-house.js`): 10 Seiten, Fuß, gerollter Rand, Erde.
+- Markise am Haus (`awning`): das Tuch hängt zwischen Wand und Stange durch, Zackenkante, Stange vorn, zwei Streben aus je zwei Brettern.
+- Topf und Markise nehmen dem Zufallsgeber des Hauses keine Zahl mehr ab als vorher: das Haus dahinter bleibt, wie es war. Töpfe und Reifenstapel der Stadt haben ohnehin einen eigenen Zufallsgeber.
+- HQ: mehr Glanz auf Ton (0,16), Gummi (0,12) und rostigem Eisen (0,3) in `world-mats.js`.
+- Bild: `hq-texturen/deko-toepfe-reifen-markise.jpg`.
+
+Nicht gebaut: Lichtschein der Laternen auf Boden und Wand. Grund: Die Szene spielt bei Tageslicht; ein Lichtkreis am Boden wäre in der Sonne falsch. Sinnvoll erst mit einer Abend- oder Nachtstimmung (Entscheidung Ben).
+
+Von der KI gewählt: alle Profile, Seitenzahlen und Glanzwerte.
+
 ## DoD
 
 - Tests grün (`npx vitest run`).

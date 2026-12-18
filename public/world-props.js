@@ -115,7 +115,7 @@ function torus(k, C, ax, R, rd, col, r, o = {}) {
     const nz = (cross(sub(b, a), sub(d, a))[2]) / (len(cross(sub(b, a), sub(d, a))) || 1), cz = (a[2] + b[2] + c[2] + d[2]) / 4;
     if (o.skipDown && (cz < C[2] - 0.4 * axl) && Math.abs(nz) > 0.3 && cz < C[2]) continue;
     const mid = add(C, mul(add(mul(e1, Math.cos(((i + 0.5) / ms) * TAU + (o.rot || 0))), mul(e2, Math.sin(((i + 0.5) / ms) * TAU + (o.rot || 0)))), R));
-    const f = 1 + (r() - 0.5) * 0.18; k.quad(a, b, c, d, col, mid, [shade(col, f * 0.85), shade(col, f * 0.85), shade(col, f * 1.05), shade(col, f * 1.05)]);
+    const out = o.tread ? Math.cos(((j + 1) / ns) * TAU) : 0, f = (1 + (r() - 0.5) * 0.18) * (out > 0.6 ? (i % 2 ? 0.7 : 1.12) : out < -0.6 ? 0.85 : 1); k.quad(a, b, c, d, col, mid, [shade(col, f * 0.85), shade(col, f * 0.85), shade(col, f * 1.05), shade(col, f * 1.05)]);
   }
 }
 /** A wheel with a tyre: C centre, ax axle, R radius. */
@@ -204,13 +204,13 @@ export function crate(k, x, y, r, o = {}) {
 function jar(k, x, y, r, type, o = {}) {
   const c = o.col || pick(r, CLAY), band = o.band || mixc(c, '#3a2214', 0.35);
   mt(M.clay); if (type === 0) { // an amphora with two handles
-    const P = [[2.4, 0], [5.6, 4.4], [5.2, 9.4], [2.6, 13.6], [3.3, 15.2]];
-    lathe(k, [x, y, 0], P, [c, c, band, shade(c, 1.1)], r, { seg: 8, rot: 0.2, v: 0.16, cap: '#2a1a10' });
+    const P = [[2.6, 0], [2.3, 0.7], [4.2, 2.4], [5.5, 4.6], [5.8, 6.6], [5.6, 7.4], [5.1, 9.6], [3.9, 11.8], [2.6, 13.4], [2.5, 14.3], [3.4, 15.0], [3.3, 15.5]]; // foot, belly, a painted band, shoulder, neck, lip
+    lathe(k, [x, y, 0], P, [shade(c, 0.8), c, c, c, band, c, c, shade(c, 0.95), c, shade(c, 1.12), shade(c, 1.05)], r, { seg: 12, rot: 0.2, v: 0.1, cap: '#2a1a10' });
     const th = r() * TAU, tg = [-Math.sin(th) * 0.55, Math.cos(th) * 0.55, 0];
     for (const s of [0, Math.PI]) { const cs = Math.cos(th + s), sn = Math.sin(th + s), p = (rad, z, w = 1) => [x + cs * rad + tg[0] * w * (s ? -1 : 1), y + sn * rad + tg[1] * w * (s ? -1 : 1), z]; const N = [2.9, 13.4], O = [7.0, 11.0], Sh = [5.7, 8.4]; k.quad(p(N[0], N[1], -1), p(N[0], N[1], 1), p(O[0], O[1], 1), p(O[0], O[1], -1), shade(c, 0.85)); k.quad(p(O[0], O[1], -1), p(O[0], O[1], 1), p(Sh[0], Sh[1], 1), p(Sh[0], Sh[1], -1), shade(c, 0.85)); }
   } else if (type === 1) { // a wide pot
-    lathe(k, [x, y, 0], [[3.6, 0], [6.0, 3.6], [5.8, 7.2], [3.8, 10], [4.3, 10.9]], [c, c, band, c], r, { seg: 6, rot: 0.1, v: 0.16, cap: o.broken ? null : '#2a1a10', jag: o.broken ? 5 : 0 });
-  } else lathe(k, [x, y, 0], [[2.4, 0], [3.9, 3.2], [3.5, 6.4], [2.0, 8.6], [2.6, 9.4]], [c, c, c, shade(c, 1.1)], r, { seg: 6, rot: 0.3, v: 0.16, cap: '#2a1a10' });
+    lathe(k, [x, y, 0], [[3.8, 0], [3.5, 0.6], [5.2, 2.2], [6.0, 4.0], [6.1, 5.4], [5.9, 6.2], [5.3, 8.0], [4.0, 9.8], [3.9, 10.4], [4.6, 10.9], ...(o.broken ? [] : [[4.5, 11.4]])], [shade(c, 0.8), c, c, band, c, c, c, shade(c, 0.95), shade(c, 1.12), shade(c, 1.05)], r, { seg: 10, rot: 0.1, v: 0.1, cap: o.broken ? null : '#2a1a10', jag: o.broken ? 5 : 0 });
+  } else lathe(k, [x, y, 0], [[2.5, 0], [2.3, 0.5], [3.4, 1.9], [3.9, 3.4], [3.8, 4.6], [3.3, 6.2], [2.3, 7.8], [2.0, 8.6], [2.7, 9.2], [2.6, 9.6]], [shade(c, 0.8), c, c, band, c, c, shade(c, 0.95), shade(c, 1.12), shade(c, 1.05)], r, { seg: 10, rot: 0.3, v: 0.1, cap: '#2a1a10' });
 }
 export function jars(k, x, y, r, o = {}) {
   const n = o.n || 1 + Math.floor(r() * 3), types = [0, 1, 2], placed = [], off = Math.floor(r() * 3);
@@ -531,10 +531,10 @@ export function hayStack(k, x, y, r) {
 // ---------------------------------------------------------------- tyre pile
 export function tyrePile(k, x, y, r) {
   const n = 3 + Math.floor(r() * 4), start = k.count, cols = ['#2a2724', '#34302c', '#3a3632', '#4a3f35'], a = r() * TAU, f = frame(x, y, a);
-  const tyre = (C, ax, rim) => { mt(M.rubber); torus(k, C, ax, 5.2, [2, 2.2], pick(r, cols), r, { ms: 8, ns: 4, rot: r(), skipDown: true }); if (rim) { mt(M.rust); plate(k, C, ax, 3.2, 8, '#6a4a38', 0.2); } };
+  const tyre = (C, ax, rim) => { mt(M.rubber); torus(k, C, ax, 5.2, [2, 2.2], pick(r, cols), r, { ms: 16, ns: 6, rot: r(), skipDown: true, tread: true }); if (rim) { mt(M.rust); plate(k, C, ax, 3.2, 8, '#6a4a38', 0.2); } };
   const pos = [[-7, 0, 2.2], [7, 1.5, 2.2], [0, -12.5, 2.2], [0, 0.8, 6.6], [-6, -11, 6.6]];
-  for (let i = 0; i < Math.min(n, 5) && k.count - start < 220; i++) { const p = f(pos[i][0] + rr(r, -0.8, 0.8), pos[i][1] + rr(r, -0.8, 0.8)); tyre([p[0], p[1], pos[i][2]], [rr(r, -0.1, 0.1), rr(r, -0.1, 0.1), 1], r() < 0.3); }
-  if ((n >= 6 || (n >= 4 && r() < 0.5)) && k.count - start < 232) { const lam = 0.3, ph = a + rr(r, 1.2, 2); tyre([x + Math.cos(a + 2.4) * 9, y + Math.sin(a + 2.4) * 9, 6.9], [Math.cos(ph) * Math.cos(lam), Math.sin(ph) * Math.cos(lam), Math.sin(lam)], false); }
+  for (let i = 0; i < Math.min(n, 5) && k.count - start < 900; i++) { const p = f(pos[i][0] + rr(r, -0.8, 0.8), pos[i][1] + rr(r, -0.8, 0.8)); tyre([p[0], p[1], pos[i][2]], [rr(r, -0.1, 0.1), rr(r, -0.1, 0.1), 1], r() < 0.3); }
+  if ((n >= 6 || (n >= 4 && r() < 0.5)) && k.count - start < 940) { const lam = 0.3, ph = a + rr(r, 1.2, 2); tyre([x + Math.cos(a + 2.4) * 9, y + Math.sin(a + 2.4) * 9, 6.9], [Math.cos(ph) * Math.cos(lam), Math.sin(ph) * Math.cos(lam), Math.sin(lam)], false); }
 }
 
 // ---------------------------------------------------------------- burnt-out car

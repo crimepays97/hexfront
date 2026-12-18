@@ -35,17 +35,17 @@ const TABLE = [
   ['canvas', 'hessian_380', 16, 1.0, 0.8, 0.0, 0.1], // coarse cloth: tents, tarpaulins, sacks, sandbags
   ['rug', 'dirty_carpet', 22, 1.0, 0.75, 0.0, 0.15], // rugs and cushions
   ['metalPaint', 'green_metal_rust', 60, 0.8, 0.8, 0.35, 0.0], // painted sheet metal: cooling units, tanks, lamp posts, hall walls
-  ['rust', 'rusty_metal_02', 50, 1.0, 0.95, 0.2, 0.1], // rusted iron: hoops, wrecks, drums
+  ['rust', 'rusty_metal_02', 50, 1.0, 0.95, 0.3, 0.0], // rusted iron: hoops, wrecks, drums
   ['corrugated', 'corrugated_iron_02', 34, 1.0, 0.85, 0.45, 0.0], // corrugated sheet: roofs of sheds and halls
   ['steel', 'rusty_metal_sheet', 70, 0.7, 0.8, 0.6, -0.05], // bare or galvanised steel: plates, girders, pipes, dishes
   ['roofFlat', 'dry_ground_01', 70, 1.0, 0.85, 0.0, 0.0], // the flat mud roofs
   ['rooftile', 'clay_roof_tiles_02', 44, 1.0, 0.85, 0.03, 0.0], // fired clay tiles
-  ['clay', 'clay_plaster', 30, 0.6, 0.6, 0.06, -0.1], // fired clay: pots, jars, ovens
+  ['clay', 'clay_plaster', 30, 0.6, 0.6, 0.16, -0.25], // fired clay: pots, jars, ovens
   ['sand', 'gravelly_sand', 70, 1.0, 0.8, 0.0, 0.0], // sand drifts, packed earth, heaps
   ['paving', 'cobblestone_floor_08', 60, 1.0, 0.85, 0.0, 0.0], // stone paving, well rims, fire rings
   ['leather', 'brown_leather', 24, 0.8, 0.7, 0.12, 0.0], // leather: saddles, straps, seats
   ['straw', 'thatch_roof_angled', 30, 1.0, 0.9, 0.0, 0.0], // straw, reed, wicker, rope, nets
-  ['rubber', 'rubberized_track', 26, 0.8, 0.7, 0.05, 0.0], // tyres, hoses
+  ['rubber', 'rubberized_track', 26, 0.8, 0.7, 0.12, -0.15], // tyres, hoses
   ['bark', 'palm_tree_bark', 28, 1.0, 0.9, 0.0, 0.0], // trunks
   ['leaf', 'thatch_roof_angled', 20, 0.4, 0.35, 0.05, 0.0], // leaves and fronds: only a hint of fibre
   ['glass', null, 1, 0, 0, 1, 0], // panes: no picture, only gloss and a reflection of the sky

@@ -68,7 +68,8 @@ function rugFlat(k, x, y, z, q, L = 26, Wd = 15) {
 }
 function pot(k, x, y, z, q, big = 1) {
   const c = vary(pick(q, CLAY), q, 0.2), R = (2.6 + q() * 1.6) * big, h = (4.5 + q() * 3) * big;
-  mt(M.clay); k.frustum(x, y, z, R * 0.7, R, h * 0.6, shade(c, 0.85), 6, { c1: c, cap: false }); k.frustum(x, y, z + h * 0.6, R, R * 0.72, h * 0.4, c, 6, { c1: shade(c, 1.1) });
+  mt(M.clay); k.frustum(x, y, z, R * 0.62, R * 0.7, h * 0.08, shade(c, 0.7), 10, { c1: shade(c, 0.8), cap: false }); k.frustum(x, y, z + h * 0.08, R * 0.7, R, h * 0.52, shade(c, 0.85), 10, { c1: c, cap: false }); k.frustum(x, y, z + h * 0.6, R, R * 0.8, h * 0.3, c, 10, { c1: shade(c, 1.06), cap: false });
+  k.frustum(x, y, z + h * 0.9, R * 0.88, R * 0.86, h * 0.1, shade(c, 1.15), 10, { c1: shade(c, 1.2), cap: false }); mt(M.ash); k.frustum(x, y, z + h * 0.86, R * 0.78, R * 0.78, h * 0.06, '#3b2a1c', 10, { c1: '#46301f' }); // the rolled rim, the soil
   if (q() < 0.7) { const o = { phase: k.phase, S: k.S, tri: (a, b, cc, col, ref, cols) => k.tri([a[0], a[1], a[2] + z + h, a[3]], [b[0], b[1], b[2] + z + h, b[3]], [cc[0], cc[1], cc[2] + z + h, cc[3]], col, ref, cols) }; mt(M.leaf); agave(o, x, y, q, 0.55 * big); }
 }
 function loft(k, x, y, z, q, wall) { // a pigeon loft: a small hut on stilts with holes and a perch
@@ -203,8 +204,15 @@ export function buildHouse(k, c, P, city = []) {
   const awnings = [];
   const awning = (f, u, z, wd, dep) => { // striped cloth on two struts, the outer edge moves in the wind
     const c1 = pick(q, CLOTH), c2 = q() < 0.7 ? PALE : pick(q, CLOTH), n = Math.max(3, Math.round(wd / 6)), drop = 6 + q() * 3, wv = 0.7 * S;
-    mt(M.cloth); for (let i = 0; i < n; i++) { const u0 = u - wd / 2 + (wd * i) / n, u1 = u0 + wd / n, col = i % 2 ? c2 : c1; k.quad(fp(f, u0, z, 0.5), fp(f, u1, z, 0.5), fp(f, u1, z - drop, dep, wv), fp(f, u0, z - drop, dep, wv), col); k.quad(fp(f, u0, z - drop, dep, wv), fp(f, u1, z - drop, dep, wv), fp(f, u1, z - drop - 3, dep + 0.3, wv * 1.5), fp(f, u0, z - drop - 3, dep + 0.3, wv * 1.5), shade(col, 0.85)); }
-    mt(M.woodOld); for (const s of [-1, 1]) k.tri(fp(f, u + s * wd / 2, z - drop - 4, 0.4), fp(f, u + s * wd / 2, z - drop - 2.6, 0.4), fp(f, u + s * wd / 2, z - drop, dep, wv), '#4a3626');
+    const at = (uu, t) => fp(f, uu, z - drop * t - 1.3 * Math.sin(Math.PI * t) * (0.6 + 0.4 * Math.cos(((uu - u) / wd) * Math.PI)), 0.5 + (dep - 0.5) * t, wv * t * t), sw = wd / n;
+    mt(M.cloth); for (let i = 0; i < n; i++) {
+      const u0 = u - wd / 2 + sw * i, u1 = u0 + sw, um = (u0 + u1) / 2, col = i % 2 ? c2 : c1;
+      for (let j = 0; j < 4; j++) { const t0 = j / 4, t1 = (j + 1) / 4, sh = 1.04 - 0.16 * Math.sin(Math.PI * (t0 + t1) / 2); k.quad(at(u0, t0), at(u1, t0), at(u1, t1), at(u0, t1), shade(col, sh)); }
+      const e0 = fp(f, u0, z - drop, dep, wv), e1 = fp(f, u1, z - drop, dep, wv), l0 = fp(f, u0, z - drop - 1.6, dep + 0.2, wv * 1.3), l1 = fp(f, u1, z - drop - 1.6, dep + 0.2, wv * 1.3);
+      k.quad(e0, e1, l1, l0, shade(col, 0.85)); k.tri(l0, l1, fp(f, um, z - drop - 3.6, dep + 0.35, wv * 1.7), shade(col, 0.78)); // the lip and its scallop
+    }
+    mt(M.woodOld); k.quad(fp(f, u - wd / 2 - 0.6, z - drop + 0.35, dep - 0.1, wv), fp(f, u + wd / 2 + 0.6, z - drop + 0.35, dep - 0.1, wv), fp(f, u + wd / 2 + 0.6, z - drop - 0.35, dep - 0.1, wv), fp(f, u - wd / 2 - 0.6, z - drop - 0.35, dep - 0.1, wv), '#5a4230'); // the rail the cloth hangs over
+    for (const s of [-1, 1]) { const us = u + s * wd / 2; k.quad(fp(f, us - 0.35, z - drop - 4.5, 0.4), fp(f, us + 0.35, z - drop - 4.5, 0.4), fp(f, us + 0.35, z - drop, dep, wv), fp(f, us - 0.35, z - drop, dep, wv), '#4a3626'); k.quad(fp(f, us, z - drop - 4.9, 0.4), fp(f, us, z - drop - 4.1, 0.4), fp(f, us, z - drop + 0.4, dep, wv), fp(f, us, z - drop - 0.4, dep, wv), '#3e2d20'); } // two struts, each a cross of two boards
     awnings.push([f, u, wd]);
   };
   {
