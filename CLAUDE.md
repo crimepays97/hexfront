@@ -209,9 +209,9 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 
 ## Forschungs-Abschluss: Upgrade-Sound mit Rausch-Effekt (18.12.2026, Bene)
 
-- Nur **Deutsch** (`LANG=='de'`): wenn eine eigene Forschung fertig ist (`studyDone` in `game.js`, nur für das eigene Team), spielt `public/audio/upgrade.wav` (13,77 s, aus `NMT _ de_upgrade.mp3`, ab 21,5 s geschnitten, Stille vorne weg) über `playUpgrade` in `public/upgrade-sfx.js`.
-- Das Funkrauschen am Anfang (0–1,5 s) und am Ende (ab etwa 11,5 s) blendet das Infofenster `#studydone` mit einem Rausch-Effekt ein und aus: Klasse `st-in` (Start) bzw. `st-out` (ab 11,5 s), CSS-Keyframes `res-static-in/out` und `.res-static` in `yard.css`. Das Fenster bleibt die ganze Länge des Sounds (13,8 s) sichtbar; in anderen Sprachen bleibt es bei 3,2 s und ohne Ton.
-- Ist die Datei noch nicht geladen, bleibt der Ton stumm, das Fenster läuft aber mit der Rauschzeit. Die Schnittpunkte sind aus der Lautstärke geschätzt (Radio-Ende etwa bei 33 s der Quelle); bei Bedarf in `UPGRADE_STATIC_OUT` und `upgrade.wav` nachjustieren.
+- Nur **Deutsch** (`LANG=='de'`): wenn eine eigene Forschung fertig ist (`studyDone` in `game.js`, nur für das eigene Team), spielt `public/audio/upgrade.wav` (2,11 s, aus der neuen `NMT _ de_upgrade.mp3`, ab 0,055 s geschnitten; die Datei hat keinen separaten Funkteil mehr, die frühere 35-s-Fassung mit Radio vorne und hinten ist ersetzt) über `playUpgrade` in `public/upgrade-sfx.js`.
+- Ein Rausch-Effekt blendet das Infofenster `#studydone` ein (Klasse `st-in`, Start) und am Ende aus (Klasse `st-out` ab 1,5 s, letzte 0,6 s des Sounds), CSS-Keyframes `res-static-in/out` und `.res-static` in `yard.css`. Das Fenster bleibt 3,2 s sichtbar wie sonst; der Ton ist 2,1 s lang. In anderen Sprachen ohne Ton, wie vorher.
+- Ist die Datei noch nicht geladen, bleibt der Ton stumm, das Fenster läuft aber mit der Rauschzeit. Bei Bedarf Rausch-Zeitpunkt in `UPGRADE_STATIC_OUT` (`upgrade-sfx.js`) nachjustieren.
 
 ## Ochotnik: Scharfschützen-Schuss mit Nachladen (18.12.2026, Bene)
 
