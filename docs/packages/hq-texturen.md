@@ -302,3 +302,14 @@ Bilder: `hq-texturen/fahnen-gewebe.jpg`, `hq-texturen/schatten-normal-gegen-hq.j
 - Bilder normal gegen HQ je Gebäudegruppe, nah und gesamt, Sonne und Schatten.
 - Bildrate in der Stadtmitte bei 1080p und Texturspeicher gemessen und hier notiert.
 - Lizenz je Bild in `docs/lizenzen-texturen.md`.
+
+## Stufe 8: Eckschatten und Wolkenschatten (18.12.2026)
+
+- **Problem:** Der HQ-Modus hatte Bilder und scharfe Schatten, aber das Licht stand still, und Körper wirkten wie auf den Boden gelegt statt hineingestellt.
+- **Intent:** Mehr Tiefe und ein lebendigeres Licht, nur im HQ-Modus, ohne Spielwirkung.
+- **Goal:** Weiche Schatten in Ecken und am Fuß von Körpern; langsam ziehende, leichte Wolkenschatten; Bildzeit weiter unter 16,7 ms.
+
+1. **Eckschatten** (`render3d.js`, `GTAOPass` von three.js zwischen Szene und Leuchten): nur bei `HQ.on`, in halber Bildgröße. Ins Tiefenbild gehen nur beleuchtete, feste Körper mit Flächenrichtung; Überlagerungen, Nebel, Spuren, Sprites und instanzierte Fahnen bleiben draußen. Das Himmelsbild wird für diesen Durchgang abgehängt: three.js zeichnet es sonst als stehende Fläche in der Feldmitte ins Tiefenbild, das gab ein dunkles Rechteck über der Stadt. Flächen mit Richtung der Länge null zählen als zur Kamera gewandt.
+2. **Wolkenschatten** (`public/cloud-shade.js`, eingehängt in `render3d.js`): eine durchsichtige Lage knapp über den Dächern multipliziert das Bild darunter; große weiche Flecken wandern und ändern langsam die Form, leicht kühler als das Sonnenlicht. Nur HQ-Modus, nur Wüsten-Design, nicht in der Analyse-Ansicht; blendet in etwa 1 s ein und aus.
+3. **Gemessen:** `HQ=1 node test/world-shots.mjs perf` 7,4 / 6,8 / 6,3 ms (vorher 5,3 / 4,9 / 4,5); `node test/hq-switch.mjs` ohne Fehler; `node test/hq-game.mjs` ohne Fehler, 280 MB; Bilder normal und Performance ohne Fehler.
+4. **Offen:** Stärke und Tempo der Wolken nach Bens Blick im Spiel; Eckschatten bei 1080p auf Bens Rechner nicht gemessen.
