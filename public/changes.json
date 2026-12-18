@@ -3780,7 +3780,7 @@
     {
       "id": "fraktionen-spielstil",
       "status": "test",
-      "version": 389,
+      "version": 390,
       "theme": "Menü",
       "icon": "info",
       "title": "Neue Spielstil-Beschreibungen der Fraktionen",
@@ -3828,7 +3828,7 @@
         },
         {
           "id": "fraktionen-spielstil-3",
-          "version": 389,
+          "version": 390,
           "theme": "Menü",
           "icon": "info",
           "title": "Fraktionstexte größer, fett nur beim Spielstil",
