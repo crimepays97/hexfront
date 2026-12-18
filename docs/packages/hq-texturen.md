@@ -30,7 +30,7 @@ Die vollständige Tabelle (Gebäudeteil, Datei, bisher, Material) steht in `docs
 | Prüfsumme der Welt-Geometrie vor und nach dem Markieren | `1b726d69`, mit eingestürzten Häusern `e5e671e0` | `node test/hq-geo.mjs`, `node test/hq-geo.mjs fall` |
 | Dreiecke ohne Material | 2,7 % (Lampen, dunkle Öffnungen, Wasser) | `node test/hq-geo.mjs` |
 | Umschalten an, aus, an | 307 Stadt-Teile und 73 Basis-Teile wechseln, nach „aus“ 0 MB | `node test/hq-switch.mjs` |
-| Texturspeicher im HQ-Modus | 288 MB (Grenze 400 MB) | `node test/hq-switch.mjs` |
+| Texturspeicher im HQ-Modus | 280 MB mit 42 Bildern (Grenze 400 MB) | `node test/hq-switch.mjs` |
 | Bildzeit, 150 Einheiten in der Stadt, 1600 × 900, Platzhalter-Bilder | normal 4,3 bis 6,9 ms, HQ 4,3 bis 5,1 ms im Mittel (über 60 Bilder je Sekunde) | `node test/world-shots.mjs perf`, mit `HQ=1` |
 | Tests | 545 von 545 | `npx vitest run` |
 
@@ -59,36 +59,38 @@ Die vollständige Tabelle (Gebäudeteil, Datei, bisher, Material) steht in `docs
 
 | Rolle | Material | Bild je Fassung 0 · 1 · 2 · 3 | Kachel |
 |---|---|---|---|
-| Wand (Hausputz) | plaster | clay_plaster · cracked_concrete · clay_plaster · rough_plaster_broken | 70 |
-| Wand alt, Flicken, Sockel | plasterOld | rough_plaster_broken · rough_plaster_broken · cracked_concrete · clay_plaster | 90 |
-| Brüstung, Mauerkrone, Treppenwange | plasterCrack | cracked_concrete · rough_plaster_broken · clay_plaster · cracked_concrete | 55 |
-| Lehmziegel (Gartenmauer, freiliegende Stellen) | mudbrick | white_sandstone_bricks_03 · white_sandstone_bricks_03 · sandstone_blocks_05 · white_sandstone_bricks_03 | 50 |
-| Gewände, Simse, Stufen | sandstone | sandstone_blocks_05 · sandstone_cracks · sandstone_blocks_05 · white_sandstone_bricks_03 | 60 |
+| Wand (Hausputz) | plaster | clay_plaster · yellow_plaster · beige_wall_001 · plastered_wall_04 | 70 |
+| Wand alt, Flicken, Sockel | plasterOld | rough_plaster_broken · damaged_plaster · worn_cracked_plaster · rough_plaster_brick_04 | 90 |
+| Brüstung, Mauerkrone, Treppenwange | plasterCrack | cracked_concrete · worn_cracked_plaster · rough_plaster_broken · damaged_plaster | 55 |
+| Lehmziegel (Gartenmauer, freiliegende Stellen) | mudbrick | white_sandstone_bricks_03 · mixed_brick_wall · brick_wall_10 · rough_plaster_brick_04 | 50 |
+| Gewände, Simse, Stufen | sandstone | sandstone_blocks_05 · large_sandstone_blocks · patterned_clay_wall · white_sandstone_bricks_03 | 60 |
 | Flachdach | roofFlat | dry_ground_01 · gravelly_sand · dry_ground_01 · sandstone_cracks | 70 |
 | Boden: Pflaster, Brunnenrand | paving | cobblestone_floor_08 · cobblestone_floor_08 · cobblestone_floor_08 · cobblestone_floor_08 | 60 |
 | Boden: Sand, Sandwehen | sand | gravelly_sand · gravelly_sand · gravelly_sand · gravelly_sand | 70 |
 | Fels, Trümmerbrocken | rock | sandstone_cracks · sandstone_cracks · sandstone_cracks · sandstone_cracks | 60 |
-| Altes Holz (Türen, Balken) | woodOld | weathered_planks · weathered_brown_planks · weathered_planks · raw_plank_wall | 46 |
-| Bretter (Kisten, Stände) | woodPlank | weathered_brown_planks · raw_plank_wall · weathered_planks · weathered_brown_planks | 40 |
-| Bemaltes Holz (Läden) | woodPaint | wood_peeling_paint_weathered · weathered_planks · wood_peeling_paint_weathered · weathered_brown_planks | 44 |
+| Altes Holz (Türen, Balken) | woodOld | weathered_planks · old_planks_02 · brown_planks_05 · wooden_gate | 46 |
+| Bretter (Kisten, Stände) | woodPlank | weathered_brown_planks · raw_plank_wall · brown_planks_05 · old_planks_02 | 40 |
+| Bemaltes Holz (Läden) | woodPaint | wood_peeling_paint_weathered · wood_shutter · wood_peeling_paint_weathered · wooden_gate | 44 |
 | Stoff (Markisen, Wäsche, Fahnen) | cloth | rough_linen · hessian_380 · rough_linen · hessian_380 | 14 |
 | Grober Stoff (Zelte, Planen, Säcke) | canvas | hessian_380 · rough_linen · hessian_380 · hessian_380 | 16 |
+| Basis: glatte Wand | wallBase | concrete_wall_008 · concrete_wall_008 · concrete_wall_008 · concrete_wall_008 | 120 |
+| Basis: Beton | concrete | dirty_concrete · dirty_concrete · dirty_concrete · dirty_concrete | 100 |
 
 ### Bild gegen Einsatzort (aus `public/world-mats.js` erzeugt)
 
 | Bild | verbaut in Material |
 |---|---|
-| clay_plaster | plaster, plasterOld, plasterCrack, clay |
-| rough_plaster_broken | plaster, plasterOld, plasterCrack |
-| cracked_concrete | plaster, plasterOld, plasterCrack |
+| clay_plaster | plaster, clay |
+| rough_plaster_broken | plasterOld, plasterCrack |
+| cracked_concrete | plasterCrack |
 | white_sandstone_bricks_03 | mudbrick, sandstone |
-| sandstone_blocks_05 | mudbrick, sandstone |
-| sandstone_cracks | sandstone, rock, roofFlat |
+| sandstone_blocks_05 | sandstone |
+| sandstone_cracks | rock, roofFlat |
 | dirty_concrete | concrete |
 | concrete_floor_worn_001 | concreteFloor |
-| weathered_planks | woodOld, woodPlank, woodPaint |
-| weathered_brown_planks | woodOld, woodPlank, woodPaint |
-| raw_plank_wall | woodOld, woodPlank, woodNew |
+| weathered_planks | woodOld |
+| weathered_brown_planks | woodPlank |
+| raw_plank_wall | woodPlank, woodNew |
 | wood_peeling_paint_weathered | woodPaint |
 | rough_linen | cloth, canvas |
 | hessian_380 | cloth, canvas |
@@ -105,6 +107,21 @@ Die vollständige Tabelle (Gebäudeteil, Datei, bisher, Material) steht in `docs
 | thatch_roof_angled | straw, leaf |
 | rubberized_track | rubber |
 | palm_tree_bark | bark |
+| worn_cracked_plaster | plasterOld, plasterCrack |
+| patterned_clay_wall | sandstone |
+| damaged_plaster | plasterOld, plasterCrack |
+| yellow_plaster | plaster |
+| beige_wall_001 | plaster |
+| plastered_wall_04 | plaster |
+| large_sandstone_blocks | sandstone |
+| brick_wall_10 | mudbrick |
+| mixed_brick_wall | mudbrick |
+| rough_plaster_brick_04 | plasterOld, mudbrick |
+| concrete_wall_008 | wallBase |
+| brown_planks_05 | woodOld, woodPlank |
+| old_planks_02 | woodOld, woodPlank |
+| wooden_gate | woodOld, woodPaint |
+| wood_shutter | woodPaint |
 
 ### Kritische Runde (drei Stellen, die am ehesten billig wirkten)
 
@@ -112,14 +129,21 @@ Die vollständige Tabelle (Gebäudeteil, Datei, bisher, Material) steht in `docs
 2. Dächer aller Häuser von oben gleich braun: Dächer werden jetzt je Fassung getönt und tragen drei verschiedene Bilder.
 3. Fensterscheiben zu hell und blau: Himmelsspiegelung halbiert. Bleibt sichtbar bläulicher als im Normalmodus.
 
+### Stand nach dem zweiten Download (18.12.2026, Ben: „Ja, laden“)
+
+- Alle 15 fehlenden Bilder aus Bens Auswahl sind geladen und verbaut: jetzt 42 Bilder, 84 Dateien, 26,5 MB im Repo (`node tools/hq-textures.mjs build <ordner>`, letzte Zeile). Jedes Bild hat einen Einsatzort (Tabelle oben).
+- Texturspeicher im HQ-Modus: 280 MB (`node test/hq-switch.mjs`). Farbdetail bleibt 1024 × 1024, Unebenheit und Rauheit werden beim Laden auf 512 × 512 verkleinert.
+- Neues Material `wallBase` für die glatten sandfarbenen Wände der Basis (Bild concrete_wall_008).
+- `tools/hq-textures.mjs` lädt und rechnet nur noch, was in `public/textures/hq/` fehlt.
+- Fehler beim Einbau: Die 27 ersten Quellbilder (52,2 MB) wurden einmal versehentlich erneut geladen und sofort wieder gelöscht.
+
 ### Offen aus den Nachträgen
 
-- 15 Bilder aus Bens Auswahl fehlen noch (worn_cracked_plaster, patterned_clay_wall, damaged_plaster, yellow_plaster, beige_wall_001, plastered_wall_04, large_sandstone_blocks, brick_wall_10, mixed_brick_wall, rough_plaster_brick_04, concrete_wall_008, brown_planks_05, old_planks_02, wooden_gate, wood_shutter): Download 45 Dateien, 24,7 MB, wartet auf Bens Ja. Mit 42 Bildern läge der Texturspeicher bei 448 MB; die Unebenheits-Karten gehen dann auf 512 × 512 (293 MB).
-- Bis dahin teilen sich Wand-Fassungen zum Teil dasselbe Bild (nur Größe, Versatz und Tönung anders).
 - Referenzfoto einer Wüstenstadt fehlt (wäre ein Download).
 - Reihe aller Stoffteile in vier Farben nebeneinander fehlt; belegt sind Fahnen und Markisen-Streifen in drei Farbpaaren.
 - Die Streifen der Fahnen-Markisen und die Fahnenmasten (Sammelnetz aus Quadern) haben kein Gewebe, weil Stoff und Holz dort ein Material teilen.
 - Gasse „aus Augenhöhe mit der Folgen-Kamera“: aufgenommen mit flacher freier Kamera (Zoom 14, Neigung 0,14), nicht mit der Folgen-Kamera.
+- Varianten gelten je Haus. Gegenstände am Boden (Kisten, Stände, Mauern) und die Basis tragen immer Fassung 0.
 
 ## DoD
 

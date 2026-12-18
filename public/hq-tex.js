@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { TEX, MATS, GLASS, M } from './world-mats.js';
 
-const SIZE = 1024, DIR = '/textures/hq/', KIT = 1 / (1.15 * 0.01); // world units -> kit units (Q * WS, models3d.js)
+const SIZE = 1024, NSIZE = 512, DIR = '/textures/hq/', KIT = 1 / (1.15 * 0.01); // world units -> kit units (Q * WS, models3d.js)
 const U = { tHqC: { value: null }, tHqN: { value: null }, uHqK: { value: KIT } };
 const mats = new Set(), copies = new Map();
 let on = false, want = false, loading = null, anis = 8;
@@ -118,17 +118,17 @@ export function hqMatAttr(m) {
 export function hqCloth(m) { m.userData.hqId = M.cloth; m.userData.hqFlat = true; return wrap(m, false); }
 export const hqReady = () => on;
 
-async function pixels(url) {
+async function pixels(url, SIZE) {
   const res = await fetch(url); if (!res.ok) throw new Error(url + ' ' + res.status);
   const bmp = await createImageBitmap(await res.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   const cv = new OffscreenCanvas(SIZE, SIZE), g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0, SIZE, SIZE); bmp.close();
   return g.getImageData(0, 0, SIZE, SIZE).data;
 }
 async function load() {
-  const n = TEX.length, px = SIZE * SIZE * 4, C = new Uint8Array(n * px), N = new Uint8Array(n * px);
-  await Promise.all(TEX.map(async (name, i) => { const [c, nn] = await Promise.all([pixels(DIR + name + '_c.webp'), pixels(DIR + name + '_n.jpg')]); C.set(c, i * px); N.set(nn, i * px); }));
-  const mk = (data) => { const t = new THREE.DataArrayTexture(data, SIZE, SIZE, n); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = anis; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t; };
-  return [mk(C), mk(N)];
+  const n = TEX.length, px = SIZE * SIZE * 4, npx = NSIZE * NSIZE * 4, C = new Uint8Array(n * px), N = new Uint8Array(n * npx); // colour detail at full size, bumps and roughness at half: 42 pictures stay under 300 MB
+  await Promise.all(TEX.map(async (name, i) => { const [c, nn] = await Promise.all([pixels(DIR + name + '_c.webp', SIZE), pixels(DIR + name + '_n.jpg', NSIZE)]); C.set(c, i * px); N.set(nn, i * npx); }));
+  const mk = (data, size) => { const t = new THREE.DataArrayTexture(data, size, size, n); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = anis; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t; };
+  return [mk(C, SIZE), mk(N, NSIZE)];
 }
 const apply = (v) => { on = v; for (const m of mats) if (!!m.userData.hqOn !== v) { m.userData.hqOn = v; m.needsUpdate = true; } };
 /** Switches the surfaces on or off. on: the pictures are fetched once (about 30 files), then all materials change together; off: at once, and the pictures are freed.
@@ -141,4 +141,4 @@ export function hqSet(v, opts = {}) {
   return loading;
 }
 /** Megabytes the pictures take on the graphics card while the mode is on (with their mipmaps). */
-export const hqMemory = () => (U.tHqC.value ? Math.round(2 * TEX.length * SIZE * SIZE * 4 * 1.334 / 1048576) : 0);
+export const hqMemory = () => (U.tHqC.value ? Math.round(TEX.length * (SIZE * SIZE + NSIZE * NSIZE) * 4 * 1.334 / 1048576) : 0);

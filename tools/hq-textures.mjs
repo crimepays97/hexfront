@@ -22,10 +22,12 @@ const save = async (name, c, n) => {
   await sharp(n, { raw: { width: SIZE, height: SIZE, channels: 3 } }).jpeg({ quality: 90, chromaSubsampling: '4:4:4', mozjpeg: true }).toFile(new URL(name + '_n.jpg', OUT).pathname.slice(1));
 };
 const size = (name) => statSync(new URL(name, OUT)).size;
+const built = (name) => existsSync(new URL(name + '_c.webp', OUT)) && existsSync(new URL(name + '_n.jpg', OUT)); // fetch and build skip what is already in public/textures/hq
 
 if (mode === 'fetch') {
   mkdirSync(dir, { recursive: true }); let total = 0;
   for (const name of TEX) {
+    if (built(name)) continue;
     const files = await (await fetch('https://api.polyhaven.com/files/' + name)).json();
     for (const [short, key] of Object.entries(MAPS)) {
       const f = files[key]?.['1k']?.jpg, to = `${dir}/${name}_${short}_1k.jpg`; if (!f) throw new Error(name + ': no ' + key);
@@ -38,6 +40,7 @@ if (mode === 'fetch') {
 } else if (mode === 'build') {
   let total = 0;
   for (const name of TEX) {
+    if (built(name) && !existsSync(`${dir}/${name}_diff_1k.jpg`)) { total += size(name + '_c.webp') + size(name + '_n.jpg'); continue; }
     const [d, nr, arm] = await Promise.all([raw(`${dir}/${name}_diff_1k.jpg`), raw(`${dir}/${name}_nor_gl_1k.jpg`), raw(`${dir}/${name}_arm_1k.jpg`)]);
     const px = SIZE * SIZE, mean = [0, 0, 0];
     for (let i = 0; i < px; i++) for (let k = 0; k < 3; k++) mean[k] += LIN[d[i * 3 + k]];

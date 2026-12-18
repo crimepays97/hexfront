@@ -39,5 +39,20 @@ Die Bilder werden mit `node tools/hq-textures.mjs fetch <ordner>` geladen (Aufl�
 | thatch_roof_angled | https://polyhaven.com/a/thatch_roof_angled | CC0 | Stroh, Korb, Seil, Blattfaser |
 | rubberized_track | https://polyhaven.com/a/rubberized_track | CC0 | Gummi (Reifen) |
 | palm_tree_bark | https://polyhaven.com/a/palm_tree_bark | CC0 | Palmenstamm |
+| worn_cracked_plaster | https://polyhaven.com/a/worn_cracked_plaster | CC0 | rissiger alter Putz |
+| patterned_clay_wall | https://polyhaven.com/a/patterned_clay_wall | CC0 | gemusterter Lehm als Akzent an Gewänden und Simsen |
+| damaged_plaster | https://polyhaven.com/a/damaged_plaster | CC0 | abgeplatzter Putz mit Ziegeln |
+| yellow_plaster | https://polyhaven.com/a/yellow_plaster | CC0 | gelber Hausputz |
+| beige_wall_001 | https://polyhaven.com/a/beige_wall_001 | CC0 | glatter heller Hausputz |
+| plastered_wall_04 | https://polyhaven.com/a/plastered_wall_04 | CC0 | glatter grauer Hausputz |
+| large_sandstone_blocks | https://polyhaven.com/a/large_sandstone_blocks | CC0 | große Sandsteinblöcke (Gewände, Stufen) |
+| brick_wall_10 | https://polyhaven.com/a/brick_wall_10 | CC0 | dunkle Ziegel an Mauern |
+| mixed_brick_wall | https://polyhaven.com/a/mixed_brick_wall | CC0 | gemischte alte Ziegel an Mauern |
+| rough_plaster_brick_04 | https://polyhaven.com/a/rough_plaster_brick_04 | CC0 | Putz über Ziegeln (alte Wände, Mauern) |
+| concrete_wall_008 | https://polyhaven.com/a/concrete_wall_008 | CC0 | glatte Wände der Basis-Gebäude |
+| brown_planks_05 | https://polyhaven.com/a/brown_planks_05 | CC0 | braune Bretter |
+| old_planks_02 | https://polyhaven.com/a/old_planks_02 | CC0 | alte graue Bretter |
+| wooden_gate | https://polyhaven.com/a/wooden_gate | CC0 | Tor- und Türholz |
+| wood_shutter | https://polyhaven.com/a/wood_shutter | CC0 | Ladenholz |
 
 Glas hat kein Bild: nur Glanz und eine Spiegelung des Himmels aus dem Shader.

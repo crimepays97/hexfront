@@ -10,7 +10,8 @@ import { hqMatFor, hqMatAttr } from './hq-tex.js';
 
 const NAMED = {
   steel: '868f94 4a5257 4f585d 6f777b b8c0c4 98a3ab 6f7a83 2b3033 2b2e30',
-  concrete: 'a59d8a b9b19c a29b88 857f6e a9a08a 8c846f c6b68e b6a67e a39470 c6b58a ab9a70 d5c6a0 b3a37b',
+  concrete: 'a59d8a b9b19c a29b88 857f6e a9a08a 8c846f',
+  wallBase: 'c6b68e b6a67e a39470 c6b58a ab9a70 d5c6a0 b3a37b',
   concreteFloor: '938b79 4b4f52',
   corrugated: '8f8062 9e8f6f 7a6d54',
   glass: '3f6676 5a8394 2f4b58 4a6e7c 34506a',

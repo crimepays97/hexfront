@@ -12,7 +12,8 @@
 export const TEX = ['clay_plaster', 'rough_plaster_broken', 'cracked_concrete', 'white_sandstone_bricks_03', 'sandstone_blocks_05', 'sandstone_cracks', 'dirty_concrete',
   'concrete_floor_worn_001', 'weathered_planks', 'weathered_brown_planks', 'raw_plank_wall', 'wood_peeling_paint_weathered', 'rough_linen', 'hessian_380', 'dirty_carpet',
   'green_metal_rust', 'rusty_metal_02', 'corrugated_iron_02', 'rusty_metal_sheet', 'dry_ground_01', 'clay_roof_tiles_02', 'gravelly_sand', 'cobblestone_floor_08',
-  'brown_leather', 'thatch_roof_angled', 'rubberized_track', 'palm_tree_bark'];
+  'brown_leather', 'thatch_roof_angled', 'rubberized_track', 'palm_tree_bark',
+  'worn_cracked_plaster', 'patterned_clay_wall', 'damaged_plaster', 'yellow_plaster', 'beige_wall_001', 'plastered_wall_04', 'large_sandstone_blocks', 'brick_wall_10', 'mixed_brick_wall', 'rough_plaster_brick_04', 'concrete_wall_008', 'brown_planks_05', 'old_planks_02', 'wooden_gate', 'wood_shutter'];
 
 //            key            picture                          tile  bump  detail gloss rough
 const TABLE = [
@@ -48,22 +49,23 @@ const TABLE = [
   ['leaf', 'thatch_roof_angled', 20, 0.4, 0.35, 0.05, 0.0], // leaves and fronds: only a hint of fibre
   ['glass', null, 1, 0, 0, 1, 0], // panes: no picture, only gloss and a reflection of the sky
   ['ash', 'dry_ground_01', 60, 0.8, 0.8, 0.0, 0.0], // burnt ground and soot
+  ['wallBase', 'concrete_wall_008', 120, 0.8, 0.8, 0.0, 0.0], // the smooth sand-coloured walls of the base buildings
 ];
 // The four variants of the materials a house is made of. Role before material: a wall, a roof, a plinth and the ground never share a picture.
 const VARS = {
-  plaster: ['clay_plaster', 'cracked_concrete', 'clay_plaster', 'rough_plaster_broken'],
-  plasterOld: ['rough_plaster_broken', 'rough_plaster_broken', 'cracked_concrete', 'clay_plaster'],
-  plasterCrack: ['cracked_concrete', 'rough_plaster_broken', 'clay_plaster', 'cracked_concrete'],
-  mudbrick: ['white_sandstone_bricks_03', 'white_sandstone_bricks_03', 'sandstone_blocks_05', 'white_sandstone_bricks_03'],
-  sandstone: ['sandstone_blocks_05', 'sandstone_cracks', 'sandstone_blocks_05', 'white_sandstone_bricks_03'],
+  plaster: ['clay_plaster', 'yellow_plaster', 'beige_wall_001', 'plastered_wall_04'],
+  plasterOld: ['rough_plaster_broken', 'damaged_plaster', 'worn_cracked_plaster', 'rough_plaster_brick_04'],
+  plasterCrack: ['cracked_concrete', 'worn_cracked_plaster', 'rough_plaster_broken', 'damaged_plaster'],
+  mudbrick: ['white_sandstone_bricks_03', 'mixed_brick_wall', 'brick_wall_10', 'rough_plaster_brick_04'],
+  sandstone: ['sandstone_blocks_05', 'large_sandstone_blocks', 'patterned_clay_wall', 'white_sandstone_bricks_03'],
   roofFlat: ['dry_ground_01', 'gravelly_sand', 'dry_ground_01', 'sandstone_cracks'],
-  woodOld: ['weathered_planks', 'weathered_brown_planks', 'weathered_planks', 'raw_plank_wall'],
-  woodPlank: ['weathered_brown_planks', 'raw_plank_wall', 'weathered_planks', 'weathered_brown_planks'],
-  woodPaint: ['wood_peeling_paint_weathered', 'weathered_planks', 'wood_peeling_paint_weathered', 'weathered_brown_planks'],
+  woodOld: ['weathered_planks', 'old_planks_02', 'brown_planks_05', 'wooden_gate'],
+  woodPlank: ['weathered_brown_planks', 'raw_plank_wall', 'brown_planks_05', 'old_planks_02'],
+  woodPaint: ['wood_peeling_paint_weathered', 'wood_shutter', 'wood_peeling_paint_weathered', 'wooden_gate'],
   cloth: ['rough_linen', 'hessian_380', 'rough_linen', 'hessian_380'],
   canvas: ['hessian_380', 'rough_linen', 'hessian_380', 'hessian_380'],
 };
-const WALL = new Set(['plaster', 'plasterOld', 'plasterCrack', 'mudbrick', 'sandstone', 'concrete']);
+const WALL = new Set(['plaster', 'plasterOld', 'plasterCrack', 'mudbrick', 'sandstone', 'concrete', 'wallBase']);
 const GREY = new Set(['cloth', 'canvas', 'rug']);
 /** key -> number, as mt() takes it (at most 63: the two top bits of aMat are the variant). */
 export const M = Object.fromEntries(TABLE.map((t, i) => [t[0], i]));
