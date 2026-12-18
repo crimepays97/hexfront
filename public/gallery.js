@@ -31,7 +31,7 @@ export const ITEMS = [
   unit('pkr', 'Panzerkarre'), unit('plz', 'Planierpanzer'), unit('bsv', 'Boss-SUV'), unit('bik', 'Macheten-Biker'), unit('med', 'Sanitäts-LKW'), unit('rad', 'Radar-LKW'),
   unit('mor', 'Artillerie'), unit('mg', 'MG-Nest'), unit('camp', 'Sammellager'), unit('pak', 'Panzerabwehr'), unit('mgx', 'Befestigtes Nest'), unit('wire', 'Stacheldraht'), unit('tun', 'Tunneleingang'), unit('tux', 'Tunnelausgang'), unit('tex', 'Großer Tunnelausgang'),
   draft('mor-accent', 'Artillerie neu: Akzent', 'mor', buildArtillery, 'accent'), draft('mor-team', 'Artillerie neu: Teamfarbe', 'mor', buildArtillery, 'team'), draft('mor-camo', 'Artillerie neu: Tarnflecken', 'mor', buildArtillery, 'camo'),
-  base('barracks', 'Kaserne', 'barracks'), base('oil1', 'Ölturm 1', 'oil', 1), base('oil2', 'Ölturm 2', 'oil', 2), base('oil3', 'Ölturm 3', 'oil', 3), base('oil4', 'Ölturm 4', 'oil', 4),
+  base('barracks', 'Kaserne', 'barracks'), base('factory2', 'Waffenfabrik Stufe 2', 'factory', 2), base('factory3', 'Waffenfabrik Stufe 3', 'factory', 3), base('oil1', 'Ölturm 1', 'oil', 1), base('oil2', 'Ölturm 2', 'oil', 2), base('oil3', 'Ölturm 3', 'oil', 3), base('oil4', 'Ölturm 4', 'oil', 4),
   base('oil5', 'Ölturm 5', 'oil', 5), base('oil6', 'Ölturm 6', 'oil', 6), base('chip', 'Chipfabrik', 'chip'), base('lab', 'Forschung', 'lab'), base('sat', 'Satellit', 'sat'), base('meth', 'Drogenlabor', 'meth'), base('oil7', 'Ölturm 7 (Monument)', 'oil', 7), base('hq-aegis', 'Hauptgebäude Terra Firma', 'hq', 1, 'aegis'), base('hq-krasny', 'Hauptgebäude Krasny Vektor', 'hq', 1, 'krasny'), base('hq-cartel', 'Hauptgebäude Kartell', 'hq', 1, 'cartel'), base('hq-freedom', 'Hauptgebäude Rebellen', 'hq', 1, 'freedom'), base('factory', 'Waffenfabrik', 'factory'), base('airfield', 'Flugfeld', 'airfield'),
 ];
 const SETS = {
@@ -76,7 +76,7 @@ function make(item, slot) {
     holder.position.x = 0; holder.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(holder), s = box.getSize(new THREE.Vector3()); holder.position.x = slot * SLOT; // measured at the origin: a skinned soldier's bounds follow its bones and would count the slot twice
     c.focus.set(slot * SLOT, (box.max.y + Math.max(0, box.min.y)) / 2, 0); c.rad = Math.max(s.x, s.y, s.z) * 0.62;
   } else {
-    const on = (key) => [item.key === key, false], b = buildBases(0, [item.key === 'oil' ? item.lv : 0, 0], on('chip'), on('lab'), on('sat'), [item.key === 'airfield' ? 5 : 0, 0], on('meth'), [item.fac, null]);
+    const on = (key) => [item.key === key, false], b = buildBases(0, [item.key === 'oil' ? item.lv : 0, 0], on('chip'), on('lab'), on('sat'), [item.key === 'airfield' ? 5 : 0, 0], on('meth'), [item.fac, null], [item.key === 'factory' ? (item.lv || 1) : 0, 0]);
     holder.add(b.root); c.base = b; c.turn = Math.PI; c.stats = measure(b.root, { p: b.pumps.map((p) => p.part || p.mesh || p.puffs) });
     if (item.key === 'hq') { const p = worksPos(0, 'hq'); c.focus.copy(f2w(p.x, p.y, 70)); c.rad = num('rad', 4.6); } // the head quarters: the same place in every base
     else if (item.key !== 'barracks' && item.key !== 'factory' && item.key !== 'airfield') { EMPTY ??= (() => { const e = buildBases(0); return measure(e.root, { p: e.pumps.map((p) => p.part || p.mesh || p.puffs) }); })(); for (const k of ['tris', 'calls', 'parts']) c.stats[k] -= EMPTY[k]; } // the site alone, without the barracks every base has

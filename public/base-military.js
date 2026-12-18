@@ -31,7 +31,7 @@ function tank(P, x, y, turret = true) {
   P.tube([x + 8, y, 27], [x + 48, y, 27], 2.4, 2.2, K.STEEL_D);
 }
 
-export function buildFactory({ P, g, A, tm, S, mat, fx }) {
+export function buildFactory({ P, g, A, tm, S, mat, fx, lv = 1 }) {
   P.bev(0, 0, 430, 660, 0, 3, K.APRON);
   for (const s of [-1, 1]) { P.box(s * 214, 0, 4, 664, 3, 1.5, A); P.box(0, s * 330, 432, 4, 3, 1.5, A); }
   hall(P, A, -52, -170, 250, 200, 92);
@@ -52,7 +52,58 @@ export function buildFactory({ P, g, A, tm, S, mat, fx }) {
   for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) P.disc(120 + i * 12, 232 + j * 12, 3, 24, 4.2, K.YEL, 8, 1);
   for (let i = 0; i < 4; i++) P.bev(188, 186 + i * 26, 22, 22, 3, 18 + (i % 2) * 16, K.WOOD, 1);
   fx.flag(-200, -305, 150, 44, 26, 0, tm); P.box(-200, -305, 3, 3, 3, 176, K.STEEL_D);
+  if (lv >= 2) factoryTwo({ P, A, tm, fx });
+  if (lv >= 3) factoryThree({ P, A, tm, fx });
   P.flush(g, mat);
+}
+
+/** Level 2 of the weapons factory: a second works yard towards +y (away from the airfield) with a taller third hall, a second gantry, a row of finished tanks, floodlight masts, two more chimneys on the boiler house and shell stacks. */
+function factoryTwo({ P, A, tm, fx }) {
+  P.bev(0, 465, 430, 270, 0, 3, K.APRON);
+  for (const s of [-1, 1]) P.box(s * 214, 465, 4, 270, 3, 1.5, A);
+  P.box(0, 598, 432, 4, 3, 1.5, A);
+  hall(P, A, -52, 465, 250, 200, 112);
+  for (let i = -2; i <= 2; i++) P.box(-52 + i * 46, 465, 14, 70, 112 + 5, 9, K.GLASS); // skylight strip
+  P.at(0, 0, 0, 3, () => { for (let i = 0; i < 4; i++) tank(P, 150, 400 + i * 46, i % 2 === 0); }); // the finished ones in a row in front of it
+  for (const x of [104, 186]) for (const y of [330, 590]) P.box(x, y, 7, 7, 3, 110, K.YEL);
+  P.box(104, 460, 8, 270, 113, 9, K.YEL); P.box(186, 460, 8, 270, 113, 9, K.YEL); P.box(145, 460, 90, 9, 115, 7, K.YEL);
+  P.bev(141, 430, 30, 24, 66, 11, K.OLIVE_D, 3); P.tube([153, 430, 72], [190, 430, 72], 2.4, 2.2, K.STEEL_D);
+  // two more chimneys on the boiler house, one of them flaring
+  for (const x of [-135, -90]) { P.disc(x, 218, 75, 140, 14, K.TANK, 10, 10); P.disc(x, 218, 213, 9, 13, A, 10); fx.steam(x, 218, 236, x * 0.07 + tm); }
+  fx.blink(-135, 218, 246, '#ffb340', tm + 1);
+  // floodlight masts round the yard
+  for (const [x, y] of [[196, 330], [196, 590], [-196, 330], [-196, 590]]) { P.box(x, y, 4, 4, 3, 150, K.STEEL_D); P.bev(x, y, 22, 9, 150, 7, K.DARK, 1.5); fx.blink(x, y, 158, '#fff2b0', y / 70); }
+  // shell stacks and a fuel tank
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) P.disc(-120 + i * 12, 590 - j * 12, 3, 28, 4.2, K.YEL, 8, 1);
+  P.disc(-170, 380, 3, 54, 50, K.TANK, 14, 14); P.disc(-170, 380, 57, 5, 52, K.STEEL_D, 14);
+}
+
+/** Level 3: far too much. A stepped cathedral of an assembly hall behind everything, four giant chimneys with fire and steam, a radar, two gantries over the whole works and a colossal tank on its crown. */
+function factoryThree({ P, A, tm, fx }) {
+  const Y = 160; // the back block sits on the +y side, away from the airfield
+  P.bev(-300, Y, 180, 520, 0, 6, K.APRON_D);
+  P.bev(-300, Y, 150, 470, 6, 150, K.WALL, 3);
+  P.bev(-300, Y, 118, 380, 156, 80, K.WALL_B, 3);
+  P.bev(-300, Y, 84, 270, 236, 60, K.WALL, 3);
+  P.box(-300, Y, 90, 276, 296, 10, A); P.box(-300, Y, 124, 386, 156, 8, A); P.box(-300, Y, 156, 476, 150, 8, A);
+  for (let z = 30; z <= 120; z += 30) for (let i = -8; i <= 8; i++) P.box(-224.5, Y + i * 26, 1.5, 17, z, 20, K.GLASS); // the glass front towards the yard
+  for (let i = -3; i <= 3; i++) P.box(-240.5, Y + i * 38, 1.5, 24, 176, 34, K.GLASS);
+  P.box(-224, Y, 4, 220, 6, 60, K.DARK); for (const s of [-1, 1]) P.box(-222, Y + s * 128, 5, 92, 6, 60, K.STEEL); // the great gate and its doors
+  // four giant chimneys along the back, flaring and steaming
+  for (let i = 0; i < 4; i++) { const y = Y - 150 + i * 100; P.disc(-370, y, 6, 330, 30, K.TANK, 12, 12); P.disc(-370, y, 336, 14, 34, A, 12); P.disc(-370, y, 350, 6, 36, K.DARK, 12); fx.steam(-370, y, 360, i * 0.7 + tm); fx.blink(-370, y, 372, i % 2 ? '#ff5a1f' : '#ffb340', tm + i); }
+  // radar mast and beacon on the crown
+  P.box(-300, Y + 110, 6, 6, 306, 40, K.STEEL_D); fx.rotor(-300, Y + 110, 350, 70, 1.1, 'arm'); fx.blink(-300, Y + 110, 362, '#ff3b2a', tm);
+  // two gantries spanning every hall and yard
+  for (const x of [20, 215]) { for (const y of [-330, 600]) P.box(x, y, 12, 12, 3, 190, K.YEL); P.box(x, 135, 12, 940, 193, 14, K.YEL); P.box(x, 135, 18, 940, 207, 4, K.DARK); }
+  // the colossal tank on the crown, gun towards the field, a beacon on its turret
+  P.at(-300, Y - 70, 0, 306, () => {
+    for (const s of [-1, 1]) P.bev(0, s * 28, 104, 17, 0, 21, K.DARK, 6);
+    P.slab([-48, 48, -20, 20, 10], [-48, 32, -22, 22, 32], K.OLIVE);
+    P.bev(-6, 0, 46, 38, 32, 18, K.OLIVE_D, 4);
+    P.tube([13, 0, 43], [92, 0, 43], 3.8, 3.4, K.STEEL_D, 10); P.disc(94, 0, 43, 4, 6, K.DARK, 8);
+    P.box(-6, 0, 40, 3, 51, 3, A);
+  });
+  fx.blink(-306, Y - 70, 372, '#ff3b2a', tm + 2);
 }
 
 /** A combat aircraft standing on the ground, nose towards +x. */

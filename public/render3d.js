@@ -211,7 +211,7 @@ export function createRenderer(cv) {
   const fin = createFinale({ scene, camera, K, HX, HZ, PY: -0.14, hemi, sun, getDesert: () => desert }); let finT = null; // the closing scene (finale3d.js)
   function rebuildBases() {
     if (basesG) { ZG.remove(basesG); basesG.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
-    const b = buildBases(seat, oil, extra[0], extra[1], extra[2], extra[3], extra[4], facs);
+    const b = buildBases(seat, oil, extra[0], extra[1], extra[2], extra[3], extra[4], facs, extra[5]);
     basesG = b.root; baseSpins = b.spins; basePumps = b.pumps;
     if (hqReady()) hqBases(basesG, true);
     ZG.add(basesG);

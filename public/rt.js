@@ -43,6 +43,7 @@ export const RT = {
   chipStart: 0,
   chipRate: [0, 0.75, 1.5, 2.625, 4.5], // microchips per second by level of the chip factory (0 = none built); 75 % of the first proposal (Ben 16.12.2026)
   chipCost: [150_000, 100_000, 200_000, 400_000], // build, then the three upgrades
+  factCost: [0, 500_000, 1_000_000], factMax: 3, // weapons factory: level 2 and 3 (Bene 18.12.2026; level 1 is the building, 400,000)
   airCost: 150_000, airMax: 5, // airfield: every upgrade adds one landing place for the bombers (one stands from the start)
   oilPrice: 25, // money for one oil sold: 2.500 for a lot of 100
   chipPrice: 100, // money for one microchip sold: 10.000 for a lot of 100 (Ben 17.12.2026)
@@ -210,6 +211,7 @@ export function createRt(seed, opts = {}) {
   b.lab = [false, false];
   b.sat = [false, false];
   b.meth = [false, false]; // the drug lab of the Cartel
+  b.factLv = [0, 0]; // level of the weapons factory, 0 = not built
   b.fact = [false, false]; // the weapons factory (400,000): the armour research needs it (Bene 18.12.2026)
   b.gnss = [false, false];
   b.gnssAt = [-1e9, -1e9]; // tick of the last order or cancellation (RT.gnssLock)
@@ -291,7 +293,7 @@ export const refund = (key, fac, res) => (unitPrice(key, fac, res) * 7) / 10; //
 export function rtApply(b, team, a) {
   const err = applyOne(b, team, a);
   const k = err === null && a ? EVENT_KIND[a.type] : null;
-  if (k && !(a.type === "gnss" && !a.on) && a.key !== "air") b.events = [...b.events, { t: b.tick, team, k: a.type === "upgrade" && a.key !== "chip" ? "oil" : k, key: a.key }]; // a NEW array: rtPreview runs orders on a shallow copy
+  if (k && !(a.type === "gnss" && !a.on) && a.key !== "air" && a.key !== "fact") b.events = [...b.events, { t: b.tick, team, k: a.type === "upgrade" && a.key !== "chip" ? "oil" : k, key: a.key }]; // a NEW array: rtPreview runs orders on a shallow copy
   return err;
 }
 /** Orders that show up as marks on the time axis of the statistics page. */
@@ -418,7 +420,7 @@ function applyOne(b, team, a) {
     if (b.research[team][a.key] || b.study[team][a.key]) return "built";
     const why = researchBlock(a.key, fac, b.research[team], b.study[team]); // a precondition is missing, or the other top of the fork was chosen
     if (why) return why;
-    if (NEEDS_FACT.has(a.key) && !b.fact?.[team]) return "fact"; // the weapons factory must stand
+    if (NEEDS_FACT[a.key] && (b.factLv?.[team] ?? 0) < NEEDS_FACT[a.key]) return "fact"; // the weapons factory must stand
     if (a.key === "herrschaft" && b.airLv[team] < 2) return "air"; // air supremacy needs three landing places
     const cost = researchCost(a.key, fac);
     if (b.money[team] < cost) return "money";
@@ -463,6 +465,14 @@ function applyOne(b, team, a) {
     b.money[team] -= price;
     b.workers[team]++;
     b.st = { ...b.st, hired: bumpNum(b.st.hired, team, 1) };
+    return null;
+  }
+  if (a?.type === "upgrade" && a.key === "fact") {
+    const lv = b.factLv[team];
+    if (!lv || lv >= RT.factMax) return "bad";
+    if (b.money[team] < RT.factCost[lv]) return "money";
+    b.money[team] -= RT.factCost[lv];
+    b.factLv = b.factLv.map((v, i) => (i === team ? v + 1 : v)); // a new array: rtPreview works on a shallow copy
     return null;
   }
   if (a?.type === "upgrade" && a.key === "air") {
@@ -755,7 +765,7 @@ function construct(b, ev) {
     if (--b.works[team][key] > 0) continue;
     delete b.works[team][key];
     if (key === "oil") b.oilLv[team] = 1;
-    else { b[key][team] = true; if (key === "chip") b.chipLv[team] = 1; }
+    else { b[key][team] = true; if (key === "chip") b.chipLv[team] = 1; if (key === "fact") b.factLv[team] = 1; }
     ev.push({ k: "built", team, key });
   }
 }
@@ -855,7 +865,7 @@ export function rtStep(b, ev = []) {
  *  what the rules would refuse. The match itself is not touched. */
 export function rtPreview(b, team, pending = []) {
   const p = {
-    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], airLv: [...b.airLv], chip: [...b.chip], chips: [...b.chips], scrap: [...b.scrap], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], meth: [...b.meth], fact: [...b.fact], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
+    ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], airLv: [...b.airLv], factLv: [...b.factLv], chip: [...b.chip], chips: [...b.chips], scrap: [...b.scrap], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], meth: [...b.meth], fact: [...b.fact], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
     workers: [...b.workers], spawnY: [...b.spawnY], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
   };
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);
@@ -898,7 +908,7 @@ export function rtValid(a) {
   if (a?.type === "gunship") return true;
   if (a?.type === "nuke") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "shot") return (a.gun === 0 || a.gun === 1) && Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
-  if (a?.type === "upgrade") return a.key === undefined || a.key === "chip" || a.key === "air";
+  if (a?.type === "upgrade") return a.key === undefined || a.key === "chip" || a.key === "air" || a.key === "fact";
   if (a?.type === "worker") return true;
   if (a?.type === "gnss") return a.on === true || a.on === false;
   if (a?.type === "sell") return Number.isInteger(a.n) && a.n >= 1 && a.n <= 1_000_000;

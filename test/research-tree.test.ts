@@ -69,16 +69,27 @@ describe("research trees (concept 18.12.2026)", () => {
     expect(typeof researchIncome(b, 0)).toBe("number");
     expect(unitPrice("tec", "freedom", { recruit: true })).toBeGreaterThan(0);
   });
-  it("the armour branch needs the weapons factory (400,000)", () => {
+  it("the armour branch needs the weapons factory, its levels gate the tiers (400k / 500k / 1 Mio)", () => {
     const b = createRt(1, { factions: ["aegis", "krasny"], houses: false });
     b.lab[0] = true; b.money[0] = 9e9;
     expect(RT.buildCost.fact).toBe(400_000);
+    expect(RT.factCost).toEqual([0, 500_000, 1_000_000]);
     expect(rtApply(b, 0, { type: "research", key: "feuerleit" })).toBe("fact");
+    expect(rtApply(b, 0, { type: "upgrade", key: "fact" })).toBe("bad"); // not built yet
     expect(rtApply(b, 0, { type: "build", key: "fact" })).toBeNull();
     expect(rtApply(b, 0, { type: "build", key: "fact" })).toBe("built");
     rtAdvance(b, b.tick + RT.buildTicks + 2);
-    expect(b.fact[0]).toBe(true);
+    expect(b.factLv[0]).toBe(1);
     expect(rtApply(b, 0, { type: "research", key: "feuerleit" })).toBeNull();
     expect(rtApply(b, 0, { type: "research", key: "kevlar" })).toBeNull(); // the rest needs no factory
+    rtAdvance(b, b.tick + 1300);
+    expect(rtApply(b, 0, { type: "research", key: "era" })).toBe("fact"); // tier II needs level 2
+    const m = b.money[0];
+    expect(rtApply(b, 0, { type: "upgrade", key: "fact" })).toBeNull();
+    expect(m - b.money[0]).toBe(500_000);
+    expect(rtApply(b, 0, { type: "research", key: "era" })).toBeNull();
+    expect(rtApply(b, 0, { type: "upgrade", key: "fact" })).toBeNull();
+    expect(b.factLv[0]).toBe(3);
+    expect(rtApply(b, 0, { type: "upgrade", key: "fact" })).toBe("bad"); // the top level
   });
 });
