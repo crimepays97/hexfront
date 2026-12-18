@@ -195,6 +195,10 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - `hal` **Halcón** (nach dem H145M, ohne Hoheitszeichen, Tarnfarben): **Werte von Ben nicht genannt, von der KI an der Cobra orientiert: 600.000 $ (Einheit 580.000 + 2 Mann), 50 Chips, HP 750 (Bene 18.12.2026, vorher 650), Tempo 130, Reichweite 650, MG-Dreiersalve, Boden und Luft, Öl 1,5/s; Name KI-gewählt.** Modell `model-halcon.js`.
 - Alle drei haben Modell und Wrack, Karten-Texte, Admin-Namen. Test `test/cartel-military.test.ts`. Bene baut parallel weitere Kartell-Einheiten: Überschneidungen gemeinsam prüfen.
 
+## Ochotnik: Scharfschützen-Schuss mit Nachladen (18.12.2026, Bene)
+
+- Eine Aufnahme `public/audio/ochotnik.wav` (mono 44,1 kHz; Repetieren/Verschluss 0–1,1 s, Schuss ab 1,1 s, 1,6 s lang), Modul `public/ochotnik-sfx.js` (`ochotnikShot`, `preloadOchotnik`; Zufallshöhe ±3 %, Lautstärke ±10 %). Schlüssel `och` für `u.w==='snk'` (Ochotnik; der Terra-Firma-Scharfschütze `snp` behält den alten Klang). Der Schuss spielt beim Abfeuern, **0,9 s später** das Repetieren (60 % Lautstärke) als Nachladegeräusch zwischen zwei Schüssen (er schießt nur alle 5,5 s). Quell-MP3 nicht im Repo.
+
 ## RPG-Schütze: Abfeuer- und Einschlagsgeräusch (18.12.2026, Bene)
 
 - Eine Aufnahme `public/audio/rpg.wav` (mono 44,1 kHz, Startschuss 0–0,9 s, Granatenexplosion ab 0,9 s, 1,7 s lang), Modul `public/rpg-sfx.js` (`rpgFire`, `rpgBoom`, `preloadRpg`; leichte Zufallshöhe ±4 %, Lautstärke ±12 %). Schlüssel `rpgf` (Abschuss, ersetzt für `u.w==='rpg'` das alte `stg`; `javfire` spielt für den RPG nicht mehr das `jav`-Geräusch) und `rpgx` (Einschlag).
