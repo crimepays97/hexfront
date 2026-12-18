@@ -2785,7 +2785,7 @@
     {
       "id": "hoodlum-sound",
       "status": "test",
-      "version": 343,
+      "version": 345,
       "theme": "Ton",
       "icon": "sound",
       "title": "Neues Hoodlum-Waffengeräusch",
@@ -2841,6 +2841,10 @@
         {
           "sha": "80c8ca8",
           "text": "RPG-Schütze: Abfeuer- und Einschlagsgeräusch"
+        },
+        {
+          "sha": "01f5ee5",
+          "text": "Ochotnik: Schuss- und Nachladegeräusch"
         }
       ],
       "history": [
@@ -2993,6 +2997,27 @@
             {
               "sha": "80c8ca8",
               "text": "RPG-Schütze: Abfeuer- und Einschlagsgeräusch"
+            }
+          ]
+        },
+        {
+          "id": "ochotnik-sound",
+          "version": 345,
+          "theme": "Sound",
+          "icon": "sniper",
+          "title": "Ochotnik: Schuss- und Nachladegeräusch",
+          "what": "Der Ochotnik feuert mit einem echten Scharfschützengewehr-Schuss. Knapp eine Sekunde danach folgt das Repetieren des Verschlusses als Nachladegeräusch.",
+          "try": "Ochotnik auf ein Ziel schießen lassen: Schuss, dann Verschlussgeräusch. Der Terra-Firma-Scharfschütze klingt wie bisher.",
+          "why": "Bene: Sound aus eigener Aufnahme.",
+          "details": [
+            "Eine Datei, zwei Teile: Repetieren 1,1 s, Schuss 1,6 s",
+            "Repetieren 0,9 s nach dem Schuss, 60 % Lautstärke",
+            "Leichte Zufallshöhe und Lautstärke"
+          ],
+          "commits": [
+            {
+              "sha": "01f5ee5",
+              "text": "Ochotnik: Schuss- und Nachladegeräusch"
             }
           ]
         }
