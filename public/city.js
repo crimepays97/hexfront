@@ -325,8 +325,8 @@ export function cityWay(b, u, cls = 0) {
     return [bi, bj];
   };
   // follow the way down for up to 7 cells and aim at the farthest point that can be walked straight (so the path is smooth, not a staircase of cells)
-  const way = [[ci, cj]];
-  for (let n = 0; n < 7; n++) { const p = way[way.length - 1], q = step(p[0], p[1]); if (q[0] === p[0] && q[1] === p[1]) break; way.push(q); }
+  const way = [[ci, cj]]; // the motorbike turns wide: it aims further ahead, else it circles a point 50 px away
+  for (let n = 0, far = u.t === "bik" ? 18 : 7; n < far; n++) { const p = way[way.length - 1], q = step(p[0], p[1]); if (q[0] === p[0] && q[1] === p[1]) break; way.push(q); }
   let pick = way.length > 1 ? 1 : 0;
   for (let n = way.length - 1; n > 1; n--) {
     const px = f.X0 + (way[n][0] + 0.5) * CELL, py = (way[n][1] + 0.5) * CELL;
