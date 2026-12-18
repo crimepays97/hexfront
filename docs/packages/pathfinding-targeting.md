@@ -76,7 +76,7 @@ Rechenzeit der ganzen Sim: 0,02–0,22 ms je Tick und Szenario (bis 40 Einheiten
 
 ### 6.1 Zielwahl (Vorschlag, hängt an Antworten Abschnitt 7)
 
-Reihenfolge je Tick: (1) Gegner in Reichweite/Sicht (`target()`, unverändert in der Wahl, Häuser/Nebel blocken wie heute), (2) Sonderziele der Spezialeinheiten (Boss, Erpresser, Tunnel, Schrott), (3) **Haus in Sichtweite** (neu: `Reichweite + 200`, nur nicht eigene oder gegnerische Häuser, **ohne** Sichtlinienprüfung gegen andere Häuser, nächstes zuerst), (4) sonst geradeaus zur gegnerischen Endlinie. `houseReach` wird dazu durch die Sichtweite ersetzt (`sim.js`/`houses.js`, Konstante `SIGHT_PAD = 200`, ein Ort für die Formel, den auch die Anzeige liest).
+Reihenfolge je Tick: (1) Gegner in Reichweite/Sicht (`target()`, unverändert in der Wahl, Häuser/Nebel blocken wie heute), (2) Sonderziele der Spezialeinheiten (Boss, Erpresser, Tunnel, Schrott), (3) **Haus in Sichtweite** (neu: `Reichweite + 400`, Luft `+ 800`, nur nicht eigene oder gegnerische Häuser, **ohne** Sichtlinienprüfung gegen andere Häuser, nächstes zuerst), (4) sonst geradeaus zur gegnerischen Endlinie. `houseReach` und `SIGHT = 4 ×` werden dazu durch `sightOf(u)` ersetzt (`sim.js`/`houses.js`, Konstanten `SIGHT_PAD = 400`, `SIGHT_PAD_AIR = 800`, ein Ort für die Formel, den auch die Anzeige liest).
 
 ### 6.2 Wegfindung (Vorschlag)
 
@@ -108,14 +108,20 @@ Nur Renderer (`render3d.js`, `game.js`): beim Auswählen einer Einheit ein feine
 4. P4 Stuck-Stufen 4–5, Tunnelausgang-Freiraum, Messung.
 5. P5 Gesamtlauf (`npx vitest run`, `node test/city-behaviour.mjs`, Bot-Matches), Karte `public/changes.json`, VERSION +1, Push nur `staging`.
 
-## 7. Offene Fragen an Ben (werden in Blöcken gestellt, nichts wird geraten)
+## 7. Entscheidungen von Ben (18.12.2026, Block 1)
 
-1. Gilt „Reichweite + 200“ nur für Häuser oder auch für das Erkennen von Gegnern (ersetzt heute `SIGHT = 4 ×`)?
-2. Gilt es für alle Typen gleich (Fahrzeuge, Luft, Spezialeinheiten) und fällt der Mindestwert 700 weg?
-3. Priorität: Gegner in Sicht vor freiem Haus? Mehrere Häuser: nächstes zuerst?
-4. Aussehen der Sichtweiten-Anzeige.
-5. Balancing: Einheiten gehen dann seltener zu Häusern (heute Kampfpanzer 2250 und Sturmsoldat 1750 = 2,5 × Reichweite; künftig Kampfpanzer 1100 und Sturmsoldat 900): gewollt?
-6. Befreiung als letzte Stufe: darf eine Einheit auf die nächste freie Stelle gesetzt werden, und dürfen Panzer ein blockierendes Haus beschießen?
+1. **Sichtweite = Reichweite + 400** (nicht +200), für alle Bodeneinheiten **einheitlich, für Häuser UND Gegner** (ersetzt `SIGHT = 4 ×` bei der Gegner-Erkennung).
+2. **Luft = Reichweite + 800.**
+3. **Gegner zuerst**, dann Haus; mehrere Häuser in Sicht: das nächste zuerst.
+4. **Anzeige:** feiner kühler Ring, ohne Pulsieren, getrennt vom orangen Reichweitenschimmer.
+5. *Annahme der KI (von Ben nicht gesagt):* der Mindestwert 700 der Hauswahl entfällt (eine Formel für alle).
+
+## 7b. Offene Fragen an Ben (Block 2, nichts wird geraten)
+
+1. Spezialeinheiten mit eigener Logik (Boss, Erpresser, Schmuggler, Biker, Narco, Bomber, Sanitäter/Radar): behalten sie ihr Verhalten und bekommen nur die neue Sichtweite für ihre Zielsuche?
+2. Befreiung als letzte Stufe: Ortskorrektur auf die nächste freie Stelle erlaubt? Dürfen Panzer ein blockierendes Haus beschießen?
+3. Tunnelausgang: Männer beim Auftauchen auf freie Stelle setzen (Ausgang wandert um bis zu ca. 30 Einheiten)?
+4. Balancing: Gegner-Sicht sinkt stark (Sturmsoldat heute 2800, künftig 1100; Kampfpanzer heute 3600, künftig 1300). Einheiten laufen länger geradeaus, Gefechte beginnen später: gewollt, und Nebel/GNSS unverändert?
 
 ## 8. Messlatte (Vorschlag, **Zahlen sind Annahmen**, Ben bestätigt mit dem Plan)
 
