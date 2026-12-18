@@ -1932,6 +1932,10 @@
         {
           "sha": "8eee5e1",
           "text": "Zielpunktzahl 4000, neue Punkteanzeige oben, Schrott-Rechnung"
+        },
+        {
+          "sha": "ce214d5",
+          "text": "Punkteanzeige schlanker und kleiner"
         }
       ],
       "history": [
@@ -1950,7 +1954,12 @@
             "Punkte nur noch als dünne Balken, meine links, gegnerische rechts; Tick-Leiste 10 px.",
             "Kein eigener Rahmen mehr um Punkte und Häuser."
           ],
-          "commits": []
+          "commits": [
+            {
+              "sha": "ce214d5",
+              "text": "Punkteanzeige schlanker und kleiner"
+            }
+          ]
         }
       ]
     },
