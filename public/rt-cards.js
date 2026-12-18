@@ -7,7 +7,7 @@ import { REKGUN } from './rek.js';
 
 export const UNIT_CARDS = ['uzi', 'ak', 'flame', 'rpg', 'gl', 'snp', 'snk', 'rsn', 'gue', 'gur', 'grb', 'mol', 'rkt', 'tec', 'smu', 'erp', 'tgr', 'nar', 'eli', 'bos', 'jav', 'bik', 'rek', 'med', 'rad', 'btr', 'pkr', 'dhe', 'mini', 'apc', 'shm', 'kol', 'zar', 'plz', 'bab', 'hal', 'dro', 'vos', 'mas', 'lob', 'vol', 'bmb']; // from the cheapest to the dearest
 /** Tier of every unit: it is worth that many points in the balance of forces (TIERS in the unit bar). */
-export const TIER = { apc: 3, shm: 3, hal: 3, bos: 2, nar: 2, erp: 1, smu: 1, uzi: 1, ak: 1, flame: 1, gl: 1, snp: 1, snk: 1, rsn: 1, gue: 1, grb: 1, mol: 1, gur: 2, rkt: 2, tgr: 2, eli: 2, rpg: 1, vol: 4, tec: 2, jav: 2, btr: 3, pkr: 3, plz: 3, bab: 3, bik: 1, rek: 1, med: 1, rad: 1, mini: 3, dhe: 3, kol: 3, zar: 3, dro: 3, vos: 3, mas: 4, lob: 4, bmb: 4 };
+export const TIER = { apc: 3, shm: 3, hal: 3, bos: 2, nar: 2, erp: 1, smu: 1, uzi: 1, ak: 1, flame: 1, gl: 1, snp: 1, snk: 1, rsn: 1, gue: 1, grb: 1, mol: 1, gur: 2, rkt: 2, tgr: 2, eli: 2, rpg: 1, vol: 4, tec: 2, jav: 2, btr: 3, pkr: 3, plz: 3, bab: 3, bik: 1, rek: 1, med: 2, rad: 1, mini: 3, dhe: 3, kol: 3, zar: 3, dro: 3, vos: 3, mas: 4, lob: 4, bmb: 4 };
 /** Deployment points a unit of a tier takes in the standing order (RT.maxQueue of them). The score of a breakthrough goes by TIER. */
 export const TIER_PLACES = [0, 1, 3, 5, 7];
 export const placesOf = (key) => TIER_PLACES[TIER[key] ?? 1];

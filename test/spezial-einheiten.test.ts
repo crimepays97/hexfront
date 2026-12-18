@@ -25,7 +25,7 @@ describe("faction gate and prices", () => {
     }
   });
   it("prices: 100.000, 100.000, 180.000, charged once", () => {
-    for (const [key, fac, price] of [["rek", "krasny", 100_000], ["med", "aegis", 100_000], ["rad", "aurora", 180_000]]) {
+    for (const [key, fac, price] of [["rek", "krasny", 100_000], ["med", "aegis", 150_000], ["rad", "aurora", 180_000]]) {
       const b = world([fac, "cartel"]); const m0 = b.money[0];
       expect(rtApply(b, 0, { type: "queue", key, d: 1 })).toBeNull();
       expect(m0 - b.money[0]).toBe(price);
@@ -108,7 +108,7 @@ describe("field ambulance (Aegis)", () => {
   });
   it("has no weapon, and stays behind the middle of the own army", () => {
     const b = world(["aegis", "cartel"]);
-    expect(UNITS.med).toMatchObject({ d: 0, r: 400, s: 80, c: 100_000, heal: 40 });
+    expect(UNITS.med).toMatchObject({ d: 0, r: 400, s: 80, c: 150_000, heal: 40 });
     const med = mk(b, { t: "med", team: 0, x: 2700, y: 2500 });
     const men = [0, 1, 2, 3].map((i) => mk(b, { t: "sol", w: "ak", team: 0, x: 3200 + i * 20, y: 2300 + i * 120 }));
     run(b, 25);

@@ -576,3 +576,4 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 
 - **Luftverkehr [Bene 18.12.2026]:** Flugzeuge (Bomber, Hubschrauber, Drohnen) weichen einander rechtzeitig aus: `airAvoid` in sim.js (aus `roll()`), schaut `AIR_AVOID.look` s (Bomber 9 s) voraus auf jedes andere Luftfahrzeug (auch eigene), und dreht den Kurs weg, wenn der Abstand unter `gap` (Bomber 190) fallen wuerde; Rechtsfahrgebot, bei Frontalkurs drehen beide. Gelandete und rollende Bomber zaehlen nicht (`inAir`). Test: test/air-avoid.test.ts.
 - **Leichter Bot [Bene 18.12.2026]:** ein Dummy zum Lernen: `spend` 0.3, hoechstens `cap` 8 Plaetze im Dauerauftrag, hoechstens 2 Arbeiter, nur billige Infanterie (`BOT_TUNE.easy` in rt-bot.js).
+- **Sanitaets-LKW (`med`, Terra Firma) [Bene 18.12.2026]:** jetzt Tier II (`TIER.med`) und 150.000 $ (`UNITS.med.c`), vorher Tier I und 100.000 $. Chips weiter keine (je Einheit entschieden, nicht aus dem Tier abgeleitet).
