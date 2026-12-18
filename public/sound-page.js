@@ -18,7 +18,6 @@ const round = (v) => Math.round(v * 2) / 2;
 
 let hook = null, saved = { trim: {}, group: {}, master: 0 }, cur = { trim: {}, group: {}, master: 0 };
 let dz = 0, selected = null, loopTimers = [], sweepTimer = 0;
-const mute = new Set(), solo = new Set();
 
 // ---------- game frame ----------
 const frame = $('frame');
@@ -57,13 +56,7 @@ function strip(id, label, mark, big) {
   const m = el('div', 'meter'); m.append(el('i'), el('b')); fx.append(r); if (id !== '__master' && !id.startsWith('group:')) fx.append(m); c.append(fx);
   const v = el('input', 'val'); v.type = 'number'; v.min = MIN; v.max = MAX; v.step = 0.5; v.value = '0'; v.onchange = () => setv(id, v.value); c.append(v);
   const mx = el('div', 'mx', '–'); c.append(mx);
-  const b = el('div', 'btns');
-  const bm = el('button', 'm', 'M'), bs = el('button', 's', 'S');
-  bm.onclick = () => { mute.has(id) ? mute.delete(id) : mute.add(id); bm.classList.toggle('on', mute.has(id)); hook && hook.levels.setMute(id, mute.has(id)); };
-  bs.onclick = () => { solo.has(id) ? solo.delete(id) : solo.add(id); bs.classList.toggle('on', solo.has(id)); hook && hook.levels.setSolo(id, solo.has(id)); };
-  b.append(bm, bs);
-  if (byChannel[id]) { const p = el('button', 'play', '▶'); p.onclick = () => { wake(); playChannel(id, DIST[dz][1]); }; b.append(p); }
-  c.append(b);
+  if (byChannel[id]) { nm.classList.add('clk'); nm.title = label + ' – anklicken zum Abspielen'; nm.onclick = () => { wake(); playChannel(id, DIST[dz][1]); }; }
   strips[id] = { c, r, v, mx, m, i: m.querySelector('i'), h: m.querySelector('b') };
   return c;
 }
