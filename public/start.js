@@ -58,6 +58,7 @@ window.HFStart = function () {
       `<p class="st-note">${L.note}<br><b>${L.sign.replace('&', '&amp;')}</b></p>` +
       '</div>';
     document.body.appendChild(el);
+    import('./benchmark.js').then((m) => m.mountBenchButton(el)); // "Grafik testen" (AAA graphics point 19)
     const paintSkin = () => el.querySelectorAll('[data-skin]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.skin === skin())));
     paintSkin();
     const nm = el.querySelector('#stName');
