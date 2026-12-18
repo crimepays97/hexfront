@@ -120,7 +120,7 @@ describe("Bomber", () => {
     }
   });
   it("circles the airfield when no place is free; an upgrade costs 150.000 and adds one, up to five", () => {
-    const b = world();
+    const b = world(); b.air = [true, true];
     const planes = [0, 1, 2].map((i) => { const u = mk(b, { t: "bmb", team: 0, x: 900, y: 2000 + i * 500 }); u.bm = { ph: "home", t: 0 }; u.away = true; return u; });
     let most = 0;
     const watch = (secs) => { for (let s = 0; s < secs * 60; s++) { rtAdvance(b, b.tick + 1, []); most = Math.max(most, planes.filter(onGround).length); } };

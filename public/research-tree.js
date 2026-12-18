@@ -90,7 +90,20 @@ const ALL = new Map(); // key -> the node as the concept lists it for a faction 
 for (const nd of COMMON) ALL.set(nd.k, nd);
 for (const list of Object.values(TREES)) for (const nd of list) if (!ALL.has(nd.k)) ALL.set(nd.k, nd);
 /** Researches that need the weapons factory (concept section 6): the whole armour branch of Terra Firma, the autoloader and the oil steamroller of Krasny Vektor. */
-export const NEEDS_FACT = { feuerleit: 1, lader: 1, era: 2, stahl: 3, walze: 3 }; // research -> level of the weapons factory it needs (Bene 18.12.2026)
+export const NEEDS_BUILD = { // research -> [building, level]: the weapons factory ('fact', level 1 to 3) or the airfield ('air', built) must stand (Bene 18.12.2026)
+  feuerleit: ['fact', 1], era: ['fact', 2], stahl: ['fact', 3], lader: ['fact', 1], walze: ['fact', 3],
+  logistik: ['air', 1], luftkampf: ['air', 1], herrschaft: ['air', 1],
+  pax: ['meth', 1], capo: ['meth', 1], junta: ['meth', 1], // the Cartel: its take-off is the drug lab (Bene 18.12.2026)
+};
+/** Factions that build the weapons factory and the airfield (all of them, the Cartel and the Rebels with their own improvised models and for 150,000 instead of 250,000). */
+export const CHEAP_WORKS = ['cartel', 'freedom'];
+export const WORKS_FACTIONS = ['aegis', 'krasny', 'aurora', 'cartel', 'freedom'];
+/** Why a research is blocked by a missing building: '' | 'fact' | 'airf' | 'meth'. built: { fact: level, air: 0|1, meth: 0|1 }. */
+export const buildBlock = (key, faction, built) => {
+  const n = NEEDS_BUILD[key];
+  if (!n || (n[0] === 'meth' ? faction !== 'cartel' : faction && !WORKS_FACTIONS.includes(faction))) return '';
+  return (built?.[n[0]] ?? 0) >= n[1] ? '' : n[0] === 'fact' ? 'fact' : n[0] === 'air' ? 'airf' : 'meth';
+};
 export const RESEARCH_BASE = Object.fromEntries([...ALL.values()].map((nd) => [nd.k, nd.c])); // the base price of every key (RT.research)
 export const RESEARCH_KEYS = [...ALL.keys()];
 
