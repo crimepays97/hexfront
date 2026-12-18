@@ -1528,7 +1528,7 @@
     {
       "id": "scorcher-oel",
       "status": "live",
-      "version": 257,
+      "version": 334,
       "theme": "Einheiten",
       "icon": "🔥",
       "title": "Scorcher verbraucht Öl",
@@ -1542,12 +1542,39 @@
         {
           "sha": "888be0a",
           "text": "Zusammengeführt mit dem Stand auf staging."
+        },
+        {
+          "sha": "23ff6f0",
+          "text": "Scorcher gepanzert, Tier II, 180.000, 200 HP"
         }
       ],
       "why": "Balance.",
       "details": [
         "Ohne Öl schießt er weiter.",
         "Steht auch im Kartenfenster."
+      ],
+      "history": [
+        {
+          "theme": "Einheiten",
+          "icon": "ak47",
+          "why": "Bene: Balance.",
+          "id": "scorcher-t2",
+          "title": "Scorcher: gepanzert, Tier II, 180.000, 200 HP",
+          "what": "Der Scorcher bekommt ein gepanzertes Modell (Stahl-Kürass mit orangem Warnstreifen, Schulterpanzer, Helm mit Visier), ist jetzt Tier II (3 Bestellplätze) für 180.000 und hat 200 HP statt 180.",
+          "try": "Scorcher bestellen: neues Aussehen, Karte Tier II für 180.000, 200 HP.",
+          "details": [
+            "Tier I → II, 75.000 → 180.000",
+            "HP 180 → 200",
+            "Neues 3D-Modell mit Panzerung"
+          ],
+          "version": 334,
+          "commits": [
+            {
+              "sha": "23ff6f0",
+              "text": "Scorcher gepanzert, Tier II, 180.000, 200 HP"
+            }
+          ]
+        }
       ]
     },
     {
@@ -1902,7 +1929,7 @@
     },
     {
       "status": "live",
-      "version": 282,
+      "version": 334,
       "theme": "Einheiten",
       "id": "rpg-schuetze",
       "icon": "🎯",
@@ -1917,6 +1944,32 @@
         {
           "sha": "c325169",
           "text": "RPG-Schütze (im selben Commit: K2-Volga)."
+        },
+        {
+          "sha": "23ff6f0",
+          "text": "RPG-Schütze Tier II 150.000"
+        }
+      ],
+      "history": [
+        {
+          "theme": "Einheiten",
+          "icon": "ak47",
+          "why": "Bene: Balance.",
+          "id": "rpg-tier2",
+          "title": "RPG-Schütze: Tier II, 150.000",
+          "what": "Der RPG-Schütze ist jetzt eine Tier-II-Einheit (3 Bestellplätze) und kostet 150.000 statt 75.000.",
+          "try": "Karte im Einheitenmenü: Tier II, 150.000.",
+          "details": [
+            "Tier I → II",
+            "75.000 → 150.000"
+          ],
+          "version": 334,
+          "commits": [
+            {
+              "sha": "23ff6f0",
+              "text": "RPG-Schütze Tier II 150.000"
+            }
+          ]
         }
       ]
     },
@@ -2065,7 +2118,7 @@
     {
       "id": "elitesoldat",
       "status": "live",
-      "version": 304,
+      "version": 334,
       "theme": "Einheiten",
       "icon": "🚙",
       "title": "Neuer Elitesoldat (Krasny Vektor, Tier II)",
@@ -2082,6 +2135,31 @@
         {
           "sha": "3f24d18",
           "text": "Elitesoldat: Regeln, Karte, Modell, Test"
+        },
+        {
+          "sha": "23ff6f0",
+          "text": "Elitesoldat 250.000"
+        }
+      ],
+      "history": [
+        {
+          "theme": "Einheiten",
+          "icon": "ak47",
+          "why": "Bene: Balance.",
+          "id": "eli-250",
+          "title": "Elitesoldat: 250.000",
+          "what": "Der Elitesoldat kostet 250.000 statt 200.000 (weiter Tier II, keine Chips).",
+          "try": "Karte ansehen: 250.000.",
+          "details": [
+            "200.000 → 250.000"
+          ],
+          "version": 334,
+          "commits": [
+            {
+              "sha": "23ff6f0",
+              "text": "Elitesoldat 250.000"
+            }
+          ]
         }
       ]
     },
@@ -2804,6 +2882,27 @@
         {
           "sha": "a9b4b4e",
           "text": "Feldgeräusche leiser beim Herauszoomen"
+        }
+      ]
+    },
+    {
+      "id": "ochotnik-tier2",
+      "status": "test",
+      "version": 334,
+      "theme": "Einheiten",
+      "icon": "sniper",
+      "title": "Ochotnik: Tier II, 180.000",
+      "what": "Der Ochotnik (Scharfschütze von Krasny Vektor) ist jetzt eine Tier-II-Einheit (3 Bestellplätze) und kostet 180.000 statt 130.000.",
+      "try": "Karte im Einheitenmenü: Tier II, 180.000.",
+      "why": "Bene: Balance.",
+      "details": [
+        "Tier I → II",
+        "130.000 → 180.000"
+      ],
+      "commits": [
+        {
+          "sha": "23ff6f0",
+          "text": "Ochotnik Tier II 180.000"
         }
       ]
     }
