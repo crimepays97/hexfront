@@ -2785,7 +2785,7 @@
     {
       "id": "hoodlum-sound",
       "status": "test",
-      "version": 345,
+      "version": 346,
       "theme": "Ton",
       "icon": "sound",
       "title": "Neues Hoodlum-Waffengeräusch",
@@ -2845,6 +2845,10 @@
         {
           "sha": "01f5ee5",
           "text": "Ochotnik: Schuss- und Nachladegeräusch"
+        },
+        {
+          "sha": "d48997f",
+          "text": "Tigr: Maschinengewehr-Geräusch"
         }
       ],
       "history": [
@@ -3018,6 +3022,26 @@
             {
               "sha": "01f5ee5",
               "text": "Ochotnik: Schuss- und Nachladegeräusch"
+            }
+          ]
+        },
+        {
+          "id": "tigr-sound",
+          "version": 346,
+          "theme": "Sound",
+          "icon": "mg",
+          "title": "Tigr: Maschinengewehr-Geräusch",
+          "what": "Der Tigr schießt mit dem Klang eines echten Browning-M1919-Maschinengewehrs. Das Nachladen am Anfang der Aufnahme ist nicht verwendet.",
+          "try": "Einen Tigr feuern lassen: das Dauerfeuer klingt wie ein durchlaufendes MG. Der APC klingt wie bisher.",
+          "why": "Bene: Sound aus eigener Aufnahme.",
+          "details": [
+            "8 Ausschnitte zu je 0,4 s Dauerfeuer, einer je Feuer-Ereignis, nie derselbe zweimal hintereinander",
+            "Leichte Zufallshöhe und Lautstärke"
+          ],
+          "commits": [
+            {
+              "sha": "d48997f",
+              "text": "Tigr: Maschinengewehr-Geräusch"
             }
           ]
         }
