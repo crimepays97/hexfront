@@ -3656,7 +3656,7 @@
     {
       "id": "hq-modus",
       "status": "test",
-      "version": 374,
+      "version": 375,
       "theme": "Optionen",
       "icon": "✨",
       "title": "High-Quality-Modus",
@@ -3681,7 +3681,7 @@
       "history": [
         {
           "id": "hq-oberflaechen",
-          "version": 374,
+          "version": 375,
           "theme": "Optionen",
           "icon": "🧱",
           "title": "High-Quality-Modus: echte Oberflächen an allen Gebäuden",
