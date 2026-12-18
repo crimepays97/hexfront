@@ -467,6 +467,7 @@ export function buildCity(city) {
   const gInfo = []; // the strips of the scenery stand on the relief (Bene 15.12.): every vertex rises with the ground below it
   for (const g of gk.done()) { const gm = new THREE.Mesh(g, WM); gm.castShadow = gm.receiveShadow = true; gm.position.copy(f2w(cx, cy)); root.add(gm); const gp = gm.geometry.attributes.position; gInfo.push({ gm, gp, gy: Float32Array.from(gp.array.filter((_, j) => j % 3 === 1)), gx0: gm.position.x, gz0: gm.position.z }); }
   // performance mode: the pieces nothing has to drive round (barrels, crates, ...) are left out of the strips; the solid ones stay, they are obstacles
+  const PALMS = new Set(['palm', 'datePalm', 'yardPalm', 'grove', 'tree']);
   let slim = false;
   const setSlim = (on) => {
     slim = on;
@@ -475,6 +476,8 @@ export function buildCity(city) {
       if (!on) { geo.setIndex(null); return; }
       const count = geo.attributes.position.count, off = new Uint8Array(count);
       for (const d of rec.items) if (!d.solid) for (const [key, a, b] of d.rg || []) if (stripAt.get(key) === n) off.fill(1, a * 3, b * 3);
+      // palms (Bene 18.12.2026): the trunk stays whole (first third of the triangles), of the crown every second pair of triangles goes: half the fronds' cost
+      for (const d of rec.items) if (PALMS.has(d.kind)) for (const [key, a, b] of d.rg || []) if (stripAt.get(key) === n) { const c0 = a + Math.floor((b - a) * 0.34); for (let t = c0; t < b; t++) if (((t - c0) >> 1) & 1) off.fill(1, t * 3, t * 3 + 3); }
       const keep = [];
       for (let j = 0; j < count; j++) if (!off[j]) keep.push(j);
       geo.setIndex(keep);
@@ -541,6 +544,9 @@ export function buildCity(city) {
       for (let i = 0; i < n; i++) { const m = sized(new THREE.Mesh(UNITBOX, FM.none), sw * 0.98, 0.02, 0.4); m.position.set(-w / 2 + sw * (i + 0.5), 0.22, 0); m.rotation.x = 0.35; m.userData.stripe = i % 2; g.add(m); rec.cl.push(m); }
       g.add(bar(0.02, 0.26, 0.02, -w / 2 + 0.02, 0.13, -0.17)); g.add(bar(0.02, 0.26, 0.02, w / 2 - 0.02, 0.13, -0.17));
     }
+    if (kind === 2) { // performance mode: no awning on the roof, a still flag on a pole instead (the mark of the holder stays)
+      const alt = new THREE.Group(); alt.add(bar(0.025, FLAGH, 0.025, 0, FLAGH / 2, 0)); const f2 = cloth(0.62, 0.4, FM.none); f2.position.y = FLAGH - 0.22; alt.add(f2); alt.visible = false; g.add(alt); rec.alt = alt; rec.altCl = f2; rec.stat = [...g.children].filter((o) => o !== alt);
+    }
     g.position.copy(it.hb.position); virt.add(g); flagOf.set(id, rec);
   });
   const boxParts = [], clothParts = [];
@@ -551,7 +557,7 @@ export function buildCity(city) {
     m.setColorAt(0, white); m.count = 0; m.castShadow = true; m.frustumCulled = false; flagG.add(m);
     return () => {
       let n = 0;
-      for (const [rec, o] of parts) if (rec.g.visible) { m.setMatrixAt(n, partM.copy(o.matrixWorld).scale(o.userData.dim)); m.setColorAt(n, o.material.color); n++; }
+      for (const [rec, o] of parts) if (rec.g.visible && o.visible && o.parent.visible) { m.setMatrixAt(n, partM.copy(o.matrixWorld).scale(o.userData.dim)); m.setColorAt(n, o.material.color); n++; }
       m.count = n; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true;
     };
   };
@@ -635,12 +641,13 @@ export function buildCity(city) {
         const o = know === 0 || know === 1 ? hz.kn[know][k] : hz.own[k], m = o < 0 ? FM.none : o === me ? FM.own : FM.foe, c = it.c;
         if (f.prev === undefined) f.prev = o; // the first picture is not an event
         else if (f.prev !== o) { f.from = f.prev === -1 ? FM.none : f.prev === me ? FM.own : FM.foe; f.t0 = now; f.prev = o; } // a new holder: the cloth comes down and the new one goes up
-        const p = f.t0 === undefined ? 1 : clamp01((now - f.t0) / HOIST);
+        const p = f.t0 === undefined || PERF.on ? 1 : clamp01((now - f.t0) / HOIST); // performance mode: no hoisting animation
         if (c.dead) { f.g.position.set(it.hb.position.x, it.hb.position.y + 0.12, it.hb.position.z); f.g.rotation.set(0.15, f.ph, 0.28); f.g.scale.setScalar(0.8); }
         else { f.g.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top, it.hb.position.z + f.sz); f.g.rotation.set(0, f.kind === 2 ? 0 : 0, 0); f.g.scale.setScalar(1); }
         const early = p < 0.4, mat0 = early && f.from ? f.from : m; // first half: the old cloth, second half: the new one
+        if (f.alt) { const pf = PERF.on; f.alt.visible = pf; for (const o of f.stat) o.visible = !pf; f.altCl.material = m; if (pf) f.altCl.rotation.y = 0; }
         for (const o2 of f.cl) o2.material = f.kind === 2 && o2.userData.stripe ? (o < 0 ? FM.grey2 : FM.cream) : mat0;
-        if (f.sw) f.sw.rotation.y = Math.sin(now / 1000 * 2.2 + f.ph) * 0.3;
+        if (f.sw) f.sw.rotation.y = PERF.on ? 0 : Math.sin(now / 1000 * 2.2 + f.ph) * 0.3; // performance mode: the cloth hangs still
         if (f.kind === 0 && f.sw) { // flag: the old one slides down the pole, the new one is hoisted
           const hi = FLAGH - 0.22, lo = 0.12, y = p >= 1 ? hi : early ? hi - (hi - lo) * ease(p / 0.4) : lo + (hi - lo) * ease((p - 0.4) / 0.6);
           f.sw.position.y = y;
@@ -688,7 +695,7 @@ export function buildCity(city) {
     rebind(next) { items.forEach((it, i) => { it.c = next[i]; it.gone = false; }); this.sync(null); },
     /** What the vehicles drove over (dc: id -> tick, from the battle): those pieces lie flat, the others stand (so a rebuilt or a new match is right as well). */
     sync(dc) {
-      if (slim !== PERF.on) setSlim(PERF.on);
+      if (slim !== PERF.on) { setSlim(PERF.on); for (const it of items) if (it.hb.isLOD) it.hb.levels[1].distance = PERF.on ? 0 : FAR_AT; } // performance mode: the houses are always drawn in their far level, without the small parts (doors' awnings, balconies, pots, lamps ...)
       if (!decoOk) return;
       const want = dc || {};
       for (const id of [...flat.keys()]) if (!want[id]) { for (const u of flat.get(id)) u(); flat.delete(id); }

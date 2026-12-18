@@ -1104,6 +1104,7 @@ export function createRenderer(cv) {
       // units
       const seen = new Set();
       for (const u of L) {
+        if (PERF.on && u.rc) u.rc = 0; // performance mode (Bene 18.12.2026): no recoil animation when a unit fires (rc is only drawn)
         const en = u.team !== ME;
         let e = unitMap.get(u);
         const wk = skinOf(u) + (MANNED.has(u.t) ? '@' + (fac?.[u.team] || '') : ''), kind = u.t + (wk || '') + (u.ghost ? '+g' : ''); // a tunnel end that is not built yet is drawn as a ghost
