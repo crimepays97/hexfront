@@ -2762,7 +2762,7 @@
     {
       "id": "hoodlum-sound",
       "status": "test",
-      "version": 331,
+      "version": 338,
       "theme": "Ton",
       "icon": "sound",
       "title": "Neues Hoodlum-Waffengeräusch",
@@ -2802,6 +2802,10 @@
         {
           "sha": "9b70bd7",
           "text": "Hoodlum 5 Schaden"
+        },
+        {
+          "sha": "d851ba9",
+          "text": "M16-Schussgeräusche für den Sturmsoldat"
         }
       ],
       "history": [
@@ -2875,6 +2879,25 @@
             {
               "sha": "be915b9",
               "text": "Kugeleinschlag-Geräusch"
+            }
+          ]
+        },
+        {
+          "id": "m16-sound",
+          "version": 338,
+          "theme": "Ton",
+          "icon": "sound",
+          "title": "M16-Schussgeräusch für den Sturmsoldat",
+          "what": "Der Sturmsoldat von Terra Firma schießt jetzt mit neun echten M16-Schüssen. Bei jedem Schuss wird einer zufällig gewählt, nie zweimal derselbe hintereinander, mit leicht zufälliger Tonhöhe und Lautstärke.",
+          "try": "Sturmsoldaten schießen lassen: abwechslungsreiche Gewehrschüsse statt des alten Knalls. Die Rekruten von Krasny Vektor klingen weiter wie bisher.",
+          "why": "Bene lieferte die Aufnahme.",
+          "details": [
+            "Bis die Datei geladen ist, spielt der alte Knall"
+          ],
+          "commits": [
+            {
+              "sha": "d851ba9",
+              "text": "M16-Schussgeräusche für den Sturmsoldat"
             }
           ]
         }
