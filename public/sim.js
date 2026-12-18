@@ -343,11 +343,35 @@ export function statsFor(b, u) {
   if (u.roof !== undefined || u.gar !== undefined) d = { ...d, r: d.r + HUP.roofRange }; // high ground
   const r = b.research?.[u.team];
   if (!r) return d;
-  if (r.napalm && d.flame) return { ...d, d: d.d * 1.25 };
-  if (r.diy && u.w === "uzi") return { ...d, cd: d.cd / 1.2 };
-  if (r.combat && (u.w === "ak" || u.w === "gue" || u.w === "gur")) return { ...d, r: d.r + 100, s: d.s + 10 };
-  return d;
+  if (r.napalm && d.flame) d = { ...d, d: d.d * 1.25 };
+  const ms = RSTAT[u.card ?? (u.t === "sol" ? u.w : u.t)];
+  if (!ms || u.roof !== undefined || u.lv > 1) return d;
+  let c = RCACHE.get(r); if (!c) RCACHE.set(r, (c = new Map()));
+  const ck = u.card ?? (u.t === "sol" ? u.w : u.t), hit = c.get(ck);
+  if (hit && hit.base === d) return hit.out;
+  let o = d;
+  for (const [rk, m] of ms) {
+    if (!r[rk]) continue;
+    o = { ...o, ...(m.set ?? null) };
+    if (m.dm) o.d *= m.dm;
+    if (m.cdm) o.cd *= m.cdm;
+    if (m.sm) o.s *= m.sm;
+    if (m.r) o.r += m.r;
+    if (m.s) o.s += m.s;
+  }
+  c.set(ck, { base: d, out: o });
+  return o;
 }
+/** What the research of a team changes on the numbers of a unit, by unit key (card, weapon or type): [research, { dm: damage x, cdm: reload x, sm: speed x, r: range +, s: speed +, set: values }] (concept 18.12.2026). Cached per research object of the team. */
+const RCACHE = new WeakMap();
+const WALZE_UP = ["walze", { sm: 1.1 }], VOLK_UP = ["volk", { sm: 1.1 }];
+const RSTAT = {
+  ak: [["combat", { r: 100, s: 10 }]], gue: [["combat", { r: 100, s: 10 }], VOLK_UP], gur: [["combat", { r: 100, s: 10 }], ["kav", { sm: 1.1 }]], uzi: [["diy", { cdm: 1 / 1.2 }]],
+  jav: [["javblock", { dm: 1.25, r: 150 }]], kol: [["feuerleit", { cdm: 1 / 1.1 }]], mas: [["feuerleit", { cdm: 1 / 1.1 }]], zar: [["lader", { cdm: 1 / 1.12 }], WALZE_UP], btr: [["lader", { cdm: 1 / 1.1 }], WALZE_UP],
+  lob: [["thermo", { set: { splash: 0.8, blast: 130 } }], WALZE_UP], bab: [WALZE_UP], smu: [["fracht", { s: 10 }]], mini: [["herrschaft", { sm: 1.1 }]], dro: [["herrschaft", { sm: 1.1 }]],
+  rsn: [["schule", { r: 100, dm: 1.2 }], VOLK_UP], mol: [VOLK_UP], rkt: [VOLK_UP], pkr: [["koenige", { dm: 1.1 }]], plz: [["koenige", { dm: 1.1 }]],
+  vol: [["raketen", { set: { cd: 16 } }]], eli: [["speznas", { set: { salvo: 4 } }]], snk: [["speznas", { set: { cd: 4.5 } }]],
+};
 /** The Cartel's research 'koks' (Auf Koks): every unit 20 % faster (Ben 17.12.2026; not the bomber). */
 export const KOKS = 1.2;
 const PI = Math.PI;
@@ -702,7 +726,7 @@ function tunnelStep(b, ev) {
     }
   }
   for (const [e, n] of digging) {
-    e.dug = Math.min(e.len, e.dug + n * TUN.dig * dt);
+    e.dug = Math.min(e.len, e.dug + n * TUN.dig * (b.research?.[e.team]?.stuetz ? 1.5 : 1) * dt); // Stützbalken: 75 instead of 50 per second
     if (e.dug >= e.len) { const x = b.units.find((q) => q.id === e.pair); if (x) delete x.ghost; } // through: the exit counts as built
   }
   b.tun = keep;
@@ -865,6 +889,7 @@ function target(b, u) {
     if (a.foot && e.t !== "sol") return; // the biker only goes for infantry
     if (a.armorOnly && !UNITS[e.t].armor && !UNITS[e.t].bld && !(a.antiAir && air)) return;
     if (near(e)) return;
+    if (e.t === "sol" && b.research?.[e.team]?.tarn && dist2(e) > sight * sight * 0.64) return; // Tarnnetze: Rebel infantry is seen only from 80 % of the sight
     // an empty machine counts as twice as far
     const d = dist2(e) * (e.empty ? 4 : 1) + (vehFirst && !(UNITS[e.t].armor && dist2(e) <= r2) ? 1e12 : 0); // 1e12: behind every vehicle that is in range
     if ((d < bd || (d === bd && e.gi < best.gi)) && !shut(b, u, a, e)) {
@@ -1074,11 +1099,23 @@ function fire(b, u, e, dist, ev) {
 }
 
 /** Takes HP and notes who dealt it; overkill does not count. */
+/** Research that changes a hit: ERA (battle tank, Mastodon take 25 % less from missiles and anti-tank), splinter protection (30 % less from air strike, nuke and mortars), air combat programme (+20 % of Mosquito and Cobra against aircraft). */
+function researchHit(b, o, amount, src) {
+  const r = b.research[o.team];
+  let sh;
+  const shooter = () => (sh === undefined ? (sh = typeof src === "number" ? b.units.find((x) => x.id === src) ?? null : null) : sh);
+  if (r.era && (o.t === "kol" || o.t === "mas")) { const s = shooter(); if (s && (s.w === "jav" || s.w === "rkt" || s.w === "rpg" || s.t === "pak")) amount *= 0.75; }
+  if (r.splitter) { if (src === "strike" || src === "nuke") amount *= 0.7; else { const s = shooter(); if (s && s.t === "mor") amount *= 0.7; } }
+  if (UNITS[o.t].air && typeof src === "number") { const s = shooter(); if (s && (s.t === "mini" || s.t === "dro") && b.research[s.team]?.luftkampf) amount *= 1.2; }
+  return amount;
+}
 function damage(b, o, amount, src) {
-  if (o.hp <= 0 || UNITS[o.t].wire || o.ghost) return; // nothing hurts a barricade (nor a tunnel end that is only a ghost): only a heavy vehicle takes it away
+  if (o.hp <= 0 || UNITS[o.t].wire || o.ghost) return;
+  if (b.research) amount = researchHit(b, o, amount, src); // nothing hurts a barricade (nor a tunnel end that is only a ghost): only a heavy vehicle takes it away
   const s = (b.stat[src] ??= { dmg: 0, kills: 0 });
   s.dmg += Math.min(o.hp, amount);
   o.hp -= amount;
+  o.ht = b.tick; // the tick it was last hit (Kampfsanitäter)
   if (o.hp <= 0) o.killer = src; // a unit's id or the name of a tactic (kills pay nothing since Bene 18.12.2026)
   if (o.hp <= 0) s.kills += 1 + (o.crew?.length ?? 0);
 }
@@ -1170,8 +1207,8 @@ export function stepBattle(b, ev) {
     if (u.dead || u.home) continue;
     let d = statsFor(b, u);
     const jam = jammed(b, u);
-    if (jam) d = { ...d, s: d.s * EMP.slow, rs: d.rs && d.rs * EMP.slow };
-    u.cd -= dt * (bossIn(b, u.team) ? 1 + BOSS.fire : 1); // the Cartel boss at home: every unit fires faster
+    if (jam) { const es = b.research?.[u.team]?.splitter ? 0.5 : EMP.slow; d = { ...d, s: d.s * es, rs: d.rs && d.rs * es }; }
+    u.cd -= dt * (bossIn(b, u.team) ? 1 + (b.research?.[u.team]?.capo ? 0.2 : BOSS.fire) : 1); // the Cartel boss at home: every unit fires faster
     if (u.rc) u.rc = Math.max(0, u.rc - dt * 5);
     if (u.spn) u.spn = Math.max(0, u.spn - dt * 0.7); // the minigun's barrels run down in about 1.4 s
     u.vx = 0;
@@ -1181,7 +1218,7 @@ export function stepBattle(b, ev) {
       ev.push({ k: "dismount", x: u.x, y: u.y, team: u.team, id: u.id });
       d = statsFor(b, u);
     }
-    if (b.rt && u.t === "sol" && !u.dead && !u.home && b.factions?.[u.team] === "freedom") (b.scrap ??= [0, 0])[u.team] += SCRAP.passive * dt; // every Rebel infantryman on the field makes 0.1 scrap per second (Ben 17.12.2026)
+    if (b.rt && u.t === "sol" && !u.dead && !u.home && b.factions?.[u.team] === "freedom") (b.scrap ??= [0, 0])[u.team] += SCRAP.passive * (b.research?.[u.team]?.recycling ? 2 : 1) * dt; // every Rebel infantryman on the field makes 0.1 scrap per second (Ben 17.12.2026)
     if (u.hp <= 0 || u.empty) continue;
     if (u.cons > 0) continue; // still being built (real-time match)
     if (UNITS[u.t].camp || UNITS[u.t].wire || UNITS[u.t].tunnel) continue; // the rally camp, the barricade and the tunnel ends neither shoot nor move
@@ -1209,8 +1246,8 @@ export function stepBattle(b, ev) {
     if (d.pods && b.rt && u.hp > 0) u.pk ??= { n: 0, at: 0, next: 0, i: 0, id: 0 };
     if (d.scud && b.rt && scudStep(b, u, d, dt, ev)) continue; // aiming or laying the missile down: it stands
     const e = u.esc !== undefined && escortFar(b, u) ? null : target(b, u); // a guard far from the boss ignores the enemy and goes back
-    const fast = d.bomber ? d.s : d.s + MARCH_ADD * (jam ? EMP.slow : 1); // marching speed (the bomber has none: one speed, near a foe or not, Bene 17.12.2026); the EMP slows the bonus as well
-    const townFast = d.s + (u.t === "sol" ? MARCH_ADD_TOWN_SOL : MARCH_ADD_TOWN) * (jam ? EMP.slow : 1); // the same in the town: the boost shrinks to MARCH_ADD_TOWN
+    const fast = d.bomber ? d.s : d.s + MARCH_ADD * (jam ? (b.research?.[u.team]?.splitter ? 0.5 : EMP.slow) : 1); // marching speed (the bomber has none: one speed, near a foe or not, Bene 17.12.2026); the EMP slows the bonus as well
+    const townFast = d.s + (u.t === "sol" ? MARCH_ADD_TOWN_SOL : MARCH_ADD_TOWN) * (jam ? (b.research?.[u.team]?.splitter ? 0.5 : EMP.slow) : 1); // the same in the town: the boost shrinks to MARCH_ADD_TOWN
     if (u.away && b.rt) { if (!stuck) bomberHome(b, u, d, dt, fast); continue; } // the bomber on its way home, loading or taking off
     if (b.rt && u.cp !== undefined && campHold(b, u, d, e, fast, stuck, dt)) continue; // member of a rally camp: holds its place
     if (b.rt && !e && scrapStep(b, u, d, fast, dt)) continue; // a Rebel with nothing to fight walks to the nearest wreck and takes its scrap
@@ -1302,7 +1339,7 @@ export function stepBattle(b, ev) {
     if (u.hp <= 0 && !u.dead) {
       u.dead = true;
       u.deadAt = b.tick;
-      if (REPAIRABLE.has(u.t)) u.sc = scrapOf(u.mh); // the wreck holds scrap
+      if (REPAIRABLE.has(u.t)) u.sc = Math.round(scrapOf(u.mh / (u.rf ?? 1)) * (1 + (b.research?.[u.team]?.recycling ? 0.25 : 0) + (b.research?.[u.team]?.koenige ? 0.25 : 0))); // the wreck holds scrap (recycling +25 %, Schrottkönige +50 % together)
       ev.push({ k: "death", u });
     }
   }
@@ -1340,7 +1377,7 @@ function scrapStep(b, u, d, fast, dt) {
   }
   u.a = turn(u, datan2(dy, dx), dt);
   u.rpr = b.tick; // the picture: sparks while it works
-  const take = Math.min(w.sc, SCRAP.rate * dt);
+  const take = Math.min(w.sc, SCRAP.rate * (b.research?.[u.team]?.schrott ? 1.5 : 1) * dt); // Schrottplatz-Netz: +50 %
   w.sc -= take;
   (b.scrap ??= [0, 0])[u.team] += take;
   return true;
@@ -1472,7 +1509,7 @@ function bomberHome(b, u, d, dt, fast) {
   if (k.ph === "load") {
     k.t += dt;
     u.alt = 0;
-    if (k.t >= BMB.load) { u.bm = { ph: "up", t: 0 }; delete u.pad; } // the place is free again as soon as it rolls
+    if (k.t >= (b.research?.[u.team]?.logistik ? 3 : BMB.load)) { u.bm = { ph: "up", t: 0 }; delete u.pad; } // the place is free again as soon as it rolls
     return true;
   }
   if (k.ph === "up") { // climbs out towards the field
@@ -1566,14 +1603,14 @@ function bomberStep(b, u, e, d, dt, ev, fast) {
     if (u.cd <= 0 && Math.abs(f - sp * BMB.fall) <= BMB.relF && Math.abs(r) <= BMB.relR) {
       const x1 = u.x + hx * sp * BMB.fall, y1 = u.y + hy * sp * BMB.fall;
       // the carpet: the first bomb on the aimed enemy, the others evenly on from there; each leaves the plane when it is its turn
-      const step = BMB.length / (BMB.carpet - 1), gap = step / d.s;
-      for (let i = 0; i < BMB.carpet; i++) {
+      const carpet = b.research?.[u.team]?.herrschaft ? 12 : BMB.carpet, step = BMB.length / (carpet - 1), gap = step / d.s; // Luftherrschaft: 12 bombs
+      for (let i = 0; i < carpet; i++) {
         const ox = hx * step * i, oy = hy * step * i;
         (b.drops ??= []).push({ x0: u.x + ox, y0: u.y + oy, x1: x1 + ox, y1: y1 + oy, t: -gap * i, T: BMB.fall, team: u.team, src: u.id });
       }
       u.cd = d.cd;
       u.rc = 1; // the bay doors (drawn)
-      u.bm = { ph: "run", t: 0, T: gap * (BMB.carpet - 1) + 0.2 };
+      u.bm = { ph: "run", t: 0, T: gap * (carpet - 1) + 0.2 };
     } else if (dist < 1.9 * BMB.R && f < dist * 0.85) u.bm = leg(); // inside the circle it cannot turn into (or flew past): fly straight on, open the distance, come in again
   }
   u.a = roll(u, dcos(want) * sp, dsin(want) * sp, dt, rate);
@@ -1595,7 +1632,7 @@ function salvoStep(b, u, d, dt, ev) {
       const x1 = s.x + dcos(an) * spread, y1 = s.y + dsin(an) * spread;
       (b.rockets ??= []).push({ x1, y1, t: 0, T: R.flight, dm: s.dm, splash: R.splash, team: u.team, src: u.id });
       ev.push({ k: "rkt", x0, y0, x1, y1, z0: R.z, T: R.flight, team: u.team, src: u.id });
-      if (++s.n >= R.n) { u.sal = null; u.load = u.loadT = R.load; delete u.tg; } // empty: load, then look for the next target
+      if (++s.n >= R.n) { u.sal = null; u.load = u.loadT = R.load * (b.research?.[u.team]?.raketen ? 0.75 : 1); delete u.tg; } // empty: load, then look for the next target
     }
     return true;
   }
@@ -1609,7 +1646,7 @@ function podStep(b, u, d, e, dist, ev) {
   const P = d.pods, k = u.pk ?? (u.pk = { n: 0, at: 0, next: 0, i: 0, id: 0 });
   if (k.n === 0) {
     if (b.tick < k.next) return;
-    k.n = P.n; k.i = 0; k.at = b.tick; k.id = e.id; k.next = b.tick + Math.round(P.cd * 60);
+    k.n = b.research?.[u.team]?.raketen ? 6 : P.n; k.i = 0; k.at = b.tick; /* Raketenschule: 6 rockets */ k.id = e.id; k.next = b.tick + Math.round(P.cd * 60);
   }
   if (b.tick < k.at) return;
   const foe = k.id === e.id ? e : b.units.find((o) => o.id === k.id && !o.dead && o.hp > 0) ?? e;
@@ -2025,13 +2062,18 @@ function supportStep(b, u, d, fast, dt) {
 /** The ambulance heals every own unit within its range `heal` HP per second: vehicles, aircraft and emplacements too; not itself, not what is still being built or in the base.
  *  Never stacked: with several ambulances in reach a unit gets the 20 once (`u.hlt` marks the tick, the client draws from it). */
 function healStep(b, dt) {
+  for (const u of b.units) { // Kampfsanitäter: infantry that has not been hit for 5 s regenerates 3 HP/s
+    if (u.t !== "sol" || u.dead || u.home || u.hp >= u.mh || u.hp <= 0 || !b.research?.[u.team]?.sanis || b.tick - (u.ht ?? -1e9) < 300) continue;
+    u.hp = Math.min(u.mh, u.hp + 3 * dt);
+  }
   for (const m of b.units) {
     const d = UNITS[m.t];
     if (!d.heal || m.dead || m.home || m.hp <= 0 || m.empty || m.cons > 0) continue;
     for (const u of b.units) {
       if (u === m || u.team !== m.team || u.dead || u.home || u.hp <= 0 || u.cons > 0 || u.empty || u.hlt === b.tick) continue;
-      if (u.hp >= u.mh || len(u.x - m.x, u.y - m.y) > d.r) continue;
-      u.hp = Math.min(u.mh, u.hp + d.heal * dt);
+      const lz = b.research?.[m.team]?.lazarett; // Feldlazarett: 60 instead of 40 HP/s, range 500
+      if (u.hp >= u.mh || len(u.x - m.x, u.y - m.y) > (lz ? 500 : d.r)) continue;
+      u.hp = Math.min(u.mh, u.hp + d.heal * (lz ? 1.5 : 1) * dt);
       u.hlt = b.tick;
     }
   }
@@ -2188,7 +2230,7 @@ function moveNades(b, dt, ev) {
     if (s.t < s.T) continue;
     s.done = 1;
     ev.push({ k: "nade", x: s.x1, y: s.y1, r: s.blast });
-    if (s.fire) { (b.fires ||= []).push({ x: s.x1, y: s.y1, r: s.blast, until: b.tick + FIRE.secs * 60, team: s.team, src: s.src }); ev.push({ k: "molfire", x: s.x1, y: s.y1, r: s.blast, T: FIRE.secs }); }
+    if (s.fire) { (b.fires ||= []).push({ x: s.x1, y: s.y1, r: s.blast, until: b.tick + (b.research?.[s.team]?.molo ? 7 : FIRE.secs) * 60, team: s.team, src: s.src, dps: b.research?.[s.team]?.molo ? 25 : FIRE.dps }); ev.push({ k: "molfire", x: s.x1, y: s.y1, r: s.blast, T: FIRE.secs }); }
     cityBlast(b, s.x1, s.y1, s.core, s.dm * 4, ev);
     for (const o of b.units) {
       if ((o.team === s.team && !s.ff) || o.dead || o.home || UNITS[o.t].air) continue;
@@ -2202,6 +2244,19 @@ function moveNades(b, dt, ev) {
   }
   b.nades = b.nades.filter((s) => !s.done);
   burnFires(b, dt);
+  mineStep(b, ev);
+}
+/** Sprengfallen (Rebels): an own vehicle wreck blows once, 300 damage to every enemy ground unit within 100, as soon as an enemy comes nearer than 100. */
+export const MINE = { r: 100, dm: 300 };
+function mineStep(b, ev) {
+  if (!b.research || !(b.research[0]?.spreng || b.research[1]?.spreng)) return;
+  for (const w of b.units) {
+    if (!w.dead || w.boom || w.home || !REPAIRABLE.has(w.t) || !b.research[w.team]?.spreng) continue;
+    if (!b.units.some((o) => o.team !== w.team && !o.dead && !o.home && o.hp > 0 && !UNITS[o.t].air && !UNITS[o.t].wire && len(o.x - w.x, o.y - w.y) < MINE.r)) continue;
+    w.boom = true;
+    ev.push({ k: "rkthit", x: w.x, y: w.y, r: MINE.r, team: w.team });
+    for (const o of b.units) if (o.team !== w.team && !o.dead && !o.home && !UNITS[o.t].air && !UNITS[o.t].wire && len(o.x - w.x, o.y - w.y) < MINE.r + UNITS[o.t].rad * 0.5) damage(b, o, MINE.dm, "mine");
+  }
 }
 
 /** Molotov fires: each ground unit standing in any fire loses FIRE.dps (15) HP per second, once however many fires cover it (no stacking). */
@@ -2210,9 +2265,9 @@ function burnFires(b, dt) {
   b.fires = b.fires.filter((f) => f.until > b.tick);
   for (const o of b.units) {
     if (o.dead || o.home || UNITS[o.t].air) continue;
-    let src = null;
-    for (const f of b.fires) if (len(o.x - f.x, o.y - f.y) - UNITS[o.t].rad * 0.5 <= f.r) { src = f.src; break; }
-    if (src !== null) damage(b, o, FIRE.dps * dt, src);
+    let src = null, dps = FIRE.dps;
+    for (const f of b.fires) if (len(o.x - f.x, o.y - f.y) - UNITS[o.t].rad * 0.5 <= f.r) { src = f.src; dps = f.dps ?? FIRE.dps; break; }
+    if (src !== null) damage(b, o, dps * dt, src);
   }
 }
 
@@ -2295,7 +2350,7 @@ function thrown(o, x, y) {
 
 /** Blast of a tank shell around the point where it burst; `hit` already took the full shell. */
 function splash(b, s, x, y, hit, ev) {
-  const sp = s.mas ? MAS_SPLASH : TANK_SPLASH;
+  const sp = s.mas && b.research?.[s.team]?.stahl ? { ...MAS_SPLASH, r: MAS_SPLASH.r * 1.2 } : s.mas ? MAS_SPLASH : TANK_SPLASH; // Schwerer Stahl: +20 % splash radius
   if (ev) cityBlast(b, x, y, sp.r + 20, s.dm, ev);
   for (const o of b.units) {
     if (o === hit || o.team === s.team || o.dead || o.home || UNITS[o.t].air || len(o.x - x, o.y - y) > sp.r) continue;

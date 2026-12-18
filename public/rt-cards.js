@@ -33,11 +33,12 @@ export const FORT_CARDS = ['mor', 'mg', 'pak', 'camp', 'wire', 'tun', 'tex'];
 /** Emplacements that only one faction can place (the Rebels' tunnel). Without a faction (tutorial, tests) they are closed. */
 export const FORT_FACTION = { tun: 'freedom', tex: 'freedom' };
 export const fortOpen = (key, faction) => !FORT_FACTION[key] || FORT_FACTION[key] === faction;
-/** Research that only pays for some factions (Ben 17.12.2026): the Hoodlum's workshop helps everyone who fires the Uzi (the cartel and the recruits of Krasny Vektor). Without a faction (tutorial, tests) everything is open. */
-export const RESEARCH_FACTIONS = { diy: ['cartel'], gazprom: ['krasny'], recruit: ['freedom'], koks: ['cartel'], warhead: ['krasny'] };
-/** Research a faction cannot use: the doping for workers is useless to the Cartel, which has none. */
-export const RESEARCH_NOT = { stim: ['cartel'] };
-export const researchOpen = (key, faction) => !faction || ((!RESEARCH_FACTIONS[key] || RESEARCH_FACTIONS[key].includes(faction)) && !RESEARCH_NOT[key]?.includes(faction));
+/** Which research a faction has: the trees of research-tree.js (concept 18.12.2026). Without a faction (tutorial, tests) everything is open. */
+import { researchOpen, RESEARCH_KEYS } from './research-tree.js';
+export { researchOpen };
+const FACS = ['aegis', 'cartel', 'krasny', 'freedom', 'aurora'];
+/** key -> the factions that have it, for the keys that not every faction has (the unit overview). */
+export const RESEARCH_FACTIONS = Object.fromEntries(RESEARCH_KEYS.map((k) => [k, FACS.filter((f) => researchOpen(k, f))]).filter(([, l]) => l.length < FACS.length));
 
 /** Price of one card: soldier + weapon for ak/pzf/sg; otherwise the machine plus its crew at the soldier price (A8). */
 export function cardPrice(key) {
@@ -58,10 +59,13 @@ export const chipPrice = (key) => CHIP_PRICE[key] ?? 0;
 export const SCRAP_PRICE = { pkr: 1000, plz: 1200, dhe: 800, tec: 400 };
 export const scrapPrice = (key) => SCRAP_PRICE[key] ?? 0;
 /** What a side pays for a unit card: its faction can give a discount (a faction mod or the Rebels' research: 20 %, money and chips). The base price stays in cardPrice/chipPrice. */
-export const RECRUIT = 0.8; // the Rebels' research 'recruit': every unit card 20 % cheaper, in money and in microchips (Ben 17.12.2026)
-export const unitPrice = (key, fac, res) => Math.round(cardPrice(key) * facMods(fac).disc * (res?.recruit ? RECRUIT : 1));
-export const unitScrap = (key, fac, res) => fac !== 'freedom' ? 0 : Math.round(scrapPrice(key) * facMods(fac).disc * (res?.recruit ? RECRUIT : 1));
-export const unitChips = (key, fac, res) => Math.round(chipPrice(key) * facMods(fac).disc * (res?.recruit ? RECRUIT : 1));
+export const RECRUIT = 0.85; // the Rebels' research 'recruit': every unit card 15 % cheaper, in money, chips and scrap (concept 18.12.2026: was 20 % for 300,000, now 15 % for 500,000)
+const JUNTA = new Set(['apc', 'shm', 'hal']); // the Cartel's research 'junta': these three cost 15 % less
+const cut = (key, res) => (res?.recruit ? RECRUIT : 1) * (res?.junta && JUNTA.has(key) ? 0.85 : 1);
+export const unitPrice = (key, fac, res) => Math.round(cardPrice(key) * facMods(fac).disc * cut(key, res));
+export const unitScrap = (key, fac, res) => fac !== 'freedom' ? 0 : Math.round(scrapPrice(key) * facMods(fac).disc * cut(key, res) * (res?.koenige && SCRAP_VEH.has(key) ? 0.75 : 1)); // 'koenige' (Schrottkönige): vehicle cards 25 % less scrap
+const SCRAP_VEH = new Set(['tec', 'pkr', 'plz', 'dhe']);
+export const unitChips = (key, fac, res) => Math.round(chipPrice(key) * facMods(fac).disc * cut(key, res) * (res?.liefer ? 0.85 : 1)); // 'liefer' (Lieferverträge): all chip prices −15 %
 
 const OWN = { de: { ak: 'Sturm\u00adsoldat', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grena\u00addier', jav: 'Javelin', tec: 'Technical', bik: 'Macheten-Biker', snk: 'Ochotnik', gue: 'Guerillero', dhe: 'DIY-Helikopter', gur: 'Berittener Guerillero', mol: 'Molotow-Werfer', rkt: 'Panzerfaust', rpg: 'RPG-Schütze', vol: 'K2-Volga', tgr: 'Tigr', apc: 'B\u00fafalo', shm: 'Matador', hal: 'Halc\u00f3n', eli: 'Elitesoldat', smu: 'Schmuggler', erp: 'Schutzgelderpresser', nar: 'Narco-Pickup', bos: 'Kartellboss', bsv: 'Boss-SUV', vos: 'Vostok-7', grb: 'Tunnelgräber', tun: 'Tunnel', tex: 'Großer Tunnelausgang', tux: 'Tunnelausgang', rek: 'Rekruten-Trupp', lob: 'Lobster', btr: 'BTR-97', bab: 'Babushka', zar: 'Zar', rsn: 'Heckenschütze', pkr: 'Panzerkarre', plz: 'Planierpanzer', med: 'Sanitäts-LKW', rad: 'Radar-LKW', sg: 'Schrot', bmb: 'Bomber', dro: 'Cobra', mini: 'Mosquito', pak: 'Panzer\u00adabwehr', strike: 'Luft\u00adschlag', emp: 'EMP', gunship: 'Gunship', nuke: 'Atom\u00adbombe', flame: 'Scorcher', snp: 'Scharf\u00adschütze', mgx: 'Befestigtes MG-Nest', camp: 'Sammellager', wire: 'Stacheldraht' }, en: { wire: 'Barbed wire', nuke: 'Atom bomb', gunship: 'Gunship', emp: 'EMP', mgx: 'Fortified MG nest', ak: 'Assault trooper', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grenadier', bmb: 'Bomber', dro: 'Cobra', mini: 'Mosquito', jav: 'Javelin', tec: 'Technical', bik: 'Machete Biker', snk: 'Ochotnik', gue: 'Guerrillero', dhe: 'DIY helicopter', gur: 'Mounted Guerrillero', mol: 'Molotov thrower', rkt: 'Panzerfaust', rpg: 'RPG trooper', vol: 'K2-Volga', tgr: 'Tigr', apc: 'B\u00fafalo', shm: 'Matador', hal: 'Halc\u00f3n', eli: 'Elite soldier', smu: 'Smuggler', erp: 'Racketeer', nar: 'Narco pickup', bos: 'Cartel boss', bsv: 'Boss SUV', vos: 'Vostok-7', grb: 'Tunnel digger', tun: 'Tunnel', tex: 'Large tunnel exit', tux: 'Tunnel exit', rek: 'Recruit squad', btr: 'BTR-97', bab: 'Babushka', zar: 'Zar', rsn: 'Rebel marksman', pkr: 'Armoured jalopy', plz: 'Dozer tank', med: 'Field ambulance', rad: 'Radar truck', sg: 'Shotgun', strike: 'Air strike', flame: 'Scorcher', snp: 'Sniper', camp: 'Rally camp' } };
 

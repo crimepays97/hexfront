@@ -79,7 +79,8 @@ export function houseStep(b, ev) {
       if (h.own[k] === t) { h.cs[k] = 0; h.ct[k] = -1; continue; }
       if (h.ct[k] !== t) { h.ct[k] = t; h.cs[k] = 0; }
       h.cs[k] += dt;
-      if (h.cs[k] >= HOUSE.secs - 1e-6) {
+      const need = HOUSE.secs * (b.research?.[h.own[k]]?.pakt ? 1.5 : 1) * (b.research?.[t]?.pakt ? 2 / 3 : 1); // Hausbesitzer-Pakt: 4.5 s against its owner, 2 s for him
+      if (h.cs[k] >= need - 1e-6) {
         h.own[k] = t; h.ct[k] = -1; h.cs[k] = 0; h.kn[t][k] = t;
         houseTaken(b, k, t);
         const c = city[h.ids[k]];
@@ -157,8 +158,9 @@ export function extortPay(b, dt, rate, ev) {
   if (!h || !h.ids.length) return;
   for (const u of b.units) {
     if (!collecting(b, u)) continue;
-    u.xp = (u.xp ?? 0) + rate * dt;
-    if (ev && u.xp >= rate * EXT_SHOW - 1e-6) { ev.push({ k: "bounty", team: u.team, id: u.id, x: u.x, y: u.y, air: 0, amount: Math.round(u.xp) }); u.xp = 0; } // the +N over his head, every 5 s
+    const rt = typeof rate === "function" ? rate(u.team) : rate;
+    u.xp = (u.xp ?? 0) + rt * dt;
+    if (ev && u.xp >= rt * EXT_SHOW - 1e-6) { ev.push({ k: "bounty", team: u.team, id: u.id, x: u.x, y: u.y, air: 0, amount: Math.round(u.xp) }); u.xp = 0; } // the +N over his head, every 5 s
   }
 }
 /** Is the Cartel boss of this team moved in (alive, in his house, the house still his)? Income and rate of fire read this. */

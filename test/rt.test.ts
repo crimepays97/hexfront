@@ -988,7 +988,7 @@ describe("fortification levels", () => {
     expect(nest().lv).toBe(2);
     expect(nest().mh).toBeCloseTo(hp0 * 1.35, 3);
     expect(rtApply(b, 0, { type: "research", key: "fort3" })).toBeNull();
-    rtAdvance(b, b.tick + RT.researchTicks + 2);
+    rtAdvance(b, b.tick + RT.researchTicks * 1.5 + 2); // tier II: 30 s
     expect(nest().lv).toBe(3);
     expect(nest().mh).toBeCloseTo(hp0 * 1.8, 3);
     expect(cardPrice("mg")).toBe(price);
