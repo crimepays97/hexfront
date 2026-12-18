@@ -195,5 +195,5 @@ body.menu #hud{z-index:12}
 #start .st-ver{position:absolute;left:14px;bottom:10px;font-size:11px;letter-spacing:.12em;opacity:.55;pointer-events:none}
 
 /* notice for testers under the Discord link (Bene 18.12.2026) */
-#start .st-note{grid-column:1/-1;margin:6px auto 0;max-width:640px;text-align:center;font-size:clamp(12px,1.1vw,14px);line-height:1.5;color:var(--tx,#f3e7c4);opacity:.85}
+#start .st-note{grid-column:1/-1;position:sticky;bottom:0;z-index:2;box-sizing:border-box;width:100%;margin:6px auto 0;padding:10px 14px;max-width:640px;background:rgba(8,12,16,.96);border:1px solid var(--ln);text-align:center;font-size:clamp(12px,1.1vw,14px);line-height:1.5;color:var(--tx,#f3e7c4);opacity:.85}
 #start .st-note b{letter-spacing:.06em}
