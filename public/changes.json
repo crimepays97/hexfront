@@ -2644,7 +2644,7 @@
     {
       "id": "hoodlum-sound",
       "status": "test",
-      "version": 324,
+      "version": 325,
       "theme": "Ton",
       "icon": "sound",
       "title": "Neues Hoodlum-Waffengeräusch",
@@ -2660,6 +2660,32 @@
         {
           "sha": "04d8cfe",
           "text": "Hoodlum-Waffengeräusch als nahtlose Schleife"
+        },
+        {
+          "sha": "1d28029",
+          "text": "Hoodlum 3 Schaden alle 0,1 s"
+        }
+      ],
+      "history": [
+        {
+          "id": "hoodlum-feuerrate",
+          "version": 325,
+          "theme": "Einheiten",
+          "icon": "uzi",
+          "title": "Hoodlum: 3 Schaden alle 0,1 s",
+          "what": "Der Hoodlum feuert doppelt so schnell (alle 0,1 s statt 0,2 s) und macht dafür 3 statt 4 Schaden. Aus 20 werden 30 Schaden pro Sekunde, passend zum Dauerfeuer-Klang.",
+          "try": "Hoodlum-Karte ansehen: Feuerrate 0,1 s, Schaden 3. Im Gefecht feuert er sichtbar schneller.",
+          "why": "Bene: Balance.",
+          "details": [
+            "Schaden 4 → 3, Feuerrate 0,2 → 0,1 s",
+            "DIY-Forschung: +20 % Feuerrate wie bisher"
+          ],
+          "commits": [
+            {
+              "sha": "1d28029",
+              "text": "Hoodlum 3 Schaden alle 0,1 s"
+            }
+          ]
         }
       ]
     }
