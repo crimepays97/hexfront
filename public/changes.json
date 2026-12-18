@@ -2783,6 +2783,29 @@
       ]
     },
     {
+      "id": "ein-wind",
+      "status": "test",
+      "version": 370,
+      "theme": "Optik",
+      "icon": "🌬️",
+      "title": "Ein Wind für alles: Fahnen wehen, Böen kommen und gehen",
+      "what": "Es gibt jetzt einen gemeinsamen Wind mit langsamen Böen. Palmen, Gras, Wäsche, Markisen, die Fahnen auf den Häusern, die Fahnen in der Basis und der Rauch aus den Schornsteinen bewegen sich alle in dieselbe Richtung und werden gemeinsam stärker und schwächer. Die Fahnen auf den Häusern sind kein steifes Brett mehr: Der Stoff schlägt Wellen, das freie Ende flattert am stärksten.",
+      "try": "In die Stadt zoomen und eine Minute zusehen: Fahnen, Wäsche und Palmen bewegen sich gemeinsam, mal stärker, mal schwächer. Dann in den Optionen den Performance-Modus einschalten: Alles steht still.",
+      "why": "Vorher bewegte sich jedes Ding für sich und immer gleich stark. Ein gemeinsamer Wind lässt die Welt wie einen Ort wirken.",
+      "details": [
+        "Reine Optik: Der Wind hängt an der Uhr des Browsers, nicht am Spiel. An den Spielregeln ändert sich nichts.",
+        "Bildrate in der Stadt mit 150 Einheiten gemessen: vorher 4,6 ms je Bild, nachher 4,4 bis 4,8 ms (kein messbarer Unterschied).",
+        "Die Fahnen wehen in der Grafikkarte, nicht einzeln im Prozessor. Im Performance-Modus ist der Wind aus.",
+        "Bestandsaufnahme der ganzen Welt (164 Arten von Gebäuden und Dingen) steht in docs/packages/modell-ueberarbeitung.md."
+      ],
+      "commits": [
+        {
+          "sha": "8693c3e",
+          "text": "Gemeinsamer Wind mit Böen, Stoffwelle der Haus-Fahnen, Rauch und Basis-Fahnen folgen dem Wind."
+        }
+      ]
+    },
+    {
       "id": "modelle-aus-einem-guss",
       "status": "test",
       "version": 367,
