@@ -30,6 +30,11 @@
           "k": "new",
           "de": "HQ: Licht von Schüssen und Explosionen, Sonnenstrahlen, Hitzeflimmern, Farbkorrektur.",
           "en": "HQ: light from shots and blasts, sun rays, heat haze, colour grading."
+        },
+        {
+          "k": "chg",
+          "de": "Rebellen: bis zu 3 große Tunnelausgänge, anklicken wählt den Spawn-Punkt.",
+          "en": "Rebels: up to 3 large tunnel exits, click one to choose the spawn point."
         }
       ]
     },
