@@ -646,6 +646,41 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       k.cyl(20, -30, 9, 71, 7, DK); k.box(16, 48, 24, 24, 71, 10, '#c9bf9f'); // roof vent and air conditioner
       for (const [x, y, c] of [[-48, 40, RUST], [-52, 56, '#3f6b3a'], [-46, 70, RUST]]) k.cyl(x, y, 9, 4, 22, c); // barrels
       for (const x of [-40, 40]) k.cyl(x, -112, 2, 4, 40, DK); k.box(0, -112, 90, 26, 44, 3, '#b9b19a'); // canopy over the front
+      // detail at the level of the other yard buildings (docs/packages/modell-ueberarbeitung.md, W2): running gear, fittings, the cooking place under the canopy, gas and chemicals
+      const TYRE = '#1c1c1e', HUB = '#8f8f88', GLASSW = '#bfe0d8', PROP = '#c8ccd0', YEL = '#d8b53a', BLUE = '#2f5f8a';
+      for (const s of [-1, 1]) {
+        for (const y of [-52, 48]) { k.box(s * 37.4, y, 1.2, 12, 9, 12, HUB); k.box(s * 38.2, y, 0.8, 4, 13, 4, DK); k.box(s * 34, y, 5, 30, 26, 3, '#cfc4a5'); } // hub caps and wheel arches
+        k.box(s * 34.4, -10, 0.8, 38, 38.5, 1.6, '#f3ead0'); k.box(s * 34.4, -10, 0.8, 38, 60, 1.6, '#f3ead0'); k.box(s * 34.4, 38, 0.8, 26, 38.5, 1.6, '#f3ead0'); k.box(s * 34.4, 38, 0.8, 26, 60, 1.6, '#f3ead0'); // window frames
+        k.box(s * 34.6, -19, 0.6, 12, 40.5, 19, '#c7b98e'); k.box(s * 34.6, 44, 0.6, 9, 40.5, 19, '#c7b98e'); // drawn curtains
+        k.box(s * 34.2, 0, 1, 150, 16, 2, RUST); k.box(s * 34.3, 62, 0.8, 16, 20, 9, RUST); // rust along the sill and a rust patch
+        k.box(s * 30, -100.5, 5, 2, 24, 5, '#f2eac4'); k.box(s * 30, 86.5, 5, 2, 30, 6, '#8e2a20'); // headlamps and tail lights
+        k.box(s * 20, 0, 3, 140, 9, 4, DK); // frame rails under the body
+      }
+      k.box(0, -101, 66, 4, 12, 6, '#8f8f88'); k.box(0, 87, 62, 4, 12, 6, '#8f8f88'); k.box(0, 89.4, 16, 1, 20, 7, '#e8e4d4'); // bumpers and number plate
+      k.box(35.8, -47, 1.2, 3, 32, 2, DK); k.box(40, -56, 8, 20, 8, 3, '#8f8f88'); k.box(46, -56, 6, 18, 3, 3, '#8f8f88'); // door handle, two steps
+      k.box(35.6, -56, 0.8, 12, 38, 11, WN); k.box(0, -99.6, 1.5, 4, 30, 18, '#d9cfb3'); // door window, windscreen post
+      for (const y of [-60, -20, 20, 60]) k.box(0, y, 60, 2.5, 71, 2, '#a89f84'); for (const x of [-27, 27]) k.box(x, 0, 2.5, 124, 72.5, 2, '#a89f84'); // roof rack
+      for (const y of [-58, -44]) { k.cyl(22, y, 6, 74.5, 16, PROP); k.cyl(22, y, 3, 90.5, 3, DK); } k.box(22, -51, 3, 20, 82, 2, DK); // two propane bottles strapped on the rack
+      k.box(-22, -56, 18, 26, 74.5, 9, BLUE); k.box(-22, -56, 19, 27, 83.5, 1.5, '#e8e4d4'); k.box(-20, -24, 16, 22, 74.5, 7, '#6b512c'); // plastic drum container and a crate on the rack
+      k.cyl(-14, 20, 9, 71, 4, DK); for (const z of [84, 98]) k.cyl(-14, 20, 7.8, z, 2, '#5a656d'); k.box(-14, 31, 1.5, 22, 96, 1.5, DK); k.box(-14, 42, 1.5, 1.5, 71, 26, DK); // chimney collar, clamps and a stay
+      for (let z = 20; z <= 62; z += 7) k.box(26, 86.6, 14, 1.2, z, 1.2, '#8f8f88'); for (const x of [19, 33]) k.box(x, 86.6, 1.2, 1.2, 14, 54, '#8f8f88'); // ladder at the rear
+      k.cyl(-30, 60, 7, 71, 1.5, '#d9dcd8'); k.cyl(-30, 60, 1.2, 71, 8, DK); // small dish on the roof
+      // under the canopy: the cooking table with glassware, a burner, crates and chairs
+      k.box(0, -118, 44, 14, 18, 2, '#8a6a3c'); for (const [x, y] of [[-20, -123], [20, -123], [-20, -113], [20, -113]]) k.box(x, y, 2, 2, 4, 14, '#6b512c'); // table
+      k.cyl(-12, -118, 4, 20, 7, GLASSW); k.cyl(-12, -118, 1.4, 27, 5, GLASSW); k.cyl(-2, -120, 3, 20, 5, '#9fd0e8'); k.cyl(-2, -120, 1.1, 25, 6, '#9fd0e8'); k.cyl(8, -116, 2.4, 20, 10, GLASSW); // flasks and a cylinder
+      k.box(15, -119, 8, 8, 20, 3, DK); k.cyl(15, -119, 3, 23, 5, '#b7bcc0'); k.box(-6, -116, 12, 1.2, 26, 1.2, PROP); // burner with a pot, a glass tube between the flasks
+      k.cyl(30, -116, 5, 4, 16, PROP); k.cyl(30, -116, 2, 20, 3, DK); k.box(24, -117, 10, 1.4, 16, 1.4, '#2a2a2a'); // gas bottle with its hose to the burner
+      for (const x of [-34, 36]) { k.box(x, -121, 10, 10, 4, 9, '#d9d6c8'); k.box(x * 1.14, -121, 1.6, 10, 13, 10, '#d9d6c8'); } // two plastic chairs
+      k.box(0, -112, 92, 28, 46.5, 1, BR); for (const x of [-40, 40]) k.box(x, -105, 2, 14, 43, 2, DK); // canopy edge strip and its struts to the camper
+      // the chemicals: more drums with lids and bands, canisters, sacks, a generator with its cable, a waste pit
+      for (const [x, y, c] of [[-48, 40, RUST], [-52, 56, '#3f6b3a'], [-46, 70, RUST]]) { k.cyl(x, y, 9.4, 25.5, 1.2, DK); k.cyl(x, y, 9.3, 11, 1.2, DK); k.cyl(x, y, 9.3, 18, 1.2, DK); } // lids and bands of the barrels
+      for (const [x, y, c] of [[-62, 26, BLUE], [-66, 44, BLUE], [-64, 84, YEL]]) { k.cyl(x, y, 8, 4, 20, c); k.cyl(x, y, 8.3, 23, 1.2, DK); }
+      k.cyl(-50, 92, 9, 4, 10, RUST); k.box(-50, 96, 12, 5, 4, 1.4, '#55602c'); // a tipped half drum and the spill beside it
+      for (const [x, y] of [[-48, 10], [-56, 4], [-50, -2]]) { k.box(x, y, 7, 5, 4, 10, YEL); k.box(x, y, 3, 2, 14, 2, DK); } // canisters
+      for (const [x, y, z] of [[52, 30, 4], [52, 44, 4], [53, 37, 10]]) k.box(x, y, 12, 13, z, 6, '#c9bf9f'); // sacks
+      k.box(54, 70, 18, 26, 4, 14, '#3f6b3a'); k.box(54, 70, 20, 28, 18, 2, DK); k.cyl(54, 62, 2, 20, 8, DK); k.box(45.5, 70, 1.2, 14, 9, 6, DK); k.box(40, 70, 10, 1.6, 4, 1.6, '#2a2a2a'); // generator with exhaust, panel and cable
+      k.box(60, -30, 22, 30, 4, 1.2, '#55602c'); k.box(60, -30, 26, 34, 4, 0.6, '#8f8a72'); // stained ground where the waste goes
+      k.box(-36.4, -70, 1.2, 14, 30, 16, '#d8b53a'); k.box(-37.2, -70, 0.6, 3, 34, 9, DK); // warning sign on the wall
       fx.blink(-14, 20, 125, '#b8e03a', tm + 1.3);
     });
     site('sat', sat[tm] ? (k, g) => { // satellite station: a radio telescope - truss pedestal with stairs, a yoke, a big tilted dish with a ribbed back and a feed on four legs
