@@ -1,13 +1,155 @@
 # High-Quality-Modus und Texturen
 
-**Problem:** Es gibt nur einen Performance-Modus. Texturen der Gebäude (Basis und Stadt) sind aus Canvas-Mustern gezeichnet und wirken nicht wie echte Materialien.
-**Intent:** Wer einen starken Rechner hat, bekommt ein deutlich schärferes, realistischeres Bild; der Performance-Modus bleibt der Gegenpol.
-**Goal:** Option „High-Quality-Modus“ in den Optionen (schließt den Performance-Modus aus). Mit `HQ.on` bringen Gebäude realistische Materialien (Sandstein, Holz, Stoff, Metall, Putz …).
+**Problem:** Die Gebäude (Basis und Stadt) wirken flach, nicht wie echte Materialien. Befund beim Lesen des Codes (18.12.2026): Es gibt an den Gebäuden keine Canvas-Muster. Die Stadt besteht aus flach schattierten Dreiecken mit einer Farbe je Ecke, ohne Texturkoordinaten (`world-kit.js`). Die Basis besteht aus einfarbigen Teilen (`models3d.js` `mat()`) und Teilen mit Eckenfarben (`base-*.js`).
+**Intent:** Im High-Quality-Modus (`HQ.on` in `public/perf.js`) zeigen alle Gebäude echte Oberflächen. Normalmodus und Performance-Modus bleiben Bild für Bild gleich.
+**Goal:** Jedes Material an einem Gebäude hat im HQ-Modus eine echte Oberfläche (Farbdetail, Unebenheit, Glanz), nahtlos, ohne sichtbare Wiederholung auf Hausgröße, im gleichen Wüsten-Look. Beleg: Bilder normal gegen HQ je Gebäudegruppe, auch aus der Nähe (Zoom 14).
 
-## Stand (18.12.2026)
-- Gebaut: Option und Schalter (`HQ` in `public/perf.js`, `gfxHq` in `tablet-system.js`, `OPT.hq` in `game.js`), Wirkung im Renderer: Pixelverhältnis bis 2,5 (Grenze 6,5 Mio. Pixel statt 2,4), 4-fache Kantenglättung, volle anisotrope Filterung für alle Texturen (`setQuality` in `render3d.js`).
-- Offen: realistische Texturen selbst (Auftrag an die Fable-Sitzung, Prompt in der Antwort an Ben).
-- Nicht im Browser gesehen: das Optionsfeld im Menü (nur Syntaxprüfung und Tests).
+## Plan
+
+1. **Material je Fläche.** Der Welt-Baukasten merkt sich je Dreieck, woraus es ist (`mt(M.wood)` in `world-kit.js`, Tabelle `public/world-mats.js`, Attribut `aMat`). Die Zeichenfunktionen der Stadt setzen das Material vor jeder Teilgruppe. Prüfung: `test/hq-geo.mjs` bildet eine Prüfsumme über alle Ecken, Normalen und Farben; sie muss vor und nach dem Markieren gleich sein.
+2. **Oberfläche ohne Texturkoordinaten.** `public/hq-tex.js` legt die Bilder nach der Lage der Fläche auf (drei Blickachsen, gemischt nach der Flächenrichtung). Das Bild färbt nicht, es moduliert: Farbdetail ist ein Verhältnis um 1 und multipliziert die vorhandene Farbe. Palette, Teamfarbe, Auswahlmarkierung und das Abdunkeln plattgefahrener Dinge bleiben dadurch erhalten. Unebenheit kippt die Flächenrichtung, Glanz gibt ein Glanzlicht der Sonne (mit Schatten). Gegen sichtbare Wiederholung wird dasselbe Bild siebenmal größer schwach darübergelegt.
+3. **Nur im HQ-Modus.** Der Shader wird erst verändert und die Bilder erst geladen, wenn `HQ.on` gilt (`hqSet` aus `R.setQuality`). Beim Ausschalten werden die Bilder freigegeben und die alten Shader gelten wieder. Wechsel ohne Neuladen.
+4. **Basis.** Die Basis-Teile sagen nicht, woraus sie sind. `public/hq-base.js` liest das Material aus der Farbe: zuerst aus den Namen der Paletten in `base-*.js` (STEEL, CONC, GLASS …), sonst nach einer Faustregel. Im HQ-Modus bekommt jedes Teil eine Kopie seines Materials mit Oberfläche; beim Ausschalten kommt das Original zurück.
+5. **Bilder.** 27 Oberflächen von Poly Haven (CC0), je 1024 × 1024. `tools/hq-textures.mjs` lädt sie und rechnet je Oberfläche zwei Dateien nach `public/textures/hq/`: Farbdetail (WebP) und Unebenheit + Rauheit (JPG). Lizenzen: `docs/lizenzen-texturen.md`. Download erst nach Bens Ja.
+6. **Abnahme.** `test/world-shots.mjs` mit `HQ=1` (HQ-Modus) und `PERFMODE=1` (Performance-Modus); Bilder normal gegen HQ je Ansicht; Gegenprobe, dass Normal- und Performance-Modus pixelgleich zum Stand vorher sind; Bildrate und Texturspeicher messen.
+
+## Bestand
+
+Die vollständige Tabelle (Gebäudeteil, Datei, bisher, Material) steht in `docs/packages/hq-texturen-bestand.md`.
+
+## Stand (18.12.2026, abends)
+
+- Gebaut und auf `staging`: Material je Fläche in der ganzen Stadt, HQ-Shader, Basis-Zuordnung, 27 Oberflächen von Poly Haven (Ben: „Ja, laden“, 18.12.2026), Werkzeuge.
+- Bilder im Repo: 54 Dateien, 18,8 MB (`node tools/hq-textures.mjs build <ordner>`, letzte Zeile). Die Quellbilder (52,2 MB) liegen nicht im Repo.
+- Belegbilder: `docs/packages/hq-texturen/normal-gegen-hq.jpg` (neun Ansichten, links normal, rechts HQ) und `nah-normal-gegen-hq.jpg` (drei Nahaufnahmen).
+
+### Messwerte
+
+| Was | Wert | Befehl |
+|---|---|---|
+| Prüfsumme der Welt-Geometrie vor und nach dem Markieren | `1b726d69`, mit eingestürzten Häusern `e5e671e0` | `node test/hq-geo.mjs`, `node test/hq-geo.mjs fall` |
+| Dreiecke ohne Material | 2,7 % (Lampen, dunkle Öffnungen, Wasser) | `node test/hq-geo.mjs` |
+| Umschalten an, aus, an | 307 Stadt-Teile und 73 Basis-Teile wechseln, nach „aus“ 0 MB | `node test/hq-switch.mjs` |
+| Texturspeicher im HQ-Modus | 280 MB mit 42 Bildern (Grenze 400 MB) | `node test/hq-switch.mjs` |
+| Bildzeit, 150 Einheiten in der Stadt, 1600 × 900, Platzhalter-Bilder | normal 4,3 bis 6,9 ms, HQ 4,3 bis 5,1 ms im Mittel (über 60 Bilder je Sekunde) | `node test/world-shots.mjs perf`, mit `HQ=1` |
+| Tests | 545 von 545 | `npx vitest run` |
+
+### Offen
+
+- Gegenprobe „Normal- und Performance-Modus pixelgleich“ geht per Bildvergleich nicht: zwei gleiche Läufe weichen durch Wind und Rauch schon um 0,1 bis 3,3 % der Pixel ab (`node test/shot-diff.mjs`). Belegt ist: Geometrie unverändert, ohne HQ trägt kein Shader die Oberflächen (`hq-switch`: 0 Programme), Normalbild angesehen. Vom Performance-Modus gibt es kein Bild von vorher.
+- Bildzeit ist bei 1600 × 900 gemessen, nicht bei 1080p, und nicht auf einem schwächeren Rechner.
+- Bleiben flach: drehende Basis-Teile (Radar, Rotoren, Pumpe), halb durchsichtige Teile, fliegende Trümmer, Befestigungen, Zelte und Lager der Einheiten (MG-Nest, Sammellager; gehören zu den Einheiten-Modellen).
+- Der Boden (Sand, Straßen) ist kein Gebäude und unverändert.
+- Kein Vergleich gegen ein Referenzfoto eines Wüstenhauses (kein Foto geladen; Beurteilung nur am Bild selbst).
+- Basis: Die Zuordnung Farbe → Material ist eine Faustregel; einzelne Teile können das falsche Korn tragen.
+- Karte `hq-modus` steht nur auf `staging`, nicht auf `main` (Auftrag: nie auf `main` pushen).
+
+## Nachträge von Ben (18.12.2026): Varianz, Szenenwirkung, ganze Auswahl, färbbare Stoffe
+
+**Problem:** Eine Oberfläche je Materialname reicht nicht; liegt dasselbe Bild auf Dach, Wand und Boden, wirkt die Stadt wie tapeziert. **Intent:** Jede Fläche zeigt, was sie ist, Nachbarhäuser unterscheiden sich, Stoffe bleiben färbbar. **Goal:** Rolle vor Material, mindestens drei Fassungen je Hauptmaterial, Verwitterung in der Fläche, Abnahme als Szene.
+
+### Gebaut (ohne neue Bilder)
+
+1. **Variante je Haus** (`mv` in `world-kit.js`, zwei Bits in `aMat`): Jedes Haus trägt eine von vier Fassungen. Ein Haus nimmt die Fassung, die seine vier nächsten Nachbarn am wenigsten tragen (`city3d.js`, aus Lage und Seed, kein Zufall). Die Fassung wählt je Material ein anderes Bild, legt es größer oder kleiner (Faktor 1 · 1,3 · 0,82 · 1,12), versetzt es und tönt Wand und Dach leicht.
+2. **Verwitterung in der Fläche** (nur Wand-Materialien): Schmutz am Fuß der Wand mit unruhiger Kante, senkrechte Laufspuren, hellere Oberkanten.
+3. **Stoffe färbbar:** Stoffbilder geben nur Hell und Dunkel (Gewebe, Schmutz), nie Farbe. Die Fahnen der Häuser haben im HQ-Modus ein Gewebe; ihre Farbe bleibt die Teamfarbe. Geprüft mit drei Farbpaaren, zur Laufzeit umgeschaltet (`node test/hq-cloth.mjs <ordner>`, Bild `docs/packages/hq-texturen/stoff-teamfarben.jpg`).
+4. **Szenen:** drei komponierte Ansichten in `test/world-shots.mjs` (`alley`, `roofs`, `market-near`); Montage `docs/packages/hq-texturen/szenen-normal-gegen-hq.jpg`, Gasse groß in `gasse-hq.jpg`.
+
+### Rolle gegen Material (vier Fassungen je Rolle, Kachelgröße in Baukasten-Einheiten; ein Geschoss ist 58)
+
+| Rolle | Material | Bild je Fassung 0 · 1 · 2 · 3 | Kachel |
+|---|---|---|---|
+| Wand (Hausputz) | plaster | clay_plaster · yellow_plaster · beige_wall_001 · plastered_wall_04 | 70 |
+| Wand alt, Flicken, Sockel | plasterOld | rough_plaster_broken · damaged_plaster · worn_cracked_plaster · rough_plaster_brick_04 | 90 |
+| Brüstung, Mauerkrone, Treppenwange | plasterCrack | cracked_concrete · worn_cracked_plaster · rough_plaster_broken · damaged_plaster | 55 |
+| Lehmziegel (Gartenmauer, freiliegende Stellen) | mudbrick | white_sandstone_bricks_03 · mixed_brick_wall · brick_wall_10 · rough_plaster_brick_04 | 50 |
+| Gewände, Simse, Stufen | sandstone | sandstone_blocks_05 · large_sandstone_blocks · patterned_clay_wall · white_sandstone_bricks_03 | 60 |
+| Flachdach | roofFlat | dry_ground_01 · gravelly_sand · dry_ground_01 · sandstone_cracks | 70 |
+| Boden: Pflaster, Brunnenrand | paving | cobblestone_floor_08 · cobblestone_floor_08 · cobblestone_floor_08 · cobblestone_floor_08 | 60 |
+| Boden: Sand, Sandwehen | sand | gravelly_sand · gravelly_sand · gravelly_sand · gravelly_sand | 70 |
+| Fels, Trümmerbrocken | rock | sandstone_cracks · sandstone_cracks · sandstone_cracks · sandstone_cracks | 60 |
+| Altes Holz (Türen, Balken) | woodOld | weathered_planks · old_planks_02 · brown_planks_05 · wooden_gate | 46 |
+| Bretter (Kisten, Stände) | woodPlank | weathered_brown_planks · raw_plank_wall · brown_planks_05 · old_planks_02 | 40 |
+| Bemaltes Holz (Läden) | woodPaint | wood_peeling_paint_weathered · wood_shutter · wood_peeling_paint_weathered · wooden_gate | 44 |
+| Stoff (Markisen, Wäsche, Fahnen) | cloth | rough_linen · hessian_380 · rough_linen · hessian_380 | 14 |
+| Grober Stoff (Zelte, Planen, Säcke) | canvas | hessian_380 · rough_linen · hessian_380 · hessian_380 | 16 |
+| Basis: glatte Wand | wallBase | concrete_wall_008 · concrete_wall_008 · concrete_wall_008 · concrete_wall_008 | 120 |
+| Basis: Beton | concrete | dirty_concrete · dirty_concrete · dirty_concrete · dirty_concrete | 100 |
+
+### Bild gegen Einsatzort (aus `public/world-mats.js` erzeugt)
+
+| Bild | verbaut in Material |
+|---|---|
+| clay_plaster | plaster, clay |
+| rough_plaster_broken | plasterOld, plasterCrack |
+| cracked_concrete | plasterCrack |
+| white_sandstone_bricks_03 | mudbrick, sandstone |
+| sandstone_blocks_05 | sandstone |
+| sandstone_cracks | rock, roofFlat |
+| dirty_concrete | concrete |
+| concrete_floor_worn_001 | concreteFloor |
+| weathered_planks | woodOld |
+| weathered_brown_planks | woodPlank |
+| raw_plank_wall | woodPlank, woodNew |
+| wood_peeling_paint_weathered | woodPaint |
+| rough_linen | cloth, canvas |
+| hessian_380 | cloth, canvas |
+| dirty_carpet | rug |
+| green_metal_rust | metalPaint |
+| rusty_metal_02 | rust |
+| corrugated_iron_02 | corrugated |
+| rusty_metal_sheet | steel |
+| dry_ground_01 | roofFlat, ash |
+| clay_roof_tiles_02 | rooftile |
+| gravelly_sand | roofFlat, sand |
+| cobblestone_floor_08 | paving |
+| brown_leather | leather |
+| thatch_roof_angled | straw, leaf |
+| rubberized_track | rubber |
+| palm_tree_bark | bark |
+| worn_cracked_plaster | plasterOld, plasterCrack |
+| patterned_clay_wall | sandstone |
+| damaged_plaster | plasterOld, plasterCrack |
+| yellow_plaster | plaster |
+| beige_wall_001 | plaster |
+| plastered_wall_04 | plaster |
+| large_sandstone_blocks | sandstone |
+| brick_wall_10 | mudbrick |
+| mixed_brick_wall | mudbrick |
+| rough_plaster_brick_04 | plasterOld, mudbrick |
+| concrete_wall_008 | wallBase |
+| brown_planks_05 | woodOld, woodPlank |
+| old_planks_02 | woodOld, woodPlank |
+| wooden_gate | woodOld, woodPaint |
+| wood_shutter | woodPaint |
+
+### Kritische Runde (drei Stellen, die am ehesten billig wirkten)
+
+1. Mauerkronen mit riesigen Rissen wie Marmor: Kachel von 80 auf 55, Farbdetail von 0,8 auf 0,65.
+2. Dächer aller Häuser von oben gleich braun: Dächer werden jetzt je Fassung getönt und tragen drei verschiedene Bilder.
+3. Fensterscheiben zu hell und blau: Himmelsspiegelung halbiert. Bleibt sichtbar bläulicher als im Normalmodus.
+
+### Stand nach dem zweiten Download (18.12.2026, Ben: „Ja, laden“)
+
+- Alle 15 fehlenden Bilder aus Bens Auswahl sind geladen und verbaut: jetzt 42 Bilder, 84 Dateien, 26,5 MB im Repo (`node tools/hq-textures.mjs build <ordner>`, letzte Zeile). Jedes Bild hat einen Einsatzort (Tabelle oben).
+- Texturspeicher im HQ-Modus: 280 MB (`node test/hq-switch.mjs`). Farbdetail bleibt 1024 × 1024, Unebenheit und Rauheit werden beim Laden auf 512 × 512 verkleinert.
+- Neues Material `wallBase` für die glatten sandfarbenen Wände der Basis (Bild concrete_wall_008).
+- `tools/hq-textures.mjs` lädt und rechnet nur noch, was in `public/textures/hq/` fehlt.
+- Fehler beim Einbau: Die 27 ersten Quellbilder (52,2 MB) wurden einmal versehentlich erneut geladen und sofort wieder gelöscht.
+
+### Offen aus den Nachträgen
+
+- Referenzfoto einer Wüstenstadt fehlt (wäre ein Download).
+- Reihe aller Stoffteile in vier Farben nebeneinander fehlt; belegt sind Fahnen und Markisen-Streifen in drei Farbpaaren.
+- Die Streifen der Fahnen-Markisen und die Fahnenmasten (Sammelnetz aus Quadern) haben kein Gewebe, weil Stoff und Holz dort ein Material teilen.
+- Gasse „aus Augenhöhe mit der Folgen-Kamera“: aufgenommen mit flacher freier Kamera (Zoom 14, Neigung 0,14), nicht mit der Folgen-Kamera.
+- Varianten gelten je Haus. Gegenstände am Boden (Kisten, Stände, Mauern) und die Basis tragen immer Fassung 0.
 
 ## DoD
-- Tests grün, Option sichtbar und exklusiv zum Performance-Modus, Screenshots der Gebäude mit und ohne HQ.
+
+- Tests grün (`npx vitest run`).
+- Prüfsumme der Welt-Geometrie unverändert (`node test/hq-geo.mjs`, auch mit `fall`).
+- Normalmodus und Performance-Modus pixelgleich zu vorher.
+- Bilder normal gegen HQ je Gebäudegruppe, nah und gesamt, Sonne und Schatten.
+- Bildrate in der Stadtmitte bei 1080p und Texturspeicher gemessen und hier notiert.
+- Lizenz je Bild in `docs/lizenzen-texturen.md`.

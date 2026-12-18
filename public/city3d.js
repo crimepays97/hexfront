@@ -9,13 +9,16 @@ import { WS } from './models3d.js';
 import { Q, H } from './sim.js';
 import { RT } from './rt.js';
 import { cityHit } from './city.js';
-import { makeWorldKit, farKit, stripKit, scaled, shade, rng as seeded } from './world-kit.js';
+import { makeWorldKit, farKit, stripKit, scaled, shade, rng as seeded, mt } from './world-kit.js';
+import { M } from './world-mats.js';
 import { buildHouse } from './world-house.js';
 import { smokeSources } from './world-fx.js';
 import * as PR from './world-props.js';
 import * as PL from './world-plants.js';
 import { KINDS, SOFT_CRUSH } from './deco.js';
 import { PERF } from './perf.js';
+import { hqMat, hqCloth } from './hq-tex.js';
+import { mv } from './world-kit.js';
 import { HOUSE, houseComplexes } from './houses.js';
 
 const DESERT = {
@@ -32,10 +35,12 @@ function plates(k, c, P) {
   const w = (2 * c.hw) / Q - 2, d = (2 * c.hh) / Q - 2, top = 2 + (c.fl >= 2 ? c.fl - 1 : c.fl) * FL, h = top - 10, z0 = 5, t = 2.4, off = 1.4, steel = '#5d6468', strap = '#2b3033', rivet = '#8d949a';
   const side = (cx, cy, len, alongX) => { // one wall: the sheet, three vertical straps, two horizontal ones, a row of rivets
     const W = alongX ? len : t, D = alongX ? t : len;
-    k.box(cx, cy, W, D, z0, h, steel);
+    mt(M.steel); k.box(cx, cy, W, D, z0, h, steel);
     const o = t / 2 + 0.5;
+    mt(M.rust);
     for (let i = -3; i <= 3; i++) { const u = (i * len) / 7.5; k.box(cx + (alongX ? u : (cx > 0 ? o : -o)), cy + (alongX ? (cy > 0 ? o : -o) : u), alongX ? 3 : 1, alongX ? 1 : 3, z0, h, strap); }
     for (const zz of [z0 + h * 0.3, z0 + h * 0.7]) k.box(cx + (alongX ? 0 : (cx > 0 ? o : -o)), cy + (alongX ? (cy > 0 ? o : -o) : 0), alongX ? len : 1, alongX ? 1 : len, zz, 3, strap);
+    mt(M.steel);
     for (let i = -6; i <= 6; i++) for (const zz of [z0 + h * 0.15, z0 + h * 0.5, z0 + h * 0.85]) { const u = (i * len) / 13.5; k.box(cx + (alongX ? u : (cx > 0 ? o + 0.4 : -o - 0.4)), cy + (alongX ? (cy > 0 ? o + 0.4 : -o - 0.4) : u), 1.2, 1.2, zz, 1.2, rivet); }
   };
   for (const s of [-1, 1]) { side(0, s * (d / 2 + off), w * 0.96, true); side(s * (w / 2 + off), 0, d * 0.96, false); }
@@ -103,28 +108,36 @@ function house(k, c, P) {
 function rubble(k, c, P) {
   const r = rng(c.seed + 77), w = (2 * c.hw) / Q, d = (2 * c.hh) / Q, cols = [...P.walls, ...P.walls, ...P.roof, P.trim], dirt = '#7d6246';
   const rise = (u, v) => Math.max(0, 1 - Math.hypot(u / w, v / d) * 1.5); // 1 in the middle, 0 at the rim: the heap is highest in the middle
+  mt(M.ash);
   k.blob(0, 0, 0, w * 0.6, d * 0.6, 2.2, P.char, r, 0.3, false, 0.12); // the ash skirt
+  mt(M.sand);
   k.blob(0, 0, 0, w * 0.47, d * 0.47, 11, shade(dirt, 0.85), r, 0.42, false, 0.2); // the heap
+  mt(M.ash);
   for (let i = 0; i < 4; i++) { const u = (r() - 0.5) * w * 0.9, v = (r() - 0.5) * d * 0.9; k.disc(u, v, 0.5, 6 + r() * 12, P.char, 7, 0.55 + r() * 0.4); } // burnt patches
   const n = Math.round(30 + (w * d) / 300);
+  mt(M.rock);
   for (let i = 0; i < n; i++) { // chunks of masonry, big and high in the middle, small ones all round
     const u = (r() - 0.5) * w * 0.94, v = (r() - 0.5) * d * 0.94, m = rise(u, v), s = 3 + r() * (6 + 12 * m * m);
     k.blob(u, v, 1 + m * 9 + s * 0.12, s * (0.75 + r() * 0.5), s * (0.75 + r() * 0.5), s * (0.35 + r() * 0.35), pick(r, cols), r, 0.6, r() < 0.4, 0.22);
   }
+  mt(M.plasterOld);
   for (let i = 0; i < 9; i++) { // fallen wall slabs, leaning on the heap
     const u = (r() - 0.5) * w * 0.75, v = (r() - 0.5) * d * 0.75, a = r() * 6.283, T = 0.25 + r() * 0.75, L = 13 + r() * 20, H = 8 + r() * 11, th = 1.4 + r() * 1.2;
     const ca = Math.cos(a), sa = Math.sin(a), cT = Math.cos(T), sT = Math.sin(T), z = rise(u, v) * 9 + H / 2 * cT + L / 2 * sT * 0.6;
     k.obox([u, v, z], [ca * L / 2 * cT, sa * L / 2 * cT, L / 2 * sT], [-sa * th, ca * th, 0], [-ca * sT * H / 2, -sa * sT * H / 2, cT * H / 2], pick(r, P.walls));
   }
+  mt(M.woodOld);
   for (let i = 0; i < 11; i++) { // beams: some lie, some stick out of the heap at a slant
     const u = (r() - 0.5) * w * 0.8, v = (r() - 0.5) * d * 0.8, a = r() * 6.283, T = 0.1 + r() * 0.65, L = 14 + r() * 26, th = 0.9 + r() * 0.5;
     const ca = Math.cos(a), sa = Math.sin(a), cT = Math.cos(T), sT = Math.sin(T), z = rise(u, v) * 8 + 1.5 + L / 2 * sT;
     k.obox([u, v, z], [ca * L / 2 * cT, sa * L / 2 * cT, L / 2 * sT], [-sa * th, ca * th, 0], [-ca * sT * th, -sa * sT * th, cT * th], r() < 0.3 ? P.dark : P.wood);
   }
+  mt(M.rooftile);
   for (let i = 0; i < 46; i++) { // roof tiles and plaster flakes
     const u = (r() - 0.5) * w * 1.05, v = (r() - 0.5) * d * 1.05, z = rise(u, v) * 9 + 0.6, a = r() * 6.283, l = 2.2 + r() * 3.4, ca = Math.cos(a), sa = Math.sin(a);
     k.tri([u, v, z], [u + ca * l, v + sa * l, z + r() * 1.6], [u - sa * l * 0.7, v + ca * l * 0.7, z + r() * 1.2], pick(r, [...P.roof, P.trim, P.walls[0]]), [u, v, z - 4]);
   }
+  mt(M.mudbrick);
   for (let i = 0; i < 4; i++) { // the remains of the walls: a broken, stepped top
     const horiz = r() < 0.5, sg = r() < 0.5 ? -1 : 1, off = (horiz ? d : w) / 2 - 2.5, len = 22 + r() * 40, segs = 5 + Math.floor(r() * 4), start = (r() - 0.5) * ((horiz ? w : d) - len), col = pick(r, P.walls);
     for (let j = 0; j < segs; j++) {
@@ -276,6 +289,7 @@ function looseExtra(k, X, Y, d, r) {
   else if (q < 0.79) note('trough', X, Y, () => PR.trough(k, X, Y, a, s)); else if (q < 0.87) { if (d > 60) note('carWreck', X, Y, () => PR.carWreck(k, X, Y, a, s)); else note('tyrePile', X, Y, () => PR.tyrePile(k, X, Y, s)); } else if (q < 0.94) note('baskets', X, Y, () => PR.baskets(k, X, Y, s)); else note('clothesLine', X, Y, () => PR.clothesLine(k, X, Y, a, s));
 }
 function ground(k, city, P, rec) {
+  mt(M.none);
   FIRES = [];
   REC = rec ? (rec.kit = k, rec) : null;
   const r = rng(4242), box = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
@@ -341,7 +355,7 @@ function ground(k, city, P, rec) {
     else if (q < 0.62) sandbags(k, X, Y, r() * 3, 3 + Math.floor(r() * 3), r);
     else if (q < 0.72) { crate(k, X, Y, r); if (r() < 0.6) crate(k, ...fx(16, 16), r); }
     else if (q < 0.8) { barrel(k, X, Y, r); if (r() < 0.5) jar(k, ...fx(14, 14), r); }
-    else if (q < 0.9) { const a = r() * 3, L = 22 + r() * 30; note('brokenWall', X, Y, () => { k.box(X, Y, L, 5, 0, 8 + r() * 14, pick(r, P.walls), -a); if (r() < 0.6) k.box(X + Math.cos(a) * L * 0.55, Y + Math.sin(a) * L * 0.55, 8 + r() * 8, 5, 0, 3 + r() * 5, pick(r, P.walls), -a); }); } // a broken wall piece
+    else if (q < 0.9) { const a = r() * 3, L = 22 + r() * 30; note('brokenWall', X, Y, () => { mt(M.mudbrick); k.box(X, Y, L, 5, 0, 8 + r() * 14, pick(r, P.walls), -a); if (r() < 0.6) k.box(X + Math.cos(a) * L * 0.55, Y + Math.sin(a) * L * 0.55, 8 + r() * 8, 5, 0, 3 + r() * 5, pick(r, P.walls), -a); }); } // a broken wall piece
     else if (q < 0.95 && d < 260) cart(k, X, Y, r() * 6, r);
     else if (d < 200) lantern(k, X, Y, r() < 0.5 ? 1 : -1, 0);
     else bush(k, X, Y, r);
@@ -463,7 +477,7 @@ export function decoLayout(city) {
 export function buildCity(city) {
   const P = DESERT, root = new THREE.Group(), items = [], M = mat('vc');
   const mesh = (geo) => { const m = new THREE.Mesh(geo, M); m.castShadow = m.receiveShadow = true; return m; };
-  const gk = stripKit(S, 1500 / Q), rec = { items: [] }, { cx, cy, fires: gf } = ground(gk, city, P, rec), WM = PL.windMaterial(), stripAt = new Map(gk.keys().map((key, n) => [key, n])); // strips of 1500 field units, so the camera skips what it does not see
+  const gk = stripKit(S, 1500 / Q), rec = { items: [] }, { cx, cy, fires: gf } = ground(gk, city, P, rec), WM = hqMat(PL.windMaterial()), stripAt = new Map(gk.keys().map((key, n) => [key, n])); // strips of 1500 field units, so the camera skips what it does not see
   const gInfo = []; // the strips of the scenery stand on the relief (Bene 15.12.): every vertex rises with the ground below it
   for (const g of gk.done()) { const gm = new THREE.Mesh(g, WM); gm.castShadow = gm.receiveShadow = true; gm.position.copy(f2w(cx, cy)); root.add(gm); const gp = gm.geometry.attributes.position; gInfo.push({ gm, gp, gy: Float32Array.from(gp.array.filter((_, j) => j % 3 === 1)), gx0: gm.position.x, gz0: gm.position.z }); }
   // performance mode: the pieces nothing has to drive round (barrels, crates, ...) are left out of the strips; the solid ones stay, they are obstacles
@@ -508,9 +522,20 @@ export function buildCity(city) {
   relief();
   const fires = [], g0 = f2w(cx, cy); // where smoke rises: every third house with a chimney cooks, and the fires and ovens on the ground
   for (const p of gf) fires.push({ x: g0.x + p[0] * S, y: p[2] * S, z: g0.z + p[1] * S, s: 1.2, c: {} });
+  // high-quality mode: every house wears one of four variants of wall, roof, wood and cloth (world-kit.js mv); a house takes the variant its nearest
+  // neighbours use least, so no two houses side by side look the same. From the place and the seed only: the same town, the same variants.
+  const variant = new Map();
   for (const c of city) {
+    const near = [...variant.keys()].map((o) => [Math.hypot(o.x - c.x, o.y - c.y), variant.get(o)]).sort((p, q) => p[0] - q[0]).slice(0, 4), score = [0, 0, 0, 0];
+    near.forEach(([, v], i) => { score[v] += 4 - i; });
+    let best = c.seed & 3; for (let j = 1; j < 4; j++) { const v = (c.seed + j) & 3; if (score[v] < score[best]) best = v; }
+    variant.set(c, best);
+  }
+  for (const c of city) {
+    mv(variant.get(c));
     const k = makeWorldKit(S), far = c.stall || OLDW ? null : farKit(S);
     if (c.stall) { const dh = (c.nx ? c.hw : c.hh) / Q; stall(k, -c.nx * dh, -c.ny * dh, c.nx, c.ny, rng(c.seed)); } else if (OLDW) house(k, c, P); else { const o = buildHouse(k, c, P, city), w = f2w(c.x, c.y); buildHouse(far, c, P, city); if (c.seed % 3 === 0) for (const p of o.smoke) fires.push({ x: w.x + p[0] * S, y: p[2] * S, z: w.z + p[1] * S, s: 1, c }); } // a stall stands on its own spot, back to the wall
+    mv(0);
     const near = new THREE.Mesh(k.done(), WM); near.castShadow = near.receiveShadow = true;
     let hb = near;
     if (far) { // two levels of detail: from FAR_AT world units on (about zoom 2.6 and further out) the house is drawn without its small parts
@@ -566,6 +591,7 @@ export function buildCity(city) {
             transformed.y -= u * u * 0.12 * max(0.0, 1.0 - uWG) * step(0.001, uWG); }`);
       };
       mt.customProgramCacheKey = () => 'flagwave';
+      hqCloth(mt); // high-quality mode: a weave on the cloth; the colour stays the instance colour (team colour, free colours)
     }
     const m = new THREE.InstancedMesh(geo, mt, Math.max(1, parts.length));
     m.setColorAt(0, white); m.count = 0; m.castShadow = true; m.frustumCulled = false; flagG.add(m);

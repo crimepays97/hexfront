@@ -3680,7 +3680,7 @@
     {
       "id": "hq-modus",
       "status": "test",
-      "version": 362,
+      "version": 380,
       "theme": "Optionen",
       "icon": "✨",
       "title": "High-Quality-Modus",
@@ -3690,10 +3690,98 @@
       "details": [
         "Auflösung bis Pixelverhältnis 2,5 statt 1,5 (Grenze 6,5 Mio. Pixel statt 2,4)",
         "4-fache Kantenglättung statt 2-fach",
-        "Volle anisotrope Filterung aller Texturen (schärfer bei flachem Blick)",
-        "Realistische Gebäudetexturen folgen in einer eigenen Sitzung"
+        "Volle anisotrope Filterung aller Texturen (schärfer bei flachem Blick)"
       ],
-      "commits": []
+      "commits": [
+        {
+          "sha": "c0e6441",
+          "text": "Unterbau: jede Fläche der Stadt kennt ihr Material, Shader für den HQ-Modus, Zuordnung für die Basis, Prüfwerkzeuge. Ohne HQ ändert sich nichts."
+        },
+        {
+          "sha": "ea84233",
+          "text": "Die 27 Oberflächen-Bilder (Poly Haven, CC0), Feinschliff an Größe und Glas, Belegbilder Normal gegen HQ."
+        },
+        {
+          "sha": "292804c",
+          "text": "Vier Fassungen je Haus, Verwitterung an Wänden, Stoffe nur als Helligkeit, Gewebe auf den Fahnen, drei Szenen-Ansichten für die Abnahme."
+        },
+        {
+          "sha": "87ba1fd",
+          "text": "15 weitere Oberflächen aus Bens Auswahl geladen und verbaut; Unebenheits-Karten kleiner, damit der Speicher reicht."
+        }
+      ],
+      "history": [
+        {
+          "id": "hq-oberflaechen",
+          "version": 376,
+          "theme": "Optionen",
+          "icon": "🧱",
+          "title": "High-Quality-Modus: echte Oberflächen an allen Gebäuden",
+          "what": "Im High-Quality-Modus zeigen Häuser, Dächer, Türen, Kisten, Stoffe, Blech und die Gebäude der Basis echte Oberflächen: Putz mit Rissen, Lehmziegel, Holzmaserung, Gewebe, Rost, Beton.",
+          "try": "Optionen: „High-Quality-Modus“ einschalten und in die Stadt zoomen (Zoom 10 bis 14). Wieder ausschalten: Das Bild muss ohne Neuladen aussehen wie vorher.",
+          "why": "Ben: Die Gebäude wirkten flach; im HQ-Modus sollen sie wie echte Materialien aussehen, ohne dass der normale oder der Performance-Modus etwas davon merkt.",
+          "details": [
+            "27 frei nutzbare Oberflächen von Poly Haven (Lizenz CC0), zusammen 18,8 MB, werden erst beim Einschalten geladen",
+            "Die Farben der Häuser, Teamfarben und Markierungen bleiben; das Bild legt nur Korn, Unebenheit und Glanz darüber",
+            "Normaler Modus und Performance-Modus laden nichts und sehen aus wie vorher",
+            "Texturspeicher im HQ-Modus: 288 MB",
+            "Noch flach: drehende Teile der Basis, MG-Nester und Lager der Einheiten, der Boden"
+          ],
+          "commits": [
+            {
+              "sha": "c0e6441",
+              "text": "Unterbau: jede Fläche der Stadt kennt ihr Material, Shader für den HQ-Modus, Zuordnung für die Basis, Prüfwerkzeuge. Ohne HQ ändert sich nichts."
+            },
+            {
+              "sha": "ea84233",
+              "text": "Die 27 Oberflächen-Bilder (Poly Haven, CC0), Feinschliff an Größe und Glas, Belegbilder Normal gegen HQ."
+            }
+          ]
+        },
+        {
+          "id": "hq-varianz",
+          "version": 377,
+          "theme": "Optionen",
+          "icon": "🏘️",
+          "title": "High-Quality-Modus: Häuser unterscheiden sich, Wände verwittern",
+          "what": "Im High-Quality-Modus trägt jedes Haus eine von vier Fassungen von Wand, Dach, Holz und Stoff; Nachbarn sehen verschieden aus. Wände haben Schmutz am Fuß, Laufspuren und hellere Oberkanten.",
+          "try": "High-Quality-Modus an, flach in eine Gasse schauen (Zoom 12 bis 14) und Nachbarhäuser vergleichen. Im Zahnrad-Menü die Teamfarbe ändern: Fahnen und Markisen-Streifen wechseln sofort die Farbe.",
+          "why": "Ben: Es soll nicht gleich oder billig aussehen; Stoffe in Teamfarbe müssen weiter funktionieren.",
+          "details": [
+            "Die Fassung eines Hauses ergibt sich aus seiner Lage: Es nimmt die, die seine vier nächsten Nachbarn am wenigsten tragen",
+            "Stoffbilder geben nur Gewebe und Schmutz, nie Farbe: jede Stofffarbe bleibt frei",
+            "Dach, Wand, Sockel und Boden tragen verschiedene Bilder"
+          ],
+          "commits": [
+            {
+              "sha": "292804c",
+              "text": "Vier Fassungen je Haus, Verwitterung an Wänden, Stoffe nur als Helligkeit, Gewebe auf den Fahnen, drei Szenen-Ansichten für die Abnahme."
+            }
+          ]
+        },
+        {
+          "id": "hq-auswahl",
+          "version": 380,
+          "theme": "Optionen",
+          "icon": "🎨",
+          "title": "High-Quality-Modus: die ganze Materialauswahl ist verbaut",
+          "what": "Im High-Quality-Modus tragen die Häuser jetzt 42 statt 27 Oberflächen: gelber, glatter und abgeplatzter Putz, alte Ziegel, große Sandsteinblöcke, gemusterter Lehm, Tor- und Ladenholz.",
+          "try": "High-Quality-Modus an und durch die Stadt zoomen: Nachbarhäuser haben sichtbar verschiedene Wände (glatt, rissig, mit freiliegenden Ziegeln).",
+          "why": "Ben: die ganze Breite der Auswahl nutzen, überall passende Sachen.",
+          "details": [
+            "15 weitere Bilder von Poly Haven (Lizenz CC0); im Repo jetzt 26,5 MB",
+            "Texturspeicher im HQ-Modus 280 MB",
+            "Jedes Bild hat einen Einsatzort; die Tabelle steht in docs/packages/hq-texturen.md",
+            "Die glatten Wände der Basis-Gebäude haben ein eigenes Bild"
+          ],
+          "commits": [
+            {
+              "sha": "87ba1fd",
+              "text": "15 weitere Oberflächen aus Bens Auswahl geladen und verbaut; Unebenheits-Karten kleiner, damit der Speicher reicht."
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "luftverkehr-ausweichen",
@@ -3799,6 +3887,53 @@
       "commits": [
         {
           "text": "Hauptmenü: Hinweis an Tester"
+        }
+      ]
+    },
+    {
+      "id": "fraktionen-spielstil",
+      "status": "test",
+      "version": 379,
+      "theme": "Menü",
+      "icon": "info",
+      "title": "Neue Spielstil-Beschreibungen der Fraktionen",
+      "what": "Die Spielstil-Sätze der vier Fraktionen in der Fraktionsauswahl und im Einheitenmenü sind neu: Terra Firma „solider Allrounder, einsteigerfreundlich, hochtechnologisiert und rohstoffintensiv“, Drogenkartell „schnelle, billige Einheiten, früh Geld horten, abhängig von Stadtkontrolle“, Krasny Vektor „schwere Fahrzeuge, rohe Feuerkraft, alles rollt, solange das Öl fließt“, Rebellen „taktisch, infanterielastig, Gegner überlisten“. Deutsch und Englisch.",
+      "try": "Fraktionsauswahl und Einheitenmenü öffnen: bei jeder Fraktion steht der neue Spielstil-Satz.",
+      "why": "Bene: neue Beschreibungen der Spielstile.",
+      "details": [
+        "LORE in public/factions.js, nur der Spielstil-Satz ersetzt, die Mechanik-Beschreibung bleibt",
+        "Nicht im Browser geprüft"
+      ],
+      "commits": [
+        {
+          "sha": "cd236aa",
+          "text": "Neue Spielstil-Beschreibungen der Fraktionen"
+        },
+        {
+          "sha": "0c53683",
+          "text": "Spielstil fett, eine Leerzeile Abstand"
+        }
+      ],
+      "history": [
+        {
+          "id": "fraktionen-spielstil-2",
+          "version": 379,
+          "theme": "Menü",
+          "icon": "info",
+          "title": "Spielstil fett, eine Leerzeile Abstand",
+          "what": "In der Fraktionsauswahl und im Einheitenmenü steht der Spielstil-Satz jetzt fett, mit einer Leerzeile Abstand zur Beschreibung der Fraktion.",
+          "try": "Fraktionsauswahl und Einheitenmenü öffnen: Beschreibung, Leerzeile, dann „Spielstil: …“ in Fett.",
+          "why": "Bene: Beschreibung und Spielstil besser formatieren.",
+          "details": [
+            "loreHtml in factions.js teilt am Wort „Spielstil“/„Playstyle“",
+            "Im Einheitenmenü im Browser geprüft, die Fraktionsauswahl nicht"
+          ],
+          "commits": [
+            {
+              "sha": "0c53683",
+              "text": "Spielstil fett, eine Leerzeile Abstand"
+            }
+          ]
         }
       ]
     }
