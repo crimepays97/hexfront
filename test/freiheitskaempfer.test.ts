@@ -87,7 +87,7 @@ describe("Freedom Fighters", () => {
   });
   it("the two improvised vehicles cost 150.000 less than their models and scrap instead of chips; without scrap the card is refused, 70 % of the scrap comes back", () => {
     expect(cardPrice("pkr")).toBe(cardPrice("btr") - 150_000);
-    expect(cardPrice("plz")).toBe(350_000); // Ben 17.12.2026 (the Zarewitsch costs 530.000)
+    expect(cardPrice("plz")).toBe(350_000); // Ben 17.12.2026 (the Zar costs 530.000)
     expect(chipPrice("pkr")).toBe(0);
     expect(chipPrice("plz")).toBe(0);
     expect(unitScrap("pkr", "freedom")).toBe(1000);

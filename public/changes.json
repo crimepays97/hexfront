@@ -4256,7 +4256,7 @@
     {
       "id": "artillerie-ton",
       "status": "test",
-      "version": 394,
+      "version": 395,
       "theme": "Ton",
       "icon": "sound",
       "title": "Artillerie: Abschuss, Pfeifen und Knall",
@@ -4273,6 +4273,54 @@
         {
           "sha": "27c0a4c",
           "text": "Artillerie: Abschuss, Pfeifen und Knall"
+        },
+        {
+          "sha": "eb7bf27",
+          "text": "Echtes Schussgeräusch der Artillerie"
+        }
+      ],
+      "history": [
+        {
+          "id": "artillerie-ton-2",
+          "version": 395,
+          "theme": "Ton",
+          "icon": "sound",
+          "title": "Echtes Schussgeräusch der Artillerie",
+          "what": "Der Abschuss der Artillerie klingt jetzt nach einer echten Aufnahme eines Geschützschusses (statt des Plopps aus der ersten Aufnahme). Pfeifen und Knall am Einschlag bleiben.",
+          "try": "Eine Artilleriestellung feuern lassen: lauter Schuss, dann Pfeifen, dann der Knall auf dem Einschlag.",
+          "why": "Bene: die zweite Aufnahme ist das eigentliche Schussgeräusch.",
+          "details": [
+            "Datei public/audio/mortar-shot.mp3 (157 KB, erster Schuss der Aufnahme, 3,9 s)",
+            "Beginn des Schusses wird im geladenen Ton gesucht; Offline-Test grün, Pegel (0,8) nach Gehör geschätzt, im Spiel nicht angehört"
+          ],
+          "commits": [
+            {
+              "sha": "eb7bf27",
+              "text": "Echtes Schussgeräusch der Artillerie"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "zar-umbenennung-ton",
+      "status": "test",
+      "version": 396,
+      "theme": "Krasny Vektor",
+      "icon": "tank",
+      "title": "Zarewitsch heißt jetzt Zar, neues Schussgeräusch",
+      "what": "Der Kampfpanzer „Zarewitsch“ von Krasny Vektor heißt jetzt „Zar“ (Karte, Einheitenübersicht, Statistik, Admin-Seite, Texte). Er hat ein neues Schussgeräusch aus einer echten Panzerkanonen-Aufnahme; die anderen Panzer klingen wie vorher.",
+      "try": "Als Krasny Vektor einen Zar bestellen: Der Name steht auf Karte und im Einheitenmenü; sein Schuss klingt nach der neuen Aufnahme.",
+      "why": "Bene: kürzerer Name, eigener Klang für den Zar.",
+      "details": [
+        "Nur der Anzeigename ändert sich, der Schlüssel zar bleibt",
+        "Datei public/audio/zar-shot.mp3 (190 KB), Modul public/zar-sfx.js; Beginn des Schusses wird im Ton gesucht (Offline-Test: Start auf 10 ms genau)",
+        "Pegel (0,85) nach Gehör geschätzt, im Spiel nicht angehört"
+      ],
+      "commits": [
+        {
+          "sha": "88799df",
+          "text": "Zarewitsch heißt jetzt Zar, neues Schussgeräusch"
         }
       ]
     }
