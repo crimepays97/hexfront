@@ -3416,7 +3416,7 @@
     {
       "id": "performance-modus-effekte",
       "status": "test",
-      "version": 358,
+      "version": 363,
       "theme": "Optik",
       "icon": "gauge",
       "title": "Performance-Modus: weniger Effekte, einfarbiger Boden",
@@ -3432,6 +3432,33 @@
         {
           "sha": "d790f90",
           "text": "Performance-Modus: weniger Effekte, einfarbiger Boden"
+        },
+        {
+          "sha": "1427ece",
+          "text": "Performance-Modus: ohne Rückstoß, Markisen und Haus-Deko, schlichtere Palmen"
+        }
+      ],
+      "history": [
+        {
+          "id": "performance-modus-effekte-2",
+          "version": 363,
+          "theme": "Optik",
+          "icon": "gauge",
+          "title": "Performance-Modus: ohne Rückstoß, Markisen und Haus-Deko, schlichtere Palmen",
+          "what": "Im Performance-Modus gibt es keine Rückstoß-Animation beim Feuern mehr. Die Häuser werden immer in der einfachen Fernstufe gezeichnet (ohne Tür-Markisen, Balkone, Töpfe, Lampen). Dach-Markisen sind durch eine ruhige Fahne ersetzt, Fahnen und Banner wehen nicht und werden nicht gehisst. Palmen haben nur noch die halbe Krone.",
+          "try": "Performance-Modus an: Einheiten feuern ohne Zucken, Häuser wirken glatter, Fahnen stehen still, Palmen sind lichter.",
+          "why": "Bene: weitere Leistung im Performance-Modus.",
+          "details": [
+            "Palmen: Stamm ganz, von der Krone jedes zweite Dreieckspaar",
+            "Rückstoß: u.rc wird im Renderer auf 0 gesetzt (nur Optik)",
+            "Nicht im Browser geprüft"
+          ],
+          "commits": [
+            {
+              "sha": "1427ece",
+              "text": "Performance-Modus: ohne Rückstoß, Markisen und Haus-Deko, schlichtere Palmen"
+            }
+          ]
         }
       ]
     },
@@ -3460,7 +3487,7 @@
     {
       "id": "fraktions-lore",
       "status": "test",
-      "version": 363,
+      "version": 364,
       "theme": "Menü",
       "icon": "📖",
       "title": "Fraktionen: Lore und Schwierigkeit",
@@ -3480,7 +3507,7 @@
       ],
       "history": [
         {
-          "version": 363,
+          "version": 364,
           "text": "Lore und Schwierigkeitspunkte stehen jetzt auch auf den Karten der Fraktionswahl am Matchanfang; die Wahlzeit beträgt 30 statt 20 Sekunden.",
           "sha": ""
         }
