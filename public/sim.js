@@ -63,7 +63,7 @@ export function hullRoom(a, c) {
 export const UNITS = {
   sol: { c: 10000, hp: 100, d: 12, r: 238, s: 55, cd: 0.7, rad: 8 },
   kol: { fuel: 1, c: 500000, hp: 1200, d: 400, r: 900, s: 70, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3 },
-  // Zarewitsch (Tier III, Krasny Vektor only, after the T-90): the battle tank with 20 % more damage, a 15 % lower rate of fire (cd 3.5 / 0.85), 0.5 more oil, slower
+  // Zar (Tier III, Krasny Vektor only, after the T-90): the battle tank with 20 % more damage, a 15 % lower rate of fire (cd 3.5 / 0.85), 0.5 more oil, slower
   zar: { fuel: 1.5, c: 500000, hp: 1200, d: 480, r: 900, s: 60, cd: 4.12, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
   // Mastodon: the heavy tank. One shot kills a battle tank; slow, thirsty, blind to aircraft. `huge`: needs the widest way through the town.
   // BTR-97 (Tier III, Krasny Vektor only): wheeled troop carrier. The heavy machine gun on the turret (d, r, cd) turns all round and leads: it picks the target and the way.
@@ -71,7 +71,7 @@ export const UNITS = {
   btr: { fuel: 1, c: 420_000, hp: 1500, d: 30, r: 800, s: 60, cd: 0.3, bs: 2109, rad: 16, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
   // Panzerkarre (Tier III, Rebels, Ben 17.12.2026): the Rebels' answer to the BTR-97, 150.000 cheaper (card 300.000) and it costs scrap instead of chips. Same turret gun and side guns, a little less armour.
   pkr: { fuel: 1, c: 270_000, hp: 1300, d: 30, r: 800, s: 60, cd: 0.3, bs: 2109, rad: 16, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
-  // Planierpanzer (Tier III, Rebels): the Rebels' answer to the Zarewitsch, 150.000 cheaper (card 380.000), costs scrap. Same damage per second, a little less armour.
+  // Planierpanzer (Tier III, Rebels): the Rebels' answer to the Zar, 150.000 cheaper (card 380.000), costs scrap. Same damage per second, a little less armour.
   plz: { fuel: 1.5, c: 320_000, hp: 1100, d: 480, r: 900, s: 60, cd: 4.12, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
   // Babushka (Tier III, Krasny Vektor only): a rocket truck. One salvo of `rockets.n` rockets, `gap` apart, fired from the right rail to the left, each
   // somewhere within `scatter` of the target, hurting everything on the ground within `splash`. Then it stands and loads for `load` s before it drives on.
