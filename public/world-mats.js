@@ -40,7 +40,7 @@ const TABLE = [
   ['steel', 'rusty_metal_sheet', 70, 0.7, 0.8, 0.6, -0.05], // bare or galvanised steel: plates, girders, pipes, dishes
   ['roofFlat', 'dry_ground_01', 70, 1.0, 0.85, 0.0, 0.0], // the flat mud roofs
   ['rooftile', 'clay_roof_tiles_02', 44, 1.0, 0.85, 0.03, 0.0], // fired clay tiles
-  ['clay', 'beige_wall_001', 30, 0.6, 0.6, 0.06, -0.1], // fired clay: pots, jars, ovens
+  ['clay', 'clay_plaster', 30, 0.6, 0.6, 0.06, -0.1], // fired clay: pots, jars, ovens
   ['sand', 'gravelly_sand', 70, 1.0, 0.8, 0.0, 0.0], // sand drifts, packed earth, heaps
   ['paving', 'cobblestone_floor_08', 60, 1.0, 0.85, 0.0, 0.0], // stone paving, well rims, fire rings
   ['leather', 'brown_leather', 24, 0.8, 0.7, 0.12, 0.0], // leather: saddles, straps, seats
@@ -55,6 +55,7 @@ const TABLE = [
 // The four variants of the materials a house is made of. Role before material: a wall, a roof, a plinth and the ground never share a picture.
 const VARS = {
   plaster: ['clay_plaster', 'yellow_plaster', 'patterned_clay_wall', 'plastered_wall_04'],
+  wallBase: ['concrete_wall_008', 'beige_wall_001', 'concrete_wall_008', 'concrete_wall_008'],
   plasterOld: ['rough_plaster_broken', 'damaged_plaster', 'worn_cracked_plaster', 'rough_plaster_brick_04'],
   plasterCrack: ['cracked_concrete', 'worn_cracked_plaster', 'rough_plaster_broken', 'damaged_plaster'],
   mudbrick: ['white_sandstone_bricks_03', 'mixed_brick_wall', 'brick_wall_10', 'rough_plaster_brick_04'],
@@ -76,7 +77,7 @@ const CONTRAST = { clay_plaster: 0.04, rough_plaster_broken: 0.262, cracked_conc
   beige_wall_001: 0.006, plastered_wall_04: 0.069, large_sandstone_blocks: 0.462, brick_wall_10: 0.482, mixed_brick_wall: 0.585, rough_plaster_brick_04: 0.313, concrete_wall_008: 0.041, brown_planks_05: 0.27,
   old_planks_02: 0.206, wooden_gate: 0.367, wood_shutter: 0.231 };
 const EVEN = { plaster: 0.12, plasterOld: 0.15, plasterCrack: 0.14, mudbrick: 0.19, sandstone: 0.17, wallBase: 0.1, concrete: 0.14, concreteFloor: 0.1, roofFlat: 0.17, rooftile: 0.28, paving: 0.24, sand: 0.13,
-  woodOld: 0.21, woodPlank: 0.22, woodNew: 0.2, woodPaint: 0.24, cloth: 0.07, canvas: 0.1, rug: 0.24 };
+  clay: 0.11, leaf: 0.16, woodOld: 0.21, woodPlank: 0.22, woodNew: 0.2, woodPaint: 0.24, cloth: 0.07, canvas: 0.1, rug: 0.24 };
 const WALL = new Set(['plaster', 'plasterOld', 'plasterCrack', 'mudbrick', 'sandstone', 'concrete', 'wallBase']);
 const GREY = new Set(['cloth', 'canvas', 'rug']);
 /** key -> number, as mt() takes it (at most 63: the two top bits of aMat are the variant). */
