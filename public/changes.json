@@ -3656,7 +3656,7 @@
     {
       "id": "hq-modus",
       "status": "test",
-      "version": 362,
+      "version": 374,
       "theme": "Optionen",
       "icon": "✨",
       "title": "High-Quality-Modus",
@@ -3666,10 +3666,47 @@
       "details": [
         "Auflösung bis Pixelverhältnis 2,5 statt 1,5 (Grenze 6,5 Mio. Pixel statt 2,4)",
         "4-fache Kantenglättung statt 2-fach",
-        "Volle anisotrope Filterung aller Texturen (schärfer bei flachem Blick)",
-        "Realistische Gebäudetexturen folgen in einer eigenen Sitzung"
+        "Volle anisotrope Filterung aller Texturen (schärfer bei flachem Blick)"
       ],
-      "commits": []
+      "commits": [
+        {
+          "sha": "c0e6441",
+          "text": "Unterbau: jede Fläche der Stadt kennt ihr Material, Shader für den HQ-Modus, Zuordnung für die Basis, Prüfwerkzeuge. Ohne HQ ändert sich nichts."
+        },
+        {
+          "sha": "ea84233",
+          "text": "Die 27 Oberflächen-Bilder (Poly Haven, CC0), Feinschliff an Größe und Glas, Belegbilder Normal gegen HQ."
+        }
+      ],
+      "history": [
+        {
+          "id": "hq-oberflaechen",
+          "version": 374,
+          "theme": "Optionen",
+          "icon": "🧱",
+          "title": "High-Quality-Modus: echte Oberflächen an allen Gebäuden",
+          "what": "Im High-Quality-Modus zeigen Häuser, Dächer, Türen, Kisten, Stoffe, Blech und die Gebäude der Basis echte Oberflächen: Putz mit Rissen, Lehmziegel, Holzmaserung, Gewebe, Rost, Beton.",
+          "try": "Optionen: „High-Quality-Modus“ einschalten und in die Stadt zoomen (Zoom 10 bis 14). Wieder ausschalten: Das Bild muss ohne Neuladen aussehen wie vorher.",
+          "why": "Ben: Die Gebäude wirkten flach; im HQ-Modus sollen sie wie echte Materialien aussehen, ohne dass der normale oder der Performance-Modus etwas davon merkt.",
+          "details": [
+            "27 frei nutzbare Oberflächen von Poly Haven (Lizenz CC0), zusammen 18,8 MB, werden erst beim Einschalten geladen",
+            "Die Farben der Häuser, Teamfarben und Markierungen bleiben; das Bild legt nur Korn, Unebenheit und Glanz darüber",
+            "Normaler Modus und Performance-Modus laden nichts und sehen aus wie vorher",
+            "Texturspeicher im HQ-Modus: 288 MB",
+            "Noch flach: drehende Teile der Basis, MG-Nester und Lager der Einheiten, der Boden"
+          ],
+          "commits": [
+            {
+              "sha": "c0e6441",
+              "text": "Unterbau: jede Fläche der Stadt kennt ihr Material, Shader für den HQ-Modus, Zuordnung für die Basis, Prüfwerkzeuge. Ohne HQ ändert sich nichts."
+            },
+            {
+              "sha": "ea84233",
+              "text": "Die 27 Oberflächen-Bilder (Poly Haven, CC0), Feinschliff an Größe und Glas, Belegbilder Normal gegen HQ."
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "luftverkehr-ausweichen",
