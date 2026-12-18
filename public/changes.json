@@ -3687,6 +3687,27 @@
           "text": "Sanitäts-LKW: Tier II, 150.000 $"
         }
       ]
+    },
+    {
+      "id": "briefing-flackern",
+      "status": "test",
+      "version": 371,
+      "theme": "Optik",
+      "icon": "bug",
+      "title": "Lagebriefing: kein weißes Aufflackern mehr",
+      "what": "Im Lagebriefing am Ende (Abspann) flackerte das Bild stark weiß auf. Ursache: Die orangen Blitzlichter von Schüssen und Explosionen leuchteten das matte graue Modell bei jedem Schuss aus. Sie sind jetzt aus, solange die Modellansicht gezeichnet wird.",
+      "try": "Ein Gefecht bis zum Ende spielen und im Abspann das Lagebriefing ansehen: das Modell bleibt ruhig grau, auch wenn Einheiten feuern oder explodieren.",
+      "why": "Bene: Grafikbug mit starkem weißem Flackern im Briefing.",
+      "details": [
+        "sim-view.js: Intensität der LIGHTS auf 0 während draw()",
+        "Ursache aus dem Code geschlossen, nicht am Bild bestätigt: bitte prüfen, ob das Flackern weg ist"
+      ],
+      "commits": [
+        {
+          "sha": "40313c8",
+          "text": "Lagebriefing: kein weißes Aufflackern mehr"
+        }
+      ]
     }
   ]
 }
