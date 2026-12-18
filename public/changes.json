@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17",
+  "updated": "2026-12-18",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
@@ -2783,6 +2783,29 @@
       ]
     },
     {
+      "id": "modelle-aus-einem-guss",
+      "status": "test",
+      "version": 365,
+      "theme": "Optik",
+      "icon": "🛠️",
+      "title": "Einheiten-Modelle: aus einem Guss (Teil 1)",
+      "what": "Der Tigr, der Sanitäts-LKW und der Boss-SUV haben mehr Einzelheiten bekommen (Griffe, Reserverad, Kanister, Fahrwerk, Dachträger). Der Schütze im Tigr trägt jetzt die Farbe seiner Seite. Zerstörte Technicals, Tigr und Biker zeigen keine Besatzung mehr auf dem Wrack. Bei der K2-Volga liegt keine Raketenspitze mehr vor dem Wagen.",
+      "try": "In der Einheiten-Übersicht Tigr, Sanitäts-LKW und Boss-SUV ansehen. Im Spiel einen Tigr und einen Technical abschießen lassen: Auf dem Wrack steht kein Schütze mehr. Eine K2-Volga bestellen: Die Rakete hat ihre Spitze, vor dem Wagen liegt nichts.",
+      "why": "Viele Einheiten sind in kurzer Zeit dazugekommen. Einige waren deutlich gröber als die anderen oder hatten Teile, die in der Luft hingen. Alle sollen gleich sorgfältig aussehen.",
+      "details": [
+        "Reine Optik: keine Werte geändert (Lebenspunkte, Schaden, Preis, Reichweite), nichts an der Spiellogik.",
+        "Tigr: vorher 2752 Dreiecke, jetzt 6060 (Vergleich BTR-97: 5916). Sanitäts-LKW: 2940 auf 4252. Boss-SUV: 2622 auf 3776.",
+        "Kartellboss: Die Glut der Zigarre sitzt an der Zigarre. Schmuggler: Naht und Geldbündel sitzen am Rucksack.",
+        "Weitere Einheiten folgen in dieser Karte. Der Stand je Einheit steht in docs/packages/modell-ueberarbeitung.md."
+      ],
+      "commits": [
+        {
+          "sha": "5c809a9",
+          "text": "Tigr, Sanitäts-LKW und Boss-SUV feiner, Wracks ohne Besatzung, Volga-Raketenspitze, Boss und Schmuggler."
+        }
+      ]
+    },
+    {
       "id": "hoodlum-sound",
       "status": "test",
       "version": 348,
@@ -3487,7 +3510,7 @@
     {
       "id": "fraktions-lore",
       "status": "test",
-      "version": 359,
+      "version": 364,
       "theme": "Menü",
       "icon": "📖",
       "title": "Fraktionen: Lore und Schwierigkeit",
@@ -3503,6 +3526,13 @@
         {
           "sha": "e39703a",
           "text": "LORE in factions.js, Kopf in units-menu.js"
+        }
+      ],
+      "history": [
+        {
+          "version": 364,
+          "text": "Lore und Schwierigkeitspunkte stehen jetzt auch auf den Karten der Fraktionswahl am Matchanfang; die Wahlzeit beträgt 30 statt 20 Sekunden.",
+          "sha": ""
         }
       ]
     },

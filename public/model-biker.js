@@ -163,7 +163,7 @@ export function buildBiker({ g, mat, S, sh }) {
   // ---- the rider: the Hoodlum look, hands on the bars (the right one with the machete), seated ----
   const man = new THREE.Group();
   man.position.set(SEAT * S, 0.45 * S, 0);
-  g.add(man);
+  g.add(man); man.userData.crew = true; // a wreck has no rider (buildWreck)
   const rel = (p) => [p[0] - SEAT, p[1], p[2] - 0.45];
   const gripL = [HEAD[0] - 0.6, -4.4, HEAD[1] + 1.95], gripR = [HEAD[0] - 0.6, 4.4, HEAD[1] + 1.95];
   const d = buildSoldier({ g: man, mat, S, sh, armed: false, weapon: 'uzi', grip: [rel(gripR), rel(gripL)] });

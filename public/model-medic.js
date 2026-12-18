@@ -91,6 +91,33 @@ export function buildMedic({ g, mat, S, sh }) {
   h.box(22.4, 0, 0.4, 17.4, 5.2, 0.5, sh.D);
   h.box(23, 0, 0.3, 3.6, 4.2, 1.1, BODY);
   h.limb([-5, -4.8, 3.2], [-21.5, -4.8, 3.2], 0.5, STEEL);
+  // ---- detail at the level of the reference vehicles (docs/packages/modell-ueberarbeitung.md) ----
+  const WOOD = '#8a6a3c', CANVAS = '#8c8663', RUST = '#7a4a28';
+  for (const s of [-1, 1]) {
+    for (const x of [-20.6, -1.4]) for (const z of [7.6, 13, 18]) h.box(x, s * 6.9, 0.5, 0.3, z, 0.5, GREY); // rivets along the body corners
+    for (let x = -20; x <= -2; x += 3) h.box(x, s * 6.7, 0.5, 0.3, 19.4, 0.4, GREY); // rivet row under the roof edge
+    h.box(-11, s * 6.9, 21, 0.25, 8.6, 0.3, GREY); // beading under the belt
+    for (const x of [-4.6, -18.4]) { h.box(x, s * 7, 3.6, 0.2, 16.3, 0.3, DARK); h.box(x, s * 7.02, 0.25, 0.2, 14.6, 3.6, BODY); } // window drip rail and its middle bar
+    h.box(-11.2, s * 7.1, 1.4, 0.4, 9.4, 0.5, DARK); h.box(-8.6, s * 7.05, 0.5, 0.5, 15.5, 1, STEEL); h.box(-8.6, s * 7.05, 0.5, 0.5, 7.4, 1, STEEL); // side door handle and hinges
+    h.rod([-21, s * 5.8, 20.4], [-1.6, s * 5.8, 20.4], 0.35, 0.35, WOOD, 6); h.rod([-21, s * 4.4, 20.9], [-1.6, s * 4.4, 20.9], 0.35, 0.35, WOOD, 6); // stretcher poles on the roof
+    for (const x of [-19, -11, -3.4]) h.box(x, s * 5.1, 0.7, 2.6, 20.2, 1.1, DARK); // their straps
+    h.box(-11, s * 5.1, 15, 1.5, 20.5, 0.35, CANVAS); // the rolled canvas between the poles
+    h.limb([AX_FRONT - 4, s * 5.2, 4.2], [AX_FRONT + 4, s * 5.2, 4.2], 0.6, STEEL); h.limb([AX_REAR - 4.4, s * 5.2, 4.2], [AX_REAR + 4.4, s * 5.2, 4.2], 0.6, STEEL); // leaf springs
+    h.box(8.2, s * 6.9, 0.6, 0.4, 7.6, 3.2, DARK); for (const z of [8, 9, 10]) h.box(13, s * 4.55, 6, 0.2, z, 0.35, DARK); // bonnet latch and side louvres
+    h.rod([17.4, s * 5.6, 12], [18.6, s * 5.6, 12], 0.7, 1.3, CHROME, 8); // the tapering back of the headlamp
+    h.box(21.6, s * 2.2, 0.3, 0.3, 4.6, 2, DARK); // bumper irons
+    h.box(-6.6, s * 8.4, 0.5, 2.1, 4.4, 0.5, BLACK); h.box(3.4, s * 8.4, 0.5, 2.1, 4.4, 0.5, BLACK); // rubber ends of the running board
+    h.box(AX_REAR + 3, s * 6.95, 2.2, 0.2, 5, 1.4, RUST); h.box(9.6, s * 4.56, 1.6, 0.2, 6.3, 1.2, RUST); // rust low on the body
+    h.limb([7.2, s * 4.6, 12.2], [6.4, s * 1.4, 12.6], 0.25, DARK); // wiper
+  }
+  for (const x of [AX_REAR, AX_FRONT]) { h.rod([x, -TRACK, WHEEL], [x, TRACK, WHEEL], 0.6, 0.6, STEEL, 6); } // axles
+  h.rod([AX_REAR, 0, WHEEL], [6, 0, 4.4], 0.4, 0.4, STEEL, 6); h.box(AX_REAR, 0, 2.6, 2.6, WHEEL - 1.3, 2.6, DARK); // drive shaft, differential
+  h.rod([18.6, 0, 13.3], [18.6, 0, 14.2], 0.45, 0.3, CHROME, 6); // radiator cap
+  h.box(-22.2, -5.4, 0.3, 2.8, 5.2, 1.6, BODY); h.box(-22.3, -5.4, 0.2, 2, 5.5, 1, DARK); // rear number plate
+  h.box(-23.6, 0, 1.8, 6, 2.4, 0.4, DARK); h.limb([-22.6, -2.6, 3.4], [-23.6, -2.6, 2.6], 0.3, DARK); h.limb([-22.6, 2.6, 3.4], [-23.6, 2.6, 2.6], 0.3, DARK); // fold-down step under the rear door
+  h.box(-3.9, 5, 1.6, 2.4, 21.9, 1.5, RED); h.box(-3.9, 5, 1.2, 2, 23.4, 0.9, '#e8c14a'); h.box(-3.9, 5, 1.8, 2.6, 24.3, 0.25, DARK); // roof lantern
+  h.box(-1.2, 0, 0.4, 10, 17.8, 2.6, BODY); h.box(-1, 0, 0.2, 4.2, 18.6, 1.1, RED); h.box(-1, 0, 0.25, 1.1, 18, 2.3, RED); // sign board with a cross above the cab
+  h.box(-0.9, -6, 3.4, 1.6, 4.9, 2.6, '#4d5436'); h.box(-0.9, -6, 3.6, 0.3, 5.8, 0.8, DARK); // jerrycan on the left running board
   h.flush(g, mat);
   // wheels: each rolls on its axle, the front pair also steers
   for (const s of [-1, 1]) for (const x of [AX_REAR, AX_FRONT]) {

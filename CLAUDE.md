@@ -433,6 +433,8 @@ Ben: Neue Modelle dürfen nicht in einen Cartoon-Stil kippen. Alles im Spiel mus
 
 - **High-Quality-Modus (18.12.2026, Ben):** `HQ` in `perf.js`, Option `gfxHq` (schließt den Performance-Modus aus, `wf_hq` im Speicher), Wirkung in `R.setQuality({hq})` in `render3d.js`. Paket `docs/packages/hq-texturen.md`.
 
+- **Fraktionswahl (18.12.2026, Ben):** `pick.js` zeigt auf jeder Karte die Lore aus `LORE` (`factions.js`, farbig) samt Schwierigkeitspunkten; Wahlzeit 30 s (`PICK_SECONDS` in `pick.js`, `PICK_MS` in `game-room.ts`, beide gleich halten).
+
 ## Mangel-Signale und große Meldungen (seit 18.12.2026, Ben)
 
 - Alle Meldungen (`msg()` in `game.js`, `#msg` in `tablet-head.css`) stehen groß etwas über der Bildschirmmitte. Scheitert ein Kauf an Geld, Chips oder Schrott, nennt `lackMsg` die Ressource und die fehlende Menge (nur bei Karten; sonst ohne Menge), die Anzeige blinkt einmal (`.lack-pulse`), bei Chips auch die Chipfabrik (`R.pulse`), dazu der Doppelton `uiSnd('lack')`. **Geld und Schrott haben kein Produktionsgebäude und leuchten nur in der Anzeige (Annahme).**

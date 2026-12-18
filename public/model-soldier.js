@@ -187,9 +187,9 @@ function smugglerGear(c, hc) {
   c.box(2.0, 0, 0.3, 0.8, 11.4, 0.5, '#d9b441'); // gold chain
   limb2(c, [-2.8, -2.9, 12.4], [-2.8, 2.9, 12.4], 0.9, 0.9, 0.9, 0.9, SMU_BAG); // handles over the shoulders
   loft(c, -3.0, 0, [[8.6, 3.4, 1.9], [10.0, 4.0, 2.3], [12.8, 4.1, 2.35], [13.6, 3.3, 1.9]], SMU_BAG); // the duffel bag, fat
-  c.box(-5.0, 0, 0.6, 3.6, 12.4, 0.6, '#444f43'); c.box(-5.1, 0, 0.5, 2.4, 9.4, 1.2, '#2f3a2e'); // its zipper seam and pocket
+  c.box(-4.05, 0, 0.6, 3.6, 12.4, 0.6, '#444f43'); c.box(-4.1, 0, 0.5, 2.4, 9.4, 1.2, '#2f3a2e'); // its zipper seam and pocket, on the bag's back face (the bag ends at x = -4.18)
   for (const y of [-1.2, 0, 1.2]) c.box(-3.3, y, 1.0, 0.9, 12.9, 1.0, CASH); // bundles of banknotes sticking out of the top
-  c.box(-4.9, 0, 0.35, 3.2, 11.0, 0.6, CASH); // a band of notes on the side
+  c.box(-4.2, 0, 0.35, 3.2, 11.0, 0.6, CASH); // a band of notes under the flap
   // head: sunglasses, a short beard shadow, dark fedora
   loft(hc, 0.3, 0, [[15.0, 1.25, 1.45, 0.22], [15.45, 1.8, 2.15, 0.12], [16.1, 2.1, 2.4], [16.6, 2.1, 2.45], [17.4, 1.8, 2.1], [17.75, 1.1, 1.3]], SKIN);
   face(hc, SKIN);
@@ -227,7 +227,7 @@ function bossGear(c, hc) {
   face(hc, SKIN);
   hc.box(1.42, 0, 0.3, 1.9, 16.35, 0.46, BLACK); // sunglasses
   for (const s of [-1, 1]) hc.box(0.75, s * 1.06, 1.3, 0.1, 16.5, 0.14, BLACK);
-  hc.box(1.5, 0.9, 2.6, 0.7, 15.1, 0.7, '#6b4a2a'); hc.box(4.1, 0.9, 0.9, 0.5, 15.1, 0.5, '#e07b2a'); // the cigar and its glowing end
+  hc.box(2.6, 0.9, 2.2, 0.6, 15.1, 0.6, '#6b4a2a'); hc.box(3.72, 0.9, 0.12, 0.64, 15.08, 0.64, '#b9b1a4'); hc.box(3.95, 0.9, 0.4, 0.5, 15.15, 0.5, '#e07b2a'); // the cigar between his lips, its ash ring and the glowing end (all three touch: nothing hangs in the air)
   loft(hc, 0.1, 0, [[17.0, 2.5, 2.7], [18.1, 2.2, 2.4], [18.7, 1.4, 1.6]], BOSS_HAT); // crown of the panama
   loft(hc, 0.1, 0, [[17.0, 4.3, 4.5], [17.3, 4.1, 4.3]], BOSS_HAT); // wide brim
   loft(hc, 0.1, 0, [[17.25, 2.55, 2.75], [17.65, 2.5, 2.7]], BLACK); // black hat band

@@ -17,7 +17,13 @@
 #pick .fc-b .fc-logo{flex:0 0 auto;width:clamp(60px,min(10vw,15vh),190px);height:clamp(60px,min(10vw,15vh),190px);color:var(--fc);filter:drop-shadow(0 0 18px color-mix(in srgb,var(--fc) 45%,transparent))}
 #pick .fc-n{font-size:clamp(15px,1.45vw,25px);letter-spacing:.08em;text-transform:uppercase;line-height:1.15;color:var(--fc)}
 #pick .fc-t{font-size:clamp(11px,.85vw,14px);opacity:.7;line-height:1.25;text-transform:uppercase;letter-spacing:.08em}
-#pick .fc-p{font-size:clamp(12px,.9vw,15px);line-height:1.45;opacity:.85}
+#pick .fc-p{font-size:clamp(12px,.9vw,15px);line-height:1.45;opacity:.92;text-align:left}
+#pick .fc-p .hl{font-weight:600}
+#pick .fc-p .hl-money{color:#7fd98a}#pick .fc-p .hl-oil{color:#f0b24a}#pick .fc-p .hl-scrap{color:#f08a4a}#pick .fc-p .hl-life{color:#ff6b6b}#pick .fc-p .hl-heal{color:#4fd1c5}#pick .fc-p .hl-speed{color:#6bb0ff}#pick .fc-p .hl-tun{color:#c08aff}
+#pick .fc-diff{display:flex;align-items:center;gap:5px}
+#pick .fc-diff i{width:11px;height:11px;border-radius:50%;border:1.5px solid #8a9aa6}
+#pick .fc-diff i.on{background:#f1c24a;border-color:#f1c24a;box-shadow:0 0 8px rgba(241,194,74,.55)}
+#pick .fc-diff em{font-style:normal;font-size:clamp(10px,.75vw,12px);letter-spacing:.1em;text-transform:uppercase;color:#cfd9e0;margin-left:3px}
 #pick .fc-s{display:flex;flex-direction:column;gap:5px;align-self:stretch;padding-top:clamp(6px,1.2vh,12px);border-top:1px solid color-mix(in srgb,var(--fc) 35%,transparent);text-align:left;font-size:clamp(12px,.9vw,15px);line-height:1.4}
 #pick .fc-s em{font-style:normal;text-transform:uppercase;font-size:clamp(10px,.75vw,12px);letter-spacing:.18em;color:var(--fc)}
 #pick .fc-l{display:flex;flex-direction:column;gap:3px}
