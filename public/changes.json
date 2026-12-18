@@ -3478,6 +3478,24 @@
           "text": "LORE in factions.js, Kopf in units-menu.js"
         }
       ]
+    },
+    {
+      "id": "deploy-ohne-abbruch",
+      "status": "test",
+      "version": 360,
+      "theme": "Technik",
+      "icon": "🔁",
+      "title": "Neue Version bricht laufende Spiele nicht mehr ab",
+      "what": "Ein Deploy setzt ein laufendes Spiel (Wahl, Taktik, Kampf) nicht mehr zurück. Beide spielen auf der Version zu Ende, mit der sie gestartet sind.",
+      "try": "Ein Spiel starten, während jemand auf staging pusht, und nicht neu laden: es läuft weiter.",
+      "why": "Ben: Pushes unterbrachen Spiele, die der andere gerade testete.",
+      "details": [
+        "Der Raum leitet nur weiter, die Regeln liegen in den Browsern; deshalb bleibt das Spiel, solange kein Browser neu lädt",
+        "Wer mitten im Spiel neu lädt, bekommt die neue Version: bei geänderten Regeln läuft das Spiel dann auseinander",
+        "Statistik zählt das Spiel mit der Startversion",
+        "Spiele in Lobby oder nach dem Ende werden wie bisher auf die neue Version gesetzt"
+      ],
+      "commits": []
     }
   ]
 }
