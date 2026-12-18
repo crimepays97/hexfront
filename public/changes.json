@@ -2785,7 +2785,7 @@
     {
       "id": "modelle-aus-einem-guss",
       "status": "test",
-      "version": 365,
+      "version": 367,
       "theme": "Optik",
       "icon": "🛠️",
       "title": "Einheiten-Modelle: aus einem Guss (Teil 1)",
@@ -2802,6 +2802,33 @@
         {
           "sha": "5c809a9",
           "text": "Tigr, Sanitäts-LKW und Boss-SUV feiner, Wracks ohne Besatzung, Volga-Raketenspitze, Boss und Schmuggler."
+        },
+        {
+          "sha": "f911865",
+          "text": "K2-Volga feiner, Korn von Sturmgewehr und Karabiner, Tabelle aller Einheiten."
+        }
+      ],
+      "history": [
+        {
+          "id": "modelle-aus-einem-guss-2",
+          "version": 367,
+          "theme": "Optik",
+          "icon": "🛠️",
+          "title": "K2-Volga feiner, Gewehr-Korn sitzt auf",
+          "what": "Die K2-Volga hat Türen, Griffe, Spiegel, Tanks, Achsen, Auspuff, Seilwinde und ein Tarnnetz bekommen. Beim Sturmgewehr schwebte das Korn (das kleine Visierteil vorn) über der Waffe; es steht jetzt darauf.",
+          "try": "Eine K2-Volga bestellen und nah heranzoomen. Einen Sturmsoldaten oder Rekruten nah ansehen: Über dem Gewehr schwebt kein kleines schwarzes Teil mehr.",
+          "why": "Gleiche Sorgfalt bei allen Einheiten.",
+          "details": [
+            "K2-Volga: vorher 3400 Dreiecke, jetzt 5148.",
+            "Alle 34 Einheitentypen sind gesichtet und in docs/packages/modell-ueberarbeitung.md eingetragen.",
+            "Bildrate mit 150 Einheiten gemessen: 5,5 ms je Bild, vorher 5,6 ms."
+          ],
+          "commits": [
+            {
+              "sha": "f911865",
+              "text": "K2-Volga feiner, Korn von Sturmgewehr und Karabiner, Tabelle aller Einheiten."
+            }
+          ]
         }
       ]
     },
