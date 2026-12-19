@@ -70,11 +70,11 @@ describe("Freedom Fighters", () => {
     expect(b.workers[0]).toBe(2); // the two free ones stay
     expect(rtApply(b, 0, { type: "worker", d: -1 })).toBe("bad");
   });
-  it("the Rebel sniper: tier I, 110.000, a shot every 1.5 s for 40 damage, only for the Rebels", () => {
+  it("the Rebel sniper: tier I, 110.000, a shot every 1.5 s for 60 damage (Ben 19.12.2026, vorher 40), only for the Rebels", () => {
     expect(cardPrice("rsn")).toBe(110_000);
     expect(TIER.rsn).toBe(1);
     expect(UNIT_FACTION.rsn).toBe("freedom");
-    expect(WEAPONS.rsn.d).toBe(40);
+    expect(WEAPONS.rsn.d).toBe(60);
     expect(WEAPONS.rsn.cd).toBe(1.5);
     const b = world();
     expect(rtApply(b, 0, { type: "queue", key: "rsn", d: 1 })).toBeNull();

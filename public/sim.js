@@ -73,9 +73,9 @@ export const UNITS = {
   // The men inside fire through the slits of both sides (BTR.side), only as support.
   btr: { fuel: 1, c: 420_000, hp: 1500, d: 30, r: 800, s: 60, cd: 0.3, bs: 2109, rad: 16, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
   // Panzerkarre (Tier III, Rebels, Ben 17.12.2026): the Rebels' answer to the BTR-97, 150.000 cheaper (card 300.000) and it costs scrap instead of chips. Same turret gun and side guns, a little less armour.
-  pkr: { fuel: 1, c: 270_000, hp: 1300, d: 30, r: 800, s: 60, cd: 0.3, bs: 2109, rad: 16, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
+  pkr: { fuel: 1, c: 270_000, hp: 1300, d: 30, r: 900, s: 60, cd: 0.3, bs: 2109, rad: 16, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
   // Planierpanzer (Tier III, Rebels): the Rebels' answer to the Zar, 150.000 cheaper (card 380.000), costs scrap. Same damage per second, a little less armour.
-  plz: { fuel: 1.5, c: 320_000, hp: 1100, d: 480, r: 900, s: 60, cd: 4.12, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
+  plz: { fuel: 1.5, c: 320_000, hp: 1100, d: 480, r: 1000, s: 60, cd: 4.12, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 },
   // Babushka (Tier III, Krasny Vektor only): a rocket truck. One salvo of `rockets.n` rockets, `gap` apart, fired from the right rail to the left, each
   // somewhere within `scatter` of the target, hurting everything on the ground within `splash`. Then it stands and loads for `load` s before it drives on.
   // K2-Volga (Tier IV, Krasny Vektor only, after the Scud on a MAZ-543): it stands, raises the missile (`scud.raise` s), fires every `cd` s at a target
@@ -96,7 +96,7 @@ export const UNITS = {
   lob: { fuel: 2.5, c: 960_000, hp: 3000, d: 10, r: 800, s: 60, cd: 0.1, rad: 20, flame: 1, blast: 100, splash: 0.5, noAir: 1, armor: 1, huge: 1, crew: 4, burn: 0.5 }, // burn: extra oil per second while the flame runs
   mas: { fuel: 2.5, c: 1560000, hp: 3600, d: 1500, r: 1000, s: 50, cd: 5.8, rad: 20, noAir: 1, armor: 1, huge: 1, crew: 4 },
   // Technical: a pickup with a light machine gun on its bed. Fast, unarmored in the fight; `armor` only lets the Javelin lock on to it, `light`: it cannot roll over houses and drives round them.
-  tec: { fuel: 0.3, c: 130000, hp: 350, d: 25, r: 700, s: 110, cd: 0.3, bs: 2109, rad: 11, noAir: 1, armor: 1, light: 1, crew: 2 },
+  tec: { fuel: 0.3, c: 130000, hp: 350, d: 25, r: 800, s: 110, cd: 0.3, bs: 2109, rad: 11, noAir: 1, armor: 1, light: 1, crew: 2 },
   // Guerilla biker (special unit of the cartel): a motorcycle with a machete, no firearm. It charges infantry (`foot`: it ignores everything else), gives it full
   // throttle at the end, passes close beside the target and cuts it down in one blow (d is a little over the HP of an infantryman with the Aegis bonus), then swings out
   // in an arc and goes for the next one (`bikeCharge`). `r` is only how far it sees to charge (sight = 4 x r); the blow is judged by BIKE.dF / dR around the blade line.
@@ -110,7 +110,7 @@ export const UNITS = {
   mor: { c: 400000, hp: 750, d: 120, r: 1750, min: 750, s: 0, rs: 18, cd: 5.33, rad: 13, sp: 55, spl: 250, splF: 0.25, noAir: 1, bld: 1, crew: 3 },
   // Gunship: a strafing burst (d) hits every soldier within `burst` of the target; machines get a rocket every rocketCd s.
   // The Rebels' DIY helicopter (tier III): flies like the Cobra (range, speed, oil), shoots like the Mosquito (3.75 every 0.05 s), 500 HP, one pilot; card 450,000.
-  dhe: { fuel: 1.5, c: 310000, hp: 500, d: 3.75, r: 650, s: 130, cd: 0.05, bs: 3164, spread: 0.07, rad: 7, air: 1, crew: 1 },
+  dhe: { fuel: 1.5, c: 310000, hp: 500, d: 3.75, r: 750, s: 130, cd: 0.05, bs: 3164, spread: 0.07, rad: 7, air: 1, crew: 1 },
   // Vostok-7 (Tier III, Krasny Vektor only, after the Mi-24): a gunship with a chin machine gun (10 every 0.1 s, ground and air, range 800) and two rocket pods:
   // every 5 s a volley of 4 rockets 0.15 s apart, alternately left and right, at the target in front of it (ground and air, range 800), each 125 with a splash of 100 (podStep).
   vos: { fuel: 2, c: 780000, hp: 900, d: 5, r: 800, s: 120, cd: 0.1, rad: 7, air: 1, crew: 2, pods: { n: 4, gap: 0.15, cd: 5, d: 125, splash: 100, inner: 30, edge: 0.4, speed: 1400, side: 11, out: 8, z: 60 } },
@@ -155,14 +155,14 @@ export const WEAPONS = {
   smu: { c: 40000, make: 12000, d: 15, r: 600, cd: 0.5, bs: 2109, spread: 0.1, s: 90, hp: 100, smug: 1 },
   // The Cartel's Protection racketeer (tier I): he walks to a house his side holds (one man to a house), stands in its zone and collects EXT.rate $/s while it stays ours; a pistol to keep off trouble.
   erp: { c: 50000, make: 15000, d: 15, r: 600, cd: 0.5, bs: 2109, spread: 0.1, s: 70, hp: 100, extort: 1 },
-  gue: { c: 50000, make: 15000, d: 20, r: 700, cd: 0.4, bs: 2109, spread: 0.09, s: 65 }, // the Rebels' Guerillero (M2 carbine): 20 damage a shot, one shot every 0.4 s (Ben 17.12.2026)
+  gue: { c: 50000, make: 15000, d: 30, r: 700, cd: 0.4, bs: 2109, spread: 0.09, s: 65 }, // the Rebels' Guerillero (M2 carbine): 20 damage a shot, one shot every 0.4 s (Ben 17.12.2026)
   pzf: { c: 100000, make: 30000, d: 200, r: 800, cd: 5, spread: 0.02, rocketShot: 1, aa: 1, sting: 1, s: 50 }, // Stinger: aircraft only, a lock-on missile (see STINGER)
   // RPG soldier of Krasny Vektor: one rocket almost straight at anything on the ground, a small burst.
   rpg: { flat: 1, c: 65000, make: 22000, d: 150, r: 750, cd: 3.5, s: 60, hp: 150, jav: 1, core: 20, blast: 60, edge: 0.6, noAir: 1 },
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
   // The Rebels' mounted Guerillero (tier II): the Guerillero on a horse. 300 HP in all, the horse's 200 are shot first; when they are gone the rider fights on at foot as a
   // normal Guerillero (`gue`: 100 HP, speed 65), see MOUNT. Rides at 110.
-  gur: { c: 50000, make: 15000, d: 20, r: 700, cd: 0.4, bs: 2109, spread: 0.09, s: 121, hp: 300 }, // the same gun as the Guerillero; the horse 10 % faster (110 -> 121)
+  gur: { c: 50000, make: 15000, d: 30, r: 700, cd: 0.4, bs: 2109, spread: 0.09, s: 121, hp: 300 }, // the same gun as the Guerillero; the horse 10 % faster (110 -> 121)
   grb: { c: 5000, make: 1500, d: 5, r: 500, cd: 0.3, bs: 2109, spread: 0.13, s: 65, hp: 100, noAir: 1 }, // the Rebels' tunnel digger: a pistol with the Hoodlum's range, walks like the assault trooper
   uzi: { c: 5000, make: 1500, d: 5, r: 600, cd: 0.1, bs: 2109, spread: 0.13, s: 75, hp: 80, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).
@@ -181,7 +181,7 @@ export const WEAPONS = {
   // (`apLight`), next to nothing against heavy armor (`ap`), cannot reach aircraft.
   snp: { c: 110000, make: 33000, d: 150, r: 1375, cd: 5.5, bs: 3164, spread: 0.004, s: 50, hp: 80, noAir: 1 }, // Terra Firma's sniper: a little more range than the Ochotnik
   // The Rebels' sniper (tier I, Ben 17.12.2026): like the sniper, but a shot every 1.5 s for 40 damage (about the same damage per second as `snp`); range and price are the AI's choice
-  rsn: { c: 90000, make: 27000, d: 40, r: 1100, cd: 1.5, bs: 3164, spread: 0.004, s: 50, hp: 80, noAir: 1 },
+  rsn: { c: 90000, make: 27000, d: 60, r: 1100, cd: 1.5, bs: 3164, spread: 0.004, s: 50, hp: 80, noAir: 1 },
   snk: { c: 110000, make: 33000, d: 170, r: 1250, cd: 5.5, bs: 3164, spread: 0.004, s: 50, hp: 80, noAir: 1 }, // Krasny Vektor's Ochotnik: a little more damage than the sniper
   // Flamethrower: short range, tough carrier. Every 0.1 s `d` damage on the target and `splash` x d on every enemy soldier
   // within `blast` of it. Weak against emplacements (`soft`) and armor (`ap`), cannot reach aircraft.

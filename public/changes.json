@@ -4,7 +4,7 @@
   "items": [
     {
       "id": "ranking",
-      "status": "test",
+      "status": "live",
       "version": 420,
       "theme": "Spielmodus",
       "icon": "🏆",
@@ -2837,7 +2837,7 @@
     },
     {
       "id": "laeden-sandsaecke",
-      "status": "test",
+      "status": "live",
       "version": 402,
       "theme": "Optik",
       "icon": "🪟",
@@ -2861,7 +2861,7 @@
     },
     {
       "id": "kasernenlinie-feiner",
-      "status": "test",
+      "status": "live",
       "version": 400,
       "theme": "Optik",
       "icon": "⛺",
@@ -2885,7 +2885,7 @@
     },
     {
       "id": "einsturz-kippt",
-      "status": "test",
+      "status": "live",
       "version": 372,
       "theme": "Optik",
       "icon": "🏚️",
@@ -2908,7 +2908,7 @@
     },
     {
       "id": "ein-wind",
-      "status": "test",
+      "status": "live",
       "version": 370,
       "theme": "Optik",
       "icon": "🌬️",
@@ -2931,7 +2931,7 @@
     },
     {
       "id": "modelle-aus-einem-guss",
-      "status": "test",
+      "status": "live",
       "version": 375,
       "theme": "Optik",
       "icon": "🛠️",
@@ -3005,7 +3005,7 @@
     },
     {
       "id": "hoodlum-sound",
-      "status": "test",
+      "status": "live",
       "version": 425,
       "theme": "Ton",
       "icon": "sound",
@@ -3389,7 +3389,7 @@
     },
     {
       "id": "zoom-lautstaerke",
-      "status": "test",
+      "status": "live",
       "version": 349,
       "theme": "Ton",
       "icon": "sound",
@@ -3436,7 +3436,7 @@
     },
     {
       "id": "ochotnik-180",
-      "status": "test",
+      "status": "live",
       "version": 337,
       "theme": "Einheiten",
       "icon": "sniper",
@@ -3461,7 +3461,7 @@
     },
     {
       "id": "rekruten-100hp",
-      "status": "test",
+      "status": "live",
       "version": 335,
       "theme": "Einheiten",
       "icon": "ak47",
@@ -3481,7 +3481,7 @@
     },
     {
       "id": "tier4-plaetze",
-      "status": "test",
+      "status": "live",
       "version": 336,
       "theme": "Balance",
       "icon": "tank",
@@ -3502,7 +3502,7 @@
     },
     {
       "id": "haus-gegner-suchen",
-      "status": "test",
+      "status": "live",
       "version": 341,
       "theme": "Häuser",
       "icon": "house",
@@ -3524,7 +3524,7 @@
     },
     {
       "id": "forschung-20s",
-      "status": "test",
+      "status": "live",
       "version": 344,
       "theme": "Wirtschaft",
       "icon": "flask",
@@ -3545,7 +3545,7 @@
     },
     {
       "id": "forschung-sound",
-      "status": "test",
+      "status": "live",
       "version": 352,
       "theme": "Sound",
       "icon": "flask",
@@ -3571,7 +3571,7 @@
     },
     {
       "id": "nachladebalken",
-      "status": "test",
+      "status": "live",
       "version": 357,
       "theme": "Anzeige",
       "icon": "bar",
@@ -3602,7 +3602,7 @@
     },
     {
       "id": "folgen-kamera",
-      "status": "test",
+      "status": "live",
       "version": 400,
       "theme": "Kamera",
       "icon": "🎥",
@@ -3642,7 +3642,7 @@
     },
     {
       "id": "mangel-signale",
-      "status": "test",
+      "status": "live",
       "version": 359,
       "theme": "Oberfläche",
       "icon": "🛢️",
@@ -3673,7 +3673,7 @@
     },
     {
       "id": "spawnpfeil-linie",
-      "status": "test",
+      "status": "live",
       "version": 356,
       "theme": "Anzeige",
       "icon": "arrow",
@@ -3694,7 +3694,7 @@
     },
     {
       "id": "keine-abschusspraemie",
-      "status": "test",
+      "status": "live",
       "version": 357,
       "theme": "Wirtschaft",
       "icon": "coin",
@@ -3715,7 +3715,7 @@
     },
     {
       "id": "performance-modus-effekte",
-      "status": "test",
+      "status": "live",
       "version": 366,
       "theme": "Optik",
       "icon": "gauge",
@@ -3789,7 +3789,7 @@
     },
     {
       "id": "kamera-haeuser",
-      "status": "test",
+      "status": "live",
       "version": 359,
       "theme": "Kamera",
       "icon": "🎥",
@@ -3811,7 +3811,7 @@
     },
     {
       "id": "fraktions-lore",
-      "status": "test",
+      "status": "live",
       "version": 364,
       "theme": "Menü",
       "icon": "📖",
@@ -3840,7 +3840,7 @@
     },
     {
       "id": "deploy-ohne-abbruch",
-      "status": "test",
+      "status": "live",
       "version": 361,
       "theme": "Technik",
       "icon": "🔁",
@@ -3859,7 +3859,7 @@
     },
     {
       "id": "hq-modus",
-      "status": "test",
+      "status": "live",
       "version": 423,
       "theme": "Optionen",
       "icon": "✨",
@@ -4180,7 +4180,7 @@
     },
     {
       "id": "luftverkehr-ausweichen",
-      "status": "test",
+      "status": "live",
       "version": 369,
       "theme": "Gefecht",
       "icon": "plane",
@@ -4203,7 +4203,7 @@
     },
     {
       "id": "leichter-bot-dummy",
-      "status": "test",
+      "status": "live",
       "version": 369,
       "theme": "Bot",
       "icon": "robot",
@@ -4225,7 +4225,7 @@
     },
     {
       "id": "sanitaets-lkw-tier2",
-      "status": "test",
+      "status": "live",
       "version": 369,
       "theme": "Balance",
       "icon": "cross",
@@ -4246,7 +4246,7 @@
     },
     {
       "id": "briefing-flackern",
-      "status": "test",
+      "status": "live",
       "version": 371,
       "theme": "Optik",
       "icon": "bug",
@@ -4267,7 +4267,7 @@
     },
     {
       "id": "menue-tester-hinweis",
-      "status": "test",
+      "status": "live",
       "version": 373,
       "theme": "Menü",
       "icon": "info",
@@ -4287,7 +4287,7 @@
     },
     {
       "id": "fraktionen-spielstil",
-      "status": "test",
+      "status": "live",
       "version": 390,
       "theme": "Menü",
       "icon": "info",
@@ -4359,7 +4359,7 @@
     },
     {
       "id": "wegfindung-zielwahl",
-      "status": "test",
+      "status": "live",
       "version": 400,
       "theme": "Spielgefühl",
       "icon": "🧭",
@@ -4409,7 +4409,7 @@
     },
     {
       "id": "radio-krasny-01",
-      "status": "test",
+      "status": "live",
       "version": 387,
       "theme": "Ton",
       "icon": "music",
@@ -4432,7 +4432,7 @@
     },
     {
       "id": "erpresser-anzeige-5s",
-      "status": "test",
+      "status": "live",
       "version": 426,
       "theme": "Kartell",
       "icon": "money",
@@ -4528,7 +4528,7 @@
     },
     {
       "id": "artillerie-ton",
-      "status": "test",
+      "status": "live",
       "version": 398,
       "theme": "Ton",
       "icon": "sound",
@@ -4624,7 +4624,7 @@
     },
     {
       "id": "zar-umbenennung-ton",
-      "status": "test",
+      "status": "live",
       "version": 396,
       "theme": "Krasny Vektor",
       "icon": "tank",
@@ -4646,7 +4646,7 @@
     },
     {
       "id": "luftschlag-radius",
-      "status": "test",
+      "status": "live",
       "version": 399,
       "theme": "Taktik",
       "icon": "strike",
@@ -4667,7 +4667,7 @@
     },
     {
       "id": "neuigkeiten-menue",
-      "status": "test",
+      "status": "live",
       "version": 400,
       "theme": "Menü",
       "icon": "📰",
@@ -4690,7 +4690,7 @@
     },
     {
       "id": "mosquito-minigun",
-      "status": "test",
+      "status": "live",
       "version": 411,
       "theme": "Einheiten",
       "icon": "unit",
@@ -4763,7 +4763,7 @@
     },
     {
       "id": "einheitenmenue-offen",
-      "status": "test",
+      "status": "live",
       "version": 407,
       "theme": "Oberfläche",
       "icon": "menu",
@@ -4783,7 +4783,7 @@
     },
     {
       "id": "flaggen-designer",
-      "status": "test",
+      "status": "live",
       "version": 409,
       "theme": "Oberfläche",
       "icon": "flag",
@@ -4831,7 +4831,7 @@
     },
     {
       "id": "fraktions-hauptgebaeude",
-      "status": "test",
+      "status": "live",
       "version": 412,
       "theme": "Basis",
       "icon": "building",
@@ -4955,7 +4955,7 @@
     },
     {
       "id": "sound-mixer",
-      "status": "test",
+      "status": "live",
       "version": 418,
       "theme": "Ton",
       "icon": "sound",
@@ -4986,7 +4986,7 @@
     },
     {
       "id": "grosser-tunnelausgang-spawnwahl",
-      "status": "test",
+      "status": "live",
       "version": 426,
       "theme": "Spielregeln",
       "icon": "🫡",
@@ -5039,13 +5039,13 @@
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: mehr Reichweite, mehr Schaden",
-      "what": "Jede Rebellen-Einheit hat 200 Reichweite mehr. Der Guerillero macht 10 Schaden mehr je Schuss, der Heckenschütze 20 mehr, der Berittene kostet nur noch 110.000.",
-      "try": "Mit Rebellen gegen den Bot spielen: Einheiten feuern deutlich früher. Im Kartenfenster stehen die neuen Werte gelb.",
+      "what": "Alle Einheiten der Rebellen schießen 100 weiter. Ihre vier Fahrzeuge haben zusätzlich 100 mehr Grundreichweite (Technical 800, Panzerkarre 900, Planierpanzer 1000, DIY-Helikopter 750). Guerillero und Berittener machen 30 statt 20 Schaden, der Heckenschütze 60 statt 40, der Berittene kostet nur noch 110.000.",
+      "try": "Mit Rebellen gegen den Bot spielen: Einheiten feuern früher, im Kartenfenster stehen die neuen Werte gelb.",
       "why": "Mehr Eigenart und Stärke für die Rebellen.",
       "details": [
-        "Reichweite +200 für alle Einheiten der Rebellen (nicht für Stellungen).",
-        "Guerillero 30 statt 20 Schaden, Heckenschütze 60 statt 40.",
-        "Berittener Guerillero 110.000 statt 130.000 und 30 statt 20 Schaden (wie der Guerillero)."
+        "Reichweite +100 für alle Einheiten der Rebellen (nicht für Stellungen), Fahrzeuge dazu +100 Grundreichweite.",
+        "Guerillero und Berittener Guerillero 30 statt 20 Schaden, Heckenschütze 60 statt 40.",
+        "Berittener Guerillero 110.000 statt 130.000."
       ],
       "commits": [
         {
@@ -5092,11 +5092,11 @@
           ]
         }
       ],
-      "status": "test"
+      "status": "live"
     },
     {
       "id": "drogenlabor-splitter",
-      "status": "test",
+      "status": "live",
       "version": 424,
       "theme": "Kartell",
       "icon": "money",
@@ -5123,7 +5123,7 @@
     },
     {
       "id": "sicario",
-      "status": "test",
+      "status": "live",
       "version": 425,
       "theme": "Kartell",
       "icon": "ak47",
