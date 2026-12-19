@@ -7,6 +7,8 @@
 // Everything is pooled: geometries, materials, sprites and point buffers are made once; nothing is created per frame.
 import * as THREE from 'three';
 import { WS } from './models3d.js';
+import { PERF } from './perf.js';
+import { flameFire, flamePuff } from './flame-kit.js'; // the fireball is made of flame-kit.js particles (not in the performance mode)
 
 const smooth = (v) => { const k = v < 0 ? 0 : v > 1 ? 1 : v; return k * k * (3 - 2 * k); };
 const BOMBS = 10, HITS = 5, SPARKS = 72, CHUNKS = 26, FIRE = 16, SMOKE = 34, DUST = 22, LIFE = 6.2;
@@ -28,7 +30,7 @@ function smokeTexture() { // a lumpy cloud: many overlapping soft blobs
 
 export function createBombFx(scene, f2w, flash) {
   const fireMap = fireTexture(), smokeMap = smokeTexture();
-  let clk = 0, last = 0;
+  let clk = 0, last = 0, fdt = 0;
 
   // ---- the falling bomb: one dark teardrop with a cross of fins in the colour of the team ----
   const LEN = 58, RAD = 11;
@@ -112,15 +114,21 @@ export function createBombFx(scene, f2w, flash) {
     if (fl.visible) { const k = age / 0.24, sz = R1 * (2.6 + 3.4 * k); fl.scale.set(sz, sz, 1); fl.position.y = 55 * WS; fl.material.color.copy(C.white); fl.material.opacity = (1 - k) * (1 - k); }
     // fireball: white-yellow core inside an orange and a red skin, climbing a little and going out
     const rise = smooth(age / 1.3), gone = smooth((age - 0.4) / 1.0), grow = smooth(age / 0.32);
+    const kit = !PERF.on;
+    if (kit && age < 1.6) { // flame-kit.js: a hot ball in the middle, tongues rising from the whole area, then the tongues alone while the smoke takes over
+      const gp = h.g.position, pw = Math.min(1, smooth(age / 0.12)) * (1 - smooth((age - 0.7) / 0.9));
+      flameFire(gp.x, gp.y + 6 * WS, gp.z, R1 * 0.28, pw, fdt, { radius: R1 * 0.85, rate: 190 });
+      if (age < 0.9) flamePuff(gp.x, gp.y + (45 + 95 * rise) * WS, gp.z, R1 * 1.5 * grow * (1 - 0.5 * gone), age / 0.9, h.x * 0.01, 1, 0.95 * (1 - gone));
+    }
     for (let i = 0; i < 3; i++) {
-      const s = h.core[i]; s.visible = gone < 1;
+      const s = h.core[i]; s.visible = gone < 1 && (!kit || i === 0);
       if (!s.visible) continue;
       const sz = R1 * [1.5, 2.3, 3.2][i] * grow * (1 - 0.45 * gone);
       s.scale.set(sz, sz, 1); s.position.y = (45 + 95 * rise + i * 8) * WS; s.material.color.copy([C.white, C.yel, C.org][i]); s.material.opacity = (1 - gone) * [1, 0.9, 0.6][i];
     }
     // fire puffs thrown outward
     for (const f of h.fire) {
-      const s = f.s, lt = age / f.L; s.visible = lt < 1;
+      const s = f.s, lt = age / f.L; s.visible = lt < 1 && !kit;
       if (!s.visible) continue;
       const dist = (f.v * f.L * (1 - Math.exp(-3 * lt))) / 3, yy = 50 + f.up * age - 220 * age * age * 0.5, sz = R1 * f.sz * (0.7 + 1.0 * lt);
       s.position.set(Math.cos(f.a) * dist * WS, Math.max(14, yy) * WS, Math.sin(f.a) * dist * WS); s.scale.set(sz, sz, 1);
@@ -172,7 +180,7 @@ export function createBombFx(scene, f2w, flash) {
   }
 
   function step(dt) {
-    clk += dt;
+    clk += dt; fdt = dt;
     for (const b of bombs) if (b.on) placeBomb(b);
     for (const h of hits) if (h.on) stepHit(h);
   }
