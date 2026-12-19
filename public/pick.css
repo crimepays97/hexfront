@@ -12,8 +12,8 @@
 #pick .pk-w{font-size:12px;opacity:.75;letter-spacing:.1em;text-transform:uppercase;text-align:center}
 
 /* the five cards take all the height that is left */
-#pick .fc-row{flex:1 0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(8px,1vw,18px);width:min(1760px,100%)}
-#pick .fc-b{--fc:#8aa;position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(5px,1vh,12px);text-transform:none;padding:clamp(10px,2.2vh,32px) clamp(10px,1.1vw,20px) clamp(10px,1.6vh,18px);text-align:center;color:inherit;font:inherit;cursor:pointer;background:linear-gradient(180deg,color-mix(in srgb,var(--fc) 20%,transparent),transparent 45%),var(--glass);border:2px solid color-mix(in srgb,var(--fc) 45%,transparent);border-top:6px solid var(--fc);transition:border-color .15s,box-shadow .15s,transform .15s,background-color .15s}
+#pick .fc-row{flex:1 0 auto;margin-inline:auto;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:clamp(8px,1vw,18px);width:min(1760px,100%)}
+#pick .fc-b{--fc:#8aa;position:relative;display:grid;grid-template-rows:subgrid;grid-row:span 9;justify-items:center;align-items:start;gap:clamp(5px,1vh,12px);text-transform:none;padding:clamp(10px,2.2vh,32px) clamp(10px,1.1vw,20px) clamp(10px,1.6vh,18px);text-align:center;color:inherit;font:inherit;cursor:pointer;background:linear-gradient(180deg,color-mix(in srgb,var(--fc) 20%,transparent),transparent 45%),var(--glass);border:2px solid color-mix(in srgb,var(--fc) 45%,transparent);border-top:6px solid var(--fc);transition:border-color .15s,box-shadow .15s,transform .15s,background-color .15s}
 #pick .fc-b .fc-logo{flex:0 0 auto;width:clamp(60px,min(10vw,15vh),190px);height:clamp(60px,min(10vw,15vh),190px);color:var(--fc);filter:drop-shadow(0 0 18px color-mix(in srgb,var(--fc) 45%,transparent))}
 #pick .fc-n{font-size:clamp(15px,1.45vw,25px);letter-spacing:.08em;text-transform:uppercase;line-height:1.15;color:var(--fc)}
 #pick .fc-t{font-size:clamp(11px,.85vw,14px);opacity:.7;line-height:1.25;text-transform:uppercase;letter-spacing:.08em}
@@ -94,3 +94,12 @@
 #pick .fc-ribbon{position:absolute;left:0;right:0;top:34%;z-index:2;padding:10px 0;background:#000c;border-block:1px solid #ffffff66;color:#fff;text-transform:uppercase;letter-spacing:.3em;font-size:clamp(14px,1.3vw,22px);text-align:center;opacity:1}
 #pick .fc-lock .fc-go{border-style:dashed;background:none;color:inherit}
 #pick .fc-p .lore-style,#pick .fc-p .lore-style .hl{font-weight:700}
+
+/* the same lines of all cards lie side by side (subgrid: logo, name, tag, difficulty, text, advantages, resource, building, button) */
+#pick .fc-row{grid-auto-rows:auto}
+#pick .fc-s{justify-self:stretch}
+#pick .fc-s.fc-empty{border-top:0;padding:0}
+#pick .fc-i{display:inline-flex;align-items:center;gap:7px}
+#pick .fc-i .ti{color:var(--fc);flex:none}
+#pick .fc-go{align-self:end;justify-self:stretch}
+#pick .fc-b[data-fac="cartel"] .fc-i .ti{color:#d9dbe0}

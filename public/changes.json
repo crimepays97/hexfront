@@ -5,7 +5,7 @@
     {
       "id": "einheitenuebersicht-fraktionen-gleich",
       "status": "test",
-      "version": 462,
+      "version": 464,
       "theme": "Oberfläche",
       "icon": "🗂️",
       "title": "Einheitenübersicht: alle Fraktionsseiten gleich, eigene Befestigungen und Gebäude dabei",
@@ -5098,6 +5098,28 @@
         }
       ],
       "history": [
+        {
+          "id": "rabatt-sichtbar-fix",
+          "version": 462,
+          "theme": "Forschung",
+          "icon": "🛠",
+          "title": "Bau-Fehler und Rabatt-Anzeige",
+          "what": "Beim Bau von Waffenfabrik und Flugplatz warf das Spiel in jedem Bild einen Fehler (Bauplatz nicht gefunden). Das ist behoben. Außerdem kannte das Einheitenmenü die Forschungen und Gebäude-Stufen nicht und zeigte darum weder Rabatt noch den grünen Schild; jetzt zeigt es die echten Preise mit Rabatt (auch Anwerbekampagne). Das Kartell sah Tier-III-Fahrzeuge dort immer gesperrt, auch mit Narco-Junta. Waffenfabrik- und Flugplatz-Hinweis zeigen Stufe und Rabatt.","try": "Waffenfabrik bauen: nach dem Bau stehen −5 % auf Bodenfahrzeug-Karten.",
+          "why": "Bene: Rabatt wurde nicht angewendet, Fehlermeldungen beim Bau.",
+          "details": ["Der Rabatt wurde serverseitig schon abgezogen, nur die Anzeige fehlte"],
+          "commits": []
+        },
+        {
+          "id": "fraktionswahl-layout",
+          "version": 463,
+          "theme": "Fraktionswahl",
+          "icon": "🎴",
+          "title": "Fraktionswahl aufgeräumt",
+          "what": "Terra Firma: Eigene Ressource Mikrochips mit Symbol, keine eigenen Gebäude. Kartell: Diamantensplitter und Boss-Versteck. Rebellen: Schrott und Tunnel, ohne Vorteile. Die Zeilen (Vorteile, Ressource, Gebäude) liegen bei allen Karten nebeneinander, die vier Karten sind zentriert.","try": "Ein Match starten und die Fraktionswahl ansehen.",
+          "why": "Bene: Menü nach dem Entfernen von AURORA neu ordnen.",
+          "details": ["Krasny Vektor hat noch Platzhalter bei Ressource und Gebäude", "Symbole für Diamant, Boss-Versteck und Tunnel hat die KI gewählt"],
+          "commits": []
+        },
         {
           "id": "rabatt-fahrzeuge",
           "version": 461,

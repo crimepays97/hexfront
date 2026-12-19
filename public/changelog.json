@@ -2,7 +2,7 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
-      "v": 462,
+      "v": 464,
       "date": "2026-12-19",
       "live": false,
       "items": [
@@ -15,6 +15,30 @@
           "k": "fix",
           "de": "Discord-Einladung im Menü zeigt auf den richtigen Server.",
           "en": "The Discord invite in the menu points to the right server."
+        }
+      ]
+    },
+    {
+      "v": 463,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Fraktionswahl: Eigene Ressource und Gebäude je Fraktion, Zeilen nebeneinander, Karten zentriert.",
+          "en": "Faction pick: own resource and building per faction, matching lines side by side, cards centred."
+        }
+      ]
+    },
+    {
+      "v": 462,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "fix",
+          "de": "Fehler beim Bau von Waffenfabrik und Flugplatz behoben; Rabatt jetzt im Bestellmenü sichtbar.",
+          "en": "Fixed errors when building the weapons factory and airfield; discount now visible in the order menu."
         }
       ]
     },
