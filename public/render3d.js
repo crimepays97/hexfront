@@ -775,6 +775,7 @@ export function createRenderer(cv) {
       const m = s.material;
       m.blending = glow ? THREE.AdditiveBlending : THREE.NormalBlending; m.color.setRGB(r, gr, b); m.opacity = o; m.rotation = rot;
     };
+    const fp = (x, y, h, size, age, seed, kind, a) => { const w = f2w(x, y, h); flamePuff(w.x, w.y, w.z, size * WS, age, seed, kind, a); }; // flame-kit.js: one torn ball (kind 1) or tongue (kind 0) of fire
     for (const f of list) {
       const dx = f.x2 - f.x, dy = f.y2 - f.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, a = Math.min(1, f.l / 0.18);
       const nz = shot.nozzle(f.id), sx = nz ? nz.x : f.x + ux * 14, sy = nz ? nz.y : f.y + uy * 14, h0 = nz ? nz.h : 14, len = Math.max(1, Math.hypot(f.x2 - sx, f.y2 - sy)); // out of the nozzle of the model (shot-fx.js)
@@ -788,16 +789,28 @@ export function createRenderer(cv) {
         const x = sx + ux * len * q - uy * wob, y = sy + uy * len * q + ux * wob, h = h0 + (9 - h0) * q + Math.sin(now * 9 + k * 1.3 + f.seed) * q * 7;
         const tip = front < 1 ? 1 + 0.8 * Math.max(0, 1 - (front - q) * 5) : 1; // the front rolls up while it is still flying
         const size = (9 + 50 * Math.pow(q, 0.8)) * tip * big, rot = k * 1.9 + now * (k % 2 ? 2.2 : -1.8), soft = a * Math.min(1, 0.35 + k / 3);
+        if (!PERF.on) { // flame-kit.js: round, torn balls of fire, white hot at the nozzle, cooler towards the target (performance mode: the old clouds below)
+          const sd = f.seed + k * 7.3, ag = (hot ? 0.06 : 0.12) + (hot ? 0.5 : 0.62) * q;
+          fp(x, y, h, size * 0.9, ag, sd, 1, soft * (0.8 - 0.3 * q)); if (q < 0.6) fp(x, y, h + 1, size * 0.5, ag * 0.45, sd + 1, 1, soft * (0.9 - q));
+          continue;
+        }
         puff(x, y, h, size * 1.5, 1, 0.4 - 0.3 * q + hot * 0.12, 0.03, soft * (hot ? 0.24 : 0.16), true, -rot); // warm haze around the stream
         puff(x, y, h, size, 1, 0.66 - 0.5 * q + hot * 0.16, 0.06 - 0.04 * q, soft * (0.66 - 0.28 * q), false, rot); // orange to deep red
         if (q < 0.7) puff(x, y, h + 1, size * 0.55, 1, 0.82 - 0.4 * q, 0.45 - 0.5 * q, soft * (0.75 - q), true, rot * 1.4); // bright core
         if (hot && q < 0.8) puff(x, y, h + 2, size * 0.36, 1, 0.97 - 0.2 * q, 0.85 - 0.6 * q, soft * (0.9 - q), true, -rot * 1.8); // white heat
         if (hot && q < 0.2) puff(x, y, h + 2, size * 0.5, 0.35, 0.6, 1, soft * (0.8 - q * 3), true, rot * 2); // blue root
       }
-      puff(sx, sy, 14, 15 * big, 1, 0.75 + hot * 0.15, 0.45 + hot * 0.35, a * 0.8, true, now * 6); // glow at the nozzle
+      if (PERF.on) puff(sx, sy, 14, 15 * big, 1, 0.75 + hot * 0.15, 0.45 + hot * 0.35, a * 0.8, true, now * 6); // glow at the nozzle
+      else fp(sx, sy, 14, 11 * big, 0.02, f.seed, 1, a * 0.9);
       const hit = Math.max(0, Math.min(1, (front - 0.85) / 0.15)) * a; // the burst only once the fire has arrived
       if (hit <= 0) continue;
       const beat = 1 + 0.1 * Math.sin(now * 13 + f.seed);
+      if (!PERF.on) { // the burst at the target: tongues of fire roll up round it, a bright heart, thin smoke (performance mode: the old clouds below)
+        for (let i = 0; i < 9; i++) { const up = (now * 1.3 + i / 9 + f.seed) % 1, an = i * 0.9 + now * 1.4; fp(f.x2 + Math.cos(an) * 22 * (0.5 + up), f.y2 + Math.sin(an) * 22 * (0.5 + up), 6 + up * 30, (13 + 13 * up) * beat * big, up * 0.7, f.seed + i * 3.1, 0, hit * Math.min(1, up * 6)); }
+        fp(f.x2, f.y2, 14, 30 * beat * big, 0.08, f.seed + 9, 1, hit * 0.85);
+        for (let i = 0; i < 3; i++) { const up = (now * 0.6 + i / 3 + f.seed * 0.37) % 1; puff(f.x2 + up * 34, f.y2 - up * 20, 40 + up * 90, 30 + 40 * up, 0.16, 0.13, 0.12, hit * 0.3 * Math.sin(Math.PI * up), false, i * 2 + now * 0.4); }
+        continue;
+      }
       puff(f.x2, f.y2, 8, 150 * beat * big, 1, 0.4 + hot * 0.15, 0.06, hit * 0.26, true, now * 0.5); // glow on the ground
       for (let i = 0; i < 7; i++) { // clouds of fire rolling up around the target
         const up = (now * 1.3 + i / 7 + f.seed) % 1, an = i * 0.9 + now * 1.4, fade = Math.sin(Math.PI * Math.min(1, up * 0.9 + 0.1));
