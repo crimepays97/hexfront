@@ -161,6 +161,14 @@
    ]
   },
   {
+   "file": "tec-mg.wav",
+   "bytes": 211724,
+   "seconds": 2.4,
+   "usedBy": [
+    "tec-sfx.js"
+   ]
+  },
+  {
    "file": "tigr-mg.wav",
    "bytes": 164716,
    "seconds": 1.87,

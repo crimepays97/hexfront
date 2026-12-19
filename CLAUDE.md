@@ -642,6 +642,8 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 
 - **Artillerie: höhere Stufen stehen größer (19.12.2026, Bene, V480):** Das Modell am Boden (Grube, Haubitze, Besatzung, Beton) wird in `model-artillery.js` für Stufe 2 mit 1,18 und Stufe 3 mit 1,36 skaliert (`LV_SCALE`, ein Gruppen-Faktor, nur Optik; Trefferkreis und Reichweite unverändert). Die Dach-Version (`compact`) behält ihre Größe. MG-Nest und Panzerabwehr unverändert (Bene nannte nur die Artillerie). Faktoren von der KI gewählt. Ansicht: `/model-view.html?k=mor&w=mor&s=L3`.
 
+- **Technical: M2-Browning-Ton, Feuerrate an die Aufnahme (19.12.2026, Bene, V481):** `public/audio/tec-mg.wav` = 16 Einzelschüsse à 0,15 s aus „M2 Browning Machine Gun sound effects“ (Dauerfeuer, im Schnitt 147 ms zwischen den Schüssen, also 6,8/s), Modul `tec-sfx.js` wie beim Tigr (`tecShot`, nie zweimal derselbe Slot, leichte Tonhöhe/Lautstärke). `sim.js`: Technical `cd` 0,3 → **0,15** (9 Ticks, genau ein Slot), `d` 25 → **12,5**, damit der Schaden pro Sekunde gleich bleibt (83/s). `fireKey` liefert für `tec` jetzt den Key `tec` (vorher gemeinsam mit `sol`/`btr`), Registry `S('tec', …)`. Soldat-Salve und BTR unverändert.
+
 ## Mosquito-Minigun: Ton, Feuerrate, Warmlaufen (seit 18.12.2026, Bene)
 
 - **Feuerrate und Schaden:** 15 Schuss/s (`cd` 1/15, jeder 4. Tick, passend zum Puls von etwa 16/s in der Aufnahme) mit **5 Schaden** je Schuss: 75 Schaden/s wie vorher (20 × 3,75). Der DIY-Hubschrauber der Rebellen behält 20 × 3,75 (nur der Mosquito wurde geändert).
