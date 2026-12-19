@@ -23,3 +23,20 @@ describe("places bonus gone", () => {
     expect(keys.length).toBe(3);
   });
 });
+
+describe("boss dies", () => {
+  it("the last ordered cards (the two Sicarios) go first", () => {
+    const b: any = createRt(3, { factions: ["cartel", "aegis"] });
+    b.money = [10_000_000, 10_000_000];
+    b.hz.boss[0] = { k: 0 }; // the boss sits in his house: +10 places
+    const base = RT.maxQueue;
+    while (queueTotal(b.queue[0]) < base + 4) expect(rtApply(b, 0, { type: "queue", key: "uzi", d: 1 })).toBeNull();
+    expect(rtApply(b, 0, { type: "queue", key: "sic", d: 1 })).toBeNull();
+    expect(rtApply(b, 0, { type: "queue", key: "sic", d: 1 })).toBeNull();
+    expect(queueTotal(b.queue[0])).toBeGreaterThan(base);
+    b.hz.boss[0] = null; // the boss dies
+    rtStep(b);
+    expect(b.queue[0].sic ?? 0).toBe(0);
+    expect(queueTotal(b.queue[0])).toBeLessThanOrEqual(base);
+  });
+});
