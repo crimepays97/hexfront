@@ -239,6 +239,9 @@ body.menu #hud{z-index:12}
 #units .um-og .ct-desc{margin-bottom:6px;color:#aebdc9}
 #units .um-og .um-foot{padding-top:6px}
 #units .um-og .um-foot b{font-size:16px}
+#units .um-tiles{grid-template-columns:repeat(4,1fr)}
+#units .um-tile.um-wide{grid-column:1/-1;flex-direction:row;justify-content:center;padding:16px 14px;gap:18px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--fc) 16%,transparent),transparent)}
+#units .um-tile.um-wide .um-tl-logo .fc-logo{width:48px;height:48px}
 #units .um-none{margin:0 0 6px;color:#8fa3b3;font-size:16px}
 #units .um-empty{color:#8fa3b3;font-size:18px}
 /* gemeinsame Karten (Befestigungen, Taktik) */
