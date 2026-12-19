@@ -166,3 +166,10 @@ html:root[data-skin="desert"] #oilbox .rinc{color:#ffb21a;font-size:12px;letter-
 html:root[data-skin="desert"] #oilbox .rinc.neg{color:#ff9d96}
 html:root[data-skin="desert"] #radio .rd-t{color:#ffe9a8;text-shadow:0 1px 0 #120d06}
 html:root[data-skin="desert"] #radio :is(.rd-v,.rd-f){accent-color:#d9b26a}
+
+/* Startseite zweite Fassung (Paket startseite-layout): grosser Titel, flache Nebenleiste */
+html:root[data-skin="desert"] body #start .st-t{font-size:clamp(30px,6.4vw,96px);letter-spacing:.08em;text-indent:.08em;line-height:1.02;white-space:nowrap}
+@media (min-width:761px){
+  html:root[data-skin="desert"] #start .st-tut{background:none;box-shadow:none;border:0;border-top:1px solid rgba(255,238,190,.28)}
+  html:root[data-skin="desert"] #start .st-tut:hover,html:root[data-skin="desert"] #start .st-tut:focus-visible{background:rgba(255,238,190,.08);border-top-color:#e8d6a4;outline:0}
+}

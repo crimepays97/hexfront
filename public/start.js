@@ -54,7 +54,7 @@ window.HFStart = function () {
       `<button type="button" class="st-tut" data-flags="1"><span class="st-n">${L.flags}</span><span class="st-d">${L.flagsD}</span></button>` +
       `<button type="button" class="st-tut" data-mode="tutorial"><span class="st-n">${L.tut}</span><span class="st-d">${L.tutD}</span></button>` +
       `<a class="st-tut st-dc" href="${DISCORD_INVITE}" target="_blank" rel="noopener noreferrer"><span class="st-n">${L.dc}</span><span class="st-d">${L.dcD}</span></a>` +
-      `<p class="st-note">${L.note}<br><b>${L.sign.replace('&', '&amp;')}</b></p>` +
+      `<aside class="st-note"><span class="st-nk">${lang()==='de'?'Nachricht der Entwickler':'A note from the developers'}</span><p>${L.note}</p><b>${L.sign.replace('&', '&amp;')}</b></aside>` +
       '</div>';
     document.body.appendChild(el);
     import('./benchmark.js').then((m) => m.mountBenchButton(el)); // "Grafik testen" (AAA graphics point 19)
