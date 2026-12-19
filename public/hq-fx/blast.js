@@ -36,6 +36,7 @@ void main(){
   vec4 mv = viewMatrix * modelMatrix * vec4(aPos, 1.0);
   vZ = -mv.z;
   mv.xy += position.xy * aD.x;
+  if (aK.x > 0.5 && aK.x < 1.5) mv.z += aD.x * 0.45; // fireball / smoke puff: moved towards the camera by its radius (as flame-kit.js does) so the ground never cuts the round cloud along a straight line; the soft depth fade below still uses vZ
   gl_Position = projectionMatrix * mv;
 }`;
 const PUFF_FRAG = /* glsl */ `
