@@ -3,6 +3,26 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "doppelklick-hervorheben",
+      "status": "test",
+      "version": 467,
+      "theme": "Oberfläche",
+      "icon": "🔍",
+      "title": "Doppelklick hebt alle gleichen Einheiten hervor, Helikopter auf dem Modell klickbar",
+      "what": "Ein Doppelklick auf eine Einheit im Feld lässt alle Einheiten derselben Art und derselben Seite leuchten, zum Beispiel alle eigenen Scharfschützen oder alle gegnerischen Helikopter. Unten erscheint, wie viele es sind. Ein Klick auf den Boden, Esc oder ein Doppelklick ins Leere beendet es. Außerdem lassen sich Helikopter und Flugzeuge jetzt auf dem Modell anklicken (Popup, Auswahl), vorher musste man unter das Modell klicken.",
+      "try": "Mehrere gleiche Einheiten ins Feld stellen, auf eine doppelklicken: alle leuchten. Auf einen gegnerischen Helikopter doppelklicken: alle gegnerischen Helikopter leuchten (nur die, die du sehen kannst). Einen Helikopter direkt auf dem Modell einfach anklicken: das Fenster mit den Werten öffnet sich.",
+      "why": "Ben: man soll isoliert alle Einheiten einer Art ansehen können und Helikopter sollen dort klickbar sein, wo man sie sieht.",
+      "details": [
+        "Gleiche Art heißt gleiche Karte (bei Soldaten die Waffe) und gleiche Seite wie die angeklickte Einheit; Einheiten im Nebel zählen nicht.",
+        "Das Leuchten ist dasselbe wie bei der gewählten Einheit.",
+        "Der Klickbereich von Flugzeugen beginnt jetzt in ihrer Flughöhe statt am Boden (`airZ` in `render3d.js`, `pickUnit` in `game.js`).",
+        "Die Wahl, dass nur die eigene Seite der angeklickten Einheit leuchtet, hat die KI getroffen."
+      ],
+      "commits": [],
+      "created": "2026-12-19T15:12:29+01:00",
+      "updated": "2026-12-19T15:12:29+01:00"
+    },
+    {
       "id": "ochotnik-tier2",
       "status": "test",
       "version": 466,

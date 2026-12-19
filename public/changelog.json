@@ -2,6 +2,23 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 467,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "new",
+          "de": "Doppelklick auf eine Einheit hebt alle gleichen Einheiten derselben Seite hervor (Esc beendet).",
+          "en": "Double click on a unit highlights all units of the same kind on the same side (Esc ends)."
+        },
+        {
+          "k": "fix",
+          "de": "Helikopter und Flugzeuge lassen sich auf dem Modell anklicken, nicht mehr darunter.",
+          "en": "Helicopters and planes can be clicked on the model, no longer below it."
+        }
+      ]
+    },
+    {
       "v": 466,
       "date": "2026-12-19",
       "live": false,
