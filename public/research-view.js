@@ -35,7 +35,7 @@ function nodeHtml(nd, ctx, t) {
   const bk = buildBlock(nd.k, ctx.faction, { fact: 0, air: 0, meth: 0, sat: 0 }); // which building the research needs at all ('' none); met: it stands in a match (the main menu has no match: no mark)
   const bm = bk && (!ctx.live ? '' : buildBlock(nd.k, ctx.faction, { fact: ctx.factLv || 0, air: ctx.air ? 1 + (ctx.airLv || 0) : 0, meth: ctx.meth ? 1 : 0, sat: ctx.sat ? 1 : 0 }) ? 'no' : 'ok');
   const bi = bk ? `<i class="${bm === 'ok' ? 'ok' : ''}">${bm === 'ok' ? '✓ ' : bm === 'no' ? '○ ' : ''}${esc(t.bld[bk](NEEDS_BUILD[nd.k][1]))}</i>` : '';
-  return `<button type="button" class="rv-n rv-${st}${nd.fork ? ' rv-top' : ''}" data-act="res:${nd.k}" data-k="${nd.k}" data-req="${nd.req.join(',')}" data-fork="${other ? other.k : ''}"${off ? ' disabled' : ''} title="${esc(nd.wh[l])}">` +
+  return `<button type="button" class="rv-n rv-${st}${nd.fork ? ' rv-top' : ''}" ${nd.fork ? ` style="--bg:url(/textures/research/fork-${nd.k}.jpg)"` : ''} data-act="res:${nd.k}" data-k="${nd.k}" data-req="${nd.req.join(',')}" data-fork="${other ? other.k : ''}"${off ? ' disabled' : ''} title="${esc(nd.wh[l])}">` +
     `${nd.fork ? `<span class="rv-tier"><em>${t.tier[nd.t - 1]}</em></span>` : ''}` +
     `<b>${esc(nd.nm[l])}</b><span class="rv-what">${bonusHtml(nd.wh[l])}</span>` +
     (st === 'done' ? `<i class="rv-cost">✓ ${t.done}</i>` : st === 'busy' ? `<i class="rv-cost">${Math.ceil(left / 60)} ${t.sec}</i><u style="width:${pct}%"></u>` : `<i class="rv-cost">${money(cost, ctx.lang)}</i>`) +

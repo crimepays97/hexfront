@@ -660,6 +660,8 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 
 - **Stufe-III-Entscheidung mit Hintergrundbild (19.12.2026, Bene, V491):** Der rote Entscheidungs-Block (`.rv-fork-box`) bekommt ebenfalls ein Bild, eines je Fraktion: `public/textures/research/fork-<Fraktion>.jpg` (`aegis cartel krasny freedom`, 1400×380, rot getönt, ~85 KB), per `--bg` am Block, unter einem dunkelroten Schleier, die zwei Karten leicht durchsichtig. Gleicher Stil wie V490 und wie dort **Platzhalter** aus Benes Industriepark-Foto; Austausch durch eine Datei gleichen Namens.
 
+- **Entscheidungskarten mit eigenem Bild (19.12.2026, Bene, V492):** Jede der zwei Stufe-III-Karten (`.rv-n` mit `nd.fork`) bekommt ihr eigenes Bild: `public/textures/research/fork-<Forschungs-Id>.jpg` (`stahl luftkampf pax junta warhead walze koenige volk`, 900×420, ~60 KB), per `--bg` an der Karte, links dunkler Verlauf für den Text. Platzhalter wie V490/V491 (Ausschnitte des Industriepark-Fotos); Austausch durch eine Datei gleichen Namens. Die Fraktionsbilder `fork-<Fraktion>.jpg` bleiben der Hintergrund des roten Blocks.
+
 ## Mosquito-Minigun: Ton, Feuerrate, Warmlaufen (seit 18.12.2026, Bene)
 
 - **Feuerrate und Schaden:** 15 Schuss/s (`cd` 1/15, jeder 4. Tick, passend zum Puls von etwa 16/s in der Aufnahme) mit **5 Schaden** je Schuss: 75 Schaden/s wie vorher (20 × 3,75). Der DIY-Hubschrauber der Rebellen behält 20 × 3,75 (nur der Mosquito wurde geändert).

@@ -175,3 +175,7 @@
 :is(#rtree,.um-rtree) .rv-fork-box[style*="--bg"]{background:linear-gradient(180deg,rgba(44,12,10,.84) 0,rgba(44,12,10,.34) 42%,rgba(44,12,10,.62) 100%),var(--bg) center 55%/cover no-repeat}
 :is(#rtree,.um-rtree) .rv-fork-box .rv-fork-row .rv-n{background:rgba(30,22,26,.72);backdrop-filter:blur(3px)}
 :is(#rtree,.um-rtree) .rv-fork-box .rv-fork-row .rv-done{background:rgba(30,66,48,.74)}
+
+/* jede der zwei Entscheidungskarten bekommt ihr eigenes Bild (19.12.2026, Bene): textures/research/fork-<Forschung>.jpg, links dicht fuer den Text, rechts durchlaessig */
+:is(#rtree,.um-rtree) .rv-fork-box .rv-fork-row .rv-n[style*="--bg"]{background:linear-gradient(90deg,rgba(26,16,20,.92) 0,rgba(26,16,20,.62) 55%,rgba(26,16,20,.30) 100%),var(--bg) center/cover no-repeat;backdrop-filter:none}
+:is(#rtree,.um-rtree) .rv-fork-box .rv-fork-row .rv-done[style*="--bg"]{background:linear-gradient(90deg,rgba(18,52,36,.92) 0,rgba(18,52,36,.62) 55%,rgba(18,52,36,.30) 100%),var(--bg) center/cover no-repeat}
