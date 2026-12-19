@@ -137,6 +137,14 @@
    ]
   },
   {
+   "file": "nuke-blast.mp3",
+   "bytes": 1548834,
+   "seconds": null,
+   "usedBy": [
+    "nuke-sfx.js"
+   ]
+  },
+  {
    "file": "ochotnik.wav",
    "bytes": 238184,
    "seconds": 2.7,

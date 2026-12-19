@@ -10,7 +10,7 @@ export function preloadShock(ac) {
 }
 
 /** Plays the ringing once into `dest`. False while the recording is not loaded yet (then nothing plays). */
-export function playShock(ac, dest, gain = 0.28) { /* the new recording is about 3x louder (RMS 0.2 against 0.06) than the first one, so 0.28 sounds about like the old 0.7 */
+export function playShock(ac, dest, gain = 0.6) { /* 0.28 was about as loud as the very first version; Bene 19.12.: louder now that the real explosion (nuke-sfx.js) plays at the same time */
   if (!buf) { preloadShock(ac); return false; }
   const s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime, len = buf.duration;
   g.gain.setValueAtTime(gain, t);
