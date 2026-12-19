@@ -49,7 +49,7 @@ export function researchTree(ctx) {
   const common = nodes.filter((nd) => nd.br === 'all');
   const radar = ctx.research?.radio && ctx.radar ? `<div class="rv-radio"><b>${t.radio}</b>${ctx.radar.length ? ctx.radar.map((r) => `<span>${esc(t.tact[r.key] ?? r.key)} · ${r.cd > 0 ? `${r.cd} ${t.cd}` : t.ready}</span>`).join('') : `<span>${t.none}</span>`}</div>` : '';
   return `<div class="rv-head">${logoSvg(ctx.faction)}<div><b>${esc(fname)}</b><span>${t.hq} · ${t.title}</span></div><i class="rv-money">${money(ctx.money, ctx.lang)}</i><button type="button" class="rv-x" data-act="close" aria-label="${t.close}">×</button></div>` +
-    `<div class="rv-body" id="rvBody"><svg class="rv-lines" aria-hidden="true"></svg><section class="rv-all"><h4><b>${l ? 'General' : 'Allgemein'}</b><small>${t.allHint}</small></h4><div class="rv-strip" style="grid-template-columns:repeat(${Math.max(1, common.length)},minmax(0,1fr))">${common.map((nd) => nodeHtml(nd, ctx, t)).join('')}</div></section><h3 class="rv-fh">${esc(fname)} <small>${t.branchHint}</small></h3>${rows}</div>` +
+    `<div class="rv-body" id="rvBody"><svg class="rv-lines" aria-hidden="true"></svg>${common.length ? `<section class="rv-all"><h4><b>${l ? 'General' : 'Allgemein'}</b><small>${t.allHint}</small></h4><div class="rv-strip" style="grid-template-columns:repeat(${Math.max(1, common.length)},minmax(0,1fr))">${common.map((nd) => nodeHtml(nd, ctx, t)).join('')}</div></section>` : ''}<h3 class="rv-fh">${esc(fname)} <small>${t.branchHint}</small></h3>${rows}</div>` +
     `<div class="rv-foot"><span class="rv-leg"><i class="lg-ready"></i>${t.legend.ready}<i class="lg-done"></i>${t.legend.done}<i class="lg-lock"></i>${t.legend.locked}</span><span>${t.hint}</span>${radar}</div>`;
 }
 

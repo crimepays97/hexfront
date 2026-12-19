@@ -1,15 +1,11 @@
 // research-tree.js - the research trees of the factions (Bene 18.12.2026, concept NoMansTable-Forschung-Konzept.pdf). Pure data and rules, no DOM, no three.
 // Every faction has its own tree of three tiers (I needs nothing, II needs tier I of its branch, III needs what `req` names); in each tree two tier-III tops are a fork:
-// only one of them can be researched (final). Eight researches are open to all factions (COMMON). AURORA has only the common ones until it has units of its own.
+// only one of them can be researched (final). No research is shared between factions any more (Bene 19.12.2026); COMMON only holds the hidden radio research (satellite station). AURORA has only the common ones until it has units of its own.
 // The numbers are the concept's start values, not balanced yet. Effects sit in sim.js (statsFor, hpFactor), rt.js (income, oil, limits) and houses.js.
 const n = (k, br, t, c, req, nm, wh, fork, extra) => ({ k, br, t, c, req, nm, wh, fork, ...extra });
 
-/** Open to every faction. `not`: factions that cannot use it. t = tier (research time 20 / 30 / 45 s). */
+/** Open to every faction (Bene 19.12.2026: only the hidden radio research is left). `not`: factions that cannot use it. t = tier (research time 20 / 30 / 45 s). */
 export const COMMON = [
-  n('kevlar', 'all', 1, 500_000, [], ['Kevlar-Weste', 'Kevlar vest'], ['Infanterie +20 % Leben', 'Infantry +20 % health']),
-  n('stim', 'all', 1, 500_000, [], ['Doping', 'Stimulants'], ['Arbeiter +25 % Einkommen. Ohne Arbeiter wertlos.', 'Workers +25 % income. Worthless without workers.'], undefined, { not: ['cartel', 'krasny'] }),
-  n('opec', 'all', 1, 1_000_000, [], ['OPEC-Deal', 'OPEC deal'], ['Ölförderung +50 %', 'Oil output +50 %'], undefined, { not: ['krasny'] }),
-  n('supply', 'all', 1, 600_000, [], ['Nachschubkette', 'Supply chain'], ['Bestell-Limit +4 Plätze (30 → 34). Nur mit vollem Limit sinnvoll.', 'Deployment limit +4 places (30 → 34). Only useful with a full limit.']),
   n('radio', 'all', 1, 200_000, [], ['Funkaufklärung', 'Signals intelligence'], ['Zeigt die zwei Taktiken des Gegners und deren Abklingzeit.', 'Shows the enemy’s two tactics and their cooldowns.'], undefined, { hide: true }), // researched in the satellite station, not in the tree (Bene 19.12.2026)
 ];
 

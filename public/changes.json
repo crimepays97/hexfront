@@ -4855,7 +4855,7 @@
     {
       "id": "forschungsbaeume",
       "status": "test",
-      "version": 433,
+      "version": 435,
       "theme": "Forschung",
       "icon": "flask",
       "title": "Forschungsbäume je Fraktion",
@@ -4936,6 +4936,18 @@
           "what": "Jede Forschung dauert 20 Sekunden, egal welche Stufe. Die Dauer steht nicht mehr im Forschungsmenü.",
           "try": "Forschungsmenü öffnen: nur noch der Preis steht auf den Kacheln; Stufe-III-Forschung braucht nur noch 20 s.",
           "why": "Bene wollte eine einheitliche, einfache Forschungszeit.",
+          "details": [],
+          "commits": []
+        },
+        {
+          "id": "forschung-gemeinsam",
+          "version": 435,
+          "theme": "Forschung",
+          "icon": "🧪",
+          "title": "Keine gemeinsamen Forschungen",
+          "what": "Kevlar-Weste, Doping, OPEC-Deal und Nachschubkette sind entfernt. Jede Fraktion forscht nur noch in ihrem eigenen Baum.",
+          "try": "Forschungsfenster jeder Fraktion öffnen: der Bereich Allgemein ist weg.",
+          "why": "Bene: es gibt keine fraktionsübergreifenden Forschungen mehr.",
           "details": [],
           "commits": []
         },

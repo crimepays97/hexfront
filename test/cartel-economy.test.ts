@@ -17,15 +17,12 @@ describe("Cartel economy", () => {
     expect(b.workers[1]).toBe(1);
   });
   it("cannot research the doping for workers, the others still can", () => {
-    expect(researchOpen("stim", "cartel")).toBe(false);
-    expect(researchOpen("stim", "aegis")).toBe(true);
-    expect(researchOpen("stim", undefined)).toBe(true);
-    expect(researchOpen("stim", "krasny")).toBe(false); // Doping is gone for Krasny Vektor too (Bene 19.12.2026)
+    for (const f of ["cartel", "aegis", "krasny", "freedom"]) expect(researchOpen("stim", f)).toBe(false); // no shared researches any more (Bene 19.12.2026)
     const b: any = createRt(3, { factions: ["cartel", "aegis"] });
     b.money[0] = b.money[1] = 1e7;
     b.lab = [true, true]; // both have a research centre
-    expect(rtApply(b, 0, { type: "research", key: "stim" })).toBe("faction");
-    expect(rtApply(b, 1, { type: "research", key: "stim" })).toBeNull();
+    expect(rtApply(b, 0, { type: "research", key: "stim" })).not.toBeNull();
+    expect(rtApply(b, 1, { type: "research", key: "stim" })).not.toBeNull();
   });
 });
 

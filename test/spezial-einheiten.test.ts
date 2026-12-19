@@ -215,7 +215,8 @@ describe("research by faction", () => {
     expect(researchOpen("diy", "aegis")).toBe(false);
     expect(researchOpen("diy", "freedom")).toBe(false);
     expect(researchOpen("diy", null)).toBe(true); // tutorial and tests: no faction
-    for (const k of ["kevlar", "stim", "combat", "opec"]) expect(researchOpen(k, "aegis")).toBe(true);
+    expect(researchOpen("combat", "aegis")).toBe(true);
+    for (const k of ["kevlar", "stim", "opec", "supply"]) expect(researchOpen(k, "aegis")).toBe(false); // no shared researches (Bene 19.12.2026)
   });
   it("the server side refuses a research of another faction", async () => {
     // @ts-ignore
@@ -224,6 +225,6 @@ describe("research by faction", () => {
     b.money = [5e6, 5e6]; b.lab = [true, true];
     expect(rtApply(b, 0, { type: "research", key: "diy" })).toBe("faction");
     expect(rtApply(b, 1, { type: "research", key: "diy" })).toBeNull();
-    expect(rtApply(b, 0, { type: "research", key: "kevlar" })).toBeNull();
+    expect(rtApply(b, 0, { type: "research", key: "combat" })).toBeNull();
   });
 });

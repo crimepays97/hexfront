@@ -739,17 +739,19 @@ describe("research center", () => {
   it("is bought once, needs the building and works on units already in the field", () => {
     const b: any = createRt(21);
     b.money[0] = 10_000_000; b.chips = [1e6, 1e6];
-    give(b, 0, "ak", 1);
+    give(b, 0, "uzi", 1);
     give(b, 0, "kol", 1);
     run(b, 20);
     const [man, tank] = ["sol", "kol"].map((t) => mine(b, 0).find((u: any) => u.t === t));
     const hp = [man.mh, tank.mh];
-    expect(rtApply(b, 0, { type: "research", key: "kevlar" })).toBeNull();
-    expect(rtApply(b, 0, { type: "research", key: "kevlar" })).toBe("built"); // already under way
+    expect(rtApply(b, 0, { type: "research", key: "diy" })).toBeNull();
+    expect(rtApply(b, 0, { type: "research", key: "diy" })).toBe("built"); // already under way
+    rtAdvance(b, b.tick + RT.researchTicks + 1);
+    expect(rtApply(b, 0, { type: "research", key: "westen" })).toBeNull();
     rtAdvance(b, b.tick + RT.researchTicks - 1);
     expect(man.mh).toBe(hp[0]); // not yet
     rtAdvance(b, b.tick + 2);
-    expect([man.mh, tank.mh]).toEqual([hp[0] * 1.2, hp[1]]);
+    expect([man.mh, tank.mh]).toEqual([hp[0] * 1.3, hp[1]]);
     expect(rtApply(b, 0, { type: "research", key: "armor" })).toBe("bad"); // active armor is gone (Bene 19.12.2026)
   });
   it("changes weapons, income and oil output", () => {
@@ -759,10 +761,10 @@ describe("research center", () => {
     b.workers[0] = 2;
     b.oilLv[0] = 1;
     const before = [rate(b, 0), oilRate(b, 0)];
-    for (const key of ["diy", "napalm", "stim", "combat", "opec"]) expect(rtApply(b, 0, { type: "research", key })).toBeNull();
+    for (const key of ["diy", "napalm", "combat"]) expect(rtApply(b, 0, { type: "research", key })).toBeNull();
     rtAdvance(b, b.tick + RT.researchTicks);
-    expect(rate(b, 0) - before[0]).toBe(200);
-    expect(oilRate(b, 0)).toBe(before[1] * 1.5);
+    expect(rate(b, 0)).toBe(before[0]);
+    expect(oilRate(b, 0)).toBe(before[1]);
     const s = (w: string, team = 0) => statsFor(b, { t: "sol", w, team });
     expect([s("ak").r, s("ak").s, s("flame").d]).toEqual([800, 75, 6.25]);
     expect(s("uzi").cd).toBeCloseTo(0.1 / 1.2, 9);
