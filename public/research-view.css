@@ -143,3 +143,4 @@
 #units .um-rtree .rv-n,#units .um-rtree .rv-n *{text-transform:none;letter-spacing:normal}
 #units .um-rtree .rv-n b{letter-spacing:.01em}
 #units .um-rtree .rv-leg{display:none}
+#rtree .rv-head{background:linear-gradient(180deg,rgba(74,112,142,.7),rgba(46,76,100,.65));border-bottom:1px solid rgba(150,200,230,.35);border-radius:4px 4px 0 0}
