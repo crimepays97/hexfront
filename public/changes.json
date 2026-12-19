@@ -4,7 +4,7 @@
   "items": [
     {
       "id": "ranking",
-      "status": "live",
+      "status": "test",
       "version": 420,
       "theme": "Spielmodus",
       "icon": "🏆",
@@ -2837,7 +2837,7 @@
     },
     {
       "id": "laeden-sandsaecke",
-      "status": "live",
+      "status": "test",
       "version": 402,
       "theme": "Optik",
       "icon": "🪟",
@@ -2861,7 +2861,7 @@
     },
     {
       "id": "kasernenlinie-feiner",
-      "status": "live",
+      "status": "test",
       "version": 400,
       "theme": "Optik",
       "icon": "⛺",
@@ -2885,7 +2885,7 @@
     },
     {
       "id": "einsturz-kippt",
-      "status": "live",
+      "status": "test",
       "version": 372,
       "theme": "Optik",
       "icon": "🏚️",
@@ -2908,7 +2908,7 @@
     },
     {
       "id": "ein-wind",
-      "status": "live",
+      "status": "test",
       "version": 370,
       "theme": "Optik",
       "icon": "🌬️",
@@ -2931,7 +2931,7 @@
     },
     {
       "id": "modelle-aus-einem-guss",
-      "status": "live",
+      "status": "test",
       "version": 375,
       "theme": "Optik",
       "icon": "🛠️",
@@ -3005,7 +3005,7 @@
     },
     {
       "id": "hoodlum-sound",
-      "status": "live",
+      "status": "test",
       "version": 425,
       "theme": "Ton",
       "icon": "sound",
@@ -3389,7 +3389,7 @@
     },
     {
       "id": "zoom-lautstaerke",
-      "status": "live",
+      "status": "test",
       "version": 349,
       "theme": "Ton",
       "icon": "sound",
@@ -3436,7 +3436,7 @@
     },
     {
       "id": "ochotnik-180",
-      "status": "live",
+      "status": "test",
       "version": 337,
       "theme": "Einheiten",
       "icon": "sniper",
@@ -3461,7 +3461,7 @@
     },
     {
       "id": "rekruten-100hp",
-      "status": "live",
+      "status": "test",
       "version": 335,
       "theme": "Einheiten",
       "icon": "ak47",
@@ -3481,7 +3481,7 @@
     },
     {
       "id": "tier4-plaetze",
-      "status": "live",
+      "status": "test",
       "version": 336,
       "theme": "Balance",
       "icon": "tank",
@@ -3502,7 +3502,7 @@
     },
     {
       "id": "haus-gegner-suchen",
-      "status": "live",
+      "status": "test",
       "version": 341,
       "theme": "Häuser",
       "icon": "house",
@@ -3524,7 +3524,7 @@
     },
     {
       "id": "forschung-20s",
-      "status": "live",
+      "status": "test",
       "version": 344,
       "theme": "Wirtschaft",
       "icon": "flask",
@@ -3545,7 +3545,7 @@
     },
     {
       "id": "forschung-sound",
-      "status": "live",
+      "status": "test",
       "version": 352,
       "theme": "Sound",
       "icon": "flask",
@@ -3571,7 +3571,7 @@
     },
     {
       "id": "nachladebalken",
-      "status": "live",
+      "status": "test",
       "version": 357,
       "theme": "Anzeige",
       "icon": "bar",
@@ -3602,7 +3602,7 @@
     },
     {
       "id": "folgen-kamera",
-      "status": "live",
+      "status": "test",
       "version": 400,
       "theme": "Kamera",
       "icon": "🎥",
@@ -3642,7 +3642,7 @@
     },
     {
       "id": "mangel-signale",
-      "status": "live",
+      "status": "test",
       "version": 359,
       "theme": "Oberfläche",
       "icon": "🛢️",
@@ -3673,7 +3673,7 @@
     },
     {
       "id": "spawnpfeil-linie",
-      "status": "live",
+      "status": "test",
       "version": 356,
       "theme": "Anzeige",
       "icon": "arrow",
@@ -3694,7 +3694,7 @@
     },
     {
       "id": "keine-abschusspraemie",
-      "status": "live",
+      "status": "test",
       "version": 357,
       "theme": "Wirtschaft",
       "icon": "coin",
@@ -3715,7 +3715,7 @@
     },
     {
       "id": "performance-modus-effekte",
-      "status": "live",
+      "status": "test",
       "version": 366,
       "theme": "Optik",
       "icon": "gauge",
@@ -3789,7 +3789,7 @@
     },
     {
       "id": "kamera-haeuser",
-      "status": "live",
+      "status": "test",
       "version": 359,
       "theme": "Kamera",
       "icon": "🎥",
@@ -3811,7 +3811,7 @@
     },
     {
       "id": "fraktions-lore",
-      "status": "live",
+      "status": "test",
       "version": 364,
       "theme": "Menü",
       "icon": "📖",
@@ -3840,7 +3840,7 @@
     },
     {
       "id": "deploy-ohne-abbruch",
-      "status": "live",
+      "status": "test",
       "version": 361,
       "theme": "Technik",
       "icon": "🔁",
@@ -3859,7 +3859,7 @@
     },
     {
       "id": "hq-modus",
-      "status": "live",
+      "status": "test",
       "version": 423,
       "theme": "Optionen",
       "icon": "✨",
@@ -4180,7 +4180,7 @@
     },
     {
       "id": "luftverkehr-ausweichen",
-      "status": "live",
+      "status": "test",
       "version": 369,
       "theme": "Gefecht",
       "icon": "plane",
@@ -4203,7 +4203,7 @@
     },
     {
       "id": "leichter-bot-dummy",
-      "status": "live",
+      "status": "test",
       "version": 369,
       "theme": "Bot",
       "icon": "robot",
@@ -4225,7 +4225,7 @@
     },
     {
       "id": "sanitaets-lkw-tier2",
-      "status": "live",
+      "status": "test",
       "version": 369,
       "theme": "Balance",
       "icon": "cross",
@@ -4246,7 +4246,7 @@
     },
     {
       "id": "briefing-flackern",
-      "status": "live",
+      "status": "test",
       "version": 371,
       "theme": "Optik",
       "icon": "bug",
@@ -4267,7 +4267,7 @@
     },
     {
       "id": "menue-tester-hinweis",
-      "status": "live",
+      "status": "test",
       "version": 373,
       "theme": "Menü",
       "icon": "info",
@@ -4287,7 +4287,7 @@
     },
     {
       "id": "fraktionen-spielstil",
-      "status": "live",
+      "status": "test",
       "version": 390,
       "theme": "Menü",
       "icon": "info",
@@ -4359,7 +4359,7 @@
     },
     {
       "id": "wegfindung-zielwahl",
-      "status": "live",
+      "status": "test",
       "version": 400,
       "theme": "Spielgefühl",
       "icon": "🧭",
@@ -4409,7 +4409,7 @@
     },
     {
       "id": "radio-krasny-01",
-      "status": "live",
+      "status": "test",
       "version": 387,
       "theme": "Ton",
       "icon": "music",
@@ -4432,7 +4432,7 @@
     },
     {
       "id": "erpresser-anzeige-5s",
-      "status": "live",
+      "status": "test",
       "version": 426,
       "theme": "Kartell",
       "icon": "money",
@@ -4528,7 +4528,7 @@
     },
     {
       "id": "artillerie-ton",
-      "status": "live",
+      "status": "test",
       "version": 398,
       "theme": "Ton",
       "icon": "sound",
@@ -4624,7 +4624,7 @@
     },
     {
       "id": "zar-umbenennung-ton",
-      "status": "live",
+      "status": "test",
       "version": 396,
       "theme": "Krasny Vektor",
       "icon": "tank",
@@ -4646,7 +4646,7 @@
     },
     {
       "id": "luftschlag-radius",
-      "status": "live",
+      "status": "test",
       "version": 399,
       "theme": "Taktik",
       "icon": "strike",
@@ -4667,7 +4667,7 @@
     },
     {
       "id": "neuigkeiten-menue",
-      "status": "live",
+      "status": "test",
       "version": 400,
       "theme": "Menü",
       "icon": "📰",
@@ -4690,7 +4690,7 @@
     },
     {
       "id": "mosquito-minigun",
-      "status": "live",
+      "status": "test",
       "version": 411,
       "theme": "Einheiten",
       "icon": "unit",
@@ -4763,7 +4763,7 @@
     },
     {
       "id": "einheitenmenue-offen",
-      "status": "live",
+      "status": "test",
       "version": 407,
       "theme": "Oberfläche",
       "icon": "menu",
@@ -4783,7 +4783,7 @@
     },
     {
       "id": "flaggen-designer",
-      "status": "live",
+      "status": "test",
       "version": 409,
       "theme": "Oberfläche",
       "icon": "flag",
@@ -4831,7 +4831,7 @@
     },
     {
       "id": "fraktions-hauptgebaeude",
-      "status": "live",
+      "status": "test",
       "version": 412,
       "theme": "Basis",
       "icon": "building",
@@ -4854,8 +4854,8 @@
     },
     {
       "id": "forschungsbaeume",
-      "status": "live",
-      "version": 419,
+      "status": "test",
+      "version": 433,
       "theme": "Forschung",
       "icon": "flask",
       "title": "Forschungsbäume je Fraktion",
@@ -4897,11 +4897,65 @@
           "sha": "35fb711",
           "text": "Forschungszentrum gestrichen, Fabrik und Flugplatz kaufen, Modelle für Kartell und Rebellen"
         }
+      ],
+      "history": [
+        {
+          "id": "forschung-aufgeraeumt",
+          "version": 430,
+          "theme": "Forschung",
+          "icon": "🧹",
+          "title": "Forschungen aufgeräumt, Ausbau gegen Geld, Kartell ohne Chips",
+          "what": "Flugplatz-Logistik, Luftherrschaft, Feuerleitrechner, Satelliten-Uplink, Hausbesitzer-Pakt, Auf Koks, Doping, Schrottplatz-Netz, Molotow II, Befestigung Stufe 2/3, Splitterschutz, Eingespielter Stab und Aktivpanzerung sind weg. Befestigungen baut man jetzt einzeln gegen Geld aus. Die Funkaufklärung wird in der Satellitenstation für 200.000 erforscht. Das Kartell hat keine Chipfabrik und keine Mikrochips mehr. Der Forschungsbaum ist übersichtlicher.",
+          "try": "Eine eigene MG-Stellung anklicken: „Ausbauen auf Stufe 2“ (50 % des Kartellpreises), danach Stufe 3 (100 %). Satellitenstation bauen und anklicken: Funkaufklärung. Forschungsbaum öffnen: Stufen als Kopfzeile, jeder Zweig in einer eigenen Kachel. Als Kartell spielen: keine Chipfabrik im Hof, keine Chip-Anzeige, Búfalo, Matador und Halcón ohne Chips.",
+          "why": "Weniger Forschungen, die kaum jemand wählt, dafür klarer lesbare Bäume; Kartell braucht keine zweite Ressource.",
+          "details": [
+            "Preise des Stellungs-Ausbaus (50 % / 100 %) hat die KI gewählt.",
+            "Luftkampfprogramm ist jetzt die zweite Weiche-Spitze der Terra-Firma (statt Luftherrschaft), 1.000.000.",
+            "Reaktivpanzerung (ERA) und Schwerer Stahl stehen eine Stufe höher; Luftkampf, Kuhfänger, Recycling, Könige und Schule eine Stufe tiefer."
+          ],
+          "commits": []
+        },
+        {
+          "id": "forschung-senkrecht",
+          "version": 431,
+          "theme": "Forschung",
+          "icon": "🧱",
+          "title": "Forschungsfenster senkrecht",
+          "what": "Die allgemeinen Forschungen stehen klein in einer Reihe ganz oben. Darunter folgt die Fraktion groß, ein Zweig je Spalte, Stufe I oben bis Stufe III unten.",
+          "try": "Hauptgebäude anklicken: oben die allgemeinen in einer Reihe, darunter die Zweige von oben nach unten.",
+          "why": "Bene wollte die Fraktions-Forschung größer und von oben nach unten lesbar.",
+          "details": [],
+          "commits": []
+        },
+        {
+          "id": "forschung-20s",
+          "version": 432,
+          "theme": "Forschung",
+          "icon": "⏱",
+          "title": "Forschung immer 20 s",
+          "what": "Jede Forschung dauert 20 Sekunden, egal welche Stufe. Die Dauer steht nicht mehr im Forschungsmenü.",
+          "try": "Forschungsmenü öffnen: nur noch der Preis steht auf den Kacheln; Stufe-III-Forschung braucht nur noch 20 s.",
+          "why": "Bene wollte eine einheitliche, einfache Forschungszeit.",
+          "details": [],
+          "commits": []
+        },
+        {
+          "id": "forschung-texte",
+          "version": 433,
+          "theme": "Forschung",
+          "icon": "✏️",
+          "title": "Reaktivpanzerung einfacher, Hinweise raus",
+          "what": "Reaktivpanzerung gibt Kampfpanzer und Mastodon einfach +25 % Leben (vorher weniger Schaden von Panzerabwehrwaffen). Bei Fertigungsautomatisierung und Javelin Block II stehen keine Hinweise mehr.",
+          "try": "Forschungsmenü Terra Firma: Texte der drei Kacheln ansehen; mit Reaktivpanzerung haben Kampfpanzer 1500 statt 1200 Leben.",
+          "why": "Bene wollte die Beschreibungen schlichter.",
+          "details": [],
+          "commits": []
+        }
       ]
     },
     {
       "id": "sound-mixer",
-      "status": "live",
+      "status": "test",
       "version": 418,
       "theme": "Ton",
       "icon": "sound",
@@ -4932,7 +4986,7 @@
     },
     {
       "id": "grosser-tunnelausgang-spawnwahl",
-      "status": "live",
+      "status": "test",
       "version": 426,
       "theme": "Spielregeln",
       "icon": "🫡",
@@ -5042,7 +5096,7 @@
     },
     {
       "id": "drogenlabor-splitter",
-      "status": "live",
+      "status": "test",
       "version": 424,
       "theme": "Kartell",
       "icon": "money",
@@ -5069,7 +5123,7 @@
     },
     {
       "id": "sicario",
-      "status": "live",
+      "status": "test",
       "version": 425,
       "theme": "Kartell",
       "icon": "ak47",
@@ -5088,6 +5142,76 @@
         }
       ],
       "history": []
+    },
+    {
+      "id": "endbildschirm-aufgeraeumt",
+      "status": "test",
+      "version": 428,
+      "theme": "Oberfläche",
+      "icon": "🏆",
+      "title": "Endbildschirm aufgeräumt",
+      "what": "Im Endbildschirm sind Befestigungen und Luftschläge aus der Tabelle verschwunden. Darunter steht groß die beste Einheit jeder Seite mit ihrem Modell, dann die drei meistausgebildeten Einheiten. Alles ist größer. Für das Kartell kommen drei Zeilen dazu: Schmuggler versendet, Schmuggler-Umsatz und Geld erpresst (auch im Profil).",
+      "try": "Ein Spiel zu Ende spielen und den Endbildschirm ansehen.",
+      "why": "Übersichtlicher und besser lesbar (Bene).",
+      "details": [
+        "Beste Einheit: die mit den meisten Abschüssen, bei Gleichstand der meiste Schaden",
+        "Top 3 nach Anzahl ausgebildeter Einheiten",
+        "Schmuggler-Umsatz und Geld erpresst zählen jetzt auch als verdientes Geld"
+      ],
+      "commits": [],
+      "history": []
+    },
+    {
+      "id": "einheitenmenue-fraktionsseiten",
+      "status": "test",
+      "version": 429,
+      "theme": "Oberfläche",
+      "icon": "📖",
+      "title": "Einheitenübersicht: eine Seite je Fraktion",
+      "what": "Die Einheitenübersicht zeigt zuerst nur sechs große Knöpfe: die fünf Fraktionen und „Für alle“ (Befestigungen und Taktik). Ein Klick öffnet die Seite der Fraktion über den ganzen Bildschirm, mit Geschichte, Einheiten nach Tier und Forschungen. Mit den Pfeiltasten oder den Pfeilen am Rand gleitet die nächste Fraktion herein.",
+      "try": "Hauptmenü, Einheiten: eine Fraktion anklicken, dann ← und → drücken. Esc geht zurück zur Übersicht.",
+      "why": "Übersichtlicher und leichter für neue Spieler als die große Tabelle (Bene).",
+      "details": [
+        "Reiter oben zum direkten Wechseln",
+        "Mit der Maus auf eine Einheit zeigen: alle Werte",
+        "Forschung für alle Fraktionen ist eingeklappt",
+        "Die alte Tabelle mit Auf- und Zuklappen entfällt"
+      ],
+      "commits": [],
+      "history": []
+    },
+    {
+      "id": "kartellboss-hacienda",
+      "status": "test",
+      "version": 434,
+      "theme": "Kartell",
+      "icon": "🚙",
+      "title": "Kartellboss fährt aus der Hacienda",
+      "what": "Der Kartellboss erscheint nicht mehr am Tor der Kaserne. Sein schwarzer SUV startet im Hof der Hacienda, fährt durchs Tor und über eine neue Landstraße aufs Feld. Boss und Gang haben keine Lebensdauer mehr.",
+      "try": "Als Kartell den Boss bestellen: nach dem nächsten Tick fährt der SUV aus der Hacienda (hinten links, Seite der Basis), über die Straße aufs Feld und steigt an einem Haus aus. Die fünf Hoodlums und der Boss verschwinden nicht nach 160 s.",
+      "why": "Bene: der Boss ist eine VIP-Einheit und soll auch so auftreten.",
+      "details": [
+        "Die Straße (Verlauf, Breite, Aussehen) hat die KI entworfen und noch nicht am Bild geprüft.",
+        "Die Straße quert die Kasernenlinie ohne Lücke."
+      ],
+      "commits": [],
+      "history": [
+        {
+          "id": "boss-unterschlupf",
+          "version": 434,
+          "theme": "Kartell",
+          "icon": "🏚️",
+          "title": "Boss im Unterschlupf",
+          "what": "Sobald der Kartellboss sein Haus betritt, ist er keine Einheit mehr: das Haus trägt einen Boss-Unterschlupf (eigenes Modell, 5.000 HP). Er stirbt nicht mit seiner Gang oder dem SUV, sondern nur, wenn der Unterschlupf fällt (oder das Haus einstürzt).",
+          "try": "Boss bestellen, warten bis er einzieht: auf dem Dach steht ein Bunker mit Fahne. Gegner greifen ihn nur an, wenn sonst nichts in der Nähe ist. Wird der SUV zerstört, geht der Boss direkt ins Haus und die Schützen wissen, wo er ist.",
+          "why": "Bene: der Boss soll ein langfristiges Ziel sein, nicht ein Läufer im Feld.",
+          "details": [
+            "Modell und Maße des Unterschlupfs hat die KI entworfen, nicht am Bild geprüft.",
+            "Ein Haus mit Boss darin ist nicht einnehmbar, nur zerstörbar; es gehört weiter seinem Spieler."
+          ],
+          "commits": []
+        }
+      ]
     }
   ]
 }
