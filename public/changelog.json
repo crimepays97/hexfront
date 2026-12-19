@@ -2,6 +2,23 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 424,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Drogenlabor: 10.000 $, macht Diamantensplitter. Schmuggler bringt sie über die Linie (je 10.000 $).",
+          "en": "Drug lab: 10,000 $, makes diamond shards. Smugglers carry them over the line (10,000 $ each)."
+        },
+        {
+          "k": "new",
+          "de": "Drogenlabor lässt sich auf Stufe 2 und 3 ausbauen (mehr Splitter, höherer Unterhalt).",
+          "en": "Drug lab upgrades to level 2 and 3 (more shards, higher upkeep)."
+        }
+      ]
+    },
+    {
       "v": 423,
       "date": "2026-12-19",
       "live": false,
