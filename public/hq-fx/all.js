@@ -16,7 +16,7 @@ import './blast.js';
 import './unit-life.js';
 import './heat.js';
 import './sunrays.js';
-// import './dof.js'; // off since 18.12.2026: failed the picture review (follow view all blurred, streaks when zoomed in)
+import './dof.js'; // back on 19.12.2026: focus plane with a dead zone, off in the follow view (docs/packages/aaa-grafik/bildabnahme-1.md)
 import './lens.js';
 import './grade.js';
 import './aa.js';
