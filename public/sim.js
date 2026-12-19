@@ -87,8 +87,8 @@ export const UNITS = {
   // fires at its target in every direction; two Hoodlums in the bed (`NAR`, `narGuns`) cover each side (100 degrees) and the rear. Price 250.000, 500 HP, speed 110, no chips. Oil use, hit size and light/armor flags are the AI's.
   nar: { fuel: 0.4, c: 250_000, hp: 750, d: 5, r: 650, s: 110, cd: 0.1, bs: 2109, spread: 0.13, rad: 12, noAir: 1, armor: 1, light: 1, wall: 32, long: 28 },
   // The Cartel boss's black SUV (not a card): carries the boss and his five guards to a house (`bossCarGoal`), where they all get out (`bossCarStep`). No gun. HP and speed are the AI's.
-  // The Cartel boss's hideout (Bene 19.12.2026): the house he has moved into. 5000 HP, shoots nothing; an enemy takes it as a target only when nothing else is near (`shelter`). Boss dead when it falls.
-  bun: { c: 0, hp: 5000, d: 0, r: 0, s: 0, cd: 1, rad: 46, immobile: 1, shelter: 1, armor: 1, noAir: 1 },
+  // The Cartel boss's hideout (Bene 19.12.2026): the house he has moved into. 2000 HP (Ben 19.12.2026, was 5000: more than any tier IV unit has, and nobody has that much damage output), shoots nothing; an enemy takes it as a target only when nothing else is near (`shelter`). Boss dead when it falls.
+  bun: { c: 0, hp: 2000, d: 0, r: 0, s: 0, cd: 1, rad: 46, immobile: 1, shelter: 1, armor: 1, noAir: 1 },
   bsv: { fuel: 0.5, c: 0, hp: 800, d: 0, r: 0, s: 100, cd: 1, rad: 12, noAir: 1, armor: 1, light: 1, pass: 1, noEnd: 1, wall: 34, long: 32 },
   apc: { fuel: 1.2, c: 480000, hp: 1000, d: 15, r: 800, s: 80, cd: 0.2, bs: 2109, rad: 12, armor: 1, crew: 2 }, // the cartel APC (M113): tracked, roof MG against ground and air
   shm: { fuel: 1, c: 470000, hp: 1200, d: 350, r: 850, s: 60, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 }, // the cartel tank (M4 Sherman)

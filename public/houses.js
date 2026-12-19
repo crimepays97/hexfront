@@ -166,7 +166,7 @@ export function extortPay(b, dt, rate, ev) {
 }
 /** Is the Cartel boss of this team moved in (alive, in his house, the house still his)? Income and rate of fire read this. */
 export const bossIn = (b, team) => !!b.hz?.boss?.[team];
-/** The boss's hideout (Bene 19.12.2026): from the moment he steps into his house he is no longer a unit on the field; the house carries the hideout `bun` (5000 HP) in his place.
+/** The boss's hideout (Bene 19.12.2026): from the moment he steps into his house he is no longer a unit on the field; the house carries the hideout `bun` (2000 HP) in his place.
  *  He lives while the hideout stands and dies with it (or when the house falls); his guards and his SUV have nothing to do with it. */
 export function enterBoss(b, u, k) {
   const h = b.hz, bb = h.bb[k], team = u.team;

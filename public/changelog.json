@@ -2,6 +2,18 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 438,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Kartellboss: Unterschlupf hat 2.000 statt 5.000 HP.",
+          "en": "Cartel boss: hideout has 2,000 instead of 5,000 HP."
+        }
+      ]
+    },
+    {
       "v": 437,
       "date": "2026-12-19",
       "live": false,
