@@ -170,7 +170,7 @@ body.menu #hud{z-index:12}
 #units .um-x,#units .um-back{font-size:16px;background:none;border:1px solid #ffffff44;padding:9px 18px}
 #units .um-x:hover,#units .um-x:focus-visible,#units .um-back:hover,#units .um-back:focus-visible{border-color:#fff;background:#ffffff14;outline:0}
 #units .um-tabs{display:flex;gap:6px;justify-content:center;overflow-x:auto;scrollbar-width:none}
-#units .um-tabs[hidden],#units .um-back[hidden],#units .um-arrow[hidden],#units .um-hint[hidden]{display:none}
+#units .um-tabs[hidden],#units .um-back[hidden],#units .um-x[hidden],#units .um-arrow[hidden],#units .um-hint[hidden]{display:none}
 #units .um-tab{--fc:#8aa;display:flex;align-items:center;gap:8px;padding:6px 12px;background:none;border:1px solid transparent;border-bottom:3px solid #ffffff22;font-size:15px;white-space:nowrap;opacity:.65}
 #units .um-tab .fc-logo{width:24px;height:24px;color:var(--fc)}
 #units .um-tab:hover,#units .um-tab:focus-visible{opacity:1;outline:0;background:#ffffff10}

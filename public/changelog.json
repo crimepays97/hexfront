@@ -15,6 +15,11 @@
           "k": "fix",
           "de": "Rekruten-Karte zeigt zwei statt drei Männer im Bild.",
           "en": "Recruit card picture shows two men instead of three."
+        },
+        {
+          "k": "chg",
+          "de": "Alle Einheiten: Schließen links an der Stelle von Zurück, auf Fraktionsseiten nur Zurück.",
+          "en": "All units: Close sits on the left where Back is, factions pages only show Back."
         }
       ]
     },
