@@ -654,6 +654,8 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 
 - **Mastodon: neuer Kanonenschuss (19.12.2026, Bene, V487):** Nummer 29 der „34 FREE Tank Shooting Sound Effects | Tank Cannon SFX“ (die Datei hat 34 Geräusche mit Pausen dazwischen, Nr. 29 liegt bei 103,85 bis 105,70 s) als `public/audio/mastodon-shot.wav` (2,8 s, mono, die letzten 0,4 s blenden aus, Spitze voll ausgesteuert) über `mastodon-sfx.js` (`mastodonShot`, der erste laute 2-ms-Abschnitt wird gesucht, damit der Knall genau am Feuer-Event liegt). Key `mas`, Registry `S('mas', …)` (die Bezeichnung „Raketenwerfer Babushka“ war falsch, `mas` ist der Mastodon). Der Einschlag (`masx`) bleibt der Synth. Alter Klang als Fallback bis zum Laden.
 
+- **Mastodon: Einschlag-Geräusch (19.12.2026, Bene, V488):** Das Geschoss des Mastodon (`masHit` in `game.js`) schlägt mit „Explosion sound effect - bomb sound - boom sound“ ein: `public/audio/mastodon-hit.mp3` (6,1 s, die Datei beginnt 0,24 s vor dem Knall, der wird beim Laden gesucht), Modul `mastodon-hit-sfx.js` (`mastodonHit`, letzte Sekunde blendet aus, leichte Tonhöhe/Lautstärke), neuer Key `masi`. Der alte Key `masx` bleibt für die großen Raketenschläge (Luftschlag/Atom-Raketen, `rkt` mit `big`) und heißt auf der Ton-Seite jetzt „Raketenschlag, Einschlag“ (vorher fälschlich „Babushka“). Alter Synth-Klang als Fallback bis zum Laden.
+
 ## Mosquito-Minigun: Ton, Feuerrate, Warmlaufen (seit 18.12.2026, Bene)
 
 - **Feuerrate und Schaden:** 15 Schuss/s (`cd` 1/15, jeder 4. Tick, passend zum Puls von etwa 16/s in der Aufnahme) mit **5 Schaden** je Schuss: 75 Schaden/s wie vorher (20 × 3,75). Der DIY-Hubschrauber der Rebellen behält 20 × 3,75 (nur der Mosquito wurde geändert).
