@@ -23,7 +23,7 @@ const VERT = [
   'varying vec2 vUv; varying vec4 vB;',
   'void main(){',
   '  vec4 mv = modelViewMatrix * vec4(iA.xyz, 1.0); vec2 q = position.xy; float sc = length(modelMatrix[0].xyz);', // positions and sizes are in the units of the parent group (field scale)
-  '  vec2 e = iB.z < 0.5 ? vec2(0.62, 1.25) : vec2(1.0, 1.0);', // a tongue is taller than wide
+  '  vec2 e = iB.z < 0.5 ? vec2(0.74, 1.25) : vec2(1.0, 1.0);', // a tongue is taller than wide
   '  mv.xy += q * e * iA.w * sc; vUv = q; vB = iB; gl_Position = projectionMatrix * mv;',
   '}'].join('\n');
 
@@ -96,14 +96,14 @@ function spawn(x, y, z, vx, vy, vz, life, size, kind, pow = 1) {
   s.px[i] = x; s.py[i] = y; s.pz[i] = z; s.vx[i] = vx; s.vy[i] = vy; s.vz[i] = vz; s.age[i] = 0; s.life[i] = life; s.size[i] = size; s.seed[i] = R() * 50; s.kind[i] = kind; s.pow[i] = pow;
 }
 
-/** A fire for this frame at (x, y, z), world units: size = radius of its foot, power = how strong (1 = a wreck), dt = time of the frame. */
+/** A fire for this frame at (x, y, z), group units: size = radius of its foot (o.radius: a wider disc it burns on, o.rate: particles per second for all of it), power = how strong (1 = a wreck), dt = time of the frame. */
 export function flameFire(x, y, z, size, power, dt, o) {
   if (!S || power <= 0.01) return;
-  const rate = (S.hq ? 70 : 46) * power * Math.min(2, 0.55 + size * 22); // particles per second
+  const rate = o && o.rate ? o.rate * power : (S.hq ? 70 : 46) * power * Math.min(2, 0.55 + size * 22); // particles per second (o.rate: for the whole fire)
   let n = rate * Math.min(dt, 0.05); n = Math.floor(n + R());
   const spread = (o && o.spread) || 1, wind = (o && o.wind) || 0;
   for (let k = 0; k < n; k++) {
-    const a = R() * 6.2832, r = Math.sqrt(R()) * size * 0.75 * spread, life = 0.6 + R() * 0.55, rise = size * (2.6 + R() * 2.4);
+    const a = R() * 6.2832, r = Math.sqrt(R()) * (o && o.radius ? o.radius : size * 0.75 * spread), life = 0.6 + R() * 0.55, rise = size * (2.6 + R() * 2.4);
     spawn(x + Math.cos(a) * r, y + size * 0.4, z + Math.sin(a) * r, (R() - 0.5) * size * 0.8 + wind, rise, (R() - 0.5) * size * 0.8, life, size * (0.85 + R() * 0.5), (o && o.kind) || 0, power);
   }
 }
