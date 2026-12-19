@@ -107,7 +107,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   for (let g = 0; g < Math.round(L.hire) && !danger && !b.fac?.[team]?.noWorkers; g++) { // the Cartel hires none
     const have = b.workers[team] + g;
     const hire = workerPrice(have - (b.free?.[team] ?? 0));
-    if (have >= L.workers || hire > start * L.hireShare || hire > budget || hire / RT.workerPay > L.payback) break;
+    if (have >= L.workers || hire > start * L.hireShare || hire > budget || hire / (RT.workerPay * (b.fac?.[team]?.pay ?? 1)) > L.payback) break;
     out.push({ type: "worker" });
     budget -= hire;
   }

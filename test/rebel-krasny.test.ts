@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 // @ts-ignore
-import { createRt, rtApply, rtStep, oilDemand } from "../public/rt.js";
+import { createRt, rtApply, rtStep, oilDemand, rate } from "../public/rt.js";
 // @ts-ignore
 import { simUnit, camoOf, UNITS } from "../public/sim.js";
 // @ts-ignore
@@ -68,5 +68,10 @@ describe("Krasny Vektor: no microchips, 25 % more oil (Bene 19.12.2026)", () => 
       return oilDemand(b, 0);
     };
     expect(mk("krasny")).toBeCloseTo(mk("aegis") * 1.25, 5);
+  });
+  it("a worker pays 250 $/s instead of 400", () => {
+    const pay = (fac: string) => { const b: any = createRt(3, { factions: [fac, "aegis"], houses: false }); const r0 = rate(b, 0); b.workers[0] += 2; return (rate(b, 0) - r0) / 2; };
+    expect(pay("krasny")).toBe(250);
+    expect(pay("aegis")).toBe(400);
   });
 });

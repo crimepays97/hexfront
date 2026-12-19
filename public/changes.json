@@ -5121,7 +5121,7 @@
           "theme": "Forschung",
           "icon": "🛢",
           "title": "Krasny Vektor ohne Mikrochips",
-          "what": "Krasny Vektor hat keine Chipfabrik und keine Chip-Kosten mehr; dafür verbrauchen alle seine Einheiten 25 % mehr Öl. Die Chip-Anzeige ist ausgeblendet.",
+          "what": "Krasny Vektor hat keine Chipfabrik und keine Chip-Kosten mehr; dafür verbrauchen alle seine Einheiten 25 % mehr Öl. Die Chip-Anzeige ist ausgeblendet. Ein Arbeiter bringt nur 250 statt 400 $/s (V455).",
           "try": "Im Spiel ausprobieren.",
           "why": "Bene: Krasny soll nur mit Öl spielen.",
           "details": [
