@@ -81,6 +81,14 @@
    ]
   },
   {
+   "file": "mastodon-hit.mp3",
+   "bytes": 277030,
+   "seconds": null,
+   "usedBy": [
+    "mastodon-hit-sfx.js"
+   ]
+  },
+  {
    "file": "mastodon-shot.wav",
    "bytes": 247004,
    "seconds": 2.8,
