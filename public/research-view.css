@@ -161,3 +161,6 @@
 :is(#rtree,.um-rtree) .rv-fork-wrap .rv-fork-box{margin-top:0}
 :is(#rtree,.um-rtree) .rv-fork-row .rv-n .rv-tier{display:inline-block;padding:1px 8px;border-radius:10px;background:rgba(255,107,90,.22);opacity:1;font-size:11px}
 @media (max-width:1100px){:is(#rtree,.um-rtree) .rv-fork-wrap{grid-template-columns:1fr}:is(#rtree,.um-rtree) .rv-fork-tl{padding-top:0}}
+/* ODER: der Verbindungsstrich der Weiche darf nicht durch die Schrift laufen (Ben 19.12.2026): Kreis liegt ueber den Linien */
+:is(#rtree,.um-rtree) .rv-fork-row .rv-or{position:relative;z-index:6}
+:is(#rtree,.um-rtree) .rv-fork-row .rv-or b{position:relative;z-index:6}
