@@ -113,7 +113,7 @@ const LACK_RES={money:1,chips:1,scrap:1}; // an order that failed for lack of th
 // the backdrop of the menu and the lobby: a real field with a bot battle (menu-demo.js), only for people (not for automated browsers, unless ?start or ?demo)
 const DEMO_OK=!(navigator.webdriver&&!/[?&](start|demo)\b/.test(location.search))&&!/[?&]nodemo\b/.test(location.search);
 async function boot(){let id=location.hash.slice(1).toLowerCase();
-if(DEMO_OK)DEMO.start();
+if(DEMO_OK){if(window.HFStart&&!/^[a-z0-9]{6,32}$/.test(id)){setTimeout(()=>DEMO.start(),1500)}else DEMO.start()}
 requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.add('ready')));setTimeout(()=>document.documentElement.classList.add('ready'),4000);/* interface appears once the page is built (index.html) */if(!/^[a-z0-9]{6,32}$/.test(id)){document.body.classList.add('menu');const ch=window.HFStart?await window.HFStart():{mode:'invite'};document.body.classList.remove('menu');
 try{sessionStorage.setItem('hf_ranked',ch.mode==='match'&&ch.ranked?'1':'0')}catch(e){}const r=await fetch(ch.mode==='match'?'/api/match'+(ch.ranked?'?ranked=1':''):'/api/games',{method:'POST'});const rj=await r.json();if(!rj.id){alert(ch.ranked?'Ranked ist mit diesem Konto nicht möglich. / Ranked is not available for this account.':'Error');location.reload();throw new Error('match')}id=rj.id;if(ch.mode==='bot')BOTREQ=ch.level;if(ch.mode==='tutorial'){BOTREQ='tutorial';TUTNAME=ch.name||'Spieler'}history.replaceState(null,'','#'+id)}
 GAME=id;

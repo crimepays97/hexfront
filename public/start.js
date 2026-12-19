@@ -27,7 +27,11 @@ const svg = (k) => {
 };
 const corners = '<i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i class="c c4"></i>';
 
-window.HFStart = function () {
+let startPromise = null;
+window.HFStart = function () { return startPromise || (startPromise = buildStart()); };
+// Menu comes up at once, before the heavy game modules have loaded (game.js boot() gets the same promise).
+if (!/^[a-z0-9]{6,32}$/.test(location.hash.slice(1).toLowerCase()) && !(navigator.webdriver && !/[?&]start\b/.test(location.search))) { document.body.classList.add('menu'); window.HFStart(); }
+function buildStart() {
   // Automated browsers (webdriver) go straight to a new game, as before, unless the URL has ?start.
   if (navigator.webdriver && !/[?&]start\b/.test(location.search)) return Promise.resolve({ mode: 'invite' });
   const L = TEXT[lang()], CL = changelogText(lang());
