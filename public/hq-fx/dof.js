@@ -2,8 +2,9 @@
 // A thin-lens blur from the depth of the scene: the circle of confusion of a pixel is SCALE * (1 / focus - 1 / distance), so it grows by itself
 // as the camera comes closer (a model photographed from near has a shallow depth of field, from far it has none). Far out the picture is
 // untouched and the tilt-shift of render3d.js gives the table-model look as before; while zooming in the tilt-shift is faded out and this
-// pass takes over, both as smooth functions of the zoom. In the follow view the focus lies on the target of the unit or, without one, on
-// what the middle of the picture shows, a little above the horizon line so that the ground in front of the lens does not pull the focus down, sky and far things count as 40 (an autofocus that settles softly).
+// pass takes over, both as smooth functions of the zoom. The focus plane is the point the camera looks at (the depth in the middle of the picture, followed softly) and a dead zone around it stays
+// untouched, so units in focus are as sharp as without the effect; only far back and far in front it blurs, discreetly. The follow view has no
+// effect (off: with it the whole picture and the target were soft).
 // How it is drawn (after Jimenez 2014 / the usual half-resolution gather): 1) half resolution: colour and signed circle of confusion, the
 // four pixels weighted so that sharp foreground does not leak into the blurred background; 2) a gather over a disc of 101 fixed taps that
 // behaves like a scatter: a tap only counts where its own circle reaches the pixel, near and far field are summed apart, the near field
@@ -13,19 +14,18 @@ import { register } from './index.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 // Chosen by the AI (Ben has not confirmed them):
-const SCALE = 34; // circle radius in pixels at 900 px height per (1 / world unit) of focus difference, at the field of view of the orbit camera
+const SCALE = 20; // circle radius in pixels at 900 px height per (1 / world unit) of focus difference, at the field of view of the orbit camera
 const ZOOM_IN = [1.5, 5]; // orbit camera: below zoom 1.5 the pass is off, from zoom 5 on it has its full strength
 const TILT_OUT = [2.5, 8]; // the tilt-shift of render3d.js fades out between these zooms
-const MAX_FAR = 14, MAX_NEAR = 14, MAX_NEAR_FOLLOW = 3; // largest circle radius in pixels at 900 px height (the own weapon in the follow view stays readable)
-const FOLLOW_GAIN = 0.7; // the follow view has a wide lens (72 degrees), which alone would blur very little
-const FOCUS_RANGE = [0.35, 40]; // the autofocus of the follow view stays between these distances (world units)
-const AUTO_MIN = 1.4, AUTO_MAX = 14; // follow view: nearest distance the autofocus looks at and farthest (sky and far streets count as this); world units, the own gun is nearer
+const MAX_FAR = 9, MAX_NEAR = 6; // largest circle radius in pixels at 900 px height (blur stays discreet: units are always readable)
+const DEAD_NEAR = 0.7, DEAD_FAR = 0.45; // dead zone around the focus plane, in 1 - focus / distance: from 0.59 of the focus distance (near) to 1.8 times it (far) the picture is untouched
+const FOCUS_RANGE = [0.35, 40]; // the autofocus stays between these distances (world units)
 const RINGS = 5;
 
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 const COC = 'uniform sampler2D tDepth; uniform sampler2D tFocus; uniform float uScale; uniform float uNear; uniform float uFar;\n' +
   'float focusNow(){ return max(texture2D(tFocus, vec2(0.5)).r, 0.01); }\n' +
-  'float cocOf(vec2 uv, float f){ float d = max(texture2D(tDepth, uv).r, 0.01); return clamp(uScale * (1.0 / f - 1.0 / d), -uNear, uFar); }\n';
+  'float cocOf(vec2 uv, float f){ float d = max(texture2D(tDepth, uv).r, 0.01); float x = 1.0 - f / d; x = x > 0.0 ? max(x - ' + DEAD_FAR.toFixed(2) + ', 0.0) : min(x + ' + DEAD_NEAR.toFixed(2) + ', 0.0); return clamp(uScale / f * x, -uNear, uFar); }\n';
 
 function kernel() { // the centre and RINGS rings of 8, 14, 20 ... taps on the unit disc, every second ring turned by half a step
   const p = [[0, 0]];
@@ -44,7 +44,7 @@ register('dof', {
     // the focus distance, kept in one pixel: the wanted value comes from the camera (uCpu) or from the depth around the middle of the picture, and is followed softly
     const mFocus = mat({ tPrev: { value: null }, uCpu: { value: 5 }, uUseCpu: { value: 1 }, uK: { value: 1 }, uRange: { value: new T.Vector2(FOCUS_RANGE[0], FOCUS_RANGE[1]) } },
       'uniform sampler2D tDepth; uniform sampler2D tPrev; uniform float uCpu; uniform float uUseCpu; uniform float uK; uniform vec2 uRange;\n' +
-      'void main(){ float s = 0.0, w = 0.0; for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) { float k = 1.0 / (1.0 + float(i * i + j * j)); s += k / clamp(texture2D(tDepth, vec2(0.5, 0.56) + vec2(float(i) * 0.018, float(j) * 0.028)).r, uRange.x, uRange.y); w += k; }\n' +
+      'void main(){ float s = 0.0, w = 0.0; for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) { float k = 1.0 / (1.0 + float(i * i + j * j)); s += k / clamp(texture2D(tDepth, vec2(0.5, 0.5) + vec2(float(i) * 0.018, float(j) * 0.028)).r, uRange.x, uRange.y); w += k; }\n' +
       '  float want = mix(clamp(w / max(s, 1e-6), uRange.x, uRange.y), uCpu, uUseCpu); float prev = texture2D(tPrev, vec2(0.5)).r;\n' +
       '  float o = prev > 0.0 ? 1.0 / mix(1.0 / prev, 1.0 / want, uK) : want; gl_FragColor = vec4(clamp(o, 0.01, 2000.0), 0.0, 0.0, 1.0); }');
     // 1) half resolution: colour and circle. Of the four pixels the one that decides is the farthest from the focus (the near field wins a tie);
@@ -105,7 +105,7 @@ register('dof', {
   update(s, frame) {
     const { ctx, shared, mFocus } = s, cam = ctx.camera, FL = ctx.following(), follow = !!FL;
     const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    const zoom = ctx.cam.zs, strength = follow ? FOLLOW_GAIN : sm(ZOOM_IN[0], ZOOM_IN[1], zoom);
+    const zoom = ctx.cam.zs, strength = follow ? 0 : sm(ZOOM_IN[0], ZOOM_IN[1], zoom); // follow view: off (blurred the target, 19.12.2026)
     // the tilt-shift of render3d.js gives way while zooming in. Its strength is written by render3d.js on resize and in the follow view:
     // a value that is not the one written here last is a new base value
     const u = ctx.anchors.tilt.uniforms.uAmt;
@@ -115,20 +115,14 @@ register('dof', {
     if (!s.pass.enabled) { s.wasFollow = null; return; }
     const h = (s.height() || 900) / 900, lens = Math.tan((14 * Math.PI) / 180) / Math.tan((cam.fov * Math.PI) / 360); // a wider lens blurs less
     shared.uScale.value = SCALE * h * lens * strength;
-    shared.uFar.value = MAX_FAR * h; shared.uNear.value = (follow ? MAX_NEAR_FOLLOW : MAX_NEAR) * h;
-    cam.getWorldDirection(s.dir);
-    let cpu = 0, use = 0;
-    if (follow) { // the target of the unit, if it has one in front of the lens
-      const tg = FL.u && FL.u.tg && !FL.u.tg.dead ? FL.u.tg : null;
-      if (tg) { s.p.copy(ctx.f2w(tg.x, tg.y, 12)).applyMatrix4(ctx.ZG.matrixWorld).sub(cam.position); const d = s.p.dot(s.dir); if (d > FOCUS_RANGE[0]) { cpu = Math.min(FOCUS_RANGE[1], d); use = 1; } }
-    } else if (s.dir.y < -0.02) { cpu = Math.max(0.05, -cam.position.y / s.dir.y); use = 1; } // orbit: the point of the field plane the camera looks at
-    mFocus.uniforms.uRange.value.set(follow ? AUTO_MIN : FOCUS_RANGE[0], follow ? AUTO_MAX : FOCUS_RANGE[1]); // without a target the autofocus ignores what is closer than this: the own weapon and body in the lens
-    mFocus.uniforms.uCpu.value = cpu || 5; mFocus.uniforms.uUseCpu.value = use;
-    mFocus.uniforms.uK.value = !follow || s.wasFollow !== follow ? 1 : 1 - Math.exp(-Math.min(0.1, frame.dt || 0.016) * 5); // the orbit zoom is smooth already; in the follow view the focus settles
-    s.wasFollow = follow;
+    shared.uFar.value = MAX_FAR * h; shared.uNear.value = MAX_NEAR * h;
+    // orbit view only: the focus plane lies where the middle of the picture shows (the point the camera looks at), read from the depth and followed softly
+    mFocus.uniforms.uRange.value.set(FOCUS_RANGE[0], FOCUS_RANGE[1]);
+    mFocus.uniforms.uCpu.value = 5; mFocus.uniforms.uUseCpu.value = 0;
+    mFocus.uniforms.uK.value = s.wasFollow === null ? 1 : 1 - Math.exp(-Math.min(0.1, frame.dt || 0.016) * 8);
+    s.wasFollow = false;
     // the disc only needs to be as large as the largest circle this frame can have
-    const f = use ? cpu : FOCUS_RANGE[0];
-    s.mBokeh.uniforms.uR.value = Math.max(2, Math.min(Math.max(shared.uFar.value, shared.uNear.value), Math.max(Math.min(shared.uFar.value, shared.uScale.value / f), shared.uNear.value)));
+    s.mBokeh.uniforms.uR.value = Math.max(2, Math.max(shared.uFar.value, shared.uNear.value));
   },
   dispose(s, ctx) {
     const u = ctx.anchors.tilt.uniforms.uAmt; if (s.tiltBase !== null && u.value === s.tiltSet) u.value = s.tiltBase;

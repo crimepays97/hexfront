@@ -13,9 +13,9 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 // Chosen by the AI (Ben has not confirmed them):
 const TAPS = 48, DENSITY = 0.95, DECAY = 0.965; // length of the ray (share of the way to the sun), fall-off per tap
-const RAY_GAIN = 0.55, RAY_ON_SKY = 0.25; // brightness of the shafts, how much of it shows on sky pixels
+const RAY_GAIN = 1.1, RAY_ON_SKY = 0.4; // brightness of the shafts, how much of it shows on sky pixels
 const FACE = [0.17, 0.75]; // cosine of the angle between view direction and sun: rays fade in between these values
-const FLARE_FACE = [0.72, 0.93], FLARE_GAIN = 0.75;
+const FLARE_FACE = [0.72, 0.93], FLARE_GAIN = 0.7;
 
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 const HASH = 'float hash(vec2 p){ return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }\n';
@@ -44,13 +44,11 @@ register('sunrays', {
       '    float edge = 1.0 - smoothstep(1.0, 1.7, max(abs(uSun.x - 0.5) * 2.0, abs(uSun.y - 0.5) * 2.0));\n' + // the flare dies as the sun leaves the picture
       '    float k = uFlare * vis * edge; vec2 ax = vec2(0.5) - uSun; vec3 f = vec3(0.0);\n' +
       '    vec2 q = (vUv - uSun) * vec2(uAspect, 1.0); float r = length(q);\n' +
-      '    f += uColor * (pow(blob(vUv, uSun, 0.22), 3.0) * 0.55 + pow(blob(vUv, uSun, 0.05), 2.0) * 1.2);\n' + // glare and the hot core
+      '    f += uColor * (pow(blob(vUv, uSun, 0.5), 2.2) * 0.28 + pow(blob(vUv, uSun, 0.22), 3.0) * 0.55 + pow(blob(vUv, uSun, 0.05), 2.0) * 1.2);\n' + // glare and the hot core
       '    float ang = atan(q.y, q.x); f += uColor * pow(blob(vUv, uSun, 0.35), 4.0) * 0.12 * (0.6 + 0.4 * cos(ang * 6.0));\n' + // faint star
-      '    float ring = abs(length((vUv - (uSun + ax * 1.0)) * vec2(uAspect, 1.0)) - 0.17); f += vec3(0.55, 0.75, 1.0) * smoothstep(0.012, 0.0, ring) * 0.10;\n' + // halo ring around the mirrored point
-      '    f += vec3(1.0, 0.55, 0.3) * pow(blob(vUv, uSun + ax * 0.45, 0.07), 2.0) * 0.26;\n' +
-      '    f += vec3(0.4, 1.0, 0.6) * pow(blob(vUv, uSun + ax * 0.85, 0.05), 2.0) * 0.22;\n' +
-      '    f += vec3(0.5, 0.6, 1.0) * pow(blob(vUv, uSun + ax * 1.35, 0.10), 2.0) * 0.20;\n' +
-      '    f += vec3(1.0, 0.8, 0.5) * pow(blob(vUv, uSun + ax * 1.9, 0.14), 2.0) * 0.14;\n' +
+      '    f += vec3(1.0, 0.62, 0.34) * pow(blob(vUv, uSun + ax * 0.5, 0.16), 1.6) * 0.10;\n' + // soft warm ghost (no ring, no green spot: those read as cheap)
+      '    f += vec3(0.75, 0.8, 1.0) * pow(blob(vUv, uSun + ax * 1.2, 0.22), 1.6) * 0.07;\n' +
+      '    f += vec3(1.0, 0.85, 0.6) * pow(blob(vUv, uSun + ax * 1.8, 0.28), 1.6) * 0.05;\n' +
       '    add += f * k; }\n' +
       '  gl_FragColor = vec4(clamp(c.rgb + max(add, 0.0), 0.0, 24.0), c.a); }');
     const quad = new FullScreenQuad(mGather);
