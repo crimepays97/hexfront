@@ -290,6 +290,33 @@ export const queueTotal = (q) => Object.entries(q || {}).reduce((a, [key, v]) =>
 /** Taking a unit out of the order gives back only half of its price. */
 export const refund = (key, fac, res) => (unitPrice(key, fac, res) * 7) / 10; // taking an order back returns 70 % (Bene 17.12.2026; 80 % before)
 
+/** The order of the standing order as it was bought (oldest first), as a list of card keys; reconciled with the counters, so a card that left the order (the boss) or came in some other way is handled. */
+function qlogOf(b, team) {
+  const q = b.queue[team], seen = {}, kept = [];
+  b.qlog ??= [[], []];
+  for (const k of b.qlog[team]) { seen[k] = (seen[k] ?? 0) + 1; if (seen[k] <= (q[k] ?? 0)) kept.push(k); }
+  for (const k of Object.keys(q)) for (let n = Math.min(seen[k] ?? 0, q[k]); n < q[k]; n++) kept.push(k);
+  return (b.qlog[team] = kept);
+}
+/** Takes one card of the order back: 70 % of money, chips and scrap come back. */
+function takeBack(b, team, key) {
+  b.queue[team][key]--;
+  b.st = { ...b.st, bought: bumpKey(b.st.bought, team, key, -1) };
+  b.money[team] += refund(key, b.factions?.[team], b.research?.[team]);
+  b.chips[team] += (unitChips(key, b.factions?.[team], b.research?.[team]) * 7) / 10;
+  b.scrap[team] += (unitScrap(key, b.factions?.[team], b.research?.[team]) * 7) / 10;
+  qlogOf(b, team);
+}
+/** A bonus on the places (boss, research) that is gone: the most recently ordered cards are taken back (refund as usual) until the order fits again (Bene 19.12.2026). */
+function trimQueue(b, team) {
+  const max = maxQueueOf(b, team);
+  while (queueTotal(b.queue[team]) > max) {
+    const log = qlogOf(b, team), key = log[log.length - 1];
+    if (key === undefined) break;
+    takeBack(b, team, key);
+  }
+}
+
 /** Applies one player action now; returns an error code or null. Actions: { type: "queue", key, d } | { type: "fort", key, x, y }. */
 export function rtApply(b, team, a) {
   const err = applyOne(b, team, a);
@@ -319,11 +346,7 @@ function applyOne(b, team, a) {
     const q = b.queue[team];
     if (a.d === -1) {
       if (!(q[a.key] > 0)) return "bad";
-      q[a.key]--;
-      b.st = { ...b.st, bought: bumpKey(b.st.bought, team, a.key, -1) };
-      b.money[team] += refund(a.key, b.factions?.[team], b.research?.[team]);
-      b.chips[team] += (unitChips(a.key, b.factions?.[team], b.research?.[team]) * 7) / 10;
-      b.scrap[team] += (unitScrap(a.key, b.factions?.[team], b.research?.[team]) * 7) / 10;
+      takeBack(b, team, a.key);
       return null;
     }
     if (a.key === "bos" && ((q.bos ?? 0) > 0 || b.hz?.inside?.[team] || b.units.some((u) => u.team === team && !u.dead && !u.home && (WEAPONS[u.w]?.boss || u.cargo?.some((o) => WEAPONS[o.w]?.boss))))) return "queue"; // only one Cartel boss at a time
@@ -336,6 +359,7 @@ function applyOne(b, team, a) {
     b.chips[team] -= chips;
     b.scrap[team] -= scrap;
     q[a.key] = (q[a.key] ?? 0) + 1;
+    qlogOf(b, team); // the new card is the last one in the order
     b.st = { ...b.st, bought: bumpKey(b.st.bought, team, a.key, 1) };
     return null;
   }
@@ -843,6 +867,7 @@ function tearDown(b) {
 export function rtStep(b, ev = []) {
   if (b.over) return;
   fortUps(b);
+  for (const team of [0, 1]) trimQueue(b, team);
   tearDown(b);
   houseUpStep(b);
   construct(b, ev);
@@ -918,7 +943,7 @@ export function rtStep(b, ev = []) {
 export function rtPreview(b, team, pending = []) {
   const p = {
     ...b, rng: () => 0.5, money: [...b.money], oil: [...b.oil], oilLv: [...b.oilLv], airLv: [...b.airLv], air: [...b.air], methLv: [...b.methLv], shards: [...b.shards], factLv: [...b.factLv], chip: [...b.chip], chips: [...b.chips], scrap: [...b.scrap], chipLv: [...b.chipLv], lab: [...b.lab], sat: [...b.sat], meth: [...b.meth], fact: [...b.fact], gnss: [...b.gnss], gnssAt: [...b.gnssAt], strikeAt: [...b.strikeAt], gunAt: [...b.gunAt], gunships: [...b.gunships], nukeAt: [...b.nukeAt], nukes: [...b.nukes], empAt: [...b.empAt], emps: [...b.emps], research: [...b.research], study: b.study.map((s) => ({ ...s })), works: b.works.map((w) => ({ ...w })),
-    workers: [...b.workers], spawnY: [...b.spawnY], exitSel: [...(b.exitSel ?? [null, null])], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }],
+    workers: [...b.workers], spawnY: [...b.spawnY], exitSel: [...(b.exitSel ?? [null, null])], bombs: [...b.bombs], strikes: [...b.strikes], units: [...b.units], queue: [{ ...b.queue[0] }, { ...b.queue[1] }], qlog: [[...(b.qlog?.[0] ?? [])], [...(b.qlog?.[1] ?? [])]],
   };
   for (let i = b.li; i < b.log.length; i++) if (b.log[i].team === team) rtApply(p, team, b.log[i].a);
   for (const a of pending) rtApply(p, team, a);

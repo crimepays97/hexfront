@@ -5139,6 +5139,17 @@
       ],
       "history": [
         {
+          "id": "platz-bonus-verfaellt",
+          "version": 468,
+          "theme": "Bestellung",
+          "icon": "📋",
+          "title": "Platz-Bonus verfällt",
+          "what": "Fällt ein Bonus auf die Bestellplätze weg (Kartellboss tot, Forschung), werden die zuletzt bestellten Einheiten automatisch abbestellt, bis die Bestellung wieder ins Limit passt. Es gibt 70 % zurück wie beim Abbestellen von Hand.","try": "Mit Boss oder Nachschubkette voll bestellen, dann den Boss verlieren.",
+          "why": "Bene: Einheiten über dem Limit sollen nicht bleiben.",
+          "details": [],
+          "commits": []
+        },
+        {
           "id": "abspann-sieger-sofort",
           "version": 467,
           "theme": "Abspann",
