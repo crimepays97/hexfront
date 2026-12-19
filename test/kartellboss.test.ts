@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 // @ts-ignore
-import { createRt, rtApply, rtStep, rate } from "../public/rt.js";
+import { createRt, rtApply, rtStep, rate, rtEntry } from "../public/rt.js";
 // @ts-ignore
 import { simUnit, WEAPONS, BOSS } from "../public/sim.js";
 // @ts-ignore
@@ -139,6 +139,7 @@ describe("boss evacuation", () => {
     for (let i = 0; i < 60 * 12; i++) { rtStep(b); own(); }
     expect(b.hz.inside[0].k).toBe(k);
     expect(b.hz.boss[0]).toBeTruthy();
+    expect(rtEntry(5, 0, { type: "bossmove", k: 1 })).toMatchObject({ a: { type: "bossmove", k: 1 } }); // the server lets the action through
     expect(rtApply(b, 0, { type: "bossmove", k })).toBe("bad"); // not the house he sits in
     expect(rtApply(b, 0, { type: "bossmove", k: 2 })).toBe("bad"); // not a house of his side
     expect(rtApply(b, 0, { type: "bossmove", k: k2 })).toBeNull();

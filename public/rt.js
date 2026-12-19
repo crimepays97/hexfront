@@ -991,6 +991,7 @@ export function rtValid(a) {
   if (a?.type === "nuke") return Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "shot") return (a.gun === 0 || a.gun === 1) && Number.isFinite(a.x) && a.x >= 0 && a.x <= RT.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
   if (a?.type === "upgrade") return a.key === undefined || a.key === "chip" || a.key === "air" || a.key === "fact" || a.key === "meth";
+  if (a?.type === "bossmove") return Number.isInteger(a.k) && a.k >= 0 && a.k < 1000;
   if (a?.type === "worker") return true;
   if (a?.type === "gnss") return a.on === true || a.on === false;
   if (a?.type === "sell") return Number.isInteger(a.n) && a.n >= 1 && a.n <= 1_000_000;
@@ -1018,6 +1019,7 @@ export function rtEntry(tick, team, a) {
     fortup: () => ({ type: "fortup", id: a.id }),
     exitsel: () => ({ type: "exitsel", id: a.id }),
     houseup: () => ({ type: "houseup", i: a.i, key: a.key }),
+    bossmove: () => ({ type: "bossmove", k: a.k }),
     give: () => ({ type: "give", res: a.res, amount: a.amount, to: a.to }),
     emp: () => ({ type: "emp", x: Math.round(a.x), y: Math.round(a.y) }),
     research: () => ({ type: "research", key: a.key }),
