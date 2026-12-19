@@ -8,8 +8,8 @@
       "items": [
         {
           "k": "chg",
-          "de": "Kartellboss zieht in einen Unterschlupf (5.000 HP) auf dem Dach; er stirbt nur mit ihm.",
-          "en": "Cartel boss moves into a hideout (5,000 HP) on the roof; he dies only with it."
+          "de": "Kartellboss-Haus: Unterschlupf (5.000 HP), nicht einnehmbar; Boss stirbt nur mit ihm.",
+          "en": "Cartel boss house: hideout (5,000 HP), cannot be captured; boss dies only with it."
         }
       ]
     },

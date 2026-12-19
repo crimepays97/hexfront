@@ -77,6 +77,7 @@ export function houseStep(b, ev) {
       if (!a && !e) { if (h.cs[k] > 0) { h.cs[k] = Math.max(0, h.cs[k] - dt * 0.5); if (!h.cs[k]) h.ct[k] = -1; } continue; } // nobody there: the progress fades slowly
       const t = a ? 0 : 1;
       if (h.own[k] === t) { h.cs[k] = 0; h.ct[k] = -1; continue; }
+      if (h.inside && (h.inside[0]?.k === k || h.inside[1]?.k === k)) { h.cs[k] = 0; h.ct[k] = -1; continue; } // the Cartel boss sits inside (Bene 19.12.2026): the house can only be destroyed, not taken
       if (h.ct[k] !== t) { h.ct[k] = t; h.cs[k] = 0; }
       h.cs[k] += dt;
       const need = HOUSE.secs; // Hausbesitzer-Pakt: 4.5 s against its owner, 2 s for him

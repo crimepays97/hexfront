@@ -95,6 +95,21 @@ describe("Cartel boss", () => {
   });
 });
 
+describe("boss house", () => {
+  it("cannot be taken by the enemy while the boss sits inside", () => {
+    const b = game();
+    const k = 0, c = b.city[b.hz.ids[k]];
+    b.hz.own[k] = 0;
+    const bs = simUnit(b, { id: b.nid++, t: "sol", w: "bos", team: 0, x: c.x, y: c.y + c.hh + 60 }, 0);
+    bs.bk = k; b.units.push(bs);
+    for (let i = 0; i < 60 * 3; i++) rtStep(b);
+    expect(b.hz.inside[0]).toBeTruthy();
+    b.units.push(simUnit(b, { id: b.nid++, t: "sol", w: "ak", team: 1, x: c.x, y: c.y + c.hh + 40 }, 0));
+    for (let i = 0; i < 60 * 15; i++) { rtStep(b); b.units.forEach((u: any) => { if (u.team === 0 && u.t === "sol" && u.esc !== undefined) u.hp = 0; }); }
+    expect(b.hz.own[k]).toBe(0);
+  });
+});
+
 describe("boss whose SUV was shot up", () => {
   it("walks on to a free house and takes it with his guards", () => {
     const b = game();

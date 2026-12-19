@@ -5207,7 +5207,7 @@
           "why": "Bene: der Boss soll ein langfristiges Ziel sein, nicht ein Läufer im Feld.",
           "details": [
             "Modell und Maße des Unterschlupfs hat die KI entworfen, nicht am Bild geprüft.",
-            "Nimmt der Gegner das Haus ein, kommt der Boss wieder heraus."
+            "Ein Haus mit Boss darin ist nicht einnehmbar, nur zerstörbar; es gehört weiter seinem Spieler."
           ],
           "commits": []
         }
