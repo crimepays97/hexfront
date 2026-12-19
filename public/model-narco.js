@@ -103,10 +103,17 @@ export function buildNarco({ g, mat, S, sh }) {
     d.lod = false;
     poseSoldier(d, 0, 0, 0, 0, 0.3 + i, 0.5 + i, false);
     gr.rotation.y = -rest;
-    return { L, gr, d, x, y, hip, rest, rel: rest, kick: 0, ns: 0, sw: [0, 0] };
+    const gr2 = new THREE.Group(); // the same seat with a Sicario (research 'killer', u.sk): one of the two shows
+    gr2.position.set(0, -HIP * S, 0); gr2.visible = false;
+    L.add(gr2);
+    const d2 = buildSoldier({ g: gr2, mat, S, sh, armed: true, weapon: 'sic' });
+    d2.lod = false;
+    poseSoldier(d2, 0, 0, 0, 0, 0.3 + i, 0.5 + i, false);
+    gr2.rotation.y = -rest;
+    return { L, gr, d, gr2, d2, x, y, hip, rest, rel: rest, kick: 0, ns: 0, sw: [0, 0] };
   };
   const crew = [man(-18.6, 4.4, 6.2 + HIP, Math.PI / 2, 0), man(-18.6, -4.4, 6.2 + HIP, -Math.PI / 2, 1), man(3.6, -4.4, SEAT_HIP, 0, 2)];
-  sit(crew[2].d);
+  sit(crew[2].d); sit(crew[2].d2);
   return { nar: { crew, lt: 0, side: 0, sill: 0, S }, wheels };
 }
 /** Seated: thighs forward, shins down (after poseSoldier). On the window frame the knees bend more, the shins hang into the cab. */
@@ -118,7 +125,8 @@ export function poseNarco(d, u, t, m = {}) {
   n.lt = t;
   const acc = m.acc || 0, yr = m.yr || 0, mv = m.mv || 0, rough = Math.min(1, mv / 60);
   n.crew.forEach((c, i) => {
-    const gun = i < 2;
+    const gun = i < 2, sk = !!u.sk, dd = sk ? c.d2 : c.d; // Hoodlum or Sicario
+    c.gr.visible = !sk; c.gr2.visible = sk;
     const busy = gun ? !!(u.na && u.na[i] !== undefined) : u.ga !== undefined;
     const want = gun ? (busy ? norm(u.na[i] - head) : c.rest + 0.5 * Math.sin(t / 1900 + i * 2.1)) : busy ? norm(u.ga - head) : 0;
     c.rel += norm(want - c.rel) * (busy ? k * 1.4 : k * 0.5); // swing to the target quickly, wander slowly when idle
@@ -129,10 +137,10 @@ export function poseNarco(d, u, t, m = {}) {
     c.sw[0] += (clamp(acc * 0.0007, 0.16) - c.sw[0]) * k; c.sw[1] += (clamp(-yr * 0.09, 0.14) - c.sw[1]) * k;
     const bump = rough * 0.05 * Math.sin(t / 95 + i * 1.7) * Math.sin(t / 233 + i);
     if (gun) {
-      c.gr.rotation.y = -c.rel;
+      c.gr.rotation.y = c.gr2.rotation.y = -c.rel;
       c.L.rotation.set(c.sw[1] + bump, 0, c.sw[0]);
       c.L.position.set(c.x * S, (c.hip + bump * 4) * S, c.y * S);
-      poseSoldier(c.d, 0, 0, c.kick, t, 0.3 + i, 0.5 + i, busy, 0, busy ? 0 : 0.35 * Math.sin(t / 1300 + i));
+      poseSoldier(dd, 0, 0, c.kick, t, 0.3 + i, 0.5 + i, busy, 0, busy ? 0 : 0.35 * Math.sin(t / 1300 + i));
       return;
     }
     // the passenger: on his side (and ahead, behind) he leans out of the window; for the driver's side he sits up in the window frame
@@ -144,9 +152,9 @@ export function poseNarco(d, u, t, m = {}) {
     const y = c.y - 1.3 * n.side * sideA + (-WIN_Y - c.y) * n.sill, hip = SEAT_HIP + 0.5 * n.side + (SILL_HIP - SEAT_HIP) * n.sill;
     c.L.position.set((c.x - 1.2 * n.sill) * S, hip * S, y * S);
     c.L.rotation.set(-0.3 * n.side * sideA + 0.1 * n.sill + c.sw[1] * 0.5, 0, c.sw[0] * 0.6); // hips tip towards the window (-y); on the frame a little over the roof
-    c.gr.rotation.y = -bodyYaw;
-    poseSoldier(c.d, 0, 0, c.kick, t, 2.3, 2.5, busy);
-    sit(c.d, n.sill);
-    if (c.d.up) { c.d.up.rotation.y -= twist; c.d.up.rotation.z -= 0.34 * n.side * (0.3 + 0.7 * sideA); } // the chest turns out to the target and leans through the window
+    c.gr.rotation.y = c.gr2.rotation.y = -bodyYaw;
+    poseSoldier(dd, 0, 0, c.kick, t, 2.3, 2.5, busy);
+    sit(dd, n.sill);
+    if (dd.up) { dd.up.rotation.y -= twist; dd.up.rotation.z -= 0.34 * n.side * (0.3 + 0.7 * sideA); } // the chest turns out to the target and leans through the window
   });
 }

@@ -5080,6 +5080,21 @@
       ],
       "history": [
         {
+          "id": "kartell-auftragskiller",
+          "version": 447,
+          "theme": "Forschung",
+          "icon": "🔫",
+          "title": "Kartell: Auftragskillernetz",
+          "what": "Neue Forschung in der Spalte Fahrzeuge, Stufe 2 (750.000 $, braucht Kuhfänger & Platten): Der Narco-Pickup ist mit Sicarios statt Hoodlums besetzt, +20 % Feuerkraft und Reichweite 650 → 750. Das Modell zeigt dann die Sicarios.",
+          "try": "Als Kartell Kuhfänger & Platten und Auftragskillernetz erforschen, einen Narco-Pickup bauen.",
+          "why": "Bene: zweite Stufe für die Fahrzeug-Spalte.",
+          "details": [
+            "Werte (+20 %, Reichweite +100) hat die KI gewählt; das C4 der Sicarios gilt für den Pickup nicht",
+            "Kartell: Capo-Dekret und Spalte „Capo & Militär“ sind entfallen, Narco-Junta braucht nur Kuhfänger & Platten"
+          ],
+          "commits": []
+        },
+        {
           "id": "kartell-capo-entfernt",
           "version": 446,
           "theme": "Forschung",

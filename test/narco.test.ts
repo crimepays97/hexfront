@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 // @ts-ignore
 import { createRt, rtApply, rtStep } from "../public/rt.js";
 // @ts-ignore
-import { simUnit, UNITS, NAR } from "../public/sim.js";
+import { simUnit, UNITS, NAR, NARK } from "../public/sim.js";
 // @ts-ignore
 import { cardPrice, chipPrice, unitOpen, TIER } from "../public/rt-cards.js";
 
@@ -32,6 +32,23 @@ describe("Narco-Pickup (Drug Cartel)", () => {
     expect(nar.dead).toBe(false);
     expect(f.hp).toBeLessThan(1e7 - 4 * 10);
     expect(b.bullets.some((p: any) => p.src === nar.id) || f.hp < 1e7).toBe(true);
+  });
+  it("research 'killer' (Auftragskillernetz): Sicarios in the pickup, 15 damage every 0.25 s, range 750", () => {
+    expect(NARK).toMatchObject({ d: 15, r: 750, cd: 0.25 });
+    const dmg = (killer: boolean) => {
+      const b: any = createRt(3, { factions: ["cartel", "aegis"], houses: false, city: false });
+      b.units = b.units.filter((u: any) => u.t !== "mgx");
+      if (killer) b.research[0].killer = true;
+      const nar = simUnit(b, { id: b.nid++, t: "nar", team: 0, x: 3000, y: 2500 }, 0); nar.s = 0;
+      const f = simUnit(b, { id: b.nid++, t: "sol", w: "ak", team: 1, x: 3500, y: 2500 }, 0); f.hp = f.mh = 1e7; f.cd = 1e9; f.s = 0;
+      b.units.push(nar, f);
+      for (let i = 0; i < 240; i++) rtStep(b);
+      return { lost: 1e7 - f.hp, sk: nar.sk };
+    };
+    const base = dmg(false), up = dmg(true);
+    expect(up.sk).toBe(1);
+    expect(base.sk ?? 0).toBe(0);
+    expect(up.lost).toBeGreaterThan(base.lost * 1.05);
   });
   it("both bed gunners cover 360 degrees and pick their own targets", () => {
     const b: any = createRt(7, { factions: ["cartel", "aegis"], houses: false, city: false });
