@@ -63,7 +63,9 @@ export function houseStep(b, ev) {
     const dt = STEP * DT, cnt = [new Array(n).fill(0), new Array(n).fill(0)];
     for (const u of b.units) {
       if (!taker(u)) continue;
+      const gb = u.esc !== undefined ? bossOf(b, u) : undefined; // a guard is bound to the hideout of his boss (Bene 19.12.2026): he takes no other house, he only guards
       for (let k = 0; k < n; k++) {
+        if (gb && gb.bk !== k) continue;
         const bb = h.bb[k];
         if (u.x < bb[0] - zone || u.x > bb[1] + zone || u.y < bb[2] - zone || u.y > bb[3] + zone) continue;
         if (gapK(b, k, u.x, u.y) <= zone) cnt[u.team][k]++;
@@ -190,6 +192,25 @@ function bossLeave(b, team, dies) {
   if (dies) { u.hp = 0; u.killer = sh?.killer; } else { u.bin = 0; delete u.bk; u.x += team === 0 ? -50 : 50; }
   b.units.push(u);
 }
+/** Can the boss of this team move out of his hideout to house k (Bene 19.12.2026)? He is inside, k is a house the side holds, and not the one he sits in. */
+export const bossMoveOk = (b, team, k) => {
+  const h = b.hz, ins = h?.inside?.[team];
+  return !!ins && Number.isInteger(k) && k >= 0 && k < h.ids.length && k !== ins.k && h.own[k] === team;
+};
+/** The boss leaves his hideout (it is gone with the evacuation), gets into his SUV with the guards who are still alive and drives to house k; from there everything runs as at the first move-in.
+ *  The bonuses are gone from the moment he is out and come back ten seconds after he has moved in. The empty SUV of the first drive is used again, or a new one comes if it was shot up. */
+function bossMove(b, team, k) {
+  const h = b.hz, ins = h.inside[team], old = h.bb[ins.k], boss = ins.u;
+  bossLeave(b, team, false); // he stands in the open for a moment, the hideout is taken away
+  const x = (old[0] + old[1]) / 2 + (team === 0 ? -1 : 1) * ((old[1] - old[0]) / 2 + 70), y = (old[2] + old[3]) / 2;
+  let car = b.units.find((o) => o.t === "bsv" && o.team === team && o.bid === boss.id && !o.dead && o.hp > 0 && !o.cargo);
+  if (!car) { car = simUnit(b, { id: b.nid++, t: "bsv", team, x, y, a: team === 0 ? 0 : Math.PI }, 0); b.units.push(car); }
+  car.x = x; car.y = y; car.a = team === 0 ? 0 : Math.PI;
+  const guards = b.units.filter((o) => o.team === team && o.esc === boss.id && !o.dead && !o.home && o.hp > 0).slice(0, BOSS.guards);
+  b.units = b.units.filter((o) => o !== boss && !guards.includes(o));
+  car.cargo = [boss, ...guards]; car.empty = false; delete car.left; delete car.gone;
+  car.ck = k; car.fix = 1; boss.bk = k; boss.bin = 0;
+}
 /** The boss's bonuses as one line of text for the notices. */
 export const bossBonusText = (lang) => (lang === 'de' ? `+${Math.round(BOSS.income * 100)} % Einkommen · +${Math.round(BOSS.fire * 100)} % Feuerrate` : `+${Math.round(BOSS.income * 100)}% income · +${Math.round(BOSS.fire * 100)}% rate of fire`);
 /** The boss's goal: the nearest house his side holds. He stands at its wall; `bossStep` counts the 10 s. */
@@ -217,16 +238,18 @@ const bossOf = (b, u) => b.units.find((o) => o.id === u.esc && !o.dead && !o.hom
 function guardSpot(b, u, o) {
   const h = b.hz, s = SLOT[(u.esi ?? 0) % 5];
   if (h && o.bk !== undefined && o.bin > 0 || (h && h.boss[u.team])) {
-    const k = h.boss[u.team]?.k ?? o.bk, bb = h.bb[k], r = Math.hypot(bb[1] - bb[0], bb[3] - bb[2]) / 2 + 70;
-    return { x: (bb[0] + bb[1]) / 2 + s[0] * r, y: (bb[2] + bb[3]) / 2 + s[1] * r };
+    const k = h.boss[u.team]?.k ?? o.bk, bb = h.bb[k], cx = (bb[0] + bb[1]) / 2, cy = (bb[2] + bb[3]) / 2;
+    let r = Math.hypot(bb[1] - bb[0], bb[3] - bb[2]) / 2 + 70, x = cx + s[0] * r, y = cy + s[1] * r;
+    for (let i = 0; i < 20 && Math.hypot(Math.max(0, bb[0] - x, x - bb[1]), Math.max(0, bb[2] - y, y - bb[3])) < 90; i++) { r += 15; x = cx + s[0] * r; y = cy + s[1] * r; } // clear of the wall: a place close to it cannot be reached (the men keep away from walls) and the guard would shuffle for ever
+    return { k, x, y };
   }
   return { x: o.x + s[0] * 55, y: o.y + s[1] * 55 };
 }
 export function escortGoal(b, u) {
   const o = bossOf(b, u);
-  if (!o) { delete u.esc; return null; }
+  if (!o) return null; // the boss is gone: the guard goes with him (`expire` in rt.js)
   const g = guardSpot(b, u, o);
-  return { x: g.x, y: g.y, hold: Math.hypot(g.x - u.x, g.y - u.y) < 30 };
+  return { k: g.k, x: g.x, y: g.y, hold: Math.hypot(g.x - u.x, g.y - u.y) < 40 }; // `k`: the way round the houses to this house (sim.js), not the lane to the enemy end
 }
 /** A guard farther than 300 from his place ignores the enemy and walks back. */
 export function escortFar(b, u) {
@@ -239,8 +262,9 @@ export function escortFar(b, u) {
 export function bossStep(b) {
   const h = b.hz;
   for (const team of [0, 1]) {
-    const ins = h.inside[team];
-    if (ins) { // inside: the hideout and the house decide
+    const ins = h.inside[team], mv = b.bmove?.[team];
+    if (mv != null) { b.bmove = b.bmove.map((v, i) => (i === team ? null : v)); if (bossMoveOk(b, team, mv)) { bossMove(b, team, mv); continue; } } // the player has had him evacuated (rt.js, action `bossmove`)
+    if (h.inside[team]) { // inside: the hideout and the house decide
       const sh = b.units.find((o) => o.id === ins.sid), c = b.city[h.ids[ins.k]];
       if (!sh || sh.dead || sh.hp <= 0 || !c || c.dead) { bossLeave(b, team, true); continue; }
       if (h.own[ins.k] !== team) { bossLeave(b, team, false); continue; } // the house was taken: he comes out and looks for another
@@ -258,7 +282,8 @@ const BOSS_SECS = 10;
 export function bossCarGoal(b, u) {
   const h = b.hz;
   if (!h || !h.ids.length || !u.cargo) return null;
-  if (u.ck === undefined || b.tick % 30 === 0) {
+  if (u.fix && h.own[u.ck] !== u.team) u.fix = 0; // the house he was driven to was lost on the way: look for another
+  if (u.ck === undefined || (!u.fix && b.tick % 30 === 0)) {
     let best = -1, bc = 1e18;
     for (let k = 0; k < h.ids.length; k++) {
       const o = h.own[k], cost = gapK(b, k, u.x, u.y) + (o === u.team ? 0 : o < 0 ? 2500 : 6000);

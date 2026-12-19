@@ -2,7 +2,7 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
-      "v": 474,
+      "v": 475,
       "date": "2026-12-19",
       "live": false,
       "items": [
@@ -45,6 +45,28 @@
           "k": "chg",
           "de": "Rabatt von Fabrik und Flugplatz gilt auch für Chips und Schrott, Anzeige oben rechts.",
           "en": "Factory and airfield discount also cuts chips and scrap; badge moved top right."
+        }
+      ]
+    },
+    {
+      "v": 474,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Kartellboss: statt 5 Hoodlums begleiten ihn 5 Elite-Sicarios, sie verschwinden mit ihm.",
+          "en": "Cartel boss: 5 Elite Sicarios guard him instead of 5 Hoodlums, and vanish when he dies."
+        },
+        {
+          "k": "chg",
+          "de": "Kartellboss: Goons sind ans Versteck gebunden, nehmen keine anderen Häuser ein, fahren beim Umzug mit.",
+          "en": "Cartel boss: goons are bound to the hideout, take no other houses and ride along when it moves."
+        },
+        {
+          "k": "chg",
+          "de": "Kartellboss: Versteck per Klick evakuieren, neues eigenes Haus wählen, Boss fährt dorthin.",
+          "en": "Cartel boss: evacuate the hideout with a click, pick a new own house, the boss drives there."
         }
       ]
     },
