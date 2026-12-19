@@ -664,6 +664,8 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 
 - **Linien zur Stufe-III-Entscheidung (19.12.2026, Bene, V493):** `drawLines` in `research-view.js` zieht jetzt auch von jeder Voraussetzung (Stufe II) eine Linie zur Entscheidung: vom Kartenrand nach unten, durch die Lücke unter dem Baum, zur Oberkante des roten Blocks, dort ein Punkt (Klasse `fkreq`, grün wenn erforscht, sonst rötlich). Alle Voraussetzungen einer Karte münden in EINE gemeinsame Senkrechte (bewusst einfach gehalten, Bene fand mehrere Endpunkte verwirrend). Liegen die zwei Karten untereinander (schmales Fenster), werden die Endpunkte nach links/rechts versetzt. Mit der Maus auf einer Entscheidungskarte leuchten ihre Linien gelb auf (`data-to`, Klasse `hl`).
 
+- **Forschungsmenü: größere Namen, zentriert (19.12.2026, Bene, V494):** Forschungsnamen im Baum `clamp(18px,1.5vw,23px)`, die Namen der Stufe-III-Entscheidungen `clamp(26px,2.3vw,34px)` und zentriert, die Zweig-Überschriften (Ölmacht, Feuerkraft …) zentriert. Auf den Entscheidungskarten ist auch der übrige Text zentriert (Stufe-Etikett, Werte, Preis); nur „Voraussetzung“ bleibt klein unten links. Schleier der Karten jetzt gleichmäßig leichter statt Verlauf von links. `fork-warhead.jpg` (Atomares Arsenal) ist Benes echtes Atompilz-Foto (1400×380, Pilz rechts), kein Platzhalter. Sonst nur CSS, am Ende von `research-view.css`.
+
 ## Mosquito-Minigun: Ton, Feuerrate, Warmlaufen (seit 18.12.2026, Bene)
 
 - **Feuerrate und Schaden:** 15 Schuss/s (`cd` 1/15, jeder 4. Tick, passend zum Puls von etwa 16/s in der Aufnahme) mit **5 Schaden** je Schuss: 75 Schaden/s wie vorher (20 × 3,75). Der DIY-Hubschrauber der Rebellen behält 20 × 3,75 (nur der Mosquito wurde geändert).
