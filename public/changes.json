@@ -5080,6 +5080,18 @@
       ],
       "history": [
         {
+          "id": "rebellen-tausch",
+          "version": 454,
+          "theme": "Forschung",
+          "icon": "♻",
+          "title": "Rebellen: Anwerbekampagne und Recycling getauscht",
+          "what": "Schrott & Werkstatt: Anwerbekampagne ist Stufe I, Recycling-Werkstatt Stufe II (braucht die Anwerbekampagne). Schrottkönige brauchen weiter die Recycling-Werkstatt und stehen deshalb als Weiche in Stufe III. Volksheer braucht weiter Anwerbekampagne und Kavallerie-Ausbildung.",
+          "try": "Als Rebellen das Hauptgebäude anklicken.",
+          "why": "Bene: Reihenfolge tauschen.",
+          "details": ["Dass Recycling die Anwerbekampagne braucht und Schrottkönige in Stufe III rücken, hat die KI gewählt"],
+          "commits": []
+        },
+        {
           "id": "flackern-analyse",
           "version": 453,
           "theme": "Forschung",

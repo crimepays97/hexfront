@@ -13,7 +13,8 @@ describe("Rebels research tree (Bene 19.12.2026)", () => {
   it("moved nodes: recruit and the decision in Scrap & workshop, cavalry under Guerrilla, no plates, no camouflage nets", () => {
     expect(by("platten")).toBeUndefined();
     expect(by("tarn")).toBeUndefined();
-    expect([by("recruit").br, by("recruit").t, by("recruit").req]).toEqual(["scrap", 2, ["recycling"]]);
+    expect([by("recruit").br, by("recruit").t, by("recruit").req]).toEqual(["scrap", 1, []]);
+    expect([by("recycling").t, by("recycling").req, by("koenige").t, by("koenige").req]).toEqual([2, ["recruit"], 3, ["recycling"]]);
     expect([by("kav").br, by("kav").t]).toEqual(["guer", 2]);
     expect([by("spreng").t, by("spreng").req]).toEqual([2, ["stuetz"]]);
     expect(nodesOf("freedom").some((x: any) => x.br === "folk")).toBe(false);
