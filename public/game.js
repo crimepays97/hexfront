@@ -174,23 +174,23 @@ let CAMM=1;const CBS=[1,3,4].map(n=>{const e=document.createElement('button');e.
 const CAMBTN={1:CBS[0],2:VB,3:CBS[1],4:CBS[2]};
 function setSimV(on){if(on===SIMV)return;SIMV=on;if(!TALLY&&!HL&&!GUNV)R.sim(on?1:0)}
 function camPaint(){for(const m of[1,2,3,4]){const e=CAMBTN[m];e.classList.toggle('on',m===CAMM);e.setAttribute('aria-pressed',m===CAMM?'true':'false')}}
-function setCamMode(m,keep){if(m===2&&CAMM===2)m=1;if(m===CAMM)return;const was=CAMM;CAMM=m;setSimV(m===2);CAMA.hold=0;CAMA.shot=-1;CAMA.on=0;CAMA.cz=1.9;if(m>2)CAMA.yaw0=R.cam.yawT;if(was>2&&m<3&&!keep)dispatchEvent(new KeyboardEvent('keydown',{key:'Home'}));camPaint()}
+function setCamMode(m,keep){if(m===2&&CAMM===2)m=1;if(m===CAMM)return;const was=CAMM;CAMM=m;setSimV(m===2);CAMA.hold=0;CAMA.shot=-1;CAMA.on=0;CAMA.cz=2.7;CAMA.vx=0;CAMA.vy=0;if(m>2)CAMA.yaw0=R.cam.yawT;if(was>2&&m<3&&!keep)dispatchEvent(new KeyboardEvent('keydown',{key:'Home'}));camPaint()}
 VB.onclick=()=>setCamMode(2);
 // damage seen per frame: a hit is where a unit lost hit points (w = how many)
-const CAMA={seen:new Map(),hits:[],hold:0,x:0,y:0,cx:0,cy:0,cz:1.9,last:0,on:0,start:0,shot:-1,t0:0,yaw0:0,tilt:0.5};
+const CAMA={seen:new Map(),hits:[],hold:0,x:0,y:0,cx:0,cy:0,vx:0,vy:0,cz:2.7,last:0,on:0,start:0,shot:-1,t0:0,yaw0:0,tilt:0.5};
 function camHits(b,now){const sn=CAMA.seen;for(const u of b.units){if(u.home||u.ghost||HID.has(u)){sn.delete(u.id);continue}const p=sn.get(u.id);if(u.dead){if(p>0)CAMA.hits.push({x:u.x,y:u.y,w:p,t:now});sn.delete(u.id);continue}if(p!==undefined&&u.hp<p-.5)CAMA.hits.push({x:u.x,y:u.y,w:p-u.hp,t:now});sn.set(u.id,u.hp)}CAMA.hits=CAMA.hits.filter(h=>now-h.t<9000)}
 // the place with the most damage in the last 3.5 s (weighted, neighbours within 450 count together); null when it is quiet
 function camHot(now,span,rad=450){let best=null,bs=0;for(const h of CAMA.hits){if(now-h.t>span)continue;let sc=0,sx=0,sy=0;for(const g of CAMA.hits){if(now-g.t>span||Math.hypot(g.x-h.x,g.y-h.y)>rad)continue;const w=g.w*(1-(now-g.t)/(span*1.3));sc+=w;sx+=g.x*w;sy+=g.y*w}if(sc>bs){bs=sc;best={x:sx/sc,y:sy/sc,w:sc}}}return best}
 function camFront(b){let best=null,f=-1e9;for(const u of b.units){if(u.team!==ME||u.dead||u.home||u.ghost||u.t==='wire'||HID.has(u)||UNITS[u.t].fixed)continue;const v=ME===0?u.x:-u.x;if(v>f){f=v;best=u}}return best?{x:best.x,y:best.y}:null}
 // the camera of the modes 3 and 4 never jumps (Ben 19.12.2026): the place it looks at (CAMA.x/y) may change at once, what it shows (CAMA.cx/cy/cz) follows with a limited speed and a smooth ease every frame
-function camGlide(now,tau,vmax){const dt=Math.min(.1,Math.max(0,(now-CAMA.last)/1000));CAMA.last=now;if(!CAMA.on){CAMA.on=1;CAMA.cx=CAMA.x;CAMA.cy=CAMA.y}const dx=CAMA.x-CAMA.cx,dy=CAMA.y-CAMA.cy,d=Math.hypot(dx,dy);if(d>.01){const v=Math.min(d/tau,vmax),st=Math.min(d,v*dt);CAMA.cx+=dx/d*st;CAMA.cy+=dy/d*st}return dt}
+function camGlide(now,tau,vmax,acc){const dt=Math.min(.1,Math.max(0,(now-CAMA.last)/1000));CAMA.last=now;if(!CAMA.on){CAMA.on=1;CAMA.cx=CAMA.x;CAMA.cy=CAMA.y;CAMA.vx=0;CAMA.vy=0}const dx=CAMA.x-CAMA.cx,dy=CAMA.y-CAMA.cy,d=Math.hypot(dx,dy),sp=d>.01?Math.min(d/tau,vmax):0,k=Math.min(1,dt/acc);CAMA.vx+=((d>.01?dx/d*sp:0)-CAMA.vx)*k;CAMA.vy+=((d>.01?dy/d*sp:0)-CAMA.vy)*k;CAMA.cx+=CAMA.vx*dt;CAMA.cy+=CAMA.vy*dt;return dt}
 function camAuto(b,now){if(CAMM<3||FOLLOW!==null||!b||!looking()){CAMA.on=0;return}camHits(b,now);
-if(CAMM===3){ // action: exactly on the fight; the place is chosen every 5 s at the earliest, but while the same fight goes on the camera stays on its middle
-const hot=camHot(now,2500,260);if(now>=CAMA.hold||!CAMA.on){const t=hot||camFront(b);if(t){CAMA.x=t.x;CAMA.y=t.y;CAMA.hold=now+5000}}else if(hot&&Math.hypot(hot.x-CAMA.x,hot.y-CAMA.y)<700){CAMA.x=hot.x;CAMA.y=hot.y}
-if(!CAMA.hold)return;const dt=camGlide(now,.45,1400);CAMA.cz+=((hot?2.4:1.9)-CAMA.cz)*Math.min(1,dt*2.2);R.focus(CAMA.cx,CAMA.cy,CAMA.cz);return}
-// cinema: one running move: the middle glides to the next place (every 6 s the hardest hit of the last 6 s, else the action place), the zoom breathes, the camera circles slowly and the tilt sways: no cut, no steps
-if(!CAMA.on||now-CAMA.t0>6000){const hard=camHot(now,6000,260)||camFront(b);if(hard){if(!CAMA.on)CAMA.start=now;CAMA.t0=now;CAMA.x=hard.x;CAMA.y=hard.y;if(!CAMA.on){CAMA.cx=hard.x;CAMA.cy=hard.y;CAMA.on=1;CAMA.last=now}}}
-if(!CAMA.on)return;camGlide(now,1.4,700);const T=now-CAMA.start;R.focus(CAMA.cx,CAMA.cy,3.7+.7*Math.sin(T/5200));R.orbit(CAMA.yaw0+T*.00013,.48+.12*Math.sin(T/6500))}
+if(CAMM===3){ // action: close on the place where damage happens right now; a new place at most every 5 s, in between it follows the centre of the same fight
+const hot=camHot(now,2000,300);if(!CAMA.on||now>=CAMA.hold){const t=hot||camFront(b);if(t){CAMA.x=t.x;CAMA.y=t.y;CAMA.hold=now+5000}}else if(hot&&Math.hypot(hot.x-CAMA.x,hot.y-CAMA.y)<900){CAMA.x=hot.x;CAMA.y=hot.y}
+if(!CAMA.hold)return;const dt=camGlide(now,.4,1600,.25);CAMA.cz+=((hot?3.5:2.7)-CAMA.cz)*Math.min(1,dt*1.5);R.focus(CAMA.cx,CAMA.cy,CAMA.cz);return}
+// cinema: one running move without any cut: the target changes at most every 5 s, the middle follows it with a smoothed velocity (no sudden start or stop), the zoom breathes, the camera circles slowly and the tilt sways
+if(!CAMA.on||now-CAMA.t0>5000){const hard=camHot(now,5000,300)||camFront(b);if(hard){if(!CAMA.on){CAMA.start=now;CAMA.cx=hard.x;CAMA.cy=hard.y;CAMA.last=now}CAMA.t0=now;CAMA.x=hard.x;CAMA.y=hard.y;CAMA.on=1;CAMA.vx=CAMA.vx||0;CAMA.vy=CAMA.vy||0}}
+if(!CAMA.on)return;camGlide(now,1.8,600,1.1);const T=now-CAMA.start;R.focus(CAMA.cx,CAMA.cy,4+.5*Math.sin(T/6000));R.orbit(CAMA.yaw0+T*.0001,.48+.1*Math.sin(T/7500))}
 addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;const m=+e.code.replace('Digit','').replace('Numpad','');if(m>=1&&m<=4&&!VB.hidden){e.preventDefault();setCamMode(m);return}
 if(CAMM>2&&(/^[wasdqerf]$/i.test(e.key)||/^Arrow/.test(e.key)||e.key==='Escape'))setCamMode(1,e.key!=='Escape')});
 addEventListener('wheel',()=>{if(CAMM>2)setCamMode(1,true)},{passive:true});
