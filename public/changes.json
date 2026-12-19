@@ -1,7 +1,26 @@
 {
-  "updated": "2026-12-18T22:42:42.685Z",
+  "updated": "2026-12-19T17:07:54+00:00",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+    {
+      "id": "wrack-feuer",
+      "status": "test",
+      "version": 474,
+      "theme": "Gefecht",
+      "icon": "🔥",
+      "title": "Brennende Wracks: kleineres Feuer mit Schaden",
+      "what": "Ein zerstörtes Fahrzeug brennt als Wrack weiter: die Flammen sind etwas kleiner als vorher, und unter dem Wrack liegt ein kleines Bodenfeuer (Radius 30, Molotow: 150). Es brennt 5 Sekunden und nimmt jeder Bodeneinheit darin 10 Lebenspunkte pro Sekunde (Molotow: 15), auch eigenen. Soldaten und Flugzeuge hinterlassen kein Feuer. Außerdem: Der schwarze Rauch brennender Fahrzeuge dreht sich nicht mehr mit dem Fahrzeug und ist nur noch halb so dicht (man sieht Einheiten dahinter). Der Nebel (Nebel des Krieges) ist unten dichter und oben dünner: der Boden-Dunst ist dünner (sah aus wie Schnee), die Schichten bis etwa Hüfthöhe der Häuser sind dichter, die Dächer ragen heraus.",
+      "try": "Zwei Panzer gegeneinander kämpfen lassen, einen zerstören und einen Soldaten durch das Wrack laufen lassen: er verliert kurz Lebenspunkte, daneben nichts.",
+      "why": "Ben: Fahrzeuge brannten nur zum Ansehen; das Feuer soll kleiner sein, aber wirken.",
+      "details": [
+        "Deutung: „Feuer ein bisschen kleiner“ habe ich als kleinere Flammen UND kleines Schadensfeuer (Radius 30, 10 statt 15 HP/s) gelesen.",
+        "Das Feuer trifft alle Bodeneinheiten, auch eigene, wie beim Molotow.",
+        "Mehrere Feuer addieren sich nicht."
+      ],
+      "commits": [],
+      "created": "2026-12-19T17:07:54+00:00",
+      "updated": "2026-12-19T17:07:54+00:00"
+    },
     {
       "id": "endscreen-3d-modell",
       "status": "test",

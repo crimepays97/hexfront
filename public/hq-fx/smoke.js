@@ -189,8 +189,8 @@ register('smoke', {
         const T = 7.5 + 4 * h3, a = ((t + sl.t0) / T + h) % 1, ts = a * T;
         const up = hmax * (1 - Math.pow(1 - a, 1.45 + 0.25 * fz)), spread = (6 + 22 * a) * sc * fu, ang = h * 6.2832 + a * 1.3, dr = Math.pow(ts, 1.25) * WIND_PUSH * fu;
         const rad = (13 + 64 * Math.sqrt(a) + 40 * a * a) * sc * fu * (0.8 + 0.4 * h3); // wider at the top, so the end dissolves instead of stopping
-        const al = Math.min(1, a / (0.07 - 0.04 * fz)) * Math.pow(1 - a, 1.35 - 0.35 * fz) * (1 - 0.45 * a) * (1 - smoothstep(0.5 + 0.25 * fz, 1.0, a)) * (0.6 + 0.42 * str) * (1 + 0.7 * fz) * sa; // the top thins out softly
-        put(base.x + Math.cos(ang) * spread + wx * dr - vel.x * ts, base.y + 4 * sc * fu + fh + up - vel.y * ts, base.z + Math.sin(ang) * spread + wz * dr - vel.z * ts, rad, al, a, h, 0, glow * Math.max(0, 1 - a * 5) * (0.45 - 0.27 * fz), h2 * 6.2832 + a * (h3 - 0.5) * 1.5, 1, tn - 1.0 * fz);
+        const al = Math.min(1, a / (0.07 - 0.04 * fz)) * Math.pow(1 - a, 1.35 - 0.35 * fz) * (1 - 0.45 * a) * (1 - smoothstep(0.5 + 0.25 * fz, 1.0, a)) * (0.6 + 0.42 * str) * (1 + 0.7 * fz) * (1 - 0.55 * fz) * sa; // the top thins out softly; a burning column is only half as dense as it was (Ben 19.12.2026: units behind it stay to be seen)
+        put(base.x + Math.cos(ang) * spread + wx * dr, base.y + 4 * sc * fu + fh + up, base.z + Math.sin(ang) * spread + wz * dr, rad, al, a, h, 0, glow * Math.max(0, 1 - a * 5) * (0.45 - 0.27 * fz), h2 * 6.2832 + a * (h3 - 0.5) * 1.5, 1, tn - 1.0 * fz);
       }
       if (sl.fireA <= 0) continue;
       // fire: the flames themselves are drawn by flame-kit.js (one look for every fire); here only the sparks and the light under the smoke

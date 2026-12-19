@@ -343,7 +343,7 @@ export function createRenderer(cv) {
   }
   // the veil: white to pale yellow, pulsing in the beat of the range glow (0.75 s); layer 0 lies on the table with the stamp,
   // layers 1..3 float above it as drifting banks of 3D fog
-  const FOG_LIFT = [2.2, 8, 17, 30, 46, 68, 5, 12.5, 23, 38], FOG_A = [1, 0.3, 0.3, 0.27, 0.24, 0.2, 0.24, 0.26, 0.24, 0.22], FOG_L = [0, 1, 2, 3, 4, 5, 0.6, 1.5, 2.5, 3.5], FOG_BASE = 6; // the last four lie between the others and are drawn only in the high-quality mode (Ben 18.12.2026: the fog shall look like fog, with more body and more life)
+  const FOG_LIFT = [2.2, 8, 17, 30, 46, 68, 5, 12.5, 23, 38], FOG_A = [1, 0.5, 0.5, 0.42, 0.2, 0.1, 0.5, 0.5, 0.46, 0.3], FOG_L = [0, 1, 2, 3, 4, 5, 0.6, 1.5, 2.5, 3.5], FOG_BASE = 6; // the last four lie between the others and are drawn only in the high-quality mode (Ben 18.12.2026: the fog shall look like fog, with more body and more life)
   // // layer 0 = mist on the ground, the rest rolling banks above it
   const fogU = { uT: { value: 0 }, uH: { value: Array.from({ length: FOG_N }, () => new THREE.Vector3()) }, uN: { value: 0 }, uTex: { value: fogTex },
     uSide: { value: 1 }, uIsl: { value: new THREE.Vector4(-BASE_DEPTH, -PAD, W + BASE_DEPTH, H + PAD) }, uRC: { value: RCF }, uSweep: { value: 0 }, uCol: { value: new THREE.Color(0.8, 0.87, 0.93) },
@@ -378,8 +378,8 @@ export function createRenderer(cv) {
         vec3 col = mix(uCol * 0.9, min(uCol * 1.1 + 0.05, vec3(1.0)), n);
         float alpha;
         if (uL < 0.5) {
-          alpha = mix(0.6, 0.94, n);
-          if (uHq > 0.5) { float lit = clamp(0.5 + (f - fbm(p + (wv - 0.5) * 0.9 + vec2(-0.05, -0.04))) * 4.5, 0.0, 1.0); col *= mix(0.7, 1.08, lit); alpha = mix(0.5, 0.95, smoothstep(0.2, 0.8, f)); } // lit from the side of the sun: the ground mist gets humps and hollows
+          alpha = mix(0.4, 0.75, n); // Ben 19.12.2026: the ground mist is thinner (it looked like snow), the banks just above it are thicker
+          if (uHq > 0.5) { float lit = clamp(0.5 + (f - fbm(p + (wv - 0.5) * 0.9 + vec2(-0.05, -0.04))) * 4.5, 0.0, 1.0); col *= mix(0.7, 1.08, lit); alpha = mix(0.3, 0.7, smoothstep(0.2, 0.8, f)); } // lit from the side of the sun: the ground mist gets humps and hollows
           vec2 tuv = vec2((vF.x - ${(W / 2).toFixed(1)}) * uSide / ${(W / 2).toFixed(1)}, (uSide > 0.0 ? vF.y : ${H.toFixed(1)} - vF.y) / ${H.toFixed(1)});
           float lab = texture2D(uTex, vec2(tuv.x, 1.0 - tuv.y)).a * step(0.0, tuv.x) * step(tuv.x, 1.0);
           col = mix(col, vec3(0.5, 0.42, 0.25), lab * 0.6); alpha = max(alpha, lab * 0.8 * pulse);
@@ -939,7 +939,7 @@ export function createRenderer(cv) {
         e.g.scale.setScalar((1 + (5 * f.l) / 0.1) * 2.2 * WS * 1.6);
       }
     }
-    if (S.ph === 'bat' && !window.__hqSmoke) for (const w of WR) if (w.fire) flameAt(w.x, w.y, 4, 20, 1, dt); // flame-kit.js (the high-quality mode: hq-fx/smoke.js)
+    if (S.ph === 'bat' && !window.__hqSmoke) for (const w of WR) if (w.fire) flameAt(w.x, w.y, 4, 14, 0.7, dt); // flame-kit.js (the high-quality mode: hq-fx/smoke.js)
     if (S.ph === 'bat' && !window.__hqSmoke) for (const w of WR) if (Math.random() < 0.12) PT.push({ x: w.x + (Math.random() - 0.5) * 6, y: w.y, vx: 6 + (Math.random() - 0.5) * 8, vy: -14 - Math.random() * 10, l: 2.2, m: 2.2, s: 4, k: 0 });
     // particles: smoke (dark, rises) and fire (additive); positions in field units, one per sprite
     const kd = Math.pow(0.93, dt * 60);

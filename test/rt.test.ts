@@ -464,7 +464,7 @@ describe("start", () => {
       const c = createBattle([[{ id: 1, t: "mor", team: 0, x: 1000, y: 800 }], [0, 1, 2, 3, 4, 5].map((i) => ({ id: 2 + i, t: "sol", w, team: 1, x: 1450, y: 650 + i * 60 }))], [{}, {}], 4) as any;
       c.rt = true; c.w = RT.w; c.airLine = 280; c.over = false;
       for (const u of c.units) u.empty = false;
-      for (let i = 0; i < 40 * 60; i++) stepBattle(c, []);
+      for (let i = 0; i < 40 * 60 && !c.units.find((u: any) => u.id === 1).dead; i++) stepBattle(c, []); // up to its death: the wreck fire (Ben 19.12.2026) burns whoever walks on after that
       expect(c.units.find((u: any) => u.id === 1).dead).toBe(true);
       expect(c.units.filter((u: any) => u.team === 1 && u.hp < u.mh)).toEqual([]);
     }

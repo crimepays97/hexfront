@@ -2,6 +2,28 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 474,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Brennende Wracks: kleineres Feuer, das Bodeneinheiten 5 Sekunden lang verletzt.",
+          "en": "Burning wrecks: smaller fire that hurts ground units for 5 seconds."
+        },
+        {
+          "k": "fix",
+          "de": "Rauch brennender Fahrzeuge dreht sich nicht mehr mit und ist halb durchsichtig.",
+          "en": "Smoke of burning vehicles no longer turns with them and is half see-through."
+        },
+        {
+          "k": "chg",
+          "de": "Nebel in der Stadt: dicker in Bodennähe, die Hausdächer ragen heraus.",
+          "en": "Town fog: thicker near the ground, the roofs stay in view."
+        }
+      ]
+    },
+    {
       "v": 473,
       "date": "2026-12-19",
       "live": false,
