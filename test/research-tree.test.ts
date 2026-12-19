@@ -96,8 +96,9 @@ describe("research trees (concept 18.12.2026)", () => {
     expect(b.factLv[0]).toBe(3);
     expect(rtApply(b, 0, { type: "research", key: "stahl" })).toBeNull();
     expect(rtApply(b, 0, { type: "upgrade", key: "fact" })).toBe("bad"); // the top level
-    expect(unitPrice("mas", "aegis", b.research[0])).toBe(Math.round(unitPrice("mas", "aegis", {}) * 0.7)); // Tier IV −30 % at level 3
-    expect(unitPrice("kol", "aegis", b.research[0])).toBe(unitPrice("kol", "aegis", {})); // other tiers unchanged
+    expect(unitPrice("mas", "aegis", b.research[0])).toBe(Math.round(unitPrice("mas", "aegis", {}) * 0.85)); // Tier IV −15 % at level 3 (5 % per level)
+    expect(unitPrice("kol", "aegis", b.research[0])).toBe(Math.round(unitPrice("kol", "aegis", {}) * 0.85)); // Tier III too
+    expect(unitPrice("ak", "aegis", b.research[0])).toBe(unitPrice("ak", "aegis", {})); // lower tiers unchanged
   });
   it("the airfield gates the air research; Cartel and Rebels buy both for 150k", () => {
     const b = createRt(1, { factions: ["aegis", "cartel"], houses: false });

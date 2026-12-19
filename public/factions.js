@@ -20,12 +20,12 @@ const MODS = {
   aegis: { hp: 1.1 },
   cartel: { spd: 1.1, noWorkers: 1, income: 2000 }, // no workers at all, for that 2.000 $/s more base income (Bene 18.12.2026)
   aurora: { sat: 0.5, gnss: 0.5 },
-  krasny: { oil: 1, oilMax: 7 }, // one derrick upgrade more than everyone else
+  krasny: { oil: 1, oilMax: 7, noChips: 1, fuel: 1.25 }, // one derrick upgrade more than everyone else; no microchips at all (no chip factory, no unit costs chips), for that every unit burns 25 % more oil (Bene 19.12.2026)
   freedom: { startWorkers: 2, range: 100 }, // +100 range for every unit of the Rebels (Ben 19.12.2026, first +200); two workers from the start (Ben 17.12.2026, replaces the 10 % discount); the first one bought still costs 20.000 and the price climbs as usual, 50 stays the maximum
 };
 
 /** The rule values of a faction id (anything unknown plays like no faction at all). */
-export const facMods = (id) => ({ hp: 1, spd: 1, sat: 1, gnss: 1, oil: 0, oilMax: 6, disc: 1, startWorkers: 0, noWorkers: 0, income: 0, range: 0, ...(MODS[id] || {}) });
+export const facMods = (id) => ({ fuel: 1, noChips: 0, hp: 1, spd: 1, sat: 1, gnss: 1, oil: 0, oilMax: 6, disc: 1, startWorkers: 0, noWorkers: 0, income: 0, range: 0, ...(MODS[id] || {}) });
 export const cleanFaction = (id) => (FACTION_IDS.includes(id) ? id : DEFAULT_FACTION);
 
 const LOGO = {

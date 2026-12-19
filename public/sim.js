@@ -377,7 +377,7 @@ const RSTAT = {
   ak: [["combat", { r: 100, s: 10 }]], gue: [["combat", { r: 100, s: 10 }], VOLK_UP], gur: [["combat", { r: 100, s: 10 }], ["kav", { sm: 1.1 }]], uzi: [["diy", { cdm: 1 / 1.2 }]], nar: [["killer", { dm: 3, cdm: 2.5, r: 100 }]],
   jav: [["javblock", { dm: 1.25, r: 150 }]], zar: [WALZE_UP], btr: [WALZE_UP],
   lob: [["thermo", { set: { splash: 0.8, blast: 130 } }], WALZE_UP], bab: [WALZE_UP], smu: [["fracht", { s: 10 }]],
-  rsn: [["schule", { r: 100, dm: 1.2 }], VOLK_UP], mol: [VOLK_UP], rkt: [VOLK_UP], pkr: [["koenige", { dm: 1.1 }]], plz: [["koenige", { dm: 1.1 }]],
+  rsn: [["schule", { r: 100, dm: 1.2 }]], mol: [VOLK_UP], rkt: [VOLK_UP], pkr: [["koenige", { dm: 1.1 }]], plz: [["koenige", { dm: 1.1 }]],
   eli: [["speznas", { set: { salvo: 4 } }]], snk: [["speznas", { set: { cd: 4.5 } }]],
 };
 const PI = Math.PI;
@@ -882,7 +882,7 @@ function target(b, u) {
   const r2 = a.r * a.r, sight = sightOf(u, a);
   const dist2 = (e) => (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y);
   const t = u.tg;
-  const locked = t && !t.dead && !t.home && !t.empty && !t.hid && t.hp > 0 ? t : null;
+  const locked = t && !t.dead && !t.home && !t.empty && !t.hid && t.hp > 0 && !camoOf(b, t) ? t : null;
   // real-time match: artillery cannot fire at anything closer than its minimum range
   const near = (e) => b.rt && a.min && dist2(e) < a.min * a.min;
   const vehFirst = u.t === "pak"; // the anti-tank emplacement takes a vehicle in range before any soldier, however near the soldier stands
@@ -899,7 +899,7 @@ function target(b, u) {
     if (a.foot && e.t !== "sol") return; // the biker only goes for infantry
     if (a.armorOnly && !UNITS[e.t].armor && !UNITS[e.t].bld && !(a.antiAir && air)) return;
     if (near(e)) return;
-    if (e.t === "sol" && b.research?.[e.team]?.tarn && dist2(e) > sight * sight * 0.64) return; // Tarnnetze: Rebel infantry is seen only from 80 % of the sight
+    if (camoOf(b, e)) return; // Volksheer: the camouflaged Hedge sniper cannot be aimed at
     // an empty machine counts as twice as far
     const d = dist2(e) * (e.empty ? 4 : 1) + (UNITS[e.t].shelter ? 1e13 : 0) + (vehFirst && !(UNITS[e.t].armor && dist2(e) <= r2) ? 1e12 : 0); // 1e12: behind every vehicle that is in range
     if ((d < bd || (d === bd && e.gi < best.gi)) && !shut(b, u, a, e)) {
@@ -1027,8 +1027,12 @@ function miniWarm(b, u, ev) {
   if (b.tick < u.wu) u.spn = 1;
 }
 
+/** Research 'volk' (Volksheer): the Rebels' Hedge sniper is camouflaged, nobody can aim at him, as long as he has not fired for CAMO s (Bene 19.12.2026). */
+export const CAMO = 5;
+export const camoOf = (b, u) => u.t === "sol" && u.w === "rsn" && !!b.research?.[u.team]?.volk && b.tick - (u.fa ?? -1e9) > CAMO * 60;
 function fire(b, u, e, dist, ev) {
   const d = statsFor(b, u);
+  u.fa = b.tick; // the tick of his last shot (camouflage)
   if (d.scud) return; // the K2-Volga fires in scudStep, with the missile raised
   if (d.rockets) { u.sal = { n: 0, t: 0, x: e.x, y: e.y, dm: d.d }; return; } // the salvo aims at where the target stands now (salvoStep)
   u.cd = d.cd;
@@ -1250,6 +1254,7 @@ export function stepBattle(b, ev) {
     // real-time match: with less than 1 oil in the storage motorized units stand (they still fight)
     const stuck = !!(d.fuel && b.dry?.[u.team]) || u.gar !== undefined; // (the garrison stands, too)
     if ((u.t === "btr" || u.t === "pkr") && b.rt) sideGuns(b, u, dt, ev);
+    if (u.w === "rsn" && u.t === "sol") { const c = camoOf(b, u) ? 1 : 0; if ((u.cam ?? 0) !== c) u.cam = c; } // the model shows the camouflage
     if (u.t === "nar" && b.rt) narGuns(b, u, dt, ev);
     if (d.rockets && b.rt && salvoStep(b, u, d, dt, ev)) continue; // firing or loading: it stands
     if (d.pods && b.rt && u.hp > 0) u.pk ??= { n: 0, at: 0, next: 0, i: 0, id: 0 };

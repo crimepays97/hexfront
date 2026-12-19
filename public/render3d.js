@@ -1245,7 +1245,7 @@ export function createRenderer(cv) {
           if (far !== !!e.lod) { e.lod = far; if (e.fm) unitFade(e, 1); } // a fading unit gets its see-through materials anew for the other body
         }
         poseUnit(e, u, t);
-        unitFade(e, st.fade ? st.fade.get(u) ?? 1 : 1);
+        unitFade(e, (st.fade ? st.fade.get(u) ?? 1 : 1) * (u.cam ? (u.team === ME ? 0.34 : 0.2) + 0.06 * Math.sin(now / 420 + u.id) : 1)); // a camouflaged Hedge sniper (Volksheer) shimmers see-through
         if ((u.t === 'tec' || u.t === 'nar' || u.t === 'bsv') && !u.yard) tyres.drive(e, u, t, PT);
         if (!u.yard && !u.rz && !u.roof && !u.gar && !u.ghost && u.hp > 0 && !U[u.t]?.air && (st.fade ? st.fade.get(u) ?? 1 : 1) > 0.999) feet.walk(e, u, t / 1000, u.t !== 'sol'); // soldiers leave prints, every ground unit treads the ground darker; // only on the ground and only who is in full view: prints must not give away a unit in the fog
         // a helicopter flies higher than it used to and climbs over a house under it (looks only: the rules let aircraft fly over houses)

@@ -15,7 +15,7 @@ export const BRANCHES = {
   aegis: [['tech', 'Technik & Wirtschaft', 'Technology & economy'], ['med', 'Lazarett', 'Field hospital'], ['inf', 'Infanterie & Waffen', 'Infantry & weapons'], ['tank', 'Panzer', 'Armour'], ['air', 'Luft (Flugplatz)', 'Air (airfield)']],
   cartel: [['street', 'Straße & Häuser', 'Street & houses'], ['hoard', 'Hort & Fracht', 'Hoard & freight'], ['fight', 'Straßenkampf', 'Street fighting'], ['veh', 'Fahrzeuge', 'Vehicles'], ['capo', 'Capo & Militär', 'Capo & military']],
   krasny: [['oil', 'Ölmacht', 'Oil power'], ['fire', 'Feuerkraft', 'Firepower'], ['inf', 'Infanterie & Spezial', 'Infantry & specialists'], ['bigA', 'Weiche A: Atom', 'Fork A: Atom'], ['bigB', 'Weiche B: Walze', 'Fork B: Steamroller']],
-  freedom: [['scrap', 'Schrott & Werkstatt', 'Scrap & workshop'], ['folk', 'Volk & Tross', 'People & train'], ['tunnel', 'Tunnel & Täuschung', 'Tunnels & deception'], ['guer', 'Guerilla', 'Guerrilla']],
+  freedom: [['scrap', 'Schrott & Werkstatt', 'Scrap & workshop'], ['tunnel', 'Tunnel & Täuschung', 'Tunnels & deception'], ['guer', 'Guerilla', 'Guerrilla']],
 };
 
 export const TREES = {
@@ -53,15 +53,13 @@ export const TREES = {
   ],
   freedom: [
     n('recycling', 'scrap', 1, 400_000, [], ['Recycling-Werkstatt', 'Recycling workshop'], ['Infanterie macht 0,2 statt 0,1 Schrott/s; Wracks geben +25 % Schrott.', 'Infantry makes 0.2 instead of 0.1 scrap/s; wrecks give +25 % scrap.']),
-    n('koenige', 'scrap', 2, 1_200_000, ['recycling'], ['Schrottkönige', 'Scrap kings'], ['Fahrzeug-Karten kosten 25 % weniger Schrott, Wracks geben +50 % Schrott, Panzerkarre und Planierpanzer +10 % Schaden.', 'Vehicle cards cost 25 % less scrap, wrecks give +50 % scrap, Panzerkarre and Planierpanzer +10 % damage.'], 'top'),
-    n('recruit', 'folk', 1, 500_000, [], ['Anwerbekampagne', 'Recruitment drive'], ['Alle Einheitenkarten −15 % (Geld, Chips, Schrott).', 'All unit cards −15 % (money, chips, scrap).']),
-    n('kav', 'folk', 2, 350_000, ['recruit'], ['Kavallerie-Ausbildung', 'Cavalry training'], ['Berittener Guerillero: Pferd +60 Leben (300 → 360), +10 % Tempo.', 'Mounted guerrilla: horse +60 health (300 → 360), +10 % speed.']),
-    n('volk', 'folk', 3, 1_200_000, ['recruit', 'kav'], ['Volksheer', 'People’s army'], ['Guerillero, Molotow, Panzerfaust, Heckenschütze +25 % Leben und +10 % Tempo.', 'Guerrilla, Molotov, Panzerfaust, Hedge sniper +25 % health and +10 % speed.'], 'top'),
+    n('koenige', 'scrap', 2, 1_200_000, ['recycling'], ['Schrottkönige', 'Scrap kings'], ['Fahrzeug-Karten kosten 25 % weniger Schrott, Wracks geben +50 % Schrott, Panzerkarre und Planierpanzer +10 % Schaden; Panzerkarre, Planierpanzer und DIY-Heli +20 % Leben.', 'Vehicle cards cost 25 % less scrap, wrecks give +50 % scrap, Panzerkarre and Planierpanzer +10 % damage; Panzerkarre, Planierpanzer and DIY helicopter +20 % health.'], 'top'),
+    n('recruit', 'scrap', 2, 500_000, ['recycling'], ['Anwerbekampagne', 'Recruitment drive'], ['Alle Einheitenkarten −15 % (Geld, Chips, Schrott).', 'All unit cards −15 % (money, chips, scrap).']),
+    n('kav', 'guer', 2, 350_000, ['schule'], ['Kavallerie-Ausbildung', 'Cavalry training'], ['Berittener Guerillero: Pferd +60 Leben (300 → 360), +10 % Tempo.', 'Mounted guerrilla: horse +60 health (300 → 360), +10 % speed.']),
+    n('volk', 'scrap', 3, 1_200_000, ['recruit', 'kav'], ['Volksheer', 'People’s army'], ['Guerillero, Molotow, Panzerfaust, Heckenschütze +25 % Leben; Guerillero, Molotow, Panzerfaust +10 % Tempo. Heckenschütze ist getarnt und nicht anvisierbar, wenn er 5 s nicht geschossen hat.', 'Guerrilla, Molotov, Panzerfaust, Hedge sniper +25 % health; Guerrilla, Molotov, Panzerfaust +10 % speed. The hedge sniper is camouflaged and cannot be targeted when he has not fired for 5 s.'], 'top'),
     n('stuetz', 'tunnel', 1, 250_000, [], ['Stützbalken', 'Support beams'], ['Tunneleingang 400 statt 100 Leben, Gräber 75 statt 50 Länge/s.', 'Tunnel entrance 400 instead of 100 health, digger 75 instead of 50 length/s.']),
-    n('tarn', 'tunnel', 2, 500_000, ['stuetz'], ['Tarnnetze', 'Camouflage nets'], ['Gegner sehen Rebellen-Infanterie erst auf 80 % der Sichtweite.', 'Enemies see Rebel infantry only at 80 % of their sight.']),
-    n('spreng', 'tunnel', 3, 800_000, ['tarn'], ['Sprengfallen', 'Booby traps'], ['Eigene Fahrzeugwracks explodieren einmal, wenn ein Gegner näher als 100 kommt: 300 Schaden.', 'Own vehicle wrecks explode once when an enemy comes closer than 100: 300 damage.']),
+    n('spreng', 'tunnel', 2, 800_000, ['stuetz'], ['Sprengfallen', 'Booby traps'], ['Eigene Fahrzeugwracks explodieren einmal, wenn ein Gegner näher als 100 kommt: 300 Schaden.', 'Own vehicle wrecks explode once when an enemy comes closer than 100: 300 damage.']),
     n('schule', 'guer', 1, 350_000, [], ['Scharfschützen-Schule', 'Sniper school'], ['Heckenschütze +100 Reichweite (1.100 → 1.200), +20 % Schaden.', 'Hedge sniper +100 range (1,100 → 1,200), +20 % damage.']),
-    n('platten', 'guer', 3, 700_000, [], ['Platten aus Wracks', 'Plates from wrecks'], ['Panzerkarre, Planierpanzer und DIY-Heli +20 % Leben.', 'Panzerkarre, Planierpanzer and DIY helicopter +20 % health.']),
   ],
 };
 

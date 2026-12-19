@@ -5080,6 +5080,50 @@
       ],
       "history": [
         {
+          "id": "krasny-ohne-chips",
+          "version": 451,
+          "theme": "Forschung",
+          "icon": "🛢",
+          "title": "Krasny Vektor ohne Mikrochips",
+          "what": "Krasny Vektor hat keine Chipfabrik und keine Chip-Kosten mehr; dafür verbrauchen alle seine Einheiten 25 % mehr Öl. Die Chip-Anzeige ist ausgeblendet.",
+          "try": "Im Spiel ausprobieren.",
+          "why": "Bene: Krasny soll nur mit Öl spielen.",
+          "details": [
+            "Die +25 % Öl und das Entfernen der Chips gelten nur für Krasny Vektor",
+            "Die Preise in Geld sind unverändert"
+          ],
+          "commits": []
+        },
+        {
+          "id": "rebellen-baum-neu",
+          "version": 450,
+          "theme": "Forschung",
+          "icon": "✊",
+          "title": "Rebellen: Baum umgebaut, getarnter Heckenschütze",
+          "what": "Platten aus Wracks und Tarnnetze entfallen. Schrottkönige geben zusätzlich +20 % Leben auf Panzerkarre, Planierpanzer und DIY-Heli. Anwerbekampagne steht in Schrott & Werkstatt Stufe II, Kavallerie in Guerilla Stufe II (braucht Scharfschützen-Schule), Sprengfallen in Tunnel & Täuschung Stufe II. Der Zweig „Volk & Tross“ entfällt. Volksheer: Heckenschütze ohne Tempo-Bonus, dafür getarnt und nicht anvisierbar, wenn er 5 s nicht geschossen hat (er erscheint dann durchscheinend).",
+          "try": "Im Spiel ausprobieren.",
+          "why": "Bene: Rebellen-Baum straffen.",
+          "details": [
+            "Kavallerie braucht jetzt die Scharfschützen-Schule (Voraussetzung von der KI gewählt)",
+            "Volksheer: Guerillero, Molotow und Panzerfaust behalten +10 % Tempo"
+          ],
+          "commits": []
+        },
+        {
+          "id": "fabrik-flugplatz-rabatt",
+          "version": 449,
+          "theme": "Forschung",
+          "icon": "🏭",
+          "title": "Waffenfabrik und Flugplatz geben Rabatt",
+          "what": "Waffenfabrik: 5 % je Stufe auf Tier-III- und Tier-IV-Karten (vorher 10 % je Stufe nur Tier IV). Flugplatz: drei Stufen (Bau plus zwei Ausbauten à 150.000 $), je 5 % Rabatt auf Lufteinheiten und je Stufe ein Landeplatz. Die Forschungs-Voraussetzungen bleiben.",
+          "try": "Im Spiel ausprobieren.",
+          "why": "Bene: Gebäude nach der Forschungs-Straffung sinnvoll halten.",
+          "details": [
+            "Der Flugplatz hatte bisher bis zu sechs Landeplätze, jetzt drei"
+          ],
+          "commits": []
+        },
+        {
           "id": "kartell-pickup-panzerung",
           "version": 448,
           "theme": "Forschung",

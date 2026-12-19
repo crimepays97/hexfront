@@ -25,6 +25,7 @@ export function cardStats(key, research = {}, faction) {
   s.hp *= hpFactor(research, { t: soldier ? 'sol' : key, w: soldier ? key : undefined }); // the health research of the team (kevlar, vests, bull bars, ...), as the units get it in the field
   if (fl > 1) s.hp = Math.round(s.hp * FORT_LV[fl].hp);
   s.hp *= facMods(faction).hp;
+  if (s.fuel) s.fuel *= facMods(faction).fuel; // Krasny Vektor: every unit burns 25 % more oil
   return s;
 }
 

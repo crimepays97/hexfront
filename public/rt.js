@@ -45,7 +45,7 @@ export const RT = {
   chipRate: [0, 0.75, 1.5, 2.625, 4.5], // microchips per second by level of the chip factory (0 = none built); 75 % of the first proposal (Ben 16.12.2026)
   chipCost: [150_000, 100_000, 200_000, 400_000], // build, then the three upgrades
   factCost: [0, 500_000, 1_000_000], factMax: 3, // weapons factory: level 2 and 3 (Bene 18.12.2026; level 1 is the building, 400,000)
-  airCost: 150_000, airMax: 5, // airfield: every upgrade adds one landing place for the bombers (one stands from the start)
+  airCost: 150_000, airMax: 2, // airfield: three levels (Bene 19.12.2026): every level adds one landing place for the bombers and makes air units 5 % cheaper
   oilPrice: 25, // money for one oil sold: 2.500 for a lot of 100
   chipPrice: 100, // money for one microchip sold: 10.000 for a lot of 100 (Ben 17.12.2026)
   // buildings without a function yet (it comes later): chip factory, research center, satellite station
@@ -103,7 +103,7 @@ export const VEHICLE = { bab: 1, btr: 1, mas: 1, tgr: 1, apc: 1, vos: 1, hal: 1,
 const ukey = (u) => u.card ?? (u.t === "sol" ? u.w : u.t);
 const HP_BY = { // research -> unit keys and the health factor (concept 18.12.2026)
   stahl: [["mas", 1.25], ["kol", 1.15]], luftkampf: [["mini", 1.15], ["dro", 1.15]], westen: [["uzi", 1.3], ["smu", 1.3], ["erp", 1.3], ["bik", 1.3]], kuh: [["nar", 1.35], ["bik", 1.25]], junta: [["apc", 1.2], ["shm", 1.2], ["hal", 1.2]],
-  walze: [["zar", 1.2], ["btr", 1.2], ["lob", 1.2], ["bab", 1.2]], volk: [["gue", 1.25], ["mol", 1.25], ["rkt", 1.25], ["rsn", 1.25]], platten: [["pkr", 1.2], ["plz", 1.2], ["dhe", 1.2]], kav: [["gur", 1.2]], stuetz: [["tun", 4]],
+  walze: [["zar", 1.2], ["btr", 1.2], ["lob", 1.2], ["bab", 1.2]], volk: [["gue", 1.25], ["mol", 1.25], ["rkt", 1.25], ["rsn", 1.25]], koenige: [["pkr", 1.2], ["plz", 1.2], ["dhe", 1.2]], kav: [["gur", 1.2]], stuetz: [["tun", 4]],
 };
 /** Health factor of a unit from the research of its team: Kevlar (infantry) +20 %, plus the ones of HP_BY, together at most +75 %. */
 export function hpFactor(r, u) {
@@ -132,7 +132,7 @@ export const fortUpCost = (u) => { const lv = u.lv ?? 1; if (lv >= 3) return nul
 const WALZE = new Set(["zar", "btr", "lob", "bab"]);
 /** Oil use of a vehicle with the research: Sparsame Motoren −20 %, Ölwalze +25 % for its four vehicles. */
 const fuelMul = (r, u) => (r?.walze && WALZE.has(u.t) ? 1.25 : 1);
-export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (u.team === team && !u.dead && !u.home && !u.empty ? (UNITS[u.t].fuel ?? 0) * fuelMul(b.research?.[team], u) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0) : 0), 0); // lit: a flamethrower that is shooting // home: gone (reached the enemy base, a revived wreck whose time is up)
+export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (u.team === team && !u.dead && !u.home && !u.empty ? (UNITS[u.t].fuel ?? 0) * (b.fac?.[team]?.fuel ?? 1) * fuelMul(b.research?.[team], u) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0) : 0), 0); // lit: a flamethrower that is shooting // home: gone (reached the enemy base, a revived wreck whose time is up)
 /** Price of the next level of the oil tower, or null at the highest one. */
 export const oilNext = (b, team) => (b.oilLv[team] < facMods(b.factions?.[team]).oilMax ? RT.oilCost[b.oilLv[team]] ?? null : null);
 export const chipRate = (b, team) => RT.chipRate[b.chipLv[team]] * (b.research?.[team]?.fabrik ? 1.3 : 1); // fabrik (Fertigungsautomatisierung): +30 %
@@ -433,7 +433,7 @@ function applyOne(b, team, a) {
     if (a.key === "lab") return "bad"; // the research center is gone (Bene 18.12.2026)
     if (!Object.hasOwn(YARD, a.key) && a.key !== "fact" && a.key !== "air") return "bad";
     if (a.key === "meth" && b.factions?.[team] !== "cartel") return "faction"; // the drug lab is exclusive to the Cartel
-    if (a.key === "chip" && (b.factions?.[team] === "freedom" || b.factions?.[team] === "cartel")) return "faction"; // the Rebels collect scrap, the Cartel has no microchips at all (Bene 19.12.2026)
+    if (a.key === "chip" && (b.factions?.[team] === "freedom" || b.factions?.[team] === "cartel" || b.factions?.[team] === "krasny")) return "faction"; // the Rebels collect scrap, the Cartel and Krasny Vektor have no microchips at all (Bene 19.12.2026)
     if (b.works[team][a.key] || (a.key === "oil" ? b.oilLv[team] > 0 : b[a.key][team])) return "built";
     const price = a.key === "oil" ? RT.oilCost[0] : buildPrice(b, team, a.key);
     if (b.money[team] < price) return "money";
@@ -475,7 +475,7 @@ function applyOne(b, team, a) {
     if (b.money[team] < RT.factCost[lv]) return "money";
     b.money[team] -= RT.factCost[lv];
     b.factLv = b.factLv.map((v, i) => (i === team ? v + 1 : v)); // a new array: rtPreview works on a shallow copy
-    b.research = b.research.map((r, i) => (i === team ? { ...r, fd: lv + 1 } : r)); // Tier IV cards 10 % cheaper per level
+    b.research = b.research.map((r, i) => (i === team ? { ...r, fd: lv + 1 } : r)); // Tier III and IV cards 5 % cheaper per level
     return null;
   }
   if (a?.type === "upgrade" && a.key === "meth") {
@@ -491,6 +491,7 @@ function applyOne(b, team, a) {
     if (b.money[team] < RT.airCost) return "money";
     b.money[team] -= RT.airCost;
     b.airLv = b.airLv.map((v, i) => (i === team ? v + 1 : v)); // a new array: rtPreview works on a shallow copy
+    b.research = b.research.map((r, i) => (i === team ? { ...r, ad: b.airLv[team] + 1 } : r)); // air units 5 % cheaper per level
     return null;
   }
   if (a?.type === "upgrade" && a.key === "chip") {
@@ -803,7 +804,7 @@ function construct(b, ev) {
     if (--b.works[team][key] > 0) continue;
     delete b.works[team][key];
     if (key === "oil") b.oilLv[team] = 1;
-    else { b[key][team] = true; if (key === "meth") b.methLv[team] = 1; if (key === "chip") b.chipLv[team] = 1; if (key === "fact") { b.factLv[team] = 1; b.research = b.research.map((r, i) => (i === team ? { ...r, fd: 1 } : r)); } }
+    else { b[key][team] = true; if (key === "meth") b.methLv[team] = 1; if (key === "chip") b.chipLv[team] = 1; if (key === "fact") { b.factLv[team] = 1; b.research = b.research.map((r, i) => (i === team ? { ...r, fd: 1 } : r)); } if (key === "air") b.research = b.research.map((r, i) => (i === team ? { ...r, ad: 1 } : r)); }
     ev.push({ k: "built", team, key });
   }
 }

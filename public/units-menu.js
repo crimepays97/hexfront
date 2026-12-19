@@ -80,8 +80,9 @@ export function openUnits(lang, back) {
   const ROMAN = ['I', 'II', 'III', 'IV'];
   const of = (f, tier) => UNIT_CARDS.filter((k) => UNIT_FACTION[k] === f && TIER[k] === tier).sort((a, b) => cardPrice(a) - cardPrice(b));
   const unitsOf = (f) => UNIT_CARDS.filter((k) => UNIT_FACTION[k] === f);
-  const kc = (key) => {
-    const st = cardStats(key), K = (n) => (n >= 1000 ? Math.round(n / 100) / 10 + ' K' : String(n)), ch = chipPrice(key), sc = scrapPrice(key);
+  const kc = (key, fac) => {
+    const st = cardStats(key), K = (n) => (n >= 1000 ? Math.round(n / 100) / 10 + ' K' : String(n)), ch = fac === 'krasny' ? 0 : chipPrice(key), // Krasny Vektor needs no microchips
+    sc = scrapPrice(key);
     const row = (lab, v) => `<span><em>${lab}</em><b>${v}</b></span>`;
     return `<article class="um-k" data-k="${key}" tabindex="0"><div class="um-pic"></div><div class="um-kn">${cardName(key, l).replace(/­/g, '')}</div><div class="um-kp">${(cardPrice(key) / 1000).toLocaleString(l)} K${ch ? `<i>${ch} ${t.chips}</i>` : ''}${sc ? `<i>${sc} ${t.scrap}</i>` : ''}</div>${st ? row(t.hp, K(Math.round(st.hp))) + (st.dmg ? row(t.dmg, K(Math.round(st.dmg))) : '') + (st.range ? row(t.range, K(Math.round(st.range))) : '') : ''}</article>`;
   };
@@ -96,7 +97,7 @@ export function openUnits(lang, back) {
   const pageHtml = (p) => {
     if (p === 'common') return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div><h2>${t.common}</h2><p class="um-tag">${t.commonSub}</p></div></div><h3>${t.forts}</h3><div class="um-g">${FORT_CARDS.map(card).join('')}</div><h3>${t.tac}</h3><div class="um-g">${TACTICS.map(card).join('')}</div>`;
     const own = keys.filter((k) => RESEARCH_FACTIONS[k]?.includes(p));
-    const tiers = ROMAN.map((r, i) => { const ks = of(p, i + 1); return ks.length ? `<div class="um-tr"><div class="um-tl"><b>${t.tier} ${r}</b><small>${t.place(TIER_PLACES[i + 1])}</small></div><div class="um-cards">${ks.map(kc).join('')}</div></div>` : ''; }).join('');
+    const tiers = ROMAN.map((r, i) => { const ks = of(p, i + 1); return ks.length ? `<div class="um-tr"><div class="um-tl"><b>${t.tier} ${r}</b><small>${t.place(TIER_PLACES[i + 1])}</small></div><div class="um-cards">${ks.map((k) => kc(k, p)).join('')}</div></div>` : ''; }).join('');
     return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div class="um-pn"><h2>${FACTIONS[p][l].name}</h2><p class="um-tag">${FACTIONS[p][l].tag}</p>${diff(p)}${FACTION_SOON.includes(p) ? `<em class="um-soon">${t.lock}</em>` : ''}</div><p class="um-lore">${loreHtml(LORE[p][l])}</p></div>${tiers || `<p class="um-empty">${t.nothing}</p>`}${own.length ? `<h3>${t.research}</h3><div class="um-rtree">${researchTree({ lang: l, faction: p, research: {}, study: {}, money: 1e12, live: false, factLv: 3, air: true, meth: true, sat: true })}</div>` : ''}`; // the same research tree as in the head quarters (Bene 19.12.2026)
   };
   const tile = (p) => `<button type="button" class="um-tile um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}"><span class="um-tl-logo">${logo(p)}</span><b>${label(p)}</b></button>`; // only logo and name (Bene 19.12.2026)

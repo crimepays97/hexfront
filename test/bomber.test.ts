@@ -119,7 +119,7 @@ describe("Bomber", () => {
       expect(bm.dead).toBeFalsy();
     }
   });
-  it("circles the airfield when no place is free; an upgrade costs 150.000 and adds one, up to five", () => {
+  it("circles the airfield when no place is free; an upgrade costs 150.000 and adds one, up to three levels", () => {
     const b = world(); b.air = [true, true];
     const planes = [0, 1, 2].map((i) => { const u = mk(b, { t: "bmb", team: 0, x: 900, y: 2000 + i * 500 }); u.bm = { ph: "home", t: 0 }; u.away = true; return u; });
     let most = 0;
@@ -129,9 +129,10 @@ describe("Bomber", () => {
     const m0 = b.money[0];
     expect(rtApply(b, 0, { type: "upgrade", key: "air" })).toBeNull();
     expect(m0 - b.money[0]).toBe(150_000);
-    for (let i = 1; i < 5; i++) expect(rtApply(b, 0, { type: "upgrade", key: "air" })).toBeNull();
+    for (let i = 1; i < 2; i++) expect(rtApply(b, 0, { type: "upgrade", key: "air" })).toBeNull();
     expect(rtApply(b, 0, { type: "upgrade", key: "air" })).toBe("bad");
-    expect(b.airLv).toEqual([5, 0]);
+    expect(b.airLv).toEqual([2, 0]);
+    expect(b.research[0].ad).toBe(3); // air units 15 % cheaper at level 3
     const q = world(); q.airLv = [2, 0];
     const more = [0, 1, 2, 3].map((i) => { const u = mk(q, { t: "bmb", team: 0, x: 900, y: 1500 + i * 500 }); u.bm = { ph: "home", t: 0 }; u.away = true; return u; });
     let max = 0; const seen = new Set();

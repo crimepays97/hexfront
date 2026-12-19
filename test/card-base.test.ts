@@ -25,7 +25,7 @@ describe("Scorcher oil", () => {
 
 describe("Lobster oil", () => {
   it("burns 2.5 oil/s, and 0.5 more while shooting", () => {
-    const b = createRt(3, { factions: ["krasny", "cartel"], houses: false, city: false });
+    const b = createRt(3, { factions: ["aegis", "cartel"], houses: false, city: false });
     b.units = [];
     const mk = (spec: any) => { const u = simUnit(b, spec, 0); b.units.push(u); return u; };
     mk({ t: "lob", team: 0, x: 3000, y: 2500 });
