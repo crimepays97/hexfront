@@ -18,7 +18,7 @@
       "Der gestrichelte Verbindungsstrich läuft nicht mehr durch das ODER; der Kreis liegt darüber.",
       "Menü „Alle Einheiten“: Schließen steht links an der Stelle des Zurück-Knopfs und fehlt auf den Fraktionsseiten.",
       "Einheitlicher Seitenkopf: links Schließen/Zurück, daneben der Name der Seite, ein kleines Menü rechts. Gilt auch für Neuigkeiten, Flaggen-Designer, Rangliste und Statistik.",
-      "Hauptmenü: Oben die Konto-Karte mit großem Avatar, „Angemeldet als“ und Discord-Name, Statistik und Rangliste als große Knöpfe, Abmelden leise rechts; darunter die Namenszeile (mit dem Discord-Namen vorbelegt, änderbar); Discord-Anmeldung als großer Knopf in Discord-Blau."
+      "Hauptmenü: Eine Konto-Karte: links das Discord-Bild (ohne Bild der Anfangsbuchstabe), in der Mitte klein und gelblich „Angemeldet als <Discord-Name>“ und darunter das änderbare Namensfeld (mit dem Discord-Namen vorbelegt), rechts Statistik und Rangliste als große Knöpfe und Abmelden leise; Discord-Anmeldung als großer Knopf in Discord-Blau."
       ],
       "commits": [],
       "created": "2026-12-19T18:54:27+00:00",

@@ -306,3 +306,15 @@ body.menu #hud{z-index:12}
 #start .st-acc .st-dc:hover,#start .st-acc .st-dc:focus-visible{background:hsl(235 85% 62% / .8)}
 #start{justify-content:safe center} /* ist der Inhalt hoeher als das Fenster, beginnt er oben statt oben abgeschnitten zu sein */
 @media (max-height:900px){#start .st-who img{width:48px;height:48px}#start .st-acc{padding:8px 16px}#start .st-acc .st-big{padding:10px 20px}#start .st-wt b{font-size:19px}}
+
+/* Konto-Karte, zweite Fassung (Ben 19.12.2026): links das Discord-Bild, in der Mitte klein „Angemeldet als <Discord-Name>“ (gelblich) und darunter das editierbare Namensfeld, rechts Statistik/Rangliste gross und Abmelden leise */
+#start .st-acc{flex-direction:row;flex-wrap:nowrap;align-items:center;gap:18px;padding:12px 18px;width:auto}
+#start .st-av{flex:none;width:68px;height:68px;border:2px solid var(--ln);border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:hsl(235 60% 40%)}
+#start .st-av[hidden]{display:none}
+#start .st-av img{width:100%;height:100%;object-fit:cover;border:0;border-radius:0}
+#start .st-av i{font-style:normal;font-size:30px;font-weight:700;color:#fff}
+#start .st-wt{display:flex;flex-direction:column;align-items:stretch;gap:4px}
+#start .st-as{font-size:13px;letter-spacing:.06em;color:#e3c27a;opacity:1}
+#start .st-as[hidden]{display:none}
+#start .st-wt #stName{width:min(260px,60vw)}
+#start .st-btns{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
