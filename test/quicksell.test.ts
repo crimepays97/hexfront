@@ -21,4 +21,7 @@ describe('quick sell in the resources panel (Ben 19.12.2026)', () => {
   it('sells half of the stock at 50 %', () => {
     expect(sellPlan({ oil: 201, chips: 0, sellPct: 50, faction: 'aegis' }, 'oil').n).toBe(100);
   });
+  it("hides the resources panel on the waiting screen", () => {
+    expect(readFileSync("public/flow.css", "utf8")).toContain('#console[data-screen="lobby"]{visibility:hidden}');
+  });
 });

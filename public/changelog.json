@@ -8,7 +8,8 @@
       "items": [
         { "k": "chg", "de": "Krasny Vektor: +800 $/s je Stufe des Ölbohrturms jetzt als feste Eigenschaft, die Gazprom-Forschung entfällt.", "en": "Krasny Vektor: +800 $/s per oil tower level is now a trait, the Gazprom research is gone." },
         { "k": "chg", "de": "Krasny Vektor verkauft Öl wieder zum 20-fachen Preis (vorher 25-fach).", "en": "Krasny Vektor sells oil at 20 times the price again (was 25 times)." },
-        { "k": "chg", "de": "Ölwalze braucht jetzt nur noch den OPEC-Deal als Vorstufe.", "en": "The oil steamroller now only needs the OPEC deal first." }
+        { "k": "chg", "de": "Ölwalze braucht jetzt nur noch den OPEC-Deal als Vorstufe.", "en": "The oil steamroller now only needs the OPEC deal first." },
+        { "k": "chg", "de": "Wartebildschirm ohne Ressourcen-Anzeige.", "en": "Waiting screen without the resources panel." }
       ]
     },
     {
