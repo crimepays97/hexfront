@@ -173,3 +173,7 @@ html:root[data-skin="desert"] body #start .st-t{font-size:clamp(30px,6.4vw,96px)
   html:root[data-skin="desert"] #start .st-tut{background:none;box-shadow:none;border:0;border-top:1px solid rgba(255,238,190,.28)}
   html:root[data-skin="desert"] #start .st-tut:hover,html:root[data-skin="desert"] #start .st-tut:focus-visible{background:rgba(255,238,190,.08);border-top-color:#e8d6a4;outline:0}
 }
+@media (min-width:761px){
+  html:root[data-skin="desert"] #start .st-tut{background:rgba(14,10,6,.66);border:1px solid rgba(255,238,190,.14);border-bottom:2px solid rgba(255,238,190,.2)}
+  html:root[data-skin="desert"] #start .st-tut:hover,html:root[data-skin="desert"] #start .st-tut:focus-visible{background:rgba(52,36,18,.82);border-color:rgba(255,238,190,.3);border-bottom-color:#e0b25a}
+}

@@ -49,11 +49,11 @@ window.HFStart = function () {
       `<button type="button" class="st-b" data-mode="bot" data-level="medium">${L.medium}</button>` +
       `<button type="button" class="st-b" data-mode="bot" data-level="hard">${L.hard}</button>` +
       `<button type="button" class="st-b" data-mode="bot" data-level="veryhard">${L.veryhard}</button></div></div>` +
-      `<button type="button" class="st-tut" data-changes="1"><span class="st-n">${CL.btn}<span class="cl-new" hidden>${CL.neu}</span></span><span class="st-d">${CL.btnD(0)}</span></button>` +
-      `<button type="button" class="st-tut" data-units="1"><span class="st-n">${L.units}</span><span class="st-d">${L.unitsD}</span></button>` +
-      `<button type="button" class="st-tut" data-flags="1"><span class="st-n">${L.flags}</span><span class="st-d">${L.flagsD}</span></button>` +
-      `<button type="button" class="st-tut" data-mode="tutorial"><span class="st-n">${L.tut}</span><span class="st-d">${L.tutD}</span></button>` +
-      `<a class="st-tut st-dc" href="${DISCORD_INVITE}" target="_blank" rel="noopener noreferrer"><span class="st-n">${L.dc}</span><span class="st-d">${L.dcD}</span></a>` +
+      `<button type="button" class="st-tut" data-changes="1"><span class="st-n"><i class="st-ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7.5 9h6M7.5 12h6M7.5 15h4"/></svg></i>${CL.btn}<span class="cl-new" hidden>${CL.neu}</span></span><span class="st-d">${CL.btnD(0)}</span></button>` +
+      `<button type="button" class="st-tut" data-units="1"><span class="st-n"><i class="st-ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg></i>${L.units}</span><span class="st-d">${L.unitsD}</span></button>` +
+      `<button type="button" class="st-tut" data-flags="1"><span class="st-n"><i class="st-ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 5h12l-2 4 2 4H5"/></svg></i>${L.flags}</span><span class="st-d">${L.flagsD}</span></button>` +
+      `<button type="button" class="st-tut" data-mode="tutorial"><span class="st-n"><i class="st-ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg></i>${L.tut}</span><span class="st-d">${L.tutD}</span></button>` +
+      `<a class="st-tut st-dc" href="${DISCORD_INVITE}" target="_blank" rel="noopener noreferrer"><span class="st-n"><i class="st-ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></i>${L.dc}</span><span class="st-d">${L.dcD}</span></a>` +
       `<aside class="st-note"><span class="st-nk">${lang()==='de'?'Nachricht der Entwickler':'A note from the developers'}</span><p>${L.note}</p><b>${L.sign.replace('&', '&amp;')}</b></aside>` +
       '</div>';
     document.body.appendChild(el);
