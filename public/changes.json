@@ -2953,7 +2953,7 @@
     {
       "id": "hoodlum-sound",
       "status": "test",
-      "version": 405,
+      "version": 425,
       "theme": "Ton",
       "icon": "sound",
       "title": "Neues Hoodlum-Waffengeräusch",
@@ -3033,6 +3033,10 @@
         {
           "sha": "0cd6c57",
           "text": "MG-Stellungen: echter Browning-Schuss"
+        },
+        {
+          "sha": "43a4770",
+          "text": "Hoodlum bremst 80 % später"
         }
       ],
       "history": [
@@ -3306,6 +3310,25 @@
             {
               "sha": "0cd6c57",
               "text": "MG-Stellungen: echter Browning-Schuss"
+            }
+          ]
+        },
+        {
+          "id": "hoodlum-sound-bremsen",
+          "version": 425,
+          "theme": "Kartell",
+          "icon": "uzi",
+          "title": "Hoodlum bremst später",
+          "what": "Der Hoodlum läuft im Marschtempo bis 60 statt 300 Einheiten vor seine Reichweite und bremst erst dann.",
+          "try": "Hoodlums auf einen Gegner zulaufen lassen: sie rennen näher heran, bevor sie anhalten und schießen.",
+          "why": "Bene: der Hoodlum soll 80 % später abbremsen.",
+          "details": [
+            "marchGap in sim.js, nur Hoodlum"
+          ],
+          "commits": [
+            {
+              "sha": "43a4770",
+              "text": "Hoodlum bremst 80 % später"
             }
           ]
         }
@@ -4960,6 +4983,28 @@
         {
           "sha": "72a7ea8",
           "text": "Schmuggler zahlt nur den Wert der Splitter"
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "sicario",
+      "status": "test",
+      "version": 425,
+      "theme": "Kartell",
+      "icon": "ak47",
+      "title": "Sicario: neue Kartell-Einheit mit C4",
+      "what": "Neue Kartell-Einheit (Tier II, 250.000 $, keine Chips): der Sicario mit AK-47, 150 HP, Tempo 85, Reichweite 750. Er feuert jede Sekunde eine schnelle Dreiersalve und wirft alle 6 s eine C4-Ladung auf ein gegnerisches Fahrzeug, die nach 1 s mit 300 Schaden zündet.",
+      "try": "Als Kartell Sicarios bestellen und gegen Panzer oder Jeeps laufen lassen: alle 6 s piept eine Ladung am Fahrzeug, eine Sekunde später knallt sie (300 Schaden). Schussgeräusch wie beim Rekruten-Trupp.",
+      "why": "Bene: eine hochwertigere Kartell-Einheit, die auch Fahrzeuge bekämpft.",
+      "details": [
+        "Neues Modell: schwarze Jacke, Weste mit Magazintaschen, Teamfarben-Band, Sonnenbrille",
+        "Von der KI gewählt: C4 zündet automatisch, kein Streuschaden, Forschung „Westen“ gilt nicht für ihn"
+      ],
+      "commits": [
+        {
+          "sha": "43a4770",
+          "text": "Sicario (Kartell Tier II, C4) und Hoodlum-Bremsen"
         }
       ],
       "history": []
