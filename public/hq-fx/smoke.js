@@ -14,12 +14,14 @@ import { register } from './index.js';
 import { UNITS } from '../sim.js';
 import { WIND } from '../world-plants.js';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
+import { flameFireW } from '../flame-kit.js';
 
 // Chosen by the AI (Ben has not confirmed them):
-const MAXS = 12, NS = 44, NF = 16, NK = 6, PER = NS + NF + NK, MAXP = MAXS * PER; // slots, particles per slot (smoke, fire, sparks): 792 in all
+const MAXS = 12, NS = 44, NF = 22, NK = 6, PER = NS + NF + NK, MAXP = MAXS * PER; // slots, particles per slot (smoke, fire, sparks): 864 in all (before 792)
 const FADE_IN = 1.4, FADE_OUT = 0.45; // per second: how fast a source's smoke comes and goes
 const WIND_PUSH = 24; // field units a puff drifts per second ^ 1.25 at wind strength 1
 
+const smoothstep = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const pending = []; // sources of the next frame (from smokeAt): x, y, z, strength, fire
 let active = false;
@@ -51,7 +53,7 @@ const FRAG = [
   '    float shape = 1.0 - smoothstep(0.28, 1.0, rr); if (shape <= 0.002) discard;',
   '    vec3 N = normalize(vec3(vUv + (vec2(n, n2) - 0.5) * 0.55, sqrt(max(1.0 - min(r2, 0.95), 0.05))));',
   '    vec3 L = normalize(mat3(viewMatrix) * uSun); float ndl = dot(N, L); float wrap = clamp(ndl * 0.5 + 0.5, 0.0, 1.0);',
-  '    float tone = vC.w; vec3 alb = mix(vec3(0.075, 0.068, 0.062), vec3(0.5, 0.46, 0.4), tone);',
+  '    float tone = vC.w; vec3 alb = mix(vec3(0.075, 0.068, 0.062), vec3(0.5, 0.46, 0.4), clamp(tone, 0.0, 1.0)) * (1.0 + 0.78 * min(tone, 0.0));',
   '    vec3 lit = uSunCol * (0.15 + 1.25 * pow(wrap, 1.7)) + uSky * (0.55 - 0.2 * N.y);',
   '    vec3 col = alb * lit * (0.82 + 0.36 * n2);',
   '    float under = smoothstep(-0.3, 1.0, -N.y + 0.25 * (1.0 - r2));', // a fire below lights the underside and the heart of the puff
@@ -59,15 +61,16 @@ const FRAG = [
   '    float zf = vZ - sqrt(max(1.0 - r2, 0.0)) * vSize; float soft = clamp((zs - zf) / (vSize * 0.9 + 0.001), 0.0, 1.0);',
   '    float a = clamp(A * shape * (0.7 + 0.5 * n) * soft, 0.0, 0.95);',
   '    o = vec4(col * a, a);',
-  '  } else if (kind < 1.5) {', // ---- tongue of fire
-  '    float v = vUv.y * 0.5 + 0.5; float w = mix(1.0, 0.12, pow(v, 0.8));',
-  '    float x = vUv.x + (vn(vec2(v * 3.0 - uT * 5.0, seed * 17.0)) - 0.5) * 0.7 * v;',
-  '    float d = abs(x) / max(w, 0.06); float body = (1.0 - smoothstep(0.25, 1.0, d)) * (1.0 - smoothstep(0.62, 1.0, v)) * smoothstep(0.0, 0.1, v);',
-  '    if (body <= 0.002) discard;',
-  '    float heat = clamp(body * body * (1.2 - age), 0.0, 1.0);',
-  '    vec3 col = mix(vec3(1.0, 0.28, 0.04), vec3(1.0, 0.86, 0.5), heat) * (1.6 + 2.2 * heat);',
-  '    float zf = vZ - 0.4 * vSize; float soft = clamp((zs - zf) / (vSize * 0.6 + 0.001), 0.0, 1.0);',
-  '    float a = clamp(A * body * soft, 0.0, 1.0); o = vec4(col * a, a * 0.3);',
+  "  } else if (kind < 1.5) {", // ---- flame: a soft round sprite that flows upwards; many of them overlap, added to the picture
+  "    float rr = sqrt(r2); if (rr >= 1.0) discard;",
+  "    float n = vn(vUv * 2.1 + vec2(seed * 29.0, -uT * 2.6 + seed * 7.0)), n2 = vn(vUv * 4.6 + vec2(-seed * 13.0, -uT * 4.1));",
+  "    float body = 1.0 - smoothstep(0.05, 1.0, rr * (0.72 + 0.55 * n + 0.2 * n2)); body *= body;",
+  "    if (body <= 0.002) discard;",
+  "    vec3 yel = vec3(1.0, 0.86, 0.36), ora = vec3(1.0, 0.42, 0.07), red = vec3(0.42, 0.05, 0.015);",
+  "    vec3 col = age < 0.4 ? mix(yel, ora, age / 0.4) : mix(ora, red, clamp((age - 0.4) / 0.6, 0.0, 1.0));", // yellow -> orange -> dark red over the life
+  "    col *= (1.2 + 1.6 * (1.0 - age)) * (0.75 + 0.5 * n2);",
+  "    float zf = vZ - 0.4 * vSize; float soft = clamp((zs - zf) / (vSize * 0.6 + 0.001), 0.0, 1.0);",
+  "    float a = clamp(A * body * soft, 0.0, 1.0); o = vec4(col * a, 0.0);", // alpha 0: pure additive
   '  } else if (kind < 2.5) {', // ---- glowing core
   '    float g = exp(-r2 * 3.2); float zf = vZ - 0.3 * vSize; float soft = clamp((zs - zf) / (vSize * 0.6 + 0.001), 0.0, 1.0);',
   '    float a = clamp(A * g * soft, 0.0, 1.0); vec3 col = mix(vec3(1.0, 0.3, 0.05), vec3(1.0, 0.8, 0.4), g * g) * 2.4; o = vec4(col * a, a * 0.2);',
@@ -179,26 +182,20 @@ register('smoke', {
       const sa = sl.a, str = Math.min(1.6, sl.str), sc = sl.sc, base = sl.pos, tn = sl.tone, h0 = sl.i * 131 + 7;
       const glow = sl.fireA * 0.9;
       // smoke: rises fast, then slowly, widens, thins, drifts with the wind
-      const hmax = (150 + 110 * str) * sc * fu, show = Math.min(1, 0.3 + str);
+      const fz = sl.fireA, hmax = (150 + 110 * str) * sc * fu * (1 + 0.5 * fz), fh = 2 * sc * fu * fz, show = Math.min(1, 0.3 + str + 0.5 * fz); // a burning source: a taller, denser, darker column that starts at the tip of the flames (they stay seen)
       for (let i = 0; i < NS; i++) {
         const h = hash(h0 + i * 1.7), h2 = hash(h0 + i * 3.1 + 5), h3 = hash(h0 + i * 5.3 + 9);
         if (h2 > show) continue;
         const T = 7.5 + 4 * h3, a = ((t + sl.t0) / T + h) % 1, ts = a * T;
-        const up = hmax * (1 - Math.pow(1 - a, 1.45)), spread = (6 + 22 * a) * sc * fu, ang = h * 6.2832 + a * 1.3, dr = Math.pow(ts, 1.25) * WIND_PUSH * fu;
-        const rad = (13 + 64 * Math.sqrt(a)) * sc * fu * (0.8 + 0.4 * h3);
-        const al = Math.min(1, a / 0.07) * Math.pow(1 - a, 1.35) * (1 - 0.45 * a) * (0.6 + 0.42 * str) * sa;
-        put(base.x + Math.cos(ang) * spread + wx * dr - vel.x * ts, base.y + 4 * sc * fu + up - vel.y * ts, base.z + Math.sin(ang) * spread + wz * dr - vel.z * ts, rad, al, a, h, 0, glow * Math.max(0, 1 - a * 5) * 0.45, h2 * 6.2832 + a * (h3 - 0.5) * 1.5, 1, tn);
+        const up = hmax * (1 - Math.pow(1 - a, 1.45 + 0.25 * fz)), spread = (6 + 22 * a) * sc * fu, ang = h * 6.2832 + a * 1.3, dr = Math.pow(ts, 1.25) * WIND_PUSH * fu;
+        const rad = (13 + 64 * Math.sqrt(a) + 40 * a * a) * sc * fu * (0.8 + 0.4 * h3); // wider at the top, so the end dissolves instead of stopping
+        const al = Math.min(1, a / (0.07 - 0.04 * fz)) * Math.pow(1 - a, 1.35 - 0.35 * fz) * (1 - 0.45 * a) * (1 - smoothstep(0.5 + 0.25 * fz, 1.0, a)) * (0.6 + 0.42 * str) * (1 + 0.7 * fz) * sa; // the top thins out softly
+        put(base.x + Math.cos(ang) * spread + wx * dr - vel.x * ts, base.y + 4 * sc * fu + fh + up - vel.y * ts, base.z + Math.sin(ang) * spread + wz * dr - vel.z * ts, rad, al, a, h, 0, glow * Math.max(0, 1 - a * 5) * (0.45 - 0.27 * fz), h2 * 6.2832 + a * (h3 - 0.5) * 1.5, 1, tn - 1.0 * fz);
       }
       if (sl.fireA <= 0) continue;
-      // fire: a glowing core, tongues, then sparks
-      const fa = sl.fireA, fl = 0.8 + 0.2 * Math.sin(t * 17 + sl.i * 3);
-      for (let i = 0; i < NF; i++) {
-        const h = hash(h0 + 400 + i * 2.3), h2 = hash(h0 + 400 + i * 4.1 + 3), core = i < 4;
-        const T = core ? 1.4 : 0.55 + 0.5 * h2, a = ((t + sl.t0) / T + h) % 1, ang = h * 6.2832, sp = (core ? 6 : 15) * sc * fu * (0.4 + h2);
-        const x = base.x + Math.cos(ang) * sp + wx * a * 6 * fu, z = base.z + Math.sin(ang) * sp + wz * a * 6 * fu;
-        if (core) put(x, base.y + (6 + 22 * a) * sc * fu, z, (20 + 8 * Math.sin(t * 9 + i)) * sc * fu, 0.9 * fa * fl * (1 - a * 0.6), a, h, 2, 0, 0, 1, 0);
-        else put(x, base.y + a * (35 + 50 * h2) * sc * fu, z, (13 - 7 * a) * sc * fu, (1 - a) * Math.min(1, a * 8) * fa * fl, a, h, 1, 0, 0, 1.7, 0);
-      }
+      // fire: the flames themselves are drawn by flame-kit.js (one look for every fire); here only the sparks and the light under the smoke
+      const fa = sl.fireA;
+      if (sl.fire >= 0.5) flameFireW(base.x, base.y, base.z, 4 * sc * fu, fa, dt);
       for (let i = 0; i < NK; i++) {
         const h = hash(h0 + 800 + i * 2.9), h2 = hash(h0 + 800 + i * 6.1 + 1), T = 1.0 + 0.9 * h2, c = (t + sl.t0) / T + h, a = c % 1;
         if (hash(h0 + Math.floor(c) * 13.7 + i) > 0.65 || a > 0.95) continue; // not every turn sends a spark

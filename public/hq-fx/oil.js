@@ -2,7 +2,7 @@
 // Under every destroyed ground vehicle a dark, glossy oil patch spreads over a few seconds, stays as long as the wreck lies and fades with it.
 // One instanced quad per wreck, one draw call for all; the shape is made in the fragment shader (polar harmonics + noise, seeded by the unit id,
 // so both players see the same patch). The gloss: sky reflected with a Fresnel term (seen flat: bright sky, seen steeply: nearly black), the sun's
-// glint, and a thin rainbow film at the rim. It lies flat just above the ground (small lift + polygon offset, like the decals of render3d.js) and
+// glint; the rim is a soft, ragged fade without colour (a rainbow film read as an edge artefact). It lies flat just above the ground (small lift + polygon offset, like the decals of render3d.js) and
 // is drawn under the wreck body by the depth test. Looks only: reads st.WR (the wrecks of the game), writes nothing of the game.
 import { register } from './index.js';
 import { DT } from '../sim.js';
@@ -43,7 +43,7 @@ float blob(vec2 p, float seed, float prog){
   float a = atan(q.y, q.x), r = length(q);
   float b = 0.09 * sin(2.0 * a + s1 * 6.283) + 0.075 * sin(3.0 * a + s2 * 6.283) + 0.05 * sin(5.0 * a + s3 * 6.283) + 0.03 * sin(8.0 * a + s4 * 6.283);
   float g = 0.2 + 0.8 * prog;
-  float R = (${NORM.toFixed(2)} + b) * g + (fbm(p * 3.2 + seed * 10.0) - 0.5) * 0.14 * prog;
+  float R = (${NORM.toFixed(2)} + b) * g + (fbm(p * 3.2 + seed * 10.0) - 0.5) * 0.2 * prog + (fbm(p * 8.0 + seed * 4.0) - 0.5) * 0.06 * prog;
   float d1 = R - r;
   vec2 c = vec2(cos(s2 * 6.283), sin(s2 * 6.283)) * 0.36 * g;
   float d2 = (0.17 + 0.06 * s3) * g * smoothstep(0.35, 0.8, prog) - length(p - c) + (fbm(p * 5.0 + seed * 3.0) - 0.5) * 0.05;
@@ -51,9 +51,9 @@ float blob(vec2 p, float seed, float prog){
 }
 void main(){
   float d = blob(vP, vO.x, vO.y);
-  float mask = smoothstep(0.0, 0.02, d);
+  float mask = smoothstep(0.0, 0.085, d);                       // a soft, wide edge: the film thins out instead of stopping
   if (mask < 0.004) discard;
-  float rim = 1.0 - smoothstep(0.0, 0.11, d);                 // the thin edge of the film
+  float rim = 1.0 - smoothstep(0.0, 0.11, d);                 // the thin edge of the film (only darkens / thins, no colour)
   vec2 g = vec2(fbm(vP * 5.0 + vO.x * 9.0), fbm(vP * 5.0 + 17.0 + vO.x * 9.0)) - 0.5;
   vec3 n = normalize(vec3(g.x * 0.12, 1.0, g.y * 0.12));       // the surface is nearly still: a slight swell
   vec3 V = normalize(cameraPosition - vW);
@@ -62,15 +62,13 @@ void main(){
   vec3 R = reflect(-V, n);
   float ry = max(R.y, 0.0);
   vec3 sky = mix(vec3(1.25, 1.08, 0.88), vec3(0.5, 0.58, 0.72), pow(ry, 0.5));  // warm dusty horizon to blue zenith (linear, may exceed 1)
-  float sunLobe = pow(max(dot(R, uSun), 0.0), 260.0) * 9.0 + pow(max(dot(R, uSun), 0.0), 18.0) * 0.5;
+  float sunLobe = pow(max(dot(R, uSun), 0.0), 260.0) * 9.0 + pow(max(dot(R, uSun), 0.0), 18.0) * 0.9;
   vec3 col = vec3(0.006, 0.005, 0.0045);                       // the oil itself: nearly black, brown
-  col += sky * F * (0.5 + 0.6 * g.x) * 0.85;
+  col += sky * (0.12 + F) * (0.5 + 0.9 * g.x) * 0.7 * vec3(0.9, 0.95, 1.0); // a restrained sky glint, no flat blue-grey sheet
   col += vec3(1.0, 0.88, 0.66) * min(sunLobe, 14.0) * (0.35 + 0.65 * F);
-  float th = fbm(vP * 2.6 + vO.x * 5.0) * 1.6 + rim * 0.9 + (1.0 - c) * 0.7;  // film thickness -> colour (thin-film rainbow)
-  vec3 film = 0.5 + 0.5 * cos(6.2832 * (th + vec3(0.0, 0.33, 0.67)));
-  col += film * rim * (0.05 + 0.2 * (1.0 - c)) * (0.5 + 0.5 * dot(sky, vec3(0.33)));
+  col *= 1.0 - 0.3 * rim;                                       // no rainbow at the rim (read as an edge artefact): the film just gets thinner and darker
   col = min(max(col, vec3(0.0)), vec3(24.0));
-  float alpha = mask * vO.z * mix(0.5, 0.94, smoothstep(0.0, 0.12, d));
+  float alpha = mask * vO.z * mix(0.55, 0.92, smoothstep(0.0, 0.16, d));
   gl_FragColor = vec4(col, alpha);
 }`;
 

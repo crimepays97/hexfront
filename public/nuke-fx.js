@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { DT, NUKE } from './sim.js';
 import { f2w, WS } from './models3d.js';
+import { PERF } from './perf.js';
+import { flamePuff } from './flame-kit.js'; // the ball of fire is made of flame-kit.js puffs (not in the performance mode)
 
 const smooth = (v) => { const k = Math.max(0, Math.min(1, v)); return k * k * (3 - 2 * k); };
 const GREEN = '150,255,60';
@@ -102,7 +104,21 @@ export function createNukeFx(scene) {
         const size = R * [0.9, 1.5, 2.3][i] * fire * (1 - 0.35 * gone);
         s.scale.set(size, size, 1); s.position.y = (120 + 620 * smooth(age / 3)) * WS;
         s.material.opacity = (1 - gone) * [1, 0.9, 0.55][i];
+        if (!PERF.on) s.visible = false; // the old glow sprites stay for the performance mode only
       });
+      if (!PERF.on && after && gone < 1) { // flame-kit.js: a torn ball of fire, white hot first, then orange and dark red, with tongues that roll up round it
+        const gx = e.g.position.x, gy = e.g.position.y, gz = e.g.position.z, cy = (120 + 620 * smooth(age / 3)) * WS, hs = n.id * 0.37, a0 = smooth(age / 2.8) * 0.8, al = 0.95 * (1 - gone), rr = R * fire * (1 - 0.35 * gone);
+        flamePuff(gx, gy + cy, gz, rr * 1.15, Math.min(1, a0 + 0.28), hs, 1, al * 0.8);
+        flamePuff(gx, gy + cy, gz, rr * 0.8, Math.min(1, a0 + 0.1), hs + 1.7, 1, al);
+        flamePuff(gx, gy + cy, gz, rr * 0.45, a0 * 0.5, hs + 3.1, 1, al);
+        for (let i = 0; i < 18; i++) { // tongues round the ball
+          const u = (age * 0.45 + i / 18) % 1, an = i * 2.4 + age * 0.5, rad = rr * (0.55 + 0.45 * u) * (0.7 + 0.3 * Math.sin(i * 5.3));
+          flamePuff(gx + Math.cos(an) * rad, gy + cy - rr * 0.45 + rr * 0.9 * u, gz + Math.sin(an) * rad, rr * (0.17 + 0.1 * u), Math.min(1, a0 * 0.6 + u * 0.55), hs + i * 3.7, 0, al * Math.min(1, u * 6) * 0.9);
+        }
+        const sk = smooth((age - 0.2) / 0.4) * (1 - smooth((age - 1.8) / 2.4)); // a skirt of fire on the ground that dies down
+        if (sk > 0.01) for (let i = 0; i < 16; i++) { const u = (age * 0.8 + i / 16) % 1, an = i * 0.39 + age * 0.3, rad = R * (0.3 + 0.6 * ((i % 4) / 4) + 0.3 * u);
+          flamePuff(gx + Math.cos(an) * rad, gy + R * (0.1 + 0.12 * u), gz + Math.sin(an) * rad, R * (0.07 + 0.05 * u), Math.min(1, 0.15 + u * 0.7), hs + 50 + i * 2.9, 0, sk * Math.min(1, u * 5) * 0.9); }
+      }
       e.wave.visible = after && age < 1.4;
       if (e.wave.visible) { const r = R * (0.15 + 2.1 * Math.sqrt(age / 1.4)); e.wave.scale.set(r, r, 1); e.wave.material.opacity = 0.9 * (1 - age / 1.4); }
       // the mushroom: a column, a rolling cap and the dust skirt on the ground

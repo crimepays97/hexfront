@@ -26,9 +26,9 @@ const open = async () => {
 };
 // the scenes: where the camera looks and which events fall (field units relative to a unit of the list)
 const SCENES = {
-  grenade: { at: "sol", zoom: 12, tilt: 0.32, ev: (p) => [{ k: "nade", x: p.x + 40, y: p.y + 10, r: 150 }, { k: "nade", x: p.x - 30, y: p.y - 25, r: 150 }] },
-  shell: { at: "kol", zoom: 10, tilt: 0.3, ev: (p) => [{ k: "hit", x: p.x, y: p.y, z: 20, big: true, tank: true, team: 0 }, { k: "hit", x: p.x + 20, y: p.y + 15, z: 14, team: 0 }, { k: "hit", x: p.x - 18, y: p.y - 10, z: 12, team: 0 }, { k: "hit", x: p.x + 5, y: p.y - 24, z: 16, team: 0 }] },
-  bomb: { at: "kol", zoom: 6, tilt: 0.3, ev: (p) => [{ k: "bmbhit", x: p.x + 60, y: p.y + 40, z: 4 }] },
+  grenade: { at: "sol", zoom: 18, tilt: 0.32, ev: (p) => [{ k: "nade", x: p.x + 40, y: p.y + 10, r: 150 }, { k: "nade", x: p.x - 30, y: p.y - 25, r: 150 }] },
+  shell: { at: "kol", zoom: 16, tilt: 0.3, ev: (p) => [{ k: "hit", x: p.x, y: p.y, z: 20, big: true, tank: true, team: 0 }, { k: "hit", x: p.x + 20, y: p.y + 15, z: 14, team: 0 }, { k: "hit", x: p.x - 18, y: p.y - 10, z: 12, team: 0 }, { k: "hit", x: p.x + 5, y: p.y - 24, z: 16, team: 0 }] },
+  bomb: { at: "kol", zoom: 13, tilt: 0.3, ev: (p) => [{ k: "bmbhit", x: p.x + 60, y: p.y + 40, z: 4 }] },
 };
 SCENES.dtank = { at: "kol", zoom: 10, tilt: 0.3, death: { t: "kol", mh: 1200 } };
 SCENES.dlight = { at: "kol", zoom: 10, tilt: 0.3, death: { t: "tgr", mh: 400 } };
@@ -54,6 +54,7 @@ if (which === "shots") {
   mkdirSync(OUT, { recursive: true });
   await open();
   for (const [name, sc] of Object.entries(SCENES)) {
+    if (!sc.ev || (process.argv[4] && !process.argv[4].split(",").includes(name))) continue; // death scenes have their own mode
     for (const mode of ["off", "on"]) {
       await page.evaluate((m) => window.__hqfx.enable("blast", m === "on"), mode);
       const p = await setup(sc); await page.waitForTimeout(1800);
@@ -116,7 +117,7 @@ if (which === "shots") {
   const c = await snap(); check("off again: nothing left", c.names.length === 0 && !c.live, c);
   await page.evaluate(() => window.__hqfx.enable("blast", true)); await page.waitForTimeout(500);
   const bursts = await page.evaluate(async () => { const { R } = window.__hf3d, k = [...window.__hqfx.ctx().units().keys()][0]; for (let i = 0; i < 400; i++) R.shot.ev({ k: "bmbhit", x: k.x + (i % 20) * 7, y: k.y + (i % 13) * 9, z: 4 }); await new Promise((r) => setTimeout(r, 120)); let n = 0; window.__hf3d.scene.traverse((o) => { if (o.name === "hq-blast-puffs") n = o.geometry.instanceCount; if (o.name === "hq-blast-streaks") n += 1000 * o.geometry.instanceCount; }); return n; });
-  check("a flood of 400 bombs keeps the pools at their ceilings (puffs <= 360, streaks <= 260)", bursts % 1000 <= 360 && Math.floor(bursts / 1000) <= 260, bursts);
+  check("a flood of 400 bombs keeps the pools at their ceilings (puffs <= 520, streaks <= 120)", bursts % 1000 <= 520 && Math.floor(bursts / 1000) <= 120, bursts);
   // 60 vehicles die in the same tick (an atomic bomb): the pools stay at their ceilings, nobody throws, soldiers get nothing
   await page.evaluate(() => window.__hqfx.enable("blast", false)); await page.evaluate(() => window.__hqfx.enable("blast", true)); await page.waitForTimeout(500);
   const crowd = await page.evaluate(async () => { const { R } = window.__hf3d, k = [...window.__hqfx.ctx().units().keys()][0], ts = ["kol", "tgr", "dro", "mas", "bmb", "sol"];
@@ -124,7 +125,7 @@ if (which === "shots") {
     let max = 0; for (let j = 0; j < 12; j++) { await new Promise((r) => setTimeout(r, 60)); let n = 0; window.__hf3d.scene.traverse((o) => { if (o.name === "hq-blast-puffs") n = Math.max(n, o.geometry.instanceCount); if (o.name === "hq-blast-streaks") n = Math.max(n, 0); }); max = Math.max(max, n); }
     let sk = 0; window.__hf3d.scene.traverse((o) => { if (o.name === "hq-blast-streaks") sk = o.geometry.instanceCount; });
     return { puffs: max, streaks: sk }; });
-  check("60 vehicles die in one tick: puffs <= 360, streaks <= 260", crowd.puffs <= 360 && crowd.puffs > 0 && crowd.streaks <= 260, crowd);
+  check("60 vehicles die in one tick: puffs <= 520, streaks <= 120", crowd.puffs <= 520 && crowd.puffs > 0 && crowd.streaks <= 120, crowd);
   await page.evaluate(() => window.__hf3d.R.setQuality({ hq: false })); await page.waitForTimeout(800);
   const d = await snap(); check("mode off: nothing of the effect left", d.names.length === 0 && !d.live, d);
 }

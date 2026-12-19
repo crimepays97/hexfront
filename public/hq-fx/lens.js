@@ -21,9 +21,9 @@ export const LENS = {
   kickFull: 16, //       ... and by this much as a full one
   kickFade: 2.6, //      per second: the aftershock is at 7 % after one second
   ring: 30, //           how fast the sharpness swings (radians per second)
-  softPx: 2.2, //        aftershock: largest blur radius in pixels at 900 pixels of height
-  edgePx: 8, //          force: largest blur radius in the corners
-  chroma: 0.0045, //     force: how far red and blue part in the outermost corner (share of the picture)
+  softPx: 1.1, //        aftershock: largest blur radius in pixels at 900 pixels of height
+  edgePx: 2.5, //          force: largest blur radius in the corners
+  chroma: 0.0018, //     force: how far red and blue part in the outermost corner (share of the picture)
   shakeFull: 22, //      the shake at which the force is full (SHAKE_MAX of render3d.js)
   flashMin: 20, //       flash lights weaker than this are muzzle flashes, not explosions
   nearBase: 5, //        an explosion reaches the lens within this distance (world units; the field is 114 wide) ...
@@ -77,7 +77,7 @@ void main() {
   vec2 p = vUv - 0.5;
   vec2 pa = vec2(p.x * uAspect, p.y);
   float r2 = dot(pa, pa) / (0.25 * (uAspect * uAspect + 1.0)); // 0 in the middle, 1 in the corner
-  float edge = smoothstep(0.18, 1.0, r2);
+  float edge = smoothstep(0.45, 1.0, r2);
   vec3 dirt = texture2D(tDirt, vUv).rgb;
   vec2 dn = (dirt.gb - 0.4980) * 2.0; float dm = min(length(dn), 1.0); if (dm < 0.02) { dn = vec2(0.0); dm = 0.0; }
   float wet = uDirt.y;
@@ -100,8 +100,8 @@ void main() {
     // light that falls on the lens from the scene around: four wide taps
     vec3 g = texture2D(tDiffuse, clamp(vUv + vec2(0.11, 0.07), 0.0, 1.0)).rgb + texture2D(tDiffuse, clamp(vUv + vec2(-0.09, 0.1), 0.0, 1.0)).rgb
            + texture2D(tDiffuse, clamp(vUv + vec2(0.08, -0.11), 0.0, 1.0)).rgb + texture2D(tDiffuse, clamp(vUv + vec2(-0.1, -0.08), 0.0, 1.0)).rgb;
-    float glow = min(dot(clamp(g, 0.0, 24.0), LUM) * 0.25, 2.5) + uDirt.z;
-    c = c * (1.0 - 0.7 * sand) + sand * glow * vec3(0.36, 0.31, 0.24); // a grain shadows the picture and scatters warm light
+    float glow = min(dot(clamp(g, 0.0, 24.0), LUM) * 0.25, 0.9) + uDirt.z; // capped: a blast near the lens must not burn the picture out
+    c = c * (1.0 - 0.45 * sand) + sand * 0.5 * glow * vec3(0.36, 0.31, 0.24); // a grain shadows the picture and scatters warm light
     float rimLight = smoothstep(0.55, 0.95, dm) * max(-dn.y * 0.7 - dn.x * 0.4, 0.0); // the upper left rim of a drop catches the sky
     c += rimLight * wet * glow * vec3(0.3);
     c *= 1.0 - 0.12 * wet * smoothstep(0.0, 0.3, dm) * (1.0 - dm); // and its body is a touch darker
@@ -136,7 +136,7 @@ register('lens', {
       const d = f.l.getWorldPosition(s.v).distanceTo(ctx.camera.position), reach = LENS.nearBase + f.i * LENS.nearPerInt, near = Math.max(0, 1 - d / reach);
       if (near <= 0) continue;
       const k = near * near * Math.min(1, f.i / 50);
-      s.sandX = Math.min(1, s.sandX + k * 0.9); s.dropsX = Math.min(1, s.dropsX + k * 0.7); hit = Math.max(hit, near);
+      s.sandX = Math.min(0.6, s.sandX + k * 0.5); s.dropsX = Math.min(0.6, s.dropsX + k * 0.5); hit = Math.max(hit, near);
     }
     if (hit > s.kick) { s.kick = hit; s.age = 0; }
     s.age += dt; s.kick *= Math.exp(-dt * LENS.kickFade);
@@ -147,7 +147,7 @@ register('lens', {
     s.sand += (Math.min(1, fol * LENS.followSand + s.sandX) - s.sand) * ease; s.drops += (Math.min(1, fol * LENS.followDrops + s.dropsX) - s.drops) * ease;
     const ring = s.kick * (0.55 + 0.45 * Math.cos(s.age * LENS.ring)); // the sharpness swings in and out while it dies away
     U.uFx.value.set(ring * LENS.softPx * s.scale, s.force * LENS.edgePx * s.scale, Math.min(1, s.force + s.kick * 0.7) * LENS.chroma, s.scale);
-    U.uDirt.value.set(s.sand, s.drops, s.kick * 0.6);
+    U.uDirt.value.set(s.sand, s.drops, s.kick * 0.15);
     pass.enabled = s.kick > 0.01 || s.force > 0.01 || s.sand > 0.01 || s.drops > 0.01;
   },
   dispose(s, ctx) { ctx.post.remove(s.pass); s.dirt.dispose(); },

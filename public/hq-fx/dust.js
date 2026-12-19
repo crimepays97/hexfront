@@ -16,8 +16,8 @@ const SIZEK = { mas: 1.3, lob: 1.2, bik: 0.55, tec: 0.9, med: 0.9, rad: 0.9, nar
 // per class: rate (particles / s at full speed), back (where the wheels / tracks run, field units behind the middle), side, s0/s1 (start and end radius, field units),
 // life (s), up (initial rise, field units / s), alpha
 const CLASS = {
-  tracked: { rate: 34, back: 30, side: 14, s0: 12, s1: 44, life: 2.1, up: 7, alpha: 0.3 },
-  wheeled: { rate: 40, back: 34, side: 10, s0: 9, s1: 38, life: 3.2, up: 12, alpha: 0.24 },
+  tracked: { rate: 30, back: 30, side: 14, s0: 9, s1: 34, life: 2.1, up: 7, alpha: 0.21 },
+  wheeled: { rate: 34, back: 34, side: 10, s0: 7, s1: 30, life: 3.2, up: 12, alpha: 0.17 },
 };
 const WIND_SPEED = 20; // field units / s at gust 1
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -45,15 +45,16 @@ void main(){
   float ca = cos(seed * 6.283), sa = sin(seed * 6.283);
   vec2 q = mat2(ca, -sa, sa, ca) * p;
   float n = vn(q * 2.4 + seed * 31.0 + age * 0.8) * 0.65 + vn(q * 5.1 + seed * 7.0 - age * 0.5) * 0.35;
-  float dens = smoothstep(1.0, 0.1, sqrt(rr));                     // soft round body
-  float a = smoothstep(0.12, 1.25, dens * (0.3 + 1.05 * n) - 0.3 * age) * 0.85; // ragged, translucent, eroding with age
+  float dens = smoothstep(1.0, 0.12, sqrt(rr) + (n - 0.5) * 0.6);  // soft body, its outline broken up by the noise (no round disc)
+  float n2 = vn(q * 7.0 + seed * 17.0 + age * 1.3);                // a second, finer noise: lumpy clumps and holes inside the puff
+  float a = smoothstep(0.1, 0.9, dens * (0.05 + 1.35 * n * (0.45 + 0.9 * n2)) - 0.3 * age) * 0.95; // ragged, translucent, eroding with age
   vec3 nrm = normalize(vec3(p + (n - 0.5) * 0.5, sqrt(max(1.0 - rr, 0.04))));
   float lam = dot(nrm, uSunV) * 0.5 + 0.5;
   float fwd = pow(max(-uSunV.z, 0.0), 3.0);                         // the sun behind the puff: it glows
-  vec3 albedo = vec3(0.62, 0.40, 0.20);                             // dry sand in linear light
+  vec3 albedo = vec3(0.50, 0.41, 0.30);                             // dry sand in linear light, the colour of the ground (not orange)
   vec3 col = albedo * (vec3(1.0, 0.9, 0.72) * (0.35 + 1.3 * lam) + vec3(0.5, 0.58, 0.72) * 0.35);
   col *= mix(1.0, 0.7, dens * (1.0 - age) * 0.6);                    // a thick core is darker inside
-  col += vec3(1.0, 0.7, 0.38) * fwd * (1.0 - dens * 0.55) * 0.9;
+  col += vec3(1.0, 0.82, 0.58) * fwd * (1.0 - dens * 0.55) * 0.5;
   float soft = 1.0;
   if (uHaveDepth > 0.5) {                                           // soft against the scene: fade where the puff meets ground, walls, vehicles
     float sd = texture2D(tDepth, gl_FragCoord.xy / uRes).r;
@@ -100,14 +101,16 @@ register('dust', {
       const k = smooth(30, 140, e.mv); if (k <= 0) continue; // no dust standing, little when creeping
       s.seen.add(u);
       const h = (u.ang || 0) + (u.yaw || 0), cx = Math.cos(h), cy = Math.sin(h), zk = SIZEK[u.t] || 1;
-      let acc = (s.acc.get(u) || 0) + cls.rate * k * step;
+      // wisps instead of one smear: the rate swells and ebbs per vehicle, so the plume comes in separate puffs with gaps between them
+      const ph = (u.id || 0) * 1.7, swell = 0.15 + 1.7 * Math.pow(Math.max(0, Math.sin(f.now * 0.0021 + ph)), 2) * (0.6 + 0.4 * Math.sin(f.now * 0.0053 + ph * 2.3));
+      let acc = (s.acc.get(u) || 0) + cls.rate * k * swell * step;
       while (acc >= 1) {
         acc -= 1;
         const side = rand() < 0.5 ? -1 : 1, back = cls.back + rand() * 6;
         const px = u.x - cx * back - cy * side * cls.side * (0.6 + rand() * 0.6), py = u.y - cy * back + cx * side * cls.side * (0.6 + rand() * 0.6);
         const sp = 10 + 14 * k;
         spawn(px, py, 2 + rand() * 3, -cx * e.mv * 0.1 + (rand() - 0.5) * sp, -cy * e.mv * 0.1 + (rand() - 0.5) * sp, cls.up * (0.6 + rand() * 0.8) * (0.7 + 0.5 * k),
-          cls.s0 * zk * (0.8 + rand() * 0.4), cls.s1 * zk * (0.8 + rand() * 0.4) * (0.75 + 0.35 * k), cls.life * (0.8 + rand() * 0.4), cls.alpha * (0.55 + 0.45 * k));
+          cls.s0 * zk * (0.8 + rand() * 0.4), cls.s1 * zk * (0.8 + rand() * 0.4) * (0.75 + 0.35 * k), cls.life * (0.8 + rand() * 0.4), cls.alpha * (0.55 + 0.45 * k) * (0.5 + 1.0 * rand() * rand() * 1.6));
       }
       s.acc.set(u, acc);
     }
@@ -116,14 +119,18 @@ register('dust', {
     for (const fx of (st.S && st.S.fx) || []) {
       if (!fx.sp || s.fx.has(fx)) continue; s.fx.add(fx);
       const k = Math.min(240, Math.max(30, fx.sp)) / 100; // 0.3 (grenade) .. 2.4 (bomb)
-      const nr = Math.round(10 + 8 * k), nc = Math.round(6 + 6 * k);
+      const nr = Math.round(12 + 8 * k), nc = Math.round(9 + 7 * k);
       for (let i = 0; i < nr; i++) { // the shock: a low ring racing out along the ground
         const an = (i / nr) * 6.283 + rand() * 0.5, v = (50 + 70 * rand()) * (0.6 + 0.5 * k);
-        spawn(fx.x + Math.cos(an) * 5, fx.y + Math.sin(an) * 5, 2 + rand() * 3, Math.cos(an) * v, Math.sin(an) * v, 5 + rand() * 12, (9 + 6 * k) * (0.8 + rand() * 0.4), (34 + 26 * k) * (0.8 + rand() * 0.4), 1.8 + rand() * 1.1, 0.3);
+        spawn(fx.x + Math.cos(an) * 5, fx.y + Math.sin(an) * 5, 2 + rand() * 3, Math.cos(an) * v, Math.sin(an) * v, 5 + rand() * 12, (7 + 4 * k) * (0.8 + rand() * 0.4), (20 + 12 * k) * (0.8 + rand() * 0.4), 1.8 + rand() * 1.1, 0.24 * (0.5 + 1.0 * rand()));
       }
       for (let i = 0; i < nc; i++) { // the cloud: rises out of the crater, spreads and drifts off
-        const an = rand() * 6.283, rr = rand() * 8 * k;
-        spawn(fx.x + Math.cos(an) * rr, fx.y + Math.sin(an) * rr, 4 + rand() * 6, Math.cos(an) * 14 * rand(), Math.sin(an) * 14 * rand(), (40 + 60 * rand()) * (0.6 + 0.4 * k), 14 * (0.8 + rand() * 0.4), (36 + 22 * k) * (0.8 + rand() * 0.4), 2.4 + rand() * 1.4, 0.34);
+        const an = rand() * 6.283, rr = rand() * 24 * k;
+        spawn(fx.x + Math.cos(an) * rr, fx.y + Math.sin(an) * rr, 4 + rand() * 6, Math.cos(an) * 14 * rand(), Math.sin(an) * 14 * rand(), (40 + 60 * rand()) * (0.6 + 0.4 * k), 10 * (0.8 + rand() * 0.4), (24 + 14 * k) * (0.8 + rand() * 0.4), 2.4 + rand() * 1.4, 0.34 * (0.6 + 0.8 * rand()));
+      }
+      for (let i = 0; i < Math.round(8 + 8 * k); i++) { // the throw: small, fast clods of sand fly out and up, spray out of the crater and fall back
+        const an = rand() * 6.283, v = (60 + 110 * rand()) * (0.6 + 0.5 * k);
+        spawn(fx.x, fx.y, 3, Math.cos(an) * v, Math.sin(an) * v, (70 + 120 * rand()) * (0.6 + 0.4 * k), 5 + rand() * 4, 14 + rand() * 9, 1.1 + rand() * 0.9, 0.6);
       }
     }
     // --- move, age, write the instances (back to front) ---

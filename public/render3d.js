@@ -30,6 +30,7 @@ import { createNukeFx } from './nuke-fx.js';
 import { createFalloutFx } from './fallout-fx.js';
 import { createBombFx } from './bomb-fx.js';
 import { createMolotovFx } from './molotov-fx.js';
+import { attachFlames, flamesBegin, flamesEnd, flamesSetHq, flameFire, flamePuff } from './flame-kit.js'; // one flame look for every fire (docs/packages/aaa-grafik/feuer.md)
 import { createRocketFx } from './rocket-fx.js';
 import { GUN_LENGTH } from './model-heli.js';
 import { tyreTracks } from './tyre-tracks.js';
@@ -632,6 +633,8 @@ export function createRenderer(cv) {
   const ringMat = () => new THREE.MeshBasicMaterial({ color: 0xffebbe, transparent: true, depthWrite: false, side: THREE.DoubleSide });
   const shells = new Map();
   const strikeFx = createStrikeFx(dyn), gunshipFx = createGunshipFx(dyn), nukeFx = createNukeFx(dyn), falloutFx = createFalloutFx(dyn), molotovFx = createMolotovFx(dyn, f2w); // the fire of the Molotov thrower (molotov-fx.js)
+  attachFlames(dyn, { hq: HQ.on, skip: () => PERF.on }); // the flames of every fire: one instanced mesh, empty (and not drawn) while nothing burns or in the performance mode
+  const flameAt = (x, y, h, size, power, dt) => { if (!PERF.on) { const p = f2w(x, y, h); flameFire(p.x, p.y, p.z, size * WS, power, dt); } }; // a fire at a field point: size = radius of its foot (field units), power 1 = a wreck
   const bombFx = createBombFx(dyn, f2w, (...a) => flashLight(...a)); // the bomber's bombs and their explosions (bomb-fx.js)
   const rocketFx = createRocketFx(dyn, f2w, (...a) => flashLight(...a)); // the rockets of the Babushka (rocket-fx.js)
   const shot = createShotFx({ dyn, unitMap, flash: (...a) => flashLight(...a) }); // muzzle anchors, flashes, tracers, casings, impacts (shot-fx.js)
@@ -772,6 +775,7 @@ export function createRenderer(cv) {
       const m = s.material;
       m.blending = glow ? THREE.AdditiveBlending : THREE.NormalBlending; m.color.setRGB(r, gr, b); m.opacity = o; m.rotation = rot;
     };
+    const fp = (x, y, h, size, age, seed, kind, a) => { const w = f2w(x, y, h); flamePuff(w.x, w.y, w.z, size * WS, age, seed, kind, a); }; // flame-kit.js: one torn ball (kind 1) or tongue (kind 0) of fire
     for (const f of list) {
       const dx = f.x2 - f.x, dy = f.y2 - f.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, a = Math.min(1, f.l / 0.18);
       const nz = shot.nozzle(f.id), sx = nz ? nz.x : f.x + ux * 14, sy = nz ? nz.y : f.y + uy * 14, h0 = nz ? nz.h : 14, len = Math.max(1, Math.hypot(f.x2 - sx, f.y2 - sy)); // out of the nozzle of the model (shot-fx.js)
@@ -785,16 +789,28 @@ export function createRenderer(cv) {
         const x = sx + ux * len * q - uy * wob, y = sy + uy * len * q + ux * wob, h = h0 + (9 - h0) * q + Math.sin(now * 9 + k * 1.3 + f.seed) * q * 7;
         const tip = front < 1 ? 1 + 0.8 * Math.max(0, 1 - (front - q) * 5) : 1; // the front rolls up while it is still flying
         const size = (9 + 50 * Math.pow(q, 0.8)) * tip * big, rot = k * 1.9 + now * (k % 2 ? 2.2 : -1.8), soft = a * Math.min(1, 0.35 + k / 3);
+        if (!PERF.on) { // flame-kit.js: round, torn balls of fire, white hot at the nozzle, cooler towards the target (performance mode: the old clouds below)
+          const sd = f.seed + k * 7.3, ag = (hot ? 0.06 : 0.12) + (hot ? 0.5 : 0.62) * q;
+          fp(x, y, h, size * 0.9, ag, sd, 1, soft * (0.8 - 0.3 * q)); if (q < 0.6) fp(x, y, h + 1, size * 0.5, ag * 0.45, sd + 1, 1, soft * (0.9 - q));
+          continue;
+        }
         puff(x, y, h, size * 1.5, 1, 0.4 - 0.3 * q + hot * 0.12, 0.03, soft * (hot ? 0.24 : 0.16), true, -rot); // warm haze around the stream
         puff(x, y, h, size, 1, 0.66 - 0.5 * q + hot * 0.16, 0.06 - 0.04 * q, soft * (0.66 - 0.28 * q), false, rot); // orange to deep red
         if (q < 0.7) puff(x, y, h + 1, size * 0.55, 1, 0.82 - 0.4 * q, 0.45 - 0.5 * q, soft * (0.75 - q), true, rot * 1.4); // bright core
         if (hot && q < 0.8) puff(x, y, h + 2, size * 0.36, 1, 0.97 - 0.2 * q, 0.85 - 0.6 * q, soft * (0.9 - q), true, -rot * 1.8); // white heat
         if (hot && q < 0.2) puff(x, y, h + 2, size * 0.5, 0.35, 0.6, 1, soft * (0.8 - q * 3), true, rot * 2); // blue root
       }
-      puff(sx, sy, 14, 15 * big, 1, 0.75 + hot * 0.15, 0.45 + hot * 0.35, a * 0.8, true, now * 6); // glow at the nozzle
+      if (PERF.on) puff(sx, sy, 14, 15 * big, 1, 0.75 + hot * 0.15, 0.45 + hot * 0.35, a * 0.8, true, now * 6); // glow at the nozzle
+      else fp(sx, sy, 14, 11 * big, 0.02, f.seed, 1, a * 0.9);
       const hit = Math.max(0, Math.min(1, (front - 0.85) / 0.15)) * a; // the burst only once the fire has arrived
       if (hit <= 0) continue;
       const beat = 1 + 0.1 * Math.sin(now * 13 + f.seed);
+      if (!PERF.on) { // the burst at the target: tongues of fire roll up round it, a bright heart, thin smoke (performance mode: the old clouds below)
+        for (let i = 0; i < 9; i++) { const up = (now * 1.3 + i / 9 + f.seed) % 1, an = i * 0.9 + now * 1.4; fp(f.x2 + Math.cos(an) * 22 * (0.5 + up), f.y2 + Math.sin(an) * 22 * (0.5 + up), 6 + up * 30, (13 + 13 * up) * beat * big, up * 0.7, f.seed + i * 3.1, 0, hit * Math.min(1, up * 6)); }
+        fp(f.x2, f.y2, 14, 30 * beat * big, 0.08, f.seed + 9, 1, hit * 0.85);
+        for (let i = 0; i < 3; i++) { const up = (now * 0.6 + i / 3 + f.seed * 0.37) % 1; puff(f.x2 + up * 34, f.y2 - up * 20, 40 + up * 90, 30 + 40 * up, 0.16, 0.13, 0.12, hit * 0.3 * Math.sin(Math.PI * up), false, i * 2 + now * 0.4); }
+        continue;
+      }
       puff(f.x2, f.y2, 8, 150 * beat * big, 1, 0.4 + hot * 0.15, 0.06, hit * 0.26, true, now * 0.5); // glow on the ground
       for (let i = 0; i < 7; i++) { // clouds of fire rolling up around the target
         const up = (now * 1.3 + i / 7 + f.seed) % 1, an = i * 0.9 + now * 1.4, fade = Math.sin(Math.PI * Math.min(1, up * 0.9 + 0.1));
@@ -915,7 +931,7 @@ export function createRenderer(cv) {
         e.g.scale.setScalar((1 + (5 * f.l) / 0.1) * 2.2 * WS * 1.6);
       }
     }
-    if (S.ph === 'bat' && !window.__hqSmoke) for (const w of WR) if (w.fire && Math.random() < 0.4) PT.push({ x: w.x + (Math.random() - 0.5) * 20, y: w.y + (Math.random() - 0.5) * 14, vx: (Math.random() - 0.5) * 10, vy: -8 - Math.random() * 8, h: 12, vh: 50, l: 0.6, m: 0.6, s: 13, k: 1, burn: 1 });
+    if (S.ph === 'bat' && !window.__hqSmoke) for (const w of WR) if (w.fire) flameAt(w.x, w.y, 4, 20, 1, dt); // flame-kit.js (the high-quality mode: hq-fx/smoke.js)
     if (S.ph === 'bat' && !window.__hqSmoke) for (const w of WR) if (Math.random() < 0.12) PT.push({ x: w.x + (Math.random() - 0.5) * 6, y: w.y, vx: 6 + (Math.random() - 0.5) * 8, vy: -14 - Math.random() * 10, l: 2.2, m: 2.2, s: 4, k: 0 });
     // particles: smoke (dark, rises) and fire (additive); positions in field units, one per sprite
     const kd = Math.pow(0.93, dt * 60);
@@ -931,6 +947,7 @@ export function createRenderer(cv) {
       const s = parts[i], p = PT[i];
       if (!p) { s.visible = false; continue; }
       const t = p.l / p.m, m = s.material;
+      if (p.burn && !PERF.on) { s.visible = false; const q = f2w(p.x, p.y, p.h); flamePuff(q.x, q.y, q.z, Math.max(0, p.s * t) * WS, 1 - t, p.sd ??= Math.random() * 50, 1, 0.95); continue; } // fire: a torn ball of fire of flame-kit.js (hot core, orange, dark red, out)
       s.visible = true; s.position.copy(f2w(p.x, p.y, p.h));
       s.scale.setScalar(Math.max(0, p.s * (p.k ? t : 1 + (1 - t) * 2.5)) * 2 * WS);
       if (p.burn) { m.blending = THREE.NormalBlending; m.color.setRGB(1, 0.12 + 0.38 * t, 0.01); m.opacity = 0.45 + 0.5 * t; } // flames must show on the light floor
@@ -1127,7 +1144,7 @@ export function createRenderer(cv) {
   let resScale = 1;
   const R = {
     setQuality({ scale = 1, shadows = true, hq = false }) {
-      const hqChanged = hq !== HQ.on; HQ.on = hq; resScale = scale;
+      const hqChanged = hq !== HQ.on; HQ.on = hq; resScale = scale; flamesSetHq(hq);
       if (hq !== hqWanted()) { if (!hq) hqBases(basesG, false); hqSet(hq, { anisotropy: renderer.capabilities.getMaxAnisotropy() }).then((ok) => { if (ok) hqBases(basesG, true); }); } // asked of hq-tex.js itself, not of HQ.on: the options set HQ.on before they call this (game.js), so a comparison with HQ.on never saw a change and the surfaces never loaded in the real game (found 18.12.2026) // real surfaces on the buildings (hq-tex.js): fetched on first use, freed when the mode goes off
       sun.castShadow = shadows;
       hqFxSet(hq); // hq-fx: every effect of the high-quality mode goes on or off with it
@@ -1137,7 +1154,7 @@ export function createRenderer(cv) {
       R.resize();
     },
     quality: () => ({ scale: resScale, shadows: sun.castShadow, pixelRatio: renderer.getPixelRatio() }),
-    cam, unitScale: USC, ZMIN, ZMAX, pick, projC,
+    cam, unitScale: USC, ZMIN, ZMAX, pick, projC, flameAt,
     setSeat,
     setBuildings,
     picks,
@@ -1262,7 +1279,7 @@ export function createRenderer(cv) {
         const down = u.evac;
         if (down !== undefined && U[u.t].air) e.group.position.y = -Math.min(1, down / 1.5) * 24 * Q * WS;
       }
-      tyres.draw(t); feet.draw(t / 1000, st.tick || 0); clouds.draw(t / 1000, skin() === 'desert' && simReveal <= 0); groundHq();
+      tyres.draw(t); feet.draw(t / 1000, st.tick || 0); clouds.draw(t / 1000, skin() === 'desert' && simReveal <= 0, camera); groundHq();
       for (const [u, e] of unitMap) if (!seen.has(u)) { unitFade(e, 1); dyn.remove(e.group); freeUnit(e); unitMap.delete(u); }
       { let se = null; if (st.sel != null) for (const [u, e] of unitMap) if (u.id === st.sel) { se = e; break; } selLit(se, now); }
       // placement preview
@@ -1304,6 +1321,7 @@ export function createRenderer(cv) {
         yardCrew.sync(tm, st.workers[tm], yt, camera, ME);
         yardLife.sync(tm, { oil: oil[tm], chip: extra[0][tm], lab: extra[1][tm], sat: extra[2][tm], meth: !!(extra[4] && extra[4][tm]), gnss: !!(st.gnss && st.gnss[tm]), dry: !!(y && y.dry[tm]), works: y ? y.works[tm] : null }, yt, camera, ME);
       }
+      flamesBegin(dt, now / 1000, camera.position);
       syncFx(S, ME, PT, CR, WR, dt);
       for (const l of debris.update(dt, now)) if (PT.length < 520) for (let i = 0; i < (l.big ? 5 : 2); i++) PT.push({ x: l.x + (Math.random() - 0.5) * 14, y: l.y + (Math.random() - 0.5) * 10, vx: (Math.random() - 0.5) * 30, vy: -4 - Math.random() * 8, h: 4, vh: 14 + Math.random() * 16, l: 0.9, m: 0.9, s: l.big ? 22 : 12, c: '201,176,135' }); // a puff of dust where a piece first hits the ground
       debris.landed.length = 0;
@@ -1320,6 +1338,7 @@ export function createRenderer(cv) {
       falloutFx(S.ph === 'bat' ? st.fallout : null, st.tick, now);
       molotovFx.update(S.ph === 'bat' ? st.fires : null, st.ctick || 0, now, st.fogAt);
       bombFx.update(now, shot.slow); rocketFx.update(now, shot.slow);
+      flamesEnd();
       gunshipFx(S.ph === 'bat' ? st.gunship : null, ME, (a, c, q) => { if (PERF.on) return; beam(glowBeams, a, c, 4 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 1.5 * q * WS); });
       if (S.ph === 'bat' && S.bu && !shot.bullets(S.bu, dt * shot.slow) && !PERF.on) for (const b of S.bu) { // the former beams, only with ?fxold=1
         const a = f2w(b.x - b.vx * b.tl, b.y - b.vy * b.tl, b.z - (b.vz || 0) * b.tl), c = f2w(b.x, b.y, b.z);

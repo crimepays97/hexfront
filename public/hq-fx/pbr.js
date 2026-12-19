@@ -29,8 +29,11 @@ const KIND = {
   lamp:    [0.18, 0.00, 0.60, 0.3], // lenses of lamps
   char:    [0.97, 0.00, 0.00, 0.0], // burnt-out wrecks: soot
 };
-const GLASS_F0 = 0.3; // how much a pane mirrors when looked at straight on (real glass 0.04; raised: the cabin behind it is not modelled)
+const GLASS_F0 = 0.1; // how much a pane mirrors when looked at straight on (real glass 0.04; a little raised: the cabin behind it is not modelled; 0.3 turned black windscreens into a flat light-blue sheet, 19.12.2026)
 const DULL = 0.2; // share of the gloss (sun highlight and mirror picture) that dull paint, cloth and rubber keep (mirroring the bright sky over dark olive would only grey it); metal, glass and lacquer keep all
+const COAT_ENV = 0.3; // what the clear coat adds to the mirror share of the paint (0.4 coat = 0.12 on top of DULL): dark lacquer shows gloss, not a blue sheet
+const TINT = 0.25, TINT_MG = 0.55, ENV_MG = 0.7; // TINT_MG / ENV_MG: the same for metal and glass (they keep more of the sky, but not all: steel rails were light blue)
+const _tint_doc = 0; // how much of the colour of the sky the mirror picture keeps on paint, rubber and cloth (metal and glass keep all): gloss, not a colour shift; black stays black
 const COAT_ROUGH = 0.12, ENV = 1.0; // roughness of the clear coat; strength of the mirror picture
 // sRGB colours as the models name them (model-*.js): what they are made of. Anything not listed goes through guess() below.
 const HEX = {
@@ -81,16 +84,17 @@ function patch(m, sh) {
     .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = clamp(vPbr.y, 0.0, 1.0);')
     .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
  material.specularColor = mix(material.specularColor, vec3(${GLASS_F0.toFixed(2)}), clamp(vPbr.w, 0.0, 1.0));
- float hqEnv = mix(${DULL.toFixed(2)}, 1.0, clamp(max(max(vPbr.y, vPbr.w), vPbr.z * 0.8), 0.0, 1.0));
+ float hqMG = clamp(max(vPbr.y, vPbr.w), 0.0, 1.0);
+ float hqEnv = clamp(mix(${DULL.toFixed(2)}, ${ENV_MG.toFixed(2)}, hqMG) + vPbr.z * ${COAT_ENV.toFixed(2)}, 0.0, 1.0);
  material.specularColor *= hqEnv; material.specularF90 *= hqEnv;
  #ifdef USE_CLEARCOAT
  material.clearcoat *= clamp(vPbr.z, 0.0, 1.0);
  #endif`)
     .replace('#include <lights_fragment_maps>', MAPS + `
  #if defined( RE_IndirectSpecular )
- radiance *= hqEnv;
+ radiance = mix(vec3(dot(radiance, vec3(0.2126, 0.7152, 0.0722))), radiance, mix(${TINT.toFixed(2)}, ${TINT_MG.toFixed(2)}, hqMG)) * hqEnv;
  #ifdef USE_CLEARCOAT
- clearcoatRadiance *= hqEnv;
+ clearcoatRadiance = mix(vec3(dot(clearcoatRadiance, vec3(0.2126, 0.7152, 0.0722))), clearcoatRadiance, mix(${TINT.toFixed(2)}, ${TINT_MG.toFixed(2)}, hqMG)) * hqEnv;
  #endif
  #endif`)
     .replace('#include <opaque_fragment>', ' outgoingLight = min(max(outgoingLight, vec3(0.0)), vec3(24.0));\n#include <opaque_fragment>'); // half-float picture: never negative, never endless

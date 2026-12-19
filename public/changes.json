@@ -3,6 +3,28 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "hq-feuer-nacharbeit",
+      "status": "test",
+      "version": 465,
+      "theme": "Optionen",
+      "icon": "✨",
+      "title": "Feuer neu, HQ-Effekte nachgebessert",
+      "what": "Feuer und Flammen sehen in allen Modi außer Performance neu aus (Wrack, brennendes Fahrzeug, Molotow, Flammenstrahl, Bodenfeuer, Lagerfeuer, Feuerstellen). Im HQ-Modus sind Explosionen, Fahrzeug-Lack, Schärfentiefe, Linse, Sonnenstrahlen, Schusslicht, Ölfleck und Staub nachgebessert. Der Grafik-Test trennt jetzt die drei Stufen.",
+      "try": "Bot-Spiel starten, oben rechts „HQ“ wählen. Einen Panzer verlieren und nah heranzoomen (Feuer, Rauch, Ölfleck). Molotow-Werfer und Scorcher schießen lassen. Im Hauptmenü unten rechts „Grafik testen“ drücken. Dasselbe in „Normal“ ansehen.",
+      "why": "Ben: Mängel aus der Bildabnahme vom 18.12. beheben, Feuer war hässlich.",
+      "details": [
+        "Neuer Baustein flame-kit.js; im Performance-Modus bleibt das Feuer wie vorher",
+        "Schärfentiefe: Bildmitte scharf, in der Folgen-Ansicht aus",
+        "Grafik-Test: höchste Stufe mit p95 bis 14 ms und ohne Ruckler (von der KI gewählt)",
+        "Bildkante bei nahem Zoom kam von den Wolkenschatten (cloud-shade.js)",
+        "Offen: Atombombe, Kasten am Ziel des Flammenstrahls, Staub beim Einschlag"
+      ],
+      "commits": [],
+      "history": [],
+      "created": "2026-12-19T11:25:59.895Z",
+      "updated": "2026-12-19T11:25:59.895Z"
+    },
+    {
       "id": "einheitenuebersicht-fraktionen-gleich",
       "status": "test",
       "version": 464,

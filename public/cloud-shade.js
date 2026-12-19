@@ -10,6 +10,16 @@ const SIZE = 0.3; // patches per world unit (smaller = larger clouds)
 const DRIFT = [0.11, 0.045]; // world units per second
 const COVER = 0.5; // share of the sky that is cloud (0..1)
 
+const _w = new THREE.Vector3(), _d = new THREE.Vector3();
+/** The sheet lies only a little over the ground. A camera that comes down to it (zoomed in) looks at it so steeply from above that the part of the sheet in front of the near plane is cut away:
+ *  the shade then ends in a hard horizontal edge across the picture. Below the height where the steepest ray of the view meets the sheet beyond the near plane the shade is off, above twice that it is whole. */
+function heightFade(cam, mesh) {
+  if (!cam) return 1;
+  mesh.getWorldPosition(_w); cam.getWorldDirection(_d);
+  const steep = Math.asin(Math.min(1, Math.max(-1, -_d.y))) + (cam.fov * Math.PI) / 360, need = cam.near / Math.max(0.1, Math.sin(Math.min(1.5, steep)));
+  return Math.min(1, Math.max(0, (cam.position.y - _w.y) / need - 1));
+}
+
 /** parent: the group of the field; y: height of the sheet; a, b: two opposite corners of the field in world units. */
 export function cloudShade(parent, y, a, b) {
   const sx = Math.abs(b.x - a.x), sz = Math.abs(b.z - a.z), cx = (a.x + b.x) / 2, cz = (a.z + b.z) / 2;
@@ -34,8 +44,8 @@ export function cloudShade(parent, y, a, b) {
   return {
     mesh,
     /** sec: running time in seconds; on: false hides the shade (analysis view, another skin). Fades in and out over about a second. */
-    draw(sec, on = true) {
-      const want = on && HQ.on && !PERF.on ? 1 : 0, dt = Math.min(0.1, Math.max(0, sec - last)); last = sec;
+    draw(sec, on = true, cam = null) {
+      const want = on && HQ.on && !PERF.on ? heightFade(cam, mesh) : 0, dt = Math.min(0.1, Math.max(0, sec - last)); last = sec;
       k += Math.sign(want - k) * Math.min(Math.abs(want - k), dt * 1.2);
       mesh.visible = k > 0.001; mat.uniforms.uK.value = k; mat.uniforms.uT.value = sec;
     },

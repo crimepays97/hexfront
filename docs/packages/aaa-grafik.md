@@ -148,3 +148,30 @@ Ein Punkt gilt erst als fertig mit gemessener Bildzeit und Vorher/Nachher-Bild.
 - `npx vitest run` grün, `node test/hq-geo.mjs`, `node test/hq-switch.mjs`, `node test/hq-game.mjs <ordner>`.
 - Normal- und Performance-Modus unverändert.
 - Karte `aaa-grafik` in `public/changes.json`, Changelog je VERSION, VERSION hochgezählt.
+
+## Nacharbeit ab 19.12.2026 (Ben: Fable orchestriert, Sonnet baut)
+
+Stand 19.12.2026: fünf Sonnet-Agenten bessern die Mängel aus `aaa-grafik/bildabnahme-1.md` nach. Im Stamm sind: Fahrzeug-Materialien (wieder an), Glas, Schärfentiefe (wieder an, in der Folgen-Ansicht aus), Linse, Sonnenstrahlen, Explosionen, Wrack-Feuer. Noch in Arbeit: Schusslicht, Öl, Staub, Leistungstest im Grafik-Menü.
+
+### Geplant: Feuer und Flammen überarbeiten (Ben 19.12.2026: „aktuell noch sehr hässlich“)
+
+- **Problem:** Feuer und Flammen sehen in mehreren Szenarien schlecht aus: Wrack-Feuer ist ein weicher Klecks ohne Kontur, Bodenfeuer aus dem älteren Spielcode hat spitze flache Flammen, weitere Stellen sind ungeprüft.
+- **Intent:** Feuer soll überall im Spiel glaubwürdig und einheitlich aussehen.
+- **Goal:** Eine Sonnet-Sitzung überarbeitet Feuer und Flammen in allen Szenarien und belegt jedes mit Vorher- und Nachher-Bild, nah und in der Normalansicht.
+- **Szenarien (Mindestliste, die Sitzung ergänzt, was sie im Code findet):** brennendes Wrack, Fahrzeug unter 20 % Leben (brennt), Molotow-Feuer, Scorcher- und Lobster-Flammenstrahl, Bodenfeuer nach Bombe und Luftschlag, Feuerball der Explosionen, Lagerfeuer am Rebellen-Hauptgebäude, Feuerstellen und Lehmöfen in der Stadt, Verstrahlung/Brand nach der Atombombe.
+- **Regeln:** nur Darstellung (nichts in `sim.js`/`rt.js`), Performance-Modus beachten (`PERF.on`: kein Feuer-Effekt), HQ und Normal getrennt prüfen, Kosten je Effekt messen, kein Download ohne Bens Ja.
+- **Status:** geplant, startet nach dem Zusammenführen der fünf laufenden Nachbesserungen (die Dateien `smoke.js`, `blast.js`, `dyn-light.js` dürfen nicht doppelt bearbeitet werden).
+
+### Weitere offene Punkte aus der Abnahme vom 19.12.2026
+
+- Harte waagerechte Kante im Bild (über der Linie heller Schleier, darunter nicht), gesehen in `pbr/bsv-near-on.jpg` und `blast/bomb-on-2.jpg`: Ursache unbekannt, per Ausschlussverfahren suchen.
+- Weißer flacher Ring bei der Bombe (`bomb-fx.js`) und spitze Bodenflammen (`render3d.js`) stammen aus dem älteren Spielcode: Entscheidung von Ben offen, ob sie im HQ-Modus ausgeblendet werden.
+- Nicht gestartet: Kontaktschatten stärker, Nicken der Fahrzeuge beim Bremsen, Brandspuren an Häusern, Beleg für Kantenglättung und Hitzeflimmern.
+
+### Stand 19.12.2026 nach der Nacharbeit (V441, lokal im Zweig `aaa-grafik`)
+
+Zusammengeführt: sieben Sonnet-Zweige (`aaa5/mat`, `post`, `boom`, `menu`, `light`, `fire`, `seam`) und `origin/staging` (V440). Feuer läuft in neun von elf Szenarien über `public/flame-kit.js` (Tabelle: `aaa-grafik/feuer.md`). Die waagerechte Bildkante kam von den Wolkenschatten (`cloud-shade.js`) und ist behoben, Prüfung `test/hq-seam.mjs`.
+
+Geprüft auf dem zusammengeführten Stand: `npx vitest run` 619/619, `hq-fx` ok, `hq-switch` ok, `hq-geo` `c5ccd199`, `hq-leak` Exit 0, `hq-seam` ok.
+
+Offen: Atombombe und HQ-Feuerball nicht auf dem Flammen-Baustein; kastenförmiger Block am Ziel des Flammenstrahls; Staub beim Einschlag als weiche Scheibe; weiße Streifen am Boden im HQ-Modus (Ursache ungeklärt); Rauchsäule über dem Wrack im Schlussbild kaum sichtbar; HQ-Kosten ohne Last nicht nachgemessen (Grafik-Test: HQ Median 29 ms unter Last); `bildabnahme-1.md` nicht neu bewertet; nicht gestartet: Kontaktschatten, Nicken beim Bremsen, Brandspuren, Beleg für Kantenglättung und Hitzeflimmern.
