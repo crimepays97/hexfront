@@ -5080,6 +5080,17 @@
       ],
       "history": [
         {
+          "id": "punkte-wieder-voll",
+          "version": 465,
+          "theme": "Spielregeln",
+          "icon": "🎯",
+          "title": "Punkte wieder voll",
+          "what": "Die Punkteanzeige zeigt wieder die echten Werte: Ziel 4.000, ein Haus gibt pro Tick (20 s) einen Punkt, mit Mehrheitsbonus ×1,1 und ×1,2. Die Teilung durch 40 aus V434 ist zurückgenommen (Leiste, Pluszeichen, Siegerzeile).","try": "Ein Match spielen und die Punkteleiste oben ansehen.",
+          "why": "Bene: Punktesystem von gestern rückgängig.",
+          "details": [],
+          "commits": []
+        },
+        {
           "id": "boss-versteck-ziel",
           "version": 464,
           "theme": "Kartell",
