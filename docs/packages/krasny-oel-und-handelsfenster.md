@@ -2,7 +2,7 @@
 
 **Problem:** Krasny Vektor lebte von Geld pro Sekunde wie alle; die Eigenschaften „+25 % Ölverbrauch" und „Arbeiter 250 $/s" sind sinnlos, seit jede Fraktion ein eigenes Einheiten-Set hat. Die Fenster von Ölbohrturm und Chipfabrik waren winzig (300 px, zwei Knöpfe). Die Arbeiter-Karte zeigte noch die alte Blockfigur.
 **Intent:** Krasny soll rein vom Öl leben (Ben 19.12.2026). Die Handelsfenster sollen manuell steuerbar und verständlich sein.
-**Goal:** Krasny hat 0 $/s, Arbeiter +2 % Öl (addiert, höchstens +100 %), Öl 20-fach wert, Fahrzeuge +50 % Ölverbrauch direkt auf der Einheit. Ein gemeinsames Fenster für Öl und Chips mit Prozent-Umschalter und Erlös-Vorschau. Arbeiterkarte zeigt den gelenkigen Hofarbeiter.
+**Goal:** Krasny hat 0 $/s, Arbeiter +2 % Öl (addiert, höchstens +100 %), Öl 25-fach wert (seit V500, vorher 20), Fahrzeuge +50 % Ölverbrauch direkt auf der Einheit. Ein gemeinsames Fenster für Öl und Chips mit Prozent-Umschalter und Erlös-Vorschau. Arbeiterkarte zeigt den gelenkigen Hofarbeiter.
 
 ## Plan und Stand
 1. Regeln: `factions.js` (`noIncome`, `workerOil`, `oilSell`; `pay` und `fuel` als Fraktionswerte entfernt), `rt.js` (`oilMul`, `oilRate`, `oilPriceOf`, `rate`, `workerYield`), `rt-bot.js` (Arbeiter-Rechnung), Texte in Fraktionskarte, `units-menu.js`, `card-tip.js`, `yard.js`. **Fertig.**
