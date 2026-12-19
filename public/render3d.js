@@ -30,6 +30,7 @@ import { createNukeFx } from './nuke-fx.js';
 import { createFalloutFx } from './fallout-fx.js';
 import { createBombFx } from './bomb-fx.js';
 import { createMolotovFx } from './molotov-fx.js';
+import { attachFlames, flamesBegin, flamesEnd, flamesSetHq, flameFire, flamePuff } from './flame-kit.js'; // one flame look for every fire (docs/packages/aaa-grafik/feuer.md)
 import { createRocketFx } from './rocket-fx.js';
 import { GUN_LENGTH } from './model-heli.js';
 import { tyreTracks } from './tyre-tracks.js';
@@ -632,6 +633,8 @@ export function createRenderer(cv) {
   const ringMat = () => new THREE.MeshBasicMaterial({ color: 0xffebbe, transparent: true, depthWrite: false, side: THREE.DoubleSide });
   const shells = new Map();
   const strikeFx = createStrikeFx(dyn), gunshipFx = createGunshipFx(dyn), nukeFx = createNukeFx(dyn), falloutFx = createFalloutFx(dyn), molotovFx = createMolotovFx(dyn, f2w); // the fire of the Molotov thrower (molotov-fx.js)
+  attachFlames(dyn, { hq: HQ.on }); // the flames of every fire: one instanced mesh, empty (and not drawn) while nothing burns or in the performance mode
+  const flameAt = (x, y, h, size, power, dt) => { if (!PERF.on) { const p = f2w(x, y, h); flameFire(p.x, p.y, p.z, size * WS, power, dt); } }; // a fire at a field point: size = radius of its foot (field units), power 1 = a wreck
   const bombFx = createBombFx(dyn, f2w, (...a) => flashLight(...a)); // the bomber's bombs and their explosions (bomb-fx.js)
   const rocketFx = createRocketFx(dyn, f2w, (...a) => flashLight(...a)); // the rockets of the Babushka (rocket-fx.js)
   const shot = createShotFx({ dyn, unitMap, flash: (...a) => flashLight(...a) }); // muzzle anchors, flashes, tracers, casings, impacts (shot-fx.js)
@@ -915,7 +918,7 @@ export function createRenderer(cv) {
         e.g.scale.setScalar((1 + (5 * f.l) / 0.1) * 2.2 * WS * 1.6);
       }
     }
-    if (S.ph === 'bat' && !window.__hqSmoke) for (const w of WR) if (w.fire && Math.random() < 0.4) PT.push({ x: w.x + (Math.random() - 0.5) * 20, y: w.y + (Math.random() - 0.5) * 14, vx: (Math.random() - 0.5) * 10, vy: -8 - Math.random() * 8, h: 12, vh: 50, l: 0.6, m: 0.6, s: 13, k: 1, burn: 1 });
+    if (S.ph === 'bat' && !window.__hqSmoke) for (const w of WR) if (w.fire) flameAt(w.x, w.y, 4, 12, 1, dt); // flame-kit.js (the high-quality mode: hq-fx/smoke.js)
     if (S.ph === 'bat' && !window.__hqSmoke) for (const w of WR) if (Math.random() < 0.12) PT.push({ x: w.x + (Math.random() - 0.5) * 6, y: w.y, vx: 6 + (Math.random() - 0.5) * 8, vy: -14 - Math.random() * 10, l: 2.2, m: 2.2, s: 4, k: 0 });
     // particles: smoke (dark, rises) and fire (additive); positions in field units, one per sprite
     const kd = Math.pow(0.93, dt * 60);
@@ -931,6 +934,7 @@ export function createRenderer(cv) {
       const s = parts[i], p = PT[i];
       if (!p) { s.visible = false; continue; }
       const t = p.l / p.m, m = s.material;
+      if (p.burn) { s.visible = false; const q = f2w(p.x, p.y, p.h); flamePuff(q.x, q.y, q.z, Math.max(0, p.s * t) * WS, 1 - t, p.sd ??= Math.random() * 50, 1, 0.95); continue; } // fire: a torn ball of fire of flame-kit.js (hot core, orange, dark red, out)
       s.visible = true; s.position.copy(f2w(p.x, p.y, p.h));
       s.scale.setScalar(Math.max(0, p.s * (p.k ? t : 1 + (1 - t) * 2.5)) * 2 * WS);
       if (p.burn) { m.blending = THREE.NormalBlending; m.color.setRGB(1, 0.12 + 0.38 * t, 0.01); m.opacity = 0.45 + 0.5 * t; } // flames must show on the light floor
@@ -1127,7 +1131,7 @@ export function createRenderer(cv) {
   let resScale = 1;
   const R = {
     setQuality({ scale = 1, shadows = true, hq = false }) {
-      const hqChanged = hq !== HQ.on; HQ.on = hq; resScale = scale;
+      const hqChanged = hq !== HQ.on; HQ.on = hq; resScale = scale; flamesSetHq(hq);
       if (hq !== hqWanted()) { if (!hq) hqBases(basesG, false); hqSet(hq, { anisotropy: renderer.capabilities.getMaxAnisotropy() }).then((ok) => { if (ok) hqBases(basesG, true); }); } // asked of hq-tex.js itself, not of HQ.on: the options set HQ.on before they call this (game.js), so a comparison with HQ.on never saw a change and the surfaces never loaded in the real game (found 18.12.2026) // real surfaces on the buildings (hq-tex.js): fetched on first use, freed when the mode goes off
       sun.castShadow = shadows;
       hqFxSet(hq); // hq-fx: every effect of the high-quality mode goes on or off with it
@@ -1137,7 +1141,7 @@ export function createRenderer(cv) {
       R.resize();
     },
     quality: () => ({ scale: resScale, shadows: sun.castShadow, pixelRatio: renderer.getPixelRatio() }),
-    cam, unitScale: USC, ZMIN, ZMAX, pick, projC,
+    cam, unitScale: USC, ZMIN, ZMAX, pick, projC, flameAt,
     setSeat,
     setBuildings,
     picks,
@@ -1303,6 +1307,7 @@ export function createRenderer(cv) {
         yardCrew.sync(tm, st.workers[tm], yt, camera, ME);
         yardLife.sync(tm, { oil: oil[tm], chip: extra[0][tm], lab: extra[1][tm], sat: extra[2][tm], meth: !!(extra[4] && extra[4][tm]), gnss: !!(st.gnss && st.gnss[tm]), dry: !!(y && y.dry[tm]), works: y ? y.works[tm] : null }, yt, camera, ME);
       }
+      flamesBegin(dt, now / 1000, camera.position);
       syncFx(S, ME, PT, CR, WR, dt);
       for (const l of debris.update(dt, now)) if (PT.length < 520) for (let i = 0; i < (l.big ? 5 : 2); i++) PT.push({ x: l.x + (Math.random() - 0.5) * 14, y: l.y + (Math.random() - 0.5) * 10, vx: (Math.random() - 0.5) * 30, vy: -4 - Math.random() * 8, h: 4, vh: 14 + Math.random() * 16, l: 0.9, m: 0.9, s: l.big ? 22 : 12, c: '201,176,135' }); // a puff of dust where a piece first hits the ground
       debris.landed.length = 0;
@@ -1319,6 +1324,7 @@ export function createRenderer(cv) {
       falloutFx(S.ph === 'bat' ? st.fallout : null, st.tick, now);
       molotovFx.update(S.ph === 'bat' ? st.fires : null, st.ctick || 0, now, st.fogAt);
       bombFx.update(now, shot.slow); rocketFx.update(now, shot.slow);
+      flamesEnd();
       gunshipFx(S.ph === 'bat' ? st.gunship : null, ME, (a, c, q) => { if (PERF.on) return; beam(glowBeams, a, c, 4 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 1.5 * q * WS); });
       if (S.ph === 'bat' && S.bu && !shot.bullets(S.bu, dt * shot.slow) && !PERF.on) for (const b of S.bu) { // the former beams, only with ?fxold=1
         const a = f2w(b.x - b.vx * b.tl, b.y - b.vy * b.tl, b.z - (b.vz || 0) * b.tl), c = f2w(b.x, b.y, b.z);
