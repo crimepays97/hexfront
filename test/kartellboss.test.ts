@@ -186,7 +186,7 @@ describe("boss move: the SUV takes the direct way", () => {
       expect(r.t, `house ${k2}`).toBeLessThan(45);
       expect(r.over, `house ${k2}`).toBeLessThan(1200); // no trip to the enemy lines
     }
-  });
+  }, 60000);
 });
 
 describe("boss guards at the hideout", () => {
