@@ -230,6 +230,9 @@ body.menu #hud{z-index:12}
 #units .um-all summary{cursor:pointer;color:#9fb2c1;font-size:16px;letter-spacing:.06em;padding:6px 0}
 #units .um-all summary:hover{color:#fff}
 #units .um-all .um-rg{margin-top:12px;--fc:#ffcc55}
+#units .um-props{display:flex;flex-wrap:wrap;gap:8px}
+#units .um-props span{padding:6px 12px;background:#1d2832;border:1px solid color-mix(in srgb,var(--fc) 35%,transparent);border-left:3px solid var(--fc);font-size:15px;color:#e6eef4}
+#units .um-none{margin:0 0 6px;color:#8fa3b3;font-size:16px}
 #units .um-empty{color:#8fa3b3;font-size:18px}
 /* gemeinsame Karten (Befestigungen, Taktik) */
 #units .um-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
