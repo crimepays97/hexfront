@@ -234,5 +234,5 @@ body:has(#scorebox:not([hidden])) #wspect{top:150px}
 #scorebox .sc-prog.me .sc-track i{margin-left:0}
 #scorebox .sc-prog.foe .sc-track{direction:rtl}
 #scorebox .sc-track{background:rgba(255,238,190,.12)}
-#console:not(.flat){cursor:grab}
+#console .c-head{cursor:grab}
 #console.dragging{cursor:grabbing}

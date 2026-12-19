@@ -129,8 +129,8 @@ export function layout() {
 
 export function mount() {
   const c = document.getElementById('console');
-  if (!c.dataset.drag) { c.dataset.drag = '1'; draggable(c, 'console', '#console'); } // the resources can be moved like the other panels (Ben 19.12.2026)
-  c.innerHTML = '<div class="cpanel" id="cMain"><div id="cStat">' +
+  if (!c.dataset.drag) { c.dataset.drag = '1'; draggable(c, 'console', '.c-head'); } // the resources can be moved like the other panels (Ben 19.12.2026)
+  c.innerHTML = '<div class="cpanel" id="cMain"><div class="hb-tick c-head"><span class="hb-tl">' + (document.documentElement.lang === 'en' ? 'Resources' : 'Ressourcen') + '</span></div><div id="cStat">' +
     '<div id="tick" data-mode="idle"><i id="wheel" aria-hidden="true"></i><div id="tickT"></div></div></div>' +
     '<div id="oilbox"><div class="rbox"><canvas id="oilCv" role="img"></canvas><div class="rinc" id="oilInc"></div></div><div class="rbox"><canvas id="chipCv" role="img"></canvas><div class="rinc" id="chipInc"></div></div><div class="rbox" id="shardBox" hidden><canvas id="shardCv" role="img"></canvas><div class="rinc" id="shardInc"></div></div></div>' +
     '<div id="cMoney"><canvas id="moneyCv" role="img"></canvas><div id="cInc"><span id="incBonus" hidden></span><span id="incT"></span></div></div></div>';

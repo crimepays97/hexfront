@@ -7,7 +7,9 @@ const MIN_SEEN = 56; // at least this much of a panel must stay on the screen (i
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { saved = {}; }
 const els = new Map(); // id -> element
-const store = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* private mode: the shift lasts for this visit only */ } };
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* private mode: the shift lasts for this visit only */ } dispatchEvent(new Event('hf-layout-change')); };
+/** True as soon as any panel is not at its original place (the reset button turns yellow). */
+export const isMoved = () => Object.keys(saved).length > 0;
 const zoomOf = (el) => { const w = el.offsetWidth; return w ? el.getBoundingClientRect().width / w || 1 : 1; };
 
 /** Sets the shift (in the panel's own pixels). */

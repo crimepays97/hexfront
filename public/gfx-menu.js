@@ -4,7 +4,7 @@
 // game.js calls initGfxMenu(OPT, gfx, store) once from initOptions(); benchmark.js uses setLevel() to try the levels without storing them.
 import { PERF, HQ } from './perf.js';
 import { LEVELS } from './gfx-bench-logic.js';
-import { resetLayout } from './winmgr.js';
+import { resetLayout, isMoved } from './winmgr.js';
 
 const TEXT = {
   de: { title: 'Grafik', perf: 'Performance', normal: 'Normal', hq: 'HQ', tip: 'Grafik-Stufe: Performance, Normal oder HQ (High Quality)', reset: 'UI zurücksetzen', resetTip: 'Alle Fenster und Leisten zurück an ihren Standardplatz' },
@@ -58,6 +58,8 @@ export function initGfxMenu(OPT, gfx, store) {
   tools.insertBefore(box, tools.firstChild);
   const rb = document.createElement('button'); rb.id = 'uiResetBtn'; rb.type = 'button'; rb.onclick = () => resetLayout(); // next to the graphics menu (Ben 19.12.2026)
   box.after(rb);
+  const mark = () => rb.classList.toggle('moved', isMoved()); // yellow as soon as something is not at its original place
+  addEventListener('hf-layout-change', mark); addEventListener('hf-layout-reset', mark); mark();
   const btn = box.querySelector('#gfxBtn'), menu = box.querySelector('#gfxMenu');
   const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
   const paint = () => {

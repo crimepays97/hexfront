@@ -65,7 +65,6 @@ html:root[data-skin="desert"] #ywh .ywin .tw-go:not(:disabled):hover{background:
 /* resources: flat plate, small grip like the bars */
 #console .cpanel{padding:6px 8px}
 #console{gap:5px}
-#console::before{content:'';display:block;width:15px;height:10px;margin:0 0 -2px 2px;opacity:.55;color:#b9a67c;background:radial-gradient(circle,currentColor 1.1px,transparent 1.6px) 0 0/5px 5px}
 #ywh .ywin{scrollbar-width:thin;scrollbar-color:#8a7440 rgba(0,0,0,.32)}
 #ywh .ywin::-webkit-scrollbar{width:8px}
 #ywh .ywin::-webkit-scrollbar-track{background:rgba(0,0,0,.32)}
