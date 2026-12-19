@@ -5080,6 +5080,17 @@
       ],
       "history": [
         {
+          "id": "abspann-sieger-sofort",
+          "version": 466,
+          "theme": "Abspann",
+          "icon": "🏆",
+          "title": "Sieger sofort gekürt",
+          "what": "Gleich nach Spielende wird der Sieger nach Punkten gekürt, bevor der Rest des Abspanns abläuft. Dazu stehen die Punkte beider Seiten von 4.000 (z. B. 3.200 : 1.800 von 4.000) und ein Verhältnisbalken da. Die Anzeige verschwindet nach gut vier Sekunden.","try": "Ein Match beenden und den Abspann ansehen.",
+          "why": "Bene: Sieger direkt küren, Punkteverhältnis zeigen.",
+          "details": [],
+          "commits": []
+        },
+        {
           "id": "punkte-wieder-voll",
           "version": 465,
           "theme": "Spielregeln",
