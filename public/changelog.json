@@ -2,7 +2,7 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
-      "v": 482,
+      "v": 483,
       "date": "2026-12-19",
       "live": false,
       "items": [
@@ -14,7 +14,7 @@
       ]
     },
     {
-      "v": 481,
+      "v": 482,
       "date": "2026-12-19",
       "live": false,
       "items": [
@@ -26,7 +26,7 @@
       ]
     },
     {
-      "v": 480,
+      "v": 481,
       "date": "2026-12-19",
       "live": false,
       "items": [
@@ -38,7 +38,7 @@
       ]
     },
     {
-      "v": 479,
+      "v": 480,
       "date": "2026-12-19",
       "live": false,
       "items": [
@@ -50,7 +50,7 @@
       ]
     },
     {
-      "v": 478,
+      "v": 479,
       "date": "2026-12-19",
       "live": false,
       "items": [
@@ -78,6 +78,18 @@
           "k": "chg",
           "de": "Splash-Schaden zeigt sich als dünne rote Strichlinie mit Lichtschein statt dickem Kreis.",
           "en": "Splash damage shows as a thin red dashed line with a glow instead of a thick circle."
+        }
+      ]
+    },
+    {
+      "v": 478,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "fix",
+          "de": "Kino-Kamera ohne Stufen: Ort, Zoom, Neigung und Drehung gleiten weich.",
+          "en": "Cinema camera without steps: place, zoom, tilt and heading glide smoothly."
         }
       ]
     },
