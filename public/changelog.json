@@ -18,7 +18,9 @@
         { "k": "new", "de": "Fenster wie unter Windows: Öl-, Chip-, Forschungsfenster verschieb- und anpinnbar, bleiben offen.", "en": "Windows-style: oil, chip and research windows can be dragged and pinned to stay open." },
         { "k": "new", "de": "Einheiten-, Befestigungs-, Taktik-, Gebäude-Leiste und Ressourcen verschiebbar; Knopf „UI“ setzt zurück.", "en": "Unit, fortification, tactic and building bars and resources can be moved; the UI button resets." },
         { "k": "chg", "de": "Einheitenleiste: Tiers immer offen als Zeilen, Ressourcen gerade statt schräg, schlanker einheitlicher Look.", "en": "Unit bar: tiers always open as rows, resources straight instead of tilted, slim shared look." },
-        { "k": "new", "de": "Hauptgebäude als eigene Karte ganz links im Gebäudemenü: öffnet die Forschung.", "en": "Head quarters as its own card at the far left of the building menu: opens research." }
+        { "k": "new", "de": "Hauptgebäude als eigene Karte ganz links im Gebäudemenü: öffnet die Forschung.", "en": "Head quarters as its own card at the far left of the building menu: opens research." },
+        { "k": "chg", "de": "Waffenfabrik heißt jetzt überall Fahrzeugfabrik.", "en": "The weapons factory is now called vehicle factory everywhere." },
+        { "k": "chg", "de": "Gebäudekarten zeigen die Bauten deiner Fraktion, Hauptgebäude mit eigenem Bild.", "en": "Building cards show your faction's buildings, the head quarters with its own picture." }
       ]
     },
     {

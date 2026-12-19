@@ -497,9 +497,9 @@ export const moduleAt = (name, team) => {
 // Both bases, the ground fence and posts. Static parts are merged per material.
 // factories: level of each team's weapons factory, 0 = none; ecos: who has an economy building
 /** One yard building at level 1 for the picture on its card: the whole base plus where this site's pad lies (the camera clips the rest away). */
-export function siteModel(key) {
-  const { root } = buildBases(0, [1, 0], [true, false], [true, false], [true, false], [0, 0], [true, false]), air = key === 'air', { back, side } = air ? WORKS.airfield : key === 'fact' ? WORKS.factory : YARD[key];
-  return { root, at: f2w(-back, H / 2 + side), half: (air ? 230 : 122) * S * YARD_SCALE };
+export function siteModel(key, fac = null) { // fac: the player's faction, so the picture shows ITS works and head quarters (Ben 19.12.2026)
+  const { root } = buildBases(0, [1, 0], [true, false], [true, false], [true, false], [0, 0], [true, false], [fac, null], [1, 0], [true, false]), air = key === 'air', { back, side } = key === 'hq' ? HQ : air ? WORKS.airfield : key === 'fact' ? WORKS.factory : YARD[key];
+  return { root, at: f2w(-back, H / 2 + side), half: (air ? 230 : key === 'hq' ? 165 : key === 'fact' ? 170 : 122) * S * YARD_SCALE };
 }
 export function buildBases(...args) {
   TINT = skin() === 'desert';
