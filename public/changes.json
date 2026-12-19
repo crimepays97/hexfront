@@ -3,6 +3,27 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "kamera-modi-1-bis-4",
+      "status": "test",
+      "version": 468,
+      "theme": "Oberfläche",
+      "icon": "🎥",
+      "title": "Kamera-Modi auf den Tasten 1 bis 4, Einheiten-Hotkeys entfernt",
+      "what": "Die Tasten 1 bis 4 und vier Knöpfe oben links schalten die Kamera: 1 Normal, 2 Analyse, 3 Action, 4 Kino. Action schwebt von selbst dorthin, wo gerade Schaden entsteht, sonst zur vordersten eigenen Einheit, und wechselt den Ort frühestens alle 5 Sekunden. Kino zeigt nahe Kamerafahrten mit langsamer Drehung auf die härtesten Treffer der letzten Sekunden. Die alten Hotkeys 1 und 2 für Einheiten (Hoodlum, Schütze) sind weg.",
+      "try": "Im Kampf 3 drücken: die Kamera fährt zu den Gefechten und bleibt je mindestens 5 Sekunden. 4 drücken: nahe Einstellungen auf Explosionen. 1 drücken: zurück zur Normalansicht. Mausrad, Ziehen oder WASD beenden Action und Kino. Bei schmalen Fenstern stehen die Knöpfe untereinander unter dem Menü-Knopf.",
+      "why": "Ben: Kamera-Modi statt Einheiten-Hotkeys, sichtbar als Knöpfe wie die Analyse.",
+      "details": [
+        "Schaden heißt: eine Einheit hat Lebenspunkte verloren (auch tödliche Treffer); Treffer in der Nähe zählen zusammen.",
+        "Kino nimmt die härtesten Treffer der letzten 6 Sekunden, sonst den Action-Ort; ein Schnitt dauert 6 Sekunden mit Heranfahren und Drehung.",
+        "Beenden: Taste 1, Esc, Mausrad, Ziehen, WASD, Q, E, R, F oder Pfeiltasten (Taste 1 stellt die Standardansicht wieder her).",
+        "Gebäude-Schaden zählt noch nicht als Treffer, nur Einheiten und Befestigungen; Explosionen ohne Einheitenschaden löst die KI nicht aus.",
+        "Die genauen 5 Sekunden, die Kino-Dauer von 6 Sekunden und alles Weitere an Kamerawerten hat die KI gewählt."
+      ],
+      "commits": [],
+      "created": "2026-12-19T15:17:25+01:00",
+      "updated": "2026-12-19T15:17:25+01:00"
+    },
+    {
       "id": "doppelklick-hervorheben",
       "status": "test",
       "version": 467,

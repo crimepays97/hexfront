@@ -50,7 +50,7 @@ import{cardPrice,chipPrice,FORT_CARDS,unitPrice,unitChips,unitScrap}from'./rt-ca
 import{createSession}from'./rt-session.js';
 import{idbStore}from'./snap-store.js';
 import{botDue,botPeriod,botPlan,botReact}from'./rt-bot.js';
-import{hotbar,hotbarClick,HOTKEY}from'./hotbar.js';
+import{hotbar,hotbarClick}from'./hotbar.js';
 import{fortbar,fortbarClick,tacbar}from'./fortbar.js';
 import{update as tabUpdate}from'./tablet.js';
 import{FLAT_BELOW}from'./console.js';
@@ -167,12 +167,34 @@ function menuBtn(){const t='☰ '+(MBASK?(LANG==='de'?'Match verlassen?':'Leave 
 MB.onclick=()=>{if(MBASK||SEAT===null||SESS.ph!=='play'||SESS.replaying)return toMenu();MBASK=setTimeout(()=>{MBASK=0;menuBtn()},3000);menuBtn()};
 // ---------- analysis view: the model view of the briefing at the end, on demand (button beside the menu button, top left) ----------
 // Everything fogged stays out of it: the scene never holds enemy units, buildings or wrecks under the fog (HID, fogMask), the model view only redraws what is there.
-const VB=document.createElement('button');VB.id='viewbtn';VB.type='button';VB.hidden=true;document.body.append(VB);let SIMV=false,VBW=-1,VBT='';
-function setSimV(on){if(on===SIMV)return;SIMV=on;if(!TALLY&&!HL&&!GUNV)R.sim(on?1:0);VB.classList.toggle('on',on);VB.setAttribute('aria-pressed',on?'true':'false')}
-VB.onclick=()=>setSimV(!SIMV);
-function viewBtn(b){const ok=!!GAME&&!!b&&S.ph==='bat'&&!b.over&&!TALLY&&!HL&&!GUNV;if(!ok&&SIMV)setSimV(false);VB.hidden=!ok;if(!ok)return;
-const t='◧ '+(LANG==='de'?'Analyse':'Analysis');if(t!==VBT){VBT=t;VB.textContent=t;VB.title=LANG==='de'?'Modellansicht: hebt die Einheiten hervor':'Model view: makes the units stand out'}
-const w=MB.offsetWidth;if(w!==VBW){VBW=w;VB.style.left=(MB.offsetLeft+w+8)+'px'}}
+const VB=document.createElement('button');VB.id='viewbtn';VB.type='button';VB.hidden=true;document.body.append(VB);let SIMV=false,VBSIG='';
+// camera modes (keys 1 to 4, buttons top left): 1 normal, 2 analysis (model view), 3 action (the camera floats to where damage happens, else to the foremost own unit; a place is kept 5 s at least), 4 cinema (close shots of the hardest hits, slow orbit)
+let CAMM=1;const CBS=[1,3,4].map(n=>{const e=document.createElement('button');e.className='cambtn';e.type='button';e.hidden=true;e.dataset.m=n;e.onclick=()=>setCamMode(n);document.body.append(e);return e});
+const CAMBTN={1:CBS[0],2:VB,3:CBS[1],4:CBS[2]};
+function setSimV(on){if(on===SIMV)return;SIMV=on;if(!TALLY&&!HL&&!GUNV)R.sim(on?1:0)}
+function camPaint(){for(const m of[1,2,3,4]){const e=CAMBTN[m];e.classList.toggle('on',m===CAMM);e.setAttribute('aria-pressed',m===CAMM?'true':'false')}}
+function setCamMode(m,keep){if(m===2&&CAMM===2)m=1;if(m===CAMM)return;const was=CAMM;CAMM=m;setSimV(m===2);CAMA.hold=0;CAMA.shot=-1;if(m>2)CAMA.yaw0=R.cam.yawT;if(was>2&&m<3&&!keep)dispatchEvent(new KeyboardEvent('keydown',{key:'Home'}));camPaint()}
+VB.onclick=()=>setCamMode(2);
+// damage seen per frame: a hit is where a unit lost hit points (w = how many)
+const CAMA={seen:new Map(),hits:[],hold:0,x:0,y:0,shot:-1,t0:0,yaw0:0,tilt:0.5};
+function camHits(b,now){const sn=CAMA.seen;for(const u of b.units){if(u.home||u.ghost||HID.has(u)){sn.delete(u.id);continue}const p=sn.get(u.id);if(u.dead){if(p>0)CAMA.hits.push({x:u.x,y:u.y,w:p,t:now});sn.delete(u.id);continue}if(p!==undefined&&u.hp<p-.5)CAMA.hits.push({x:u.x,y:u.y,w:p-u.hp,t:now});sn.set(u.id,u.hp)}CAMA.hits=CAMA.hits.filter(h=>now-h.t<9000)}
+// the place with the most damage in the last 3.5 s (weighted, neighbours within 450 count together); null when it is quiet
+function camHot(now,span){let best=null,bs=0;for(const h of CAMA.hits){if(now-h.t>span)continue;let sc=0,sx=0,sy=0;for(const g of CAMA.hits){if(now-g.t>span||Math.hypot(g.x-h.x,g.y-h.y)>450)continue;const w=g.w*(1-(now-g.t)/(span*1.3));sc+=w;sx+=g.x*w;sy+=g.y*w}if(sc>bs){bs=sc;best={x:sx/sc,y:sy/sc,w:sc}}}return best}
+function camFront(b){let best=null,f=-1e9;for(const u of b.units){if(u.team!==ME||u.dead||u.home||u.ghost||u.t==='wire'||HID.has(u)||UNITS[u.t].fixed)continue;const v=ME===0?u.x:-u.x;if(v>f){f=v;best=u}}return best?{x:best.x,y:best.y}:null}
+function camAuto(b,now){if(CAMM<3||FOLLOW!==null||!b||!looking())return;camHits(b,now);
+if(CAMM===3){const hot=camHot(now,3500);if(now>=CAMA.hold){const t=hot||camFront(b);if(t){CAMA.x=t.x;CAMA.y=t.y;CAMA.hold=now+5000}}else if(hot&&Math.hypot(hot.x-CAMA.x,hot.y-CAMA.y)<600){CAMA.x+=(hot.x-CAMA.x)*.06;CAMA.y+=(hot.y-CAMA.y)*.06}if(CAMA.hold)R.focus(CAMA.x,CAMA.y,1.9);return}
+// cinema: a shot lasts 6 s; it picks the hardest hit of the last 6 s (else the action place), pushes in slowly and circles
+if(CAMA.shot<0||now-CAMA.t0>6000){const hard=camHot(now,6000)||camFront(b);if(hard){CAMA.shot++;if(CAMA.shot<0)CAMA.shot=0;CAMA.t0=now;CAMA.x=hard.x;CAMA.y=hard.y;CAMA.tilt=[.42,.62,.34][CAMA.shot%3]}}
+if(CAMA.shot>=0){const k=(now-CAMA.t0)/6000;R.focus(CAMA.x,CAMA.y,3.2+1.3*Math.min(1,k));R.orbit(CAMA.yaw0+CAMA.shot*1.7+k*.7,CAMA.tilt)}}
+addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;const m=+e.code.replace('Digit','').replace('Numpad','');if(m>=1&&m<=4&&!VB.hidden){e.preventDefault();setCamMode(m);return}
+if(CAMM>2&&(/^[wasdqerf]$/i.test(e.key)||/^Arrow/.test(e.key)||e.key==='Escape'))setCamMode(1,e.key!=='Escape')});
+addEventListener('wheel',()=>{if(CAMM>2)setCamMode(1,true)},{passive:true});
+cv.addEventListener('mousemove',e=>{if(CAMM>2&&e.buttons&&Math.hypot(e.movementX,e.movementY)>2)setCamMode(1,true)});
+function viewBtn(b){const ok=!!GAME&&!!b&&S.ph==='bat'&&!b.over&&!TALLY&&!HL&&!GUNV;if(!ok&&CAMM!==1)setCamMode(1,true);for(const m of[1,2,3,4])CAMBTN[m].hidden=!ok;if(!ok)return;
+const sig=LANG+MB.offsetWidth+'/'+innerWidth+'/'+[1,2,3,4].map(m=>CAMBTN[m].offsetWidth).join(',');if(sig!==VBSIG){VBSIG=sig;const de=LANG==='de',tx={1:['Normal','Normal'],2:['Analyse','Analysis'],3:['Action','Action'],4:['Kino','Cinema']},tt={1:['Normale Ansicht','Normal view'],2:['Modellansicht: hebt die Einheiten hervor','Model view: makes the units stand out'],3:['Die Kamera schwebt dorthin, wo gerade Schaden entsteht (sonst zur vordersten eigenen Einheit)','The camera floats to where damage happens (else to the foremost own unit)'],4:['Kinomodus: nahe Kamerafahrten und Detailsichten von Explosionen','Cinema: close camera runs and detail shots of explosions']};
+for(const m of[1,2,3,4]){const e=CAMBTN[m];e.textContent=m+' '+tx[m][de?0:1];e.title=tt[m][de?0:1]+' ['+m+']'}
+// wide window: the four buttons stand beside the menu button; a narrower one would hide the score panel in the middle, so they stack in a column below the menu button
+const row2=innerWidth<1320;let x=row2?MB.offsetLeft:MB.offsetLeft+MB.offsetWidth+8,y=MB.offsetTop+MB.offsetHeight+24;for(const m of[1,2,3,4]){const e=CAMBTN[m];e.style.left=x+'px';e.style.top=row2?y+'px':'';if(row2)y+=e.offsetHeight+6;else x+=e.offsetWidth+8}camPaint()}}
 const winnerName=()=>SESS.winner===0||SESS.winner===1?nameOf(SESS.winner):'';
 function showEnded(done){endedShow({lang:LANG,replayDone:done,winner:winnerName(),onMenu:toMenu,onReplay:()=>{REPDONE=false;if(SESS.startReplay()){resetField();CDW=false}}})}
 function onState(st){const prev=S.ph;if((st.ph==='lobby'||st.ph==='pick'||st.ph==='tac')&&prev==='over')newMatchColors();setFoeColor(st.colors?.[st.seat===1?0:1]);{const me=st.seat===1?1:0,fs=st.flags||[];setFlag(me,fs[me]||selectedDesign());setFlag(1-me,fs[1-me]||null)}SESS.setState(st);S.ph=SESS.ph==='play'?'bat':SESS.ph;
@@ -535,8 +557,7 @@ function spdUpdate(){const show=SESS.ph==='play'&&SEAT!==null;if(SPDB.hidden===s
 const txt='⏩ '+sp+'×'+(mine!==sp?' → '+mine+'×?':(!bot&&foe!==sp?' ('+foe+'×?)':''));if(SPDB.textContent!==txt)SPDB.textContent=txt;
 SPDB.title=LANG==='de'?(mine!==sp?'Tempo '+mine+'×: wartet auf den Gegner':!bot&&foe!==sp?'Der Gegner möchte '+foe+'×: klicken bis '+foe+'× zum Annehmen':'Spieltempo (klicken: 1×, 2×, 3×)'):(mine!==sp?'Speed '+mine+'×: waiting for the opponent':!bot&&foe!==sp?'The opponent wants '+foe+'×: click to '+foe+'× to accept':'Game speed (click: 1×, 2×, 3×)');SPDB.classList.toggle('on',sp>1)}
 addEventListener('keydown',()=>{if(!MUTE)au()});
-// hotkeys of the unit bar: 1 = Hoodlum, 2 = rifleman (Shift: five at once)
-addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;const key=Object.keys(HOTKEY).find(k=>HOTKEY[k]===e.code.replace('Digit','').replace('Numpad',''));if(!key||!live())return;e.preventDefault();const el=HB.querySelector(`[data-card="${key}"]`);const a=el&&hotbarClick(hctx(),el,false);if(!a){poor();return}au();if(e.shiftKey)a.n=5;order(a)});
+// the keys 1 to 4 switch the camera mode (see CAMM); the old hotkeys of the unit bar are gone (Ben 19.12.2026)
 
 // ---------- options: volume and graphics, remembered in this browser ----------
 const MUSIC=createMusic();
@@ -810,7 +831,7 @@ let LFAIL=0;function loopFail(err){LFAIL++;if(LFAIL>3||document.getElementById('
 const FPSEL=document.body.appendChild(Object.assign(document.createElement('div'),{id:'fps'}));FPSEL.style.cssText='position:fixed;left:8px;top:48px;z-index:30;pointer-events:none;font:11px ui-monospace,Consolas,monospace;color:#f3e7c4;background:rgba(20,16,10,.55);padding:2px 6px;border-radius:3px';let fpsN=0,fpsT=performance.now();
 /* performance mode (Bene 18.12.2026): up to 60 pictures a second, but everything animated only moves 20 times a second: every second frame is a `light` one (camera and overlays only, R.camFrame) */
 (function loop(){const now=performance.now(),light=PERF.on&&LASTL!==null&&now-LT<45,cdt=Math.min(.05,(now-LC)/1000);LC=now;const dt=Math.min(.05,(now-LT)/1000);if(!light)LT=now;fpsN++;if(now-fpsT>=500){FPSEL.textContent=Math.round(fpsN*1000/(now-fpsT))+" FPS";fpsN=0;fpsT=now}
-try{if(light){R.camFrame({shk:SHK+JSHK,boom:boomShake(B()),dt:cdt});bars(LASTL);bounties(LASTL);drawArrow();unitWindow()}else{if(document.body.classList.contains('endscene')&&!document.getElementById('svEnd')){document.body.classList.remove('endscene');R.finale(null);R.reset()}frameStep(dt);S.sites=siteList();healFx(B(),dt);lvlFx(B(),dt);const b=B()||DEMO.b;if(!B()&&b)demoCam();fogUpdate(b);gunView();viewBtn(b);{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)&&!(u.ghost&&u.team!==ME)):[];LASTL=L;
+try{if(light){R.camFrame({shk:SHK+JSHK,boom:boomShake(B()),dt:cdt});bars(LASTL);bounties(LASTL);drawArrow();unitWindow()}else{if(document.body.classList.contains('endscene')&&!document.getElementById('svEnd')){document.body.classList.remove('endscene');R.finale(null);R.reset()}frameStep(dt);S.sites=siteList();healFx(B(),dt);lvlFx(B(),dt);const b=B()||DEMO.b;if(!B()&&b)demoCam();fogUpdate(b);gunView();viewBtn(b);camAuto(b,performance.now());{const g=!!b&&!!b.gnss&&b.gnss[ME];if(g&&!GNSS0&&SEAT!==null)radar();else if(!g&&GNSS0&&SEAT!==null&&b&&!b.over)radarOff();GNSS0=g}const L=b?b.units.filter(u=>!u.dead&&!u.home&&!HID.has(u)&&!(u.ghost&&u.team!==ME)):[];LASTL=L;
 R.frame({glows:glowList(b),fac:b?b.factions:null,tun:tunView(b),radar:radarView(b,now),fires:b?b.fires:null,fogAt,TR,S,ME,city:b?b.city:null,dc:b?b.dc:null,hz:b?b.hz:null,hk:SEAT===null?null:ME,ctick:b?b.tick:0,emps:b?b.emps:null,fog:FOG&&FOG.front===undefined?FOG:null,fade:FADE,lang:LANG,workers:b?fogMask(b.workers):[0,0],yard:b?{dry:b.dry||[false,false],works:(b.works||[{},{}]).map((w,i)=>i===ME||!yardHid()?w:{})}:null,speed:SESS.speed||1,air:strikes(b),gunship:gunshipAir(b),nukes:b?b.nukes:null,fallout:b?b.fallout:null,tick:b?b.tick:0,boom:boomShake(b),danger:dangers(b),gnss:b&&b.gnss?[!!b.gnss[0],!!b.gnss[1]]:null,L,CR,WR:FOG?WR.filter(w=>w.team===ME||!fogged(w.x,w.y)):WR,CP:FOG?CP.filter(c=>c.team===ME||!fogged(c.x,c.y)):CP,PT,dt,shk:SHK+JSHK,ring:target()||selRing(),ring2:target()?null:selSight(),glow:!target()&&!!selRing(),sel:!target()&&selRing()?SEL:null,marks:markSet(),ghost:ghost(),ghost2:ghost2()});bars(L);bounties(L);drawArrow();markUi();unitWindow();countdownUi();pauseUi();
 pickSounds();stepSounds();R.setBuildings(b?fogMask(b.oilLv):[0,0],b?[b.chip,b.lab,b.sat,b.airLv,b.methLv||[0,0],b.factLv||[0,0],b.air||[false,false]].map(fogMask):undefined,b?.factions);
 if(now-LUI>250){LUI=now;botTurn();TUT.update();ui()}}}catch(err){console.error(err);loopFail(err)}

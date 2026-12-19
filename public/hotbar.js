@@ -23,8 +23,6 @@ const T = {
 // places the order takes: 1, 3, 5 or 7 by the tier (as queueTotal in rt.js)
 const queueSum = (q) => Object.entries(q || {}).reduce((a, [k, v]) => a + (v > 0 ? v * placesOf(k) : 0), 0);
 
-/** Keyboard shortcuts of the unit bar: the key recruits one (Shift: five). */
-export const HOTKEY = { uzi: '1', ak: '2' };
 
 const TIER_ICON = { 1: CARD_ICON.ak, 2: CARD_ICON.tec, 3: CARD_ICON.kol, 4: CARD_ICON.mas };
 const ROMAN = ['', 'I', 'II', 'III', 'IV'];
