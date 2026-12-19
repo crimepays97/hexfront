@@ -169,9 +169,9 @@
    ]
   },
   {
-   "file": "shell-shock.mp3",
-   "bytes": 342771,
-   "seconds": null,
+   "file": "shell-shock.wav",
+   "bytes": 529244,
+   "seconds": 6,
    "usedBy": [
     "shock-sfx.js"
    ]

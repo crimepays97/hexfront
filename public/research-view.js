@@ -2,6 +2,9 @@
 // Pure HTML-string functions plus the line drawing (SVG over the tree), like yard.js. ctx = { lang, faction, research, study, money, live, lab, airLv, radar }.
 import { pinBtn } from './trade-win.js';
 import { FACTIONS, logoSvg } from './factions.js';
+
+/** Single research cards with their own picture: textures/research/card-<key>.jpg (add the key here together with the file). */
+const CARD_BG = new Set(['opec', 'lazarett', 'gazprom', 'thermo']);
 import { BRANCHES, NEEDS_BUILD, bonusHtml, buildBlock, nodesOf, researchBlock, forkOther, researchCost, researchTime } from './research-tree.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -36,7 +39,7 @@ function nodeHtml(nd, ctx, t) {
   const bk = buildBlock(nd.k, ctx.faction, { fact: 0, air: 0, meth: 0, sat: 0 }); // which building the research needs at all ('' none); met: it stands in a match (the main menu has no match: no mark)
   const bm = bk && (!ctx.live ? '' : buildBlock(nd.k, ctx.faction, { fact: ctx.factLv || 0, air: ctx.air ? 1 + (ctx.airLv || 0) : 0, meth: ctx.meth ? 1 : 0, sat: ctx.sat ? 1 : 0 }) ? 'no' : 'ok');
   const bi = bk ? `<i class="${bm === 'ok' ? 'ok' : ''}">${bm === 'ok' ? '✓ ' : bm === 'no' ? '○ ' : ''}${esc(t.bld[bk](NEEDS_BUILD[nd.k][1]))}</i>` : '';
-  return `<button type="button" class="rv-n rv-${st}${nd.fork ? ' rv-top' : ''}" data-act="res:${nd.k}" data-k="${nd.k}" data-req="${nd.req.join(',')}" data-fork="${other ? other.k : ''}"${off ? ' disabled' : ''} title="${esc(nd.wh[l])}">` +
+  return `<button type="button" class="rv-n rv-${st}${nd.fork ? ' rv-top' : ''}" ${nd.fork ? ` style="--bg:url(/textures/research/fork-${nd.k}.jpg)"` : CARD_BG.has(nd.k) ? ` style="--cbg:url(/textures/research/card-${nd.k}.jpg)"` : ''} data-act="res:${nd.k}" data-k="${nd.k}" data-req="${nd.req.join(',')}" data-fork="${other ? other.k : ''}"${off ? ' disabled' : ''} title="${esc(nd.wh[l])}">` +
     `${nd.fork ? `<span class="rv-tier"><em>${t.tier[nd.t - 1]}</em></span>` : ''}` +
     `<b>${esc(nd.nm[l])}</b><span class="rv-what">${bonusHtml(nd.wh[l])}</span>` +
     (st === 'done' ? `<i class="rv-cost">✓ ${t.done}</i>` : st === 'busy' ? `<i class="rv-cost">${Math.ceil(left / 60)} ${t.sec}</i><u style="width:${pct}%"></u>` : `<i class="rv-cost">${money(cost, ctx.lang)}</i>`) +
@@ -51,12 +54,12 @@ export function researchTree(ctx) {
   const fname = f ? (f[ctx.lang === 'de' ? 'de' : 'en']?.name ?? ctx.faction) : '';
   const brs = (BRANCHES[ctx.faction] ?? []).filter(([id]) => nodes.some((nd) => nd.br === id));
   const heads = brs.map(([, de, en], i) => `<h4 style="grid-column:${i + 2};grid-row:1"><b>${esc(l ? en : de)}</b></h4>`).join('');
-  const tierCells = [1, 2, 3].filter((tier) => nodes.some((nd) => nd.t === tier && nd.br !== 'all')).map((tier, ti) => `<div class="rv-tl" style="grid-column:1;grid-row:${ti + 2}"><b>${t.tier[tier - 1]}</b></div>` + brs.map(([id], i) => `<div class="rv-cell" style="grid-column:${i + 2};grid-row:${ti + 2}">${nodes.filter((nd) => nd.br === id && nd.t === tier).map((nd) => nodeHtml(nd, ctx, t)).join('')}</div>`).join('')).join('');
-  const nTiers = [1, 2, 3].filter((tier) => nodes.some((nd) => nd.t === tier && nd.br !== 'all')).length, colBg = brs.map((_, i) => `<div class="rv-colbg rv-colbg${i % 2}" style="grid-column:${i + 2};grid-row:1 / span ${nTiers + 1}"></div>`).join('');
+  const tierCells = [1, 2, 3].filter((tier) => nodes.some((nd) => nd.t === tier && nd.br !== 'all')).map((tier, ti) => `<div class="rv-tl" style="grid-column:1;grid-row:${ti + 2}"><b>${t.tier[tier - 1]}</b></div>` + brs.map(([id], i) => `<div class="rv-cell rv-cell-${id}" style="grid-column:${i + 2};grid-row:${ti + 2}">${nodes.filter((nd) => nd.br === id && nd.t === tier).map((nd) => nodeHtml(nd, ctx, t)).join('')}</div>`).join('')).join('');
+  const nTiers = [1, 2, 3].filter((tier) => nodes.some((nd) => nd.t === tier && nd.br !== 'all')).length, colBg = brs.map((_, i) => `<div class="rv-colbg rv-colbg${i % 2} rv-bg-${brs[i][0]}" style="grid-column:${i + 2};grid-row:1 / span ${nTiers + 1};--bg:url(/textures/research/${brs[i][0]}.jpg)"></div>`).join('');
   const rows = `<section class="rv-tree" style="grid-template-columns:120px repeat(${brs.length},minmax(0,1fr))"><div class="rv-corner"></div>${colBg}${heads}${tierCells}</section>`;
   const common = nodes.filter((nd) => nd.br === 'all');
   const forkTier = t.tier[Math.max(...forks.map((nd) => nd.t || 3)) - 1];
-  const forkBox = forks.length ? `<div class="rv-fork-wrap"><div class="rv-tl rv-fork-tl"><b>${forkTier}</b><small>${t.forkTitle}</small></div><section class="rv-fork-box"><h3><span>⚖</span> ${forkTier} · ${t.forkTitle}<small>${t.forkSub}</small></h3><div class="rv-fork-row">${forks.map((nd, i) => (i ? `<div class="rv-or"><b>${t.forkOr}</b></div>` : '') + nodeHtml(nd, ctx, t)).join('')}</div></section></div>` : '';
+  const forkBox = forks.length ? `<div class="rv-fork-wrap"><div class="rv-tl rv-fork-tl"><b>${forkTier}</b><small>${t.forkTitle}</small></div><section class="rv-fork-box" style="--bg:url(/textures/research/fork-${ctx.faction}.jpg)"><h3><span>⚖</span> ${forkTier} · ${t.forkTitle}<small>${t.forkSub}</small></h3><div class="rv-fork-row">${forks.map((nd, i) => (i ? `<div class="rv-or"><b>${t.forkOr}</b></div>` : '') + nodeHtml(nd, ctx, t)).join('')}</div></section></div>` : '';
   const radar = ctx.research?.radio && ctx.radar ? `<div class="rv-radio"><b>${t.radio}</b>${ctx.radar.length ? ctx.radar.map((r) => `<span>${esc(t.tact[r.key] ?? r.key)} · ${r.cd > 0 ? `${r.cd} ${t.cd}` : t.ready}</span>`).join('') : `<span>${t.none}</span>`}</div>` : '';
   return `<div class="rv-head">${logoSvg(ctx.faction)}<div><b>${esc(fname)}</b><span>${t.hq} · ${t.title}</span></div><i class="rv-money">${money(ctx.money, ctx.lang)}</i>${ctx.canPin ? pinBtn(ctx) : ''}<button type="button" class="rv-x" data-act="close" aria-label="${t.close}">×</button></div>` +
     `<div class="rv-body" id="rvBody"><svg class="rv-lines" aria-hidden="true"></svg>${common.length ? `<section class="rv-all"><h4><b>${l ? 'General' : 'Allgemein'}</b><small>${t.allHint}</small></h4><div class="rv-strip" style="grid-template-columns:repeat(${Math.max(1, common.length)},minmax(0,1fr))">${common.map((nd) => nodeHtml(nd, ctx, t)).join('')}</div></section>` : ''}${rows}${forkBox}</div>` +
@@ -71,11 +74,19 @@ export function drawLines(root) {
   const at = (el, side) => { const r = el.getBoundingClientRect(); return [(side === 'r' ? r.right : r.left) - b.left + sx, r.top + r.height / 2 - b.top + sy]; };
   const el = (k) => body.querySelector(`.rv-n[data-k="${k}"]`);
   let d = '', fk = '';
+  const fcards = [...body.querySelectorAll('.rv-fork-box .rv-n')], stacked = fcards.length > 1 && Math.abs(fcards[0].getBoundingClientRect().left - fcards[1].getBoundingClientRect().left) < 4;
   for (const n of body.querySelectorAll('.rv-n')) {
     for (const k of (n.dataset.req || '').split(',').filter(Boolean)) {
       const from = el(k); if (!from) continue;
-      if (n.closest('.rv-fork-box')) continue; // the decision cards list their requirements as text
       const fr = from.getBoundingClientRect(), tr = n.getBoundingClientRect(), done = from.classList.contains('rv-done');
+      if (n.closest('.rv-fork-box')) { /* tier III decision: from the bottom of each precondition, along the gap under the tree, down to the top edge of the decision box above its card (the card lists the same needs as text) */
+        const tb = (body.querySelector('.rv-tree')?.getBoundingClientRect().bottom ?? fr.bottom) - b.top + sy, bt = n.closest('.rv-fork-box').getBoundingClientRect().top - b.top + sy;
+        const ci = [...n.parentElement.querySelectorAll('.rv-n')].indexOf(n), req = (n.dataset.req || '').split(',').filter(Boolean), ri = req.indexOf(k);
+        const fx0 = fr.left + fr.width / 2 - b.left + sx, fy0 = fr.bottom - b.top + sy, fx1 = tr.left + tr.width / 2 - b.left + sx + (stacked ? (ci ? 90 : -90) : 0), ym = tb + (bt - tb) * (0.3 + 0.4 * ci);
+        const cls = `${done ? 'on' : ''} fkreq`;
+        d += `<path d="M${fx0},${fy0} L${fx0},${ym} L${fx1},${ym} L${fx1},${bt}" class="${cls}" data-to="${n.dataset.k}" stroke-linejoin="round"/><circle cx="${fx1}" cy="${bt}" r="4" class="${cls}" data-to="${n.dataset.k}"/>`;
+        continue;
+      }
       const x0 = fr.left + fr.width / 2 - b.left + sx, y0 = fr.bottom - b.top + sy, x1 = tr.left + tr.width / 2 - b.left + sx, y1 = tr.top - b.top + sy, my = (y0 + y1) / 2;
       const gy = (from.closest('.rv-cell')?.getBoundingClientRect().bottom ?? fr.bottom) - b.top + sy + 8; /* other column: along the gap under the source row, then straight down in the target column */
       if (y1 < y0 + 4) { /* same row: side to side */ const [a0, b0] = at(from, fr.left < tr.left ? 'r' : 'l'), [a1, b1] = at(n, fr.left < tr.left ? 'l' : 'r'), mx = (a0 + a1) / 2; d += `<path d="M${a0},${b0} C${mx},${b0} ${mx},${b1} ${a1},${b1}" class="${done ? 'on' : ''}"/>`; continue; }
@@ -85,6 +96,11 @@ export function drawLines(root) {
   }
   svg.setAttribute('width', body.scrollWidth); svg.setAttribute('height', body.scrollHeight);
   svg.innerHTML = d + fk;
+  /* hovering a decision card lights up the lines that lead to it */
+  for (const n of body.querySelectorAll('.rv-fork-box .rv-n')) {
+    const set = (on) => svg.querySelectorAll(`[data-to="${n.dataset.k}"]`).forEach((p) => p.classList.toggle('hl', on));
+    n.onmouseenter = () => set(true); n.onmouseleave = () => set(false);
+  }
 }
 
 /** Click inside the tree -> action for the server, { type: 'close' } or null. */
