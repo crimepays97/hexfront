@@ -20,6 +20,11 @@
           "k": "chg",
           "de": "Alle Einheiten: Schließen links an der Stelle von Zurück, auf Fraktionsseiten nur Zurück.",
           "en": "All units: Close sits on the left where Back is, factions pages only show Back."
+        },
+        {
+          "k": "chg",
+          "de": "Seitenköpfe einheitlich: Schließen links, daneben der Seitenname, auch im Flaggen-Designer.",
+          "en": "Page headers unified: Close on the left, page name next to it, also in the flag designer."
         }
       ]
     },

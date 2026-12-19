@@ -30,7 +30,7 @@ export async function openChangelog(lang, test) {
   const el = document.createElement('div');
   el.id = 'changes'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', t.title);
   const body = rel.length ? rel.map((r) => `<section class="cl-r${r.live ? ' cl-live' : ''}"><h3><b>v${r.v}</b><span>${esc(dateOf(r.date, l))}</span>${test ? `<i>${r.live ? t.live : 'test'}</i>` : ''}</h3><ul>${(r.items || []).map((it) => `<li><em class="cl-${KINDS.includes(it.k) ? it.k : 'chg'}">${t.k[it.k] || t.k.chg}</em>${esc(it[l] || it.de || it.en || '')}</li>`).join('')}</ul></section>`).join('') : `<p class="cl-e">${t.empty}</p>`;
-  el.innerHTML = `<header><h2>${t.title}</h2>${test ? `<small>${t.test}</small>` : ''}<button type="button" class="cl-x">${t.close} ✕</button></header><div class="cl-body">${body}</div>`;
+  el.innerHTML = `<header><button type="button" class="cl-x">✕ ${t.close}</button><h2>${t.title}</h2>${test ? `<small>${t.test}</small>` : ''}</header><div class="cl-body">${body}</div>`;
   const close = () => { document.removeEventListener('keydown', onKey, true); el.remove(); };
   const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   el.querySelector('.cl-x').addEventListener('click', close);
