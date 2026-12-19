@@ -170,3 +170,8 @@
 :is(#rtree,.um-rtree) .rv-colbg[style*="--bg"]{background:linear-gradient(180deg,rgba(10,16,24,.80) 0,rgba(10,16,24,.18) 34%,rgba(10,16,24,.45) 100%),var(--bg) center 62%/cover no-repeat;border-color:rgba(111,178,224,.35)}
 :is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-n{background:rgba(22,32,42,.7);backdrop-filter:blur(3px)}
 :is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-done{background:rgba(30,66,48,.72)}
+
+/* dasselbe fuer die Stufe-III-Entscheidung (19.12.2026, Bene): ein Bild je Fraktion (textures/research/fork-<Fraktion>.jpg), rot getoent, hinter den zwei Karten */
+:is(#rtree,.um-rtree) .rv-fork-box[style*="--bg"]{background:linear-gradient(180deg,rgba(44,12,10,.84) 0,rgba(44,12,10,.34) 42%,rgba(44,12,10,.62) 100%),var(--bg) center 55%/cover no-repeat}
+:is(#rtree,.um-rtree) .rv-fork-box .rv-fork-row .rv-n{background:rgba(30,22,26,.72);backdrop-filter:blur(3px)}
+:is(#rtree,.um-rtree) .rv-fork-box .rv-fork-row .rv-done{background:rgba(30,66,48,.74)}
