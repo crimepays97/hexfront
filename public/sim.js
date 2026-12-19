@@ -1112,7 +1112,6 @@ function researchHit(b, o, amount, src) {
   const r = b.research[o.team];
   let sh;
   const shooter = () => (sh === undefined ? (sh = typeof src === "number" ? b.units.find((x) => x.id === src) ?? null : null) : sh);
-  if (r.era && (o.t === "kol" || o.t === "mas")) { const s = shooter(); if (s && (s.w === "jav" || s.w === "rkt" || s.w === "rpg" || s.t === "pak")) amount *= 0.75; }
   if (UNITS[o.t].air && typeof src === "number") { const s = shooter(); if (s && (s.t === "mini" || s.t === "dro") && b.research[s.team]?.luftkampf) amount *= 1.2; }
   return amount;
 }

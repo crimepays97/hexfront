@@ -24,13 +24,13 @@ export const BRANCHES = {
 
 export const TREES = {
   aegis: [
-    n('fabrik', 'tech', 1, 350_000, [], ['Fertigungsautomatisierung', 'Production automation'], ['Chipfabrik +30 % Chips pro Sekunde. Lohnt ab Chipfabrik Stufe 3.', 'Chip factory +30 % chips per second. Pays from chip factory level 3.']),
+    n('fabrik', 'tech', 1, 350_000, [], ['Fertigungsautomatisierung', 'Production automation'], ['Chipfabrik +30 % Chips pro Sekunde.', 'Chip factory +30 % chips per second.']),
     n('liefer', 'tech', 2, 600_000, ['fabrik'], ['Lieferverträge', 'Supply contracts'], ['Alle Chip-Preise der Karten −15 %.', 'All chip prices of the cards −15 %.']),
     n('lazarett', 'med', 1, 350_000, [], ['Feldlazarett', 'Field hospital'], ['Sanitäts-LKW heilt 60 statt 40 HP/s, Reichweite 400 → 500.', 'Medic truck heals 60 instead of 40 HP/s, range 400 → 500.']),
     n('sanis', 'med', 2, 600_000, ['lazarett'], ['Kampfsanitäter', 'Combat medics'], ['Infanterie regeneriert 3 HP/s, wenn sie 5 s nicht getroffen wurde.', 'Infantry regenerates 3 HP/s when not hit for 5 s.']),
     n('combat', 'inf', 1, 250_000, [], ['Taktisches Training', 'Tactical training'], ['Sturmsoldat +100 Reichweite, +10 Tempo.', 'Assault trooper +100 range, +10 speed.']),
-    n('javblock', 'inf', 2, 500_000, ['combat'], ['Javelin Block II', 'Javelin Block II'], ['Javelin +25 % Schaden, +150 Reichweite. Nur gegen Fahrzeuge sinnvoll.', 'Javelin +25 % damage, +150 range. Only useful against vehicles.']),
-    n('era', 'tank', 2, 600_000, [], ['Reaktivpanzerung (ERA)', 'Reactive armor (ERA)'], ['Kampfpanzer und Mastodon nehmen 25 % weniger Schaden von Javelin, Panzerfaust, RPG und Panzerabwehr.', 'Main battle tank and Mastodon take 25 % less damage from Javelin, Panzerfaust, RPG and anti-tank.']),
+    n('javblock', 'inf', 2, 500_000, ['combat'], ['Javelin Block II', 'Javelin Block II'], ['Javelin +25 % Schaden, +150 Reichweite.', 'Javelin +25 % damage, +150 range.']),
+    n('era', 'tank', 2, 600_000, [], ['Reaktivpanzerung (ERA)', 'Reactive armor (ERA)'], ['Kampfpanzer und Mastodon +25 % Leben.', 'Main battle tank and Mastodon +25 % health.']),
     n('stahl', 'tank', 3, 1_400_000, ['era'], ['Schwerer Stahl', 'Heavy steel'], ['Mastodon +25 % Leben und +20 % Splash-Radius, Kampfpanzer +15 % Leben.', 'Mastodon +25 % health and +20 % splash radius, main battle tank +15 % health.'], 'top'),
     n('luftkampf', 'air', 3, 1_000_000, [], ['Luftkampfprogramm', 'Air combat programme'], ['Mosquito und Cobra +20 % Schaden gegen Luftziele, +15 % Leben.', 'Mosquito and Cobra +20 % damage against air targets, +15 % health.'], 'top'),
   ],

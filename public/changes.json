@@ -4855,7 +4855,7 @@
     {
       "id": "forschungsbaeume",
       "status": "test",
-      "version": 432,
+      "version": 433,
       "theme": "Forschung",
       "icon": "flask",
       "title": "Forschungsbäume je Fraktion",
@@ -4936,6 +4936,18 @@
           "what": "Jede Forschung dauert 20 Sekunden, egal welche Stufe. Die Dauer steht nicht mehr im Forschungsmenü.",
           "try": "Forschungsmenü öffnen: nur noch der Preis steht auf den Kacheln; Stufe-III-Forschung braucht nur noch 20 s.",
           "why": "Bene wollte eine einheitliche, einfache Forschungszeit.",
+          "details": [],
+          "commits": []
+        },
+        {
+          "id": "forschung-texte",
+          "version": 433,
+          "theme": "Forschung",
+          "icon": "✏️",
+          "title": "Reaktivpanzerung einfacher, Hinweise raus",
+          "what": "Reaktivpanzerung gibt Kampfpanzer und Mastodon einfach +25 % Leben (vorher weniger Schaden von Panzerabwehrwaffen). Bei Fertigungsautomatisierung und Javelin Block II stehen keine Hinweise mehr.",
+          "try": "Forschungsmenü Terra Firma: Texte der drei Kacheln ansehen; mit Reaktivpanzerung haben Kampfpanzer 1500 statt 1200 Leben.",
+          "why": "Bene wollte die Beschreibungen schlichter.",
           "details": [],
           "commits": []
         }
