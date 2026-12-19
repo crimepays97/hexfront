@@ -52,7 +52,7 @@
 #start #stName:focus{outline:2px solid var(--ac);outline-offset:2px}
 #start .st-nh{font-size:12px;letter-spacing:.08em;color:hsl(calc(205 + var(--ui-dh,0)) calc(30% * var(--ui-sat,1)) 80%)}
 #start .st-acc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
-#start .st-who{display:inline-flex;align-items:center;gap:8px;font-size:13px;letter-spacing:.04em;color:hsl(calc(205 + var(--ui-dh,0)) calc(30% * var(--ui-sat,1)) 90%)}
+#start .st-who{display:inline-flex;align-items:center;gap:10px;font-size:13px;letter-spacing:.04em;color:hsl(calc(205 + var(--ui-dh,0)) calc(30% * var(--ui-sat,1)) 90%)}
 #start .st-who img{border-radius:50%}
 #start .st-dc{min-width:0}
 #start .st-g0{font-size:11px;letter-spacing:.06em;color:hsl(calc(205 + var(--ui-dh,0)) calc(16% * var(--ui-sat,1)) 70%)}
@@ -281,3 +281,15 @@ body.menu #hud{z-index:12}
 /* Seitenkopf einheitlich (Ben 19.12.2026): links Schliessen/Zurueck, daneben der Name der Seite, danach ein kleines Menue (Vorbild: Alle Einheiten) */
 #fdz .fz-x{font-size:16px;background:none;border:1px solid #ffffff44;padding:9px 18px}
 #fdz .fz-x:hover,#fdz .fz-x:focus-visible{border-color:#fff;background:#ffffff14}
+
+/* Konto-Zeile uebersichtlicher (Ben 19.12.2026): eine Karte: links Avatar mit Name, in der Mitte Statistik und Rangliste, rechts leise das Abmelden */
+#start .st-acc{flex-wrap:nowrap;gap:18px;padding:8px 12px;border:1px solid var(--ln);background:var(--glass)}
+#start .st-who img{border:1px solid var(--ln)}
+#start .st-wt{display:flex;flex-direction:column;gap:1px;line-height:1.15}
+#start .st-wt small{font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:.7}
+#start .st-wt b{font-size:16px;letter-spacing:.04em}
+#start .st-nav{display:inline-flex;gap:8px;padding-left:18px;border-left:1px solid var(--ln)}
+#start .st-acc .st-b{min-width:0;padding:8px 14px;font-size:13px}
+#start .st-acc .st-out{margin-left:6px;border-color:transparent;opacity:.75;letter-spacing:.1em}
+#start .st-acc .st-out:hover,#start .st-acc .st-out:focus-visible{opacity:1;border-color:var(--ln)}
+@media (max-width:640px){#start .st-acc{flex-wrap:wrap;justify-content:center}#start .st-nav{border-left:0;padding-left:0}}

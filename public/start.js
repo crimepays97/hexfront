@@ -74,7 +74,7 @@ window.HFStart = function () {
       signedIn = !!me.user;
       if (me.user) {
         if (!getName() || nm.dataset.auto === '1') { nm.value = me.user.name; nm.dataset.auto = '1'; gate(); }
-        acc.innerHTML = `<span class="st-who">${me.user.avatar ? `<img src="${esc(me.user.avatar)}" alt="" width="22" height="22">` : ''}${L.as} <b>${esc(me.user.name)}</b></span><button type="button" class="st-b" data-acc="stats">${L.stats}</button><button type="button" class="st-b" data-acc="board">${L.board}</button><button type="button" class="st-b" data-acc="out">${L.out}</button>`;
+        acc.innerHTML = `<span class="st-who">${me.user.avatar ? `<img src="${esc(me.user.avatar)}" alt="" width="34" height="34">` : ''}<span class="st-wt"><small>${L.as}</small><b>${esc(me.user.name)}</b></span></span><span class="st-nav"><button type="button" class="st-b" data-acc="stats">${L.stats}</button><button type="button" class="st-b" data-acc="board">${L.board}</button></span><button type="button" class="st-b st-out" data-acc="out">${L.out}</button>`;
       } else {
         acc.innerHTML = (me.discord ? `<button type="button" class="st-b st-dc" data-acc="in">${L.discord}</button>` : '') + (me.fake && !me.discord ? `<button type="button" class="st-b" data-acc="fake">${L.test}</button>` : '') + (me.discord || me.fake ? '' : '') + `<button type="button" class="st-b" data-acc="board">${L.board}</button><span class="st-g0">${L.guest}</span>`;
       }

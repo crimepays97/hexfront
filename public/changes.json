@@ -17,7 +17,8 @@
         "Mit dem Wehrpflicht-Dekret bringt die Karte drei Männer; das Bild zeigt weiter zwei.",
       "Der gestrichelte Verbindungsstrich läuft nicht mehr durch das ODER; der Kreis liegt darüber.",
       "Menü „Alle Einheiten“: Schließen steht links an der Stelle des Zurück-Knopfs und fehlt auf den Fraktionsseiten.",
-      "Einheitlicher Seitenkopf: links Schließen/Zurück, daneben der Name der Seite, ein kleines Menü rechts. Gilt auch für Neuigkeiten, Flaggen-Designer, Rangliste und Statistik."
+      "Einheitlicher Seitenkopf: links Schließen/Zurück, daneben der Name der Seite, ein kleines Menü rechts. Gilt auch für Neuigkeiten, Flaggen-Designer, Rangliste und Statistik.",
+      "Hauptmenü: Konto-Zeile als eine Karte: Avatar mit „Angemeldet als“ und Name, daneben Statistik und Rangliste, Abmelden leise rechts."
       ],
       "commits": [],
       "created": "2026-12-19T18:54:27+00:00",

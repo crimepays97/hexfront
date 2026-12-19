@@ -25,6 +25,11 @@
           "k": "chg",
           "de": "Seitenköpfe einheitlich: Schließen links, daneben der Seitenname, auch im Flaggen-Designer.",
           "en": "Page headers unified: Close on the left, page name next to it, also in the flag designer."
+        },
+        {
+          "k": "chg",
+          "de": "Hauptmenü: Konto-Zeile übersichtlicher als eine Karte, Abmelden dezent.",
+          "en": "Main menu: account row tidier as one card, sign out toned down."
         }
       ]
     },
