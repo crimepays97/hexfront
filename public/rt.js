@@ -324,7 +324,7 @@ function applyOne(b, team, a) {
       b.scrap[team] += (unitScrap(a.key, b.factions?.[team], b.research?.[team]) * 7) / 10;
       return null;
     }
-    if (a.key === "bos" && ((q.bos ?? 0) > 0 || b.units.some((u) => u.team === team && !u.dead && !u.home && (WEAPONS[u.w]?.boss || u.cargo?.some((o) => WEAPONS[o.w]?.boss))))) return "queue"; // only one Cartel boss at a time
+    if (a.key === "bos" && ((q.bos ?? 0) > 0 || b.hz?.inside?.[team] || b.units.some((u) => u.team === team && !u.dead && !u.home && (WEAPONS[u.w]?.boss || u.cargo?.some((o) => WEAPONS[o.w]?.boss))))) return "queue"; // only one Cartel boss at a time
     if (queueTotal(q) + placesOf(a.key) > maxQueueOf(b, team)) return "queue";
     const fac = b.factions?.[team], price = unitPrice(a.key, fac, b.research?.[team]), chips = unitChips(a.key, fac, b.research?.[team]), scrap = unitScrap(a.key, fac, b.research?.[team]);
     if (b.money[team] < price) return "money";

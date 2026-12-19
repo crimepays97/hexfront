@@ -33,17 +33,27 @@ describe("Cartel boss", () => {
     expect(car.cargo).toBeNull();
     expect(car.empty).toBe(true);
     expect(Math.min(...b.hz.ids.map((_: any, k: number) => Math.hypot((b.hz.bb[k][0] + b.hz.bb[k][1]) / 2 - car.x, (b.hz.bb[k][2] + b.hz.bb[k][3]) / 2 - car.y)))).toBeLessThan(600); // at a house
-    const bs = boss(b);
-    expect(bs).toBeTruthy();
+    for (let i = 0; i < 60 * 60 && !b.hz.inside[0]; i++) rtStep(b);
+    const ins = b.hz.inside[0]; // he walks into his house and is no longer a unit on the field
+    expect(ins).toBeTruthy();
+    const bs = ins.u;
+    expect(b.units.includes(bs)).toBe(false);
+    expect(b.units.find((u: any) => u.id === ins.sid)).toMatchObject({ t: "bun", hp: 5000, team: 0 });
     expect(b.units.filter((u: any) => u.esc === bs.id).length).toBe(BOSS.guards);
     expect(b.queue[0].bos).toBe(0);
     expect(rtApply(b, 0, { type: "queue", key: "bos", d: 1 })).toBe("queue"); // he is alive
     for (let i = 0; i < 60 * 60; i++) rtStep(b); // a minute later the empty car still stands (Bene 18.12.2026: until the boss dies)
     expect(b.units.includes(car)).toBe(true);
     expect(car.dead).toBeFalsy();
-    bs.dead = true; bs.hp = 0;
-    for (let i = 0; i < 3; i++) rtStep(b);
-    expect(b.units.includes(car)).toBe(false); // the boss is dead: the car is gone
+    for (const g of b.units.filter((u: any) => u.esc === bs.id)) { g.hp = 0; } // his gang dies: he lives on
+    car.hp = 0; car.dead = true; // the SUV is destroyed: he lives on
+    for (let i = 0; i < 120; i++) rtStep(b);
+    expect(b.hz.inside[0]).toBeTruthy();
+    expect(bs.hp).toBeGreaterThan(0);
+    b.units.find((u: any) => u.id === ins.sid).hp = 0; // the hideout falls: the boss dies
+    for (let i = 0; i < 30; i++) rtStep(b);
+    expect(b.hz.inside[0]).toBeNull();
+    expect(bs.dead).toBe(true);
     expect(rtApply(b, 0, { type: "queue", key: "bos", d: 1 })).toBeNull(); // dead: available again
   });
   it("moves into a held house in 10 s: +20 % income, +15 % rate of fire; dead: gone", () => {
@@ -51,9 +61,11 @@ describe("Cartel boss", () => {
     const k = 0, c = b.city[b.hz.ids[k]];
     b.hz.own[k] = 0;
     const bs = simUnit(b, { id: b.nid++, t: "sol", w: "bos", team: 0, x: c.x, y: c.y + c.hh + 60 }, 0);
+    bs.bk = k;
     b.units.push(bs);
-    for (let i = 0; i < 60 * 6; i++) { rtStep(b); b.hz.own[k] = 0; }
-    expect(b.hz.boss[0]).toBeNull(); // not yet 10 s
+    for (let i = 0; i < 60 * 3; i++) { rtStep(b); b.hz.own[k] = 0; }
+    expect(b.hz.inside[0]).toBeTruthy(); // inside at once, as a hideout on the house
+    expect(b.hz.boss[0]).toBeNull(); // the bonuses only after 10 s
     for (let i = 0; i < 60 * 12; i++) { rtStep(b); b.hz.own[k] = 0; }
     expect(b.hz.boss[0]).toMatchObject({ k });
     const withBoss = rate(b, 0), saved = b.hz.boss[0];
@@ -61,10 +73,25 @@ describe("Cartel boss", () => {
     const without = rate(b, 0);
     b.hz.boss[0] = saved;
     expect(withBoss).toBeCloseTo(without * 1.2, 5);
-    bs.dead = true; bs.hp = 0;
+    b.units.find((u: any) => u.t === "bun").hp = 0; // the hideout is destroyed
     for (let i = 0; i < 12; i++) { rtStep(b); b.hz.own[k] = 0; }
     expect(b.hz.boss[0]).toBeNull();
+    expect(bs.dead).toBe(true);
     expect(rate(b, 0)).toBeCloseTo(without, 5);
+  });
+  it("the hideout is the last target: enemies take it only when nothing else is near", () => {
+    const b = game();
+    const k = 0, c = b.city[b.hz.ids[k]];
+    b.hz.own[k] = 0;
+    const bs = simUnit(b, { id: b.nid++, t: "sol", w: "bos", team: 0, x: c.x, y: c.y + c.hh + 60 }, 0);
+    bs.bk = k; b.units.push(bs);
+    for (let i = 0; i < 60 * 3; i++) { rtStep(b); b.hz.own[k] = 0; }
+    const sh = b.units.find((u: any) => u.t === "bun");
+    expect(sh.hp).toBe(5000);
+    const foe = simUnit(b, { id: b.nid++, t: "sol", w: "ak", team: 1, x: sh.x + 300, y: sh.y }, 0);
+    b.units.push(foe);
+    for (let i = 0; i < 60 * 2; i++) { rtStep(b); b.hz.own[k] = 0; }
+    expect(sh.hp).toBe(5000);
   });
 });
 
@@ -79,7 +106,8 @@ describe("boss whose SUV was shot up", () => {
     let bs: any;
     for (let i = 0; i < 60 * 120 && !b.hz.boss[0]; i++) { rtStep(b); bs = boss(b); }
     expect(car.cargo).toBeNull();
-    expect(bs && !bs.dead).toBe(true);
+    expect(b.hz.inside[0]).toBeTruthy();
+    expect(b.hz.inside[0].u.dead).toBeFalsy();
     expect(b.hz.boss[0]).toBeTruthy();
   });
 });

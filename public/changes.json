@@ -5183,7 +5183,7 @@
     {
       "id": "kartellboss-hacienda",
       "status": "test",
-      "version": 432,
+      "version": 434,
       "theme": "Kartell",
       "icon": "🚙",
       "title": "Kartellboss fährt aus der Hacienda",
@@ -5194,7 +5194,24 @@
         "Die Straße (Verlauf, Breite, Aussehen) hat die KI entworfen und noch nicht am Bild geprüft.",
         "Die Straße quert die Kasernenlinie ohne Lücke."
       ],
-      "commits": []
+      "commits": [],
+      "history": [
+        {
+          "id": "boss-unterschlupf",
+          "version": 434,
+          "theme": "Kartell",
+          "icon": "🏚️",
+          "title": "Boss im Unterschlupf",
+          "what": "Sobald der Kartellboss sein Haus betritt, ist er keine Einheit mehr: das Haus trägt einen Boss-Unterschlupf (eigenes Modell, 5.000 HP). Er stirbt nicht mit seiner Gang oder dem SUV, sondern nur, wenn der Unterschlupf fällt (oder das Haus einstürzt).",
+          "try": "Boss bestellen, warten bis er einzieht: auf dem Dach steht ein Bunker mit Fahne. Gegner greifen ihn nur an, wenn sonst nichts in der Nähe ist. Wird der SUV zerstört, geht der Boss direkt ins Haus und die Schützen wissen, wo er ist.",
+          "why": "Bene: der Boss soll ein langfristiges Ziel sein, nicht ein Läufer im Feld.",
+          "details": [
+            "Modell und Maße des Unterschlupfs hat die KI entworfen, nicht am Bild geprüft.",
+            "Nimmt der Gegner das Haus ein, kommt der Boss wieder heraus."
+          ],
+          "commits": []
+        }
+      ]
     }
   ]
 }

@@ -692,3 +692,8 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 - **Boss und Gang haben keine Lebensdauer mehr** (VIP): weder die Hoodlums der Wache (früher 160 s) noch der Boss laufen ab. Test `test/boss-estate.test.ts`.
 - **Reaktivpanzerung (`era`, 19.12.2026, Bene, V433):** nur noch Kampfpanzer und Mastodon +25 % Leben (`HP_BY` in `rt.js`), der Schadens-Abzug gegen Panzerabwehr in `sim.js` ist weg. Texte ohne Hinweise bei Fertigungsautomatisierung und Javelin Block II.
 
+## Kartellboss: Unterschlupf (19.12.2026, V434, Bene)
+
+- Betritt der Boss das Haus, das seine Seite hält, ist er als Einheit **entkoppelt**: er verschwindet aus `b.units`, das Haus trägt den **Boss-Unterschlupf** `bun` (5.000 HP, `UNITS.bun` in `sim.js`, `enterBoss` in `houses.js`, `b.hz.inside[team]`, Modell `model-shelter.js`: Sandsackbrüstung, Hütte, Antenne, Banner mit Krone). Die Boni (+20 % Einkommen, +15 % Feuerrate, Limit 40) greifen 10 s nach dem Einzug (`b.hz.boss`).
+- Er stirbt **nur**, wenn der Unterschlupf zerstört wird oder das Haus einstürzt (`bossStep`, `bossLeave`); Tod seiner Gang oder des SUV ändert nichts. Nimmt der Gegner das Haus ein, kommt er heraus und sucht ein neues.
+- Der Unterschlupf ist das **letzte Ziel**: Gegner wählen ihn nur, wenn kein anderes Ziel in Reichweite ist (`shelter` in `target`, +1e13). Wird der Boss-SUV zerstört, geht der Boss sofort in sein Haus (`bossCarStep`), und die Schützen, die den SUV beschossen haben (`o.hb`), bekommen `u.hk`: sie laufen zum Unterschlupf und greifen ihn an. **Von der KI gewählt:** Modell und Maße, Tod des Bosses mit dem Unterschlupf, Zählung der Schützen. Test `test/kartellboss.test.ts`.
