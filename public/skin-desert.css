@@ -41,7 +41,7 @@ html[data-skin="desert"] #incT{color:#ffb21a;font-size:18px;letter-spacing:.1em}
    an inner shadow and a soft drop shadow. Cards and buttons are keys that rise on hover and sink when pressed. ---- */
 /* The console is only a stack: the oil module and the money panel are two plates of the same material */
 html:root[data-skin="desert"] #console:not(.flat){background:none;border:0;box-shadow:none}
-html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar,#yardwin,#cardtip,#pausebox,#unitbox,#scorebox,#oilbox),
+html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar,#ywh .ywin,#cardtip,#pausebox,#unitbox,#scorebox,#oilbox),
 html:root[data-skin="desert"] #console:not(.flat) .cpanel,
 html:root[data-skin="desert"] #start :is(.st-c,.st-tut,.st-stats){
   background:repeating-linear-gradient(0deg,rgba(255,238,190,.022) 0 1px,transparent 1px 3px),linear-gradient(180deg,#3d3321,#2b2417 55%,#211b10);border:1px solid #8a7440;border-radius:0;-webkit-backdrop-filter:none;backdrop-filter:none;
@@ -70,11 +70,11 @@ html:root[data-skin="desert"] #scBar::after{content:'';position:absolute;inset:0
 html:root[data-skin="desert"] #scTick{background:#120d06;border-color:#5a4a26;box-shadow:inset 0 2px 4px rgba(0,0,0,.8),0 1px 0 rgba(255,238,190,.14)}
 html:root[data-skin="desert"] #scTickFill{background:linear-gradient(180deg,rgba(255,255,255,.22),transparent 50%),linear-gradient(90deg,#7a5e22,#e0b352 92%,#ffe9a8)}
 /* Buttons: window buttons, tools at the top, start menu */
-html:root[data-skin="desert"] :is(#yardwin button,#pausebox .pb-go,#tools>button,#radio button,#langBtn,#optBtn,#helpBtn,#menubtn,#viewbtn,.cambtn,#start .st-b){background:linear-gradient(180deg,#4c4028,#392f1d 52%,#2d2517);border:1px solid #75623a;color:#f1dfb4;box-shadow:inset 0 1px 0 rgba(255,238,190,.24),inset 0 -2px 0 rgba(0,0,0,.38),0 1px 0 #120d06,0 3px 5px rgba(0,0,0,.42);transition:transform .08s ease-out,border-color .1s,filter .1s}
-html:root[data-skin="desert"] :is(#yardwin button,#pausebox .pb-go,#tools>button,#radio button,#langBtn,#optBtn,#helpBtn,#menubtn,#viewbtn,.cambtn,#start .st-b):hover:not(:disabled){background:linear-gradient(180deg,#5f5032,#483b24 52%,#372d1b);border-color:#e3cd94;filter:none}
-html:root[data-skin="desert"] :is(#yardwin button,#pausebox .pb-go,#tools>button,#radio button,#langBtn,#optBtn,#helpBtn,#menubtn,#viewbtn,.cambtn,#start .st-b):active:not(:disabled){transform:translateY(1px);background:linear-gradient(180deg,#261f13,#332a1a);box-shadow:inset 0 2px 5px rgba(0,0,0,.65)}
-html:root[data-skin="desert"] :is(#yardwin button,#pausebox .pb-go,#tools>button,#radio button,#langBtn,#optBtn,#helpBtn,#menubtn,#viewbtn,.cambtn,#start .st-b):focus-visible{outline:2px solid #ffe9a8;outline-offset:2px}
-html:root[data-skin="desert"] :is(#yardwin button,#start .st-b):disabled:not(.yw-done){opacity:1;filter:saturate(.45) brightness(.7);background:repeating-linear-gradient(135deg,#231d12 0 5px,#1d180e 5px 10px);box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
+html:root[data-skin="desert"] :is(#ywh .ywin button,#pausebox .pb-go,#tools>button,#radio button,#langBtn,#optBtn,#helpBtn,#menubtn,#viewbtn,.cambtn,#start .st-b){background:linear-gradient(180deg,#4c4028,#392f1d 52%,#2d2517);border:1px solid #75623a;color:#f1dfb4;box-shadow:inset 0 1px 0 rgba(255,238,190,.24),inset 0 -2px 0 rgba(0,0,0,.38),0 1px 0 #120d06,0 3px 5px rgba(0,0,0,.42);transition:transform .08s ease-out,border-color .1s,filter .1s}
+html:root[data-skin="desert"] :is(#ywh .ywin button,#pausebox .pb-go,#tools>button,#radio button,#langBtn,#optBtn,#helpBtn,#menubtn,#viewbtn,.cambtn,#start .st-b):hover:not(:disabled){background:linear-gradient(180deg,#5f5032,#483b24 52%,#372d1b);border-color:#e3cd94;filter:none}
+html:root[data-skin="desert"] :is(#ywh .ywin button,#pausebox .pb-go,#tools>button,#radio button,#langBtn,#optBtn,#helpBtn,#menubtn,#viewbtn,.cambtn,#start .st-b):active:not(:disabled){transform:translateY(1px);background:linear-gradient(180deg,#261f13,#332a1a);box-shadow:inset 0 2px 5px rgba(0,0,0,.65)}
+html:root[data-skin="desert"] :is(#ywh .ywin button,#pausebox .pb-go,#tools>button,#radio button,#langBtn,#optBtn,#helpBtn,#menubtn,#viewbtn,.cambtn,#start .st-b):focus-visible{outline:2px solid #ffe9a8;outline-offset:2px}
+html:root[data-skin="desert"] :is(#ywh .ywin button,#start .st-b):disabled:not(.yw-done){opacity:1;filter:saturate(.45) brightness(.7);background:repeating-linear-gradient(135deg,#231d12 0 5px,#1d180e 5px 10px);box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
 html:root[data-skin="desert"] #start .st-top .st-b[aria-pressed="true"]{border-color:#ffe9a8;box-shadow:inset 0 0 0 1px #ffe9a8,0 0 14px rgba(255,214,120,.45)}
 /* Start menu: the big cards lift on hover and sink when pressed; the name field is sunk */
 html:root[data-skin="desert"] #start :is(.st-c,.st-tut){transition:transform .1s ease-out,box-shadow .1s,border-color .1s}
@@ -107,8 +107,8 @@ html:root[data-skin="desert"] :is(.wx-bt.wx-pr,.tu-b .tu-go,#vs .vs-go:not(:disa
 html:root[data-skin="desert"] :is(.wx-bt.wx-pr,.tu-b .tu-go,#vs .vs-go:not(:disabled),#ended .en-bt.en-pr):active{transform:translateY(1px);background:linear-gradient(180deg,#b98f47,#d0a85f);box-shadow:inset 0 2px 5px rgba(60,40,5,.6)}
 html:root[data-skin="desert"] #vs .vs-go:disabled{opacity:1;filter:saturate(.45) brightness(.7);background:repeating-linear-gradient(135deg,#231d12 0 5px,#1d180e 5px 10px);box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
 /* building windows: square keys like everywhere else; a finished research is a sunk green field */
-html:root[data-skin="desert"] #yardwin button{border-radius:0}
-html:root[data-skin="desert"] #yardwin .yw-res.yw-done,html:root[data-skin="desert"] #yardwin .yw-res.yw-done:disabled{opacity:1;filter:none;border-color:#6ee7a0;background:linear-gradient(180deg,#1f3323,#294230);box-shadow:inset 0 2px 5px rgba(0,0,0,.6),inset 0 0 0 1px rgba(110,231,160,.25)}
+html:root[data-skin="desert"] #ywh .ywin button{border-radius:0}
+html:root[data-skin="desert"] #ywh .ywin .yw-res.yw-done,html:root[data-skin="desert"] #ywh .ywin .yw-res.yw-done:disabled{opacity:1;filter:none;border-color:#6ee7a0;background:linear-gradient(180deg,#1f3323,#294230);box-shadow:inset 0 2px 5px rgba(0,0,0,.6),inset 0 0 0 1px rgba(110,231,160,.25)}
 /* unit info: the lifetime ring in amber on a dark core */
 html:root[data-skin="desert"] #unitbox .ub-ring{background:radial-gradient(closest-side,#1a140a 72%,transparent 75%),conic-gradient(#ffb21a var(--deg),rgba(255,238,190,.14) 0);box-shadow:inset 0 0 0 1px #14100a}
 html:root[data-skin="desert"] #unitbox{color:#f1dfb4}
@@ -145,7 +145,7 @@ html:root[data-skin="desert"] #colReset:hover{background:linear-gradient(180deg,
    3 the big cards of the start menu were empty plates: an inner hairline frame with rivets, the icon embossed. ---- */
 html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-tick{margin:-4px -6px 0;padding:4px 6px 0;height:22px;background:linear-gradient(90deg,rgba(217,194,138,.55),rgba(138,116,64,.25) 60%,transparent) 0 100%/100% 1px no-repeat,linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,.14))}
 html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-tier-l{background:rgba(0,0,0,.26);box-shadow:inset 0 1px 3px rgba(0,0,0,.55);border-color:rgba(138,116,64,.5)}
-html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-img svg,html:root[data-skin="desert"] #yardwin .yw-res svg,html:root[data-skin="desert"] #start .st-i{filter:drop-shadow(0 1px 0 #120d06) drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-img svg,html:root[data-skin="desert"] #ywh .ywin .yw-res svg,html:root[data-skin="desert"] #start .st-i{filter:drop-shadow(0 1px 0 #120d06) drop-shadow(0 2px 2px rgba(0,0,0,.45))}
 html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-off .hb-img svg{filter:none}
 html:root[data-skin="desert"] #scTime{justify-self:center;padding:1px 12px 0;background:linear-gradient(180deg,rgba(255,255,255,.07),transparent 40%),#0d0a05;border:1px solid #5a4a26;box-shadow:inset 0 3px 6px rgba(0,0,0,.9),0 1px 0 rgba(255,238,190,.16)}
 html:root[data-skin="desert"] #scorebox .sc-row b{text-shadow:0 1px 0 #120d06,0 0 8px currentColor}

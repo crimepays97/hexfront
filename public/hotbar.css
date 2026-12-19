@@ -91,7 +91,7 @@
 #unitbox .ub-raze{pointer-events:auto;cursor:pointer;margin-top:8px;width:100%;padding:5px 8px;background:rgba(120,30,20,.55);border:1px solid #c0564a;color:#ffd9d3;font:inherit;text-align:center}
 #unitbox .ub-follow{pointer-events:auto;cursor:pointer;margin-top:8px;width:100%;padding:5px 8px;display:flex;align-items:center;justify-content:center;gap:7px;background:rgba(20,80,110,.55);border:1px solid hsl(calc(190 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 55%);color:#d9f4ff;font:inherit;text-transform:uppercase;letter-spacing:.06em}
 #unitbox .ub-follow:hover{background:rgba(30,120,160,.75)}
-#yardwin .hw-follow,.hw-follow{cursor:pointer;margin-top:8px;width:100%;padding:5px 8px;display:flex;align-items:center;justify-content:center;gap:7px;background:rgba(20,80,110,.55);border:1px solid hsl(calc(190 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 55%);color:#d9f4ff;font:inherit;text-transform:uppercase;letter-spacing:.06em}
+#ywh .ywin .hw-follow,.hw-follow{cursor:pointer;margin-top:8px;width:100%;padding:5px 8px;display:flex;align-items:center;justify-content:center;gap:7px;background:rgba(20,80,110,.55);border:1px solid hsl(calc(190 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 55%);color:#d9f4ff;font:inherit;text-transform:uppercase;letter-spacing:.06em}
 .hw-follow:hover{background:rgba(30,120,160,.75)}
 #followbar{position:fixed;z-index:36;left:50%;top:150px;transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:6px 12px;background:rgba(8,22,32,.88);border:1px solid hsl(calc(190 + var(--ui-dh,0)) calc(70% * var(--ui-sat,1)) 55%);color:#d9f4ff;font:inherit;text-transform:uppercase;letter-spacing:.06em;cursor:pointer}
 #followbar[hidden]{display:none}
@@ -173,8 +173,8 @@ html:root[data-skin="desert"] #bars :is(#fortbar,#tacbar,#yardbar) .hb-card.hb-u
   #bars #sidebars #fortbar{margin-left:0;order:0}
   #bars #sidebars #tacbar,#bars #sidebars #yardbar{order:0}
   /* the money panel stands on the right, above the building menu */
-  html body #console:not(.flat){left:auto;right:calc(12px + 8px * var(--cs,1));transform-origin:100% 100%;transform:perspective(1400px) rotateY(-9deg) rotateX(3deg) scale(var(--cs,1))}
-  html body #yardwin:not(.above){right:auto;left:50%;transform:translateX(-50%)}
+  html body #console:not(.flat){left:auto;right:calc(12px + 8px * var(--cs,1));transform-origin:100% 100%;transform:scale(var(--cs,1))}
+  html body #ywh .ywin:not(.above){right:auto;left:50%;transform:translateX(-50%)}
 }
 @media (max-width:820px){#sidebars{display:contents}}
 @media (prefers-reduced-motion:reduce){#bars #hotbar .hb-row,#bars #hotbar .hb-open .hb-row{transition:none}}
@@ -190,3 +190,35 @@ html:root[data-skin="desert"] #bars :is(#fortbar,#tacbar,#yardbar) .hb-card.hb-u
 #loadscreen span{font-size:clamp(14px,1.8vw,20px);opacity:.8}
 #loadscreen i{display:block;width:min(320px,60vw);height:4px;border-radius:2px;background:linear-gradient(90deg,transparent,#d9962a,transparent);background-size:50% 100%;background-repeat:no-repeat;animation:ldslide 1.2s ease-in-out infinite}
 @keyframes ldslide{0%{background-position:-60% 0}100%{background-position:160% 0}}
+
+/* ---- windows (Ben 19.12.2026): the four bars can be dragged by their header (winmgr.js); the tiers are always open and are plain rows ---- */
+#hotbar .hb-tick,#fortbar .hb-tick,#tacbar .hb-tick,#yardbar .hb-tick{cursor:grab;height:22px;padding-bottom:2px}
+#hotbar .hb-tick::before,#fortbar .hb-tick::before,#tacbar .hb-tick::before,#yardbar .hb-tick::before{content:'';flex:none;width:16px;height:10px;opacity:.55;background:radial-gradient(circle,currentColor 1.1px,transparent 1.5px) 0 0/5px 5px}
+#hotbar.dragging,#fortbar.dragging,#tacbar.dragging,#yardbar.dragging,#hotbar.dragging .hb-tick,#fortbar.dragging .hb-tick,#tacbar.dragging .hb-tick,#yardbar.dragging .hb-tick{cursor:grabbing}
+#hotbar.dragging,#fortbar.dragging,#tacbar.dragging,#yardbar.dragging,#console.dragging{z-index:34;box-shadow:0 12px 28px rgba(0,0,0,.55)}
+#bars #hotbar .hb-cards{gap:0}
+#bars #hotbar .hb-tier{min-height:0;padding:4px 0;border-top:1px solid rgba(138,116,64,.38)}
+#bars #hotbar .hb-tier:first-child{border-top:0;padding-top:0}
+#bars #hotbar .hb-tier:last-child{padding-bottom:0}
+#bars #hotbar .hb-row,#bars #hotbar .hb-open .hb-row{max-width:none;visibility:visible;overflow:visible;flex-wrap:wrap;padding-left:7px;transition:none}
+#bars #hotbar .hb-tb{flex:0 0 54px;cursor:default;gap:1px;padding:3px 2px;background:linear-gradient(90deg,rgba(0,0,0,.34),rgba(0,0,0,.12));border:0;border-left:3px solid #75623a;box-shadow:none}
+#bars #hotbar .hb-tb:hover{border-color:#75623a}
+#bars #hotbar .hb-tb .hb-ti svg{width:20px;height:20px}
+#bars #hotbar .hb-tb .hb-tier-l{font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+#bars #hotbar .hb-tb .hb-pts{font-size:12px}
+#bars #hotbar .hb-tier:nth-child(1) .hb-tb{border-left-color:#6dff9e}
+#bars #hotbar .hb-tier:nth-child(2) .hb-tb{border-left-color:#ffc247}
+#bars #hotbar .hb-tier:nth-child(3) .hb-tb{border-left-color:#ff6b5c}
+#bars #hotbar .hb-tier:nth-child(4) .hb-tb{border-left-color:#e08cff}
+
+/* one grip for every window head (Ben 19.12.2026): six dots, centred on the title line */
+#hotbar .hb-tick::before,#fortbar .hb-tick::before,#tacbar .hb-tick::before,#yardbar .hb-tick::before,
+#ywh .ywin .tw-head::before,#ywh .ywin .yw-head::before,#rtree .rv-head::before{content:'';flex:none;align-self:center;width:15px;height:10px;opacity:.55;color:var(--k-dim,#b9a67c);background:radial-gradient(circle,currentColor 1.1px,transparent 1.6px) 0 0/5px 5px}
+#hotbar .hb-tick,#fortbar .hb-tick,#tacbar .hb-tick,#yardbar .hb-tick{padding-bottom:0;height:20px;line-height:20px}
+
+/* head quarters card: first in the building menu, set apart by a divider and a gold frame (opens the research) */
+#yardbar .hb-card.hb-hq{margin-right:7px;outline:1px solid #e3cd94;outline-offset:-2px;background:linear-gradient(180deg,#8f7a55 0,#b79a66 52%,#8a6c3c 53%,#5c4524 100%) !important;position:relative}
+#yardbar .hb-card.hb-hq::after{content:'';position:absolute;right:-6px;top:4px;bottom:4px;width:1px;background:rgba(217,194,138,.5)}
+#yardbar .hb-hq .hb-img{top:8px}
+#yardbar .hb-hq .hb-img svg{width:30px;height:30px}
+#yardbar .hb-hq .hb-price{color:#ffe9a8;font-size:11px}

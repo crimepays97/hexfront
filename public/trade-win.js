@@ -25,6 +25,8 @@ const T = {
 };
 
 const dec = (v, lang) => (Math.round(v * 100) / 100).toLocaleString(lang === 'de' ? 'de' : 'en');
+/** The pin button of a window header (Ben 19.12.2026): pinned windows stay open when the player clicks elsewhere. */
+export const pinBtn = (ctx) => `<button type="button" class="yw-pin${ctx.pinned ? ' on' : ''}" data-act="pin" aria-pressed="${!!ctx.pinned}" title="${ctx.lang === 'de' ? (ctx.pinned ? 'Lösen' : 'Anpinnen') : (ctx.pinned ? 'Unpin' : 'Pin')}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 14v7"/></svg></button>`;
 const btn = (act, label, cls = '', off = false) => `<button type="button" class="${cls}" data-act="${act}"${off ? ' disabled' : ''}>${label}</button>`;
 
 /** The oil multiplier of a faction in the window (the same rule as oilMul in rt.js, here from what the page knows). */
@@ -50,7 +52,7 @@ export function tradeWindow(ctx, key) {
   const costs = key === 'oil' ? RT.oilCost : RT.chipCost, next = lv < maxLv ? costs[lv] : undefined;
   const sp = sellPlan(ctx, key);
   const pips = Array.from({ length: maxLv }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('');
-  let h = `<div class="tw-head"><div><b class="tw-title">${esc(k.name)}</b><span class="tw-lv">${esc(t.level(lv, maxLv))}</span></div><span class="tw-pips" aria-hidden="true">${pips}</span>${btn('close', '×', 'tw-x')}</div>`;
+  let h = `<div class="tw-head"><div><b class="tw-title">${esc(k.name)}</b><span class="tw-lv">${esc(t.level(lv, maxLv))}</span></div><span class="tw-pips" aria-hidden="true">${pips}</span>${ctx.canPin === false ? '' : pinBtn(ctx)}${btn('close', '×', 'tw-x')}</div>`;
   // zone 1: three tiles with the numbers that matter (what comes out, what the units burn, what is left)
   const tile = (lab, val, unit, cls = '') => `<div class="tw-tile"><span>${esc(lab)}</span><b class="${cls}">${val}</b><i>${esc(unit)}</i></div>`;
   h += `<section class="tw-zone tw-prod"><h4>${esc(t.prod)}</h4><div class="tw-tiles${key === 'oil' ? '' : ' two'}">` + tile(k.out, `+${dec(out, l)}`, k.unitS);

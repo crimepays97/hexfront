@@ -164,3 +164,41 @@
 /* ODER: der Verbindungsstrich der Weiche darf nicht durch die Schrift laufen (Ben 19.12.2026): Kreis liegt ueber den Linien */
 :is(#rtree,.um-rtree) .rv-fork-row .rv-or{position:relative;z-index:6}
 :is(#rtree,.um-rtree) .rv-fork-row .rv-or b{position:relative;z-index:6}
+
+/* the HQ research as a window (Ben 19.12.2026): smaller, no dimming, the game behind stays reachable; drag by the header, pin so it stays open */
+#rtree{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none;z-index:32}
+#rtree .rv-win{pointer-events:auto;width:min(860px,calc(100vw - 24px));height:min(580px,calc(100vh - 96px));box-shadow:0 10px 36px rgba(0,0,0,.6)}
+#rtree .rv-win.dragging,#rtree .rv-win.dragging .rv-head{cursor:grabbing}
+#rtree .rv-head{padding:7px 12px;gap:10px;cursor:grab}
+#rtree .rv-head .fc-logo{width:30px;height:30px}
+#rtree .rv-head div b{font-size:15px}
+#rtree .rv-head div span{font-size:10px}
+#rtree .rv-money{font-size:14px}
+#rtree .rv-x,#rtree .yw-pin{width:28px;height:28px;font-size:18px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:none;border:1px solid rgba(255,255,255,.2);color:#dfe7ec;border-radius:4px;cursor:pointer}
+#rtree .yw-pin:hover{background:rgba(255,255,255,.1)}
+#rtree .yw-pin.on{background:rgba(255,215,90,.22);border-color:#ffd75a;color:#ffe9a8}
+#rtree .rv-body{padding:8px 12px 4px;gap:8px}
+#rtree .rv-row{grid-template-columns:96px 1fr;gap:8px}
+#rtree .rv-row h4{font-size:11px}
+#rtree .rv-cols{gap:26px}
+#rtree .rv-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:7px}
+#rtree .rv-n{padding:6px 8px;gap:2px}
+#rtree .rv-n b{font-size:12px}
+#rtree .rv-n .rv-what{font-size:11px;line-height:1.3}
+#rtree .rv-n .rv-cost{font-size:11px}
+#rtree .rv-foot{padding:5px 12px 8px;gap:12px;font-size:11px}
+#rtree .rv-head{padding:5px 10px;gap:8px;background:none;border-bottom:1px solid rgba(217,194,138,.3)}
+#rtree .rv-head .fc-logo,#rtree .rv-head svg:first-of-type{width:20px;height:20px}
+#rtree .rv-head div b{font-size:12px;font-weight:400;color:#b9a67c}
+#rtree .rv-head div span{display:none}
+#rtree .rv-money{font-size:12px;color:#e3cd94}
+#rtree .rv-x,#rtree .yw-pin{width:20px;height:20px;font-size:14px;border:0;background:none;color:#b9a67c}
+#rtree .rv-win{background:linear-gradient(180deg,#3d3321,#2b2417 55%,#211b10);border:1px solid #8a7440;border-radius:0;font-family:inherit}
+
+/* scrollbar in the look of the panels: thin, flat, gold on dark (Ben 19.12.2026) */
+:is(#rtree,.um-rtree) .rv-win *{scrollbar-width:thin;scrollbar-color:#8a7440 rgba(0,0,0,.32)}
+:is(#rtree,.um-rtree) .rv-win ::-webkit-scrollbar{width:8px;height:8px}
+:is(#rtree,.um-rtree) .rv-win ::-webkit-scrollbar-track{background:rgba(0,0,0,.32);border-left:1px solid rgba(217,194,138,.18)}
+:is(#rtree,.um-rtree) .rv-win ::-webkit-scrollbar-thumb{background:linear-gradient(90deg,#75623a,#a58c52);border:1px solid #2b2417;border-radius:0}
+:is(#rtree,.um-rtree) .rv-win ::-webkit-scrollbar-thumb:hover{background:linear-gradient(90deg,#a58c52,#e3cd94)}
+:is(#rtree,.um-rtree) .rv-win ::-webkit-scrollbar-corner{background:transparent}

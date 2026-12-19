@@ -1,5 +1,6 @@
 // research-view.js - the research tree of the head quarters: a big window that opens when the own head quarters (or the research centre) is clicked.
 // Pure HTML-string functions plus the line drawing (SVG over the tree), like yard.js. ctx = { lang, faction, research, study, money, live, lab, airLv, radar }.
+import { pinBtn } from './trade-win.js';
 import { FACTIONS, logoSvg } from './factions.js';
 import { BRANCHES, NEEDS_BUILD, bonusHtml, buildBlock, nodesOf, researchBlock, forkOther, researchCost, researchTime } from './research-tree.js';
 
@@ -57,7 +58,7 @@ export function researchTree(ctx) {
   const forkTier = t.tier[Math.max(...forks.map((nd) => nd.t || 3)) - 1];
   const forkBox = forks.length ? `<div class="rv-fork-wrap"><div class="rv-tl rv-fork-tl"><b>${forkTier}</b><small>${t.forkTitle}</small></div><section class="rv-fork-box"><h3><span>⚖</span> ${forkTier} · ${t.forkTitle}<small>${t.forkSub}</small></h3><div class="rv-fork-row">${forks.map((nd, i) => (i ? `<div class="rv-or"><b>${t.forkOr}</b></div>` : '') + nodeHtml(nd, ctx, t)).join('')}</div></section></div>` : '';
   const radar = ctx.research?.radio && ctx.radar ? `<div class="rv-radio"><b>${t.radio}</b>${ctx.radar.length ? ctx.radar.map((r) => `<span>${esc(t.tact[r.key] ?? r.key)} · ${r.cd > 0 ? `${r.cd} ${t.cd}` : t.ready}</span>`).join('') : `<span>${t.none}</span>`}</div>` : '';
-  return `<div class="rv-head">${logoSvg(ctx.faction)}<div><b>${esc(fname)}</b><span>${t.hq} · ${t.title}</span></div><i class="rv-money">${money(ctx.money, ctx.lang)}</i><button type="button" class="rv-x" data-act="close" aria-label="${t.close}">×</button></div>` +
+  return `<div class="rv-head">${logoSvg(ctx.faction)}<div><b>${esc(fname)}</b><span>${t.hq} · ${t.title}</span></div><i class="rv-money">${money(ctx.money, ctx.lang)}</i>${ctx.canPin ? pinBtn(ctx) : ''}<button type="button" class="rv-x" data-act="close" aria-label="${t.close}">×</button></div>` +
     `<div class="rv-body" id="rvBody"><svg class="rv-lines" aria-hidden="true"></svg>${common.length ? `<section class="rv-all"><h4><b>${l ? 'General' : 'Allgemein'}</b><small>${t.allHint}</small></h4><div class="rv-strip" style="grid-template-columns:repeat(${Math.max(1, common.length)},minmax(0,1fr))">${common.map((nd) => nodeHtml(nd, ctx, t)).join('')}</div></section>` : ''}${rows}${forkBox}</div>` +
     `<div class="rv-foot"><span class="rv-leg"><i class="lg-ready"></i>${t.legend.ready}<i class="lg-done"></i>${t.legend.done}<i class="lg-lock"></i>${t.legend.locked}</span><span>${t.hint}</span>${radar}</div>`;
 }

@@ -7,6 +7,7 @@ import * as INS from './instruments3d.js';
 import { drawLedInt } from './instruments.js';
 import { uiKey, onChange, ui } from './colors.js';
 import { skin } from './skin.js';
+import { draggable } from './winmgr.js';
 import { FACTIONS, logoSvg } from './factions.js';
 import { txt, playerRows, resourceModel, scoreModel, incomeModel, moneyValue, tickModel } from './console-view.js';
 
@@ -128,6 +129,7 @@ export function layout() {
 
 export function mount() {
   const c = document.getElementById('console');
+  if (!c.dataset.drag) { c.dataset.drag = '1'; draggable(c, 'console', '#console'); } // the resources can be moved like the other panels (Ben 19.12.2026)
   c.innerHTML = '<div class="cpanel" id="cMain"><div id="cStat">' +
     '<div id="tick" data-mode="idle"><i id="wheel" aria-hidden="true"></i><div id="tickT"></div></div></div>' +
     '<div id="oilbox"><div class="rbox"><canvas id="oilCv" role="img"></canvas><div class="rinc" id="oilInc"></div></div><div class="rbox"><canvas id="chipCv" role="img"></canvas><div class="rinc" id="chipInc"></div></div><div class="rbox" id="shardBox" hidden><canvas id="shardCv" role="img"></canvas><div class="rinc" id="shardInc"></div></div></div>' +

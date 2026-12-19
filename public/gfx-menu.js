@@ -4,10 +4,11 @@
 // game.js calls initGfxMenu(OPT, gfx, store) once from initOptions(); benchmark.js uses setLevel() to try the levels without storing them.
 import { PERF, HQ } from './perf.js';
 import { LEVELS } from './gfx-bench-logic.js';
+import { resetLayout } from './winmgr.js';
 
 const TEXT = {
-  de: { title: 'Grafik', perf: 'Performance', normal: 'Normal', hq: 'HQ', tip: 'Grafik-Stufe: Performance, Normal oder HQ (High Quality)' },
-  en: { title: 'Graphics', perf: 'Performance', normal: 'Normal', hq: 'HQ', tip: 'Graphics level: Performance, Normal or HQ (high quality)' },
+  de: { title: 'Grafik', perf: 'Performance', normal: 'Normal', hq: 'HQ', tip: 'Grafik-Stufe: Performance, Normal oder HQ (High Quality)', reset: 'UI zurücksetzen', resetTip: 'Alle Fenster und Leisten zurück an ihren Standardplatz' },
+  en: { title: 'Graphics', perf: 'Performance', normal: 'Normal', hq: 'HQ', tip: 'Graphics level: Performance, Normal or HQ (high quality)', reset: 'Reset UI', resetTip: 'Put every window and bar back at its default place' },
 };
 
 /** The language the same way start.js reads it (setLang() in game.js writes wf_lang before it sets <html lang>). */
@@ -55,12 +56,15 @@ export function initGfxMenu(OPT, gfx, store) {
   box.innerHTML = '<button id="gfxBtn" type="button" aria-haspopup="true" aria-expanded="false"></button><div id="gfxMenu" role="menu" hidden>' +
     LEVELS.map((k) => '<button type="button" role="menuitemradio" data-g="' + k + '"></button>').join('') + '</div>';
   tools.insertBefore(box, tools.firstChild);
+  const rb = document.createElement('button'); rb.id = 'uiResetBtn'; rb.type = 'button'; rb.onclick = () => resetLayout(); // next to the graphics menu (Ben 19.12.2026)
+  box.after(rb);
   const btn = box.querySelector('#gfxBtn'), menu = box.querySelector('#gfxMenu');
   const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
   const paint = () => {
     const t = gfxText(), cur = currentLevel();
     btn.innerHTML = '<span class="gx-p">' + t.title + ': </span>' + t[cur] + ' \u25be';
     btn.title = t.tip;
+    const rb2 = document.getElementById('uiResetBtn'); if (rb2) { rb2.textContent = '\u21ba UI'; rb2.title = t.resetTip; rb2.setAttribute('aria-label', t.reset); }
     for (const b of menu.children) { const k = b.dataset.g; b.textContent = t[k]; const on = k === cur; b.classList.toggle('sel', on); b.setAttribute('aria-checked', String(on)); }
   };
   btn.onclick = (e) => {

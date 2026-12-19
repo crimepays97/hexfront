@@ -14,7 +14,11 @@
         { "k": "chg", "de": "Menü-Hintergrund abgedunkelt, Startseite im Querformat am Handy angepasst.", "en": "Menu background darkened, start page adapted to phones in landscape." },
         { "k": "chg", "de": "Krasny Vektor: kein Geld pro Sekunde mehr, Arbeiter bringen +2 % Öl, Öl 20-fach wert.", "en": "Krasny Vektor: no money per second, workers add +2 % oil, oil sells for 20 times." },
         { "k": "chg", "de": "Krasny-Fahrzeuge verbrauchen 50 % mehr Öl, direkt auf der Einheit statt als Eigenschaft.", "en": "Krasny vehicles burn 50 % more oil, set on the unit itself instead of a faction trait." },
-        { "k": "new", "de": "Ölbohrturm und Chipfabrik: größeres Fenster, Verkauf in Prozent, Vorschau des Erlöses.", "en": "Oil tower and chip factory: bigger window, sell by percent, preview of the proceeds." }
+        { "k": "new", "de": "Ölbohrturm und Chipfabrik: größeres Fenster, Verkauf in Prozent, Vorschau des Erlöses.", "en": "Oil tower and chip factory: bigger window, sell by percent, preview of the proceeds." },
+        { "k": "new", "de": "Fenster wie unter Windows: Öl-, Chip-, Forschungsfenster verschieb- und anpinnbar, bleiben offen.", "en": "Windows-style: oil, chip and research windows can be dragged and pinned to stay open." },
+        { "k": "new", "de": "Einheiten-, Befestigungs-, Taktik-, Gebäude-Leiste und Ressourcen verschiebbar; Knopf „UI“ setzt zurück.", "en": "Unit, fortification, tactic and building bars and resources can be moved; the UI button resets." },
+        { "k": "chg", "de": "Einheitenleiste: Tiers immer offen als Zeilen, Ressourcen gerade statt schräg, schlanker einheitlicher Look.", "en": "Unit bar: tiers always open as rows, resources straight instead of tilted, slim shared look." },
+        { "k": "new", "de": "Hauptgebäude als eigene Karte ganz links im Gebäudemenü: öffnet die Forschung.", "en": "Head quarters as its own card at the far left of the building menu: opens research." }
       ]
     },
     {
