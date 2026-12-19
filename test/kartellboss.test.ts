@@ -126,3 +126,31 @@ describe("boss whose SUV was shot up", () => {
     expect(b.hz.boss[0]).toBeTruthy();
   });
 });
+
+describe("boss evacuation", () => {
+  it("leaves the hideout on order, drives with his crew to another own house and moves in there", () => {
+    const b = game();
+    const k = 0, k2 = 1, c = b.city[b.hz.ids[k]];
+    const own = () => { b.hz.own[k] = 0; if (b.hz.own[k2] !== 1) b.hz.own[k2] = 0; };
+    own();
+    const bs = simUnit(b, { id: b.nid++, t: "sol", w: "bos", team: 0, x: c.x, y: c.y + c.hh + 60 }, 0);
+    bs.bk = k; b.units.push(bs);
+    for (let i = 0; i < 60 * 3; i++) { rtStep(b); own(); }
+    for (let i = 0; i < 60 * 12; i++) { rtStep(b); own(); }
+    expect(b.hz.inside[0].k).toBe(k);
+    expect(b.hz.boss[0]).toBeTruthy();
+    expect(rtApply(b, 0, { type: "bossmove", k })).toBe("bad"); // not the house he sits in
+    expect(rtApply(b, 0, { type: "bossmove", k: 2 })).toBe("bad"); // not a house of his side
+    expect(rtApply(b, 0, { type: "bossmove", k: k2 })).toBeNull();
+    for (let i = 0; i < 12; i++) { rtStep(b); own(); }
+    expect(b.hz.inside[0]).toBeNull();
+    expect(b.hz.boss[0]).toBeNull(); // no bonuses on the road
+    expect(b.units.some((u: any) => u.t === "bun")).toBe(false);
+    const car = b.units.find((u: any) => u.t === "bsv" && u.team === 0);
+    expect(car.cargo[0].id).toBe(bs.id);
+    for (let i = 0; i < 60 * 150 && !(b.hz.inside[0] && b.hz.inside[0].k === k2); i++) { rtStep(b); own(); }
+    expect(b.hz.inside[0]?.k).toBe(k2);
+    for (let i = 0; i < 60 * 11; i++) { rtStep(b); own(); }
+    expect(b.hz.boss[0]).toMatchObject({ k: k2 }); // the bonuses are back
+  });
+});

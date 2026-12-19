@@ -8,11 +8,11 @@ import { UP, upPrice, upsOf, complexOf } from './house-up.js';
 
 const T = {
   de: { house: 'Haus', floors: (n) => `${n} Stockwerk${n > 1 ? 'e' : ''}`, hp: 'HP', mine: 'Gehört dir', foe: 'Gehört dem Gegner', free: 'Niemand hält es', wreck: 'Eingestürzt', close: 'Schließen',
-    boss: 'Kartellboss aktiv', up: 'Ausbau', locked: 'Nur ein Haus, das du hältst, lässt sich ausbauen.', garrison: 'Besatzung', bunker: 'Bunker', built: 'gebaut', off: 'nicht im Kampf', need: 'zu teuer',
+    boss: 'Kartellboss aktiv', evac: 'Evakuieren', evacTip: 'Der Boss zieht aus, fährt mit seiner Crew zu einem anderen Haus von dir und zieht dort ein. Unterwegs gibt es keine Boni.', up: 'Ausbau', locked: 'Nur ein Haus, das du hältst, lässt sich ausbauen.', garrison: 'Besatzung', bunker: 'Bunker', built: 'gebaut', off: 'nicht im Kampf', need: 'zu teuer',
     hint: { mor: 'Artillerie auf dem Dach', mg: 'MG-Nest auf dem Dach', pak: 'Panzerabwehr auf dem Dach', bunker: 'Stahlplatten: doppelte HP' }, roof: 'Dach · nur eine Stellung', fort: 'Befestigung', one: 'Es steht schon eine Stellung auf dem Dach.', limit: 'Limit der Befestigungen erreicht.',
     note: 'Alles auf dem Dach hat 200 mehr Reichweite. Bodeneinheiten schießen nicht aufs Dach, nur Luftfahrzeuge.' },
   en: { house: 'House', floors: (n) => `${n} floor${n > 1 ? 's' : ''}`, hp: 'HP', mine: 'You hold it', foe: 'The enemy holds it', free: 'Nobody holds it', wreck: 'Collapsed', close: 'Close',
-    boss: 'Cartel boss active', up: 'Upgrades', locked: 'Only a house you hold can be upgraded.', garrison: 'Garrison', bunker: 'Bunker', built: 'built', off: 'not in battle', need: 'too expensive',
+    boss: 'Cartel boss active', evac: 'Evacuate', evacTip: 'The boss moves out, drives with his crew to another house of yours and moves in there. No bonuses on the way.', up: 'Upgrades', locked: 'Only a house you hold can be upgraded.', garrison: 'Garrison', bunker: 'Bunker', built: 'built', off: 'not in battle', need: 'too expensive',
     hint: { mor: 'Artillery on the roof', mg: 'Machine gun nest on the roof', pak: 'Anti-tank on the roof', bunker: 'Steel plates: double HP' }, roof: 'Roof · one emplacement only', fort: 'Fortification', one: 'A roof emplacement is already built.', limit: 'Fortification limit reached.',
     note: 'Everything on the roof has 200 more range. Ground units do not shoot at the roof, only aircraft do.' },
 };
@@ -29,6 +29,7 @@ export function houseWindow(ctx) {
   const state = c.dead ? t.wreck : own < 0 ? t.free : mine ? t.mine : t.foe;
   const hp = `<div class="hw-hp${pct < 35 ? ' low' : ''}" role="img" aria-label="${esc(t.hp)} ${pct} %"><i style="width:${pct}%"></i></div><p class="hw-line"><span>${esc(t.hp)}</span><b>${num(Math.max(0, c.hp), ctx.lang)} / ${num(c.mh, ctx.lang)}</b></p><p class="hw-line"><span>${esc(state)}</span></p>`;
   const boss = !c.dead && k >= 0 && b.hz.boss?.[ctx.team]?.k === k && mine ? `<p class="hw-boss"><b>${esc(t.boss)}</b><span>${esc(bossBonusText(ctx.lang))}</span></p>` : '';
+  const evac = !c.dead && mine && k >= 0 && b.hz.inside?.[ctx.team]?.k === k && ctx.live ? `<button type="button" class="hb-card hb-u hw-up" data-act="evac" title="${esc(t.evacTip)}"><span class="hb-name">${esc(t.evac)}</span></button><p class="hw-note">${esc(t.evacTip)}</p>` : '';
   if (c.dead) return head + hp;
   if (!mine) return head + hp + boss + `<p class="hw-note">${esc(t.locked)}</p>`;
   const roofTaken = ROOF.some((k) => has[k]);
@@ -40,12 +41,13 @@ export function houseWindow(ctx) {
       `<span class="hb-img">${icon(key === 'bunker' ? 'bunker' : CARD_ICON[key], { size: 26 })}</span><span class="hb-name">${esc(name)}</span><span class="hb-price">${done ? '✓' : priceK(price, ctx.lang)}</span></button>`;
   };
   const rf = b.units?.find((u) => u.roof === ctx.i && !u.dead && ROOF.includes(u.t)), follow = rf ? `<button type="button" class="hw-follow" data-act="follow:${rf.id}">${CAMERA_ICON}<span>${ctx.lang === 'de' ? 'Folgen' : 'Follow'}</span></button>` : ''; // the emplacement on this roof: the camera rides in it
-  return head + hp + boss + `<p class="hw-line"><b>${esc(t.roof)}</b></p><div class="hw-ups">${ROOF.map(card).join('')}</div>${follow}<p class="hw-line hw-sep"><b>${esc(t.fort)}</b></p><div class="hw-ups hw-ups1">${card('bunker')}</div><p class="hw-note">${esc(t.note)}</p>`;
+  return head + hp + boss + evac + `<p class="hw-line"><b>${esc(t.roof)}</b></p><div class="hw-ups">${ROOF.map(card).join('')}</div>${follow}<p class="hw-line hw-sep"><b>${esc(t.fort)}</b></p><div class="hw-ups hw-ups1">${card('bunker')}</div><p class="hw-note">${esc(t.note)}</p>`;
 }
 
 /** Click in the window -> { type:'close' } | { type:'houseup', i, key } | null. */
 export function houseWindowClick(ctx, act) {
   if (act === 'close') return { type: 'close' };
+  if (act === 'evac' && ctx.live) return { type: 'evac' };
   if (act?.startsWith('follow:')) return { type: 'follow', id: Number(act.slice(7)) };
   if (!ctx.live || !act?.startsWith('up:')) return null;
   const key = act.slice(3);

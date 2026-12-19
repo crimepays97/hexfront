@@ -3,7 +3,7 @@
 import { createBattle, DT, EMP, EXT, SMUG, BOSS, FORT_KINDS, FORT_LV, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS } from "./sim.js";
 import { facMods } from "./factions.js";
 import { cityBox, makeCity } from "./city.js";
-import { HOUSE, bossCarStep, bossIn, extortPay, extortRate, houseStep, makeHouses, houseKnow } from "./houses.js";
+import { HOUSE, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, houseStep, makeHouses, houseKnow } from "./houses.js";
 import { houseUpBook, houseUpCheck, houseUpStep, UP } from "./house-up.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
@@ -596,6 +596,11 @@ function applyOne(b, team, a) {
       if (kindCount(b, team, a.key) >= RT.maxPerFort) return "kind";
     }
     houseUpBook(b, team, a);
+    return null;
+  }
+  if (a?.type === "bossmove") { // the Cartel boss is to move to another house of this side (houses.js bossMove, done in the next house step)
+    if (!bossMoveOk(b, team, a.k)) return "bad";
+    b.bmove = [0, 1].map((i) => (i === team ? a.k : b.bmove?.[i] ?? null));
     return null;
   }
   if (a?.type === "spawn") {

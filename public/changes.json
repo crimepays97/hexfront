@@ -5139,6 +5139,17 @@
       ],
       "history": [
         {
+          "id": "boss-umzug",
+          "version": 470,
+          "theme": "Kartell",
+          "icon": "🚐",
+          "title": "Boss zieht um",
+          "what": "Ein Klick auf das Boss-Versteck öffnet das Hausfenster mit dem Knopf „Evakuieren“. Danach wählst du ein Haus, das du schon hältst. Der Boss kommt heraus, steigt mit seiner Crew ins Auto und fährt dorthin; ab dort läuft alles wie beim ersten Einzug. Die Boni gelten nur, solange er im Versteck sitzt.","try": "Mit dem Kartell einen Boss in ein Haus ziehen lassen, das Versteck anklicken, Evakuieren drücken und ein zweites eigenes Haus anklicken.",
+          "why": "Bene: Boss-Versteck soll sich verlegen lassen.",
+          "details": ["Während der Fahrt gibt es keine Boni; das Bestelllimit sinkt dann kurz (zuletzt Bestelltes wird abbestellt)","Das Versteck wird beim Evakuieren abgebaut"],
+          "commits": []
+        },
+        {
           "id": "zeitlimit-30",
           "version": 469,
           "theme": "Spielregeln",
