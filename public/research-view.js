@@ -6,9 +6,9 @@ import { BRANCHES, NEEDS_BUILD, buildBlock, nodesOf, researchBlock, forkOther, r
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const money = (n, lang) => `${Math.round(n).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US')} $`;
 const T = {
-  de: { title: 'Forschung', hq: 'Hauptgebäude', close: 'Schließen', done: 'erforscht', req: 'braucht', fork: 'Weiche', or: 'oder', lock: 'gesperrt', noAir: 'Flugplatz fehlt (Gebäude-Menü, 250.000 $)', noSat: 'Satellitenstation fehlt (Gebäude-Menü)', branchHint: 'Von links nach rechts erforschen: jede Stufe baut auf der vorigen auf.', allHint: 'Für alle Fraktionen', tierSub: ['Grundlagen', 'Aufbauend', 'Spitze'], legend: { ready: 'bereit', done: 'erforscht', locked: 'noch gesperrt' }, noMeth: 'Drogenlabor fehlt (Gebäude-Menü, 2.000.000 $)', noFact: (n) => (n > 1 ? `Waffenfabrik Stufe ${n} nötig (Gebäude-Menü)` : 'Waffenfabrik fehlt (Gebäude-Menü, 250.000 $)'), air: 'braucht 3 Landeplätze am Flugplatz', poor: 'zu wenig Geld', go: 'Erforschen', sec: 's', tier: ['Stufe I', 'Stufe II', 'Stufe III'],
+  de: { title: 'Forschung', hq: 'Hauptgebäude', close: 'Schließen', done: 'erforscht', req: 'braucht', fork: 'Weiche', or: 'oder', lock: 'gesperrt', noAir: 'Flugplatz fehlt (Gebäude-Menü, 250.000 $)', noSat: 'Satellitenstation fehlt (Gebäude-Menü)', branchHint: 'Von oben nach unten erforschen: jede Stufe baut auf der vorigen auf.', allHint: 'Für alle Fraktionen', tierSub: ['Grundlagen', 'Aufbauend', 'Spitze'], legend: { ready: 'bereit', done: 'erforscht', locked: 'noch gesperrt' }, noMeth: 'Drogenlabor fehlt (Gebäude-Menü, 2.000.000 $)', noFact: (n) => (n > 1 ? `Waffenfabrik Stufe ${n} nötig (Gebäude-Menü)` : 'Waffenfabrik fehlt (Gebäude-Menü, 250.000 $)'), air: 'braucht 3 Landeplätze am Flugplatz', poor: 'zu wenig Geld', go: 'Erforschen', sec: 's', tier: ['Stufe I', 'Stufe II', 'Stufe III'],
     hint: 'Eine Weiche ist endgültig: von den zwei Spitzen mit „Weiche“ kann nur eine erforscht werden.', radio: 'Funkaufklärung: Taktiken des Gegners', none: 'noch nichts bekannt', cd: 's Abklingzeit', ready: 'bereit', tact: { strike: 'Luftschlag', emp: 'EMP', gunship: 'Gunship', nuke: 'Atombombe' } },
-  en: { title: 'Research', hq: 'Head quarters', close: 'Close', done: 'researched', req: 'needs', fork: 'Fork', or: 'or', lock: 'locked', noAir: 'Airfield missing (building menu, 250,000 $)', noSat: 'Satellite station missing (building menu)', branchHint: 'Research from left to right: every tier builds on the one before.', allHint: 'For every faction', tierSub: ['Basics', 'Advanced', 'Top'], legend: { ready: 'ready', done: 'researched', locked: 'still locked' }, noMeth: 'Drug lab missing (building menu, 2,000,000 $)', noFact: (n) => (n > 1 ? `Weapons factory level ${n} needed (building menu)` : 'Weapons factory missing (building menu, $400,000)'), air: 'needs 3 landing places at the airfield', poor: 'not enough money', go: 'Research', sec: 's', tier: ['Tier I', 'Tier II', 'Tier III'],
+  en: { title: 'Research', hq: 'Head quarters', close: 'Close', done: 'researched', req: 'needs', fork: 'Fork', or: 'or', lock: 'locked', noAir: 'Airfield missing (building menu, 250,000 $)', noSat: 'Satellite station missing (building menu)', branchHint: 'Research from top to bottom: every tier builds on the one before.', allHint: 'For every faction', tierSub: ['Basics', 'Advanced', 'Top'], legend: { ready: 'ready', done: 'researched', locked: 'still locked' }, noMeth: 'Drug lab missing (building menu, 2,000,000 $)', noFact: (n) => (n > 1 ? `Weapons factory level ${n} needed (building menu)` : 'Weapons factory missing (building menu, $400,000)'), air: 'needs 3 landing places at the airfield', poor: 'not enough money', go: 'Research', sec: 's', tier: ['Tier I', 'Tier II', 'Tier III'],
     hint: 'A fork is final: of the two tops marked “Fork” only one can be researched.', radio: 'Signals intelligence: enemy tactics', none: 'nothing known yet', cd: 's cooldown', ready: 'ready', tact: { strike: 'Air strike', emp: 'EMP', gunship: 'Gunship', nuke: 'Nuke' } },
 };
 export const researchText = (lang) => (lang === 'de' ? T.de : T.en);
@@ -42,16 +42,14 @@ function nodeHtml(nd, ctx, t) {
 export function researchTree(ctx) {
   const t = researchText(ctx.lang), l = ctx.lang === 'de' ? 0 : 1, nodes = nodesOf(ctx.faction).filter((nd) => !nd.hide), f = FACTIONS[ctx.faction];
   const fname = f ? (f[ctx.lang === 'de' ? 'de' : 'en']?.name ?? ctx.faction) : '';
-  const rows = (BRANCHES[ctx.faction] ?? []).map(([id, de, en]) => {
-    const own = nodes.filter((nd) => nd.br === id);
-    if (!own.length) return '';
-    const cols = [1, 2, 3].map((tier) => `<div class="rv-col">${own.filter((nd) => nd.t === tier).map((nd) => nodeHtml(nd, ctx, t)).join('')}</div>`).join('');
-    return `<section class="rv-row"><h4><b>${esc(l ? en : de)}</b></h4><div class="rv-cols">${cols}</div></section>`;
-  }).join('');
+  const brs = (BRANCHES[ctx.faction] ?? []).filter(([id]) => nodes.some((nd) => nd.br === id));
+  const heads = brs.map(([, de, en], i) => `<h4 style="grid-column:${i + 2};grid-row:1"><b>${esc(l ? en : de)}</b></h4>`).join('');
+  const tierCells = [1, 2, 3].map((tier) => `<div class="rv-tl" style="grid-column:1;grid-row:${tier + 1}"><b>${t.tier[tier - 1]}</b><small>${t.tierSub[tier - 1]}</small></div>` + brs.map(([id], i) => `<div class="rv-cell" style="grid-column:${i + 2};grid-row:${tier + 1}">${nodes.filter((nd) => nd.br === id && nd.t === tier).map((nd) => nodeHtml(nd, ctx, t)).join('')}</div>`).join('')).join('');
+  const rows = `<section class="rv-tree" style="grid-template-columns:120px repeat(${brs.length},minmax(0,1fr))"><div class="rv-corner"></div>${heads}${tierCells}</section>`;
   const common = nodes.filter((nd) => nd.br === 'all');
   const radar = ctx.research?.radio && ctx.radar ? `<div class="rv-radio"><b>${t.radio}</b>${ctx.radar.length ? ctx.radar.map((r) => `<span>${esc(t.tact[r.key] ?? r.key)} · ${r.cd > 0 ? `${r.cd} ${t.cd}` : t.ready}</span>`).join('') : `<span>${t.none}</span>`}</div>` : '';
   return `<div class="rv-head">${logoSvg(ctx.faction)}<div><b>${esc(fname)}</b><span>${t.hq} · ${t.title}</span></div><i class="rv-money">${money(ctx.money, ctx.lang)}</i><button type="button" class="rv-x" data-act="close" aria-label="${t.close}">×</button></div>` +
-    `<div class="rv-body" id="rvBody"><svg class="rv-lines" aria-hidden="true"></svg><div class="rv-tiers" aria-hidden="true"><span>${t.branchHint}</span><div class="rv-cols">${t.tier.map((x, i) => `<div><b>${x}</b><small>${t.tierSub[i]}</small></div>`).join('')}</div></div>${rows}<section class="rv-row rv-allrow"><h4><b>${l ? 'General' : 'Allgemein'}</b><small>${t.allHint}</small></h4><div class="rv-grid">${common.map((nd) => nodeHtml(nd, ctx, t)).join('')}</div></section></div>` +
+    `<div class="rv-body" id="rvBody"><svg class="rv-lines" aria-hidden="true"></svg><section class="rv-all"><h4><b>${l ? 'General' : 'Allgemein'}</b><small>${t.allHint}</small></h4><div class="rv-strip" style="grid-template-columns:repeat(${Math.max(1, common.length)},minmax(0,1fr))">${common.map((nd) => nodeHtml(nd, ctx, t)).join('')}</div></section><h3 class="rv-fh">${esc(fname)} <small>${t.branchHint}</small></h3>${rows}</div>` +
     `<div class="rv-foot"><span class="rv-leg"><i class="lg-ready"></i>${t.legend.ready}<i class="lg-done"></i>${t.legend.done}<i class="lg-lock"></i>${t.legend.locked}</span><span>${t.hint}</span>${radar}</div>`;
 }
 
@@ -66,11 +64,13 @@ export function drawLines(root) {
   for (const n of body.querySelectorAll('.rv-n')) {
     for (const k of (n.dataset.req || '').split(',').filter(Boolean)) {
       const from = el(k); if (!from) continue;
-      const [x0, y0] = at(from, 'r'), [x1, y1] = at(n, 'l'), mx = (x0 + x1) / 2;
-      const done = from.classList.contains('rv-done');
-      d += `<path d="M${x0},${y0} C${mx},${y0} ${mx},${y1} ${x1},${y1}" class="${done ? 'on' : ''}"/>`;
+      const fr = from.getBoundingClientRect(), tr = n.getBoundingClientRect(), done = from.classList.contains('rv-done');
+      const x0 = fr.left + fr.width / 2 - b.left + sx, y0 = fr.bottom - b.top + sy, x1 = tr.left + tr.width / 2 - b.left + sx, y1 = tr.top - b.top + sy, my = (y0 + y1) / 2;
+      const gy = (from.closest('.rv-cell')?.getBoundingClientRect().bottom ?? fr.bottom) - b.top + sy + 8; /* other column: along the gap under the source row, then straight down in the target column */
+      if (y1 < y0 + 4) { /* same row: side to side */ const [a0, b0] = at(from, fr.left < tr.left ? 'r' : 'l'), [a1, b1] = at(n, fr.left < tr.left ? 'l' : 'r'), mx = (a0 + a1) / 2; d += `<path d="M${a0},${b0} C${mx},${b0} ${mx},${b1} ${a1},${b1}" class="${done ? 'on' : ''}"/>`; continue; }
+      d += Math.abs(x0 - x1) < 6 ? `<path d="M${x0},${y0} L${x1},${y1}" class="${done ? 'on' : ''}"/>` : `<path d="M${x0},${y0} L${x0},${gy} L${x1},${gy} L${x1},${y1}" class="${done ? 'on' : ''}" stroke-linejoin="round"/>`;
     }
-    if (n.dataset.fork && n.dataset.k < n.dataset.fork) { const o = el(n.dataset.fork); if (o) { const [x0, y0] = at(n, 'l'), [x1, y1] = at(o, 'l'); fk += `<path d="M${x0},${y0} C${x0 - 30},${y0} ${x1 - 30},${y1} ${x1},${y1}" class="fk"/>`; } }
+    if (n.dataset.fork && n.dataset.k < n.dataset.fork) { const o = el(n.dataset.fork); if (o) { const nr = n.getBoundingClientRect(), orr = o.getBoundingClientRect(); if (Math.abs(nr.left - orr.left) < 4) { const [x0, y0] = at(n, 'l'), [x1, y1] = at(o, 'l'); fk += `<path d="M${x0},${y0} C${x0 - 30},${y0} ${x1 - 30},${y1} ${x1},${y1}" class="fk"/>`; } else { const [a, c] = nr.left < orr.left ? [n, o] : [o, n], [x0, y0] = at(a, 'r'), [x1, y1] = at(c, 'l'), mx = (x0 + x1) / 2; fk += `<path d="M${x0},${y0} C${mx},${y0} ${mx},${y1} ${x1},${y1}" class="fk"/>`; } } }
   }
   svg.setAttribute('width', body.scrollWidth); svg.setAttribute('height', body.scrollHeight);
   svg.innerHTML = d + fk;

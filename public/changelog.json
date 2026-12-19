@@ -2,6 +2,18 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 431,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Forschungsfenster senkrecht: Allgemeines klein oben, Fraktion groß, Stufe I bis III von oben nach unten.",
+          "en": "Research window vertical: general ones small on top, faction big, tiers I to III top to bottom."
+        }
+      ]
+    },
+    {
       "v": 430,
       "date": "2026-12-19",
       "live": false,

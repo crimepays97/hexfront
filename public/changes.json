@@ -4855,7 +4855,7 @@
     {
       "id": "forschungsbaeume",
       "status": "test",
-      "version": 430,
+      "version": 431,
       "theme": "Forschung",
       "icon": "flask",
       "title": "Forschungsbäume je Fraktion",
@@ -4913,6 +4913,18 @@
             "Luftkampfprogramm ist jetzt die zweite Weiche-Spitze der Terra-Firma (statt Luftherrschaft), 1.000.000.",
             "Reaktivpanzerung (ERA) und Schwerer Stahl stehen eine Stufe höher; Luftkampf, Kuhfänger, Recycling, Könige und Schule eine Stufe tiefer."
           ],
+          "commits": []
+        },
+        {
+          "id": "forschung-senkrecht",
+          "version": 431,
+          "theme": "Forschung",
+          "icon": "🧱",
+          "title": "Forschungsfenster senkrecht",
+          "what": "Die allgemeinen Forschungen stehen klein in einer Reihe ganz oben. Darunter folgt die Fraktion groß, ein Zweig je Spalte, Stufe I oben bis Stufe III unten.",
+          "try": "Hauptgebäude anklicken: oben die allgemeinen in einer Reihe, darunter die Zweige von oben nach unten.",
+          "why": "Bene wollte die Fraktions-Forschung größer und von oben nach unten lesbar.",
+          "details": [],
           "commits": []
         }
       ]
