@@ -49,7 +49,7 @@ html:root[data-skin="desert"] #start :is(.st-c,.st-tut,.st-stats){
 html:root[data-skin="desert"] #cardtip::after{display:none}
 html:root[data-skin="desert"] #cardtip .ct-name{border-bottom-color:rgba(217,194,138,.4)}
 /* Head line of a bar: a hairline that fades to the right */
-html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-tick{background:linear-gradient(90deg,rgba(217,194,138,.55),rgba(138,116,64,.25) 60%,transparent) 0 100%/100% 1px no-repeat}
+html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar,#console) .hb-tick{background:linear-gradient(90deg,rgba(217,194,138,.55),rgba(138,116,64,.25) 60%,transparent) 0 100%/100% 1px no-repeat}
 /* Cards: raised keys. Hover lifts, press sinks, ordered carries an amber line, chosen glows, locked is hatched and sunk */
 html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card{background:linear-gradient(180deg,#4c4028,#392f1d 52%,#2d2517);border-color:#75623a;box-shadow:inset 0 1px 0 rgba(255,238,190,.24),inset 0 -2px 0 rgba(0,0,0,.38),0 1px 0 #120d06,0 3px 5px rgba(0,0,0,.42);transition:transform .08s ease-out,box-shadow .08s ease-out,border-color .1s,filter .1s}
 html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card:hover{background:linear-gradient(180deg,#5f5032,#483b24 52%,#372d1b);border-color:#e3cd94;transform:translateY(-1px);
@@ -143,7 +143,7 @@ html:root[data-skin="desert"] #colReset:hover{background:linear-gradient(180deg,
    1 the head line of a bar was plain text on the plate: now an engraved band; the tier labels sit in a sunk strip; icons are embossed.
    2 the score box had depth only in its bars: the clock now sits in a sunk display window like the money.
    3 the big cards of the start menu were empty plates: an inner hairline frame with rivets, the icon embossed. ---- */
-html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-tick{margin:-4px -6px 0;padding:4px 6px 0;height:22px;background:linear-gradient(90deg,rgba(217,194,138,.55),rgba(138,116,64,.25) 60%,transparent) 0 100%/100% 1px no-repeat,linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,.14))}
+html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar,#console) .hb-tick{margin:-4px -6px 0;padding:4px 6px 0;height:22px;background:linear-gradient(90deg,rgba(217,194,138,.55),rgba(138,116,64,.25) 60%,transparent) 0 100%/100% 1px no-repeat,linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,.14))}
 html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-tier-l{background:rgba(0,0,0,.26);box-shadow:inset 0 1px 3px rgba(0,0,0,.55);border-color:rgba(138,116,64,.5)}
 html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-img svg,html:root[data-skin="desert"] #ywh .ywin .yw-res svg,html:root[data-skin="desert"] #start .st-i{filter:drop-shadow(0 1px 0 #120d06) drop-shadow(0 2px 2px rgba(0,0,0,.45))}
 html:root[data-skin="desert"] :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-off .hb-img svg{filter:none}
