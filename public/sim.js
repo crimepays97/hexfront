@@ -1368,7 +1368,6 @@ export function stepBattle(b, ev) {
       u.dead = true;
       u.deadAt = b.tick;
       if (REPAIRABLE.has(u.t)) u.sc = Math.round(scrapOf(u.mh / (u.rf ?? 1)) * (1 + (b.research?.[u.team]?.recycling ? 0.25 : 0) + (b.research?.[u.team]?.koenige ? 0.25 : 0))); // the wreck holds scrap (recycling +25 %, Schrottkönige +50 % together)
-      if (u.t !== "sol" && !UNITS[u.t].air) (b.fires ||= []).push({ x: u.x, y: u.y, r: WRECK_FIRE.r, until: b.tick + FIRE.secs * 60, team: u.team, src: "wrack", dps: WRECK_FIRE.dps }); // the burning wreck: a small ground fire (Ben 19.12.2026), hurts every ground unit that walks through it, like the Molotov
       ev.push({ k: "death", u });
     }
   }
@@ -2248,7 +2247,6 @@ function moveShells(b, dt, ev) {
   b.shells = b.shells.filter((s) => !s.done);
 }
 
-export const WRECK_FIRE = { r: 30, dps: 10 }; // a destroyed vehicle burns 5 s (FIRE.secs) on a small patch: radius 30 (Molotov 150), 10 HP per second (Molotov 15)
 export const FIRE = { secs: 5, dps: 15 }; // Molotov fire: how long it burns, share of a unit's max HP lost per second
 export const NADE_SPEED = 787.5;
 const NADE_RISE = 0.19; // seconds on top of the distance: the lob itself
