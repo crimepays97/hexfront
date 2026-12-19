@@ -625,7 +625,7 @@ function spawnQueue(b, team, ev) {
       // each row is centred on the arrow, also a row that is not full
       const inRow = Math.min(RT.rowSize, total - row * RT.rowSize);
       const y = ex ? Math.max(60, Math.min(RT.h - 60, ex.y + (col - (inRow - 1) / 2) * 84)) : b.spawnY[team] + (col - (inRow - 1) / 2) * 84;
-      for (const [ox, oy] of key === "rek" ? (b.research[team].wehr ? [...REK.off, [-60, 0]] : REK.off) : [[0, 0]]) { // wehr (Wehrpflicht-Dekret): four men on a card // the squad of Krasny Vektor: three men round the place of one
+      for (const [ox, oy] of key === "rek" ? (b.research[team].wehr ? REK.offWehr : REK.off) : [[0, 0]]) { // wehr (Wehrpflicht-Dekret): three men on a card instead of two // the squad of Krasny Vektor: two men round the place of one
         const u = simUnit(b, { id: b.nid++, ...spawnOf(key), team, x: x + fwd * ox, y: y + oy }, b.rng() * 0.5);
         u.born = b.tick;
         u.card = key;

@@ -3,6 +3,24 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "rekruten-trupp-zwei-drei",
+      "status": "test",
+      "version": 469,
+      "theme": "Balance",
+      "icon": "🪖",
+      "title": "Rekruten-Trupp: 2 Mann, mit Wehrpflicht-Dekret 3",
+      "what": "Eine Rekruten-Karte von Krasny Vektor bringt jetzt 2 statt 3 Soldaten. Das Wehrpflicht-Dekret vergrößert den Trupp auf 3 statt auf 4. Der Preis der Karte bleibt bei 100.000 $.",
+      "try": "Als Krasny Vektor eine Rekruten-Karte bestellen: 2 Soldaten erscheinen. Das Wehrpflicht-Dekret erforschen und noch eine bestellen: 3 Soldaten.",
+      "why": "Ben: der Trupp war zu stark, 2 als Standard und 3 mit dem Upgrade.",
+      "details": [
+        "Die Beschreibung im Forschungsbaum und die Kartentexte sagen jetzt zwei beziehungsweise 3 Mann.",
+        "Preis und Lebenspunkte je Mann (100) sind unverändert; ob der Preis mitsinken soll, ist offen."
+      ],
+      "commits": [],
+      "created": "2026-12-19T15:31:27+01:00",
+      "updated": "2026-12-19T15:31:27+01:00"
+    },
+    {
       "id": "kamera-modi-1-bis-4",
       "status": "test",
       "version": 468,
