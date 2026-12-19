@@ -10,6 +10,11 @@
           "k": "chg",
           "de": "Einheitenübersicht: jede Fraktion gleich aufgebaut, eigene Befestigungen und Gebäude stehen dabei.",
           "en": "Unit overview: every faction page has the same blocks, own emplacements and buildings are shown."
+        },
+        {
+          "k": "fix",
+          "de": "Discord-Einladung im Menü zeigt auf den richtigen Server.",
+          "en": "The Discord invite in the menu points to the right server."
         }
       ]
     },
