@@ -1098,9 +1098,10 @@ export function createRenderer(cv) {
     camHouses();
     // a soft, slow sway instead of a new random jump every frame; heavy fire adds up only as far as SHAKE_MAX
     quake += (Math.min(shake, SHAKE_MAX) - quake) * 0.18;
-    if (boom > 0) { const t = performance.now() / 1000, amp = boom * 90 * SHAKE_GAIN * WS; camera.position.x += amp * (Math.sin(t * 53) + 0.6 * Math.sin(t * 89 + 2)) / 1.6; camera.position.y += amp * 0.5 * Math.sin(t * 71 + 1); camera.position.z += amp * (Math.sin(t * 61 + 4) + 0.6 * Math.sin(t * 37)) / 1.6; }
+    const calm = simReveal > 0 || finT !== null; // the briefing and the closing scene replay shots and blasts: no camera shake there (it read as flicker)
+    if (boom > 0 && !calm) { const t = performance.now() / 1000, amp = boom * 90 * SHAKE_GAIN * WS; camera.position.x += amp * (Math.sin(t * 53) + 0.6 * Math.sin(t * 89 + 2)) / 1.6; camera.position.y += amp * 0.5 * Math.sin(t * 71 + 1); camera.position.z += amp * (Math.sin(t * 61 + 4) + 0.6 * Math.sin(t * 37)) / 1.6; }
     if (finT !== null) fin.apply(finT, camera);
-    if (quake > 0.3) { const t = performance.now() / 1000, amp = quake * SHAKE_GAIN * WS; camera.position.x += amp * (Math.sin(t * 41) + 0.5 * Math.sin(t * 67 + 1.3)) / 1.5; camera.position.z += amp * (Math.sin(t * 47 + 2.1) + 0.5 * Math.sin(t * 29)) / 1.5; camera.lookAt(sp.x, HGY, sp.z); camera.updateMatrixWorld(true); }
+    if (quake > 0.3 && !calm) { const t = performance.now() / 1000, amp = quake * SHAKE_GAIN * WS; camera.position.x += amp * (Math.sin(t * 41) + 0.5 * Math.sin(t * 67 + 1.3)) / 1.5; camera.position.z += amp * (Math.sin(t * 47 + 2.1) + 0.5 * Math.sin(t * 29)) / 1.5; camera.lookAt(sp.x, HGY, sp.z); camera.updateMatrixWorld(true); }
   }
   const _pl = new THREE.Plane(), _lv = new THREE.Vector3();
   function pick(cx, cy) { // client coordinates -> field x, y (or null when the ray misses the ground)
