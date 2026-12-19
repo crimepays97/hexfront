@@ -238,8 +238,10 @@ const bossOf = (b, u) => b.units.find((o) => o.id === u.esc && !o.dead && !o.hom
 function guardSpot(b, u, o) {
   const h = b.hz, s = SLOT[(u.esi ?? 0) % 5];
   if (h && o.bk !== undefined && o.bin > 0 || (h && h.boss[u.team])) {
-    const k = h.boss[u.team]?.k ?? o.bk, bb = h.bb[k], r = Math.hypot(bb[1] - bb[0], bb[3] - bb[2]) / 2 + 70;
-    return { x: (bb[0] + bb[1]) / 2 + s[0] * r, y: (bb[2] + bb[3]) / 2 + s[1] * r };
+    const k = h.boss[u.team]?.k ?? o.bk, bb = h.bb[k], cx = (bb[0] + bb[1]) / 2, cy = (bb[2] + bb[3]) / 2;
+    let r = Math.hypot(bb[1] - bb[0], bb[3] - bb[2]) / 2 + 70, x = cx + s[0] * r, y = cy + s[1] * r;
+    for (let i = 0; i < 20 && Math.hypot(Math.max(0, bb[0] - x, x - bb[1]), Math.max(0, bb[2] - y, y - bb[3])) < 90; i++) { r += 15; x = cx + s[0] * r; y = cy + s[1] * r; } // clear of the wall: a place close to it cannot be reached (the men keep away from walls) and the guard would shuffle for ever
+    return { k, x, y };
   }
   return { x: o.x + s[0] * 55, y: o.y + s[1] * 55 };
 }
@@ -247,7 +249,7 @@ export function escortGoal(b, u) {
   const o = bossOf(b, u);
   if (!o) return null; // the boss is gone: the guard goes with him (`expire` in rt.js)
   const g = guardSpot(b, u, o);
-  return { x: g.x, y: g.y, hold: Math.hypot(g.x - u.x, g.y - u.y) < 30 };
+  return { k: g.k, x: g.x, y: g.y, hold: Math.hypot(g.x - u.x, g.y - u.y) < 40 }; // `k`: the way round the houses to this house (sim.js), not the lane to the enemy end
 }
 /** A guard farther than 300 from his place ignores the enemy and walks back. */
 export function escortFar(b, u) {

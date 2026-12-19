@@ -149,6 +149,24 @@ describe("boss guards are bound to the hideout", () => {
   });
 });
 
+describe("boss guards at the hideout", () => {
+  it("all five stand at their places round the house, none runs off or shuffles", () => {
+    const b = game();
+    expect(rtApply(b, 0, { type: "queue", key: "bos", d: 1 })).toBeNull();
+    for (let i = 0; i < 60 * 110; i++) rtStep(b);
+    expect(b.hz.boss[0]).toBeTruthy();
+    const bb = b.hz.bb[b.hz.inside[0].k], cx = (bb[0] + bb[1]) / 2, cy = (bb[2] + bb[3]) / 2;
+    const gs = b.units.filter((u: any) => u.esc !== undefined && !u.dead);
+    expect(gs.length).toBe(BOSS.guards);
+    const before = gs.map((u: any) => [u.x, u.y]);
+    for (let i = 0; i < 60 * 10; i++) rtStep(b);
+    gs.forEach((u: any, i: number) => {
+      expect(Math.hypot(u.x - cx, u.y - cy)).toBeLessThan(400); // near the house
+      expect(Math.hypot(u.x - before[i][0], u.y - before[i][1])).toBeLessThan(5); // and still
+    });
+  });
+});
+
 describe("boss guards only defend", () => {
   it("a guard does not run after an enemy beyond his range, unless he is hit", () => {
     const b = game();
