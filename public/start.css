@@ -47,7 +47,7 @@
 #start .st-top .st-b[aria-pressed="true"]{border-color:var(--ac);background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .22);box-shadow:0 0 14px hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49% / .3)}
 
 /* Name, Anmeldung, Statistik (seit 14.12.2026) */
-#start .st-id{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;width:min(980px,100%);margin-bottom:clamp(10px,2vh,20px)}
+#start .st-id{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:min(980px,100%);margin-bottom:clamp(10px,2vh,20px)}
 #start #stName{font:700 18px 'Courier New',ui-monospace,monospace;width:min(260px,70vw);padding:8px 12px;border:1px solid var(--ln);background:hsl(calc(212 + var(--ui-dh,0)) calc(22% * var(--ui-sat,1)) 7% / .8);color:hsl(calc(205 + var(--ui-dh,0)) calc(30% * var(--ui-sat,1)) 94%);text-align:center;border-radius:0}
 #start #stName:focus{outline:2px solid var(--ac);outline-offset:2px}
 #start .st-nh{font-size:12px;letter-spacing:.08em;color:hsl(calc(205 + var(--ui-dh,0)) calc(30% * var(--ui-sat,1)) 80%)}
@@ -293,3 +293,16 @@ body.menu #hud{z-index:12}
 #start .st-acc .st-out{margin-left:6px;border-color:transparent;opacity:.75;letter-spacing:.1em}
 #start .st-acc .st-out:hover,#start .st-acc .st-out:focus-visible{opacity:1;border-color:var(--ln)}
 @media (max-width:640px){#start .st-acc{flex-wrap:wrap;justify-content:center}#start .st-nav{border-left:0;padding-left:0}}
+
+/* Konto-Bereich (Ben 19.12.2026): oben das Konto gross mit Discord-Name und Statistik/Rangliste prominent, darunter die Namenszeile (mit dem Discord-Namen vorbelegt, aenderbar) */
+#start .st-nrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px}
+#start .st-acc{width:auto;max-width:100%;padding:12px 18px;gap:22px}
+#start .st-who img{width:60px;height:60px;border-width:2px}
+#start .st-wt small{font-size:11px}
+#start .st-wt b{font-size:22px}
+#start .st-acc .st-big{min-width:150px;padding:14px 24px;font-size:16px;letter-spacing:.14em;border-color:var(--ac);background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 61.76% / .16)}
+#start .st-acc .st-big:hover,#start .st-acc .st-big:focus-visible{background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 61.76% / .3);box-shadow:0 0 14px hsl(calc(188.5 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 65.49% / .3)}
+#start .st-acc .st-dc{min-width:260px;padding:16px 30px;font-size:18px;background:hsl(235 85% 62% / .55);border-color:hsl(235 90% 78%)}
+#start .st-acc .st-dc:hover,#start .st-acc .st-dc:focus-visible{background:hsl(235 85% 62% / .8)}
+#start{justify-content:safe center} /* ist der Inhalt hoeher als das Fenster, beginnt er oben statt oben abgeschnitten zu sein */
+@media (max-height:900px){#start .st-who img{width:48px;height:48px}#start .st-acc{padding:8px 16px}#start .st-acc .st-big{padding:10px 20px}#start .st-wt b{font-size:19px}}

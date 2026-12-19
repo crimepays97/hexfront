@@ -40,7 +40,7 @@ window.HFStart = function () {
     el.innerHTML =
       '' +
       `<div class="st-h"><div class="st-pre">${L.pre}</div><h1 class="st-t">No Man’s Table</h1></div>` +
-      `<div class="st-id"><input id="stName" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="${L.name}" aria-label="${L.name}"><span class="st-nh" id="stNh">${L.nameH}</span><div class="st-acc" id="stAcc"></div></div>` +
+      `<div class="st-id"><div class="st-acc" id="stAcc"></div><div class="st-nrow"><input id="stName" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="${L.name}" aria-label="${L.name}"><span class="st-nh" id="stNh">${L.nameH}</span></div></div>` +
       '<div class="st-g">' +
       `<button type="button" class="st-c" data-mode="match">${corners}${svg('find')}<span class="st-n">${L.find}</span><span class="st-d">${L.findD}</span></button>` +
       `<button type="button" class="st-c" data-mode="invite">${corners}${svg('inv')}<span class="st-n">${L.inv}</span><span class="st-d">${L.invD}</span></button>` +
@@ -74,9 +74,9 @@ window.HFStart = function () {
       signedIn = !!me.user;
       if (me.user) {
         if (!getName() || nm.dataset.auto === '1') { nm.value = me.user.name; nm.dataset.auto = '1'; gate(); }
-        acc.innerHTML = `<span class="st-who">${me.user.avatar ? `<img src="${esc(me.user.avatar)}" alt="" width="34" height="34">` : ''}<span class="st-wt"><small>${L.as}</small><b>${esc(me.user.name)}</b></span></span><span class="st-nav"><button type="button" class="st-b" data-acc="stats">${L.stats}</button><button type="button" class="st-b" data-acc="board">${L.board}</button></span><button type="button" class="st-b st-out" data-acc="out">${L.out}</button>`;
+        acc.innerHTML = `<span class="st-who">${me.user.avatar ? `<img src="${esc(me.user.avatar)}" alt="" width="60" height="60">` : ''}<span class="st-wt"><small>${L.as}</small><b>${esc(me.user.name)}</b></span></span><span class="st-nav"><button type="button" class="st-b st-big" data-acc="stats">${L.stats}</button><button type="button" class="st-b st-big" data-acc="board">${L.board}</button></span><button type="button" class="st-b st-out" data-acc="out">${L.out}</button>`;
       } else {
-        acc.innerHTML = (me.discord ? `<button type="button" class="st-b st-dc" data-acc="in">${L.discord}</button>` : '') + (me.fake && !me.discord ? `<button type="button" class="st-b" data-acc="fake">${L.test}</button>` : '') + (me.discord || me.fake ? '' : '') + `<button type="button" class="st-b" data-acc="board">${L.board}</button><span class="st-g0">${L.guest}</span>`;
+        acc.innerHTML = (me.discord ? `<button type="button" class="st-b st-dc st-big" data-acc="in">${L.discord}</button>` : '') + (me.fake && !me.discord ? `<button type="button" class="st-b" data-acc="fake">${L.test}</button>` : '') + (me.discord || me.fake ? '' : '') + `<button type="button" class="st-b st-big" data-acc="board">${L.board}</button><span class="st-g0">${L.guest}</span>`;
       }
     };
     loadMe().then(paintMe);

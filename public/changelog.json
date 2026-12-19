@@ -28,8 +28,8 @@
         },
         {
           "k": "chg",
-          "de": "Hauptmenü: Konto-Zeile übersichtlicher als eine Karte, Abmelden dezent.",
-          "en": "Main menu: account row tidier as one card, sign out toned down."
+          "de": "Hauptmenü: Konto-Karte oben, große Knöpfe, Namenszeile darunter.",
+          "en": "Main menu: account card on top, big stats and ranking buttons, name field below."
         }
       ]
     },
