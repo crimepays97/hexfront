@@ -48,3 +48,7 @@
 .wx-on{margin:2px 0 6px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;opacity:.85;color:#9fe2a2}
 .wx-on::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:#5fd36b;box-shadow:0 0 8px #5fd36b;vertical-align:1px}
 .wx-on[hidden]{display:none}
+
+/* match start screens (opponent found, faction pick, loading): the tools in the top right (graphics, UI reset, language, settings, sound, help) stay on top and usable; the resources panel is not shown yet (Ben 19.12.2026) */
+body:has(#vs,#pick,#loadscreen) :is(#hud,#helpBtn){z-index:100}
+body:has(#vs,#pick,#loadscreen) :is(#console,#bars,#scorebox){visibility:hidden}
