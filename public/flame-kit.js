@@ -10,7 +10,7 @@
 //   flameFire(x, y, z, size, power, dt, o)        a fire at (x, y, z) in world units for this frame: `size` = radius of the foot, `power` 0..1.5 (rate)
 //   flamePuff(x, y, z, size, age, seed, kind, a)  ONE particle for this frame only (the caller moves it): age 0 (hot) .. 1 (out), kind 0 tongue, 1 ball
 //   flameFireW(x, y, z, size, power, dt)          the same for a point in world coordinates
-//   flameAnchor(obj3d, size, power)               a fire that stands at an Object3D (it is removed by itself when the object leaves the scene)
+//   flameAnchor(obj3d, size, power, rate)         a fire that stands at an Object3D (it is removed by itself when the object leaves the scene)
 //   flamesSetHq(on)                               the high-quality mode may carry more particles
 // All functions do nothing while nothing is attached (the performance mode never attaches anything: PERF.on is checked by the callers too).
 import * as THREE from 'three';
@@ -63,7 +63,7 @@ const FRAG = [
   '}'].join('\n');
 
 /** Builds the flame mesh into `parent`. */
-export function attachFlames(parent, { hq = false } = {}) {
+export function attachFlames(parent, { hq = false, skip = null } = {}) {
   if (S) return;
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
@@ -77,7 +77,7 @@ export function attachFlames(parent, { hq = false } = {}) {
   });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 6; mesh.name = 'flame-kit'; parent.add(mesh);
   const f = () => new Float32Array(POOL);
-  S = { g, mat, mesh, parent, iA, iB, n: 0, t: 0, hq, cam: new THREE.Vector3(), anchors: new Set(), px: f(), py: f(), pz: f(), vx: f(), vy: f(), vz: f(), age: f(), life: f(), size: f(), seed: f(), kind: f(), pow: f(), np: 0, k: 1, tmp: new THREE.Vector3(), tmp2: new THREE.Vector3() };
+  S = { g, mat, mesh, parent, skip, iA, iB, n: 0, t: 0, hq, cam: new THREE.Vector3(), anchors: new Set(), px: f(), py: f(), pz: f(), vx: f(), vy: f(), vz: f(), age: f(), life: f(), size: f(), seed: f(), kind: f(), pow: f(), np: 0, k: 1, tmp: new THREE.Vector3(), tmp2: new THREE.Vector3(), tmp3: new THREE.Vector3() };
 }
 
 export function detachFlames() {
@@ -122,11 +122,12 @@ export function flamePuff(x, y, z, size, age, seed, kind, a) {
 }
 
 /** A fire at an Object3D (camp fire of a base): kept until the object has left the scene. */
-export function flameAnchor(obj, size, power = 1) { if (S && obj) S.anchors.add({ obj, size, power }); }
+export function flameAnchor(obj, size, power = 1, rate = 0) { if (S && obj) S.anchors.add({ obj, size, power, rate }); } // size in the units of the object (times its world scale); rate: particles per second, 0 = by size
 
 // ---- per frame
 export function flamesBegin(dt, t, cam) {
   const s = S; if (!s) return;
+  if (s.skip && s.skip()) { s.np = 0; s.n = 0; return; } // the performance mode: no fire at all
   dt = Math.min(dt, 0.05); s.t = t; s.parent.getWorldScale(s.tmp).x > 0 && (s.k = s.tmp.x); s.mat.uniforms.uT.value = t; if (cam) s.cam.copy(cam);
   // anchors: a fire that stands at an object; gone with the object
   for (const a of s.anchors) {
@@ -134,7 +135,7 @@ export function flamesBegin(dt, t, cam) {
     if (!top.isScene) { s.anchors.delete(a); continue; }
     if (!vis) continue;
     a.obj.getWorldPosition(s.tmp);
-    if (s.tmp.distanceToSquared(s.cam) < 40 * 40) flameFireW(s.tmp.x, s.tmp.y, s.tmp.z, a.size, a.power, dt);
+    if (s.tmp.distanceToSquared(s.cam) < 40 * 40) { a.obj.getWorldScale(s.tmp3); flameFireW(s.tmp.x, s.tmp.y, s.tmp.z, a.size * s.tmp3.x, a.power, dt, a.rate ? { rate: a.rate } : undefined); }
   }
   // the pool: rise, sway, shrink at the end
   const A = s.iA.array, B = s.iB.array; let n = 0;

@@ -633,7 +633,7 @@ export function createRenderer(cv) {
   const ringMat = () => new THREE.MeshBasicMaterial({ color: 0xffebbe, transparent: true, depthWrite: false, side: THREE.DoubleSide });
   const shells = new Map();
   const strikeFx = createStrikeFx(dyn), gunshipFx = createGunshipFx(dyn), nukeFx = createNukeFx(dyn), falloutFx = createFalloutFx(dyn), molotovFx = createMolotovFx(dyn, f2w); // the fire of the Molotov thrower (molotov-fx.js)
-  attachFlames(dyn, { hq: HQ.on }); // the flames of every fire: one instanced mesh, empty (and not drawn) while nothing burns or in the performance mode
+  attachFlames(dyn, { hq: HQ.on, skip: () => PERF.on }); // the flames of every fire: one instanced mesh, empty (and not drawn) while nothing burns or in the performance mode
   const flameAt = (x, y, h, size, power, dt) => { if (!PERF.on) { const p = f2w(x, y, h); flameFire(p.x, p.y, p.z, size * WS, power, dt); } }; // a fire at a field point: size = radius of its foot (field units), power 1 = a wreck
   const bombFx = createBombFx(dyn, f2w, (...a) => flashLight(...a)); // the bomber's bombs and their explosions (bomb-fx.js)
   const rocketFx = createRocketFx(dyn, f2w, (...a) => flashLight(...a)); // the rockets of the Babushka (rocket-fx.js)
@@ -947,7 +947,7 @@ export function createRenderer(cv) {
       const s = parts[i], p = PT[i];
       if (!p) { s.visible = false; continue; }
       const t = p.l / p.m, m = s.material;
-      if (p.burn) { s.visible = false; const q = f2w(p.x, p.y, p.h); flamePuff(q.x, q.y, q.z, Math.max(0, p.s * t) * WS, 1 - t, p.sd ??= Math.random() * 50, 1, 0.95); continue; } // fire: a torn ball of fire of flame-kit.js (hot core, orange, dark red, out)
+      if (p.burn && !PERF.on) { s.visible = false; const q = f2w(p.x, p.y, p.h); flamePuff(q.x, q.y, q.z, Math.max(0, p.s * t) * WS, 1 - t, p.sd ??= Math.random() * 50, 1, 0.95); continue; } // fire: a torn ball of fire of flame-kit.js (hot core, orange, dark red, out)
       s.visible = true; s.position.copy(f2w(p.x, p.y, p.h));
       s.scale.setScalar(Math.max(0, p.s * (p.k ? t : 1 + (1 - t) * 2.5)) * 2 * WS);
       if (p.burn) { m.blending = THREE.NormalBlending; m.color.setRGB(1, 0.12 + 0.38 * t, 0.01); m.opacity = 0.45 + 0.5 * t; } // flames must show on the light floor

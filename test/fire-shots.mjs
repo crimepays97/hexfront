@@ -1,7 +1,7 @@
 // fire-shots.mjs - before/after pictures of every fire of the game (public/flame-kit.js, docs/packages/aaa-grafik/feuer.md).
 //   node test/fire-shots.mjs <phase> [scene,scene,..] [outDir]     phase: "before" or "after" (only a name in the file, the code is the one on disk)
 //   node test/fire-shots.mjs perf                                   performance mode: no fire effect (no flame-kit mesh, no fire particles)
-// Scenes: wreck, vehicle, molotov, ground (big ground fire after bomb / air strike), jet (Scorcher), jetlob (Lobster), ball (fireball of a shell),
+// Scenes: blast (shell hit), wreck, vehicle, molotov, ground (big ground fire after bomb / air strike), jet (Scorcher), jetlob (Lobster), ball (fireball of a shell),
 //         bomb (bomb fireball), nuke, camp (camp fire of the rebel HQ), town (fire pits and clay ovens of the town)
 // Every scene is shot in the normal and in the high-quality mode: <outDir>/<scene>-<normal|hq>-<phase>.jpg. 1600 x 900. Needs the dev server (BASE_URL).
 // world-view.html has no game loop: this script wraps R.frame like hq-smoke.mjs and hands the renderer what game.js would hand it.
@@ -19,10 +19,11 @@ const SCENES = {
   jet: { zoom: 8, tilt: 0.3, at: [POS[0] + 80, POS[1]], war: { jet: { x: POS[0] - 100, y: POS[1] + 10, x2: POS[0] + 230, y2: POS[1], hot: 0 } } },
   jetlob: { zoom: 8, tilt: 0.3, at: [POS[0] + 80, POS[1]], war: { jet: { x: POS[0] - 100, y: POS[1] + 10, x2: POS[0] + 230, y2: POS[1], hot: 1 } } },
   ball: { zoom: 14, tilt: 0.3, at: POS, war: { ball: [POS[0], POS[1]], freeze: 0.22 }, wait: 1500, ah: 50 },
+  blast: { zoom: 14, tilt: 0.3, at: POS, war: { ev: [{ k: "hit", x: POS[0], y: POS[1], z: 20, big: true, tank: true, team: 0 }, { k: "hit", x: POS[0] + 25, y: POS[1] + 15, z: 14, team: 0 }], slow: 0.1 }, wait: 3000, ah: 40 }, // a tank shell: the fireball of hq-fx/blast.js (high-quality mode) and shot-fx.js
   bomb: { zoom: 11, tilt: 0.3, at: POS, war: { bomb: [POS[0], POS[1]], slow: 0.1 }, wait: 4500, ah: 40 },
   nuke: { zoom: 2.2, tilt: 0.3, at: POS, war: { nuke: [POS[0], POS[1]], freeze: 3.0 }, wait: 4300, ah: 150 },
-  camp: { base: "freedom", zoom: 16, tilt: 0.45, wait: 600 },
-  town: { zoom: 11, tilt: 0.4, town: 1 },
+  camp: { base: "freedom", zoom: 14, tilt: 0.4, find: "camp", wait: 1500, ah: 10 },
+  town: { zoom: 14, tilt: 0.4, find: "town", wait: 1500, ah: 10 },
 };
 const browser = await chromium.launch({ channel: "msedge", args: ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", "--disable-gpu-vsync", "--disable-frame-rate-limit"] });
 const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 2 }); // the flame is shot close: a window of 800 x 450 round the fire, in real pixels of 2x
@@ -58,6 +59,7 @@ const stage = (sc) => page.evaluate((sc) => {
       if (w.ball && !W.done.ball) { W.done.ball = 1; const [x, y] = w.ball, R_ = Math.random, a_ = () => R_() * 6.283; // game.js: a tank shell going in
         for (let i = 0; i < 26; i++) { const a = a_(), v = 30 + R_() * 130, l = 0.35 + R_() * 0.4; W.PT.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8, h: 35 + R_() * 35, vh: 60 + R_() * 150, l, m: l, s: 40 + R_() * 34, k: 1, burn: 1 }); }
         for (let i = 0; i < 40; i++) { const a = a_(), v = 20 + R_() * 90, l = 1.5 + R_() * 1.5; W.PT.push({ x: x + (R_() - 0.5) * 30, y: y + (R_() - 0.5) * 30, vx: Math.cos(a) * v, vy: Math.sin(a) * v, h: 40 + R_() * 40, vh: 40 + R_() * 80, l, m: l, s: 30 + R_() * 26, k: 0 }); } }
+      if (w.ev && !W.done.ev) { W.done.ev = 1; for (const e of w.ev) { R.shot.ev(e); if (e.big) R.flash(e.x, e.y, 40, "#ffb060", 10, 0.4); } }
       if (w.bomb && !W.done.bomb) { W.done.bomb = 1; const e = { k: "bmbhit", x: w.bomb[0], y: w.bomb[1], z: 4 }; R.shot.ev(e); R.bomb.hit({ ...e, x1: e.x, y1: e.y }); }
       if (w.nuke) { st.tick = 1000 + Math.round(simAge * 60); st.nukes = [{ id: 1, x: w.nuke[0], y: w.nuke[1], tick: 700 }]; } // tick 700: the 5 s delay of the bomb is over at once
       return f(st);
@@ -67,13 +69,24 @@ const stage = (sc) => page.evaluate((sc) => {
   if (sc.base) R.setBuildings([0, 0], undefined, [sc.base, sc.base]);
   window.__go({ x: (sc.at ? sc.at[0] : undefined) , y: (sc.at ? sc.at[1] : undefined) + (sc.dy || 0), zoom: sc.zoom, yaw: sc.yaw ?? 0.5, tilt: sc.tilt });
 }, sc);
+// camp / town: the fire is found in the scene (the camp fire is the glowing embers box of the rebel HQ, a town fire the lowest puff of a smoke source) and the camera goes there
+const findFire = (sc) => page.evaluate(async (sc) => {
+  const { RT } = await import('/rt.js'), { ZG, scene } = window.__hf3d; let hit = null; const V = ZG.position.constructor;
+  scene.traverse((o) => {
+    if (hit) return;
+    if (sc.find === 'camp' && o.isMesh && o.material && o.material.color && [0xff9d3a, 0xff6a1a].includes(o.material.color.getHex()) && o.geometry.type === 'BoxGeometry') hit = o.getWorldPosition(new V());
+    if (sc.find === 'town' && o.isPoints && o.geometry.attributes.position.count >= 14 && o.geometry.attributes.position.count % 7 === 0 && o.parent && o.parent !== scene) { const a = o.geometry.attributes.position; let b = 0; for (let j = 1; j < 7; j++) if (a.getY(j) < a.getY(b)) b = j; hit = new V(a.getX(b), a.getY(b), a.getZ(b)); o.localToWorld(hit); }
+  });
+  if (!hit) return null; const l = ZG.worldToLocal(hit.clone()), fx = l.x / 0.01 + RT.w / 2, fy = l.z / 0.01 + RT.h / 2;
+  window.__go({ x: fx, y: fy, zoom: sc.zoom, yaw: 0.5, tilt: sc.tilt }); return [fx, fy];
+}, sc);
 
 const run = async (hq) => {
   const mode = hq ? "hq" : "normal";
   await open(hq, false);
   for (const [name, sc] of Object.entries(SCENES)) {
     if (only && !only.includes(name)) continue;
-    await stage(sc); await page.waitForTimeout(sc.wait ?? 2600); if (process.env.DBG) console.log(name, JSON.stringify(await page.evaluate(() => { const c = window.__hf3d.R.cam; return { z: c.zoom, zs: c.zs, px: c.px, py: c.py, yaw: c.yaw, tilt: c.tilt }; })));
+    await stage(sc); await page.waitForTimeout(sc.wait ?? 2600); if (sc.find) { sc.at = await findFire(sc); console.log(name, "fire at", sc.at); await page.waitForTimeout(800); if (!sc.at) continue; } if (process.env.DBG) console.log(name, JSON.stringify(await page.evaluate(() => { const c = window.__hf3d.R.cam; return { z: c.zoom, zs: c.zs, px: c.px, py: c.py, yaw: c.yaw, tilt: c.tilt }; })));
     const file = `${OUT}/${name}-${mode}-${phase}.jpg`, at = sc.at && !sc.wide ? await page.evaluate(([x, y, h]) => window.__hf3d.R.projC(x, y, h), [sc.at[0], sc.at[1] + (sc.dy || 0), sc.ah ?? 20]) : null;
     await save(file, at); console.log(file);
     await page.evaluate(() => { const W = window.__fw; W.war = {}; }); await page.waitForTimeout(400);
