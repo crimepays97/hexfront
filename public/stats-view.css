@@ -155,3 +155,27 @@ body.endscene #svEnd{background:rgba(14,10,4,.62)}
 .lb-t img{vertical-align:middle;border-radius:50%}
 .lb-rules{margin:0;font-size:13px;opacity:.8}
 .lb-t th,.lb-t td{text-align:left}.lb-t th:nth-child(n+3),.lb-t td:nth-child(n+3){text-align:right}
+
+/* Matchende (Bene 19.12.2026): groesser und lesbarer; beste Einheit gross mit Modell, darunter die drei meistausgebildeten */
+.sv-end .sv-wrap{width:min(1180px,100%)}
+.sv-end .sv-cmp th,.sv-end .sv-cmp td{font-size:22px;padding:12px 14px}
+.sv-end .sv-cmp tbody th{font-size:14px}
+.sv-end .sv-cmp thead th{font-size:24px}
+.sv-end .sv-mc{padding:18px 22px}
+.sv-end .sv-mc h3{font-size:20px;letter-spacing:.08em;text-transform:none;color:var(--sv-ac);margin:0 0 4px}
+.sv-end .sv-mc.foe h3{color:var(--sv-foe)}
+.sv-end .sv-mc h4{margin:14px 0 8px;font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:var(--sv-dim);font-weight:400}
+.sv-hero2{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0 10px;border:1px solid var(--sv-ln);background:radial-gradient(ellipse at 50% 85%,rgba(255,255,255,.1),transparent 65%)}
+.sv-stage{width:100%;height:240px;background:center/contain no-repeat}
+.sv-hn{font-size:30px;font-weight:700;letter-spacing:.06em}
+.sv-hs{display:flex;gap:26px;font-size:16px;color:var(--sv-dim)}
+.sv-hs b{font-size:22px;color:var(--sv-tx)}
+.sv-top{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.sv-top li{display:grid;grid-template-columns:30px 36px 1fr auto;align-items:center;gap:12px;font-size:20px;padding:6px 10px;border:1px solid var(--sv-ln);background:rgba(255,255,255,.03)}
+.sv-top i{font-style:normal;font-weight:700;color:var(--sv-dim)}
+.sv-top b{font-size:22px}
+.sv-end .sv-ehead h1{font-size:clamp(30px,4.4vw,48px)}
+.sv-end .sv-ehead .sv-sub{font-size:18px}
+.sv-end .sv-cmp{width:min(640px,100%);margin:0 auto}
+.sv-end .sv-cmp th,.sv-end .sv-cmp td{padding:7px 12px}
+.sv-end .sv-cmp{width:min(720px,100%);margin:0 auto 10px}

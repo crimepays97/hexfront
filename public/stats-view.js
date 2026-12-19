@@ -3,6 +3,7 @@
 // Die Zahlen kommen als flache Tabellen { 'g.dmg': n, 'b.ak': n, ... } (match-stats.js).
 import { UNIT_CARDS, FORT_CARDS, CARD_ICON, cardName } from './rt-cards.js';
 import { icon } from './tablet-icons.js';
+import { createCardModel } from './card-model.js';
 import { wireHistory } from './stats-charts.js';
 import { FACTIONS } from './factions.js';
 import { filterRows, aggregate, byFaction, trend, options, isFiltered, DEFAULT_FILTER } from './stats-filter.js';
@@ -18,7 +19,7 @@ const T = {
     fastest: 'Schnellster Sieg', longest: 'Längstes Spiel', kd: 'Abschüsse je verlorene Einheit', fodder: 'Meiste Verluste', none: 'noch nichts',
     board: 'Rangliste', player: 'Spieler', recent: 'Letzte Spiele', won: 'Sieg', lostG: 'Niederlage', you: 'Du', noGames: 'Noch keine gezählten Spiele.', vs: 'gegen', botN: { easy: 'Bot leicht', medium: 'Bot mittel', hard: 'Bot schwer', veryhard: 'Bot sehr schwer' },
     // end of a match
-    victory: 'Sieg', defeat: 'Niederlage', over: 'Spiel beendet', duration: 'Dauer', again: 'Nochmal spielen', againWait: 'Warte auf {n} … (abbrechen)', againAccept: 'Annehmen', againOffer: '{n} möchte noch einmal spielen. Du kannst dir in Ruhe die Auswertung ansehen.', againMine: 'Du hast eine Revanche angeboten. Das Spiel startet, wenn {n} zustimmt.', againGone: '{n} hat das Spiel verlassen.', menu: 'Hauptmenü', replay: 'Replay ansehen', field: 'Spielfeld ansehen', mvp: 'Beste Einheit', placedUnits: 'Einheiten im Einsatz', you2: 'Du',
+    smug: 'Schmuggler versendet', smugPay: 'Schmuggler-Umsatz', extorted: 'Geld erpresst', bestUnit: 'Beste Einheit', topTrained: 'Meist ausgebildet', trainedN: 'ausgebildet', kills2: 'Abschüsse', dmg2: 'Schaden', victory: 'Sieg', defeat: 'Niederlage', over: 'Spiel beendet', duration: 'Dauer', again: 'Nochmal spielen', againWait: 'Warte auf {n} … (abbrechen)', againAccept: 'Annehmen', againOffer: '{n} möchte noch einmal spielen. Du kannst dir in Ruhe die Auswertung ansehen.', againMine: 'Du hast eine Revanche angeboten. Das Spiel startet, wenn {n} zustimmt.', againGone: '{n} hat das Spiel verlassen.', menu: 'Hauptmenü', replay: 'Replay ansehen', field: 'Spielfeld ansehen', mvp: 'Beste Einheit', placedUnits: 'Einheiten im Einsatz', you2: 'Du',
     hint: 'Alle Zahlen zählen nur für dieses Spiel.',
     warn: 'Achtung: Die Statistik wird immer wieder zurückgesetzt, weil noch am Spiel gearbeitet wird. Ältere Kämpfe sind für das aktuelle Spiel nur eingeschränkt aussagekräftig.',
     fRank: 'Wertung', rkAll: 'Alle', rkRanked: 'Ranked', rkUnranked: 'Unranked', rkC: 'Wertung', rkTag: 'Ranked', rkNone: 'Unranked', rkTitle: 'Kampfkraft', rkPlace: 'Platz', rkPlacing: 'Platzierung', rkOf: 'von', rkGames: 'Ranked-Spiele', fPeriod: 'Zeitraum', pAll: 'Alles', pToday: 'Heute', p7: '7 Tage', p30: '30 Tage', fFoe: 'Gegner', fAll: 'Alle', fHuman: 'Menschen', fBot: 'Alle Bots', fResult: 'Ergebnis', rWon: 'Siege', rLost: 'Niederlagen',
@@ -36,7 +37,7 @@ const T = {
     fun: 'Records and trivia', fav: 'Favourite unit', topKiller: 'Most kills with', bestDmg: 'Most damage in one game', bestKills: 'Most kills in one game', bestIncome: 'Most income in one game',
     fastest: 'Fastest win', longest: 'Longest game', kd: 'Kills per unit lost', fodder: 'Most units lost', none: 'nothing yet',
     board: 'Leaderboard', player: 'Player', recent: 'Recent games', won: 'Win', lostG: 'Loss', you: 'You', noGames: 'No counted games yet.', vs: 'vs', botN: { easy: 'Bot easy', medium: 'Bot medium', hard: 'Bot hard', veryhard: 'Bot very hard' },
-    victory: 'Victory', defeat: 'Defeat', over: 'Game over', duration: 'Duration', again: 'Play again', againWait: 'Waiting for {n} … (cancel)', againAccept: 'Accept', againOffer: '{n} wants to play again. Take all the time you need for the statistics.', againMine: 'You offered a rematch. The match starts when {n} agrees.', againGone: '{n} has left the match.', menu: 'Main menu', replay: 'Watch replay', field: 'Look at the field', mvp: 'Best unit', placedUnits: 'Units fielded', you2: 'You',
+    smug: 'Smugglers sent', smugPay: 'Smuggler revenue', extorted: 'Money extorted', bestUnit: 'Best unit', topTrained: 'Most trained', trainedN: 'trained', kills2: 'kills', dmg2: 'damage', victory: 'Victory', defeat: 'Defeat', over: 'Game over', duration: 'Duration', again: 'Play again', againWait: 'Waiting for {n} … (cancel)', againAccept: 'Accept', againOffer: '{n} wants to play again. Take all the time you need for the statistics.', againMine: 'You offered a rematch. The match starts when {n} agrees.', againGone: '{n} has left the match.', menu: 'Main menu', replay: 'Watch replay', field: 'Look at the field', mvp: 'Best unit', placedUnits: 'Units fielded', you2: 'You',
     hint: 'All numbers count for this game only.',
     warn: 'Warning: the statistics are reset from time to time because the game is still being worked on. Older fights say only so much about the current game.',
     fRank: 'Rating', rkAll: 'All', rkRanked: 'Ranked', rkUnranked: 'Unranked', rkC: 'Rating', rkTag: 'Ranked', rkNone: 'Unranked', rkTitle: 'Combat power', rkPlace: 'Place', rkPlacing: 'Placement', rkOf: 'of', rkGames: 'Ranked matches', fPeriod: 'Period', pAll: 'All time', pToday: 'Today', p7: '7 days', p30: '30 days', fFoe: 'Opponent', fAll: 'All', fHuman: 'Humans', fBot: 'All bots', fResult: 'Result', rWon: 'Wins', rLost: 'Losses',
@@ -97,7 +98,7 @@ function profileBody(d, lang, opt = {}) {
     ? `<h3>${esc(t.most)} (${esc(t.placed)})</h3>${bars(spawned, lang, (v) => int(v, lang))}` + unitTable(tot, lang)
     : `<p class="sv-none">${esc(t.noGames)}</p>`);
   const econ = section(t.econ,
-    `<div class="sv-grid">${kpi(big(earned, lang) + ' $', t.earned)}${kpi(big(get(tot, 'g.spent'), lang) + ' $', t.spent)}${kpi(int(get(tot, 'g.workers'), lang), t.workers)}${kpi(big(get(tot, 'g.oilmade'), lang), t.oilMade)}${kpi(big(get(tot, 'g.oilsold'), lang), t.oilSold)}${kpi(big(get(tot, 'g.oilused'), lang), t.oilUsed)}${kpi(int(get(tot, 'g.units'), lang), t.unitsAll)}${kpi(int(get(tot, 'g.forts'), lang), t.forts)}${kpi(int(get(tot, 'g.strikes'), lang), t.strikes)}${kpi(int(get(tot, 'g.builds'), lang), t.builds)}</div>`);
+    `<div class="sv-grid">${kpi(big(earned, lang) + ' $', t.earned)}${kpi(big(get(tot, 'g.spent'), lang) + ' $', t.spent)}${kpi(int(get(tot, 'g.workers'), lang), t.workers)}${kpi(big(get(tot, 'g.oilmade'), lang), t.oilMade)}${kpi(big(get(tot, 'g.oilsold'), lang), t.oilSold)}${kpi(big(get(tot, 'g.oilused'), lang), t.oilUsed)}${kpi(int(get(tot, 'g.units'), lang), t.unitsAll)}${kpi(int(get(tot, 'g.forts'), lang), t.forts)}${kpi(int(get(tot, 'g.strikes'), lang), t.strikes)}${kpi(int(get(tot, 'g.builds'), lang), t.builds)}${get(tot, 'g.smug') ? kpi(int(get(tot, 'g.smug'), lang), t.smug) + kpi(big(get(tot, 'g.smugpay'), lang) + ' $', t.smugPay) : ''}${get(tot, 'g.extorted') ? kpi(big(get(tot, 'g.extorted'), lang) + ' $', t.extorted) : ''}</div>`);
   const kd = get(tot, 'g.lost') ? (get(tot, 'g.kills') / get(tot, 'g.lost')).toLocaleString(nf(lang), { maximumFractionDigits: 2 }) : '–';
   const fun = section(t.fun, `<div class="sv-grid">${[
     [t.fav, fav ? `${nm(fav.key)} (${int(fav.value, lang)}×)` : t.none],
@@ -279,31 +280,47 @@ const MATCH_ROWS = [
   ['earned', (f) => get(f, 'g.income') + get(f, 'g.oilsales'), 'money'],
   ['spent', (f) => get(f, 'g.spent'), 'money'],
   ['unitsAll', (f) => get(f, 'g.units'), 'int'],
-  ['forts', (f) => get(f, 'g.forts'), 'int'],
   ['kills', (f) => get(f, 'g.kills'), 'int'],
   ['dmg', (f) => get(f, 'g.dmg'), 'big'],
   ['lost', (f) => get(f, 'g.lost'), 'int', true],
   ['workers', (f) => get(f, 'g.workers'), 'int'],
+  ['smug', (f) => get(f, 'g.smug'), 'int', false, true],
+  ['smugPay', (f) => get(f, 'g.smugpay'), 'money', false, true],
+  ['extorted', (f) => get(f, 'g.extorted'), 'money', false, true],
   ['oilMade', (f) => get(f, 'g.oilmade'), 'big'],
   ['oilSold', (f) => get(f, 'g.oilsold'), 'big'],
-  ['strikes', (f) => get(f, 'g.strikes'), 'int'],
 ];
 function matchBody(o) {
   const { lang, me, foe } = o, t = L(lang);
   const fmt = (v, kind) => (kind === 'money' ? big(v, lang) + ' $' : kind === 'big' ? big(v, lang) : int(v, lang));
-  const rows = MATCH_ROWS.map(([key, fn, kind, lowerIsBetter]) => {
+  const rows = MATCH_ROWS.map(([key, fn, kind, lowerIsBetter, cartelOnly]) => {
     const a = fn(me), b = fn(foe);
+    if (cartelOnly && !a && !b) return ''; // the Cartel's rows only when one side made any
     const aw = a !== b && (lowerIsBetter ? a < b : a > b), bw = a !== b && !aw;
     return `<tr><td class="${aw ? 'lead' : ''}">${fmt(a, kind)}</td><th>${esc(t[key])}</th><td class="${bw ? 'lead' : ''}">${fmt(b, kind)}</td></tr>`;
   }).join('');
-  const unitsOf = (f) => UNIT_CARDS.map((k) => ({ key: k, label: cardName(k, lang), value: get(f, 's.' + k) })).filter((r) => r.value > 0).sort((x, y) => y.value - x.value).slice(0, 5);
-  const best = (f) => {
-    const r = ALL_CARDS.map((k) => ({ k, v: get(f, 'd.' + k) })).sort((x, y) => y.v - x.v)[0];
-    return r && r.v > 0 ? `${cardName(r.k, lang)} · ${big(r.v, lang)}` : '–';
+  const unitsOf = (f) => UNIT_CARDS.map((k) => ({ key: k, label: cardName(k, lang), value: get(f, 's.' + k) })).filter((r) => r.value > 0).sort((x, y) => y.value - x.value).slice(0, 3);
+  const best = (f) => ALL_CARDS.map((k) => ({ k, kills: get(f, 'k.' + k), dmg: get(f, 'd.' + k) })).filter((r) => r.dmg > 0 || r.kills > 0).sort((x, y) => y.kills - x.kills || y.dmg - x.dmg)[0];
+  const col = (f, title, cls) => {
+    const b = best(f), top = unitsOf(f);
+    const hero = b ? `<div class="sv-hero2"><div class="sv-stage" data-model="${esc(b.k)}"></div><div class="sv-hn">${esc(cardName(b.k, lang))}</div><div class="sv-hs"><span><b>${int(b.kills, lang)}</b> ${esc(t.kills2)}</span><span><b>${big(b.dmg, lang)}</b> ${esc(t.dmg2)}</span></div></div>` : '<div class="sv-hero2"><div class="sv-hn">–</div></div>';
+    return `<div class="sv-mc ${cls}"><h3>${esc(title)}</h3><h4>${esc(t.bestUnit)}</h4>${hero}<h4>${esc(t.topTrained)}</h4>${top.length ? `<ol class="sv-top">${top.map((r, i) => `<li><i>${i + 1}</i><span class="sv-bi">${cardIcon(r.key, 30)}</span><span class="sv-bn">${esc(r.label)}</span><b>${int(r.value, lang)}×</b></li>`).join('')}</ol>` : '<p class="sv-none">–</p>'}</div>`;
   };
-  const col = (f, title, cls) => `<div class="sv-mc ${cls}"><h3>${esc(title)}</h3>${bars(unitsOf(f), lang)}<div class="sv-mvp"><span>${esc(t.mvp)}</span><b>${esc(best(f))}</b></div></div>`;
   return `<table class="sv-t sv-cmp"><thead><tr><th class="me">${esc(o.meName || t.you2)}</th><th></th><th class="foe">${esc(o.foeName || t.foe)}</th></tr></thead><tbody>${rows}</tbody></table>` +
     `<div class="sv-two">${col(me, o.meName || t.you2, 'me')}${col(foe, o.foeName || t.foe, 'foe')}</div>`;
+}
+
+/** The 3D model of the best unit on its stage (one picture per unit, taken one after the other so the page opens at once). */
+let stageModels = null;
+function paintStages(root) {
+  const todo = [...root.querySelectorAll('.sv-stage[data-model]')];
+  const next = () => {
+    const el = todo.shift();
+    if (!el || !el.isConnected) return;
+    try { const u = (stageModels ??= createCardModel()).portrait(el.dataset.model); if (u) el.style.backgroundImage = `url(${u})`; } catch (e) { console.warn('stage model', e); }
+    requestAnimationFrame(next);
+  };
+  requestAnimationFrame(next);
 }
 
 /** The combat strength of both sides (strength() in rt.js), large above the table. */
@@ -342,6 +359,7 @@ export function showMatchEnd(o) {
       if (hist && !wired) { wired = true; wireHistory(h, o.series, { lang: o.lang, seat: o.seat, events: o.events, meName: o.meName, foeName: o.foeName }); }
     };
   });
+  paintStages(endEl);
   (endEl.querySelector('#svAgain') || endEl.querySelector('#svMenu')).focus();
 }
 /** Against a human: shows who asked for a rematch. st: { lang, foeName, mine, theirs, foeGone }. Only changes the footer, the page stays as it is. */

@@ -152,7 +152,7 @@ export const spawnOf = (key) => (key === "rek" ? { t: "sol", w: "ak", hpMax: REK
  *  the step of the match, which only runs on the real match, may count in place. */
 const newStats = () => ({
   bought: [{}, {}], spawned: [{}, {}], placed: [{}, {}], byCard: [{}, {}],
-  hired: [0, 0], income: [0, 0], oilSales: [0, 0], oilSold: [0, 0], oilMade: [0, 0], oilUsed: [0, 0], given: [0, 0], gnssPaid: [0, 0],
+  hired: [0, 0], smug: [0, 0], smugPay: [0, 0], extorted: [0, 0], income: [0, 0], oilSales: [0, 0], oilSold: [0, 0], oilMade: [0, 0], oilUsed: [0, 0], given: [0, 0], gnssPaid: [0, 0],
 });
 /** What the next gunship or atom bomb costs this side: the card price, times RT.tacGrow for every one it has already called in. */
 /** The four tactical strikes; each side takes two of them into the match (`opts.tactics`, chosen after the faction). */
@@ -850,7 +850,7 @@ export function rtStep(b, ev = []) {
     const dt = RT.payTicks * DT;
     for (const team of [0, 1]) b.chips[team] += chipRate(b, team) * dt; // microchips from the chip factory
     extortPay(b, dt, (t) => extortPer(b, t), ev); // the Cartel's racketeers at their houses
-    for (const team of [0, 1]) { b.money[team] += rate(b, team) * dt; b.st.income[team] += rate(b, team) * dt; }
+    for (const team of [0, 1]) { b.money[team] += rate(b, team) * dt; b.st.income[team] += rate(b, team) * dt; b.st.extorted[team] += extortRate(b, team, extortPer(b, team)) * dt; /* statistics: money extorted */ }
     for (const team of [0, 1]) if (b.gnss[team]) { // the licence lapses when the money runs out
       if (b.money[team] >= gnssPrice(b, team) * dt) { b.money[team] -= gnssPrice(b, team) * dt; b.st.gnssPaid[team] += gnssPrice(b, team) * dt; }
       else { b.gnss[team] = false; ev.push({ k: "gnssOff", team }); }
@@ -870,7 +870,7 @@ export function rtStep(b, ev = []) {
     if ((u.team === 0 ? u.x - (RT.w - RT.zone) : RT.zone - u.x) <= 0) continue;
     const p = u.card === "rek" ? REK.through : HOUSE.through[tierPoints(u)] ?? 0; // a recruit is worth less than his tier: three of them come on one card
     b.town[u.team] += p;
-    if (WEAPONS[u.w]?.smug) { /* Bene 19.12.2026: only the diamond shards pay (no flat 100,000 any more); "Double freight" makes them worth 50 % more */ const pay = (u.sh ?? 0) * RT.shardValue * (b.research?.[u.team]?.fracht ? 1.5 : 1); b.money[u.team] += pay; ev.push({ k: "bounty", team: u.team, id: u.id, x: u.x, y: u.y, air: 0, amount: pay }); } // the Smuggler's cargo is paid
+    if (WEAPONS[u.w]?.smug) { /* Bene 19.12.2026: only the diamond shards pay (no flat 100,000 any more); "Double freight" makes them worth 50 % more */ const pay = (u.sh ?? 0) * RT.shardValue * (b.research?.[u.team]?.fracht ? 1.5 : 1); b.money[u.team] += pay; b.st.income[u.team] += pay; b.st.smug[u.team]++; b.st.smugPay[u.team] += pay; ev.push({ k: "bounty", team: u.team, id: u.id, x: u.x, y: u.y, air: 0, amount: pay }); } // the Smuggler's cargo is paid
     u.home = true; u.through = true;
     ev.push({ k: "home", u }, { k: "through", team: u.team, pts: p, x: u.x, y: u.y });
   }

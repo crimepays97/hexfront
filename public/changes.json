@@ -5088,6 +5088,24 @@
         }
       ],
       "history": []
+    },
+    {
+      "id": "endbildschirm-aufgeraeumt",
+      "status": "test",
+      "version": 428,
+      "theme": "Oberfläche",
+      "icon": "🏆",
+      "title": "Endbildschirm aufgeräumt",
+      "what": "Im Endbildschirm sind Befestigungen und Luftschläge aus der Tabelle verschwunden. Darunter steht groß die beste Einheit jeder Seite mit ihrem Modell, dann die drei meistausgebildeten Einheiten. Alles ist größer. Für das Kartell kommen drei Zeilen dazu: Schmuggler versendet, Schmuggler-Umsatz und Geld erpresst (auch im Profil).",
+      "try": "Ein Spiel zu Ende spielen und den Endbildschirm ansehen.",
+      "why": "Übersichtlicher und besser lesbar (Bene).",
+      "details": [
+        "Beste Einheit: die mit den meisten Abschüssen, bei Gleichstand der meiste Schaden",
+        "Top 3 nach Anzahl ausgebildeter Einheiten",
+        "Schmuggler-Umsatz und Geld erpresst zählen jetzt auch als verdientes Geld"
+      ],
+      "commits": [],
+      "history": []
     }
   ]
 }

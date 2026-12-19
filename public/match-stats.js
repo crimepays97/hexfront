@@ -8,6 +8,7 @@
 //   g.oilsold Oel verkauft                   g.oilused Oel verbraucht                g.dmg       Schaden gesamt
 //   g.kills  Abschuesse gesamt               g.lost    eigene Einheiten verloren     g.units     Einheiten gespawnt
 //   g.forts  Befestigungen gebaut            g.strikes Luftschlaege                  g.builds    Gebaeude (Hof)
+//   g.smug   Schmuggler durchgekommen       g.smugpay Umsatz der Schmuggler        g.extorted  Geld erpresst (nur Kartell)
 //   b.<karte> bestellt (netto)   s.<karte> an der Kaserne erschienen   f.<karte> Befestigung gesetzt
 //   k.<karte> Abschuesse   d.<karte> Schaden   l.<karte> verloren
 //   m.* (nur in der Summe: Hoechstwert eines Matches, kein Zaehler)
@@ -54,6 +55,7 @@ export function flatStats(b, team) {
   // spent = start money + all income + cheat money - what is left (refunds are already in what is left)
   add('g.spent', Math.max(0, RT.start + earned + st.given[team] - b.money[team]));
   add('g.workers', st.hired[team]);
+  add('g.smug', st.smug?.[team] ?? 0); add('g.smugpay', st.smugPay?.[team] ?? 0); add('g.extorted', st.extorted?.[team] ?? 0); // the Cartel: smugglers through, their takings, money extorted
   add('g.oilmade', st.oilMade[team]);
   add('g.oilsold', st.oilSold[team]);
   add('g.oilused', st.oilUsed[team]);
