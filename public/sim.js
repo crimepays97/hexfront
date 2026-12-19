@@ -21,6 +21,7 @@ export const MARCH_ADD = 115; // real-time match: far from any enemy a unit move
 export const MARCH_ADD_TOWN_SOL = 85; // soldiers: a little more, they stop at corners now (cityPace)
 export const MARCH_ADD_TOWN = 50; // ... but inside the town only this much (streets and corners: no rushing through at full pace)
 export const MARCH_GAP = 300; // ... until an enemy is within its own range plus this
+export const marchGap = (u) => (u.w === "uzi" ? MARCH_GAP * 0.2 : MARCH_GAP); // the Hoodlum brakes 80 % later (Bene 19.12.2026): only 60 instead of 300 before his range
 export const SIGHT_PAD = 400; // real-time match: sight = range + 400 for everything on the ground, houses and enemies alike (Ben 18.12.2026, docs/packages/pathfinding-targeting.md)
 export const SIGHT_PAD_AIR = 800; // aircraft see further: range + 800
 export const sightOf = (u, a) => a.r + (UNITS[u.t].air ? SIGHT_PAD_AIR : SIGHT_PAD); // `a` = statsFor(b, u); the one place that knows the sight (target(), houseGoal() and the picture read it)
@@ -144,6 +145,8 @@ export const WEAPONS = {
   ak: { c: 50000, make: 15000, d: 15, r: 700, cd: 0.5, bs: 2109, spread: 0.09, s: 65 },
   // The Elite soldier of Krasny Vektor (tier II, after the Spetsnaz): a fast burst of three rounds of 20, 0.1 s apart, then a pause so that a burst comes every 1.5 s; ground and air.
   eli: { c: 200000, make: 60000, d: 28, r: 750, cd: 1.3, salvo: 3, gap: 0.1, bs: 2109, spread: 0.07, s: 70, hp: 180 },
+  // The Cartel's Sicario (tier II, Bene 19.12.2026): AK-47, a fast burst of three 15-damage rounds every second (0.1 s apart), range 750, 150 HP, speed 85; besides he throws a C4 charge at an enemy vehicle every 6 s (c4Step: it sticks, goes off 1 s later for 300).
+  sic: { c: 250000, make: 75000, d: 15, r: 750, cd: 0.8, salvo: 3, gap: 0.1, bs: 2109, spread: 0.07, s: 85, hp: 150 },
   // The Cartel's Smuggler (tier I): a runner. He never stops or turns to fight; he runs for the enemy end and, used up there, pays SMUG.pay in cash (plus the usual tier points).
   // His pistol only fires on the move at whatever is in range.
   // The Cartel boss (tier II, 350.000, Bene 18.12.2026): armed like the Smuggler. Five Hoodlums (`esc`) always stand round him. He tries to move into a house his side holds; his guards surround it; after BOSS.secs in its area he has moved in
@@ -430,7 +433,7 @@ export function mulberry32(a) {
  */
 export function createBattle(ros, lv, seed, cmds = [], strikes = []) {
   // stat: damage and kills per attacker (unit id, or "strike0"/"strike1"); only counted, never read by the fight.
-  const b = { lv, stat: {}, rng: mulberry32(seed), t: 0, tick: 0, cmds: [...cmds], next: 0, over: false, units: [], shells: [], bullets: [], nades: [], missiles: [] };
+  const b = { lv, stat: {}, rng: mulberry32(seed), t: 0, tick: 0, cmds: [...cmds], next: 0, over: false, units: [], shells: [], bullets: [], nades: [], c4: [], missiles: [] };
   b.units = [...ros[0], ...ros[1]].map((r) => simUnit(b, r, b.rng() * 0.5));
   b.bombs = strikes.flatMap(strikeBombs).sort((p, q) => p.tick - q.tick);
   b.bomb = 0;
@@ -1320,8 +1323,8 @@ export function stepBattle(b, ev) {
       const town = b.city && !UNITS[u.t].air ? cityWay(b, u, townClass(u.t, u, b)) : null;
       let ux = dx / dist, uy = dy / dist;
       if (town?.inside && cityBlocked(b.city, u.x, u.y, e.x, e.y, hbOf(u) + 3)) { const wx = town.x - u.x, wy = town.y - u.y, wl = len(wx, wy) || 1; ux = wx / wl; uy = wy / wl; }
-      const pace = town?.inside && u.t === "sol" && b.rt && dist > d.r + MARCH_GAP ? cityPace(b, u) : CITY_PACE;
-      const speed = u.t === "tec" && b.rt ? (town?.inside ? d.s : u.v) : b.rt && dist > d.r + MARCH_GAP ? (town?.inside ? townFast * pace : fast) : d.s;
+      const pace = town?.inside && u.t === "sol" && b.rt && dist > d.r + marchGap(u) ? cityPace(b, u) : CITY_PACE;
+      const speed = u.t === "tec" && b.rt ? (town?.inside ? d.s : u.v) : b.rt && dist > d.r + marchGap(u) ? (town?.inside ? townFast * pace : fast) : d.s;
       const h = roll(u, ...steer(b, u, ...detour(b, u, ux * speed, uy * speed), e), dt);
       if (faces) u.a = h;
       if (u.t === "sol" && u.pz && pace < CITY_PACE && b.tick < u.pz.until) lookRound(b, u);
@@ -2235,6 +2238,11 @@ function moveNades(b, dt, ev) {
     s.t += dt;
     if (s.t < s.T) continue;
     s.done = 1;
+    if (s.c4 !== undefined) { // the Sicario's C4 sticks to the vehicle it was thrown at and goes off C4.fuse s later (c4Step)
+      (b.c4 ||= []).push({ tg: s.c4, at: b.tick + Math.round(C4.fuse * 60), dm: s.dm, team: s.team, src: s.src, x: s.x1, y: s.y1 });
+      ev.push({ k: "c4", x: s.x1, y: s.y1, team: s.team });
+      continue;
+    }
     ev.push({ k: "nade", x: s.x1, y: s.y1, r: s.blast });
     if (s.fire) { (b.fires ||= []).push({ x: s.x1, y: s.y1, r: s.blast, until: b.tick + (b.research?.[s.team]?.molo ? 7 : FIRE.secs) * 60, team: s.team, src: s.src, dps: b.research?.[s.team]?.molo ? 25 : FIRE.dps }); ev.push({ k: "molfire", x: s.x1, y: s.y1, r: s.blast, T: FIRE.secs }); }
     cityBlast(b, s.x1, s.y1, s.core, s.dm * 4, ev);
@@ -2251,6 +2259,35 @@ function moveNades(b, dt, ev) {
   b.nades = b.nades.filter((s) => !s.done);
   burnFires(b, dt);
   mineStep(b, ev);
+  c4Step(b, ev);
+}
+/** The Sicario's C4 (Bene 19.12.2026): every C4.cd s he throws a charge at the nearest enemy vehicle within his range (C4.r); it sticks to it and is set off C4.fuse s later (the "button" is pressed by itself), 300 damage to that vehicle. */
+export const C4 = { dm: 300, cd: 6, fuse: 1, r: 750, rad: 100 };
+function c4Step(b, ev) {
+  for (const u of b.units) {
+    if (u.w !== "sic" || u.dead || u.home || u.ghost || (u.c4 ?? 0) > b.tick) continue;
+    let best = null, bd = C4.r;
+    for (const o of b.units) {
+      const od = UNITS[o.t];
+      if (o.team === u.team || o.dead || o.home || o.hid || o.ghost || o.empty || o.hp <= 0 || !od.armor || od.air || od.wire || od.immobile) continue;
+      const dd = len(o.x - u.x, o.y - u.y);
+      if (dd <= bd) { bd = dd; best = o; }
+    }
+    if (!best) continue;
+    u.c4 = b.tick + Math.round(C4.cd * 60);
+    b.nades.push({ x0: u.x, y0: u.y, x1: best.x, y1: best.y, t: 0, T: NADE_RISE + bd / NADE_SPEED, c4: best.id, dm: C4.dm, blast: 0, core: 0, edge: 0, team: u.team, src: u.id });
+    ev.push({ k: "c4throw", u });
+  }
+  if (!b.c4?.length) return;
+  for (const c of b.c4) {
+    if (c.at > b.tick) continue;
+    c.done = 1;
+    const o = b.units.find((q) => q.id === c.tg);
+    if (!o || o.dead || o.home) continue;
+    ev.push({ k: "rkthit", x: o.x, y: o.y, r: C4.rad, team: c.team });
+    damage(b, o, c.dm, c.src);
+  }
+  b.c4 = b.c4.filter((c) => !c.done);
 }
 /** Sprengfallen (Rebels): an own vehicle wreck blows once, 300 damage to every enemy ground unit within 100, as soon as an enemy comes nearer than 100. */
 export const MINE = { r: 100, dm: 300 };

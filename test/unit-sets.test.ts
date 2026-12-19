@@ -7,7 +7,7 @@ import { WEAPONS } from "../public/sim.js";
 import { FACTION_IDS } from "../public/factions.js";
 
 const SETS: Record<string, string[]> = {
-  cartel: ["uzi", "bik", "smu", "erp", "nar", "bos", "apc", "shm", "hal"],
+  cartel: ["uzi", "bik", "smu", "erp", "nar", "sic", "bos", "apc", "shm", "hal"],
   freedom: ["rsn", "pkr", "plz", "tec", "gue", "gur", "grb", "mol", "rkt", "dhe"],
   krasny: ["flame", "rek", "snk", "lob", "btr", "bab", "zar", "rpg", "vol", "tgr", "eli", "vos"],
   aegis: ["ak", "gl", "snp", "med", "jav", "mini", "kol", "dro", "mas", "bmb"],
