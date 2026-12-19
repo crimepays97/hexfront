@@ -49,6 +49,14 @@
    ]
   },
   {
+   "file": "kampfpanzer-shot.mp3",
+   "bytes": 210069,
+   "seconds": null,
+   "usedBy": [
+    "kampfpanzer-sfx.js"
+   ]
+  },
+  {
    "file": "krasny-01.mp3",
    "bytes": 4740701,
    "seconds": null,

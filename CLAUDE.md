@@ -650,6 +650,8 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 
 - **Sturmsoldat: dumpfer Ton entfernt (19.12.2026, Bene, V485):** In `public/audio/m16-shots.wav` ist Slot 0 (die ersten 0,55 s) kein Schuss, sondern ein reiner Ton um 140 Hz (Spitze 0,8, rund 100 ms, kein Anteil über 400 Hz): das war der dumpfe Ton, der bei etwa jedem neunten Schuss mitkam. `m16-sfx.js` spielt jetzt nur noch die Slots 1 bis 8 (`FIRST = 1`, `N = 8`). Die Datei selbst blieb unverändert.
 
+- **Kampfpanzer (Terra Firma): neuer Schussklang (19.12.2026, Bene, V486):** `public/audio/kampfpanzer-shot.mp3` („tank firing shot sound effect“, 5,25 s, die Datei beginnt mit 1,2 s Stille; der erste laute 2-ms-Abschnitt wird beim Laden gesucht, der Schuss beginnt damit genau am Feuer-Event) über `kampfpanzer-sfx.js` (`kampfpanzerShot`, leichte Tonhöhe/Lautstärke). `fireKey` gibt für `kol` den neuen Key `kpz`; Pak und Schutzpanzer (`shm`) behalten den alten Synth-Key `kol`, der Zar seine eigene Aufnahme. Registry `S('kpz', …)`, Synth-Fallback bis zum Laden.
+
 ## Mosquito-Minigun: Ton, Feuerrate, Warmlaufen (seit 18.12.2026, Bene)
 
 - **Feuerrate und Schaden:** 15 Schuss/s (`cd` 1/15, jeder 4. Tick, passend zum Puls von etwa 16/s in der Aufnahme) mit **5 Schaden** je Schuss: 75 Schaden/s wie vorher (20 × 3,75). Der DIY-Hubschrauber der Rebellen behält 20 × 3,75 (nur der Mosquito wurde geändert).
