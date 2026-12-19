@@ -235,7 +235,7 @@ export function createRt(seed, opts = {}) {
   b.workers = [...b.free];
   b.dry = [false, false];
   b.spawnY = [RT.h / 2, RT.h / 2];
-  b.exitSel = [null, null]; // id of the large tunnel exit each side chose as its spawn point (null: the first finished one)
+  b.exitSel = [null, null]; // id of the large tunnel exit each side chose as its spawn point (null: the first finished one, -1: the base)
   b.winner = null;
   b.raze = []; // ids of own emplacements ordered to be torn down (done at the start of the next step)
   b.st = newStats();
@@ -542,7 +542,8 @@ function applyOne(b, team, a) {
     b.gnss = b.gnss.map((v, i) => (i === team ? a.on : v)); // new array: rtPreview works on a shallow copy
     return null;
   }
-  if (a?.type === "exitsel") { // choose which finished large tunnel exit is the spawn point
+  if (a?.type === "exitsel") { // choose which finished large tunnel exit is the spawn point; id -1 = spawn at the base again (Ben 19.12.2026)
+    if (a.id === -1) { b.exitSel = [0, 1].map((i) => (i === team ? -1 : (b.exitSel ?? [null, null])[i])); return null; }
     const u = b.units.find((q) => q.id === a.id);
     if (!u || u.team !== team || u.t !== "tex" || u.dead || u.home || u.cons > 0) return "bad";
     b.exitSel = [0, 1].map((i) => (i === team ? u.id : (b.exitSel ?? [null, null])[i])); // a new array: rtPreview works on a shallow copy
@@ -751,6 +752,7 @@ export function fortZoneFor(b, team, key) {
 export const spawnExit = (b, team) => {
   const own = b.units.filter((u) => u.team === team && u.t === "tex" && !u.dead && !u.home && !(u.cons > 0));
   const sel = b.exitSel?.[team];
+  if (sel === -1) return null; // the side chose the base
   return own.find((u) => u.id === sel) ?? own[0] ?? null; // the chosen exit, else the first finished one
 };
 

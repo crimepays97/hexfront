@@ -92,3 +92,17 @@ describe("Large tunnel exit: choosing the spawn point (Ben 18.12.2026)", () => {
     expect(spawnExit(b, 0)).toBe(a);
   });
 });
+
+describe("Large tunnel exit: back to the base (Ben 19.12.2026)", () => {
+  it("id -1 chooses the base, an exit can be chosen again afterwards", () => {
+    const b: any = createRt(5, { factions: ["freedom", "aegis"], houses: false, city: false });
+    b.units = [];
+    const a: any = simUnit(b, { id: b.nid++, t: "tex", team: 0, x: 1500, y: 2500 }, 0); b.units.push(a);
+    expect(spawnExit(b, 0)).toBe(a);
+    expect(rtApply(b, 0, { type: "exitsel", id: -1 })).toBeNull();
+    expect(spawnExit(b, 0)).toBeNull();
+    expect(b.exitSel[1]).toBeNull();
+    expect(rtApply(b, 0, { type: "exitsel", id: a.id })).toBeNull();
+    expect(spawnExit(b, 0)).toBe(a);
+  });
+});

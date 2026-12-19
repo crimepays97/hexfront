@@ -1,7 +1,7 @@
 // unit-stats.js - the small window next to a clicked unit: damage dealt, units destroyed, and a ring counting down its lifetime.
 const T = {
-  de: { hp: 'HP', range: 'Reichweite', dmg: 'Schaden', kills: 'Abschüsse', life: 'Lebenszeit', shards: 'Diamantensplitter', stays: 'bleibt stehen', raze: 'Abreißen', follow: 'Folgen', spawnOff: 'Als Spawn-Punkt wählen', spawnOn: 'Spawn-Punkt (aktiv)' },
-  en: { hp: 'HP', range: 'Range', dmg: 'Damage dealt', kills: 'Kills', life: 'Time left', shards: 'Diamond shards', stays: 'stays', raze: 'Tear down', follow: 'Follow', spawnOff: 'Use as spawn point', spawnOn: 'Spawn point (active)' },
+  de: { hp: 'HP', range: 'Reichweite', dmg: 'Schaden', kills: 'Abschüsse', life: 'Lebenszeit', shards: 'Diamantensplitter', stays: 'bleibt stehen', raze: 'Abreißen', follow: 'Folgen', spawnOff: 'Als Spawn-Punkt wählen', spawnOn: 'Spawn-Punkt (aktiv)', baseOff: 'Aus der Basis spawnen', baseOn: 'Spawn an der Basis (aktiv)' },
+  en: { hp: 'HP', range: 'Range', dmg: 'Damage dealt', kills: 'Kills', life: 'Time left', shards: 'Diamond shards', stays: 'stays', raze: 'Tear down', follow: 'Follow', spawnOff: 'Use as spawn point', spawnOn: 'Spawn point (active)', baseOff: 'Spawn at the base', baseOn: 'Spawning at the base (active)' },
 };
 let box = null, last = '', onRaze = null, razeId = null, onFollow = null, onSpawn = null;
 const CAM = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5a2 2 0 0 1 2-2h2.2l1.4-2h6.8l1.4 2H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.6"/></svg>';
@@ -13,7 +13,7 @@ export function unitStats(info, razeFn, followFn, spawnFn) {
   if (!info) { if (box) box.hidden = true; last = ''; return; }
   if (!box) {
     box = document.createElement('div'); box.id = 'unitbox'; document.body.append(box);
-    box.addEventListener('click', (e) => { if (e.target.closest?.('[data-follow]') && onFollow && razeId != null) onFollow(razeId); if (e.target.closest?.('[data-raze]') && onRaze && razeId != null) onRaze(razeId); if (e.target.closest?.('[data-spawn="off"]') && onSpawn && razeId != null) onSpawn(razeId); });
+    box.addEventListener('click', (e) => { if (e.target.closest?.('[data-follow]') && onFollow && razeId != null) onFollow(razeId); if (e.target.closest?.('[data-raze]') && onRaze && razeId != null) onRaze(razeId); if (e.target.closest?.('[data-spawn="off"]') && onSpawn && razeId != null) onSpawn(razeId); if (e.target.closest?.('[data-spawn="base"]') && onSpawn) onSpawn(-1); });
   }
   const t = T[info.lang === 'de' ? 'de' : 'en'], num = (n) => Math.round(n).toLocaleString(info.lang === 'de' ? 'de-DE' : 'en-US');
   const timed = info.left != null, secs = timed ? Math.max(0, Math.ceil(info.left)) : 0, deg = timed ? Math.round(360 * Math.max(0, info.left / info.total)) : 360;
@@ -21,7 +21,7 @@ export function unitStats(info, razeFn, followFn, spawnFn) {
     `<div class="ub-rows"><div><span>${t.hp}</span><b data-k="hp">${num(Math.ceil(Math.max(0, info.hp)))} / ${num(info.mh)}</b></div><div><span>${t.range}</span><b data-k="range">${info.min ? `${num(info.min)}–` : ''}${num(info.range)}</b></div><div><span>${t.dmg}</span><b data-k="dmg">${num(info.dmg)}</b></div><div><span>${t.kills}</span><b data-k="kills">${num(info.kills)}</b></div></div></div>` +
     (info.shards ? `<div class="ub-rows"><div><span>${t.shards}</span><b data-k="shards">${info.shards} · ${num(info.shards * (info.shardValue || 10000))} $</b></div></div>` : '') +
     (info.follow ? `<button type="button" class="ub-follow" data-follow="1">${CAM}<span>${t.follow}</span></button>` : '') +
-    (info.spawn ? `<button type="button" class="ub-follow${info.spawn === 'on' ? ' on' : ''}" data-spawn="${info.spawn}"${info.spawn === 'on' ? ' disabled' : ''}><span>${info.spawn === 'on' ? t.spawnOn : t.spawnOff}</span></button>` : '') +
+    (info.spawn ? `<button type="button" class="ub-follow${info.spawn === 'on' ? ' on' : ''}" data-spawn="${info.spawn}"${info.spawn === 'on' ? ' disabled' : ''}><span>${info.spawn === 'on' ? t.spawnOn : t.spawnOff}</span></button><button type="button" class="ub-follow${info.base ? ' on' : ''}" data-spawn="${info.base ? 'baseon' : 'base'}"${info.base ? ' disabled' : ''}><span>${info.base ? t.baseOn : t.baseOff}</span></button>` : '') +
     (info.raze !== undefined ? `<button type="button" class="ub-raze" data-raze="1">${t.raze} · +${num(info.raze)} $</button>` : '');
   if (html !== last) { box.innerHTML = html; last = html; }
   box.hidden = false;
