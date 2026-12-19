@@ -331,4 +331,4 @@ body.menu #hud{z-index:12}
 #start .st-acc .st-btns .st-out{margin:0;padding:11px 10px;min-width:0;font-size:12px}
 #start .st-acc .st-btns .st-dc{grid-column:1/-1;min-width:0;padding:14px 12px;font-size:16px}
 #start .st-acc .st-btns .st-g0{grid-column:1/-1;text-align:center}
-@media (min-width:1200px){#start .st-id{position:absolute;top:clamp(10px,2.4vh,22px);left:clamp(12px,1.6vw,28px);margin:0;align-items:flex-start;z-index:2}}
+/* mittig im Menue, im Fluss unter dem Titel: verdeckt den Namen des Spiels nie (Ben 19.12.2026) */
