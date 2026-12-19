@@ -8,7 +8,7 @@ import { buildPlane } from './gunship-fx.js';
 import { buildBomb } from './nuke-fx.js';
 import { current, teamShades } from './colors.js';
 
-const W = 220, H = 118; // css pixels of the canvas
+const W0 = 220, H0 = 118; // css pixels of the canvas (the pop of a card)
 const PW = 138, PH = 86; // a card picture: the shape of the picture area of a card
 
 /** Which model a card shows: a soldier with this weapon, or the machine itself; null = none. */
@@ -23,7 +23,7 @@ export function modelOf(key) {
 /** The model of a card: one unit, or the men of a squad side by side (`turn`: the camera's heading, they stand across it). pose() poses them all. */
 function cardUnit(m, turn) {
   const one = (w) => buildUnit(m.k, false, false, true, w + (MANNED.has(m.k) ? '@none' : ''));
-  if (!m.squad) { const o = one(m.w); return { ...o, pose: (now) => poseUnit(o, { t: m.k, ang: 0, ta: 0, rc: 0 }, now), men: [o] }; }
+  if (!m.squad) { const o = one(m.w); return { ...o, pose: (now, lk = 0) => poseUnit(o, { t: m.k, ang: 0, ta: 0, rc: 0, lk }, now), men: [o] }; }
   const group = new THREE.Group(), men = m.squad.map(one);
   poseUnit(men[0], { t: m.k, ang: 0, ta: 0, rc: 0 }, 1000);
   men[0].group.updateMatrixWorld(true);
@@ -33,7 +33,7 @@ function cardUnit(m, turn) {
     holder.position.set(Math.sin(turn) * side * gap + Math.cos(turn) * back, 0, -Math.cos(turn) * side * gap + Math.sin(turn) * back);
     holder.add(o.group); group.add(holder);
   });
-  return { group, men, pose: (now) => men.forEach((o, i) => poseUnit(o, { t: m.k, ang: 0, ta: 0, rc: 0 }, now + i * 370)) };
+  return { group, men, pose: (now, lk = 0) => men.forEach((o, i) => poseUnit(o, { t: m.k, ang: 0, ta: 0, rc: 0, lk: lk * (i % 2 ? -1 : 1) }, now + i * 370)) };
 }
 
 /** The EMP has no model on the field: a pulse generator with coil rings and arcs, only for its card. */
@@ -186,7 +186,9 @@ const EXTRA = {
 for (const [k, make] of Object.entries(RESEARCH)) EXTRA['r_' + k] = () => ({ o: make(), fit: 0.74, turn: 0.28 });
 for (const key of ['oil', 'chip', 'lab', 'sat', 'meth', 'fact', 'air']) EXTRA[key] = () => { const s = siteModel(key); return { o: s.root, fit: 0.62, turn: 0.75, site: s }; };
 
-export function createCardModel() {
+/** opts.w / opts.h: canvas size in css pixels (default the pop of a card); opts.stage: a stage on the end screen: soldiers look from side to side, the loop ends and frees the context once the canvas has left the page. */
+export function createCardModel(opts = {}) {
+  const W = opts.w ?? W0, H = opts.h ?? H0;
   const canvas = document.createElement('canvas');
   canvas.className = 'ct-model';
   canvas.style.cssText = `width:${W}px;height:${H}px;display:block`;
@@ -202,11 +204,12 @@ export function createCardModel() {
 
   const draw = (now) => {
     if (!cur) { raf = 0; return; }
+    if (opts.stage && !canvas.isConnected) { cur = null; raf = 0; r.dispose(); r.forceContextLoss(); return; }
     const a = ((now - t0) / 1000) * 0.7 + 0.6, e = 0.38;
     cam.position.set(look.x + Math.cos(a) * Math.cos(e) * dist, look.y + Math.sin(e) * dist, look.z + Math.sin(a) * Math.cos(e) * dist);
     cam.lookAt(look);
     if (curMoves) for (const o of cur.men) { o.mv = 30; o.dist = ((now - t0) / 1000) * 30; } // the model walks on the spot
-    cur.pose(now);
+    cur.pose(now, opts.stage && curK === 'sol' ? 1.1 * Math.sin((now - t0) / 1250) : 0); // the soldier glances to the left and to the right while he walks
     r.render(sc, cam);
     raf = requestAnimationFrame(draw);
   };
