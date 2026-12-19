@@ -45,7 +45,7 @@ export const REGISTRY = [
   Y('flame', 'guns', 'Flammenwerfer', 'Flamethrower', ['flame']),
   S('kpz', 'guns', 'Kampfpanzer (Terra Firma)', 'Battle tank (Terra Firma)', 'kampfpanzer-shot.mp3', ['kol']),
   Y('kol', 'guns', 'Panzerkanone (Pak, Schutzpanzer)', 'Cannon (anti-tank gun, other tanks)', ['pak', 'shm']),
-  Y('mas', 'guns', 'Raketenwerfer Babushka', 'Babushka rocket launcher', ['mas']),
+  S('mas', 'guns', 'Mastodon, Kanone', 'Mastodon gun', 'mastodon-shot.wav', ['mas']),
   Y('jav', 'guns', 'Javelin, Abschuss', 'Javelin launch', ['jav']),
   Y('dro', 'guns', 'Drohne / Kampfhubschrauber', 'Drone / gunship', ['dro']),
   Y('heli', 'guns', 'Hubschrauber, Bordwaffe', 'Helicopter gun', ['heli']),
