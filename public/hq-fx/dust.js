@@ -9,7 +9,8 @@
 import { register } from './index.js';
 import { WIND } from '../world-plants.js';
 
-const MAXP = 640; // the fixed ceiling of particles alive at once (one instanced draw call)
+const MAXP = 960; // the fixed ceiling of particles alive at once (one instanced draw call)
+const MAXE = 32; // fixed pool of plume emitters of the impacts (a plume is a rising, leaning column of puffs, not one disc)
 const TRACKED = new Set(['kol', 'zar', 'shm', 'mas', 'lob', 'plz', 'apc']);
 const WHEELED = new Set(['tec', 'nar', 'bsv', 'btr', 'pkr', 'bab', 'vol', 'bik', 'med', 'rad', 'mini', 'tgr']);
 const SIZEK = { mas: 1.3, lob: 1.2, bik: 0.55, tec: 0.9, med: 0.9, rad: 0.9, nar: 0.95 };
@@ -44,10 +45,11 @@ void main(){
   float age = vD.y, seed = vD.z;
   float ca = cos(seed * 6.283), sa = sin(seed * 6.283);
   vec2 q = mat2(ca, -sa, sa, ca) * p;
+  q.x *= 0.7 + 0.8 * fract(seed * 7.31);                           // every puff a different oval, not one round disc
   float n = vn(q * 2.4 + seed * 31.0 + age * 0.8) * 0.65 + vn(q * 5.1 + seed * 7.0 - age * 0.5) * 0.35;
-  float dens = smoothstep(1.0, 0.12, sqrt(rr) + (n - 0.5) * 0.6);  // soft body, its outline broken up by the noise (no round disc)
+  float dens = smoothstep(1.0, 0.12, sqrt(rr) + (n - 0.5) * 0.85);  // soft body, its outline broken up by the noise (no round disc)
   float n2 = vn(q * 7.0 + seed * 17.0 + age * 1.3);                // a second, finer noise: lumpy clumps and holes inside the puff
-  float a = smoothstep(0.1, 0.9, dens * (0.05 + 1.35 * n * (0.45 + 0.9 * n2)) - 0.3 * age) * 0.95; // ragged, translucent, eroding with age
+  float a = smoothstep(0.2, 0.75, dens * (0.05 + 1.35 * n * (0.45 + 0.9 * n2)) - 0.3 * age) * 0.95; // ragged, translucent, eroding with age
   vec3 nrm = normalize(vec3(p + (n - 0.5) * 0.5, sqrt(max(1.0 - rr, 0.04))));
   float lam = dot(nrm, uSunV) * 0.5 + 0.5;
   float fwd = pow(max(-uSunV.z, 0.0), 3.0);                         // the sun behind the puff: it glows
@@ -82,7 +84,9 @@ register('dust', {
     const P = { x: new Float32Array(MAXP), y: new Float32Array(MAXP), z: new Float32Array(MAXP), vx: new Float32Array(MAXP), vy: new Float32Array(MAXP), vz: new Float32Array(MAXP),
       age: new Float32Array(MAXP).fill(1e9), life: new Float32Array(MAXP).fill(1), s0: new Float32Array(MAXP), s1: new Float32Array(MAXP), seed: new Float32Array(MAXP), a0: new Float32Array(MAXP) };
     return { ctx, mesh, mat, geo, depth, aPos, aD, P, head: 0, acc: new Map(), seen: new Set(), fx: new WeakSet(), order: new Uint16Array(MAXP), key: new Float32Array(MAXP),
-      sun: new T.Vector3(), tgt: new T.Vector3(), cp: new T.Vector3(), rnd: 12345 };
+      sun: new T.Vector3(), tgt: new T.Vector3(), cp: new T.Vector3(), rnd: 12345,
+      E: { x: new Float32Array(MAXE), y: new Float32Array(MAXE), z: new Float32Array(MAXE), vx: new Float32Array(MAXE), vy: new Float32Array(MAXE), vz: new Float32Array(MAXE), age: new Float32Array(MAXE).fill(1e9), dur: new Float32Array(MAXE),
+        rate: new Float32Array(MAXE), acc: new Float32Array(MAXE), s0: new Float32Array(MAXE), s1: new Float32Array(MAXE), life: new Float32Array(MAXE), a0: new Float32Array(MAXE), spread: new Float32Array(MAXE) }, ehead: 0 };
   },
   update(s, f) {
     const { ctx, P } = s, { st, dt } = f, step = Math.min(dt || 0.016, 0.1);
@@ -119,20 +123,33 @@ register('dust', {
     for (const fx of (st.S && st.S.fx) || []) {
       if (!fx.sp || s.fx.has(fx)) continue; s.fx.add(fx);
       const k = Math.min(240, Math.max(30, fx.sp)) / 100; // 0.3 (grenade) .. 2.4 (bomb)
-      const nr = Math.round(12 + 8 * k), nc = Math.round(9 + 7 * k);
+      const nr = Math.round(6 + 4 * k);
       for (let i = 0; i < nr; i++) { // the shock: a low ring racing out along the ground
         const an = (i / nr) * 6.283 + rand() * 0.5, v = (50 + 70 * rand()) * (0.6 + 0.5 * k);
-        spawn(fx.x + Math.cos(an) * 5, fx.y + Math.sin(an) * 5, 2 + rand() * 3, Math.cos(an) * v, Math.sin(an) * v, 5 + rand() * 12, (7 + 4 * k) * (0.8 + rand() * 0.4), (20 + 12 * k) * (0.8 + rand() * 0.4), 1.8 + rand() * 1.1, 0.24 * (0.5 + 1.0 * rand()));
+        spawn(fx.x + Math.cos(an) * 5, fx.y + Math.sin(an) * 5, 2 + rand() * 3, Math.cos(an) * v, Math.sin(an) * v, 5 + rand() * 12, (3.5 + 2 * k) * (0.7 + rand() * 0.6), (9 + 6 * k) * (0.7 + rand() * 0.6), 1.4 + rand() * 0.9, 0.2 * (0.5 + 1.0 * rand()));
       }
-      for (let i = 0; i < nc; i++) { // the cloud: rises out of the crater, spreads and drifts off
-        const an = rand() * 6.283, rr = rand() * 24 * k;
-        spawn(fx.x + Math.cos(an) * rr, fx.y + Math.sin(an) * rr, 4 + rand() * 6, Math.cos(an) * 14 * rand(), Math.sin(an) * 14 * rand(), (40 + 60 * rand()) * (0.6 + 0.4 * k), 10 * (0.8 + rand() * 0.4), (24 + 14 * k) * (0.8 + rand() * 0.4), 2.4 + rand() * 1.4, 0.34 * (0.6 + 0.8 * rand()));
+      const E = s.E, np = Math.round(4 + 3 * k); // the clouds: several plumes, each its own height, lean and timing; they rise out of the crater, billow and drift off with the wind
+      for (let i = 0; i < np; i++) {
+        const e = s.ehead; s.ehead = (s.ehead + 1) % MAXE; const an = rand() * 6.283, rr = (0.5 + rand() * 0.9) * 55 * k, v = 12 + 34 * rand();
+        E.x[e] = fx.x + Math.cos(an) * rr; E.y[e] = fx.y + Math.sin(an) * rr; E.z[e] = 3 + rand() * 4; E.vx[e] = Math.cos(an) * v; E.vy[e] = Math.sin(an) * v; E.vz[e] = (90 + 140 * rand()) * (0.6 + 0.4 * k);
+        E.age[e] = -rand() * 0.35; E.dur[e] = 0.9 + rand() * 1.2; E.rate[e] = 7 + 4 * rand(); E.acc[e] = 0; E.s0[e] = (4 + 2.5 * k) * (0.7 + rand() * 0.6); E.s1[e] = (11 + 7 * k) * (0.7 + rand() * 0.7);
+        E.life[e] = 2.2 + rand() * 1.8; E.a0[e] = 0.85 * (0.6 + 0.8 * rand()); E.spread[e] = 1.5 + 2.5 * rand() * k;
       }
       for (let i = 0; i < Math.round(8 + 8 * k); i++) { // the throw: small, fast clods of sand fly out and up, spray out of the crater and fall back
         const an = rand() * 6.283, v = (60 + 110 * rand()) * (0.6 + 0.5 * k);
         spawn(fx.x, fx.y, 3, Math.cos(an) * v, Math.sin(an) * v, (70 + 120 * rand()) * (0.6 + 0.4 * k), 5 + rand() * 4, 14 + rand() * 9, 1.1 + rand() * 0.9, 0.6);
       }
     }
+    // --- the plume emitters: rise (slowing), lean with the wind, drop puffs along the way ---
+    { const E = s.E, er = Math.exp(-step * 0.7), ew = 1 - Math.exp(-step * 0.7);
+      for (let e = 0; e < MAXE; e++) {
+        if (E.age[e] >= E.dur[e]) continue; E.age[e] += step; if (E.age[e] < 0) continue;
+        E.vx[e] += (wx - E.vx[e]) * ew; E.vy[e] += (wy - E.vy[e]) * ew; E.vz[e] *= er;
+        E.x[e] += E.vx[e] * step; E.y[e] += E.vy[e] * step; E.z[e] += E.vz[e] * step;
+        const fade = 1 - E.age[e] / E.dur[e]; E.acc[e] += E.rate[e] * step;
+        while (E.acc[e] >= 1) { E.acc[e] -= 1; const sp = E.spread[e];
+          spawn(E.x[e] + (rand() - 0.5) * sp * 2, E.y[e] + (rand() - 0.5) * sp * 2, E.z[e] + (rand() - 0.5) * sp, (rand() - 0.5) * 6, (rand() - 0.5) * 6, E.vz[e] * 0.25,
+            E.s0[e] * (0.7 + rand() * 0.6) * (0.5 + 0.5 * fade), E.s1[e] * (0.75 + rand() * 0.5) * (0.6 + 0.4 * fade), E.life[e] * (0.8 + rand() * 0.4), E.a0[e] * (0.5 + 0.5 * fade)); } } }
     // --- move, age, write the instances (back to front) ---
     const relax = 1 - Math.exp(-step * 0.9), drag = Math.exp(-step * 1.6), rise = Math.exp(-step * 1.3);
     let n = 0; const cam = ctx.camera.position;
