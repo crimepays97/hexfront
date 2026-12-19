@@ -6,6 +6,8 @@
       "date": "2026-12-19",
       "live": false,
       "items": [
+        { "k": "new", "de": "Matchstart: erst gemeinsamer Ladescreen, dann sauberer Countdown 3-2-1 für beide.", "en": "Match start: a shared loading screen first, then a clean 3-2-1 countdown for both." },
+        { "k": "new", "de": "Beim Warten auf Mitspieler siehst du, wie viele Spieler gerade online sind.", "en": "While waiting for an opponent you see how many players are online." },
         { "k": "chg", "de": "Menü lädt deutlich schneller: erscheint sofort, Spielcode lädt im Hintergrund nach.", "en": "Menu loads much faster: it shows at once, game code loads in the background." },
         { "k": "chg", "de": "Spiel-Oberfläche passt sich Handy und Tablet an (kleinere Leisten, mehr freie Karte).", "en": "Game interface adapts to phones and tablets (smaller bars, more free map)." },
         { "k": "fix", "de": "Glanz des Such-Buttons fährt jetzt gleichmäßig über den ganzen Button.", "en": "The shine on the search button now sweeps evenly across the whole button." },

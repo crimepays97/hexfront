@@ -182,3 +182,11 @@ html:root[data-skin="desert"] #bars :is(#fortbar,#tacbar,#yardbar) .hb-card.hb-u
 .hb-boss{color:#f2cf4a}
 .hb-disc{position:absolute;top:2px;right:3px;left:auto;font:700 10px/10px inherit;font-style:normal;color:#5fe07f;text-shadow:0 1px 2px rgba(0,0,0,.85);pointer-events:auto;white-space:nowrap;z-index:2}
 #bars .hb-u .hb-disc{top:2px;right:2px;left:auto}
+
+/* shared loading screen before the countdown (both players build the field first) */
+#loadscreen{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(10,8,4,.82);color:#f1dfb4;font-family:ShareTechMono,ui-monospace,'Courier New',monospace;text-align:center;pointer-events:auto}
+#loadscreen[hidden]{display:none}
+#loadscreen b{font-size:clamp(20px,3.4vw,38px);letter-spacing:.14em;font-weight:700}
+#loadscreen span{font-size:clamp(14px,1.8vw,20px);opacity:.8}
+#loadscreen i{display:block;width:min(320px,60vw);height:4px;border-radius:2px;background:linear-gradient(90deg,transparent,#d9962a,transparent);background-size:50% 100%;background-repeat:no-repeat;animation:ldslide 1.2s ease-in-out infinite}
+@keyframes ldslide{0%{background-position:-60% 0}100%{background-position:160% 0}}

@@ -25,4 +25,6 @@ Auftrag von Ben, 19.12.2026 (zusätzlicher Wunsch während der Arbeit an Handy-B
 
 ## 4. Stand
 
+- 19.12.2026 (gebaut, V490 lokal): `src/presence.ts` (`touch`, 90 s, Obergrenze 5000), `Lobby.online`, `POST /api/online?id=`, Client `public/online.js` (Herzschlag 45 s, nur sichtbar), Zeile im Fenster "Warte auf Mitspieler" (`waiting.js`, `.wx-on`). Test `test/presence.test.ts` (4 Faelle), Screenshot "Nur du bist gerade online" geprueft. Zaehlt sich selbst. Je Herzschlag ein Speicher-Schreibzugriff der Lobby (bei 50 Tabs etwa 1 pro Sekunde): bei Bedarf spaeter auf Zwischenspeicher im Arbeitsspeicher umstellen.
+
 - 19.12.2026: Wunsch aufgenommen, Befund erhoben, noch nicht gebaut. Reihenfolge: nach dem Touch-Teil.

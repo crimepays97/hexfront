@@ -25,6 +25,7 @@ Beide Spieler sollen den Countdown komplett und gleichzeitig sehen und mit ferti
 4. Tests: Server (beide geladen, Timeout, Bot, Zuschauer, Pause verschiebt `startAt`), Client-Messung wie oben.
 
 ## Stand
+- 19.12.2026 (gebaut, V490 lokal): Server `loaded` + `LOAD_MAX_MS` 15 s (`src/game-room.ts`), Client Ladescreen sofort beim Eintreffen des Zustands (Nachrichten werden bis zum Aufbau in Reihenfolge gehalten), `loaded` nach 3 gezeichneten Bildern. Messung danach (Bot-Spiel, gleicher PC): Block 1799 ms + 371 ms liegen hinter dem Ladescreen, Countdown 3 / 2 / 1 / Los im Abstand von 1000 / 1002 / 1000 ms, kein Block im Countdown. Server-Test `test/rt-load-room.mjs` (beide melden: Countdown 3000 ms; einer fehlt: Start nach 15,2 s). Nicht gebaut: Aufwaermen waehrend der Taktik-Wahl (nur noetig, wenn der Ladescreen zu lange dauert), Zwei-Browser-Test auf zwei echten Geraeten.
 - 19.12.2026: Messung und Plan. Gebaut ist nur die Menue-Ladezeit (Menue nach 0,6 s statt 2,9 s, Module parallel vorgeladen).
 - Offen: Bens Freigabe fuer das Protokoll (Server-Nachricht `loaded`), danach Bau in der Reihenfolge 3 (Aufwaermen) -> 1/2 (Barriere).
 

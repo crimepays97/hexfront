@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { touch } from "./presence";
 // @ts-ignore plain JS module, shared with the browser and the tests
 import { RANK, windowFor } from "../public/rank.js";
 
@@ -20,6 +21,16 @@ export const newGameId = () => crypto.randomUUID().replaceAll("-", "").slice(0, 
 
 /** Single Durable Object that pairs players looking for an opponent. */
 export class Lobby extends DurableObject<Env> {
+  /** Heartbeat of one browser tab: how many tabs are on the page right now (the caller included). */
+  async online(id: string): Promise<number> {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const seen = (await this.ctx.storage.get<Record<string, number>>("seen")) ?? {};
+      const n = touch(seen, id, Date.now());
+      await this.ctx.storage.put("seen", seen);
+      return n;
+    });
+  }
+
   /**
    * Returns the match to join: the one of a waiting player, or else the caller's
    * own (`own`, or a new one), which then waits for the next caller.
