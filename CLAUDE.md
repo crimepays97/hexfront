@@ -644,6 +644,8 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 
 - **Technical: M2-Browning-Ton, Feuerrate an die Aufnahme (19.12.2026, Bene, V481):** `public/audio/tec-mg.wav` = 16 Einzelschüsse à 0,15 s aus „M2 Browning Machine Gun sound effects“ (Dauerfeuer, im Schnitt 147 ms zwischen den Schüssen, also 6,8/s), Modul `tec-sfx.js` wie beim Tigr (`tecShot`, nie zweimal derselbe Slot, leichte Tonhöhe/Lautstärke). `sim.js`: Technical `cd` 0,3 → **0,15** (9 Ticks, genau ein Slot), `d` 25 → **12,5**, damit der Schaden pro Sekunde gleich bleibt (83/s). `fireKey` liefert für `tec` jetzt den Key `tec` (vorher gemeinsam mit `sol`/`btr`), Registry `S('tec', …)`. Soldat-Salve und BTR unverändert.
 
+- **Molotow-Aufprall (19.12.2026, Bene, V482):** Die Flasche des Molotow-Werfers schlägt mit der Aufnahme „The sound of a falling Molotov cocktail“ ein (`public/audio/molotov-hit.mp3`, Modul `molotov-sfx.js`, `molotovHit`). Die Aufnahme beginnt mit dem Pfeifen des Falls, der Aufprall mit Flammenstoß liegt bei 1,2 s: abgespielt wird ab 1,19 s, die letzte Sekunde blendet aus, leichte Tonhöhe/Lautstärke. `sim.js`: das `nade`-Event trägt `fire:1` für die Brandflasche, `game.js` spielt dann `sfx('molo')` statt `'nade'` (Handgranate und Granatwerfer unverändert). Registry `S('molo', …)`.
+
 ## Mosquito-Minigun: Ton, Feuerrate, Warmlaufen (seit 18.12.2026, Bene)
 
 - **Feuerrate und Schaden:** 15 Schuss/s (`cd` 1/15, jeder 4. Tick, passend zum Puls von etwa 16/s in der Aufnahme) mit **5 Schaden** je Schuss: 75 Schaden/s wie vorher (20 × 3,75). Der DIY-Hubschrauber der Rebellen behält 20 × 3,75 (nur der Mosquito wurde geändert).

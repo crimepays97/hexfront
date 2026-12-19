@@ -89,6 +89,14 @@
    ]
   },
   {
+   "file": "molotov-hit.mp3",
+   "bytes": 218428,
+   "seconds": null,
+   "usedBy": [
+    "molotov-sfx.js"
+   ]
+  },
+  {
    "file": "mortar-shot.mp3",
    "bytes": 156734,
    "seconds": null,

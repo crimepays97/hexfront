@@ -2265,7 +2265,7 @@ function moveNades(b, dt, ev) {
       ev.push({ k: "c4", x: s.x1, y: s.y1, team: s.team });
       continue;
     }
-    ev.push({ k: "nade", x: s.x1, y: s.y1, r: s.blast });
+    ev.push({ k: "nade", x: s.x1, y: s.y1, r: s.blast, fire: s.fire ? 1 : undefined }); // fire: the Molotov bottle (own impact sound)
     if (s.fire) { (b.fires ||= []).push({ x: s.x1, y: s.y1, r: s.blast, until: b.tick + FIRE.secs * 60, team: s.team, src: s.src, dps: FIRE.dps }); ev.push({ k: "molfire", x: s.x1, y: s.y1, r: s.blast, T: FIRE.secs }); }
     cityBlast(b, s.x1, s.y1, s.core, s.dm * 4, ev);
     for (const o of b.units) {

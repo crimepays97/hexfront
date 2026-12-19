@@ -55,6 +55,7 @@ export const REGISTRY = [
   S('mbang', 'blasts', 'Artillerie, Einschlag', 'Artillery bang', 'artillery-hit.mp3'),
   Y('boom', 'blasts', 'Explosion', 'Explosion'),
   Y('bomb', 'blasts', 'Bombe', 'Bomb'),
+  S('molo', 'blasts', 'Molotow, Einschlag', 'Molotov, impact', 'molotov-hit.mp3'),
   Y('nade', 'blasts', 'Handgranate', 'Hand grenade'),
   Y('c4', 'blasts', 'C4 haftet (Sicario)', 'C4 sticks (Sicario)'),
   Y('shell', 'blasts', 'Panzergranate, Einschlag', 'Tank shell impact'),
