@@ -211,7 +211,7 @@ export function update(rt) {
   { const tot = Math.max(1, sc.hMe + sc.hNone + sc.hFoe); for (const [id, v] of [['scHBMe', sc.hMe], ['scHBNone', sc.hNone], ['scHBFoe', sc.hFoe]]) document.getElementById(id).style.flexGrow = String(v); document.getElementById('scHouses').style.setProperty('--tot', String(tot)); } setText('scGoal', '/ ' + sc.target);
   setText('scTownL', sc.town); setText('scTMeN', String(sc.tMe)); setText('scTFoeN', String(sc.tFoe));
   const tw = document.getElementById('scTown'); tw.title = sc.contest ? sc.warn : sc.townTip; tw.dataset.hold = sc.hold; tw.dataset.contest = sc.contest ? '1' : '';
-  if (lastTown) for (const [id, v, p] of [['scTMe', sc.tMe, lastTown[0]], ['scTFoe', sc.tFoe, lastTown[1]]]) if (v > p && v - p <= 5) { const el = document.createElement('i'); el.className = 'plus'; el.textContent = '+' + (v - p).toFixed(1); document.getElementById(id).append(el); setTimeout(() => el.remove(), 1100); }
+  if (lastTown) for (const [id, v, p] of [['scTMe', sc.tMe, lastTown[0]], ['scTFoe', sc.tFoe, lastTown[1]]]) if (v > p && v - p <= 5) { const el = document.createElement('i'); el.className = 'plus'; el.textContent = '+' + (v - p); document.getElementById(id).append(el); setTimeout(() => el.remove(), 1100); }
   lastTown = [sc.tMe, sc.tFoe];
   for (const [id, v] of [['scTMeFill', sc.tMe], ['scTFoeFill', sc.tFoe]]) document.getElementById(id).style.width = Math.min(100, (100 * v) / sc.target).toFixed(1) + '%';
   const res = resourceModel(rt);

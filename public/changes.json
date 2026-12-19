@@ -5,7 +5,7 @@
     {
       "id": "endscreen-3d-modell",
       "status": "test",
-      "version": 470,
+      "version": 473,
       "theme": "Oberfläche",
       "icon": "🎬",
       "title": "Endscreen: beste Einheit als bewegtes 3D-Modell",
@@ -24,7 +24,7 @@
     {
       "id": "rekruten-trupp-zwei-drei",
       "status": "test",
-      "version": 469,
+      "version": 472,
       "theme": "Balance",
       "icon": "🪖",
       "title": "Rekruten-Trupp: 2 Mann, mit Wehrpflicht-Dekret 3",
@@ -42,7 +42,7 @@
     {
       "id": "kamera-modi-1-bis-4",
       "status": "test",
-      "version": 468,
+      "version": 471,
       "theme": "Oberfläche",
       "icon": "🎥",
       "title": "Kamera-Modi auf den Tasten 1 bis 4, Einheiten-Hotkeys entfernt",
@@ -63,7 +63,7 @@
     {
       "id": "doppelklick-hervorheben",
       "status": "test",
-      "version": 467,
+      "version": 470,
       "theme": "Oberfläche",
       "icon": "🔍",
       "title": "Doppelklick hebt alle gleichen Einheiten hervor, Helikopter auf dem Modell klickbar",
@@ -5216,6 +5216,61 @@
         }
       ],
       "history": [
+        {
+          "id": "zeitlimit-30",
+          "version": 469,
+          "theme": "Spielregeln",
+          "icon": "⏱",
+          "title": "Zeitlimit 30 Minuten",
+          "what": "Das Standard-Zeitlimit eines Spiels ist 30 statt 20 Minuten. Danach entscheidet wie bisher der Punktestand. Hilfetexte, Tutorial und die Admin-Anzeige „vermutlich verlassen“ (jetzt ab 40 Minuten) sind angepasst.","try": "Ein Match starten: die Uhr oben beginnt bei 30:00.",
+          "why": "Bene: neues Standard-Zeitlimit.",
+          "details": [],
+          "commits": []
+        },
+        {
+          "id": "platz-bonus-verfaellt",
+          "version": 468,
+          "theme": "Bestellung",
+          "icon": "📋",
+          "title": "Platz-Bonus verfällt",
+          "what": "Fällt ein Bonus auf die Bestellplätze weg (Kartellboss tot, Forschung), werden die zuletzt bestellten Einheiten automatisch abbestellt, bis die Bestellung wieder ins Limit passt. Es gibt 70 % zurück wie beim Abbestellen von Hand.","try": "Mit Boss oder Nachschubkette voll bestellen, dann den Boss verlieren.",
+          "why": "Bene: Einheiten über dem Limit sollen nicht bleiben.",
+          "details": [],
+          "commits": []
+        },
+        {
+          "id": "abspann-sieger-sofort",
+          "version": 467,
+          "theme": "Abspann",
+          "icon": "🏆",
+          "title": "Sieger sofort gekürt",
+          "what": "Gleich nach Spielende wird der Sieger nach Punkten gekürt, bevor der Rest des Abspanns abläuft. Dazu stehen die Punkte beider Seiten von 4.000 (z. B. 3.200 : 1.800 von 4.000) und ein Verhältnisbalken da. Die Anzeige verschwindet nach gut vier Sekunden.","try": "Ein Match beenden und den Abspann ansehen.",
+          "why": "Bene: Sieger direkt küren, Punkteverhältnis zeigen.",
+          "details": [],
+          "commits": []
+        },
+        {
+          "id": "punkte-wieder-voll",
+          "version": 467,
+          "theme": "Spielregeln",
+          "icon": "🎯",
+          "title": "Punkte wieder voll",
+          "what": "Die Punkteanzeige zeigt wieder die echten Werte: Ziel 4.000, ein Haus gibt pro Tick (20 s) einen Punkt, mit Mehrheitsbonus ×1,1 und ×1,2. Die Teilung durch 40 aus V434 ist zurückgenommen (Leiste, Pluszeichen, Siegerzeile).","try": "Ein Match spielen und die Punkteleiste oben ansehen.",
+          "why": "Bene: Punktesystem von gestern rückgängig.",
+          "details": [],
+          "commits": []
+        },
+        {
+          "id": "boss-versteck-ziel",
+          "version": 467,
+          "theme": "Kartell",
+          "icon": "🏚",
+          "title": "Boss-Versteck wird beschossen",
+          "what": "Gegnerische Einheiten beschießen das Boss-Versteck des Kartells jetzt wie eine feindliche Stellung, die zu zerstören ist. Vorher galt es als letztes Ziel und die Mauern seines Hauses verdeckten es, sodass niemand schoss. Fällt es, stirbt der Boss wie bisher.","try": "Als Gegner ein Kartell-Boss-Haus angreifen: die eigenen Einheiten schießen auf das Versteck.",
+          "why": "Bene: Versteck wurde nicht korrekt angegriffen.",
+          "details": ["Es zählt jetzt nach Entfernung wie jede andere Stellung, nicht mehr als letztes Ziel (die KI hat das so gewählt)"],
+          "commits": []
+        },
         {
           "id": "rabatt-sichtbar-fix",
           "version": 462,

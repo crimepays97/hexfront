@@ -79,7 +79,7 @@ describe("Cartel boss", () => {
     expect(bs.dead).toBe(true);
     expect(rate(b, 0)).toBeCloseTo(without, 5);
   });
-  it("the hideout is the last target: enemies take it only when nothing else is near", () => {
+  it("the hideout is shot at like an enemy emplacement: a soldier near it takes it down, though it stands inside its house", () => {
     const b = game();
     const k = 0, c = b.city[b.hz.ids[k]];
     b.hz.own[k] = 0;
@@ -90,8 +90,8 @@ describe("Cartel boss", () => {
     expect(sh.hp).toBe(2000);
     const foe = simUnit(b, { id: b.nid++, t: "sol", w: "ak", team: 1, x: sh.x + 300, y: sh.y }, 0);
     b.units.push(foe);
-    for (let i = 0; i < 60 * 2; i++) { rtStep(b); b.hz.own[k] = 0; }
-    expect(sh.hp).toBe(2000);
+    for (let i = 0; i < 60 * 4; i++) { rtStep(b); b.hz.own[k] = 0; }
+    expect(sh.hp).toBeLessThan(2000);
   });
 });
 

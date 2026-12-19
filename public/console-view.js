@@ -39,15 +39,12 @@ export function unitsModel(rt) {
 }
 
 /** Top bar: time left, the balance of forces (my share 0..1) and the town points collected so far (1 per second for the side that holds the town; they decide at 0:00). */
-/** The points are shown divided by 40 (Bene 19.12.2026: limit 100 instead of 4000; the rules still count in 4000). */
-export const SCORE_DIV = 40;
-export const shownPts = (v) => Math.round((v / SCORE_DIV) * 10) / 10;
 export function scoreModel(rt) {
   const t = txt(rt.lang), me = rt.me === 1 ? 1 : 0, u = unitsModel(rt), tw = rt.town || [0, 0], hd = rt.alone === undefined ? rt.holder : rt.alone;
   const s = Math.max(0, Math.ceil(num(rt.timeLeft))), sum = u.me + u.foe;
   return {
     time: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, timeAria: t.timeAria, urgent: s <= 60,
-    units: u.label, me: u.me, foe: u.foe, share: sum ? u.me / sum : 0.5, town: t.town, townTip: t.townTip, tMe: shownPts(num(tw[me])), tFoe: shownPts(num(tw[1 - me])), target: shownPts(num(rt.target) || 1000), housesL: t.houses, housesTip: t.housesTip, hMe: num(rt.houses?.[0]), hFoe: num(rt.houses?.[1]), hNone: Math.max(0, num(rt.houses?.[2]) - num(rt.houses?.[0]) - num(rt.houses?.[1])), hasHouses: !!(rt.houses && rt.houses[2] > 0), hold: hd === me ? 'me' : hd === 1 - me && (hd === 0 || hd === 1) ? 'foe' : '', contest: !!rt.contest, warn: t.townWarn,
+    units: u.label, me: u.me, foe: u.foe, share: sum ? u.me / sum : 0.5, town: t.town, townTip: t.townTip, tMe: Math.floor(num(tw[me])), tFoe: Math.floor(num(tw[1 - me])), target: num(rt.target) || 1000, housesL: t.houses, housesTip: t.housesTip, hMe: num(rt.houses?.[0]), hFoe: num(rt.houses?.[1]), hNone: Math.max(0, num(rt.houses?.[2]) - num(rt.houses?.[0]) - num(rt.houses?.[1])), hasHouses: !!(rt.houses && rt.houses[2] > 0), hold: hd === me ? 'me' : hd === 1 - me && (hd === 0 || hd === 1) ? 'foe' : '', contest: !!rt.contest, warn: t.townWarn,
   };
 }
 

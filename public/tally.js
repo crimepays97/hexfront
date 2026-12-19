@@ -7,10 +7,10 @@ import { cardName } from './rt-cards.js';
 import { FACTIONS, logoSvg } from './factions.js';
 
 const TXT = {
-  de: { title: 'LAGEBRIEFING', op: 'Operation No Man’s Table', file: 'Akte', class: 'STRENG VERTRAULICH', feed: 'Objekterfassung', assess: 'Bewertung Kampfkraft', winner: 'Sieger', loser: 'Unterlegen', reveal: 'Simulation wird aufgedeckt', scan: 'Erfasse Verbände', done: 'Auswertung abgeschlossen', front: 'FRONT', through: 'DURCHBRUCH', town: 'STADT (Kontrolle)', bonus: 'Siegbonus', tier: 'Tier', total: 'Kampfkraft', skip: 'Überspringen (Esc)', sector: 'SEKTOR', end: 'Ziel', unit: 'Obj.', verdict: (n, r) => `Befund: Überlegenheit ${n}${r ? ` im Verhältnis ${r} : 1` : ''}`, even: 'Befund: Kräfte ausgeglichen', col: ['ID', 'Objekt', 'Sektor', 'Wert'], houses: 'Häuser', result: 'Ergebnis der Auswertung', draw: 'Unentschieden', points: 'Punkte' },
-  en: { title: 'SITUATION BRIEFING', op: 'Operation No Man’s Table', file: 'File', class: 'TOP SECRET', feed: 'Objects acquired', assess: 'Combat strength assessment', winner: 'Victor', loser: 'Defeated', reveal: 'Uncovering the simulation', scan: 'Acquiring forces', done: 'Assessment complete', front: 'FRONT', through: 'BREAKTHROUGH', town: 'TOWN (control)', bonus: 'Victory bonus', tier: 'Tier', total: 'Combat strength', skip: 'Skip (Esc)', sector: 'SECTOR', end: 'Goal', unit: 'obj.', verdict: (n, r) => `Finding: ${n} superior${r ? ` at ${r} : 1` : ''}`, even: 'Finding: forces level', col: ['ID', 'Object', 'Sector', 'Value'], houses: 'houses', result: 'Result of the assessment', draw: 'Draw', points: 'Points' },
+  de: { ofGoal: 'von', title: 'LAGEBRIEFING', op: 'Operation No Man’s Table', file: 'Akte', class: 'STRENG VERTRAULICH', feed: 'Objekterfassung', assess: 'Bewertung Kampfkraft', winner: 'Sieger', loser: 'Unterlegen', reveal: 'Simulation wird aufgedeckt', scan: 'Erfasse Verbände', done: 'Auswertung abgeschlossen', front: 'FRONT', through: 'DURCHBRUCH', town: 'STADT (Kontrolle)', bonus: 'Siegbonus', tier: 'Tier', total: 'Kampfkraft', skip: 'Überspringen (Esc)', sector: 'SEKTOR', end: 'Ziel', unit: 'Obj.', verdict: (n, r) => `Befund: Überlegenheit ${n}${r ? ` im Verhältnis ${r} : 1` : ''}`, even: 'Befund: Kräfte ausgeglichen', col: ['ID', 'Objekt', 'Sektor', 'Wert'], houses: 'Häuser', result: 'Ergebnis der Auswertung', draw: 'Unentschieden', points: 'Punkte' },
+  en: { ofGoal: 'of', title: 'SITUATION BRIEFING', op: 'Operation No Man’s Table', file: 'File', class: 'TOP SECRET', feed: 'Objects acquired', assess: 'Combat strength assessment', winner: 'Victor', loser: 'Defeated', reveal: 'Uncovering the simulation', scan: 'Acquiring forces', done: 'Assessment complete', front: 'FRONT', through: 'BREAKTHROUGH', town: 'TOWN (control)', bonus: 'Victory bonus', tier: 'Tier', total: 'Combat strength', skip: 'Skip (Esc)', sector: 'SECTOR', end: 'Goal', unit: 'obj.', verdict: (n, r) => `Finding: ${n} superior${r ? ` at ${r} : 1` : ''}`, even: 'Finding: forces level', col: ['ID', 'Object', 'Sector', 'Value'], houses: 'houses', result: 'Result of the assessment', draw: 'Draw', points: 'Points' },
 };
-const REVEAL = 1.7, INTRO = 0.7, SWEEP = 4.6, BONUS = 1.1, HOLD = 1.1, CROWN = 1.3, FINAL = 6.2, FEED = 11; // seconds; rows of the feed
+const REVEAL = 1.7, INTRO = 0.7, SWEEP = 4.6, BONUS = 1.1, HOLD = 1.1, CROWN_SHOW = 4.2, FINAL = 6.2, FEED = 11; // seconds; rows of the feed
 const INK = '#dbe6ee', MUTED = '#71838f', HAIR = 'rgba(150,180,200,.22)', CYAN = '#6fd0ff', ALERT = '#ff5c4d';
 const SANS = "'Inter','Segoe UI',system-ui,sans-serif", MONO = "'Cascadia Mono',Consolas,'SF Mono',Menlo,monospace";
 export const CSS = `
@@ -61,6 +61,8 @@ html body .bf.bf .cap,html body .bf.bf th,html body .bf.bf .cls,html body .bf.bf
 html body .bf.bf#bfWin b{display:block;margin-top:8px;font-size:42px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;line-height:1.1}
 #bfWin .tag{display:inline-block;margin-top:10px;padding:2px 12px;font-size:12px;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:#0a0f14;background:${CYAN}}
 #bfWin .sub{margin-top:10px;font-size:12px;color:${MUTED}}
+#bfWin .ratio{display:flex;height:8px;margin:10px auto 0;max-width:340px;background:rgba(150,180,200,.16)}
+#bfWin .ratio i{display:block;height:100%}
 #bfWin .rule{height:2px;margin-top:8px;background:var(--c)}
 `;
 
@@ -68,6 +70,7 @@ html body .bf.bf#bfWin b{display:block;margin-top:8px;font-size:42px;font-weight
 export function runTally(o) {
   const b = o.b, t = TXT[o.lang] || TXT.en;
   const num = (v) => v.toLocaleString(o.lang === 'de' ? 'de' : 'en', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const num0 = (v) => Math.floor(v).toLocaleString(o.lang === 'de' ? 'de' : 'en');
   const s = strength(b), lead = front(b), winner = b.winner ?? 0;
   const teams = [winner, 1 - winner].map((team) => {
     const units = [...s.units[team]].sort((x, y) => x.d - y.d);
@@ -101,17 +104,19 @@ export function runTally(o) {
   let clock = 0, last = null, raf = 0, over = false, phase = 0, finalPlayed = false, heard = -1, heardReveal = false, objects = 0;
   const span = (tm) => INTRO + tm.dur + (tm.town ? BONUS : 0) + (tm.bonus ? BONUS : 0) + HOLD;
   const locks = [];
-  let crowned = null;
+  let crowned = null, crownedAt = 0, crownGone = false;
   /** Names the winner of the match (b.winner, not the higher combat strength) in the middle of the screen. */
   function crown() {
     const team = b.winner, draw = team !== 0 && team !== 1, fac = draw ? null : b.factions?.[team], colour = draw ? CYAN : o.colors[team];
     crowned = panel('bfWin', `<span class="cap">${t.result}</span>${FACTIONS[fac] ? logoSvg(fac) : ''}<b></b><span class="tag">${draw ? t.draw : t.winner}</span><div class="rule"></div><div class="sub mono">${t.points} ${Math.floor(b.town[0])} : ${Math.floor(b.town[1])}${FACTIONS[fac] ? ` · ${FACTIONS[fac][o.lang === 'de' ? 'de' : 'en'].name}` : ''}</div>`);
     crowned.style.setProperty('--c', colour);
     crowned.querySelector('b').textContent = draw ? `${o.names[0]} · ${o.names[1]}` : o.names[team];
-    const a = draw ? 0 : team; // the winner's points first
-    crowned.querySelector('.sub').textContent = `${t.points} ${(b.town[a] / 40).toFixed(1)} : ${(b.town[1 - a] / 40).toFixed(1)}${FACTIONS[fac] ? ` · ${FACTIONS[fac][o.lang === 'de' ? 'de' : 'en'].name}` : ''}`;
+    const a = draw ? 0 : team, goal = num0(b.target || 4000), pa = Math.min(100, (100 * b.town[a]) / (b.target || 4000)), pc = Math.min(100 - pa, (100 * b.town[1 - a]) / (b.target || 4000)); // the winner's points first
+    crowned.querySelector('.sub').textContent = `${t.points} ${num0(b.town[a])} : ${num0(b.town[1 - a])} ${t.ofGoal} ${goal}${FACTIONS[fac] ? ` · ${FACTIONS[fac][o.lang === 'de' ? 'de' : 'en'].name}` : ''}`;
+    const bar = document.createElement('div'); bar.className = 'ratio'; bar.innerHTML = `<i style="width:${pa}%;background:${draw ? o.colors[0] : o.colors[team]}"></i><i style="width:${pc}%;background:${draw ? o.colors[1] : o.colors[1 - team]}"></i>`; crowned.querySelector('.sub').after(bar);
     document.body.append(crowned);
     o.sound('total', 1);
+    crownedAt = clock;
   }
 
   function stop() {
@@ -228,6 +233,8 @@ export function runTally(o) {
     g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
     const ease = Math.min(1, clock / REVEAL), reveal = ease * ease * (3 - 2 * ease);
     o.sim(Math.max(0.001, reveal));
+    if (!crowned && !crownGone) crown(); // the winner by points is named at once, before the rest runs (Bene 19.12.2026)
+    else if (crowned && clock - crownedAt > CROWN_SHOW) { crowned.remove(); crowned = null; crownGone = true; }
     if (!heardReveal && clock > 0) { heardReveal = true; o.sound('reveal', 1); } // after the first draw, which has the edges to work out
     if (reveal < 1) { // the edge of the wipe
       const x = w * reveal;
@@ -262,7 +269,6 @@ export function runTally(o) {
           teams.forEach((tm, i) => { q(`[data-bar="${i}"]`).style.width = `${sum ? (100 * tm.sum) / sum : 50}%`; });
           q('[data-verdict]').textContent = a === c ? t.even : t.verdict(o.names[teams[top].team], low ? num(Math.max(a, c) / low) : '');
         }
-        if (!crowned && clock - start >= CROWN) crown();
         if (clock - start >= FINAL) return finish();
       }
     }

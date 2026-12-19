@@ -2,7 +2,7 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
-      "v": 470,
+      "v": 473,
       "date": "2026-12-19",
       "live": false,
       "items": [
@@ -14,7 +14,7 @@
       ]
     },
     {
-      "v": 469,
+      "v": 472,
       "date": "2026-12-19",
       "live": false,
       "items": [
@@ -26,7 +26,7 @@
       ]
     },
     {
-      "v": 468,
+      "v": 471,
       "date": "2026-12-19",
       "live": false,
       "items": [
@@ -43,7 +43,7 @@
       ]
     },
     {
-      "v": 467,
+      "v": 470,
       "date": "2026-12-19",
       "live": false,
       "items": [
@@ -56,6 +56,52 @@
           "k": "fix",
           "de": "Helikopter und Flugzeuge lassen sich auf dem Modell anklicken, nicht mehr darunter.",
           "en": "Helicopters and planes can be clicked on the model, no longer below it."
+        }
+      ]
+    },
+    {
+      "v": 469,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Neues Zeitlimit: Ein Spiel dauert höchstens 30 statt 20 Minuten.",
+          "en": "New time limit: a match lasts at most 30 instead of 20 minutes."
+        }
+      ]
+    },
+    {
+      "v": 468,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Verfällt ein Platz-Bonus, werden die zuletzt bestellten Einheiten automatisch abbestellt.",
+          "en": "When a places bonus ends, the most recently ordered units are cancelled automatically."
+        }
+      ]
+    },
+    {
+      "v": 467,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Abspann: Sieger nach Punkten sofort gekürt, mit Punkten von 4.000 und Verhältnisbalken.",
+          "en": "Debrief: winner by points named at once, with points out of 4,000 and a ratio bar."
+        },
+        {
+          "k": "chg",
+          "de": "Punkte wieder voll angezeigt: Ziel 4.000, ein Haus gibt einen Punkt pro Tick.",
+          "en": "Points shown in full again: goal 4,000, one house gives one point per tick."
+        },
+        {
+          "k": "fix",
+          "de": "Boss-Versteck des Kartells wird von Gegnern wie eine Stellung beschossen und zerstört.",
+          "en": "The Cartel boss hideout is now shot at and destroyed by enemies like an emplacement."
         }
       ]
     },
