@@ -3,6 +3,24 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "ochotnik-tier2",
+      "status": "test",
+      "version": 466,
+      "theme": "Krasny Vektor",
+      "icon": "🎯",
+      "title": "Ochotnik: Tier II, 200.000, Elite-Scharfschützen-Look",
+      "what": "Der Ochotnik kostet 200.000 statt 180.000 und ist Tier II (belegt 3 statt 1 Bestellplatz), damit er nicht so oft gebaut werden kann. Sein Modell hat einen Tarnumhang über Schultern und Rücken, ein helles Gesichtstuch und Stoffstreifen am Gewehr, die Pelzmütze und der rote Schal bleiben.",
+      "try": "Als Krasny Vektor Ochotnik bestellen: er steht in der Leiste unter Tier II und zieht 3 Plätze ab. In der Einheitenübersicht (Krasny Vektor) steht er jetzt in Tier II.",
+      "why": "Ben: der Ochotnik soll seltener gebaut werden und mehr wie ein Elite-Scharfschütze aussehen, ähnlich dem Elitesoldaten, aber eigenständig.",
+      "details": [
+        "Preis 200.000 (vorher 180.000), Tier II (vorher Tier I).",
+        "Das Aussehen hat die KI entworfen und nur im kleinen Kartenbild geprüft, noch nicht im Spiel am Feld."
+      ],
+      "commits": [],
+      "created": "2026-12-19T14:57:02+01:00",
+      "updated": "2026-12-19T14:57:02+01:00"
+    },
+    {
       "id": "hq-feuer-nacharbeit",
       "status": "test",
       "version": 465,
