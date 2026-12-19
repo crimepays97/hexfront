@@ -652,6 +652,8 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 
 - **Kampfpanzer (Terra Firma): neuer Schussklang (19.12.2026, Bene, V486):** `public/audio/kampfpanzer-shot.mp3` („tank firing shot sound effect“, 5,25 s, die Datei beginnt mit 1,2 s Stille; der erste laute 2-ms-Abschnitt wird beim Laden gesucht, der Schuss beginnt damit genau am Feuer-Event) über `kampfpanzer-sfx.js` (`kampfpanzerShot`, leichte Tonhöhe/Lautstärke). `fireKey` gibt für `kol` den neuen Key `kpz`; Pak und Schutzpanzer (`shm`) behalten den alten Synth-Key `kol`, der Zar seine eigene Aufnahme. Registry `S('kpz', …)`, Synth-Fallback bis zum Laden.
 
+- **Mastodon: neuer Kanonenschuss (19.12.2026, Bene, V487):** Nummer 29 der „34 FREE Tank Shooting Sound Effects | Tank Cannon SFX“ (die Datei hat 34 Geräusche mit Pausen dazwischen, Nr. 29 liegt bei 103,85 bis 105,70 s) als `public/audio/mastodon-shot.wav` (2,8 s, mono, die letzten 0,4 s blenden aus, Spitze voll ausgesteuert) über `mastodon-sfx.js` (`mastodonShot`, der erste laute 2-ms-Abschnitt wird gesucht, damit der Knall genau am Feuer-Event liegt). Key `mas`, Registry `S('mas', …)` (die Bezeichnung „Raketenwerfer Babushka“ war falsch, `mas` ist der Mastodon). Der Einschlag (`masx`) bleibt der Synth. Alter Klang als Fallback bis zum Laden.
+
 ## Mosquito-Minigun: Ton, Feuerrate, Warmlaufen (seit 18.12.2026, Bene)
 
 - **Feuerrate und Schaden:** 15 Schuss/s (`cd` 1/15, jeder 4. Tick, passend zum Puls von etwa 16/s in der Aufnahme) mit **5 Schaden** je Schuss: 75 Schaden/s wie vorher (20 × 3,75). Der DIY-Hubschrauber der Rebellen behält 20 × 3,75 (nur der Mosquito wurde geändert).

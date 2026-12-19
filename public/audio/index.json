@@ -81,6 +81,14 @@
    ]
   },
   {
+   "file": "mastodon-shot.wav",
+   "bytes": 247004,
+   "seconds": 2.8,
+   "usedBy": [
+    "mastodon-sfx.js"
+   ]
+  },
+  {
    "file": "mini-fire.mp3",
    "bytes": 229878,
    "seconds": null,
