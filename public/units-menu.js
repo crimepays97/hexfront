@@ -2,9 +2,8 @@
 // (rt-cards.js, card-tip.js, card-model.js), so a new unit or a changed number shows up here by itself. German and English.
 import { UNIT_CARDS, UNIT_FACTION, FORT_CARDS, TIER, TIER_PLACES, RESEARCH_FACTIONS, cardPrice, chipPrice, scrapPrice, cardName } from './rt-cards.js';
 import { RT } from './rt.js';
-import { yardText } from './yard.js';
-import { icon } from './tablet-icons.js';
 import { FACTION_IDS, FACTION_SOON, FACTIONS, LORE, DIFF_TXT, loreHtml, logoSvg } from './factions.js';
+import { researchTree, drawLines } from './research-view.js';
 import { cardTip, cardStats } from './card-tip.js';
 import { createCardModel } from './card-model.js';
 import { GUNSHIP, NUKE } from './sim.js';
@@ -86,9 +85,7 @@ export function openUnits(lang, back) {
     const row = (lab, v) => `<span><em>${lab}</em><b>${v}</b></span>`;
     return `<article class="um-k" data-k="${key}" tabindex="0"><div class="um-pic"></div><div class="um-kn">${cardName(key, l).replace(/­/g, '')}</div><div class="um-kp">${(cardPrice(key) / 1000).toLocaleString(l)} K${ch ? `<i>${ch} ${t.chips}</i>` : ''}${sc ? `<i>${sc} ${t.scrap}</i>` : ''}</div>${st ? row(t.hp, K(Math.round(st.hp))) + (st.dmg ? row(t.dmg, K(Math.round(st.dmg))) : '') + (st.range ? row(t.range, K(Math.round(st.range))) : '') : ''}</article>`;
   };
-  const RES = yardText(l).res, price = (k) => (RT.research[k] / 1000).toLocaleString(l) + ' K';
-  const rcard = (k) => `<div class="um-r">${icon('r_' + k, { size: 26 })}<b>${RES[k]?.[0] ?? k}</b><em>${price(k)}</em><small>${RES[k]?.[1] ?? ''}</small></div>`;
-  const keys = Object.keys(RT.research), allKeys = keys.filter((k) => !RESEARCH_FACTIONS[k]);
+  const keys = Object.keys(RT.research);
   const diff = (f) => (LORE[f].diff ? `<span class="um-diff" title="${DIFF_TXT[l][LORE[f].diff]}">${[1, 2, 3].map((n) => `<i class="${n <= LORE[f].diff ? 'on' : ''}"></i>`).join('')}<em>${DIFF_TXT[l][LORE[f].diff]}</em></span>` : '');
 
   // the pages: the five factions, then "for everyone" (emplacements and tactics)
@@ -100,7 +97,7 @@ export function openUnits(lang, back) {
     if (p === 'common') return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div><h2>${t.common}</h2><p class="um-tag">${t.commonSub}</p></div></div><h3>${t.forts}</h3><div class="um-g">${FORT_CARDS.map(card).join('')}</div><h3>${t.tac}</h3><div class="um-g">${TACTICS.map(card).join('')}</div>`;
     const own = keys.filter((k) => RESEARCH_FACTIONS[k]?.includes(p));
     const tiers = ROMAN.map((r, i) => { const ks = of(p, i + 1); return ks.length ? `<div class="um-tr"><div class="um-tl"><b>${t.tier} ${r}</b><small>${t.place(TIER_PLACES[i + 1])}</small></div><div class="um-cards">${ks.map(kc).join('')}</div></div>` : ''; }).join('');
-    return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div class="um-pn"><h2>${FACTIONS[p][l].name}</h2><p class="um-tag">${FACTIONS[p][l].tag}</p>${diff(p)}${FACTION_SOON.includes(p) ? `<em class="um-soon">${t.lock}</em>` : ''}</div><p class="um-lore">${loreHtml(LORE[p][l])}</p></div>${tiers || `<p class="um-empty">${t.nothing}</p>`}${own.length ? `<h3>${t.research}</h3><div class="um-rg">${own.map(rcard).join('')}</div>` : ''}<details class="um-all"><summary>${t.allRes} (${allKeys.length})</summary><div class="um-rg">${allKeys.map(rcard).join('')}</div></details>`;
+    return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div class="um-pn"><h2>${FACTIONS[p][l].name}</h2><p class="um-tag">${FACTIONS[p][l].tag}</p>${diff(p)}${FACTION_SOON.includes(p) ? `<em class="um-soon">${t.lock}</em>` : ''}</div><p class="um-lore">${loreHtml(LORE[p][l])}</p></div>${tiers || `<p class="um-empty">${t.nothing}</p>`}${own.length ? `<h3>${t.research}</h3><div class="um-rtree">${researchTree({ lang: l, faction: p, research: {}, study: {}, money: 1e12, live: false, factLv: 3, air: true, meth: true, sat: true })}</div>` : ''}`; // the same research tree as in the head quarters (Bene 19.12.2026)
   };
   const tile = (p) => `<button type="button" class="um-tile um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}"><span class="um-tl-logo">${logo(p)}</span><b>${label(p)}</b></button>`; // only logo and name (Bene 19.12.2026)
   const tab = (p) => `<button type="button" class="um-tab um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}" title="${label(p)}">${logo(p)}<span>${label(p)}</span></button>`;
@@ -147,6 +144,7 @@ export function openUnits(lang, back) {
       pg.innerHTML = pageHtml(PAGES[i]);
       stage.append(pg);
       paintPics(pg);
+      const rt = pg.querySelector('.um-rtree'); if (rt) { const draw = () => drawLines(rt); requestAnimationFrame(draw); setTimeout(draw, 500); setTimeout(draw, 1500); }
     }
     pg.classList.remove('out'); pg.hidden = false;
     if (old && old !== pg) {

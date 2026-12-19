@@ -5080,6 +5080,20 @@
       ],
       "history": [
         {
+          "id": "forschung-im-menue",
+          "version": 442,
+          "theme": "Forschung",
+          "icon": "📋",
+          "title": "Forschungsbaum im Einheitenmenü",
+          "what": "Auf den Fraktionsseiten im Hauptmenü („Einheiten“) steht statt der Liste der gleiche Forschungsbaum wie im Hauptgebäude, mit rotem Entscheidungs-Block.",
+          "try": "Hauptmenü, Einheiten, eine Fraktion wählen, nach unten scrollen.",
+          "why": "Bene: Einheitliche, verständliche Darstellung.",
+          "details": [
+            "Nur Ansicht: nichts anklickbar, die Liste „Alle Forschungen“ entfällt"
+          ],
+          "commits": []
+        },
+        {
           "id": "forschung-entscheidung",
           "version": 441,
           "theme": "Forschung",
