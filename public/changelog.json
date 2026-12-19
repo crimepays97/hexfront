@@ -10,6 +10,11 @@
           "k": "chg",
           "de": "Brennende Wracks machen keinen Schaden mehr, nur noch die Flammen und der Rauch.",
           "en": "Burning wrecks no longer do damage, only the flames and smoke remain."
+        },
+        {
+          "k": "chg",
+          "de": "Kamera Kino fließend mit wechselnden Einstellungen, Action näher am Schaden.",
+          "en": "Cinema camera flows with changing shots, action camera closer to the damage."
         }
       ]
     },
