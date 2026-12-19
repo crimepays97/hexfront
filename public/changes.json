@@ -53,7 +53,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-18T22:22:24+01:00",
+      "updated": "2026-12-19T00:20:32+01:00"
     },
     {
       "id": "admin-zustimmen",
@@ -80,7 +82,9 @@
         "Gezählt wird je Änderung und je Version: Ändert sich die Änderung später, verfallen die alten Zustimmungen.",
         "Zwei verschiedene Konten genügen („ok“). Ein Konto kann nicht doppelt zählen.",
         "Ein Claude-Agent liest ohne Anmeldung `/api/approvals` und sieht nur Zahlen, keine Namen."
-      ]
+      ],
+      "created": "2026-12-17T02:32:00+01:00",
+      "updated": "2026-12-17T02:37:12+01:00"
     },
     {
       "id": "admin-gaeste",
@@ -103,7 +107,9 @@
         "Vor dieser Version gespielte Gast-Spiele sind nicht gespeichert und lassen sich nicht nachtragen.",
         "Bei jedem laufenden Spiel steht „zuschauen“: Das öffnet das Spiel als Zuschauer (Adresse `/#<Raumname>`).",
         "Das Tutorial zählt nicht."
-      ]
+      ],
+      "created": "2026-12-17T02:34:11+01:00",
+      "updated": "2026-12-17T02:37:12+01:00"
     },
     {
       "id": "admin-messprotokoll",
@@ -126,7 +132,9 @@
           "sha": "(dieser Commit)",
           "text": "Messprotokoll, Zeitpunkt im Gäste-Abschnitt, Regel in der CLAUDE.md."
         }
-      ]
+      ],
+      "created": "2026-12-17T02:43:06+01:00",
+      "updated": "2026-12-17T02:43:20+01:00"
     },
     {
       "id": "rematch",
@@ -151,7 +159,9 @@
           "sha": "c88a817",
           "text": "Server: Angebot je Spieler (`again`), Start erst bei beiden. Auswertungsseite: Hinweis, Annehmen, Warten. Test `test/rt-rematch.mjs`."
         }
-      ]
+      ],
+      "created": "2026-12-17T11:41:28+01:00",
+      "updated": "2026-12-17T14:47:58+01:00"
     },
     {
       "id": "bomber",
@@ -248,7 +258,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-17T02:27:37+01:00",
+      "updated": "2026-12-17T18:53:13+01:00"
     },
     {
       "id": "analyse-orange",
@@ -270,7 +282,9 @@
         "Orange sind Mörser, MG-Nester, Panzerabwehr, die beiden Start-MG-Nester und Stellungen auf Dächern.",
         "Es gilt nur für deine eigenen Stellungen. Gegner bleiben so gefärbt wie bisher.",
         "Die Farbe ist ein kräftiges Orange mit leichtem Leuchten und hellen Kanten."
-      ]
+      ],
+      "created": "2026-12-17T02:27:37+01:00",
+      "updated": "2026-12-17T02:37:12+01:00"
     },
     {
       "id": "barrikaden",
@@ -292,7 +306,9 @@
         "Der Server hat die Drehung gespeichert, aber das Bild las ein anderes Feld und zeichnete die Standardrichtung.",
         "Jetzt liest die Darstellung die gespeicherte Drehung (`wa`).",
         "Kein Einfluss auf die Regeln: Wer wo steht, ändert sich nicht, nur das Bild."
-      ]
+      ],
+      "created": "2026-12-17T02:27:37+01:00",
+      "updated": "2026-12-17T02:37:12+01:00"
     },
     {
       "id": "krankenwagen",
@@ -314,7 +330,9 @@
         "Heilung steigt von 20 auf 40 Lebenspunkte pro Sekunde.",
         "Er heilt alle eigenen Einheiten und Stellungen in seinem Kreis (Reichweite 400), auch Stellungen. Mehrere Wagen heilen dasselbe Ziel nicht doppelt.",
         "Der Kartentext zeigt den neuen Wert."
-      ]
+      ],
+      "created": "2026-12-17T02:27:37+01:00",
+      "updated": "2026-12-17T17:24:54+01:00"
     },
     {
       "id": "forschung-fraktion",
@@ -337,7 +355,9 @@
         "Der Server lehnt sie bei den anderen mit dem Fehler `faction` ab, nicht nur die Anzeige blendet sie aus.",
         "Ohne Fraktion (Tutorial) bleibt alles offen.",
         "Offene Frage an euch: Soll sie nur für das Kartell gelten? Krasny steht drin, weil die Rekruten dieselbe Waffe tragen."
-      ]
+      ],
+      "created": "2026-12-17T02:27:37+01:00",
+      "updated": "2026-12-17T17:24:54+01:00"
     },
     {
       "id": "login",
@@ -362,7 +382,9 @@
           "sha": "b8ea46f",
           "text": "Test angepasst."
         }
-      ]
+      ],
+      "created": "2026-12-17T02:27:37+01:00",
+      "updated": "2026-12-17T02:37:12+01:00"
     },
     {
       "id": "dach",
@@ -392,7 +414,9 @@
           "sha": "4b5612f",
           "text": "Dachbonus 200 auf 100."
         }
-      ]
+      ],
+      "created": "2026-12-17T02:27:37+01:00",
+      "updated": "2026-12-17T02:37:12+01:00"
     },
     {
       "id": "kleinkram",
@@ -418,7 +442,9 @@
           "sha": "fae29df",
           "text": "Cobra-Flughöhe und Pionier-Reichweite."
         }
-      ]
+      ],
+      "created": "2026-12-17T02:27:37+01:00",
+      "updated": "2026-12-17T02:37:12+01:00"
     },
     {
       "id": "admin-ablehnen",
@@ -444,7 +470,9 @@
           "sha": "(dieser Commit)",
           "text": "Ablehnen-Knopf, Stimmenlogik im Server, Bereichs-Marken, Test `test/rt-votes.mjs`."
         }
-      ]
+      ],
+      "created": "2026-12-17T12:40:56+01:00",
+      "updated": "2026-12-17T12:40:56+01:00"
     },
     {
       "id": "admin-stimmen-global",
@@ -468,7 +496,9 @@
           "sha": "(dieser Commit)",
           "text": "Abgleich-Endpunkt auf Live, Testsystem leitet Stimmen dorthin, Hinweis auf der Seite, Test `test/rt-votes-shared.mjs`."
         }
-      ]
+      ],
+      "created": "2026-12-17T14:07:34+01:00",
+      "updated": "2026-12-17T14:07:34+01:00"
     },
     {
       "id": "admin-verlassen",
@@ -491,7 +521,9 @@
           "sha": "(dieser Commit)",
           "text": "Grenze 30 Minuten auf der Admin-Seite."
         }
-      ]
+      ],
+      "created": "2026-12-17T14:09:38+01:00",
+      "updated": "2026-12-17T14:09:38+01:00"
     },
     {
       "id": "performance-modus",
@@ -603,7 +635,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-17T14:49:33+01:00",
+      "updated": "2026-12-17T18:53:13+01:00"
     },
     {
       "id": "dach-sicht",
@@ -626,7 +660,9 @@
         "Ein Haus blockiert, wenn seine Oberkante über der Sichtlinie liegt, dort wo sie das Haus kreuzt. Die Sichtlinie fällt zum Boden hin ab, deshalb sieht man von einem Dach über niedrige Häuser nahe am Haus hinweg, weiter weg schon nicht mehr.",
         "Bodentruppen sehen wie bisher: jedes Haus blockiert.",
         "Rechenaufwand: nur die wenigen Dach-Augen prüfen jedes Haus einzeln."
-      ]
+      ],
+      "created": "2026-12-17T15:07:39+01:00",
+      "updated": "2026-12-17T15:07:39+01:00"
     },
     {
       "id": "pak-fahrzeuge",
@@ -648,7 +684,9 @@
         "Gilt für Boden- und Dach-PaK. MG-Nest und die anderen Stellungen wählen weiter das nächste Ziel.",
         "Ist kein Fahrzeug in Reichweite, schießt die PaK auf Soldaten wie bisher. Auch Hubschrauber zählen als Fahrzeug.",
         "Zusammen mit Dach-Sicht (Version 239): Dach-MG und Dach-PaK sahen vorher Gegner dicht am Haus nicht, das ist dort behoben."
-      ]
+      ],
+      "created": "2026-12-17T15:44:11+01:00",
+      "updated": "2026-12-17T15:44:12+01:00"
     },
     {
       "id": "musik-spielende",
@@ -747,7 +785,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-17T15:58:42+01:00",
+      "updated": "2026-12-18T01:22:02+01:00"
     },
     {
       "id": "bereit-fraktionswahl",
@@ -804,7 +844,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-17T16:36:58+01:00",
+      "updated": "2026-12-17T21:54:39+01:00"
     },
     {
       "id": "hof-gross",
@@ -825,7 +867,9 @@
       "details": [
         "Waffenfabrik und Flugplatz sind nur Kulisse, ohne Preis und Funktion.",
         "In der Standardansicht wirkt das Spielfeld dadurch etwas kleiner."
-      ]
+      ],
+      "created": "2026-12-17T16:36:58+01:00",
+      "updated": "2026-12-17T16:36:58+01:00"
     },
     {
       "id": "einheiten-menue",
@@ -899,7 +943,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-17T17:07:56+01:00",
+      "updated": "2026-12-17T23:05:00+01:00"
     },
     {
       "id": "terra-firma",
@@ -1001,7 +1047,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-17T17:24:55+01:00",
+      "updated": "2026-12-17T19:28:43+01:00"
     },
     {
       "id": "taktik-wahl",
@@ -1024,7 +1072,9 @@
         "Die Wahl ist endgültig und gilt für das ganze Spiel; der Gegner sieht erst im Spiel, was du gewählt hast.",
         "Gegen den Bot wählt der Bot zwei zufällige; im Tutorial bleiben alle vier offen.",
         "Wer nicht bestätigt (auch mit nur einer angeklickten Karte), bekommt zwei per Los."
-      ]
+      ],
+      "created": "2026-12-17T17:34:40+01:00",
+      "updated": "2026-12-17T17:34:40+01:00"
     },
     {
       "id": "guerillero",
@@ -1402,7 +1452,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-17T18:14:51+01:00",
+      "updated": "2026-12-19T00:06:08+01:00"
     },
     {
       "id": "btr-97",
@@ -1552,7 +1604,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-17T18:43:34+01:00",
+      "updated": "2026-12-17T21:54:34+01:00"
     },
     {
       "id": "bohrturm-stufe-7",
@@ -1576,7 +1630,9 @@
       "why": "Vorteil für Krasny Vektor.",
       "details": [
         "80 Öl/s für 1.500.000 $."
-      ]
+      ],
+      "created": "2026-12-17T18:43:34+01:00",
+      "updated": "2026-12-17T18:43:34+01:00"
     },
     {
       "id": "scorcher-oel",
@@ -1636,7 +1692,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-17T18:43:34+01:00",
+      "updated": "2026-12-18T12:55:15+01:00"
     },
     {
       "id": "basiswerte-grau",
@@ -1660,7 +1718,9 @@
       "why": "Man sieht, was ein Bonus bringt.",
       "details": [
         "Gilt für alle Einheitenkarten im Match."
-      ]
+      ],
+      "created": "2026-12-17T18:43:34+01:00",
+      "updated": "2026-12-17T18:43:34+01:00"
     },
     {
       "id": "babushka",
@@ -1760,7 +1820,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-17T18:46:43+01:00",
+      "updated": "2026-12-17T20:41:09+01:00"
     },
     {
       "id": "zarewitsch",
@@ -1782,7 +1844,9 @@
         "530.000 $, 20 Mikrochips, 1200 Leben, Reichweite 900, Tempo 60.",
         "480 Schaden alle 4,1 Sekunden, 1,5 Öl/s.",
         "Nur Bodenziele."
-      ]
+      ],
+      "created": "2026-12-17T19:41:16+01:00",
+      "updated": "2026-12-17T19:41:16+01:00"
     },
     {
       "status": "live",
@@ -1803,7 +1867,9 @@
       "details": [
         "Schwarz hat einen weißen Rand, damit es auf dunklem Grund lesbar ist.",
         "Die Spielerfarben im Match sind unverändert."
-      ]
+      ],
+      "created": "2026-12-17T20:08:05+01:00",
+      "updated": "2026-12-17T20:08:05+01:00"
     },
     {
       "status": "live",
@@ -1824,7 +1890,9 @@
       "details": [
         "500.000 $, Reiter Hinterhof.",
         "+1.000 $/s je Bohrturmstufe."
-      ]
+      ],
+      "created": "2026-12-17T20:08:05+01:00",
+      "updated": "2026-12-17T20:08:05+01:00"
     },
     {
       "id": "geld-takt",
@@ -1845,7 +1913,9 @@
           "sha": "2586ec9",
           "text": "Geld in 0,2-s-Schritten (im selben Commit: Babushka kleiner)."
         }
-      ]
+      ],
+      "created": "2026-12-17T20:41:09+01:00",
+      "updated": "2026-12-17T20:41:09+01:00"
     },
     {
       "id": "spielstand-neuladen",
@@ -1890,7 +1960,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-17T20:41:09+01:00",
+      "updated": "2026-12-17T21:54:34+01:00"
     },
     {
       "status": "live",
@@ -1986,7 +2058,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-17T20:52:54+01:00",
+      "updated": "2026-12-17T23:06:47+01:00"
     },
     {
       "status": "live",
@@ -2040,7 +2114,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-17T20:52:54+01:00",
+      "updated": "2026-12-18T12:55:15+01:00"
     },
     {
       "id": "tigr-jeep",
@@ -2061,7 +2137,9 @@
           "sha": "a9a1a69",
           "text": "Tigr einbauen."
         }
-      ]
+      ],
+      "created": "2026-12-17T20:59:57+01:00",
+      "updated": "2026-12-17T20:59:57+01:00"
     },
     {
       "id": "vostok-7",
@@ -2110,7 +2188,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-17T22:41:06+01:00",
+      "updated": "2026-12-18T00:16:01+01:00"
     },
     {
       "id": "punkte-ziel-anzeige",
@@ -2161,7 +2241,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-17T22:59:44+01:00",
+      "updated": "2026-12-18T01:32:19+01:00"
     },
     {
       "id": "luft-durchbruch",
@@ -2182,7 +2264,9 @@
           "sha": "3da4662",
           "text": "Luft und Biker werden im Zielstreifen verbraucht"
         }
-      ]
+      ],
+      "created": "2026-12-17T23:06:47+01:00",
+      "updated": "2026-12-17T23:06:47+01:00"
     },
     {
       "id": "elitesoldat",
@@ -2253,7 +2337,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-17T23:54:12+01:00",
+      "updated": "2026-12-18T13:15:34+01:00"
     },
     {
       "id": "haus-klick-krasny",
@@ -2273,7 +2359,9 @@
           "sha": "d46f542",
           "text": "Haus-Klick vor Hof-Gebäude"
         }
-      ]
+      ],
+      "created": "2026-12-18T00:16:01+01:00",
+      "updated": "2026-12-18T00:16:01+01:00"
     },
     {
       "id": "kartell-support",
@@ -2447,7 +2535,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-18T00:35:39+01:00",
+      "updated": "2026-12-18T02:51:43+01:00"
     },
     {
       "id": "narco-pickup",
@@ -2595,7 +2685,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-18T00:51:41+01:00",
+      "updated": "2026-12-18T04:21:23+01:00"
     },
     {
       "id": "kartellboss",
@@ -2769,7 +2861,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-18T01:00:58+01:00",
+      "updated": "2026-12-18T02:51:43+01:00"
     },
     {
       "id": "version-anzeige",
@@ -2789,7 +2883,9 @@
           "sha": "870edf4",
           "text": "Version unten links im Hauptmenü"
         }
-      ]
+      ],
+      "created": "2026-12-18T01:54:23+01:00",
+      "updated": "2026-12-18T01:54:23+01:00"
     },
     {
       "id": "drogenlabor",
@@ -2811,7 +2907,9 @@
           "sha": "a1f1dde",
           "text": "Drogenlabor"
         }
-      ]
+      ],
+      "created": "2026-12-18T02:51:43+01:00",
+      "updated": "2026-12-18T02:51:43+01:00"
     },
     {
       "id": "kartell-militaer-werte",
@@ -2833,7 +2931,9 @@
           "sha": "a1f1dde",
           "text": "Búfalo, Matador, Halcón: HP und Reichweite"
         }
-      ]
+      ],
+      "created": "2026-12-18T02:51:43+01:00",
+      "updated": "2026-12-18T02:51:43+01:00"
     },
     {
       "id": "laeden-sandsaecke",
@@ -2857,7 +2957,9 @@
           "sha": "3448f66",
           "text": "Läden als passende Paare mit Lamellen, runde Sandsäcke in Stadt, Kaserne und Stellungen."
         }
-      ]
+      ],
+      "created": "2026-12-18T22:22:24+01:00",
+      "updated": "2026-12-18T22:22:24+01:00"
     },
     {
       "id": "kasernenlinie-feiner",
@@ -2881,7 +2983,9 @@
           "sha": "a97997b",
           "text": "Feinere Zelte, Laster, Panzer und Container; eigene Deko für alle 14 Module; drei Fehler behoben."
         }
-      ]
+      ],
+      "created": "2026-12-18T22:22:24+01:00",
+      "updated": "2026-12-18T22:22:24+01:00"
     },
     {
       "id": "einsturz-kippt",
@@ -2904,7 +3008,9 @@
           "sha": "1d5d330",
           "text": "Vorschaden an der Dachkante, kippende Geschosse, Bildfolge; dazu Notizen in CLAUDE.md."
         }
-      ]
+      ],
+      "created": "2026-12-18T15:35:42+01:00",
+      "updated": "2026-12-18T15:38:05+01:00"
     },
     {
       "id": "ein-wind",
@@ -2927,7 +3033,9 @@
           "sha": "8693c3e",
           "text": "Gemeinsamer Wind mit Böen, Stoffwelle der Haus-Fahnen, Rauch und Basis-Fahnen folgen dem Wind."
         }
-      ]
+      ],
+      "created": "2026-12-18T15:28:09+01:00",
+      "updated": "2026-12-18T15:28:09+01:00"
     },
     {
       "id": "modelle-aus-einem-guss",
@@ -3001,7 +3109,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-18T15:28:09+01:00",
+      "updated": "2026-12-18T15:38:05+01:00"
     },
     {
       "id": "hoodlum-sound",
@@ -3385,7 +3495,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-18T03:44:06+01:00",
+      "updated": "2026-12-19T01:29:09+01:00"
     },
     {
       "id": "zoom-lautstaerke",
@@ -3432,7 +3544,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-18T04:28:59+01:00",
+      "updated": "2026-12-18T13:59:08+01:00"
     },
     {
       "id": "ochotnik-180",
@@ -3457,7 +3571,9 @@
           "sha": "1599655",
           "text": "Wieder Tier I, Preise bleiben"
         }
-      ]
+      ],
+      "created": "2026-12-18T12:55:15+01:00",
+      "updated": "2026-12-18T12:55:15+01:00"
     },
     {
       "id": "rekruten-100hp",
@@ -3477,7 +3593,9 @@
           "sha": "d1e2dcb",
           "text": "Rekruten 100 HP"
         }
-      ]
+      ],
+      "created": "2026-12-18T04:47:36+01:00",
+      "updated": "2026-12-18T04:47:36+01:00"
     },
     {
       "id": "tier4-plaetze",
@@ -3498,7 +3616,9 @@
           "sha": "c0b07b7",
           "text": "Tier IV belegt 7 Plätze"
         }
-      ]
+      ],
+      "created": "2026-12-18T12:52:22+01:00",
+      "updated": "2026-12-18T12:52:22+01:00"
     },
     {
       "id": "haus-gegner-suchen",
@@ -3520,7 +3640,9 @@
           "sha": "db15c23",
           "text": "Gegner am selben Haus suchen sich, vorsichtig ums Gebäude"
         }
-      ]
+      ],
+      "created": "2026-12-18T13:13:45+01:00",
+      "updated": "2026-12-18T13:13:45+01:00"
     },
     {
       "id": "forschung-20s",
@@ -3541,7 +3663,9 @@
           "sha": "88f034f",
           "text": "Forschungsdauer 20 s"
         }
-      ]
+      ],
+      "created": "2026-12-18T13:30:41+01:00",
+      "updated": "2026-12-18T13:30:41+01:00"
     },
     {
       "id": "forschung-sound",
@@ -3567,7 +3691,9 @@
           "sha": "0286a60",
           "text": "Upgrade-Sound: neue Datei"
         }
-      ]
+      ],
+      "created": "2026-12-18T14:08:12+01:00",
+      "updated": "2026-12-18T14:27:12+01:00"
     },
     {
       "id": "nachladebalken",
@@ -3598,7 +3724,9 @@
           "sha": "3381372",
           "text": "Nachladebalken erst ab 1,5 s"
         }
-      ]
+      ],
+      "created": "2026-12-18T14:11:57+01:00",
+      "updated": "2026-12-18T14:54:18+01:00"
     },
     {
       "id": "folgen-kamera",
@@ -3638,7 +3766,9 @@
           "text": "Hubschrauber (Cobra, Vostok-7, Halcón, DIY-Heli): die Kamera sitzt am Augpunkt des Piloten und neigt sich mit dem Rumpf; die Scheiben des Modells sind offen, davor liegt eine dünne Frontscheibe, dazu Instrumententafel, Steuerknüppel und Hände (der offene DIY-Heli zeigt nur Minigun und Rahmen). Befestigungen (MG-Nest, Panzerabwehr): Blick über die Schulter des Schützen auf die Waffe, mit der man schießt. Soldaten schauen etwas höher. Die Einheit wird beim Folgen abgewählt, der orange Umriss entfällt.",
           "sha": "f839b72"
         }
-      ]
+      ],
+      "created": "2026-12-18T14:27:43+01:00",
+      "updated": "2026-12-18T18:48:54+01:00"
     },
     {
       "id": "mangel-signale",
@@ -3669,7 +3799,9 @@
           "text": "Fehlt eine Ressource, blinkt jetzt auch die Karte des produzierenden Gebäudes im Gebäudemenü (Chips: Chipfabrik, Öl leer: Ölbohrturm), nicht nur die Anzeige.",
           "sha": "e39703a"
         }
-      ]
+      ],
+      "created": "2026-12-18T14:27:43+01:00",
+      "updated": "2026-12-18T14:54:37+01:00"
     },
     {
       "id": "spawnpfeil-linie",
@@ -3690,7 +3822,9 @@
           "sha": "529b304",
           "text": "Spawnpfeil nur zeichnen, wenn vor der Kamera"
         }
-      ]
+      ],
+      "created": "2026-12-18T14:54:18+01:00",
+      "updated": "2026-12-18T14:54:18+01:00"
     },
     {
       "id": "keine-abschusspraemie",
@@ -3711,7 +3845,9 @@
           "sha": "3381372",
           "text": "Abschussprämien entfernt"
         }
-      ]
+      ],
+      "created": "2026-12-18T14:54:18+01:00",
+      "updated": "2026-12-18T14:54:18+01:00"
     },
     {
       "id": "performance-modus-effekte",
@@ -3785,7 +3921,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-18T14:54:18+01:00",
+      "updated": "2026-12-18T15:28:09+01:00"
     },
     {
       "id": "kamera-haeuser",
@@ -3807,7 +3945,9 @@
           "sha": "e39703a",
           "text": "camHouses in render3d.js"
         }
-      ]
+      ],
+      "created": "2026-12-18T14:54:37+01:00",
+      "updated": "2026-12-18T14:54:37+01:00"
     },
     {
       "id": "fraktions-lore",
@@ -3836,7 +3976,9 @@
           "text": "Lore und Schwierigkeitspunkte stehen jetzt auch auf den Karten der Fraktionswahl am Matchanfang; die Wahlzeit beträgt 30 statt 20 Sekunden.",
           "sha": ""
         }
-      ]
+      ],
+      "created": "2026-12-18T14:54:37+01:00",
+      "updated": "2026-12-18T15:10:32+01:00"
     },
     {
       "id": "deploy-ohne-abbruch",
@@ -3855,7 +3997,9 @@
         "Spiele in Lobby oder nach dem Ende werden wie bisher auf die neue Version gesetzt",
         "Hinweisleiste „Neue Version online · erst nach dem Spiel neu laden“ (Klick lädt neu), prüft alle 45 s"
       ],
-      "commits": []
+      "commits": [],
+      "created": "2026-12-18T14:57:29+01:00",
+      "updated": "2026-12-18T15:00:11+01:00"
     },
     {
       "id": "hq-modus",
@@ -4176,7 +4320,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-18T15:04:48+01:00",
+      "updated": "2026-12-19T01:02:50+01:00"
     },
     {
       "id": "luftverkehr-ausweichen",
@@ -4199,7 +4345,9 @@
           "sha": "dd9368b",
           "text": "Flugzeuge weichen einander aus"
         }
-      ]
+      ],
+      "created": "2026-12-18T15:28:09+01:00",
+      "updated": "2026-12-18T15:28:09+01:00"
     },
     {
       "id": "leichter-bot-dummy",
@@ -4221,7 +4369,9 @@
           "sha": "dd9368b",
           "text": "Leichter Bot ist ein Dummy zum Lernen"
         }
-      ]
+      ],
+      "created": "2026-12-18T15:28:09+01:00",
+      "updated": "2026-12-18T15:28:09+01:00"
     },
     {
       "id": "sanitaets-lkw-tier2",
@@ -4242,7 +4392,9 @@
           "sha": "dd9368b",
           "text": "Sanitäts-LKW: Tier II, 150.000 $"
         }
-      ]
+      ],
+      "created": "2026-12-18T15:28:09+01:00",
+      "updated": "2026-12-18T15:28:09+01:00"
     },
     {
       "id": "briefing-flackern",
@@ -4263,7 +4415,9 @@
           "sha": "40313c8",
           "text": "Lagebriefing: kein weißes Aufflackern mehr"
         }
-      ]
+      ],
+      "created": "2026-12-18T15:35:42+01:00",
+      "updated": "2026-12-18T15:35:42+01:00"
     },
     {
       "id": "menue-tester-hinweis",
@@ -4283,7 +4437,9 @@
         {
           "text": "Hauptmenü: Hinweis an Tester"
         }
-      ]
+      ],
+      "created": "2026-12-18T15:35:42+01:00",
+      "updated": "2026-12-18T15:35:42+01:00"
     },
     {
       "id": "fraktionen-spielstil",
@@ -4355,7 +4511,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-18T16:11:57+01:00",
+      "updated": "2026-12-18T17:22:03+01:00"
     },
     {
       "id": "wegfindung-zielwahl",
@@ -4405,7 +4563,9 @@
           "text": "Macheten-Biker: nehmen keine Häuser gezielt ein und reagieren nur auf Infanterie; gegnerischen Panzern in Sichtweite weichen sie aus; sie fahren nicht in Häuserwände, bremsen im Marsch nicht ab und planen den Weg mit ihrem Kurvenradius. Nur der Angriffsbogen nach einem Schlag bremst weiter wie bisher.",
           "sha": "f839b72"
         }
-      ]
+      ],
+      "created": "2026-12-18T17:09:16+01:00",
+      "updated": "2026-12-18T18:48:54+01:00"
     },
     {
       "id": "radio-krasny-01",
@@ -4428,7 +4588,9 @@
           "sha": "3dae4cd",
           "text": "Radio: Krasny 01, Urheber CRIMEPAYS97"
         }
-      ]
+      ],
+      "created": "2026-12-18T17:16:23+01:00",
+      "updated": "2026-12-18T17:16:23+01:00"
     },
     {
       "id": "erpresser-anzeige-5s",
@@ -4524,7 +4686,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-18T17:16:23+01:00",
+      "updated": "2026-12-19T01:47:42+01:00"
     },
     {
       "id": "artillerie-ton",
@@ -4620,7 +4784,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-18T17:46:45+01:00",
+      "updated": "2026-12-18T18:48:54+01:00"
     },
     {
       "id": "zar-umbenennung-ton",
@@ -4642,7 +4808,9 @@
           "sha": "88799df",
           "text": "Zarewitsch heißt jetzt Zar, neues Schussgeräusch"
         }
-      ]
+      ],
+      "created": "2026-12-18T17:54:15+01:00",
+      "updated": "2026-12-18T17:54:15+01:00"
     },
     {
       "id": "luftschlag-radius",
@@ -4663,7 +4831,9 @@
           "sha": "e1492d6",
           "text": "Luftschlag: Schadensradius +50 %"
         }
-      ]
+      ],
+      "created": "2026-12-18T18:48:54+01:00",
+      "updated": "2026-12-18T18:48:54+01:00"
     },
     {
       "id": "neuigkeiten-menue",
@@ -4686,7 +4856,9 @@
           "sha": "f839b72",
           "text": "Knopf, Fenster, Datei changelog.json, Test und Regel in CLAUDE.md."
         }
-      ]
+      ],
+      "created": "2026-12-18T18:48:54+01:00",
+      "updated": "2026-12-18T18:48:54+01:00"
     },
     {
       "id": "mosquito-minigun",
@@ -4759,7 +4931,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-18T22:22:24+01:00",
+      "updated": "2026-12-18T23:41:22+01:00"
     },
     {
       "id": "einheitenmenue-offen",
@@ -4779,7 +4953,9 @@
           "sha": "3d58869",
           "text": "Einheitenmenü startet ausgeklappt"
         }
-      ]
+      ],
+      "created": "2026-12-18T22:22:24+01:00",
+      "updated": "2026-12-18T22:22:24+01:00"
     },
     {
       "id": "flaggen-designer",
@@ -4827,7 +5003,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-18T22:22:24+01:00",
+      "updated": "2026-12-18T23:41:22+01:00"
     },
     {
       "id": "fraktions-hauptgebaeude",
@@ -4850,7 +5028,9 @@
           "sha": "8b3e399",
           "text": "Hauptgebäude für jede Fraktion"
         }
-      ]
+      ],
+      "created": "2026-12-18T23:41:22+01:00",
+      "updated": "2026-12-18T23:41:22+01:00"
     },
     {
       "id": "forschungsbaeume",
@@ -4963,7 +5143,9 @@
           "details": [],
           "commits": []
         }
-      ]
+      ],
+      "created": "2026-12-18T23:41:22+01:00",
+      "updated": "2026-12-19T04:05:12+01:00"
     },
     {
       "id": "sound-mixer",
@@ -4994,7 +5176,9 @@
           "sha": "dd96a73",
           "text": "Seite, Test, audio/index.json, VERSION 410"
         }
-      ]
+      ],
+      "created": "2026-12-19T00:00:56+01:00",
+      "updated": "2026-12-19T00:00:56+01:00"
     },
     {
       "id": "grosser-tunnelausgang-spawnwahl",
@@ -5043,7 +5227,9 @@
             }
           ]
         }
-      ]
+      ],
+      "created": "2026-12-19T00:06:08+01:00",
+      "updated": "2026-12-19T01:29:09+01:00"
     },
     {
       "id": "rebellen-reichweite-werte",
@@ -5104,7 +5290,9 @@
           ]
         }
       ],
-      "status": "live"
+      "status": "live",
+      "created": "2026-12-19T00:46:45+01:00",
+      "updated": "2026-12-19T10:56:50+01:00"
     },
     {
       "id": "drogenlabor-splitter",
@@ -5131,7 +5319,9 @@
           "text": "Schmuggler zahlt nur den Wert der Splitter"
         }
       ],
-      "history": []
+      "history": [],
+      "created": "2026-12-19T01:03:18+01:00",
+      "updated": "2026-12-19T01:03:18+01:00"
     },
     {
       "id": "sicario",
@@ -5153,7 +5343,9 @@
           "text": "Sicario (Kartell Tier II, C4) und Hoodlum-Bremsen"
         }
       ],
-      "history": []
+      "history": [],
+      "created": "2026-12-19T01:29:09+01:00",
+      "updated": "2026-12-19T01:29:09+01:00"
     },
     {
       "id": "endbildschirm-aufgeraeumt",
@@ -5171,7 +5363,9 @@
         "Schmuggler-Umsatz und Geld erpresst zählen jetzt auch als verdientes Geld"
       ],
       "commits": [],
-      "history": []
+      "history": [],
+      "created": "2026-12-19T02:40:11+01:00",
+      "updated": "2026-12-19T02:40:11+01:00"
     },
     {
       "id": "einheitenmenue-fraktionsseiten",
@@ -5190,7 +5384,9 @@
         "Die alte Tabelle mit Auf- und Zuklappen entfällt"
       ],
       "commits": [],
-      "history": []
+      "history": [],
+      "created": "2026-12-19T02:48:03+01:00",
+      "updated": "2026-12-19T02:48:03+01:00"
     },
     {
       "id": "kartellboss-hacienda",
@@ -5238,7 +5434,9 @@
           ],
           "commits": []
         }
-      ]
+      ],
+      "created": "2026-12-19T03:22:40+01:00",
+      "updated": "2026-12-19T04:18:08+01:00"
     }
   ]
 }
