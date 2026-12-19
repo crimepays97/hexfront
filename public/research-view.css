@@ -108,3 +108,27 @@
 #rtree .rv-tree .rv-n .rv-cost{font-size:13px;margin-top:3px;padding-top:5px}
 #rtree .rv-tree .rv-n .rv-note{font-size:11.5px}
 #rtree .rv-n b{overflow-wrap:anywhere;hyphens:auto}
+
+/* Entscheidung (Weiche) als eigener, unmissverstaendlicher Block (19.12.2026): zwei grosse Karten, ODER dazwischen, rot umrahmt */
+#rtree .rv-top{box-shadow:none}
+#rtree .rv-fork-box{margin-top:6px;padding:12px 16px 16px;border:2px solid #ff6b5a;border-radius:8px;background:linear-gradient(180deg,rgba(255,107,90,.12),rgba(255,107,90,.03))}
+#rtree .rv-fork-box h3{margin:0 0 10px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:19px;letter-spacing:.12em;text-transform:uppercase;color:#ff9a8a}
+#rtree .rv-fork-box h3 span{font-size:22px}
+#rtree .rv-fork-box h3 small{font-size:14px;letter-spacing:.02em;text-transform:none;font-weight:400;color:#f1d3cd}
+#rtree .rv-fork-row{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:stretch}
+#rtree .rv-fork-row .rv-n{border-color:rgba(255,107,90,.6);padding:14px 16px 12px}
+#rtree .rv-fork-row .rv-n b{font-size:19px}
+#rtree .rv-fork-row .rv-n .rv-what{font-size:14px}
+#rtree .rv-fork-row .rv-n .rv-tier em{color:#ff9a8a}
+#rtree .rv-fork-row .rv-ready:hover{border-color:#ffd75a}
+#rtree .rv-fork-row .rv-done{border-color:#6fd28a}
+#rtree .rv-fork-row .rv-fork{opacity:.45;border-style:dashed}
+#rtree .rv-or{align-self:center;display:flex;align-items:center;justify-content:center}
+#rtree .rv-or b{display:flex;align-items:center;justify-content:center;width:62px;height:62px;border-radius:50%;background:#ff6b5a;color:#1b0d0a;font-size:17px;letter-spacing:.08em;box-shadow:0 0 0 5px rgba(255,107,90,.22)}
+#rtree .rv-needs{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12.5px;margin-top:4px;color:#f1d3cd}
+#rtree .rv-needs small{opacity:.75;font-size:12px}
+#rtree .rv-needs i{font-style:normal;opacity:.85}
+#rtree .rv-needs i.ok{color:#6fd28a;opacity:1}
+@media (max-width:1100px){#rtree .rv-fork-row{grid-template-columns:1fr}#rtree .rv-or{padding:2px 0}}
+#rtree .rv-fork-row .rv-req,#rtree .rv-fork-row .rv-air{opacity:.88}
+#rtree .rv-fork-row .rv-fork{opacity:.5}

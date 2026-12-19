@@ -5080,6 +5080,21 @@
       ],
       "history": [
         {
+          "id": "forschung-entscheidung",
+          "version": 441,
+          "theme": "Forschung",
+          "icon": "⚖",
+          "title": "Weichen als roter Entscheidungs-Block",
+          "what": "Die „entweder oder“-Forschungen stehen nicht mehr als Spitzen in den Spalten, sondern in einem eigenen roten Block „Entscheidung“ unter dem Baum: zwei große Karten mit ODER dazwischen, Voraussetzungen als Haken-Liste.",
+          "try": "Auf das eigene Hauptgebäude klicken: unten der rote Block. Eine der beiden Karten erforschen, die andere wird gesperrt.",
+          "why": "Bene: Für Einsteiger war nicht erkennbar, welche Forschung eine Weiche ist.",
+          "details": [
+            "Spalten zeigen nur noch Stufen, die es im Zweig gibt (keine leeren Stufen-Zeilen)",
+            "Linien zu den Weichen entfallen, Voraussetzungen stehen als Text auf der Karte"
+          ],
+          "commits": []
+        },
+        {
           "id": "forschung-aufgeraeumt",
           "version": 430,
           "theme": "Forschung",
