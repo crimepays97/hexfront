@@ -354,17 +354,17 @@ const boomShake=b=>{let k=0;for(const n of b?.nukes??[]){const age=(b.tick-n.tic
 function nukeFlash(){const el=document.createElement('div');el.style.cssText='position:fixed;inset:0;z-index:44;pointer-events:none;background:#fff6e0;opacity:.96;transition:opacity 1.3s ease-out';document.body.append(el);setTimeout(()=>el.style.opacity='0',110);setTimeout(()=>el.remove(),1600)}
 const wreck0=u=>({id:u.id,x:u.x,y:u.y,kind:u.t,a:u.a??(u.team===1?Math.PI:0),team:u.team,fire:u.t!=='sol',t:B()?.tick??0});
 // fire and now and then a puff of black smoke above a burning vehicle
-const flame=(x,y)=>{const smoke=Math.random()<.25;return{x:x+(Math.random()-.5)*22,y:y+(Math.random()-.5)*16,vx:(Math.random()-.5)*12,vy:-6-Math.random()*10,h:smoke?30:16,vh:smoke?26:55,l:smoke?1.6:.6,m:smoke?1.6:.6,s:smoke?10:15,k:smoke?0:1,burn:!smoke}};
+const flame=(x,y)=>{const smoke=Math.random()<.25;return{x:x+(Math.random()-.5)*22,y:y+(Math.random()-.5)*16,vx:(Math.random()-.5)*12,vy:-6-Math.random()*10,h:smoke?30:16,vh:smoke?26:55,l:smoke?1.6:.6,m:smoke?1.6:.6,s:smoke?10:15,k:smoke?0:1,burn:!smoke,wd:smoke?1:0}};
 // a damaged machine keeps working: below 40 % of its health it smokes, below 20 % it burns as well (looks only)
 function damaged(u,dt){const up=U[u.t].air?62:0,put=p=>{p.h+=up;PT.push(p)};
-if(!window.__hqSmoke&&Math.random()<.3*dt*60)put({x:u.x+(Math.random()-.5)*18,y:u.y+(Math.random()-.5)*14,vx:(Math.random()-.5)*10,vy:-8-Math.random()*8,h:55,vh:100+Math.random()*50,l:1.8,m:1.8,s:24,k:0});
+if(!window.__hqSmoke&&Math.random()<.3*dt*60)put({x:u.x+(Math.random()-.5)*18,y:u.y+(Math.random()-.5)*14,vx:(Math.random()-.5)*10,vy:-8-Math.random()*8,h:55,vh:100+Math.random()*50,l:1.8,m:1.8,s:24,k:0,wd:1});
 if(!window.__hqSmoke&&u.hp<.2*u.mh)R.flameAt(u.x,u.y,12+up,20,1,dt)} // flame-kit.js: soft, rising tongues (the high-quality mode: hq-fx/smoke.js)
 // a destroyed machine blows up: a flash, a ball of fire, sparks flying off and a column of black smoke
 function blowUp(u){const up=U[u.t].air?62:0,R=Math.random,put=(n,p)=>{for(let i=0;i<n;i++){const a=R()*6.283,q=p(Math.cos(a),Math.sin(a));PT.push({x:u.x+(R()-.5)*24,y:u.y+(R()-.5)*18,...q,h:q.h+up,m:q.l})}};
 put(1,()=>({vx:0,vy:0,h:35,vh:0,l:.3,s:190,k:1}));
 put(34,(c,s)=>({vx:c*(40+R()*200),vy:s*(30+R()*150),h:20+R()*40,vh:60+R()*180,l:.6+R()*.6,s:42+R()*36,k:1,burn:1}));
 put(34,(c,s)=>({vx:c*(200+R()*420),vy:s*(160+R()*320),h:20,vh:100+R()*260,l:.7+R()*.7,s:6+R()*6,k:1}));
-put(22,(c,s)=>({vx:c*R()*80,vy:s*R()*60,h:40+R()*50,vh:60+R()*130,l:2+R()*1.6,s:30+R()*26,k:0}));
+put(22,(c,s)=>({vx:c*R()*80,vy:s*R()*60,h:40+R()*50,vh:60+R()*130,l:2+R()*1.6,s:30+R()*26,k:0,wd:1}));
 SHK=Math.min(14,SHK+5)}
 // Turns the simulation's events into sound, particles and wrecks.
 const EXPL=new Set(['nade','javhit','airhit','rkthit','gunhit','ground','bld','hit','mortar','masx','death']); // events whose smoke and fireball particles performance mode drops (the grey splash ring stays: it is a map effect, not a particle)

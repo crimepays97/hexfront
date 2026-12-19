@@ -453,9 +453,10 @@ export function poseUnit(m, u, t) {
     gp.rotation.x = clamp(yr * 0.5, 0.5);
   }
   if (u.t === 'dro' || u.t === 'dhe' || (u.t === 'vos' || u.t === 'hal')) { // helicopter: nose down in fast flight, banks into a turn, hovers with a slow, small bob
+    if (!u.st) { // u.st: the stage of the end screen (Ben 19.12.2026): the helicopter stays level and does not bob, only the rotor turns
     gp.rotation.z = -Math.min(0.2, mv / 110 * 0.2) + clamp(acc * 0.0006, 0.06);
     gp.rotation.x = clamp(yr * 0.22, 0.3);
-    gp.position.y += Math.sin(t / (950 + 80 * ((m.gv || 0) % 5)) + (m.gv || 0)) * 0.35 * S * sc;
+    gp.position.y += Math.sin(t / (950 + 80 * ((m.gv || 0) % 5)) + (m.gv || 0)) * 0.35 * S * sc; }
   }
   // every other unit rocks back a little on each shot: tanks and launchers hard, machine guns only a twitch
   const kv = d.legs ? 0 : { tec: 0.15, kol: 1, zar: 1, shm: 1, plz: 1, mini: 0.45, dro: 0.4, vos: 0.3, hal: 0.3, dhe: 0.25, mgx: 0.2, pak: 0.7, mor: 0.5 }[u.t] || 0;

@@ -24,7 +24,7 @@ export function runFinale(o) {
   document.body.append(root); document.body.classList.add('finale');
   if (!document.getElementById('finaleCss')) { const st = document.createElement('style'); st.id = 'finaleCss'; st.textContent = 'body.finale>*:not(#cv):not(.fin){visibility:hidden}body.endscene>*:not(#cv):not(#svEnd):not(#menubtn){visibility:hidden}'; document.head.append(st); }
   const fade = root.querySelector('[data-fade]'), title = root.querySelector('[data-title]');
-  let raf = 0, t0 = null, over = false, wiped = false, laughed = false, rumbled = false;
+  let raf = 0, last = null, T = 0, over = false, wiped = false, laughed = false, rumbled = false, warmed = 0;
   function end(skipped) {
     if (over) return; over = true; cancelAnimationFrame(raf);
     root.remove(); document.body.classList.remove('finale');
@@ -35,17 +35,24 @@ export function runFinale(o) {
   }
   function frame(ms) {
     if (over) return;
-    if (t0 === null) t0 = ms;
-    const T = (ms - t0) / 1000, f = T - PRE; // f: time of the table scene
+    // the clock may not jump (Ben 19.12.2026: the scene lagged at the end and the change to the table was not seen): a frame that took long counts as at most 50 ms,
+    // so a hitch slows the scene down instead of eating the dissolve
+    if (last !== null) T += Math.min(0.05, (ms - last) / 1000); last = ms;
+    const f = T - PRE; // f: time of the table scene
     if (!rumbled) { rumbled = true; o.sound('reveal', 1); }
-    if (T < PRE) o.R.sim(Math.max(0.001, ease(T / PRE))); // into the analysis look again
+    if (T < PRE) {
+      o.R.sim(Math.max(0.001, ease(T / PRE))); // into the analysis look again
+      // warm-up behind a black cover: the table, the generals and their shaders are built and compiled once, here, not at the first visible frame of the dissolve
+      if (warmed === 0 && T > 0.1) { warmed = 1; o.R.finale(0, o.colors); fade.style.opacity = '1'; } // one single frame
+      else if (warmed === 1) { warmed = 2; o.R.finale(null); fade.style.opacity = "0"; }
+    }
     else {
       o.R.finale(Math.min(f, FINALE.total), o.colors); // the table scene is over long before the music is
       o.R.sim(f < 1.0 ? 1 : Math.max(0, 1 - ease((f - 1.0) / 2.4))); // the model view runs back to the left while the world dissolves into the table
       if (!wiped && f >= FINALE.dissolve0) { wiped = true; o.sound('finale-dissolve', 1); }
       if (!laughed && f >= FINALE.laugh0) { laughed = true; o.sound('laugh', 1); }
     }
-    fade.style.opacity = String(ease((f - FINALE.fade0) / (FINALE.fade1 - FINALE.fade0)));
+    if (!(warmed === 1)) fade.style.opacity = String(ease((f - FINALE.fade0) / (FINALE.fade1 - FINALE.fade0)));
     title.style.opacity = String(ease((T - TITLE_AT) / 0.5) * (1 - ease((T - (total - 1)) / 0.9))); // in with the outro, out as it dies away
     if (T >= total) return end(false);
     raf = requestAnimationFrame(frame);

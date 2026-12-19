@@ -20,6 +20,16 @@
           "k": "chg",
           "de": "Nebel in der Stadt: dicker in Bodennähe, die Hausdächer ragen heraus.",
           "en": "Town fog: thicker near the ground, the roofs stay in view."
+        },
+        {
+          "k": "chg",
+          "de": "Rauch von Feuer und Wracks zieht mit dem Wind; Endscreen-Modell läuft schräg auf dich zu.",
+          "en": "Smoke of fires and wrecks drifts with the wind; end-screen model walks towards you."
+        },
+        {
+          "k": "fix",
+          "de": "Abspann: kein Ruckeln mehr beim Übergang zum Tisch, der Übergang bleibt sichtbar.",
+          "en": "Closing scene: no more hitch at the change to the table, the change stays visible."
         }
       ]
     },

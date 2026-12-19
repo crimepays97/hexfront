@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { WS } from './models3d.js';
 import { PERF } from './perf.js';
 import { flameFire } from './flame-kit.js';
+import { WIND } from './world-plants.js';
 
 const TICKS = 60, TOTAL = 5, FADE = 1, FLAMES = 38, FLAMES_PERF = 20, SMOKES = 5, SPARKS = 12;
 const smooth = (v) => { const k = v < 0 ? 0 : v > 1 ? 1 : v; return k * k * (3 - 2 * k); };
@@ -106,7 +107,7 @@ export function createMolotovFx(scene, f2w) {
     for (let i = 0; i < SMOKES; i++) {
       const s = e.smoke[i], q = e.sm[i];
       if (perf) { s.visible = false; continue; }
-      const c = (t * q.sp + q.ph) % 1, x = f.x + Math.cos(q.a) * R * q.d + c * 35, y = f.y + Math.sin(q.a) * R * q.d - c * 20;
+      const c = (t * q.sp + q.ph) % 1, wk = (22 + 40 * Math.max(0.1, WIND.gust.value)) * 1.5, x = f.x + Math.cos(q.a) * R * q.d + c * wk * WIND.dir.value.x, y = f.y + Math.sin(q.a) * R * q.d - c * wk * WIND.dir.value.y; // the smoke drifts with the one wind
       s.visible = true; s.position.copy(f2w(x, y, 80 + c * 230).sub(e.g.position)); s.scale.setScalar((70 + 110 * c) * WS); s.material.rotation = q.a + c;
       s.material.color.setRGB(0.12, 0.11, 0.1); s.material.opacity = 0.2 * Math.sin(Math.PI * c) * smooth(rem / 1.5) * smooth(age / 0.5) * vis;
     }
