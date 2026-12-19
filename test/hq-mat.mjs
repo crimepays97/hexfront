@@ -20,8 +20,9 @@ page.on("console", (m) => { if (m.type() === "error" || /hq-fx/.test(m.text())) 
 await page.route("**/world-view.html*", async (route) => { // the list of units and wrecks of the page, opened to this test
   const res = await route.fetch(); let body = await res.text();
   const a = "const L = [];", b = "WR: [],";
-  if (!body.includes(a) || !body.includes(b)) throw new Error("world-view.html changed: anchors not found");
-  body = body.replace(a, "const L = window.__L = [];").replace(b, "WR: (window.__WR ||= []),");
+  if (!body.includes(a)) throw new Error("world-view.html changed: anchors not found");
+  body = body.replace(a, "const L = window.__L = [];").replace(b, "WR: (window.__WR ||= []),"); // WR is already opened by the page itself (window.__WR || []): then only the list of units is opened here
+  body = body.replace("window.__WR || []", "(window.__WR ||= [])");
   await route.fulfill({ response: res, body });
 });
 await page.goto(`${BASE}/world-view.html?n=0`);
@@ -43,16 +44,24 @@ const count = () => page.evaluate(() => {
 
 if (mode === "shots") {
   const only = process.env.ONLY ? process.env.ONLY.split(",") : null, stats = {};
-  const snap = async (file) => { await wait(700); const png = await page.screenshot({ type: "png" }); await sharp(png).jpeg({ quality: 90 }).toFile(file); const { data, info } = await sharp(png).extract({ left: 500, top: 250, width: 600, height: 400 }).removeAlpha().raw().toBuffer({ resolveWithObject: true }); const s = [0, 0, 0]; for (let i = 0; i < data.length; i += 3) { s[0] += data[i]; s[1] += data[i + 1]; s[2] += data[i + 2]; } return s.map((v) => Math.round(v / (info.width * info.height) * 10) / 10); };
+  // the crop of the vehicle: where the unit stands on the screen (field point -> world -> camera), a box of 130 x 110 pixels near, 70 x 60 in the game view
+  const screenOf = (x, y) => page.evaluate(async ([x, y]) => { const { f2w } = await import("/models3d.js"), { camera, ZG } = window.__hf3d, v = f2w(x, y, 12); ZG.localToWorld(v); v.project(camera); return [Math.round((v.x + 1) / 2 * innerWidth), Math.round((1 - v.y) / 2 * innerHeight)]; }, [x, y]);
+  const boxAt = ([cx, cy], w, h) => { const left = Math.max(0, Math.min(1600 - w, cx - (w >> 1))), top = Math.max(0, Math.min(900 - h, cy - (h >> 1))); return { left, top, width: w, height: h }; };
+  const raw = async (png, box) => { const { data, info } = await sharp(png).extract(box).removeAlpha().raw().toBuffer({ resolveWithObject: true }); return { data, n: info.width * info.height }; };
+  const mean = ({ data, n }) => { const s = [0, 0, 0]; for (let i = 0; i < data.length; i += 3) { s[0] += data[i]; s[1] += data[i + 1]; s[2] += data[i + 2]; } return s.map((v) => Math.round(v / n * 10) / 10); };
+  const snap = async (file, box) => { await wait(700); const png = await page.screenshot({ type: "png" }); await sharp(png).jpeg({ quality: 90 }).toFile(file); return { mid: mean(await raw(png, { left: 500, top: 250, width: 600, height: 400 })), veh: box ? await raw(png, box) : null }; };
+  // vehicle region, off against on: shift of the mean colour and mean absolute difference per pixel and channel, both in percent of 255 (the aim is below 12 %)
+  const shift = (a, b) => { const ma = mean(a), mb = mean(b); let d = 0; for (let i = 0; i < a.data.length; i++) d += Math.abs(a.data[i] - b.data[i]); return { meanShiftPct: Math.round(ma.reduce((t, v, i) => t + Math.abs(v - mb[i]), 0) / 3 / 2.55 * 10) / 10, pixelDiffPct: Math.round(d / a.data.length / 2.55 * 10) / 10 }; };
   await hqOn(); await wait(5000);
   mkdirSync(dir + "/pbr", { recursive: true }); mkdirSync(dir + "/glass", { recursive: true });
   const views = [...UNITS.map((k, i) => [k[0], X0 + i * DX, Y0, k[0] === "sol" ? 150 : k[0] === "vos" ? 34 : 48, k[0] === "vos" ? 0.55 : 0.42]), ["wreck", WRECK.x, WRECK.y, 44, 0.45]];
   for (const [name, x, y, zoom, tilt] of views) {
     if (only && !only.includes(name)) continue;
     for (const [tagName, z, ti] of [["near", zoom, tilt], ["game", 9, 0.8]]) {
-      await look(x, y, z, 0.6, ti);
-      const pair = {};
-      for (const on of [false, true]) { await fx("pbr", on); await wait(on ? 900 : 300); pair[on ? "on" : "off"] = await snap(`${dir}/pbr/${name}-${tagName}-${on ? "on" : "off"}.jpg`); }
+      await look(x, y, z, 0.6, ti); await wait(300);
+      const pair = {}, box = boxAt(await screenOf(x, y), tagName === "near" ? 130 : 70, tagName === "near" ? 110 : 60);
+      for (const on of [false, true]) { await fx("pbr", on); await wait(on ? 900 : 300); pair[on ? "on" : "off"] = await snap(`${dir}/pbr/${name}-${tagName}-${on ? "on" : "off"}.jpg`, box); }
+      const veh = shift(pair.off.veh, pair.on.veh); pair.off = pair.off.mid; pair.on = pair.on.mid; pair.vehicle = veh; if (tagName === "near" && veh.meanShiftPct > 12) process.exitCode = 1;
       stats[`${name}-${tagName}`] = pair; console.log(name, tagName, JSON.stringify(pair));
     }
   }
@@ -60,7 +69,7 @@ if (mode === "shots") {
     const G = [["heli-cockpit", X0 + 2 * DX, Y0, 70, 0.9, 0.5, "pbr"], ["heli-side", X0 + 2 * DX, Y0, 60, -0.7, 0.3, "pbr"], ["pickup-glass", X0 + 3 * DX, Y0, 80, 0.2, 0.45, "pbr"], ["house-a", 5200, 2300, 13, undefined, 0.45, "glass"], ["house-near", 5200, 2300, 30, 0.3, 0.3, "glass"], ["house-b", 6200, 3000, 22, 2.4, 0.3, "glass"], ["street", 5000, 1519, 14, 1.2, 0.25, "glass"], ["base", 300, 2532, 9, 0.4, 0.4, "glass"]];
     for (const [name, x, y, zoom, yaw, tilt, effect] of G) {
       await look(x, y, zoom, yaw, tilt); const pair = {};
-      for (const on of [false, true]) { await fx(effect, on); await wait(on ? 1200 : 400); pair[on ? "on" : "off"] = await snap(`${dir}/glass/${name}-${on ? "on" : "off"}.jpg`); }
+      for (const on of [false, true]) { await fx(effect, on); await wait(on ? 1200 : 400); pair[on ? "on" : "off"] = (await snap(`${dir}/glass/${name}-${on ? "on" : "off"}.jpg`)).mid; }
       stats["glass-" + name] = pair; console.log("glass", name, JSON.stringify(pair));
     }
   }

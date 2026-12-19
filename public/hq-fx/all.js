@@ -1,7 +1,7 @@
 // hq-fx/all.js - every effect module of the high-quality mode, loaded only when the mode goes on for the first time (index.js).
 // One line per module; a module registers itself (register() in index.js). Order here = order of the updates per frame.
 import './sky-env.js';
-// import './pbr.js'; // off since 18.12.2026: failed the picture review (black SUV turns blue-grey), see docs/packages/aaa-grafik/bildabnahme-1.md
+import './pbr.js';
 import './glass.js';
 import './contact.js';
 import './dyn-light.js';

@@ -15,7 +15,7 @@ import { SKY_GLSL } from './sky-env.js';
 import { GLASS } from '../world-mats.js';
 
 // chosen by the AI: mirror strength straight on, how much of the lit pane colour stays, how far the mirrored direction is lifted, strength of the mirror picture
-const F0 = 0.1, KEEP = 0.55, LIFT = 0.9, UP = 0.1, GAIN = 0.5;
+const F0 = 0.1, KEEP = 0.55, LIFT = 0.9, UP = 0.1, GAIN = 0.35, GREY = 0.45; // GREY: how much of the pane's own colour and of the sky's colour is taken out (window blue was over-saturated, 19.12.2026)
 const f = (v) => v.toFixed(3);
 const FAKE = /[ \t]*if \(hqIsGlass > 0\.5\) \{ float fr = [^\n]*\n/; // the fixed sky tint of hq-tex.js: replaced, if its text is still the one known here (else both add up, a little brighter)
 const BLOCK = `
@@ -24,7 +24,10 @@ const BLOCK = `
     float hqgC = clamp(dot(hqgNn, hqgE), 0.0, 1.0), hqgF = ${f(F0)} + ${f(1 - F0)} * pow(1.0 - hqgC, 5.0);
     vec3 hqgR = inverseTransformDirection(reflect(-hqgE, hqgNn), viewMatrix);
     hqgR.y = mix(hqgR.y, abs(hqgR.y), ${f(LIFT)}) + ${f(UP)};
-    outgoingLight = max(outgoingLight, vec3(0.0)) * ${f(KEEP)} + min(hqSkyColor(hqgR), vec3(4.0)) * (hqgF * ${f(GAIN)});
+    vec3 hqgP = max(outgoingLight, vec3(0.0)), hqgS = min(hqSkyColor(hqgR), vec3(4.0));
+    hqgP = mix(hqgP, vec3(dot(hqgP, vec3(0.2126, 0.7152, 0.0722))), ${f(GREY)});
+    hqgS = mix(hqgS, vec3(dot(hqgS, vec3(0.2126, 0.7152, 0.0722))), ${f(GREY)});
+    outgoingLight = hqgP * ${f(KEEP)} + hqgS * (hqgF * ${f(GAIN)});
   }
 #include <opaque_fragment>`;
 
