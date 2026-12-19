@@ -5080,6 +5080,17 @@
       ],
       "history": [
         {
+          "id": "gebaeude-bedingung",
+          "version": 460,
+          "theme": "Forschung",
+          "icon": "🏗",
+          "title": "Gebäude-Bedingung immer sichtbar",
+          "what": "Braucht eine Forschung ein Gebäude (Waffenfabrik, Flugplatz, Drogenlabor, Satellitenstation), steht es auf der Karte, z. B. „Gebäude: Waffenfabrik Stufe 3“. Im Spiel mit Haken oder Kreis, im Einheitenmenü des Hauptmenüs ohne. Bei den Entscheidungs-Karten steht es bei den Voraussetzungen.","try": "Im Hauptmenü Einheiten, eine Fraktion, Forschungsbaum ansehen.",
+          "why": "Bene: die Bedingung soll überall sichtbar sein.",
+          "details": [],
+          "commits": []
+        },
+        {
           "id": "rabatt-anzeige",
           "version": 459,
           "theme": "Forschung",

@@ -2,6 +2,18 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 460,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Forschungen zeigen ihr Gebäude (z. B. Waffenfabrik Stufe 3) immer an, auch im Hauptmenü.",
+          "en": "Researches always show the building they need (e.g. weapons factory level 3), also in the main menu."
+        }
+      ]
+    },
+    {
       "v": 459,
       "date": "2026-12-19",
       "live": false,
