@@ -190,3 +190,17 @@ html:root[data-skin="desert"] body #start .st-t{font-size:clamp(30px,6.4vw,96px)
   html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1)::after{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23fffaf0' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'><path d='M10 10l14 14-14 14'/><path d='M26 10l14 14-14 14' opacity='.6'/></svg>");filter:drop-shadow(0 2px 0 rgba(90,45,0,.55))}
 }
 @media (prefers-reduced-motion:reduce){html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1)::before{animation:none;display:none}}
+
+/* schmal: gleicher Goldknopf */
+@keyframes st-shine{0%{transform:translateX(-130%) skewX(-20deg)}55%,100%{transform:translateX(330%) skewX(-20deg)}}
+@media (max-width:760px){
+  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1){min-height:clamp(104px,15vh,150px);overflow:hidden;background:linear-gradient(100deg,#d9962a 0%,#b9741a 55%,#8a5314 100%);border:2px solid #ffd98e;box-shadow:0 0 0 1px rgba(60,30,0,.6),0 0 46px rgba(240,170,60,.45),0 16px 36px rgba(0,0,0,.55);color:#fff8e6}
+  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1):hover,html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1):focus-visible{background:linear-gradient(100deg,#e8a634 0%,#c8821f 55%,#9a5f19 100%);transform:translateY(-3px);box-shadow:0 0 0 1px rgba(60,30,0,.6),0 0 64px rgba(255,190,80,.65),0 20px 40px rgba(0,0,0,.6)}
+  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1) .st-n{color:#fffaf0;font-size:clamp(28px,3.6vw,48px);text-shadow:0 2px 0 rgba(90,45,0,.55)}
+  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1) .st-d{color:#ffeccb;opacity:.95;font-weight:600}
+  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1) svg{filter:drop-shadow(0 2px 0 rgba(90,45,0,.5))}
+  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1) .c{border-color:#fff1cf}
+  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1)::before{content:"";position:absolute;top:0;bottom:0;left:0;width:22%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.32),transparent);animation:st-shine 4.5s ease-in-out infinite;pointer-events:none}
+  html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1)::after{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23fffaf0' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'><path d='M10 10l14 14-14 14'/><path d='M26 10l14 14-14 14' opacity='.6'/></svg>");filter:drop-shadow(0 2px 0 rgba(90,45,0,.55))}
+}
+@media (prefers-reduced-motion:reduce){html:root[data-skin="desert"] #start .st-g>button.st-c:nth-of-type(1)::before{animation:none;display:none}}
