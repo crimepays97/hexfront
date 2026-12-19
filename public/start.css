@@ -422,3 +422,18 @@ body.menu #hud{z-index:12}
   #start .st-g>button.st-c:nth-of-type(2) .st-d,#start .st-g>.st-c.st-box .st-d{grid-column:2;align-self:start;font-size:14px;letter-spacing:.06em;text-transform:none;text-align:left;opacity:.8}
   #start .st-g>.st-c.st-box .st-l{margin-top:14px}
 }
+
+/* Discord-Server: grosser Knopf mit Logo unten rechts, ueber "Grafik testen" (Ben 19.12.2026); die Nebenleiste hat nur noch vier Eintraege, mittig */
+#start .st-dcf{position:fixed;right:16px;bottom:64px;z-index:3;display:flex;align-items:center;gap:12px;padding:12px 20px;background:hsl(235 85% 62% / .88);border:1px solid hsl(235 90% 80% / .6);color:#fff;text-decoration:none;font-size:15px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 8px 24px rgba(0,0,0,.5);transition:background .15s,transform .15s}
+#start .st-dcf svg{width:30px;height:30px;flex:none}
+#start .st-dcf:hover,#start .st-dcf:focus-visible{background:hsl(235 85% 68%);transform:translateY(-2px);outline:2px solid #fff;outline-offset:2px}
+@media (min-width:761px){#start .st-g>.st-tut[data-changes]{grid-column:2/span 2}}
+@media (max-width:760px){#start .st-dcf{position:static;margin:12px auto 0;justify-content:center;width:min(360px,100%);box-sizing:border-box}}
+
+/* Pfeil der Hauptkachel: grosses goldenes Doppel-Chevron mit Glueh-Schein und sanftem Puls (Ben 19.12.2026) */
+@keyframes st-go{0%,100%{transform:translate(0,-50%)}50%{transform:translate(10px,-50%)}}
+@media (min-width:761px){
+  #start .st-g>button.st-c:nth-of-type(1)::after{content:"";width:92px;height:92px;right:30px;top:50%;font-size:0;opacity:1;transform:translate(0,-50%);background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23f0b94d' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'><path d='M10 10l14 14-14 14'/><path d='M26 10l14 14-14 14' opacity='.55'/></svg>") center/contain no-repeat;filter:drop-shadow(0 0 10px hsl(38 90% 60% / .75));animation:st-go 1.8s ease-in-out infinite}
+  #start .st-g>button.st-c:nth-of-type(1):hover::after{animation-duration:.8s;filter:drop-shadow(0 0 16px hsl(38 95% 65%))}
+}
+@media (prefers-reduced-motion:reduce){#start .st-g>button.st-c:nth-of-type(1)::after{animation:none}}
