@@ -87,8 +87,8 @@ const run = async (hq) => {
   for (const [name, sc] of Object.entries(SCENES)) {
     if (only && !only.includes(name)) continue;
     await stage(sc); await page.waitForTimeout(sc.wait ?? 2600); if (sc.find) { sc.at = await findFire(sc); console.log(name, "fire at", sc.at); await page.waitForTimeout(800); if (!sc.at) continue; } if (process.env.DBG) console.log(name, JSON.stringify(await page.evaluate(() => { const c = window.__hf3d.R.cam; return { z: c.zoom, zs: c.zs, px: c.px, py: c.py, yaw: c.yaw, tilt: c.tilt }; })));
-    const file = `${OUT}/${name}-${mode}-${phase}.jpg`, at = sc.at && !sc.wide ? await page.evaluate(([x, y, h]) => window.__hf3d.R.projC(x, y, h), [sc.at[0], sc.at[1] + (sc.dy || 0), sc.ah ?? 20]) : null;
-    await save(file, at); console.log(file);
+    const file = `${OUT}/${name}-${mode}-${phase}.jpg`; let at = sc.at && !sc.wide ? await page.evaluate(([x, y, h]) => window.__hf3d.R.projC(x, y, h), [sc.at[0], sc.at[1] + (sc.dy || 0), sc.ah ?? 20]) : null;
+    if (process.env.DBG) console.log(name, "at", at); if (at && !(at[0] >= 0 && at[1] >= 0)) at = null; await save(file, at); console.log(file);
     await page.evaluate(() => { const W = window.__fw; W.war = {}; }); await page.waitForTimeout(400);
   }
 };
