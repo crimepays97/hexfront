@@ -180,3 +180,5 @@ html:root[data-skin="desert"] #bars :is(#fortbar,#tacbar,#yardbar) .hb-card.hb-u
 @media (prefers-reduced-motion:reduce){#bars #hotbar .hb-row,#bars #hotbar .hb-open .hb-row{transition:none}}
 
 .hb-boss{color:#f2cf4a}
+.hb-disc{position:absolute;top:2px;left:3px;font:700 10px/10px inherit;font-style:normal;color:#5fe07f;text-shadow:0 1px 2px rgba(0,0,0,.85);pointer-events:auto;white-space:nowrap;z-index:2}
+#bars .hb-u .hb-disc{top:2px;left:2px}

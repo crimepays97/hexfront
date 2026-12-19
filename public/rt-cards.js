@@ -66,6 +66,8 @@ export const RECRUIT = 0.85; // the Rebels' research 'recruit': every unit card 
 const cut = (key, res) => (res?.recruit ? RECRUIT : 1);
 /** Weapons factory (res.fd = its level): Tier III and IV cards cost 5 % less per level; airfield (res.ad = its level): air units 5 % less per level; money only (Bene 19.12.2026). */
 const factCut = (key, res) => ((TIER[key] === 3 || TIER[key] === 4) && res?.fd ? 1 - 0.05 * res.fd : 1) * (UNITS[key]?.air && res?.ad ? 1 - 0.05 * res.ad : 1);
+/** The discount of the weapons factory and the airfield on a card, in whole percent (0, 5, 10, 15 ...): shown green next to the price. */
+export const buildDiscount = (key, res) => Math.round((1 - factCut(key, res)) * 100);
 export const unitPrice = (key, fac, res) => Math.round(cardPrice(key) * facMods(fac).disc * cut(key, res) * factCut(key, res));
 export const unitScrap = (key, fac, res) => fac !== 'freedom' ? 0 : Math.round(scrapPrice(key) * facMods(fac).disc * cut(key, res) * (res?.koenige && SCRAP_VEH.has(key) ? 0.75 : 1)); // 'koenige' (Schrottkönige): vehicle cards 25 % less scrap
 const SCRAP_VEH = new Set(['tec', 'pkr', 'plz', 'dhe']);

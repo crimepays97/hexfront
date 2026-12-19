@@ -5080,6 +5080,17 @@
       ],
       "history": [
         {
+          "id": "rabatt-anzeige",
+          "version": 459,
+          "theme": "Forschung",
+          "icon": "🏷",
+          "title": "Rabatt grün auf der Karte",
+          "what": "Im Menü zum Bestellen von Einheiten steht auf Karten mit Rabatt von Waffenfabrik oder Flugplatz oben links ein grünes −5 %, −10 % oder −15 % (bei beiden Rabatten die Summe).","try": "Waffenfabrik bauen und ausbauen, dann die Tier-III-Karten ansehen.",
+          "why": "Bene: Spieler sollen sehen, dass der Preis ein Rabatt ist.",
+          "details": ["Das Schild steht in der Kartenecke, weil neben dem Preis kein Platz ist (die KI hat das so gewählt)"],
+          "commits": []
+        },
+        {
           "id": "fabrik-menue",
           "version": 458,
           "theme": "Forschung",
