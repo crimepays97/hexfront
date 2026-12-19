@@ -640,6 +640,8 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 
 - **Erdwurf beim Artillerie-Einschlag (19.12.2026, Bene, V479):** Nach einem Zeitlupenvideo geplatzter Erde („exploding soil with rocks“) wirft jeder Artillerie-Einschlag auf den Boden (`impact` ohne `air`, `soilBlast` in `game.js`) eine Fontäne aus Erde und Sand in der Mitte (34 Teilchen, bis etwa 260 hoch), einen breiten flachen Sprühfächer zur Seite (46) und 18 kleine Steine auf Wurfbahnen. Teilchen mit `d` (1 Erde, 2 Stein) in `render3d.js`: Schwerkraft 300/340, Reibung, bleiben nach dem Landen liegen und blenden erst spät aus. Zahlen (Mengen, Höhen, Größen, Farben) von der KI nach dem Video gewählt, nur Darstellung. Nicht im Performance-Modus. Der Panzer-Einschlag (`shellHit`) und der Luftschlag sind unverändert.
 
+- **Artillerie: höhere Stufen stehen größer (19.12.2026, Bene, V480):** Das Modell am Boden (Grube, Haubitze, Besatzung, Beton) wird in `model-artillery.js` für Stufe 2 mit 1,18 und Stufe 3 mit 1,36 skaliert (`LV_SCALE`, ein Gruppen-Faktor, nur Optik; Trefferkreis und Reichweite unverändert). Die Dach-Version (`compact`) behält ihre Größe. MG-Nest und Panzerabwehr unverändert (Bene nannte nur die Artillerie). Faktoren von der KI gewählt. Ansicht: `/model-view.html?k=mor&w=mor&s=L3`.
+
 ## Mosquito-Minigun: Ton, Feuerrate, Warmlaufen (seit 18.12.2026, Bene)
 
 - **Feuerrate und Schaden:** 15 Schuss/s (`cd` 1/15, jeder 4. Tick, passend zum Puls von etwa 16/s in der Aufnahme) mit **5 Schaden** je Schuss: 75 Schaden/s wie vorher (20 × 3,75). Der DIY-Hubschrauber der Rebellen behält 20 × 3,75 (nur der Mosquito wurde geändert).
