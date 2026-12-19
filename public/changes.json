@@ -4009,7 +4009,7 @@
     {
       "id": "erpresser-anzeige-5s",
       "status": "test",
-      "version": 420,
+      "version": 426,
       "theme": "Kartell",
       "icon": "money",
       "title": "Erpresser: Geld-Anzeige alle 5 Sekunden",
@@ -4033,6 +4033,10 @@
         {
           "sha": "e0812d8",
           "text": "Erpresser 200 $/s statt 500"
+        },
+        {
+          "sha": "5e0e10f",
+          "text": "Erpresser 250 $/s, Anzeige alle 4 s"
         }
       ],
       "history": [
@@ -4073,6 +4077,26 @@
             {
               "sha": "e0812d8",
               "text": "Erpresser 200 $/s statt 500"
+            }
+          ]
+        },
+        {
+          "id": "erpresser-anzeige-5s-4",
+          "version": 426,
+          "theme": "Kartell",
+          "icon": "money",
+          "title": "Erpresser 250 $/s, +1.000 alle 4 Sekunden",
+          "what": "Der Schutzgelderpresser kassiert 250 $/s, das grüne „+N“ über ihm erscheint alle 4 Sekunden als +1.000.",
+          "try": "Als Kartell einen Erpresser an ein eigenes Haus schicken: alle 4 Sekunden steigt „+1.000“ auf.",
+          "why": "Bene: Grundwert 250 $/s.",
+          "details": [
+            "EXT.rate 250, EXT_SHOW 4",
+            "Von der KI mitskaliert: Erpresserring 350, Pax Mafiosa 500 $/s"
+          ],
+          "commits": [
+            {
+              "sha": "5e0e10f",
+              "text": "Erpresser 250 $/s, Anzeige alle 4 s"
             }
           ]
         }
