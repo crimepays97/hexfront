@@ -63,7 +63,9 @@ export function houseStep(b, ev) {
     const dt = STEP * DT, cnt = [new Array(n).fill(0), new Array(n).fill(0)];
     for (const u of b.units) {
       if (!taker(u)) continue;
+      const gb = u.esc !== undefined ? bossOf(b, u) : undefined; // a guard is bound to the hideout of his boss (Bene 19.12.2026): he takes no other house, he only guards
       for (let k = 0; k < n; k++) {
+        if (gb && gb.bk !== k) continue;
         const bb = h.bb[k];
         if (u.x < bb[0] - zone || u.x > bb[1] + zone || u.y < bb[2] - zone || u.y > bb[3] + zone) continue;
         if (gapK(b, k, u.x, u.y) <= zone) cnt[u.team][k]++;

@@ -127,6 +127,24 @@ describe("boss whose SUV was shot up", () => {
   });
 });
 
+describe("boss guards are bound to the hideout", () => {
+  it("a guard standing at another house does not take it, a normal Hoodlum does", () => {
+    const b = game();
+    const c = b.city[b.hz.ids[1]];
+    b.hz.own[1] = -1;
+    const bs = simUnit(b, { id: b.nid++, t: "sol", w: "bos", team: 0, x: 0, y: 0 }, 0);
+    bs.bk = 0; b.units.push(bs);
+    const g = simUnit(b, { id: b.nid++, t: "sol", w: "uzi", team: 0, x: c.x, y: c.y + c.hh + 20 }, 0);
+    g.esc = bs.id; b.units.push(g);
+    const stay = () => { g.x = c.x; g.y = c.y + c.hh + 20; g.hp = 1e6; };
+    for (let i = 0; i < 60 * 8; i++) { stay(); rtStep(b); }
+    expect(b.hz.own[1]).not.toBe(0);
+    delete g.esc;
+    for (let i = 0; i < 60 * 8; i++) { stay(); rtStep(b); }
+    expect(b.hz.own[1]).toBe(0);
+  });
+});
+
 describe("boss evacuation", () => {
   it("leaves the hideout on order, drives with his crew to another own house and moves in there", () => {
     const b = game();
