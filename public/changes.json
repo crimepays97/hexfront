@@ -5080,6 +5080,18 @@
       ],
       "history": [
         {
+          "id": "flackern-analyse",
+          "version": 453,
+          "theme": "Forschung",
+          "icon": "🎞",
+          "title": "Flackern in Analyse und Abspann behoben",
+          "what": "Im Performance-Modus zeichnete jedes zweite Bild die normale Szene über die aufgedeckte Analyse-Ansicht und flackerte dadurch stark. Jetzt zeichnen auch diese Zwischenbilder die Analyse-Ansicht.",
+          "try": "Im Performance-Modus ein Match zu Ende spielen: der Übergang in die Analyse und das Aufdecken des Tisches ruhig.",
+          "why": "Bene: starkes Flackern nach dem Match.",
+          "details": ["Ursache am Code gefunden und die Zeichenpfade geprüft; im echten Spiel noch nicht bestätigt"],
+          "commits": []
+        },
+        {
           "id": "eine-forschung",
           "version": 452,
           "theme": "Forschung",
