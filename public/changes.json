@@ -3,6 +3,84 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "endscreen-3d-modell",
+      "status": "test",
+      "version": 473,
+      "theme": "Oberfläche",
+      "icon": "🎬",
+      "title": "Endscreen: beste Einheit als bewegtes 3D-Modell",
+      "what": "Auf dem Endscreen steht bei „Beste Einheit\" kein unscharfes Bild mehr, sondern das echte 3D-Modell der Einheit, scharf und in 60 % der bisherigen Höhe (144 statt 240 Pixel). Soldaten laufen auf der Stelle und schauen dabei nach links und rechts, Fahrzeuge rollen, Helikopter fliegen, die Kamera dreht langsam um die Einheit.",
+      "try": "Ein Spiel zu Ende spielen (oder gegen den Bot aufgeben) und auf dem Endscreen die beiden Kästen „Beste Einheit\" ansehen: Rekruten-Trupp, Soldat, Panzer und Helikopter sollten sich bewegen und scharf sein.",
+      "why": "Ben: Bilder sind unscharf, die Einheit soll sich bewegen und dynamischer wirken.",
+      "details": [
+        "Es läuft je Seite ein eigenes 3D-Fenster; es endet von selbst, sobald der Endscreen geschlossen wird.",
+        "Fahrzeuge fahren auf der Stelle, die Kamera kreist; „nach vorne fahren\" ist also eine Drehansicht, keine Fahrt über Gelände.",
+        "Das Umschauen der Soldaten (alle 2,5 Sekunden hin und her) hat die KI gewählt."
+      ],
+      "commits": [],
+      "created": "2026-12-19T15:35:23+01:00",
+      "updated": "2026-12-19T15:35:23+01:00"
+    },
+    {
+      "id": "rekruten-trupp-zwei-drei",
+      "status": "test",
+      "version": 472,
+      "theme": "Balance",
+      "icon": "🪖",
+      "title": "Rekruten-Trupp: 2 Mann, mit Wehrpflicht-Dekret 3",
+      "what": "Eine Rekruten-Karte von Krasny Vektor bringt jetzt 2 statt 3 Soldaten. Das Wehrpflicht-Dekret vergrößert den Trupp auf 3 statt auf 4. Der Preis der Karte bleibt bei 100.000 $.",
+      "try": "Als Krasny Vektor eine Rekruten-Karte bestellen: 2 Soldaten erscheinen. Das Wehrpflicht-Dekret erforschen und noch eine bestellen: 3 Soldaten.",
+      "why": "Ben: der Trupp war zu stark, 2 als Standard und 3 mit dem Upgrade.",
+      "details": [
+        "Die Beschreibung im Forschungsbaum und die Kartentexte sagen jetzt zwei beziehungsweise 3 Mann.",
+        "Preis und Lebenspunkte je Mann (100) sind unverändert; ob der Preis mitsinken soll, ist offen."
+      ],
+      "commits": [],
+      "created": "2026-12-19T15:31:27+01:00",
+      "updated": "2026-12-19T15:31:27+01:00"
+    },
+    {
+      "id": "kamera-modi-1-bis-4",
+      "status": "test",
+      "version": 471,
+      "theme": "Oberfläche",
+      "icon": "🎥",
+      "title": "Kamera-Modi auf den Tasten 1 bis 4, Einheiten-Hotkeys entfernt",
+      "what": "Die Tasten 1 bis 4 und vier Knöpfe oben links schalten die Kamera: 1 Normal, 2 Analyse, 3 Action, 4 Kino. Action schwebt von selbst dorthin, wo gerade Schaden entsteht, sonst zur vordersten eigenen Einheit, und wechselt den Ort frühestens alle 5 Sekunden. Kino zeigt nahe Kamerafahrten mit langsamer Drehung auf die härtesten Treffer der letzten Sekunden. Die alten Hotkeys 1 und 2 für Einheiten (Hoodlum, Schütze) sind weg.",
+      "try": "Im Kampf 3 drücken: die Kamera fährt zu den Gefechten und bleibt je mindestens 5 Sekunden. 4 drücken: nahe Einstellungen auf Explosionen. 1 drücken: zurück zur Normalansicht. Mausrad, Ziehen oder WASD beenden Action und Kino. Bei schmalen Fenstern stehen die Knöpfe untereinander unter dem Menü-Knopf.",
+      "why": "Ben: Kamera-Modi statt Einheiten-Hotkeys, sichtbar als Knöpfe wie die Analyse.",
+      "details": [
+        "Schaden heißt: eine Einheit hat Lebenspunkte verloren (auch tödliche Treffer); Treffer in der Nähe zählen zusammen.",
+        "Kino nimmt die härtesten Treffer der letzten 6 Sekunden, sonst den Action-Ort; ein Schnitt dauert 6 Sekunden mit Heranfahren und Drehung.",
+        "Beenden: Taste 1, Esc, Mausrad, Ziehen, WASD, Q, E, R, F oder Pfeiltasten (Taste 1 stellt die Standardansicht wieder her).",
+        "Gebäude-Schaden zählt noch nicht als Treffer, nur Einheiten und Befestigungen; Explosionen ohne Einheitenschaden löst die KI nicht aus.",
+        "Die genauen 5 Sekunden, die Kino-Dauer von 6 Sekunden und alles Weitere an Kamerawerten hat die KI gewählt."
+      ],
+      "commits": [],
+      "created": "2026-12-19T15:17:25+01:00",
+      "updated": "2026-12-19T15:17:25+01:00"
+    },
+    {
+      "id": "doppelklick-hervorheben",
+      "status": "test",
+      "version": 470,
+      "theme": "Oberfläche",
+      "icon": "🔍",
+      "title": "Doppelklick hebt alle gleichen Einheiten hervor, Helikopter auf dem Modell klickbar",
+      "what": "Ein Doppelklick auf eine Einheit im Feld lässt alle Einheiten derselben Art und derselben Seite leuchten, zum Beispiel alle eigenen Scharfschützen oder alle gegnerischen Helikopter. Unten erscheint, wie viele es sind. Ein Klick auf den Boden, Esc oder ein Doppelklick ins Leere beendet es. Außerdem lassen sich Helikopter und Flugzeuge jetzt auf dem Modell anklicken (Popup, Auswahl), vorher musste man unter das Modell klicken.",
+      "try": "Mehrere gleiche Einheiten ins Feld stellen, auf eine doppelklicken: alle leuchten. Auf einen gegnerischen Helikopter doppelklicken: alle gegnerischen Helikopter leuchten (nur die, die du sehen kannst). Einen Helikopter direkt auf dem Modell einfach anklicken: das Fenster mit den Werten öffnet sich.",
+      "why": "Ben: man soll isoliert alle Einheiten einer Art ansehen können und Helikopter sollen dort klickbar sein, wo man sie sieht.",
+      "details": [
+        "Gleiche Art heißt gleiche Karte (bei Soldaten die Waffe) und gleiche Seite wie die angeklickte Einheit; Einheiten im Nebel zählen nicht.",
+        "Das Leuchten ist dasselbe wie bei der gewählten Einheit.",
+        "Der Klickbereich von Flugzeugen beginnt jetzt in ihrer Flughöhe statt am Boden (`airZ` in `render3d.js`, `pickUnit` in `game.js`).",
+        "Die Wahl, dass nur die eigene Seite der angeklickten Einheit leuchtet, hat die KI getroffen."
+      ],
+      "commits": [],
+      "created": "2026-12-19T15:12:29+01:00",
+      "updated": "2026-12-19T15:12:29+01:00"
+    },
+    {
       "id": "ochotnik-tier2",
       "status": "test",
       "version": 466,
@@ -5140,7 +5218,7 @@
       "history": [
         {
           "id": "boss-umzug",
-          "version": 470,
+          "version": 474,
           "theme": "Kartell",
           "icon": "🚐",
           "title": "Boss zieht um",

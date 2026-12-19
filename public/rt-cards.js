@@ -24,9 +24,9 @@ export const UNIT_FACTION = {
 const NEEDS_FACTION = new Set(['apc', 'shm', 'hal', 'bik', 'rek', 'btr', 'bab', 'zar', 'rsn', 'pkr', 'plz', 'med', 'lob', 'rad', 'snk', 'gue', 'gur', 'grb', 'mol', 'rkt', 'dhe', 'rpg', 'vol', 'tgr', 'vos', 'eli', 'smu', 'erp', 'nar', 'bos', 'sic']);
 /** May a side with this faction order this card? */
 export const unitOpen = (key, faction) => !UNIT_FACTION[key] || (faction ? UNIT_FACTION[key] === faction : !NEEDS_FACTION.has(key));
-/** The squad of Krasny Vektor (docs/packages/spezialeinheiten-krasny-aegis-aurora.md): one card buys three poorly kitted soldiers with the AK-47 (five until 17.12.2026).
+/** The squad of Krasny Vektor (docs/packages/spezialeinheiten-krasny-aegis-aurora.md): one card buys two poorly kitted soldiers with the AK-47 (five until 17.12.2026, three until 19.12.2026; the research 'wehr' makes it three).
  *  off: where the men stand behind the leader (forward is negative = behind, y sideways, field units). */
-export const REK = { ...REKGUN, off: [[0, 0], [-30, -26], [-30, 26]] };
+export const REK = { ...REKGUN, off: [[0, 0], [-30, 26]], offWehr: [[0, 0], [-30, -26], [-30, 26]] };
 // card prices of the soldiers in the real-time match
 const SOLDIER_PRICE = { sic: 250_000, bos: 350_000, erp: 50_000, smu: 40_000, eli: 250_000, rsn: 110_000, rek: 100_000, uzi: 30_000, ak: 60_000, gue: 60_000, gur: 110_000, mol: 100_000, rkt: 200_000, rpg: 150_000, grb: 30_000, flame: 180_000, gl: 100_000, snp: 130_000, snk: 200_000, jav: 250_000 };
 /** The Cartel's Tier III vehicles and artillery emplacements are only open with the research 'Narco-Junta' (Bene 19.12.2026); Pax Mafiosa is the other fork top and gives +5 order places instead. */

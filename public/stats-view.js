@@ -310,18 +310,22 @@ function matchBody(o) {
     `<div class="sv-two">${col(me, o.meName || t.you2, 'me')}${col(foe, o.foeName || t.foe, 'foe')}</div>`;
 }
 
-/** The 3D model of the best unit on its stage (one picture per unit, taken one after the other so the page opens at once). */
-let stageModels = null;
+/** The best unit on its stage: the live 3D model (walking on the spot, soldiers glance left and right, vehicles drive, helicopters fly), 60 % of the size of the old still picture. One after the other so the page opens at once. */
 function paintStages(root) {
   const todo = [...root.querySelectorAll('.sv-stage[data-model]')];
   const next = () => {
     const el = todo.shift();
     if (!el || !el.isConnected) return;
-    try { const u = (stageModels ??= createCardModel()).portrait(el.dataset.model); if (u) el.style.backgroundImage = `url(${u})`; } catch (e) { console.warn('stage model', e); }
+    try {
+      const cm = createCardModel({ w: 240, h: 144, stage: true });
+      el.replaceChildren(cm.canvas); // in the page first: the loop stops by itself when the canvas leaves it
+      if (!cm.show(el.dataset.model)) { el.replaceChildren(); const u = (stageModels ??= createCardModel()).portrait(el.dataset.model); if (u) el.style.backgroundImage = `url(${u})`; }
+    } catch (e) { console.warn('stage model', e); }
     requestAnimationFrame(next);
   };
   requestAnimationFrame(next);
 }
+let stageModels = null;
 
 /** The combat strength of both sides (strength() in rt.js), large above the table. */
 function powerBlock(o, t) {

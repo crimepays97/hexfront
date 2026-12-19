@@ -34,14 +34,22 @@ describe("faction gate and prices", () => {
 });
 
 describe("recruit squad (Krasny Vektor)", () => {
-  it("one card spawns three soldiers with the AK and 100 HP each, one place of the order", () => {
+  it("one card spawns two soldiers with the AK and 100 HP each, one place of the order", () => {
     const b = world(["krasny", "cartel"]);
     expect(rtApply(b, 0, { type: "queue", key: "rek", d: 1 })).toBeNull();
     run(b, 21);
     const men = b.units.filter((u) => u.team === 0 && u.card === "rek");
-    expect(men.length).toBe(3);
+    expect(men.length).toBe(2);
     for (const u of men) { expect(u.t).toBe("sol"); expect(u.w).toBe("ak"); expect(u.mh).toBe(100); }
-    expect(new Set(men.map((u) => u.id)).size).toBe(3);
+    expect(new Set(men.map((u) => u.id)).size).toBe(2);
+    expect(b.units.filter((u) => u.team === 0 && u.card === "uzi").length).toBe(0);
+  });
+  it("the conscription decree (wehr) makes it three men per card", () => {
+    const b = world(["krasny", "cartel"]);
+    b.research[0].wehr = true;
+    expect(rtApply(b, 0, { type: "queue", key: "rek", d: 1 })).toBeNull();
+    run(b, 21);
+    expect(b.units.filter((u) => u.team === 0 && u.card === "rek").length).toBe(3);
     expect(b.units.filter((u) => u.team === 0 && u.card === "uzi").length).toBe(0);
   });
   it("carries the AK with its own range, rate and HP", () => {
@@ -189,9 +197,12 @@ describe("looks and squad shape", () => {
     expect(skinOf({ id: 1, t: "kol" })).toBeUndefined();
   });
   it("the squad stands in a wedge behind its leader and inside the own end", () => {
-    expect(REK.off.length).toBe(3);
-    expect(new Set(REK.off.map((o) => o.join(","))).size).toBe(3);
-    for (const [ox, oy] of REK.off) expect(Math.hypot(ox, oy)).toBeLessThan(100);
+    expect(REK.off.length).toBe(2);
+    expect(REK.offWehr.length).toBe(3);
+    for (const list of [REK.off, REK.offWehr]) {
+      expect(new Set(list.map((o) => o.join(","))).size).toBe(list.length);
+      for (const [ox, oy] of list) expect(Math.hypot(ox, oy)).toBeLessThan(100);
+    }
   });
 });
 

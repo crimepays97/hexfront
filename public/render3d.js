@@ -310,6 +310,14 @@ export function createRenderer(cv) {
   // the selected unit lights up in the same 0.75 s beat: every mesh of it gets an additive orange skin as a child
   const selMat = new THREE.MeshBasicMaterial({ color: 0xffad33, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthFunc: THREE.LessEqualDepth });
   let selE = null;
+  // every unit of a double-clicked kind glows like the selected one (game.js MARK): the same pulsing skin, kept per unit in e.mskins
+  const markE = new Set();
+  function markLit(ids, now) {
+    const want = new Set();
+    if (ids && ids.size) for (const [u, e] of unitMap) if (ids.has(u.id)) want.add(e);
+    for (const e of [...markE]) if (!want.has(e)) { for (const m of e.mskins || []) m.parent && m.parent.remove(m); e.mskins = null; markE.delete(e); }
+    for (const e of want) if (!markE.has(e)) { markE.add(e); e.mskins = []; const ms = []; e.group.traverse((o) => { if (o.isMesh && o.material !== selMat) ms.push(o); }); for (const o of ms) { const k = new THREE.Mesh(o.geometry, selMat); k.renderOrder = 6; o.add(k); e.mskins.push(k); } }
+  }
   function selLit(e, now) {
     if (e !== selE) {
       if (selE) for (const m of selE.skins || []) m.parent && m.parent.remove(m);
@@ -1154,7 +1162,7 @@ export function createRenderer(cv) {
       R.resize();
     },
     quality: () => ({ scale: resScale, shadows: sun.castShadow, pixelRatio: renderer.getPixelRatio() }),
-    cam, unitScale: USC, ZMIN, ZMAX, pick, projC, flameAt,
+    cam, unitScale: USC, ZMIN, ZMAX, pick, projC, airZ: () => airLift() / WS, flameAt,
     setSeat,
     setBuildings,
     picks,
@@ -1259,7 +1267,7 @@ export function createRenderer(cv) {
           const mw = e.group.matrixWorld.elements, wy = Math.hypot(mw[4], mw[5], mw[6]), wd = Math.hypot(mw[12] - camera.position.x, mw[13] - camera.position.y, mw[14] - camera.position.z); // his height and distance in the world, from the last frame
           const px = (18 * e.dyn.S * wy * (cv.height / renderer.getPixelRatio())) * camera.projectionMatrix.elements[5] / (2 * wd);
           lodV.set(mw[12], mw[13], mw[14]).project(camera); // outside the picture he is not posed either
-          const far = u.id !== st.sel && !(FL && FL.u === u) && ((e.lod ? px < LOD_PX + 6 : px < LOD_PX) || Math.abs(lodV.x) > 1.2 || Math.abs(lodV.y) > 1.3);
+          const far = u.id !== st.sel && !(st.marks && st.marks.has(u.id)) && !(FL && FL.u === u) && ((e.lod ? px < LOD_PX + 6 : px < LOD_PX) || Math.abs(lodV.x) > 1.2 || Math.abs(lodV.y) > 1.3);
           if (far !== !!e.lod) { e.lod = far; if (e.fm) unitFade(e, 1); } // a fading unit gets its see-through materials anew for the other body
         }
         poseUnit(e, u, t);
@@ -1281,7 +1289,7 @@ export function createRenderer(cv) {
       }
       tyres.draw(t); feet.draw(t / 1000, st.tick || 0); clouds.draw(t / 1000, skin() === 'desert' && simReveal <= 0, camera); groundHq();
       for (const [u, e] of unitMap) if (!seen.has(u)) { unitFade(e, 1); dyn.remove(e.group); freeUnit(e); unitMap.delete(u); }
-      { let se = null; if (st.sel != null) for (const [u, e] of unitMap) if (u.id === st.sel) { se = e; break; } selLit(se, now); }
+      { let se = null; if (st.sel != null) for (const [u, e] of unitMap) if (u.id === st.sel) { se = e; break; } selLit(se, now); markLit(st.marks, now); }
       // placement preview
       if (ghost) {
         const gw = (ghost.w || '') + (MANNED.has(ghost.t) ? '@' + (fac?.[ghost.team] || '') : ''), key = ghost.t + gw + (ghost.team !== ME ? 'e' : 'm'); 

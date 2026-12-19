@@ -2,7 +2,7 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
-      "v": 470,
+      "v": 474,
       "date": "2026-12-19",
       "live": false,
       "items": [
@@ -10,6 +10,64 @@
           "k": "chg",
           "de": "Kartellboss: Versteck per Klick evakuieren, neues eigenes Haus wählen, Boss fährt dorthin.",
           "en": "Cartel boss: evacuate the hideout with a click, pick a new own house, the boss drives there."
+        }
+      ]
+    },
+    {
+      "v": 473,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Endscreen: die beste Einheit ist ein bewegtes 3D-Modell statt eines Bildes.",
+          "en": "End screen: the best unit is a moving 3D model instead of a picture."
+        }
+      ]
+    },
+    {
+      "v": 472,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Rekruten-Trupp: 2 Mann je Karte, mit Wehrpflicht-Dekret 3.",
+          "en": "Recruit squad: 2 men per card, 3 with the conscription decree."
+        }
+      ]
+    },
+    {
+      "v": 471,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "new",
+          "de": "Kamera-Modi auf den Tasten 1-4 und als Knöpfe: Normal, Analyse, Action, Kino.",
+          "en": "Camera modes on keys 1-4 and as buttons: Normal, Analysis, Action, Cinema."
+        },
+        {
+          "k": "chg",
+          "de": "Die Tasten 1 und 2 rekrutieren keine Einheiten mehr.",
+          "en": "The keys 1 and 2 no longer recruit units."
+        }
+      ]
+    },
+    {
+      "v": 470,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "new",
+          "de": "Doppelklick auf eine Einheit hebt alle gleichen Einheiten derselben Seite hervor (Esc beendet).",
+          "en": "Double click on a unit highlights all units of the same kind on the same side (Esc ends)."
+        },
+        {
+          "k": "fix",
+          "de": "Helikopter und Flugzeuge lassen sich auf dem Modell anklicken, nicht mehr darunter.",
+          "en": "Helicopters and planes can be clicked on the model, no longer below it."
         }
       ]
     },

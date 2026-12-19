@@ -46,7 +46,7 @@ export const TREES = {
     n('gazprom', 'oil', 2, 1_000_000, ['opec'], ['Gazprom-Aktien', 'Gazprom shares'], ['+800 $/s für jede Stufe des Bohrturms.', '+800 $/s for every level of the oil tower.']),
     n('napalm', 'fire', 1, 250_000, [], ['Napalm', 'Napalm'], ['Scorcher und Lobster +25 % Schaden.', 'Scorcher and Lobster +25 % damage.']),
     n('thermo', 'fire', 2, 800_000, ['napalm'], ['Thermobarische Ladung', 'Thermobaric charge'], ['Lobster-Flamme: Splash 50 → 80 %\nLobster-Flamme: Radius +30', 'Lobster flame: splash 50 → 80 %\nLobster flame: radius +30']),
-    n('wehr', 'inf', 1, 400_000, [], ['Wehrpflicht-Dekret', 'Conscription decree'], ['Rekruten-Trupp: 4 statt 3 Mann je Karte\nGleicher Preis', 'Recruit squad: 4 instead of 3 men per card\nSame price']),
+    n('wehr', 'inf', 1, 400_000, [], ['Wehrpflicht-Dekret', 'Conscription decree'], ['Rekruten-Trupp: 3 statt 2 Mann je Karte\nGleicher Preis', 'Recruit squad: 3 instead of 2 men per card\nSame price']),
     n('speznas', 'inf', 2, 450_000, ['wehr'], ['Speznas-Schule', 'Spetsnaz school'], ['Elitesoldat: Salve 4 statt 3 Schuss\nOchotnik lädt in 4,5 statt 5,5 s nach', 'Elite soldier: burst of 4 instead of 3 shots\nOchotnik reloads in 4.5 instead of 5.5 s']),
     n('warhead', 'bigA', 3, 1_200_000, ['thermo'], ['Atomares Arsenal', 'Atomic arsenal'], ['K2-Volga trägt einen Atomsprengkopf\nFallout 15 s', 'K2 Volga carries an atomic warhead\nFallout 15 s'], 'top'),
     n('walze', 'bigB', 3, 1_100_000, ['gazprom'], ['Ölwalze', 'Oil steamroller'], ['Zar, BTR-97, Lobster und Babushka +20 % Leben\nZar, BTR-97, Lobster und Babushka +10 % Tempo\nAber +25 % Ölverbrauch', 'Zar, BTR-97, Lobster and Babushka +20 % health\nZar, BTR-97, Lobster and Babushka +10 % speed\nBut +25 % oil use'], 'top'),
