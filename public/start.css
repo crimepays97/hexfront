@@ -318,3 +318,17 @@ body.menu #hud{z-index:12}
 #start .st-as[hidden]{display:none}
 #start .st-wt #stName{width:min(260px,60vw)}
 #start .st-btns{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* Konto-Karte, dritte Fassung nach Vorbildern (Dota, Halo, AoE IV, Valorant; Recherche 19.12.2026): das Profil sitzt als kompakte Karte in der Ecke oben links, nicht mitten im Menue; Karte = Bild, Name, darunter Statistik und Rangliste als durchgehende Knopfleiste, Abmelden leise am Rand */
+#start .st-acc{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"av wt" "btns btns";align-items:center;gap:10px 14px;padding:12px;width:min(380px,100%);box-sizing:border-box;border:1px solid var(--ln);background:var(--glass)}
+#start .st-acc .st-av{grid-area:av;width:56px;height:56px}
+#start .st-acc .st-av i{font-size:26px}
+#start .st-acc .st-wt{grid-area:wt;min-width:0}
+#start .st-acc .st-wt #stName{width:100%;box-sizing:border-box;font-size:16px;padding:6px 10px}
+#start .st-acc .st-as{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#start .st-acc .st-btns{grid-area:btns;display:grid;grid-template-columns:1fr 1fr auto;gap:8px;flex-wrap:nowrap}
+#start .st-acc .st-btns .st-big{min-width:0;padding:11px 8px;font-size:15px}
+#start .st-acc .st-btns .st-out{margin:0;padding:11px 10px;min-width:0;font-size:12px}
+#start .st-acc .st-btns .st-dc{grid-column:1/-1;min-width:0;padding:14px 12px;font-size:16px}
+#start .st-acc .st-btns .st-g0{grid-column:1/-1;text-align:center}
+@media (min-width:1200px){#start .st-id{position:absolute;top:clamp(10px,2.4vh,22px);left:clamp(12px,1.6vw,28px);margin:0;align-items:flex-start;z-index:2}}
