@@ -670,6 +670,8 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 
 - **Shell Shock: neue Aufnahme (19.12.2026, Bene, V496):** `public/audio/shell-shock.mp3` ist jetzt „Shell Shocked 2 SOUND EFFECT.mp3“ (20,3 s, Stereo, der Ton klingt bei etwa 18 s aus, Rest Stille). Die Aufnahme ist etwa dreimal lauter als die erste (RMS 0,2 statt 0,06), deshalb ist der Standardpegel von `playShock` von 0,7 auf **0,25** gesenkt (nach Rechnung, nicht nach Gehör: bitte Bene hören lassen). Alles andere wie bei V479: Ereignis `nukehit`, für beide Spieler und Zuschauer gleich laut, Ausblenden 2,5 s am Ende der Datei.
 
+- **Shell Shock auf 6 s gekürzt (19.12.2026, Bene, V497):** Die Datei heißt jetzt `public/audio/shell-shock.wav` (die ersten 6 s der V496-Aufnahme, Mono, 16 Bit, 44,1 kHz, 529 KB; die mp3 ist gelöscht). Ausblenden 2,5 s am Ende der gekürzten Datei, Standardpegel von `playShock` 0,28 (Mono-Mischung ist etwas leiser).
+
 ## Mosquito-Minigun: Ton, Feuerrate, Warmlaufen (seit 18.12.2026, Bene)
 
 - **Feuerrate und Schaden:** 15 Schuss/s (`cd` 1/15, jeder 4. Tick, passend zum Puls von etwa 16/s in der Aufnahme) mit **5 Schaden** je Schuss: 75 Schaden/s wie vorher (20 × 3,75). Der DIY-Hubschrauber der Rebellen behält 20 × 3,75 (nur der Mosquito wurde geändert).

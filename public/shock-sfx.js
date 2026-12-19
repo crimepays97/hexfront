@@ -1,5 +1,4 @@
-// shock-sfx.js - the ringing in the ears after an atomic bomb (Bene 19.12.2026): one recording (public/audio/shell-shock.mp3, 20.3 s, "Shell Shocked 2 SOUND EFFECT"; the sound
-// itself dies away at about 18 s), played for every player and spectator at the moment of the blast (event `nukehit`), the same loudness wherever the camera is. It fades out over the last 2.5 s.
+// shock-sfx.js - the ringing in the ears after an atomic bomb (Bene 19.12.2026): one recording (public/audio/shell-shock.wav, the first 6 s of "Shell Shocked 2 SOUND EFFECT" as mono 16-bit, shortened by Bene), played for every player and spectator at the moment of the blast (event `nukehit`), the same loudness wherever the camera is. It fades out over the last 2.5 s.
 let buf = null, loading = false;
 export const SHOCK_FADE = 2.5;
 
@@ -7,11 +6,11 @@ export const SHOCK_FADE = 2.5;
 export function preloadShock(ac) {
   if (buf || loading) return;
   loading = true;
-  fetch('/audio/shell-shock.mp3').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { buf = b; }).catch(() => { loading = false; });
+  fetch('/audio/shell-shock.wav').then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a)).then((b) => { buf = b; }).catch(() => { loading = false; });
 }
 
 /** Plays the ringing once into `dest`. False while the recording is not loaded yet (then nothing plays). */
-export function playShock(ac, dest, gain = 0.25) { /* the new recording is about 3x louder (RMS 0.2 against 0.06) than the first one, so 0.25 sounds about like the old 0.7 */
+export function playShock(ac, dest, gain = 0.28) { /* the new recording is about 3x louder (RMS 0.2 against 0.06) than the first one, so 0.28 sounds about like the old 0.7 */
   if (!buf) { preloadShock(ac); return false; }
   const s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime, len = buf.duration;
   g.gain.setValueAtTime(gain, t);
