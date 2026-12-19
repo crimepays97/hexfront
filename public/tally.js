@@ -109,7 +109,7 @@ export function runTally(o) {
     crowned.style.setProperty('--c', colour);
     crowned.querySelector('b').textContent = draw ? `${o.names[0]} · ${o.names[1]}` : o.names[team];
     const a = draw ? 0 : team; // the winner's points first
-    crowned.querySelector('.sub').textContent = `${t.points} ${Math.floor(b.town[a])} : ${Math.floor(b.town[1 - a])}${FACTIONS[fac] ? ` · ${FACTIONS[fac][o.lang === 'de' ? 'de' : 'en'].name}` : ''}`;
+    crowned.querySelector('.sub').textContent = `${t.points} ${(b.town[a] / 40).toFixed(1)} : ${(b.town[1 - a] / 40).toFixed(1)}${FACTIONS[fac] ? ` · ${FACTIONS[fac][o.lang === 'de' ? 'de' : 'en'].name}` : ''}`;
     document.body.append(crowned);
     o.sound('total', 1);
   }

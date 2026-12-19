@@ -8,8 +8,8 @@
       "items": [
         {
           "k": "chg",
-          "de": "Kartellboss-Haus: Unterschlupf (5.000 HP), nicht einnehmbar; Boss stirbt nur mit ihm.",
-          "en": "Cartel boss house: hideout (5,000 HP), cannot be captured; boss dies only with it."
+          "de": "Punkteziel zeigt 100 statt 4.000; Boss-Haus mit Unterschlupf (5.000 HP), nicht einnehmbar.",
+          "en": "Point goal shows 100 instead of 4,000; boss house hideout (5,000 HP), cannot be captured."
         }
       ]
     },
