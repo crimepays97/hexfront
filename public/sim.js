@@ -1109,7 +1109,7 @@ function fire(b, u, e, dist, ev) {
 }
 
 /** Takes HP and notes who dealt it; overkill does not count. */
-/** Research that changes a hit: ERA (battle tank, Mastodon take 25 % less from missiles and anti-tank), splinter protection (30 % less from air strike, nuke and mortars), air combat programme (+20 % of Mosquito and Cobra against aircraft). */
+/** Research that changes a hit: splinter protection (30 % less from air strike, nuke and mortars), air combat programme (+20 % of Mosquito and Cobra against aircraft). */
 function researchHit(b, o, amount, src) {
   const r = b.research[o.team];
   let sh;

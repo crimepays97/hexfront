@@ -102,7 +102,7 @@ export const VEHICLE = { bab: 1, btr: 1, mas: 1, tgr: 1, apc: 1, vos: 1, hal: 1,
 /** The key of a unit in the research rules: its card, or its weapon (soldier) or type. */
 const ukey = (u) => u.card ?? (u.t === "sol" ? u.w : u.t);
 const HP_BY = { // research -> unit keys and the health factor (concept 18.12.2026)
-  era: [["kol", 1.25], ["mas", 1.25]], stahl: [["mas", 1.25], ["kol", 1.15]], luftkampf: [["mini", 1.15], ["dro", 1.15]], westen: [["uzi", 1.3], ["smu", 1.3], ["erp", 1.3], ["bik", 1.3]], kuh: [["nar", 1.35], ["bik", 1.25]], junta: [["apc", 1.2], ["shm", 1.2], ["hal", 1.2]],
+  stahl: [["mas", 1.25], ["kol", 1.15]], luftkampf: [["mini", 1.15], ["dro", 1.15]], westen: [["uzi", 1.3], ["smu", 1.3], ["erp", 1.3], ["bik", 1.3]], kuh: [["nar", 1.35], ["bik", 1.25]], junta: [["apc", 1.2], ["shm", 1.2], ["hal", 1.2]],
   walze: [["zar", 1.2], ["btr", 1.2], ["lob", 1.2], ["bab", 1.2]], volk: [["gue", 1.25], ["mol", 1.25], ["rkt", 1.25], ["rsn", 1.25]], platten: [["pkr", 1.2], ["plz", 1.2], ["dhe", 1.2]], kav: [["gur", 1.2]], stuetz: [["tun", 4]],
 };
 /** Health factor of a unit from the research of its team: Kevlar (infantry) +20 %, plus the ones of HP_BY, together at most +75 %. */

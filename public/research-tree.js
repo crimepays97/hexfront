@@ -26,8 +26,7 @@ export const TREES = {
     n('sanis', 'med', 2, 600_000, ['lazarett'], ['Kampfsanitäter', 'Combat medics'], ['Infanterie regeneriert 3 HP/s, wenn sie 5 s nicht getroffen wurde.', 'Infantry regenerates 3 HP/s when not hit for 5 s.']),
     n('combat', 'inf', 1, 250_000, [], ['Taktisches Training', 'Tactical training'], ['Sturmsoldat +100 Reichweite, +10 Tempo.', 'Assault trooper +100 range, +10 speed.']),
     n('javblock', 'inf', 2, 500_000, ['combat'], ['Javelin Block II', 'Javelin Block II'], ['Javelin +25 % Schaden, +150 Reichweite.', 'Javelin +25 % damage, +150 range.']),
-    n('era', 'tank', 2, 600_000, [], ['Reaktivpanzerung (ERA)', 'Reactive armor (ERA)'], ['Kampfpanzer und Mastodon +25 % Leben.', 'Main battle tank and Mastodon +25 % health.']),
-    n('stahl', 'tank', 3, 1_400_000, ['era'], ['Schwerer Stahl', 'Heavy steel'], ['Mastodon +25 % Leben und +20 % Splash-Radius, Kampfpanzer +15 % Leben.', 'Mastodon +25 % health and +20 % splash radius, main battle tank +15 % health.'], 'top'),
+    n('stahl', 'tank', 3, 1_400_000, [], ['Schwerer Stahl', 'Heavy steel'], ['Mastodon +25 % Leben und +20 % Splash-Radius, Kampfpanzer +15 % Leben.', 'Mastodon +25 % health and +20 % splash radius, main battle tank +15 % health.'], 'top'),
     n('luftkampf', 'air', 3, 1_000_000, [], ['Luftkampfprogramm', 'Air combat programme'], ['Mosquito und Cobra +20 % Schaden gegen Luftziele, +15 % Leben.', 'Mosquito and Cobra +20 % damage against air targets, +15 % health.'], 'top'),
   ],
   cartel: [
@@ -71,7 +70,7 @@ for (const nd of COMMON) ALL.set(nd.k, nd);
 for (const list of Object.values(TREES)) for (const nd of list) if (!ALL.has(nd.k)) ALL.set(nd.k, nd);
 /** Researches that need the weapons factory (concept section 6): the whole armour branch of Terra Firma, the autoloader and the oil steamroller of Krasny Vektor. */
 export const NEEDS_BUILD = { // research -> [building, level]: the weapons factory ('fact', level 1 to 3) or the airfield ('air', built) must stand (Bene 18.12.2026)
-  era: ['fact', 2], stahl: ['fact', 3], walze: ['fact', 3],
+  stahl: ['fact', 3], walze: ['fact', 3],
   luftkampf: ['air', 1], radio: ['sat', 1],
   pax: ['meth', 1], capo: ['meth', 1], junta: ['meth', 1], // the Cartel: its take-off is the drug lab (Bene 18.12.2026)
 };

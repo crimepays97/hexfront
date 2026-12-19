@@ -57,9 +57,9 @@ describe("research trees (concept 18.12.2026)", () => {
     const ctx: any = { faction: "aegis", research: {}, study: {}, money: 1e9, live: true };
     const first = nodesOf("aegis").find((x: any) => x.t === 1 && !x.req.length && !x.hide);
     expect(nodeState(first, ctx)).toBe("ready");
-    const tankNode = nodesOf("aegis").find((x: any) => x.k === "era"), airNode = nodesOf("aegis").find((x: any) => x.k === "luftkampf");
+    const tankNode = nodesOf("aegis").find((x: any) => x.k === "stahl"), airNode = nodesOf("aegis").find((x: any) => x.k === "luftkampf");
     expect(nodeState(tankNode, ctx)).toBe("fact");
-    expect(nodeState(tankNode, { ...ctx, factLv: 2 })).toBe("ready");
+    expect(nodeState(tankNode, { ...ctx, factLv: 3 })).toBe("ready");
     expect(nodeState(airNode, ctx)).toBe("airf");
     expect(nodeState(airNode, { ...ctx, air: true })).toBe("ready");
     expect(nodeState(first, { ...ctx, research: { [first.k]: true } })).toBe("done");
@@ -79,21 +79,22 @@ describe("research trees (concept 18.12.2026)", () => {
     expect(RT.buildCost.fact).toBe(250_000);
     expect(RT.buildCost.air).toBe(250_000);
     expect(RT.factCost).toEqual([0, 500_000, 1_000_000]);
-    expect(rtApply(b, 0, { type: "research", key: "era" })).toBe("fact");
+    expect(rtApply(b, 0, { type: "research", key: "stahl" })).toBe("fact");
     expect(rtApply(b, 0, { type: "upgrade", key: "fact" })).toBe("bad"); // not built yet
     expect(rtApply(b, 0, { type: "build", key: "fact" })).toBeNull();
     expect(rtApply(b, 0, { type: "build", key: "fact" })).toBe("built");
     rtAdvance(b, b.tick + RT.buildTicks + 2);
     expect(b.factLv[0]).toBe(1);
-    expect(rtApply(b, 0, { type: "research", key: "era" })).toBe("fact"); // era needs level 2
+    expect(rtApply(b, 0, { type: "research", key: "stahl" })).toBe("fact"); // heavy steel needs level 3
     expect(rtApply(b, 0, { type: "research", key: "fabrik" })).toBeNull(); // the rest needs no factory
     rtAdvance(b, b.tick + 1300);
     const m = b.money[0];
     expect(rtApply(b, 0, { type: "upgrade", key: "fact" })).toBeNull();
     expect(m - b.money[0]).toBe(500_000);
-    expect(rtApply(b, 0, { type: "research", key: "era" })).toBeNull();
+    expect(rtApply(b, 0, { type: "research", key: "stahl" })).toBe("fact"); // still level 2
     expect(rtApply(b, 0, { type: "upgrade", key: "fact" })).toBeNull();
     expect(b.factLv[0]).toBe(3);
+    expect(rtApply(b, 0, { type: "research", key: "stahl" })).toBeNull();
     expect(rtApply(b, 0, { type: "upgrade", key: "fact" })).toBe("bad"); // the top level
     expect(unitPrice("mas", "aegis", b.research[0])).toBe(Math.round(unitPrice("mas", "aegis", {}) * 0.7)); // Tier IV −30 % at level 3
     expect(unitPrice("kol", "aegis", b.research[0])).toBe(unitPrice("kol", "aegis", {})); // other tiers unchanged

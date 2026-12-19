@@ -5080,6 +5080,18 @@
       ],
       "history": [
         {
+          "id": "aegis-era-entfernt",
+          "version": 445,
+          "theme": "Forschung",
+          "icon": "🛡",
+          "title": "Terra Firma: Reaktivpanzerung entfernt",
+          "what": "Die Forschung Reaktivpanzerung (ERA) und damit die Spalte „Panzer“ im Forschungsbaum entfallen. Schwerer Stahl steht nur noch in der Entscheidung gegen das Luftkampfprogramm und braucht Waffenfabrik Stufe 3.",
+          "try": "Als Terra Firma das Hauptgebäude anklicken: drei Spalten, unten die Entscheidung.",
+          "why": "Bene: Baum verschlanken.",
+          "details": [],
+          "commits": []
+        },
+        {
           "id": "krasny-forschung-gestrafft",
           "version": 444,
           "theme": "Forschung",
