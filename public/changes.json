@@ -4886,7 +4886,7 @@
     {
       "id": "grosser-tunnelausgang-spawnwahl",
       "status": "test",
-      "version": 417,
+      "version": 425,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Bis zu 3 große Tunnelausgänge, Spawn-Punkt wählbar",
@@ -4902,12 +4902,39 @@
         {
           "sha": "0fba481",
           "text": "Bis zu 3 große Tunnelausgänge, Klick wählt den Spawn-Punkt"
+        },
+        {
+          "sha": "1d0afac",
+          "text": "Basis als Spawn-Punkt wählbar (gemischt mit dem Reichweiten-Bonus +100)"
+        }
+      ],
+      "history": [
+        {
+          "id": "tunnelausgang-basis-waehlen",
+          "version": 425,
+          "theme": "Spielregeln",
+          "icon": "🫡",
+          "title": "Großer Tunnelausgang: zurück zur Basis wählbar",
+          "what": "Im Fenster eines großen Tunnelausgangs gibt es den Knopf „Aus der Basis spawnen“. Danach erscheinen Bestellungen wieder an der Basis, obwohl Ausgänge stehen.",
+          "try": "Als Rebellen einen großen Tunnelausgang bauen, anklicken, „Aus der Basis spawnen“ wählen und den nächsten Tick abwarten. Mit „Als Spawn-Punkt wählen“ geht es zurück.",
+          "why": "Bisher konnte man nur zwischen Ausgängen wechseln, nie zurück zur Basis.",
+          "details": [
+            "Neuer Knopf im Fenster jedes fertigen eigenen Ausgangs",
+            "Die Wahl bleibt, bis man wieder einen Ausgang wählt",
+            "Der Spawn-Pfeil an der Basis gilt dann wieder"
+          ],
+          "commits": [
+            {
+              "sha": "1d0afac",
+              "text": "Basis als Spawn-Punkt wählbar (gemischt mit dem Reichweiten-Bonus +100)"
+            }
+          ]
         }
       ]
     },
     {
       "id": "rebellen-reichweite-werte",
-      "version": 422,
+      "version": 425,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: mehr Reichweite, mehr Schaden",
@@ -4919,7 +4946,12 @@
         "Guerillero 30 statt 20 Schaden, Heckenschütze 60 statt 40.",
         "Berittener Guerillero 110.000 statt 130.000 und 30 statt 20 Schaden (wie der Guerillero)."
       ],
-      "commits": [],
+      "commits": [
+        {
+          "sha": "1d0afac",
+          "text": "Reichweiten-Bonus der Rebellen +100 (gemischt mit der Basis-Wahl am Tunnelausgang)"
+        }
+      ],
       "history": [
         {
           "id": "rebellen-reichweite-werte",
@@ -4934,8 +4966,30 @@
             "Schaden 30 statt 20."
           ],
           "commits": []
+        },
+        {
+          "id": "rebellen-reichweite-100",
+          "version": 425,
+          "theme": "Spielregeln",
+          "icon": "🫡",
+          "title": "Rebellen: Reichweiten-Bonus auf +100 gesenkt",
+          "what": "Alle Einheiten der Rebellen schießen jetzt 100 weiter als ihr Grundwert, vorher 200.",
+          "try": "Als Rebellen einen Guerillero anklicken: Die Reichweite ist 100 höher als bei gleicher Waffe ohne Bonus.",
+          "why": "Ben fand +200 zu stark.",
+          "details": [
+            "Bonus +100 statt +200 für jede Rebellen-Einheit",
+            "Stellungen und andere Fraktionen bleiben unverändert",
+            "Texte in Fraktionswahl und Einheitenmenü nennen +100"
+          ],
+          "commits": [
+            {
+              "sha": "1d0afac",
+              "text": "Reichweiten-Bonus der Rebellen +100 (gemischt mit der Basis-Wahl am Tunnelausgang)"
+            }
+          ]
         }
-      ]
+      ],
+      "status": "test"
     },
     {
       "id": "drogenlabor-splitter",
