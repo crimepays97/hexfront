@@ -14,6 +14,7 @@ import { register } from './index.js';
 import { UNITS } from '../sim.js';
 import { WIND } from '../world-plants.js';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
+import { flameFireW } from '../flame-kit.js';
 
 // Chosen by the AI (Ben has not confirmed them):
 const MAXS = 12, NS = 44, NF = 22, NK = 6, PER = NS + NF + NK, MAXP = MAXS * PER; // slots, particles per slot (smoke, fire, sparks): 864 in all (before 792)
@@ -192,17 +193,9 @@ register('smoke', {
         put(base.x + Math.cos(ang) * spread + wx * dr - vel.x * ts, base.y + 4 * sc * fu + up - vel.y * ts, base.z + Math.sin(ang) * spread + wz * dr - vel.z * ts, rad, al, a, h, 0, glow * Math.max(0, 1 - a * 5) * 0.45, h2 * 6.2832 + a * (h3 - 0.5) * 1.5, 1, tn);
       }
       if (sl.fireA <= 0) continue;
-      // fire: a glowing core and many soft, overlapping flame sprites that flicker, sway and run from yellow to dark red; then sparks
-      const fa = sl.fireA, fl = 0.8 + 0.2 * Math.sin(t * 17 + sl.i * 3);
-      for (let i = 0; i < NF; i++) {
-        const h = hash(h0 + 400 + i * 2.3), h2 = hash(h0 + 400 + i * 4.1 + 3), core = i < 4;
-        const T = core ? 1.4 : 0.7 + 0.7 * h2, a = ((t + sl.t0) / T + h) % 1, ang = h * 6.2832, sp = (core ? 6 : 13) * sc * fu * (0.4 + h2);
-        const sway = Math.sin(t * 5.3 + h * 40) * 4 * sc * fu * a;
-        const x = base.x + Math.cos(ang) * sp * (1 - 0.5 * a) + wx * a * 6 * fu + sway, z = base.z + Math.sin(ang) * sp * (1 - 0.5 * a) + wz * a * 6 * fu;
-        const flick = 0.75 + 0.25 * Math.sin(t * (11 + 9 * h2) + h * 30);
-        if (core) put(x, base.y + (6 + 22 * a) * sc * fu, z, (20 + 8 * Math.sin(t * 9 + i)) * sc * fu, 0.9 * fa * fl * (1 - a * 0.6), a, h, 2, 0, 0, 1, 0);
-        else put(x, base.y + (4 + a * (30 + 45 * h2)) * sc * fu, z, (12 + 9 * Math.sin(a * 3.1416)) * sc * fu, 0.8 * Math.min(1, a * 5) * (1 - a * a) * fa * flick, a, h, 1, 0, 0, 1.15, 0);
-      }
+      // fire: the flames themselves are drawn by flame-kit.js (one look for every fire); here only the sparks and the light under the smoke
+      const fa = sl.fireA;
+      if (sl.fire >= 0.5) flameFireW(base.x, base.y, base.z, 4 * sc * fu, fa, dt);
       for (let i = 0; i < NK; i++) {
         const h = hash(h0 + 800 + i * 2.9), h2 = hash(h0 + 800 + i * 6.1 + 1), T = 1.0 + 0.9 * h2, c = (t + sl.t0) / T + h, a = c % 1;
         if (hash(h0 + Math.floor(c) * 13.7 + i) > 0.65 || a > 0.95) continue; // not every turn sends a spark

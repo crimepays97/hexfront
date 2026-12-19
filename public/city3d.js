@@ -21,6 +21,7 @@ import { PERF } from './perf.js';
 import { hqMat, hqCloth } from './hq-tex.js';
 import { mv } from './world-kit.js';
 import { HOUSE, houseComplexes } from './houses.js';
+import { flameAnchor } from './flame-kit.js'; // flames over fire pits and in clay ovens
 
 const DESERT = {
   walls: ['#c49a6c', '#b98a5f', '#a8794f', '#cfa878', '#b8895c', '#d2b088', '#9f7550', '#c8a47a', '#d8bd92'],
@@ -683,6 +684,7 @@ export function buildCity(city) {
   const ease = (x) => x * x * (3 - 2 * x), clamp01 = (x) => Math.max(0, Math.min(1, x)), HOIST = 1500; // ms for a hoist / unrolling
   const smoke = fires.length ? smokeSources(fires) : null;
   if (smoke) root.add(smoke.points);
+  for (const f of fires) { const m = new THREE.Object3D(), oven = f.y > 12 * S; m.position.set(f.x, f.y - 2 * S, f.z); root.add(m); flameAnchor(m, (oven ? 2.4 : 4.2) * S, 0.6, oven ? 14 : 26); } // flame-kit.js: a flame over every fire pit and in the mouth of every clay oven (removed with the town)
   let lastFlags = null;
   return {
     root, relief,
