@@ -2,6 +2,18 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 429,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Einheitenübersicht: Fraktions-Knöpfe, Vollbild-Seite je Fraktion, Wechsel mit Pfeiltasten.",
+          "en": "Units overview: faction buttons, full-screen page per faction, switch with arrow keys."
+        }
+      ]
+    },
+    {
       "v": 428,
       "date": "2026-12-19",
       "live": false,

@@ -5106,6 +5106,25 @@
       ],
       "commits": [],
       "history": []
+    },
+    {
+      "id": "einheitenmenue-fraktionsseiten",
+      "status": "test",
+      "version": 429,
+      "theme": "Oberfläche",
+      "icon": "📖",
+      "title": "Einheitenübersicht: eine Seite je Fraktion",
+      "what": "Die Einheitenübersicht zeigt zuerst nur sechs große Knöpfe: die fünf Fraktionen und „Für alle“ (Befestigungen und Taktik). Ein Klick öffnet die Seite der Fraktion über den ganzen Bildschirm, mit Geschichte, Einheiten nach Tier und Forschungen. Mit den Pfeiltasten oder den Pfeilen am Rand gleitet die nächste Fraktion herein.",
+      "try": "Hauptmenü, Einheiten: eine Fraktion anklicken, dann ← und → drücken. Esc geht zurück zur Übersicht.",
+      "why": "Übersichtlicher und leichter für neue Spieler als die große Tabelle (Bene).",
+      "details": [
+        "Reiter oben zum direkten Wechseln",
+        "Mit der Maus auf eine Einheit zeigen: alle Werte",
+        "Forschung für alle Fraktionen ist eingeklappt",
+        "Die alte Tabelle mit Auf- und Zuklappen entfällt"
+      ],
+      "commits": [],
+      "history": []
     }
   ]
 }
