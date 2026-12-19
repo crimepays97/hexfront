@@ -2,6 +2,17 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 490,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        { "k": "chg", "de": "Menü lädt deutlich schneller: erscheint sofort, Spielcode lädt im Hintergrund nach.", "en": "Menu loads much faster: it shows at once, game code loads in the background." },
+        { "k": "chg", "de": "Spiel-Oberfläche passt sich Handy und Tablet an (kleinere Leisten, mehr freie Karte).", "en": "Game interface adapts to phones and tablets (smaller bars, more free map)." },
+        { "k": "fix", "de": "Glanz des Such-Buttons fährt jetzt gleichmäßig über den ganzen Button.", "en": "The shine on the search button now sweeps evenly across the whole button." },
+        { "k": "chg", "de": "Menü-Hintergrund abgedunkelt, Startseite im Querformat am Handy angepasst.", "en": "Menu background darkened, start page adapted to phones in landscape." }
+      ]
+    },
+    {
       "v": 489,
       "date": "2026-12-19",
       "live": false,
