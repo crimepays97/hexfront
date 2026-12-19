@@ -149,6 +149,46 @@ describe("boss guards are bound to the hideout", () => {
   });
 });
 
+describe("boss move: the SUV takes the direct way", () => {
+  it("a far house is reached within a minute, without a detour into the enemy half", () => {
+    const setup = () => {
+    const b = game();
+    expect(rtApply(b, 0, { type: "queue", key: "bos", d: 1 })).toBeNull();
+    for (let i = 0; i < 60 * 100; i++) rtStep(b);
+    const mid = (k: number) => [(b.hz.bb[k][0] + b.hz.bb[k][1]) / 2, (b.hz.bb[k][2] + b.hz.bb[k][3]) / 2];
+    const near = b.hz.ids.map((_: any, k: number) => k).filter((k: number) => k !== b.hz.inside[0].k).sort((a: number, z: number) => Math.hypot(mid(a)[0] - mid(b.hz.inside[0].k)[0], mid(a)[1] - mid(b.hz.inside[0].k)[1]) - Math.hypot(mid(z)[0] - mid(b.hz.inside[0].k)[0], mid(z)[1] - mid(b.hz.inside[0].k)[1]))[0];
+    b.hz.own[near] = 0; // first a short move to the next house (the way the boss usually goes)
+    expect(rtApply(b, 0, { type: "bossmove", k: near })).toBeNull();
+    for (let i = 0; i < 60 * 30 && b.hz.inside[0]?.k !== near; i++) { b.hz.own[near] = 0; rtStep(b); }
+    return { b, mid };
+    };
+    const { b, mid } = setup();
+    const k0 = b.hz.inside[0].k;
+    const [x0, y0] = mid(k0);
+    const far = b.hz.ids.map((_: any, k: number) => k).filter((k: number) => k !== k0 && Math.hypot(mid(k)[0] - x0, mid(k)[1] - y0) > 2200 && Math.hypot(mid(k)[0] - x0, mid(k)[1] - y0) < 3200 && Math.abs(mid(k)[0] - x0) < 800);
+    expect(far.length).toBeGreaterThan(0);
+    const run = (k2: number) => { // the same drive from the same start, one target after the other
+      const c: any = setup().b, [x2] = mid(k2);
+      c.hz.own[k2] = 0;
+      expect(rtApply(c, 0, { type: "bossmove", k: k2 })).toBeNull();
+      let maxX = 0, t = -1;
+      for (let i = 0; i < 60 * 60; i++) {
+        c.hz.own[k2] = 0; rtStep(c);
+        const car = c.units.find((u: any) => u.t === "bsv" && u.team === 0 && u.cargo);
+        if (car) maxX = Math.max(maxX, car.x);
+        if (c.hz.inside[0]?.k === k2) { t = i / 60; break; }
+      }
+      return { k2, t, over: maxX - Math.max(x0, x2) };
+    };
+    for (const k2 of far.slice(0, 5)) {
+      const r = run(k2);
+      expect(r.t, `house ${k2}`).toBeGreaterThan(0);
+      expect(r.t, `house ${k2}`).toBeLessThan(45);
+      expect(r.over, `house ${k2}`).toBeLessThan(1200); // no trip to the enemy lines
+    }
+  }, 60000);
+});
+
 describe("boss guards at the hideout", () => {
   it("all five stand at their places round the house, none runs off or shuffles", () => {
     const b = game();
