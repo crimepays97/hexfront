@@ -12,6 +12,11 @@
           "en": "Rebels: range bonus +100 instead of +200."
         },
         {
+          "k": "chg",
+          "de": "Rebellen-Fahrzeuge: +100 Grundreichweite (Technical, Panzerkarre, Planierpanzer, DIY-Heli).",
+          "en": "Rebel vehicles: +100 base range (Technical, armoured cart, dozer tank, DIY heli)."
+        },
+        {
           "k": "new",
           "de": "Großer Tunnelausgang: im Fenster wieder „Aus der Basis spawnen“ wählbar.",
           "en": "Large tunnel exit: its window lets you choose to spawn at the base again."

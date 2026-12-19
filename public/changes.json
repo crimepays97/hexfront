@@ -4972,14 +4972,16 @@
           "version": 425,
           "theme": "Spielregeln",
           "icon": "🫡",
-          "title": "Rebellen: Reichweiten-Bonus auf +100 gesenkt",
-          "what": "Alle Einheiten der Rebellen schießen jetzt 100 weiter als ihr Grundwert, vorher 200.",
+          "title": "Rebellen: Bonus +100, Fahrzeuge +100 Grundreichweite",
+          "what": "Alle Einheiten der Rebellen schießen jetzt 100 weiter als ihr Grundwert, vorher 200. Die vier Fahrzeuge der Rebellen haben dafür 100 mehr Grundreichweite: Technical 800, Panzerkarre 900, Planierpanzer 1000, DIY-Helikopter 750.",
           "try": "Als Rebellen einen Guerillero anklicken: Die Reichweite ist 100 höher als bei gleicher Waffe ohne Bonus.",
           "why": "Ben fand +200 zu stark.",
           "details": [
             "Bonus +100 statt +200 für jede Rebellen-Einheit",
             "Stellungen und andere Fraktionen bleiben unverändert",
-            "Texte in Fraktionswahl und Einheitenmenü nennen +100"
+            "Texte in Fraktionswahl und Einheitenmenü nennen +100",
+            "Fahrzeuge der Rebellen: +100 Grundreichweite, mit Bonus also wie vorher",
+            "Von der KI gewählt: der DIY-Helikopter zählt als Fahrzeug, der Berittene Guerillero nicht; die Seiten-MGs der Panzerkarre bleiben bei 700"
           ],
           "commits": [
             {
