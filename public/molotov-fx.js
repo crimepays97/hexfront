@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { WS } from './models3d.js';
 import { PERF } from './perf.js';
+import { flameFire } from './flame-kit.js';
 
 const TICKS = 60, TOTAL = 5, FADE = 1, FLAMES = 38, FLAMES_PERF = 20, SMOKES = 5, SPARKS = 12;
 const smooth = (v) => { const k = v < 0 ? 0 : v > 1 ? 1 : v; return k * k * (3 - 2 * k); };
@@ -59,6 +60,7 @@ export function createMolotovFx(scene, f2w) {
     e.rot = rnd() * 6.283;
   }
 
+  let lastNow = 0, dt = 0;
   function place(e, f, now, tick, vis) {
     const rem = Math.max(0, (f.until - tick) / TICKS), age = (now - e.base) / 1000, perf = PERF.on;
     const R = f.r, t = now / 1000;
@@ -69,8 +71,13 @@ export function createMolotovFx(scene, f2w) {
     const fl = Math.max(0, 1 - age / 0.3);
     if (fl > 0.01) { e.flash.visible = true; e.flash.position.y = lift(30); e.flash.scale.setScalar(R * (1.4 + 1.2 * (1 - fl)) * WS); e.flash.material.color.setRGB(1, 0.85, 0.5); e.flash.material.opacity = fl * fl * 0.9 * vis; } else e.flash.visible = false;
     // the flames: each runs its own cycle (swell, flicker, die, dark pause), and lights up at a new spot in the circle every cycle
+    if (!perf) { // flame-kit.js: soft, rising, flickering tongues over the whole circle (performance mode: the old sprites below stay)
+      const p = f2w(f.x, f.y, 4), k = Math.min(36, Math.max(2, (R * R) / 784)), power = Math.min(smooth(rem / 1.2), smooth(age / 0.4)) * vis;
+      flameFire(p.x, p.y, p.z, (15 + R * 0.05) * WS, power, dt, { radius: R * 0.9 * WS, rate: Math.min(520, k * 26) });
+    }
     const n = perf ? FLAMES_PERF : FLAMES;
     for (let i = 0; i < FLAMES; i++) {
+      if (!perf) { e.flames[i].visible = false; continue; }
       const s = e.flames[i];
       if (i >= n) { s.visible = false; continue; }
       const q = e.fl[i], cyc = t / q.per + q.ph, c = Math.floor(cyc), u = cyc - c;
@@ -107,6 +114,7 @@ export function createMolotovFx(scene, f2w) {
 
   return {
     update(fires, tick, now, fogAt) {
+      dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000)); lastNow = now;
       const seen = new Set();
       for (const f of fires || []) {
         if (f.until <= tick) continue;

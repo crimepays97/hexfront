@@ -109,6 +109,13 @@ function krasnyHead(c, hc) {
   hc.box(1.28, 0, 0.5, 1.2, 14.98, 0.3, DARK); // chin
   loft(c, 0.3, 0, [[14.0, 3.7, 2.7], [14.9, 3.1, 2.4], [15.35, 2.2, 2.0]], KRED); // thick red scarf round the neck and shoulders
   c.box(1.25, 0, 0.5, 1.6, 14.0, 1.0, KRED); // its end hanging on the chest
+  // elite sniper look (Ben 19.12.2026): a ghillie mantle with cloth strips over the shoulders and back, a hood bunched at the neck and a pale face wrap; different from the Elite soldier's black armour and balaclava
+  const GH = ['#47543f', '#5c6a4a', '#39452f', '#6e7a58'];
+  loft(c, -0.1, 0, [[12.3, 6.6, 4.9], [13.7, 6.9, 4.7], [14.6, 4.6, 3.2]], GH[0]); // the mantle over the shoulders
+  loft(c, -1.3, 0, [[13.0, 3.4, 2.0], [15.1, 3.0, 2.2], [15.8, 1.6, 1.4]], GH[2]); // hood bunched up at the back of the neck
+  for (let i = 0; i < 9; i++) c.box(-2.0 - (i % 3) * 0.35, -3.6 + i * 0.9, 0.4, 0.7, 10.6 - (i % 4) * 0.9, 2.6 + (i % 3) * 0.7, GH[i % 4]); // torn cloth strips hanging down the back
+  for (let i = 0; i < 6; i++) c.box(0.2, (i < 3 ? -1 : 1) * (3.6 + (i % 3) * 0.6), 0.5, 0.7, 13.0 - (i % 2) * 0.5, 1.5, GH[(i + 1) % 4]); // and short ones lying on both shoulders
+  loft(hc, 0.4, 0, [[14.95, 1.65, 1.95], [15.95, 2.15, 2.45]], '#8f9a8a'); // pale face wrap over mouth and nose
 }
 
 const CHE_SHIRT = '#cfc9b6', CHE_JACKET = '#59623f', CHE_TROUSERS = '#3b4048', CHE_HAIR = '#1b1411', CHE_STRAP = '#5b4529';
@@ -882,6 +889,7 @@ function sniperK(c) {
   c.box(8.9, 1.3, 1.0, 1.4, 8.4, 1.4, DARK); // its sunshade hood
   c.box(1.6, 1.3, 0.7, 1.0, 8.4, 1.0, GLASS); // eyepiece
   c.prism([[12.8, 6.2], [13.4, 6.2], [14.8, 3.2], [14.2, 3.2]], 0.4, 0.8, STEEL); c.prism([[12.8, 6.2], [13.4, 6.2], [14.8, 3.2], [14.2, 3.2]], 1.8, 2.2, STEEL); // folded bipod legs
+  for (const [x, z, k] of [[2.0, 6.3, 0], [4.6, 6.6, 1], [7.4, 6.4, 2], [10.2, 6.1, 3]]) c.box(x, 1.3, 1.9, 1.0, z, 0.55, ['#47543f', '#5c6a4a', '#39452f', '#6e7a58'][k]); // cloth strips wrapped round the rifle
 }
 
 /** Stinger (Luftabwehr): shoulder tube with a seeker head, grip stock and sight. */

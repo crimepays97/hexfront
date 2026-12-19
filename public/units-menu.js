@@ -1,12 +1,13 @@
 // units-menu.js - "Einheiten" in the main menu: every card of the game with its picture, price and numbers. Everything comes from the game's own data
 // (rt-cards.js, card-tip.js, card-model.js), so a new unit or a changed number shows up here by itself. German and English.
-import { UNIT_CARDS, UNIT_FACTION, FORT_CARDS, TIER, TIER_PLACES, RESEARCH_FACTIONS, cardPrice, chipPrice, scrapPrice, cardName } from './rt-cards.js';
+import { UNIT_CARDS, UNIT_FACTION, FORT_CARDS, FORT_FACTION, TIER, TIER_PLACES, RESEARCH_FACTIONS, cardPrice, chipPrice, scrapPrice, cardName } from './rt-cards.js';
 import { RT } from './rt.js';
-import { FACTION_IDS, FACTION_SOON, FACTIONS, LORE, DIFF_TXT, loreHtml, logoSvg } from './factions.js';
+import { FACTION_IDS, FACTION_SOON, FACTIONS, LORE, DIFF_TXT, facMods, loreHtml, logoSvg } from './factions.js';
 import { researchTree, drawLines } from './research-view.js';
 import { cardTip, cardStats } from './card-tip.js';
 import { createCardModel } from './card-model.js';
-import { GUNSHIP, NUKE } from './sim.js';
+import { GUNSHIP, NUKE, UNITS } from './sim.js';
+import { yardText } from './yard.js';
 
 const TEXT = {
   de: { back: 'Übersicht', pick: 'Wähle eine Fraktion, um ihre Einheiten und Forschungen zu sehen.', common: 'Für alle', commonSub: 'Befestigungen und Taktik', units: 'Einheiten', unit1: 'Einheit', keysHint: 'Pfeiltasten ← → wechseln die Fraktion, Esc geht zurück', mouseHint: 'Mit der Maus auf eine Einheit zeigen: alle Werte', allRes: 'Forschung für alle Fraktionen', title: 'Alle Einheiten', lock: 'Bald verfügbar', research: 'Forschung', resAll: 'Für alle Fraktionen', resOwn: 'Nur diese Fraktion', close: 'Schließen', tier: 'Tier', overview: 'Einheiten je Fraktion', soon: 'folgt', nothing: 'noch keine Einheit', openAll: 'Alles aufklappen', closeAll: 'Alles zuklappen', hover: 'Tier-Überschrift oder Fraktion anklicken: zu-/aufklappen. Mit der Maus auf eine Karte zeigen: alle Werte. Zahlen auf den Karten: Leben, Schaden pro Schuss, Reichweite.', hp: 'Leben', dmg: 'Schaden', range: 'Reichw.', place: (n) => `belegt ${n} ${n === 1 ? 'Platz' : 'Plätze'}`, forts: 'Befestigungen', tac: 'Taktik', chips: 'Chips', scrap: 'Schrott',
@@ -15,6 +16,21 @@ const TEXT = {
   en: { back: 'Overview', pick: 'Pick a faction to see its units and research.', common: 'For everyone', commonSub: 'Emplacements and tactics', units: 'units', unit1: 'unit', keysHint: 'Arrow keys ← → switch faction, Esc goes back', mouseHint: 'Point at a unit to see all its numbers', allRes: 'Research for every faction', title: 'All units', lock: 'Coming soon', research: 'Research', resAll: 'For every faction', resOwn: 'This faction only', close: 'Close', tier: 'Tier', overview: 'Units per faction', soon: 'to come', nothing: 'no unit yet', openAll: 'Expand all', closeAll: 'Collapse all', hover: 'Click a tier heading or a faction to fold it. Point at a card for all numbers. Figures on the cards: health, damage per shot, range.', hp: 'Health', dmg: 'Damage', range: 'Range', place: (n) => `takes ${n} ${n === 1 ? 'place' : 'places'}`, forts: 'Emplacements', tac: 'Tactics', chips: 'chips', scrap: 'scrap',
     gunship: () => `An armed plane: you aim its fire from above for ${GUNSHIP.secs ?? 30} s. Every use makes the next one 50% dearer.`,
     nuke: () => `Hits after 5 s: ${NUKE.dmg.toLocaleString('en')} damage within ${NUKE.r}, your own units too. The ground stays irradiated. Every use makes the next one 50% dearer.` },
+};
+/** Every faction page has the same four blocks in the same order (Ben 19.12.2026): properties, units, own emplacements and buildings, research. The own block holds
+ *  what only this faction can place: the emplacements of FORT_FACTION (Rebels: tunnel) plus EXTRA, buildings and helper units that have no unit card (Cartel: drug lab, boss SUV, boss hideout). */
+const EXTRA = { cartel: ['meth', 'bsv', 'bun'] };
+const OWN = {
+  de: { props: 'Eigenschaften', units: 'Einheiten', own: 'Eigene Befestigungen und Gebäude', none: 'Keine eigenen. Diese Fraktion setzt die Befestigungen unter „Für alle“.', commonNote: 'Das kann jede Fraktion setzen. Was nur eine Fraktion setzen darf (zum Beispiel der Tunnel der Rebellen), steht auf ihrer Seite.', noCard: 'keine Karte', price: 'Preis', build: 'Bauzeit', level: 'Stufe', upg: 'Ausbau', shardUp: 'Splitter', tempo: 'Tempo', s: 's',
+    meth: (v) => `Nur das Kartell kann es bauen. Stellt Diamantensplitter her. Ein Schmuggler nimmt beim Erscheinen Splitter mit, jeder bringt beim Durchbruch ${v} $.`,
+    bsv: 'Bringt den Boss mit seiner Leibwache zum nächsten Haus. Hat keine Karte: er erscheint zusammen mit dem Boss. Im Hausbereich steigen alle aus.',
+    bun: 'Sobald der Boss sein Haus betritt, ist er keine Einheit mehr: das Haus trägt den Unterschlupf. Der Boss stirbt nur, wenn der Unterschlupf fällt. Gegner greifen ihn nur an, wenn sonst nichts in der Nähe ist.',
+    hp: (p) => `${p} Leben aller Einheiten`, spd: (p) => `${p} Tempo aller Einheiten`, range: (n) => `+${n} Reichweite aller Einheiten`, income: (n) => `+${n} $/s Grundeinkommen`, noWorkers: 'Keine Arbeiter', startWorkers: (n) => `Startet mit ${n} Arbeitern`, pay: (a, b) => `Ein Arbeiter bringt ${a} statt ${b} $/s`, noChips: 'Keine Mikrochips', fuel: (p) => `${p} Ölverbrauch aller Einheiten`, oilMax: (n) => `Eine Bohrturmstufe mehr (${n} statt 6)`, scrap: 'Fahrzeuge kosten Schrott aus Fahrzeugwracks' },
+  en: { props: 'Properties', units: 'Units', own: 'Own emplacements and buildings', none: 'None of its own. This faction places the emplacements under “For everyone”.', commonNote: 'Every faction can place these. What only one faction may place (for example the Rebels’ tunnel) is on that faction’s page.', noCard: 'no card', price: 'Price', build: 'Build time', level: 'Level', upg: 'Upgrade', shardUp: 'shard', tempo: 'Speed', s: 's',
+    meth: (v) => `Only the Cartel can build it. Makes diamond shards. A smuggler takes shards along when he appears, each one brings ${v} $ at the breakthrough.`,
+    bsv: 'Takes the boss and his bodyguard to the nearest house. It has no card: it appears together with the boss. Everyone gets out in the house area.',
+    bun: 'As soon as the boss steps into his house he is no longer a unit: the house carries the hideout. The boss only dies when the hideout falls. Enemies only attack it when nothing else is near.',
+    hp: (p) => `${p} health for all units`, spd: (p) => `${p} speed for all units`, range: (n) => `+${n} range for all units`, income: (n) => `+${n} $/s base income`, noWorkers: 'No workers', startWorkers: (n) => `Starts with ${n} workers`, pay: (a, b) => `A worker brings ${a} instead of ${b} $/s`, noChips: 'No microchips', fuel: (p) => `${p} oil use for all units`, oilMax: (n) => `One more oil tower level (${n} instead of 6)`, scrap: 'Vehicles cost scrap from vehicle wrecks' },
 };
 const TACTICS = ['strike', 'emp', 'gunship', 'nuke'];
 let models = null;
@@ -94,13 +110,47 @@ export function openUnits(lang, back) {
   const label = (p) => (p === 'common' ? t.common : FACTIONS[p][l].name);
   const logo = (p) => (p === 'common' ? '<svg class="fc-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5 20 6v6c0 4.6-3.2 8.2-8 9.5C7.2 20.2 4 16.6 4 12V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>' : logoSvg(p));
   const colorOf = (p) => (p === 'common' ? '#ffcc55' : p === 'cartel' ? '#d9dbe0' : FACTIONS[p].color); // the cartel's own colour is black: a light grey on the dark menu
+  const o = OWN[l], n = (x) => x.toLocaleString(l), pct = (f) => (f >= 1 ? '+' : '−') + Math.round(Math.abs(f - 1) * 100) + ' %';
+  /** The numbers of a faction's rule values (MODS in factions.js) that differ from the standard, one chip each. */
+  const propsOf = (p) => {
+    const m = facMods(p), r = [];
+    if (m.hp !== 1) r.push(o.hp(pct(m.hp)));
+    if (m.spd !== 1) r.push(o.spd(pct(m.spd)));
+    if (m.range) r.push(o.range(m.range));
+    if (m.income) r.push(o.income(n(m.income)));
+    if (m.noWorkers) r.push(o.noWorkers);
+    if (m.startWorkers) r.push(o.startWorkers(m.startWorkers));
+    if (m.pay !== 1) r.push(o.pay(n(Math.round(RT.workerPay * m.pay)), n(RT.workerPay)));
+    if (m.noChips || p === 'cartel') r.push(o.noChips); // the chip factory is not built by the Cartel and Krasny Vektor (yard.js)
+    if (m.fuel !== 1) r.push(o.fuel(pct(m.fuel)));
+    if (m.oilMax > 6) r.push(o.oilMax(m.oilMax));
+    if (unitsOf(p).some((k) => scrapPrice(k))) r.push(o.scrap);
+    return r;
+  };
+  const row = (a, b) => `<div class="ct-row"><span>${a}</span><b>${b}</b></div>`;
+  /** A card for what has no unit card: the drug lab, the boss SUV, the boss hideout. All numbers come from RT and UNITS. */
+  const extraCard = (key) => {
+    const y = yardText(l), name = key === 'meth' ? y.meth : cardName(key, l);
+    let rows = '', foot = '';
+    if (key === 'meth') {
+      rows = row(o.build, RT.buildTicks / 60 + ' ' + o.s);
+      for (let lv = 1; lv <= RT.methMax; lv++) rows += (lv > 1 ? row(`${o.upg} → ${o.level} ${lv}`, `${n(RT.methCost[lv - 1])} $`) : '') + row(`${o.level} ${lv}`, `${o.shardUp} ${n(RT.shardTicks[lv] / 60)} ${o.s} · ${n(RT.methUpkeep[lv])} $/s`);
+      foot = `<b>${n(RT.buildCost.meth)} $</b>`;
+    } else {
+      rows = row(t.hp, n(UNITS[key].hp)) + (UNITS[key].s ? row(o.tempo, n(UNITS[key].s)) : '');
+      foot = `<span class="um-chips">${o.noCard}</span>`;
+    }
+    return `<article class="um-c" data-k="${key}"><div class="um-pic"></div><div class="ct-name">${name}</div><div class="ct-desc">${key === 'meth' ? o.meth(n(RT.shardValue)) : o[key]}</div>${rows}<div class="um-foot">${foot}</div></article>`;
+  };
+  const ownHtml = (p) => { const cards = [...FORT_CARDS.filter((k) => FORT_FACTION[k] === p).map(card), ...(EXTRA[p] || []).map(extraCard)]; return cards.length ? `<div class="um-og">${cards.join('')}</div>` : `<p class="um-none">${o.none}</p>`; };
   const pageHtml = (p) => {
-    if (p === 'common') return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div><h2>${t.common}</h2><p class="um-tag">${t.commonSub}</p></div></div><h3>${t.forts}</h3><div class="um-g">${FORT_CARDS.map(card).join('')}</div><h3>${t.tac}</h3><div class="um-g">${TACTICS.map(card).join('')}</div>`;
+    if (p === 'common') return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div><h2>${t.common}</h2><p class="um-tag">${t.commonSub}</p></div></div><h3>${t.forts}</h3><p class="um-none">${o.commonNote}</p><div class="um-g">${FORT_CARDS.filter((k) => !FORT_FACTION[k]).map(card).join('')}</div><h3>${t.tac}</h3><div class="um-g">${TACTICS.map(card).join('')}</div>`;
     const own = keys.filter((k) => RESEARCH_FACTIONS[k]?.includes(p));
     const tiers = ROMAN.map((r, i) => { const ks = of(p, i + 1); return ks.length ? `<div class="um-tr"><div class="um-tl"><b>${t.tier} ${r}</b><small>${t.place(TIER_PLACES[i + 1])}</small></div><div class="um-cards">${ks.map((k) => kc(k, p)).join('')}</div></div>` : ''; }).join('');
-    return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div class="um-pn"><h2>${FACTIONS[p][l].name}</h2><p class="um-tag">${FACTIONS[p][l].tag}</p>${diff(p)}${FACTION_SOON.includes(p) ? `<em class="um-soon">${t.lock}</em>` : ''}</div><p class="um-lore">${loreHtml(LORE[p][l])}</p></div>${tiers || `<p class="um-empty">${t.nothing}</p>`}${own.length ? `<h3>${t.research}</h3><div class="um-rtree">${researchTree({ lang: l, faction: p, research: {}, study: {}, money: 1e12, live: false, factLv: 3, air: true, meth: true, sat: true })}</div>` : ''}`; // the same research tree as in the head quarters (Bene 19.12.2026)
+    const props = propsOf(p); // every faction page: properties, units, own emplacements and buildings, research (Ben 19.12.2026)
+    return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div class="um-pn"><h2>${FACTIONS[p][l].name}</h2><p class="um-tag">${FACTIONS[p][l].tag}</p>${diff(p)}${FACTION_SOON.includes(p) ? `<em class="um-soon">${t.lock}</em>` : ''}</div><p class="um-lore">${loreHtml(LORE[p][l])}</p></div>${props.length ? `<h3>${o.props}</h3><div class="um-props">${props.map((x) => `<span>${x}</span>`).join('')}</div>` : ''}<h3>${o.units}</h3>${tiers || `<p class="um-empty">${t.nothing}</p>`}<h3>${o.own}</h3>${ownHtml(p)}${own.length ? `<h3>${t.research}</h3><div class="um-rtree">${researchTree({ lang: l, faction: p, research: {}, study: {}, money: 1e12, live: false, factLv: 3, air: true, meth: true, sat: true })}</div>` : ''}`; // the same research tree as in the head quarters (Bene 19.12.2026)
   };
-  const tile = (p) => `<button type="button" class="um-tile um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}"><span class="um-tl-logo">${logo(p)}</span><b>${label(p)}</b></button>`; // only logo and name (Bene 19.12.2026)
+  const tile = (p) => `<button type="button" class="um-tile${p === 'common' ? ' um-wide' : ''} um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}"><span class="um-tl-logo">${logo(p)}</span><b>${label(p)}</b></button>`; // only logo and name (Bene 19.12.2026)
   const tab = (p) => `<button type="button" class="um-tab um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}" title="${label(p)}">${logo(p)}<span>${label(p)}</span></button>`;
   el.innerHTML = `<header><button type="button" class="um-back" hidden>‹ ${t.back}</button><h2>${t.title}</h2><nav class="um-tabs" hidden>${PAGES.map(tab).join('')}</nav><button type="button" class="um-x">${t.close} ✕</button></header><div class="um-stage"><div class="um-page um-land"><p class="um-pick">${t.pick}</p><div class="um-tiles">${PAGES.map(tile).join('')}</div></div><button type="button" class="um-arrow um-prev" hidden aria-label="‹"><i>‹</i><span></span></button><button type="button" class="um-arrow um-next" hidden aria-label="›"><i>›</i><span></span></button></div><div class="um-hint" hidden>${t.keysHint} · ${t.mouseHint}</div><div id="um-tip" hidden></div>`;
   const stage = el.querySelector('.um-stage'), tip = el.querySelector('#um-tip'), hint = el.querySelector('.um-hint');

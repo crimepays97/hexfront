@@ -18,7 +18,10 @@ const KINDS = [
 ];
 const kindOf = (i) => KINDS.find((k) => i <= k.max);
 // the muzzle flash of a small weapon (taken from the units: shot-fx.js leaves e.lastMz on a unit when it ignites a flash)
-const MZ = { peak: 0.35, dist: 1.2, tau: 0.045, life: 0.16, color: 0xffc47a };
+// a rifle shot is a small, short glint: reach about 1.5 soldier lengths (a soldier is 0.35 world units = 35 field units), so it never lights a facade
+// or washes the team colour of the soldiers around it (picture check 18.12.2026: the first values, 0.35 / 1.2, lit a whole street yellow)
+const MZ = { peak: 0.04, dist: 0.6, tau: 0.03, life: 0.1, color: 0xffb870 };
+const MZ_SCALE = { grb: 0.7, bos: 0.6, gue: 0.8, ak: 1, rsn: 1.2, tec: 1.2, mg: 1.5, mgx: 1.5, dro: 1.2, vos: 1.4, mini: 1.8, tgr: 1.8, apc: 1.8, btr: 1.8, pkr: 1.8 }; // graded by weapon (shot-fx.js GUNS), unknown = 1
 const NO_MZ = new Set(['kol', 'zar', 'shm', 'mas', 'plz', 'mor', 'jav', 'rkt', 'rpg', 'pzf', 'pak', 'flame', 'mol']); // big guns and tubes: their own flash light / backblast
 const GLOW_COLOR = 0xff8a3c;
 const hash = (n) => { let h = (n ^ 0x9e3779b9) >>> 0; h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0; h = Math.imul(h ^ (h >>> 12), 0x297a2d39) >>> 0; return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
@@ -68,7 +71,8 @@ register('dyn-light', {
     for (const [e, m] of st.mz) {
       const age = (now - m.t0) / 1000; if (age > MZ.life) { st.mz.delete(e); continue; }
       const d = camP.distanceTo(m.p), prio = Math.min(1.5, Math.max(0.25, 8 / Math.max(d, 0.1)));
-      L.claim(e, m.p, MZ.color, MZ.peak * (0.8 + 0.4 * hash(m.seed)) * Math.exp(-age / MZ.tau), MZ.dist, prio);
+      const sc = MZ_SCALE[e.mzKey] ?? 1;
+      L.claim(e, m.p, MZ.color, MZ.peak * sc * (0.8 + 0.4 * hash(m.seed)) * Math.exp(-age / MZ.tau), MZ.dist * (0.8 + 0.2 * sc), prio);
     }
     // 3. afterglow of the big flashes: it burns down with a little flicker
     for (let i = st.glows.length - 1; i >= 0; i--) {

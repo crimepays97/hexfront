@@ -12,7 +12,7 @@ const ALL = ["smoke"], solo = process.env.OTHERS === "0";
 const POS = [1900, 2200]; // open desert, a burning wreck with a second fire next to it
 const VIEWS = {
   smoke: {
-    wreck: { n: 60, zoom: 12, tilt: 0.3, at: "wreck", war: 1, pos: POS, dy: -40 }, "wreck-side": { n: 60, zoom: 9, tilt: 0.16, yaw: 1.0, at: "wreck", war: 1, pos: POS },
+    wreck: { n: 60, zoom: 18, tilt: 0.3, at: "wreck", war: 1, pos: POS, dy: -40 }, "wreck-side": { n: 60, zoom: 9, tilt: 0.16, yaw: 1.0, at: "wreck", war: 1, pos: POS },
     column: { n: 60, zoom: 4.5, tilt: 0.28, at: "wreck", war: 1, pos: POS, dy: -250 }, "column-low": { n: 60, zoom: 4, tilt: 0.12, yaw: 0.5, at: "wreck", war: 1, pos: POS, dy: -150 },
     sun: { n: 60, zoom: 5, tilt: 0.2, yaw: "sun", at: "wreck", war: 1, pos: POS }, vehicle: { n: 60, zoom: 11, tilt: 0.3, at: "kol", war: 1 }, fire: { n: 60, zoom: 11, tilt: 0.28, at: "fire", war: 1, pos: POS }, wide: { n: 60, x: 2500, y: 2200, zoom: 2.2, war: 1, pos: POS },
   },

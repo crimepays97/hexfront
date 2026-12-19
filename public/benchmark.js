@@ -1,30 +1,31 @@
 // benchmark.js - the graphics benchmark of the main menu ("Grafik testen"). AAA graphics point 19.
 // Runs a fixed scene (the menu show of menu-demo.js, seed and factions pinned, same orders) one after the other in the three levels
-// (Performance, Normal, HQ: about 1 s warm-up + 1.8 s measuring each, in all under 10 s), measures the frame gaps with requestAnimationFrame,
-// and shows which level holds its frame time goal (gfx-bench-logic.js judges). The level is NEVER changed without a click: after the run the level from before is back,
+// (Performance, Normal, HQ: about 0.8 s warm-up + 1.5 s measuring each, in all about 7 s, about 10 s with the one-off hitches of the first HQ start), measures the WORK per frame (not the gap between frames:
+// the browser caps the gap at the 60 Hz of the display, so every level would show 16.7 ms), and shows which level holds its goal (gfx-bench-logic.js judges).
+// Work per frame = the time the game's own requestAnimationFrame callback takes (simulation, scene, draw calls) plus gl.finish() (waits for the GPU). The level is NEVER changed without a click: after the run the level from before is back,
 // unless the player clicks "Uebernehmen". Aborts without a verdict when the tab goes to the background (document.hidden, visibilitychange) or a frame gap is conspicuously long.
 import { DEMO } from './menu-demo.js';
 import { currentLevel, setLevel, gfxLang, loadGfxCss } from './gfx-menu.js';
-import { LEVELS, WARM_MS, WARM_MAX_MS, STALL_MS, MEASURE_MS, RUN_MAX_MS, TARGET_P95_MS, MAX_GAP_MS, summarize, chooseLevel } from './gfx-bench-logic.js';
+import { LEVELS, WARM_MS, WARM_MAX_MS, STALL_MS, MEASURE_MS, RUN_MAX_MS, TARGET_P95_MS, HITCH_MS, HITCH_BUDGET_MS, MAX_GAP_MS, summarize, chooseLevel } from './gfx-bench-logic.js';
 
 const KEY = 'wf_gfx_bench';
 const TEXT = {
   de: {
-    btn: 'Grafik testen', tip: 'Misst in unter 10 Sekunden, welche Grafik-Stufe dein Rechner hält', last: 'Letzter Test', rec1: 'empfohlen',
+    btn: 'Grafik testen', tip: 'Misst in etwa 10 Sekunden, welche Grafik-Stufe dein Rechner hält', last: 'Letzter Test', rec1: 'empfohlen',
     lv: { perf: 'Performance', normal: 'Normal', hq: 'HQ' }, runTitle: 'Grafik wird getestet', step: (i, n, ph) => 'Stufe ' + i + ' von 3: ' + n + ' · ' + ph, warm: 'Aufwärmen', meas: 'Messen',
     hint: 'Bitte dieses Fenster im Vordergrund lassen. Deine Einstellung bleibt, wie sie ist.', cancel: 'Abbrechen',
     resTitle: 'Ergebnis Grafik-Test', rec: (n) => 'Empfohlen: ' + n, none: 'Keine Empfehlung', cols: ['Stufe', 'Median', 'p95', 'Ruckler'],
-    goal: (ms) => 'Ziel: p95 ≤ ' + ms + ' ms für Normal und HQ.', now: (n) => 'Eingestellt ist: ' + n + '. Das ändert sich erst mit „Übernehmen“.',
+    goal: (ms) => 'Gemessen wird die Rechenzeit je Bild. Ziel für Normal und HQ: p95 ≤ ' + ms + ' ms und keine Ruckler.', now: (n) => 'Eingestellt ist: ' + n + '. Das ändert sich erst mit „Übernehmen“.',
     apply: 'Übernehmen', already: 'Schon aktiv', close: 'Schließen', again: 'Nochmal testen',
     why: { hidden: 'Das Fenster war im Hintergrund, der Browser drosselt dann die Bildrate. Bitte noch einmal testen und das Fenster vorne lassen.', gap: 'Der Browser hat Bilder angehalten (ein Bildabstand von über ' + MAX_GAP_MS / 1000 + ' s). Bitte noch einmal testen.', few: 'Es kamen zu wenige Bilder zusammen, um etwas zu beurteilen. Bitte noch einmal testen.', nan: 'Die Messung war unbrauchbar. Bitte noch einmal testen.', missing: 'Die Messung war unvollständig. Bitte noch einmal testen.', time: 'Der Test hat zu lange gebraucht und wurde beendet.', demo: 'Die Vorführung im Menü läuft nicht, der Test hat keine feste Szene.' },
     abortTitle: 'Test abgebrochen',
   },
   en: {
-    btn: 'Test graphics', tip: 'Measures in under 10 seconds which graphics level your computer can hold', last: 'Last test', rec1: 'recommended',
+    btn: 'Test graphics', tip: 'Measures in about 10 seconds which graphics level your computer can hold', last: 'Last test', rec1: 'recommended',
     lv: { perf: 'Performance', normal: 'Normal', hq: 'HQ' }, runTitle: 'Testing graphics', step: (i, n, ph) => 'Level ' + i + ' of 3: ' + n + ' · ' + ph, warm: 'Warming up', meas: 'Measuring',
     hint: 'Please keep this window in the foreground. Your setting stays as it is.', cancel: 'Cancel',
     resTitle: 'Graphics test result', rec: (n) => 'Recommended: ' + n, none: 'No recommendation', cols: ['Level', 'Median', 'p95', 'Stutters'],
-    goal: (ms) => 'Goal: p95 ≤ ' + ms + ' ms for Normal and HQ.', now: (n) => 'Currently set: ' + n + '. This only changes when you click “Apply”.',
+    goal: (ms) => 'Measured is the work time per frame. Goal for Normal and HQ: p95 ≤ ' + ms + ' ms and no stutters.', now: (n) => 'Currently set: ' + n + '. This only changes when you click “Apply”.',
     apply: 'Apply', already: 'Already active', close: 'Close', again: 'Test again',
     why: { hidden: 'The window was in the background, so the browser throttles the frame rate. Please test again and keep the window in front.', gap: 'The browser held back frames (a gap of more than ' + MAX_GAP_MS / 1000 + ' s between two frames). Please test again.', few: 'Too few frames came in to judge anything. Please test again.', nan: 'The measurement was unusable. Please test again.', missing: 'The measurement was incomplete. Please test again.', time: 'The test took too long and was stopped.', demo: 'The show in the menu is not running, so the test has no fixed scene.' },
     abortTitle: 'Test aborted',
@@ -58,7 +59,31 @@ export function mountBenchButton(startEl) {
 }
 
 let running = false;
-const nextFrame = () => new Promise((res) => requestAnimationFrame(res));
+let rawRaf = null; // the browser's own requestAnimationFrame, saved while the probe is installed
+const nextFrame = () => new Promise((res) => (rawRaf || requestAnimationFrame)(res));
+
+/** The work probe: wraps window.requestAnimationFrame for the length of the test, so that every callback of the game (game.js loop) is timed: callback + gl.finish().
+ *  Callbacks of the same display frame (same timestamp) add up to one value in `probe.work`. Our own waiting uses the unwrapped function (`nextFrame`). */
+const probe = { on: false, work: [], ts: -1, sum: 0, gl: null };
+function probeFlush() { if (probe.ts >= 0) probe.work.push(probe.sum); probe.ts = -1; probe.sum = 0; }
+function installProbe() {
+  const cv = document.getElementById('cv');
+  probe.gl = cv ? (cv.getContext('webgl2') || cv.getContext('webgl')) : null; // the game's context (the canvas has one already, so none is created here)
+  probe.on = true; probe.work = []; probe.ts = -1; probe.sum = 0;
+  rawRaf = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (cb) => rawRaf((ts) => {
+    const t0 = performance.now();
+    try { cb(ts); } finally {
+      if (probe.gl) probe.gl.finish();
+      if (ts !== probe.ts) probeFlush();
+      probe.ts = ts; probe.sum += performance.now() - t0;
+    }
+  });
+}
+function removeProbe() {
+  if (rawRaf) window.requestAnimationFrame = rawRaf;
+  rawRaf = null; probe.on = false; probe.gl = null;
+}
 
 /** Pins the show: same seed and factions at every start (hook `DEMO.pin` in menu-demo.js), then plays the first part ahead at once (at most 400 ms) so every level starts in a populated field. */
 function freshScene() {
@@ -68,12 +93,12 @@ function freshScene() {
   while (DEMO.b && DEMO.acc > 1 / 60 && performance.now() - t0 < 400) DEMO.step(0);
 }
 
-/** Runs one level: warm-up, then the measuring window. Resolves to the frame gaps (ms) or null when aborted (st.abort says why). */
+/** Runs one level: warm-up, then the measuring window. Resolves to the work per frame (ms) or null when aborted (st.abort says why). */
 async function oneLevel(level, st) {
   setLevel(level, false);
   freshScene();
   const t = T();
-  let last = await nextFrame(), start = last, stallAt = last, gaps = [], phase = 'warm', mStart = 0;
+  let last = await nextFrame(), start = last, stallAt = last, phase = 'warm', mStart = 0, from = 0, hitchMs = 0;
   for (;;) {
     const ts = await nextFrame();
     if (st.abort) return null;
@@ -83,13 +108,14 @@ async function oneLevel(level, st) {
     if (phase === 'warm') {
       if (d > STALL_MS) stallAt = ts;
       const el = ts - start;
-      if (el >= WARM_MS && (ts - stallAt > 250 || el >= WARM_MAX_MS)) { phase = 'meas'; mStart = ts; }
+      if (el >= WARM_MS && (ts - stallAt > 250 || el >= WARM_MAX_MS)) { phase = 'meas'; mStart = ts; probeFlush(); from = probe.work.length; }
       st.set(st.base + Math.min(WARM_MS, el) / (WARM_MS + MEASURE_MS) * st.share, t.step(st.i + 1, t.lv[level], t.warm));
     } else {
-      gaps.push(d);
-      const el = ts - mStart;
+      if (d >= MAX_GAP_MS) { st.abort = 'gap'; return null; } // the browser froze the page: nothing to measure
+      if (d >= HITCH_MS) hitchMs += d; // a one-off hitch (compile, first load) is left out by summarize() and does not use up the window
+      const el = ts - mStart - hitchMs;
       st.set(st.base + (WARM_MS + Math.min(MEASURE_MS, el)) / (WARM_MS + MEASURE_MS) * st.share, t.step(st.i + 1, t.lv[level], t.meas));
-      if (el >= MEASURE_MS) return gaps;
+      if (el >= MEASURE_MS || ts - mStart >= MEASURE_MS + HITCH_BUDGET_MS) { probeFlush(); return probe.work.slice(from); }
     }
   }
 }
@@ -121,6 +147,7 @@ async function startBench(startEl, onDone) {
   const times = {};
   let ok = true;
   try {
+    installProbe();
     if (document.hidden) st.abort = 'hidden';
     for (let i = 0; i < LEVELS.length && !st.abort; i++) {
       st.i = i; st.base = i / LEVELS.length;
@@ -133,6 +160,7 @@ async function startBench(startEl, onDone) {
   finally {
     document.removeEventListener('keydown', onKey, true);
     document.removeEventListener('visibilitychange', onVis);
+    removeProbe();
     setLevel(prev, false); // the level from before is back, whatever happened
     delete DEMO.pin;
     delete document.body.dataset.gfxbench;

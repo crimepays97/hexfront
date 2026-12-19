@@ -90,6 +90,11 @@ for (const fx of which === "all" ? ALL : which.split(",")) {
     await page.evaluate((fx) => window.__hqfx.enable(fx, true), fx);
     await page.waitForTimeout(v.war ? 3000 : 1600);
     await save(`${dir}/${name}-after.jpg`);
+    if (fx === "dof") { // sharpness in the middle of the picture: mean gradient with the effect on, as a share of the value with it off
+      const grad = async (f) => { const { data, info } = await sharp(f).extract({ left: 600, top: 300, width: 400, height: 300 }).greyscale().raw().toBuffer({ resolveWithObject: true }); let g = 0; for (let y = 0; y < info.height - 1; y++) for (let x = 0; x < info.width - 1; x++) { const i = y * info.width + x; g += Math.abs(data[i + 1] - data[i]) + Math.abs(data[i + info.width] - data[i]); } return g / (info.width * info.height); };
+      const a = await grad(`${dir}/${name}-before.jpg`), b = await grad(`${dir}/${name}-after.jpg`), share = a > 0 ? b / a : 1;
+      console.log("dof sharpness middle", name, (100 * share).toFixed(1), "% of the value without the effect"); if (share < 0.9) { console.log("FAIL dof", name, "middle below 90 %"); errors.push("dof middle sharpness " + name); }
+    }
     console.log(fx, name, JSON.stringify(info));
   }
 }

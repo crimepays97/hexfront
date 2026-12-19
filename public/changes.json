@@ -3,6 +3,65 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "ochotnik-tier2",
+      "status": "test",
+      "version": 466,
+      "theme": "Krasny Vektor",
+      "icon": "🎯",
+      "title": "Ochotnik: Tier II, 200.000, Elite-Scharfschützen-Look",
+      "what": "Der Ochotnik kostet 200.000 statt 180.000 und ist Tier II (belegt 3 statt 1 Bestellplatz), damit er nicht so oft gebaut werden kann. Sein Modell hat einen Tarnumhang über Schultern und Rücken, ein helles Gesichtstuch und Stoffstreifen am Gewehr, die Pelzmütze und der rote Schal bleiben.",
+      "try": "Als Krasny Vektor Ochotnik bestellen: er steht in der Leiste unter Tier II und zieht 3 Plätze ab. In der Einheitenübersicht (Krasny Vektor) steht er jetzt in Tier II.",
+      "why": "Ben: der Ochotnik soll seltener gebaut werden und mehr wie ein Elite-Scharfschütze aussehen, ähnlich dem Elitesoldaten, aber eigenständig.",
+      "details": [
+        "Preis 200.000 (vorher 180.000), Tier II (vorher Tier I).",
+        "Das Aussehen hat die KI entworfen und nur im kleinen Kartenbild geprüft, noch nicht im Spiel am Feld."
+      ],
+      "commits": [],
+      "created": "2026-12-19T14:57:02+01:00",
+      "updated": "2026-12-19T14:57:02+01:00"
+    },
+    {
+      "id": "hq-feuer-nacharbeit",
+      "status": "test",
+      "version": 465,
+      "theme": "Optionen",
+      "icon": "✨",
+      "title": "Feuer neu, HQ-Effekte nachgebessert",
+      "what": "Feuer und Flammen sehen in allen Modi außer Performance neu aus (Wrack, brennendes Fahrzeug, Molotow, Flammenstrahl, Bodenfeuer, Lagerfeuer, Feuerstellen). Im HQ-Modus sind Explosionen, Fahrzeug-Lack, Schärfentiefe, Linse, Sonnenstrahlen, Schusslicht, Ölfleck und Staub nachgebessert. Der Grafik-Test trennt jetzt die drei Stufen.",
+      "try": "Bot-Spiel starten, oben rechts „HQ“ wählen. Einen Panzer verlieren und nah heranzoomen (Feuer, Rauch, Ölfleck). Molotow-Werfer und Scorcher schießen lassen. Im Hauptmenü unten rechts „Grafik testen“ drücken. Dasselbe in „Normal“ ansehen.",
+      "why": "Ben: Mängel aus der Bildabnahme vom 18.12. beheben, Feuer war hässlich.",
+      "details": [
+        "Neuer Baustein flame-kit.js; im Performance-Modus bleibt das Feuer wie vorher",
+        "Schärfentiefe: Bildmitte scharf, in der Folgen-Ansicht aus",
+        "Grafik-Test: höchste Stufe mit p95 bis 14 ms und ohne Ruckler (von der KI gewählt)",
+        "Bildkante bei nahem Zoom kam von den Wolkenschatten (cloud-shade.js)",
+        "Offen: Atombombe, Kasten am Ziel des Flammenstrahls, Staub beim Einschlag"
+      ],
+      "commits": [],
+      "history": [],
+      "created": "2026-12-19T11:25:59.895Z",
+      "updated": "2026-12-19T11:25:59.895Z"
+    },
+    {
+      "id": "einheitenuebersicht-fraktionen-gleich",
+      "status": "test",
+      "version": 464,
+      "theme": "Oberfläche",
+      "icon": "🗂️",
+      "title": "Einheitenübersicht: alle Fraktionsseiten gleich, eigene Befestigungen und Gebäude dabei",
+      "what": "Jede Fraktionsseite hat dieselben vier Blöcke in derselben Reihenfolge: Eigenschaften, Einheiten, Eigene Befestigungen und Gebäude, Forschung. Neu sind die Eigenschaften als Zahlen und der Block mit dem, was nur diese Fraktion setzen oder bauen kann, mit allen Werten.",
+      "try": "Hauptmenü, Einheiten, Rebellen: unter den Einheiten stehen jetzt Tunnel und Großer Tunnelausgang mit ihren Werten. Kartell: Drogenlabor mit allen drei Stufen, Boss-SUV und Boss-Unterschlupf. Terra Firma und Krasny Vektor zeigen den Block mit dem Hinweis, dass sie keine eigenen haben. Seite „Für alle“ zeigt nur noch, was jede Fraktion setzen darf.",
+      "why": "Ben: die besonderen Befestigungen der Rebellen waren in der Übersicht nicht sichtbar, die Fraktionsseiten sollen einheitlich aufgebaut sein.",
+      "details": [
+        "Eigenschaften kommen aus den Fraktionswerten im Spiel (`MODS` in `factions.js`): zum Beispiel Rebellen +100 Reichweite und 2 Start-Arbeiter, Kartell keine Arbeiter und +2.000 $/s, Krasny Vektor Arbeiter 250 statt 400 $/s.",
+        "Tunnel und Großer Tunnelausgang sind nicht mehr unter „Für alle“, sondern bei den Rebellen.",
+        "Die Texte zu Boss-SUV und Boss-Unterschlupf hat die KI geschrieben, die Zahlen kommen aus dem Spiel."
+      ],
+      "commits": [],
+      "created": "2026-12-19T14:16:27+01:00",
+      "updated": "2026-12-19T14:16:27+01:00"
+    },
+    {
       "id": "ranking",
       "status": "live",
       "version": 420,
@@ -5081,7 +5140,7 @@
       "history": [
         {
           "id": "abspann-sieger-sofort",
-          "version": 466,
+          "version": 467,
           "theme": "Abspann",
           "icon": "🏆",
           "title": "Sieger sofort gekürt",
@@ -5092,7 +5151,7 @@
         },
         {
           "id": "punkte-wieder-voll",
-          "version": 465,
+          "version": 467,
           "theme": "Spielregeln",
           "icon": "🎯",
           "title": "Punkte wieder voll",
@@ -5103,7 +5162,7 @@
         },
         {
           "id": "boss-versteck-ziel",
-          "version": 464,
+          "version": 467,
           "theme": "Kartell",
           "icon": "🏚",
           "title": "Boss-Versteck wird beschossen",

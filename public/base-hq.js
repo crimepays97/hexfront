@@ -7,6 +7,7 @@
 //   freedom Rebellen       a tunnel mouth in a mound of earth, sandbags and all kinds of stuff in front
 import * as THREE from 'three';
 import { parts, PAL } from './model-parts.js';
+import { flameAnchor } from './flame-kit.js';
 
 /** Where the head quarters stand (the same numbers as YARD / WORKS in rt.js, in field units) and how big they may be. */
 export { HQ_AT as HQ } from './rt.js';
@@ -191,7 +192,7 @@ function cartel({ P, A, fx, machine, S, mat, tm }) {
 }
 
 // ======================================================================= Rebellen: a tunnel as a shelter, with everything in front of it
-function freedom({ P, A, fx }) {
+function freedom({ P, A, fx, S, machine }) {
   P.bev(0, 0, 300, 540, 0, 2, K.EARTH_L); // beaten earth
   for (const s of [-1, 1]) P.box(s * 148, 0, 4, 536, 2, 1.2, A);
   // the mound with the tunnel mouth in its front face
@@ -229,7 +230,7 @@ function freedom({ P, A, fx }) {
   P.tube([-60, 40, 108], [-60, 40, 178], 1.3, 0.7, K.STEEL, 6); for (let i = 0; i < 3; i++) P.box(-60, 40, 0.8, 16 - i * 4, 130 + i * 16, 0.8, K.STEEL);
   // the flag on top of the mound, a fire with a cooking pot in front, ropes of laundry
   P.tube([-52, -50, 100], [-52, -50, 168], 1.3, 0.9, K.WOODD, 6); fx.flag(-52, -50, 166, 34, 21, 0, 0.9);
-  P.disc(70, 40, 2, 2, 8, K.ROCK, 8); P.disc(70, 40, 4, 1.4, 5, K.BLACK, 8); fx.pulse(70, 40, 5, 5, 10, '#ff9d3a', 0.4); P.disc(70, 40, 9, 5, 4, K.STEEL_D, 8);
+  P.disc(70, 40, 2, 2, 8, K.ROCK, 8); P.disc(70, 40, 4, 1.4, 5, K.BLACK, 8); fx.pulse(70, 40, 4, 5, 4, '#ff6a1a', 0.4); machine((at) => { const m = new THREE.Object3D(); m.position.set(70 * S, 4 * S, 40 * S); at.add(m); flameAnchor(m, 6 * S, 1); return () => {}; }); // the embers, and the flames of flame-kit.js over them P.disc(70, 40, 9, 5, 4, K.STEEL_D, 8);
   P.tube([112, -30, 4], [112, -30, 34], 0.8, 0.8, K.WOODD, 5); P.tube([130, -30, 4], [130, -30, 34], 0.8, 0.8, K.WOODD, 5); P.box(121, -30, 20, 0.5, 30, 0.5, K.BLACK);
   for (const [dx, c] of [[-5, '#b9b49a'], [3, '#6c7a5a'], [10, '#8a6a3c']]) P.box(121 + dx, -30, 4, 0.5, 20, 10, c);
 }
