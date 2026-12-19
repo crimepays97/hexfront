@@ -11,9 +11,10 @@ Auftrag von Ben, 19.12.2026: „Kannst du danach mal alle Menü-Unterpunkte und 
 | Seite | Befund |
 |---|---|
 | Startseite | angepasst: einspaltig, Goldknopf, 2×2-Leiste (V488) |
-| Alle Einheiten (Übersicht) | Fraktionskarten laufen rechts über den Rand |
-| Flaggen-Designer | Breitbild-Aufbau (Formen, Ebenen, Farben, Speicherplätze nebeneinander), rechts abgeschnitten |
-| Neuigkeiten, Statistik, Rangliste, Tutorial, Forschung, Endbildschirm, Spiel | noch nicht geprüft |
+| Alle Einheiten (Übersicht, Fraktionsseiten) | war: Fraktionskarten über den Rand. Jetzt: 2 Spalten, kleinere Köpfe, Karten halbbreit, Tabs in eigener Zeile (gemacht, 19.12.) |
+| Flaggen-Designer | war: Breitbild-Aufbau rechts abgeschnitten. Jetzt: einspaltig, Zeichenfläche oben festgehalten, Tippflächen 40 px (gemacht, 19.12.) |
+| Neuigkeiten, Statistik, Rangliste | geprüft bei 390×800, passen ohne Änderung |
+| Tutorial, Forschung, Endbildschirm, Spiel | folgt mit dem Spiel-Teil |
 
 ## 2. Plan
 
@@ -25,3 +26,4 @@ Auftrag von Ben, 19.12.2026: „Kannst du danach mal alle Menü-Unterpunkte und 
 ## 3. Stand
 
 - 19.12.2026: Paket angelegt, Erstbefund (Einheiten, Flaggen-Designer laufen über).
+- 19.12.2026: Menüseiten (Einheiten, Flaggen-Designer) angepasst, Neuigkeiten/Statistik/Rangliste geprüft. Offen: Spiel-UI, Forschung, Endbildschirm, Touch-Bedienung.

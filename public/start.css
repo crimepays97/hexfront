@@ -491,3 +491,50 @@ body.menu #hud{z-index:12}
 @media (prefers-reduced-motion:reduce){#start .st-g>button.st-c:nth-of-type(1)::before{animation:none;display:none}}
 
 @media (max-width:760px){html #start .st-bench{position:static !important;justify-content:center;margin:14px 0 0;width:100%}#start{padding-bottom:40px}}
+
+/* ===== Handy und Tablet hochkant (Paket mobile-bedienung): Alle Einheiten ===== */
+@media (max-width:760px){
+  #units header{gap:10px;padding:8px 12px;flex-wrap:wrap}
+  #units h2{font-size:18px;letter-spacing:.12em}
+  #units .um-x,#units .um-back{padding:10px 14px;font-size:14px;min-height:44px}
+  #units .um-tabs{justify-content:flex-start;flex:1 1 100%;order:3;padding-bottom:4px}
+  #units .um-tab{min-height:44px;flex:none}
+  #units .um-page{padding:14px 12px 40px}
+  #units .um-pick{font-size:16px;text-align:center}
+  #units .um-tiles{grid-template-columns:1fr 1fr;gap:10px}
+  #units .um-tile{padding:18px 8px 16px;gap:8px}
+  #units .um-tl-logo .fc-logo{width:72px;height:72px}
+  #units .um-tile b{font-size:17px}
+  #units .um-tile small{font-size:12px;min-height:0}
+  #units .um-tile.um-wide{padding:12px;gap:12px}
+  #units .um-ph{gap:14px;margin-bottom:16px}
+  #units .um-pl .fc-logo{width:72px;height:72px}
+  #units .um-ph h2{font-size:24px}
+  #units .um-lore{flex:1 1 100%;font-size:15px}
+  #units .um-tr{grid-template-columns:1fr;gap:8px;padding:12px 0}
+  #units .um-cards{gap:10px}
+  #units .um-k{width:calc(50% - 5px);box-sizing:border-box}
+  #units .um-k .um-pic{height:84px}
+  #units .um-rg,#units .um-g{grid-template-columns:1fr}
+  #units .um-og .um-c{width:100%;box-sizing:border-box}
+  #units .um-page h3{font-size:16px;margin:20px 0 10px}
+}
+@media (max-width:760px){#units .um-hint{display:none}}
+
+/* ===== schmal: Flaggen-Designer ===== */
+@media (max-width:760px){
+  #fdz header{gap:10px;padding:8px 12px;flex-wrap:wrap}
+  #fdz h2{font-size:18px;letter-spacing:.1em}
+  #fdz .fz-x{min-height:44px;padding:10px 14px;font-size:14px}
+  #fdz .fz-hs{margin:0 0 0 auto;flex-wrap:wrap}
+  #fdz .fz-body{grid-template-columns:1fr;gap:10px;padding:0 12px 24px}
+  #fdz .fz-body>section:nth-child(2){order:-1;position:sticky;top:0;z-index:2;background:#141b22;padding-top:8px}
+  #fdz section{overflow:visible}
+  #fdz .fz-cv canvas{max-width:100%}
+  #fdz button{min-height:40px;font-size:14px}
+  #fdz .fz-sh{grid-template-columns:repeat(6,1fr)}
+  #fdz .fz-ly{max-height:30vh}
+  #fdz .fz-s{grid-template-columns:84px 1fr}
+  #fdz input[type=range]{min-height:32px}
+  #fdz .fz-pc{width:150px}
+}
