@@ -236,3 +236,10 @@ body:has(#scorebox:not([hidden])) #wspect{top:150px}
 #scorebox .sc-track{background:rgba(255,238,190,.12)}
 #console .c-head{cursor:grab}
 #console.dragging{cursor:grabbing}
+
+/* quick sell under oil / microchips (Ben 19.12.2026): small flat button in the look of the bar buttons */
+#oilbox .rqs{display:block;width:100%;margin-top:4px;padding:3px 2px;font:700 9.5px/1.2 inherit;font-family:inherit;white-space:nowrap;overflow:hidden;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;color:#f1dfb4;background:linear-gradient(180deg,#4c4028,#392f1d 52%,#2d2517);border:1px solid #75623a;border-radius:0}
+#oilbox .rqs:hover:not(:disabled){border-color:#e3cd94;filter:brightness(1.15)}
+#oilbox .rqs:active:not(:disabled){transform:translateY(1px)}
+#oilbox .rqs:disabled{cursor:default;opacity:.45}
+#oilbox .rqs[hidden]{display:none}
