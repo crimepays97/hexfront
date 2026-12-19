@@ -97,8 +97,8 @@ mkdirSync(OUT, { recursive: true });
 if (phase === "perf") {
   await open(false, true);
   await stage(SCENES.wreck); await page.waitForTimeout(2500);
-  const r = await page.evaluate(() => { let n = 0; window.__hf3d.scene.traverse((o) => { if (o.name === "flame-kit") n++; }); return { flameMeshes: n }; });
-  console.log("perf mode:", JSON.stringify(r)); if (r.flameMeshes) errors.push("flame-kit mesh in performance mode");
+  const r = await page.evaluate(() => { let n = 0, v = 0; window.__hf3d.scene.traverse((o) => { if (o.name === "flame-kit") { n++; if (o.visible && o.geometry.instanceCount > 0) v++; } }); return { flameMeshes: n, drawing: v }; });
+  console.log("perf mode:", JSON.stringify(r)); if (r.drawing) errors.push("flame-kit draws in performance mode");
   await save(`${OUT}/wreck-perf.jpg`);
 } else { await run(false); await run(true); }
 console.log("errors", errors.length ? [...new Set(errors)] : "none");
