@@ -64,9 +64,9 @@ export const scrapPrice = (key) => SCRAP_PRICE[key] ?? 0;
 /** What a side pays for a unit card: its faction can give a discount (a faction mod or the Rebels' research: 20 %, money and chips). The base price stays in cardPrice/chipPrice. */
 export const RECRUIT = 0.85; // the Rebels' research 'recruit': every unit card 15 % cheaper, in money, chips and scrap (concept 18.12.2026: was 20 % for 300,000, now 15 % for 500,000)
 const cut = (key, res) => (res?.recruit ? RECRUIT : 1);
-/** Weapons factory (res.fd = its level): every ground vehicle card (not infantry, not air) costs 5 % less per level; airfield (res.ad = its level): every air unit (planes, helicopters) 5 % less per level; no tiers (Bene 19.12.2026 later); money, chips and scrap alike (Ben 19.12.2026: first money only). */
+/** Vehicle factory (res.fd = its level): every ground vehicle card (not infantry, not air) costs 5 % less per level; airfield (res.ad = its level): every air unit (planes, helicopters) 5 % less per level; no tiers (Bene 19.12.2026 later); money, chips and scrap alike (Ben 19.12.2026: first money only). */
 const factCut = (key, res) => (UNITS[key] && !UNITS[key].air && res?.fd ? 1 - 0.05 * res.fd : 1) * (UNITS[key]?.air && res?.ad ? 1 - 0.05 * res.ad : 1);
-/** The discount of the weapons factory and the airfield on a card, in whole percent (0, 5, 10, 15 ...): shown green next to the price. */
+/** The discount of the vehicle factory and the airfield on a card, in whole percent (0, 5, 10, 15 ...): shown green next to the price. */
 export const buildDiscount = (key, res) => Math.round((1 - factCut(key, res)) * 100);
 export const unitPrice = (key, fac, res) => Math.round(cardPrice(key) * facMods(fac).disc * cut(key, res) * factCut(key, res));
 export const unitScrap = (key, fac, res) => fac !== 'freedom' ? 0 : Math.round(scrapPrice(key) * facMods(fac).disc * cut(key, res) * factCut(key, res) * (res?.koenige && SCRAP_VEH.has(key) ? 0.75 : 1)); // 'koenige' (Schrottkönige): vehicle cards 25 % less scrap

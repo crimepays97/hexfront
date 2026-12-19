@@ -1,9 +1,9 @@
 /* gfx-menu.css - graphics dropdown in the toolbar (#tools), button "Grafik testen" in the main menu and the benchmark windows.
    Same look as the language menu (tablet-system.css, skin-desert.css): the colours are the toolbar's own sand tones, no cyan. */
 #gfxBox{position:relative;pointer-events:auto}
-#gfxBtn{pointer-events:auto;height:34px;padding:0 10px;font:700 13px/1 'Courier New',ui-monospace,monospace;color:#f1dfb4;white-space:nowrap;background:linear-gradient(180deg,#4c4028,#392f1d 52%,#2d2517);border:1px solid #75623a;border-radius:0;box-shadow:inset 0 1px 0 rgba(255,238,190,.24),inset 0 -2px 0 rgba(0,0,0,.38),0 1px 0 #120d06,0 3px 5px rgba(0,0,0,.42);transition:transform .08s ease-out,border-color .1s}
-#gfxBtn:hover{background:linear-gradient(180deg,#5f5032,#483b24 52%,#372d1b);border-color:#e3cd94}
-#gfxBtn:active{transform:translateY(1px);background:linear-gradient(180deg,#261f13,#332a1a);box-shadow:inset 0 2px 5px rgba(0,0,0,.65)}
+#gfxBtn,#uiResetBtn{pointer-events:auto;height:34px;padding:0 10px;font:700 13px/1 'Courier New',ui-monospace,monospace;color:#f1dfb4;white-space:nowrap;background:linear-gradient(180deg,#4c4028,#392f1d 52%,#2d2517);border:1px solid #75623a;border-radius:0;box-shadow:inset 0 1px 0 rgba(255,238,190,.24),inset 0 -2px 0 rgba(0,0,0,.38),0 1px 0 #120d06,0 3px 5px rgba(0,0,0,.42);transition:transform .08s ease-out,border-color .1s}
+#gfxBtn:hover,#uiResetBtn:hover{background:linear-gradient(180deg,#5f5032,#483b24 52%,#372d1b);border-color:#e3cd94}
+#gfxBtn:active,#uiResetBtn:active{transform:translateY(1px);background:linear-gradient(180deg,#261f13,#332a1a);box-shadow:inset 0 2px 5px rgba(0,0,0,.65)}
 #gfxBox #gfxBtn:focus-visible{outline:2px solid #ffe9a8;outline-offset:2px}
 #gfxBox #gfxMenu button:focus-visible{outline:2px solid #ffe9a8;outline-offset:-3px}
 #gfxMenu{position:absolute;right:0;top:100%;margin-top:4px;z-index:3;display:flex;flex-direction:column;min-width:160px;background:repeating-linear-gradient(0deg,rgba(255,238,190,.022) 0 1px,transparent 1px 3px),linear-gradient(180deg,#3d3321,#2b2417 55%,#211b10);border:1px solid #8a7440;border-radius:0;color:#f1dfb4;box-shadow:inset 0 1px 0 rgba(255,238,190,.2),inset 0 0 0 1px #14100a,0 2px 0 #120d06,0 10px 20px rgba(0,0,0,.5)}

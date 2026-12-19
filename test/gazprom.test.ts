@@ -1,21 +1,20 @@
 import { describe, it, expect } from "vitest";
 // @ts-ignore
-import { createRt, rtApply, rate, RT } from "../public/rt.js";
+import { createRt, rate } from "../public/rt.js";
 // @ts-ignore
 import { researchOpen } from "../public/rt-cards.js";
 
-describe("Gazprom shares (Krasny Vektor)", () => {
-  it("is open to Krasny Vektor only and costs 1,000,000 (concept 18.12.2026)", () => {
-    expect(RT.research.gazprom).toBe(1_000_000);
-    expect(researchOpen("gazprom", "krasny")).toBe(true);
-    for (const f of ["aegis", "cartel", "aurora", "freedom"]) expect(researchOpen("gazprom", f)).toBe(false);
+// The former Gazprom research is a trait of Krasny Vektor since 19.12.2026 (Ben): 800 $/s for every oil tower level, no research needed.
+describe("Krasny oil tower pays money per level (trait)", () => {
+  it("there is no Gazprom research any more", () => {
+    for (const f of ["krasny", "aegis", "cartel", "aurora", "freedom"]) expect(researchOpen("gazprom", f)).toBe(false);
   });
-  it("adds 800 $/s for every level of the oil tower", () => {
+  it("Krasny Vektor earns 800 $/s for every level of the oil tower, the others nothing", () => {
     const b = createRt(1, { factions: ["krasny", "aegis"] });
-    const before = rate(b, 0);
-    b.research[0].gazprom = true;
-    expect(rate(b, 0) - before).toBeCloseTo(800 * b.oilLv[0]);
+    expect(rate(b, 0)).toBeCloseTo(800 * b.oilLv[0]);
     b.oilLv[0] = 7;
-    expect(rate(b, 0) - before).toBeCloseTo(5600);
+    expect(rate(b, 0)).toBeCloseTo(5600);
+    b.oilLv[1] = 7;
+    expect(rate(b, 1)).toBe(rate(createRt(1, { factions: ["aegis", "aegis"] }), 1) + 0);
   });
 });

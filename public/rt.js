@@ -64,7 +64,6 @@ export const RT = {
   research: RESEARCH_BASE, // every key and its base price (research-tree.js: the price can differ per faction, researchCost)
   buildTicks: 5 * 60, // emplacements and yard buildings take 5 s to go up
   /** Money is booked every this many ticks (0.2 s). */
-  gazprom: 800, // research of Krasny Vektor: money per second for every level of the own oil tower (concept 18.12.2026: 800 for 1,000,000 with a precondition; was 1,000 for 500,000)
   payTicks: 12, // ticks: after an air strike the next one of that team waits 30 s
   gnssLock: 60 * 60, // ticks after ordering or cancelling the licence before it can be switched again
   gnssCost: 2_500, // money per second for the GNSS satellite licence (satellite station): it lifts the fog over the enemy half
@@ -97,7 +96,20 @@ export const workerPrice = (n) => {
   for (let i = 0; i < n; i++) p *= RT.workerStep; // no Math.pow: it may differ between engines
   return Math.round(p);
 };
-export const oilRate = (b, team) => RT.oilRate[b.oilLv[team]] * (b.research?.[team]?.opec ? 1.5 : 1);
+/** The factor on the oil output: the research OPEC (+50 %); where the faction has `workerOil` (Krasny Vektor) every worker adds that share and all shares are ADDED (50 workers = +100 %, with OPEC +150 %). */
+export const oilMul = (b, team) => {
+  const f = b.fac?.[team], opec = b.research?.[team]?.opec ? 0.5 : 0;
+  return f?.workerOil ? 1 + Math.min(b.workers[team], RT.maxWorkers) * f.workerOil + opec : 1 + opec;
+};
+export const oilRate = (b, team) => RT.oilRate[b.oilLv[team]] * oilMul(b, team);
+/** Money for one oil sold by this team (Krasny Vektor: 20 times). */
+export const oilPriceOf = (b, team) => RT.oilPrice * (b.fac?.[team]?.oilSell ?? 1);
+/** What one more worker brings per second in money: normally the worker pay; for a faction without money income the extra oil, sold at the oil price. */
+export const workerYield = (b, team) => {
+  const f = b.fac?.[team];
+  if (f?.workerOil) return RT.oilRate[b.oilLv[team]] * f.workerOil * oilPriceOf(b, team);
+  return RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1);
+};
 export const VEHICLE = { bab: 1, btr: 1, mas: 1, tgr: 1, apc: 1, vos: 1, hal: 1, vol: 1, lob: 1, kol: 1, zar: 1, shm: 1, mini: 1, tec: 1, dro: 1, dhe: 1, bmb: 1 }; // the units active armor hardens
 /** The key of a unit in the research rules: its card, or its weapon (soldier) or type. */
 const ukey = (u) => u.card ?? (u.t === "sol" ? u.w : u.t);
@@ -132,7 +144,7 @@ export const fortUpCost = (u) => { const lv = u.lv ?? 1; if (lv >= 3) return nul
 const WALZE = new Set(["zar", "btr", "lob", "bab"]);
 /** Oil use of a vehicle with the research: Sparsame Motoren −20 %, Ölwalze +25 % for its four vehicles. */
 const fuelMul = (r, u) => (r?.walze && WALZE.has(u.t) ? 1.25 : 1);
-export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (u.team === team && !u.dead && !u.home && !u.empty ? (UNITS[u.t].fuel ?? 0) * (b.fac?.[team]?.fuel ?? 1) * fuelMul(b.research?.[team], u) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0) : 0), 0); // lit: a flamethrower that is shooting // home: gone (reached the enemy base, a revived wreck whose time is up)
+export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (u.team === team && !u.dead && !u.home && !u.empty ? (UNITS[u.t].fuel ?? 0) * fuelMul(b.research?.[team], u) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0) : 0), 0); // lit: a flamethrower that is shooting // home: gone (reached the enemy base, a revived wreck whose time is up)
 /** Price of the next level of the oil tower, or null at the highest one. */
 export const oilNext = (b, team) => (b.oilLv[team] < facMods(b.factions?.[team]).oilMax ? RT.oilCost[b.oilLv[team]] ?? null : null);
 export const chipRate = (b, team) => RT.chipRate[b.chipLv[team]] * (b.research?.[team]?.fabrik ? 1.3 : 1); // fabrik (Fertigungsautomatisierung): +30 %
@@ -548,8 +560,8 @@ function applyOne(b, team, a) {
     const n = Math.min(Math.floor(b.oil[team]), a.n);
     if (!(n >= 1)) return "oil";
     b.oil[team] -= n;
-    b.money[team] += n * RT.oilPrice;
-    b.st = { ...b.st, oilSold: bumpNum(b.st.oilSold, team, n), oilSales: bumpNum(b.st.oilSales, team, n * RT.oilPrice) };
+    b.money[team] += n * oilPriceOf(b, team);
+    b.st = { ...b.st, oilSold: bumpNum(b.st.oilSold, team, n), oilSales: bumpNum(b.st.oilSales, team, n * oilPriceOf(b, team)) };
     return null;
   }
   if (a?.type === "gnss") {
@@ -831,7 +843,7 @@ export function researchIncome(b, team) {
 }
 export const extortPer = (b, team) => (b.research?.[team]?.pax ? 500 : b.research?.[team]?.erpresserring ? 350 : EXT.rate);
 export const bossIncome = (b, team) => BOSS.income;
-export const rate = (b, team) => (RT.income + (b.fac?.[team]?.income ?? 0) + b.workers[team] * RT.workerPay * (b.fac?.[team]?.pay ?? 1) * (b.research?.[team]?.stim ? 1.25 : 1) + (b.research?.[team]?.gazprom ? b.oilLv[team] * RT.gazprom : 0) + researchIncome(b, team)) * (b.bonusOf[team] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
+export const rate = (b, team) => ((b.fac?.[team]?.noIncome ? 0 : RT.income + (b.fac?.[team]?.income ?? 0) + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1)) + b.oilLv[team] * (b.fac?.[team]?.oilMoney ?? 0) + researchIncome(b, team)) * (b.bonusOf[team] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
 
 /** One tick of construction: emplacements become ready, finished yard buildings start to work. */
 function construct(b, ev) {

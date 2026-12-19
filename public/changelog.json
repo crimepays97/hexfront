@@ -2,15 +2,72 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 503,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        { "k": "chg", "de": "Atombombe: Neues Explosionsgeräusch beim Einschlag, das Ohrenfiepen ist lauter.", "en": "Atom bomb: new explosion sound at the impact, the ringing in the ears is louder." }
+      ]
+    },
+    {
+      "v": 502,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        { "k": "chg", "de": "Krasny Vektor: +800 $/s je Stufe des Ölbohrturms jetzt als feste Eigenschaft, die Gazprom-Forschung entfällt.", "en": "Krasny Vektor: +800 $/s per oil tower level is now a trait, the Gazprom research is gone." },
+        { "k": "chg", "de": "Krasny Vektor verkauft Öl wieder zum 20-fachen Preis (vorher 25-fach).", "en": "Krasny Vektor sells oil at 20 times the price again (was 25 times)." },
+        { "k": "chg", "de": "Ölwalze braucht jetzt nur noch den OPEC-Deal als Vorstufe.", "en": "The oil steamroller now only needs the OPEC deal first." },
+        { "k": "chg", "de": "Wartebildschirm ohne Ressourcen-Anzeige.", "en": "Waiting screen without the resources panel." }
+      ]
+    },
+    {
+      "v": 501,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        { "k": "new", "de": "Quicksell-Knopf unter Öl und Chips: verkauft die zuletzt eingestellten Prozent vom Lager (Standard 50 %).", "en": "Quicksell button under oil and chips: sells the percent last set in a sell window (default 50 %)." },
+        { "k": "chg", "de": "Forschungsfenster größer und luftiger, Karten haben wieder Platz.", "en": "Research window bigger and airier, the cards have room again." },
+        { "k": "chg", "de": "Das Verkaufsfenster startet auf 50 % statt 100 %.", "en": "The sell window now starts at 50 % instead of 100 %." }
+      ]
+    },
+    {
+      "v": 500,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        { "k": "chg", "de": "Krasny Vektor verkauft Öl jetzt zum 25-fachen Preis (vorher 20-fach).", "en": "Krasny Vektor now sells oil at 25 times the price (was 20 times)." }
+      ]
+    },
+    {
+      "v": 499,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        { "k": "new", "de": "Gegner-gefunden-Bildschirm neu: Karten fliegen ein, VS schlägt ein, Annehmen mit Ring und Stempel.", "en": "Opponent-found screen reworked: cards fly in, VS slams down, accepting draws a ring and a stamp." },
+        { "k": "new", "de": "Haben beide angenommen, rasen die Karten zusammen, VS explodiert, dann der Blitz zum Spielstart.", "en": "When both have accepted, the cards rush together, VS blows up, then a flash into the match." }
+      ]
+    },
+    {
       "v": 498,
       "date": "2026-12-19",
       "live": false,
       "items": [
-        {
-          "k": "chg",
-          "de": "Atombombe: Neues Explosionsgeräusch beim Einschlag, das Ohrenfiepen ist lauter.",
-          "en": "Atom bomb: new explosion sound at the impact, the ringing in the ears is louder."
-        }
+        { "k": "new", "de": "Matchstart: erst gemeinsamer Ladescreen, dann sauberer Countdown 3-2-1 für beide.", "en": "Match start: a shared loading screen first, then a clean 3-2-1 countdown for both." },
+        { "k": "new", "de": "Beim Warten auf Mitspieler siehst du, wie viele Spieler gerade online sind.", "en": "While waiting for an opponent you see how many players are online." },
+        { "k": "chg", "de": "Menü lädt deutlich schneller: erscheint sofort, Spielcode lädt im Hintergrund nach.", "en": "Menu loads much faster: it shows at once, game code loads in the background." },
+        { "k": "chg", "de": "Spiel-Oberfläche passt sich Handy und Tablet an (kleinere Leisten, mehr freie Karte).", "en": "Game interface adapts to phones and tablets (smaller bars, more free map)." },
+        { "k": "fix", "de": "Glanz des Such-Buttons fährt jetzt gleichmäßig über den ganzen Button.", "en": "The shine on the search button now sweeps evenly across the whole button." },
+        { "k": "chg", "de": "Menü-Hintergrund abgedunkelt, Startseite im Querformat am Handy angepasst.", "en": "Menu background darkened, start page adapted to phones in landscape." },
+        { "k": "chg", "de": "Krasny Vektor: kein Geld pro Sekunde mehr, Arbeiter bringen +2 % Öl, Öl 20-fach wert.", "en": "Krasny Vektor: no money per second, workers add +2 % oil, oil sells for 20 times." },
+        { "k": "chg", "de": "Krasny-Fahrzeuge verbrauchen 50 % mehr Öl, direkt auf der Einheit statt als Eigenschaft.", "en": "Krasny vehicles burn 50 % more oil, set on the unit itself instead of a faction trait." },
+        { "k": "new", "de": "Ölbohrturm und Chipfabrik: größeres Fenster, Verkauf in Prozent, Vorschau des Erlöses.", "en": "Oil tower and chip factory: bigger window, sell by percent, preview of the proceeds." },
+        { "k": "new", "de": "Fenster wie unter Windows: Öl-, Chip-, Forschungsfenster verschieb- und anpinnbar, bleiben offen.", "en": "Windows-style: oil, chip and research windows can be dragged and pinned to stay open." },
+        { "k": "new", "de": "Einheiten-, Befestigungs-, Taktik-, Gebäude-Leiste und Ressourcen verschiebbar; Knopf „UI“ setzt zurück.", "en": "Unit, fortification, tactic and building bars and resources can be moved; the UI button resets." },
+        { "k": "chg", "de": "Einheitenleiste: Tiers immer offen als Zeilen, Ressourcen gerade statt schräg, schlanker einheitlicher Look.", "en": "Unit bar: tiers always open as rows, resources straight instead of tilted, slim shared look." },
+        { "k": "new", "de": "Hauptgebäude als eigene Karte ganz links im Gebäudemenü: öffnet die Forschung.", "en": "Head quarters as its own card at the far left of the building menu: opens research." },
+        { "k": "chg", "de": "Waffenfabrik heißt jetzt überall Fahrzeugfabrik.", "en": "The weapons factory is now called vehicle factory everywhere." },
+        { "k": "chg", "de": "Gebäudekarten zeigen die Bauten deiner Fraktion, Hauptgebäude mit eigenem Bild.", "en": "Building cards show your faction's buildings, the head quarters with its own picture." },
+        { "k": "chg", "de": "Ressourcen mit eigenem Fensterkopf; UI-Knopf wird gelb, sobald etwas verschoben ist.", "en": "Resources get a window head; the UI button turns yellow once something has been moved." }
       ]
     },
     {

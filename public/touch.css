@@ -1,0 +1,23 @@
+/* touch.css - Handy und Tablet im Spiel (Paket mobile-bedienung, Ben 19.12.2026).
+   Die Oberflaeche ist fuer Breitbild ab ca. 1280 Pixel gebaut. Auf kleinen Bildschirmen wird sie
+   verkleinert (zoom), damit die Karte frei bleibt; Breitbild bleibt unveraendert. */
+@media (max-height:520px),(max-width:900px){
+  #bars{zoom:.56}
+  #console{zoom:.55;bottom:125px}
+  #scorebox{zoom:.56;left:calc(env(safe-area-inset-left,0px) + 92px)}
+  #tools{zoom:.72}
+  #helpBtn{zoom:.8}
+  #menubtn,#viewbtn,.cambtn{zoom:.62;min-height:44px;left:calc(env(safe-area-inset-left,0px) + 6px)}
+}
+/* Tablet quer (z. B. 1024x768): nur etwas kleiner */
+@media (min-width:901px) and (max-width:1279px) and (min-height:521px){
+  #bars{zoom:.8}
+  #scorebox{zoom:.85}
+  #tools{zoom:.9}
+}
+/* Hochkant am Handy: das Spiel braucht Querformat */
+#rotatehint{display:none}
+@media (orientation:portrait) and (max-width:600px){
+  body.ingame #rotatehint{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(10,8,4,.94);color:#f1dfb4;font:700 18px 'Courier New',ui-monospace,monospace;text-align:center;padding:24px}
+  body.ingame #rotatehint b{font-size:54px;line-height:1}
+}

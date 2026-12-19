@@ -16,8 +16,8 @@ export const priceK = (v, lang) => {
 
 
 const T = {
-  de: { disc: (p) => `Rabatt ${p} % durch Waffenfabrik / Flugplatz`, junta: 'erst „Narco-Junta“ erforschen', tick: 'Nächster Tick', s: 's', title: 'Einheiten', tip: 'Klick: +1 Dauerbestellung (einmal bezahlt, jeder Tick) · Rechtsklick: −1 · mit Shift: 5', need: 'zu teuer', needChips: 'zu wenig Mikrochips', chipsAria: (n) => `${n} Mikrochips`, needScrap: 'zu wenig Schrott', scrapAria: (n) => `${n} Schrott`, full: 'Bestellung voll', off: 'nicht im Kampf', places: (n) => (n === 1 ? 'belegt 1 Platz' : `belegt ${n} Plätze`) },
-  en: { disc: (p) => `${p} % discount from weapons factory / airfield`, junta: 'research “Narco junta” first', tick: 'Next tick', s: 's', title: 'Units', tip: 'Click: +1 standing order (paid once, every tick) · Right click: −1 · with Shift: 5', need: 'too expensive', needChips: 'not enough microchips', chipsAria: (n) => `${n} microchips`, needScrap: 'not enough scrap', scrapAria: (n) => `${n} scrap`, full: 'order full', off: 'not in battle', places: (n) => (n === 1 ? 'takes 1 place' : `takes ${n} places`) },
+  de: { disc: (p) => `Rabatt ${p} % durch Fahrzeugfabrik / Flugplatz`, junta: 'erst „Narco-Junta“ erforschen', tick: 'Nächster Tick', s: 's', title: 'Einheiten', tip: 'Klick: +1 Dauerbestellung (einmal bezahlt, jeder Tick) · Rechtsklick: −1 · mit Shift: 5', need: 'zu teuer', needChips: 'zu wenig Mikrochips', chipsAria: (n) => `${n} Mikrochips`, needScrap: 'zu wenig Schrott', scrapAria: (n) => `${n} Schrott`, full: 'Bestellung voll', off: 'nicht im Kampf', places: (n) => (n === 1 ? 'belegt 1 Platz' : `belegt ${n} Plätze`) },
+  en: { disc: (p) => `${p} % discount from vehicle factory / airfield`, junta: 'research “Narco junta” first', tick: 'Next tick', s: 's', title: 'Units', tip: 'Click: +1 standing order (paid once, every tick) · Right click: −1 · with Shift: 5', need: 'too expensive', needChips: 'not enough microchips', chipsAria: (n) => `${n} microchips`, needScrap: 'not enough scrap', scrapAria: (n) => `${n} scrap`, full: 'order full', off: 'not in battle', places: (n) => (n === 1 ? 'takes 1 place' : `takes ${n} places`) },
 };
 
 // places the order takes: 1, 3, 5 or 7 by the tier (as queueTotal in rt.js)
@@ -50,9 +50,9 @@ export function hotbar(ctx) {
   const cards = [1, 2, 3, 4].map((tier) => {
     const keys = UNIT_CARDS.filter((k) => TIER[k] === tier && unitOpen(k, ctx.faction) && !(k === 'uzi' && !ctx.faction && ctx.noHood));
     const open = !!ctx.open?.includes(tier), ordered = keys.reduce((a, k) => a + (q[k] > 0 ? q[k] : 0), 0), label = `Tier ${ROMAN[tier]}`;
-    return `<div class="hb-tier${open ? ' hb-open' : ''}"><button type="button" class="hb-tb" data-tier="${tier}" aria-expanded="${open}" title="${esc(`${label}: ${t.places(TIER_PLACES[tier])}`)}">` +
+    return `<div class="hb-tier hb-open"><div class="hb-tb" title="${esc(`${label}: ${t.places(TIER_PLACES[tier])}`)}">` +
       `<span class="hb-ti">${icon(TIER_ICON[tier], { size: 24 })}</span><span class="hb-tier-l">${label}</span><b class="hb-pts hb-pts${tier}">+${TIER_PLACES[tier]}</b>` +
-      (ordered ? `<b class="hb-tn">${ordered}</b>` : '') + `<span class="hb-arrow" aria-hidden="true">▶</span></button><div class="hb-row">${tier === 1 && ctx.lead ? `<span class="hb-lead">${ctx.lead}<b class="hb-pts hb-zero" title="${esc(t.places(0))}">+0</b></span>` : ''}${keys.map(card).join('')}</div></div>`;
+      `</div><div class="hb-row">${tier === 1 && ctx.lead ? `<span class="hb-lead">${ctx.lead}<b class="hb-pts hb-zero" title="${esc(t.places(0))}">+0</b></span>` : ''}${keys.map(card).join('')}</div></div>`;
   }).join('');
   const head = max > 0 ? `<div class="hb-tick hb-fort${full ? ' hb-full' : ''}" title="${esc(full ? t.full : t.title)}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts${max > (Number(ctx.baseQueue) || max) ? ' hb-boss' : ''}">${total}/${max}</b></div>` : '';
   return head + `<div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;

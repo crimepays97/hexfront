@@ -30,23 +30,23 @@ describe("research trees (concept 18.12.2026)", () => {
     expect(researchBlock(b, "krasny", { ...done, [a]: true }, {})).toBe("fork");
     expect(researchBlock(b, "krasny", done, { [a]: 100 })).toBe("fork");
   });
-  it("Gazprom 1 Mio needs OPEC (750k), recruit campaign 500k", () => {
-    expect(researchCost("gazprom", "krasny")).toBe(1_000_000);
+  it("Oil steamroller 1.1 Mio needs OPEC (750k), recruit campaign 500k", () => {
+    expect(researchCost("walze", "krasny")).toBe(1_100_000);
     expect(researchCost("opec", "krasny")).toBe(750_000);
-    expect(researchBlock("gazprom", "krasny", {}, {})).toBe("req");
+    expect(researchBlock("walze", "krasny", {}, {})).toBe("req");
     expect(RESEARCH_BASE.recruit).toBe(500_000);
   });
   it("research order works through the server rules: tier II waits for tier I", () => {
     const b = createRt(1, { factions: ["krasny", "aegis"], houses: false });
     b.money[0] = 9e9;
-    expect(rtApply(b, 0, { type: "research", key: "gazprom" })).not.toBeNull(); // tier II waits for the OPEC deal
-    expect(rtApply(b, 0, { type: "research", key: "opec" })).toBeNull();
-    expect(rtApply(b, 0, { type: "research", key: "opec" })).not.toBeNull(); // already running
+    expect(rtApply(b, 0, { type: "research", key: "thermo" })).not.toBeNull(); // tier II waits for napalm
+    expect(rtApply(b, 0, { type: "research", key: "napalm" })).toBeNull();
+    expect(rtApply(b, 0, { type: "research", key: "napalm" })).not.toBeNull(); // already running
     rtAdvance(b, b.tick + 1300);
-    expect(b.research[0].opec).toBe(true);
-    expect(rtApply(b, 0, { type: "research", key: "gazprom" })).toBeNull();
+    expect(b.research[0].napalm).toBe(true);
+    expect(rtApply(b, 0, { type: "research", key: "thermo" })).toBeNull();
     rtAdvance(b, b.tick + 1900);
-    expect(b.research[0].gazprom).toBe(true);
+    expect(b.research[0].thermo).toBe(true);
   });
   it("hp factors stack but stay at +75 %", () => {
     const r = { kevlar: true, westen: true, volk: true };

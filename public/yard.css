@@ -1,32 +1,32 @@
 /* yard.css - window of a building in the yard (upgrade, sell oil), above the right menu. Variables like hotbar.css. */
-#yardwin{position:fixed;right:8px;bottom:calc(var(--hb-h,110px) + 8px);width:300px;z-index:31;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;padding:8px 10px 10px;
+#ywh .ywin{position:fixed;right:8px;bottom:calc(var(--hb-h,110px) + 8px);width:300px;z-index:31;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;padding:8px 10px 10px;
   background:hsl(calc(202.5 + var(--ui-dh,0)) calc(80% * var(--ui-sat,1)) 3.92% / .94);border:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%);
   font:13px/1.3 'ShareTechMono','Courier New',ui-monospace,monospace;color:hsl(calc(188.5 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 65.49%);pointer-events:auto;user-select:none}
-#yardwin[hidden]{display:none}
-#yardwin p{margin:0}
-#yardwin .yw-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
-#yardwin .yw-row{display:flex;gap:6px}
-#yardwin button{min-height:28px;padding:3px 8px;font:inherit;color:inherit;background:transparent;border:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73% / .5);cursor:pointer}
-#yardwin .yw-row button{flex:1}
-#yardwin button:hover:not(:disabled){background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 61.76% / .22)}
-#yardwin button:disabled{opacity:.45;cursor:not-allowed}
-#yardwin.above{right:auto;bottom:auto}
-#yardwin.lab{width:min(600px,calc(100vw - 16px));max-height:calc(100vh - var(--hb-h,110px) - 16px);overflow:auto}
-#yardwin .yw-tabs{display:flex;gap:4px;margin:0 0 8px}
-#yardwin .yw-tab{flex:1;padding:4px 2px;font-size:11px;opacity:.7}
-#yardwin .yw-tab.on{opacity:1;font-weight:700;border-bottom:2px solid currentColor}
-#yardwin .yw-lab{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-#yardwin .yw-res{min-width:0;overflow-wrap:anywhere;hyphens:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:6px 2px;text-align:center;line-height:1.15}
-#yardwin .yw-res b{font-size:10px}
-#yardwin .yw-res span{font-size:10px;opacity:.8}
-#yardwin .yw-res i{margin-top:auto;font-style:normal;font-weight:700}
-#yardwin .yw-res.yw-done{opacity:1;border-color:#6ee7a0;background:rgba(110,231,160,.14)}
+#ywh .ywin[hidden]{display:none}
+#ywh .ywin p{margin:0}
+#ywh .ywin .yw-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#ywh .ywin .yw-row{display:flex;gap:6px}
+#ywh .ywin button{min-height:28px;padding:3px 8px;font:inherit;color:inherit;background:transparent;border:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73% / .5);cursor:pointer}
+#ywh .ywin .yw-row button{flex:1}
+#ywh .ywin button:hover:not(:disabled){background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 61.76% / .22)}
+#ywh .ywin button:disabled{opacity:.45;cursor:not-allowed}
+#ywh .ywin.above{right:auto;bottom:auto}
+#ywh .ywin.lab{width:min(600px,calc(100vw - 16px));max-height:calc(100vh - var(--hb-h,110px) - 16px);overflow:auto}
+#ywh .ywin .yw-tabs{display:flex;gap:4px;margin:0 0 8px}
+#ywh .ywin .yw-tab{flex:1;padding:4px 2px;font-size:11px;opacity:.7}
+#ywh .ywin .yw-tab.on{opacity:1;font-weight:700;border-bottom:2px solid currentColor}
+#ywh .ywin .yw-lab{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#ywh .ywin .yw-res{min-width:0;overflow-wrap:anywhere;hyphens:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:6px 2px;text-align:center;line-height:1.15}
+#ywh .ywin .yw-res b{font-size:10px}
+#ywh .ywin .yw-res span{font-size:10px;opacity:.8}
+#ywh .ywin .yw-res i{margin-top:auto;font-style:normal;font-weight:700}
+#ywh .ywin .yw-res.yw-done{opacity:1;border-color:#6ee7a0;background:rgba(110,231,160,.14)}
 
 /* research: picture of a research, the running ones over the unit bar, the notice when one is through */
 .res-art{position:relative;display:block;flex:none;background:linear-gradient(180deg,#7d6a45,#3d3220);border:1px solid rgba(0,0,0,.5)}
 .res-art::after{content:'';position:absolute;inset:0;background:center/contain no-repeat}
-#yardwin .yw-res .res-art{width:100%;aspect-ratio:138/86;opacity:1}
-#yardwin .yw-res.yw-busy{opacity:1}
+#ywh .ywin .yw-res .res-art{width:100%;aspect-ratio:138/86;opacity:1}
+#ywh .ywin .yw-res.yw-busy{opacity:1}
 #study{position:absolute;display:flex;flex-direction:column;gap:4px;width:250px;pointer-events:none}
 #study:empty{display:none}
 .st-row{display:grid;grid-template-columns:40px 1fr auto;grid-template-rows:auto 5px;gap:3px 7px;align-items:center;padding:4px 8px 4px 4px;background:rgba(36,29,17,.94);border:1px solid #75623a;color:#f1dfb4;font-size:11px;animation:st-in .9s ease-out both}
@@ -49,27 +49,29 @@
 @keyframes res-flick{0%{opacity:.2}50%{opacity:.8}100%{opacity:1}}
 
 /* the window of a clicked house (house-win.js) uses the same frame as the building windows */
-#yardwin .hw-hp{height:10px;border:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73% / .6);background:rgba(0,0,0,.35)}
-#yardwin .hw-hp i{display:block;height:100%;background:hsl(calc(150 + var(--ui-dh,0)) calc(60% * var(--ui-sat,1)) 48%)}
-#yardwin .hw-hp.low i{background:#e0653a}
-#yardwin .hw-line{display:flex;justify-content:space-between;gap:8px}
-#yardwin .hw-note{font-size:11px;opacity:.75}
-#yardwin .hw-ups{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
-#yardwin .hw-ups1{grid-template-columns:1fr}
-#yardwin .hw-sep{margin-top:10px;padding-top:8px;border-top:1px solid rgba(227,205,148,.35)}
-#yardwin .hw-up{position:relative;min-width:0;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 1px;text-align:center}
-#yardwin .hw-up .hb-name{font-size:10px;overflow-wrap:anywhere;line-height:1.1}
-#yardwin .hw-up .hb-price{font-size:11px;font-weight:700}
-#yardwin .hw-bunker{border-color:#e3cd94;box-shadow:inset 0 0 0 1px rgba(227,205,148,.5)}
+#ywh .ywin .hw-hp{height:10px;border:1px solid hsl(calc(191 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73% / .6);background:rgba(0,0,0,.35)}
+#ywh .ywin .hw-hp i{display:block;height:100%;background:hsl(calc(150 + var(--ui-dh,0)) calc(60% * var(--ui-sat,1)) 48%)}
+#ywh .ywin .hw-hp.low i{background:#e0653a}
+#ywh .ywin .hw-line{display:flex;justify-content:space-between;gap:8px}
+#ywh .ywin .hw-note{font-size:11px;opacity:.75}
+#ywh .ywin .hw-ups{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#ywh .ywin .hw-ups1{grid-template-columns:1fr}
+#ywh .ywin .hw-sep{margin-top:10px;padding-top:8px;border-top:1px solid rgba(227,205,148,.35)}
+#ywh .ywin .hw-up{position:relative;min-width:0;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 1px;text-align:center}
+#ywh .ywin .hw-up .hb-name{font-size:10px;overflow-wrap:anywhere;line-height:1.1}
+#ywh .ywin .hw-up .hb-price{font-size:11px;font-weight:700}
+#ywh .ywin .hw-bunker{border-color:#e3cd94;box-shadow:inset 0 0 0 1px rgba(227,205,148,.5)}
 .hw-bar{position:fixed;z-index:20;width:54px;height:6px;margin:-3px 0 0 -27px;border:1px solid rgba(0,0,0,.7);background:rgba(0,0,0,.55);pointer-events:none}
 .hw-bar i{display:block;height:100%;background:#6ecb7e}
 .hw-bar.low i{background:#e0653a}
-#yardwin.house{width:420px}
-#yardwin .hw-up .hb-name{letter-spacing:0;font-size:9px;hyphens:auto}
+#ywh .ywin.house{width:420px}
+#ywh .ywin .hw-up .hb-name{letter-spacing:0;font-size:9px;hyphens:auto}
 /* Cartel boss: the notice over the unit bar and in the window of his house (small, yellow, blinking) */
-.boss-row,#yardwin .hw-boss{display:flex;flex-direction:column;gap:1px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#f2cf4a}
-.boss-row b,#yardwin .hw-boss b{font-weight:400;animation:bossblink 1.4s ease-in-out infinite}
-.boss-row span,#yardwin .hw-boss span{font-size:10px;opacity:.85;text-transform:none;letter-spacing:.02em}
-#yardwin .hw-boss{margin:6px 0}
+.boss-row,#ywh .ywin .hw-boss{display:flex;flex-direction:column;gap:1px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#f2cf4a}
+.boss-row b,#ywh .ywin .hw-boss b{font-weight:400;animation:bossblink 1.4s ease-in-out infinite}
+.boss-row span,#ywh .ywin .hw-boss span{font-size:10px;opacity:.85;text-transform:none;letter-spacing:.02em}
+#ywh .ywin .hw-boss{margin:6px 0}
 @keyframes bossblink{0%,100%{opacity:1}50%{opacity:.25}}
 .yw-sub{margin:14px 0 6px;font-weight:400;font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.7}
+#ywh .ywin.above{translate:none!important}
+#ywh{display:contents}

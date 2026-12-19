@@ -17,7 +17,7 @@ describe("new research conditions (Bene 19.12.2026)", () => {
     expect(NEEDS_BUILD.walze).toEqual(["fact", 3]);
     expect(NEEDS_BUILD.warhead).toEqual(["fact", 3]);
     expect(by("krasny", "warhead").req).toEqual(["thermo"]);
-    expect(by("krasny", "walze").req).toEqual(["gazprom"]);
+    expect(by("krasny", "walze").req).toEqual(["opec"]);
   });
   it("Terra Firma: heavy steel needs supply contracts, air combat needs Javelin Block II and airfield level 3", () => {
     expect(by("aegis", "stahl").req).toEqual(["liefer"]);

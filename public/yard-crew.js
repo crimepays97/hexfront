@@ -265,3 +265,24 @@ export function createYardCrew({ parent, usc: unitScale, picks, fx }) {
   }
   return { sync, teams, JOBS, LOOKS };
 }
+
+/** The picture of the worker card (card-model.js): the same jointed body and work clothes as the men in the yard, standing ready with the pickaxe in both hands (Ben 19.12.2026, was the old block figure). */
+export function buildCardWorker() {
+  const m = (col) => mat(col, false), look = LOOKS[0];
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const wear = (col) => m(col === '#4a5238' ? look.C : col === '#2a2e30' ? '#4d4a44' : col);
+  const d = buildSoldier({ g: body, mat: wear, S, sh: { T: look.T, C: look.C, D: look.D }, armed: false, weapon: '' });
+  d.lod = false;
+  poseSoldier(d, 0, 0, 0, 0, 0, 0, false, 0, 0, undefined, -1);
+  const tool = new THREE.Group(); d.up.children[0].add(tool);
+  const c = collector(S); TOOLS.pick(c); c.flush(tool, m);
+  d.pel.position.y = (HIPZ - 0.5) * S; d.pel.rotation.set(0, 0, 0); // the stance of the pick job at rest
+  for (const l of d.legs) legIK(l, 0.2 + 0.125, l.side * (HIPY + 0.8), ANK + 0.5, 0);
+  d.up.rotation.set(0, 0, 0);
+  const dir = new THREE.Vector3(0.75, 0.6, -0.25).normalize(), r = new THREE.Vector3(3.4, 9.4, 0.5), f = r.clone().addScaledVector(dir, 3.2);
+  d.ag.rotation.set(0, 0, 0); if (d.la) d.la.rotation.set(0, 0, 0);
+  armIK(d.arms[0], r, -0.2, -0.6, 1); armIK(d.arms[1], f, -0.2, -0.6, -1);
+  tool.position.set(r.x * S, r.y * S, r.z * S); tool.quaternion.setFromUnitVectors(XA, dir);
+  g.updateMatrixWorld(true);
+  return g;
+}

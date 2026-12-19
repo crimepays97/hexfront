@@ -22,7 +22,7 @@ const sides = (x: number, y: number) => {
 
 describe("BTR-97", () => {
   it("has the stats of the order", () => {
-    expect(UNITS.btr).toMatchObject({ hp: 1500, d: 30, cd: 0.3, r: 800, s: 60, fuel: 1 });
+    expect(UNITS.btr).toMatchObject({ hp: 1500, d: 30, cd: 0.3, r: 800, s: 60, fuel: 1.5 }); // Krasny: oil use +50 % directly on the unit (Ben 19.12.2026)
     expect(BTR.side).toMatchObject({ d: 10, cd: 0.15, r: 700 });
     expect([cardPrice("btr"), chipPrice("btr"), placesOf("btr"), UNIT_FACTION.btr]).toEqual([450_000, 20, 5, "krasny"]);
   });

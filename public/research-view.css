@@ -189,6 +189,60 @@
 :is(#rtree,.um-rtree) .rv-lines circle.fkreq.on{fill:#6fd28a}
 :is(#rtree,.um-rtree) .rv-lines path.fkreq.hl{stroke:#ffd27a;stroke-width:4}:is(#rtree,.um-rtree) .rv-lines circle.fkreq.hl{fill:#ffd27a}
 
+/* Spalten klar trennen (19.12.2026): jede Spalte ein eigenes Band, die Ueberschrift mit Farbbalken; Stufe III steht links wie die anderen Stufen */
+:is(#rtree,.um-rtree) .rv-tree>*{position:relative;z-index:1}
+:is(#rtree,.um-rtree) .rv-tree>.rv-colbg{z-index:0;margin:-6px -10px;border-radius:8px;border:1px solid rgba(150,190,210,.22)}
+:is(#rtree,.um-rtree) .rv-colbg0{background:rgba(110,160,200,.09)}
+:is(#rtree,.um-rtree) .rv-colbg1{background:rgba(110,160,200,.03)}
+:is(#rtree,.um-rtree) .rv-tree h4{border-bottom:0;border-top:4px solid #6fb2e0;padding:8px 0 8px;font-size:16px}
+:is(#rtree,.um-rtree) .rv-tree{column-gap:34px}
+:is(#rtree,.um-rtree) .rv-fork-wrap{display:grid;grid-template-columns:120px 1fr;column-gap:34px;margin-top:6px;align-items:start}
+:is(#rtree,.um-rtree) .rv-fork-tl{padding-top:14px}
+:is(#rtree,.um-rtree) .rv-fork-tl b{color:#ff9a8a}
+:is(#rtree,.um-rtree) .rv-fork-wrap .rv-fork-box{margin-top:0}
+:is(#rtree,.um-rtree) .rv-fork-row .rv-n .rv-tier{display:inline-block;padding:1px 8px;border-radius:10px;background:rgba(255,107,90,.22);opacity:1;font-size:11px}
+@media (max-width:1100px){:is(#rtree,.um-rtree) .rv-fork-wrap{grid-template-columns:1fr}:is(#rtree,.um-rtree) .rv-fork-tl{padding-top:0}}
+/* ODER: der Verbindungsstrich der Weiche darf nicht durch die Schrift laufen (Ben 19.12.2026): Kreis liegt ueber den Linien */
+:is(#rtree,.um-rtree) .rv-fork-row .rv-or{position:relative;z-index:6}
+:is(#rtree,.um-rtree) .rv-fork-row .rv-or b{position:relative;z-index:6}
+
+/* the HQ research as a window (Ben 19.12.2026): smaller, no dimming, the game behind stays reachable; drag by the header, pin so it stays open */
+#rtree{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none;z-index:32}
+#rtree .rv-win{pointer-events:auto;width:min(860px,calc(100vw - 24px));height:min(580px,calc(100vh - 96px));box-shadow:0 10px 36px rgba(0,0,0,.6)}
+#rtree .rv-win.dragging,#rtree .rv-win.dragging .rv-head{cursor:grabbing}
+#rtree .rv-head{padding:7px 12px;gap:10px;cursor:grab}
+#rtree .rv-head .fc-logo{width:30px;height:30px}
+#rtree .rv-head div b{font-size:15px}
+#rtree .rv-head div span{font-size:10px}
+#rtree .rv-money{font-size:14px}
+#rtree .rv-x,#rtree .yw-pin{width:28px;height:28px;font-size:18px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:none;border:1px solid rgba(255,255,255,.2);color:#dfe7ec;border-radius:4px;cursor:pointer}
+#rtree .yw-pin:hover{background:rgba(255,255,255,.1)}
+#rtree .yw-pin.on{background:rgba(255,215,90,.22);border-color:#ffd75a;color:#ffe9a8}
+#rtree .rv-body{padding:8px 12px 4px;gap:8px}
+#rtree .rv-row{grid-template-columns:96px 1fr;gap:8px}
+#rtree .rv-row h4{font-size:11px}
+#rtree .rv-cols{gap:26px}
+#rtree .rv-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:7px}
+#rtree .rv-n{padding:6px 8px;gap:2px}
+#rtree .rv-n b{font-size:12px}
+#rtree .rv-n .rv-what{font-size:11px;line-height:1.3}
+#rtree .rv-n .rv-cost{font-size:11px}
+#rtree .rv-foot{padding:5px 12px 8px;gap:12px;font-size:11px}
+#rtree .rv-head{padding:5px 10px;gap:8px;background:none;border-bottom:1px solid rgba(217,194,138,.3)}
+#rtree .rv-head .fc-logo,#rtree .rv-head svg:first-of-type{width:20px;height:20px}
+#rtree .rv-head div b{font-size:12px;font-weight:400;color:#b9a67c}
+#rtree .rv-head div span{display:none}
+#rtree .rv-money{font-size:12px;color:#e3cd94}
+#rtree .rv-x,#rtree .yw-pin{width:20px;height:20px;font-size:14px;border:0;background:none;color:#b9a67c}
+#rtree .rv-win{background:linear-gradient(180deg,#3d3321,#2b2417 55%,#211b10);border:1px solid #8a7440;border-radius:0;font-family:inherit}
+
+/* scrollbar in the look of the panels: thin, flat, gold on dark (Ben 19.12.2026) */
+:is(#rtree,.um-rtree) .rv-win *{scrollbar-width:thin;scrollbar-color:#8a7440 rgba(0,0,0,.32)}
+:is(#rtree,.um-rtree) .rv-win ::-webkit-scrollbar{width:8px;height:8px}
+:is(#rtree,.um-rtree) .rv-win ::-webkit-scrollbar-track{background:rgba(0,0,0,.32);border-left:1px solid rgba(217,194,138,.18)}
+:is(#rtree,.um-rtree) .rv-win ::-webkit-scrollbar-thumb{background:linear-gradient(90deg,#75623a,#a58c52);border:1px solid #2b2417;border-radius:0}
+:is(#rtree,.um-rtree) .rv-win ::-webkit-scrollbar-thumb:hover{background:linear-gradient(90deg,#a58c52,#e3cd94)}
+:is(#rtree,.um-rtree) .rv-win ::-webkit-scrollbar-corner{background:transparent}
 /* groessere Forschungsnamen, Entscheidungsnamen gross und zentriert, Zweig-Ueberschriften zentriert (19.12.2026, Bene) */
 :is(#rtree,.um-rtree) .rv-tree .rv-n b{font-size:clamp(17px,1.3vw,21px)}
 :is(#rtree,.um-rtree) .rv-tree h4{text-align:center}
@@ -210,3 +264,25 @@
 :is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-n[style*="--cbg"]{background:linear-gradient(180deg,rgba(14,22,32,.62),rgba(14,22,32,.34) 55%,rgba(14,22,32,.62)),var(--cbg) center/cover no-repeat;backdrop-filter:none}
 :is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-done[style*="--cbg"]{background:linear-gradient(180deg,rgba(18,52,36,.74),rgba(18,52,36,.52) 55%,rgba(18,52,36,.72)),var(--cbg) center/cover no-repeat}
 :is(#rtree,.um-rtree) .rv-n[style*="--cbg"] b,:is(#rtree,.um-rtree) .rv-n[style*="--cbg"] .rv-what,:is(#rtree,.um-rtree) .rv-n[style*="--cbg"] .rv-cost{text-shadow:0 1px 4px rgba(0,0,0,.85)}
+html:root #rtree .yw-pin.on{color:#1d1306;background:linear-gradient(180deg,#ffd75a,#e0a91f);box-shadow:0 0 8px rgba(255,214,120,.55)}
+html:root #rtree .yw-pin.on svg{transform:rotate(-35deg)}
+
+/* the HQ research window bigger and airier (Ben 19.12.2026: "sehr gequetscht"): wider window, cards get room, names a step smaller than the full-screen view */
+#rtree .rv-win{width:min(1140px,calc(100vw - 24px));height:min(740px,calc(100vh - 70px))}
+#rtree .rv-body{padding:6px 16px 8px;gap:12px}
+#rtree .rv-tiers{padding:10px 14px 8px;margin:0 -16px;grid-template-columns:150px 1fr;gap:12px}
+#rtree .rv-tiers .rv-cols{gap:36px}
+#rtree .rv-tiers .rv-cols b{font-size:14px}
+#rtree .rv-tiers .rv-cols small{font-size:11px}
+#rtree .rv-row{grid-template-columns:120px 1fr;gap:12px;padding:12px}
+#rtree .rv-row h4 b{font-size:13px}
+#rtree .rv-row h4 small{font-size:11px}
+#rtree .rv-cols{gap:36px}
+#rtree .rv-col{gap:10px}
+#rtree .rv-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+#rtree .rv-n{padding:10px 12px;gap:4px}
+#rtree .rv-tree .rv-n b{font-size:15px;line-height:1.25}
+#rtree .rv-n .rv-what{font-size:12.5px;line-height:1.4}
+#rtree .rv-n .rv-cost{font-size:12.5px}
+#rtree .rv-fork-row .rv-n b{font-size:clamp(20px,2vw,26px);margin:2px 0 8px}
+#rtree .rv-foot{padding:6px 16px 10px;font-size:12px}

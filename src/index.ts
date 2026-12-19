@@ -1,6 +1,7 @@
 import { handleAuth, isAdmin, userOf } from "./auth";
 import { VERSION } from "./game-room";
 import { newGameId } from "./lobby";
+import { TAB_ID } from "./presence";
 
 export { GameRoom } from "./game-room";
 export { Lobby } from "./lobby";
@@ -176,6 +177,14 @@ export default {
     // Create a new match and return its id.
     if (url.pathname === "/api/games" && request.method === "POST") {
       return Response.json({ id: newGameId() });
+    }
+
+    // Heartbeat of a browser tab (every 45 s while visible): answers how many are on the page. ?id=<random tab id>
+    if (url.pathname === "/api/online" && request.method === "POST") {
+      const id = url.searchParams.get("id") ?? "";
+      if (!TAB_ID.test(id)) return new Response("Invalid id", { status: 400 });
+      const online = await env.LOBBY.get(env.LOBBY.idFromName("main")).online(id);
+      return Response.json({ online }, { headers: { "Cache-Control": "no-store" } });
     }
 
     // Quick match: join a waiting player or wait for one. ?own=<id> offers the caller's match.

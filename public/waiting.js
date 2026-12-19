@@ -3,9 +3,10 @@
 //   waitUpdate  - "Warte auf Mitspieler" mit Einladungslink und Kopieren-Knopf (du sitzt, der zweite Platz ist frei)
 //   spectUpdate - schmale Leiste oben fuer Zuschauer (wer spielt, wer gewonnen hat) mit Hauptmenue
 // Die Logik (Verbinden, Kopieren) liegt in game.js; hier steht nur das DOM. Optik wie flow.js/flow.css. Nur Deutsch und Englisch.
+import { onlineCount } from './online.js';
 const T = {
-  de: { gateT: 'Wie heißt du?', gateS: 'Der Name steht im Spiel und in der Statistik.', name: 'Name', go: 'Los geht’s', waitT: 'Warte auf Mitspieler', you: 'Du', foe: 'Gegner', foeWait: 'wartet …', link: 'Einladungslink', copy: 'Kopieren', copied: 'Kopiert ✓', hint: 'Schick den Link deinem Mitspieler – er sitzt dann dir gegenüber.', menu: 'Hauptmenü', cancel: 'Suche abbrechen · Hauptmenü', watch: (a, b) => `Zuschauer · ${a} gegen ${b}`, over: (w) => `Spiel vorbei · ${w} hat gewonnen`, over0: 'Spiel vorbei' },
-  en: { gateT: 'What is your name?', gateS: 'Your name shows in the game and in the statistics.', name: 'Name', go: 'Start', waitT: 'Waiting for opponent', you: 'You', foe: 'Enemy', foeWait: 'waiting …', link: 'Invite link', copy: 'Copy', copied: 'Copied ✓', hint: 'Send the link to your opponent – they take the seat opposite you.', menu: 'Main menu', cancel: 'Cancel search · main menu', watch: (a, b) => `Spectating · ${a} vs ${b}`, over: (w) => `Game over · ${w} won`, over0: 'Game over' },
+  de: { gateT: 'Wie heißt du?', gateS: 'Der Name steht im Spiel und in der Statistik.', name: 'Name', go: 'Los geht’s', waitT: 'Warte auf Mitspieler', you: 'Du', foe: 'Gegner', foeWait: 'wartet …', link: 'Einladungslink', copy: 'Kopieren', copied: 'Kopiert ✓', hint: 'Schick den Link deinem Mitspieler – er sitzt dann dir gegenüber.', menu: 'Hauptmenü', cancel: 'Suche abbrechen · Hauptmenü', watch: (a, b) => `Zuschauer · ${a} gegen ${b}`, over: (w) => `Spiel vorbei · ${w} hat gewonnen`, over0: 'Spiel vorbei', on1: 'Nur du bist gerade online', onN: (n) => `${n} Spieler online` },
+  en: { gateT: 'What is your name?', gateS: 'Your name shows in the game and in the statistics.', name: 'Name', go: 'Start', waitT: 'Waiting for opponent', you: 'You', foe: 'Enemy', foeWait: 'waiting …', link: 'Invite link', copy: 'Copy', copied: 'Copied ✓', hint: 'Send the link to your opponent – they take the seat opposite you.', menu: 'Main menu', cancel: 'Cancel search · main menu', watch: (a, b) => `Spectating · ${a} vs ${b}`, over: (w) => `Game over · ${w} won`, over0: 'Game over', on1: 'Only you are online right now', onN: (n) => `${n} players online` },
 };
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const initial = (n) => esc((n || '?').trim().charAt(0).toUpperCase() || '?');
@@ -51,6 +52,8 @@ export function waitUpdate(m) {
     waitKey = '';
   }
   const key = [m.lang, m.meName, m.meAvatar, m.url].join('|');
+  const on = waitEl.querySelector('#wwOn'), n = onlineCount();
+  if (on) { on.hidden = n === null; if (n !== null) on.textContent = n > 1 ? t.onN(n) : t.on1; }
   if (key === waitKey) return;
   waitKey = key;
   const pic = m.meAvatar ? `<img src="${esc(m.meAvatar)}" alt="">` : `<span>${initial(m.meName)}</span>`;
@@ -60,8 +63,10 @@ export function waitUpdate(m) {
     `<div class="wx-vs">VS</div>` +
     `<div class="wx-s2 foe"><div class="wx-av"><span>?</span></div><div class="wx-n">${t.foe}</div><div class="wx-st wait">${t.foeWait}</div></div></div>` +
     `<label class="wx-l" for="wwUrl">${t.link}</label><div class="wx-inv"><input id="wwUrl" readonly spellcheck="false" value="${esc(m.url)}"><button type="button" id="wwCopy" class="wx-bt wx-pr">${t.copy}</button></div>` +
-    `<div class="wx-s">${t.hint}</div><button type="button" id="wwMenu" class="wx-bt wx-q">${t.cancel}</button></div>`;
+    `<div class="wx-s">${t.hint}</div><div class="wx-on" id="wwOn" hidden></div><button type="button" id="wwMenu" class="wx-bt wx-q">${t.cancel}</button></div>`;
   waitEl.querySelector('#wwUrl').addEventListener('focus', (e) => e.target.select());
+  const on2 = waitEl.querySelector('#wwOn');
+  if (n !== null) { on2.hidden = false; on2.textContent = n > 1 ? t.onN(n) : t.on1; }
 }
 
 /** m: { show, lang, names:[a,b], over, winnerName, onMenu } */

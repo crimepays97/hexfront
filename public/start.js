@@ -4,6 +4,7 @@ import { loadMe, login, fakeLogin, logout } from './account.js';
 import { openProfile } from './stats-view.js';
 import { changelogText } from './changelog-menu.js';
 import { openBoard } from './leaderboard.js';
+import './online.js'; // starts the heartbeat that counts the browsers on the page
 const DISCORD_INVITE = 'https://discord.gg/axMF5CEep'; // the community server (an invite that never expires)
 const TEXT = {
   de: { flags: 'Flaggen-Designer', flagsD: 'Gestalte dein eigenes Logo für Fahnen und Häuser', note: 'Hi, danke dass du No Man\'s Table spielst und für uns testest. Falls das dein erstes Mal ist, empfehlen wir dir, das Tutorial zu absolvieren und anschließend gegen einen leichten Bot einzusteigen, um dich mit den Spielmechaniken vertraut zu machen. Wir hoffen, du hast Spaß!', sign: 'LG, Ben & Benedict', pre: 'Winning Son Studios presents', find: 'Gegner suchen', findD: 'Zufälliger Spieler', inv: 'Einladungslink', invD: 'Link an Freunde schicken · immer Unranked', board: 'Rangliste', rkT: 'Wie möchtest du spielen?', rkR: 'Ranked', rkRD: 'Zählt für Kampfkraft und Rangliste. Nur mit Discord-Anmeldung. Gegen dasselbe Gegnerkonto zählt jedes weitere Ranked-Spiel am Tag nur halb so viel wie das vorige.', rkRoff: 'Nur mit Discord-Anmeldung', rkU: 'Unranked', rkUD: 'Zufälliger Gegner, zählt nicht für die Rangliste.', rkX: 'Abbrechen', bot: 'Gegen Bot', botD: 'Allein spielen und testen', easy: 'leicht', medium: 'mittel', hard: 'schwer', veryhard: 'sehr schwer', soon: 'bald', units: 'Einheiten', unitsD: 'Alle Einheiten mit Preisen und Werten', tut: 'Tutorial', tutD: 'Schritt für Schritt lernen, gegen einen festen Gegner', dc: 'Discord-Server beitreten', dcD: 'Mitspielen, Rückmeldung geben, Gegner finden', skin: 'Design', holo: 'Hologramm', desert: 'Wüste', name: 'Dein Name', nameH: 'Name eingeben, dann geht es los', discord: 'Mit Discord anmelden', as: 'Angemeldet als', out: 'Abmelden', stats: 'Statistik', wins: 'Siege', losses: 'Niederlagen', vsBot: 'gegen Bot', none: 'Noch keine Spiele. Angemeldet zählen deine Spiele hier.', won: 'Sieg', lost: 'Niederlage', test: 'Test-Anmeldung', recent: 'Letzte Spiele', guest: 'Ohne Anmeldung zählt nichts in der Statistik.' },
@@ -27,7 +28,11 @@ const svg = (k) => {
 };
 const corners = '<i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i class="c c4"></i>';
 
-window.HFStart = function () {
+let startPromise = null;
+window.HFStart = function () { return startPromise || (startPromise = buildStart()); };
+// Menu comes up at once, before the heavy game modules have loaded (game.js boot() gets the same promise).
+if (!/^[a-z0-9]{6,32}$/.test(location.hash.slice(1).toLowerCase()) && !(navigator.webdriver && !/[?&]start\b/.test(location.search))) { document.body.classList.add('menu'); window.HFStart(); }
+function buildStart() {
   // Automated browsers (webdriver) go straight to a new game, as before, unless the URL has ?start.
   if (navigator.webdriver && !/[?&]start\b/.test(location.search)) return Promise.resolve({ mode: 'invite' });
   const L = TEXT[lang()], CL = changelogText(lang());

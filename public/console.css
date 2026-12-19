@@ -1,7 +1,7 @@
 /* console.css - Geld-/Status-Konsole links unten am Bildschirmrand (DOM, nicht 3D), Echtzeit-Umbau. Spiegelbild des Tablets: gleiche Fassung, gespiegelte Neigung.
    Entwurfsgroesse 440 px Breite; console.js setzt --cs (Skalierung) aus der Fensterbreite: Breite = clamp(300px, 30vw, 520px).
    Flat (Fenster < 780 px, Klasse .flat): ueber dem Tablet, ohne Neigung und Skalierung. Das Geld zeichnet console.js auf Canvas. */
-#console{position:fixed;left:calc(12px + 8px * var(--cs,1));bottom:calc(12px + 8px * var(--cs,1));transform-origin:0 100%;transform:perspective(1400px) rotateY(9deg) rotateX(3deg) scale(var(--cs,1));
+#console{position:fixed;left:calc(12px + 8px * var(--cs,1));bottom:calc(12px + 8px * var(--cs,1));transform-origin:0 100%;transform:scale(var(--cs,1));
   box-sizing:border-box;width:440px;display:flex;flex-direction:column;gap:9px;padding:11px 10px 12px;pointer-events:auto;
   background:linear-gradient(180deg,#1c262e,hsl(calc(205.0 + var(--ui-dh,0)) calc(27.27% * var(--ui-sat,1)) 8.63%) 60%,hsl(calc(204.0 + var(--ui-dh,0)) calc(27.78% * var(--ui-sat,1)) 7.06%));border:1px solid hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%);border-radius:5px;
   box-shadow:inset 0 1px 0 hsl(calc(185.6 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 81.18% / .16),inset 0 0 22px hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .08),0 0 0 5px hsl(calc(208.2 + var(--ui-dh,0)) calc(25.37% * var(--ui-sat,1)) 13.14%),0 0 0 6px hsl(calc(207.3 + var(--ui-dh,0)) calc(35.48% * var(--ui-sat,1)) 6.08%),0 0 0 7px hsl(calc(191.0 + var(--ui-dh,0)) calc(78.81% * var(--ui-sat,1)) 53.73%),0 16px 30px rgba(0,0,0,.65)}
@@ -234,3 +234,12 @@ body:has(#scorebox:not([hidden])) #wspect{top:150px}
 #scorebox .sc-prog.me .sc-track i{margin-left:0}
 #scorebox .sc-prog.foe .sc-track{direction:rtl}
 #scorebox .sc-track{background:rgba(255,238,190,.12)}
+#console .c-head{cursor:grab}
+#console.dragging{cursor:grabbing}
+
+/* quick sell under oil / microchips (Ben 19.12.2026): small flat button in the look of the bar buttons */
+#oilbox .rqs{display:block;width:100%;margin-top:4px;padding:3px 2px;font:700 9.5px/1.2 inherit;font-family:inherit;white-space:nowrap;overflow:hidden;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;color:#f1dfb4;background:linear-gradient(180deg,#4c4028,#392f1d 52%,#2d2517);border:1px solid #75623a;border-radius:0}
+#oilbox .rqs:hover:not(:disabled){border-color:#e3cd94;filter:brightness(1.15)}
+#oilbox .rqs:active:not(:disabled){transform:translateY(1px)}
+#oilbox .rqs:disabled{cursor:default;opacity:.45}
+#oilbox .rqs[hidden]{display:none}

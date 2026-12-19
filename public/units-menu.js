@@ -25,12 +25,12 @@ const OWN = {
     meth: (v) => `Nur das Kartell kann es bauen. Stellt Diamantensplitter her. Ein Schmuggler nimmt beim Erscheinen Splitter mit, jeder bringt beim Durchbruch ${v} $.`,
     bsv: 'Bringt den Boss mit seiner Leibwache zum nächsten Haus. Hat keine Karte: er erscheint zusammen mit dem Boss. Im Hausbereich steigen alle aus.',
     bun: 'Sobald der Boss sein Haus betritt, ist er keine Einheit mehr: das Haus trägt den Unterschlupf. Der Boss stirbt nur, wenn der Unterschlupf fällt. Gegner greifen ihn nur an, wenn sonst nichts in der Nähe ist.',
-    hp: (p) => `${p} Leben aller Einheiten`, spd: (p) => `${p} Tempo aller Einheiten`, range: (n) => `+${n} Reichweite aller Einheiten`, income: (n) => `+${n} $/s Grundeinkommen`, noWorkers: 'Keine Arbeiter', startWorkers: (n) => `Startet mit ${n} Arbeitern`, pay: (a, b) => `Ein Arbeiter bringt ${a} statt ${b} $/s`, noChips: 'Keine Mikrochips', fuel: (p) => `${p} Ölverbrauch aller Einheiten`, oilMax: (n) => `Eine Bohrturmstufe mehr (${n} statt 6)`, scrap: 'Fahrzeuge kosten Schrott aus Fahrzeugwracks' },
+    hp: (p) => `${p} Leben aller Einheiten`, spd: (p) => `${p} Tempo aller Einheiten`, range: (n) => `+${n} Reichweite aller Einheiten`, income: (n) => `+${n} $/s Grundeinkommen`, noWorkers: 'Keine Arbeiter', startWorkers: (n) => `Startet mit ${n} Arbeitern`, noIncome: 'Kein Geld pro Sekunde, nur Öl', workerOil: (n, m) => `Jeder Arbeiter: +${n} % Öl (höchstens +${m} %)`, oilSell: (n) => `${n}-facher Ölverkaufspreis`, oilMoney: (n) => `+${n} $/s je Stufe des Ölbohrturms`, noChips: 'Keine Mikrochips', oilMax: (n) => `Eine Bohrturmstufe mehr (${n} statt 6)`, scrap: 'Fahrzeuge kosten Schrott aus Fahrzeugwracks' },
   en: { props: 'Properties', units: 'Units', own: 'Own emplacements and buildings', none: 'None of its own. This faction places the emplacements under “For everyone”.', commonNote: 'Every faction can place these. What only one faction may place (for example the Rebels’ tunnel) is on that faction’s page.', noCard: 'no card', price: 'Price', build: 'Build time', level: 'Level', upg: 'Upgrade', shardUp: 'shard', tempo: 'Speed', s: 's',
     meth: (v) => `Only the Cartel can build it. Makes diamond shards. A smuggler takes shards along when he appears, each one brings ${v} $ at the breakthrough.`,
     bsv: 'Takes the boss and his bodyguard to the nearest house. It has no card: it appears together with the boss. Everyone gets out in the house area.',
     bun: 'As soon as the boss steps into his house he is no longer a unit: the house carries the hideout. The boss only dies when the hideout falls. Enemies only attack it when nothing else is near.',
-    hp: (p) => `${p} health for all units`, spd: (p) => `${p} speed for all units`, range: (n) => `+${n} range for all units`, income: (n) => `+${n} $/s base income`, noWorkers: 'No workers', startWorkers: (n) => `Starts with ${n} workers`, pay: (a, b) => `A worker brings ${a} instead of ${b} $/s`, noChips: 'No microchips', fuel: (p) => `${p} oil use for all units`, oilMax: (n) => `One more oil tower level (${n} instead of 6)`, scrap: 'Vehicles cost scrap from vehicle wrecks' },
+    hp: (p) => `${p} health for all units`, spd: (p) => `${p} speed for all units`, range: (n) => `+${n} range for all units`, income: (n) => `+${n} $/s base income`, noWorkers: 'No workers', startWorkers: (n) => `Starts with ${n} workers`, noIncome: 'No money per second, only oil', workerOil: (n, m) => `Every worker: +${n} % oil (up to +${m} %)`, oilSell: (n) => `${n} times the oil sale price`, oilMoney: (n) => `+${n} $/s for every oil tower level`, noChips: 'No microchips', oilMax: (n) => `One more oil tower level (${n} instead of 6)`, scrap: 'Vehicles cost scrap from vehicle wrecks' },
 };
 const TACTICS = ['strike', 'emp', 'gunship', 'nuke'];
 let models = null;
@@ -120,9 +120,11 @@ export function openUnits(lang, back) {
     if (m.income) r.push(o.income(n(m.income)));
     if (m.noWorkers) r.push(o.noWorkers);
     if (m.startWorkers) r.push(o.startWorkers(m.startWorkers));
-    if (m.pay !== 1) r.push(o.pay(n(Math.round(RT.workerPay * m.pay)), n(RT.workerPay)));
+    if (m.noIncome) r.push(o.noIncome);
+    if (m.workerOil) r.push(o.workerOil(Math.round(m.workerOil * 100), Math.round(m.workerOil * RT.maxWorkers * 100)));
+    if (m.oilSell !== 1) r.push(o.oilSell(m.oilSell));
+    if (m.oilMoney) r.push(o.oilMoney(m.oilMoney));
     if (m.noChips || p === 'cartel') r.push(o.noChips); // the chip factory is not built by the Cartel and Krasny Vektor (yard.js)
-    if (m.fuel !== 1) r.push(o.fuel(pct(m.fuel)));
     if (m.oilMax > 6) r.push(o.oilMax(m.oilMax));
     if (unitsOf(p).some((k) => scrapPrice(k))) r.push(o.scrap);
     return r;

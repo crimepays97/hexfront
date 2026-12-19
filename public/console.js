@@ -7,6 +7,7 @@ import * as INS from './instruments3d.js';
 import { drawLedInt } from './instruments.js';
 import { uiKey, onChange, ui } from './colors.js';
 import { skin } from './skin.js';
+import { draggable } from './winmgr.js';
 import { FACTIONS, logoSvg } from './factions.js';
 import { txt, playerRows, resourceModel, scoreModel, incomeModel, moneyValue, tickModel } from './console-view.js';
 
@@ -128,9 +129,10 @@ export function layout() {
 
 export function mount() {
   const c = document.getElementById('console');
-  c.innerHTML = '<div class="cpanel" id="cMain"><div id="cStat">' +
+  if (!c.dataset.drag) { c.dataset.drag = '1'; draggable(c, 'console', '.c-head'); } // the resources can be moved like the other panels (Ben 19.12.2026)
+  c.innerHTML = '<div class="cpanel" id="cMain"><div class="hb-tick c-head"><span class="hb-tl">' + (document.documentElement.lang === 'en' ? 'Resources' : 'Ressourcen') + '</span></div><div id="cStat">' +
     '<div id="tick" data-mode="idle"><i id="wheel" aria-hidden="true"></i><div id="tickT"></div></div></div>' +
-    '<div id="oilbox"><div class="rbox"><canvas id="oilCv" role="img"></canvas><div class="rinc" id="oilInc"></div></div><div class="rbox"><canvas id="chipCv" role="img"></canvas><div class="rinc" id="chipInc"></div></div><div class="rbox" id="shardBox" hidden><canvas id="shardCv" role="img"></canvas><div class="rinc" id="shardInc"></div></div></div>' +
+    '<div id="oilbox"><div class="rbox"><canvas id="oilCv" role="img"></canvas><div class="rinc" id="oilInc"></div><button type="button" class="rqs" id="oilQs" data-res="oil"></button></div><div class="rbox"><canvas id="chipCv" role="img"></canvas><div class="rinc" id="chipInc"></div><button type="button" class="rqs" id="chipQs" data-res="chip"></button></div><div class="rbox" id="shardBox" hidden><canvas id="shardCv" role="img"></canvas><div class="rinc" id="shardInc"></div></div></div>' +
     '<div id="cMoney"><canvas id="moneyCv" role="img"></canvas><div id="cInc"><span id="incBonus" hidden></span><span id="incT"></span></div></div></div>';
   // time left and the balance of power sit at the top centre
   const score = document.createElement('div'); score.id = 'scorebox'; score.hidden = true;
@@ -139,6 +141,7 @@ export function mount() {
     ['Me', 'Foe'].map((w) => `<div class="sc-prog ${w.toLowerCase()}"><div class="sc-track"><i id="scT${w}Fill"></i></div><b class="${w.toLowerCase()}" id="scT${w}"><span id="scT${w}N"></span></b></div>`).join('') + '</div>';
   score.append(score.querySelector("#scTick")); // the 20 s ticker stays at the bottom of the box
   (document.getElementById('hud') || document.body).append(score);
+  c.addEventListener('click', (e) => { const q = e.target.closest('.rqs'); if (q && !q.disabled) window.dispatchEvent(new CustomEvent('hf-quicksell', { detail: q.dataset.res })); });
   // oil and microchips sit in the same panel as the money (the row `#oilbox` above it), smaller
   window.addEventListener('resize', layout);
   window.addEventListener('orientationchange', layout);
@@ -224,6 +227,15 @@ export function update(rt) {
     const ci = document.getElementById('chipInc'), per = String(lastRes.scrapPer).replace('.', lang === 'en' ? '.' : ',');
     setText('chipInc', `${lastRes.scrapMen} × ${per} = + ${lastRes.chipRate.toLocaleString(loc)}/s`);
     ci.title = lang === 'en' ? `${lastRes.scrapMen} infantrymen on the field make ${per} scrap per second each` : `${lastRes.scrapMen} Infanteristen auf dem Feld machen je ${per} Schrott pro Sekunde`;
+  }
+  { // quick sell: the last percent chosen in a sell window (default 50 %) of the stock; scrap (Rebels) cannot be sold
+    const pct = [25, 50, 75, 100].includes(rt.sellPct) ? rt.sellPct : 50, word = 'Quicksell';
+    for (const [id, have, off] of [['oilQs', lastRes.oil, false], ['chipQs', lastRes.chips, lastRes.chipKind === 'scrap']]) {
+      const q = document.getElementById(id); if (!q) continue;
+      const n = have === null || have === undefined ? 0 : (pct === 100 ? have : Math.floor((have * pct) / 100));
+      setText(id, `${word} · ${pct} %`); q.hidden = off; q.disabled = rt.seat === null || rt.seat === undefined || rt.screen !== 'play' || n < 1;
+      q.title = lang === 'en' ? `Sell ${pct} % of the stock (${n.toLocaleString('en-US')}); the percent is set in the sell window` : `${pct} % vom Lager verkaufen (${n.toLocaleString('de-DE')}); die Prozent stellst du im Verkaufsfenster ein`;
+    }
   }
   const tk = tickModel(rt), el = document.getElementById('tick'), wheel = document.getElementById('wheel');
   if (el.dataset.mode !== tk.mode) el.dataset.mode = tk.mode;
