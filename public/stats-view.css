@@ -3,7 +3,7 @@
 position:fixed;inset:0;z-index:80;display:flex;justify-content:center;background:var(--sv-bg);color:var(--sv-tx);font-family:'Courier New',ui-monospace,monospace;overflow:auto;animation:sv-in .25s ease-out}
 :root[data-skin="desert"] .sv-over{--sv-ac:#d9b26a;--sv-ln:#8a6a35;--sv-bg:rgba(32,22,10,.95);--sv-card:rgba(60,42,18,.8);--sv-tx:#f1dfb4;--sv-dim:#c4a87a;--sv-win:#a9d27a;--sv-loss:#e08a6a;--sv-foe:#e8a86a}
 .sv-wrap{width:min(1040px,100%);padding:clamp(14px,3vh,32px) clamp(12px,3vw,28px) 40px;display:flex;flex-direction:column;gap:14px}
-.sv-over header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sv-over header{display:flex;align-items:center;justify-content:flex-start;gap:18px} /* Schliessen links, daneben der Name der Seite (einheitlich mit Alle Einheiten) */
 .sv-over h1{margin:0;font-size:clamp(22px,3.4vw,34px);letter-spacing:.14em;text-transform:uppercase;color:var(--sv-ac)}
 .sv-x,.sv-b{font:700 14px 'Courier New',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;padding:10px 18px;min-height:42px;cursor:pointer;border:1px solid var(--sv-ac);background:transparent;color:var(--sv-ac);border-radius:0}
 .sv-b.main{background:var(--sv-ac);color:hsl(calc(205 + var(--ui-dh,0)) 70% 7%)}

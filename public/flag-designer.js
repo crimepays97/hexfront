@@ -13,7 +13,7 @@ export function openFlagDesigner(lang) {
   let d = JSON.parse(JSON.stringify(store.sel >= 0 ? store.slots[store.sel] : newDesign())), cur = d.l.length ? d.l.length - 1 : -1, slot = store.sel >= 0 ? store.sel : 0, shape = 'star5', note = '';
   const el = document.createElement('div');
   el.id = 'fdz'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', t.title);
-  el.innerHTML = `<header><h2>${t.title}</h2><button type="button" class="fz-x">${t.close}</button></header><div class="fz-body">
+  el.innerHTML = `<header><button type="button" class="fz-x">✕ ${t.close}</button><h2>${t.title}</h2></header><div class="fz-body">
     <section class="fz-l"><h3>${t.shapes}</h3><div class="fz-sh"></div><h3>${t.layers} <small class="fz-n"></small></h3><div class="fz-ly"></div>
       <div class="fz-row"><button type="button" data-a="up">${t.up}</button><button type="button" data-a="down">${t.down}</button><button type="button" data-a="dup">${t.dup}</button><button type="button" data-a="rm">${t.rm}</button></div></section>
     <section class="fz-m"><p class="fz-hint">${t.hint}</p><div class="fz-cv"><canvas width="${FLAG_W}" height="${FLAG_H}"></canvas></div>

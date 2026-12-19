@@ -47,12 +47,12 @@
 #start .st-top .st-b[aria-pressed="true"]{border-color:var(--ac);background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 61.76% / .22);box-shadow:0 0 14px hsl(calc(188.5 + var(--ui-dh,0)) calc(100.00% * var(--ui-sat,1)) 65.49% / .3)}
 
 /* Name, Anmeldung, Statistik (seit 14.12.2026) */
-#start .st-id{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;width:min(980px,100%);margin-bottom:clamp(10px,2vh,20px)}
+#start .st-id{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:min(980px,100%);margin-bottom:clamp(10px,2vh,20px)}
 #start #stName{font:700 18px 'Courier New',ui-monospace,monospace;width:min(260px,70vw);padding:8px 12px;border:1px solid var(--ln);background:hsl(calc(212 + var(--ui-dh,0)) calc(22% * var(--ui-sat,1)) 7% / .8);color:hsl(calc(205 + var(--ui-dh,0)) calc(30% * var(--ui-sat,1)) 94%);text-align:center;border-radius:0}
 #start #stName:focus{outline:2px solid var(--ac);outline-offset:2px}
 #start .st-nh{font-size:12px;letter-spacing:.08em;color:hsl(calc(205 + var(--ui-dh,0)) calc(30% * var(--ui-sat,1)) 80%)}
 #start .st-acc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
-#start .st-who{display:inline-flex;align-items:center;gap:8px;font-size:13px;letter-spacing:.04em;color:hsl(calc(205 + var(--ui-dh,0)) calc(30% * var(--ui-sat,1)) 90%)}
+#start .st-who{display:inline-flex;align-items:center;gap:10px;font-size:13px;letter-spacing:.04em;color:hsl(calc(205 + var(--ui-dh,0)) calc(30% * var(--ui-sat,1)) 90%)}
 #start .st-who img{border-radius:50%}
 #start .st-dc{min-width:0}
 #start .st-g0{font-size:11px;letter-spacing:.06em;color:hsl(calc(205 + var(--ui-dh,0)) calc(16% * var(--ui-sat,1)) 70%)}
@@ -102,10 +102,10 @@ body.menu #hud{z-index:12}
 /* Neuigkeiten (changelog-menu.js) */
 #start .st-tut .cl-new{margin-left:10px;padding:1px 7px;font-size:10px;letter-spacing:.14em;background:var(--ac);color:#10161c;vertical-align:middle}
 #changes{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;background:#141b22fc;color:#dfe8ef;font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif}
-#changes header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid #ffffff22}
+#changes header{display:flex;align-items:center;gap:18px;padding:12px 26px;border-bottom:1px solid #ffffff22}
 #changes h2{margin:0;font-weight:400;font-size:26px;letter-spacing:.18em;text-transform:uppercase}
 #changes header small{opacity:.6;font-size:13px;letter-spacing:.06em}
-#changes .cl-x{margin-left:auto;font:inherit;font-size:15px;color:inherit;background:none;border:1px solid #ffffff44;padding:8px 16px;cursor:pointer}
+#changes .cl-x{font:inherit;font-size:16px;color:inherit;background:none;border:1px solid #ffffff44;padding:9px 18px;cursor:pointer}
 #changes .cl-x:hover,#changes .cl-x:focus-visible{border-color:#fff;background:#ffffff14}
 #changes .cl-body{flex:1;overflow:auto;padding:8px 24px 40px;max-width:760px;width:100%;box-sizing:border-box;margin:0 auto}
 #changes .cl-r{padding:16px 0 6px;border-bottom:1px solid #ffffff17}
@@ -127,7 +127,7 @@ body.menu #hud{z-index:12}
 #start .st-rkb .st-c:disabled{opacity:.5;cursor:not-allowed}
 /* flag designer (flag-designer.js) */
 #fdz{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;background:#141b22f7;color:#dfe8ef;font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif}
-#fdz header{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:1px solid #ffffff22}
+#fdz header{display:flex;align-items:center;gap:18px;padding:12px 26px;border-bottom:1px solid #ffffff22}
 #fdz h2{margin:0;font-weight:400;font-size:26px;letter-spacing:.18em;text-transform:uppercase}
 #fdz h3{margin:14px 0 8px;font-weight:400;font-size:15px;letter-spacing:.16em;text-transform:uppercase;color:#ffcc55}
 #fdz h3 small{color:#9fb0bd;letter-spacing:0}
@@ -170,7 +170,7 @@ body.menu #hud{z-index:12}
 #units .um-x,#units .um-back{font-size:16px;background:none;border:1px solid #ffffff44;padding:9px 18px}
 #units .um-x:hover,#units .um-x:focus-visible,#units .um-back:hover,#units .um-back:focus-visible{border-color:#fff;background:#ffffff14;outline:0}
 #units .um-tabs{display:flex;gap:6px;justify-content:center;overflow-x:auto;scrollbar-width:none}
-#units .um-tabs[hidden],#units .um-back[hidden],#units .um-arrow[hidden],#units .um-hint[hidden]{display:none}
+#units .um-tabs[hidden],#units .um-back[hidden],#units .um-x[hidden],#units .um-arrow[hidden],#units .um-hint[hidden]{display:none}
 #units .um-tab{--fc:#8aa;display:flex;align-items:center;gap:8px;padding:6px 12px;background:none;border:1px solid transparent;border-bottom:3px solid #ffffff22;font-size:15px;white-space:nowrap;opacity:.65}
 #units .um-tab .fc-logo{width:24px;height:24px;color:var(--fc)}
 #units .um-tab:hover,#units .um-tab:focus-visible{opacity:1;outline:0;background:#ffffff10}
@@ -277,3 +277,177 @@ body.menu #hud{z-index:12}
 #units .um-tile.um-f-aurora>*:not(.um-soon){opacity:.6}
 @media (max-width:900px){#units .um-tabs span{display:none}#units .um-page{padding:20px 60px 40px}#units .um-tr{grid-template-columns:1fr}#units .um-arrow{width:48px}}
 @media (max-height:760px){#units .um-tiles{gap:12px}#units .um-tile{padding:14px 12px}#units .um-tl-logo .fc-logo{width:84px;height:84px}}
+
+/* Seitenkopf einheitlich (Ben 19.12.2026): links Schliessen/Zurueck, daneben der Name der Seite, danach ein kleines Menue (Vorbild: Alle Einheiten) */
+#fdz .fz-x{font-size:16px;background:none;border:1px solid #ffffff44;padding:9px 18px}
+#fdz .fz-x:hover,#fdz .fz-x:focus-visible{border-color:#fff;background:#ffffff14}
+
+/* Konto-Zeile uebersichtlicher (Ben 19.12.2026): eine Karte: links Avatar mit Name, in der Mitte Statistik und Rangliste, rechts leise das Abmelden */
+#start .st-acc{flex-wrap:nowrap;gap:18px;padding:8px 12px;border:1px solid var(--ln);background:var(--glass)}
+#start .st-who img{border:1px solid var(--ln)}
+#start .st-wt{display:flex;flex-direction:column;gap:1px;line-height:1.15}
+#start .st-wt small{font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:.7}
+#start .st-wt b{font-size:16px;letter-spacing:.04em}
+#start .st-nav{display:inline-flex;gap:8px;padding-left:18px;border-left:1px solid var(--ln)}
+#start .st-acc .st-b{min-width:0;padding:8px 14px;font-size:13px}
+#start .st-acc .st-out{margin-left:6px;border-color:transparent;opacity:.75;letter-spacing:.1em}
+#start .st-acc .st-out:hover,#start .st-acc .st-out:focus-visible{opacity:1;border-color:var(--ln)}
+@media (max-width:640px){#start .st-acc{flex-wrap:wrap;justify-content:center}#start .st-nav{border-left:0;padding-left:0}}
+
+/* Konto-Bereich (Ben 19.12.2026): oben das Konto gross mit Discord-Name und Statistik/Rangliste prominent, darunter die Namenszeile (mit dem Discord-Namen vorbelegt, aenderbar) */
+#start .st-nrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px}
+#start .st-acc{width:auto;max-width:100%;padding:12px 18px;gap:22px}
+#start .st-who img{width:60px;height:60px;border-width:2px}
+#start .st-wt small{font-size:11px}
+#start .st-wt b{font-size:22px}
+#start .st-acc .st-big{min-width:150px;padding:14px 24px;font-size:16px;letter-spacing:.14em;border-color:var(--ac);background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 61.76% / .16)}
+#start .st-acc .st-big:hover,#start .st-acc .st-big:focus-visible{background:hsl(calc(190.8 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 61.76% / .3);box-shadow:0 0 14px hsl(calc(188.5 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 65.49% / .3)}
+#start .st-acc .st-dc{min-width:260px;padding:16px 30px;font-size:18px;background:hsl(235 85% 62% / .55);border-color:hsl(235 90% 78%)}
+#start .st-acc .st-dc:hover,#start .st-acc .st-dc:focus-visible{background:hsl(235 85% 62% / .8)}
+#start{justify-content:safe center} /* ist der Inhalt hoeher als das Fenster, beginnt er oben statt oben abgeschnitten zu sein */
+@media (max-height:900px){#start .st-who img{width:48px;height:48px}#start .st-acc{padding:8px 16px}#start .st-acc .st-big{padding:10px 20px}#start .st-wt b{font-size:19px}}
+
+/* Konto-Karte, zweite Fassung (Ben 19.12.2026): links das Discord-Bild, in der Mitte klein „Angemeldet als <Discord-Name>“ (gelblich) und darunter das editierbare Namensfeld, rechts Statistik/Rangliste gross und Abmelden leise */
+#start .st-acc{flex-direction:row;flex-wrap:nowrap;align-items:center;gap:18px;padding:12px 18px;width:auto}
+#start .st-av{flex:none;width:68px;height:68px;border:2px solid var(--ln);border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:hsl(235 60% 40%)}
+#start .st-av[hidden]{display:none}
+#start .st-av img{width:100%;height:100%;object-fit:cover;border:0;border-radius:0}
+#start .st-av i{font-style:normal;font-size:30px;font-weight:700;color:#fff}
+#start .st-wt{display:flex;flex-direction:column;align-items:stretch;gap:4px}
+#start .st-as{font-size:13px;letter-spacing:.06em;color:#e3c27a;opacity:1}
+#start .st-as[hidden]{display:none}
+#start .st-wt #stName{width:min(260px,60vw)}
+#start .st-btns{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* Konto-Karte, dritte Fassung nach Vorbildern (Dota, Halo, AoE IV, Valorant; Recherche 19.12.2026): das Profil sitzt als kompakte Karte in der Ecke oben links, nicht mitten im Menue; Karte = Bild, Name, darunter Statistik und Rangliste als durchgehende Knopfleiste, Abmelden leise am Rand */
+#start .st-acc{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"av wt" "btns btns";align-items:center;gap:10px 14px;padding:12px;width:min(380px,100%);box-sizing:border-box;border:1px solid var(--ln);background:var(--glass)}
+#start .st-acc .st-av{grid-area:av;width:56px;height:56px}
+#start .st-acc .st-av i{font-size:26px}
+#start .st-acc .st-wt{grid-area:wt;min-width:0}
+#start .st-acc .st-wt #stName{width:100%;box-sizing:border-box;font-size:16px;padding:6px 10px}
+#start .st-acc .st-as{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#start .st-acc .st-btns{grid-area:btns;display:grid;grid-template-columns:1fr 1fr auto;gap:8px;flex-wrap:nowrap}
+#start .st-acc .st-btns .st-big{min-width:0;padding:11px 8px;font-size:15px}
+#start .st-acc .st-btns .st-out{margin:0;padding:11px 10px;min-width:0;font-size:12px}
+#start .st-acc .st-btns .st-dc{grid-column:1/-1;min-width:0;padding:14px 12px;font-size:16px}
+#start .st-acc .st-btns .st-g0{grid-column:1/-1;text-align:center}
+/* mittig im Menue, im Fluss unter dem Titel: verdeckt den Namen des Spiels nie (Ben 19.12.2026) */
+
+/* Startseite neu geordnet (Paket startseite-layout, Ben 19.12.2026): grosser Titel, EINE Hauptaktion (Gegner suchen) breiter und mit Akzentrand, zwei gleichwertige Spielarten daneben, die fuenf Nebenfunktionen als schmale Leiste ohne Beschreibung, Hinweistext ruhig am Ende */
+#start .st-t{font-size:clamp(44px,10vw,150px);letter-spacing:.1em;text-indent:.12em;line-height:1.02}
+#start .st-pre{margin-bottom:10px}
+@media (min-width:761px){
+  #start .st-g{grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(10px,1.4vw,16px);width:min(1040px,100%)}
+  #start .st-g>button.st-c:nth-of-type(1){grid-column:span 4}
+  #start .st-g>button.st-c:nth-of-type(2){grid-column:span 3}
+  #start .st-g>.st-c.st-box{grid-column:span 3}
+  #start .st-c{min-height:clamp(130px,20vh,210px);padding:14px 12px}
+  #start .st-g>button.st-c:nth-of-type(1){border-color:var(--ac);box-shadow:0 0 30px hsl(205 30% 91% / .14)}
+  #start .st-g>button.st-c:nth-of-type(1) .st-n{font-size:clamp(20px,2.2vw,28px)}
+  #start .st-tut{grid-column:span 2;padding:12px 8px;min-width:0}
+  #start .st-tut .st-n{font-size:clamp(12px,1.15vw,15px);letter-spacing:.12em;text-align:center}
+  #start .st-tut .st-d{display:none}
+  #start .st-tut .cl-new{margin-left:6px}
+}
+#start .st-note{position:static;max-width:560px;background:none;border:0;padding:4px 14px;font-size:12px;opacity:.7}
+
+/* Startseite, zweite Fassung (Ben 19.12.2026 "mach das besser"): schlanke Konto-Zeile, Spielwahl mit Hauptkachel ueber die ganze Breite, Nebenfunktionen als flache Leiste, Entwicklernachricht als eigene Karte */
+#start .st-h{position:relative;padding:0 0 6px}
+#start .st-h::after{content:"";display:block;width:min(420px,60%);height:1px;margin:16px auto 0;background:linear-gradient(90deg,transparent,var(--ln),transparent)}
+#start .st-t{text-shadow:0 2px 30px rgba(0,0,0,.75),0 0 60px hsl(35 70% 60% / .22)}
+/* Konto: eine einzige Zeile */
+#start .st-acc{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"av wt btns";width:min(760px,100%);padding:8px 12px;gap:14px;align-items:center}
+#start .st-acc .st-av{width:44px;height:44px}
+#start .st-acc .st-btns{display:flex;gap:6px}
+#start .st-acc .st-btns .st-big{padding:8px 12px;font-size:13px}
+#start .st-acc .st-btns .st-out{padding:8px 10px}
+#start .st-acc .st-btns .st-dc,#start .st-acc .st-btns .st-g0{grid-column:auto}
+#start .st-acc .st-wt #stName{padding:4px 10px;font-size:15px}
+@media (min-width:761px){
+  /* Spielwahl: Hauptkachel quer ueber alles, darunter zwei halbe */
+  #start .st-g>button.st-c:nth-of-type(1){grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:28px;align-content:center;justify-items:start;text-align:left;min-height:clamp(80px,11vh,120px);padding:12px 36px;background:linear-gradient(100deg,hsl(35 55% 22% / .85),var(--glass) 70%)}
+  #start .st-g>button.st-c:nth-of-type(1) svg,#start .st-g>button.st-c:nth-of-type(1) .st-i{grid-row:1/3;align-self:center}
+  #start .st-g>button.st-c:nth-of-type(1) .st-n{font-size:clamp(24px,3.2vw,40px);align-self:end}
+  #start .st-g>button.st-c:nth-of-type(1) .st-d{align-self:start;font-size:clamp(12px,1.2vw,15px)}
+  #start .st-g>button.st-c:nth-of-type(2),#start .st-g>.st-c.st-box{grid-column:span 5;min-height:clamp(100px,14vh,140px)}
+  /* Nebenleiste: flach, ohne Kasten, mit Trennstrichen */
+  #start .st-tut{grid-column:span 2;background:none;border:0;border-top:1px solid var(--ln);padding:12px 6px;box-shadow:none}
+  #start .st-tut:hover,#start .st-tut:focus-visible{background:hsl(205 30% 91% / .07);border-top-color:var(--ac);outline:0}
+  #start .st-tut .st-n{font-size:clamp(12px,1.1vw,14px)}
+}
+/* Entwicklernachricht: eigene Karte mit Akzentstreifen */
+#start .st-note{grid-column:1/-1;position:relative;max-width:680px;margin:14px auto 4px;padding:14px 22px 14px 26px;text-align:left;font-size:clamp(13px,1.2vw,15px);line-height:1.6;opacity:1;background:linear-gradient(100deg,hsl(35 50% 20% / .8),rgba(8,12,16,.78));border:1px solid var(--ln);border-left:4px solid hsl(38 80% 62%);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#start .st-note .st-nk{display:block;margin-bottom:6px;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:hsl(38 80% 68%)}
+#start .st-note p{margin:0 0 8px}
+#start .st-note b{display:block;text-align:right;font-weight:600;color:hsl(38 80% 72%);letter-spacing:.08em}
+
+/* Spielwahl, dritte Fassung (Ben 19.12.2026 "mach den Teil noch besser"): alle drei Kacheln links ausgerichtet mit Symbol, Hauptkachel mit Pfeil und Glueh-Rand, Nebenleiste gleich hoch mit Trennstrichen */
+@media (min-width:761px){
+  #start .st-g>button.st-c:nth-of-type(1){box-shadow:0 0 0 1px hsl(38 80% 62% / .55),0 0 38px hsl(38 80% 60% / .22),0 14px 34px rgba(0,0,0,.5);border-color:hsl(38 80% 62% / .7)}
+  #start .st-g>button.st-c:nth-of-type(1) svg{width:64px;height:64px}
+  #start .st-g>button.st-c:nth-of-type(1)::after{content:"\203A";position:absolute;right:34px;top:50%;transform:translateY(-54%);font-size:76px;line-height:1;color:hsl(38 80% 68%);opacity:.8;transition:transform .15s,opacity .15s}
+  #start .st-g>button.st-c:nth-of-type(1):hover::after{transform:translate(8px,-54%);opacity:1}
+  /* zweite Reihe: Symbol links, Name und Text rechts */
+  #start .st-g>button.st-c:nth-of-type(2){display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:22px;align-content:center;justify-items:start;text-align:left;padding:14px 26px}
+  #start .st-g>button.st-c:nth-of-type(2) svg{grid-row:1/3;align-self:center;width:44px;height:44px}
+  #start .st-g>button.st-c:nth-of-type(2) .st-n{align-self:end;font-size:clamp(18px,1.9vw,24px)}
+  #start .st-g>button.st-c:nth-of-type(2) .st-d{align-self:start;text-align:left}
+  #start .st-g>.st-c.st-box{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;column-gap:22px;row-gap:2px;align-content:center;justify-items:start;text-align:left;padding:14px 26px}
+  #start .st-g>.st-c.st-box svg{grid-row:1/3;align-self:center;width:44px;height:44px}
+  #start .st-g>.st-c.st-box .st-n{align-self:end;font-size:clamp(18px,1.9vw,24px)}
+  #start .st-g>.st-c.st-box .st-d{align-self:start;text-align:left}
+  #start .st-g>.st-c.st-box .st-l{grid-column:1/-1;margin-top:8px;justify-content:flex-start}
+  /* Nebenleiste: gleich hoch, Trennstriche */
+  #start .st-tut{display:flex;align-items:center;justify-content:center;min-height:54px}
+  #start .st-tut+.st-tut{border-left:1px solid rgba(255,238,190,.16)}
+}
+
+/* Nebenleiste, vierte Fassung (Ben 19.12.2026): dunkle Glasflaeche mit Symbol vor jedem Eintrag */
+#start .st-ti{display:inline-block;width:20px;height:20px;margin-right:9px;vertical-align:-4px;color:hsl(38 75% 66%)}
+#start .st-ti svg{width:100%;height:100%;display:block}
+@media (min-width:761px){
+  #start .st-tut{background:rgba(14,10,6,.66);border:1px solid rgba(255,238,190,.14);border-bottom:2px solid rgba(255,238,190,.2);min-height:58px;margin-top:6px;backdrop-filter:blur(3px);transition:background .15s,border-color .15s,transform .15s}
+  #start .st-tut+.st-tut{border-left:1px solid rgba(255,238,190,.14)}
+  #start .st-tut:hover,#start .st-tut:focus-visible{background:rgba(52,36,18,.82);border-color:rgba(255,238,190,.3);border-bottom-color:hsl(38 80% 62%);transform:translateY(-2px)}
+  #start .st-tut .st-n{white-space:nowrap;font-size:clamp(11px,1vw,14px);letter-spacing:.1em}
+  #start .st-tut.st-dc .st-n{white-space:normal;text-align:left}
+}
+@media (min-width:761px){#start .st-tut .st-n{display:flex;align-items:center;justify-content:center}#start .st-tut .st-ti{flex:none;vertical-align:baseline}#start .st-tut.st-dc .st-n{text-align:left}}
+
+/* Einladungslink und Gegen Bot: identisches Raster (Symbolspalte 64 px, gleicher Titel, gleicher Text, gleiche Oberkante), Ben 19.12.2026 */
+@media (min-width:761px){
+  #start .st-g>button.st-c:nth-of-type(2),#start .st-g>.st-c.st-box{grid-template-columns:64px minmax(0,1fr);column-gap:20px;row-gap:4px;align-content:start;justify-items:start;text-align:left;padding:22px 28px 18px}
+  #start .st-g>button.st-c:nth-of-type(2) svg,#start .st-g>.st-c.st-box svg{grid-row:1/3;grid-column:1;width:56px;height:56px;justify-self:center;align-self:center}
+  #start .st-g>button.st-c:nth-of-type(2) .st-n,#start .st-g>.st-c.st-box .st-n{grid-column:2;align-self:end;font-size:clamp(20px,2vw,26px);letter-spacing:.14em;line-height:1.1}
+  #start .st-g>button.st-c:nth-of-type(2) .st-d,#start .st-g>.st-c.st-box .st-d{grid-column:2;align-self:start;font-size:14px;letter-spacing:.06em;text-transform:none;text-align:left;opacity:.8}
+  #start .st-g>.st-c.st-box .st-l{margin-top:14px}
+}
+
+/* Discord-Server: grosser Knopf mit Logo unten rechts, ueber "Grafik testen" (Ben 19.12.2026); die Nebenleiste hat nur noch vier Eintraege, mittig */
+#start .st-dcf{position:fixed;right:16px;bottom:64px;z-index:3;display:flex;align-items:center;gap:12px;padding:12px 20px;background:hsl(235 85% 62% / .88);border:1px solid hsl(235 90% 80% / .6);color:#fff;text-decoration:none;font-size:15px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 8px 24px rgba(0,0,0,.5);transition:background .15s,transform .15s}
+#start .st-dcf svg{width:30px;height:30px;flex:none}
+#start .st-dcf:hover,#start .st-dcf:focus-visible{background:hsl(235 85% 68%);transform:translateY(-2px);outline:2px solid #fff;outline-offset:2px}
+@media (min-width:761px){#start .st-g>.st-tut[data-changes]{grid-column:2/span 2}}
+@media (max-width:760px){#start .st-dcf{position:static;margin:12px auto 0;justify-content:center;width:min(360px,100%);box-sizing:border-box}}
+
+/* Pfeil der Hauptkachel: grosses goldenes Doppel-Chevron mit Glueh-Schein und sanftem Puls (Ben 19.12.2026) */
+@keyframes st-go{0%,100%{transform:translate(0,-50%)}50%{transform:translate(10px,-50%)}}
+@media (min-width:761px){
+  #start .st-g>button.st-c:nth-of-type(1)::after{content:"";width:92px;height:92px;right:30px;top:50%;font-size:0;opacity:1;transform:translate(0,-50%);background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23f0b94d' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'><path d='M10 10l14 14-14 14'/><path d='M26 10l14 14-14 14' opacity='.55'/></svg>") center/contain no-repeat;filter:drop-shadow(0 0 10px hsl(38 90% 60% / .75));animation:st-go 1.8s ease-in-out infinite}
+  #start .st-g>button.st-c:nth-of-type(1):hover::after{animation-duration:.8s;filter:drop-shadow(0 0 16px hsl(38 95% 65%))}
+}
+@media (prefers-reduced-motion:reduce){#start .st-g>button.st-c:nth-of-type(1)::after{animation:none}}
+
+/* Hauptmatch-Knopf: Goldflaeche mit Lichtreflex, hebt sich klar von den dunklen Kacheln ab (Ben 19.12.2026) */
+@keyframes st-shine{0%{transform:translateX(-130%) skewX(-20deg)}55%,100%{transform:translateX(330%) skewX(-20deg)}}
+@media (min-width:761px){
+  #start .st-g>button.st-c:nth-of-type(1){min-height:clamp(104px,15vh,150px);overflow:hidden;background:linear-gradient(100deg,#d9962a 0%,#b9741a 55%,#8a5314 100%);border:2px solid #ffd98e;box-shadow:0 0 0 1px rgba(60,30,0,.6),0 0 46px rgba(240,170,60,.45),0 16px 36px rgba(0,0,0,.55);color:#fff8e6}
+  #start .st-g>button.st-c:nth-of-type(1):hover,#start .st-g>button.st-c:nth-of-type(1):focus-visible{background:linear-gradient(100deg,#e8a634 0%,#c8821f 55%,#9a5f19 100%);transform:translateY(-3px);box-shadow:0 0 0 1px rgba(60,30,0,.6),0 0 64px rgba(255,190,80,.65),0 20px 40px rgba(0,0,0,.6)}
+  #start .st-g>button.st-c:nth-of-type(1) .st-n{color:#fffaf0;font-size:clamp(28px,3.6vw,48px);text-shadow:0 2px 0 rgba(90,45,0,.55)}
+  #start .st-g>button.st-c:nth-of-type(1) .st-d{color:#ffeccb;opacity:.95;font-weight:600}
+  #start .st-g>button.st-c:nth-of-type(1) svg{filter:drop-shadow(0 2px 0 rgba(90,45,0,.5))}
+  #start .st-g>button.st-c:nth-of-type(1) .c{border-color:#fff1cf}
+  #start .st-g>button.st-c:nth-of-type(1)::before{content:"";position:absolute;top:0;bottom:0;left:0;width:22%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.32),transparent);animation:st-shine 4.5s ease-in-out infinite;pointer-events:none}
+  #start .st-g>button.st-c:nth-of-type(1)::after{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23fffaf0' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'><path d='M10 10l14 14-14 14'/><path d='M26 10l14 14-14 14' opacity='.6'/></svg>");filter:drop-shadow(0 2px 0 rgba(90,45,0,.55))}
+}
+@media (prefers-reduced-motion:reduce){#start .st-g>button.st-c:nth-of-type(1)::before{animation:none;display:none}}

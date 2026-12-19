@@ -246,7 +246,7 @@ export async function openProfile(lang) {
   page.className = 'sv-over';
   page.setAttribute('role', 'dialog');
   page.setAttribute('aria-modal', 'true');
-  page.innerHTML = `<div class="sv-wrap"><header><h1>${esc(t.stats)}</h1><button type="button" class="sv-x" id="svClose">${esc(t.close)}</button></header><p class="sv-warn" role="alert">${esc(t.warn)}</p><div class="sv-body" id="svBody"><p class="sv-none">${esc(t.loading)}</p></div></div>`;
+  page.innerHTML = `<div class="sv-wrap"><header><button type="button" class="sv-x" id="svClose">✕ ${esc(t.close)}</button><h1>${esc(t.stats)}</h1></header><p class="sv-warn" role="alert">${esc(t.warn)}</p><div class="sv-body" id="svBody"><p class="sv-none">${esc(t.loading)}</p></div></div>`;
   document.body.appendChild(page);
   const close = () => closeProfile();
   page.querySelector('#svClose').onclick = close;

@@ -2,7 +2,7 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
-      "v": 488,
+      "v": 489,
       "date": "2026-12-19",
       "live": false,
       "items": [
@@ -10,6 +10,43 @@
           "k": "chg",
           "de": "Mastodon: neues, echtes Explosionsgeräusch beim Einschlag der Geschosse.",
           "en": "Mastodon: new, real explosion sound when its shells hit."
+        }
+      ]
+    },
+    {
+      "v": 488,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Startseite neu geordnet: großer Titel, goldener Hauptknopf, flache Nebenleiste.",
+          "en": "Start page rearranged: big title, gold main button, flat side bar."
+        },
+        {
+          "k": "chg",
+          "de": "Discord-Knopf groß mit Logo unten rechts, Nachricht der Entwickler als Karte.",
+          "en": "Discord button big with logo bottom right, developer note as a card."
+        },
+        {
+          "k": "chg",
+          "de": "Konto-Zeile mit Discord-Bild, Name, Statistik, Rangliste und Abmelden.",
+          "en": "Account row with Discord picture, name, statistics, ranking and sign out."
+        },
+        {
+          "k": "chg",
+          "de": "Forschung: Spalten als eigene Bänder, Entscheidung als Stufe III beschriftet.",
+          "en": "Research: columns as separate bands, the decision is labelled tier III."
+        },
+        {
+          "k": "fix",
+          "de": "Rekruten-Karte zeigt zwei statt drei Männer im Bild.",
+          "en": "Recruit card picture shows two men instead of three."
+        },
+        {
+          "k": "chg",
+          "de": "Seitenköpfe einheitlich: Schließen links, daneben der Seitenname.",
+          "en": "Page headers unified: Close on the left, page name next to it."
         }
       ]
     },

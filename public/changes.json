@@ -3,6 +3,28 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "forschung-spalten",
+      "status": "test",
+      "version": 488,
+      "theme": "Menü",
+      "icon": "🔬",
+      "title": "Forschung: Spalten klar getrennt, Stufe III beschriftet",
+      "what": "In der Forschungsansicht (Übersicht und im Spiel) hat jede Spalte ein eigenes Band mit farbigem Balken über der Überschrift. Die Entscheidung (rote Box) steht jetzt links als „Stufe III“ beschriftet wie die Stufen I und II, die Überschrift lautet „Stufe III · Entscheidung“, und die beiden Karten tragen ein „Stufe III“-Schild. Außerdem zeigt das Bild der Rekruten-Karte zwei statt drei Männer.",
+      "try": "Forschungsmenü öffnen: die vier Spalten sind als Bänder zu erkennen, unten links steht „Stufe III“ neben der roten Box. Karte „Rekruten“ ansehen: zwei Männer.",
+      "why": "Ben: Die Spalten waren visuell nicht getrennt, Stufe III war in der roten Box nicht erkennbar; das Rekrutenbild passte nicht zur Truppgröße 2.",
+      "details": [
+        "Gilt für Übersicht und Spiel, es ist dieselbe Ansicht.",
+        "Mit dem Wehrpflicht-Dekret bringt die Karte drei Männer; das Bild zeigt weiter zwei.",
+      "Der gestrichelte Verbindungsstrich läuft nicht mehr durch das ODER; der Kreis liegt darüber.",
+      "Menü „Alle Einheiten“: Schließen steht links an der Stelle des Zurück-Knopfs und fehlt auf den Fraktionsseiten.",
+      "Einheitlicher Seitenkopf: links Schließen/Zurück, daneben der Name der Seite, ein kleines Menü rechts. Gilt auch für Neuigkeiten, Flaggen-Designer, Rangliste und Statistik.",
+      "Hauptmenü neu geordnet: großer Spielname, Gegner suchen als breite Hauptkachel, flache Nebenleiste, Nachricht der Entwickler als eigene Karte. Dazu eine kompakte Konto-Karte, mittig im Menü unter dem Titel: links das Discord-Bild (ohne Bild der Anfangsbuchstabe), in der Mitte klein und gelblich „Angemeldet als <Discord-Name>“ und darunter das änderbare Namensfeld (mit dem Discord-Namen vorbelegt), rechts Statistik und Rangliste als große Knöpfe und Abmelden leise; Discord-Anmeldung als großer Knopf in Discord-Blau."
+      ],
+      "commits": [],
+      "created": "2026-12-19T18:54:27+00:00",
+      "updated": "2026-12-19T18:54:27+00:00"
+    },
+    {
       "id": "wrack-feuer",
       "status": "test",
       "version": 475,
@@ -5235,7 +5257,7 @@
       "history": [
         {
           "id": "sound-schock-zar",
-          "version": 488,
+          "version": 489,
           "theme": "Ton",
           "icon": "🔊",
           "title": "Ohrenfiepen nach der Atombombe, Zar-Einschlag",

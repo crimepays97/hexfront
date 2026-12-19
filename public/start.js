@@ -40,7 +40,7 @@ window.HFStart = function () {
     el.innerHTML =
       '' +
       `<div class="st-h"><div class="st-pre">${L.pre}</div><h1 class="st-t">No Man’s Table</h1></div>` +
-      `<div class="st-id"><input id="stName" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="${L.name}" aria-label="${L.name}"><span class="st-nh" id="stNh">${L.nameH}</span><div class="st-acc" id="stAcc"></div></div>` +
+      `<div class="st-id"><div class="st-acc" id="stAcc"><span class="st-av" id="stAv" hidden></span><span class="st-wt"><small class="st-as" id="stAs" hidden></small><input id="stName" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="${L.name}" aria-label="${L.name}"><span class="st-nh" id="stNh">${L.nameH}</span></span><span class="st-btns" id="stBtns"></span></div></div>` +
       '<div class="st-g">' +
       `<button type="button" class="st-c" data-mode="match">${corners}${svg('find')}<span class="st-n">${L.find}</span><span class="st-d">${L.findD}</span></button>` +
       `<button type="button" class="st-c" data-mode="invite">${corners}${svg('inv')}<span class="st-n">${L.inv}</span><span class="st-d">${L.invD}</span></button>` +
@@ -49,13 +49,13 @@ window.HFStart = function () {
       `<button type="button" class="st-b" data-mode="bot" data-level="medium">${L.medium}</button>` +
       `<button type="button" class="st-b" data-mode="bot" data-level="hard">${L.hard}</button>` +
       `<button type="button" class="st-b" data-mode="bot" data-level="veryhard">${L.veryhard}</button></div></div>` +
-      `<button type="button" class="st-tut" data-changes="1"><span class="st-n">${CL.btn}<span class="cl-new" hidden>${CL.neu}</span></span><span class="st-d">${CL.btnD(0)}</span></button>` +
-      `<button type="button" class="st-tut" data-units="1"><span class="st-n">${L.units}</span><span class="st-d">${L.unitsD}</span></button>` +
-      `<button type="button" class="st-tut" data-flags="1"><span class="st-n">${L.flags}</span><span class="st-d">${L.flagsD}</span></button>` +
-      `<button type="button" class="st-tut" data-mode="tutorial"><span class="st-n">${L.tut}</span><span class="st-d">${L.tutD}</span></button>` +
-      `<a class="st-tut st-dc" href="${DISCORD_INVITE}" target="_blank" rel="noopener noreferrer"><span class="st-n">${L.dc}</span><span class="st-d">${L.dcD}</span></a>` +
-      `<p class="st-note">${L.note}<br><b>${L.sign.replace('&', '&amp;')}</b></p>` +
-      '</div>';
+      `<button type="button" class="st-tut" data-changes="1"><span class="st-n"><i class="st-ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7.5 9h6M7.5 12h6M7.5 15h4"/></svg></i>${CL.btn}<span class="cl-new" hidden>${CL.neu}</span></span><span class="st-d">${CL.btnD(0)}</span></button>` +
+      `<button type="button" class="st-tut" data-units="1"><span class="st-n"><i class="st-ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg></i>${L.units}</span><span class="st-d">${L.unitsD}</span></button>` +
+      `<button type="button" class="st-tut" data-flags="1"><span class="st-n"><i class="st-ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 5h12l-2 4 2 4H5"/></svg></i>${L.flags}</span><span class="st-d">${L.flagsD}</span></button>` +
+      `<button type="button" class="st-tut" data-mode="tutorial"><span class="st-n"><i class="st-ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg></i>${L.tut}</span><span class="st-d">${L.tutD}</span></button>` +
+      `<aside class="st-note"><span class="st-nk">${lang()==='de'?'Nachricht der Entwickler':'A note from the developers'}</span><p>${L.note}</p><b>${L.sign.replace('&', '&amp;')}</b></aside>` +
+      '</div>' +
+      `<a class="st-dcf" href="${DISCORD_INVITE}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg><span>${L.dc}</span></a>`;
     document.body.appendChild(el);
     import('./benchmark.js').then((m) => m.mountBenchButton(el)); // "Grafik testen" (AAA graphics point 19)
     const nm = el.querySelector('#stName');
@@ -67,16 +67,18 @@ window.HFStart = function () {
     gate();
     const keys = () => [...el.querySelectorAll('button:not(:disabled)')];
     (getName() ? keys()[0] : nm).focus();
-    const acc = el.querySelector('#stAcc');
+    const acc = el.querySelector('#stAcc'), av = el.querySelector('#stAv'), as = el.querySelector('#stAs'), btns = el.querySelector('#stBtns');
     const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     let signedIn = false;
     const paintMe = (me) => {
       signedIn = !!me.user;
       if (me.user) {
         if (!getName() || nm.dataset.auto === '1') { nm.value = me.user.name; nm.dataset.auto = '1'; gate(); }
-        acc.innerHTML = `<span class="st-who">${me.user.avatar ? `<img src="${esc(me.user.avatar)}" alt="" width="22" height="22">` : ''}${L.as} <b>${esc(me.user.name)}</b></span><button type="button" class="st-b" data-acc="stats">${L.stats}</button><button type="button" class="st-b" data-acc="board">${L.board}</button><button type="button" class="st-b" data-acc="out">${L.out}</button>`;
+        av.hidden = false; av.innerHTML = me.user.avatar ? `<img src="${esc(me.user.avatar)}" alt="" width="64" height="64">` : `<i>${esc([...String(me.user.name)][0] || '?')}</i>`; as.hidden = false; as.textContent = `${L.as} ${me.user.name}`;
+        btns.innerHTML = `<button type="button" class="st-b st-big" data-acc="stats">${L.stats}</button><button type="button" class="st-b st-big" data-acc="board">${L.board}</button><button type="button" class="st-b st-out" data-acc="out">${L.out}</button>`;
       } else {
-        acc.innerHTML = (me.discord ? `<button type="button" class="st-b st-dc" data-acc="in">${L.discord}</button>` : '') + (me.fake && !me.discord ? `<button type="button" class="st-b" data-acc="fake">${L.test}</button>` : '') + (me.discord || me.fake ? '' : '') + `<button type="button" class="st-b" data-acc="board">${L.board}</button><span class="st-g0">${L.guest}</span>`;
+        av.hidden = true; as.hidden = true;
+        btns.innerHTML = (me.discord ? `<button type="button" class="st-b st-dc st-big" data-acc="in">${L.discord}</button>` : '') + (me.fake && !me.discord ? `<button type="button" class="st-b" data-acc="fake">${L.test}</button>` : '') + (me.discord || me.fake ? '' : '') + `<button type="button" class="st-b st-big" data-acc="board">${L.board}</button><span class="st-g0">${L.guest}</span>`;
       }
     };
     loadMe().then(paintMe);

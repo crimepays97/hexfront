@@ -20,7 +20,7 @@ export async function openBoard(lang) {
   page.className = 'sv-over';
   page.setAttribute('role', 'dialog');
   page.setAttribute('aria-modal', 'true');
-  page.innerHTML = `<div class="sv-wrap"><header><h1>${esc(t.title)}</h1><button type="button" class="sv-x" id="lbClose">${esc(t.close)}</button></header><p class="lb-rules" role="note">${esc(t.rules)}</p><div class="sv-body" id="lbBody"><p class="sv-none">${esc(t.loading)}</p></div></div>`;
+  page.innerHTML = `<div class="sv-wrap"><header><button type="button" class="sv-x" id="lbClose">✕ ${esc(t.close)}</button><h1>${esc(t.title)}</h1></header><p class="lb-rules" role="note">${esc(t.rules)}</p><div class="sv-body" id="lbBody"><p class="sv-none">${esc(t.loading)}</p></div></div>`;
   document.body.appendChild(page);
   page.querySelector('#lbClose').onclick = closeBoard;
   page.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeBoard(); });
