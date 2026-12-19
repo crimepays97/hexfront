@@ -152,7 +152,7 @@ export function extortRate(b, team, rate) {
   return n * rate;
 }
 /** The racketeers' take is booked with the income (`rate`, every second); here only the +N over their heads, every 5 s as the sum of those 5 s (Bene 18.12.2026). */
-const EXT_SHOW = 5; // seconds per +N
+const EXT_SHOW = 4; // seconds per +N
 export function extortPay(b, dt, rate, ev) {
   const h = b.hz;
   if (!h || !h.ids.length) return;
