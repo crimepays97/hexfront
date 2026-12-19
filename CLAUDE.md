@@ -638,6 +638,8 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 
 - Die Flächenwirkung (Druckwelle Granate/Panzer `f.wave`, Artillerie `f.spl`, `syncFx` in `render3d.js`) ist kein dicker grauer/heller Ring mehr: eine dünne rote gestrichelte Linie am Rand und ein weicher roter Lichtschein, der von innen nach außen zunimmt (additiv gemischt), dazu eine kurze helle Stoßlinie. Von der KI gestaltet, Bene wollte „moderner“ (rote gestrichelte Linie oder Lichteffekt). Gilt auch im Performance-Modus (dort nur Linie, kein Schein).
 
+- **Erdwurf beim Artillerie-Einschlag (19.12.2026, Bene, V479):** Nach einem Zeitlupenvideo geplatzter Erde („exploding soil with rocks“) wirft jeder Artillerie-Einschlag auf den Boden (`impact` ohne `air`, `soilBlast` in `game.js`) eine Fontäne aus Erde und Sand in der Mitte (34 Teilchen, bis etwa 260 hoch), einen breiten flachen Sprühfächer zur Seite (46) und 18 kleine Steine auf Wurfbahnen. Teilchen mit `d` (1 Erde, 2 Stein) in `render3d.js`: Schwerkraft 300/340, Reibung, bleiben nach dem Landen liegen und blenden erst spät aus. Zahlen (Mengen, Höhen, Größen, Farben) von der KI nach dem Video gewählt, nur Darstellung. Nicht im Performance-Modus. Der Panzer-Einschlag (`shellHit`) und der Luftschlag sind unverändert.
+
 ## Mosquito-Minigun: Ton, Feuerrate, Warmlaufen (seit 18.12.2026, Bene)
 
 - **Feuerrate und Schaden:** 15 Schuss/s (`cd` 1/15, jeder 4. Tick, passend zum Puls von etwa 16/s in der Aufnahme) mit **5 Schaden** je Schuss: 75 Schaden/s wie vorher (20 × 3,75). Der DIY-Hubschrauber der Rebellen behält 20 × 3,75 (nur der Mosquito wurde geändert).

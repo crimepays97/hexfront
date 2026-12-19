@@ -408,7 +408,7 @@ else if(e.k==='c4'){sfx('c4',e.x,e.y);R.flash(e.x,e.y,60,'#ff3b2a',160,1.2)} // 
 else if(e.k==='nade'){sfx('nade',e.x,e.y);SHK=Math.min(14,SHK+2);CR.push({x:e.x,y:e.y,r:7+Math.random()*3});if(CR.length>160)CR.shift();S.fx.push({x:e.x,y:e.y,sp:40,l:.4});S.fx.push({x:e.x,y:e.y,wave:e.r,l:.65,m:.65})}
 else if(e.k==='javhit')javHit(e.x,e.y,e.rpg);
 else if(e.k==='impact'){sfx(e.air?'imp':'mbang',e.x,e.y);SHK=Math.min(e.air?14:22,SHK+(e.air?3:16));CR.push({x:e.x,y:e.y,r:12+Math.random()*5});if(CR.length>160)CR.shift();if(e.air){const c=CR[CR.length-1];c.r=6+Math.random()*3;S.fx.push({x:e.x,y:e.y,sp:40,l:.3});S.fx.push({x:e.x,y:e.y,dust:1,l:.1})} // a round of the air strike: small blast, small crater, dust
-else{S.fx.push({x:e.x,y:e.y,sp:U.mor.sp,l:.3});S.fx.push({x:e.x,y:e.y,spl:U.mor.spl,l:.7,m:.7});S.fx.push({x:e.x,y:e.y,wave:U.mor.spl,l:.7,m:.7});CR[CR.length-1].r=19+Math.random()*5;for(let i=0;i<5;i++)S.fx.push({x:e.x+(Math.random()-.5)*70,y:e.y+(Math.random()-.5)*70,dust:1,l:.1})}} // artillery: a pressure wave out to the edge of the area damage, a big crater, a cloud of earth
+else{S.fx.push({x:e.x,y:e.y,sp:U.mor.sp,l:.3});S.fx.push({x:e.x,y:e.y,spl:U.mor.spl,l:.7,m:.7});S.fx.push({x:e.x,y:e.y,wave:U.mor.spl,l:.7,m:.7});CR[CR.length-1].r=19+Math.random()*5;soilBlast(e.x,e.y);for(let i=0;i<5;i++)S.fx.push({x:e.x+(Math.random()-.5)*70,y:e.y+(Math.random()-.5)*70,dust:1,l:.1})}} // artillery: a pressure wave out to the edge of the area damage, a big crater, a cloud of earth
 else if(e.k==='ground'){explode(e.x,e.y);R.flash(e.x,e.y,30,'#ffa050',10,.3)}
 else if(e.k==='bld'){houseFall(e);R.flash(e.x,e.y,70,'#ffb066',34,.9)} // a house of the town comes down
 else if(e.k==='hit'){if(e.sm)sfx('fle',e.x,e.y);if(e.mas)masHit(e.x,e.y);else if(e.tank)shellHit(e.x,e.y,e.zar?'zarhit':'shell');else if(e.big){if(e.zar)sfx('zarhit',e.x,e.y);explode(e.x,e.y)}else NEW||S.fx.push({x:e.x,y:e.y,x2:e.x,y2:e.y,z:e.z,l:.05,c:e.team})}}
@@ -424,6 +424,12 @@ for(let i=0;i<34;i++){const a=R()*6.283,v=20+R()*110;PT.push({x,y,vx:Math.cos(a)
 for(let i=0;i<34;i++){const a=R()*6.283,v=170+R()*420;PT.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8,h:30,vh:60+R()*320,l:.45+R()*.6,m:1.05,s:7+R()*8,k:1})}
 for(let i=0;i<18;i++)PT.push({x:x+(R()-.5)*44,y:y+(R()-.5)*32,vx:(R()-.5)*45,vy:(R()-.5)*30,h:30+R()*120,vh:60+R()*130,l:1.8+R()*1.4,m:3.2,s:34+R()*30,k:0})}
 // a tank shell going in: a hard flash and pressure wave, a fireball, splinters and earth, and the table jumps
+// an artillery shell in the ground (Bene 19.12.2026, after a slow-motion film of bursting soil): a tall fountain of earth and sand in the middle, a wide low spray
+// to the sides and small rocks on ballistic paths. `d` marks a soil particle (render3d.js: gravity, lands and stays, fades late); d 2 = a rock.
+function soilBlast(x,y){if(PERF.on)return;const R=Math.random,SOIL=['176,142,98','150,120,82','200,170,120','132,104,70'],g=300;
+for(let i=0;i<34;i++){const a=R()*6.283,v=R()*38,vh=260+R()*340;PT.push({x:x+Math.cos(a)*R()*14,y:y+Math.sin(a)*R()*14,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8,h:4,vh,l:2*vh/g+.9,m:2*vh/g+.9,s:11+R()*13,k:0,d:1,c:SOIL[i&3]})}
+for(let i=0;i<46;i++){const a=R()*6.283,v=70+R()*260,vh=50+R()*200;PT.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8,h:3,vh,l:2*vh/g+1.1,m:2*vh/g+1.1,s:6+R()*7,k:0,d:1,c:SOIL[(i+1)&3]})}
+for(let i=0;i<18;i++){const a=R()*6.283,v=50+R()*230,vh=180+R()*340;PT.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8,h:3,vh,l:2*vh/g*1.1+1.6,m:2*vh/g*1.1+1.6,s:3+R()*3.5,k:0,d:2,c:i&1?'104,86,64':'128,112,92'})}}
 function shellHit(x,y,snd='shell'){const R=Math.random;sfx(snd,x,y);SHK=Math.min(20,SHK+10);CR.push({x,y,r:15+R()*4});if(CR.length>160)CR.shift();S.fx.push({x,y,sp:150,l:.35});S.fx.push({x,y,wave:170,l:.5,m:.5});for(let i=0;i<3;i++)S.fx.push({x:x+(R()-.5)*50,y:y+(R()-.5)*50,dust:1,l:.1});
 PT.push({x,y,vx:0,vy:0,h:55,vh:0,l:.22,m:.22,s:240,k:1});
 for(let i=0;i<26;i++){const a=R()*6.283,v=30+R()*130;PT.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8,h:35+R()*35,vh:60+R()*150,l:.35+R()*.4,m:.75,s:40+R()*34,k:1,burn:1})}

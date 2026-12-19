@@ -5235,14 +5235,14 @@
       "history": [
         {
           "id": "sound-schock-zar",
-          "version": 478,
+          "version": 479,
           "theme": "Ton",
           "icon": "🔊",
           "title": "Ohrenfiepen nach der Atombombe, Zar-Einschlag",
           "what": "Wenn eine Atombombe einschlägt, hören alle Spieler ein Fiepen in den Ohren (Shell Shock), das nach ein paar Sekunden ausklingt. Die Granaten des Zar (Krasny Vektor) haben einen eigenen, echten Explosionsklang beim Einschlag.",
           "try": "Atombombe werfen (Testgeld per Cheat): beim Einschlag fiept es für beide Seiten. Mit Krasny Vektor einen Zar auf Gegner schießen lassen und den Einschlag hören.",
           "why": "Bene: zwei neue Aufnahmen für Atombombe und Zar.",
-          "details": ["Das Fiepen läuft für alle gleich laut, egal wohin die Kamera schaut, 8,6 s mit Ausblenden","Zar-Einschlag aus „Explosion Sound Effects“ ab 12 s (die erste Explosion), andere Panzer behalten ihren Klang","Artillerie: Der Einschlagknall ist die Aufnahme „Big Explosion Sound Effect“ (Abschuss und Pfeifen bleiben)","Scharfschütze Terra Firma: Schuss aus „Sniper Rifle Sounds“ bei 0:10","Splash-Schaden: dünne rote Strichlinie mit Lichtschein statt dickem grauem Kreis (Granate, Panzer, Artillerie)","Alle neuen Töne stehen auf der Sound-Seite zum Einstellen"],
+          "details": ["Das Fiepen läuft für alle gleich laut, egal wohin die Kamera schaut, 8,6 s mit Ausblenden","Zar-Einschlag aus „Explosion Sound Effects“ ab 12 s (die erste Explosion), andere Panzer behalten ihren Klang","Artillerie: Der Einschlagknall ist die Aufnahme „Big Explosion Sound Effect“ (Abschuss und Pfeifen bleiben)","Scharfschütze Terra Firma: Schuss aus „Sniper Rifle Sounds“ bei 0:10","Splash-Schaden: dünne rote Strichlinie mit Lichtschein statt dickem grauem Kreis (Granate, Panzer, Artillerie)","Alle neuen Töne stehen auf der Sound-Seite zum Einstellen","Artillerie-Einschlag wirft Erde, Sand und kleine Steine hoch (Fontäne, flacher Sprühfächer, Steine), nach einem Zeitlupenvideo"],
           "commits": []
         },
         {

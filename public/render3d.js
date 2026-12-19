@@ -953,10 +953,11 @@ export function createRenderer(cv) {
       if (p.h === undefined) { p.h = p.k ? 6 : 5; p.vh = p.k ? 20 + Math.random() * 70 : 16 + Math.random() * 10; }
       if (p.wd) { const g = 0.25 + 0.55 * Math.max(0.1, WIND.gust.value), pu = 6 * g + 0.5 * g * p.h; p.x += WIND.dir.value.x * pu * dt; p.y -= WIND.dir.value.y * pu * dt; } // smoke of fires and wrecks: the higher it climbs, the more the wind takes it (field y runs against the scene's z)
       p.l -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.h = Math.max(1, p.h + p.vh * dt);
-      if (p.k) { p.vx *= kd; p.vy *= kd; p.vh -= 140 * dt; if (p.h <= 1) p.vh = 0; }
+      if (p.d) { const gr = p.d === 2 ? 340 : 300, ka = Math.pow(p.d === 2 ? 0.995 : 0.985, dt * 60); p.vx *= ka; p.vy *= ka; if (p.h <= 1 && p.vh <= 0) { p.vx *= 0.5; p.vy *= 0.5; p.vh = 0; } else p.vh -= gr * dt; } // soil and rocks of a shell in the ground: thrown up, fall, lie still
+      else if (p.k) { p.vx *= kd; p.vy *= kd; p.vh -= 140 * dt; if (p.h <= 1) p.vh = 0; }
       else if (p.vh > 3) p.vh *= Math.pow(0.97, dt * 60);
     }
-    for (let i = PT.length - 1; i >= 0; i--) if (PT[i].l <= 0 || (PERF.on && !PT[i].k && !PT[i].burn && PT[i].c !== '120,235,140')) PT.splice(i, 1); // performance mode: smoke and dust go, healing stays
+    for (let i = PT.length - 1; i >= 0; i--) if (PT[i].l <= 0 || (PERF.on && !PT[i].k && !PT[i].burn && !PT[i].d && PT[i].c !== '120,235,140')) PT.splice(i, 1); // performance mode: smoke and dust go, healing stays
     if (PT.length > 700) PT.splice(0, PT.length - 700);
     for (let i = 0; i < NP; i++) {
       const s = parts[i], p = PT[i];
@@ -964,7 +965,8 @@ export function createRenderer(cv) {
       const t = p.l / p.m, m = s.material;
       if (p.burn && !PERF.on) { s.visible = false; const q = f2w(p.x, p.y, p.h); flamePuff(q.x, q.y, q.z, Math.max(0, p.s * t) * WS, 1 - t, p.sd ??= Math.random() * 50, 1, 0.95); continue; } // fire: a torn ball of fire of flame-kit.js (hot core, orange, dark red, out)
       s.visible = true; s.position.copy(f2w(p.x, p.y, p.h));
-      s.scale.setScalar(Math.max(0, p.s * (p.k ? t : 1 + (1 - t) * 2.5)) * 2 * WS);
+      s.scale.setScalar(Math.max(0, p.s * (p.d ? 0.75 + 0.25 * Math.min(1, t * 2) : p.k ? t : 1 + (1 - t) * 2.5)) * 2 * WS);
+      if (p.d) { m.blending = THREE.NormalBlending; m.color.copy(rgb(p.c)); m.opacity = Math.min(1, t * 3) * (p.d === 2 ? 0.95 : 0.8); continue; }
       if (p.burn) { m.blending = THREE.NormalBlending; m.color.setRGB(1, 0.12 + 0.38 * t, 0.01); m.opacity = 0.45 + 0.5 * t; } // flames must show on the light floor
       else if (p.k) { m.blending = THREE.AdditiveBlending; m.color.setRGB(1, 0.55, 0.16); m.opacity = t * 0.8; }
       else { m.blending = THREE.NormalBlending; if (p.c) { m.color.copy(rgb(p.c)); m.opacity = t * 0.45; } else { m.color.setRGB(0.06, 0.06, 0.06); m.opacity = t * 0.4; } }
