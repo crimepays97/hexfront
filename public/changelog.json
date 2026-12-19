@@ -8,6 +8,11 @@
       "items": [
         {
           "k": "chg",
+          "de": "Kartellboss: statt 5 Hoodlums begleiten ihn 5 Elite-Sicarios, sie verschwinden mit ihm.",
+          "en": "Cartel boss: 5 Elite Sicarios guard him instead of 5 Hoodlums, and vanish when he dies."
+        },
+        {
+          "k": "chg",
           "de": "Kartellboss: Goons sind ans Versteck gebunden, nehmen keine anderen Häuser ein, fahren beim Umzug mit.",
           "en": "Cartel boss: goons are bound to the hideout, take no other houses and ride along when it moves."
         },

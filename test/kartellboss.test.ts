@@ -40,20 +40,24 @@ describe("Cartel boss", () => {
     expect(b.units.includes(bs)).toBe(false);
     expect(b.units.find((u: any) => u.id === ins.sid)).toMatchObject({ t: "bun", hp: 2000, team: 0 });
     expect(b.units.filter((u: any) => u.esc === bs.id).length).toBe(BOSS.guards);
+    expect(b.units.filter((u: any) => u.esc === bs.id).every((u: any) => u.w === "sic" && u.card === "sic" && u.born === undefined)).toBe(true); // Elite Sicarios, never run out
     expect(b.queue[0].bos).toBe(0);
     expect(rtApply(b, 0, { type: "queue", key: "bos", d: 1 })).toBe("queue"); // he is alive
     for (let i = 0; i < 60 * 60; i++) rtStep(b); // a minute later the empty car still stands (Bene 18.12.2026: until the boss dies)
     expect(b.units.includes(car)).toBe(true);
     expect(car.dead).toBeFalsy();
-    for (const g of b.units.filter((u: any) => u.esc === bs.id)) { g.hp = 0; } // his gang dies: he lives on
+    const gang = b.units.filter((u: any) => u.esc === bs.id);
+    for (const g of gang.slice(0, 2)) { g.hp = 0; } // part of his gang dies: he lives on
     car.hp = 0; car.dead = true; // the SUV is destroyed: he lives on
     for (let i = 0; i < 120; i++) rtStep(b);
     expect(b.hz.inside[0]).toBeTruthy();
     expect(bs.hp).toBeGreaterThan(0);
+    expect(gang.slice(2).every((g: any) => b.units.includes(g))).toBe(true); // the rest stands by him
     b.units.find((u: any) => u.id === ins.sid).hp = 0; // the hideout falls: the boss dies
     for (let i = 0; i < 30; i++) rtStep(b);
     expect(b.hz.inside[0]).toBeNull();
     expect(bs.dead).toBe(true);
+    expect(gang.slice(2).some((g: any) => b.units.includes(g))).toBe(false); // his Elite Sicarios go with him
     expect(rtApply(b, 0, { type: "queue", key: "bos", d: 1 })).toBeNull(); // dead: available again
   });
   it("moves into a held house in 10 s: +20 % income, +15 % rate of fire; dead: gone", () => {

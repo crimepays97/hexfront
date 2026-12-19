@@ -245,7 +245,7 @@ function guardSpot(b, u, o) {
 }
 export function escortGoal(b, u) {
   const o = bossOf(b, u);
-  if (!o) { delete u.esc; return null; }
+  if (!o) return null; // the boss is gone: the guard goes with him (`expire` in rt.js)
   const g = guardSpot(b, u, o);
   return { x: g.x, y: g.y, hold: Math.hypot(g.x - u.x, g.y - u.y) < 30 };
 }

@@ -624,6 +624,18 @@ function burnOil(b, team) {
 }
 
 /** Units whose time is up are beamed away (no corpse, no wreck), before the next wave comes out. */
+/** The Elite Sicarios go with their boss (Bene 19.12.2026): once he is dead they are beamed away. Checked a few times a second. */
+function guardsGo(b, ev) {
+  if (!b.units.some((u) => u.esc !== undefined && !u.dead)) return;
+  const bosses = new Set(b.units.filter((o) => !o.dead && o.hp > 0 && WEAPONS[o.w]?.boss).map((o) => o.id)); // the living Cartel bosses in the field, in a car, in the hideout
+  for (const o of b.units) for (const c of o.cargo ?? []) bosses.add(c.id);
+  for (const t of [0, 1]) { const ins = b.hz?.inside?.[t]; if (ins) bosses.add(ins.u.id); }
+  b.units = b.units.filter((u) => {
+    if (u.esc === undefined || u.dead || u.home || bosses.has(u.esc)) return true;
+    beamAway(b, ev, u);
+    return false;
+  });
+}
 function expire(b, ev) {
   b.units = b.units.filter((u) => {
     if (u.born === undefined || b.tick - u.born < RT.lifeCycles * RT.ticks) return true;
@@ -672,8 +684,8 @@ function spawnQueue(b, team, ev) {
           // no born: the car does not run out while it carries them
           car.cargo = [u];
           for (let i = 0; i < BOSS.guards; i++) {
-            const g = simUnit(b, { id: b.nid++, t: "sol", w: "uzi", team, x: u.x, y: u.y }, b.rng() * 0.5);
-            g.card = "uzi"; g.esc = u.id; g.esi = i; /* no born: the gang does not run out */
+            const g = simUnit(b, { id: b.nid++, ...spawnOf("sic"), team, x: u.x, y: u.y }, b.rng() * 0.5); // Elite Sicarios (Bene 19.12.2026): a Sicario like any other, but never run out, bound to the boss, gone with him
+            g.card = "sic"; g.esc = u.id; g.esi = i; /* no born: the gang does not run out */
             car.cargo.push(g);
           }
           b.units.push(car);
@@ -909,6 +921,7 @@ export function rtStep(b, ev = []) {
   }
   if (bossCarStep(b, ev)) b.units = b.units.filter((u) => !u.gone || (beamAway(b, ev, u), false)); // the boss and his guards get out of the SUV at their house; the empty car stays until he dies
   houseStep(b, ev); // taking houses, points per second, the share of houses decides the income bonus (b.holder, b.bonusOf)
+  if (b.tick % 6 === 0) guardsGo(b, ev);
   houseKnow(b); // what each side knows of the owners of houses (the fog hides who took a house)
   if (b.tick % RT.sampleTicks === 0) b.series.push(sample(b));
   if (b.tick % RT.ticks === 0) {
