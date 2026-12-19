@@ -11,7 +11,10 @@
         { "k": "chg", "de": "Menü lädt deutlich schneller: erscheint sofort, Spielcode lädt im Hintergrund nach.", "en": "Menu loads much faster: it shows at once, game code loads in the background." },
         { "k": "chg", "de": "Spiel-Oberfläche passt sich Handy und Tablet an (kleinere Leisten, mehr freie Karte).", "en": "Game interface adapts to phones and tablets (smaller bars, more free map)." },
         { "k": "fix", "de": "Glanz des Such-Buttons fährt jetzt gleichmäßig über den ganzen Button.", "en": "The shine on the search button now sweeps evenly across the whole button." },
-        { "k": "chg", "de": "Menü-Hintergrund abgedunkelt, Startseite im Querformat am Handy angepasst.", "en": "Menu background darkened, start page adapted to phones in landscape." }
+        { "k": "chg", "de": "Menü-Hintergrund abgedunkelt, Startseite im Querformat am Handy angepasst.", "en": "Menu background darkened, start page adapted to phones in landscape." },
+        { "k": "chg", "de": "Krasny Vektor: kein Geld pro Sekunde mehr, Arbeiter bringen +2 % Öl, Öl 20-fach wert.", "en": "Krasny Vektor: no money per second, workers add +2 % oil, oil sells for 20 times." },
+        { "k": "chg", "de": "Krasny-Fahrzeuge verbrauchen 50 % mehr Öl, direkt auf der Einheit statt als Eigenschaft.", "en": "Krasny vehicles burn 50 % more oil, set on the unit itself instead of a faction trait." },
+        { "k": "new", "de": "Ölbohrturm und Chipfabrik: größeres Fenster, Verkauf in Prozent, Vorschau des Erlöses.", "en": "Oil tower and chip factory: bigger window, sell by percent, preview of the proceeds." }
       ]
     },
     {

@@ -25,7 +25,6 @@ export function cardStats(key, research = {}, faction) {
   s.hp *= hpFactor(research, { t: soldier ? 'sol' : key, w: soldier ? key : undefined }); // the health research of the team (kevlar, vests, bull bars, ...), as the units get it in the field
   if (fl > 1) s.hp = Math.round(s.hp * FORT_LV[fl].hp);
   s.hp *= facMods(faction).hp;
-  if (s.fuel) s.fuel *= facMods(faction).fuel; // Krasny Vektor: every unit burns 25 % more oil
   return s;
 }
 
@@ -227,7 +226,7 @@ export function buildTip(key, lang, ctx = {}) {
   const head = `<div class="ct-name">${esc(name)}</div>`;
   if (key === "worker") {
     const n = ctx.workers || 0;
-    return head + row(b.pay, `+${num(RT.workerPay * facMods(ctx.faction).pay, l)} ${b.unitMoney}`) + row(b.count, `${n}/${RT.maxWorkers}`) + (n >= RT.maxWorkers ? "" : row(b.next, `${num(workerPrice(n - (ctx.free || 0)), l)} $`)) + row(b.step, b.pct);
+    return head + row(b.pay, facMods(ctx.faction).workerOil ? `+${Math.round(facMods(ctx.faction).workerOil * 100)} % ${l === "de" ? "Öl" : "oil"}` : `+${num(RT.workerPay, l)} ${b.unitMoney}`) + row(b.count, `${n}/${RT.maxWorkers}`) + (n >= RT.maxWorkers ? "" : row(b.next, `${num(workerPrice(n - (ctx.free || 0)), l)} $`)) + row(b.step, b.pct);
   }
   if (key === "oil") {
     const lv = ctx.oilLv || 0, cost = lv < facMods(ctx.faction).oilMax ? RT.oilCost[lv] : undefined;

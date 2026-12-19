@@ -2,7 +2,8 @@
 // The model is the same one the field uses (models3d.js buildUnit). Cards without a unit (air strike, buildings) get no model.
 import * as THREE from 'three';
 import { UNITS, WEAPONS } from './sim.js';
-import { buildUnit, buildWorker, poseUnit, siteModel, WS } from './models3d.js';
+import { buildUnit, poseUnit, siteModel, WS } from './models3d.js';
+import { buildCardWorker } from './yard-crew.js';
 import { fineJet } from './strike-fx.js';
 import { buildPlane } from './gunship-fx.js';
 import { buildBomb } from './nuke-fx.js';
@@ -181,7 +182,7 @@ const EXTRA = {
   gunship: () => ({ o: buildPlane(teamShades(current.own).T), fit: 0.7, turn: 0.9 }),
   nuke: () => { const o = buildBomb(); o.rotation.z = 1.15; return { o, fit: 0.72, turn: 1.3 }; },
   emp: () => ({ o: buildEmp(), fit: 0.78, turn: 0.75 }),
-  worker: () => ({ o: buildWorker(), fit: 0.66, turn: 0.75 }),
+  worker: () => ({ o: buildCardWorker(), fit: 0.62, turn: 0.75 }), // the jointed yard worker (yard-crew.js), no longer the block figure
 };
 for (const [k, make] of Object.entries(RESEARCH)) EXTRA['r_' + k] = () => ({ o: make(), fit: 0.74, turn: 0.28 });
 for (const key of ['oil', 'chip', 'lab', 'sat', 'meth', 'fact', 'air']) EXTRA[key] = () => { const s = siteModel(key); return { o: s.root, fit: 0.62, turn: 0.75, site: s }; };

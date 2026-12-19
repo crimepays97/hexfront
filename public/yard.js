@@ -6,6 +6,7 @@ import { RT, workerPrice } from './rt.js';
 import { researchOpen } from './rt-cards.js';
 import { RESEARCH_KEYS, nodeOf, bonusHtml } from './research-tree.js';
 import { esc, num, priceK } from './hotbar.js';
+import { tradeWindow, pctOf, sellPlan } from './trade-win.js';
 
 const T = {
   de: { res: { kevlar: ['Kevlar-Weste', 'Infanterie +20 % HP'], diy: ['Handfeuerwaffen DIY Workshop', 'Hoodlum +20 % Feuerrate'], napalm: ['Napalm', 'Feuer-Einheiten +25 % Schaden'], stim: ['Doping', 'Arbeiter +25 % Einkommen'], armor: ['Aktivpanzerung', 'Fahrzeuge +20 % HP'], combat: ['Taktisches Training', 'Sturmsoldat +100 Reichweite, +10 Tempo'], opec: ['OPEC-Deal', 'Ölförderung +50 %'], gazprom: ['Gazprom-Aktien kaufen', '+1.000 $/s je Bohrturmstufe'], recruit: ['Anwerbekampagne', 'Alle Einheiten 20 % billiger (Geld und Mikrochips)'], koks: ['Auf Koks', 'Alle Einheiten 20 % schneller'], warhead: ['Nuklearer Sprengkopf', 'K2-Volga: Atomsprengkopf, verseucht das Zielgebiet 12 s'], fort2: ['Befestigung Stufe 2', 'Alle Stellungen: +35 % HP, +20 % Schaden, +8 % Reichweite, Betonblöcke und Schilde'], fort3: ['Befestigung Stufe 3', 'Alle Stellungen: +80 % HP, +45 % Schaden, +16 % Reichweite, +11 % Feuerrate, Tarndach und Funkmast'] }, tabs: { yard: 'Hinterhof', units: 'Einheiten', forts: 'Befestigung', tactics: 'Taktik' }, noTactics: 'Noch keine Taktik-Upgrades.', needLv2: 'Braucht Stufe 2', title: 'Gebäude', lab: 'Forschungs\u00adzentrum', sat: 'Satelliten\u00adstation', meth: 'Drogenlabor', fact: 'Waffenfabrik', factLv: (n, m) => `Stufe ${n}/${m}`, factUp: (n) => `Ausbau auf Stufe ${n}`, factWhat: (pct) => `Aktueller Rabatt: ${pct} % auf alle Bodenfahrzeuge (5 % je Stufe).`, methWhat: (lv, per, up, store, carry) => `Stufe ${lv}/3: alle ${per} s ein Diamantensplitter, Unterhalt ${up} $/s. Vorrat: ${store}. Ein Schmuggler nimmt beim Erscheinen bis zu ${carry} mit; jeder bringt beim Durchbruch 10.000 $.`, methUp: (n) => `Ausbau auf Stufe ${n}`, shard: 'Diamantensplitter', worker: 'Arbeiter', hire: (n) => `Einstellen: +${n} $/s`, full: 'Höchstzahl erreicht', oil: 'Ölbohrturm', chip: 'Chipfabrik', level: (n) => `Stufe ${n}`, need: 'zu teuer', off: 'nicht im Kampf', build: 'Im Hof bauen', open: 'Öffnen',
@@ -28,7 +29,7 @@ const price = (key, ctx) => (key === 'oil' ? RT.oilCost[0] : ctx?.prices?.[key] 
 export function workerCard(ctx) {
   const t = yardText(ctx.lang), n = ctx.workers || 0, full = n >= RT.maxWorkers, cost = workerPrice(n - (ctx.free || 0));
   const off = !ctx.live || full || ctx.money < cost;
-  const why = !ctx.live ? t.off : full ? t.full : ctx.money < cost ? t.need : t.hire(num(RT.workerPay * facMods(ctx.faction).pay, ctx.lang));
+  const why = !ctx.live ? t.off : full ? t.full : ctx.money < cost ? t.need : facMods(ctx.faction).workerOil ? `+${Math.round(facMods(ctx.faction).workerOil * 100)} % ${ctx.lang === 'de' ? 'Öl' : 'oil'}` : t.hire(num(RT.workerPay, ctx.lang));
   const worker = `<button type="button" class="hb-card hb-u${off ? ' hb-off' : ''}${n ? ' hb-on' : ''}" data-build="worker" aria-disabled="${off}" aria-label="${esc(`${t.worker} · ${num(cost, ctx.lang)} $ · ${why}`)}">` +
     `<span class="hb-art"></span><span class="hb-img">${icon('worker', { size: 26 })}</span><span class="hb-name">${esc(t.worker)}</span><span class="hb-price">${full ? '✓' : priceK(cost, ctx.lang)}</span>${n ? `<b class="hb-count">${n}</b>` : ''}</button>`;
   return worker;
@@ -96,7 +97,8 @@ export function yardWindow(ctx, key) {
     const done = !!ctx.research?.[k], left = ctx.study?.[k], off = done || !!left || !ctx.live || ctx.money < cost, [name, what] = t.res[k];
     return `<button type="button" class="yw-res${done ? ' yw-done' : left ? ' yw-busy' : ''}" data-act="res:${k}"${off ? ' disabled' : ''}><span class="res-art" data-res="${k}" aria-hidden="true"></span><b>${esc(name)}</b><span>${bonusHtml(what)}</span><i>${done ? '✓' : left ? `${Math.ceil(left / 60)} s` : priceK(cost, ctx.lang)}</i></button>`;
   }).join('') + '</div>';
-  if (key === 'chip') {
+  if (key === 'oil' || key === 'chip') return tradeWindow(ctx, key); // one layout for both (trade-win.js, Ben 19.12.2026)
+  if (key === 'chipOld') {
     const next = RT.chipCost[ctx.chipLv], lv = ctx.chipLv;
     return `${head}<p>${esc(t.chipOut(dec2(RT.chipRate[lv], ctx.lang)))} · ${esc(t.chipHave(Math.floor(ctx.chips ?? 0)))}</p>` +
       (next === undefined ? `<p>${esc(t.max)}</p>` : button('upgrade', `${t.up(lv + 1)} (+${dec2(RT.chipRate[lv + 1] - RT.chipRate[lv], ctx.lang)} ${ctx.lang === 'de' ? 'Chips/s' : 'chips/s'}) · ${num(next, ctx.lang)} $`, ctx.money < next || !ctx.live)) +
@@ -126,6 +128,7 @@ export function yardWindowClick(ctx, act) {
   if (act?.startsWith('res:')) return { type: 'research', key: act.slice(4) };
   if (act === 'upgrade') return ctx.yw === 'chip' || ctx.yw === 'air' || ctx.yw === 'fact' || ctx.yw === 'meth' ? { type: 'upgrade', key: ctx.yw } : { type: 'upgrade' };
   if (act === 'gnssOn' || act === 'gnssOff') return { type: 'gnss', on: act === 'gnssOn' };
+  if ((ctx.yw === 'oil' || ctx.yw === 'chip') && act === 'sell') { const sp = sellPlan(ctx, ctx.yw); return sp.n >= 1 ? { type: 'sell', n: sp.n, ...(ctx.yw === 'chip' ? { res: 'chips' } : {}) } : null; }
   if (ctx.yw === 'chip' && (act === 'sell' || act === 'sellAll')) { const have = Math.floor(ctx.chips ?? 0); return act === 'sell' ? { type: 'sell', n: RT.sellLot, res: 'chips' } : have >= 1 ? { type: 'sell', n: have, res: 'chips' } : null; }
   if (act === 'sell') return { type: 'sell', n: RT.sellLot };
   if (act === 'sellAll') return Math.floor(ctx.oil) >= 1 ? { type: 'sell', n: Math.floor(ctx.oil) } : null;

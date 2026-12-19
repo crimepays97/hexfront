@@ -1,0 +1,46 @@
+/* trade.css - window of the oil tower and the chip factory (trade-win.js, Ben 19.12.2026): four cards, big numbers, the percent switch shows which one is chosen. */
+#yardwin.trade{width:440px;gap:8px;padding:12px;font-size:14px;color:#f1dfb4;max-height:calc(100vh - var(--hb-h,110px) - 16px);overflow:auto}
+#yardwin .tw-head{display:flex;align-items:center;gap:12px}
+#yardwin .tw-head>div{flex:1;display:flex;flex-direction:column;gap:1px}
+#yardwin .tw-title{font-size:20px;letter-spacing:.05em;color:#e3cd94}
+#yardwin .tw-lv{font-size:12px;opacity:.75}
+#yardwin .tw-pips{display:flex;gap:3px}
+#yardwin .tw-pips i{width:10px;height:14px;border:1px solid #75623a;background:rgba(0,0,0,.35)}
+#yardwin .tw-pips i.on{background:#e3cd94;border-color:#e3cd94}
+#yardwin .tw-x{width:34px;min-height:34px;font-size:20px;padding:0}
+#yardwin .tw-zone{padding:10px 12px 12px;background:rgba(0,0,0,.26);border:1px solid rgba(227,205,148,.22);border-left:3px solid #75623a}
+#yardwin .tw-zone h4{margin:0 0 8px;font-weight:700;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#e3cd94;opacity:.85}
+#yardwin .tw-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#yardwin .tw-tiles.two{grid-template-columns:repeat(2,1fr)}
+#yardwin .tw-tile{display:flex;flex-direction:column;gap:1px;padding:6px 8px;background:rgba(0,0,0,.28);border:1px solid rgba(227,205,148,.15)}
+#yardwin .tw-tile span{font-size:11px;opacity:.75}
+#yardwin .tw-tile b{font-size:22px;line-height:1.15;font-variant-numeric:tabular-nums}
+#yardwin .tw-tile i{font-style:normal;font-size:11px;opacity:.6}
+#yardwin .good{color:#6ee7a0}
+#yardwin .bad{color:#ff8a5c}
+#yardwin .tw-call{margin:8px 0 8px;padding:5px 8px;font-size:12px;background:rgba(227,205,148,.12);border-left:2px solid #e3cd94}
+#yardwin .tw-stock{display:flex;align-items:baseline;gap:8px}
+#yardwin .tw-stock span:first-child{font-size:12px;opacity:.75;margin-right:2px}
+#yardwin .tw-stock b{font-size:26px;font-variant-numeric:tabular-nums}
+#yardwin .tw-stock span{opacity:.7}
+#yardwin .tw-bar{height:8px;margin:6px 0 10px;background:rgba(0,0,0,.4);border:1px solid rgba(227,205,148,.25)}
+#yardwin .tw-bar u{display:block;height:100%;background:#e3cd94;transition:width .2s}
+#yardwin .tw-lab{font-size:12px;opacity:.8;margin-bottom:6px}
+#yardwin .tw-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+#yardwin .tw-seg button{min-height:40px;font-size:15px}
+html:root[data-skin="desert"] #yardwin .tw-seg button.on{background:linear-gradient(180deg,#e9d49a,#c9ae68);color:#2a2112;border-color:#fff1c2;font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 0 1px rgba(227,205,148,.5)}
+#yardwin .tw-calc{display:grid;grid-template-columns:1fr auto 1fr auto 1.3fr;align-items:center;gap:6px;margin-bottom:10px;padding:8px;background:rgba(0,0,0,.28)}
+#yardwin .tw-calc>div{display:flex;flex-direction:column;gap:1px}
+#yardwin .tw-calc b{font-size:17px;font-variant-numeric:tabular-nums}
+#yardwin .tw-calc span{font-size:11px;opacity:.65}
+#yardwin .tw-calc em{font-style:normal;opacity:.5;font-size:16px}
+#yardwin .tw-res b{font-size:20px;color:#6ee7a0}
+#yardwin .tw-go{width:100%;min-height:48px;font-size:16px;font-weight:700;letter-spacing:.04em}
+html:root[data-skin="desert"] #yardwin .tw-go:not(:disabled){background:linear-gradient(180deg,#3f7a4c,#2c5a37 55%,#244a2d);border-color:#8be0a3}
+html:root[data-skin="desert"] #yardwin .tw-go:not(:disabled):hover{background:linear-gradient(180deg,#4a8c58,#336a40 55%,#2a5735)}
+#yardwin .tw-up2{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+#yardwin .tw-up2>div{display:flex;flex-direction:column;gap:1px}
+#yardwin .tw-up2 span{font-size:12px;opacity:.75}
+#yardwin .tw-up2 b{font-size:16px}
+#yardwin .tw-up2 em{font-style:normal;font-size:20px;font-weight:700}
+#yardwin .tw-up{width:100%;min-height:44px;font-size:15px}

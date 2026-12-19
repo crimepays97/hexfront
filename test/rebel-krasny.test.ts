@@ -51,7 +51,7 @@ describe("Rebels research tree (Bene 19.12.2026)", () => {
   });
 });
 
-describe("Krasny Vektor: no microchips, 25 % more oil (Bene 19.12.2026)", () => {
+describe("Krasny Vektor: no microchips, 50 % more oil on the units", () => {
   it("no chip factory, no unit costs chips, the other factions are unchanged", () => {
     const b: any = createRt(3, { factions: ["krasny", "aegis"], houses: false });
     b.money[0] = 9e9;
@@ -60,18 +60,14 @@ describe("Krasny Vektor: no microchips, 25 % more oil (Bene 19.12.2026)", () => 
     expect(unitChips("kol", "aegis", {})).toBeGreaterThan(0);
     expect(unitPrice("kol", "krasny", {})).toBeGreaterThan(0);
   });
-  it("every Krasny unit burns 25 % more oil", () => {
-    const mk = (fac: string) => {
+  it("Krasny vehicles burn 50 % more oil on the unit itself (Ben 19.12.2026, no faction trait any more)", () => {
+    const mk = (fac: string, t: string) => {
       const b: any = createRt(3, { factions: [fac, "aegis"], houses: false, city: false });
       b.units = b.units.filter((u: any) => u.team !== 0);
-      b.units.push(simUnit(b, { id: b.nid++, t: "kol", team: 0, x: 3000, y: 2500 }, 0));
+      b.units.push(simUnit(b, { id: b.nid++, t, team: 0, x: 3000, y: 2500 }, 0));
       return oilDemand(b, 0);
     };
-    expect(mk("krasny")).toBeCloseTo(mk("aegis") * 1.25, 5);
-  });
-  it("a worker pays 250 $/s instead of 400", () => {
-    const pay = (fac: string) => { const b: any = createRt(3, { factions: [fac, "aegis"], houses: false }); const r0 = rate(b, 0); b.workers[0] += 2; return (rate(b, 0) - r0) / 2; };
-    expect(pay("krasny")).toBe(250);
-    expect(pay("aegis")).toBe(400);
+    expect(mk("krasny", "btr")).toBeCloseTo(1.5, 5);
+    expect(mk("aegis", "kol")).toBeCloseTo(1, 5); // the Aegis tank is unchanged
   });
 });
