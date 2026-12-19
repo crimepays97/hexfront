@@ -7,6 +7,7 @@ import { HOUSE, bossCarStep, bossIn, extortPay, extortRate, houseStep, makeHouse
 import { houseUpBook, houseUpCheck, houseUpStep, UP } from "./house-up.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
+import { HQ_AT, estatePts } from "./estate.js";
 import { buildBlock, CHEAP_WORKS, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
 import { cardPrice, chipPrice, FORT_CARDS, fortOpen, placesOf, researchOpen, REK, TIER, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
 
@@ -80,7 +81,7 @@ export const RT = {
 export const YARD = { oil: { back: 720, side: -1150 }, chip: { back: 720, side: -540 }, lab: { back: 720, side: 540 }, sat: { back: 720, side: 1150 }, meth: { back: 720, side: 0 } };
 /** The buildings of the yard are drawn this much larger than their kit sizes (looks only). */
 export const YARD_SCALE = 1.5;
-export const HQ_AT = { back: 1180, side: -800 }; // the head quarters of the faction (base-hq.js), between the yard and the weapons factory
+export { HQ_AT }; // the head quarters of the faction (base-hq.js), between the yard and the weapons factory
 /** The two works at the back of every yard (base-military.js): scenery, they cannot be bought, hit or used. */
 export const WORKS = { factory: { back: 1800, side: -900 }, airfield: { back: 1850, side: 780 } };
 /** Field position of a building site of a team. */
@@ -630,12 +631,15 @@ function spawnQueue(b, team, ev) {
         if (key === "bos") { // the boss does not run out; he and five Hoodlums (free) ride in his black SUV to a house and get out there (bossCarStep)
           delete u.born;
           b.units.pop();
-          const car = simUnit(b, { id: b.nid++, t: "bsv", team, x: u.x, y: u.y }, 0);
+          const st = estatePts(team, RT.w, RT.h)[0]; // he drives out of his hacienda, through its gate and along the country road (estate.js); a VIP: neither he nor his gang ever run out (Bene 19.12.2026)
+          const car = simUnit(b, { id: b.nid++, t: "bsv", team, x: st.x, y: st.y, a: team === 0 ? 0 : Math.PI }, 0);
+          car.est = 1;
+          u.x = st.x; u.y = st.y;
           // no born: the car does not run out while it carries them
           car.cargo = [u];
           for (let i = 0; i < BOSS.guards + (b.research?.[team]?.capo ? 2 : 0); i++) { // capo decree: 7 guards
             const g = simUnit(b, { id: b.nid++, t: "sol", w: "uzi", team, x: u.x, y: u.y }, b.rng() * 0.5);
-            g.card = "uzi"; g.esc = u.id; g.esi = i; g.born = b.tick;
+            g.card = "uzi"; g.esc = u.id; g.esi = i; /* no born: the gang does not run out */
             car.cargo.push(g);
           }
           b.units.push(car);

@@ -2,6 +2,23 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 432,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Kartellboss fährt aus seiner Hacienda über eine Landstraße aufs Feld; er und seine Gang laufen nie ab.",
+          "en": "Cartel boss drives out of his hacienda along a country road; he and his gang never run out."
+        },
+        {
+          "k": "chg",
+          "de": "Jede Forschung dauert 20 s, die Dauer steht nicht mehr im Menü.",
+          "en": "Every research takes 20 s; the duration is no longer shown in the menu."
+        }
+      ]
+    },
+    {
       "v": 431,
       "date": "2026-12-19",
       "live": false,

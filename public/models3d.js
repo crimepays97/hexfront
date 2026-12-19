@@ -18,6 +18,7 @@ import { WORKS_FACTIONS } from './research-tree.js';
 import { ALT_FACTORY, ALT_AIRFIELD } from './base-works-alt.js';
 import { buildFactory, buildAirfield, buildPad } from './base-military.js';
 import { buildHq, HQ } from './base-hq.js';
+import { ESTATE_ROAD, ESTATE_WIDTH } from './estate.js';
 import { AIRFIELD } from './sim.js';
 import { terrainH } from './terrain.js';
 import { buildTank, buildAmx } from './model-tank.js';
@@ -773,6 +774,17 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       k.box((edge + half) / 2, 0, edge - half, 44, 0, 1.6, skin() === 'desert' ? '#a98c60' : CON);
       buildHq(facs[tm], { P: parts(S), g, A, tm, S, mat, fx: fxOf(g), machine: (make) => movers.push({ kind: 'fn', g, team: tm, make }) });
     });
+    // the country road of the Cartel boss: from the gate of the hacienda to the field (estate.js); only for the Cartel
+    if (facs[tm] === 'cartel') for (let i = 0; i + 1 < ESTATE_ROAD.length; i++) {
+      const [u0, v0] = ESTATE_ROAD[i], [u1, v1] = ESTATE_ROAD[i + 1], len = Math.hypot(u1 - u0, v1 - v0), phi = Math.atan2(v1 - v0, u1 - u0), over = u1 > -300 && u0 < -40; // over: crosses the barracks line (its patches are higher)
+      add((u0 + u1) / 2 / Q, (v0 + v1) / 2 / Q, (k, g) => {
+        const seg = new THREE.Group(); seg.rotation.y = -phi; g.add(seg);
+        const kk = kit(seg, false), z = over ? 3.2 : 0.15;
+        kk.box(0, 0, len / Q + 3, (ESTATE_WIDTH + 14) / Q, z, 0.5, '#8d7448'); // the verge
+        kk.box(0, 0, len / Q + 3, ESTATE_WIDTH / Q, z + 0.5, 0.4, '#a98c60'); // the packed gravel
+        for (let s = 0; s < len; s += 90) kk.box(s - len / 2 + 22, 0, 40 / Q, 3 / Q, z + 0.9, 0.2, '#d9cfa8'); // the dashed middle line
+      });
+    }
     // the landing places of the bombers: one stands from the start, each upgrade of the airfield adds one
     for (let i = 0; i <= (air[tm] || 0) && !(mustBuild && !airB?.[tm]) && !altOf('airfield'); i++) {
       const { back, side } = AIRFIELD.pads[i];

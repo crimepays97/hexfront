@@ -4855,7 +4855,7 @@
     {
       "id": "forschungsbaeume",
       "status": "test",
-      "version": 431,
+      "version": 432,
       "theme": "Forschung",
       "icon": "flask",
       "title": "Forschungsbäume je Fraktion",
@@ -4924,6 +4924,18 @@
           "what": "Die allgemeinen Forschungen stehen klein in einer Reihe ganz oben. Darunter folgt die Fraktion groß, ein Zweig je Spalte, Stufe I oben bis Stufe III unten.",
           "try": "Hauptgebäude anklicken: oben die allgemeinen in einer Reihe, darunter die Zweige von oben nach unten.",
           "why": "Bene wollte die Fraktions-Forschung größer und von oben nach unten lesbar.",
+          "details": [],
+          "commits": []
+        },
+        {
+          "id": "forschung-20s",
+          "version": 432,
+          "theme": "Forschung",
+          "icon": "⏱",
+          "title": "Forschung immer 20 s",
+          "what": "Jede Forschung dauert 20 Sekunden, egal welche Stufe. Die Dauer steht nicht mehr im Forschungsmenü.",
+          "try": "Forschungsmenü öffnen: nur noch der Preis steht auf den Kacheln; Stufe-III-Forschung braucht nur noch 20 s.",
+          "why": "Bene wollte eine einheitliche, einfache Forschungszeit.",
           "details": [],
           "commits": []
         }
@@ -5155,6 +5167,22 @@
       ],
       "commits": [],
       "history": []
+    },
+    {
+      "id": "kartellboss-hacienda",
+      "status": "test",
+      "version": 432,
+      "theme": "Kartell",
+      "icon": "🚙",
+      "title": "Kartellboss fährt aus der Hacienda",
+      "what": "Der Kartellboss erscheint nicht mehr am Tor der Kaserne. Sein schwarzer SUV startet im Hof der Hacienda, fährt durchs Tor und über eine neue Landstraße aufs Feld. Boss und Gang haben keine Lebensdauer mehr.",
+      "try": "Als Kartell den Boss bestellen: nach dem nächsten Tick fährt der SUV aus der Hacienda (hinten links, Seite der Basis), über die Straße aufs Feld und steigt an einem Haus aus. Die fünf Hoodlums und der Boss verschwinden nicht nach 160 s.",
+      "why": "Bene: der Boss ist eine VIP-Einheit und soll auch so auftreten.",
+      "details": [
+        "Die Straße (Verlauf, Breite, Aussehen) hat die KI entworfen und noch nicht am Bild geprüft.",
+        "Die Straße quert die Kasernenlinie ohne Lücke."
+      ],
+      "commits": []
     }
   ]
 }

@@ -7,6 +7,7 @@ import { decoNear, makeDecoIndex } from "./deco.js";
 import { nearestOnSeg, wireEnds, wirePosts, WIRE } from "./wire.js";
 import { TUN } from "./tunnel.js";
 import { garrisonPlace, garrisonPlan, UP as HUP } from "./house-up.js";
+import { estateGoal } from "./estate.js";
 import { bossCarGoal, bossGoal, escortGoal, escortFar, bossIn, extortGoal, houseGoal } from "./houses.js";
 import { REKGUN } from "./rek.js";
 import { capacity as campCap, roleOf as campRole, slotPos as campSlot } from "./camp-form.js";
@@ -888,7 +889,7 @@ function target(b, u) {
   let bd = 1e18;
   const look = (e) => {
     if (e.team === u.team || e.dead || e.home || e.hid || e.ghost || UNITS[e.t].wire) return;
-    if (e.away && (e.x < 0 || e.x > b.w)) return; // over its own airfield, behind the end line: out of reach
+    if ((e.away || e.est !== undefined) && (e.x < 0 || e.x > b.w)) return; // over its own airfield, behind the end line: out of reach
     const air = UNITS[e.t].air;
     if (e.roof !== undefined && !UNITS[u.t].air) return; // nobody on the ground shoots up at a roof emplacement; only aircraft do
     if (a.aa && !air) return;
@@ -1284,7 +1285,7 @@ export function stepBattle(b, ev) {
     if (!e || (run && b.rt)) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
       if (b.rt && !d.bld && !stuck) {
-        const hg = tunnelPull(b, u) ?? (b.hz && !UNITS[u.t].air && !d.smug && !d.bike ? (u.t === "bsv" ? bossCarGoal(b, u) : d.extort ? extortGoal(b, u) : d.boss ? bossGoal(b, u) : u.esc !== undefined ? escortGoal(b, u) : null) ?? houseGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
+        const hg = tunnelPull(b, u) ?? (u.est !== undefined ? estateGoal(b, u) : null) ?? (b.hz && !UNITS[u.t].air && !d.smug && !d.bike ? (u.t === "bsv" ? bossCarGoal(b, u) : d.extort ? extortGoal(b, u) : d.boss ? bossGoal(b, u) : u.esc !== undefined ? escortGoal(b, u) : null) ?? houseGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
         if (hg) {
           if (hg.hold) continue;
           const way = cityWay(b, u, townClass(u.t, u, b)), hx = hg.x - u.x, hy = hg.y - u.y, hl = len(hx, hy) || 1;
@@ -1339,7 +1340,7 @@ export function stepBattle(b, ev) {
   if (b.rt) for (const u of b.units) { unstick(b, u); if (u.lk && (!u.pz || b.tick >= u.pz.until)) u.lk = 0; }
   for (const u of b.units) {
     if (u.home) continue;
-    if (!u.away) u.x = Math.max(28, Math.min((b.w ?? W) - 28, u.x));
+    if (!u.away && u.est === undefined) u.x = Math.max(28, Math.min((b.w ?? W) - 28, u.x));
     if (b.rt && !u.away && UNITS[u.t].noEnd) u.x = u.team === 0 ? Math.min(u.x, b.w - b.airLine) : Math.max(u.x, b.airLine);
     u.y = Math.max(5, Math.min(H - 5, u.y));
     if (u.hp <= 0 && !u.dead) {

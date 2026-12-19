@@ -107,8 +107,8 @@ export const nodeOf = (key, faction) => nodesOf(faction).find((nd) => nd.k === k
 export const researchOpen = (key, faction) => !faction || !!nodeOf(key, faction);
 /** Price of a research for a faction. */
 export const researchCost = (key, faction) => nodeOf(key, faction)?.c ?? RESEARCH_BASE[key];
-/** Research time in ticks: tier I 20 s, II 30 s, III 45 s. */
-export const researchTime = (key, faction) => [0, 20, 30, 45][nodeOf(key, faction)?.t ?? 1] * 60;
+/** Research time in ticks: always 20 s, whatever the tier (Bene 19.12.2026). */
+export const researchTime = () => 20 * 60;
 /** Why a research cannot be started: '' (it can), 'req' (a precondition is missing), 'fork' (the other top was chosen). `have` = done and under way, `done` = researched. */
 export function researchBlock(key, faction, done = {}, study = {}) {
   const nd = faction ? nodeOf(key, faction) : null;

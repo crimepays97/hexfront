@@ -19,8 +19,8 @@ describe("research trees (concept 18.12.2026)", () => {
       for (const x of n) for (const r of x.req) expect(n.some((y: any) => y.k === r)).toBe(true);
     }
   });
-  it("times are 20 / 30 / 45 s by tier", () => {
-    expect([1, 2, 3].map((t) => researchTime(nodesOf("aegis").find((x: any) => x.t === t).k, "aegis"))).toEqual([1200, 1800, 2700]);
+  it("every research takes 20 s, whatever the tier (Bene 19.12.2026)", () => {
+    expect([1, 2, 3].map((t) => researchTime(nodesOf("aegis").find((x: any) => x.t === t).k, "aegis"))).toEqual([1200, 1200, 1200]);
   });
   it("a fork is final and requirements must be done", () => {
     const [a, b] = nodesOf("krasny").filter((x: any) => x.fork).map((x: any) => x.k);

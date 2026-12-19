@@ -34,7 +34,7 @@ function nodeHtml(nd, ctx, t) {
   return `<button type="button" class="rv-n rv-${st}${nd.fork ? ' rv-top' : ''}" data-act="res:${nd.k}" data-k="${nd.k}" data-req="${nd.req.join(',')}" data-fork="${other ? other.k : ''}"${off ? ' disabled' : ''} title="${esc(nd.wh[l])}">` +
     `${nd.fork ? `<span class="rv-tier"><em>${t.fork}${other ? ` ${t.or} ${esc(other.nm[l])}` : ''}</em></span>` : ''}` +
     `<b>${esc(nd.nm[l])}</b><span class="rv-what">${esc(nd.wh[l])}</span>` +
-    (st === 'done' ? `<i class="rv-cost">✓ ${t.done}</i>` : st === 'busy' ? `<i class="rv-cost">${Math.ceil(left / 60)} ${t.sec}</i><u style="width:${pct}%"></u>` : `<i class="rv-cost">${money(cost, ctx.lang)} · ${secs} ${t.sec}</i>`) +
+    (st === 'done' ? `<i class="rv-cost">✓ ${t.done}</i>` : st === 'busy' ? `<i class="rv-cost">${Math.ceil(left / 60)} ${t.sec}</i><u style="width:${pct}%"></u>` : `<i class="rv-cost">${money(cost, ctx.lang)}</i>`) +
     (note ? `<small class="rv-note">${esc(note)}</small>` : '') + `</button>`;
 }
 

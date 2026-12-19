@@ -249,6 +249,7 @@ export function bossCarStep(b, ev) {
   for (const u of b.units) {
     if (u.t === "bsv" && u.empty && !u.dead && !b.units.some((o) => o.id === u.bid && !o.dead && o.hp > 0)) gone = u.gone = true; // the boss is dead: the car goes
     if (u.t !== "bsv" || !u.cargo) continue;
+    if (u.est !== undefined && !u.dead && u.hp > 0) continue; // still on the road out of the hacienda
     const h = b.hz, at = !h || !h.ids.length || (u.ck !== undefined && gapK(b, u.ck, u.x, u.y) <= HOUSE.zone);
     if (!u.dead && u.hp > 0 && !at) continue;
     const a = u.a ?? (u.team === 1 ? Math.PI : 0), ca = dcos(a), sa = dsin(a);
