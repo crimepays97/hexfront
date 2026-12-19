@@ -120,7 +120,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   }
   // the chip factory: tier II and III cards cost microchips; built once the money allows it, upgraded while the chips are what holds the army back
   const chipPriceNow = b.chipLv[team] ? chipNext(b, team) : RT.chipCost[0];
-  if (b.factions?.[team] !== "freedom" && chipPriceNow !== null && !b.works?.[team]?.chip && !danger && budget >= chipPriceNow + 150_000 && (b.chipLv[team] ? b.chips[team] < 125 && b.chipLv[team] < 3 + (level === "hard" ? 1 : 0) : b.money[team] >= 300_000)) {
+  if (b.factions?.[team] !== "freedom" && b.factions?.[team] !== "cartel" && chipPriceNow !== null && !b.works?.[team]?.chip && !danger && budget >= chipPriceNow + 150_000 && (b.chipLv[team] ? b.chips[team] < 125 && b.chipLv[team] < 3 + (level === "hard" ? 1 : 0) : b.money[team] >= 300_000)) {
     out.push(b.chipLv[team] ? { type: "upgrade", key: "chip" } : { type: "build", key: "chip" });
     budget -= chipPriceNow;
   }

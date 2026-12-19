@@ -20,11 +20,22 @@ describe("Cartel economy", () => {
     expect(researchOpen("stim", "cartel")).toBe(false);
     expect(researchOpen("stim", "aegis")).toBe(true);
     expect(researchOpen("stim", undefined)).toBe(true);
-    expect(researchOpen("koks", "cartel")).toBe(true);
+    expect(researchOpen("stim", "krasny")).toBe(false); // Doping is gone for Krasny Vektor too (Bene 19.12.2026)
     const b: any = createRt(3, { factions: ["cartel", "aegis"] });
     b.money[0] = b.money[1] = 1e7;
     b.lab = [true, true]; // both have a research centre
     expect(rtApply(b, 0, { type: "research", key: "stim" })).toBe("faction");
     expect(rtApply(b, 1, { type: "research", key: "stim" })).toBeNull();
+  });
+});
+
+describe("the Cartel has no microchips (Bene 19.12.2026)", () => {
+  it("no chip factory and no Cartel unit costs chips", async () => {
+    const { unitChips } = await import("../public/rt-cards.js");
+    for (const k of ["apc", "shm", "hal", "hod", "uzi", "nar", "bos", "bik", "smu", "erp"]) expect(unitChips(k, "cartel", {})).toBe(0);
+    const b: any = createRt(3, { factions: ["cartel", "aegis"], houses: false });
+    b.money[0] = b.money[1] = 1e7;
+    expect(rtApply(b, 0, { type: "build", key: "chip" })).toBe("faction");
+    expect(rtApply(b, 1, { type: "build", key: "chip" })).toBeNull();
   });
 });

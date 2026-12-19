@@ -72,3 +72,4 @@
 .boss-row span,#yardwin .hw-boss span{font-size:10px;opacity:.85;text-transform:none;letter-spacing:.02em}
 #yardwin .hw-boss{margin:6px 0}
 @keyframes bossblink{0%,100%{opacity:1}50%{opacity:.25}}
+.yw-sub{margin:14px 0 6px;font-weight:400;font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.7}

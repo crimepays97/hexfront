@@ -215,7 +215,7 @@ describe("research by faction", () => {
     expect(researchOpen("diy", "aegis")).toBe(false);
     expect(researchOpen("diy", "freedom")).toBe(false);
     expect(researchOpen("diy", null)).toBe(true); // tutorial and tests: no faction
-    for (const k of ["kevlar", "stim", "armor", "combat", "opec", "fort2", "fort3"]) expect(researchOpen(k, "aegis")).toBe(true);
+    for (const k of ["kevlar", "stim", "combat", "opec"]) expect(researchOpen(k, "aegis")).toBe(true);
   });
   it("the server side refuses a research of another faction", async () => {
     // @ts-ignore

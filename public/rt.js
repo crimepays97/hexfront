@@ -104,10 +104,10 @@ const HP_BY = { // research -> unit keys and the health factor (concept 18.12.20
   stahl: [["mas", 1.25], ["kol", 1.15]], luftkampf: [["mini", 1.15], ["dro", 1.15]], westen: [["uzi", 1.3], ["smu", 1.3], ["erp", 1.3], ["bik", 1.3]], kuh: [["nar", 1.35], ["bik", 1.25]], junta: [["apc", 1.2], ["shm", 1.2], ["hal", 1.2]],
   walze: [["zar", 1.2], ["btr", 1.2], ["lob", 1.2], ["bab", 1.2]], volk: [["gue", 1.25], ["mol", 1.25], ["rkt", 1.25], ["rsn", 1.25]], platten: [["pkr", 1.2], ["plz", 1.2], ["dhe", 1.2]], kav: [["gur", 1.2]], stuetz: [["tun", 4]],
 };
-/** Health factor of a unit from the research of its team: Kevlar (infantry) and active armor (vehicles) +20 %, plus the ones of HP_BY, together at most +75 %. */
+/** Health factor of a unit from the research of its team: Kevlar (infantry) +20 %, plus the ones of HP_BY, together at most +75 %. */
 export function hpFactor(r, u) {
   if (!r) return 1;
-  let f = u.t === "sol" ? (r.kevlar ? 1.2 : 1) : VEHICLE[u.t] && r.armor ? 1.2 : 1;
+  let f = u.t === "sol" && r.kevlar ? 1.2 : 1;
   const k = ukey(u);
   for (const key in HP_BY) if (r[key]) for (const [c, v] of HP_BY[key]) if (c === k) f *= v;
   return Math.min(u.t === "tun" ? 4 : 1.75, f); // the tunnel entrance (stuetz) is the one exception
@@ -123,18 +123,10 @@ function harden(b) {
     u.hp *= f / cur;
   }
 }
-/** Fortification level of a team: 1, or 2 / 3 after the research. */
-export const fortLevel = (b, team) => (b.research?.[team]?.fort3 ? 3 : b.research?.[team]?.fort2 ? 2 : 1);
-/** The research lifts every emplacement of the team to the new level, the standing ones and later ones: health grows by the ratio of the levels, once per step (u.lv). */
-function fortLevels(b) {
-  for (const u of b.units) {
-    if (u.dead || !FORT_KINDS.has(u.t) || !UNITS[u.t].bld) continue;
-    const lv = fortLevel(b, u.team), cur = u.lv ?? 1;
-    if (lv === cur) continue;
-    const k = FORT_LV[lv].hp / FORT_LV[cur].hp;
-    u.lv = lv; u.mh *= k; u.hp *= k;
-  }
-}
+/** Upgrading ONE emplacement (mortar, MG nest, anti-tank) costs money, no research any more (Bene 19.12.2026): level 2 half the card price, level 3 the whole price. */
+export const FORT_UP_SHARE = [0, 0, 0.5, 1];
+/* level 2 = 50 %, level 3 = 100 % of the price of the card itself (paid grows with each upgrade, so it is taken back out) */
+export const fortUpCost = (u) => { const lv = u.lv ?? 1; if (lv >= 3) return null; const paid = u.paid ?? cardPrice(u.t); let base = paid; for (let l = 2; l <= lv; l++) base /= 1 + FORT_UP_SHARE[l]; return Math.round(base * FORT_UP_SHARE[lv + 1]); };
 /** Oil per second the living motorized units of a team burn. */
 const WALZE = new Set(["zar", "btr", "lob", "bab"]);
 /** Oil use of a vehicle with the research: Sparsame Motoren −20 %, Ölwalze +25 % for its four vehicles. */
@@ -238,6 +230,7 @@ export function createRt(seed, opts = {}) {
   b.exitSel = [null, null]; // id of the large tunnel exit each side chose as its spawn point (null: the first finished one, -1: the base)
   b.winner = null;
   b.raze = []; // ids of own emplacements ordered to be torn down (done at the start of the next step)
+  b.fup = []; // emplacement upgrades ordered this tick: { id, cost } (applied at the start of the next step)
   b.st = newStats();
   b.log = [];
   b.li = 0;
@@ -422,13 +415,11 @@ function applyOne(b, team, a) {
     if (!Object.hasOwn(RT.research, a.key)) return "bad"; // since 18.12.2026 no research building: the head quarters orders it
     if (!researchOpen(a.key, b.factions?.[team])) return "faction"; // a research for other factions' units
     const fac = b.factions?.[team];
-    if (a.key === "fort3" && !b.research[team].fort2) return "bad"; // level 3 needs level 2 first
     if (b.research[team][a.key] || b.study[team][a.key]) return "built";
     const why = researchBlock(a.key, fac, b.research[team], b.study[team]); // a precondition is missing, or the other top of the fork was chosen
     if (why) return why;
-    const bb = buildBlock(a.key, fac, { fact: b.factLv?.[team] ?? 0, air: b.air?.[team] ? 1 : 0, meth: b.meth?.[team] ? 1 : 0 }); // the weapons factory or the airfield must stand
+    const bb = buildBlock(a.key, fac, { fact: b.factLv?.[team] ?? 0, air: b.air?.[team] ? 1 : 0, meth: b.meth?.[team] ? 1 : 0, sat: b.sat?.[team] ? 1 : 0 }); // the weapons factory, the airfield or (radio) the satellite station must stand
     if (bb) return bb;
-    if (a.key === "herrschaft" && b.airLv[team] < 2) return "air"; // air supremacy needs three landing places
     const cost = researchCost(a.key, fac);
     if (b.money[team] < cost) return "money";
     b.money[team] -= cost;
@@ -439,7 +430,7 @@ function applyOne(b, team, a) {
     if (a.key === "lab") return "bad"; // the research center is gone (Bene 18.12.2026)
     if (!Object.hasOwn(YARD, a.key) && a.key !== "fact" && a.key !== "air") return "bad";
     if (a.key === "meth" && b.factions?.[team] !== "cartel") return "faction"; // the drug lab is exclusive to the Cartel
-    if (a.key === "chip" && b.factions?.[team] === "freedom") return "faction"; // the Rebels have no microchips: they collect scrap
+    if (a.key === "chip" && (b.factions?.[team] === "freedom" || b.factions?.[team] === "cartel")) return "faction"; // the Rebels collect scrap, the Cartel has no microchips at all (Bene 19.12.2026)
     if (b.works[team][a.key] || (a.key === "oil" ? b.oilLv[team] > 0 : b[a.key][team])) return "built";
     const price = a.key === "oil" ? RT.oilCost[0] : buildPrice(b, team, a.key);
     if (b.money[team] < price) return "money";
@@ -555,6 +546,16 @@ function applyOne(b, team, a) {
     if (!u || u.team !== team || u.dead || u.home || !UNITS[u.t].bld || u.t === "mgx" || !FORT_CARDS.includes(u.t) || u.roof !== undefined) return "bad";
     if ((b.raze ?? []).includes(u.id)) return "bad";
     b.raze = [...(b.raze ?? []), u.id]; // a new array: rtPreview works on a shallow copy and must not touch the real state
+    return null;
+  }
+  if (a?.type === "fortup") { // upgrade one own emplacement by one level against money (Bene 19.12.2026)
+    const u = b.units.find((q) => q.id === a.id);
+    if (!u || u.team !== team || u.dead || u.home || !FORT_KINDS.has(u.t) || !UNITS[u.t].bld || u.roof !== undefined) return "bad";
+    const cost = fortUpCost(u);
+    if (cost === null || (b.fup ?? []).some((f) => f.id === u.id)) return "bad";
+    if (b.money[team] < cost) return "money";
+    b.money[team] -= cost;
+    b.fup = [...(b.fup ?? []), { id: u.id, cost }]; // a new array: rtPreview shares the unit objects, so the level is applied at the start of the next step
     return null;
   }
   if (a?.type === "houseup") { // an upgrade of a held house: roof emplacement, garrison or bunker plates (house-up.js)
@@ -759,11 +760,11 @@ export const spawnExit = (b, team) => {
 /** What a yard building costs this team (a faction can make it cheaper). */
 export const buildPrice = (b, team, key) => ((key === "fact" || key === "air") && CHEAP_WORKS.includes(b.factions?.[team] ?? "") ? RT.buildCostCheap : RT.buildCost[key]) * (key === "sat" ? (b.fac?.[team]?.sat ?? 1) : 1);
 /** Money per second of the GNSS licence for this team. */
-export const gnssPrice = (b, team) => RT.gnssCost * (b.fac?.[team]?.gnss ?? 1) * (b.research?.[team]?.uplink ? 0.6 : 1); // uplink (Satelliten-Uplink): −40 %
-/** Ticks the GNSS licence cannot be switched after an order (30 s with the uplink). */
-export const gnssLockOf = (b, team) => (b.research?.[team]?.uplink ? RT.gnssLock / 2 : RT.gnssLock);
-/** Cooldown of a tactic in ticks: the seasoned staff (stab) takes 25 % off. */
-export const coolOf = (b, team, base) => (b.research?.[team]?.stab ? Math.round(base * 0.75) : base);
+export const gnssPrice = (b, team) => RT.gnssCost * (b.fac?.[team]?.gnss ?? 1);
+/** Ticks the GNSS licence cannot be switched after an order. */
+export const gnssLockOf = (b, team) => RT.gnssLock;
+/** Cooldown of a tactic in ticks (the research that shortened it is gone, 19.12.2026). */
+export const coolOf = (b, team, base) => base;
 
 /** Income per second of a team now. */
 /** The deployment limit of a team: 30, and 40 while its Cartel boss is moved in (Bene 18.12.2026). */
@@ -801,6 +802,17 @@ function construct(b, ev) {
 }
 
 /** One simulation tick (1/60 s): the sim, income, the 20-second spawn, the middle bonus and the win check. */
+/** Ordered emplacement upgrades are applied: one level more, health grows by the ratio of the levels (the price paid counts for the refund). */
+function fortUps(b) {
+  if (!b.fup?.length) return;
+  for (const { id, cost } of b.fup) {
+    const u = b.units.find((q) => q.id === id);
+    if (!u || u.dead || (u.lv ?? 1) >= 3) continue;
+    const lv = (u.lv ?? 1) + 1, k = FORT_LV[lv].hp / FORT_LV[lv - 1].hp;
+    u.paid = (u.paid ?? cardPrice(u.t)) + cost; u.lv = lv; u.mh *= k; u.hp *= k;
+  }
+  b.fup = [];
+}
 /** Emplacements ordered torn down die now (no one gets a bounty for it); the team gets part of the price back. */
 function tearDown(b) {
   if (!b.raze?.length) return;
@@ -821,6 +833,7 @@ function tearDown(b) {
 
 export function rtStep(b, ev = []) {
   if (b.over) return;
+  fortUps(b);
   tearDown(b);
   houseUpStep(b);
   construct(b, ev);
@@ -834,7 +847,6 @@ export function rtStep(b, ev = []) {
     if (b.tick - e.tick === Math.round(EMP.delay / DT)) ev.push({ k: "emphit", x: e.x, y: e.y, team: e.team });
   }
   harden(b);
-  fortLevels(b);
   stepBattle(b, ev);
   if (b.tick % 60 === 0) {
     for (const u of b.units) if (u.dead && u.deadAt === undefined) u.deadAt = b.tick;
@@ -945,7 +957,7 @@ export function rtValid(a) {
   if (a?.type === "sell") return Number.isInteger(a.n) && a.n >= 1 && a.n <= 1_000_000;
   if (a?.type === "give") return (a.res === "money" || a.res === "oil" || a.res === "chips" || a.res === "scrap") && Number.isInteger(a.amount) && a.amount !== 0 && (a.res === "money" || a.amount > 0) && Math.abs(a.amount) <= 1_000_000_000 && (a.to === 0 || a.to === 1);
   if (a?.type === "spawn") return Number.isFinite(a.y) && a.y >= 0 && a.y <= RT.h;
-  if (a?.type === "demolish") return Number.isInteger(a.id);
+  if (a?.type === "demolish" || a?.type === "fortup") return Number.isInteger(a.id);
   if (a?.type === "exitsel") return Number.isInteger(a.id);
   if (a?.type === "houseup") return Number.isInteger(a.i) && a.i >= 0 && UP.keys.includes(a.key);
   return false;
@@ -964,6 +976,7 @@ export function rtEntry(tick, team, a) {
     sell: () => ({ type: "sell", n: a.n, ...(a.res === "chips" ? { res: "chips" } : {}) }),
     spawn: () => ({ type: "spawn", y: Math.round(a.y) }),
     demolish: () => ({ type: "demolish", id: a.id }),
+    fortup: () => ({ type: "fortup", id: a.id }),
     exitsel: () => ({ type: "exitsel", id: a.id }),
     houseup: () => ({ type: "houseup", i: a.i, key: a.key }),
     give: () => ({ type: "give", res: a.res, amount: a.amount, to: a.to }),

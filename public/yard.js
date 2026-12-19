@@ -43,7 +43,7 @@ export function yardbar(ctx) {
 /** The two building cards. Built ones open their window, the others are bought with one click. */
 export function yardCards(ctx) {
   const t = yardText(ctx.lang);
-  return BUILDINGS.filter((key) => (key !== 'meth' || ctx.faction === 'cartel')).map((key) => { // the drug lab belongs to the Cartel alone
+  return BUILDINGS.filter((key) => (key !== 'meth' || ctx.faction === 'cartel') && (key !== 'chip' || ctx.faction !== 'cartel')).map((key) => { // the drug lab belongs to the Cartel alone
     const has = built(ctx, key), left = ctx.works?.[key], off = !ctx.live || !!left || (!has && ctx.money < price(key, ctx));
     const under = left ? `${Math.round(100 * (1 - left / RT.buildTicks))} %` : key === 'air' && has ? `${1 + (ctx.airLv || 0)}/${1 + RT.airMax}` : key === 'fact' && has ? `${ctx.factLv || 1}/${RT.factMax}` : key === 'meth' && has ? `${ctx.methLv || 1}/${RT.methMax}` : has ? (key === 'oil' ? t.level(ctx.oilLv) : key === 'chip' ? t.level(ctx.chipLv) : key === 'sat' && ctx.gnss ? 'GNSS' : '✓') : priceK(price(key, ctx), ctx.lang);
     const why = !ctx.live ? t.off : has ? t.open : ctx.money < price(key, ctx) ? t.need : t.build;
@@ -84,7 +84,8 @@ export function yardWindow(ctx, key) {
       (lv >= RT.methMax ? `<p>${esc(t.max)}</p>` : button('upgrade', `${t.methUp(lv + 1)} · ${num(RT.methCost[lv], ctx.lang)} $`, !ctx.live || ctx.money < RT.methCost[lv]));
   }
   if (key === 'sat') return `${head}<p><b>${esc(t.gnss)}</b></p><p>${esc(ctx.gnss ? t.gnssOn : t.gnssWhat)}</p>` +
-    (ctx.gnss ? button('gnssOff', t.gnssStop + wait, !!ctx.gnssWait) : button('gnssOn', t.gnssBuy(num(ctx.gnssCost ?? RT.gnssCost, ctx.lang)) + wait, !!ctx.gnssWait || ctx.money < (ctx.gnssCost ?? RT.gnssCost)));
+    (ctx.gnss ? button('gnssOff', t.gnssStop + wait, !!ctx.gnssWait) : button('gnssOn', t.gnssBuy(num(ctx.gnssCost ?? RT.gnssCost, ctx.lang)) + wait, !!ctx.gnssWait || ctx.money < (ctx.gnssCost ?? RT.gnssCost))) +
+    `<h4 class="yw-sub">${esc(t.res.radio[0])}</h4>` + labGrid(ctx, t, [['radio', RT.research.radio]]); // signals intelligence is researched here (Bene 19.12.2026)
   if (key === 'lab') {
     const tab = ctx.labTab || 'yard', tabs = `<div class="yw-tabs">${LAB_TABS.map((k) => `<button type="button" class="yw-tab${k === tab ? ' on' : ''}" data-act="tab:${k}">${esc(t.tabs[k])}</button>`).join('')}</div>`;
     const list = Object.entries(RT.research).filter(([k]) => LAB_OF[k] === tab && researchOpen(k, ctx.faction));

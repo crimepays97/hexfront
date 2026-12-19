@@ -13,7 +13,7 @@ describe("Cartel Tier III: bribed military", () => {
     expect(UNITS.shm).toMatchObject({ hp: 1200, d: 350, cd: 3.5, r: 850, s: 60, fuel: 1, noAir: 1 });
     expect(UNITS.hal).toMatchObject({ hp: 750, s: 130, r: 650, air: 1, salvo: 3 });
     expect([cardPrice("apc"), cardPrice("shm")]).toEqual([500_000, 500_000]);
-    expect([chipPrice("apc"), chipPrice("shm")]).toEqual([40, 40]);
+    expect([chipPrice("apc"), chipPrice("shm")]).toEqual([0, 0]);
     for (const k of ["apc", "shm", "hal"]) {
       expect(TIER[k]).toBe(3);
       expect(unitOpen(k, "cartel") && !unitOpen(k, "aegis") && !unitOpen(k, "krasny")).toBe(true);

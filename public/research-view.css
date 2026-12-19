@@ -41,3 +41,33 @@
 #rtree .rv-radio{display:flex;gap:10px;align-items:center;margin-left:auto}
 #rtree .rv-radio span{padding:2px 8px;border:1px solid rgba(150,190,210,.35);border-radius:3px}
 @media (max-width:1100px){#rtree .rv-row{grid-template-columns:1fr}#rtree .rv-cols{gap:20px}}
+
+/* klarer gegliedert (19.12.2026): groesseres Fenster, jeder Zweig ein eigener Block, Stufen-Kopf einmal oben statt an jedem Knoten, grosse Schrift */
+#rtree .rv-win{width:min(96vw,1500px);height:min(92vh,940px)}
+#rtree .rv-body{padding:0 22px 14px;gap:22px}
+#rtree .rv-tiers{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:190px 1fr;gap:16px;align-items:end;padding:14px 18px 10px;margin:0 -22px;background:linear-gradient(180deg,rgba(14,20,26,.99) 80%,rgba(14,20,26,0));pointer-events:none}
+#rtree .rv-tiers>span{font-size:13px;line-height:1.4;color:#9fb6c4}
+#rtree .rv-tiers .rv-cols{grid-template-columns:repeat(3,1fr);gap:70px}
+#rtree .rv-tiers .rv-cols div{display:flex;flex-direction:column;gap:2px;padding-bottom:6px;border-bottom:2px solid rgba(150,190,210,.35)}
+#rtree .rv-tiers .rv-cols b{font-size:17px;letter-spacing:.14em;text-transform:uppercase;color:#fff}
+#rtree .rv-tiers .rv-cols small{font-size:13px;color:#9fb6c4}
+#rtree .rv-row{grid-template-columns:190px 1fr;gap:16px;padding:18px;background:rgba(255,255,255,.035);border:1px solid rgba(150,190,210,.14);border-radius:6px}
+#rtree .rv-row h4{display:flex;flex-direction:column;gap:4px;align-self:start;padding-top:6px}
+#rtree .rv-row h4 b{font-size:17px;letter-spacing:.1em;color:#fff}
+#rtree .rv-row h4 small{font-size:13px;letter-spacing:.02em;text-transform:none;font-weight:400;color:#9fb6c4}
+#rtree .rv-cols{gap:70px}
+#rtree .rv-col{gap:14px}
+#rtree .rv-grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+#rtree .rv-n{gap:6px;padding:14px 16px 14px}
+#rtree .rv-n b{font-size:18px;color:#fff;line-height:1.25}
+#rtree .rv-n .rv-what{font-size:14.5px;line-height:1.45;opacity:.9}
+#rtree .rv-n .rv-cost{font-size:15px;margin-top:6px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1)}
+#rtree .rv-n .rv-note{font-size:13px}
+#rtree .rv-n .rv-tier{font-size:12px}
+#rtree .rv-lines path{stroke-width:2.5}
+#rtree .rv-foot{padding:10px 22px 14px;font-size:13.5px;gap:22px}
+#rtree .rv-leg{display:flex;align-items:center;gap:8px}
+#rtree .rv-leg i{width:14px;height:14px;border-radius:3px;border:2px solid;margin-left:10px}
+#rtree .rv-leg .lg-ready{border-color:rgba(255,215,90,.8)}#rtree .rv-leg .lg-done{border-color:#6fd28a;background:rgba(36,70,52,.85)}#rtree .rv-leg .lg-lock{border-color:rgba(150,190,210,.4);opacity:.5}
+#rtree .rv-head{padding:14px 22px}#rtree .rv-head div b{font-size:24px}#rtree .rv-money{font-size:22px}
+@media (max-width:1100px){#rtree .rv-tiers{grid-template-columns:1fr}#rtree .rv-tiers .rv-cols{gap:20px}}

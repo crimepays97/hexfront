@@ -79,7 +79,7 @@ export function houseStep(b, ev) {
       if (h.own[k] === t) { h.cs[k] = 0; h.ct[k] = -1; continue; }
       if (h.ct[k] !== t) { h.ct[k] = t; h.cs[k] = 0; }
       h.cs[k] += dt;
-      const need = HOUSE.secs * (b.research?.[h.own[k]]?.pakt ? 1.5 : 1) * (b.research?.[t]?.pakt ? 2 / 3 : 1); // Hausbesitzer-Pakt: 4.5 s against its owner, 2 s for him
+      const need = HOUSE.secs; // Hausbesitzer-Pakt: 4.5 s against its owner, 2 s for him
       if (h.cs[k] >= need - 1e-6) {
         h.own[k] = t; h.ct[k] = -1; h.cs[k] = 0; h.kn[t][k] = t;
         houseTaken(b, k, t);

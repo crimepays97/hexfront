@@ -4855,7 +4855,7 @@
     {
       "id": "forschungsbaeume",
       "status": "test",
-      "version": 419,
+      "version": 430,
       "theme": "Forschung",
       "icon": "flask",
       "title": "Forschungsbäume je Fraktion",
@@ -4896,6 +4896,24 @@
         {
           "sha": "35fb711",
           "text": "Forschungszentrum gestrichen, Fabrik und Flugplatz kaufen, Modelle für Kartell und Rebellen"
+        }
+      ],
+      "history": [
+        {
+          "id": "forschung-aufgeraeumt",
+          "version": 430,
+          "theme": "Forschung",
+          "icon": "🧹",
+          "title": "Forschungen aufgeräumt, Ausbau gegen Geld, Kartell ohne Chips",
+          "what": "Flugplatz-Logistik, Luftherrschaft, Feuerleitrechner, Satelliten-Uplink, Hausbesitzer-Pakt, Auf Koks, Doping, Schrottplatz-Netz, Molotow II, Befestigung Stufe 2/3, Splitterschutz, Eingespielter Stab und Aktivpanzerung sind weg. Befestigungen baut man jetzt einzeln gegen Geld aus. Die Funkaufklärung wird in der Satellitenstation für 200.000 erforscht. Das Kartell hat keine Chipfabrik und keine Mikrochips mehr. Der Forschungsbaum ist übersichtlicher.",
+          "try": "Eine eigene MG-Stellung anklicken: „Ausbauen auf Stufe 2“ (50 % des Kartellpreises), danach Stufe 3 (100 %). Satellitenstation bauen und anklicken: Funkaufklärung. Forschungsbaum öffnen: Stufen als Kopfzeile, jeder Zweig in einer eigenen Kachel. Als Kartell spielen: keine Chipfabrik im Hof, keine Chip-Anzeige, Búfalo, Matador und Halcón ohne Chips.",
+          "why": "Weniger Forschungen, die kaum jemand wählt, dafür klarer lesbare Bäume; Kartell braucht keine zweite Ressource.",
+          "details": [
+            "Preise des Stellungs-Ausbaus (50 % / 100 %) hat die KI gewählt.",
+            "Luftkampfprogramm ist jetzt die zweite Weiche-Spitze der Terra-Firma (statt Luftherrschaft), 1.000.000.",
+            "Reaktivpanzerung (ERA) und Schwerer Stahl stehen eine Stufe höher; Luftkampf, Kuhfänger, Recycling, Könige und Schule eine Stufe tiefer."
+          ],
+          "commits": []
         }
       ]
     },

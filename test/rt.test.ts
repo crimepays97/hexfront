@@ -750,9 +750,7 @@ describe("research center", () => {
     expect(man.mh).toBe(hp[0]); // not yet
     rtAdvance(b, b.tick + 2);
     expect([man.mh, tank.mh]).toEqual([hp[0] * 1.2, hp[1]]);
-    expect(rtApply(b, 0, { type: "research", key: "armor" })).toBeNull();
-    rtAdvance(b, b.tick + RT.researchTicks);
-    expect(tank.mh).toBeCloseTo(hp[1] * 1.2, 6);
+    expect(rtApply(b, 0, { type: "research", key: "armor" })).toBe("bad"); // active armor is gone (Bene 19.12.2026)
   });
   it("changes weapons, income and oil output", () => {
     const b: any = createRt(22);
@@ -971,25 +969,32 @@ describe("oil of vehicles that are gone", () => {
 });
 
 describe("fortification levels", () => {
-  it("level 3 needs level 2, lifts standing and later emplacements, keeps the price", () => {
+  it("one emplacement is upgraded against money, no research (Bene 19.12.2026): level 2 half, level 3 the whole card price", () => {
     const b: any = createRt(22, { houses: false });
-    b.money[0] = 50_000_000; b.chips = [1e6, 1e6]; b.lab[0] = true;
+    b.money[0] = 50_000_000;
     rtApply(b, 0, { type: "queue", key: "ak", d: 1 });
     run(b, 20);
     (b.units.find((x: any) => x.team === 0 && x.t === "sol") as any).x = RT.w - 1000;
-    expect(rtApply(b, 0, { type: "research", key: "fort3" })).toBe("bad"); // level 2 first
     expect(rtApply(b, 0, { type: "fort", key: "mg", x: RT.w - 1100, y: 800 })).toBeNull();
     run(b, 5);
     const nest = () => b.units.find((u: any) => u.t === "mg" && u.team === 0 && !u.dead && UNITS.mg.bld);
-    const hp0 = nest().mh, price = cardPrice("mg");
-    expect(rtApply(b, 0, { type: "research", key: "fort2" })).toBeNull();
-    rtAdvance(b, b.tick + RT.researchTicks + 2);
+    const hp0 = nest().mh, price = cardPrice("mg"), id = nest().id;
+    expect(Object.hasOwn(RT.research, "fort2")).toBe(false);
+    let m = b.money[0];
+    expect(rtApply(b, 0, { type: "fortup", id })).toBeNull();
+    expect(m - b.money[0]).toBe(Math.round(price * 0.5));
+    expect(rtApply(b, 0, { type: "fortup", id })).toBe("bad"); // already ordered this tick
+    run(b, 2);
     expect(nest().lv).toBe(2);
     expect(nest().mh).toBeCloseTo(hp0 * 1.35, 3);
-    expect(rtApply(b, 0, { type: "research", key: "fort3" })).toBeNull();
-    rtAdvance(b, b.tick + RT.researchTicks * 1.5 + 2); // tier II: 30 s
+    m = b.money[0];
+    expect(rtApply(b, 0, { type: "fortup", id })).toBeNull();
+    expect(m - b.money[0]).toBe(price);
+    run(b, 2);
     expect(nest().lv).toBe(3);
     expect(nest().mh).toBeCloseTo(hp0 * 1.8, 3);
+    expect(rtApply(b, 0, { type: "fortup", id })).toBe("bad"); // the top level
+    expect(rtApply(b, 1, { type: "fortup", id })).toBe("bad"); // not the enemy's
     expect(cardPrice("mg")).toBe(price);
   });
 });

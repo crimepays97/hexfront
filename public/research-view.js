@@ -6,9 +6,9 @@ import { BRANCHES, NEEDS_BUILD, buildBlock, nodesOf, researchBlock, forkOther, r
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const money = (n, lang) => `${Math.round(n).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US')} $`;
 const T = {
-  de: { title: 'Forschung', hq: 'Hauptgebäude', close: 'Schließen', done: 'erforscht', req: 'braucht', fork: 'Weiche', or: 'oder', lock: 'gesperrt', noAir: 'Flugplatz fehlt (Gebäude-Menü, 250.000 $)', noMeth: 'Drogenlabor fehlt (Gebäude-Menü, 2.000.000 $)', noFact: (n) => (n > 1 ? `Waffenfabrik Stufe ${n} nötig (Gebäude-Menü)` : 'Waffenfabrik fehlt (Gebäude-Menü, 250.000 $)'), air: 'braucht 3 Landeplätze am Flugplatz', poor: 'zu wenig Geld', go: 'Erforschen', sec: 's', tier: ['Stufe I', 'Stufe II', 'Stufe III'],
+  de: { title: 'Forschung', hq: 'Hauptgebäude', close: 'Schließen', done: 'erforscht', req: 'braucht', fork: 'Weiche', or: 'oder', lock: 'gesperrt', noAir: 'Flugplatz fehlt (Gebäude-Menü, 250.000 $)', noSat: 'Satellitenstation fehlt (Gebäude-Menü)', branchHint: 'Von links nach rechts erforschen: jede Stufe baut auf der vorigen auf.', allHint: 'Für alle Fraktionen', tierSub: ['Grundlagen', 'Aufbauend', 'Spitze'], legend: { ready: 'bereit', done: 'erforscht', locked: 'noch gesperrt' }, noMeth: 'Drogenlabor fehlt (Gebäude-Menü, 2.000.000 $)', noFact: (n) => (n > 1 ? `Waffenfabrik Stufe ${n} nötig (Gebäude-Menü)` : 'Waffenfabrik fehlt (Gebäude-Menü, 250.000 $)'), air: 'braucht 3 Landeplätze am Flugplatz', poor: 'zu wenig Geld', go: 'Erforschen', sec: 's', tier: ['Stufe I', 'Stufe II', 'Stufe III'],
     hint: 'Eine Weiche ist endgültig: von den zwei Spitzen mit „Weiche“ kann nur eine erforscht werden.', radio: 'Funkaufklärung: Taktiken des Gegners', none: 'noch nichts bekannt', cd: 's Abklingzeit', ready: 'bereit', tact: { strike: 'Luftschlag', emp: 'EMP', gunship: 'Gunship', nuke: 'Atombombe' } },
-  en: { title: 'Research', hq: 'Head quarters', close: 'Close', done: 'researched', req: 'needs', fork: 'Fork', or: 'or', lock: 'locked', noAir: 'Airfield missing (building menu, 250,000 $)', noMeth: 'Drug lab missing (building menu, 2,000,000 $)', noFact: (n) => (n > 1 ? `Weapons factory level ${n} needed (building menu)` : 'Weapons factory missing (building menu, $400,000)'), air: 'needs 3 landing places at the airfield', poor: 'not enough money', go: 'Research', sec: 's', tier: ['Tier I', 'Tier II', 'Tier III'],
+  en: { title: 'Research', hq: 'Head quarters', close: 'Close', done: 'researched', req: 'needs', fork: 'Fork', or: 'or', lock: 'locked', noAir: 'Airfield missing (building menu, 250,000 $)', noSat: 'Satellite station missing (building menu)', branchHint: 'Research from left to right: every tier builds on the one before.', allHint: 'For every faction', tierSub: ['Basics', 'Advanced', 'Top'], legend: { ready: 'ready', done: 'researched', locked: 'still locked' }, noMeth: 'Drug lab missing (building menu, 2,000,000 $)', noFact: (n) => (n > 1 ? `Weapons factory level ${n} needed (building menu)` : 'Weapons factory missing (building menu, $400,000)'), air: 'needs 3 landing places at the airfield', poor: 'not enough money', go: 'Research', sec: 's', tier: ['Tier I', 'Tier II', 'Tier III'],
     hint: 'A fork is final: of the two tops marked “Fork” only one can be researched.', radio: 'Signals intelligence: enemy tactics', none: 'nothing known yet', cd: 's cooldown', ready: 'ready', tact: { strike: 'Air strike', emp: 'EMP', gunship: 'Gunship', nuke: 'Nuke' } },
 };
 export const researchText = (lang) => (lang === 'de' ? T.de : T.en);
@@ -19,8 +19,7 @@ export function nodeState(nd, ctx) {
   if (ctx.study?.[nd.k] !== undefined) return 'busy';
   const why = researchBlock(nd.k, ctx.faction, ctx.research, ctx.study);
   if (why) return why;
-  if (nd.k === 'herrschaft' && (ctx.airLv || 0) < 2) return 'air';
-  const bb = buildBlock(nd.k, ctx.faction, { fact: ctx.factLv || 0, air: ctx.air ? 1 : 0, meth: ctx.meth ? 1 : 0 }); // the weapons factory / the airfield must stand
+  const bb = buildBlock(nd.k, ctx.faction, { fact: ctx.factLv || 0, air: ctx.air ? 1 : 0, meth: ctx.meth ? 1 : 0, sat: ctx.sat ? 1 : 0 }); // the weapons factory / the airfield must stand
   if (bb) return bb;
   if (ctx.money < researchCost(nd.k, ctx.faction)) return 'poor';
   return 'ready';
@@ -30,10 +29,10 @@ function nodeHtml(nd, ctx, t) {
   const l = ctx.lang === 'de' ? 0 : 1, st = nodeState(nd, ctx), cost = researchCost(nd.k, ctx.faction), secs = researchTime(nd.k, ctx.faction) / 60;
   const left = ctx.study?.[nd.k], pct = left !== undefined ? Math.round(100 * (1 - left / (secs * 60))) : 0;
   const other = nd.fork ? forkOther(nd.k, ctx.faction) : null;
-  const note = st === 'req' ? `${t.req}: ${nd.req.filter((k) => !ctx.research?.[k]).map((k) => nodesOf(ctx.faction).find((o) => o.k === k)?.nm[l] ?? k).join(', ')}` : st === 'fork' ? `${t.lock}: ${other?.nm[l] ?? ''}` : st === 'air' ? t.air : st === 'airf' ? t.noAir : st === 'meth' ? t.noMeth : st === 'fact' ? t.noFact(NEEDS_BUILD[nd.k][1]) : st === 'poor' ? t.poor : '';
+  const note = st === 'req' ? `${t.req}: ${nd.req.filter((k) => !ctx.research?.[k]).map((k) => nodesOf(ctx.faction).find((o) => o.k === k)?.nm[l] ?? k).join(', ')}` : st === 'fork' ? `${t.lock}: ${other?.nm[l] ?? ''}` : st === 'air' ? t.air : st === 'airf' ? t.noAir : st === 'meth' ? t.noMeth : st === 'sat' ? t.noSat : st === 'fact' ? t.noFact(NEEDS_BUILD[nd.k][1]) : st === 'poor' ? t.poor : '';
   const off = st !== 'ready' || !ctx.live;
   return `<button type="button" class="rv-n rv-${st}${nd.fork ? ' rv-top' : ''}" data-act="res:${nd.k}" data-k="${nd.k}" data-req="${nd.req.join(',')}" data-fork="${other ? other.k : ''}"${off ? ' disabled' : ''} title="${esc(nd.wh[l])}">` +
-    `<span class="rv-tier">${t.tier[nd.t - 1]}${nd.fork ? ` · <em>${t.fork}${other ? ` ${t.or} ${esc(other.nm[l])}` : ''}</em>` : ''}</span>` +
+    `${nd.fork ? `<span class="rv-tier"><em>${t.fork}${other ? ` ${t.or} ${esc(other.nm[l])}` : ''}</em></span>` : ''}` +
     `<b>${esc(nd.nm[l])}</b><span class="rv-what">${esc(nd.wh[l])}</span>` +
     (st === 'done' ? `<i class="rv-cost">✓ ${t.done}</i>` : st === 'busy' ? `<i class="rv-cost">${Math.ceil(left / 60)} ${t.sec}</i><u style="width:${pct}%"></u>` : `<i class="rv-cost">${money(cost, ctx.lang)} · ${secs} ${t.sec}</i>`) +
     (note ? `<small class="rv-note">${esc(note)}</small>` : '') + `</button>`;
@@ -41,19 +40,19 @@ function nodeHtml(nd, ctx, t) {
 
 /** The whole tree of the faction as HTML. */
 export function researchTree(ctx) {
-  const t = researchText(ctx.lang), l = ctx.lang === 'de' ? 0 : 1, nodes = nodesOf(ctx.faction), f = FACTIONS[ctx.faction];
+  const t = researchText(ctx.lang), l = ctx.lang === 'de' ? 0 : 1, nodes = nodesOf(ctx.faction).filter((nd) => !nd.hide), f = FACTIONS[ctx.faction];
   const fname = f ? (f[ctx.lang === 'de' ? 'de' : 'en']?.name ?? ctx.faction) : '';
   const rows = (BRANCHES[ctx.faction] ?? []).map(([id, de, en]) => {
     const own = nodes.filter((nd) => nd.br === id);
     if (!own.length) return '';
     const cols = [1, 2, 3].map((tier) => `<div class="rv-col">${own.filter((nd) => nd.t === tier).map((nd) => nodeHtml(nd, ctx, t)).join('')}</div>`).join('');
-    return `<section class="rv-row"><h4>${esc(l ? en : de)}</h4><div class="rv-cols">${cols}</div></section>`;
+    return `<section class="rv-row"><h4><b>${esc(l ? en : de)}</b></h4><div class="rv-cols">${cols}</div></section>`;
   }).join('');
   const common = nodes.filter((nd) => nd.br === 'all');
   const radar = ctx.research?.radio && ctx.radar ? `<div class="rv-radio"><b>${t.radio}</b>${ctx.radar.length ? ctx.radar.map((r) => `<span>${esc(t.tact[r.key] ?? r.key)} · ${r.cd > 0 ? `${r.cd} ${t.cd}` : t.ready}</span>`).join('') : `<span>${t.none}</span>`}</div>` : '';
   return `<div class="rv-head">${logoSvg(ctx.faction)}<div><b>${esc(fname)}</b><span>${t.hq} · ${t.title}</span></div><i class="rv-money">${money(ctx.money, ctx.lang)}</i><button type="button" class="rv-x" data-act="close" aria-label="${t.close}">×</button></div>` +
-    `<div class="rv-body" id="rvBody"><svg class="rv-lines" aria-hidden="true"></svg>${rows}<section class="rv-row rv-allrow"><h4>${l ? 'General' : 'Allgemein'}</h4><div class="rv-grid">${common.map((nd) => nodeHtml(nd, ctx, t)).join('')}</div></section></div>` +
-    `<div class="rv-foot"><span>${t.hint}</span>${radar}</div>`;
+    `<div class="rv-body" id="rvBody"><svg class="rv-lines" aria-hidden="true"></svg><div class="rv-tiers" aria-hidden="true"><span>${t.branchHint}</span><div class="rv-cols">${t.tier.map((x, i) => `<div><b>${x}</b><small>${t.tierSub[i]}</small></div>`).join('')}</div></div>${rows}<section class="rv-row rv-allrow"><h4><b>${l ? 'General' : 'Allgemein'}</b><small>${t.allHint}</small></h4><div class="rv-grid">${common.map((nd) => nodeHtml(nd, ctx, t)).join('')}</div></section></div>` +
+    `<div class="rv-foot"><span class="rv-leg"><i class="lg-ready"></i>${t.legend.ready}<i class="lg-done"></i>${t.legend.done}<i class="lg-lock"></i>${t.legend.locked}</span><span>${t.hint}</span>${radar}</div>`;
 }
 
 /** Draws the lines from every node to its preconditions (SVG over the tree). Call after the HTML is in the page. */

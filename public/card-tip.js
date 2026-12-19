@@ -18,7 +18,7 @@ export function cardStats(key, research = {}, faction) {
   if (key === 'rek') { const s = cardStats('ak', research, faction); return s && { ...s, dmg: REK.d, range: REK.r + (research.combat ? 100 : 0), cd: REK.cd, hp: REK.hp * (research.kevlar ? 1.2 : 1) * facMods(faction).hp }; } // the squad: the AK with its own HP, range and rate of fire
   const s = baseStats(key);
   if (!s) return null;
-  const fl = FORT_KINDS.has(key) ? (research.fort3 ? 3 : research.fort2 ? 2 : 1) : undefined; // the level of the emplacements
+  const fl = FORT_KINDS.has(key) ? 1 : undefined; // the level of the emplacements
   const soldier = !!WEAPONS[key], d = statsFor({ research: [research], fac: [facMods(faction)] }, { t: soldier ? 'sol' : key, w: soldier ? key : undefined, team: 0, lv: fl }), base = statsFor({}, { t: soldier ? 'sol' : key, w: soldier ? key : undefined, team: 0 });
   // only what a research or the faction changed is taken over, everything else stays the card's own number
   for (const [own, sim] of [['dmg', 'd'], ['cd', 'cd'], ['range', 'r'], ['speed', 's']]) if (d[sim] !== base[sim]) s[own] = d[sim];

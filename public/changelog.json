@@ -2,6 +2,28 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 430,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Forschung aufgeräumt: 13 Forschungen entfernt, Funkaufklärung in der Satellitenstation.",
+          "en": "Research tidied: 13 researches removed, radio recon moves to the satellite station."
+        },
+        {
+          "k": "new",
+          "de": "Stellungen einzeln gegen Geld ausbauen (Stufe 2 und 3), ohne Forschung.",
+          "en": "Upgrade single emplacements for money (levels 2 and 3), no research needed."
+        },
+        {
+          "k": "chg",
+          "de": "Kartell: keine Chipfabrik und keine Mikrochips mehr.",
+          "en": "Cartel: no chip factory and no microchips any more."
+        }
+      ]
+    },
+    {
       "v": 429,
       "date": "2026-12-19",
       "live": false,

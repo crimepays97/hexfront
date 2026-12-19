@@ -219,7 +219,7 @@ export function update(rt) {
   document.getElementById('oilCv').title = lastRes.oilLabel; document.getElementById('chipCv').title = lastRes.chipLabel;
   const loc = lang === 'en' ? 'en-US' : 'de-DE', rate = (id, r, v) => { const e = document.getElementById(id), tx = v === null ? '' : (r < 0 ? '− ' : '+ ') + Math.abs(r).toLocaleString(loc) + '/s'; setText(id, tx); e.classList.toggle('neg', r < 0); };
   rate('oilInc', lastRes.oilRate, lastRes.oil); rate('chipInc', lastRes.chipRate, lastRes.chips);
-  { const sb = document.getElementById('shardBox'), on = !!lastRes.cartel; sb.hidden = !on; document.getElementById('oilbox').classList.toggle('three', on); if (on) { document.getElementById('shardCv').title = lastRes.shardLabel; rate('shardInc', lastRes.shardRate, lastRes.shards); } } // the Cartel's third resource: diamond shards from the drug lab
+  { const sb = document.getElementById('shardBox'), on = !!lastRes.cartel; sb.hidden = !on; document.getElementById('chipCv').parentElement.hidden = on; /* the Cartel has no microchips */ if (on) { document.getElementById('shardCv').title = lastRes.shardLabel; rate('shardInc', lastRes.shardRate, lastRes.shards); } } // the Cartel's third resource: diamond shards from the drug lab
   if (lastRes.chipKind === 'scrap' && lastRes.chips !== null) { // the sum of the Rebels: infantrymen on the field times their scrap per second, as it stands right now
     const ci = document.getElementById('chipInc'), per = String(lastRes.scrapPer).replace('.', lang === 'en' ? '.' : ',');
     setText('chipInc', `${lastRes.scrapMen} × ${per} = + ${lastRes.chipRate.toLocaleString(loc)}/s`);

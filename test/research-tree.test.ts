@@ -13,7 +13,7 @@ describe("research trees (concept 18.12.2026)", () => {
   it("every faction has a tree with three tiers and exactly one fork of two tops", () => {
     for (const f of FAC) {
       const n = nodesOf(f);
-      expect(n.length).toBeGreaterThan(18);
+      expect(n.length).toBeGreaterThan(10);
       expect([1, 2, 3].every((t) => n.some((x: any) => x.t === t))).toBe(true);
       expect(n.filter((x: any) => x.fork).length).toBe(2);
       for (const x of n) for (const r of x.req) expect(n.some((y: any) => y.k === r)).toBe(true);
@@ -57,9 +57,9 @@ describe("research trees (concept 18.12.2026)", () => {
     const ctx: any = { faction: "aegis", research: {}, study: {}, money: 1e9, live: true };
     const first = nodesOf("aegis").find((x: any) => x.t === 1 && !x.req.length);
     expect(nodeState(first, ctx)).toBe("ready");
-    const tankNode = nodesOf("aegis").find((x: any) => x.k === "feuerleit"), airNode = nodesOf("aegis").find((x: any) => x.k === "logistik");
+    const tankNode = nodesOf("aegis").find((x: any) => x.k === "era"), airNode = nodesOf("aegis").find((x: any) => x.k === "luftkampf");
     expect(nodeState(tankNode, ctx)).toBe("fact");
-    expect(nodeState(tankNode, { ...ctx, factLv: 1 })).toBe("ready");
+    expect(nodeState(tankNode, { ...ctx, factLv: 2 })).toBe("ready");
     expect(nodeState(airNode, ctx)).toBe("airf");
     expect(nodeState(airNode, { ...ctx, air: true })).toBe("ready");
     expect(nodeState(first, { ...ctx, research: { [first.k]: true } })).toBe("done");
@@ -79,16 +79,15 @@ describe("research trees (concept 18.12.2026)", () => {
     expect(RT.buildCost.fact).toBe(250_000);
     expect(RT.buildCost.air).toBe(250_000);
     expect(RT.factCost).toEqual([0, 500_000, 1_000_000]);
-    expect(rtApply(b, 0, { type: "research", key: "feuerleit" })).toBe("fact");
+    expect(rtApply(b, 0, { type: "research", key: "era" })).toBe("fact");
     expect(rtApply(b, 0, { type: "upgrade", key: "fact" })).toBe("bad"); // not built yet
     expect(rtApply(b, 0, { type: "build", key: "fact" })).toBeNull();
     expect(rtApply(b, 0, { type: "build", key: "fact" })).toBe("built");
     rtAdvance(b, b.tick + RT.buildTicks + 2);
     expect(b.factLv[0]).toBe(1);
-    expect(rtApply(b, 0, { type: "research", key: "feuerleit" })).toBeNull();
+    expect(rtApply(b, 0, { type: "research", key: "era" })).toBe("fact"); // era needs level 2
     expect(rtApply(b, 0, { type: "research", key: "kevlar" })).toBeNull(); // the rest needs no factory
     rtAdvance(b, b.tick + 1300);
-    expect(rtApply(b, 0, { type: "research", key: "era" })).toBe("fact"); // tier II needs level 2
     const m = b.money[0];
     expect(rtApply(b, 0, { type: "upgrade", key: "fact" })).toBeNull();
     expect(m - b.money[0]).toBe(500_000);
@@ -104,11 +103,11 @@ describe("research trees (concept 18.12.2026)", () => {
     b.money[0] = 9e9; b.money[1] = 9e9;
     expect(b.air).toEqual([false, false]);
     expect(rtApply(b, 0, { type: "upgrade", key: "air" })).toBe("bad"); // nothing to upgrade yet
-    expect(rtApply(b, 0, { type: "research", key: "logistik" })).toBe("airf");
+    expect(rtApply(b, 0, { type: "research", key: "luftkampf" })).toBe("airf");
     expect(rtApply(b, 0, { type: "build", key: "air" })).toBeNull();
     rtAdvance(b, b.tick + RT.buildTicks + 2);
     expect(b.air[0]).toBe(true);
-    expect(rtApply(b, 0, { type: "research", key: "logistik" })).toBeNull();
+    expect(rtApply(b, 0, { type: "research", key: "luftkampf" })).toBeNull();
     const mc = b.money[1];
     expect(rtApply(b, 1, { type: "build", key: "air" })).toBeNull(); // the Cartel buys it too, cheaper
     expect(mc - b.money[1]).toBe(150_000);
