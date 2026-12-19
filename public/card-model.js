@@ -14,7 +14,7 @@ const PW = 138, PH = 86; // a card picture: the shape of the picture area of a c
 /** Which model a card shows: a soldier with this weapon, or the machine itself; null = none. */
 const MANNED = new Set(['mg', 'pak', 'mor', 'mgx']); // fortifications with a crew: pictured without the men (the crew on the field is the faction's own)
 export function modelOf(key) {
-  if (key === 'rek') return { k: 'sol', w: 'rek0', squad: ['rek1', 'rek0', 'rek2'] }; // the squad: three recruits in the picture, as many as one card brings
+  if (key === 'rek') return { k: 'sol', w: 'rek0', squad: ['rek1', 'rek0'] }; // the squad: two recruits in the picture, as many as one card brings (three only with the Wehrpflicht-Dekret, not pictured)
   if (WEAPONS[key]) return { k: 'sol', w: key };
   if (UNITS[key]) return { k: key, w: '' };
   return null;

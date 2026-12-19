@@ -3,6 +3,24 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "forschung-spalten",
+      "status": "test",
+      "version": 479,
+      "theme": "Menü",
+      "icon": "🔬",
+      "title": "Forschung: Spalten klar getrennt, Stufe III beschriftet",
+      "what": "In der Forschungsansicht (Übersicht und im Spiel) hat jede Spalte ein eigenes Band mit farbigem Balken über der Überschrift. Die Entscheidung (rote Box) steht jetzt links als „Stufe III“ beschriftet wie die Stufen I und II, die Überschrift lautet „Stufe III · Entscheidung“, und die beiden Karten tragen ein „Stufe III“-Schild. Außerdem zeigt das Bild der Rekruten-Karte zwei statt drei Männer.",
+      "try": "Forschungsmenü öffnen: die vier Spalten sind als Bänder zu erkennen, unten links steht „Stufe III“ neben der roten Box. Karte „Rekruten“ ansehen: zwei Männer.",
+      "why": "Ben: Die Spalten waren visuell nicht getrennt, Stufe III war in der roten Box nicht erkennbar; das Rekrutenbild passte nicht zur Truppgröße 2.",
+      "details": [
+        "Gilt für Übersicht und Spiel, es ist dieselbe Ansicht.",
+        "Mit dem Wehrpflicht-Dekret bringt die Karte drei Männer; das Bild zeigt weiter zwei."
+      ],
+      "commits": [],
+      "created": "2026-12-19T18:54:27+00:00",
+      "updated": "2026-12-19T18:54:27+00:00"
+    },
+    {
       "id": "wrack-feuer",
       "status": "test",
       "version": 475,

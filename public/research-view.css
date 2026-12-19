@@ -147,3 +147,17 @@
 :is(#rtree,.um-rtree) .rv-wait{opacity:.6}
 .rv-li{display:block;padding-left:.9em;text-indent:-.9em}
 .rv-li::before{content:"\25B8\00a0";opacity:.55}
+
+/* Spalten klar trennen (19.12.2026): jede Spalte ein eigenes Band, die Ueberschrift mit Farbbalken; Stufe III steht links wie die anderen Stufen */
+:is(#rtree,.um-rtree) .rv-tree>*{position:relative;z-index:1}
+:is(#rtree,.um-rtree) .rv-tree>.rv-colbg{z-index:0;margin:-6px -10px;border-radius:8px;border:1px solid rgba(150,190,210,.22)}
+:is(#rtree,.um-rtree) .rv-colbg0{background:rgba(110,160,200,.09)}
+:is(#rtree,.um-rtree) .rv-colbg1{background:rgba(110,160,200,.03)}
+:is(#rtree,.um-rtree) .rv-tree h4{border-bottom:0;border-top:4px solid #6fb2e0;padding:8px 0 8px;font-size:16px}
+:is(#rtree,.um-rtree) .rv-tree{column-gap:34px}
+:is(#rtree,.um-rtree) .rv-fork-wrap{display:grid;grid-template-columns:120px 1fr;column-gap:34px;margin-top:6px;align-items:start}
+:is(#rtree,.um-rtree) .rv-fork-tl{padding-top:14px}
+:is(#rtree,.um-rtree) .rv-fork-tl b{color:#ff9a8a}
+:is(#rtree,.um-rtree) .rv-fork-wrap .rv-fork-box{margin-top:0}
+:is(#rtree,.um-rtree) .rv-fork-row .rv-n .rv-tier{display:inline-block;padding:1px 8px;border-radius:10px;background:rgba(255,107,90,.22);opacity:1;font-size:11px}
+@media (max-width:1100px){:is(#rtree,.um-rtree) .rv-fork-wrap{grid-template-columns:1fr}:is(#rtree,.um-rtree) .rv-fork-tl{padding-top:0}}
