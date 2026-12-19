@@ -190,7 +190,7 @@
 :is(#rtree,.um-rtree) .rv-lines path.fkreq.hl{stroke:#ffd27a;stroke-width:4}:is(#rtree,.um-rtree) .rv-lines circle.fkreq.hl{fill:#ffd27a}
 
 /* groessere Forschungsnamen, Entscheidungsnamen gross und zentriert, Zweig-Ueberschriften zentriert (19.12.2026, Bene) */
-:is(#rtree,.um-rtree) .rv-tree .rv-n b{font-size:clamp(18px,1.5vw,23px)}
+:is(#rtree,.um-rtree) .rv-tree .rv-n b{font-size:clamp(17px,1.3vw,21px)}
 :is(#rtree,.um-rtree) .rv-tree h4{text-align:center}
 :is(#rtree,.um-rtree) .rv-fork-row .rv-n b{display:block;text-align:center;font-size:clamp(26px,2.3vw,34px);line-height:1.15;margin:4px 0 10px;letter-spacing:.02em}
 
@@ -205,3 +205,8 @@
 :is(#rtree,.um-rtree) .rv-fork-box .rv-fork-row .rv-n[style*="--bg"]{background:linear-gradient(180deg,rgba(26,16,20,.68),rgba(26,16,20,.50) 50%,rgba(26,16,20,.72)),var(--bg) center/cover no-repeat}
 :is(#rtree,.um-rtree) .rv-fork-box .rv-fork-row .rv-done[style*="--bg"]{background:linear-gradient(180deg,rgba(18,52,36,.7),rgba(18,52,36,.52) 50%,rgba(18,52,36,.74)),var(--bg) center/cover no-repeat}
 :is(#rtree,.um-rtree) .rv-fork-row .rv-n b,:is(#rtree,.um-rtree) .rv-fork-row .rv-n .rv-what,:is(#rtree,.um-rtree) .rv-fork-row .rv-n .rv-cost{text-shadow:0 1px 4px rgba(0,0,0,.85)}
+
+/* einzelne Karte mit eigenem Bild (research-view.js CARD_BG): Bild unter einem dunklen Schleier, Text bleibt lesbar */
+:is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-n[style*="--cbg"]{background:linear-gradient(180deg,rgba(14,22,32,.62),rgba(14,22,32,.34) 55%,rgba(14,22,32,.62)),var(--cbg) center/cover no-repeat;backdrop-filter:none}
+:is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-done[style*="--cbg"]{background:linear-gradient(180deg,rgba(18,52,36,.74),rgba(18,52,36,.52) 55%,rgba(18,52,36,.72)),var(--cbg) center/cover no-repeat}
+:is(#rtree,.um-rtree) .rv-n[style*="--cbg"] b,:is(#rtree,.um-rtree) .rv-n[style*="--cbg"] .rv-what,:is(#rtree,.um-rtree) .rv-n[style*="--cbg"] .rv-cost{text-shadow:0 1px 4px rgba(0,0,0,.85)}
