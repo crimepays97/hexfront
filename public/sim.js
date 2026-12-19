@@ -87,7 +87,7 @@ export const UNITS = {
   // fires at its target in every direction; two Hoodlums in the bed (`NAR`, `narGuns`) cover each side (100 degrees) and the rear. Price 250.000, 500 HP, speed 110, no chips. Oil use, hit size and light/armor flags are the AI's.
   nar: { fuel: 0.4, c: 250_000, hp: 750, d: 5, r: 650, s: 110, cd: 0.1, bs: 2109, spread: 0.13, rad: 12, noAir: 1, armor: 1, light: 1, wall: 32, long: 28 },
   // The Cartel boss's black SUV (not a card): carries the boss and his five guards to a house (`bossCarGoal`), where they all get out (`bossCarStep`). No gun. HP and speed are the AI's.
-  // The Cartel boss's hideout (Bene 19.12.2026): the house he has moved into. 2000 HP (Ben 19.12.2026, was 5000: more than any tier IV unit has, and nobody has that much damage output), shoots nothing; an enemy takes it as a target only when nothing else is near (`shelter`). Boss dead when it falls.
+  // The Cartel boss's hideout (Bene 19.12.2026): the house he has moved into. 2000 HP (Ben 19.12.2026, was 5000: more than any tier IV unit has, and nobody has that much damage output), shoots nothing; enemies treat it like any enemy emplacement that is to be destroyed: the nearest target counts, and the house walls do not shield it (`shelter`, Bene 19.12.2026; before it was the last target and shut behind its own house). Boss dead when it falls.
   bun: { c: 0, hp: 2000, d: 0, r: 0, s: 0, cd: 1, rad: 46, immobile: 1, shelter: 1, armor: 1, noAir: 1 },
   bsv: { fuel: 0.5, c: 0, hp: 800, d: 0, r: 0, s: 100, cd: 1, rad: 12, noAir: 1, armor: 1, light: 1, pass: 1, noEnd: 1, wall: 34, long: 32 },
   apc: { fuel: 1.2, c: 480000, hp: 1000, d: 15, r: 800, s: 80, cd: 0.2, bs: 2109, rad: 12, armor: 1, crew: 2 }, // the cartel APC (M113): tracked, roof MG against ground and air
@@ -872,7 +872,7 @@ function steer(b, u, vx, vy, goal) {
 const townClass = (t, u, b) => (u && u.nc > b.tick ? 0 : UNITS[t].huge ? 2 : UNITS[t].armor && !UNITS[t].bike ? 1 : 0); // the motorcycle takes the narrow paths like a man; a vehicle stuck for 8 s (u.nc, stage 4) may try the narrow paths for 10 s
 /** Town: direct fire does not go through a house (lobbed grenades, shells, missiles and aircraft fire over them). */
 function shut(b, u, a, e) {
-  if (u.roof !== undefined || u.gar !== undefined || e.gar !== undefined || e.roof !== undefined) return false; // the roof sees over the houses and is seen
+  if (u.roof !== undefined || u.gar !== undefined || e.gar !== undefined || e.roof !== undefined || UNITS[e.t].shelter) return false; // the hideout of the Cartel boss is on the roof of its house: it is seen and shot at like a roof emplacement // the roof sees over the houses and is seen
   if (!b.city || a.sp || a.rockets || a.nade || a.jav || a.sting || UNITS[u.t].air || UNITS[e.t].air) return false;
   return cityBlocked(b.city, u.x, u.y, e.x, e.y);
 }
@@ -901,7 +901,7 @@ function target(b, u) {
     if (near(e)) return;
     if (camoOf(b, e)) return; // Volksheer: the camouflaged Hedge sniper cannot be aimed at
     // an empty machine counts as twice as far
-    const d = dist2(e) * (e.empty ? 4 : 1) + (UNITS[e.t].shelter ? 1e13 : 0) + (vehFirst && !(UNITS[e.t].armor && dist2(e) <= r2) ? 1e12 : 0); // 1e12: behind every vehicle that is in range
+    const d = dist2(e) * (e.empty ? 4 : 1) + (vehFirst && !(UNITS[e.t].armor && dist2(e) <= r2) ? 1e12 : 0); // 1e12: behind every vehicle that is in range
     if ((d < bd || (d === bd && e.gi < best.gi)) && !shut(b, u, a, e)) {
       bd = d;
       best = e;
@@ -1207,7 +1207,7 @@ function hideInFog(b) {
   const sight = eyes.map((l) => l && l.flatMap((u) => { const r = 0.8 * revealRadius(u, b.city), g = gazeEye(u, b.city), ez = roofEye(u), own = ez ? b.city?.[u.roof ?? u.gar] : null, out = [[u.x, u.y, r * r, u.x, u.y, ez, own]]; if (g) out.push([u.x, u.y, 0.64 * g[2] * g[2], g[0], g[1], ez, own]); return out; })); // beyond 0.8 r the fog is more than half as thick
   for (const e of b.units) {
     const list = sight[1 - e.team], into = (e.x - b.w / 2) * (e.team === 1 ? 1 : -1) + reach;
-    e.hid = !!list && into > 80 && !list.some((s) => (s[3] - e.x) * (s[3] - e.x) + (s[4] - e.y) * (s[4] - e.y) <= s[2] && !(b.city?.length && (s[5] ? cityBlockedHigh(b.city, s[0], s[1], s[5], e.x, e.y, e.rz || 0, s[6]) : cityBlocked(b.city, s[0], s[1], e.x, e.y))));
+    e.hid = !!list && into > 80 && !list.some((s) => (s[3] - e.x) * (s[3] - e.x) + (s[4] - e.y) * (s[4] - e.y) <= s[2] && !(b.city?.length && !UNITS[e.t].shelter /* the hideout sits on the roof of its house: the house does not hide it (Bene 19.12.2026) */ && (s[5] ? cityBlockedHigh(b.city, s[0], s[1], s[5], e.x, e.y, e.rz || 0, s[6]) : cityBlocked(b.city, s[0], s[1], e.x, e.y))));
   }
 }
 

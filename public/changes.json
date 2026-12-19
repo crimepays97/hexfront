@@ -5080,6 +5080,17 @@
       ],
       "history": [
         {
+          "id": "boss-versteck-ziel",
+          "version": 464,
+          "theme": "Kartell",
+          "icon": "🏚",
+          "title": "Boss-Versteck wird beschossen",
+          "what": "Gegnerische Einheiten beschießen das Boss-Versteck des Kartells jetzt wie eine feindliche Stellung, die zu zerstören ist. Vorher galt es als letztes Ziel und die Mauern seines Hauses verdeckten es, sodass niemand schoss. Fällt es, stirbt der Boss wie bisher.","try": "Als Gegner ein Kartell-Boss-Haus angreifen: die eigenen Einheiten schießen auf das Versteck.",
+          "why": "Bene: Versteck wurde nicht korrekt angegriffen.",
+          "details": ["Es zählt jetzt nach Entfernung wie jede andere Stellung, nicht mehr als letztes Ziel (die KI hat das so gewählt)"],
+          "commits": []
+        },
+        {
           "id": "rabatt-sichtbar-fix",
           "version": 462,
           "theme": "Forschung",
