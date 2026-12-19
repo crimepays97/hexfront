@@ -240,3 +240,8 @@ html:root #console:not(.flat) #cMain{--m-rgb:176,132,48;--m-hi:#ffd98a;padding:4
 html:root[data-skin="desert"] #console #cMain{box-shadow:inset 0 0 0 100vmax rgba(var(--m-rgb),.2),inset 0 2px 0 rgba(var(--m-rgb),.95),0 8px 18px rgba(0,0,0,.45);border-color:#8a7440}
 html:root #console .c-head{font-family:'ShareTechMono','Courier New',ui-monospace,monospace;font-size:12px;height:18px;line-height:1.15;margin:0;padding:0;gap:8px;color:#b9a67c}
 html:root #console .c-head .hb-tl{font-family:inherit;font-size:12px;font-weight:400;line-height:1.15;color:var(--m-hi)}
+
+/* resources, second pass: the original roomy padding again, the head runs edge to edge (its hairline starts at the left border like in the bars), and the plate itself is see-through - only the displays stay solid */
+html:root #console:not(.flat) #cMain{padding:0 14px 10px;gap:6px}
+html:root #console .c-head{margin:0 -14px 0;padding:0 8px 1px;height:21px;line-height:20px;align-items:center}
+html:root[data-skin="desert"] #console:not(.flat) #cMain{background:repeating-linear-gradient(0deg,rgba(255,238,190,.022) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgba(61,51,33,.66),rgba(43,36,23,.58) 55%,rgba(33,27,16,.62))}
