@@ -7,7 +7,7 @@ import { WEAPONS } from "../public/sim.js";
 import { FACTION_IDS } from "../public/factions.js";
 
 const SETS: Record<string, string[]> = {
-  cartel: ["uzi", "bik", "smu", "erp", "nar", "bos", "apc", "shm", "hal"],
+  cartel: ["uzi", "bik", "smu", "erp", "nar", "sic", "bos", "apc", "shm", "hal"],
   freedom: ["rsn", "pkr", "plz", "tec", "gue", "gur", "grb", "mol", "rkt", "dhe"],
   krasny: ["flame", "rek", "snk", "lob", "btr", "bab", "zar", "rpg", "vol", "tgr", "eli", "vos"],
   aegis: ["ak", "gl", "snp", "med", "jav", "mini", "kol", "dro", "mas", "bmb"],
@@ -33,7 +33,7 @@ describe("unit sets per faction", () => {
   it("snipers: Terra Firma a little more range, Krasny Vektor a little more damage, same price and tier", () => {
     expect(WEAPONS.snp.r).toBeGreaterThan(WEAPONS.snk.r);
     expect(WEAPONS.snk.d).toBeGreaterThan(WEAPONS.snp.d);
-    expect(TIER.snk).toBe(TIER.snp);
+    expect(TIER.snk).toBe(TIER.snp); // Bene 18.12.2026: Tier I again (price stays 180.000)
   });
   it("the Rebels' Guerillero has the assault trooper's numbers except the faster, harder gun (20 damage every 0.4 s), costs the same, tier I", () => {
     for (const f of ["r", "s", "bs", "spread", "hp"]) expect((WEAPONS as any).gue[f]).toEqual((WEAPONS as any).ak[f]);

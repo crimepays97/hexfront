@@ -6,13 +6,14 @@ const TRACKS = [
   { name: 'Main Theme', url: '/audio/soundtrack.m4a', gain: 1 }, // new mix (Bene 18.12.2026, 139 s): plays whole
   { name: 'When Diplomacy Fails', url: '/audio/diplomacy-fails.m4a', gain: 0.8 },
   { name: 'Frenemies', url: '/audio/frenemies.m4a', gain: 0.87 },
+  { name: 'Krasny 01', url: '/audio/krasny-01.mp3', gain: 0.93 }, // RMS 0.121 against 0.112 of the Main Theme (measured 18.12.2026); the file is the MP3 as delivered (118 s)
 ];
 /* the end of a match belongs to Frenemies: its piano outro runs from OUTRO.from to OUTRO.to (measured in the decoded file: from
    52.36 s on the drums are gone). The briefing loops what comes before, the closing scene (finale.js) puts the outro under its title. */
 export const END_TRACK = 'Frenemies';
 export const OUTRO = { from: 52.36, to: 69.9, hold: 8 }; // hold: seconds the title of the closing scene stands; the track is started so that it ends with it (Bene 17.12.2026)
 const FADE = 0.8; // seconds of cross fade when the end of a match takes the radio over
-const ARTIST = 'crimepays97';
+const ARTIST = 'CRIMEPAYS97';
 const MASTER = 0.49; // the master peaks near 0 dB; this keeps the loudness of the old track
 
 export function createMusic() {

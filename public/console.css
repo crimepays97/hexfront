@@ -150,6 +150,8 @@
 /* oil and microchips (seit 18.12.2026): one panel with the money. A row of two smaller faces on top, the money below, each with its rate underneath in the same type */
 #oilbox{position:static;top:auto;right:auto;z-index:auto;pointer-events:auto;align-items:start;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 0 8px;margin:0 0 2px;background:none;border:0;border-bottom:2px groove rgba(20,16,10,.9);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;width:auto}
 #oilbox canvas{display:block;width:100%;aspect-ratio:230/56;height:auto}
+#oilbox.three{grid-template-columns:1fr 1fr 1fr;gap:6px}
+#oilbox .rbox[hidden]{display:none}
 #oilbox .rinc{display:flex;justify-content:flex-end;margin-top:2px;font:12px/1 ShareTechMono,'Courier New',ui-monospace,monospace;letter-spacing:.06em;color:hsl(calc(195 + var(--ui-dh,0)) calc(30% * var(--ui-sat,1)) 80%)}
 #oilbox .rinc.neg{color:#ff9d96}
 #console.flat #oilbox{order:-1}

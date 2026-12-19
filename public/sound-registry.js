@@ -1,0 +1,107 @@
+// sound-registry.js - one list of every sound of the game (package docs/packages/sound-mixer.md).
+// The sound page (/sound, test system only) builds its mixer channels from here. `kind` is not a matter of taste: test/sound-registry.test.ts
+// measures it against game.js ('sample' = the branch of sfx()/uiSnd() calls a recording module, 'synth' = drawn by the 8-bit generator),
+// and fails when a key of sfx()/uiSnd() is missing here or marked wrongly. Events (ev: true) are sounds outside sfx()/uiSnd().
+//   key    the key game.js passes to sfx()/uiSnd(), or an event name
+//   fn     'sfx' | 'ui' | 'ev'  (how the game plays it)
+//   group  mixer section
+//   file   the recording in public/audio/ (samples only)
+//   units  unit types/weapons whose shot plays this key (stage list)
+export const GROUPS = [
+  { id: 'guns', de: 'Schüsse', en: 'Gunshots' },
+  { id: 'blasts', de: 'Explosionen & Einschläge', en: 'Blasts & impacts' },
+  { id: 'vehicles', de: 'Luft', en: 'Air' },
+  { id: 'build', de: 'Bau & Boden', en: 'Building & ground' },
+  { id: 'events', de: 'Ereignisse', en: 'Events' },
+  { id: 'ui', de: 'Oberfläche', en: 'Interface' },
+];
+
+const S = (key, group, de, en, file, units = []) => ({ key, fn: 'sfx', group, de, en, kind: 'sample', file, units });
+const Y = (key, group, de, en, units = []) => ({ key, fn: 'sfx', group, de, en, kind: 'synth', units });
+const U = (key, de, en) => ({ key, fn: 'ui', group: 'ui', de, en, kind: 'synth', units: [] });
+const E = (key, de, en, kind, file) => ({ key, fn: 'ev', group: 'events', de, en, kind, file, ev: true, units: [] });
+
+export const REGISTRY = [
+  // gunshots
+  S('m16', 'guns', 'Sturmgewehr M16', 'M16 assault rifle', 'm16-shots.wav', ['m16']),
+  S('eli', 'guns', 'Elitesoldat AK-47', 'Elite AK-47', 'ak-shot.wav', ['eli']),
+  S('fal', 'guns', 'Guerillero FAL', 'Guerrilla FAL', 'fal-shots.wav', ['fal']),
+  S('rek', 'guns', 'Rekrutentrupp (Halbautomat)', 'Recruit squad (semi-auto)', 'rek-shots.wav', ['rek']),
+  S('uzi', 'guns', 'Uzi / Kleinkaliber (Schleife)', 'Uzi / small calibre (loop)', 'uzi-loop.wav', ['uzi']),
+  S('pis', 'guns', 'Pistole', 'Pistol', 'pistol-shots.wav', ['pis']),
+  S('och', 'guns', 'Ochotnik, Scharfschütze', 'Ochotnik sniper', 'ochotnik.wav', ['och']),
+  S('mgn', 'guns', 'MG-Nest (Browning)', 'MG nest (Browning)', 'm1919-shot.mp3', ['mgn']),
+  S('tgr', 'guns', 'Tigr, Maschinengewehr', 'Tigr machine gun', 'tigr-mg.wav', ['tgr']),
+  S('min', 'guns', 'Mosquito, Minigun (Feuer)', 'Mosquito minigun (fire)', 'mini-fire.mp3', ['min']),
+  S('minw', 'guns', 'Mosquito, Minigun (Anlauf)', 'Mosquito minigun (spin-up)', 'mini-spin.mp3', ['minw']),
+  S('zar', 'guns', 'Zar, Kampfpanzer', 'Zar battle tank', 'zar-shot.mp3', ['zar']),
+  S('mor', 'guns', 'Mörser, Abschuss', 'Mortar launch', 'mortar-shot.mp3', ['mor']),
+  S('rpgf', 'guns', 'RPG, Abschuss', 'RPG launch', 'rpg.wav', ['rpgf']),
+  Y('snp', 'guns', 'Scharfschütze', 'Sniper', ['snp']),
+  Y('sol', 'guns', 'Soldat / Technical (Salve)', 'Soldier / Technical (burst)', ['sol']),
+  Y('stg', 'guns', 'Panzerfaust / Rakete', 'Panzerfaust / rocket', ['stg']),
+  Y('gl', 'guns', 'Granatwerfer', 'Grenade launcher', ['gl']),
+  Y('flame', 'guns', 'Flammenwerfer', 'Flamethrower', ['flame']),
+  Y('kol', 'guns', 'Panzerkanone', 'Tank cannon', ['kol']),
+  Y('mas', 'guns', 'Raketenwerfer Babushka', 'Babushka rocket launcher', ['mas']),
+  Y('jav', 'guns', 'Javelin, Abschuss', 'Javelin launch', ['jav']),
+  Y('dro', 'guns', 'Drohne / Kampfhubschrauber', 'Drone / gunship', ['dro']),
+  Y('heli', 'guns', 'Hubschrauber, Bordwaffe', 'Helicopter gun', ['heli']),
+  // blasts and impacts
+  S('fle', 'blasts', 'Fleisch-Treffer', 'Flesh hit', 'flesh-hits.wav'),
+  S('rpgx', 'blasts', 'RPG, Einschlag', 'RPG impact', 'rpg.wav'),
+  S('mfall', 'blasts', 'Mörser, Pfeifen', 'Mortar whistle', 'mortar.mp3'),
+  S('mbang', 'blasts', 'Mörser, Einschlag', 'Mortar bang', 'mortar.mp3'),
+  Y('boom', 'blasts', 'Explosion', 'Explosion'),
+  Y('bomb', 'blasts', 'Bombe', 'Bomb'),
+  Y('nade', 'blasts', 'Handgranate', 'Hand grenade'),
+  Y('c4', 'blasts', 'C4 haftet (Sicario)', 'C4 sticks (Sicario)'),
+  Y('shell', 'blasts', 'Panzergranate, Einschlag', 'Tank shell impact'),
+  Y('imp', 'blasts', 'Treffer (Luft)', 'Impact (air)'),
+  Y('javx', 'blasts', 'Javelin, Einschlag', 'Javelin impact'),
+  Y('masx', 'blasts', 'Babushka, Einschlag', 'Babushka impact'),
+  Y('empset', 'blasts', 'EMP, Aufbau', 'EMP charge'),
+  Y('emphit', 'blasts', 'EMP, Treffer', 'EMP hit'),
+  Y('whi', 'blasts', 'Pfeifen (Artillerie)', 'Whistle (artillery)'),
+  Y('die', 'blasts', 'Soldat fällt', 'Soldier dies'),
+  // air
+  Y('jet', 'vehicles', 'Flugzeug, Überflug', 'Aircraft fly-over'),
+  // building and ground
+  Y('step', 'build', 'Schritt (Sand)', 'Footstep (sand)'),
+  Y('pick', 'build', 'Schrott aufheben', 'Pick up scrap'),
+  Y('ham', 'build', 'Hammer, Haus-Ausbau', 'Hammer, house upgrade'),
+  Y('site', 'build', 'Baustelle', 'Building site'),
+  Y('tex', 'build', 'Tunnelausgang der Rebellen entsteht', 'Rebel tunnel exit appears'),
+  // events
+  Y('alarm', 'events', 'Alarm (Luftschlag)', 'Alarm (air strike)'),
+  E('upgrade', 'Forschung fertig', 'Research complete', 'sample', 'upgrade.wav'),
+  E('tick', 'Tick-Klang (20 s)', 'Tick chime (20 s)', 'synth'),
+  E('countdown', 'Countdown: 3-2-1', 'Countdown: 3-2-1', 'synth'),
+  E('hiss', 'Luftschlag: Jet-Überflug (Zischen)', 'Air strike: jet fly-over (hiss)', 'synth'),
+  E('countdownGo', 'Countdown: Start', 'Countdown: go', 'synth'),
+  E('fanfare', 'Fanfare', 'Fanfare', 'synth'),
+  E('radar', 'Satellit an (GNSS)', 'Satellite on (GNSS)', 'synth'),
+  E('radarOff', 'Satellit aus', 'Satellite off', 'synth'),
+  E('drumroll', 'Trommelwirbel', 'Drum roll', 'synth'),
+  E('tally.count', 'Auswertung: Zähl-Piep', 'Tally: counting blip', 'synth'),
+  E('tally.reveal', 'Auswertung: Modell aufgedeckt', 'Tally: model uncovered', 'synth'),
+  E('tally.through', 'Auswertung: Durchbruch', 'Tally: breakthrough', 'synth'),
+  E('tally.bonus', 'Auswertung: Bonus', 'Tally: bonus', 'synth'),
+  E('tally.laugh', 'Auswertung: Lachen', 'Tally: laugh', 'synth'),
+  // interface
+  U('hover', 'Karte überfahren', 'Hover a card'),
+  U('select', 'Auswählen', 'Select'),
+  U('order', 'Bestellen', 'Order'),
+  U('unorder', 'Bestellung zurück', 'Un-order'),
+  U('open', 'Menü auf', 'Menu open'),
+  U('close', 'Menü zu', 'Menu close'),
+  U('research', 'Forschung starten', 'Start research'),
+  U('build', 'Bauen', 'Build'),
+  U('cash', 'Verkaufen / Kasse', 'Sell / cash'),
+  U('lack', 'Mangel (Geld/Öl/Chips fehlt)', 'Shortage (money/oil/chips)'),
+  U('alarm', 'Warnton', 'Warning tone'),
+];
+
+// 'alarm' is both an sfx key (air-strike warning on the field) and a ui key (warning tone): two channels, told apart by fn.
+export const channelId = (e) => `${e.fn}:${e.key}`;
+export const byChannel = Object.fromEntries(REGISTRY.map((e) => [channelId(e), e]));

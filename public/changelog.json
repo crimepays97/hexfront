@@ -1,0 +1,308 @@
+{
+  "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
+  "releases": [
+    {
+      "v": 427,
+      "date": "2026-12-19",
+      "live": true,
+      "items": [
+        {
+          "k": "new",
+          "de": "Forschungsbäume je Fraktion am Hauptgebäude; Waffenfabrik und Flugplatz müssen erst gekauft werden.",
+          "en": "Research trees per faction at the headquarters; weapons factory and airfield must be bought first."
+        },
+        {
+          "k": "new",
+          "de": "Kartell: Sicario mit C4, Drogenlabor macht Diamantensplitter (3 Stufen), Erpresser 250 $/s.",
+          "en": "Cartel: Sicario with C4, drug lab makes diamond shards (3 levels), racketeer 250 $/s."
+        },
+        {
+          "k": "new",
+          "de": "Hauptgebäude je Fraktion, Flaggen-Designer, Sound-Seite, bis zu 3 große Tunnelausgänge.",
+          "en": "Headquarters per faction, flag designer, sound page, up to 3 large tunnel exits."
+        },
+        {
+          "k": "new",
+          "de": "Grafik-Menü mit HQ-Modus: Schatten, Rauch, Hausschäden, Fußspuren; Neuigkeiten im Menü.",
+          "en": "Graphics menu with HQ mode: shadows, smoke, house damage, footprints; news in the menu."
+        },
+        {
+          "k": "chg",
+          "de": "Hoodlum bremst später, Mosquito schwenkt weich, Ranked ohne Tageslimit, viele Geräusche neu.",
+          "en": "Hoodlum brakes later, Mosquito swings smoothly, ranked without daily limit, many new sounds."
+        }
+      ]
+    },
+    {
+      "v": 426,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "new",
+          "de": "Großer Tunnelausgang: im Fenster wieder „Aus der Basis spawnen“ wählbar.",
+          "en": "Large tunnel exit: its window lets you choose to spawn at the base again."
+        }
+      ]
+    },
+    {
+      "v": 425,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "new",
+          "de": "Sicario (Kartell, Tier II): AK-Dreiersalve und C4 gegen Fahrzeuge.",
+          "en": "Sicario (Cartel, tier II): AK bursts and C4 against vehicles."
+        },
+        {
+          "k": "chg",
+          "de": "Hoodlum bremst später, bevor er schießt.",
+          "en": "Hoodlum brakes later before he fires."
+        }
+      ]
+    },
+    {
+      "v": 424,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Drogenlabor: 10.000 $, macht Diamantensplitter. Schmuggler bringt sie über die Linie (je 10.000 $).",
+          "en": "Drug lab: 10,000 $, makes diamond shards. Smugglers carry them over the line (10,000 $ each)."
+        },
+        {
+          "k": "new",
+          "de": "Drogenlabor lässt sich auf Stufe 2 und 3 ausbauen (mehr Splitter, höherer Unterhalt).",
+          "en": "Drug lab upgrades to level 2 and 3 (more shards, higher upkeep)."
+        }
+      ]
+    },
+    {
+      "v": 423,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "fix",
+          "de": "HQ: Lampen und Feuer leuchten dezenter, Hauswände werden nicht mehr orange.",
+          "en": "HQ: lamps and fire glow more gently, house walls no longer turn orange."
+        }
+      ]
+    },
+    {
+      "v": 420,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Ranked: kein Tageslimit gegen dasselbe Konto mehr, Wiederholungen zählen halb.",
+          "en": "Ranked: no daily limit against the same account, repeats count half."
+        }
+      ]
+    },
+    {
+      "v": 417,
+      "date": "2026-12-18",
+      "live": false,
+      "items": [
+        {
+          "k": "new",
+          "de": "Grafik-Menü oben rechts: Performance, Normal oder HQ, mit Leistungstest.",
+          "en": "Graphics menu top right: performance, normal or HQ, with a benchmark."
+        },
+        {
+          "k": "new",
+          "de": "HQ: Rauch und Feuer an Wracks, größere Explosionen, Explosion beim Fahrzeug-Tod.",
+          "en": "HQ: smoke and fire on wrecks, bigger blasts, a blast when a vehicle dies."
+        },
+        {
+          "k": "new",
+          "de": "HQ: Häuser zeigen Schäden (Einschüsse, Risse, Ruß) nach ihrem Leben.",
+          "en": "HQ: houses show damage (bullet holes, cracks, soot) by their health."
+        },
+        {
+          "k": "new",
+          "de": "HQ: Wäscheleinen, Tauben und Papier im Wind beleben die Stadt.",
+          "en": "HQ: washing lines, pigeons and paper in the wind bring the town to life."
+        },
+        {
+          "k": "new",
+          "de": "HQ: Licht von Schüssen und Explosionen, Sonnenstrahlen, Hitzeflimmern, Farbkorrektur.",
+          "en": "HQ: light from shots and blasts, sun rays, heat haze, colour grading."
+        },
+        {
+          "k": "chg",
+          "de": "Rebellen: bis zu 3 große Tunnelausgänge, anklicken wählt den Spawn-Punkt.",
+          "en": "Rebels: up to 3 large tunnel exits, click one to choose the spawn point."
+        }
+      ]
+    },
+    {
+      "v": 409,
+      "date": "2026-12-18",
+      "live": false,
+      "items": [
+        {
+          "k": "new",
+          "de": "HQ-Modus: weiche Schatten in Ecken und ziehende Wolkenschatten.",
+          "en": "HQ mode: soft shade in corners and drifting cloud shadows."
+        },
+        {
+          "k": "new",
+          "de": "HQ-Modus: Boden und Wege scharf, mit Kiessand und rissiger Erde.",
+          "en": "HQ mode: sharp ground and lanes, with gravelly sand and cracked earth."
+        },
+        {
+          "k": "new",
+          "de": "Infanterie hinterlässt Fußspuren; viel begangener Boden wird dunkler.",
+          "en": "Infantry leaves foot tracks; much-trodden ground turns darker."
+        },
+        {
+          "k": "chg",
+          "de": "Deko auf den Dächern feiner: Antenne, Schüssel, Solar, Pergola, Plane.",
+          "en": "Finer roof clutter: aerial, dish, solar panel, pergola, tarp."
+        }
+      ]
+    },
+    {
+      "v": 400,
+      "date": "2026-12-18",
+      "live": false,
+      "items": [
+        {
+          "k": "new",
+          "de": "Neuigkeiten im Hauptmenü: Hier steht, was in jeder Version dazukam.",
+          "en": "News in the main menu: what each version added."
+        },
+        {
+          "k": "new",
+          "de": "Folgen: Hubschrauber aus dem Cockpit des Piloten, mit Scheiben, Instrumenten und Händen.",
+          "en": "Follow: helicopters from the pilot's cockpit, with glass, instruments and hands."
+        },
+        {
+          "k": "chg",
+          "de": "Folgen: Bei Befestigungen siehst du die Waffe, mit der du schießt. Soldaten schauen höher.",
+          "en": "Follow: in emplacements you see the weapon you fire. Soldiers look higher."
+        },
+        {
+          "k": "chg",
+          "de": "Folgen: Die Einheit wird dabei abgewählt, der orange Umriss verschwindet.",
+          "en": "Follow: the unit is deselected, the orange outline disappears."
+        },
+        {
+          "k": "chg",
+          "de": "Macheten-Biker weichen gegnerischen Panzern aus und bremsen auf dem Marsch nicht mehr.",
+          "en": "Machete bikers go round enemy tanks and no longer brake on the march."
+        }
+      ]
+    },
+    {
+      "v": 399,
+      "date": "2026-12-18",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Luftschlag: Radius +50 %.",
+          "en": "Air strike: radius +50%."
+        },
+        {
+          "k": "chg",
+          "de": "Uzi deutlich leiser, Artillerie etwas lauter.",
+          "en": "Uzi much quieter, artillery a little louder."
+        }
+      ]
+    },
+    {
+      "v": 396,
+      "date": "2026-12-18",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Der Zarewitsch heißt jetzt Zar und hat ein eigenes Schussgeräusch.",
+          "en": "The Zarewitsch is now called Zar and has its own gun sound."
+        },
+        {
+          "k": "new",
+          "de": "Artillerie: eigene Geräusche für Abschuss, Pfeifen im Flug und Einschlag.",
+          "en": "Artillery: own sounds for the shot, the whistle in flight and the impact."
+        }
+      ]
+    },
+    {
+      "v": 393,
+      "date": "2026-12-18",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Schutzgelderpresser: 100 Leben, +N über dem Kopf alle 5 s.",
+          "en": "Racketeer: 100 HP, +N over his head every 5 s."
+        },
+        {
+          "k": "chg",
+          "de": "Welt feiner: Fässer, Kisten, Körbe, Krüge, Reifen, Markisen.",
+          "en": "Finer world: barrels, crates, baskets, jars, tyres, awnings."
+        },
+        {
+          "k": "chg",
+          "de": "Fahnen und Banner wehen wie sie befestigt sind.",
+          "en": "Flags and banners move the way they are fastened."
+        }
+      ]
+    },
+    {
+      "v": 385,
+      "date": "2026-12-18",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Wegfindung und Zielwahl: Sicht = Reichweite + 400, Umwege um Häuser.",
+          "en": "Pathfinding and targeting: sight = range + 400, ways round houses."
+        },
+        {
+          "k": "new",
+          "de": "Radio: neuer Titel „Krasny 01“.",
+          "en": "Radio: new track “Krasny 01”."
+        }
+      ]
+    },
+    {
+      "v": 323,
+      "date": "2026-12-18",
+      "live": true,
+      "items": [
+        {
+          "k": "new",
+          "de": "Kartell: Drogenlabor (2 Mio. $, 15.000 $/s), Kartellboss mit SUV, Narco-Pickup.",
+          "en": "Cartel: drug lab (2M $, 15,000 $/s), cartel boss with an SUV, Narco pickup."
+        },
+        {
+          "k": "new",
+          "de": "Kartell Tier III: Búfalo, Matador und Halcón (bestochenes Militär).",
+          "en": "Cartel Tier III: Búfalo, Matador and Halcón (bribed military)."
+        },
+        {
+          "k": "new",
+          "de": "Rebellen: Großer Tunnelausgang als Spawn-Punkt.",
+          "en": "Rebels: large tunnel exit as a spawn point."
+        },
+        {
+          "k": "new",
+          "de": "Die Version steht unten links im Hauptmenü.",
+          "en": "The version is shown bottom left in the main menu."
+        },
+        {
+          "k": "chg",
+          "de": "Schutzgelderpresser 500 $/s, Kartellboss +20 % Einkommen, mehr Leben für die Tier-III-Fahrzeuge.",
+          "en": "Racketeer 500 $/s, boss +20% income, more HP for the Tier III vehicles."
+        }
+      ]
+    }
+  ]
+}

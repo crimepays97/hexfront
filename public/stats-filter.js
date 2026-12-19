@@ -1,11 +1,11 @@
 // stats-filter.js - Filter und Auswertung der Spiele-Historie eines Spielers (reine Rechnung, ohne DOM und Netz).
 // Eine Zeile = ein gezaehltes Spiel, wie /api/stats/matches sie liefert (src/stats.ts HistoryRow):
-//   { id, ts, opp, oppUid, won, kind ('human' | 'bot:<stufe>'), dur (s), fac, oppFac, ver, flat (Kennzahlen, match-stats.js) | null, has, seat }
+//   { id, ts, opp, oppUid, won, kind ('human' | 'bot:<stufe>'), dur (s), fac, oppFac, ver, flat (Kennzahlen, match-stats.js) | null, has, seat, ranked, rdelta, rafter }
 // Spiele von vor der Historie haben flat === null: sie zaehlen als Sieg/Niederlage, aber nicht in den Summen.
 import { addTotals } from './match-stats.js';
 
 export const DAY = 86400000;
-export const DEFAULT_FILTER = { period: 'all', foe: 'all', result: 'all', fac: 'all', oppFac: 'all', ver: 'all', dur: 'all', opp: '' };
+export const DEFAULT_FILTER = { period: 'all', foe: 'all', result: 'all', fac: 'all', oppFac: 'all', ver: 'all', dur: 'all', opp: '', rank: 'all' };
 /** Matches shorter than SHORT_S seconds are "short", longer than LONG_S "long". */
 export const SHORT_S = 300, LONG_S = 720;
 
@@ -22,6 +22,8 @@ export function filterRows(rows, f = DEFAULT_FILTER, now = Date.now(), curVer = 
     if (f.foe === 'human' && bot) return false;
     if (f.foe === 'bot' && !bot) return false;
     if (f.foe && f.foe.startsWith('bot:') && m.kind !== f.foe) return false;
+    if (f.rank === 'ranked' && !m.ranked) return false;
+    if (f.rank === 'unranked' && m.ranked) return false;
     if (f.result === 'won' && !m.won) return false;
     if (f.result === 'lost' && m.won) return false;
     if (f.fac !== 'all' && m.fac !== f.fac) return false;

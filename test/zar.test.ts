@@ -6,7 +6,7 @@ import { cardPrice, chipPrice, unitOpen } from "../public/rt-cards.js";
 // @ts-ignore
 import { createRt, rtApply } from "../public/rt.js";
 
-describe("Zarewitsch", () => {
+describe("Zar", () => {
   it("is the battle tank with 20 % more damage, a 15 % lower rate of fire, more thirst, fewer chips and speed 60", () => {
     const kol = UNITS.kol, zar = UNITS.zar;
     expect(zar).toMatchObject({ hp: kol.hp, r: kol.r, d: kol.d * 1.2, s: 60, fuel: kol.fuel + 0.5, noAir: 1, armor: 1, crew: kol.crew });

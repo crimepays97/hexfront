@@ -32,7 +32,7 @@ describe("Machete Biker", () => {
   });
   it("swings out and strikes again", () => {
     const b = world();
-    mk(b, { t: "bik", team: 0, x: 3000, y: 2500 });
+    const bk = mk(b, { t: "bik", team: 0, x: 3000, y: 2500 }); bk.hp = bk.mh = 1e5; // the Hoodlums got stronger: here only the strikes are counted
     for (const [x, y] of [[4300, 2500], [4450, 2700]]) mk(b, { t: "sol", w: "uzi", team: 1, x, y });
     const ev = run(b, 20);
     expect(ev.filter((e) => e.k === "chop").length).toBeGreaterThanOrEqual(2);

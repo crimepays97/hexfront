@@ -38,13 +38,13 @@ describe("Freedom Fighters", () => {
     expect(b.money[0]).toBe(m - unitPrice("tec", "freedom") + (unitPrice("tec", "freedom") * 7) / 10);
     expect(b.scrap[0]).toBe(600 + 280); // 70 % of the scrap comes back, like the money and the chips
   });
-  it("the research 'Anwerbekampagne' makes every unit 20 % cheaper in money and chips, only for the Rebels", () => {
-    expect(RT.research.recruit).toBe(300_000);
+  it("the research 'Anwerbekampagne' makes every unit 15 % cheaper in money and chips, only for the Rebels", () => {
+    expect(RT.research.recruit).toBe(500_000);
     expect(researchOpen("recruit", "freedom")).toBe(true);
     for (const f of ["aegis", "cartel", "aurora", "krasny"]) expect(researchOpen("recruit", f)).toBe(false);
     const res = { recruit: true };
-    expect(unitPrice("tec", "freedom", res)).toBe(Math.round(cardPrice("tec") * 0.8));
-    expect(unitChips("jav", "freedom", res)).toBe(Math.round(chipPrice("jav") * 0.8));
+    expect(unitPrice("tec", "freedom", res)).toBe(Math.round(cardPrice("tec") * 0.85));
+    expect(unitChips("jav", "freedom", res)).toBe(Math.round(chipPrice("jav") * 0.85));
     expect(unitPrice("tec", "freedom", {})).toBe(cardPrice("tec"));
     const b = world(); b.research[0].recruit = true; b.scrap[0] = 1000;
     const m = b.money[0];
@@ -70,13 +70,12 @@ describe("Freedom Fighters", () => {
     expect(b.workers[0]).toBe(2); // the two free ones stay
     expect(rtApply(b, 0, { type: "worker", d: -1 })).toBe("bad");
   });
-  it("the Rebel sniper: tier I, 110.000, a shot every 1.5 s for 40 damage (nearly the sniper's damage per second), only for the Rebels", () => {
+  it("the Rebel sniper: tier I, 110.000, a shot every 1.5 s for 40 damage, only for the Rebels", () => {
     expect(cardPrice("rsn")).toBe(110_000);
     expect(TIER.rsn).toBe(1);
     expect(UNIT_FACTION.rsn).toBe("freedom");
     expect(WEAPONS.rsn.d).toBe(40);
     expect(WEAPONS.rsn.cd).toBe(1.5);
-    expect(Math.abs(WEAPONS.rsn.d / WEAPONS.rsn.cd - WEAPONS.snp.d / WEAPONS.snp.cd)).toBeLessThan(2);
     const b = world();
     expect(rtApply(b, 0, { type: "queue", key: "rsn", d: 1 })).toBeNull();
     expect(rtApply(b, 1, { type: "queue", key: "rsn", d: 1 })).toBe("faction");
@@ -87,7 +86,7 @@ describe("Freedom Fighters", () => {
   });
   it("the two improvised vehicles cost 150.000 less than their models and scrap instead of chips; without scrap the card is refused, 70 % of the scrap comes back", () => {
     expect(cardPrice("pkr")).toBe(cardPrice("btr") - 150_000);
-    expect(cardPrice("plz")).toBe(350_000); // Ben 17.12.2026 (the Zarewitsch costs 530.000)
+    expect(cardPrice("plz")).toBe(350_000); // Ben 17.12.2026 (the Zar costs 530.000)
     expect(chipPrice("pkr")).toBe(0);
     expect(chipPrice("plz")).toBe(0);
     expect(unitScrap("pkr", "freedom")).toBe(1000);

@@ -1,6 +1,8 @@
 import { DurableObject } from "cloudflare:workers";
 import { addTotals, type Flat } from "../public/match-stats.js";
 import { features } from "./features";
+// @ts-ignore plain JS module, shared with the browser and the tests
+import { RANK, replay, rankStep } from "../public/rank.js";
 
 /** One finished match, as the room reports it. `uids` / `names` are indexed by seat; uid is null for a guest or a bot. */
 export interface MatchResult {
@@ -22,12 +24,16 @@ export interface MatchResult {
   ver?: number;
   /** What the end page of the match shows (series, events, strength ...), kept as JSON text so that the match can be looked at again from the history. */
   detail?: string | null;
+  /** The match came from the ranked search (the lobby says so, never the browser): it changes the rank points. */
+  ranked?: boolean;
 }
 
 /** One row of the history of a player, as the statistics page filters it. `flat` is null for a match from before the history existed. */
 export interface HistoryRow {
   id: string; ts: number; opp: string; oppUid: string | null; won: boolean; kind: string; dur: number;
   fac: string | null; oppFac: string | null; ver: number | null; flat: Flat | null; has: boolean; seat: number | null;
+  /** Ranked match (it counted for the rank), and the change of the rank points and the points afterwards. */
+  ranked: boolean; rdelta: number | null; rafter: number | null;
 }
 
 export interface Profile {
@@ -46,6 +52,8 @@ export interface FullProfile extends Profile {
   /** Per opponent: human players by name (account id when known) and the bots by level. */
   opponents: { key: string; name: string; kind: "human" | "bot"; wins: number; losses: number }[];
   streak: { current: number; best: number };
+  /** Rank points: the number, ranked matches so far, place in the board (null while still in the placement matches). */
+  rank: { rating: number; games: number; place: number | null; need: number };
   /** Seconds of the shortest win and of the longest match. */
   fastestWin: number;
   longest: number;
@@ -69,8 +77,11 @@ export interface AdminData {
   features: Record<string, { n: number; won: number }>;
   featRows: number;
   started: { n: number };
+  /** Rank points: how many ranked matches and players, and everybody with points (banned ones too) so that the admin can take an account out of the board. */
+  rank: { matches: number; players: number; list: { uid: string; name: string; rating: number; games: number; banned: boolean }[] };
 }
 
+export interface RankRow { uid: string; name: string; avatar: string | null; rating: number; games: number; wins: number; losses: number; place: number }
 export interface BoardRow { uid: string; name: string; avatar: string | null; wins: number; losses: number; botWins: number; botLosses: number; kills: number; income: number; secs: number }
 
 /**
@@ -111,7 +122,48 @@ export class Stats extends DurableObject<Env> {
       for (const col of ["first_seen INTEGER", "last_seen INTEGER"]) {
         try { sql.exec(`ALTER TABLE users ADD COLUMN ${col}`); } catch { /* already there */ }
       }
+      // rank points (public/rank.js): per account, and per match what it changed
+      for (const col of ["rating REAL NOT NULL DEFAULT 1000", "rgames INTEGER NOT NULL DEFAULT 0", "rlast INTEGER NOT NULL DEFAULT 0", "rban INTEGER NOT NULL DEFAULT 0"]) {
+        try { sql.exec(`ALTER TABLE users ADD COLUMN ${col}`); } catch { /* already there */ }
+      }
+      for (const col of ["ranked INTEGER NOT NULL DEFAULT 0", "rdelta REAL", "rafter REAL"]) {
+        try { sql.exec(`ALTER TABLE matches ADD COLUMN ${col}`); } catch { /* already there */ }
+      }
+      sql.exec("CREATE INDEX IF NOT EXISTS users_rating ON users (rating DESC)");
+      sql.exec("CREATE INDEX IF NOT EXISTS matches_pair ON matches (uid, opp_uid, ts)");
+      sql.exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)");
+      sql.exec("CREATE TABLE IF NOT EXISTS sound_levels (key TEXT PRIMARY KEY, trim_db REAL NOT NULL, updated_at INTEGER NOT NULL, who TEXT NOT NULL)"); // /sound: dB trim per sound key ("m", "g:<group>", channel ids)
+      // once: the board is calculated from all matches played so far (human against human, both signed in)
+      if (!sql.exec("SELECT v FROM meta WHERE k = 'rank_v1'").toArray().length) {
+        this.rankRebuild();
+        sql.exec("INSERT INTO meta (k, v) VALUES ('rank_v1', ?)", String(Date.now()));
+      }
     });
+  }
+
+  /** The saved sound levels of the test system (see public/sound-levels.js): { trim: {channel: dB}, group: {id: dB}, master: dB }. */
+  soundLevels(): { trim: Record<string, number>; group: Record<string, number>; master: number; at: number } {
+    const rows = this.ctx.storage.sql.exec("SELECT key, trim_db, updated_at FROM sound_levels").toArray() as { key: string; trim_db: number; updated_at: number }[];
+    const out = { trim: {} as Record<string, number>, group: {} as Record<string, number>, master: 0, at: 0 };
+    for (const r of rows) {
+      if (r.key === "m") out.master = r.trim_db; else if (r.key.startsWith("g:")) out.group[r.key.slice(2)] = r.trim_db; else out.trim[r.key] = r.trim_db;
+      out.at = Math.max(out.at, r.updated_at);
+    }
+    return out;
+  }
+
+  /** Replaces all saved levels by these (0 dB entries are not stored). */
+  soundApply(lv: { trim?: Record<string, number>; group?: Record<string, number>; master?: number }, who: string): number {
+    const sql = this.ctx.storage.sql, now = Date.now();
+    const rows: [string, number][] = [];
+    for (const [k, v] of Object.entries(lv.trim ?? {})) rows.push([k, v]);
+    for (const [k, v] of Object.entries(lv.group ?? {})) rows.push(["g:" + k, v]);
+    if (lv.master) rows.push(["m", lv.master]);
+    this.ctx.storage.transactionSync(() => {
+      sql.exec("DELETE FROM sound_levels");
+      for (const [k, v] of rows) if (v) sql.exec("INSERT INTO sound_levels (key, trim_db, updated_at, who) VALUES (?, ?, ?, ?)", k, v, now, who);
+    });
+    return rows.filter(([, v]) => v).length;
   }
 
   upsertUser(uid: string, name: string, avatar: string | null): void {
@@ -209,6 +261,10 @@ export class Stats extends DurableObject<Env> {
       users: { total: num("SELECT COUNT(*) AS n FROM users"), day: num("SELECT COUNT(*) AS n FROM users WHERE last_seen > ?", now - 86_400_000), week: num("SELECT COUNT(*) AS n FROM users WHERE last_seen > ?", now - 7 * 86_400_000), list: players },
       live, guests, matches: all.slice(0, 300), matchTotal: all.length, kinds, withStats, factions: fac, units,
       timeline: all.map((m) => [m.ts, m.kind.startsWith("bot") ? 1 : 0, m.dur, m.winner]), ...extra,
+      rank: {
+        matches: num("SELECT COUNT(DISTINCT id) AS n FROM matches WHERE ranked = 1"), players: num("SELECT COUNT(*) AS n FROM users WHERE rgames > 0"),
+        list: (sql.exec("SELECT uid, name, rating, rgames, rban FROM users WHERE rgames > 0 OR rban = 1 ORDER BY rating DESC LIMIT 200").toArray() as { uid: string; name: string; rating: number; rgames: number; rban: number }[]).map((r) => ({ uid: r.uid, name: r.name, rating: Math.round(r.rating), games: r.rgames, banned: !!r.rban })),
+      },
     };
   }
 
@@ -269,20 +325,94 @@ export class Stats extends DurableObject<Env> {
       }
     }
     if (counted && r.detail) sql.exec("INSERT OR IGNORE INTO match_data (id, ts, data) VALUES (?, ?, ?)", r.id, Date.now(), r.detail);
+    if (counted && r.ranked && !bot && r.uids[0] && r.uids[1] && r.uids[0] !== r.uids[1]) this.rankApply(r.id, r.uids[0], r.uids[1], r.winner === 0);
     return counted;
+  }
+
+  /** One ranked match changes the points of both players (the same step as the recalculation uses). */
+  private rankApply(id: string, a: string, b: string, aWon: boolean): void {
+    const sql = this.ctx.storage.sql, now = Date.now();
+    const st = (u: string) => sql.exec("SELECT rating AS r, rgames AS n, rlast AS last, rban FROM users WHERE uid = ?", u).toArray()[0] as { r: number; n: number; last: number; rban: number } | undefined;
+    const sa = st(a), sb = st(b);
+    if (!sa || !sb || sa.rban || sb.rban) return;
+    const k = (sql.exec("SELECT COUNT(*) AS n FROM matches WHERE uid = ? AND opp_uid = ? AND ranked = 1 AND ts > ? AND id <> ?", a, b, now - RANK.pairMs, id).toArray()[0] as { n: number }).n;
+    const s = rankStep(sa, sb, aWon, k, now);
+    if (!s.ranked) return;
+    const upd = (u: string, cur: { r: number; n: number }, d: number) => {
+      sql.exec("UPDATE users SET rating = ?, rgames = rgames + 1, rlast = ? WHERE uid = ?", cur.r + d, now, u);
+      sql.exec("UPDATE matches SET ranked = 1, rdelta = ?, rafter = ? WHERE id = ? AND uid = ?", d, cur.r + d, id, u);
+    };
+    upd(a, sa, s.da); upd(b, sb, s.db);
+  }
+
+  /** Calculates the rank points of everybody anew from all matches (human against human, both signed in), oldest first. Used once at the start and after a ban. */
+  rankRebuild(): void {
+    const sql = this.ctx.storage.sql;
+    const banned = new Set((sql.exec("SELECT uid FROM users WHERE rban = 1").toArray() as { uid: string }[]).map((r) => r.uid));
+    const rows = sql.exec(`SELECT id, ts, uid, opp_uid, won FROM matches m WHERE kind = 'human' AND opp_uid IS NOT NULL AND uid < opp_uid
+      AND EXISTS (SELECT 1 FROM matches o WHERE o.id = m.id AND o.uid = m.opp_uid)`).toArray() as { id: string; ts: number; uid: string; opp_uid: string; won: number }[];
+    const { players, results } = replay(rows.map((r) => ({ id: r.id, ts: r.ts, a: r.uid, b: r.opp_uid, aWon: !!r.won })), banned);
+    sql.exec("UPDATE users SET rating = ?, rgames = 0, rlast = 0", RANK.start);
+    sql.exec("UPDATE matches SET ranked = 0, rdelta = NULL, rafter = NULL");
+    for (const [uid, p] of players) sql.exec("UPDATE users SET rating = ?, rgames = ?, rlast = ? WHERE uid = ?", p.r, p.n, p.last, uid);
+    const by = new Map(rows.map((r) => [r.id, r]));
+    for (const x of results) {
+      if (!x.ranked) continue;
+      const m = by.get(x.id)!;
+      sql.exec("UPDATE matches SET ranked = 1, rdelta = ?, rafter = ? WHERE id = ? AND uid = ?", x.da, x.ra, x.id, m.uid);
+      sql.exec("UPDATE matches SET ranked = 1, rdelta = ?, rafter = ? WHERE id = ? AND uid = ?", x.db, x.rb, x.id, m.opp_uid);
+    }
+  }
+
+  /** Takes an account out of the board (or back in) and calculates everybody's points anew without its matches. */
+  rankBan(uid: string, on: boolean): void {
+    this.ctx.storage.sql.exec("UPDATE users SET rban = ? WHERE uid = ?", on ? 1 : 0, uid);
+    this.rankRebuild();
+  }
+
+  /** For the ranked search: the points of a signed-in player (null: unknown or banned). */
+  rating(uid: string): { rating: number; games: number } | null {
+    const r = this.ctx.storage.sql.exec("SELECT rating, rgames, rban FROM users WHERE uid = ?", uid).toArray()[0] as { rating: number; rgames: number; rban: number } | undefined;
+    return r && !r.rban ? { rating: r.rating, games: r.rgames } : r ? null : { rating: RANK.start, games: 0 };
+  }
+
+  /** Ranked matches of this pair in the last 24 h (the search does not pair them any more at the limit). */
+  pairCount(a: string, b: string): number {
+    return (this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM matches WHERE uid = ? AND opp_uid = ? AND ranked = 1 AND ts > ?", a, b, Date.now() - RANK.pairMs).toArray()[0] as { n: number }).n;
+  }
+
+  /** The board of the main menu: everybody who has finished the placement matches, best first, and where the asking player stands. */
+  leaderboard(uid: string | null, limit = 100): { rows: RankRow[]; me: { rating: number; games: number; place: number | null; need: number } | null; total: number } {
+    const sql = this.ctx.storage.sql;
+    const rows = sql.exec(`SELECT u.uid, u.name, u.avatar, u.rating, u.rgames,
+        (SELECT COUNT(*) FROM matches m WHERE m.uid = u.uid AND m.ranked = 1 AND m.won = 1) AS w,
+        (SELECT COUNT(*) FROM matches m WHERE m.uid = u.uid AND m.ranked = 1 AND m.won = 0) AS l
+      FROM users u WHERE u.rgames >= ? AND u.rban = 0 ORDER BY u.rating DESC, u.rgames DESC LIMIT ?`, RANK.placement, limit).toArray() as
+      { uid: string; name: string; avatar: string | null; rating: number; rgames: number; w: number; l: number }[];
+    const total = (sql.exec("SELECT COUNT(*) AS n FROM users WHERE rgames >= ? AND rban = 0", RANK.placement).toArray()[0] as { n: number }).n;
+    return { rows: rows.map((r, i) => ({ uid: r.uid, name: r.name, avatar: r.avatar, rating: Math.round(r.rating), games: r.rgames, wins: r.w, losses: r.l, place: i + 1 })), me: uid ? this.rankOf(uid) : null, total };
+  }
+
+  private rankOf(uid: string): { rating: number; games: number; place: number | null; need: number } {
+    const sql = this.ctx.storage.sql;
+    const u = sql.exec("SELECT rating, rgames, rban FROM users WHERE uid = ?", uid).toArray()[0] as { rating: number; rgames: number; rban: number } | undefined;
+    const rating = u?.rating ?? RANK.start, games = u?.rgames ?? 0;
+    const done = !!u && games >= RANK.placement && !u.rban;
+    const place = done ? (sql.exec("SELECT COUNT(*) AS n FROM users WHERE rgames >= ? AND rban = 0 AND (rating > ? OR (rating = ? AND rgames > ?))", RANK.placement, rating, rating, games).toArray()[0] as { n: number }).n + 1 : null;
+    return { rating: Math.round(rating), games, place, need: Math.max(0, RANK.placement - games) };
   }
 
   /** The whole history of one player for the filters of the statistics page (newest first, at most `limit`). */
   history(uid: string, limit = 400): HistoryRow[] {
     const sql = this.ctx.storage.sql;
     const rows = sql.exec(`SELECT m.id, m.ts, m.opp, m.opp_uid, m.won, m.kind, m.dur, m.fac, m.opp_fac, m.ver, m.flat, m.seat,
-        EXISTS (SELECT 1 FROM match_data d WHERE d.id = m.id) AS has
+        EXISTS (SELECT 1 FROM match_data d WHERE d.id = m.id) AS has, m.ranked, m.rdelta, m.rafter
       FROM matches m WHERE m.uid = ? ORDER BY m.ts DESC LIMIT ?`, uid, limit).toArray() as
-      { id: string; ts: number; opp: string; opp_uid: string | null; won: number; kind: string; dur: number; fac: string | null; opp_fac: string | null; ver: number | null; flat: string | null; seat: number | null; has: number }[];
+      { id: string; ts: number; opp: string; opp_uid: string | null; won: number; kind: string; dur: number; fac: string | null; opp_fac: string | null; ver: number | null; flat: string | null; seat: number | null; has: number; ranked: number; rdelta: number | null; rafter: number | null }[];
     return rows.map((m) => {
       let flat: Flat | null = null;
       try { flat = m.flat ? (JSON.parse(m.flat) as Flat) : null; } catch { flat = null; }
-      return { id: m.id, ts: m.ts, opp: m.opp, oppUid: m.opp_uid, won: !!m.won, kind: m.kind, dur: m.dur ?? 0, fac: m.fac, oppFac: m.opp_fac, ver: m.ver, flat, has: !!m.has, seat: m.seat };
+      return { id: m.id, ts: m.ts, opp: m.opp, oppUid: m.opp_uid, won: !!m.won, kind: m.kind, dur: m.dur ?? 0, fac: m.fac, oppFac: m.opp_fac, ver: m.ver, flat, has: !!m.has, seat: m.seat, ranked: !!m.ranked, rdelta: m.rdelta, rafter: m.rafter };
     });
   }
 
@@ -334,7 +464,7 @@ export class Stats extends DurableObject<Env> {
     return {
       ...base, name: u?.name ?? "", avatar: u?.avatar ?? null, totals,
       opponents: [...opp.values()].sort((a, b) => b.wins + b.losses - (a.wins + a.losses)).slice(0, 30),
-      streak: { current: cur, best }, fastestWin: fastest, longest, playedSecs: secs,
+      streak: { current: cur, best }, fastestWin: fastest, longest, playedSecs: secs, rank: this.rankOf(uid),
     };
   }
 

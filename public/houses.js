@@ -3,7 +3,7 @@
 // its flag turns to the team colour. A house that has fallen in stays an objective (the flag then stands on the heap). Each house held pays HOUSE.pts per second;
 // more than 50 % of the houses: +10 % points, more than 80 %: +20 %. The side with more houses gets the income bonus.
 // Fog: who holds a house is known to a side only while it sees the house (or after it was last seen); `kn` keeps what each side last saw.
-import { BOSS, DT, UNITS, WEAPONS, revealRadius, dcos, dsin } from "./sim.js";
+import { BOSS, DT, UNITS, WEAPONS, revealRadius, statsFor, sightOf, dcos, dsin, datan2 } from "./sim.js";
 import { fogReach } from "./city.js";
 import { TIER } from "./rt-cards.js";
 import { REKGUN } from "./rek.js";
@@ -71,13 +71,16 @@ export function houseStep(b, ev) {
     }
     for (let k = 0; k < n; k++) {
       const a = cnt[0][k], e = cnt[1][k];
+      h.cm ??= [];
+      h.cm[k] = a > 0 && e > 0; // contested: both sides stand in the area (the units there go for each other, see `foeAtHouse`)
       if (a && e) continue; // contested: nothing moves
       if (!a && !e) { if (h.cs[k] > 0) { h.cs[k] = Math.max(0, h.cs[k] - dt * 0.5); if (!h.cs[k]) h.ct[k] = -1; } continue; } // nobody there: the progress fades slowly
       const t = a ? 0 : 1;
       if (h.own[k] === t) { h.cs[k] = 0; h.ct[k] = -1; continue; }
       if (h.ct[k] !== t) { h.ct[k] = t; h.cs[k] = 0; }
       h.cs[k] += dt;
-      if (h.cs[k] >= HOUSE.secs - 1e-6) {
+      const need = HOUSE.secs * (b.research?.[h.own[k]]?.pakt ? 1.5 : 1) * (b.research?.[t]?.pakt ? 2 / 3 : 1); // Hausbesitzer-Pakt: 4.5 s against its owner, 2 s for him
+      if (h.cs[k] >= need - 1e-6) {
         h.own[k] = t; h.ct[k] = -1; h.cs[k] = 0; h.kn[t][k] = t;
         houseTaken(b, k, t);
         const c = city[h.ids[k]];
@@ -112,7 +115,7 @@ export function houseKnow(b) {
 /** The house a unit heads for: the nearest one that its side does not know as its own (houses behind it count less), with a little spread by unit id so a group does not pile up on one.
  *  Returns { k, x, y, hold } (the point to walk to; `hold` once it stands in the area), or null when it knows no house to take (then it marches on to the enemy base). */
 /** How far from a unit a house may be for it to head there (Ben 17.12.2026: only houses in its range, so nobody crosses the field sideways; houses out of reach are ignored and the unit marches on to the enemy end). */
-export const houseReach = (u) => Math.max(700, 2.5 * ((u.card === "rek" ? REKGUN.r : u.w && WEAPONS[u.w] ? WEAPONS[u.w].r : UNITS[u.t].r) || 0));
+export const houseReach = (b, u) => sightOf(u, statsFor(b, u)); // Ben 18.12.2026: a house is a goal only inside the unit's sight (range + 400, aircraft + 800), the same sight it sees enemies with; houses do not hide each other
 
 /** The racketeer's goal: the nearest house his side holds that no other racketeer of his side has taken (one man to a house). He stands in its zone and `extortPay` pays him. */
 export function extortGoal(b, u) {
@@ -148,14 +151,16 @@ export function extortRate(b, team, rate) {
   for (const u of b.units) if (u.team === team && collecting(b, u)) n++;
   return n * rate;
 }
-/** The racketeers' take is booked with the income (`rate`); here only the +N over their heads, once a second. */
+/** The racketeers' take is booked with the income (`rate`, every second); here only the +N over their heads, every 5 s as the sum of those 5 s (Bene 18.12.2026). */
+const EXT_SHOW = 4; // seconds per +N
 export function extortPay(b, dt, rate, ev) {
   const h = b.hz;
   if (!h || !h.ids.length) return;
   for (const u of b.units) {
     if (!collecting(b, u)) continue;
-    u.xp = (u.xp ?? 0) + rate * dt;
-    if (ev && u.xp >= rate - 1e-6) { ev.push({ k: "bounty", team: u.team, id: u.id, x: u.x, y: u.y, air: 0, amount: Math.round(u.xp) }); u.xp = 0; } // the +N over his head, once a second
+    const rt = typeof rate === "function" ? rate(u.team) : rate;
+    u.xp = (u.xp ?? 0) + rt * dt;
+    if (ev && u.xp >= rt * EXT_SHOW - 1e-6) { ev.push({ k: "bounty", team: u.team, id: u.id, x: u.x, y: u.y, air: 0, amount: Math.round(u.xp) }); u.xp = 0; } // the +N over his head, every 5 s
   }
 }
 /** Is the Cartel boss of this team moved in (alive, in his house, the house still his)? Income and rate of fire read this. */
@@ -260,19 +265,43 @@ export function bossCarStep(b, ev) {
   return gone;
 }
 
+/** Bene 18.12.2026: a man who stands in the area of a house together with an enemy does not wait (they often cannot see each other through the walls and both just
+ *  stood there trying to take the house): he goes for the nearest enemy man in the same area until the two see each other and fight. Remembered for a second. */
+function foeAtHouse(b, u, k) {
+  const keep = u.hf && b.tick < u.hf.t ? b.units.find((o) => o.id === u.hf.id) : null;
+  if (keep && !keep.dead && !keep.home && gapK(b, k, keep.x, keep.y) <= HOUSE.zone) return keep;
+  let best = null, bd = 1e9;
+  for (const o of b.units) {
+    if (o.team === u.team || o.dead || o.home || !taker(o) || gapK(b, k, o.x, o.y) > HOUSE.zone) continue; // `hid` (not seen) does not matter: the men in the area are known to the rules, that is the point
+    const d = (o.x - u.x) * (o.x - u.x) + (o.y - u.y) * (o.y - u.y);
+    if (d < bd) { bd = d; best = o; }
+  }
+  u.hf = best ? { id: best.id, t: b.tick + 60 } : null;
+  return best;
+}
+
+/** Bene 18.12.2026: the search looks like a careful tactical walk round the building (slowly, at a little distance from the walls) until the two see each other.
+ *  The next point lies a few degrees further round the house; team 0 goes one way, team 1 the other, so that they meet and do not chase each other round it. */
+function circleGoal(b, u, k) {
+  const bb = b.hz.bb[k], cx = (bb[0] + bb[1]) / 2, cy = (bb[2] + bb[3]) / 2, hw = (bb[1] - bb[0]) / 2 + 55, hh = (bb[3] - bb[2]) / 2 + 55;
+  const na = datan2(u.y - cy, u.x - cx) + (u.team === 0 ? 0.45 : -0.45), dx = dcos(na), dy = dsin(na);
+  const t = Math.min(hw / (Math.abs(dx) || 1e-6), hh / (Math.abs(dy) || 1e-6));
+  return { k, x: cx + dx * t, y: cy + dy * t, hold: false, hunt: 1, slow: 1 };
+}
+
 export function houseGoal(b, u) {
   const h = b.hz;
   if (!h || !h.ids.length || !taker(u)) return null;
-  const reach = houseReach(u);
+  const reach = houseReach(b, u);
   let g = u.hg;
-  if (g && gapK(b, g.k, u.x, u.y) > reach * 1.4) g = null; // drifted out of reach
+  if (g && gapK(b, g.k, u.x, u.y) > reach + 150) g = null; // drifted out of sight
   if (!g || b.tick >= g.until || h.kn[u.team][g.k] === u.team) {
     let best = -1, bc = 1e9;
     for (let k = 0; k < h.ids.length; k++) {
       if (h.kn[u.team][k] === u.team) continue;
+      if (u.hgx && u.hgx.k === k && b.tick < u.hgx.until) continue; // it got stuck on the way to this one a moment ago (stage 1 of unstick): another house first
       if (gapK(b, k, u.x, u.y) > reach) continue;
-      const c = b.city[h.ids[k]], fw = u.team === 0 ? c.x - u.x : u.x - c.x;
-      const cost = gapK(b, k, u.x, u.y) + (fw < -150 ? 700 : 0) + ((u.id * 31 + k * 17) % 97) * 3;
+      const cost = gapK(b, k, u.x, u.y) + ((u.id * 31 + k * 17) % 97) * 0.3; // the nearest house first (a few units of spread by id only break ties, so a group does not pile up on one)
       if (cost < bc) { bc = cost; best = k; }
     }
     g = best < 0 ? null : { k: best, until: b.tick + 90 + (u.id % 30) };
@@ -285,7 +314,9 @@ export function houseGoal(b, u) {
   let dx = u.x - nx, dy = u.y - ny, d = Math.sqrt(dx * dx + dy * dy);
   if (d < 1) { dx = u.team === 0 ? -1 : 1; dy = 0; d = 1; }
   const stand = 50;
-  return { k: g.k, x: nx + (dx / d) * stand, y: ny + (dy / d) * stand, hold: d <= HOUSE.zone - 15 };
+  const hold = d <= HOUSE.zone - 15;
+  if (hold && h.cm?.[g.k]) { const f = foeAtHouse(b, u, g.k); if (f) return circleGoal(b, u, g.k); } // an enemy in the same area: look for him, carefully round the house
+  return { k: g.k, x: nx + (dx / d) * stand, y: ny + (dy / d) * stand, hold };
 }
 
 /** What the top bar shows a side: [houses it holds, houses the enemy holds, all houses]. The numbers are the truth for everybody, fog or not (Ben 17.12.2026);

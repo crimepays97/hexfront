@@ -3,7 +3,8 @@
 // roof hatch. The hatch ring, gunner and gun turn to the target (tg), the gun kicks (bg).
 // Units: field units as in model-btr.js, x forward, y sideways, z height, drawn at SIZE.
 import * as THREE from 'three';
-import { parts, wheelSet } from './model-parts.js';
+import { parts, wheelSet, PAL } from './model-parts.js';
+import { commander } from './model-tank.js';
 import { PERF } from './perf.js';
 
 const HULL = '#8b9180', HULL_L = '#9da28f', HULL_D = '#6a705f', CAMO = '#4b5045', DARK = '#2b2d28', BLACK = '#151617', RUB = '#242426';
@@ -45,11 +46,40 @@ export function buildTigr({ g, mat, S, sh }) {
   h.tube([11, 15.6, 27], [8, 15.4, 46], 1.3, 1.3, HULL_D, 8); h.bev(8.6, 15.4, 4, 3.4, 46, 2, HULL, 0.5); // snorkel
   h.tube([9, -9, 42.6], [9, -9, 45], 0.8, 0.8, DARK, 6); h.tube([8.2, -9, 46.4], [10.4, -9, 46.4], 2, 2, DARK, 8); h.tube([10.4, -9, 46.4], [10.8, -9, 46.4], 1.6, 1.6, LAMP, 8); // search light
   h.box(-35, 0, 1, 22, 17, 12, HULL_D); // rear door
+  // ---- detail at the level of the BTR-97 (docs/packages/modell-ueberarbeitung.md): handles, hinges, bolts, stowage, running gear, wear ----
+  for (const s of both) {
+    for (const x of [5.4, -8.6, -21.6]) { h.box(x, s * 17.35, 2.6, 0.5, 26.6, 0.7, BLACK); for (const z of [17, 28]) h.box(x - 6.2, s * 17.3, 1.1, 0.5, z, 1.6, DARK); } // door handles and hinges
+    h.box(-17.6, s * 17.1, 0.5, 0.3, 15, 15, DARK); // the second door seam
+    for (let x = -30; x <= 8; x += 3.8) h.box(x, s * 15.2, 0.7, 0.7, 43.3, 0.35, HULL_L); // bolt row along the roof edge
+    for (const x of [2, -12, -25]) for (const dx of [-1, 1]) for (const z of [31.9, 38.4]) h.box(x + dx * 4.4, s * 16.45, 0.6, 0.4, z, 0.6, DARK); // bolts of the armoured window frames
+    h.box(-35.4, s * 13.6, 0.8, 2.4, 22, 4.2, '#7c2a22'); h.box(-35.4, s * 13.6, 0.9, 2.4, 20, 1.6, AMBER); // tail lights
+    h.box(36.2, s * 10.4, 2.4, 1.2, 10.6, 1.4, PAL.STEEL); // tow shackles
+    h.box(11.6, s * 17.2, 0.6, 6.4, 5.6, 8.4, RUB); h.box(-31.4, s * 17.2, 0.6, 6.4, 5.6, 8.4, RUB); // mud flaps behind the wheels
+    h.box(16, s * 13.6, 1.4, 0.5, 27.2, 1, BLACK); // bonnet latch
+    for (const x of [21, -21]) { h.box(x, s * 11, 9, 2, 11.4, 1.2, PAL.STEEL); h.tube([x + 3, s * 12.6, 10], [x + 2, s * 12.6, 19], 0.8, 0.8, PAL.GUN, 6); } // leaf spring and damper
+    h.tube([10.6, s * 9.4, 31], [8.6, s * 3.6, 34.5], 0.3, 0.3, BLACK, 4); // wiper
+    h.hull([[-33, s * 17.2, 13.2], [-24, s * 17.2, 13.2], [-27, s * 17.2, 17], [-32, s * 17.2, 16]], '#8f8a72'); h.hull([[12, s * 17.2, 13.2], [3, s * 17.2, 13.2], [6, s * 17.2, 16.4]], '#8f8a72'); // dust thrown up behind the wheels
+    h.box(-30.5, s * 17.2, 2.2, 0.2, 36.5, 1.4, PAL.RUST); h.box(9.5, s * 17.2, 1.6, 0.2, 18, 2.2, PAL.RUST); // rust at the seams
+  }
+  for (const x of [21, -21]) { h.tube([x, -16.4, 10], [x, 16.4, 10], 1.5, 1.5, PAL.GUN, 6); h.disc(x, 0, 8, 4, 2.8, DARK, 8); } // axles with their differentials
+  h.tube([-21, 0, 10], [21, 0, 10], 0.9, 0.9, PAL.STEEL, 6); // drive shaft
+  h.tube([-8, -14.6, 9.2], [-35.5, -14.6, 9.2], 1.1, 1.1, PAL.RUST, 6); h.tube([-35.5, -14.6, 9.2], [-37, -14.6, 9.2], 1.3, 1.3, BLACK, 6); // exhaust
+  h.tube([-36, 0, 24], [-39, 0, 24], 8.6, 8.6, RUB, 12); h.tube([-39, 0, 24], [-39.5, 0, 24], 4.6, 4.6, HULL_D, 10); for (let k = 0; k < 6; k++) { const a = (k * Math.PI) / 3; h.box(-39.7, Math.cos(a) * 3, 0.4, 0.8, 23.6 + Math.sin(a) * 3, 0.8, DARK); } // spare wheel on the rear door
+  for (const y of [-9.4, 9.4]) { h.bev(-37.4, y * 1.42, 3.4, 5.4, 13.6, 8.2, BOX, 0.6); h.box(-37.4, y * 1.42, 1.6, 1.4, 21.8, 1, DARK); h.box(-37.4, y * 1.42, 3.6, 0.5, 17, 0.8, PAL.CANVAS); } // jerrycans at the stern, strapped
+  h.tube([37.4, -4.4, 11.6], [37.4, 4.4, 11.6], 1.7, 1.7, PAL.STEEL, 8); h.box(37.4, 0, 2.4, 10.4, 9.4, 1, DARK); h.tube([38.8, 0, 11.6], [40, 0, 10.2], 0.5, 0.5, PAL.GUN, 5); // winch with its hook
+  h.bev(-25, 5.6, 11, 8.4, 43.4, 3.4, PAL.CANVAS, 0.9); for (const x of [-28, -22]) h.box(x, 5.6, 0.8, 8.8, 43.4, 3.6, DARK); // rolled tarpaulin on the roof, two straps
+  h.bev(-24, -6.4, 8.4, 7.6, 43.4, 1, HULL_L, 0.3); h.box(-24, -6.4, 3, 0.6, 44.4, 0.6, BLACK); for (const dx of [-1, 1]) h.box(-24 + dx * 3.4, -9.9, 1.2, 0.8, 43.6, 0.9, DARK); // rear roof hatch with handle and hinges
+  h.disc(-31, -12, 43.4, 1.6, 1, DARK, 6); h.tube([-31, -12, 45], [-31, -12, 64], 0.24, 0.12, BLACK, 4); // antenna on its base
+  h.tube([-30, 17.5, 19.4], [-14, 17.5, 19.4], 0.5, 0.5, PAL.WOOD, 6); h.hull([[-14, 17.3, 18], [-14, 17.7, 18], [-14, 17.3, 20.8], [-14, 17.7, 20.8], [-9.6, 17.3, 18.4], [-9.6, 17.7, 18.4], [-9.6, 17.3, 20.4], [-9.6, 17.7, 20.4]], PAL.STEEL); for (const x of [-26, -17]) h.box(x, 17.5, 1, 1.2, 18.6, 1.6, DARK); // shovel in its clamps
+  h.tube([-28, -17.5, 21.4], [-12, -17.5, 21.4], 0.7, 0.7, PAL.GUN, 6); for (const x of [-25, -15]) h.box(x, -17.5, 1, 1.3, 20.4, 2, DARK); // tow bar on the other side
+  for (const x of [17, 21, 25]) for (const y of [-4, 4]) h.box(x, y, 2.6, 5, 28.2, 0.3, DARK); // louvres on the air scoop
   h.flush(g, mat);
 
   const wheels = wheelSet(g, mat, S, both.flatMap((s) => [21, -21].map((x) => ({ x, y: s * 17, z: 10, r: 10 }))), (p) => {
     p.tube([0, -3.4, 0], [0, 3.4, 0], 10, 10, RUB, 14); p.tube([0, -3.6, 0], [0, 3.6, 0], 5.4, 5.4, HULL_D, 10); p.tube([0, -4.2, 0], [0, 4.2, 0], 1.8, 1.8, DARK, 6);
     for (let k = 0; k < 12; k++) { const a = (k * Math.PI) / 6; p.tube([Math.cos(a) * 9.7, -3.1, Math.sin(a) * 9.7], [Math.cos(a) * 9.7, 3.1, Math.sin(a) * 9.7], 0.9, 0.9, BLACK, 4); }
+    for (let k = 0; k < 6; k++) { const a = (k * Math.PI) / 3; for (const y of [-3.9, 3.9]) p.box(Math.cos(a) * 3.6, y, 0.9, 0.5, Math.sin(a) * 3.6 - 0.45, 0.9, BLACK); } // wheel bolts
+    p.tube([0, -3.5, 0], [0, 3.5, 0], 6.6, 6.6, DARK, 10); // the rim's lip between tyre and hub
   });
 
   // ---- the hatch: ring, gunner and machine gun turn together ----
@@ -58,12 +88,14 @@ export function buildTigr({ g, mat, S, sh }) {
   g.add(tg);
   const t = parts(S, OX);
   t.disc(OX, 0, 43.4, 1.6, 7.6, HULL_D, 12);
-  t.bev(OX - 3.4, 0, 5, 8.4, 45, 7, TAN, 1.4); // torso
-  t.box(OX - 1.2, 0, 1.4, 6.4, 46, 4.4, BOX); // vest
-  t.bev(OX - 3.2, 0, 4, 4.4, 52, 3.8, SKIN, 0.8); t.bev(OX - 3.4, 0, 5.2, 5.6, 54.6, 2.8, TAN, 1.4); t.box(OX - 1.1, 0, 0.3, 4, 53.4, 1.1, BLACK); // head, helmet, goggles
-  for (const s of both) t.tube([OX - 2.6, s * 4, 50], [OX + 3.6, s * 1.4, 49.4], 1.2, 1, TAN, 6); // arms
+  for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4; t.box(OX + Math.cos(a) * 6.9, Math.sin(a) * 6.9, 0.8, 0.8, 45, 0.4, DARK); } // bolts of the hatch ring
+  t.hull([[OX - 9, -5.4, 45], [OX - 9, 5.4, 45], [OX - 8, -5.4, 45], [OX - 8, 5.4, 45], [OX - 11.6, -5, 51.6], [OX - 11.6, 5, 51.6], [OX - 10.8, -5, 51.6], [OX - 10.8, 5, 51.6]], HULL_D); // the hatch lid, folded back
+  for (const s of both) t.hull([[OX + 5.4, s * 2, 45], [OX + 6.2, s * 2, 45], [OX + 4.2, s * 7.4, 45], [OX + 5, s * 7.4, 45], [OX + 5.4, s * 2, 52.4], [OX + 6.2, s * 2, 52.4], [OX + 4.2, s * 7.4, 51], [OX + 5, s * 7.4, 51]], HULL); // gun shield, one plate each side of the gun
   t.tube([OX + 5, 0, 44.6], [OX + 5, 0, 50], 1, 1, DARK, 6); // pintle
   t.flush(tg, mat);
+  // the gunner: the same faceted figure as the tank commander (model-tank.js), in the team shades, both hands on the spade grips
+  const man = commander(tg, mat, S / SIZE, sh, OX * SIZE, (OX - 3.4) * SIZE, 0, 44.4 * SIZE, [2.3, 2.7]);
+  man.userData.crew = true; // a wreck has no crew (buildWreck)
   const bg = new THREE.Group();
   tg.add(bg);
   const b = parts(S, OX);
@@ -71,6 +103,10 @@ export function buildTigr({ g, mat, S, sh }) {
   b.tube([OX + 11, 0, 50.8], [OX + 27, 0, 50.8], 0.8, 0.7, BLACK, 8); b.tube([OX + 27, 0, 50.8], [OX + 29.6, 0, 50.8], 1.2, 1.2, DARK, 8);
   b.tube([OX + 11, 0, 49.4], [OX + 20, 0, 49.4], 0.45, 0.45, BLACK, 6);
   b.box(OX + 5, -3.4, 5, 3.6, 47.6, 4.4, BOX); // ammunition box
+  for (let k = 0; k < 5; k++) b.box(OX + 5.4 + k * 0.2, -1.9 + k * 0.32, 1.5, 0.36, 50.2 + k * 0.22, 0.4, PAL.BRASS); // the belt running up into the feed
+  b.box(OX + 7, 0, 5, 2.8, 52.2, 0.6, PAL.GUN); b.box(OX + 4, 0, 0.8, 0.5, 52.8, 1.5, BLACK); b.box(OX + 27.6, 0, 0.5, 0.4, 51.6, 1.2, BLACK); // feed cover, rear and front sight
+  for (const s of both) b.box(OX + 0.6, s * 0.9, 1.6, 0.5, 49.6, 1.8, BLACK); // spade grips
+  for (let k = 0; k < 5; k++) b.tube([OX + 12 + k * 1.7, 0, 50.8], [OX + 12.5 + k * 1.7, 0, 50.8], 1.05, 1.05, PAL.GUN, 8); // cooling fins of the barrel
   b.flush(bg, mat);
 
   const pose = (u, time, m) => { if (!PERF.on) wheels.roll((m && m.dist) || 0); };

@@ -105,11 +105,18 @@ export default {
     }
 
     // Admin page and its data: only for the Discord accounts in ADMIN_UIDS.
-    if (url.pathname === "/admin" || url.pathname === "/admin.html" || url.pathname === "/api/admin" || url.pathname === "/api/admin/pending" || url.pathname === "/api/admin/approvals" || url.pathname === "/api/admin/approve") {
+    if (url.pathname === "/admin" || url.pathname === "/admin.html" || url.pathname === "/api/admin" || url.pathname === "/api/admin/pending" || url.pathname === "/api/admin/approvals" || url.pathname === "/api/admin/approve" || url.pathname === "/api/admin/rank-ban") {
       const user = await userOf(request, env);
       const api = url.pathname.startsWith("/api/");
       if (!user) return api ? Response.json({ error: "signed-out" }, { status: 401 }) : Response.redirect(`${url.origin}/api/auth/discord/login?next=admin`, 302);
       if (!isAdmin(env, user.uid)) return api ? Response.json({ error: "forbidden" }, { status: 403 }) : denied(user.name, user.uid);
+      if (url.pathname === "/api/admin/rank-ban") { // takes an account out of the leaderboard (or back in) and calculates everybody's points anew
+        if (request.method !== "POST") return Response.json({ error: "method" }, { status: 405 });
+        const body = (await request.json().catch(() => null)) as { uid?: string; on?: boolean } | null;
+        if (!body || typeof body.uid !== "string" || body.uid.length > 80 || typeof body.on !== "boolean") return Response.json({ error: "bad" }, { status: 400 });
+        await env.STATS.get(env.STATS.idFromName("main")).rankBan(body.uid, body.on);
+        return Response.json({ ok: true });
+      }
       if (url.pathname === "/api/admin/pending") return Response.json(await pending(env), { headers: { "Cache-Control": "no-store" } });
       if (url.pathname === "/api/admin/approvals" && request.method === "GET") {
         const { items, rows, shared: sh, down } = await approvalState(env, url.origin);
@@ -136,6 +143,36 @@ export default {
       return new Response(page.body, { status: page.status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
     }
 
+    // Sound page /sound and the saved sound levels (package docs/packages/sound-mixer.md). The page exists on the test system only
+    // (STAGING=1, accounts in ADMIN_UIDS); on live it is a 404 and the levels route answers with 0 dB for everything.
+    if (url.pathname === "/sound" || url.pathname === "/sound.html" || url.pathname === "/sound-page.html") {
+      if (env.STAGING !== "1") return new Response("Not found", { status: 404 });
+      const user = await userOf(request, env);
+      if (!user) return Response.redirect(`${url.origin}/api/auth/discord/login`, 302);
+      if (!isAdmin(env, user.uid)) return denied(user.name, user.uid);
+      const page = await env.ASSETS.fetch(new Request(`${url.origin}/sound-page.html`));
+      return new Response(page.body, { status: page.status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+    }
+    if (url.pathname === "/api/sound-levels") {
+      if (env.STAGING !== "1") return Response.json({ levels: { trim: {}, group: {}, master: 0 }, live: true }, { headers: { "Cache-Control": "no-store" } });
+      return Response.json({ levels: await env.STATS.get(env.STATS.idFromName("main")).soundLevels() }, { headers: { "Cache-Control": "no-store" } });
+    }
+    if (url.pathname === "/api/sound/apply" || url.pathname === "/api/sound/export") {
+      if (env.STAGING !== "1") return Response.json({ error: "not-found" }, { status: 404 });
+      const user = await userOf(request, env);
+      if (!user) return Response.json({ error: "signed-out" }, { status: 401 });
+      if (!isAdmin(env, user.uid)) return Response.json({ error: "forbidden" }, { status: 403 });
+      const stats = env.STATS.get(env.STATS.idFromName("main"));
+      if (url.pathname === "/api/sound/export") return Response.json(await stats.soundLevels(), { headers: { "Cache-Control": "no-store", "Content-Disposition": 'attachment; filename="sound-levels.json"' } });
+      if (request.method !== "POST") return Response.json({ error: "method" }, { status: 405 });
+      const body = (await request.json().catch(() => null)) as { levels?: { trim?: Record<string, number>; group?: Record<string, number>; master?: number } } | null;
+      const lv = body?.levels;
+      const bad = (o: unknown) => o !== undefined && (typeof o !== "object" || o === null || Object.entries(o).some(([k, v]) => k.length > 60 || typeof v !== "number" || !isFinite(v) || v < -24 || v > 12));
+      if (!lv || bad(lv.trim) || bad(lv.group) || (lv.master !== undefined && (typeof lv.master !== "number" || lv.master < -24 || lv.master > 12))) return Response.json({ error: "bad" }, { status: 400 });
+      const n = await stats.soundApply(lv, user.name);
+      return Response.json({ ok: true, stored: n });
+    }
+
     // Create a new match and return its id.
     if (url.pathname === "/api/games" && request.method === "POST") {
       return Response.json({ id: newGameId() });
@@ -146,6 +183,13 @@ export default {
       const own = url.searchParams.get("own");
       if (own !== null && !GAME_ID.test(own)) return new Response("Invalid game id", { status: 400 });
       const lobby = env.LOBBY.get(env.LOBBY.idFromName("main"));
+      if (url.searchParams.get("ranked") === "1") { // ranked: only for signed-in players, never as a guest
+        const user = await userOf(request, env);
+        if (!user) return Response.json({ error: "signed-out" }, { status: 401 });
+        const r = await env.STATS.get(env.STATS.idFromName("main")).rating(user.uid);
+        if (!r) return Response.json({ error: "banned" }, { status: 403 });
+        return Response.json({ id: await lobby.matchRanked(own, user.uid, r.rating), ranked: true });
+      }
       return Response.json({ id: await lobby.match(own) });
     }
 

@@ -50,7 +50,7 @@ function torso(c, u, v, h, gang, hc, pack = true, rek = null, ush = false, che =
   if (dig) { diggerGear(c, hc); return; }
   if (agt) { agentGear(c, hc); return; }
   if (eli) { eliteGear(c, hc); return; }
-  if (smu) { (smu === 'erp' ? extortGear : smu === 'bos' ? bossGear : smugglerGear)(c, hc); return; }
+  if (smu) { (smu === 'sic' ? sicarioGear : smu === 'erp' ? extortGear : smu === 'bos' ? bossGear : smugglerGear)(c, hc, v); return; }
   if (ama) { amateurGear(c, hc, v); return; }
   if (gang) {
     for (const s of [-1, 1]) loft(c, 0.15, s * 1.45, [[10.1, 2.0, 2.8], [12.6, 2.4, 3.5], [14.0, 2.4, 3.2], [14.55, 1.8, 2.3]], v); // open jacket, two halves
@@ -187,9 +187,9 @@ function smugglerGear(c, hc) {
   c.box(2.0, 0, 0.3, 0.8, 11.4, 0.5, '#d9b441'); // gold chain
   limb2(c, [-2.8, -2.9, 12.4], [-2.8, 2.9, 12.4], 0.9, 0.9, 0.9, 0.9, SMU_BAG); // handles over the shoulders
   loft(c, -3.0, 0, [[8.6, 3.4, 1.9], [10.0, 4.0, 2.3], [12.8, 4.1, 2.35], [13.6, 3.3, 1.9]], SMU_BAG); // the duffel bag, fat
-  c.box(-5.0, 0, 0.6, 3.6, 12.4, 0.6, '#444f43'); c.box(-5.1, 0, 0.5, 2.4, 9.4, 1.2, '#2f3a2e'); // its zipper seam and pocket
+  c.box(-4.05, 0, 0.6, 3.6, 12.4, 0.6, '#444f43'); c.box(-4.1, 0, 0.5, 2.4, 9.4, 1.2, '#2f3a2e'); // its zipper seam and pocket, on the bag's back face (the bag ends at x = -4.18)
   for (const y of [-1.2, 0, 1.2]) c.box(-3.3, y, 1.0, 0.9, 12.9, 1.0, CASH); // bundles of banknotes sticking out of the top
-  c.box(-4.9, 0, 0.35, 3.2, 11.0, 0.6, CASH); // a band of notes on the side
+  c.box(-4.2, 0, 0.35, 3.2, 11.0, 0.6, CASH); // a band of notes under the flap
   // head: sunglasses, a short beard shadow, dark fedora
   loft(hc, 0.3, 0, [[15.0, 1.25, 1.45, 0.22], [15.45, 1.8, 2.15, 0.12], [16.1, 2.1, 2.4], [16.6, 2.1, 2.45], [17.4, 1.8, 2.1], [17.75, 1.1, 1.3]], SKIN);
   face(hc, SKIN);
@@ -199,6 +199,24 @@ function smugglerGear(c, hc) {
   loft(hc, 0.1, 0, [[17.0, 2.5, 2.7], [18.2, 2.2, 2.4], [18.9, 1.4, 1.6]], SMU_HAT); // the crown of the fedora
   loft(hc, 0.1, 0, [[17.0, 4.0, 4.2], [17.3, 3.8, 4.0]], SMU_HAT); // its wide brim
   loft(hc, 0.1, 0, [[17.25, 2.55, 2.75], [17.65, 2.5, 2.7]], '#c9b06a'); // pale hat band
+}
+const SIC_JACKET = '#15161a', SIC_PANTS = '#202329', SIC_VEST = '#2c3036', SIC_HAIR = '#0f0c0a';
+/** The Sicario of the Drug Cartel (card sic, tier II): a tailored black jacket over an open white shirt, a dark ballistic vest with magazine pouches and a team-coloured strap, gold chain, slicked-back hair, a trimmed beard and
+ *  sunglasses. Much sharper than the Hoodlum; an AK-47 in both hands. Own-made look (Bene 19.12.2026: "looks more high-tier cartel"). */
+function sicarioGear(c, hc, v) {
+  for (const s of [-1, 1]) loft(c, 0.1, s * 1.7, [[8.0, 2.2, 3.4], [10.0, 2.3, 3.55], [12.6, 2.8, 3.8], [13.9, 2.7, 3.4], [14.5, 1.9, 2.4]], SIC_JACKET); // the jacket, two halves
+  c.box(1.85, 0, 0.3, 1.5, 11.4, 4.2, '#ecebe4'); // the open white shirt
+  for (const s of [-1, 1]) limb2(c, [2.0, s * 1.2, 14.4], [2.05, s * 0.45, 9.4], 0.5, 0.4, 0.5, 0.4, '#0b0b0d'); // lapels
+  limb2(c, [2.15, -0.9, 14.0], [2.3, 0, 12.2], 0.18, 0.18, 0.18, 0.18, '#d9b441'); limb2(c, [2.3, 0, 12.2], [2.15, 0.9, 14.0], 0.18, 0.18, 0.18, 0.18, '#d9b441'); // gold chain
+  loft(c, 0.12, 0, [[8.4, 4.6, 3.4], [11.0, 4.9, 3.6], [13.0, 4.5, 3.4]], SIC_VEST); // the ballistic vest over the jacket (front)
+  for (const y of [-2.2, 0, 2.2]) { c.box(2.7, y, 1.1, 1.5, 9.2, 1.7, '#1b1e22'); c.box(2.75, y, 1.15, 0.35, 10.2, 1.5, '#3a3f46'); } // three magazine pouches
+  c.box(2.6, 0, 0.5, 4.8, 12.4, 0.9, v); // a team-coloured chest band across the vest
+  loft(hc, 0.3, 0, [[15.0, 1.3, 1.5, 0.22], [15.45, 1.85, 2.2, 0.12], [16.1, 2.15, 2.45], [16.6, 2.15, 2.5], [17.4, 1.85, 2.15], [17.75, 1.1, 1.3]], SKIN);
+  face(hc, SKIN);
+  hc.box(1.42, 0, 0.3, 1.9, 16.35, 0.46, BLACK); // sunglasses
+  for (const s of [-1, 1]) hc.box(0.75, s * 1.06, 1.3, 0.1, 16.5, 0.14, BLACK);
+  loft(hc, 0.5, 0, [[14.8, 1.3, 1.5], [15.4, 2.0, 2.0], [15.8, 1.9, 1.95]], '#2a2018'); // a trimmed beard
+  loft(hc, 0.1, 0, [[17.0, 2.35, 2.55], [18.0, 2.1, 2.3], [18.5, 1.3, 1.5]], SIC_HAIR); // slicked-back hair
 }
 const ERP_JACKET = '#26262c', ERP_BALA = '#101114', ERP_PANTS = '#34383f';
 /** The Protection racketeer of the Drug Cartel (card erp): a black balaclava with only the eyes free, a black leather jacket over a dark shirt, gold chains and a heavy ring. A pistol in one hand. */
@@ -227,7 +245,7 @@ function bossGear(c, hc) {
   face(hc, SKIN);
   hc.box(1.42, 0, 0.3, 1.9, 16.35, 0.46, BLACK); // sunglasses
   for (const s of [-1, 1]) hc.box(0.75, s * 1.06, 1.3, 0.1, 16.5, 0.14, BLACK);
-  hc.box(1.5, 0.9, 2.6, 0.7, 15.1, 0.7, '#6b4a2a'); hc.box(4.1, 0.9, 0.9, 0.5, 15.1, 0.5, '#e07b2a'); // the cigar and its glowing end
+  hc.box(2.6, 0.9, 2.2, 0.6, 15.1, 0.6, '#6b4a2a'); hc.box(3.72, 0.9, 0.12, 0.64, 15.08, 0.64, '#b9b1a4'); hc.box(3.95, 0.9, 0.4, 0.5, 15.15, 0.5, '#e07b2a'); // the cigar between his lips, its ash ring and the glowing end (all three touch: nothing hangs in the air)
   loft(hc, 0.1, 0, [[17.0, 2.5, 2.7], [18.1, 2.2, 2.4], [18.7, 1.4, 1.6]], BOSS_HAT); // crown of the panama
   loft(hc, 0.1, 0, [[17.0, 4.3, 4.5], [17.3, 4.1, 4.3]], BOSS_HAT); // wide brim
   loft(hc, 0.1, 0, [[17.25, 2.55, 2.75], [17.65, 2.5, 2.7]], BLACK); // black hat band
@@ -269,7 +287,7 @@ function carbine(c) {
   c.box(-1.7, 1.3, 0.7, 1.3, 5.8, 2.3, STEEL); // butt plate
   limb2(c, [8.0, 1.3, 6.2], [13.2, 1.3, 6.2], 1.5, 1.3, 1.3, 1.2, WOODL); // wooden handguard
   c.tube(13, 18.2, 1.3, 6.9, 0.32, BLACK); // short slim barrel
-  c.box(17.8, 1.3, 0.5, 0.5, 7.4, 0.5, STEEL); // front sight
+  c.box(17.8, 1.3, 0.5, 0.5, 7.1, 0.8, STEEL); // front sight (stands on the barrel)
   c.box(6.6, 1.3, 0.9, 0.9, 7.2, 0.5, STEEL); // rear sight
   c.prism([[5.8, 5.9], [7.3, 5.9], [8.2, 3.7], [6.9, 3.7]], 0.85, 1.75, DARK); // curved magazine
   c.box(3.5, 1.3, 1.3, 1.1, 4.4, 2, WOODL); // pistol grip
@@ -464,6 +482,7 @@ const HOLD = {
   snp: { ws: 0.52, R: [2.6, 1.3, 5.3], L: [9.4, 1.3, 6.5], mode: 'rifle' },
   snk: { ws: 0.52, R: [2.6, 1.3, 5.3], L: [9.4, 1.3, 6.5], mode: 'rifle' }, // Krasny Vektor's sniper: held like snp
   gue: { ws: 0.56, R: [3.4, 1.3, 5.4], L: [9.6, 1.3, 6.2], mode: 'rifle' }, // the rebels' Guerrilla: held like ak
+  sic: { ws: 0.56, R: [3.4, 1.3, 5.4], L: [9.6, 1.3, 6.2], mode: 'rifle' }, // the Cartel's Sicario: an AK held in both hands
   eli: { ws: 0.56, R: [3.4, 1.3, 5.4], L: [9.6, 1.3, 6.2], mode: 'rifle' }, // the Elite soldier of Krasny Vektor: held like ak
   gur: { ws: 0.56, R: [3.4, 1.3, 5.4], L: [9.6, 1.3, 6.2], mode: 'rifle' }, // the mounted Guerrillero: the same carbine, held the same way, from the saddle
   gl: { ws: 0.6, R: [3.2, 1.3, 5.2], L: [8.6, 1.3, 5.8], mode: 'rifle' },
@@ -491,7 +510,7 @@ const MODE = {
   throw: { c: { p: [3, 2, 11.2], yaw: 0, pitch: 0, roll: 0, chest: -0.15 }, a: { p: [3, 2, 11.2], yaw: 0, pitch: 0, roll: 0, chest: -0.5 } }, // the bottle thrower: the right shoulder goes back for the wind-up
   tube: { c: { p: [1.5, 2.45, 13.55], yaw: 0, pitch: 0.16, roll: 0, chest: -0.3 }, a: { p: [1.7, 2.45, 13.6], yaw: 0, pitch: 0.03, roll: 0, chest: -0.36 } },
 };
-const KICK = { rsn: 1, bos: 0.5, smu: 0.5, erp: 0.5, ak: 0.8, eli: 0.8, gue: 0.8, gur: 0.8, snp: 1.5, snk: 1.5, uzi: 0.5, grb: 0.5, gl: 1, mol: 0, pzf: 1.2, jav: 1.2, rkt: 1.3, rpg: 1.3, flame: 0, sg: 1.3 }; // how hard each weapon kicks
+const KICK = { sic: 0.8, rsn: 1, bos: 0.5, smu: 0.5, erp: 0.5, ak: 0.8, eli: 0.8, gue: 0.8, gur: 0.8, snp: 1.5, snk: 1.5, uzi: 0.5, grb: 0.5, gl: 1, mol: 0, pzf: 1.2, jav: 1.2, rkt: 1.3, rpg: 1.3, flame: 0, sg: 1.3 }; // how hard each weapon kicks
 
 // ---- posing ----
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -559,6 +578,7 @@ const STYLE = {
   erp: { tw: 1, flex: 1.1, sway: 1.1, bob: 1, amp: 1, cad: 1, wide: 0.3, ctr: 1.5, wob: 1, lean: 0.02 }, // the racketeer: a swaggering walk
   bos: { tw: 1, flex: 1, sway: 1.2, bob: 1, amp: 0.95, cad: 0.9, wide: 0.5, ctr: 1.5, wob: 1, lean: 0 }, // the boss: a slow, heavy swagger
   smu: { tw: 1.1, flex: 1.2, sway: 1.1, bob: 1.1, amp: 1.05, cad: 1.15, wide: 0, ctr: 1.5, wob: 1, lean: 0.03 }, // the Smuggler: a brisk, hurried stride
+  sic: { tw: 1, flex: 1.05, sway: 1.05, bob: 1, amp: 1, cad: 1, wide: 0.1, ctr: 1.55, wob: 1, lean: 0.01 }, // the Sicario: a confident stride
   eli: { tw: 0.9, flex: 1.1, sway: 0.85, bob: 0.9, amp: 1, cad: 1, wide: 0, ctr: 1.5, wob: 0.8, lean: 0.01 }, // the Elite soldier: a measured, businesslike stride
   gur: { tw: 1, flex: 1, sway: 1, bob: 1, amp: 1, cad: 1, wide: 0, ctr: 1.6, wob: 1, lean: 0 }, // the rider: the horse sets the gait (poseHorse), these values only matter for the upper body
   grb: { tw: 1.3, flex: 0.9, sway: 1.35, bob: 1.1, amp: 1, cad: 1.04, wide: 0.22, ctr: 1.75, wob: 1.6, lean: 0 }, // same gait as uzi
@@ -817,7 +837,7 @@ function rifle(c) {
   c.box(3.6, 1.3, 1.4, 1.2, 4.4, 2, BLACK); // pistol grip
   c.box(6.2, 1.3, 3.4, 1.1, 8.1, 0.9, BLACK); // optic
   c.box(6.2, 1.3, 1, 0.9, 9, 0.7, GLASS);
-  c.box(13, 1.3, 0.6, 0.6, 7.7, 0.9, BLACK); // front sight
+  c.box(13, 1.3, 0.6, 0.6, 6.9, 1.7, BLACK); // front sight: a post standing on the handguard (it used to float 0.7 above it)
 }
 
 /** Submachine gun (Hoodlum): short boxy body, short barrel, straight magazine, wire stock. */
@@ -910,6 +930,26 @@ function flame(c) {
   c.box(18.8, 1.3, 1, 1.1, 6.8, 1, '#ffd36b');
   c.box(3.6, 1.3, 1.4, 1.1, 4.4, 1.8, BLACK); // grip
   c.limb([2.9, 1.3, 6.9], [0.4, 2.3, 5.4], 0.6, BLACK); c.limb([0.4, 2.3, 5.4], [-2.6, 1.6, 7.4], 0.6, BLACK); // hose, sagging back to the tanks
+}
+
+/** The Scorcher's armour (Bene 18.12.2026): a heavy fireproof cuirass in dark grey steel with an orange hazard band, big shoulder pauldrons, a groin apron, a neck collar,
+ *  and a closed helmet with a dark visor and a glowing orange slit. Drawn over the plain uniform (chest group c, head group hc). */
+function scorcherArmor(c, hc) {
+  const PL = '#5b6065', PD = '#35393d', HZ = '#c8641e';
+  loft(c, 0.16, 0, [[9.6, 5.0, 4.0], [11.6, 6.1, 4.7], [13.6, 6.2, 4.5], [14.5, 4.4, 3.1]], PL); // cuirass: broader and deeper than the plain vest
+  c.box(3.2, 0, 0.7, 5.6, 9.8, 4.3, PD); // front plate
+  c.box(3.65, 0, 0.45, 5.0, 11.7, 0.8, HZ); // orange hazard band across the plate
+  for (const s of [-1, 1]) {
+    loft(c, 0.1, s * 5.5, [[11.5, 1.7, 2.5], [13.6, 1.9, 2.6], [14.5, 1.3, 1.8]], PL); // pauldrons
+    c.box(0.2, s * 5.6, 1.3, 1.1, 13.9, 0.8, PD); // rim on the pauldron
+  }
+  c.box(2.6, 0, 0.8, 4.2, 6.9, 3.0, PD); // groin apron
+  c.box(-0.5, 0, 1.7, 4.8, 14.1, 0.9, PD); // collar
+  loft(c, -1.7, 0, [[10.2, 3.3, 1.1], [13.6, 3.5, 1.2]], PL); // back plate (the tanks sit on it)
+  loft(hc, 0.25, 0, [[15.1, 2.45, 2.7], [16.2, 2.8, 3.0], [17.5, 2.7, 2.9], [18.3, 1.7, 1.9]], PL); // closed helmet over the whole head
+  hc.box(2.55, 0, 0.7, 4.0, 15.7, 1.7, '#14171a'); // dark visor
+  hc.box(2.95, 0, 0.2, 3.2, 16.25, 0.45, '#ff9b3d'); // glowing slit
+  hc.box(2.4, 0, 0.9, 2.4, 15.0, 0.9, PD); // respirator
 }
 
 /** The flamethrower's two fuel tanks, worn on the back (drawn with the chest). */
@@ -1029,7 +1069,7 @@ function molArms(d, TH, ak, k, ph, t, swing, aR, aL) {
   const out = vH.set(3.2 - 4.7 * TH.sk, 12.3 - 0.8 * TH.sk, -2.2 - 1.2 * TH.sk); // the free hand reaches forward for balance, and is pulled back in the throw
   vL.lerp(out, ak); armIK(aL, vL, -0.2, -1, -0.7);
 }
-const GUNS = { bos: pistol, smu: pistol, erp: pistol, agt: machinePistol, ama: rifle, rsn: sniper, ak: rifle, eli: eliRifle, uzi: smg, snp: sniper, snk: sniperK, gue: carbine, gur: carbine, rkt: panzerfaust, rpg: rpg7, grb: machinePistol, pzf: stinger, gl: launcher, mol: molotov, jav: javelin, flame, sg: shotgun };
+const GUNS = { bos: pistol, smu: pistol, erp: pistol, agt: machinePistol, ama: rifle, rsn: sniper, ak: rifle, sic: rifle, eli: eliRifle, uzi: smg, snp: sniper, snk: sniperK, gue: carbine, gur: carbine, rkt: panzerfaust, rpg: rpg7, grb: machinePistol, pzf: stinger, gl: launcher, mol: molotov, jav: javelin, flame, sg: shotgun };
 
 /** Builds one soldier into group g. weapon = key of WEAPONS ('' = no weapon in the hands: arms hang relaxed and swing). */
 /** The standard man of each faction, the crew of its fortifications: '' = the plain soldier. */
@@ -1037,7 +1077,7 @@ export const CREW = { aegis: '', cartel: 'uzi', aurora: 'agt', krasny: 'ama', fr
 export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { // grip: [right hand, left hand] to hold something that is not his own weapon
   const rk = weapon && weapon.startsWith('rek') ? (+weapon.slice(3) || 0) % REKS.length : -1, rek = general || (rk >= 0 ? REKS[rk] : null); // 'rek0'..'rek3': a recruit of Krasny Vektor, the Hoodlum's weapon in another outfit
   const key = rek ? (general ? 'uzi' : 'ak') : weapon ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
-  const ride = key === 'gur', che = key === 'gue' || key === 'rsn' || key === 'rkt' || key === 'mol' || ride, dig = key === 'grb', eli = key === 'eli', smu = key === 'smu' ? 'smu' : key === 'erp' ? 'erp' : key === 'bos' ? 'bos' : false, smuC = smu === 'erp' ? ERP_JACKET : smu === 'bos' ? BOSS_SUIT : SMU_COAT, smuP = smu === 'erp' ? ERP_PANTS : smu === 'bos' ? BOSS_PANTS : SMU_PANTS, agt = key === 'agt', ama = key === 'ama', gang = key === 'uzi' || dig || agt || smu, gun = armed && key ? GUNS[key] : null, H = gun ? HOLD[key] : null;
+  const ride = key === 'gur', che = key === 'gue' || key === 'rsn' || key === 'rkt' || key === 'mol' || ride, dig = key === 'grb', eli = key === 'eli', smu = key === 'smu' ? 'smu' : key === 'erp' ? 'erp' : key === 'bos' ? 'bos' : key === 'sic' ? 'sic' : false, smuC = smu === 'sic' ? SIC_JACKET : smu === 'erp' ? ERP_JACKET : smu === 'bos' ? BOSS_SUIT : SMU_COAT, smuP = smu === 'sic' ? SIC_PANTS : smu === 'erp' ? ERP_PANTS : smu === 'bos' ? BOSS_PANTS : SMU_PANTS, agt = key === 'agt', ama = key === 'ama', gang = key === 'uzi' || dig || agt || smu, gun = armed && key ? GUNS[key] : null, H = gun ? HOLD[key] : null;
   const rig = new THREE.Group(); g.add(rig); // the whole jointed body in one group, so that it can be swapped for one baked mesh far from the camera
   const pel = pivotGroup(rig, [0, 0, HIPZ], [0, 0, HIPZ], S), pc = collector(S); // the pelvis carries the legs and the chest
   pelvis(pc, rek ? rek.trousers : smu ? smuP : eli ? ELI_PANTS : che ? CHE_TROUSERS : dig ? DIG_TROUSERS : agt ? AG_SUIT : sh.T, gang && !dig || agt); pc.flush(pel.I, mat);
@@ -1047,7 +1087,7 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { 
   const tc = collector(S), hc = collector(S);
   torso(tc, rek ? rek.shirt : smu ? smuC : eli ? ELI_CAM : che ? CHE_SHIRT : dig ? DIG_JACKET : agt ? AG_SHIRT : sh.T, sh.C, sh.D, gang, hc, key !== 'flame', rek, key === 'snk', che, dig, agt, ama, eli, smu); // the Scorcher carries his tanks instead of the backpack; the pioneer a yellow hard hat
   if (key === 'mol') molGear(tc);
-  if (key === 'flame' && gun) flameTanks(tc);
+  if (key === 'flame' && gun) { flameTanks(tc); scorcherArmor(tc, hc); }
   tc.flush(up.I, mat);
   let sp = null; // the digger's spade: a part of its own on the chest, carried on his back, in his hands while he digs
   if (dig) { const spc = collector(S); diggerSpade(spc); const SP = pivotGroup(up.I, [0, 0, 0], [0, 0, 0], S); spc.flush(SP.I, mat); sp = SP.G; }

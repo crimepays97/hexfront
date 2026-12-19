@@ -3,6 +3,59 @@
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
     {
+      "id": "ranking",
+      "status": "live",
+      "version": 420,
+      "theme": "Spielmodus",
+      "icon": "🏆",
+      "title": "Ranked, Kampfkraft und Rangliste",
+      "what": "Bei „Gegner suchen“ wählt man jetzt Ranked oder Unranked. Ranked zählt nur mit Discord-Anmeldung, gegen einen Menschen. Wer gewinnt, bekommt Kampfkraft, der Verlierer verliert genauso viel. Im Hauptmenü gibt es eine Rangliste (ab 5 Ranked-Spielen). Der Einladungslink ist immer Unranked und sagt es auch. Alle bisherigen Spiele Mensch gegen Mensch mit zwei Konten wurden einmal nachgerechnet.",
+      "try": "Zwei Konten (Discord) wählen „Gegner suchen“, dann „Ranked“: nach dem Spiel steht in „Statistik“ die Kampfkraft und in der Historie „Ranked +n“. Im Menü „Rangliste“ ansehen. In der Historie nach „Wertung“ filtern.",
+      "why": "Ben wollte ein spielübergreifendes Ranking, das mit wenigen und vielen Spielern fair bleibt, mit der Zeit langsamer wird und nicht inflationiert.",
+      "details": [
+        "Start 1000 Punkte. Sieg gegen einen Gleichen bringt am Anfang +32, nach 50 Spielen +10, später +8 (Elo, K fällt mit der Spielzahl).",
+        "Platzierung: 5 Ranked-Spiele, bis dahin „Platzierung n/5“ statt Rang.",
+        "Dasselbe Paar: höchstens 3 gewertete Ranked-Spiele in 24 Stunden, weitere zählen nicht; der Hinweis steht bei der Auswahl.",
+        "Suche: Punkte-Fenster ±100, alle 10 s +50, nach 60 s jeder Gegner.",
+        "Bot, Tutorial, Gast und Einladungslink ändern nie Punkte. Der Raum erfährt „ranked“ nur von der Lobby, nie vom Browser.",
+        "Admin-Seite: Abschnitt „Rangliste“, Konten aus der Rangliste nehmen rechnet alle Punkte ohne deren Spiele neu.",
+        "Noch nicht dabei: Aufgeben-Knopf mit Bestätigung, Sieg bei Trennung nach 1 Minute, Server-Disconnect nicht werten, Punkteänderung auf der Endseite."
+      ],
+      "commits": [
+        {
+          "sha": "b821e6f",
+          "text": "Rangpunkte (public/rank.js), Ranked-Suche in der Lobby, Wertung im Raum, Leaderboard-Seite, Nachrechnen aus den bisherigen Spielen, Admin-Sperre, Tests."
+        },
+        {
+          "sha": "361e9e2",
+          "text": "Ranked ohne Tageslimit je Paar"
+        }
+      ],
+      "history": [
+        {
+          "id": "ranking-paarlimit",
+          "version": 420,
+          "theme": "Spielmodus",
+          "icon": "🏆",
+          "title": "Ranked: kein Tageslimit gegen dasselbe Konto",
+          "what": "Gegen denselben Spieler zählt jedes Ranked-Spiel, auch das vierte am Tag. Jede Wiederholung zählt nur halb so viel wie die davor.",
+          "try": "Zwei Konten spielen mehr als dreimal hintereinander Ranked gegeneinander: das vierte Spiel wird wieder gewertet, mit einem Achtel der Punkte.",
+          "why": "Die Spielerbasis ist noch zu klein für ein Limit je Paar.",
+          "details": [
+            "Das Limit von 3 Spielen je Paar und 24 Stunden ist weg.",
+            "Das Gewicht halbiert sich weiter mit jeder Wiederholung (1, 1/2, 1/4, 1/8, …).",
+            "Texte im Ranked-Menü und in der Rangliste angepasst."
+          ],
+          "commits": [
+            {
+              "sha": "361e9e2",
+              "text": "Ranked ohne Tageslimit je Paar"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "admin-zustimmen",
       "status": "live",
       "version": 230,
@@ -2784,7 +2837,7 @@
     },
     {
       "id": "laeden-sandsaecke",
-      "status": "test",
+      "status": "live",
       "version": 402,
       "theme": "Optik",
       "icon": "🪟",
@@ -2808,7 +2861,7 @@
     },
     {
       "id": "kasernenlinie-feiner",
-      "status": "test",
+      "status": "live",
       "version": 400,
       "theme": "Optik",
       "icon": "⛺",
@@ -2832,7 +2885,7 @@
     },
     {
       "id": "einsturz-kippt",
-      "status": "test",
+      "status": "live",
       "version": 372,
       "theme": "Optik",
       "icon": "🏚️",
@@ -2855,7 +2908,7 @@
     },
     {
       "id": "ein-wind",
-      "status": "test",
+      "status": "live",
       "version": 370,
       "theme": "Optik",
       "icon": "🌬️",
@@ -2878,7 +2931,7 @@
     },
     {
       "id": "modelle-aus-einem-guss",
-      "status": "test",
+      "status": "live",
       "version": 375,
       "theme": "Optik",
       "icon": "🛠️",
@@ -2952,7 +3005,7 @@
     },
     {
       "id": "hoodlum-sound",
-      "status": "test",
+      "status": "live",
       "version": 425,
       "theme": "Ton",
       "icon": "sound",
@@ -3336,7 +3389,7 @@
     },
     {
       "id": "zoom-lautstaerke",
-      "status": "test",
+      "status": "live",
       "version": 349,
       "theme": "Ton",
       "icon": "sound",
@@ -3383,7 +3436,7 @@
     },
     {
       "id": "ochotnik-180",
-      "status": "test",
+      "status": "live",
       "version": 337,
       "theme": "Einheiten",
       "icon": "sniper",
@@ -3408,7 +3461,7 @@
     },
     {
       "id": "rekruten-100hp",
-      "status": "test",
+      "status": "live",
       "version": 335,
       "theme": "Einheiten",
       "icon": "ak47",
@@ -3428,7 +3481,7 @@
     },
     {
       "id": "tier4-plaetze",
-      "status": "test",
+      "status": "live",
       "version": 336,
       "theme": "Balance",
       "icon": "tank",
@@ -3449,7 +3502,7 @@
     },
     {
       "id": "haus-gegner-suchen",
-      "status": "test",
+      "status": "live",
       "version": 341,
       "theme": "Häuser",
       "icon": "house",
@@ -3471,7 +3524,7 @@
     },
     {
       "id": "forschung-20s",
-      "status": "test",
+      "status": "live",
       "version": 344,
       "theme": "Wirtschaft",
       "icon": "flask",
@@ -3492,7 +3545,7 @@
     },
     {
       "id": "forschung-sound",
-      "status": "test",
+      "status": "live",
       "version": 352,
       "theme": "Sound",
       "icon": "flask",
@@ -3518,7 +3571,7 @@
     },
     {
       "id": "nachladebalken",
-      "status": "test",
+      "status": "live",
       "version": 357,
       "theme": "Anzeige",
       "icon": "bar",
@@ -3549,7 +3602,7 @@
     },
     {
       "id": "folgen-kamera",
-      "status": "test",
+      "status": "live",
       "version": 400,
       "theme": "Kamera",
       "icon": "🎥",
@@ -3589,7 +3642,7 @@
     },
     {
       "id": "mangel-signale",
-      "status": "test",
+      "status": "live",
       "version": 359,
       "theme": "Oberfläche",
       "icon": "🛢️",
@@ -3620,7 +3673,7 @@
     },
     {
       "id": "spawnpfeil-linie",
-      "status": "test",
+      "status": "live",
       "version": 356,
       "theme": "Anzeige",
       "icon": "arrow",
@@ -3641,7 +3694,7 @@
     },
     {
       "id": "keine-abschusspraemie",
-      "status": "test",
+      "status": "live",
       "version": 357,
       "theme": "Wirtschaft",
       "icon": "coin",
@@ -3662,7 +3715,7 @@
     },
     {
       "id": "performance-modus-effekte",
-      "status": "test",
+      "status": "live",
       "version": 366,
       "theme": "Optik",
       "icon": "gauge",
@@ -3736,7 +3789,7 @@
     },
     {
       "id": "kamera-haeuser",
-      "status": "test",
+      "status": "live",
       "version": 359,
       "theme": "Kamera",
       "icon": "🎥",
@@ -3758,7 +3811,7 @@
     },
     {
       "id": "fraktions-lore",
-      "status": "test",
+      "status": "live",
       "version": 364,
       "theme": "Menü",
       "icon": "📖",
@@ -3787,7 +3840,7 @@
     },
     {
       "id": "deploy-ohne-abbruch",
-      "status": "test",
+      "status": "live",
       "version": 361,
       "theme": "Technik",
       "icon": "🔁",
@@ -3805,710 +3858,9 @@
       "commits": []
     },
     {
-      "id": "luftverkehr-ausweichen",
-      "status": "test",
-      "version": 369,
-      "theme": "Gefecht",
-      "icon": "plane",
-      "title": "Flugzeuge weichen einander aus",
-      "what": "Bomber, Hubschrauber und Drohnen schauen einige Sekunden voraus (Bomber 9 s) und drehen rechtzeitig weg, wenn sie sonst zu dicht aneinander vorbeikämen. Das gilt auch für eigene Flugzeuge. Bei Frontalkurs drehen beide zur selben Seite wie beim Rechtsfahrgebot, so dass sie sich trennen.",
-      "try": "Zwei Bomber (oder Bomber und Hubschrauber) auf Gegenkurs schicken: sie schwenken früh aus und fliegen mit Abstand aneinander vorbei.",
-      "why": "Bene: Flugzeuge müssen einander rechtzeitig ohne Kollision ausweichen können.",
-      "details": [
-        "airAvoid in sim.js, aufgerufen aus roll()",
-        "Gelandete oder rollende Bomber zählen nicht",
-        "Test: test/air-avoid.test.ts",
-        "Nicht im Spiel angesehen"
-      ],
-      "commits": [
-        {
-          "sha": "dd9368b",
-          "text": "Flugzeuge weichen einander aus"
-        }
-      ]
-    },
-    {
-      "id": "leichter-bot-dummy",
-      "status": "test",
-      "version": 369,
-      "theme": "Bot",
-      "icon": "robot",
-      "title": "Leichter Bot ist ein Dummy zum Lernen",
-      "what": "Der leichte Bot gibt nur noch etwa ein Drittel seines Geldes pro Welle aus (vorher 85 %), hält höchstens 8 Plätze im Dauerauftrag, stellt höchstens 2 Arbeiter ein und kauft nur billige Infanterie (keine Fahrzeuge, Hubschrauber oder Artillerie mehr).",
-      "try": "Gegen den leichten Bot spielen: er schickt deutlich weniger und schwächere Einheiten und ist einfach zu schlagen.",
-      "why": "Bene: der leichte Bot muss viel leichter zu spielen sein, ein Dummy zum Lernen.",
-      "details": [
-        "spend 0,85 → 0,3, cap 8, workers 8 → 2",
-        "Mittel, schwer und sehr schwer unverändert",
-        "Nicht im Spiel gespielt"
-      ],
-      "commits": [
-        {
-          "sha": "dd9368b",
-          "text": "Leichter Bot ist ein Dummy zum Lernen"
-        }
-      ]
-    },
-    {
-      "id": "sanitaets-lkw-tier2",
-      "status": "test",
-      "version": 369,
-      "theme": "Balance",
-      "icon": "cross",
-      "title": "Sanitäts-LKW: Tier II, 150.000 $",
-      "what": "Der Sanitäts-LKW von Terra Firma ist jetzt eine Tier-II-Karte und kostet 150.000 $ statt 100.000 $. Mikrochips braucht er weiterhin keine.",
-      "try": "Terra Firma: Karte des Sanitäts-LKW sitzt jetzt bei Tier II, Preis 150.000 $.",
-      "why": "Bene: Sanitäts-LKW in Tier II, Kosten 150k.",
-      "details": [
-        "TIER.med 1 → 2, UNITS.med.c 100000 → 150000",
-        "Tests angepasst"
-      ],
-      "commits": [
-        {
-          "sha": "dd9368b",
-          "text": "Sanitäts-LKW: Tier II, 150.000 $"
-        }
-      ]
-    },
-    {
-      "id": "briefing-flackern",
-      "status": "test",
-      "version": 371,
-      "theme": "Optik",
-      "icon": "bug",
-      "title": "Lagebriefing: kein weißes Aufflackern mehr",
-      "what": "Im Lagebriefing am Ende (Abspann) flackerte das Bild stark weiß auf. Ursache: Die orangen Blitzlichter von Schüssen und Explosionen leuchteten das matte graue Modell bei jedem Schuss aus. Sie sind jetzt aus, solange die Modellansicht gezeichnet wird.",
-      "try": "Ein Gefecht bis zum Ende spielen und im Abspann das Lagebriefing ansehen: das Modell bleibt ruhig grau, auch wenn Einheiten feuern oder explodieren.",
-      "why": "Bene: Grafikbug mit starkem weißem Flackern im Briefing.",
-      "details": [
-        "sim-view.js: Intensität der LIGHTS auf 0 während draw()",
-        "Ursache aus dem Code geschlossen, nicht am Bild bestätigt: bitte prüfen, ob das Flackern weg ist"
-      ],
-      "commits": [
-        {
-          "sha": "40313c8",
-          "text": "Lagebriefing: kein weißes Aufflackern mehr"
-        }
-      ]
-    },
-    {
-      "id": "menue-tester-hinweis",
-      "status": "test",
-      "version": 373,
-      "theme": "Menü",
-      "icon": "info",
-      "title": "Hauptmenü: Hinweis an Tester",
-      "what": "Im Hauptmenü steht unter „Discord-Server beitreten“ ein kurzer Hinweis: Danke fürs Testen, wer zum ersten Mal spielt, soll das Tutorial machen und danach gegen einen leichten Bot spielen. Gruß von Ben & Benedict. Deutsch und Englisch.",
-      "try": "Hauptmenü öffnen und nach unten scrollen: der Text steht klein und mittig unter dem Discord-Knopf.",
-      "why": "Bene: ein Willkommenshinweis für Tester.",
-      "details": [
-        "Text und Gruß in public/start.js (de/en), Stil .st-note in start.css",
-        "Im Browser geprüft (Desktop-Breite)"
-      ],
-      "commits": [
-        {
-          "text": "Hauptmenü: Hinweis an Tester"
-        }
-      ]
-    },
-    {
-      "id": "fraktionen-spielstil",
-      "status": "test",
-      "version": 390,
-      "theme": "Menü",
-      "icon": "info",
-      "title": "Neue Spielstil-Beschreibungen der Fraktionen",
-      "what": "Die Spielstil-Sätze der vier Fraktionen in der Fraktionsauswahl und im Einheitenmenü sind neu: Terra Firma „solider Allrounder, einsteigerfreundlich, hochtechnologisiert und rohstoffintensiv“, Drogenkartell „schnelle, billige Einheiten, früh Geld horten, abhängig von Stadtkontrolle“, Krasny Vektor „schwere Fahrzeuge, rohe Feuerkraft, alles rollt, solange das Öl fließt“, Rebellen „taktisch, infanterielastig, Gegner überlisten“. Deutsch und Englisch.",
-      "try": "Fraktionsauswahl und Einheitenmenü öffnen: bei jeder Fraktion steht der neue Spielstil-Satz.",
-      "why": "Bene: neue Beschreibungen der Spielstile.",
-      "details": [
-        "LORE in public/factions.js, nur der Spielstil-Satz ersetzt, die Mechanik-Beschreibung bleibt",
-        "Nicht im Browser geprüft"
-      ],
-      "commits": [
-        {
-          "sha": "cd236aa",
-          "text": "Neue Spielstil-Beschreibungen der Fraktionen"
-        },
-        {
-          "sha": "0c53683",
-          "text": "Spielstil fett, eine Leerzeile Abstand"
-        },
-        {
-          "sha": "ae0a540",
-          "text": "Fraktionstexte größer, fett nur beim Spielstil"
-        }
-      ],
-      "history": [
-        {
-          "id": "fraktionen-spielstil-2",
-          "version": 379,
-          "theme": "Menü",
-          "icon": "info",
-          "title": "Spielstil fett, eine Leerzeile Abstand",
-          "what": "In der Fraktionsauswahl und im Einheitenmenü steht der Spielstil-Satz jetzt fett, mit einer Leerzeile Abstand zur Beschreibung der Fraktion.",
-          "try": "Fraktionsauswahl und Einheitenmenü öffnen: Beschreibung, Leerzeile, dann „Spielstil: …“ in Fett.",
-          "why": "Bene: Beschreibung und Spielstil besser formatieren.",
-          "details": [
-            "loreHtml in factions.js teilt am Wort „Spielstil“/„Playstyle“",
-            "Im Einheitenmenü im Browser geprüft, die Fraktionsauswahl nicht"
-          ],
-          "commits": [
-            {
-              "sha": "0c53683",
-              "text": "Spielstil fett, eine Leerzeile Abstand"
-            }
-          ]
-        },
-        {
-          "id": "fraktionen-spielstil-3",
-          "version": 390,
-          "theme": "Menü",
-          "icon": "info",
-          "title": "Fraktionstexte größer, fett nur beim Spielstil",
-          "what": "Die Beschreibungen in der Einheitenübersicht und in der Fraktionsauswahl sind etwas größer. Hervorgehobene Wörter (z. B. „+10 % Lebenspunkte“) sind nicht mehr fett, nur noch farbig; fett bleibt allein der Spielstil-Satz.",
-          "try": "Hauptmenü, Einheiten öffnen und eine Fraktions-Spalte lesen; ebenso bei der Fraktionswahl vor dem Match.",
-          "why": "Bene: besser lesbar, ruhigeres Bild.",
-          "details": [
-            "Einheitenübersicht 12 auf 14,5 px (start.css)",
-            "Fraktionswahl 12–15 auf 14–18 px, in niedrigen Fenstern 13 und 15 px (pick.css)",
-            "Im Einheitenmenü im Browser geprüft, die Fraktionswahl nicht"
-          ],
-          "commits": [
-            {
-              "sha": "ae0a540",
-              "text": "Fraktionstexte größer, fett nur beim Spielstil"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "radio-krasny-01",
-      "status": "test",
-      "version": 387,
-      "theme": "Ton",
-      "icon": "music",
-      "title": "Radio: Krasny 01, Urheber CRIMEPAYS97",
-      "what": "Neuer Titel „Krasny 01“ im Radio (oben rechts), nach Frenemies in der Reihenfolge. Bei allen Titeln steht jetzt „CRIMEPAYS97“ als Urheber (Tooltip am Titelnamen).",
-      "try": "Im Spiel das Radio mit „Nächster Titel“ weiterschalten bis „Krasny 01“; mit der Maus über den Titelnamen fahren: „CRIMEPAYS97 – Krasny 01“.",
-      "why": "Bene: neuer Soundtrack-Titel, Urheber überall CRIMEPAYS97.",
-      "details": [
-        "Datei public/audio/krasny-01.mp3 (118 s, MP3 wie geliefert)",
-        "Lautstärke per RMS an den Main Theme angeglichen (Gain 0,93, im Browser gemessen)",
-        "Titelliste und Urheber in public/music.js",
-        "Nicht im Spiel angehört, nur Laden und Pegel geprüft"
-      ],
-      "commits": [
-        {
-          "sha": "3dae4cd",
-          "text": "Radio: Krasny 01, Urheber CRIMEPAYS97"
-        }
-      ]
-    },
-    {
-      "id": "erpresser-anzeige-5s",
-      "status": "test",
-      "version": 426,
-      "theme": "Kartell",
-      "icon": "money",
-      "title": "Erpresser: Geld-Anzeige alle 5 Sekunden",
-      "what": "Das grüne „+N“ über dem Schutzgelderpresser erscheint nicht mehr jede Sekunde mit +500, sondern alle 5 Sekunden als Summe dieser 5 Sekunden (+2.500). Das Einkommen selbst bleibt bei 500 $/s und wird weiter jede Sekunde gebucht.",
-      "try": "Als Kartell einen Erpresser an ein eigenes Haus schicken: alle 5 Sekunden steigt über ihm ein „+2.500“ auf; die Einnahmen/s oben zeigen weiter +500 je Erpresser.",
-      "why": "Bene: weniger Zahlen-Geflimmer, nur die Anzeige ändert sich.",
-      "details": [
-        "Nur Darstellung: Schwelle in extortPay (houses.js, EXT_SHOW 5 s)",
-        "Rechnung: 5 s × 500 $/s = 2.500; Bene nannte 1.500, das passt nicht zu 500 $/s, darum steht die echte Summe da (leicht zu ändern)",
-        "Test kartellboss-ui angepasst"
-      ],
-      "commits": [
-        {
-          "sha": "c979755",
-          "text": "Erpresser: Geld-Anzeige alle 5 Sekunden"
-        },
-        {
-          "sha": "cc07bac",
-          "text": "Erpresser 100 statt 120 HP"
-        },
-        {
-          "sha": "e0812d8",
-          "text": "Erpresser 200 $/s statt 500"
-        },
-        {
-          "sha": "5e0e10f",
-          "text": "Erpresser 250 $/s, Anzeige alle 4 s"
-        }
-      ],
-      "history": [
-        {
-          "id": "erpresser-anzeige-5s-2",
-          "version": 391,
-          "theme": "Kartell",
-          "icon": "money",
-          "title": "Erpresser 100 statt 120 HP",
-          "what": "Der Schutzgelderpresser (Kartell) hat nur noch 100 Lebenspunkte statt 120.",
-          "try": "Als Kartell einen Erpresser bestellen und auf den Gegner schießen lassen: er fällt etwas schneller; im Einheitenmenü steht Leben 100.",
-          "why": "Bene: der Erpresser soll empfindlicher sein.",
-          "details": [
-            "hp 100 in UNITS.erp (sim.js)"
-          ],
-          "commits": [
-            {
-              "sha": "cc07bac",
-              "text": "Erpresser 100 statt 120 HP"
-            }
-          ]
-        },
-        {
-          "id": "erpresser-anzeige-5s-3",
-          "version": 420,
-          "theme": "Kartell",
-          "icon": "money",
-          "title": "Erpresser kassiert 200 statt 500 $/s",
-          "what": "Der Schutzgelderpresser bringt an einem eroberten Haus nur noch 200 $/s statt 500 $/s. Das grüne „+N“ über ihm zeigt damit alle 5 Sekunden +1.000.",
-          "try": "Als Kartell einen Erpresser an ein eigenes Haus schicken: alle 5 Sekunden steigt über ihm ein „+1.000“ auf; die Einnahmen/s oben steigen um 200 je Erpresser.",
-          "why": "Bene: der Erpresser war zu stark.",
-          "details": [
-            "EXT.rate 200 in sim.js; die Anzeige rechnet Rate × 5 s",
-            "Von der KI mitskaliert: Erpresserring 280 statt 700 $/s, Pax Mafiosa 400 statt 1.000 $/s",
-            "Kartentexte angepasst"
-          ],
-          "commits": [
-            {
-              "sha": "e0812d8",
-              "text": "Erpresser 200 $/s statt 500"
-            }
-          ]
-        },
-        {
-          "id": "erpresser-anzeige-5s-4",
-          "version": 426,
-          "theme": "Kartell",
-          "icon": "money",
-          "title": "Erpresser 250 $/s, +1.000 alle 4 Sekunden",
-          "what": "Der Schutzgelderpresser kassiert 250 $/s, das grüne „+N“ über ihm erscheint alle 4 Sekunden als +1.000.",
-          "try": "Als Kartell einen Erpresser an ein eigenes Haus schicken: alle 4 Sekunden steigt „+1.000“ auf.",
-          "why": "Bene: Grundwert 250 $/s.",
-          "details": [
-            "EXT.rate 250, EXT_SHOW 4",
-            "Von der KI mitskaliert: Erpresserring 350, Pax Mafiosa 500 $/s"
-          ],
-          "commits": [
-            {
-              "sha": "5e0e10f",
-              "text": "Erpresser 250 $/s, Anzeige alle 4 s"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "artillerie-ton",
-      "status": "test",
-      "version": 398,
-      "theme": "Ton",
-      "icon": "sound",
-      "title": "Artillerie: Abschuss, Pfeifen und Knall",
-      "what": "Die Artilleriestellung hat neue Geräusche aus einer echten Aufnahme: beim Abschuss der Plopp des Rohrs, dann das Pfeifen des fallenden Geschosses, das genau mit dem Einschlag endet, und im Moment des Einschlags der laute Knall.",
-      "try": "Eine Artilleriestellung (oder Dachstellung) feuern lassen und die Kamera nah halten: Plopp, Pfeifen, Knall auf der Explosion. Luftschlag-Einschläge klingen wie vorher.",
-      "why": "Bene: Artillerie soll echt klingen, der Knall muss zur Explosion passen.",
-      "details": [
-        "Datei public/audio/mortar.mp3 (245 KB, aus der Aufnahme ab ca. 9 s geschnitten), Modul public/mortar-sfx.js",
-        "Der Knall spielt beim Einschlag-Ereignis, das Pfeifen endet nach der Flugzeit des Geschosses; ist die Flugzeit kürzer als das Pfeifen, setzt es mittendrin ein",
-        "Knall-Beginn wird im geladenen Ton gesucht; im Offline-Test lag er innerhalb von etwa 50 ms am vorgesehenen Zeitpunkt",
-        "Pegel nach Gehör geschätzt, im Spiel nicht angehört"
-      ],
-      "commits": [
-        {
-          "sha": "27c0a4c",
-          "text": "Artillerie: Abschuss, Pfeifen und Knall"
-        },
-        {
-          "sha": "eb7bf27",
-          "text": "Echtes Schussgeräusch der Artillerie"
-        },
-        {
-          "sha": "77d1f8b",
-          "text": "Artillerie viel lauter"
-        },
-        {
-          "sha": "89d9600",
-          "text": "Uzi wesentlich leiser, Artillerie etwas lauter"
-        }
-      ],
-      "history": [
-        {
-          "id": "artillerie-ton-2",
-          "version": 395,
-          "theme": "Ton",
-          "icon": "sound",
-          "title": "Echtes Schussgeräusch der Artillerie",
-          "what": "Der Abschuss der Artillerie klingt jetzt nach einer echten Aufnahme eines Geschützschusses (statt des Plopps aus der ersten Aufnahme). Pfeifen und Knall am Einschlag bleiben.",
-          "try": "Eine Artilleriestellung feuern lassen: lauter Schuss, dann Pfeifen, dann der Knall auf dem Einschlag.",
-          "why": "Bene: die zweite Aufnahme ist das eigentliche Schussgeräusch.",
-          "details": [
-            "Datei public/audio/mortar-shot.mp3 (157 KB, erster Schuss der Aufnahme, 3,9 s)",
-            "Beginn des Schusses wird im geladenen Ton gesucht; Offline-Test grün, Pegel (0,8) nach Gehör geschätzt, im Spiel nicht angehört"
-          ],
-          "commits": [
-            {
-              "sha": "eb7bf27",
-              "text": "Echtes Schussgeräusch der Artillerie"
-            }
-          ]
-        },
-        {
-          "id": "artillerie-ton-3",
-          "version": 397,
-          "theme": "Ton",
-          "icon": "sound",
-          "title": "Artillerie viel lauter",
-          "what": "Abschuss, Pfeifen und Knall der Artillerie sind etwa doppelt so laut. Das Uzi-Geräusch (Hoodlum, Narco-Pickup) ist etwas leiser (Pegel 0,75 auf 0,55).",
-          "try": "Artillerie und Hoodlums gleichzeitig feuern lassen und die Lautstärken vergleichen.",
-          "why": "Bene: Artillerie ging unter, die Uzi war zu laut.",
-          "details": [
-            "Abschuss 0,8 auf 1,6, Pfeifen 1,4 auf 2,8, Knall 0,75 auf 1,5 (game.js)",
-            "Der Master-Kompressor fängt Spitzen ab; im Spiel nicht angehört"
-          ],
-          "commits": [
-            {
-              "sha": "77d1f8b",
-              "text": "Artillerie viel lauter"
-            }
-          ]
-        },
-        {
-          "id": "artillerie-ton-4",
-          "version": 398,
-          "theme": "Ton",
-          "icon": "sound",
-          "title": "Uzi wesentlich leiser, Artillerie etwas lauter",
-          "what": "Ersetzt die vorige Lautstärke-Änderung: Die Artillerie ist nur etwa 25 % lauter als zuerst (Abschuss 1, Pfeifen 1,75, Knall 0,95), das Uzi-Geräusch (Hoodlum, Narco-Pickup) ist wesentlich leiser (Pegel 0,75 auf 0,3).",
-          "try": "Artillerie und Hoodlums gleichzeitig feuern lassen: die Uzi darf nicht mehr übertönen.",
-          "why": "Bene: Uzi zu laut, Artillerie nur ein bisschen lauter; die vorige Anweisung ist verworfen.",
-          "details": [
-            "Werte in game.js; im Spiel nicht angehört"
-          ],
-          "commits": [
-            {
-              "sha": "89d9600",
-              "text": "Uzi wesentlich leiser, Artillerie etwas lauter"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "zar-umbenennung-ton",
-      "status": "test",
-      "version": 396,
-      "theme": "Krasny Vektor",
-      "icon": "tank",
-      "title": "Zarewitsch heißt jetzt Zar, neues Schussgeräusch",
-      "what": "Der Kampfpanzer „Zarewitsch“ von Krasny Vektor heißt jetzt „Zar“ (Karte, Einheitenübersicht, Statistik, Admin-Seite, Texte). Er hat ein neues Schussgeräusch aus einer echten Panzerkanonen-Aufnahme; die anderen Panzer klingen wie vorher.",
-      "try": "Als Krasny Vektor einen Zar bestellen: Der Name steht auf Karte und im Einheitenmenü; sein Schuss klingt nach der neuen Aufnahme.",
-      "why": "Bene: kürzerer Name, eigener Klang für den Zar.",
-      "details": [
-        "Nur der Anzeigename ändert sich, der Schlüssel zar bleibt",
-        "Datei public/audio/zar-shot.mp3 (190 KB), Modul public/zar-sfx.js; Beginn des Schusses wird im Ton gesucht (Offline-Test: Start auf 10 ms genau)",
-        "Pegel (0,85) nach Gehör geschätzt, im Spiel nicht angehört"
-      ],
-      "commits": [
-        {
-          "sha": "88799df",
-          "text": "Zarewitsch heißt jetzt Zar, neues Schussgeräusch"
-        }
-      ]
-    },
-    {
-      "id": "luftschlag-radius",
-      "status": "test",
-      "version": 399,
-      "theme": "Taktik",
-      "icon": "strike",
-      "title": "Luftschlag: Schadensradius +50 %",
-      "what": "Jedes Geschoss des Luftschlags trifft in einem um die Hälfte größeren Umkreis (83 statt 55). Zielkreis, Zahl der Geschosse (40) und Schaden (200) bleiben.",
-      "try": "Luftschlag auf eine Gruppe Soldaten setzen: Einheiten am Rand des Zielkreises, die vorher knapp verschont blieben, werden jetzt eher getroffen.",
-      "why": "Bene: der Luftschlag soll mehr treffen.",
-      "details": [
-        "STRIKE.splash 55 auf 83 (sim.js); „Schadensradius“ als Radius, in dem ein Geschoss schadet, gelesen, nicht als Zielkreis (230)",
-        "Soll stattdessen der Zielkreis um 50 % wachsen, ist es STRIKE.r (230 auf 345); dann sind die 40 Geschosse dünner verteilt"
-      ],
-      "commits": [
-        {
-          "sha": "e1492d6",
-          "text": "Luftschlag: Schadensradius +50 %"
-        }
-      ]
-    },
-    {
-      "id": "mosquito-minigun",
-      "status": "test",
-      "version": 411,
-      "theme": "Einheiten",
-      "icon": "unit",
-      "title": "Mosquito: Minigun-Ton, 15 Schuss/s, Warmlaufen",
-      "what": "Die Minigun des Mosquito hat eine echte Aufnahme als Geräusch. Sie feuert jetzt 15 Schuss pro Sekunde mit 5 Schaden (vorher 20 mit 3,75): dieselben 75 Schaden pro Sekunde, passend zum Rhythmus des Tons. Neu: Die Minigun muss warmlaufen. Beim ersten Schuss und wenn zwischen zwei Zielen mehr als 3 Sekunden liegen, dauert es 1,5 Sekunden, bis sie wirklich feuert. Die Läufe drehen sich dabei schon, dazu surrt das Anlaufen.",
-      "try": "Einen Mosquito gegen Infanterie schicken: erst Surren und drehende Läufe (1,5 s), dann die Salve, nach dem letzten Schuss läuft sie aus. Gleich das nächste Ziel (unter 3 s später): kein neues Anlaufen. Der DIY-Hubschrauber der Rebellen bleibt wie er war.",
-      "why": "Bene: eine Minigun muss warmlaufen, und Ton und Feuerrate sollen zusammenpassen.",
-      "details": [
-        "Feuerrate 20/s auf 15/s (jeder 4. Tick), Schaden 3,75 auf 5: Schadensrate unverändert 75/s",
-        "Warmlaufen 1,5 s (MINI in sim.js): beim ersten Mal und nach mehr als 3 s ohne Ziel in Reichweite",
-        "Ton: Anlauf, Salve in der Schleife, Ausklang (mini-sfx.js, zwei kurze Mp3-Dateien); Pegel nach Gehör geschätzt",
-        "Nur im Echtzeit-Spiel; der alte Rundenmodus bleibt unverändert"
-      ],
-      "commits": [
-        {
-          "sha": "19aa1c8",
-          "text": "Mosquito: Minigun-Ton, 15 Schuss/s, Warmlaufen"
-        },
-        {
-          "sha": "bdb8929",
-          "text": "Mosquito: Schwenkbereich 60°"
-        },
-        {
-          "sha": "a9a7690",
-          "text": "Mosquito: Schwenktempo halbiert, weich"
-        }
-      ],
-      "history": [
-        {
-          "id": "mosquito-schwenk",
-          "version": 410,
-          "theme": "Einheiten",
-          "icon": "tank",
-          "title": "Mosquito: Geschütz schwenkt 60°",
-          "what": "Turm und Minigun des Mosquito schwenken 60° insgesamt (30° je Seite). Liegt das Ziel weiter außerhalb, dreht die Wanne mit.",
-          "try": "Einen Mosquito gegen Gegner von der Seite antreten lassen: erst schwenkt nur der Turm, dann dreht die Wanne.",
-          "why": "Bene: der Mosquito-Turm bekommt einen Schwenkbereich von 60°.",
-          "details": [
-            "MINIG in sim.js, Turm dreht um u.go",
-            "60° als Gesamtbereich gelesen (±30°)"
-          ],
-          "commits": [
-            {
-              "sha": "bdb8929",
-              "text": "Schwenkbereich 60°"
-            }
-          ]
-        },
-        {
-          "id": "mosquito-schwenk-weich",
-          "version": 411,
-          "theme": "Einheiten",
-          "icon": "tank",
-          "title": "Mosquito: halbes Schwenktempo, weich",
-          "what": "Das Geschütz des Mosquito schwenkt nur noch halb so schnell, mit leichtem Anfahren und Abbremsen am Anfang und Ende.",
-          "try": "Mosquito gegen Ziele von der Seite: der Turm läuft gleichmäßig an und kommt sanft zum Stehen.",
-          "why": "Bene: Schwenkgeschwindigkeit halbieren, aber flüssig.",
-          "details": [
-            "MINIG.gun 1,1 rad/s, acc 4 rad/s²",
-            "Auch beim Zurückschwenken"
-          ],
-          "commits": [
-            {
-              "sha": "a9a7690",
-              "text": "Schwenktempo weich"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "einheitenmenue-offen",
-      "status": "test",
-      "version": 407,
-      "theme": "Oberfläche",
-      "icon": "menu",
-      "title": "Einheitenmenü startet ausgeklappt",
-      "what": "Die Einheiten-Leiste unten links im Spiel (Tier I bis IV zum Rekrutieren) ist beim Spielstart ausgeklappt. Ein Klick auf einen Tier-Knopf klappt sie weiter zu und wieder auf.",
-      "try": "Ein Spiel starten: alle vier Tier-Zeilen sind sofort offen.",
-      "why": "Bene: Standard soll ausgeklappt sein.",
-      "details": [
-        "unitsOpen startet mit true in game.js"
-      ],
-      "commits": [
-        {
-          "sha": "3d58869",
-          "text": "Einheitenmenü startet ausgeklappt"
-        }
-      ]
-    },
-    {
-      "id": "flaggen-designer",
-      "status": "test",
-      "version": 409,
-      "theme": "Oberfläche",
-      "icon": "flag",
-      "title": "Flaggen-Designer: eigene Flagge",
-      "what": "Im Hauptmenü gibt es den Flaggen-Designer: Du baust aus bis zu 20 Ebenen geometrischer Formen (skalieren, verzerren, drehen, Farbe, Deckkraft) ein eigenes Logo auf einer Fläche mit den Maßen der Spielflaggen, speicherst bis zu 5 Entwürfe und wählst einen fürs Spiel. Er erscheint auf den Fahnen deiner Basis und auf den Häusern, die du hältst. Der Gegner sieht deine Flagge und du seine.",
-      "try": "Hauptmenü, Flaggen-Designer öffnen, Formen setzen, Speichern und Im Spiel verwenden. Danach ein Spiel starten und ein paar Häuser einnehmen; im Mehrspieler sieht der andere deine Flagge.",
-      "why": "Bene: eigenes Logo wie der Emblem-Designer in Black Ops.",
-      "details": [
-        "flag-design.js, flag-designer.js, flag-skin.js",
-        "Nachricht flag im Raum, state.flags",
-        "Markise wird bei eigener Flagge zur Fahne"
-      ],
-      "commits": [
-        {
-          "sha": "209411f",
-          "text": "Flaggen-Designer: eigene Flagge"
-        },
-        {
-          "sha": "61f54a0",
-          "text": "Designer-Nachtrag: Reset, Undo/Redo, Banner gedreht"
-        }
-      ],
-      "history": [
-        {
-          "id": "flaggen-designer-2",
-          "version": 409,
-          "theme": "Oberfläche",
-          "icon": "flag",
-          "title": "Designer: Reset, Rückgängig, Banner gedreht",
-          "what": "Doppelklick auf einen Regler setzt ihn zurück; Rückgängig und Wiederholen (Knöpfe, Strg+Z, Strg+Y). Auf hochkantigen Bannern sitzt das Bild jetzt richtig: das ganze Bild um 90° im Uhrzeigersinn gedreht.",
-          "try": "Im Designer einen Regler ändern und doppelklicken, Strg+Z/Strg+Y. Im Spiel ein gehaltenes Haus mit Banner ansehen.",
-          "why": "Bene: beim Playtest stimmte hochkant die Position nicht.",
-          "details": [
-            "Undo bis 100 Schritte",
-            "Banner-Mapping im Shader"
-          ],
-          "commits": [
-            {
-              "sha": "61f54a0",
-              "text": "Designer-Nachtrag"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "fraktions-hauptgebaeude",
-      "status": "test",
-      "version": 412,
-      "theme": "Basis",
-      "icon": "building",
-      "title": "Hauptgebäude für jede Fraktion",
-      "what": "Jede Basis hat ein eigenes Hauptgebäude, passend zur gewählten Fraktion: Terra Firma ein UNO-Hochhaus, Krasny Vektor zwei verspiegelte Glaszylinder nach dem Wagner-Center, das Kartell eine Hacienda mit Pool und Goons, die auf dem Anwesen patrouillieren, die Rebellen ein Tunnel im Erdhügel mit Sandsäcken, Kisten und Fässern davor. Reine Kulisse.",
-      "try": "Ein Spiel gegen den Bot mit je einer Fraktion starten und zur eigenen Basis zoomen: das Hauptgebäude steht hinter den Hofgebäuden, vor der Waffenfabrik. Alle vier sieht man auch in der Modell-Galerie.",
-      "why": "Bene: jede Fraktion soll ein eigenes Hauptgebäude haben.",
-      "details": [
-        "base-hq.js, Platz HQ_AT in rt.js",
-        "Fraktion wird an die Basis durchgereicht",
-        "Goons laufen Runden (animiert)",
-        "Maße und Ausstattung von der KI gewählt"
-      ],
-      "commits": [
-        {
-          "sha": "8b3e399",
-          "text": "Hauptgebäude für jede Fraktion"
-        }
-      ]
-    },
-    {
-      "id": "forschungsbaeume",
-      "status": "test",
-      "version": 419,
-      "theme": "Forschung",
-      "icon": "flask",
-      "title": "Forschungsbäume je Fraktion",
-      "what": "Jede Fraktion (Terra Firma, Kartell, Krasny Vektor, Rebellen) hat einen eigenen Forschungsbaum nach dem Konzept-PDF: drei Stufen (20/30/45 s), Voraussetzungen und eine endgültige Weiche kurz vor der Spitze. Der Baum öffnet sich groß per Klick auf das Hauptgebäude. Dazu die Balance-Änderungen: Gazprom 1 Mio mit Voraussetzung OPEC, Anwerbekampagne 500k für −15 %.",
-      "try": "Gegen den Bot starten, auf das eigene Hauptgebäude klicken: der Baum erscheint. Forschungszentrum bauen, Geld per Cheat geben, etwas erforschen und prüfen, dass die zweite Weichenspitze danach gesperrt ist. Aurora hat noch keinen Baum.",
-      "why": "Bene: Forschungs-Konzept je Fraktion umsetzen.",
-      "details": [
-        "research-tree.js (Daten und Regeln), research-view.js (Fenster)",
-        "Effekte in rt.js, sim.js, rt-cards.js, houses.js",
-        "Viele Texte und Zahlen ohne Vorgabe von der KI gewählt",
-        "Waffenfabrik mit drei Stufen (Ausbau 500.000 und 1.000.000 $); die Stufe schaltet Forschungen frei (Feuerleitrechner und Automatlader 1, ERA 2, Schwerer Stahl und Ölwalze 3); Tier-IV-Karten kosten je Stufe 10 % weniger Geld",
-        "Das Forschungszentrum ist gestrichen: geforscht wird im Baum des Hauptgebäudes, ohne Gebäude",
-        "Waffenfabrik und Flugplatz muss jede Fraktion erst kaufen: 250.000 $, Kartell und Rebellen 150.000 $; die Modelle erscheinen erst nach dem Kauf",
-        "Eigene Modelle für Kartell (getarnter Verpackungsbetrieb, großes Heli-Pad unter Tarnnetzen) und Rebellen (Schrott-Werkstatt, Sand-Flugplatz mit billigen Fliegern)",
-        "Luft-Forschungen brauchen den Flugplatz; beim Kartell brauchen Capo-Dekret, Pax Mafiosa und Narco-Junta das Drogenlabor"
-      ],
-      "commits": [
-        {
-          "sha": "5a4c375",
-          "text": "Forschungsbäume je Fraktion"
-        },
-        {
-          "sha": "1c2c10d",
-          "text": "Waffenfabrik als Gebäude, Voraussetzung für Panzer-Forschungen"
-        },
-        {
-          "sha": "b3372ec",
-          "text": "Waffenfabrik mit drei Stufen und Modellen"
-        },
-        {
-          "sha": "e39b644",
-          "text": "Fabrik-Rabatt auf Tier-IV-Karten"
-        },
-        {
-          "sha": "b55974a",
-          "text": "Waffenfabrik: drei Stufen, Modelle, Forschungs-Stufen, Tier-IV-Rabatt"
-        },
-        {
-          "sha": "35fb711",
-          "text": "Forschungszentrum gestrichen, Fabrik und Flugplatz kaufen, Modelle für Kartell und Rebellen"
-        }
-      ]
-    },
-    {
-      "id": "ranking",
-      "status": "test",
-      "version": 420,
-      "theme": "Spielmodus",
-      "icon": "🏆",
-      "title": "Ranked, Kampfkraft und Rangliste",
-      "what": "Bei „Gegner suchen“ wählt man jetzt Ranked oder Unranked. Ranked zählt nur mit Discord-Anmeldung, gegen einen Menschen. Wer gewinnt, bekommt Kampfkraft, der Verlierer verliert genauso viel. Im Hauptmenü gibt es eine Rangliste (ab 5 Ranked-Spielen). Der Einladungslink ist immer Unranked und sagt es auch. Alle bisherigen Spiele Mensch gegen Mensch mit zwei Konten wurden einmal nachgerechnet.",
-      "try": "Zwei Konten (Discord) wählen „Gegner suchen“, dann „Ranked“: nach dem Spiel steht in „Statistik“ die Kampfkraft und in der Historie „Ranked +n“. Im Menü „Rangliste“ ansehen. In der Historie nach „Wertung“ filtern.",
-      "why": "Ben wollte ein spielübergreifendes Ranking, das mit wenigen und vielen Spielern fair bleibt, mit der Zeit langsamer wird und nicht inflationiert.",
-      "details": [
-        "Start 1000 Punkte. Sieg gegen einen Gleichen bringt am Anfang +32, nach 50 Spielen +10, später +8 (Elo, K fällt mit der Spielzahl).",
-        "Platzierung: 5 Ranked-Spiele, bis dahin „Platzierung n/5“ statt Rang.",
-        "Dasselbe Paar: höchstens 3 gewertete Ranked-Spiele in 24 Stunden, weitere zählen nicht; der Hinweis steht bei der Auswahl.",
-        "Suche: Punkte-Fenster ±100, alle 10 s +50, nach 60 s jeder Gegner.",
-        "Bot, Tutorial, Gast und Einladungslink ändern nie Punkte. Der Raum erfährt „ranked“ nur von der Lobby, nie vom Browser.",
-        "Admin-Seite: Abschnitt „Rangliste“, Konten aus der Rangliste nehmen rechnet alle Punkte ohne deren Spiele neu.",
-        "Noch nicht dabei: Aufgeben-Knopf mit Bestätigung, Sieg bei Trennung nach 1 Minute, Server-Disconnect nicht werten, Punkteänderung auf der Endseite."
-      ],
-      "commits": [
-        {
-          "sha": "b821e6f",
-          "text": "Rangpunkte (public/rank.js), Ranked-Suche in der Lobby, Wertung im Raum, Leaderboard-Seite, Nachrechnen aus den bisherigen Spielen, Admin-Sperre, Tests."
-        },
-        {
-          "sha": "361e9e2",
-          "text": "Ranked ohne Tageslimit je Paar"
-        }
-      ],
-      "history": [
-        {
-          "id": "ranking-paarlimit",
-          "version": 420,
-          "theme": "Spielmodus",
-          "icon": "🏆",
-          "title": "Ranked: kein Tageslimit gegen dasselbe Konto",
-          "what": "Gegen denselben Spieler zählt jedes Ranked-Spiel, auch das vierte am Tag. Jede Wiederholung zählt nur halb so viel wie die davor.",
-          "try": "Zwei Konten spielen mehr als dreimal hintereinander Ranked gegeneinander: das vierte Spiel wird wieder gewertet, mit einem Achtel der Punkte.",
-          "why": "Die Spielerbasis ist noch zu klein für ein Limit je Paar.",
-          "details": [
-            "Das Limit von 3 Spielen je Paar und 24 Stunden ist weg.",
-            "Das Gewicht halbiert sich weiter mit jeder Wiederholung (1, 1/2, 1/4, 1/8, …).",
-            "Texte im Ranked-Menü und in der Rangliste angepasst."
-          ],
-          "commits": [
-            {
-              "sha": "361e9e2",
-              "text": "Ranked ohne Tageslimit je Paar"
-            }
-          ]
-        }
-      ]
-    },
-    {
       "id": "hq-modus",
-      "status": "test",
-      "version": 417,
+      "status": "live",
+      "version": 423,
       "theme": "Optionen",
       "icon": "✨",
       "title": "High-Quality-Modus",
@@ -4797,7 +4149,7 @@
         },
         {
           "id": "aaa-grafik",
-          "version": 417,
+          "version": 423,
           "theme": "Optionen",
           "icon": "🎬",
           "title": "HQ-Modus: Effekte und Grafik-Menü",
@@ -4827,8 +4179,187 @@
       ]
     },
     {
+      "id": "luftverkehr-ausweichen",
+      "status": "live",
+      "version": 369,
+      "theme": "Gefecht",
+      "icon": "plane",
+      "title": "Flugzeuge weichen einander aus",
+      "what": "Bomber, Hubschrauber und Drohnen schauen einige Sekunden voraus (Bomber 9 s) und drehen rechtzeitig weg, wenn sie sonst zu dicht aneinander vorbeikämen. Das gilt auch für eigene Flugzeuge. Bei Frontalkurs drehen beide zur selben Seite wie beim Rechtsfahrgebot, so dass sie sich trennen.",
+      "try": "Zwei Bomber (oder Bomber und Hubschrauber) auf Gegenkurs schicken: sie schwenken früh aus und fliegen mit Abstand aneinander vorbei.",
+      "why": "Bene: Flugzeuge müssen einander rechtzeitig ohne Kollision ausweichen können.",
+      "details": [
+        "airAvoid in sim.js, aufgerufen aus roll()",
+        "Gelandete oder rollende Bomber zählen nicht",
+        "Test: test/air-avoid.test.ts",
+        "Nicht im Spiel angesehen"
+      ],
+      "commits": [
+        {
+          "sha": "dd9368b",
+          "text": "Flugzeuge weichen einander aus"
+        }
+      ]
+    },
+    {
+      "id": "leichter-bot-dummy",
+      "status": "live",
+      "version": 369,
+      "theme": "Bot",
+      "icon": "robot",
+      "title": "Leichter Bot ist ein Dummy zum Lernen",
+      "what": "Der leichte Bot gibt nur noch etwa ein Drittel seines Geldes pro Welle aus (vorher 85 %), hält höchstens 8 Plätze im Dauerauftrag, stellt höchstens 2 Arbeiter ein und kauft nur billige Infanterie (keine Fahrzeuge, Hubschrauber oder Artillerie mehr).",
+      "try": "Gegen den leichten Bot spielen: er schickt deutlich weniger und schwächere Einheiten und ist einfach zu schlagen.",
+      "why": "Bene: der leichte Bot muss viel leichter zu spielen sein, ein Dummy zum Lernen.",
+      "details": [
+        "spend 0,85 → 0,3, cap 8, workers 8 → 2",
+        "Mittel, schwer und sehr schwer unverändert",
+        "Nicht im Spiel gespielt"
+      ],
+      "commits": [
+        {
+          "sha": "dd9368b",
+          "text": "Leichter Bot ist ein Dummy zum Lernen"
+        }
+      ]
+    },
+    {
+      "id": "sanitaets-lkw-tier2",
+      "status": "live",
+      "version": 369,
+      "theme": "Balance",
+      "icon": "cross",
+      "title": "Sanitäts-LKW: Tier II, 150.000 $",
+      "what": "Der Sanitäts-LKW von Terra Firma ist jetzt eine Tier-II-Karte und kostet 150.000 $ statt 100.000 $. Mikrochips braucht er weiterhin keine.",
+      "try": "Terra Firma: Karte des Sanitäts-LKW sitzt jetzt bei Tier II, Preis 150.000 $.",
+      "why": "Bene: Sanitäts-LKW in Tier II, Kosten 150k.",
+      "details": [
+        "TIER.med 1 → 2, UNITS.med.c 100000 → 150000",
+        "Tests angepasst"
+      ],
+      "commits": [
+        {
+          "sha": "dd9368b",
+          "text": "Sanitäts-LKW: Tier II, 150.000 $"
+        }
+      ]
+    },
+    {
+      "id": "briefing-flackern",
+      "status": "live",
+      "version": 371,
+      "theme": "Optik",
+      "icon": "bug",
+      "title": "Lagebriefing: kein weißes Aufflackern mehr",
+      "what": "Im Lagebriefing am Ende (Abspann) flackerte das Bild stark weiß auf. Ursache: Die orangen Blitzlichter von Schüssen und Explosionen leuchteten das matte graue Modell bei jedem Schuss aus. Sie sind jetzt aus, solange die Modellansicht gezeichnet wird.",
+      "try": "Ein Gefecht bis zum Ende spielen und im Abspann das Lagebriefing ansehen: das Modell bleibt ruhig grau, auch wenn Einheiten feuern oder explodieren.",
+      "why": "Bene: Grafikbug mit starkem weißem Flackern im Briefing.",
+      "details": [
+        "sim-view.js: Intensität der LIGHTS auf 0 während draw()",
+        "Ursache aus dem Code geschlossen, nicht am Bild bestätigt: bitte prüfen, ob das Flackern weg ist"
+      ],
+      "commits": [
+        {
+          "sha": "40313c8",
+          "text": "Lagebriefing: kein weißes Aufflackern mehr"
+        }
+      ]
+    },
+    {
+      "id": "menue-tester-hinweis",
+      "status": "live",
+      "version": 373,
+      "theme": "Menü",
+      "icon": "info",
+      "title": "Hauptmenü: Hinweis an Tester",
+      "what": "Im Hauptmenü steht unter „Discord-Server beitreten“ ein kurzer Hinweis: Danke fürs Testen, wer zum ersten Mal spielt, soll das Tutorial machen und danach gegen einen leichten Bot spielen. Gruß von Ben & Benedict. Deutsch und Englisch.",
+      "try": "Hauptmenü öffnen und nach unten scrollen: der Text steht klein und mittig unter dem Discord-Knopf.",
+      "why": "Bene: ein Willkommenshinweis für Tester.",
+      "details": [
+        "Text und Gruß in public/start.js (de/en), Stil .st-note in start.css",
+        "Im Browser geprüft (Desktop-Breite)"
+      ],
+      "commits": [
+        {
+          "text": "Hauptmenü: Hinweis an Tester"
+        }
+      ]
+    },
+    {
+      "id": "fraktionen-spielstil",
+      "status": "live",
+      "version": 390,
+      "theme": "Menü",
+      "icon": "info",
+      "title": "Neue Spielstil-Beschreibungen der Fraktionen",
+      "what": "Die Spielstil-Sätze der vier Fraktionen in der Fraktionsauswahl und im Einheitenmenü sind neu: Terra Firma „solider Allrounder, einsteigerfreundlich, hochtechnologisiert und rohstoffintensiv“, Drogenkartell „schnelle, billige Einheiten, früh Geld horten, abhängig von Stadtkontrolle“, Krasny Vektor „schwere Fahrzeuge, rohe Feuerkraft, alles rollt, solange das Öl fließt“, Rebellen „taktisch, infanterielastig, Gegner überlisten“. Deutsch und Englisch.",
+      "try": "Fraktionsauswahl und Einheitenmenü öffnen: bei jeder Fraktion steht der neue Spielstil-Satz.",
+      "why": "Bene: neue Beschreibungen der Spielstile.",
+      "details": [
+        "LORE in public/factions.js, nur der Spielstil-Satz ersetzt, die Mechanik-Beschreibung bleibt",
+        "Nicht im Browser geprüft"
+      ],
+      "commits": [
+        {
+          "sha": "cd236aa",
+          "text": "Neue Spielstil-Beschreibungen der Fraktionen"
+        },
+        {
+          "sha": "0c53683",
+          "text": "Spielstil fett, eine Leerzeile Abstand"
+        },
+        {
+          "sha": "ae0a540",
+          "text": "Fraktionstexte größer, fett nur beim Spielstil"
+        }
+      ],
+      "history": [
+        {
+          "id": "fraktionen-spielstil-2",
+          "version": 379,
+          "theme": "Menü",
+          "icon": "info",
+          "title": "Spielstil fett, eine Leerzeile Abstand",
+          "what": "In der Fraktionsauswahl und im Einheitenmenü steht der Spielstil-Satz jetzt fett, mit einer Leerzeile Abstand zur Beschreibung der Fraktion.",
+          "try": "Fraktionsauswahl und Einheitenmenü öffnen: Beschreibung, Leerzeile, dann „Spielstil: …“ in Fett.",
+          "why": "Bene: Beschreibung und Spielstil besser formatieren.",
+          "details": [
+            "loreHtml in factions.js teilt am Wort „Spielstil“/„Playstyle“",
+            "Im Einheitenmenü im Browser geprüft, die Fraktionsauswahl nicht"
+          ],
+          "commits": [
+            {
+              "sha": "0c53683",
+              "text": "Spielstil fett, eine Leerzeile Abstand"
+            }
+          ]
+        },
+        {
+          "id": "fraktionen-spielstil-3",
+          "version": 390,
+          "theme": "Menü",
+          "icon": "info",
+          "title": "Fraktionstexte größer, fett nur beim Spielstil",
+          "what": "Die Beschreibungen in der Einheitenübersicht und in der Fraktionsauswahl sind etwas größer. Hervorgehobene Wörter (z. B. „+10 % Lebenspunkte“) sind nicht mehr fett, nur noch farbig; fett bleibt allein der Spielstil-Satz.",
+          "try": "Hauptmenü, Einheiten öffnen und eine Fraktions-Spalte lesen; ebenso bei der Fraktionswahl vor dem Match.",
+          "why": "Bene: besser lesbar, ruhigeres Bild.",
+          "details": [
+            "Einheitenübersicht 12 auf 14,5 px (start.css)",
+            "Fraktionswahl 12–15 auf 14–18 px, in niedrigen Fenstern 13 und 15 px (pick.css)",
+            "Im Einheitenmenü im Browser geprüft, die Fraktionswahl nicht"
+          ],
+          "commits": [
+            {
+              "sha": "ae0a540",
+              "text": "Fraktionstexte größer, fett nur beim Spielstil"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "wegfindung-zielwahl",
-      "status": "test",
+      "status": "live",
       "version": 400,
       "theme": "Spielgefühl",
       "icon": "🧭",
@@ -4877,8 +4408,266 @@
       ]
     },
     {
+      "id": "radio-krasny-01",
+      "status": "live",
+      "version": 387,
+      "theme": "Ton",
+      "icon": "music",
+      "title": "Radio: Krasny 01, Urheber CRIMEPAYS97",
+      "what": "Neuer Titel „Krasny 01“ im Radio (oben rechts), nach Frenemies in der Reihenfolge. Bei allen Titeln steht jetzt „CRIMEPAYS97“ als Urheber (Tooltip am Titelnamen).",
+      "try": "Im Spiel das Radio mit „Nächster Titel“ weiterschalten bis „Krasny 01“; mit der Maus über den Titelnamen fahren: „CRIMEPAYS97 – Krasny 01“.",
+      "why": "Bene: neuer Soundtrack-Titel, Urheber überall CRIMEPAYS97.",
+      "details": [
+        "Datei public/audio/krasny-01.mp3 (118 s, MP3 wie geliefert)",
+        "Lautstärke per RMS an den Main Theme angeglichen (Gain 0,93, im Browser gemessen)",
+        "Titelliste und Urheber in public/music.js",
+        "Nicht im Spiel angehört, nur Laden und Pegel geprüft"
+      ],
+      "commits": [
+        {
+          "sha": "3dae4cd",
+          "text": "Radio: Krasny 01, Urheber CRIMEPAYS97"
+        }
+      ]
+    },
+    {
+      "id": "erpresser-anzeige-5s",
+      "status": "live",
+      "version": 426,
+      "theme": "Kartell",
+      "icon": "money",
+      "title": "Erpresser: Geld-Anzeige alle 5 Sekunden",
+      "what": "Das grüne „+N“ über dem Schutzgelderpresser erscheint nicht mehr jede Sekunde mit +500, sondern alle 5 Sekunden als Summe dieser 5 Sekunden (+2.500). Das Einkommen selbst bleibt bei 500 $/s und wird weiter jede Sekunde gebucht.",
+      "try": "Als Kartell einen Erpresser an ein eigenes Haus schicken: alle 5 Sekunden steigt über ihm ein „+2.500“ auf; die Einnahmen/s oben zeigen weiter +500 je Erpresser.",
+      "why": "Bene: weniger Zahlen-Geflimmer, nur die Anzeige ändert sich.",
+      "details": [
+        "Nur Darstellung: Schwelle in extortPay (houses.js, EXT_SHOW 5 s)",
+        "Rechnung: 5 s × 500 $/s = 2.500; Bene nannte 1.500, das passt nicht zu 500 $/s, darum steht die echte Summe da (leicht zu ändern)",
+        "Test kartellboss-ui angepasst"
+      ],
+      "commits": [
+        {
+          "sha": "c979755",
+          "text": "Erpresser: Geld-Anzeige alle 5 Sekunden"
+        },
+        {
+          "sha": "cc07bac",
+          "text": "Erpresser 100 statt 120 HP"
+        },
+        {
+          "sha": "e0812d8",
+          "text": "Erpresser 200 $/s statt 500"
+        },
+        {
+          "sha": "5e0e10f",
+          "text": "Erpresser 250 $/s, Anzeige alle 4 s"
+        }
+      ],
+      "history": [
+        {
+          "id": "erpresser-anzeige-5s-2",
+          "version": 391,
+          "theme": "Kartell",
+          "icon": "money",
+          "title": "Erpresser 100 statt 120 HP",
+          "what": "Der Schutzgelderpresser (Kartell) hat nur noch 100 Lebenspunkte statt 120.",
+          "try": "Als Kartell einen Erpresser bestellen und auf den Gegner schießen lassen: er fällt etwas schneller; im Einheitenmenü steht Leben 100.",
+          "why": "Bene: der Erpresser soll empfindlicher sein.",
+          "details": [
+            "hp 100 in UNITS.erp (sim.js)"
+          ],
+          "commits": [
+            {
+              "sha": "cc07bac",
+              "text": "Erpresser 100 statt 120 HP"
+            }
+          ]
+        },
+        {
+          "id": "erpresser-anzeige-5s-3",
+          "version": 420,
+          "theme": "Kartell",
+          "icon": "money",
+          "title": "Erpresser kassiert 200 statt 500 $/s",
+          "what": "Der Schutzgelderpresser bringt an einem eroberten Haus nur noch 200 $/s statt 500 $/s. Das grüne „+N“ über ihm zeigt damit alle 5 Sekunden +1.000.",
+          "try": "Als Kartell einen Erpresser an ein eigenes Haus schicken: alle 5 Sekunden steigt über ihm ein „+1.000“ auf; die Einnahmen/s oben steigen um 200 je Erpresser.",
+          "why": "Bene: der Erpresser war zu stark.",
+          "details": [
+            "EXT.rate 200 in sim.js; die Anzeige rechnet Rate × 5 s",
+            "Von der KI mitskaliert: Erpresserring 280 statt 700 $/s, Pax Mafiosa 400 statt 1.000 $/s",
+            "Kartentexte angepasst"
+          ],
+          "commits": [
+            {
+              "sha": "e0812d8",
+              "text": "Erpresser 200 $/s statt 500"
+            }
+          ]
+        },
+        {
+          "id": "erpresser-anzeige-5s-4",
+          "version": 426,
+          "theme": "Kartell",
+          "icon": "money",
+          "title": "Erpresser 250 $/s, +1.000 alle 4 Sekunden",
+          "what": "Der Schutzgelderpresser kassiert 250 $/s, das grüne „+N“ über ihm erscheint alle 4 Sekunden als +1.000.",
+          "try": "Als Kartell einen Erpresser an ein eigenes Haus schicken: alle 4 Sekunden steigt „+1.000“ auf.",
+          "why": "Bene: Grundwert 250 $/s.",
+          "details": [
+            "EXT.rate 250, EXT_SHOW 4",
+            "Von der KI mitskaliert: Erpresserring 350, Pax Mafiosa 500 $/s"
+          ],
+          "commits": [
+            {
+              "sha": "5e0e10f",
+              "text": "Erpresser 250 $/s, Anzeige alle 4 s"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "artillerie-ton",
+      "status": "live",
+      "version": 398,
+      "theme": "Ton",
+      "icon": "sound",
+      "title": "Artillerie: Abschuss, Pfeifen und Knall",
+      "what": "Die Artilleriestellung hat neue Geräusche aus einer echten Aufnahme: beim Abschuss der Plopp des Rohrs, dann das Pfeifen des fallenden Geschosses, das genau mit dem Einschlag endet, und im Moment des Einschlags der laute Knall.",
+      "try": "Eine Artilleriestellung (oder Dachstellung) feuern lassen und die Kamera nah halten: Plopp, Pfeifen, Knall auf der Explosion. Luftschlag-Einschläge klingen wie vorher.",
+      "why": "Bene: Artillerie soll echt klingen, der Knall muss zur Explosion passen.",
+      "details": [
+        "Datei public/audio/mortar.mp3 (245 KB, aus der Aufnahme ab ca. 9 s geschnitten), Modul public/mortar-sfx.js",
+        "Der Knall spielt beim Einschlag-Ereignis, das Pfeifen endet nach der Flugzeit des Geschosses; ist die Flugzeit kürzer als das Pfeifen, setzt es mittendrin ein",
+        "Knall-Beginn wird im geladenen Ton gesucht; im Offline-Test lag er innerhalb von etwa 50 ms am vorgesehenen Zeitpunkt",
+        "Pegel nach Gehör geschätzt, im Spiel nicht angehört"
+      ],
+      "commits": [
+        {
+          "sha": "27c0a4c",
+          "text": "Artillerie: Abschuss, Pfeifen und Knall"
+        },
+        {
+          "sha": "eb7bf27",
+          "text": "Echtes Schussgeräusch der Artillerie"
+        },
+        {
+          "sha": "77d1f8b",
+          "text": "Artillerie viel lauter"
+        },
+        {
+          "sha": "89d9600",
+          "text": "Uzi wesentlich leiser, Artillerie etwas lauter"
+        }
+      ],
+      "history": [
+        {
+          "id": "artillerie-ton-2",
+          "version": 395,
+          "theme": "Ton",
+          "icon": "sound",
+          "title": "Echtes Schussgeräusch der Artillerie",
+          "what": "Der Abschuss der Artillerie klingt jetzt nach einer echten Aufnahme eines Geschützschusses (statt des Plopps aus der ersten Aufnahme). Pfeifen und Knall am Einschlag bleiben.",
+          "try": "Eine Artilleriestellung feuern lassen: lauter Schuss, dann Pfeifen, dann der Knall auf dem Einschlag.",
+          "why": "Bene: die zweite Aufnahme ist das eigentliche Schussgeräusch.",
+          "details": [
+            "Datei public/audio/mortar-shot.mp3 (157 KB, erster Schuss der Aufnahme, 3,9 s)",
+            "Beginn des Schusses wird im geladenen Ton gesucht; Offline-Test grün, Pegel (0,8) nach Gehör geschätzt, im Spiel nicht angehört"
+          ],
+          "commits": [
+            {
+              "sha": "eb7bf27",
+              "text": "Echtes Schussgeräusch der Artillerie"
+            }
+          ]
+        },
+        {
+          "id": "artillerie-ton-3",
+          "version": 397,
+          "theme": "Ton",
+          "icon": "sound",
+          "title": "Artillerie viel lauter",
+          "what": "Abschuss, Pfeifen und Knall der Artillerie sind etwa doppelt so laut. Das Uzi-Geräusch (Hoodlum, Narco-Pickup) ist etwas leiser (Pegel 0,75 auf 0,55).",
+          "try": "Artillerie und Hoodlums gleichzeitig feuern lassen und die Lautstärken vergleichen.",
+          "why": "Bene: Artillerie ging unter, die Uzi war zu laut.",
+          "details": [
+            "Abschuss 0,8 auf 1,6, Pfeifen 1,4 auf 2,8, Knall 0,75 auf 1,5 (game.js)",
+            "Der Master-Kompressor fängt Spitzen ab; im Spiel nicht angehört"
+          ],
+          "commits": [
+            {
+              "sha": "77d1f8b",
+              "text": "Artillerie viel lauter"
+            }
+          ]
+        },
+        {
+          "id": "artillerie-ton-4",
+          "version": 398,
+          "theme": "Ton",
+          "icon": "sound",
+          "title": "Uzi wesentlich leiser, Artillerie etwas lauter",
+          "what": "Ersetzt die vorige Lautstärke-Änderung: Die Artillerie ist nur etwa 25 % lauter als zuerst (Abschuss 1, Pfeifen 1,75, Knall 0,95), das Uzi-Geräusch (Hoodlum, Narco-Pickup) ist wesentlich leiser (Pegel 0,75 auf 0,3).",
+          "try": "Artillerie und Hoodlums gleichzeitig feuern lassen: die Uzi darf nicht mehr übertönen.",
+          "why": "Bene: Uzi zu laut, Artillerie nur ein bisschen lauter; die vorige Anweisung ist verworfen.",
+          "details": [
+            "Werte in game.js; im Spiel nicht angehört"
+          ],
+          "commits": [
+            {
+              "sha": "89d9600",
+              "text": "Uzi wesentlich leiser, Artillerie etwas lauter"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "zar-umbenennung-ton",
+      "status": "live",
+      "version": 396,
+      "theme": "Krasny Vektor",
+      "icon": "tank",
+      "title": "Zarewitsch heißt jetzt Zar, neues Schussgeräusch",
+      "what": "Der Kampfpanzer „Zarewitsch“ von Krasny Vektor heißt jetzt „Zar“ (Karte, Einheitenübersicht, Statistik, Admin-Seite, Texte). Er hat ein neues Schussgeräusch aus einer echten Panzerkanonen-Aufnahme; die anderen Panzer klingen wie vorher.",
+      "try": "Als Krasny Vektor einen Zar bestellen: Der Name steht auf Karte und im Einheitenmenü; sein Schuss klingt nach der neuen Aufnahme.",
+      "why": "Bene: kürzerer Name, eigener Klang für den Zar.",
+      "details": [
+        "Nur der Anzeigename ändert sich, der Schlüssel zar bleibt",
+        "Datei public/audio/zar-shot.mp3 (190 KB), Modul public/zar-sfx.js; Beginn des Schusses wird im Ton gesucht (Offline-Test: Start auf 10 ms genau)",
+        "Pegel (0,85) nach Gehör geschätzt, im Spiel nicht angehört"
+      ],
+      "commits": [
+        {
+          "sha": "88799df",
+          "text": "Zarewitsch heißt jetzt Zar, neues Schussgeräusch"
+        }
+      ]
+    },
+    {
+      "id": "luftschlag-radius",
+      "status": "live",
+      "version": 399,
+      "theme": "Taktik",
+      "icon": "strike",
+      "title": "Luftschlag: Schadensradius +50 %",
+      "what": "Jedes Geschoss des Luftschlags trifft in einem um die Hälfte größeren Umkreis (83 statt 55). Zielkreis, Zahl der Geschosse (40) und Schaden (200) bleiben.",
+      "try": "Luftschlag auf eine Gruppe Soldaten setzen: Einheiten am Rand des Zielkreises, die vorher knapp verschont blieben, werden jetzt eher getroffen.",
+      "why": "Bene: der Luftschlag soll mehr treffen.",
+      "details": [
+        "STRIKE.splash 55 auf 83 (sim.js); „Schadensradius“ als Radius, in dem ein Geschoss schadet, gelesen, nicht als Zielkreis (230)",
+        "Soll stattdessen der Zielkreis um 50 % wachsen, ist es STRIKE.r (230 auf 345); dann sind die 40 Geschosse dünner verteilt"
+      ],
+      "commits": [
+        {
+          "sha": "e1492d6",
+          "text": "Luftschlag: Schadensradius +50 %"
+        }
+      ]
+    },
+    {
       "id": "neuigkeiten-menue",
-      "status": "test",
+      "status": "live",
       "version": 400,
       "theme": "Menü",
       "icon": "📰",
@@ -4900,8 +4689,219 @@
       ]
     },
     {
+      "id": "mosquito-minigun",
+      "status": "live",
+      "version": 411,
+      "theme": "Einheiten",
+      "icon": "unit",
+      "title": "Mosquito: Minigun-Ton, 15 Schuss/s, Warmlaufen",
+      "what": "Die Minigun des Mosquito hat eine echte Aufnahme als Geräusch. Sie feuert jetzt 15 Schuss pro Sekunde mit 5 Schaden (vorher 20 mit 3,75): dieselben 75 Schaden pro Sekunde, passend zum Rhythmus des Tons. Neu: Die Minigun muss warmlaufen. Beim ersten Schuss und wenn zwischen zwei Zielen mehr als 3 Sekunden liegen, dauert es 1,5 Sekunden, bis sie wirklich feuert. Die Läufe drehen sich dabei schon, dazu surrt das Anlaufen.",
+      "try": "Einen Mosquito gegen Infanterie schicken: erst Surren und drehende Läufe (1,5 s), dann die Salve, nach dem letzten Schuss läuft sie aus. Gleich das nächste Ziel (unter 3 s später): kein neues Anlaufen. Der DIY-Hubschrauber der Rebellen bleibt wie er war.",
+      "why": "Bene: eine Minigun muss warmlaufen, und Ton und Feuerrate sollen zusammenpassen.",
+      "details": [
+        "Feuerrate 20/s auf 15/s (jeder 4. Tick), Schaden 3,75 auf 5: Schadensrate unverändert 75/s",
+        "Warmlaufen 1,5 s (MINI in sim.js): beim ersten Mal und nach mehr als 3 s ohne Ziel in Reichweite",
+        "Ton: Anlauf, Salve in der Schleife, Ausklang (mini-sfx.js, zwei kurze Mp3-Dateien); Pegel nach Gehör geschätzt",
+        "Nur im Echtzeit-Spiel; der alte Rundenmodus bleibt unverändert"
+      ],
+      "commits": [
+        {
+          "sha": "19aa1c8",
+          "text": "Mosquito: Minigun-Ton, 15 Schuss/s, Warmlaufen"
+        },
+        {
+          "sha": "bdb8929",
+          "text": "Mosquito: Schwenkbereich 60°"
+        },
+        {
+          "sha": "a9a7690",
+          "text": "Mosquito: Schwenktempo halbiert, weich"
+        }
+      ],
+      "history": [
+        {
+          "id": "mosquito-schwenk",
+          "version": 410,
+          "theme": "Einheiten",
+          "icon": "tank",
+          "title": "Mosquito: Geschütz schwenkt 60°",
+          "what": "Turm und Minigun des Mosquito schwenken 60° insgesamt (30° je Seite). Liegt das Ziel weiter außerhalb, dreht die Wanne mit.",
+          "try": "Einen Mosquito gegen Gegner von der Seite antreten lassen: erst schwenkt nur der Turm, dann dreht die Wanne.",
+          "why": "Bene: der Mosquito-Turm bekommt einen Schwenkbereich von 60°.",
+          "details": [
+            "MINIG in sim.js, Turm dreht um u.go",
+            "60° als Gesamtbereich gelesen (±30°)"
+          ],
+          "commits": [
+            {
+              "sha": "bdb8929",
+              "text": "Schwenkbereich 60°"
+            }
+          ]
+        },
+        {
+          "id": "mosquito-schwenk-weich",
+          "version": 411,
+          "theme": "Einheiten",
+          "icon": "tank",
+          "title": "Mosquito: halbes Schwenktempo, weich",
+          "what": "Das Geschütz des Mosquito schwenkt nur noch halb so schnell, mit leichtem Anfahren und Abbremsen am Anfang und Ende.",
+          "try": "Mosquito gegen Ziele von der Seite: der Turm läuft gleichmäßig an und kommt sanft zum Stehen.",
+          "why": "Bene: Schwenkgeschwindigkeit halbieren, aber flüssig.",
+          "details": [
+            "MINIG.gun 1,1 rad/s, acc 4 rad/s²",
+            "Auch beim Zurückschwenken"
+          ],
+          "commits": [
+            {
+              "sha": "a9a7690",
+              "text": "Schwenktempo weich"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "einheitenmenue-offen",
+      "status": "live",
+      "version": 407,
+      "theme": "Oberfläche",
+      "icon": "menu",
+      "title": "Einheitenmenü startet ausgeklappt",
+      "what": "Die Einheiten-Leiste unten links im Spiel (Tier I bis IV zum Rekrutieren) ist beim Spielstart ausgeklappt. Ein Klick auf einen Tier-Knopf klappt sie weiter zu und wieder auf.",
+      "try": "Ein Spiel starten: alle vier Tier-Zeilen sind sofort offen.",
+      "why": "Bene: Standard soll ausgeklappt sein.",
+      "details": [
+        "unitsOpen startet mit true in game.js"
+      ],
+      "commits": [
+        {
+          "sha": "3d58869",
+          "text": "Einheitenmenü startet ausgeklappt"
+        }
+      ]
+    },
+    {
+      "id": "flaggen-designer",
+      "status": "live",
+      "version": 409,
+      "theme": "Oberfläche",
+      "icon": "flag",
+      "title": "Flaggen-Designer: eigene Flagge",
+      "what": "Im Hauptmenü gibt es den Flaggen-Designer: Du baust aus bis zu 20 Ebenen geometrischer Formen (skalieren, verzerren, drehen, Farbe, Deckkraft) ein eigenes Logo auf einer Fläche mit den Maßen der Spielflaggen, speicherst bis zu 5 Entwürfe und wählst einen fürs Spiel. Er erscheint auf den Fahnen deiner Basis und auf den Häusern, die du hältst. Der Gegner sieht deine Flagge und du seine.",
+      "try": "Hauptmenü, Flaggen-Designer öffnen, Formen setzen, Speichern und Im Spiel verwenden. Danach ein Spiel starten und ein paar Häuser einnehmen; im Mehrspieler sieht der andere deine Flagge.",
+      "why": "Bene: eigenes Logo wie der Emblem-Designer in Black Ops.",
+      "details": [
+        "flag-design.js, flag-designer.js, flag-skin.js",
+        "Nachricht flag im Raum, state.flags",
+        "Markise wird bei eigener Flagge zur Fahne"
+      ],
+      "commits": [
+        {
+          "sha": "209411f",
+          "text": "Flaggen-Designer: eigene Flagge"
+        },
+        {
+          "sha": "61f54a0",
+          "text": "Designer-Nachtrag: Reset, Undo/Redo, Banner gedreht"
+        }
+      ],
+      "history": [
+        {
+          "id": "flaggen-designer-2",
+          "version": 409,
+          "theme": "Oberfläche",
+          "icon": "flag",
+          "title": "Designer: Reset, Rückgängig, Banner gedreht",
+          "what": "Doppelklick auf einen Regler setzt ihn zurück; Rückgängig und Wiederholen (Knöpfe, Strg+Z, Strg+Y). Auf hochkantigen Bannern sitzt das Bild jetzt richtig: das ganze Bild um 90° im Uhrzeigersinn gedreht.",
+          "try": "Im Designer einen Regler ändern und doppelklicken, Strg+Z/Strg+Y. Im Spiel ein gehaltenes Haus mit Banner ansehen.",
+          "why": "Bene: beim Playtest stimmte hochkant die Position nicht.",
+          "details": [
+            "Undo bis 100 Schritte",
+            "Banner-Mapping im Shader"
+          ],
+          "commits": [
+            {
+              "sha": "61f54a0",
+              "text": "Designer-Nachtrag"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fraktions-hauptgebaeude",
+      "status": "live",
+      "version": 412,
+      "theme": "Basis",
+      "icon": "building",
+      "title": "Hauptgebäude für jede Fraktion",
+      "what": "Jede Basis hat ein eigenes Hauptgebäude, passend zur gewählten Fraktion: Terra Firma ein UNO-Hochhaus, Krasny Vektor zwei verspiegelte Glaszylinder nach dem Wagner-Center, das Kartell eine Hacienda mit Pool und Goons, die auf dem Anwesen patrouillieren, die Rebellen ein Tunnel im Erdhügel mit Sandsäcken, Kisten und Fässern davor. Reine Kulisse.",
+      "try": "Ein Spiel gegen den Bot mit je einer Fraktion starten und zur eigenen Basis zoomen: das Hauptgebäude steht hinter den Hofgebäuden, vor der Waffenfabrik. Alle vier sieht man auch in der Modell-Galerie.",
+      "why": "Bene: jede Fraktion soll ein eigenes Hauptgebäude haben.",
+      "details": [
+        "base-hq.js, Platz HQ_AT in rt.js",
+        "Fraktion wird an die Basis durchgereicht",
+        "Goons laufen Runden (animiert)",
+        "Maße und Ausstattung von der KI gewählt"
+      ],
+      "commits": [
+        {
+          "sha": "8b3e399",
+          "text": "Hauptgebäude für jede Fraktion"
+        }
+      ]
+    },
+    {
+      "id": "forschungsbaeume",
+      "status": "live",
+      "version": 419,
+      "theme": "Forschung",
+      "icon": "flask",
+      "title": "Forschungsbäume je Fraktion",
+      "what": "Jede Fraktion (Terra Firma, Kartell, Krasny Vektor, Rebellen) hat einen eigenen Forschungsbaum nach dem Konzept-PDF: drei Stufen (20/30/45 s), Voraussetzungen und eine endgültige Weiche kurz vor der Spitze. Der Baum öffnet sich groß per Klick auf das Hauptgebäude. Dazu die Balance-Änderungen: Gazprom 1 Mio mit Voraussetzung OPEC, Anwerbekampagne 500k für −15 %.",
+      "try": "Gegen den Bot starten, auf das eigene Hauptgebäude klicken: der Baum erscheint. Forschungszentrum bauen, Geld per Cheat geben, etwas erforschen und prüfen, dass die zweite Weichenspitze danach gesperrt ist. Aurora hat noch keinen Baum.",
+      "why": "Bene: Forschungs-Konzept je Fraktion umsetzen.",
+      "details": [
+        "research-tree.js (Daten und Regeln), research-view.js (Fenster)",
+        "Effekte in rt.js, sim.js, rt-cards.js, houses.js",
+        "Viele Texte und Zahlen ohne Vorgabe von der KI gewählt",
+        "Waffenfabrik mit drei Stufen (Ausbau 500.000 und 1.000.000 $); die Stufe schaltet Forschungen frei (Feuerleitrechner und Automatlader 1, ERA 2, Schwerer Stahl und Ölwalze 3); Tier-IV-Karten kosten je Stufe 10 % weniger Geld",
+        "Das Forschungszentrum ist gestrichen: geforscht wird im Baum des Hauptgebäudes, ohne Gebäude",
+        "Waffenfabrik und Flugplatz muss jede Fraktion erst kaufen: 250.000 $, Kartell und Rebellen 150.000 $; die Modelle erscheinen erst nach dem Kauf",
+        "Eigene Modelle für Kartell (getarnter Verpackungsbetrieb, großes Heli-Pad unter Tarnnetzen) und Rebellen (Schrott-Werkstatt, Sand-Flugplatz mit billigen Fliegern)",
+        "Luft-Forschungen brauchen den Flugplatz; beim Kartell brauchen Capo-Dekret, Pax Mafiosa und Narco-Junta das Drogenlabor"
+      ],
+      "commits": [
+        {
+          "sha": "5a4c375",
+          "text": "Forschungsbäume je Fraktion"
+        },
+        {
+          "sha": "1c2c10d",
+          "text": "Waffenfabrik als Gebäude, Voraussetzung für Panzer-Forschungen"
+        },
+        {
+          "sha": "b3372ec",
+          "text": "Waffenfabrik mit drei Stufen und Modellen"
+        },
+        {
+          "sha": "e39b644",
+          "text": "Fabrik-Rabatt auf Tier-IV-Karten"
+        },
+        {
+          "sha": "b55974a",
+          "text": "Waffenfabrik: drei Stufen, Modelle, Forschungs-Stufen, Tier-IV-Rabatt"
+        },
+        {
+          "sha": "35fb711",
+          "text": "Forschungszentrum gestrichen, Fabrik und Flugplatz kaufen, Modelle für Kartell und Rebellen"
+        }
+      ]
+    },
+    {
       "id": "sound-mixer",
-      "status": "test",
+      "status": "live",
       "version": 418,
       "theme": "Ton",
       "icon": "sound",
@@ -4932,8 +4932,8 @@
     },
     {
       "id": "grosser-tunnelausgang-spawnwahl",
-      "status": "test",
-      "version": 417,
+      "status": "live",
+      "version": 426,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Bis zu 3 große Tunnelausgänge, Spawn-Punkt wählbar",
@@ -4949,12 +4949,39 @@
         {
           "sha": "0fba481",
           "text": "Bis zu 3 große Tunnelausgänge, Klick wählt den Spawn-Punkt"
+        },
+        {
+          "sha": "1d0afac",
+          "text": "Basis als Spawn-Punkt wählbar (gemischt mit dem Reichweiten-Bonus +100)"
+        }
+      ],
+      "history": [
+        {
+          "id": "tunnelausgang-basis-waehlen",
+          "version": 426,
+          "theme": "Spielregeln",
+          "icon": "🫡",
+          "title": "Großer Tunnelausgang: zurück zur Basis wählbar",
+          "what": "Im Fenster eines großen Tunnelausgangs gibt es den Knopf „Aus der Basis spawnen“. Danach erscheinen Bestellungen wieder an der Basis, obwohl Ausgänge stehen.",
+          "try": "Als Rebellen einen großen Tunnelausgang bauen, anklicken, „Aus der Basis spawnen“ wählen und den nächsten Tick abwarten. Mit „Als Spawn-Punkt wählen“ geht es zurück.",
+          "why": "Bisher konnte man nur zwischen Ausgängen wechseln, nie zurück zur Basis.",
+          "details": [
+            "Neuer Knopf im Fenster jedes fertigen eigenen Ausgangs",
+            "Die Wahl bleibt, bis man wieder einen Ausgang wählt",
+            "Der Spawn-Pfeil an der Basis gilt dann wieder"
+          ],
+          "commits": [
+            {
+              "sha": "1d0afac",
+              "text": "Basis als Spawn-Punkt wählbar (gemischt mit dem Reichweiten-Bonus +100)"
+            }
+          ]
         }
       ]
     },
     {
       "id": "rebellen-reichweite-werte",
-      "version": 422,
+      "version": 426,
       "theme": "Spielregeln",
       "icon": "🫡",
       "title": "Rebellen: mehr Reichweite, mehr Schaden",
@@ -4966,7 +4993,12 @@
         "Guerillero 30 statt 20 Schaden, Heckenschütze 60 statt 40.",
         "Berittener Guerillero 110.000 statt 130.000 und 30 statt 20 Schaden (wie der Guerillero)."
       ],
-      "commits": [],
+      "commits": [
+        {
+          "sha": "1d0afac",
+          "text": "Reichweiten-Bonus der Rebellen +100 (gemischt mit der Basis-Wahl am Tunnelausgang)"
+        }
+      ],
       "history": [
         {
           "id": "rebellen-reichweite-werte",
@@ -4981,12 +5013,36 @@
             "Schaden 30 statt 20."
           ],
           "commits": []
+        },
+        {
+          "id": "rebellen-reichweite-100",
+          "version": 426,
+          "theme": "Spielregeln",
+          "icon": "🫡",
+          "title": "Rebellen: Bonus +100, Fahrzeuge +100 Grundreichweite",
+          "what": "Alle Einheiten der Rebellen schießen jetzt 100 weiter als ihr Grundwert, vorher 200. Die vier Fahrzeuge der Rebellen haben dafür 100 mehr Grundreichweite: Technical 800, Panzerkarre 900, Planierpanzer 1000, DIY-Helikopter 750.",
+          "try": "Als Rebellen einen Guerillero anklicken: Die Reichweite ist 100 höher als bei gleicher Waffe ohne Bonus.",
+          "why": "Ben fand +200 zu stark.",
+          "details": [
+            "Bonus +100 statt +200 für jede Rebellen-Einheit",
+            "Stellungen und andere Fraktionen bleiben unverändert",
+            "Texte in Fraktionswahl und Einheitenmenü nennen +100",
+            "Fahrzeuge der Rebellen: +100 Grundreichweite, mit Bonus also wie vorher",
+            "Von der KI gewählt: der DIY-Helikopter zählt als Fahrzeug, der Berittene Guerillero nicht; die Seiten-MGs der Panzerkarre bleiben bei 700"
+          ],
+          "commits": [
+            {
+              "sha": "1d0afac",
+              "text": "Reichweiten-Bonus der Rebellen +100 (gemischt mit der Basis-Wahl am Tunnelausgang)"
+            }
+          ]
         }
-      ]
+      ],
+      "status": "test"
     },
     {
       "id": "drogenlabor-splitter",
-      "status": "test",
+      "status": "live",
       "version": 424,
       "theme": "Kartell",
       "icon": "money",
@@ -5013,7 +5069,7 @@
     },
     {
       "id": "sicario",
-      "status": "test",
+      "status": "live",
       "version": 425,
       "theme": "Kartell",
       "icon": "ak47",

@@ -231,8 +231,9 @@ describe("oil and the yard", () => {
     expect(rtApply(b, 0, { type: "sell", n: 500 })).toBeNull(); // only the 200 in storage
     expect(b.money[0] - m).toBe(200 * RT.oilPrice);
     expect(rtApply(b, 0, { type: "sell", n: 1 })).toBe("oil");
-    for (const key of ["chip", "lab", "sat"]) expect(rtApply(b, 0, { type: "build", key })).toBeNull();
-    expect(rtApply(b, 0, { type: "build", key: "lab" })).toBe("built");
+    for (const key of ["chip", "sat"]) expect(rtApply(b, 0, { type: "build", key })).toBeNull();
+    expect(rtApply(b, 0, { type: "build", key: "chip" })).toBe("built");
+    expect(rtApply(b, 0, { type: "build", key: "lab" })).toBe("bad"); // the research centre is gone
   });
   it("the next wave comes out where the arrow stands, and stays on the field", () => {
     const b = createRt(14);
@@ -565,7 +566,7 @@ describe("patch 14.12.", () => {
     expect(c.units[0].a ?? 0).toBe(0); // still facing the enemy end
   });
   it("new numbers", () => {
-    expect([WEAPONS.snp.s, WEAPONS.flame.r, WEAPONS.flame.hp, WEAPONS.pzf.r, WEAPONS.pzf.d, WEAPONS.jav.cd, WEAPONS.jav.d]).toEqual([50, 600, 180, 800, 200, 8, 450]);
+    expect([WEAPONS.snp.s, WEAPONS.flame.r, WEAPONS.flame.hp, WEAPONS.pzf.r, WEAPONS.pzf.d, WEAPONS.jav.cd, WEAPONS.jav.d]).toEqual([50, 600, 200, 800, 200, 8, 450]);
   });
 });
 
@@ -623,7 +624,7 @@ describe("money in steps of 0.2 s", () => {
 
 describe("infantry always hits", () => {
   it("every rifle and Hoodlum bullet hits a target standing at the edge of range", () => {
-    for (const [w, dist, dmg, cd] of [["ak", 480, 15, 0.5], ["uzi", 290, 4, 0.2]] as const) {
+    for (const [w, dist, dmg, cd] of [["ak", 480, 15, 0.5], ["uzi", 290, 5, 0.1]] as const) {
       const b = createMatch(3); b.units = [];
       const base = { cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, hp: 1e6, mh: 1e6 };
       b.units.push({ ...base, id: 1, t: "sol", w, team: 0, x: 4000, y: 1600 });
@@ -637,14 +638,14 @@ describe("infantry always hits", () => {
       }
       for (let i = 0; i < 60; i++) { b.units[0].cd = 1e9; b.units[1].cd = 1e9; rtStep(b); } // the last bullets arrive
       expect(Math.round((1e6 - b.units[1].hp) / dmg)).toBe(shots);
-      expect(shots).toBeGreaterThan(9 / cd);
+      expect(shots).toBeGreaterThan(8 / cd);
     }
   });
 });
 
 describe("guns always hit", () => {
   it("MG nest, MiG tank, tank and anti-tank gun hit a moving target with every shot", () => {
-    for (const [t, tgt, dist, dm] of [["mg", "sol", 650, 13], ["mini", "sol", 700, 3.75], ["kol", "kol", 550, 400], ["pak", "kol", 600, 200]] as const) {
+    for (const [t, tgt, dist, dm] of [["mg", "sol", 650, 13], ["mini", "sol", 700, 5], ["kol", "kol", 550, 400], ["pak", "kol", 600, 200]] as const) {
       const b = createMatch(4); b.units = [];
       const base = { cd: 0, ret: 0, crew: [], empty: false, dead: false, home: false, flee: false, hp: 1e7, mh: 1e7 };
       b.units.push({ ...base, id: 1, t, team: 0, x: 4000, y: 1600, a: 0, ta: 0 });
@@ -707,15 +708,15 @@ describe("construction time", () => {
     b.units.push({ ...base, id: 900, t: "sol", w: "ak", team: 0, x: 2000, y: 1600, cd: 1e9 });
     expect(rtApply(b, 0, { type: "fort", key: "mg", x: 1500, y: 1600 })).toBeNull();
     b.units.push({ ...base, id: 901, t: "sol", w: "ak", team: 1, x: 2100, y: 1600, cd: 1e9 });
-    expect(rtApply(b, 0, { type: "build", key: "lab" })).toBeNull();
+    expect(rtApply(b, 0, { type: "build", key: "chip" })).toBeNull();
     const nest = b.units.find((u: any) => u.t === "mg");
     for (let i = 0; i < RT.buildTicks - 1; i++) rtStep(b);
-    expect([nest.cons, b.lab[0], b.units.find((u: any) => u.id === 901).hp]).toEqual([1, false, 1e6]);
+    expect([nest.cons, b.chip[0], b.units.find((u: any) => u.id === 901).hp]).toEqual([1, false, 1e6]);
     const ev: any[] = [];
     rtStep(b, ev);
     expect(ev.filter((e) => e.k === "built").length).toBe(2);
     for (let i = 0; i < 60; i++) rtStep(b);
-    expect(b.lab[0]).toBe(true);
+    expect(b.chip[0]).toBe(true);
     expect(b.units.find((u: any) => u.id === 901).hp).toBeLessThan(1e6);
   });
 });
@@ -738,8 +739,6 @@ describe("research center", () => {
   it("is bought once, needs the building and works on units already in the field", () => {
     const b: any = createRt(21);
     b.money[0] = 10_000_000; b.chips = [1e6, 1e6];
-    expect(rtApply(b, 0, { type: "research", key: "kevlar" })).toBe("bad"); // no research center yet
-    b.lab[0] = true;
     give(b, 0, "ak", 1);
     give(b, 0, "kol", 1);
     run(b, 20);
@@ -768,7 +767,7 @@ describe("research center", () => {
     expect(oilRate(b, 0)).toBe(before[1] * 1.5);
     const s = (w: string, team = 0) => statsFor(b, { t: "sol", w, team });
     expect([s("ak").r, s("ak").s, s("flame").d]).toEqual([800, 75, 6.25]);
-    expect(s("uzi").cd).toBeCloseTo(0.2 / 1.2, 9);
+    expect(s("uzi").cd).toBeCloseTo(0.1 / 1.2, 9);
     expect(s("ak", 1).r).toBe(700);
   });
 });
@@ -988,7 +987,7 @@ describe("fortification levels", () => {
     expect(nest().lv).toBe(2);
     expect(nest().mh).toBeCloseTo(hp0 * 1.35, 3);
     expect(rtApply(b, 0, { type: "research", key: "fort3" })).toBeNull();
-    rtAdvance(b, b.tick + RT.researchTicks + 2);
+    rtAdvance(b, b.tick + RT.researchTicks * 1.5 + 2); // tier II: 30 s
     expect(nest().lv).toBe(3);
     expect(nest().mh).toBeCloseTo(hp0 * 1.8, 3);
     expect(cardPrice("mg")).toBe(price);

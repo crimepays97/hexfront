@@ -2,6 +2,8 @@
 // (drawUnit, mkbase, groundBase), so sizes stay exactly as they were. Units are in field
 // units; local x points forward, local y sideways, z is the height (as in bx()).
 import { PERF } from './perf.js';
+import { FLAGS } from './flag-skin.js';
+import { flagRect } from './flag-design.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { UNITS, H, Q, ART_EL } from './sim.js';
@@ -12,7 +14,10 @@ import { buildTigr } from './model-tigr.js';
 import { buildVostok } from './model-vostok.js';
 import { buildBtr } from './model-btr.js';
 import { buildLobster } from './model-lobster.js';
+import { WORKS_FACTIONS } from './research-tree.js';
+import { ALT_FACTORY, ALT_AIRFIELD } from './base-works-alt.js';
 import { buildFactory, buildAirfield, buildPad } from './base-military.js';
+import { buildHq, HQ } from './base-hq.js';
 import { AIRFIELD } from './sim.js';
 import { terrainH } from './terrain.js';
 import { buildTank, buildAmx } from './model-tank.js';
@@ -59,6 +64,13 @@ const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL = new THREE.CylinderGeometry(1, 1, 1, 14);
 // roof prism (ridge along the width axis) and pyramid: a box whose top face is pulled together, so it still merges with the other parts
 const PRISM = new THREE.BoxGeometry(1, 1, 1), PYR = new THREE.BoxGeometry(1, 1, 1);
+// a sandbag: a ball squared off towards a box (as in model-mgx.js), so bags lie flat on one another and still look filled
+const BAGGEO = (() => {
+  const geo = new THREE.SphereGeometry(0.5, 8, 5), p = geo.attributes.position, sq = (v, e) => Math.sign(v) * 0.5 * Math.pow(Math.min(1, Math.abs(v) * 2), e);
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, sq(p.getX(i), 0.5), sq(p.getY(i), 0.62), sq(p.getZ(i), 0.62));
+  geo.computeVertexNormals();
+  return geo;
+})();
 for (const [g, both] of [[PRISM, false], [PYR, true]]) {
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { p.setX(i, 0); if (both) p.setZ(i, 0); }
@@ -84,6 +96,7 @@ export function mat(col0, ghost) {
   let m = mats.get(key);
   if (!m) {
     m = new THREE.MeshLambertMaterial(col === 'vc' ? { vertexColors: true } : { color: col }); // 'vc': the colour comes from the vertices (merged parts)
+    m.userData.src = col0; // the colour as the model names it, before the desert tint (hq-base.js reads the material from it)
     if (ghost) { m.transparent = true; m.opacity = 0.5; m.depthWrite = false; }
     mats.set(key, m);
   }
@@ -111,6 +124,7 @@ export function kit(parent, ghost, dyn, force) {
       return m;
     },
     prism(lx, ly, L, Wd, z, h, col, da = 0) { const m = put(PRISM, lx, ly, z, L, Wd, h, col); m.position.y = (z + h / 2) * S; m.rotation.y = -da; return m; },
+    bag(lx, ly, L, Wd, z, h, col, da = 0) { const m = put(BAGGEO, lx, ly, z, L, Wd, h, col); m.position.y = (z + h / 2) * S; m.rotation.y = -da; return m; },
     pyr(lx, ly, L, Wd, z, h, col, da = 0) { const m = put(PYR, lx, ly, z, L, Wd, h, col); m.position.y = (z + h / 2) * S; m.rotation.y = -da; return m; },
     cyl(lx, ly, r, z, h, col) {
       const m = put(CYL, lx, ly, z, r, r, h, col);
@@ -410,7 +424,7 @@ export function poseUnit(m, u, t) {
     n.aim += Math.atan2(Math.sin(u.ang - n.aim), Math.cos(u.ang - n.aim)) * (1 - Math.exp(-dt * 12));
     n.base.rotation.y = u.ang - home;
     n.tg.rotation.y = u.ang - n.aim;
-    n.gun.position.x = -(u.rc || 0) * 0.9 * S; // only the gun kicks back
+    n.S = S; n.gun.position.x = -(u.rc || 0) * 0.9 * S; // only the gun kicks back
   }
   if (d.tec) poseTechnical(d, u, t);
   else if (d.nar) poseNarco(d, u, t, m);
@@ -450,7 +464,7 @@ export function poseUnit(m, u, t) {
   if (d.rg) d.rg.rotation.y = -t / 35;
   if (d.tr) d.tr.rotation.z = t / 25;
   if ((u.t === 'mini' || u.t === 'dhe') && d.gun) { // the minigun: barrels turn while it fires; raised for an aircraft, level for ground targets (the helicopter's looks down at the ground)
-    if ((u.rc || 0) > 0.02) d.spin.rotation.x = t / 30;
+    if ((u.rc || 0) > 0.02 || (u.spn || 0) > 0.02) d.spin.rotation.x = t / 30; // also while it runs up and runs down (u.spn)
     const want = u.up && u.cd > 0 ? 0.45 : u.t === 'dhe' ? -0.12 : 0;
     d.gun.rotation.z += (want - d.gun.rotation.z) * 0.15;
   }
@@ -479,21 +493,21 @@ export const moduleAt = (name, team) => {
 // factories: level of each team's weapons factory, 0 = none; ecos: who has an economy building
 /** One yard building at level 1 for the picture on its card: the whole base plus where this site's pad lies (the camera clips the rest away). */
 export function siteModel(key) {
-  const { root } = buildBases(0, [1, 0], [true, false], [true, false], [true, false], [0, 0], [true, false]), air = key === 'air', { back, side } = air ? WORKS.airfield : YARD[key];
+  const { root } = buildBases(0, [1, 0], [true, false], [true, false], [true, false], [0, 0], [true, false]), air = key === 'air', { back, side } = air ? WORKS.airfield : key === 'fact' ? WORKS.factory : YARD[key];
   return { root, at: f2w(-back, H / 2 + side), half: (air ? 230 : 122) * S * YARD_SCALE };
 }
 export function buildBases(...args) {
   TINT = skin() === 'desert';
   try { return buildBasesInner(...args); } finally { TINT = false; }
 }
-function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, false], sat = [false, false], air = [0, 0], meth = [false, false]) {
+function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, false], sat = [false, false], air = [0, 0], meth = [false, false], facs = [null, null], fact = [0, 0], airB = [true, true]) {
   const root = new THREE.Group(), movers = []; // movers: the moving parts of the oil rigs (pump jacks, travelling block)
   const SAND = '#dfe6ec', SD = '#b9c4cd', CON = '#cfd8df', DK = '#4a5864', SL = '#93a1ad', WN = '#22313d', ACC = [current.own, current.enemy], CC = ['#c7d1d9', '#b4c0ca', '#d6dee4', '#a9b6c1', '#bec9d2'];
   for (const tm of [0, 1]) {
     const ang = tm ? Math.PI : 0, ca = Math.cos(ang), sa = Math.sin(ang), ax = tm ? W : 0, ay = H / 2, A = ACC[tm === ME ? 0 : 1];
     // small moving parts, created after baking (see below): flags that wave, rotors, blinking lights, flames, steam
     const fxOf = (g) => ({
-      flag: (x, y, z, len, hgt, dir = 0, phase = 0) => movers.push({ kind: 'flag', g, x, y, z, len, hgt, dir, phase, col: A }),
+      flag: (x, y, z, len, hgt, dir = 0, phase = 0) => movers.push({ kind: 'flag', g, x, y, z, len, hgt, dir, phase, col: A, team: tm }),
       rotor: (x, y, z, len, rate, shape = 'cross') => movers.push({ kind: 'rotor', g, x, y, z, len, rate, shape }),
       blink: (x, y, z, col2, phase = 0) => movers.push({ kind: 'blink', g, x, y, z, col2, phase }),
       pulse: (x, y, z, wd, hgt, col2, phase = 0) => movers.push({ kind: 'pulse', g, x, y, z, wd, hgt, col2, phase }),
@@ -646,7 +660,68 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       k.cyl(20, -30, 9, 71, 7, DK); k.box(16, 48, 24, 24, 71, 10, '#c9bf9f'); // roof vent and air conditioner
       for (const [x, y, c] of [[-48, 40, RUST], [-52, 56, '#3f6b3a'], [-46, 70, RUST]]) k.cyl(x, y, 9, 4, 22, c); // barrels
       for (const x of [-40, 40]) k.cyl(x, -112, 2, 4, 40, DK); k.box(0, -112, 90, 26, 44, 3, '#b9b19a'); // canopy over the front
+      // detail at the level of the other yard buildings (docs/packages/modell-ueberarbeitung.md, W2): running gear, fittings, the cooking place under the canopy, gas and chemicals
+      const TYRE = '#1c1c1e', HUB = '#8f8f88', GLASSW = '#bfe0d8', PROP = '#c8ccd0', YEL = '#d8b53a', BLUE = '#2f5f8a';
+      for (const s of [-1, 1]) {
+        for (const y of [-52, 48]) { k.box(s * 37.4, y, 1.2, 12, 9, 12, HUB); k.box(s * 38.2, y, 0.8, 4, 13, 4, DK); k.box(s * 34, y, 5, 30, 26, 3, '#cfc4a5'); } // hub caps and wheel arches
+        k.box(s * 34.4, -10, 0.8, 38, 38.5, 1.6, '#f3ead0'); k.box(s * 34.4, -10, 0.8, 38, 60, 1.6, '#f3ead0'); k.box(s * 34.4, 38, 0.8, 26, 38.5, 1.6, '#f3ead0'); k.box(s * 34.4, 38, 0.8, 26, 60, 1.6, '#f3ead0'); // window frames
+        k.box(s * 34.6, -19, 0.6, 12, 40.5, 19, '#c7b98e'); k.box(s * 34.6, 44, 0.6, 9, 40.5, 19, '#c7b98e'); // drawn curtains
+        k.box(s * 34.2, 0, 1, 150, 16, 2, RUST); k.box(s * 34.3, 62, 0.8, 16, 20, 9, RUST); // rust along the sill and a rust patch
+        k.box(s * 30, -100.5, 5, 2, 24, 5, '#f2eac4'); k.box(s * 30, 86.5, 5, 2, 30, 6, '#8e2a20'); // headlamps and tail lights
+        k.box(s * 20, 0, 3, 140, 9, 4, DK); // frame rails under the body
+      }
+      k.box(0, -101, 66, 4, 12, 6, '#8f8f88'); k.box(0, 87, 62, 4, 12, 6, '#8f8f88'); k.box(0, 89.4, 16, 1, 20, 7, '#e8e4d4'); // bumpers and number plate
+      k.box(35.8, -47, 1.2, 3, 32, 2, DK); k.box(40, -56, 8, 20, 8, 3, '#8f8f88'); k.box(46, -56, 6, 18, 3, 3, '#8f8f88'); // door handle, two steps
+      k.box(35.6, -56, 0.8, 12, 38, 11, WN); k.box(0, -99.6, 1.5, 4, 30, 18, '#d9cfb3'); // door window, windscreen post
+      for (const y of [-60, -20, 20, 60]) k.box(0, y, 60, 2.5, 71, 2, '#a89f84'); for (const x of [-27, 27]) k.box(x, 0, 2.5, 124, 72.5, 2, '#a89f84'); // roof rack
+      for (const y of [-58, -44]) { k.cyl(22, y, 6, 74.5, 16, PROP); k.cyl(22, y, 3, 90.5, 3, DK); } k.box(22, -51, 3, 20, 82, 2, DK); // two propane bottles strapped on the rack
+      k.box(-22, -56, 18, 26, 74.5, 9, BLUE); k.box(-22, -56, 19, 27, 83.5, 1.5, '#e8e4d4'); k.box(-20, -24, 16, 22, 74.5, 7, '#6b512c'); // plastic drum container and a crate on the rack
+      k.cyl(-14, 20, 9, 71, 4, DK); for (const z of [84, 98]) k.cyl(-14, 20, 7.8, z, 2, '#5a656d'); k.box(-14, 31, 1.5, 22, 96, 1.5, DK); k.box(-14, 42, 1.5, 1.5, 71, 26, DK); // chimney collar, clamps and a stay
+      for (let z = 20; z <= 62; z += 7) k.box(26, 86.6, 14, 1.2, z, 1.2, '#8f8f88'); for (const x of [19, 33]) k.box(x, 86.6, 1.2, 1.2, 14, 54, '#8f8f88'); // ladder at the rear
+      k.cyl(-30, 60, 7, 71, 1.5, '#d9dcd8'); k.cyl(-30, 60, 1.2, 71, 8, DK); // small dish on the roof
+      // under the canopy: the cooking table with glassware, a burner, crates and chairs
+      k.box(0, -118, 44, 14, 18, 2, '#8a6a3c'); for (const [x, y] of [[-20, -123], [20, -123], [-20, -113], [20, -113]]) k.box(x, y, 2, 2, 4, 14, '#6b512c'); // table
+      k.cyl(-12, -118, 4, 20, 7, GLASSW); k.cyl(-12, -118, 1.4, 27, 5, GLASSW); k.cyl(-2, -120, 3, 20, 5, '#9fd0e8'); k.cyl(-2, -120, 1.1, 25, 6, '#9fd0e8'); k.cyl(8, -116, 2.4, 20, 10, GLASSW); // flasks and a cylinder
+      k.box(15, -119, 8, 8, 20, 3, DK); k.cyl(15, -119, 3, 23, 5, '#b7bcc0'); k.box(-6, -116, 12, 1.2, 26, 1.2, PROP); // burner with a pot, a glass tube between the flasks
+      k.cyl(30, -116, 5, 4, 16, PROP); k.cyl(30, -116, 2, 20, 3, DK); k.box(24, -117, 10, 1.4, 16, 1.4, '#2a2a2a'); // gas bottle with its hose to the burner
+      for (const x of [-34, 36]) { k.box(x, -121, 10, 10, 4, 9, '#d9d6c8'); k.box(x * 1.14, -121, 1.6, 10, 13, 10, '#d9d6c8'); } // two plastic chairs
+      k.box(0, -112, 92, 28, 46.5, 1, BR); for (const x of [-40, 40]) k.box(x, -105, 2, 14, 43, 2, DK); // canopy edge strip and its struts to the camper
+      // the chemicals: more drums with lids and bands, canisters, sacks, a generator with its cable, a waste pit
+      for (const [x, y, c] of [[-48, 40, RUST], [-52, 56, '#3f6b3a'], [-46, 70, RUST]]) { k.cyl(x, y, 9.4, 25.5, 1.2, DK); k.cyl(x, y, 9.3, 11, 1.2, DK); k.cyl(x, y, 9.3, 18, 1.2, DK); } // lids and bands of the barrels
+      for (const [x, y, c] of [[-62, 26, BLUE], [-66, 44, BLUE], [-64, 84, YEL]]) { k.cyl(x, y, 8, 4, 20, c); k.cyl(x, y, 8.3, 23, 1.2, DK); }
+      k.cyl(-50, 92, 9, 4, 10, RUST); k.box(-50, 96, 12, 5, 4, 1.4, '#55602c'); // a tipped half drum and the spill beside it
+      for (const [x, y] of [[-48, 10], [-56, 4], [-50, -2]]) { k.box(x, y, 7, 5, 4, 10, YEL); k.box(x, y, 3, 2, 14, 2, DK); } // canisters
+      for (const [x, y, z] of [[52, 30, 4], [52, 44, 4], [53, 37, 10]]) k.box(x, y, 12, 13, z, 6, '#c9bf9f'); // sacks
+      k.box(54, 70, 18, 26, 4, 14, '#3f6b3a'); k.box(54, 70, 20, 28, 18, 2, DK); k.cyl(54, 62, 2, 20, 8, DK); k.box(45.5, 70, 1.2, 14, 9, 6, DK); k.box(40, 70, 10, 1.6, 4, 1.6, '#2a2a2a'); // generator with exhaust, panel and cable
+      k.box(60, -30, 22, 30, 4, 1.2, '#55602c'); k.box(60, -30, 26, 34, 4, 0.6, '#8f8a72'); // stained ground where the waste goes
+      k.box(-36.4, -70, 1.2, 14, 30, 16, '#d8b53a'); k.box(-37.2, -70, 0.6, 3, 34, 9, DK); // warning sign on the wall
       fx.blink(-14, 20, 125, '#b8e03a', tm + 1.3);
+      const lv = meth[tm] === true ? 1 : meth[tm]; // level of the drug lab (1 camper, 2 adds a container lab with a still, 3 a reaction tower and a crystal vault)
+      const CRY = '#8fe3ff', CRY_D = '#3fa8d8', STEEL = '#8a949b', CONT = '#e9e4d2';
+      if (lv >= 2) { // a white container lab on the right, linked by pipes; three steel vats with glass domes on the left, crates of finished shards
+        k.box(96, -50, 34, 100, 3, 36, CONT); k.box(96, -50, 36, 102, 39, 3, '#cfc9b4'); // container and its roof
+        for (let i = 0; i < 5; i++) k.box(79, -86 + i * 22, 1.4, 12, 18, 12, WN); // windows with blue light behind
+        for (let i = 0; i < 4; i++) k.box(96, -96 + i * 28, 36, 2, 3, 36, '#b5af9a'); // ribs of the container
+        k.box(112, -50, 1.4, 26, 3, 30, DK); k.box(112.8, -50, 0.8, 22, 6, 24, STEEL); // a door
+        k.cyl(96, -2, 7, 39, 22, STEEL); k.cyl(96, -2, 9, 61, 3, DK); fx.steam?.(96, -2, 66, tm + 0.7); // a still on its roof with a vent
+        for (const y of [-80, -30]) { k.cyl(88, y, 6, 42, 8, '#9fd0e8'); k.cyl(88, y, 4, 50, 3, CRY); } // glass domes
+        k.box(70, -50, 30, 2.4, 20, 2.4, STEEL); k.box(56, -50, 2.4, 40, 20, 2.4, STEEL); // pipes to the camper
+        for (const y of [-86, -64, -42]) { k.cyl(-100, y, 12, 3, 40, STEEL); k.cyl(-100, y, 10, 43, 3, DK); k.cyl(-100, y, 7, 46, 8, '#9fd0e8'); k.cyl(-100, y, 12.4, 18, 1.4, DK); k.cyl(-100, y, 12.4, 32, 1.4, DK); } // vats
+        k.box(-100, -20, 4, 80, 14, 3, STEEL); // a pipe along the vats
+        for (let i = 0; i < 3; i++) k.box(96, 22 + i * 12, 14, 10, 3 + (i % 2) * 8, 8, '#8a6a3c'); // crates with the shards
+        for (let i = 0; i < 3; i++) k.cyl(96, 22 + i * 12, 2.4, 11 + (i % 2) * 8, 5, CRY); // a shard on each
+      }
+      if (lv >= 3) { // the reaction tower with blue windows and a glowing crystal on its crown, a vault with a guard post
+        k.cyl(-96, 40, 26, 3, 120, '#aab3b9'); for (const z of [30, 58, 86, 112]) k.cyl(-96, 40, 27, z, 3, DK); // tower and its rings
+        for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; k.box(-96 + Math.cos(a) * 26.6, 40 + Math.sin(a) * 26.6, 1.4, 5, 52, 26, CRY_D); } // lit window strips
+        k.cyl(-96, 40, 22, 123, 4, DK);
+        k.cyl(-96, 40, 4, 127, 7, CRY_D); k.cyl(-96, 40, 8, 134, 8, CRY); k.cyl(-96, 40, 11, 142, 10, CRY); k.cyl(-96, 40, 7, 152, 8, CRY); k.cyl(-96, 40, 3, 160, 8, '#d8f6ff'); // the crystal
+        fx.blink(-96, 40, 172, '#8fe3ff', tm + 2.1); fx.blink(-96, 40, 130, '#8fe3ff', tm + 0.4);
+        k.box(96, 52, 40, 60, 3, 44, '#9aa4aa'); k.box(96, 52, 42, 62, 47, 3, DK); k.box(116.4, 52, 1.4, 26, 3, 32, DK); // the vault
+        for (let i = 0; i < 3; i++) k.box(96, 30 + i * 22, 40, 1.6, 3, 44, '#7a848a');
+        k.box(120, 90, 4, 4, 3, 60, STEEL); k.box(120, 90, 22, 22, 63, 3, DK); k.box(120, 90, 20, 20, 66, 12, '#9aa4aa'); fx.blink(120, 90, 82, '#ff3b2a', tm); // guard tower with a lamp
+        for (const y of [-6, 14]) k.box(110, y, 1.6, 18, 6, 6, '#c9bf9f'); // sandbags
+      }
     });
     site('sat', sat[tm] ? (k, g) => { // satellite station: a radio telescope - truss pedestal with stairs, a yoke, a big tilted dish with a ribbed back and a feed on four legs
       const WH = '#eef2f5', v = (x, y, z) => new THREE.Vector3(x * S, z * S, y * S);
@@ -679,17 +754,27 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       const feed = new THREE.Mesh(BOX, mat(DK, false)); feed.scale.set(12 * S, 14 * S, 12 * S); feed.position.y = 124 * S; el.add(feed);
     } : null);
     // the weapons factory and the airfield at the back, each with its road to the barracks
+    const mustBuild = WORKS_FACTIONS.includes(facs[tm] ?? ''); // the works show only once they have been bought; Cartel and Rebels have their own improvised ones (base-works-alt.js)
+    const altOf = (key) => (key === 'factory' ? ALT_FACTORY : ALT_AIRFIELD)[facs[tm] ?? ''];
     for (const [key, make] of [['factory', buildFactory], ['airfield', buildAirfield]]) {
+      if (mustBuild && !(key === 'factory' ? fact?.[tm] > 0 : airB?.[tm])) continue;
       const { back, side } = WORKS[key];
       add(-back / Q, side / Q, (k, g) => {
         g.scale.setScalar(YARD_SCALE);
         const edge = (back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / YARD_SCALE, half = 215;
         k.box((edge + half) / 2, 0, edge - half, 44, 0, 1.6, skin() === 'desert' ? '#a98c60' : CON);
-        make({ P: parts(S), g, A, tm, S, mat, fx: fxOf(g) });
+        (altOf(key) ?? make)({ P: parts(S), g, A, tm, S, mat, fx: fxOf(g), lv: Math.max(1, fact?.[tm] ?? 0) });
       });
     }
+    // the head quarters of the faction (base-hq.js), between the yard and the factory; AURORA has none yet
+    if (facs[tm]) add(-HQ.back / Q, HQ.side / Q, (k, g) => {
+      g.scale.setScalar(YARD_SCALE);
+      const edge = (HQ.back - MODULES.barracks.x - MODULES.barracks.w / 2) / Q / YARD_SCALE, half = 150;
+      k.box((edge + half) / 2, 0, edge - half, 44, 0, 1.6, skin() === 'desert' ? '#a98c60' : CON);
+      buildHq(facs[tm], { P: parts(S), g, A, tm, S, mat, fx: fxOf(g), machine: (make) => movers.push({ kind: 'fn', g, team: tm, make }) });
+    });
     // the landing places of the bombers: one stands from the start, each upgrade of the airfield adds one
-    for (let i = 0; i <= (air[tm] || 0); i++) {
+    for (let i = 0; i <= (air[tm] || 0) && !(mustBuild && !airB?.[tm]) && !altOf('airfield'); i++) {
       const { back, side } = AIRFIELD.pads[i];
       add(-back / Q, side / Q, (k, g) => buildPad({ P: parts(S), g, A, i, mat, fx: fxOf(g) }));
     }
@@ -731,7 +816,12 @@ function makeFx(p, out) {
   if (p.kind === 'flag') { // a cloth on a grid: the wave runs along it, growing towards the free end
     const geo = new THREE.PlaneGeometry(p.len * S, p.hgt * S, 10, 4);
     geo.translate((p.len * S) / 2, (-p.hgt * S) / 2, 0);
-    const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: p.col, side: THREE.DoubleSide }));
+    const own = FLAGS.design[p.team], mat = new THREE.MeshLambertMaterial({ color: own ? 0xffffff : p.col, side: THREE.DoubleSide });
+    if (own) { // the player's own design (flag-skin.js): the picture of the atlas, cut from the middle to the proportion of this flag
+      mat.map = FLAGS.atlas; const [u0, u1, v0, v1] = flagRect(p.team, p.len / p.hgt), uv = geo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0));
+    }
+    const mesh = new THREE.Mesh(geo, mat);
     mesh.rotation.y = p.dir; mesh.castShadow = true; at.add(mesh);
     return { kind: 'flag', mesh, base: geo.attributes.position.array.slice(), phase: p.phase, len: p.len * S, hgt: p.hgt * S };
   }

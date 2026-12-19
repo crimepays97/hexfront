@@ -55,7 +55,7 @@ export function resourceModel(rt) {
   const b = balance ? `${balance > 0 ? '+' : '−'}${Math.abs(balance).toLocaleString(rt.lang === 'en' ? 'en' : 'de')}/s` : '';
   const sc = !!rt.freedom; // the Rebels: scrap instead of microchips
   const men = sc ? Math.max(0, Math.floor(num(rt.scrapMen))) : 0, cr = sc ? Math.round(men * SCRAP.passive * 100) / 100 : num(rt.chipIn), chipBal = cr ? `+${(Math.round(cr * 100) / 100).toLocaleString(rt.lang === 'en' ? 'en' : 'de')}/s` : '';
-  return { label: t.oil, oilN: Math.floor(num(rt.oil)), oilRate: balance, chipN: Math.floor(num(sc ? rt.scrap : rt.chips)), chipKind: sc ? 'scrap' : 'chip', chipRate: Math.round(cr * 100) / 100, scrapMen: men, scrapPer: SCRAP.passive, oil: String(Math.floor(num(rt.oil))), balance: b, chips: String(Math.floor(num(rt.chips))), chipBal, chipsLabel: sc ? t.scrap : t.chips, showChips: num(rt.chipLv) > 0 || num(rt.chips) > 0, dry: !!rt.dry };
+  return { label: t.oil, oilN: Math.floor(num(rt.oil)), oilRate: balance, chipN: Math.floor(num(sc ? rt.scrap : rt.chips)), chipKind: sc ? 'scrap' : 'chip', chipRate: Math.round(cr * 100) / 100, scrapMen: men, scrapPer: SCRAP.passive, oil: String(Math.floor(num(rt.oil))), balance: b, chips: String(Math.floor(num(rt.chips))), chipBal, chipsLabel: sc ? t.scrap : t.chips, showChips: num(rt.chipLv) > 0 || num(rt.chips) > 0, dry: !!rt.dry, cartel: !!rt.cartel, shardN: Math.floor(num(rt.shards)), shardRate: Math.round(num(rt.shardIn) * 100) / 100, shardLabel: rt.lang === 'en' ? 'Diamond shards' : 'Diamantensplitter' };
 }
 
 /** Income box: integer per second and whether the +10 % sign shows. Spectators have no money, so no rate either (null). */

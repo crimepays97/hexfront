@@ -8,7 +8,9 @@
 // Used by test/world-shots.mjs for the before/after pictures of houses, props, palms, sky and ground and for the frame time.
 //   ?n=150      units (0 = none), spread over the lanes of the town, half of them walking on the spot
 //   ?x=&y=      field point the camera looks at (default: the middle), ?zoom= (1..14), ?yaw= ?tilt= (radians)
+//   ?hq=1       high-quality mode, ?perf=1 performance mode
 //   ?seat=1     look from the other side, ?fall=1 a few houses lie in ruins, ?flags=1 houses held by the two sides
+//   ?fallat=0.8 with fall=1: the picture shows those houses 0.8 s into their collapse (for image sequences of the fall)
 // window.__perf() frame times, window.__stats() draw calls and triangles of what is visible, window.__go({x,y,zoom,yaw,tilt}) moves the camera.
 import * as THREE from 'three';
 import { createRenderer } from '/render3d.js';
@@ -19,7 +21,8 @@ import { makeHouses } from '/houses.js';
 const q = new URLSearchParams(location.search), num = (k, d) => (q.get(k) === null ? d : Number(q.get(k)));
 const N = num('n', 0), R = createRenderer(document.getElementById('cv'));
 const city = makeCity(RT.w, RT.h, RT.nestX);
-if (q.get('fall') === '1') city.forEach((c, i) => { if (i % 9 === 4) { c.dead = true; c.dieTick = -999; } });
+const FALLAT = q.get('fallat') === null ? null : Number(q.get('fallat'));
+if (q.get('fall') === '1') city.forEach((c, i) => { if (i % 9 === 4) { c.dead = true; c.dieTick = FALLAT === null ? -999 : 0; } });
 const MIX = [['sol', 'ak'], ['sol', 'uzi'], ['sol', 'ak'], ['sol', 'snp'], ['tec'], ['sol', 'gl'], ['kol'], ['sol', 'flame'], ['mini'], ['sol', 'ak'], ['dro'], ['sol', 'jav'], ['sol', 'uzi'], ['mas'], ['sol', 'ak'], ['sol', 'ak'], ['sol', 'gl'], ['sol', 'ak'], ['sol', 'uzi'], ['kol']];
 const L = []; let id = 1, s = 12345; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
 for (let tries = 0; L.length < N && tries < 20000; tries++) { // free spots in and around the town, team 0 left of the middle, team 1 right
@@ -28,6 +31,8 @@ for (let tries = 0; L.length < N && tries < 20000; tries++) { // free spots in a
   L.push({ id: id++, t: k[0], team, x, y, w: k[1], hp: 50, mh: 50, a: team ? Math.PI : 0, x0: x, dir: team ? -1 : 1, walk: L.length % 4 < 2 });
 }
 R.setSeat(num('seat', 0));
+if (q.get('hq') === '1') { R.setQuality({ hq: true }); await (await import('/hq-tex.js')).hqSet(true); } // ?hq=1: the high-quality mode (real surfaces, hq-tex.js); waits for the pictures
+if (q.get('perf') === '1') { const { PERF } = await import('/perf.js'); PERF.on = true; }
 const hz = makeHouses(city); // ?flags=1: the houses are held in turn by nobody, side 0 and side 1 (the flags on the roofs)
 if (q.get('flags') === '1') { hz.own = hz.own.map((_, k) => (k % 3) - 1); hz.kn = [hz.own.slice(), hz.own.slice()]; }
 window.__hz = hz; // dev: change who holds a house to see the hoist, set hz.ct[k]/hz.cs[k] for the progress ring
@@ -37,7 +42,7 @@ function loop(now) {
   const dt = (now - last) / 1000; gap.push(now - last); last = now;
   for (const u of L) if (u.walk) { const sp = UNITS[u.t].s; if (sp) u.x = u.x0 + u.dir * (((now - t0) / 1000 * sp * 0.25) % 26); }
   const a = performance.now();
-  R.frame({ S, ME: num('seat', 0), workers: [0, 0], air: null, L, CR: [], WR: [], CP: [], PT: [], dt, shk: 0, ring: null, ghost: null, city, ctick: 0, hz, hk: 0 });
+  R.frame({ S, ME: num('seat', 0), workers: [0, 0], air: null, L, CR: [], WR: window.__WR || [], CP: [], PT: [], dt, shk: 0, ring: null, ghost: null, city, ctick: FALLAT === null ? 0 : Math.round(FALLAT * 60), hz, hk: 0 });
   cpu.push(performance.now() - a);
   requestAnimationFrame(loop);
 }

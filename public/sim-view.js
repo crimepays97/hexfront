@@ -108,6 +108,9 @@ export function createSimView(kit) {
       const bg = scene.background, fog = scene.fog, mwa = scene.matrixWorldAutoUpdate;
       if (reveal < 1) scene.matrixWorldAutoUpdate = false; // the picture under the wipe was just drawn: the matrices are up to date
       scene.background = BG; scene.fog = null; grid.visible = true;
+      // the flash lights of shots and explosions (orange point lights, up to 220 strong) wash the matte grey model out to white for a moment at every shot of the replay: off while the model is drawn
+      // (intensity 0, not `visible`: switching a light off would make three compile every shader again)
+      const fl = kit.flashLights ? kit.flashLights() : [], fi = fl.map((l) => l.intensity); for (const l of fl) l.intensity = 0;
       for (const r of list) {
         if (r.hide) { r.was = r.o.visible; r.o.visible = false; continue; }
         r.old = r.o.material; r.o.material = r.mat;
@@ -125,6 +128,7 @@ export function createSimView(kit) {
         if (r.line) r.line.visible = false;
       }
       scene.background = bg; scene.fog = fog; scene.matrixWorldAutoUpdate = mwa; grid.visible = false;
+      fl.forEach((l, i) => { l.intensity = fi[i]; });
     },
     /** Back to the game's look: the edge lines and the grid go. */
     dispose() {

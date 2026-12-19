@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 // @ts-ignore
-import { createRt, rtApply, rtStep, rate } from "../public/rt.js";
+import { createRt, rtApply, rtStep, rate, RT } from "../public/rt.js";
 // @ts-ignore
 import { simUnit, stepBattle, WEAPONS, SMUG, EXT } from "../public/sim.js";
 // @ts-ignore
@@ -26,12 +26,13 @@ describe("Smuggler and Protection racketeer (Drug Cartel)", () => {
     const foe = simUnit(b, { id: b.nid++, t: "sol", w: "ak", team: 1, x: 3400, y: 2500 }, 0);
     foe.hp = foe.mh = 1e7; foe.cd = 1e9; foe.s = 0; // never hits, never moves on
     b.units.push(s, foe);
+    s.sh = 3; // three diamond shards: the only thing he pays (Bene 19.12.2026)
     const money = b.money[0];
     let passed = false;
     for (let i = 0; i < 60 * 120 && !s.through; i++) { rtStep(b); if (s.x > 3400) passed = true; if (s.dead) break; }
     expect(passed).toBe(true);
     expect(s.through).toBe(true);
-    expect(b.money[0] - money).toBeGreaterThanOrEqual(SMUG.pay);
+    expect(b.money[0] - money).toBeGreaterThanOrEqual(3 * RT.shardValue);
   });
   it("the racketeer collects at a house his side holds, one man to a house", () => {
     const b: any = createRt(3, { factions: ["cartel", "aegis"] });
@@ -47,7 +48,7 @@ describe("Smuggler and Protection racketeer (Drug Cartel)", () => {
     const base = rate(b, 0); // the income shown includes his take (and only once: booked with the income)
     const holder = [a, c2].find((u) => u.xk === k)!;
     holder.dead = true;
-    expect(base - rate(b, 0)).toBe(EXT.rate);
+    expect(base - rate(b, 0)).toBeCloseTo(EXT.rate, 6);
   });
 });
 

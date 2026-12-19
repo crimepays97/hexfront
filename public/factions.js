@@ -3,6 +3,15 @@
 
 export const FACTION_IDS = ['aegis', 'cartel', 'aurora', 'krasny', 'freedom'];
 export const DEFAULT_FACTION = 'aegis';
+/** Short lore per faction (de/en): backstory, the special mechanics marked {kind|text} (shown coloured), playstyle; diff = difficulty 1..3 (0 = not rated). The backstory is written by the AI, not confirmed by Ben or Bene. */
+export const LORE = {"aegis":{"diff":1,"de":"Eine westliche Söldnerarmee aus ehemaligen Eliteeinheiten: bestens bezahlt, bestens ausgerüstet. {life|+10 % Lebenspunkte} für alle Einheiten. Spielstil: solider Allrounder, einsteigerfreundlich. Hochtechnologisiert und rohstoffintensiv. Mit {heal|Sanitäts-LKW}, Panzern und Luftwaffe.","en":"A western mercenary army of former elite units: well paid, well equipped. {life|+10% hit points} for every unit. Playstyle: solid all-rounder, beginner-friendly. High-tech and resource-hungry. With {heal|field ambulances}, tanks and an air force."},"cartel":{"diff":3,"de":"Ein Kartell, das mit Geld regiert statt mit Armeen. {money|Keine Arbeiter}, dafür {money|+2.000 $/s} Grundeinkommen; {money|Schutzgelderpresser} kassieren in gehaltenen Häusern, der {money|Kartellboss} bringt +20 % Einkommen. Dazu {speed|+10 % Tempo}. Spielstil: schnelle, billige Einheiten. Früh Geld horten, um die Überlebensfähigkeit zu sichern. Ökonomisch abhängig von Stadtkontrolle.","en":"A cartel that rules with money instead of armies. {money|No workers}, but {money|+2,000 $/s} base income; {money|extortionists} collect in held houses and the {money|cartel boss} adds +20% income. Also {speed|+10% speed}. Playstyle: fast, cheap units. Hoard money early to stay alive. Economically dependent on controlling the town."},"krasny":{"diff":2,"de":"Eine osteuropäische Militärfirma, die im Ölgeschäft groß wurde. {oil|Öl} treibt die Fahrzeuge an: Bohrturm von Anfang an, nur hier {oil|Stufe 7 mit 80 Öl/s}, und die Forschung {oil|Gazprom} macht Öl zu Geld. {life|Rekruten-Trupps} bringen 5 Mann je Karte. Spielstil: schwere Fahrzeuge, rohe Feuerkraft. Alles rollt, solange das Öl fließt.","en":"An eastern European military firm that grew up in the oil trade. {oil|Oil} drives the vehicles: an oil tower from the start, {oil|level 7 with 80 oil/s} only here, and the {oil|Gazprom} research turns oil into money. {life|Recruit squads} bring 5 men per card. Playstyle: heavy vehicles, raw firepower. Everything rolls as long as the oil flows."},"freedom":{"diff":2,"de":"Ein Widerstand aus Zivilisten, der mit dem auskommt, was er findet. {scrap|Schrott} aus Fahrzeugwracks bezahlt Fahrzeuge wie den Technical, {tun|Tunnel} bringen Infanterie unsichtbar nach vorn, und beim {life|berittenen Guerillero} ist das Pferd ein Zusatzleben. Zwei Arbeiter von Anfang an. Spielstil: taktisch, infanterielastig, Gegner überlisten.","en":"A resistance of civilians who make do with what they find. {scrap|Scrap} from vehicle wrecks pays for vehicles like the Technical, {tun|tunnels} bring infantry to the front unseen, and the {life|mounted guerrilla} has his horse as an extra life. Two workers from the start. Playstyle: tactical, infantry-heavy, outwit your enemy."},"aurora":{"diff":0,"de":"Ein Geheimdienst, der Krieg mit Information führt. {tun|Satellit und GNSS} zum halben Preis. Spielstil: Aufklärung vor Feuerkraft. Noch in Arbeit.","en":"An intelligence service that fights with information. {tun|Satellite and GNSS} at half price. Playstyle: recon before firepower. Still in the works."}};
+export const DIFF_TXT = { de: ['', 'Leicht', 'Mittel', 'Schwer'], en: ['', 'Easy', 'Medium', 'Hard'] };
+/** The lore text as HTML: {kind|text} becomes a coloured span (kind: money, oil, scrap, life, heal, speed, tun). */
+export const loreHtml = (s) => {
+  const html = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\{(\w+)\|([^}]*)\}/g, '<b class="hl hl-$1">$2</b>');
+  const i = s.search(/(Spielstil|Playstyle): /); // the playstyle sentence stands apart (Bene 18.12.2026): one blank line after the description, all of it bold
+  return i > 0 ? html(s.slice(0, i).trimEnd()) + '<br><br><strong class="lore-style">' + html(s.slice(i)) + '</strong>' : html(s);
+};
 export const FACTION_SOON = ['aurora']; // shown greyed out as "coming soon": nobody can pick it, the lot and the bots skip it (Ben 17.12.2026)
 export const PLAYABLE_IDS = FACTION_IDS.filter((f) => !FACTION_SOON.includes(f));
 
@@ -12,11 +21,11 @@ const MODS = {
   cartel: { spd: 1.1, noWorkers: 1, income: 2000 }, // no workers at all, for that 2.000 $/s more base income (Bene 18.12.2026)
   aurora: { sat: 0.5, gnss: 0.5 },
   krasny: { oil: 1, oilMax: 7 }, // one derrick upgrade more than everyone else
-  freedom: { startWorkers: 2 }, // two workers from the start (Ben 17.12.2026, replaces the 10 % discount); the first one bought still costs 20.000 and the price climbs as usual, 50 stays the maximum
+  freedom: { startWorkers: 2 }, // (the range bonus of the Rebels, range: 100, is held back from Live until it is approved: Bene 19.12.2026) two workers from the start (Ben 17.12.2026, replaces the 10 % discount); the first one bought still costs 20.000 and the price climbs as usual, 50 stays the maximum
 };
 
 /** The rule values of a faction id (anything unknown plays like no faction at all). */
-export const facMods = (id) => ({ hp: 1, spd: 1, sat: 1, gnss: 1, oil: 0, oilMax: 6, disc: 1, startWorkers: 0, noWorkers: 0, income: 0, ...(MODS[id] || {}) });
+export const facMods = (id) => ({ hp: 1, spd: 1, sat: 1, gnss: 1, oil: 0, oilMax: 6, disc: 1, startWorkers: 0, noWorkers: 0, income: 0, range: 0, ...(MODS[id] || {}) });
 export const cleanFaction = (id) => (FACTION_IDS.includes(id) ? id : DEFAULT_FACTION);
 
 const LOGO = {

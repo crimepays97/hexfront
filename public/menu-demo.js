@@ -21,6 +21,7 @@ export const DEMO = {
   /** Startet ein Gefecht (oder ein neues). */
   start() {
     DEMO.on = true;
+    if (DEMO.pin !== undefined) n = DEMO.pin; // the graphics benchmark (benchmark.js) pins seed and factions
     DEMO.seed = 7000 + (n++ % 5);
     const fac = FACS[n % FACS.length];
     const b = createRt(DEMO.seed, { factions: fac, houses: false }); // endless show: no house objective (it would end the match at 1000 points)

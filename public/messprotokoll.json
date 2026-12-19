@@ -2,6 +2,15 @@
   "note": "Wann sich ändert, was oder wie die Admin-Seite zählt. Zeit = Push auf main (Cloudflare braucht danach etwa 2 bis 4 Minuten bis zum Live-Gang). Neueste zuerst. Jede KI trägt hier eine Zeile ein, sobald sich eine Zählweise ändert (CLAUDE.md, Abschnitt Admin-Seite).",
   "items": [
     {
+      "id": "ranking",
+      "at": "2026-12-18T19:30:00+01:00",
+      "version": 401,
+      "title": "Rangpunkte (Kampfkraft) und Ranked-Spiele",
+      "before": "Es gab nur Siege und Niederlagen je Konto, ohne Stärkewert und ohne Rangliste. Ob ein Spiel über die Suche oder den Einladungslink entstand, wurde nicht gespeichert.",
+      "now": "Spiele aus der Ranked-Suche ändern die Kampfkraft (Elo, K fällt mit der Spielzahl, Start 1000). Je Spiel steht in der Datenbank, ob es Ranked war und wie viele Punkte es änderte (Spalten ranked, rdelta, rafter). Bei der ersten Inbetriebnahme wurden alle früheren Spiele Mensch gegen Mensch mit zwei Konten nachgerechnet und als Ranked gewertet (die Herkunft Suche oder Einladung ist von früher nicht bekannt).",
+      "note": "Zeit = Testsystem (Staging); der Zeitpunkt auf main folgt mit dem Rüberziehen. Bei den nachgerechneten Spielen gilt dasselbe Tageslimit je Paar (3 pro 24 h) wie später. Ranked-Spiele ab jetzt kommen nur aus der Ranked-Suche, Einladungsspiele zählen nie."
+    },
+    {
       "id": "ansicht-umschalter",
       "at": "2026-12-17T16:52:58+01:00",
       "version": 247,

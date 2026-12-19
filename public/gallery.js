@@ -14,7 +14,8 @@ import { Q } from './sim.js';
 import { buildArtillery } from './model-artillery.js';
 import { animateBases } from './base-anim.js';
 import { UNITS } from './sim.js';
-import { sitePos } from './rt.js';
+import { sitePos, worksPos } from './rt.js';
+
 
 const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
 
@@ -22,19 +23,21 @@ const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? Numb
 const unit = (k, name, w = '') => ({ id: w || k, name, kind: 'unit', k, w });
 // a model that is not wired into the game yet (or one of its style variants): built here with the same arguments buildUnit() hands over
 const draft = (id, name, k, build, style) => ({ id, name, kind: 'unit', k, w: '', build: (en) => { const g = new THREE.Group(); return { group: g, dyn: build({ g, mat: (col) => mat(col), S: Q * WS, sh: teamShades(en ? current.enemy : current.own), style }) }; } });
-const base = (id, name, key, lv = 1) => ({ id, name, kind: 'base', key, lv });
+const base = (id, name, key, lv = 1, fac = null) => ({ id, name, kind: 'base', key, lv, fac });
 export const ITEMS = [
   unit('sol', 'Sturmsoldat', 'ak'), unit('sol', 'Hoodlum', 'uzi'), unit('sol', 'Scharfschütze', 'snp'), unit('sol', 'Ochotnik', 'snk'), unit('sol', 'Grenadier', 'gl'), unit('sol', 'Scorcher', 'flame'), unit('sol', 'Javelin', 'jav'),
-  unit('tec', 'Technical'), unit('kol', 'Kampfpanzer'), unit('zar', 'Zarewitsch'), unit('vol', 'K2-Volga'), unit('tgr', 'Tigr'), unit('apc', 'Búfalo'), unit('shm', 'Matador'), unit('hal', 'Halcón'), unit('nar', 'Narco-Pickup'), unit('vos', 'Vostok-7'), unit('mini', 'Mosquito'), unit('mas', 'Mastodon'), unit('lob', 'Lobster'), unit('btr', 'BTR-97'), unit('bab', 'Babushka'), unit('dro', 'Cobra'), unit('dhe', 'DIY-Helikopter'), unit('bmb', 'Bomber'),
-  unit('mor', 'Artillerie'), unit('mg', 'MG-Nest'), unit('camp', 'Sammellager'), unit('pak', 'Panzerabwehr'), unit('mgx', 'Befestigtes Nest'),
+  unit('sol', 'Elitesoldat', 'eli'), unit('sol', 'Sicario', 'sic'), unit('sol', 'Kartellboss', 'bos'), unit('sol', 'Schmuggler', 'smu'), unit('sol', 'Erpresser', 'erp'), unit('sol', 'Guerillero', 'gue'), unit('sol', 'RPG-Schütze', 'rpg'), unit('sol', 'Berittener', 'gur'), unit('sol', 'Tunnelgräber', 'grb'), unit('sol', 'Panzerfaust', 'rkt'), unit('sol', 'Molotow', 'mol'), unit('sol', 'Heckenschütze', 'rsn'), unit('sol', 'Stinger', 'pzf'), unit('sol', 'Schrot', 'sg'),
+  unit('tec', 'Technical'), unit('kol', 'Kampfpanzer'), unit('zar', 'Zar'), unit('vol', 'K2-Volga'), unit('tgr', 'Tigr'), unit('apc', 'Búfalo'), unit('shm', 'Matador'), unit('hal', 'Halcón'), unit('nar', 'Narco-Pickup'), unit('vos', 'Vostok-7'), unit('mini', 'Mosquito'), unit('mas', 'Mastodon'), unit('lob', 'Lobster'), unit('btr', 'BTR-97'), unit('bab', 'Babushka'), unit('dro', 'Cobra'), unit('dhe', 'DIY-Helikopter'), unit('bmb', 'Bomber'),
+  unit('pkr', 'Panzerkarre'), unit('plz', 'Planierpanzer'), unit('bsv', 'Boss-SUV'), unit('bik', 'Macheten-Biker'), unit('med', 'Sanitäts-LKW'), unit('rad', 'Radar-LKW'),
+  unit('mor', 'Artillerie'), unit('mg', 'MG-Nest'), unit('camp', 'Sammellager'), unit('pak', 'Panzerabwehr'), unit('mgx', 'Befestigtes Nest'), unit('wire', 'Stacheldraht'), unit('tun', 'Tunneleingang'), unit('tux', 'Tunnelausgang'), unit('tex', 'Großer Tunnelausgang'),
   draft('mor-accent', 'Artillerie neu: Akzent', 'mor', buildArtillery, 'accent'), draft('mor-team', 'Artillerie neu: Teamfarbe', 'mor', buildArtillery, 'team'), draft('mor-camo', 'Artillerie neu: Tarnflecken', 'mor', buildArtillery, 'camo'),
-  base('barracks', 'Kaserne', 'barracks'), base('oil1', 'Ölturm 1', 'oil', 1), base('oil2', 'Ölturm 2', 'oil', 2), base('oil3', 'Ölturm 3', 'oil', 3), base('oil4', 'Ölturm 4', 'oil', 4),
-  base('oil5', 'Ölturm 5', 'oil', 5), base('oil6', 'Ölturm 6', 'oil', 6), base('chip', 'Chipfabrik', 'chip'), base('lab', 'Forschung', 'lab'), base('sat', 'Satellit', 'sat'), base('meth', 'Drogenlabor', 'meth'),
+  base('barracks', 'Kaserne', 'barracks'), base('factory2', 'Waffenfabrik Stufe 2', 'factory', 2), base('factory3', 'Waffenfabrik Stufe 3', 'factory', 3), base('factory-reb', 'Waffenfabrik Rebellen', 'factory', 1, 'freedom'), base('airfield-reb', 'Flugplatz Rebellen', 'airfield', 1, 'freedom'), base('factory-car', 'Waffenfabrik Kartell', 'factory', 1, 'cartel'), base('airfield-car', 'Flugplatz Kartell', 'airfield', 1, 'cartel'), base('oil1', 'Ölturm 1', 'oil', 1), base('oil2', 'Ölturm 2', 'oil', 2), base('oil3', 'Ölturm 3', 'oil', 3), base('oil4', 'Ölturm 4', 'oil', 4),
+  base('oil5', 'Ölturm 5', 'oil', 5), base('oil6', 'Ölturm 6', 'oil', 6), base('chip', 'Chipfabrik', 'chip'), base('lab', 'Forschung', 'lab'), base('sat', 'Satellit', 'sat'), base('meth', 'Drogenlabor', 'meth'), base('meth2', 'Drogenlabor Stufe 2', 'meth', 2), base('meth3', 'Drogenlabor Stufe 3', 'meth', 3), base('oil7', 'Ölturm 7 (Monument)', 'oil', 7), base('hq-aegis', 'Hauptgebäude Terra Firma', 'hq', 1, 'aegis'), base('hq-krasny', 'Hauptgebäude Krasny Vektor', 'hq', 1, 'krasny'), base('hq-cartel', 'Hauptgebäude Kartell', 'hq', 1, 'cartel'), base('hq-freedom', 'Hauptgebäude Rebellen', 'hq', 1, 'freedom'), base('factory', 'Waffenfabrik', 'factory'), base('airfield', 'Flugfeld', 'airfield'),
 ];
 const SETS = {
   row: ['ak', 'tec', 'kol', 'mini', 'mas', 'dro', 'mor', 'mg', 'pak', 'barracks', 'oil3', 'chip', 'lab', 'sat'],
   units: ['tec', 'kol', 'mini', 'mas', 'dro', 'bmb'], forts: ['mor', 'mg', 'pak', 'camp', 'mgx'], soldiers: ['uzi', 'ak', 'snp', 'gl', 'flame', 'jav'],
-  buildings: ['barracks', 'oil1', 'oil3', 'oil6', 'chip', 'lab', 'sat'], oil: ['oil1', 'oil2', 'oil3', 'oil4', 'oil5', 'oil6'],
+  buildings: ['barracks', 'oil1', 'oil3', 'oil6', 'chip', 'lab', 'sat'], world: ['barracks', 'oil1', 'oil2', 'oil3', 'oil4', 'oil5', 'oil6', 'oil7', 'chip', 'lab', 'sat', 'meth', 'factory', 'airfield'], oil: ['oil1', 'oil2', 'oil3', 'oil4', 'oil5', 'oil6'],
   art: ['mor-accent', 'mor-team', 'mor-camo'],
   all: ITEMS.map((i) => i.id),
 };
@@ -69,14 +72,17 @@ function make(item, slot) {
   if (item.kind === 'unit') {
     const en = q.get('team') === '1';
     if (state === 'dead' && HAS_WRECK[item.k]) { c.wreck = buildWreck(item.k, 0.37); holder.add(c.wreck); c.stats = measure(c.wreck, {}); }
-    else { c.m = item.build ? item.build(en) : item.k === 'sol' ? buildUnit('sol', en, false, true, item.w) : buildUnit(item.k, en); holder.add(c.m.group); c.stats = measure(c.m.group, c.m.dyn); }
-    const box = new THREE.Box3().setFromObject(holder), s = box.getSize(new THREE.Vector3());
+    else { c.m = item.build ? item.build(en) : item.k === 'sol' ? buildUnit('sol', en, false, true, item.w) : buildUnit(item.k, en); holder.add(c.m.group); c.m.group.traverse((o) => { if (o.isSkinnedMesh) o.frustumCulled = false; }); c.stats = measure(c.m.group, c.m.dyn); }
+    holder.position.x = 0; holder.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(holder), s = box.getSize(new THREE.Vector3()); holder.position.x = slot * SLOT; // measured at the origin: a skinned soldier's bounds follow its bones and would count the slot twice
     c.focus.set(slot * SLOT, (box.max.y + Math.max(0, box.min.y)) / 2, 0); c.rad = Math.max(s.x, s.y, s.z) * 0.62;
   } else {
-    const on = (key) => [item.key === key, false], b = buildBases(0, [item.key === 'oil' ? item.lv : 0, 0], on('chip'), on('lab'), on('sat'), [0, 0], on('meth'));
+    const on = (key) => [item.key === key, false], b = buildBases(0, [item.key === 'oil' ? item.lv : 0, 0], on('chip'), on('lab'), on('sat'), [item.key === 'airfield' ? 5 : 0, 0], [item.key === 'meth' ? (item.lv || 1) : 0, 0], [item.fac, null], [item.key === 'factory' ? (item.lv || 1) : 0, 0]);
     holder.add(b.root); c.base = b; c.turn = Math.PI; c.stats = measure(b.root, { p: b.pumps.map((p) => p.part || p.mesh || p.puffs) });
-    if (item.key !== 'barracks') { EMPTY ??= (() => { const e = buildBases(0); return measure(e.root, { p: e.pumps.map((p) => p.part || p.mesh || p.puffs) }); })(); for (const k of ['tris', 'calls', 'parts']) c.stats[k] -= EMPTY[k]; } // the site alone, without the barracks every base has
-    if (item.key === 'barracks') { const m = moduleAt('barracks', 0); c.focus.copy(f2w(m.fx, m.fy, 60)); c.rad = 3.4; }
+    if (item.key === 'hq') { const p = worksPos(0, 'hq'); c.focus.copy(f2w(p.x, p.y, 70)); c.rad = num('rad', 4.6); } // the head quarters: the same place in every base
+    else if (item.key !== 'barracks' && item.key !== 'factory' && item.key !== 'airfield') { EMPTY ??= (() => { const e = buildBases(0); return measure(e.root, { p: e.pumps.map((p) => p.part || p.mesh || p.puffs) }); })(); for (const k of ['tris', 'calls', 'parts']) c.stats[k] -= EMPTY[k]; } // the site alone, without the barracks every base has
+    if (item.key === 'hq') { /* done above */ }
+    else if (item.key === 'barracks') { const m = moduleAt('barracks', 0); c.focus.copy(f2w(m.fx, m.fy + num('off', 0), 60)); c.rad = num('rad', 3.4); } // off, rad: a close look along the row (development)
+    else if (item.key === 'factory' || item.key === 'airfield') { const p = worksPos(0, item.key); c.focus.copy(f2w(p.x, p.y, 60)); c.rad = item.key === 'airfield' ? 5.2 : 5.5; } // they stand in every base, so their numbers are those of the whole base
     else { const p = sitePos(0, item.key), deep = item.key === 'oil' && item.lv >= 5; c.focus.copy(f2w(p.x - (deep ? 100 : 0), p.y, 90)); c.rad = deep ? 3.1 : 2.2; }
     c.focus.x += slot * SLOT;
   }

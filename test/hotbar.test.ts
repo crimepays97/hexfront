@@ -13,17 +13,17 @@ const el = (key: string) => ({ closest: () => ({ dataset: { card: key } }), data
 
 describe("rt-cards", () => {
   it("lists and prices (plan A8)", () => {
-    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "rpg", "gl", "snp", "snk", "rsn", "gue", "gur", "grb", "mol", "rkt", "tec", "smu", "erp", "tgr", "nar", "eli", "bos", "jav", "bik", "rek", "med", "rad", "btr", "pkr", "dhe", "mini", "apc", "shm", "kol", "zar", "plz", "bab", "hal", "dro", "vos", "mas", "lob", "vol", "bmb"]);
+    expect(UNIT_CARDS).toEqual(["uzi", "ak", "flame", "rpg", "gl", "snp", "snk", "rsn", "gue", "gur", "grb", "mol", "rkt", "tec", "smu", "erp", "tgr", "nar", "sic", "eli", "bos", "jav", "bik", "rek", "med", "rad", "btr", "pkr", "dhe", "mini", "apc", "shm", "kol", "zar", "plz", "bab", "hal", "dro", "vos", "mas", "lob", "vol", "bmb"]);
     expect(FORT_CARDS).toEqual(["mor", "mg", "pak", "camp", "wire", "tun", "tex"]);
     expect(cardPrice("camp")).toBe(100_000);
     expect(cardPrice("ak")).toBe(60_000);
-    expect(cardPrice("flame")).toBe(75_000);
+    expect(cardPrice("flame")).toBe(180_000);
     expect(cardPrice("jav")).toBe(250_000);
     expect(cardPrice("sg")).toBe(70_000);
     expect(cardPrice("kol")).toBe(530_000);
     expect(cardPrice("mas")).toBe(1_600_000);
     expect(cardPrice("rek")).toBe(100_000); // the squad of three
-    expect(cardPrice("med")).toBe(100_000);
+    expect(cardPrice("med")).toBe(150_000);
     expect(cardPrice("rad")).toBe(180_000);
     expect(cardPrice("dro")).toBe(620_000);
     expect(cardPrice("mini")).toBe(500_000);
@@ -104,7 +104,7 @@ describe("hotbar", () => {
   });
   it("marks unaffordable and not-live cards as off", () => {
     expect(hotbar(ctx({ money: 0 })).match(/hb-off/g)?.length).toBe(12);
-    expect(hotbar(ctx({ money: 100_000 })).match(/hb-off/g)?.length).toBe(8);
+    expect(hotbar(ctx({ money: 100_000 })).match(/hb-off/g)?.length).toBe(9);
     expect(hotbar(ctx({ live: false })).match(/hb-off/g)?.length).toBe(12);
   });
 });
@@ -189,7 +189,7 @@ describe("card tip with research", () => {
     const { cardTip } = await import("../public/card-tip.js");
     const up = (key: string, research: object) => [...cardTip(key, "de", research).matchAll(/<b class="ct-up">([^<]*) <i /g)].map((m) => m[1]);
     expect(up("uzi", {})).toEqual([]);
-    expect(up("uzi", { diy: true })).toEqual(["0,17 s"]);
+    expect(up("uzi", { diy: true })).toEqual(["0,08 s"]);
     expect(up("ak", { combat: true })).toEqual(["800", "75"]);
     expect(up("kol", { kevlar: true })).toEqual([]);
     expect(up("kol", { armor: true })).toEqual(["1.440"]);

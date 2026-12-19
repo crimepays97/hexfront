@@ -68,6 +68,7 @@ function drawIncome(value) {
 const PIX = {
   oil: ['.....#.....', '....###....', '....###....', '...#####...', '...#####...', '..#######..', '..##oo###..', '.###o######', '.###o######', '.##########', '.##########', '..########.', '...#####...'].map((r) => r.padEnd(11, '.').slice(0, 11)),
   scrap: ['....#..#....', '...###.###...', '..#########..', '.###.###.###.', '#####...#####', '.###.###.###.', '..#########..', '...###.###...', '....#..#....'],
+  shard: ['.....#.....', '....###....', '...##o##...', '..###o###..', '.####o####.', '..###o###..', '...##o##...', '....###....', '.....#.....'],
   chip: ['..#.#.#.#..', '.#########.', '##ooooooo##', '.#o#####o#.', '##o#...#o##', '.#o#...#o#.', '##o#...#o##', '.#o#####o#.', '##ooooooo##', '.#########.', '..#.#.#.#..'],
 };
 const ARROW = { up: ['..#..', '.###.', '#####'], down: ['#####', '.###.', '..#..'] };
@@ -108,7 +109,7 @@ function redraw() {
   if (!last) return;
   drawMoney(last.money);
   drawIncome(last.income);
-  if (lastRes) { drawRes('oilCv', 'oil', lastRes.oil, lastRes.oilRate, lastRes.dry); drawRes('chipCv', lastRes.chipKind || 'chip', lastRes.chips, lastRes.chipRate, false); }
+  if (lastRes) { drawRes('oilCv', 'oil', lastRes.oil, lastRes.oilRate, lastRes.dry); drawRes('chipCv', lastRes.chipKind || 'chip', lastRes.chips, lastRes.chipRate, false); if (lastRes.cartel) drawRes('shardCv', 'shard', lastRes.shards, lastRes.shardRate, false); }
 }
 
 onChange((k) => { if (k === 'ui') redraw(); });
@@ -129,7 +130,7 @@ export function mount() {
   const c = document.getElementById('console');
   c.innerHTML = '<div class="cpanel" id="cMain"><div id="cStat">' +
     '<div id="tick" data-mode="idle"><i id="wheel" aria-hidden="true"></i><div id="tickT"></div></div></div>' +
-    '<div id="oilbox"><div class="rbox"><canvas id="oilCv" role="img"></canvas><div class="rinc" id="oilInc"></div></div><div class="rbox"><canvas id="chipCv" role="img"></canvas><div class="rinc" id="chipInc"></div></div></div>' +
+    '<div id="oilbox"><div class="rbox"><canvas id="oilCv" role="img"></canvas><div class="rinc" id="oilInc"></div></div><div class="rbox"><canvas id="chipCv" role="img"></canvas><div class="rinc" id="chipInc"></div></div><div class="rbox" id="shardBox" hidden><canvas id="shardCv" role="img"></canvas><div class="rinc" id="shardInc"></div></div></div>' +
     '<div id="cMoney"><canvas id="moneyCv" role="img"></canvas><div id="cInc"><span id="incBonus" hidden></span><span id="incT"></span></div></div></div>';
   // time left and the balance of power sit at the top centre
   const score = document.createElement('div'); score.id = 'scorebox'; score.hidden = true;
@@ -214,10 +215,11 @@ export function update(rt) {
   lastTown = [sc.tMe, sc.tFoe];
   for (const [id, v] of [['scTMeFill', sc.tMe], ['scTFoeFill', sc.tFoe]]) document.getElementById(id).style.width = Math.min(100, (100 * v) / sc.target).toFixed(1) + '%';
   const res = resourceModel(rt);
-  lastRes = res ? { oil: res.oilN, oilRate: res.oilRate, chips: res.chipN, chipKind: res.chipKind, chipRate: res.chipRate, scrapMen: res.scrapMen, scrapPer: res.scrapPer, dry: res.dry, oilLabel: res.label, chipLabel: res.chipsLabel } : { oil: null, oilRate: 0, chips: null, chipRate: 0, dry: false, oilLabel: t.oil, chipLabel: t.chips };
+  lastRes = res ? { oil: res.oilN, oilRate: res.oilRate, chips: res.chipN, chipKind: res.chipKind, chipRate: res.chipRate, scrapMen: res.scrapMen, scrapPer: res.scrapPer, cartel: res.cartel, shards: res.shardN, shardRate: res.shardRate, shardLabel: res.shardLabel, dry: res.dry, oilLabel: res.label, chipLabel: res.chipsLabel } : { oil: null, oilRate: 0, chips: null, chipRate: 0, dry: false, oilLabel: t.oil, chipLabel: t.chips };
   document.getElementById('oilCv').title = lastRes.oilLabel; document.getElementById('chipCv').title = lastRes.chipLabel;
   const loc = lang === 'en' ? 'en-US' : 'de-DE', rate = (id, r, v) => { const e = document.getElementById(id), tx = v === null ? '' : (r < 0 ? '− ' : '+ ') + Math.abs(r).toLocaleString(loc) + '/s'; setText(id, tx); e.classList.toggle('neg', r < 0); };
   rate('oilInc', lastRes.oilRate, lastRes.oil); rate('chipInc', lastRes.chipRate, lastRes.chips);
+  { const sb = document.getElementById('shardBox'), on = !!lastRes.cartel; sb.hidden = !on; document.getElementById('oilbox').classList.toggle('three', on); if (on) { document.getElementById('shardCv').title = lastRes.shardLabel; rate('shardInc', lastRes.shardRate, lastRes.shards); } } // the Cartel's third resource: diamond shards from the drug lab
   if (lastRes.chipKind === 'scrap' && lastRes.chips !== null) { // the sum of the Rebels: infantrymen on the field times their scrap per second, as it stands right now
     const ci = document.getElementById('chipInc'), per = String(lastRes.scrapPer).replace('.', lang === 'en' ? '.' : ',');
     setText('chipInc', `${lastRes.scrapMen} × ${per} = + ${lastRes.chipRate.toLocaleString(loc)}/s`);

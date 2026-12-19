@@ -19,12 +19,13 @@ export const BOT_LEVELS = ["easy", "medium", "hard", "veryhard"];
 /** The knobs of each level (the arena changes them to compare variants: test/bot-arena.mjs, env BOT_TUNE). */
 export const BOT_TUNE = {
   easy: {
-    spend: 0.85, // share of the money spent on cards per wave
-    hire: 1, hireShare: 0.6, workers: 8, payback: 90, // workers hired per wave, the largest share of the money one hire may cost, how many in all, longest payback (s)
+    // a dummy to learn on (Bene 18.12.2026): it spends little, keeps a small standing order (`cap` places, a unit takes 1, 3 or 5 by its tier), hires hardly any workers and fields only cheap infantry
+    spend: 0.3, cap: 8,
+    hire: 1, hireShare: 0.3, workers: 2, payback: 90, // workers hired per wave, the largest share of the money one hire may cost, how many in all, longest payback (s)
     counter: 0.3, // how strongly the mix follows the enemy army
     lane: false, // all waves from one lane
     forts: 0, strike: false, strikeF: 1, danger: 1800, exact: false, spread: true, // random spawn arrow like before
-    base: { ak: 6, uzi: 3, gl: 2, flame: 1, snp: 1, jav: 1.5, tec: 1, kol: 1, mini: 0.5, dro: 0.5, mas: 0.2 },
+    base: { ak: 6, uzi: 3, gl: 2, flame: 1, snp: 1, jav: 1 },
   },
   medium: {
     spend: 0.95, hire: 2, hireShare: 0.6, workers: 14, payback: 180, counter: 0.7, lane: true, forts: 2, strike: false, strikeF: 1, danger: 1800, exact: false, spread: false,
@@ -123,7 +124,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
     out.push(b.chipLv[team] ? { type: "upgrade", key: "chip" } : { type: "build", key: "chip" });
     budget -= chipPriceNow;
   }
-  // the drug lab (Cartel only): 15.000 $/s pays back in a few minutes, so it is built as soon as the money is there and it is not in danger
+  // the drug lab (Cartel only): is cheap now (10.000 $), so it is built as soon as the money is there and it is not in danger
   if (b.factions?.[team] === "cartel" && !b.meth?.[team] && !b.works?.[team]?.meth && !danger && budget >= RT.buildCost.meth + 100_000) {
     out.push({ type: "build", key: "meth" });
     budget -= RT.buildCost.meth;
@@ -144,7 +145,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   const count = {};
   let chips = b.chips[team]; // microchips left for this wave
   let scrap = b.scrap?.[team] ?? 0; // the Rebels' scrap left for this wave
-  const room = maxQueueOf(b, team) - queueTotal(b.queue[team]); // the standing order holds at most RT.maxQueue units
+  const room = Math.min(maxQueueOf(b, team), L.cap ?? 1e9) - queueTotal(b.queue[team]); // the standing order holds at most RT.maxQueue units
   for (let guard = 0; guard < 400; guard++) {
     const left = room - queueTotal(count); // places still free: a unit takes 1, 3 or 5 by its tier
     const affordable = ws.filter(([k]) => cardPrice(k) <= budget && chipPrice(k) <= chips && unitScrap(k, b.factions?.[team]) <= scrap && placesOf(k) <= left && (UNITS[k]?.fuel ?? 0) <= Math.max(0, fuel));

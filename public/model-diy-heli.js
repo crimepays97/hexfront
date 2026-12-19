@@ -5,6 +5,7 @@
 // Same hooks as the Cobra (model-heli.js): rg = main rotor, tr = tail rotor; crew (the pilot) carries userData.crew, so the wreck loses him.
 // Units are field units (x forward, y sideways, z height).
 import * as THREE from 'three';
+import { buildCockpit } from './model-cockpit.js';
 import { parts, PAL } from './model-parts.js';
 import { pivotGroup } from './model-tank.js';
 
@@ -196,5 +197,6 @@ export function buildDiyHeli({ g, mat, S, sh }) {
   // the gun kicks back a little with a shot (set, never accumulated); the whole frame shakes a touch while it fires
   rg.userData.noJunk = tr.userData.noJunk = true; // the repaired look (model-improv.js) leaves the rotors alone
   const pose = (u = {}) => { gun.G.position.x = (GX - 0.8 * Math.min(1, u.rc || 0)) * S; };
-  return { rg, tr, gun: gun.G, spin: spin.G, pose };
+  const { eye } = buildCockpit({ g, mat, S, x: 3.9, z: 16.3, bare: true }); // open helicopter: the eye sits just in front of the pilot's face
+  return { rg, tr, gun: gun.G, spin: spin.G, pose, eye };
 }

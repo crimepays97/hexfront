@@ -150,7 +150,7 @@ function cupola(P, x, y, z, rad, open) {
 
 /** The commander: faceted torso, shoulders, head and helmet in the team shades, hands on the coaming. A group of its own at the hatch
  *  (x, y, z = height of the coaming top) so that he can look about and duck when the gun fires. Returns the group; z0 is kept in userData. */
-function commander(parent, mat, S, sh, ox, x, y, z) {
+export function commander(parent, mat, S, sh, ox, x, y, z, grip) { // grip = [forward, height]: both hands reach for a gun there (a hatch gunner) instead of resting on the coaming
   const G = new THREE.Group(), P = parts(S);
   G.position.set((x - ox) * S, z * S, y * S); G.userData.z0 = z; G.userData.ox = ox;
   parent.add(G);
@@ -158,8 +158,9 @@ function commander(parent, mat, S, sh, ox, x, y, z) {
   loft(P, 0.1, 0, [[1.0, 4.45, 2.8], [2.5, 4.7, 2.7]], sh.D); // vest
   for (const s of [-1, 1]) {
     P.box(0, s * 2.2, 1.5, 1.3, 2.6, 0.4, sh.C); // shoulder patch: the team shows from above
-    P.tube([0, s * 2.3, 2.4], [1.2, s * 2.2, 0.5], 0.75, 0.65, sh.T, 6); // arm resting on the coaming
-    P.box(1.35, s * 2.1, 0.9, 0.9, 0.05, 0.6, SKIN); // hand
+    if (grip) { P.tube([0, s * 2.3, 2.4], [grip[0] * 0.55, s * 2.0, grip[1] - 0.5], 0.75, 0.65, sh.T, 6); P.tube([grip[0] * 0.55, s * 2.0, grip[1] - 0.5], [grip[0] - 0.3, s * 0.9, grip[1]], 0.62, 0.55, sh.T, 6); P.box(grip[0], s * 0.9, 0.9, 0.9, grip[1] - 0.4, 0.8, SKIN); } // upper arm, forearm, hand on the spade grip
+    else { P.tube([0, s * 2.3, 2.4], [1.2, s * 2.2, 0.5], 0.75, 0.65, sh.T, 6); // arm resting on the coaming
+    P.box(1.35, s * 2.1, 0.9, 0.9, 0.05, 0.6, SKIN); } // hand
     P.box(0.2, s * 1.65, 0.8, 0.5, 4.2, 1.0, DARK); // headset
   }
   P.tube([0, 0, 2.8], [0.3, 0, 3.6], 0.8, 0.8, SKIN, 6); // neck
@@ -382,5 +383,5 @@ export function buildAmx({ g, mat, S, sh }) {
     steer.forEach((s, i) => { s.set.roll(dist, () => lift(i + 4)); s.G.rotation.y = st; });
     poseCommander(cmd, S, u, tt, 2.1);
   };
-  return { tg, bg, ec: 1, es: 0, wheels: [], gun: gun.G, spin: spin.G, pose };
+  return { tg, bg, ec: 1, es: 0, wheels: [], gun: gun.G, spin: spin.G, fixed: true, pose }; // fixed: the turret swings against the hull by u.go (sim.js MINIG)
 }

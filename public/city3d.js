@@ -8,14 +8,18 @@ import { terrainH } from './terrain.js';
 import { WS } from './models3d.js';
 import { Q, H } from './sim.js';
 import { RT } from './rt.js';
+import { FLAGS, hasFlag } from './flag-skin.js';
 import { cityHit } from './city.js';
-import { makeWorldKit, farKit, stripKit, scaled, shade, rng as seeded } from './world-kit.js';
+import { makeWorldKit, farKit, stripKit, scaled, shade, rng as seeded, mt } from './world-kit.js';
+import { M } from './world-mats.js';
 import { buildHouse } from './world-house.js';
 import { smokeSources } from './world-fx.js';
 import * as PR from './world-props.js';
 import * as PL from './world-plants.js';
 import { KINDS, SOFT_CRUSH } from './deco.js';
 import { PERF } from './perf.js';
+import { hqMat, hqCloth } from './hq-tex.js';
+import { mv } from './world-kit.js';
 import { HOUSE, houseComplexes } from './houses.js';
 
 const DESERT = {
@@ -32,10 +36,12 @@ function plates(k, c, P) {
   const w = (2 * c.hw) / Q - 2, d = (2 * c.hh) / Q - 2, top = 2 + (c.fl >= 2 ? c.fl - 1 : c.fl) * FL, h = top - 10, z0 = 5, t = 2.4, off = 1.4, steel = '#5d6468', strap = '#2b3033', rivet = '#8d949a';
   const side = (cx, cy, len, alongX) => { // one wall: the sheet, three vertical straps, two horizontal ones, a row of rivets
     const W = alongX ? len : t, D = alongX ? t : len;
-    k.box(cx, cy, W, D, z0, h, steel);
+    mt(M.steel); k.box(cx, cy, W, D, z0, h, steel);
     const o = t / 2 + 0.5;
+    mt(M.rust);
     for (let i = -3; i <= 3; i++) { const u = (i * len) / 7.5; k.box(cx + (alongX ? u : (cx > 0 ? o : -o)), cy + (alongX ? (cy > 0 ? o : -o) : u), alongX ? 3 : 1, alongX ? 1 : 3, z0, h, strap); }
     for (const zz of [z0 + h * 0.3, z0 + h * 0.7]) k.box(cx + (alongX ? 0 : (cx > 0 ? o : -o)), cy + (alongX ? (cy > 0 ? o : -o) : 0), alongX ? len : 1, alongX ? 1 : len, zz, 3, strap);
+    mt(M.steel);
     for (let i = -6; i <= 6; i++) for (const zz of [z0 + h * 0.15, z0 + h * 0.5, z0 + h * 0.85]) { const u = (i * len) / 13.5; k.box(cx + (alongX ? u : (cx > 0 ? o + 0.4 : -o - 0.4)), cy + (alongX ? (cy > 0 ? o + 0.4 : -o - 0.4) : u), 1.2, 1.2, zz, 1.2, rivet); }
   };
   for (const s of [-1, 1]) { side(0, s * (d / 2 + off), w * 0.96, true); side(s * (w / 2 + off), 0, d * 0.96, false); }
@@ -103,28 +109,36 @@ function house(k, c, P) {
 function rubble(k, c, P) {
   const r = rng(c.seed + 77), w = (2 * c.hw) / Q, d = (2 * c.hh) / Q, cols = [...P.walls, ...P.walls, ...P.roof, P.trim], dirt = '#7d6246';
   const rise = (u, v) => Math.max(0, 1 - Math.hypot(u / w, v / d) * 1.5); // 1 in the middle, 0 at the rim: the heap is highest in the middle
+  mt(M.ash);
   k.blob(0, 0, 0, w * 0.6, d * 0.6, 2.2, P.char, r, 0.3, false, 0.12); // the ash skirt
+  mt(M.sand);
   k.blob(0, 0, 0, w * 0.47, d * 0.47, 11, shade(dirt, 0.85), r, 0.42, false, 0.2); // the heap
+  mt(M.ash);
   for (let i = 0; i < 4; i++) { const u = (r() - 0.5) * w * 0.9, v = (r() - 0.5) * d * 0.9; k.disc(u, v, 0.5, 6 + r() * 12, P.char, 7, 0.55 + r() * 0.4); } // burnt patches
   const n = Math.round(30 + (w * d) / 300);
+  mt(M.rock);
   for (let i = 0; i < n; i++) { // chunks of masonry, big and high in the middle, small ones all round
     const u = (r() - 0.5) * w * 0.94, v = (r() - 0.5) * d * 0.94, m = rise(u, v), s = 3 + r() * (6 + 12 * m * m);
     k.blob(u, v, 1 + m * 9 + s * 0.12, s * (0.75 + r() * 0.5), s * (0.75 + r() * 0.5), s * (0.35 + r() * 0.35), pick(r, cols), r, 0.6, r() < 0.4, 0.22);
   }
+  mt(M.plasterOld);
   for (let i = 0; i < 9; i++) { // fallen wall slabs, leaning on the heap
     const u = (r() - 0.5) * w * 0.75, v = (r() - 0.5) * d * 0.75, a = r() * 6.283, T = 0.25 + r() * 0.75, L = 13 + r() * 20, H = 8 + r() * 11, th = 1.4 + r() * 1.2;
     const ca = Math.cos(a), sa = Math.sin(a), cT = Math.cos(T), sT = Math.sin(T), z = rise(u, v) * 9 + H / 2 * cT + L / 2 * sT * 0.6;
     k.obox([u, v, z], [ca * L / 2 * cT, sa * L / 2 * cT, L / 2 * sT], [-sa * th, ca * th, 0], [-ca * sT * H / 2, -sa * sT * H / 2, cT * H / 2], pick(r, P.walls));
   }
+  mt(M.woodOld);
   for (let i = 0; i < 11; i++) { // beams: some lie, some stick out of the heap at a slant
     const u = (r() - 0.5) * w * 0.8, v = (r() - 0.5) * d * 0.8, a = r() * 6.283, T = 0.1 + r() * 0.65, L = 14 + r() * 26, th = 0.9 + r() * 0.5;
     const ca = Math.cos(a), sa = Math.sin(a), cT = Math.cos(T), sT = Math.sin(T), z = rise(u, v) * 8 + 1.5 + L / 2 * sT;
     k.obox([u, v, z], [ca * L / 2 * cT, sa * L / 2 * cT, L / 2 * sT], [-sa * th, ca * th, 0], [-ca * sT * th, -sa * sT * th, cT * th], r() < 0.3 ? P.dark : P.wood);
   }
+  mt(M.rooftile);
   for (let i = 0; i < 46; i++) { // roof tiles and plaster flakes
     const u = (r() - 0.5) * w * 1.05, v = (r() - 0.5) * d * 1.05, z = rise(u, v) * 9 + 0.6, a = r() * 6.283, l = 2.2 + r() * 3.4, ca = Math.cos(a), sa = Math.sin(a);
     k.tri([u, v, z], [u + ca * l, v + sa * l, z + r() * 1.6], [u - sa * l * 0.7, v + ca * l * 0.7, z + r() * 1.2], pick(r, [...P.roof, P.trim, P.walls[0]]), [u, v, z - 4]);
   }
+  mt(M.mudbrick);
   for (let i = 0; i < 4; i++) { // the remains of the walls: a broken, stepped top
     const horiz = r() < 0.5, sg = r() < 0.5 ? -1 : 1, off = (horiz ? d : w) / 2 - 2.5, len = 22 + r() * 40, segs = 5 + Math.floor(r() * 4), start = (r() - 0.5) * ((horiz ? w : d) - len), col = pick(r, P.walls);
     for (let j = 0; j < segs; j++) {
@@ -276,6 +290,7 @@ function looseExtra(k, X, Y, d, r) {
   else if (q < 0.79) note('trough', X, Y, () => PR.trough(k, X, Y, a, s)); else if (q < 0.87) { if (d > 60) note('carWreck', X, Y, () => PR.carWreck(k, X, Y, a, s)); else note('tyrePile', X, Y, () => PR.tyrePile(k, X, Y, s)); } else if (q < 0.94) note('baskets', X, Y, () => PR.baskets(k, X, Y, s)); else note('clothesLine', X, Y, () => PR.clothesLine(k, X, Y, a, s));
 }
 function ground(k, city, P, rec) {
+  mt(M.none);
   FIRES = [];
   REC = rec ? (rec.kit = k, rec) : null;
   const r = rng(4242), box = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
@@ -341,7 +356,7 @@ function ground(k, city, P, rec) {
     else if (q < 0.62) sandbags(k, X, Y, r() * 3, 3 + Math.floor(r() * 3), r);
     else if (q < 0.72) { crate(k, X, Y, r); if (r() < 0.6) crate(k, ...fx(16, 16), r); }
     else if (q < 0.8) { barrel(k, X, Y, r); if (r() < 0.5) jar(k, ...fx(14, 14), r); }
-    else if (q < 0.9) { const a = r() * 3, L = 22 + r() * 30; note('brokenWall', X, Y, () => { k.box(X, Y, L, 5, 0, 8 + r() * 14, pick(r, P.walls), -a); if (r() < 0.6) k.box(X + Math.cos(a) * L * 0.55, Y + Math.sin(a) * L * 0.55, 8 + r() * 8, 5, 0, 3 + r() * 5, pick(r, P.walls), -a); }); } // a broken wall piece
+    else if (q < 0.9) { const a = r() * 3, L = 22 + r() * 30; note('brokenWall', X, Y, () => { mt(M.mudbrick); k.box(X, Y, L, 5, 0, 8 + r() * 14, pick(r, P.walls), -a); if (r() < 0.6) k.box(X + Math.cos(a) * L * 0.55, Y + Math.sin(a) * L * 0.55, 8 + r() * 8, 5, 0, 3 + r() * 5, pick(r, P.walls), -a); }); } // a broken wall piece
     else if (q < 0.95 && d < 260) cart(k, X, Y, r() * 6, r);
     else if (d < 200) lantern(k, X, Y, r() < 0.5 ? 1 : -1, 0);
     else bush(k, X, Y, r);
@@ -463,10 +478,11 @@ export function decoLayout(city) {
 export function buildCity(city) {
   const P = DESERT, root = new THREE.Group(), items = [], M = mat('vc');
   const mesh = (geo) => { const m = new THREE.Mesh(geo, M); m.castShadow = m.receiveShadow = true; return m; };
-  const gk = stripKit(S, 1500 / Q), rec = { items: [] }, { cx, cy, fires: gf } = ground(gk, city, P, rec), WM = PL.windMaterial(), stripAt = new Map(gk.keys().map((key, n) => [key, n])); // strips of 1500 field units, so the camera skips what it does not see
+  const gk = stripKit(S, 1500 / Q), rec = { items: [] }, { cx, cy, fires: gf } = ground(gk, city, P, rec), WM = hqMat(PL.windMaterial()), stripAt = new Map(gk.keys().map((key, n) => [key, n])); // strips of 1500 field units, so the camera skips what it does not see
   const gInfo = []; // the strips of the scenery stand on the relief (Bene 15.12.): every vertex rises with the ground below it
   for (const g of gk.done()) { const gm = new THREE.Mesh(g, WM); gm.castShadow = gm.receiveShadow = true; gm.position.copy(f2w(cx, cy)); root.add(gm); const gp = gm.geometry.attributes.position; gInfo.push({ gm, gp, gy: Float32Array.from(gp.array.filter((_, j) => j % 3 === 1)), gx0: gm.position.x, gz0: gm.position.z }); }
   // performance mode: the pieces nothing has to drive round (barrels, crates, ...) are left out of the strips; the solid ones stay, they are obstacles
+  const PALMS = new Set(['palm', 'datePalm', 'yardPalm', 'grove', 'tree']);
   let slim = false;
   const setSlim = (on) => {
     slim = on;
@@ -475,6 +491,8 @@ export function buildCity(city) {
       if (!on) { geo.setIndex(null); return; }
       const count = geo.attributes.position.count, off = new Uint8Array(count);
       for (const d of rec.items) if (!d.solid) for (const [key, a, b] of d.rg || []) if (stripAt.get(key) === n) off.fill(1, a * 3, b * 3);
+      // palms (Bene 18.12.2026): the trunk stays whole (first third of the triangles), of the crown every second pair of triangles goes: half the fronds' cost
+      for (const d of rec.items) if (PALMS.has(d.kind)) for (const [key, a, b] of d.rg || []) if (stripAt.get(key) === n) { const c0 = a + Math.floor((b - a) * 0.34); for (let t = c0; t < b; t++) if (((t - c0) >> 1) & 1) off.fill(1, t * 3, t * 3 + 3); }
       const keep = [];
       for (let j = 0; j < count; j++) if (!off[j]) keep.push(j);
       geo.setIndex(keep);
@@ -505,9 +523,20 @@ export function buildCity(city) {
   relief();
   const fires = [], g0 = f2w(cx, cy); // where smoke rises: every third house with a chimney cooks, and the fires and ovens on the ground
   for (const p of gf) fires.push({ x: g0.x + p[0] * S, y: p[2] * S, z: g0.z + p[1] * S, s: 1.2, c: {} });
+  // high-quality mode: every house wears one of four variants of wall, roof, wood and cloth (world-kit.js mv); a house takes the variant its nearest
+  // neighbours use least, so no two houses side by side look the same. From the place and the seed only: the same town, the same variants.
+  const variant = new Map();
   for (const c of city) {
+    const near = [...variant.keys()].map((o) => [Math.hypot(o.x - c.x, o.y - c.y), variant.get(o)]).sort((p, q) => p[0] - q[0]).slice(0, 4), score = [0, 0, 0, 0];
+    near.forEach(([, v], i) => { score[v] += 4 - i; });
+    let best = c.seed & 3; for (let j = 1; j < 4; j++) { const v = (c.seed + j) & 3; if (score[v] < score[best]) best = v; }
+    variant.set(c, best);
+  }
+  for (const c of city) {
+    mv(variant.get(c));
     const k = makeWorldKit(S), far = c.stall || OLDW ? null : farKit(S);
     if (c.stall) { const dh = (c.nx ? c.hw : c.hh) / Q; stall(k, -c.nx * dh, -c.ny * dh, c.nx, c.ny, rng(c.seed)); } else if (OLDW) house(k, c, P); else { const o = buildHouse(k, c, P, city), w = f2w(c.x, c.y); buildHouse(far, c, P, city); if (c.seed % 3 === 0) for (const p of o.smoke) fires.push({ x: w.x + p[0] * S, y: p[2] * S, z: w.z + p[1] * S, s: 1, c }); } // a stall stands on its own spot, back to the wall
+    mv(0);
     const near = new THREE.Mesh(k.done(), WM); near.castShadow = near.receiveShadow = true;
     let hb = near;
     if (far) { // two levels of detail: from FAR_AT world units on (about zoom 2.6 and further out) the house is drawn without its small parts
@@ -520,6 +549,7 @@ export function buildCity(city) {
   // flags: every house carries a mark of who holds it (docs/packages/haeuser-flaggen.md): a flag on a pole, a hanging banner or a striped awning on the roof, a fallen house a flag on its heap.
   // The cloth is grey while nobody holds the house (Ben 17.12.2026: clearly not taken yet) and takes the colour of the side that took it (what the viewer last saw of it, fog).
   const FM = { none: new THREE.MeshLambertMaterial({ color: 0x7d7d7d, side: THREE.DoubleSide }), grey2: new THREE.MeshLambertMaterial({ color: 0xa9a9a9, side: THREE.DoubleSide }), cream: new THREE.MeshLambertMaterial({ color: 0xe6dcc0, side: THREE.DoubleSide }), own: new THREE.MeshLambertMaterial({ color: 0x5aa9ff, side: THREE.DoubleSide }), foe: new THREE.MeshLambertMaterial({ color: 0xff6f66, side: THREE.DoubleSide }), wood: new THREE.MeshLambertMaterial({ color: 0x4a3a2a }) };
+  FM.white = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }); // a cloth with the player's own design: the picture is not tinted
   const flagG = new THREE.Group(), flagOf = new Map(), FLAGH = 0.78; root.add(flagG);
   // poles, cloths and awning stripes are placed and moved as objects of their own in `virt`, which is never drawn: the picture takes them all
   // from two instanced meshes (boxes and cloths), 2 draw calls instead of some 430
@@ -533,30 +563,72 @@ export function buildCity(city) {
     const top = c.fl * FL * S + 0.05, rec = { g, kind, ph: r() * 6.28, sx, sz, top, mats: [], sw: null, pole: null };
     if (kind === 0) { // flag on a pole
       g.add(bar(0.025, FLAGH, 0.025, 0, FLAGH / 2, 0)); const f = cloth(0.62, 0.4, FM.none); f.position.y = FLAGH - 0.22; g.add(f); rec.sw = f; rec.cl = [f];
+      g.add(bar(0.05, 0.035, 0.05, 0, FLAGH + 0.017, 0)); g.add(bar(0.04, 0.014, 0.04, 0, FLAGH - 0.03, 0)); g.add(bar(0.04, 0.014, 0.04, 0, FLAGH - 0.41, 0)); g.add(bar(0.045, 0.03, 0.045, 0, 0.015, 0)); // knob on top, the two ties of the cloth, a foot
     } else if (kind === 1) { // banner hanging from an arm
       g.add(bar(0.025, FLAGH * 0.9, 0.025, 0, FLAGH * 0.45, 0)); g.add(bar(0.3, 0.02, 0.02, 0.15, FLAGH * 0.88, 0));
       const f = cloth(0.34, 0.64, FM.none); f.position.set(0.02, FLAGH * 0.88 - 0.33, 0.0); g.add(f); rec.sw = f; rec.cl = [f];
+      for (const rx of [0.045, 0.19, 0.335]) g.add(bar(0.012, 0.034, 0.03, rx, FLAGH * 0.88 - 0.006, 0)); g.add(bar(0.03, 0.03, 0.03, 0.305, FLAGH * 0.88, 0)); { const st = bar(0.2, 0.012, 0.012, 0.09, FLAGH * 0.8, 0); st.rotation.z = 0.72; g.add(st); } g.add(bar(0.045, 0.03, 0.045, 0, 0.015, 0)); // three rings on the arm, its end knob, a strut under the arm, a foot
     } else { // awning: slanted stripes in turn cloth colour and cream, two short posts
       const w = Math.min(c.hw * 1.1, 110) * WS, n = 6, sw = w / n; rec.cl = [];
       for (let i = 0; i < n; i++) { const m = sized(new THREE.Mesh(UNITBOX, FM.none), sw * 0.98, 0.02, 0.4); m.position.set(-w / 2 + sw * (i + 0.5), 0.22, 0); m.rotation.x = 0.35; m.userData.stripe = i % 2; g.add(m); rec.cl.push(m); }
       g.add(bar(0.02, 0.26, 0.02, -w / 2 + 0.02, 0.13, -0.17)); g.add(bar(0.02, 0.26, 0.02, w / 2 - 0.02, 0.13, -0.17));
     }
+    if (kind === 2) { // performance mode: no awning on the roof, a still flag on a pole instead (the mark of the holder stays)
+      const alt = new THREE.Group(); alt.add(bar(0.025, FLAGH, 0.025, 0, FLAGH / 2, 0)); const f2 = cloth(0.62, 0.4, FM.none); f2.position.y = FLAGH - 0.22; alt.add(f2); alt.visible = false; g.add(alt); rec.alt = alt; rec.altCl = f2; rec.stat = [...g.children].filter((o) => o !== alt);
+    }
     g.position.copy(it.hb.position); virt.add(g); flagOf.set(id, rec);
   });
-  const boxParts = [], clothParts = [];
-  for (const rec of flagOf.values()) rec.g.traverse((o) => { if (o.isMesh) (o.userData.cloth ? clothParts : boxParts).push([rec, o]); });
+  const boxParts = [], clothParts = [], stripeParts = []; // the stripes of the roof awnings are cloth too: their own batch, so the high-quality mode can lay a weave on them (not on the poles)
+  for (const rec of flagOf.values()) rec.g.traverse((o) => { if (o.isMesh) (o.userData.cloth ? clothParts : o.userData.stripe !== undefined ? stripeParts : boxParts).push([rec, o]); });
   const white = new THREE.Color(0xffffff), partM = new THREE.Matrix4();
-  const batch = (geo, parts, side) => {
-    const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ side }), Math.max(1, parts.length));
+  const batch = (geo, parts, side, wave, weave) => {
+    const mt = new THREE.MeshLambertMaterial({ side });
+    if (wave) { // the cloths wave in the one wind of the picture (PL.WIND), in the vertex shader: nothing per flag on the CPU. The wave runs from the pole (x = 0) to the free end and grows on the way, the end also flutters fast; a gust makes it beat harder; performance mode (gust 0): the cloth is flat and still.
+      mt.onBeforeCompile = (sh) => {
+        sh.uniforms.uWT = PL.WIND.t; sh.uniforms.uWG = PL.WIND.gust;
+        // Ben 18.12.2026: the cloths move the way they are fastened. A FLAG is tied to its pole along one edge (x = 0): waves run from the pole to the
+        // free end and grow on the way, slanted, because the lower corner lags; the whole cloth swings slowly round the pole; in a lull it sags.
+        // A BANNER hangs from its arm by the upper edge: it swings like a pendulum, more the lower down, twists a little round its middle,
+        // bellies in a gust, and small ripples run down it. The folds are lit: the normal follows the slope of the cloth.
+        // Which of the two a cloth is, the shader reads from its shape (a banner is taller than wide).
+        sh.uniforms.uLg = { value: FLAGS.atlas };
+        sh.vertexShader = `uniform float uWT; uniform float uWG; attribute float aLogo; varying float vLogo; varying vec2 vLg;
+          float flagF(vec2 p, float ph, float ban) {
+            float g = (0.4 + 0.6 * uWG) * step(0.001, uWG);
+            if (ban > 0.5) { float t = max(0.0, 0.5 - p.y);
+              float sw = sin(uWT * 1.3 + ph) * 0.10 + sin(uWT * 2.9 + ph * 1.7) * 0.045 * uWG;
+              return (sw * pow(t, 1.4) + sin(uWT * 5.0 - t * 6.0 + ph) * 0.016 * t + (p.x - 0.5) * sin(uWT * 1.9 + ph * 2.1) * 0.10 * t + sin(3.1416 * p.x) * t * 0.05 * uWG) * g; }
+            float u = p.x, a = pow(u, 1.25);
+            return ((sin(uWT * 5.2 - u * 8.0 - p.y * 2.2 + ph) * 0.07 + sin(uWT * 3.1 - u * 4.3 + p.y * 1.3 + ph * 1.7) * 0.045 + sin(uWT * 10.5 - u * 15.0 - p.y * 4.0 + ph * 2.3) * 0.02 * u) * a + sin(uWT * 0.8 + ph) * 0.16 * u) * g; }
+          float flagPh = 0.0, flagBan = 0.0;\n` + sh.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+          #ifdef USE_INSTANCING
+            flagPh = instanceMatrix[3].x * 7.0 + instanceMatrix[3].z * 5.0; flagBan = step(length(instanceMatrix[0].xyz) * 1.2, length(instanceMatrix[1].xyz));
+          #endif
+          // the player's own design (flag-skin.js): aLogo 0 none, 1 and 2 the picture of team 0 / 1 in the left / right half of the atlas; a banner shows all of it turned 90 degrees clockwise
+          vLogo = aLogo; vec2 lgp = clamp(uv, 0.004, 0.996); vec2 lgi = mix(lgp, vec2(1.0 - lgp.y, lgp.x), flagBan); // a hanging banner shows the whole design turned 90 degrees clockwise
+          vLg = vec2((lgi.x + max(aLogo - 1.0, 0.0)) * 0.5, lgi.y);
+          float flagZ = flagF(position.xy, flagPh, flagBan);
+          objectNormal = normalize(vec3(-(flagF(position.xy + vec2(0.02, 0.0), flagPh, flagBan) - flagZ) * 50.0, -(flagF(position.xy + vec2(0.0, 0.02), flagPh, flagBan) - flagZ) * 50.0, 1.0));`).replace('#include <begin_vertex>', `#include <begin_vertex>
+          transformed.z += flagZ;
+          transformed.y -= position.x * position.x * (0.12 + 0.10 * (0.5 - position.y)) * max(0.0, 1.0 - uWG) * step(0.001, uWG) * (1.0 - flagBan);`);
+        sh.fragmentShader = 'uniform sampler2D uLg; varying float vLogo; varying vec2 vLg;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n if (vLogo > 0.5) diffuseColor.rgb = texture2D(uLg, vLg).rgb;');
+      };
+      mt.customProgramCacheKey = () => 'flagwave3';
+      hqCloth(mt); // high-quality mode: a weave on the cloth; the colour stays the instance colour (team colour, free colours)
+    }
+    if (weave) hqCloth(mt);
+    const lgA = wave ? new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, parts.length)), 1) : null; // which design a cloth shows (0 none, 1 / 2 team 0 / 1)
+    if (lgA) geo.setAttribute('aLogo', lgA);
+    const m = new THREE.InstancedMesh(geo, mt, Math.max(1, parts.length));
     m.setColorAt(0, white); m.count = 0; m.castShadow = true; m.frustumCulled = false; flagG.add(m);
     return () => {
       let n = 0;
-      for (const [rec, o] of parts) if (rec.g.visible) { m.setMatrixAt(n, partM.copy(o.matrixWorld).scale(o.userData.dim)); m.setColorAt(n, o.material.color); n++; }
-      m.count = n; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true;
+      for (const [rec, o] of parts) if (rec.g.visible && o.visible && o.parent.visible) { m.setMatrixAt(n, partM.copy(o.matrixWorld).scale(o.userData.dim)); m.setColorAt(n, o.material.color); if (lgA) lgA.setX(n, o.userData.logo || 0); n++; }
+      m.count = n; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; if (lgA) lgA.needsUpdate = true;
     };
   };
-  const clothGeo = new THREE.PlaneGeometry(1, 1, 4, 1); clothGeo.translate(0.5, 0, 0);
-  const drawBoxes = batch(UNITBOX, boxParts, THREE.FrontSide), drawCloths = batch(clothGeo, clothParts, THREE.DoubleSide);
+  const clothGeo = new THREE.PlaneGeometry(1, 1, 16, 6); clothGeo.translate(0.5, 0, 0); // fine enough for the folds
+  const drawBoxes = batch(UNITBOX, boxParts, THREE.FrontSide), drawCloths = batch(clothGeo, clothParts, THREE.DoubleSide, true), drawStripes = batch(UNITBOX, stripeParts, THREE.FrontSide, false, true);
   // progress ring over a house while it is being taken (Ben 17.12.2026): a billboard with a canvas, drawn only while the progress moves
   const ringOf = new Map(), ringTex = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return { cv, t }; };
   const RING_STEPS = 6; // the 3 s of taking a house: a tick every half second
@@ -634,13 +706,16 @@ export function buildCity(city) {
         const f = flagOf.get(id), it = items[id]; if (!f) return;
         const o = know === 0 || know === 1 ? hz.kn[know][k] : hz.own[k], m = o < 0 ? FM.none : o === me ? FM.own : FM.foe, c = it.c;
         if (f.prev === undefined) f.prev = o; // the first picture is not an event
-        else if (f.prev !== o) { f.from = f.prev === -1 ? FM.none : f.prev === me ? FM.own : FM.foe; f.t0 = now; f.prev = o; } // a new holder: the cloth comes down and the new one goes up
-        const p = f.t0 === undefined ? 1 : clamp01((now - f.t0) / HOIST);
+        else if (f.prev !== o) { f.from = f.prev === -1 ? FM.none : f.prev === me ? FM.own : FM.foe; f.old = f.prev; f.t0 = now; f.prev = o; } // a new holder: the cloth comes down and the new one goes up
+        const p = f.t0 === undefined || PERF.on ? 1 : clamp01((now - f.t0) / HOIST); // performance mode: no hoisting animation
         if (c.dead) { f.g.position.set(it.hb.position.x, it.hb.position.y + 0.12, it.hb.position.z); f.g.rotation.set(0.15, f.ph, 0.28); f.g.scale.setScalar(0.8); }
         else { f.g.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top, it.hb.position.z + f.sz); f.g.rotation.set(0, f.kind === 2 ? 0 : 0, 0); f.g.scale.setScalar(1); }
         const early = p < 0.4, mat0 = early && f.from ? f.from : m; // first half: the old cloth, second half: the new one
+        const own0 = early && f.from ? f.old : o, L = own0 >= 0 && hasFlag(own0) ? own0 + 1 : 0; // the side whose cloth is up now, and its own design (flag-skin.js)
+        if (f.alt) { const pf = PERF.on || L > 0; f.alt.visible = pf; for (const o of f.stat) o.visible = !pf; f.altCl.material = L ? FM.white : m; f.altCl.userData.logo = L; if (pf) f.altCl.rotation.y = 0; } // an awning gives way to a flag on a pole when the holder has its own design
         for (const o2 of f.cl) o2.material = f.kind === 2 && o2.userData.stripe ? (o < 0 ? FM.grey2 : FM.cream) : mat0;
-        if (f.sw) f.sw.rotation.y = Math.sin(now / 1000 * 2.2 + f.ph) * 0.3;
+        if (f.kind !== 2) for (const o2 of f.cl) { o2.userData.logo = L; if (L) o2.material = FM.white; }
+        if (f.sw) f.sw.rotation.y = PERF.on ? 0 : Math.sin(now / 1000 * 2.2 + f.ph) * 0.3 * (0.35 + 0.65 * PL.WIND.gust.value); // performance mode: the cloth hangs still
         if (f.kind === 0 && f.sw) { // flag: the old one slides down the pole, the new one is hoisted
           const hi = FLAGH - 0.22, lo = 0.12, y = p >= 1 ? hi : early ? hi - (hi - lo) * ease(p / 0.4) : lo + (hi - lo) * ease((p - 0.4) / 0.6);
           f.sw.position.y = y;
@@ -665,11 +740,11 @@ export function buildCity(city) {
         if (zn) { zn.m.visible = showRing; if (showRing) zn.m.material.opacity = 0.72 + 0.28 * Math.sin(now / 260); } // the edge breathes while it is taken
         f.g.visible = !(it.hb.visible === false && !c.dead && !it.gone);
       });
-      virt.updateMatrixWorld(true); drawBoxes(); drawCloths();
+      virt.updateMatrixWorld(true); drawBoxes(); drawCloths(), drawStripes();
     },
     /** `tick` is the tick of the battle: a house that fell shakes, sinks and is replaced by its rubble within 1.5 s. */
     update(tick, onDust) { // onDust(house, strength 0..1): called while a falling house throws up dust
-      PL.WIND.t.value = performance.now() / 1000; // the palms and the grass sway (picture only)
+      PL.tickWind(); // the one wind of the picture: palms, grass, cloth, flags, smoke (picture only, the browser's clock)
       if (smoke) smoke.update(PL.WIND.t.value, (i) => !fires[i].c.dead); // a fallen house smokes no more
       for (const it of items) {
         const c = it.c;
@@ -688,7 +763,7 @@ export function buildCity(city) {
     rebind(next) { items.forEach((it, i) => { it.c = next[i]; it.gone = false; }); this.sync(null); },
     /** What the vehicles drove over (dc: id -> tick, from the battle): those pieces lie flat, the others stand (so a rebuilt or a new match is right as well). */
     sync(dc) {
-      if (slim !== PERF.on) setSlim(PERF.on);
+      if (slim !== PERF.on) { setSlim(PERF.on); for (const it of items) if (it.hb.isLOD) it.hb.levels[1].distance = PERF.on ? 0 : FAR_AT; } // performance mode: the houses are always drawn in their far level, without the small parts (doors' awnings, balconies, pots, lamps ...)
       if (!decoOk) return;
       const want = dc || {};
       for (const id of [...flat.keys()]) if (!want[id]) { for (const u of flat.get(id)) u(); flat.delete(id); }

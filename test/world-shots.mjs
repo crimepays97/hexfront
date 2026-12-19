@@ -32,6 +32,9 @@ export const VIEWS = {
   fight: { n: 150, x: 5700, y: 2400, zoom: 5, tilt: 0.7 },
   "fight-near": { n: 150, x: 5500, y: 1519, zoom: 11, tilt: 0.5 },
   ruins: { n: 30, x: 5600, y: 2300, zoom: 6, fall: 1 },
+  alley: { n: 20, x: 5000, y: 1519, zoom: 14, yaw: 1.2, tilt: 0.14 }, // three composed scenes for the surfaces of the high-quality mode (docs/packages/hq-texturen.md)
+  roofs: { n: 0, x: 5600, y: 2300, zoom: 9, yaw: 0.6, tilt: 0.8 },
+  "market-near": { n: 20, x: 5700, y: 2532, zoom: 11, yaw: 0.5, tilt: 0.42 },
 };
 const browser = await chromium.launch({ channel: "msedge", args: ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", ...(mode === "perf" ? ["--disable-gpu-vsync", "--disable-frame-rate-limit"] : [])] });
 const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
@@ -40,7 +43,7 @@ page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
 page.on("console", (m) => { if (m.type() === "error") errors.push("console: " + m.text().slice(0, 200)); });
 const open = async (v) => {
   const p = new URLSearchParams(); for (const [k, val] of Object.entries(v)) p.set(k, String(val));
-  await page.goto(`${BASE}/world-view.html?${p}${process.env.OLDWORLD ? '&oldworld=1' : ''}`); // OLDWORLD=1: the world as it was before (for before/after pictures and a fair measurement)
+  await page.goto(`${BASE}/world-view.html?${p}${process.env.OLDWORLD ? '&oldworld=1' : ''}${process.env.HQ ? '&hq=1' : ''}${process.env.PERFMODE ? '&perf=1' : ''}`); // OLDWORLD=1: the world as it was before (for before/after pictures and a fair measurement); HQ=1: high-quality mode; PERFMODE=1: performance mode
   await page.waitForFunction(() => window.__ready, null, { timeout: 90000 });
 };
 if (mode === "shots") {
