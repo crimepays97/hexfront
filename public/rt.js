@@ -898,8 +898,8 @@ export function rtStep(b, ev = []) {
     return;
   }
   if (b.tick >= RT.timeLimit) {
-    const f = front(b), s = strength(b).total;
-    b.winner = b.town[0] !== b.town[1] ? (b.town[0] > b.town[1] ? 0 : 1) : f[0] !== f[1] ? (f[0] > f[1] ? 0 : 1) : s[0] >= s[1] ? 0 : 1;
+    if (b.town[0] !== b.town[1]) b.winner = b.town[0] > b.town[1] ? 0 : 1; // Bene 19.12.2026: the points (houses) alone crown the winner; strength is only looked at on a tie (and is calculated as before)
+    else { const f = front(b), s = strength(b).total; b.winner = f[0] !== f[1] ? (f[0] > f[1] ? 0 : 1) : s[0] >= s[1] ? 0 : 1; }
     b.over = true;
     ev.push({ k: "win", team: b.winner, time: true });
     return;
