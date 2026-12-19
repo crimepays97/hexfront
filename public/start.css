@@ -332,3 +332,21 @@ body.menu #hud{z-index:12}
 #start .st-acc .st-btns .st-dc{grid-column:1/-1;min-width:0;padding:14px 12px;font-size:16px}
 #start .st-acc .st-btns .st-g0{grid-column:1/-1;text-align:center}
 /* mittig im Menue, im Fluss unter dem Titel: verdeckt den Namen des Spiels nie (Ben 19.12.2026) */
+
+/* Startseite neu geordnet (Paket startseite-layout, Ben 19.12.2026): grosser Titel, EINE Hauptaktion (Gegner suchen) breiter und mit Akzentrand, zwei gleichwertige Spielarten daneben, die fuenf Nebenfunktionen als schmale Leiste ohne Beschreibung, Hinweistext ruhig am Ende */
+#start .st-t{font-size:clamp(40px,8.4vw,112px);letter-spacing:.12em;text-indent:.12em;line-height:1.02}
+#start .st-pre{margin-bottom:10px}
+@media (min-width:761px){
+  #start .st-g{grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(10px,1.4vw,16px);width:min(1040px,100%)}
+  #start .st-g>.st-c:nth-of-type(1){grid-column:span 4}
+  #start .st-g>.st-c:nth-of-type(2){grid-column:span 3}
+  #start .st-g>.st-c.st-box{grid-column:span 3}
+  #start .st-c{min-height:clamp(130px,20vh,210px);padding:14px 12px}
+  #start .st-g>.st-c:nth-of-type(1){border-color:var(--ac);box-shadow:0 0 30px hsl(205 30% 91% / .14)}
+  #start .st-g>.st-c:nth-of-type(1) .st-n{font-size:clamp(20px,2.2vw,28px)}
+  #start .st-tut{grid-column:span 2;padding:12px 8px;min-width:0}
+  #start .st-tut .st-n{font-size:clamp(12px,1.15vw,15px);letter-spacing:.12em;text-align:center}
+  #start .st-tut .st-d{display:none}
+  #start .st-tut .cl-new{margin-left:6px}
+}
+#start .st-note{position:static;max-width:560px;background:none;border:0;padding:4px 14px;font-size:12px;opacity:.7}
