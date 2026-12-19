@@ -2,7 +2,7 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
-      "v": 425,
+      "v": 426,
       "date": "2026-12-19",
       "live": false,
       "items": [
@@ -20,6 +20,23 @@
           "k": "new",
           "de": "Großer Tunnelausgang: im Fenster wieder „Aus der Basis spawnen“ wählbar.",
           "en": "Large tunnel exit: its window lets you choose to spawn at the base again."
+        }
+      ]
+    },
+    {
+      "v": 425,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "new",
+          "de": "Sicario (Kartell, Tier II): AK-Dreiersalve und C4 gegen Fahrzeuge.",
+          "en": "Sicario (Cartel, tier II): AK bursts and C4 against vehicles."
+        },
+        {
+          "k": "chg",
+          "de": "Hoodlum bremst später, bevor er schießt.",
+          "en": "Hoodlum brakes later before he fires."
         }
       ]
     },

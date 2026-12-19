@@ -373,6 +373,7 @@ else if(e.k==='rkt'){R.rocket.launch(e);sfx('stg',e.x0,e.y0);if(e.big){sfx('masx
 else if(e.k==='rkthit'){if(e.nuke){nukeFlash();R.flash(e.x,e.y,400,'#e8ffd0',220,2.2);setTimeout(()=>sfx('boom',e.x,e.y,2),180)}if(!PERF.on)R.rocket.hit(e);sfx('boom',e.x,e.y,e.big?2.4:1.1);if(e.big){sfx('masx',e.x,e.y);sfx('javx',e.x,e.y);SHK=24;JSHK=40;CR.push({x:e.x,y:e.y,r:80+Math.random()*10,soot:1});if(CR.length>160)CR.shift();S.fx.push({x:e.x,y:e.y,wave:e.r,l:1.1,m:1.1});S.fx.push({x:e.x,y:e.y,sp:260,l:.7});for(let i=0;i<6;i++)S.fx.push({x:e.x+(Math.random()-.5)*e.r,y:e.y+(Math.random()-.5)*e.r,dust:1,l:.2})}}
 else if(e.k==='bmbdrop'){R.bomb.drop(e,e.team===ME?COL.own:COL.enemy);sfx('whi',e.x1,e.y1,e.T)} // a bomb falls: a dark teardrop on a parabola (bomb-fx.js)
 else if(e.k==='bmbhit'){R.bomb.hit(e);sfx('bomb',e.x,e.y);sfx('boom',e.x,e.y,1.6);const sp=R.projC(e.x,e.y),vw=cv.clientWidth,vh=cv.clientHeight,near=Math.max(.15,1-Math.hypot((sp[0]-vw/2)/vw,(sp[1]-vh/2)/vh)*1.7);SHK=Math.min(22,SHK+4+16*near);CR.push({x:e.x,y:e.y,r:26+Math.random()*4});if(CR.length>160)CR.shift()} // the bomb lands: flash, fireball, smoke, pressure rings, crater
+else if(e.k==='c4'){sfx('c4',e.x,e.y);R.flash(e.x,e.y,60,'#ff3b2a',160,1.2)} // the Sicario's C4 sticks to its vehicle: a short double beep and a red blink
 else if(e.k==='nade'){sfx('nade',e.x,e.y);SHK=Math.min(14,SHK+2);CR.push({x:e.x,y:e.y,r:7+Math.random()*3});if(CR.length>160)CR.shift();S.fx.push({x:e.x,y:e.y,sp:40,l:.4});S.fx.push({x:e.x,y:e.y,wave:e.r,l:.65,m:.65})}
 else if(e.k==='javhit')javHit(e.x,e.y,e.rpg);
 else if(e.k==='impact'){sfx(e.air?'imp':'mbang',e.x,e.y);SHK=Math.min(e.air?14:22,SHK+(e.air?3:16));CR.push({x:e.x,y:e.y,r:12+Math.random()*5});if(CR.length>160)CR.shift();if(e.air){const c=CR[CR.length-1];c.r=6+Math.random()*3;S.fx.push({x:e.x,y:e.y,sp:40,l:.3});S.fx.push({x:e.x,y:e.y,dust:1,l:.1})} // a round of the air strike: small blast, small crater, dust
@@ -458,6 +459,7 @@ else if(k==='flame'){nz(o,t,.2,'bandpass',600,.2,.7);nz(o,t,.18,'highpass',2600,
 else if(k==='snp'){nz(o,t,.07,'highpass',2600,.7);nz(o,t,.9,'lowpass',750,.6);nz(o,t+.09,.6,'lowpass',420,.3);tn(o,t,.4,120,34,.45)}
 else if(k==='gl'){tn(o,t,.16,210,70,.55);nz(o,t,.09,'bandpass',420,.5,1.2);tn(o,t+.02,.1,420,180,.15,'triangle')}
 else if(k==='bomb'){nz(o,t,.06,'highpass',1800,.5);nz(o,t,1.9,'lowpass',480,1);tn(o,t,1.5,48,15,1);tn(o,t+.02,.35,125,38,.6);nz(o,t+.15,1.1,'lowpass',1100,.4);nz(o,t+.5,.9,'lowpass',360,.5);for(let i=0;i<8;i++)nz(o,t+.35+Math.random()*1,.06,'bandpass',1800+Math.random()*1500,.1,1)}
+else if(k==='c4'){tn(o,t,.05,2300,2300,.16,'square');tn(o,t+.11,.05,2300,2300,.16,'square')}
 else if(k==='nade'){nz(o,t,.04,'highpass',1800,.25);nz(o,t,.45,'lowpass',600,.55);tn(o,t,.3,110,40,.4)}
 else if(k==='stg'){nz(o,t,.12,'highpass',1800,.3);nz(o,t,.8,'bandpass',900,.4,.8);tn(o,t,.5,300,900,.08,'sawtooth')}
 else if(k==='jav'){nz(o,t,.1,'lowpass',500,.9);tn(o,t+.25,.5,160,60,.3,'sawtooth');nz(o,t+.25,1.4,'bandpass',700,.45,.6);nz(o,t+.25,1.2,'highpass',2400,.12);tn(o,t,.2,90,40,.5)}

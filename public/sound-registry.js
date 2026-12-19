@@ -55,6 +55,7 @@ export const REGISTRY = [
   Y('boom', 'blasts', 'Explosion', 'Explosion'),
   Y('bomb', 'blasts', 'Bombe', 'Bomb'),
   Y('nade', 'blasts', 'Handgranate', 'Hand grenade'),
+  Y('c4', 'blasts', 'C4 haftet (Sicario)', 'C4 sticks (Sicario)'),
   Y('shell', 'blasts', 'Panzergranate, Einschlag', 'Tank shell impact'),
   Y('imp', 'blasts', 'Treffer (Luft)', 'Impact (air)'),
   Y('javx', 'blasts', 'Javelin, Einschlag', 'Javelin impact'),
