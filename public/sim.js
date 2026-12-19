@@ -99,7 +99,7 @@ export const UNITS = {
   lob: { fuel: 2.5, c: 960_000, hp: 3000, d: 10, r: 800, s: 60, cd: 0.1, rad: 20, flame: 1, blast: 100, splash: 0.5, noAir: 1, armor: 1, huge: 1, crew: 4, burn: 0.5 }, // burn: extra oil per second while the flame runs
   mas: { fuel: 2.5, c: 1560000, hp: 3600, d: 1500, r: 1000, s: 50, cd: 5.8, rad: 20, noAir: 1, armor: 1, huge: 1, crew: 4 },
   // Technical: a pickup with a light machine gun on its bed. Fast, unarmored in the fight; `armor` only lets the Javelin lock on to it, `light`: it cannot roll over houses and drives round them.
-  tec: { fuel: 0.3, c: 130000, hp: 350, d: 25, r: 800, s: 110, cd: 0.3, bs: 2109, rad: 11, noAir: 1, armor: 1, light: 1, crew: 2 },
+  tec: { fuel: 0.3, c: 130000, hp: 350, d: 12.5, r: 800, s: 110, cd: 0.15, bs: 2109, rad: 11, noAir: 1, armor: 1, light: 1, crew: 2 },
   // Guerilla biker (special unit of the cartel): a motorcycle with a machete, no firearm. It charges infantry (`foot`: it ignores everything else), gives it full
   // throttle at the end, passes close beside the target and cuts it down in one blow (d is a little over the HP of an infantryman with the Aegis bonus), then swings out
   // in an arc and goes for the next one (`bikeCharge`). `r` is only how far it sees to charge (sight = 4 x r); the blow is judged by BIKE.dF / dR around the blade line.
@@ -964,7 +964,7 @@ function houseShot(b, u, d, dt, ev) {
     ev.push({ k: "fire", u });
     const hx = Math.max(c.x - c.hw, Math.min(c.x + c.hw, u.x)), hy = Math.max(c.y - c.hh, Math.min(c.y + c.hh, u.y));
     ev.push({ k: "muzzle", x: u.x + dcos(u.ta) * 70, y: u.y + dsin(u.ta) * 70, z: 22, big: true, mas: u.t === "mas", a: u.ta, team: u.team });
-    ev.push({ k: "hit", x: hx, y: hy, z: 20, big: true, tank: true, mas: u.t === "mas", team: u.team });
+    ev.push({ k: "hit", x: hx, y: hy, z: 20, big: true, tank: true, mas: u.t === "mas", zar: u.t === "zar" ? true : undefined, team: u.team });
     cityBlast(b, hx, hy, 8, d.d, ev);
   }
   return true;
@@ -1098,7 +1098,7 @@ function fire(b, u, e, dist, ev) {
     b.bullets.push({
       x: mx, y: my, px: mx, py: my, vx: dcos(an) * BS, vy: dsin(an) * BS, team: u.team, src: u.id, dm,
       l: (d.r * 1.25) / BS, z: zm, zt: mt ? (up ? STINGER.air : 10) : u.t === "tec" ? 10 : undefined, vz: tk ? (6 - zm) / ft + (TANK_G * ft) / 2 : 0, mas: ms,
-      big: tk, rk, mini: mt, air: !!d.aa, ng: !!d.noAir, tl: (tk ? 22 : rk ? 30 : 12.6) / BS, tg: e.id,
+      big: tk, rk, mini: mt, air: !!d.aa, ng: !!d.noAir, tl: (tk ? 22 : rk ? 30 : 12.6) / BS, tg: e.id, zar: u.t === "zar" ? true : undefined,
     });
     ev.push({ k: "muzzle", x: mx, y: my, z: mt || ms ? zm : 10, big: tk, mas: ms, a: an, team: u.team });
   } else {
@@ -2265,7 +2265,7 @@ function moveNades(b, dt, ev) {
       ev.push({ k: "c4", x: s.x1, y: s.y1, team: s.team });
       continue;
     }
-    ev.push({ k: "nade", x: s.x1, y: s.y1, r: s.blast });
+    ev.push({ k: "nade", x: s.x1, y: s.y1, r: s.blast, fire: s.fire ? 1 : undefined }); // fire: the Molotov bottle (own impact sound)
     if (s.fire) { (b.fires ||= []).push({ x: s.x1, y: s.y1, r: s.blast, until: b.tick + FIRE.secs * 60, team: s.team, src: s.src, dps: FIRE.dps }); ev.push({ k: "molfire", x: s.x1, y: s.y1, r: s.blast, T: FIRE.secs }); }
     cityBlast(b, s.x1, s.y1, s.core, s.dm * 4, ev);
     for (const o of b.units) {
@@ -2450,7 +2450,7 @@ function moveBullets(b, dt, ev) {
           damage(b, o, s.dm, s.src);
           o.lh = { x: o.x - s.vx, y: o.y - s.vy };
           if (s.big) { thrown(o, o.x, o.y); splash(b, s, o.x, o.y, o, ev); } // a tank shell still bursts around the target
-          ev.push({ k: "hit", x: ix, y: iy, z: s.zt ?? 10, big: s.big || s.rk, tank: s.big, mas: s.mas, team: s.team, sm: !s.big && !s.rk && !s.mas && !UNITS[o.t].armor ? 1 : undefined }); // sm: a small-calibre bullet in an unarmoured body (the sound of the hit)
+          ev.push({ k: "hit", x: ix, y: iy, z: s.zt ?? 10, big: s.big || s.rk, tank: s.big, mas: s.mas, zar: s.zar, team: s.team, sm: !s.big && !s.rk && !s.mas && !UNITS[o.t].armor ? 1 : undefined }); // sm: a small-calibre bullet in an unarmoured body (the sound of the hit)
           continue;
         }
         s.vx = (dx / dd) * sp; s.vy = (dy / dd) * sp;
@@ -2499,7 +2499,7 @@ function moveBullets(b, dt, ev) {
       o.lh = { x: o.x - s.vx, y: o.y - s.vy };
       if (s.big) { thrown(o, hx, hy); splash(b, s, hx, hy, o, ev); }
       s.l = -1;
-      ev.push({ k: "hit", x: hx, y: hy, big: s.big || s.rk, mas: s.mas, team: s.team, sm: !s.big && !s.rk && !s.mas && !UNITS[o.t].armor ? 1 : undefined });
+      ev.push({ k: "hit", x: hx, y: hy, big: s.big || s.rk, mas: s.mas, zar: s.zar, team: s.team, sm: !s.big && !s.rk && !s.mas && !UNITS[o.t].armor ? 1 : undefined });
       break;
     }
   }

@@ -10,6 +10,7 @@ import { buildSoldier, poseSoldier } from './model-soldier.js';
 import { addFortLevel } from './model-fortlv.js';
 
 const PIV = [1.5, 8.6]; // the trunnion: x and height
+export const LV_SCALE = [1, 1, 1.18, 1.36]; // size of the ground emplacement by research level (1..3)
 
 export function buildArtillery({ g, mat, S, sh, style = styleOf(), compact = false, lv = 1, crew = '' }) { // compact: the roof version, no pit, no bags, no stores (house-up.js)
   const ec = Math.cos(ART_EL), es = Math.sin(ART_EL), team = style === 'team', camo = style === 'camo';
@@ -103,5 +104,10 @@ export function buildArtillery({ g, mat, S, sh, style = styleOf(), compact = fal
     round.visible = !(since < 1.1); // empty hands right after the shot: the round he held is in the breech
   };
   if (lv > 1) addFortLevel({ lv, kind: 'mor', compact, base: g, tg, mat, S, sh });
+  if (lv > 1 && !compact) { // a higher level stands bigger (Bene 19.12.2026): the whole emplacement, pit, gun and crew, in one scaled group (the roof version keeps its size)
+    const w = new THREE.Group(), f = LV_SCALE[Math.min(lv, 3)];
+    for (const c of [...g.children]) w.add(c);
+    w.scale.setScalar(f); g.add(w);
+  }
   return { tg, bg, ec, es, slide: 1.7, pose, crew: [layer.d, loader.d] };
 }

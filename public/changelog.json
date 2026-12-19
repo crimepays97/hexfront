@@ -2,14 +2,29 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
-      "v": 479,
+      "v": 487,
       "date": "2026-12-19",
       "live": false,
       "items": [
         {
           "k": "chg",
-          "de": "Forschung: Spalten als eigene Bänder, Entscheidung als Stufe III links beschriftet.",
-          "en": "Research: columns as separate bands, the decision is labelled tier III on the left."
+          "de": "Startseite neu geordnet: großer Titel, goldener Hauptknopf, flache Nebenleiste.",
+          "en": "Start page rearranged: big title, gold main button, flat side bar."
+        },
+        {
+          "k": "chg",
+          "de": "Discord-Knopf groß mit Logo unten rechts, Nachricht der Entwickler als Karte.",
+          "en": "Discord button big with logo bottom right, developer note as a card."
+        },
+        {
+          "k": "chg",
+          "de": "Konto-Zeile mit Discord-Bild, Name, Statistik, Rangliste und Abmelden.",
+          "en": "Account row with Discord picture, name, statistics, ranking and sign out."
+        },
+        {
+          "k": "chg",
+          "de": "Forschung: Spalten als eigene Bänder, Entscheidung als Stufe III beschriftet.",
+          "en": "Research: columns as separate bands, the decision is labelled tier III."
         },
         {
           "k": "fix",
@@ -18,18 +33,124 @@
         },
         {
           "k": "chg",
-          "de": "Alle Einheiten: Schließen links an der Stelle von Zurück, auf Fraktionsseiten nur Zurück.",
-          "en": "All units: Close sits on the left where Back is, factions pages only show Back."
+          "de": "Seitenköpfe einheitlich: Schließen links, daneben der Seitenname.",
+          "en": "Page headers unified: Close on the left, page name next to it."
+        }
+      ]
+    },
+    {
+      "v": 486,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Kampfpanzer (Terra Firma): neues, echtes Schussgeräusch.",
+          "en": "Battle tank (Terra Firma): new, real shot sound."
+        }
+      ]
+    },
+    {
+      "v": 485,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "fix",
+          "de": "Sturmsoldat: der dumpfe Ton im Schussgeräusch ist weg.",
+          "en": "Assault soldier: the dull tone in the shot sound is gone."
+        }
+      ]
+    },
+    {
+      "v": 484,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "new",
+          "de": "Forschung fertig: englische Sprachansage für Spieler mit englischem Spiel.",
+          "en": "Research complete: English voice line for players with the game set to English."
+        }
+      ]
+    },
+    {
+      "v": 483,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Molotow-Werfer: neues Aufprallgeräusch der Flasche.",
+          "en": "Molotov thrower: new impact sound for the bottle."
+        }
+      ]
+    },
+    {
+      "v": 482,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Technical: neuer M2-Browning-Sound, schießt doppelt so schnell mit halbem Schaden.",
+          "en": "Technical: new M2 Browning sound, fires twice as fast for half the damage."
+        }
+      ]
+    },
+    {
+      "v": 481,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Artillerie: Stellungen höherer Stufe stehen größer da.",
+          "en": "Artillery: emplacements of a higher level are built bigger."
+        }
+      ]
+    },
+    {
+      "v": 480,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Artillerie-Einschläge schleudern Erde, Sand und kleine Steine hoch.",
+          "en": "Artillery impacts throw up soil, sand and small rocks."
+        }
+      ]
+    },
+    {
+      "v": 479,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "new",
+          "de": "Atombombe: Beim Einschlag fiept es für alle Spieler in den Ohren (Shell Shock).",
+          "en": "Atomic bomb: at the blast everybody hears ringing in the ears (shell shock)."
         },
         {
           "k": "chg",
-          "de": "Seitenköpfe einheitlich: Schließen links, daneben der Seitenname, auch im Flaggen-Designer.",
-          "en": "Page headers unified: Close on the left, page name next to it, also in the flag designer."
+          "de": "Zar: Die Granaten haben beim Einschlag einen eigenen, echten Explosionsklang.",
+          "en": "Zar: its shells have their own real explosion sound on impact."
         },
         {
           "k": "chg",
-          "de": "Hauptmenü: Konto-Karte oben, große Knöpfe, Namenszeile darunter.",
-          "en": "Main menu: account card on top, big stats and ranking buttons, name field below."
+          "de": "Artillerie: neuer, echter Explosionsklang beim Einschlag der Geschosse.",
+          "en": "Artillery: new, real explosion sound when the shells hit."
+        },
+        {
+          "k": "chg",
+          "de": "Scharfschütze (Terra Firma): neues, echtes Schussgeräusch.",
+          "en": "Sniper (Terra Firma): new, real rifle shot sound."
+        },
+        {
+          "k": "chg",
+          "de": "Splash-Schaden zeigt sich als dünne rote Strichlinie mit Lichtschein statt dickem Kreis.",
+          "en": "Splash damage shows as a thin red dashed line with a glow instead of a thick circle."
         }
       ]
     },

@@ -9,6 +9,14 @@
    ]
   },
   {
+   "file": "artillery-hit.mp3",
+   "bytes": 318086,
+   "seconds": null,
+   "usedBy": [
+    "mortar-sfx.js"
+   ]
+  },
+  {
    "file": "diplomacy-fails.m4a",
    "bytes": 3167214,
    "seconds": null,
@@ -38,6 +46,14 @@
    "seconds": null,
    "usedBy": [
     "music.js"
+   ]
+  },
+  {
+   "file": "kampfpanzer-shot.mp3",
+   "bytes": 210069,
+   "seconds": null,
+   "usedBy": [
+    "kampfpanzer-sfx.js"
    ]
   },
   {
@@ -78,6 +94,14 @@
    "seconds": null,
    "usedBy": [
     "mini-sfx.js"
+   ]
+  },
+  {
+   "file": "molotov-hit.mp3",
+   "bytes": 218428,
+   "seconds": null,
+   "usedBy": [
+    "molotov-sfx.js"
    ]
   },
   {
@@ -129,6 +153,22 @@
    ]
   },
   {
+   "file": "shell-shock.mp3",
+   "bytes": 342771,
+   "seconds": null,
+   "usedBy": [
+    "shock-sfx.js"
+   ]
+  },
+  {
+   "file": "sniper-shot.mp3",
+   "bytes": 120163,
+   "seconds": null,
+   "usedBy": [
+    "sniper-sfx.js"
+   ]
+  },
+  {
    "file": "soundtrack.m4a",
    "bytes": 3452591,
    "seconds": null,
@@ -137,11 +177,27 @@
    ]
   },
   {
+   "file": "tec-mg.wav",
+   "bytes": 211724,
+   "seconds": 2.4,
+   "usedBy": [
+    "tec-sfx.js"
+   ]
+  },
+  {
    "file": "tigr-mg.wav",
    "bytes": 164716,
    "seconds": 1.87,
    "usedBy": [
     "tigr-sfx.js"
+   ]
+  },
+  {
+   "file": "upgrade-en.wav",
+   "bytes": 164052,
+   "seconds": 1.86,
+   "usedBy": [
+    "upgrade-sfx.js"
    ]
   },
   {
@@ -158,6 +214,14 @@
    "seconds": 2.87,
    "usedBy": [
     "uzi-sfx.js"
+   ]
+  },
+  {
+   "file": "zar-hit.mp3",
+   "bytes": 159870,
+   "seconds": null,
+   "usedBy": [
+    "zar-hit-sfx.js"
    ]
   },
   {
