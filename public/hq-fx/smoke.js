@@ -16,10 +16,11 @@ import { WIND } from '../world-plants.js';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
 
 // Chosen by the AI (Ben has not confirmed them):
-const MAXS = 12, NS = 44, NF = 16, NK = 6, PER = NS + NF + NK, MAXP = MAXS * PER; // slots, particles per slot (smoke, fire, sparks): 792 in all
+const MAXS = 12, NS = 44, NF = 22, NK = 6, PER = NS + NF + NK, MAXP = MAXS * PER; // slots, particles per slot (smoke, fire, sparks): 864 in all (before 792)
 const FADE_IN = 1.4, FADE_OUT = 0.45; // per second: how fast a source's smoke comes and goes
 const WIND_PUSH = 24; // field units a puff drifts per second ^ 1.25 at wind strength 1
 
+const smoothstep = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const pending = []; // sources of the next frame (from smokeAt): x, y, z, strength, fire
 let active = false;
@@ -59,15 +60,16 @@ const FRAG = [
   '    float zf = vZ - sqrt(max(1.0 - r2, 0.0)) * vSize; float soft = clamp((zs - zf) / (vSize * 0.9 + 0.001), 0.0, 1.0);',
   '    float a = clamp(A * shape * (0.7 + 0.5 * n) * soft, 0.0, 0.95);',
   '    o = vec4(col * a, a);',
-  '  } else if (kind < 1.5) {', // ---- tongue of fire
-  '    float v = vUv.y * 0.5 + 0.5; float w = mix(1.0, 0.12, pow(v, 0.8));',
-  '    float x = vUv.x + (vn(vec2(v * 3.0 - uT * 5.0, seed * 17.0)) - 0.5) * 0.7 * v;',
-  '    float d = abs(x) / max(w, 0.06); float body = (1.0 - smoothstep(0.25, 1.0, d)) * (1.0 - smoothstep(0.62, 1.0, v)) * smoothstep(0.0, 0.1, v);',
-  '    if (body <= 0.002) discard;',
-  '    float heat = clamp(body * body * (1.2 - age), 0.0, 1.0);',
-  '    vec3 col = mix(vec3(1.0, 0.28, 0.04), vec3(1.0, 0.86, 0.5), heat) * (1.6 + 2.2 * heat);',
-  '    float zf = vZ - 0.4 * vSize; float soft = clamp((zs - zf) / (vSize * 0.6 + 0.001), 0.0, 1.0);',
-  '    float a = clamp(A * body * soft, 0.0, 1.0); o = vec4(col * a, a * 0.3);',
+  "  } else if (kind < 1.5) {", // ---- flame: a soft round sprite that flows upwards; many of them overlap, added to the picture
+  "    float rr = sqrt(r2); if (rr >= 1.0) discard;",
+  "    float n = vn(vUv * 2.1 + vec2(seed * 29.0, -uT * 2.6 + seed * 7.0)), n2 = vn(vUv * 4.6 + vec2(-seed * 13.0, -uT * 4.1));",
+  "    float body = 1.0 - smoothstep(0.05, 1.0, rr * (0.72 + 0.55 * n + 0.2 * n2)); body *= body;",
+  "    if (body <= 0.002) discard;",
+  "    vec3 yel = vec3(1.0, 0.86, 0.36), ora = vec3(1.0, 0.42, 0.07), red = vec3(0.42, 0.05, 0.015);",
+  "    vec3 col = age < 0.4 ? mix(yel, ora, age / 0.4) : mix(ora, red, clamp((age - 0.4) / 0.6, 0.0, 1.0));", // yellow -> orange -> dark red over the life
+  "    col *= (1.2 + 1.6 * (1.0 - age)) * (0.75 + 0.5 * n2);",
+  "    float zf = vZ - 0.4 * vSize; float soft = clamp((zs - zf) / (vSize * 0.6 + 0.001), 0.0, 1.0);",
+  "    float a = clamp(A * body * soft, 0.0, 1.0); o = vec4(col * a, 0.0);", // alpha 0: pure additive
   '  } else if (kind < 2.5) {', // ---- glowing core
   '    float g = exp(-r2 * 3.2); float zf = vZ - 0.3 * vSize; float soft = clamp((zs - zf) / (vSize * 0.6 + 0.001), 0.0, 1.0);',
   '    float a = clamp(A * g * soft, 0.0, 1.0); vec3 col = mix(vec3(1.0, 0.3, 0.05), vec3(1.0, 0.8, 0.4), g * g) * 2.4; o = vec4(col * a, a * 0.2);',
@@ -185,19 +187,21 @@ register('smoke', {
         if (h2 > show) continue;
         const T = 7.5 + 4 * h3, a = ((t + sl.t0) / T + h) % 1, ts = a * T;
         const up = hmax * (1 - Math.pow(1 - a, 1.45)), spread = (6 + 22 * a) * sc * fu, ang = h * 6.2832 + a * 1.3, dr = Math.pow(ts, 1.25) * WIND_PUSH * fu;
-        const rad = (13 + 64 * Math.sqrt(a)) * sc * fu * (0.8 + 0.4 * h3);
-        const al = Math.min(1, a / 0.07) * Math.pow(1 - a, 1.35) * (1 - 0.45 * a) * (0.6 + 0.42 * str) * sa;
+        const rad = (13 + 64 * Math.sqrt(a) + 40 * a * a) * sc * fu * (0.8 + 0.4 * h3); // wider at the top, so the end dissolves instead of stopping
+        const al = Math.min(1, a / 0.07) * Math.pow(1 - a, 1.35) * (1 - 0.45 * a) * (1 - smoothstep(0.5, 1.0, a)) * (0.6 + 0.42 * str) * sa; // the top thins out softly
         put(base.x + Math.cos(ang) * spread + wx * dr - vel.x * ts, base.y + 4 * sc * fu + up - vel.y * ts, base.z + Math.sin(ang) * spread + wz * dr - vel.z * ts, rad, al, a, h, 0, glow * Math.max(0, 1 - a * 5) * 0.45, h2 * 6.2832 + a * (h3 - 0.5) * 1.5, 1, tn);
       }
       if (sl.fireA <= 0) continue;
-      // fire: a glowing core, tongues, then sparks
+      // fire: a glowing core and many soft, overlapping flame sprites that flicker, sway and run from yellow to dark red; then sparks
       const fa = sl.fireA, fl = 0.8 + 0.2 * Math.sin(t * 17 + sl.i * 3);
       for (let i = 0; i < NF; i++) {
         const h = hash(h0 + 400 + i * 2.3), h2 = hash(h0 + 400 + i * 4.1 + 3), core = i < 4;
-        const T = core ? 1.4 : 0.55 + 0.5 * h2, a = ((t + sl.t0) / T + h) % 1, ang = h * 6.2832, sp = (core ? 6 : 15) * sc * fu * (0.4 + h2);
-        const x = base.x + Math.cos(ang) * sp + wx * a * 6 * fu, z = base.z + Math.sin(ang) * sp + wz * a * 6 * fu;
+        const T = core ? 1.4 : 0.7 + 0.7 * h2, a = ((t + sl.t0) / T + h) % 1, ang = h * 6.2832, sp = (core ? 6 : 13) * sc * fu * (0.4 + h2);
+        const sway = Math.sin(t * 5.3 + h * 40) * 4 * sc * fu * a;
+        const x = base.x + Math.cos(ang) * sp * (1 - 0.5 * a) + wx * a * 6 * fu + sway, z = base.z + Math.sin(ang) * sp * (1 - 0.5 * a) + wz * a * 6 * fu;
+        const flick = 0.75 + 0.25 * Math.sin(t * (11 + 9 * h2) + h * 30);
         if (core) put(x, base.y + (6 + 22 * a) * sc * fu, z, (20 + 8 * Math.sin(t * 9 + i)) * sc * fu, 0.9 * fa * fl * (1 - a * 0.6), a, h, 2, 0, 0, 1, 0);
-        else put(x, base.y + a * (35 + 50 * h2) * sc * fu, z, (13 - 7 * a) * sc * fu, (1 - a) * Math.min(1, a * 8) * fa * fl, a, h, 1, 0, 0, 1.7, 0);
+        else put(x, base.y + (4 + a * (30 + 45 * h2)) * sc * fu, z, (12 + 9 * Math.sin(a * 3.1416)) * sc * fu, 0.8 * Math.min(1, a * 5) * (1 - a * a) * fa * flick, a, h, 1, 0, 0, 1.15, 0);
       }
       for (let i = 0; i < NK; i++) {
         const h = hash(h0 + 800 + i * 2.9), h2 = hash(h0 + 800 + i * 6.1 + 1), T = 1.0 + 0.9 * h2, c = (t + sl.t0) / T + h, a = c % 1;
