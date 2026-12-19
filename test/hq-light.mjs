@@ -1,6 +1,7 @@
 // hq-light.mjs - pictures and counts for the light effects of the high-quality mode (public/hq-fx/dyn-light.js point 6, lamps.js point 18).
 //   node test/hq-light.mjs shots [scene,scene]   before/after pictures (effect off / on) of each scene at the moment of the flash and later
 //   node test/hq-light.mjs lum [scene]           mean brightness of a crop, effect off / on (numbers instead of pictures)
+//   node test/hq-light.mjs gun                   brightening within 2 soldier lengths of a rifle shot (must stay < 8 %) and of a bomb (must be clearly more)
 //   node test/hq-light.mjs count                 how many pooled lights are granted in a busy fight (window.__hqfx.lights()), must stay <= MAX
 // Needs the dev server. Env: BASE_URL (default http://127.0.0.1:8905), OUT (default docs/packages/aaa-grafik).
 // The clock of the page is replaced by a manual one (performance.now and the time stamp of requestAnimationFrame), so "at the moment of
@@ -17,6 +18,7 @@ export const SCENES = {
   muzzle: { fx: "dyn-light", view: { x: 5075, y: 3398, zoom: 14, yaw: 0.35, tilt: 0.38 }, units: [["sol", "ak", 5062, 3340, 0], ["sol", "ak", 5075, 3375, 0], ["sol", "uzi", 5058, 3410, 0], ["sol", "ak", 5072, 3445, 0], ["sol", "ak", 5085, 3360, 0]], act: "fireAll", frames: [1, 3, 9] },
   tank: { fx: "dyn-light", view: { x: 5075, y: 3398, zoom: 11, yaw: 0.5, tilt: 0.4 }, units: [["kol", undefined, 5075, 3398, 0]], act: "fireAll", frames: [1, 4, 9] },
   grenade: { fx: "dyn-light", view: { x: 5075, y: 3398, zoom: 11, yaw: 0.4, tilt: 0.42 }, units: [["sol", "ak", 5110, 3440, 3.14], ["sol", "ak", 5090, 3350, 3.14]], act: "nade:5070:3398", frames: [1, 9, 30] },
+  rifle: { fx: "dyn-light", view: { x: 5075, y: 3398, zoom: 14, yaw: 0.35, tilt: 0.38 }, units: [["sol", "ak", 5075, 3375, 0]], act: "fireAll", frames: [1, 3] },
   bomb: { fx: "dyn-light", view: { x: 5075, y: 3398, zoom: 9, yaw: 0.4, tilt: 0.45 }, units: [["sol", "ak", 5160, 3460, 3.14], ["sol", "ak", 5140, 3340, 3.14]], act: "bomb:5090:3398", frames: [1, 9, 40] },
   javelin: { fx: "dyn-light", view: { x: 5075, y: 3398, zoom: 10, yaw: 0.4, tilt: 0.42 }, units: [["sol", "ak", 5150, 3470, 3.14]], act: "javhit:5075:3398", frames: [1, 9, 40] },
   // point 18 (lamps.js): the avenue of the town has a lantern every 230 units; a burning vehicle wreck stands in the lane
@@ -27,6 +29,7 @@ export const SCENES = {
 
 const clockScript = () => {
   window.__clk = { t: 0, manual: false };
+  let rs = 1; window.__seedRandom = (v = 1) => { rs = v >>> 0 || 1; }; Math.random = () => { rs = (Math.imul(rs, 1664525) + 1013904223) >>> 0; return rs / 4294967296; }; // seedable: off / on pictures of a blast then show the same smoke
   const real = performance.now.bind(performance); performance.now = () => (window.__clk.manual ? window.__clk.t : real());
   const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (cb) => raf((ts) => cb(window.__clk.manual ? window.__clk.t : ts));
 };
@@ -155,6 +158,34 @@ if (mode === "shots" || mode === "lum") {
   check("no page errors", page.errors.length === 0, page.errors.slice(0, 4));
 }
 
+if (mode === "gun") { // brightening by the pooled lights and flash lights: the same frame twice (clock not advanced), once as it is, once with every point light of the scene switched to 0
+  // (so cloud shadows and everything else that moves with the clock cancel out); mean luminance in a disc of 70 field units (2 soldier lengths) around the shot / the blast
+  const page = await open(browser), R70 = 70, res = {};
+  await page.evaluate(() => { window.__hqfx.enable("lamps", false); window.__hqfx.enable("dyn-light", true); });
+  const disc = async (png, c, rad) => { const { data, info } = await sharp(png).raw().toBuffer({ resolveWithObject: true }); let s = 0, n = 0; const W = info.width, H = info.height, ch = info.channels;
+    for (let y = Math.max(0, Math.floor(c[1] - rad)); y < Math.min(H, c[1] + rad); y++) for (let x = Math.max(0, Math.floor(c[0] - rad)); x < Math.min(W, c[0] + rad); x++) if (Math.hypot(x - c[0], y - c[1]) <= rad) { const i = (y * W + x) * ch; s += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]; n++; } return s / n; };
+  const still = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); // frames without moving the clock
+  for (const name of ["rifle", "bomb"]) {
+    const sc = SCENES[name], at = name === "rifle" ? [5075, 3375] : [5090, 3398], gain = [];
+    await stage(page, sc); await step(page, 90); await page.evaluate(() => window.__seedRandom(7));
+    await page.evaluate(() => { window.__NOL = 0; window.__hf3d.ZG.traverse((o) => { if (o.isPointLight && !o.__wrapped) { o.__wrapped = true; let v = o.intensity; Object.defineProperty(o, "intensity", { get: () => (window.__NOL ? 0 : v), set: (x) => { v = x; }, configurable: true }); } }); });
+    await act(page, sc.act);
+    let done = 0;
+    for (const f of sc.frames) {
+      await step(page, f - done); done = f;
+      const c = await page.evaluate(({ x, y }) => { const q = window.__hf3d.R.projC(x, y); return [q[0], q[1]]; }, { x: at[0], y: at[1] });
+      const r = await page.evaluate(({ x, y, d }) => { const P = window.__hf3d.R.projC, a = P(x, y), b = P(x + d, y), c = P(x, y + d); return Math.max(Math.hypot(b[0] - a[0], b[1] - a[1]), Math.hypot(c[0] - a[0], c[1] - a[1])); }, { x: at[0], y: at[1], d: R70 });
+      const on = await page.screenshot({ type: "png" });
+      await page.evaluate(() => { window.__NOL = 1; }); await still(page); const off = await page.screenshot({ type: "png" }); await page.evaluate(() => { window.__NOL = 0; });
+      gain.push(100 * ((await disc(on, c, r)) / (await disc(off, c, r)) - 1));
+      if (process.env.GUNDIR) { await sharp(on).jpeg({ quality: 85 }).toFile(`${process.env.GUNDIR}/${name}-on-f${f}.jpg`); await sharp(off).jpeg({ quality: 85 }).toFile(`${process.env.GUNDIR}/${name}-off-f${f}.jpg`); }
+    }
+    res[name] = gain; console.log(name, "brightening in the disc per frame", sc.frames.map((f, i) => `f${f} ${gain[i].toFixed(1)} %`).join("  "));
+  }
+  check("rifle shot: brightening within 2 soldier lengths under 8 %", Math.max(...res.rifle) < 8, res.rifle.map((v) => +v.toFixed(1)));
+  check("bomb: clearly more than the rifle (at least 15 % and 3 x)", Math.max(...res.bomb) > Math.max(15, 3 * Math.max(...res.rifle)), res.bomb.map((v) => +v.toFixed(1)));
+  check("no page errors", page.errors.length === 0, page.errors.slice(0, 4));
+}
 if (mode === "count") { // a busy fight: five shooters fire every 3 frames, a grenade and a bomb go off, the wreck burns; never more than MAX lights granted
   const page = await open(browser); let max = 0, asked = 0, maxLit = 0;
   await stage(page, SCENES.muzzle); await act(page, "wreck:5700:3225");

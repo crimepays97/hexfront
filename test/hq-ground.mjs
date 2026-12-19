@@ -15,7 +15,7 @@ await ctx.route("**/world-view.html*", async (route) => {
   need("const S = { ph: 'bat', sh: [], bu: [], fx: [] };", "const S = { ph: 'bat', sh: [], bu: [], fx: [] }; window.__S = S; window.__L = L; window.__WR = []; window.__PT = []; window.__CR = []; window.__tickf = 0; window.__tick = 0; window.__driven = [];\n" +
     "window.__hook = (now, dt) => { window.__tickf += dt * 60; window.__tick = Math.floor(window.__tickf); for (const d of window.__driven) { d.u.x += d.vx * dt; d.u.y += d.vy * dt; if (d.u.x > d.xmax) d.u.x = d.xmin; } for (let i = S.fx.length - 1; i >= 0; i--) { S.fx[i].l -= dt; if (S.fx[i].l <= 0) S.fx.splice(i, 1); } };");
   need("R.frame({ S,", "window.__hook(now, dt); R.frame({ tick: window.__tick, S,");
-  need("CR: [], WR: [], CP: [], PT: []", "CR: window.__CR, WR: window.__WR, CP: [], PT: window.__PT");
+  need("CR: [], WR: window.__WR || [], CP: [], PT: []", "CR: window.__CR, WR: window.__WR, CP: [], PT: window.__PT");
   await route.fulfill({ response: await route.fetch(), body: html, contentType: "text/html" });
 });
 const page = await ctx.newPage(), errors = [];
@@ -25,6 +25,7 @@ const wait = (ms) => page.waitForTimeout(ms);
 await page.goto(`${BASE}/world-view.html?n=0&hq=1&x=2200&y=2532&zoom=1`);
 await page.waitForFunction(() => window.__ready, null, { timeout: 120000 });
 await wait(3000);
+if (process.env.ONLY) await page.evaluate((keep) => { for (const n of window.__hqfx.list()) if (n !== keep) window.__hqfx.enable(n, false); }, process.env.ONLY); // ONLY=oil: every other effect off, so the picture shows this one alone
 const shot = async (name) => { await page.screenshot({ path: `${dir}/${name}.jpg`, type: "jpeg", quality: 90 }); console.log("shot", name); };
 const go = (v) => page.evaluate((v) => window.__go(v), v);
 const fx = (name, on) => page.evaluate(([n, o]) => window.__hqfx.enable(n, o), [name, on]);
@@ -44,7 +45,7 @@ if (mode === "cost") {
   console.log("costs", JSON.stringify(await page.evaluate(() => window.__hqfx.costs())));
 } else if (mode === "oilclose") {
   await clearAll(); await addWreck("zar", 2200, 2532, 0.4, 101); await go({ x: 2200, y: 2532, zoom: 30, tilt: 0.45, yaw: 0.3 }); await fx("oil", false); await wait(9000); await shot("06-off-close");
-  await fx("oil", true); await wait(1500); await shot("06-on-close");
+  await fx("oil", true); await wait(6000); await shot("06-on-close");
 } else if (mode === "oil") {
   await clearAll(); await go({ x: 2200, y: 2532, zoom: 13, tilt: 0.55, yaw: 0.3 });
   for (const off of [true, false]) await fx("oil", !off); // warm shaders both ways
