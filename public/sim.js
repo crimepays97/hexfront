@@ -159,7 +159,7 @@ export const WEAPONS = {
   // Gangster with an Uzi: fast on his feet and on the trigger, short range, fragile; ground targets only.
   // The Rebels' mounted Guerillero (tier II): the Guerillero on a horse. 300 HP in all, the horse's 200 are shot first; when they are gone the rider fights on at foot as a
   // normal Guerillero (`gue`: 100 HP, speed 65), see MOUNT. Rides at 110.
-  gur: { c: 50000, make: 15000, d: 20, r: 700, cd: 0.4, bs: 2109, spread: 0.09, s: 121, hp: 300 }, // the same gun as the Guerillero; the horse 10 % faster (110 -> 121)
+  gur: { c: 50000, make: 15000, d: 30, r: 700, cd: 0.4, bs: 2109, spread: 0.09, s: 121, hp: 300 }, // the same gun as the Guerillero; the horse 10 % faster (110 -> 121)
   grb: { c: 5000, make: 1500, d: 5, r: 500, cd: 0.3, bs: 2109, spread: 0.13, s: 65, hp: 100, noAir: 1 }, // the Rebels' tunnel digger: a pistol with the Hoodlum's range, walks like the assault trooper
   uzi: { c: 5000, make: 1500, d: 5, r: 600, cd: 0.1, bs: 2109, spread: 0.13, s: 75, hp: 80, noAir: 1 },
   // Grenade launcher: lobbed grenade against ground units; everything within `blast` of the burst is hit (`core` in full).

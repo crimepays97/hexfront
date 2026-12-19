@@ -30,6 +30,15 @@ Weiteres:
 - Das Testsystem hat die Cheats (+/− 1 Mio $), Live nicht: der Server lässt `give` nur mit `STAGING=1` zu.
 - `VERSION` in `src/game-room.ts` hochzählen wie bisher, auf `staging`.
 
+## Vor jedem Push auf `staging`: erst fragen, ob lokal angesehen werden soll (seit 19.12.2026, Ben, gilt für Bene, Ben und jede KI)
+
+Eine KI pusht nie von sich aus auf `staging`, auch nicht nach grünen Tests und auch nicht, wenn die Arbeit „fertig“ aussieht. Vorher stellt sie dem Menschen genau **eine Frage mit zwei Knöpfen** (in Claude Code: `AskUserQuestion` oder der Knopf des Abschluss-Kastens; ohne Knöpfe: zwei klar benannte Antworten):
+
+1. **„Erst lokal ansehen und verfeinern“** (Empfehlung, steht zuerst): Die KI startet den Dev-Server (`npx wrangler dev --port <p> --persist-to <ordner> --var STAGING:1`, Aufruf über `http://127.0.0.1:<p>`, Test-Login `/api/auth/fake?name=Ada`), sagt dem Menschen die Adresse und was er ansehen soll, und arbeitet nach seinen Rückmeldungen weiter. Es wird nichts gepusht.
+2. **„Jetzt auf `staging` pushen“**: Erst danach geht der Push (Ablauf wie oben: `git fetch origin`, `HEAD..origin/staging` leer oder erst mergen, Tests grün).
+
+Die Frage nennt in einem Satz, was gepusht würde (Version, was sich ändert). Ein früheres „push“ des Menschen gilt nur für genau den Stand, auf den es sich bezog; kommt danach Neues dazu, wird neu gefragt. Gilt nicht für den Weg nach `main` (der bleibt an die Zustimmung von beiden gebunden) und nicht für reine Admin-Dateien nach der Admin-Ausnahme, die direkt nach dem Test gehen.
+
 ## Changelog im Hauptmenü (seit 18.12.2026, Ben)
 
 - Knopf "Neuigkeiten" im Hauptmenü (`changelog-menu.js`, Daten `public/changelog.json`, von Hand gepflegt, Deutsch und Englisch). Extrem kurz: ein Punkt hoechstens 110 Zeichen, nur was Spieler merken (neue Funktionen, geaenderte Werte, Behobenes); `k`: `new` neu, `chg` geaendert, `fix` behoben. Test `test/changelog.test.ts`.

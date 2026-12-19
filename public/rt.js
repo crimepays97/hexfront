@@ -868,7 +868,7 @@ export function rtStep(b, ev = []) {
     if ((u.team === 0 ? u.x - (RT.w - RT.zone) : RT.zone - u.x) <= 0) continue;
     const p = u.card === "rek" ? REK.through : HOUSE.through[tierPoints(u)] ?? 0; // a recruit is worth less than his tier: three of them come on one card
     b.town[u.team] += p;
-    if (WEAPONS[u.w]?.smug) { const pay = (u.sh ?? 0) * RT.shardValue * (b.research?.[u.team]?.fracht ? 1.5 : 1); // Bene 19.12.2026: only the diamond shards pay (no flat 100,000 any more); "Double freight" makes them worth 50 % more b.money[u.team] += pay; ev.push({ k: "bounty", team: u.team, id: u.id, x: u.x, y: u.y, air: 0, amount: pay }); } // the Smuggler's cargo is paid
+    if (WEAPONS[u.w]?.smug) { /* Bene 19.12.2026: only the diamond shards pay (no flat 100,000 any more); "Double freight" makes them worth 50 % more */ const pay = (u.sh ?? 0) * RT.shardValue * (b.research?.[u.team]?.fracht ? 1.5 : 1); b.money[u.team] += pay; ev.push({ k: "bounty", team: u.team, id: u.id, x: u.x, y: u.y, air: 0, amount: pay }); } // the Smuggler's cargo is paid
     u.home = true; u.through = true;
     ev.push({ k: "home", u }, { k: "through", team: u.team, pts: p, x: u.x, y: u.y });
   }
