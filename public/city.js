@@ -366,14 +366,14 @@ export function cityPace(b, u) {
 // house falls, only for a window round the house (the unit sees no further than range + 400), in cells of 20 (deterministic Dijkstra over the free cells).
 const HCELL = 20, HSPAN = 1900, HINF = 65000;
 const hfields = new WeakMap();
-function houseField(b, k, cls) {
+function houseField(b, k, cls, wide = -1) {
   let m = hfields.get(b);
   if (!m || m.ver !== (b.cityVer || 0)) { m = { ver: b.cityVer || 0, f: new Map() }; hfields.set(b, m); }
-  const key = k * 4 + cls;
+  const key = k * 4 + cls + (wide >= 0 ? 1e6 * (1 + wide) : 0); // `wide` = the team of a long drive (the boss's SUV): the field covers the whole field and the enemy half costs double
   if (m.f.has(key)) return m.f.get(key);
-  const PAD = PADS[cls], bb = b.hz.bb[k];
-  const X0 = Math.max(0, Math.floor((bb[0] - HSPAN) / HCELL) * HCELL), X1 = Math.ceil((bb[1] + HSPAN) / HCELL) * HCELL;
-  const Y0 = Math.max(0, Math.floor((bb[2] - HSPAN) / HCELL) * HCELL), Y1 = Math.min(Math.ceil(b.ch / HCELL) * HCELL, Math.ceil((bb[3] + HSPAN) / HCELL) * HCELL);
+  const PAD = PADS[cls], bb = b.hz.bb[k], span = wide >= 0 ? 12000 : HSPAN;
+  const X0 = Math.max(0, Math.floor((bb[0] - span) / HCELL) * HCELL), X1 = Math.ceil((bb[1] + span) / HCELL) * HCELL;
+  const Y0 = Math.max(0, Math.floor((bb[2] - span) / HCELL) * HCELL), Y1 = Math.min(Math.ceil(b.ch / HCELL) * HCELL, Math.ceil((bb[3] + span) / HCELL) * HCELL);
   const cols = (X1 - X0) / HCELL, rows = (Y1 - Y0) / HCELL;
   const blocked = new Uint8Array(cols * rows);
   for (const c of b.city) {
@@ -408,7 +408,8 @@ function houseField(b, k, cls) {
       const ni = ci + di, nj = cj + dj;
       if (ni < 0 || nj < 0 || ni >= cols || nj >= rows || blocked[ni * rows + nj]) continue;
       if (di && dj && (blocked[ci * rows + nj] || blocked[ni * rows + cj])) continue;
-      const nd = d + (di && dj ? 14 : 10), nid = ni * rows + nj;
+      const foe = wide >= 0 && (wide === 0 ? X0 + (ni + 0.5) * HCELL > b.w / 2 : X0 + (ni + 0.5) * HCELL < b.w / 2); // the half of the enemy: dearer, so the drive keeps to the own half where it can
+      const nd = d + (di && dj ? 14 : 10) * (foe ? 2 : 1), nid = ni * rows + nj;
       if (nd < HINF && nd < dist[nid]) { dist[nid] = nd; push(nd, nid); }
     }
   }
@@ -417,9 +418,9 @@ function houseField(b, k, cls) {
   return f;
 }
 /** The next point of the shortest way round the houses to the house k (its zone), or null when the unit is outside the window, already at the house, or no way exists. */
-export function cityHouseWay(b, u, cls, k) {
+export function cityHouseWay(b, u, cls, k, far = false) {
   if (!b.city?.length || !b.hz?.bb?.[k]) return null;
-  const f = houseField(b, k, cls);
+  const f = houseField(b, k, cls, far ? u.team : -1);
   if (!f || u.x < f.X0 || u.x >= f.X1 || u.y < f.Y0 || u.y >= f.Y1) return null;
   const ci = Math.floor((u.x - f.X0) / HCELL), cj = Math.floor((u.y - f.Y0) / HCELL);
   if (f.dist[ci * f.rows + cj] === 0) return null;
