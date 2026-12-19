@@ -5080,6 +5080,18 @@
       ],
       "history": [
         {
+          "id": "fabrik-menue",
+          "version": 458,
+          "theme": "Forschung",
+          "icon": "🏭",
+          "title": "Waffenfabrik-Menü schlanker",
+          "what": "Das Menü der Waffenfabrik zeigt bei jeder Fraktion nur die Stufe, den aktuellen Rabatt auf Tier-III- und Tier-IV-Karten und den Ausbau-Button. Der Hinweis auf den Forschungsbaum ist weg.",
+          "try": "Die Waffenfabrik anklicken.",
+          "why": "Bene: Menü vereinfachen.",
+          "details": [],
+          "commits": []
+        },
+        {
           "id": "boni-untereinander",
           "version": 457,
           "theme": "Forschung",
