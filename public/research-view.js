@@ -45,7 +45,7 @@ export function researchTree(ctx) {
   const fname = f ? (f[ctx.lang === 'de' ? 'de' : 'en']?.name ?? ctx.faction) : '';
   const brs = (BRANCHES[ctx.faction] ?? []).filter(([id]) => nodes.some((nd) => nd.br === id));
   const heads = brs.map(([, de, en], i) => `<h4 style="grid-column:${i + 2};grid-row:1"><b>${esc(l ? en : de)}</b></h4>`).join('');
-  const tierCells = [1, 2, 3].filter((tier) => nodes.some((nd) => nd.t === tier && nd.br !== 'all')).map((tier, ti) => `<div class="rv-tl" style="grid-column:1;grid-row:${ti + 2}"><b>${t.tier[tier - 1]}</b><small>${t.tierSub[tier - 1]}</small></div>` + brs.map(([id], i) => `<div class="rv-cell" style="grid-column:${i + 2};grid-row:${ti + 2}">${nodes.filter((nd) => nd.br === id && nd.t === tier).map((nd) => nodeHtml(nd, ctx, t)).join('')}</div>`).join('')).join('');
+  const tierCells = [1, 2, 3].filter((tier) => nodes.some((nd) => nd.t === tier && nd.br !== 'all')).map((tier, ti) => `<div class="rv-tl" style="grid-column:1;grid-row:${ti + 2}"><b>${t.tier[tier - 1]}</b></div>` + brs.map(([id], i) => `<div class="rv-cell" style="grid-column:${i + 2};grid-row:${ti + 2}">${nodes.filter((nd) => nd.br === id && nd.t === tier).map((nd) => nodeHtml(nd, ctx, t)).join('')}</div>`).join('')).join('');
   const rows = `<section class="rv-tree" style="grid-template-columns:120px repeat(${brs.length},minmax(0,1fr))"><div class="rv-corner"></div>${heads}${tierCells}</section>`;
   const common = nodes.filter((nd) => nd.br === 'all');
   const forkBox = forks.length ? `<section class="rv-fork-box"><h3><span>⚖</span> ${t.forkTitle}<small>${t.forkSub}</small></h3><div class="rv-fork-row">${forks.map((nd, i) => (i ? `<div class="rv-or"><b>${t.forkOr}</b></div>` : '') + nodeHtml(nd, ctx, t)).join('')}</div></section>` : '';

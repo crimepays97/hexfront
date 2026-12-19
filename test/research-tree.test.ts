@@ -39,14 +39,14 @@ describe("research trees (concept 18.12.2026)", () => {
   it("research order works through the server rules: tier II waits for tier I", () => {
     const b = createRt(1, { factions: ["krasny", "aegis"], houses: false });
     b.money[0] = 9e9;
-    expect(rtApply(b, 0, { type: "research", key: "gazprom" })).not.toBeNull();
-    expect(rtApply(b, 0, { type: "research", key: "opec" })).not.toBeNull();
-    expect(rtApply(b, 0, { type: "research", key: "motoren" })).toBeNull();
-    rtAdvance(b, b.tick + 1300);
+    expect(rtApply(b, 0, { type: "research", key: "gazprom" })).not.toBeNull(); // tier II waits for the OPEC deal
     expect(rtApply(b, 0, { type: "research", key: "opec" })).toBeNull();
-    rtAdvance(b, b.tick + 1900);
+    expect(rtApply(b, 0, { type: "research", key: "opec" })).not.toBeNull(); // already running
+    rtAdvance(b, b.tick + 1300);
     expect(b.research[0].opec).toBe(true);
     expect(rtApply(b, 0, { type: "research", key: "gazprom" })).toBeNull();
+    rtAdvance(b, b.tick + 1900);
+    expect(b.research[0].gazprom).toBe(true);
   });
   it("hp factors stack but stay at +75 %", () => {
     const r = { kevlar: true, westen: true, volk: true };

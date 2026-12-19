@@ -131,7 +131,7 @@ export const fortUpCost = (u) => { const lv = u.lv ?? 1; if (lv >= 3) return nul
 /** Oil per second the living motorized units of a team burn. */
 const WALZE = new Set(["zar", "btr", "lob", "bab"]);
 /** Oil use of a vehicle with the research: Sparsame Motoren −20 %, Ölwalze +25 % for its four vehicles. */
-const fuelMul = (r, u) => (r?.motoren ? 0.8 : 1) * (r?.walze && WALZE.has(u.t) ? 1.25 : 1);
+const fuelMul = (r, u) => (r?.walze && WALZE.has(u.t) ? 1.25 : 1);
 export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (u.team === team && !u.dead && !u.home && !u.empty ? (UNITS[u.t].fuel ?? 0) * fuelMul(b.research?.[team], u) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0) : 0), 0); // lit: a flamethrower that is shooting // home: gone (reached the enemy base, a revived wreck whose time is up)
 /** Price of the next level of the oil tower, or null at the highest one. */
 export const oilNext = (b, team) => (b.oilLv[team] < facMods(b.factions?.[team]).oilMax ? RT.oilCost[b.oilLv[team]] ?? null : null);

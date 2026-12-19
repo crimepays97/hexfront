@@ -5080,6 +5080,20 @@
       ],
       "history": [
         {
+          "id": "krasny-forschung-gestrafft",
+          "version": 444,
+          "theme": "Forschung",
+          "icon": "🛢",
+          "title": "Krasny Vektor: Forschung gestrafft",
+          "what": "Entfallen: Sparsame Motoren, Automatlader, Raketenschule. Ölmacht: OPEC-Deal (Stufe 1), Gazprom-Aktien (Stufe 2). Feuerkraft: Napalm, Thermobarische Ladung (Stufe 2). Weiche Stufe 3: Atomares Arsenal (braucht Thermobarische Ladung) oder Ölwalze (braucht Gazprom-Aktien).",
+          "try": "Als Krasny Vektor das Hauptgebäude anklicken und den Baum ansehen.",
+          "why": "Bene: Weniger, klarere Forschungen. Die neuen Voraussetzungen der Weichen hat die KI gewählt.",
+          "details": [
+            "Die Stufen-Hinweise „Grundlagen“, „Aufbauend“, „Spitze“ sind in allen Fraktionen entfallen"
+          ],
+          "commits": []
+        },
+        {
           "id": "forschung-im-menue",
           "version": 442,
           "theme": "Forschung",

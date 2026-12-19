@@ -43,17 +43,14 @@ export const TREES = {
     n('junta', 'capo', 3, 1_300_000, ['capo', 'kuh'], ['Narco-Junta', 'Narco junta'], ['Schaltet Búfalo, Matador, Halcón und Artilleriestellungen frei (ohne Junta gesperrt). Dazu +20 % Leben, −15 % Preis. Entweder Junta oder Pax Mafiosa.', 'Unlocks Búfalo, Matador, Halcón and artillery emplacements (locked without junta). Also +20 % health, −15 % price. Junta or Pax Mafiosa, not both.'], 'top'),
   ],
   krasny: [
-    n('motoren', 'oil', 1, 450_000, [], ['Sparsame Motoren', 'Economical engines'], ['Ölverbrauch aller Fahrzeuge −20 %.', 'Oil use of all vehicles −20 %.']),
-    n('opec', 'oil', 2, 750_000, ['motoren'], ['OPEC-Deal', 'OPEC deal'], ['Ölförderung +50 %.', 'Oil output +50 %.'], undefined, { only: ['krasny'] }),
-    n('gazprom', 'oil', 3, 1_000_000, ['opec'], ['Gazprom-Aktien', 'Gazprom shares'], ['+800 $/s für jede Stufe des Bohrturms.', '+800 $/s for every level of the oil tower.']),
+      n('opec', 'oil', 1, 750_000, [], ['OPEC-Deal', 'OPEC deal'], ['Ölförderung +50 %.', 'Oil output +50 %.'], undefined, { only: ['krasny'] }),
+    n('gazprom', 'oil', 2, 1_000_000, ['opec'], ['Gazprom-Aktien', 'Gazprom shares'], ['+800 $/s für jede Stufe des Bohrturms.', '+800 $/s for every level of the oil tower.']),
     n('napalm', 'fire', 1, 250_000, [], ['Napalm', 'Napalm'], ['Scorcher und Lobster +25 % Schaden.', 'Scorcher and Lobster +25 % damage.']),
-    n('lader', 'fire', 2, 600_000, ['napalm'], ['Automatlader', 'Autoloader'], ['Zar lädt 12 % schneller, BTR-97 schießt 10 % schneller.', 'Zar reloads 12 % faster, BTR-97 fires 10 % faster.']),
-    n('thermo', 'fire', 3, 800_000, ['napalm'], ['Thermobarische Ladung', 'Thermobaric charge'], ['Lobster-Flamme: Splash 50 → 80 %, Radius +30.', 'Lobster flame: splash 50 → 80 %, radius +30.']),
+    n('thermo', 'fire', 2, 800_000, ['napalm'], ['Thermobarische Ladung', 'Thermobaric charge'], ['Lobster-Flamme: Splash 50 → 80 %, Radius +30.', 'Lobster flame: splash 50 → 80 %, radius +30.']),
     n('wehr', 'inf', 1, 400_000, [], ['Wehrpflicht-Dekret', 'Conscription decree'], ['Rekruten-Trupp: 4 statt 3 Mann je Karte, gleicher Preis.', 'Recruit squad: 4 instead of 3 men per card, same price.']),
     n('speznas', 'inf', 2, 450_000, ['wehr'], ['Speznas-Schule', 'Spetsnaz school'], ['Elitesoldat: Salve 4 statt 3 Schuss; Ochotnik lädt in 4,5 statt 5,5 s nach.', 'Elite soldier: burst of 4 instead of 3 shots; Ochotnik reloads in 4.5 instead of 5.5 s.']),
-    n('raketen', 'inf', 3, 900_000, [], ['Raketenschule', 'Rocket school'], ['Babushka lädt in 7,5 statt 10 s nach, Vostok-7 feuert 6 statt 4 Raketen, K2-Volga alle 16 statt 20 s.', 'Babushka reloads in 7.5 instead of 10 s, Vostok-7 fires 6 instead of 4 rockets, K2 Volga every 16 instead of 20 s.']),
-    n('warhead', 'bigA', 3, 1_200_000, ['raketen'], ['Atomares Arsenal', 'Atomic arsenal'], ['K2-Volga trägt einen Atomsprengkopf, Fallout 15 s.', 'K2 Volga carries an atomic warhead, fallout 15 s.'], 'top'),
-    n('walze', 'bigB', 3, 1_100_000, ['lader', 'motoren'], ['Ölwalze', 'Oil steamroller'], ['Zar, BTR-97, Lobster und Babushka +20 % Leben und +10 % Tempo, aber +25 % Ölverbrauch.', 'Zar, BTR-97, Lobster and Babushka +20 % health and +10 % speed, but +25 % oil use.'], 'top'),
+    n('warhead', 'bigA', 3, 1_200_000, ['thermo'], ['Atomares Arsenal', 'Atomic arsenal'], ['K2-Volga trägt einen Atomsprengkopf, Fallout 15 s.', 'K2 Volga carries an atomic warhead, fallout 15 s.'], 'top'),
+    n('walze', 'bigB', 3, 1_100_000, ['gazprom'], ['Ölwalze', 'Oil steamroller'], ['Zar, BTR-97, Lobster und Babushka +20 % Leben und +10 % Tempo, aber +25 % Ölverbrauch.', 'Zar, BTR-97, Lobster and Babushka +20 % health and +10 % speed, but +25 % oil use.'], 'top'),
   ],
   freedom: [
     n('recycling', 'scrap', 1, 400_000, [], ['Recycling-Werkstatt', 'Recycling workshop'], ['Infanterie macht 0,2 statt 0,1 Schrott/s; Wracks geben +25 % Schrott.', 'Infantry makes 0.2 instead of 0.1 scrap/s; wrecks give +25 % scrap.']),
@@ -74,7 +71,7 @@ for (const nd of COMMON) ALL.set(nd.k, nd);
 for (const list of Object.values(TREES)) for (const nd of list) if (!ALL.has(nd.k)) ALL.set(nd.k, nd);
 /** Researches that need the weapons factory (concept section 6): the whole armour branch of Terra Firma, the autoloader and the oil steamroller of Krasny Vektor. */
 export const NEEDS_BUILD = { // research -> [building, level]: the weapons factory ('fact', level 1 to 3) or the airfield ('air', built) must stand (Bene 18.12.2026)
-  era: ['fact', 2], stahl: ['fact', 3], lader: ['fact', 1], walze: ['fact', 3],
+  era: ['fact', 2], stahl: ['fact', 3], walze: ['fact', 3],
   luftkampf: ['air', 1], radio: ['sat', 1],
   pax: ['meth', 1], capo: ['meth', 1], junta: ['meth', 1], // the Cartel: its take-off is the drug lab (Bene 18.12.2026)
 };

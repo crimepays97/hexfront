@@ -375,10 +375,10 @@ const RCACHE = new WeakMap();
 const WALZE_UP = ["walze", { sm: 1.1 }], VOLK_UP = ["volk", { sm: 1.1 }];
 const RSTAT = {
   ak: [["combat", { r: 100, s: 10 }]], gue: [["combat", { r: 100, s: 10 }], VOLK_UP], gur: [["combat", { r: 100, s: 10 }], ["kav", { sm: 1.1 }]], uzi: [["diy", { cdm: 1 / 1.2 }]],
-  jav: [["javblock", { dm: 1.25, r: 150 }]], zar: [["lader", { cdm: 1 / 1.12 }], WALZE_UP], btr: [["lader", { cdm: 1 / 1.1 }], WALZE_UP],
+  jav: [["javblock", { dm: 1.25, r: 150 }]], zar: [WALZE_UP], btr: [WALZE_UP],
   lob: [["thermo", { set: { splash: 0.8, blast: 130 } }], WALZE_UP], bab: [WALZE_UP], smu: [["fracht", { s: 10 }]],
   rsn: [["schule", { r: 100, dm: 1.2 }], VOLK_UP], mol: [VOLK_UP], rkt: [VOLK_UP], pkr: [["koenige", { dm: 1.1 }]], plz: [["koenige", { dm: 1.1 }]],
-  vol: [["raketen", { set: { cd: 16 } }]], eli: [["speznas", { set: { salvo: 4 } }]], snk: [["speznas", { set: { cd: 4.5 } }]],
+  eli: [["speznas", { set: { salvo: 4 } }]], snk: [["speznas", { set: { cd: 4.5 } }]],
 };
 const PI = Math.PI;
 const TAU = 2 * PI;
@@ -1642,7 +1642,7 @@ function salvoStep(b, u, d, dt, ev) {
       const x1 = s.x + dcos(an) * spread, y1 = s.y + dsin(an) * spread;
       (b.rockets ??= []).push({ x1, y1, t: 0, T: R.flight, dm: s.dm, splash: R.splash, team: u.team, src: u.id });
       ev.push({ k: "rkt", x0, y0, x1, y1, z0: R.z, T: R.flight, team: u.team, src: u.id });
-      if (++s.n >= R.n) { u.sal = null; u.load = u.loadT = R.load * (b.research?.[u.team]?.raketen ? 0.75 : 1); delete u.tg; } // empty: load, then look for the next target
+      if (++s.n >= R.n) { u.sal = null; u.load = u.loadT = R.load; delete u.tg; } // empty: load, then look for the next target
     }
     return true;
   }
@@ -1656,7 +1656,7 @@ function podStep(b, u, d, e, dist, ev) {
   const P = d.pods, k = u.pk ?? (u.pk = { n: 0, at: 0, next: 0, i: 0, id: 0 });
   if (k.n === 0) {
     if (b.tick < k.next) return;
-    k.n = b.research?.[u.team]?.raketen ? 6 : P.n; k.i = 0; k.at = b.tick; /* Raketenschule: 6 rockets */ k.id = e.id; k.next = b.tick + Math.round(P.cd * 60);
+    k.n = P.n; k.i = 0; k.at = b.tick; k.id = e.id; k.next = b.tick + Math.round(P.cd * 60);
   }
   if (b.tick < k.at) return;
   const foe = k.id === e.id ? e : b.units.find((o) => o.id === k.id && !o.dead && o.hp > 0) ?? e;
