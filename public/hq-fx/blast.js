@@ -16,7 +16,7 @@ import { register } from './index.js';
 import { UNITS } from '../sim.js';
 import { WIND } from '../world-plants.js';
 
-const MAXP = 360, MAXS = 260; // fixed ceilings (puffs, streaks) alive at once
+const MAXP = 520, MAXS = 120; // fixed ceilings (puffs incl. chunks and dust, streaks) alive at once; before: 360 + 260 = 620, now 640
 const QUEUE = 24, HITS_PER_FRAME = 6;
 // size factor by event; "s" scales radii, counts and lifetimes
 const SIZE = { nade: 0.4, airhit: 0.3, hit_small_big: 0.5, hit_tank: 0.8, hit_mas: 1.05, javhit: 1.3, rkt_big: 1.3, rkt: 0.6, impact: 1.2, impact_air: 0.35, bmbhit: 1.55, gunhit: 0.9 };
@@ -28,7 +28,7 @@ const G = 520; // gravity of the splinters, field units / s^2
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 const PUFF_VERT = /* glsl */ `
-attribute vec3 aPos; attribute vec4 aD; attribute vec4 aK; // world position; x size (diameter, world), y age 0..1, z seed, w opacity; x type, y fire fraction of the life, z unused, w sand (0 smoke .. 1 sand)
+attribute vec3 aPos; attribute vec4 aD; attribute vec4 aK; // world position; x size (diameter, world), y age 0..1, z seed, w opacity; x type (0 core, 1 smoke / fire, 2 chunk, 3 dust ring), y fire fraction of the life, z age in seconds (chunks), w sand (0 smoke .. 1 sand)
 varying vec2 vUv; varying vec4 vD; varying vec4 vK; varying float vZ;
 void main(){
   vUv = uv; vD = aD; vK = aK;
@@ -62,7 +62,10 @@ void main(){
   vec3 nrm = normalize(vec3(p + (n - 0.5) * 0.5, sqrt(max(1.0 - rr, 0.04))));
   float lam = dot(nrm, uSunV) * 0.5 + 0.5;
   vec3 smoke = mix(vec3(0.13, 0.11, 0.095), vec3(0.62, 0.40, 0.20), vK.w) * (0.35 + 1.1 * lam) + vec3(0.04, 0.045, 0.055);
-  vec3 fire = mix(vec3(1.0, 0.30, 0.05), vec3(1.0, 0.78, 0.38), h * h) * (0.8 + 1.6 * h) * (0.6 + 0.8 * n); // ragged flame; the hot centre is the brightest
+  float cc = 1.0 - sqrt(rr); // 1 in the middle of the puff, 0 at the edge
+  vec3 fire = mix(vec3(0.42, 0.07, 0.025), vec3(1.0, 0.34, 0.06), smoothstep(0.0, 0.5, cc)); // dark red at the rim, orange inside
+  fire = mix(fire, vec3(1.0, 0.88, 0.55), smoothstep(0.4, 0.95, cc) * (0.35 + 0.65 * h)); // a bright, pale core that darkens towards the outside
+  fire *= (0.8 + 1.6 * h) * (0.6 + 0.8 * n);
   float soft = 1.0;
   if (uHaveDepth > 0.5) {
     float sd = texture2D(tDepth, gl_FragCoord.xy / uRes).r;
@@ -70,6 +73,20 @@ void main(){
     soft = sd < 0.05 ? 1.0 : clamp((sd - front) / (vD.x * 0.45 + 0.02), 0.0, 1.0);
   }
   float A = a * vD.w * soft;
+  if (type > 1.5 && type < 2.5) { // a dark, irregular chunk that turns; glowing only for its first fifth of a second
+    float sd2 = fract(seed * 7.31);
+    vec2 pc = vec2(p.x, p.y * (0.5 + 0.7 * sd2));
+    float an = atan(pc.y, pc.x) + seed * 6.283 + (seed - 0.5) * 18.0 * vK.z;
+    float rad = 0.62 + 0.2 * sin(an * 3.0 + seed * 17.0) + 0.11 * sin(an * 5.0 + seed * 41.0) + 0.06 * sin(an * 9.0 + seed * 5.0);
+    float dd = length(pc) / max(rad, 0.2);
+    if (dd > 1.0) discard;
+    float lamc = clamp(dot(normalize(vec3(pc, 0.6)), uSunV) * 0.5 + 0.5, 0.0, 1.0);
+    vec3 dark = vec3(0.12, 0.09, 0.07) * (0.35 + 1.1 * lamc) + vec3(0.02);
+    float hot = pow(clamp(1.0 - vK.z / 0.22, 0.0, 1.0), 1.6);
+    vec3 cc2 = dark + vec3(1.0, 0.42, 0.08) * hot * (1.6 - 0.9 * dd);
+    float Ac = vD.w * soft * (1.0 - smoothstep(0.82, 1.0, dd));
+    gl_FragColor = vec4(min(max(cc2 * Ac, vec3(0.0)), vec3(3.0)), clamp(Ac, 0.0, 1.0)); return;
+  }
   col = smoke * A * (1.0 - h) + fire * A * h;   // premultiplied: smoke covers, fire adds
   alpha = A * (1.0 - h);
   gl_FragColor = vec4(min(max(col, vec3(0.0)), vec3(4.0)), clamp(alpha, 0.0, 1.0));
@@ -91,7 +108,7 @@ const STREAK_FRAG = /* glsl */ `
 varying vec2 vUv; varying vec4 vC;
 void main(){
   float u = vUv.x, v = abs(vUv.y * 2.0 - 1.0);
-  float body = pow(u, 1.7) * (1.0 - v * v);                                  // bright at the head, tapering to the tail
+  float body = pow(u, 1.7) * (1.0 - smoothstep(0.0, 1.0, v / (0.12 + 0.88 * u)));  // a thin spike: bright at the head, narrowing to a point at the tail (no box)
   vec3 col = mix(vec3(1.0, 0.32, 0.06), vec3(1.0, 0.86, 0.55), vC.z * smoothstep(0.4, 1.0, u)) * vC.y * body;
   gl_FragColor = vec4(min(max(col, vec3(0.0)), vec3(3.0)), 0.0);
 }`;
@@ -164,12 +181,12 @@ register('blast', {
     // one explosion: core (a short flash), fireball, smoke, splinters, pressure wave. o.noCore: a core of the same blast is there already; o.lite: the short stage of a crowd of deaths
     const boom = (x, y, z, k, metal, o = {}) => {
       const kc = Math.min(k, o.kcMax ?? 1.7), lite = !!o.lite, sz = o.sz ?? 1;
-      if (!o.noCore) puff(x, y, z + 6 * kc, 0, 0, 20 * kc, 16 * kc, 52 * kc, 0.16 + 0.1 * kc, o.core ?? 1, 0, 0.5, 0);
+      if (!o.noCore) puff(x, y, z + 6 * kc, 0, 0, 20 * kc, 20 * kc, 66 * kc, 0.18 + 0.12 * kc, o.core ?? 1, 0, 0.5, 0);
       const nf = Math.round((3 + 5 * k) * (lite ? 0.5 : 1));
       for (let i = 0; i < nf; i++) {
         const an = rand() * 6.283, rr = rand() * 9 * k;
         puff(x + Math.cos(an) * rr, y + Math.sin(an) * rr, z * 0.5 + 4 + rand() * 8 * k, Math.cos(an) * 20 * k * rand(), Math.sin(an) * 20 * k * rand(), (30 + 70 * rand()) * (0.5 + 0.5 * k),
-          ((11 + 5 * rand()) * k + 6) * sz, ((30 + 16 * rand()) * k + 12) * sz, (1.3 + 1.1 * rand()) * (0.7 + 0.45 * k), 0.8, 1, 0.22 + 0.12 * rand(), 0, 0.02 * i);
+          ((11 + 5 * rand()) * k + 6) * sz * 1.3, ((30 + 16 * rand()) * k + 12) * sz * 1.3, (1.3 + 1.1 * rand()) * (0.7 + 0.45 * k), 0.8, 1, 0.22 + 0.12 * rand(), 0, 0.02 * i);
       }
       // dark smoke on top of the fireball (low count: smoke.js owns the columns)
       const ns = Math.round((1 + 3 * k) * (lite ? 0.5 : 1));
@@ -177,11 +194,24 @@ register('blast', {
         const an = rand() * 6.283;
         puff(x + Math.cos(an) * 6 * k, y + Math.sin(an) * 6 * k, z * 0.5 + 8 + rand() * 10, Math.cos(an) * 12, Math.sin(an) * 12, (35 + 40 * rand()) * (0.6 + 0.4 * k), (12 + 5 * rand()) * k + 6, (26 + 14 * rand()) * k + 10, (2.2 + 1.2 * rand()) * (0.7 + 0.4 * k), 0.5, 1, 0.02, 0.05, 0.25);
       }
-      // splinters: glowing, ballistic, with a short streak; more on armour
-      const nsp = Math.round((6 + 10 * Math.min(k, 1.6)) * (metal ? 1.3 : 1) * (lite ? 0.4 : 1));
-      for (let i = 0; i < nsp; i++) {
-        const an = rand() * 6.283, sp = (120 + 260 * rand()) * (0.55 + 0.45 * Math.min(k, 1.6)), up = (110 + 260 * rand()) * (0.6 + 0.4 * Math.min(k, 1.6));
-        streak(x, y, z + 4, Math.cos(an) * sp, Math.sin(an) * sp, up, 0.55 + 0.6 * rand(), 1.0 + 0.7 * Math.min(k, 1.6), 1.5 + 1.0 * rand(), 1);
+      // chunks: small dark, irregular pieces that turn, of different size and speed, thrown in a few jets (not evenly round); only a short glow
+      const kk = Math.min(k, 1.6), nch = Math.round((5 + 9 * kk) * (metal ? 1.2 : 1) * (lite ? 0.4 : 1));
+      const j0 = rand() * 6.283, j1 = j0 + 1.6 + rand() * 1.8, j2 = j1 + 1.4 + rand() * 1.8, jets = [j0, j1, j2];
+      for (let i = 0; i < nch; i++) {
+        const an = rand() < 0.68 ? jets[Math.floor(rand() * 3) % 3] + (rand() - 0.5) * 0.9 : rand() * 6.283, r2 = rand();
+        const sp = (50 + 330 * r2 * r2) * (0.55 + 0.45 * kk), up = (80 + 300 * rand()) * (0.6 + 0.4 * kk), sz2 = (1.1 + 2.5 * rand() * rand()) * (0.7 + 0.3 * kk) * sz;
+        puff(x, y, z + 4, Math.cos(an) * sp, Math.sin(an) * sp, up, sz2, sz2, 0.8 + 0.9 * rand(), 1, 2, 0, 0);
+      }
+      // a few short sparks (thin spikes)
+      const nsp = Math.round((2 + 2 * kk) * (metal ? 1.5 : 1) * (lite ? 0 : 1));
+      for (let i = 0; i < nsp; i++) { const an = rand() * 6.283, sp = 140 + 220 * rand(); streak(x, y, z + 4, Math.cos(an) * sp, Math.sin(an) * sp, 120 + 240 * rand(), 0.25 + 0.3 * rand(), 0.9, 1.4 + 1.0 * rand(), 1); }
+      // dust ring: a soft ring of sand-coloured puffs that runs out along the ground and fades fast
+      if (!lite && k > 0.3) {
+        const nd = Math.round(4 + 5 * kk), ph = rand() * 6.283;
+        for (let i = 0; i < nd; i++) {
+          const an = ph + (i + rand() * 0.6) / nd * 6.283, sp = (90 + 70 * rand()) * (0.6 + 0.4 * kk);
+          puff(x + Math.cos(an) * 6, y + Math.sin(an) * 6, 3 + rand() * 3, Math.cos(an) * sp, Math.sin(an) * sp, 0, (7 + 3 * rand()) * kk * sz + 3, (20 + 8 * rand()) * kk * sz + 8, 0.7 + 0.25 * rand(), 0.34, 3, 0, 1);
+        }
       }
       // pressure wave: a short burst of air distortion (heat.js owns the pass)
       if (!lite && s.waves.length < WAVES_MAX) { const kw = Math.min(k, 1.6); s.waves.push({ x, y, z: z + 8, age: 0, str: 1.2 + 1.2 * kw, rad: 0.12 + 0.2 * kw, life: 0.3 + 0.2 * kw }); }
@@ -250,9 +280,11 @@ register('blast', {
     for (let i = 0; i < MAXP; i++) {
       if (P.age[i] >= P.life[i]) continue;
       P.age[i] += step; if (P.age[i] < 0) continue;
-      const smoke = P.type[i] === 1 ? 1 : 0;
-      P.vx[i] += (wx * (smoke ? 0.8 : 0.3) - P.vx[i]) * relax; P.vy[i] += (wy * (smoke ? 0.8 : 0.3) - P.vy[i]) * relax; P.vz[i] *= rise;
-      P.x[i] += P.vx[i] * step; P.y[i] += P.vy[i] * step; P.z[i] += P.vz[i] * step;
+      const ty = P.type[i], smoke = ty === 1 ? 1 : 0;
+      if (ty === 2) { P.vz[i] -= G * step; if (P.z[i] <= 0 && P.vz[i] < 0) { P.vx[i] = P.vy[i] = P.vz[i] = 0; } } // chunk: ballistic, lies still on the ground
+      else if (ty === 3) { const dr = Math.exp(-step * 3.2); P.vx[i] *= dr; P.vy[i] *= dr; } // dust ring: runs out fast
+      else { P.vx[i] += (wx * (smoke ? 0.8 : 0.3) - P.vx[i]) * relax; P.vy[i] += (wy * (smoke ? 0.8 : 0.3) - P.vy[i]) * relax; P.vz[i] *= rise; }
+      P.x[i] += P.vx[i] * step; P.y[i] += P.vy[i] * step; P.z[i] = Math.max(0, P.z[i] + P.vz[i] * step);
       if (P.age[i] >= P.life[i]) continue;
       s.order[np++] = i;
     }
@@ -264,8 +296,9 @@ register('blast', {
       s.cp.copy(ctx.f2w(P.x[i], P.y[i], P.z[i]));
       A[j * 3] = s.cp.x; A[j * 3 + 1] = s.cp.y; A[j * 3 + 2] = s.cp.z;
       D[j * 4] = (P.s0[i] + (P.s1[i] - P.s0[i]) * e) * 2 * 0.01; D[j * 4 + 1] = q; D[j * 4 + 2] = P.seed[i];
-      D[j * 4 + 3] = P.type[i] === 0 ? P.a0[i] * Math.pow(1 - q, 2) : P.a0[i] * smooth(0, 0.06, q) * Math.pow(1 - q, 1.3);
-      K[j * 4] = P.type[i]; K[j * 4 + 1] = P.fire[i]; K[j * 4 + 2] = 0; K[j * 4 + 3] = P.sand[i];
+      const ty = P.type[i];
+      D[j * 4 + 3] = ty === 0 ? P.a0[i] * Math.pow(1 - q, 2) : ty === 2 ? P.a0[i] * (1 - smooth(0.7, 1, q)) : ty === 3 ? P.a0[i] * smooth(0, 0.1, q) * Math.pow(1 - q, 2.4) : P.a0[i] * smooth(0, 0.06, q) * Math.pow(1 - q, 1.3);
+      K[j * 4] = P.type[i]; K[j * 4 + 1] = P.fire[i]; K[j * 4 + 2] = P.age[i]; K[j * 4 + 3] = P.sand[i];
     }
     s.gp.instanceCount = np; s.aPos.needsUpdate = true; s.aD.needsUpdate = true; s.aK.needsUpdate = true;
     // --- move and write the streaks ---
