@@ -12,14 +12,14 @@ const FACS = ["aegis", "krasny", "cartel", "freedom"];
 const cards = (f: string, ok: (k: string) => boolean) => UNIT_CARDS.filter((k: string) => unitOpen(k, f) && ok(k));
 
 describe("weapons factory and airfield discounts (5 % per level, every faction)", () => {
-  it("unitPrice: factory −5 % per level on tier III and IV only, airfield −5 % per level on air units", () => {
+  it("unitPrice: factory −5 % per level on every ground vehicle, none on infantry, airfield −5 % per level on air units", () => {
     for (const f of FACS) {
       const base = (k: string) => unitPrice(k, f, {});
-      for (const k of cards(f, (k) => TIER[k] === 3 || TIER[k] === 4)) for (const lv of [1, 2, 3]) {
+      for (const k of cards(f, (k) => !!UNITS[k] && !UNITS[k].air)) for (const lv of [1, 2, 3]) {
         expect(unitPrice(k, f, { fd: lv })).toBeLessThan(base(k));
         expect(Math.abs(unitPrice(k, f, { fd: lv }) - base(k) * (1 - 0.05 * lv))).toBeLessThanOrEqual(1);
       }
-      for (const k of cards(f, (k) => TIER[k] <= 2 && !UNITS[k]?.air)) expect(unitPrice(k, f, { fd: 3, ad: 3 })).toBe(base(k));
+      for (const k of cards(f, (k) => !UNITS[k])) expect(unitPrice(k, f, { fd: 3, ad: 3 })).toBe(base(k));
       for (const k of cards(f, (k) => !!UNITS[k]?.air)) for (const lv of [1, 2, 3]) expect(Math.abs(unitPrice(k, f, { ad: lv }) - base(k) * (1 - 0.05 * lv))).toBeLessThanOrEqual(1);
     }
   });
@@ -27,7 +27,7 @@ describe("weapons factory and airfield discounts (5 % per level, every faction)"
     for (const f of FACS) {
       const b: any = createRt(7, { factions: [f, "aegis"], houses: false, city: false });
       b.money[0] = 9e9; b.chips[0] = 1e9; b.scrap[0] = 1e9; b.research[0].junta = true; // the Cartel's tier III vehicles need it
-      const k = cards(f, (k) => TIER[k] === 3 && !UNITS[k]?.air)[0];
+      const k = cards(f, (k) => TIER[k] === 3 && !!UNITS[k] && !UNITS[k].air)[0];
       expect(k, f).toBeDefined();
       const charge = () => { const m = b.money[0]; const r = rtApply(b, 0, { type: "queue", key: k, d: 1 }); expect(r, `${f} ${k}`).toBeNull(); const c = m - b.money[0]; rtApply(b, 0, { type: "queue", key: k, d: -1 }); return c; };
       const full = charge();

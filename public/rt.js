@@ -476,7 +476,7 @@ function applyOne(b, team, a) {
     if (b.money[team] < RT.factCost[lv]) return "money";
     b.money[team] -= RT.factCost[lv];
     b.factLv = b.factLv.map((v, i) => (i === team ? v + 1 : v)); // a new array: rtPreview works on a shallow copy
-    b.research = b.research.map((r, i) => (i === team ? { ...r, fd: lv + 1 } : r)); // Tier III and IV cards 5 % cheaper per level
+    b.research = b.research.map((r, i) => (i === team ? { ...r, fd: lv + 1 } : r)); // ground vehicle cards 5 % cheaper per level
     return null;
   }
   if (a?.type === "upgrade" && a.key === "meth") {

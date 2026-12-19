@@ -5080,6 +5080,17 @@
       ],
       "history": [
         {
+          "id": "rabatt-fahrzeuge",
+          "version": 461,
+          "theme": "Forschung",
+          "icon": "🏭",
+          "title": "Rabatt nach Fahrzeugen statt Tier",
+          "what": "Die Waffenfabrik gibt 5 % je Stufe auf alle Fahrzeuge (alle Bodenfahrzeuge, auch Biker und Sanitäts-LKW), der Flugplatz 5 % je Stufe auf alle Lufteinheiten (Flugzeuge, Helikopter). Das Tier spielt keine Rolle mehr; Infanterie bleibt unverändert. Gilt für alle Fraktionen.","try": "Waffenfabrik ausbauen und Fahrzeugkarten ansehen: das grüne Schild steht jetzt auch bei niedrigen Tiers.",
+          "why": "Bene: Rabatt nach Fahrzeugart.",
+          "details": [],
+          "commits": []
+        },
+        {
           "id": "gebaeude-bedingung",
           "version": 460,
           "theme": "Forschung",
