@@ -53,7 +53,7 @@ const FRAG = [
   '    float shape = 1.0 - smoothstep(0.28, 1.0, rr); if (shape <= 0.002) discard;',
   '    vec3 N = normalize(vec3(vUv + (vec2(n, n2) - 0.5) * 0.55, sqrt(max(1.0 - min(r2, 0.95), 0.05))));',
   '    vec3 L = normalize(mat3(viewMatrix) * uSun); float ndl = dot(N, L); float wrap = clamp(ndl * 0.5 + 0.5, 0.0, 1.0);',
-  '    float tone = vC.w; vec3 alb = mix(vec3(0.075, 0.068, 0.062), vec3(0.5, 0.46, 0.4), tone);',
+  '    float tone = vC.w; vec3 alb = mix(vec3(0.075, 0.068, 0.062), vec3(0.5, 0.46, 0.4), clamp(tone, 0.0, 1.0)) * (1.0 + 0.78 * min(tone, 0.0));',
   '    vec3 lit = uSunCol * (0.15 + 1.25 * pow(wrap, 1.7)) + uSky * (0.55 - 0.2 * N.y);',
   '    vec3 col = alb * lit * (0.82 + 0.36 * n2);',
   '    float under = smoothstep(-0.3, 1.0, -N.y + 0.25 * (1.0 - r2));', // a fire below lights the underside and the heart of the puff
@@ -182,15 +182,15 @@ register('smoke', {
       const sa = sl.a, str = Math.min(1.6, sl.str), sc = sl.sc, base = sl.pos, tn = sl.tone, h0 = sl.i * 131 + 7;
       const glow = sl.fireA * 0.9;
       // smoke: rises fast, then slowly, widens, thins, drifts with the wind
-      const hmax = (150 + 110 * str) * sc * fu, show = Math.min(1, 0.3 + str);
+      const fz = sl.fireA, hmax = (150 + 110 * str) * sc * fu * (1 + 0.5 * fz), fh = 2 * sc * fu * fz, show = Math.min(1, 0.3 + str + 0.5 * fz); // a burning source: a taller, denser, darker column that starts at the tip of the flames (they stay seen)
       for (let i = 0; i < NS; i++) {
         const h = hash(h0 + i * 1.7), h2 = hash(h0 + i * 3.1 + 5), h3 = hash(h0 + i * 5.3 + 9);
         if (h2 > show) continue;
         const T = 7.5 + 4 * h3, a = ((t + sl.t0) / T + h) % 1, ts = a * T;
-        const up = hmax * (1 - Math.pow(1 - a, 1.45)), spread = (6 + 22 * a) * sc * fu, ang = h * 6.2832 + a * 1.3, dr = Math.pow(ts, 1.25) * WIND_PUSH * fu;
+        const up = hmax * (1 - Math.pow(1 - a, 1.45 + 0.25 * fz)), spread = (6 + 22 * a) * sc * fu, ang = h * 6.2832 + a * 1.3, dr = Math.pow(ts, 1.25) * WIND_PUSH * fu;
         const rad = (13 + 64 * Math.sqrt(a) + 40 * a * a) * sc * fu * (0.8 + 0.4 * h3); // wider at the top, so the end dissolves instead of stopping
-        const al = Math.min(1, a / 0.07) * Math.pow(1 - a, 1.35) * (1 - 0.45 * a) * (1 - smoothstep(0.5, 1.0, a)) * (0.6 + 0.42 * str) * sa; // the top thins out softly
-        put(base.x + Math.cos(ang) * spread + wx * dr - vel.x * ts, base.y + 4 * sc * fu + up - vel.y * ts, base.z + Math.sin(ang) * spread + wz * dr - vel.z * ts, rad, al, a, h, 0, glow * Math.max(0, 1 - a * 5) * 0.45, h2 * 6.2832 + a * (h3 - 0.5) * 1.5, 1, tn);
+        const al = Math.min(1, a / (0.07 - 0.04 * fz)) * Math.pow(1 - a, 1.35 - 0.35 * fz) * (1 - 0.45 * a) * (1 - smoothstep(0.5 + 0.25 * fz, 1.0, a)) * (0.6 + 0.42 * str) * (1 + 0.7 * fz) * sa; // the top thins out softly
+        put(base.x + Math.cos(ang) * spread + wx * dr - vel.x * ts, base.y + 4 * sc * fu + fh + up - vel.y * ts, base.z + Math.sin(ang) * spread + wz * dr - vel.z * ts, rad, al, a, h, 0, glow * Math.max(0, 1 - a * 5) * (0.45 - 0.27 * fz), h2 * 6.2832 + a * (h3 - 0.5) * 1.5, 1, tn - 1.0 * fz);
       }
       if (sl.fireA <= 0) continue;
       // fire: the flames themselves are drawn by flame-kit.js (one look for every fire); here only the sparks and the light under the smoke

@@ -2,7 +2,7 @@
 //   node test/fire-shots.mjs <phase> [scene,scene,..] [outDir]     phase: "before" or "after" (only a name in the file, the code is the one on disk)
 //   node test/fire-shots.mjs perf                                   performance mode: no fire effect (no flame-kit mesh, no fire particles)
 // Scenes: blast (shell hit), wreck, vehicle, molotov, ground (big ground fire after bomb / air strike), jet (Scorcher), jetlob (Lobster), ball (fireball of a shell),
-//         bomb (bomb fireball), nuke, camp (camp fire of the rebel HQ), town (fire pits and clay ovens of the town)
+//         wreckwide (smoke column over a wreck, whole picture), bomb (bomb fireball), nuke, nukefire, camp (camp fire of the rebel HQ), town (fire pits and clay ovens of the town)
 // Every scene is shot in the normal and in the high-quality mode: <outDir>/<scene>-<normal|hq>-<phase>.jpg. 1600 x 900. Needs the dev server (BASE_URL).
 // world-view.html has no game loop: this script wraps R.frame like hq-smoke.mjs and hands the renderer what game.js would hand it.
 import { chromium } from "playwright-core";
@@ -13,6 +13,7 @@ const OUT = process.argv[4] ?? "docs/packages/aaa-grafik/feuer";
 const POS = [1900, 2200]; // open desert
 const SCENES = {
   wreck: { zoom: 14, tilt: 0.3, at: POS, war: { WR: [{ id: 9001, x: POS[0], y: POS[1], kind: "kol", a: 0.7, team: 0, fire: true, t: 0 }] }, dy: -10 },
+  wreckwide: { zoom: 5, tilt: 0.3, at: POS, war: { WR: [{ id: 9001, x: POS[0], y: POS[1], kind: "kol", a: 0.7, team: 0, fire: true, t: 0 }] }, dy: 90, wait: 9000, wide: true }, // the whole column of smoke over a burning wreck (hq-fx/smoke.js)
   vehicle: { zoom: 14, tilt: 0.3, at: POS, war: { burn: [POS[0], POS[1]] }, dy: -10 },
   molotov: { zoom: 11, tilt: 0.32, at: POS, war: { fires: [{ x: POS[0], y: POS[1], r: 60, until: 1e9, from: 0, team: 0 }] } },
   ground: { zoom: 5, tilt: 0.32, at: POS, war: { fires: [{ x: POS[0], y: POS[1], r: 160, until: 1e9, from: 0, team: 0 }] } },
@@ -22,6 +23,7 @@ const SCENES = {
   blast: { zoom: 14, tilt: 0.3, at: POS, war: { ev: [{ k: "hit", x: POS[0], y: POS[1], z: 20, big: true, tank: true, team: 0 }, { k: "hit", x: POS[0] + 25, y: POS[1] + 15, z: 14, team: 0 }], slow: 0.1 }, wait: 3000, ah: 40 }, // a tank shell: the fireball of hq-fx/blast.js (high-quality mode) and shot-fx.js
   bomb: { zoom: 11, tilt: 0.3, at: POS, war: { bomb: [POS[0], POS[1]], slow: 0.1 }, wait: 4500, ah: 40 },
   nuke: { zoom: 2.2, tilt: 0.3, at: POS, war: { nuke: [POS[0], POS[1]], freeze: 3.0 }, wait: 4300, ah: 150 },
+  nukefire: { zoom: 2.2, tilt: 0.3, at: POS, war: { nuke: [POS[0], POS[1]], freeze: 0.9 }, wait: 2600, ah: 150 }, // the first second of the atom bomb: the ball of fire
   camp: { base: "freedom", zoom: 14, tilt: 0.4, find: "camp", wait: 1500, ah: 10 },
   town: { zoom: 14, tilt: 0.4, find: "town", wait: 1500, ah: 10 },
 };

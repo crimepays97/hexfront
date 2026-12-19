@@ -20,8 +20,8 @@
 | Feuerball Bombe | `bomb-fx.js stepHit` | Normal + HQ | umgestellt | bomb-*-before | bomb-*-after |
 | Lagerfeuer Rebellen-HQ | `base-hq.js freedom()` (Anker) | Normal + HQ | umgestellt | camp-*-before | camp-*-after |
 | Feuerstellen, Lehmoefen Stadt | `city3d.js` (Anker je `FIRES`-Eintrag) | Normal + HQ | umgestellt | town-*-before | town-*-after |
-| Feuerball HQ-Einschlag | `hq-fx/blast.js` | nur HQ | **offen** | blast-hq-before | – |
-| Atombombe | `nuke-fx.js` | Normal + HQ | **offen** | nuke-*-before | – |
+| Feuerball HQ-Einschlag | `hq-fx/blast.js` (Emitter `flameFire`, Brocken/Staubring bleiben) | nur HQ | umgestellt | blast-hq-before | blast-hq-after |
+| Atombombe | `nuke-fx.js` (Ball, Zungen, Bodensaum; Szene `nukefire`) | Normal + HQ | umgestellt | nukefire-*-before | nukefire-*-after |
 | yard-life.js | kein Feuer vorhanden (nur Schornstein-Rauch) | – | entfaellt | – | – |
 
 Bilder: `docs/packages/aaa-grafik/feuer/<szene>-<normal|hq>-<before|after>.jpg`, erzeugt mit `node test/fire-shots.mjs <before|after|perf> [szenen]`.
@@ -32,4 +32,7 @@ Bilder: `docs/packages/aaa-grafik/feuer/<szene>-<normal|hq>-<before|after>.jpg`,
 - Nur Darstellung, kein Spielzustand; Zufall nur in der Anzeige.
 
 ## Offen
-Feuerball in `hq-fx/blast.js`, Atombombe (`nuke-fx.js`); Wrack-Feuer koennte noch etwas groesser sein; die abkuehlenden roten Zungen des Bomben-Feuerballs wirken leicht glasig.
+Wrack-Feuer koennte noch etwas groesser sein; die abkuehlenden roten Zungen des Bomben-Feuerballs wirken leicht glasig.
+
+- Kasten am Ziel des Flammenstrahls (HQ): Teilchen-Vierecke wurden vom Boden-Tiefentest hart abgeschnitten und liefen bis an den Rand des Vierecks aus; `flame-kit.js` schiebt jetzt jedes Teilchen um seine Groesse zur Kamera und blendet am Rand weich aus.
+- Rauch ueber Feuerquellen (`hq-fx/smoke.js`): hoehere, dichtere, dunklere Saeule, setzt an der Flammenspitze an; Szene `wreckwide` (ganzes Bild, 9 s).

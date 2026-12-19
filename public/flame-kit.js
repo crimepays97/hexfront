@@ -24,7 +24,7 @@ const VERT = [
   'void main(){',
   '  vec4 mv = modelViewMatrix * vec4(iA.xyz, 1.0); vec2 q = position.xy; float sc = length(modelMatrix[0].xyz);', // positions and sizes are in the units of the parent group (field scale)
   '  vec2 e = iB.z < 0.5 ? vec2(0.74, 1.25) : vec2(1.0, 1.0);', // a tongue is taller than wide
-  '  mv.xy += q * e * iA.w * sc; vUv = q; vB = iB; gl_Position = projectionMatrix * mv;',
+  '  mv.xy += q * e * iA.w * sc; mv.z += iA.w * sc * 0.9; vUv = q; vB = iB; gl_Position = projectionMatrix * mv;',
   '}'].join('\n');
 
 const FRAG = [
@@ -53,6 +53,7 @@ const FRAG = [
   '    float rr = length(p) * (0.7 + 0.6 * vn(p * 2.0 + vec2(seed * 17.0, -uT * 1.6)));',
   '    body = 1.0 - smoothstep(0.3, 1.0, rr); core = 1.0 - clamp(rr, 0.0, 1.0);',
   '  }',
+  '  body *= 1.0 - smoothstep(0.7, 1.0, max(abs(p.x), abs(p.y)));', // the soft fire must never reach the straight edge of its quad (no square block)
   '  if (body <= 0.003) discard;',
   '  float heat = pow(1.0 - age, 0.85) * (0.5 + 0.62 * core);',
   '  float fade = smoothstep(0.0, 0.1, age) * (1.0 - smoothstep(0.72, 1.0, age));',

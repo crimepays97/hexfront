@@ -15,6 +15,7 @@
 import { register } from './index.js';
 import { UNITS } from '../sim.js';
 import { WIND } from '../world-plants.js';
+import { flameFire } from '../flame-kit.js'; // the fireball is made of flame-kit.js particles (one flame look for every fire, docs/packages/aaa-grafik/feuer.md)
 
 const MAXP = 520, MAXS = 120; // fixed ceilings (puffs incl. chunks and dust, streaks) alive at once; before: 360 + 260 = 620, now 640
 const QUEUE = 24, HITS_PER_FRAME = 6;
@@ -134,7 +135,7 @@ register('blast', {
     const F = (n) => new Float32Array(n);
     const P = { x: F(MAXP), y: F(MAXP), z: F(MAXP), vx: F(MAXP), vy: F(MAXP), vz: F(MAXP), age: F(MAXP).fill(1e9), life: F(MAXP).fill(1), s0: F(MAXP), s1: F(MAXP), seed: F(MAXP), a0: F(MAXP), type: F(MAXP), fire: F(MAXP), sand: F(MAXP), delay: F(MAXP) };
     const S = { x: F(MAXS), y: F(MAXS), z: F(MAXS), vx: F(MAXS), vy: F(MAXS), vz: F(MAXS), age: F(MAXS).fill(1e9), life: F(MAXS).fill(1), w: F(MAXS), b: F(MAXS), heat: F(MAXS), bounced: new Uint8Array(MAXS) };
-    const st = { ctx, meshP, meshS, mp, ms, gp, gs, depth, aPos, aD, aK, aA, aB, aC, P, S, hp: 0, hs: 0, q: [], hitQ: [], tap: null, rnd: 98765, clock: 0, deathQ: [], later: [], recent: [], deaths: 0, sun: new T.Vector3(), tgt: new T.Vector3(), cp: new T.Vector3(), cq: new T.Vector3(), order: new Uint16Array(MAXP), key: new Float32Array(MAXP), waves: [] };
+    const st = { ctx, meshP, meshS, mp, ms, gp, gs, depth, aPos, aD, aK, aA, aB, aC, P, S, hp: 0, hs: 0, q: [], hitQ: [], tap: null, rnd: 98765, clock: 0, deathQ: [], later: [], recent: [], fires: [], deaths: 0, sun: new T.Vector3(), tgt: new T.Vector3(), cp: new T.Vector3(), cq: new T.Vector3(), order: new Uint16Array(MAXP), key: new Float32Array(MAXP), waves: [] };
     st.tap = (e) => {
       let s = 0;
       switch (e.k) {
@@ -182,11 +183,12 @@ register('blast', {
     const boom = (x, y, z, k, metal, o = {}) => {
       const kc = Math.min(k, o.kcMax ?? 1.7), lite = !!o.lite, sz = o.sz ?? 1;
       if (!o.noCore) puff(x, y, z + 6 * kc, 0, 0, 20 * kc, 20 * kc, 66 * kc, 0.18 + 0.12 * kc, o.core ?? 1, 0, 0.5, 0);
+      if (s.fires.length < 48) s.fires.push({ x, y, z: z * 0.5 + 6, k, lite, t: 0, life: (0.5 + 0.3 * Math.min(k, 1.8)) * (lite ? 0.7 : 1), sz }); // flame-kit emitter of this blast
       const nf = Math.round((3 + 5 * k) * (lite ? 0.5 : 1));
       for (let i = 0; i < nf; i++) {
         const an = rand() * 6.283, rr = rand() * 9 * k;
         puff(x + Math.cos(an) * rr, y + Math.sin(an) * rr, z * 0.5 + 4 + rand() * 8 * k, Math.cos(an) * 20 * k * rand(), Math.sin(an) * 20 * k * rand(), (30 + 70 * rand()) * (0.5 + 0.5 * k),
-          ((11 + 5 * rand()) * k + 6) * sz * 1.3, ((30 + 16 * rand()) * k + 12) * sz * 1.3, (1.3 + 1.1 * rand()) * (0.7 + 0.45 * k), 0.8, 1, 0.22 + 0.12 * rand(), 0, 0.02 * i);
+          ((11 + 5 * rand()) * k + 6) * sz * 1.3, ((30 + 16 * rand()) * k + 12) * sz * 1.3, (1.3 + 1.1 * rand()) * (0.7 + 0.45 * k), 0.8, 1, 0.07 + 0.05 * rand(), 0, 0.02 * i); // body of the fireball (smoke with a short warm start): the flames are the flame-kit emitter below
       }
       // dark smoke on top of the fireball (low count: smoke.js owns the columns)
       const ns = Math.round((1 + 3 * k) * (lite ? 0.5 : 1));
@@ -274,6 +276,14 @@ register('blast', {
       if (age > w.life) { s.waves.splice(i, 1); continue; }
       if (heatAt) { const p = ctx.f2w(w.x, w.y, w.z).applyMatrix4(ctx.ZG.matrixWorld); heatAt(p.x, p.y, p.z, w.str * Math.pow(1 - age / w.life, 1.5), w.rad * (1 + 1.6 * age / w.life)); }
     }
+    // --- the flames of the fireballs: flame-kit.js particles (a ball body and tongues), only while the blast burns ---
+    for (let i = s.fires.length - 1; i >= 0; i--) {
+      const fe = s.fires[i]; fe.t += step; if (fe.t >= fe.life) { s.fires.splice(i, 1); continue; }
+      const u = fe.t / fe.life, pw = (1.25 - 0.9 * u) * (fe.lite ? 0.7 : 1), kk = Math.min(fe.k, 1.8), w = ctx.f2w(fe.x, fe.y, fe.z + 8 * kk * (0.4 + u));
+      const fsz = 0.01 * (8 + 9 * kk) * fe.sz, rad = 0.01 * (7 + 10 * kk) * fe.sz;
+      flameFire(w.x, w.y, w.z, fsz, pw, step, { radius: rad, rate: 150 + 90 * kk, kind: 1, spread: 1 });
+      flameFire(w.x, w.y, w.z, fsz * 0.8, pw, step, { radius: rad * 1.1, rate: 90 + 60 * kk, kind: 0 });
+    }
     // --- move and write the puffs (back to front) ---
     const relax = 1 - Math.exp(-step * 0.8), rise = Math.exp(-step * 1.2);
     let np = 0; const cam = ctx.camera.position;
@@ -323,7 +333,7 @@ register('blast', {
     s.stats = { puffs: np, streaks: ns, deaths: s.deaths, later: s.later.length, waves: s.waves.length };
   },
   dispose(s, ctx) {
-    ctx.events && ctx.events.off(s.tap); s.deathQ.length = 0; s.later.length = 0;
+    ctx.events && ctx.events.off(s.tap); s.deathQ.length = 0; s.later.length = 0; s.fires.length = 0;
     ctx.dyn.remove(s.meshP); ctx.dyn.remove(s.meshS);
     s.gp.dispose(); s.gs.dispose(); s.mp.dispose(); s.ms.dispose(); s.depth.release();
   },
