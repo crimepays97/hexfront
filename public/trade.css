@@ -69,3 +69,8 @@ html:root[data-skin="desert"] #ywh .ywin .tw-go:not(:disabled):hover{background:
 #ywh .ywin::-webkit-scrollbar{width:8px}
 #ywh .ywin::-webkit-scrollbar-track{background:rgba(0,0,0,.32)}
 #ywh .ywin::-webkit-scrollbar-thumb{background:linear-gradient(90deg,#75623a,#a58c52);border:1px solid #2b2417}
+
+/* pinned: the pin is clearly lit (filled gold square, dark pin), also after the slim-head rules above */
+html:root #ywh .ywin .yw-pin.on{color:#1d1306;background:linear-gradient(180deg,#ffd75a,#e0a91f);box-shadow:0 0 8px rgba(255,214,120,.55)}
+html:root #ywh .ywin .yw-pin.on svg{transform:rotate(-35deg)}
+html:root #ywh .ywin .yw-pin:not(.on) svg{opacity:.8}

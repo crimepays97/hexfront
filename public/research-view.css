@@ -264,3 +264,5 @@
 :is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-n[style*="--cbg"]{background:linear-gradient(180deg,rgba(14,22,32,.62),rgba(14,22,32,.34) 55%,rgba(14,22,32,.62)),var(--cbg) center/cover no-repeat;backdrop-filter:none}
 :is(#rtree,.um-rtree) .rv-tree .rv-cell .rv-done[style*="--cbg"]{background:linear-gradient(180deg,rgba(18,52,36,.74),rgba(18,52,36,.52) 55%,rgba(18,52,36,.72)),var(--cbg) center/cover no-repeat}
 :is(#rtree,.um-rtree) .rv-n[style*="--cbg"] b,:is(#rtree,.um-rtree) .rv-n[style*="--cbg"] .rv-what,:is(#rtree,.um-rtree) .rv-n[style*="--cbg"] .rv-cost{text-shadow:0 1px 4px rgba(0,0,0,.85)}
+html:root #rtree .yw-pin.on{color:#1d1306;background:linear-gradient(180deg,#ffd75a,#e0a91f);box-shadow:0 0 8px rgba(255,214,120,.55)}
+html:root #rtree .yw-pin.on svg{transform:rotate(-35deg)}
