@@ -52,7 +52,7 @@ const stage = (sc) => page.evaluate((sc) => {
       if (w.jet && !W.jetObj) W.jetObj = { seed: 3, ...w.jet }; if (!w.jet) W.jetObj = null; if (W.jetObj) W.jetObj.l = 0.25; st.S.fl = W.jetObj ? new Map([[1, W.jetObj]]) : new Map();
       const age = (performance.now() - W.t0) / 1000; if (w.freeze !== undefined && age >= w.freeze) { st.dt = 0; W.fz = W.fz ?? age; } const simAge = W.fz ?? age;
       if (w.burn) { // game.js damaged(): a vehicle below 20 % burns (here without the vehicle)
-        if (R.flameAt) R.flameAt(w.burn[0], w.burn[1], 22, 17, 1, st.dt);
+        if (R.flameAt) R.flameAt(w.burn[0], w.burn[1], 12, 20, 1, st.dt);
         else for (let i = 0; i < 3; i++) if (Math.random() < 0.6 * st.dt * 60) { const sm = Math.random() < 0.25, q = { x: w.burn[0] + (Math.random() - 0.5) * 22, y: w.burn[1] + (Math.random() - 0.5) * 16, vx: (Math.random() - 0.5) * 12, vy: -6 - Math.random() * 10, h: sm ? 30 : 16, vh: sm ? 26 : 55, l: sm ? 1.6 : 0.6, m: sm ? 1.6 : 0.6, s: sm ? 10 : 15, k: sm ? 0 : 1, burn: !sm }; q.s *= 2.4; q.h += 40; q.vh += 45; W.PT.push(q); }
       }
       if (w.ball && !W.done.ball) { W.done.ball = 1; const [x, y] = w.ball, R_ = Math.random, a_ = () => R_() * 6.283; // game.js: a tank shell going in
