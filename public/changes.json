@@ -4936,6 +4936,33 @@
           "commits": []
         }
       ]
+    },
+    {
+      "id": "drogenlabor-splitter",
+      "status": "test",
+      "version": 424,
+      "theme": "Kartell",
+      "icon": "money",
+      "title": "Drogenlabor: Diamantensplitter",
+      "what": "Das Drogenlabor kostet nur noch 10.000 $ und bringt kein Einkommen mehr. Es kostet 500 $/s Unterhalt und macht alle 5 s einen Diamantensplitter (nur Kartell). Ein Schmuggler nimmt beim Erscheinen bis zu 10 mit; jeder Splitter bringt 10.000 $, wenn er die Linie überquert. Das pauschale Geld des Schmugglers entfällt.",
+      "try": "Als Kartell das Drogenlabor bauen, Splitter oben im Ressourcenfeld zählen sehen, einen Schmuggler bestellen und anklicken: das Fenster zeigt Splitter und Wert. Das Labor lässt sich auf Stufe 2 (500.000 $, doppelt so schnell, 1.500 $/s Unterhalt) und Stufe 3 (1,2 Mio, nochmal doppelt, 5.000 $/s) ausbauen, mit neuen Modellen.",
+      "why": "Bene: das Labor soll Splitter statt Einkommen liefern, der Schmuggler trägt sie über das Feld.",
+      "details": [
+        "Neuer Rohstoff Diamantensplitter, dritte Anzeige im Ressourcenfeld des Kartells",
+        "Stufe 2 und 3: neue Modelle (Container-Labor, Reaktionsturm mit Kristall, Tresor, Wachturm)",
+        "Von der KI gewählt: Splitter gehen mit dem Schmuggler verloren, Lager unbegrenzt, „Doppelte Fracht“ macht Splitter 50 % wertvoller (15.000 $)"
+      ],
+      "commits": [
+        {
+          "sha": "e246a79",
+          "text": "Drogenlabor: Diamantensplitter, 3 Stufen"
+        },
+        {
+          "sha": "72a7ea8",
+          "text": "Schmuggler zahlt nur den Wert der Splitter"
+        }
+      ],
+      "history": []
     }
   ]
 }
