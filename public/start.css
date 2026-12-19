@@ -82,7 +82,7 @@
 #tools,#helpBtn{z-index:12}
 #helpBtn{pointer-events:auto}
 body.menu #bottom,body.menu #bars{display:none!important}
-#start{background:rgba(22,15,8,.5);backdrop-filter:none}
+#start{background:rgba(14,9,4,.74);backdrop-filter:none}
 
 /* the lobby overlay (waiting.js) lies over everything at z 55: the tools stay usable above it */
 body:has(#wwait) :is(#hud,#helpBtn){z-index:60}
