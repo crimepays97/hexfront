@@ -38,7 +38,7 @@ describe("Cartel boss", () => {
     expect(ins).toBeTruthy();
     const bs = ins.u;
     expect(b.units.includes(bs)).toBe(false);
-    expect(b.units.find((u: any) => u.id === ins.sid)).toMatchObject({ t: "bun", hp: 5000, team: 0 });
+    expect(b.units.find((u: any) => u.id === ins.sid)).toMatchObject({ t: "bun", hp: 2000, team: 0 });
     expect(b.units.filter((u: any) => u.esc === bs.id).length).toBe(BOSS.guards);
     expect(b.queue[0].bos).toBe(0);
     expect(rtApply(b, 0, { type: "queue", key: "bos", d: 1 })).toBe("queue"); // he is alive
@@ -87,11 +87,11 @@ describe("Cartel boss", () => {
     bs.bk = k; b.units.push(bs);
     for (let i = 0; i < 60 * 3; i++) { rtStep(b); b.hz.own[k] = 0; }
     const sh = b.units.find((u: any) => u.t === "bun");
-    expect(sh.hp).toBe(5000);
+    expect(sh.hp).toBe(2000);
     const foe = simUnit(b, { id: b.nid++, t: "sol", w: "ak", team: 1, x: sh.x + 300, y: sh.y }, 0);
     b.units.push(foe);
     for (let i = 0; i < 60 * 2; i++) { rtStep(b); b.hz.own[k] = 0; }
-    expect(sh.hp).toBe(5000);
+    expect(sh.hp).toBe(2000);
   });
 });
 
