@@ -1,5 +1,6 @@
 // pick.js - Fraktionswahl nach "Bereit" (Server-Phase "pick"): ein Overlay über dem sichtbaren Spielfeld, 30 s Zeit.
 // Wer bis dahin nicht gewählt hat, bekommt vom Server eine zufällige Fraktion; dann beginnt das Spiel.
+import { icon } from './tablet-icons.js';
 import { FACTION_IDS, PLAYABLE_IDS, FACTION_SOON, FACTIONS, LORE, DIFF_TXT, loreHtml, logoSvg } from './factions.js';
 
 const T = {
@@ -12,14 +13,17 @@ export const PICK_COLORS = ['#2f78ff', '#ff3b3b', '#22aa44', '#ffaa00', '#a855f7
 let el = null, timer = 0, shown = '', last = null;
 
 // one tall card per faction with everything on it: the choice is a way of playing, not a badge
+// what a card shows: the advantages of the Rebels are left out (Bene 19.12.2026); the symbols of the own resource and the own building
+const NO_PERKS = new Set(['freedom']), RES_ICON = { aegis: 'chip', cartel: 'diamond', freedom: 'scrap' }, BLD_ICON = { cartel: 'bunker', freedom: 'tunnel' };
 const card = (id, lang, i) => {
   const F = FACTIONS[id], t = F[lang], x = T[lang];
   const open = (v) => /^(Platzhalter|Placeholder)/.test(v), one = (v) => (open(v) ? `<span class="fc-soon">${x.soon}</span>` : `<span>${v}</span>`);
-  const sec = (head, body) => `<span class="fc-s"><em>${head}</em>${body}</span>`;
+  const sec = (head, body) => (body ? `<span class="fc-s"><em>${head}</em>${body}</span>` : '<span class="fc-s fc-empty"></span>'); // an empty one keeps its row: the same lines of all cards lie side by side
+  const named = (v, ic) => (open(v) ? one(v) : v ? `<span class="fc-i">${ic ? icon(ic, { size: 18 }) : ''}${v}</span>` : '');
   const lock = FACTION_SOON.includes(id);
-  const lore = LORE[id], dots = lore?.diff ? `<span class="fc-diff" title="${DIFF_TXT[lang][lore.diff]}">${[1, 2, 3].map((n) => `<i class="${n <= lore.diff ? 'on' : ''}"></i>`).join('')}<em>${DIFF_TXT[lang][lore.diff]}</em></span>` : '';
+  const lore = LORE[id], dots = lore?.diff ? `<span class="fc-diff" title="${DIFF_TXT[lang][lore.diff]}">${[1, 2, 3].map((n) => `<i class="${n <= lore.diff ? 'on' : ''}"></i>`).join('')}<em>${DIFF_TXT[lang][lore.diff]}</em></span>` : '<span class="fc-diff"></span>';
   return `<button type="button" class="fc-b${lock ? ' fc-lock' : ''}" role="radio" data-fac="${id}"${lock ? ' disabled' : ''} style="--fc:${F.color}">${lock ? `<span class="fc-ribbon">${x.lock}</span>` : ''}${logoSvg(id)}<span class="fc-n">${t.name}</span><span class="fc-t">${t.tag}</span>${dots}<span class="fc-p">${lore ? loreHtml(lore[lang]) : t.desc.replace(/^(Platzhalter|Placeholder): (.)/, (m, a, c) => c.toUpperCase())}</span>` +
-    sec(x.perks, `<span class="fc-l">${t.perks.filter((p) => !open(p)).map((p) => `<span>${p}</span>`).join('')}</span>`) + sec(x.res, one(t.res)) + sec(x.bld, one(t.bld)) +
+    sec(x.perks, NO_PERKS.has(id) ? '' : `<span class="fc-l">${t.perks.filter((p) => !open(p)).map((p) => `<span>${p}</span>`).join('')}</span>`) + sec(x.res, named(t.res, RES_ICON[id])) + sec(x.bld, named(t.bld, BLD_ICON[id])) +
     `<span class="fc-go">${lock ? x.lock : `${x.go} <kbd>${i + 1}</kbd>`}</span></button>`;
 };
 
@@ -42,7 +46,7 @@ export function pickUpdate(o) {
     el.innerHTML =
       `<div class="pk-top"><div class="fc-h"><b>${x.head}</b><span>${x.sub}</span></div><div class="pk-bar"><i></i></div><div class="pk-s">${PICK_SECONDS}</div></div>` +
       `<div class="pk-col" role="group" aria-label="${x.col}"><b>${x.col}</b>${PICK_COLORS.map((c) => `<button type="button" class="pk-c" data-col="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}<input type="color" class="pk-own" title="${x.own}" aria-label="${x.own}"></div>` +
-      `<div class="fc-row" role="radiogroup" aria-label="${x.head}">${PLAYABLE_IDS.map((id, i) => card(id, lang, i)).join('')}</div>` +
+      `<div class="fc-row" role="radiogroup" aria-label="${x.head}" style="--n:${PLAYABLE_IDS.length}">${PLAYABLE_IDS.map((id, i) => card(id, lang, i)).join('')}</div>` +
       '<div class="pk-w"></div>';
     document.body.appendChild(el);
     el.addEventListener('mouseover', (e) => { const b = e.target.closest('[data-fac]'); if (b && !b.contains(e.relatedTarget) && !last.chosen) last.onHover?.(b.dataset.fac); }); // once per card entered, not for every child

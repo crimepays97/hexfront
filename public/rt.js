@@ -85,7 +85,7 @@ export { HQ_AT }; // the head quarters of the faction (base-hq.js), between the 
 /** The two works at the back of every yard (base-military.js): scenery, they cannot be bought, hit or used. */
 export const WORKS = { factory: { back: 1800, side: -900 }, airfield: { back: 1850, side: 780 } };
 /** Field position of a building site of a team. */
-export const sitePos = (team, key) => ({ x: team === 0 ? -YARD[key].back : RT.w + YARD[key].back, y: RT.h / 2 + (team === 0 ? 1 : -1) * YARD[key].side });
+export const sitePos = (team, key) => key === "fact" || key === "air" ? worksPos(team, key === "fact" ? "factory" : "airfield") : ({ x: team === 0 ? -YARD[key].back : RT.w + YARD[key].back, y: RT.h / 2 + (team === 0 ? 1 : -1) * YARD[key].side });
 /** Field position of one of the two works at the back. */
 export const worksPos = (team, key) => { const W = WORKS[key] ?? HQ_AT; return { x: team === 0 ? -W.back : RT.w + W.back, y: RT.h / 2 + (team === 0 ? 1 : -1) * W.side }; };
 /** Where a wave can be centred (the whole row stays on the field). */
