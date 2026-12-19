@@ -234,3 +234,9 @@ html:root body #tools #uiResetBtn.moved{color:#1d1306 !important;background:line
 /* the resources head: as narrow as the others and with the same hairline under it */
 html:root[data-skin="desert"] #console .c-head,#console .c-head{height:18px;line-height:18px;margin:-3px 0 3px;padding:0 0 1px;background:linear-gradient(90deg,rgba(217,194,138,.55),rgba(138,116,64,.25) 60%,transparent) 0 100%/100% 1px no-repeat}
 #console .c-head .hb-tl{font-size:12px;line-height:18px;color:var(--k-hi,#e3cd94);font-weight:700}
+
+/* resources: exactly the bar head (Ben 19.12.2026): same font, same size, same inset, tinted top edge and tinted title like the other menus */
+html:root #console:not(.flat) #cMain{--m-rgb:176,132,48;--m-hi:#ffd98a;padding:4px 6px 6px;gap:3px}
+html:root[data-skin="desert"] #console #cMain{box-shadow:inset 0 0 0 100vmax rgba(var(--m-rgb),.2),inset 0 2px 0 rgba(var(--m-rgb),.95),0 8px 18px rgba(0,0,0,.45);border-color:#8a7440}
+html:root #console .c-head{font-family:'ShareTechMono','Courier New',ui-monospace,monospace;font-size:12px;height:18px;line-height:1.15;margin:0;padding:0;gap:8px;color:#b9a67c}
+html:root #console .c-head .hb-tl{font-family:inherit;font-size:12px;font-weight:400;line-height:1.15;color:var(--m-hi)}
