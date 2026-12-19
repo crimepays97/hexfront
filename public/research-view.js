@@ -4,7 +4,7 @@ import { pinBtn } from './trade-win.js';
 import { FACTIONS, logoSvg } from './factions.js';
 
 /** Single research cards with their own picture: textures/research/card-<key>.jpg (add the key here together with the file). */
-const CARD_BG = new Set(['opec', 'lazarett', 'gazprom', 'thermo']);
+const CARD_BG = new Set(['opec', 'lazarett', 'thermo']);
 import { BRANCHES, NEEDS_BUILD, bonusHtml, buildBlock, nodesOf, researchBlock, forkOther, researchCost, researchTime } from './research-tree.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

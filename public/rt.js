@@ -64,7 +64,6 @@ export const RT = {
   research: RESEARCH_BASE, // every key and its base price (research-tree.js: the price can differ per faction, researchCost)
   buildTicks: 5 * 60, // emplacements and yard buildings take 5 s to go up
   /** Money is booked every this many ticks (0.2 s). */
-  gazprom: 800, // research of Krasny Vektor: money per second for every level of the own oil tower (concept 18.12.2026: 800 for 1,000,000 with a precondition; was 1,000 for 500,000)
   payTicks: 12, // ticks: after an air strike the next one of that team waits 30 s
   gnssLock: 60 * 60, // ticks after ordering or cancelling the licence before it can be switched again
   gnssCost: 2_500, // money per second for the GNSS satellite licence (satellite station): it lifts the fog over the enemy half
@@ -844,7 +843,7 @@ export function researchIncome(b, team) {
 }
 export const extortPer = (b, team) => (b.research?.[team]?.pax ? 500 : b.research?.[team]?.erpresserring ? 350 : EXT.rate);
 export const bossIncome = (b, team) => BOSS.income;
-export const rate = (b, team) => ((b.fac?.[team]?.noIncome ? 0 : RT.income + (b.fac?.[team]?.income ?? 0) + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1)) + (b.research?.[team]?.gazprom ? b.oilLv[team] * RT.gazprom : 0) + researchIncome(b, team)) * (b.bonusOf[team] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
+export const rate = (b, team) => ((b.fac?.[team]?.noIncome ? 0 : RT.income + (b.fac?.[team]?.income ?? 0) + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1)) + b.oilLv[team] * (b.fac?.[team]?.oilMoney ?? 0) + researchIncome(b, team)) * (b.bonusOf[team] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
 
 /** One tick of construction: emplacements become ready, finished yard buildings start to work. */
 function construct(b, ev) {
