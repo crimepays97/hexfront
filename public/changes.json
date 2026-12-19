@@ -5080,6 +5080,18 @@
       ],
       "history": [
         {
+          "id": "eine-forschung",
+          "version": 452,
+          "theme": "Forschung",
+          "icon": "⏳",
+          "title": "Nur eine Forschung gleichzeitig",
+          "what": "Es kann immer nur eine Forschung laufen. Solange eine läuft, sind alle anderen Karten im Baum grau mit dem Hinweis „Eine andere Forschung läuft“; ein Klick-Versuch zeigt eine Meldung.",
+          "try": "Eine Forschung starten und eine zweite anklicken.",
+          "why": "Bene: weniger paralleles Forschen, Entscheidungen zählen mehr.",
+          "details": [],
+          "commits": []
+        },
+        {
           "id": "krasny-ohne-chips",
           "version": 451,
           "theme": "Forschung",

@@ -761,8 +761,10 @@ describe("research center", () => {
     b.workers[0] = 2;
     b.oilLv[0] = 1;
     const before = [rate(b, 0), oilRate(b, 0)];
-    for (const key of ["diy", "napalm", "combat"]) expect(rtApply(b, 0, { type: "research", key })).toBeNull();
-    rtAdvance(b, b.tick + RT.researchTicks);
+    expect(rtApply(b, 0, { type: "research", key: "diy" })).toBeNull();
+    expect(rtApply(b, 0, { type: "research", key: "napalm" })).toBe("busy"); // only one research at a time (Bene 19.12.2026)
+    for (const key of ["diy", "napalm", "combat"]) { rtAdvance(b, b.tick + 3000); if (!b.research[0][key]) expect(rtApply(b, 0, { type: "research", key })).toBeNull(); }
+    rtAdvance(b, b.tick + 3000);
     expect(rate(b, 0)).toBe(before[0]);
     expect(oilRate(b, 0)).toBe(before[1]);
     const s = (w: string, team = 0) => statsFor(b, { t: "sol", w, team });

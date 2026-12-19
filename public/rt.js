@@ -419,6 +419,7 @@ function applyOne(b, team, a) {
     if (!researchOpen(a.key, b.factions?.[team])) return "faction"; // a research for other factions' units
     const fac = b.factions?.[team];
     if (b.research[team][a.key] || b.study[team][a.key]) return "built";
+    if (Object.keys(b.study[team]).length) return "busy"; // only one research at a time (Bene 19.12.2026)
     const why = researchBlock(a.key, fac, b.research[team], b.study[team]); // a precondition is missing, or the other top of the fork was chosen
     if (why) return why;
     const bb = buildBlock(a.key, fac, { fact: b.factLv?.[team] ?? 0, air: b.air?.[team] ? 1 : 0, meth: b.meth?.[team] ? 1 : 0, sat: b.sat?.[team] ? 1 : 0 }); // the weapons factory, the airfield or (radio) the satellite station must stand
