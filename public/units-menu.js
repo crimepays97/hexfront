@@ -92,7 +92,7 @@ export function openUnits(lang, back) {
   const diff = (f) => (LORE[f].diff ? `<span class="um-diff" title="${DIFF_TXT[l][LORE[f].diff]}">${[1, 2, 3].map((n) => `<i class="${n <= LORE[f].diff ? 'on' : ''}"></i>`).join('')}<em>${DIFF_TXT[l][LORE[f].diff]}</em></span>` : '');
 
   // the pages: the five factions, then "for everyone" (emplacements and tactics)
-  const PAGES = [...FACTION_IDS, 'common'];
+  const PAGES = [...FACTION_IDS.filter((f) => f !== 'aurora'), 'common']; // AURORA is left out of the menu for now (Bene 19.12.2026)
   const label = (p) => (p === 'common' ? t.common : FACTIONS[p][l].name);
   const logo = (p) => (p === 'common' ? '<svg class="fc-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5 20 6v6c0 4.6-3.2 8.2-8 9.5C7.2 20.2 4 16.6 4 12V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>' : logoSvg(p));
   const colorOf = (p) => (p === 'common' ? '#ffcc55' : p === 'cartel' ? '#d9dbe0' : FACTIONS[p].color); // the cartel's own colour is black: a light grey on the dark menu

@@ -1,6 +1,6 @@
 // pick.js - Fraktionswahl nach "Bereit" (Server-Phase "pick"): ein Overlay über dem sichtbaren Spielfeld, 30 s Zeit.
 // Wer bis dahin nicht gewählt hat, bekommt vom Server eine zufällige Fraktion; dann beginnt das Spiel.
-import { FACTION_IDS, FACTION_SOON, FACTIONS, LORE, DIFF_TXT, loreHtml, logoSvg } from './factions.js';
+import { FACTION_IDS, PLAYABLE_IDS, FACTION_SOON, FACTIONS, LORE, DIFF_TXT, loreHtml, logoSvg } from './factions.js';
 
 const T = {
   de: { head: 'Wähle deine Fraktion', sub: 'Sie bestimmt, wie du dieses Spiel spielst.', go: 'Wählen', soon: 'Folgt noch', lock: 'Bald verfügbar', perks: 'Vorteile', units: 'Spezialeinheiten', res: 'Eigene Ressource', bld: 'Eigene Gebäude', wait: 'Gewählt. Warte auf den Gegner …', rnd: 'Ohne Wahl entscheidet das Los.', s: 's', col: 'Deine Farbe', own: 'Eigene Mischung', first: 'Erst die Farbe wählen, dann die Fraktion. Im Spiel bleibt sie fest.' },
@@ -34,7 +34,7 @@ export function pickUpdate(o) {
   last = o;
   const lang = o.lang === 'en' ? 'en' : 'de', x = T[lang];
   if (!el) {
-    if (navigator.webdriver && !/[?&]pick\b/.test(location.search)) { if (!o.chosen) o.onPick(FACTION_IDS[0]); return; } // automated browsers choose at once
+    if (navigator.webdriver && !/[?&]pick\b/.test(location.search)) { if (!o.chosen) o.onPick(PLAYABLE_IDS[0]); return; } // automated browsers choose at once
     el = document.createElement('div');
     el.id = 'pick';
     el.setAttribute('role', 'dialog');
@@ -42,7 +42,7 @@ export function pickUpdate(o) {
     el.innerHTML =
       `<div class="pk-top"><div class="fc-h"><b>${x.head}</b><span>${x.sub}</span></div><div class="pk-bar"><i></i></div><div class="pk-s">${PICK_SECONDS}</div></div>` +
       `<div class="pk-col" role="group" aria-label="${x.col}"><b>${x.col}</b>${PICK_COLORS.map((c) => `<button type="button" class="pk-c" data-col="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}<input type="color" class="pk-own" title="${x.own}" aria-label="${x.own}"></div>` +
-      `<div class="fc-row" role="radiogroup" aria-label="${x.head}">${FACTION_IDS.map((id, i) => card(id, lang, i)).join('')}</div>` +
+      `<div class="fc-row" role="radiogroup" aria-label="${x.head}">${PLAYABLE_IDS.map((id, i) => card(id, lang, i)).join('')}</div>` +
       '<div class="pk-w"></div>';
     document.body.appendChild(el);
     el.addEventListener('mouseover', (e) => { const b = e.target.closest('[data-fac]'); if (b && !b.contains(e.relatedTarget) && !last.chosen) last.onHover?.(b.dataset.fac); }); // once per card entered, not for every child
@@ -71,5 +71,5 @@ function onKey(e) {
   if (!el) { removeEventListener('keydown', onKey); return; }
   if (e.ctrlKey || e.metaKey || e.altKey || last.chosen) return;
   const i = Number(e.key) - 1;
-  if (i >= 0 && i < FACTION_IDS.length && !FACTION_SOON.includes(FACTION_IDS[i])) { e.preventDefault(); e.stopPropagation(); last.onPick(FACTION_IDS[i]); }
+  if (i >= 0 && i < PLAYABLE_IDS.length && !FACTION_SOON.includes(PLAYABLE_IDS[i])) { e.preventDefault(); e.stopPropagation(); last.onPick(PLAYABLE_IDS[i]); }
 }
