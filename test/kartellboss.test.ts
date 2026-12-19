@@ -149,6 +149,21 @@ describe("boss guards are bound to the hideout", () => {
   });
 });
 
+describe("boss guards only defend", () => {
+  it("a guard does not run after an enemy beyond his range, unless he is hit", () => {
+    const b = game();
+    const bs = simUnit(b, { id: b.nid++, t: "sol", w: "bos", team: 0, x: 3000, y: 2500 }, 0);
+    b.units.push(bs);
+    const g = simUnit(b, { id: b.nid++, t: "sol", w: "sic", team: 0, x: 3000, y: 2540 }, 0);
+    g.esc = bs.id; g.esi = 0; b.units.push(g);
+    const foe = simUnit(b, { id: b.nid++, t: "sol", w: "ak", team: 1, x: 3000 + 1000, y: 2540 }, 0);
+    foe.hp = foe.mh = 1e9; b.units.push(foe);
+    const keep = () => { foe.x = 4000; foe.y = 2540; bs.x = 3000; bs.y = 2500; };
+    for (let i = 0; i < 60 * 10; i++) { keep(); rtStep(b); }
+    expect(Math.hypot(g.x - 3000, g.y - 2540)).toBeLessThan(200);
+  });
+});
+
 describe("boss evacuation", () => {
   it("leaves the hideout on order, drives with his crew to another own house and moves in there", () => {
     const b = game();
