@@ -4,7 +4,7 @@ import { icon } from './tablet-icons.js';
 import { facMods } from './factions.js';
 import { RT, workerPrice } from './rt.js';
 import { researchOpen } from './rt-cards.js';
-import { RESEARCH_KEYS, nodeOf } from './research-tree.js';
+import { RESEARCH_KEYS, nodeOf, bonusHtml } from './research-tree.js';
 import { esc, num, priceK } from './hotbar.js';
 
 const T = {
@@ -94,7 +94,7 @@ export function yardWindow(ctx, key) {
   }
   if (key === 'labOld') return head + `<div class="yw-lab">` + Object.entries(RT.research).map(([k, cost]) => {
     const done = !!ctx.research?.[k], left = ctx.study?.[k], off = done || !!left || !ctx.live || ctx.money < cost, [name, what] = t.res[k];
-    return `<button type="button" class="yw-res${done ? ' yw-done' : left ? ' yw-busy' : ''}" data-act="res:${k}"${off ? ' disabled' : ''}><span class="res-art" data-res="${k}" aria-hidden="true"></span><b>${esc(name)}</b><span>${esc(what)}</span><i>${done ? '✓' : left ? `${Math.ceil(left / 60)} s` : priceK(cost, ctx.lang)}</i></button>`;
+    return `<button type="button" class="yw-res${done ? ' yw-done' : left ? ' yw-busy' : ''}" data-act="res:${k}"${off ? ' disabled' : ''}><span class="res-art" data-res="${k}" aria-hidden="true"></span><b>${esc(name)}</b><span>${bonusHtml(what)}</span><i>${done ? '✓' : left ? `${Math.ceil(left / 60)} s` : priceK(cost, ctx.lang)}</i></button>`;
   }).join('') + '</div>';
   if (key === 'chip') {
     const next = RT.chipCost[ctx.chipLv], lv = ctx.chipLv;
@@ -115,7 +115,7 @@ const LAB_OF = { opec: 'yard', gazprom: 'yard', recruit: 'units', koks: 'units',
 function labGrid(ctx, t, list) {
   return `<div class="yw-lab">` + list.map(([k, cost]) => {
     const done = !!ctx.research?.[k], left = ctx.study?.[k], locked = k === 'fort3' && !ctx.research?.fort2 && !ctx.study?.fort2, off = done || !!left || locked || !ctx.live || ctx.money < cost, [name, what] = t.res[k];
-    return `<button type="button" class="yw-res${done ? ' yw-done' : left ? ' yw-busy' : ''}" data-act="res:${k}"${off ? ' disabled' : ''}><span class="res-art" data-res="${k}" aria-hidden="true"></span><b>${esc(name)}</b><span>${esc(what)}</span><i>${done ? '✓' : left ? `${Math.ceil(left / 60)} s` : locked ? t.needLv2 : priceK(cost, ctx.lang)}</i></button>`;
+    return `<button type="button" class="yw-res${done ? ' yw-done' : left ? ' yw-busy' : ''}" data-act="res:${k}"${off ? ' disabled' : ''}><span class="res-art" data-res="${k}" aria-hidden="true"></span><b>${esc(name)}</b><span>${bonusHtml(what)}</span><i>${done ? '✓' : left ? `${Math.ceil(left / 60)} s` : locked ? t.needLv2 : priceK(cost, ctx.lang)}</i></button>`;
   }).join('') + '</div>';
 }
 

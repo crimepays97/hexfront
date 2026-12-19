@@ -58,10 +58,14 @@ describe("research trees (concept 18.12.2026)", () => {
     const first = nodesOf("aegis").find((x: any) => x.t === 1 && !x.req.length && !x.hide);
     expect(nodeState(first, ctx)).toBe("ready");
     const tankNode = nodesOf("aegis").find((x: any) => x.k === "stahl"), airNode = nodesOf("aegis").find((x: any) => x.k === "luftkampf");
-    expect(nodeState(tankNode, ctx)).toBe("fact");
-    expect(nodeState(tankNode, { ...ctx, factLv: 3 })).toBe("ready");
-    expect(nodeState(airNode, ctx)).toBe("airf");
-    expect(nodeState(airNode, { ...ctx, air: true })).toBe("ready");
+    expect(nodeState(tankNode, ctx)).toBe("req"); // heavy steel: supply contracts first (Bene 19.12.2026)
+    expect(nodeState(airNode, ctx)).toBe("req"); // air combat: Javelin Block II first
+    const rt1 = { fabrik: true, liefer: true, combat: true, javblock: true };
+    expect(nodeState(tankNode, { ...ctx, research: rt1 })).toBe("fact");
+    expect(nodeState(tankNode, { ...ctx, research: rt1, factLv: 3 })).toBe("ready");
+    expect(nodeState(airNode, { ...ctx, research: rt1 })).toBe("airf");
+    expect(nodeState(airNode, { ...ctx, research: rt1, air: true, airLv: 1 })).toBe("airf"); // all three levels
+    expect(nodeState(airNode, { ...ctx, research: rt1, air: true, airLv: 2 })).toBe("ready");
     expect(nodeState(first, { ...ctx, research: { [first.k]: true } })).toBe("done");
   });
   it("cartel income researches add money", () => {
@@ -79,6 +83,8 @@ describe("research trees (concept 18.12.2026)", () => {
     expect(RT.buildCost.fact).toBe(250_000);
     expect(RT.buildCost.air).toBe(250_000);
     expect(RT.factCost).toEqual([0, 500_000, 1_000_000]);
+    expect(rtApply(b, 0, { type: "research", key: "stahl" })).not.toBeNull(); // supply contracts first
+    b.research[0].fabrik = true; b.research[0].liefer = true;
     expect(rtApply(b, 0, { type: "research", key: "stahl" })).toBe("fact");
     expect(rtApply(b, 0, { type: "upgrade", key: "fact" })).toBe("bad"); // not built yet
     expect(rtApply(b, 0, { type: "build", key: "fact" })).toBeNull();
@@ -86,7 +92,6 @@ describe("research trees (concept 18.12.2026)", () => {
     rtAdvance(b, b.tick + RT.buildTicks + 2);
     expect(b.factLv[0]).toBe(1);
     expect(rtApply(b, 0, { type: "research", key: "stahl" })).toBe("fact"); // heavy steel needs level 3
-    expect(rtApply(b, 0, { type: "research", key: "fabrik" })).toBeNull(); // the rest needs no factory
     rtAdvance(b, b.tick + 1300);
     const m = b.money[0];
     expect(rtApply(b, 0, { type: "upgrade", key: "fact" })).toBeNull();
@@ -105,10 +110,14 @@ describe("research trees (concept 18.12.2026)", () => {
     b.money[0] = 9e9; b.money[1] = 9e9;
     expect(b.air).toEqual([false, false]);
     expect(rtApply(b, 0, { type: "upgrade", key: "air" })).toBe("bad"); // nothing to upgrade yet
+    b.research[0].combat = true; b.research[0].javblock = true;
     expect(rtApply(b, 0, { type: "research", key: "luftkampf" })).toBe("airf");
     expect(rtApply(b, 0, { type: "build", key: "air" })).toBeNull();
     rtAdvance(b, b.tick + RT.buildTicks + 2);
     expect(b.air[0]).toBe(true);
+    expect(rtApply(b, 0, { type: "research", key: "luftkampf" })).toBe("airf"); // needs all three levels
+    expect(rtApply(b, 0, { type: "upgrade", key: "air" })).toBeNull();
+    expect(rtApply(b, 0, { type: "upgrade", key: "air" })).toBeNull();
     expect(rtApply(b, 0, { type: "research", key: "luftkampf" })).toBeNull();
     const mc = b.money[1];
     expect(rtApply(b, 1, { type: "build", key: "air" })).toBeNull(); // the Cartel buys it too, cheaper
@@ -117,7 +126,7 @@ describe("research trees (concept 18.12.2026)", () => {
     expect(buildPrice(createRt(1, { factions: ["freedom", "aegis"] }), 0, "air")).toBe(150_000);
     expect(rtApply(b, 0, { type: "build", key: "lab" })).toBe("bad");
     // the Cartel takes off with the drug lab (2 Mio): the pact and the junta wait for it
-    b.research[1].erpresserring = true; b.research[1].konto = true;
+    b.research[1].erpresserring = true; b.research[1].konto = true; b.research[1].killer = true; b.research[1].kuh = true;
     expect(rtApply(b, 1, { type: "research", key: "pax" })).toBe("meth");
     expect(rtApply(b, 1, { type: "build", key: "meth" })).toBeNull();
     rtAdvance(b, b.tick + RT.buildTicks + 2);

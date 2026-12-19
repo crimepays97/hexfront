@@ -102,7 +102,7 @@ export const VEHICLE = { bab: 1, btr: 1, mas: 1, tgr: 1, apc: 1, vos: 1, hal: 1,
 /** The key of a unit in the research rules: its card, or its weapon (soldier) or type. */
 const ukey = (u) => u.card ?? (u.t === "sol" ? u.w : u.t);
 const HP_BY = { // research -> unit keys and the health factor (concept 18.12.2026)
-  stahl: [["mas", 1.25], ["kol", 1.15]], luftkampf: [["mini", 1.15], ["dro", 1.15]], westen: [["uzi", 1.3], ["smu", 1.3], ["erp", 1.3], ["bik", 1.3]], kuh: [["nar", 1.35], ["bik", 1.25]], junta: [["apc", 1.2], ["shm", 1.2], ["hal", 1.2]],
+  stahl: [["mas", 1.25], ["kol", 1.15]], luftkampf: [["mini", 1.15], ["dro", 1.15]], westen: [["uzi", 1.3], ["smu", 1.3], ["erp", 1.3], ["bik", 1.3]], kuh: [["nar", 1.35], ["bik", 1.25]],
   walze: [["zar", 1.2], ["btr", 1.2], ["lob", 1.2], ["bab", 1.2]], volk: [["gue", 1.25], ["mol", 1.25], ["rkt", 1.25], ["rsn", 1.25]], koenige: [["pkr", 1.2], ["plz", 1.2], ["dhe", 1.2]], kav: [["gur", 1.2]], stuetz: [["tun", 4]],
 };
 /** Health factor of a unit from the research of its team: Kevlar (infantry) +20 %, plus the ones of HP_BY, together at most +75 %. */
@@ -422,7 +422,7 @@ function applyOne(b, team, a) {
     if (Object.keys(b.study[team]).length) return "busy"; // only one research at a time (Bene 19.12.2026)
     const why = researchBlock(a.key, fac, b.research[team], b.study[team]); // a precondition is missing, or the other top of the fork was chosen
     if (why) return why;
-    const bb = buildBlock(a.key, fac, { fact: b.factLv?.[team] ?? 0, air: b.air?.[team] ? 1 : 0, meth: b.meth?.[team] ? 1 : 0, sat: b.sat?.[team] ? 1 : 0 }); // the weapons factory, the airfield or (radio) the satellite station must stand
+    const bb = buildBlock(a.key, fac, { fact: b.factLv?.[team] ?? 0, air: b.air?.[team] ? 1 + (b.airLv?.[team] ?? 0) : 0, meth: b.meth?.[team] ? 1 : 0, sat: b.sat?.[team] ? 1 : 0 }); // the weapons factory, the airfield or (radio) the satellite station must stand
     if (bb) return bb;
     const cost = researchCost(a.key, fac);
     if (b.money[team] < cost) return "money";

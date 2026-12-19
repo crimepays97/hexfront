@@ -63,8 +63,7 @@ export const SCRAP_PRICE = { pkr: 1000, plz: 1200, dhe: 800, tec: 400 };
 export const scrapPrice = (key) => SCRAP_PRICE[key] ?? 0;
 /** What a side pays for a unit card: its faction can give a discount (a faction mod or the Rebels' research: 20 %, money and chips). The base price stays in cardPrice/chipPrice. */
 export const RECRUIT = 0.85; // the Rebels' research 'recruit': every unit card 15 % cheaper, in money, chips and scrap (concept 18.12.2026: was 20 % for 300,000, now 15 % for 500,000)
-const JUNTA = new Set(['apc', 'shm', 'hal']); // the Cartel's research 'junta': these three cost 15 % less
-const cut = (key, res) => (res?.recruit ? RECRUIT : 1) * (res?.junta && JUNTA.has(key) ? 0.85 : 1);
+const cut = (key, res) => (res?.recruit ? RECRUIT : 1);
 /** Weapons factory (res.fd = its level): Tier III and IV cards cost 5 % less per level; airfield (res.ad = its level): air units 5 % less per level; money only (Bene 19.12.2026). */
 const factCut = (key, res) => ((TIER[key] === 3 || TIER[key] === 4) && res?.fd ? 1 - 0.05 * res.fd : 1) * (UNITS[key]?.air && res?.ad ? 1 - 0.05 * res.ad : 1);
 export const unitPrice = (key, fac, res) => Math.round(cardPrice(key) * facMods(fac).disc * cut(key, res) * factCut(key, res));

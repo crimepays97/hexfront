@@ -5080,6 +5080,29 @@
       ],
       "history": [
         {
+          "id": "boni-untereinander",
+          "version": 457,
+          "theme": "Forschung",
+          "icon": "☰",
+          "title": "Boni untereinander statt mit Komma",
+          "what": "Bringt eine Forschung mehrere Boni, steht jeder in einer eigenen Zeile mit kleinem Pfeil davor: im Forschungsfenster, im Einheitenmenü und in der Meldung nach der Forschung.",
+          "try": "Im Hauptgebäude eine Forschung mit mehreren Boni ansehen, z. B. Kuhfänger & Platten.",
+          "why": "Bene: besser lesbar.",
+          "details": [],
+          "commits": []
+        },
+        {
+          "id": "bedingungen-und-aufstieg",
+          "version": 456,
+          "theme": "Forschung",
+          "icon": "🎖",
+          "title": "Neue Bedingungen, Hoodlum-Aufstieg",
+          "what": "Krasny: Ölwalze und Atomares Arsenal brauchen Waffenfabrik Stufe 3. Terra Firma: Schwerer Stahl braucht Lieferverträge und Waffenfabrik 3, Luftkampfprogramm Javelin Block II und Flugplatz Stufe 3. Kartell: Narco-Junta braucht Schwarzmarkt-Westen und gibt kein +20 % Leben und kein −15 % Preis mehr; Pax Mafiosa braucht das Auftragskillernetz. Pax Mafiosa: Ein Hoodlum, der drei Gegner mit dem tötenden Schuss erledigt, wird zum Sicario (volle Leben, Lebenszeit beginnt neu) mit goldenem Level-up-Effekt. Der Entweder-oder-Hinweis in den Stufe-3-Texten ist weg.","try": "Als Kartell mit Pax Mafiosa Hoodlums kämpfen lassen.",
+          "why": "Bene: Bedingungen straffen, Pax Mafiosa stärker machen.",
+          "details": ["Narco-Junta braucht weiter Kuhfänger & Platten und zusätzlich die Westen (die KI hat „zusätzlich“ gewählt)", "Der Effekt ist nur im Code gebaut, noch nicht im Spiel angesehen"],
+          "commits": []
+        },
+        {
           "id": "rebellen-tausch",
           "version": 454,
           "theme": "Forschung",

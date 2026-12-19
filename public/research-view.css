@@ -145,3 +145,5 @@
 #units .um-rtree .rv-leg{display:none}
 #rtree .rv-head{background:linear-gradient(180deg,rgba(74,112,142,.7),rgba(46,76,100,.65));border-bottom:1px solid rgba(150,200,230,.35);border-radius:4px 4px 0 0}
 :is(#rtree,.um-rtree) .rv-wait{opacity:.6}
+.rv-li{display:block;padding-left:.9em;text-indent:-.9em}
+.rv-li::before{content:"\25B8\00a0";opacity:.55}

@@ -1131,6 +1131,18 @@ function damage(b, o, amount, src) {
   if (o.t === "bsv" && o.cargo && typeof src === "number" && !(o.hb ??= []).includes(src)) o.hb.push(src); // who shot the boss's car (they learn where he went)
   if (o.hp <= 0) o.killer = src; // a unit's id or the name of a tactic (kills pay nothing since Bene 18.12.2026)
   if (o.hp <= 0) s.kills += 1 + (o.crew?.length ?? 0);
+  if (o.hp <= 0 && typeof src === "number") hoodlumKill(b, src);
+}
+/** Pax Mafiosa (Bene 19.12.2026): a Hoodlum who fires the killing shot counts it; after HOOD_KILLS kills he rises to a Sicario (full health, his life timer restarts). u.lv: the tick of the level-up (the picture). */
+export const HOOD_KILLS = 3;
+function hoodlumKill(b, id) {
+  const u = b.units.find((x) => x.id === id);
+  if (!u || u.dead || u.t !== "sol" || u.w !== "uzi" || !b.research?.[u.team]?.pax) return;
+  u.vk = (u.vk ?? 0) + 1;
+  if (u.vk < HOOD_KILLS) return;
+  u.vk = 0; u.w = "sic"; u.lv = b.tick;
+  u.mh = statsOf("sol", "sic").hp * (b.fac?.[u.team]?.hp ?? 1) * (u.rf ?? 1); u.hp = u.mh;
+  if (u.born !== undefined) u.born = b.tick; // the despawn timer starts anew
 }
 
 /** A player's order; ignored if the unit can no longer follow it. */
