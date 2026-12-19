@@ -70,11 +70,19 @@ export function drawLines(root) {
   const at = (el, side) => { const r = el.getBoundingClientRect(); return [(side === 'r' ? r.right : r.left) - b.left + sx, r.top + r.height / 2 - b.top + sy]; };
   const el = (k) => body.querySelector(`.rv-n[data-k="${k}"]`);
   let d = '', fk = '';
+  const fcards = [...body.querySelectorAll('.rv-fork-box .rv-n')], stacked = fcards.length > 1 && Math.abs(fcards[0].getBoundingClientRect().left - fcards[1].getBoundingClientRect().left) < 4;
   for (const n of body.querySelectorAll('.rv-n')) {
     for (const k of (n.dataset.req || '').split(',').filter(Boolean)) {
       const from = el(k); if (!from) continue;
-      if (n.closest('.rv-fork-box')) continue; // the decision cards list their requirements as text
       const fr = from.getBoundingClientRect(), tr = n.getBoundingClientRect(), done = from.classList.contains('rv-done');
+      if (n.closest('.rv-fork-box')) { /* tier III decision: from the bottom of each precondition, along the gap under the tree, down to the top edge of the decision box above its card (the card lists the same needs as text) */
+        const tb = (body.querySelector('.rv-tree')?.getBoundingClientRect().bottom ?? fr.bottom) - b.top + sy, bt = n.closest('.rv-fork-box').getBoundingClientRect().top - b.top + sy;
+        const ci = [...n.parentElement.querySelectorAll('.rv-n')].indexOf(n), req = (n.dataset.req || '').split(',').filter(Boolean), ri = req.indexOf(k);
+        const fx0 = fr.left + fr.width / 2 - b.left + sx, fy0 = fr.bottom - b.top + sy, fx1 = tr.left + tr.width / 2 - b.left + sx + (stacked ? (ci ? 90 : -90) : 0), ym = tb + (bt - tb) * (0.3 + 0.4 * ci);
+        const cls = `${done ? 'on' : ''} fkreq`;
+        d += `<path d="M${fx0},${fy0} L${fx0},${ym} L${fx1},${ym} L${fx1},${bt}" class="${cls}" data-to="${n.dataset.k}" stroke-linejoin="round"/><circle cx="${fx1}" cy="${bt}" r="4" class="${cls}" data-to="${n.dataset.k}"/>`;
+        continue;
+      }
       const x0 = fr.left + fr.width / 2 - b.left + sx, y0 = fr.bottom - b.top + sy, x1 = tr.left + tr.width / 2 - b.left + sx, y1 = tr.top - b.top + sy, my = (y0 + y1) / 2;
       const gy = (from.closest('.rv-cell')?.getBoundingClientRect().bottom ?? fr.bottom) - b.top + sy + 8; /* other column: along the gap under the source row, then straight down in the target column */
       if (y1 < y0 + 4) { /* same row: side to side */ const [a0, b0] = at(from, fr.left < tr.left ? 'r' : 'l'), [a1, b1] = at(n, fr.left < tr.left ? 'l' : 'r'), mx = (a0 + a1) / 2; d += `<path d="M${a0},${b0} C${mx},${b0} ${mx},${b1} ${a1},${b1}" class="${done ? 'on' : ''}"/>`; continue; }
@@ -84,6 +92,11 @@ export function drawLines(root) {
   }
   svg.setAttribute('width', body.scrollWidth); svg.setAttribute('height', body.scrollHeight);
   svg.innerHTML = d + fk;
+  /* hovering a decision card lights up the lines that lead to it */
+  for (const n of body.querySelectorAll('.rv-fork-box .rv-n')) {
+    const set = (on) => svg.querySelectorAll(`[data-to="${n.dataset.k}"]`).forEach((p) => p.classList.toggle('hl', on));
+    n.onmouseenter = () => set(true); n.onmouseleave = () => set(false);
+  }
 }
 
 /** Click inside the tree -> action for the server, { type: 'close' } or null. */
