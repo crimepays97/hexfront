@@ -5139,6 +5139,17 @@
       ],
       "history": [
         {
+          "id": "zeitlimit-30",
+          "version": 469,
+          "theme": "Spielregeln",
+          "icon": "⏱",
+          "title": "Zeitlimit 30 Minuten",
+          "what": "Das Standard-Zeitlimit eines Spiels ist 30 statt 20 Minuten. Danach entscheidet wie bisher der Punktestand. Hilfetexte, Tutorial und die Admin-Anzeige „vermutlich verlassen“ (jetzt ab 40 Minuten) sind angepasst.","try": "Ein Match starten: die Uhr oben beginnt bei 30:00.",
+          "why": "Bene: neues Standard-Zeitlimit.",
+          "details": [],
+          "commits": []
+        },
+        {
           "id": "platz-bonus-verfaellt",
           "version": 468,
           "theme": "Bestellung",

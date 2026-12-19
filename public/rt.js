@@ -34,7 +34,7 @@ export const RT = {
   lifeCycles: 8, // every spawned unit leaves after this many ticks (emplacements stay)
   spawnHalf: 260, // half the width of a wave: the arrow keeps this distance to the sides, so nobody is pushed off the field
   rowSize: 7, // soldiers and machines leave the barracks in rows of this many
-  timeLimit: 20 * 60 * 60, // ticks (20 minutes): then the foremost unit decides (see rtStep)
+  timeLimit: 30 * 60 * 60, // ticks (30 minutes, Bene 19.12.2026, before 20): then the foremost unit decides (see rtStep)
   fortMargin: 200, // fixed emplacements keep this far away from the middle line and from the ends
   // oil: motorized units burn UNITS[t].fuel per second from spawn until they are destroyed
   oilStart: 200,

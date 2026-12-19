@@ -2,6 +2,18 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 469,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Neues Zeitlimit: Ein Spiel dauert höchstens 30 statt 20 Minuten.",
+          "en": "New time limit: a match lasts at most 30 instead of 20 minutes."
+        }
+      ]
+    },
+    {
       "v": 468,
       "date": "2026-12-19",
       "live": false,
