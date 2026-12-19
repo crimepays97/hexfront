@@ -235,7 +235,7 @@ html:root body #tools #uiResetBtn.moved{color:#1d1306 !important;background:line
 /* resources: exactly the bar head (Ben 19.12.2026): same font, same size, same inset, tinted top edge and tinted title like the other menus */
 
 /* resources, second pass: the original roomy padding again, the head runs edge to edge (its hairline starts at the left border like in the bars), and the plate itself is see-through - only the displays stay solid */
-html:root[data-skin="desert"] #console:not(.flat) #cMain{background:repeating-linear-gradient(0deg,rgba(255,238,190,.022) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgba(61,51,33,.66),rgba(43,36,23,.58) 55%,rgba(33,27,16,.62))}
+html:root[data-skin="desert"] #console:not(.flat) #cMain{background:repeating-linear-gradient(0deg,rgba(255,238,190,.022) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgba(61,51,33,.86),rgba(43,36,23,.80) 55%,rgba(33,27,16,.84))}
 
 /* resources: the head is a copy of the bar head. Same variables, same font, same rules (hairline, tinted band, tinted title come from the shared selectors) - only the padding of the plate is the bars' padding */
 #console #cMain{--k-dim:hsl(calc(190.6 + var(--ui-dh,0)) calc(62.83% * var(--ui-sat,1)) 44.31%);--k-hi:hsl(calc(191.3 + var(--ui-dh,0)) calc(100% * var(--ui-sat,1)) 87.45%);--m-rgb:176,132,48;--m-hi:#ffd98a;font-family:'ShareTechMono','Courier New',ui-monospace,monospace;line-height:1.15}
