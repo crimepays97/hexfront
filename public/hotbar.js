@@ -3,7 +3,7 @@
 // Hooks (delegation on #hotbar): data-card="KEY" on each .hb-card; left click -> hotbarClick(ctx, el, false), contextmenu -> hotbarClick(ctx, el, true).
 // Stylesheet: hotbar.css (+ tablet-kit.css variables). Locked cards stay buttons (no `disabled`) so the right click still reaches us to take an order back.
 import { icon } from './tablet-icons.js';
-import { UNIT_FACTION, UNIT_CARDS, CARD_ICON, TIER, TIER_PLACES, placesOf, unitOpen, cardName, cardPrice, chipPrice, unitPrice, unitChips, unitScrap } from './rt-cards.js';
+import { UNIT_FACTION, UNIT_CARDS, CARD_ICON, TIER, TIER_PLACES, placesOf, unitOpen, needsJunta, cardName, cardPrice, chipPrice, unitPrice, unitChips, unitScrap } from './rt-cards.js';
 
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 export const num = (v, lang) => Math.round(v).toLocaleString(lang === 'de' ? 'de' : 'en');
@@ -16,8 +16,8 @@ export const priceK = (v, lang) => {
 
 
 const T = {
-  de: { tick: 'Nächster Tick', s: 's', title: 'Einheiten', tip: 'Klick: +1 Dauerbestellung (einmal bezahlt, jeder Tick) · Rechtsklick: −1 · mit Shift: 5', need: 'zu teuer', needChips: 'zu wenig Mikrochips', chipsAria: (n) => `${n} Mikrochips`, needScrap: 'zu wenig Schrott', scrapAria: (n) => `${n} Schrott`, full: 'Bestellung voll', off: 'nicht im Kampf', places: (n) => (n === 1 ? 'belegt 1 Platz' : `belegt ${n} Plätze`) },
-  en: { tick: 'Next tick', s: 's', title: 'Units', tip: 'Click: +1 standing order (paid once, every tick) · Right click: −1 · with Shift: 5', need: 'too expensive', needChips: 'not enough microchips', chipsAria: (n) => `${n} microchips`, needScrap: 'not enough scrap', scrapAria: (n) => `${n} scrap`, full: 'order full', off: 'not in battle', places: (n) => (n === 1 ? 'takes 1 place' : `takes ${n} places`) },
+  de: { junta: 'erst „Narco-Junta“ erforschen', tick: 'Nächster Tick', s: 's', title: 'Einheiten', tip: 'Klick: +1 Dauerbestellung (einmal bezahlt, jeder Tick) · Rechtsklick: −1 · mit Shift: 5', need: 'zu teuer', needChips: 'zu wenig Mikrochips', chipsAria: (n) => `${n} Mikrochips`, needScrap: 'zu wenig Schrott', scrapAria: (n) => `${n} Schrott`, full: 'Bestellung voll', off: 'nicht im Kampf', places: (n) => (n === 1 ? 'belegt 1 Platz' : `belegt ${n} Plätze`) },
+  en: { junta: 'research “Narco junta” first', tick: 'Next tick', s: 's', title: 'Units', tip: 'Click: +1 standing order (paid once, every tick) · Right click: −1 · with Shift: 5', need: 'too expensive', needChips: 'not enough microchips', chipsAria: (n) => `${n} microchips`, needScrap: 'not enough scrap', scrapAria: (n) => `${n} scrap`, full: 'order full', off: 'not in battle', places: (n) => (n === 1 ? 'takes 1 place' : `takes ${n} places`) },
 };
 
 // places the order takes: 1, 3, 5 or 7 by the tier (as queueTotal in rt.js)
@@ -38,9 +38,9 @@ export function hotbar(ctx) {
   const card = (key) => {
     const price = unitPrice(key, ctx.faction, ctx.research), n = q[key] || 0, cp = unitChips(key, ctx.faction, ctx.research), poor = money < price, noChips = chips < cp, sp = unitScrap(key, ctx.faction, ctx.research), noScrap = scrap < sp;
     const noRoom = max > 0 && total + placesOf(key) > max;
-    const off = !ctx.live || poor || noChips || noScrap || noRoom;
+    const gate = needsJunta(key, ctx.faction, ctx.research), off = !ctx.live || gate || poor || noChips || noScrap || noRoom;
     const name = cardName(key, lang);
-    const why = !ctx.live ? t.off : noRoom ? t.full : poor ? t.need : noChips ? t.needChips : noScrap ? t.needScrap : `${t.places(placesOf(key))} · ${t.tip}`;
+    const why = !ctx.live ? t.off : gate ? t.junta : noRoom ? t.full : poor ? t.need : noChips ? t.needChips : noScrap ? t.needScrap : `${t.places(placesOf(key))} · ${t.tip}`;
     return `<button type="button" class="hb-card hb-u${off ? ' hb-off' : ''}${n > 0 ? ' hb-on' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${name} · ${num(price, lang)} $${cp ? ` · ${t.chipsAria(cp)}` : ''}${sp ? ` · ${t.scrapAria(sp)}` : ''} · ${why}`)}">` +
       `<span class="hb-art" aria-hidden="true"></span><span class="hb-img">${icon(CARD_ICON[key], { size: 30 })}</span>` + // the picture (card-art, game.js) covers the icon; no name on the card: it stands in the hover window and in the aria label
       `<span class="hb-price">${priceK(price, lang)}</span>` +
@@ -64,6 +64,7 @@ export function hotbarClick(ctx, el, right) {
   const card = el?.closest ? el.closest('[data-card]') : el;
   const key = card?.dataset?.card;
   if (!ctx.live || !UNIT_CARDS.includes(key)) return null;
+  if (!right && needsJunta(key, ctx.faction, ctx.research)) return null;
   if (right) return (ctx.queue?.[key] || 0) > 0 ? { type: 'queue', key, d: -1 } : null; // with Shift the caller takes five
   if ((Number(ctx.maxQueue) || 0) > 0 && queueSum(ctx.queue) + placesOf(key) > Number(ctx.maxQueue)) return null; // no room left for it
   if ((Number(ctx.chips) || 0) < unitChips(key, ctx.faction, ctx.research)) return null;

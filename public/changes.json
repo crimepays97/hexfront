@@ -5195,7 +5195,7 @@
     {
       "id": "kartellboss-hacienda",
       "status": "test",
-      "version": 434,
+      "version": 437,
       "theme": "Kartell",
       "icon": "🚙",
       "title": "Kartellboss fährt aus der Hacienda",
@@ -5208,6 +5208,21 @@
       ],
       "commits": [],
       "history": [
+        {
+          "id": "junta-oder-pax",
+          "version": 437,
+          "theme": "Kartell",
+          "icon": "⚖️",
+          "title": "Narco-Junta oder Pax Mafiosa",
+          "what": "Das Kartell darf Búfalo, Matador, Halcón und Artilleriestellungen nur bauen, wenn es „Narco-Junta“ erforscht hat. Pax Mafiosa schließt Junta aus und gibt dafür +5 Bestellplätze. Man muss sich entscheiden.",
+          "try": "Als Kartell: ohne Junta sind die drei Tier-III-Karten und die Artillerie grau mit Hinweis. Nach Junta sind sie frei; mit Pax steigt das Limit von 30 auf 35.",
+          "why": "Bene: der Spieler soll zwischen Militär und Mafia-Wirtschaft wählen.",
+          "details": [
+            "Gilt auch für Artillerie auf Dächern.",
+            "Meldung beim Versuch: „Gesperrt: … Entweder Junta oder Pax Mafiosa.“"
+          ],
+          "commits": []
+        },
         {
           "id": "boss-unterschlupf",
           "version": 434,

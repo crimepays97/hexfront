@@ -23,6 +23,8 @@ describe("Cartel Tier III: bribed military", () => {
     for (const k of ["apc", "shm", "hal"]) {
       const b = createRt(1, { factions: ["cartel", "aegis"] });
       b.money = [5_000_000, 0]; b.chips = [999, 0];
+      expect(rtApply(b, 0, { type: "queue", key: k, d: 1 })).toBe("junta"); // locked until Narco-Junta (Bene 19.12.2026)
+      b.research[0].junta = true;
       expect(rtApply(b, 0, { type: "queue", key: k, d: 1 })).toBeNull();
     }
   });
@@ -46,5 +48,24 @@ describe("Cartel Tier III: bribed military", () => {
   it("the Halcón hits ground and air", () => {
     expect(duel("hal", "sol", "ak")).toBe(true);
     expect(duel("hal", "dro")).toBe(true);
+  });
+});
+
+describe("Narco junta gate (Bene 19.12.2026)", () => {
+  it("Cartel tier III vehicles and artillery need Narco-Junta; Pax Mafiosa gives +5 places instead", async () => {
+    // @ts-ignore
+    const { createRt, rtApply, maxQueueOf, RT } = await import("../public/rt.js");
+    const b: any = createRt(3, { factions: ["cartel", "aegis"] });
+    b.money = [9e7, 9e7]; b.chips = [1e6, 1e6]; b.units = b.units.filter((u: any) => u.t !== "mgx");
+    expect(rtApply(b, 0, { type: "queue", key: "apc", d: 1 })).toBe("junta");
+    expect(rtApply(b, 0, { type: "queue", key: "hal", d: 1 })).toBe("junta");
+    expect(rtApply(b, 0, { type: "fort", key: "mor", x: 2000, y: 2000 })).toBe("junta");
+    expect(rtApply(b, 0, { type: "queue", key: "nar", d: 1 })).toBeNull(); // tier II stays open
+    b.research[0].junta = true;
+    expect(rtApply(b, 0, { type: "queue", key: "apc", d: 1 })).toBeNull();
+    const c: any = createRt(3, { factions: ["cartel", "aegis"] });
+    c.research[0].pax = true;
+    expect(maxQueueOf(c, 0)).toBe(RT.maxQueue + 5);
+    expect(rtApply(c, 0, { type: "queue", key: "shm", d: 1 })).toBe("junta");
   });
 });

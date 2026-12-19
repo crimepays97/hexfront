@@ -1,7 +1,7 @@
 // fortbar.js - second menu next to the unit bar: emplacements (click card, then click own half). Same look as hotbar.js.
 // ctx = { L, lang, money, live, forts, maxForts, placing } ; hook data-card="KEY" on .hb-card (delegation on #fortbar).
 import { icon } from './tablet-icons.js';
-import { FORT_CARDS, CARD_ICON, cardName, cardPrice, fortOpen } from './rt-cards.js';
+import { FORT_CARDS, CARD_ICON, cardName, cardPrice, fortOpen, needsJunta } from './rt-cards.js';
 import { esc, num, priceK } from './hotbar.js';
 
 const T = {
@@ -18,9 +18,9 @@ export function fortbar(ctx) {
   const cards = FORT_CARDS.filter((k) => fortOpen(k, ctx.faction)).map((key) => {
     const price = cardPrice(key), sel = ctx.placing === key;
     const have = ctx.kinds?.[key] || 0, many = have >= perKind(ctx);
-    const off = !ctx.live || full || many || (money < price && !sel);
+    const gate = needsJunta(key, ctx.faction, ctx.research), off = !ctx.live || gate || full || many || (money < price && !sel);
     const name = cardName(key, lang);
-    const why = !ctx.live ? t.off : full ? t.full : many ? t.kind : money < price ? t.need : sel ? t.put : t.pick;
+    const why = !ctx.live ? t.off : gate ? (lang === 'de' ? 'erst „Narco-Junta“ erforschen' : 'research “Narco junta” first') : full ? t.full : many ? t.kind : money < price ? t.need : sel ? t.put : t.pick;
     return `<button type="button" class="hb-card hb-u${off ? ' hb-off' : ''}${sel ? ' hb-sel' : ''}" data-card="${key}" aria-disabled="${off}"${sel ? ' aria-pressed="true"' : ''} aria-label="${esc(`${name} · ${num(price, lang)} $ · ${why}`)}">` +
       `<span class="hb-art"></span><span class="hb-img">${icon(CARD_ICON[key], { size: 26 })}</span><span class="hb-name">${esc(name)}</span><span class="hb-price">${priceK(price, lang)}</span><b class="hb-count hb-of">${have}/${perKind(ctx)}</b></button>`;
   }).join('');

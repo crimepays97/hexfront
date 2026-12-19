@@ -9,7 +9,7 @@ import { segDist, wireEnds, WIRE } from "./wire.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
 import { HQ_AT, estatePts } from "./estate.js";
 import { buildBlock, CHEAP_WORKS, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
-import { cardPrice, chipPrice, FORT_CARDS, fortOpen, placesOf, researchOpen, REK, TIER, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
+import { cardPrice, chipPrice, needsJunta, FORT_CARDS, fortOpen, placesOf, researchOpen, REK, TIER, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
 
 export const RT = {
   w: 11400, // field length (10368 + 10 % since 15.12.2026; earlier 20 % longer than 8640: the GNSS licence is worth more)
@@ -256,6 +256,7 @@ const kindCount = (b, team, key) => b.units.filter((u) => u.team === team && !u.
 
 /** Would this emplacement be accepted? Error code or null (the client uses it to refuse a click before sending). */
 export function fortCheck(b, team, a) {
+  if (needsJunta(a.key, b.factions?.[team], b.research?.[team])) return "junta"; // Cartel artillery: only with Narco-Junta (Bene 19.12.2026)
   if (fortCount(b, team) >= RT.maxForts) return "forts";
   if (kindCount(b, team, a.key) >= RT.maxPerFort) return "kind";
   // up to RT.maxPerFort (3) large exits per side, one of them chosen as the spawn point (Ben 18.12.2026)
@@ -314,6 +315,7 @@ function applyOne(b, team, a) {
     if (!UNIT_CARDS.includes(a.key) || (a.d !== 1 && a.d !== -1)) return "bad";
     // a special unit: only its faction can order it. The Hoodlum is the cartel's too, but without any faction (tutorial, tests) everyone has him.
     if (!unitOpen(a.key, b.factions?.[team])) return "faction"; // a card of another faction
+    if (a.d === 1 && needsJunta(a.key, b.factions?.[team], b.research?.[team])) return "junta"; // Cartel tier III vehicles: only with Narco-Junta
     const q = b.queue[team];
     if (a.d === -1) {
       if (!(q[a.key] > 0)) return "bad";
@@ -562,6 +564,7 @@ function applyOne(b, team, a) {
   if (a?.type === "houseup") { // an upgrade of a held house: roof emplacement, garrison or bunker plates (house-up.js)
     const err = houseUpCheck(b, team, a);
     if (err) return err;
+    if (needsJunta(a.key, b.factions?.[team], b.research?.[team])) return "junta";
     if (a.key !== "bunker") { // a roof emplacement counts to the limits of the fortifications
       if (fortCount(b, team) >= RT.maxForts) return "forts";
       if (kindCount(b, team, a.key) >= RT.maxPerFort) return "kind";
@@ -772,7 +775,7 @@ export const coolOf = (b, team, base) => base;
 
 /** Income per second of a team now. */
 /** The deployment limit of a team: 30, and 40 while its Cartel boss is moved in (Bene 18.12.2026). */
-export const maxQueueOf = (b, team) => RT.maxQueue + (bossIn(b, team) ? BOSS.queue : 0) + (b.research?.[team]?.supply ? 4 : 0); // supply (Nachschubkette): +4 places
+export const maxQueueOf = (b, team) => RT.maxQueue + (bossIn(b, team) ? BOSS.queue : 0) + (b.research?.[team]?.supply ? 4 : 0) + (b.research?.[team]?.pax ? 5 : 0); // Pax Mafiosa: +5 places // supply (Nachschubkette): +4 places
 /** Money per second from research that depends on the state of the game: bribes (per held house), interest on the balance (concept 18.12.2026). */
 export function researchIncome(b, team) {
   const r = b.research?.[team];
