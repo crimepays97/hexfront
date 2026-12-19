@@ -15,6 +15,21 @@
           "k": "chg",
           "de": "Zar: Die Granaten haben beim Einschlag einen eigenen, echten Explosionsklang.",
           "en": "Zar: its shells have their own real explosion sound on impact."
+        },
+        {
+          "k": "chg",
+          "de": "Artillerie: neuer, echter Explosionsklang beim Einschlag der Geschosse.",
+          "en": "Artillery: new, real explosion sound when the shells hit."
+        },
+        {
+          "k": "chg",
+          "de": "Scharfschütze (Terra Firma): neues, echtes Schussgeräusch.",
+          "en": "Sniper (Terra Firma): new, real rifle shot sound."
+        },
+        {
+          "k": "chg",
+          "de": "Splash-Schaden zeigt sich als dünne rote Strichlinie mit Lichtschein statt dickem Kreis.",
+          "en": "Splash damage shows as a thin red dashed line with a glow instead of a thick circle."
         }
       ]
     },

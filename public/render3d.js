@@ -639,6 +639,18 @@ export function createRenderer(cv) {
   const fxMeshes = new Map(); // S.fx entries that draw something flat or glowing
   const gradTex = (stops) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); stops.forEach(([o, col]) => r.addColorStop(o, col)); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
   const blastTex = gradTex([[0, 'rgba(255,200,90,1)'], [1, 'rgba(255,90,20,0)']]);
+  // the splash of an area blast (Bene 19.12.2026): a thin red dashed line at the rim and a soft red glow that grows towards it; everything in unit size, scaled to the radius
+  const glowTex = gradTex([[0, 'rgba(255,60,30,0)'], [0.55, 'rgba(255,60,30,0.1)'], [0.9, 'rgba(255,80,45,0.5)'], [1, 'rgba(255,80,45,0)']]);
+  const splashPts = []; for (let i = 0; i < 96; i++) { const an = (i * Math.PI) / 48; splashPts.push(new THREE.Vector3(Math.cos(an), 0, Math.sin(an))); }
+  const splashMesh = () => {
+    const g = new THREE.Group();
+    const fill = new THREE.Mesh(FLAT, new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.988, 1, 96), new THREE.MeshBasicMaterial({ color: 0xff4538, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    const dash = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(splashPts), new THREE.LineDashedMaterial({ color: 0xff6a52, dashSize: 0.07, gapSize: 0.05, transparent: true, depthWrite: false })); dash.computeLineDistances();
+    fill.rotation.x = ring.rotation.x = -Math.PI / 2;
+    g.add(fill, ring, dash);
+    return { g, fill, ring, dash };
+  };
   const ringMat = () => new THREE.MeshBasicMaterial({ color: 0xffebbe, transparent: true, depthWrite: false, side: THREE.DoubleSide });
   const shells = new Map();
   const strikeFx = createStrikeFx(dyn), gunshipFx = createGunshipFx(dyn), nukeFx = createNukeFx(dyn), falloutFx = createFalloutFx(dyn), molotovFx = createMolotovFx(dyn, f2w); // the fire of the Molotov thrower (molotov-fx.js)
@@ -884,13 +896,10 @@ export function createRenderer(cv) {
         }
         let e = fxMeshes.get(f);
         if (!e) {
-          const g = new THREE.Group(), mat = (color) => new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-          const gr = PERF.on, fill = new THREE.Mesh(FLAT, mat(gr ? 0x808080 : 0xffa040)), ring = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 48), mat(gr ? 0xb4b4b4 : 0xfff0d0)), edge = new THREE.Mesh(new THREE.RingGeometry(1, 1.1, 48), mat(gr ? 0x4a4a4a : 0x40240c)); // performance mode: the ring is grey
-          for (const o of [fill, ring, edge]) o.rotation.x = -Math.PI / 2;
-          g.add(fill, ring, edge); g.position.copy(f2w(f.x, f.y, 2)); dyn.add(g); e = { g, fill, ring, edge }; fxMeshes.set(f, e);
+          e = splashMesh(); e.g.position.copy(f2w(f.x, f.y, 2)); dyn.add(e.g); fxMeshes.set(f, e);
         }
-        for (const o of [e.fill, e.ring, e.edge]) o.scale.setScalar(R * WS);
-        e.fill.material.opacity = (PERF.on ? 0 : 0.25) * a; e.ring.material.opacity = a; e.edge.material.opacity = 0.6 * a;
+        for (const o of [e.fill, e.ring, e.dash]) o.scale.setScalar(R * WS);
+        e.fill.material.opacity = (PERF.on ? 0 : 1) * a; e.ring.material.opacity = 0.4 * a; e.dash.material.opacity = 0.95 * a; // a thin red dashed line and a soft red glow towards the rim (Bene 19.12.2026)
       } else if (f.dust) { // dust thrown up where a round went into the ground: it billows out, rises and settles
         if (!f.p) {
           f.p = 1;
@@ -914,14 +923,10 @@ export function createRenderer(cv) {
         }
         let e = fxMeshes.get(f);
         if (!e) {
-          const g = new THREE.Group(), fill = new THREE.Mesh(FLAT, new THREE.MeshBasicMaterial({ color: 0xff8c32, transparent: true, depthWrite: false })), ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 64), ringMat()), edge = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 64), new THREE.MeshBasicMaterial({ color: 0x3c1e0a, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
-          const pts = []; for (let i = 0; i < 64; i++) { const an = (i * Math.PI) / 32; pts.push(new THREE.Vector3(Math.cos(an) * f.spl * WS, 0, Math.sin(an) * f.spl * WS)); }
-          const dash = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: 0xff7828, dashSize: 10 * WS, gapSize: 8 * WS, transparent: true })); dash.computeLineDistances();
-          for (const o of [fill, ring, edge]) { o.rotation.x = -Math.PI / 2; }
-          g.add(fill, edge, ring, dash); g.position.copy(f2w(f.x, f.y, 1)); dyn.add(g); e = { g, fill, ring, edge, dash }; fxMeshes.set(f, e);
+          e = splashMesh(); e.g.position.copy(f2w(f.x, f.y, 1)); dyn.add(e.g); fxMeshes.set(f, e);
         }
-        e.fill.scale.setScalar(R * WS); e.fill.material.opacity = 0.3 * a;
-        e.ring.scale.setScalar(R * WS); e.ring.material.opacity = a; e.edge.scale.setScalar(R * WS * 1.05); e.edge.material.opacity = 0.5 * a; e.dash.material.opacity = 0.7 * a;
+        for (const o of [e.fill, e.ring, e.dash]) o.scale.setScalar(R * WS);
+        e.fill.material.opacity = (PERF.on ? 0 : 1) * a; e.ring.material.opacity = 0.4 * a; e.dash.material.opacity = 0.95 * a;
       } else if (f.mg) { // a short burst of small rounds, one behind the other, out of the gun under the helicopter into its target
         if (!f.from) aimGun(f);
         const done = (1 - f.l / f.m) * 1.6, at = (q) => f.from.clone().lerp(f.to, q);

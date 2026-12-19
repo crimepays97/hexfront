@@ -18,7 +18,7 @@ import{tigrShot,preloadTigr}from'./tigr-sfx.js';
 import{mgShot,preloadMg}from'./mg-sfx.js';
 import{miniFire,miniSpin,preloadMini}from'./mini-sfx.js';
 import{rekShot,preloadRek}from'./rek-sfx.js';
-import{playShock,preloadShock}from'./shock-sfx.js';import{zarHit,preloadZarHit}from'./zar-hit-sfx.js';import{playUpgrade,preloadUpgrade,UPGRADE_SECS,UPGRADE_STATIC_OUT}from'./upgrade-sfx.js';
+import{sniperShot,preloadSniper}from'./sniper-sfx.js';import{playShock,preloadShock}from'./shock-sfx.js';import{zarHit,preloadZarHit}from'./zar-hit-sfx.js';import{playUpgrade,preloadUpgrade,UPGRADE_SECS,UPGRADE_STATIC_OUT}from'./upgrade-sfx.js';
 import{reloadFill,newReloadMemory}from'./reload-bar.js';
 import{ASCEND_MS,createRenderer}from'./render3d.js';
 import{unitStats,CAMERA_ICON}from'./unit-stats.js';
@@ -475,7 +475,7 @@ cv.addEventListener('pointerup',touchEnd);cv.addEventListener('pointercancel',to
 
 // ---------- audio ----------
 let AC=null,NB=null,MG=null,MUTE=false;const kb=k=>SLV.keyBus(AC,MG,k);/* one bus per sound key: trim, mute and meter of /sound (sound-levels.js); the master itself while nothing is changed */SLV.initLevels();const LS={},NT={bomb:60,uzi:55,stg:200,gl:120,nade:90,jav:300,snp:200,flame:130,sol:45,mgn:45,min:30,minw:300,dro:90,heli:70,kol:70,mas:200,masx:200,mor:110,zar:100,mfall:150,mbang:45,zarhit:90,imp:45,tex:60,whi:180,die:50,boom:60,shell:90,javx:200,jet:500,alarm:500,ham:230,site:400,pick:90,step:65,pis:60,fle:35,m16:60,fal:60,eli:60,rpgf:120,och:200,tgr:120,rek:60,rpgx:90};
-function au(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate,b=AC.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;NB=b;preloadUzi(AC);preloadPistol(AC);preloadFlesh(AC);preloadM16(AC);preloadFal(AC);preloadEli(AC);preloadRpg(AC);preloadMortar(AC);preloadZar(AC);preloadOchotnik(AC);preloadTigr(AC);preloadMg(AC);preloadMini(AC);preloadRek(AC);preloadUpgrade(AC);preloadShock(AC);preloadZarHit(AC);MG=AC.createGain();MG.gain.value=.5;const cp=AC.createDynamicsCompressor();MG.connect(cp);cp.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();if(AC){MG.gain.value=.5*OPT.fx;MUSIC.start(AC)}return AC}
+function au(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate,b=AC.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;NB=b;preloadUzi(AC);preloadPistol(AC);preloadFlesh(AC);preloadM16(AC);preloadFal(AC);preloadEli(AC);preloadRpg(AC);preloadMortar(AC);preloadZar(AC);preloadOchotnik(AC);preloadTigr(AC);preloadMg(AC);preloadMini(AC);preloadRek(AC);preloadUpgrade(AC);preloadShock(AC);preloadZarHit(AC);preloadSniper(AC);MG=AC.createGain();MG.gain.value=.5;const cp=AC.createDynamicsCompressor();MG.connect(cp);cp.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();if(AC){MG.gain.value=.5*OPT.fx;MUSIC.start(AC)}return AC}
 function nz(o,t0,dur,type,f,g,q){const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(fl);fl.connect(ga);ga.connect(o);s.start(t0,Math.random()*.5);s.stop(t0+dur+.02)}
 function tn(o,t0,dur,f0,f1,g,type){const s=AC.createOscillator();s.type=type||'sine';s.frequency.setValueAtTime(f0,t0);s.frequency.exponentialRampToValueAtTime(f1,t0+dur);const ga=AC.createGain();ga.gain.setValueAtTime(g,t0);ga.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(ga);ga.connect(o);s.start(t0);s.stop(t0+dur+.02)}
 function sfx(k,x,y,T){if(MUTE||!AC||!MG||(!B()&&DEMO.b))return;const now=AC.currentTime;if(now-(LS[k]||-9)<NT[k]/1000)return;LS[k]=now;
@@ -487,7 +487,7 @@ else if(k==='site'){o.gain.value*=.6;const f=(TOCK=!TOCK)?2300:2900;nz(o,t,.012,
 else if(k==='fle'){fleshHit(AC,o,t,.14)} // a small-calibre bullet in a body: 13 real impacts, drawn at random (flesh-sfx.js)
 else if(k==='pis'){if(!pistolShot(AC,o,t,.8)){nz(o,t,.03,'highpass',2400,.3);nz(o,t,.08,'bandpass',1300,.25,1.2);tn(o,t,.06,240,100,.1,'square')}} // ten real pistol shots, one drawn at random (pistol-sfx.js); the synth is the fallback until loaded
 else if(k==='flame'){nz(o,t,.2,'bandpass',600,.2,.7);nz(o,t,.18,'highpass',2600,.07)}
-else if(k==='snp'){nz(o,t,.07,'highpass',2600,.7);nz(o,t,.9,'lowpass',750,.6);nz(o,t+.09,.6,'lowpass',420,.3);tn(o,t,.4,120,34,.45)}
+else if(k==='snp'){if(!sniperShot(AC,o,t,.9)){nz(o,t,.07,'highpass',2600,.7);nz(o,t,.9,'lowpass',750,.6);nz(o,t+.09,.6,'lowpass',420,.3);tn(o,t,.4,120,34,.45)}} // the Terra Firma sniper: a real rifle shot (sniper-sfx.js), the old sound until it is loaded
 else if(k==='gl'){tn(o,t,.16,210,70,.55);nz(o,t,.09,'bandpass',420,.5,1.2);tn(o,t+.02,.1,420,180,.15,'triangle')}
 else if(k==='bomb'){nz(o,t,.06,'highpass',1800,.5);nz(o,t,1.9,'lowpass',480,1);tn(o,t,1.5,48,15,1);tn(o,t+.02,.35,125,38,.6);nz(o,t+.15,1.1,'lowpass',1100,.4);nz(o,t+.5,.9,'lowpass',360,.5);for(let i=0;i<8;i++)nz(o,t+.35+Math.random()*1,.06,'bandpass',1800+Math.random()*1500,.1,1)}
 else if(k==='c4'){tn(o,t,.05,2300,2300,.16,'square');tn(o,t+.11,.05,2300,2300,.16,'square')}

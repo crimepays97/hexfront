@@ -5,7 +5,10 @@
 // it starts `T - FALL` seconds after the shot, or, when the flight is shorter than the whistle, in the middle of it. The loud onsets are found in the
 // decoded sound itself (the first loud 10 ms), so a decoder that adds or trims a few milliseconds does not shift them.
 const FALL = 1.9, TAIL = 2.9, SHOT = 3.6; // seconds: the length of the whistle, of the bang, of the shot
-let fall = null, shot = null, loading = false, onset = 0, shotOn = 0;
+// The bang of the impact (Bene 19.12.2026) is its own recording now: public/audio/artillery-hit.mp3 ("Big Explosion Sound Effect", 7.7 s, 318 KB, 0.75 s of silence first;
+// the onset is found in the decoded sound). It plays for BANG seconds, the last second fades out. Until it is loaded, the old bang of mortar.mp3 plays.
+const BANG = 5.5;
+let fall = null, shot = null, bang = null, loading = false, onset = 0, shotOn = 0, bangOn = 0;
 
 /** The time of the first loud 10 ms from `from` on, minus a little (the loud part rises over about 50 ms). */
 function loud(b, from, lim) {
@@ -21,6 +24,7 @@ export function preloadMortar(ac) {
   if (loading) return;
   loading = true;
   load(ac, '/audio/mortar.mp3').then((b) => { onset = loud(b, 1.5, 0.25); fall = b; }).catch(() => { loading = false; });
+  load(ac, '/audio/artillery-hit.mp3').then((b) => { bangOn = loud(b, 0, 0.1); bang = b; }).catch(() => { loading = false; });
   load(ac, '/audio/mortar-shot.mp3').then((b) => { shotOn = loud(b, 0, 0.2); shot = b; }).catch(() => { loading = false; });
 }
 
@@ -45,4 +49,4 @@ export function mortarFall(ac, dest, t, gain, T) {
   return play(ac, fall, dest, t + Math.max(0, T - FALL), gain, onset - len, len, 0.02);
 }
 /** The impact: the loud onset of the bang falls on `t`. */
-export const mortarBang = (ac, dest, t, gain) => play(ac, fall, dest, t, gain, onset - 0.02, TAIL, 0.4);
+export const mortarBang = (ac, dest, t, gain) => (bang ? play(ac, bang, dest, t, gain, bangOn - 0.02, BANG, 1.2) : play(ac, fall, dest, t, gain, onset - 0.02, TAIL, 0.4));
