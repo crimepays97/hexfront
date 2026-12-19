@@ -648,6 +648,8 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 
 - **„Forschung abgeschlossen“ auch auf Englisch (19.12.2026, Bene, V484):** Mit Spielsprache Englisch (und jeder anderen außer Deutsch) spielt `studyDone` jetzt `public/audio/upgrade-en.wav` (1,86 s, aus `NMT _ voice lines UPGRADE COMPLETE.mp3`, auf den Anfang geschnitten und auf die Lautstärke der deutschen Datei angehoben: das Original war 28 dB leiser, Spitze 0,03). `upgrade-sfx.js` hält beide Aufnahmen (`playUpgrade(ac, dest, gain, lang)`, `upgradeSecs(lang)`, `upgradeStaticOut(lang)`); das Funkrauschen der Anzeige am Anfang und Ende richtet sich nach der Länge der jeweiligen Aufnahme. Deutsch unverändert.
 
+- **Sturmsoldat: dumpfer Ton entfernt (19.12.2026, Bene, V485):** In `public/audio/m16-shots.wav` ist Slot 0 (die ersten 0,55 s) kein Schuss, sondern ein reiner Ton um 140 Hz (Spitze 0,8, rund 100 ms, kein Anteil über 400 Hz): das war der dumpfe Ton, der bei etwa jedem neunten Schuss mitkam. `m16-sfx.js` spielt jetzt nur noch die Slots 1 bis 8 (`FIRST = 1`, `N = 8`). Die Datei selbst blieb unverändert.
+
 ## Mosquito-Minigun: Ton, Feuerrate, Warmlaufen (seit 18.12.2026, Bene)
 
 - **Feuerrate und Schaden:** 15 Schuss/s (`cd` 1/15, jeder 4. Tick, passend zum Puls von etwa 16/s in der Aufnahme) mit **5 Schaden** je Schuss: 75 Schaden/s wie vorher (20 × 3,75). Der DIY-Hubschrauber der Rebellen behält 20 × 3,75 (nur der Mosquito wurde geändert).

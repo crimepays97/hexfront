@@ -5235,14 +5235,14 @@
       "history": [
         {
           "id": "sound-schock-zar",
-          "version": 484,
+          "version": 485,
           "theme": "Ton",
           "icon": "🔊",
           "title": "Ohrenfiepen nach der Atombombe, Zar-Einschlag",
           "what": "Wenn eine Atombombe einschlägt, hören alle Spieler ein Fiepen in den Ohren (Shell Shock), das nach ein paar Sekunden ausklingt. Die Granaten des Zar (Krasny Vektor) haben einen eigenen, echten Explosionsklang beim Einschlag.",
           "try": "Atombombe werfen (Testgeld per Cheat): beim Einschlag fiept es für beide Seiten. Mit Krasny Vektor einen Zar auf Gegner schießen lassen und den Einschlag hören.",
           "why": "Bene: zwei neue Aufnahmen für Atombombe und Zar.",
-          "details": ["Das Fiepen läuft für alle gleich laut, egal wohin die Kamera schaut, 8,6 s mit Ausblenden","Zar-Einschlag aus „Explosion Sound Effects“ ab 12 s (die erste Explosion), andere Panzer behalten ihren Klang","Artillerie: Der Einschlagknall ist die Aufnahme „Big Explosion Sound Effect“ (Abschuss und Pfeifen bleiben)","Scharfschütze Terra Firma: Schuss aus „Sniper Rifle Sounds“ bei 0:10","Splash-Schaden: dünne rote Strichlinie mit Lichtschein statt dickem grauem Kreis (Granate, Panzer, Artillerie)","Alle neuen Töne stehen auf der Sound-Seite zum Einstellen","Artillerie-Einschlag wirft Erde, Sand und kleine Steine hoch (Fontäne, flacher Sprühfächer, Steine), nach einem Zeitlupenvideo","Artillerie-Stellung: Stufe 2 steht 18 % und Stufe 3 36 % größer (nur Optik, am Boden)","Technical: M2-Browning-Aufnahme als Schussgeräusch, Feuerrate 0,15 s statt 0,3 s (passt zum Ton), Schaden 12,5 statt 25 (gleicher Schaden pro Sekunde)","Molotow-Flasche: eigenes Aufprallgeräusch aus einer Aufnahme (ab dem Glasbruch mit Flammenstoß)","Forschung fertig: englische Sprachansage bei englischem Spiel (auf die Lautstärke der deutschen angehoben, Anzeige-Rauschen nach ihrer Länge)"],
+          "details": ["Das Fiepen läuft für alle gleich laut, egal wohin die Kamera schaut, 8,6 s mit Ausblenden","Zar-Einschlag aus „Explosion Sound Effects“ ab 12 s (die erste Explosion), andere Panzer behalten ihren Klang","Artillerie: Der Einschlagknall ist die Aufnahme „Big Explosion Sound Effect“ (Abschuss und Pfeifen bleiben)","Scharfschütze Terra Firma: Schuss aus „Sniper Rifle Sounds“ bei 0:10","Splash-Schaden: dünne rote Strichlinie mit Lichtschein statt dickem grauem Kreis (Granate, Panzer, Artillerie)","Alle neuen Töne stehen auf der Sound-Seite zum Einstellen","Artillerie-Einschlag wirft Erde, Sand und kleine Steine hoch (Fontäne, flacher Sprühfächer, Steine), nach einem Zeitlupenvideo","Artillerie-Stellung: Stufe 2 steht 18 % und Stufe 3 36 % größer (nur Optik, am Boden)","Technical: M2-Browning-Aufnahme als Schussgeräusch, Feuerrate 0,15 s statt 0,3 s (passt zum Ton), Schaden 12,5 statt 25 (gleicher Schaden pro Sekunde)","Molotow-Flasche: eigenes Aufprallgeräusch aus einer Aufnahme (ab dem Glasbruch mit Flammenstoß)","Forschung fertig: englische Sprachansage bei englischem Spiel (auf die Lautstärke der deutschen angehoben, Anzeige-Rauschen nach ihrer Länge)","Sturmsoldat: dumpfer Ton im Schuss entfernt (ein Slot der Aufnahme war ein reiner 140-Hz-Ton, wird nicht mehr gespielt)"],
           "commits": []
         },
         {
