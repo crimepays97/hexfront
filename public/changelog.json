@@ -2,6 +2,38 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 441,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Feuer und Flammen neu: Wrack, Molotow, Flammenstrahl, Bodenfeuer, Lagerfeuer.",
+          "en": "Fire and flames redone: wreck, Molotov, flame jet, ground fire, camp fire."
+        },
+        {
+          "k": "chg",
+          "de": "HQ: Explosionen mit Brocken und Staubring, Fahrzeug-Lack und Schärfentiefe wieder an.",
+          "en": "HQ: blasts with chunks and dust ring, vehicle paint and depth of field back on."
+        },
+        {
+          "k": "chg",
+          "de": "HQ: Linse, Sonnenstrahlen, Schusslicht, Ölfleck und Staubfahne dezenter.",
+          "en": "HQ: lens, sun rays, muzzle light, oil stain and dust trail toned down."
+        },
+        {
+          "k": "fix",
+          "de": "Grafik-Test misst die Rechenzeit je Bild und trennt die drei Stufen.",
+          "en": "Graphics test measures render time per frame and tells the three levels apart."
+        },
+        {
+          "k": "fix",
+          "de": "Harte waagerechte Kante im Bild bei nahem Zoom behoben (Wolkenschatten).",
+          "en": "Hard horizontal edge when zoomed in close fixed (cloud shadows)."
+        }
+      ]
+    },
+    {
       "v": 440,
       "date": "2026-12-19",
       "live": false,

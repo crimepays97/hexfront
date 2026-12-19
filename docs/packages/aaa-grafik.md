@@ -167,3 +167,11 @@ Stand 19.12.2026: fünf Sonnet-Agenten bessern die Mängel aus `aaa-grafik/bilda
 - Harte waagerechte Kante im Bild (über der Linie heller Schleier, darunter nicht), gesehen in `pbr/bsv-near-on.jpg` und `blast/bomb-on-2.jpg`: Ursache unbekannt, per Ausschlussverfahren suchen.
 - Weißer flacher Ring bei der Bombe (`bomb-fx.js`) und spitze Bodenflammen (`render3d.js`) stammen aus dem älteren Spielcode: Entscheidung von Ben offen, ob sie im HQ-Modus ausgeblendet werden.
 - Nicht gestartet: Kontaktschatten stärker, Nicken der Fahrzeuge beim Bremsen, Brandspuren an Häusern, Beleg für Kantenglättung und Hitzeflimmern.
+
+### Stand 19.12.2026 nach der Nacharbeit (V441, lokal im Zweig `aaa-grafik`)
+
+Zusammengeführt: sieben Sonnet-Zweige (`aaa5/mat`, `post`, `boom`, `menu`, `light`, `fire`, `seam`) und `origin/staging` (V440). Feuer läuft in neun von elf Szenarien über `public/flame-kit.js` (Tabelle: `aaa-grafik/feuer.md`). Die waagerechte Bildkante kam von den Wolkenschatten (`cloud-shade.js`) und ist behoben, Prüfung `test/hq-seam.mjs`.
+
+Geprüft auf dem zusammengeführten Stand: `npx vitest run` 619/619, `hq-fx` ok, `hq-switch` ok, `hq-geo` `c5ccd199`, `hq-leak` Exit 0, `hq-seam` ok.
+
+Offen: Atombombe und HQ-Feuerball nicht auf dem Flammen-Baustein; kastenförmiger Block am Ziel des Flammenstrahls; Staub beim Einschlag als weiche Scheibe; weiße Streifen am Boden im HQ-Modus (Ursache ungeklärt); Rauchsäule über dem Wrack im Schlussbild kaum sichtbar; HQ-Kosten ohne Last nicht nachgemessen (Grafik-Test: HQ Median 29 ms unter Last); `bildabnahme-1.md` nicht neu bewertet; nicht gestartet: Kontaktschatten, Nicken beim Bremsen, Brandspuren, Beleg für Kantenglättung und Hitzeflimmern.
