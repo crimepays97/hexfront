@@ -192,7 +192,7 @@ describe("card tip with research", () => {
     expect(up("uzi", { diy: true })).toEqual(["0,08 s"]);
     expect(up("ak", { combat: true })).toEqual(["800", "75"]);
     expect(up("kol", { kevlar: true })).toEqual([]);
-    expect(up("kol", { armor: true })).toEqual(["1.440"]);
+    expect(up("kol", { stahl: true })).toEqual(["1.380"]); // heavy steel +15 % (the shared "armor" research is gone)
     expect(up("flame", { napalm: true }).length).toBe(2);
   });
 });

@@ -5,7 +5,7 @@ import { cardName, chipPrice, unitChips, unitScrap, scrapPrice, REK } from './rt
 import { RADAR } from './radar.js';
 import { esc, num } from './hotbar.js';
 import { facMods } from './factions.js';
-import { RT, VEHICLE, workerPrice } from './rt.js';
+import { RT, VEHICLE, workerPrice, hpFactor } from './rt.js';
 import { yardText } from './yard.js';
 
 const T = {
@@ -22,7 +22,7 @@ export function cardStats(key, research = {}, faction) {
   const soldier = !!WEAPONS[key], d = statsFor({ research: [research], fac: [facMods(faction)] }, { t: soldier ? 'sol' : key, w: soldier ? key : undefined, team: 0, lv: fl }), base = statsFor({}, { t: soldier ? 'sol' : key, w: soldier ? key : undefined, team: 0 });
   // only what a research or the faction changed is taken over, everything else stays the card's own number
   for (const [own, sim] of [['dmg', 'd'], ['cd', 'cd'], ['range', 'r'], ['speed', 's']]) if (d[sim] !== base[sim]) s[own] = d[sim];
-  if (soldier ? research.kevlar : research.armor && VEHICLE[key]) s.hp *= 1.2;
+  s.hp *= hpFactor(research, { t: soldier ? 'sol' : key, w: soldier ? key : undefined }); // the health research of the team (kevlar, vests, bull bars, ...), as the units get it in the field
   if (fl > 1) s.hp = Math.round(s.hp * FORT_LV[fl].hp);
   s.hp *= facMods(faction).hp;
   return s;

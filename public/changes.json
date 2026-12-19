@@ -5080,6 +5080,21 @@
       ],
       "history": [
         {
+          "id": "kartell-pickup-panzerung",
+          "version": 448,
+          "theme": "Forschung",
+          "icon": "🛠",
+          "title": "Narco-Pickup: HP-Anzeige und Panzerung",
+          "what": "Die Karten-Hinweise zeigen jetzt die HP aus allen Forschungen (vorher fehlten Kuhfänger & Platten, Westen, Junta u. a.). Der Narco-Pickup bekommt nach Kuhfänger & Platten eine improvisierte Panzerung: Rammbügel, Stahlbleche an Türen und Ladefläche, Platte vor der Windschutzscheibe.",
+          "try": "Als Kartell Kuhfänger & Platten erforschen: Karte „Narco-Pickup“ zeigt 1.013 statt 750 HP, die Pickups tragen Blech.",
+          "why": "Bene: Der Bonus kam bei der Karte nicht an; der Wagen soll gepanzert aussehen.",
+          "details": [
+            "Die HP im Spiel waren schon korrekt (+35 %), nur die Anzeige auf der Karte nicht",
+            "Aussehen der Panzerung von der KI gewählt"
+          ],
+          "commits": []
+        },
+        {
           "id": "kartell-auftragskiller",
           "version": 447,
           "theme": "Forschung",

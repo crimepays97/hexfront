@@ -5,6 +5,8 @@ import { createRt, rtApply, rtStep } from "../public/rt.js";
 import { simUnit, UNITS, NAR, NARK } from "../public/sim.js";
 // @ts-ignore
 import { cardPrice, chipPrice, unitOpen, TIER } from "../public/rt-cards.js";
+// @ts-ignore
+import { cardStats } from "../public/card-tip.js";
 
 describe("Narco-Pickup (Drug Cartel)", () => {
   it("is a Tier II cartel card: 250.000, 750 HP, speed 110, no chips, Hoodlum weapon, range 650", () => {
@@ -49,6 +51,16 @@ describe("Narco-Pickup (Drug Cartel)", () => {
     expect(up.sk).toBe(1);
     expect(base.sk ?? 0).toBe(0);
     expect(up.lost).toBeGreaterThan(base.lost * 1.05);
+  });
+  it("research 'kuh': +35 % health on the card and on the pickups in the field", () => {
+    expect(cardStats("nar", { kuh: true }).hp).toBeCloseTo(750 * 1.35, 5);
+    expect(cardStats("nar", {}).hp).toBe(750);
+    const b: any = createRt(3, { factions: ["cartel", "aegis"], houses: false, city: false });
+    const nar = simUnit(b, { id: b.nid++, t: "nar", team: 0, x: 3000, y: 2500 }, 0); b.units.push(nar);
+    b.research[0].kuh = true;
+    rtStep(b);
+    expect(nar.mh).toBeCloseTo(750 * 1.35, 5);
+    expect(nar.rf).toBeCloseTo(1.35, 5); // the model shows the improvised armour from this
   });
   it("both bed gunners cover 360 degrees and pick their own targets", () => {
     const b: any = createRt(7, { factions: ["cartel", "aegis"], houses: false, city: false });

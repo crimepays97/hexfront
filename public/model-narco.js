@@ -77,6 +77,23 @@ export function buildNarco({ g, mat, S, sh }) {
   h.limb([-18, -6.6, 3.6], [-28.4, -6.6, 3.6], 0.45, STEEL); // exhaust
   h.box(1, 0, 10, 7, 22.6, 0.3, sh.C); // the team colour on the roof
   h.flush(g, mat);
+  // ---- improvised armour (research 'kuh', Kuhfänger & Platten): a bull bar, welded steel sheets on doors and bed, a plate with a slit on the windscreen; u.rf > 1 shows it ----
+  const armor = new THREE.Group(); g.add(armor);
+  const a = collector(S), PLATE = '#575b55', PLATE2 = '#6a5742', WELD = '#232323', BOLT = '#9a9ea2', RUSTY = '#7a4a2c';
+  for (const y of [-8.4, -4.2, 0, 4.2, 8.4]) a.box(29.4, y, 1, 1, 3.4, 7.4, PLATE); // bull bar: uprights
+  a.box(29.8, 0, 1.3, 18.6, 3.2, 1, PLATE); a.box(29.8, 0, 1.3, 18.6, 9.4, 1, PLATE); a.box(30.1, 0, 1.2, 18, 6.2, 0.8, RUSTY); // bull bar: rails
+  for (const s of both) { a.limb([27.6, s * 8.6, 4.4], [29.4, s * 8.6, 4.4], 0.7, PLATE); a.limb([27.6, s * 8.6, 9.6], [29.4, s * 8.6, 9.6], 0.7, PLATE); }
+  for (const s of both) {
+    a.box(2.4, s * 9.4, 17, 0.7, 5.1, 7.9, PLATE); a.box(2.4, s * 9.8, 8, 0.4, 5.9, 4.4, PLATE2); // a sheet over both doors, a patch on it
+    for (const x of [-5.6, 10.2]) a.box(x, s * 9.95, 0.5, 0.3, 5.3, 7.5, WELD); // weld seams
+    for (const x of [-5.2, 9.8]) for (const z of [6, 11.8]) a.box(x, s * 10, 0.9, 0.5, z, 0.9, BOLT); // bolts
+    a.box(-17.9, s * 9.3, 17.4, 0.7, 6.3, 7, PLATE2); a.box(-17.9, s * 9.7, 6, 0.35, 8.2, 3, PLATE); a.box(-17.9, s * 9.95, 17.4, 0.3, 6.3, 0.5, WELD); // sheets on the bed
+    a.box(-24.4, s * 9.7, 0.6, 0.4, 7, 5.6, WELD);
+  }
+  a.prism([[13.0, 13.4], [11.5, 17.6], [10.6, 17.6], [12.1, 13.4]], -8.3, 8.3, PLATE); // plate over the lower windscreen
+  a.box(11.2, 0, 0.7, 14, 15.5, 0.5, GLASS); // the vision slit
+  a.flush(armor, mat);
+  armor.visible = false;
   // ---- wheels: chunky tread, black alloys ----
   const wheels = [];
   for (const s of both) for (const x of WX) {
@@ -114,7 +131,7 @@ export function buildNarco({ g, mat, S, sh }) {
   };
   const crew = [man(-18.6, 4.4, 6.2 + HIP, Math.PI / 2, 0), man(-18.6, -4.4, 6.2 + HIP, -Math.PI / 2, 1), man(3.6, -4.4, SEAT_HIP, 0, 2)];
   sit(crew[2].d); sit(crew[2].d2);
-  return { nar: { crew, lt: 0, side: 0, sill: 0, S }, wheels };
+  return { nar: { crew, lt: 0, side: 0, sill: 0, S, armor }, wheels };
 }
 /** Seated: thighs forward, shins down (after poseSoldier). On the window frame the knees bend more, the shins hang into the cab. */
 function sit(d, deep = 0) { for (const l of d.legs) { l.hip.rotation.z = 1.45; l.knee.rotation.z = -0.55 - 0.5 * deep; l.foot.rotation.z = -0.85; l.hip.rotation.y = -0.22 * l.side; } }
@@ -123,6 +140,7 @@ function sit(d, deep = 0) { for (const l of d.legs) { l.hip.rotation.z = 1.45; l
 export function poseNarco(d, u, t, m = {}) {
   const n = d.nar, head = (u.ang || 0) + (u.yaw || 0), dt = n.lt ? Math.min(0.1, (t - n.lt) / 1000) : 0, k = 1 - Math.exp(-dt * 9), S = n.S;
   n.lt = t;
+  n.armor.visible = (u.rf ?? 1) > 1; // Kuhfänger & Platten researched: the improvised armour
   const acc = m.acc || 0, yr = m.yr || 0, mv = m.mv || 0, rough = Math.min(1, mv / 60);
   n.crew.forEach((c, i) => {
     const gun = i < 2, sk = !!u.sk, dd = sk ? c.d2 : c.d; // Hoodlum or Sicario
