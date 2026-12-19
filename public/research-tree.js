@@ -38,8 +38,7 @@ export const TREES = {
     n('diy', 'fight', 1, 250_000, [], ['Handfeuerwaffen DIY', 'DIY firearms'], ['Hoodlum +20 % Feuerrate.', 'Hoodlum +20 % fire rate.']),
     n('westen', 'fight', 2, 300_000, ['diy'], ['Schwarzmarkt-Westen', 'Black market vests'], ['Hoodlum, Schmuggler, Erpresser und Biker +30 % Leben.', 'Hoodlum, smuggler, racketeer and biker +30 % health.']),
     n('kuh', 'veh', 1, 400_000, [], ['Kuhfänger & Platten', 'Bull bars & plates'], ['Narco-Pickup +35 % Leben, Biker +25 % Leben.', 'Narco pickup +35 % health, biker +25 % health.']),
-    n('capo', 'capo', 2, 500_000, [], ['Capo-Dekret', 'Capo decree'], ['Boss gibt +30 % Einkommen (statt 20) und +20 % Feuerrate (statt 15); Leibwache 5 → 7 Hoodlum.', 'Boss gives +30 % income (instead of 20) and +20 % fire rate (instead of 15); guard 5 → 7 hoodlums.']),
-    n('junta', 'capo', 3, 1_300_000, ['capo', 'kuh'], ['Narco-Junta', 'Narco junta'], ['Schaltet Búfalo, Matador, Halcón und Artilleriestellungen frei (ohne Junta gesperrt). Dazu +20 % Leben, −15 % Preis. Entweder Junta oder Pax Mafiosa.', 'Unlocks Búfalo, Matador, Halcón and artillery emplacements (locked without junta). Also +20 % health, −15 % price. Junta or Pax Mafiosa, not both.'], 'top'),
+    n('junta', 'capo', 3, 1_300_000, ['kuh'], ['Narco-Junta', 'Narco junta'], ['Schaltet Búfalo, Matador, Halcón und Artilleriestellungen frei (ohne Junta gesperrt). Dazu +20 % Leben, −15 % Preis. Entweder Junta oder Pax Mafiosa.', 'Unlocks Búfalo, Matador, Halcón and artillery emplacements (locked without junta). Also +20 % health, −15 % price. Junta or Pax Mafiosa, not both.'], 'top'),
   ],
   krasny: [
       n('opec', 'oil', 1, 750_000, [], ['OPEC-Deal', 'OPEC deal'], ['Ölförderung +50 %.', 'Oil output +50 %.'], undefined, { only: ['krasny'] }),
@@ -72,7 +71,7 @@ for (const list of Object.values(TREES)) for (const nd of list) if (!ALL.has(nd.
 export const NEEDS_BUILD = { // research -> [building, level]: the weapons factory ('fact', level 1 to 3) or the airfield ('air', built) must stand (Bene 18.12.2026)
   stahl: ['fact', 3], walze: ['fact', 3],
   luftkampf: ['air', 1], radio: ['sat', 1],
-  pax: ['meth', 1], capo: ['meth', 1], junta: ['meth', 1], // the Cartel: its take-off is the drug lab (Bene 18.12.2026)
+  pax: ['meth', 1], junta: ['meth', 1], // the Cartel: its take-off is the drug lab (Bene 18.12.2026)
 };
 /** Factions that build the weapons factory and the airfield (all of them, the Cartel and the Rebels with their own improvised models and for 150,000 instead of 250,000). */
 export const CHEAP_WORKS = ['cartel', 'freedom'];

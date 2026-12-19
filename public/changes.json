@@ -5080,6 +5080,18 @@
       ],
       "history": [
         {
+          "id": "kartell-capo-entfernt",
+          "version": 446,
+          "theme": "Forschung",
+          "icon": "💀",
+          "title": "Kartell: Capo-Dekret entfernt",
+          "what": "Das Capo-Dekret (Boss +30 % Einkommen, +20 % Feuerrate, 7 Leibwächter) und die Spalte „Capo & Militär“ entfallen. Der Boss hat immer die Grundwerte (+20 % Einkommen, +15 % Feuerrate, 5 Leibwächter). Narco-Junta braucht nur noch Kuhfänger & Platten.",
+          "try": "Als Kartell das Hauptgebäude anklicken: vier Spalten, unten die Entscheidung Pax Mafiosa oder Narco-Junta.",
+          "why": "Bene: Baum verschlanken.",
+          "details": [],
+          "commits": []
+        },
+        {
           "id": "aegis-era-entfernt",
           "version": 445,
           "theme": "Forschung",

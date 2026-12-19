@@ -640,7 +640,7 @@ function spawnQueue(b, team, ev) {
           u.x = st.x; u.y = st.y;
           // no born: the car does not run out while it carries them
           car.cargo = [u];
-          for (let i = 0; i < BOSS.guards + (b.research?.[team]?.capo ? 2 : 0); i++) { // capo decree: 7 guards
+          for (let i = 0; i < BOSS.guards; i++) {
             const g = simUnit(b, { id: b.nid++, t: "sol", w: "uzi", team, x: u.x, y: u.y }, b.rng() * 0.5);
             g.card = "uzi"; g.esc = u.id; g.esi = i; /* no born: the gang does not run out */
             car.cargo.push(g);
@@ -787,7 +787,7 @@ export function researchIncome(b, team) {
   return m;
 }
 export const extortPer = (b, team) => (b.research?.[team]?.pax ? 500 : b.research?.[team]?.erpresserring ? 350 : EXT.rate);
-export const bossIncome = (b, team) => (b.research?.[team]?.capo ? 0.3 : BOSS.income);
+export const bossIncome = (b, team) => BOSS.income;
 export const rate = (b, team) => (RT.income + (b.fac?.[team]?.income ?? 0) + b.workers[team] * RT.workerPay * (b.research?.[team]?.stim ? 1.25 : 1) + (b.research?.[team]?.gazprom ? b.oilLv[team] * RT.gazprom : 0) + researchIncome(b, team)) * (b.bonusOf[team] ? 1 + RT.bonus : 1) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
 
 /** One tick of construction: emplacements become ready, finished yard buildings start to work. */

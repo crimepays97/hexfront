@@ -115,11 +115,11 @@ describe("research trees (concept 18.12.2026)", () => {
     expect(buildPrice(b, 0, "fact")).toBe(250_000);
     expect(buildPrice(createRt(1, { factions: ["freedom", "aegis"] }), 0, "air")).toBe(150_000);
     expect(rtApply(b, 0, { type: "build", key: "lab" })).toBe("bad");
-    // the Cartel takes off with the drug lab (2 Mio): the capo, the pact and the junta wait for it
-    b.research[1].exp = 1;
-    expect(rtApply(b, 1, { type: "research", key: "capo" })).toBe("meth");
+    // the Cartel takes off with the drug lab (2 Mio): the pact and the junta wait for it
+    b.research[1].erpresserring = true; b.research[1].konto = true;
+    expect(rtApply(b, 1, { type: "research", key: "pax" })).toBe("meth");
     expect(rtApply(b, 1, { type: "build", key: "meth" })).toBeNull();
     rtAdvance(b, b.tick + RT.buildTicks + 2);
-    expect(rtApply(b, 1, { type: "research", key: "capo" })).toBeNull();
+    expect(rtApply(b, 1, { type: "research", key: "pax" })).toBeNull();
   });
 });
