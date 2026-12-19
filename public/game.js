@@ -174,19 +174,25 @@ let CAMM=1;const CBS=[1,3,4].map(n=>{const e=document.createElement('button');e.
 const CAMBTN={1:CBS[0],2:VB,3:CBS[1],4:CBS[2]};
 function setSimV(on){if(on===SIMV)return;SIMV=on;if(!TALLY&&!HL&&!GUNV)R.sim(on?1:0)}
 function camPaint(){for(const m of[1,2,3,4]){const e=CAMBTN[m];e.classList.toggle('on',m===CAMM);e.setAttribute('aria-pressed',m===CAMM?'true':'false')}}
-function setCamMode(m,keep){if(m===2&&CAMM===2)m=1;if(m===CAMM)return;const was=CAMM;CAMM=m;setSimV(m===2);CAMA.hold=0;CAMA.shot=-1;if(m>2)CAMA.yaw0=R.cam.yawT;if(was>2&&m<3&&!keep)dispatchEvent(new KeyboardEvent('keydown',{key:'Home'}));camPaint()}
+function setCamMode(m,keep){if(m===2&&CAMM===2)m=1;if(m===CAMM)return;const was=CAMM;CAMM=m;setSimV(m===2);CAMA.hold=0;CAMA.shot=-1;CAMA.on=0;CAMA.cz=2.7;CAMA.vx=0;CAMA.vy=0;if(m>2)CAMA.yaw0=R.cam.yawT;if(was>2&&m<3&&!keep)dispatchEvent(new KeyboardEvent('keydown',{key:'Home'}));camPaint()}
 VB.onclick=()=>setCamMode(2);
 // damage seen per frame: a hit is where a unit lost hit points (w = how many)
-const CAMA={seen:new Map(),hits:[],hold:0,x:0,y:0,shot:-1,t0:0,yaw0:0,tilt:0.5};
+const CAMA={seen:new Map(),hits:[],hold:0,x:0,y:0,cx:0,cy:0,vx:0,vy:0,zs:3,ts:.5,ys:0,cz:2.7,last:0,on:0,start:0,shot:-1,t0:0,yaw0:0,tilt:0.5};
 function camHits(b,now){const sn=CAMA.seen;for(const u of b.units){if(u.home||u.ghost||HID.has(u)){sn.delete(u.id);continue}const p=sn.get(u.id);if(u.dead){if(p>0)CAMA.hits.push({x:u.x,y:u.y,w:p,t:now});sn.delete(u.id);continue}if(p!==undefined&&u.hp<p-.5)CAMA.hits.push({x:u.x,y:u.y,w:p-u.hp,t:now});sn.set(u.id,u.hp)}CAMA.hits=CAMA.hits.filter(h=>now-h.t<9000)}
 // the place with the most damage in the last 3.5 s (weighted, neighbours within 450 count together); null when it is quiet
-function camHot(now,span){let best=null,bs=0;for(const h of CAMA.hits){if(now-h.t>span)continue;let sc=0,sx=0,sy=0;for(const g of CAMA.hits){if(now-g.t>span||Math.hypot(g.x-h.x,g.y-h.y)>450)continue;const w=g.w*(1-(now-g.t)/(span*1.3));sc+=w;sx+=g.x*w;sy+=g.y*w}if(sc>bs){bs=sc;best={x:sx/sc,y:sy/sc,w:sc}}}return best}
+function camHot(now,span,rad=450){let best=null,bs=0;for(const h of CAMA.hits){if(now-h.t>span)continue;let sc=0,sx=0,sy=0;for(const g of CAMA.hits){if(now-g.t>span||Math.hypot(g.x-h.x,g.y-h.y)>rad)continue;const w=g.w*(1-(now-g.t)/(span*1.3));sc+=w;sx+=g.x*w;sy+=g.y*w}if(sc>bs){bs=sc;best={x:sx/sc,y:sy/sc,w:sc}}}return best}
 function camFront(b){let best=null,f=-1e9;for(const u of b.units){if(u.team!==ME||u.dead||u.home||u.ghost||u.t==='wire'||HID.has(u)||UNITS[u.t].fixed)continue;const v=ME===0?u.x:-u.x;if(v>f){f=v;best=u}}return best?{x:best.x,y:best.y}:null}
-function camAuto(b,now){if(CAMM<3||FOLLOW!==null||!b||!looking())return;camHits(b,now);
-if(CAMM===3){const hot=camHot(now,3500);if(now>=CAMA.hold){const t=hot||camFront(b);if(t){CAMA.x=t.x;CAMA.y=t.y;CAMA.hold=now+5000}}else if(hot&&Math.hypot(hot.x-CAMA.x,hot.y-CAMA.y)<600){CAMA.x+=(hot.x-CAMA.x)*.06;CAMA.y+=(hot.y-CAMA.y)*.06}if(CAMA.hold)R.focus(CAMA.x,CAMA.y,1.9);return}
-// cinema: a shot lasts 6 s; it picks the hardest hit of the last 6 s (else the action place), pushes in slowly and circles
-if(CAMA.shot<0||now-CAMA.t0>6000){const hard=camHot(now,6000)||camFront(b);if(hard){CAMA.shot++;if(CAMA.shot<0)CAMA.shot=0;CAMA.t0=now;CAMA.x=hard.x;CAMA.y=hard.y;CAMA.tilt=[.42,.62,.34][CAMA.shot%3]}}
-if(CAMA.shot>=0){const k=(now-CAMA.t0)/6000;R.focus(CAMA.x,CAMA.y,3.2+1.3*Math.min(1,k));R.orbit(CAMA.yaw0+CAMA.shot*1.7+k*.7,CAMA.tilt)}}
+// the camera of the modes 3 and 4 never jumps (Ben 19.12.2026): the place it looks at (CAMA.x/y) may change at once, what it shows (CAMA.cx/cy/cz) follows with a limited speed and a smooth ease every frame
+function camGlide(now,tau,vmax,acc){const dt=Math.min(.1,Math.max(0,(now-CAMA.last)/1000));CAMA.last=now;if(!CAMA.on){CAMA.on=1;CAMA.cx=CAMA.x;CAMA.cy=CAMA.y;CAMA.vx=0;CAMA.vy=0}const dx=CAMA.x-CAMA.cx,dy=CAMA.y-CAMA.cy,d=Math.hypot(dx,dy),sp=d>.01?Math.min(d/tau,vmax):0,k=Math.min(1,dt/acc);CAMA.vx+=((d>.01?dx/d*sp:0)-CAMA.vx)*k;CAMA.vy+=((d>.01?dy/d*sp:0)-CAMA.vy)*k;CAMA.cx+=CAMA.vx*dt;CAMA.cy+=CAMA.vy*dt;return dt}
+// cinema shots, one per 5 s: wide overview, medium, close detail, ...; zoom, tilt and heading ease from shot to shot, never cut (d: which way the camera swings round)
+const CINE=[{z:2.6,t:.6,d:1},{z:4.4,t:.46,d:-1},{z:8,t:.28,d:1},{z:3.4,t:.52,d:-1},{z:6,t:.34,d:1},{z:2.2,t:.66,d:-1},{z:9.5,t:.22,d:-1},{z:4,t:.42,d:1}];
+function camAuto(b,now){if(CAMM<3||FOLLOW!==null||!b||!looking()){CAMA.on=0;return}camHits(b,now);
+if(CAMM===3){ // action: close on the place where damage happens right now; a new place at most every 5 s, in between it follows the centre of the same fight
+const hot=camHot(now,2000,300);if(!CAMA.on||now>=CAMA.hold){const t=hot||camFront(b);if(t){CAMA.x=t.x;CAMA.y=t.y;CAMA.hold=now+5000}}else if(hot&&Math.hypot(hot.x-CAMA.x,hot.y-CAMA.y)<900){CAMA.x=hot.x;CAMA.y=hot.y}
+if(!CAMA.hold)return;const dt=camGlide(now,.4,1600,.25);CAMA.cz+=((hot?3.5:2.7)-CAMA.cz)*Math.min(1,dt*1.5);R.focus(CAMA.cx,CAMA.cy,CAMA.cz);return}
+// cinema: one running move without any cut: the target changes at most every 5 s, the middle follows it with a smoothed velocity (no sudden start or stop), the zoom breathes, the camera circles slowly and the tilt sways
+if(!CAMA.on||now-CAMA.t0>5000){const hard=camHot(now,5000,300)||camFront(b);if(hard){if(!CAMA.on){CAMA.start=now;CAMA.cx=hard.x;CAMA.cy=hard.y;CAMA.last=now}CAMA.t0=now;CAMA.x=hard.x;CAMA.y=hard.y;CAMA.on=1;CAMA.shot=(CAMA.shot<0?0:CAMA.shot+1);if(CAMA.shot===0){CAMA.zs=3.2;CAMA.ts=.5;CAMA.ys=CAMA.yaw0}CAMA.vx=CAMA.vx||0;CAMA.vy=CAMA.vy||0}}
+if(!CAMA.on)return;const dt=camGlide(now,1.8,600,1.1),T=now-CAMA.start,sh=CINE[CAMA.shot%CINE.length],k=Math.min(1,(now-CAMA.t0)/5000),e=Math.min(1,dt*.7);CAMA.zs+=(sh.z*(1+.1*k)-CAMA.zs)*e;CAMA.ts+=(sh.t-CAMA.ts)*e;CAMA.ys+=(CAMA.yaw0+CAMA.shot*.55*sh.d+T*.0001-CAMA.ys)*Math.min(1,dt*.5);R.focus(CAMA.cx,CAMA.cy,CAMA.zs);R.orbit(CAMA.ys,CAMA.ts+.03*Math.sin(T/7500))}
 addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;const m=+e.code.replace('Digit','').replace('Numpad','');if(m>=1&&m<=4&&!VB.hidden){e.preventDefault();setCamMode(m);return}
 if(CAMM>2&&(/^[wasdqerf]$/i.test(e.key)||/^Arrow/.test(e.key)||e.key==='Escape'))setCamMode(1,e.key!=='Escape')});
 addEventListener('wheel',()=>{if(CAMM>2)setCamMode(1,true)},{passive:true});
@@ -357,17 +363,17 @@ const boomShake=b=>{let k=0;for(const n of b?.nukes??[]){const age=(b.tick-n.tic
 function nukeFlash(){const el=document.createElement('div');el.style.cssText='position:fixed;inset:0;z-index:44;pointer-events:none;background:#fff6e0;opacity:.96;transition:opacity 1.3s ease-out';document.body.append(el);setTimeout(()=>el.style.opacity='0',110);setTimeout(()=>el.remove(),1600)}
 const wreck0=u=>({id:u.id,x:u.x,y:u.y,kind:u.t,a:u.a??(u.team===1?Math.PI:0),team:u.team,fire:u.t!=='sol',t:B()?.tick??0});
 // fire and now and then a puff of black smoke above a burning vehicle
-const flame=(x,y)=>{const smoke=Math.random()<.25;return{x:x+(Math.random()-.5)*22,y:y+(Math.random()-.5)*16,vx:(Math.random()-.5)*12,vy:-6-Math.random()*10,h:smoke?30:16,vh:smoke?26:55,l:smoke?1.6:.6,m:smoke?1.6:.6,s:smoke?10:15,k:smoke?0:1,burn:!smoke}};
+const flame=(x,y)=>{const smoke=Math.random()<.25;return{x:x+(Math.random()-.5)*22,y:y+(Math.random()-.5)*16,vx:(Math.random()-.5)*12,vy:-6-Math.random()*10,h:smoke?30:16,vh:smoke?26:55,l:smoke?1.6:.6,m:smoke?1.6:.6,s:smoke?10:15,k:smoke?0:1,burn:!smoke,wd:smoke?1:0}};
 // a damaged machine keeps working: below 40 % of its health it smokes, below 20 % it burns as well (looks only)
 function damaged(u,dt){const up=U[u.t].air?62:0,put=p=>{p.h+=up;PT.push(p)};
-if(!window.__hqSmoke&&Math.random()<.3*dt*60)put({x:u.x+(Math.random()-.5)*18,y:u.y+(Math.random()-.5)*14,vx:(Math.random()-.5)*10,vy:-8-Math.random()*8,h:55,vh:100+Math.random()*50,l:1.8,m:1.8,s:24,k:0});
+if(!window.__hqSmoke&&Math.random()<.3*dt*60)put({x:u.x+(Math.random()-.5)*18,y:u.y+(Math.random()-.5)*14,vx:(Math.random()-.5)*10,vy:-8-Math.random()*8,h:55,vh:100+Math.random()*50,l:1.8,m:1.8,s:24,k:0,wd:1});
 if(!window.__hqSmoke&&u.hp<.2*u.mh)R.flameAt(u.x,u.y,12+up,20,1,dt)} // flame-kit.js: soft, rising tongues (the high-quality mode: hq-fx/smoke.js)
 // a destroyed machine blows up: a flash, a ball of fire, sparks flying off and a column of black smoke
 function blowUp(u){const up=U[u.t].air?62:0,R=Math.random,put=(n,p)=>{for(let i=0;i<n;i++){const a=R()*6.283,q=p(Math.cos(a),Math.sin(a));PT.push({x:u.x+(R()-.5)*24,y:u.y+(R()-.5)*18,...q,h:q.h+up,m:q.l})}};
 put(1,()=>({vx:0,vy:0,h:35,vh:0,l:.3,s:190,k:1}));
 put(34,(c,s)=>({vx:c*(40+R()*200),vy:s*(30+R()*150),h:20+R()*40,vh:60+R()*180,l:.6+R()*.6,s:42+R()*36,k:1,burn:1}));
 put(34,(c,s)=>({vx:c*(200+R()*420),vy:s*(160+R()*320),h:20,vh:100+R()*260,l:.7+R()*.7,s:6+R()*6,k:1}));
-put(22,(c,s)=>({vx:c*R()*80,vy:s*R()*60,h:40+R()*50,vh:60+R()*130,l:2+R()*1.6,s:30+R()*26,k:0}));
+put(22,(c,s)=>({vx:c*R()*80,vy:s*R()*60,h:40+R()*50,vh:60+R()*130,l:2+R()*1.6,s:30+R()*26,k:0,wd:1}));
 SHK=Math.min(14,SHK+5)}
 // Turns the simulation's events into sound, particles and wrecks.
 const EXPL=new Set(['nade','javhit','airhit','rkthit','gunhit','ground','bld','hit','mortar','masx','death']); // events whose smoke and fireball particles performance mode drops (the grey splash ring stays: it is a map effect, not a particle)

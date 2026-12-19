@@ -2,6 +2,70 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 476,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Brennende Wracks machen keinen Schaden mehr, nur noch die Flammen und der Rauch.",
+          "en": "Burning wrecks no longer do damage, only the flames and smoke remain."
+        },
+        {
+          "k": "chg",
+          "de": "Kamera Kino fließend mit wechselnden Einstellungen, Action näher am Schaden.",
+          "en": "Cinema camera flows with changing shots, action camera closer to the damage."
+        }
+      ]
+    },
+    {
+      "v": 475,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "chg",
+          "de": "Brennende Wracks: kleineres Feuer, das Bodeneinheiten 5 Sekunden lang verletzt.",
+          "en": "Burning wrecks: smaller fire that hurts ground units for 5 seconds."
+        },
+        {
+          "k": "fix",
+          "de": "Rauch brennender Fahrzeuge dreht sich nicht mehr mit und ist halb durchsichtig.",
+          "en": "Smoke of burning vehicles no longer turns with them and is half see-through."
+        },
+        {
+          "k": "chg",
+          "de": "Nebel in der Stadt: dicker in Bodennähe, die Hausdächer ragen heraus.",
+          "en": "Town fog: thicker near the ground, the roofs stay in view."
+        },
+        {
+          "k": "chg",
+          "de": "Rauch von Feuer und Wracks zieht mit dem Wind; Endscreen-Modell läuft schräg auf dich zu.",
+          "en": "Smoke of fires and wrecks drifts with the wind; end-screen model walks towards you."
+        },
+        {
+          "k": "fix",
+          "de": "Abspann: kein Ruckeln mehr beim Übergang zum Tisch, der Übergang bleibt sichtbar.",
+          "en": "Closing scene: no more hitch at the change to the table, the change stays visible."
+        },
+        {
+          "k": "chg",
+          "de": "Matchende: Zahlen passen auf einen Bildschirm, Umschalter in voller Breite, schmalere Kästen.",
+          "en": "Match end: numbers fit on one screen, full-width switch, narrower boxes."
+        },
+        {
+          "k": "chg",
+          "de": "Verlauf neu: großes Bild „Wer führt?“, sechs Hauptkurven, der Rest hinter einem Knopf.",
+          "en": "Timeline redone: big “who is ahead?” picture, six key curves, the rest behind a button."
+        },
+        {
+          "k": "chg",
+          "de": "Rabatt von Fabrik und Flugplatz gilt auch für Chips und Schrott, Anzeige oben rechts.",
+          "en": "Factory and airfield discount also cuts chips and scrap; badge moved top right."
+        }
+      ]
+    },
+    {
       "v": 474,
       "date": "2026-12-19",
       "live": false,

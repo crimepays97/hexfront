@@ -23,7 +23,7 @@ export function modelOf(key) {
 /** The model of a card: one unit, or the men of a squad side by side (`turn`: the camera's heading, they stand across it). pose() poses them all. */
 function cardUnit(m, turn) {
   const one = (w) => buildUnit(m.k, false, false, true, w + (MANNED.has(m.k) ? '@none' : ''));
-  if (!m.squad) { const o = one(m.w); return { ...o, pose: (now, lk = 0) => poseUnit(o, { t: m.k, ang: 0, ta: 0, rc: 0, lk }, now), men: [o] }; }
+  if (!m.squad) { const o = one(m.w); return { ...o, pose: (now, lk = 0, st = 0) => poseUnit(o, { t: m.k, ang: 0, ta: 0, rc: 0, lk, st }, now), men: [o] }; }
   const group = new THREE.Group(), men = m.squad.map(one);
   poseUnit(men[0], { t: m.k, ang: 0, ta: 0, rc: 0 }, 1000);
   men[0].group.updateMatrixWorld(true);
@@ -33,7 +33,7 @@ function cardUnit(m, turn) {
     holder.position.set(Math.sin(turn) * side * gap + Math.cos(turn) * back, 0, -Math.cos(turn) * side * gap + Math.sin(turn) * back);
     holder.add(o.group); group.add(holder);
   });
-  return { group, men, pose: (now, lk = 0) => men.forEach((o, i) => poseUnit(o, { t: m.k, ang: 0, ta: 0, rc: 0, lk: lk * (i % 2 ? -1 : 1) }, now + i * 370)) };
+  return { group, men, pose: (now, lk = 0, st = 0) => men.forEach((o, i) => poseUnit(o, { t: m.k, ang: 0, ta: 0, rc: 0, lk: lk * (i % 2 ? -1 : 1), st }, now + i * 370)) };
 }
 
 /** The EMP has no model on the field: a pulse generator with coil rings and arcs, only for its card. */
@@ -205,11 +205,11 @@ export function createCardModel(opts = {}) {
   const draw = (now) => {
     if (!cur) { raf = 0; return; }
     if (opts.stage && !canvas.isConnected) { cur = null; raf = 0; r.dispose(); r.forceContextLoss(); return; }
-    const a = ((now - t0) / 1000) * 0.7 + 0.6, e = 0.38;
+    const a = opts.stage ? 0.6 : ((now - t0) / 1000) * 0.7 + 0.6, e = 0.38; // on the end screen the camera stands still: the unit walks diagonally towards the viewer (Ben 19.12.2026), it does not turn
     cam.position.set(look.x + Math.cos(a) * Math.cos(e) * dist, look.y + Math.sin(e) * dist, look.z + Math.sin(a) * Math.cos(e) * dist);
     cam.lookAt(look);
     if (curMoves) for (const o of cur.men) { o.mv = 30; o.dist = ((now - t0) / 1000) * 30; } // the model walks on the spot
-    cur.pose(now, opts.stage && curK === 'sol' ? 1.1 * Math.sin((now - t0) / 1250) : 0); // the soldier glances to the left and to the right while he walks
+    cur.pose(now, opts.stage && curK === 'sol' ? 1.1 * Math.sin((now - t0) / 1250) : 0, opts.stage ? 1 : 0); // the soldier glances to the left and to the right while he walks
     r.render(sc, cam);
     raf = requestAnimationFrame(draw);
   };
