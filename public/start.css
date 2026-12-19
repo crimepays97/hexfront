@@ -232,6 +232,13 @@ body.menu #hud{z-index:12}
 #units .um-all .um-rg{margin-top:12px;--fc:#ffcc55}
 #units .um-props{display:flex;flex-wrap:wrap;gap:8px}
 #units .um-props span{padding:6px 12px;background:#1d2832;border:1px solid color-mix(in srgb,var(--fc) 35%,transparent);border-left:3px solid var(--fc);font-size:15px;color:#e6eef4}
+#units .um-og{display:flex;flex-wrap:wrap;gap:14px;align-items:stretch}
+#units .um-og .um-c{width:248px;padding:9px 12px 11px;font-size:13px;line-height:1.35;background:linear-gradient(90deg,color-mix(in srgb,var(--fc) 16%,#1d2832),#1d2832 55%);border:1px solid color-mix(in srgb,var(--fc) 28%,transparent);border-left:5px solid var(--fc)}
+#units .um-og .um-c .um-pic{height:96px;margin-bottom:4px}
+#units .um-og .ct-name{font-size:17px;padding-bottom:3px;margin-bottom:5px}
+#units .um-og .ct-desc{margin-bottom:6px;color:#aebdc9}
+#units .um-og .um-foot{padding-top:6px}
+#units .um-og .um-foot b{font-size:16px}
 #units .um-none{margin:0 0 6px;color:#8fa3b3;font-size:16px}
 #units .um-empty{color:#8fa3b3;font-size:18px}
 /* gemeinsame Karten (Befestigungen, Taktik) */
