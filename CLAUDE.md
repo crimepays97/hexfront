@@ -625,6 +625,11 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 
 - `sfx('mgn')` in `game.js` für `u.t==='mg'` (gekauftes MG-Nest, auch auf dem Dach) und `u.t==='mgx'` (befestigte Start-Nester). Der **letzte Schuss** aus Benes Datei „Browning M1919A4 machine gun sound effects.mp3“ (ab 10,19 s, mit Raumecho 0,8 s) ist `public/audio/m1919-shot.mp3` (32 KB, an Frame-Grenzen geschnitten, ein Frame Vorlauf, damit der Decoder den Knall nicht verschluckt), Modul `public/mg-sfx.js` (`mgShot`, `preloadMg`; Höhe ±2 %, Lautstärke ±8 %, Pegel .7 nach Gehör geschätzt, Drossel 45 ms). Bis die Datei geladen ist, gilt der alte Knall. Technical, BTR, Tigr und Búfalo bleiben bei `sol`/`tgr`. Quell-MP3 nicht im Repo.
 
+## Shell-Shock-Fiepen nach der Atombombe, Zar-Einschlag (seit 19.12.2026, Bene, V478)
+
+- **Fiepen:** `public/audio/shell-shock.mp3` (8,6 s, ganz, Quelle „shell shock sound effect.mp3“, Quelldatei nicht im Repo), Modul `public/shock-sfx.js` (`playShock`, `preloadShock`, Ausblenden 2,5 s, Pegel .7 nach Gehör geschätzt). Es spielt beim Ereignis `nukehit` (Einschlag, nicht beim Abwurf) für **alle** Spieler und Zuschauer gleich laut, unabhängig von Kamera und Zoom (`playShock` in `game.js`, Kanal `ev:shock`). **„Wirft“ als Einschlag gelesen** (das Fiepen gehört nach den Knall), der Alarm beim Abwurf bleibt.
+- **Zar-Einschlag:** `public/audio/zar-hit.mp3` (4 s, aus „Explosion Sound Effects.mp3“ ab 12 s bis 15,9 s, drei Frames Vorlauf; die Explosion setzt bei etwa 13 s ein, der Anfang wird über die erste laute Stelle gesucht), Modul `public/zar-hit-sfx.js` (`zarHit`, Schlüssel `zarhit`, Pegel .9 geschätzt). Die Geschosse des Zar tragen `zar` (`sim.js`: Kugel und `hit`-Ereignisse), `game.js` spielt dafür `zarhit` statt `shell`; andere Panzer unverändert. Beide Töne stehen in `sound-registry.js`. Tests `test/zar-hit.test.ts`, `sound-registry.test.ts`, `audio-index.test.ts`.
+
 ## Mosquito-Minigun: Ton, Feuerrate, Warmlaufen (seit 18.12.2026, Bene)
 
 - **Feuerrate und Schaden:** 15 Schuss/s (`cd` 1/15, jeder 4. Tick, passend zum Puls von etwa 16/s in der Aufnahme) mit **5 Schaden** je Schuss: 75 Schaden/s wie vorher (20 × 3,75). Der DIY-Hubschrauber der Rebellen behält 20 × 3,75 (nur der Mosquito wurde geändert).

@@ -129,6 +129,14 @@
    ]
   },
   {
+   "file": "shell-shock.mp3",
+   "bytes": 342771,
+   "seconds": null,
+   "usedBy": [
+    "shock-sfx.js"
+   ]
+  },
+  {
    "file": "soundtrack.m4a",
    "bytes": 3452591,
    "seconds": null,
@@ -158,6 +166,14 @@
    "seconds": 2.87,
    "usedBy": [
     "uzi-sfx.js"
+   ]
+  },
+  {
+   "file": "zar-hit.mp3",
+   "bytes": 159870,
+   "seconds": null,
+   "usedBy": [
+    "zar-hit-sfx.js"
    ]
   },
   {

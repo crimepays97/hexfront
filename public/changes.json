@@ -5234,6 +5234,18 @@
       ],
       "history": [
         {
+          "id": "sound-schock-zar",
+          "version": 478,
+          "theme": "Ton",
+          "icon": "🔊",
+          "title": "Ohrenfiepen nach der Atombombe, Zar-Einschlag",
+          "what": "Wenn eine Atombombe einschlägt, hören alle Spieler ein Fiepen in den Ohren (Shell Shock), das nach ein paar Sekunden ausklingt. Die Granaten des Zar (Krasny Vektor) haben einen eigenen, echten Explosionsklang beim Einschlag.",
+          "try": "Atombombe werfen (Testgeld per Cheat): beim Einschlag fiept es für beide Seiten. Mit Krasny Vektor einen Zar auf Gegner schießen lassen und den Einschlag hören.",
+          "why": "Bene: zwei neue Aufnahmen für Atombombe und Zar.",
+          "details": ["Das Fiepen läuft für alle gleich laut, egal wohin die Kamera schaut, 8,6 s mit Ausblenden","Zar-Einschlag aus „Explosion Sound Effects“ ab 12 s (die erste Explosion), andere Panzer behalten ihren Klang","Beide Töne stehen auf der Sound-Seite zum Einstellen"],
+          "commits": []
+        },
+        {
           "id": "boss-umzug",
           "version": 477,
           "theme": "Kartell",

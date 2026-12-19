@@ -2,6 +2,23 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 478,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "new",
+          "de": "Atombombe: Beim Einschlag fiept es für alle Spieler in den Ohren (Shell Shock).",
+          "en": "Atomic bomb: at the blast everybody hears ringing in the ears (shell shock)."
+        },
+        {
+          "k": "chg",
+          "de": "Zar: Die Granaten haben beim Einschlag einen eigenen, echten Explosionsklang.",
+          "en": "Zar: its shells have their own real explosion sound on impact."
+        }
+      ]
+    },
+    {
       "v": 477,
       "date": "2026-12-19",
       "live": false,

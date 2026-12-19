@@ -57,6 +57,7 @@ export const REGISTRY = [
   Y('nade', 'blasts', 'Handgranate', 'Hand grenade'),
   Y('c4', 'blasts', 'C4 haftet (Sicario)', 'C4 sticks (Sicario)'),
   Y('shell', 'blasts', 'Panzergranate, Einschlag', 'Tank shell impact'),
+  S('zarhit', 'blasts', 'Zar, Granaten-Einschlag', 'Zar shell impact', 'zar-hit.mp3'),
   Y('imp', 'blasts', 'Treffer (Luft)', 'Impact (air)'),
   Y('javx', 'blasts', 'Javelin, Einschlag', 'Javelin impact'),
   Y('masx', 'blasts', 'Babushka, Einschlag', 'Babushka impact'),
@@ -75,6 +76,7 @@ export const REGISTRY = [
   // events
   Y('alarm', 'events', 'Alarm (Luftschlag)', 'Alarm (air strike)'),
   E('upgrade', 'Forschung fertig', 'Research complete', 'sample', 'upgrade.wav'),
+  E('shock', 'Atombombe: Ohrenfiepen (Shell Shock)', 'Atomic bomb: ringing in the ears (shell shock)', 'sample', 'shell-shock.mp3'),
   E('tick', 'Tick-Klang (20 s)', 'Tick chime (20 s)', 'synth'),
   E('countdown', 'Countdown: 3-2-1', 'Countdown: 3-2-1', 'synth'),
   E('hiss', 'Luftschlag: Jet-Überflug (Zischen)', 'Air strike: jet fly-over (hiss)', 'synth'),
