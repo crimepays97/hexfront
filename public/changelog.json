@@ -30,6 +30,16 @@
           "k": "fix",
           "de": "Abspann: kein Ruckeln mehr beim Übergang zum Tisch, der Übergang bleibt sichtbar.",
           "en": "Closing scene: no more hitch at the change to the table, the change stays visible."
+        },
+        {
+          "k": "chg",
+          "de": "Matchende: Zahlen passen auf einen Bildschirm, Umschalter in voller Breite, schmalere Kästen.",
+          "en": "Match end: numbers fit on one screen, full-width switch, narrower boxes."
+        },
+        {
+          "k": "chg",
+          "de": "Verlauf neu: großes Bild „Wer führt?“, sechs Hauptkurven, der Rest hinter einem Knopf.",
+          "en": "Timeline redone: big “who is ahead?” picture, six key curves, the rest behind a button."
         }
       ]
     },

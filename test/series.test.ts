@@ -33,11 +33,13 @@ describe("statistics history", () => {
     const st = initialState(series);
     const o = { lang: "de", seat: 0, meName: "A", foeName: "B", events: [{ t: 450, team: 0, k: "strike" }, { t: 600, team: 1, k: "nuke" }] };
     for (const c of CHARTS) expect(chartSvg(series, c, o, st)).toContain("<path");
-    const html = historyHtml(series, o, st);
+    expect(historyHtml(series, o, st).match(/class="sc-card"/g)).toHaveLength(6); // folded: the six key curves (and the big picture "sc-card sc-hero")
+    expect(historyHtml(series, o, st)).toContain("sc-hero");
+    const html = historyHtml(series, o, { ...st, more: true });
     expect(html.match(/class="sc-card"/g)).toHaveLength(CHARTS.length + 3); // + timeline + a unit mix per side
     expect(html).toContain("sc-evl");
     expect(html).toContain("sc-ev ");
-    expect(historyHtml(series, o, { ...st, groups: { army: true, econ: false, res: false, events: false } }).match(/class="sc-card"/g)).toHaveLength(CHARTS.filter((c) => c.group === "army").length + 2);
+    expect(historyHtml(series, o, { ...st, more: true, groups: { army: true, econ: false, res: false, events: false } }).match(/class="sc-card"/g)).toHaveLength(CHARTS.filter((c) => c.group === "army").length + 4); // 6 key curves + the army ones that are not key + 2 mixes
     expect(swings(series, 0)).toEqual([]);
     const flip = [{ t: 0, teams: [{ power: 5 }, { power: 1 }] }, { t: 300, teams: [{ power: 1 }, { power: 5 }] }];
     expect(swings(flip, 0)).toEqual([{ sec: 5, lead: 1 }]);

@@ -180,3 +180,77 @@ body.endscene #svEnd{background:rgba(14,10,4,.62)}
 .sv-end .sv-cmp th,.sv-end .sv-cmp td{padding:7px 12px}
 .sv-end .sv-cmp{width:min(720px,100%);margin:0 auto 10px}
 .sv-stage canvas{position:static;inset:auto;width:240px;height:144px;display:block;max-width:none;pointer-events:none}
+
+/* Matchende, ein Bildschirm (Ben 19.12.2026): alles passt ohne Scrollen, der Umschalter bleibt stehen und geht ueber die ganze Breite der Tabelle;
+   die beiden Auswertungskaesten sind schmaler, "Verlauf" faellt oben auf. Groessen folgen der Fensterhoehe (vh); nur wenn es noch enger ist, scrollt der Inhalt unter dem Umschalter. */
+.sv-end{overflow:hidden}
+.sv-end .sv-wrap{width:min(820px,100%);height:100vh;box-sizing:border-box;padding:clamp(6px,1.4vh,16px) clamp(10px,2vw,20px);gap:clamp(4px,1vh,10px)}
+.sv-end .sv-ehead{flex-direction:row;align-items:baseline;gap:6px 16px;flex-wrap:wrap;flex-shrink:0}
+.sv-end .sv-ehead h1{font-size:clamp(22px,4.2vh,36px)}
+.sv-end .sv-ehead .sv-sub{font-size:clamp(13px,2vh,17px)}
+.sv-end .sv-body{flex:1;min-height:0;gap:clamp(4px,1vh,10px)}
+.sv-end .sv-tabs{flex-shrink:0;margin:0;gap:0;width:100%}
+.sv-end .sv-tab{flex:1;min-height:clamp(38px,6vh,54px);font-size:clamp(14px,2.2vh,18px);letter-spacing:.16em;border-color:var(--sv-ac);color:var(--sv-ac);background:rgba(0,0,0,.22)}
+.sv-end .sv-tab+.sv-tab{border-left-width:0}
+.sv-end .sv-tab.on{background:var(--sv-ac);color:#2a1c08}
+.sv-end .sv-tab:not(.on):hover{background:rgba(217,178,106,.16)}
+.sv-end #svNum,.sv-end #svHist{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:clamp(4px,1vh,10px)}
+.sv-end #svNum[hidden],.sv-end #svHist[hidden]{display:none}
+.sv-end #svNum>section{margin:0!important}
+.sv-end #svNum>section h3{margin:0!important;font-size:clamp(11px,1.6vh,14px)}
+.sv-end #svNum>section b{font-size:clamp(20px,3.6vh,32px)!important;line-height:1.15!important}
+.sv-end .sv-cmp{width:100%;margin:0}
+.sv-end .sv-cmp th,.sv-end .sv-cmp td{font-size:clamp(14px,2.4vh,20px);padding:clamp(2px,.6vh,6px) 12px}
+.sv-end .sv-cmp tbody th{font-size:clamp(10px,1.5vh,13px)}
+.sv-end .sv-cmp thead th{font-size:clamp(15px,2.6vh,21px)}
+.sv-end .sv-two{gap:clamp(6px,1.2vh,12px)}
+.sv-end .sv-mc{padding:clamp(5px,1.1vh,12px) 14px}
+.sv-end .sv-mc h3{font-size:clamp(14px,2.3vh,19px)}
+.sv-end .sv-mc h4{margin:clamp(3px,.8vh,8px) 0 clamp(2px,.5vh,6px);font-size:clamp(10px,1.5vh,13px)}
+.sv-end .sv-hero2{padding:2px 0 clamp(2px,.6vh,6px);gap:2px}
+.sv-end .sv-stage{height:clamp(70px,13vh,144px)}
+.sv-end .sv-stage canvas{height:100%!important;width:auto!important}
+.sv-end .sv-hn{font-size:clamp(16px,2.8vh,24px)}
+.sv-end .sv-hs{font-size:clamp(11px,1.7vh,14px);gap:16px}
+.sv-end .sv-hs b{font-size:clamp(14px,2.2vh,19px)}
+.sv-end .sv-top{gap:clamp(2px,.5vh,5px)}
+.sv-end .sv-top li{font-size:clamp(13px,2vh,17px);padding:clamp(1px,.4vh,4px) 8px;gap:8px;grid-template-columns:20px 26px 1fr auto}
+.sv-end .sv-top b{font-size:clamp(14px,2.2vh,19px)}
+.sv-end .sv-foot{flex-shrink:0;margin:0}
+.sv-end .sv-foot .sv-b{min-height:clamp(34px,5vh,42px);padding:6px 14px}
+body:has(#svEnd) .cambtn,body:has(#svEnd) #viewbtn{display:none!important} /* the camera buttons do not belong over the end page */
+/* enger (damit es auch bei 768 px Hoehe ohne Scrollen passt) */
+.sv-end .sv-cmp th,.sv-end .sv-cmp td{font-size:clamp(13px,2.05vh,19px);padding:clamp(1px,.35vh,5px) 12px}
+.sv-end .sv-cmp thead th{font-size:clamp(14px,2.3vh,20px)}
+.sv-end #svNum>section b{font-size:clamp(18px,3vh,28px)!important}
+.sv-end #svNum>section>div{gap:12px!important}
+.sv-end .sv-stage{height:clamp(60px,11vh,144px)}
+.sv-end .sv-mc{padding:clamp(4px,.9vh,12px) 12px}
+.sv-end .sv-mc h4{margin:clamp(2px,.5vh,8px) 0 clamp(1px,.3vh,5px)}
+.sv-end .sv-hero2{padding:0 0 2px}
+.sv-end .sv-hn{font-size:clamp(14px,2.4vh,22px)}
+.sv-end .sv-top li{font-size:clamp(12px,1.8vh,16px);padding:clamp(0px,.2vh,3px) 8px;grid-template-columns:18px 22px 1fr auto}
+.sv-end .sv-top b{font-size:clamp(13px,1.9vh,17px)}
+.sv-end .sv-top .sv-bi svg,.sv-end .sv-top .sv-bi{width:clamp(18px,2.6vh,28px)}
+.sv-end #svNum>*{zoom:var(--fit,1)}
+
+/* Verlauf neu (Ben 19.12.2026): oben das grosse Bild "Wer fuehrt?", darunter sechs Kurven, der Rest und die Filter hinter einem Knopf */
+.sc-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;font-size:13px;color:var(--sv-dim)}
+.sc-legend .sc-key{margin:0;font-size:15px;font-weight:700}
+.sc-legend .sc-hint{flex:1;min-width:220px;font-size:12px;opacity:.8}
+.sc-hero{padding:12px 14px 6px;border-color:var(--sv-ac)}
+.sc-hero figcaption{font-size:15px;min-height:24px}
+.sc-hero figcaption b{letter-spacing:.12em}
+.sc-hero .sc-vals{font-size:15px}
+.sc-area.sc-lead{opacity:.62}
+.sc-zero{stroke:var(--sv-tx);stroke-width:1.4;opacity:.75}
+.sc-leadline{stroke:var(--sv-tx);stroke-width:1.5;opacity:.9}
+.sc-who{font:700 11px 'Courier New',ui-monospace,monospace;letter-spacing:.06em}
+text.sc-who.sc-me{fill:var(--sc-me,var(--sv-ac))}text.sc-who.sc-foe{fill:var(--sc-foe,var(--sv-foe))}
+.sc-sum{margin:0;font-size:14px;color:var(--sv-dim);line-height:1.5}.sc-sum b{color:var(--sv-tx)}
+.sc-sum .sc-me{color:var(--sc-me,var(--sv-ac));font-weight:700}.sc-sum .sc-foe{color:var(--sc-foe,var(--sv-foe));font-weight:700}
+.sc-h{margin:6px 0 0;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--sv-ac)}
+.sc-more{font:700 13px 'Courier New',ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;padding:10px 14px;min-height:42px;cursor:pointer;border:1px dashed var(--sv-ln);background:transparent;color:var(--sv-dim);width:100%}
+.sc-more:hover,.sc-more:focus-visible{color:var(--sv-ac);border-color:var(--sv-ac);outline:none}
+.sv-end #svHist{padding-right:4px}
+.sv-end .sc-grid-cards{gap:10px}

@@ -358,14 +358,25 @@ export function showMatchEnd(o) {
       const hist = b.dataset.tab === 'hist';
       endEl.querySelectorAll('.sv-tab').forEach((x) => x.classList.toggle('on', x === b));
       endEl.querySelector('#svNum').hidden = hist;
+      if (!hist) fitNum();
       const h = endEl.querySelector('#svHist');
       h.hidden = !hist;
       if (hist && !wired) { wired = true; wireHistory(h, o.series, { lang: o.lang, seat: o.seat, events: o.events, meName: o.meName, foeName: o.foeName }); }
     };
   });
   paintStages(endEl);
+  fitNum(); requestAnimationFrame(fitNum); setTimeout(fitNum, 400);
   (endEl.querySelector('#svAgain') || endEl.querySelector('#svMenu')).focus();
 }
+/** The numbers page has to fit on one screen without scrolling (Ben 19.12.2026): if its content is taller than the room it gets, it is shrunk by that ratio (CSS zoom through --fit). */
+function fitNum() {
+  const n = endEl?.querySelector('#svNum');
+  if (!n || n.hidden) return;
+  n.style.setProperty('--fit', '1');
+  const f = n.scrollHeight > n.clientHeight + 1 ? Math.max(0.55, (n.clientHeight / n.scrollHeight) * 0.99) : 1;
+  n.style.setProperty('--fit', String(f));
+}
+addEventListener('resize', () => fitNum());
 /** Against a human: shows who asked for a rematch. st: { lang, foeName, mine, theirs, foeGone }. Only changes the footer, the page stays as it is. */
 export function setMatchAgain(st) {
   if (!endEl) return;
