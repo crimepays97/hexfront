@@ -40,6 +40,11 @@
           "k": "chg",
           "de": "Verlauf neu: großes Bild „Wer führt?“, sechs Hauptkurven, der Rest hinter einem Knopf.",
           "en": "Timeline redone: big “who is ahead?” picture, six key curves, the rest behind a button."
+        },
+        {
+          "k": "chg",
+          "de": "Rabatt von Fabrik und Flugplatz gilt auch für Chips und Schrott, Anzeige oben rechts.",
+          "en": "Factory and airfield discount also cuts chips and scrap; badge moved top right."
         }
       ]
     },
