@@ -98,6 +98,9 @@ if (mode === "shots" || mode === "lum") {
     if (sc.fx === "lamps") { // the light of a lantern is steady: both pictures are taken from the same page at nearly the same moment (6 frames apart),
       // otherwise cloud shadows and the like drift between two runs and drown a difference of a few percent
       await page.evaluate(() => window.__hqfx.enable("lamps", true));
+      // the flames, smoke, blast and heat haze of a burning wreck move from frame to frame (up to 13 % of the crop between two pictures 6 frames apart) and drown the few percent of the lamp:
+      // for the lamp measurement they are off, the light of the wreck itself stays (it comes from lamps.js)
+      await page.evaluate(() => { for (const n of ["smoke", "blast", "heat", "dust", "oil"]) window.__hqfx.enable(n, false); });
       await stage(page, sc); await step(page, 90); await act(page, sc.act);
       let done = 0;
       for (const f of sc.frames) {
