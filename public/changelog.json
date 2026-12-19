@@ -2,6 +2,18 @@
   "note": "Von Hand gepflegt, Regeln in CLAUDE.md (Abschnitt Changelog im Menue). live:true = grosser Push auf Live (alles seit dem letzten Live-Stand gebuendelt), live:false = kleine Version, nur auf dem Testsystem sichtbar. k: new = neu, chg = geaendert, fix = behoben. Jeder Punkt hoechstens 100 Zeichen.",
   "releases": [
     {
+      "v": 484,
+      "date": "2026-12-19",
+      "live": false,
+      "items": [
+        {
+          "k": "new",
+          "de": "Forschung fertig: englische Sprachansage für Spieler mit englischem Spiel.",
+          "en": "Research complete: English voice line for players with the game set to English."
+        }
+      ]
+    },
+    {
       "v": 483,
       "date": "2026-12-19",
       "live": false,

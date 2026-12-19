@@ -646,6 +646,8 @@ Ab Stufe 1 fördert der Bohrturm sichtbar: Pumpenbock nickt, Block läuft im Tur
 
 - **Molotow-Aufprall (19.12.2026, Bene, V483):** Die Flasche des Molotow-Werfers schlägt mit der Aufnahme „The sound of a falling Molotov cocktail“ ein (`public/audio/molotov-hit.mp3`, Modul `molotov-sfx.js`, `molotovHit`). Die Aufnahme beginnt mit dem Pfeifen des Falls, der Aufprall mit Flammenstoß liegt bei 1,2 s: abgespielt wird ab 1,19 s, die letzte Sekunde blendet aus, leichte Tonhöhe/Lautstärke. `sim.js`: das `nade`-Event trägt `fire:1` für die Brandflasche, `game.js` spielt dann `sfx('molo')` statt `'nade'` (Handgranate und Granatwerfer unverändert). Registry `S('molo', …)`.
 
+- **„Forschung abgeschlossen“ auch auf Englisch (19.12.2026, Bene, V484):** Mit Spielsprache Englisch (und jeder anderen außer Deutsch) spielt `studyDone` jetzt `public/audio/upgrade-en.wav` (1,86 s, aus `NMT _ voice lines UPGRADE COMPLETE.mp3`, auf den Anfang geschnitten und auf die Lautstärke der deutschen Datei angehoben: das Original war 28 dB leiser, Spitze 0,03). `upgrade-sfx.js` hält beide Aufnahmen (`playUpgrade(ac, dest, gain, lang)`, `upgradeSecs(lang)`, `upgradeStaticOut(lang)`); das Funkrauschen der Anzeige am Anfang und Ende richtet sich nach der Länge der jeweiligen Aufnahme. Deutsch unverändert.
+
 ## Mosquito-Minigun: Ton, Feuerrate, Warmlaufen (seit 18.12.2026, Bene)
 
 - **Feuerrate und Schaden:** 15 Schuss/s (`cd` 1/15, jeder 4. Tick, passend zum Puls von etwa 16/s in der Aufnahme) mit **5 Schaden** je Schuss: 75 Schaden/s wie vorher (20 × 3,75). Der DIY-Hubschrauber der Rebellen behält 20 × 3,75 (nur der Mosquito wurde geändert).

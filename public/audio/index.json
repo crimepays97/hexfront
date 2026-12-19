@@ -185,6 +185,14 @@
    ]
   },
   {
+   "file": "upgrade-en.wav",
+   "bytes": 164052,
+   "seconds": 1.86,
+   "usedBy": [
+    "upgrade-sfx.js"
+   ]
+  },
+  {
    "file": "upgrade.wav",
    "bytes": 186380,
    "seconds": 2.11,
