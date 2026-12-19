@@ -175,3 +175,17 @@ Zusammengeführt: sieben Sonnet-Zweige (`aaa5/mat`, `post`, `boom`, `menu`, `lig
 Geprüft auf dem zusammengeführten Stand: `npx vitest run` 619/619, `hq-fx` ok, `hq-switch` ok, `hq-geo` `c5ccd199`, `hq-leak` Exit 0, `hq-seam` ok.
 
 Offen: Atombombe und HQ-Feuerball nicht auf dem Flammen-Baustein; kastenförmiger Block am Ziel des Flammenstrahls; Staub beim Einschlag als weiche Scheibe; weiße Streifen am Boden im HQ-Modus (Ursache ungeklärt); Rauchsäule über dem Wrack im Schlussbild kaum sichtbar; HQ-Kosten ohne Last nicht nachgemessen (Grafik-Test: HQ Median 29 ms unter Last); `bildabnahme-1.md` nicht neu bewertet; nicht gestartet: Kontaktschatten, Nicken beim Bremsen, Brandspuren, Beleg für Kantenglättung und Hitzeflimmern.
+
+### Stand 19.12.2026 abends, zweite Nacharbeit (weiter V441, lokal)
+
+Vier Sonnet-Läufe, vom Orchestrator im Bild geprüft und zusammengeführt:
+
+1. Kasten am Ziel des Flammenstrahls behoben (Flammen-Teilchen wurden vom Boden hart abgeschnitten; Versatz zur Kamera, weicher Rand).
+2. Atombombe (`nuke-fx.js`) und HQ-Feuerball (`hq-fx/blast.js`) nutzen den Flammen-Baustein.
+3. Rauchsäule über brennenden Wracks höher und dunkler (`hq-fx/smoke.js`).
+4. Weiße Bodenstreifen: Ursache Sandschleier in `hq-fx/town-life.js` (Farbe zu hell), jetzt sandfarben.
+5. Einschlag-Staub als mehrere Fahnen aus festem Pool (`hq-fx/dust.js`).
+6. Harte Kanten an Explosion und Atombombe und der bildfüllende blaugraue Schleier behoben (`blast.js`, `flame-kit.js`).
+7. Kosten je Modul gemessen: `docs/packages/aaa-grafik/kosten-19-12.md` (alle an 9,70 ms; Schärfentiefe 1,10 ms, Rauch 0,50 ms, Kantenglättung 0,40 ms; Szene ohne Explosion und Stadt, Rechner mitbenutzt).
+
+Offen: alter weißer Bomben-Ring im HQ (Entscheidung Ben), Kosten in Szenen mit Explosion und Stadt, `test/camp.test.ts` fällt unter Last gelegentlich mit Zeitüberschreitung aus (einzeln 16 von 16), `hq-game.mjs` auf dem Endstand nicht gelaufen, `bildabnahme-1.md` nicht neu bewertet.
